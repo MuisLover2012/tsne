@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Long Drift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lonely, lived-in, quietly hopeful; a fleet that became a civilisation.
+   IDEA: the screen is a ship's porthole onto the Drift; every light out there is another ship.
+   PICTURE: pixel interiors lit by lamps, a void full of running lights, hulls you can walk on.
+   COLOUR and TYPE: Sweetie-16 only; Silkscreen for labels, Pixelify Sans for dialogue.
+   LAYOUT: the game fills the screen; objective at the top, dialogue in a panel at the bottom. */
+:root{--k:#1a1c2c;--p:#5d275d;--r:#b13e53;--o:#ef7d57;--y:#ffcd75;--l:#a7f070;--g:#38b764;--t:#257179;--n:#29366f;--b:#3b5dc9;--c:#41a6f6;--a:#73eff7;--w:#f4f4f4;--s:#94b0c2;--m:#566c86;--d:#333c57}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--k);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 'Pixelify Sans',system-ui,sans-serif;color:var(--w)}
+#cv{position:absolute;image-rendering:pixelated;cursor:crosshair}
+.lbl{font-family:Silkscreen,monospace;text-shadow:2px 0 var(--k),-2px 0 var(--k),0 2px var(--k),0 -2px var(--k)}
+#obj{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,520px);text-align:center;font-size:12px;color:var(--y);pointer-events:none}
+#cr{position:absolute;top:max(30px,calc(env(safe-area-inset-top) + 22px));left:10px;font-size:12px;color:var(--s);pointer-events:none}
+#where{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:11px;color:var(--s);pointer-events:none;white-space:nowrap}
+#prompt{position:absolute;left:50%;transform:translateX(-50%);bottom:28%;font:700 13px Silkscreen,monospace;color:var(--w);background:var(--k);border:3px solid var(--m);padding:6px 10px;display:none;pointer-events:none;white-space:nowrap}
+#prompt b{color:var(--y)}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:15px;text-align:center;width:min(90vw,460px);display:none;pointer-events:none;color:var(--w)}
+#bubble{position:absolute;max-width:190px;background:var(--w);color:var(--k);font-size:13px;line-height:1.25;padding:5px 7px;border:2px solid var(--k);display:none;pointer-events:none;transform:translate(-50%,-100%)}
+.panel{background:var(--d);border:4px solid var(--k);outline:2px solid var(--m);outline-offset:-9px;box-shadow:0 6px 0 var(--k)}
+.btn{font:700 14px Silkscreen,monospace;color:var(--w);background:var(--b);border:3px solid var(--k);box-shadow:0 4px 0 var(--n),0 4px 0 3px var(--k);padding:9px 14px;cursor:pointer;position:relative;top:0;min-height:44px;touch-action:manipulation}
+.btn:active{top:2px;box-shadow:0 2px 0 var(--n),0 2px 0 3px var(--k)}
+.btn.alt{background:var(--m);box-shadow:0 4px 0 var(--d),0 4px 0 3px var(--k)}
+.btn.on{background:var(--r);box-shadow:0 4px 0 var(--p),0 4px 0 3px var(--k)}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+/* dialogue */
+#dlg{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96vw,640px);padding:14px;display:none;grid-template-columns:auto 1fr;gap:12px;max-height:70vh;overflow:auto}
+#dlg.show{display:grid}
+#dlg canvas{width:72px;height:72px;image-rendering:pixelated;background:var(--k);border:3px solid var(--k)}
+#dlg .nm{font:700 13px Silkscreen,monospace;color:var(--y)}
+#dlg .tx{margin:4px 0 8px;font-size:16px}
+#dlg .opts{grid-column:1/-1;display:grid;gap:6px}
+.opt{font:inherit;font-size:15px;text-align:left;background:var(--n);color:var(--w);border:3px solid var(--k);padding:8px 10px;cursor:pointer;min-height:44px}
+.opt:hover{background:var(--b)}
+.opt i{font-style:normal;font-family:Silkscreen,monospace;font-size:11px;color:var(--a);margin-right:6px}
+.opt.fail{opacity:.55;cursor:default;background:var(--k)}
+.opt.fail i{color:var(--r)}
+/* screens */
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;overflow:auto;background:transparent}
+.screen.show{display:flex}
+.screen .panel{padding:18px;width:min(100%,760px);margin:auto}
+h1{font:700 clamp(28px,7vw,44px)/1 Silkscreen,monospace;margin:2px 0 6px;color:var(--y);text-shadow:0 4px var(--p),0 7px var(--k)}
+h2{font:700 18px Silkscreen,monospace;margin:0 0 8px;color:var(--y)}
+.sub{color:var(--s);margin:0 0 12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media(max-width:620px){.cc{grid-template-columns:1fr}#obj{top:max(52px,calc(env(safe-area-inset-top) + 44px));font-size:11px}#toast{top:30%}}
+.prev{display:flex;gap:14px;align-items:flex-end;justify-content:center;background:var(--k);padding:14px;border:3px solid var(--k)}
+.prev canvas{image-rendering:pixelated}
+.field{margin:8px 0}
+.field label{display:block;font:12px Silkscreen,monospace;color:var(--s);margin-bottom:4px}
+.field input{font:inherit;font-size:16px;width:100%;background:var(--k);color:var(--w);border:3px solid var(--m);padding:8px}
+.pick{display:flex;align-items:center;gap:8px}
+.pick span{flex:1;text-align:center;font-size:15px}
+.pick .btn{padding:4px 12px;min-width:44px}
+.origins{display:grid;gap:6px}
+.origin{font:inherit;text-align:left;background:var(--n);color:var(--w);border:3px solid var(--k);padding:8px 10px;cursor:pointer}
+.origin.on{background:var(--b);border-color:var(--y)}
+.origin b{font:700 13px Silkscreen,monospace;color:var(--y)}
+.origin small{display:block;color:var(--s);font-size:14px}
+.stats{font:12px Silkscreen,monospace;color:var(--a);margin-top:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.story p{margin:0 0 10px;font-size:17px}
+/* touch */
+#touch{position:fixed;inset:0;display:none;pointer-events:none}
+#touch.show{display:block}
+body.menu #touch.show{display:none}
+#joyzone{position:absolute;left:0;bottom:0;width:50%;height:55%;pointer-events:auto}
+#joy{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border:4px solid var(--k);outline:3px solid var(--s);outline-offset:-10px;opacity:.45;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;background:var(--s);border:4px solid var(--k);box-shadow:inset -4px -4px 0 var(--m)}
+#pad{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(36px,env(safe-area-inset-bottom));display:grid;grid-template-columns:70px 84px;grid-template-rows:60px 84px;gap:12px;grid-template-areas:"patch act" ". fire";pointer-events:auto}
+.tb{font:700 11px Silkscreen,monospace;color:var(--w);border:3px solid var(--k);background:var(--m);box-shadow:0 5px 0 var(--d),0 5px 0 3px var(--k);position:relative;top:0;padding:0;touch-action:none}
+.tb.on{top:3px;box-shadow:0 2px 0 var(--d),0 2px 0 3px var(--k)}
+.tb[data-a=act]{grid-area:act;background:var(--b);box-shadow:0 5px 0 var(--n),0 5px 0 3px var(--k)}
+.tb[data-a=fire]{grid-area:fire;background:var(--r);box-shadow:0 5px 0 var(--p),0 5px 0 3px var(--k)}
+.tb[data-a=patch]{grid-area:patch;background:var(--g);box-shadow:0 5px 0 var(--t),0 5px 0 3px var(--k)}
+#keys{position:fixed;left:0;right:0;bottom:30px;text-align:center;font:11px Silkscreen,monospace;color:var(--m);pointer-events:none}
+body.menu #keys{display:none}
+</style>
+</head>
+<body class="menu">
+<canvas id="cv" aria-label="The game view"></canvas>
+<div id="obj" class="lbl"></div>
+<div id="cr" class="lbl"></div>
+<div id="where" class="lbl"></div>
+<div id="prompt"></div>
+<div id="toast" class="lbl"></div>
+<div id="bubble"></div>
+<div id="keys">WASD move · mouse aim · click / Space fire · E interact · Q med patch</div>
+
+<div id="touch">
+  <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
+  <div id="pad">
+    <button class="tb" data-a="patch">Patch</button>
+    <button class="tb" data-a="act">Act</button>
+    <button class="tb" data-a="fire">Fire</button>
+  </div>
+</div>
+
+<div id="dlg" class="panel">
+  <canvas id="dlgface" width="24" height="24"></canvas>
+  <div><div class="nm" id="dlgname"></div><div class="tx" id="dlgtext"></div></div>
+  <div class="opts" id="dlgopts"></div>
+</div>
+
+<div class="screen show" id="s-create"><div class="panel">
+  <h1>The Long Drift</h1>
+  <p class="sub">Year 412 of the Drift. Earth is ash, the stars are behind you, and three billion people live on the ships that fled. Who are you out here?</p>
+  <div class="cc">
+    <div>
+      <div class="prev"><canvas id="pvface" width="24" height="24" style="width:120px;height:120px"></canvas><canvas id="pvbody" width="11" height="15" style="width:66px;height:90px"></canvas></div>
+      <div class="field"><label for="nm">Name</label><input id="nm" maxlength="14" value="Wren"></div>
+      <div class="field"><label>Skin</label><div class="pick"><button class="btn alt" data-k="skin" data-d="-1">◀</button><span id="v-skin"></span><button class="btn alt" data-k="skin" data-d="1">▶</button></div></div>
+      <div class="field"><label>Hair</label><div class="pick"><button class="btn alt" data-k="hair" data-d="-1">◀</button><span id="v-hair"></span><button class="btn alt" data-k="hair" data-d="1">▶</button></div></div>
+      <div class="field"><label>Hair colour</label><div class="pick"><button class="btn alt" data-k="hc" data-d="-1">◀</button><span id="v-hc"></span><button class="btn alt" data-k="hc" data-d="1">▶</button></div></div>
+      <div class="field"><label>Suit</label><div class="pick"><button class="btn alt" data-k="suit" data-d="-1">◀</button><span id="v-suit"></span><button class="btn alt" data-k="suit" data-d="1">▶</button></div></div>
+      <div class="field"><label>Mark</label><div class="pick"><button class="btn alt" data-k="mark" data-d="-1">◀</button><span id="v-mark"></span><button class="btn alt" data-k="mark" data-d="1">▶</button></div></div>
+    </div>
+    <div>
+      <h2>Origin</h2>
+      <div class="origins" id="origins"></div>
+      <h2 style="margin-top:14px">One more thing you're good at</h2>
+      <div class="row" style="justify-content:flex-start;margin-top:0" id="bonus"></div>
+      <div class="stats" id="statline"></div>
+      <p class="sub" style="margin-top:10px">Grit: health, threats and fights. Wits: machines, terminals and reading people's lies. Tongue: talking your way through.</p>
+      <div class="row"><button class="btn on" id="begin">Begin</button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="screen" id="s-story"><div class="panel story" style="max-width:560px">
+  <h2 id="st-title">Mercy's Rest</h2>
+  <div id="st-body"></div>
+  <div class="row"><button class="btn on" id="st-go">Continue</button></div>
+</div></div>
+
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+// ================= palette and pixel helpers (Sweetie-16, locked) =================
+const PAL = {k:'#1a1c2c',p:'#5d275d',r:'#b13e53',o:'#ef7d57',y:'#ffcd75',l:'#a7f070',g:'#38b764',t:'#257179',
+             n:'#29366f',b:'#3b5dc9',c:'#41a6f6',a:'#73eff7',w:'#f4f4f4',s:'#94b0c2',m:'#566c86',d:'#333c57'};
+const RGBA = {};
+for (const k in PAL) { const h = PAL[k]; RGBA[k] = (0xff000000 | (parseInt(h.slice(5,7),16)<<16) | (parseInt(h.slice(3,5),16)<<8) | parseInt(h.slice(1,3),16)) >>> 0; }
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const bay = (x,y) => BAYER[(y&3)*4+(x&3)]/16;
+const hash = (x,y) => { let h = Math.imul(x|0,374761393) + Math.imul(y|0,668265263) | 0; h = Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; };
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const angDiff = (a,b) => { let d = (a-b) % (Math.PI*2); if (d > Math.PI) d -= Math.PI*2; if (d < -Math.PI) d += Math.PI*2; return Math.abs(d); };
+const turnTo = (a,b,max) => { let d = (b-a) % (Math.PI*2); if (d > Math.PI) d -= Math.PI*2; if (d < -Math.PI) d += Math.PI*2; return a + clamp(d,-max,max); };
+const dist = (a,b) => Math.hypot(b.x-a.x, b.y-a.y);
+
+function makeSprite(rows){
+  const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r,j) => [...r].forEach((ch,i) => { if (ch !== '.') { x.fillStyle = PAL[ch]; x.fillRect(i,j,1,1); } }));
+  return c;
+}
+const remap = (rows,map) => rows.map(r => [...r].map(ch => map[ch] || ch).join(''));
+const flipH = rows => rows.map(r => [...r].reverse().join(''));
+const rot90 = rows => { const h = rows.length, w = rows[0].length, o = []; for (let y=0;y<w;y++){ let s=''; for (let x=0;x<h;x++) s += rows[h-1-x][y]; o.push(s);} return o; };
+function checkGrid(m, name){ m.forEach(r => { if (r.length !== m[0].length) throw new Error('sprite row ' + name + ': ' + r); }); }
+function outlineGrid(g){
+  const out = [];
+  for (let j=0;j<g.length;j++) for (let i=0;i<g[0].length;i++) {
+    if (g[j][i] !== '.') continue;
+    if ([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b]) => { const r = g[j+b]; const c = r && r[i+a]; return c && c !== '.' && c !== 'k'; })) out.push([i,j]);
+  }
+  out.forEach(([i,j]) => g[j][i] = 'k');
+}
+const grid = (w,h) => Array.from({length:h}, () => Array(w).fill('.'));
+const rowsOf = g => g.map(r => r.join(''));
+
+// ================= people: text-grid bodies, remapped per look =================
+// placeholders: 1-3 hair light/mid/dark, 4-6 suit light/mid/dark, 7-8 skin light/shadow, 9 boots
+const HEAD = {
+  down: [
+    ['...kkkkk...','..k11122k..','.k1112223k.','.k1777783k.','.k17k7k78k.','..kk7788k..'],   // cropped
+    ['...kkkkk...','..k77778k..','.k7777788k.','.k7777788k.','.k77k7k78k.','..kk7788k..'],   // shaved
+    ['...kkkkk...','..k11122k..','.k1112223k.','.k1777783k.','.k17k7k73k.','.k1k7788k3k'],   // long
+    ['....kkk....','...k112k...','.kk71128kk.','.k7771278k.','.k77k7k78k.','..kk7788k..'],   // crest
+    ['...kkkkk...','..kssssmk..','.ksaaaaamk.','.ksawaaamk.','.kmaaaaadk.','..kkmmdkk..']],  // helmet
+  up: [
+    ['...kkkkk...','..k11122k..','.k1112223k.','.k1122233k.','.k1222333k.','..kk7788k..'],
+    ['...kkkkk...','..k77778k..','.k7777788k.','.k7777788k.','.k7777888k.','..kk7788k..'],
+    ['...kkkkk...','..k11122k..','.k1112223k.','.k1122233k.','.k1222333k.','.k1k2233k3k'],
+    ['....kkk....','...k112k...','.kk71128kk.','.k7712278k.','.k7712788k.','..kk7788k..'],
+    ['...kkkkk...','..kssssmk..','.ksssssmmk.','.ksssmmmdk.','.kmmmmmddk.','..kkmmdkk..']],
+  side: [
+    ['...kkkk....','..k1112k...','.k111122k..','.k1117777k.','.k11877k7k.','..kk778k...'],
+    ['...kkkk....','..k7778k...','.k777788k..','.k7777777k.','.k77877k7k.','..kk778k...'],
+    ['...kkkk....','..k1112k...','.k111122k..','.k1117777k.','.k11877k7k.','.k1k778k...'],
+    ['...kkkk....','..k112k....','.k771127k..','.k7777777k.','.k77877k7k.','..kk778k...'],
+    ['...kkkk....','..ksssmk...','.ksssaaak..','.kssaawak..','.kmmaaaak..','..kkmmdk...']]
+};
+const BODY = {
+  down: ['.k4444556k.','k4k44555k6k','k7k45556k8k','.kk99999kk.','..k45556k..'],
+  up:   ['.k4444556k.','k4k44555k6k','k7k45556k8k','.kk99999kk.','..k45556k..'],
+  side: ['..k44556k..','..k44556k..','..k47556k..','..k99999k..','..k45556k..']
+};
+const LEGS = [
+  ['..k45k56k..','..k55k56k..','..k99k99k..','..kkk.kkk..'],
+  ['..k45k56k..','..k55k99k..','..k99kkkk..','..kkk......'],
+  ['..k45k56k..','..k55k56k..','..k99k99k..','..kkk.kkk..'],
+  ['..k45k56k..','..k99k56k..','..kkkk99k..','......kkk..']];
+const SLEGS = [
+  ['...k455k...','...k556k...','...k999k...','...kkkkk...'],
+  ['..k45k56k..','..k5kk56k..','.k99k.k99k.','.kkk...kkk.'],
+  ['...k455k...','...k556k...','...k999k...','...kkkkk...'],
+  ['..k45k56k..','..k5kk56k..','.k99k.k99k.','.kkk...kkk.']];
+for (const v of ['down','up','side']) { HEAD[v].forEach(h => checkGrid(h.concat(BODY[v]).concat(LEGS[0]), v)); }
+LEGS.concat(SLEGS).forEach(l => checkGrid(l.concat(BODY.down), 'legs'));
+
+const SKINS = [['y','o'],['o','r'],['r','p'],['s','m']];
+const SKIN_N = ['Fair','Warm','Deep','Lantern-pale'];
+const HAIRS = [['w','s','m'],['y','o','r'],['o','r','p'],['m','d','k'],['c','b','n'],['l','g','t']];
+const HAIR_N = ['Ash white','Gold','Rust','Black','Dyed blue','Dyed green'];
+const SUITS = [['c','b','n'],['o','r','p'],['l','g','t'],['s','m','d'],['y','o','r'],['a','c','t'],['p','n','k']];
+const SUIT_N = ['Concord blue','Rust red','Hydro green','Hull grey','Ochre','Ice crew','Night purple'];
+const STYLE_N = ['Cropped','Shaved','Long','Crest'];
+const MARK_N = ['None','Scar','Ink','Optic implant'];
+
+const charCache = {};
+function lookMap(look, helmet){
+  const sk = SKINS[look.skin], hc = HAIRS[look.hc], su = SUITS[look.suit];
+  return {1:hc[0],2:hc[1],3:hc[2],4:su[0],5:su[1],6:su[2],7:sk[0],8:sk[1],9: su[2] === 'd' || su[2] === 'k' ? 'n' : 'd'};
+}
+function charSprites(look, helmet){
+  const key = JSON.stringify(look) + (helmet ? 'H' : '');
+  if (charCache[key]) return charCache[key];
+  const st = helmet ? 4 : look.hair, map = lookMap(look), res = {down:[],up:[],right:[],left:[]};
+  for (let f=0; f<4; f++){
+    res.down.push(makeSprite(remap(HEAD.down[st].concat(BODY.down, LEGS[f]), map)));
+    res.up.push(makeSprite(remap(HEAD.up[st].concat(BODY.up, LEGS[f]), map)));
+    const side = remap(HEAD.side[st].concat(BODY.side, SLEGS[f]), map);
+    res.right.push(makeSprite(side)); res.left.push(makeSprite(flipH(side)));
+  }
+  res.lying = makeSprite(rot90(remap(HEAD.side[st].concat(BODY.side, SLEGS[0]), map)));
+  return charCache[key] = res;
+}
+// 24x24 portrait bust, built cell by cell, outlined last
+const portraitCache = {};
+function portrait(look){
+  const key = JSON.stringify(look); if (portraitCache[key]) return portraitCache[key];
+  const g = grid(24,24), sk = SKINS[look.skin], hr = HAIRS[look.hc], su = SUITS[look.suit];
+  const cx = 11.5, cy = 9.5, rx = 5.6, ry = 6.9;
+  for (let j=17;j<24;j++) for (let i=0;i<24;i++){ const hw = 5 + (j-17)*1.3, dx = i - cx; if (Math.abs(dx) <= hw) g[j][i] = dx < -hw*0.35 ? su[0] : dx > hw*0.45 ? su[2] : su[1]; }
+  for (let j=14;j<18;j++) for (let i=9;i<=14;i++) g[j][i] = i >= 13 ? sk[1] : sk[0];
+  for (let i=8;i<=15;i++) g[17][i] = su[2];
+  const inHead = (i,j,e=0) => ((i-cx)/(rx+e))**2 + ((j-cy)/(ry+e))**2 <= 1;
+  for (let j=0;j<24;j++) for (let i=0;i<24;i++) if (inHead(i,j)) g[j][i] = (i - cx) > 2.4 ? sk[1] : sk[0];
+  const hcol = i => (i-cx) < -2 ? hr[0] : (i-cx) > 2 ? hr[2] : hr[1];
+  for (let j=0;j<24;j++) for (let i=0;i<24;i++){
+    let h = false;
+    if (look.hair === 0 || look.hair === 2) {
+      if (inHead(i,j,1) && j <= 5) h = true;
+      if (inHead(i,j,1) && j <= 9 && Math.abs(i-cx) >= 4.6) h = true;
+      if (look.hair === 2 && j >= 6 && j <= 18 && Math.abs(i-cx) >= 4.6 && Math.abs(i-cx) <= 7.6) h = true;
+    }
+    if (look.hair === 3 && Math.abs(i-cx) <= 1.6 && j <= 6 && (j >= 0)) h = true;
+    if (h) g[j][i] = hcol(i);
+  }
+  for (const i of [8,9,10,13,14,15]) if (look.hair !== 1) g[8][i] = hr[2];
+  g[10][9] = 'k'; g[10][14] = 'k'; g[12][12] = sk[1]; g[13][12] = sk[1];
+  for (const i of [10,11,12,13]) g[14][i] = 'r';
+  if (look.mark === 1) for (let k=0;k<5;k++) g[7+k][16-Math.floor(k/2)] = 'r';
+  if (look.mark === 2) { g[12][8] = 'c'; g[13][8] = 'c'; g[13][7] = 'c'; g[11][7] = 'c'; }
+  if (look.mark === 3) { g[9][13] = 'm'; g[9][15] = 'm'; g[11][13] = 'm'; g[11][15] = 'm'; g[10][13] = 'a'; g[10][14] = 'w'; g[10][15] = 'a'; }
+  outlineGrid(g);
+  return portraitCache[key] = makeSprite(rowsOf(g));
+}
+function termFace(){
+  const g = grid(24,24);
+  for (let j=3;j<20;j++) for (let i=2;i<22;i++) g[j][i] = (j===3||j===19||i===2||i===21) ? 'm' : 'k';
+  for (let j=6;j<17;j+=2) for (let i=5;i<5+((j*7)%13)+3;i++) g[j][i] = j === 6 ? 'a' : 'g';
+  for (let j=20;j<23;j++) for (let i=8;i<16;i++) g[j][i] = 'd';
+  outlineGrid(g); return makeSprite(rowsOf(g));
+}
+const TERM_FACE = termFace();
+
+// ================= ships =================
+const SKIFF = ['...kkk.........','..kmmsk........','..kdmmskkk.....','.kkddmmsssskk..','kookddmmmssaak.','kyokddmmmmsaaak',
+               'kookddmmmssaak.','.kkddmmsssskk..','..kdmmskkk.....','..kmmsk........','...kkk.........'];
+const RAIDER = ['kk.........','krk........','kprk.......','.kprrkk....','..kprrrkkk.','kokpprrraak','..kprrrkkk.','.kprrkk....','kprk.......','krk........','kk.........'];
+checkGrid(SKIFF,'skiff'); checkGrid(RAIDER,'raider');
+function rotSprites(rows){
+  const h = rows.length, w = rows[0].length, S = Math.ceil(Math.hypot(w,h)) + 2, c = (S-1)/2, cx = (w-1)/2, cy = (h-1)/2, out = [];
+  for (let k=0;k<16;k++){
+    const a = k*Math.PI/8, ca = Math.cos(a), sa = Math.sin(a), g = grid(S,S);
+    for (let j=0;j<S;j++) for (let i=0;i<S;i++){
+      const dx = i - c, dy = j - c, sx = Math.round(cx + dx*ca + dy*sa), sy = Math.round(cy - dx*sa + dy*ca);
+      if (sx >= 0 && sy >= 0 && sx < w && sy < h) g[j][i] = rows[sy][sx];
+    }
+    outlineGrid(g); out.push({img: makeSprite(rowsOf(g)), o: Math.floor(S/2)});
+  }
+  return out;
+}
+const SKIFF_R = rotSprites(SKIFF), RAIDER_R = rotSprites(RAIDER);
+const rIdx = a => ((Math.round(a/(Math.PI/8)) % 16) + 16) % 16;
+
+// big hulls, generated pixel by pixel
+function hull(w, h, o){
+  const g = grid(w,h), cy = (h-1)/2, band = o.band || h*0.42, seed = o.seed || 1;
+  for (let x=0;x<w;x++){
+    const tn = Math.min(1, x/(o.nose||8)), ts = Math.min(1, (w-1-x)/(o.stern||6));
+    const half = band*Math.min(tn*0.6+0.4, ts*0.5+0.5);
+    if (o.broken && hash(Math.floor(x/7), seed) < 0.18) continue;
+    for (let y=0;y<h;y++){
+      const dy = (y - cy)/half; if (Math.abs(dy) > 1) continue;
+      let c = dy < -0.45 ? o.c[0] : dy > 0.45 ? o.c[2] : o.c[1];
+      if (x % (o.panel||12) === 0) c = o.c[2];
+      if (o.stripe && Math.abs(dy - 0.15) < 0.12) c = o.stripe;
+      if (o.lights && Math.abs(dy) < 0.12 && x % 3 === 0 && hash(x, seed*7) < o.lights) c = hash(x, seed) < 0.15 ? 'a' : 'y';
+      if (o.broken && hash(x*3+y, seed) < 0.06) c = '.';
+      g[y][x] = c;
+    }
+  }
+  if (o.extra) o.extra(g);
+  outlineGrid(g);
+  return makeSprite(rowsOf(g));
+}
+const disc = (g, cx, cy, r, cols) => { for (let j=0;j<g.length;j++) for (let i=0;i<g[0].length;i++){ const dx = i-cx, dy = j-cy, d = Math.hypot(dx,dy); if (d <= r) g[j][i] = (dx+dy < -r*0.6) ? cols[0] : (dx+dy > r*0.5 ? cols[2] : cols[1]); } };
+const ring = (g, cx, cy, rx, ry, th, cols) => { for (let j=0;j<g.length;j++) for (let i=0;i<g[0].length;i++){ const e = Math.hypot((i-cx)/rx, (j-cy)/ry); if (Math.abs(e-1) < th/rx) g[j][i] = i < cx ? cols[0] : cols[1]; } };
+const rect = (g, x, y, w, h, c) => { for (let j=y;j<y+h;j++) for (let i=x;i<x+w;i++) if (g[j] && g[j][i] !== undefined) g[j][i] = typeof c === 'function' ? c(i,j) : c; };
+
+const STATION_IMG = hull(190, 70, {c:['s','m','d'], band:16, nose:20, stern:20, panel:14, lights:0.6, stripe:'o', seed:3, extra: g => {
+  ring(g, 95, 35, 26, 33, 3.2, ['s','m']);
+  rect(g, 52, 44, 8, 20, (i,j) => i === 52 ? 's' : 'm'); rect(g, 47, 62, 18, 5, 'd'); rect(g, 49, 63, 14, 2, 'l');
+  for (let k=0;k<6;k++) rect(g, 130 + k*7, 18, 3, 6, k%2 ? 'm' : 's');
+}});
+const CALYX_IMG = hull(116, 44, {c:['s','m','d'], band:10, nose:10, stern:6, panel:10, lights:0.3, stripe:'a', seed:5, extra: g => {
+  for (const x of [38,58,78]) disc(g, x, 22, 8, ['a','c','b']);
+  rect(g, 8, 14, 14, 16, (i,j) => j < 18 ? 's' : 'm'); for (let i=10;i<20;i+=3) g[16][i] = 'a';
+  rect(g, 108, 15, 7, 14, (i,j) => (j % 4 === 1) ? 'o' : 'd');
+  rect(g, 4, 30, 6, 4, 'y'); rect(g, 104, 13, 4, 3, 'y');
+}});
+const HULK_IMG = hull(130, 36, {c:['m','d','n'], band:12, panel:9, broken:true, seed:11});
+const BG_SHIPS = [];
+for (let k=0;k<7;k++) {
+  const w = 40 + Math.floor(hash(k,1)*60), h = 12 + Math.floor(hash(k,2)*12);
+  BG_SHIPS.push(hull(w, h+4, {c: pick([['s','m','d'],['m','d','n'],['o','r','p'],['l','g','t']]), band: h*0.45, panel: 6 + k, lights: 0.5, stripe: pick(['r','y','a','l',null]), seed: k + 20}));
+}
+// the Calyx up close, for the spacewalk
+const CALYX_BIG = hull(440, 140, {c:['s','m','d'], band:44, nose:30, stern:12, panel:16, lights:0, stripe:null, seed:9, extra: g => {
+  for (let x=0;x<440;x+=16) for (let y=30;y<110;y+=12) if (g[y][x] !== '.' && hash(x,y) < 0.5) g[y][x] = 'w';
+  for (const x of [140,220,300]) { disc(g, x, 70, 30, ['a','c','b']); ring(g, x, 70, 30, 30, 2, ['s','m']); for (let k=-20;k<=20;k+=10) g[70+k][x-20+Math.abs(k)] = 'w'; }
+  rect(g, 30, 46, 60, 48, (i,j) => j < 56 ? 's' : 'm'); for (let i=36;i<84;i+=6) rect(g, i, 50, 3, 3, 'a');
+  rect(g, 400, 48, 30, 44, (i,j) => (j % 8 < 3) ? 'o' : 'd');
+  rect(g, 18, 104, 26, 14, (i,j) => ((i + j) % 6 < 3) ? 'y' : 'k'); rect(g, 22, 106, 18, 10, 'd');
+  disc(g, 424, 70, 8, ['s','m','d']); ring(g, 424, 70, 8, 8, 1.2, ['y','y']);
+  rect(g, 180, 18, 3, 10, 'm'); rect(g, 260, 112, 3, 12, 'm'); rect(g, 330, 24, 18, 4, 'r');
+}});
+
+// ================= the far lights of the fleet: every point is a ship =================
+const LIGHTS = [0.06, 0.15, 0.32].map((par, L) => Array.from({length: 120 - L*30}, (_, k) => ({x: hash(k, L*31)*640, y: hash(L*17, k)*640, c: pick(L === 0 ? ['d','m','n'] : ['w','y','o','c','a','s']), ph: hash(k, L)*6.28, par})));
+
+// ================= interior maps =================
+const T = 10;
+function makeArea(w, h, build){
+  const g = Array.from({length:h}, () => Array(w).fill('#'));
+  const A = {w, h, g, spawns:{}};
+  build({
+    room: (x,y,rw,rh,f='.') => { for (let j=0;j<rh;j++) for (let i=0;i<rw;i++) g[y+j][x+i] = f; },
+    put: (x,y,c) => { g[y][x] = c; }
+  });
+  return A;
+}
+const AREAS = {
+  station: makeArea(41, 25, ({room, put}) => {
+    room(1,1,8,8); for (let y=2;y<=7;y++) put(0,y,'='); put(1,4,'A'); put(7,1,'c'); put(7,2,'c'); put(6,1,'c'); put(4,0,'L');
+    room(9,4,1,2,'D');
+    room(10,1,20,11); for (const x of [12,13,14,15,16,22,23,24,25,26]) put(x,0,'='); put(11,0,'L'); put(19,0,'L'); put(28,0,'L');
+    for (let x=12;x<=15;x++) put(x,3,'~'); for (let x=22;x<=25;x++) put(x,3,'~');
+    put(27,8,'c'); put(28,8,'c'); put(28,9,'c'); for (const x of [14,15,20,21]) put(x,8,'b'); put(12,10,'T'); put(11,6,'h'); put(11,7,'h');
+    room(30,6,1,2,'D');
+    room(31,1,9,11,'g'); put(32,0,'L'); put(38,0,'L'); put(35,0,'=');
+    for (const [x,y] of [[33,4],[34,4],[37,4],[38,4],[33,7],[34,7],[37,7],[38,7],[33,10],[34,10],[37,10],[38,10]]) put(x,y,'h'); put(35,2,'t'); put(36,2,'t');
+    room(4,9,2,1,'D');
+    room(1,10,8,6); put(3,12,'t'); put(4,12,'t'); put(7,11,'T'); put(2,9,'L'); put(0,12,'='); put(0,13,'=');
+    room(15,12,2,2,'D');
+    room(10,14,14,9,','); for (let x=12;x<=19;x++) put(x,16,'~'); put(13,19,'t'); put(17,19,'t'); put(21,20,'t'); put(12,13,'L'); put(19,13,'L'); put(22,13,'L'); put(10,22,'b'); put(11,22,'b');
+    room(24,18,1,2,'D');
+    room(25,15,8,7,','); put(28,17,'t'); put(29,17,'t'); put(31,16,'T'); put(27,14,'L'); put(31,14,'L'); put(32,20,'h');
+  }),
+  calyx: makeArea(35, 14, ({room, put}) => {
+    room(1,5,3,4); put(1,6,'A'); put(2,4,'R');
+    room(4,6,24,2); put(12,5,'R'); put(25,5,'R');
+    room(5,1,7,4); room(8,5,1,1,'D'); put(8,1,'C'); put(8,0,'L'); put(6,1,'T');
+    room(14,1,10,4); room(16,5,1,1,'D'); room(21,5,1,1,'D');
+    for (const [x,y] of [[15,2],[16,2],[15,3],[16,3],[19,2],[20,2],[19,3],[20,3]]) put(x,y,'i'); put(22,1,'c'); put(23,1,'c'); put(18,0,'R');
+    room(28,2,6,10); put(31,2,'T'); for (const [x,y] of [[31,8],[32,8],[31,9],[32,9]]) put(x,y,'e'); put(33,6,'H'); put(30,1,'R');
+    room(6,9,9,4); room(9,8,1,1,'D'); put(12,8,'R'); put(7,11,'c'); put(13,10,'c');
+    room(17,9,4,4); put(18,8,'X');
+  })
+};
+AREAS.station.spawns = {dock: [3*T+5, 4*T+8]};
+AREAS.calyx.spawns = {airlock: [2*T+5, 6*T+8], hatch: [32*T+5, 6*T+8]};
+AREAS.station.name = "Mercy's Rest"; AREAS.calyx.name = 'The Calyx';
+const WALLISH = '#=LRX';
+const isWall = c => WALLISH.includes(c);
+
+function bakeArea(A, red){
+  const W = A.w*T, H = A.h*T, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x2 = c.getContext('2d'), img = x2.createImageData(W, H), u = new Uint32Array(img.data.buffer);
+  const lights = [];
+  for (let ty=0;ty<A.h;ty++) for (let tx=0;tx<A.w;tx++){
+    const ch = A.g[ty][tx], cx = tx*T + 5, cy = ty*T + 5;
+    if (ch === 'L') lights.push({x:cx, y:cy+9, r:58, red:false});
+    if (ch === 'R') lights.push({x:cx, y:cy+9, r:62, red:true});
+    if (ch === 'T' || ch === 'C') lights.push({x:cx, y:cy+4, r:20, red:false});
+    if (ch === 'e') lights.push({x:cx, y:cy, r:26, red:true});
+    if (ch === '=') lights.push({x:cx, y:cy+6, r:18, red:false});
+  }
+  const at = (tx,ty) => (tx < 0 || ty < 0 || tx >= A.w || ty >= A.h) ? '#' : A.g[ty][tx];
+  const RAMP = {'.':['k','n','d','m'], ',':['k','p','r','o'], g:['k','t','g','l'], red:['k','p','r','o'], A:['k','n','d','m'], D:['k','n','d','m'], H:['k','n','d','m'], X:['k','n','d','m']};
+  for (let py=0;py<H;py++) for (let px=0;px<W;px++){
+    const tx = Math.floor(px/T), ty = Math.floor(py/T), lx = px - tx*T, ly = py - ty*T, ch = A.g[ty][tx];
+    let lw = 0, lr = 0;
+    for (const L of lights){ const d = Math.hypot(px - L.x, py - L.y); if (d < L.r) { const v = 1 - d/L.r; if (L.red) lr += v; else lw += v; } }
+    if (red) lw *= 0.6;
+    const b = bay(px,py), n = (hash(px,py) - 0.5)*0.35;
+    const floor = base => {
+      let ramp = RAMP[base] || RAMP['.'], v = lw*2.4 + 0.35 + n;
+      if (lr > lw*0.8) { ramp = RAMP.red; v = Math.max(v, lr*2.4 + 0.3 + n); }
+      if (base === '.' && (lx === 0 || ly === 0)) v -= 0.9;
+      if (base === '.' && (lx === 5 && ly === 5)) v += 0.6;
+      if (base === ',' && (px + py*3) % 7 === 0) v += 0.5;
+      if (base === 'g') v += (hash(px*3, py) - 0.5)*0.9;
+      return ramp[clamp(Math.floor(v + b*0.9), 0, 3)];
+    };
+    let col;
+    if (isWall(ch)) {
+      const below = at(tx, ty+1), face = !isWall(below);
+      if (face && ly >= 6) {
+        const lit = lw + lr > 0.25;
+        if (ly === 9) col = 'k';
+        else if (ch === '=') col = (lx === 0 || lx === 9 || ly === 6) ? 's' : (hash(px, py*5) > 0.88 ? pick2(px,py,['w','y','c','o']) : 'k');
+        else if (ch === 'L' && lx >= 3 && lx <= 6) col = ly === 6 ? 'y' : 'w';
+        else if (ch === 'R' && lx >= 3 && lx <= 6) col = ly === 6 ? 'r' : 'o';
+        else if (ch === 'X') col = (lx === 0 || lx === 9) ? 'k' : (ly === 7 ? 'y' : 'r');
+        else col = ly === 6 ? (lit ? 's' : 'm') : (b < (lr > lw ? 0.3 : 0.5)*(lit ? 1.6 : 0.6) ? (lr > lw ? 'p' : 'm') : 'd');
+      } else {
+        col = 'n';
+        const edge = (lx === 0 && !isWall(at(tx-1,ty))) || (lx === 9 && !isWall(at(tx+1,ty))) || (ly === 0 && !isWall(at(tx,ty-1)));
+        if (edge) col = 'k';
+        else if ((lx === 1 && !isWall(at(tx-1,ty))) || (ly === 1 && !isWall(at(tx,ty-1)))) col = 'd';
+        if (face && ly === 5) col = 'd';
+      }
+    } else {
+      const base = '.,gADHX'.includes(ch) ? ch : (A === AREAS.station && ty >= 14 && tx >= 10 ? ',' : (A === AREAS.station && tx >= 31 && ty <= 11 ? 'g' : '.'));
+      col = floor(base);
+      // props, drawn over their floor
+      const edgeX = lx === 0 || lx === 9;
+      if (ch === '~') col = ly < 2 ? col : ly === 2 || ly === 9 || (lx === 0 && at(tx-1,ty) !== '~') || (lx === 9 && at(tx+1,ty) !== '~') ? 'k' : ly === 3 ? 's' : ly <= 5 ? 'm' : 'd';
+      else if (ch === 'c') { if (lx >= 1 && lx <= 8 && ly >= 2) col = (lx === 1 || lx === 8 || ly === 2 || ly === 9) ? 'k' : ly <= 4 ? (lx === 2 ? 'y' : 'o') : (lx === ly - 1 || lx === 10 - ly + 4) ? 'p' : 'r'; }
+      else if (ch === 't') { if (lx >= 1 && lx <= 8 && ly >= 3) col = (ly === 3 || lx === 1 || lx === 8) && ly <= 7 ? 'k' : ly <= 6 ? (ly === 4 ? 's' : 'm') : ((lx === 2 || lx === 7) ? (ly === 9 ? 'k' : 'd') : col); }
+      else if (ch === 'h') { if (ly >= 5) col = (ly === 5 || ly === 9 || edgeX) ? 'k' : ly === 6 ? 'm' : 'd'; else if (hash(px, py) < 0.75 && ly >= 1) col = hash(py, px) < 0.4 ? 'l' : 'g'; }
+      else if (ch === 'T' || ch === 'C') { if (lx >= 1 && lx <= 8 && ly >= 1) col = (lx === 1 || lx === 8 || ly === 1 || ly === 9) ? 'k' : (ly >= 2 && ly <= 4 && lx >= 2 && lx <= 7) ? (ch === 'C' ? (ly === 2 ? 'l' : 'g') : (ly === 2 ? 'a' : 'c')) : ly === 5 ? 's' : 'd'; }
+      else if (ch === 'b') { if (ly >= 4 && ly <= 8) col = (ly === 4 || ly === 8 || edgeX) ? 'k' : ly === 5 ? 'r' : 'p'; }
+      else if (ch === 'i') { const d = Math.hypot(lx - 4.5, ly - 4.5); if (d <= 4.6) col = d > 3.8 ? 'k' : (lx + ly < 7 ? 'w' : lx + ly < 10 ? 'a' : 'c'); }
+      else if (ch === 'e') { col = (lx === 0 || ly === 0 || lx === 9 || ly === 9) ? 'k' : (ly % 3 === 1 ? 'o' : (lx < 3 ? 'm' : 'd')); }
+      else if (ch === 'A') { if (lx === 0 || ly === 0 || lx === 9 || ly === 9) col = ((px + py) % 4 < 2) ? 'y' : 'k'; else if (Math.abs(lx - 4.5) + Math.abs(ly - 4.5) < 2.5) col = 'y'; }
+      else if (ch === 'H') { const d = Math.hypot(lx - 4.5, ly - 4.5); if (d <= 4.6) col = d > 3.6 ? 'k' : d > 2.6 ? 's' : (lx === 4 || ly === 4) ? 'y' : 'm'; }
+      else if (ch === 'D') { if (lx === 0 || lx === 9) col = 'm'; }
+    }
+    u[py*W + px] = RGBA[col];
+  }
+  x2.putImageData(img, 0, 0);
+  return c;
+}
+function pick2(x,y,a){ return a[Math.floor(hash(y,x)*a.length)]; }
+
+// ================= state =================
+let S = null, CP = null, AREA = null, AREA_IMG = {}, npcs = [], bullets = [], parts = [], camX = 0, camY = 0, camSnap = true;
+let raider = null, traffic = [];
+const STATION = {x:0, y:0}, CALYX = {x:780, y:-430}, HULK = {x:380, y:-170};
+const DOCK_ST = {x: STATION.x - 95 + 56, y: STATION.y - 35 + 67};
+const DOCK_CX = {x: CALYX.x - 58 + 7, y: CALYX.y - 22 + 36};
+const ORIGINS = {
+  ark:   {name:'Ark-born', txt:'Raised in the terraced gardens of an Ark-city ship, where councils argue for days. You learned to talk.', st:{grit:1, wits:2, tongue:3}},
+  salv:  {name:'Hull-rat', txt:'Born on a salvage barge, cutting dead ships open for anything that still works. You learned machines.', st:{grit:2, wits:3, tongue:1}},
+  guard: {name:'Fleet Guard', txt:'Six years on a Concord picket ship, watching for raiders in the dark. You learned to fight.', st:{grit:3, wits:1, tongue:2}}
+};
+const STAT_N = {grit:'Grit', wits:'Wits', tongue:'Tongue'};
+
+function newState(name, look, origin, bonus){
+  const st = Object.assign({}, ORIGINS[origin].st); st[bonus]++;
+  return {name, look, origin, st, hp: 3 + st.grit, maxHp: 3 + st.grit, patches: 2, cr: 60, o2max: 50,
+    f: {}, kills: 0, kos: 0, mode: 'int', area: 'station', pl: {x:0, y:0, face: Math.PI/2, walkT:0},
+    ship: {x: DOCK_ST.x, y: DOCK_ST.y + 22, vx:0, vy:0, a: Math.PI/2, hp: 8, maxHp: 8},
+    eva: null, calyx: makeGang(), raider: {alive: true, x: CALYX.x + 80, y: CALYX.y + 60, vx:0, vy:0, a:0, hp:5, cd:1}};
+}
+function makeGang(){
+  const L = {hc:3, skin:1, hair:0, suit:6, mark:1};
+  const e = (id, name, tx, ty, face, look, patrol) => ({id, name, x: tx*T+5, y: ty*T+8, face, look, patrol, pi:0, state:'idle', hp: id === 'rusk' ? 5 : 3, cd: 1, lost:0, seen:null, walkT:0, t:0});
+  return [
+    e('door', 'Hollowback', 3, 6, 0, {hc:2, skin:0, hair:3, suit:6, mark:2}),
+    e('spine', 'Hollowback', 6, 7, 0, {hc:3, skin:2, hair:1, suit:1, mark:0}, [[6,7],[26,7]]),
+    e('hold', 'Hollowback', 18, 4, Math.PI/2, {hc:5, skin:1, hair:2, suit:6, mark:0}, [[14,4],[23,4]]),
+    e('engine', 'Hollowback', 30, 9, Math.PI, {hc:0, skin:3, hair:0, suit:3, mark:3}),
+    e('rusk', 'Rusk', 8, 3, Math.PI/2, L)
+  ];
+}
+
+// ================= dialogue =================
+let DLG = null;
+const meets = need => !need || Object.keys(need).every(k => (S.st[k] || 0) >= need[k]);
+function talk(id, extra){
+  const d = DIALOGS[id](extra); DLG = d; DLG.cur = d.start; document.body.classList.add('menu'); renderDlg();
+}
+function renderDlg(){
+  const node = DLG.nodes[DLG.cur]; const n = typeof node === 'function' ? node() : node;
+  $('dlgname').textContent = DLG.name; $('dlgtext').textContent = n.t;
+  const fc = $('dlgface').getContext('2d'); fc.clearRect(0,0,24,24); fc.drawImage(DLG.face, 0, 0);
+  const box = $('dlgopts'); box.innerHTML = '';
+  const opts = (n.o || [{t:'(Leave)'}]).filter(o => !o.show || o.show());
+  opts.forEach((o, k) => {
+    const b = document.createElement('button'); b.className = 'opt';
+    const ok = meets(o.need) && (!o.cost || S.cr >= o.cost);
+    if (o.need) { const tag = document.createElement('i'); tag.textContent = '[' + Object.entries(o.need).map(([s,v]) => STAT_N[s] + ' ' + v).join(', ') + ']'; b.appendChild(tag); }
+    if (o.cost) { const tag = document.createElement('i'); tag.textContent = '[' + o.cost + ' cr]'; b.appendChild(tag); }
+    b.appendChild(document.createTextNode((k+1) + '. ' + o.t));
+    if (!ok) b.classList.add('fail');
+    b.onclick = () => { if (!ok) { sfx('deny'); return; } choose(o); };
+    box.appendChild(b);
+  });
+  $('dlg').classList.add('show');
+  const first = box.querySelector('.opt:not(.fail)'); if (first && !('ontouchstart' in window)) first.focus({preventScroll:true});
+}
+function choose(o){
+  sfx('blip');
+  if (o.cost) S.cr -= o.cost;
+  const cur = DLG;
+  if (o.act) o.act();
+  if (DLG !== cur) return;
+  if (o.go) { DLG.cur = o.go; renderDlg(); } else closeDlg();
+}
+function closeDlg(){ DLG = null; $('dlg').classList.remove('show'); document.body.classList.remove('menu'); updateHud(); if (pendingAfterDlg) { const f = pendingAfterDlg; pendingAfterDlg = null; f(); } }
+let pendingAfterDlg = null;
+const person = (name, look, start, nodes) => ({name, face: portrait(look), start, nodes});
+
+const LOOKS = {
+  odalys: {skin:2, hair:2, hc:0, suit:5, mark:0},
+  mags:   {skin:0, hair:3, hc:2, suit:1, mark:2},
+  tuck:   {skin:1, hair:1, hc:3, suit:4, mark:3},
+  ines:   {skin:3, hair:2, hc:0, suit:2, mark:0},
+  brann:  {skin:1, hair:0, hc:3, suit:0, mark:1},
+  ilse:   {skin:0, hair:0, hc:1, suit:5, mark:0}
+};
+function gangGone(how){
+  S.f.gangGone = how;
+  for (const e of S.calyx) if (e.state !== 'dead' && e.state !== 'ko') e.state = 'gone';
+  S.raider.alive = false;
+  toast('The Hollowbacks pile into their raider and burn away into the dark.');
+}
+function gangHostile(){
+  if (S.f.gangHostile) return; S.f.gangHostile = true;
+  for (const e of S.calyx) if (e.state === 'calm' || e.state === 'idle' || e.state === 'patrol') { e.state = 'alert'; e.seen = {x: S.pl.x, y: S.pl.y}; e.lost = 0; }
+}
+const DIALOGS = {
+  odalys: () => person('Odalys Venn', LOOKS.odalys, S.f.done ? 'after' : S.f.beacon ? 'paid' : S.f.gotQuest ? 'busy' : 'hi', {
+    hi: {t:"You're the drifter with the skiff. Good. I need hands that don't belong to anyone.", o:[
+      {t:'What is the job?', go:'job'}, {t:'Who are you?', go:'who'}, {t:'Not interested.'}]},
+    who: {t:'Odalys Venn, Aquifer Consortium. Every drop drunk on Mercy\'s Rest passes through my ledger. Which makes me very popular, and very worried.', o:[{t:'Worried about what?', go:'job'}]},
+    job: {t:"The Calyx. Water tender, forty thousand tonnes of ice. My ice. She went dark six days ago a few clicks spinward, and a Hollowback crew is sitting on her. Get aboard, restart her beacon, and my tugs bring her home. Three hundred credits.", o:[
+      {t:"I'll do it.", act:() => { S.f.gotQuest = 1; }, go:'ok'},
+      {t:'Half up front.', need:{tongue:2}, show:() => !S.f.advance, act:() => { S.f.gotQuest = 1; S.f.advance = 1; S.cr += 100; toast('+100 credits'); }, go:'adv'},
+      {t:'Why not send the Fleet Guard?', go:'guard'}]},
+    guard: {t:"The Guard protects Concord ships. Mercy's Rest never signed the Concord. Out here we have brokers, and people like you.", o:[{t:'Fair enough.', go:'job'}]},
+    adv: {t:"A hundred now. Don't make me regret trusting a face I met five minutes ago.", o:[{t:'Any advice?', go:'ok'}]},
+    ok: {t:"Your skiff's nav has her position. Hollowbacks are scavengers, not soldiers: most of them would rather be paid than shot. Most.", o:[{t:'(Leave)'}]},
+    busy: {t:'The Calyx won\'t wait forever. Neither will the people drinking recycled water.', o:[{t:'Tell me about the Hollowbacks.', go:'hb'}, {t:'On my way.'}]},
+    hb: {t:"Salvage crew off a dead ore barge. They claim anything that goes quiet. Their boss Rusk owes money to half this station.", o:[{t:'(Leave)'}]},
+    paid: () => ({t: payLine(), o:[{t:'Take the credits.', act:() => { const pay = S.f.advance ? 200 : 300; S.cr += pay; S.f.done = 1; toast('+' + pay + ' credits'); pendingAfterDlg = showEnd; }}]}),
+    after: {t:'The Calyx is home and the tanks are full. Come back when you want more work. There\'s always more work.', o:[{t:'(Leave)'}]}
+  }),
+  mags: () => person('Mags', LOOKS.mags, 'hi', {
+    hi: {t:"Welcome to the Last Light. Only bar on the Rest that doesn't water the drinks. Mostly.", o:[
+      {t:'How long have people been out here?', go:'drift'}, {t:'Where are all the stars?', go:'stars'},
+      {t:'What do you know about Rusk?', show:() => S.f.gotQuest, go:'rusk'}, {t:'(Leave)'}]},
+    drift: {t:"Four hundred and twelve years since the Burning. Thirty thousand hulls left Earth looking for a world. About twelve thousand still fly. Three billion souls, give or take a riot.", o:[{t:'Did anyone find a world?', go:'world'}, {t:'Something else.', go:'hi'}]},
+    world: {t:'No. Some ships stopped looking. Some never will. Every hull out there is its own country now, with its own gods and its own idea of what we owe each other.', o:[{t:'Something else.', go:'hi'}]},
+    stars: {t:"Behind us, mostly. We've been crossing the Gap for two hundred years. Those lights through the windows? Every one is another ship.", o:[{t:'Something else.', go:'hi'}]},
+    rusk: {t:"Drinks here when he's flush. Loud, owes everyone, and scared to death of the Fleet Guard. Say 'Guard cutter' near him and watch him sweat.", act:() => { S.f.hintGuard = 1; }, o:[{t:'Good to know.', go:'hi'}]}
+  }),
+  tuck: () => person('Tuck', LOOKS.tuck, 'hi', {
+    hi: () => ({t:'Barter Ring stall, open all shifts. What do you need, friend?', o:[
+      {t:'Med patch', cost:25, act:() => { S.patches++; toast('Med patches: ' + S.patches); }, go:'hi'},
+      {t:'Spare oxygen canister (longer spacewalks)', cost:40, show:() => !S.f.o2, act:() => { S.f.o2 = 1; S.o2max += 35; toast('Spacewalk oxygen extended'); }, go:'hi'},
+      {t:'Hollowback colours (they\'ll take you for one of theirs from a distance)', cost:60, show:() => S.f.gotQuest && !S.f.disguise, act:() => { S.f.disguise = 1; toast('Bought a Hollowback jacket'); }, go:'hi'},
+      {t:'(Leave)'}]})
+  }),
+  ines: () => person('Sister Ines', LOOKS.ines, 'hi', {
+    hi: {t:'Peace, traveller. You look like someone still searching for the destination.', o:[
+      {t:'Who are the Wayfinders?', go:'way'}, {t:'Do you know anything about water tenders?', show:() => S.f.gotQuest, go:'hatch'}, {t:'(Leave)'}]},
+    way: {t:"We believe the search ended long ago. There is no world ahead. The fleet is the world, and every ship is a continent. We tend these gardens because this is the soil we have.", o:[{t:'Something else.', go:'hi'}]},
+    hatch: {t:'I blessed ice crews for thirty years. Every tender has a hatch at the stern, for the hull-walkers who chip ice off the intakes. Little guarded, little loved.', act:() => { S.f.hintHatch = 1; }, o:[{t:'Thank you, Sister.', go:'hi'}]}
+  }),
+  brann: () => person('Officer Brann', LOOKS.brann, 'hi', {
+    hi: {t:"Dock officer Brann. Keep your transponder on and your hands where I can see them.", o:[
+      {t:'Any trouble out spinward?', go:'raid'},
+      {t:'I served on a Concord picket too.', show:() => S.origin === 'guard' && !S.f.brann, go:'vet'}, {t:'(Leave)'}]},
+    raid: {t:"A Hollowback raider has been buzzing traffic near the Calyx. One fighter, old and fast. Shoot straight or fly faster.", o:[{t:'Thanks.', go:'hi'}]},
+    vet: {t:"Then you know how it is out there. Here, Guard issue. Don't tell my quartermaster.", act:() => { S.f.brann = 1; S.patches += 2; toast('+2 med patches'); }, o:[{t:'(Leave)'}]}
+  }),
+  ilse: () => person('Ilse, ice engineer', LOOKS.ilse, S.f.code ? 'again' : 'hi', {
+    hi: {t:"You're not one of them. Thank the Drift. They locked me in here when they took the ship.", o:[{t:'Can you help me restart the beacon?', go:'code'}]},
+    code: {t:"The beacon's on the bridge, but Rusk is there. The engine terminal has an override, code seven-seven-Kepler. It can vent the cargo hold. Anyone in there or the spine goes to sleep for a while.", act:() => { S.f.code = 1; }, o:[{t:'Stay hidden. I\'ll come back for you.'}]},
+    again: {t:'Seven-seven-Kepler. Engine terminal, stern side. Go.', o:[{t:'(Leave)'}]}
+  }),
+  rusk_hail: () => person('Rusk (comms)', S.calyx[4].look, 'hi', {
+    hi: {t:"Little skiff, this is Rusk of the Hollowbacks. The Calyx is ours by salvage right. Turn around before my raider gets curious.", o:[
+      {t:'A Guard cutter is two hours out. They know you\'re here.', need: S.f.hintGuard ? {tongue:2} : {tongue:3}, act:() => { S.f.talked = 1; gangGone('talk'); }, go:'flee'},
+      {t:'I can pay you to leave.', cost:150, act:() => { S.f.paid = 1; gangGone('pay'); }, go:'paid'},
+      {t:"Let me aboard. We talk face to face.", act:() => { S.f.invited = 1; }, go:'inv'},
+      {t:"Then I'll take her back.", act:() => { S.f.raiderHostile = 1; S.f.gangHostile = 1; }, go:'war'},
+      {t:'(Cut the channel)'}]},
+    flee: {t:'...Fine. FINE. No ice is worth a Guard brig. We\'re gone.', o:[{t:'(Leave)'}]},
+    paid: {t:'Now that\'s a language I speak. Pleasure doing business, skiff.', o:[{t:'(Leave)'}]},
+    inv: {t:"Dock at the airlock, hands empty. My crew won't shoot first. Probably.", o:[{t:'(Leave)'}]},
+    war: {t:"Then come and die out there, skiff. Raider, light them up!", o:[{t:'(Leave)'}]}
+  }),
+  rusk: () => person('Rusk', S.calyx[4].look, 'hi', {
+    hi: {t:"So you're the one Venn sent. Brave, or stupid. Say your piece.", o:[
+      {t:'Check your ice. Tank four is cracked; this hold has been venting coolant for days. You\'re sitting on a bomb.', need:{wits:3}, act:() => { S.f.talked = 1; gangGone('talk'); }, go:'flee'},
+      {t:'Walk off this ship, or get carried off it.', need:{grit:3}, act:() => { S.f.talked = 1; gangGone('talk'); }, go:'flee'},
+      {t:'A Guard cutter is two hours out.', need: S.f.hintGuard ? {tongue:2} : {tongue:3}, act:() => { S.f.talked = 1; gangGone('talk'); }, go:'flee'},
+      {t:'Take 150 credits and go.', cost:150, act:() => { S.f.paid = 1; gangGone('pay'); }, go:'flee'},
+      {t:'Then we do this the hard way.', act:() => gangHostile()}]},
+    flee: {t:"...Hollowbacks! We're leaving. This rust bucket isn't worth it.", o:[{t:'(Leave)'}]}
+  }),
+  rusk_yield: () => person('Rusk', S.calyx[4].look, 'hi', {
+    hi: {t:"Alright! Alright. My crew's down. I yield. What now?", o:[
+      {t:'Take your raider and go. Don\'t come back.', act:() => { S.f.spared = 1; gangGone('yield'); }, go:'go'},
+      {t:"You're going to the Fleet Guard.", act:() => { S.f.arrest = 1; S.calyx[4].state = 'ko'; S.kos++; toast('You bind Rusk and leave him for the Guard.'); }, go:'bind'}]},
+    go: {t:'You\'re a strange one, skiff. I won\'t forget it.', o:[{t:'(Leave)'}]},
+    bind: {t:'The Guard. Wonderful. You\'d better hope they lose my file.', o:[{t:'(Leave)'}]}
+  }),
+  term_station: () => ({name:'Public registry', face:TERM_FACE, start:'hi', nodes:{
+    hi: {t:'CONCORD FLEET REGISTRY, mirror 41. Registered hulls: 12,114. Population estimate: 3.06 billion. Cultures recognised: 1,870. Habitable worlds found: 0.', o:[{t:'Read the founding notice.', go:'f'}, {t:'(Log off)'}]},
+    f: {t:"'We leave not as refugees but as seeds. Somewhere ahead there is soil.' (Exodus Charter, year 0.) Someone has scratched underneath: 'still looking'.", o:[{t:'(Log off)'}]}}}),
+  term_guard: () => ({name:'Guard terminal', face:TERM_FACE, start:'hi', nodes:{
+    hi: {t:'DOCK LOG. Inbound: pilgrim barge Vigil (Lantern-born), foundry hull Anvil\'s Mercy (Ironhull). Alert: water tender CALYX transponder silent, 6 days. Raider sighting, Corsair pattern.', o:[{t:'(Log off)'}]}}}),
+  term_engine: () => ({name:'Engine terminal', face:TERM_FACE, start:'hi', nodes:{
+    hi: () => ({t: S.f.vented ? 'Cargo hold vented. Atmosphere restoring.' : 'CALYX ENGINEERING. Override required.', o:[
+      {t:'Override: seven-seven-Kepler. Vent the cargo hold and spine.', show:() => S.f.code && !S.f.vented, act: vent},
+      {t:'Bypass the lock and vent the hold.', need:{wits:3}, show:() => !S.f.code && !S.f.vented, act: vent},
+      {t:'Read the crew log.', go:'log'}, {t:'(Log off)'}]}),
+    log: {t:"LOG, Ilse: 'Day 6. Boarded by salvagers. Captain made us go quiet so they'd think we were dead. Didn't work. They took the crew off on their raider. I'm hiding in my cabin.'", o:[{t:'(Log off)'}]}}}),
+  term_bridge: () => ({name:'Bridge terminal', face:TERM_FACE, start:'hi', nodes:{
+    hi: {t:'CALYX. 41,200 t ice. Hull integrity 88%. Beacon: OFFLINE (manual shutdown). Crew: 1 aboard (cabin 3).', o:[{t:'(Log off)'}]}}}),
+  console: () => ({name:'Beacon console', face:TERM_FACE, start: beaconBlocked() ? 'no' : 'yes', nodes:{
+    no: {t:'Restarting the beacon is loud work. Anyone awake on this ship would hear it. Deal with the crew first.', o:[{t:'(Step away)'}]},
+    yes: {t:'BEACON: OFFLINE. Restart?', o:[{t:'Restart the beacon.', act:() => { S.f.beacon = 1; toast('The beacon pulses. Somewhere out in the dark, Aquifer tugs turn toward it.'); sfx('beacon'); }}, {t:'(Step away)'}]}}}),
+  door_x: () => ({name:'Cabin 3', face:TERM_FACE, start:'hi', nodes:{
+    hi: () => ({t: 'A cabin door, sealed from outside. Someone is knocking softly on the other side.', o:[
+      {t:'Use the keycard.', show:() => S.f.keycard, act: openX},
+      {t:'Slice the lock.', need:{wits:2}, show:() => !S.f.keycard, act: openX},
+      {t:'(Step away)'}]})}})
+};
+function openX(){ S.f.ilseOpen = 1; toast('The cabin door slides open.'); sfx('door'); }
+function vent(){
+  S.f.vented = 1; sfx('vent');
+  for (const e of S.calyx){
+    const tx = Math.floor(e.x/T), ty = Math.floor(e.y/T);
+    const inHold = tx >= 14 && tx <= 23 && ty >= 1 && ty <= 5, inSpine = ty >= 5 && ty <= 7 && tx >= 4 && tx <= 27;
+    if ((inHold || inSpine) && e.state !== 'dead' && e.state !== 'gone' && e.id !== 'rusk') { e.state = 'ko'; S.kos++; }
+  }
+  checkRuskAlone();
+  toast('Alarms howl. The hold and spine blow out, then reseal. Anyone in there is out cold.');
+}
+function beaconBlocked(){ return !S.f.gangGone && S.calyx.some(e => ['idle','patrol','alert','calm','search'].includes(e.state)); }
+function payLine(){
+  const bits = [];
+  if (S.f.gangGone === 'talk') bits.push("You talked them off my ship without a shot. Remind me never to haggle with you.");
+  else if (S.f.gangGone === 'pay') bits.push("You paid them off? With your own credits? Either you're kind or you're a fool. I'll add it to your fee... no, I won't.");
+  else if (S.kills > 0) bits.push('The tug crews found bodies on the Calyx. ' + S.kills + ' of them. It\'s done, I suppose, and the Hollowbacks will remember your face.');
+  else bits.push("Not one dead, and the Hollowbacks are scattered. I don't know how you did it and I don't want to.");
+  return bits[0] + ' The tugs are bringing her in now. Your fee.';
+}
+
+// ================= audio =================
+let AC = null, NOISE = null, muted = false;
+function audioOn(){ try { if (!AC) { AC = new (window.AudioContext||window.webkitAudioContext)(); const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1; NOISE = b; } if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
+function tone(f, dur, type, vol, f2, delay=0){ const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t+dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+0.02); }
+function noise(dur, vol, ft, f, f2){ const t = AC.currentTime, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; s.loop = true; fl.type = ft; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t+dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur); s.connect(fl).connect(g).connect(AC.destination); s.start(t); s.stop(t+dur+0.02); }
+function sfx(n){
+  if (!AC || muted) return;
+  try { switch (n){
+    case 'shot': tone(900, 0.12, 'square', 0.06, 200); break;
+    case 'eshot': tone(600, 0.14, 'sawtooth', 0.05, 150); break;
+    case 'hit': noise(0.1, 0.25, 'lowpass', 1200); tone(160, 0.1, 'sine', 0.3, 60); break;
+    case 'hurt': tone(220, 0.2, 'sawtooth', 0.12, 80); break;
+    case 'ko': tone(300, 0.25, 'triangle', 0.15, 90); break;
+    case 'blip': tone(1200, 0.05, 'square', 0.03); break;
+    case 'deny': tone(180, 0.12, 'square', 0.05); break;
+    case 'door': noise(0.3, 0.15, 'bandpass', 800, 300); break;
+    case 'dock': tone(440, 0.15, 'square', 0.04); tone(660, 0.2, 'square', 0.04, 0, 0.15); noise(0.4, 0.15, 'lowpass', 300); break;
+    case 'vent': noise(1.4, 0.35, 'lowpass', 2000, 100); break;
+    case 'beacon': [0,0.3,0.6].forEach(d => tone(880, 0.25, 'sine', 0.1, 0, d)); break;
+    case 'boom': noise(0.8, 0.45, 'lowpass', 900, 60); tone(70, 0.6, 'sine', 0.4, 30); break;
+    case 'alert': tone(700, 0.08, 'square', 0.05); tone(1000, 0.1, 'square', 0.05, 0, 0.09); break;
+    case 'heal': tone(500, 0.2, 'sine', 0.08, 900); break;
+    case 'thrust': noise(0.15, 0.04, 'lowpass', 400); break;
+  } } catch (e) {}
+}
+
+// ================= input =================
+const keys = {}, inp = {mx:0, my:0, joy:false, fire:false};
+const mouse = {on:false, cx:0, cy:0};
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true; if (e.repeat) return; audioOn();
+  if (DLG) { const n = parseInt(e.key); if (n >= 1 && n <= 9) { const b = $('dlgopts').children[n-1]; if (b) b.click(); } if (e.code === 'Escape') closeDlg(); return; }
+  if (e.code === 'KeyE' || e.code === 'Enter') act();
+  if (e.code === 'Space' || e.code === 'KeyJ') inp.fire = true;
+  if (e.code === 'KeyQ') usePatch();
+});
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') inp.fire = false; });
+cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; mouse.on = true; mouse.cx = e.clientX; mouse.cy = e.clientY; });
+cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; audioOn(); mouse.on = true; mouse.cx = e.clientX; mouse.cy = e.clientY; if (e.button === 0) inp.fire = true; });
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) inp.fire = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+function moveVec(){
+  let x = 0, y = 0;
+  if (keys.KeyA || keys.ArrowLeft) x -= 1; if (keys.KeyD || keys.ArrowRight) x += 1;
+  if (keys.KeyW || keys.ArrowUp) y -= 1; if (keys.KeyS || keys.ArrowDown) y += 1;
+  if (inp.joy) { x += inp.mx; y += inp.my; }
+  const l = Math.hypot(x,y); if (l > 1) { x /= l; y /= l; }
+  return {x, y, len: Math.min(1, l)};
+}
+const joy = $('joy'), knob = $('knob'), jz = $('joyzone');
+let joyId = null, joyO = [0,0];
+function joyHome(){ const r = jz.getBoundingClientRect(); joy.style.left = Math.min(100, r.width*0.4) + 'px'; joy.style.top = (r.height - 110) + 'px'; joy.style.opacity = .4; knob.style.transform = ''; }
+jz.addEventListener('pointerdown', e => { audioOn(); joyId = e.pointerId; jz.setPointerCapture(e.pointerId); joyO = [e.clientX, e.clientY]; const r = jz.getBoundingClientRect(); joy.style.left = (e.clientX - r.left) + 'px'; joy.style.top = (e.clientY - r.top) + 'px'; joy.style.opacity = .8; inp.joy = true; inp.mx = inp.my = 0; e.preventDefault(); });
+jz.addEventListener('pointermove', e => { if (e.pointerId !== joyId) return; let dx = e.clientX - joyO[0], dy = e.clientY - joyO[1]; const l = Math.hypot(dx,dy), R = 40; if (l > R) { dx *= R/l; dy *= R/l; } inp.mx = dx/R; inp.my = dy/R; if (l < 6) inp.mx = inp.my = 0; knob.style.transform = `translate(${Math.round(dx/4)*4}px,${Math.round(dy/4)*4}px)`; });
+const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; inp.joy = false; inp.mx = inp.my = 0; joyHome(); };
+jz.addEventListener('pointerup', joyEnd); jz.addEventListener('pointercancel', joyEnd);
+document.querySelectorAll('.tb').forEach(b => {
+  const a = b.dataset.a;
+  b.addEventListener('pointerdown', e => { audioOn(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (a === 'act') act(); if (a === 'fire') inp.fire = true; if (a === 'patch') usePatch(); e.preventDefault(); });
+  const up = () => { b.classList.remove('on'); if (a === 'fire') inp.fire = false; };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+});
+let touchUI = false;
+function useTouch(){ touchUI = true; $('touch').classList.add('show'); $('keys').style.display = 'none'; requestAnimationFrame(joyHome); }
+if (matchMedia('(pointer:coarse)').matches) useTouch();
+addEventListener('touchstart', () => { if (!touchUI) useTouch(); }, {passive:true});
+
+// ================= screen =================
+let W, H, SCALE, VW, VH, OX, OY;
+function resize(){
+  W = innerWidth; H = innerHeight;
+  SCALE = Math.max(3, Math.round(Math.min(W/150, H/210)));
+  VW = Math.floor(W/SCALE); VH = Math.floor(H/SCALE);
+  cv.width = VW; cv.height = VH; cv.style.width = VW*SCALE + 'px'; cv.style.height = VH*SCALE + 'px';
+  OX = Math.floor((W - VW*SCALE)/2); OY = Math.floor((H - VH*SCALE)/2);
+  cv.style.left = OX + 'px'; cv.style.top = OY + 'px';
+  ctx.imageSmoothingEnabled = false; camSnap = true;
+  if (touchUI) joyHome();
+}
+const toScreen = (x,y) => [OX + (x - Math.round(camX))*SCALE, OY + (y - Math.round(camY))*SCALE];
+const viewH = () => touchUI && VH > VW*1.2 ? VH - 70 : VH;
+function mouseWorld(){ return [(mouse.cx - OX)/SCALE + camX, (mouse.cy - OY)/SCALE + camY]; }
+let toastT = 0;
+function toast(s, d=3.2){ const t = $('toast'); t.textContent = s; t.style.display = 'block'; toastT = d; }
+function updateHud(){
+  if (!S) return;
+  $('obj').textContent = objective();
+  $('cr').textContent = S.cr + ' cr · ' + S.patches + ' patch' + (S.patches === 1 ? '' : 'es');
+  $('where').textContent = S.mode === 'int' ? AREAS[S.area].name : S.mode === 'eva' ? 'Spacewalk: hull of the Calyx' : 'Open space, spinward of Mercy\'s Rest';
+}
+function objective(){
+  const f = S.f;
+  if (f.done) return 'Prototype complete. Wander as long as you like.';
+  if (f.beacon) return 'Return to Odalys Venn on Mercy\'s Rest.';
+  if (!f.gotQuest) return 'Find work. The broker Odalys Venn has an office past the Last Light bar.';
+  if (S.mode === 'int' && S.area === 'calyx') return beaconBlocked() ? 'Deal with the Hollowbacks, then restart the beacon on the bridge.' : 'Restart the beacon on the bridge.';
+  if (S.mode === 'eva') return 'Find a way in: the bow airlock, or the stern hatch' + (f.hintHatch ? ' (Ines said it\'s little guarded).' : '.');
+  if (S.mode === 'int') return 'Take your skiff from the dock and fly to the Calyx.';
+  return 'Fly to the Calyx. Dock at her airlock, or stop nearby and spacewalk.';
+}
+
+// ================= mode changes and checkpoints =================
+function checkpoint(){ CP = JSON.stringify(S); }
+function restore(msg){ S = JSON.parse(CP); setup(); toast(msg); }
+function setup(){
+  bullets = []; parts = []; camSnap = true; npcs = [];
+  if (S.mode === 'int') {
+    AREA = AREAS[S.area];
+    if (!AREA_IMG[S.area]) AREA_IMG[S.area] = bakeArea(AREA, S.area === 'calyx');
+    if (S.area === 'station') spawnStation();
+    if (S.area === 'calyx') npcs.push({id:'ilse', name:'Ilse', look: LOOKS.ilse, x: 18*T+5, y: 10*T+8, face: Math.PI/2, walkT:0, still:true});
+  }
+  if (S.mode === 'flight') spawnTraffic();
+  updateHud();
+}
+function goInterior(area, spawn){
+  S.mode = 'int'; S.area = area; const sp = AREAS[area].spawns[spawn];
+  S.pl.x = sp[0]; S.pl.y = sp[1]; S.pl.face = spawn === 'hatch' ? Math.PI : spawn === 'airlock' ? 0 : Math.PI/2;
+  if (area === 'calyx') enterCalyx(spawn);
+  sfx('door'); setup(); checkpoint();
+}
+function enterCalyx(spawn){
+  if (S.f.gangGone) return;
+  const hostile = S.f.gangHostile || S.f.spotted || (spawn === 'airlock' && !S.f.invited);
+  for (const e of S.calyx){
+    if (['dead','ko','gone','surrender'].includes(e.state)) continue;
+    if (S.f.invited && !S.f.gangHostile) e.state = 'calm';
+    else if (hostile && (S.f.gangHostile || S.f.spotted)) { e.state = 'alert'; e.seen = {x: S.pl.x, y: S.pl.y}; e.lost = 0; }
+    else e.state = e.patrol ? 'patrol' : 'idle';
+  }
+  if (S.f.spotted && !S.f.gangHostile) { S.f.gangHostile = 1; toast('They saw you coming. The crew is waiting.'); }
+}
+function goFlight(from){
+  S.mode = 'flight'; const sh = S.ship;
+  if (from === 'station') { sh.x = DOCK_ST.x; sh.y = DOCK_ST.y + 16; sh.vx = 0; sh.vy = 25; sh.a = Math.PI/2; S.f.docked = null; }
+  if (from === 'calyx') { sh.x = DOCK_CX.x; sh.y = DOCK_CX.y + 14; sh.vx = 0; sh.vy = 20; sh.a = Math.PI/2; S.f.docked = null; }
+  sh.hp = sh.maxHp; sfx('dock'); setup(); checkpoint();
+}
+function goEVA(at){
+  S.mode = 'eva';
+  if (!S.eva || at === 'skiff') {
+    let rx = (S.ship.x - CALYX.x)*3.5, ry = (S.ship.y - CALYX.y)*3.5; const l = Math.hypot(rx, ry) || 1, L = clamp(l, 120, 240);
+    rx = rx/l*L; ry = ry/l*L;
+    S.eva = {x: rx, y: ry, vx:0, vy:0, o2: S.o2max, skiff: {x: rx, y: ry, a: S.ship.a}};
+  }
+  const E = S.eva; E.vx = E.vy = 0;
+  if (at === 'hatch') { E.x = 214; E.y = 6; E.o2 = Math.max(E.o2, 12); }
+  if (at === 'airlock') { E.x = -189; E.y = 60; E.o2 = Math.max(E.o2, 12); }
+  if (at === 'skiff') { E.x = E.skiff.x - Math.sign(E.skiff.x)*14; E.y = E.skiff.y; }
+  sfx('door'); setup(); checkpoint();
+}
+
+// ================= interior =================
+const walkable = ch => '.,gADH'.includes(ch) || (ch === 'X' && S.f.ilseOpen);
+function tileAt(px,py){ const tx = Math.floor(px/T), ty = Math.floor(py/T); if (tx < 0 || ty < 0 || tx >= AREA.w || ty >= AREA.h) return '#'; return AREA.g[ty][tx]; }
+const solidPx = (px,py) => !walkable(tileAt(px,py));
+const sightBlock = ch => (WALLISH.includes(ch) && !(ch === 'X' && S.f.ilseOpen)) || 'cie'.includes(ch);
+function blockedAt(x,y){ return solidPx(x-3,y-2) || solidPx(x+3,y-2) || solidPx(x-3,y+1) || solidPx(x+3,y+1); }
+function moveBody(e, dx, dy){ if (!blockedAt(e.x+dx, e.y)) e.x += dx; if (!blockedAt(e.x, e.y+dy)) e.y += dy; }
+function los(x0,y0,x1,y1){ const d = Math.hypot(x1-x0, y1-y0), n = Math.ceil(d/3); for (let k=1;k<n;k++){ const x = x0 + (x1-x0)*k/n, y = y0 + (y1-y0)*k/n; if (sightBlock(tileAt(x,y))) return false; } return true; }
+
+const BARKS = ["Ration board says water's down two percent again.", "My grandmother was born on the Anvil. Never saw a single star.", "Lantern-born think the light ahead is a ship like ours. Waiting for us.", "Ironhull shift's over. Eleven hours welding and they pay us in algae.", "Heard the Concord wants a census. Good luck counting three billion.", "Wayfinders again. 'The fleet is the world.' Tell that to my lungs.", "Somebody saw a dead ship drift past the Rest. Lights still on.", "Don't drink the blue stuff Mags keeps under the bar.", "I was born on a ship called Patience. It wasn't."];
+function spawnStation(){
+  const named = [['odalys',28,16],['mags',15,15],['tuck',13,2],['ines',35,5],['brann',5,13]];
+  for (const [id,tx,ty] of named) npcs.push({id, name: DIALOGS[id] ? null : id, look: LOOKS[id], x: tx*T+5, y: ty*T+8, face: Math.PI/2, walkT:0, still:true});
+  const zones = [[11,5,28,10],[11,5,28,10],[11,5,28,10],[11,18,22,22],[11,18,22,22],[32,2,39,11]];
+  zones.forEach(z => {
+    const look = {skin: Math.floor(Math.random()*4), hair: Math.floor(Math.random()*4), hc: Math.floor(Math.random()*6), suit: Math.floor(Math.random()*7), mark: Math.floor(Math.random()*4)};
+    const n = {id:'amb', look, z, x:0, y:0, face: Math.PI/2, walkT:0, tx:0, ty:0, wait: rnd(0,2), bark: pick(BARKS)};
+    placeIn(n, z); n.tx = n.x; n.ty = n.y; npcs.push(n);
+  });
+}
+function placeIn(n, z){ for (let k=0;k<40;k++){ const x = rnd(z[0], z[2])*T, y = rnd(z[1], z[3])*T; if (!blockedAt(x,y)) { n.x = x; n.y = y; return; } } }
+let bubbleT = 0, bubbleN = null;
+function interactables(){
+  const P = S.pl, out = [];
+  for (const n of npcs) { if (n.id === 'ilse' && !S.f.ilseOpen) continue; const d = dist(P, n); if (d < 16) out.push({d, label: 'Talk: ' + npcName(n), fn: () => n.id === 'amb' ? barkAt(n, true) : talk(n.id)}); }
+  if (S.area === 'calyx') for (const e of S.calyx){
+    const d = dist(P, e); if (d > 15) continue;
+    if (e.state === 'surrender') out.push({d, label:'Talk: Rusk', fn: () => talk('rusk_yield')});
+    else if (e.id === 'rusk' && e.state === 'calm') out.push({d, label:'Talk: Rusk', fn: () => talk('rusk')});
+    else if (['idle','patrol','calm','search'].includes(e.state) && angDiff(e.face, Math.atan2(P.y - e.y, P.x - e.x)) > 1.9) out.push({d: d - 5, label:'Takedown', fn: () => takedown(e)});
+  }
+  for (let ty = Math.floor((P.y-14)/T); ty <= Math.floor((P.y+6)/T); ty++) for (let tx = Math.floor((P.x-12)/T); tx <= Math.floor((P.x+12)/T); tx++){
+    if (tx < 0 || ty < 0 || tx >= AREA.w || ty >= AREA.h) continue;
+    const ch = AREA.g[ty][tx], d = Math.hypot(tx*T+5 - P.x, ty*T+5 - P.y);
+    if (d > 15) continue;
+    if (ch === 'A') out.push({d, label: S.area === 'station' ? 'Board your skiff' : (S.f.docked === 'calyx' ? 'Board your skiff' : 'Cycle the airlock (spacewalk)'), fn: () => S.area === 'station' ? goFlight('station') : (S.f.docked === 'calyx' ? goFlight('calyx') : goEVA('airlock'))});
+    if (ch === 'H') out.push({d, label:'Open the hatch (spacewalk)', fn: () => goEVA('hatch')});
+    if (ch === 'T') out.push({d, label:'Use terminal', fn: () => talk(S.area === 'station' ? (tx < 9 ? 'term_guard' : 'term_station') : (tx > 25 ? 'term_engine' : 'term_bridge'))});
+    if (ch === 'C') out.push({d, label:'Beacon console', fn: () => talk('console')});
+    if (ch === 'X' && !S.f.ilseOpen) out.push({d, label:'Cabin door', fn: () => talk('door_x')});
+  }
+  out.sort((a,b) => a.d - b.d);
+  return out;
+}
+function npcName(n){ return n.id === 'amb' ? 'Passer-by' : {odalys:'Odalys Venn', mags:'Mags', tuck:'Tuck', ines:'Sister Ines', brann:'Officer Brann', ilse:'Ilse'}[n.id]; }
+function barkAt(n, force){ bubbleN = n; bubbleT = 3.2; $('bubble').textContent = n.bark; $('bubble').style.display = 'block'; if (force) n.bark = pick(BARKS); }
+function takedown(e){ e.state = 'ko'; S.kos++; sfx('ko'); if (e.id === 'engine') { S.f.keycard = 1; toast('Knocked out. You lift a keycard from their belt.'); } else toast('Knocked out cold.', 1.6); checkRuskAlone(); }
+function checkRuskAlone(){
+  const r = S.calyx[4];
+  if (!S.f.gangGone && ['idle','alert','calm','search','patrol'].includes(r.state) && S.calyx.slice(0,4).every(e => ['ko','dead','gone'].includes(e.state))) { r.state = 'surrender'; toast('Rusk drops his gun and raises his hands.'); }
+}
+function usePatch(){
+  if (!S || DLG || S.mode !== 'int') return;
+  if (S.patches <= 0 || S.hp >= S.maxHp) { sfx('deny'); return; }
+  S.patches--; S.hp = Math.min(S.maxHp, S.hp + 3); sfx('heal'); updateHud();
+}
+function act(){
+  if (!S || DLG || document.body.classList.contains('menu')) return;
+  if (S.mode === 'int') { const it = interactables()[0]; if (it) it.fn(); }
+  else if (S.mode === 'flight') { const a = flightActions()[0]; if (a) a.fn(); }
+  else if (S.mode === 'eva') { const a = evaActions()[0]; if (a) a.fn(); }
+}
+function canSee(e){
+  const P = S.pl, d = dist(e, P); if (d > (S.f.disguise ? 30 : 64)) return false;
+  if (d > 12 && angDiff(e.face, Math.atan2(P.y - e.y, P.x - e.x)) > 0.75) return false;
+  return los(e.x, e.y - 6, P.x, P.y - 6);
+}
+function alertFoe(e){
+  if (e.state !== 'alert') sfx('alert');
+  e.state = 'alert'; e.seen = {x: S.pl.x, y: S.pl.y}; e.lost = 0;
+  S.f.gangHostile = 1;
+  for (const o of S.calyx) if (o !== e && ['idle','patrol','calm','search'].includes(o.state) && dist(o, e) < 90) { o.state = 'alert'; o.seen = {x: S.pl.x, y: S.pl.y}; o.lost = 0; }
+}
+function fireBullet(from, x, y, a, who){ bullets.push({x, y, vx: Math.cos(a)*170, vy: Math.sin(a)*170, life: 1.2, who}); sfx(who === 'p' ? 'shot' : 'eshot'); }
+function updateInterior(dt){
+  const P = S.pl, mv = moveVec();
+  P.moving = false;
+  if (mv.len > 0.12) { const k = Math.min(1, mv.len*1.6)/mv.len; moveBody(P, mv.x*k*48*dt, mv.y*k*48*dt); P.walkT += dt; P.moving = true; P.face = Math.atan2(mv.y, mv.x); }
+  if (mouse.on) { const [mx,my] = mouseWorld(); P.aim = Math.atan2(my - (P.y - 6), mx - P.x); } else P.aim = P.face;
+  P.cd = (P.cd || 0) - dt;
+  if (inp.fire && P.cd <= 0) {
+    P.cd = 0.32;
+    let a = P.aim;
+    if (!mouse.on) { let best = null, bd = 130; for (const e of S.calyx) { if (S.area !== 'calyx' || !['alert','idle','patrol','search','calm'].includes(e.state)) continue; const d = dist(P,e); if (d < bd && los(P.x, P.y-6, e.x, e.y-6)) { bd = d; best = e; } } if (best) a = Math.atan2(best.y - P.y, best.x - P.x); }
+    if (mouse.on) P.face = a;
+    fireBullet('p', P.x + Math.cos(a)*5, P.y - 6 + Math.sin(a)*4, a, 'p');
+    if (S.area === 'calyx') { for (const e of S.calyx) if (['idle','patrol','calm','search'].includes(e.state) && dist(e, P) < 80) alertFoe(e); }
+    else toast('Officer Brann would not like that. Holster it.', 1.6);
+  }
+  // npcs
+  for (const n of npcs){
+    if (n.still) { if (dist(n, P) < 26) n.face = Math.atan2(P.y - n.y, P.x - n.x); continue; }
+    n.moving = false;
+    if ((n.wait -= dt) > 0) continue;
+    const d = Math.hypot(n.tx - n.x, n.ty - n.y);
+    if (d < 2) { n.wait = rnd(1.5, 4); const t = {x:0, y:0}; placeIn(t, n.z); n.tx = t.x; n.ty = t.y; continue; }
+    n.face = Math.atan2(n.ty - n.y, n.tx - n.x); const ox = n.x, oy = n.y;
+    moveBody(n, Math.cos(n.face)*20*dt, Math.sin(n.face)*20*dt); n.walkT += dt; n.moving = true;
+    if (Math.abs(n.x - ox) + Math.abs(n.y - oy) < 0.05) n.wait = 0.5, n.tx = n.x, n.ty = n.y;
+    if (bubbleT <= 0 && dist(n, P) < 22 && Math.random() < dt*0.6) barkAt(n);
+  }
+  if (S.area === 'calyx') updateGang(dt);
+  // bullets
+  for (const b of bullets){
+    b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+    if (sightBlock(tileAt(b.x, b.y))) { b.life = 0; spark(b.x, b.y, 'y'); continue; }
+    if (b.who === 'p') { for (const e of S.calyx) if (['idle','patrol','alert','calm','search','surrender'].includes(e.state) && S.area === 'calyx' && Math.abs(b.x - e.x) < 4 && b.y > e.y - 14 && b.y < e.y + 1) { b.life = 0; hitFoe(e); break; } }
+    else if (Math.abs(b.x - P.x) < 4 && b.y > P.y - 14 && b.y < P.y + 1) { b.life = 0; hurt(1); }
+  }
+  bullets = bullets.filter(b => b.life > 0);
+}
+function hitFoe(e){
+  e.hp--; e.flash = 0.1; sfx('hit'); for (let k=0;k<5;k++) parts.push({x:e.x, y:e.y-6, vx:rnd(-30,30), vy:rnd(-30,30), life:0.4, c:'r'});
+  if (e.state !== 'alert' && e.state !== 'surrender') alertFoe(e);
+  if (e.hp <= 0) { e.state = 'dead'; S.kills++; if (e.id === 'engine') { S.f.keycard = 1; toast('A keycard skids across the deck.', 2); } checkRuskAlone(); }
+}
+function hurt(n){ S.hp -= n; S.pl.flash = 0.15; sfx('hurt'); updateHud(); if (S.hp <= 0) { S.hp = 0; restore('You black out... and come to where you last caught your breath.'); S.hp = S.maxHp; } }
+function updateGang(dt){
+  const P = S.pl;
+  for (const e of S.calyx){
+    e.t += dt; e.flash = (e.flash || 0) - dt; e.moving = false;
+    if (['ko','dead','gone'].includes(e.state)) continue;
+    if (e.state === 'surrender') { e.face = Math.atan2(P.y - e.y, P.x - e.x); continue; }
+    if (e.state === 'calm') { if (dist(e, P) < 40) e.face = Math.atan2(P.y - e.y, P.x - e.x); continue; }
+    const sees = canSee(e);
+    if (e.state !== 'alert' && sees) alertFoe(e);
+    if (e.state === 'patrol') {
+      const [tx,ty] = e.patrol[e.pi], gx = tx*T+5, gy = ty*T+8, d = Math.hypot(gx - e.x, gy - e.y);
+      if (d < 2) { e.pi = (e.pi + 1) % e.patrol.length; e.wait = 1.4; }
+      else if ((e.wait = (e.wait||0) - dt) <= 0) { e.face = Math.atan2(gy - e.y, gx - e.x); moveBody(e, Math.cos(e.face)*18*dt, Math.sin(e.face)*18*dt); e.walkT += dt; e.moving = true; }
+    } else if (e.state === 'idle') {
+      e.face += Math.sin(e.t*0.7)*dt*0.5;
+    } else if (e.state === 'alert') {
+      const d = dist(e, P);
+      if (sees) { e.seen = {x: P.x, y: P.y}; e.lost = 0; e.face = Math.atan2(P.y - e.y, P.x - e.x);
+        e.cd -= dt; if (e.cd <= 0 && d < 120) { e.cd = rnd(0.8, 1.3); fireBullet('e', e.x + Math.cos(e.face)*5, e.y - 6, e.face + rnd(-0.12, 0.12), 'e'); }
+        if (d > 55) { moveBody(e, Math.cos(e.face)*24*dt, Math.sin(e.face)*24*dt); e.moving = true; e.walkT += dt; }
+        else if (d < 26) { moveBody(e, -Math.cos(e.face)*20*dt, -Math.sin(e.face)*20*dt); e.moving = true; e.walkT += dt; }
+      } else if (e.seen) {
+        e.lost += dt; const a = Math.atan2(e.seen.y - e.y, e.seen.x - e.x);
+        if (Math.hypot(e.seen.x - e.x, e.seen.y - e.y) > 4) { e.face = a; const ox = e.x, oy = e.y; moveBody(e, Math.cos(a)*26*dt, Math.sin(a)*26*dt); e.moving = true; e.walkT += dt; if (Math.abs(e.x-ox)+Math.abs(e.y-oy) < 0.05) e.face += 2; }
+        else e.face += dt*2;
+        if (e.lost > 6) { e.state = 'search'; e.t = 0; }
+      }
+    } else if (e.state === 'search') {
+      e.face += dt*1.5; if (e.t > 4) e.state = e.patrol ? 'patrol' : 'idle';
+    }
+  }
+}
+
+// ================= flight =================
+function spawnTraffic(){
+  traffic = [
+    {name:"Lantern-born pilgrim barge 'Vigil'", img:BG_SHIPS[0], x:-300, y:-500, vx:6, vy:1},
+    {name:"Ironhull foundry 'Anvil's Mercy'", img:BG_SHIPS[1], x:420, y:260, vx:-4, vy:-1},
+    {name:'Concord picket ship', img:BG_SHIPS[2], x:1100, y:-100, vx:-7, vy:2},
+    {name:"Aquifer tug 'Slow Rain'", img:BG_SHIPS[3], x:200, y:-700, vx:3, vy:0},
+    {name:'Unknown hull, running dark', img:BG_SHIPS[4], x:-500, y:150, vx:2, vy:-2}
+  ];
+  raider = S.raider;
+}
+const SOLIDS = () => [{x:STATION.x, y:STATION.y, rx:88, ry:20, name:"Mercy's Rest"}, {x:CALYX.x, y:CALYX.y, rx:54, ry:12, name:'the Calyx'}, {x:HULK.x, y:HULK.y, rx:60, ry:11, name:'the dead hulk Sorrow of Tamsin'}];
+function flightActions(){
+  const sh = S.ship, sp = Math.hypot(sh.vx, sh.vy), out = [];
+  if (Math.hypot(sh.x - DOCK_ST.x, sh.y - DOCK_ST.y) < 30) out.push({label:"Dock at Mercy's Rest", fn: () => { if (sp > 55) return toast('Too fast to dock. Ease off.', 1.5); S.f.docked = 'station'; goInterior('station', 'dock'); }});
+  if (Math.hypot(sh.x - DOCK_CX.x, sh.y - DOCK_CX.y) < 30) out.push({label:'Dock at the Calyx airlock', fn: () => { if (sp > 55) return toast('Too fast to dock. Ease off.', 1.5); S.f.docked = 'calyx'; goInterior('calyx', 'airlock'); }});
+  else if (dist(sh, CALYX) < 190 && !S.f.beacon) out.push({label:'Stop and spacewalk to the Calyx', fn: () => { if (sp > 40) return toast('Kill your speed before you step out.', 1.5); S.eva = null; goEVA('skiff'); }});
+  return out;
+}
+function updateFlight(dt){
+  const sh = S.ship, mv = moveVec();
+  sh.thrust = false;
+  if (mv.len > 0.15) {
+    const ta = Math.atan2(mv.y, mv.x); sh.a = turnTo(sh.a, ta, 5*dt);
+    const th = 130*Math.min(1, mv.len*1.5)*(angDiff(sh.a, ta) < 1.0 ? 1 : 0.25);
+    sh.vx += Math.cos(sh.a)*th*dt; sh.vy += Math.sin(sh.a)*th*dt; sh.thrust = true;
+    if (Math.random() < 0.7) parts.push({x: sh.x - Math.cos(sh.a)*7, y: sh.y - Math.sin(sh.a)*7, vx: -Math.cos(sh.a)*40 + rnd(-10,10), vy: -Math.sin(sh.a)*40 + rnd(-10,10), life: 0.3, c: pick(['o','y','r'])});
+  }
+  const drag = Math.pow(0.55, dt); sh.vx *= drag; sh.vy *= drag;
+  const sp = Math.hypot(sh.vx, sh.vy); if (sp > 125) { sh.vx *= 125/sp; sh.vy *= 125/sp; }
+  sh.x += sh.vx*dt; sh.y += sh.vy*dt;
+  for (const o of SOLIDS()){ const ex = (sh.x - o.x)/o.rx, ey = (sh.y - o.y)/o.ry, q = ex*ex + ey*ey; if (q < 1) { const k = 1/Math.sqrt(q || 0.01); sh.x = o.x + (sh.x - o.x)*k; sh.y = o.y + (sh.y - o.y)*k; sh.vx *= -0.4; sh.vy *= -0.4; } }
+  sh.cd = (sh.cd || 0) - dt;
+  if (inp.fire && sh.cd <= 0) { sh.cd = 0.22; bullets.push({x: sh.x + Math.cos(sh.a)*8, y: sh.y + Math.sin(sh.a)*8, vx: Math.cos(sh.a)*240 + sh.vx, vy: Math.sin(sh.a)*240 + sh.vy, life: 1, who:'p'}); sfx('shot'); }
+  for (const t of traffic){ t.x += t.vx*dt; t.y += t.vy*dt; }
+  // the hail
+  if (S.f.gotQuest && !S.f.hailed && !S.f.gangGone && dist(sh, CALYX) < 260) { S.f.hailed = 1; talk('rusk_hail'); }
+  // the raider
+  const R = S.raider;
+  if (R.alive) {
+    const d = dist(R, sh), ta = Math.atan2(sh.y - R.y, sh.x - R.x);
+    const hostile = S.f.raiderHostile || (!S.f.invited && dist(sh, CALYX) < 200 && S.f.hailed);
+    if (hostile) {
+      R.a = turnTo(R.a, ta + (d < 50 ? 1.3 : 0), 3.2*dt);
+      R.vx += Math.cos(R.a)*100*dt; R.vy += Math.sin(R.a)*100*dt;
+      R.cd -= dt; if (R.cd <= 0 && angDiff(R.a, ta) < 0.3 && d < 170) { R.cd = 0.75; bullets.push({x: R.x + Math.cos(R.a)*7, y: R.y + Math.sin(R.a)*7, vx: Math.cos(R.a)*200 + R.vx*0.5, vy: Math.sin(R.a)*200 + R.vy*0.5, life: 1.2, who:'e'}); sfx('eshot'); }
+    } else {
+      const oa = Math.atan2(R.y - CALYX.y, R.x - CALYX.x) + 0.6, tx = CALYX.x + Math.cos(oa)*110, ty = CALYX.y + Math.sin(oa)*70;
+      R.a = turnTo(R.a, Math.atan2(ty - R.y, tx - R.x), 2*dt); R.vx += Math.cos(R.a)*50*dt; R.vy += Math.sin(R.a)*50*dt;
+    }
+    const rd = Math.pow(0.5, dt); R.vx *= rd; R.vy *= rd; R.x += R.vx*dt; R.y += R.vy*dt;
+  }
+  for (const b of bullets){
+    b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+    if (b.who === 'p' && R.alive && Math.hypot(b.x - R.x, b.y - R.y) < 7) { b.life = 0; R.hp--; spark(b.x, b.y, 'w'); sfx('hit'); if (!S.f.raiderHostile) { S.f.raiderHostile = 1; S.f.gangHostile = 1; }
+      if (R.hp <= 0) { R.alive = false; S.f.raiderDown = 1; S.kills++; sfx('boom'); for (let k=0;k<30;k++) parts.push({x:R.x, y:R.y, vx:rnd(-60,60), vy:rnd(-60,60), life:rnd(0.4,1.2), c:pick(['y','o','r','w','m'])}); toast('The raider breaks apart.'); } }
+    if (b.who === 'e' && Math.hypot(b.x - sh.x, b.y - sh.y) < 7) { b.life = 0; sh.hp--; spark(b.x, b.y, 'o'); sfx('hurt'); if (sh.hp <= 0) restore('Your skiff limps home on autopilot, hull screaming.'); }
+  }
+  bullets = bullets.filter(b => b.life > 0);
+}
+
+// ================= spacewalk =================
+const EVA_PTS = {hatch: {x:204, y:0}, airlock: {x:-189, y:42}, cam: {x:-164, y:46}};
+let evaDebris = Array.from({length:7}, (_, k) => ({x: rnd(-260, 260), y: rnd(-150, 150), vx: rnd(-4,4), vy: rnd(-4,4), s: 1 + (k % 3)}));
+function evaActions(){
+  const E = S.eva, out = [];
+  if (Math.hypot(E.x - EVA_PTS.hatch.x, E.y - EVA_PTS.hatch.y) < 18) out.push({label:'Open the stern hatch', fn: () => { S.f.docked = null; goInterior('calyx', 'hatch'); }});
+  if (Math.hypot(E.x - EVA_PTS.airlock.x, E.y - EVA_PTS.airlock.y) < 20) out.push({label:'Cycle the bow airlock', fn: () => { S.f.docked = null; goInterior('calyx', 'airlock'); }});
+  if (Math.hypot(E.x - E.skiff.x, E.y - E.skiff.y) < 18) out.push({label:'Climb into your skiff', fn: () => { S.ship.vx = S.ship.vy = 0; S.mode = 'flight'; setup(); checkpoint(); }});
+  return out;
+}
+function updateEVA(dt){
+  const E = S.eva, mv = moveVec();
+  E.thrust = mv.len > 0.15;
+  if (E.thrust) { E.vx += mv.x*70*dt; E.vy += mv.y*70*dt; E.face = Math.atan2(mv.y, mv.x); if (Math.random() < 0.5) parts.push({x:E.x - mv.x*5, y:E.y - 6 - mv.y*5, vx:-mv.x*30, vy:-mv.y*30, life:0.25, c:'s'}); }
+  const d = Math.pow(0.6, dt); E.vx *= d; E.vy *= d;
+  const sp = Math.hypot(E.vx, E.vy); if (sp > 48) { E.vx *= 48/sp; E.vy *= 48/sp; }
+  E.x = clamp(E.x + E.vx*dt, -300, 300); E.y = clamp(E.y + E.vy*dt, -200, 200);
+  E.o2 -= dt;
+  if (E.o2 <= 0) { restore('Your vision greys out... you wake back where you started, gasping.'); return; }
+  for (const b of evaDebris){ b.x += b.vx*dt; b.y += b.vy*dt; if (Math.abs(b.x) > 300) b.vx *= -1; if (Math.abs(b.y) > 200) b.vy *= -1; if (Math.hypot(b.x - E.x, b.y - E.y + 6) < 5 + b.s) { E.vx += (E.x - b.x)*2; E.vy += (E.y - b.y)*2; } }
+  // the airlock camera sweeps the bow
+  const C = EVA_PTS.cam; E.camA = Math.PI/2 + Math.sin(G_time*0.8)*1.0;
+  if (!S.f.gangGone && !S.f.spotted && !S.f.invited) {
+    const dd = Math.hypot(E.x - C.x, E.y - C.y), a = Math.atan2(E.y - C.y, E.x - C.x);
+    if (dd < 85 && angDiff(a, E.camA) < 0.35) { S.f.spotted = 1; sfx('alert'); toast('The airlock camera swings onto you. They know you\'re coming.'); }
+  }
+}
+
+// ================= drawing =================
+const dot = (x,y,c) => { ctx.fillStyle = PAL[c]; ctx.fillRect(x,y,1,1); };
+function spark(x,y,c){ for (let k=0;k<5;k++) parts.push({x, y, vx:rnd(-50,50), vy:rnd(-50,50), life:0.25, c}); }
+function viewOf(a){ const s = Math.sin(a); return s > 0.55 ? 'down' : s < -0.55 ? 'up' : (Math.cos(a) >= 0 ? 'right' : 'left'); }
+function drawPerson(e, look, helmet, white){
+  const sp = charSprites(look, helmet), x = Math.round(e.x), y = Math.round(e.y);
+  ctx.fillStyle = PAL.k; ctx.fillRect(x-4, y, 9, 1); ctx.fillRect(x-3, y+1, 7, 1);
+  if (e.state === 'ko' || e.state === 'dead') {
+    ctx.drawImage(sp.lying, x - 7, y - 6);
+    if (e.state === 'dead') { dot(x-2, y+1, 'r'); dot(x+1, y+1, 'r'); dot(x, y+2, 'p'); }
+    else { const z = Math.floor(G_time*2) % 3; dot(x + 3 + z, y - 9 - z, 'a'); }
+    return;
+  }
+  const v = viewOf(e.face), img = sp[v][e.moving ? Math.floor(e.walkT*8) % 4 : 0];
+  ctx.drawImage(img, x - 5, y - 14);
+  if (e.state === 'surrender') { dot(x-5, y-14, 'y'); dot(x+5, y-14, 'y'); }
+}
+function drawGun(e, a){
+  const x = Math.round(e.x + Math.cos(a)*4), y = Math.round(e.y - 6 + Math.sin(a)*3);
+  for (let k=0;k<4;k++) dot(Math.round(x + Math.cos(a)*k), Math.round(y + Math.sin(a)*k), k === 3 ? 'k' : 'm');
+}
+function drawCone(e, col){
+  const R = S.f.disguise ? 30 : 64;
+  for (let a = e.face - 0.75; a <= e.face + 0.75; a += 0.05){
+    const ca = Math.cos(a), sa = Math.sin(a);
+    for (let r = 6; r < R; r += 2){
+      const x = e.x + ca*r, y = e.y - 4 + sa*r;
+      if (sightBlock(tileAt(x,y))) break;
+      const px = Math.round(x), py = Math.round(y);
+      if (bay(px,py) < 0.12 + (r < 14 ? 0.1 : 0)) dot(px, py, col);
+    }
+  }
+}
+function renderInterior(){
+  const img = AREA_IMG[S.area], P = S.pl;
+  ctx.drawImage(img, 0, 0);
+  if (S.area === 'calyx') for (const e of S.calyx) if (['idle','patrol','search','alert'].includes(e.state)) drawCone(e, e.state === 'alert' ? 'r' : 'y');
+  const list = npcs.map(n => ({y:n.y, n})).concat([{y:P.y, p:true}]);
+  if (S.area === 'calyx') for (const e of S.calyx) if (e.state !== 'gone') list.push({y: (e.state === 'ko' || e.state === 'dead') ? e.y - 10 : e.y, e});
+  list.sort((a,b) => a.y - b.y);
+  for (const it of list){
+    if (it.p) { drawPerson(P, S.look, false); if (S.area === 'calyx' || inp.fire) drawGun(P, P.aim); if (P.flash > 0) { P.flash -= 1/60; ctx.fillStyle = PAL.r; ctx.fillRect(Math.round(P.x)-1, Math.round(P.y)-16, 3, 1); } }
+    else if (it.n) { if (it.n.id === 'ilse' && !S.f.ilseOpen) { drawPerson(it.n, it.n.look, false); continue; } drawPerson(it.n, it.n.look, false); }
+    else { const e = it.e; drawPerson(e, S.f.disguise ? e.look : e.look, false); if (['alert'].includes(e.state)) drawGun(e, e.face);
+      if (e.state === 'alert') { dot(Math.round(e.x), Math.round(e.y) - 19, 'r'); dot(Math.round(e.x), Math.round(e.y) - 18, 'r'); dot(Math.round(e.x), Math.round(e.y) - 16, 'r'); }
+      if (e.state === 'search') { dot(Math.round(e.x), Math.round(e.y) - 18, 'y'); dot(Math.round(e.x)+1, Math.round(e.y) - 19, 'y'); dot(Math.round(e.x), Math.round(e.y) - 16, 'y'); }
+      if (e.flash > 0) { ctx.fillStyle = PAL.w; ctx.fillRect(Math.round(e.x)-3, Math.round(e.y)-13, 7, 12); } }
+  }
+  for (const b of bullets){ const x = Math.round(b.x), y = Math.round(b.y), c = b.who === 'p' ? 'a' : 'r'; dot(x, y, 'w'); dot(Math.round(x - b.vx*0.012), Math.round(y - b.vy*0.012), c); dot(Math.round(x - b.vx*0.024), Math.round(y - b.vy*0.024), c); }
+}
+function drawLights(par){
+  for (const L of LIGHTS){
+    for (const p of L){
+      const x = Math.floor(((p.x - camX*p.par) % 640 + 640) % 640), y = Math.floor(((p.y - camY*p.par) % 640 + 640) % 640);
+      for (let ox = 0; ox < VW; ox += 640) for (let oy = 0; oy < VH; oy += 640) {
+        const sx = x + ox, sy = y + oy; if (sx >= VW || sy >= VH) continue;
+        const on = p.par < 0.1 || Math.sin(G_time*1.3 + p.ph) > -0.6;
+        if (on) { ctx.fillStyle = PAL[p.c]; ctx.fillRect(sx + Math.round(camX) , sy + Math.round(camY), 1, 1); }
+      }
+    }
+  }
+}
+function voidBackdrop(){
+  // the galaxy is dark; a faint dithered dust lane, and the running lights of a thousand ships
+  const cx = Math.round(camX), cy = Math.round(camY);
+  for (let y=0;y<VH;y+=1) { const band = Math.sin((y + cy*0.05)*0.02) * 0.5 + 0.5; for (let x=(y&1);x<VW;x+=2) if (bay(x, y) < band*0.18 && hash(Math.floor((x+cx*0.05)/24), Math.floor((y+cy*0.05)/24)) < 0.5) dot(x + cx, y + cy, 'n'); }
+  drawLights();
+}
+function renderFlight(){
+  voidBackdrop();
+  for (const t of traffic) ctx.drawImage(t.img, Math.round(t.x - t.img.width/2), Math.round(t.y - t.img.height/2));
+  ctx.drawImage(HULK_IMG, Math.round(HULK.x - 65), Math.round(HULK.y - 18));
+  ctx.drawImage(STATION_IMG, STATION.x - 95, STATION.y - 35);
+  ctx.drawImage(CALYX_IMG, CALYX.x - 58, CALYX.y - 22);
+  const blink = Math.floor(G_time*3) % 2;
+  if (blink) { dot(DOCK_ST.x - 1, DOCK_ST.y, 'l'); dot(DOCK_ST.x + 1, DOCK_ST.y, 'l'); }
+  if (!blink) { dot(DOCK_CX.x, DOCK_CX.y, S.f.beacon ? 'l' : 'r'); }
+  if (S.f.beacon && Math.floor(G_time*1.5) % 3 === 0) { for (let a=0;a<6.28;a+=0.2) dot(Math.round(CALYX.x + Math.cos(a)*(20 + (G_time*30)%40)), Math.round(CALYX.y + Math.sin(a)*(10 + (G_time*15)%20)), 'l'); }
+  const R = S.raider;
+  if (R.alive) { const r = RAIDER_R[rIdx(R.a)]; ctx.drawImage(r.img, Math.round(R.x) - r.o, Math.round(R.y) - r.o); }
+  for (const p of parts) dot(Math.round(p.x), Math.round(p.y), p.c);
+  const sh = S.ship, s = SKIFF_R[rIdx(sh.a)]; ctx.drawImage(s.img, Math.round(sh.x) - s.o, Math.round(sh.y) - s.o);
+  for (const b of bullets){ const c = b.who === 'p' ? 'a' : 'r'; dot(Math.round(b.x), Math.round(b.y), 'w'); dot(Math.round(b.x - b.vx*0.015), Math.round(b.y - b.vy*0.015), c); dot(Math.round(b.x - b.vx*0.03), Math.round(b.y - b.vy*0.03), c); }
+}
+function renderEVA(){
+  voidBackdrop();
+  const E = S.eva;
+  ctx.drawImage(CALYX_BIG, -220, -70);
+  const blink = Math.floor(G_time*3) % 2;
+  if (blink) { const h = EVA_PTS.hatch; dot(h.x, h.y - 10, 'y'); const a = EVA_PTS.airlock; dot(a.x - 6, a.y - 2, 'y'); dot(a.x + 6, a.y - 2, 'y'); }
+  // camera cone
+  if (!S.f.gangGone) { const C = EVA_PTS.cam; ctx.fillStyle = PAL.d; ctx.fillRect(C.x - 2, C.y - 2, 5, 4); dot(C.x, C.y, S.f.spotted ? 'r' : 'y');
+    for (let a = E.camA - 0.35; a <= E.camA + 0.35; a += 0.04) for (let r = 4; r < 85; r += 2) { const x = Math.round(C.x + Math.cos(a)*r), y = Math.round(C.y + Math.sin(a)*r); if (bay(x,y) < 0.12) dot(x, y, S.f.spotted ? 'r' : 'y'); } }
+  for (const b of evaDebris){ ctx.fillStyle = PAL.m; ctx.fillRect(Math.round(b.x), Math.round(b.y), b.s + 1, b.s); dot(Math.round(b.x), Math.round(b.y), 's'); }
+  const s = SKIFF_R[rIdx(E.skiff.a)]; ctx.drawImage(s.img, Math.round(E.skiff.x) - s.o, Math.round(E.skiff.y) - s.o);
+  for (const p of parts) dot(Math.round(p.x), Math.round(p.y), p.c);
+  drawPerson({x:E.x, y:E.y, face: E.face || Math.PI/2, moving: E.thrust, walkT: G_time*0.5}, S.look, true);
+  // tether light
+  if (Math.floor(G_time*2) % 2) dot(Math.round(E.x), Math.round(E.y) - 16, 'r');
+}
+function bar(x, y, w, h, f, col, bg){ ctx.fillStyle = PAL.k; ctx.fillRect(x-1, y-1, w+2, h+2); ctx.fillStyle = PAL[bg]; ctx.fillRect(x, y, w, h); ctx.fillStyle = PAL[col]; ctx.fillRect(x, y, Math.round(w*clamp(f,0,1)), h); }
+function edgeArrow(tx, ty, col){
+  const cx = Math.round(camX), cy = Math.round(camY), sx = tx - cx, sy = ty - cy, vh = viewH();
+  if (sx > 6 && sx < VW - 6 && sy > 14 && sy < vh - 6) return;
+  const a = Math.atan2(sy - vh/2, sx - VW/2);
+  let x = VW/2 + Math.cos(a)*1000, y = vh/2 + Math.sin(a)*1000;
+  const k = Math.min((VW/2 - 8)/Math.abs(x - VW/2 || 1), (vh/2 - 16)/Math.abs(y - vh/2 || 1)); x = Math.round(VW/2 + (x - VW/2)*k); y = Math.round(vh/2 + (y - vh/2)*k);
+  ctx.fillStyle = PAL.k; ctx.fillRect(x-2, y-2, 5, 5); ctx.fillStyle = PAL[col]; ctx.fillRect(x-1, y-1, 3, 3);
+  dot(Math.round(x + Math.cos(a)*3), Math.round(y + Math.sin(a)*3), 'w');
+}
+function render(){
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = PAL.k; ctx.fillRect(0,0,VW,VH);
+  if (!S) { camX = Math.sin(G_time*0.05)*200; camY = G_time*4; ctx.setTransform(1,0,0,1,-Math.round(camX),-Math.round(camY)); voidBackdrop(); ctx.drawImage(BG_SHIPS[0], Math.round(camX + VW*0.2), Math.round(camY + VH*0.3)); return; }
+  ctx.setTransform(1,0,0,1,-Math.round(camX),-Math.round(camY));
+  if (S.mode === 'int') renderInterior();
+  else if (S.mode === 'flight') renderFlight();
+  else if (S.mode === 'eva') renderEVA();
+  ctx.setTransform(1,0,0,1,0,0);
+  // HUD
+  if (S.mode === 'int') { for (let i=0;i<S.maxHp;i++){ ctx.fillStyle = PAL.k; ctx.fillRect(4 + i*6, 4, 5, 5); ctx.fillStyle = PAL[i < S.hp ? 'r' : 'd']; ctx.fillRect(5 + i*6, 5, 3, 3); if (i < S.hp) dot(5 + i*6, 5, 'o'); } }
+  if (S.mode === 'flight') { bar(4, 4, 40, 3, S.ship.hp/S.ship.maxHp, 'c', 'd');
+    const tgt = S.f.gotQuest && !S.f.beacon ? CALYX : DOCK_ST; edgeArrow(tgt.x, tgt.y, 'y');
+    if (S.raider.alive && (S.f.raiderHostile || dist(S.ship, CALYX) < 220)) edgeArrow(Math.round(S.raider.x), Math.round(S.raider.y), 'r'); }
+  if (S.mode === 'eva') { bar(4, 4, 40, 3, S.eva.o2/S.o2max, S.eva.o2 < 12 && Math.floor(G_time*4) % 2 ? 'r' : 'a', 'd'); edgeArrow(EVA_PTS.hatch.x, EVA_PTS.hatch.y, 'y'); edgeArrow(Math.round(S.eva.skiff.x), Math.round(S.eva.skiff.y), 'c'); }
+  if (mouse.on && S.mode === 'int' && S.area === 'calyx' && !DLG) { const mx = Math.round((mouse.cx - OX)/SCALE), my = Math.round((mouse.cy - OY)/SCALE); for (const [dx,dy] of [[-3,0],[-2,0],[2,0],[3,0],[0,-3],[0,-2],[0,2],[0,3]]) dot(mx+dx, my+dy, 'w'); }
+}
+
+// ================= camera, prompt, loop =================
+let G_time = 0, last = performance.now(), lastPrompt = '';
+function updateCam(dt){
+  if (S.mode === 'int' && !AREA) return;
+  let tx, ty, bw, bh, ox = 0, oy = 0;
+  if (S.mode === 'int') { tx = S.pl.x; ty = S.pl.y - 8; bw = AREA.w*T; bh = AREA.h*T; }
+  else if (S.mode === 'flight') { tx = S.ship.x + S.ship.vx*0.4; ty = S.ship.y + S.ship.vy*0.4; }
+  else { tx = S.eva.x; ty = S.eva.y - 6; }
+  let cx = tx - VW/2, cy = ty - viewH()/2;
+  if (bw) { cx = bw < VW ? (bw - VW)/2 : clamp(cx, 0, bw - VW); cy = bh < viewH() ? (bh - viewH())/2 : clamp(cy, 0, bh - viewH()); }
+  if (camSnap) { camX = cx; camY = cy; camSnap = false; } else { const k = Math.min(1, dt*8); camX += (cx - camX)*k; camY += (cy - camY)*k; }
+}
+function updatePrompt(){
+  let label = '';
+  if (S && !DLG && !document.body.classList.contains('menu')) {
+    const a = S.mode === 'int' ? interactables()[0] : S.mode === 'flight' ? flightActions()[0] : evaActions()[0];
+    if (a) label = a.label;
+  }
+  if (label !== lastPrompt) {
+    lastPrompt = label; const p = $('prompt');
+    if (label) { p.innerHTML = ''; const b = document.createElement('b'); b.textContent = touchUI ? 'Act ' : 'E '; p.append(b, document.createTextNode(label)); p.style.display = 'block'; } else p.style.display = 'none';
+  }
+}
+function frame(now){
+  const dt = clamp((now - last)/1000, 0, 0.05); last = now; G_time += dt;
+  if (S && !DLG && !document.body.classList.contains('menu')) {
+    if (S.mode === 'int') updateInterior(dt); else if (S.mode === 'flight') updateFlight(dt); else if (S.mode === 'eva') updateEVA(dt);
+    for (const p of parts){ p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; } parts = parts.filter(p => p.life > 0);
+  }
+  if (S) updateCam(dt);
+  if (S) updatePrompt();
+  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.display = 'none';
+  if (bubbleT > 0) { bubbleT -= dt; if (bubbleT <= 0 || !bubbleN || S.mode !== 'int') $('bubble').style.display = 'none'; else { const [x,y] = toScreen(bubbleN.x, bubbleN.y - 17); const b = $('bubble'); b.style.left = x + 'px'; b.style.top = y + 'px'; } }
+  render();
+  requestAnimationFrame(frame);
+}
+
+// ================= character creation =================
+const CL = {skin:0, hair:0, hc:3, suit:0, mark:0}, CN = {skin:SKIN_N, hair:STYLE_N, hc:HAIR_N, suit:SUIT_N, mark:MARK_N};
+let origin = 'salv', bonus = 'grit';
+function drawCreate(){
+  for (const k in CN) $('v-' + k).textContent = CN[k][CL[k]];
+  const f = $('pvface').getContext('2d'); f.clearRect(0,0,24,24); f.drawImage(portrait(CL), 0, 0);
+  const b = $('pvbody').getContext('2d'); b.clearRect(0,0,11,15); b.drawImage(charSprites(CL, false).down[0], 0, 0);
+  const st = Object.assign({}, ORIGINS[origin].st); st[bonus]++;
+  $('statline').textContent = 'Grit ' + st.grit + ' · Wits ' + st.wits + ' · Tongue ' + st.tongue + ' · Health ' + (3 + st.grit);
+  document.querySelectorAll('.origin').forEach(o => o.classList.toggle('on', o.dataset.o === origin));
+  document.querySelectorAll('#bonus .btn').forEach(o => o.classList.toggle('on', o.dataset.b === bonus));
+}
+$('origins').innerHTML = '';
+for (const k in ORIGINS){ const o = ORIGINS[k], b = document.createElement('button'); b.className = 'origin'; b.dataset.o = k; const t = document.createElement('b'); t.textContent = o.name; const s = document.createElement('small'); s.textContent = o.txt; b.append(t, s); b.onclick = () => { origin = k; drawCreate(); }; $('origins').appendChild(b); }
+for (const k of ['grit','wits','tongue']){ const b = document.createElement('button'); b.className = 'btn alt'; b.dataset.b = k; b.textContent = '+ ' + STAT_N[k]; b.onclick = () => { bonus = k; drawCreate(); }; $('bonus').appendChild(b); }
+document.querySelectorAll('.pick .btn').forEach(b => b.onclick = () => { const k = b.dataset.k; CL[k] = (CL[k] + (+b.dataset.d) + CN[k].length) % CN[k].length; drawCreate(); });
+function story(title, paras, then){
+  $('st-title').textContent = title; const body = $('st-body'); body.innerHTML = '';
+  paras.forEach(p => { const e = document.createElement('p'); e.textContent = p; body.appendChild(e); });
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === 's-story'));
+  document.body.classList.add('menu');
+  $('st-go').onclick = () => { $('s-story').classList.remove('show'); document.body.classList.remove('menu'); then(); };
+}
+$('begin').onclick = () => {
+  audioOn();
+  const name = ($('nm').value || 'Wren').trim().slice(0, 14) || 'Wren';
+  const ns = newState(name, Object.assign({}, CL), origin, bonus);
+  story("Mercy's Rest", [
+    'Four hundred and twelve years ago, Earth burned. Thirty thousand ships fled into the dark to find a new world. They never found one.',
+    'Now the fleet is the world: twelve thousand hulls and three billion people, drifting through the Gap between stars. Every ship is its own country, with its own gods, its own laws and its own hunger.',
+    name + ' docks a battered skiff at Mercy\'s Rest, a trading station built inside a hollowed colony ship. The credit chit reads 60. The water ration board reads lower than yesterday.'
+  ], () => { S = ns; goInterior('station', 'dock'); toast('Find work. Ask around the station.'); });
+};
+function showEnd(){
+  const lines = [];
+  if (S.f.gangGone === 'talk') lines.push('You talked the Hollowbacks off the Calyx.');
+  if (S.f.gangGone === 'pay') lines.push('You paid the Hollowbacks to leave.');
+  if (S.f.gangGone === 'yield') lines.push('You let Rusk walk away.');
+  if (S.f.arrest) lines.push('You left Rusk bound for the Fleet Guard.');
+  if (S.f.vented) lines.push('You vented the hold with the engine override.');
+  if (S.f.spotted) lines.push('The airlock camera saw you coming.');
+  if (S.f.disguise) lines.push('You wore Hollowback colours.');
+  if (S.f.raiderDown) lines.push('You shot down the raider.');
+  lines.push('Knocked out: ' + S.kos + '. Killed: ' + S.kills + '. Credits: ' + S.cr + '.');
+  story('The Calyx comes home', ['The beacon brought the tugs, and forty thousand tonnes of ice now hang off Mercy\'s Rest. The ration board ticks up two percent.', lines.join(' '), 'This is the end of the prototype. You can keep wandering the station and the void.'], () => {});
+}
+
+addEventListener('resize', resize);
+resize(); drawCreate();
+window.__drift = {get S(){ return S; }, set S(v){ S = v; }, goInterior, goFlight, goEVA, talk, interactables, act, inp, setup, get DLG(){ return DLG; }, choose: (k) => $('dlgopts').children[k].click(), updateGang, AREAS};
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
