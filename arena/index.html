@@ -54,16 +54,18 @@ body.menu #touch.show,body.menu #pausebtn{display:none}
 #joyzone{position:absolute;left:0;bottom:0;width:52%;height:62%;pointer-events:auto}
 #joy{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border:4px solid var(--k);outline:3px solid var(--s);outline-offset:-10px;background:rgba(0,0,0,0);opacity:.55;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;background:var(--s);border:4px solid var(--k);box-shadow:inset -4px -4px 0 var(--m)}
-#pad{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:76px 100px;grid-template-rows:64px 100px;gap:14px;grid-template-areas:"flask guard" "roll strike";pointer-events:auto}
+#pad{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:76px 100px;grid-template-rows:64px 100px;gap:14px;grid-template-areas:"potion guard" "roll strike";pointer-events:auto}
 .tb{font:700 12px Silkscreen,monospace;color:var(--w);border:3px solid var(--k);background:var(--m);box-shadow:0 5px 0 var(--d),0 5px 0 3px var(--k);position:relative;top:0;padding:0;touch-action:none}
+.tb{overflow:hidden}
+.tb::after{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--cd,0%);background:repeating-conic-gradient(var(--k) 0 25%,transparent 0 50%) 0 0/4px 4px;pointer-events:none}
 .tb.on{top:3px;box-shadow:0 2px 0 var(--d),0 2px 0 3px var(--k)}
 .tb[data-a=attack]{grid-area:strike;background:var(--r);box-shadow:0 5px 0 var(--p),0 5px 0 3px var(--k);font-size:14px}
 .tb[data-a=attack].on{box-shadow:0 2px 0 var(--p),0 2px 0 3px var(--k)}
 .tb[data-a=roll]{grid-area:roll;align-self:end;height:76px}
 .tb[data-a=block]{grid-area:guard;background:var(--b);box-shadow:0 5px 0 var(--n),0 5px 0 3px var(--k)}
 .tb[data-a=block].on{box-shadow:0 2px 0 var(--n),0 2px 0 3px var(--k)}
-.tb[data-a=flask]{grid-area:flask;background:var(--o);color:var(--k);box-shadow:0 5px 0 var(--r),0 5px 0 3px var(--k)}
-.tb[data-a=flask].on{box-shadow:0 2px 0 var(--r),0 2px 0 3px var(--k)}
+.tb[data-a=potion]{grid-area:potion;background:var(--o);color:var(--k);box-shadow:0 5px 0 var(--r),0 5px 0 3px var(--k)}
+.tb[data-a=potion].on{box-shadow:0 2px 0 var(--r),0 2px 0 3px var(--k)}
 #keys{position:fixed;left:0;right:0;bottom:6px;text-align:center;font:12px Silkscreen,monospace;color:var(--s);pointer-events:none;text-shadow:0 2px var(--k)}
 @media (max-height:430px){#pad{grid-template-columns:66px 86px;grid-template-rows:56px 86px;gap:10px}.tb[data-a=roll]{height:66px}#joy{width:96px;height:96px;margin:-48px 0 0 -48px}}
 </style>
@@ -78,22 +80,22 @@ body.menu #touch.show,body.menu #pausebtn{display:none}
 <div id="touch">
   <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
   <div id="pad">
-    <button class="tb" data-a="flask">Flask</button>
+    <button class="tb" data-a="potion">Potion</button>
     <button class="tb" data-a="block">Guard</button>
     <button class="tb" data-a="roll">Roll</button>
     <button class="tb" data-a="attack">Strike</button>
   </div>
 </div>
-<div id="keys">WASD / arrows move · J strike (hold for heavy) · K heavy · Space roll · Shift guard · E flask · P pause</div>
+<div id="keys">WASD / arrows move · J strike (hold for heavy) · K heavy · Space roll · Shift guard · E potion · P pause</div>
 
 <div class="screen show" id="s-title"><div class="panel">
   <h1>Sand and Steel</h1>
   <p>Nine rounds in the pit. Recruits and spearmen, shieldbearers and slingers, and three champions who have never lost. Read their wind-ups, roll through the blow, and strike in the gap.</p>
   <div class="help">
     <b>Strike</b><span>Tap for quick cuts (up to 3). Hold, then let go, for a heavy blow.</span>
-    <b>Roll</b><span>Dodge through attacks. You can't be hit mid-roll.</span>
+    <b>Roll</b><span>Dodge through attacks. You can't be hit mid-roll. Rolls and strikes need a moment to come back.</span>
     <b>Guard</b><span>Hold to block. Guard just as a blow lands to parry, then strike for a riposte.</span>
-    <b>Flask</b><span>Heals. You get them back after each round.</span>
+    <b>Potion</b><span>Heals. You carry at most 3 and they don't refill between rounds: beat a champion to earn one back.</span>
     <b><span style="color:var(--r)">✦ Red</span></b><span>A red glint can't be blocked or parried. Roll.</span>
   </div>
   <p class="stat" id="best"></p>
@@ -102,7 +104,7 @@ body.menu #touch.show,body.menu #pausebtn{display:none}
 
 <div class="screen" id="s-boon"><div class="panel">
   <h2>The crowd roars</h2>
-  <p>Choose a gift from your patrons. Your flasks are refilled.</p>
+  <p>Choose a gift from your patrons.</p>
   <div class="cards" id="cards"></div>
 </div></div>
 
@@ -278,7 +280,7 @@ const SHIELDS = {
   shield:   makeSprite(remap(SHIELD_G,{1:'o',2:'r'})),
   champion: makeSprite(remap(SHIELD_G,{1:'w',2:'s'}).map(r => r.replace(/y/g,'r')))
 };
-const FLASK_FULL = makeSprite(FLASK_G), FLASK_EMPTY = makeSprite(remap(FLASK_G,{o:'d',y:'m',r:'d',p:'m'}));
+const POTION_FULL = makeSprite(remap(FLASK_G,{o:'r',y:'o',r:'p'})), POTION_EMPTY = makeSprite(remap(FLASK_G,{o:'d',y:'m',r:'d',p:'m'}));
 const STONE = makeSprite(STONE_G), BOWL = makeSprite(BOWL_G), FLAMES = FLAME_G.map(makeSprite);
 const FAN_BODY = ['r','b','g','p','t','c','o','s','l','m'];
 const FANS = [];
@@ -292,7 +294,15 @@ function shadowSprite(w){
 }
 
 // ---------- screen, buffer and projection ----------
-let W, H, SCALE, VW, VH, OX = 0, OY = 0, portrait = false;
+let W, H, SCALE, VW, VH, BW, BH, OX = 0, OY = 0, portrait = false;
+let camX = 0, camY = 0, camSnap = true;
+const viewH = () => portrait ? VH - 72 : VH;
+function updateCam(dt){
+  const [px,py] = pp(P.x, P.y, 0);
+  const tx = clamp(px - VW/2, 0, BW - VW), ty = clamp(py - 8 - viewH()/2, 0, BH - VH);
+  if (camSnap) { camX = tx; camY = ty; camSnap = false; }
+  else { const k = Math.min(1, dt*7); camX += (tx - camX)*k; camY += (ty - camY)*k; }
+}
 const RX = 76, RY = 58, CAM_D = 470, COPE = 5;
 const S_NEAR = CAM_D/(CAM_D-RY), S_FAR = CAM_D/(CAM_D+RY);
 let CAM_H = 380;
@@ -305,7 +315,8 @@ const rimPt = (th, dr, z) => proj((RX+dr)*Math.cos(th), (RY+dr)*Math.sin(th), z)
 let bakeC, frontC, stainC, stainX, fans = [], braziers = [];
 function resize(){
   W = innerWidth; H = innerHeight;
-  SCALE = Math.max(2, Math.round(Math.min(W/175, H/260)));
+  // a close camera: big pixels, and the view follows you around the pit
+  SCALE = Math.max(3, Math.round(Math.min(W/125, H/200)));
   VW = Math.floor(W/SCALE); VH = Math.floor(H/SCALE);
   cv.width = VW; cv.height = VH;
   cv.style.width = VW*SCALE + 'px'; cv.style.height = VH*SCALE + 'px';
@@ -313,37 +324,35 @@ function resize(){
   cv.style.left = OX + 'px'; cv.style.top = OY + 'px';
   ctx.imageSmoothingEnabled = false;
   portrait = VH > VW*1.25;
-  CX = Math.round(VW/2);
-  if (portrait) {
-    // tall phones: a steeper camera so the pit fills the space above the thumbs
-    const nearT = VH - 128, farT = Math.max(74, Math.round(VH*0.27));
-    CAM_H = clamp((nearT - farT)/(S_NEAR - S_FAR), 380, 500);
-    CY = Math.round(nearT - CAM_H*(S_NEAR - 1));
-  } else { CAM_H = 380; CY = Math.round(VH/2 + 4); }
+  CAM_H = 380;
+  BW = Math.max(VW, 330);
+  CX = Math.round(BW/2); CY = 150;
   NEAR_Y = pp(0,RY,wallH(Math.PI/2))[1];
-  BOSS_Y = portrait ? NEAR_Y + 16 : VH - 12;
+  BH = Math.max(VH, NEAR_Y + 46 + (portrait ? 80 : 0));
+  BOSS_Y = portrait ? VH - 76 : VH - 10;
   bake();
-  const bn = $('banner'); bn.style.top = (OY + (CY - 30)*SCALE) + 'px';
+  camSnap = true;
+  const bn = $('banner'); bn.style.top = (OY + Math.round(VH*0.22)*SCALE) + 'px';
   $('bossname').style.top = (OY + (BOSS_Y - 6)*SCALE - 18) + 'px';
-  $('bossname').style.left = (OX + CX*SCALE) + 'px';
+  $('bossname').style.left = (OX + Math.round(VW/2)*SCALE) + 'px';
 }
 
 function bake(){
-  bakeC = document.createElement('canvas'); bakeC.width = VW; bakeC.height = VH;
+  bakeC = document.createElement('canvas'); bakeC.width = BW; bakeC.height = BH;
   const bx = bakeC.getContext('2d');
-  const img = bx.createImageData(VW,VH), u = new Uint32Array(img.data.buffer);
-  const set = (x,y,c) => { x = Math.round(x); y = Math.round(y); if (x>=0 && y>=0 && x<VW && y<VH) u[y*VW+x] = RGBA[c]; };
+  const img = bx.createImageData(BW,BH), u = new Uint32Array(img.data.buffer);
+  const set = (x,y,c) => { x = Math.round(x); y = Math.round(y); if (x>=0 && y>=0 && x<BW && y<BH) u[y*BW+x] = RGBA[c]; };
   // night sky and outer dark
-  for (let y=0;y<VH;y++) for (let x=0;x<VW;x++) {
-    const v = y/VH; let c = bay(x,y) < 0.55 - v*1.4 ? 'n' : 'k';
+  for (let y=0;y<BH;y++) for (let x=0;x<BW;x++) {
+    const v = y/BH; let c = bay(x,y) < 0.55 - v*1.4 ? 'n' : 'k';
     if (c === 'k' && hash(x,y) > 0.996) c = 's';
-    u[y*VW+x] = RGBA[c];
+    u[y*BW+x] = RGBA[c];
   }
   // sand floor, by inverting the projection per pixel
-  for (let py=0; py<VH; py++){
+  for (let py=0; py<BH; py++){
     const s = (py - CY)/CAM_H + 1; if (s <= 0.3) continue;
     const y = CAM_D - CAM_D/s;
-    for (let px=0; px<VW; px++){
+    for (let px=0; px<BW; px++){
       const x = (px - CX)/s, e = (x/RX)**2 + (y/RY)**2;
       if (e >= 1) continue;
       const r = Math.sqrt(e);
@@ -355,7 +364,7 @@ function bake(){
       const t1 = v*1.35, b = bay(px,py);
       let c = b < t1 ? (b < t1-1 ? 'r' : 'o') : 'y';
       if (c === 'y' && hash(py,px) > 0.985) c = 'w';
-      u[py*VW+px] = RGBA[c];
+      u[py*BW+px] = RGBA[c];
     }
   }
   // stands, painted outer (far, high) to inner
@@ -396,7 +405,7 @@ function bake(){
       if (Math.abs(th + Math.PI/2) < 0.13 && i < 3) continue;   // the empty patron box over the gate
       if (hash(i*131, Math.round(th*1000)) < 0.12) continue;
       const [x,y] = rimPt(th, dr, wallH(th) + 5 + i*5);
-      if (y < -2 || y > VH || x < -3 || x > VW+3) continue;
+      if (y < -2 || y > BH || x < -3 || x > BW+3) continue;
       fans.push({x: Math.round(x)-1, y: Math.round(y)-4, s: Math.floor(hash(i, Math.round(th*977))*FANS.length), ph: hash(Math.round(th*733), i)*6.28});
     }
   }
@@ -410,9 +419,9 @@ function bake(){
   braziers = [-Math.PI/2-0.8, -Math.PI/2+0.8, -Math.PI/2-1.75, -Math.PI/2+1.75].map(th => { const [x,y] = rimPt(th, COPE/2, wallH(th)); return {x:Math.round(x), y:Math.round(y)}; });
 
   // front parapet layer, drawn over the fighters
-  frontC = document.createElement('canvas'); frontC.width = VW; frontC.height = VH;
-  const fx = frontC.getContext('2d'), fimg = fx.createImageData(VW,VH), fu = new Uint32Array(fimg.data.buffer);
-  const fset = (x,y,c) => { x = Math.round(x); y = Math.round(y); if (x>=0 && y>=0 && x<VW && y<VH) fu[y*VW+x] = RGBA[c]; };
+  frontC = document.createElement('canvas'); frontC.width = BW; frontC.height = BH;
+  const fx = frontC.getContext('2d'), fimg = fx.createImageData(BW,BH), fu = new Uint32Array(fimg.data.buffer);
+  const fset = (x,y,c) => { x = Math.round(x); y = Math.round(y); if (x>=0 && y>=0 && x<BW && y<BH) fu[y*BW+x] = RGBA[c]; };
   for (let th = 0; th <= Math.PI; th += 0.0018){
     const h = wallH(th), arc = th*RX;
     for (let z = h; z >= -40; z -= 0.4){
@@ -427,9 +436,9 @@ function bake(){
 
   // stains: blood on the sand, kept for the whole run
   const old = stainC;
-  stainC = document.createElement('canvas'); stainC.width = VW; stainC.height = VH;
+  stainC = document.createElement('canvas'); stainC.width = BW; stainC.height = BH;
   stainX = stainC.getContext('2d');
-  if (old && old.width === VW && old.height === VH) stainX.drawImage(old,0,0);
+  if (old && old.width === BW && old.height === BH) stainX.drawImage(old,0,0);
 }
 function stamp(x,y,c){
   if ((x/RX)**2 + (y/RY)**2 > 0.96) return;
@@ -538,9 +547,9 @@ function roundDef(n){
 const P = {};
 function resetPlayer(){
   Object.assign(P, {x:0, y:28, z:0, face:-Math.PI/2, hp:100, maxHp:100, hpLag:100, st:100, maxSt:100, stLag:100, stDelay:0,
-    state:'free', t:0, combo:0, hitSet:new Set(), buf:null, bufT:0, flasks:3, maxFlasks:3, blockT:9, blocking:false,
+    state:'free', t:0, combo:0, hitSet:new Set(), buf:null, bufT:0, potions:3, maxPotions:3, blockT:9, blocking:false,
     kx:0, ky:0, flash:0, walkT:0, moving:false, rad:5, spr:SPR.player, shield:SHIELDS.player, weap:WEAP.sword, power:0, swung:false,
-    dmgMul:1, defMul:1, rollMul:1, parryMul:1, ripMul:2.5, heavyMul:1, leech:0, healAmt:45, side:1, arc:null, hurtT:0, healed:false, rdir:0, charge:0});
+    dmgMul:1, defMul:1, rollMul:1, parryMul:1, ripMul:2.5, heavyMul:1, leech:0, healAmt:45, rollCd:0, atkCd:0, rollCdMul:1, side:1, arc:null, hurtT:0, healed:false, rdir:0, charge:0});
 }
 let foes = [], shots = [], parts = [], rings = [], marks = [];
 function makeFoe(kind, mul){
@@ -565,8 +574,8 @@ function showScreen(id){ for (const s of ['s-title','s-boon','s-pause','s-dead',
 function startRun(){
   resetPlayer(); foes = []; shots = []; parts = []; rings = []; marks = [];
   G.round = 0; G.kills = 0; G.endless = false; G.deadShown = false;
-  stainX.clearRect(0,0,VW,VH);
-  showScreen(null); nextRound();
+  stainX.clearRect(0,0,BW,BH);
+  camSnap = true; showScreen(null); nextRound();
 }
 function nextRound(){
   G.round++;
@@ -585,7 +594,10 @@ function nextRound(){
 }
 function roundCleared(){
   G.mode = 'clear'; G.t = 0; G.gateTarget = 0;
-  banner(G.round === ROUNDS.length && !G.endless ? 'Victory' : 'Round won', G.round + ' down');
+  const bossWin = roundDef(G.round).foes.some(k => FOES[k].boss);
+  let note = G.round + ' down';
+  if (bossWin && P.potions < P.maxPotions) { P.potions++; note += ' · +1 potion'; }
+  banner(G.round === ROUNDS.length && !G.endless ? 'Victory' : 'Round won', note);
   sfx('roar'); G.crowd = 1;
   if (G.round > G.best) { G.best = G.round; try { localStorage.setItem('sas-best', G.best); } catch (e) {} }
 }
@@ -595,10 +607,10 @@ const BOONS = [
   {id:'vigor', name:'Vigor', txt:'+25 max health, and heal 25.', icon:'r', f:()=>{ P.maxHp += 25; P.hp = Math.min(P.maxHp, P.hp+25); }},
   {id:'endure', name:'Endurance', txt:'+25 max stamina.', icon:'g', f:()=>{ P.maxSt += 25; }},
   {id:'whet', name:'Whetstone', txt:'All your blows deal 15% more damage.', icon:'s', f:()=>{ P.dmgMul *= 1.15; }},
-  {id:'flask', name:'Deeper flasks', txt:'+1 flask, and each one heals more.', icon:'o', f:()=>{ P.maxFlasks++; P.healAmt += 8; }},
+  {id:'potion', name:'Potion belt', txt:'Carry 1 more potion, get one now, and each heals more.', icon:'r', f:()=>{ P.maxPotions++; P.potions++; P.healAmt += 6; }},
   {id:'mend', name:'Second wind', txt:'Heal to full right now.', icon:'l', f:()=>{ P.hp = P.maxHp; }},
   {id:'iron', name:'Iron skin', txt:'Take 15% less damage.', icon:'m', f:()=>{ P.defMul *= 0.85; }},
-  {id:'quick', name:'Quickstep', txt:'Rolls cost 35% less stamina.', icon:'c', f:()=>{ P.rollMul *= 0.65; }},
+  {id:'quick', name:'Quickstep', txt:'Rolls cost 35% less stamina and come back faster.', icon:'c', f:()=>{ P.rollMul *= 0.65; P.rollCdMul *= 0.7; }},
   {id:'leech', name:'Bloodthirst', txt:'Heal 3 health for every blow you land.', icon:'p', f:()=>{ P.leech += 3; }},
   {id:'parry', name:'Duelist', txt:'Wider parry window, ripostes hit far harder.', icon:'a', f:()=>{ P.parryMul *= 1.5; P.ripMul += 1; }},
   {id:'heavy', name:'Heavy hand', txt:'Heavy blows deal 30% more and stagger sooner.', icon:'y', f:()=>{ P.heavyMul *= 1.3; }}
@@ -616,7 +628,7 @@ function offerBoons(){
     const nm = document.createElement('b'); nm.textContent = b.name;
     const tx = document.createElement('span'); tx.textContent = b.txt;
     btn.append(ic, nm, tx);
-    btn.onclick = () => { audioOn(); b.f(); sfx('boon'); P.flasks = P.maxFlasks; showScreen(null); nextRound(); };
+    btn.onclick = () => { audioOn(); b.f(); sfx('boon'); showScreen(null); nextRound(); };
     box.appendChild(btn);
   });
   showScreen('s-boon');
@@ -624,7 +636,7 @@ function offerBoons(){
 
 // ---------- input ----------
 const keys = {}, inp = {attack:false, block:false, attackT:0, mx:0, my:0, joy:null};
-const KEYMAP = {KeyJ:'attack', KeyZ:'attack', KeyK:'heavy', KeyX:'heavy', Space:'roll', KeyL:'roll', ShiftLeft:'block', ShiftRight:'block', KeyI:'block', KeyE:'flask', KeyF:'flask'};
+const KEYMAP = {KeyJ:'attack', KeyZ:'attack', KeyK:'heavy', KeyX:'heavy', Space:'roll', KeyL:'roll', ShiftLeft:'block', ShiftRight:'block', KeyI:'block', KeyE:'potion', KeyF:'potion'};
 addEventListener('keydown', e => {
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
   keys[e.code] = true;
@@ -700,37 +712,41 @@ function aim(range){ const t = nearest(range); if (t) P.face = angTo(P,t); }
 function spendSt(v){ P.st -= v; P.stDelay = 0.55; }
 
 function startLight(n){
-  if (P.st <= 0) return false;
+  if (P.st <= 0 || (n === 0 && P.atkCd > 0)) return false;
   spendSt(n === 2 ? 20 : 15);
   P.state = 'light'; P.t = 0; P.combo = n; P.hitSet = new Set(); P.swung = false; P.side = n === 1 ? -1 : 1;
   const mv = moveVec(); if (mv.len > 0.3) P.face = Math.atan2(mv.y, mv.x);
   aim(42); return true;
 }
-function startCharge(){ P.state = 'charge'; P.t = 0; P.charge = 0; aim(50); return true; }
+function startCharge(){ if (P.atkCd > 0) return false; P.state = 'charge'; P.t = 0; P.charge = 0; aim(50); return true; }
 function releaseHeavy(){
   if (P.state !== 'charge') return;
   P.power = clamp(P.charge/0.75, 0, 1);
   spendSt(28); P.state = 'heavy'; P.t = 0; P.hitSet = new Set(); P.swung = false; P.side = 1; aim(46);
 }
 function startRoll(){
-  if (P.st <= 0) return false;
+  if (P.st <= 0 || P.rollCd > 0) return false;
+  P.rollCd = 1.0*P.rollCdMul;
   spendSt(22*P.rollMul);
   const mv = moveVec();
   P.rdir = mv.len > 0.2 ? Math.atan2(mv.y, mv.x) : P.face + Math.PI;
   if (mv.len > 0.2) P.face = P.rdir;
   P.state = 'roll'; P.t = 0; sfx('roll'); return true;
 }
-function startFlask(){
-  if (P.flasks <= 0) { sfx('empty'); return false; }
-  P.flasks--; P.state = 'flask'; P.t = 0; P.healed = false; sfx('drink'); return true;
+function startPotion(){
+  if (P.potions <= 0) { sfx('empty'); return false; }
+  P.potions--; P.state = 'potion'; P.t = 0; P.healed = false; sfx('drink'); return true;
 }
 function doBuffer(){
   if (!P.buf) return false;
-  const b = P.buf; P.buf = null;
+  const b = P.buf;
+  if ((b === 'light' || b === 'charge') && P.atkCd > 0) return false;   // kept in the buffer until ready
+  if (b === 'roll' && P.rollCd > 0) return false;
+  P.buf = null;
   if (b === 'light') return startLight(0);
   if (b === 'charge') return startCharge();
   if (b === 'roll') return startRoll();
-  if (b === 'flask') return startFlask();
+  if (b === 'potion') return startPotion();
   return false;
 }
 function hurtPlayer(src, dmg, opt={}){
@@ -757,7 +773,7 @@ function hurtPlayer(src, dmg, opt={}){
   bleed(P.x, P.y, 6 + real/3, from + Math.PI);
   sfx('hurt'); G.hitStop = 0.07; G.shake = Math.max(G.shake, 0.18);
   if (P.hp <= 0) { P.hp = 0; killPlayer(); return 'hit'; }
-  if (P.state !== 'heavy' || real > 18) { P.state = 'hurt'; P.t = 0; }
+  if (P.state !== 'heavy' || real > 18) { if (P.state === 'light' || P.state === 'heavy') P.atkCd = 0.5; P.state = 'hurt'; P.t = 0; }
   return 'hit';
 }
 function killPlayer(){
@@ -769,6 +785,7 @@ function updatePlayer(dt){
   P.flash -= dt; P.blockT += dt;
   if (P.bufT > 0 && (P.bufT -= dt) <= 0) P.buf = null;
   if (inp.attack) inp.attackT += dt;
+  P.rollCd -= dt; P.atkCd -= dt;
   if (P.stDelay > 0) P.stDelay -= dt;
   else P.st = Math.min(P.maxSt, P.st + (P.blocking ? 16 : 48)*dt);
   P.hpLag += (P.hp - P.hpLag) * Math.min(1, dt*(P.hpLagT > 0 ? 0 : 3)); P.hpLagT = (P.hpLagT||0) - dt;
@@ -779,7 +796,7 @@ function updatePlayer(dt){
   const walk = sp => { if (mv.len > 0.15) { P.x += mv.x*sp*dt; P.y += mv.y*sp*dt; P.walkT += dt*mv.len*(sp/50); P.moving = true; } };
   switch (P.state){
     case 'free': {
-      if (inp.attack && inp.attackT > 0.22) { startCharge(); break; }
+      if (inp.attack && inp.attackT > 0.22 && P.atkCd <= 0) { startCharge(); break; }
       const want = inp.block && P.st > 0;
       if (want && !P.blocking) P.blockT = 0;
       P.blocking = want;
@@ -798,8 +815,8 @@ function updatePlayer(dt){
         if (n === 2) playerHits(20, 60, 18, 14, false); else playerHits(17, 120, 12.5, 9, false);
       } else if (P.t >= Wn + A) {
         if (P.buf === 'light' && n < 2) { P.buf = null; startLight(n + 1); }
-        else if (P.buf === 'roll' || P.buf === 'flask') doBuffer();
-        else if (P.t >= Wn + A + R) { P.state = 'free'; doBuffer(); }
+        else if ((P.buf === 'roll' && P.rollCd <= 0) || P.buf === 'potion') { P.atkCd = 0.5; doBuffer(); }
+        else if (P.t >= Wn + A + R) { P.state = 'free'; P.atkCd = 0.5; doBuffer(); }
       }
       break;
     }
@@ -816,8 +833,8 @@ function updatePlayer(dt){
         if (!P.swung) { P.swung = true; sfx('heavy'); }
         P.x += Math.cos(P.face)*70*dt; P.y += Math.sin(P.face)*70*dt;
         playerHits(21, 150, (24 + 18*P.power)*P.heavyMul, (26 + 24*P.power)*P.heavyMul, true);
-      } else if (P.t >= A + R) { P.state = 'free'; doBuffer(); }
-      else if (P.t > A + 0.2 && P.buf === 'roll') doBuffer();
+      } else if (P.t >= A + R) { P.state = 'free'; P.atkCd = 0.7; doBuffer(); }
+      else if (P.t > A + 0.2 && P.buf === 'roll' && P.rollCd <= 0) { P.atkCd = 0.7; doBuffer(); }
       break;
     }
     case 'roll': {
@@ -825,10 +842,10 @@ function updatePlayer(dt){
       P.x += Math.cos(P.rdir)*sp*dt; P.y += Math.sin(P.rdir)*sp*dt; P.walkT += dt*2;
       if (P.t > 0.08 && P.t < 0.24 && Math.random() < 0.5) dust(P.x, P.y, 1);
       if (P.t >= 0.36) { P.state = 'free'; doBuffer(); }
-      else if (P.t >= 0.3 && P.buf) { P.state = 'free'; doBuffer(); }
+      else if (P.t >= 0.3 && P.buf && P.buf !== 'roll') { P.state = 'free'; doBuffer(); }
       break;
     }
-    case 'flask': {
+    case 'potion': {
       walk(16);
       if (!P.healed && P.t > 0.55) { P.healed = true; P.hp = Math.min(P.maxHp, P.hp + P.healAmt); P.hpLag = P.hp; sparks(P.x, P.y, 10, ['o','y','w'], 30, 0.7); }
       if (P.t >= 0.95) { P.state = 'free'; doBuffer(); }
@@ -1147,7 +1164,7 @@ function drawActor(e, isP){
   let bx = sx - (img.width>>1), by = sy - img.height + 1 - lift;
   if (e.state === 'stagger' || (isP && e.state === 'hurt')) bx += (Math.floor(G.time*30) % 2) ? 1 : -1;
   if (isP && e.state === 'roll') by += 2;
-  if (isP && e.state === 'flask') by += Math.round(Math.abs(Math.sin(e.t*12)));
+  if (isP && e.state === 'potion') by += Math.round(Math.abs(Math.sin(e.t*12)));
   const big = e.big, cyo = big ? 11 : 7, hr = big ? 6 : 4;
   const pose = weaponPose(e, isP);
   const R = hr + pose.r;
@@ -1161,13 +1178,13 @@ function drawActor(e, isP){
     shx = sx + Math.round(Math.cos(sa)*sr) - 3; shy = sy - cyo - lift + Math.round(Math.sin(sa)*sr*0.8) - 3;
     shBehind = Math.sin(sa) < -0.2;
   }
-  if (isP && e.state === 'flask') { /* weapon lowered */ }
+  if (isP && e.state === 'potion') { /* weapon lowered */ }
   if (behind && !(isP && e.state === 'roll')) drawWeapon(e, hx, hy, pose.a);
   if (e.shield && shBehind && !(isP && e.state === 'roll')) ctx.drawImage(e.shield, shx, shy);
   ctx.drawImage(img, bx, by);
   if (e.shield && !shBehind && !(isP && e.state === 'roll')) ctx.drawImage(e.shield, shx, shy);
   if (!behind && !(isP && e.state === 'roll')) drawWeapon(e, hx, hy, pose.a);
-  if (isP && e.state === 'flask') { ctx.drawImage(FLASK_FULL, sx + 2, sy - cyo - 6); }
+  if (isP && e.state === 'potion') { ctx.drawImage(POTION_FULL, sx + 2, sy - cyo - 6); }
   // slash trail
   if (pose.st === 'active' && pose.style === 'slash') {
     const dur = isP ? (e.state === 'heavy' ? .13 : .1) : e.atk.active;
@@ -1241,12 +1258,18 @@ function dither(level){
   const L = clamp(Math.round(level*16), 0, 16); if (!L) return;
   ctx.fillStyle = ctx.createPattern(FADES[L], 'repeat'); ctx.fillRect(0, 0, VW, VH);
 }
+const CDB = {}, CDV = {};
+function setCd(a, v){
+  const b = CDB[a] || (CDB[a] = document.querySelector('.tb[data-a=' + a + ']')); const q = Math.ceil(v*20)*5;
+  if (CDV[a] !== q) { CDV[a] = q; b.style.setProperty('--cd', q + '%'); }
+}
 function render(){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle = PAL.k; ctx.fillRect(0,0,VW,VH);
   let ox = 0, oy = 0;
   if (G.shake > 0) { const m = G.shake > 0.25 ? 2 : 1; ox = Math.round(rnd(-m,m)); oy = Math.round(rnd(-m,m)); }
-  ctx.setTransform(1,0,0,1,ox,oy);
+  const cx0 = Math.round(camX), cy0 = Math.round(camY);
+  ctx.setTransform(1,0,0,1,ox - cx0,oy - cy0);
   ctx.drawImage(bakeC, 0, 0); ctx.drawImage(stainC, 0, 0);
   drawCrowd(); drawGate(); drawBraziers();
   // ground telegraphs for area attacks
@@ -1278,12 +1301,27 @@ function render(){
   ctx.drawImage(frontC, 0, 0);
   ctx.setTransform(1,0,0,1,0,0);
 
+  // markers at the screen edge for foes out of view
+  for (const f of foes){
+    if (f.dead) continue;
+    const [fx,fy] = pp(f.x, f.y, 0), x = fx - cx0, y = fy - 8 - cy0;
+    if (x >= 0 && x < VW && y >= 0 && y < viewH()) continue;
+    const mx = clamp(x, 4, VW - 5), my = clamp(y, 22, viewH() - 5);
+    const red = f.state === 'wind' || f.state === 'active';
+    ctx.fillStyle = PAL.k; ctx.fillRect(mx - 2, my - 2, 5, 5);
+    ctx.fillStyle = PAL[red ? 'r' : f.boss ? 'y' : 'o']; ctx.fillRect(mx - 1, my - 1, 3, 3);
+    ctx.fillStyle = PAL.w; ctx.fillRect(mx, my, 1, 1);
+  }
   // HUD
   if (G.mode !== 'title') {
     const hw = Math.round(P.maxHp*0.5), sw = Math.round(P.maxSt*0.5);
     bar(4, 4, hw, 4, P.hp/P.maxHp, P.hpLag/P.maxHp, 'r', 'o', 'd');
     bar(4, 11, sw, 2, P.st/P.maxSt, P.st/P.maxSt, P.st < 15 && Math.floor(G.time*6) % 2 ? 'o' : 'g', 'l', 'd');
-    for (let i=0;i<P.maxFlasks;i++) ctx.drawImage(i < P.flasks ? FLASK_FULL : FLASK_EMPTY, 4 + i*6, 16);
+    for (let i=0;i<P.maxPotions;i++) ctx.drawImage(i < P.potions ? POTION_FULL : POTION_EMPTY, 4 + i*6, 16);
+    const rc = clamp(P.rollCd/(1.0*P.rollCdMul), 0, 1), ac = clamp(P.atkCd/0.7, 0, 1);
+    if (rc > 0) bar(4, 26, 12, 1, 1 - rc, 1 - rc, 'c', 'c', 'd');
+    if (ac > 0) bar(20, 26, 12, 1, 1 - ac, 1 - ac, 'w', 'w', 'd');
+    setCd('roll', P.rollCd > 0 ? rc : 0); setCd('attack', P.atkCd > 0 ? ac : 0);
     const boss = foes.find(f => f.boss && !f.dead);
     const bn = $('bossname');
     if (boss) {
@@ -1305,7 +1343,7 @@ function render(){
 let last = performance.now();
 function frame(now){
   const dt = clamp((now - last)/1000, 0, 0.05); last = now;
-  update(dt); render();
+  update(dt); updateCam(dt); render();
   requestAnimationFrame(frame);
 }
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('menu')) joyHome(); });
