@@ -21,9 +21,21 @@ open `index.html`.
   text becomes a subtitle under a name plate. When you leave, the camera glides back to your eyes. Your eye height matches the other characters', so you meet them face to face.
 - **Weighty movement:** you speed up and slow down gradually, move slower backwards and sideways, and the camera
   bobs with each step (with footstep sounds). The gun sways as you turn and kicks when fired.
-  You start with the gun holstered: H/Q (or the DRAW button) draws it, which takes a moment. You can't sprint while armed,
-  people react to a drawn weapon, and the Unvoted get nervous faster.
+  You start with the gun holstered: H/Q (or the DRAW button) draws it, which takes a moment. People react to a drawn
+  weapon, and the Unvoted get nervous faster.
 - **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
+  - *Shooting with weight:* a voxel pistol in your hand, lit by the room. Each shot has a layered crack and thump, a muzzle
+    flash that lights the walls, a tracer, screen shake, a gun that kicks back, view recoil that climbs and mostly settles,
+    and a casing that bounces on the floor. Bullets leave holes and sparks.
+  - *Real hit detection:* shots are tested in 3D against walls, floor, cover and bodies. Headshots do more than double
+    damage. Hits stagger and knock enemies back, with hit markers (yellow for the head, red for a kill).
+  - *Accuracy:* spread grows when you move or fire quickly and tightens when you aim down the sights (right mouse), and
+    the crosshair shows it. Magazines hold 12 rounds: R reloads, and fallen Unvoted drop cells.
+  - *Moving tactically:* you can sprint with the gun lowered (firing cancels the sprint). C crouches behind crates and
+    barrels, which stops bolts and hides you. Crouching while sprinting slides, and double-tapping A/D/S (or Alt) dodges.
+  - *Enemies that fight back smartly:* they alternate between pushing to firing spots and falling back to cover, some
+    flank you, and they take a moment to react. Only two fire at once, and their slow bolts can be dodged; moving fast
+    throws off their aim. A red marker shows where you were hit from.
   A log terminal there reveals who sabotaged the courier.
 - **Cockpit flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
   Turn-and-thrust flight with a cockpit frame, radar and objective markers.
@@ -38,7 +50,9 @@ On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit
 drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
 
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.
-- **On foot:** WASD to move, H or Q to draw/holster, click or Space to fire (draws the gun if it's away), E to interact, Shift to run (gun away).
+- **On foot:** WASD to move, mouse to look, click or Space to fire (draws the gun if it's away), right mouse to aim, R to reload,
+  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact.
+  On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
 - **Cockpit:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
 
