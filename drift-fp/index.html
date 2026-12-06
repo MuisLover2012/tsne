@@ -817,8 +817,7 @@ const DCEIL={
  flood:mk((x,y)=>{const d=Math.hypot(x-15.5,y-15.5);if(d<5)return[28,0];if(d<7)return[13,0];return[0,.5];})};
 // --- new props for the districts ---
 Object.assign(PROP_M,{
- stall:model(24,20,30,k=>{k.bev(0,23,8,19,0,12,3,1);k.paint(0,23,8,19,12,12,15);k.box(1,1,2,2,0,27,15);k.box(22,22,2,2,0,27,15);
-  for(let x=0;x<=23;x++)k.box(x,x,0,12,26,28,((x>>2)&1)?2:12);for(let x=3;x<=20;x+=4)k.cyl(x+1,13,1.6,13,15,[4,6,3,5][x%4]);}),
+ stall:model(24,20,30,k=>{k.bev(0,23,8,19,0,12,15,1);k.paint(0,23,8,8,4,10,(x,y,z)=>hsh(x,z,9)<.4?27:0);k.paint(0,23,8,19,12,12,14);k.box(1,1,2,2,0,27,15);k.box(22,22,2,2,0,27,15);k.box(0,23,0,12,26,27,15);k.box(0,23,0,0,25,25,26);for(let x=3;x<=20;x+=4)k.box(x,x+2,12,15,13,15,[13,14,9,7][x%4]);k.box(9,14,1,1,19,24,0);k.paint(9,14,1,1,20,23,(x,y,z)=>(x+z)&1?18:0);}),
  tree:model(20,20,32,k=>{k.cyl(10,10,7,0,5,15);k.cyl(10,10,6,5,5,3);k.cyl(10,10,1.4,6,18,2);
   for(const[x,y,z,r]of[[10,10,24,7],[6,8,20,5],[14,12,21,5],[10,14,27,4]])k.ball(x,y,z,r,r,r,6);k.paint(0,19,0,19,26,31,5);}),
  post:model(8,8,32,k=>{k.cyl(4,4,2,0,1,15);k.cyl(4,4,1,2,26,14);k.box(2,5,2,5,27,29,15);k.box(3,4,3,4,26,26,28);}),
@@ -831,6 +830,9 @@ Object.assign(PROP_M,{
 const LOOKS=[];function citizenLook(i){if(!LOOKS[i]){const s0=seed;seed=900+i*13;const pk=a=>a[(rnd()*a.length)|0];
   const o={skin:pk([4,3,2,1]),hs:pk([0,1,1,2]),chin:pk(['pointed','round','square','strong']),style:pk(HAIRS)[0],hair:pk([0,1,2,3,4,12,13,9]),suit:pk([9,8,7,6,2,1,14,15,12,3,5,10]),acc:pk([4,11,5,3,12,2,10]),dark:pk([8,15,1,0,7,14]),coat:rnd()<.3,mouth:pk([1,2,3])};
   if(rnd()<.25)o.beard=o.hair;LOOKS[i]={look:o,vox:{idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')}};seed=s0;}return LOOKS[i];}
+// guards in armour and helmets: white and cyan for the Council, gunmetal and red for the Concord Guard
+const GLOOKS={};function guardLook(rich){const k=rich?1:0;if(!GLOOKS[k]){const o=Object.assign({},citizenLook(k?7:11).look,rich?{suit:12,dark:13,acc:11,belt:15,helmet:12,visor:11,coat:false}:{suit:15,dark:14,acc:2,belt:0,helmet:14,visor:2,coat:false});
+ GLOOKS[k]={look:o,vox:{idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')}};}return GLOOKS[k];}
 let TRAM=null;
 // the ride: the far side of the shaft slides past the windows
 function renderTram(){const off=(TRAM?TRAM.t:0)*70,k=Math.min(1,(TRAM?TRAM.t:0)/.6);
@@ -923,12 +925,12 @@ const VIADUCT=mk((x,y)=>{if(y<=2)return[13,-.1];if(y===3)return[27,0];if(y>=5&&y
 const BRIDGET=mk((x,y)=>{if(y<=3||y>=28)return[14,y<=3?-.1:.2];if(y===4||y===27)return[0,0];if((x&7)===0)return[15,0];return hsh(x>>3,y>>3,8)<.6?[y<9?28:27,0]:[9,.2];});
 const GATEF=mk((x,y)=>{if(y<=4||y>=27)return((x+y)>>1)&1?[4,0]:[0,.1];if(y===5||y===26)return[0,0];if(y>=12&&y<=19){const d=Math.abs(x-15.5);if(d<10)return(y===12||y===19)?[0,0]:[(x>>1)%3?18:26,0];}   // a checkpoint: hazard bands and a red scanner
  return[15,(vnz(x/3,y/3,35,11)-.5)*.3+((x&7)===0?.2:0)];});
-const AWNF=[2,9,6,3].map(c=>mk((x,y)=>{if(y<=3)return[c,-.1];if(y<=8)return((x>>2)&1)?[c,.1]:[12,0];return[255,0];}));   // the striped edge of an awning
+const AWNF=[2,9,7,1].map(c=>mk((x,y)=>{if(y<=1)return[c,-.1];if(y===2)return[16+[11,1,4,11][[2,9,7,1].indexOf(c)],0];if(y<=6)return[c,.2+(hsh(x>>2,y,c)<.2?.2:0)];return[255,0];}));   // the edge of a tarp, with a light strip
 const ROOFF=mk((x,y)=>{if(y<=2)return[13,-.1];if(y<=5)return[14,0];return[15,.2];});
 // what you see when you look up at a roof, an archway or a skyway
 const SOFFIT=mk((x,y)=>{if((x&15)===0||(y&15)===0)return[15,.2];if(x%16>=6&&x%16<=9&&y%16>=6&&y%16<=9)return[20,0];return[14,(vnz(x/3,y/3,36,11)-.5)*.3];});
 const STROOF=mk((x,y)=>{if(y>=12&&y<=19)return(x&3)===0?[13,0]:[27,0];if((x&7)===0)return[13,.1];return[12,(vnz(x/4,y/4,37,8)-.5)*.2];});   // glass skylight down the middle
-const AWNU=[2,9,6,3].map(c=>mk((x,y)=>((x>>2)&1)?[c,.2+(y/32)*.2]:[12,.25+(y/32)*.2]));
+const AWNU=[2,9,7,1].map(c=>mk((x,y)=>((x&15)===0)?[0,.2]:[c,.3+(y/32)*.2+(vnz(x/4,y/4,c,8)-.5)*.3]));
 const BRIDGEU=mk((x,y)=>{if((y&7)===0)return[0,.2];return[14,.2+(vnz(x/4,y/4,38,8)-.5)*.3];});
 const GROWU=mk((x,y)=>{if((x&7)===0||(y&7)===0)return[0,.2];if((x&7)===4)return[(y&15)<8?17:21,0];return[15,.3];});   // the grow-light lattice over a park
 const UNDER=[null,STROOF,...AWNU,BRIDGEU,SOFFIT,GROWU];
@@ -990,12 +992,9 @@ Object.assign(PROP_M,{
   leaves(k,32,32,72,24,[6,7,6,5,7],305);seed=306;for(let i=0;i<30;i++){const a=rnd()*6.28,r=10+rnd()*14;k.ball(32+Math.cos(a)*r,32+Math.sin(a)*r,58+rnd()*26,1.2,1.2,1.4,[20,21,27][i%3]);}
   for(const a of[.5,2.6,4.7])k.ball(32+Math.cos(a)*13,32+Math.sin(a)*13,2,5,5,3,1);}),
  flowerbed:model(32,16,24,k=>{k.box(0,31,0,15,0,5,15);k.box(1,30,1,14,5,5,0);k.paint(0,31,0,15,2,2,27);seed=307;for(let i=0;i<40;i++){const x=2+rnd()*28|0,y=2+rnd()*12|0;k.box(x,x,y,y,6,7+(rnd()*3|0),rnd()<.5?6:7);}for(const x of[1,30])k.box(x,x,7,8,6,21,14);k.box(1,30,7,8,21,22,14);k.box(3,28,7,8,20,20,17);}),
- kiosk:model(28,28,52,k=>{k.bev(3,24,3,24,0,30,9,2);k.box(4,23,24,24,12,24,26);k.box(4,23,25,25,10,11,13);k.box(2,25,2,25,31,33,12);
-  k.ell(14,14,z=>z<34?14:Math.max(1,14-(z-34)*1.2),1,33,45,2);k.paint(0,27,0,27,33,45,(x,y,z)=>((Math.atan2(y-14,x-14)*4/Math.PI+8)|0)&1?2:12);k.cyl(14,14,1,45,51,4);}),
- foodcart:model(30,18,44,k=>{k.bev(2,27,2,15,6,18,3,1);k.paint(2,27,15,15,8,16,(x,y,z)=>((x>>2)&1)?3:4);k.cylY(7,5,5,0,1,15);k.cylY(7,5,5,16,17,15);k.box(26,29,7,8,14,15,15);
-  k.box(14,15,8,9,18,32,15);k.ell(15,9,z=>Math.max(1,13-(z-32)*1.6),.6,32,39,2);k.paint(0,29,0,17,32,39,(x,y)=>((x>>2)&1)?2:12);k.box(6,10,6,10,19,21,20);}),
- playground:bigM(48,32,40,1/16,k=>{for(const x of[2,24])for(const y of[2,14])k.box(x,x+1,y,y+1,0,30,9);k.box(2,25,2,15,30,31,9);for(const x of[8,17]){k.box(x,x,8,8,14,29,15);k.box(x,x,9,9,14,29,15);k.box(x-2,x+2,7,10,12,13,3);}
-  k.box(32,45,10,22,0,1,6);k.box(32,35,12,20,0,20,4);for(let z=2;z<20;z+=4)k.box(36,36,12,20,z,z,15);for(let x=36;x<47;x++)k.box(x,x,13,19,20-(x-36)*1.8|0,21-(x-36)*1.8|0,2);}),
+ kiosk:model(28,28,52,k=>{k.bev(3,24,3,24,0,34,15,2);k.box(4,23,24,24,12,24,0);k.paint(4,23,24,24,13,23,(x,y,z)=>z%3===0?0:(x+z)%5?27:26);k.box(4,23,25,25,10,11,14);k.box(1,26,1,26,35,37,14);k.ring(14,14,12,13,36,36,26);k.cyl(14,14,1,37,48,15);k.ball(14,14,49,1.5,1.5,1.5,18);k.box(24,24,6,10,16,30,17);}),
+ foodcart:model(30,18,44,k=>{k.bev(2,27,2,15,6,18,14,1);k.paint(2,27,15,15,9,15,(x,y,z)=>((x+z)&3)?0:18);k.box(8,22,15,15,10,13,20);k.cylY(7,5,5,0,1,15);k.cylY(7,5,5,16,17,15);k.box(26,29,7,8,14,15,15);for(const x of[3,26])k.box(x,x,3,3,18,34,15);k.box(1,28,1,16,34,35,15);k.box(1,28,16,16,33,33,27);k.box(6,10,6,10,19,21,13);k.box(7,9,7,9,22,26,13);k.box(12,17,6,11,19,20,0);k.box(13,16,7,10,21,21,3);}),
+ playground:bigM(48,32,40,1/16,k=>{k.box(0,47,0,31,0,1,15);k.paint(0,47,0,31,1,1,(x,y)=>((x>>2)+(y>>2))&1?7:8);for(const x of[2,24])for(const y of[2,14])k.box(x,x+1,y,y+1,0,30,15);k.box(2,25,2,15,30,31,14);k.paint(2,25,2,2,30,30,27);for(const x of[8,17]){k.box(x,x,8,8,14,29,15);k.box(x,x,9,9,14,29,15);k.box(x-2,x+2,7,10,12,13,9);}k.box(32,45,10,22,2,3,7);k.ring(38.5,16,4,5,4,20,14);k.paint(32,45,10,22,4,20,(x,y,z)=>z%4===0?27:14);k.cyl(38.5,16,2,22,26,26);}),
  banner_r:model(8,8,96,k=>{k.cyl(4,4,1,0,92,15);k.box(1,7,4,4,90,91,14);k.box(1,7,3,5,44,88,18);k.box(2,6,4,4,50,82,20);for(let z=46;z<88;z+=4)k.box(2,6,3,3,z,z,0);k.box(1,7,3,5,40,43,15);}),
  banner_b:model(8,8,96,k=>{k.cyl(4,4,1,0,92,15);k.box(1,7,4,4,90,91,14);k.box(1,7,3,5,44,88,25);k.box(2,6,4,4,50,82,27);for(let z=46;z<88;z+=4)k.box(2,6,3,3,z,z,0);k.box(1,7,3,5,40,43,15);}),
  banner_g:model(8,8,96,k=>{k.cyl(4,4,1,0,92,15);k.box(1,7,4,4,90,91,14);k.box(1,7,3,5,44,88,22);k.box(2,6,4,4,50,82,28);for(let z=46;z<88;z+=4)k.box(2,6,3,3,z,z,0);k.box(1,7,3,5,40,43,15);}),
@@ -1013,17 +1012,17 @@ Object.assign(PROP_M,{
  hologram:model(16,16,64,k=>{k.cyl(8,8,6,0,3,15);k.ring(8,8,5,6,3,3,27);k.cyl(8,8,z=>z<40?3+Math.sin(z*.2)*.8:Math.max(1,3-(z-40)*.2),6,54,255);
   k.ell(8,8,z=>z<14?3.2-(z-6)*.1:z<36?2.4:z<46?2.8:Math.max(.5,2.8-(z-46)*.4),1,6,54,27);k.paint(0,15,0,15,6,54,(x,y,z)=>z%4===0?28:27);}),
  stationsign:model(40,6,64,k=>{for(const x of[2,37])k.box(x,x+1,2,3,0,48,15);k.bev(0,39,1,4,46,60,9,1);k.box(2,37,4,4,48,58,26);k.paint(4,35,4,4,51,55,(x,y,z)=>(x%5<3&&z!==53)?28:26);k.box(0,39,1,4,61,62,4);}),
- dummy:model(14,14,48,k=>{k.box(6,7,6,7,0,30,1);k.box(1,12,6,7,26,28,1);k.ell(7,7,z=>z<30?3.6:0,1,14,30,3);k.ball(7,7,36,4,4,4.5,3);k.box(2,11,2,11,0,1,15);}),
+ dummy:model(14,14,48,k=>{k.box(5,8,5,8,0,4,15);k.box(6,7,6,7,4,26,14);k.bev(2,11,4,9,22,36,15,1);k.paint(2,11,4,4,28,32,(x,y,z)=>hsh(x,z,3)<.3?3:14);k.box(4,9,5,8,37,44,14);k.box(5,8,4,4,40,41,18);k.box(0,1,6,7,24,32,14);k.box(12,13,6,7,24,32,14);}),
  rack:model(32,10,36,k=>{for(const x of[1,30])k.box(x,x+1,2,3,0,34,1);k.box(1,31,2,3,32,34,1);k.box(1,31,2,3,4,5,1);for(let x=5;x<29;x+=5){k.box(x,x,4,4,6,30,13);k.box(x-1,x+1,4,4,26,30,12);}}),
- haybale:model(24,20,18,k=>{k.cylX(10,9,8.5,0,23,4);k.paint(0,23,0,19,0,17,(x,y,z)=>x%6===0?3:4);})});
+ haybale:model(24,20,18,k=>{for(const[x,y,z]of[[1,1,0],[12,2,0],[6,9,0],[7,4,7]]){k.ell(x+5,y+4,z0=>5-Math.max(0,z0-z-4)*.8,.8,z,z+6,13);k.box(x+3,x+7,y+4,y+4,z+2,z+3,20);}})});
 const SHIPS=['freighter','hauler','lander','lander','hauler'];
 const TREES=['oak','oak','cypress','blossom','lanterntree'];
 // --- the zones: what each district is, who lives there and how it is built ---
 const ZK={
  upper:{st:'stone',crowd:46,who:['Clerk','Aide','Delegate','Guard','Courier','Herald'],lamp:1.05,banner:'banner_b',sty:['gilded','ornate','clean','curtain'],
-  names:['Meridian Tower','Concord Exchange','Delegates\' Residence','Ministry of Air','Ministry of Water','Orun Building','The Ledger','Halvard House','House of Seals','Starwright Tower','Tower of Oaths']},
+  names:['Meridian Tower','Concord Exchange','Delegates\' Residence','Ministry of Air','Ministry of Water','Orun Building','The Ledger','Halvard Holdings','Bureau of Seals','Starwright Tower','Tower of Oaths']},
  market:{st:'pave',crowd:56,who:['Shopper','Trader','Porter','Hawker','Spice seller','Tinker'],lamp:1,banner:'banner_r',sty:['brick','clean','terrace','grey'],
-  names:['Traders\' House','Bazaar House','Union Stores','The Arcade','Lamplighters\' Row','Silk House','Copper House','Weigh House']},
+  names:['Credit Exchange','Grid Bazaar','Union Stores','Synth Arcade','Implant House','Filter Depot','Chipworks','Ration Mart']},
  res:{st:'pave',crowd:58,who:['Resident','Parent','Kid','Commuter','Pensioner','Student'],lamp:.95,banner:'banner_g',sty:['terrace','grey','brick','terrace'],names:null},
  garden:{st:'grass',crowd:32,who:['Tray tech','Picker','Ark worker','Nutrient mixer','Ration clerk'],lamp:1.1,banner:'banner_g',sty:['timber','glass'],names:['Grow Hall','Nutrient Plant','Seed Vault']},
  slum:{st:'rust',crowd:52,who:['Squatter','Scavenger','Kid','Unvoted','Rag picker'],lamp:.7,flick:.4,banner:'banner_p',sty:['slum','rust'],names:['Stack']},
@@ -1032,7 +1031,7 @@ const ZK={
  industry:{st:'rust',crowd:34,who:['Machinist','Welder','Hauler','Union steward','Smith'],lamp:.85,flick:.2,banner:'banner_r',sty:['rust','grey','brick'],
   names:['Recycler','Smelter','Pump hall','Water works','Air plant','Press shop','Forge','Foundry']},
  arena:{st:'stone',crowd:44,who:['Fight fan','Bookie\'s runner','Gladiator','Drunk','Noodle seller'],lamp:.95,banner:'banner_r',sty:['stone','timber','rust'],
-  names:['The Bloody Axe','The Last Stand','Iron Cup','The Sand Rat','Champion\'s Rest']}};
+  names:['The Rusted Chip','Last Stand','The Coolant Cup','Sand Rat','Blood Credit']}};
 const ARMS={
  sun:{n:'Sunward Arm',seed:31,gate:'Sunward Gate',zones:[
   {id:'heights',n:'Spire Heights',kind:'upper',fac:'council',tag:'council, the energy cartels',d:'Black glass towers with their own power. The Council and the energy cartels live here, behind checkpoints, and decide who gets light.'},
@@ -1099,6 +1098,7 @@ function lvlBase(Wd,Hd,CE){const N=Wd*Hd,map=[];for(let y=0;y<Hd;y++)map.push(Ar
   const off=(rnd()-.5)*1.0,route=[];for(const q of path.concat(path.slice(1,-1).reverse())){route.push({to:[q.x+off,q.y+off]});if(rnd()<.12)route.push({wait:3+rnd()*6,face:rnd()*6.28});}
   const w=who(a),li=citizenLook((i*7+idp.length*3)%24),p0=route[0].to;
   G.npcs.push({id:idp+i,cit:1,name:w.n,zone:w.z,x:p0[0],y:p0[1],fa:0,att:'busy',sp:sp||.55+rnd()*.5,look:li.look,vox:li.vox,route:route.slice(1).concat([route[0]]),night:w.night});}};
+ G.post=(id,name,zone,x,y,fa,li)=>{const v=typeof li==='object'?li:citizenLook(li);G.npcs.push({id,cit:1,name,zone,x,y,fa,att:'busy',sp:0,look:v.look,vox:v.vox,route:[{wait:1e9,face:fa},{wait:6,face:fa+.6},{wait:1e9,face:fa}],night:0});};
  G.tram=(id,x,y,fa,ax,ay,aa)=>{G.props.push({m:'tram2',x,y,fa,stop:id,keep:1});G.stops[id]={x:ax,y:ay,a:aa};};
  G.finish=(o)=>{const{Wd,Hd,map}=G;
   // the edge of the map: more buildings beyond, so the city doesn't end in a bare hull wall
@@ -1113,7 +1113,7 @@ function lvlBase(Wd,Hd,CE){const N=Wd*Hd,map=[];for(let y=0;y<Hd;y++)map.push(Ar
   const rn=G.rn,bix=G.bix,blds=G.blds,CE=G.CE,ftex=G.ftex,utex=G.utex;
   // a building's wall: the door, the ground floor, the crown under the roof, and lit or dark windows in between
   const face=(t,B,mx,my,side,f,h)=>{if(t==='E'&&f===0)return ENT[B.sty];if(f===0)return GRD[B.sty][(mx*3+my*5+side)%GRD[B.sty].length];if(f===h-1&&h>2&&h<CE)return CROWN[B.sty];
-   const P=S&&isNight()?.5:.24,r1=hsh(mx*2+side,my*64+f,B.id+1),r2=hsh(mx*2+side,my*64+f,B.id+501);return FAC[B.sty][(r1<P?1:0)|(r2<P?2:0)][f&1];};
+   const zk=ZONEDEF[B.zone]&&ZONEDEF[B.zone].kind,cut=S&&(zk==='res'||zk==='slum')&&B.id%4===((S.clock/60)|0)%4,P=cut?.02:S&&isNight()?.5:.24,r1=hsh(mx*2+side,my*64+f,B.id+1),r2=hsh(mx*2+side,my*64+f,B.id+501);return FAC[B.sty][(r1<P?1:0)|(r2<P?2:0)][f&1];};
   return Object.assign({MW:Wd,MH:Hd,MAP:map,FLR:new Uint8Array(Wd*Hd),PROPS:P2,LAMPS:G.lamps,NPCS:G.npcs,HGT:G.hgt,BRG:G.brg,BRT:G.brt,nowalk:G.nowalk,ceil:CE,fog:.032,hiceil:HICEIL,
    fcat:G.cat,bix,blds,stops:G.stops,plazas:G.plazas,nodes:G.nodes,vox:G.vox,outdoor:1,
    underTex:(mx,my)=>{const i=my*Wd+mx,u=utex[i];return u?UNDER[u]:bix[i]>=0?SOFFIT:BRIDGEU;},
@@ -1127,13 +1127,13 @@ function lvlBase(Wd,Hd,CE){const N=Wd*Hd,map=[];for(let y=0;y<Hd;y++)map.push(Ar
 function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[(rnd()*a.length)|0];seed=A.seed*131;
  const G=lvlBase(2+4*ZW+6,88,48),{Wd,Hd,CE,map}=G,I=(x,y)=>y*Wd+x;
  const zoneOf=x=>A.zones[clamp(((x-2)/ZW)|0,0,3)];
- const AVN=['Founders\' Avenue','Lantern Avenue','Weaver\'s Avenue','Starfall Avenue','Last Avenue'],XST=['Bell Street','Copper Street','Salt Street','Rope Street','Glass Street','Oath Street','Ember Street','Moth Street','Iron Street','Willow Street','Candle Street','Spindle Street'];
+ const AVN=['Axis One','Axis Two','Axis Three','Axis Four','Axis Five'],XST=['Conduit 3','Filter Row','Coolant Way','Cable Run','Relay Street','Ration Way','Vent 9','Sector Line','Ion Street','Ballot Row','Lumen Way','Drift Street'];
  // 1 the tram cutting along the north wall, walled off from the streets
  G.rect(1,1,Wd-2,6,'rail','The Spine Line');for(let y=1;y<=6;y++)for(let x=1;x<Wd-1;x++)G.nowalk[I(x,y)]=1;
  for(let y=7;y<=8;y++)for(let x=1;x<Wd-1;x++)G.solid(x,y,4,-4);
  // 2 the streets: railway street, three lanes, the Promenade with its median, avenues between the districts, cross streets
- G.rect(2,9,Wd-3,11,'street','Railway Street');
- for(const[y,n]of[[25,'Upper Lane'],[60,'Middle Lane'],[76,'Back Lane']])G.rect(2,y,Wd-3,y+2,'street',n);
+ G.rect(2,9,Wd-3,11,'street','Spine Way');
+ for(const[y,n]of[[25,'Upper Deckway'],[60,'Middle Deckway'],[76,'Back Deckway']])G.rect(2,y,Wd-3,y+2,'street',n);
  G.rect(2,40,Wd-3,47,'boulevard','The Promenade');G.rect(2,43,Wd-3,44,'median','The Promenade');
  for(let z=0;z<=4;z++){const x0=2+z*ZW;G.rect(x0,9,x0+3,86,'avenue',AVN[z]);
   if(z<4)for(let c=0;c<3;c++){const x=x0+17+c*16;G.rect(x,9,x+2,86,'street',XST[(z*3+c+A.seed)%XST.length]);}}
@@ -1152,7 +1152,7 @@ function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const e=Math.min(x-x0,x1-x,y-y0,y1-y);G.hgt[I(x,y)]=e<2?ph:e<4?h1:h2;}
   if(rnd()<.35)G.hgt[I((x0+x1)>>1,(y0+y1)>>1)]=CE;b.h=h1;};
  T.megablock=sl=>T.tower(sl,{lo:36,hi:48,sty:rpk(['grey','terrace']),kind:'tower'});
- T.hotel=sl=>T.tower(sl,{lo:18,hi:34,sty:rpk(['neon','curtain']),name:'Hotel '+rpk(['Halcyon','Nebula','Moth','Orrery','Velvet','Comet'])});
+ T.hotel=sl=>T.tower(sl,{lo:18,hi:34,sty:rpk(['neon','curtain']),name:rpk(['Capsule Hotel ','Pod Inn ','Hotel '])+rpk(['Halcyon','Nebula','Moth','Orrery','Velvet','Comet'])});
  // a courtyard block: four buildings around a green court, an archway through the front one
  T.court=(sl,o={})=>{const{x0,y0,x1,y1,K}=sl,d=3,hh=H(sl,o.lo||14,o.hi||30),sty=o.sty||rpk(K.sty),name=o.name||nm(sl);
   const strips=[[x0,y0,x1,y0+d-1],[x0,y1-d+1,x1,y1],[x0,y0+d,x0+d-1,y1-d],[x1-d+1,y0+d,x1,y1-d]].map((r,k)=>G.bld(r[0],r[1],r[2],r[3],{h:hh+ri(-1,2),sty,kind:o.kind||'tower',name:name+(k?' '+'NSWE'[k]:''),zone:sl.Z.id,later:1}));
@@ -1286,6 +1286,7 @@ function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[
   // the station square in front
   G.rect(x0,19,x1,24,'square',Z.n+' Square');G.prop(Z.kind==='upper'||Z.kind==='market'?'fountain':Z.kind==='slum'?'well':Z.kind==='night'?'hologram':Z.kind==='garden'?'lanterntree':'statue',cx,21.8,PI/2,1);
   for(const x of[x0+1.5,x1-.5]){G.prop('lantern',x,19.6,0);G.lamp(x,19.6,4.5,1);G.prop(K.banner,x,23.6,0);}G.prop('signpost',cx+3.5,23.8,0);G.prop('flowerbed',cx-3.5,23.6,0);
+  if(Z.kind==='upper'){G.post(Z.id+'-sg1','Council Guard, pass control',Z.id,x0+2,17.2,-PI/2,guardLook(1));G.post(Z.id+'-sg2','Council Guard, pass control',Z.id,x1-1,17.2,-PI/2,guardLook(1));}
   G.extra.push([cx,13],[cx,21.5]);if(!G.plazas[Z.id])G.plazas[Z.id]={x:cx+3,y:21};};
  // the arena and its grounds at the far end of the arm
  T.arena=(Z,x0)=>{const ax0=x0+4,ax1=x0+48,cx=x0+26.5,cy=68.5;G.rect(ax0,48,ax1,86,'grounds','The arena grounds');
@@ -1306,7 +1307,8 @@ function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[
  for(const sl of slots)T[sl.t](sl);
  // the gates between the districts: two pillars and a lintel across the Promenade, with the district's banners
  for(let z=0;z<=4;z++){const x0=2+z*ZW,Z=A.zones[Math.min(3,z)];for(const x of[x0+1,x0+2]){for(const y of[40,47])G.solid(x,y,7,-5,'X');for(let y=41;y<=46;y++)G.slab(x,y,6,7.4,7,6);}
-  for(const y of[39.4,48.6]){if(G.isOpen(x0+1,y|0))G.prop(ZK[Z.kind].banner,x0+1,y,0);}G.lamp(x0+2,41.5,4,1);G.lamp(x0+2,45.5,4,1);for(let y=40;y<=47;y++)for(const x of[x0+1,x0+2])if(G.isOpen(x,y))G.rn[I(x,y)]='Checkpoint';if(z>0&&z<4){G.prop('console',x0+1.5,41.2,PI/2);G.prop('console',x0+1.5,46.8,-PI/2);}}
+  for(const y of[39.4,48.6]){if(G.isOpen(x0+1,y|0))G.prop(ZK[Z.kind].banner,x0+1,y,0);}G.lamp(x0+2,41.5,4,1);G.lamp(x0+2,45.5,4,1);for(let y=40;y<=47;y++)for(const x of[x0+1,x0+2])if(G.isOpen(x,y))G.rn[I(x,y)]='Checkpoint';if(z>0&&z<4){G.prop('console',x0+1.5,41.2,PI/2);G.prop('console',x0+1.5,46.8,-PI/2);const Zg=A.zones[z],rich=Zg.kind==='upper'||A.zones[z-1].kind==='upper';
+   G.post(aid+'-gate'+z+'a',rich?'Council Guard, checkpoint':'Concord Guard, checkpoint',Zg.id,x0+2.5,42.2,PI,guardLook(rich));G.post(aid+'-gate'+z+'b',rich?'Council Guard, checkpoint':'Concord Guard, checkpoint',Zg.id,x0+.5,45.8,0,guardLook(rich));}}
  // the Promenade's median: trees, lanterns and flower beds
  for(let x=4;x<Wd-4;x++){const m=x%6;if(G.cat[I(x,43)]!=='median')continue;if(m===0){G.prop('lantern',x+.5,43.5,0,1);G.lamp(x+.5,43.5,5,ZK[zoneOf(x).kind].lamp);}else if(m===3)G.prop(rnd()<.5?'cypress':'blossom',x+.5,44,0,1);else if(m===1)G.prop('flowerbed',x+1,44,PI/2,1);}
  // lanterns, benches and bins along the streets
@@ -1365,6 +1367,7 @@ function genBay(){const ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[(rnd()*a.length
  for(let x=6;x<Wd-6;x+=10)G.lamp(x+.5,3.5,6,.8);
  for(let k=0;k<9;k++){const m=PROP_M[rpk(['lander','lander','hauler','freighter'])];G.vox.push({m,x:6+k*12+rnd()*4,y:rnd()*40,z:8+rnd()*20,fa:0,dir:rnd()<.5?1:-1,sp:2+rnd()*3,y0:-8,y1:30+rnd()*12});}
  G.vox.push({m:PROP_M.tram2,x:0,y:62.5,z:0,fa:-PI/2,sp:6,tram:1});
+ for(let k=0;k<6;k++)G.vox.push({m:PROP_M.drone,x:8+k*17,y:4+rnd()*40,z:4+rnd()*4,fa:0,dir:rnd()<.5?1:-1,sp:1.5+rnd()*1.5,y0:3,y1:50});
  const xs=[];for(let c=0;c<=9;c++)xs.push(c*12+2.5);const ys=[4,16,29,42,51.5,56];G.extra.push([16,53.5],[59,53.5]);G.graph(xs.filter(x=>x<Wd-2).concat([16,59]),ys);
  G.walkers(46,'bay-',()=>true,()=>({n:rpk(['Dock worker','Pilot','Customs officer','Traveller','Cargo hand','Guard']),z:'bay',night:0}));
  const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[I(x,y)],h=hsh(x,y,61);
@@ -1440,13 +1443,23 @@ const CITYSKY=new Uint8Array(512*180);
 // a street door, and the lift doors with their floor light
 WTEX.E=wall((x,y)=>{if(x>=6&&x<=25&&y>=6){if(x===6||x===25||y===6)return[13,0];if(x===15||x===16)return[0,0];return[9,(y-6)*.02+(x<16?.1:-.05)];}if(y>=3&&y<=4&&x>=10&&x<=21)return[20,0];return[14,.1];},{k:170});
 WTEX.L=wall((x,y)=>{if(y>=3&&y<=5&&x>=12&&x<=19)return[(x===15||x===16)?27:0,0];if(x>=7&&x<=24&&y>=8){if(x===7||x===24||y===8)return[12,0];if(x===15||x===16)return[0,0];return[13,(x<16?x-7:24-x)*.04];}return[15,.1];},{k:171});
-const IPOOL={corr:WV.walk,lift:WV.walk,apt:[wall(wains,{k:172}),wall(plates,{k:173}),wall(conduit,{k:174})],lobby:[wall(stone(1),{k:175}),wall(banner,{k:176,trim:4})],office:[wall(plates,{k:177}),wall(screen(1),{k:178})],
- bar:[wall(neon(1),{k:179}),wall(wains,{k:180}),wall(neon(3),{k:181})],council:WV.council,temple:[wall(stone(2),{k:182}),wall(banner,{k:183,trim:4})],archive:[wall(shelves(0),{k:184}),wall(shelves(1),{k:185})],
+// inside walls, by how well people live: glass and light for the rich, plate and screens for the middle, scrap for the poor
+const glassp=c=>(x,y)=>{if(x<=1)return[0,0];if(y===24)return[c,0];if(y===25)return[0,.1];return[8,.15+(y/32)*.25+(x===2?-.25:0)+(hsh(x>>3,y>>3,c)<.1?.15:0)];};
+const glyphs=(x,y)=>{if(x<=1)return[0,0];if(x>=12&&x<=19&&y>=4&&y<=25){if(x===12||x===19)return[4,0];return hsh(x,y>>1,41)<.35?[20,0]:[7,.3];}return[7,.25+(vnz(x/3,y/3,42,11)-.5)*.3];};
+const pods=(x,y)=>{const px=x&15;if(y>=5&&y<=24&&px>=2&&px<=13){if(px===2||px===13||y===5||y===24)return[13,0];if(y>=8&&y<=10&&px>=5&&px<=10)return[hsh(x>>4,1,43)<.5?27:18,0];return[14,.2+(y-5)*.01];}return[15,.2];};
+const holo=k=>(x,y)=>{if(x>=4&&x<=27&&y>=5&&y<=22){if(x===4||x===27||y===5||y===22)return[0,0];return(y&1)?[16+[11,1,4,10][k],0]:hsh(x>>2,y>>1,k+44)<.5?[16+[9,1,2,11][k],0]:[0,.2];}return[15,.2];};
+const IPOOL={corr:WV.walk,lift:WV.walk,
+ apt3:[wall(glassp(27),{k:172,trim:0}),wall(holo(0),{k:173,trim:0}),wall(glassp(26),{k:174,trim:0})],apt:[wall(plates,{k:193}),wall(conduit,{k:194}),wall(screen(1),{k:195})],
+ apt0:[wall(rust(2),{k:196,dirt:1.6}),wall(pods,{k:197,dirt:1.3}),wall(rust(4),{k:198,dirt:1.6})],
+ lobby:[wall(glassp(27),{k:175,trim:0}),wall(holo(1),{k:176,trim:0})],office:[wall(plates,{k:177}),wall(screen(1),{k:178})],
+ bar:[wall(neon(1),{k:179}),wall(holo(2),{k:180,trim:1}),wall(neon(3),{k:181})],council:[wall(glassp(20),{k:199,trim:4}),wall(holo(3),{k:200,trim:4}),wall(glassp(20),{k:201,trim:4})],
+ temple:[wall(glyphs,{k:182,trim:4}),wall(glyphs,{k:183,trim:4})],archive:[wall(shelves(0),{k:184}),wall(shelves(1),{k:185})],
  factory:[wall(pipes,{k:186,dirt:1.4}),wall(hazard,{k:187}),wall(vent,{k:188})],green:[wall(vines(2),{k:189}),wall(vines(3),{k:190})],shack:[wall(rust(2),{k:191,dirt:1.6}),wall(rust(4),{k:192,dirt:1.6})]};
+const HALLCEIL=mk((x,y)=>{if((x&7)===0||(y&7)===0)return[0,.1];if((x&7)===4&&(y&7)>1&&(y&7)<7)return[hsh(x>>3,y>>3,47)<.5?20:15,.1];return[15,.35+(hsh(x>>3,y>>3,46)-.5)*.2];});   // light strips in a high ceiling
 const RESN=['Mara','Teo','Ilse','Rho','Benno','Asha','Kito','Wen','Pell','Juno','Oskar','Lina','Dace','Nell','Vash','Tamsin','Edo','Fern','Ruu','Sabine'];
 function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.blds[+bs],f=+fs,rpk=a=>a[(rnd()*a.length)|0],ri=(a,b)=>a+((rnd()*(b-a+1))|0);
  seed=(+bs*97+f*13+lv.length*7919+1)|0;
- const multi=['tower','office','shops'].includes(B.kind),top=multi?Math.max(2,B.h):1;
+ const multi=['tower','office','shops'].includes(B.kind),top=multi?Math.max(2,B.h):1,tier=(TSTY[B.sty]&&TSTY[B.sty].tier!=null)?TSTY[B.sty].tier:1,aptC=tier>=2?'apt3':tier===0?'apt0':'apt';
  const Wd=28,Hd=24,map=[];for(let y=0;y<Hd;y++)map.push(Array(Wd).fill('#'));
  const cat=Array(Wd*Hd).fill(''),rn=Array(Wd*Hd).fill(''),props=[],lamps=[],npcs=[];
  const R=(x0,y0,x1,y1,c,name)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){map[y][x]='.';cat[y*Wd+x]=c;rn[y*Wd+x]=name;}};
@@ -1458,16 +1471,17 @@ function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.bld
  const person=(o)=>{const li=citizenLook((npcs.length*5+(+bs)*3+f)%24);const n=Object.assign({id:id+'#'+npcs.length,cit:1,fa:PI/2,att:'near',sp:.5,look:li.look,vox:li.vox},o);
   if(!n.route)n.route=[{wait:6+rnd()*8,face:rnd()*6.28,pose:o.pose||'idle'},{wait:5,face:rnd()*6.28}];npcs.push(n);return n;};
  const rname=(job)=>rpk(RESN)+', '+job;
- let exit=null,lift=null,label=B.name;
+ let exit=null,lift=null,label=B.name,high=multi?(f===0&&tier>=2?3:f>0&&tier>=3?2:1):['council','temple','factory','archive','market'].includes(B.kind)?3:1;
  if(multi&&f>0&&B.kind!=='office'){   // a residential floor: a corridor down the middle, apartments either side, the lift at the west end
   label=B.name+' · floor '+f;R(1,10,26,13,'corr','Corridor');R(1,10,2,13,'lift','Lift hall');map[11][0]=map[12][0]='L';lift={x:1.6,y:12,a:0};
-  for(let x=4;x<=24;x+=6)lamps.push({x:x+.5,y:11.5,r:3.4,i:.8,fl:B.sty==='rust'&&rnd()<.3?1:0});put('planter',3.3,10.45,PI/2);put('vending',25.2,13.6,-PI/2);
-  const apts=[];for(const[y0,y1,dy]of[[1,8,-1],[15,22,1]])for(const[x0,x1]of[[1,6],[8,13],[15,20],[22,26]]){const nm='Apartment '+f+String.fromCharCode(65+apts.length);
-   R(x0,y0,x1,y1,'apt',nm);const dx=(x0+x1)>>1,dyy=dy<0?9:14;map[dyy][dx]='D';for(let x=x0;x<=x1;x++)if((x-x0)%3===1)map[dy<0?0:23][x]='W';
+  for(let x=4;x<=24;x+=6)lamps.push({x:x+.5,y:11.5,r:3.4,i:.8,fl:B.sty==='rust'&&rnd()<.3?1:0});if(tier>=2){put('planter',3.3,10.45,PI/2);put('hologram',25.2,10.6,0);}else{put('vending',25.2,13.6,-PI/2);if(tier===0)put('barrel',3.3,10.45,0);}
+  const apts=[],XR=tier>=3?[[1,12],[14,26]]:tier===0?[[1,3],[5,7],[9,11],[13,15],[17,19],[21,23],[25,26]]:[[1,6],[8,13],[15,20],[22,26]];
+  for(const[y0,y1,dy]of[[1,8,-1],[15,22,1]])for(const[x0,x1]of XR){const nm=(tier>=3?'Penthouse ':tier===0?'Pod ':'Hab ')+f+String.fromCharCode(65+apts.length);
+   R(x0,y0,x1,y1,aptC,nm);const dx=(x0+x1)>>1,dyy=dy<0?9:14;map[dyy][dx]='D';for(let x=x0;x<=x1;x++)if((x-x0)%3===1)map[dy<0?0:23][x]='W';
    apts.push({x0,y0,x1,y1,door:[dx+.5,dyy+.5],inside:[dx+.5,dy<0?y1-.5:y0+.5],out:[dx+.5,dy<0?11:12.5],nm});}
-  for(const a of apts){const cx=(a.x0+a.x1+1)/2,cy=(a.y0+a.y1+1)/2;lamps.push({x:cx,y:cy,r:3.2,i:.75,fl:B.sty==='rust'&&rnd()<.25?1:0});
+  for(const a of apts){const cx=(a.x0+a.x1+1)/2,cy=(a.y0+a.y1+1)/2;lamps.push({x:cx,y:cy,r:tier>=3?4.5:3.2,i:tier===0?.55:.75,fl:tier===0&&rnd()<.4?1:0});
    if(rnd()<.12){a.empty=1;furnish(a.x0,a.y0,a.x1,a.y1,['crate','barrel']);continue;}
-   const beds=furnish(a.x0,a.y0,a.x1,a.y1,['bunk','table','shelf','lockers','bunk']).filter(p=>p.m==='bunk');
+   const beds=furnish(a.x0,a.y0,a.x1,a.y1,tier>=3?['bunk','table','hologram','planter','medpod','vending','planter','console']:tier===0?['bunk','barrel','crate']:['bunk','table','shelf','lockers','bunk']).filter(p=>p.m==='bunk');
    const n=ri(1,3);for(let k=0;k<n;k++){const r=rnd(),sched=r<.55?'day':r<.75?'night':'home',bed=beds[k%Math.max(1,beds.length)];
     person({name:rname(sched==='home'?'resident':sched==='day'?'commuter':'night worker'),job:'home',sched,apt:a,bed,x:cx,y:cy,
      homeRoute:[{to:[cx-.8+rnd()*1.6,cy-.8+rnd()*1.6]},{wait:6+rnd()*8,face:rnd()*6.28},{to:[cx-.8+rnd()*1.6,cy-.8+rnd()*1.6]},{wait:6+rnd()*8,face:rnd()*6.28,pose:'work'}]});}}}
@@ -1476,7 +1490,7 @@ function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.bld
   for(let y=3;y<=20;y+=4)for(let x=5;x<=23;x+=6){put('table',x+.5,y+.5,PI/2);if(rnd()<.7)person({name:rname('clerk'),job:'desk',sched:'work',x:x+.5,y:y+1.4,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}
   for(let y=4;y<=20;y+=6)for(let x=5;x<=23;x+=6)lamps.push({x:x+.5,y:y+.5,r:4,i:.9});}
  else if(multi){   // the lobby: the street door to the south, the lift to the north
-  R(1,1,26,22,'lobby',B.name+' · lobby');map[23][13]=map[23][14]='E';exit={x:14,y:21.8,a:-PI/2};map[0][13]=map[0][14]='L';lift={x:14,y:1.7,a:-PI/2};
+  R(1,1,26,22,'lobby',B.name+' · lobby');if(tier>=2){for(const x of[6,21])for(const y of[6,16])map[y][x]='#';put('hologram',14,9,0);}else if(tier===0){put('brazier',20.5,6.5,0);put('crate',7.5,18.5,0);}map[23][13]=map[23][14]='E';exit={x:14,y:21.8,a:-PI/2};map[0][13]=map[0][14]='L';lift={x:14,y:1.7,a:-PI/2};
   for(const x of[3,24])for(let y=4;y<=19;y+=5)put('planter',x+.5,y+.5,0);put('lockers',6,1.45,PI/2);put('lockers',22,1.45,PI/2);
   for(let y=6;y<=18;y+=6)for(let x=6;x<=21;x+=5)lamps.push({x:x+.5,y:y+.5,r:4.5,i:1});
   if(B.kind==='shops'){for(let y=5;y<=18;y+=4)for(const[x,fa]of[[7.5,0],[20.5,PI]]){put('counter',x,y+.5,fa);person({name:rname('shopkeeper'),job:'shop',sched:'work',x:x+(fa?1:-1),y:y+.5,fa,route:[{wait:1e9,face:fa,pose:'work'}]});}
@@ -1487,18 +1501,20 @@ function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.bld
    route:[{to:[5+rnd()*18,4+rnd()*14]},{wait:4+rnd()*6,face:rnd()*6.28},{to:[5+rnd()*18,4+rnd()*14]},{wait:4+rnd()*6,face:rnd()*6.28}]});}
  else{   // a single hall
   const K={bar:['bar','Bar'],council:['council','Council chamber'],temple:['temple','Temple'],archive:['archive','Archive stacks'],factory:['factory','Machine floor'],greenhouse:['green','Grow hall'],shack:['shack','Inside'],house:['apt','Home'],school:['office','Classroom'],guild:['factory','Union floor'],barracks:['shack','Barracks']}[B.kind]||['lobby','Hall'];
-  const small=B.kind==='shack'||B.kind==='house',x0=small?10:2,y0=small?14:2,x1=small?17:25,y1=small?21:21;
+  const small=B.kind==='shack'||B.kind==='house',med=['bar','school','barracks','greenhouse','guild'].includes(B.kind),x0=small?10:med?5:2,y0=small?14:med?8:2,x1=small?17:med?22:25,y1=21;
   R(x0,y0,x1,y1,K[0],K[1]);map[y1+1][(x0+x1)>>1]='E';exit={x:((x0+x1)>>1)+.5,y:y1-.2,a:-PI/2};
   for(let y=y0+2;y<=y1;y+=5)for(let x=x0+2;x<=x1;x+=6)lamps.push({x:x+.5,y:y+.5,r:small?3:4.5,i:B.kind==='bar'?.7:1,fl:B.kind==='shack'?1:0});
   const cx=(x0+x1+1)/2;
+  if(!small&&['bar','temple','factory','guild','council'].includes(B.kind))for(let y=y0+4;y<=y1-3;y+=4)for(const x of[x0,x1]){if(B.kind==='bar'){map[y][x]=map[y][x+(x===x0?1:-1)]='#';}else if(B.kind!=='council'||y>y0+5)map[y][x+(x===x0?1:-1)]='#';}
   if(B.kind==='bar'){for(let x=x0+3;x<=x1-3;x+=3)put('counter',x+.5,y0+2.5,PI/2);person({name:rname('bartender'),job:'bar',sched:'nightwork',x:cx,y:y0+1.4,fa:PI/2,route:[{wait:1e9,face:PI/2,pose:'work'}]});
    for(let y=y0+6;y<=y1-2;y+=4)for(let x=x0+3;x<=x1-3;x+=5){put('table',x+.5,y+.5,0);person({name:rname(rpk(['regular','drinker','dancer'])),job:'guest',sched:'nightwork',x:x+.5,y:y+1.4,fa:-PI/2});}}
   else if(B.kind==='council'){put('lectern',cx,y0+1.2,PI/2);for(let y=y0+5;y<=y1-2;y+=3)for(let x=x0+3;x<=x1-3;x+=5){put('bench',x+.5,y+.5,-PI/2);if(rnd()<.6)person({name:rname('delegate'),job:'delegate',sched:'work',x:x+.5,y:y+1.3,fa:-PI/2,route:[{wait:1e9,face:-PI/2}]});}
+   put('hologram',cx,y0+5.5,0);for(let x=x0+2;x<=x1-2;x+=4)put('banner_b',x+.5,y0+.6,0);put('statue',x0+1.5,y0+1.5,PI/4);put('statue',x1-.5,y0+1.5,PI*3/4);
    person({name:'The Speaker of the Council',job:'speaker',sched:'work',x:cx,y:y0+2.3,fa:PI/2,route:[{wait:1e9,face:PI/2}]});}
-  else if(B.kind==='temple'){put('lectern',cx,y0+1.2,PI/2);for(let x=x0+2;x<=x1-2;x+=5)put('brazier',x+.5,y0+.6,0);for(let y=y0+5;y<=y1-2;y+=3)for(let x=x0+4;x<=x1-4;x+=6)put('bench',x+.5,y+.5,-PI/2);
+  else if(B.kind==='temple'){put('lectern',cx,y0+1.2,PI/2);put('crystal',cx,y0+4,0);for(const x of[x0+3,x1-3])put('obelisk',x+.5,y0+3.5,0);for(let x=x0+2;x<=x1-2;x+=5)put('brazier',x+.5,y0+.6,0);for(let y=y0+5;y<=y1-2;y+=3)for(let x=x0+4;x<=x1-4;x+=6)put('bench',x+.5,y+.5,-PI/2);
    person({name:rname('Earthbound monk'),job:'shrine',x:cx,y:y0+2.4,fa:PI/2,route:[{wait:1e9,face:PI/2,pose:'work'}]});for(let k=0;k<4;k++)person({name:rname('worshipper'),job:'home',sched:'day',x:x0+4+rnd()*(x1-x0-8),y:y0+6+rnd()*8,fa:-PI/2,route:[{wait:1e9,face:-PI/2}]});}
   else if(B.kind==='archive'){for(let y=y0+3;y<=y1-2;y+=3)for(let x=x0+2;x<=x1-2;x++)if((x-x0)%7!==3)map[y][x]='#';person({name:rname('archivist'),job:'archive',sched:'work',x:cx,y:y0+1.4,fa:PI/2});}
-  else if(B.kind==='factory'){for(let y=y0+3;y<=y1-2;y+=5)for(let x=x0+3;x<=x1-3;x+=6){put(rpk(['generator','tanks','spool','generator']),x+.5,y+.5,PI/2);if(rnd()<.6)person({name:rname(rpk(['machinist','welder','hauler'])),job:'worker',sched:rnd()<.5?'work':'nightwork',x:x+.5,y:y+1.7,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}}
+  else if(B.kind==='factory'){for(const x of[x0+3,x1-3])put('bigtank',x+.5,y0+2.5,0);put('pylon',cx,y0+2,0);for(let y=y0+8;y<=y1-2;y+=5)for(let x=x0+3;x<=x1-3;x+=6){put(rpk(['generator','tanks','spool','generator']),x+.5,y+.5,PI/2);if(rnd()<.6)person({name:rname(rpk(['machinist','welder','hauler'])),job:'worker',sched:rnd()<.5?'work':'nightwork',x:x+.5,y:y+1.7,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}}
   else if(B.kind==='greenhouse'){for(let y=y0+2;y<=y1-1;y+=3)for(let x=x0+2;x<=x1-2;x+=2)put(x%6?'planter':'tree',x+.5,y+.5,0);for(let k=0;k<3;k++)person({name:rname('gardener'),job:'shed',sched:'work',x:x0+3+rnd()*(x1-x0-6),y:y0+3.5+3*k,fa:0});}
   else if(B.kind==='house'){furnish(x0,y0,x1,y1,['bunk','table','vending','shelf']);person({name:rname('resident'),job:'shack',x:cx,y:y0+3,fa:PI/2});}
   else if(B.kind==='school'){put('lectern',cx,y0+1.2,PI/2);for(let y=y0+4;y<=y1-2;y+=3)for(let x=x0+3;x<=x1-3;x+=4){put('table',x+.5,y+.5,0);if(rnd()<.5)person({name:rname('pupil'),job:'school',sched:'work',x:x+.5,y:y+1.3,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}
@@ -1509,14 +1525,14 @@ function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.bld
   else if(B.kind==='shack'){furnish(x0,y0,x1,y1,['bunk','barrel','brazier','crate']);person({name:rname('squatter'),job:'shack',x:cx,y:y0+3,fa:PI/2});}}
  // floors and ceilings
  const fl=[],cl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=cat[y*Wd+x],h=hsh(x,y,60+f);
-  fl.push(c==='apt'||c==='bar'||c==='temple'?DFL.wood[0]:c==='green'?DFL.grass[(h*2)|0]:c==='shack'||c==='factory'?DFL.rust[(h*2)|0]:c==='lobby'||c==='council'?DFL.stone[0]:FLT[0][(h*4)|0]);
+  fl.push(c==='apt3'||c==='council'||(c==='lobby'&&tier>=2)?MARBLE:c==='bar'?DFL.neon[0]:c==='temple'?MOSAIC[0]:c==='green'?SOILF:c==='apt0'||c==='shack'||c==='factory'?DFL.rust[(h*2)|0]:c==='lobby'?SLABF[0]:FLT[0][(h*4)|0]);
   cl.push(CEILS[(hsh(x,y,61)*CEILS.length)|0]);}
  for(const l of lamps)cl[(l.y|0)*Wd+(l.x|0)]=CEIL_LAMP;
  const P2=[];for(const p of props){const M=PROP_M[p.m];if(!M)continue;const a=Math.abs(Math.sin(p.fa))>.7;p.mm=M;p.h=M.Z*M.s;p.hx=(a?M.X:M.Y)*M.s/2;p.hy=(a?M.Y:M.X)*M.s/2;
   if(map[p.y|0][p.x|0]!=='.')continue;let bad=false;for(let y=(p.y|0)-1;y<=(p.y|0)+1;y++)for(let x=(p.x|0)-1;x<=(p.x|0)+1;x++)if(map[y]&&'DEL'.includes(map[y][x]))bad=true;if(!bad)P2.push(p);}
  for(const n of npcs){n.spr=n.vox.idle.por;n.pose='idle';n.si=0;n.t=rnd()*4;n.attnT=0;n.barkT=2+rnd()*10;n.phase=0;n.bub=null;n.hx=n.x;n.hy=n.y;n.hroute=n.route;}
  const pools=Object.assign({base:IPOOL.corr},IPOOL);
- return{id,n:label,kind:'inside',B,lv,floor:f,top,MW:Wd,MH:Hd,MAP:map,FLR:new Uint8Array(Wd*Hd),CFL:fl,CCL:cl,PROPS:P2,LAMPS:lamps,NPCS:npcs,fcat:cat,pools,skyp:CITYSKY,
+ return{id,n:label,kind:'inside',B,lv,floor:f,top,MW:Wd,MH:Hd,MAP:map,FLR:new Uint8Array(Wd*Hd),CFL:fl,CCL:cl,PROPS:P2,LAMPS:lamps,NPCS:npcs,fcat:cat,pools,skyp:CITYSKY,ceil:high>1?high:undefined,hiceil:HALLCEIL,fog:high>1?.07:undefined,
   def:ZONEDEF[B.zone]||ZBAY,exit,lift,region:(x,y)=>rn[clamp(y|0,0,Hd-1)*Wd+clamp(x|0,0,Wd-1)]||label};}
 // going in and out, and up and down
 function enterBuilding(B){const L=getLevel('in:'+CUR.id+':'+B.id+':0');useLevel(L);const e=L.exit;goWalk(e.x,e.y,e.a);snd('door');toast(B.name+'<br><small>'+bldDesc(B)+'</small>',3);}
@@ -1597,8 +1613,8 @@ const STREET={upper:['Out of my way.','Did you see the vote?','Your pass, please
  industry:['Mind the press!','Shift change in ten.','Union rates or no work.','Who borrowed my spanner?'],arena:['Blood on the sand tonight!','My money\'s on Brakka.','Did you see that last bout?','Pies! Hot pies!'],
  bay:['Pad twelve, clear!','Customs, open it up.','Mind the exhaust!','Who parked that hauler?'],core:['Feel the hum? That\'s the reactor.','Peace on your voyage.','Shh, the monks are praying.']};
 const RUMOR={upper:'The Speaker hasn\'t slept in a week. Something about the Accord vote and a courier that never arrived.',market:'Prices are up three times this month. The Union says it\'s the Council. I say it\'s the Union.',
- res:'Forty floors of my block and one working lift. They promised to fix it before the vote. Which vote, I ask you.',garden:'Ark Meridian says half these fields go dry if the Accord passes. Sela Orun\'s been crying in the greenhouses.',
- slum:'The Guard took the Brennan boy last cycle. Nobody\'s seen him since. We remember these things.',night:'The Syndicate runs the Gut, and the Pit, and the bookies. And the bookies run everyone else.',
+ res:'Our block gets power six hours a day. Spire Heights gets it all day. They say it\'s the reactor. It isn\'t the reactor.',garden:'Ark Meridian says half these trays go dry if the Accord passes. And the Council still waters its tree every morning.',
+ slum:'The Guard took the Brennan boy last cycle for tapping a power line. Nobody\'s seen him since. We remember these things.',night:'The Syndicate runs the Gut, and the Pit, and the bookies. And the bookies run everyone else.',
  industry:'Kett Varo bought three reactor cores off a dead ship. Where\'d he get the credits, I wonder?',arena:'Brakka the Wall hasn\'t lost in forty bouts. Then again, Sister Nine has never lost at all.',
  bay:'Ten thousand ships through this bay every day, and every one pays the Guard a tithe.',core:'The archive keeps every vote since the Departure. Even the ones they burned.'};
 // talking to someone you met out and about
@@ -1609,6 +1625,10 @@ function talkLife(n){const d=here(),f=S.f,fac=d.fac,r=fac?rep(fac):0,nt=isNight(
  const buy=(t,c,fn)=>({t:t+' ('+c+' cr)',act:()=>{if(S.cr<c)return say(n,'That\'s '+c+' credits. Come back when you have it.',[bye()]);S.cr-=c;snd('blip');fn();}});
  if(n.sleep)return say(n,'Zzz... (They\'re fast asleep.)',[bye('Let them sleep.')]);
  if(n.ply)return say(n,'Get off the sand! We\'re fighting here!',[bye()]);
+ if(/Guard, (checkpoint|pass control)/.test(n.name)){const rich=/Council/.test(n.name);
+  return say(n,rich?'Residents and staff only past this line. Pass, citizen.':'Checkpoint. Hold still for the scan... Clean. Move along.',[
+   {t:'Why the checkpoints?',act:()=>say(n,rich?'Security of the Council. Things have been tense since the ration cuts.':'Orders. Keeps the Warrens out of the Mile and the Mile out of the Heights.',[bye()])},
+   {t:'Here, for your trouble (10 cr)',act:()=>{if(S.cr<10)return say(n,'You can\'t afford me.',[bye()]);S.cr-=10;snd('blip');say(n,'I never saw you. And if anyone asks about the night cargo at Pad 19, neither did you.',[bye()]);}},bye('Moving on.')]);}
  if(n.seatZ)return say(n,BOUT&&BOUT.on?pick(['Hit him! HIT HIM!','Come on, come on!','Did you see that?']):'Next bout soon. Got your bet in?',[bye()]);
  if(n.id==='bookie'){const b=nextBout(),o=[];
   if(S.bet)o.push({t:'How\'s my bet?',act:()=>say(n,'Twenty on '+S.bet.who+', bout at '+hhmm(S.bet.id*60)+'. Pays forty if they win.',[bye()])});
