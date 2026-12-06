@@ -35,7 +35,20 @@ body.touch #bark{font-size:12px}
 .opt{display:block;width:100%;text-align:left;margin:5px 0;padding:7px 10px;background:#29366f;color:var(--w);border:2px solid #3b5dc9;font:inherit;font-size:15px;cursor:pointer}
 .opt:hover,.opt.sel{background:#3b5dc9}
 .opt.sel{border-color:#ffcd75}
-#title,#end{inset:0;display:flex;align-items:center;justify-content:center;background:#1a1c2c99}
+#end{inset:0;display:flex;align-items:center;justify-content:center;background:#1a1c2c99}
+#title{inset:0;display:block;background:linear-gradient(90deg,#1a1c2cd0 0%,#1a1c2c60 32%,#1a1c2c00 55%)}
+.tlogo{position:absolute;left:5vw;top:7vh}.tlogo h1{font-size:44px}
+.tsub{font-family:Silkscreen;font-size:12px;color:var(--s);letter-spacing:1px}
+.tmenu{position:absolute;left:5vw;bottom:9vh;display:flex;flex-direction:column;gap:4px;min-width:280px}
+.tm{font-family:Silkscreen;font-size:18px;text-align:left;color:#94b0c2;background:none;border:0;border-left:3px solid transparent;padding:6px 14px;cursor:pointer}
+.tm span{display:block;font-family:inherit;font-size:10px;color:#566c86;height:0;overflow:hidden;transition:height .12s}
+.tm.sel{color:var(--y);border-left-color:var(--y);background:linear-gradient(90deg,#ffcd7518,#ffcd7500)}
+.tm.sel span{height:14px;margin-top:3px;color:#94b0c2}
+.tpanel{position:absolute;right:5vw;bottom:9vh;max-width:min(560px,46vw);background:#1a1c2cf2;border:3px solid #566c86;padding:16px 20px;display:none}
+.tpanel h2{font-family:Silkscreen;color:var(--y);font-size:16px;margin:0 0 10px}
+.thint{position:absolute;left:5vw;bottom:3.5vh;font-family:Silkscreen;font-size:10px;color:#566c86}
+body.touch .thint{display:none}
+@media (max-width:700px){.tlogo h1{font-size:28px}.tmenu{min-width:0}.tm{font-size:15px}.tpanel{left:5vw;right:5vw;max-width:none;bottom:auto;top:20vh}}
 #end{display:none}
 .box{padding:28px 30px;width:min(92vw,640px);max-height:94vh;overflow:auto}
 #touch{position:fixed;inset:0;display:none;touch-action:none}
@@ -116,17 +129,26 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tGun">GUN</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button><button class="tb" id="tAim">AIM</button><button class="tb" id="tRel">RELOAD</button><button class="tb" id="tCr">CROUCH</button><button class="tb" id="tDash">DODGE</button><button class="tb" id="tView">VIEW</button></div>
 <div id="rot">Turn your phone sideways to play.<br><br>Landscape only.</div>
 <div class="panel" id="dlg"><canvas id="dport" width="12" height="12"></canvas><div style="flex:1"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div></div>
-<div class="ui" id="title" style="pointer-events:auto"><div class="panel box" style="position:relative">
-  <h1>THE LONG DRIFT</h1>
-  <p class="small">First-person prototype. Year 412 of the Drift. Earth is ash, and there are no stars or planets nearby. Three billion people live on forty thousand ships, but only forty of those ships have a seat on the Fleet Council.</p>
-  <p class="small">The council votes on the Ration Accord in six hours, and a courier carrying eleven ships' ballots has gone dark.</p>
-  <button class="btn" id="bStart">Create your drifter</button>
-  <button class="btn alt" id="bFly">Jump to the cockpit</button>
-  <button class="btn alt" id="bEva">Jump to the spacewalk</button>
+<div class="ui" id="title" style="pointer-events:auto">
+ <div class="tlogo"><h1>THE LONG DRIFT</h1><div class="tsub">Year 412 of the Drift &middot; forty thousand ships &middot; one council</div></div>
+ <div class="tmenu" id="tmenu">
+  <button class="tm" id="bStart">New drifter<span>Create your character and begin at Concord Spire</span></button>
+  <button class="tm" id="bQuick">Quick start<span>A random drifter, straight into the station</span></button>
+  <button class="tm" id="bFly">Cockpit<span>Fly the skiff around the colony</span></button>
+  <button class="tm" id="bEva">Spacewalk<span>Drift out to the derelict courier</span></button>
+  <button class="tm" id="bStory">The story<span>What's happening in the fleet</span></button>
+  <button class="tm" id="bCtl">Controls<span>Keyboard, controller and phone</span></button>
+ </div>
+ <div class="tpanel" id="tStory"><h2>THE LONG DRIFT</h2>
+  <p class="small">Earth is ash, and there are no stars or planets nearby. Three billion people live on forty thousand ships, but only forty of those ships have a seat on the Fleet Council.</p>
+  <p class="small">The council votes on the Ration Accord in six hours, and a courier carrying eleven ships' ballots has gone dark.</p></div>
+ <div class="tpanel" id="tCtrl"><h2>CONTROLS</h2>
   <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
   <div class="ctl" id="pctl">Xbox controller: press A to create your drifter, X to jump to the cockpit, Y to the spacewalk. In game: LS move · RS look · RT fire · LT aim · A interact · B crouch · X reload · Y draw/holster · RB dodge · LS click sprint · View for third person.</div>
   <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
-</div></div>
+ </div>
+ <div class="thint" id="thint">&uarr;&darr; choose &middot; Enter select</div>
+</div>
 <div class="ui" id="create" style="pointer-events:auto"><div class="panel cbox">
   <h2>CREATE YOUR DRIFTER</h2>
   <div class="crow"><span>Name</span><input id="cName" maxlength="22" autocomplete="off"></div>
@@ -665,7 +687,7 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
  const mode=DLG?'dlg':$('end').style.display==='flex'?'end':MODE;
  if(mode!==PAD.mode){padRelease();PAD.mode=mode;PAD.sprint=false;PAD.dsel=0;}
  const curve=v=>Math.sign(v)*v*v*.65+v*.35;   // fine control near the centre, fast at the edge
- if(mode==='title'){if(pressed(0)||pressed(9))padTap('bStart');if(pressed(2))padTap('bFly');if(pressed(3))padTap('bEva');return;}
+ if(mode==='title'){let mv=pressed(12)?-1:pressed(13)?1:0;if(!mv&&Math.abs(PAD.ly)>.6){PAD.rep-=dt;if(PAD.rep<=0){mv=Math.sign(PAD.ly);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3)PAD.rep=0;if(mv)titleSel(TSEL+mv);if(pressed(0)||pressed(9))titleMenu()[TSEL].click();if(pressed(1))titlePanel(null);return;}
  if(mode==='create'){if(pressed(0)||pressed(9))padTap('cGo');if(pressed(3))padTap('cRand');CRE.rot+=(PAD.rx+PAD.lx)*dt*2.6;return;}
  if(mode==='end'){if(pressed(0))padTap('bAgain');if(pressed(1))padTap('bKeep');return;}
  if(mode==='dlg'){const opts=[...document.querySelectorAll('#dopts .opt')];if(!opts.length)return;
@@ -1320,12 +1342,41 @@ function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,STATION,COURIER
  for(const[x,y]of[[-2,0],[2,0],[0,-2],[0,2]])px(W/2+x,H/2+y,13);}
 
 // ===== title backdrop =====
+// title screen: the whole colony from far away, a slow orbit around forty thousand ships in the dark
+const COLONY=(function(){seed=21;const pts=[],arks=[],lanes=[];
+ for(let i=0;i<3200;i++){const r=Math.pow(rnd(),1.6)*9000,a=rnd()*6.283+r/3800,th=(rnd()+rnd()+rnd()-1.5)*1500*(1-r/11000);   // a thick disc, dense at the core, loosely spiralled
+  const p=[Math.cos(a)*r,th,Math.sin(a)*r],k=rnd();pts.push({p,c:k<.06?4:k<.1?3:k<.16?11:k<.2?10:k<.55?13:14,tw:rnd()<.1?rnd()*9:0});}
+ for(let i=0;i<70;i++){const r=Math.pow(rnd(),1.3)*7500,a=rnd()*6.283,d=norm([rnd()-.5,(rnd()-.5)*.3,rnd()-.5]);
+  arks.push({p:[Math.cos(a)*r,(rnd()-.5)*900*(1-r/9000),Math.sin(a)*r],d,L:300+rnd()*rnd()*1500,c:rnd()<.5?4:11});}
+ for(let i=0;i<46;i++){const A=arks[(rnd()*arks.length)|0].p,B=arks[(rnd()*arks.length)|0].p;if(A!==B)lanes.push({A,B,ph:rnd(),sp:.02+rnd()*.05});}
+ const dust=[];for(let i=0;i<900;i++){const a=rnd()*6.283,r=3000+rnd()*14000;dust.push([Math.cos(a)*r,(rnd()-.5)*2500,Math.sin(a)*r]);}
+ return{pts,arks,lanes,dust};})();
+let TSEL=0;
+function renderColony(dt){const t=TIME*.018,R=19500;
+ CAM={p:[Math.sin(t)*R,7200+Math.sin(t*.7)*900,Math.cos(t)*R],...basis([-Math.sin(t),-.3,-Math.cos(t)])};
+ FB.fill(0);const ox=W*.12;                                   // the colony sits right of centre, clear of the menu
+ const P2=(w)=>{const c=camSpace(w);if(c[2]<=10)return null;return[W/2+ox+c[0]/c[2]*FOC,H/2-c[1]/c[2]*FOC,c[2]];};
+ for(const d of COLONY.dust){const q=P2(d);if(q&&q[0]>=0&&q[1]>=0&&q[0]<W&&q[1]<H&&((q[0]^q[1])&1))FB[(q[1]|0)*W+(q[0]|0)]=1;}   // faint haze of drifting junk
+ for(const pt of COLONY.pts){const q=P2(pt.p);if(!q)continue;const x=q[0]|0,y=q[1]|0;if(x<0||y<0||x>=W||y>=H)continue;
+  if(pt.tw&&Math.sin(TIME*1.3+pt.tw)>.93)continue;const lv=Math.min(3,Math.max(0,(q[2]-20000)/5000))|0;FB[y*W+x]=DK[lv][pt.c];}
+ for(const a of COLONY.arks){const q0=P2(a.p),q1=P2(add(a.p,mul(a.d,a.L)));if(!q0||!q1)continue;           // the big arks: lit hulls
+  line(q0[0],q0[1],q1[0],q1[1],14);const n=Math.max(1,Math.round(Math.hypot(q1[0]-q0[0],q1[1]-q0[1])/3));
+  for(let i=0;i<=n;i+=2)px(q0[0]+(q1[0]-q0[0])*i/n,q0[1]+(q1[1]-q0[1])*i/n,a.c);}
+ for(const l of COLONY.lanes){const k=(TIME*l.sp+l.ph)%1,q=P2(add(l.A,mul(sub(l.B,l.A),k))),q2=P2(add(l.A,mul(sub(l.B,l.A),Math.max(0,k-.025))));   // traffic between ships
+  if(q&&q2){line(q2[0],q2[1],q[0],q[1],7);px(q[0],q[1],11);}}
+ const sp=P2([0,0,0]);if(sp){const on=Math.sin(TIME*3)>.6;px(sp[0],sp[1],12);px(sp[0]+1,sp[1],12);px(sp[0],sp[1]+1,13);px(sp[0]+1,sp[1]+1,13);if(on){px(sp[0],sp[1]-2,2);px(sp[0]+1,sp[1]-2,2);}}  // Concord Spire, beacon blinking
+}
+function titleMenu(){return[...document.querySelectorAll('#tmenu .tm')];}
+function titleSel(i){const b=titleMenu();TSEL=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('sel',k===TSEL));}
+function titlePanel(id){for(const k of['tStory','tCtrl']){const e=$(k);e.style.display=(k===id&&e.style.display!=='block')?'block':'none';}}
 function renderTitle(dt){yawB(CAM,dt*.03);drawBackdrop();drawMeshes([...ARKS,STATION,...TRAFFIC.map(t=>t.m)]);for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}}
 
 // ===== input & loop =====
 const TAPS={};
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;
  if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
+ if(MODE==='title'&&$('title').style.display!=='none'){if(e.code==='ArrowUp'||e.code==='KeyW')titleSel(TSEL-1);if(e.code==='ArrowDown'||e.code==='KeyS')titleSel(TSEL+1);
+  if(e.code==='Enter'||e.code==='Space'){e.preventDefault();titleMenu()[TSEL].click();}if(e.code==='Escape')titlePanel(null);return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
  if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
  if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
@@ -1348,6 +1399,9 @@ $('bStart').onclick=()=>openCreator();$('cGo').onclick=()=>{snd('blip');finishCr
 {const c=$('create');let lx=0;const dn=e=>{if(e.target!==c)return;CRE.drag=true;lx=e.touches?e.touches[0].clientX:e.clientX;c.style.cursor='grabbing';},mv=e=>{if(!CRE.drag)return;const x=e.touches?e.touches[0].clientX:e.clientX;CRE.rot+=(x-lx)*.012;lx=x;},up=()=>{CRE.drag=false;c.style.cursor='grab';};
  c.addEventListener('mousedown',dn);addEventListener('mousemove',mv);addEventListener('mouseup',up);c.addEventListener('touchstart',dn,{passive:true});addEventListener('touchmove',mv,{passive:true});addEventListener('touchend',up);}
 $('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
+$('bQuick').onclick=()=>{snd('blip');openCreator();randomLook();$('cName').value=['Ash Moreno','Lio Varga','Tamsin Roe','Kade Imura','Noor Halsey'][Math.random()*5|0];finishCreator();};
+$('bStory').onclick=()=>{snd('blip');titlePanel('tStory');};$('bCtl').onclick=()=>{snd('blip');titlePanel('tCtrl');};
+titleMenu().forEach((b,i)=>b.addEventListener('mouseenter',()=>titleSel(i)));titleSel(0);
 CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
 let last=performance.now();
 function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);
@@ -1357,7 +1411,7 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
  const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
  const live=!DLG&&$('end').style.display!=='flex';
- if(MODE==='title')renderTitle(dt);
+ if(MODE==='title')renderColony(dt);
  else if(MODE==='walk'){if(live)updWalk(dt);if(MODE==='walk')renderWalk();}
  else if(MODE==='create')renderWalk();
  if(MODE==='fly'){if(live)updFly(dt);if(MODE==='fly')renderFly();}

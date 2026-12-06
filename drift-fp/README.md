@@ -5,6 +5,10 @@ Sweetie-16 palette and dithering as the top-down version (`../drift`). It's a de
 open `index.html`.
 
 ## What it shows
+- **Title screen:** a slow orbit around the whole colony from far out in the dark: thousands of ships in a dense disc,
+  the big arks as lit hulls, shuttle traffic moving between them and the Concord Spire's beacon at the centre. The menu
+  in the bottom left offers New drifter, Quick start (a random drifter straight into the station), Cockpit,
+  Spacewalk, The story and Controls. Use the mouse, the arrow keys/W/S and Enter, or the d-pad/stick and A.
 - **Character creation:** before you start, you build your drifter in the hangar, rendered live in the game's own
   lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
   two extra health; Spire courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
@@ -71,7 +75,7 @@ open `index.html`.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
-  - *Menus:* A to create your drifter (X for the cockpit, Y for the spacewalk); in the creator, a stick turns your
+  - *Menus:* d-pad or stick to choose on the title screen, A to select, B to close a panel; in the creator, a stick turns your
     character, Y randomises and A begins. In conversations, the D-pad or left stick picks an option, A chooses and B leaves.
   - *On foot:* left stick to move (analog speed), right stick to look, RT to fire, LT to aim down the sights, X to reload,
     B to crouch (slides while sprinting), RB or LB to dodge, left-stick click to sprint, A to interact, Y to draw or
@@ -89,4 +93,4 @@ drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOW
 - **Flight:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
 
-The title screen also has buttons to jump straight to the cockpit or the spacewalk.
+The title screen also lets you jump straight to the cockpit or the spacewalk.
