@@ -36,6 +36,10 @@ body.touch #bark{font-size:12px}
 .opt:hover,.opt.sel{background:#3b5dc9}
 .opt.sel{border-color:#ffcd75}
 #zcap{left:0;right:0;bottom:12vh;text-align:center;font-family:Silkscreen;font-size:16px;letter-spacing:3px;color:var(--y);text-shadow:2px 2px 0 #1a1c2c;display:none}
+#inv{inset:0;display:none;align-items:center;justify-content:center;background:#1a1c2c88}
+.invbox{position:relative;padding:20px 24px;width:min(92vw,520px);max-height:92vh;overflow:auto}
+.it{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;margin:3px 0;border:2px solid transparent;font-family:Silkscreen;font-size:12px;color:var(--w);cursor:pointer}
+.it small{color:var(--s);font-size:11px}.it b{color:var(--y);font-weight:400}.it.sel{border-color:var(--y);background:#333c5799}
 #end{inset:0;display:flex;align-items:center;justify-content:center;background:#1a1c2c99}
 #title{inset:0;display:block;background:linear-gradient(90deg,#1a1c2cd0 0%,#1a1c2c60 32%,#1a1c2c00 55%)}
 .tlogo{position:absolute;left:5vw;top:7vh}.tlogo h1{font-size:44px}
@@ -59,6 +63,7 @@ body.touch #keys{display:none}
 .cbox{position:absolute;left:16px;top:16px;bottom:16px;width:min(430px,46vw);overflow:auto;padding:16px 18px;cursor:auto}
 .cbox h2{margin-bottom:8px}
 .crow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:6px 0}
+.crow.sel{outline:2px solid var(--y);outline-offset:3px}
 .crow>span{width:100px;flex:none;font-family:Silkscreen;font-size:11px;color:var(--s)}
 .sw button{width:24px;height:24px;border:2px solid #1a1c2c;cursor:pointer;padding:0}
 .sw button.on{outline:2px solid #ffcd75;outline-offset:1px}
@@ -157,6 +162,8 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <div class="crow"><span>Origin</span><div class="chips" id="cOrigin"></div></div>
   <p class="small" id="cOdesc"></p>
   <div class="crow"><span>Skin</span><div class="sw" id="cSkin"></div></div>
+  <div class="crow"><span>Head size</span><div class="chips" id="cHead"></div></div>
+  <div class="crow"><span>Chin</span><div class="chips" id="cChin"></div></div>
   <div class="crow"><span>Hair</span><div class="chips" id="cStyle"></div></div>
   <div class="crow"><span>Hair colour</span><div class="sw" id="cHair"></div></div>
   <div class="crow"><span>Beard</span><div class="chips" id="cBeard"></div></div>
@@ -165,7 +172,11 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <div class="crow"><span>Trousers</span><div class="sw" id="cDark"></div></div>
   <div class="crow"><span>Long coat</span><div class="chips" id="cCoat"></div></div>
   <div class="crow" style="margin-top:12px"><button class="btn alt" id="cRand">Randomise</button><button class="btn" id="cGo">Begin</button></div>
-  <p class="small" style="color:#566c86">Drag anywhere on the right to turn around. In game, V switches between first and third person.</p>
+  <p class="small" style="color:#566c86" id="cHint">Drag anywhere on the right to turn around. In game, V switches between first and third person.</p>
+</div></div>
+<div class="ui" id="inv" style="pointer-events:auto"><div class="panel invbox">
+  <h2>INVENTORY</h2><p class="small" id="invWho"></p><div id="invList"></div><p class="small" id="invDesc"></p>
+  <p class="small" style="color:#566c86" id="invHint"></p>
 </div></div>
 <div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
   <h2 id="endT"></h2><p class="small" id="endB"></p>
@@ -271,11 +282,11 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
    if(qx*qx+qy*qy+qz*qz<=r*r)put(x,y,z,c);}};
  // paint the frontmost voxel at (x,z); d=1 builds one out in front of it
  const paint=(x,z,c,d=0)=>{for(let y=VY-1;y>=0;y--)if(g[vi(x,y,z)]!==255){put(x,y+d,z,c);return;}};
- const aim=pose.startsWith('aim')||pose==='crouchAim',crouch=pose.startsWith('crouch'),stride=pose==='a'||pose==='aimA'?1:pose==='b'||pose==='aimB'?-1:0;
- const cx=11.5,cy=11,U=crouch?-8:0,T=z=>z+U,sk=o.skin;
+ const aim=pose.startsWith('aim')||pose.endsWith('Aim'),ck=pose.startsWith('crouch')?1:pose.startsWith('half')?.5:0,stride=pose==='a'||pose==='aimA'?1:pose==='b'||pose==='aimB'?-1:0;
+ const cx=11.5,cy=11,U=-8*ck,T=z=>z+U,sk=o.skin,mix=(a,b)=>a.map((v,i)=>v+(b[i]-v)*ck);
  // legs and boots
  for(const side of[-1,1]){const hx=cx+side*2.3,s=side<0?stride:-stride,hip=[hx,cy,T(24)];let knee,ank;
-  if(crouch){if(side<0){knee=[hx,cy+5.5,15];ank=[hx,cy+4.5,2.6];}else{knee=[hx,cy+1.5,2.4];ank=[hx,cy-4,3];}}
+  if(ck){knee=mix([hx,cy+.5,13],side<0?[hx,cy+5.5,15]:[hx,cy+1.5,2.4]);ank=mix([hx,cy,2.6],side<0?[hx,cy+4.5,2.6]:[hx,cy-4,3]);}   // kneeling on the right knee
   else{knee=[hx,cy+s*2.4+.5,13];ank=[hx,cy+s*4,2.6];}
   cap(hip,knee,2.4,1.9,o.dark);cap(knee,ank,1.9,1.4,o.dark);
   ell(ank[0],ank[1]+1.2,1.4,1.9,3.1,1.5,15);cap([ank[0],ank[1],ank[2]],[ank[0],ank[1],ank[2]+2.4],1.6,1.6,15);}
@@ -300,33 +311,44 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  else{const a=-stride*1.6;arm(sL,[cx-6.8,cy-a,T(33.5)],[cx-7,cy-a*2,T(27)]);arm(sR,[cx+6.8,cy+a,T(33.5)],[cx+7,cy+a*2,T(27)]);
   if(o.gun&&pose!=='work'){const hy=Math.round(cy+a*2);set(18,19,hy,hy+3,T(26),T(27),14);set(18,19,hy,hy,T(24),T(25),15);}}
  // neck, collar, head
- // the head is shaped voxel by voxel (a rounded block with a narrower chin) so faces stay clean at this resolution:
- // x 8..15 across, y 8..15 front to back (face at y=15), z from the chin zc up to zc+10
- const zc=Math.round(T(42)),inHead=(x,y,z)=>{const k=z-zc;if(x<8||x>15||y<8||y>15||k<0||k>10)return false;
-  if((x===8||x===15)&&(y===8||y===15))return false;                     // round the vertical edges
-  if(k===10)return x>8&&x<15&&y>8&&y<15;                                 // crown
-  if(k===0)return x>9&&x<14&&y>9;                                        // chin
-  if(k===1)return x>8&&x<15&&y>8;                                        // jaw
-  if(k===2&&y===8)return false;return true;};
+ // the head is shaped voxel by voxel (a rounded block with a shaped chin) so faces stay clean at this resolution.
+ // o.hs picks its size (0 small, 1 medium, 2 large), o.chin its jaw; the face is the front plane y=15
+ const HS=o.hs??1,x0=[9,8,7][HS],x1=[14,15,16][HS],y0=[9,8,7][HS],y1=15,HH=[9,10,11][HS],chin=o.chin||'round';
+ const zc=Math.round(T(42)),inHead=(x,y,z)=>{const k=z-zc;if(x<x0||x>x1||y<y0||y>y1||k<0||k>HH)return false;
+  const ex=Math.min(x-x0,x1-x),ey=Math.min(y-y0,y1-y);if(ex+ey<(HS===2?2:1))return false;            // round the vertical edges
+  if(k===HH-1&&HS===2&&ex+ey<3)return false;
+  if(k===HH)return x>x0&&x<x1&&y>y0&&y<y1;                               // crown
+  const w=chin==='pointed'?[3,2,1]:chin==='round'?[2,1,0]:chin==='square'?[1,0,0]:[1,0,0];   // how far each of the lowest rows is pulled in
+  if(k<=2&&w[k]&&(x<x0+w[k]||x>x1-w[k]))return false;
+  if(k<=1&&y<=y0+(chin==='pointed'?2:1))return false;
+  if(k===2&&y===y0)return false;return true;};
  cap([cx,cy+.4,T(40.5)],[cx,cy+.8,zc+1],1.7,1.6,sk);                     // neck
  ell(cx,cy+.3,T(41.6),3,2.7,1,o.acc);                                    // collar
  if(o.helmet!==undefined){for(let z=zc+1;z<=Math.min(VZ-1,zc+11);z++)for(let y=7;y<=16;y++)for(let x=7;x<=16;x++){const k=z-zc;
    if((x===7||x===16)&&(y===7||y===16))continue;if(k===11&&(x===7||x===16||y===7||y===16))continue;put(x,y,z,o.helmet);}
   for(let x=8;x<=15;x++)for(let z=zc+4;z<=zc+6;z++)put(x,16,z,o.visor);for(let x=8;x<=15;x++)put(x,16,zc+3,15);}
- else{for(let z=zc;z<=zc+10;z++)for(let y=8;y<=15;y++)for(let x=8;x<=15;x++)if(inHead(x,y,z))put(x,y,z,sk);
-  put(7,11,zc+4,sk);put(7,12,zc+4,sk);put(7,11,zc+5,sk);put(16,11,zc+4,sk);put(16,12,zc+4,sk);put(16,11,zc+5,sk);   // ears
-  const h=o.hair,hairAt=(f)=>{for(let z=zc;z<=zc+10;z++)for(let y=8;y<=15;y++)for(let x=8;x<=15;x++)if(inHead(x,y,z)&&f(x,y,z-zc))put(x,y,z,h);};
-  if(o.style==='crest'){hairAt((x,y,k)=>k>=8&&(x===11||x===12));set(11,12,9,14,zc+11,zc+11,h);}
-  else if(o.style!=='bald'){
-   hairAt((x,y,k)=>k>=9||(y<=10&&k>=3)||((x===8||x===15)&&y<=12&&k>=6));                       // crown, back, above the ears
-   set(9,14,9,14,zc+11,zc+11,h);set(9,14,7,7,zc+4,zc+10,h);                                       // volume on top and behind
-   if(o.style==='long'){set(8,15,6,7,T(36),zc+9,h);set(7,7,9,13,zc+1,zc+9,h);set(16,16,9,13,zc+1,zc+9,h);}
-   if(o.style==='bun')set(10,13,4,6,zc+7,zc+10,h);}
-  if(o.beard){hairAt((x,y,k)=>k<=2&&y>=12);set(8,8,11,13,zc+2,zc+5,o.beard);set(15,15,11,13,zc+2,zc+5,o.beard);for(const x of[8,15])for(let z=zc+2;z<=zc+5;z++)for(let y=11;y<=13;y++)put(x,y,z,o.beard);}
+ else{for(let z=zc;z<=zc+HH;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inHead(x,y,z))put(x,y,z,sk);
+  if(chin==='strong')for(let x=10;x<=13;x++){put(x,16,zc,sk);put(x,16,zc+1,sk);}                   // a jaw that juts out
+  const eK=Math.round((HH+1)*.47);
+  for(const x of[x0-1,x1+1]){put(x,11,zc+eK-1,sk);put(x,12,zc+eK-1,sk);put(x,11,zc+eK,sk);}          // ears
+  const h=o.hair,st=o.style,hairAt=f=>{for(let z=zc;z<=zc+HH;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inHead(x,y,z)&&f(x,y,z-zc))put(x,y,z,h);};
+  const cover=()=>hairAt((x,y,k)=>k>=HH-1||(y<=y0+2&&k>=3)||((x===x0||x===x1)&&y<=y0+4&&k>=HH-4));      // crown, back, above the ears
+  const volume=()=>{set(x0+1,x1-1,y0+1,y1-1,zc+HH+1,zc+HH+1,h);set(x0+1,x1-1,y0-1,y0-1,zc+4,zc+HH,h);};
+  if(st==='crest'){hairAt((x,y,k)=>k>=HH-2&&(x===11||x===12));set(11,12,y0+1,y1-1,zc+HH+1,zc+HH+1,h);}
+  else if(st==='mohawk'){hairAt((x,y,k)=>k>=HH-3&&(x===11||x===12));for(let y=y0;y<=y1-1;y++){const t=2+((y-y0)>>1)%2;set(11,12,y,y,zc+HH+1,zc+HH+t,h);}}
+  else if(st==='buzz')hairAt((x,y,k)=>k>=HH-1||(y<=y0+2&&k>=4));
+  else if(st==='afro'){cover();ell(cx,cy-1,zc+HH-2,(x1-x0)/2+3.4,(y1-y0)/2+3,5.6,h,(x,y,z)=>y<y1-1.5||z>zc+HH-1.5);}
+  else if(st!=='bald'){cover();volume();
+   if(st==='long'){set(x0,x1,y0-2,y0-1,T(36),zc+HH-1,h);set(x0-1,x0-1,y0+1,y1-2,zc+1,zc+HH-1,h);set(x1+1,x1+1,y0+1,y1-2,zc+1,zc+HH-1,h);}
+   if(st==='bun')set(10,13,y0-4,y0-2,zc+HH-3,zc+HH,h);
+   if(st==='ponytail'){set(10,13,y0-2,y0-1,zc+HH-4,zc+HH-1,h);cap([cx,y0-1.5,zc+HH-3],[cx,y0-3.5,zc-5],1.4,.9,h);}
+   if(st==='fringe')for(let x=x0;x<=x1-2;x++)for(let k=HH-2;k<=HH-1;k++)put(x,y1,zc+k,h);}               // bangs swept to one side
+  if(o.beard!=null){hairAt((x,y,k)=>k<=2&&y>=y1-3);for(const x of[x0,x1])for(let z=zc+2;z<=zc+eK;z++)for(let y=11;y<=13;y++)if(inHead(x,y,z))put(x,y,z,o.beard);
+   if(chin==='strong')for(let x=10;x<=13;x++){put(x,16,zc,o.beard);put(x,16,zc+1,o.beard);}}
   // face on the front plane: eyes, brows, a nose that sticks out, a small mouth
-  put(10,15,zc+5,0);put(13,15,zc+5,0);
-  if(o.style!=='bald')for(const x of[9,10,13,14])put(x,15,zc+6,h);
-  put(11,16,zc+4,sk);put(12,16,zc+4,sk);
+  put(10,15,zc+eK,0);put(13,15,zc+eK,0);
+  if(st!=='bald')for(const x of[9,10,13,14])put(x,15,zc+eK+1,h);
+  put(11,16,zc+eK-1,sk);put(12,16,zc+eK-1,sk);
   put(11,15,zc+2,o.mouth??2);put(12,15,zc+2,o.mouth??2);}
  // portrait: front view of the head
  const pd=new Uint8Array(144).fill(255);
@@ -334,11 +356,12 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  return{faces:greedy(g,VX,VY,VZ,true),X:VX,Y:VY,Z:VZ,s:VS,por:{w:12,h:12,d:pd}};}
 // a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
 function bodyPose(v,ph,moving,aim,crouch){
- if(crouch)return{m:aim?v.crouchAim:v.crouch,oz:0};
+ if(crouch>.75)return{m:aim?v.crouchAim:v.crouch,oz:0};
+ if(crouch>.25)return{m:aim?v.halfAim:v.half,oz:0};
  if(!moving)return{m:aim?v.aim:v.idle,oz:0};
- const c=((ph%2)+2)%2,f=Math.floor(c*2)&3,bob=.02*Math.sin((c-.25)*Math.PI)**2;
+ const c=((ph%2)+2)%2,f=Math.floor(c*2)&3,bob=.01*Math.sin((c-.25)*Math.PI)**2;
  const m=aim?[v.aimA,v.aim,v.aimB,v.aim][f]:[v.a,v.idle,v.b,v.idle][f];return{m,oz:bob};}
-const personSet=(o)=>({idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),aim:voxPerson(o,'aim'),aimA:voxPerson(o,'aimA'),aimB:voxPerson(o,'aimB'),crouch:voxPerson(o,'crouch'),crouchAim:voxPerson(o,'crouchAim')});
+const personSet=(o)=>({idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),aim:voxPerson(o,'aim'),aimA:voxPerson(o,'aimA'),aimB:voxPerson(o,'aimB'),crouch:voxPerson(o,'crouch'),crouchAim:voxPerson(o,'crouchAim'),half:voxPerson(o,'half'),halfAim:voxPerson(o,'halfAim')});
 const LN2=64000,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
 function usedOf(m){const st=new Set(),f=m.faces;for(let k=0;k<f.length;k+=6)for(let j=0;j<4;j++)st.add(f[k+j]);return m.used=Uint32Array.from(st);}
@@ -632,7 +655,8 @@ const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const
  set(11,14,21,35,7,9,15);                            // frame
  set(11,14,20,37,10,13,14);set(11,14,20,37,13,13,13);// slide, lit top edge
  set(11,11,22,35,11,11,27);set(14,14,22,35,11,11,27);// glowing strips down both sides
- set(11,11,20,21,14,14,0);set(14,14,20,21,14,14,0);set(12,13,36,36,14,14,0); // sights
+ set(11,11,20,21,14,15,0);set(14,14,20,21,14,15,0);set(12,13,36,36,14,15,0); // sights: a notch at the back, a post at the front
+ set(11,11,20,20,15,15,21);set(14,14,20,20,15,15,21);set(12,13,35,35,15,15,20);   // glowing dots: green at the back, yellow up front
  set(12,13,37,37,11,12,0);                           // muzzle
  set(14,14,25,28,12,12,0);                           // ejection port
  set(12,13,25,29,5,5,0);set(12,13,29,29,5,6,0);      // trigger guard
@@ -672,7 +696,7 @@ let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
 const EYE=.64;let CX=0,CY=0,CHt=EYE,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
 const ZB=new Float32Array(W);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
-function newState(){return{name:'Drifter',origin:'courier',armed:false,mag:12,res:48,hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
+function newState(){return{name:'Drifter',origin:'courier',armed:false,mag:12,res:48,hp:6,maxHp:6,meds:1,shield:10,cr:50,o2:90,f:{}};}
 // People keep their own schedules. att = when they pay attention to you:
 //  busy: only when you talk to them · near: if you step close, or you're alone in a room with them
 //  shop: when you walk up to the stall · curious: whenever you're nearby (guards)
@@ -730,7 +754,7 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
 function placeBubble(){let best=null;for(const n of NPCS)if(n.bub&&n.rect&&n.rect.tY<6&&(!best||n.rect.tY<best.rect.tY))best=n;
  const el=$('bark');if(!best||MODE!=='walk'){el.style.display='none';return;}
  const r=CVR;el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
-const EO={skin:3,suit:2,dark:1,acc:4,helmet:15,visor:3,gun:1,pack:15},EV=personSet(EO);
+const EO={skin:15,suit:15,dark:15,acc:0,belt:0,helmet:15,visor:2,gun:1,pack:15},EV=personSet(EO);
 const ASH={id:'ash',name:'Ash, Unvoted cell',spr:EV.idle.por};
 let ENEMIES=[],BOLTS=[],LOOT=[],DECALS=[],WPARTS=[],GW=null,MUZ=0,rDown=false,touchAds=false,HOSTILE=false,warnT=0,warned=false;
 function resetEnemies(){ENEMIES=[[6.5,9.5],[10.5,12.5],[14.5,10.5],[3.5,14.5],[8.5,7.5]].map(([x,y])=>({x,y,hx:x,hy:y,hp:100,fl:0,rk:0,fdx:0,fdy:0,vx:0,vy:0,cd:.5+Math.random(),dead:false,flash:0,rect:null,st:'fight',t:2+Math.random()*2,t2:0,tx:x,ty:y,burst:0,flank:Math.random()<.5,kvx:0,kvy:0,stag:0,stuck:0,lost:0,ph:0,mv:false}));BOLTS=[];LOOT=[];DECALS=[];HOSTILE=false;warnT=0;}
@@ -758,7 +782,7 @@ function updHud(){let h='';
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
   put('hud',h,1);put('obj',objective());
-  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view · F stand up':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
+  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person · Menu inventory':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person · I inventory':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view · F stand up':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
 const PAD={on:false,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0,b:[],pb:[],held:{},mode:null,sprint:false,dsel:0,last:-9,rep:0};
@@ -777,12 +801,19 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
  PAD.lx=dz(g.axes[0]||0);PAD.ly=dz(g.axes[1]||0);PAD.rx=dz(g.axes[2]||0);PAD.ry=dz(g.axes[3]||0);
  PAD.lt=g.buttons[6]?g.buttons[6].value:0;PAD.rt=g.buttons[7]?g.buttons[7].value:0;
  const any=PAD.b.some(Boolean)||PAD.lx||PAD.ly||PAD.rx||PAD.ry;if(any){PAD.last=TIME;if(!PAD.on){PAD.on=true;}}
- const mode=DLG?'dlg':$('end').style.display==='flex'?'end':MODE;
+ const mode=DLG?'dlg':INVO?'inv':$('end').style.display==='flex'?'end':MODE;
  if(mode!==PAD.mode){padRelease();PAD.mode=mode;PAD.sprint=false;PAD.dsel=0;}
  const curve=v=>Math.sign(v)*v*v*.65+v*.35;   // fine control near the centre, fast at the edge
  if(mode==='title'){if(ZOOM){if(pressed(0)||pressed(9))ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}let mv=pressed(12)?-1:pressed(13)?1:0;if(!mv&&Math.abs(PAD.ly)>.6){PAD.rep-=dt;if(PAD.rep<=0){mv=Math.sign(PAD.ly);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3)PAD.rep=0;if(mv)titleSel(TSEL+mv);if(pressed(0)||pressed(9))titleMenu()[TSEL].click();if(pressed(1))titlePanel(null);return;}
- if(mode==='create'){if(pressed(0)||pressed(9))padTap('cGo');if(pressed(3))padTap('cRand');CRE.rot+=(PAD.rx+PAD.lx)*dt*2.6;return;}
+ if(mode==='create'){let dy=pressed(12)?-1:pressed(13)?1:0,dx=pressed(14)?-1:pressed(15)?1:0;
+  if(!dy&&!dx&&(Math.abs(PAD.ly)>.6||Math.abs(PAD.lx)>.6)){PAD.rep-=dt;if(PAD.rep<=0){if(Math.abs(PAD.ly)>Math.abs(PAD.lx))dy=Math.sign(PAD.ly);else dx=Math.sign(PAD.lx);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3&&Math.abs(PAD.lx)<.3)PAD.rep=0;
+  if(dy||dx)creatorPad(dy,dx);
+  if(pressed(0)){if(CSEL===CROWS.length)padTap('cGo');else creatorPad(0,1);}
+  if(pressed(9))padTap('cGo');if(pressed(3))padTap('cRand');CRE.rot+=PAD.rx*dt*2.6;return;}
  if(mode==='end'){if(pressed(0))padTap('bAgain');if(pressed(1))padTap('bKeep');return;}
+ if(mode==='inv'){let mv=pressed(12)?-1:pressed(13)?1:0;if(!mv&&Math.abs(PAD.ly)>.6){PAD.rep-=dt;if(PAD.rep<=0){mv=Math.sign(PAD.ly);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3)PAD.rep=0;
+  if(mv)invStep(mv);if(pressed(0))useInv();if(pressed(1)||pressed(9))toggleInv(false);return;}
+ if(pressed(9)&&(mode==='walk'||mode==='fly'||mode==='eva')){toggleInv(true);return;}
  if(mode==='dlg'){const opts=[...document.querySelectorAll('#dopts .opt')];if(!opts.length)return;
   let mv=pressed(12)?-1:pressed(13)?1:0;
   if(!mv&&Math.abs(PAD.ly)>.6){PAD.rep-=dt;if(PAD.rep<=0){mv=Math.sign(PAD.ly);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3)PAD.rep=0;
@@ -824,27 +855,46 @@ const ORIGINS={
  guard:{n:'Guard veteran',d:'Ten years keeping order on the Spire. Reloads faster and handles recoil better.'},
  mech:{n:'Dock mechanic',d:'Grew up in a hangar bay with a wrench in hand. Tougher: two extra health.'},
  courier:{n:'Spire courier',d:'Ran messages between council offices. Knows people, and starts with 60 more credits.'}};
-let LOOK={skin:4,hair:8,style:'short',beard:null,suit:9,acc:4,dark:8,coat:false},PVOX=null,TPV=false,VIEWO=null;
+let LOOK={skin:4,hs:1,chin:'round',hair:8,style:'short',beard:null,suit:9,acc:4,dark:8,coat:false},PVOX=null,TPV=false,VIEWO=null;
 const CRE={x:9.4,y:20.95,rot:0,drag:false};
 function buildPlayer(){const o={...LOOK,belt:15};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);}
 const relTime=()=>S&&S.origin==='guard'?.85:1.25;
 function openCreator(){$('title').style.display='none';S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};goShip(true);
  MODE='create';document.body.classList.add('creating');$('create').style.display='block';freeMouse();
  if(!$('cName').value)$('cName').value='Ren Vasquez';renderCreatorUI();buildPlayer();}
+// the creator's rows: chips (named options) or swatches (colours); the mouse UI and the controller share them
+const HAIRS=[['short','Short'],['long','Long'],['bun','Bun'],['ponytail','Ponytail'],['fringe','Fringe'],['afro','Afro'],['buzz','Buzz'],['crest','Crest'],['mohawk','Mohawk'],['bald','Shaved']];
+const CROWS=[
+ {id:'cOrigin',opts:()=>Object.entries(ORIGINS).map(([k,v])=>[k,v.n]),get:()=>S.origin,set:v=>S.origin=v},
+ {id:'cSkin',sw:[4,3,2,1],k:'skin'},
+ {id:'cHead',opts:()=>[[0,'Small'],[1,'Medium'],[2,'Large']],k:'hs'},
+ {id:'cChin',opts:()=>[['pointed','Pointed'],['round','Round'],['square','Square'],['strong','Strong']],k:'chin'},
+ {id:'cStyle',opts:()=>HAIRS,k:'style'},
+ {id:'cHair',sw:[0,1,2,3,4,12,13,9],k:'hair'},
+ {id:'cBeard',opts:()=>[[null,'None'],['y','Beard']],get:()=>LOOK.beard!=null?'y':null,set:v=>LOOK.beard=v?LOOK.hair:null},
+ {id:'cSuit',sw:[9,8,7,6,2,1,14,15,12,3],k:'suit'},
+ {id:'cAcc',sw:[4,11,5,3,12,2,10],k:'acc'},
+ {id:'cDark',sw:[8,15,1,0,7,14],k:'dark'},
+ {id:'cCoat',opts:()=>[[false,'No'],[true,'Yes']],k:'coat'}];
+const crGet=r=>r.get?r.get():LOOK[r.k],crSet=(r,v)=>{if(r.set)r.set(v);else LOOK[r.k]=v;if(LOOK.beard!=null)LOOK.beard=LOOK.hair;};
+const crList=r=>r.sw?r.sw.map(c=>[c]):r.opts();
+let CSEL=-1;   // the row the controller is on (-1: none; CROWS.length: the Randomise/Begin buttons)
 function renderCreatorUI(){
- const chips=(id,list,cur,set)=>{const el=$(id);el.innerHTML='';for(const[v,label]of list){const b=document.createElement('button');b.textContent=label;if(v===cur)b.className='on';b.onclick=()=>{set(v);snd('blip');renderCreatorUI();buildPlayer();};el.appendChild(b);}};
- const sw=(id,cols,cur,set)=>{const el=$(id);el.innerHTML='';for(const c of cols){const b=document.createElement('button');b.style.background='#'+PAL[c];if(c===cur)b.className='on';b.onclick=()=>{set(c);snd('blip');renderCreatorUI();buildPlayer();};el.appendChild(b);}};
- chips('cOrigin',Object.entries(ORIGINS).map(([k,v])=>[k,v.n]),S.origin,v=>S.origin=v);$('cOdesc').textContent=ORIGINS[S.origin].d;
- sw('cSkin',[4,3,2,1],LOOK.skin,v=>LOOK.skin=v);
- chips('cStyle',[['short','Short'],['long','Long'],['bun','Bun'],['crest','Crest'],['bald','Shaved']],LOOK.style,v=>LOOK.style=v);
- sw('cHair',[0,1,2,3,4,12,13,9],LOOK.hair,v=>LOOK.hair=v);
- chips('cBeard',[[null,'None'],['y','Beard']],LOOK.beard?'y':null,v=>LOOK.beard=v?LOOK.hair:null);if(LOOK.beard)LOOK.beard=LOOK.hair;
- sw('cSuit',[9,8,7,6,2,1,14,15,12,3],LOOK.suit,v=>LOOK.suit=v);
- sw('cAcc',[4,11,5,3,12,2,10],LOOK.acc,v=>LOOK.acc=v);
- sw('cDark',[8,15,1,0,7,14],LOOK.dark,v=>LOOK.dark=v);
- chips('cCoat',[[false,'No'],[true,'Yes']],LOOK.coat,v=>LOOK.coat=v);}
+ for(const[i,r]of CROWS.entries()){const el=$(r.id),cur=crGet(r);el.innerHTML='';
+  for(const[v,label]of crList(r)){const b=document.createElement('button');if(r.sw)b.style.background='#'+PAL[v];else b.textContent=label;if(v===cur)b.className='on';
+   b.onclick=()=>{crSet(r,v);snd('blip');renderCreatorUI();buildPlayer();};el.appendChild(b);}
+  el.parentElement.classList.toggle('sel',i===CSEL);}
+ $('cGo').parentElement.classList.toggle('sel',CSEL===CROWS.length);
+ $('cOdesc').textContent=ORIGINS[S.origin].d;
+ $('cHint').textContent=padOn()?'D-pad up/down picks a row, left/right changes it. Right stick turns you. Y randomises, Menu begins.':'Drag anywhere on the right to turn around. In game, V switches between first and third person.';}
+// controller: step through rows and options
+function creatorPad(dy,dx){if(CSEL<0){CSEL=0;dy=0;}
+ CSEL=clamp(CSEL+dy,0,CROWS.length);
+ if(dx&&CSEL<CROWS.length){const r=CROWS[CSEL],L=crList(r),i=L.findIndex(o=>o[0]===crGet(r));crSet(r,L[(i+dx+L.length)%L.length][0]);buildPlayer();}
+ snd('blip');renderCreatorUI();
+ const el=CSEL<CROWS.length?$(CROWS[CSEL].id):$('cGo');el.scrollIntoView({block:'nearest'});}
 function randomLook(){const pk=a=>a[Math.random()*a.length|0];
- LOOK={skin:pk([4,3,2,1]),style:pk(['short','long','bun','crest','bald']),hair:pk([0,1,2,3,4,12,13,9]),suit:pk([9,8,7,6,2,1,14,15,12,3]),acc:pk([4,11,5,3,12,2,10]),dark:pk([8,15,1,0,7,14]),coat:Math.random()<.35,beard:null};
+ LOOK={skin:pk([4,3,2,1]),hs:pk([0,1,1,2]),chin:pk(['pointed','round','round','square','strong']),style:pk(HAIRS)[0],hair:pk([0,1,2,3,4,12,13,9]),suit:pk([9,8,7,6,2,1,14,15,12,3]),acc:pk([4,11,5,3,12,2,10]),dark:pk([8,15,1,0,7,14]),coat:Math.random()<.35,beard:null};
  if(Math.random()<.3)LOOK.beard=LOOK.hair;S.origin=pk(Object.keys(ORIGINS));
  $('cName').value=pk(['Ren','Ilse','Tavi','Mara','Okon','Sefa','Juno','Kade','Nadia','Bram'])+' '+pk(['Vasquez','Oduya','Lindqvist','Achterberg','Moreau','Tanaka','Petrov','Halloran','Abara','Kestrel']);
  renderCreatorUI();buildPlayer();}
@@ -868,7 +918,7 @@ function talk(id){const f=S.f,n=id==='ash'?ASH:NPC(id);if(n&&n.route){n.attnT=4;
  if(id==='dov')return say(n,'Morning, '+S.name.split(' ')[0]+'. Skiff\'s fuelled and the cockpit\'s warm. The hatch is the round one on the west wall: walk up and press E. Out there it\'s black all the way down. Every light you see is a ship.',[
   {t:'How many ships are out there?',act:()=>say(n,'Nobody\'s counted since the Census Riots. Forty thousand hulls, give or take, and three billion people. Forty of those ships get a seat in the council chamber. The rest get told how the vote went.',[bye('Thanks, Dov.')])},bye()]);
  if(id==='mirela')return say(n,'Mirela\'s Spares. Air filters, med patches, fleet tea. Credits only, no ration chits.',[
-  {t:'Med patch, restores 3 health (15 cr)',act:()=>{if(S.cr<15)return say(n,'Fifteen credits, friend. I don\'t do charity.',[bye()]);S.cr-=15;S.hp=Math.min(S.maxHp,S.hp+3);snd('blip');say(n,'Slap it on the neck. Stings for a second.',[bye('Thanks.')]);}},
+  {t:'Med patch for your pack, restores 3 health (15 cr)',act:()=>{if(S.cr<15)return say(n,'Fifteen credits, friend. I don\'t do charity.',[bye()]);S.cr-=15;S.meds=(S.meds||0)+1;snd('blip');say(n,'In your pack it goes. Slap it on the neck when you need it.',[bye('Thanks.')]);}},
   {t:'Cup of fleet tea (5 cr)',act:()=>{if(S.cr<5)return say(n,'Five credits.',[bye()]);S.cr-=5;S.hp=Math.min(S.maxHp,S.hp+1);say(n,'It tastes like recycled everything. You feel better anyway.',[bye()]);}},
   {t:'Pistol cells, 24 rounds (10 cr)',act:()=>{if(S.cr<10)return say(n,'Ten credits.',[bye()]);S.cr-=10;S.res+=24;sfx('reload');say(n,'Fresh from the Guard armoury. Don\'t ask how.',[bye()]);}},
   {t:'Heard any news?',act:()=>say(n,'They say the vote\'s rigged either way. The Speaker\'s people bought up every air filter on the Spire this week, like they know something we don\'t.',[bye()])},bye()]);
@@ -929,8 +979,9 @@ function drawEnemy(e){const fa=e.fa??Math.PI/2,F=[Math.cos(fa),Math.sin(fa)];
  // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
  if(e.dead){const k=Math.min(1,(e.dieT??1)/.45),th=k*k*Math.PI/2,dx=e.ddx??-F[0],dy=e.ddy??-F[1],dl=Math.hypot(dx,dy)||1;
   return drawVox(EV.idle,e.x,e.y,fa,false,Math.sin(th)*.09,[dx/dl*th,dy/dl*th]);}
- const aim=HOSTILE&&e.st==='fight'&&e.lost<1,cr=HOSTILE&&e.st==='cover'&&!e.mv;e.crouch=cr;
- const bp=bodyPose(EV,e.ph,e.mv,aim,cr);
+ const aim=HOSTILE&&e.st==='fight'&&e.lost<1,cr=HOSTILE&&e.st==='cover'&&!e.mv;
+ e.crk=(e.crk||0)+((cr?1:0)-(e.crk||0))*Math.min(1,FDT*7);e.crouch=e.crk>.5;     // sink and rise over a few frames
+ const bp=bodyPose(EV,e.ph,e.mv,aim,e.crk);
  let lx=(e.vx||0)*.04,ly=(e.vy||0)*.04;                                         // lean into the run
  if(e.fl>0){const k=e.fl/.25;lx+=e.fdx*.35*k;ly+=e.fdy*.35*k;}                 // flinch away from a hit
  if(e.rk>0){const k=e.rk/.12;lx-=F[0]*.12*k;ly-=F[1]*.12*k;}                   // kick back on firing
@@ -997,7 +1048,7 @@ function updWalk(dt){
  const sens=.0025*(1-.4*P.ads);
  P.ta+=mdx*sens+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*2*dt;
  const turn=(P.ta-P.a)*Math.min(1,dt*(S.armed?16:18));P.a+=turn;P.sway+=(turn/Math.max(dt,.001)*-.06-P.sway)*Math.min(1,dt*10);
- P.pitch=clamp(P.pitch-mdy*.3*(1-.4*P.ads)+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*80*dt,-55,55);
+ P.pitch=clamp(P.pitch-mdy*.3*(1-.4*P.ads)+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*80*dt,-150,110);   // down to your feet, up to the ceiling
  // recoil: each shot climbs the view, which mostly settles back
  const rr=P.rk*Math.min(1,dt*7);P.rk-=rr;P.pitch-=rr*.8;
  // stance: sprint lowers the gun, C crouches (slides if you're sprinting), double-tap or Alt dodges
@@ -1083,7 +1134,7 @@ function shootWalk(){S.mag--;rumble(90,.25,.55);P.cd=.2;P.fire=.05;P.rec=1;P.sha
 function renderWalk(){
  // dialogue camera: glide to a head-and-shoulders close-up of whoever you're talking to
  DCT=clamp(DCT+((DLG&&TALKN)?1:-1)*FDT*2.6,0,1);if(DCT<=0&&!DLG)TALKN=null;
- const t=DCT*DCT*(3-2*DCT);DT=t;let ca=P.a;CX=P.x;CY=P.y;CHt=EYE-.2*(P.cr||0);let zm=1+.3*(P.ads||0);MUZ=P.fire>0?1:0;
+ const t=DCT*DCT*(3-2*DCT);DT=t;let ca=P.a;CX=P.x;CY=P.y;CHt=EYE-.2*(P.cr||0);let zm=1+.6*(P.ads||0);MUZ=P.fire>0?1:0;
  // third person: an over-the-shoulder camera that pulls in when a wall is behind you
  if(TPV&&MODE==='walk'){const fx=Math.cos(P.a),fy=Math.sin(P.a),rx=-fy,ry=fx,side=.34;let d=1.45;
   for(;d>.35;d-=.05){const qx=P.x-fx*d+rx*side,qy=P.y-fy*d+ry*side;if(!solid(qx,qy)&&!solid(P.x-fx*d,P.y-fy*d)&&!propAt(qx,qy,.05))break;}
@@ -1135,8 +1186,8 @@ function renderWalk(){
  // you: in the creator, or in third person (hidden during conversations)
  let me=null;
  if(MODE==='create'&&PVOX)me={x:CRE.x,y:CRE.y,fa:Math.PI+CRE.rot,m:PVOX.plain.idle,oz:0,lean:null};
- else if(TPV&&PVOX&&DT<.3&&(P.tpd||1)>.5){const mv=(P.spd||0)>.4&&P.slide<=0,g=P.gun>.5,aim=g&&!P.run&&P.rel<=0,cr=P.cr>.5;
-  const bp=bodyPose(g?PVOX.armed:PVOX.plain,P.step,mv,aim,cr),F=[Math.cos(P.a),Math.sin(P.a)];
+ else if(TPV&&PVOX&&DT<.3&&(P.tpd||1)>.5){const mv=(P.spd||0)>.4&&P.slide<=0,g=P.gun>.5,aim=g&&!P.run&&P.rel<=0;
+  const bp=bodyPose(g?PVOX.armed:PVOX.plain,P.step,mv,aim,P.cr),F=[Math.cos(P.a),Math.sin(P.a)];
   let lx=P.vx*.04,ly=P.vy*.04;if(P.rec>0){lx-=F[0]*.1*P.rec;ly-=F[1]*.1*P.rec;}if(P.hdT>.4){const k=(P.hdT-.4)/.4;lx-=Math.cos(P.hd)*.25*k;ly-=Math.sin(P.hd)*.25*k;}
   me={x:P.x,y:P.y,fa:P.a,m:bp.m,oz:bp.oz,lean:[lx,ly]};}
  if(me)floorShadow(me.x,me.y,.2);
@@ -1167,13 +1218,19 @@ function renderWalk(){
  if(DT>.05||MODE==='create')return;
  // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
  GW=null;
- if(P.gun>0&&!TPV){const ad=P.ads,lo=P.low,sw=Math.min(1,(P.spd||0)/2)*(1-ad*.8),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(relTime()-P.rel)/relTime())*Math.PI):0,hs=1-P.gun;
-  const fw=.3-.035*P.rec+.08*ad,rt=.075*(1-ad)+.034*ad+.03*lo+clamp(P.sway,-16,16)*.0012*(1-ad)+Math.sin(ph)*.007*sw;
-  const sY=H/2+34*(1-ad)+13*ad+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec;
-  const ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-14/175,ga=ca-.2*(1-ad)-.26*ad-.6*lo-.7*rl;
+ if(P.gun>0&&!TPV){const ad=P.ads*P.ads*(3-2*P.ads),lo=P.low,sw=Math.min(1,(P.spd||0)/2),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(relTime()-P.rel)/relTime())*Math.PI):0,hs=1-P.gun;
+  // hip: low on the right, angled in
+  const fwH=.3-.035*P.rec,rtH=.075+.03*lo+clamp(P.sway,-16,16)*.0012+Math.sin(ph)*.007*sw;
+  const sY=H/2+34+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec,zH=CHt-(sY-HZ)*fwH/FV-14/175,gaH=ca-.2-.6*lo-.7*rl;
+  // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
+  const U=1/175,tl=Math.atan((H/2-HZ)/FV)-.12*P.rec,cs=Math.cos(tl),sn=Math.sin(tl),off=(b,c)=>[(b*cs+c*sn)*U,(c*cs-b*sn)*U];   // model (forward,up) -> world
+  const tR=.2-.025*P.rec,[rf,ru]=off(-1,16),zR=CHt-(H/2-HZ)*tR/FV+.0035*P.rec+Math.sin(ph*2)*.0012*sw;
+  const fwS=tR-rf,zS=zR-ru,rtS=Math.sin(ph)*.0015*sw;
+  const fw=fwH+(fwS-fwH)*ad,rt=rtH+(rtS-rtH)*ad,oz=zH+(zS-zH)*ad,ga=gaH+(ca-gaH)*ad,th=tl*ad,F=[Math.cos(ga),Math.sin(ga)];
   const gx=CX+DX*fw-DY*rt,gy=CY+DY*fw+DX*rt;GW=[gx,gy,oz];
-  ZBUF.fill(0);drawVox(GUNM,gx,gy,ga,false,oz);
-  const mz=proj3(gx+Math.cos(ga)*14/175,gy+Math.sin(ga)*14/175,oz+11.5/175);
+  ZBUF.fill(0);drawVox(GUNM,gx,gy,ga,false,oz,Math.abs(th)>1e-4?[F[0]*th,F[1]*th]:null);
+  const mc=Math.cos(th),ms=Math.sin(th),mh=(14*mc+11.5*ms)*U,mv=(11.5*mc-14*ms)*U;   // muzzle, with the same tip
+  const mz=proj3(gx+F[0]*mh,gy+F[1]*mh,oz+mv);
   if(P.fire>0&&mz){const mx=mz[0],my=mz[1];
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
    const r=6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
@@ -1183,8 +1240,7 @@ function renderWalk(){
  for(const pt of WPARTS)if(pt.cas)drawPart(pt,true);
  // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
  if(P.gun>=1&&P.low<.5&&P.rel<=0){const g=2+Math.min(14,P.sp*242*zm)|0,cx2=W/2,cy2=H/2;
-  if(P.ads>.6)FB[cy2*W+cx2]=12;
-  else for(let k=0;k<3;k++){FB[cy2*W+cx2+g+k]=12;FB[cy2*W+cx2-g-k]=12;FB[(cy2+g+k)*W+cx2]=12;FB[(cy2-g-k)*W+cx2]=12;}}
+  if(P.ads<=.6)for(let k=0;k<3;k++){FB[cy2*W+cx2+g+k]=12;FB[cy2*W+cx2-g-k]=12;FB[(cy2+g+k)*W+cx2]=12;FB[(cy2-g-k)*W+cx2]=12;}}
  else if(P.gun<=0)FB[(H/2)*W+W/2]=13;
  if(P.hm>0){const c=P.hmk?2:P.hmh?4:12;for(let k=3;k<7;k++){px(W/2+k,H/2+k,c);px(W/2-k,H/2+k,c);px(W/2+k,H/2-k,c);px(W/2-k,H/2-k,c);if(P.hmk){px(W/2+k+1,H/2+k,c);px(W/2-k-1,H/2+k,c);px(W/2+k+1,H/2-k,c);px(W/2-k-1,H/2-k,c);}}}
  if(P.hdT>0){const a=P.hd-ca,x0=W/2+Math.sin(a)*70,y0=H/2-Math.cos(a)*58;for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){if(Math.hypot(x,y)>4)continue;if(BAY[((y&3)<<2)|(x&3)]<P.hdT)px(x0+x,y0+y,2);}}
@@ -1325,6 +1381,28 @@ const SHIP_USE=[
 function shipThing(){let best=null,bd=1.5;for(const u of SHIP_USE){const dx=u.x-P.x,dy=u.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.5){bd=d;best=u;}}return best;}
 function shipRoom(x){return x<4.5?'ENGINE ROOM':x<12?'CABIN':'COCKPIT';}
 function standUp(){if(RAIDERS.length)return toast('Not with raiders on your tail.',2);leaveHelm();}
+// ===== inventory: what you carry, opened with I / Tab or Menu on a pad; the game waits while it's open =====
+let INVO=false,ISEL=0;
+function invItems(){const f=S.f,L=[];
+ L.push({n:'Pistol',q:S.mag+' / '+S.res+' cells',d:'Guard-issue pulse pistol. Twelve shots a cell pack; the armoury locker aboard your skiff restocks it.',use:MODE==='walk'?(S.armed?'Holster':'Draw'):null,fn:toggleGun});
+ L.push({n:'Med patch',q:'x '+(S.meds||0),d:'Restores 3 health. The market stall sells them; the med pod aboard heals you fully.',use:S.meds>0&&S.hp<S.maxHp?'Use':null,fn:()=>{S.meds--;S.hp=Math.min(S.maxHp,S.hp+3);snd('blip');}});
+ L.push({n:'Credits',q:S.cr+' cr',d:'Fleet scrip. Spent at the market stall.'});
+ if(S.tea>0)L.push({n:'Stim tea',q:Math.ceil(S.tea)+' s left',d:'From your galley. You move faster while it lasts.'});
+ if(f.inesReward)L.push({n:'Guard plating',q:'+2 max health',d:'Sewn into your jacket. A thank-you from the Guard.'});
+ if(f.logs)L.push({n:'Copied flight log',q:'key item',d:'The courier\'s last flight log, copied from her console.'});
+ if(f.core)L.push({n:'Ballot core',q:'key item',d:'The Quiet Vote\'s ballot core. The whole fleet\'s vote is on it.'});
+ return L;}
+function renderInv(){const L=invItems();ISEL=clamp(ISEL,0,L.length-1);
+ put('invWho',`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()} · HEALTH ${S.hp} / ${S.maxHp}`);
+ const el=$('invList');el.innerHTML='';
+ L.forEach((it,i)=>{const d=document.createElement('div');d.className='it'+(i===ISEL?' sel':'');d.innerHTML=`<span>${it.n}${it.use?' <b>· '+it.use+'</b>':''}</span><small>${it.q}</small>`;
+  d.onmouseenter=()=>{ISEL=i;renderInv();};d.onclick=()=>{ISEL=i;useInv();};el.appendChild(d);});
+ $('invDesc').textContent=L[ISEL].d;
+ $('invHint').textContent=padOn()?'D-pad choose · A use · B or Menu close':'W/S or arrows choose · E or Enter use · I, Tab or Esc close';}
+function useInv(){const it=invItems()[ISEL];if(it&&it.use){it.fn();renderInv();}}
+function toggleInv(open=!INVO){if(open&&(MODE==='title'||MODE==='create'||DLG))return;INVO=open;$('inv').style.display=INVO?'flex':'none';
+ if(INVO){freeMouse();ISEL=0;renderInv();snd('blip');}}
+function invStep(d){ISEL+=d;snd('blip');renderInv();}
 function goShip(docked,x,y,a){S.f.shipDocked=docked?1:0;goWalk(x??SEAT.x-.8,y??SEAT.y,a??Math.PI);}
 function leaveHelm(){S.flySave={p:CAM.p.slice(),r:CAM.r.slice(),u:CAM.u.slice(),f:CAM.f.slice()};goShip(false);
  toast('The autopilot holds her steady. You unbuckle and get up.',3);snd('door');}
@@ -1518,6 +1596,9 @@ const TAPS={};
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;
  if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
  if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}
+ if(INVO){if(e.code==='KeyW'||e.code==='ArrowUp')invStep(-1);if(e.code==='KeyS'||e.code==='ArrowDown')invStep(1);if(e.code==='KeyE'||e.code==='Enter')useInv();
+  if(e.code==='KeyI'||e.code==='Tab'||e.code==='Escape'){e.preventDefault();toggleInv(false);}keys[e.code]=false;return;}
+ if((e.code==='KeyI'||e.code==='Tab')&&(MODE==='walk'||MODE==='fly'||MODE==='eva')){e.preventDefault();toggleInv(true);keys[e.code]=false;return;}
  if(MODE==='title'&&$('title').style.display!=='none'){if(e.code==='ArrowUp'||e.code==='KeyW')titleSel(TSEL-1);if(e.code==='ArrowDown'||e.code==='KeyS')titleSel(TSEL+1);
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();titleMenu()[TSEL].click();}if(e.code==='Escape')titlePanel(null);return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
@@ -1554,7 +1635,7 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  {const at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';put('ammo',at,1);}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
  const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
- const live=!DLG&&$('end').style.display!=='flex';
+ const live=!DLG&&!INVO&&$('end').style.display!=='flex';
  if(MODE==='title')renderColony(dt);
  else if(MODE==='create')renderWalk();
  else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();}     // an update can switch modes; draw whichever is now active

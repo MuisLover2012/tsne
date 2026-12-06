@@ -23,7 +23,16 @@ open `index.html`.
   med pod (heal to full), armoury locker (restock pistol cells), galley (stim tea: 25% faster for 60 s),
   ship's log (your current job), nav console (distances to the spire and your target) and comms console
   (fleet radio). The location label shows which room you're in.
-- **Character creation:** before you start, you build your drifter in your skiff's cabin, rendered live in the game's own
+- **Looking and aiming:** you can look much further up and down, all the way to the floor at your feet. Aiming
+  (right mouse / LT) raises the pistol to your eye and zooms in: you look down the sights, a green-dotted rear
+  notch framing the yellow front post on the crosshair, and the gun tips to follow your view.
+- **Inventory:** I or Tab (Menu on a pad) opens your pack and pauses the game: pistol and cells (draw/holster),
+  med patches (use one for 3 health; the market stall now sells them into your pack), credits, active stim tea and
+  key items like the copied flight log and the ballot core.
+- **Enemies:** the Unvoted wear all-black suits to match their helmets, with a red visor. They sink into and rise
+  out of cover through a half-kneel instead of popping between standing and crouching.
+- **Character creation:** before you start, you build your drifter in your skiff's cabin, with head size (small, medium, large), chin (pointed, round, square, strong) and ten hair styles
+  (short, long, bun, ponytail, fringe, afro, buzz, crest, mohawk, shaved), rendered live in the game's own
   lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
   two extra health; Spire courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
   coat, or randomise. Your name shows in the HUD, and Dov greets you by it.
@@ -92,8 +101,9 @@ open `index.html`.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
-  - *Menus:* d-pad or stick to choose on the title screen, A to select, B to close a panel; in the creator, a stick turns your
-    character, Y randomises and A begins. In conversations, the D-pad or left stick picks an option, A chooses and B leaves.
+  - *Menus:* d-pad or stick to choose on the title screen, A to select, B to close a panel; in the creator, d-pad up/down picks
+    a row and left/right changes it (A also steps through), the right stick turns your character, Y randomises and
+    Menu begins. Menu in game opens the inventory. In conversations, the D-pad or left stick picks an option, A chooses and B leaves.
   - *On foot:* left stick to move (analog speed), right stick to look, RT to fire, LT to aim down the sights, X to reload,
     B to crouch (slides while sprinting), RB or LB to dodge, left-stick click to sprint, A to interact, Y to draw or
     holster, View for third person.
