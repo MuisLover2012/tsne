@@ -21,6 +21,10 @@ html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pi
 #prompt i{color:var(--y);font-style:normal}
 body.aiming #prompt{visibility:hidden}
 #toast{top:22%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;width:min(90vw,620px);display:none;line-height:1.35}
+#qnote{top:64px;right:16px;font-family:Silkscreen;font-size:13px;color:var(--y);text-align:right;background:#1a1c2cd9;border:2px solid var(--y);padding:6px 10px;display:none;max-width:min(46vw,380px);line-height:1.35}#qnote small{color:var(--w);font-family:inherit;font-size:11px}
+#qmark{font-family:Silkscreen;font-size:12px;color:var(--y);transform:translateX(-50%);text-shadow:1px 1px 0 #1a1c2c;display:none;white-space:nowrap}
+.tabs{display:flex;gap:6px;margin:4px 0 10px}.tabs span{font-family:Silkscreen;font-size:12px;padding:3px 10px;border:2px solid #333c57;color:var(--s);cursor:pointer}.tabs span.on{border-color:var(--y);color:var(--y)}
+#invDesc{white-space:pre-line}
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
 #tag{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
@@ -77,7 +81,7 @@ body.touch .crow>span{width:76px;font-size:9px}
 body.touch .chips button{font-size:11px;padding:2px 6px}
 body.touch .sw button{width:20px;height:20px}
 body.creating #hud,body.creating #obj,body.creating #where,body.creating #keys,body.creating #prompt,body.creating #toast,body.creating #bark,body.creating #ammo,body.creating #tag,body.creating #touch{display:none!important}
-body.cine #ammo,body.cine #hud,body.cine #obj,body.cine #where,body.cine #keys,body.cine #prompt,body.cine #bark,body.cine #tag,body.cine #toast{visibility:hidden}
+body.cine #ammo,body.cine #hud,body.cine #obj,body.cine #where,body.cine #keys,body.cine #prompt,body.cine #bark,body.cine #tag,body.cine #toast,body.cine #qmark,body.cine #qnote{visibility:hidden}
 body.cine #dlg{background:linear-gradient(#1a1c2c00,#1a1c2cb0 28%,#1a1c2cdd);border:0;box-shadow:none;bottom:0;width:min(100vw,900px);padding:22px 24px 14px;text-align:center}
 body.cine #dlg canvas{display:none}
 body.cine #dname{display:inline-block;border:2px solid #566c86;background:#1a1c2cee;padding:4px 14px;margin-bottom:10px;letter-spacing:1px}
@@ -126,7 +130,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="hud"></div><div class="ui" id="ammo"></div>
 <div class="ui" id="obj"></div>
 <div class="ui" id="prompt"></div>
-<div class="ui" id="toast"></div>
+<div class="ui" id="toast"></div><div class="ui" id="qnote"></div><div class="ui" id="qmark"></div>
 <div class="ui" id="zcap"></div>
 <div class="ui" id="tag"></div>
 <div class="ui" id="bark"></div>
@@ -175,7 +179,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <p class="small" style="color:#566c86" id="cHint">Drag anywhere on the right to turn around. In game, V switches between first and third person.</p>
 </div></div>
 <div class="ui" id="inv" style="pointer-events:auto"><div class="panel invbox">
-  <h2>INVENTORY</h2><p class="small" id="invWho"></p><div id="invList"></div><p class="small" id="invDesc"></p>
+  <h2 id="invH">INVENTORY</h2><div class="tabs" id="invTabs"></div><p class="small" id="invWho"></p><div id="invList"></div><p class="small" id="invDesc"></p>
   <p class="small" style="color:#566c86" id="invHint"></p>
 </div></div>
 <div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
@@ -503,7 +507,7 @@ for(let x=8;x<=16;x++)MAP[1][x]='W';
 for(let x=18;x<=26;x++)MAP[0][x]='C';
 for(let y=2;y<=6;y++)MAP[y][27]='W';
 MAP[3][7]='D';MAP[3][17]='D';MAP[5][12]='D';MAP[2][0]='H';MAP[3][0]='H';MAP[14][0]='T';MAP[1][6]='X';
-for(const [x,y] of [[4,8],[5,8],[9,10],[13,8],[13,9],[4,12],[10,13],[14,13],[16,6],[1,15]])MAP[y][x]='X';
+for(const [x,y] of [[4,8],[5,8],[9,10],[13,8],[13,9],[4,12],[10,13],[14,13],[16,6],[1,15],[7,13],[8,13]])MAP[y][x]='X';
 // which floor and ceiling texture each cell uses
 const FW=[0,0,0,1,1,2,3];   // plain plates most often, a grating or hatch here and there
 const CFL=[],CCL=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const f=FLT[FLR[y*MW+x]]||FLT[0],h=hsh(x,y,60);CFL.push(f.length===4?f[FW[(h*FW.length)|0]]:f[(h*f.length)|0]);CCL.push(CEILS[(hsh(x,y,61)*CEILS.length)|0]);}
@@ -629,7 +633,7 @@ const PROPS=[
  {m:'tanks',x:1.75,y:1.35,fa:Math.PI/2},{m:'cart',x:5.8,y:4.3,fa:Math.PI/2},
  {m:'bench',x:14.2,y:2.5,fa:Math.PI/2},{m:'counter',x:14.9,y:4.4,fa:0},{m:'planter',x:8.5,y:4.55,fa:0},{m:'planter',x:16.4,y:2.45,fa:0},
  {m:'barrel',x:1.5,y:7,fa:0},{m:'barrel',x:2.3,y:6.75,fa:.5},{m:'barrel',x:15.4,y:14.5,fa:0},{m:'barrel',x:11.6,y:6.6,fa:1},{m:'barrel',x:1.6,y:12.9,fa:0},
- {m:'generator',x:7.4,y:13.6,fa:Math.PI/2},
+ {m:'generator',x:7.4,y:14.45,fa:Math.PI/2},
  // set dressing: lockers, pipes, crates, shelving and consoles against the walls, a few crates out in the open for cover
  {m:'lockers',x:2.0,y:4.79,fa:-Math.PI/2},{m:'stack',x:4.3,y:1.36,fa:Math.PI/2},{m:'pipes',x:6.81,y:4.5,fa:Math.PI},
  {m:'vending',x:13.65,y:4.79,fa:-Math.PI/2},
@@ -642,6 +646,7 @@ const PROPS=[
  {m:'bunk',x:6.3,y:19.32,fa:Math.PI/2},{m:'lockers',x:6.0,y:22.8,fa:-Math.PI/2},{m:'medpod',x:8.6,y:19.32,fa:Math.PI/2},{m:'counter',x:10.6,y:19.2,fa:Math.PI/2},{m:'shelf',x:10.8,y:22.85,fa:-Math.PI/2},
  {m:'seat',x:SEAT.x,y:SEAT.y,fa:0},{m:'console',x:15.72,y:20.95,fa:Math.PI},{m:'console',x:14.0,y:19.23,fa:Math.PI/2},{m:'console',x:14.0,y:22.77,fa:-Math.PI/2},
  {m:'crate',x:7.0,y:11.3,fa:0},{m:'crateM',x:11.6,y:9.4,fa:0},{m:'spool',x:12.4,y:14.6,fa:0},{m:'crateM',x:16.66,y:9.0,fa:Math.PI}];
+const ITEM_M={pad:model(10,7,3,k=>{k.bev(0,9,0,6,0,1,15,1);k.box(1,8,1,5,2,2,0);k.box(2,7,2,4,2,2,27);k.box(8,8,5,5,2,2,20);})};
 for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.h=m.Z*m.s;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
 // two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
 const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const set=(a,b,...r)=>set0(a+2,b+2,...r);   // 2 voxels of margin each side for thick arms
@@ -696,7 +701,7 @@ let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
 const EYE=.64;let CX=0,CY=0,CHt=EYE,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
 const ZB=new Float32Array(W);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
-function newState(){return{name:'Drifter',origin:'courier',armed:false,mag:12,res:48,hp:6,maxHp:6,meds:1,shield:10,cr:50,o2:90,f:{}};}
+function newState(){return{name:'Drifter',origin:'courier',armed:false,mag:12,res:48,hp:6,maxHp:6,meds:1,shield:10,cr:50,o2:90,f:{},track:'accord',seen:{}};}
 // People keep their own schedules. att = when they pay attention to you:
 //  busy: only when you talk to them · near: if you step close, or you're alone in a room with them
 //  shop: when you walk up to the stall · curious: whenever you're nearby (guards)
@@ -764,7 +769,10 @@ let toastT=0;
 function toast(t,d=3){$('toast').innerHTML=t;$('toast').style.display='block';toastT=d;}
 function hurtFlash(){$('hit').style.opacity=.35;}
 function freeMouse(){if(document.pointerLockElement)document.exitPointerLock();}
-function objective(){const f=S.f,ship=MODE==='walk'&&P&&P.y>=18;
+function objective(){const q=S.track&&QI[S.track],s=q&&qState(q);
+  if(q&&!q.main&&s.s==='on'&&!(MODE==='walk'&&P&&P.y>=18&&!S.f.shipDocked))return s.step.t+' · '+q.n.toUpperCase();
+  return mainObjective();}
+function mainObjective(){const f=S.f,ship=MODE==='walk'&&P&&P.y>=18;
   if(ship&&!f.shipDocked)return'Your skiff is adrift. Take the controls in the cockpit when you\'re ready.';
   if(ship&&!f.job)return'Leave through the cabin hatch. Find Speaker Hale.';
   if(ship&&f.job&&!f.core)return'Take the controls in the cockpit and fly to the courier Quiet Vote.';
@@ -812,7 +820,7 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   if(pressed(9))padTap('cGo');if(pressed(3))padTap('cRand');CRE.rot+=PAD.rx*dt*2.6;return;}
  if(mode==='end'){if(pressed(0))padTap('bAgain');if(pressed(1))padTap('bKeep');return;}
  if(mode==='inv'){let mv=pressed(12)?-1:pressed(13)?1:0;if(!mv&&Math.abs(PAD.ly)>.6){PAD.rep-=dt;if(PAD.rep<=0){mv=Math.sign(PAD.ly);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3)PAD.rep=0;
-  if(mv)invStep(mv);if(pressed(0))useInv();if(pressed(1)||pressed(9))toggleInv(false);return;}
+  if(mv)invStep(mv);if(pressed(0))useInv();if(pressed(4)||pressed(14))invTab(-1);if(pressed(5)||pressed(15))invTab(1);if(pressed(1)||pressed(9))toggleInv(false);return;}
  if(pressed(9)&&(mode==='walk'||mode==='fly'||mode==='eva')){toggleInv(true);return;}
  if(mode==='dlg'){const opts=[...document.querySelectorAll('#dopts .opt')];if(!opts.length)return;
   let mv=pressed(12)?-1:pressed(13)?1:0;
@@ -916,16 +924,31 @@ const NPC=id=>NPCS.find(n=>n.id===id);
 function talk(id){const f=S.f,n=id==='ash'?ASH:NPC(id);if(n&&n.route){n.attnT=4;n.bub=null;}
  if(MODE==='walk'){if(n&&n.route)TALKN=n;else if(id==='ash'){let bd=1e9;for(const e of ENEMIES)if(!e.dead){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;TALKN=e;}}}else TALKN=null;}
  if(id==='dov')return say(n,'Morning, '+S.name.split(' ')[0]+'. Skiff\'s fuelled and the cockpit\'s warm. The hatch is the round one on the west wall: walk up and press E. Out there it\'s black all the way down. Every light you see is a ship.',[
-  {t:'How many ships are out there?',act:()=>say(n,'Nobody\'s counted since the Census Riots. Forty thousand hulls, give or take, and three billion people. Forty of those ships get a seat in the council chamber. The rest get told how the vote went.',[bye('Thanks, Dov.')])},bye()]);
+  {t:'How many ships are out there?',act:()=>say(n,'Nobody\'s counted since the Census Riots. Forty thousand hulls, give or take, and three billion people. Forty of those ships get a seat in the council chamber. The rest get told how the vote went.',[bye('Thanks, Dov.')])},
+  ...(!f.dovAsk?[{t:'Need a hand with anything?',act:()=>{f.dovAsk=1;say(n,'Now you mention it. Mirela\'s holding a pressure seal for me, paid for already. I can\'t leave the hangar with the valve open. Fetch it?',[bye('On my way.')]);}}]:[]),
+  ...(f.seal&&!f.sealDone?[{t:'Here\'s your pressure seal.',act:()=>{f.sealDone=1;S.cr+=40;snd('blip');say(n,'That\'s the one. Forty credits for your trouble, and the hangar stays airtight another month.',[bye()]);}}]:[]),bye()]);
  if(id==='mirela')return say(n,'Mirela\'s Spares. Air filters, med patches, fleet tea. Credits only, no ration chits.',[
   {t:'Med patch for your pack, restores 3 health (15 cr)',act:()=>{if(S.cr<15)return say(n,'Fifteen credits, friend. I don\'t do charity.',[bye()]);S.cr-=15;S.meds=(S.meds||0)+1;snd('blip');say(n,'In your pack it goes. Slap it on the neck when you need it.',[bye('Thanks.')]);}},
   {t:'Cup of fleet tea (5 cr)',act:()=>{if(S.cr<5)return say(n,'Five credits.',[bye()]);S.cr-=5;S.hp=Math.min(S.maxHp,S.hp+1);say(n,'It tastes like recycled everything. You feel better anyway.',[bye()]);}},
   {t:'Pistol cells, 24 rounds (10 cr)',act:()=>{if(S.cr<10)return say(n,'Ten credits.',[bye()]);S.cr-=10;S.res+=24;sfx('reload');say(n,'Fresh from the Guard armoury. Don\'t ask how.',[bye()]);}},
+  ...(f.dovAsk&&!f.seal?[{t:'Dov sent me for his pressure seal.',act:()=>{f.seal=1;snd('blip');say(n,'Finally. Here, mind the gasket. Tell him the next one costs double.',[bye('Will do.')]);}}]:[]),
   {t:'Heard any news?',act:()=>say(n,'They say the vote\'s rigged either way. The Speaker\'s people bought up every air filter on the Spire this week, like they know something we don\'t.',[bye()])},bye()]);
- if(id==='tomas')return say(n,'Can\'t stop, can\'t stop. Forty delegates, forty stacks of amendments, and one of me.',[bye('Go on, then.')]);
- if(id==='ona')return say(n,'You\'re the drifter, right? Bek thinks the council will fix the rations. Bek also thinks recycled water tastes "fine".',[bye()]);
- if(id==='bek')return say(n,'Don\'t listen to Ona. Somebody has to believe in the council, or what are we even orbiting?',[{t:'You\'re not orbiting anything.',act:()=>say(n,'...Figure of speech.',[bye()])},bye()]);
- if(id==='pilgrim')return say(n,'Three billion of us, and not one sun. My grandmother said Earth\'s sky was blue in the daytime. I can\'t even picture a daytime.',[bye('...')]);
+ if(id==='tomas'){
+  if(f.pad&&!f.padDone)return say(n,'Is that... my amendment! Where was it?',[{t:'On the observation walk. Here.',act:()=>{f.padDone=1;S.cr+=f.padRead?15:30;snd('blip');
+    say(n,f.padRead?'The seal\'s broken. You read it, then. Well. Now you know what the Speaker thinks of the gardens. Fifteen credits, and you never saw it.':'Still sealed. Bless you. Thirty credits, and my eternal gratitude, which is worth less.',[bye()]);}},bye('In a moment.')]);
+  if(!f.tomAsk)return say(n,'Can\'t stop, can\'t stop. Forty delegates, forty stacks of amendments, and one of me. And I\'ve lost Amendment Seven somewhere on the walk.',[{t:'I\'ll keep an eye out for it.',act:()=>{f.tomAsk=1;say(n,'A datapad, sealed, Ark Meridian\'s mark on it. You\'re a saint.',[bye()]);}},bye('Go on, then.')]);
+  return say(n,f.padDone?'Ballots, ballots, ballots.':'Any sign of my datapad? The observation walk, I swear it was the observation walk.',[bye()]);}
+ if(id==='ona'||id==='bek'){const o=[];
+  if(!f.betAsk)o.push({t:'What are you two arguing about?',act:()=>{f.betAsk=1;say(n,id==='ona'?'Bek says the Accord passes. I say it fails. Loser cleans the recyclers for a month. Come tell us when it\'s decided.':'Ona thinks the Accord fails. It won\'t. Loser scrubs the recyclers. Tell us how it goes, drifter.',[bye('Deal.')]);}});
+  if(f.betAsk&&f.ended&&!f.betDone)o.push({t:'The Accord is decided.',act:()=>{f.betDone=1;S.cr+=20;snd('blip');say(n,passes()?(id==='bek'?'Passed! Hear that, Ona? Recyclers. A month. Here, twenty credits, you brought good news.':'It passed? ...Fine. Bek gets his month. Here\'s twenty for telling us straight.'):(id==='ona'?'It failed! Bek, grab a scrubber. Twenty credits for the messenger.':'Failed? ...Ona will never let me forget this. Twenty credits. Go away.'),[bye()]);}});
+  if(id==='bek'&&!o.length)o.push({t:'You\'re not orbiting anything.',act:()=>say(n,'...Figure of speech.',[bye()])});
+  o.push(bye());
+  return say(n,id==='ona'?'You\'re the drifter, right? Bek thinks the council will fix the rations. Bek also thinks recycled water tastes "fine".':'Don\'t listen to Ona. Somebody has to believe in the council, or what are we even orbiting?',o);}
+  if(id==='pilgrim'){
+  if(f.shipName&&!f.pilDone)return say(n,'You found her name?',[{t:'The Lantern of Calyx. A hospital ark.',act:()=>{f.pilDone=1;S.maxHp+=1;S.hp=Math.min(S.maxHp,S.hp+1);snd('blip');
+    say(n,'A hospital. Of course she is. Here, take this: a pebble from Earth, or so my grandmother swore. It has kept me alive this long. (+1 max health)',[bye('Thank you.')]);}},bye()]);
+  return say(n,'Three billion of us, and not one sun. My grandmother said Earth\'s sky was blue in the daytime. I can\'t even picture a daytime.',[
+   ...(!f.pilAsk?[{t:'Which ship are you watching?',act:()=>{f.pilAsk=1;say(n,'That bright one, low on the left. I\'ve watched her a whole year and never learned her name. Your skiff has a star chart, doesn\'t it?',[bye('I\'ll look her up.')]);}}]:[]),bye('...')]);}
  if(id==='hale'){
   if(!f.job)return say(n,'You\'re the drifter Dov vouched for. Good. In six hours forty delegates vote on the Ration Accord: who gets water, air and parts for the next ten years.',[
    {t:'Go on.',act:()=>say(n,'The courier Quiet Vote was carrying sealed ballots from eleven ships that have no delegate of their own. It went dark two hours out. Bring me its ballot core. Unopened.',[
@@ -944,7 +967,8 @@ function talk(id){const f=S.f,n=id==='ash'?ASH:NPC(id);if(n&&n.route){n.attnT=4;
   return say(n,'The Ark Meridian grows food for nine ships, and the Accord cuts our water by a third. Funny how the Speaker\'s own ship loses nothing.',o);}
  if(id==='kett'){const o=[];if(f.core&&!f.ended)o.push({t:'Sell the core to the Union. (+400 cr)',act:()=>end('kett')});o.push(bye());
   return say(n,'Salvage Union. We cut dead ships open so the living ones keep breathing. Whoever holds that ballot core decides the Accord, and the Union would like that to be us. Four hundred credits says it is.',o);}
- if(id==='ines'){
+ if(id==='ines'){f.metInes=1;
+  if(f.truce&&!f.maintClear&&!f.truceTold)return say(n,'Word is you walked into that bay and walked out again without a shot. ...Fine. Quiet is better than funerals. The Guard won\'t forget it, one way or the other.',[{t:'They\'re just angry, Commander.',act:()=>{f.truceTold=1;close();}}]);
   if(f.maintClear&&!f.inesReward)return say(n,'You cleared the south bay. The Guard pays its debts: take this plating.',[{t:'Thanks. (+2 max health)',act:()=>{f.inesReward=1;S.maxHp+=2;S.hp=S.maxHp;toast('Max health +2');close();}}]);
   return say(n,'The Unvoted, people from ships with no seat here, have dug into south maintenance. They shot one of my guards yesterday. Clear the bay and the Guard owes you.',[
    {t:'Who are the Unvoted, really?',act:()=>say(n,'Thirty-nine thousand ships with no say in what we decide in this room. I\'d be angry too. That doesn\'t make shooting my people legal.',[bye()])},bye()]);}
@@ -966,6 +990,113 @@ const ENDS={
 function end(k){close();S.f.ended=k;if(k==='bribe')S.cr+=600;if(k==='kett')S.cr+=400;$('endT').textContent=ENDS[k][0];$('endB').textContent=ENDS[k][1];$('end').style.display='flex';freeMouse();}
 $('bAgain').onclick=()=>location.reload();
 $('bKeep').onclick=()=>{$('end').style.display='none';};
+// ===== quests: the story as data =====
+// A quest is a list of steps. Each step is done when its test on the save flags (S.f) passes; the first open step is the
+// current one. 'at' says where the marker points: an NPC id, a place id or [x, y] on the deck. 'ends' names the ways a
+// quest can finish and 'out' says which one happened. To add a quest, add an entry here and set its flags in dialogue.
+const PLACES={
+ hangar:{n:'Hangar bay',d:'Where ships dock with Concord Spire. Dov keeps it running.',x:3.5,y:2.8},
+ obs:{n:'Observation walk',d:'A long window onto the fleet: forty thousand lights.',x:12.5,y:3},
+ council:{n:'Council chamber',d:'Forty seats for forty ships. The Speaker\'s lectern at the head.',x:22.5,y:4},
+ maint:{n:'South maintenance',d:'Pipes, crates and the old beacon relay. The Unvoted squat here.',x:8.5,y:10.5},
+ skiff:{n:'Your skiff',d:'Engine room, cabin, galley and cockpit. Home.',x:9,y:21},
+ lane:{n:'Spire traffic lane',d:'Open space around Concord Spire, busy with shuttles.'},
+ courier:{n:'Courier Quiet Vote',d:'A dead courier drifting past the ring, hatch still sealed.'}};
+const REGION_PLACE={'Hangar bay':'hangar','Observation walk':'obs','Council chamber':'council','South maintenance':'maint','Your skiff':'skiff'};
+const QUESTS=[
+ {id:'accord',n:'The Ration Accord',main:1,giver:'Speaker Hale',
+  d:'Forty delegates vote on who gets water, air and parts for the next ten years. Eleven ships\' sealed ballots went dark with the courier Quiet Vote.',
+  start:()=>true,
+  steps:[{t:'Find Speaker Hale in the council chamber',done:f=>f.job,at:'hale'},
+   {t:'Fly to the courier Quiet Vote and take its ballot core',done:f=>f.core,at:'courier'},
+   {t:'Decide who gets the core: Hale, Sela Orun or Kett Varo',done:f=>f.ended,at:'council'}],
+  ends:{hale:'The Accord passes',expose:'The Speaker falls',bribe:'Quietly paid',sela:'The gardens remember',kett:'Sold to the Union'},out:f=>f.ended},
+ {id:'beacon',n:'Who Silenced the Courier?',giver:'Sela Orun',
+  d:'Sela says the Speaker\'s aides were down by the old beacon relay the night the courier went dark.',
+  start:f=>f.hint||f.logs,
+  steps:[{t:'Read the log terminal on the west wall of south maintenance',done:f=>f.logs,at:[0.7,14.5]},
+   {t:'Confront Speaker Hale with the log, or keep it to yourself',done:f=>f.ended,at:'hale'}],
+  ends:{expose:'Hale exposed',bribe:'Hale paid you off',quiet:'You kept it quiet'},out:f=>f.ended&&(f.ended==='expose'||f.ended==='bribe'?f.ended:'quiet')},
+ {id:'bay',n:'Trouble in the South Bay',giver:'Cmdr Halvard',
+  d:'The Unvoted, people from ships with no seat, have dug into south maintenance. The Guard wants them gone.',
+  start:f=>f.metInes||f.maintClear,
+  steps:[{t:'Clear the Unvoted out of south maintenance, or talk them down',done:f=>f.maintClear||f.truce,at:'maint'},
+   {t:'Report to Commander Halvard',done:f=>f.inesReward||f.truceTold,at:'ines'}],
+  ends:{clear:'The Guard owes you',peace:'An uneasy peace'},out:f=>f.inesReward?'clear':f.truceTold?'peace':null},
+ {id:'seal',n:'A Seal for Dov',giver:'Dov Reyes',
+  d:'Dov ordered a pressure seal from Mirela\'s stall but can\'t leave the hangar.',
+  start:f=>f.dovAsk,
+  steps:[{t:'Collect Dov\'s pressure seal at Mirela\'s stall',done:f=>f.seal,at:'mirela'},
+   {t:'Bring the seal back to Dov in the hangar',done:f=>f.sealDone,at:'dov'}],
+  ends:{done:'+40 credits'},out:f=>f.sealDone&&'done'},
+ {id:'name',n:'A Name in the Dark',giver:'The pilgrim',
+  d:'The pilgrim at the glass has watched one bright ship for a year and never learned her name.',
+  start:f=>f.pilAsk,
+  steps:[{t:'Look the ship up on your skiff\'s nav console',done:f=>f.shipName,at:'nav'},
+   {t:'Tell the pilgrim her name',done:f=>f.pilDone,at:'pilgrim'}],
+  ends:{done:'The pilgrim\'s pebble'},out:f=>f.pilDone&&'done'},
+ {id:'amend',n:'The Lost Amendment',giver:'Tomas',
+  d:'Tomas the clerk dropped an amendment datapad somewhere along the observation walk.',
+  start:f=>f.tomAsk,
+  steps:[{t:'Find the datapad on the observation walk',done:f=>f.pad,at:'pad'},
+   {t:'Return it to Tomas (or read it first)',done:f=>f.padDone,at:'tomas'}],
+  ends:{honest:'Returned unread',read:'Returned, but you read it'},out:f=>f.padDone&&(f.padRead?'read':'honest')},
+ {id:'bet',n:'Ona and Bek\'s Bet',giver:'Ona and Bek',
+  d:'Bek bets the Accord passes, Ona bets it fails. The loser cleans the recyclers for a month.',
+  start:f=>f.betAsk,
+  steps:[{t:'See the Accord decided, one way or another',done:f=>f.ended,at:'council'},
+   {t:'Tell Ona and Bek how the vote went',done:f=>f.betDone,at:'ona'}],
+  ends:{ona:'Ona won',bek:'Bek won'},out:f=>f.betDone&&(passes()?'bek':'ona')}];
+const passes=()=>['hale','bribe','kett'].includes(S.f.ended);
+const QI=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
+// a quest's state: 'off' (not started), 'on' with its current step, or 'done' with an outcome
+function qState(q){const f=S.f;if(!q.start(f))return{s:'off'};const i=q.steps.findIndex(st=>!st.done(f));
+ if(i<0){const o=q.out(f);return{s:'done',o:o&&q.ends[o]||''};}return{s:'on',i,step:q.steps[i]};}
+// items that lie somewhere on the deck until a quest needs them
+const ITEMS=[{id:'pad',n:'Dropped datapad',x:9.4,y:3.7,fa:.4,show:f=>f.tomAsk&&!f.pad,take:()=>{S.f.pad=1;toast('You pick up the datapad. "AMENDMENT 7 / ARK MERIDIAN", sealed.',3);}}];
+// where a quest marker points from where you are now: [x, y] on the deck, or null
+function qTarget(at){if(!at)return null;const inShip=P&&P.y>=18;let x,y,ship=false;
+ if(Array.isArray(at))[x,y]=at;
+ else if(at==='nav'){x=14;y=19.6;ship=true;}
+ else if(at==='courier'){if(MODE!=='walk')return null;x=SEAT.x;y=SEAT.y;ship=true;}
+ else if(PLACES[at]&&PLACES[at].x!=null){x=PLACES[at].x;y=PLACES[at].y;ship=at==='skiff';}
+ else if(ITEMS.find(i=>i.id===at)){const it=ITEMS.find(i=>i.id===at);x=it.x;y=it.y;}
+ else{const n=NPC(at);if(!n)return null;x=n.x;y=n.y;}
+ if(!ship&&y>=18)ship=true;
+ if(ship&&!inShip)return S.f.shipDocked?[0.6,2.9]:null;    // the boarding hatch in the hangar's west wall
+ if(!ship&&inShip)return S.f.shipDocked?[8.5,22.6]:[SEAT.x,SEAT.y];   // out through the cabin hatch, or fly back first
+ return[x,y];}
+// tell the player when a quest starts, moves on or ends
+let QSEEN=null,QT=0;
+function qNote(t){const e=$('qnote');e.innerHTML=t;e.style.display='block';QT=4;}
+function qTick(dt){if(QT>0&&(QT-=dt)<=0)$('qnote').style.display='none';
+ const now={};for(const q of QUESTS){const s=qState(q);now[q.id]=s.s==='on'?'on'+s.i:s.s;}
+ if(!QSEEN){QSEEN=now;return;}
+ for(const q of QUESTS){const a=QSEEN[q.id],b=now[q.id];if(a===b)continue;const s=qState(q);
+  if(s.s==='done'){qNote(`QUEST COMPLETE · ${q.n}${s.o?'<br><small>'+s.o+'</small>':''}`);snd('blip');if(S.track===q.id)S.track=nextTrack();}
+  else if(a==='off'){qNote(`NEW QUEST · ${q.n}<br><small>${s.step.t}</small>`);snd('blip');if(!S.track||qState(QI[S.track]).s!=='on')S.track=q.id;}
+  else qNote(`QUEST UPDATED · ${q.n}<br><small>${s.step.t}</small>`);}
+ QSEEN=now;
+ const p=REGION_PLACE[MODE==='walk'&&P?region(P.x|0,P.y|0):''],pm=MODE==='fly'?'lane':MODE==='eva'?'courier':p;
+ if(pm&&!S.seen[pm]){S.seen[pm]=1;if(Object.keys(S.seen).length>1)qNote(`DISCOVERED · ${PLACES[pm].n}`);}}
+function nextTrack(){const q=QUESTS.find(q=>qState(q).s==='on');return q?q.id:null;}
+// the marker over the world in the walking view: a diamond over the target, or an arrow at the screen edge
+function placeMarker(){const el=$('qmark'),q=S.track&&QI[S.track],s=q&&qState(q);
+ const tg=MODE==='walk'&&!DLG&&s&&s.s==='on'?qTarget(s.step.at):null;if(!tg||DT>.3){el.style.display='none';return;}
+ const dx=tg[0]-P.x,dy=tg[1]-P.y,d=Math.hypot(dx,dy);if(d<1.2){el.style.display='none';return;}
+ let da=Math.atan2(dy,dx)-P.a;da=((da+PI*3)%(PI*2))-PI;const r=CVR;
+ const inView=Math.abs(da)<.55,sx=inView?W/2+Math.tan(da)*FV:(da>0?W-14:14);
+ el.style.display='block';el.textContent=(inView?'◆ ':da>0?'▶ ':'◀ ')+Math.round(d)+' m';
+ el.style.left=(r.left+clamp(sx,24,W-24)*SCALE)+'px';el.style.top=(r.top+28*SCALE)+'px';}
+// the journal pages of the inventory: quests and places
+function questItems(){const L=[];const on=[],done=[];
+ for(const q of QUESTS){const s=qState(q);if(s.s==='on')on.push([q,s]);else if(s.s==='done')done.push([q,s]);}
+ for(const[q,s]of on)L.push({n:(q.main?'★ ':'')+q.n,q:S.track===q.id?'tracked':'',d:q.d+'\n\n'+q.steps.map((st,i)=>(i<s.i?'✓ ':i===s.i?'▸ ':'· ')+st.t).filter((x,i)=>i<=s.i).join('\n')+'\n\nFrom: '+q.giver,
+  use:S.track===q.id?null:'Track',fn:()=>{S.track=q.id;}});
+ for(const[q,s]of done)L.push({n:'✓ '+q.n,q:'done',d:q.d+'\n\nOutcome: '+(s.o||'done')+'\nFrom: '+q.giver});
+ if(!L.length)L.push({n:'No quests yet',q:'',d:'Talk to people. Everyone on the Spire wants something.'});
+ return L;}
+function placeItems(){return Object.entries(PLACES).map(([k,p])=>S.seen[k]?{n:p.n,q:'visited',d:p.d}:{n:'???',q:'',d:'Somewhere you haven\'t been yet.'});}
 
 // ===== walking (raycaster) =====
 function solid(x,y){if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y|0][x|0];if(t==='.')return false;if(t==='D')return DOORS[(y|0)*MW+(x|0)].open<.85;return true;}
@@ -1095,6 +1226,7 @@ function updWalk(dt){
  for(const e of ENEMIES)if(!e.dead&&!HOSTILE)near.push({id:'ash',x:e.x,y:e.y,name:'Unvoted'});
  for(const n of near){const dx=n.x-P.x,dy=n.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.55){bd=d;best=n;}}
  if(best){const nm=best.id==='ash'?'Talk to the Unvoted':'Talk to '+NPC(best.id).name.split(',')[0];setPrompt(nm,()=>talk(best.id));}
+ else if(ITEMS.some(i=>i.show(S.f)&&Math.hypot(i.x-P.x,i.y-P.y)<1.3)){const it=ITEMS.find(i=>i.show(S.f)&&Math.hypot(i.x-P.x,i.y-P.y)<1.3);setPrompt('Pick up the '+it.n.toLowerCase(),()=>{it.take();snd('blip');});}
  else{const tx=(P.x+Math.cos(P.a)*.9)|0,ty=(P.y+Math.sin(P.a)*.9)|0,t=MAP[ty]&&MAP[ty][tx];
   if(P.y>=18){                                                            // inside your skiff
    const u=shipThing();
@@ -1195,6 +1327,7 @@ function renderWalk(){
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;MB[0]=MB[1]=1e9;MB[2]=MB[3]=-1;
  for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa);
+ if(S)for(const it of ITEMS)if(it.show(S.f))drawVox(ITEM_M[it.id],it.x,it.y,it.fa,false,.01+.015*Math.sin(TIME*3));
  if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,n.oz||0,n.lean);
  if(me)drawVox(me.m,me.x,me.y,me.fa,false,me.oz,me.lean);
  for(const e of ENEMIES)e.rect=drawEnemy(e);
@@ -1376,31 +1509,36 @@ const SHIP_USE=[
  {x:10.6,y:19.2,n:'Galley',a:'Brew stim tea (move faster for 60 s)',f:()=>{S.tea=60;snd('blip');toast('Bitter and hot. Your legs feel lighter. Faster movement for 60 seconds.',3);}},
  {x:10.8,y:22.85,n:'Ship\'s log',a:'Read your current job',f:()=>toast('<b>Ship\'s log</b><br>'+objective(),4)},
  {x:14.0,y:19.23,n:'Nav console',a:'Check the star chart',f:()=>{const p=S.f.shipDocked?DOCK_PT:S.flySave.p,km=q=>Math.round(len(sub(q,p)))+' m';
-   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked at Concord Spire.':'Concord Spire: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):''),4);}},
+   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked at Concord Spire.':'Concord Spire: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):'')+(S.f.pilAsk?'<br>Brightest hull off the observation walk: LANTERN OF CALYX, hospital ark':''),4);if(S.f.pilAsk)S.f.shipName=1;}},
  {x:14.0,y:22.77,n:'Comms console',a:'Listen to the fleet radio',f:()=>{snd('blip');toast(RADIO[(TIME/4|0)%RADIO.length],4);}}];
 function shipThing(){let best=null,bd=1.5;for(const u of SHIP_USE){const dx=u.x-P.x,dy=u.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.5){bd=d;best=u;}}return best;}
 function shipRoom(x){return x<4.5?'ENGINE ROOM':x<12?'CABIN':'COCKPIT';}
 function standUp(){if(RAIDERS.length)return toast('Not with raiders on your tail.',2);leaveHelm();}
 // ===== inventory: what you carry, opened with I / Tab or Menu on a pad; the game waits while it's open =====
-let INVO=false,ISEL=0;
-function invItems(){const f=S.f,L=[];
+let INVO=false,ISEL=0,ITAB=0;const ITABS=['PACK','QUESTS','PLACES'];
+function invItems(){if(ITAB===1)return questItems();if(ITAB===2)return placeItems();const f=S.f,L=[];
  L.push({n:'Pistol',q:S.mag+' / '+S.res+' cells',d:'Guard-issue pulse pistol. Twelve shots a cell pack; the armoury locker aboard your skiff restocks it.',use:MODE==='walk'?(S.armed?'Holster':'Draw'):null,fn:toggleGun});
  L.push({n:'Med patch',q:'x '+(S.meds||0),d:'Restores 3 health. The market stall sells them; the med pod aboard heals you fully.',use:S.meds>0&&S.hp<S.maxHp?'Use':null,fn:()=>{S.meds--;S.hp=Math.min(S.maxHp,S.hp+3);snd('blip');}});
  L.push({n:'Credits',q:S.cr+' cr',d:'Fleet scrip. Spent at the market stall.'});
  if(S.tea>0)L.push({n:'Stim tea',q:Math.ceil(S.tea)+' s left',d:'From your galley. You move faster while it lasts.'});
  if(f.inesReward)L.push({n:'Guard plating',q:'+2 max health',d:'Sewn into your jacket. A thank-you from the Guard.'});
  if(f.logs)L.push({n:'Copied flight log',q:'key item',d:'The courier\'s last flight log, copied from her console.'});
+ if(f.seal&&!f.sealDone)L.push({n:'Pressure seal',q:'for Dov',d:'A heavy rubber seal from Mirela\'s stall. Dov is waiting for it in the hangar.'});
+ if(f.pad&&!f.padDone)L.push({n:'Amendment datapad',q:f.padRead?'read':'sealed',d:f.padRead?'AMENDMENT 7 / ARK MERIDIAN: garden ships keep their water share. Across it, in the Speaker\'s hand: STRIKE.':'Tomas\'s lost amendment, still sealed. Reading it would break the seal.',use:f.padRead?null:'Read',fn:()=>{f.padRead=1;snd('blip');}});
+ if(f.pilDone)L.push({n:'Pilgrim\'s pebble',q:'+1 max health',d:'Grey, smooth and warm from the pilgrim\'s hand. From Earth, supposedly.'});
  if(f.core)L.push({n:'Ballot core',q:'key item',d:'The Quiet Vote\'s ballot core. The whole fleet\'s vote is on it.'});
  return L;}
 function renderInv(){const L=invItems();ISEL=clamp(ISEL,0,L.length-1);
+ const tb=$('invTabs');tb.innerHTML=ITABS.map((t,i)=>`<span class="${i===ITAB?'on':''}" data-i="${i}">${t}</span>`).join('');tb.querySelectorAll('span').forEach(e=>e.onclick=()=>invTab(+e.dataset.i-ITAB));
  put('invWho',`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()} · HEALTH ${S.hp} / ${S.maxHp}`);
  const el=$('invList');el.innerHTML='';
  L.forEach((it,i)=>{const d=document.createElement('div');d.className='it'+(i===ISEL?' sel':'');d.innerHTML=`<span>${it.n}${it.use?' <b>· '+it.use+'</b>':''}</span><small>${it.q}</small>`;
   d.onmouseenter=()=>{ISEL=i;renderInv();};d.onclick=()=>{ISEL=i;useInv();};el.appendChild(d);});
  $('invDesc').textContent=L[ISEL].d;
- $('invHint').textContent=padOn()?'D-pad choose · A use · B or Menu close':'W/S or arrows choose · E or Enter use · I, Tab or Esc close';}
+ $('invHint').textContent=padOn()?'D-pad choose · A use · LB/RB page · B or Menu close':'W/S choose · A/D page · E or Enter use · I, J, Tab or Esc close';}
+function invTab(d){ITAB=(ITAB+d+ITABS.length)%ITABS.length;ISEL=0;snd('blip');renderInv();}
 function useInv(){const it=invItems()[ISEL];if(it&&it.use){it.fn();renderInv();}}
-function toggleInv(open=!INVO){if(open&&(MODE==='title'||MODE==='create'||DLG))return;INVO=open;$('inv').style.display=INVO?'flex':'none';
+function toggleInv(open=!INVO,tab){if(tab!=null)ITAB=tab;if(open&&(MODE==='title'||MODE==='create'||DLG))return;INVO=open;$('inv').style.display=INVO?'flex':'none';
  if(INVO){freeMouse();ISEL=0;renderInv();snd('blip');}}
 function invStep(d){ISEL+=d;snd('blip');renderInv();}
 function goShip(docked,x,y,a){S.f.shipDocked=docked?1:0;goWalk(x??SEAT.x-.8,y??SEAT.y,a??Math.PI);}
@@ -1596,9 +1734,9 @@ const TAPS={};
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;
  if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
  if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}
- if(INVO){if(e.code==='KeyW'||e.code==='ArrowUp')invStep(-1);if(e.code==='KeyS'||e.code==='ArrowDown')invStep(1);if(e.code==='KeyE'||e.code==='Enter')useInv();
-  if(e.code==='KeyI'||e.code==='Tab'||e.code==='Escape'){e.preventDefault();toggleInv(false);}keys[e.code]=false;return;}
- if((e.code==='KeyI'||e.code==='Tab')&&(MODE==='walk'||MODE==='fly'||MODE==='eva')){e.preventDefault();toggleInv(true);keys[e.code]=false;return;}
+ if(INVO){if(e.code==='KeyW'||e.code==='ArrowUp')invStep(-1);if(e.code==='KeyS'||e.code==='ArrowDown')invStep(1);if(e.code==='KeyE'||e.code==='Enter')useInv();if(e.code==='KeyA'||e.code==='ArrowLeft')invTab(-1);if(e.code==='KeyD'||e.code==='ArrowRight')invTab(1);
+  if(e.code==='KeyI'||e.code==='KeyJ'||e.code==='Tab'||e.code==='Escape'){e.preventDefault();toggleInv(false);}keys[e.code]=false;return;}
+ if((e.code==='KeyI'||e.code==='KeyJ'||e.code==='Tab')&&(MODE==='walk'||MODE==='fly'||MODE==='eva')){e.preventDefault();toggleInv(true,e.code==='KeyJ'?1:0);keys[e.code]=false;return;}
  if(MODE==='title'&&$('title').style.display!=='none'){if(e.code==='ArrowUp'||e.code==='KeyW')titleSel(TSEL-1);if(e.code==='ArrowDown'||e.code==='KeyS')titleSel(TSEL+1);
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();titleMenu()[TSEL].click();}if(e.code==='Escape')titlePanel(null);return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
@@ -1641,7 +1779,7 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();}     // an update can switch modes; draw whichever is now active
  if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
  placeBubble();
- if(MODE!=='title'&&MODE!=='create')updHud();
+ if(MODE!=='title'&&MODE!=='create'){updHud();qTick(dt);placeMarker();}else $('qmark').style.display='none';
  present();mdx=mdy=0;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 // ===== touch controls =====

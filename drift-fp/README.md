@@ -95,6 +95,14 @@ open `index.html`.
   The scene has the station, traffic, huge ark ships in the distance, and a raider dogfight.
 - **Spacewalk:** a first-person EVA through a helmet visor, with thrusters on six axes, an O2 limit,
   a solid hull and drifting debris.
+- **Quests:** the story is built from quests written as data (a list of steps, each finished by something you do,
+  and named outcomes), so new storylines, side quests and places can be added without touching the engine. Today there
+  is the main quest (The Ration Accord, five endings) and six side quests: who silenced the courier, trouble in the south
+  bay, a seal for Dov, a name in the dark (the pilgrim), the lost amendment (Tomas) and Ona and Bek's bet, several with
+  more than one outcome. New quests, updates and completions pop up in the top right. The tracked quest drives the
+  objective line and a marker that points the way (also through your skiff's hatch when the goal is on the other side).
+  J opens the journal: the inventory now has PACK, QUESTS (track any active quest) and PLACES (what you've discovered)
+  pages, switched with A/D or LB/RB. A south maintenance pair of pillars was added from the Drift Builder.
 - **Fleet council intrigue:** recover the ballot core, then give it to the Speaker, expose them, take their bribe,
   give it to the Ark delegate, or sell it to the Salvage Union.
 
