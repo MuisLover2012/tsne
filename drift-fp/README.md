@@ -35,6 +35,9 @@ open `index.html`.
 - **A more solid 3D space:** ceiling lamps cast pools of light with occlusion, so corners and wall bases sit in shadow
   and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
   fuel tanks, a tool cart, benches, a market stall, planters, barrels and a generator, all with collision.
+  Props are sculpted at 1/32 of a tile (twice the voxel density of the walls' grid) with chamfered edges, cylinders,
+  domes and painted detail: bulged barrels with hazard labels, braced crates, slatted benches, valve wheels, cooling
+  fins, a slanted console screen, a glass med pod, cans in the vending machine, a flickering brazier flame.
   People have contact shadows, and dust drifts through the lamplight.
 - **Characters:** people are sculpted at a finer voxel scale from rounded parts (an oval head with ears, nose and
   brows, shoulders, a waist and hips, tapered arms and legs, boots) and posed by their joints for walking, aiming,
