@@ -37,8 +37,10 @@ open `index.html`.
     flank you, and they take a moment to react. Only two fire at once, and their slow bolts can be dodged; moving fast
     throws off their aim. A red marker shows where you were hit from.
   A log terminal there reveals who sabotaged the courier.
-- **Cockpit flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
-  Turn-and-thrust flight with a cockpit frame, radar and objective markers.
+- **Third-person flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
+  A chase camera trails the ship, swings round as you turn and drops back as you speed up. The skiff banks into turns,
+  and its engines leave an exhaust trail when you thrust. The HUD has an aiming reticle where your guns converge, plus
+  radar, speed, shields and objective markers. V switches to the old cockpit view and back.
   The scene has the station, traffic, huge ark ships in the distance, and a raider dogfight.
 - **Spacewalk:** a first-person EVA through a helmet visor, with thrusters on six axes, an O2 limit,
   a solid hull and drifting debris.
@@ -53,7 +55,7 @@ drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOW
 - **On foot:** WASD to move, mouse to look, click or Space to fire (draws the gun if it's away), right mouse to aim, R to reload,
   Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact.
   On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
-- **Cockpit:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk.
+- **Flight:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
 
 The title screen also has buttons to jump straight to the cockpit or the spacewalk.
