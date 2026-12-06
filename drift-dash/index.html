@@ -365,7 +365,7 @@ $('bMapWish').onclick=()=>{const t=$('mapAsk').value.trim();if(!t)return;WISH.pu
 
 // ---------- send wishes, save the map ----------
 function renderReqs(list){const el=$('reqs');if(!list.length){el.innerHTML='<p class="mut">Nog niets verstuurd.</p>';return;}
- el.innerHTML=list.map(r=>`<div class="sent"><span class="lab" style="margin:0">${esc(new Date(r.at).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}))}<span class="st ${r.status==='done'?'done':'open'}">${r.status==='done'?'klaar':'wacht'}</span></span><div>${esc(r.text).replace(/\n/g,'<br>')}</div>${r.reply?`<div class="mut">↳ ${esc(r.reply)}</div>`:''}</div>`).join('');}
+ el.innerHTML=list.map(r=>`<div class="sent"><span class="lab" style="margin:0">${esc(new Date(r.at).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}))}<span class="st ${r.status==='done'||r.status==='busy'?'done':'open'}">${r.status==='done'?'klaar':(r.status==='busy'?'Claude is bezig':'wacht op jou: zeg in de chat &quot;verwerk de wachtrij&quot;')}</span></span><div>${esc(r.text).replace(/\n/g,'<br>')}</div>${r.reply?`<div class="mut">↳ ${esc(r.reply)}</div>`:''}</div>`).join('');}
 async function saveMap(){if(!db){flash('bSave','Kan niet');return;}
  try{await db.doc('layout/current').set({map:ST.map,props:ST.props,lamps:ST.lamps,at:Date.now()});saved='bewaard';status();flash('bSave','Bewaard ✓');return true;}catch(e){flash('bSave','Mislukt');return false;}}
 function flash(id,t){const b=$(id);if(!b)return;const o=b.textContent;b.textContent=t;setTimeout(()=>{if($(id))$(id).textContent=o;},1600);}
