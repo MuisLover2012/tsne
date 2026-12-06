@@ -55,6 +55,16 @@ open `index.html`.
   give it to the Ark delegate, or sell it to the Salvage Union.
 
 ## Controls
+- **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
+  on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
+  - *Menus:* A to create your drifter (X for the cockpit, Y for the spacewalk); in the creator, a stick turns your
+    character, Y randomises and A begins. In conversations, the D-pad or left stick picks an option, A chooses and B leaves.
+  - *On foot:* left stick to move (analog speed), right stick to look, RT to fire, LT to aim down the sights, X to reload,
+    B to crouch (slides while sprinting), RB or LB to dodge, left-stick click to sprint, A to interact, Y to draw or
+    holster, View for third person.
+  - *Flight:* left stick to steer, RT to thrust, LT to brake, A to fire, LB/RB to roll, left-stick click to boost,
+    X to dock or spacewalk, Y or View to switch between chase and cockpit views.
+  - *Spacewalk:* left stick to move, right stick to look, RB/RT to go up, LB/LT to go down, A to interact.
 On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit it steers; hold THRUST or BRAKE),
 drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
 

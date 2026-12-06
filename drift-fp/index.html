@@ -32,7 +32,8 @@ body.touch #bark{font-size:12px}
 #dname{font-family:Silkscreen;color:var(--y);font-size:13px;margin-bottom:6px}
 #dtext{font-size:17px;line-height:1.4;margin-bottom:10px;white-space:pre-line}
 .opt{display:block;width:100%;text-align:left;margin:5px 0;padding:7px 10px;background:#29366f;color:var(--w);border:2px solid #3b5dc9;font:inherit;font-size:15px;cursor:pointer}
-.opt:hover{background:#3b5dc9}
+.opt:hover,.opt.sel{background:#3b5dc9}
+.opt.sel{border-color:#ffcd75}
 #title,#end{inset:0;display:flex;align-items:center;justify-content:center;background:#1a1c2c99}
 #end{display:none}
 .box{padding:28px 30px;width:min(92vw,640px);max-height:94vh;overflow:auto}
@@ -63,7 +64,7 @@ body.cine #dname{display:inline-block;border:2px solid #566c86;background:#1a1c2
 body.cine #dtext{font-size:19px;text-shadow:0 2px 0 #000;margin:0 auto 12px;max-width:720px}
 body.cine #dopts{display:flex;flex-direction:column;align-items:center}
 body.cine .opt{width:auto;min-width:min(80vw,420px);text-align:center;background:#1a1c2cb0;border-color:#566c86;padding:4px 10px;margin:3px 0;font-size:14px}
-body.cine .opt:hover{background:#3b5dc9}
+body.cine .opt:hover,body.cine .opt.sel{background:#3b5dc9}
 body.touch #dlg{max-height:72vh;overflow:auto;bottom:8px;padding:10px}
 body.touch #dlg canvas{width:64px;height:64px}
 body.touch #dtext{font-size:15px}
@@ -122,6 +123,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <button class="btn alt" id="bFly">Jump to the cockpit</button>
   <button class="btn alt" id="bEva">Jump to the spacewalk</button>
   <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
+  <div class="ctl" id="pctl">Xbox controller: press A to create your drifter, X to jump to the cockpit, Y to the spacewalk. In game: LS move · RS look · RT fire · LT aim · A interact · B crouch · X reload · Y draw/holster · RB dodge · LS click sprint · View for third person.</div>
   <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
 </div></div>
 <div class="ui" id="create" style="pointer-events:auto"><div class="panel cbox">
@@ -504,9 +506,64 @@ function updHud(){let h='';
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
   $('hud').innerHTML=h;$('obj').textContent=objective();
-  $('keys').innerHTML=MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
+  $('keys').innerHTML=padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
+// ===== Xbox / standard gamepad =====
+// buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
+const PAD={on:false,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0,b:[],pb:[],held:{},mode:null,sprint:false,dsel:0,last:-9,rep:0};
+const dz=v=>{const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.8);};
+function rumble(ms,strong,weak){try{const g=navigator.getGamepads&&[...navigator.getGamepads()].find(g=>g&&g.connected);const va=g&&g.vibrationActuator;if(va&&va.playEffect)va.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak});}catch(e){}}
+addEventListener('gamepadconnected',e=>{PAD.on=true;PAD.last=TIME;toast('Controller connected: '+(e.gamepad.id.split('(')[0].trim()||'gamepad'),2);});
+addEventListener('gamepaddisconnected',()=>{padRelease();PAD.on=false;toast('Controller disconnected',1.5);});
+function padRelease(){for(const k in PAD.held)if(PAD.held[k])keys[k]=false;PAD.held={};if(PAD.ads){rDown=false;PAD.ads=false;}}
+// a pad button drives a key only when it changes, so the keyboard keeps working alongside it
+function padKey(k,v){if(!!PAD.held[k]!==v){keys[k]=v;PAD.held[k]=v;}}
+const pressed=i=>PAD.b[i]&&!PAD.pb[i];
+function padTap(sel){const el=$(sel);if(el&&el.offsetParent!==null)el.click();}
+function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const x of gs)if(x&&x.connected){g=x;break;}
+ if(!g){return;}
+ PAD.pb=PAD.b;PAD.b=g.buttons.map(b=>b.pressed||b.value>.5);
+ PAD.lx=dz(g.axes[0]||0);PAD.ly=dz(g.axes[1]||0);PAD.rx=dz(g.axes[2]||0);PAD.ry=dz(g.axes[3]||0);
+ PAD.lt=g.buttons[6]?g.buttons[6].value:0;PAD.rt=g.buttons[7]?g.buttons[7].value:0;
+ const any=PAD.b.some(Boolean)||PAD.lx||PAD.ly||PAD.rx||PAD.ry;if(any){PAD.last=TIME;if(!PAD.on){PAD.on=true;}}
+ const mode=DLG?'dlg':$('end').style.display==='flex'?'end':MODE;
+ if(mode!==PAD.mode){padRelease();PAD.mode=mode;PAD.sprint=false;PAD.dsel=0;}
+ const curve=v=>Math.sign(v)*v*v*.65+v*.35;   // fine control near the centre, fast at the edge
+ if(mode==='title'){if(pressed(0)||pressed(9))padTap('bStart');if(pressed(2))padTap('bFly');if(pressed(3))padTap('bEva');return;}
+ if(mode==='create'){if(pressed(0)||pressed(9))padTap('cGo');if(pressed(3))padTap('cRand');CRE.rot+=(PAD.rx+PAD.lx)*dt*2.6;return;}
+ if(mode==='end'){if(pressed(0))padTap('bAgain');if(pressed(1))padTap('bKeep');return;}
+ if(mode==='dlg'){const opts=[...document.querySelectorAll('#dopts .opt')];if(!opts.length)return;
+  let mv=pressed(12)?-1:pressed(13)?1:0;
+  if(!mv&&Math.abs(PAD.ly)>.6){PAD.rep-=dt;if(PAD.rep<=0){mv=Math.sign(PAD.ly);PAD.rep=.22;}}else if(Math.abs(PAD.ly)<.3)PAD.rep=0;
+  if(mv){PAD.dsel=(PAD.dsel+mv+opts.length)%opts.length;snd('blip');}
+  PAD.dsel=Math.min(PAD.dsel,opts.length-1);opts.forEach((o,i)=>o.classList.toggle('sel',i===PAD.dsel));
+  if(pressed(0)){const o=opts[PAD.dsel];PAD.dsel=0;o.click();}else if(pressed(1))close();return;}
+ if(mode==='walk'){
+  padKey('KeyW',PAD.ly<-.25);padKey('KeyS',PAD.ly>.25);padKey('KeyA',PAD.lx<-.25);padKey('KeyD',PAD.lx>.25);
+  if(pressed(10))PAD.sprint=!PAD.sprint;if(PAD.ly>-.3)PAD.sprint=false;padKey('ShiftLeft',PAD.sprint);
+  mdx+=curve(PAD.rx)*dt*1150;mdy+=curve(PAD.ry)*dt*520;
+  padKey('KeyJ',PAD.rt>.45);const ads=PAD.lt>.35;if(ads!==!!PAD.ads){rDown=ads;PAD.ads=ads;}
+  padKey('KeyR',!!PAD.b[2]);
+  if(pressed(1)&&P){keys.KeyC=!keys.KeyC;}
+  if((pressed(5)||pressed(4))&&P)P.dodgeReq=dodgeDir();
+  if(pressed(0)&&promptCB)promptCB();
+  if(pressed(3))toggleGun();
+  if(pressed(8)){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
+  return;}
+ if(mode==='fly'){
+  padKey('KeyW',PAD.rt>.15);padKey('KeyS',PAD.lt>.3);padKey('KeyA',!!PAD.b[4]);padKey('KeyD',!!PAD.b[5]);padKey('ShiftLeft',!!PAD.b[10]);
+  padKey('KeyJ',!!PAD.b[0]);
+  if(pressed(2)&&promptCB)promptCB();
+  if(pressed(3)||pressed(8)){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
+  return;}
+ if(mode==='eva'){
+  padKey('KeyW',PAD.ly<-.25);padKey('KeyS',PAD.ly>.25);padKey('KeyA',PAD.lx<-.25);padKey('KeyD',PAD.lx>.25);
+  padKey('Space',!!PAD.b[5]||PAD.rt>.4);padKey('KeyC',!!PAD.b[4]||PAD.lt>.4);
+  mdx+=curve(PAD.rx)*dt*900;mdy+=curve(PAD.ry)*dt*700;
+  if(pressed(0)&&promptCB)promptCB();
+  return;}}
+const padOn=()=>PAD.on&&TIME-PAD.last<20;
 let promptCB=null;
-function setPrompt(t,cb){promptCB=cb;if(!t){$('prompt').style.display='none';return;}$('prompt').innerHTML='<i>E</i> '+t;$('prompt').style.display='block';}
+function setPrompt(t,cb){promptCB=cb;if(!t){$('prompt').style.display='none';return;}$('prompt').innerHTML='<i>'+(padOn()?(MODE==='fly'?'X':'A'):'E')+'</i> '+t;$('prompt').style.display='block';}
 
 // ===== the player: look, origin, third-person view, character creator =====
 const ORIGINS={
@@ -549,7 +606,7 @@ function creatorView(){if(!CRE.drag)CRE.rot+=FDT*.35;const cx=CRE.x-2.05,cy=CRE.
 // ===== dialogue =====
 function portrait(spr){const c=$('dport'),x=c.getContext('2d'),im=x.createImageData(12,12),u=new Uint32Array(im.data.buffer);for(let i=0;i<144;i++){const v=spr.d[i];u[i]=v===255?RGBA[15]:RGBA[v>=16?v-16:v];}x.putImageData(im,0,0);}
 function say(who,text,opts){DLG={who,text,opts};freeMouse();$('dlg').style.display='flex';$('dname').textContent=who.name;$('dtext').textContent=text;portrait(who.spr);
-  const o=$('dopts');o.innerHTML='';opts.forEach((op,i)=>{const b=document.createElement('button');b.className='opt';b.textContent=(i+1)+'. '+op.t;b.onclick=()=>{snd('blip');op.act();};o.appendChild(b);});}
+  PAD.dsel=0;const o=$('dopts');o.innerHTML='';opts.forEach((op,i)=>{const b=document.createElement('button');b.className='opt';b.textContent=(i+1)+'. '+op.t;b.onclick=()=>{snd('blip');op.act();};o.appendChild(b);});}
 function close(){DLG=null;$('dlg').style.display='none';}
 const bye=t=>({t:t||'Leave.',act:close});
 const NPC=id=>NPCS.find(n=>n.id===id);
@@ -660,7 +717,7 @@ function updEnemies(dt){let alive=0;const CH=EYE-.2*P.cr;
  for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
   if(solid(b.x,b.y)||b.z<0||b.z>1||propHit(b.x,b.y,b.z)){burst(b.x-b.vx*.01,b.y-b.vy*.01,b.z,4,[3,4,12]);BOLTS.splice(i,1);continue;}
   const dd=Math.hypot(b.x-P.x,b.y-P.y);
-  if(dd<.27&&Math.abs(b.z-(CH-.2))<.38){BOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');P.shake=.18;P.hd=Math.atan2(b.sy-P.y,b.sx-P.x);P.hdT=.8;
+  if(dd<.27&&Math.abs(b.z-(CH-.2))<.38){BOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');P.shake=.18;rumble(220,.8,.4);P.hd=Math.atan2(b.sy-P.y,b.sx-P.x);P.hdT=.8;
    if(S.hp<=0){toast('You black out... and wake up in the hangar. The Unvoted have regrouped.',4);S.hp=S.maxHp;S.mag=12;S.res=Math.max(S.res,24);resetEnemies();goWalk(3.5,2.5,0);return true;}continue;}
   if(dd<.8&&!b.wz){b.wz=1;sfx('whiz',.7);}}
  return false;}
@@ -689,6 +746,7 @@ function updWalk(dt){
  if(P.dodgeReq){const [a,b]=P.dodgeReq;P.dodgeReq=null;if(P.dodgeCd<=0&&P.slide<=0){const c=Math.cos(P.a),sn=Math.sin(P.a);P.vx+=(c*a-sn*b)*5.2;P.vy+=(sn*a+c*b)*5.2;P.dodgeCd=.75;P.dodgeT=.22;sfx('dash');P.shake=Math.max(P.shake,.05);}}
  let f=fw>0?(run?3.4:S.armed?1.9:2.0):fw<0?-1.3:0,sd=st*1.6;if(f&&sd){f*=.78;sd*=.78;}
  const mul=(1-.45*P.cr)*(1-.4*P.ads);f*=mul;sd*=mul;
+ if(PAD.held.KeyW||PAD.held.KeyS)f*=Math.min(1,Math.abs(PAD.ly)*1.2);if(PAD.held.KeyA||PAD.held.KeyD)sd*=Math.min(1,Math.abs(PAD.lx)*1.2);
  const dvx=Math.cos(P.a)*f-Math.sin(P.a)*sd,dvy=Math.sin(P.a)*f+Math.cos(P.a)*sd;
  if(P.slide>0||P.dodgeT>0){const fr=Math.min(1,dt*(P.slide>0?1.3:3));P.vx-=P.vx*fr;P.vy-=P.vy*fr;}
  else{const k=(fw||st)?(run?3:7):8;P.vx+=(dvx-P.vx)*Math.min(1,dt*k);P.vy+=(dvy-P.vy)*Math.min(1,dt*k);}
@@ -731,7 +789,7 @@ function updWalk(dt){
  $('where').textContent='CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase();
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
-function shootWalk(){S.mag--;P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
+function shootWalk(){S.mag--;rumble(90,.25,.55);P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
  const kick=(3.2+Math.random()*1.2)*(1-.4*P.ads)*(1-.3*P.cr)*(S.origin==='guard'?.7:1);P.pitch+=kick;P.rk+=kick;P.ta+=(Math.random()-.5)*.012;
  P.bloom=Math.min(.045,P.bloom+.011);sfx('gun');
  // true 3D hitscan: the shot leaves the crosshair (plus spread) and is tested against walls, floor, cover and bodies
@@ -746,7 +804,7 @@ function shootWalk(){S.mag--;P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake
  const ix=CX+dx*tEnd,iy=CY+dy*tEnd,iz=zAt(tEnd);P.tr={x:ix,y:iy,z:iz};
  if(kind==='enemy'){const e=who,head=iz>.62;e.hp-=head?85:34;e.flash=.08;e.stag=head?.4:.22;e.kvx=dx*(head?1.8:1.1);e.kvy=dy*(head?1.8:1.1);
   burst(ix-dx*.05,iy-dy*.05,iz,head?10:6,[2,3,12]);goHostile();P.hm=.18;P.hmh=head;P.hmk=false;
-  if(e.hp<=0){e.dead=true;e.kvx=dx*2.6;e.kvy=dy*2.6;P.hmk=true;sfx('kill');LOOT.push({x:e.x+dx*.5,y:e.y+dy*.5,n:6});}
+  if(e.hp<=0){rumble(160,.5,.3);e.dead=true;e.kvx=dx*2.6;e.kvy=dy*2.6;P.hmk=true;sfx('kill');LOOT.push({x:e.x+dx*.5,y:e.y+dy*.5,n:6});}
   else{sfx(head?'head':'hitb');if(e.st==='fight'&&Math.random()<.5){e.st='cover';e.t=1+Math.random();pickSpot(e,false);}}}
  else if(kind==='npc')toast(who.name.split(',')[0]+': "Watch where you point that!"',2);
  else{burst(ix-dx*.02,iy-dy*.02,iz,6,[12,4,13]);DECALS.push({x:ix-dx*.015,y:iy-dy*.015,z:iz});if(DECALS.length>60)DECALS.shift();if(Math.random()<.4)sfx('ric',.6);}
@@ -985,9 +1043,10 @@ function spawnRaiders(){S.f.raiders=1;RAIDERS=[];for(let i=0;i<3;i++){const p=ad
 function boom(p,n,cs){for(let i=0;i<n;i++)PARTS.push({p:p.slice(),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),10+Math.random()*40),l:.4+Math.random()*.8,c:cs[i%cs.length]});}
 function updFly(dt){
 if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
+ if(PAD.mode==='fly'){yawB(CAM,(PAD.lx+PAD.rx*.5)*1.6*dt);pitchB(CAM,(PAD.ly+PAD.ry*.5)*1.4*dt);}
  yawB(CAM,mdx*.0022+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.2*dt);pitchB(CAM,mdy*.0022+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.2*dt);
  rollB(CAM,((keys.KeyD?1:0)-(keys.KeyA?1:0))*1.6*dt);
- SHIP.yr=clamp(mdx*.0022/Math.max(dt,.001)+(TOUCH?JOY.x*1.5:0)+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.2,-3,3);
+ SHIP.yr=clamp(mdx*.0022/Math.max(dt,.001)+(TOUCH?JOY.x*1.5:0)+(PAD.mode==='fly'?PAD.lx*1.6:0)+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.2,-3,3);
  const thr=keys.KeyW?1:keys.KeyS?-.35:0,max=(keys.ShiftLeft?170:110);
  const tgt=thr>0?mul(CAM.f,max):thr<0?mul(CAM.f,-20):mul(SHIP.v,.985);
  SHIP.v=add(SHIP.v,mul(sub(tgt,SHIP.v),Math.min(1,dt*(thr?0.9:.3))));
@@ -1009,8 +1068,8 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
   if(R.cd<=0&&d<520&&dot(m.f,norm(to))>.95){R.cd=.9+Math.random()*.6;snd('laser');SBOLTS.push({p:add(m.pos,mul(m.f,6)),v:mul(norm(add(to,mul(SHIP.v,d/300))),300),l:2.5});}}
  for(let i=SBOLTS.length-1;i>=0;i--){const b=SBOLTS[i];b.p=add(b.p,mul(b.v,dt));b.l-=dt;if(b.l<=0){SBOLTS.splice(i,1);continue;}
   if(b.mine){for(let j=RAIDERS.length-1;j>=0;j--){const R=RAIDERS[j];if(len(sub(b.p,R.m.pos))<10){SBOLTS.splice(i,1);R.hp--;boom(b.p,6,[4,12]);snd('hit');
-    if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');RAIDERS.splice(j,1);if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
-  else if(len(sub(b.p,CAM.p))<7){SBOLTS.splice(i,1);S.shield--;hurtFlash();snd('hurt');
+    if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');rumble(300,.6,.6);RAIDERS.splice(j,1);if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
+  else if(len(sub(b.p,CAM.p))<7){SBOLTS.splice(i,1);S.shield--;hurtFlash();snd('hurt');rumble(250,.9,.5);
    if(S.shield<=0){toast('Your skiff is crippled. A Guard tug tows you home.',4);S.shield=10;RAIDERS=[];S.f.raiders=0;SBOLTS=[];goWalk(3.5,2.5,0);return;}}}
  for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dt));p.l-=dt;if(p.l<=0)PARTS.splice(i,1);}
  const dD=len(sub(DOCK_PT,CAM.p)),spd=len(SHIP.v);
@@ -1143,7 +1202,7 @@ $('bStart').onclick=()=>openCreator();$('cGo').onclick=()=>{snd('blip');finishCr
 $('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
 CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
 let last=performance.now();
-function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;
+function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);
  document.body.classList.toggle('cine',MODE==='walk'&&DT>.3);
  {const am=$('ammo'),at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';if(am._t!==at){am._t=at;am.innerHTML=at;}}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
