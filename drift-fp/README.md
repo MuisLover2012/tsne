@@ -10,7 +10,7 @@ open `index.html`.
 - **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
   A log terminal there reveals who sabotaged the courier.
 - **Cockpit flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
- ​ turn-and-thrust flight with a cockpit frame, radar and objective markers.
+  Turn-and-thrust flight with a cockpit frame, radar and objective markers.
   The scene has the station, traffic, huge ark ships in the distance, and a raider dogfight.
 - **Spacewalk:** a first-person EVA through a helmet visor, with thrusters on six axes, an O2 limit,
   a solid hull and drifting debris.
