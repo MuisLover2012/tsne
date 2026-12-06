@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Long Drift: First Person</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--d:#1a1c2c;--p:#333c57;--s:#94b0c2;--w:#f4f4f4;--y:#ffcd75;--r:#b13e53;--g:#a7f070;--c:#73eff7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pixelify Sans',monospace;overflow:hidden;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#c{image-rendering:pixelated;display:block;cursor:crosshair}
+.ui{position:fixed;pointer-events:none;text-shadow:2px 2px 0 #1a1c2c}
+#obj{top:12px;left:50%;transform:translateX(-50%);color:var(--y);font-family:Silkscreen;font-size:13px;text-align:center;width:min(70vw,640px);line-height:1.4}
+#hud{top:12px;left:14px;font-family:Silkscreen;font-size:12px;color:var(--s);line-height:1.7}
+#hud b{color:var(--w);font-weight:400}
+#prompt{bottom:24%;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:13px;background:#1a1c2ce6;border:2px solid #566c86;padding:6px 12px;display:none;white-space:nowrap}
+#prompt i{color:var(--y);font-style:normal}
+#toast{top:22%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;width:min(90vw,620px);display:none;line-height:1.35}
+#tag{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
+#where{bottom:10px;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
+#keys{bottom:10px;right:14px;font-family:Silkscreen;font-size:10px;color:#566c86;text-align:right;line-height:1.6}
+#hit{position:fixed;inset:0;background:#b13e53;opacity:0;pointer-events:none}
+.panel{position:fixed;background:#1a1c2cf2;border:3px solid #566c86;box-shadow:0 0 0 3px #1a1c2c}
+#dlg{left:50%;bottom:22px;transform:translateX(-50%);width:min(94vw,760px);padding:14px;display:none;gap:16px}
+#dlg canvas{width:96px;height:96px;flex:none;background:#333c57;image-rendering:pixelated;border:2px solid #566c86}
+#dname{font-family:Silkscreen;color:var(--y);font-size:13px;margin-bottom:6px}
+#dtext{font-size:17px;line-height:1.4;margin-bottom:10px;white-space:pre-line}
+.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:7px 10px;background:#29366f;color:var(--w);border:2px solid #3b5dc9;font:inherit;font-size:15px;cursor:pointer}
+.opt:hover{background:#3b5dc9}
+#title,#end{inset:0;display:flex;align-items:center;justify-content:center;background:#1a1c2c99}
+#end{display:none}
+.box{padding:28px 30px;width:min(92vw,640px)}
+h1{font-family:Silkscreen;color:var(--y);font-size:34px;margin:0 0 8px;text-shadow:3px 3px 0 #b13e53;letter-spacing:1px}
+h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
+.btn{font-family:Silkscreen;font-size:13px;padding:10px 14px;margin:8px 8px 0 0;background:#b13e53;color:var(--w);border:0;box-shadow:0 4px 0 #5d275d;cursor:pointer}
+.btn.alt{background:#3b5dc9;box-shadow:0 4px 0 #29366f}
+.small{color:var(--s);font-size:15px;line-height:1.5;margin:0 0 10px}
+.ctl{font-family:Silkscreen;font-size:11px;color:var(--s);line-height:1.8;margin-top:14px}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="hit"></div>
+<div class="ui" id="hud"></div>
+<div class="ui" id="obj"></div>
+<div class="ui" id="prompt"></div>
+<div class="ui" id="toast"></div>
+<div class="ui" id="tag"></div>
+<div class="ui" id="where"></div>
+<div class="ui" id="keys"></div>
+<div class="panel" id="dlg"><canvas id="dport" width="12" height="12"></canvas><div style="flex:1"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div></div>
+<div class="ui" id="title" style="pointer-events:auto"><div class="panel box" style="position:relative">
+  <h1>THE LONG DRIFT</h1>
+  <p class="small">First-person prototype. Year 412 of the Drift. Earth is ash, and there are no stars or planets nearby. Three billion people live on forty thousand ships, but only forty of those ships have a seat on the Fleet Council.</p>
+  <p class="small">The council votes on the Ration Accord in six hours, and a courier carrying eleven ships' ballots has gone dark.</p>
+  <button class="btn" id="bStart">Begin on Concord Spire</button>
+  <button class="btn alt" id="bFly">Jump to the cockpit</button>
+  <button class="btn alt" id="bEva">Jump to the spacewalk</button>
+  <div class="ctl">Click to capture the mouse · Mouse look · WASD move · Click / Space fire · E interact<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
+</div></div>
+<div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
+  <h2 id="endT"></h2><p class="small" id="endB"></p>
+  <p class="small" style="color:#566c86">That's the end of this prototype's story.</p>
+  <button class="btn" id="bAgain">Play again</button><button class="btn alt" id="bKeep">Keep exploring</button>
+</div></div>
+<script>
+'use strict';
+// ===== core: low-res buffer, palette, dithering =====
+const W=320,H=180;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+cv.width=W;cv.height=H;
+const IMG=ctx.createImageData(W,H),U32=new Uint32Array(IMG.data.buffer),FB=new Uint8Array(W*H);
+const PAL=['1a1c2c','5d275d','b13e53','ef7d57','ffcd75','a7f070','38b764','257179','29366f','3b5dc9','41a6f6','73eff7','f4f4f4','94b0c2','566c86','333c57'];
+const RGBA=PAL.map(h=>{const n=parseInt(h,16);return (0xff000000|((n&255)<<16)|(n&0xff00)|((n>>16)&255))>>>0;});
+// each colour's darker neighbour, for fog and shading ramps
+const NEXT=[0,0,1,2,3,6,7,0,0,8,9,10,13,14,15,0];
+const DK=[];for(let l=0;l<6;l++){DK[l]=new Uint8Array(16);for(let c=0;c<16;c++){let k=c;for(let i=0;i<l;i++)k=NEXT[k];DK[l][c]=k;}}
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
+// colours >=16 are emissive (colour-16): they barely fade with distance
+function shade(c,s,x,y){if(c>=16){c-=16;s*=0.3;}let l=(s+BAY[((y&3)<<2)|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;return DK[l][c];}
+function present(){for(let i=0;i<W*H;i++)U32[i]=RGBA[FB[i]];ctx.putImageData(IMG,0,0);}
+let SCALE=1;
+function resize(){SCALE=Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));if(innerWidth/W<1||innerHeight/H<1)SCALE=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const $=id=>document.getElementById(id);
+
+// ===== audio =====
+let AC;
+function snd(k){try{AC=AC||new AudioContext();const P={shot:['square',520,110,.12,.07],laser:['sawtooth',1100,240,.14,.04],hit:['square',160,60,.16,.08],boom:['sawtooth',140,30,.5,.12],blip:['triangle',660,880,.08,.05],hurt:['square',90,40,.25,.1],door:['triangle',220,330,.2,.04]}[k];
+const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=P[0];o.frequency.setValueAtTime(P[1],t);o.frequency.exponentialRampToValueAtTime(P[2],t+P[3]);g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[3]);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+P[3]);}catch(e){}}
+
+// ===== sprites =====
+const PT=[
+"....kkkk....",
+"...k2222k...",
+"..k222222k..",
+"..k221122k..",
+"..k1e11e1k..",
+"..k111111k..",
+"...k1111k...",
+"....k11k....",
+"..kk3333kk..",
+".k33355333k.",
+"k3333553333k",
+"k3k333333k3k",
+"k3k333333k3k",
+"k1k333333k1k",
+"kkk444444kkk",
+"..k444444k..",
+"..k44kk44k..",
+"..k44kk44k..",
+"..k44kk44k..",
+"..k44kk44k..",
+"..k00kk00k..",
+"..kkk..kkk.."];
+function person(o){const w=12,h=PT.length,d=new Uint8Array(w*h).fill(255);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ch=PT[y][x];let c=255;
+    if(ch==='k'||ch==='e')c=0;else if(ch==='1')c=o.skin;else if(ch==='2')c=o.hair;else if(ch==='3')c=o.suit;else if(ch==='4')c=o.dark;else if(ch==='5')c=o.acc;else if(ch==='0')c=15;
+    if(o.helmet!==undefined&&y<=7){if(ch==='2')c=o.helmet;else if(ch==='1'||ch==='e')c=o.visor;}
+    d[y*w+x]=c;}
+  return{w,h,d};}
+function grid(rows,map){const w=rows[0].length,h=rows.length,d=new Uint8Array(w*h).fill(255);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const m=map[rows[y][x]];if(m!==undefined)d[y*w+x]=m;}return{w,h,d};}
+const GUN=grid([
+"......kkkk......",
+".....k9339k.....",
+".....k9999k.....",
+".....k9bb9k.....",
+"....kk9999kk....",
+"....k888888k....",
+"...kk888888kk...",
+"..k11k8888k11k..",
+".k1111k88k1111k.",
+".k11111kk11111k.",
+"k11111111111111k",
+"k11111111111111k"],{k:0,'9':14,'3':19,b:27,'8':15,'1':13});
+const BOLT={w:3,h:3,d:new Uint8Array([255,19,255,19,20,19,255,19,255])};
+
+// ===== station map (raycaster) =====
+function mk(fn){const t=new Uint8Array(256);for(let y=0;y<16;y++)for(let x=0;x<16;x++)t[y*16+x]=fn(x,y);return t;}
+const panel=(x,y)=>{if(x===0||y===0)return 15;if(x===15||y===15)return 0;if(x===1||y===1)return 13;if((x===3||x===12)&&(y===3||y===12))return 12;if(y>=7&&y<=8&&x>=4&&x<=11)return 15;return 14;};
+const WTEX={
+ '#':mk(panel),
+ 'C':mk((x,y)=>{if(x>=4&&x<=11&&y>=1&&y<=13){if(x===4||x===11||y===13)return 1;if(Math.abs(x-7.5)+Math.abs(y-7)<3)return 20;return 2;}return panel(x,y);}),
+ 'D':mk((x,y)=>{if(x===0||x===15)return 15;if(y>=6&&y<=9)return((x+y)&2)?4:0;if(y===3&&(x===7||x===8))return 21;if(x===7||x===8)return 14;return 13;}),
+ 'H':mk((x,y)=>{if(x<=1||x>=14||y<=1)return 15;const r=Math.hypot(x-7.5,y-6.5);if(r<3)return 27;if(r<4.2)return 14;if(y>=11&&y<=12)return((x+y)&2)?4:0;return 13;}),
+ 'T':mk((x,y)=>{if(x>=3&&x<=12&&y>=3&&y<=9){if(x===3||x===12||y===3||y===9)return 15;return((y&1)&&((x*7+y*3)%5)<3)?27:23;}if(y>=11&&y<=12&&x>=3&&x<=12)return(x&1)?13:14;return panel(x,y);}),
+ 'X':mk((x,y)=>{if(x===0||y===0||x===15||y===15)return 1;if(x===1||y===1||x===14||y===14)return 2;if(x===y||x===15-y)return 2;return 3;}),
+ 'W':mk((x,y)=>{if(x<2||x>13||y<3||y>12)return(x===0||y===0)?15:14;return 255;}),
+};
+const FT=[
+ mk((x,y)=>(x%4===0||y%4===0)?0:((x+y)%7===0?14:15)),
+ mk((x,y)=>(x===0||y===0)?8:(((x+y)%4===0&&(x-y+16)%4===0)?2:1)),
+ mk((x,y)=>(x===7||x===8)?4:(x===0||y===0)?15:14)];
+const CEIL=mk((x,y)=>{if(x>=7&&x<=8&&y>=4&&y<=11)return 28;if(x>=6&&x<=9&&y>=3&&y<=12)return 14;return(x===0||y===0)?0:15;});
+// the void outside the windows: every light is a ship
+const SKY=new Uint8Array(512*180);
+(function(){seed=31;for(let y=0;y<180;y++)for(let x=0;x<512;x++){const band=Math.exp(-Math.pow((y-90+Math.sin(x/81)*14)/22,2));SKY[y*512+x]=(rnd()<band*0.35)?((rnd()<.5)?8:15):0;}
+ for(let i=0;i<14;i++){const sx=rnd()*512|0,sy=40+rnd()*100|0,w=14+rnd()*50|0,h=2+rnd()*5|0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=(sx+x)%512;SKY[(sy+y)*512+X]=(y===0)?14:15;if(y===1&&x%4===1)SKY[(sy+y)*512+X]=rnd()<.6?4:11;}}
+ for(let i=0;i<300;i++){const x=rnd()*512|0,y=rnd()*180|0;SKY[y*512+x]=[12,11,4,3,13,10][rnd()*6|0];}})();
+
+const MW=28,MH=17;const MAP=[];for(let y=0;y<MH;y++)MAP.push(Array(MW).fill('#'));
+const FLR=new Uint8Array(MW*MH);
+function carve(x0,y0,w,h,f){for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){MAP[y][x]='.';FLR[y*MW+x]=f;}}
+carve(1,1,6,4,2);carve(8,2,9,3,0);carve(18,1,9,7,1);carve(1,6,16,10,0);
+for(let x=8;x<=16;x++)MAP[1][x]='W';
+for(let x=18;x<=26;x++)MAP[0][x]='C';
+for(let y=2;y<=6;y++)MAP[y][27]='W';
+MAP[3][7]='D';MAP[3][17]='D';MAP[5][12]='D';MAP[2][0]='H';MAP[3][0]='H';MAP[14][0]='T';MAP[1][6]='X';
+for(const [x,y] of [[4,8],[5,8],[9,10],[13,8],[13,9],[4,12],[10,13],[14,13],[16,6],[1,15]])MAP[y][x]='X';
+const DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};
+function region(x,y){if(y<=4&&x<=7)return'Hangar bay';if(y<=4&&x<=17)return'Observation walk';if(x>=17&&y<=7)return'Council chamber';return'South maintenance';}
+
+// ===== state =====
+let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
+const ZB=new Float32Array(W);
+const keys={};let mdx=0,mdy=0,mouseDown=false;
+function newState(){return{hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
+const NPCS=[
+ {id:'dov',name:'Dov Reyes, hangar tech',x:2.5,y:4.2,spr:person({skin:3,hair:0,suit:3,dark:15,acc:4})},
+ {id:'pilgrim',name:'A pilgrim at the glass',x:12.5,y:2.35,spr:person({skin:4,hair:13,suit:13,dark:14,acc:12})},
+ {id:'hale',name:'Speaker Aurel Hale',x:22.5,y:1.7,spr:person({skin:4,hair:12,suit:12,dark:13,acc:4})},
+ {id:'sela',name:'Sela Orun, Ark Meridian',x:19.3,y:5,spr:person({skin:3,hair:1,suit:6,dark:7,acc:5})},
+ {id:'kett',name:'Kett Varo, Salvage Union',x:25.6,y:5,spr:person({skin:4,hair:2,suit:3,dark:1,acc:4})},
+ {id:'ines',name:'Cmdr Ines Halvard, Concord Guard',x:22.5,y:6.6,spr:person({skin:3,hair:15,suit:9,dark:8,acc:10})}];
+const ESPR=person({skin:3,hair:2,suit:2,dark:1,acc:4,helmet:15,visor:3});
+const ASH={id:'ash',name:'Ash, Unvoted cell',spr:ESPR};
+let ENEMIES=[],BOLTS=[],HOSTILE=false,warnT=0,warned=false;
+function resetEnemies(){ENEMIES=[[6.5,9.5],[10.5,12.5],[14.5,10.5],[3.5,14.5],[8.5,7.5]].map(([x,y])=>({x,y,hx:x,hy:y,hp:3,cd:1+Math.random(),dead:false,flash:0,rect:null,strafe:Math.random()*6}));BOLTS=[];HOSTILE=false;warnT=0;}
+
+// ===== UI helpers =====
+let toastT=0;
+function toast(t,d=3){$('toast').innerHTML=t;$('toast').style.display='block';toastT=d;}
+function hurtFlash(){$('hit').style.opacity=.35;}
+function freeMouse(){if(document.pointerLockElement)document.exitPointerLock();}
+function objective(){const f=S.f;
+  if(!f.job)return'Find Speaker Hale in the council chamber, east along the observation walk.';
+  if(!f.core){if(MODE==='eva')return'Reach the green hatch on the courier and take the ballot core.';
+    if(MODE==='fly')return(RAIDERS.length?'Raiders! Shoot them down.':'Fly to the courier Quiet Vote (follow the marker). Stop close and press E to spacewalk.');
+    return'Board your skiff: the round hatch on the hangar\'s west wall.';}
+  if(f.ended)return'Story complete. Wander as you like.';
+  if(MODE==='eva')return'You have the ballot core. Get back to your skiff.';
+  if(MODE==='fly')return'Return to Concord Spire and dock at the green hangar mouth.';
+  return'Bring the ballot core to the council. Hale, Sela and Kett all want it.';}
+function updHud(){let h='';
+  if(MODE==='walk')h=`HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
+  else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
+  else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
+  $('hud').innerHTML=h;$('obj').textContent=objective();
+  $('keys').innerHTML=MODE==='walk'?'WASD move · mouse look · click fire · E interact · shift run':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
+let promptCB=null;
+function setPrompt(t,cb){promptCB=cb;if(!t){$('prompt').style.display='none';return;}$('prompt').innerHTML='<i>E</i> '+t;$('prompt').style.display='block';}
+
+// ===== dialogue =====
+function portrait(spr){const c=$('dport'),x=c.getContext('2d'),im=x.createImageData(12,12),u=new Uint32Array(im.data.buffer);for(let i=0;i<144;i++){const v=spr.d[i];u[i]=v===255?RGBA[15]:RGBA[v>=16?v-16:v];}x.putImageData(im,0,0);}
+function say(who,text,opts){DLG={who,text,opts};freeMouse();$('dlg').style.display='flex';$('dname').textContent=who.name;$('dtext').textContent=text;portrait(who.spr);
+  const o=$('dopts');o.innerHTML='';opts.forEach((op,i)=>{const b=document.createElement('button');b.className='opt';b.textContent=(i+1)+'. '+op.t;b.onclick=()=>{snd('blip');op.act();};o.appendChild(b);});}
+function close(){DLG=null;$('dlg').style.display='none';}
+const bye=t=>({t:t||'Leave.',act:close});
+const NPC=id=>NPCS.find(n=>n.id===id);
+function talk(id){const f=S.f,n=id==='ash'?ASH:NPC(id);
+ if(id==='dov')return say(n,'Skiff\'s fuelled and the cockpit\'s warm. The hatch is the round one on the west wall: walk up and press E. Out there it\'s black all the way down. Every light you see is a ship.',[
+  {t:'How many ships are out there?',act:()=>say(n,'Nobody\'s counted since the Census Riots. Forty thousand hulls, give or take, and three billion people. Forty of those ships get a seat in the council chamber. The rest get told how the vote went.',[bye('Thanks, Dov.')])},bye()]);
+ if(id==='pilgrim')return say(n,'Three billion of us, and not one sun. My grandmother said Earth\'s sky was blue in the daytime. I can\'t even picture a daytime.',[bye('...')]);
+ if(id==='hale'){
+  if(!f.job)return say(n,'You\'re the drifter Dov vouched for. Good. In six hours forty delegates vote on the Ration Accord: who gets water, air and parts for the next ten years.',[
+   {t:'Go on.',act:()=>say(n,'The courier Quiet Vote was carrying sealed ballots from eleven ships that have no delegate of their own. It went dark two hours out. Bring me its ballot core. Unopened.',[
+     {t:'I\'ll get it.',act:takeJob},
+     {t:'Why not send the Guard?',act:()=>say(n,'Because the Guard has a delegate in this room. So do the Union and the Ark. You don\'t, which makes you the only honest courier left on the Spire.',[{t:'I\'ll get it.',act:takeJob},bye('I\'ll think about it.')])}])},bye()]);
+  if(!f.core)return say(n,'The Quiet Vote is out past the ring. Your skiff will mark her for you. Six hours, drifter.',[bye()]);
+  if(f.ended)return say(n,'We have nothing more to discuss.',[bye()]);
+  const o=[{t:'Hand over the core.',act:()=>end('hale')}];
+  if(f.logs)o.push({t:'The maintenance log says your office switched off the courier\'s beacon.',act:()=>say(n,'...Keep your voice down. Do you know what the Accord would cost us without those eleven votes? Name a price.',[
+    {t:'No. I\'ll open it in front of the council.',act:()=>end('expose')},{t:'Six hundred credits, and the log disappears.',act:()=>end('bribe')}])});
+  o.push(bye('Not yet.'));
+  return say(n,'You have the core. Give it to me, and the Accord passes as written.',o);}
+ if(id==='sela'){const o=[{t:'What do you know about the courier?',act:()=>{f.hint=1;say(n,'The night it left, Hale\'s aides were down in south maintenance, by the old beacon relay. There\'s a log terminal on the west wall down there. The Unvoted squat in that bay now; you may have to talk your way past them, or not.',[bye('Thanks.')]);}}];
+  if(f.core&&!f.ended)o.unshift({t:'Give the core to Sela, to be opened in front of everyone.',act:()=>end('sela')});
+  o.push(bye());
+  return say(n,'The Ark Meridian grows food for nine ships, and the Accord cuts our water by a third. Funny how the Speaker\'s own ship loses nothing.',o);}
+ if(id==='kett'){const o=[];if(f.core&&!f.ended)o.push({t:'Sell the core to the Union. (+400 cr)',act:()=>end('kett')});o.push(bye());
+  return say(n,'Salvage Union. We cut dead ships open so the living ones keep breathing. Whoever holds that ballot core decides the Accord, and the Union would like that to be us. Four hundred credits says it is.',o);}
+ if(id==='ines'){
+  if(f.maintClear&&!f.inesReward)return say(n,'You cleared the south bay. The Guard pays its debts: take this plating.',[{t:'Thanks. (+2 max health)',act:()=>{f.inesReward=1;S.maxHp+=2;S.hp=S.maxHp;toast('Max health +2');close();}}]);
+  return say(n,'The Unvoted, people from ships with no seat here, have dug into south maintenance. They shot one of my guards yesterday. Clear the bay and the Guard owes you.',[
+   {t:'Who are the Unvoted, really?',act:()=>say(n,'Thirty-nine thousand ships with no say in what we decide in this room. I\'d be angry too. That doesn\'t make shooting my people legal.',[bye()])},bye()]);}
+ if(id==='ash'){
+  if(f.truce)return say(n,'Read your log, Spire-dweller. Then remember who the council really serves.',[bye()]);
+  return say(n,'That\'s far enough. This bay belongs to the ships that don\'t get a vote. Who sent you, the Guard?',[
+   {t:'Nobody. I need the log terminal by the west wall.',act:()=>{f.truce=1;HOSTILE=false;say(n,'...The log. Ha. Go on, read it. Maybe you\'ll see what the council does with our ballots. Touch nothing else.',[bye('Understood.')]);}},
+   {t:'Leave the Spire, or the Guard will make you.',act:()=>{close();goHostile();}}]);}
+ if(id==='term'){f.logs=1;return say({name:'Maintenance terminal',spr:portraitTerm},'MAINTENANCE LOG / CYCLE 412.88\n> Beacon relay access: SPEAKER\'S OFFICE (aide override)\n> Courier QUIET VOTE nav beacon: DISABLED REMOTELY\n> Burst transmission on raider band 7: COURIER COURSE',[bye('Copy the log and step back.')]);}
+}
+const portraitTerm=grid(["kkkkkkkkkkkk","k3333333333k","k3bb3b3bb33k","k3333333333k","k3b3bbb3b33k","k3333333333k","k3bbb3b3bb3k","k3333333333k","kkkkkkkkkkkk","....k99k....","..kkk99kkk..","..k999999k.."],{k:0,'3':7,b:11,'9':14});
+function takeJob(){S.f.job=1;close();toast('New job: recover the ballot core from the courier Quiet Vote');snd('blip');}
+const ENDS={
+ hale:['The Accord passes','You hand the core to Speaker Hale. The seals are never broken. The Ration Accord passes 31 to 9, and eleven ships that trusted the courier lose a third of their water. Hale thanks you in front of the whole council. Nobody else does.'],
+ expose:['The Speaker falls','You break the seals in front of forty delegates and read the maintenance log aloud. All eleven ballots were a "no". The Accord fails, Hale loses the chair, and somewhere in the dark eleven ships keep their water. You have made one powerful enemy and eleven friends you will never meet.'],
+ bribe:['Quietly paid','The Speaker\'s credit chit is very generous (+600 cr). The Accord passes, and the log is quietly deleted. You are now the kind of person Aurel Hale calls again.'],
+ sela:['The gardens remember','Sela Orun opens the core before the council. The Accord fails by two votes. The Ark Meridian names you a friend of the gardens, and the Speaker never forgets your face.'],
+ kett:['Sold to the Union','Kett pays in full (+400 cr) and the core vanishes into a Union hold. Three days later the Accord is rewritten with the Union\'s name on every salvage clause. Nobody asks where the ballots went.']};
+function end(k){close();S.f.ended=k;if(k==='bribe')S.cr+=600;if(k==='kett')S.cr+=400;$('endT').textContent=ENDS[k][0];$('endB').textContent=ENDS[k][1];$('end').style.display='flex';freeMouse();}
+$('bAgain').onclick=()=>location.reload();
+$('bKeep').onclick=()=>{$('end').style.display='none';};
+
+// ===== walking (raycaster) =====
+function solid(x,y){if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y|0][x|0];if(t==='.')return false;if(t==='D')return DOORS[(y|0)*MW+(x|0)].open<.85;return true;}
+function blocked(x,y,r){return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r);}
+function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.1);for(let i=1;i<n;i++){const t=i/n;if(solid(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
+function goWalk(x,y,a){MODE='walk';P={x,y,a,pitch:0,bob:0,fire:0,cd:0};S.hp=Math.max(S.hp,1);setPrompt(null);}
+function goHostile(){if(HOSTILE)return;HOSTILE=true;S.f.truce=0;toast('The Unvoted open fire!',2);}
+function updWalk(dt){
+ P.a+=mdx*.0025+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*2.2*dt;
+ P.pitch=clamp(P.pitch-mdy*.3+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*90*dt,-55,55);
+ const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ const sp=(keys.ShiftLeft||keys.ShiftRight)?4:2.6;
+ let mx=Math.cos(P.a)*fw-Math.sin(P.a)*st,my=Math.sin(P.a)*fw+Math.cos(P.a)*st;const m=Math.hypot(mx,my);
+ if(m>0){mx/=m;my/=m;const nx=P.x+mx*sp*dt,ny=P.y+my*sp*dt;if(!blocked(nx,P.y,.22)&&!hitNpc(nx,P.y))P.x=nx;if(!blocked(P.x,ny,.22)&&!hitNpc(P.x,ny))P.y=ny;P.bob+=dt*sp*3;}
+ for(const k in DOORS){const d=DOORS[k],near=Math.hypot(P.x-d.x-.5,P.y-d.y-.5)<1.9;const was=d.open;d.open=clamp(d.open+(near?2.5:-2.5)*dt,0,1);if(was===0&&d.open>0)snd('door');}
+ P.cd-=dt;P.fire-=dt;
+ if((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ){if(P.cd<=0)shootWalk();}
+ // enemies
+ let alive=0;
+ for(const e of ENEMIES){if(e.dead)continue;alive++;e.flash-=dt;
+  const d=Math.hypot(P.x-e.x,P.y-e.y),see=d<10&&los(e.x,e.y,P.x,P.y);
+  if(!HOSTILE&&!S.f.truce&&see&&d<3.2){warnT+=dt;if(!warned){warned=true;toast('Unvoted: "That\'s far enough, Spire-dweller. Talk, or turn around."',3.5);}if(warnT>4)goHostile();}
+  if(HOSTILE&&see){e.cd-=dt;if(e.cd<=0){e.cd=1.1+Math.random()*.7;const sp2=(Math.random()-.5)*.25,an=Math.atan2(P.y-e.y,P.x-e.x)+sp2;BOLTS.push({x:e.x,y:e.y,vx:Math.cos(an)*6,vy:Math.sin(an)*6});snd('laser');}
+   e.strafe+=dt;const tx=d>3.5?(P.x-e.x)/d:0,ty=d>3.5?(P.y-e.y)/d:0,sx=-(P.y-e.y)/d*Math.sin(e.strafe*1.3),sy=(P.x-e.x)/d*Math.sin(e.strafe*1.3);
+   const nx=e.x+(tx+sx*.6)*1.3*dt,ny=e.y+(ty+sy*.6)*1.3*dt;if(!blocked(nx,e.y,.25))e.x=nx;if(!blocked(e.x,ny,.25))e.y=ny;}}
+ if(!alive&&!S.f.maintClear){S.f.maintClear=1;toast('South maintenance is clear. Commander Halvard will want to hear.');}
+ for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(solid(b.x,b.y)){BOLTS.splice(i,1);continue;}
+  if(Math.hypot(b.x-P.x,b.y-P.y)<.3){BOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');if(S.hp<=0){toast('You black out... and wake up in the hangar. The Unvoted have regrouped.',4);S.hp=S.maxHp;resetEnemies();goWalk(3.5,2.5,0);return;}}}
+ // interaction
+ let best=null,bd=1.7;
+ const near=NPCS.slice();
+ for(const e of ENEMIES)if(!e.dead&&!HOSTILE)near.push({id:'ash',x:e.x,y:e.y,name:'Unvoted'});
+ for(const n of near){const dx=n.x-P.x,dy=n.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.55){bd=d;best=n;}}
+ if(best){const nm=best.id==='ash'?'Talk to the Unvoted':'Talk to '+NPC(best.id).name.split(',')[0];setPrompt(nm,()=>talk(best.id));}
+ else{const tx=(P.x+Math.cos(P.a)*.9)|0,ty=(P.y+Math.sin(P.a)*.9)|0,t=MAP[ty]&&MAP[ty][tx];
+  if(t==='H')setPrompt(S.f.job?'Climb into your skiff':'Climb into your skiff (no job yet)',()=>goFly('station'));
+  else if(t==='T')setPrompt('Read the maintenance terminal',()=>talk('term'));
+  else if(t==='W')setPrompt('Look out at the fleet',()=>toast('Black in every direction, and thousands of lights. Each one is a ship full of people.',3.5));
+  else setPrompt(null);}
+ $('where').textContent='CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase();
+}
+function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
+function shootWalk(){P.cd=.32;P.fire=.07;snd('shot');let best=null;
+ for(const e of ENEMIES){if(e.dead||!e.rect)continue;const r=e.rect;if(Math.abs(r.scx-W/2)<r.ww/2&&H/2>=r.top&&H/2<=r.top+r.hh&&r.tY<ZB[W/2]&&(!best||r.tY<best.rect.tY))best=e;}
+ if(best){best.hp--;best.flash=.12;snd('hit');goHostile();if(best.hp<=0){best.dead=true;snd('boom');}}
+ else{for(const n of NPCS){if(!n.rect)continue;const r=n.rect;if(Math.abs(r.scx-W/2)<r.ww/2&&r.tY<ZB[W/2]&&r.tY<4){toast(n.name.split(',')[0]+': "Watch where you point that!"',2);break;}}}}
+function renderWalk(){
+ HZ=(H>>1)+(P.pitch|0)+(Math.sin(P.bob)*1.5|0);
+ DX=Math.cos(P.a);DY=Math.sin(P.a);PX=-DY*.66;PY=DX*.66;INV=1/(PX*DY-DX*PY);
+ const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
+ for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
+  const fl=dy>0,rd=(H*.5)/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=P.x+rd*rx0,fy=P.y+rd*ry0;const s=rd*.24+(fl?0:.5);
+  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*16&15)*16+((fx-cx)*16&15);
+   let c;if(fl){const fi=(cx>=0&&cy>=0&&cx<MW&&cy<MH)?FLR[cy*MW+cx]:0;c=FT[fi][t];}else c=CEIL[t];
+   FB[row+x]=shade(c,s,x,y);fx+=stx;fy+=sty;}}
+ for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(P.x),my=Math.floor(P.y);
+  const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
+  if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
+  if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
+  let side=0,t='#',perp=30,wx=0;
+  for(let g=0;g<64;g++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+   if(mx<0||my<0||mx>=MW||my>=MH){t='#';perp=side===0?sdx-ddx:sdy-ddy;break;}
+   t=MAP[my][mx];if(t==='.')continue;
+   perp=side===0?sdx-ddx:sdy-ddy;wx=side===0?P.y+perp*rdy:P.x+perp*rdx;wx-=Math.floor(wx);
+   if(t==='D'){const d=DOORS[my*MW+mx];if(wx<d.open)continue;wx-=d.open;}
+   break;}
+  ZB[x]=perp;const lh=H/perp,top=HZ-lh/2,y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+lh));
+  let tx=(wx*16)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=15-tx;tx&=15;
+  const tex=WTEX[t]||WTEX['#'],s=perp*.24+(side?.5:0);let ang=-1;
+  for(let y=y0;y<y1;y++){const ty=(((y-top)/lh*16)|0)&15;const c=tex[ty*16+tx];
+   if(c===255){if(ang<0)ang=((Math.atan2(rdy,rdx)/(Math.PI*2)+1)*512|0)%512;FB[y*W+x]=SKY[clamp(y-HZ+90,0,179)*512+ang];continue;}
+   FB[y*W+x]=shade(c,s,x,y);}}
+ // sprites, far to near
+ const list=[];
+ for(const n of NPCS)list.push({o:n,spr:n.spr,x:n.x,y:n.y,h:.78});
+ for(const e of ENEMIES)list.push({o:e,spr:ESPR,x:e.x,y:e.y,h:.8,sq:e.dead?.22:1,fl:e.flash>0});
+ for(const b of BOLTS)list.push({spr:BOLT,x:b.x,y:b.y,h:.07,z:.42});
+ for(const it of list){const sx=it.x-P.x,sy=it.y-P.y;it.tY=INV*(-PY*sx+PX*sy);it.tX=INV*(DY*sx-DX*sy);}
+ list.sort((a,b)=>b.tY-a.tY);
+ for(const it of list){const r=drawSprite(it);if(it.o)it.o.rect=r;}
+ // gun + crosshair
+ const gx=(W/2-24+Math.cos(P.bob*.5)*3)|0,gy=(H-36+Math.abs(Math.sin(P.bob*.5))*3+(P.fire>0?3:0))|0;
+ if(P.fire>0){for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const r=Math.hypot(x,y);if(r<5){const px=W/2+x,py=gy-4+y;if(px>=0&&py>=0&&py<H)FB[py*W+px]=r<2.5?12:4;}}}
+ blit(GUN,gx,gy,3);
+ for(const [x,y] of [[-3,0],[-2,0],[2,0],[3,0],[0,-3],[0,-2],[0,2],[0,3]])FB[(H/2+y)*W+W/2+x]=12;
+}
+function drawSprite(it){const{spr,tY,tX}=it;if(tY<.15)return null;
+ const scx=(W/2)*(1+tX/tY),unit=H/tY,hh=it.h*unit*(it.sq||1),ww=it.h*unit*spr.w/spr.h,floorY=HZ+.5*unit,top=floorY-hh-(it.z||0)*unit;
+ const x0=Math.max(0,Math.ceil(scx-ww/2)),x1=Math.min(W,Math.ceil(scx+ww/2)),s=tY*.24;
+ for(let x=x0;x<x1;x++){if(tY>=ZB[x])continue;const tx=((x-(scx-ww/2))/ww*spr.w)|0;if(tx<0||tx>=spr.w)continue;
+  for(let y=Math.max(0,Math.ceil(top));y<Math.min(H,Math.ceil(top+hh));y++){const ty=((y-top)/hh*spr.h)|0;if(ty<0||ty>=spr.h)continue;const c=spr.d[ty*spr.w+tx];if(c===255)continue;FB[y*W+x]=it.fl?12:shade(c,s,x,y);}}
+ return{scx,ww,top,hh,tY};}
+function blit(spr,x0,y0,k){for(let y=0;y<spr.h*k;y++){const py=y0+y;if(py<0||py>=H)continue;for(let x=0;x<spr.w*k;x++){const px=x0+x;if(px<0||px>=W)continue;const c=spr.d[((y/k)|0)*spr.w+((x/k)|0)];if(c!==255)FB[py*W+px]=c>=16?c-16:c;}}}
+
+// ===== 3D: vectors, meshes, polygon renderer =====
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len=a=>Math.hypot(a[0],a[1],a[2]),norm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l];};
+function basis(f,up){f=norm(f);const r=norm(cross(up||[0,1,0],f));return{f,r,u:cross(f,r)};}
+function yawB(o,a){o.f=norm(add(o.f,mul(o.r,a)));o.r=norm(cross(o.u,o.f));o.u=cross(o.f,o.r);}
+function pitchB(o,a){o.f=norm(add(o.f,mul(o.u,-a)));o.u=norm(cross(o.f,o.r));o.r=cross(o.u,o.f);}
+function rollB(o,a){o.r=norm(add(o.r,mul(o.u,-a)));o.u=norm(cross(o.f,o.r));o.r=cross(o.u,o.f);}
+// box: centre, size, colour, emissive, rotation about z, mask of faces (+x,-x,+y,-y,+z,-z)
+function box(q,cx,cy,cz,sx,sy,sz,col,em,rz,mask){const hx=sx/2,hy=sy/2,hz=sz/2,c=Math.cos(rz||0),s=Math.sin(rz||0);mask=mask||63;
+ const Pt=(x,y,z)=>[cx+x*c-y*s,cy+x*s+y*c,cz+z],N=(x,y,z)=>[x*c-y*s,x*s+y*c,z];
+ const F=[[N(1,0,0),[Pt(hx,-hy,-hz),Pt(hx,hy,-hz),Pt(hx,hy,hz),Pt(hx,-hy,hz)]],[N(-1,0,0),[Pt(-hx,-hy,-hz),Pt(-hx,-hy,hz),Pt(-hx,hy,hz),Pt(-hx,hy,-hz)]],
+  [N(0,1,0),[Pt(-hx,hy,-hz),Pt(-hx,hy,hz),Pt(hx,hy,hz),Pt(hx,hy,-hz)]],[N(0,-1,0),[Pt(-hx,-hy,-hz),Pt(hx,-hy,-hz),Pt(hx,-hy,hz),Pt(-hx,-hy,hz)]],
+  [N(0,0,1),[Pt(-hx,-hy,hz),Pt(hx,-hy,hz),Pt(hx,hy,hz),Pt(-hx,hy,hz)]],[N(0,0,-1),[Pt(-hx,-hy,-hz),Pt(-hx,hy,-hz),Pt(hx,hy,-hz),Pt(hx,-hy,-hz)]]];
+ F.forEach(([n,v],i)=>{if(mask&(1<<i))q.push({n,v,col,em:!!em});});}
+function mesh(quads,pos,b,fog,rad){b=b||{f:[0,0,1],r:[1,0,0],u:[0,1,0]};return{quads,pos,f:b.f,r:b.r,u:b.u,fog:fog||1400,rad:rad||50};}
+const toW=(m,v)=>[m.pos[0]+m.r[0]*v[0]+m.u[0]*v[1]+m.f[0]*v[2],m.pos[1]+m.r[1]*v[0]+m.u[1]*v[1]+m.f[1]*v[2],m.pos[2]+m.r[2]*v[0]+m.u[2]*v[1]+m.f[2]*v[2]];
+const FOC=(W/2)/Math.tan(35*Math.PI/180);
+let CAM={p:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]};
+const LDIR=norm([.4,.8,-.3]);
+function camSpace(w){const e=sub(w,CAM.p);return[dot(e,CAM.r),dot(e,CAM.u),dot(e,CAM.f)];}
+function proj(c){return[W/2+c[0]/c[2]*FOC,H/2-c[1]/c[2]*FOC,1/c[2]];}
+const ZBUF=new Float32Array(W*H);
+function clipNear(vs,n){const o=[];for(let i=0;i<vs.length;i++){const a=vs[i],b=vs[(i+1)%vs.length],ia=a[2]>=n,ib=b[2]>=n;if(ia)o.push(a);if(ia!==ib){const t=(n-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,n]);}}return o;}
+function fillPoly(pts,col,lvl){let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}
+ const y0=Math.max(0,Math.ceil(a-.5)),y1=Math.min(H-1,Math.floor(b-.5)),n=pts.length;
+ for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0,zr=0;
+  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr){xr=x;zr=z;}}}
+  if(xl>xr)continue;const x0=Math.max(0,Math.ceil(xl-.5)),x1=Math.min(W-1,Math.floor(xr-.5)),row=y*W,bo=(y&3)<<2,dz=xr>xl?(zr-zl)/(xr-xl):0;
+  for(let x=x0;x<=x1;x++){const iz=zl+(x+.5-xl)*dz;if(iz<=ZBUF[row+x])continue;ZBUF[row+x]=iz;let l=(lvl+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;FB[row+x]=DK[l][col];}}}
+function line(x0,y0,x1,y1,c){x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy,n=0;
+ while(n++<600){if(x0>=0&&y0>=0&&x0<W&&y0<H)FB[y0*W+x0]=c;if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}}
+function line3(a,b,c){const n=Math.min(600,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])))+1);for(let i=0;i<=n;i++){const t=i/n,x=(a[0]+(b[0]-a[0])*t)|0,y=(a[1]+(b[1]-a[1])*t)|0;if(x<0||y<0||x>=W||y>=H)continue;const iz=(a[2]+(b[2]-a[2])*t)*1.02;if(iz>=ZBUF[y*W+x])FB[y*W+x]=c;}}
+function px(x,y,c){x|=0;y|=0;if(x>=0&&y>=0&&x<W&&y<H)FB[y*W+x]=c;}
+// background: every light is a ship
+const LIGHTS=[];(function(){seed=99;const g=()=>{let s=0;for(let i=0;i<6;i++)s+=rnd();return s/3-1;};
+ for(let i=0;i<650;i++){const d=norm([g(),g(),g()]);const br=rnd()<.18;LIGHTS.push({d,c:br?[12,11,4,3,10][rnd()*5|0]:[8,15,14,9][rnd()*4|0],big:br&&rnd()<.25,ph:rnd()*6});}
+ const n=norm([.3,1,.2]),a=norm(cross(n,[1,0,0])),b=cross(n,a);
+ for(let i=0;i<1600;i++){const t=rnd()*Math.PI*2,d=norm(add(add(mul(a,Math.cos(t)),mul(b,Math.sin(t))),mul(n,g()*.09)));LIGHTS.push({d,c:rnd()<.8?8:(rnd()<.5?15:13),ph:0});}})();
+let TIME=0;
+function drawBackdrop(){FB.fill(0);for(const L of LIGHTS){const z=dot(L.d,CAM.f);if(z<=.05)continue;const x=W/2+dot(L.d,CAM.r)/z*FOC,y=H/2-dot(L.d,CAM.u)/z*FOC;if(x<0||y<0||x>=W||y>=H)continue;
+ if(L.ph&&Math.sin(TIME*2+L.ph*7)>.97)continue;px(x,y,L.c);if(L.big){px(x+1,y,L.c);px(x,y+1,L.c);px(x+1,y+1,DK[1][L.c]);}}}
+function drawMeshes(ms){const polys=[];ZBUF.fill(0);
+ for(const m of ms){const d=sub(m.pos,CAM.p),dz=dot(d,CAM.f),dist=len(d);if(dz<-m.rad)continue;
+  // skip meshes far outside the view cone
+  if(dz>0&&dist>m.rad*1.2){const sx=Math.abs(dot(d,CAM.r))-m.rad,sy=Math.abs(dot(d,CAM.u))-m.rad;if(sx/dz>1.1||sy/dz>.7)continue;}
+  for(const q of m.quads){const wn=[m.r[0]*q.n[0]+m.u[0]*q.n[1]+m.f[0]*q.n[2],m.r[1]*q.n[0]+m.u[1]*q.n[1]+m.f[1]*q.n[2],m.r[2]*q.n[0]+m.u[2]*q.n[1]+m.f[2]*q.n[2]];
+   const w0=toW(m,q.v[0]);const vd=sub(w0,CAM.p);if(dot(wn,vd)>=0)continue;
+   let cs=[camSpace(w0),camSpace(toW(m,q.v[1])),camSpace(toW(m,q.v[2])),camSpace(toW(m,q.v[3]))];
+   if(cs[0][2]<.3&&cs[1][2]<.3&&cs[2][2]<.3&&cs[3][2]<.3)continue;
+   cs=clipNear(cs,.3);if(cs.length<3)continue;
+   let z=0;for(const c of cs)z+=c[2];z/=cs.length;
+   const pts=cs.map(proj);let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(const p of pts){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);}
+   if(mxx<0||mnx>=W||mxy<0||mny>=H)continue;
+   let lvl;if(q.em)lvl=Math.min(1.3,z/(m.fog*2));else{const nd=-dot(wn,norm(vd));lvl=(1-nd)*1.8+Math.min(3.2,z/m.fog)+.2-Math.max(0,dot(wn,LDIR))*.6;}
+   polys.push({pts,z,col:q.em&&q.blink!==undefined?q.col:q.col,lvl,em:q.em,small:(mxx-mnx)<3&&(mxy-mny)<3});}}
+ polys.sort((a,b)=>b.z-a.z);
+ for(const p of polys){fillPoly(p.pts,p.col,p.lvl);
+  if(!p.em&&!p.small){const c=DK[Math.min(5,(p.lvl|0)+1)][p.col];for(let i=0;i<p.pts.length;i++){const a=p.pts[i],b=p.pts[(i+1)%p.pts.length];if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<900)line3(a,b,c);}}}}
+
+// ===== the fleet: meshes =====
+function stationQuads(){const q=[];
+ box(q,0,0,0,30,30,260,14);box(q,0,0,-140,22,22,20,15);box(q,0,40,90,3,50,3,13);box(q,0,66,90,14,2,14,13);
+ for(let z=-120;z<=120;z+=12){box(q,15.2,6,z,.4,2,7,4,1,0,1);box(q,15.2,-6,z,.4,2,7,4,1,0,1);box(q,-15.2,6,z,.4,2,7,4,1,0,2);box(q,-15.2,-6,z,.4,2,7,11,1,0,2);box(q,0,15.2,z,8,.4,7,4,1,0,4);}
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(q,Math.cos(a)*90,Math.sin(a)*90,-40,36,14,30,13,0,a+Math.PI/2);box(q,Math.cos(a)*97.3,Math.sin(a)*97.3,-40,22,.5,4,i%3?4:11,1,a+Math.PI/2,4);}
+ for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;box(q,Math.cos(a)*52,Math.sin(a)*52,-40,76,6,6,15,0,a);}
+ box(q,0,0,130.3,18,10,.4,5,1,0,16);box(q,0,7,130.4,20,1.5,.4,4,1,0,16);box(q,0,-7,130.4,20,1.5,.4,4,1,0,16);
+ return q;}
+function courierQuads(){const q=[];box(q,0,0,0,14,10,48,13);box(q,0,3,26,8,5,6,9);box(q,0,4.8,26,6,.4,4,10,1,0,4);
+ box(q,6,0,-26,5,5,6,15);box(q,-6,0,-26,5,5,6,15);box(q,0,6,-4,3,3,20,14);box(q,7,4,8,2,3,12,2);box(q,-9,-1,4,4,1,14,14,0,.5);
+ box(q,7.2,0,-6,.5,5,4,5,1,0,1);box(q,-7.2,0,10,.5,1,1,2,1,0,2);for(let z=-18;z<=18;z+=6)box(q,0,-5.2,z,6,.4,2,15,0,0,8);return q;}
+function raiderQuads(){const q=[];box(q,0,0,0,6,2,10,2);box(q,0,0,-2,18,1,5,1);box(q,8.5,0,-2,1,4,6,2);box(q,-8.5,0,-2,1,4,6,2);box(q,0,1.5,2.5,3,1.5,3,4,1);box(q,0,0,-5.1,4,1.5,.4,3,1,0,32);return q;}
+function skiffQuads(){const q=[];box(q,0,0,0,7,4,12,14);box(q,0,2.6,3,4,1.4,4,10,1);box(q,4.5,-1,-2,2,2,8,15);box(q,-4.5,-1,-2,2,2,8,15);box(q,0,0,-6.1,4,2,.4,11,1,0,32);box(q,0,-2.1,0,5,.3,8,4,0,0,8);return q;}
+function shuttleQuads(){const q=[];box(q,0,0,0,4,3,10,13);box(q,0,0,-5.1,2.5,2,.4,3,1,0,32);box(q,0,1.6,2,2,.3,3,5,1,0,4);return q;}
+function arkQuads(L,col){const q=[];box(q,0,0,0,220,220,L,col);box(q,0,0,-L*.3,300,300,60,14);box(q,0,0,L*.3,300,300,60,14);box(q,0,0,L/2+40,120,120,80,15);
+ for(let z=-L/2+60;z<L/2-40;z+=70)for(const y of[-60,0,60]){const c=(z/70+y)&1?4:11;box(q,110.3,y,z,.5,8,34,c,1,0,1);box(q,-110.3,y,z,.5,8,34,c,1,0,2);box(q,y,110.3,z,8,.5,34,4,1,0,4);box(q,y,-110.3,z,8,.5,34,3,1,0,8);}
+ return q;}
+function debrisQuads(){const q=[];box(q,0,0,0,2+rnd()*3,.6,2+rnd()*3,rnd()<.5?14:15);return q;}
+const STATION=mesh(stationQuads(),[0,0,0],null,1500,180);
+const COURIER_POS=[240,80,900];
+const COURIER=mesh(courierQuads(),COURIER_POS,basis([.3,-.1,1],[.2,1,0]),900,40);
+const ARKS=[mesh(arkQuads(1400,15),[-2600,500,-2800],basis([1,0,.2]),5000,900),mesh(arkQuads(1000,8),[3400,-700,1500],basis([0,.1,1]),5000,700),mesh(arkQuads(1800,15),[900,1500,4200],basis([1,0,-.4]),5000,1100)];
+const TRAFFIC=[];seed=5;for(let i=0;i<5;i++){const A=[rnd()*600-300,rnd()*300-150,-400+rnd()*200],B=[rnd()*1600-800,rnd()*800-400,1400+rnd()*800];TRAFFIC.push({A,B,ph:rnd(),sp:.012+rnd()*.01,m:mesh(shuttleQuads(),A.slice(),basis(sub(B,A)),1200,8)});}
+seed=11;const DEBRIS=[];for(let i=0;i<14;i++){const p=add(COURIER_POS,[rnd()*90-45,rnd()*60-30,rnd()*90-45]);DEBRIS.push({m:mesh(debrisQuads(),p,basis([rnd()-.5,rnd()-.5,rnd()-.5]),600,4),ax:norm([rnd()-.5,rnd()-.5,rnd()-.5]),sp:.3+rnd()});}
+const SKIFF=mesh(skiffQuads(),[0,0,0],null,600,8);
+
+// ===== flight =====
+let SHIP={p:[0,0,0],v:[0,0,0],cd:0},RAIDERS=[],SBOLTS=[],PARTS=[];
+const DOCK_PT=[0,0,170];
+function goFly(from){if(from==='station'&&!S.f.job){toast('Dov: "Nowhere to fly yet. The Speaker is asking for you in the council chamber."',3);return;}
+ MODE='fly';close();setPrompt(null);
+ if(from==='station'){CAM={p:[0,0,200],...basis([0,0,1])};SHIP.v=[0,0,20];}
+ else if(from==='eva'){const b=basis(sub(DOCK_PT,SKIFF.pos),SKIFF.u);CAM={p:SKIFF.pos.slice(),...b};SHIP.v=[0,0,0];}
+ SHIP.p=CAM.p;snd('door');}
+function spawnRaiders(){S.f.raiders=1;RAIDERS=[];for(let i=0;i<3;i++){const p=add(COURIER_POS,[(i-1)*120,40-i*30,-220]);RAIDERS.push({m:mesh(raiderQuads(),p,basis(sub(CAM.p,p)),900,12),hp:3,cd:2+i,brk:0,v:30});}
+ toast('Radio: "Contacts! Three raiders, painted Unvoted red. They were waiting by the courier."',3.5);}
+function boom(p,n,cs){for(let i=0;i<n;i++)PARTS.push({p:p.slice(),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),10+Math.random()*40),l:.4+Math.random()*.8,c:cs[i%cs.length]});}
+function updFly(dt){
+ yawB(CAM,mdx*.0022+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.2*dt);pitchB(CAM,mdy*.0022+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.2*dt);
+ rollB(CAM,((keys.KeyD?1:0)-(keys.KeyA?1:0))*1.6*dt);
+ const thr=keys.KeyW?1:keys.KeyS?-.35:0,max=(keys.ShiftLeft?170:110);
+ const tgt=thr>0?mul(CAM.f,max):thr<0?mul(CAM.f,-20):mul(SHIP.v,.985);
+ SHIP.v=add(SHIP.v,mul(sub(tgt,SHIP.v),Math.min(1,dt*(thr?0.9:.3))));
+ CAM.p=add(CAM.p,mul(SHIP.v,dt));SHIP.p=CAM.p;
+ // station hull is solid
+ const sp=CAM.p;if(Math.abs(sp[0])<18&&Math.abs(sp[1])<18&&Math.abs(sp[2])<132){const ax=[18-Math.abs(sp[0]),18-Math.abs(sp[1]),132-Math.abs(sp[2])],i=ax.indexOf(Math.min(...ax));sp[i]+=Math.sign(sp[i]||1)*ax[i];SHIP.v=mul(SHIP.v,-.3);S.shield=Math.max(1,S.shield-1);hurtFlash();snd('hurt');}
+ SHIP.cd-=dt;
+ if(((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ)&&SHIP.cd<=0){SHIP.cd=.16;snd('laser');for(const s of[-1,1])SBOLTS.push({p:add(add(CAM.p,mul(CAM.r,s*2.5)),mul(CAM.u,-1.5)),v:add(mul(CAM.f,420),SHIP.v),l:1.6,mine:1});}
+ for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}
+ for(const d of DEBRIS){yawB(d.m,d.sp*dt*.5);rollB(d.m,d.sp*dt*.3);}
+ const dC=len(sub(COURIER_POS,CAM.p));
+ if(S.f.job&&!S.f.raiders&&dC<700)spawnRaiders();
+ for(let i=RAIDERS.length-1;i>=0;i--){const R=RAIDERS[i],m=R.m;R.cd-=dt;R.brk-=dt;
+  const to=sub(CAM.p,m.pos),d=len(to);let want=norm(to);
+  if(R.brk>0)want=R.away;else if(d<60){R.brk=2+Math.random();R.away=norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]);}
+  m.f=norm(add(m.f,mul(want,dt*1.6)));const b=basis(m.f,m.u);m.r=b.r;m.u=b.u;
+  m.pos=add(m.pos,mul(m.f,(R.brk>0?75:55)*dt));
+  if(R.cd<=0&&d<520&&dot(m.f,norm(to))>.95){R.cd=.9+Math.random()*.6;snd('laser');SBOLTS.push({p:add(m.pos,mul(m.f,6)),v:mul(norm(add(to,mul(SHIP.v,d/300))),300),l:2.5});}}
+ for(let i=SBOLTS.length-1;i>=0;i--){const b=SBOLTS[i];b.p=add(b.p,mul(b.v,dt));b.l-=dt;if(b.l<=0){SBOLTS.splice(i,1);continue;}
+  if(b.mine){for(let j=RAIDERS.length-1;j>=0;j--){const R=RAIDERS[j];if(len(sub(b.p,R.m.pos))<10){SBOLTS.splice(i,1);R.hp--;boom(b.p,6,[4,12]);snd('hit');
+    if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');RAIDERS.splice(j,1);if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
+  else if(len(sub(b.p,CAM.p))<7){SBOLTS.splice(i,1);S.shield--;hurtFlash();snd('hurt');
+   if(S.shield<=0){toast('Your skiff is crippled. A Guard tug tows you home.',4);S.shield=10;RAIDERS=[];S.f.raiders=0;SBOLTS=[];goWalk(3.5,2.5,0);return;}}}
+ for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dt));p.l-=dt;if(p.l<=0)PARTS.splice(i,1);}
+ const dD=len(sub(DOCK_PT,CAM.p)),spd=len(SHIP.v);
+ if(dD<60)setPrompt(spd<45?'Dock at Concord Spire':'Slow down to dock',()=>{if(spd<45){goWalk(2.2,2.5,0);toast('Docked. Welcome back to Concord Spire.',2.5);}});
+ else if(S.f.job&&!S.f.core&&dC<170)setPrompt(RAIDERS.length?'Raiders still out there':spd>8?'Stop the skiff to spacewalk (S to brake)':'Suit up and spacewalk',()=>{if(!RAIDERS.length&&spd<=8)goEVA();});
+ else setPrompt(null);
+ $('where').textContent=dC<400?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<500?'CONCORD SPIRE TRAFFIC LANE':'OPEN VOID · FLEET HEADING 0-1-1';
+}
+function marker(wp,col,label,brk){const c=camSpace(wp);const tag=$('tag');
+ if(c[2]>1){const p=proj(c);if(p[0]>4&&p[0]<W-4&&p[1]>4&&p[1]<H-40){const s=brk||5;for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){px(p[0]+sx*s,p[1]+sy*s,col);px(p[0]+sx*(s-1),p[1]+sy*s,col);px(p[0]+sx*s,p[1]+sy*(s-1),col);}
+  if(label){tag.style.display='block';const r=cv.getBoundingClientRect();tag.style.left=(r.left+p[0]*SCALE)+'px';tag.style.top=(r.top+(p[1]+s+3)*SCALE)+'px';tag.textContent=label;}return;}}
+ const a=Math.atan2(-c[1],c[0]),ex=W/2+Math.cos(a)*(W/2-14),ey=clamp(H/2+Math.sin(a)*(H/2-14),10,H-50);
+ for(let i=0;i<4;i++)for(let j=-i;j<=i;j++){px(ex-Math.cos(a)*i-Math.sin(a)*j,ey-Math.sin(a)*i+Math.cos(a)*j,col);}
+ if(label){tag.style.display='block';const r=cv.getBoundingClientRect();tag.style.left=(r.left+clamp(ex,30,W-30)*SCALE)+'px';tag.style.top=(r.top+(ey+6)*SCALE)+'px';tag.textContent=label;}}
+function renderFly(){drawBackdrop();
+ drawMeshes([...ARKS,STATION,COURIER,...TRAFFIC.map(t=>t.m),...DEBRIS.map(d=>d.m),...RAIDERS.map(r=>r.m)]);
+ for(const b of SBOLTS){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.025)));if(a[2]>1&&e[2]>1){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],b.mine?11:3);}}
+ for(const p of PARTS){const c=camSpace(p.p);if(c[2]>1){const q=proj(c);px(q[0],q[1],p.c);if(c[2]<60)px(q[0]+1,q[1],p.c);}}
+ $('tag').style.display='none';
+ for(const R of RAIDERS)marker(R.m.pos,2,null,4);
+ const tgt=!S.f.job?null:(!S.f.core?COURIER_POS:DOCK_PT);
+ if(tgt)marker(tgt,4,(!S.f.core?'QUIET VOTE ':'CONCORD SPIRE ')+Math.round(len(sub(tgt,CAM.p)))+'M');
+ drawCockpit();}
+function drawCockpit(){const D=34;ZBUF.fill(0);
+ fillPoly([[0,H,9],[0,H-D+6,9],[64,H-D,9],[W-64,H-D,9],[W,H-D+6,9],[W,H,9]],15,.4);line(0,H-D+6,64,H-D,14);line(64,H-D,W-64,H-D,14);line(W-64,H-D,W,H-D+6,14);
+ fillPoly([[0,0,9],[11,0,9],[66,H-D,9],[56,H-D,9]],15,.8);fillPoly([[W,0,9],[W-11,0,9],[W-66,H-D,9],[W-56,H-D,9]],15,.8);fillPoly([[0,0,9],[W,0,9],[W,5,9],[0,5,9]],15,.8);
+ line(11,0,66,H-D,14);line(W-11,0,W-66,H-D,14);
+ // radar
+ const rx=W/2,ry=H-15,R=12;for(let a=0;a<64;a++){const t=a/64*Math.PI*2;px(rx+Math.cos(t)*R,ry+Math.sin(t)*R*.6,7);}px(rx,ry,12);
+ const blip=(wp,c)=>{const d=sub(wp,CAM.p),x=dot(d,CAM.r),z=dot(d,CAM.f),k=Math.min(1,len(d)/1200)/(Math.hypot(x,z)||1);px(rx+x*k*R,ry-z*k*R*.6,c);px(rx+x*k*R+1,ry-z*k*R*.6,c);};
+ blip(DOCK_PT,5);blip(COURIER_POS,4);for(const r of RAIDERS)blip(r.m.pos,2);
+ for(let i=0;i<6;i++)px(84+i*6,H-12,(TIME*3+i|0)%3===0?5:7);for(let i=0;i<6;i++)px(W-84-i*6,H-12,S.shield>i*1.7?11:2);
+ for(const[x,y]of[[-4,0],[-3,0],[3,0],[4,0],[0,-3],[0,3]])px(W/2+x,H/2+y,12);}
+
+// ===== spacewalk =====
+let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]};
+const HATCH_L=[7.6,0,-6];
+function goEVA(){MODE='eva';setPrompt(null);S.o2=90;
+ SKIFF.pos=CAM.p.slice();SKIFF.f=CAM.f.slice();SKIFF.r=CAM.r.slice();SKIFF.u=CAM.u.slice();
+ const start=add(add(SKIFF.pos,mul(norm(sub(COURIER_POS,SKIFF.pos)),12)),mul(SKIFF.u,2));
+ const b=basis(sub(toW(COURIER,HATCH_L),start),CAM.u);SUIT={p:start,v:[0,0,0],...b};CAM=SUIT;
+ toast('You push off from the skiff. Every breath fogs the visor.',2.5);snd('door');}
+function updEVA(dt){CAM=SUIT;
+ yawB(SUIT,mdx*.002+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.1*dt);pitchB(SUIT,mdy*.002+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt);
+ rollB(SUIT,((keys.KeyE&&!promptCB?1:0)-(keys.KeyQ?1:0))*1.2*dt);
+ const a=[0,0,0];const th=(k,v,s)=>{if(keys[k]){a[0]+=v[0]*s;a[1]+=v[1]*s;a[2]+=v[2]*s;}};
+ th('KeyW',SUIT.f,1);th('KeyS',SUIT.f,-1);th('KeyD',SUIT.r,1);th('KeyA',SUIT.r,-1);th('Space',SUIT.u,1);th('KeyC',SUIT.u,-1);th('ControlLeft',SUIT.u,-1);
+ const thrust=len(a)>0;SUIT.v=add(SUIT.v,mul(a,3.2*dt));SUIT.v=mul(SUIT.v,1-.25*dt);if(len(SUIT.v)>8)SUIT.v=mul(norm(SUIT.v),8);
+ SUIT.p=add(SUIT.p,mul(SUIT.v,dt));
+ // the courier's hull is solid
+ const d=sub(SUIT.p,COURIER.pos),l=[dot(d,COURIER.r),dot(d,COURIER.u),dot(d,COURIER.f)],hs=[8,6,25];
+ if(Math.abs(l[0])<hs[0]&&Math.abs(l[1])<hs[1]&&Math.abs(l[2])<hs[2]){const pen=[hs[0]-Math.abs(l[0]),hs[1]-Math.abs(l[1]),hs[2]-Math.abs(l[2])],i=pen.indexOf(Math.min(...pen));const ax=[COURIER.r,COURIER.u,COURIER.f][i],sg=Math.sign(l[i]||1);
+  SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}
+ for(const dd of DEBRIS){yawB(dd.m,dd.sp*dt*.5);rollB(dd.m,dd.sp*dt*.3);}
+ S.o2-=dt*(thrust?1.4:1);
+ if(S.o2<=0){toast('Your O2 alarm screams. You barely make it back to the skiff.',4);goFly('eva');return;}
+ const hp=toW(COURIER,HATCH_L),dh=len(sub(hp,SUIT.p)),ds=len(sub(SKIFF.pos,SUIT.p));
+ if(!S.f.core&&dh<6)setPrompt('Cut the hatch open and take the ballot core',()=>{S.f.core=1;boom(hp,20,[4,12,3]);snd('boom');toast('You pull the ballot core free. Eleven ships\' votes, still sealed.',3);});
+ else if(ds<8)setPrompt(S.f.core?'Climb back into the skiff':'Climb back into the skiff (no core yet)',()=>goFly('eva'));
+ else setPrompt(null);
+ for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dt*.3));p.l-=dt*.5;if(p.l<=0)PARTS.splice(i,1);}
+ $('where').textContent='SPACEWALK · HULL OF THE QUIET VOTE';}
+function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,STATION,COURIER,SKIFF,...DEBRIS.map(d=>d.m)]);
+ for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.5){const q=proj(c);px(q[0],q[1],p.c);}}
+ $('tag').style.display='none';
+ if(!S.f.core)marker(toW(COURIER,HATCH_L),5,'HATCH '+Math.round(len(sub(toW(COURIER,HATCH_L),SUIT.p)))+'M');
+ marker(SKIFF.pos,11,S.f.core?'SKIFF '+Math.round(len(sub(SKIFF.pos,SUIT.p)))+'M':null,4);
+ // helmet visor
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-W/2)/(W*.56),dy=(y-H/2)/(H*.66),r=Math.hypot(dx,dy);
+  if(r>1.02)FB[y*W+x]=(r>1.08)?DK[1][15]:15;else if(r>.8){const l=((r-.8)/.22*2.2+BAY[((y&3)<<2)|(x&3)])|0;FB[y*W+x]=DK[Math.min(5,l)][FB[y*W+x]];}}
+ for(let i=0;i<18;i++){const t=-2.4+i*.03;px(W/2+Math.cos(t)*W*.5,H/2+Math.sin(t)*H*.58,13);}
+ const o2=Math.max(0,S.o2/90);for(let i=0;i<30;i++)px(W/2-15+i,H-14,i/30<o2?(o2<.25?2:11):15);
+ for(const[x,y]of[[-2,0],[2,0],[0,-2],[0,2]])px(W/2+x,H/2+y,13);}
+
+// ===== title backdrop =====
+function renderTitle(dt){yawB(CAM,dt*.03);drawBackdrop();drawMeshes([...ARKS,STATION,...TRAFFIC.map(t=>t.m)]);for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}}
+
+// ===== input & loop =====
+addEventListener('keydown',e=>{keys[e.code]=true;
+ if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
+ if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){mdx+=e.movementX;mdy+=e.movementY;}});
+cv.addEventListener('mousedown',e=>{if(MODE==='title'||DLG)return;if(document.pointerLockElement!==cv){cv.requestPointerLock&&cv.requestPointerLock();return;}mouseDown=true;});
+addEventListener('mouseup',()=>{mouseDown=false;});
+function start(mode){$('title').style.display='none';S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};
+ if(mode==='walk'){goWalk(3.5,2.5,0);toast('Concord Spire, seat of the Fleet Council.<br>Speaker Hale is waiting in the council chamber, to the east.',4);}
+ if(mode==='fly'){S.f.job=1;goFly('station');CAM.p=[60,30,420];CAM.f=norm(sub(COURIER_POS,CAM.p));const b=basis(CAM.f);CAM.r=b.r;CAM.u=b.u;SHIP.v=mul(CAM.f,40);}
+ if(mode==='eva'){S.f.job=1;S.f.raiders=1;CAM={p:add(COURIER_POS,[-40,10,-60]),...basis(sub(COURIER_POS,add(COURIER_POS,[-40,10,-60])))};goEVA();}
+ cv.requestPointerLock&&cv.requestPointerLock();}
+$('bStart').onclick=()=>start('walk');$('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
+CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
+let last=performance.now();
+function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;
+ if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
+ const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
+ const live=!DLG&&$('end').style.display!=='flex';
+ if(MODE==='title')renderTitle(dt);
+ else if(MODE==='walk'){if(live)updWalk(dt);if(MODE==='walk')renderWalk();}
+ if(MODE==='fly'){if(live)updFly(dt);if(MODE==='fly')renderFly();}
+ else if(MODE==='eva'){if(live)updEVA(dt);if(MODE==='eva')renderEVA();}
+ if(MODE!=='walk'&&MODE!=='title'&&MODE!=='fly'&&MODE!=='eva')renderTitle(dt);
+ if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
+ if(MODE!=='title')updHud();
+ present();mdx=mdy=0;requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+window.__fp={get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};
+</script>
+</body>
+</html>
