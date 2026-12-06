@@ -42,17 +42,32 @@ open `index.html`.
 - **The Concord (raycaster):** the city is huge and built tall. Ceilings are forty to fifty storeys up, walls have
   their own height per cell, bridges and skyways hang between towers, and fog fades the far end of an arm. Every tower
   is drawn storey by storey with its own lit and dark windows (more of them lit at night).
-  - *Loading Bay:* 27 docking pads with freighters, haulers and landers parked on them, gantry pillars with walkways high
-    overhead, the open mouth along one side full of waiting ships, ships flying in and out over the pads, and your
-    skiff on Pad 7. Dov Reyes, the dock chief, is next to it. The Spine Line terminal is along the back wall.
-  - *The Core:* the reactor column in a round hall, ring walkways in the air around it, the Quiet Hall temple, the Fleet
-    Archive and Reactor Control.
-  - *Sunward Arm:* Spire Heights (clean towers and the Council Hall), Bright Mile (shop towers and the covered market
-    under lit gantries), Hollow Row (megablocks from floor to ceiling, and a park) and Greenway (fields and greenhouses).
-  - *Darkward Arm:* The Warrens (shacks, alleys and rotting slum stacks), Neon Gut (bars, neon and the black market),
-    Foundry Deck (machine halls and chimneys) and The Pit (the gladiator arena).
-  Each arm is one long hall (an avenue with tram rails down the middle, cross streets, blocks of towers) generated from a
-  seed the first time you go there.
+  The Concord is the centre of the fleet and it has two faces: power, energy and politics on one side, poverty and
+  crime on the other. It is a dim, slightly dystopian cyberpunk city under a ceiling, never an open sky. What a
+  building is made of shows how well people live in it: the rich in black glass and chrome with light running along
+  every floor, the middle in ferrocrete hab-stacks with air units bolted on and cage balconies hung with washing, the
+  poor in rusting corrugated scrap with stolen power lines strung over the alleys.
+  - *Loading Bay:* 27 docking pads with freighters, haulers and landers, gantry pillars with walkways high overhead,
+    ships flying in and out, and your skiff on Pad 7. The Spine Line terminal is behind a wall at the back, with a gate
+    right next to Pad 7: a concourse under a roof, the platform and the tracks, so the tram never runs through the docks.
+  - *The Core:* the reactor column in a round hall, ring walkways around it, the Quiet Hall temple, the Fleet Archive,
+    Reactor Control, and Core Station on the south side.
+  - *The arms are planned like a real city.* The tram runs in its own walled cutting along one side, with a station for
+    every district: a platform under a glass roof, a hall with pillars, and a station square in front. Behind it lies a
+    street grid: Railway Street, lanes, cross streets and avenues between districts, and the Promenade down the middle
+    with a median of lamps and planted trees. Each district gate is a checkpoint, and drones patrol the Promenade.
+    Blocks are built to their zone, tall near the stations and the Promenade, low at the back.
+  - *Sunward Arm:* Spire Heights (corporate spires on podiums, the Council Hall with its portico, Founders' Plaza with
+    a colossus, private residences), Bright Mile (arcades under ad boards, the Stack Market hall, the tarp bazaar),
+    Hollow Row (hab-stacks round sealed courtyards with archways, slab blocks, a school, Ration Park under grow-lights)
+    and Hydro Decks (grow-light trays, grow halls, ration depots, and the Last Tree: the only living tree left,
+    fenced and owned by the Council).
+  - *Darkward Arm:* Neon Gut (bars, the Lantern Club, the night market, hotels), Foundry Deck (smelters, coolant tank
+    yards, the Union Hall), The Warrens (scrap shanties in rows of alleys round the water Pump, rotting stacks) and, at
+    the far end of the arm with its own grounds, The Pit: the gladiator arena, with tavern rows and the fighters'
+    barracks on Champions' Walk.
+  Parks are synthetic: turf in panels under a lattice of pink grow-lights, engineered trees in steel planters.
+  Each arm is generated from a seed the first time you go there.
 - **A more solid 3D space:** ceiling lamps cast pools of light with occlusion, so corners and wall bases sit in shadow
   and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
   fuel tanks, a tool cart, benches, a market stall, planters, barrels and a generator, all with collision.
