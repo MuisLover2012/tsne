@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pi
 #hud b{color:var(--w);font-weight:400}
 #prompt{bottom:24%;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:13px;background:#1a1c2ce6;border:2px solid #566c86;padding:6px 12px;display:none;white-space:nowrap}
 #prompt i{color:var(--y);font-style:normal}
+body.aiming #prompt{visibility:hidden}
 #toast{top:22%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;width:min(90vw,620px);display:none;line-height:1.35}
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
@@ -312,7 +313,7 @@ function bodyPose(v,ph,moving,aim,crouch){
  const c=((ph%2)+2)%2,f=Math.floor(c*2)&3,bob=.02*Math.sin((c-.25)*Math.PI)**2;
  const m=aim?[v.aimA,v.aim,v.aimB,v.aim][f]:[v.a,v.idle,v.b,v.idle][f];return{m,oz:bob};}
 const personSet=(o)=>({idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),aim:voxPerson(o,'aim'),aimA:voxPerson(o,'aimA'),aimB:voxPerson(o,'aimB'),crouch:voxPerson(o,'crouch'),crouchAim:voxPerson(o,'crouchAim')});
-const LN2=48000,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
+const LN2=64000,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
 function drawVox(m,cx,cy,fa,dead,flash,oz,lean){const lnx=lean&&!dead?lean[0]:0,lny=lean&&!dead?lean[1]:0;const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X+1,LY1=Y+1;
  const R=[-Math.sin(fa),Math.cos(fa)],F=[Math.cos(fa),Math.sin(fa)];
@@ -397,24 +398,25 @@ const PROPS=[
  {m:'generator',x:7.4,y:13.6,fa:Math.PI/2}];
 for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.h=m.Z*m.s;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
 // two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
-const gunModel=(lk={skin:4,suit:9,acc:4},ads=0)=>{const L=ads?14:0,m=prop(26,48,16+L,(set)=>{
+const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const set=(a,b,...r)=>set0(a+2,b+2,...r);   // 2 voxels of margin each side for thick arms
+
  const sk=lk.skin,sl=lk.suit;
  for(let y=0;y<=19;y++){const t=y/19;                                            // forearms, wrist (t=1) to elbow (t=0)
-  const rx=Math.round(ads?23-t*10.5:21-t*8.5),lx=Math.round(ads?2+t*11.5:3+t*6.5),z=Math.round(t*(3+L));   // aiming: elbows drop and spread
+  const rx=Math.round(21-t*8.5),lx=Math.round(3+t*6.5),z=Math.round(t*3);
   const c=y>=15?lk.acc:sl;                                                       // cuffs at the wrists
-  const th=ads?2:3;set(rx-th,rx+th,y,y,Math.max(0,z-th),z+th,c);set(lx-th,lx+th,y,y,Math.max(0,z-th),z+th-1,c);}
- set(11,14,20,24,0+L,8+L,15);                            // grip
- set(11,14,21,35,7+L,9+L,15);                            // frame
- set(11,14,20,37,10+L,13+L,14);set(11,14,20,37,13+L,13+L,13);// slide, lit top edge
- set(11,11,22,35,11+L,11+L,27);set(14,14,22,35,11+L,11+L,27);// glowing strips down both sides
- set(11,11,20,21,14+L,14+L,0);set(14,14,20,21,14+L,14+L,0);set(12,13,36,36,14+L,14+L,0); // sights
- set(12,13,37,37,11+L,12+L,0);                           // muzzle
- set(14,14,25,28,12+L,12+L,0);                           // ejection port
- set(12,13,25,29,5+L,5+L,0);set(12,13,29,29,5+L,6+L,0);      // trigger guard
- set(10,15,19,25,1+L,7+L,sk);set(10,10,23,27,9+L,9+L,sk);set(15,15,24,26,7+L,8+L,sk); // right hand, thumb, finger
- set(7,11,18,25,0+L,4+L,sk);set(10,15,26,26,1+L,5+L,sk);     // left hand cupping, fingers over the front
+  const th=Math.round(4-t*1.5);set(rx-th,rx+th,y,y,Math.max(0,z-th),z+th,c);set(lx-th,lx+th,y,y,Math.max(0,z-th),z+th-1,c);}   // thick at the elbow, tapering to the wrist
+ set(11,14,20,24,0,8,15);                            // grip
+ set(11,14,21,35,7,9,15);                            // frame
+ set(11,14,20,37,10,13,14);set(11,14,20,37,13,13,13);// slide, lit top edge
+ set(11,11,22,35,11,11,27);set(14,14,22,35,11,11,27);// glowing strips down both sides
+ set(11,11,20,21,14,14,0);set(14,14,20,21,14,14,0);set(12,13,36,36,14,14,0); // sights
+ set(12,13,37,37,11,12,0);                           // muzzle
+ set(14,14,25,28,12,12,0);                           // ejection port
+ set(12,13,25,29,5,5,0);set(12,13,29,29,5,6,0);      // trigger guard
+ set(10,15,19,25,1,7,sk);set(10,10,23,27,9,9,sk);set(15,15,24,26,7,8,sk); // right hand, thumb, finger
+ set(7,11,18,25,0,4,sk);set(10,15,26,26,1,5,sk);     // left hand cupping, fingers over the front
 });m.s=1/175;return m;};
-let GUNM=gunModel(),GUNMA=gunModel(undefined,1);
+let GUNM=gunModel();
 function propAt(x,y,r){for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+r&&Math.abs(y-p.y)<p.hy+r)return true;return false;}
 // lamps: x, y, radius, strength; fl = flickers
 const LAMPS=[{x:3.5,y:2.5,r:5,i:1.1},{x:9.5,y:3,r:4.2,i:.9},{x:14,y:3.2,r:4.2,i:.9},{x:20,y:2.5,r:5,i:1},{x:25,y:2.5,r:5,i:1},{x:22.5,y:5.6,r:4.6,i:.9},
@@ -596,7 +598,7 @@ const ORIGINS={
  courier:{n:'Spire courier',d:'Ran messages between council offices. Knows people, and starts with 60 more credits.'}};
 let LOOK={skin:4,hair:8,style:'short',beard:null,suit:9,acc:4,dark:8,coat:false},PVOX=null,TPV=false,VIEWO=null;
 const CRE={x:4.7,y:2.55,rot:0,drag:false};
-function buildPlayer(){const o={...LOOK,belt:15};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);GUNMA=gunModel(LOOK,1);}
+function buildPlayer(){const o={...LOOK,belt:15};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);}
 const relTime=()=>S&&S.origin==='guard'?.85:1.25;
 function openCreator(){$('title').style.display='none';S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};goWalk(3.5,2.5,0);
  MODE='create';document.body.classList.add('creating');$('create').style.display='block';freeMouse();
@@ -927,12 +929,12 @@ function renderWalk(){
  // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
  GW=null;
  if(P.gun>0&&!TPV){const ad=P.ads,lo=P.low,sw=Math.min(1,(P.spd||0)/2)*(1-ad*.8),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(relTime()-P.rel)/relTime())*Math.PI):0,hs=1-P.gun;
-  const fw=.3-.035*P.rec+.2*ad,rt=.075*(1-ad)+.03*lo+clamp(P.sway,-16,16)*.0012*(1-ad)+Math.sin(ph)*.007*sw;
-  const sY=H/2+34*(1-ad)+5*ad+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec;
-  const AM=ad>.5,L=AM?14:0,ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-(14+L)/175,ga=ca-.2*(1-ad)-.6*lo-.7*rl;
+  const fw=.3-.035*P.rec+.08*ad,rt=.075*(1-ad)+.034*ad+.03*lo+clamp(P.sway,-16,16)*.0012*(1-ad)+Math.sin(ph)*.007*sw;
+  const sY=H/2+34*(1-ad)+13*ad+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec;
+  const ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-14/175,ga=ca-.2*(1-ad)-.26*ad-.6*lo-.7*rl;
   const gx=CX+DX*fw-DY*rt,gy=CY+DY*fw+DX*rt;GW=[gx,gy,oz];
-  ZBUF.fill(0);drawVox(AM?GUNMA:GUNM,gx,gy,ga,false,false,oz);
-  const mz=proj3(gx+Math.cos(ga)*14/175,gy+Math.sin(ga)*14/175,oz+(11.5+L)/175);
+  ZBUF.fill(0);drawVox(GUNM,gx,gy,ga,false,false,oz);
+  const mz=proj3(gx+Math.cos(ga)*14/175,gy+Math.sin(ga)*14/175,oz+11.5/175);
   if(P.fire>0&&mz){const mx=mz[0],my=mz[1];
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
    const r=6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
@@ -1238,6 +1240,7 @@ CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
 let last=performance.now();
 function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);
  document.body.classList.toggle('cine',MODE==='walk'&&DT>.3);
+ document.body.classList.toggle('aiming',MODE==='walk'&&!TPV&&P.ads>.5);   // keep the interact prompt off the gun while aiming
  {const am=$('ammo'),at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';if(am._t!==at){am._t=at;am.innerHTML=at;}}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
  const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
