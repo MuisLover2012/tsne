@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pi
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
 #tag{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
-#where{bottom:10px;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
+#where{bottom:28px;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
 #keys{bottom:10px;right:14px;font-family:Silkscreen;font-size:10px;color:#566c86;text-align:right;line-height:1.6}
 #hit{position:fixed;inset:0;background:#b13e53;opacity:0;pointer-events:none}
 .panel{position:fixed;background:#1a1c2cf2;border:3px solid #566c86;box-shadow:0 0 0 3px #1a1c2c}
@@ -53,6 +53,7 @@ body.touch #hud{font-size:10px}
 .tb.on{filter:brightness(1.4)}
 #tFire{right:22px;bottom:26px;background:#b13e53}
 #tAct{right:108px;bottom:26px;background:#3b5dc9}
+#tGun{right:22px;bottom:112px;background:#566c86;display:none}
 #tUp{right:22px;bottom:112px;background:#257179;display:none}
 #tDn{right:108px;bottom:112px;background:#257179;display:none}
 #rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#1a1c2c;font-family:Silkscreen;font-size:14px;color:#ffcd75;padding:30px;z-index:9}
@@ -77,7 +78,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="where"></div>
 <div class="ui" id="keys"></div>
 <div id="touch"><div id="stickZone"></div><div id="look"></div><div id="ring"><div id="knob"></div></div>
-<button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button></div>
+<button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tGun">GUN</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button></div>
 <div id="rot">Turn your phone sideways to play.<br><br>Landscape only.</div>
 <div class="panel" id="dlg"><canvas id="dport" width="12" height="12"></canvas><div style="flex:1"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div></div>
 <div class="ui" id="title" style="pointer-events:auto"><div class="panel box" style="position:relative">
@@ -87,8 +88,8 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <button class="btn" id="bStart">Begin on Concord Spire</button>
   <button class="btn alt" id="bFly">Jump to the cockpit</button>
   <button class="btn alt" id="bEva">Jump to the spacewalk</button>
-  <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
-  <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · Click / Space fire · E interact<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
+  <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
+  <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
 </div></div>
 <div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
   <h2 id="endT"></h2><p class="small" id="endB"></p>
@@ -121,7 +122,7 @@ const $=id=>document.getElementById(id);
 
 // ===== audio =====
 let AC;
-function snd(k){try{AC=AC||new AudioContext();const P={shot:['square',520,110,.12,.07],laser:['sawtooth',1100,240,.14,.04],hit:['square',160,60,.16,.08],boom:['sawtooth',140,30,.5,.12],blip:['triangle',660,880,.08,.05],hurt:['square',90,40,.25,.1],door:['triangle',220,330,.2,.04]}[k];
+function snd(k){try{AC=AC||new AudioContext();const P={shot:['square',520,110,.12,.07],laser:['sawtooth',1100,240,.14,.04],hit:['square',160,60,.16,.08],boom:['sawtooth',140,30,.5,.12],blip:['triangle',660,880,.08,.05],hurt:['square',90,40,.25,.1],door:['triangle',220,330,.2,.04],step:['sine',120,55,.09,.07],holster:['triangle',300,180,.12,.05],draw:['triangle',260,520,.12,.05]}[k];
 const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=P[0];o.frequency.setValueAtTime(P[1],t);o.frequency.exponentialRampToValueAtTime(P[2],t+P[3]);g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[3]);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+P[3]);}catch(e){}}
 
 // ===== sprites =====
@@ -286,7 +287,7 @@ function region(x,y){if(y<=4&&x<=7)return'Hangar bay';if(y<=4&&x<=17)return'Obse
 let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
 const ZB=new Float32Array(W);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
-function newState(){return{hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
+function newState(){return{armed:false,hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
 // People keep their own schedules. att = when they pay attention to you:
 //  busy: only when you talk to them · near: if you step close, or you're alone in a room with them
 //  shop: when you walk up to the stall · curious: whenever you're nearby (guards)
@@ -332,6 +333,7 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
    if(st.say&&n.barkT<=0&&d<4.5&&Math.random()<dt*.5)bark(n,pick(st.say));}
   // attention: depends on who they are, how close you are, and who else is in the room
   let look=n.attnT>0;
+  if(S.armed&&d<(n.att==='curious'?6:2.8)&&!walking){look=true;if(n.barkT<=0&&Math.random()<dt*2)bark(n,pick(n.id==='ines'?['Holster that weapon, drifter.','Weapons away in the chamber. Now.']:n.id==='mirela'?['Not near the stock, please!']:['Hey, put that away!','Is that thing loaded?','Easy with that.']));}
   if(!look&&!walking){const here=region(n.x|0,n.y|0)===preg,alone=here&&!NPCS.some(o=>o!==n&&region(o.x|0,o.y|0)===preg);
    if(n.att==='near')look=d<1.4||(alone&&d<4);else if(n.att==='shop')look=d<2.8;else if(n.att==='curious')look=here&&d<3.5;}
   if(look){faceTo=Math.atan2(P.y-n.y,P.x-n.x);if(!n.looking&&n.greet&&n.barkT<=0)bark(n,pick(n.greet));}
@@ -367,7 +369,7 @@ function updHud(){let h='';
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
   $('hud').innerHTML=h;$('obj').textContent=objective();
-  $('keys').innerHTML=MODE==='walk'?'WASD move · mouse look · click fire · E interact · shift run':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
+  $('keys').innerHTML=MODE==='walk'?'WASD move · mouse look · H/Q holster or draw · click fire · E interact · shift run (gun away)':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
 let promptCB=null;
 function setPrompt(t,cb){promptCB=cb;if(!t){$('prompt').style.display='none';return;}$('prompt').innerHTML='<i>E</i> '+t;$('prompt').style.display='block';}
 
@@ -434,25 +436,38 @@ $('bKeep').onclick=()=>{$('end').style.display='none';};
 function solid(x,y){if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y|0][x|0];if(t==='.')return false;if(t==='D')return DOORS[(y|0)*MW+(x|0)].open<.85;return true;}
 function blocked(x,y,r){return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r);}
 function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.1);for(let i=1;i<n;i++){const t=i/n;if(solid(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
-function goWalk(x,y,a){MODE='walk';P={x,y,a,pitch:0,bob:0,fire:0,cd:0};S.hp=Math.max(S.hp,1);setPrompt(null);}
+function goWalk(x,y,a){MODE='walk';P={x,y,a,ta:a,pitch:0,bob:0,fire:0,cd:0,vx:0,vy:0,step:0,kick:0,gun:S.armed?1:0,sway:0};S.hp=Math.max(S.hp,1);setPrompt(null);}
 function goHostile(){if(HOSTILE)return;HOSTILE=true;S.f.truce=0;toast('The Unvoted open fire!',2);}
+function toggleGun(){S.armed=!S.armed;snd(S.armed?'draw':'holster');}
 function updWalk(dt){
- P.a+=mdx*.0025+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*2.2*dt;
- P.pitch=clamp(P.pitch-mdy*.3+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*90*dt,-55,55);
+ // look: the view eases toward where you aim, a little heavier with a gun out
+ P.ta+=mdx*.0025+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*2*dt;
+ const turn=(P.ta-P.a)*Math.min(1,dt*(S.armed?13:18));P.a+=turn;P.sway+=(turn/Math.max(dt,.001)*-.06-P.sway)*Math.min(1,dt*10);
+ P.pitch=clamp(P.pitch-mdy*.3+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*80*dt,-55,55);
+ // move: momentum, slower backwards and sideways, no sprinting with a gun drawn
  const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0);
- const sp=(keys.ShiftLeft||keys.ShiftRight)?4:2.6;
- let mx=Math.cos(P.a)*fw-Math.sin(P.a)*st,my=Math.sin(P.a)*fw+Math.cos(P.a)*st;const m=Math.hypot(mx,my);
- if(m>0){mx/=m;my/=m;const nx=P.x+mx*sp*dt,ny=P.y+my*sp*dt;if(!blocked(nx,P.y,.22)&&!hitNpc(nx,P.y))P.x=nx;if(!blocked(P.x,ny,.22)&&!hitNpc(P.x,ny))P.y=ny;P.bob+=dt*sp*3;}
+ const run=(keys.ShiftLeft||keys.ShiftRight)&&!S.armed&&fw>0;
+ let f=fw>0?(run?3.3:S.armed?1.6:2.0):fw<0?-1.1:0,sd=st*(S.armed?1.2:1.4);if(f&&sd){f*=.75;sd*=.75;}
+ const dvx=Math.cos(P.a)*f-Math.sin(P.a)*sd,dvy=Math.sin(P.a)*f+Math.cos(P.a)*sd;
+ const k=(fw||st)?(run?2.6:4.5):6;P.vx+=(dvx-P.vx)*Math.min(1,dt*k);P.vy+=(dvy-P.vy)*Math.min(1,dt*k);
+ const nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
+ if(!blocked(nx,P.y,.22)&&!hitNpc(nx,P.y))P.x=nx;else P.vx*=-.1;
+ if(!blocked(P.x,ny,.22)&&!hitNpc(P.x,ny))P.y=ny;else P.vy*=-.1;
+ const spd=Math.hypot(P.vx,P.vy),ps=P.step;P.spd=spd;P.run=run;
+ P.step+=spd*dt*1.7;if(Math.floor(P.step)!==Math.floor(ps)&&spd>.4)snd('step');
+ P.kick=Math.max(0,P.kick-dt*30);
+ // gun: drawing and holstering take a moment
+ P.gun=clamp(P.gun+(S.armed?3:-3)*dt,0,1);
  for(const k in DOORS){const d=DOORS[k],near=Math.hypot(P.x-d.x-.5,P.y-d.y-.5)<1.9||NPCS.some(n=>Math.hypot(n.x-d.x-.5,n.y-d.y-.5)<1.3);const was=d.open;d.open=clamp(d.open+(near?2.5:-2.5)*dt,0,1);if(was===0&&d.open>0)snd('door');}
  P.cd-=dt;P.fire-=dt;
- if((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ){if(P.cd<=0)shootWalk();}
+ if((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ){if(!S.armed){if(!P.trig)toggleGun();}else if(P.cd<=0&&P.gun>=1)shootWalk();P.trig=true;}else P.trig=false;
  updNpcs(dt);
  // enemies
  let alive=0;
  for(const e of ENEMIES){if(e.dead)continue;alive++;e.flash-=dt;
   const d=Math.hypot(P.x-e.x,P.y-e.y),see=d<10&&los(e.x,e.y,P.x,P.y);
   if(see&&(HOSTILE||d<4.5))e.fa=Math.atan2(P.y-e.y,P.x-e.x);
-  if(!HOSTILE&&!S.f.truce&&see&&d<3.2){warnT+=dt;if(!warned){warned=true;toast('Unvoted: "That\'s far enough, Spire-dweller. Talk, or turn around."',3.5);}if(warnT>4)goHostile();}
+  if(!HOSTILE&&!S.f.truce&&see&&d<(S.armed?4.5:3.2)){warnT+=dt*(S.armed?2:1);if(!warned){warned=true;toast('Unvoted: "That\'s far enough, Spire-dweller. Talk, or turn around."',3.5);}if(warnT>4)goHostile();}
   if(HOSTILE&&see){e.cd-=dt;if(e.cd<=0){e.cd=1.1+Math.random()*.7;const sp2=(Math.random()-.5)*.25,an=Math.atan2(P.y-e.y,P.x-e.x)+sp2;BOLTS.push({x:e.x,y:e.y,vx:Math.cos(an)*6,vy:Math.sin(an)*6});snd('laser');}
    e.strafe+=dt;const tx=d>3.5?(P.x-e.x)/d:0,ty=d>3.5?(P.y-e.y)/d:0,sx=-(P.y-e.y)/d*Math.sin(e.strafe*1.3),sy=(P.x-e.x)/d*Math.sin(e.strafe*1.3);
    const nx=e.x+(tx+sx*.6)*1.3*dt,ny=e.y+(ty+sy*.6)*1.3*dt;if(!blocked(nx,e.y,.25))e.x=nx;if(!blocked(e.x,ny,.25))e.y=ny;}}
@@ -474,12 +489,12 @@ function updWalk(dt){
  $('where').textContent='CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase();
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
-function shootWalk(){P.cd=.32;P.fire=.07;snd('shot');let best=null;
+function shootWalk(){P.cd=.4;P.fire=.07;P.kick=7;snd('shot');let best=null;
  for(const e of ENEMIES){if(e.dead||!e.rect)continue;const r=e.rect;if(Math.abs(r.scx-W/2)<r.ww/2&&H/2>=r.top&&H/2<=r.top+r.hh&&r.tY<ZB[W/2]&&(!best||r.tY<best.rect.tY))best=e;}
  if(best){best.hp--;best.flash=.12;snd('hit');goHostile();if(best.hp<=0){best.dead=true;snd('boom');}}
  else{for(const n of NPCS){if(!n.rect)continue;const r=n.rect;if(Math.abs(r.scx-W/2)<r.ww/2&&r.tY<ZB[W/2]&&r.tY<4){toast(n.name.split(',')[0]+': "Watch where you point that!"',2);break;}}}}
 function renderWalk(){
- HZ=(H>>1)+(P.pitch|0)+(Math.sin(P.bob)*1.5|0);
+ const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3);HZ=(H>>1)+(P.pitch|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+(P.kick|0);
  DX=Math.cos(P.a);DY=Math.sin(P.a);PX=-DY*.66;PY=DX*.66;INV=1/(PX*DY-DX*PY);
  const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
@@ -520,7 +535,8 @@ function renderWalk(){
  list.sort((a,b)=>b.tY-a.tY);
  for(const it of list){const r=drawSprite(it);if(it.o)it.o.rect=r;}
  // gun + crosshair
- const gx=(W/2-24+Math.cos(P.bob*.5)*3)|0,gy=(H-36+Math.abs(Math.sin(P.bob*.5))*3+(P.fire>0?3:0))|0;
+ const sw=Math.min(1,(P.spd||0)/2),gx=(W/2-24+clamp(P.sway,-16,16)+Math.sin(P.step*Math.PI)*3*sw)|0,gy=(H-36+Math.abs(Math.cos(P.step*Math.PI))*3*sw+(P.fire>0?4:0)+(1-P.gun)*(1-P.gun)*48)|0;
+ if(P.gun<=0){FB[(H/2)*W+W/2]=13;return;}
  if(P.fire>0){for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const r=Math.hypot(x,y);if(r<5){const px=W/2+x,py=gy-4+y;if(px>=0&&py>=0&&py<H)FB[py*W+px]=r<2.5?12:4;}}}
  blit(GUN,gx,gy,3);
  for(const [x,y] of [[-3,0],[-2,0],[2,0],[3,0],[0,-3],[0,-2],[0,2],[0,3]])FB[(H/2+y)*W+W/2+x]=12;
@@ -737,6 +753,7 @@ function renderTitle(dt){yawB(CAM,dt*.03);drawBackdrop();drawMeshes([...ARKS,STA
 addEventListener('keydown',e=>{keys[e.code]=true;
  if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
+ if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;});
@@ -786,8 +803,9 @@ const JOY={x:0,y:0};let thrHeld=false,brkHeld=false;
   const up=e=>{e.preventDefault();fn(false);b.classList.remove('on');};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);};
  hold2('tUp',on=>{if(MODE==='fly'){thrHeld=on;keys.KeyW=on;}else keys.Space=on;});
  hold2('tDn',on=>{if(MODE==='fly'){brkHeld=on;keys.KeyS=on;}else keys.KeyC=on;});
+ $('tGun').addEventListener('touchstart',e=>{e.preventDefault();toggleGun();},{passive:false});
  $('tAct').addEventListener('touchstart',e=>{e.preventDefault();if(!DLG&&promptCB)promptCB();},{passive:false});
- setInterval(()=>{const eva=MODE==='eva',fly=MODE==='fly';$('tUp').style.display=eva||fly?'block':'none';$('tDn').style.display=eva||fly?'block':'none';
+ setInterval(()=>{const eva=MODE==='eva',fly=MODE==='fly';$('tGun').style.display=MODE==='walk'?'block':'none';$('tGun').textContent=S&&S.armed?'HOLSTER':'DRAW';$('tUp').style.display=eva||fly?'block':'none';$('tDn').style.display=eva||fly?'block':'none';
   $('tUp').textContent=fly?'THRUST':'UP';$('tDn').textContent=fly?'BRAKE':'DOWN';$('tUp').style.background=fly?'#38b764':'#257179';$('tFire').style.display=eva?'none':'block';
   const off=DLG||MODE==='title'||$('end').style.display==='flex';$('touch').style.pointerEvents=off?'none':'auto';$('touch').style.opacity=off?0:1;},200);})();
 window.__fp={get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};

@@ -12,6 +12,10 @@ open `index.html`.
   busy people ignore you, others turn if you step close or you're alone in a room with them, the trader greets you
   at her stall, and the guard keeps an eye on you. Anyone you talk to stops what they're doing, then goes back to it.
   If you stand in someone's way, they wait and say "excuse me". Mirela's stall sells med patches and tea.
+- **Weighty movement:** you speed up and slow down gradually, move slower backwards and sideways, and the camera
+  bobs with each step (with footstep sounds). The gun sways as you turn and kicks when fired.
+  You start with the gun holstered: H/Q (or the DRAW button) draws it, which takes a moment. You can't sprint while armed,
+  people react to a drawn weapon, and the Unvoted get nervous faster.
 - **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
   A log terminal there reveals who sabotaged the courier.
 - **Cockpit flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
@@ -27,7 +31,7 @@ On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit
 drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
 
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.
-- **On foot:** WASD to move, click or Space to fire, E to interact, Shift to run.
+- **On foot:** WASD to move, H or Q to draw/holster, click or Space to fire (draws the gun if it's away), E to interact, Shift to run (gun away).
 - **Cockpit:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
 
