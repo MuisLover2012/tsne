@@ -347,7 +347,7 @@ function region(x,y){if(y<=4&&x<=7)return'Hangar bay';if(y<=4&&x<=17)return'Obse
 // ===== state =====
 let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
 // view camera (the player's eye, or the dialogue close-up)
-let CX=0,CY=0,CHt=.5,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
+const EYE=.64;let CX=0,CY=0,CHt=EYE,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
 const ZB=new Float32Array(W);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
 function newState(){return{armed:false,hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
@@ -560,12 +560,12 @@ function shootWalk(){P.cd=.4;P.fire=.07;P.kick=7;snd('shot');let best=null;
 function renderWalk(){
  // dialogue camera: glide to a head-and-shoulders close-up of whoever you're talking to
  DCT=clamp(DCT+((DLG&&TALKN)?1:-1)*FDT*2.6,0,1);if(DCT<=0&&!DLG)TALKN=null;
- const t=DCT*DCT*(3-2*DCT);DT=t;let ca=P.a;CX=P.x;CY=P.y;CHt=.5;let zm=1;
+ const t=DCT*DCT*(3-2*DCT);DT=t;let ca=P.a;CX=P.x;CY=P.y;CHt=EYE;let zm=1;
  if(TALKN&&t>0){const n=TALKN;let ux=P.x-n.x,uy=P.y-n.y;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
   // sit a little off-axis like a film over-the-shoulder, and back off if a wall is in the way
   let d=1.05,qx,qy,sd=.2;for(;d>.45;d-=.05){qx=n.x+ux*d-uy*sd;qy=n.y+uy*d+ux*sd;if(!solid(qx,qy))break;qx=n.x+ux*d+uy*sd;qy=n.y+uy*d-ux*sd;if(!solid(qx,qy))break;}
   const qa=Math.atan2(n.y-qy,n.x-qx);
-  CX=P.x+(qx-P.x)*t;CY=P.y+(qy-P.y)*t;ca=P.a+(((qa-P.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI)*t;CHt=.5+.2*t;zm=1+(Math.max(.75,1.4*d/1.05)-1)*t;
+  CX=P.x+(qx-P.x)*t;CY=P.y+(qy-P.y)*t;ca=P.a+(((qa-P.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI)*t;CHt=EYE+(.7-EYE)*t;zm=1+(Math.max(.75,1.4*d/1.05)-1)*t;
   const want=Math.atan2(qy-n.y,qx-n.x),df=((want-n.fa)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;n.fa+=clamp(df,-5*FDT,5*FDT);if(n.vox)n.pose='idle';}
  FV=H*zm;FOCUS=TALKN&&t>.02?TALKN:null;const u=1-t;
  const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3)*u;HZ=(H>>1)+((P.pitch*u)|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+((P.kick*u)|0)-((t*20)|0);
