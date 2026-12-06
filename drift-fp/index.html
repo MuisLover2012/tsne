@@ -266,21 +266,26 @@ function prop(X,Y,Z,fn){const g=new Uint8Array(X*Y*Z).fill(255);
  fn(set,ell,g);return{faces:greedy(g,X,Y,Z),X,Y,Z,s:1/16};}
 // ===== voxel people =====
 // a character is a 12 x 6 x 27 voxel grid (x across, y front-to-back with the face at y=4/5, z up)
-const VX=12,VY=6,VZ=27,VS=.8/VZ,LX=VX+1,LY=VY+1,LN=LX*LY*(VZ+1);
+const VX=12,VY=9,VZ=27,VS=.8/VZ,LX=VX+1,LY=VY+1,LN=LX*LY*(VZ+1);
 const vi=(x,y,z)=>(z*VY+y)*VX+x, li=(x,y,z)=>(z*LY+y)*LX+x;
 function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  const set=(x0,x1,y0,y1,z0,z1,c)=>{for(let z=Math.max(0,z0);z<=Math.min(VZ-1,z1);z++)for(let y=Math.max(0,y0);y<=Math.min(VY-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(VX-1,x1);x++)g[vi(x,y,z)]=c;};
- const lL=pose==='a'?1:pose==='b'?-1:0,lR=-lL,aL=-lL,aR=lL;
+ const aim=pose.startsWith('aim')||pose==='crouchAim',crouch=pose.startsWith('crouch'),stride=pose==='a'||pose==='aimA'?1:pose==='b'||pose==='aimB'?-1:0;
+ const lL=stride,lR=-lL,aL=-lL,aR=lL;
  set(3,5,1+lL,4+lL,0,1,15);set(6,8,1+lR,4+lR,0,1,15);set(3,5,4+lL,5+lL,0,0,15);set(6,8,4+lR,5+lR,0,0,15); // boots
  set(3,5,1+lL,4+lL,2,6,o.dark);set(6,8,1+lR,4+lR,2,6,o.dark);set(3,5,1,4,7,9,o.dark);set(6,8,1,4,7,9,o.dark); // legs
  set(3,8,1,4,10,10,o.belt??15);                                                       // belt
  set(3,8,1,4,11,17,o.suit);set(2,9,1,4,17,17,o.suit);                                 // torso, shoulders
  if(pose==='work'){set(1,2,2,3,15,17,o.suit);set(9,10,2,3,15,17,o.suit);set(1,2,3,5,14,15,o.suit);set(9,10,3,5,14,15,o.suit);set(2,3,5,5,13,14,o.skin);set(8,9,5,5,13,14,o.skin);}
+ else if(aim){                                                                       // both arms up, pistol levelled
+  set(9,10,2,3,15,17,o.suit);set(8,9,4,6,15,16,o.suit);set(7,8,7,7,15,16,o.skin);
+  set(1,2,2,3,15,17,o.suit);set(2,4,4,5,15,15,o.suit);set(4,6,6,6,15,15,o.suit);set(5,6,7,7,14,15,o.skin);
+  set(7,8,6,8,17,17,14);set(7,7,8,8,16,16,14);}
  else{set(1,2,2+aL,3+aL,11,17,o.suit);set(9,10,2+aR,3+aR,11,17,o.suit);set(1,2,2+aL,3+aL,9,10,o.skin);set(9,10,2+aR,3+aR,9,10,o.skin);} // arms, hands
  set(5,6,4,4,12,15,o.acc);set(4,7,4,4,17,17,o.acc);                                   // emblem, collar
  if(o.coat){set(3,8,1,4,6,9,o.suit);set(3,8,4,4,6,10,o.suit);set(5,6,4,4,6,10,o.acc);} // long coat
  if(o.pack)set(3,8,0,0,11,16,o.pack);                                                 // backpack
- if(o.gun)set(9,10,4,5,10,10,14);                                                     // pistol in hand
+ if(o.gun&&!aim&&pose!=='work')set(9,10,4,5,10,10,14);                                                     // pistol in hand
  set(5,6,2,3,18,18,o.skin);set(3,8,1,4,19,24,o.skin);                                 // neck, head
  if(o.helmet!==undefined){set(2,9,0,5,19,25,o.helmet);set(3,8,5,5,20,22,o.visor);set(4,7,5,5,23,23,o.visor);set(2,9,1,4,18,18,15);}
  else{set(5,6,5,5,21,21,o.skin);                                                      // nose
@@ -292,13 +297,24 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
    if(o.style==='long')set(2,9,0,1,14,25,h);
    if(o.style==='bun')set(5,6,0,0,23,25,h);}
   if(o.beard)set(3,8,4,4,19,19,o.beard);}
+ // crouching: drop everything from the belt up by four voxels and fold the legs
+ if(crouch){const g2=new Uint8Array(g.length).fill(255);
+  for(let z=10;z<VZ;z++)for(let y=0;y<VY;y++)for(let x=0;x<VX;x++){const c=g[vi(x,y,z)];if(c!==255)g2[vi(x,y,z-4)]=c;}
+  g.set(g2);set(3,5,1,6,4,5,o.dark);set(6,8,1,5,4,5,o.dark);set(3,5,5,6,1,3,o.dark);set(6,8,4,5,1,3,o.dark);set(3,5,4,7,0,0,15);set(6,8,3,6,0,0,15);}
  // portrait: front view of the head
  const pd=new Uint8Array(144).fill(255);
  for(let r=0;r<12;r++)for(let x=0;x<12;x++){const z=26-r;for(let y=VY-1;y>=0;y--){const c=g[vi(x,y,z)];if(c!==255){pd[r*12+x]=c;break;}}}
  return{faces:greedy(g,VX,VY,VZ),X:VX,Y:VY,Z:VZ,s:VS,por:{w:12,h:12,d:pd}};}
-const LN2=8192,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
+// a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
+function bodyPose(v,ph,moving,aim,crouch){
+ if(crouch)return{m:aim?v.crouchAim:v.crouch,oz:0};
+ if(!moving)return{m:aim?v.aim:v.idle,oz:0};
+ const c=((ph%2)+2)%2,f=Math.floor(c*2)&3,bob=.02*Math.sin((c-.25)*Math.PI)**2;
+ const m=aim?[v.aimA,v.aim,v.aimB,v.aim][f]:[v.a,v.idle,v.b,v.idle][f];return{m,oz:bob};}
+const personSet=(o)=>({idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),aim:voxPerson(o,'aim'),aimA:voxPerson(o,'aimA'),aimB:voxPerson(o,'aimB'),crouch:voxPerson(o,'crouch'),crouchAim:voxPerson(o,'crouchAim')});
+const LN2=48000,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
-function drawVox(m,cx,cy,fa,dead,flash,oz){const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X+1,LY1=Y+1;
+function drawVox(m,cx,cy,fa,dead,flash,oz,lean){const lnx=lean&&!dead?lean[0]:0,lny=lean&&!dead?lean[1]:0;const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X+1,LY1=Y+1;
  const R=[-Math.sin(fa),Math.cos(fa)],F=[Math.cos(fa),Math.sin(fa)];
  let ax,ay,az,o;
  if(!dead){ax=[R[0]*VSc,R[1]*VSc,0];ay=[F[0]*VSc,F[1]*VSc,0];az=[0,0,VSc];o=[cx-ax[0]*X/2-ay[0]*Y/2,cy-ax[1]*X/2-ay[1]*Y/2,oz||0];}
@@ -306,7 +322,7 @@ function drawVox(m,cx,cy,fa,dead,flash,oz){const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X
  const ctY=INV*(-PY*(cx-CX)+PX*(cy-CY));if(ctY<.12)return null;
  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
  for(let z=0;z<=Z;z++)for(let y=0;y<=Y;y++)for(let x=0;x<=X;x++){const i=(z*LY1+y)*LX1+x;
-  const wx=o[0]+ax[0]*x+ay[0]*y+az[0]*z,wy=o[1]+ax[1]*x+ay[1]*y+az[1]*z,wz=o[2]+ax[2]*x+ay[2]*y+az[2]*z;
+  const hz=z*VSc,wx=o[0]+ax[0]*x+ay[0]*y+az[0]*z+lnx*hz,wy=o[1]+ax[1]*x+ay[1]*y+az[1]*z+lny*hz,wz=o[2]+ax[2]*x+ay[2]*y+az[2]*z;
   const rx=wx-CX,ry=wy-CY,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);
   LWX[i]=wx;LWY[i]=wy;LWZ[i]=wz;
   if(tY<.05){LIZ[i]=-1;continue;}
@@ -380,18 +396,25 @@ const PROPS=[
  {m:'barrel',x:1.5,y:7,fa:0},{m:'barrel',x:2.3,y:6.75,fa:.5},{m:'barrel',x:15.4,y:14.5,fa:0},{m:'barrel',x:11.6,y:6.6,fa:1},{m:'barrel',x:1.6,y:12.9,fa:0},
  {m:'generator',x:7.4,y:13.6,fa:Math.PI/2}];
 for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.h=m.Z*m.s;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
-const gunModel=sleeve=>{const m=prop(8,28,15,(set)=>{
- if(sleeve){set(0,7,0,8,0,6,8);set(0,7,8,9,0,6,15);}  // sleeve and cuff
- set(2,5,10,14,0,8,15);                              // grip
- set(2,5,11,25,7,9,15);                              // frame
- set(2,5,10,27,10,13,14);set(2,5,10,27,13,13,13);    // slide, lit top edge
- set(2,2,12,25,11,11,27);set(5,5,12,25,11,11,27);    // glowing strips down both sides
- set(2,2,10,11,14,14,0);set(5,5,10,11,14,14,0);set(3,4,26,26,14,14,0); // sights
- set(3,4,27,27,11,12,0);                             // muzzle
- set(5,5,15,18,12,12,0);                             // ejection port
- set(3,4,15,19,5,5,0);set(3,4,19,19,5,6,0);          // trigger guard
- set(1,6,9,15,1,7,4);set(1,1,13,17,9,9,4);set(1,1,15,18,7,7,4);set(6,6,14,16,7,8,4); // hand, thumb, finger
-});m.s=1/175;return m;},GUNM=gunModel(true),GUNA=gunModel(false);
+// two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
+const gunModel=(lk={skin:4,suit:9,acc:4},ads=0)=>{const L=ads?14:0,m=prop(26,48,16+L,(set)=>{
+ const sk=lk.skin,sl=lk.suit;
+ for(let y=0;y<=19;y++){const t=y/19;                                            // forearms, wrist (t=1) to elbow (t=0)
+  const rx=Math.round(ads?23-t*10.5:21-t*8.5),lx=Math.round(ads?2+t*11.5:3+t*6.5),z=Math.round(t*(3+L));   // aiming: elbows drop and spread
+  const c=y>=15?lk.acc:sl;                                                       // cuffs at the wrists
+  const th=ads?2:3;set(rx-th,rx+th,y,y,Math.max(0,z-th),z+th,c);set(lx-th,lx+th,y,y,Math.max(0,z-th),z+th-1,c);}
+ set(11,14,20,24,0+L,8+L,15);                            // grip
+ set(11,14,21,35,7+L,9+L,15);                            // frame
+ set(11,14,20,37,10+L,13+L,14);set(11,14,20,37,13+L,13+L,13);// slide, lit top edge
+ set(11,11,22,35,11+L,11+L,27);set(14,14,22,35,11+L,11+L,27);// glowing strips down both sides
+ set(11,11,20,21,14+L,14+L,0);set(14,14,20,21,14+L,14+L,0);set(12,13,36,36,14+L,14+L,0); // sights
+ set(12,13,37,37,11+L,12+L,0);                           // muzzle
+ set(14,14,25,28,12+L,12+L,0);                           // ejection port
+ set(12,13,25,29,5+L,5+L,0);set(12,13,29,29,5+L,6+L,0);      // trigger guard
+ set(10,15,19,25,1+L,7+L,sk);set(10,10,23,27,9+L,9+L,sk);set(15,15,24,26,7+L,8+L,sk); // right hand, thumb, finger
+ set(7,11,18,25,0+L,4+L,sk);set(10,15,26,26,1+L,5+L,sk);     // left hand cupping, fingers over the front
+});m.s=1/175;return m;};
+let GUNM=gunModel(),GUNMA=gunModel(undefined,1);
 function propAt(x,y,r){for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+r&&Math.abs(y-p.y)<p.hy+r)return true;return false;}
 // lamps: x, y, radius, strength; fl = flickers
 const LAMPS=[{x:3.5,y:2.5,r:5,i:1.1},{x:9.5,y:3,r:4.2,i:.9},{x:14,y:3.2,r:4.2,i:.9},{x:20,y:2.5,r:5,i:1},{x:25,y:2.5,r:5,i:1},{x:22.5,y:5.6,r:4.6,i:.9},
@@ -477,14 +500,15 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
   n.looking=look;
   if(faceTo!==null){const df=((faceTo-n.fa+PI*3)%(PI*2))-PI;n.fa+=clamp(df,-4*dt,4*dt);}
   if(walking)n.phase+=dt*n.sp*7;
-  n.pose=walking?(Math.sin(n.phase)>0?'a':'b'):(st.pose==='work'&&!look?'work':'idle');}}
+  if(walking){const c=((n.phase/Math.PI)%2+2)%2,f=Math.floor(c*2)&3;n.pose=['a','idle','b','idle'][f];n.oz=.02*Math.sin((c-.25)*Math.PI)**2;n.lean=[Math.cos(n.fa)*.05,Math.sin(n.fa)*.05];}
+  else{n.pose=st.pose==='work'&&!look?'work':'idle';n.oz=0;n.lean=null;}}}
 function placeBubble(){let best=null;for(const n of NPCS)if(n.bub&&n.rect&&n.rect.tY<6&&(!best||n.rect.tY<best.rect.tY))best=n;
  const el=$('bark');if(!best||MODE!=='walk'){el.style.display='none';return;}
  const r=cv.getBoundingClientRect();el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
-const EO={skin:3,suit:2,dark:1,acc:4,helmet:15,visor:3,gun:1,pack:15},EVOX=voxPerson(EO,'idle'),EVOXA=voxPerson(EO,'a'),EVOXB=voxPerson(EO,'b'),ESPR=EVOX.por;
+const EO={skin:3,suit:2,dark:1,acc:4,helmet:15,visor:3,gun:1,pack:15},EV=personSet(EO),EVOX=EV.idle,ESPR=EVOX.por;
 const ASH={id:'ash',name:'Ash, Unvoted cell',spr:ESPR};
 let ENEMIES=[],BOLTS=[],LOOT=[],DECALS=[],WPARTS=[],GW=null,MUZ=0,rDown=false,touchAds=false,HOSTILE=false,warnT=0,warned=false;
-function resetEnemies(){ENEMIES=[[6.5,9.5],[10.5,12.5],[14.5,10.5],[3.5,14.5],[8.5,7.5]].map(([x,y])=>({x,y,hx:x,hy:y,hp:100,cd:.5+Math.random(),dead:false,flash:0,rect:null,st:'fight',t:2+Math.random()*2,t2:0,tx:x,ty:y,burst:0,flank:Math.random()<.5,kvx:0,kvy:0,stag:0,stuck:0,lost:0,ph:0,mv:false}));BOLTS=[];LOOT=[];DECALS=[];HOSTILE=false;warnT=0;}
+function resetEnemies(){ENEMIES=[[6.5,9.5],[10.5,12.5],[14.5,10.5],[3.5,14.5],[8.5,7.5]].map(([x,y])=>({x,y,hx:x,hy:y,hp:100,fl:0,rk:0,fdx:0,fdy:0,vx:0,vy:0,cd:.5+Math.random(),dead:false,flash:0,rect:null,st:'fight',t:2+Math.random()*2,t2:0,tx:x,ty:y,burst:0,flank:Math.random()<.5,kvx:0,kvy:0,stag:0,stuck:0,lost:0,ph:0,mv:false}));BOLTS=[];LOOT=[];DECALS=[];HOSTILE=false;warnT=0;}
 
 // ===== UI helpers =====
 let toastT=0;
@@ -572,8 +596,7 @@ const ORIGINS={
  courier:{n:'Spire courier',d:'Ran messages between council offices. Knows people, and starts with 60 more credits.'}};
 let LOOK={skin:4,hair:8,style:'short',beard:null,suit:9,acc:4,dark:8,coat:false},PVOX=null,TPV=false,VIEWO=null;
 const CRE={x:4.7,y:2.55,rot:0,drag:false};
-function buildPlayer(){const o={...LOOK,belt:15};PVOX={idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),
- gidle:voxPerson({...o,gun:1},'idle'),ga:voxPerson({...o,gun:1},'a'),gb:voxPerson({...o,gun:1},'b')};}
+function buildPlayer(){const o={...LOOK,belt:15};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);GUNMA=gunModel(LOOK,1);}
 const relTime=()=>S&&S.origin==='guard'?.85:1.25;
 function openCreator(){$('title').style.display='none';S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};goWalk(3.5,2.5,0);
  MODE='create';document.body.classList.add('creating');$('create').style.display='block';freeMouse();
@@ -672,6 +695,14 @@ function goWalk(x,y,a){MODE='walk';DCT=0;DT=0;TALKN=null;WPARTS=[];P={x,y,a,ta:a
 function goHostile(){if(HOSTILE)return;HOSTILE=true;S.f.truce=0;for(const e of ENEMIES){e.st='fight';e.t=2+Math.random()*2;e.t2=0;e.cd=.8+Math.random()*1.2;e.saw=true;}toast('The Unvoted open fire!',2);}
 function toggleGun(){S.armed=!S.armed;snd(S.armed?'draw':'holster');}
 // ===== combat =====
+function drawEnemy(e){const F=[Math.cos(e.fa??Math.PI/2),Math.sin(e.fa??Math.PI/2)];
+ if(e.dead){if((e.dieT??1)<.32){const k=e.dieT/.32;return drawVox(EV.idle,e.x,e.y,e.fa,false,false,-k*.06,[e.ddx*k*.95,e.ddy*k*.95]);}return drawVox(EVOX,e.x,e.y,e.fa??Math.PI/2,true,false);}
+ const aim=HOSTILE&&e.st==='fight'&&e.saw,cr=HOSTILE&&e.st==='cover'&&!e.mv;e.crouch=cr;
+ const bp=bodyPose(EV,e.ph,e.mv,aim,cr);
+ let lx=(e.vx||0)*.04,ly=(e.vy||0)*.04;
+ if(e.fl>0){const k=e.fl/.25;lx+=e.fdx*.4*k;ly+=e.fdy*.4*k;}
+ if(e.rk>0){const k=e.rk/.12;lx-=F[0]*.12*k;ly-=F[1]*.12*k;}
+ return drawVox(bp.m,e.x,e.y,e.fa??Math.PI/2,false,e.flash>0,bp.oz,[lx,ly]);}
 function coverBetween(ax,ay,bx,by,h){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.08);
  for(let i=1;i<n;i++){const t=i/n,x=ax+(bx-ax)*t,y=ay+(by-ay)*t;for(const p of PROPS)if(p.h>h&&Math.abs(x-p.x)<p.hx&&Math.abs(y-p.y)<p.hy)return true;}return false;}
 function propHit(x,y,z){for(const p of PROPS)if(z<p.h&&Math.abs(x-p.x)<p.hx&&Math.abs(y-p.y)<p.hy)return true;return false;}
@@ -685,22 +716,22 @@ function pickSpot(e,wantLos){let best=null,bs=1e9;
   if(wantLos&&e.flank){const ang=Math.atan2(y-P.y,x-P.x),df=Math.abs(((ang-P.a)%6.283+9.425)%6.283-3.1416);sc-=Math.min(df,1.6)*1.2;}
   sc+=Math.random()*.5;if(sc<bs){bs=sc;best=[x,y];}}
  if(best){e.tx=best[0];e.ty=best[1];}else{e.tx=e.x;e.ty=e.y;}e.stuck=0;}
-function moveTo(e,tx,ty,sp,dt){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);e.mv=false;if(d<.1)return true;
+function moveTo(e,tx,ty,sp,dt){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);e.mv=false;e.vx=e.vy=0;if(d<.1)return true;
  const s=Math.min(d,sp*dt),nx=e.x+dx/d*s,ny=e.y+dy/d*s;let m=false;
  if(!blocked(nx,e.y,.22)&&Math.hypot(nx-P.x,e.y-P.y)>.45){e.x=nx;m=true;}
  if(!blocked(e.x,ny,.22)&&Math.hypot(e.x-P.x,ny-P.y)>.45){e.y=ny;m=true;}
- if(m){e.mv=true;e.ph+=s*4;}else e.stuck+=dt;return false;}
-function fireBolt(e,d,CH){const sp=(Math.random()-.5)*(.06+d*.012+Math.min(.18,P.spd*.05)+(P.dodgeT>0||P.slide>0?.15:0)),an=Math.atan2(P.y-e.y,P.x-e.x)+sp,v=9,tz=CH-.15,z0=.55;
+ if(m){e.mv=true;e.ph+=s*2.4;e.vx=dx/d*sp;e.vy=dy/d*sp;}else e.stuck+=dt;return false;}
+function fireBolt(e,d,CH){e.rk=.12;{const c=Math.cos(e.fa),sn=Math.sin(e.fa),gx=e.x+c*.27-sn*.03,gy=e.y+sn*.27+c*.03;WPARTS.push({x:gx,y:gy,z:.53,vx:0,vy:0,vz:0,g:0,life:.06,c:12,sz:3},{x:gx+c*.04,y:gy+sn*.04,z:.53,vx:0,vy:0,vz:0,g:0,life:.04,c:4,sz:4});}const sp=(Math.random()-.5)*(.06+d*.012+Math.min(.18,P.spd*.05)+(P.dodgeT>0||P.slide>0?.15:0)),an=Math.atan2(P.y-e.y,P.x-e.x)+sp,v=9,tz=CH-.15,z0=.55;
  BOLTS.push({x:e.x+Math.cos(an)*.25,y:e.y+Math.sin(an)*.25,z:z0,vx:Math.cos(an)*v,vy:Math.sin(an)*v,vz:(tz-z0)/(Math.max(.5,d)/v),sx:e.x,sy:e.y});snd('laser');}
 function updEnemies(dt){let alive=0;const CH=EYE-.2*P.cr;
  for(const e of ENEMIES){
   if(e.kvx||e.kvy){const nx=e.x+e.kvx*dt,ny=e.y+e.kvy*dt;if(!blocked(nx,e.y,.22))e.x=nx;if(!blocked(e.x,ny,.22))e.y=ny;const k=Math.max(0,1-dt*(e.dead?5:8));e.kvx*=k;e.kvy*=k;if(Math.abs(e.kvx)+Math.abs(e.kvy)<.02)e.kvx=e.kvy=0;}
-  if(e.dead)continue;alive++;e.flash-=dt;
+  if(e.dead){e.dieT=(e.dieT??1)+dt;continue;}alive++;e.flash-=dt;e.fl-=dt;e.rk-=dt;
   const d=Math.hypot(P.x-e.x,P.y-e.y),see=d<11&&los(e.x,e.y,P.x,P.y)&&!coverBetween(e.x,e.y,P.x,P.y,CH+.02);
   if(!HOSTILE){if(see&&d<4.5)e.fa=Math.atan2(P.y-e.y,P.x-e.x);
    if(!S.f.truce&&see&&d<(S.armed?4.5:3.2)){warnT+=dt*(S.armed?2:1);if(!warned){warned=true;toast('Unvoted: "That\'s far enough, Spire-dweller. Talk, or turn around."',3.5);}if(warnT>4)goHostile();}
    continue;}
-  e.stag-=dt;if(e.stag>0){e.mv=false;continue;}
+  e.stag-=dt;if(e.stag>0){e.mv=false;e.vx=e.vy=0;continue;}
   e.t-=dt;e.t2-=dt;e.lost=see?0:e.lost+dt;
   if(e.st==='fight'){if(e.t<=0){e.st='cover';e.t=1+Math.random()*1.2;pickSpot(e,false);}
    else if(e.t2<=0||e.lost>1.2){e.t2=1.3+Math.random()*1.2;e.lost=0;pickSpot(e,true);}}
@@ -798,13 +829,13 @@ function shootWalk(){S.mag--;rumble(90,.25,.55);P.cd=.2;P.fire=.05;P.rec=1;P.sha
  let tEnd=rayWall(CX,CY,dx,dy),kind='wall',who=null;
  if(den>0){const tf=CHt*FV/den;if(tf<tEnd){tEnd=tf;kind='floor';}}else if(den<0){const tc=(CHt-1)*FV/den;if(tc<tEnd){tEnd=tc;kind='ceil';}}
  const circ=(ox,oy,r)=>{const px=ox-CX,py=oy-CY,pr=px*dx+py*dy;if(pr<.1)return -1;const pp=Math.abs(px*dy-py*dx);if(pp>r)return -1;return pr-Math.sqrt(r*r-pp*pp);};
- for(const e of ENEMIES){if(e.dead)continue;const t=circ(e.x,e.y,.2);if(t>0&&t<tEnd){const z=zAt(t);if(z>0&&z<.8){tEnd=t;kind='enemy';who=e;}}}
+ for(const e of ENEMIES){if(e.dead)continue;const t=circ(e.x,e.y,.2);if(t>0&&t<tEnd){const z=zAt(t);if(z>0&&z<(e.crouch?.58:.8)){tEnd=t;kind='enemy';who=e;}}}
  for(const n of NPCS){const t=circ(n.x,n.y,.2);if(t>0&&t<tEnd){const z=zAt(t);if(z>0&&z<.8){tEnd=t;kind='npc';who=n;}}}
  for(let t=.2;t<tEnd;t+=.03){const x=CX+dx*t,y=CY+dy*t;if(propHit(x,y,zAt(t))){tEnd=t;kind='prop';who=null;break;}}
  const ix=CX+dx*tEnd,iy=CY+dy*tEnd,iz=zAt(tEnd);P.tr={x:ix,y:iy,z:iz};
- if(kind==='enemy'){const e=who,head=iz>.62;e.hp-=head?85:34;e.flash=.08;e.stag=head?.4:.22;e.kvx=dx*(head?1.8:1.1);e.kvy=dy*(head?1.8:1.1);
+ if(kind==='enemy'){const e=who,head=iz>(e.crouch?.44:.62);e.fl=.25;e.fdx=dx*(head?1:.6);e.fdy=dy*(head?1:.6);e.hp-=head?85:34;e.flash=.08;e.stag=head?.4:.22;e.kvx=dx*(head?1.8:1.1);e.kvy=dy*(head?1.8:1.1);
   burst(ix-dx*.05,iy-dy*.05,iz,head?10:6,[2,3,12]);goHostile();P.hm=.18;P.hmh=head;P.hmk=false;
-  if(e.hp<=0){rumble(160,.5,.3);e.dead=true;e.kvx=dx*2.6;e.kvy=dy*2.6;P.hmk=true;sfx('kill');LOOT.push({x:e.x+dx*.5,y:e.y+dy*.5,n:6});}
+  if(e.hp<=0){rumble(160,.5,.3);e.dead=true;e.dieT=0;e.ddx=dx;e.ddy=dy;e.kvx=dx*2.6;e.kvy=dy*2.6;P.hmk=true;sfx('kill');LOOT.push({x:e.x+dx*.5,y:e.y+dy*.5,n:6});}
   else{sfx(head?'head':'hitb');if(e.st==='fight'&&Math.random()<.5){e.st='cover';e.t=1+Math.random();pickSpot(e,false);}}}
  else if(kind==='npc')toast(who.name.split(',')[0]+': "Watch where you point that!"',2);
  else{burst(ix-dx*.02,iy-dy*.02,iz,6,[12,4,13]);DECALS.push({x:ix-dx*.015,y:iy-dy*.015,z:iz});if(DECALS.length>60)DECALS.shift();if(Math.random()<.4)sfx('ric',.6);}
@@ -824,7 +855,7 @@ function renderWalk(){
   let d=1.05,qx,qy,sd=.2;for(;d>.45;d-=.05){qx=n.x+ux*d-uy*sd;qy=n.y+uy*d+ux*sd;if(!solid(qx,qy))break;qx=n.x+ux*d+uy*sd;qy=n.y+uy*d-ux*sd;if(!solid(qx,qy))break;}
   const qa=Math.atan2(n.y-qy,n.x-qx);
   CX+=(qx-CX)*t;CY+=(qy-CY)*t;ca=P.a+(((qa-P.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI)*t;CHt+=(.7-CHt)*t;zm+=(Math.max(.75,1.4*d/1.05)-zm)*t;
-  const want=Math.atan2(qy-n.y,qx-n.x),df=((want-n.fa)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;n.fa+=clamp(df,-5*FDT,5*FDT);if(n.vox)n.pose='idle';}
+  const want=Math.atan2(qy-n.y,qx-n.x),df=((want-n.fa)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;n.fa+=clamp(df,-5*FDT,5*FDT);if(n.vox){n.pose='idle';n.oz=0;n.lean=null;}}
  if(VIEWO){CX=VIEWO.x;CY=VIEWO.y;ca=VIEWO.a;CHt=VIEWO.h;zm=VIEWO.zm;}
  FV=H*zm;FOCUS=TALKN&&t>.02?TALKN:null;const u=1-t;
  const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3)*u;HZ=(H>>1)+((P.pitch*u)|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+((P.kick*u)|0)-((t*20)|0)+((P.shake>0?(Math.random()-.5)*P.shake*36:0)|0);
@@ -862,16 +893,19 @@ function renderWalk(){
  // soft contact shadows under people
  // you: in the creator, or in third person (hidden during conversations)
  let me=null;
- if(MODE==='create'&&PVOX)me={x:CRE.x,y:CRE.y,fa:Math.PI+CRE.rot,m:PVOX.idle};
- else if(TPV&&PVOX&&DT<.3&&(P.tpd||1)>.5){const mv=(P.spd||0)>.4&&P.slide<=0,ph=Math.floor(P.step*2)&1,g=P.gun>.5;me={x:P.x,y:P.y,fa:P.a,m:mv?(ph?(g?PVOX.ga:PVOX.a):(g?PVOX.gb:PVOX.b)):(g?PVOX.gidle:PVOX.idle)};}
+ if(MODE==='create'&&PVOX)me={x:CRE.x,y:CRE.y,fa:Math.PI+CRE.rot,m:PVOX.plain.idle,oz:0,lean:null};
+ else if(TPV&&PVOX&&DT<.3&&(P.tpd||1)>.5){const mv=(P.spd||0)>.4&&P.slide<=0,g=P.gun>.5,aim=g&&!P.run&&P.rel<=0,cr=P.cr>.5;
+  const bp=bodyPose(g?PVOX.armed:PVOX.plain,P.step,mv,aim,cr),F=[Math.cos(P.a),Math.sin(P.a)];
+  let lx=P.vx*.04,ly=P.vy*.04;if(P.rec>0){lx-=F[0]*.1*P.rec;ly-=F[1]*.1*P.rec;}if(P.hdT>.4){const k=(P.hdT-.4)/.4;lx-=Math.cos(P.hd)*.25*k;ly-=Math.sin(P.hd)*.25*k;}
+  me={x:P.x,y:P.y,fa:P.a,m:bp.m,oz:bp.oz,lean:[lx,ly]};}
  if(me)floorShadow(me.x,me.y,.2);
  if(MODE!=='create')for(const n of NPCS)floorShadow(n.x,n.y,.2);
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;
  for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa,false,false);
- if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,false);
- if(me)drawVox(me.m,me.x,me.y,me.fa,false,false);
- for(const e of ENEMIES)e.rect=drawVox(e.dead||!e.mv?EVOX:(Math.floor(e.ph)&1?EVOXA:EVOXB),e.x,e.y,e.fa??Math.PI/2,e.dead,e.flash>0);
+ if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,false,n.oz||0,n.lean);
+ if(me)drawVox(me.m,me.x,me.y,me.fa,false,false,me.oz,me.lean);
+ for(const e of ENEMIES)e.rect=drawEnemy(e);
  VMARK=false;
  // dust drifting through the lamplight
  for(const d of DUST){const x=d.x+Math.sin(TIME*.3+d.ph)*.35,y=d.y+Math.cos(TIME*.23+d.ph)*.35,z=d.z+Math.sin(TIME*.5+d.ph*2)*.08,L=lmAt(x,y);if(L<.3)continue;
@@ -893,17 +927,17 @@ function renderWalk(){
  // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
  GW=null;
  if(P.gun>0&&!TPV){const ad=P.ads,lo=P.low,sw=Math.min(1,(P.spd||0)/2)*(1-ad*.8),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(relTime()-P.rel)/relTime())*Math.PI):0,hs=1-P.gun;
-  const fw=.3-.035*P.rec+.1*ad,rt=.075*(1-ad)+.03*lo+clamp(P.sway,-16,16)*.0012*(1-ad)+Math.sin(ph)*.007*sw;
+  const fw=.3-.035*P.rec+.2*ad,rt=.075*(1-ad)+.03*lo+clamp(P.sway,-16,16)*.0012*(1-ad)+Math.sin(ph)*.007*sw;
   const sY=H/2+34*(1-ad)+5*ad+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec;
-  const ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-14/175,ga=ca-.2*(1-ad)-.6*lo-.7*rl;
+  const AM=ad>.5,L=AM?14:0,ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-(14+L)/175,ga=ca-.2*(1-ad)-.6*lo-.7*rl;
   const gx=CX+DX*fw-DY*rt,gy=CY+DY*fw+DX*rt;GW=[gx,gy,oz];
-  ZBUF.fill(0);drawVox(ad>.5?GUNA:GUNM,gx,gy,ga,false,false,oz);
-  const mz=proj3(gx+Math.cos(ga)*14/175,gy+Math.sin(ga)*14/175,oz+11.5/175);
+  ZBUF.fill(0);drawVox(AM?GUNMA:GUNM,gx,gy,ga,false,false,oz);
+  const mz=proj3(gx+Math.cos(ga)*14/175,gy+Math.sin(ga)*14/175,oz+(11.5+L)/175);
   if(P.fire>0&&mz){const mx=mz[0],my=mz[1];
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
    const r=6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
    for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d>r*.7)continue;const px2=(mx+x)|0,py2=(my+y)|0;if(px2>=0&&py2>=0&&px2<W&&py2<H)FB[py2*W+px2]=d<r*.35?12:4;}}}
- if(TPV&&P.fire>0&&P.gun>0){const hx=P.x+Math.cos(P.a)*.22-Math.sin(P.a)*.1,hy=P.y+Math.sin(P.a)*.22+Math.cos(P.a)*.1,q=proj3(hx,hy,.36);
+ if(TPV&&P.fire>0&&P.gun>0){const hx=P.x+Math.cos(P.a)*.28-Math.sin(P.a)*.03,hy=P.y+Math.sin(P.a)*.28+Math.cos(P.a)*.03,q=proj3(hx,hy,P.cr>.5?.41:.53);
   if(q){for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){const d=Math.hypot(x,y);if(d<3)px(q[0]+x,q[1]+y,d<1.5?12:4);}if(P.tr){const e=proj3(P.tr.x,P.tr.y,P.tr.z);if(e)line(q[0],q[1],e[0],e[1],4);}}}
  for(const pt of WPARTS)if(pt.cas)drawPart(pt,true);
  // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
@@ -919,7 +953,7 @@ function cinema(){const bar=(DT*17)|0;if(bar>0){FB.fill(0,0,bar*W);FB.fill(0,(H-
  for(let y=bar;y<H-bar;y++){const vy=(y-H/2)/(H/2);for(let x=0;x<W;x++){const vx=(x-W/2)/(W/2),r=vx*vx*.8+vy*vy*.9-.55;if(r<=0)continue;
   const l=(r*DT*3.2+BAY[((y&3)<<2)|(x&3)])|0;if(l>0){const i=y*W+x;FB[i]=DK[Math.min(2,l)][FB[i]];}}}}
 function proj3(x,y,z){const rx=x-CX,ry=y-CY,tY=INV*(-PY*rx+PX*ry);if(tY<.04)return null;return[W/2*(1+INV*(DY*rx-DX*ry)/tY),HZ+(CHt-z)*FV/tY,tY];}
-function drawPart(pt,front){const q=proj3(pt.x,pt.y,pt.z);if(!q||q[2]>8)return;const sx=q[0]|0,sy=q[1]|0,n=q[2]<.8?3:q[2]<1.8?2:1,iz=1/q[2];
+function drawPart(pt,front){const q=proj3(pt.x,pt.y,pt.z);if(!q||q[2]>8)return;const sx=q[0]|0,sy=q[1]|0,n=pt.sz?Math.max(1,Math.round(pt.sz*1.6/q[2])):q[2]<.8?3:q[2]<1.8?2:1,iz=1/q[2];
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const X=sx+x,Y=sy+y;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(!front&&iz<=ZBUF[i])continue;FB[i]=pt.c;}}
 function drawSprite(it){const{spr,tY,tX}=it;if(tY<.15)return null;
  const scx=(W/2)*(1+tX/tY),unit=FV/tY,hh=it.h*unit*(it.sq||1),ww=it.h*unit*spr.w/spr.h,floorY=HZ+CHt*unit,top=floorY-hh-(it.z||0)*unit;

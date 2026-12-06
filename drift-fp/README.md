@@ -43,6 +43,10 @@ open `index.html`.
   - *Enemies that fight back smartly:* they alternate between pushing to firing spots and falling back to cover, some
     flank you, and they take a moment to react. Only two fire at once, and their slow bolts can be dodged; moving fast
     throws off their aim. A red marker shows where you were hit from.
+  - *Arms and animation:* both hands stay on the pistol in first person, forearms included, at the hip and when
+    aiming down the sights. Everyone has a walk cycle with a bob and a lean into their movement. Unvoted raise their
+    pistols to aim, crouch behind cover, kick back when they fire, flinch from where a shot hit them and topple when
+    they die. In third person you walk, aim, crouch and recoil the same way.
   A log terminal there reveals who sabotaged the courier.
 - **Third-person flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
   A chase camera trails the ship, swings round as you turn and drops back as you speed up. The skiff banks into turns,
