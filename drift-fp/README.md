@@ -7,6 +7,10 @@ open `index.html`.
 ## What it shows
 - **Station interiors (raycaster):** Concord Spire, seat of the Fleet Council. It has a hangar, an observation walk
   with windows onto the fleet, the council chamber, and south maintenance. People are voxel models (greedy-meshed, depth-tested against the walls, with a silhouette outline) that turn to face you.
+- **A more solid 3D space:** ceiling lamps cast pools of light with occlusion, so corners and wall bases sit in shadow
+  and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
+  fuel tanks, a tool cart, benches, a market stall, planters, barrels and a generator, all with collision.
+  People have contact shadows, and dust drifts through the lamplight.
 - **People with their own lives:** everyone follows a schedule. They walk between rooms, work at crates and terminals, look out
   of windows and argue with each other, with walking animations and overheard lines. Who looks at you depends on the person:
   busy people ignore you, others turn if you step close or you're alone in a room with them, the trader greets you

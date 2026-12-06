@@ -172,6 +172,28 @@ const GUN=grid([
 const BOLT={w:3,h:3,d:new Uint8Array([255,19,255,19,20,19,255,19,255])};
 
 
+// ===== voxels =====
+// greedy meshing: merge neighbouring same-coloured faces into rectangles
+function greedy(g,X,Y,Z){const faces=[],vi=(x,y,z)=>(z*Y+y)*X+x,li=(x,y,z)=>(z*(Y+1)+y)*(X+1)+x;
+ const empty=(x,y,z)=>x<0||y<0||z<0||x>=X||y>=Y||z>=Z||g[vi(x,y,z)]===255;
+ const dims=[[X,Y,Z],[Y,X,Z],[Z,X,Y]];
+ for(let d=0;d<6;d++){const ax=d>>1,sg=(d&1)?-1:1,[NA,NU,NV]=dims[ax];
+  const at=(a,u,v)=>ax===0?[a,u,v]:ax===1?[u,a,v]:[u,v,a];
+  for(let a=0;a<NA;a++){const mask=new Uint8Array(NU*NV).fill(255);
+   for(let v=0;v<NV;v++)for(let u=0;u<NU;u++){const[x,y,z]=at(a,u,v),c=g[vi(x,y,z)];if(c===255)continue;const[nx,ny,nz]=at(a+sg,u,v);if(empty(nx,ny,nz))mask[v*NU+u]=c;}
+   const pl=sg>0?a+1:a;
+   for(let v=0;v<NV;v++)for(let u=0;u<NU;u++){const c=mask[v*NU+u];if(c===255)continue;
+    let w=1;while(u+w<NU&&mask[v*NU+u+w]===c)w++;
+    let h=1;grow:while(v+h<NV){for(let k=0;k<w;k++)if(mask[(v+h)*NU+u+k]!==c)break grow;h++;}
+    for(let j=0;j<h;j++)for(let k=0;k<w;k++)mask[(v+j)*NU+u+k]=255;
+    const L=(uu,vv)=>{const[x,y,z]=at(pl,uu,vv);return li(x,y,z);};
+    faces.push(L(u,v),L(u+w,v),L(u+w,v+h),L(u,v+h),d,c);}}}
+ return new Int16Array(faces);}
+// props: X x Y x Z voxels at 1/16 of a tile each; colours >=16 glow
+function prop(X,Y,Z,fn){const g=new Uint8Array(X*Y*Z).fill(255);
+ const set=(x0,x1,y0,y1,z0,z1,c)=>{for(let z=Math.max(0,z0);z<=Math.min(Z-1,z1);z++)for(let y=Math.max(0,y0);y<=Math.min(Y-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(X-1,x1);x++)g[(z*Y+y)*X+x]=c;};
+ const ell=(cx,cy,rx,ry,z0,z1,c)=>{for(let y=0;y<Y;y++)for(let x=0;x<X;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)set(x,x,y,y,z0,z1,c);};
+ fn(set,ell,g);return{faces:greedy(g,X,Y,Z),X,Y,Z,s:1/16};}
 // ===== voxel people =====
 // a character is a 12 x 6 x 27 voxel grid (x across, y front-to-back with the face at y=4/5, z up)
 const VX=12,VY=6,VZ=27,VS=.8/VZ,LX=VX+1,LY=VY+1,LN=LX*LY*(VZ+1);
@@ -200,34 +222,20 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
    if(o.style==='long')set(2,9,0,1,14,25,h);
    if(o.style==='bun')set(5,6,0,0,23,25,h);}
   if(o.beard)set(3,8,4,4,19,19,o.beard);}
- // greedy meshing: merge neighbouring same-coloured faces into rectangles
- const faces=[],empty=(x,y,z)=>x<0||y<0||z<0||x>=VX||y>=VY||z>=VZ||g[vi(x,y,z)]===255;
- const dims=[[VX,VY,VZ],[VY,VX,VZ],[VZ,VX,VY]];
- for(let d=0;d<6;d++){const ax=d>>1,sg=(d&1)?-1:1,[NA,NU,NV]=dims[ax];
-  const at=(a,u,v)=>ax===0?[a,u,v]:ax===1?[u,a,v]:[u,v,a];
-  for(let a=0;a<NA;a++){const mask=new Uint8Array(NU*NV).fill(255);
-   for(let v=0;v<NV;v++)for(let u=0;u<NU;u++){const[x,y,z]=at(a,u,v),c=g[vi(x,y,z)];if(c===255)continue;const[nx,ny,nz]=at(a+sg,u,v);if(empty(nx,ny,nz))mask[v*NU+u]=c;}
-   const pl=sg>0?a+1:a;
-   for(let v=0;v<NV;v++)for(let u=0;u<NU;u++){const c=mask[v*NU+u];if(c===255)continue;
-    let w=1;while(u+w<NU&&mask[v*NU+u+w]===c)w++;
-    let h=1;grow:while(v+h<NV){for(let k=0;k<w;k++)if(mask[(v+h)*NU+u+k]!==c)break grow;h++;}
-    for(let j=0;j<h;j++)for(let k=0;k<w;k++)mask[(v+j)*NU+u+k]=255;
-    const L=(uu,vv)=>{const[x,y,z]=at(pl,uu,vv);return li(x,y,z);};
-    faces.push(L(u,v),L(u+w,v),L(u+w,v+h),L(u,v+h),d,c);}}}
  // portrait: front view of the head
  const pd=new Uint8Array(144).fill(255);
  for(let r=0;r<12;r++)for(let x=0;x<12;x++){const z=26-r;for(let y=VY-1;y>=0;y--){const c=g[vi(x,y,z)];if(c!==255){pd[r*12+x]=c;break;}}}
- return{faces:new Int16Array(faces),por:{w:12,h:12,d:pd}};}
-const LSX=new Float32Array(LN),LSY=new Float32Array(LN),LIZ=new Float32Array(LN),LWX=new Float32Array(LN),LWY=new Float32Array(LN),LWZ=new Float32Array(LN);
+ return{faces:greedy(g,VX,VY,VZ),X:VX,Y:VY,Z:VZ,s:VS,por:{w:12,h:12,d:pd}};}
+const LN2=8192,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
-function drawVox(m,cx,cy,fa,dead,flash){
+function drawVox(m,cx,cy,fa,dead,flash){const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X+1,LY1=Y+1;
  const R=[-Math.sin(fa),Math.cos(fa)],F=[Math.cos(fa),Math.sin(fa)];
  let ax,ay,az,o;
- if(!dead){ax=[R[0]*VS,R[1]*VS,0];ay=[F[0]*VS,F[1]*VS,0];az=[0,0,VS];o=[cx-ax[0]*VX/2-ay[0]*VY/2,cy-ax[1]*VX/2-ay[1]*VY/2,0];}
- else{ax=[R[0]*VS,R[1]*VS,0];ay=[0,0,VS];az=[F[0]*VS,F[1]*VS,0];o=[cx-ax[0]*VX/2-az[0]*VZ/2,cy-ax[1]*VX/2-az[1]*VZ/2,0];}
+ if(!dead){ax=[R[0]*VSc,R[1]*VSc,0];ay=[F[0]*VSc,F[1]*VSc,0];az=[0,0,VSc];o=[cx-ax[0]*X/2-ay[0]*Y/2,cy-ax[1]*X/2-ay[1]*Y/2,0];}
+ else{ax=[R[0]*VSc,R[1]*VSc,0];ay=[0,0,VSc];az=[F[0]*VSc,F[1]*VSc,0];o=[cx-ax[0]*X/2-az[0]*Z/2,cy-ax[1]*X/2-az[1]*Z/2,0];}
  const ctY=INV*(-PY*(cx-P.x)+PX*(cy-P.y));if(ctY<.12)return null;
  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
- for(let z=0;z<=VZ;z++)for(let y=0;y<=VY;y++)for(let x=0;x<=VX;x++){const i=li(x,y,z);
+ for(let z=0;z<=Z;z++)for(let y=0;y<=Y;y++)for(let x=0;x<=X;x++){const i=(z*LY1+y)*LX1+x;
   const wx=o[0]+ax[0]*x+ay[0]*y+az[0]*z,wy=o[1]+ax[1]*x+ay[1]*y+az[1]*z,wz=o[2]+ax[2]*x+ay[2]*y+az[2]*z;
   const rx=wx-P.x,ry=wy-P.y,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);
   LWX[i]=wx;LWY[i]=wy;LWZ[i]=wz;
@@ -235,17 +243,18 @@ function drawVox(m,cx,cy,fa,dead,flash){
   const sx=W/2*(1+tX/tY),sy=HZ+(.5-wz)*H/tY;LSX[i]=sx;LSY[i]=sy;LIZ[i]=1/tY;
   if(sx<mnx)mnx=sx;if(sx>mxx)mxx=sx;if(sy<mny)mny=sy;if(sy>mxy)mxy=sy;}
  if(mxx<0||mnx>=W)return null;
- // is it hidden behind walls in every column it covers?
- let seen=false;for(let x=Math.max(0,mnx|0);x<Math.min(W,Math.ceil(mxx));x++)if(ZB[x]>ctY-.3){seen=true;break;}
+ let seen=false;for(let x=Math.max(0,mnx|0);x<Math.min(W,Math.ceil(mxx));x++)if(ZB[x]>ctY-.6){seen=true;break;}
  if(!seen)return null;
  const N=[ax,[-ax[0],-ax[1],-ax[2]],ay,[-ay[0],-ay[1],-ay[2]],az,[-az[0],-az[1],-az[2]]];
- const shadeN=N.map(n=>{const l=Math.hypot(n[0],n[1],n[2]),nz=n[2]/l,nx=Math.abs(n[0]/l);return nz>.5?-.1:nz<-.5?1.6:.05+nx*.6;});
- const f=m.faces,fog=ctY*.24,pts=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+ const shadeN=N.map(n=>{const l=Math.hypot(n[0],n[1],n[2]),nz=n[2]/l,nx=Math.abs(n[0]/l);return nz>.5?-.15:nz<-.5?1.4:.1+nx*.55;});
+ const f=m.faces,light=lightAt(cx,cy,ctY),pts=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
  for(let k=0;k<f.length;k+=6){const d=f[k+4],a=f[k],n=N[d];
   if(n[0]*(P.x-LWX[a])+n[1]*(P.y-LWY[a])+n[2]*(.5-LWZ[a])<=0)continue;
   let bad=false;for(let j=0;j<4;j++){const q=f[k+j];if(LIZ[q]<0){bad=true;break;}pts[j][0]=LSX[q];pts[j][1]=LSY[q];pts[j][2]=LIZ[q];}
   if(bad)continue;
-  fillPoly(pts,flash?12:f[k+5],fog+shadeN[d]);}
+  const c=f[k+5];
+  if(c>=16&&!flash)fillPoly(pts,c-16,Math.min(.3,ctY*.06));
+  else fillPoly(pts,flash?12:c,light+shadeN[d]);}
  return{scx:(mnx+mxx)/2,ww:mxx-mnx,top:mny,hh:mxy-mny,tY:ctY};}
 
 // ===== station map (raycaster) =====
@@ -264,7 +273,8 @@ const FT=[
  mk((x,y)=>(x%4===0||y%4===0)?0:((x+y)%7===0?14:15)),
  mk((x,y)=>(x===0||y===0)?8:(((x+y)%4===0&&(x-y+16)%4===0)?2:1)),
  mk((x,y)=>(x===7||x===8)?4:(x===0||y===0)?15:14)];
-const CEIL=mk((x,y)=>{if(x>=7&&x<=8&&y>=4&&y<=11)return 28;if(x>=6&&x<=9&&y>=3&&y<=12)return 14;return(x===0||y===0)?0:15;});
+const CEIL_LAMP=mk((x,y)=>{if(x>=6&&x<=9&&y>=5&&y<=10)return 28;if(x>=5&&x<=10&&y>=4&&y<=11)return 13;return(x===0||y===0)?0:15;});
+const CEIL=mk((x,y)=>(x===0||y===0)?0:((x===8||y===8)?0:15));
 // the void outside the windows: every light is a ship
 const SKY=new Uint8Array(512*180);
 (function(){seed=31;for(let y=0;y<180;y++)for(let x=0;x<512;x++){const band=Math.exp(-Math.pow((y-90+Math.sin(x/81)*14)/22,2));SKY[y*512+x]=(rnd()<band*0.35)?((rnd()<.5)?8:15):0;}
@@ -281,6 +291,49 @@ for(let y=2;y<=6;y++)MAP[y][27]='W';
 MAP[3][7]='D';MAP[3][17]='D';MAP[5][12]='D';MAP[2][0]='H';MAP[3][0]='H';MAP[14][0]='T';MAP[1][6]='X';
 for(const [x,y] of [[4,8],[5,8],[9,10],[13,8],[13,9],[4,12],[10,13],[14,13],[16,6],[1,15]])MAP[y][x]='X';
 const DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};
+// furniture and clutter
+const PROP_M={
+ table:prop(26,13,16,(set,ell)=>{ell(13,6.5,4,2.5,0,5,15);ell(13,6.5,13,6.5,5,6,14);ell(13,6.5,12,5.5,6,6,13);ell(13,6.5,10.5,4.2,6,6,9);ell(13,6.5,3,1.6,7,7,27);
+  seed=3;for(let i=0;i<16;i++){const t=i/16*6.28,r=3+rnd()*6;set(13+Math.cos(t)*r|0,13+Math.cos(t)*r|0,6.5+Math.sin(t)*r*.45|0,6.5+Math.sin(t)*r*.45|0,10+rnd()*5|0,10+rnd()*5|0,rnd()<.3?20:27);}}),
+ lectern:prop(7,4,11,(set)=>{set(1,5,0,3,0,0,15);set(2,4,1,2,1,8,14);set(0,6,0,3,9,10,15);set(1,5,0,0,9,10,4);}),
+ tanks:prop(20,10,20,(set,ell)=>{for(const cx of[5,15]){ell(cx,5,4.6,4.6,0,17,2);ell(cx,5,4.8,4.8,3,3,14);ell(cx,5,4.8,4.8,13,13,14);ell(cx,5,2.5,2.5,18,18,13);ell(cx,5,1.2,1.2,19,19,15);set(cx-1,cx,8,9,9,10,4);}set(9,11,4,5,8,9,15);}),
+ cart:prop(12,7,11,(set)=>{set(0,11,0,6,5,5,14);set(0,11,0,6,0,0,15);for(const x of[0,11])for(const y of[0,6])set(x,x,y,y,0,10,15);set(1,4,1,3,6,7,3);set(6,9,2,4,6,6,4);set(7,8,2,2,7,8,13);set(0,11,0,0,10,10,15);}),
+ bench:prop(24,6,7,(set)=>{set(0,23,0,5,4,4,14);set(0,23,0,0,4,4,13);for(const x of[1,22])set(x,x,1,4,0,3,15);set(0,23,5,5,5,6,15);}),
+ counter:prop(14,6,11,(set)=>{set(0,13,0,5,0,7,7);set(0,13,0,5,8,8,13);set(0,13,0,0,3,4,4);set(1,3,1,3,9,10,3);set(5,6,2,4,9,9,5);set(8,9,1,2,9,11,12);set(11,12,2,4,9,10,11);set(5,5,1,1,9,10,2);}),
+ planter:prop(10,10,15,(set)=>{set(0,9,0,9,0,5,15);set(1,8,1,8,5,5,0);set(4,5,2,7,6,12,6);set(2,7,4,5,6,10,6);set(3,6,3,6,11,12,5);set(1,2,1,2,6,8,5);set(7,8,7,8,6,9,38-32);set(4,5,4,5,13,14,5);}),
+ barrel:prop(7,7,11,(set,ell)=>{ell(3.5,3.5,3.5,3.5,0,10,3);ell(3.5,3.5,3.6,3.6,2,2,0);ell(3.5,3.5,3.6,3.6,8,8,0);ell(3.5,3.5,2.6,2.6,10,10,2);}),
+ generator:prop(18,10,13,(set)=>{set(0,17,0,9,0,9,14);set(0,17,0,9,0,0,15);for(let x=2;x<16;x+=3)set(x,x,9,9,2,7,0);set(6,11,9,9,8,8,21);set(14,15,3,6,10,12,15);set(2,4,3,5,10,11,4);})};
+const PROPS=[
+ {m:'table',x:22.6,y:4.4,fa:Math.PI/2},{m:'lectern',x:22.5,y:2.3,fa:Math.PI/2},
+ {m:'tanks',x:1.75,y:1.35,fa:Math.PI/2},{m:'cart',x:5.8,y:4.3,fa:Math.PI/2},
+ {m:'bench',x:14.2,y:2.5,fa:Math.PI/2},{m:'counter',x:14.9,y:4.4,fa:0},{m:'planter',x:8.5,y:4.55,fa:0},{m:'planter',x:16.4,y:2.45,fa:0},
+ {m:'barrel',x:1.5,y:7,fa:0},{m:'barrel',x:2.3,y:6.75,fa:.5},{m:'barrel',x:15.4,y:14.5,fa:0},{m:'barrel',x:11.6,y:6.6,fa:1},{m:'barrel',x:1.6,y:12.9,fa:0},
+ {m:'generator',x:7.4,y:13.6,fa:Math.PI/2}];
+for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
+function propAt(x,y,r){for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+r&&Math.abs(y-p.y)<p.hy+r)return true;return false;}
+// lamps: x, y, radius, strength; fl = flickers
+const LAMPS=[{x:3.5,y:2.5,r:5,i:1.1},{x:9.5,y:3,r:4.2,i:.9},{x:14,y:3.2,r:4.2,i:.9},{x:20,y:2.5,r:5,i:1},{x:25,y:2.5,r:5,i:1},{x:22.5,y:5.6,r:4.6,i:.9},
+ {x:3,y:8.5,r:3.8,i:.85,fl:1},{x:10.5,y:9.5,r:4,i:.8},{x:5.5,y:13.5,r:4,i:.9,fl:1},{x:13.5,y:13.5,r:3.6,i:.7},{x:14.5,y:7.5,r:3,i:.5}];
+const LAMPCELL=new Set(LAMPS.map(l=>(l.y|0)*MW+(l.x|0)));
+const LR=6,LMW=MW*LR,LMH=MH*LR,LMS=new Float32Array(LMW*LMH),LMF=new Float32Array(LMW*LMH),LM=new Float32Array(LMW*LMH);
+(function(){const sol=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y][x];return t!=='.'&&t!=='D';};
+ const clear=(ax,ay,bx,by)=>{const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.08);for(let i=1;i<n;i++){const t=i/n;if(sol(Math.floor(ax+(bx-ax)*t),Math.floor(ay+(by-ay)*t)))return false;}return true;};
+ for(let j=0;j<LMH;j++)for(let i=0;i<LMW;i++){const x=(i+.5)/LR,y=(j+.5)/LR,cx=x|0,cy=y|0,k=j*LMW+i;if(sol(cx,cy))continue;
+  // corners and wall bases get darker (ambient occlusion)
+  const fx=x-cx,fy=y-cy;let ao=0;const A=(d)=>Math.max(0,1-d/.42);
+  if(sol(cx-1,cy))ao+=A(fx);if(sol(cx+1,cy))ao+=A(1-fx);if(sol(cx,cy-1))ao+=A(fy);if(sol(cx,cy+1))ao+=A(1-fy);
+  if(sol(cx-1,cy-1))ao+=A(Math.hypot(fx,fy))*.5;if(sol(cx+1,cy-1))ao+=A(Math.hypot(1-fx,fy))*.5;if(sol(cx-1,cy+1))ao+=A(Math.hypot(fx,1-fy))*.5;if(sol(cx+1,cy+1))ao+=A(Math.hypot(1-fx,1-fy))*.5;
+  let v=-ao*.32;
+  for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+.1&&Math.abs(y-p.y)<p.hy+.1)v-=.45;
+  LMS[k]=v;
+  for(const l of LAMPS){const d=Math.hypot(x-l.x,y-l.y);if(d>=l.r||!clear(l.x,l.y,x,y))continue;const c=l.i*(1-d/l.r)**1.6;(l.fl?LMF:LMS)[k]+=c;}}})();
+let flick=1;
+function updLight(){const f=(Math.sin(TIME*13)+Math.sin(TIME*7.7)+Math.sin(TIME*2.1)>1.9)?.25:1;if(f===flick&&LM[0]!==-9)return;flick=f;for(let i=0;i<LM.length;i++)LM[i]=LMS[i]+LMF[i]*f;LM[0]=LM[0]===-9?0:LM[0];}
+LM[0]=-9;
+function lmAt(x,y){const i=x*LR|0,j=y*LR|0;return(i<0||j<0||i>=LMW||j>=LMH)?0:LM[j*LMW+i];}
+// how dark something is: distance fog minus the light falling on it
+function lightAt(x,y,dist){return .65+dist*.1-lmAt(x,y)*1.5;}
+const DUST=[];seed=77;for(let i=0;i<70;i++){const l=LAMPS[i%LAMPS.length];DUST.push({x:l.x+(rnd()-.5)*2,y:l.y+(rnd()-.5)*2,z:.15+rnd()*.8,ph:rnd()*6,l});}
 function region(x,y){if(y<=4&&x<=7)return'Hangar bay';if(y<=4&&x<=17)return'Observation walk';if(x>=17&&y<=7)return'Council chamber';return'South maintenance';}
 
 // ===== state =====
@@ -434,7 +487,7 @@ $('bKeep').onclick=()=>{$('end').style.display='none';};
 
 // ===== walking (raycaster) =====
 function solid(x,y){if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y|0][x|0];if(t==='.')return false;if(t==='D')return DOORS[(y|0)*MW+(x|0)].open<.85;return true;}
-function blocked(x,y,r){return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r);}
+function blocked(x,y,r){return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r)||propAt(x,y,r);}
 function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.1);for(let i=1;i<n;i++){const t=i/n;if(solid(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
 function goWalk(x,y,a){MODE='walk';P={x,y,a,ta:a,pitch:0,bob:0,fire:0,cd:0,vx:0,vy:0,step:0,kick:0,gun:S.armed?1:0,sway:0};S.hp=Math.max(S.hp,1);setPrompt(null);}
 function goHostile(){if(HOSTILE)return;HOSTILE=true;S.f.truce=0;toast('The Unvoted open fire!',2);}
@@ -498,10 +551,11 @@ function renderWalk(){
  DX=Math.cos(P.a);DY=Math.sin(P.a);PX=-DY*.66;PY=DX*.66;INV=1/(PX*DY-DX*PY);
  const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
-  const fl=dy>0,rd=(H*.5)/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=P.x+rd*rx0,fy=P.y+rd*ry0;const s=rd*.24+(fl?0:.5);
-  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*16&15)*16+((fx-cx)*16&15);
-   let c;if(fl){const fi=(cx>=0&&cy>=0&&cx<MW&&cy<MH)?FLR[cy*MW+cx]:0;c=FT[fi][t];}else c=CEIL[t];
-   FB[row+x]=shade(c,s,x,y);fx+=stx;fy+=sty;}}
+  const fl=dy>0,rd=(H*.5)/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=P.x+rd*rx0,fy=P.y+rd*ry0;const s0=.65+rd*.1+(fl?0:.3);
+  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*16&15)*16+((fx-cx)*16&15);const inb=cx>=0&&cy>=0&&cx<MW&&cy<MH;
+   let c;if(fl){c=FT[inb?FLR[cy*MW+cx]:0][t];}else c=(inb&&LAMPCELL.has(cy*MW+cx))?CEIL_LAMP[t]:CEIL[t];
+   const li=fx*LR|0,lj=fy*LR|0,L=(li>=0&&lj>=0&&li<LMW&&lj<LMH)?LM[lj*LMW+li]:0;
+   FB[row+x]=shade(c,s0-L*(fl?1.5:1.1),x,y);fx+=stx;fy+=sty;}}
  for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(P.x),my=Math.floor(P.y);
   const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
@@ -515,17 +569,27 @@ function renderWalk(){
    break;}
   ZB[x]=perp;const lh=H/perp,top=HZ-lh/2,y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+lh));
   let tx=(wx*16)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=15-tx;tx&=15;
-  const tex=WTEX[t]||WTEX['#'],s=perp*.24+(side?.5:0);let ang=-1;
-  for(let y=y0;y<y1;y++){const ty=(((y-top)/lh*16)|0)&15;const c=tex[ty*16+tx];
+  const hx=P.x+rdx*(perp-.04),hy=P.y+rdy*(perp-.04),s=.65+perp*.1-lmAt(hx,hy)*1.4+(side?.35:0);let ang=-1;
+  const tex=WTEX[t]||WTEX['#'];
+  for(let y=y0;y<y1;y++){const v=(y-top)/lh,ty=((v*16)|0)&15;const c=tex[ty*16+tx];
+   const ao=v>.86?(v-.86)*7:v<.08?(.08-v)*6:0;
    if(c===255){if(ang<0)ang=((Math.atan2(rdy,rdx)/(Math.PI*2)+1)*512|0)%512;FB[y*W+x]=SKY[clamp(y-HZ+90,0,179)*512+ang];continue;}
-   FB[y*W+x]=shade(c,s,x,y);}}
+   FB[y*W+x]=shade(c,s+ao,x,y);}}
  // sprites, far to near
  // voxel people are depth-tested against the walls, column by column
  for(let x=0;x<W;x++){const iz=1/ZB[x];for(let y=x;y<W*H;y+=W)ZBUF[y]=iz;}
+ updLight();
+ // soft contact shadows under people
+ for(const n of NPCS)floorShadow(n.x,n.y,.2);
+ for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;
+ for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa,false,false);
  for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,false);
  for(const e of ENEMIES)e.rect=drawVox(EVOX,e.x,e.y,e.fa??Math.PI/2,e.dead,e.flash>0);
  VMARK=false;
+ // dust drifting through the lamplight
+ for(const d of DUST){const x=d.x+Math.sin(TIME*.3+d.ph)*.35,y=d.y+Math.cos(TIME*.23+d.ph)*.35,z=d.z+Math.sin(TIME*.5+d.ph*2)*.08,L=lmAt(x,y);if(L<.3)continue;
+  const rx=x-P.x,ry=y-P.y,tY=INV*(-PY*rx+PX*ry);if(tY<.25||tY>5)continue;const sx=(W/2*(1+INV*(DY*rx-DX*ry)/tY))|0,sy=(HZ+(.5-z)*H/tY)|0;if(sx<0||sy<0||sx>=W||sy>=H)continue;const i=sy*W+sx;if(1/tY<=ZBUF[i])continue;FB[i]=L>.7&&tY<2.5?12:13;}
  // 1px dark outline around voxel silhouettes (only where the background is farther away)
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(MASK[i])continue;
   const z=ZBUF[i];if((MASK[i-1]&&ZBUF[i-1]>z)||(MASK[i+1]&&ZBUF[i+1]>z)||(MASK[i-W]&&ZBUF[i-W]>z)||(MASK[i+W]&&ZBUF[i+W]>z))FB[i]=0;}
@@ -547,6 +611,12 @@ function drawSprite(it){const{spr,tY,tX}=it;if(tY<.15)return null;
  for(let x=x0;x<x1;x++){if(tY>=ZB[x])continue;const tx=((x-(scx-ww/2))/ww*spr.w)|0;if(tx<0||tx>=spr.w)continue;
   for(let y=Math.max(0,Math.ceil(top));y<Math.min(H,Math.ceil(top+hh));y++){const ty=((y-top)/hh*spr.h)|0;if(ty<0||ty>=spr.h)continue;const c=spr.d[ty*spr.w+tx];if(c===255)continue;FB[y*W+x]=it.fl?12:shade(c,s,x,y);}}
  return{scx,ww,top,hh,tY};}
+function floorShadow(x,y,r){const pts=[];for(let i=0;i<10;i++){const t=i/10*6.283,wx=x+Math.cos(t)*r,wy=y+Math.sin(t)*r;const rx=wx-P.x,ry=wy-P.y,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);if(tY<.12)return;pts.push([W/2*(1+tX/tY),HZ+.5*H/tY,1/tY]);}
+ let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}const y0=Math.max(0,Math.ceil(a-.5)),y1=Math.min(H-1,Math.floor(b-.5)),n=pts.length;
+ for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0,zr=0;
+  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr){xr=x;zr=z;}}}
+  if(xl>xr)continue;const cx=(xl+xr)/2,hw=(xr-xl)/2||1;
+  for(let x=Math.max(0,Math.ceil(xl-.5));x<=Math.min(W-1,Math.floor(xr-.5));x++){const i=y*W+x;if(zl<=ZBUF[i])continue;const e=1-Math.abs(x+.5-cx)/hw;const l=(e*1.6+BAY[((y&3)<<2)|(x&3)])|0;if(l>0)FB[i]=DK[Math.min(2,l)][FB[i]];}}}
 function blit(spr,x0,y0,k){for(let y=0;y<spr.h*k;y++){const py=y0+y;if(py<0||py>=H)continue;for(let x=0;x<spr.w*k;x++){const px=x0+x;if(px<0||px>=W)continue;const c=spr.d[((y/k)|0)*spr.w+((x/k)|0)];if(c!==255)FB[py*W+px]=c>=16?c-16:c;}}}
 
 // ===== 3D: vectors, meshes, polygon renderer =====
