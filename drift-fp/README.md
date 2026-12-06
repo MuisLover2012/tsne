@@ -18,6 +18,10 @@ open `index.html`.
   and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
   fuel tanks, a tool cart, benches, a market stall, planters, barrels and a generator, all with collision.
   People have contact shadows, and dust drifts through the lamplight.
+- **Characters:** people are sculpted at a finer voxel scale from rounded parts (an oval head with ears, nose and
+  brows, shoulders, a waist and hips, tapered arms and legs, boots) and posed by their joints for walking, aiming,
+  working and crouching. Smooth shading darkens surfaces as they curve away, so bodies, props and your arms look
+  rounded rather than blocky.
 - **Detailed rooms:** walls, floors and ceilings use higher-resolution textures with soft shading baked in: rounded
   pipes, pillowed panels, grime that builds up toward the floor. Every room has its own set of wall panels, picked per
   wall so the same box doesn't repeat: pipes, vents and hazard stripes in the hangar and maintenance, info screens on
