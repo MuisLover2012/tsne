@@ -103,6 +103,27 @@ open `index.html`.
   objective line and a marker that points the way (also through your skiff's hatch when the goal is on the other side).
   J opens the journal: the inventory now has PACK, QUESTS (track any active quest) and PLACES (what you've discovered)
   pages, switched with A/D or LB/RB. A south maintenance pair of pillars was added from the Drift Builder.
+- **The ring and its districts:** Concord Spire sits in a ring of eight districts around the great shaft, each its own
+  60×60 map generated from a seed the first time you visit: Hollow Row (homes and tree plazas), Bright Mile (market),
+  The Warrens (slums), The Drum (stadium), Greenway (gardens), Foundry Deck (industry), Neon Gut (nightlife and the
+  black market) and Quiet Hall (temple and archive). Streets, blocks with rooms you can enter, plazas and a landmark,
+  with their own walls, floors, props and lamps. Windows on the tram platforms look down the shaft.
+- **Ring Line tram:** a tram platform north of the council chamber, and one in every district. Press E at the tram to
+  pick a stop; the ride shows the shaft sliding past (E skips it) and takes 15 minutes of ship time.
+- **Crowds:** 20 to 50 people per district walk the streets, and chat as you pass; shopkeepers, bartenders, fixers,
+  gardeners, archivists and monks work in the rooms. Everyone can be talked to: where am I, rumours, and what their
+  job offers (patches and cells, a drink or a round for the room, a tomato, an offering at the shrine).
+- **Factions and reputation:** eight factions (Council, Guard, Salvage Union, Ark Meridian, the Unvoted, the Lantern
+  Syndicate, the Earthbound and the ring commons). Quest outcomes and favours (gifts, bets, rounds, offerings) change
+  how they see you; the journal's FACTIONS page shows where you stand. Liked factions greet you by name and charge less,
+  disliked ones charge more, and the Syndicate's fence on the Neon Gut platform won't deal with you below neutral.
+- **Day and night:** the ship's clock (shown under your credits) runs at a minute per second, starting at 08:00. From
+  19:00 the sun-line in the shaft dims and the districts go dark until 07:00. Day people go home at night, night people
+  fill the Neon Gut, and shops and the archive close.
+- **Shaftball in the Drum:** Ironside (orange) play the Gardeners (green) at every even hour for forty minutes. Watch
+  from the stands: five a side, a ball and two goals, the score in the corner and the crowd shouting goals. Fen the
+  bookie on the Drum's platform takes 20 cr on a winner and pays 40 (a draw returns your stake). Missed matches are
+  still played, and bets settle wherever you are.
 - **Fleet council intrigue:** recover the ballot core, then give it to the Speaker, expose them, take their bribe,
   give it to the Ark delegate, or sell it to the Salvage Union.
 

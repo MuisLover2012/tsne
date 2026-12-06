@@ -140,6 +140,17 @@ const PARTS=[
  {id:'walk',flow:1,n:'Het station',pic:'council',s:'Rondlopen in Concord Spire.',areas:'hocs',
   has:['Hangar','Uitkijkgang','Raadszaal','Onderhoud','Winkel','Terminal'],
   wants:['Nieuwe kamer','Meer mensen','Een bar','Een lift','Geheime gang','Schuifdeuren','Meer winkels','Een tuin','Ander station bezoeken']},
+ {id:'ring',n:'De ring',pic:'ring',s:'Acht wijken rond de grote schacht. Je gaat met de tram.',
+  has:['Hollow Row (huizen)','Bright Mile (markt)','The Warrens (sloppen)','The Drum (stadion)','Greenway (tuinen)','Foundry Deck (fabrieken)','Neon Gut (nachtleven)','Quiet Hall (tempel)','Ring Line tram','Drukte op straat','Winkels en bars'],
+  wants:['Meer wijken','Grotere wijken','Meer mensen op straat','Liften tussen verdiepingen','Eigen huis kopen','Politie op straat','Markt met meer spullen','Treinrit langer','Kaart van de ring']},
+ {id:'match',n:'Stadion',pic:'match',s:'Ironside tegen de Gardeners, elke twee uur.',
+  has:['Wedstrijd elke 2 uur','Ironside (oranje)','Gardeners (groen)','Bal en doelen','Stand in beeld','Gokken bij Fen (20 → 40)','Juichend publiek'],
+  wants:['Zelf meespelen','Meer teams','Een competitie','Grotere tribunes','Scheidsrechter','Hoger inzetten','Fans met vlaggen','Prijs voor de winnaar'],
+  scales:[{q:'Hoe lang een wedstrijd?',lo:'kort',hi:'lang'}]},
+ {id:'life',n:'Dag, nacht en facties',pic:'night',s:'De klok loopt. Groepen onthouden wat je doet.',
+  has:['Klok in beeld','Dag en nacht','Nachtvolk in de Gut','Winkels dicht in de nacht','8 facties','Reputatie (J → FACTIONS)','Betere prijzen als ze je mogen','Syndicaat-heler'],
+  wants:['Slapen om de tijd door te spoelen','Donkerdere nachten','Meer factie-quests','Lid worden van een factie','Vijanden als ze je haten','Beloningen per factie','Weer en stroomstoringen'],
+  scales:[{q:'Hoe snel gaat de klok?',lo:'langzaam',hi:'snel'}]},
  {id:'fly',flow:1,n:'Vliegen',pic:'fly',s:'Met je schip door de vloot.',
   has:['Vrij vliegen','Koppelen','Radar','Piraten','Schild','Boost'],
   wants:['Meer schepen','Races','Betere kanonnen','Andere schepen bezoeken','Rotsen in de ruimte','Schade zien','Sneller vliegen','Vrachten bezorgen'],
@@ -182,7 +193,7 @@ const PARTS=[
   wants:['Minder tekst','Grotere letters','Kaartje in beeld','Pijl naar je doel','Mooiere levensbalk']},
  {id:'story',n:'Verhaal',ico:'📜',s:'Quests, keuzes en plekken.',
   has:[G.quests.length+' quests',G.quests.filter(q=>!q.main).length+' side quests',G.quests.reduce((n,q)=>n+q.ends.length,0)+' afloppen',G.places.length+' plekken','Questlog (J)','Pijl naar je doel'],
-  wants:['Nieuwe hoofdquest','Meer side quests','Nieuwe plek om te bezoeken','Nieuw station','Een planeet','Meer keuzes per quest','Facties met reputatie','Quests met gevechten','Geheime quests','Filmpjes'],
+  wants:['Nieuwe hoofdquest','Meer side quests','Nieuwe plek om te bezoeken','Nieuw station','Een planeet','Meer keuzes per quest','Quests met gevechten','Geheime quests','Filmpjes'],
   scales:[{q:'Hoe groot de wereld?',lo:'klein',hi:'enorm'}]}];
 const P=Object.fromEntries(PARTS.map(p=>[p.id,p]));
 let PART=null;
