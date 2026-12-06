@@ -6,7 +6,7 @@ open `index.html`.
 
 ## What it shows
 - **Station interiors (raycaster):** Concord Spire, seat of the Fleet Council. It has a hangar, an observation walk
-  with windows onto the fleet, the council chamber, and south maintenance. NPCs are drawn as sprites, with dialogue.
+  with windows onto the fleet, the council chamber, and south maintenance. People are voxel models (greedy-meshed, depth-tested against the walls, with a silhouette outline) that turn to face you.
 - **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
   A log terminal there reveals who sabotaged the courier.
 - **Cockpit flight (polygon 3D):** turn-and-thrust flight with a cockpit frame, radar and objective markers.
