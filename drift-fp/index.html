@@ -39,6 +39,23 @@ body.touch #bark{font-size:12px}
 #touch{position:fixed;inset:0;display:none;touch-action:none}
 body.touch #touch{display:block}
 body.touch #keys{display:none}
+#create{inset:0;display:none;cursor:grab}
+.cbox{position:absolute;left:16px;top:16px;bottom:16px;width:min(430px,46vw);overflow:auto;padding:16px 18px;cursor:auto}
+.cbox h2{margin-bottom:8px}
+.crow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:6px 0}
+.crow>span{width:100px;flex:none;font-family:Silkscreen;font-size:11px;color:var(--s)}
+.sw button{width:24px;height:24px;border:2px solid #1a1c2c;cursor:pointer;padding:0}
+.sw button.on{outline:2px solid #ffcd75;outline-offset:1px}
+.chips button{font:inherit;font-size:13px;background:#29366f;color:var(--w);border:2px solid #3b5dc9;padding:3px 8px;cursor:pointer}
+.chips button.on{background:#3b5dc9;border-color:#ffcd75}
+#cName{font:inherit;font-size:16px;background:#1a1c2c;color:var(--w);border:2px solid #566c86;padding:4px 8px;width:220px}
+#cOdesc{min-height:2.6em;margin:2px 0 6px}
+#tView{right:14px;top:44px;width:62px;height:34px;font-size:10px;background:#333c57;display:none}
+body.touch .cbox{width:54vw;left:8px;top:8px;bottom:8px;padding:10px 12px}
+body.touch .crow>span{width:76px;font-size:9px}
+body.touch .chips button{font-size:11px;padding:2px 6px}
+body.touch .sw button{width:20px;height:20px}
+body.creating #hud,body.creating #obj,body.creating #where,body.creating #keys,body.creating #prompt,body.creating #toast,body.creating #bark,body.creating #ammo,body.creating #tag,body.creating #touch{display:none!important}
 body.cine #ammo,body.cine #hud,body.cine #obj,body.cine #where,body.cine #keys,body.cine #prompt,body.cine #bark,body.cine #tag,body.cine #toast{visibility:hidden}
 body.cine #dlg{background:linear-gradient(#1a1c2c00,#1a1c2cb0 28%,#1a1c2cdd);border:0;box-shadow:none;bottom:0;width:min(100vw,900px);padding:22px 24px 14px;text-align:center}
 body.cine #dlg canvas{display:none}
@@ -94,18 +111,34 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="where"></div>
 <div class="ui" id="keys"></div>
 <div id="touch"><div id="stickZone"></div><div id="look"></div><div id="ring"><div id="knob"></div></div>
-<button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tGun">GUN</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button><button class="tb" id="tAim">AIM</button><button class="tb" id="tRel">RELOAD</button><button class="tb" id="tCr">CROUCH</button><button class="tb" id="tDash">DODGE</button></div>
+<button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tGun">GUN</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button><button class="tb" id="tAim">AIM</button><button class="tb" id="tRel">RELOAD</button><button class="tb" id="tCr">CROUCH</button><button class="tb" id="tDash">DODGE</button><button class="tb" id="tView">VIEW</button></div>
 <div id="rot">Turn your phone sideways to play.<br><br>Landscape only.</div>
 <div class="panel" id="dlg"><canvas id="dport" width="12" height="12"></canvas><div style="flex:1"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div></div>
 <div class="ui" id="title" style="pointer-events:auto"><div class="panel box" style="position:relative">
   <h1>THE LONG DRIFT</h1>
   <p class="small">First-person prototype. Year 412 of the Drift. Earth is ash, and there are no stars or planets nearby. Three billion people live on forty thousand ships, but only forty of those ships have a seat on the Fleet Council.</p>
   <p class="small">The council votes on the Ration Accord in six hours, and a courier carrying eleven ships' ballots has gone dark.</p>
-  <button class="btn" id="bStart">Begin on Concord Spire</button>
+  <button class="btn" id="bStart">Create your drifter</button>
   <button class="btn alt" id="bFly">Jump to the cockpit</button>
   <button class="btn alt" id="bEva">Jump to the spacewalk</button>
   <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
   <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
+</div></div>
+<div class="ui" id="create" style="pointer-events:auto"><div class="panel cbox">
+  <h2>CREATE YOUR DRIFTER</h2>
+  <div class="crow"><span>Name</span><input id="cName" maxlength="22" autocomplete="off"></div>
+  <div class="crow"><span>Origin</span><div class="chips" id="cOrigin"></div></div>
+  <p class="small" id="cOdesc"></p>
+  <div class="crow"><span>Skin</span><div class="sw" id="cSkin"></div></div>
+  <div class="crow"><span>Hair</span><div class="chips" id="cStyle"></div></div>
+  <div class="crow"><span>Hair colour</span><div class="sw" id="cHair"></div></div>
+  <div class="crow"><span>Beard</span><div class="chips" id="cBeard"></div></div>
+  <div class="crow"><span>Jacket</span><div class="sw" id="cSuit"></div></div>
+  <div class="crow"><span>Trim</span><div class="sw" id="cAcc"></div></div>
+  <div class="crow"><span>Trousers</span><div class="sw" id="cDark"></div></div>
+  <div class="crow"><span>Long coat</span><div class="chips" id="cCoat"></div></div>
+  <div class="crow" style="margin-top:12px"><button class="btn alt" id="cRand">Randomise</button><button class="btn" id="cGo">Begin</button></div>
+  <p class="small" style="color:#566c86">Drag anywhere on the right to turn around. In game, V switches between first and third person.</p>
 </div></div>
 <div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
   <h2 id="endT"></h2><p class="small" id="endB"></p>
@@ -389,7 +422,7 @@ let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
 const EYE=.64;let CX=0,CY=0,CHt=EYE,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
 const ZB=new Float32Array(W);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
-function newState(){return{armed:false,mag:12,res:48,hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
+function newState(){return{name:'Drifter',origin:'courier',armed:false,mag:12,res:48,hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
 // People keep their own schedules. att = when they pay attention to you:
 //  busy: only when you talk to them · near: if you step close, or you're alone in a room with them
 //  shop: when you walk up to the stall · curious: whenever you're nearby (guards)
@@ -467,14 +500,52 @@ function objective(){const f=S.f;
   if(MODE==='fly')return'Return to Concord Spire and dock at the green hangar mouth.';
   return'Bring the ballot core to the council. Hale, Sela and Kett all want it.';}
 function updHud(){let h='';
-  if(MODE==='walk')h=`HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
+  if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
   $('hud').innerHTML=h;$('obj').textContent=objective();
-  $('keys').innerHTML=MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
+  $('keys').innerHTML=MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
 let promptCB=null;
 function setPrompt(t,cb){promptCB=cb;if(!t){$('prompt').style.display='none';return;}$('prompt').innerHTML='<i>E</i> '+t;$('prompt').style.display='block';}
 
+// ===== the player: look, origin, third-person view, character creator =====
+const ORIGINS={
+ guard:{n:'Guard veteran',d:'Ten years keeping order on the Spire. Reloads faster and handles recoil better.'},
+ mech:{n:'Dock mechanic',d:'Grew up in a hangar bay with a wrench in hand. Tougher: two extra health.'},
+ courier:{n:'Spire courier',d:'Ran messages between council offices. Knows people, and starts with 60 more credits.'}};
+let LOOK={skin:4,hair:8,style:'short',beard:null,suit:9,acc:4,dark:8,coat:false},PVOX=null,TPV=false,VIEWO=null;
+const CRE={x:4.7,y:2.55,rot:0,drag:false};
+function buildPlayer(){const o={...LOOK,belt:15};PVOX={idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),
+ gidle:voxPerson({...o,gun:1},'idle'),ga:voxPerson({...o,gun:1},'a'),gb:voxPerson({...o,gun:1},'b')};}
+const relTime=()=>S&&S.origin==='guard'?.85:1.25;
+function openCreator(){$('title').style.display='none';S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};goWalk(3.5,2.5,0);
+ MODE='create';document.body.classList.add('creating');$('create').style.display='block';freeMouse();
+ if(!$('cName').value)$('cName').value='Ren Vasquez';renderCreatorUI();buildPlayer();}
+function renderCreatorUI(){
+ const chips=(id,list,cur,set)=>{const el=$(id);el.innerHTML='';for(const[v,label]of list){const b=document.createElement('button');b.textContent=label;if(v===cur)b.className='on';b.onclick=()=>{set(v);snd('blip');renderCreatorUI();buildPlayer();};el.appendChild(b);}};
+ const sw=(id,cols,cur,set)=>{const el=$(id);el.innerHTML='';for(const c of cols){const b=document.createElement('button');b.style.background='#'+PAL[c];if(c===cur)b.className='on';b.onclick=()=>{set(c);snd('blip');renderCreatorUI();buildPlayer();};el.appendChild(b);}};
+ chips('cOrigin',Object.entries(ORIGINS).map(([k,v])=>[k,v.n]),S.origin,v=>S.origin=v);$('cOdesc').textContent=ORIGINS[S.origin].d;
+ sw('cSkin',[4,3,2,1],LOOK.skin,v=>LOOK.skin=v);
+ chips('cStyle',[['short','Short'],['long','Long'],['bun','Bun'],['crest','Crest'],['bald','Shaved']],LOOK.style,v=>LOOK.style=v);
+ sw('cHair',[0,1,2,3,4,12,13,9],LOOK.hair,v=>LOOK.hair=v);
+ chips('cBeard',[[null,'None'],['y','Beard']],LOOK.beard?'y':null,v=>LOOK.beard=v?LOOK.hair:null);if(LOOK.beard)LOOK.beard=LOOK.hair;
+ sw('cSuit',[9,8,7,6,2,1,14,15,12,3],LOOK.suit,v=>LOOK.suit=v);
+ sw('cAcc',[4,11,5,3,12,2,10],LOOK.acc,v=>LOOK.acc=v);
+ sw('cDark',[8,15,1,0,7,14],LOOK.dark,v=>LOOK.dark=v);
+ chips('cCoat',[[false,'No'],[true,'Yes']],LOOK.coat,v=>LOOK.coat=v);}
+function randomLook(){const pk=a=>a[Math.random()*a.length|0];
+ LOOK={skin:pk([4,3,2,1]),style:pk(['short','long','bun','crest','bald']),hair:pk([0,1,2,3,4,12,13,9]),suit:pk([9,8,7,6,2,1,14,15,12,3]),acc:pk([4,11,5,3,12,2,10]),dark:pk([8,15,1,0,7,14]),coat:Math.random()<.35,beard:null};
+ if(Math.random()<.3)LOOK.beard=LOOK.hair;S.origin=pk(Object.keys(ORIGINS));
+ $('cName').value=pk(['Ren','Ilse','Tavi','Mara','Okon','Sefa','Juno','Kade','Nadia','Bram'])+' '+pk(['Vasquez','Oduya','Lindqvist','Achterberg','Moreau','Tanaka','Petrov','Halloran','Abara','Kestrel']);
+ renderCreatorUI();buildPlayer();}
+function finishCreator(){S.name=($('cName').value||'Drifter').trim().slice(0,22)||'Drifter';
+ if(S.origin==='mech'){S.maxHp+=2;S.hp=S.maxHp;}if(S.origin==='courier')S.cr+=60;
+ buildPlayer();$('create').style.display='none';document.body.classList.remove('creating');VIEWO=null;
+ goWalk(3.5,2.5,0);toast(S.name+'. Concord Spire, seat of the Fleet Council.<br>Speaker Hale is waiting in the council chamber, to the east.',4);
+ if(!TOUCH&&cv.requestPointerLock)cv.requestPointerLock();}
+// the creator frames you in the hangar with the walking renderer
+function creatorView(){if(!CRE.drag)CRE.rot+=FDT*.35;const cx=CRE.x-2.05,cy=CRE.y+.15;
+ VIEWO={x:cx,y:cy,a:Math.atan2(CRE.y-cy,CRE.x-cx)-.26,h:.5,zm:1.25};}
 // ===== dialogue =====
 function portrait(spr){const c=$('dport'),x=c.getContext('2d'),im=x.createImageData(12,12),u=new Uint32Array(im.data.buffer);for(let i=0;i<144;i++){const v=spr.d[i];u[i]=v===255?RGBA[15]:RGBA[v>=16?v-16:v];}x.putImageData(im,0,0);}
 function say(who,text,opts){DLG={who,text,opts};freeMouse();$('dlg').style.display='flex';$('dname').textContent=who.name;$('dtext').textContent=text;portrait(who.spr);
@@ -484,7 +555,7 @@ const bye=t=>({t:t||'Leave.',act:close});
 const NPC=id=>NPCS.find(n=>n.id===id);
 function talk(id){const f=S.f,n=id==='ash'?ASH:NPC(id);if(n&&n.route){n.attnT=4;n.bub=null;}
  if(MODE==='walk'){if(n&&n.route)TALKN=n;else if(id==='ash'){let bd=1e9;for(const e of ENEMIES)if(!e.dead){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;TALKN=e;}}}else TALKN=null;}
- if(id==='dov')return say(n,'Skiff\'s fuelled and the cockpit\'s warm. The hatch is the round one on the west wall: walk up and press E. Out there it\'s black all the way down. Every light you see is a ship.',[
+ if(id==='dov')return say(n,'Morning, '+S.name.split(' ')[0]+'. Skiff\'s fuelled and the cockpit\'s warm. The hatch is the round one on the west wall: walk up and press E. Out there it\'s black all the way down. Every light you see is a ship.',[
   {t:'How many ships are out there?',act:()=>say(n,'Nobody\'s counted since the Census Riots. Forty thousand hulls, give or take, and three billion people. Forty of those ships get a seat in the council chamber. The rest get told how the vote went.',[bye('Thanks, Dov.')])},bye()]);
  if(id==='mirela')return say(n,'Mirela\'s Spares. Air filters, med patches, fleet tea. Credits only, no ration chits.',[
   {t:'Med patch, restores 3 health (15 cr)',act:()=>{if(S.cr<15)return say(n,'Fifteen credits, friend. I don\'t do charity.',[bye()]);S.cr-=15;S.hp=Math.min(S.maxHp,S.hp+3);snd('blip');say(n,'Slap it on the neck. Stings for a second.',[bye('Thanks.')]);}},
@@ -599,7 +670,7 @@ function updParts(dt){for(let i=WPARTS.length-1;i>=0;i--){const p=WPARTS[i];p.vz
   if(p.z<0){p.z=0;if(p.cas&&!p.b){p.b=1;sfx('tink',.5);}p.vz=-p.vz*.35;p.vx*=.5;p.vy*=.5;}
   p.life-=dt;if(p.life<=0)WPARTS.splice(i,1);}}
 function rayWall(x,y,dx,dy){for(let t=.05;t<14;t+=.02)if(solid(x+dx*t,y+dy*t))return t;return 14;}
-function startReload(){P.rel=1.25;sfx('reload');}
+function startReload(){P.rel=relTime();sfx('reload');}
 function dodgeDir(){const sd=(keys.KeyD?1:0)-(keys.KeyA?1:0),f=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(!sd&&!f)return[-1,0];const l=Math.hypot(sd,f);return[f/l,sd/l];}
 function updWalk(dt){
  // look: the view eases toward where you aim; steadier when aiming down the sights
@@ -661,7 +732,7 @@ function updWalk(dt){
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
 function shootWalk(){S.mag--;P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
- const kick=(3.2+Math.random()*1.2)*(1-.4*P.ads)*(1-.3*P.cr);P.pitch+=kick;P.rk+=kick;P.ta+=(Math.random()-.5)*.012;
+ const kick=(3.2+Math.random()*1.2)*(1-.4*P.ads)*(1-.3*P.cr)*(S.origin==='guard'?.7:1);P.pitch+=kick;P.rk+=kick;P.ta+=(Math.random()-.5)*.012;
  P.bloom=Math.min(.045,P.bloom+.011);sfx('gun');
  // true 3D hitscan: the shot leaves the crosshair (plus spread) and is tested against walls, floor, cover and bodies
  const ca=P.a+(Math.random()-.5)*2*P.sp,rv=(Math.random()-.5)*2*P.sp,dx=Math.cos(ca),dy=Math.sin(ca);
@@ -685,12 +756,18 @@ function renderWalk(){
  // dialogue camera: glide to a head-and-shoulders close-up of whoever you're talking to
  DCT=clamp(DCT+((DLG&&TALKN)?1:-1)*FDT*2.6,0,1);if(DCT<=0&&!DLG)TALKN=null;
  const t=DCT*DCT*(3-2*DCT);DT=t;let ca=P.a;CX=P.x;CY=P.y;CHt=EYE-.2*(P.cr||0);let zm=1+.3*(P.ads||0);MUZ=P.fire>0?1:0;
+ // third person: an over-the-shoulder camera that pulls in when a wall is behind you
+ if(TPV&&MODE==='walk'){const fx=Math.cos(P.a),fy=Math.sin(P.a),rx=-fy,ry=fx,side=.34;let d=1.45;
+  for(;d>.35;d-=.05){const qx=P.x-fx*d+rx*side,qy=P.y-fy*d+ry*side;if(!solid(qx,qy)&&!solid(P.x-fx*d,P.y-fy*d)&&!propAt(qx,qy,.05))break;}
+  const sd=Math.min(side,d*.3);CX=P.x-fx*d+rx*sd;CY=P.y-fy*d+ry*sd;CHt=EYE+.1-.18*(P.cr||0);P.tpd=d;}
+ if(MODE==='create')creatorView();
  if(TALKN&&t>0){const n=TALKN;let ux=P.x-n.x,uy=P.y-n.y;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
   // sit a little off-axis like a film over-the-shoulder, and back off if a wall is in the way
   let d=1.05,qx,qy,sd=.2;for(;d>.45;d-=.05){qx=n.x+ux*d-uy*sd;qy=n.y+uy*d+ux*sd;if(!solid(qx,qy))break;qx=n.x+ux*d+uy*sd;qy=n.y+uy*d-ux*sd;if(!solid(qx,qy))break;}
   const qa=Math.atan2(n.y-qy,n.x-qx);
-  CX=P.x+(qx-P.x)*t;CY=P.y+(qy-P.y)*t;ca=P.a+(((qa-P.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI)*t;CHt+=(.7-CHt)*t;zm+=(Math.max(.75,1.4*d/1.05)-zm)*t;
+  CX+=(qx-CX)*t;CY+=(qy-CY)*t;ca=P.a+(((qa-P.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI)*t;CHt+=(.7-CHt)*t;zm+=(Math.max(.75,1.4*d/1.05)-zm)*t;
   const want=Math.atan2(qy-n.y,qx-n.x),df=((want-n.fa)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;n.fa+=clamp(df,-5*FDT,5*FDT);if(n.vox)n.pose='idle';}
+ if(VIEWO){CX=VIEWO.x;CY=VIEWO.y;ca=VIEWO.a;CHt=VIEWO.h;zm=VIEWO.zm;}
  FV=H*zm;FOCUS=TALKN&&t>.02?TALKN:null;const u=1-t;
  const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3)*u;HZ=(H>>1)+((P.pitch*u)|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+((P.kick*u)|0)-((t*20)|0)+((P.shake>0?(Math.random()-.5)*P.shake*36:0)|0);
  DX=Math.cos(ca);DY=Math.sin(ca);PX=-DY*.66/zm;PY=DX*.66/zm;INV=1/(PX*DY-DX*PY);
@@ -725,11 +802,17 @@ function renderWalk(){
  for(let x=0;x<W;x++){const iz=1/ZB[x];for(let y=x;y<W*H;y+=W)ZBUF[y]=iz;}
  updLight();
  // soft contact shadows under people
- for(const n of NPCS)floorShadow(n.x,n.y,.2);
+ // you: in the creator, or in third person (hidden during conversations)
+ let me=null;
+ if(MODE==='create'&&PVOX)me={x:CRE.x,y:CRE.y,fa:Math.PI+CRE.rot,m:PVOX.idle};
+ else if(TPV&&PVOX&&DT<.3&&(P.tpd||1)>.5){const mv=(P.spd||0)>.4&&P.slide<=0,ph=Math.floor(P.step*2)&1,g=P.gun>.5;me={x:P.x,y:P.y,fa:P.a,m:mv?(ph?(g?PVOX.ga:PVOX.a):(g?PVOX.gb:PVOX.b)):(g?PVOX.gidle:PVOX.idle)};}
+ if(me)floorShadow(me.x,me.y,.2);
+ if(MODE!=='create')for(const n of NPCS)floorShadow(n.x,n.y,.2);
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;
  for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa,false,false);
- for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,false);
+ if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,false);
+ if(me)drawVox(me.m,me.x,me.y,me.fa,false,false);
  for(const e of ENEMIES)e.rect=drawVox(e.dead||!e.mv?EVOX:(Math.floor(e.ph)&1?EVOXA:EVOXB),e.x,e.y,e.fa??Math.PI/2,e.dead,e.flash>0);
  VMARK=false;
  // dust drifting through the lamplight
@@ -748,10 +831,10 @@ function renderWalk(){
  list.sort((a,b)=>b.tY-a.tY);
  for(const it of list){const r=drawSprite(it);if(it.o)it.o.rect=r;}
  if(DT>0)cinema();
- if(DT>.05)return;
+ if(DT>.05||MODE==='create')return;
  // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
  GW=null;
- if(P.gun>0){const ad=P.ads,lo=P.low,sw=Math.min(1,(P.spd||0)/2)*(1-ad*.8),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(1.25-P.rel)/1.25)*Math.PI):0,hs=1-P.gun;
+ if(P.gun>0&&!TPV){const ad=P.ads,lo=P.low,sw=Math.min(1,(P.spd||0)/2)*(1-ad*.8),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(relTime()-P.rel)/relTime())*Math.PI):0,hs=1-P.gun;
   const fw=.3-.035*P.rec+.1*ad,rt=.075*(1-ad)+.03*lo+clamp(P.sway,-16,16)*.0012*(1-ad)+Math.sin(ph)*.007*sw;
   const sY=H/2+34*(1-ad)+5*ad+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec;
   const ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-14/175,ga=ca-.2*(1-ad)-.6*lo-.7*rl;
@@ -762,6 +845,8 @@ function renderWalk(){
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
    const r=6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
    for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d>r*.7)continue;const px2=(mx+x)|0,py2=(my+y)|0;if(px2>=0&&py2>=0&&px2<W&&py2<H)FB[py2*W+px2]=d<r*.35?12:4;}}}
+ if(TPV&&P.fire>0&&P.gun>0){const hx=P.x+Math.cos(P.a)*.22-Math.sin(P.a)*.1,hy=P.y+Math.sin(P.a)*.22+Math.cos(P.a)*.1,q=proj3(hx,hy,.36);
+  if(q){for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){const d=Math.hypot(x,y);if(d<3)px(q[0]+x,q[1]+y,d<1.5?12:4);}if(P.tr){const e=proj3(P.tr.x,P.tr.y,P.tr.z);if(e)line(q[0],q[1],e[0],e[1],4);}}}
  for(const pt of WPARTS)if(pt.cas)drawPart(pt,true);
  // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
  if(P.gun>=1&&P.low<.5&&P.rel<=0){const g=2+Math.min(14,P.sp*242*zm)|0,cx2=W/2,cy2=H/2;
@@ -1032,10 +1117,11 @@ function renderTitle(dt){yawB(CAM,dt*.03);drawBackdrop();drawMeshes([...ARKS,STA
 
 // ===== input & loop =====
 const TAPS={};
-addEventListener('keydown',e=>{keys[e.code]=true;
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;
  if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
  if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
+ if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
  if(e.code==='KeyV'&&MODE==='fly'){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
  if(MODE==='walk'&&P&&!e.repeat){if(['KeyA','KeyD','KeyS'].includes(e.code)){const now=performance.now();if(now-(TAPS[e.code]||0)<260){P.dodgeReq=e.code==='KeyA'?[0,-1]:e.code==='KeyD'?[0,1]:[-1,0];TAPS[e.code]=0;}else TAPS[e.code]=now;}
   if(e.code==='AltLeft'||e.code==='AltRight'){e.preventDefault();P.dodgeReq=dodgeDir();}}
@@ -1046,12 +1132,15 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){mdx+=e.mov
 cv.addEventListener('mousedown',e=>{if(MODE==='title'||DLG)return;if(document.pointerLockElement!==cv){cv.requestPointerLock&&cv.requestPointerLock();return;}if(e.button===2)rDown=true;else mouseDown=true;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mouseup',e=>{if(e.button===2)rDown=false;else mouseDown=false;});
-function start(mode){$('title').style.display='none';S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};
+function start(mode){$('title').style.display='none';S=newState();if(!PVOX)buildPlayer();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};
  if(mode==='walk'){goWalk(3.5,2.5,0);toast('Concord Spire, seat of the Fleet Council.<br>Speaker Hale is waiting in the council chamber, to the east.',4);}
  if(mode==='fly'){S.f.job=1;goFly('station');CAM.p=[60,30,420];CAM.f=norm(sub(COURIER_POS,CAM.p));const b=basis(CAM.f);CAM.r=b.r;CAM.u=b.u;SHIP.v=mul(CAM.f,40);}
  if(mode==='eva'){S.f.job=1;S.f.raiders=1;CAM={p:add(COURIER_POS,[-40,10,-60]),...basis(sub(COURIER_POS,add(COURIER_POS,[-40,10,-60])))};goEVA();}
  if(!TOUCH&&cv.requestPointerLock)cv.requestPointerLock();}
-$('bStart').onclick=()=>start('walk');$('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
+$('bStart').onclick=()=>openCreator();$('cGo').onclick=()=>{snd('blip');finishCreator();};$('cRand').onclick=()=>{snd('blip');randomLook();};
+{const c=$('create');let lx=0;const dn=e=>{if(e.target!==c)return;CRE.drag=true;lx=e.touches?e.touches[0].clientX:e.clientX;c.style.cursor='grabbing';},mv=e=>{if(!CRE.drag)return;const x=e.touches?e.touches[0].clientX:e.clientX;CRE.rot+=(x-lx)*.012;lx=x;},up=()=>{CRE.drag=false;c.style.cursor='grab';};
+ c.addEventListener('mousedown',dn);addEventListener('mousemove',mv);addEventListener('mouseup',up);c.addEventListener('touchstart',dn,{passive:true});addEventListener('touchmove',mv,{passive:true});addEventListener('touchend',up);}
+$('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
 CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
 let last=performance.now();
 function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;
@@ -1062,12 +1151,13 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;
  const live=!DLG&&$('end').style.display!=='flex';
  if(MODE==='title')renderTitle(dt);
  else if(MODE==='walk'){if(live)updWalk(dt);if(MODE==='walk')renderWalk();}
+ else if(MODE==='create')renderWalk();
  if(MODE==='fly'){if(live)updFly(dt);if(MODE==='fly')renderFly();}
  else if(MODE==='eva'){if(live)updEVA(dt);if(MODE==='eva')renderEVA();}
- if(MODE!=='walk'&&MODE!=='title'&&MODE!=='fly'&&MODE!=='eva')renderTitle(dt);
+ if(MODE!=='walk'&&MODE!=='title'&&MODE!=='fly'&&MODE!=='eva'&&MODE!=='create')renderTitle(dt);
  if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
  placeBubble();
- if(MODE!=='title')updHud();
+ if(MODE!=='title'&&MODE!=='create')updHud();
  present();mdx=mdy=0;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 // ===== touch controls =====
@@ -1095,9 +1185,10 @@ const JOY={x:0,y:0};let thrHeld=false,brkHeld=false;
  hold('tRel','KeyR');
  $('tAim').addEventListener('touchstart',e=>{e.preventDefault();touchAds=!touchAds;$('tAim').classList.toggle('on',touchAds);},{passive:false});
  $('tCr').addEventListener('touchstart',e=>{e.preventDefault();keys.KeyC=!keys.KeyC;$('tCr').classList.toggle('on',keys.KeyC);},{passive:false});
+ $('tView').addEventListener('touchstart',e=>{e.preventDefault();if(MODE==='walk')TPV=!TPV;},{passive:false});
  $('tDash').addEventListener('touchstart',e=>{e.preventDefault();if(MODE==='walk'&&P)P.dodgeReq=dodgeDir();},{passive:false});
  $('tAct').addEventListener('touchstart',e=>{e.preventDefault();if(!DLG&&promptCB)promptCB();},{passive:false});
- setInterval(()=>{const eva=MODE==='eva',fly=MODE==='fly';$('tGun').style.display=MODE==='walk'?'block':'none';for(const id of['tAim','tRel','tCr','tDash'])$(id).style.display=MODE==='walk'?'block':'none';$('tGun').textContent=S&&S.armed?'HOLSTER':'DRAW';$('tUp').style.display=eva||fly?'block':'none';$('tDn').style.display=eva||fly?'block':'none';
+ setInterval(()=>{const eva=MODE==='eva',fly=MODE==='fly';$('tGun').style.display=MODE==='walk'?'block':'none';for(const id of['tAim','tRel','tCr','tDash','tView'])$(id).style.display=MODE==='walk'?'block':'none';$('tGun').textContent=S&&S.armed?'HOLSTER':'DRAW';$('tUp').style.display=eva||fly?'block':'none';$('tDn').style.display=eva||fly?'block':'none';
   $('tUp').textContent=fly?'THRUST':'UP';$('tDn').textContent=fly?'BRAKE':'DOWN';$('tUp').style.background=fly?'#38b764':'#257179';$('tFire').style.display=eva?'none':'block';
   const off=DLG||MODE==='title'||$('end').style.display==='flex';$('touch').style.pointerEvents=off?'none':'auto';$('touch').style.opacity=off?0:1;},200);})();
 window.__fp={get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};

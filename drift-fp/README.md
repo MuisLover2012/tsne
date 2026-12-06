@@ -5,6 +5,13 @@ Sweetie-16 palette and dithering as the top-down version (`../drift`). It's a de
 open `index.html`.
 
 ## What it shows
+- **Character creation:** before you start, you build your drifter in the hangar, rendered live in the game's own
+  lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
+  two extra health; Spire courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
+  coat, or randomise. Your name shows in the HUD, and Dov greets you by it.
+- **Third person:** V (or VIEW on a phone) switches between first person and an over-the-shoulder view of your own voxel
+  character, who walks, carries the drawn pistol and fires with a flash from the hand. The camera pulls in when a wall
+  is behind you, and steps aside for conversation close-ups.
 - **Station interiors (raycaster):** Concord Spire, seat of the Fleet Council. It has a hangar, an observation walk
   with windows onto the fleet, the council chamber, and south maintenance. People are voxel models (greedy-meshed, depth-tested against the walls, with a silhouette outline) that turn to face you.
 - **A more solid 3D space:** ceiling lamps cast pools of light with occlusion, so corners and wall bases sit in shadow
@@ -53,7 +60,7 @@ drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOW
 
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.
 - **On foot:** WASD to move, mouse to look, click or Space to fire (draws the gun if it's away), right mouse to aim, R to reload,
-  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact.
+  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact, V for third person.
   On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
 - **Flight:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
