@@ -39,6 +39,14 @@ body.touch #bark{font-size:12px}
 #touch{position:fixed;inset:0;display:none;touch-action:none}
 body.touch #touch{display:block}
 body.touch #keys{display:none}
+body.cine #hud,body.cine #obj,body.cine #where,body.cine #keys,body.cine #prompt,body.cine #bark,body.cine #tag,body.cine #toast{visibility:hidden}
+body.cine #dlg{background:linear-gradient(#1a1c2c00,#1a1c2cb0 28%,#1a1c2cdd);border:0;box-shadow:none;bottom:0;width:min(100vw,900px);padding:22px 24px 14px;text-align:center}
+body.cine #dlg canvas{display:none}
+body.cine #dname{display:inline-block;border:2px solid #566c86;background:#1a1c2cee;padding:4px 14px;margin-bottom:10px;letter-spacing:1px}
+body.cine #dtext{font-size:19px;text-shadow:0 2px 0 #000;margin:0 auto 12px;max-width:720px}
+body.cine #dopts{display:flex;flex-direction:column;align-items:center}
+body.cine .opt{width:auto;min-width:min(80vw,420px);text-align:center;background:#1a1c2cb0;border-color:#566c86;padding:4px 10px;margin:3px 0;font-size:14px}
+body.cine .opt:hover{background:#3b5dc9}
 body.touch #dlg{max-height:72vh;overflow:auto;bottom:8px;padding:10px}
 body.touch #dlg canvas{width:64px;height:64px}
 body.touch #dtext{font-size:15px}
@@ -233,28 +241,28 @@ function drawVox(m,cx,cy,fa,dead,flash){const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X+1,
  let ax,ay,az,o;
  if(!dead){ax=[R[0]*VSc,R[1]*VSc,0];ay=[F[0]*VSc,F[1]*VSc,0];az=[0,0,VSc];o=[cx-ax[0]*X/2-ay[0]*Y/2,cy-ax[1]*X/2-ay[1]*Y/2,0];}
  else{ax=[R[0]*VSc,R[1]*VSc,0];ay=[0,0,VSc];az=[F[0]*VSc,F[1]*VSc,0];o=[cx-ax[0]*X/2-az[0]*Z/2,cy-ax[1]*X/2-az[1]*Z/2,0];}
- const ctY=INV*(-PY*(cx-P.x)+PX*(cy-P.y));if(ctY<.12)return null;
+ const ctY=INV*(-PY*(cx-CX)+PX*(cy-CY));if(ctY<.12)return null;
  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
  for(let z=0;z<=Z;z++)for(let y=0;y<=Y;y++)for(let x=0;x<=X;x++){const i=(z*LY1+y)*LX1+x;
   const wx=o[0]+ax[0]*x+ay[0]*y+az[0]*z,wy=o[1]+ax[1]*x+ay[1]*y+az[1]*z,wz=o[2]+ax[2]*x+ay[2]*y+az[2]*z;
-  const rx=wx-P.x,ry=wy-P.y,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);
+  const rx=wx-CX,ry=wy-CY,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);
   LWX[i]=wx;LWY[i]=wy;LWZ[i]=wz;
   if(tY<.05){LIZ[i]=-1;continue;}
-  const sx=W/2*(1+tX/tY),sy=HZ+(.5-wz)*H/tY;LSX[i]=sx;LSY[i]=sy;LIZ[i]=1/tY;
+  const sx=W/2*(1+tX/tY),sy=HZ+(CHt-wz)*FV/tY;LSX[i]=sx;LSY[i]=sy;LIZ[i]=1/tY;
   if(sx<mnx)mnx=sx;if(sx>mxx)mxx=sx;if(sy<mny)mny=sy;if(sy>mxy)mxy=sy;}
  if(mxx<0||mnx>=W)return null;
  let seen=false;for(let x=Math.max(0,mnx|0);x<Math.min(W,Math.ceil(mxx));x++)if(ZB[x]>ctY-.6){seen=true;break;}
  if(!seen)return null;
  const N=[ax,[-ax[0],-ax[1],-ax[2]],ay,[-ay[0],-ay[1],-ay[2]],az,[-az[0],-az[1],-az[2]]];
  const shadeN=N.map(n=>{const l=Math.hypot(n[0],n[1],n[2]),nz=n[2]/l,nx=Math.abs(n[0]/l);return nz>.5?-.15:nz<-.5?1.4:.1+nx*.55;});
- const f=m.faces,light=lightAt(cx,cy,ctY),pts=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+ const key=FOCUS&&FOCUS.x===cx&&FOCUS.y===cy,f=m.faces,light=lightAt(cx,cy,ctY)+(key?-DT*.5:DT*Math.max(0,ctY-1.1)*.4),pts=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
  for(let k=0;k<f.length;k+=6){const d=f[k+4],a=f[k],n=N[d];
-  if(n[0]*(P.x-LWX[a])+n[1]*(P.y-LWY[a])+n[2]*(.5-LWZ[a])<=0)continue;
+  if(n[0]*(CX-LWX[a])+n[1]*(CY-LWY[a])+n[2]*(CHt-LWZ[a])<=0)continue;
   let bad=false;for(let j=0;j<4;j++){const q=f[k+j];if(LIZ[q]<0){bad=true;break;}pts[j][0]=LSX[q];pts[j][1]=LSY[q];pts[j][2]=LIZ[q];}
   if(bad)continue;
   const c=f[k+5];
   if(c>=16&&!flash)fillPoly(pts,c-16,Math.min(.3,ctY*.06));
-  else fillPoly(pts,flash?12:c,light+shadeN[d]);}
+  else fillPoly(pts,flash?12:c,light+shadeN[d]*(key?1-DT*.45:1));}
  return{scx:(mnx+mxx)/2,ww:mxx-mnx,top:mny,hh:mxy-mny,tY:ctY};}
 
 // ===== station map (raycaster) =====
@@ -338,6 +346,8 @@ function region(x,y){if(y<=4&&x<=7)return'Hangar bay';if(y<=4&&x<=17)return'Obse
 
 // ===== state =====
 let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
+// view camera (the player's eye, or the dialogue close-up)
+let CX=0,CY=0,CHt=.5,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
 const ZB=new Float32Array(W);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
 function newState(){return{armed:false,hp:6,maxHp:6,shield:10,cr:50,o2:90,f:{}};}
@@ -434,6 +444,7 @@ function close(){DLG=null;$('dlg').style.display='none';}
 const bye=t=>({t:t||'Leave.',act:close});
 const NPC=id=>NPCS.find(n=>n.id===id);
 function talk(id){const f=S.f,n=id==='ash'?ASH:NPC(id);if(n&&n.route){n.attnT=4;n.bub=null;}
+ if(MODE==='walk'){if(n&&n.route)TALKN=n;else if(id==='ash'){let bd=1e9;for(const e of ENEMIES)if(!e.dead){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;TALKN=e;}}}else TALKN=null;}
  if(id==='dov')return say(n,'Skiff\'s fuelled and the cockpit\'s warm. The hatch is the round one on the west wall: walk up and press E. Out there it\'s black all the way down. Every light you see is a ship.',[
   {t:'How many ships are out there?',act:()=>say(n,'Nobody\'s counted since the Census Riots. Forty thousand hulls, give or take, and three billion people. Forty of those ships get a seat in the council chamber. The rest get told how the vote went.',[bye('Thanks, Dov.')])},bye()]);
  if(id==='mirela')return say(n,'Mirela\'s Spares. Air filters, med patches, fleet tea. Credits only, no ration chits.',[
@@ -489,7 +500,7 @@ $('bKeep').onclick=()=>{$('end').style.display='none';};
 function solid(x,y){if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y|0][x|0];if(t==='.')return false;if(t==='D')return DOORS[(y|0)*MW+(x|0)].open<.85;return true;}
 function blocked(x,y,r){return solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r)||propAt(x,y,r);}
 function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.1);for(let i=1;i<n;i++){const t=i/n;if(solid(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
-function goWalk(x,y,a){MODE='walk';P={x,y,a,ta:a,pitch:0,bob:0,fire:0,cd:0,vx:0,vy:0,step:0,kick:0,gun:S.armed?1:0,sway:0};S.hp=Math.max(S.hp,1);setPrompt(null);}
+function goWalk(x,y,a){MODE='walk';DCT=0;DT=0;TALKN=null;P={x,y,a,ta:a,pitch:0,bob:0,fire:0,cd:0,vx:0,vy:0,step:0,kick:0,gun:S.armed?1:0,sway:0};S.hp=Math.max(S.hp,1);setPrompt(null);}
 function goHostile(){if(HOSTILE)return;HOSTILE=true;S.f.truce=0;toast('The Unvoted open fire!',2);}
 function toggleGun(){S.armed=!S.armed;snd(S.armed?'draw':'holster');}
 function updWalk(dt){
@@ -547,29 +558,39 @@ function shootWalk(){P.cd=.4;P.fire=.07;P.kick=7;snd('shot');let best=null;
  if(best){best.hp--;best.flash=.12;snd('hit');goHostile();if(best.hp<=0){best.dead=true;snd('boom');}}
  else{for(const n of NPCS){if(!n.rect)continue;const r=n.rect;if(Math.abs(r.scx-W/2)<r.ww/2&&r.tY<ZB[W/2]&&r.tY<4){toast(n.name.split(',')[0]+': "Watch where you point that!"',2);break;}}}}
 function renderWalk(){
- const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3);HZ=(H>>1)+(P.pitch|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+(P.kick|0);
- DX=Math.cos(P.a);DY=Math.sin(P.a);PX=-DY*.66;PY=DX*.66;INV=1/(PX*DY-DX*PY);
+ // dialogue camera: glide to a head-and-shoulders close-up of whoever you're talking to
+ DCT=clamp(DCT+((DLG&&TALKN)?1:-1)*FDT*2.6,0,1);if(DCT<=0&&!DLG)TALKN=null;
+ const t=DCT*DCT*(3-2*DCT);DT=t;let ca=P.a;CX=P.x;CY=P.y;CHt=.5;let zm=1;
+ if(TALKN&&t>0){const n=TALKN;let ux=P.x-n.x,uy=P.y-n.y;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
+  // sit a little off-axis like a film over-the-shoulder, and back off if a wall is in the way
+  let d=1.05,qx,qy,sd=.2;for(;d>.45;d-=.05){qx=n.x+ux*d-uy*sd;qy=n.y+uy*d+ux*sd;if(!solid(qx,qy))break;qx=n.x+ux*d+uy*sd;qy=n.y+uy*d-ux*sd;if(!solid(qx,qy))break;}
+  const qa=Math.atan2(n.y-qy,n.x-qx);
+  CX=P.x+(qx-P.x)*t;CY=P.y+(qy-P.y)*t;ca=P.a+(((qa-P.a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI)*t;CHt=.5+.2*t;zm=1+(Math.max(.75,1.4*d/1.05)-1)*t;
+  const want=Math.atan2(qy-n.y,qx-n.x),df=((want-n.fa)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;n.fa+=clamp(df,-5*FDT,5*FDT);if(n.vox)n.pose='idle';}
+ FV=H*zm;FOCUS=TALKN&&t>.02?TALKN:null;const u=1-t;
+ const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3)*u;HZ=(H>>1)+((P.pitch*u)|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+((P.kick*u)|0)-((t*20)|0);
+ DX=Math.cos(ca);DY=Math.sin(ca);PX=-DY*.66/zm;PY=DX*.66/zm;INV=1/(PX*DY-DX*PY);
  const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
-  const fl=dy>0,rd=(H*.5)/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=P.x+rd*rx0,fy=P.y+rd*ry0;const s0=.65+rd*.1+(fl?0:.3);
+  const fl=dy>0,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*.1+(fl?0:.3)+DT*Math.max(0,rd-1.1)*.4;
   for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*16&15)*16+((fx-cx)*16&15);const inb=cx>=0&&cy>=0&&cx<MW&&cy<MH;
    let c;if(fl){c=FT[inb?FLR[cy*MW+cx]:0][t];}else c=(inb&&LAMPCELL.has(cy*MW+cx))?CEIL_LAMP[t]:CEIL[t];
    const li=fx*LR|0,lj=fy*LR|0,L=(li>=0&&lj>=0&&li<LMW&&lj<LMH)?LM[lj*LMW+li]:0;
    FB[row+x]=shade(c,s0-L*(fl?1.5:1.1),x,y);fx+=stx;fy+=sty;}}
- for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(P.x),my=Math.floor(P.y);
+ for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(CX),my=Math.floor(CY);
   const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
-  if(rdx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}
-  if(rdy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
+  if(rdx<0){sx=-1;sdx=(CX-mx)*ddx}else{sx=1;sdx=(mx+1-CX)*ddx}
+  if(rdy<0){sy=-1;sdy=(CY-my)*ddy}else{sy=1;sdy=(my+1-CY)*ddy}
   let side=0,t='#',perp=30,wx=0;
   for(let g=0;g<64;g++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
    if(mx<0||my<0||mx>=MW||my>=MH){t='#';perp=side===0?sdx-ddx:sdy-ddy;break;}
    t=MAP[my][mx];if(t==='.')continue;
-   perp=side===0?sdx-ddx:sdy-ddy;wx=side===0?P.y+perp*rdy:P.x+perp*rdx;wx-=Math.floor(wx);
+   perp=side===0?sdx-ddx:sdy-ddy;wx=side===0?CY+perp*rdy:CX+perp*rdx;wx-=Math.floor(wx);
    if(t==='D'){const d=DOORS[my*MW+mx];if(wx<d.open)continue;wx-=d.open;}
    break;}
-  ZB[x]=perp;const lh=H/perp,top=HZ-lh/2,y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+lh));
+  ZB[x]=perp;const lh=FV/perp,top=HZ-(1-CHt)*lh,y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+lh));
   let tx=(wx*16)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=15-tx;tx&=15;
-  const hx=P.x+rdx*(perp-.04),hy=P.y+rdy*(perp-.04),s=.65+perp*.1-lmAt(hx,hy)*1.4+(side?.35:0);let ang=-1;
+  const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),s=.65+perp*.1-lmAt(hx,hy)*1.4+(side?.35:0)+DT*Math.max(0,perp-1.1)*.4;let ang=-1;
   const tex=WTEX[t]||WTEX['#'];
   for(let y=y0;y<y1;y++){const v=(y-top)/lh,ty=((v*16)|0)&15;const c=tex[ty*16+tx];
    const ao=v>.86?(v-.86)*7:v<.08?(.08-v)*6:0;
@@ -589,15 +610,17 @@ function renderWalk(){
  VMARK=false;
  // dust drifting through the lamplight
  for(const d of DUST){const x=d.x+Math.sin(TIME*.3+d.ph)*.35,y=d.y+Math.cos(TIME*.23+d.ph)*.35,z=d.z+Math.sin(TIME*.5+d.ph*2)*.08,L=lmAt(x,y);if(L<.3)continue;
-  const rx=x-P.x,ry=y-P.y,tY=INV*(-PY*rx+PX*ry);if(tY<.25||tY>5)continue;const sx=(W/2*(1+INV*(DY*rx-DX*ry)/tY))|0,sy=(HZ+(.5-z)*H/tY)|0;if(sx<0||sy<0||sx>=W||sy>=H)continue;const i=sy*W+sx;if(1/tY<=ZBUF[i])continue;FB[i]=L>.7&&tY<2.5?12:13;}
+  const rx=x-CX,ry=y-CY,tY=INV*(-PY*rx+PX*ry);if(tY<.25||tY>5)continue;const sx=(W/2*(1+INV*(DY*rx-DX*ry)/tY))|0,sy=(HZ+(CHt-z)*FV/tY)|0;if(sx<0||sy<0||sx>=W||sy>=H)continue;const i=sy*W+sx;if(1/tY<=ZBUF[i])continue;FB[i]=L>.7&&tY<2.5?12:13;}
  // 1px dark outline around voxel silhouettes (only where the background is farther away)
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(MASK[i])continue;
   const z=ZBUF[i];if((MASK[i-1]&&ZBUF[i-1]>z)||(MASK[i+1]&&ZBUF[i+1]>z)||(MASK[i-W]&&ZBUF[i-W]>z)||(MASK[i+W]&&ZBUF[i+W]>z))FB[i]=0;}
  const list=[];
  for(const b of BOLTS)list.push({spr:BOLT,x:b.x,y:b.y,h:.07,z:.42});
- for(const it of list){const sx=it.x-P.x,sy=it.y-P.y;it.tY=INV*(-PY*sx+PX*sy);it.tX=INV*(DY*sx-DX*sy);}
+ for(const it of list){const sx=it.x-CX,sy=it.y-CY;it.tY=INV*(-PY*sx+PX*sy);it.tX=INV*(DY*sx-DX*sy);}
  list.sort((a,b)=>b.tY-a.tY);
  for(const it of list){const r=drawSprite(it);if(it.o)it.o.rect=r;}
+ if(DT>0)cinema();
+ if(DT>.05)return;
  // gun + crosshair
  const sw=Math.min(1,(P.spd||0)/2),gx=(W/2-24+clamp(P.sway,-16,16)+Math.sin(P.step*Math.PI)*3*sw)|0,gy=(H-36+Math.abs(Math.cos(P.step*Math.PI))*3*sw+(P.fire>0?4:0)+(1-P.gun)*(1-P.gun)*48)|0;
  if(P.gun<=0){FB[(H/2)*W+W/2]=13;return;}
@@ -605,13 +628,17 @@ function renderWalk(){
  blit(GUN,gx,gy,3);
  for(const [x,y] of [[-3,0],[-2,0],[2,0],[3,0],[0,-3],[0,-2],[0,2],[0,3]])FB[(H/2+y)*W+W/2+x]=12;
 }
+// letterbox bars + soft vignette for the conversation close-up
+function cinema(){const bar=(DT*17)|0;if(bar>0){FB.fill(0,0,bar*W);FB.fill(0,(H-bar)*W,H*W);}
+ for(let y=bar;y<H-bar;y++){const vy=(y-H/2)/(H/2);for(let x=0;x<W;x++){const vx=(x-W/2)/(W/2),r=vx*vx*.8+vy*vy*.9-.55;if(r<=0)continue;
+  const l=(r*DT*3.2+BAY[((y&3)<<2)|(x&3)])|0;if(l>0){const i=y*W+x;FB[i]=DK[Math.min(2,l)][FB[i]];}}}}
 function drawSprite(it){const{spr,tY,tX}=it;if(tY<.15)return null;
- const scx=(W/2)*(1+tX/tY),unit=H/tY,hh=it.h*unit*(it.sq||1),ww=it.h*unit*spr.w/spr.h,floorY=HZ+.5*unit,top=floorY-hh-(it.z||0)*unit;
+ const scx=(W/2)*(1+tX/tY),unit=FV/tY,hh=it.h*unit*(it.sq||1),ww=it.h*unit*spr.w/spr.h,floorY=HZ+CHt*unit,top=floorY-hh-(it.z||0)*unit;
  const x0=Math.max(0,Math.ceil(scx-ww/2)),x1=Math.min(W,Math.ceil(scx+ww/2)),s=tY*.24;
  for(let x=x0;x<x1;x++){if(tY>=ZB[x])continue;const tx=((x-(scx-ww/2))/ww*spr.w)|0;if(tx<0||tx>=spr.w)continue;
   for(let y=Math.max(0,Math.ceil(top));y<Math.min(H,Math.ceil(top+hh));y++){const ty=((y-top)/hh*spr.h)|0;if(ty<0||ty>=spr.h)continue;const c=spr.d[ty*spr.w+tx];if(c===255)continue;FB[y*W+x]=it.fl?12:shade(c,s,x,y);}}
  return{scx,ww,top,hh,tY};}
-function floorShadow(x,y,r){const pts=[];for(let i=0;i<10;i++){const t=i/10*6.283,wx=x+Math.cos(t)*r,wy=y+Math.sin(t)*r;const rx=wx-P.x,ry=wy-P.y,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);if(tY<.12)return;pts.push([W/2*(1+tX/tY),HZ+.5*H/tY,1/tY]);}
+function floorShadow(x,y,r){const pts=[];for(let i=0;i<10;i++){const t=i/10*6.283,wx=x+Math.cos(t)*r,wy=y+Math.sin(t)*r;const rx=wx-CX,ry=wy-CY,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);if(tY<.12)return;pts.push([W/2*(1+tX/tY),HZ+CHt*FV/tY,1/tY]);}
  let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}const y0=Math.max(0,Math.ceil(a-.5)),y1=Math.min(H-1,Math.floor(b-.5)),n=pts.length;
  for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0,zr=0;
   for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr){xr=x;zr=z;}}}
@@ -838,7 +865,8 @@ function start(mode){$('title').style.display='none';S=newState();resetEnemies()
 $('bStart').onclick=()=>start('walk');$('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
 CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
 let last=performance.now();
-function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;
+function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;
+ document.body.classList.toggle('cine',MODE==='walk'&&DT>.3);
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
  const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
  const live=!DLG&&$('end').style.display!=='flex';

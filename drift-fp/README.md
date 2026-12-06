@@ -16,6 +16,9 @@ open `index.html`.
   busy people ignore you, others turn if you step close or you're alone in a room with them, the trader greets you
   at her stall, and the guard keeps an eye on you. Anyone you talk to stops what they're doing, then goes back to it.
   If you stand in someone's way, they wait and say "excuse me". Mirela's stall sells med patches and tea.
+- **Cinematic conversations:** talking to someone glides the camera into a head-and-shoulders close-up at their eye level.
+  They turn to face you, a key light lifts their face, the room darkens, letterbox bars come in, the HUD hides, and the
+  text becomes a subtitle under a name plate. When you leave, the camera glides back to your eyes.
 - **Weighty movement:** you speed up and slow down gradually, move slower backwards and sideways, and the camera
   bobs with each step (with footstep sounds). The gun sways as you turn and kicks when fired.
   You start with the gun holstered: H/Q (or the DRAW button) draws it, which takes a moment. You can't sprint while armed,
