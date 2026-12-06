@@ -52,11 +52,13 @@ open `index.html`.
     right next to Pad 7: a concourse under a roof, the platform and the tracks, so the tram never runs through the docks.
   - *The Core:* the reactor column in a round hall, ring walkways around it, the Quiet Hall temple, the Fleet Archive,
     Reactor Control, and Core Station on the south side.
-  - *The arms are planned like a real city.* The tram runs in its own walled cutting along one side, with a station for
-    every district: a platform under a glass roof, a hall with pillars, and a station square in front. Behind it lies a
-    street grid: Railway Street, lanes, cross streets and avenues between districts, and the Promenade down the middle
-    with a median of lamps and planted trees. Each district gate is a checkpoint, and drones patrol the Promenade.
-    Blocks are built to their zone, tall near the stations and the Promenade, low at the back.
+  - *The arms are planned like a real city.* The Spine Line maglev runs in its own walled cutting along one side, with
+    a station for every district: a platform under a glass roof with lit platform screen doors, a hall with pillars,
+    and a station square in front. Behind it lies a tight street grid: Spine Way, the Upper and Back Deckways, cross
+    streets and avenues between districts, and the Promenade down the middle. Each district gate is a checkpoint, and
+    drones patrol the Promenade.
+  - *No dead space.* Every block has a use: shops, homes you can enter, clinics, food courts, a scrapyard, job boards.
+    The empty lots and the outer ring of filler blocks are gone, and the Pit sits inside the arm's last district.
   - *Sunward Arm:* Spire Heights (corporate spires on podiums, the Council Hall with its portico, Founders' Plaza with
     a colossus, private residences), Bright Mile (arcades under ad boards, the Stack Market hall, the tarp bazaar),
     Hollow Row (hab-stacks round sealed courtyards with archways, slab blocks, a school, Ration Park under grow-lights)
@@ -131,8 +133,22 @@ open `index.html`.
   at night. Everyone can be talked to: where am I, rumours, what their day is like, and what their job offers.
 - **No story for now:** the old quests are gone so the city can come first. The journal's PLACES page fills up as you
   discover the bay, the Core and the eight districts.
-- **Spine Line tram:** one tram line from the Loading Bay up through the Core and out along both arms, with a stop in
-  every district. Press E at a tram to pick a stop; the ride takes ten minutes of ship time (E skips it).
+- **Spine Line maglev:** one line from the Loading Bay up through the Core and out along both arms, with a stop in
+  every district. The trains are sleek and wheelless, with a glowing underside, and hover over a lit guideway beam.
+  Press E at a train to pick a stop; the ride takes ten minutes of ship time (E skips it).
+- **Items:** 35 kinds of things to find, buy, use and sell: street food (noodles, skewers, dumplings, kelp chips,
+  soup), drinks, med patches and nano-stims, scrap and valuables (power cells, circuit boards, copper wire, lenses,
+  neural tags, holo-pets, Earth coins), contraband (forged IDs, ration cards, Syndicate chips, Council passes, seeds)
+  and data shards with stories on them. Look for a glint on the ground: things turn up in alleys and yards, more in
+  the poor districts, and they come back the next day. Cooks at the food courts, market stalls, vending machines and
+  news kiosks sell things; Mags at the scrapyard buys scrap; the fence buys hot goods. Clinics patch you up for a fee
+  that depends on the district (the Free Clinic in the Warrens costs nothing). You can tap a power line for a charged
+  cell, but it is a crime, and the Guard will not like it if they see you.
+- **Courier work:** every station has a job board. Pick a parcel, carry it to a door elsewhere in the Concord, press
+  E there to deliver and get paid. Jobs in the other arm pay more.
+- **Maps:** a round minimap in the corner turns with you and shows stations, job boards, clinics, food courts, guards
+  nearby and your delivery (an arrow at the rim when it is off the map). Press M (or the d-pad up, or click the
+  minimap) for the full map of the arm, with district names, every service, you, and your delivery.
 - **Ring Line tram:** a tram platform north of the council chamber, and one in every district. Press E at the tram to
   pick a stop; the ride shows the shaft sliding past (E skips it) and takes 15 minutes of ship time.
 - **Crowds:** over a hundred people per arm walk the avenue and the streets and chat as you pass, plus the dock workers

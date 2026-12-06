@@ -28,6 +28,11 @@ body.aiming #prompt{visibility:hidden}
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
 #tag{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
+#mini{position:fixed;left:14px;bottom:34px;width:min(136px,24vh);height:min(136px,24vh);image-rendering:pixelated;display:none;cursor:pointer;z-index:3}
+#bigmap{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#0b0c14ee;z-index:20;font-family:Silkscreen}
+#bmc{image-rendering:pixelated;border:2px solid #333c57}
+#bmhead{color:var(--y);font-size:15px;letter-spacing:2px;margin-bottom:10px}#bmfoot{color:var(--s);font-size:11px;margin-top:10px;text-align:center;line-height:1.7}
+body.touch #mini{width:96px;height:96px;bottom:auto;top:64px}
 #where{bottom:12px;left:14px;font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
 #keys{bottom:10px;right:14px;font-family:Silkscreen;font-size:10px;color:#566c86;text-align:right;line-height:1.6;max-width:58vw}
 #hit{position:fixed;inset:0;background:#b13e53;opacity:0;pointer-events:none}
@@ -135,6 +140,8 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="tag"></div>
 <div class="ui" id="bark"></div>
 <div class="ui" id="where"></div>
+<canvas id="mini" width="136" height="136"></canvas>
+<div id="bigmap"><div id="bmhead"></div><canvas id="bmc"></canvas><div id="bmfoot"></div></div>
 <div class="ui" id="keys"></div>
 <div id="touch"><div id="stickZone"></div><div id="look"></div><div id="ring"><div id="knob"></div></div>
 <button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tGun">GUN</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button><button class="tb" id="tAim">AIM</button><button class="tb" id="tRel">RELOAD</button><button class="tb" id="tCr">CROUCH</button><button class="tb" id="tDash">DODGE</button><button class="tb" id="tView">VIEW</button></div>
@@ -156,7 +163,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
  <div class="tpanel" id="tCtrl"><h2>CONTROLS</h2>
   <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
   <div class="ctl" id="pctl">Xbox controller: press A to create your drifter, X to jump to the cockpit, Y to the spacewalk. In game: LS move · RS look · RT fire · LT aim · A interact · B crouch · X reload · Y draw/holster · RB dodge · LS click sprint · View for third person.</div>
-  <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
+  <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · M map · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
  </div>
  <div class="thint" id="thint">&uarr;&darr; choose &middot; Enter select</div>
 </div>
@@ -690,7 +697,7 @@ const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const
  set(7,11,18,25,0,4,sk);set(10,15,26,26,1,5,sk);     // left hand cupping, fingers over the front
 });m.s=1/175;return m;};
 let GUNM=gunModel();
-function propAt(x,y,r){for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+r&&Math.abs(y-p.y)<p.hy+r)return true;return false;}
+function propAt(x,y,r){for(const p of PROPS)if(!p.gone&&Math.abs(x-p.x)<p.hx+r&&Math.abs(y-p.y)<p.hy+r)return true;return false;}
 // lamps: x, y, radius, strength; fl = flickers
 let LAMPS=[{x:2.5,y:21,r:3,i:.75,fl:1},{x:6.5,y:20.9,r:3.2,i:.9},{x:10,y:20.9,r:3.2,i:.85},{x:14.6,y:20.9,r:2.6,i:.55},{x:3.5,y:2.5,r:5,i:1.1},{x:9.5,y:3,r:4.2,i:.9},{x:14,y:3.2,r:4.2,i:.9},{x:20,y:2.5,r:5,i:1},{x:25,y:2.5,r:5,i:1},{x:22.5,y:5.6,r:4.6,i:.9},
  {x:20,y:10,r:4,i:.9},{x:25,y:10,r:4,i:.9},{x:3,y:8.5,r:3.8,i:.85,fl:1},{x:10.5,y:9.5,r:4,i:.8},{x:5.5,y:13.5,r:4,i:.9,fl:1},{x:13.5,y:13.5,r:3.6,i:.7},{x:14.5,y:7.5,r:3,i:.5}];
@@ -953,7 +960,10 @@ const PADF=['n','s','w','e'].map(d=>mk((x,y)=>{const e=d==='n'?y:d==='s'?31-y:d=
 const COBBLE=[0,1].map(k=>mk((x,y)=>{if((x&15)===0||(y&15)===0)return[0,.2];if((x&15)===8&&(y&3)===0)return[15,.1];return[hsh(x>>4,y>>4,81+k)<.5?14:15,(hsh(x>>4,y>>4,82+k)-.5)*.3+(hsh(x,y,83)<.04?.35:0)+fbase(x,y,84)*.6];}));   // ferrocrete plates, stained
 const SLABF=[0,1].map(k=>mk((x,y)=>{if((x&15)===0||(y&15)===0)return[0,.1];if(k&&(y&15)===8&&(x&3)===1)return[27,0];return[(((x>>4)+(y>>4)+k)&1)?14:13,fbase(x,y,83+k)*.7+.2];}));
 const MOSAIC=[0,1,2].map(k=>mk((x,y)=>{const d=Math.max(Math.abs(x-15.5),Math.abs(y-15.5));if(d>14)return[0,.1];if(d>13)return[[20,18,27][k],0];if((x&7)===0||(y&7)===0)return[15,.1];return[13,fbase(x,y,85)*.6+.25];}));   // polished plate with a light line round each square
-const PLATF=mk((x,y)=>{if(y<=4)return((x+y)>>2)&1?[4,0]:[0,.1];if(y<=6)return[13,0];return[12,fbase(x,y,86)*.6+.15];});   // the yellow edge faces the tracks
+const platfn=(x,y)=>{if(y<=1)return[0,.1];if(y<=3)return[27,0];if(y===4)return[0,.1];if(y<=10)return((x&3)===1&&(y&3)===2)?[12,.35]:[14,.1];if((x&15)===0)return[0,.1];return[13,fbase(x,y,86)*.5+.2];};
+const PLATF=mk(platfn),PLATFS=mk((x,y)=>platfn(x,31-y));   // the lit edge faces the guideway: north (PLATF) or south (PLATFS)
+const MAGE=mk((x,y)=>{if((x&15)===0||y===0||y===31)return[0,.1];if((x&15)===8&&(y===15||y===16))return[26,0];return[15,fbase(x,y,76)*.5-.1];});   // the guideway deck
+const MAGB=mk((x,y)=>{if(y<7||y>24)return[0,(hsh(x,y,77)-.5)*.2];if(y===7||y===24)return[13,.3];if(y===15||y===16)return[27,0];if(y===14||y===17)return[9,.2];return[14,fbase(x,y,78)*.4+.1];});   // the maglev beam with its light
 const MARBLE=mk((x,y)=>{if((x&15)===0||(y&15)===0)return[0,.1];const v=vnz(x/5,y/5,87,6);return[(((x>>4)+(y>>4))&1)?13:14,(v-.5)*.3+.2];});   // polished black-and-steel tiles
 const SOILF=mk((x,y)=>{const r=y&15;if(r<2)return[0,.2];if(r===2||r===15)return[14,0];if(r===8)return[11,.2];return hsh(x,y,88)<.6?[(x+y)%5?6:5,.1]:[1,.3];});   // hydroponic trays
 const PATHF=mk((x,y)=>((x&3)===0||(y&3)===0)?[0,.3]:[14,.1+(hsh(x>>2,y>>2,90)-.5)*.3]);   // steel grating
@@ -972,11 +982,13 @@ Object.assign(PROP_M,{
  cont:bigM(32,14,28,1/10,k=>{for(let j=0;j<2;j++){const c=[3,9,2,6,14][(j*3+1)%5];k.box(0,31,0,13,j*14,j*14+13,c);for(let x=1;x<31;x+=3)k.paint(x,x,0,0,j*14+1,j*14+12,15),k.paint(x,x,13,13,j*14+1,j*14+12,15);k.paint(0,31,0,13,j*14+13,j*14+13,15);}}),
  cont2:bigM(32,14,14,1/10,k=>{k.box(0,31,0,13,0,13,7);for(let x=1;x<31;x+=3)k.paint(x,x,0,13,1,12,15);k.paint(0,31,0,13,13,13,15);}),
  // the Spine Line's trams: three cars, blue and gold, lit windows
- tram2:bigM(96,26,30,1/12,k=>{for(const[a,b]of[[1,30],[33,62],[65,94]]){k.bev(a,b,1,24,3,27,9,3);k.paint(a,b,1,24,3,7,15);k.paint(a,b,1,24,12,13,4);k.paint(a,b,1,24,26,27,13);
-   for(let x=a+3;x<=b-4;x+=6){k.box(x,x+4,0,0,15,22,26);k.box(x,x+4,25,25,15,22,26);}k.box(a+12,a+17,0,0,4,22,13);k.box(a+12,a+17,25,25,4,22,13);
-   for(const x of[a+4,b-4])for(const y of[3,22])k.cylY(x,3,2.5,y,y+1,0);}
-  for(const x of[31,32,63,64])k.box(x,x,6,19,8,22,15);k.box(1,1,7,18,14,21,27);k.box(94,94,7,18,14,21,27);k.box(1,1,8,10,6,8,20);k.box(1,1,15,17,6,8,20);
-  k.box(14,18,10,15,28,28,14);k.box(16,16,12,13,29,29,13);}),
+ tram2:bigM(96,26,30,1/12,k=>{for(const[a,b]of[[1,30],[33,62],[65,94]]){k.bev(a,b,1,24,4,27,13,3);k.paint(a,b,1,24,4,8,15);k.paint(a,b,1,24,9,9,27);k.paint(a,b,1,24,25,27,12);
+   for(const y of[1,24]){k.box(a+2,b-2,y,y,13,22,8);k.box(a+2,b-2,y,y,21,21,28);for(let x=a+4;x<=b-4;x+=7)k.box(x,x,y,y,13,22,15);
+    k.box(a+12,a+17,y,y,5,22,14);k.box(a+12,a+17,y,y,13,20,9);k.box(a+11,a+11,y,y,5,22,27);k.box(a+18,a+18,y,y,5,22,27);}
+   k.box(a+3,b-3,5,20,2,3,27);}
+  for(const x of[31,32,63,64])k.box(x,x,5,20,6,24,15);
+  for(let i=0;i<7;i++){const zc=Math.round(27-(7-i)*2.6);k.box(1+i,1+i,1,24,zc,29,255);k.box(94-i,94-i,1,24,zc,29,255);}
+  k.paint(1,7,3,22,14,24,27);k.paint(88,94,3,22,14,24,26);for(const y of[3,4,21,22]){k.box(1,1,y,y,10,11,28);k.box(94,94,y,y,10,11,18);}}),
  // a founder in robes on a pedestal, one arm raised
  statue:bigM(24,24,64,1/16,k=>{k.bev(2,21,2,21,0,11,15,2);k.ring(12,12,9,10.5,11,12,27);k.box(1,22,1,22,0,1,0);k.cyl(12,12,z=>7.5-(z-13)*.1,13,42,14);k.paint(0,23,0,23,13,42,(x,y,z)=>z%6===0?13:14);k.cyl(12,12,4.5,40,45,13);k.ball(12,12,50,3.6,3.6,4.4,13);k.box(9,15,8,8,50,51,26);k.box(15,17,11,13,36,46,14);k.box(7,9,11,13,30,42,14);k.box(16,17,10,14,46,47,15);k.ring(12,12,6,7,57,57,27);}),
  colossus:bigM(32,32,96,1/12,k=>{k.bev(2,29,2,29,0,15,15,2);k.box(1,30,1,30,0,2,0);k.paint(2,29,2,29,6,7,27);k.cyl(16,16,z=>9.5-(z-16)*.07,16,64,14);k.paint(0,31,0,31,16,64,(x,y,z)=>z%8===0?13:(x+z)%11===0?15:14);k.cyl(16,16,6,64,68,13);k.ball(16,16,74,5,5,6,13);k.box(12,20,10,10,74,75,18);k.box(20,23,14,17,60,84,14);k.box(19,24,13,18,84,85,15);k.cyl(21.5,15.5,1,85,95,27);k.box(8,11,14,17,48,64,14);k.box(5,8,14,17,22,48,14);k.ring(16,16,11,12,90,91,27);}),
@@ -1006,11 +1018,14 @@ Object.assign(PROP_M,{
  crops:model(32,32,12,k=>{for(let y=2;y<32;y+=6){k.box(0,31,y,y+2,0,1,1);for(let x=1;x<31;x+=3)k.ball(x,y+1,5,1.6,1.6,4,(x*3+y)%7?6:5);}}),
  bigtank:bigM(32,32,48,1/12,k=>{k.cyl(16,16,14,0,40,13);k.ell(16,16,z=>Math.max(1,14-(z-40)*1.6),1,40,47,13);for(const z of[10,20,30])k.ring(16,16,14,15,z,z+1,14);k.paint(0,31,0,31,4,6,stripes(4,0));
   for(let z=2;z<40;z+=3)k.box(30,31,15,16,z,z,15);k.box(30,30,14,14,0,40,15);k.box(30,30,17,17,0,40,15);}),
+ loot:model(12,12,10,k=>{k.bev(1,10,2,9,0,4,15,1);k.box(2,9,3,8,5,5,14);k.box(6,7,4,5,6,7,20);k.box(3,4,6,7,5,6,27);k.box(9,10,8,9,0,1,13);}),
+ jobboard:model(32,8,72,k=>{for(const x of[3,27])k.box(x,x+1,3,4,0,40,15);k.bev(0,31,2,5,36,68,0,1);k.paint(1,30,2,2,38,66,(x,y,z)=>z>=60?(x%8<6?20:0):z%5===0?0:hsh(x>>3,z/5|0,71)<.6?(x%8===0?0:hsh(x,z,72)<.5?27:26):0);k.box(0,31,1,6,69,70,14);k.box(2,29,2,2,69,69,20);}),
  drone:model(24,24,12,k=>{k.bev(7,16,7,16,4,9,15,1);k.box(9,14,6,6,5,7,18);for(const[x,y]of[[2,2],[18,2],[2,18],[18,18]]){k.ring(x+2,y+2,2,3,8,8,14);k.box(x+1,x+2,y+1,y+2,6,8,15);}k.box(11,12,11,12,1,3,0);k.box(11,12,11,12,0,0,18);}),
  pylon:bigM(16,16,96,1/12,k=>{k.bev(1,14,1,14,0,6,15,1);k.cyl(8,8,z=>Math.max(1.6,5-z*.04),6,90,14);for(let z=14;z<86;z+=12){k.ring(8,8,3.5,6.5,z,z+2,15);k.ring(8,8,4.5,5.5,z+1,z+1,27);}k.ball(8,8,92,2.5,2.5,2.5,26);k.paint(0,15,0,15,3,4,stripes(4,0));}),
  adboard:bigM(48,8,72,1/12,k=>{for(const x of[6,40])k.box(x,x+2,3,4,0,40,15);k.box(1,46,2,5,38,70,0);k.paint(1,46,2,2,40,68,(x,y,z)=>{const b=(x/12|0)+(z/8|0)*3;return hsh(b,1,61)<.5?16+[2,11,4,1,10,9][(b*7)%6]:((x+z)&3)?0:15;});k.paint(1,46,5,5,40,68,(x,y,z)=>((x+z)&7)?0:26);k.box(1,46,2,5,70,71,14);}),
  hologram:model(16,16,64,k=>{k.cyl(8,8,6,0,3,15);k.ring(8,8,5,6,3,3,27);k.cyl(8,8,z=>z<40?3+Math.sin(z*.2)*.8:Math.max(1,3-(z-40)*.2),6,54,255);
   k.ell(8,8,z=>z<14?3.2-(z-6)*.1:z<36?2.4:z<46?2.8:Math.max(.5,2.8-(z-46)*.4),1,6,54,27);k.paint(0,15,0,15,6,54,(x,y,z)=>z%4===0?28:27);}),
+ psd:model(32,4,30,k=>{k.box(0,1,0,3,0,27,15);k.box(30,31,0,3,0,27,15);k.box(0,1,1,2,25,26,27);k.box(30,31,1,2,25,26,27);k.box(2,29,1,2,0,2,14);k.box(2,29,0,3,21,23,14);k.box(2,29,0,3,22,22,27);for(const x of[2,29])k.box(x,x,1,2,3,20,10);for(let i=0;i<4;i++)k.box(5+i,5+i,1,2,17-i,17-i,12);}),
  stationsign:model(40,6,64,k=>{for(const x of[2,37])k.box(x,x+1,2,3,0,48,15);k.bev(0,39,1,4,46,60,9,1);k.box(2,37,4,4,48,58,26);k.paint(4,35,4,4,51,55,(x,y,z)=>(x%5<3&&z!==53)?28:26);k.box(0,39,1,4,61,62,4);}),
  dummy:model(14,14,48,k=>{k.box(5,8,5,8,0,4,15);k.box(6,7,6,7,4,26,14);k.bev(2,11,4,9,22,36,15,1);k.paint(2,11,4,4,28,32,(x,y,z)=>hsh(x,z,3)<.3?3:14);k.box(4,9,5,8,37,44,14);k.box(5,8,4,4,40,41,18);k.box(0,1,6,7,24,32,14);k.box(12,13,6,7,24,32,14);}),
  rack:model(32,10,36,k=>{for(const x of[1,30])k.box(x,x+1,2,3,0,34,1);k.box(1,31,2,3,32,34,1);k.box(1,31,2,3,4,5,1);for(let x=5;x<29;x+=5){k.box(x,x,4,4,6,30,13);k.box(x-1,x+1,4,4,26,30,12);}}),
@@ -1050,15 +1065,15 @@ const ZONEDEF=Object.fromEntries(STOPS.map(s=>[s.id,s]));
 // what each block holds, by district: rows A (by the railway) to E (at the back), columns west, middle, east.
 // The middle of row A is always the station; the middle of rows B and C, on the Promenade, is the district's centre.
 const PLAN={
- upper:{A:['tower','station','tower'],B:['tower','council','tower'],C:['tower','founders','tower'],D:['court','court','garden'],E:['villa','villa','villa']},
- market:{A:['mixed','station','mixed'],B:['arcade','markethall','arcade'],C:['arcade','bazaar','arcade'],D:['court','mixed','court'],E:['warehouse','warehouse','warehouse']},
- res:{A:['court','station','court'],B:['slabs','school','slabs'],C:['court','park','court'],D:['megablock','court','megablock'],E:['rowhouses','park','rowhouses']},
- garden:{A:['cottages','station','cottages'],B:['greenhouse','greattree','greenhouse'],C:['fields','farmmarket','fields'],D:['orchard','fields','orchard'],E:['barn','barn','barn']},
- night:{A:['hotel','station','hotel'],B:['bars','lantern','bars'],C:['bars','nightmarket','bars'],D:['hotel','bars','stack'],E:['shanty','bars','shanty']},
- industry:{A:['factory','station','factory'],B:['factory','guild','factory'],C:['yard','factory','yard'],D:['factory','yard','factory'],E:['yard','yard','yard']},
- slum:{A:['shanty','station','shanty'],B:['stack','well','stack'],C:['shanty','shanty','shanty'],D:['shanty','stack','shanty'],E:['shanty','shanty','shanty']},
- arena:{A:['tavernrow','station','barracks'],B:['tavernrow','forecourt','barracks']}};
-const RW={A:[12,24],B:[28,39],C:[48,59],D:[63,75],E:[79,86]};
+ upper:{A:['tower','station','tower'],B:['tower','council','clinic'],C:['villa','founders','tower']},
+ market:{A:['mixed','station','mixed'],B:['arcade','markethall','arcade'],C:['foodcourt','bazaar','arcade']},
+ res:{A:['court','station','court'],B:['slabs','school','clinic'],C:['court','park','megablock']},
+ garden:{A:['greenhouse','station','cottages'],B:['greenhouse','greattree','greenhouse'],C:['fields','farmmarket','cottages']},
+ night:{A:['hotel','station','hotel'],B:['bars','lantern','bars'],C:['bars','nightmarket','clinic']},
+ industry:{A:['factory','station','factory'],B:['factory','guild','scrapyard'],C:['factory','foodcourt','factory']},
+ slum:{A:['shanty','station','shanty'],B:['stack','well','stack'],C:['shanty','clinic','shanty']},
+ arena:{A:['tavernrow','station','barracks']}};
+const RW={A:[12,24],B:[28,39],C:[48,59]};
 const FRONT={A:1,B:1,C:-1,D:-1,E:-1};   // which way each row's best side faces: +1 south, -1 north
 const ZW=52;
 // --- shared generator pieces ---
@@ -1125,19 +1140,18 @@ function lvlBase(Wd,Hd,CE){const N=Wd*Hd,map=[];for(let y=0;y<Hd;y++)map.push(Ar
  return G;}
 // --- an arm of the city ---
 function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[(rnd()*a.length)|0];seed=A.seed*131;
- const G=lvlBase(2+4*ZW+6,88,48),{Wd,Hd,CE,map}=G,I=(x,y)=>y*Wd+x;
- const zoneOf=x=>A.zones[clamp(((x-2)/ZW)|0,0,3)];
+ const G=lvlBase(2+4*ZW+6,64,48),{Wd,Hd,CE,map}=G,I=(x,y)=>y*Wd+x;
+ const zoneOf=x=>A.zones[clamp(((x-2)/ZW)|0,0,3)],pz=A.zones.findIndex(Z=>Z.kind==='arena'),pEnd=pz<0?Wd-3:2+pz*ZW+3;   // the Promenade ends at the arena
  const AVN=['Axis One','Axis Two','Axis Three','Axis Four','Axis Five'],XST=['Conduit 3','Filter Row','Coolant Way','Cable Run','Relay Street','Ration Way','Vent 9','Sector Line','Ion Street','Ballot Row','Lumen Way','Drift Street'];
  // 1 the tram cutting along the north wall, walled off from the streets
  G.rect(1,1,Wd-2,6,'rail','The Spine Line');for(let y=1;y<=6;y++)for(let x=1;x<Wd-1;x++)G.nowalk[I(x,y)]=1;
  for(let y=7;y<=8;y++)for(let x=1;x<Wd-1;x++)G.solid(x,y,4,-4);
  // 2 the streets: railway street, three lanes, the Promenade with its median, avenues between the districts, cross streets
  G.rect(2,9,Wd-3,11,'street','Spine Way');
- for(const[y,n]of[[25,'Upper Deckway'],[60,'Middle Deckway'],[76,'Back Deckway']])G.rect(2,y,Wd-3,y+2,'street',n);
- G.rect(2,40,Wd-3,47,'boulevard','The Promenade');G.rect(2,43,Wd-3,44,'median','The Promenade');
- for(let z=0;z<=4;z++){const x0=2+z*ZW;G.rect(x0,9,x0+3,86,'avenue',AVN[z]);
-  if(z<4)for(let c=0;c<3;c++){const x=x0+17+c*16;G.rect(x,9,x+2,86,'street',XST[(z*3+c+A.seed)%XST.length]);}}
- G.rect(2,40,Wd-3,47,'boulevard','The Promenade');G.rect(2,43,Wd-3,44,'median','The Promenade');
+ G.rect(2,25,Wd-3,27,'street','Upper Deckway');G.rect(2,60,pEnd,62,'street','Back Deckway');
+ for(let z=0;z<=4;z++){const x0=2+z*ZW,arenaZ=z===pz||z===pz+1;G.rect(x0,9,x0+3,arenaZ&&z>pz?27:62,'avenue',AVN[z]);
+  if(z<4)for(let c=0;c<3;c++){const x=x0+17+c*16;G.rect(x,9,x+2,z===pz?27:62,'street',XST[(z*3+c+A.seed)%XST.length]);}}
+ G.rect(2,40,pEnd,47,'boulevard','The Promenade');G.rect(2,43,pEnd-4,44,'median','The Promenade');
  // 3 the blocks, district by district, each built to its plan
  const T={};let resN=0,arena=null;
  const H=(sl,lo,hi)=>clamp(Math.round((lo+rnd()*(hi-lo))*({A:.9,B:1,C:1,D:.8,E:.5}[sl.row])*(1-sl.z*.06)),1,CE);
@@ -1273,36 +1287,54 @@ function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[
  T.forecourt=sl=>{const{x0,y0,x1,y1}=sl,cx=(x0+x1+1)/2,cy=(y0+y1+1)/2;G.rect(x0,y0,x1,y1,'square','Champions\' Walk');
   for(const x of[x0+1.5,x1-.5])for(const y of[y0+2,y1-1])G.prop('statue',x,y,x<cx?0:PI,1);for(let y=y0+1;y<=y1;y+=3)for(const x of[cx-3,cx+3])G.prop('banner_r',x,y,0);
   G.prop('foodcart',cx,y0+2,0);G.prop('kiosk',cx,y1-1,0);G.lamp(cx,cy,7,1.1);};
+ // a clinic: what care you get depends on where you are
+ T.clinic=sl=>{const{x0,y0,x1,y1,K,Z}=sl,s=FRONT[sl.row],yb=s>0?y0:y1,yf=s>0?y1:y0,cx=(x0+x1+1)/2;
+  const C={upper:['Halvard Medical','clean'],res:['Public Clinic 7','grey'],night:['Doc Ozu\'s (no questions)','neon'],slum:['The Free Clinic','slum']}[Z.kind]||['Clinic','grey'];
+  G.rect(x0,y0,x1,y1,'square',C[0]+' · forecourt');const b=G.bld(x0+1,Math.min(yb,yb+s*7),x1-1,Math.max(yb,yb+s*7),{h:Z.kind==='slum'?3:Z.kind==='upper'?16:8,sty:C[1],kind:'clinic',name:C[0],zone:Z.id});
+  G.prop('hologram',cx,yf+.5-s*2.5,0);for(const x of[x0+1.5,x1-.5])G.prop(Z.kind==='upper'?'planter':'bench',x,yf+.5-s*1.5,PI/2);
+  if(Z.kind==='slum'||Z.kind==='res')for(let k=0;k<3;k++)G.post(Z.id+'-q'+k+sl.c,rpk(['Patient waiting','Mother with a sick kid','Old man, coughing']),Z.id,x0+3+k*1.3,yf+.5-s*3.6,s>0?-PI/2:PI/2,(k*5+sl.c)%24);
+  G.lamp(cx,yf+.5-s*2,5,1.1);};
+ // a food court: carts round a square, tables in the middle, a tarp overhead; somewhere to eat and sit
+ T.foodcourt=sl=>{const{x0,y0,x1,y1,Z}=sl,cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,name=Z.kind==='industry'?'Union Canteen':'Night Noodle Court';G.rect(x0,y0,x1,y1,'market',name);
+  const carts=[[x0+1.5,y0+1],[x1-.5,y0+1],[x0+1.5,y1],[x1-.5,y1],[cx,y0+1]];carts.forEach(([x,y],k)=>{G.prop('foodcart',x,y,y<cy?0:PI,1);G.post(Z.id+'-cook'+k,rpk(['Noodle cook','Skewer seller','Dumpling cook','Soup vendor','Kelp fryer']),Z.id,x,y+(y<cy?1:-1),y<cy?PI/2:-PI/2,(k*7+3)%24);});
+  for(let y=y0+4;y<=y1-3;y+=3)for(let x=x0+3;x<=x1-3;x+=4){G.prop('table',x+.5,y+.5,0,1);G.prop('bench',x+.5,y-.2,PI/2);}
+  for(let y=y0+3;y<=y1-2;y++)for(let x=x0+2;x<=x1-2;x++)if((x+y)%5===0)G.slab(x,y,3.4,3.6,2+((x>>2)&3),2+((x>>2)&3));
+  for(let y=y0+2;y<=y1;y+=4)for(let x=x0+2;x<=x1;x+=5)G.lamp(x+.5,y+.5,4.5,1.05);G.plazas[Z.id+'-food']={x:cx,y:cy};};
+ // the scrapyard: heaps of salvage and a dealer who buys what you find
+ T.scrapyard=sl=>{const{x0,y0,x1,y1,Z}=sl,cx=(x0+x1+1)/2;G.rect(x0,y0,x1,y1,'yard','Mags\' Scrapyard');
+  for(let k=0;k<10;k++)G.prop(rpk(['cont','cont2','stack','spool','crate','barrel']),x0+1.5+rnd()*(x1-x0-2),y0+4+rnd()*(y1-y0-5),rpk([0,PI/2]));
+  G.bld(x0+1,y0+1,x0+4,y0+3,{h:3,sty:'slum',kind:'shack',name:'Mags\' shed',zone:Z.id});G.post(Z.id+'-dealer','Mags, scrap dealer',Z.id,x0+6,y0+2.5,PI,13);
+  G.prop('generator',x0+8,y0+1.5,0);G.prop('brazier',x0+7,y0+4,0);G.lamp(x0+6,y0+2.5,5,1,1);G.lamp(x1-2,y1-2,5,.8);};
  // the station: the platform under a glass roof, a hall behind it, and an arcade onto the station square
  T.station=sl=>{const{x0,x1,Z,K}=sl,cx=(x0+x1+1)/2;const b=G.bld(x0,7,x1,18,{h:9,sty:'ornate',kind:'station',name:Z.n+' Station',zone:Z.id,enter:false});
   G.rect(x0+1,7,x1-1,8,'platform',Z.n+' Station · platform');G.rect(x0+1,9,x1-1,17,'station',Z.n+' Station');
   for(let x=x0+1;x<=x1-1;x++){if((x-x0)%3===1)continue;G.open(x,18,'station',Z.n+' Station');G.bix[I(x,18)]=b.id;G.slab(x,18,3.4,9,7);}
   for(const x of[x0+3,x1-3])for(const y of[11,15])G.solid(x,y,9,-5,'X');
   for(let y=1;y<=17;y++)for(let x=x0+1;x<=x1-1;x++)if(G.isOpen(x,y))G.slab(x,y,8.4,9,1,1);
-  G.tram(Z.id,cx,5.5,-PI/2,cx-2.5,8.1,-PI/2);G.prop('stationsign',cx+3.5,7.4,PI/2,1);
+  G.tram(Z.id,cx,5.5,-PI/2,cx-2.5,8.1,-PI/2);for(let x=x0+1;x<=x1-1;x++)if((x-x0)%4!==2)G.props.push({m:'psd',x:x+.5,y:7.06,fa:PI/2,keep:1});G.prop('stationsign',cx+3.5,7.4,PI/2,1);
   for(const x of[x0+2,x1-2])G.prop('bench',x+.5,8.5,-PI/2);for(const x of[x0+5,x1-5])G.prop('bench',x+.5,13,PI/2);
   G.prop('console',x0+1.6,16.5,0);G.prop('console',x1-.6,16.5,PI);G.prop('kiosk',x1-1.5,10.5,0);G.prop('lockers',x0+1.4,10.5,0);
   for(let x=x0+2;x<=x1-1;x+=4){G.lamp(x+.5,8,4.5,1.15);G.lamp(x+.5,13.5,4.5,1);}
   // the station square in front
   G.rect(x0,19,x1,24,'square',Z.n+' Square');G.prop(Z.kind==='upper'||Z.kind==='market'?'fountain':Z.kind==='slum'?'well':Z.kind==='night'?'hologram':Z.kind==='garden'?'lanterntree':'statue',cx,21.8,PI/2,1);
-  for(const x of[x0+1.5,x1-.5]){G.prop('lantern',x,19.6,0);G.lamp(x,19.6,4.5,1);G.prop(K.banner,x,23.6,0);}G.prop('signpost',cx+3.5,23.8,0);G.prop('flowerbed',cx-3.5,23.6,0);
+  for(const x of[x0+1.5,x1-.5]){G.prop('lantern',x,19.6,0);G.lamp(x,19.6,4.5,1);G.prop(K.banner,x,23.6,0);}G.prop('signpost',cx+3.5,23.8,0);G.prop('jobboard',x1-1,20.6,PI/2,1);G.prop('flowerbed',cx-3.5,23.6,0);
   if(Z.kind==='upper'){G.post(Z.id+'-sg1','Council Guard, pass control',Z.id,x0+2,17.2,-PI/2,guardLook(1));G.post(Z.id+'-sg2','Council Guard, pass control',Z.id,x1-1,17.2,-PI/2,guardLook(1));}
   G.extra.push([cx,13],[cx,21.5]);if(!G.plazas[Z.id])G.plazas[Z.id]={x:cx+3,y:21};};
  // the arena and its grounds at the far end of the arm
- T.arena=(Z,x0)=>{const ax0=x0+4,ax1=x0+48,cx=x0+26.5,cy=68.5;G.rect(ax0,48,ax1,86,'grounds','The arena grounds');
-  const bA=G.blds.length;G.blds.push({id:bA,h:9,sty:'stone',kind:'arena',name:'The Pit',zone:Z.id,x0:ax0,y0:51,x1:ax1,y1:86});
-  arena={cx,cy,r:8.6,seats:[],gates:[]};
-  for(let y=50;y<=86;y++)for(let x=ax0;x<=ax1;x++){const dx=x+.5-cx,dy=y+.5-cy,d=Math.hypot(dx,dy),axis=Math.abs(dx)<1.6||Math.abs(dy)<1.6;if(d>=18.2)continue;
+ T.arena=(Z,x0)=>{const ax0=x0+4,ax1=x0+48,cx=x0+26.5,cy=44;G.rect(ax0,28,ax1,62,'grounds','The arena grounds');
+  const bA=G.blds.length;G.blds.push({id:bA,h:9,sty:'stone',kind:'arena',name:'The Pit',zone:Z.id,x0:ax0,y0:28,x1:ax1,y1:62});
+  arena={cx,cy,r:8.1,seats:[],gates:[]};
+  for(let y=27;y<=62;y++)for(let x=ax0;x<=ax1;x++){const dx=x+.5-cx,dy=y+.5-cy,d=Math.hypot(dx,dy)+.6,axis=Math.abs(dx)<1.6||Math.abs(dy)<1.6;if(d>=18.2)continue;
    if(d<9)G.open(x,y,'pit','The sand');else if(d<9.9){if(axis){G.open(x,y,'pit','Arena gate');arena.gates.push([x+.5,y+.5]);}else G.solid(x,y,1,-1,'X');}
    else if(d<12)G.open(x,y,'ringside','Ringside');
    else if(d<17){const h=1+((d-12)|0);if(axis){G.open(x,y,'gate','Arena tunnel');G.bix[I(x,y)]=bA;G.slab(x,y,Math.max(2.6,h+.4),h+1.2,7);}else{G.solid(x,y,h,-2);arena.seats.push({x:x+.5,y:y+.5,z:h,fa:Math.atan2(-dy,-dx)});}}
    else if(axis){G.open(x,y,'gate','Arena gate');G.bix[I(x,y)]=bA;G.slab(x,y,4.5,9,7);}else G.solid(x,y,9,bA);}
   for(let k=0;k<12;k++){const a=k/12*PI*2;G.lamp(cx+Math.cos(a)*10.8,cy+Math.sin(a)*10.8,6,1.2);}G.lamp(cx,cy,9,1.1);
-  for(let k=0;k<16;k++){const a=k/16*PI*2;if(Math.abs(Math.cos(a))>.98||Math.abs(Math.sin(a))>.98)continue;const x=cx+Math.cos(a)*19.6,y=cy+Math.sin(a)*19.6;if(y>49&&y<86){G.prop(k%2?'banner_r':'lantern',x,y,0);if(!(k%2))G.lamp(x,y,4.5,1);}}
-  for(const x of[ax0+2,ax1-2])for(let y=52;y<=84;y+=8)G.prop(rpk(['foodcart','kiosk','statue']),x+.5,y+.5,0);};
+  for(let k=0;k<16;k++){const a=k/16*PI*2;if(Math.abs(Math.cos(a))>.98||Math.abs(Math.sin(a))>.98)continue;const x=cx+Math.cos(a)*19,y=cy+Math.sin(a)*19;if(y>28&&y<62){G.prop(k%2?'banner_r':'lantern',x,y,0);if(!(k%2))G.lamp(x,y,4.5,1);}}
+  for(const x of[ax0+2,ax1-2])for(let y=30;y<=60;y+=8)if(Math.abs(y-cy)>3)G.prop(rpk(['foodcart','kiosk','statue']),x+.5,y+.5,0);};
  const slots=[];
  A.zones.forEach((Z,z)=>{const K=ZK[Z.kind],P=PLAN[Z.kind],x0=2+z*ZW;
-  for(const row of['A','B','C','D','E'])for(let c=0;c<3;c++){const t=P[row]&&P[row][c];if(!t)continue;const[y0,y1]=RW[row];slots.push({x0:x0+4+c*16,x1:x0+16+c*16,y0,y1,row,c,z,Z,K,t});}
+  for(const row of['A','B','C'])for(let c=0;c<3;c++){const t=P[row]&&P[row][c];if(!t)continue;const[y0,y1]=RW[row];slots.push({x0:x0+4+c*16,x1:x0+16+c*16,y0,y1,row,c,z,Z,K,t});}
   if(Z.kind==='arena')T.arena(Z,x0);});
  for(const sl of slots)T[sl.t](sl);
  // the gates between the districts: two pillars and a lintel across the Promenade, with the district's banners
@@ -1319,25 +1351,29 @@ function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[
  for(let x=10;x<Wd-10;x+=14){const K=ZK[zoneOf(x).kind];if(K===ZK.garden)continue;for(const y of[40.5,47.5])if(G.isOpen(x,y|0)&&G.isOpen(x+1,y|0)&&G.isOpen(x-1,y|0))G.prop('adboard',x+.5,y,PI/2,1);}
  for(let y=10;y<Hd-2;y++)for(let x=2;x<Wd-2;x++){const K=ZK[zoneOf(x).kind];if((K===ZK.slum||K===ZK.night)&&G.isOpen(x,y)&&!G.brg[I(x,y)]&&(G.cat[I(x,y)]==='street'||G.cat[I(x,y)]==='alley')&&hsh(x,y,77)<.3)G.slab(x,y,4.2+hsh(x,y,78)*2,4.3+hsh(x,y,78)*2,6,6);}
  // surveillance drones over the Promenade, the avenues and the checkpoints
- for(let k=0;k<10;k++){const along=k<6;G.vox.push({m:PROP_M.drone,x:along?rnd()*Wd:2+((k-6)*ZW)+2,y:along?42+rnd()*4:12+rnd()*70,z:5+rnd()*3,fa:along?-PI/2:0,sp:(1.5+rnd()*2)*(rnd()<.5?1:-1),drone:along?'x':'y'});}
+ for(let k=0;k<10;k++){const along=k<6;G.vox.push({m:PROP_M.drone,x:along?rnd()*Wd:2+((k-6)*ZW)+2,y:along?42+rnd()*4:12+rnd()*46,z:5+rnd()*3,fa:along?-PI/2:0,sp:(1.5+rnd()*2)*(rnd()<.5?1:-1),drone:along?'x':'y'});}
+ // something glinting: loot to find in the back corners of every district
+ G.loot=(cats,n,zone)=>{let k=0;for(let t=0;t<4000&&k<n;t++){const x=2+((hsh(t,1,zone.length+7)*(Wd-4))|0),y=9+((hsh(t,2,zone.length+9)*(Hd-11))|0);
+   if(!G.isOpen(x,y)||G.nowalk[I(x,y)]||!cats.includes(G.cat[I(x,y)])||zoneOf(x).id!==zone)continue;G.props.push({m:'loot',x:x+.5,y:y+.5,fa:hsh(x,y,3)*6,key:aid+':'+x+':'+y});k++;}};
+ for(const Z of A.zones)G.loot(['alley','yard','park','garden','market','square','grounds','training','fields','passage','arcade'],Z.kind==='slum'||Z.kind==='night'||Z.kind==='industry'?9:6,Z.id);
  // trams running along the cutting
  for(let k=0;k<3;k++)G.vox.push({m:PROP_M.tram2,x:k*Wd/3,y:2.5,z:0,fa:-PI/2,sp:7});
  // the walking graph and the crowds
- const xs=[],ys=[10,26,41.5,45.5,61,77];for(let z=0;z<=4;z++){const x0=2+z*ZW;xs.push(x0+1.5);if(z<4)for(let c=0;c<3;c++){xs.push(x0+18.5+c*16);xs.push(x0+10.5+c*16);}}
+ const xs=[],ys=[10,26,41.5,45.5,61];for(let z=0;z<=4;z++){const x0=2+z*ZW;xs.push(x0+1.5);if(z<4)for(let c=0;c<3;c++){xs.push(x0+18.5+c*16);xs.push(x0+10.5+c*16);}}
  G.graph(xs,ys);
  if(arena){const a=arena,ring=[];for(let k=0;k<8;k++){const t=k/8*PI*2;ring.push({x:a.cx+Math.cos(t)*11,y:a.cy+Math.sin(t)*11,n:[]});}
-  ring.forEach((p,i)=>p.n.push(ring[(i+1)%8],ring[(i+7)%8]));const top=ring[6];const up=G.nodes.filter(n=>Math.abs(n.y-45.5)<.1).sort((p,q)=>Math.abs(p.x-a.cx)-Math.abs(q.x-a.cx))[0];
-  if(up){const mid={x:a.cx,y:45.5,n:[]};const g1={x:a.cx,y:52,n:[]};mid.n.push(up,g1);g1.n.push(mid,top);top.n.push(g1);up.n.push(mid);G.nodes.push(mid,g1);}G.nodes.push(...ring);}
+  ring.forEach((p,i)=>p.n.push(ring[(i+1)%8],ring[(i+7)%8]));const west=ring[4];const up=G.nodes.filter(n=>Math.abs(n.y-45.5)<.1&&n.x<a.cx).sort((p,q)=>q.x-p.x)[0];
+  if(up){const g1={x:a.cx-14,y:44.5,n:[]};g1.n.push(up,west);west.n.push(g1);up.n.push(g1);G.nodes.push(g1);}G.nodes.push(...ring);}
  A.zones.forEach((Z,z)=>{const K=ZK[Z.kind];G.walkers(K.crowd,aid+'-'+Z.id+'-',n=>n.x>=2+z*ZW&&n.x<2+(z+1)*ZW,()=>({n:rpk(K.who),z:Z.id,night:K.night?(rnd()<.6?1:0):rnd()<.5?-1:0}));});
  // floors
  const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[I(x,y)],h=hsh(x,y,60),K=ZK[zoneOf(x).kind],zi=A.zones.indexOf(zoneOf(x));let F;
-  if(c==='rail')F=[null,RAILS.a,RAILS.g,RAILS.b,RAILS.a,RAILS.g,RAILS.b][y];else if(c==='platform')F=y===7?PLATF:MARBLE;else if(c==='station'||c==='passage'||c==='portico'||c==='arcade')F=MARBLE;
+  if(c==='rail')F=[null,MAGE,MAGB,MAGE,MAGE,MAGB,MAGE][y];else if(c==='platform')F=y===7?PLATF:MARBLE;else if(c==='station'||c==='passage'||c==='portico'||c==='arcade')F=MARBLE;
   else if(c==='square')F=MOSAIC[zi%3];else if(c==='boulevard')F=SLABF[(((x>>1)+(y>>1))&1)];else if(c==='median'||c==='park'||c==='yard'&&K!==ZK.industry||c==='garden')F=DFL.grass[(h*2)|0];
   else if(c==='path')F=PATHF;else if(c==='fields')F=SOILF;else if(c==='pit'||c==='training')F=SANDF[(h*2)|0];else if(c==='ringside'||c==='gate'||c==='grounds')F=DFL.stone[0];
   else if(c==='alley'||c==='yard')F=DFL.rust[(h*2)|0];else if(c==='market')F=K===ZK.night?DFL.neon[0]:COBBLE[(h*2)|0];else if(c==='avenue')F=SLABF[1];
   else F=K.st==='rust'?DFL.rust[1]:K.st==='neon'?DFL.neon[0]:K.st==='grass'?PATHF:COBBLE[(h*2)|0];fl.push(F||FLT[0][0]);}
  const L=G.finish({id:aid,n:A.n,kind:'arm',CFL:fl,CCL:fl,arena,zoneAt:x=>zoneOf(x),def:null,edge:x=>ZK[zoneOf(x).kind].sty[0],
-  tick:dt=>{for(const v of L.vox){if(v.drone==='y'){v.y+=v.sp*dt;if(v.y>84||v.y<12)v.sp=-v.sp;v.fa=v.sp>0?0:PI;v.z+=Math.sin(S.clock*3+v.x)*.002;continue;}
+  tick:dt=>{for(const v of L.vox){if(v.drone==='y'){v.y+=v.sp*dt;if(v.y>60||v.y<12)v.sp=-v.sp;v.fa=v.sp>0?0:PI;v.z+=Math.sin(S.clock*3+v.x)*.002;continue;}
    v.x+=v.sp*dt;if(v.drone){if(v.x>Wd-3||v.x<3)v.sp=-v.sp;v.fa=v.sp>0?-PI/2:PI/2;continue;}if(v.x>Wd+8)v.x=-8;}}});
  return L;}
 // --- the loading bay: docking pads under a ceiling forty storeys up, open to space along one side; the tram terminal walled off behind ---
@@ -1361,17 +1397,17 @@ function genBay(){const ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[(rnd()*a.length
  for(let y=61;y<=64;y++)for(let x=1;x<Wd-1;x++)G.nowalk[I(x,y)]=1;
  for(let y=54;y<=64;y++)for(let x=2;x<=Wd-3;x++)G.slab(x,y,10.4,11,1,1);
  for(let x=8;x<Wd-6;x+=10)for(const y of[56])G.solid(x,y,11,-5,'X');
- G.tram('bay',40,63,-PI/2,36.5,60.2,PI/2);G.prop('stationsign',44,59.4,PI/2,1);
+ G.tram('bay',40,62.5,-PI/2,36.5,60.2,PI/2);for(let x=3;x<=Wd-4;x++)if(x%4!==2)G.props.push({m:'psd',x:x+.5,y:60.94,fa:-PI/2,keep:1});for(let t=0,k=0;t<900&&k<8;t++){const x=2+((hsh(t,5,11)*(Wd-4))|0),y=2+((hsh(t,6,11)*50)|0);if(G.isOpen(x,y)&&G.cat[I(x,y)]==='deck')G.props.push({m:'loot',x:x+.5,y:y+.5,fa:t,key:'bay:'+x+':'+y}),k++;}G.prop('jobboard',20,54.6,-PI/2,1);G.prop('stationsign',44,59.4,PI/2,1);
  G.prop('statue',30,56,PI/2,1);G.prop('fountain',75,56.5,0,1);for(const x of[20,50,68,90])G.prop('bench',x+.5,58.5,PI/2);for(const x of[24,64,96])G.prop('kiosk',x+.5,55,0);
  for(const x of[12,46,84])G.prop('console',x+.5,54.4,PI/2);for(let x=6;x<Wd-4;x+=8)G.lamp(x+.5,57,5,1.15);
  for(let x=6;x<Wd-6;x+=10)G.lamp(x+.5,3.5,6,.8);
  for(let k=0;k<9;k++){const m=PROP_M[rpk(['lander','lander','hauler','freighter'])];G.vox.push({m,x:6+k*12+rnd()*4,y:rnd()*40,z:8+rnd()*20,fa:0,dir:rnd()<.5?1:-1,sp:2+rnd()*3,y0:-8,y1:30+rnd()*12});}
- G.vox.push({m:PROP_M.tram2,x:0,y:62.5,z:0,fa:-PI/2,sp:6,tram:1});
+ G.vox.push({m:PROP_M.tram2,x:0,y:64.5,z:0,fa:-PI/2,sp:6,tram:1});
  for(let k=0;k<6;k++)G.vox.push({m:PROP_M.drone,x:8+k*17,y:4+rnd()*40,z:4+rnd()*4,fa:0,dir:rnd()<.5?1:-1,sp:1.5+rnd()*1.5,y0:3,y1:50});
  const xs=[];for(let c=0;c<=9;c++)xs.push(c*12+2.5);const ys=[4,16,29,42,51.5,56];G.extra.push([16,53.5],[59,53.5]);G.graph(xs.filter(x=>x<Wd-2).concat([16,59]),ys);
  G.walkers(46,'bay-',()=>true,()=>({n:rpk(['Dock worker','Pilot','Customs officer','Traveller','Cargo hand','Guard']),z:'bay',night:0}));
  const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[I(x,y)],h=hsh(x,y,61);
-  fl.push(c==='padn'?PADF[0]:c==='pads'?PADF[1]:c==='padw'?PADF[2]:c==='pade'?PADF[3]:c==='station'||c==='gate'?MARBLE:c==='platform'?(y===60?PLATF:MARBLE):c==='rail'?[RAILS.a,RAILS.g,RAILS.b,RAILS.g][y-61]:FLT[0][(h*4)|0]);}
+  fl.push(c==='padn'?PADF[0]:c==='pads'?PADF[1]:c==='padw'?PADF[2]:c==='pade'?PADF[3]:c==='station'||c==='gate'?MARBLE:c==='platform'?(y===60?PLATFS:MARBLE):c==='rail'?[MAGE,MAGB,MAGE,MAGB][y-61]:FLT[0][(h*4)|0]);}
  // the platform edge faces the tracks to the south: flip it
  const L=G.finish({id:'bay',n:'Loading Bay',kind:'bay',CFL:fl,CCL:fl,skyp:BAYSKY,zoneAt:()=>ZBAY,def:null,edge:(x,y)=>y>53?'ornate':null,skiff:{x:9.5,y:48.5,ex:14.4,ey:48.5,ea:0},
   tick:dt=>{for(const v of L.vox){if(v.tram){v.x+=v.sp*dt;if(v.x>Wd+8)v.x=-8;continue;}v.y+=v.dir*v.sp*dt;if(v.y>v.y1){v.y=v.y1;v.dir=-1;}if(v.y<v.y0){v.y=v.y0;v.dir=1;}v.fa=v.dir>0?0:PI;}}});
@@ -1393,14 +1429,14 @@ function genCore(){const rpk=a=>a[(rnd()*a.length)|0];seed=777;
  for(let y=69;y<=72;y++)for(let x=1;x<Wd-1;x++)G.nowalk[I(x,y)]=1;
  for(let y=62;y<=72;y++)for(let x=24;x<=48;x++)if(G.isOpen(x,y))G.slab(x,y,8.4,9,1,1);
  for(const x of[28,44])G.solid(x,64,9,-5,'X');
- G.tram('core',36,71,-PI/2,33,68.2,PI/2);G.prop('stationsign',40,67.4,PI/2,1);for(const x of[26,46])G.prop('bench',x+.5,66.5,PI/2);
- G.vox.push({m:PROP_M.tram2,x:0,y:70,z:0,fa:-PI/2,sp:6,tram:1});
+ G.tram('core',36,70.5,-PI/2,33,68.2,PI/2);for(let x=25;x<=47;x++)if(x%4!==2)G.props.push({m:'psd',x:x+.5,y:68.94,fa:-PI/2,keep:1});for(let t=0,k=0;t<900&&k<5;t++){const x=2+((hsh(t,5,12)*(Wd-4))|0),y=2+((hsh(t,6,12)*60)|0);if(G.isOpen(x,y)&&G.cat[I(x,y)]==='hall')G.props.push({m:'loot',x:x+.5,y:y+.5,fa:t,key:'core:'+x+':'+y}),k++;}G.prop('jobboard',30,62.6,-PI/2,1);G.prop('stationsign',40,67.4,PI/2,1);for(const x of[26,46])G.prop('bench',x+.5,66.5,PI/2);
+ G.vox.push({m:PROP_M.tram2,x:0,y:72.5,z:0,fa:-PI/2,sp:6,tram:1});
  for(let k=0;k<12;k++){const a=k/12*PI*2;G.lamp(cx+Math.cos(a)*7.7,cy+Math.sin(a)*7.7,4,1.3);G.lamp(cx+Math.cos(a)*22,cy+Math.sin(a)*22,6,.9);}
  for(let x=26;x<=46;x+=5)G.lamp(x+.5,65,4.5,1.1);
  const xs=[],ys=[];for(let v=5.5;v<70;v+=6){xs.push(v);ys.push(v-2);}ys.push(65);G.graph(xs,ys);
  G.walkers(34,'core-',()=>true,()=>({n:rpk(['Engineer','Earthbound monk','Pilgrim','Archivist','Traveller','Guard']),z:'core',night:0}),.45);
  const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[I(x,y)],h=hsh(x,y,62);
-  fl.push(c==='walk'?FLT[1][0]:c==='station'?MARBLE:c==='platform'?(y===68?PLATF:MARBLE):c==='rail'?[RAILS.a,RAILS.g,RAILS.b,RAILS.g][y-69]:(Math.hypot(x+.5-cx,y+.5-cy)|0)%6===0?MOSAIC[2]:FLT[0][(h*4)|0]);}
+  fl.push(c==='walk'?FLT[1][0]:c==='station'?MARBLE:c==='platform'?(y===68?PLATFS:MARBLE):c==='rail'?[MAGE,MAGB,MAGE,MAGB][y-69]:(Math.hypot(x+.5-cx,y+.5-cy)|0)%6===0?MOSAIC[2]:FLT[0][(h*4)|0]);}
  const L=G.finish({id:'core',n:'The Core',kind:'core',CFL:fl,CCL:fl,zoneAt:()=>ZCORE,def:null,tick:dt=>{for(const v of L.vox){v.x+=v.sp*dt;if(v.x>Wd+8)v.x=-8;}}});
  L.plazas.core={x:cx+12,y:cy};return L;}
 // --- your skiff: the old spire map, cut down to just the ship ---
@@ -1500,8 +1536,8 @@ function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.bld
   for(let k=0;k<4;k++)person({name:rname(rpk(['visitor','resident','courier'])),job:'home',sched:rpk(['day','work','home']),x:5+rnd()*18,y:4+rnd()*14,
    route:[{to:[5+rnd()*18,4+rnd()*14]},{wait:4+rnd()*6,face:rnd()*6.28},{to:[5+rnd()*18,4+rnd()*14]},{wait:4+rnd()*6,face:rnd()*6.28}]});}
  else{   // a single hall
-  const K={bar:['bar','Bar'],council:['council','Council chamber'],temple:['temple','Temple'],archive:['archive','Archive stacks'],factory:['factory','Machine floor'],greenhouse:['green','Grow hall'],shack:['shack','Inside'],house:['apt','Home'],school:['office','Classroom'],guild:['factory','Union floor'],barracks:['shack','Barracks']}[B.kind]||['lobby','Hall'];
-  const small=B.kind==='shack'||B.kind==='house',med=['bar','school','barracks','greenhouse','guild'].includes(B.kind),x0=small?10:med?5:2,y0=small?14:med?8:2,x1=small?17:med?22:25,y1=21;
+  const K={bar:['bar','Bar'],council:['council','Council chamber'],temple:['temple','Temple'],archive:['archive','Archive stacks'],factory:['factory','Machine floor'],greenhouse:['green','Grow hall'],shack:['shack','Inside'],house:['apt','Home'],school:['office','Classroom'],guild:['factory','Union floor'],barracks:['shack','Barracks'],clinic:[tier>=2?'apt3':tier===0?'shack':'office','Ward']}[B.kind]||['lobby','Hall'];
+  const small=B.kind==='shack'||B.kind==='house',med=['bar','school','barracks','greenhouse','guild','clinic'].includes(B.kind),x0=small?10:med?5:2,y0=small?14:med?8:2,x1=small?17:med?22:25,y1=21;
   R(x0,y0,x1,y1,K[0],K[1]);map[y1+1][(x0+x1)>>1]='E';exit={x:((x0+x1)>>1)+.5,y:y1-.2,a:-PI/2};
   for(let y=y0+2;y<=y1;y+=5)for(let x=x0+2;x<=x1;x+=6)lamps.push({x:x+.5,y:y+.5,r:small?3:4.5,i:B.kind==='bar'?.7:1,fl:B.kind==='shack'?1:0});
   const cx=(x0+x1+1)/2;
@@ -1522,6 +1558,8 @@ function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.bld
   else if(B.kind==='guild'){put('lectern',cx,y0+1.2,PI/2);for(let x=x0+2;x<=x1-2;x+=6)put('generator',x+.5,y1-.6,0);for(let y=y0+5;y<=y1-3;y+=3)for(let x=x0+3;x<=x1-3;x+=5){put('bench',x+.5,y+.5,-PI/2);if(rnd()<.5)person({name:rname(rpk(['steward','welder','machinist'])),job:'worker',sched:'work',x:x+.5,y:y+1.3,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}}
   else if(B.kind==='barracks'){for(let y=y0+2;y<=y1-1;y+=3)for(const x of[x0+1,x1-1])put('bunk',x+.5,y+.5,x<cx?0:PI);for(let y=y0+3;y<=y1-3;y+=4)put('dummy',cx,y+.5,0);put('rack',cx,y0+.6,PI/2);
    for(let k=0;k<3;k++)person({name:rname('gladiator'),job:'shack',x:cx-3+k*3,y:y1-2,fa:-PI/2});}
+  else if(B.kind==='clinic'){for(let y=y0+2;y<=y1-2;y+=3)for(const x of[x0+1,x1-1])put(tier===0?'bunk':'medpod',x+.5,y+.5,x<cx?0:PI);put('counter',cx,y1-3.5,PI/2);put('lockers',cx-3,y0+.5,PI/2);put('console',cx+3,y0+.6,PI/2);
+   person({name:'Doctor '+rpk(RESN),job:'doctor',x:cx,y:y1-4.6,fa:PI/2,route:[{wait:1e9,face:PI/2,pose:'work'}]});for(let k=0;k<(tier===0?5:2);k++)person({name:rname('patient'),job:'home',x:x0+2.5+rnd()*(x1-x0-5),y:y0+3+rnd()*(y1-y0-8),fa:rnd()*6});}
   else if(B.kind==='shack'){furnish(x0,y0,x1,y1,['bunk','barrel','brazier','crate']);person({name:rname('squatter'),job:'shack',x:cx,y:y0+3,fa:PI/2});}}
  // floors and ceilings
  const fl=[],cl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=cat[y*Wd+x],h=hsh(x,y,60+f);
@@ -1544,7 +1582,7 @@ function openLift(){const f=CUR.floor,top=CUR.top-1,o=[],go=(t,n)=>{n=clamp(n,0,
  go('Top floor ('+top+')',top);if(top>12)go('Somewhere in the middle ('+(top>>1)+')',top>>1);
  say({name:'Lift',spr:portraitTram},(f?'Floor '+f:'Lobby')+' of '+top+'. Where to?',o.concat([bye('Stay here.')]));}
 const bldDesc=B=>({tower:B.h+' storeys of homes. Take the lift up.',office:B.h+' storeys of offices.',shops:'Shops on the ground floor, homes above.',bar:'Open all night.',council:'Where the forty seats sit and the fleet is governed.',
- temple:'The Earthbound pray here for a planet none of them have seen.',archive:'Every vote since the Departure.',factory:'Machines that never stop.',greenhouse:'Warm, wet and pink under the grow-lights.',shack:'Somebody\'s home.',house:'A worker\'s hab: a bunk, a table, a ration screen.',school:'Forty kids, one teacher, and a portrait of the Council.',guild:'Where the Salvage Union votes on whether to strike.',barracks:'The fighters sleep here between bouts.'})[B.kind]||'';
+ temple:'The Earthbound pray here for a planet none of them have seen.',archive:'Every vote since the Departure.',factory:'Machines that never stop.',greenhouse:'Warm, wet and pink under the grow-lights.',shack:'Somebody\'s home.',clinic:'The doctor will see you. For a price.',house:'A worker\'s hab: a bunk, a table, a ration screen.',school:'Forty kids, one teacher, and a portrait of the Council.',guild:'Where the Salvage Union votes on whether to strike.',barracks:'The fighters sleep here between bouts.'})[B.kind]||'';
 // the people indoors and out keep hours
 function presence(n,h){const s=n.sched;
  if(s==='home')return h>=23||h<6.5?'sleep':'home';
@@ -1588,7 +1626,7 @@ let DARK=0;
 // which part of the ship you're in: a district of an arm, the bay, the Core, or the district a building stands in
 const here=()=>CUR.zoneAt?CUR.zoneAt(P.x,P.y):CUR.def||ZBAY;
 // who is about: residents keep their hours, the streets fill at rush hour and empty at night, night people come out after dark
-function refreshCrowd(){const L=CUR;if(!L.all){L.all=L.NPCS.slice();addSpecials(L);for(const n of L.all)if(n.rk==null)n.rk=Math.random();}
+function refreshCrowd(){const L=CUR;{const day=Math.floor(S.clock/1440);for(const p of L.PROPS||[])if(p.key)p.gone=S.picked&&S.picked[p.key]===day?1:0;}if(!L.all){L.all=L.NPCS.slice();addSpecials(L);for(const n of L.all)if(n.rk==null)n.rk=Math.random();}
  const h=(S.clock/60)%24,nt=isNight(),dn=DENS[h|0],vis=[];
  for(const n of L.all){
   if(n.sched){const st=presence(n,h);if(st==='away'){n.pst=st;continue;}if(st!==n.pst){n.pst=st;placePerson(n,st);}if(n.gone)continue;vis.push(n);continue;}
@@ -1625,6 +1663,7 @@ function talkLife(n){const d=here(),f=S.f,fac=d.fac,r=fac?rep(fac):0,nt=isNight(
  const buy=(t,c,fn)=>({t:t+' ('+c+' cr)',act:()=>{if(S.cr<c)return say(n,'That\'s '+c+' credits. Come back when you have it.',[bye()]);S.cr-=c;snd('blip');fn();}});
  if(n.sleep)return say(n,'Zzz... (They\'re fast asleep.)',[bye('Let them sleep.')]);
  if(n.ply)return say(n,'Get off the sand! We\'re fighting here!',[bye()]);
+ if(/scrap dealer|^Doctor/.test(n.name)||COOKS[n.name])return talkTrade(n);
  if(/Guard, (checkpoint|pass control)/.test(n.name)){const rich=/Council/.test(n.name);
   return say(n,rich?'Residents and staff only past this line. Pass, citizen.':'Checkpoint. Hold still for the scan... Clean. Move along.',[
    {t:'Why the checkpoints?',act:()=>say(n,rich?'Security of the Council. Things have been tense since the ration cuts.':'Orders. Keeps the Warrens out of the Mile and the Mile out of the Heights.',[bye()])},
@@ -1641,7 +1680,7 @@ function talkLife(n){const d=here(),f=S.f,fac=d.fac,r=fac?rep(fac):0,nt=isNight(
   o.push({t:'What are the rules?',act:()=>say(n,'You walk out on the sand, they come at you, last one standing gets paid. You can yield any time by dropping: we pull you out before you die. Usually.',[bye()])},bye());
   return say(n,tone+'The crowd wants fresh blood, and you look fresh. Want to fight? Bring your pistol.',o);}
  if(n.id==='fence'){if(rep('syndicate')<0)return say(n,'The Lanterns know who you work for. We have nothing to sell you. Walk on.',[bye()]);
-  return say(n,'The Syndicate sells what the Council won\'t. Discreetly.',[buy('Pistol cells, 36 rounds',price(12,'syndicate'),()=>{S.res+=36;sfx('reload');say(n,'Unmarked. Untraceable.',[bye()]);}),
+  return say(n,'The Syndicate sells what the Council won\'t. Discreetly.',[{t:'Sell hot goods',act:()=>sellMenu(n,true)},itemBuy(n,'forgedid',55),itemBuy(n,'synthtabs',6),buy('Pistol cells, 36 rounds',price(12,'syndicate'),()=>{S.res+=36;sfx('reload');say(n,'Unmarked. Untraceable.',[bye()]);}),
    buy('Two med patches',price(22,'syndicate'),()=>{S.meds=(S.meds||0)+2;say(n,'Guard surplus. Officially, they were never made.',[bye()]);}),
    ...(!f.lanternFav?[buy('Pay your respects to the Lanterns',25,()=>{f.lanternFav=1;addRep('syndicate',2);say(n,'Respect is remembered. So is disrespect.',[bye()]);})]:[]),bye()]);}
  if(n.id==='elder')return say(n,'Welcome to the Warrens. We are the thirty-nine thousand ships that don\'t get a vote. We still get hungry.',[
@@ -1664,6 +1703,122 @@ function talkLife(n){const d=here(),f=S.f,fac=d.fac,r=fac?rep(fac):0,nt=isNight(
   desk:'I\'m in the middle of something.',delegate:'Not now. The session\'s about to start.',speaker:'The Speaker of the Council has no appointments today. Good day.',concierge:'Residents and guests only. Lift\'s behind me.',guest:'Pull up a chair.',worker:'Shout, I can\'t hear you over the press!'}[n.job]||'Yes?':
   ['Yes?','Can I help you?','Busy, busy.','Hm?','Don\'t see many new faces.'][n.id.length%5];
  return say(n,tone+hi,o);}
+// ===== things you find, buy, eat and sell in the city =====
+// cat: food (eat it), med, valuable (sell to Mags or the fence), contraband (only the fence touches it), read (a data shard), key
+const CI={
+ noodles:{n:'Noodle cup',cat:'food',hp:1,v:4,d:'Salty, hot and mostly synthetic. +1 health.'},
+ skewer:{n:'Vat-meat skewer',cat:'food',hp:1,v:5,d:'Nobody asks which vat. +1 health.'},
+ dumplings:{n:'Steamed dumplings',cat:'food',hp:2,v:8,d:'Four of them, still steaming. +2 health.'},
+ soup:{n:'Bone broth',cat:'food',hp:2,v:6,d:'Thick, hot, and the bones are real. +2 health.'},
+ kelpchips:{n:'Kelp chips',cat:'food',hp:1,v:3,d:'Crunchy, green, grown in the Hydro Decks\' tanks. +1 health.'},
+ protein:{n:'Protein brick',cat:'food',hp:1,v:2,d:'The ration everyone gets. Tastes of cardboard and civic duty. +1 health.'},
+ tea:{n:'Fleet tea',cat:'food',hp:1,v:3,d:'Recycled water, real leaves. +1 health.'},
+ soda:{n:'Coolant Cola',cat:'food',spd:25,v:3,d:'Blue and fizzy. You move faster for 25 seconds.'},
+ apple:{n:'Real apple',cat:'food',hp:3,v:30,d:'Grown under the lights of the Hydro Decks. Most people in the Warrens have never tasted one. +3 health.'},
+ synthtabs:{n:'Synth-tabs',cat:'food',spd:40,v:6,d:'Little pink pills from the Gut. Faster for 40 seconds, and a headache after.'},
+ medpatch:{n:'Med patch',cat:'med',hp:3,v:15,d:'A gel patch. Restores 3 health.'},
+ nanostim:{n:'Nano-stim',cat:'med',hp:99,v:45,d:'Medical nanites in an auto-injector. Heals you completely.'},
+ powercell:{n:'Charged power cell',cat:'valuable',v:12,d:'In the Warrens, power is worth more than credits.'},
+ circuit:{n:'Scrap circuit',cat:'valuable',v:6,d:'Pulled out of something that doesn\'t work any more.'},
+ copper:{n:'Copper wire',cat:'valuable',v:4,d:'A coil of real copper. Mags pays by the gram.'},
+ plate:{n:'Hull plate offcut',cat:'valuable',v:5,d:'Heavy, scratched, very sellable.'},
+ filter:{n:'Air filter cartridge',cat:'valuable',v:10,d:'Breathing costs money in the Concord. This is a month of it.'},
+ lens:{n:'Chrome eye lens',cat:'valuable',v:35,d:'A cybernetic lens. Its owner is probably looking for it.'},
+ neuraltag:{n:'Neural tag',cat:'valuable',v:25,d:'A memory implant, wiped. Or so the seller said.'},
+ holopet:{n:'Broken holo-pet',cat:'valuable',v:15,d:'A flickering cat that still purrs when you hold it.'},
+ earthcoin:{n:'Old Earth coin',cat:'valuable',v:20,d:'A real metal coin from Earth. The face on it is worn smooth.'},
+ musicchip:{n:'Music chip',cat:'valuable',v:7,d:'Forty hours of Warrens dub. Banned on the Spire.'},
+ dice:{n:'Loaded dice',cat:'valuable',v:2,d:'They always roll a seven. Don\'t use them at the Pit.'},
+ spray:{n:'Spray can',cat:'valuable',v:3,d:'Half full. NO SEAT NO SAY is written in this colour all over the Warrens.'},
+ uniontoken:{n:'Union token',cat:'valuable',v:8,d:'A brass token. The Salvage Union pays a shift\'s wage on it.'},
+ pitticket:{n:'Pit ticket stub',cat:'valuable',v:5,d:'Ringside seat, last week. Someone kept it for luck.'},
+ voteslip:{n:'Blank ballot slip',cat:'valuable',v:1,d:'A ballot from a ship with no seat. It has never been counted, and never will be.'},
+ watertoken:{n:'Water token',cat:'valuable',v:6,d:'One litre at the Pump. In the Warrens it\'s currency.'},
+ rationcard:{n:'Stolen ration card',cat:'contraband',v:15,d:'Someone else\'s food for a month. Using it is a crime. Only the fence will touch it.'},
+ forgedid:{n:'Forged ID chip',cat:'contraband',v:40,d:'Says you were born on the Spire. Only the fence will touch it.'},
+ syndchip:{n:'Syndicate cred-chip',cat:'contraband',v:30,d:'Untraceable credits, if you know who to give it to. The fence does.'},
+ councilpass:{n:'Council residence pass',cat:'contraband',v:60,d:'A pass for Spire Heights with a stranger\'s face on it.'},
+ seeds:{n:'Seeds of the Last Tree',cat:'contraband',v:80,d:'Five seeds from the only living tree. Priceless, and very illegal.'},
+ shard:{n:'Data shard',cat:'read',v:9,d:'An old data shard. Use it to read what\'s on it.'}};
+const LORE=['LOG 77: Reactor output up 4%. Distribution to Hollow Row reduced by 9%. Spire Heights unchanged. Reason: "grid stability".',
+ 'PERSONAL: Mum, the lift\'s out again. Forty floors. I\'m sleeping at Teo\'s till they fix it. Don\'t tell the block warden.',
+ 'COUNCIL MEMO (SEALED): The Unvoted petition is to be "received with thanks" and filed. Do not schedule a reading.',
+ 'UNION BULLETIN: Shift rates frozen for the 12th cycle. Strike vote at the Union Hall, eight bells.',
+ 'ARCHIVE FRAGMENT: "...we left Earth with forty-one thousand ships. We now count forty thousand and nine. Nobody records the rest."',
+ 'PIT LEDGER: Brakka to lose in the third. Payment to V. on delivery. Burn this.',
+ 'HYDRO DECKS: Tree ration water up 30%. Tray ration water down 12%. Approved: Office of the Speaker.',
+ 'DIARY: Saw a real apple today. A Council aide ate it in front of the whole tram. Just ate it.',
+ 'GUARD ORDER 4: Checkpoints between Neon Gut and the Heights to be closed from 22:00. No exceptions for staff.',
+ 'LOVE LETTER, UNSENT: Meet me under the Last Tree. They can\'t fence off everything.'];
+const ADS=['HALVARD MEDICAL. New lungs in a day. (Spire Heights residents only.)','COOLANT COLA. Taste the reactor!','Is your block dark again? Report power theft. Rewards paid. CONCORD GUARD.',
+ 'SKY RESIDENCES at Meridian Tower. Your own air. Your own light. Your own lift.','THE PIT. Every hour, on the hour. Bet responsibly. (The Syndicate thanks you.)',
+ 'IMPLANT HOUSE. Why see in one spectrum?','RATION DAY is Thursday. Be grateful. Be orderly. BE COUNTED.','LOST: holo-cat, answers to Pixel. Reward. Hollow Row, Block C-17.'];
+const NEWS=['Council extends emergency power rationing for a 14th cycle.','Three arrested for tapping the grid in the Warrens.','Bright Mile prices up again; Union blames the Council, Council blames the Union.',
+ 'Pit champion Brakka "not for sale", says his manager, wearing a new coat.','Hydro Decks yield record harvest; ration levels unchanged.','Speaker calls the Unvoted petition "an important conversation for the future".',
+ 'Lift 4 at Hollow Row fixed after 61 days. Lift 5 now broken.','Reactor Control: "Output is stable." Lights flicker across the Darkward Arm.'];
+const ZLOOT={upper:['shard','earthcoin','lens','neuraltag','councilpass','apple','filter'],market:['circuit','filter','musicchip','soda','powercell','holopet','shard'],
+ res:['protein','rationcard','voteslip','watertoken','musicchip','copper','tea'],garden:['apple','seeds','protein','filter','kelpchips'],
+ night:['syndchip','synthtabs','dice','soda','pitticket','forgedid','musicchip'],industry:['copper','circuit','powercell','plate','uniontoken','filter'],
+ slum:['copper','plate','voteslip','watertoken','powercell','spray','protein'],arena:['pitticket','dice','plate','synthtabs','skewer'],
+ bay:['filter','powercell','shard','circuit','plate'],core:['shard','earthcoin','uniontoken','tea']};
+const COOKS={'Noodle cook':['noodles','soup','tea'],'Skewer seller':['skewer','kelpchips','soda'],'Dumpling cook':['dumplings','tea'],'Soup vendor':['soup','tea','protein'],'Kelp fryer':['kelpchips','soda','noodles']};
+const STALL={upper:['apple','tea','musicchip','medpatch'],market:['filter','musicchip','soda','synthtabs','holopet','medpatch'],res:['protein','tea','filter','medpatch'],garden:['apple','protein','kelpchips'],
+ night:['synthtabs','soda','dice','medpatch'],industry:['protein','filter','medpatch'],slum:['protein','watertoken','spray'],arena:['skewer','pitticket','medpatch'],bay:['filter','soda','medpatch'],core:['tea','protein']};
+function addItem(id,k=1){S.items=S.items||{};S.items[id]=(S.items[id]||0)+k;}
+function takeItem(id){if(!S.items||!S.items[id])return false;if(--S.items[id]<=0)delete S.items[id];return true;}
+function useItem(id){const c=CI[id];if(!c||!takeItem(id))return;
+ if(c.hp)S.hp=Math.min(S.maxHp,S.hp+c.hp);if(c.spd)S.tea=Math.max(S.tea||0,c.spd);
+ if(c.cat==='read'){toast('<b>Data shard</b><br><small>'+pick(LORE)+'</small>',6);addItem('circuit');}snd('blip');}
+const itemBuy=(n,id,base,line)=>{const c=CI[id],cost=price(base||c.v,here().fac);return{t:c.n+' ('+cost+' cr)',act:()=>{if(S.cr<cost)return say(n,'That\'s '+cost+' credits.',[bye()]);S.cr-=cost;addItem(id);snd('blip');
+ say(n,line||pick(['There you go.','Enjoy.','Pleasure doing business.','Come back hungry.']),[bye()]);}};};
+function sellMenu(n,fence){const L=Object.keys(S.items||{}).filter(id=>fence?CI[id].cat==='contraband'||CI[id].cat==='valuable':CI[id].cat==='valuable');
+ if(!L.length)return say(n,fence?'You\'ve got nothing I want. Come back with something hot.':'Nothing worth my time in that pack. Bring me scrap, wire, cells, anything shiny.',[bye()]);
+ return say(n,fence?'Show me. Quietly.':'Let\'s see what you dragged in.',L.map(id=>{const c=CI[id],v=Math.round(c.v*(fence?(c.cat==='contraband'?1:.7):1));
+  return{t:'Sell '+c.n+(S.items[id]>1?' (x'+S.items[id]+')':'')+' for '+v+' cr',act:()=>{takeItem(id);S.cr+=v;snd('blip');sellMenu(n,fence);}};}).concat([bye('That\'s all.')]));}
+// the people who sell things in the street
+function talkTrade(n){const d=here(),k=d.kind;
+ if(/scrap dealer/.test(n.name))return say(n,'Mags. I buy anything that isn\'t nailed down, and some things that are.',[{t:'Sell scrap and valuables',act:()=>sellMenu(n,false)},
+  {t:'Where do you find this stuff?',act:()=>say(n,'Alleys, yards, the back of every block. People drop things, people die, things fall off ships. Look for the glint.',[bye()])},bye()]);
+ if(COOKS[n.name])return say(n,pick(['Hungry? Sit, sit.','Hot food! Real-ish!','Best in the arm, ask anyone.']),COOKS[n.name].map(id=>itemBuy(n,id)).concat([bye()]));
+ if(/^Doctor|clinic doctor/.test(n.name)){const fee={upper:60,res:15,night:25,slum:0}[k]??20;
+  return say(n,{upper:'Welcome to Halvard Medical. Your residence pass? ...Fine. Cash, then.',res:'Next! Sit down, what is it?',night:'No names, no questions, no refunds.',slum:'We treat anyone. We have almost nothing to treat them with.'}[k]||'Next.',[
+   {t:fee?'Patch me up ('+fee+' cr)':'Patch me up (free)',act:()=>{if(S.cr<fee)return say(n,'That\'s '+fee+' credits.',[bye()]);S.cr-=fee;S.hp=S.maxHp;snd('blip');if(!fee){addRep('unvoted',1);}say(n,'Done. Try not to come back.',[bye()]);}},
+   itemBuy(n,'medpatch',k==='slum'?10:15),...(k!=='slum'?[itemBuy(n,'nanostim',k==='upper'?45:k==='night'?35:40)]:[{t:'Donate 20 cr to the clinic',act:()=>{if(S.cr<20)return say(n,'Keep it. You need it more.',[bye()]);S.cr-=20;addRep('unvoted',2);addRep('commons',1);say(n,'That\'s a week of bandages. Thank you.',[bye()]);}}]),bye()]);}
+ return null;}
+// things in the street you can use: what you see, and what it does
+const PTAPS={};
+function propUse(){let best=null,bd=1.6;for(const p of PROPS){if(p.gone)continue;const U=USES[p.m];if(!U)continue;const dx=p.x-P.x,dy=p.y-P.y,d=Math.hypot(dx,dy)-Math.max(p.hx,p.hy)*.6;
+  if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/(Math.hypot(dx,dy)||1)>.35){const u=U(p);if(u){bd=d;best=u;}}}return best;}
+const USES={
+ loot:p=>({t:'Pick up: something glinting',fn:()=>{const day=Math.floor(S.clock/1440),k=here().kind,tab=ZLOOT[k]||ZLOOT.market,id=tab[(hsh(p.x*7|0,p.y*7|0,day)*tab.length)|0];
+  S.picked=S.picked||{};S.picked[p.key]=day;p.gone=1;addItem(id);snd('blip');toast('<b>'+CI[id].n+'</b><br><small>'+CI[id].d+'</small>',3.5);}}),
+ vending:p=>({t:'Vending machine',fn:()=>say({name:'Vending machine',spr:portraitTram},'BEEP. SELECT ITEM. NO REFUNDS.',['soda','kelpchips','protein','noodles'].map(id=>itemBuy({name:'Vending machine',spr:portraitTram},id,null,'CLUNK. ENJOY.')).concat([bye('Walk away.')]))}),
+ stall:p=>({t:'Market stall',fn:()=>{const v={name:'Stallholder',spr:portraitTram};say(v,'Look, don\'t touch. Well, touch a bit.',(STALL[here().kind]||STALL.market).map(id=>itemBuy(v,id)).concat([bye()]));}}),
+ kiosk:p=>({t:'News kiosk',fn:()=>{const v={name:'News kiosk',spr:portraitTram};say(v,'CONCORD NEWS: '+pick(NEWS),[itemBuy(v,'shard',9,'A shard of old news. Mostly lies.'),itemBuy(v,'musicchip',8),bye()]);}}),
+ adboard:p=>({t:'Read the ad',fn:()=>toast('<small>'+pick(ADS)+'</small>',4)}),
+ hologram:p=>({t:'Watch the hologram',fn:()=>toast('<small>'+pick(['THE COUNCIL KEEPS THE LIGHTS ON.','ONE FLEET. ONE CONCORD. FORTY VOICES.','POWER IS A PRIVILEGE. REPORT WASTE.','THE CORE IS SAFE. THE CORE IS SAFE. THE CORE IS SAFE.'])+'</small>',3.5)}),
+ well:p=>({t:'Draw water at the Pump',fn:()=>{const h=Math.floor(S.clock/60);if(S.f.pump===h)return toast('The meter says: ration used. Next litre in an hour.',3);S.f.pump=h;S.hp=Math.min(S.maxHp,S.hp+1);snd('blip');toast('Cold, metallic, rationed. +1 health.',3);}}),
+ greattree:p=>({t:'Look at the Last Tree',fn:()=>toast('The only living tree in the fleet. Its leaves move in the vents\' breeze. A sign says: PROPERTY OF THE CONCORD COUNCIL. DO NOT TOUCH.',5)}),
+ colossus:p=>({t:'Read the plaque',fn:()=>toast('TO THE FOUNDERS, WHO CHOSE WHO WOULD BE SAVED.',4)}),
+ pylon:p=>{const k=here().kind;if(!['slum','night','res','industry'].includes(k))return null;return{t:'Tap the power line (crime)',fn:()=>{const key=p.x+':'+p.y,h=Math.floor(S.clock/60);
+  if(PTAPS[key]===h)return toast('Drained. The meter is sparking.',2.5);PTAPS[key]=h;addItem('powercell');snd('blip');
+  const seen=NPCS.some(n=>/Guard/.test(n.name)&&Math.hypot(n.x-P.x,n.y-P.y)<9);if(seen){addRep('guard',-1);toast('<b>Charged power cell</b><br><small>A guard saw you do it.</small>',3.5);}else toast('<b>Charged power cell</b><br><small>Nobody saw. The block behind you flickers.</small>',3.5);}};},
+ jobboard:p=>({t:'Courier job board',fn:()=>openJobs()})};
+// ===== courier work: every station has a job board. Carry a parcel to a door somewhere else in the Concord and get paid =====
+const PARCELS=['a sealed medical case','a crate of air filters','a bouquet of real flowers (Council order)','a box of spare lift parts','a cold-sealed meal tray','a stack of union ballots',
+ 'a wrapped package that ticks softly','a child\'s birthday present','a data shard, encrypted','a replacement eye lens','a bag of water tokens','a court summons'];
+function jobOffers(){getLevel('sun');getLevel('dark');const day=Math.floor(S.clock/60/4),here0=here();const s0=seed;seed=(day*977+CUR.id.length*31+(here0.id||'').length)|0;const out=[];
+ const lvls=['sun','dark'];for(let k=0;k<3;k++){const lv=k===2?(CUR.id==='sun'?'dark':'sun'):lvls.includes(CUR.id)?CUR.id:lvls[k];const L=getLevel(lv);
+  const B=L.blds.filter(b=>b.ent&&b.kind!=='edge'&&b.zone!==here0.id);if(!B.length)continue;const b=B[(rnd()*B.length)|0],Z=ZONEDEF[b.zone];
+  const far=lv!==CUR.id,pay=far?35+((rnd()*20)|0):15+((rnd()*12)|0)+(Z.kind==='slum'?8:0);
+  out.push({lvl:lv,bid:b.id,to:b.name,zone:Z.n,zid:Z.id,pay,what:PARCELS[(rnd()*PARCELS.length)|0],x:b.ent.x+.5+b.ent.dx,y:b.ent.y+.5+b.ent.dy,fa:Math.atan2(-b.ent.dy,-b.ent.dx)});}
+ seed=s0;return out;}
+function openJobs(){const v={name:'Courier job board',spr:portraitTram};
+ if(S.job)return say(v,'You are carrying '+S.job.what+' for '+S.job.to+' in '+S.job.zone+'. Pay on delivery: '+S.job.pay+' cr.',[{t:'Drop the job (no pay)',act:()=>{S.job=null;close();toast('Job dropped.',2);}},bye('Keep going.')]);
+ const O=jobOffers();say(v,'COURIER WORK. PAY ON DELIVERY. NO QUESTIONS ASKED, NO QUESTIONS ANSWERED.',O.map(j=>({t:j.what+' to '+j.to+', '+j.zone+' ('+j.pay+' cr)',act:()=>{S.job=j;close();snd('blip');
+  toast('<b>Courier job</b><br><small>Take '+j.what+' to '+j.to+' in '+j.zone+'. It\'s marked on your map.</small>',4);}})).concat([bye('Not now.')]));}
+function deliverJob(){const j=S.job;S.job=null;S.cr+=j.pay;S.f.jobs=(S.f.jobs||0)+1;addRep('commons',S.f.jobs%3===0?1:0);snd('blip');
+ toast('<b>Delivered</b><br><small>'+j.what[0].toUpperCase()+j.what.slice(1)+' to '+j.to+'. +'+j.pay+' cr.'+(S.f.jobs%5===0?' Word is getting round: you\'re reliable.':'')+'</small>',4);}
 // ===== the Pit: a gladiator bout every hour on the hour, twenty minutes long =====
 const GLADS=[{n:'Brakka the Wall',s:9,d:'Brakka is huge and slow and has never been knocked down.',c:2},{n:'Sister Nine',s:10,d:'Sister Nine fights in silence. Nobody knows her real name.',c:12},
  {n:'Iron Pell',s:7,d:'Iron Pell is a Foundry welder with fists like hammers.',c:3},{n:'Quick Ossa',s:6,d:'Ossa is fast, clever and a little too cocky.',c:10},
@@ -1714,14 +1869,15 @@ function playerDown(){S.hp=S.maxHp;BOLTS=[];HOSTILE=false;ENEMIES=[];
  FIGHT=null;goShip(true,6.3,20.4,-PI/2);toast('You black out... and wake up in your bunk aboard the skiff.',4);return true;}
 // interacting with the city: doors into buildings, lifts, your skiff
 function cityInteract(t,tx,ty){
- if(CUR.kind==='inside'){if(t==='L'){setPrompt('Call the lift',openLift);return true;}if(t==='E'){setPrompt('Go out to the street',leaveBuilding);return true;}
+ if(CUR.kind==='inside'){{const u=propUse();if(u){setPrompt(u.t,u.fn);return true;}}if(t==='L'){setPrompt('Call the lift',openLift);return true;}if(t==='E'){setPrompt('Go out to the street',leaveBuilding);return true;}
   if(t==='W'){setPrompt('Look out of the window',()=>toast(CUR.floor>0?'Floor '+CUR.floor+'. Across the street, tower after tower of lit windows, all the way up to the ceiling lights.':'The street, busy as ever.',3.5));return true;}return false;}
- if(CUR.blds&&t==='E'){const B=CUR.blds[CUR.bix[ty*MW+tx]];if(B){setPrompt('Enter '+B.name,()=>enterBuilding(B));return true;}}
+ {const u=propUse();if(u){setPrompt(u.t,u.fn);return true;}}
+ if(CUR.blds&&t==='E'){const bi=CUR.bix[ty*MW+tx],B=CUR.blds[bi];if(B){if(S.job&&S.job.lvl===CUR.id&&S.job.bid===bi){setPrompt('Deliver '+S.job.what+' to '+B.name,deliverJob);return true;}setPrompt('Enter '+B.name,()=>enterBuilding(B));return true;}}
  if(CUR.id==='bay'){const s=CUR.skiff;if(Math.hypot(P.x-s.x,P.y-s.y)<3.4){setPrompt('Board your skiff',()=>{goShip(true,8.5,22.3,-PI/2);snd('door');});return true;}
   if(t==='M'){setPrompt('Look out of the bay',()=>toast('Past the force field: thousands of ships waiting their turn to dock, and the whole fleet beyond them.',3.5));return true;}}
  return false;}
 let CROWDKEY='',REPSEEN=null,REPT=0,STREETT=3,GONE=false;
-function lifeTick(dt){if(S.clock==null)S.clock=480;if(!DLG&&!INVO&&MODE!=='end')S.clock+=dt;
+function lifeTick(dt){if(S.clock==null)S.clock=480;if(!DLG&&!INVO&&!MAPO&&MODE!=='end')S.clock+=dt;
  DARK=CUR&&CUR.outdoor&&MODE==='walk'?nightAmt()*(CUR.kind==='arm'?1.05:.6)-.18:0;
  if(MODE==='walk'&&CUR.tick)CUR.tick(dt);
  // the bout: fought in front of you when you're in the arm with the Pit, otherwise decided off-screen
@@ -1790,18 +1946,20 @@ function mainObjective(){const ship=MODE==='walk'&&onSkiff(),z=MODE==='walk'?her
   if(ship)return'Docked in the Loading Bay. The hatch in the cabin\'s south wall leads out.';
   if(MODE==='fly')return'Free flight. Fly into the lit mouth of the Loading Bay, under the Concord, to dock.';
   if(MODE==='eva')return'Spacewalk. Get back to your skiff.';
+  if(S.job)return 'Courier job: take '+S.job.what+' to '+S.job.to+', '+S.job.zone+'. (M for the map)';
   if(CUR.kind==='inside')return CUR.floor>0||CUR.lift?'Explore. The lift takes you between floors.':'Explore. Talk to people.';
   if(z&&z.id==='pit')return'The Pit: a gladiator bout every hour. Bet with Fen, or fight for Marshal Kade.';
-  return'Explore the Concord. Walk into towers, ride the Spine Line tram, talk to people.';}
+  return'Explore the Concord. Pick up courier work at any station\'s job board, look for things to sell, talk to people.';}
 function updHud(){let h='';
   if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.tea>0?' · STIM TEA '+Math.ceil(S.tea)+'S':''}${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
   if(MODE==='walk')h+=lifeHud();
   put('hud',h,1);put('obj',objective());
-  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person · Menu inventory':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person · I inventory':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view · F stand up':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
+  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · D-pad up map · View third person · Menu inventory':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person · I inventory':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view · F stand up':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
+$('mini').addEventListener('click',()=>toggleMap(true));$('bigmap').addEventListener('click',()=>toggleMap(false));
 const PAD={on:false,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0,b:[],pb:[],held:{},mode:null,sprint:false,dsel:0,last:-9,rep:0};
 const dz=v=>{const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.8);};
 function rumble(ms,strong,weak){try{const g=navigator.getGamepads&&[...navigator.getGamepads()].find(g=>g&&g.connected);const va=g&&g.vibrationActuator;if(va&&va.playEffect)va.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak});}catch(e){}}
@@ -1818,6 +1976,8 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
  PAD.lx=dz(g.axes[0]||0);PAD.ly=dz(g.axes[1]||0);PAD.rx=dz(g.axes[2]||0);PAD.ry=dz(g.axes[3]||0);
  PAD.lt=g.buttons[6]?g.buttons[6].value:0;PAD.rt=g.buttons[7]?g.buttons[7].value:0;
  const any=PAD.b.some(Boolean)||PAD.lx||PAD.ly||PAD.rx||PAD.ry;if(any){PAD.last=TIME;if(!PAD.on){PAD.on=true;}}
+ if(MAPO){if(pressed(1)||pressed(12)||pressed(9)||pressed(0))toggleMap(false);return;}
+ if(MODE==='walk'&&!DLG&&!INVO&&pressed(12)){toggleMap(true);return;}
  const mode=DLG?'dlg':INVO?'inv':$('end').style.display==='flex'?'end':MODE;
  if(mode!==PAD.mode){padRelease();PAD.mode=mode;PAD.sprint=false;PAD.dsel=0;}
  const curve=v=>Math.sign(v)*v*v*.65+v*.35;   // fine control near the centre, fast at the edge
@@ -2297,7 +2457,7 @@ function renderWalk(){
  if(MODE!=='create')for(const n of NPCS)if(near(n))floorShadow(n.x,n.y,.2);
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;MB[0]=MB[1]=1e9;MB[2]=MB[3]=-1;
- {const far=CUR.ceil>1?42:1e9;for(const p of PROPS)if(Math.abs(p.x-CX)+Math.abs(p.y-CY)<far)drawVox(p.mm,p.x,p.y,p.fa);}
+ {const far=CUR.ceil>1?42:1e9;for(const p of PROPS)if(!p.gone&&Math.abs(p.x-CX)+Math.abs(p.y-CY)<far)drawVox(p.mm,p.x,p.y,p.fa);}
  if(S)for(const it of ITEMS)if(it.show(S.f))drawVox(ITEM_M[it.id],it.x,it.y,it.fa,false,.01+.015*Math.sin(TIME*3));
  if(MODE!=='create')for(const n of NPCS)n.rect=near(n)?drawVox(n.vox[n.pose],n.x,n.y,n.fa,n.flash>0,n.oz||0,n.lean):null;
  if(CUR.vox)for(const v of CUR.vox)drawVox(v.m,v.x,v.y,v.fa,false,v.z);
@@ -2533,6 +2693,8 @@ function invItems(){if(ITAB===1)return questItems();if(ITAB===2)return placeItem
  if(f.seal&&!f.sealDone)L.push({n:'Pressure seal',q:'for Dov',d:'A heavy rubber seal from Mirela\'s stall. Dov is waiting for it in the hangar.'});
  if(f.pad&&!f.padDone)L.push({n:'Amendment datapad',q:f.padRead?'read':'sealed',d:f.padRead?'AMENDMENT 7 / ARK MERIDIAN: garden ships keep their water share. Across it, in the Speaker\'s hand: STRIKE.':'Tomas\'s lost amendment, still sealed. Reading it would break the seal.',use:f.padRead?null:'Read',fn:()=>{f.padRead=1;snd('blip');}});
  if(f.pilDone)L.push({n:'Pilgrim\'s pebble',q:'+1 max health',d:'Grey, smooth and warm from the pilgrim\'s hand. From Earth, supposedly.'});
+ for(const id of Object.keys(S.items||{}).sort((a,b)=>CI[a].cat.localeCompare(CI[b].cat))){const c=CI[id];L.push({n:c.n,q:'x '+S.items[id]+' · '+{food:'food',med:'medicine',valuable:'worth ~'+c.v+' cr',contraband:'contraband',read:'data'}[c.cat],d:c.d,use:c.cat==='food'||c.cat==='med'?(c.cat==='food'?'Eat':'Use'):c.cat==='read'?'Read':null,fn:()=>useItem(id)});}
+ if(S.job)L.push({n:'Parcel: '+S.job.what,q:'to '+S.job.to,d:'A courier job. Deliver it to the door of '+S.job.to+' in '+S.job.zone+' for '+S.job.pay+' cr. It\'s marked on your map.'});
  if(f.core)L.push({n:'Ballot core',q:'key item',d:'The Quiet Vote\'s ballot core. The whole fleet\'s vote is on it.'});
  return L;}
 function renderInv(){const L=invItems();ISEL=clamp(ISEL,0,L.length-1);
@@ -2742,6 +2904,8 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;ke
  if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}
  if(INVO){if(e.code==='KeyW'||e.code==='ArrowUp')invStep(-1);if(e.code==='KeyS'||e.code==='ArrowDown')invStep(1);if(e.code==='KeyE'||e.code==='Enter')useInv();if(e.code==='KeyA'||e.code==='ArrowLeft')invTab(-1);if(e.code==='KeyD'||e.code==='ArrowRight')invTab(1);
   if(e.code==='KeyI'||e.code==='KeyJ'||e.code==='Tab'||e.code==='Escape'){e.preventDefault();toggleInv(false);}keys[e.code]=false;return;}
+ if(MAPO){if(e.code==='KeyM'||e.code==='Escape'){e.preventDefault();toggleMap(false);}keys[e.code]=false;return;}
+ if(e.code==='KeyM'&&MODE==='walk'&&!e.repeat){e.preventDefault();toggleMap(true);keys[e.code]=false;return;}
  if((e.code==='KeyI'||e.code==='KeyJ'||e.code==='Tab')&&(MODE==='walk'||MODE==='fly'||MODE==='eva')){e.preventDefault();toggleInv(true,e.code==='KeyJ'?1:0);keys[e.code]=false;return;}
  if(MODE==='title'&&$('title').style.display!=='none'){if(e.code==='ArrowUp'||e.code==='KeyW')titleSel(TSEL-1);if(e.code==='ArrowDown'||e.code==='KeyS')titleSel(TSEL+1);
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();titleMenu()[TSEL].click();}if(e.code==='Escape')titlePanel(null);return;}
@@ -2771,6 +2935,56 @@ $('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
 $('bQuick').onclick=()=>startZoom(()=>{openCreator();randomLook();$('cName').value=['Ash Moreno','Lio Varga','Tamsin Roe','Kade Imura','Noor Halsey'][Math.random()*5|0];finishCreator();});
 $('bStory').onclick=()=>{snd('blip');titlePanel('tStory');};$('bCtl').onclick=()=>{snd('blip');titlePanel('tCtrl');};
 titleMenu().forEach((b,i)=>b.addEventListener('mouseenter',()=>titleSel(i)));titleSel(0);
+
+// ===== maps: a minimap in the corner that turns with you, and the full map on M =====
+const MCOL={rail:'#2a1840',platform:'#41a6f6',station:'#3b6ea8',street:'#3c4466',avenue:'#47507a',boulevard:'#525d8a',median:'#1f5a50',square:'#5d5f80',passage:'#4c4a6a',
+ portico:'#5d5f80',arcade:'#8a5a50',market:'#a0604a',yard:'#4a4040',alley:'#3a2e48',park:'#2f8a5a',garden:'#2f7a50',path:'#56607a',fields:'#4a6a30',training:'#6a5a40',
+ grounds:'#504656',gate:'#7a4a50',ringside:'#7a3a40',pit:'#c86a40',deck:'#3c4466',pad:'#505a80',padn:'#505a80',pads:'#505a80',pade:'#505a80',padw:'#505a80',hall:'#4a5070',walk:'#5a6080'};
+function mapBase(L){if(L._mimg)return L._mimg;const W=L.MW,H=L.MH,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data;
+ const hex=h=>[parseInt(h[1],16)*17,parseInt(h[2],16)*17,parseInt(h[3],16)*17],hx6=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,t=L.MAP[y][x];let c3;
+  if(t==='.'){const f=L.fcat&&L.fcat[i];c3=hx6(MCOL[f]||'#454c6c');if(L.BRG&&L.BRG[i]>0)c3=c3.map(v=>v*.8);}
+  else if(t==='E')c3=[255,205,117];else if(L.bix&&L.bix[i]>=0)c3=[30,33,52];else c3=[16,17,27];
+  d[i*4]=c3[0];d[i*4+1]=c3[1];d[i*4+2]=c3[2];d[i*4+3]=255;}
+ g.putImageData(im,0,0);return L._mimg=c;}
+function mapMarks(L){const o=[];if(L.stops)for(const k in L.stops){const p=L.stops[k];o.push({x:p.x,y:p.y,c:'#73eff7',s:'T',n:'Station'});}
+ for(const p of L.PROPS||[]){if(p.m==='jobboard')o.push({x:p.x,y:p.y,c:'#ffcd75',s:'!',n:'Job board'});}
+ for(const b of L.blds||[])if(b.ent){const x=b.ent.x+.5,y=b.ent.y+.5;if(b.kind==='clinic')o.push({x,y,c:'#ff6b6b',s:'+',n:b.name});else if(/Mags/.test(b.name))o.push({x,y,c:'#a7f070',s:'$',n:'Scrap dealer'});
+}
+ for(const k in L.plazas||{})if(/-food$/.test(k))o.push({x:L.plazas[k].x,y:L.plazas[k].y,c:'#ef7d57',s:'F',n:'Food court'});
+ if(L.arena)o.push({x:L.arena.cx,y:L.arena.cy,c:'#ef7d57',s:'P',n:'The Pit'});
+ if(L.skiff)o.push({x:L.skiff.x,y:L.skiff.y,c:'#a7f070',s:'S',n:'Your skiff'});return o;}
+function jobHere(){return S.job&&S.job.lvl===CUR.id&&CUR.kind!=='inside'?S.job:null;}
+function drawMini(){const c=$('mini'),show=MODE==='walk'&&CUR&&CUR.MAP&&!onSkiff()&&!MAPO;c.style.display=show?'block':'none';if(!show)return;
+ const g=c.getContext('2d'),R=68,k=CUR.kind==='inside'?5:3.2;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,136,136);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
+ g.fillStyle='#0b0c14';g.fillRect(0,0,136,136);g.imageSmoothingEnabled=false;
+ const rot=-P.a-PI/2;g.translate(R,R);g.rotate(rot);g.scale(k,k);g.translate(-P.x,-P.y);g.globalAlpha=.92;g.drawImage(mapBase(CUR),0,0);g.globalAlpha=1;
+ if(CUR.kind!=='inside')for(const m of(CUR._mm||(CUR._mm=mapMarks(CUR)))){g.fillStyle=m.c;g.fillRect(m.x-.6,m.y-.6,1.2,1.2);}
+ for(const n of NPCS)if(/Guard|Marshal/.test(n.name||'')&&Math.hypot(n.x-P.x,n.y-P.y)<26){g.fillStyle='#ff4060';g.fillRect(n.x-.35,n.y-.35,.7,.7);}
+ const j=jobHere();g.restore();
+ const toS=(x,y)=>{const dx=x-P.x,dy=y-P.y,cs=Math.cos(rot),sn=Math.sin(rot);return[R+(dx*cs-dy*sn)*k,R+(dx*sn+dy*cs)*k];};
+ if(j){let[sx,sy]=toS(j.x,j.y);const dd=Math.hypot(sx-R,sy-R),out=dd>R-10;if(out){sx=R+(sx-R)/dd*(R-10);sy=R+(sy-R)/dd*(R-10);}
+  const pul=3+Math.sin(TIME*6)*1.2;g.fillStyle='#ffcd75';g.strokeStyle='#1a1c2c';g.lineWidth=2;g.beginPath();g.arc(sx,sy,pul+1,0,7);g.stroke();g.fill();
+  if(!out){g.fillStyle='#1a1c2c';g.fillRect(sx-1,sy-1,2,2);}}
+ {const[nx,ny]=toS(P.x,P.y-1000),dd=Math.hypot(nx-R,ny-R),ax=R+(nx-R)/dd*(R-8),ay=R+(ny-R)/dd*(R-8);g.font='9px Silkscreen';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffcd75';g.fillText('N',ax,ay);}
+ g.fillStyle='#fff';g.strokeStyle='#1a1c2c';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R-6);g.lineTo(R+4.5,R+5);g.lineTo(R,R+2.5);g.lineTo(R-4.5,R+5);g.closePath();g.stroke();g.fill();
+ g.strokeStyle='#333c57';g.lineWidth=3;g.beginPath();g.arc(R,R,R-2,0,7);g.stroke();g.strokeStyle='#73eff7';g.globalAlpha=.35;g.lineWidth=1;g.beginPath();g.arc(R,R,R-4,0,7);g.stroke();g.globalAlpha=1;}
+let MAPO=false;
+function toggleMap(open=!MAPO){if(open&&(MODE!=='walk'||DLG||INVO||!CUR||!CUR.MAP))return;MAPO=open;$('bigmap').style.display=MAPO?'flex':'none';if(MAPO){freeMouse();drawBigMap();}}
+function drawBigMap(){const L=CUR.kind==='inside'?null:CUR,c=$('bmc'),g=c.getContext('2d');
+ const Lm=L||CUR,W=Lm.MW,H=Lm.MH,k=Math.max(2,Math.floor(Math.min(innerWidth*.92/W,innerHeight*.72/H)));c.width=W*k;c.height=H*k;g.imageSmoothingEnabled=false;g.drawImage(mapBase(Lm),0,0,W*k,H*k);
+ g.textAlign='center';g.textBaseline='middle';
+ if(L&&L.kind==='arm'&&L.stops){g.font=Math.max(10,k*2.4|0)+'px Silkscreen';for(const id in L.stops){const Z=ZONEDEF[id];if(!Z)continue;const x=L.stops[id].x*k,y=33*k,w=g.measureText(Z.n.toUpperCase()).width+12;
+  g.fillStyle='#1a1c2cdd';g.fillRect(x-w/2,y-k*1.8,w,k*3.6);g.fillStyle='#f4f4f4';g.fillText(Z.n.toUpperCase(),x,y);g.font=Math.max(8,k*1.6|0)+'px Silkscreen';if(k>=4){g.fillStyle='#94b0c2';g.fillText((Z.tag||'').toString().slice(0,30),x,y+k*2.6);}g.font=Math.max(10,k*2.4|0)+'px Silkscreen';}}
+ const mk=Math.max(9,k*2.2|0);g.font=mk+'px Silkscreen';
+ if(L)for(const m of(L._mm||(L._mm=mapMarks(L)))){g.fillStyle='#1a1c2c';g.fillRect(m.x*k-mk*.6,m.y*k-mk*.6,mk*1.2,mk*1.2);g.fillStyle=m.c;g.fillText(m.s,m.x*k,m.y*k+1);}
+ const j=S.job;if(j&&j.lvl===CUR.id&&L){const x=j.x*k,y=j.y*k;g.strokeStyle='#ffcd75';g.lineWidth=3;g.beginPath();g.arc(x,y,mk,0,7);g.stroke();g.fillStyle='#ffcd75';g.fillText(j.to,x,y-mk*1.6);}
+ const px=P.x*k,py=P.y*k;g.save();g.translate(px,py);g.rotate(P.a+PI/2);g.fillStyle='#fff';g.strokeStyle='#1a1c2c';g.lineWidth=2;g.beginPath();g.moveTo(0,-mk);g.lineTo(mk*.7,mk*.8);g.lineTo(0,mk*.4);g.lineTo(-mk*.7,mk*.8);g.closePath();g.stroke();g.fill();g.restore();
+ const lvN={bay:'THE LOADING BAY',sun:'THE SUNWARD ARM',dark:'THE DARKWARD ARM',core:'THE CORE'}[CUR.id]||(CUR.n||'').toUpperCase();
+ $('bmhead').textContent='THE CONCORD · '+lvN+(CUR.kind==='inside'&&CUR.floor?' · FLOOR '+CUR.floor:'');
+ let f='<span style="color:#73eff7">T</span> station &nbsp; <span style="color:#ffcd75">!</span> job board &nbsp; <span style="color:#ff6b6b">+</span> clinic &nbsp; <span style="color:#ef7d57">F</span> food &nbsp; <span style="color:#a7f070">$</span> scrap dealer &nbsp; <span style="color:#ffcd75">○</span> your delivery';
+ if(j){const there=j.lvl===CUR.id?'':' It is in the '+(j.lvl==='sun'?'Sunward':'Darkward')+' Arm: take the Spine Line to '+j.zone+'.';f+='<br><span style="color:#ffcd75">Delivery: '+j.what+' to '+j.to+', '+j.zone+'. '+j.pay+' cr.'+there+'</span>';}
+ $('bmfoot').innerHTML=f+'<br>M or Esc to close';}
 const LOOP={tram:[dt=>TRAM&&updTram(dt),renderTram],walk:[updWalk,renderWalk],fly:[updFly,renderFly],eva:[updEVA,renderEVA]};
 let last=performance.now();
 function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);
@@ -2779,14 +2993,14 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  {const at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';put('ammo',at,1);}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
  const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
- const live=!DLG&&!INVO&&$('end').style.display!=='flex';
+ const live=!DLG&&!INVO&&!MAPO&&$('end').style.display!=='flex';
  if(MODE==='title')renderColony(dt);
  else if(MODE==='create')renderWalk();
  else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();}     // an update can switch modes; draw whichever is now active
  if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
  placeBubble();
  if(MODE!=='title'&&MODE!=='create'){updHud();qTick(dt);lifeTick(dt);placeMarker();}else $('qmark').style.display='none';
- present();mdx=mdy=0;requestAnimationFrame(frame);}
+ drawMini();present();mdx=mdy=0;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 // ===== touch controls =====
 if(TOUCH){document.body.classList.add('touch');$('tctl').style.display='block';$('kctl').style.display='none';}
