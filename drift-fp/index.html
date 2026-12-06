@@ -197,49 +197,7 @@ function snd(k){try{AC=AC||new AudioContext();const P={shot:['square',520,110,.1
 const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=P[0];o.frequency.setValueAtTime(P[1],t);o.frequency.exponentialRampToValueAtTime(P[2],t+P[3]);g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[3]);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+P[3]);}catch(e){}}
 
 // ===== sprites =====
-const PT=[
-"....kkkk....",
-"...k2222k...",
-"..k222222k..",
-"..k221122k..",
-"..k1e11e1k..",
-"..k111111k..",
-"...k1111k...",
-"....k11k....",
-"..kk3333kk..",
-".k33355333k.",
-"k3333553333k",
-"k3k333333k3k",
-"k3k333333k3k",
-"k1k333333k1k",
-"kkk444444kkk",
-"..k444444k..",
-"..k44kk44k..",
-"..k44kk44k..",
-"..k44kk44k..",
-"..k44kk44k..",
-"..k00kk00k..",
-"..kkk..kkk.."];
-function person(o){const w=12,h=PT.length,d=new Uint8Array(w*h).fill(255);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ch=PT[y][x];let c=255;
-    if(ch==='k'||ch==='e')c=0;else if(ch==='1')c=o.skin;else if(ch==='2')c=o.hair;else if(ch==='3')c=o.suit;else if(ch==='4')c=o.dark;else if(ch==='5')c=o.acc;else if(ch==='0')c=15;
-    if(o.helmet!==undefined&&y<=7){if(ch==='2')c=o.helmet;else if(ch==='1'||ch==='e')c=o.visor;}
-    d[y*w+x]=c;}
-  return{w,h,d};}
 function grid(rows,map){const w=rows[0].length,h=rows.length,d=new Uint8Array(w*h).fill(255);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const m=map[rows[y][x]];if(m!==undefined)d[y*w+x]=m;}return{w,h,d};}
-const GUN=grid([
-"......kkkk......",
-".....k9339k.....",
-".....k9999k.....",
-".....k9bb9k.....",
-"....kk9999kk....",
-"....k888888k....",
-"...kk888888kk...",
-"..k11k8888k11k..",
-".k1111k88k1111k.",
-".k11111kk11111k.",
-"k11111111111111k",
-"k11111111111111k"],{k:0,'9':14,'3':19,b:27,'8':15,'1':13});
 const BOLT={w:3,h:3,d:new Uint8Array([255,19,255,19,20,19,255,19,255])},LOOTS={w:4,h:2,d:new Uint8Array([20,27,27,20,20,27,27,20])};
 
 
@@ -350,16 +308,23 @@ const personSet=(o)=>({idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o
 const LN2=64000,LSX=new Float32Array(LN2),LSY=new Float32Array(LN2),LIZ=new Float32Array(LN2),LWX=new Float32Array(LN2),LWY=new Float32Array(LN2),LWZ=new Float32Array(LN2);
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
 function usedOf(m){const st=new Set(),f=m.faces;for(let k=0;k<f.length;k+=6)for(let j=0;j<4;j++)st.add(f[k+j]);return m.used=Uint32Array.from(st);}
-function drawVox(m,cx,cy,fa,dead,flash,oz,lean){const lnx=lean&&!dead?lean[0]:0,lny=lean&&!dead?lean[1]:0;const X=m.X,Y=m.Y,Z=m.Z,VSc=m.s,LX1=X+1,LY1=Y+1;
- const R=[-Math.sin(fa),Math.cos(fa)],F=[Math.cos(fa),Math.sin(fa)];
- let ax,ay,az,o;
- if(!dead){ax=[R[0]*VSc,R[1]*VSc,0];ay=[F[0]*VSc,F[1]*VSc,0];az=[0,0,VSc];o=[cx-ax[0]*X/2-ay[0]*Y/2,cy-ax[1]*X/2-ay[1]*Y/2,oz||0];}
- else{ax=[R[0]*VSc,R[1]*VSc,0];ay=[0,0,VSc];az=[F[0]*VSc,F[1]*VSc,0];o=[cx-ax[0]*X/2-az[0]*Z/2,cy-ax[1]*X/2-az[1]*Z/2,0];}
+// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
+function drawVox(m,cx,cy,fa,flash,oz,tilt){const X=m.X,Y=m.Y,VSc=m.s,LX1=X+1,LY1=Y+1;
+ const R0=-Math.sin(fa)*VSc,R1=Math.cos(fa)*VSc;
+ let ax=[R0,R1,0],ay=[R1,-R0,0],az=[0,0,VSc];
+ const th=tilt?Math.hypot(tilt[0],tilt[1]):0;
+ if(th>1e-4){const kx=-tilt[1]/th,ky=tilt[0]/th,c=Math.cos(th),sn=Math.sin(th);   // Rodrigues about the horizontal axis k
+  const rot=v=>{const kv=(kx*v[0]+ky*v[1])*(1-c);return[v[0]*c+ky*v[2]*sn+kx*kv,v[1]*c-kx*v[2]*sn+ky*kv,v[2]*c+(kx*v[1]-ky*v[0])*sn];};
+  ax=rot(ax);ay=rot(ay);az=rot(az);}
+ const o=[cx-ax[0]*X/2-ay[0]*Y/2,cy-ax[1]*X/2-ay[1]*Y/2,(oz||0)-ax[2]*X/2-ay[2]*Y/2];
  const ctY=INV*(-PY*(cx-CX)+PX*(cy-CY));if(ctY<.12)return null;
+ // cheap reject before projecting anything: off screen, or entirely behind the walls
+ {const r=Math.hypot(X,Y,m.Z)*VSc/2,sx=W/2*(1+INV*(DY*(cx-CX)-DX*(cy-CY))/ctY),hw=r*FV*1.5/ctY+2;
+  if(sx+hw<0||sx-hw>=W)return null;let vis=false;for(let x=Math.max(0,sx-hw|0),x1=Math.min(W,Math.ceil(sx+hw));x<x1;x++)if(ZB[x]>ctY-r-.6){vis=true;break;}if(!vis)return null;}
  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
  const UL=m.used||usedOf(m);                                                    // only the lattice points some face uses
  for(let q=0;q<UL.length;q++){const i=UL[q],x=i%LX1,rr=(i/LX1)|0,y=rr%LY1,z=(rr/LY1)|0;
-  const hz=z*VSc,wx=o[0]+ax[0]*x+ay[0]*y+az[0]*z+lnx*hz,wy=o[1]+ax[1]*x+ay[1]*y+az[1]*z+lny*hz,wz=o[2]+ax[2]*x+ay[2]*y+az[2]*z;
+  const wx=o[0]+ax[0]*x+ay[0]*y+az[0]*z,wy=o[1]+ax[1]*x+ay[1]*y+az[1]*z,wz=o[2]+ax[2]*x+ay[2]*y+az[2]*z;
   const rx=wx-CX,ry=wy-CY,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);
   LWX[i]=wx;LWY[i]=wy;LWZ[i]=wz;
   if(tY<.05){LIZ[i]=-1;continue;}
@@ -644,8 +609,8 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
 function placeBubble(){let best=null;for(const n of NPCS)if(n.bub&&n.rect&&n.rect.tY<6&&(!best||n.rect.tY<best.rect.tY))best=n;
  const el=$('bark');if(!best||MODE!=='walk'){el.style.display='none';return;}
  const r=cv.getBoundingClientRect();el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
-const EO={skin:3,suit:2,dark:1,acc:4,helmet:15,visor:3,gun:1,pack:15},EV=personSet(EO),EVOX=EV.idle,ESPR=EVOX.por;
-const ASH={id:'ash',name:'Ash, Unvoted cell',spr:ESPR};
+const EO={skin:3,suit:2,dark:1,acc:4,helmet:15,visor:3,gun:1,pack:15},EV=personSet(EO);
+const ASH={id:'ash',name:'Ash, Unvoted cell',spr:EV.idle.por};
 let ENEMIES=[],BOLTS=[],LOOT=[],DECALS=[],WPARTS=[],GW=null,MUZ=0,rDown=false,touchAds=false,HOSTILE=false,warnT=0,warned=false;
 function resetEnemies(){ENEMIES=[[6.5,9.5],[10.5,12.5],[14.5,10.5],[3.5,14.5],[8.5,7.5]].map(([x,y])=>({x,y,hx:x,hy:y,hp:100,fl:0,rk:0,fdx:0,fdy:0,vx:0,vy:0,cd:.5+Math.random(),dead:false,flash:0,rect:null,st:'fight',t:2+Math.random()*2,t2:0,tx:x,ty:y,burst:0,flank:Math.random()<.5,kvx:0,kvy:0,stag:0,stuck:0,lost:0,ph:0,mv:false}));BOLTS=[];LOOT=[];DECALS=[];HOSTILE=false;warnT=0;}
 
@@ -834,14 +799,16 @@ function goWalk(x,y,a){MODE='walk';DCT=0;DT=0;TALKN=null;WPARTS=[];P={x,y,a,ta:a
 function goHostile(){if(HOSTILE)return;HOSTILE=true;S.f.truce=0;for(const e of ENEMIES){e.st='fight';e.t=2+Math.random()*2;e.t2=0;e.cd=.8+Math.random()*1.2;e.saw=true;}toast('The Unvoted open fire!',2);}
 function toggleGun(){S.armed=!S.armed;snd(S.armed?'draw':'holster');}
 // ===== combat =====
-function drawEnemy(e){const F=[Math.cos(e.fa??Math.PI/2),Math.sin(e.fa??Math.PI/2)];
- if(e.dead){if((e.dieT??1)<.32){const k=e.dieT/.32;return drawVox(EV.idle,e.x,e.y,e.fa,false,false,-k*.06,[e.ddx*k*.95,e.ddy*k*.95]);}return drawVox(EVOX,e.x,e.y,e.fa??Math.PI/2,true,false);}
- const aim=HOSTILE&&e.st==='fight'&&e.saw,cr=HOSTILE&&e.st==='cover'&&!e.mv;e.crouch=cr;
+function drawEnemy(e){const fa=e.fa??Math.PI/2,F=[Math.cos(fa),Math.sin(fa)];
+ // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
+ if(e.dead){const k=Math.min(1,(e.dieT??1)/.45),th=k*k*Math.PI/2,dx=e.ddx??-F[0],dy=e.ddy??-F[1],dl=Math.hypot(dx,dy)||1;
+  return drawVox(EV.idle,e.x,e.y,fa,false,Math.sin(th)*.09,[dx/dl*th,dy/dl*th]);}
+ const aim=HOSTILE&&e.st==='fight'&&e.lost<1,cr=HOSTILE&&e.st==='cover'&&!e.mv;e.crouch=cr;
  const bp=bodyPose(EV,e.ph,e.mv,aim,cr);
- let lx=(e.vx||0)*.04,ly=(e.vy||0)*.04;
- if(e.fl>0){const k=e.fl/.25;lx+=e.fdx*.4*k;ly+=e.fdy*.4*k;}
- if(e.rk>0){const k=e.rk/.12;lx-=F[0]*.12*k;ly-=F[1]*.12*k;}
- return drawVox(bp.m,e.x,e.y,e.fa??Math.PI/2,false,e.flash>0,bp.oz,[lx,ly]);}
+ let lx=(e.vx||0)*.04,ly=(e.vy||0)*.04;                                         // lean into the run
+ if(e.fl>0){const k=e.fl/.25;lx+=e.fdx*.35*k;ly+=e.fdy*.35*k;}                 // flinch away from a hit
+ if(e.rk>0){const k=e.rk/.12;lx-=F[0]*.12*k;ly-=F[1]*.12*k;}                   // kick back on firing
+ return drawVox(bp.m,e.x,e.y,fa,e.flash>0,bp.oz,[lx,ly]);}
 function coverBetween(ax,ay,bx,by,h){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.08);
  for(let i=1;i<n;i++){const t=i/n,x=ax+(bx-ax)*t,y=ay+(by-ay)*t;for(const p of PROPS)if(p.h>h&&Math.abs(x-p.x)<p.hx&&Math.abs(y-p.y)<p.hy)return true;}return false;}
 function propHit(x,y,z){for(const p of PROPS)if(z<p.h&&Math.abs(x-p.x)<p.hx&&Math.abs(y-p.y)<p.hy)return true;return false;}
@@ -1041,9 +1008,9 @@ function renderWalk(){
  if(MODE!=='create')for(const n of NPCS)floorShadow(n.x,n.y,.2);
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;
- for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa,false,false);
- if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,false,n.oz||0,n.lean);
- if(me)drawVox(me.m,me.x,me.y,me.fa,false,false,me.oz,me.lean);
+ for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa);
+ if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,n.oz||0,n.lean);
+ if(me)drawVox(me.m,me.x,me.y,me.fa,false,me.oz,me.lean);
  for(const e of ENEMIES)e.rect=drawEnemy(e);
  VMARK=false;
  // dust drifting through the lamplight
@@ -1070,7 +1037,7 @@ function renderWalk(){
   const sY=H/2+34*(1-ad)+13*ad+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec;
   const ztop=CHt-(sY-HZ)*fw/FV,oz=ztop-14/175,ga=ca-.2*(1-ad)-.26*ad-.6*lo-.7*rl;
   const gx=CX+DX*fw-DY*rt,gy=CY+DY*fw+DX*rt;GW=[gx,gy,oz];
-  ZBUF.fill(0);drawVox(GUNM,gx,gy,ga,false,false,oz);
+  ZBUF.fill(0);drawVox(GUNM,gx,gy,ga,false,oz);
   const mz=proj3(gx+Math.cos(ga)*14/175,gy+Math.sin(ga)*14/175,oz+11.5/175);
   if(P.fire>0&&mz){const mx=mz[0],my=mz[1];
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
@@ -1102,11 +1069,10 @@ function drawSprite(it){const{spr,tY,tX}=it;if(tY<.15)return null;
  return{scx,ww,top,hh,tY};}
 function floorShadow(x,y,r){const pts=[];for(let i=0;i<10;i++){const t=i/10*6.283,wx=x+Math.cos(t)*r,wy=y+Math.sin(t)*r;const rx=wx-CX,ry=wy-CY,tY=INV*(-PY*rx+PX*ry),tX=INV*(DY*rx-DX*ry);if(tY<.12)return;pts.push([W/2*(1+tX/tY),HZ+CHt*FV/tY,1/tY]);}
  let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}const y0=Math.max(0,Math.ceil(a-.5)),y1=Math.min(H-1,Math.floor(b-.5)),n=pts.length;
- for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0,zr=0;
-  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr){xr=x;zr=z;}}}
+ for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0;
+  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr)xr=x;}}
   if(xl>xr)continue;const cx=(xl+xr)/2,hw=(xr-xl)/2||1;
   for(let x=Math.max(0,Math.ceil(xl-.5));x<=Math.min(W-1,Math.floor(xr-.5));x++){const i=y*W+x;if(zl<=ZBUF[i])continue;const e=1-Math.abs(x+.5-cx)/hw;const l=(e*1.6+BAY[((y&3)<<2)|(x&3)])|0;if(l>0)FB[i]=DK[Math.min(2,l)][FB[i]];}}}
-function blit(spr,x0,y0,k){for(let y=0;y<spr.h*k;y++){const py=y0+y;if(py<0||py>=H)continue;for(let x=0;x<spr.w*k;x++){const px=x0+x;if(px<0||px>=W)continue;const c=spr.d[((y/k)|0)*spr.w+((x/k)|0)];if(c!==255)FB[py*W+px]=c>=16?c-16:c;}}}
 
 // ===== 3D: vectors, meshes, polygon renderer =====
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
