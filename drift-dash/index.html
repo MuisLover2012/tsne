@@ -94,7 +94,7 @@ html{scroll-behavior:smooth}
 <section class="band"><h2><span class="step">2</span>Alles wat je kunt veranderen</h2><p class="sub">Elk plaatje is een stukje van het spel.</p>
  <div class="grid" id="grid"></div><div id="d2"></div></section>
 
-<section class="band"><h2><span class="step">3</span>Bouw het station</h2><p class="sub">Links van boven, rechts in 3D. Kies een knop en tik op de kaart.</p>
+<section class="band" style="display:none"><h2><span class="step">3</span>Bouw het station</h2><p class="sub">Links van boven, rechts in 3D. Kies een knop en tik op de kaart.</p>
  <div class="pane">
   <div class="tools" id="tools"></div>
   <div class="maps">
@@ -110,7 +110,7 @@ html{scroll-behavior:smooth}
  </div>
 </section>
 
-<section class="band" id="wishes"><h2><span class="step">4</span>Mijn wensen</h2><p class="sub">Alles wat je koos staat hier. Klaar? Stuur het naar Claude.</p>
+<section class="band" id="wishes"><h2><span class="step">3</span>Mijn wensen</h2><p class="sub">Alles wat je koos staat hier. Klaar? Stuur het naar Claude.</p>
  <div class="two">
   <div class="pane"><div id="wishList"></div>
    <div class="tools" style="margin-top:10px"><button id="bSend" class="go">Stuur naar Claude</button><button id="bClear">Alles weg</button></div><div id="sendOut" class="hint"></div></div>
@@ -127,8 +127,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // ---------- every part of the game, in plain words ----------
 const PARTS=[
- {id:'title',flow:1,n:'Begin',pic:'title',s:'Het titelscherm met alle schepen.',
-  has:['Duizenden schepen','Nieuw spel','Snel starten','Cockpit','Ruimtewandeling','Het verhaal','Knoppen'],
+ {id:'title',flow:1,n:'Begin',pic:'concord',s:'Het grote schip: de Concord.',
+  has:['De Concord met twee armen','Ring met reactor','Laadbaai onderaan','Duizenden schepen','Nieuw spel','Snel starten','Cockpit','Ruimtewandeling','Het verhaal','Knoppen'],
   wants:['Muziek bij de start','Mooier titelscherm','Korter filmpje','Langer filmpje','Spel opslaan','Spel laden','Kies hoe moeilijk']},
  {id:'create',flow:1,n:'Maak je poppetje',pic:'creator',s:'Kies hoe jij eruitziet.',areas:'k',
   has:['Naam','3 afkomsten','Huidkleur','3 hoofdmaten','4 kinnen','10 kapsels','Haarkleur','Baard','Jas','Rand','Broek','Lange jas','Willekeurig','Draaien','Controller'],
@@ -137,18 +137,23 @@ const PARTS=[
  {id:'ship',flow:1,n:'Je schip',pic:'ship',s:'Je eigen huisje in de ruimte.',areas:'k',
   has:['Machinekamer','Cabine','Keuken','Cockpit','Bed','Medpod','Wapenkast','Theeautomaat','Logboek','Navigatie','Radio'],
   wants:['Meer kamers','Schip versieren','Kleur kiezen','Huisdier aan boord','Kast voor spullen','Schip verbeteren','Bemanning meenemen','Ramen groter','Planten']},
- {id:'walk',flow:1,n:'Het station',pic:'council',s:'Rondlopen in Concord Spire.',areas:'hocs',
-  has:['Hangar','Uitkijkgang','Raadszaal','Onderhoud','Winkel','Terminal'],
-  wants:['Nieuwe kamer','Meer mensen','Een bar','Een lift','Geheime gang','Schuifdeuren','Meer winkels','Een tuin','Ander station bezoeken']},
- {id:'ring',n:'De ring',pic:'ring',s:'Acht wijken rond de grote schacht. Je gaat met de tram.',
-  has:['Hollow Row (huizen)','Bright Mile (markt)','The Warrens (sloppen)','The Drum (stadion)','Greenway (tuinen)','Foundry Deck (fabrieken)','Neon Gut (nachtleven)','Quiet Hall (tempel)','Ring Line tram','Drukte op straat','Winkels en bars'],
-  wants:['Meer wijken','Grotere wijken','Meer mensen op straat','Liften tussen verdiepingen','Eigen huis kopen','Politie op straat','Markt met meer spullen','Treinrit langer','Kaart van de ring']},
- {id:'match',n:'Stadion',pic:'match',s:'Ironside tegen de Gardeners, elke twee uur.',
-  has:['Wedstrijd elke 2 uur','Ironside (oranje)','Gardeners (groen)','Bal en doelen','Stand in beeld','Gokken bij Fen (20 → 40)','Juichend publiek'],
-  wants:['Zelf meespelen','Meer teams','Een competitie','Grotere tribunes','Scheidsrechter','Hoger inzetten','Fans met vlaggen','Prijs voor de winnaar'],
-  scales:[{q:'Hoe lang een wedstrijd?',lo:'kort',hi:'lang'}]},
+ {id:'walk',flow:1,n:'De laadbaai',pic:'bay',s:'Hier landt je schip, tussen duizenden andere.',
+  has:['27 landingsplekken','Vrachtschepen','Je schip op plek 7','Vliegende schepen','Hoge pilaren','Loopbruggen','Dov de havenbaas','Tramstation'],
+  wants:['Meer schepen','Schepen die landen','Douane','Een winkel','Een bar','Groter','Ander schip kopen','Lichter','Donkerder']},
+ {id:'ring',n:'De stad',pic:'city',s:'Twee armen vol torens, met de Kern in het midden.',
+  has:['De Kern (reactor)','Spire Heights (rijk)','Bright Mile (markt)','Hollow Row (woontorens)','Greenway (tuinen)','The Warrens (sloppen)','Neon Gut (nachtleven)','Foundry Deck (fabrieken)','The Pit (arena)','Spine Line tram','Bruggen tussen torens'],
+  wants:['Hogere torens','Meer wijken','Meer mensen op straat','Politie op straat','Kaart van de stad','Vliegende auto\'s','Regen uit de buizen','Grotere arena','Treinrit langer'],
+  scales:[{q:'Hoe groot de stad?',lo:'klein',hi:'enorm'}]},
+ {id:'towers',n:'Torens en bewoners',pic:'tower',s:'Ga elke toren in. Mensen leven daar.',
+  has:['Lift naar elke verdieping','Gangen met huizen','Ramen naar buiten','Werken overdag','Slapen in de nacht','Kantoren','Winkels','Bars','Raadszaal','Tempel','Fabrieken','Kassen','Krotten'],
+  wants:['Eigen huis kopen','Bij mensen aanbellen','Meer kamers','Feestjes','Liften met mensen erin','Daktuinen','Inbreken','Meer meubels'],
+  scales:[{q:'Hoeveel mensen?',lo:'weinig',hi:'heel veel'}]},
+ {id:'match',n:'De Pit',pic:'pit',s:'Gladiatoren vechten elk uur in de arena.',
+  has:['Gevecht elk uur','8 gladiatoren','Juichend publiek','Gokken bij Fen (20 → 40)','Zelf vechten bij Kade','Prijzen 50, 120, 250'],
+  wants:['Meer gladiatoren','Zwaarden en schilden','Beesten in de arena','Kampioen worden','Hoger inzetten','Grotere tribunes','Eigen gladiator trainen'],
+  scales:[{q:'Hoe moeilijk vechten?',lo:'makkelijk',hi:'heel moeilijk'}]},
  {id:'life',n:'Dag, nacht en facties',pic:'night',s:'De klok loopt. Groepen onthouden wat je doet.',
-  has:['Klok in beeld','Dag en nacht','Nachtvolk in de Gut','Winkels dicht in de nacht','8 facties','Reputatie (J → FACTIONS)','Betere prijzen als ze je mogen','Syndicaat-heler'],
+  has:['Klok in beeld','Dag en nacht','Meer ramen aan in de nacht','Spits in de ochtend en avond','8 facties','Reputatie (J → FACTIONS)','Betere prijzen als ze je mogen','Syndicaat-heler'],
   wants:['Slapen om de tijd door te spoelen','Donkerdere nachten','Meer factie-quests','Lid worden van een factie','Vijanden als ze je haten','Beloningen per factie','Weer en stroomstoringen'],
   scales:[{q:'Hoe snel gaat de klok?',lo:'langzaam',hi:'snel'}]},
  {id:'fly',flow:1,n:'Vliegen',pic:'fly',s:'Met je schip door de vloot.',
@@ -159,16 +164,16 @@ const PARTS=[
   has:['Zuurstof','Duwraketjes','Wrakstukken','Stemkern halen'],
   wants:['Magneetschoenen','Dingen repareren','Meer wrakken','Zuurstof vinden','Grijphaak','Sterren mooier'],
   scales:[{q:'Hoeveel zuurstof?',lo:'weinig',hi:'veel'}]},
- {id:'enemies',n:'Vijanden',pic:'combat',s:'De mannen in zwarte pakken.',areas:'s',layer:'enemies',
-  has:['5 Unvoted','Zwarte pakken','Rood vizier','Dekking','Om je heen lopen','Hurken'],
+ {id:'enemies',n:'Vijanden',pic:'combat',s:'Vechters in de arena.',
+  has:['Arena-vechters','Zwarte pakken','Rood vizier','Om je heen lopen','Hurken'],
   wants:['Sneller','Trager','Meer vijanden','Minder vijanden','Slimmer','Een baas','Robots','Ze geven zich over','Andere kleur','Andere wapens'],
   scales:[{q:'Hoe moeilijk?',lo:'makkelijk',hi:'heel moeilijk'}]},
  {id:'gun',n:'Wapens',pic:'gun',s:'Je pistool en het richten.',
   has:['Pistool','12 kogels','Richten door het vizier','Herladen','Terugslag'],
   wants:['Geweer','Hagelgeweer','Granaten','Mes','Wapen verbeteren','Minder terugslag','Meer terugslag','Andere kleur pistool','Lasergeluid'],
   scales:[{q:'Hoeveel kogels?',lo:'weinig',hi:'heel veel'}]},
- {id:'npc',n:'Mensen',pic:'hangar',s:'Wie er in het station woont.',layer:'npcs',
-  has:G.npcs.map(p=>p.name.split(',')[0]),
+ {id:'npc',n:'Mensen',pic:'hangar',s:'Wie er in de stad woont.',
+  has:['Bewoners','Winkeliers','Barmannen','Monniken','Havenwerkers','Fen de gokker','Kade de arenabaas','Velvet de heler','Oma Ro','Dov de havenbaas'],
   wants:['Meer mensen','Kinderen','Dieren','Ze volgen je','Vrienden worden','Grappige praatjes','Meer werk doen','Mensen die winkelen']},
  {id:'talk',n:'Praten',pic:'talk',s:'Kletsen en kiezen wat je zegt.',
   has:['Close-up','Keuzes','Ondertitels'],
@@ -191,8 +196,8 @@ const PARTS=[
  {id:'hud',n:'Scherm',ico:'📺',s:'Wat je ziet bovenop het spel.',
   has:['Levensbalk','Kogels','Opdracht','Waar ben je','Hulptekst'],
   wants:['Minder tekst','Grotere letters','Kaartje in beeld','Pijl naar je doel','Mooiere levensbalk']},
- {id:'story',n:'Verhaal',ico:'📜',s:'Quests, keuzes en plekken.',
-  has:[G.quests.length+' quests',G.quests.filter(q=>!q.main).length+' side quests',G.quests.reduce((n,q)=>n+q.ends.length,0)+' afloppen',G.places.length+' plekken','Questlog (J)','Pijl naar je doel'],
+ {id:'story',n:'Verhaal',ico:'📜',s:'Nog leeg. Jij bedenkt het verhaal.',
+  has:['Nog geen quests','11 plekken om te ontdekken','Questlog (J)'],
   wants:['Nieuwe hoofdquest','Meer side quests','Nieuwe plek om te bezoeken','Nieuw station','Een planeet','Meer keuzes per quest','Quests met gevechten','Geheime quests','Filmpjes'],
   scales:[{q:'Hoe groot de wereld?',lo:'klein',hi:'enorm'}]}];
 const P=Object.fromEntries(PARTS.map(p=>[p.id,p]));
@@ -219,7 +224,7 @@ function renderCards(){
  <div style="grid-column:5;grid-row:1">${card(P.ship)}</div><div style="grid-column:6;grid-row:1">${arr('door het luik')}</div>
  <div style="grid-column:7;grid-row:1">${card(P.walk)}</div>
  <div style="grid-column:5;grid-row:2">${arr('of ga zitten en vlieg','d')}</div>
- <p class="note">Je schip is je huis. Daar loop je het station in, of je gaat zitten en vliegt weg.</p>
+ <p class="note">Je schip is je huis. Daar loop je de laadbaai in en neem je de tram naar de stad, of je gaat zitten en vliegt weg.</p>
  <div style="grid-column:5;grid-row:3">${card(P.fly)}</div><div style="grid-column:6;grid-row:3">${arr('stap naar buiten')}</div>
  <div style="grid-column:7;grid-row:3">${card(P.eva)}</div>`;
  $('grid').innerHTML=PARTS.filter(p=>!p.flow).map(card).join('');

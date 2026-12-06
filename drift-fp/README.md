@@ -5,19 +5,19 @@ Sweetie-16 palette and dithering as the top-down version (`../drift`). It's a de
 open `index.html`.
 
 ## What it shows
-- **Title screen:** a slow orbit around the whole colony from far out in the dark: thousands of ships in a dense disc,
-  the big arks as lit hulls, shuttle traffic moving between them and the Concord Spire's beacon at the centre. The menu
-  in the bottom left offers New drifter, Quick start (a random drifter, no creator), Cockpit,
-  Spacewalk, The story and Controls. Use the mouse, the arrow keys/W/S and Enter, or the d-pad/stick and A.
-- **Opening zoom:** New drifter and Quick start dive the camera from the edge of the colony down through the fleet,
-  past Concord Spire, to the yellow marker on your own skiff docked there, then fade into its cabin. Click or press
-  any key (A on a pad) to skip ahead.
+- **Title screen:** a slow orbit around the Concord, the fleet's hub ship: a glowing reactor ring in the middle, two
+  great arms of city running out from it in different directions, and the Loading Bay hanging underneath with its mouth
+  lit green and a swarm of ships waiting to go in. Arks and traffic drift past, and thousands of ship lights fill the
+  dark behind it. The menu in the bottom left offers New drifter, Quick start (a random drifter, no creator), Cockpit
+  (free flight around the Concord), Spacewalk, The story and Controls.
+- **Opening zoom:** New drifter and Quick start dive the camera in on the Concord, down to the mouth of the Loading
+  Bay and your own skiff, then fade into its cabin. Click or press any key (A on a pad) to skip ahead.
 - **Your skiff:** a walkable interior along the south of the map: engine room with the generator, a cabin with a bunk
   and lockers, the galley, and the cockpit with the pilot's seat between consoles and the viewports. You start here.
-  The hatch in the cabin's south wall leads into the hangar while you're docked; from the hangar, the hatch in the
-  west wall takes you back aboard. Sit in the pilot's seat to take the controls (it undocks you). In flight, press F
+  The hatch in the cabin's south wall leads out onto Pad 7 of the Loading Bay while you're docked; walk up to the
+  skiff in the bay to go back aboard. Sit in the pilot's seat to take the controls (it undocks you). In flight, press F
   (B on a pad) at any time to stand up: the autopilot holds the skiff still while you walk around (not while raiders
-  are on you). Sit down again to fly on from where you were. Dock at the spire and you're back in the cabin.
+  are on you). Sit down again to fly on from where you were. Fly into the green-lit mouth of the Loading Bay to dock, and you're back in the cabin.
 - **Things aboard:** look at anything in the skiff and the prompt names it and says what it does:
   power core (recharge flight shields), coolant lines, bunk (+2 health, and you wake up there if you black out),
   med pod (heal to full), armoury locker (restock pistol cells), galley (stim tea: 25% faster for 60 s),
@@ -34,13 +34,25 @@ open `index.html`.
 - **Character creation:** before you start, you build your drifter in your skiff's cabin, with head size (small, medium, large), chin (pointed, round, square, strong) and ten hair styles
   (short, long, bun, ponytail, fringe, afro, buzz, crest, mohawk, shaved), rendered live in the game's own
   lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
-  two extra health; Spire courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
+  two extra health; Concord courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
   coat, or randomise. Your name shows in the HUD, and Dov greets you by it.
 - **Third person:** V (or VIEW on a phone) switches between first person and an over-the-shoulder view of your own voxel
   character, who walks, carries the drawn pistol and fires with a flash from the hand. The camera pulls in when a wall
   is behind you, and steps aside for conversation close-ups.
-- **Station interiors (raycaster):** Concord Spire, seat of the Fleet Council. It has a hangar, an observation walk
-  with windows onto the fleet, the council chamber, and south maintenance. People are voxel models (greedy-meshed, depth-tested against the walls, with a silhouette outline) that turn to face you.
+- **The Concord (raycaster):** the city is huge and built tall. Ceilings are forty to fifty storeys up, walls have
+  their own height per cell, bridges and skyways hang between towers, and fog fades the far end of an arm. Every tower
+  is drawn storey by storey with its own lit and dark windows (more of them lit at night).
+  - *Loading Bay:* 27 docking pads with freighters, haulers and landers parked on them, gantry pillars with walkways high
+    overhead, the open mouth along one side full of waiting ships, ships flying in and out over the pads, and your
+    skiff on Pad 7. Dov Reyes, the dock chief, is next to it. The Spine Line terminal is along the back wall.
+  - *The Core:* the reactor column in a round hall, ring walkways in the air around it, the Quiet Hall temple, the Fleet
+    Archive and Reactor Control.
+  - *Sunward Arm:* Spire Heights (clean towers and the Council Hall), Bright Mile (shop towers and the covered market
+    under lit gantries), Hollow Row (megablocks from floor to ceiling, and a park) and Greenway (fields and greenhouses).
+  - *Darkward Arm:* The Warrens (shacks, alleys and rotting slum stacks), Neon Gut (bars, neon and the black market),
+    Foundry Deck (machine halls and chimneys) and The Pit (the gladiator arena).
+  Each arm is one long hall (an avenue with tram rails down the middle, cross streets, blocks of towers) generated from a
+  seed the first time you go there.
 - **A more solid 3D space:** ceiling lamps cast pools of light with occlusion, so corners and wall bases sit in shadow
   and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
   fuel tanks, a tool cart, benches, a market stall, planters, barrels and a generator, all with collision.
@@ -70,7 +82,7 @@ open `index.html`.
   bobs with each step (with footstep sounds). The gun sways as you turn and kicks when fired.
   You start with the gun holstered: H/Q (or the DRAW button) draws it, which takes a moment. People react to a drawn
   weapon, and the Unvoted get nervous faster.
-- **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
+- **On-foot combat:** fights on the sand of the Pit.
   - *Shooting with weight:* a voxel pistol in your hand, lit by the room. Each shot has a layered crack and thump, a muzzle
     flash that lights the walls, a tracer, screen shake, a gun that kicks back, view recoil that climbs and mostly settles,
     and a casing that bounces on the floor. Bullets leave holes and sparks.
@@ -87,46 +99,40 @@ open `index.html`.
     aiming down the sights. Everyone has a walk cycle with a bob and a lean into their movement. Unvoted raise their
     pistols to aim, crouch behind cover, kick back when they fire, flinch from where a shot hit them and topple when
     they die. In third person you walk, aim, crouch and recoil the same way.
-  A log terminal there reveals who sabotaged the courier.
-- **Third-person flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
+- **Third-person flight (polygon 3D):** the skiff can be flown any time (sit in the pilot's seat aboard).
   A chase camera trails the ship, swings round as you turn and drops back as you speed up. The skiff banks into turns,
   and its engines leave an exhaust trail when you thrust. The HUD has an aiming reticle where your guns converge, plus
   radar, speed, shields and objective markers. V switches to the old cockpit view and back.
-  The scene has the station, traffic, huge ark ships in the distance, and a raider dogfight.
+  The scene has the Concord (with a solid hull), traffic and huge ark ships in the distance.
 - **Spacewalk:** a first-person EVA through a helmet visor, with thrusters on six axes, an O2 limit,
   a solid hull and drifting debris.
-- **Quests:** the story is built from quests written as data (a list of steps, each finished by something you do,
-  and named outcomes), so new storylines, side quests and places can be added without touching the engine. Today there
-  is the main quest (The Ration Accord, five endings) and six side quests: who silenced the courier, trouble in the south
-  bay, a seal for Dov, a name in the dark (the pilgrim), the lost amendment (Tomas) and Ona and Bek's bet, several with
-  more than one outcome. New quests, updates and completions pop up in the top right. The tracked quest drives the
-  objective line and a marker that points the way (also through your skiff's hatch when the goal is on the other side).
-  J opens the journal: the inventory now has PACK, QUESTS (track any active quest) and PLACES (what you've discovered)
-  pages, switched with A/D or LB/RB. A south maintenance pair of pillars was added from the Drift Builder.
-- **The ring and its districts:** Concord Spire sits in a ring of eight districts around the great shaft, each its own
-  60×60 map generated from a seed the first time you visit: Hollow Row (homes and tree plazas), Bright Mile (market),
-  The Warrens (slums), The Drum (stadium), Greenway (gardens), Foundry Deck (industry), Neon Gut (nightlife and the
-  black market) and Quiet Hall (temple and archive). Streets, blocks with rooms you can enter, plazas and a landmark,
-  with their own walls, floors, props and lamps. Windows on the tram platforms look down the shaft.
+- **Walk into the towers:** almost every building has a lit door. Towers, offices and shop towers have a lobby with a
+  concierge and a lift to every storey (up one, up five, the top, the middle); the floors have a corridor with
+  apartments on both sides, windows that look out over the city, bunks, tables and lockers. Bars, the Council Hall,
+  the temple, the archive, factories, greenhouses and shacks are one hall each, with the people who work there.
+- **People with routines:** residents keep hours. Day workers leave their apartments around half past seven, walk to
+  the lift and are gone until six; night workers go out in the evening; pensioners stay home. At night they sleep in
+  their bunks. Bars fill up after dark, offices empty at six, and the streets are busiest at rush hour and nearly empty
+  at night. Everyone can be talked to: where am I, rumours, what their day is like, and what their job offers.
+- **No story for now:** the old quests are gone so the city can come first. The journal's PLACES page fills up as you
+  discover the bay, the Core and the eight districts.
+- **Spine Line tram:** one tram line from the Loading Bay up through the Core and out along both arms, with a stop in
+  every district. Press E at a tram to pick a stop; the ride takes ten minutes of ship time (E skips it).
 - **Ring Line tram:** a tram platform north of the council chamber, and one in every district. Press E at the tram to
   pick a stop; the ride shows the shaft sliding past (E skips it) and takes 15 minutes of ship time.
-- **Crowds:** 20 to 50 people per district walk the streets, and chat as you pass; shopkeepers, bartenders, fixers,
-  gardeners, archivists and monks work in the rooms. Everyone can be talked to: where am I, rumours, and what their
-  job offers (patches and cells, a drink or a round for the room, a tomato, an offering at the shrine).
+- **Crowds:** over a hundred people per arm walk the avenue and the streets and chat as you pass, plus the dock workers
+  in the bay and the monks and engineers in the Core.
 - **Factions and reputation:** eight factions (Council, Guard, Salvage Union, Ark Meridian, the Unvoted, the Lantern
-  Syndicate, the Earthbound and the ring commons). Quest outcomes and favours (gifts, bets, rounds, offerings) change
-  how they see you; the journal's FACTIONS page shows where you stand. Liked factions greet you by name and charge less,
-  disliked ones charge more, and the Syndicate's fence on the Neon Gut platform won't deal with you below neutral.
-- **Day and night:** the ship's clock (shown under your credits) runs at a minute per second, starting at 08:00. From
-  19:00 the sun-line in the shaft dims and the districts go dark until 07:00. Day people go home at night, night people
-  fill the Neon Gut, and shops and the archive close.
-- **Shaftball in the Drum:** Ironside (orange) play the Gardeners (green) at every even hour for forty minutes. Watch
-  from the stands: five a side, a ball and two goals, the score in the corner and the crowd shouting goals. Fen the
-  bookie on the Drum's platform takes 20 cr on a winner and pays 40 (a draw returns your stake). Missed matches are
-  still played, and bets settle wherever you are.
-- **Fleet council intrigue:** recover the ballot core, then give it to the Speaker, expose them, take their bribe,
-  give it to the Ark delegate, or sell it to the Salvage Union.
-
+  Syndicate, the Earthbound and ordinary people). Favours (gifts, rounds, offerings, winning in the Pit) change how they
+  see you; the journal's FACTIONS page shows where you stand. Velvet the fence in the Neon Gut sells to friends of the
+  Syndicate, and Grandmother Ro in the Warrens takes food money.
+- **Day and night:** the ship's clock runs at a minute per second, starting at 08:00. From 19:00 the ceiling lights
+  dim and the arms go dark until 07:00, and more windows light up in the towers.
+- **The Pit:** a gladiator bout every hour on the hour, twenty minutes long. Two of eight fighters (Brakka the Wall,
+  Sister Nine, Iron Pell, Quick Ossa and more) circle and lunge on the sand while the crowd on the tiers roars. Fen the
+  bookie takes 20 cr on a fighter and pays 40; bouts you miss are still fought. Marshal Kade lets you fight on the sand
+  yourself against one, two or three fighters, for 50, 120 or 250 cr. Go down and the marshals drag you off; go down
+  anywhere else and you wake up in your skiff.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.

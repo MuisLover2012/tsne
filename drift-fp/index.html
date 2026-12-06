@@ -143,7 +143,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="title" style="pointer-events:auto">
  <div class="tlogo"><h1>THE LONG DRIFT</h1><div class="tsub">Year 412 of the Drift &middot; forty thousand ships &middot; one council</div></div>
  <div class="tmenu" id="tmenu">
-  <button class="tm" id="bStart">New drifter<span>Create your character and begin at Concord Spire</span></button>
+  <button class="tm" id="bStart">New drifter<span>Create your character and begin aboard the Concord</span></button>
   <button class="tm" id="bQuick">Quick start<span>A random drifter, straight into the station</span></button>
   <button class="tm" id="bFly">Cockpit<span>Fly the skiff around the colony</span></button>
   <button class="tm" id="bEva">Spacewalk<span>Drift out to the derelict courier</span></button>
@@ -152,7 +152,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
  </div>
  <div class="tpanel" id="tStory"><h2>THE LONG DRIFT</h2>
   <p class="small">Earth is ash, and there are no stars or planets nearby. Three billion people live on forty thousand ships, but only forty of those ships have a seat on the Fleet Council.</p>
-  <p class="small">The council votes on the Ration Accord in six hours, and a courier carrying eleven ships' ballots has gone dark.</p></div>
+  <p class="small">The Concord is the fleet's hub: a reactor ring with two great arms of city, a million people under ceilings fifty storeys high, and a loading bay where ten thousand ships dock at once. Your skiff is one of them.</p></div>
  <div class="tpanel" id="tCtrl"><h2>CONTROLS</h2>
   <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
   <div class="ctl" id="pctl">Xbox controller: press A to create your drifter, X to jump to the cockpit, Y to the spacewalk. In game: LS move · RS look · RT fire · LT aim · A interact · B crouch · X reload · Y draw/holster · RB dodge · LS click sprint · View for third person.</div>
@@ -381,7 +381,7 @@ function drawVox(m,cx,cy,fa,flash,oz,tilt){const X=m.X,Y=m.Y,VSc=m.s,LX1=X+1,LY1
  const ctY=INV*(-PY*(cx-CX)+PX*(cy-CY));if(ctY<.12)return null;
  // cheap reject before projecting anything: off screen, or entirely behind the walls
  {const r=Math.hypot(X,Y,m.Z)*VSc/2,sx=W/2*(1+INV*(DY*(cx-CX)-DX*(cy-CY))/ctY),hw=r*FV*1.5/ctY+2;
-  if(sx+hw<0||sx-hw>=W)return null;let vis=false;for(let x=Math.max(0,sx-hw|0),x1=Math.min(W,Math.ceil(sx+hw));x<x1;x++)if(ZB[x]>ctY-r-.6){vis=true;break;}if(!vis)return null;}
+  if(sx+hw<0||sx-hw>=W)return null;let vis=false;for(let x=Math.max(0,sx-hw|0),x1=Math.min(W,Math.ceil(sx+hw));x<x1;x++)if(ZBV[x]>ctY-r-.6){vis=true;break;}if(!vis)return null;}
  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
  const UL=m.used||usedOf(m);                                                    // only the lattice points some face uses
  for(let q=0;q<UL.length;q++){const i=UL[q],x=i%LX1,rr=(i/LX1)|0,y=rr%LY1,z=(rr/LY1)|0;
@@ -392,7 +392,7 @@ function drawVox(m,cx,cy,fa,flash,oz,tilt){const X=m.X,Y=m.Y,VSc=m.s,LX1=X+1,LY1
   const sx=W/2*(1+tX/tY),sy=HZ+(CHt-wz)*FV/tY;LSX[i]=sx;LSY[i]=sy;LIZ[i]=1/tY;
   if(sx<mnx)mnx=sx;if(sx>mxx)mxx=sx;if(sy<mny)mny=sy;if(sy>mxy)mxy=sy;}
  if(mxx<0||mnx>=W)return null;
- let seen=false;for(let x=Math.max(0,mnx|0);x<Math.min(W,Math.ceil(mxx));x++)if(ZB[x]>ctY-.6){seen=true;break;}
+ let seen=false;for(let x=Math.max(0,mnx|0);x<Math.min(W,Math.ceil(mxx));x++)if(ZBV[x]>ctY-.6){seen=true;break;}
  if(!seen)return null;
  const N=[ax,[-ax[0],-ax[1],-ax[2]],ay,[-ay[0],-ay[1],-ay[2]],az,[-az[0],-az[1],-az[2]]];
  const shadeN=N.map(n=>{const l=Math.hypot(n[0],n[1],n[2]),nz=n[2]/l,nx=Math.abs(n[0]/l);return nz>.5?-.15:nz<-.5?1.4:.1+nx*.55;});
@@ -469,6 +469,9 @@ const WV={
  ship:[wall(plates,{k:20,dirt:.6}),wall(conduit,{k:21,dirt:.6}),wall(vent,{k:22,dirt:.6}),wall(ribs,{k:23,dirt:.6}),wall(pipes,{k:24,dirt:.6})],
  south:[wall(pipes,{k:14,dirt:1.4}),wall(conduit,{k:15,dirt:1.4}),wall(cables,{k:16,dirt:1.4}),wall(vent,{k:17,dirt:1.4}),wall(plates,{k:18,dirt:1.4}),wall(hazard,{k:19,dirt:1.4})]};
 const WCACHE=[];let CUR=null;   // CUR: the level you're in (Concord Spire or a district)
+// tall levels: a level can dress each storey of a wall itself (tower facades, lit windows); otherwise the ground storey keeps its tile and the rest is plain wall
+function wallTall(t,mx,my,side,st,f,h){if(CUR.tallTex){const r=CUR.tallTex(t,mx,my,side,st,f,h);if(r)return r;}
+ return f===0&&t!=='#'?(WTEX[t]||WTEX['#']):wallTex(mx,my,side,st);}
 function wallTex(mx,my,side,st){if(mx<0||my<0||mx>=MW||my>=MH)return WV.south[4];
  if(CUR&&CUR.wover){const o=CUR.wover[my*MW+mx];if(o)return o;}
  const f=side*2+(st>0?1:0),k=(my*MW+mx)*4+f;let t=WCACHE[k];if(t)return t;
@@ -713,17 +716,17 @@ let flick=1;
 function updLight(){if(!LM)return;const f=(Math.sin(TIME*13)+Math.sin(TIME*7.7)+Math.sin(TIME*2.1)>1.9)?.25:1;if(f===flick&&LM[0]!==-9)return;flick=f;for(let i=0;i<LM.length;i++)LM[i]=LMS[i]+LMF[i]*f;LM[0]=LM[0]===-9?0:LM[0];}
 function lmAt(x,y){const i=x*LR|0,j=y*LR|0;return(i<0||j<0||i>=LMW||j>=LMH)?0:LM[j*LMW+i];}
 // how dark something is: distance fog minus the light falling on it
-function lightAt(x,y,dist){return .65+dist*.1-lmAt(x,y)*1.5+DARK;}
+function lightAt(x,y,dist){return .65+dist*(CUR&&CUR.fog||.1)-lmAt(x,y)*1.5+DARK;}
 let DUST=[];function makeDust(n){DUST=[];for(let i=0;i<n;i++){const l=LAMPS[i%LAMPS.length];DUST.push({x:l.x+(rnd()-.5)*2,y:l.y+(rnd()-.5)*2,z:.15+rnd()*.8,ph:rnd()*6,l});}}
 seed=77;makeDust(70);
-const onSkiff=()=>!!P&&CUR===LEVELS.spire&&P.y>=18;
+const onSkiff=()=>!!P&&!!CUR&&CUR.id==='skiff';
 function region(x,y){if(y>=18)return'Your skiff';if(y<=4&&x<=7)return'Hangar bay';if(y<=4&&x<=17)return'Observation walk';if(x>=17&&y<=7)return'Council chamber';if(x>=17&&y<=12)return'Tram platform';return'South maintenance';}
 
 // ===== state =====
 let S,P,MODE='title',DLG=null,HZ=90,DX=1,DY=0,PX=0,PY=.66,INV=1;
 // view camera (the player's eye, or the dialogue close-up)
 const EYE=.64;let CX=0,CY=0,CHt=EYE,FV=180,DT=0,DCT=0,TALKN=null,FDT=0,FOCUS=null;
-const ZB=new Float32Array(W);
+const ZB=new Float32Array(W),ZBV=new Float32Array(W),COLM=new Uint8Array(H);
 const keys={};let mdx=0,mdy=0,mouseDown=false;
 function newState(){return{name:'Drifter',origin:'courier',armed:false,mag:12,res:48,hp:6,maxHp:6,meds:1,shield:10,cr:50,o2:90,f:{},track:'accord',seen:{},clock:480,rep:{}};}
 // People keep their own schedules. att = when they pay attention to you:
@@ -824,162 +827,11 @@ Object.assign(PROP_M,{
  shack:model(30,24,30,k=>{k.box(0,29,0,23,0,22,3);k.paint(0,29,0,23,0,22,(x,y,z)=>((x>>3)+(z>>3))&1?2:3);k.box(-1,30,-1,24,23,24,14);
   k.box(10,18,23,23,0,16,0);k.box(22,26,23,23,10,15,20);}),
  tub:model(16,16,12,k=>{k.cyl(8,8,8,0,11,14);k.cyl(8,8,6.5,2,11,255);k.cyl(8,8,6.5,1,1,15);})});
-// --- the districts ---
-const DISTRICTS=[
- {id:'hollow',tag:'homes',n:'Hollow Row',kind:'res',fac:'commons',seed:11,d:'Stacked apartments for ten thousand families, plazas with real trees.'},
- {id:'bright',tag:'market',n:'Bright Mile',kind:'market',fac:'union',seed:12,d:'The ring\'s market: shopfronts, stalls and the covered hall.'},
- {id:'warrens',tag:'slums',n:'The Warrens',kind:'slum',fac:'unvoted',seed:13,d:'Shacks and alleys under the decks, where the Unvoted live.'},
- {id:'drum',tag:'stadium',n:'The Drum',kind:'stadium',fac:'commons',seed:14,d:'The stadium. Ironside and the Gardeners play shaftball here every two hours.'},
- {id:'green',tag:'gardens',n:'Greenway',kind:'garden',fac:'ark',seed:15,d:'The hydroponic gardens that feed the ring, under grow-lights.'},
- {id:'foundry',tag:'industry',n:'Foundry Deck',kind:'industry',fac:'union',seed:16,d:'Reactors, recyclers and the Salvage Union\'s machine halls.'},
- {id:'gut',tag:'nightlife, black market',n:'Neon Gut',kind:'night',fac:'syndicate',seed:17,d:'Bars, neon and the Lantern Syndicate\'s black market. Wakes up at night.'},
- {id:'hall',tag:'temple, archive',n:'Quiet Hall',kind:'temple',fac:'faith',seed:18,d:'The Earthbound temple and the fleet archive, quiet as a held breath.'}];
-const DKIND={
- res:{bw:7,bh:6,sw:3,room:['home','home','home','shop'],plaza:.25,crowd:28,street:'pave',walls:{street:[wall(facade(0),{k:140}),wall(facade(1),{k:141}),wall(facade(2),{k:142}),wall(facade(3),{k:143})],room:[wall(wains,{k:80}),wall(plates,{k:81})],plaza:[wall(facade(4),{k:144}),wall(facade(1),{k:141})]},props:['planter','bench','barrel','post'],lamp:.9,who:['Resident','Neighbour','Hab warden','Old man','Young mother']},
- market:{bw:8,bh:6,sw:4,room:['shop','shop','bar','shop'],plaza:.15,crowd:36,street:'pave',walls:{street:[wall(shopfront(0),{k:150,dirt:.5}),wall(shopfront(1),{k:151,dirt:.5}),wall(shopfront(2),{k:152,dirt:.5}),wall(shopfront(3),{k:153,dirt:.5}),wall(shopfront(4),{k:154,dirt:.5})],room:[wall(plates,{k:82}),wall(conduit,{k:83})],plaza:[wall(shopfront(2),{k:152,dirt:.5})],land:[wall(shopfront(1),{k:151,dirt:.5}),wall(shopfront(3),{k:153,dirt:.5})]},props:['vending','crate','barrel','bench','post'],lamp:1,who:['Shopper','Trader','Porter','Hawker']},
- slum:{bw:5,bh:4,sw:2,room:['shack','shack','den'],plaza:.1,crowd:24,street:'rust',holes:.25,walls:{street:[wall(rust(0),{k:84,dirt:1.6}),wall(rust(1),{k:85,dirt:1.6}),wall(rust(2),{k:86,dirt:1.6}),wall(pipes,{k:87,dirt:1.8})],room:[wall(rust(3),{k:88,dirt:1.6})],plaza:[wall(rust(4),{k:89,dirt:1.6})]},props:['barrel','crate','brazier','shack','spool'],lamp:.6,flick:.45,who:['Squatter','Unvoted','Scavenger','Kid runner']},
- stadium:{bw:8,bh:6,sw:4,room:['shop','bar'],plaza:.2,crowd:22,street:'pave',walls:{street:[wall(ribs,{k:90}),wall(shopfront(0),{k:150,dirt:.5}),wall(screen(3),{k:91})],room:[wall(plates,{k:92})],stands:[wall(crowd(0),{k:93}),wall(crowd(1),{k:94}),wall(crowd(2),{k:95})],concourse:[wall(ribs,{k:96}),wall(screen(4),{k:97}),wall(hazard,{k:98})]},props:['vending','bench','barrel','post'],lamp:1,who:['Fan','Fan','Ironside fan','Gardeners fan','Vendor']},
- garden:{bw:8,bh:6,sw:3,room:['shed','home'],plaza:.35,crowd:18,street:'grass',walls:{street:[wall(vines(0),{k:99}),wall(vines(1),{k:100}),wall(facade(2),{k:142})],room:[wall(plates,{k:101})],plaza:[wall(vines(2),{k:102})],land:[wall(vines(3),{k:103}),wall(vines(4),{k:104})]},props:['planter','tree','tub','bench','cart'],lamp:1.1,who:['Gardener','Picker','Ark agronomist','Beekeeper']},
- industry:{bw:7,bh:6,sw:3,room:['shop','shed','den'],plaza:.1,crowd:20,street:'rust',walls:{street:[wall(pipes,{k:105,dirt:1.4}),wall(hazard,{k:106,dirt:1.4}),wall(vent,{k:107,dirt:1.4}),wall(conduit,{k:108,dirt:1.4})],room:[wall(plates,{k:109,dirt:1.2})],land:[wall(pipes,{k:110,dirt:1.8}),wall(hazard,{k:111,dirt:1.8}),wall(cables,{k:112,dirt:1.8})]},props:['barrel','spool','crateM','tanks','cart','generator'],lamp:.8,flick:.3,who:['Union welder','Loader','Reactor tech','Foreman']},
- night:{bw:6,bh:5,sw:3,room:['bar','bar','den','shop'],plaza:.15,crowd:30,night:1,street:'neon',walls:{street:[wall(neon(0),{k:113}),wall(neon(1),{k:114}),wall(neon(2),{k:115}),wall(neon(3),{k:116}),wall(shopfront(3),{k:153,dirt:.5})],room:[wall(wains,{k:117}),wall(neon(1),{k:118})],plaza:[wall(neon(2),{k:119})],land:[wall(neon(0),{k:120}),wall(neon(3),{k:121})]},props:['barrel','brazier','vending','bench','crate'],lamp:.55,who:['Reveller','Bouncer','Hustler','Syndicate runner','Dancer']},
- temple:{bw:8,bh:6,sw:3,room:['archive','archive','shrine','home'],plaza:.25,crowd:16,street:'stone',walls:{street:[wall(stone(0),{k:122}),wall(stone(1),{k:123}),wall(banner,{k:124,trim:4})],room:[wall(shelves(0),{k:125}),wall(shelves(1),{k:126})],plaza:[wall(stone(2),{k:127})],land:[wall(stone(3),{k:128}),wall(banner,{k:129,trim:4}),wall(wains,{k:130,trim:4})]},props:['planter','brazier','bench','lectern'],lamp:.8,who:['Pilgrim','Archivist','Earthbound monk','Mourner']}};
-const ROOMN={home:['Apartment','Family quarters','Hab unit'],shop:['Repair shop','Noodle counter','Filter shop','Parts dealer','Tailor'],bar:['Bar','Tea house','Drinking hole'],shack:['Shack','Lean-to','Squat'],den:['Back room','Den','Store room'],shed:['Tool shed','Seed store'],archive:['Archive stacks','Record room'],shrine:['Shrine','Chapel']};
 // --- people: random looks, shared between several citizens so the voxel builds stay cheap ---
 const LOOKS=[];function citizenLook(i){if(!LOOKS[i]){const s0=seed;seed=900+i*13;const pk=a=>a[(rnd()*a.length)|0];
   const o={skin:pk([4,3,2,1]),hs:pk([0,1,1,2]),chin:pk(['pointed','round','square','strong']),style:pk(HAIRS)[0],hair:pk([0,1,2,3,4,12,13,9]),suit:pk([9,8,7,6,2,1,14,15,12,3,5,10]),acc:pk([4,11,5,3,12,2,10]),dark:pk([8,15,1,0,7,14]),coat:rnd()<.3,mouth:pk([1,2,3])};
   if(rnd()<.25)o.beard=o.hair;LOOKS[i]={look:o,vox:{idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')}};seed=s0;}return LOOKS[i];}
-// --- the generator ---
-function genDistrict(d){const rpk=a=>a[(rnd()*a.length)|0];const K=DKIND[d.kind];seed=d.seed*101;const Wd=60,Hd=60,sw=K.sw;
- const map=[];for(let y=0;y<Hd;y++)map.push(Array(Wd).fill('#'));
- const cat=Array(Wd*Hd).fill(''),rn=Array(Wd*Hd).fill(''),fl=[],cl=[],wover=[],props=[],lamps=[],npcs=[],nodes=[];
- const ok=(x,y)=>x>0&&y>0&&x<Wd-1&&y<Hd-1;
- const open=(x,y,c,name)=>{if(!ok(x,y))return;map[y][x]='.';cat[y*Wd+x]=c;rn[y*Wd+x]=name;};
- const rect=(x0,y0,x1,y1,c,name)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)open(x,y,c,name);};
- // the tram platform along the shaft side, with tall windows between pillars
- rect(1,1,Wd-2,3,'platform','Tram platform');for(let x=1;x<Wd-1;x++)map[0][x]=x%6===0?'X':'V';
- // the landmark claims the middle of the district
- const land=d.kind==='res'?null:{x0:14,y0:14,x1:45,y1:43};
- const inLand=(x,y)=>land&&x>=land.x0-1&&x<=land.x1+1&&y>=land.y0-1&&y<=land.y1+1;
- // streets: a grid; the first runs along the platform
- const hs=[],vs=[];for(let y=4;y+sw<Hd-1;y+=K.bh+sw)hs.push(y);for(let x=1;x+sw<Wd-1;x+=K.bw+sw)vs.push(x);
- for(const y of hs)for(let x=1;x<Wd-1;x++)for(let k=0;k<sw;k++)if(!inLand(x,y+k))open(x,y+k,'street','Streets');
- for(const x of vs)for(let y=4;y<Hd-1;y++)for(let k=0;k<sw;k++)if(!inLand(x+k,y))open(x+k,y,'street','Streets');
- // street junctions: the graph people walk along
- for(const y of hs)for(const x of vs){const cx=x+sw/2,cy=y+sw/2;if(!inLand(cx|0,cy|0)&&map[cy|0][cx|0]==='.')nodes.push({x:cx,y:cy,n:[]});}
- const nodeAt=(x,y)=>nodes.find(n=>Math.abs(n.x-x)<.1&&Math.abs(n.y-y)<.1);
- for(const a of nodes)for(const b of nodes){if(a===b)continue;const sameRow=Math.abs(a.y-b.y)<.1,sameCol=Math.abs(a.x-b.x)<.1;if(!sameRow&&!sameCol)continue;
-  // only neighbours along an open street
-  const between=nodes.some(c=>c!==a&&c!==b&&(sameRow?Math.abs(c.y-a.y)<.1&&(c.x-a.x)*(c.x-b.x)<0:Math.abs(c.x-a.x)<.1&&(c.y-a.y)*(c.y-b.y)<0));if(between)continue;
-  let clear=true;const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*2);for(let i=1;i<n;i++){const t=i/n;if(map[(a.y+(b.y-a.y)*t)|0][(a.x+(b.x-a.x)*t)|0]!=='.'){clear=false;break;}}
-  if(clear)a.n.push(b);}
- // blocks between the streets: buildings with a room inside, or small plazas
- const rooms=[];
- for(let i=0;i<hs.length;i++)for(let j=0;j<vs.length;j++){const x0=vs[j]+sw,y0=hs[i]+sw,x1=Math.min((vs[j+1]??Wd-1)-1,Wd-2),y1=Math.min((hs[i+1]??Hd-1)-1,Hd-2);
-  if(x1-x0<2||y1-y0<2)continue;let inside=false;for(let y=y0;y<=y1&&!inside;y++)for(let x=x0;x<=x1;x++)if(inLand(x,y)){inside=true;break;}if(inside)continue;
-  if(rnd()<K.plaza){rect(x0,y0,x1,y1,'plaza',d.kind==='garden'?'Orchard':d.kind==='slum'?'Yard':'Plaza');
-   lamps.push({x:(x0+x1+1)/2,y:(y0+y1+1)/2,r:4.5,i:K.lamp});
-   for(let k=0;k<3;k++){const m=rpk(K.props.filter(m=>m!=='post'));props.push({m,x:x0+.8+rnd()*(x1-x0-.6),y:y0+.8+rnd()*(y1-y0-.6),fa:(rnd()*4|0)*PI/2,free:1});}
-   if(d.kind==='res'||d.kind==='garden')props.push({m:'tree',x:(x0+x1+1)/2,y:(y0+y1+1)/2,fa:0,free:1});continue;}
-  if(x1-x0>=3&&y1-y0>=3&&rnd()<.75){const kind=rpk(K.room),nm=rpk(ROOMN[kind]);
-   rect(x0+1,y0+1,x1-1,y1-1,'room:'+kind,nm);rooms.push({kind,n:nm,x0:x0+1,y0:y0+1,x1:x1-1,y1:y1-1});
-   // a door onto the nearest street side
-   const sides=[[((x0+x1)/2)|0,y0,0,-1],[((x0+x1)/2)|0,y1,0,1],[x0,((y0+y1)/2)|0,-1,0],[x1,((y0+y1)/2)|0,1,0]].filter(([x,y,dx,dy])=>map[y+dy]&&map[y+dy][x+dx]==='.');
-   if(sides.length){const[x,y]=rpk(sides);map[y][x]='D';}else{rooms.pop();rect(x0+1,y0+1,x1-1,y1-1,'','');for(let y=y0+1;y<=y1-1;y++)for(let x=x0+1;x<=x1-1;x++)map[y][x]='#';}}
-  // slums: knock holes through the blocks into narrow alleys
-  if(K.holes)for(let k=0;k<3;k++)if(rnd()<K.holes){const x=x0+(rnd()*(x1-x0+1)|0),y=y0+(rnd()*(y1-y0+1)|0);if(map[y][x]==='#')open(x,y,'street','Alley');}}
- // the landmark
- const L=land;let field=null;
- if(L){const nm={market:'Covered market',slum:'The Soup Line',stadium:'The Drum',garden:'Greenhouse Nine',industry:'Machine hall',night:'The Pit',temple:'The Quiet Hall'}[d.kind];
-  if(d.kind==='stadium'){// concourse, stands, pitch-side walk and the field
-   rect(L.x0,L.y0,L.x1,L.y1,'concourse','Concourse');
-   for(let y=L.y0+2;y<=L.y1-2;y++)for(let x=L.x0+2;x<=L.x1-2;x++){map[y][x]='#';cat[y*Wd+x]='';}
-   rect(L.x0+5,L.y0+5,L.x1-5,L.y1-5,'pitchside','Pitch side');
-   field={x0:L.x0+7,y0:L.y0+7,x1:L.x1-7,y1:L.y1-7};rect(field.x0,field.y0,field.x1,field.y1,'field','The pitch');
-   const mx=((L.x0+L.x1)/2)|0,my=((L.y0+L.y1)/2)|0;
-   for(const[x,y,dx,dy]of[[mx,L.y0+2,0,1],[mx,L.y1-2,0,-1],[L.x0+2,my,1,0],[L.x1-2,my,-1,0]])for(let k=0;k<3;k++)open(x+dx*k+(dy?1:0),y+dy*k+(dx?1:0),'gate','Gate'),open(x+dx*k,y+dy*k,'gate','Gate');
-   for(let x=mx+3;x<=mx+8;x++)wover[(L.y0+4)*Wd+x]=1;              // the scoreboard over the north stand
-   props.push({m:'goal',x:field.x0+.3,y:(field.y0+field.y1+1)/2,fa:0,free:1},{m:'goal',x:field.x1+.7,y:(field.y0+field.y1+1)/2,fa:PI,free:1});
-   for(let x=L.x0+3;x<=L.x1-3;x+=6)lamps.push({x,y:L.y0+6,r:6,i:1.1},{x,y:L.y1-5,r:6,i:1.1});
-   for(let y=field.y0;y<=field.y1;y+=5)lamps.push({x:field.x0-1,y,r:5,i:.9},{x:field.x1+2,y,r:5,i:.9});}
-  else{rect(L.x0,L.y0,L.x1,L.y1,'land',nm);
-   const grid=(sx,sy,fn)=>{for(let y=L.y0+2;y<=L.y1-2;y+=sy)for(let x=L.x0+2;x<=L.x1-2;x+=sx)fn(x,y);};
-   if(d.kind==='temple'){grid(6,6,(x,y)=>{map[y][x]='X';});for(let y=L.y0+4;y<=L.y1-6;y+=3)for(let x=L.x0+9;x<=L.x1-9;x+=5)props.push({m:'bench',x:x+.5,y:y+.5,fa:-PI/2,free:1});
-    props.push({m:'lectern',x:(L.x0+L.x1+1)/2,y:L.y0+1.2,fa:PI/2,free:1});for(let x=L.x0+3;x<=L.x1-3;x+=7)props.push({m:'brazier',x:x+.5,y:L.y0+.6,fa:0,free:1});}
-   else if(d.kind==='market')grid(5,4,(x,y)=>{props.push({m:'stall',x:x+.5,y:y+.5,fa:PI/2,free:1});});
-   else if(d.kind==='garden'){for(let y=L.y0+2;y<=L.y1-2;y+=3)for(let x=L.x0+2;x<=L.x1-2;x+=2)props.push({m:x%4?'planter':'tree',x:x+.5,y:y+.5,fa:0,free:1});}
-   else if(d.kind==='industry'){grid(6,5,(x,y)=>{props.push({m:rpk(['generator','tanks','generator','spool']),x:x+.5,y:y+.5,fa:PI/2,free:1});});for(let y=L.y0+2;y<=L.y1-2;y+=10)for(let x=L.x0;x<=L.x1;x+=1)if(hsh(x,y,3)<.7)map[y][x]=map[y][x]==='.'&&x%5===0?'X':map[y][x];}
-   else if(d.kind==='night'){grid(7,6,(x,y)=>{props.push({m:rpk(['counter','bench','brazier']),x:x+.5,y:y+.5,fa:PI/2,free:1});});}
-   else if(d.kind==='slum'){grid(5,4,(x,y)=>{props.push({m:rpk(['shack','brazier','barrel','table','crate']),x:x+.5,y:y+.5,fa:(rnd()*4|0)*PI/2,free:1});});}
-   for(let y=L.y0+2;y<=L.y1;y+=6)for(let x=L.x0+2;x<=L.x1;x+=6)lamps.push({x:x+.5,y:y+.5,r:5.5,i:K.lamp*(d.kind==='garden'?1.2:1),fl:K.flick&&rnd()<K.flick?1:0});}
-  // walk the landmark's edge, and open gates where streets meet it
-  for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++)if((x===L.x0||x===L.x1||y===L.y0||y===L.y1)&&map[y][x]==='#')open(x,y,cat[y*Wd+x]||'land',nm);
-  for(let x=L.x0;x<=L.x1;x++)for(const[y,dy]of[[L.y0-1,-1],[L.y1+1,1]])if(map[y+dy]&&map[y+dy][x]==='.')open(x,y,'gate',nm);
-  for(let y=L.y0;y<=L.y1;y++)for(const[x,dx]of[[L.x0-1,-1],[L.x1+1,1]])if(map[y][x+dx]==='.')open(x,y,'gate',nm);
-  // the landmark's ring walk joins the junction graph at its four mid-gates
-  const ring=[[L.x0+.5,L.y0+.5],[(L.x0+L.x1+1)/2,L.y0+.5],[L.x1+.5,L.y0+.5],[L.x1+.5,(L.y0+L.y1+1)/2],[L.x1+.5,L.y1+.5],[(L.x0+L.x1+1)/2,L.y1+.5],[L.x0+.5,L.y1+.5],[L.x0+.5,(L.y0+L.y1+1)/2]].map(([x,y])=>({x,y,n:[]}));
-  ring.forEach((a,i)=>{a.n.push(ring[(i+1)%8],ring[(i+7)%8]);});nodes.push(...ring);}
- // street furniture against the building walls, facing the street
- const K2=K.props;
- for(let y=1;y<Hd-1;y++)for(let x=1;x<Wd-1;x++){const c=cat[y*Wd+x];if((c!=='street'&&c!=='platform')||hsh(x,y,d.seed)>.12)continue;
-  for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){if(map[y+dy][x+dx]!=='#'||(c==='platform'&&dy===-1))continue;
-   const m=rpk(K2),M=PROP_M[m],dep=M.Y*M.s;if(m==='post'&&c==='platform')continue;
-   props.push({m,x:x+.5+dx*(.5-dep/2-.04),y:y+.5+dy*(.5-dep/2-.04),fa:Math.atan2(-dy,-dx)});break;}}
- // lamps over the junctions and along the platform; flickering ones in the rougher districts
- for(const n of nodes)if(!land||!inLand(n.x|0,n.y|0))lamps.push({x:n.x,y:n.y,r:sw>=4?5:4.2,i:K.lamp,fl:K.flick&&rnd()<K.flick?1:0});
- for(let x=4;x<Wd-2;x+=8)lamps.push({x:x+.5,y:2.5,r:4.5,i:1});
- // rooms: furniture and someone who lives or works there
- for(const r of rooms){const cx=(r.x0+r.x1+1)/2,cy=(r.y0+r.y1+1)/2;lamps.push({x:cx,y:cy,r:3.6,i:K.lamp*.95,fl:d.kind==='slum'&&rnd()<.4?1:0});
-  const fill={home:['bunk','table','shelf','lockers'],shop:['counter','shelf','crate','vending'],bar:['counter','bench','bench','brazier'],shack:['barrel','crate','brazier'],den:['crateM','lockers','console'],shed:['cart','barrel','spool','shelf'],archive:['shelf','shelf','console','shelf'],shrine:['brazier','lectern','planter']}[r.kind];
-  const spots=[];for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]])if(map[y+dy][x+dx]==='#'&&!(map[y+dy*2]&&map[y+dy*2][x+dx*2]==='.'))spots.push([x,y,dx,dy]);
-  for(const m of fill){if(!spots.length)break;const[x,y,dx,dy]=spots.splice(rnd()*spots.length|0,1)[0],M=PROP_M[m],dep=M.Y*M.s;
-   props.push({m,x:x+.5+dx*(.5-dep/2-.04),y:y+.5+dy*(.5-dep/2-.04),fa:Math.atan2(-dy,-dx),room:r});}
-  const li=citizenLook(npcs.length%12+d.seed%5);npcs.push({id:d.id+'-r'+rooms.indexOf(r),cit:1,room:r,name:{home:'Resident',shop:'Shopkeeper',bar:'Bartender',shack:'Squatter',den:'Fixer',shed:'Gardener',archive:'Archivist',shrine:'Earthbound monk'}[r.kind]+', '+r.n.toLowerCase(),
-   x:cx,y:cy,fa:PI/2,att:'near',sp:.5,look:li.look,vox:li.vox,route:[{wait:8+rnd()*8,face:PI/2,pose:r.kind==='home'?'idle':'work'},{wait:6,face:(rnd()*4|0)*PI/2}],job:r.kind});}
- // keep props off the doorways and out of each other's way
- const doorNear=(p)=>{for(let y=(p.y|0)-1;y<=(p.y|0)+1;y++)for(let x=(p.x|0)-1;x<=(p.x|0)+1;x++)if(map[y]&&map[y][x]==='D')return true;return false;};
- const P2=[];for(const p of props){const M=PROP_M[p.m];if(!M)continue;const a=Math.abs(Math.sin(p.fa))>.7;p.mm=M;p.h=M.Z*M.s;p.hx=(a?M.X:M.Y)*M.s/2;p.hy=(a?M.Y:M.X)*M.s/2;
-  if(doorNear(p))continue;if(map[p.y|0][p.x|0]!=='.')continue;if(P2.some(q=>Math.abs(q.x-p.x)<q.hx+p.hx+.05&&Math.abs(q.y-p.y)<q.hy+p.hy+.05))continue;
-  if(nodes.some(n=>Math.hypot(n.x-p.x,n.y-p.y)<.9))continue;P2.push(p);}
- // the tram, parked at the platform
- P2.push(Object.assign({m:'tram',x:Wd/2,y:1.42,fa:PI/2},(()=>{const M=PROP_M.tram;return{mm:M,h:M.Z*M.s,hx:M.X*M.s/2,hy:M.Y*M.s/2};})()));
- // people walking the streets: a random walk along the junction graph, then back the way they came
- const crowd=Math.round(K.crowd);
- for(let i=0;i<crowd&&nodes.length>1;i++){let a=rpk(nodes);if(!a.n.length)continue;const path=[a];let prev=null;
-  for(let k=0;k<6+(rnd()*8|0);k++){const nx=a.n.filter(b=>b!==prev);const b=nx.length?rpk(nx):prev;if(!b)break;prev=a;a=b;path.push(a);}
-  const off=(rnd()-.5)*(sw>=3?1:.3),route=[];
-  for(const n of path.concat(path.slice(1,-1).reverse()))route.push({to:[n.x+off,n.y+off]}),rnd()<.18&&route.push({wait:3+rnd()*6,face:rnd()*6.28,say:null});
-  const li=citizenLook((i*7+d.seed)%14),p0=route[0].to;
-  npcs.push({id:d.id+'-c'+i,cit:1,name:rpk(K.who),x:p0[0],y:p0[1],fa:0,att:'busy',sp:.55+rnd()*.5,look:li.look,vox:li.vox,route:route.slice(1).concat([route[0]]),night:K.night?(rnd()<.5?1:0):rnd()<.55?-1:0});}
- for(const n of npcs){n.spr=n.vox.idle.por;n.pose='idle';n.si=0;n.t=rnd()*4;n.attnT=0;n.barkT=2+rnd()*10;n.phase=0;n.bub=null;}
- // floors and ceilings per cell
- for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=cat[y*Wd+x],h=hsh(x,y,60+d.seed);let F;
-  if(c==='field'&&field){const midx=((field.x0+field.x1+1)/2)|0;F=x===midx?DFL.lineV[0]:(y===field.y0||y===field.y1)?DFL.lineH[0]:(x===field.x0||x===field.x1)?DFL.lineV[0]:(((x>>1)&1)?DFL.pitchA[0]:DFL.pitchB[0]);}
-  else if(c.startsWith('room:')){const k=c.slice(5);F=(k==='home'||k==='bar'||k==='shrine')?DFL.wood[0]:k==='archive'?FLT[1][0]:k==='shack'?DFL.rust[0]:FLT[0][(h*4)|0];}
-  else if(c==='platform'||c==='concourse'||c==='gate'||c==='pitchside')F=FLT[0][(h*3)|0];
-  else if(c==='land')F=d.kind==='garden'?DFL.grass[(h*2)|0]:d.kind==='temple'?DFL.stone[0]:d.kind==='night'?DFL.neon[0]:d.kind==='industry'?DFL.rust[(h*2)|0]:FLT[0][(h*4)|0];
-  else{const pool=DFL[K.street];F=pool[(h*pool.length)|0];}
-  fl.push(F);
-  cl.push(c.startsWith('room:')?CEILS[(hsh(x,y,61)*CEILS.length)|0]:c==='land'&&d.kind==='garden'?DCEIL.grow:(c==='field'||c==='pitchside')?DCEIL.flood:c==='platform'?CEILS[1]:DCEIL.high);}
- for(const l of lamps)if(cat[(l.y|0)*Wd+(l.x|0)]&&!(cat[(l.y|0)*Wd+(l.x|0)]==='field'))cl[(l.y|0)*Wd+(l.x|0)]=CEIL_LAMP;
- // wall surfaces by what's on the viewer's side
- const pools={base:K.walls.street,platform:WV.walk,street:K.walls.street,plaza:K.walls.plaza||K.walls.street,gate:K.walls.land||K.walls.street,land:K.walls.land||K.walls.street,
-  concourse:K.walls.concourse||K.walls.street,pitchside:K.walls.stands||K.walls.street,field:K.walls.stands||K.walls.street};
- for(const r of Object.keys(ROOMN))pools['room:'+r]=K.walls.room;
- const SB=wall(scoreboard,{k:131});
- return{id:d.id,n:d.n,def:d,kind:d.kind,MW:Wd,MH:Hd,MAP:map,FLR:new Uint8Array(Wd*Hd),CFL:fl,CCL:cl,PROPS:P2,LAMPS:lamps,NPCS:npcs,
-  fcat:cat,rname:rn,pools,wover:wover.map(v=>v&&SB),field,nodes,rooms,tram:{x:Wd/2,y:2.6,a:PI/2},outdoor:1,
-  region:(x,y)=>rn[clamp(y|0,0,Hd-1)*Wd+clamp(x|0,0,Wd-1)]||d.n};}
-// ===== the Ring Line: a tram around the shaft, stopping at Concord Spire and every district =====
 let TRAM=null;
-const tramNear=()=>PROPS.find(p=>p.m==='tram'&&Math.abs(P.x-p.x)<p.hx+.7&&Math.abs(P.y-p.y)<p.hy+1.3);
-function openTram(){const here=CUR.id,stops=[{id:'spire',n:'Concord Spire',tag:'council, hangar, your skiff'}].concat(DISTRICTS);
- say({name:'Ring Line tram',spr:portraitTram},'The doors hiss open. A recorded voice: "Ring Line, all stops round the shaft. Mind the gap, and the drop."',
-  stops.filter(t=>t.id!==here).map(t=>({t:t.n+' · '+(t.tag||t.d),act:()=>{close();rideTram(t.id);}})).concat([bye('Stay here.')]));}
-function rideTram(id){MODE='tram';TRAM={to:id,t:0,skip:0};setPrompt(null);snd('door');$('zcap').style.display='block';
- $('zcap').textContent='RING LINE · NEXT STOP: '+(id==='spire'?'CONCORD SPIRE':DISTRICTS.find(d=>d.id===id).n.toUpperCase());}
-function updTram(dt){TRAM.t+=dt;if(keys.KeyE||keys.Space||keys.Enter)TRAM.skip=1;if(TRAM.t<3.6&&!(TRAM.skip&&TRAM.t>.4))return;
- const L=TRAM.to==='spire'?LEVELS.spire:districtLevel(TRAM.to);TRAM=null;$('zcap').style.display='none';
- useLevel(L);goWalk(L.tram.x,L.tram.y,L.tram.a);S.clock+=15;snd('door');toast(L.n+(L.def?'<br><small>'+L.def.d+'</small>':''),3.5);}
 // the ride: the far side of the shaft slides past the windows
 function renderTram(){const off=(TRAM?TRAM.t:0)*70,k=Math.min(1,(TRAM?TRAM.t:0)/.6);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const sx=((x*1.2+off)|0)%512,sy=clamp((y*.9+20)|0,0,179);FB[y*W+x]=SHAFT[sy*512+sx];}
@@ -989,179 +841,621 @@ function renderTram(){const off=(TRAM?TRAM.t:0)*70,k=Math.min(1,(TRAM?TRAM.t:0)/
  r(0,128,W,H,15);r(0,128,W,131,13);for(let x=10;x<W;x+=53){r(x,138,x+34,160,9);r(x,134,x+34,140,8);}   // seats
  if(k<1)for(let i=0;i<W*H;i++)if(((i*7)&15)>k*16)FB[i]=0;}
 const portraitTram=grid(["kkkkkkkkkkkk","k9999999999k","k9bbbbbbbb9k","k9bbbbbbbb9k","k9999999999k","k9444444449k","k9999999999k","k99kk99kk99k","kkkkkkkkkkkk","..k......k..","..kk....kk..","............"],{k:0,'9':9,b:11,'4':4});
-// ===== life on the ring: factions and reputation, the ship's day and night, street talk and shaftball in the Drum =====
+// ===== the Concord: the fleet's hub ship =====
+// A loading bay at the bottom with room for thousands of ships, the Core with its reactor ring in the middle, and two
+// great arms of city running out from it in different directions. Each arm is one long hall, its ceiling 48 storeys up,
+// filled with streets and towers; most towers you can walk into. Every place is generated from a seed the first time
+// you go there.
+// --- tower facades: one storey per texture, two windows each, lit or dark ---
+const TSTY={
+ grey:{b:15,b2:14,tr:13,gl:8,lit:[20,19,20,28]},
+ clean:{b:13,b2:14,tr:12,gl:9,lit:[28,27,26,20]},
+ rust:{b:15,b2:3,tr:14,gl:0,lit:[19,20,18]},
+ neon:{b:0,b2:1,tr:1,gl:0,lit:[17,27,18,20]},
+ slum:{b:14,b2:2,tr:3,gl:0,lit:[19,20]},
+ glass:{b:7,b2:6,tr:13,gl:6,lit:[21,22,21]},
+ stone:{b:13,b2:14,tr:12,gl:15,lit:[20,19]}};
+const facTex=(S,m,k)=>mk((x,y)=>{
+ if(y<=1)return[S.tr,y?-.1:.15];if(y===2)return[0,0];
+ for(let w=0;w<2;w++){const x0=w?18:4,x1=w?27:13;if(x<x0||x>x1||y<7||y>24)continue;
+  if(x===x0||x===x1||y===7||y===24)return[0,0];if(x===((x0+x1)>>1))return[S.b2,0];
+  if((m>>w)&1){const c=S.lit[(hsh(k,w,5)*S.lit.length)|0],blind=hsh(k,w,7)<.35?10+((hsh(k,w,6)*9)|0):0;return y<blind?[S.gl,.2]:[c,0];}
+  return[S.gl,(y-7)*.03+(x-x0<3&&y<13?-.3:.15)];}
+ if(y===25)return[S.tr,0];if(y===26)return[S.b2,.2];
+ return[S.b,(vnz(x/3,y/3,k,11)-.5)*.35+((x&15)===0?.15:0)+(S===TSTY.slum&&hsh(x>>2,y>>2,k)<.1?.3:0)];});
+const FAC={},CROWN={},ENT={},GRD={};
+for(const[n,S]of Object.entries(TSTY)){FAC[n]=[0,1,2,3].map(m=>[facTex(S,m,m*3+1),facTex(S,m,m*3+2)]);
+ CROWN[n]=mk((x,y)=>{if(y<=1)return[S.tr,0];if(y>=20&&y<=22)return[S.tr,-.1];if(y>22)return[S.b,.1+(y-22)*.05];
+  if(y>=4&&y<=5&&(x===15||x===16))return[18,0];return[S.b,(vnz(x/3,y/3,9,11)-.5)*.3];});
+ ENT[n]=mk((x,y)=>{if(y<=1)return[S.tr,0];
+  if(y>=3&&y<=6&&x>=6&&x<=25)return(y===3||y===6)?[S.tr,0]:[16+[4,11,12,3][(n.length)%4],0];               // the sign over the door
+  if(x>=8&&x<=23&&y>=9){if(x===8||x===23||y===9)return[S.tr,-.1];return y<12?[20,0]:[0,(y-12)*-.02];}     // the doorway, lit inside
+  return[S.b,(vnz(x/3,y/3,13,11)-.5)*.3];});
+ GRD[n]=[mk((x,y)=>{if(y<=1)return[S.tr,0];if(y>=5&&y<=28&&x>=2&&x<=29){if(x===2||x===29||y===5||(x&7)===2)return[S.tr,0];
+   return hsh(x>>3,y>>2,n.length)<.5?[S.lit[0],0]:[S.gl,.1];}return[S.b,.1];})];}
+GRD.grey.push(wall(shopfront(0),{k:141}),wall(shopfront(1),{k:142}));GRD.clean.push(wall(shopfront(2),{k:143}));
+GRD.neon=[wall(neon(0),{k:144}),wall(neon(1),{k:145}),wall(neon(2),{k:146}),wall(shopfront(3),{k:147})];
+GRD.slum=[wall(rust(0),{k:148,dirt:1.6}),wall(rust(1),{k:149,dirt:1.6})];GRD.rust=[wall(pipes,{k:150,dirt:1.4}),wall(hazard,{k:151,dirt:1.4}),wall(vent,{k:152})];
+GRD.stone=[wall(stone(0),{k:153}),wall(banner,{k:154,trim:4})];GRD.glass=[wall(vines(0),{k:155}),wall(vines(1),{k:156})];
+const HULLT=mk((x,y)=>{if((x&15)===0||(y&15)===0)return[0,0];if((x&15)===1||(y&15)===1)return[14,-.1];if(y%16===8&&(x&15)>3&&(x&15)<12)return[7,0];return[15,(vnz(x/4,y/4,21,8)-.5)*.4];});
+const COLT=mk((x,y)=>{if(x<=1||x>=30)return[0,0];if(x===2||x===29)return[14,0];return[(x>>2)&1?13:12,Math.abs(x-15.5)/15*.6-.2];});
+const RAILT=mk((x,y)=>{if(y<=2)return[12,-.1];if(y<=4)return[14,0];if((x&7)<2)return[14,.2];return[0,.4];});
+const BRIDGET=mk((x,y)=>{if(y<=3||y>=28)return[14,y<=3?-.1:.2];if(y===4||y===27)return[0,0];if((x&7)===0)return[15,0];return hsh(x>>3,y>>3,8)<.6?[y<9?28:27,0]:[9,.2];});
+const REACT=mk((x,y)=>{if((x&15)===0)return[15,0];if(y%8<2)return[28,0];return[(x+y*3)%7<2?26:27,0];});
+const TIER=[0,1,2].map(k=>wall(crowd(k),{k:157+k}));
+const MOUTHT=mk((x,y)=>hsh(x,y,88)<.012?[27,0]:[255,0]);
+const HICEIL=mk((x,y)=>{if((x&15)===0||(y&15)===0)return[0,0];const h=hsh(x,y,74);if(h<.035)return[[20,19,27,28][(h*114|0)%4],0];
+ if((y&15)===8&&(x&15)>2)return[14,.1];return[15,.3+(vnz(x/5,y/5,75,6)-.5)*.5];});
+// what fills the bay mouth: space crowded with waiting ships
+const BAYSKY=new Uint8Array(512*180);
+(function(){seed=58;for(let y=0;y<180;y++)for(let x=0;x<512;x++){const near=Math.max(0,1-Math.abs(y-84)/70);BAYSKY[y*512+x]=rnd()<.012?13:rnd()<near*near*.22?[4,11,12,3,13,10][(rnd()*6)|0]:0;}
+ for(let i=0;i<7;i++){const x0=rnd()*512|0,w=40+rnd()*90|0,y=40+rnd()*80|0,h=2+rnd()*5|0;for(let yy=y;yy<y+h;yy++)for(let x=x0;x<x0+w;x++)BAYSKY[yy*512+(x%512)]=(x+yy)%5?15:4;}})();
+// floors
+const RAILF=mk((x,y)=>{if(y===11||y===20)return[13,-.2];if(y===10||y===21)return[0,.2];if(y>=8&&y<=23&&(x&7)<2)return[15,.3];return[14,fbase(x,y,76)];});
+const SANDF=[mk((x,y)=>[3,(vnz(x/2,y/2,77,16)-.5)*.6+(hsh(x,y,78)<.05?.4:0)]),mk((x,y)=>[3,(vnz(x/3,y/3,79,11)-.5)*.7])];
+const PADF=['n','s','w','e'].map(d=>mk((x,y)=>{const e=d==='n'?y:d==='s'?31-y:d==='w'?x:31-x;if(e<5)return((x+y)>>2)&1?[4,0]:[0,.1];return[14,fbase(x,y,80)];}));
+// --- the hub's props: ships big and small, cargo ---
+const bigM=(X,Y,Z,s,fn)=>{const m=model(X,Y,Z,fn);m.s=s;return m;};
+Object.assign(PROP_M,{
+ freighter:bigM(56,22,18,1/7,k=>{k.bev(4,50,3,18,2,12,15,2);k.paint(4,50,3,18,11,12,14);k.box(50,55,6,15,3,9,14);k.box(51,55,7,14,7,8,26);
+  k.box(8,20,5,16,13,17,14);k.box(10,18,5,5,14,15,20);k.box(10,18,16,16,14,15,20);k.cylX(7,7,3,0,4,14);k.cylX(15,7,3,0,4,14);k.box(0,0,5,9,5,9,19);k.box(0,0,13,17,5,9,19);
+  k.paint(4,50,3,3,6,7,2);k.paint(4,50,18,18,6,7,2);for(const x of[10,40])for(const y of[4,16])k.box(x,x+1,y,y+1,0,2,0);k.box(30,30,3,3,11,11,18);k.box(30,30,18,18,11,11,22);}),
+ hauler:bigM(40,30,20,1/6,k=>{k.bev(4,36,2,27,3,15,14,2);for(let i=0;i<3;i++)k.box(6+i*10,14+i*10,4,25,16,19,[3,9,6][i]);k.box(36,39,10,19,6,12,15);k.box(39,39,12,17,9,11,27);
+  k.box(0,3,6,11,6,11,15);k.box(0,3,18,23,6,11,15);k.box(0,0,7,10,7,10,19);k.box(0,0,19,22,7,10,19);for(const x of[8,30])for(const y of[4,24])k.box(x,x+1,y,y+1,0,3,0);}),
+ lander:bigM(30,18,12,1/8,k=>{k.bev(3,26,3,14,2,8,13,2);k.box(26,29,6,11,3,6,13);k.box(28,29,7,10,5,6,26);k.box(10,18,0,17,4,5,14);k.box(0,2,5,12,3,7,15);k.box(0,0,6,11,4,6,19);k.paint(3,26,3,14,8,8,2);}),
+ skiffx:bigM(36,40,14,1/8,k=>{k.bev(6,30,13,26,3,10,14,2);k.box(30,35,15,24,4,8,13);k.box(20,27,15,24,10,12,26);k.box(10,22,0,39,5,6,15);k.box(10,22,0,1,5,7,2);k.box(10,22,38,39,5,7,2);
+  k.box(2,14,8,12,3,8,15);k.box(2,14,27,31,3,8,15);k.box(2,2,9,11,4,7,19);k.box(2,2,28,30,4,7,19);k.box(8,14,19,20,10,13,15);k.box(16,24,26,28,0,3,14);k.paint(6,30,13,26,3,3,4);}),
+ cont:bigM(32,14,28,1/10,k=>{for(let j=0;j<2;j++){const c=[3,9,2,6,14][(j*3+1)%5];k.box(0,31,0,13,j*14,j*14+13,c);for(let x=1;x<31;x+=3)k.paint(x,x,0,0,j*14+1,j*14+12,15),k.paint(x,x,13,13,j*14+1,j*14+12,15);k.paint(0,31,0,13,j*14+13,j*14+13,15);}}),
+ cont2:bigM(32,14,14,1/10,k=>{k.box(0,31,0,13,0,13,7);for(let x=1;x<31;x+=3)k.paint(x,x,0,13,1,12,15);k.paint(0,31,0,13,13,13,15);})});
+const SHIPS=['freighter','hauler','lander','lander','hauler'];
+// --- where things are ---
+const ZK={
+ upper:{st:'stone',bw:[9,12],h:[28,48],sty:['clean','clean','grey'],crowd:30,plaza:.1,props:['planter','bench','post'],who:['Clerk','Aide','Delegate','Guard','Courier'],lamp:1,
+  names:['Meridian Tower','Concord Exchange','Delegates\' Residence','Ministry of Air','Ministry of Water','Orun Building','The Ledger','Halvard House','Speaker\'s Row']},
+ market:{st:'pave',bw:[7,10],h:[14,38],sty:['grey','clean','grey'],crowd:46,plaza:.08,props:['stall','vending','crate','barrel','bench'],who:['Shopper','Trader','Porter','Hawker'],lamp:.95,
+  names:['Mile Tower','Traders\' Block','Bazaar House','Union Stores','The Arcade','Bright Tower']},
+ res:{st:'pave',bw:[9,12],h:[32,48],sty:['grey','grey','rust'],crowd:40,plaza:.14,props:['bench','planter','barrel','post'],who:['Resident','Parent','Kid','Commuter','Pensioner'],lamp:.9,names:null},
+ garden:{st:'grass',bw:[6,9],h:[3,5],sty:['glass'],crowd:22,plaza:.35,props:['planter','tree','cart','barrel'],who:['Gardener','Picker','Ark worker'],lamp:1.1,names:['Greenhouse']},
+ slum:{st:'rust',bw:[7,10],h:[1,3],sty:['slum'],crowd:40,plaza:0,props:['barrel','brazier','crate'],who:['Squatter','Scavenger','Kid','Unvoted'],lamp:.7,flick:.4,names:['Stack']},
+ night:{st:'neon',bw:[6,9],h:[12,34],sty:['neon'],crowd:40,night:1,plaza:.05,props:['barrel','brazier','vending','bench','crate'],who:['Reveller','Bouncer','Hustler','Syndicate runner','Dancer'],lamp:.6,
+  names:['The Lantern','Blue Hour','Neon Rose','Velvet Room','The Drip','Hotel Halcyon','Club Zero']},
+ industry:{st:'rust',bw:[8,12],h:[6,12],sty:['rust','grey'],crowd:24,plaza:0,props:['tanks','generator','spool','crate','barrel'],who:['Machinist','Welder','Hauler','Union steward'],lamp:.85,flick:.2,
+  names:['Recycler','Smelter','Pump hall','Water works','Air plant','Press shop']},
+ arena:{st:'stone',bw:[8,11],h:[16,40],sty:['grey','rust'],crowd:30,plaza:.05,props:['brazier','barrel','vending','bench'],who:['Fight fan','Bookie\'s runner','Gladiator','Drunk'],lamp:.9,
+  names:['Barracks','Fighters\' Hostel','The Bloodhouse']}};
+const ARMS={
+ sun:{n:'Sunward Arm',seed:31,zones:[
+  {id:'heights',n:'Spire Heights',kind:'upper',fac:'council',tag:'council, the rich',d:'The upper city: clean towers, the Council Hall and the people who run the fleet.'},
+  {id:'bright',n:'Bright Mile',kind:'market',fac:'union',tag:'shops, the covered market',d:'Shops stacked forty floors high, and the covered market with its thousand stalls.'},
+  {id:'hollow',n:'Hollow Row',kind:'res',fac:'commons',tag:'homes, megablocks',d:'Megablocks from floor to ceiling: homes for half a million people.'},
+  {id:'green',n:'Greenway',kind:'garden',fac:'ark',tag:'fields, greenhouses',d:'Fields and greenhouses under the grow-lights. Ark Meridian feeds the ship from here.'}]},
+ dark:{n:'Darkward Arm',seed:47,zones:[
+  {id:'warrens',n:'The Warrens',kind:'slum',fac:'unvoted',tag:'slums',d:'Shacks and alleys around the rotting slum stacks. The Unvoted live here.'},
+  {id:'gut',n:'Neon Gut',kind:'night',fac:'syndicate',tag:'nightlife, black market',d:'Bars, neon and the Lantern Syndicate\'s black market. It wakes up at night.'},
+  {id:'foundry',n:'Foundry Deck',kind:'industry',fac:'union',tag:'industry',d:'Machine halls and chimneys. The Salvage Union keeps the ship running from here.'},
+  {id:'pit',n:'The Pit',kind:'arena',fac:'commons',tag:'the gladiator arena',d:'The arena. Gladiators fight here for money, glory and the roar of the crowd.'}]}};
+const ZBAY={id:'bay',n:'Loading Bay',kind:'bay',fac:'guard',tag:'docks, your skiff',d:'The great loading bay at the bottom of the Concord: room for thousands of ships, and yours among them.'};
+const ZCORE={id:'core',n:'The Core',kind:'core',fac:'faith',tag:'reactor, temple, archive',d:'The reactor ring at the heart of the Concord, with the Earthbound temple and the fleet archive.'};
+const STOPS=[{...ZBAY,lvl:'bay'},{...ZCORE,lvl:'core'}].concat(...Object.entries(ARMS).map(([a,A])=>A.zones.map(z=>({...z,lvl:a,arm:A.n}))));
+const ZONEDEF=Object.fromEntries(STOPS.map(s=>[s.id,s]));
+// --- shared generator pieces ---
+function lvlBase(Wd,Hd,CE){const N=Wd*Hd,map=[];for(let y=0;y<Hd;y++)map.push(Array(Wd).fill('#'));
+ const G={Wd,Hd,CE,map,hgt:new Uint8Array(N).fill(CE),brg:new Uint8Array(N),bix:new Int16Array(N).fill(-1),cat:Array(N).fill(''),rn:Array(N).fill(''),
+  props:[],lamps:[],npcs:[],blds:[],stops:{},vox:[],nodes:[]};
+ G.open=(x,y,c,name)=>{if(x<1||y<1||x>=Wd-1||y>=Hd-1)return;const i=y*Wd+x;map[y][x]='.';G.cat[i]=c;G.rn[i]=name||'';G.bix[i]=-1;G.hgt[i]=0;};
+ G.rect=(x0,y0,x1,y1,c,name)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)G.open(x,y,c,name);};
+ G.solid=(x,y,h,b,t)=>{const i=y*Wd+x;map[y][x]=t||'#';G.cat[i]='';G.hgt[i]=h;G.bix[i]=b;};
+ G.isOpen=(x,y)=>x>=0&&y>=0&&x<Wd&&y<Hd&&map[y][x]==='.';
+ // a building: solid cells of one height, and a way in on a side facing open ground (the avenue if it can)
+ G.bld=(x0,y0,x1,y1,o)=>{const b=Object.assign({id:G.blds.length,x0,y0,x1,y1},o);G.blds.push(b);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)G.solid(x,y,b.h,b.id);
+  if(b.enter===false)return b;
+  const c=[],ix=x1-x0>=2?1:0,iy=y1-y0>=2?1:0;for(let x=x0+ix;x<=x1-ix;x++)c.push([x,y0,0,-1],[x,y1,0,1]);for(let y=y0+iy;y<=y1-iy;y++)c.push([x0,y,-1,0],[x1,y,1,0]);
+  const ok=c.filter(([x,y,dx,dy])=>G.isOpen(x+dx,y+dy)),av=ok.filter(([x,y,dx,dy])=>G.cat[(y+dy)*Wd+x+dx]==='avenue'||G.cat[(y+dy)*Wd+x+dx]==='plaza');
+  const pool=av.length?av:ok;if(pool.length){const e=pool[(rnd()*pool.length)|0];map[e[1]][e[0]]='E';b.ent={x:e[0],y:e[1],dx:e[2],dy:e[3]};}
+  return b;};
+ // props against walls, facing out, on a share of the open cells of the given categories
+ G.wallProps=(cats,share,list,sd)=>{for(let y=1;y<Hd-1;y++)for(let x=1;x<Wd-1;x++){const c=G.cat[y*Wd+x];if(!cats.includes(c)||hsh(x,y,sd)>share)continue;
+  for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){if(map[y+dy][x+dx]!=='#')continue;const m=list(x,y),M=PROP_M[m],dep=M.Y*M.s;
+   G.props.push({m,x:x+.5+dx*(.5-dep/2-.04),y:y+.5+dy*(.5-dep/2-.04),fa:Math.atan2(-dy,-dx)});break;}}};
+ // the graph people walk: crossings of the given lanes, joined along clear lines
+ G.graph=(xs,ys)=>{const N=G.nodes;for(const y of ys)for(const x of xs)if(G.isOpen(x|0,y|0))N.push({x,y,n:[]});
+  const clear=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*2);for(let i=1;i<n;i++){const t=i/n;if(!G.isOpen((a.x+(b.x-a.x)*t)|0,(a.y+(b.y-a.y)*t)|0))return false;}return true;};
+  for(const a of N){let best={};for(const b of N){if(a===b)continue;const dx=b.x-a.x,dy=b.y-a.y;let k=null;
+   if(Math.abs(dy)<.1)k=dx>0?'e':'w';else if(Math.abs(dx)<.1)k=dy>0?'s':'n';if(!k)continue;const d=Math.abs(dx)+Math.abs(dy);if(!best[k]||d<best[k].d)best[k]={b,d};}
+   for(const k in best)if(clear(a,best[k].b))a.n.push(best[k].b);}};
+ // people walking the graph: out and back along a random path
+ G.walkers=(n,idp,where,who,sp)=>{const N=G.nodes.filter(where);for(let i=0;i<n&&N.length;i++){let a=N[(rnd()*N.length)|0];if(!a.n.length)continue;const path=[a];let prev=null;
+  for(let k=0;k<6+(rnd()*10|0);k++){const nx=a.n.filter(b=>b!==prev);const b=nx.length?nx[(rnd()*nx.length)|0]:prev;if(!b)break;prev=a;a=b;path.push(a);}
+  const off=(rnd()-.5)*1.2,route=[];for(const q of path.concat(path.slice(1,-1).reverse())){route.push({to:[q.x+off,q.y+off]});if(rnd()<.12)route.push({wait:3+rnd()*6,face:rnd()*6.28});}
+  const w=who(a),li=citizenLook((i*7+idp.length*3)%24),p0=route[0].to;
+  G.npcs.push({id:idp+i,cit:1,name:w.n,zone:w.z,x:p0[0],y:p0[1],fa:0,att:'busy',sp:sp||.55+rnd()*.5,look:li.look,vox:li.vox,route:route.slice(1).concat([route[0]]),night:w.night});}};
+ G.tram=(id,x,y,fa,ax,ay,aa)=>{const M=PROP_M.tram;G.props.push({m:'tram',x,y,fa,stop:id,keep:1});G.stops[id]={x:ax,y:ay,a:aa};};
+ G.finish=(o)=>{const{Wd,Hd,map}=G;
+  for(const p of G.props){const M=PROP_M[p.m];const a=Math.abs(Math.sin(p.fa))>.7;p.mm=M;p.h=M.Z*M.s;p.hx=(a?M.X:M.Y)*M.s/2;p.hy=(a?M.Y:M.X)*M.s/2;}
+  const P2=[];for(const p of G.props){if(!p.mm)continue;
+   if(!p.keep){if(!G.isOpen(p.x|0,p.y|0))continue;let bad=false;for(let y=(p.y|0)-1;y<=(p.y|0)+1&&!bad;y++)for(let x=(p.x|0)-1;x<=(p.x|0)+1;x++)if(map[y]&&(map[y][x]==='E'||map[y][x]==='D'))bad=true;if(bad)continue;
+    if(P2.some(q=>Math.abs(q.x-p.x)<q.hx+p.hx+.05&&Math.abs(q.y-p.y)<q.hy+p.hy+.05))continue;if(G.nodes.some(n=>Math.hypot(n.x-p.x,n.y-p.y)<.9))continue;}
+   P2.push(p);}
+  for(const n of G.npcs){n.spr=n.vox.idle.por;n.pose='idle';n.si=0;n.t=rnd()*4;n.attnT=0;n.barkT=2+rnd()*10;n.phase=0;n.bub=null;}
+  const rn=G.rn,bix=G.bix,blds=G.blds,CE=G.CE;
+  return Object.assign({MW:Wd,MH:Hd,MAP:map,FLR:new Uint8Array(Wd*Hd),PROPS:P2,LAMPS:G.lamps,NPCS:G.npcs,HGT:G.hgt,BRG:G.brg,ceil:CE,fog:.035,hiceil:HICEIL,
+   fcat:G.cat,bix,blds,stops:G.stops,nodes:G.nodes,vox:G.vox,outdoor:1,
+   tallTex:(t,mx,my,side,st,f,h)=>{if(t==='=')return BRIDGET;if(t==='X')return f===0&&h<=1?RAILT:COLT;if(t==='M')return MOUTHT;
+    const b=bix[my*Wd+mx];if(b===-2)return TIER[(mx*7+my*3)%3];if(b===-3)return REACT;if(b<0)return HULLT;const B=blds[b];
+    if(t==='E'&&f===0)return ENT[B.sty];if(f===0)return GRD[B.sty][(mx*3+my*5+side)%GRD[B.sty].length];if(f===h-1&&h>2&&h<CE)return CROWN[B.sty];
+    const P=S&&isNight()?.5:.24,r1=hsh(mx*2+side,my*64+f,B.id+1),r2=hsh(mx*2+side,my*64+f,B.id+501);return FAC[B.sty][(r1<P?1:0)|(r2<P?2:0)][f&1];},
+   region:(x,y)=>{const i=clamp(y|0,0,Hd-1)*Wd+clamp(x|0,0,Wd-1),z=o.zoneAt(x,y);return z.n+(rn[i]?' · '+rn[i]:'');}},o);};
+ return G;}
+// --- an arm of the city: an avenue down its length, cross streets, blocks of towers and each district's landmark ---
+function genArm(aid){const A=ARMS[aid],ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[(rnd()*a.length)|0];seed=A.seed*131;
+ const ZW=44,G=lvlBase(2+ZW*4+2,72,48),{Wd,Hd,CE,map}=G;
+ const zoneOf=x=>A.zones[clamp(((x-2)/ZW)|0,0,3)];
+ G.rect(1,32,Wd-2,39,'avenue','The Avenue');G.rect(1,15,Wd-2,17,'street','Streets');G.rect(1,54,Wd-2,56,'street','Streets');
+ const vs=[];for(let z=0;z<4;z++){const K=ZK[A.zones[z].kind];let x=2+z*ZW;while(x<2+(z+1)*ZW-5){vs.push(x);x+=3+ri(K.bw[0],K.bw[1]);}}vs.push(Wd-5);
+ for(const x of vs)G.rect(x,1,x+2,Hd-2,'street','Streets');
+ // each district's landmark claims part of it
+ const lm=[];A.zones.forEach((Z,z)=>{const x0=2+z*ZW;const L={upper:{x0:x0+9,y0:18,x1:x0+34,y1:31,t:'council'},market:{x0:x0+6,y0:40,x1:x0+37,y1:70,t:'market'},
+  res:{x0:x0+10,y0:18,x1:x0+31,y1:31,t:'park'},garden:{x0:x0+4,y0:40,x1:x0+39,y1:70,t:'fields'},night:{x0:x0+8,y0:18,x1:x0+33,y1:31,t:'gut'},
+  industry:{x0:x0+6,y0:40,x1:x0+37,y1:70,t:'hall'},arena:{x0:x0+5,y0:40,x1:x0+38,y1:70,t:'arena'}}[Z.kind];if(L){L.Z=Z;lm.push(L);}});
+ const inL=(x,y)=>lm.some(L=>x>=L.x0&&x<=L.x1&&y>=L.y0&&y<=L.y1);
+ // blocks between the streets
+ const bands=[[1,14],[18,31],[40,53],[57,70]];let resN=0;
+ for(const[y0,y1]of bands)for(let j=0;j+1<vs.length;j++){const x0=vs[j]+3,x1=vs[j+1]-1;if(x1<x0)continue;
+  const Z=zoneOf((x0+x1)>>1),K=ZK[Z.kind],fit=(a,b,c,d)=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)if(inL(x,y))return false;return true;};
+  if(!fit(x0,y0,x1,y1)){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(!inL(x,y))G.solid(x,y,ri(8,20),-1);continue;}
+  const nm=()=>K.names?rpk(K.names)+(K.names.length<3?' '+ri(2,40):''):'Block '+String.fromCharCode(65+(resN%26))+'-'+(10+(resN++)*7%89);
+  if(rnd()<K.plaza){G.rect(x0,y0,x1,y1,'plaza',Z.kind==='garden'?'Orchard':'Plaza');G.lamps.push({x:(x0+x1+1)/2,y:(y0+y1+1)/2,r:5,i:K.lamp});
+   G.props.push({m:'tree',x:(x0+x1+1)/2,y:(y0+y1+1)/2,fa:0,keep:1});for(let k=0;k<3;k++)G.props.push({m:rpk(['bench','planter','tub']),x:x0+1+rnd()*(x1-x0-1),y:y0+1+rnd()*(y1-y0-1),fa:(rnd()*4|0)*PI/2});continue;}
+  if(Z.kind==='slum'){   // shacks in lots with alleys between, or a rotting stack
+   if(rnd()<.3){G.bld(x0,y0,x1,y1,{h:ri(22,48),sty:'rust',kind:'tower',name:'Stack '+ri(3,60),zone:Z.id});continue;}
+   G.rect(x0,y0,x1,y1,'alley','Alleys');for(let y=y0;y+1<=y1;y+=3)for(let x=x0;x+1<=x1;x+=3){if(rnd()<.2){G.props.push({m:rpk(['brazier','barrel','crate']),x:x+1,y:y+1,fa:0});continue;}
+    G.bld(x,y,Math.min(x+1,x1),Math.min(y+1,y1),{h:ri(1,3),sty:'slum',kind:'shack',name:rpk(['Shack','Lean-to','Squat']),zone:Z.id});}continue;}
+  if(Z.kind==='garden'){G.bld(x0,y0,x1,y1,{h:ri(3,5),sty:'glass',kind:'greenhouse',name:'Greenhouse '+ri(2,90),zone:Z.id});continue;}
+  if(Z.kind==='industry'){const b=G.bld(x0,y0,x1,y1,{h:ri(6,12),sty:rpk(K.sty),kind:'factory',name:rpk(K.names)+' '+ri(2,9),zone:Z.id});
+   if(rnd()<.6){const cx=x0+1+((rnd()*(x1-x0-2))|0),cy=y0+1+((rnd()*(y1-y0-2))|0);G.hgt[cy*Wd+cx]=CE;}continue;}
+  // towers: one per block, or two side by side at different heights
+  const kind=Z.kind==='upper'?rpk(['office','office','tower']):Z.kind==='night'?rpk(['bar','bar','tower']):Z.kind==='market'?'shops':'tower';
+  if(x1-x0>=9&&rnd()<.45){const m=x0+4+((rnd()*(x1-x0-8))|0);
+   G.bld(x0,y0,m,y1,{h:ri(K.h[0],K.h[1]),sty:rpk(K.sty),kind,name:nm(),zone:Z.id});G.bld(m+1,y0,x1,y1,{h:ri(K.h[0],K.h[1]),sty:rpk(K.sty),kind,name:nm(),zone:Z.id});}
+  else G.bld(x0,y0,x1,y1,{h:rnd()<.35?CE:ri(K.h[0],K.h[1]),sty:rpk(K.sty),kind,name:nm(),zone:Z.id});}
+ // the landmarks
+ let arena=null;
+ for(const L of lm){const Z=L.Z,K=ZK[Z.kind];G.rect(L.x0,L.y0,L.x1,L.y1,'plaza',L.t);
+  const cx=(L.x0+L.x1+1)/2,cy=(L.y0+L.y1+1)/2;
+  if(L.t==='council'){for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++)G.rn[y*Wd+x]='Council steps';
+   G.bld(L.x0+2,L.y0,L.x1-2,L.y1-5,{h:12,sty:'stone',kind:'council',name:'Council Hall',zone:Z.id});
+   for(let x=L.x0+3;x<=L.x1-3;x+=3)G.solid(x,L.y1-3,12,-1,'X');for(let x=L.x0+3;x<=L.x1-3;x+=6)G.lamps.push({x:x+.5,y:L.y1-.5,r:5,i:1.1});
+   G.props.push({m:'lectern',x:cx,y:L.y1-1.2,fa:PI/2});}
+  else if(L.t==='market'){for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++)G.rn[y*Wd+x]='Covered market';
+   for(let y=L.y0+2;y<=L.y1-2;y+=4)for(let x=L.x0+2;x<=L.x1-2;x+=4)G.props.push({m:'stall',x:x+.5,y:y+.5,fa:PI/2,keep:1});
+   for(let y=L.y0+3;y<=L.y1;y+=6)for(let x=L.x0+3;x<=L.x1;x+=6)G.lamps.push({x:x+.5,y:y+.5,r:5.5,i:1});
+   for(let x=L.x0;x<=L.x1;x+=1)for(const y of[L.y0+9,L.y0+21])if(x%8<5)G.brg[y*Wd+x]=14;}           // gantries hung with lights over the stalls
+  else if(L.t==='park'||L.t==='fields'){const nm=L.t==='park'?'Hollow Park':'The fields';for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++){G.rn[y*Wd+x]=nm;G.cat[y*Wd+x]=L.t;}
+   if(L.t==='park'){for(let y=L.y0+2;y<=L.y1-2;y+=4)for(let x=L.x0+2;x<=L.x1-2;x+=4)G.props.push({m:(x+y)%3?'tree':'bench',x:x+.5+rnd()*.4,y:y+.5,fa:0,keep:1});G.props.push({m:'tub',x:cx,y:cy,fa:0,keep:1});}
+   else{for(let y=L.y0+2;y<=L.y1-2;y+=3)for(let x=L.x0+2;x<=L.x1-2;x+=2)if(x%12)G.props.push({m:x%6?'planter':'tree',x:x+.5,y:y+.5,fa:0,keep:1});
+    G.bld(L.x0+14,L.y0+12,L.x0+21,L.y0+18,{h:5,sty:'glass',kind:'greenhouse',name:'Greenhouse Nine',zone:Z.id});}
+   for(let y=L.y0+3;y<=L.y1;y+=7)for(let x=L.x0+3;x<=L.x1;x+=7)G.lamps.push({x:x+.5,y:y+.5,r:6,i:1.1});}
+  else if(L.t==='gut'){for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++)G.rn[y*Wd+x]='The Gut';
+   for(let y=L.y0+2;y<=L.y1-2;y+=4)for(let x=L.x0+2;x<=L.x1-2;x+=5)G.props.push({m:rpk(['counter','bench','brazier','stall']),x:x+.5,y:y+.5,fa:PI/2,keep:1});
+   for(let y=L.y0+3;y<=L.y1;y+=6)for(let x=L.x0+3;x<=L.x1;x+=6)G.lamps.push({x:x+.5,y:y+.5,r:5,i:.7,fl:rnd()<.3?1:0});
+   G.bld(L.x0+9,L.y0,L.x1-9,L.y0+3,{h:16,sty:'neon',kind:'bar',name:'The Lantern Club',zone:Z.id});}
+  else if(L.t==='hall'){G.bld(L.x0+2,L.y0+2,L.x1-2,L.y1-2,{h:16,sty:'rust',kind:'factory',name:'The Machine Hall',zone:Z.id});
+   for(const[x,y]of[[L.x0+3,L.y0+3],[L.x1-3,L.y0+3],[L.x0+3,L.y1-3],[L.x1-3,L.y1-3]])G.hgt[y*Wd+x]=CE;
+   for(let x=L.x0;x<=L.x1;x+=6)G.lamps.push({x:x+.5,y:L.y0+.5,r:4.5,i:.9});}
+  else if(L.t==='arena'){   // the amphitheatre: the sand, a barrier with four gates, a ringside walk, tiers of seats and the outer wall
+   const bA=G.blds.length;G.blds.push({id:bA,h:9,sty:'stone',kind:'arena',name:'The Pit',zone:Z.id,x0:L.x0,y0:L.y0,x1:L.x1,y1:L.y1});
+   arena={cx,cy,r:8.6,seats:[],gates:[]};
+   for(let y=L.y0;y<=L.y1;y++)for(let x=L.x0;x<=L.x1;x++){const dx=x+.5-cx,dy=y+.5-cy,d=Math.hypot(dx,dy),axis=Math.abs(dx)<1.6||Math.abs(dy)<1.6;
+    if(d<9)G.open(x,y,'pit','The sand');else if(d<9.9){if(axis){G.open(x,y,'pit','Arena gate');arena.gates.push([x+.5,y+.5]);}else G.solid(x,y,1,-1,'X');}
+    else if(d<12)G.open(x,y,'ringside','Ringside');
+    else if(d<17){if(axis)G.open(x,y,'gate','Arena tunnel');else{const h=1+((d-12)|0);G.solid(x,y,h,-2);arena.seats.push({x:x+.5,y:y+.5,z:h,fa:Math.atan2(-dy,-dx)});}}
+    else if(axis)G.open(x,y,'gate','Arena tunnel');else G.solid(x,y,9,bA);}
+   for(let k=0;k<12;k++){const a=k/12*PI*2;G.lamps.push({x:cx+Math.cos(a)*10.8,y:cy+Math.sin(a)*10.8,r:6,i:1.2});}
+   G.lamps.push({x:cx,y:cy,r:9,i:1.1});}}
+ // tram rails down the middle of the avenue and a stop in every district
+ A.zones.forEach((Z,z)=>{const x=2+z*ZW+22;G.tram(Z.id,x,35.55,PI/2,x-3.5,37.6,0);for(const dx of[-4,4])G.props.push({m:'bench',x:x+dx,y:38.4,fa:-PI/2});
+  G.lamps.push({x:x-2,y:36,r:5,i:1.2},{x:x+2,y:36,r:5,i:1.2});});
+ // skyways: bridges between towers over the streets and the avenue
+ for(let j=0;j<vs.length;j++){const x=vs[j];for(const[y0,y1]of bands){const y=ri(y0+2,y1-2),a=G.bix[y*Wd+x-1],b=G.bix[y*Wd+x+3];if(a<0||b<0)continue;const ha=G.blds[a].h,hb=G.blds[b].h;
+   if(Math.min(ha,hb)<14||rnd()>.5)continue;const z0=ri(8,Math.min(ha,hb)-3);for(let k=0;k<3;k++)if(G.isOpen(x+k,y))G.brg[y*Wd+x+k]=z0;}}
+ for(let x=4;x<Wd-4;x+=ri(5,14)){const a=G.bix[31*Wd+x],b=G.bix[40*Wd+x];if(a<0||b<0)continue;const h=Math.min(G.blds[a].h,G.blds[b].h);if(h<20||rnd()>.4)continue;
+  const z0=ri(14,h-4);for(let y=32;y<=39;y++)G.brg[y*Wd+x]=z0;}
+ // lamps along the avenue and the streets
+ for(let x=4;x<Wd-3;x+=6)G.lamps.push({x:x+.5,y:32.6,r:5.5,i:ZK[zoneOf(x).kind].lamp},{x:x+.5,y:39.4,r:5.5,i:ZK[zoneOf(x).kind].lamp});
+ // the walking graph and the crowds
+ const xs=vs.map(x=>x+1.5),ys=[2.5,16.5,33.5,38.5,55.5,69.5];G.graph(xs,ys);
+ for(const n of G.nodes)if(n.y!==33.5&&n.y!==38.5){const K=ZK[zoneOf(n.x).kind];G.lamps.push({x:n.x,y:n.y,r:4.5,i:K.lamp,fl:K.flick&&rnd()<K.flick?1:0});}
+ if(arena){const a=arena,ring=[];for(let k=0;k<8;k++){const t=k/8*PI*2;ring.push({x:a.cx+Math.cos(t)*11,y:a.cy+Math.sin(t)*11,n:[]});}
+  ring.forEach((p,i)=>p.n.push(ring[(i+1)%8],ring[(i+7)%8]));const top=ring[6];const up=G.nodes.filter(n=>Math.abs(n.y-38.5)<.1).sort((p,q)=>Math.abs(p.x-a.cx)-Math.abs(q.x-a.cx))[0];
+  if(up){const mid={x:a.cx,y:38.5,n:[]};mid.n.push(top,up);top.n.push(mid);up.n.push(mid);G.nodes.push(mid);}G.nodes.push(...ring);}
+ A.zones.forEach((Z,z)=>{const K=ZK[Z.kind];G.walkers(K.crowd,aid+'-'+Z.id+'-',n=>n.x>=2+z*ZW&&n.x<2+(z+1)*ZW,()=>({n:rpk(K.who),z:Z.id,night:K.night?(rnd()<.6?1:0):rnd()<.5?-1:0}));});
+ // street furniture
+ G.wallProps(['avenue','street','alley'],.07,(x)=>rpk(ZK[zoneOf(x).kind].props),aid.length+5);
+ // floors
+ const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[y*Wd+x],h=hsh(x,y,60),K=ZK[zoneOf(x).kind];let F;
+  if(c==='avenue')F=(y===35||y===36)?RAILF:DFL.pave[(h*2)|0];else if(c==='pit')F=SANDF[(h*2)|0];else if(c==='park'||c==='fields')F=DFL.grass[(h*2)|0];
+  else if(c==='ringside'||c==='gate')F=DFL.stone[0];else if(c==='plaza')F=K.st==='grass'?DFL.grass[0]:K.st==='neon'?DFL.neon[0]:K.st==='rust'?DFL.rust[1]:DFL.stone[0];
+  else{const p=DFL[K.st];F=p[(h*p.length)|0];}fl.push(F);}
+ return G.finish({id:aid,n:A.n,kind:'arm',CFL:fl,CCL:fl,arena,zoneAt:x=>zoneOf(x),def:null});}
+// --- the loading bay: docking pads in rows under a ceiling forty storeys up, open to space along one side ---
+function genBay(){const ri=(a,b)=>a+((rnd()*(b-a+1))|0),rpk=a=>a[(rnd()*a.length)|0];seed=4242;
+ const G=lvlBase(112,64,40),{Wd,Hd,CE,map}=G;
+ G.rect(1,2,Wd-2,Hd-2,'deck','Docking deck');
+ for(let x=1;x<Wd-1;x++)G.solid(x,1,CE,-1,x%12===6?'X':'M');
+ const pads=[];for(let r=0;r<3;r++)for(let c=0;c<9;c++){const x0=4+c*12,y0=6+r*13;pads.push({x0,y0,x1:x0+6,y1:y0+6,n:'Pad '+(r*9+c+11)});}
+ pads.push({x0:6,y0:46,x1:12,y1:52,n:'Pad 7 · your skiff',mine:1});
+ for(const p of pads){for(let y=p.y0;y<=p.y1;y++)for(let x=p.x0;x<=p.x1;x++){G.cat[y*Wd+x]=y===p.y0?'padn':y===p.y1?'pads':x===p.x0?'padw':x===p.x1?'pade':'pad';G.rn[y*Wd+x]=p.n;}
+  const cx=(p.x0+p.x1+1)/2,cy=(p.y0+p.y1+1)/2;for(const[dx,dy]of[[-3.3,-3.3],[3.3,-3.3],[-3.3,3.3],[3.3,3.3]])G.lamps.push({x:cx+dx,y:cy+dy,r:5,i:1.2});G.lamps.push({x:cx,y:cy,r:6,i:1});
+  if(p.mine)G.props.push({m:'skiffx',x:cx,y:cy,fa:PI/2,keep:1});else if(rnd()<.82)G.props.push({m:rpk(SHIPS),x:cx,y:cy,fa:rpk([0,PI/2,PI,-PI/2]),keep:1});}
+ // gantry pillars between the pads, walkways strung between them high up
+ for(let r=0;r<3;r++)for(let c=0;c<=9;c++){const x=c*12+1,y=9+r*13;if(x<1||x>Wd-3)continue;G.solid(x,y,CE,-1,'X');G.solid(x+1,y,CE,-1,'X');}
+ for(let r=0;r<3;r++){const y=9+r*13;for(let x=2;x<Wd-2;x++)if(G.isOpen(x,y))G.brg[y*Wd+x]=18+r*4;}
+ // cargo along the walls and between the pads
+ for(let k=0;k<26;k++){const x=ri(3,Wd-4),y=ri(44,52);if(x<16)continue;G.props.push({m:rpk(['cont','cont','cont2','crate','stack']),x:x+.5,y:y+.5,fa:rpk([0,PI/2])});}
+ // the Spine Line terminal along the back wall
+ G.bld(26,Hd-3,85,Hd-2,{h:10,sty:'clean',kind:'office',name:'Spine Line terminal',enter:false});
+ G.rect(26,55,85,Hd-4,'terminal','Spine Line terminal');G.tram('bay',56,Hd-4.5,PI/2,52.5,Hd-6.3,-PI/2);
+ for(const x of[40,72])G.props.push({m:'console',x:x+.5,y:57.4,fa:PI/2},{m:'lockers',x:x+2.5,y:57.4,fa:PI/2});
+ for(let x=28;x<=84;x+=7)G.lamps.push({x:x+.5,y:58.5,r:5,i:1.1});
+ for(let x=6;x<Wd-6;x+=10)G.lamps.push({x:x+.5,y:3.5,r:6,i:.8});
+ // ships coming and going through the mouth, high over the pads
+ for(let k=0;k<9;k++){const m=PROP_M[rpk(['lander','lander','hauler','freighter'])];G.vox.push({m,x:6+k*12+rnd()*4,y:rnd()*40,z:8+rnd()*20,fa:0,dir:rnd()<.5?1:-1,sp:2+rnd()*3,y0:-8,y1:30+rnd()*12});}
+ const xs=[];for(let c=0;c<=9;c++)xs.push(c*12+2.5);const ys=[4,16,29,42,54];G.graph(xs.filter(x=>x<Wd-2),ys);
+ G.walkers(46,'bay-',()=>true,()=>({n:rpk(['Dock worker','Pilot','Customs officer','Traveller','Cargo hand','Guard']),z:'bay',night:0}));
+ G.wallProps(['terminal'],.05,()=>rpk(['bench','vending','planter']),9);
+ const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[y*Wd+x],h=hsh(x,y,61);
+  fl.push(c==='padn'?PADF[0]:c==='pads'?PADF[1]:c==='padw'?PADF[2]:c==='pade'?PADF[3]:c==='terminal'?DFL.stone[0]:FLT[0][(h*4)|0]);}
+ const L=G.finish({id:'bay',n:'Loading Bay',kind:'bay',CFL:fl,CCL:fl,skyp:BAYSKY,zoneAt:()=>ZBAY,def:null,skiff:{x:9.5,y:49.5,ex:14.6,ey:49.5,ea:0},
+  tick:dt=>{for(const v of L.vox){v.y+=v.dir*v.sp*dt;if(v.y>v.y1){v.y=v.y1;v.dir=-1;}if(v.y<v.y0){v.y=v.y0;v.dir=1;}v.fa=v.dir>0?0:PI;}}});
+ return L;}
+// --- the Core: the reactor column in a round hall, rings of walkway around it, the temple and the archive ---
+function genCore(){const rpk=a=>a[(rnd()*a.length)|0];seed=777;
+ const G=lvlBase(72,72,36),{Wd,Hd,CE}=G,cx=36,cy=36;
+ for(let y=1;y<Hd-1;y++)for(let x=1;x<Wd-1;x++){const d=Math.hypot(x+.5-cx,y+.5-cy);
+  if(d<6.4)G.solid(x,y,CE,-3);else if(d<9)G.open(x,y,'walk','Reactor walk');else if(d<9.7&&!(Math.abs(x+.5-cx)<1.5||Math.abs(y+.5-cy)<1.5))G.solid(x,y,1,-1,'X');
+  else if(d<31)G.open(x,y,'hall','Core hall');}
+ G.bld(28,6,44,11,{h:14,sty:'stone',kind:'temple',name:'The Quiet Hall',zone:'core'});
+ G.bld(5,30,10,42,{h:12,sty:'stone',kind:'archive',name:'The Fleet Archive',zone:'core'});
+ G.bld(61,30,66,42,{h:18,sty:'grey',kind:'office',name:'Reactor Control',zone:'core'});
+ for(let k=0;k<8;k++){const a=k/8*PI*2+PI/8,x=(cx+Math.cos(a)*16)|0,y=(cy+Math.sin(a)*16)|0;G.solid(x,y,CE,-1,'X');}
+ for(let y=1;y<Hd-1;y++)for(let x=1;x<Wd-1;x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(!G.isOpen(x,y))continue;if(d>=12&&d<13)G.brg[y*Wd+x]=10;if(d>=19&&d<20)G.brg[y*Wd+x]=20;}
+ G.rect(28,58,44,64,'station','Spine Line station');G.tram('core',36,63.2,PI/2,33,61.3,-PI/2);
+ for(let k=0;k<12;k++){const a=k/12*PI*2;G.lamps.push({x:cx+Math.cos(a)*7.7,y:cy+Math.sin(a)*7.7,r:4,i:1.3},{x:cx+Math.cos(a)*22,y:cy+Math.sin(a)*22,r:6,i:.9});}
+ const xs=[],ys=[];for(let v=5.5;v<70;v+=6){xs.push(v);ys.push(v);}G.graph(xs,ys);
+ G.walkers(30,'core-',()=>true,()=>({n:rpk(['Engineer','Earthbound monk','Pilgrim','Archivist','Traveller','Guard']),z:'core',night:0}),.45);
+ const fl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=G.cat[y*Wd+x],h=hsh(x,y,62);fl.push(c==='walk'?FLT[1][0]:c==='station'?DFL.stone[0]:(Math.hypot(x+.5-cx,y+.5-cy)|0)%6===0?DFL.stone[0]:FLT[0][(h*4)|0]);}
+ return G.finish({id:'core',n:'The Core',kind:'core',CFL:fl,CCL:fl,zoneAt:()=>ZCORE,def:null});}
+// --- your skiff: the old spire map, cut down to just the ship ---
+function genSkiff(){const L0=LEVELS.spire;const map=L0.MAP.map((r,y)=>y<18?Array.from(r).map(()=>'#'):Array.from(r));
+ return{id:'skiff',n:'Your skiff',kind:'skiff',MW:L0.MW,MH:L0.MH,MAP:map,FLR:L0.FLR,CFL:L0.CFL,CCL:L0.CCL,PROPS:L0.PROPS.filter(p=>p.y>=18),LAMPS:L0.LAMPS.filter(l=>l.y>=17.5),NPCS:[],region:()=>'Your skiff'};}
+// build a place the first time you go there: map, light and dust
+function getLevel(id){if(LEVELS[id])return LEVELS[id];
+ const L=id==='skiff'?genSkiff():id==='bay'?genBay():id==='core'?genCore():ARMS[id]?genArm(id):genInside(id);
+ const keep={MW,MH,MAP,FLR,CFL,CCL,DOORS,PROPS,LAMPS,LMW,LMH,LMS,LMF,LM,DUST,NPCS,region};
+ ({MW,MH,MAP,PROPS,LAMPS}=L);DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};L.DOORS=DOORS;
+ bakeLight();Object.assign(L,{LMW,LMH,LMS,LMF,LM});seed=id.length*31+7;makeDust(L.kind==='arm'?260:L.kind==='skiff'?40:120);L.DUST=DUST;
+ ({MW,MH,MAP,FLR,CFL,CCL,DOORS,PROPS,LAMPS,LMW,LMH,LMS,LMF,LM,DUST,NPCS,region}=keep);
+ // interiors are cheap to rebuild: keep only the last few
+ if(id.startsWith('in:')){const ins=Object.keys(LEVELS).filter(k=>k.startsWith('in:')&&LEVELS[k]!==CUR);while(ins.length>8)delete LEVELS[ins.shift()];}
+ return LEVELS[id]=L;}
+// --- the Spine Line: one tram line from the bay through the Core and out along both arms ---
+const tramNear=()=>PROPS.find(p=>p.m==='tram'&&Math.abs(P.x-p.x)<p.hx+2.6&&Math.abs(P.y-p.y)<p.hy+2.4);
+function openTram(){const t=tramNear(),here=t&&t.stop;
+ say({name:'Spine Line',spr:portraitTram},'The Spine Line runs from the Loading Bay up through the Core and out along both arms. Where to?',
+  STOPS.filter(s=>s.id!==here).map(s=>({t:(s.arm?s.arm.split(' ')[0]+' · ':'')+s.n+' · '+s.tag,act:()=>{close();rideTram(s.id);}})).concat([bye('Stay here.')]));}
+function rideTram(id){const s=ZONEDEF[id];MODE='tram';TRAM={to:s,t:0,skip:0,dur:s.lvl===CUR.id?2:3.6};setPrompt(null);snd('door');$('zcap').style.display='block';
+ $('zcap').textContent='SPINE LINE · NEXT STOP: '+s.n.toUpperCase();}
+function updTram(dt){TRAM.t+=dt;if(keys.KeyE||keys.Space||keys.Enter)TRAM.skip=1;if(TRAM.t<TRAM.dur&&!(TRAM.skip&&TRAM.t>.4))return;
+ const s=TRAM.to,L=getLevel(s.lvl),p=L.stops[s.id];TRAM=null;$('zcap').style.display='none';
+ useLevel(L);goWalk(p.x,p.y,p.a);S.clock+=s.lvl===CUR.id?4:10;snd('door');toast(s.n+'<br><small>'+s.d+'</small>',3.5);}
+// ===== inside the buildings =====
+// Every building in the arms can be entered. Towers, offices and shop towers have a lobby and a floor for every storey,
+// joined by a lift; the rest are one hall (a bar, the council, a temple, a factory, a greenhouse, a shack). The people
+// inside keep hours: residents go to work in the morning and come home at night, sleep in their bunks, and some work
+// nights instead.
+// what you see from a window: the towers across the street, lit floor by floor
+const CITYSKY=new Uint8Array(512*180);
+(function(){seed=59;for(let i=0;i<512*180;i++)CITYSKY[i]=0;
+ for(let y=0;y<30;y++)for(let x=0;x<512;x++)if(hsh(x>>1,y,3)<.04)CITYSKY[y*512+x]=hsh(x,y,4)<.5?4:13;                 // the ceiling's lights far above
+ for(let layer=0;layer<2;layer++)for(let x=0;x<512;){const w=10+(rnd()*26|0),top=(layer?40:20)+(rnd()*50|0),far=layer===0;
+  for(let xx=x;xx<x+w&&xx<512;xx++)for(let y=top;y<180;y++){const lx=xx-x,ly=y-top;let c=far?15:14;
+   if(lx>0&&lx<w-1&&ly%4===2&&lx%3!==0)c=hsh(xx>>1,(y>>2)+layer*99,7)<(far?.25:.35)?[4,3,11,12][hsh(xx,y,8)*4|0]:0;CITYSKY[y*512+xx]=c;}
+  x+=w+(rnd()*6|0);}
+ for(let x=0;x<512;x++)for(let y=150;y<180;y++)if(hsh(x,y,9)<.08)CITYSKY[y*512+x]=[4,3,2][hsh(x,y,10)*3|0];})();   // the street far below
+// a street door, and the lift doors with their floor light
+WTEX.E=wall((x,y)=>{if(x>=6&&x<=25&&y>=6){if(x===6||x===25||y===6)return[13,0];if(x===15||x===16)return[0,0];return[9,(y-6)*.02+(x<16?.1:-.05)];}if(y>=3&&y<=4&&x>=10&&x<=21)return[20,0];return[14,.1];},{k:170});
+WTEX.L=wall((x,y)=>{if(y>=3&&y<=5&&x>=12&&x<=19)return[(x===15||x===16)?27:0,0];if(x>=7&&x<=24&&y>=8){if(x===7||x===24||y===8)return[12,0];if(x===15||x===16)return[0,0];return[13,(x<16?x-7:24-x)*.04];}return[15,.1];},{k:171});
+const IPOOL={corr:WV.walk,lift:WV.walk,apt:[wall(wains,{k:172}),wall(plates,{k:173}),wall(conduit,{k:174})],lobby:[wall(stone(1),{k:175}),wall(banner,{k:176,trim:4})],office:[wall(plates,{k:177}),wall(screen(1),{k:178})],
+ bar:[wall(neon(1),{k:179}),wall(wains,{k:180}),wall(neon(3),{k:181})],council:WV.council,temple:[wall(stone(2),{k:182}),wall(banner,{k:183,trim:4})],archive:[wall(shelves(0),{k:184}),wall(shelves(1),{k:185})],
+ factory:[wall(pipes,{k:186,dirt:1.4}),wall(hazard,{k:187}),wall(vent,{k:188})],green:[wall(vines(2),{k:189}),wall(vines(3),{k:190})],shack:[wall(rust(2),{k:191,dirt:1.6}),wall(rust(4),{k:192,dirt:1.6})]};
+const RESN=['Mara','Teo','Ilse','Rho','Benno','Asha','Kito','Wen','Pell','Juno','Oskar','Lina','Dace','Nell','Vash','Tamsin','Edo','Fern','Ruu','Sabine'];
+function genInside(id){const[,lv,bs,fs]=id.split(':'),OUT=getLevel(lv),B=OUT.blds[+bs],f=+fs,rpk=a=>a[(rnd()*a.length)|0],ri=(a,b)=>a+((rnd()*(b-a+1))|0);
+ seed=(+bs*97+f*13+lv.length*7919+1)|0;
+ const multi=['tower','office','shops'].includes(B.kind),top=multi?Math.max(2,B.h):1;
+ const Wd=28,Hd=24,map=[];for(let y=0;y<Hd;y++)map.push(Array(Wd).fill('#'));
+ const cat=Array(Wd*Hd).fill(''),rn=Array(Wd*Hd).fill(''),props=[],lamps=[],npcs=[];
+ const R=(x0,y0,x1,y1,c,name)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){map[y][x]='.';cat[y*Wd+x]=c;rn[y*Wd+x]=name;}};
+ const put=(m,x,y,fa,o)=>props.push(Object.assign({m,x,y,fa},o));
+ // furniture against a room's walls
+ const furnish=(x0,y0,x1,y1,list)=>{const spots=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){const t=map[y+dy][x+dx];if(t==='#'||t==='W')spots.push([x,y,dx,dy]);}
+  const out=[];for(const m of list){if(!spots.length)break;const[x,y,dx,dy]=spots.splice(rnd()*spots.length|0,1)[0],M=PROP_M[m],dep=M.Y/32;
+   const p={m,x:x+.5+dx*(.5-dep/2-.04),y:y+.5+dy*(.5-dep/2-.04),fa:Math.atan2(-dy,-dx)};props.push(p);out.push(p);}return out;};
+ const person=(o)=>{const li=citizenLook((npcs.length*5+(+bs)*3+f)%24);const n=Object.assign({id:id+'#'+npcs.length,cit:1,fa:PI/2,att:'near',sp:.5,look:li.look,vox:li.vox},o);
+  if(!n.route)n.route=[{wait:6+rnd()*8,face:rnd()*6.28,pose:o.pose||'idle'},{wait:5,face:rnd()*6.28}];npcs.push(n);return n;};
+ const rname=(job)=>rpk(RESN)+', '+job;
+ let exit=null,lift=null,label=B.name;
+ if(multi&&f>0&&B.kind!=='office'){   // a residential floor: a corridor down the middle, apartments either side, the lift at the west end
+  label=B.name+' · floor '+f;R(1,10,26,13,'corr','Corridor');R(1,10,2,13,'lift','Lift hall');map[11][0]=map[12][0]='L';lift={x:1.6,y:12,a:0};
+  for(let x=4;x<=24;x+=6)lamps.push({x:x+.5,y:11.5,r:3.4,i:.8,fl:B.sty==='rust'&&rnd()<.3?1:0});put('planter',3.3,10.45,PI/2);put('vending',25.2,13.6,-PI/2);
+  const apts=[];for(const[y0,y1,dy]of[[1,8,-1],[15,22,1]])for(const[x0,x1]of[[1,6],[8,13],[15,20],[22,26]]){const nm='Apartment '+f+String.fromCharCode(65+apts.length);
+   R(x0,y0,x1,y1,'apt',nm);const dx=(x0+x1)>>1,dyy=dy<0?9:14;map[dyy][dx]='D';for(let x=x0;x<=x1;x++)if((x-x0)%3===1)map[dy<0?0:23][x]='W';
+   apts.push({x0,y0,x1,y1,door:[dx+.5,dyy+.5],inside:[dx+.5,dy<0?y1-.5:y0+.5],out:[dx+.5,dy<0?11:12.5],nm});}
+  for(const a of apts){const cx=(a.x0+a.x1+1)/2,cy=(a.y0+a.y1+1)/2;lamps.push({x:cx,y:cy,r:3.2,i:.75,fl:B.sty==='rust'&&rnd()<.25?1:0});
+   if(rnd()<.12){a.empty=1;furnish(a.x0,a.y0,a.x1,a.y1,['crate','barrel']);continue;}
+   const beds=furnish(a.x0,a.y0,a.x1,a.y1,['bunk','table','shelf','lockers','bunk']).filter(p=>p.m==='bunk');
+   const n=ri(1,3);for(let k=0;k<n;k++){const r=rnd(),sched=r<.55?'day':r<.75?'night':'home',bed=beds[k%Math.max(1,beds.length)];
+    person({name:rname(sched==='home'?'resident':sched==='day'?'commuter':'night worker'),job:'home',sched,apt:a,bed,x:cx,y:cy,
+     homeRoute:[{to:[cx-.8+rnd()*1.6,cy-.8+rnd()*1.6]},{wait:6+rnd()*8,face:rnd()*6.28},{to:[cx-.8+rnd()*1.6,cy-.8+rnd()*1.6]},{wait:6+rnd()*8,face:rnd()*6.28,pose:'work'}]});}}}
+ else if(multi&&f>0){   // an office floor: desks in rows
+  label=B.name+' · floor '+f;R(1,1,26,22,'office','Office floor '+f);map[11][0]=map[12][0]='L';lift={x:1.6,y:12,a:0};for(let x=2;x<=25;x+=3)map[0][x]=map[23][x]='W';
+  for(let y=3;y<=20;y+=4)for(let x=5;x<=23;x+=6){put('table',x+.5,y+.5,PI/2);if(rnd()<.7)person({name:rname('clerk'),job:'desk',sched:'work',x:x+.5,y:y+1.4,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}
+  for(let y=4;y<=20;y+=6)for(let x=5;x<=23;x+=6)lamps.push({x:x+.5,y:y+.5,r:4,i:.9});}
+ else if(multi){   // the lobby: the street door to the south, the lift to the north
+  R(1,1,26,22,'lobby',B.name+' · lobby');map[23][13]=map[23][14]='E';exit={x:14,y:21.8,a:-PI/2};map[0][13]=map[0][14]='L';lift={x:14,y:1.7,a:-PI/2};
+  for(const x of[3,24])for(let y=4;y<=19;y+=5)put('planter',x+.5,y+.5,0);put('lockers',6,1.45,PI/2);put('lockers',22,1.45,PI/2);
+  for(let y=6;y<=18;y+=6)for(let x=6;x<=21;x+=5)lamps.push({x:x+.5,y:y+.5,r:4.5,i:1});
+  if(B.kind==='shops'){for(let y=5;y<=18;y+=4)for(const[x,fa]of[[7.5,0],[20.5,PI]]){put('counter',x,y+.5,fa);person({name:rname('shopkeeper'),job:'shop',sched:'work',x:x+(fa?1:-1),y:y+.5,fa,route:[{wait:1e9,face:fa,pose:'work'}]});}
+   label=B.name+' · shops';}
+  else{put('counter',14,16.5,PI/2);person({name:rname(B.kind==='office'?'reception':'concierge'),job:'concierge',x:14,y:17.6,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});
+   for(const x of[8,19])put('bench',x+.5,10.5,0);}
+  for(let k=0;k<4;k++)person({name:rname(rpk(['visitor','resident','courier'])),job:'home',sched:rpk(['day','work','home']),x:5+rnd()*18,y:4+rnd()*14,
+   route:[{to:[5+rnd()*18,4+rnd()*14]},{wait:4+rnd()*6,face:rnd()*6.28},{to:[5+rnd()*18,4+rnd()*14]},{wait:4+rnd()*6,face:rnd()*6.28}]});}
+ else{   // a single hall
+  const K={bar:['bar','Bar'],council:['council','Council chamber'],temple:['temple','Temple'],archive:['archive','Archive stacks'],factory:['factory','Machine floor'],greenhouse:['green','Under glass'],shack:['shack','Inside']}[B.kind]||['lobby','Hall'];
+  const small=B.kind==='shack',x0=small?10:2,y0=small?14:2,x1=small?17:25,y1=small?21:21;
+  R(x0,y0,x1,y1,K[0],K[1]);map[y1+1][(x0+x1)>>1]='E';exit={x:((x0+x1)>>1)+.5,y:y1-.2,a:-PI/2};
+  for(let y=y0+2;y<=y1;y+=5)for(let x=x0+2;x<=x1;x+=6)lamps.push({x:x+.5,y:y+.5,r:small?3:4.5,i:B.kind==='bar'?.7:1,fl:B.kind==='shack'?1:0});
+  const cx=(x0+x1+1)/2;
+  if(B.kind==='bar'){for(let x=x0+3;x<=x1-3;x+=3)put('counter',x+.5,y0+2.5,PI/2);person({name:rname('bartender'),job:'bar',sched:'nightwork',x:cx,y:y0+1.4,fa:PI/2,route:[{wait:1e9,face:PI/2,pose:'work'}]});
+   for(let y=y0+6;y<=y1-2;y+=4)for(let x=x0+3;x<=x1-3;x+=5){put('table',x+.5,y+.5,0);person({name:rname(rpk(['regular','drinker','dancer'])),job:'guest',sched:'nightwork',x:x+.5,y:y+1.4,fa:-PI/2});}}
+  else if(B.kind==='council'){put('lectern',cx,y0+1.2,PI/2);for(let y=y0+5;y<=y1-2;y+=3)for(let x=x0+3;x<=x1-3;x+=5){put('bench',x+.5,y+.5,-PI/2);if(rnd()<.6)person({name:rname('delegate'),job:'delegate',sched:'work',x:x+.5,y:y+1.3,fa:-PI/2,route:[{wait:1e9,face:-PI/2}]});}
+   person({name:'The Speaker of the Council',job:'speaker',sched:'work',x:cx,y:y0+2.3,fa:PI/2,route:[{wait:1e9,face:PI/2}]});}
+  else if(B.kind==='temple'){put('lectern',cx,y0+1.2,PI/2);for(let x=x0+2;x<=x1-2;x+=5)put('brazier',x+.5,y0+.6,0);for(let y=y0+5;y<=y1-2;y+=3)for(let x=x0+4;x<=x1-4;x+=6)put('bench',x+.5,y+.5,-PI/2);
+   person({name:rname('Earthbound monk'),job:'shrine',x:cx,y:y0+2.4,fa:PI/2,route:[{wait:1e9,face:PI/2,pose:'work'}]});for(let k=0;k<4;k++)person({name:rname('worshipper'),job:'home',sched:'day',x:x0+4+rnd()*(x1-x0-8),y:y0+6+rnd()*8,fa:-PI/2,route:[{wait:1e9,face:-PI/2}]});}
+  else if(B.kind==='archive'){for(let y=y0+3;y<=y1-2;y+=3)for(let x=x0+2;x<=x1-2;x++)if((x-x0)%7!==3)map[y][x]='#';person({name:rname('archivist'),job:'archive',sched:'work',x:cx,y:y0+1.4,fa:PI/2});}
+  else if(B.kind==='factory'){for(let y=y0+3;y<=y1-2;y+=5)for(let x=x0+3;x<=x1-3;x+=6){put(rpk(['generator','tanks','spool','generator']),x+.5,y+.5,PI/2);if(rnd()<.6)person({name:rname(rpk(['machinist','welder','hauler'])),job:'worker',sched:rnd()<.5?'work':'nightwork',x:x+.5,y:y+1.7,fa:-PI/2,route:[{wait:1e9,face:-PI/2,pose:'work'}]});}}
+  else if(B.kind==='greenhouse'){for(let y=y0+2;y<=y1-1;y+=3)for(let x=x0+2;x<=x1-2;x+=2)put(x%6?'planter':'tree',x+.5,y+.5,0);for(let k=0;k<3;k++)person({name:rname('gardener'),job:'shed',sched:'work',x:x0+3+rnd()*(x1-x0-6),y:y0+3.5+3*k,fa:0});}
+  else if(B.kind==='shack'){furnish(x0,y0,x1,y1,['bunk','barrel','brazier','crate']);person({name:rname('squatter'),job:'shack',x:cx,y:y0+3,fa:PI/2});}}
+ // floors and ceilings
+ const fl=[],cl=[];for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const c=cat[y*Wd+x],h=hsh(x,y,60+f);
+  fl.push(c==='apt'||c==='bar'||c==='temple'?DFL.wood[0]:c==='green'?DFL.grass[(h*2)|0]:c==='shack'||c==='factory'?DFL.rust[(h*2)|0]:c==='lobby'||c==='council'?DFL.stone[0]:FLT[0][(h*4)|0]);
+  cl.push(CEILS[(hsh(x,y,61)*CEILS.length)|0]);}
+ for(const l of lamps)cl[(l.y|0)*Wd+(l.x|0)]=CEIL_LAMP;
+ const P2=[];for(const p of props){const M=PROP_M[p.m];if(!M)continue;const a=Math.abs(Math.sin(p.fa))>.7;p.mm=M;p.h=M.Z*M.s;p.hx=(a?M.X:M.Y)*M.s/2;p.hy=(a?M.Y:M.X)*M.s/2;
+  if(map[p.y|0][p.x|0]!=='.')continue;let bad=false;for(let y=(p.y|0)-1;y<=(p.y|0)+1;y++)for(let x=(p.x|0)-1;x<=(p.x|0)+1;x++)if(map[y]&&'DEL'.includes(map[y][x]))bad=true;if(!bad)P2.push(p);}
+ for(const n of npcs){n.spr=n.vox.idle.por;n.pose='idle';n.si=0;n.t=rnd()*4;n.attnT=0;n.barkT=2+rnd()*10;n.phase=0;n.bub=null;n.hx=n.x;n.hy=n.y;n.hroute=n.route;}
+ const pools=Object.assign({base:IPOOL.corr},IPOOL);
+ return{id,n:label,kind:'inside',B,lv,floor:f,top,MW:Wd,MH:Hd,MAP:map,FLR:new Uint8Array(Wd*Hd),CFL:fl,CCL:cl,PROPS:P2,LAMPS:lamps,NPCS:npcs,fcat:cat,pools,skyp:CITYSKY,
+  def:ZONEDEF[B.zone]||ZBAY,exit,lift,region:(x,y)=>rn[clamp(y|0,0,Hd-1)*Wd+clamp(x|0,0,Wd-1)]||label};}
+// going in and out, and up and down
+function enterBuilding(B){const L=getLevel('in:'+CUR.id+':'+B.id+':0');useLevel(L);const e=L.exit;goWalk(e.x,e.y,e.a);snd('door');toast(B.name+'<br><small>'+bldDesc(B)+'</small>',3);}
+function leaveBuilding(){const L=getLevel(CUR.lv),B=CUR.B,e=B.ent;useLevel(L);goWalk(e.x+.5+e.dx*1.2,e.y+.5+e.dy*1.2,Math.atan2(e.dy,e.dx));snd('door');}
+function goFloor(f){const L=getLevel('in:'+CUR.lv+':'+CUR.B.id+':'+f);useLevel(L);const p=L.lift;goWalk(p.x+(f?.6:0),p.y+(f?0:.6),f?0:PI/2);snd('door');S.clock+=1;
+ toast(f?CUR.n:CUR.B.name+' · lobby',2);}
+function openLift(){const f=CUR.floor,top=CUR.top-1,o=[],go=(t,n)=>{n=clamp(n,0,top);if(n!==f)o.push({t,act:()=>{close();goFloor(n);}});};
+ go('Lobby and the street door',0);if(f+1<=top)go('Up one floor ('+(f+1)+')',f+1);if(f+5<=top)go('Up five floors ('+(f+5)+')',f+5);if(f-1>=1)go('Down one floor ('+(f-1)+')',f-1);if(f-5>=1)go('Down five floors ('+(f-5)+')',f-5);
+ go('Top floor ('+top+')',top);if(top>12)go('Somewhere in the middle ('+(top>>1)+')',top>>1);
+ say({name:'Lift',spr:portraitTram},(f?'Floor '+f:'Lobby')+' of '+top+'. Where to?',o.concat([bye('Stay here.')]));}
+const bldDesc=B=>({tower:B.h+' storeys of homes. Take the lift up.',office:B.h+' storeys of offices.',shops:'Shops on the ground floor, homes above.',bar:'Open all night.',council:'Where the forty seats sit and the fleet is governed.',
+ temple:'The Earthbound pray here for a planet none of them have seen.',archive:'Every vote since the Departure.',factory:'Machines that never stop.',greenhouse:'Warm, wet and green.',shack:'Somebody\'s home.'})[B.kind]||'';
+// the people indoors and out keep hours
+function presence(n,h){const s=n.sched;
+ if(s==='home')return h>=23||h<6.5?'sleep':'home';
+ if(s==='day'){if(h>=7.5&&h<8.25)return'out';if(h>=8.25&&h<18)return'away';if(h>=18&&h<18.75)return'in';return h>=23||h<6.5?'sleep':'home';}
+ if(s==='night'){if(h>=19.5&&h<20.25)return'out';if(h>=20.25||h<5.5)return'away';if(h>=5.5&&h<6.25)return'in';return h>=9&&h<16?'sleep':'home';}
+ if(s==='work')return h>=8&&h<18?'home':'away';
+ if(s==='nightwork')return h>=18||h<4?'home':'away';
+ return'home';}
+// how busy the streets are by the hour: rush hours, quiet nights
+const DENS=[.15,.12,.1,.1,.12,.25,.45,.85,1,.75,.7,.7,.8,.75,.7,.7,.85,1,1,.8,.7,.6,.4,.25];
+function placePerson(n,st){n.sleep=null;n.gone=0;
+ if(st==='sleep'&&n.bed){const b=n.bed;n.x=b.x;n.y=b.y;n.sleep=Math.abs(Math.sin(b.fa))>.7?[1.45,0]:[0,1.45];n.route=[{wait:1e9}];n.si=0;return;}
+ if(st==='sleep'){n.route=[{wait:1e9,face:n.fa}];n.si=0;return;}
+ const a=n.apt,L=CUR.lift;
+ if(st==='out'&&a&&L){n.x=a.inside[0];n.y=a.inside[1];n.route=[{to:a.door},{to:a.out},{to:[L.x+.4,a.out[1]<12?11:12.5]},{wait:1e9,gone:1}];n.si=0;return;}
+ if(st==='in'&&a&&L){n.x=L.x+.4;n.y=a.out[1];n.route=[{to:a.out},{to:a.door},{to:a.inside}].concat(n.homeRoute);n.si=0;return;}
+ if(n.homeRoute&&a){n.route=n.homeRoute;n.si=0;if(Math.hypot(n.x-(a.x0+a.x1+1)/2,n.y-(a.y0+a.y1+1)/2)>4){n.x=(a.x0+a.x1+1)/2;n.y=(a.y0+a.y1+1)/2;}return;}
+ n.route=n.hroute||n.route;}
+// ===== life on the Concord: factions and reputation, the ship's day and night, street talk and the gladiators of the Pit =====
 const FACTIONS={
- council:{n:'Concord Council',d:'The forty seated ships and their Speaker. They run the Spire and the vote.'},
- guard:{n:'Spire Guard',d:'Commander Halvard\'s Guard. Order on the Spire, at a price.'},
- union:{n:'Salvage Union',d:'Kett Varo\'s machinists. They own the Foundry Deck and half the Bright Mile\'s stock.'},
- ark:{n:'Ark Meridian',d:'Sela Orun\'s garden ships. They grow the ring\'s food in Greenway.'},
+ council:{n:'Concord Council',d:'The forty seated ships and their Speaker. They run the Concord from Spire Heights.'},
+ guard:{n:'Concord Guard',d:'The Guard keeps order in the Loading Bay and the upper city, at a price.'},
+ union:{n:'Salvage Union',d:'Machinists and traders. They own the Foundry Deck and half the Bright Mile\'s stock.'},
+ ark:{n:'Ark Meridian',d:'The garden ships. They grow the Concord\'s food in Greenway.'},
  unvoted:{n:'The Unvoted',d:'People from the ships with no seat. They live in the Warrens and remember everything.'},
  syndicate:{n:'Lantern Syndicate',d:'The black market under the neon of the Gut. Polite, until they aren\'t.'},
- faith:{n:'The Earthbound',d:'Monks and archivists of the Quiet Hall, keepers of what Earth was.'},
- commons:{n:'Ring commons',d:'Ordinary people: Hollow Row\'s families and the Drum\'s crowds.'}};
-// reputation: what the story did (worked out from the save flags) plus what you did since, in S.rep
-function qRep(){const f=S.f,r={},a=o=>{for(const k in o)r[k]=(r[k]||0)+o[k];};
- a({hale:{council:2,ark:-2,unvoted:-2},expose:{council:-3,ark:2,unvoted:3,faith:1},bribe:{council:1,unvoted:-2,syndicate:1},sela:{ark:3,council:-2},kett:{union:3,council:-1}}[f.ended]||{});
- if(f.maintClear)a({unvoted:-3});if(f.inesReward)a({guard:2});if(f.truceTold)a({unvoted:2,guard:-1});
- if(f.sealDone)a({union:1});if(f.pilDone)a({faith:2});if(f.padDone)a(f.padRead?{council:-1,ark:1}:{council:1});return r;}
-function rep(k){return(qRep()[k]||0)+((S.rep||{})[k]||0);}
+ faith:{n:'The Earthbound',d:'Monks and archivists of the Quiet Hall in the Core, keepers of what Earth was.'},
+ commons:{n:'Ordinary people',d:'Hollow Row\'s families, the Pit\'s crowds, everyone who just lives here.'}};
+function rep(k){return(S.rep||{})[k]||0;}
 function addRep(k,d){S.rep=S.rep||{};S.rep[k]=(S.rep[k]||0)+d;}
 const repWord=v=>v<=-4?'Hated':v<=-2?'Distrusted':v<2?'Neutral':v<4?'Liked':'Honoured';
 const price=(b,k)=>Math.max(1,Math.round(b*(1-clamp(rep(k),-4,4)*.06)));
 function factionItems(){return Object.entries(FACTIONS).map(([k,f])=>{const v=rep(k);
- return{n:f.n,q:repWord(v)+' ('+(v>0?'+':'')+v+')',d:f.d+'\n\n'+(v>=2?'They greet you by name and give you better prices.':v<=-2?'They watch you closely, charge you more and some won\'t deal with you at all.':'They don\'t know you yet. Quests and favours change that.')+
-  '\n\nHome: '+(DISTRICTS.filter(d=>d.fac===k).map(d=>d.n).join(', ')||'Concord Spire')};});}
-// the ship's day: one real second is one minute; the sun-line in the shaft dims from eight in the evening to six in the morning
+ return{n:f.n,q:repWord(v)+' ('+(v>0?'+':'')+v+')',d:f.d+'\n\n'+(v>=2?'They greet you by name and give you better prices.':v<=-2?'They watch you closely, charge you more and some won\'t deal with you at all.':'They don\'t know you yet. Favours change that.')+
+  '\n\nHome: '+(STOPS.filter(d=>d.fac===k).map(d=>d.n).join(', ')||'everywhere')};});}
+// the ship's day: one real second is one minute; the ceiling lights dim from seven in the evening to seven in the morning
 const clockStr=()=>{const m=Math.floor(S.clock)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
 function nightAmt(){const h=(S.clock/60)%24;return h<5||h>=21?1:h<7?(7-h)/2:h>=19?(h-19)/2:0;}
 const isNight=()=>nightAmt()>.5;
 let DARK=0;
-// who is out: day people go home at night, night people come out; the players are on the pitch only during a match
-function refreshCrowd(){const L=CUR;if(!L.def)return;if(!L.all){L.all=L.NPCS.slice();addSpecials(L);}
- const nt=isNight(),live=L.kind==='stadium'&&MATCH&&MATCH.on;
- NPCS=L.all.filter(n=>n.night===-1?!nt:n.night===1?nt:true).concat(live?MATCH.ply:[]);L.NPCS=NPCS;}
-function freeSpot(L,y){for(const dx of[4,-4,5,-5,6,-6,7,-7,3,-3]){const x=L.tram.x+dx+.5;if(!solid(x,y)&&!propAt(x,y,.35))return x;}return L.tram.x+.5;}
-function addSpecials(L){const mk=(id,name,y,li,extra)=>{const v=citizenLook(li);const x=freeSpot(L,y);
-  const n=Object.assign({id,name,spec:1,x,y,fa:PI/2,att:'near',sp:.5,look:v.look,vox:v.vox,spr:v.vox.idle.por,pose:'idle',si:0,t:0,attnT:0,barkT:3,phase:0,bub:null,route:[{wait:12,face:PI/2},{wait:4,face:PI/2+.7}]},extra);L.all.push(n);};
- if(L.kind==='stadium')mk('bookie','Fen, bookie',3.3,3,{greet:['Bets! Bets on the next match!','Ironside or the Gardeners?','Twenty gets you forty!']});
- if(L.kind==='night')mk('fence','Velvet, Syndicate fence',3.3,8,{greet:['Looking for something the Spire doesn\'t sell?','Psst. Drifter.']});
- if(L.kind==='slum')mk('elder','Grandmother Ro, Warrens elder',3.3,11,{greet:['Mind the drips, newcomer.','Who are you with, stranger?']});}
+// which part of the ship you're in: a district of an arm, the bay, the Core, or the district a building stands in
+const here=()=>CUR.zoneAt?CUR.zoneAt(P.x,P.y):CUR.def||ZBAY;
+// who is about: residents keep their hours, the streets fill at rush hour and empty at night, night people come out after dark
+function refreshCrowd(){const L=CUR;if(!L.all){L.all=L.NPCS.slice();addSpecials(L);for(const n of L.all)if(n.rk==null)n.rk=Math.random();}
+ const h=(S.clock/60)%24,nt=isNight(),dn=DENS[h|0],vis=[];
+ for(const n of L.all){
+  if(n.sched){const st=presence(n,h);if(st==='away'){n.pst=st;continue;}if(st!==n.pst){n.pst=st;placePerson(n,st);}if(n.gone)continue;vis.push(n);continue;}
+  if(n.spec||n.ply||n.seatZ){if(n.seatZ&&!(BOUT&&BOUT.on)&&n.rk>.45)continue;vis.push(n);continue;}
+  if(n.night===1&&!nt)continue;if(n.night===-1&&nt)continue;if(!n.night&&n.rk>dn)continue;vis.push(n);}
+ NPCS=vis.concat(BOUT&&BOUT.on&&L.arena?BOUT.ply:[]);L.NPCS=NPCS;}
+function freeSpot(x,y){for(const dx of[0,1,-1,2,-2,3,-3,4,-4])for(const dy of[0,1,-1]){const a=x+dx,b=y+dy;if(!solid(a,b)&&!propAt(a,b,.35))return[a,b];}return[x,y];}
+function addSpecials(L){const mk=(id,name,x,y,li,extra)=>{const v=citizenLook(li),[px,py]=freeSpot(x,y);
+  L.all.push(Object.assign({id,name,spec:1,x:px,y:py,fa:PI/2,att:'near',sp:.5,look:v.look,vox:v.vox,spr:v.vox.idle.por,pose:'idle',si:0,t:0,attnT:0,barkT:3,phase:0,bub:null,route:[{wait:12,face:PI/2},{wait:4,face:PI/2+.7}]},extra));};
+ if(L.arena){const a=L.arena;mk('bookie','Fen, bookie',a.cx-2.5,a.cy-10.6,3,{greet:['Bets! Bets on the next bout!','Who\'s your money on?','Twenty gets you forty!']});
+  mk('master','Marshal Kade, arena master',a.cx+2.5,a.cy-10.6,6,{greet:['Fancy your chances on the sand?','Fighters wanted! Good pay!']});
+  // the crowd on the tiers
+  seed=99;const seats=a.seats.filter((s,i)=>hsh(s.x,s.y,5)<.5);for(let i=0;i<seats.length;i++){const s=seats[i],v=citizenLook((i*5)%24);
+   L.all.push({id:'fan'+i,name:pick(['Fight fan','Gambler','Off-shift welder','Screaming kid','Old regular']),cit:1,x:s.x,y:s.y,fa:s.fa,att:'busy',sp:0,look:v.look,vox:v.vox,spr:v.vox.idle.por,pose:'idle',si:0,t:0,attnT:0,barkT:4+Math.random()*9,phase:0,bub:null,route:[{wait:1e9,face:s.fa}],seatZ:s.z,rk:Math.random()});}}
+ if(L.stops&&L.stops.gut){const s=L.stops.gut;mk('fence','Velvet, Syndicate fence',s.x+7,s.y+.4,8,{greet:['Looking for something the Council doesn\'t sell?','Psst. Drifter.']});}
+ if(L.stops&&L.stops.warrens){const s=L.stops.warrens;mk('elder','Grandmother Ro, Warrens elder',s.x+7,s.y+.4,11,{greet:['Mind the drips, newcomer.','Who are you with, stranger?']});}
+ if(L.id==='bay')mk('dock','Dov Reyes, dock chief',L.skiff.ex+1.5,L.skiff.ey+2.5,2,{greet:['Mind the pads, drifter.','Your skiff\'s fuelled.']});}
 // things people say in the street, by district
-const STREET={res:['Kids, back inside!','Water ration\'s late again.','Lovely trees today.','Did you hear the Rennick twins got married?'],
- market:['Fresh filters! Three for one!','Best prices on the Mile!','Mind your purse.','Who ordered forty kilos of bolts?'],
- slum:['Spare a credit?','No seat, no say.','Watch your step down here.','The Guard never comes this far.'],
- stadium:['Up the Ironside!','Gardeners! Gardeners!','Who\'s got the pies?','The ref\'s blind!'],
- garden:['Smell that? Real tomatoes.','Don\'t step on the lettuce.','Grow-lights dim at twenty hundred.'],
- industry:['Mind the press!','Shift change in ten.','Union rates or no work.','Who borrowed my spanner?'],
- night:['One more drink!','Nice jacket. Stolen?','The Pit\'s open all night.','Lanterns see everything.'],
- temple:['Shh.','Earth was blue, they say.','The archive closes at dusk.','Peace on your voyage.']};
-const RUMOR={res:'My neighbour works for the Council. Says the Speaker hasn\'t slept since the courier went dark.',
- market:'Prices are up three times this month. The Union says it\'s the Accord. I say it\'s the Union.',
- slum:'The Guard took the Brennan boy last cycle. Nobody\'s seen him since. We remember these things.',
- stadium:'Ironside haven\'t lost at home in a year. Then again, the Gardeners have a new keeper.',
- garden:'Ark Meridian says if the Accord passes, half these beds go dry. Sela Orun\'s been crying in the greenhouse.',
- industry:'Kett Varo bought three reactor cores off a dead ship. Where\'d he get the credits, I wonder?',
- night:'The Syndicate was paid to keep a certain courier off the books. Don\'t ask me who paid.',
- temple:'The archive keeps every vote since the Departure. Even the ones they burned.'};
-// talking to someone you met in a district
-function talkLife(n){const d=CUR.def||{},f=S.f,fac=d.fac,r=fac?rep(fac):0,nt=isNight(),name=S.name.split(' ')[0];
+const STREET={upper:['Out of my way.','Did you see the vote?','Mind the shoes.','Security!'],market:['Fresh filters! Three for one!','Best prices on the Mile!','Mind your purse.','Who ordered forty kilos of bolts?'],
+ res:['Kids, back inside!','Water ration\'s late again.','Lift\'s broken on forty.','Did you hear the Rennick twins got married?'],garden:['Smell that? Real tomatoes.','Don\'t step on the lettuce.','Grow-lights dim at seven.'],
+ slum:['Spare a credit?','No seat, no say.','Watch your step down here.','The Guard never comes this far.'],night:['One more drink!','Nice jacket. Stolen?','The Gut never closes.','Lanterns see everything.'],
+ industry:['Mind the press!','Shift change in ten.','Union rates or no work.','Who borrowed my spanner?'],arena:['Blood on the sand tonight!','My money\'s on Brakka.','Did you see that last bout?','Pies! Hot pies!'],
+ bay:['Pad twelve, clear!','Customs, open it up.','Mind the exhaust!','Who parked that hauler?'],core:['Feel the hum? That\'s the reactor.','Peace on your voyage.','Shh, the monks are praying.']};
+const RUMOR={upper:'The Speaker hasn\'t slept in a week. Something about the Accord vote and a courier that never arrived.',market:'Prices are up three times this month. The Union says it\'s the Council. I say it\'s the Union.',
+ res:'Forty floors of my block and one working lift. They promised to fix it before the vote. Which vote, I ask you.',garden:'Ark Meridian says half these fields go dry if the Accord passes. Sela Orun\'s been crying in the greenhouses.',
+ slum:'The Guard took the Brennan boy last cycle. Nobody\'s seen him since. We remember these things.',night:'The Syndicate runs the Gut, and the Pit, and the bookies. And the bookies run everyone else.',
+ industry:'Kett Varo bought three reactor cores off a dead ship. Where\'d he get the credits, I wonder?',arena:'Brakka the Wall hasn\'t lost in forty bouts. Then again, Sister Nine has never lost at all.',
+ bay:'Ten thousand ships through this bay every day, and every one pays the Guard a tithe.',core:'The archive keeps every vote since the Departure. Even the ones they burned.'};
+// talking to someone you met out and about
+function talkLife(n){const d=here(),f=S.f,fac=d.fac,r=fac?rep(fac):0,nt=isNight(),name=S.name.split(' ')[0];
  const tone=r>=3?'Hey, it\'s '+name+'! ':r<=-3?'You\'ve got some nerve showing your face here. ':'';
  const where={t:'Where am I?',act:()=>say(n,d.n+'. '+d.d+(fac?' This is '+FACTIONS[fac].n+' ground.':''),[bye('Thanks.')])};
- const news={t:'Heard anything?',act:()=>say(n,r<=-3?'Not to you.':(f.ended?['The vote\'s done, and the ring\'s still arguing about it.','Since the Accord, nobody trusts the Council. Or anyone.'][(d.seed||0)%2]+' ':'')+(r<=-3?'':RUMOR[d.kind]||'Nothing worth your credits.'),[bye()])};
- const buy=(t,c,k,fn)=>({t:t+' ('+c+' cr)',act:()=>{if(S.cr<c)return say(n,'That\'s '+c+' credits. Come back when you have it.',[bye()]);S.cr-=c;snd('blip');fn();}});
- if(n.ply)return say(n,'Not now! We\'re two minutes from a goal!',[bye()]);
- if(n.id==='bookie'){const m=nextMatch(),o=[];
-  if(S.bet)o.push({t:'How\'s my bet?',act:()=>say(n,'Twenty on '+TEAMS[S.bet.team].n+', match at '+hhmm(S.bet.id*120)+'. Pays forty if they win.',[bye()])});
-  else if(m.open)for(const t of[0,1])o.push(buy('Bet on '+TEAMS[t].n+' to win the '+hhmm(m.id*120)+' match',20,null,()=>{S.bet={id:m.id,team:t};say(n,'Twenty on '+TEAMS[t].n+'. Win and I pay forty. Draw, you get your twenty back.',[bye('Deal.')]);}));
-  o.push({t:'When is the next match?',act:()=>say(n,MATCH&&MATCH.on?'There\'s one on right now! Ironside '+MATCH.a+', Gardeners '+MATCH.b+'.':'Kick-off at '+hhmm(m.id*120)+'. Every two hours, Ironside and the Gardeners. Forty minutes of shaftball.',[bye()])});
-  const last=Object.keys(S.games||{}).map(Number).sort((a,b)=>b-a)[0];
-  if(last!=null){const g=S.games[last];o.push({t:'Last result?',act:()=>say(n,'Ironside '+g[0]+', Gardeners '+g[1]+'. '+(g[0]===g[1]?'A draw. Nobody happy.':g[0]>g[1]?'The orange shirts are buying.':'Greenway is singing tonight.'),[bye()])});}
-  o.push(bye());return say(n,tone+(m.open?'Bets open for the '+hhmm(m.id*120)+' match. Twenty credits on a winner pays forty.':'Bets are closed while they play. Wait for the next one.'),o);}
- if(n.id==='fence'){const ok=rep('syndicate')>=0;
-  if(!ok)return say(n,'The Lanterns know who you work for. We have nothing to sell you. Walk on.',[bye()]);
-  return say(n,'The Syndicate sells what the Spire won\'t. Discreetly.',[buy('Pistol cells, 36 rounds',price(12,'syndicate'),0,()=>{S.res+=36;sfx('reload');say(n,'Unmarked. Untraceable. Enjoy.',[bye()]);}),
-   buy('Two med patches',price(22,'syndicate'),0,()=>{S.meds=(S.meds||0)+2;say(n,'Guard surplus. Officially, they were never made.',[bye()]);}),
-   ...(!f.lanternFav?[buy('Pay your respects to the Lanterns',25,0,()=>{f.lanternFav=1;addRep('syndicate',2);say(n,'Respect is remembered. So is disrespect.',[bye()]);})]:[]),bye()]);}
- if(n.id==='elder')return say(n,r<=-3?'You cleared the south bay with a gun. Some of those were our children. Go.':'Welcome to the Warrens. We are the thirty-nine thousand ships that don\'t get a vote. We still get hungry.',[
-   ...(r>-3&&!f.warrensGift?[buy('Give food money for the Warrens',30,0,()=>{f.warrensGift=1;addRep('unvoted',2);addRep('commons',1);say(n,'Thirty credits is three families fed. We remember kindness too.',[bye()]);})]:[]),
+ const news={t:'Heard anything?',act:()=>say(n,r<=-3?'Not to you.':RUMOR[d.kind]||'Nothing worth your credits.',[bye()])};
+ const buy=(t,c,fn)=>({t:t+' ('+c+' cr)',act:()=>{if(S.cr<c)return say(n,'That\'s '+c+' credits. Come back when you have it.',[bye()]);S.cr-=c;snd('blip');fn();}});
+ if(n.sleep)return say(n,'Zzz... (They\'re fast asleep.)',[bye('Let them sleep.')]);
+ if(n.ply)return say(n,'Get off the sand! We\'re fighting here!',[bye()]);
+ if(n.seatZ)return say(n,BOUT&&BOUT.on?pick(['Hit him! HIT HIM!','Come on, come on!','Did you see that?']):'Next bout soon. Got your bet in?',[bye()]);
+ if(n.id==='bookie'){const b=nextBout(),o=[];
+  if(S.bet)o.push({t:'How\'s my bet?',act:()=>say(n,'Twenty on '+S.bet.who+', bout at '+hhmm(S.bet.id*60)+'. Pays forty if they win.',[bye()])});
+  else for(const g of b.g)o.push(buy('Bet on '+g.n+' ('+g.w+' wins)',20,()=>{S.bet={id:b.id,who:g.n};say(n,'Twenty on '+g.n+'. Win and I pay forty.',[bye('Deal.')]);}));
+  o.push({t:'Who\'s fighting?',act:()=>say(n,b.g[0].n+' against '+b.g[1].n+' at '+hhmm(b.id*60)+'. '+b.g[0].d+' '+b.g[1].d,[bye()])});
+  const last=Object.keys(S.bouts||{}).map(Number).sort((a,b)=>b-a)[0];if(last!=null)o.push({t:'Last result?',act:()=>say(n,S.bouts[last]+' won the '+hhmm(last*60)+' bout.',[bye()])});
+  o.push(bye());return say(n,tone+'A bout every hour on the hour. '+(BOUT&&BOUT.on?'This one\'s already on; bets are for the next. ':'')+'Twenty credits on a winner pays forty.',o);}
+ if(n.id==='master'){const o=[];
+  for(const[k,t]of[[1,'One fighter. Prize 50 cr'],[2,'Two fighters. Prize 120 cr'],[3,'Three fighters. Prize 250 cr']])o.push({t:'Fight on the sand: '+t,act:()=>{close();arenaFight(k);}});
+  o.push({t:'What are the rules?',act:()=>say(n,'You walk out on the sand, they come at you, last one standing gets paid. You can yield any time by dropping: we pull you out before you die. Usually.',[bye()])},bye());
+  return say(n,tone+'The crowd wants fresh blood, and you look fresh. Want to fight? Bring your pistol.',o);}
+ if(n.id==='fence'){if(rep('syndicate')<0)return say(n,'The Lanterns know who you work for. We have nothing to sell you. Walk on.',[bye()]);
+  return say(n,'The Syndicate sells what the Council won\'t. Discreetly.',[buy('Pistol cells, 36 rounds',price(12,'syndicate'),()=>{S.res+=36;sfx('reload');say(n,'Unmarked. Untraceable.',[bye()]);}),
+   buy('Two med patches',price(22,'syndicate'),()=>{S.meds=(S.meds||0)+2;say(n,'Guard surplus. Officially, they were never made.',[bye()]);}),
+   ...(!f.lanternFav?[buy('Pay your respects to the Lanterns',25,()=>{f.lanternFav=1;addRep('syndicate',2);say(n,'Respect is remembered. So is disrespect.',[bye()]);})]:[]),bye()]);}
+ if(n.id==='elder')return say(n,'Welcome to the Warrens. We are the thirty-nine thousand ships that don\'t get a vote. We still get hungry.',[
+   ...(!f.warrensGift?[buy('Give food money for the Warrens',30,()=>{f.warrensGift=1;addRep('unvoted',2);addRep('commons',1);say(n,'Thirty credits is three families fed. We remember kindness too.',[bye()]);})]:[]),
    {t:'Why don\'t you have a vote?',act:()=>say(n,'Forty seats were handed out at the Departure, to the ships with the most guns and the most water. Everyone after waits. We have waited three hundred years.',[bye()])},bye()]);
- if(nt&&n.job==='home')return say(n,'It\'s the middle of the night! Go home, drifter.',[bye('Sorry.')]);
- if(nt&&(n.job==='shop'||n.job==='archive'||n.job==='shed'))return say(n,'We\'re closed. Come back after seven, when the sun-line comes up.',[bye()]);
+ if(n.id==='dock')return say(n,'Dov Reyes, dock chief. Ten thousand ships a day through this bay, and I know every one by her engines. Yours is on pad seven.',[
+   {t:'How do I get into the city?',act:()=>say(n,'The Spine Line terminal, back wall of the bay. The tram runs up to the Core and out along both arms. Sunward is where the money lives; Darkward is where the fun is.',[bye('Thanks, Dov.')])},bye()]);
+ if(nt&&n.job==='home')return say(n,'It\'s the middle of the night! What are you doing in here?',[bye('Sorry.')]);
  const o=[];
- if(n.job==='shop'){const k=fac||'union';o.push(buy('Med patch',price(15,k),0,()=>{S.meds=(S.meds||0)+1;say(n,'In your pack.',[bye()]);}),buy('Pistol cells, 24 rounds',price(10,k),0,()=>{S.res+=24;sfx('reload');say(n,'Fresh stock.',[bye()]);}));}
- if(n.job==='bar'){o.push(buy('A drink',price(6,fac),0,()=>{S.hp=Math.min(S.maxHp,S.hp+1);say(n,'It burns. You feel better.',[bye()]);}));
-  if(!f['round_'+d.id])o.push(buy('Buy a round for the room',30,0,()=>{f['round_'+d.id]=1;addRep(fac,1);say(n,'A round for the house, on '+name+'! (The room cheers.)',[bye()]);}));}
- if(n.job==='den'){o.push({t:'Any work going?',act:()=>say(n,rep('syndicate')<0?'Not for you.':'Talk to Velvet on the tram platform. She handles new friends.',[bye()])});}
- if(n.job==='shed')o.push({t:'Could I try something you grow?',act:()=>{if(rep('ark')<0&&S.cr<5)return say(n,'Five credits. Ark folk eat first.',[bye()]);if(rep('ark')<0)S.cr-=5;S.hp=Math.min(S.maxHp,S.hp+1);snd('blip');say(n,rep('ark')<0?'Five credits, then. Here.':'Take a tomato. A real one. Sela would want you to.',[bye()]);}});
- if(n.job==='archive'&&!f.archive)o.push({t:'What do you have on the courier Quiet Vote?',act:()=>{f.archive=1;addRep('faith',1);say(n,'Quiet Vote. Courier class, launched cycle 380. Her last three flights were filed by the Speaker\'s office, not the Post. Odd. I have noted it, as we note everything.',[bye('Thank you.')]);}});
- if(n.job==='shrine'){const day=Math.floor(S.clock/1440);if(f.offer!==day)o.push(buy('Leave an offering',10,0,()=>{f.offer=day;S.hp=S.maxHp;addRep('faith',1);say(n,'Earth remembers you. Go in peace, and whole.',[bye()]);}));}
- if(n.job==='shack'&&!f['shack_'+n.id])o.push(buy('Give them a few credits',10,0,()=>{f['shack_'+n.id]=1;addRep('unvoted',1);say(n,'...Thank you. Most people don\'t even look at us.',[bye()]);}));
+ if(n.job==='shop'){const k=fac||'union';o.push(buy('Med patch',price(15,k),()=>{S.meds=(S.meds||0)+1;say(n,'In your pack.',[bye()]);}),buy('Pistol cells, 24 rounds',price(10,k),()=>{S.res+=24;sfx('reload');say(n,'Fresh stock.',[bye()]);}));}
+ if(n.job==='bar'){o.push(buy('A drink',price(6,fac),()=>{S.hp=Math.min(S.maxHp,S.hp+1);say(n,'It burns. You feel better.',[bye()]);}));
+  if(!f['round_'+CUR.id])o.push(buy('Buy a round for the room',30,()=>{f['round_'+CUR.id]=1;addRep(fac,1);say(n,'A round for the house, on '+name+'! (The room cheers.)',[bye()]);}));}
+ if(n.job==='shed')o.push({t:'Could I try something you grow?',act:()=>{S.hp=Math.min(S.maxHp,S.hp+1);snd('blip');say(n,'Take a tomato. A real one.',[bye()]);}});
+ if(n.job==='archive'&&!f.archive)o.push({t:'What do you keep here?',act:()=>{f.archive=1;addRep('faith',1);say(n,'Every vote since the Departure, every birth, every ship that went dark. We do not judge. We remember.',[bye('Thank you.')]);}});
+ if(n.job==='shrine'){const day=Math.floor(S.clock/1440);if(f.offer!==day)o.push(buy('Leave an offering',10,()=>{f.offer=day;S.hp=S.maxHp;addRep('faith',1);say(n,'Earth remembers you. Go in peace, and whole.',[bye()]);}));}
+ if(n.job==='shack'&&!f['shack_'+n.id])o.push(buy('Give them a few credits',10,()=>{f['shack_'+n.id]=1;addRep('unvoted',1);say(n,'...Thank you. Most people don\'t even look at us.',[bye()]);}));
+ if(n.sched&&n.apt)o.push({t:'What\'s your day like?',act:()=>say(n,{day:'Up at seven, out by half past, a shift on the Foundry Deck or the Mile, home by seven if the lift works. Sleep. Again.',night:'I work nights. Out at half seven in the evening, back before six. I sleep while you lot are awake.',home:'I don\'t go out much any more. The kids visit. Sometimes.'}[n.sched],[bye()])});
  o.push(where,news,bye());
- const hi=n.job?{home:'Hello? Can I help you?',shop:'Welcome! Everything\'s priced fair. Mostly.',bar:'What\'ll it be?',shack:'This is our place. Who are you?',den:'Close the door behind you.',shed:'Careful, the beds are wet.',archive:'Whisper, please. The records sleep.',shrine:'Peace, traveller.'}[n.job]:
+ const hi=n.job?{home:'Hello? Can I help you?',shop:'Welcome! Everything\'s priced fair. Mostly.',bar:'What\'ll it be?',shack:'This is our place. Who are you?',shed:'Careful, the beds are wet.',archive:'Whisper, please. The records sleep.',shrine:'Peace, traveller.',
+  desk:'I\'m in the middle of something.',delegate:'Not now. The session\'s about to start.',speaker:'The Speaker of the Council has no appointments today. Good day.',concierge:'Residents and guests only. Lift\'s behind me.',guest:'Pull up a chair.',worker:'Shout, I can\'t hear you over the press!'}[n.job]||'Yes?':
   ['Yes?','Can I help you?','Busy, busy.','Hm?','Don\'t see many new faces.'][n.id.length%5];
  return say(n,tone+hi,o);}
-// shaftball in the Drum: a match at every even hour, forty minutes long. Ironside play in orange, the Gardeners in green
-const TEAMS=[{n:'Ironside',suit:3,dark:2},{n:'Gardeners',suit:6,dark:7}];
-const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m)%60).padStart(2,'0');
-function nextMatch(){const id=Math.floor(S.clock/120),min=S.clock-id*120;return min<10?{id,open:true}:{id:id+1,open:true};}
-let MATCH=null;const TLOOK=[];
-function teamVox(t,i){const k=t*5+i;if(!TLOOK[k]){const o=Object.assign({},citizenLook(i*3+t).look,{suit:TEAMS[t].suit,dark:TEAMS[t].dark,coat:false,acc:12});
- TLOOK[k]={idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')};}return TLOOK[k];}
-function startMatch(id){const F=CUR.field,x0=F.x0+.5,x1=F.x1+.5,cy=(F.y0+F.y1+1)/2,w=x1-x0,h=F.y1-F.y0;
- const ply=[];for(const t of[0,1])for(let i=0;i<5;i++){const v=teamVox(t,i),fx=[.08,.25,.25,.42,.42][i],fy=[0,-.25,.25,-.12,.12][i];
-  const hx=t?x1-fx*w:x0+fx*w,hy=cy+fy*h;
-  ply.push({id:'ply'+t+i,ply:1,team:t,name:TEAMS[t].n+(i?' player':' keeper'),x:hx,y:hy,hx,hy,fa:t?PI:0,vox:v,spr:v.idle.por,pose:'idle',si:0,t:0,attnT:0,barkT:99,phase:0,bub:null,att:'busy',route:[{wait:1e9}],sp:1.6,cd:0});}
- const old=MATCH&&MATCH.id===id?MATCH:null;
- MATCH={id,on:true,a:old?old.a:0,b:old?old.b:0,ply,bx:(x0+x1)/2,by:cy,bvx:0,bvy:0,pause:2,cx:(x0+x1)/2,cy,x0:F.x0+.3,x1:F.x1+.7,y0:F.y0+.2,y1:F.y1+.8,left:old?old.left:0};}
-function goal(t){if(t)MATCH.b++;else MATCH.a++;MATCH.pause=3;MATCH.bx=MATCH.cx;MATCH.by=MATCH.cy;MATCH.bvx=MATCH.bvy=0;
- qNote('GOAL · '+TEAMS[t].n.toUpperCase()+'<br><small>Ironside '+MATCH.a+' – '+MATCH.b+' Gardeners</small>');snd('blip');
- for(const n of NPCS)if(n.cit&&!n.ply&&Math.hypot(n.x-P.x,n.y-P.y)<14&&Math.random()<.3)bark(n,t?'GARDENERS!':'IRONSIDE!');}
-function simMatch(dt){const M=MATCH;if(M.pause>0){M.pause-=dt;for(const p of M.ply)runTo(p,p.hx,p.hy,dt,1.2);return;}
- // the ball rolls, slows and bounces off the sides; into a goal mouth it counts
- M.bx+=M.bvx*dt;M.by+=M.bvy*dt;const fr=Math.exp(-.9*dt);M.bvx*=fr;M.bvy*=fr;
- if(M.by<M.y0){M.by=M.y0;M.bvy=Math.abs(M.bvy);}if(M.by>M.y1){M.by=M.y1;M.bvy=-Math.abs(M.bvy);}
- const mouth=Math.abs(M.by-M.cy)<1.1;
- if(M.bx<M.x0){if(mouth)return goal(1);M.bx=M.x0;M.bvx=Math.abs(M.bvx);}
- if(M.bx>M.x1){if(mouth)return goal(0);M.bx=M.x1;M.bvx=-Math.abs(M.bvx);}
- // the player of each team closest to the ball goes for it; the rest keep their shape, shifted towards the ball
- for(const t of[0,1]){let best=null,bd=1e9;for(const p of M.ply)if(p.team===t){const d=Math.hypot(p.x-M.bx,p.y-M.by);if(d<bd){bd=d;best=p;}}
-  for(const p of M.ply)if(p.team===t){p.cd-=dt;
-   if(p===best){runTo(p,M.bx,M.by,dt,1.7);
-    if(bd<.35&&p.cd<=0){const gx=t?M.x0:M.x1,a=Math.atan2(M.cy-M.by,gx-M.bx)+(Math.random()-.5)*1.1,s=3+Math.random()*3;M.bvx=Math.cos(a)*s;M.bvy=Math.sin(a)*s;p.cd=.6;}}
-   else{const keeper=p.id.endsWith('0');runTo(p,keeper?p.hx:p.hx+(M.bx-M.cx)*.5,keeper?clamp(M.by,M.cy-1,M.cy+1):p.hy+(M.by-M.cy)*.3,dt,1.1);}}}}
-function runTo(p,x,y,dt,sp){const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);
- if(d>.08){const k=Math.min(d,sp*dt);p.x+=dx/d*k;p.y+=dy/d*k;p.fa=Math.atan2(dy,dx);p.phase+=dt*sp*7;
-  const c=((p.phase/PI)%2+2)%2,f=Math.floor(c*2)&3;p.pose=['a','idle','b','idle'][f];p.oz=.02*Math.sin((c-.25)*PI)**2;}
- else{p.pose='idle';p.oz=0;if(MATCH)p.fa=Math.atan2(MATCH.by-p.y,MATCH.bx-p.x);}}
-// a match you missed still gets played; its result is whatever the ring says it was
-function finishMatch(){const M=MATCH;S.games=S.games||{};if(!S.games[M.id])S.games[M.id]=[M.a+(M.left?Math.random()*2|0:0),M.b+(M.left?Math.random()*2|0:0)];MATCH=null;}
-function result(id){S.games=S.games||{};if(!S.games[id]){const r=hsh(id,7,3),q=hsh(id,11,5);S.games[id]=[(r*4)|0,(q*4)|0];}return S.games[id];}
-function settleBet(){const b=S.bet,id=Math.floor(S.clock/120),min=S.clock-id*120;if(!b||b.id>id||(b.id===id&&min<40))return;
- const g=result(b.id),w=g[0]>g[1]?0:g[1]>g[0]?1:-1;S.bet=null;
- if(w===b.team){S.cr+=40;addRep('commons',1);qNote('BET WON · +40 CR<br><small>Ironside '+g[0]+' – '+g[1]+' Gardeners</small>');}
- else if(w<0){S.cr+=20;qNote('BET · A DRAW<br><small>Your 20 cr back. Ironside '+g[0]+' – '+g[1]+' Gardeners</small>');}
- else qNote('BET LOST<br><small>Ironside '+g[0]+' – '+g[1]+' Gardeners</small>');snd('blip');}
-let CROWDKEY='',REPSEEN=null,REPT=0,STREETT=3;
+// ===== the Pit: a gladiator bout every hour on the hour, twenty minutes long =====
+const GLADS=[{n:'Brakka the Wall',s:9,d:'Brakka is huge and slow and has never been knocked down.',c:2},{n:'Sister Nine',s:10,d:'Sister Nine fights in silence. Nobody knows her real name.',c:12},
+ {n:'Iron Pell',s:7,d:'Iron Pell is a Foundry welder with fists like hammers.',c:3},{n:'Quick Ossa',s:6,d:'Ossa is fast, clever and a little too cocky.',c:10},
+ {n:'The Butcher of Deck Nine',s:8,d:'The Butcher used to be a cook. Used to be.',c:1},{n:'Vey Halcyon',s:7,d:'Vey fights for the Syndicate and never for free.',c:5},
+ {n:'Old Gorran',s:5,d:'Gorran is fifty and still standing, somehow.',c:14},{n:'Tamsin Red',s:8,d:'Tamsin Red came out of the Warrens with nothing and wants everything.',c:2}];
+function boutGlads(id){const a=(hsh(id,1,2)*GLADS.length)|0;let b=(hsh(id,3,4)*GLADS.length)|0;if(b===a)b=(a+3)%GLADS.length;return[GLADS[a],GLADS[b]].map(g=>({...g,w:g.s>=9?'favourite':g.s<=6?'long odds':'even'}));}
+function nextBout(){const id=Math.floor(S.clock/60)+((S.clock%60)<20?1:1);return{id,g:boutGlads(id)};}
+let BOUT=null;const GLOOK={};
+function gladVox(g){if(!GLOOK[g.n]){const i=GLADS.indexOf(g),o=Object.assign({},citizenLook(i*3+2).look,{suit:g.c,dark:0,coat:false,helmet:i%2?14:15,visor:[4,11,2,12][i%4],gun:1,belt:15});
+ GLOOK[g.n]={idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')};}return GLOOK[g.n];}
+function startBout(id){const a=CUR.arena,G=boutGlads(id),old=BOUT&&BOUT.id===id?BOUT:null;
+ const ply=G.map((g,i)=>{const v=gladVox(GLADS.find(x=>x.n===g.n));return{id:'glad'+i,ply:1,g,name:g.n,x:a.cx+(i?3:-3),y:a.cy,fa:i?PI:0,vox:v,spr:v.idle.por,pose:'idle',si:0,t:0,attnT:0,barkT:99,phase:0,bub:null,att:'busy',route:[{wait:1e9}],
+  hp:6,cd:1+i*.5,st:'circle',lt:0,flash:0,dir:i?1:-1};});
+ if(old)ply.forEach((p,i)=>{p.hp=old.ply[i].hp;});BOUT={id,on:true,ply,over:old?old.over:null,left:0};
+ qNote('THE PIT · '+G[0].n.toUpperCase()+' VS '+G[1].n.toUpperCase()+'<br><small>Bout at '+hhmm(id*60)+'</small>');}
+function simBout(dt){const B=BOUT,a=CUR.arena;if(B.over){for(const p of B.ply)if(p.hp<=0){p.lean=p.fallL;p.oz=.12;p.pose='idle';}else{p.pose=Math.sin(TIME*6)>0?'work':'idle';p.oz=0;p.lean=null;}return;}
+ for(const p of B.ply){const o=B.ply[0]===p?B.ply[1]:B.ply[0],dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1;p.cd-=dt;p.flash-=dt;let vx=0,vy=0,sp=0;
+  if(p.st==='lunge'){p.lt-=dt;vx=dx/d;vy=dy/d;sp=3.4;
+   if(d<.6&&!p.hit){p.hit=1;if(Math.random()<.35+.5*p.g.s/(p.g.s+o.g.s)){o.hp--;o.flash=.18;o.kx=dx/d*2.2;o.ky=dy/d*2.2;snd('hit');burst(o.x,o.y,.55,6,[12,4,2]);
+     for(const n of NPCS)if(n.seatZ&&Math.random()<.08)bark(n,pick(['OOOH!','YES!','Again!','Get up!']));}else{sfx('tink');}}
+   if(p.lt<=0){p.st='circle';p.cd=.8+Math.random()*1.4;}}
+  else{const want=1.6;vx=(-dy/d)*p.dir+(dx/d)*(d-want)*1.2;vy=(dx/d)*p.dir+(dy/d)*(d-want)*1.2;sp=1.1;if(Math.random()<dt*.3)p.dir=-p.dir;
+   if(p.cd<=0&&d<2.6){p.st='lunge';p.lt=.38;p.hit=0;}}
+  if(p.kx){p.x+=p.kx*dt;p.y+=p.ky*dt;p.kx*=Math.exp(-6*dt);p.ky*=Math.exp(-6*dt);if(Math.abs(p.kx)+Math.abs(p.ky)<.05)p.kx=p.ky=0;}
+  const l=Math.hypot(vx,vy);if(l>0){p.x+=vx/l*sp*dt;p.y+=vy/l*sp*dt;p.phase+=dt*sp*7;const c=((p.phase/PI)%2+2)%2;p.pose=['a','idle','b','idle'][Math.floor(c*2)&3];}
+  const r=Math.hypot(p.x-a.cx,p.y-a.cy);if(r>a.r-.6){p.x=a.cx+(p.x-a.cx)/r*(a.r-.6);p.y=a.cy+(p.y-a.cy)/r*(a.r-.6);}
+  p.fa=Math.atan2(dy,dx);p.lean=p.st==='lunge'?[dx/d*.25,dy/d*.25]:null;p.oz=0;}
+ const down=B.ply.find(p=>p.hp<=0);if(down){const w=B.ply.find(p=>p!==down);down.fallL=[-Math.cos(down.fa)*1.4,-Math.sin(down.fa)*1.4];endBout(w.g.n,true);}}
+function endBout(winner,ko){const B=BOUT;if(B.over)return;B.over=winner;S.bouts=S.bouts||{};S.bouts[B.id]=winner;snd('boom');
+ qNote((ko?'KNOCKOUT · ':'ON POINTS · ')+winner.toUpperCase()+' WINS');for(const n of NPCS)if(n.seatZ&&Math.random()<.4)bark(n,pick(['YEEAAAH!','Rigged!','My money!','PAY UP!',winner.split(' ')[0].toUpperCase()+'!']));}
+// a bout you didn't watch is still fought; the stronger fighter usually wins
+function boutResult(id){S.bouts=S.bouts||{};if(!S.bouts[id]){const G=boutGlads(id);S.bouts[id]=hsh(id,9,9)<G[0].s/(G[0].s+G[1].s)?G[0].n:G[1].n;}return S.bouts[id];}
+function settleBet(){const b=S.bet,id=Math.floor(S.clock/60),min=S.clock-id*60;if(!b||b.id>id||(b.id===id&&min<20&&!(BOUT&&BOUT.id===id&&BOUT.over)))return;
+ const w=boutResult(b.id);S.bet=null;if(w===b.who){S.cr+=40;addRep('commons',1);qNote('BET WON · +40 CR<br><small>'+w+' won</small>');}else qNote('BET LOST<br><small>'+w+' won</small>');snd('blip');}
+// your own fight: out on the sand against arena fighters
+let FIGHT=null;
+function mkFoe(x,y){return{x,y,hx:x,hy:y,hp:100,fl:0,rk:0,fdx:0,fdy:0,vx:0,vy:0,cd:1.2+Math.random(),dead:false,flash:0,rect:null,st:'fight',t:2+Math.random()*2,t2:0,tx:x,ty:y,burst:0,flank:Math.random()<.5,kvx:0,kvy:0,stag:0,stuck:0,lost:0,ph:0,mv:false,saw:true};}
+function arenaFight(k){if(BOUT&&BOUT.on&&!BOUT.over)return toast('Wait for this bout to finish.',2.5);const a=CUR.arena;
+ if(!S.armed)toggleGun();FIGHT={k,prize:[0,50,120,250][k]};P.x=a.cx;P.y=a.cy+6;P.a=P.ta=-PI/2;
+ ENEMIES=[];for(let i=0;i<k;i++){const t=-PI/2+(i-(k-1)/2)*.7;ENEMIES.push(mkFoe(a.cx+Math.cos(t)*6,a.cy+Math.sin(t)*6));}BOLTS=[];HOSTILE=true;
+ qNote('ON THE SAND · '+k+' FIGHTER'+(k>1?'S':'')+'<br><small>Last one standing wins '+FIGHT.prize+' cr</small>');snd('boom');
+ for(const n of NPCS)if(n.seatZ&&Math.random()<.4)bark(n,pick(['Fresh meat!','Who\'s that?','Kill \'em!','Go on!']));}
+function arenaTick(){if(!FIGHT)return;if(ENEMIES.length&&ENEMIES.every(e=>e.dead)){S.cr+=FIGHT.prize;addRep('commons',1);qNote('VICTORY · +'+FIGHT.prize+' CR<br><small>The crowd is on its feet.</small>');snd('blip');
+  for(const n of NPCS)if(n.seatZ&&Math.random()<.5)bark(n,pick(['CHAMPION!','YEAAH!','Again! Again!']));FIGHT=null;HOSTILE=false;setTimeout(()=>{if(!FIGHT)ENEMIES=[];},4000);}}
+// what happens when you go down: in the Pit you're dragged off the sand; anywhere else you wake up aboard your skiff
+function playerDown(){S.hp=S.maxHp;BOLTS=[];HOSTILE=false;ENEMIES=[];
+ if(FIGHT&&CUR.arena){FIGHT=null;const a=CUR.arena;goWalk(a.cx,a.cy-11,PI/2);toast('You go down. The marshals drag you off the sand. The crowd boos.',4);return true;}
+ FIGHT=null;goShip(true,6.3,20.4,-PI/2);toast('You black out... and wake up in your bunk aboard the skiff.',4);return true;}
+// interacting with the city: doors into buildings, lifts, your skiff
+function cityInteract(t,tx,ty){
+ if(CUR.kind==='inside'){if(t==='L'){setPrompt('Call the lift',openLift);return true;}if(t==='E'){setPrompt('Go out to the street',leaveBuilding);return true;}
+  if(t==='W'){setPrompt('Look out of the window',()=>toast(CUR.floor>0?'Floor '+CUR.floor+'. Across the street, tower after tower of lit windows, all the way up to the ceiling lights.':'The street, busy as ever.',3.5));return true;}return false;}
+ if(CUR.blds&&t==='E'){const B=CUR.blds[CUR.bix[ty*MW+tx]];if(B){setPrompt('Enter '+B.name,()=>enterBuilding(B));return true;}}
+ if(CUR.id==='bay'){const s=CUR.skiff;if(Math.hypot(P.x-s.x,P.y-s.y)<3.4){setPrompt('Board your skiff',()=>{goShip(true,8.5,22.3,-PI/2);snd('door');});return true;}
+  if(t==='M'){setPrompt('Look out of the bay',()=>toast('Past the force field: thousands of ships waiting their turn to dock, and the whole fleet beyond them.',3.5));return true;}}
+ return false;}
+let CROWDKEY='',REPSEEN=null,REPT=0,STREETT=3,GONE=false;
 function lifeTick(dt){if(S.clock==null)S.clock=480;if(!DLG&&!INVO&&MODE!=='end')S.clock+=dt;
- DARK=CUR&&CUR.outdoor&&MODE==="walk"?nightAmt()*1.05-.18:0;
- // the match: played out in front of you when you're in the Drum, otherwise decided off-screen
- const id=Math.floor(S.clock/120),min=S.clock-id*120,live=min<40,inDrum=MODE==='walk'&&CUR.kind==='stadium';
- if(MATCH&&(MATCH.id!==id||!live))finishMatch();
- if(live&&inDrum&&(!MATCH||!MATCH.on))startMatch(id);
- if(MATCH&&MATCH.on&&!inDrum){MATCH.on=false;MATCH.left=1;}
- if(MATCH&&MATCH.on&&!DLG&&!INVO)simMatch(dt);
- settleBet();
- if(MODE==='walk'&&CUR.def){const key=CUR.id+isNight()+!!(MATCH&&MATCH.on);if(key!==CROWDKEY){CROWDKEY=key;refreshCrowd();}
-  // street chatter from whoever's passing
-  if((STREETT-=dt)<=0){STREETT=2.5+Math.random()*3;const near=NPCS.filter(n=>n.cit&&!n.bub&&Math.hypot(n.x-P.x,n.y-P.y)<5);
-   if(near.length){const n=pick(near),r=rep(CUR.def.fac);bark(n,r<=-3&&Math.random()<.5?pick(['That\'s the one.','Don\'t trust that drifter.','Keep walking.']):r>=3&&Math.random()<.4?pick(['Hey, '+S.name.split(' ')[0]+'!','Good to see you!','That\'s the drifter who helped us.']):pick(STREET[CUR.kind]));}}}
- else CROWDKEY='';
+ DARK=CUR&&CUR.outdoor&&MODE==='walk'?nightAmt()*(CUR.kind==='arm'?1.05:.6)-.18:0;
+ if(MODE==='walk'&&CUR.tick)CUR.tick(dt);
+ // the bout: fought in front of you when you're in the arm with the Pit, otherwise decided off-screen
+ const id=Math.floor(S.clock/60),min=S.clock-id*60,live=min<20,there=MODE==='walk'&&!!CUR.arena;
+ if(BOUT&&(BOUT.id!==id||!live)){if(!BOUT.over)boutResult(BOUT.id);BOUT=null;}
+ if(live&&there&&!FIGHT&&(!BOUT||!BOUT.on)&&!(S.bouts&&S.bouts[id]&&!BOUT))startBout(id);
+ if(BOUT&&BOUT.on&&!there){BOUT.on=false;if(!BOUT.over)BOUT=null;}
+ if(BOUT&&BOUT.on&&!DLG&&!INVO){simBout(dt);if(min>19.5&&!BOUT.over){const[p,q]=BOUT.ply;endBout((p.hp>=q.hp?p:q).g.n,false);}}
+ settleBet();arenaTick();
+ if(MODE==='walk'&&CUR.all!==undefined||MODE==='walk'&&CUR.NPCS){const key=CUR.id+'|'+Math.floor(S.clock/15)+'|'+!!(BOUT&&BOUT.on);if(key!==CROWDKEY){CROWDKEY=key;refreshCrowd();}}
+ if(NPCS.some(n=>n.gone)){NPCS=NPCS.filter(n=>!n.gone);CUR.NPCS=NPCS;}
+ // street chatter from whoever's passing
+ if(MODE==='walk'&&(STREETT-=dt)<=0){STREETT=2.5+Math.random()*3;const near=NPCS.filter(n=>n.cit&&!n.bub&&!n.sleep&&!n.seatZ&&Math.hypot(n.x-P.x,n.y-P.y)<5);
+  if(near.length&&CUR.kind!=='inside'&&CUR.kind!=='skiff'){const n=pick(near),z=here(),r=z.fac?rep(z.fac):0;bark(n,r<=-3&&Math.random()<.5?pick(['That\'s the one.','Don\'t trust that drifter.','Keep walking.']):r>=3&&Math.random()<.4?pick(['Hey, '+S.name.split(' ')[0]+'!','Good to see you!']):pick(STREET[z.kind]||['Hm.']));}}
  // tell the player when a faction's opinion of them changes
  if((REPT-=dt)<=0){REPT=.5;const now={};for(const k in FACTIONS)now[k]=rep(k);
   if(REPSEEN){const ch=Object.keys(now).filter(k=>now[k]!==REPSEEN[k]);if(ch.length&&MODE!=='title')toast('<b>Reputation</b><br>'+ch.map(k=>FACTIONS[k].n+' '+(now[k]>REPSEEN[k]?'+':'')+(now[k]-REPSEEN[k])+' · '+repWord(now[k])).join('<br>'),3.5);}
   REPSEEN=now;}}
-function lifeHud(){let h='<br>'+clockStr()+(CUR.outdoor?(isNight()?' · NIGHT':' · DAY'):'');
- if(CUR.kind==='stadium'){const id=Math.floor(S.clock/120),min=Math.floor(S.clock-id*120);
-  h+=MATCH&&MATCH.on?`<br>IRONSIDE ${MATCH.a} – ${MATCH.b} GARDENERS · ${min}'`:'<br>NEXT MATCH '+hhmm((id+1)*120);}
- if(S.bet)h+=' · BET: '+TEAMS[S.bet.team].n.toUpperCase();return h;}
-// build a district the first time you go there: map, light and dust
-function districtLevel(id){if(LEVELS[id])return LEVELS[id];const d=DISTRICTS.find(d=>d.id===id);const L=genDistrict(d);
- const keep={MW,MH,MAP,FLR,CFL,CCL,DOORS,PROPS,LAMPS,LMW,LMH,LMS,LMF,LM,DUST,NPCS,region};
- ({MW,MH,MAP,PROPS,LAMPS}=L);DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};L.DOORS=DOORS;
- bakeLight();Object.assign(L,{LMW,LMH,LMS,LMF,LM});seed=d.seed;makeDust(140);L.DUST=DUST;
- ({MW,MH,MAP,FLR,CFL,CCL,DOORS,PROPS,LAMPS,LMW,LMH,LMS,LMF,LM,DUST,NPCS,region}=keep);
- return LEVELS[id]=L;}
+const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m)%60).padStart(2,'0');
+function lifeHud(){let h='<br>'+clockStr()+(isNight()?' · NIGHT':' · DAY');
+ if(CUR.arena){const id=Math.floor(S.clock/60),min=Math.floor(S.clock-id*60);
+  h+=FIGHT?'<br>ON THE SAND · '+ENEMIES.filter(e=>!e.dead).length+' LEFT':BOUT&&BOUT.on?'<br>'+BOUT.ply.map(p=>p.g.n.split(' ')[0].toUpperCase()+' '+'♥'.repeat(Math.max(0,p.hp))).join(' VS ')+' · '+min+'\'':'<br>NEXT BOUT '+hhmm((id+1)*60);}
+ if(S.bet)h+='<br>BET: '+S.bet.who.toUpperCase();return h;}
 const pick=a=>a[Math.random()*a.length|0];
 function bark(n,t){n.bub={t,life:3.2};n.barkT=8+Math.random()*8;}
 function updNpcs(dt){const preg=region(P.x|0,P.y|0);
- for(const n of NPCS){if(n.ply)continue;n.barkT-=dt;n.attnT-=dt;if(n.bub&&(n.bub.life-=dt)<=0)n.bub=null;
+ for(const n of NPCS){if(n.ply)continue;if(n.sleep){n.pose='idle';n.oz=.22;n.lean=n.sleep;continue;}n.barkT-=dt;n.attnT-=dt;if(n.bub&&(n.bub.life-=dt)<=0)n.bub=null;
   const st=n.route[n.si],d=Math.hypot(P.x-n.x,P.y-n.y);let walking=false,faceTo=null;
   if(st.to){const dx=st.to[0]-n.x,dy=st.to[1]-n.y,dd=Math.hypot(dx,dy);
    if(dd<.05){n.si=(n.si+1)%n.route.length;n.t=0;}
    else{const k=Math.min(dd,n.sp*dt),nx=n.x+dx/dd*k,ny=n.y+dy/dd*k;
     if(Math.hypot(nx-P.x,ny-P.y)<.5||n.attnT>0){n.blk=(n.blk||0)+dt;faceTo=Math.atan2(P.y-n.y,P.x-n.x);if(n.blk>.5&&n.barkT<=0&&n.excuse)bark(n,pick(n.excuse));}
     else{n.x=nx;n.y=ny;n.blk=0;walking=true;faceTo=Math.atan2(dy,dx);}}}
-  else{n.t+=dt;if(n.t>=st.wait){n.si=(n.si+1)%n.route.length;n.t=0;}
+  else{if(st.gone)n.gone=1;n.t+=dt;if(n.t>=st.wait){n.si=(n.si+1)%n.route.length;n.t=0;}
    faceTo=typeof st.face==='string'?(o=>Math.atan2(o.y-n.y,o.x-n.x))(NPC(st.face)):st.face;
    if(st.say&&n.barkT<=0&&d<4.5&&Math.random()<dt*.5)bark(n,pick(st.say));}
   // attention: depends on who they are, how close you are, and who else is in the room
@@ -1174,7 +1468,7 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
   if(faceTo!==null){const df=((faceTo-n.fa+PI*3)%(PI*2))-PI;n.fa+=clamp(df,-4*dt,4*dt);}
   if(walking)n.phase+=dt*n.sp*7;
   if(walking){const c=((n.phase/Math.PI)%2+2)%2,f=Math.floor(c*2)&3;n.pose=['a','idle','b','idle'][f];n.oz=.02*Math.sin((c-.25)*Math.PI)**2;n.lean=[Math.cos(n.fa)*.05,Math.sin(n.fa)*.05];}
-  else{n.pose=st.pose==='work'&&!look?'work':'idle';n.oz=0;n.lean=null;}}}
+  else{n.pose=st.pose==='work'&&!look?'work':'idle';n.oz=n.seatZ||0;n.lean=null;}}}
 function placeBubble(){let best=null;for(const n of NPCS)if(n.bub&&n.rect&&n.rect.tY<6&&(!best||n.rect.tY<best.rect.tY))best=n;
  const el=$('bark');if(!best||MODE!=='walk'){el.style.display='none';return;}
  const r=CVR;el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
@@ -1191,19 +1485,14 @@ function freeMouse(){if(document.pointerLockElement)document.exitPointerLock();}
 function objective(){const q=S.track&&QI[S.track],s=q&&qState(q);
   if(q&&!q.main&&s.s==='on'&&!(MODE==='walk'&&onSkiff()&&!S.f.shipDocked))return s.step.t+' · '+q.n.toUpperCase();
   return mainObjective();}
-function mainObjective(){const f=S.f,ship=MODE==='walk'&&onSkiff();
-  if(ship&&!f.shipDocked)return'Your skiff is adrift. Take the controls in the cockpit when you\'re ready.';
-  if(ship&&!f.job)return'Leave through the cabin hatch. Find Speaker Hale.';
-  if(ship&&f.job&&!f.core)return'Take the controls in the cockpit and fly to the courier Quiet Vote.';
-  if(!f.job&&MODE==='fly')return'Free flight. Dock at the green hangar mouth on Concord Spire to go back inside.';
-  if(!f.job)return'Find Speaker Hale in the council chamber, east along the observation walk.';
-  if(!f.core){if(MODE==='eva')return'Reach the green hatch on the courier and take the ballot core.';
-    if(MODE==='fly')return(RAIDERS.length?'Raiders! Shoot them down.':'Fly to the courier Quiet Vote (follow the marker). Stop close and press E to spacewalk.');
-    return'Board your skiff: the round hatch on the hangar\'s west wall, then take the controls.';}
-  if(f.ended)return'Story complete. Wander as you like.';
-  if(MODE==='eva')return'You have the ballot core. Get back to your skiff.';
-  if(MODE==='fly')return'Return to Concord Spire and dock at the green hangar mouth.';
-  return'Bring the ballot core to the council. Hale, Sela and Kett all want it.';}
+function mainObjective(){const ship=MODE==='walk'&&onSkiff(),z=MODE==='walk'?here():null;
+  if(ship&&!S.f.shipDocked)return'Your skiff is adrift. Take the controls in the cockpit when you\'re ready.';
+  if(ship)return'Docked in the Loading Bay. The hatch in the cabin\'s south wall leads out.';
+  if(MODE==='fly')return'Free flight. Fly into the lit mouth of the Loading Bay, under the Concord, to dock.';
+  if(MODE==='eva')return'Spacewalk. Get back to your skiff.';
+  if(CUR.kind==='inside')return CUR.floor>0||CUR.lift?'Explore. The lift takes you between floors.':'Explore. Talk to people.';
+  if(z&&z.id==='pit')return'The Pit: a gladiator bout every hour. Bet with Fen, or fight for Marshal Kade.';
+  return'Explore the Concord. Walk into towers, ride the Spine Line tram, talk to people.';}
 function updHud(){let h='';
   if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.tea>0?' · STIM TEA '+Math.ceil(S.tea)+'S':''}${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
@@ -1281,14 +1570,14 @@ function setPrompt(t,cb){promptCB=cb;const el=$('prompt');if(!t){if(el._v!==''){
 
 // ===== the player: look, origin, third-person view, character creator =====
 const ORIGINS={
- guard:{n:'Guard veteran',d:'Ten years keeping order on the Spire. Reloads faster and handles recoil better.'},
+ guard:{n:'Guard veteran',d:'Ten years keeping order on the Concord. Reloads faster and handles recoil better.'},
  mech:{n:'Dock mechanic',d:'Grew up in a hangar bay with a wrench in hand. Tougher: two extra health.'},
- courier:{n:'Spire courier',d:'Ran messages between council offices. Knows people, and starts with 60 more credits.'}};
+ courier:{n:'Concord courier',d:'Ran messages between council offices. Knows people, and starts with 60 more credits.'}};
 let LOOK={skin:4,hs:1,chin:'round',hair:8,style:'short',beard:null,suit:9,acc:4,dark:8,coat:false},PVOX=null,TPV=false,VIEWO=null;
 const CRE={x:9.4,y:20.95,rot:0,drag:false};
 function buildPlayer(){const o={...LOOK,belt:15};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);}
 const relTime=()=>S&&S.origin==='guard'?.85:1.25;
-function openCreator(){$('title').style.display='none';useLevel(LEVELS.spire);S=newState();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};goShip(true);
+function openCreator(){$('title').style.display='none';useLevel(LEVELS.spire);S=newState();ENEMIES=[];CAM={p:[0,0,0],...basis([0,0,1])};S.f.shipDocked=1;goWalk(SEAT.x-.8,SEAT.y,Math.PI);
  MODE='create';document.body.classList.add('creating');$('create').style.display='block';freeMouse();
  if(!$('cName').value)$('cName').value='Ren Vasquez';renderCreatorUI();buildPlayer();}
 // the creator's rows: chips (named options) or swatches (colours); the mouse UI and the controller share them
@@ -1330,7 +1619,7 @@ function randomLook(){const pk=a=>a[Math.random()*a.length|0];
 function finishCreator(){S.name=($('cName').value||'Drifter').trim().slice(0,22)||'Drifter';
  if(S.origin==='mech'){S.maxHp+=2;S.hp=S.maxHp;}if(S.origin==='courier')S.cr+=60;
  buildPlayer();$('create').style.display='none';document.body.classList.remove('creating');VIEWO=null;
- goShip(true,9.6,20.9,0);toast(S.name+'. Your skiff, docked at Concord Spire.<br>Speaker Hale is waiting in the council chamber. The hatch is in the cabin\'s south wall.<br>Look at anything aboard to see what it does.',5);
+ goShip(true,9.6,20.9,0);toast(S.name+'. Your skiff, docked in the Loading Bay of the Concord.<br>The hatch is in the cabin\'s south wall. The city is waiting.<br>Look at anything aboard to see what it does.',5);
  if(!TOUCH&&cv.requestPointerLock)cv.requestPointerLock();}
 // the creator frames you in the hangar with the walking renderer
 function creatorView(){if(!CRE.drag)CRE.rot+=FDT*.35;const cx=CRE.x-2.05,cy=CRE.y+.15;
@@ -1416,81 +1705,18 @@ $('bKeep').onclick=()=>{$('end').style.display='none';};
 // A quest is a list of steps. Each step is done when its test on the save flags (S.f) passes; the first open step is the
 // current one. 'at' says where the marker points: an NPC id, a place id or [x, y] on the deck. 'ends' names the ways a
 // quest can finish and 'out' says which one happened. To add a quest, add an entry here and set its flags in dialogue.
-const PLACES={
- hangar:{n:'Hangar bay',d:'Where ships dock with Concord Spire. Dov keeps it running.',x:3.5,y:2.8},
- obs:{n:'Observation walk',d:'A long window onto the fleet: forty thousand lights.',x:12.5,y:3},
- council:{n:'Council chamber',d:'Forty seats for forty ships. The Speaker\'s lectern at the head.',x:22.5,y:4},
- maint:{n:'South maintenance',d:'Pipes, crates and the old beacon relay. The Unvoted squat here.',x:8.5,y:10.5},
- skiff:{n:'Your skiff',d:'Engine room, cabin, galley and cockpit. Home.',x:9,y:21},
- lane:{n:'Spire traffic lane',d:'Open space around Concord Spire, busy with shuttles.'},
- courier:{n:'Courier Quiet Vote',d:'A dead courier drifting past the ring, hatch still sealed.'}};
-const REGION_PLACE={'Hangar bay':'hangar','Observation walk':'obs','Council chamber':'council','South maintenance':'maint','Your skiff':'skiff'};
-for(const d of DISTRICTS)PLACES[d.id]={n:d.n,d:d.d,lvl:d.id};
-const QUESTS=[
- {id:'accord',n:'The Ration Accord',main:1,giver:'Speaker Hale',
-  d:'Forty delegates vote on who gets water, air and parts for the next ten years. Eleven ships\' sealed ballots went dark with the courier Quiet Vote.',
-  start:()=>true,
-  steps:[{t:'Find Speaker Hale in the council chamber',done:f=>f.job,at:'hale'},
-   {t:'Fly to the courier Quiet Vote and take its ballot core',done:f=>f.core,at:'courier'},
-   {t:'Decide who gets the core: Hale, Sela Orun or Kett Varo',done:f=>f.ended,at:'council'}],
-  ends:{hale:'The Accord passes',expose:'The Speaker falls',bribe:'Quietly paid',sela:'The gardens remember',kett:'Sold to the Union'},out:f=>f.ended},
- {id:'beacon',n:'Who Silenced the Courier?',giver:'Sela Orun',
-  d:'Sela says the Speaker\'s aides were down by the old beacon relay the night the courier went dark.',
-  start:f=>f.hint||f.logs,
-  steps:[{t:'Read the log terminal on the west wall of south maintenance',done:f=>f.logs,at:[0.7,14.5]},
-   {t:'Confront Speaker Hale with the log, or keep it to yourself',done:f=>f.ended,at:'hale'}],
-  ends:{expose:'Hale exposed',bribe:'Hale paid you off',quiet:'You kept it quiet'},out:f=>f.ended&&(f.ended==='expose'||f.ended==='bribe'?f.ended:'quiet')},
- {id:'bay',n:'Trouble in the South Bay',giver:'Cmdr Halvard',
-  d:'The Unvoted, people from ships with no seat, have dug into south maintenance. The Guard wants them gone.',
-  start:f=>f.metInes||f.maintClear,
-  steps:[{t:'Clear the Unvoted out of south maintenance, or talk them down',done:f=>f.maintClear||f.truce,at:'maint'},
-   {t:'Report to Commander Halvard',done:f=>f.inesReward||f.truceTold,at:'ines'}],
-  ends:{clear:'The Guard owes you',peace:'An uneasy peace'},out:f=>f.inesReward?'clear':f.truceTold?'peace':null},
- {id:'seal',n:'A Seal for Dov',giver:'Dov Reyes',
-  d:'Dov ordered a pressure seal from Mirela\'s stall but can\'t leave the hangar.',
-  start:f=>f.dovAsk,
-  steps:[{t:'Collect Dov\'s pressure seal at Mirela\'s stall',done:f=>f.seal,at:'mirela'},
-   {t:'Bring the seal back to Dov in the hangar',done:f=>f.sealDone,at:'dov'}],
-  ends:{done:'+40 credits'},out:f=>f.sealDone&&'done'},
- {id:'name',n:'A Name in the Dark',giver:'The pilgrim',
-  d:'The pilgrim at the glass has watched one bright ship for a year and never learned her name.',
-  start:f=>f.pilAsk,
-  steps:[{t:'Look the ship up on your skiff\'s nav console',done:f=>f.shipName,at:'nav'},
-   {t:'Tell the pilgrim her name',done:f=>f.pilDone,at:'pilgrim'}],
-  ends:{done:'The pilgrim\'s pebble'},out:f=>f.pilDone&&'done'},
- {id:'amend',n:'The Lost Amendment',giver:'Tomas',
-  d:'Tomas the clerk dropped an amendment datapad somewhere along the observation walk.',
-  start:f=>f.tomAsk,
-  steps:[{t:'Find the datapad on the observation walk',done:f=>f.pad,at:'pad'},
-   {t:'Return it to Tomas (or read it first)',done:f=>f.padDone,at:'tomas'}],
-  ends:{honest:'Returned unread',read:'Returned, but you read it'},out:f=>f.padDone&&(f.padRead?'read':'honest')},
- {id:'bet',n:'Ona and Bek\'s Bet',giver:'Ona and Bek',
-  d:'Bek bets the Accord passes, Ona bets it fails. The loser cleans the recyclers for a month.',
-  start:f=>f.betAsk,
-  steps:[{t:'See the Accord decided, one way or another',done:f=>f.ended,at:'council'},
-   {t:'Tell Ona and Bek how the vote went',done:f=>f.betDone,at:'ona'}],
-  ends:{ona:'Ona won',bek:'Bek won'},out:f=>f.betDone&&(passes()?'bek':'ona')}];
+const PLACES=Object.assign({skiff:{n:'Your skiff',d:'Engine room, cabin, galley and cockpit. Home.'},lane:{n:'Open space',d:'The void around the Concord, busy with ships.'}},
+ Object.fromEntries(STOPS.map(z=>[z.id,{n:z.n,d:z.d}])));
+const QUESTS=[];   // no story for now: the city comes first
 const passes=()=>['hale','bribe','kett'].includes(S.f.ended);
 const QI=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
 // a quest's state: 'off' (not started), 'on' with its current step, or 'done' with an outcome
 function qState(q){const f=S.f;if(!q.start(f))return{s:'off'};const i=q.steps.findIndex(st=>!st.done(f));
  if(i<0){const o=q.out(f);return{s:'done',o:o&&q.ends[o]||''};}return{s:'on',i,step:q.steps[i]};}
 // items that lie somewhere on the deck until a quest needs them
-const ITEMS=[{id:'pad',n:'Dropped datapad',x:9.4,y:3.7,fa:.4,show:f=>f.tomAsk&&!f.pad,take:()=>{S.f.pad=1;toast('You pick up the datapad. "AMENDMENT 7 / ARK MERIDIAN", sealed.',3);}}];
+const ITEMS=[];
 // where a quest marker points from where you are now: [x, y] on the deck, or null
-function qTarget(at){if(!at)return null;
- const far=PLACES[at]&&PLACES[at].lvl;if(CUR!==LEVELS.spire&&far!==CUR.id)return[CUR.tram.x,CUR.tram.y-.8];   // elsewhere: take the tram
- if(far)return[LEVELS.spire.tram.x,LEVELS.spire.tram.y+1];const inShip=onSkiff();let x,y,ship=false;
- if(Array.isArray(at))[x,y]=at;
- else if(at==='nav'){x=14;y=19.6;ship=true;}
- else if(at==='courier'){if(MODE!=='walk')return null;x=SEAT.x;y=SEAT.y;ship=true;}
- else if(PLACES[at]&&PLACES[at].x!=null){x=PLACES[at].x;y=PLACES[at].y;ship=at==='skiff';}
- else if(ITEMS.find(i=>i.id===at)){const it=ITEMS.find(i=>i.id===at);x=it.x;y=it.y;}
- else{const n=NPC(at);if(!n)return null;x=n.x;y=n.y;}
- if(!ship&&y>=18)ship=true;
- if(ship&&!inShip)return S.f.shipDocked?[0.6,2.9]:null;    // the boarding hatch in the hangar's west wall
- if(!ship&&inShip)return S.f.shipDocked?[8.5,22.6]:[SEAT.x,SEAT.y];   // out through the cabin hatch, or fly back first
- return[x,y];}
+function qTarget(at){return null;}
 // tell the player when a quest starts, moves on or ends
 let QSEEN=null,QT=0;
 function qNote(t){const e=$('qnote');e.innerHTML=t;e.style.display='block';QT=4;}
@@ -1502,8 +1728,8 @@ function qTick(dt){if(QT>0&&(QT-=dt)<=0)$('qnote').style.display='none';
   else if(a==='off'){qNote(`NEW QUEST · ${q.n}<br><small>${s.step.t}</small>`);snd('blip');if(!S.track||qState(QI[S.track]).s!=='on')S.track=q.id;}
   else qNote(`QUEST UPDATED · ${q.n}<br><small>${s.step.t}</small>`);}
  QSEEN=now;
- const p=MODE!=='walk'||!P?null:CUR!==LEVELS.spire?CUR.id:REGION_PLACE[region(P.x|0,P.y|0)],pm=MODE==='fly'?'lane':MODE==='eva'?'courier':p;
- if(pm&&!S.seen[pm]){S.seen[pm]=1;if(Object.keys(S.seen).length>1)qNote(`DISCOVERED · ${PLACES[pm].n}`);}}
+ const p=MODE!=='walk'||!P?null:onSkiff()?'skiff':CUR.id==='spire'?null:here().id,pm=MODE==='fly'||MODE==='eva'?'lane':p;
+ if(pm&&PLACES[pm]&&!S.seen[pm]){S.seen[pm]=1;if(Object.keys(S.seen).length>1)qNote(`DISCOVERED · ${PLACES[pm].n}`);}}
 function nextTrack(){const q=QUESTS.find(q=>qState(q).s==='on');return q?q.id:null;}
 // the marker over the world in the walking view: a diamond over the target, or an arrow at the screen edge
 function placeMarker(){const el=$('qmark'),q=S.track&&QI[S.track],s=q&&qState(q);
@@ -1519,7 +1745,7 @@ function questItems(){const L=[];const on=[],done=[];
  for(const[q,s]of on)L.push({n:(q.main?'★ ':'')+q.n,q:S.track===q.id?'tracked':'',d:q.d+'\n\n'+q.steps.map((st,i)=>(i<s.i?'✓ ':i===s.i?'▸ ':'· ')+st.t).filter((x,i)=>i<=s.i).join('\n')+'\n\nFrom: '+q.giver,
   use:S.track===q.id?null:'Track',fn:()=>{S.track=q.id;}});
  for(const[q,s]of done)L.push({n:'✓ '+q.n,q:'done',d:q.d+'\n\nOutcome: '+(s.o||'done')+'\nFrom: '+q.giver});
- if(!L.length)L.push({n:'No quests yet',q:'',d:'Talk to people. Everyone on the Spire wants something.'});
+ if(!L.length)L.push({n:'No quests yet',q:'',d:'There is no story yet. Explore the Concord: the bay, the Core, both arms and their towers.'});
  return L;}
 function placeItems(){return Object.entries(PLACES).map(([k,p])=>S.seen[k]?{n:p.n,q:'visited',d:p.d}:{n:'???',q:'',d:'Somewhere you haven\'t been yet.'});}
 
@@ -1583,12 +1809,11 @@ function updEnemies(dt){let alive=0;const CH=EYE-.2*P.cr;
   if(e.st==='fight'&&see){e.cd-=dt;if(e.cd<=0){
    if(e.burst<=0){let firing=0;for(const o of ENEMIES)if(!o.dead&&o.burst>0)firing++;if(firing>=2){e.cd=.3;continue;}e.burst=2+(Math.random()<.4?1:0);}
    fireBolt(e,d,CH);e.burst--;e.cd=e.burst>0?.2:1.6+Math.random()*1.1;}}}
- if(!alive&&!S.f.maintClear&&CUR===LEVELS.spire){S.f.maintClear=1;toast('South maintenance is clear. Commander Halvard will want to hear.');}
  for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
   if(solid(b.x,b.y)||b.z<0||b.z>1||propHit(b.x,b.y,b.z)){burst(b.x-b.vx*.01,b.y-b.vy*.01,b.z,4,[3,4,12]);BOLTS.splice(i,1);continue;}
   const dd=Math.hypot(b.x-P.x,b.y-P.y);
   if(dd<.27&&Math.abs(b.z-(CH-.2))<.38){BOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');P.shake=.18;rumble(220,.8,.4);P.hd=Math.atan2(b.sy-P.y,b.sx-P.x);P.hdT=.8;
-   if(S.hp<=0){toast('You black out... and wake up '+(S.f.bunk?'in your bunk':'in the hangar')+'. The Unvoted have regrouped.',4);S.hp=S.maxHp;S.mag=12;S.res=Math.max(S.res,24);resetEnemies();if(S.f.bunk)goShip(true,6.3,20.4,-Math.PI/2);else goWalk(3.5,2.5,0);return true;}continue;}
+   if(S.hp<=0)return playerDown();continue;}
   if(dd<.8&&!b.wz){b.wz=1;sfx('whiz',.7);}}
  return false;}
 function burst(x,y,z,n,cols){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=.5+Math.random()*1.6;WPARTS.push({x,y,z,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:Math.random()*1.8,g:5,life:.18+Math.random()*.3,c:cols[i%cols.length]});}if(WPARTS.length>220)WPARTS.splice(0,WPARTS.length-220);}
@@ -1651,22 +1876,19 @@ function updWalk(dt){
  for(const e of ENEMIES)if(!e.dead&&!HOSTILE)near.push({id:'ash',x:e.x,y:e.y,name:'Unvoted'});
  for(const n of near){const dx=n.x-P.x,dy=n.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.55){bd=d;best=n;}}
  if(best){const nm=best.id==='ash'?'Talk to the Unvoted':'Talk to '+NPC(best.id).name.split(',')[0];setPrompt(nm,()=>talk(best.id));}
- else if(tramNear())setPrompt('Board the Ring Line tram',openTram);
+ else if(tramNear())setPrompt('Board the Spine Line tram',openTram);
  else if(ITEMS.some(i=>i.show(S.f)&&Math.hypot(i.x-P.x,i.y-P.y)<1.3)){const it=ITEMS.find(i=>i.show(S.f)&&Math.hypot(i.x-P.x,i.y-P.y)<1.3);setPrompt('Pick up the '+it.n.toLowerCase(),()=>{it.take();snd('blip');});}
  else{const tx=(P.x+Math.cos(P.a)*.9)|0,ty=(P.y+Math.sin(P.a)*.9)|0,t=MAP[ty]&&MAP[ty][tx];
   if(onSkiff()){                                                          // inside your skiff
    const u=shipThing();
    if(u)setPrompt(u.n+' · '+u.a,u.f);
    else if(Math.hypot(P.x-SEAT.x,P.y-SEAT.y)<1.15)setPrompt(S.f.shipDocked?'Take the controls and undock':'Take the controls',takeHelm);
-   else if(t==='H')setPrompt(S.f.shipDocked?'Open the hatch into the hangar':'Open the hatch',()=>{if(S.f.shipDocked){goWalk(1.6,2.5,0);snd('door');}else toast('Vacuum on the other side. Take the controls and dock first.',2.5);});
-   else if(t==='W')setPrompt('Look out',()=>toast(S.f.shipDocked?'The spire\'s hangar lights, and past them thousands more. Every one a ship.':'Nothing out there but lights, and the dark between them.',3.5));
+   else if(t==='H')setPrompt(S.f.shipDocked?'Open the hatch into the Loading Bay':'Open the hatch',()=>{if(S.f.shipDocked){const L=getLevel('bay'),k=L.skiff;useLevel(L);goWalk(k.ex,k.ey,k.ea);snd('door');}else toast('Vacuum on the other side. Take the controls and dock first.',2.5);});
+   else if(t==='W')setPrompt('Look out',()=>toast(S.f.shipDocked?'The Loading Bay: pads in rows under a ceiling forty storeys up, and ships everywhere.':'Nothing out there but lights, and the dark between them.',3.5));
    else setPrompt(null);}
-  else if(t==='H'||(P.x<2.2&&P.y>1.4&&P.y<4.6))setPrompt('Board your skiff',()=>{goShip(true,8.5,22.3,-Math.PI/2);snd('door');});
-  else if(t==='T')setPrompt('Read the maintenance terminal',()=>talk('term'));
-  else if(t==='V')setPrompt('Look down the shaft',()=>toast('The great shaft drops away for kilometres. Across it, deck after deck of lit windows: millions of people, and every one of them votes for someone.',4));
-  else if(t==='W')setPrompt('Look out at the fleet',()=>toast('Black in every direction, and thousands of lights. Each one is a ship full of people.',3.5));
+  else if(cityInteract(t,tx,ty)){}
   else setPrompt(null);}
- put('where',onSkiff()?'YOUR SKIFF · '+shipRoom(P.x)+' · '+(S.f.shipDocked?'DOCKED':'ADRIFT'):(CUR.id==='spire'?'CONCORD SPIRE':CUR.n.toUpperCase())+' · '+region(P.x|0,P.y|0).toUpperCase());
+ {const rg=region(P.x|0,P.y|0);put('where',onSkiff()?'YOUR SKIFF · '+shipRoom(P.x)+' · '+(S.f.shipDocked?'DOCKED':'ADRIFT'):CUR.kind==='inside'?('THE CONCORD · '+CUR.n+(rg!==CUR.n&&!rg.startsWith(CUR.B.name)?' · '+rg:'')).toUpperCase():(CUR.kind==='arm'?'THE CONCORD · '+CUR.n.toUpperCase():'THE CONCORD')+' · '+rg.toUpperCase());}
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
 function shootWalk(){S.mag--;rumble(90,.25,.55);P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
@@ -1710,36 +1932,52 @@ function renderWalk(){
  const bobA=Math.min(1,(P.spd||0)/2)*(P.run?5:3)*u;HZ=(H>>1)+((P.pitch*u)|0)-(Math.abs(Math.sin(P.step*Math.PI))*bobA|0)+((P.kick*u)|0)-((t*20)|0)+((P.shake>0?(Math.random()-.5)*P.shake*36:0)|0);
  DX=Math.cos(ca);DY=Math.sin(ca);PX=-DY*.66/zm;PY=DX*.66/zm;INV=1/(PX*DY-DX*PY);
  const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
+ const CE=CUR.ceil||1,FK=CUR.fog||.1,TALL=CE>1,HG=CUR.HGT,HC=CUR.hiceil;
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
-  const fl=dy>0,TT=fl?CFL:CCL,T0=fl?FLT[0][0]:CEILS[0],LK=fl?1.5:1.1,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*.1+(fl?0:.3)+DARK+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
+  if(TALL&&dy<0){   // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
+   const rd=(CE-CHt)*FV/-dy,stx=rd*(rx1-rx0)/W/4,sty=rd*(ry1-ry0)/W/4;let fx=(CX+rd*rx0)/4,fy=(CY+rd*ry0)/4;const s0=.9+rd*FK*.55+DARK*.6,bo=(y&3)<<2;
+   for(let x=0;x<W;x++){const t=((fy-Math.floor(fy))*32&31)*32+((fx-Math.floor(fx))*32&31);let c=HC.c[t],v=s0+HC.s[t]*.0625;
+    if(c>=16){c-=16;v=v*.35+.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}continue;}
+  const fl=dy>0,TT=fl?CFL:CCL,T0=fl?FLT[0][0]:CEILS[0],LK=fl?1.5:1.1,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*FK+(fl?0:.3)+DARK+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
   const bo=(y&3)<<2;
   for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy),t=((fy-cy)*32&31)*32+((fx-cx)*32&31);   // shade() inlined: this loop runs for every floor and ceiling pixel
    const tx=(cx>=0&&cy>=0&&cx<MW&&cy<MH)?TT[cy*MW+cx]:T0;
    const li=fx*LR|0,lj=fy*LR|0;let v=s0+tx.s[t]*.0625,c=tx.c[t];if(li>=0&&lj>=0&&li<LMW&&lj<LMH)v-=LM[lj*LMW+li]*LK;
    if(c>=16){c-=16;v*=.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;
    FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}}
+ // walls, near to far: each column marches on past short walls to whatever stands taller behind them
+ const MAXG=TALL?240:64,SKYP=CUR.skyp||SKY,BG=TALL?CUR.BRG:null;
  for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(CX),my=Math.floor(CY);
   const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(CX-mx)*ddx}else{sx=1;sdx=(mx+1-CX)*ddx}
   if(rdy<0){sy=-1;sdy=(CY-my)*ddy}else{sy=1;sdy=(my+1-CY)*ddy}
-  let side=0,t='#',perp=30,wx=0;
-  for(let g=0;g<64;g++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
-   if(mx<0||my<0||mx>=MW||my>=MH){t='#';perp=side===0?sdx-ddx:sdy-ddy;break;}
-   t=MAP[my][mx];if(t==='.')continue;
-   perp=side===0?sdx-ddx:sdy-ddy;wx=side===0?CY+perp*rdy:CX+perp*rdx;wx-=Math.floor(wx);
-   if(t==='D'){const d=DOORS[my*MW+mx];if(wx<d.open)continue;wx-=d.open;}
-   break;}
-  ZB[x]=perp;const lh=FV/perp,top=HZ-(1-CHt)*lh,y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+lh));
-  let tx=(wx*32)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=31-tx;tx&=31;
-  const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),s=.65+perp*.1-lmAt(hx,hy)*1.4+(side?.35:0)+DARK+DT*Math.max(0,perp-1.1)*.4-MUZ*Math.max(0,1-perp/3)*1.3;let ang=-1;
-  const tex=t==='#'?wallTex(mx,my,side,side===0?sx:sy):(WTEX[t]||WTEX['#']);
-  for(let y=y0;y<y1;y++){const v=(y-top)/lh,ti=(((v*32)|0)&31)*32+tx,c=tex.c[ti];
-   const ao=v>.86?(v-.86)*7:v<.08?(.08-v)*6:0;
-   if(c===255){if(ang<0)ang=((Math.atan2(rdy,rdx)/(Math.PI*2)+1)*512|0)%512;FB[y*W+x]=(t==='V'?SHAFT:SKY)[clamp(y-HZ+90,0,179)*512+ang];continue;}
-   FB[y*W+x]=shade(c,s+ao+tex.s[ti]*.0625,x,y);}}
+  let side=0,first=true,clip=H,far=0,ang=-1;COLM.fill(0);ZB[x]=60;
+  // draw the part of a wall from height z0 to z1 that nothing nearer already covers
+  const seg=(t,perp,wx,z0,z1)=>{const lh=FV/perp,bot=HZ+(CHt-z0)*lh,top=HZ-(z1-CHt)*lh;
+   const y0=Math.max(0,Math.ceil(top)),y1=Math.min(z0>0?H:clip,Math.ceil(bot));if(z0===0&&top<clip)clip=Math.max(0,top);if(y0>=y1)return;far=perp;
+   let tx=(wx*32)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=31-tx;tx&=31;
+   const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),lm=lmAt(hx,hy)*1.4,sb=.65+perp*FK+(side?.35:0)+DARK+DT*Math.max(0,perp-1.1)*.4-MUZ*Math.max(0,1-perp/3)*1.3,iz=1/perp,dir=side===0?sx:sy;
+   let fl=-1,tex=null;
+   for(let y=y0;y<y1;y++){if(COLM[y])continue;COLM[y]=1;const zf=(bot-y)/lh;const f=zf|0;
+    if(f!==fl){fl=f;tex=TALL?wallTall(t,mx,my,side,dir,f,z1):t==='#'?wallTex(mx,my,side,dir):(WTEX[t]||WTEX['#']);}
+    const ti=((((1-(zf-f))*32)|0)&31)*32+tx,c=tex.c[ti];ZBUF[y*W+x]=iz;
+    if(c===255){if(ang<0)ang=((Math.atan2(rdy,rdx)/(Math.PI*2)+1)*512|0)%512;FB[y*W+x]=(t==='V'?SHAFT:SKYP)[clamp(y-HZ+90,0,179)*512+ang];continue;}
+    const ao=zf<.14?(.14-zf)*7:(z1-zf)<.08?(.08-(z1-zf))*6:0;
+    FB[y*W+x]=shade(c,sb-(zf<3?lm*(TALL?1-zf/3:1):0)+ao+tex.s[ti]*.0625,x,y);}};
+  for(let g=0;g<MAXG&&clip>0;g++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+   const perp=side===0?sdx-ddx:sdy-ddy;
+   if(mx<0||my<0||mx>=MW||my>=MH){if(first)ZB[x]=perp;seg('#',perp,(side===0?CY+perp*rdy:CX+perp*rdx)%1,0,CE);break;}
+   const t=MAP[my][mx];if(t==='.'){const bz=BG&&BG[my*MW+mx];if(bz){let bx=side===0?CY+perp*rdy:CX+perp*rdx;seg('=',perp,bx-Math.floor(bx),bz,bz+.6);}continue;}
+   let wx=side===0?CY+perp*rdy:CX+perp*rdx;wx-=Math.floor(wx);
+   const h=TALL?(HG&&HG[my*MW+mx])||CE:1;
+   if(t==='D'){const d=DOORS[my*MW+mx];if(wx<d.open){if(h>1)seg(t,perp,wx,1,h);continue;}wx-=d.open;}
+   if(first){ZB[x]=perp;first=false;}
+   seg(t,perp,wx,0,h);if(h>=CE)break;}
+  // depth for what the walls didn't cover: the floor takes the nearest wall's, the open space overhead nothing
+  const zf0=1/ZB[x];for(let y=0;y<H;y++)if(!COLM[y])ZBUF[y*W+x]=y>HZ||!TALL?zf0:0;
+  ZBV[x]=TALL?1e9:ZB[x];}
  // sprites, far to near
  // voxel people are depth-tested against the walls, column by column
- for(let x=0;x<W;x++)ZBUF[x]=1/ZB[x];for(let i=W;i<W*H;i+=W)ZBUF.copyWithin(i,0,W);
  updLight();
  // soft contact shadows under people
  // you: in the creator, or in third person (hidden during conversations)
@@ -1752,13 +1990,12 @@ function renderWalk(){
  if(me)floorShadow(me.x,me.y,.2);
  const near=n=>Math.abs(n.x-CX)+Math.abs(n.y-CY)<16;
  if(MODE!=='create')for(const n of NPCS)if(near(n))floorShadow(n.x,n.y,.2);
- if(MATCH&&MATCH.on)floorShadow(MATCH.bx,MATCH.by,.08);
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
  MASK.fill(0);VMARK=true;MB[0]=MB[1]=1e9;MB[2]=MB[3]=-1;
  for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa);
  if(S)for(const it of ITEMS)if(it.show(S.f))drawVox(ITEM_M[it.id],it.x,it.y,it.fa,false,.01+.015*Math.sin(TIME*3));
- if(MODE!=='create')for(const n of NPCS)n.rect=near(n)?drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,n.oz||0,n.lean):null;
- if(MATCH&&MATCH.on)drawVox(PROP_M.ball,MATCH.bx,MATCH.by,0);
+ if(MODE!=='create')for(const n of NPCS)n.rect=near(n)?drawVox(n.vox[n.pose],n.x,n.y,n.fa,n.flash>0,n.oz||0,n.lean):null;
+ if(CUR.vox)for(const v of CUR.vox)drawVox(v.m,v.x,v.y,v.fa,false,v.z);
  if(me)drawVox(me.m,me.x,me.y,me.fa,false,me.oz,me.lean);
  for(const e of ENEMIES)e.rect=drawEnemy(e);
  VMARK=false;
@@ -1890,13 +2127,39 @@ function drawMeshes(ms){const polys=[];ZBUF.fill(0);
   if(!p.em&&!p.small){const c=DK[Math.min(5,(p.lvl|0)+1)][p.col];for(let i=0;i<p.pts.length;i++){const a=p.pts[i],b=p.pts[(i+1)%p.pts.length];if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<900)line3(a,b,c);}}}}
 
 // ===== the fleet: meshes =====
-function stationQuads(){const q=[];
- box(q,0,0,0,30,30,260,14);box(q,0,0,-140,22,22,20,15);box(q,0,40,90,3,50,3,13);box(q,0,66,90,14,2,14,13);
- for(let z=-120;z<=120;z+=12){box(q,15.2,6,z,.4,2,7,4,1,0,1);box(q,15.2,-6,z,.4,2,7,4,1,0,1);box(q,-15.2,6,z,.4,2,7,4,1,0,2);box(q,-15.2,-6,z,.4,2,7,11,1,0,2);box(q,0,15.2,z,8,.4,7,4,1,0,4);}
- for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(q,Math.cos(a)*90,Math.sin(a)*90,-40,36,14,30,13,0,a+Math.PI/2);box(q,Math.cos(a)*97.3,Math.sin(a)*97.3,-40,22,.5,4,i%3?4:11,1,a+Math.PI/2,4);}
- for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;box(q,Math.cos(a)*52,Math.sin(a)*52,-40,76,6,6,15,0,a);}
- box(q,0,0,130.3,18,10,.4,5,1,0,16);box(q,0,7,130.4,20,1.5,.4,4,1,0,16);box(q,0,-7,130.4,20,1.5,.4,4,1,0,16);
+// the Concord: a reactor ring in the middle, two great arms of city running out from it in different directions,
+// and the loading bay hanging underneath with its mouth lit and a swarm of ships waiting to go in
+const C_RING=150,C_TUBE=62,C_LEN=1300,C_BAY=[0,-300,0],C_BAYS=[380,150,300];
+const C_ARMS=[{d:norm([-1,.42,.12]),c:4},{d:norm([1,-.12,.38]),c:11}].map(a=>({...a,s:mul(a.d,C_RING+20)}));
+function tubeQuads(L,R,lit){const q=[],n=8,w=2*R*Math.tan(Math.PI/n)*1.04,seg=100;
+ for(let z=-L/2+seg/2;z<L/2;z+=seg)for(let i=0;i<n;i++){const a=i/n*Math.PI*2;
+  box(q,Math.cos(a)*R,Math.sin(a)*R,z,4,w,seg,i%2?14:15,0,a,1);
+  for(const o of[-.28,.28])if(rnd()<.75)box(q,Math.cos(a)*(R+2.2),Math.sin(a)*(R+2.2),z+(rnd()-.5)*30,.5,w*.18,seg*(.25+rnd()*.5),rnd()<.6?lit:pick([4,11,12,3]),1,a,1),
+   q[q.length-1].v=q[q.length-1].v.map(v=>[v[0]-Math.sin(a)*o*w,v[1]+Math.cos(a)*o*w,v[2]]);}
+ for(const e of[-1,1]){box(q,0,0,e*L/2,2*R*.83,2*R*.83,14,13,0,0,e>0?16:32);box(q,0,0,e*L/2,2*R*.83,2*R*.83,14,13,0,Math.PI/4,e>0?16:32);
+  box(q,0,0,e*(L/2+8),R*.7,R*.7,4,lit,1,Math.PI/4,e>0?16:32);}
+ for(let z=-L/2+150;z<L/2;z+=300)for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;box(q,Math.cos(a)*(R+4),Math.sin(a)*(R+4),z,8,R*.8,12,13,0,a,63);}
  return q;}
+function coreQuads(){const q=[],n=24;
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,w=2*C_RING*Math.tan(Math.PI/n)*1.05;
+  box(q,Math.cos(a)*C_RING,Math.sin(a)*C_RING,0,44,w,50,i%2?13:14,0,a,63);
+  box(q,Math.cos(a)*(C_RING+22.4),Math.sin(a)*(C_RING+22.4),0,.5,w*.7,8,i%3?4:12,1,a,1);
+  box(q,Math.cos(a)*C_RING,Math.sin(a)*C_RING,25.3,30,w*.6,.5,i%2?11:4,1,a,16);}
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;box(q,Math.cos(a)*48,Math.sin(a)*48,0,6,40,80,11,1,a,1);}           // the reactor, burning
+ box(q,0,0,0,70,70,60,15,0,Math.PI/8);
+ for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;box(q,Math.cos(a)*95,Math.sin(a)*95,0,100,10,10,15,0,a);}     // spokes
+ return q;}
+function bayQuads(){const q=[],[X,Y,Z]=C_BAYS;
+ box(q,0,0,0,X,Y,Z,15,0,0,63-16);                                                                 // the hull, open at the mouth
+ for(let x=-X/2+20;x<X/2;x+=40)box(q,x,Y/2+.3,0,4,.5,Z-20,4,1,0,4);                                 // landing lights on the roof
+ box(q,0,0,Z/2-3,X-24,Y-24,2,0,0,0,16);                                                            // the mouth: dark inside...
+ for(let r=0;r<4;r++)for(let c=0;c<12;c++)box(q,-X/2+30+c*(X-60)/11,-Y/2+28+r*28,Z/2-2,8,3,.5,rnd()<.5?4:12,1,0,16);   // ...and the pads' lights deep in it
+ for(const[x,y,sx,sy]of[[0,Y/2-6,X,12],[0,-Y/2+6,X,12],[-X/2+6,0,12,Y],[X/2-6,0,12,Y]])box(q,x,y,Z/2,sx,sy,3,13,0,0,16);
+ for(const[x,y,sx,sy]of[[0,Y/2-12.5,X-24,1.5],[0,-Y/2+12.5,X-24,1.5],[-X/2+12.5,0,1.5,Y-24],[X/2-12.5,0,1.5,Y-24]])box(q,x,y,Z/2+1.8,sx,sy,.5,5,1,0,16);   // green docking frame
+ box(q,0,Y/2+90,-40,50,180,50,14);                                                                 // the stalk up to the Core
+ return q;}
+function swarmQuads(){const q=[];seed=73;for(let i=0;i<90;i++){const x=(rnd()-.5)*700,y=(rnd()-.5)*320,z=40+Math.pow(rnd(),.7)*900,s=2+rnd()*5;
+ box(q,x,y,z,s,s*.6,s*2.2,rnd()<.5?13:14);box(q,x,y,z-s*1.1-.2,s*.5,s*.3,.3,3,1,0,32);box(q,x,y+s*.3+.1,z+s*.4,s*.3,.2,s*.4,rnd()<.5?4:11,1,0,4);}return q;}
 function courierQuads(){const q=[];box(q,0,0,0,14,10,48,13);box(q,0,3,26,8,5,6,9);box(q,0,4.8,26,6,.4,4,10,1,0,4);
  box(q,6,0,-26,5,5,6,15);box(q,-6,0,-26,5,5,6,15);box(q,0,6,-4,3,3,20,14);box(q,7,4,8,2,3,12,2);box(q,-9,-1,4,4,1,14,14,0,.5);
  box(q,7.2,0,-6,.5,5,4,5,1,0,1);box(q,-7.2,0,10,.5,1,1,2,1,0,2);for(let z=-18;z<=18;z+=6)box(q,0,-5.2,z,6,.4,2,15,0,0,8);return q;}
@@ -1916,7 +2179,16 @@ function arkQuads(L,col){const q=[];box(q,0,0,0,220,220,L,col);box(q,0,0,-L*.3,3
  for(let z=-L/2+60;z<L/2-40;z+=70)for(const y of[-60,0,60]){const c=(z/70+y)&1?4:11;box(q,110.3,y,z,.5,8,34,c,1,0,1);box(q,-110.3,y,z,.5,8,34,c,1,0,2);box(q,y,110.3,z,8,.5,34,4,1,0,4);box(q,y,-110.3,z,8,.5,34,3,1,0,8);}
  return q;}
 function debrisQuads(){const q=[];box(q,0,0,0,2+rnd()*3,.6,2+rnd()*3,rnd()<.5?14:15);return q;}
-const STATION=mesh(stationQuads(),[0,0,0],null,1500,180);
+seed=61;const STN=[mesh(coreQuads(),[0,0,0],null,5000,200),mesh(bayQuads(),C_BAY,null,5000,260),mesh(swarmQuads(),add(C_BAY,[0,0,C_BAYS[2]/2]),null,3000,800),
+ ...C_ARMS.map(a=>mesh(tubeQuads(C_LEN,C_TUBE,a.c),add(a.s,mul(a.d,C_LEN/2)),basis(a.d,[0,0,1]),5000,C_LEN*.55))];
+// the hull is solid: push the skiff back out of whatever it flew into
+function stationHit(p){const out=(n,d)=>({n:norm(n),d});
+ const b=sub(p,C_BAY),[X,Y,Z]=C_BAYS;if(Math.abs(b[0])<X/2+3&&Math.abs(b[1])<Y/2+3&&Math.abs(b[2])<Z/2+3){const ax=[X/2+3-Math.abs(b[0]),Y/2+3-Math.abs(b[1]),Z/2+3-Math.abs(b[2])],i=ax.indexOf(Math.min(...ax));const n=[0,0,0];n[i]=Math.sign(b[i]||1);return out(n,ax[i]);}
+ if(Math.abs(p[0])<28&&Math.abs(p[2]+40)<28&&p[1]<-60&&p[1]>-230)return out([Math.sign(p[0]||1),0,0],28-Math.abs(p[0]));
+ const rr=Math.hypot(p[0],p[1]),dr=rr-C_RING;if(Math.hypot(dr,p[2])<34){const n=[p[0]/rr*dr,p[1]/rr*dr,p[2]];return out(n,34-Math.hypot(dr,p[2]));}
+ if(rr<60&&Math.abs(p[2])<44)return out([p[0],p[1],0],60-rr);
+ for(const a of C_ARMS){const e=sub(p,a.s),t=clamp(dot(e,a.d),0,C_LEN),c=sub(e,mul(a.d,t)),d=len(c);if(d<C_TUBE+4)return out(c,C_TUBE+4-d);}
+ return null;}
 const COURIER_POS=[240,80,900];
 const COURIER=mesh(courierQuads(),COURIER_POS,basis([.3,-.1,1],[.2,1,0]),900,40);
 const ARKS=[mesh(arkQuads(1400,15),[-2600,500,-2800],basis([1,0,.2]),5000,900),mesh(arkQuads(1000,8),[3400,-700,1500],basis([0,.1,1]),5000,700),mesh(arkQuads(1800,15),[900,1500,4200],basis([1,0,-.4]),5000,1100)];
@@ -1926,10 +2198,10 @@ const SKIFF=mesh(skiffQuads(),[0,0,0],null,600,8);
 
 // ===== flight =====
 let SHIP={p:[0,0,0],v:[0,0,0],cd:0,bank:0,yr:0},CHASE={p:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1],off:null},FLYVIEW='chase',RAIDERS=[],SBOLTS=[],PARTS=[];
-const DOCK_PT=[0,0,170];
+const DOCK_PT=add(C_BAY,[0,0,C_BAYS[2]/2+40]);
 // walking around your own skiff: docked at the spire, or adrift wherever you left the controls
 // things aboard your skiff: look at one to see what it is, E to use it
-const RADIO=['"...convoy six, hold your lane, the Spire has traffic on the ring..."','"...anyone with spare filters, the Calyx is trading three for one..."','"...Guard notice: Unvoted raiders sighted past the outer ring. Fly in pairs..."','"...this is Ark Meridian, all quiet. Goodnight, fleet..."'];
+const RADIO=['"...convoy six, hold your lane, the Concord has traffic at the bay..."','"...anyone with spare filters, the Calyx is trading three for one..."','"...Guard notice: Unvoted raiders sighted past the outer ring. Fly in pairs..."','"...this is Ark Meridian, all quiet. Goodnight, fleet..."'];
 const SHIP_USE=[
  {x:2.0,y:19.35,n:'Power core',a:'Recharge the shields',f:()=>{if(S.shield>=10)return toast('The shields are already at full charge.',2);S.shield=10;snd('blip');toast('You reroute the core. The skiff\'s shields are back to full.',2.5);}},
  {x:2.0,y:22.8,n:'Coolant lines',a:'Check them',f:()=>toast('Coolant for the engine. Warm, humming, holding. Nothing to fix.',2.5)},
@@ -1939,7 +2211,7 @@ const SHIP_USE=[
  {x:10.6,y:19.2,n:'Galley',a:'Brew stim tea (move faster for 60 s)',f:()=>{S.tea=60;snd('blip');toast('Bitter and hot. Your legs feel lighter. Faster movement for 60 seconds.',3);}},
  {x:10.8,y:22.85,n:'Ship\'s log',a:'Read your current job',f:()=>toast('<b>Ship\'s log</b><br>'+objective(),4)},
  {x:14.0,y:19.23,n:'Nav console',a:'Check the star chart',f:()=>{const p=S.f.shipDocked?DOCK_PT:S.flySave.p,km=q=>Math.round(len(sub(q,p)))+' m';
-   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked at Concord Spire.':'Concord Spire: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):'')+(S.f.pilAsk?'<br>Brightest hull off the observation walk: LANTERN OF CALYX, hospital ark':''),4);if(S.f.pilAsk)S.f.shipName=1;}},
+   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked in the Loading Bay of the Concord.':'The Concord\'s Loading Bay: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):'')+(S.f.pilAsk?'<br>Brightest hull off the observation walk: LANTERN OF CALYX, hospital ark':''),4);if(S.f.pilAsk)S.f.shipName=1;}},
  {x:14.0,y:22.77,n:'Comms console',a:'Listen to the fleet radio',f:()=>{snd('blip');toast(RADIO[(TIME/4|0)%RADIO.length],4);}}];
 function shipThing(){let best=null,bd=1.5;for(const u of SHIP_USE){const dx=u.x-P.x,dy=u.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.5){bd=d;best=u;}}return best;}
 function shipRoom(x){return x<4.5?'ENGINE ROOM':x<12?'CABIN':'COCKPIT';}
@@ -1971,14 +2243,14 @@ function useInv(){const it=invItems()[ISEL];if(it&&it.use){it.fn();renderInv();}
 function toggleInv(open=!INVO,tab){if(tab!=null)ITAB=tab;if(open&&(MODE==='title'||MODE==='create'||DLG))return;INVO=open;$('inv').style.display=INVO?'flex':'none';
  if(INVO){freeMouse();ISEL=0;renderInv();snd('blip');}}
 function invStep(d){ISEL+=d;snd('blip');renderInv();}
-function goShip(docked,x,y,a){useLevel(LEVELS.spire);S.f.shipDocked=docked?1:0;goWalk(x??SEAT.x-.8,y??SEAT.y,a??Math.PI);}
+function goShip(docked,x,y,a){useLevel(getLevel('skiff'));S.f.shipDocked=docked?1:0;goWalk(x??SEAT.x-.8,y??SEAT.y,a??Math.PI);}
 function leaveHelm(){S.flySave={p:CAM.p.slice(),r:CAM.r.slice(),u:CAM.u.slice(),f:CAM.f.slice()};goShip(false);
  toast('The autopilot holds her steady. You unbuckle and get up.',3);snd('door');}
 function takeHelm(){if(S.f.shipDocked)goFly('station');else goFly('resume');}
 function toggleFlyView(){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
-function goFly(from){if(from==='station'&&!S.f.job)toast('Free flight. Dock again at the green hangar mouth.<br>(Speaker Hale has a job for you when you\'re ready.)',4);
+function goFly(from){if(from==='station')toast('Free flight. To dock again, fly back into the green-lit mouth of the Loading Bay.',4);
  MODE='fly';close();setPrompt(null);
- if(from==='station'){CAM={p:[0,0,200],...basis([0,0,1])};SHIP.v=[0,0,20];}
+ if(from==='station'){CAM={p:add(DOCK_PT,[0,0,30]),...basis([0,0,1])};SHIP.v=[0,0,20];}
  else if(from==='resume'&&S.flySave){CAM={p:S.flySave.p.slice(),r:S.flySave.r.slice(),u:S.flySave.u.slice(),f:S.flySave.f.slice()};SHIP.v=[0,0,0];}
  else if(from==='eva'){const b=basis(sub(DOCK_PT,SKIFF.pos),SKIFF.u);CAM={p:SKIFF.pos.slice(),...b};SHIP.v=[0,0,0];}
  SHIP.p=CAM.p;CHASE.off=null;snd('door');}
@@ -1997,7 +2269,7 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
  CAM.p=add(CAM.p,mul(SHIP.v,dt));SHIP.p=CAM.p;
  if(thr>0&&FLYVIEW==='chase'&&Math.random()<.9)for(const s of[-1.4,1.4])PARTS.push({p:add(add(CAM.p,mul(CAM.f,-6.6)),add(mul(CAM.r,s*2.28),mul(CAM.u,-.4+(Math.random()-.5)*.6))),v:add(mul(SHIP.v,.85),add(mul(CAM.f,-25),mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),3))),l:.18+Math.random()*.15,c:Math.random()<.4?12:Math.random()<.5?4:3});
  // station hull is solid
- const sp=CAM.p;if(Math.abs(sp[0])<18&&Math.abs(sp[1])<18&&Math.abs(sp[2])<132){const ax=[18-Math.abs(sp[0]),18-Math.abs(sp[1]),132-Math.abs(sp[2])],i=ax.indexOf(Math.min(...ax));sp[i]+=Math.sign(sp[i]||1)*ax[i];SHIP.v=mul(SHIP.v,-.3);S.shield=Math.max(1,S.shield-1);hurtFlash();snd('hurt');}
+ {const h=stationHit(CAM.p);if(h){CAM.p=add(CAM.p,mul(h.n,h.d+.5));SHIP.p=CAM.p;SHIP.v=mul(SHIP.v,-.3);S.shield=Math.max(1,S.shield-1);hurtFlash();snd('hurt');}}
  SHIP.cd-=dt;
  if(((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ)&&SHIP.cd<=0){SHIP.cd=.16;snd('laser');for(const s of[-1,1])SBOLTS.push({p:add(add(CAM.p,mul(CAM.r,s*2.5)),mul(CAM.u,-1.5)),v:add(mul(CAM.f,420),SHIP.v),l:1.6,mine:1});}
  for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}
@@ -2014,14 +2286,14 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
   if(b.mine){for(let j=RAIDERS.length-1;j>=0;j--){const R=RAIDERS[j];if(len(sub(b.p,R.m.pos))<10){SBOLTS.splice(i,1);R.hp--;boom(b.p,6,[4,12]);snd('hit');
     if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');rumble(300,.6,.6);RAIDERS.splice(j,1);if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
   else if(len(sub(b.p,CAM.p))<7){SBOLTS.splice(i,1);S.shield--;hurtFlash();snd('hurt');rumble(250,.9,.5);
-   if(S.shield<=0){toast('Your skiff is crippled. A Guard tug tows you home.',4);S.shield=10;RAIDERS=[];S.f.raiders=0;SBOLTS=[];goWalk(3.5,2.5,0);return;}}}
+   if(S.shield<=0){toast('Your skiff is crippled. A Guard tug tows you into the Loading Bay.',4);S.shield=10;RAIDERS=[];S.f.raiders=0;SBOLTS=[];goShip(true);return;}}}
  stepSpaceParts(dt,dt);
  const dD=len(sub(DOCK_PT,CAM.p)),spd=len(SHIP.v);
- if(dD<60)setPrompt(spd<45?'Dock at Concord Spire':'Slow down to dock',()=>{if(spd<45){goShip(true);toast('Docked at Concord Spire. The hatch is in the cabin\'s south wall.',3);}});
+ if(dD<70)setPrompt(spd<45?'Dock in the Loading Bay':'Slow down to dock',()=>{if(spd<45){goShip(true);toast('Docked in the Loading Bay of the Concord. The hatch is in the cabin\'s south wall.',3);}});
  else if(S.f.job&&!S.f.core&&dC<170)setPrompt(RAIDERS.length?'Raiders still out there':spd>8?'Stop the skiff to spacewalk (S to brake)':'Suit up and spacewalk',()=>{if(!RAIDERS.length&&spd<=8)goEVA();});
  else if(!RAIDERS.length)setPrompt('Stand up and walk around the skiff',standUp);
  else setPrompt(null);
- put('where',dC<400?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<500?'CONCORD SPIRE TRAFFIC LANE':'OPEN VOID · FLEET HEADING 0-1-1');
+ put('where',dC<400&&S.f.job?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<1800?'THE CONCORD · APPROACH':'OPEN VOID · FLEET HEADING 0-1-1');
 }
 function marker(wp,col,label,brk){const c=camSpace(wp);const tag=$('tag');
  if(c[2]>1){const p=proj(c);if(p[0]>4&&p[0]<W-4&&p[1]>4&&p[1]<H-40){const s=brk||5;for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){px(p[0]+sx*s,p[1]+sy*s,col);px(p[0]+sx*(s-1),p[1]+sy*s,col);px(p[0]+sx*s,p[1]+sy*(s-1),col);}
@@ -2045,13 +2317,13 @@ function renderFly(){
   const look=add(add(ship.p,mul(ship.f,40)),mul(CHASE.lu,5.5)),b=basis(sub(look,CHASE.p),CHASE.lu);
   CHASE.f=b.f;CHASE.r=b.r;CHASE.u=b.u;CAM=CHASE;}
  drawBackdrop();
- drawMeshes([...ARKS,STATION,COURIER,...TRAFFIC.map(t=>t.m),...DEBRIS.map(d=>d.m),...RAIDERS.map(r=>r.m),...(FLYVIEW==='chase'?[SKIFF]:[])]);
+ drawMeshes([...ARKS,...STN,COURIER,...TRAFFIC.map(t=>t.m),...DEBRIS.map(d=>d.m),...RAIDERS.map(r=>r.m),...(FLYVIEW==='chase'?[SKIFF]:[])]);
  for(const b of SBOLTS){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.025)));if(a[2]>1&&e[2]>1){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],b.mine?11:3);}}
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>1){const q=proj(c);px(q[0],q[1],p.c);if(c[2]<60)px(q[0]+1,q[1],p.c);}}
  $('tag').style.display='none';
  for(const R of RAIDERS)marker(R.m.pos,2,null,4);
  const tgt=(!S.f.job||S.f.core)?DOCK_PT:COURIER_POS;
- if(tgt)marker(tgt,4,(tgt===COURIER_POS?'QUIET VOTE ':'CONCORD SPIRE ')+Math.round(len(sub(tgt,ship.p)))+'M');
+ if(tgt)marker(tgt,4,(tgt===COURIER_POS?'QUIET VOTE ':'LOADING BAY ')+Math.round(len(sub(tgt,ship.p)))+'M');
  if(FLYVIEW==='chase')drawChaseHud(ship,spd);else drawCockpit();
  CAM=ship;}
 function drawChaseHud(ship,spd){
@@ -2106,7 +2378,7 @@ function updEVA(dt){CAM=SUIT;
  else setPrompt(null);
  stepSpaceParts(dt*.3,dt*.5);   // slow motion out on the hull
  put('where','SPACEWALK · HULL OF THE QUIET VOTE');}
-function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,STATION,COURIER,SKIFF,...DEBRIS.map(d=>d.m)]);
+function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,...STN,COURIER,SKIFF,...DEBRIS.map(d=>d.m)]);
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.5){const q=proj(c);px(q[0],q[1],p.c);}}
  $('tag').style.display='none';
  if(!S.f.core)marker(toW(COURIER,HATCH_L),5,'HATCH '+Math.round(len(sub(toW(COURIER,HATCH_L),SUIT.p)))+'M');
@@ -2121,24 +2393,24 @@ function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,STATION,COURIER
 // ===== title backdrop =====
 // title screen: the whole colony from far away, a slow orbit around forty thousand ships in the dark
 const COLONY=(function(){seed=21;const pts=[],arks=[],lanes=[];
- for(let i=0;i<3200;i++){const r=700+Math.pow(rnd(),1.6)*8600,a=rnd()*6.283+r/3800,th=(rnd()+rnd()+rnd()-1.5)*1500*(1-r/11000);   // a thick disc, dense at the core, loosely spiralled
+ for(let i=0;i<3200;i++){const r=2600+Math.pow(rnd(),1.6)*8600,a=rnd()*6.283+r/3800,th=(rnd()+rnd()+rnd()-1.5)*1500*(1-r/11000);   // a thick disc, dense at the core, loosely spiralled
   const p=[Math.cos(a)*r,th,Math.sin(a)*r],k=rnd();pts.push({p,c:k<.06?4:k<.1?3:k<.16?11:k<.2?10:k<.55?13:14,tw:rnd()<.1?rnd()*9:0});}
- for(let i=0;i<70;i++){const r=Math.pow(rnd(),1.3)*7500,a=rnd()*6.283,d=norm([rnd()-.5,(rnd()-.5)*.3,rnd()-.5]);
+ for(let i=0;i<70;i++){const r=2600+Math.pow(rnd(),1.3)*7500,a=rnd()*6.283,d=norm([rnd()-.5,(rnd()-.5)*.3,rnd()-.5]);
   arks.push({p:[Math.cos(a)*r,(rnd()-.5)*900*(1-r/9000),Math.sin(a)*r],d,L:300+rnd()*rnd()*1500,c:rnd()<.5?4:11});}
  for(let i=0;i<46;i++){const A=arks[(rnd()*arks.length)|0].p,B=arks[(rnd()*arks.length)|0].p;if(A!==B)lanes.push({A,B,ph:rnd(),sp:.02+rnd()*.05});}
  const dust=[];for(let i=0;i<900;i++){const a=rnd()*6.283,r=3000+rnd()*14000;dust.push([Math.cos(a)*r,(rnd()-.5)*2500,Math.sin(a)*r]);}
  return{pts,arks,lanes,dust};})();
 let TSEL=0,ZOOM=null;
-const DOCKED=mesh(skiffQuads(),add(DOCK_PT,[0,-4,16]),basis([0,0,1]),900,8);
+const DOCKED=mesh(skiffQuads(),add(DOCK_PT,[0,-30,-22]),basis([0,0,1]),900,8);
 // starting a game: dive from the whole colony down to the spire and your skiff at its hangar mouth
 function startZoom(then){if(ZOOM)return;$('title').style.display='none';ZOOM={t:0,dur:5.2,then,p0:CAM.p.slice()};$('zcap').style.display='block';snd('blip');}
-function renderColony(dt){const t=TIME*.018,R=19500;let ox=W*.12;
+function renderColony(dt){const t=TIME*.03,R=2500;let ox=0;
  if(ZOOM){ZOOM.t+=dt;const k=Math.min(1,ZOOM.t/ZOOM.dur),e=k*k*(3-2*k),T=DOCKED.pos,end=[40,14,62];
   const d0=len(sub(ZOOM.p0,T)),d1=len(end),dir=norm(add(mul(norm(sub(ZOOM.p0,T)),1-e),mul(norm(end),e))),dist=d0*Math.pow(d1/d0,Math.min(1,k*1.12)**.8);
-  const p=add(T,mul(dir,dist));CAM={p,...basis(sub(T,p))};ox*=(1-e)*(1-e);
-  $('zcap').textContent=k<.4?'THE FLEET · FORTY THOUSAND SHIPS':k<.75?'CONCORD SPIRE · SEAT OF THE COUNCIL':'YOUR SKIFF';
+  const p=add(T,mul(dir,dist)),b0=basis(sub(T,p));CAM={p,...basis(sub(sub(T,mul(b0.r,dist*.25*(1-e)*(1-e))),p))};
+  $('zcap').textContent=k<.4?'THE CONCORD · HUB OF THE FLEET':k<.78?'THE LOADING BAY · ROOM FOR TEN THOUSAND SHIPS':'YOUR SKIFF';
   if(ZOOM.t>=ZOOM.dur){const f=ZOOM.then;ZOOM=null;$('zcap').style.display='none';f();return;}}
- else CAM={p:[Math.sin(t)*R,7200+Math.sin(t*.7)*900,Math.cos(t)*R],...basis([-Math.sin(t),-.3,-Math.cos(t)])};
+ else{const p=[Math.sin(t)*R,700+Math.sin(t*.7)*200,Math.cos(t)*R],T=[0,-120,0],b0=basis(sub(T,p));CAM={p,...basis(sub(sub(T,mul(b0.r,R*.3)),p))};}   // the Concord sits right of centre, clear of the menu
  FB.fill(0);                                   // the colony sits right of centre, clear of the menu
  const P2=(w)=>{const c=camSpace(w);if(c[2]<=10)return null;return[W/2+ox+c[0]/c[2]*FOC,H/2-c[1]/c[2]*FOC,c[2]];};
  for(const d of COLONY.dust){const q=P2(d);if(q&&q[0]>=0&&q[1]>=0&&q[0]<W&&q[1]<H&&((q[0]^q[1])&1))FB[(q[1]|0)*W+(q[0]|0)]=1;}   // faint haze of drifting junk
@@ -2149,11 +2421,10 @@ function renderColony(dt){const t=TIME*.018,R=19500;let ox=W*.12;
   for(let i=0;i<=n;i+=2)px(q0[0]+(q1[0]-q0[0])*i/n,q0[1]+(q1[1]-q0[1])*i/n,a.c);}
  for(const l of COLONY.lanes){const k=(TIME*l.sp+l.ph)%1,q=P2(add(l.A,mul(sub(l.B,l.A),k))),q2=P2(add(l.A,mul(sub(l.B,l.A),Math.max(0,k-.025))));   // traffic between ships
   if(q&&q2){line(q2[0],q2[1],q[0],q[1],7);px(q[0],q[1],11);}}
- if(ZOOM&&len(sub(CAM.p,DOCKED.pos))<6000)drawMeshes([...ARKS,STATION,DOCKED,...TRAFFIC.map(t=>t.m)]);
+ drawMeshes([...ARKS,...STN,...(ZOOM?[DOCKED]:[]),...TRAFFIC.map(t=>t.m)]);
  if(ZOOM){const q=P2(DOCKED.pos),k=ZOOM.t/ZOOM.dur;if(q&&k<.9&&Math.sin(TIME*10)>-.3){const r=Math.max(4,14*(1-k))|0,c=4;      // you are here
    for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){line(q[0]+sx*r,q[1]+sy*r,q[0]+sx*(r-3),q[1]+sy*r,c);line(q[0]+sx*r,q[1]+sy*r,q[0]+sx*r,q[1]+sy*(r-3),c);}}
   const f=(ZOOM.t-(ZOOM.dur-.55))/.55;if(f>0){for(let i=0;i<W*H;i++){const l=(f*5+BAY[(((i/W|0)&3)<<2)|(i&3)])|0;if(l>0)FB[i]=DK[Math.min(5,l)][FB[i]];}}}
- const sp=P2([0,0,0]);if(!ZOOM&&sp){const on=Math.sin(TIME*3)>.6;px(sp[0],sp[1],12);px(sp[0]+1,sp[1],12);px(sp[0],sp[1]+1,13);px(sp[0]+1,sp[1]+1,13);if(on){px(sp[0],sp[1]-2,2);px(sp[0]+1,sp[1]-2,2);}}  // Concord Spire, beacon blinking
 }
 function titleMenu(){return[...document.querySelectorAll('#tmenu .tm')];}
 function titleSel(i){const b=titleMenu();TSEL=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('sel',k===TSEL));}
@@ -2183,9 +2454,9 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){mdx+=e.mov
 cv.addEventListener('mousedown',e=>{if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}if(MODE==='title'||DLG)return;if(document.pointerLockElement!==cv){cv.requestPointerLock&&cv.requestPointerLock();return;}if(e.button===2)rDown=true;else mouseDown=true;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mouseup',e=>{if(e.button===2)rDown=false;else mouseDown=false;});
-function start(mode){$('title').style.display='none';useLevel(LEVELS.spire);S=newState();if(!PVOX)buildPlayer();resetEnemies();CAM={p:[0,0,0],...basis([0,0,1])};
- if(mode==='walk'){goWalk(3.5,2.5,0);toast('Concord Spire, seat of the Fleet Council.<br>Speaker Hale is waiting in the council chamber, to the east.',4);}
- if(mode==='fly'){S.f.job=1;goFly('station');CAM.p=[60,30,420];CAM.f=norm(sub(COURIER_POS,CAM.p));const b=basis(CAM.f);CAM.r=b.r;CAM.u=b.u;SHIP.v=mul(CAM.f,40);}
+function start(mode){$('title').style.display='none';useLevel(LEVELS.spire);S=newState();if(!PVOX)buildPlayer();ENEMIES=[];CAM={p:[0,0,0],...basis([0,0,1])};
+ if(mode==='walk'){const L=getLevel('bay'),k=L.skiff;useLevel(L);goWalk(k.ex,k.ey,k.ea);toast('The Loading Bay of the Concord.<br>The Spine Line terminal at the back wall takes you into the city.',4);}
+ if(mode==='fly'){goFly('station');}
  if(mode==='eva'){S.f.job=1;S.f.raiders=1;CAM={p:add(COURIER_POS,[-40,10,-60]),...basis(sub(COURIER_POS,add(COURIER_POS,[-40,10,-60])))};goEVA();}
  if(!TOUCH&&cv.requestPointerLock)cv.requestPointerLock();}
 $('bStart').onclick=()=>startZoom(openCreator);$('cGo').onclick=()=>{snd('blip');finishCreator();};$('cRand').onclick=()=>{snd('blip');randomLook();};
