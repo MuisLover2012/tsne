@@ -9,7 +9,8 @@ open `index.html`.
   with windows onto the fleet, the council chamber, and south maintenance. People are voxel models (greedy-meshed, depth-tested against the walls, with a silhouette outline) that turn to face you.
 - **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
   A log terminal there reveals who sabotaged the courier.
-- **Cockpit flight (polygon 3D):** turn-and-thrust flight with a cockpit frame, radar and objective markers.
+- **Cockpit flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
+ ​ turn-and-thrust flight with a cockpit frame, radar and objective markers.
   The scene has the station, traffic, huge ark ships in the distance, and a raider dogfight.
 - **Spacewalk:** a first-person EVA through a helmet visor, with thrusters on six axes, an O2 limit,
   a solid hull and drifting debris.
@@ -17,7 +18,7 @@ open `index.html`.
   give it to the Ark delegate, or sell it to the Salvage Union.
 
 ## Controls
-On a phone held sideways: drag the left thumb as a stick to walk or thrust (in the cockpit, left and right roll),
+On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit it steers; hold THRUST or BRAKE),
 drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
 
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.

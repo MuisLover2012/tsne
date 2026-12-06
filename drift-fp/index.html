@@ -84,7 +84,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <button class="btn" id="bStart">Begin on Concord Spire</button>
   <button class="btn alt" id="bFly">Jump to the cockpit</button>
   <button class="btn alt" id="bEva">Jump to the spacewalk</button>
-  <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk / thrust; in the cockpit left-right rolls) · drag the right side to look · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
+  <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
   <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · Click / Space fire · E interact<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
 </div></div>
 <div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
@@ -302,6 +302,7 @@ function toast(t,d=3){$('toast').innerHTML=t;$('toast').style.display='block';to
 function hurtFlash(){$('hit').style.opacity=.35;}
 function freeMouse(){if(document.pointerLockElement)document.exitPointerLock();}
 function objective(){const f=S.f;
+  if(!f.job&&MODE==='fly')return'Free flight. Dock at the green hangar mouth on Concord Spire to go back inside.';
   if(!f.job)return'Find Speaker Hale in the council chamber, east along the observation walk.';
   if(!f.core){if(MODE==='eva')return'Reach the green hatch on the courier and take the ballot core.';
     if(MODE==='fly')return(RAIDERS.length?'Raiders! Shoot them down.':'Fly to the courier Quiet Vote (follow the marker). Stop close and press E to spacewalk.');
@@ -408,7 +409,7 @@ function updWalk(dt){
  for(const n of near){const dx=n.x-P.x,dy=n.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.55){bd=d;best=n;}}
  if(best){const nm=best.id==='ash'?'Talk to the Unvoted':'Talk to '+NPC(best.id).name.split(',')[0];setPrompt(nm,()=>talk(best.id));}
  else{const tx=(P.x+Math.cos(P.a)*.9)|0,ty=(P.y+Math.sin(P.a)*.9)|0,t=MAP[ty]&&MAP[ty][tx];
-  if(t==='H')setPrompt(S.f.job?'Climb into your skiff':'Climb into your skiff (no job yet)',()=>goFly('station'));
+  if(t==='H'||(P.x<2.2&&P.y>1.4&&P.y<4.6))setPrompt('Climb into your skiff and fly',()=>goFly('station'));
   else if(t==='T')setPrompt('Read the maintenance terminal',()=>talk('term'));
   else if(t==='W')setPrompt('Look out at the fleet',()=>toast('Black in every direction, and thousands of lights. Each one is a ship full of people.',3.5));
   else setPrompt(null);}
@@ -563,7 +564,7 @@ const SKIFF=mesh(skiffQuads(),[0,0,0],null,600,8);
 // ===== flight =====
 let SHIP={p:[0,0,0],v:[0,0,0],cd:0},RAIDERS=[],SBOLTS=[],PARTS=[];
 const DOCK_PT=[0,0,170];
-function goFly(from){if(from==='station'&&!S.f.job){toast('Dov: "Nowhere to fly yet. The Speaker is asking for you in the council chamber."',3);return;}
+function goFly(from){if(from==='station'&&!S.f.job)toast('Free flight. Dock again at the green hangar mouth.<br>(Speaker Hale has a job for you when you\'re ready.)',4);
  MODE='fly';close();setPrompt(null);
  if(from==='station'){CAM={p:[0,0,200],...basis([0,0,1])};SHIP.v=[0,0,20];}
  else if(from==='eva'){const b=basis(sub(DOCK_PT,SKIFF.pos),SKIFF.u);CAM={p:SKIFF.pos.slice(),...b};SHIP.v=[0,0,0];}
@@ -572,6 +573,7 @@ function spawnRaiders(){S.f.raiders=1;RAIDERS=[];for(let i=0;i<3;i++){const p=ad
  toast('Radio: "Contacts! Three raiders, painted Unvoted red. They were waiting by the courier."',3.5);}
 function boom(p,n,cs){for(let i=0;i<n;i++)PARTS.push({p:p.slice(),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),10+Math.random()*40),l:.4+Math.random()*.8,c:cs[i%cs.length]});}
 function updFly(dt){
+if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
  yawB(CAM,mdx*.0022+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.2*dt);pitchB(CAM,mdy*.0022+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.2*dt);
  rollB(CAM,((keys.KeyD?1:0)-(keys.KeyA?1:0))*1.6*dt);
  const thr=keys.KeyW?1:keys.KeyS?-.35:0,max=(keys.ShiftLeft?170:110);
@@ -616,8 +618,8 @@ function renderFly(){drawBackdrop();
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>1){const q=proj(c);px(q[0],q[1],p.c);if(c[2]<60)px(q[0]+1,q[1],p.c);}}
  $('tag').style.display='none';
  for(const R of RAIDERS)marker(R.m.pos,2,null,4);
- const tgt=!S.f.job?null:(!S.f.core?COURIER_POS:DOCK_PT);
- if(tgt)marker(tgt,4,(!S.f.core?'QUIET VOTE ':'CONCORD SPIRE ')+Math.round(len(sub(tgt,CAM.p)))+'M');
+ const tgt=(!S.f.job||S.f.core)?DOCK_PT:COURIER_POS;
+ if(tgt)marker(tgt,4,(tgt===COURIER_POS?'QUIET VOTE ':'CONCORD SPIRE ')+Math.round(len(sub(tgt,CAM.p)))+'M');
  drawCockpit();}
 function drawCockpit(){const D=34;ZBUF.fill(0);
  fillPoly([[0,H,9],[0,H-D+6,9],[64,H-D,9],[W-64,H-D,9],[W,H-D+6,9],[W,H,9]],15,.4);line(0,H-D+6,64,H-D,14);line(64,H-D,W-64,H-D,14);line(W-64,H-D,W,H-D+6,14);
@@ -707,8 +709,10 @@ requestAnimationFrame(frame);
 // ===== touch controls =====
 if(TOUCH){document.body.classList.add('touch');$('tctl').style.display='block';$('kctl').style.display='none';}
 addEventListener('touchstart',()=>{try{AC=AC||new AudioContext();AC.resume();}catch(e){}},{passive:true});
+const JOY={x:0,y:0};let thrHeld=false,brkHeld=false;
 (function(){let sid=null,sx=0,sy=0,lid=null,lx=0,ly=0;const ring=$('ring'),knob=$('knob');
- const setStick=(dx,dy)=>{const m=Math.hypot(dx,dy),k=m>50?50/m:1;dx*=k;dy*=k;knob.style.left=(36+dx)+'px';knob.style.top=(36+dy)+'px';const x=dx/50,y=dy/50;
+ const setStick=(dx,dy)=>{const m=Math.hypot(dx,dy),k=m>50?50/m:1;dx*=k;dy*=k;knob.style.left=(36+dx)+'px';knob.style.top=(36+dy)+'px';const x=dx/50,y=dy/50;JOY.x=x;JOY.y=y;
+  if(MODE==='fly'){keys.KeyA=keys.KeyD=false;if(!thrHeld)keys.KeyW=false;if(!brkHeld)keys.KeyS=false;return;}
   keys.KeyW=y<-.35;keys.KeyS=y>.35;keys.KeyA=x<-.35;keys.KeyD=x>.35;};
  $('stickZone').addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];sid=t.identifier;sx=t.clientX;sy=t.clientY;ring.style.display='block';ring.style.left=(sx-60)+'px';ring.style.top=(sy-60)+'px';setStick(0,0);},{passive:false});
  $('look').addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];lid=t.identifier;lx=t.clientX;ly=t.clientY;},{passive:false});
@@ -718,9 +722,14 @@ addEventListener('touchstart',()=>{try{AC=AC||new AudioContext();AC.resume();}ca
  addEventListener('touchend',endT);addEventListener('touchcancel',endT);
  const hold=(id,code)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();keys[code]=true;b.classList.add('on');},{passive:false});
   const up=e=>{e.preventDefault();keys[code]=false;b.classList.remove('on');};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);};
- hold('tFire','KeyJ');hold('tUp','Space');hold('tDn','KeyC');
+ hold('tFire','KeyJ');
+ const hold2=(id,fn)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();fn(true);b.classList.add('on');},{passive:false});
+  const up=e=>{e.preventDefault();fn(false);b.classList.remove('on');};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);};
+ hold2('tUp',on=>{if(MODE==='fly'){thrHeld=on;keys.KeyW=on;}else keys.Space=on;});
+ hold2('tDn',on=>{if(MODE==='fly'){brkHeld=on;keys.KeyS=on;}else keys.KeyC=on;});
  $('tAct').addEventListener('touchstart',e=>{e.preventDefault();if(!DLG&&promptCB)promptCB();},{passive:false});
- setInterval(()=>{const eva=MODE==='eva';$('tUp').style.display=eva?'block':'none';$('tDn').style.display=eva?'block':'none';$('tFire').style.display=eva?'none':'block';
+ setInterval(()=>{const eva=MODE==='eva',fly=MODE==='fly';$('tUp').style.display=eva||fly?'block':'none';$('tDn').style.display=eva||fly?'block':'none';
+  $('tUp').textContent=fly?'THRUST':'UP';$('tDn').textContent=fly?'BRAKE':'DOWN';$('tUp').style.background=fly?'#38b764':'#257179';$('tFire').style.display=eva?'none':'block';
   const off=DLG||MODE==='title'||$('end').style.display==='flex';$('touch').style.pointerEvents=off?'none':'auto';$('touch').style.opacity=off?0:1;},200);})();
 window.__fp={get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};
 </script>
