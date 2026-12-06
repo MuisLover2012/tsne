@@ -7,9 +7,18 @@ open `index.html`.
 ## What it shows
 - **Title screen:** a slow orbit around the whole colony from far out in the dark: thousands of ships in a dense disc,
   the big arks as lit hulls, shuttle traffic moving between them and the Concord Spire's beacon at the centre. The menu
-  in the bottom left offers New drifter, Quick start (a random drifter straight into the station), Cockpit,
+  in the bottom left offers New drifter, Quick start (a random drifter, no creator), Cockpit,
   Spacewalk, The story and Controls. Use the mouse, the arrow keys/W/S and Enter, or the d-pad/stick and A.
-- **Character creation:** before you start, you build your drifter in the hangar, rendered live in the game's own
+- **Opening zoom:** New drifter and Quick start dive the camera from the edge of the colony down through the fleet,
+  past Concord Spire, to the yellow marker on your own skiff docked there, then fade into its cabin. Click or press
+  any key (A on a pad) to skip ahead.
+- **Your skiff:** a walkable interior along the south of the map: engine room with the generator, a cabin with a bunk
+  and lockers, the galley, and the cockpit with the pilot's seat between consoles and the viewports. You start here.
+  The hatch in the cabin's south wall leads into the hangar while you're docked; from the hangar, the hatch in the
+  west wall takes you back aboard. Sit in the pilot's seat to take the controls (it undocks you). In flight, once you
+  slow down, E (X on a pad) lets you get up and walk around the skiff while it drifts; sit down again to fly on from
+  where you were. Dock at the spire and you're back in the cabin.
+- **Character creation:** before you start, you build your drifter in your skiff's cabin, rendered live in the game's own
   lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
   two extra health; Spire courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
   coat, or randomise. Your name shows in the HUD, and Dov greets you by it.
