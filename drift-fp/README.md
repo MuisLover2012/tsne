@@ -17,6 +17,9 @@ open `index.html`.
   give it to the Ark delegate, or sell it to the Salvage Union.
 
 ## Controls
+On a phone held sideways: drag the left thumb as a stick to walk or thrust (in the cockpit, left and right roll),
+drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
+
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.
 - **On foot:** WASD to move, click or Space to fire, E to interact, Shift to run.
 - **Cockpit:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk.

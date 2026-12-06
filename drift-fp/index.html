@@ -33,7 +33,28 @@ html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pi
 .opt:hover{background:#3b5dc9}
 #title,#end{inset:0;display:flex;align-items:center;justify-content:center;background:#1a1c2c99}
 #end{display:none}
-.box{padding:28px 30px;width:min(92vw,640px)}
+.box{padding:28px 30px;width:min(92vw,640px);max-height:94vh;overflow:auto}
+#touch{position:fixed;inset:0;display:none;touch-action:none}
+body.touch #touch{display:block}
+body.touch #keys{display:none}
+body.touch #dlg{max-height:72vh;overflow:auto;bottom:8px;padding:10px}
+body.touch #dlg canvas{width:64px;height:64px}
+body.touch #dtext{font-size:15px}
+body.touch #toast{font-size:14px;top:26%}
+body.touch #obj{font-size:11px;width:60vw}
+body.touch #hud{font-size:10px}
+#look{position:absolute;right:0;top:0;width:55%;height:100%}
+#stickZone{position:absolute;left:0;top:30%;width:45%;height:70%}
+#ring{position:absolute;width:120px;height:120px;border:3px solid #94b0c288;border-radius:50%;display:none;pointer-events:none}
+#knob{position:absolute;left:36px;top:36px;width:42px;height:42px;background:#94b0c2aa;border-radius:50%}
+.tb{position:absolute;width:74px;height:74px;border:0;font-family:Silkscreen;font-size:12px;color:#f4f4f4;box-shadow:0 4px 0 #1a1c2c;opacity:.85;touch-action:none}
+.tb.on{filter:brightness(1.4)}
+#tFire{right:22px;bottom:26px;background:#b13e53}
+#tAct{right:108px;bottom:26px;background:#3b5dc9}
+#tUp{right:22px;bottom:112px;background:#257179;display:none}
+#tDn{right:108px;bottom:112px;background:#257179;display:none}
+#rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#1a1c2c;font-family:Silkscreen;font-size:14px;color:#ffcd75;padding:30px;z-index:9}
+@media (orientation:portrait){body.touch #rot{display:flex}}
 h1{font-family:Silkscreen;color:var(--y);font-size:34px;margin:0 0 8px;text-shadow:3px 3px 0 #b13e53;letter-spacing:1px}
 h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 .btn{font-family:Silkscreen;font-size:13px;padding:10px 14px;margin:8px 8px 0 0;background:#b13e53;color:var(--w);border:0;box-shadow:0 4px 0 #5d275d;cursor:pointer}
@@ -52,6 +73,9 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="tag"></div>
 <div class="ui" id="where"></div>
 <div class="ui" id="keys"></div>
+<div id="touch"><div id="stickZone"></div><div id="look"></div><div id="ring"><div id="knob"></div></div>
+<button class="tb" id="tFire">FIRE</button><button class="tb" id="tAct">ACT</button><button class="tb" id="tUp">UP</button><button class="tb" id="tDn">DOWN</button></div>
+<div id="rot">Turn your phone sideways to play.<br><br>Landscape only.</div>
 <div class="panel" id="dlg"><canvas id="dport" width="12" height="12"></canvas><div style="flex:1"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div></div>
 <div class="ui" id="title" style="pointer-events:auto"><div class="panel box" style="position:relative">
   <h1>THE LONG DRIFT</h1>
@@ -60,7 +84,8 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <button class="btn" id="bStart">Begin on Concord Spire</button>
   <button class="btn alt" id="bFly">Jump to the cockpit</button>
   <button class="btn alt" id="bEva">Jump to the spacewalk</button>
-  <div class="ctl">Click to capture the mouse · Mouse look · WASD move · Click / Space fire · E interact<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
+  <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk / thrust; in the cockpit left-right rolls) · drag the right side to look · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
+  <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · Click / Space fire · E interact<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
 </div></div>
 <div class="ui" id="end" style="pointer-events:auto"><div class="panel box" style="position:relative">
   <h2 id="endT"></h2><p class="small" id="endB"></p>
@@ -84,7 +109,8 @@ const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
 function shade(c,s,x,y){if(c>=16){c-=16;s*=0.3;}let l=(s+BAY[((y&3)<<2)|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;return DK[l][c];}
 function present(){for(let i=0;i<W*H;i++)U32[i]=RGBA[FB[i]];ctx.putImageData(IMG,0,0);}
 let SCALE=1;
-function resize(){SCALE=Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));if(innerWidth/W<1||innerHeight/H<1)SCALE=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';}
+const TOUCH=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
+function resize(){SCALE=TOUCH?Math.min(innerWidth/W,innerHeight/H):Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));if(innerWidth/W<1||innerHeight/H<1)SCALE=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';}
 addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -575,7 +601,7 @@ function start(mode){$('title').style.display='none';S=newState();resetEnemies()
  if(mode==='walk'){goWalk(3.5,2.5,0);toast('Concord Spire, seat of the Fleet Council.<br>Speaker Hale is waiting in the council chamber, to the east.',4);}
  if(mode==='fly'){S.f.job=1;goFly('station');CAM.p=[60,30,420];CAM.f=norm(sub(COURIER_POS,CAM.p));const b=basis(CAM.f);CAM.r=b.r;CAM.u=b.u;SHIP.v=mul(CAM.f,40);}
  if(mode==='eva'){S.f.job=1;S.f.raiders=1;CAM={p:add(COURIER_POS,[-40,10,-60]),...basis(sub(COURIER_POS,add(COURIER_POS,[-40,10,-60])))};goEVA();}
- cv.requestPointerLock&&cv.requestPointerLock();}
+ if(!TOUCH&&cv.requestPointerLock)cv.requestPointerLock();}
 $('bStart').onclick=()=>start('walk');$('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
 CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
 let last=performance.now();
@@ -592,6 +618,24 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;
  if(MODE!=='title')updHud();
  present();mdx=mdy=0;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
+// ===== touch controls =====
+if(TOUCH){document.body.classList.add('touch');$('tctl').style.display='block';$('kctl').style.display='none';}
+addEventListener('touchstart',()=>{try{AC=AC||new AudioContext();AC.resume();}catch(e){}},{passive:true});
+(function(){let sid=null,sx=0,sy=0,lid=null,lx=0,ly=0;const ring=$('ring'),knob=$('knob');
+ const setStick=(dx,dy)=>{const m=Math.hypot(dx,dy),k=m>50?50/m:1;dx*=k;dy*=k;knob.style.left=(36+dx)+'px';knob.style.top=(36+dy)+'px';const x=dx/50,y=dy/50;
+  keys.KeyW=y<-.35;keys.KeyS=y>.35;keys.KeyA=x<-.35;keys.KeyD=x>.35;};
+ $('stickZone').addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];sid=t.identifier;sx=t.clientX;sy=t.clientY;ring.style.display='block';ring.style.left=(sx-60)+'px';ring.style.top=(sy-60)+'px';setStick(0,0);},{passive:false});
+ $('look').addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];lid=t.identifier;lx=t.clientX;ly=t.clientY;},{passive:false});
+ addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===sid)setStick(t.clientX-sx,t.clientY-sy);
+  if(t.identifier===lid){mdx+=(t.clientX-lx)*1.8;mdy+=(t.clientY-ly)*1.8;lx=t.clientX;ly=t.clientY;}}},{passive:false});
+ const endT=e=>{for(const t of e.changedTouches){if(t.identifier===sid){sid=null;ring.style.display='none';setStick(0,0);}if(t.identifier===lid)lid=null;}};
+ addEventListener('touchend',endT);addEventListener('touchcancel',endT);
+ const hold=(id,code)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();keys[code]=true;b.classList.add('on');},{passive:false});
+  const up=e=>{e.preventDefault();keys[code]=false;b.classList.remove('on');};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);};
+ hold('tFire','KeyJ');hold('tUp','Space');hold('tDn','KeyC');
+ $('tAct').addEventListener('touchstart',e=>{e.preventDefault();if(!DLG&&promptCB)promptCB();},{passive:false});
+ setInterval(()=>{const eva=MODE==='eva';$('tUp').style.display=eva?'block':'none';$('tDn').style.display=eva?'block':'none';$('tFire').style.display=eva?'none':'block';
+  const off=DLG||MODE==='title'||$('end').style.display==='flex';$('touch').style.pointerEvents=off?'none':'auto';$('touch').style.opacity=off?0:1;},200);})();
 window.__fp={get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};
 </script>
 </body>
