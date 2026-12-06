@@ -15,9 +15,14 @@ open `index.html`.
 - **Your skiff:** a walkable interior along the south of the map: engine room with the generator, a cabin with a bunk
   and lockers, the galley, and the cockpit with the pilot's seat between consoles and the viewports. You start here.
   The hatch in the cabin's south wall leads into the hangar while you're docked; from the hangar, the hatch in the
-  west wall takes you back aboard. Sit in the pilot's seat to take the controls (it undocks you). In flight, once you
-  slow down, E (X on a pad) lets you get up and walk around the skiff while it drifts; sit down again to fly on from
-  where you were. Dock at the spire and you're back in the cabin.
+  west wall takes you back aboard. Sit in the pilot's seat to take the controls (it undocks you). In flight, press F
+  (B on a pad) at any time to stand up: the autopilot holds the skiff still while you walk around (not while raiders
+  are on you). Sit down again to fly on from where you were. Dock at the spire and you're back in the cabin.
+- **Things aboard:** look at anything in the skiff and the prompt names it and says what it does:
+  power core (recharge flight shields), coolant lines, bunk (+2 health, and you wake up there if you black out),
+  med pod (heal to full), armoury locker (restock pistol cells), galley (stim tea: 25% faster for 60 s),
+  ship's log (your current job), nav console (distances to the spire and your target) and comms console
+  (fleet radio). The location label shows which room you're in.
 - **Character creation:** before you start, you build your drifter in your skiff's cabin, rendered live in the game's own
   lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
   two extra health; Spire courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long

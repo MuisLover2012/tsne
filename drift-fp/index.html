@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pi
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #c{image-rendering:pixelated;display:block;cursor:crosshair}
 .ui{position:fixed;pointer-events:none;text-shadow:2px 2px 0 #1a1c2c}
-#obj{top:12px;left:50%;transform:translateX(-50%);color:var(--y);font-family:Silkscreen;font-size:13px;text-align:center;width:min(70vw,640px);line-height:1.4}
+#obj{top:12px;left:50%;transform:translateX(-50%);color:var(--y);font-family:Silkscreen;font-size:13px;text-align:center;width:min(50vw,640px);line-height:1.4}
 #hud{top:12px;left:14px;font-family:Silkscreen;font-size:12px;color:var(--s);line-height:1.7}
 #hud b{color:var(--w);font-weight:400}
 #prompt{bottom:24%;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:13px;background:#1a1c2ce6;border:2px solid #566c86;padding:6px 12px;display:none;white-space:nowrap}
@@ -24,8 +24,8 @@ body.aiming #prompt{visibility:hidden}
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
 #tag{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
-#where{bottom:28px;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
-#keys{bottom:10px;right:14px;font-family:Silkscreen;font-size:10px;color:#566c86;text-align:right;line-height:1.6}
+#where{bottom:12px;left:14px;font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
+#keys{bottom:10px;right:14px;font-family:Silkscreen;font-size:10px;color:#566c86;text-align:right;line-height:1.6;max-width:58vw}
 #hit{position:fixed;inset:0;background:#b13e53;opacity:0;pointer-events:none}
 .panel{position:fixed;background:#1a1c2cf2;border:3px solid #566c86;box-shadow:0 0 0 3px #1a1c2c}
 #dlg{left:50%;bottom:22px;transform:translateX(-50%);width:min(94vw,760px);padding:14px;display:none;gap:16px}
@@ -525,6 +525,9 @@ const PROP_M={
  counter:prop(14,6,11,(set)=>{set(0,13,0,5,0,7,7);set(0,13,0,5,8,8,13);set(0,13,0,0,3,4,4);set(1,3,1,3,9,10,3);set(5,6,2,4,9,9,5);set(8,9,1,2,9,11,12);set(11,12,2,4,9,10,11);set(5,5,1,1,9,10,2);}),
  planter:prop(10,10,15,(set)=>{set(0,9,0,9,0,5,15);set(1,8,1,8,5,5,0);set(4,5,2,7,6,12,6);set(2,7,4,5,6,10,6);set(3,6,3,6,11,12,5);set(1,2,1,2,6,8,5);set(7,8,7,8,6,9,38-32);set(4,5,4,5,13,14,5);}),
  barrel:prop(7,7,11,(set,ell)=>{ell(3.5,3.5,3.5,3.5,0,10,3);ell(3.5,3.5,3.6,3.6,2,2,0);ell(3.5,3.5,3.6,3.6,8,8,0);ell(3.5,3.5,2.6,2.6,10,10,2);}),
+ medpod:prop(10,10,17,(set,ell)=>{ell(5,5,4.8,4.8,0,2,15);ell(5,5,4.8,4.8,3,3,14);ell(5,5,4,4,4,13,10);for(const[x,y]of[[2,2],[8,2],[2,8],[8,8]])set(x,x,y,y,5,12,27);ell(5,5,4.2,4.2,8,8,13);   // tinted glass with lit strips
+  for(const[x,y]of[[1,5],[9,5],[5,1],[5,9]])set(x,x,y,y,3,14,14);ell(5,5,4.8,4.8,14,16,15);ell(5,5,2,2,16,16,22);
+  for(const[x0,x1,y0,y1]of[[4,5,0,0],[4,5,9,9],[0,0,4,5],[9,9,4,5]]){set(x0,x1,y0,y1,0,2,18);}}),   // red crosses on the base
  generator:prop(18,10,13,(set)=>{set(0,17,0,9,0,9,14);set(0,17,0,9,0,0,15);for(let x=2;x<16;x+=3)set(x,x,9,9,2,7,0);set(6,11,9,9,8,8,21);set(14,15,3,6,10,12,15);set(2,4,3,5,10,11,4);})};
 const PROPS=[
  {m:'table',x:22.6,y:4.4,fa:Math.PI/2},{m:'lectern',x:22.5,y:2.3,fa:Math.PI/2},
@@ -541,7 +544,7 @@ const PROPS=[
  {m:'stack',x:16.66,y:11.8,fa:Math.PI},{m:'console',x:5.6,y:15.78,fa:-Math.PI/2},{m:'shelf',x:13.0,y:15.84,fa:-Math.PI/2},
  // your skiff
  {m:'generator',x:2.0,y:19.35,fa:Math.PI/2},{m:'pipes',x:2.0,y:22.8,fa:-Math.PI/2},
- {m:'bunk',x:6.3,y:19.32,fa:Math.PI/2},{m:'lockers',x:6.0,y:22.8,fa:-Math.PI/2},{m:'counter',x:10.6,y:19.2,fa:Math.PI/2},{m:'shelf',x:10.8,y:22.85,fa:-Math.PI/2},
+ {m:'bunk',x:6.3,y:19.32,fa:Math.PI/2},{m:'lockers',x:6.0,y:22.8,fa:-Math.PI/2},{m:'medpod',x:8.6,y:19.32,fa:Math.PI/2},{m:'counter',x:10.6,y:19.2,fa:Math.PI/2},{m:'shelf',x:10.8,y:22.85,fa:-Math.PI/2},
  {m:'seat',x:SEAT.x,y:SEAT.y,fa:0},{m:'console',x:15.72,y:20.95,fa:Math.PI},{m:'console',x:14.0,y:19.23,fa:Math.PI/2},{m:'console',x:14.0,y:22.77,fa:-Math.PI/2},
  {m:'crate',x:7.0,y:11.3,fa:0},{m:'crateM',x:11.6,y:9.4,fa:0},{m:'spool',x:12.4,y:14.6,fa:0},{m:'crateM',x:16.66,y:9.0,fa:Math.PI}];
 for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.h=m.Z*m.s;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
@@ -679,11 +682,11 @@ function objective(){const f=S.f,ship=MODE==='walk'&&P&&P.y>=18;
   if(MODE==='fly')return'Return to Concord Spire and dock at the green hangar mouth.';
   return'Bring the ballot core to the council. Hale, Sela and Kett all want it.';}
 function updHud(){let h='';
-  if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
+  if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.tea>0?' · STIM TEA '+Math.ceil(S.tea)+'S':''}${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
   put('hud',h,1);put('obj',objective());
-  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
+  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view · F stand up':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
 const PAD={on:false,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0,b:[],pb:[],held:{},mode:null,sprint:false,dsel:0,last:-9,rep:0};
@@ -731,6 +734,7 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   padKey('KeyJ',!!PAD.b[0]);
   if(pressed(2)&&promptCB)promptCB();
   if(pressed(3)||pressed(8))toggleFlyView();
+  if(pressed(1))standUp();
   return;}
  if(mode==='eva'){
   padKey('KeyW',PAD.ly<-.25);padKey('KeyS',PAD.ly>.25);padKey('KeyA',PAD.lx<-.25);padKey('KeyD',PAD.lx>.25);
@@ -775,7 +779,7 @@ function randomLook(){const pk=a=>a[Math.random()*a.length|0];
 function finishCreator(){S.name=($('cName').value||'Drifter').trim().slice(0,22)||'Drifter';
  if(S.origin==='mech'){S.maxHp+=2;S.hp=S.maxHp;}if(S.origin==='courier')S.cr+=60;
  buildPlayer();$('create').style.display='none';document.body.classList.remove('creating');VIEWO=null;
- goShip(true,9.6,20.9,0);toast(S.name+'. Your skiff, docked at Concord Spire.<br>Speaker Hale is waiting in the council chamber. The hatch is in the cabin\'s south wall.',4.5);
+ goShip(true,9.6,20.9,0);toast(S.name+'. Your skiff, docked at Concord Spire.<br>Speaker Hale is waiting in the council chamber. The hatch is in the cabin\'s south wall.<br>Look at anything aboard to see what it does.',5);
  if(!TOUCH&&cv.requestPointerLock)cv.requestPointerLock();}
 // the creator frames you in the hangar with the walking renderer
 function creatorView(){if(!CRE.drag)CRE.rot+=FDT*.35;const cx=CRE.x-2.05,cy=CRE.y+.15;
@@ -905,7 +909,7 @@ function updEnemies(dt){let alive=0;const CH=EYE-.2*P.cr;
   if(solid(b.x,b.y)||b.z<0||b.z>1||propHit(b.x,b.y,b.z)){burst(b.x-b.vx*.01,b.y-b.vy*.01,b.z,4,[3,4,12]);BOLTS.splice(i,1);continue;}
   const dd=Math.hypot(b.x-P.x,b.y-P.y);
   if(dd<.27&&Math.abs(b.z-(CH-.2))<.38){BOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');P.shake=.18;rumble(220,.8,.4);P.hd=Math.atan2(b.sy-P.y,b.sx-P.x);P.hdT=.8;
-   if(S.hp<=0){toast('You black out... and wake up in the hangar. The Unvoted have regrouped.',4);S.hp=S.maxHp;S.mag=12;S.res=Math.max(S.res,24);resetEnemies();goWalk(3.5,2.5,0);return true;}continue;}
+   if(S.hp<=0){toast('You black out... and wake up '+(S.f.bunk?'in your bunk':'in the hangar')+'. The Unvoted have regrouped.',4);S.hp=S.maxHp;S.mag=12;S.res=Math.max(S.res,24);resetEnemies();if(S.f.bunk)goShip(true,6.3,20.4,-Math.PI/2);else goWalk(3.5,2.5,0);return true;}continue;}
   if(dd<.8&&!b.wz){b.wz=1;sfx('whiz',.7);}}
  return false;}
 function burst(x,y,z,n,cols){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=.5+Math.random()*1.6;WPARTS.push({x,y,z,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:Math.random()*1.8,g:5,life:.18+Math.random()*.3,c:cols[i%cols.length]});}if(WPARTS.length>220)WPARTS.splice(0,WPARTS.length-220);}
@@ -926,13 +930,13 @@ function updWalk(dt){
  const rr=P.rk*Math.min(1,dt*7);P.rk-=rr;P.pitch-=rr*.8;
  // stance: sprint lowers the gun, C crouches (slides if you're sprinting), double-tap or Alt dodges
  const fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyD?1:0)-(keys.KeyA?1:0),ck=!!keys.KeyC;
- P.noRun-=dt;P.dodgeCd-=dt;P.dodgeT-=dt;P.slide-=dt;
+ if(S.tea>0)S.tea-=dt;P.noRun-=dt;P.dodgeCd-=dt;P.dodgeT-=dt;P.slide-=dt;
  const run=(keys.ShiftLeft||keys.ShiftRight)&&fw>0&&P.noRun<=0&&P.cr<.6&&P.ads<.3;
  if(ck&&!P.ck&&P.run&&P.spd>2.5&&P.slide<=0){P.slide=.7;P.vx*=1.4;P.vy*=1.4;sfx('slide');}
  P.ck=ck;P.cr+=(((ck||P.slide>0)?1:0)-P.cr)*Math.min(1,dt*10);
  if(P.dodgeReq){const [a,b]=P.dodgeReq;P.dodgeReq=null;if(P.dodgeCd<=0&&P.slide<=0){const c=Math.cos(P.a),sn=Math.sin(P.a);P.vx+=(c*a-sn*b)*5.2;P.vy+=(sn*a+c*b)*5.2;P.dodgeCd=.75;P.dodgeT=.22;sfx('dash');P.shake=Math.max(P.shake,.05);}}
  let f=fw>0?(run?3.4:S.armed?1.9:2.0):fw<0?-1.3:0,sd=st*1.6;if(f&&sd){f*=.78;sd*=.78;}
- const mul=(1-.45*P.cr)*(1-.4*P.ads);f*=mul;sd*=mul;
+ const mul=(1-.45*P.cr)*(1-.4*P.ads)*(S.tea>0?1.25:1);f*=mul;sd*=mul;
  if(PAD.held.KeyW||PAD.held.KeyS)f*=Math.min(1,Math.abs(PAD.ly)*1.2);if(PAD.held.KeyA||PAD.held.KeyD)sd*=Math.min(1,Math.abs(PAD.lx)*1.2);
  const dvx=Math.cos(P.a)*f-Math.sin(P.a)*sd,dvy=Math.sin(P.a)*f+Math.cos(P.a)*sd;
  if(P.slide>0||P.dodgeT>0){const fr=Math.min(1,dt*(P.slide>0?1.3:3));P.vx-=P.vx*fr;P.vy-=P.vy*fr;}
@@ -970,7 +974,9 @@ function updWalk(dt){
  if(best){const nm=best.id==='ash'?'Talk to the Unvoted':'Talk to '+NPC(best.id).name.split(',')[0];setPrompt(nm,()=>talk(best.id));}
  else{const tx=(P.x+Math.cos(P.a)*.9)|0,ty=(P.y+Math.sin(P.a)*.9)|0,t=MAP[ty]&&MAP[ty][tx];
   if(P.y>=18){                                                            // inside your skiff
-   if(Math.hypot(P.x-SEAT.x,P.y-SEAT.y)<1.15)setPrompt(S.f.shipDocked?'Take the controls and undock':'Take the controls',takeHelm);
+   const u=shipThing();
+   if(u)setPrompt(u.n+' · '+u.a,u.f);
+   else if(Math.hypot(P.x-SEAT.x,P.y-SEAT.y)<1.15)setPrompt(S.f.shipDocked?'Take the controls and undock':'Take the controls',takeHelm);
    else if(t==='H')setPrompt(S.f.shipDocked?'Open the hatch into the hangar':'Open the hatch',()=>{if(S.f.shipDocked){goWalk(1.6,2.5,0);snd('door');}else toast('Vacuum on the other side. Take the controls and dock first.',2.5);});
    else if(t==='W')setPrompt('Look out',()=>toast(S.f.shipDocked?'The spire\'s hangar lights, and past them thousands more. Every one a ship.':'Nothing out there but lights, and the dark between them.',3.5));
    else setPrompt(null);}
@@ -978,7 +984,7 @@ function updWalk(dt){
   else if(t==='T')setPrompt('Read the maintenance terminal',()=>talk('term'));
   else if(t==='W')setPrompt('Look out at the fleet',()=>toast('Black in every direction, and thousands of lights. Each one is a ship full of people.',3.5));
   else setPrompt(null);}
- put('where',P.y>=18?'YOUR SKIFF · '+(S.f.shipDocked?'DOCKED AT CONCORD SPIRE':'ADRIFT IN THE VOID'):'CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase());
+ put('where',P.y>=18?'YOUR SKIFF · '+shipRoom(P.x)+' · '+(S.f.shipDocked?'DOCKED':'ADRIFT'):'CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase());
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
 function shootWalk(){S.mag--;rumble(90,.25,.55);P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
@@ -1231,9 +1237,25 @@ const SKIFF=mesh(skiffQuads(),[0,0,0],null,600,8);
 let SHIP={p:[0,0,0],v:[0,0,0],cd:0,bank:0,yr:0},CHASE={p:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1],off:null},FLYVIEW='chase',RAIDERS=[],SBOLTS=[],PARTS=[];
 const DOCK_PT=[0,0,170];
 // walking around your own skiff: docked at the spire, or adrift wherever you left the controls
+// things aboard your skiff: look at one to see what it is, E to use it
+const RADIO=['"...convoy six, hold your lane, the Spire has traffic on the ring..."','"...anyone with spare filters, the Calyx is trading three for one..."','"...Guard notice: Unvoted raiders sighted past the outer ring. Fly in pairs..."','"...this is Ark Meridian, all quiet. Goodnight, fleet..."'];
+const SHIP_USE=[
+ {x:2.0,y:19.35,n:'Power core',a:'Recharge the shields',f:()=>{if(S.shield>=10)return toast('The shields are already at full charge.',2);S.shield=10;snd('blip');toast('You reroute the core. The skiff\'s shields are back to full.',2.5);}},
+ {x:2.0,y:22.8,n:'Coolant lines',a:'Check them',f:()=>toast('Coolant for the engine. Warm, humming, holding. Nothing to fix.',2.5)},
+ {x:6.3,y:19.32,n:'Bunk',a:'Rest (+2 health, wake up here if you black out)',f:()=>{S.f.bunk=1;S.hp=Math.min(S.maxHp,S.hp+2);snd('blip');toast('You lie down for a while. You\'ll wake up here if you ever black out.',3);}},
+ {x:8.6,y:19.32,n:'Med pod',a:'Heal to full',f:()=>{if(S.hp>=S.maxHp)return toast('You\'re in one piece already.',2);S.hp=S.maxHp;snd('blip');toast('The pod hisses shut. A minute later you step out patched up. Health full.',3);}},
+ {x:6.0,y:22.8,n:'Armoury locker',a:'Restock pistol cells',f:()=>{if(S.mag>=12&&S.res>=48)return toast('Your cells are already topped up.',2);S.mag=12;S.res=Math.max(S.res,48);sfx('reload');toast('Cells topped up: 12 / '+S.res+'.',2);}},
+ {x:10.6,y:19.2,n:'Galley',a:'Brew stim tea (move faster for 60 s)',f:()=>{S.tea=60;snd('blip');toast('Bitter and hot. Your legs feel lighter. Faster movement for 60 seconds.',3);}},
+ {x:10.8,y:22.85,n:'Ship\'s log',a:'Read your current job',f:()=>toast('<b>Ship\'s log</b><br>'+objective(),4)},
+ {x:14.0,y:19.23,n:'Nav console',a:'Check the star chart',f:()=>{const p=S.f.shipDocked?DOCK_PT:S.flySave.p,km=q=>Math.round(len(sub(q,p)))+' m';
+   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked at Concord Spire.':'Concord Spire: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):''),4);}},
+ {x:14.0,y:22.77,n:'Comms console',a:'Listen to the fleet radio',f:()=>{snd('blip');toast(RADIO[(TIME/4|0)%RADIO.length],4);}}];
+function shipThing(){let best=null,bd=1.5;for(const u of SHIP_USE){const dx=u.x-P.x,dy=u.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.5){bd=d;best=u;}}return best;}
+function shipRoom(x){return x<4.5?'ENGINE ROOM':x<12?'CABIN':'COCKPIT';}
+function standUp(){if(RAIDERS.length)return toast('Not with raiders on your tail.',2);leaveHelm();}
 function goShip(docked,x,y,a){S.f.shipDocked=docked?1:0;goWalk(x??SEAT.x-.8,y??SEAT.y,a??Math.PI);}
 function leaveHelm(){S.flySave={p:CAM.p.slice(),r:CAM.r.slice(),u:CAM.u.slice(),f:CAM.f.slice()};goShip(false);
- toast('You unbuckle and get up. The skiff drifts on, quiet except for the engines ticking.',3);snd('door');}
+ toast('The autopilot holds her steady. You unbuckle and get up.',3);snd('door');}
 function takeHelm(){if(S.f.shipDocked)goFly('station');else goFly('resume');}
 function toggleFlyView(){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
 function goFly(from){if(from==='station'&&!S.f.job)toast('Free flight. Dock again at the green hangar mouth.<br>(Speaker Hale has a job for you when you\'re ready.)',4);
@@ -1279,7 +1301,7 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
  const dD=len(sub(DOCK_PT,CAM.p)),spd=len(SHIP.v);
  if(dD<60)setPrompt(spd<45?'Dock at Concord Spire':'Slow down to dock',()=>{if(spd<45){goShip(true);toast('Docked at Concord Spire. The hatch is in the cabin\'s south wall.',3);}});
  else if(S.f.job&&!S.f.core&&dC<170)setPrompt(RAIDERS.length?'Raiders still out there':spd>8?'Stop the skiff to spacewalk (S to brake)':'Suit up and spacewalk',()=>{if(!RAIDERS.length&&spd<=8)goEVA();});
- else if(spd<8)setPrompt('Get up and walk around the skiff',leaveHelm);
+ else if(!RAIDERS.length)setPrompt('Stand up and walk around the skiff',standUp);
  else setPrompt(null);
  put('where',dC<400?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<500?'CONCORD SPIRE TRAFFIC LANE':'OPEN VOID · FLEET HEADING 0-1-1');
 }
@@ -1430,6 +1452,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;ke
  if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
  if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
  if(e.code==='KeyV'&&MODE==='fly')toggleFlyView();
+ if(e.code==='KeyF'&&MODE==='fly')standUp();
  if(MODE==='walk'&&P&&!e.repeat){if(['KeyA','KeyD','KeyS'].includes(e.code)){const now=performance.now();if(now-(TAPS[e.code]||0)<260){P.dodgeReq=e.code==='KeyA'?[0,-1]:e.code==='KeyD'?[0,1]:[-1,0];TAPS[e.code]=0;}else TAPS[e.code]=now;}
   if(e.code==='AltLeft'||e.code==='AltRight'){e.preventDefault();P.dodgeReq=dodgeDir();}}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
