@@ -188,13 +188,14 @@ const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
 // colours >=16 are emissive (colour-16): they barely fade with distance
 function shade(c,s,x,y){if(c>=16){c-=16;s*=0.3;}let l=(s+BAY[((y&3)<<2)|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;return DK[l][c];}
 function present(){for(let i=0;i<W*H;i++)U32[i]=RGBA[FB[i]];ctx.putImageData(IMG,0,0);}
-let SCALE=1;
+let SCALE=1,CVR={left:0,top:0};
 const TOUCH=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
-function resize(){SCALE=TOUCH?Math.min(innerWidth/W,innerHeight/H):Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));if(innerWidth/W<1||innerHeight/H<1)SCALE=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';}
+function resize(){SCALE=TOUCH?Math.min(innerWidth/W,innerHeight/H):Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));if(innerWidth/W<1||innerHeight/H<1)SCALE=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';CVR=cv.getBoundingClientRect();}
 addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const $=id=>document.getElementById(id);
+function put(id,v,html){const e=$(id);if(e._v!==v){e._v=v;if(html)e.innerHTML=v;else e.textContent=v;}}   // DOM writes only when the text changes
 
 // ===== audio =====
 let AC;
@@ -215,9 +216,9 @@ function sfx(k,v=1){try{AC=AC||new AudioContext();const t=AC.currentTime,out=AC.
  else if(k==='dash'){nz(.3,500,2600,.22,'bandpass',1.2);}
  else if(k==='slide'){nz(.65,1500,250,.14,'bandpass',.8);}
  else if(k==='whiz'){tone('sine',2000,500,.18,.06);}
- else if(k==='zap'){tone('sawtooth',1300,260,.15,.045);nz(.1,3200,700,.05,'bandpass',2);}
 }catch(e){}}
-function snd(k){try{AC=AC||new AudioContext();const P={shot:['square',520,110,.12,.07],laser:['sawtooth',1100,240,.14,.04],hit:['square',160,60,.16,.08],boom:['sawtooth',140,30,.5,.12],blip:['triangle',660,880,.08,.05],hurt:['square',90,40,.25,.1],door:['triangle',220,330,.2,.04],step:['sine',120,55,.09,.07],holster:['triangle',300,180,.12,.05],draw:['triangle',260,520,.12,.05]}[k];
+const SND={laser:['sawtooth',1100,240,.14,.04],hit:['square',160,60,.16,.08],boom:['sawtooth',140,30,.5,.12],blip:['triangle',660,880,.08,.05],hurt:['square',90,40,.25,.1],door:['triangle',220,330,.2,.04],step:['sine',120,55,.09,.07],holster:['triangle',300,180,.12,.05],draw:['triangle',260,520,.12,.05]};
+function snd(k){try{AC=AC||new AudioContext();const P=SND[k];
 const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=P[0];o.frequency.setValueAtTime(P[1],t);o.frequency.exponentialRampToValueAtTime(P[2],t+P[3]);g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[3]);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+P[3]);}catch(e){}}
 
 // ===== sprites =====
@@ -568,7 +569,7 @@ function propAt(x,y,r){for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+r&&Math.abs(
 // lamps: x, y, radius, strength; fl = flickers
 const LAMPS=[{x:2.5,y:21,r:3,i:.75,fl:1},{x:6.5,y:20.9,r:3.2,i:.9},{x:10,y:20.9,r:3.2,i:.85},{x:14.6,y:20.9,r:2.6,i:.55},{x:3.5,y:2.5,r:5,i:1.1},{x:9.5,y:3,r:4.2,i:.9},{x:14,y:3.2,r:4.2,i:.9},{x:20,y:2.5,r:5,i:1},{x:25,y:2.5,r:5,i:1},{x:22.5,y:5.6,r:4.6,i:.9},
  {x:3,y:8.5,r:3.8,i:.85,fl:1},{x:10.5,y:9.5,r:4,i:.8},{x:5.5,y:13.5,r:4,i:.9,fl:1},{x:13.5,y:13.5,r:3.6,i:.7},{x:14.5,y:7.5,r:3,i:.5}];
-const LAMPCELL=new Set(LAMPS.map(l=>(l.y|0)*MW+(l.x|0)));
+for(const l of LAMPS)CCL[(l.y|0)*MW+(l.x|0)]=CEIL_LAMP;
 const LR=6,LMW=MW*LR,LMH=MH*LR,LMS=new Float32Array(LMW*LMH),LMF=new Float32Array(LMW*LMH),LM=new Float32Array(LMW*LMH);
 (function(){const sol=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH)return true;const t=MAP[y][x];return t!=='.'&&t!=='D';};
  const clear=(ax,ay,bx,by)=>{const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/.08);for(let i=1;i<n;i++){const t=i/n;if(sol(Math.floor(ax+(bx-ax)*t),Math.floor(ay+(by-ay)*t)))return false;}return true;};
@@ -653,7 +654,7 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
   else{n.pose=st.pose==='work'&&!look?'work':'idle';n.oz=0;n.lean=null;}}}
 function placeBubble(){let best=null;for(const n of NPCS)if(n.bub&&n.rect&&n.rect.tY<6&&(!best||n.rect.tY<best.rect.tY))best=n;
  const el=$('bark');if(!best||MODE!=='walk'){el.style.display='none';return;}
- const r=cv.getBoundingClientRect();el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
+ const r=CVR;el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
 const EO={skin:3,suit:2,dark:1,acc:4,helmet:15,visor:3,gun:1,pack:15},EV=personSet(EO);
 const ASH={id:'ash',name:'Ash, Unvoted cell',spr:EV.idle.por};
 let ENEMIES=[],BOLTS=[],LOOT=[],DECALS=[],WPARTS=[],GW=null,MUZ=0,rDown=false,touchAds=false,HOSTILE=false,warnT=0,warned=false;
@@ -681,8 +682,8 @@ function updHud(){let h='';
   if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b>${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>${S.cr} CR${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
-  $('hud').innerHTML=h;$('obj').textContent=objective();
-  $('keys').innerHTML=padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act';}
+  put('hud',h,1);put('obj',objective());
+  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LS click sprint<br>A interact · Y draw/holster · View third person':MODE==='fly'?'LS steer · RT thrust · LT brake · A fire · LB/RB roll · LS click boost · X dock/spacewalk · Y view':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
 const PAD={on:false,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0,b:[],pb:[],held:{},mode:null,sprint:false,dsel:0,last:-9,rep:0};
@@ -729,7 +730,7 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   padKey('KeyW',PAD.rt>.15);padKey('KeyS',PAD.lt>.3);padKey('KeyA',!!PAD.b[4]);padKey('KeyD',!!PAD.b[5]);padKey('ShiftLeft',!!PAD.b[10]);
   padKey('KeyJ',!!PAD.b[0]);
   if(pressed(2)&&promptCB)promptCB();
-  if(pressed(3)||pressed(8)){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
+  if(pressed(3)||pressed(8))toggleFlyView();
   return;}
  if(mode==='eva'){
   padKey('KeyW',PAD.ly<-.25);padKey('KeyS',PAD.ly>.25);padKey('KeyA',PAD.lx<-.25);padKey('KeyD',PAD.lx>.25);
@@ -739,7 +740,8 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   return;}}
 const padOn=()=>PAD.on&&TIME-PAD.last<20;
 let promptCB=null;
-function setPrompt(t,cb){promptCB=cb;if(!t){$('prompt').style.display='none';return;}$('prompt').innerHTML='<i>'+(padOn()?(MODE==='fly'?'X':'A'):'E')+'</i> '+t;$('prompt').style.display='block';}
+function setPrompt(t,cb){promptCB=cb;const el=$('prompt');if(!t){if(el._v!==''){el._v='';el.style.display='none';}return;}
+ put('prompt','<i>'+(padOn()?(MODE==='fly'?'X':'A'):'E')+'</i> '+t,1);el.style.display='block';}
 
 // ===== the player: look, origin, third-person view, character creator =====
 const ORIGINS={
@@ -976,7 +978,7 @@ function updWalk(dt){
   else if(t==='T')setPrompt('Read the maintenance terminal',()=>talk('term'));
   else if(t==='W')setPrompt('Look out at the fleet',()=>toast('Black in every direction, and thousands of lights. Each one is a ship full of people.',3.5));
   else setPrompt(null);}
- $('where').textContent=P.y>=18?'YOUR SKIFF · '+(S.f.shipDocked?'DOCKED AT CONCORD SPIRE':'ADRIFT IN THE VOID'):'CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase();
+ put('where',P.y>=18?'YOUR SKIFF · '+(S.f.shipDocked?'DOCKED AT CONCORD SPIRE':'ADRIFT IN THE VOID'):'CONCORD SPIRE · '+region(P.x|0,P.y|0).toUpperCase());
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
 function shootWalk(){S.mag--;rumble(90,.25,.55);P.cd=.2;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
@@ -1021,11 +1023,13 @@ function renderWalk(){
  DX=Math.cos(ca);DY=Math.sin(ca);PX=-DY*.66/zm;PY=DX*.66/zm;INV=1/(PX*DY-DX*PY);
  const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
-  const fl=dy>0,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*.1+(fl?0:.3)+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
-  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*32&31)*32+((fx-cx)*32&31);const inb=cx>=0&&cy>=0&&cx<MW&&cy<MH,ci=cy*MW+cx;
-   const tx=fl?(inb?CFL[ci]:FLT[0][0]):(inb&&LAMPCELL.has(ci))?CEIL_LAMP:(inb?CCL[ci]:CEILS[0]);
-   const li=fx*LR|0,lj=fy*LR|0,L=(li>=0&&lj>=0&&li<LMW&&lj<LMH)?LM[lj*LMW+li]:0;
-   FB[row+x]=shade(tx.c[t],s0-L*(fl?1.5:1.1)+tx.s[t]*.0625,x,y);fx+=stx;fy+=sty;}}
+  const fl=dy>0,TT=fl?CFL:CCL,T0=fl?FLT[0][0]:CEILS[0],LK=fl?1.5:1.1,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*.1+(fl?0:.3)+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
+  const bo=(y&3)<<2;
+  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy),t=((fy-cy)*32&31)*32+((fx-cx)*32&31);   // shade() inlined: this loop runs for every floor and ceiling pixel
+   const tx=(cx>=0&&cy>=0&&cx<MW&&cy<MH)?TT[cy*MW+cx]:T0;
+   const li=fx*LR|0,lj=fy*LR|0;let v=s0+tx.s[t]*.0625,c=tx.c[t];if(li>=0&&lj>=0&&li<LMW&&lj<LMH)v-=LM[lj*LMW+li]*LK;
+   if(c>=16){c-=16;v*=.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;
+   FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}}
  for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(CX),my=Math.floor(CY);
   const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(CX-mx)*ddx}else{sx=1;sdx=(mx+1-CX)*ddx}
@@ -1047,7 +1051,7 @@ function renderWalk(){
    FB[y*W+x]=shade(c,s+ao+tex.s[ti]*.0625,x,y);}}
  // sprites, far to near
  // voxel people are depth-tested against the walls, column by column
- for(let x=0;x<W;x++){const iz=1/ZB[x];for(let y=x;y<W*H;y+=W)ZBUF[y]=iz;}
+ for(let x=0;x<W;x++)ZBUF[x]=1/ZB[x];for(let i=W;i<W*H;i+=W)ZBUF.copyWithin(i,0,W);
  updLight();
  // soft contact shadows under people
  // you: in the creator, or in third person (hidden during conversations)
@@ -1060,7 +1064,7 @@ function renderWalk(){
  if(me)floorShadow(me.x,me.y,.2);
  if(MODE!=='create')for(const n of NPCS)floorShadow(n.x,n.y,.2);
  for(const e of ENEMIES)if(!e.dead)floorShadow(e.x,e.y,.2);
- MASK.fill(0);VMARK=true;
+ MASK.fill(0);VMARK=true;MB[0]=MB[1]=1e9;MB[2]=MB[3]=-1;
  for(const p of PROPS)drawVox(p.mm,p.x,p.y,p.fa);
  if(MODE!=='create')for(const n of NPCS)n.rect=drawVox(n.vox[n.pose],n.x,n.y,n.fa,false,n.oz||0,n.lean);
  if(me)drawVox(me.m,me.x,me.y,me.fa,false,me.oz,me.lean);
@@ -1070,7 +1074,7 @@ function renderWalk(){
  for(const d of DUST){const x=d.x+Math.sin(TIME*.3+d.ph)*.35,y=d.y+Math.cos(TIME*.23+d.ph)*.35,z=d.z+Math.sin(TIME*.5+d.ph*2)*.08,L=lmAt(x,y);if(L<.3)continue;
   const rx=x-CX,ry=y-CY,tY=INV*(-PY*rx+PX*ry);if(tY<.25||tY>5)continue;const sx=(W/2*(1+INV*(DY*rx-DX*ry)/tY))|0,sy=(HZ+(CHt-z)*FV/tY)|0;if(sx<0||sy<0||sx>=W||sy>=H)continue;const i=sy*W+sx;if(1/tY<=ZBUF[i])continue;FB[i]=L>.7&&tY<2.5?12:13;}
  // 1px dark outline around voxel silhouettes (only where the background is farther away)
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(MASK[i])continue;
+ for(let y=Math.max(1,MB[1]-1),ye=Math.min(H-2,MB[3]+1);y<=ye;y++)for(let x=Math.max(1,MB[0]-1),xe=Math.min(W-2,MB[2]+1);x<=xe;x++){const i=y*W+x;if(MASK[i])continue;
   const z=ZBUF[i];if((MASK[i-1]&&ZBUF[i-1]>z)||(MASK[i+1]&&ZBUF[i+1]>z)||(MASK[i-W]&&ZBUF[i-W]>z)||(MASK[i+W]&&ZBUF[i+W]>z))FB[i]=0;}
  // bullet holes and sparks
  for(const d of DECALS){const q=proj3(d.x,d.y,d.z);if(!q||q[2]>7)continue;const sx=q[0]|0,sy=q[1]|0;if(sx<0||sy<0||sx>=W-1||sy>=H-1)continue;const i=sy*W+sx;if(1/q[2]<ZBUF[i]*.97)continue;FB[i]=0;if(q[2]<1.6){FB[i+1]=0;FB[i+W]=0;FB[i+W+1]=DK[2][FB[i+W+1]];}}
@@ -1149,13 +1153,14 @@ let CAM={p:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]};
 const LDIR=norm([.4,.8,-.3]);
 function camSpace(w){const e=sub(w,CAM.p);return[dot(e,CAM.r),dot(e,CAM.u),dot(e,CAM.f)];}
 function proj(c){return[W/2+c[0]/c[2]*FOC,H/2-c[1]/c[2]*FOC,1/c[2]];}
-const ZBUF=new Float32Array(W*H),MASK=new Uint8Array(W*H);let VMARK=false;
+const ZBUF=new Float32Array(W*H),MASK=new Uint8Array(W*H),MB=[0,0,0,0];let VMARK=false;   // MASK: pixels voxels drew this frame, MB: their bounding box
 function clipNear(vs,n){const o=[];for(let i=0;i<vs.length;i++){const a=vs[i],b=vs[(i+1)%vs.length],ia=a[2]>=n,ib=b[2]>=n;if(ia)o.push(a);if(ia!==ib){const t=(n-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,n]);}}return o;}
 function fillPoly(pts,col,lvl){let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}
  const y0=Math.max(0,Math.ceil(a-.5)),y1=Math.min(H-1,Math.floor(b-.5)),n=pts.length;
  for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0,zr=0;
   for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr){xr=x;zr=z;}}}
   if(xl>xr)continue;const x0=Math.max(0,Math.ceil(xl-.5)),x1=Math.min(W-1,Math.floor(xr-.5)),row=y*W,bo=(y&3)<<2,dz=xr>xl?(zr-zl)/(xr-xl):0;
+  if(VMARK){if(x0<MB[0])MB[0]=x0;if(x1>MB[2])MB[2]=x1;if(y<MB[1])MB[1]=y;if(y>MB[3])MB[3]=y;}
   for(let x=x0;x<=x1;x++){const iz=zl+(x+.5-xl)*dz;if(iz<=ZBUF[row+x])continue;ZBUF[row+x]=iz;if(VMARK)MASK[row+x]=1;let l=(lvl+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;FB[row+x]=DK[l][col];}}}
 function line(x0,y0,x1,y1,c){x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy,n=0;
  while(n++<600){if(x0>=0&&y0>=0&&x0<W&&y0<H)FB[y0*W+x0]=c;if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}}
@@ -1230,6 +1235,7 @@ function goShip(docked,x,y,a){S.f.shipDocked=docked?1:0;goWalk(x??SEAT.x-.8,y??S
 function leaveHelm(){S.flySave={p:CAM.p.slice(),r:CAM.r.slice(),u:CAM.u.slice(),f:CAM.f.slice()};goShip(false);
  toast('You unbuckle and get up. The skiff drifts on, quiet except for the engines ticking.',3);snd('door');}
 function takeHelm(){if(S.f.shipDocked)goFly('station');else goFly('resume');}
+function toggleFlyView(){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
 function goFly(from){if(from==='station'&&!S.f.job)toast('Free flight. Dock again at the green hangar mouth.<br>(Speaker Hale has a job for you when you\'re ready.)',4);
  MODE='fly';close();setPrompt(null);
  if(from==='station'){CAM={p:[0,0,200],...basis([0,0,1])};SHIP.v=[0,0,20];}
@@ -1255,7 +1261,7 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
  SHIP.cd-=dt;
  if(((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ)&&SHIP.cd<=0){SHIP.cd=.16;snd('laser');for(const s of[-1,1])SBOLTS.push({p:add(add(CAM.p,mul(CAM.r,s*2.5)),mul(CAM.u,-1.5)),v:add(mul(CAM.f,420),SHIP.v),l:1.6,mine:1});}
  for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}
- for(const d of DEBRIS){yawB(d.m,d.sp*dt*.5);rollB(d.m,d.sp*dt*.3);}
+ spinDebris(dt);
  const dC=len(sub(COURIER_POS,CAM.p));
  if(S.f.job&&!S.f.raiders&&dC<700)spawnRaiders();
  for(let i=RAIDERS.length-1;i>=0;i--){const R=RAIDERS[i],m=R.m;R.cd-=dt;R.brk-=dt;
@@ -1269,20 +1275,20 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
     if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');rumble(300,.6,.6);RAIDERS.splice(j,1);if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
   else if(len(sub(b.p,CAM.p))<7){SBOLTS.splice(i,1);S.shield--;hurtFlash();snd('hurt');rumble(250,.9,.5);
    if(S.shield<=0){toast('Your skiff is crippled. A Guard tug tows you home.',4);S.shield=10;RAIDERS=[];S.f.raiders=0;SBOLTS=[];goWalk(3.5,2.5,0);return;}}}
- for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dt));p.l-=dt;if(p.l<=0)PARTS.splice(i,1);}
+ stepSpaceParts(dt,dt);
  const dD=len(sub(DOCK_PT,CAM.p)),spd=len(SHIP.v);
  if(dD<60)setPrompt(spd<45?'Dock at Concord Spire':'Slow down to dock',()=>{if(spd<45){goShip(true);toast('Docked at Concord Spire. The hatch is in the cabin\'s south wall.',3);}});
  else if(S.f.job&&!S.f.core&&dC<170)setPrompt(RAIDERS.length?'Raiders still out there':spd>8?'Stop the skiff to spacewalk (S to brake)':'Suit up and spacewalk',()=>{if(!RAIDERS.length&&spd<=8)goEVA();});
  else if(spd<8)setPrompt('Get up and walk around the skiff',leaveHelm);
  else setPrompt(null);
- $('where').textContent=dC<400?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<500?'CONCORD SPIRE TRAFFIC LANE':'OPEN VOID · FLEET HEADING 0-1-1';
+ put('where',dC<400?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<500?'CONCORD SPIRE TRAFFIC LANE':'OPEN VOID · FLEET HEADING 0-1-1');
 }
 function marker(wp,col,label,brk){const c=camSpace(wp);const tag=$('tag');
  if(c[2]>1){const p=proj(c);if(p[0]>4&&p[0]<W-4&&p[1]>4&&p[1]<H-40){const s=brk||5;for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){px(p[0]+sx*s,p[1]+sy*s,col);px(p[0]+sx*(s-1),p[1]+sy*s,col);px(p[0]+sx*s,p[1]+sy*(s-1),col);}
-  if(label){tag.style.display='block';const r=cv.getBoundingClientRect();tag.style.left=(r.left+p[0]*SCALE)+'px';tag.style.top=(r.top+(p[1]+s+3)*SCALE)+'px';tag.textContent=label;}return;}}
+  if(label){tag.style.display='block';const r=CVR;tag.style.left=(r.left+p[0]*SCALE)+'px';tag.style.top=(r.top+(p[1]+s+3)*SCALE)+'px';tag.textContent=label;}return;}}
  const a=Math.atan2(-c[1],c[0]),ex=W/2+Math.cos(a)*(W/2-14),ey=clamp(H/2+Math.sin(a)*(H/2-14),10,H-50);
  for(let i=0;i<4;i++)for(let j=-i;j<=i;j++){px(ex-Math.cos(a)*i-Math.sin(a)*j,ey-Math.sin(a)*i+Math.cos(a)*j,col);}
- if(label){tag.style.display='block';const r=cv.getBoundingClientRect();tag.style.left=(r.left+clamp(ex,30,W-30)*SCALE)+'px';tag.style.top=(r.top+(ey+6)*SCALE)+'px';tag.textContent=label;}}
+ if(label){tag.style.display='block';const r=CVR;tag.style.left=(r.left+clamp(ex,30,W-30)*SCALE)+'px';tag.style.top=(r.top+(ey+6)*SCALE)+'px';tag.textContent=label;}}
 function renderFly(){
  // third person: render from a chase camera that trails the skiff, then hand CAM back to the ship
  const ship=CAM,dt=Math.max(FDT,.001),spd=len(SHIP.v);
@@ -1314,19 +1320,19 @@ function drawChaseHud(ship,spd){
   if(big){for(const[a,b]of[[-6,-6],[6,-6],[-6,6],[6,6]]){px(x+a,y+b,12);px(x+a-Math.sign(a),y+b,12);px(x+a,y+b-Math.sign(b),12);}px(x,y,12);}
   else{px(x-2,y,13);px(x+2,y,13);px(x,y-2,13);px(x,y+2,13);}}
  // radar, speed and shields along the bottom
- const rx=W/2,ry=H-14,R=12;for(let a=0;a<64;a++){const t=a/64*Math.PI*2;px(rx+Math.cos(t)*R,ry+Math.sin(t)*R*.6,7);}px(rx,ry,12);
- const blip=(wp,c)=>{const d=sub(wp,ship.p),x=dot(d,ship.r),z=dot(d,ship.f),k=Math.min(1,len(d)/1200)/(Math.hypot(x,z)||1);px(rx+x*k*R,ry-z*k*R*.6,c);px(rx+x*k*R+1,ry-z*k*R*.6,c);};
- blip(DOCK_PT,5);blip(COURIER_POS,4);for(const r of RAIDERS)blip(r.m.pos,2);
+ const rx=W/2;radar(ship,H-14);
  const sv=Math.round(spd/170*30);for(let i=0;i<30;i++){px(rx-24-i*2,H-8,i<sv?(i>20?4:5):15);px(rx-24-i*2,H-9,i<sv?(i>20?4:5):15);}
  for(let i=0;i<10;i++)for(let k=0;k<3;k++){px(rx+24+i*4+k,H-8,S.shield>i?11:2);px(rx+24+i*4+k,H-9,S.shield>i?11:2);}}
+// top-down radar around the ship's heading: the dock, the courier and any raiders
+function radar(o,ry){const rx=W/2,R=12;for(let a=0;a<64;a++){const t=a/64*Math.PI*2;px(rx+Math.cos(t)*R,ry+Math.sin(t)*R*.6,7);}px(rx,ry,12);
+ const blip=(wp,c)=>{const d=sub(wp,o.p),x=dot(d,o.r),z=dot(d,o.f),k=Math.min(1,len(d)/1200)/(Math.hypot(x,z)||1);px(rx+x*k*R,ry-z*k*R*.6,c);px(rx+x*k*R+1,ry-z*k*R*.6,c);};
+ blip(DOCK_PT,5);blip(COURIER_POS,4);for(const r of RAIDERS)blip(r.m.pos,2);}
 function drawCockpit(){const D=34;ZBUF.fill(0);
  fillPoly([[0,H,9],[0,H-D+6,9],[64,H-D,9],[W-64,H-D,9],[W,H-D+6,9],[W,H,9]],15,.4);line(0,H-D+6,64,H-D,14);line(64,H-D,W-64,H-D,14);line(W-64,H-D,W,H-D+6,14);
  fillPoly([[0,0,9],[11,0,9],[66,H-D,9],[56,H-D,9]],15,.8);fillPoly([[W,0,9],[W-11,0,9],[W-66,H-D,9],[W-56,H-D,9]],15,.8);fillPoly([[0,0,9],[W,0,9],[W,5,9],[0,5,9]],15,.8);
  line(11,0,66,H-D,14);line(W-11,0,W-66,H-D,14);
  // radar
- const rx=W/2,ry=H-15,R=12;for(let a=0;a<64;a++){const t=a/64*Math.PI*2;px(rx+Math.cos(t)*R,ry+Math.sin(t)*R*.6,7);}px(rx,ry,12);
- const blip=(wp,c)=>{const d=sub(wp,CAM.p),x=dot(d,CAM.r),z=dot(d,CAM.f),k=Math.min(1,len(d)/1200)/(Math.hypot(x,z)||1);px(rx+x*k*R,ry-z*k*R*.6,c);px(rx+x*k*R+1,ry-z*k*R*.6,c);};
- blip(DOCK_PT,5);blip(COURIER_POS,4);for(const r of RAIDERS)blip(r.m.pos,2);
+ radar(CAM,H-15);
  for(let i=0;i<6;i++)px(84+i*6,H-12,(TIME*3+i|0)%3===0?5:7);for(let i=0;i<6;i++)px(W-84-i*6,H-12,S.shield>i*1.7?11:2);
  for(const[x,y]of[[-4,0],[-3,0],[3,0],[4,0],[0,-3],[0,3]])px(W/2+x,H/2+y,12);}
 
@@ -1338,6 +1344,8 @@ function goEVA(){MODE='eva';setPrompt(null);S.o2=90;
  const start=add(add(SKIFF.pos,mul(norm(sub(COURIER_POS,SKIFF.pos)),12)),mul(SKIFF.u,2));
  const b=basis(sub(toW(COURIER,HATCH_L),start),CAM.u);SUIT={p:start,v:[0,0,0],...b};CAM=SUIT;
  toast('You push off from the skiff. Every breath fogs the visor.',2.5);snd('door');}
+function stepSpaceParts(dv,dl){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dv));p.l-=dl;if(p.l<=0)PARTS.splice(i,1);}}
+function spinDebris(dt){for(const d of DEBRIS){yawB(d.m,d.sp*dt*.5);rollB(d.m,d.sp*dt*.3);}}
 function updEVA(dt){CAM=SUIT;
  yawB(SUIT,mdx*.002+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.1*dt);pitchB(SUIT,mdy*.002+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt);
  rollB(SUIT,((keys.KeyE&&!promptCB?1:0)-(keys.KeyQ?1:0))*1.2*dt);
@@ -1349,15 +1357,15 @@ function updEVA(dt){CAM=SUIT;
  const d=sub(SUIT.p,COURIER.pos),l=[dot(d,COURIER.r),dot(d,COURIER.u),dot(d,COURIER.f)],hs=[8,6,25];
  if(Math.abs(l[0])<hs[0]&&Math.abs(l[1])<hs[1]&&Math.abs(l[2])<hs[2]){const pen=[hs[0]-Math.abs(l[0]),hs[1]-Math.abs(l[1]),hs[2]-Math.abs(l[2])],i=pen.indexOf(Math.min(...pen));const ax=[COURIER.r,COURIER.u,COURIER.f][i],sg=Math.sign(l[i]||1);
   SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}
- for(const dd of DEBRIS){yawB(dd.m,dd.sp*dt*.5);rollB(dd.m,dd.sp*dt*.3);}
+ spinDebris(dt);
  S.o2-=dt*(thrust?1.4:1);
  if(S.o2<=0){toast('Your O2 alarm screams. You barely make it back to the skiff.',4);goFly('eva');return;}
  const hp=toW(COURIER,HATCH_L),dh=len(sub(hp,SUIT.p)),ds=len(sub(SKIFF.pos,SUIT.p));
  if(!S.f.core&&dh<6)setPrompt('Cut the hatch open and take the ballot core',()=>{S.f.core=1;boom(hp,20,[4,12,3]);snd('boom');toast('You pull the ballot core free. Eleven ships\' votes, still sealed.',3);});
  else if(ds<8)setPrompt(S.f.core?'Climb back into the skiff':'Climb back into the skiff (no core yet)',()=>goFly('eva'));
  else setPrompt(null);
- for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dt*.3));p.l-=dt*.5;if(p.l<=0)PARTS.splice(i,1);}
- $('where').textContent='SPACEWALK · HULL OF THE QUIET VOTE';}
+ stepSpaceParts(dt*.3,dt*.5);   // slow motion out on the hull
+ put('where','SPACEWALK · HULL OF THE QUIET VOTE');}
 function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,STATION,COURIER,SKIFF,...DEBRIS.map(d=>d.m)]);
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.5){const q=proj(c);px(q[0],q[1],p.c);}}
  $('tag').style.display='none';
@@ -1410,7 +1418,6 @@ function renderColony(dt){const t=TIME*.018,R=19500;let ox=W*.12;
 function titleMenu(){return[...document.querySelectorAll('#tmenu .tm')];}
 function titleSel(i){const b=titleMenu();TSEL=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('sel',k===TSEL));}
 function titlePanel(id){for(const k of['tStory','tCtrl']){const e=$(k);e.style.display=(k===id&&e.style.display!=='block')?'block':'none';}}
-function renderTitle(dt){yawB(CAM,dt*.03);drawBackdrop();drawMeshes([...ARKS,STATION,...TRAFFIC.map(t=>t.m)]);for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}}
 
 // ===== input & loop =====
 const TAPS={};
@@ -1422,7 +1429,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;ke
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
  if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
  if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
- if(e.code==='KeyV'&&MODE==='fly'){FLYVIEW=FLYVIEW==='chase'?'cockpit':'chase';CHASE.off=null;CHASE.init=false;toast(FLYVIEW==='chase'?'Chase view':'Cockpit view',1);}
+ if(e.code==='KeyV'&&MODE==='fly')toggleFlyView();
  if(MODE==='walk'&&P&&!e.repeat){if(['KeyA','KeyD','KeyS'].includes(e.code)){const now=performance.now();if(now-(TAPS[e.code]||0)<260){P.dodgeReq=e.code==='KeyA'?[0,-1]:e.code==='KeyD'?[0,1]:[-1,0];TAPS[e.code]=0;}else TAPS[e.code]=now;}
   if(e.code==='AltLeft'||e.code==='AltRight'){e.preventDefault();P.dodgeReq=dodgeDir();}}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
@@ -1444,21 +1451,18 @@ $('bFly').onclick=()=>start('fly');$('bEva').onclick=()=>start('eva');
 $('bQuick').onclick=()=>startZoom(()=>{openCreator();randomLook();$('cName').value=['Ash Moreno','Lio Varga','Tamsin Roe','Kade Imura','Noor Halsey'][Math.random()*5|0];finishCreator();});
 $('bStory').onclick=()=>{snd('blip');titlePanel('tStory');};$('bCtl').onclick=()=>{snd('blip');titlePanel('tCtrl');};
 titleMenu().forEach((b,i)=>b.addEventListener('mouseenter',()=>titleSel(i)));titleSel(0);
-CAM={p:[-160,60,320],...basis([.45,-.15,-1])};
+const LOOP={walk:[updWalk,renderWalk],fly:[updFly,renderFly],eva:[updEVA,renderEVA]};
 let last=performance.now();
 function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);
  document.body.classList.toggle('cine',MODE==='walk'&&DT>.3);
  document.body.classList.toggle('aiming',MODE==='walk'&&!TPV&&P.ads>.5);   // keep the interact prompt off the gun while aiming
- {const am=$('ammo'),at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';if(am._t!==at){am._t=at;am.innerHTML=at;}}
+ {const at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';put('ammo',at,1);}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.display='none';}
  const h=$('hit');if(+h.style.opacity>0)h.style.opacity=Math.max(0,+h.style.opacity-dt*1.5);
  const live=!DLG&&$('end').style.display!=='flex';
  if(MODE==='title')renderColony(dt);
- else if(MODE==='walk'){if(live)updWalk(dt);if(MODE==='walk')renderWalk();}
  else if(MODE==='create')renderWalk();
- if(MODE==='fly'){if(live)updFly(dt);if(MODE==='fly')renderFly();}
- else if(MODE==='eva'){if(live)updEVA(dt);if(MODE==='eva')renderEVA();}
- if(MODE!=='walk'&&MODE!=='title'&&MODE!=='fly'&&MODE!=='eva'&&MODE!=='create')renderTitle(dt);
+ else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();}     // an update can switch modes; draw whichever is now active
  if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
  placeBubble();
  if(MODE!=='title'&&MODE!=='create')updHud();
