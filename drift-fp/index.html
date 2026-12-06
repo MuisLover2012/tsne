@@ -345,23 +345,91 @@ function drawVox(m,cx,cy,fa,dead,flash,oz,lean){const lnx=lean&&!dead?lean[0]:0,
  return{scx:(mnx+mxx)/2,ww:mxx-mnx,top:mny,hh:mxy-mny,tY:ctY};}
 
 // ===== station map (raycaster) =====
-function mk(fn){const t=new Uint8Array(256);for(let y=0;y<16;y++)for(let x=0;x<16;x++)t[y*16+x]=fn(x,y);return t;}
-const panel=(x,y)=>{if(x===0||y===0)return 15;if(x===15||y===15)return 0;if(x===1||y===1)return 13;if((x===3||x===12)&&(y===3||y===12))return 12;if(y>=7&&y<=8&&x>=4&&x<=11)return 15;return 14;};
+// ===== surfaces: 32px textures with a baked shading layer (soft gradients, grime, rounded pipes) =====
+const TS=32;
+const hsh=(x,y,k)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul((k|0)+1,1442695041);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+const vnz=(x,y,k,P)=>{const w=v=>P?((v%P)+P)%P:v,xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+ const a=hsh(w(xi),w(yi),k),b=hsh(w(xi+1),w(yi),k),c=hsh(w(xi),w(yi+1),k),d=hsh(w(xi+1),w(yi+1),k);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
+// a texture is colour indices plus a shade offset per texel (in 1/16ths of a shade step)
+function mk(fn){const c=new Uint8Array(TS*TS),s=new Int8Array(TS*TS);for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){let r=fn(x,y);if(typeof r==='number')r=[r,0];c[y*TS+x]=r[0];s[y*TS+x]=Math.max(-127,Math.min(127,Math.round(r[1]*16)));}return{c,s};}
+// every wall gets a shadowed cornice, a kick plate at the floor and grime that thickens toward the floor
+function wall(body,o={}){const k=o.k||1,trim=o.trim??13,base=o.base??15,dirt=o.dirt??1;
+ return mk((x,y)=>{let r;
+  if(y===0)r=[0,0];else if(y===1)r=[trim,-.15];else if(y===2)r=[15,.25];
+  else if(y===27)r=[trim,0];else if(y>=28)r=[base,.1+(y-28)*.12];
+  else{r=body(x,y);if(typeof r==='number')r=[r,0];}
+  if(r[0]>=16||r[0]===255)return r;
+  const g=vnz(x/4,y/4,k,8)*.7+vnz(x/2,y/2,k+3,16)*.3,low=Math.max(0,(y-12)/19);
+  return[r[0],r[1]+(g-.45)*(.25+low*.9*dirt)+(y>=3&&y<=5?.12*(6-y):0)];});}
+const plates=(x,y)=>{if(x===0||y===14)return[0,0];if(x===1||y===15)return[13,.1];
+ if((x===4||x===28)&&(y===5||y===12||y===17||y===24))return[12,0];
+ const py=y<14?(y-3)/11:(y-16)/11;return[14,-.2+py*.45+(x-16)*(x-16)/256*.25];};          // pillowed plates, lit from above
+const vent=(x,y)=>{if(x>=7&&x<=24&&y>=6&&y<=21){if(x===7||y===6)return[0,0];if(x===24||y===21)return[13,0];const m=(y-7)%3;return m===0?[13,-.1]:m===1?[15,.1]:[0,0];}return plates(x,y);};
+const pipes=(x,y)=>{for(const[cx,r,col]of[[5,3.5,14],[13,2.2,7],[23,4.5,15]]){const d=(x+.5-cx)/r;if(Math.abs(d)<=1){
+  if(y===9||y===10||y===21||y===22)return[y===9||y===21?13:0,0];                         // brackets
+  return[col,-.45+(d+.35)*(d+.35)*.9];}}                                                    // round shading, lit from the left
+ return[15,.35+(x%8===0?.3:0)];};
+const conduit=(x,y)=>{if(y>=5&&y<=9){const d=(y-7)/2.5;return[14,-.4+(d+.3)*(d+.3)*.8];}if(y===10)return[0,.3];
+ if(x>=17&&x<=27&&y>=13&&y<=23){if(x===17||y===13)return[13,0];if(x===27||y===23)return[0,0];
+  if(x===20&&y===16)return[21,0];if(x===22&&y===16)return[18,0];if(y===20&&x>=19&&x<=25)return[4,.1];return[15,0];}
+ if(x===22&&y>10&&y<13)return[0,0];return plates(x,y);};
+const ribs=(x,y)=>{if(y>=13&&y<=16)return y===13?[13,0]:y===16?[0,0]:[15,.15];const m=x&3;return m===0?[13,-.05]:m===3?[15,.2]:[14,(y<13?(y-3)/10:(y-17)/10)*.3];};
+const screen=k=>(x,y)=>{if(x>=6&&x<=25&&y>=6&&y<=19){if(x===6||y===6)return[0,0];if(x===25||y===19)return[13,0];
+  if((y-8)%3===0&&x>=8&&x<=10+((hsh(y,k,5)*15)|0))return[hsh(x>>2,y,k)<.15?20:27,0];return[8,.2];}
+ if(y===22&&(x===9||x===12||x===15))return[x===9?18:x===12?20:21,0];return plates(x,y);};
+const hazard=(x,y)=>{if(y>=19&&y<=24)return y===19?[0,0]:y===24?[13,0]:[((x+y)>>2)&1?4:0,.1];return plates(x,y);};
+const cables=(x,y)=>{for(const[b,a,col]of[[8,3,0],[11,5,1],[16,4,15]]){const d=y-(b+Math.sin((x+.5)/32*Math.PI)*a);if(Math.abs(d)<1.3)return[col,d<-.4?-.3:.2];}return plates(x,y);};
+const wains=(x,y)=>{if(x<=2)return x===0?[0,0]:x===1?[13,-.1]:[14,.1];                    // pilaster edge
+ if(y===16)return[4,-.1];if(y===17)return[3,.3];
+ if(y>17)return(x%8===2)?[1,0]:[2,.15+(vnz(x/2,y/6,9,16)-.5)*.6];                            // dark wood boards
+ return[14,-.15+(y-3)/13*.35];};
+const banner=(x,y)=>{if(x>=9&&x<=22&&y>=3&&y<=23){if(y>=20&&Math.abs(x-15.5)<(y-19)*1.6)return wains(x,y);if(x===9||x===22)return[4,0];
+  const r=Math.hypot(x-15.5,y-11);if(r<3.2)return[4,-.1];if(r<4.2)return[1,0];return[2,(x-15.5)*(x-15.5)/49*.3];}return wains(x,y);};
+const up=fn=>(x,y)=>fn(x>>1,y>>1);
+const panel16=(x,y)=>{if(x===0||y===0)return 15;if(x===15||y===15)return 0;if(x===1||y===1)return 13;if((x===3||x===12)&&(y===3||y===12))return 12;if(y>=7&&y<=8&&x>=4&&x<=11)return 15;return 14;};
 const WTEX={
- '#':mk(panel),
- 'C':mk((x,y)=>{if(x>=4&&x<=11&&y>=1&&y<=13){if(x===4||x===11||y===13)return 1;if(Math.abs(x-7.5)+Math.abs(y-7)<3)return 20;return 2;}return panel(x,y);}),
- 'D':mk((x,y)=>{if(x===0||x===15)return 15;if(y>=6&&y<=9)return((x+y)&2)?4:0;if(y===3&&(x===7||x===8))return 21;if(x===7||x===8)return 14;return 13;}),
- 'H':mk((x,y)=>{if(x<=1||x>=14||y<=1)return 15;const r=Math.hypot(x-7.5,y-6.5);if(r<3)return 27;if(r<4.2)return 14;if(y>=11&&y<=12)return((x+y)&2)?4:0;return 13;}),
- 'T':mk((x,y)=>{if(x>=3&&x<=12&&y>=3&&y<=9){if(x===3||x===12||y===3||y===9)return 15;return((y&1)&&((x*7+y*3)%5)<3)?27:23;}if(y>=11&&y<=12&&x>=3&&x<=12)return(x&1)?13:14;return panel(x,y);}),
- 'X':mk((x,y)=>{if(x===0||y===0||x===15||y===15)return 1;if(x===1||y===1||x===14||y===14)return 2;if(x===y||x===15-y)return 2;return 3;}),
- 'W':mk((x,y)=>{if(x<2||x>13||y<3||y>12)return(x===0||y===0)?15:14;return 255;}),
+ 'C':wall(banner,{k:31,trim:4,dirt:.3}),
+ 'D':mk(up((x,y)=>{if(x===0||x===15)return 15;if(y>=6&&y<=9)return((x+y)&2)?4:0;if(y===3&&(x===7||x===8))return 21;if(x===7||x===8)return 14;return 13;})),
+ 'H':wall(up((x,y)=>{if(x<=1||x>=14||y<=1)return 15;const r=Math.hypot(x-7.5,y-6.5);if(r<3)return 27;if(r<4.2)return 14;if(y>=11&&y<=12)return((x+y)&2)?4:0;return 13;}),{k:32}),
+ 'T':wall(up((x,y)=>{if(x>=3&&x<=12&&y>=3&&y<=9){if(x===3||x===12||y===3||y===9)return 15;return((y&1)&&((x*7+y*3)%5)<3)?27:23;}if(y>=11&&y<=12&&x>=3&&x<=12)return(x&1)?13:14;return panel16(x,y);}),{k:33}),
+ 'X':mk((x,y)=>{const e=Math.min(x,y,31-x,31-y);if(e===0)return[1,.2];if(e<=2)return[2,e===1?-.1:.1];
+  if(y>=14&&y<=16&&x>=10&&x<=19&&((x>>1)&1))return[1,.2];                                     // stencilled cargo marks
+  if(Math.abs(x-y)<=1||Math.abs(x-(31-y))<=1)return[2,0];
+  return[3,-.1+(y/31)*.35+(vnz(x/4,y/4,21,8)-.5)*.35];}),
+ 'W':mk(up((x,y)=>{if(x<2||x>13||y<3||y>12)return(x===0||y===0)?15:14;return 255;})),
 };
-const FT=[
- mk((x,y)=>(x%4===0||y%4===0)?0:((x+y)%7===0?14:15)),
- mk((x,y)=>(x===0||y===0)?8:(((x+y)%4===0&&(x-y+16)%4===0)?2:1)),
- mk((x,y)=>(x===7||x===8)?4:(x===0||y===0)?15:14)];
-const CEIL_LAMP=mk((x,y)=>{if(x>=6&&x<=9&&y>=5&&y<=10)return 28;if(x>=5&&x<=10&&y>=4&&y<=11)return 13;return(x===0||y===0)?0:15;});
-const CEIL=mk((x,y)=>(x===0||y===0)?0:((x===8||y===8)?0:15));
+WTEX['#']=wall(plates);
+// wall faces pick a panel type by room, so the same box never repeats down a corridor
+const WV={
+ hangar:[wall(plates,{k:1}),wall(pipes,{k:2}),wall(hazard,{k:3}),wall(vent,{k:4}),wall(conduit,{k:5})],
+ walk:[wall(plates,{k:6,dirt:.4}),wall(ribs,{k:7,dirt:.4}),wall(screen(1),{k:8,dirt:.4}),wall(ribs,{k:9,dirt:.4}),wall(screen(2),{k:10,dirt:.4})],
+ council:[wall(wains,{k:11,trim:4,dirt:.3}),wall(wains,{k:12,trim:4,dirt:.3}),wall(banner,{k:13,trim:4,dirt:.3})],
+ south:[wall(pipes,{k:14,dirt:1.4}),wall(conduit,{k:15,dirt:1.4}),wall(cables,{k:16,dirt:1.4}),wall(vent,{k:17,dirt:1.4}),wall(plates,{k:18,dirt:1.4}),wall(hazard,{k:19,dirt:1.4})]};
+const WCACHE=[];
+function wallTex(mx,my,side,st){if(mx<0||my<0||mx>=MW||my>=MH)return WV.south[4];
+ const f=side*2+(st>0?1:0),k=(my*MW+mx)*4+f;let t=WCACHE[k];if(t)return t;
+ const vx=side===0?mx-st:mx,vy=side===0?my:my-st,r=region(clamp(vx,0,MW-1),clamp(vy,0,MH-1));
+ const pool=r==='Hangar bay'?WV.hangar:r==='Observation walk'?WV.walk:r==='Council chamber'?WV.council:WV.south;
+ return WCACHE[k]=pool[(hsh(mx,my,f+77)*pool.length)|0];}
+// floors: deck plates, gratings and hatches in grey; a patterned carpet in the council; oil-stained plates in the hangar
+const fbase=(x,y,k)=>(vnz(x/4,y/4,k,8)-.5)*.35;
+const FLT=[
+ [mk((x,y)=>{if(x===0||y===0)return[0,.2];if(x===1||y===1)return[14,0];if((x===4||x===27)&&(y===4||y===27))return[14,0];return[15,fbase(x,y,40)];}),
+  mk((x,y)=>{const a=x&15,b=y&15;if(a===0||b===0)return[0,.2];if(a===1||b===1)return[14,0];return[15,fbase(x,y,41)+(b/15)*.15];}),
+  mk((x,y)=>{if(x<=2||y<=2||x>=29||y>=29)return x===0||y===0?[0,.2]:[15,fbase(x,y,42)];return(y&3)<2?[0,.15]:[14,.05];}),
+  mk((x,y)=>{if(x===0||y===0)return[0,.2];if(x>=6&&x<=25&&y>=6&&y<=25){if(x===6||y===6||x===25||y===25)return[0,0];
+   const c=Math.min(x-7,y-7,24-x,24-y);if(c<=0&&((x<10||x>21)&&(y<10||y>21)))return[3,.45];return[15,-.05+fbase(x,y,43)];}return[15,fbase(x,y,44)];})],
+ [mk((x,y)=>{const d=Math.abs(((x+16)%32)-15.5)+Math.abs(((y+16)%32)-15.5),d2=Math.abs(x-15.5)+Math.abs(y-15.5);
+   if(d<1.6)return[4,.3];if(d>=14&&d<16)return[2,.15];if(d2<4)return[2,.1];return[1,fbase(x,y,45)*.8];})],
+ [mk((x,y)=>{if(x===15||x===16)return[4,(vnz(x/4,y/4,46,8)>.62)?.4:0];if(x===0||y===0)return[15,.1];if(x===1||y===1)return[13,0];
+   return[14,(vnz(x/6,y/6,47,8)>.6?.45:0)+fbase(x,y,48)];}),
+  mk((x,y)=>{if(x===15||x===16)return[4,0];if(x===0||y===0)return[15,.1];if(x===1||y===1)return[13,0];if((x===5||x===26)&&(y===5||y===26))return[13,0];return[14,fbase(x,y,49)+.05];})]];
+// ceilings: beams at the cell edges, with pipes or vents between them
+const beams=(x,y,f)=>{if(x===0||y===0)return[0,0];if(x<=2||y<=2)return[15,-.1];return f(x,y);};
+const CEILS=[mk((x,y)=>beams(x,y,(x,y)=>x%8===4?[0,.2]:[15,.1+fbase(x,y,50)])),
+ mk((x,y)=>beams(x,y,(x,y)=>{if(y>=13&&y<=18){const d=(y-15.5)/2.5;return[14,-.3+(d+.3)*(d+.3)*.8];}return[15,.15+fbase(x,y,51)];})),
+ mk((x,y)=>beams(x,y,(x,y)=>(x>=8&&x<=23&&y>=8&&y<=23)?((x===8||y===8)?[0,0]:(y&1)?[0,.1]:[14,.1]):[15,.1+fbase(x,y,52)]))];
+const CEIL_LAMP=mk((x,y)=>beams(x,y,(x,y)=>{if(x>=12&&x<=19&&y>=9&&y<=22)return[28,0];if(x>=10&&x<=21&&y>=7&&y<=24)return[13,-.2];const d=Math.max(Math.abs(x-15.5),Math.abs(y-15.5));return[14,(d-10)*.08];}));
 // the void outside the windows: every light is a ship
 const SKY=new Uint8Array(512*180);
 (function(){seed=31;for(let y=0;y<180;y++)for(let x=0;x<512;x++){const band=Math.exp(-Math.pow((y-90+Math.sin(x/81)*14)/22,2));SKY[y*512+x]=(rnd()<band*0.35)?((rnd()<.5)?8:15):0;}
@@ -377,9 +445,34 @@ for(let x=18;x<=26;x++)MAP[0][x]='C';
 for(let y=2;y<=6;y++)MAP[y][27]='W';
 MAP[3][7]='D';MAP[3][17]='D';MAP[5][12]='D';MAP[2][0]='H';MAP[3][0]='H';MAP[14][0]='T';MAP[1][6]='X';
 for(const [x,y] of [[4,8],[5,8],[9,10],[13,8],[13,9],[4,12],[10,13],[14,13],[16,6],[1,15]])MAP[y][x]='X';
+// which floor and ceiling texture each cell uses
+const FW=[0,0,0,1,1,2,3];   // plain plates most often, a grating or hatch here and there
+const CFL=[],CCL=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const f=FLT[FLR[y*MW+x]]||FLT[0],h=hsh(x,y,60);CFL.push(f.length===4?f[FW[(h*FW.length)|0]]:f[(h*f.length)|0]);CCL.push(CEILS[(hsh(x,y,61)*CEILS.length)|0]);}
 const DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};
 // furniture and clutter
+const crateBody=(set,x0,y0,z0,n,h,c,d,st)=>{const x1=x0+n,y1=y0+n,z1=z0+h;set(x0,x1,y0,y1,z0,z1,c);
+ for(const z of[z0,z1]){for(const y of[y0,y1])set(x0,x1,y,y,z,z,d);for(const x of[x0,x1])set(x,x,y0,y1,z,z,d);}
+ for(const x of[x0,x1])for(const y of[y0,y1])set(x,x,y,y,z0,z1,d);set(x0+2,x1-2,y1,y1,z0+3,z0+4,st);};
 const PROP_M={
+ crate:prop(10,10,9,(set)=>crateBody(set,0,0,0,9,8,3,1,0)),
+ crateM:prop(10,10,9,(set)=>crateBody(set,0,0,0,9,8,14,15,4)),
+ stack:prop(11,11,18,(set)=>{crateBody(set,0,0,0,10,8,3,1,0);crateBody(set,1,1,9,8,7,14,15,4);}),
+ lockers:prop(16,6,15,(set)=>{set(0,15,0,5,0,14,14);set(0,15,0,5,0,0,0);set(0,15,0,5,14,14,15);
+  for(const x of[0,5,10,15])set(x,x,5,5,1,13,15);
+  for(let d=0;d<3;d++){const x=d*5+1;set(x+1,x+3,5,5,11,11,0);set(x+1,x+3,5,5,9,9,0);set(x+3,x+3,5,5,6,7,13);}
+  set(7,9,5,5,3,4,2);}),
+ console:prop(14,7,12,(set)=>{set(0,13,0,6,0,6,15);set(0,13,0,6,7,7,14);set(0,13,6,6,7,7,13);set(1,12,6,6,1,4,0);for(let x=2;x<12;x+=2)set(x,x,6,6,2,3,15);
+  set(1,12,0,1,8,11,15);set(2,11,2,2,8,10,27);set(2,11,2,2,11,11,14);set(3,4,2,2,9,9,28);
+  set(2,3,4,4,8,8,18);set(5,6,4,5,8,8,20);set(9,11,4,4,8,8,21);}),
+ pipes:prop(16,6,16,(set,ell)=>{ell(3,2.5,2.2,2.2,0,15,14);ell(8.5,2.5,1.6,1.6,0,15,7);ell(13,2.5,2.4,2.4,0,15,15);
+  for(const z of[3,12])set(0,15,0,4,z,z,0);set(0,15,1,4,14,15,13);set(6,7,3,5,6,7,4);}),
+ shelf:prop(16,5,14,(set)=>{for(const x of[0,15])set(x,x,0,4,0,13,15);for(const z of[0,4,8,12])set(0,15,0,4,z,z,14);set(0,15,0,0,0,13,15);
+  seed=11;for(const z of[1,5,9]){let x=1;while(x<14){const w=1+(rnd()*4|0),h=1+(rnd()*3|0),c=[3,9,13,2,6,4,15][rnd()*7|0];if(rnd()<.8)set(x,Math.min(14,x+w-1),1,3,z,z+Math.min(2,h-1),c);x+=w+(rnd()<.3?1:0);}}}),
+ vending:prop(9,6,14,(set)=>{set(0,8,0,5,0,13,2);set(0,8,0,5,13,13,1);set(1,5,5,5,4,12,27);for(let z=5;z<12;z+=2)for(let x=1;x<=5;x+=2)set(x,x,5,5,z,z,[20,18,21,28][(x+z)%4]);
+  set(6,7,5,5,8,10,0);set(6,7,5,5,6,6,4);set(1,5,5,5,1,2,0);set(0,8,5,5,13,13,28);}),
+ brazier:prop(6,6,13,(set,ell)=>{ell(3,3,2.6,2.6,0,1,15);ell(3,3,1.6,1.6,2,8,15);ell(3,3,1.8,1.8,5,5,4);ell(3,3,3,3,9,9,4);ell(3,3,2.6,2.6,10,10,1);
+  set(2,3,2,3,11,12,20);set(3,3,2,2,12,12,28);set(2,2,3,3,11,11,19);}),
+ spool:prop(9,9,6,(set,ell)=>{ell(4.5,4.5,4.5,4.5,0,0,3);ell(4.5,4.5,4.5,4.5,5,5,3);ell(4.5,4.5,3.6,3.6,1,4,0);ell(4.5,4.5,3.7,3.7,2,2,15);ell(4.5,4.5,1.2,1.2,0,5,1);}),
  table:prop(26,13,16,(set,ell)=>{ell(13,6.5,4,2.5,0,5,15);ell(13,6.5,13,6.5,5,6,14);ell(13,6.5,12,5.5,6,6,13);ell(13,6.5,10.5,4.2,6,6,9);ell(13,6.5,3,1.6,7,7,27);
   seed=3;for(let i=0;i<16;i++){const t=i/16*6.28,r=3+rnd()*6;set(13+Math.cos(t)*r|0,13+Math.cos(t)*r|0,6.5+Math.sin(t)*r*.45|0,6.5+Math.sin(t)*r*.45|0,10+rnd()*5|0,10+rnd()*5|0,rnd()<.3?20:27);}}),
  lectern:prop(7,4,11,(set)=>{set(1,5,0,3,0,0,15);set(2,4,1,2,1,8,14);set(0,6,0,3,9,10,15);set(1,5,0,0,9,10,4);}),
@@ -395,7 +488,15 @@ const PROPS=[
  {m:'tanks',x:1.75,y:1.35,fa:Math.PI/2},{m:'cart',x:5.8,y:4.3,fa:Math.PI/2},
  {m:'bench',x:14.2,y:2.5,fa:Math.PI/2},{m:'counter',x:14.9,y:4.4,fa:0},{m:'planter',x:8.5,y:4.55,fa:0},{m:'planter',x:16.4,y:2.45,fa:0},
  {m:'barrel',x:1.5,y:7,fa:0},{m:'barrel',x:2.3,y:6.75,fa:.5},{m:'barrel',x:15.4,y:14.5,fa:0},{m:'barrel',x:11.6,y:6.6,fa:1},{m:'barrel',x:1.6,y:12.9,fa:0},
- {m:'generator',x:7.4,y:13.6,fa:Math.PI/2}];
+ {m:'generator',x:7.4,y:13.6,fa:Math.PI/2},
+ // set dressing: lockers, pipes, crates, shelving and consoles against the walls, a few crates out in the open for cover
+ {m:'lockers',x:2.0,y:4.79,fa:-Math.PI/2},{m:'stack',x:4.3,y:1.36,fa:Math.PI/2},{m:'pipes',x:6.81,y:4.5,fa:Math.PI},
+ {m:'vending',x:13.65,y:4.79,fa:-Math.PI/2},
+ {m:'brazier',x:18.45,y:1.45,fa:0},{m:'brazier',x:26.55,y:1.45,fa:0},{m:'brazier',x:18.45,y:7.55,fa:0},{m:'brazier',x:26.55,y:7.55,fa:0},
+ {m:'console',x:20.5,y:7.77,fa:-Math.PI/2},{m:'console',x:24.5,y:7.77,fa:-Math.PI/2},
+ {m:'pipes',x:6.0,y:6.2,fa:Math.PI/2},{m:'lockers',x:9.2,y:6.2,fa:Math.PI/2},{m:'pipes',x:14.5,y:6.2,fa:Math.PI/2},{m:'shelf',x:1.17,y:9.6,fa:0},
+ {m:'stack',x:16.66,y:11.8,fa:Math.PI},{m:'console',x:5.6,y:15.78,fa:-Math.PI/2},{m:'shelf',x:13.0,y:15.84,fa:-Math.PI/2},
+ {m:'crate',x:7.0,y:11.3,fa:0},{m:'crateM',x:11.6,y:9.4,fa:0},{m:'spool',x:12.4,y:14.6,fa:0},{m:'crateM',x:16.66,y:9.0,fa:Math.PI}];
 for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.h=m.Z*m.s;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
 // two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
 const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const set=(a,b,...r)=>set0(a+2,b+2,...r);   // 2 voxels of margin each side for thick arms
@@ -430,7 +531,7 @@ const LR=6,LMW=MW*LR,LMH=MH*LR,LMS=new Float32Array(LMW*LMH),LMF=new Float32Arra
   const fx=x-cx,fy=y-cy;let ao=0;const A=(d)=>Math.max(0,1-d/.42);
   if(sol(cx-1,cy))ao+=A(fx);if(sol(cx+1,cy))ao+=A(1-fx);if(sol(cx,cy-1))ao+=A(fy);if(sol(cx,cy+1))ao+=A(1-fy);
   if(sol(cx-1,cy-1))ao+=A(Math.hypot(fx,fy))*.5;if(sol(cx+1,cy-1))ao+=A(Math.hypot(1-fx,fy))*.5;if(sol(cx-1,cy+1))ao+=A(Math.hypot(fx,1-fy))*.5;if(sol(cx+1,cy+1))ao+=A(Math.hypot(1-fx,1-fy))*.5;
-  let v=-ao*.32;
+  let v=-ao*.32+(vnz(x*1.6,y*1.6,5)-.5)*.22;                                  // world-space grime, so no two floor plates match
   for(const p of PROPS)if(Math.abs(x-p.x)<p.hx+.1&&Math.abs(y-p.y)<p.hy+.1)v-=.45;
   LMS[k]=v;
   for(const l of LAMPS){const d=Math.hypot(x-l.x,y-l.y);if(d>=l.r||!clear(l.x,l.y,x,y))continue;const c=l.i*(1-d/l.r)**1.6;(l.fl?LMF:LMS)[k]+=c;}}})();
@@ -865,10 +966,10 @@ function renderWalk(){
  const rx0=DX-PX,ry0=DY-PY,rx1=DX+PX,ry1=DY+PY;
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
   const fl=dy>0,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*.1+(fl?0:.3)+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
-  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*16&15)*16+((fx-cx)*16&15);const inb=cx>=0&&cy>=0&&cx<MW&&cy<MH;
-   let c;if(fl){c=FT[inb?FLR[cy*MW+cx]:0][t];}else c=(inb&&LAMPCELL.has(cy*MW+cx))?CEIL_LAMP[t]:CEIL[t];
+  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy);const t=((fy-cy)*32&31)*32+((fx-cx)*32&31);const inb=cx>=0&&cy>=0&&cx<MW&&cy<MH,ci=cy*MW+cx;
+   const tx=fl?(inb?CFL[ci]:FLT[0][0]):(inb&&LAMPCELL.has(ci))?CEIL_LAMP:(inb?CCL[ci]:CEILS[0]);
    const li=fx*LR|0,lj=fy*LR|0,L=(li>=0&&lj>=0&&li<LMW&&lj<LMH)?LM[lj*LMW+li]:0;
-   FB[row+x]=shade(c,s0-L*(fl?1.5:1.1),x,y);fx+=stx;fy+=sty;}}
+   FB[row+x]=shade(tx.c[t],s0-L*(fl?1.5:1.1)+tx.s[t]*.0625,x,y);fx+=stx;fy+=sty;}}
  for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(CX),my=Math.floor(CY);
   const ddx=Math.abs(1/rdx),ddy=Math.abs(1/rdy);let sx,sy,sdx,sdy;
   if(rdx<0){sx=-1;sdx=(CX-mx)*ddx}else{sx=1;sdx=(mx+1-CX)*ddx}
@@ -881,13 +982,13 @@ function renderWalk(){
    if(t==='D'){const d=DOORS[my*MW+mx];if(wx<d.open)continue;wx-=d.open;}
    break;}
   ZB[x]=perp;const lh=FV/perp,top=HZ-(1-CHt)*lh,y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+lh));
-  let tx=(wx*16)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=15-tx;tx&=15;
+  let tx=(wx*32)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=31-tx;tx&=31;
   const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),s=.65+perp*.1-lmAt(hx,hy)*1.4+(side?.35:0)+DT*Math.max(0,perp-1.1)*.4-MUZ*Math.max(0,1-perp/3)*1.3;let ang=-1;
-  const tex=WTEX[t]||WTEX['#'];
-  for(let y=y0;y<y1;y++){const v=(y-top)/lh,ty=((v*16)|0)&15;const c=tex[ty*16+tx];
+  const tex=t==='#'?wallTex(mx,my,side,side===0?sx:sy):(WTEX[t]||WTEX['#']);
+  for(let y=y0;y<y1;y++){const v=(y-top)/lh,ti=(((v*32)|0)&31)*32+tx,c=tex.c[ti];
    const ao=v>.86?(v-.86)*7:v<.08?(.08-v)*6:0;
    if(c===255){if(ang<0)ang=((Math.atan2(rdy,rdx)/(Math.PI*2)+1)*512|0)%512;FB[y*W+x]=SKY[clamp(y-HZ+90,0,179)*512+ang];continue;}
-   FB[y*W+x]=shade(c,s+ao,x,y);}}
+   FB[y*W+x]=shade(c,s+ao+tex.s[ti]*.0625,x,y);}}
  // sprites, far to near
  // voxel people are depth-tested against the walls, column by column
  for(let x=0;x<W;x++){const iz=1/ZB[x];for(let y=x;y<W*H;y+=W)ZBUF[y]=iz;}

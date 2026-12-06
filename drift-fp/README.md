@@ -18,6 +18,12 @@ open `index.html`.
   and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
   fuel tanks, a tool cart, benches, a market stall, planters, barrels and a generator, all with collision.
   People have contact shadows, and dust drifts through the lamplight.
+- **Detailed rooms:** walls, floors and ceilings use higher-resolution textures with soft shading baked in: rounded
+  pipes, pillowed panels, grime that builds up toward the floor. Every room has its own set of wall panels, picked per
+  wall so the same box doesn't repeat: pipes, vents and hazard stripes in the hangar and maintenance, info screens on
+  the observation walk, wood wainscot and red banners in the council chamber. Floors mix deck plates, gratings and
+  hatches, and the ceilings have beams, pipes and vents. Set dressing includes lockers, pipe runs, crate stacks,
+  shelving, consoles, a vending machine and braziers, and some crates in maintenance work as extra cover.
 - **People with their own lives:** everyone follows a schedule. They walk between rooms, work at crates and terminals, look out
   of windows and argue with each other, with walking animations and overheard lines. Who looks at you depends on the person:
   busy people ignore you, others turn if you step close or you're alone in a room with them, the trader greets you
