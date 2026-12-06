@@ -7,6 +7,11 @@ open `index.html`.
 ## What it shows
 - **Station interiors (raycaster):** Concord Spire, seat of the Fleet Council. It has a hangar, an observation walk
   with windows onto the fleet, the council chamber, and south maintenance. People are voxel models (greedy-meshed, depth-tested against the walls, with a silhouette outline) that turn to face you.
+- **People with their own lives:** everyone follows a schedule. They walk between rooms, work at crates and terminals, look out
+  of windows and argue with each other, with walking animations and overheard lines. Who looks at you depends on the person:
+  busy people ignore you, others turn if you step close or you're alone in a room with them, the trader greets you
+  at her stall, and the guard keeps an eye on you. Anyone you talk to stops what they're doing, then goes back to it.
+  If you stand in someone's way, they wait and say "excuse me". Mirela's stall sells med patches and tea.
 - **On-foot combat:** Unvoted squatters in maintenance. You can talk your way past them or shoot it out.
   A log terminal there reveals who sabotaged the courier.
 - **Cockpit flight (polygon 3D):** the skiff can be flown any time (free flight from the hangar hatch).
