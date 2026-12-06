@@ -275,25 +275,34 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  else{const a=-stride*1.6;arm(sL,[cx-6.8,cy-a,T(33.5)],[cx-7,cy-a*2,T(27)]);arm(sR,[cx+6.8,cy+a,T(33.5)],[cx+7,cy+a*2,T(27)]);
   if(o.gun&&pose!=='work'){const hy=Math.round(cy+a*2);set(18,19,hy,hy+3,T(26),T(27),14);set(18,19,hy,hy,T(24),T(25),15);}}
  // neck, collar, head
- cap([cx,cy+.4,T(41.5)],[cx,cy+.7,T(45)],1.7,1.6,sk);
- ell(cx,cy+.3,T(42.4),3,2.7,1,o.acc);
- const hz=T(48.4),hy=cy+.7;
- if(o.helmet!==undefined){ell(cx,hy,hz+.2,4.1,4.5,4.9,o.helmet);ell(cx,hy,hz-3.4,4.3,4.7,.8,15);
-  for(let x=8;x<=15;x++)for(let z=Math.round(hz-1);z<=Math.round(hz+1);z++)paint(x,z,o.visor);}
- else{ell(cx,hy,hz,3.8,4.1,4.6,sk);ell(cx,hy+.9,hz-2.9,2.9,3.1,2.7,sk);       // cranium, jaw
-  ell(cx-3.7,hy,hz-1.2,.6,.9,1.1,sk);ell(cx+3.7,hy,hz-1.2,.6,.9,1.1,sk);           // ears
-  const h=o.hair,face=(x,y,z)=>!(y>hy+1.2&&z<hz+1.9);
-  if(o.style==='crest')ell(cx,hy-.3,hz+2.4,1.3,4.3,3.2,h,(x,y,z)=>z>hz+.6);
-  else if(o.style!=='bald'){ell(cx,hy-.2,hz+.5,4.2,4.5,4.6,h,(x,y,z)=>face(x,y,z)&&z>hz-1.6);
-   if(o.style==='long'){cap([cx,hy-2.6,hz],[cx,hy-2.9,T(37)],3.4,2.6,h);cap([cx-3.3,hy+.4,hz],[cx-3,hy-.3,T(41)],1.2,1,h);cap([cx+3.3,hy+.4,hz],[cx+3,hy-.3,T(41)],1.2,1,h);}
-   if(o.style==='bun')ell(cx,hy-4.3,hz+1.2,1.9,1.9,1.9,h);}
-  if(o.beard)ell(cx,hy+1.3,hz-2.7,3,2.6,2.2,o.beard,(x,y,z)=>y>hy);
-  // eyes halfway down the head, brows above, a nose with a shadow under it, a small mouth above the chin
-  const ez=Math.round(hz-1.3),sh=DK[1][sk],brow=o.style==='bald'?sh:h;
-  paint(10,ez,0);paint(13,ez,0);paint(9,ez,sh);paint(14,ez,sh);                    // eyes, in shadowed sockets
-  for(const x of[9,10,13,14])paint(x,ez+1,brow);                                   // brows
-  paint(11,ez-1,sk,1);paint(12,ez-1,sk,1);paint(11,ez-2,sh);paint(12,ez-2,sh);     // nose and its shadow
-  paint(11,ez-3,o.mouth??2);paint(12,ez-3,o.mouth??2);}
+ // the head is shaped voxel by voxel (a rounded block with a narrower chin) so faces stay clean at this resolution:
+ // x 8..15 across, y 8..15 front to back (face at y=15), z from the chin zc up to zc+10
+ const zc=Math.round(T(42)),inHead=(x,y,z)=>{const k=z-zc;if(x<8||x>15||y<8||y>15||k<0||k>10)return false;
+  if((x===8||x===15)&&(y===8||y===15))return false;                     // round the vertical edges
+  if(k===10)return x>8&&x<15&&y>8&&y<15;                                 // crown
+  if(k===0)return x>9&&x<14&&y>9;                                        // chin
+  if(k===1)return x>8&&x<15&&y>8;                                        // jaw
+  if(k===2&&y===8)return false;return true;};
+ cap([cx,cy+.4,T(40.5)],[cx,cy+.8,zc+1],1.7,1.6,sk);                     // neck
+ ell(cx,cy+.3,T(41.6),3,2.7,1,o.acc);                                    // collar
+ if(o.helmet!==undefined){for(let z=zc+1;z<=Math.min(VZ-1,zc+11);z++)for(let y=7;y<=16;y++)for(let x=7;x<=16;x++){const k=z-zc;
+   if((x===7||x===16)&&(y===7||y===16))continue;if(k===11&&(x===7||x===16||y===7||y===16))continue;put(x,y,z,o.helmet);}
+  for(let x=8;x<=15;x++)for(let z=zc+4;z<=zc+6;z++)put(x,16,z,o.visor);for(let x=8;x<=15;x++)put(x,16,zc+3,15);}
+ else{for(let z=zc;z<=zc+10;z++)for(let y=8;y<=15;y++)for(let x=8;x<=15;x++)if(inHead(x,y,z))put(x,y,z,sk);
+  put(7,11,zc+4,sk);put(7,12,zc+4,sk);put(7,11,zc+5,sk);put(16,11,zc+4,sk);put(16,12,zc+4,sk);put(16,11,zc+5,sk);   // ears
+  const h=o.hair,hairAt=(f)=>{for(let z=zc;z<=zc+10;z++)for(let y=8;y<=15;y++)for(let x=8;x<=15;x++)if(inHead(x,y,z)&&f(x,y,z-zc))put(x,y,z,h);};
+  if(o.style==='crest'){hairAt((x,y,k)=>k>=8&&(x===11||x===12));set(11,12,9,14,zc+11,zc+11,h);}
+  else if(o.style!=='bald'){
+   hairAt((x,y,k)=>k>=9||(y<=10&&k>=3)||((x===8||x===15)&&y<=12&&k>=6));                       // crown, back, above the ears
+   set(9,14,9,14,zc+11,zc+11,h);set(9,14,7,7,zc+4,zc+10,h);                                       // volume on top and behind
+   if(o.style==='long'){set(8,15,6,7,T(36),zc+9,h);set(7,7,9,13,zc+1,zc+9,h);set(16,16,9,13,zc+1,zc+9,h);}
+   if(o.style==='bun')set(10,13,4,6,zc+7,zc+10,h);}
+  if(o.beard){hairAt((x,y,k)=>k<=2&&y>=12);set(8,8,11,13,zc+2,zc+5,o.beard);set(15,15,11,13,zc+2,zc+5,o.beard);for(const x of[8,15])for(let z=zc+2;z<=zc+5;z++)for(let y=11;y<=13;y++)put(x,y,z,o.beard);}
+  // face on the front plane: eyes, brows, a nose that sticks out, a small mouth
+  put(10,15,zc+5,0);put(13,15,zc+5,0);
+  if(o.style!=='bald')for(const x of[9,10,13,14])put(x,15,zc+6,h);
+  put(11,16,zc+4,sk);put(12,16,zc+4,sk);
+  put(11,15,zc+2,o.mouth??2);put(12,15,zc+2,o.mouth??2);}
  // portrait: front view of the head
  const pd=new Uint8Array(144).fill(255);
  for(let r=0;r<12;r++)for(let x=0;x<12;x++){const z=53-r;for(let y=VY-1;y>=0;y--){const c=g[vi(x+6,y,z)];if(c!==255){pd[r*12+x]=c;break;}}}
