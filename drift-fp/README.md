@@ -52,23 +52,11 @@ open `index.html`.
     right next to Pad 7: a concourse under a roof, the platform and the tracks, so the tram never runs through the docks.
   - *The Core:* the reactor column in a round hall, ring walkways around it, the Quiet Hall temple, the Fleet Archive,
     Reactor Control, and Core Station on the south side.
-  - *The arms are planned like a real city.* The Spine Line maglev runs in its own walled cutting along one side, with
-    a station for every district: a platform under a glass roof with lit platform screen doors, a hall with pillars,
-    and a station square in front. Behind it lies a tight street grid: Spine Way, the Upper and Back Deckways, cross
-    streets and avenues between districts, and the Promenade down the middle. Each district gate is a checkpoint, and
-    drones patrol the Promenade.
-  - *No dead space.* Every block has a use: shops, homes you can enter, clinics, food courts, a scrapyard, job boards.
-    The empty lots and the outer ring of filler blocks are gone, and the Pit sits inside the arm's last district.
-  - *Sunward Arm:* Spire Heights (corporate spires on podiums, the Council Hall with its portico, Founders' Plaza with
-    a colossus, private residences), Bright Mile (arcades under ad boards, the Stack Market hall, the tarp bazaar),
-    Hollow Row (hab-stacks round sealed courtyards with archways, slab blocks, a school, Ration Park under grow-lights)
-    and Hydro Decks (grow-light trays, grow halls, ration depots, and the Last Tree: the only living tree left,
-    fenced and owned by the Council).
-  - *Darkward Arm:* Neon Gut (bars, the Lantern Club, the night market, hotels), Foundry Deck (smelters, coolant tank
-    yards, the Union Hall), The Warrens (scrap shanties in rows of alleys round the water Pump, rotting stacks) and, at
-    the far end of the arm with its own grounds, The Pit: the gladiator arena, with tavern rows and the fighters'
-    barracks on Champions' Walk.
-  Parks are synthetic: turf in panels under a lattice of pink grow-lights, engineered trees in steel planters.
+  - *The two arms are empty for now.* Following the dual-circle design, two great tubes run out from the Core in
+    different directions. Each is a long open deck under a ceiling forty-eight storeys up, with hull ribs along the
+    walls, floodlights, and a lit survey mark every 8 tiles to plan by. The Spine Line maglev runs in its cutting
+    along one wall, with one station at the Core end of each arm. The districts are cleared so the city can be planned
+    by hand; the old planned city (eight districts, the Pit, clinics, food courts) is kept in `backup/planned-city.html`.
   Each arm is generated from a seed the first time you go there.
 - **A more solid 3D space:** ceiling lamps cast pools of light with occlusion, so corners and wall bases sit in shadow
   and some maintenance lamps flicker. Voxel furniture includes the council table with a fleet hologram, a lectern,
@@ -144,8 +132,7 @@ open `index.html`.
   news kiosks sell things; Mags at the scrapyard buys scrap; the fence buys hot goods. Clinics patch you up for a fee
   that depends on the district (the Free Clinic in the Warrens costs nothing). You can tap a power line for a charged
   cell, but it is a crime, and the Guard will not like it if they see you.
-- **Courier work:** every station has a job board. Pick a parcel, carry it to a door elsewhere in the Concord, press
-  E there to deliver and get paid. Jobs in the other arm pay more.
+- **Courier work:** the job boards in the bay and the Core work again once the arms have buildings to deliver to.
 - **Maps:** a round minimap in the corner turns with you and shows stations, job boards, clinics, food courts, guards
   nearby and your delivery (an arrow at the rim when it is off the map). Press M (or the d-pad up, or click the
   minimap) for the full map of the arm, with district names, every service, you, and your delivery.
