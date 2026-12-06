@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drift Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the game's own maintenance terminal; terse, Dutch, a working tool that opens mid-use
+   IDEA: a ship engineer's console aboard the Long Drift: system schematic up top, deck plan and hull model side by side
+   PICTURE: the live deck plan and the rotatable 3D deck, painted in the game's palette, edits mirrored in both
+   COLOUR and TYPE: the game's night palette in both themes: navy ground, slate panels, yellow accent, cyan glass; Silkscreen labels, Atkinson Hyperlegible text
+   LAYOUT: header bar, schematic band with detail column, two map panes with one toolbar, prompt and request queue */
+:root{color-scheme:dark;--bg:#1a1c2c;--pan:#232741;--line:#333c57;--mut:#94b0c2;--ink:#f4f4f4;--y:#ffcd75;--c:#73eff7;--r:#b13e53;--g:#38b764;--o:#ef7d57}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.lab,button,.chip{font-family:Silkscreen,monospace;font-weight:400}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1.05;margin:0;color:var(--y)}
+h2{font-size:15px;margin:0 0 8px;color:var(--c)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px max(3vw,14px);border-bottom:3px solid var(--line)}
+.top p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.band{padding:18px max(3vw,14px)}
+.row{display:grid;gap:16px}
+.flowrow{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
+.maps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lower{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:900px){.flowrow,.maps,.lower{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--pan);border:3px solid var(--line);padding:12px;position:relative}
+.fig{position:relative;min-height:340px}.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#flow{min-height:300px}
+button{font-size:12px;background:var(--line);color:var(--ink);border:2px solid #566c86;padding:9px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--y)}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+button.on{background:var(--y);color:var(--bg);border-color:var(--y)}button.go{background:var(--g);border-color:var(--g)}
+button:disabled{opacity:.45;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tools .sep{width:2px;height:28px;background:var(--line);margin:0 4px}
+select,textarea{font:16px "Atkinson Hyperlegible",sans-serif;background:var(--bg);color:var(--ink);border:2px solid #566c86;padding:8px}
+textarea{width:100%;min-height:96px;resize:vertical}
+.lab{font-size:11px;color:var(--mut)}
+.chip{display:inline-block;font-size:11px;padding:3px 8px;border:2px solid var(--line);margin:2px 4px 2px 0;color:var(--mut)}
+.chip b{color:var(--y);font-weight:400}
+.mut{color:var(--mut);font-size:14px}
+.info h3{margin:0 0 4px;font:400 18px Silkscreen,monospace;color:var(--y)}
+.info code{font-size:13px;color:var(--c)}
+.info ul{margin:6px 0;padding-left:18px;font-size:14px}
+.req{border-top:2px solid var(--line);padding:8px 0;font-size:14px}.req .lab{display:block}
+.st{font:11px Silkscreen,monospace;padding:1px 6px;margin-left:6px}.st.open{background:var(--o);color:var(--bg)}.st.done{background:var(--g);color:var(--bg)}
+#tip{position:fixed;pointer-events:none;background:#1a1c2cf0;border:2px solid var(--y);padding:4px 8px;font-size:13px;display:none;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+#out{white-space:pre-wrap;font-size:14px;color:var(--mut);margin-top:8px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="top">
+ <div><h1>Drift Builder</h1><p>Overzicht en bouwtafel voor The Long Drift: systemen, het dek en wat je wilt laten veranderen.</p></div>
+ <div class="tools" style="margin:0">
+  <button id="bUndo" title="Ctrl+Z">Ongedaan</button><button id="bRedo" title="Ctrl+Y">Opnieuw</button>
+  <button id="bReset">Terug naar spel</button><button id="bCopy">Kopieer code</button><button id="bSave" class="go">Opslaan</button>
+  <span class="lab" id="status"></span>
+ </div>
+</header>
+
+<section class="band"><div class="row flowrow">
+ <div class="pane"><h2>Systemen</h2><div class="fig" id="flowBox"><svg id="flow" role="img" aria-label="Stroomschema van de spelsystemen: speltoestanden bovenaan met hun overgangen, ondersteunende systemen eronder"></svg></div>
+  <p class="hint">Klik een blok voor details; de kaarten lichten op waar het systeem leeft. Pijlen tonen hoe je tussen toestanden wisselt.</p></div>
+ <div class="pane info" id="info"></div>
+</div></section>
+
+<section class="band" style="padding-top:0">
+ <div class="pane">
+  <div class="tools" id="tools"></div>
+  <div class="row maps">
+   <div><div class="lab" style="margin-bottom:4px">Minimap (bovenaanzicht, 1 vak = 1 tegel)</div><div class="fig" id="mapBox"><canvas id="map"></canvas></div></div>
+   <div><div class="lab" style="margin-bottom:4px">3D-dek (sleep om te draaien, scroll om te zoomen)</div><div class="fig" id="isoBox"><canvas id="iso"></canvas></div></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <p class="hint" id="sel"></p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0"><div class="row lower">
+ <div class="pane"><h2>Aanpassing schrijven</h2>
+  <div id="ctx"></div>
+  <textarea id="prompt" placeholder="Bijv.: zet drie kratten als dekking in de zuidelijke onderhoudsruimte, of: maak een tweede deur van de hangar naar de gang."></textarea>
+  <div class="tools" style="margin-top:8px"><button id="bApply" class="on">Pas toe op kaart</button><button id="bSend">Stuur naar Claude Code</button></div>
+  <div id="out"></div>
+  <p class="hint">"Pas toe" laat Claude de kaart hier direct aanpassen (ongedaan te maken). "Stuur" zet het verzoek in de wachtrij: in een volgende sessie lees ik die en bouw het in het spel, ook dingen die niet op de kaart staan, zoals gedrag of graphics.</p>
+ </div>
+ <div class="pane"><h2>Wachtrij voor Claude Code</h2><div id="reqs"><p class="mut">Nog geen verzoeken.</p></div></div>
+</div></section>
+<div id="tip"></div>
+<script id="game" type="application/json">{"W":28,"H":25,"map":["##################CCCCCCCCC#","#.....X#WWWWWWWWW#.........#","H......#.........#.........W","H......D.........D.........W","#......#.........#.........W","############D#####.........W","#...............X#.........W","#................#.........#","#...XX.......X...###########","#............X...###########","#........X.......###########","#................###########","#...X............###########","#.........X...X..###########","T................###########","#X...............###########","############################","############################","#######W#W##################","#...#.......#...W###########","#...D...........W###########","#...#...........W###########","#...#.......#...W###########","########H###################","############################"],"props":[{"m":"table","x":22.6,"y":4.4,"fa":1.571,"w":1.63,"d":0.81,"h":1},{"m":"lectern","x":22.5,"y":2.3,"fa":1.571,"w":0.44,"d":0.25,"h":0.69},{"m":"tanks","x":1.75,"y":1.35,"fa":1.571,"w":1.25,"d":0.63,"h":1.25},{"m":"cart","x":5.8,"y":4.3,"fa":1.571,"w":0.75,"d":0.44,"h":0.69},{"m":"bench","x":14.2,"y":2.5,"fa":1.571,"w":1.5,"d":0.38,"h":0.44},{"m":"counter","x":14.9,"y":4.4,"fa":0,"w":0.38,"d":0.88,"h":0.69},{"m":"planter","x":8.5,"y":4.55,"fa":0,"w":0.63,"d":0.63,"h":0.94},{"m":"planter","x":16.4,"y":2.45,"fa":0,"w":0.63,"d":0.63,"h":0.94},{"m":"barrel","x":1.5,"y":7,"fa":0,"w":0.44,"d":0.44,"h":0.69},{"m":"barrel","x":2.3,"y":6.75,"fa":0.5,"w":0.44,"d":0.44,"h":0.69},{"m":"barrel","x":15.4,"y":14.5,"fa":0,"w":0.44,"d":0.44,"h":0.69},{"m":"barrel","x":11.6,"y":6.6,"fa":1,"w":0.44,"d":0.44,"h":0.69},{"m":"barrel","x":1.6,"y":12.9,"fa":0,"w":0.44,"d":0.44,"h":0.69},{"m":"generator","x":7.4,"y":13.6,"fa":1.571,"w":1.13,"d":0.63,"h":0.81},{"m":"lockers","x":2,"y":4.79,"fa":-1.571,"w":1,"d":0.38,"h":0.94},{"m":"stack","x":4.3,"y":1.36,"fa":1.571,"w":0.69,"d":0.69,"h":1.13},{"m":"pipes","x":6.81,"y":4.5,"fa":3.142,"w":0.38,"d":1,"h":1},{"m":"vending","x":13.65,"y":4.79,"fa":-1.571,"w":0.56,"d":0.38,"h":0.88},{"m":"brazier","x":18.45,"y":1.45,"fa":0,"w":0.38,"d":0.38,"h":0.81},{"m":"brazier","x":26.55,"y":1.45,"fa":0,"w":0.38,"d":0.38,"h":0.81},{"m":"brazier","x":18.45,"y":7.55,"fa":0,"w":0.38,"d":0.38,"h":0.81},{"m":"brazier","x":26.55,"y":7.55,"fa":0,"w":0.38,"d":0.38,"h":0.81},{"m":"console","x":20.5,"y":7.77,"fa":-1.571,"w":0.88,"d":0.44,"h":0.75},{"m":"console","x":24.5,"y":7.77,"fa":-1.571,"w":0.88,"d":0.44,"h":0.75},{"m":"pipes","x":6,"y":6.2,"fa":1.571,"w":1,"d":0.38,"h":1},{"m":"lockers","x":9.2,"y":6.2,"fa":1.571,"w":1,"d":0.38,"h":0.94},{"m":"pipes","x":14.5,"y":6.2,"fa":1.571,"w":1,"d":0.38,"h":1},{"m":"shelf","x":1.17,"y":9.6,"fa":0,"w":0.31,"d":1,"h":0.88},{"m":"stack","x":16.66,"y":11.8,"fa":3.142,"w":0.69,"d":0.69,"h":1.13},{"m":"console","x":5.6,"y":15.78,"fa":-1.571,"w":0.88,"d":0.44,"h":0.75},{"m":"shelf","x":13,"y":15.84,"fa":-1.571,"w":1,"d":0.31,"h":0.88},{"m":"generator","x":2,"y":19.35,"fa":1.571,"w":1.13,"d":0.63,"h":0.81},{"m":"pipes","x":2,"y":22.8,"fa":-1.571,"w":1,"d":0.38,"h":1},{"m":"bunk","x":6.3,"y":19.32,"fa":1.571,"w":1.38,"d":0.63,"h":0.56},{"m":"lockers","x":6,"y":22.8,"fa":-1.571,"w":1,"d":0.38,"h":0.94},{"m":"medpod","x":8.6,"y":19.32,"fa":1.571,"w":0.63,"d":0.63,"h":1.06},{"m":"counter","x":10.6,"y":19.2,"fa":1.571,"w":0.88,"d":0.38,"h":0.69},{"m":"shelf","x":10.8,"y":22.85,"fa":-1.571,"w":1,"d":0.31,"h":0.88},{"m":"seat","x":14.35,"y":20.95,"fa":0,"w":0.5,"d":0.5,"h":0.69},{"m":"console","x":15.72,"y":20.95,"fa":3.142,"w":0.44,"d":0.88,"h":0.75},{"m":"console","x":14,"y":19.23,"fa":1.571,"w":0.88,"d":0.44,"h":0.75},{"m":"console","x":14,"y":22.77,"fa":-1.571,"w":0.88,"d":0.44,"h":0.75},{"m":"crate","x":7,"y":11.3,"fa":0,"w":0.63,"d":0.63,"h":0.56},{"m":"crateM","x":11.6,"y":9.4,"fa":0,"w":0.63,"d":0.63,"h":0.56},{"m":"spool","x":12.4,"y":14.6,"fa":0,"w":0.56,"d":0.56,"h":0.38},{"m":"crateM","x":16.66,"y":9,"fa":3.142,"w":0.63,"d":0.63,"h":0.56}],"models":{"crate":{"w":0.625,"d":0.625,"h":0.563},"crateM":{"w":0.625,"d":0.625,"h":0.563},"stack":{"w":0.688,"d":0.688,"h":1.125},"lockers":{"w":1,"d":0.375,"h":0.938},"console":{"w":0.875,"d":0.438,"h":0.75},"pipes":{"w":1,"d":0.375,"h":1},"shelf":{"w":1,"d":0.313,"h":0.875},"vending":{"w":0.563,"d":0.375,"h":0.875},"brazier":{"w":0.375,"d":0.375,"h":0.813},"seat":{"w":0.5,"d":0.5,"h":0.688},"bunk":{"w":1.375,"d":0.625,"h":0.563},"spool":{"w":0.563,"d":0.563,"h":0.375},"table":{"w":1.625,"d":0.813,"h":1},"lectern":{"w":0.438,"d":0.25,"h":0.688},"tanks":{"w":1.25,"d":0.625,"h":1.25},"cart":{"w":0.75,"d":0.438,"h":0.688},"bench":{"w":1.5,"d":0.375,"h":0.438},"counter":{"w":0.875,"d":0.375,"h":0.688},"planter":{"w":0.625,"d":0.625,"h":0.938},"barrel":{"w":0.438,"d":0.438,"h":0.688},"medpod":{"w":0.625,"d":0.625,"h":1.063},"generator":{"w":1.125,"d":0.625,"h":0.813}},"lamps":[{"x":2.5,"y":21,"r":3,"i":0.75},{"x":6.5,"y":20.9,"r":3.2,"i":0.9},{"x":10,"y":20.9,"r":3.2,"i":0.85},{"x":14.6,"y":20.9,"r":2.6,"i":0.55},{"x":3.5,"y":2.5,"r":5,"i":1.1},{"x":9.5,"y":3,"r":4.2,"i":0.9},{"x":14,"y":3.2,"r":4.2,"i":0.9},{"x":20,"y":2.5,"r":5,"i":1},{"x":25,"y":2.5,"r":5,"i":1},{"x":22.5,"y":5.6,"r":4.6,"i":0.9},{"x":3,"y":8.5,"r":3.8,"i":0.85},{"x":10.5,"y":9.5,"r":4,"i":0.8},{"x":5.5,"y":13.5,"r":4,"i":0.9},{"x":13.5,"y":13.5,"r":3.6,"i":0.7},{"x":14.5,"y":7.5,"r":3,"i":0.5}],"npcs":[{"id":"dov","name":"Dov Reyes, hangar tech","x":1.7,"y":3},{"id":"pilgrim","name":"A pilgrim at the glass","x":12.5,"y":2.35},{"id":"mirela","name":"Mirela, Mirela's Spares","x":15.4,"y":4.4},{"id":"tomas","name":"Tomas, council clerk","x":4.52,"y":2.5},{"id":"ona","name":"Ona, deckhand","x":10.2,"y":4.25},{"id":"bek","name":"Bek, deckhand","x":11.1,"y":4.35},{"id":"hale","name":"Speaker Aurel Hale","x":22.5,"y":1.7},{"id":"sela","name":"Sela Orun, Ark Meridian","x":19.3,"y":5},{"id":"kett","name":"Kett Varo, Salvage Union","x":25.6,"y":5},{"id":"ines","name":"Cmdr Ines Halvard, Concord Guard","x":22.5,"y":6.6}],"enemies":[{"x":6.5,"y":9.5},{"x":10.5,"y":12.5},{"x":14.5,"y":10.5},{"x":3.5,"y":14.5},{"x":8.5,"y":7.5}],"regions":["hhhhhhhhoooooooooocccccccccc","hhhhhhhhoooooooooocccccccccc","hhhhhhhhoooooooooocccccccccc","hhhhhhhhoooooooooocccccccccc","hhhhhhhhoooooooooocccccccccc","sssssssssssssssssccccccccccc","sssssssssssssssssccccccccccc","sssssssssssssssssccccccccccc","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","ssssssssssssssssssssssssssss","kkkkkkkkkkkkkkkkkkkkkkkkkkkk","kkkkkkkkkkkkkkkkkkkkkkkkkkkk","kkkkkkkkkkkkkkkkkkkkkkkkkkkk","kkkkkkkkkkkkkkkkkkkkkkkkkkkk","kkkkkkkkkkkkkkkkkkkkkkkkkkkk","kkkkkkkkkkkkkkkkkkkkkkkkkkkk","kkkkkkkkkkkkkkkkkkkkkkkkkkkk"],"seat":{"x":14.35,"y":20.95}}</script>
+<script>
+{
+const G=JSON.parse(document.getElementById('game').textContent),$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// ---------- state, undo ----------
+const ORIG={map:G.map.slice(),props:G.props.map(p=>({m:p.m,x:p.x,y:p.y,fa:p.fa})),lamps:G.lamps.map(l=>({...l}))};
+let ST=clone(ORIG),UNDO=[],REDO=[],SEL=null,TOOL='select',NODE=null,PM='crate';
+function clone(s){return{map:s.map.slice(),props:s.props.map(p=>({...p})),lamps:s.lamps.map(l=>({...l}))};}
+function commit(){UNDO.push(clone(ST));if(UNDO.length>80)UNDO.shift();REDO=[];}
+function changed(){draw();try{localStorage.setItem('driftDraft',JSON.stringify(ST));}catch(e){}status();}
+function diffCount(){let n=0;for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)if(ST.map[y][x]!==ORIG.map[y][x])n++;
+ const key=p=>p.m+p.x+','+p.y+','+p.fa,o=new Set(ORIG.props.map(key));n+=ST.props.filter(p=>!o.has(key(p))).length+Math.max(0,ORIG.props.length-ST.props.length);
+ const lk=l=>l.x+','+l.y+','+l.r,lo=new Set(ORIG.lamps.map(lk));n+=ST.lamps.filter(l=>!lo.has(lk(l))).length+Math.max(0,ORIG.lamps.length-ST.lamps.length);return n;}
+let saved='';function status(){const n=diffCount();$('status').textContent=(n?n+' wijziging'+(n>1?'en':''):'Gelijk aan het spel')+(saved?' · '+saved:'');$('bUndo').disabled=!UNDO.length;$('bRedo').disabled=!REDO.length;}
+const setTile=(x,y,t)=>{if(x<0||y<0||x>=G.W||y>=G.H)return false;const r=ST.map[y];if(r[x]===t)return false;ST.map[y]=r.slice(0,x)+t+r.slice(x+1);return true;};
+const ext=p=>{const m=G.models[p.m]||{w:.5,d:.5,h:.5},a=Math.abs(Math.sin(p.fa))>.7;return{hx:(a?m.w:m.d)/2,hy:(a?m.d:m.w)/2,h:m.h,w:m.w,d:m.d};};
+
+// ---------- the systems ----------
+const NODES=[
+ {id:'title',n:'Titel & zoom',k:'mode',x:10,y:30,d:'Titelscherm met de hele kolonie in het donker; Nieuw/Snel duikt de camera door de vloot naar je schip.',f:['renderColony','startZoom','titleMenu'],areas:''},
+ {id:'create',n:'Karaktermaker',k:'mode',x:200,y:30,d:'Bouw je drifter in de cabine: afkomst, huid, hoofdgrootte, kin, tien kapsels, kleuren. Muis en controller delen één rijtabel.',f:['CROWS','renderCreatorUI','creatorPad','buildPlayer'],areas:'k'},
+ {id:'skiff',n:'Je schip',k:'mode',x:390,y:30,d:'Begaanbaar interieur: machinekamer, cabine, kombuis, cockpit. Elk voorwerp heeft een naam en functie (medpod, kluis, kern...).',f:['SHIP_USE','goShip','takeHelm','leaveHelm','shipThing'],areas:'k'},
+ {id:'walk',n:'Station lopen',k:'mode',x:640,y:30,d:'Raycaster in eerste of derde persoon door Concord Spire: hangar, observatiegang, raadszaal, zuidelijk onderhoud.',f:['updWalk','renderWalk','region'],areas:'hocs'},
+ {id:'fly',n:'Vliegen',k:'mode',x:390,y:140,d:'Polygonen-vlucht tussen de arken: koppelen bij de hangarmond, raiders, opstaan met F.',f:['goFly','updFly','renderFly','radar'],areas:''},
+ {id:'eva',n:'Ruimtewandeling',k:'mode',x:640,y:140,d:'In een pak over de romp van de koerier Quiet Vote om de stemkern te halen.',f:['goEVA','updEVA','renderEVA'],areas:''},
+ {id:'render',n:'Renderer',k:'sys',x:10,y:260,d:'320×180 palet-framebuffer met Bayer-dithering: vloer/plafond per rij, muurkolommen, voxelmodellen (greedy mesh) met z-buffer en silhouetranden.',f:['renderWalk','drawVox','greedy','model','shade'],areas:'hocsk'},
+ {id:'light',n:'Licht',k:'sys',x:178,y:260,d:'Lichtkaart (6 per tegel) uit de lampen, met vuil en flikkerende onderhoudslampen; mondingsvuur licht de kamer op.',f:['LAMPS','updLight','lmAt'],areas:'',layer:'lamps'},
+ {id:'combat',n:'Gevecht',k:'sys',x:346,y:260,d:'Hitscan in 3D, dekking, flankerende Unvoted in zwarte pakken die geleidelijk in dekking zakken, terugslag en vizier.',f:['shootWalk','updEnemies','drawEnemy','pickSpot'],areas:'s',layer:'enemies'},
+ {id:'npc',n:'Mensen',k:'sys',x:514,y:260,d:'NPC\'s met dagschema\'s, praatjes en gesprekken met keuzes; de Speaker, de handelaar, de hangartech.',f:['NPCS','updNpcs','talk','say'],areas:'',layer:'npcs'},
+ {id:'props',n:'Inrichting',k:'sys',x:682,y:260,d:'21 gesculpte voxelprops op 1/32 tegel, met botsing en dekking. Dit zijn de blokjes op de kaarten hiernaast.',f:['PROP_M','PROPS','propAt','propHit'],areas:'',layer:'props'},
+ {id:'inv',n:'Inventaris',k:'sys',x:850,y:140,d:'I / Tab / Menu: pistool, medpatches, credits, sleutelvoorwerpen. Pauzeert het spel.',f:['invItems','toggleInv','useInv'],areas:''},
+ {id:'input',n:'Invoer',k:'sys',x:850,y:260,d:'Toetsenbord en muis, Xbox-controller (per toestand een eigen indeling) en touch.',f:['pollPad','padKey','keys'],areas:''}];
+const EDGES=[['title','create','Nieuw'],['create','skiff','Begin'],['skiff','walk','luik'],['walk','skiff','aan boord'],['skiff','fly','stoel'],['fly','skiff','F / koppelen'],['fly','eva','pak aan'],['eva','fly','terug'],
+ ['light','render',''],['input','inv',''],['inv','walk','pauze']];
+const BUS=['render','light','combat','npc','props'];
+const NW=140,NH=54;
+function drawFlow(){const s=$('flow'),vb=1000,vh=330;s.setAttribute('viewBox',`0 0 ${vb} ${vh}`);s.setAttribute('preserveAspectRatio','xMidYMid meet');
+ const N=Object.fromEntries(NODES.map(n=>[n.id,n]));let o=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94b0c2"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffcd75"/></marker></defs>`;
+ o+=`<text x="10" y="18" font-family="Silkscreen" font-size="10" fill="#566c86">SPELTOESTANDEN</text><text x="10" y="226" font-family="Silkscreen" font-size="10" fill="#566c86">ONDERSTEUNENDE SYSTEMEN</text>`;
+ const line=(x1,y1,x2,y2,hot,arrow=true)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${hot?'#ffcd75':'#94b0c2'}" stroke-width="${hot?2.5:1.5}"${arrow?` marker-end="url(#${hot?'arh':'ar'})"`:''}/>`;
+ const txt=(x,y,t,anc)=>`<text x="${x}" y="${y}" text-anchor="${anc}" font-size="11" fill="#94b0c2" paint-order="stroke" stroke="#262b44" stroke-width="3">${esc(t)}</text>`;
+ // bus: the support systems feed every game mode
+ const by=242,bh=BUS.includes(NODE);o+=line(N.render.x+NW/2,by,N.props.x+NW/2,by,bh,false);
+ for(const id of BUS){const n=N[id];o+=line(n.x+NW/2,n.y,n.x+NW/2,by,NODE===id,false);}
+ o+=txt(N.props.x+NW/2+10,by+4,'voeden alle speltoestanden','start');
+ for(const[a,b,l]of EDGES){const A=N[a],B=N[b],hot=NODE&&(NODE===a||NODE===b);
+  const back=EDGES.some(e=>e[0]===b&&e[1]===a),off=back?(a<b?-8:8):0;
+  if(A.y===B.y){const r=A.x<B.x,y=A.y+NH/2+off;o+=line(r?A.x+NW:A.x,y,r?B.x:B.x+NW,y,hot);
+   if(l)o+=txt((A.x+B.x+NW)/2,off>0?y+14:y-6,l,'middle');}
+  else if(A.x===B.x){const d=A.y<B.y,x=A.x+NW/2+off*1.5;o+=line(x,d?A.y+NH:A.y,x,d?B.y:B.y+NH,hot);
+   if(l)o+=txt(off<0?x-6:x+6,(A.y+B.y+NH)/2+4,l,off<0?'end':'start');}
+  else{const x1=A.x,y1=A.y+NH/2,x2=B.x+NW,y2=B.y+NH-8;o+=line(x1,y1,x2+2,y2,hot);if(l)o+=txt((x1+x2)/2+8,(y1+y2)/2+14,l,'start');}}
+ for(const n of NODES){const on=NODE===n.id,mode=n.k==='mode';
+  o+=`<g data-id="${n.id}" style="cursor:pointer"><rect x="${n.x}" y="${n.y}" width="${NW}" height="${NH}" fill="${on?'#ffcd75':mode?'#333c57':'#262b44'}" stroke="${on?'#ffcd75':mode?'#73eff7':'#566c86'}" stroke-width="2"/>
+  <text x="${n.x+NW/2}" y="${n.y+NH/2+5}" text-anchor="middle" font-family="Silkscreen" font-size="12" fill="${on?'#1a1c2c':'#f4f4f4'}">${esc(n.n)}</text></g>`;}
+ s.innerHTML=o;s.querySelectorAll('g[data-id]').forEach(g=>g.onclick=()=>pickNode(g.dataset.id));}
+function pickNode(id){NODE=NODE===id?null:id;drawFlow();info();draw();ctx();}
+function info(){const n=NODES.find(n=>n.id===NODE);const el=$('info');
+ if(!n){el.innerHTML=`<h2>Details</h2><p class="mut">Kies een systeem in het schema. Je ziet wat het doet, welke code erbij hoort en waar het op de kaart zit; een prompt die je dan schrijft gaat over dat systeem.</p>
+  <p class="mut">Het dek telt <b style="color:var(--y)">${G.props.length}</b> props, <b style="color:var(--y)">${G.lamps.length}</b> lampen, <b style="color:var(--y)">${G.npcs.length}</b> mensen en <b style="color:var(--y)">${G.enemies.length}</b> Unvoted, op ${G.W}×${G.H} tegels.</p>`;return;}
+ el.innerHTML=`<h3>${esc(n.n)}</h3><span class="chip">${n.k==='mode'?'speltoestand':'systeem'}</span><p>${esc(n.d)}</p><div class="lab">Code</div><ul>${n.f.map(f=>`<li><code>${esc(f)}</code></li>`).join('')}</ul>`;}
+
+// ---------- shared drawing data ----------
+const RC={h:'#3b5dc9',o:'#257179',c:'#5d275d',s:'#566c86',k:'#ef7d57'},RN={h:'Hangar',o:'Observatiegang',c:'Raadszaal',s:'Zuidelijk onderhoud',k:'Je schip'};
+const TC={'#':'#333c57','D':'#ffcd75','W':'#73eff7','H':'#38b764','X':'#b13e53','T':'#a7f070','C':'#5d275d'},TN={'.':'Vloer','#':'Muur','D':'Deur','W':'Raam','H':'Luik','X':'Pilaar','T':'Terminal','C':'Banier'};
+const PC={crate:'#ef7d57',crateM:'#257179',stack:'#ef7d57',lockers:'#94b0c2',console:'#73eff7',pipes:'#566c86',shelf:'#94b0c2',vending:'#b13e53',brazier:'#ffcd75',seat:'#3b5dc9',bunk:'#41a6f6',spool:'#ef7d57',table:'#3b5dc9',lectern:'#ffcd75',tanks:'#b13e53',cart:'#94b0c2',bench:'#566c86',counter:'#257179',planter:'#38b764',barrel:'#ef7d57',medpod:'#41a6f6',generator:'#a7f070'};
+const hotArea=()=>{const n=NODES.find(n=>n.id===NODE);return n?{areas:n.areas,layer:n.layer}:{areas:'',layer:''};};
+function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;}
+
+// ---------- minimap ----------
+const mc=$('map'),mx=mc.getContext('2d');let MS=1,MOX=0,MOY=0;
+function sizeCanvas(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[r.width,r.height];}
+function drawMap(){const[W,H]=sizeCanvas(mc);MS=Math.min(W/G.W,H/G.H);MOX=(W-MS*G.W)/2;MOY=(H-MS*G.H)/2;const g=mx,{areas,layer}=hotArea();
+ g.fillStyle='#14162a';g.fillRect(0,0,W,H);
+ for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++){const t=ST.map[y][x],r=G.regions[y][x],X=MOX+x*MS,Y=MOY+y*MS;
+  if(t==='#'){g.fillStyle='#262b44';}else if(t==='.'){g.fillStyle=shade(RC[r],areas.includes(r)?.85:.45);}else g.fillStyle=TC[t]||'#fff';
+  g.fillRect(X,Y,MS+.5,MS+.5);if(t!=='#'&&t!=='.'){g.fillStyle='#1a1c2c55';g.fillRect(X+MS*.3,Y+MS*.3,MS*.4,MS*.4);}}
+ g.strokeStyle='#1a1c2c40';g.lineWidth=1;g.beginPath();for(let x=0;x<=G.W;x++){g.moveTo(MOX+x*MS,MOY);g.lineTo(MOX+x*MS,MOY+G.H*MS);}for(let y=0;y<=G.H;y++){g.moveTo(MOX,MOY+y*MS);g.lineTo(MOX+G.W*MS,MOY+y*MS);}g.stroke();
+ ST.lamps.forEach((l,i)=>{const X=MOX+l.x*MS,Y=MOY+l.y*MS,gr=g.createRadialGradient(X,Y,0,X,Y,l.r*MS*.6);gr.addColorStop(0,layer==='lamps'?'#ffcd7599':'#ffcd7544');gr.addColorStop(1,'#ffcd7500');g.fillStyle=gr;g.fillRect(X-l.r*MS,Y-l.r*MS,l.r*MS*2,l.r*MS*2);
+  g.fillStyle=SEL&&SEL.k==='lamp'&&SEL.i===i?'#fff':'#ffcd75';g.beginPath();g.arc(X,Y,Math.max(2.5,MS*.14),0,7);g.fill();});
+ ST.props.forEach((p,i)=>{const e=ext(p),on=SEL&&SEL.k==='prop'&&SEL.i===i;g.fillStyle=PC[p.m]||'#ccc';g.globalAlpha=layer&&layer!=='props'?.45:1;
+  g.fillRect(MOX+(p.x-e.hx)*MS,MOY+(p.y-e.hy)*MS,e.hx*2*MS,e.hy*2*MS);g.globalAlpha=1;
+  g.strokeStyle=on?'#fff':'#1a1c2c';g.lineWidth=on?2.5:1;g.strokeRect(MOX+(p.x-e.hx)*MS,MOY+(p.y-e.hy)*MS,e.hx*2*MS,e.hy*2*MS);
+  const fx=MOX+(p.x+Math.cos(p.fa)*Math.max(e.hx,e.hy)*.9)*MS,fy=MOY+(p.y+Math.sin(p.fa)*Math.max(e.hx,e.hy)*.9)*MS;g.fillStyle='#1a1c2c';g.fillRect(fx-1.5,fy-1.5,3,3);});
+ const dot=(x,y,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(MOX+x*MS,MOY+y*MS,r,0,7);g.fill();g.strokeStyle='#1a1c2c';g.lineWidth=1.5;g.stroke();};
+ for(const n of G.npcs)dot(n.x,n.y,'#f4f4f4',layer==='npcs'?MS*.32:MS*.2);
+ for(const e of G.enemies)dot(e.x,e.y,'#b13e53',layer==='enemies'?MS*.32:MS*.2);
+ dot(G.seat.x,G.seat.y,'#73eff7',MS*.16);
+ g.font=`${Math.max(9,MS*.42)}px Silkscreen`;g.textAlign='center';
+ for(const[r,x,y]of[['h',3.8,2.2],['o',12.5,3.5],['c',22.5,1.8],['s',8.5,11.2],['k',8.5,24.4]]){g.fillStyle='#f4f4f4cc';g.fillText(RN[r],MOX+x*MS,MOY+y*MS);}}
+
+// ---------- 3D deck ----------
+const ic=$('iso'),ig=ic.getContext('2d');let YAW=.65,TILT=.95,ZM=1,IW=0,IH=0,ISC=1;
+const cx0=G.W/2,cy0=G.H/2;
+function P3(x,y,z){const dx=x-cx0,dy=y-cy0,c=Math.cos(YAW),s=Math.sin(YAW),u=dx*c-dy*s,v=dx*s+dy*c;return[IW/2+u*ISC,IH/2+(v*Math.cos(TILT)-z*Math.sin(TILT)*1.0)*ISC,v*Math.sin(TILT)+z*Math.cos(TILT)];}
+function unP(sx,sy){const u=(sx-IW/2)/ISC,v=(sy-IH/2)/ISC/Math.cos(TILT),c=Math.cos(YAW),s=Math.sin(YAW);return[u*c+v*s+cx0,-u*s+v*c+cy0];}
+function box(list,x,y,fa,w,d,h,col,z0=0,tag){const f=[Math.cos(fa),Math.sin(fa)],sd=[-f[1],f[0]],cs=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>[x+f[0]*a*d/2+sd[0]*b*w/2,y+f[1]*a*d/2+sd[1]*b*w/2]);
+ list.push({c:P3(x,y,z0+h/2)[2],cs,z0,h,col,tag});}
+function drawIso(){[IW,IH]=sizeCanvas(ic);ISC=Math.min(IW,IH)/Math.max(G.W,G.H)*1.15*ZM;const g=ig,{areas,layer}=hotArea();
+ g.fillStyle='#14162a';g.fillRect(0,0,IW,IH);
+ for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++){const t=ST.map[y][x];if(t==='#')continue;const r=G.regions[y][x];const q=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(([a,b])=>P3(a,b,0));
+  g.fillStyle=shade(RC[r],(areas.includes(r)?.9:.55)*(((x+y)&1)?1:.92));g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.fill();}
+ const L=[],near=(x,y)=>{for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const r=ST.map[y+b];if(r&&r[x+a]&&r[x+a]!=='#')return true;}return false;};
+ for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++){const t=ST.map[y][x];if(t==='.')continue;if(t==='#'&&!near(x,y))continue;
+  box(L,x+.5,y+.5,0,1,1,t==='D'?.18:1,t==='#'?'#414a6b':TC[t],t==='D'?.82:0);}
+ ST.props.forEach((p,i)=>{const m=G.models[p.m]||{w:.5,d:.5,h:.5};box(L,p.x,p.y,p.fa,m.w,m.d,m.h,PC[p.m]||'#ccc',0,{k:'prop',i});});
+ for(const n of G.npcs)box(L,n.x,n.y,0,.22,.22,.8,'#f4f4f4',0,'npc');
+ for(const e of G.enemies)box(L,e.x,e.y,0,.22,.22,.8,layer==='enemies'?'#ff5a6e':'#2a2e45',0,'enemy');
+ L.sort((a,b)=>a.c-b.c);
+ for(const B of L){const sel=B.tag&&SEL&&SEL.k===B.tag.k&&SEL.i===B.tag.i,dim=layer&&((layer==='props'&&B.tag&&B.tag.k!=='prop')||(layer!=='props'&&B.tag&&B.tag.k==='prop'))?.6:1;
+  const bot=B.cs.map(([x,y])=>P3(x,y,B.z0)),top=B.cs.map(([x,y])=>P3(x,y,B.z0+B.h));
+  for(let i=0;i<4;i++){const j=(i+1)%4,ex=B.cs[j][0]-B.cs[i][0],ey=B.cs[j][1]-B.cs[i][1],c=Math.cos(YAW),s=Math.sin(YAW);
+   const mxp=(B.cs[i][0]+B.cs[j][0])/2-(B.cs[0][0]+B.cs[2][0])/2,myp=(B.cs[i][1]+B.cs[j][1])/2-(B.cs[0][1]+B.cs[2][1])/2,ov=mxp*s+myp*c;if(ov<=0)continue;
+   const lit=.55+.25*Math.abs(Math.cos(Math.atan2(myp,mxp)+YAW));g.fillStyle=shade(B.col,lit*dim);g.beginPath();g.moveTo(bot[i][0],bot[i][1]);g.lineTo(bot[j][0],bot[j][1]);g.lineTo(top[j][0],top[j][1]);g.lineTo(top[i][0],top[i][1]);g.fill();}
+  g.fillStyle=shade(B.col,1.05*dim);g.beginPath();top.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();
+  if(sel){g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}}
+ ST.lamps.forEach(l=>{const p=P3(l.x,l.y,1.02),gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],ISC*.9);gr.addColorStop(0,layer==='lamps'?'#ffcd75cc':'#ffcd7566');gr.addColorStop(1,'#ffcd7500');g.fillStyle=gr;g.fillRect(p[0]-ISC,p[1]-ISC,ISC*2,ISC*2);});}
+function draw(){drawMap();drawIso();selInfo();}
+
+// ---------- tools and editing ----------
+const TOOLS=[['select','Selecteer'],['.','Vloer'],['#','Muur'],['D','Deur'],['W','Raam'],['H','Luik'],['X','Pilaar'],['T','Terminal'],['prop','Prop +'],['lamp','Lamp +']];
+function tools(){$('tools').innerHTML=TOOLS.map(([k,l])=>`<button data-t="${k}" class="${TOOL===k?'on':''}">${l}</button>`).join('')+
+ `<select id="pm" aria-label="Prop om te plaatsen">${Object.keys(G.models).map(m=>`<option ${m===PM?'selected':''}>${m}</option>`).join('')}</select><span class="sep"></span><button id="bRot">Draai (R)</button><button id="bDel">Verwijder (Del)</button>`;
+ $('tools').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TOOL=b.dataset.t;tools();});$('pm').onchange=e=>{PM=e.target.value;TOOL='prop';tools();};
+ $('bRot').onclick=rot;$('bDel').onclick=del;
+ $('legend').innerHTML=Object.entries(RN).map(([k,n])=>`<span><i style="background:${RC[k]}"></i>${n}</span>`).join('')+Object.entries(TN).filter(([k])=>TC[k]).map(([k,n])=>`<span><i style="background:${TC[k]}"></i>${n}</span>`).join('')+'<span><i style="background:#f4f4f4;border-radius:50%"></i>Mensen</span><span><i style="background:#b13e53;border-radius:50%"></i>Unvoted</span><span><i style="background:#ffcd75;border-radius:50%"></i>Lamp</span>';}
+function hitAt(x,y){for(let i=ST.props.length-1;i>=0;i--){const p=ST.props[i],e=ext(p);if(Math.abs(x-p.x)<e.hx+.05&&Math.abs(y-p.y)<e.hy+.05)return{k:'prop',i};}
+ for(let i=0;i<ST.lamps.length;i++)if(Math.hypot(x-ST.lamps[i].x,y-ST.lamps[i].y)<.3)return{k:'lamp',i};return null;}
+let drag=null;
+function down(x,y){if(TOOL==='select'){SEL=hitAt(x,y);if(SEL){commit();const o=SEL.k==='prop'?ST.props[SEL.i]:ST.lamps[SEL.i];drag={dx:o.x-x,dy:o.y-y,moved:false};}else drag=null;draw();ctx();return;}
+ commit();if(TOOL==='prop'){ST.props.push({m:PM,x:+x.toFixed(2),y:+y.toFixed(2),fa:0});SEL={k:'prop',i:ST.props.length-1};TOOL='select';tools();}
+ else if(TOOL==='lamp'){ST.lamps.push({x:+x.toFixed(2),y:+y.toFixed(2),r:3,i:.8});SEL={k:'lamp',i:ST.lamps.length-1};}
+ else{if(!setTile(x|0,y|0,TOOL))UNDO.pop();drag={paint:true};}
+ changed();ctx();}
+function move(x,y){if(!drag)return;if(drag.paint){setTile(x|0,y|0,TOOL)&&changed();return;}
+ const o=SEL.k==='prop'?ST.props[SEL.i]:ST.lamps[SEL.i];o.x=+(Math.round((x+drag.dx)*20)/20).toFixed(2);o.y=+(Math.round((y+drag.dy)*20)/20).toFixed(2);drag.moved=true;changed();}
+function up(){if(drag&&!drag.paint&&!drag.moved)UNDO.pop();drag=null;status();}
+function rot(){if(!SEL||SEL.k!=='prop')return;commit();const p=ST.props[SEL.i];p.fa=+(((p.fa+Math.PI/2)%(Math.PI*2))).toFixed(3);changed();}
+function del(){if(!SEL)return;commit();(SEL.k==='prop'?ST.props:ST.lamps).splice(SEL.i,1);SEL=null;changed();ctx();}
+function selInfo(){let t='Klik of sleep op een van beide kaarten. Selecteer: verplaats props en lampen. Tegelgereedschap: schilder door te slepen.';
+ if(SEL&&SEL.k==='prop'){const p=ST.props[SEL.i];if(p)t=`Geselecteerd: ${p.m} op (${p.x}, ${p.y}), richting ${Math.round(p.fa*180/Math.PI)}°. Sleep om te verplaatsen, R draait, Del verwijdert.`;}
+ if(SEL&&SEL.k==='lamp'){const l=ST.lamps[SEL.i];if(l)t=`Geselecteerd: lamp op (${l.x}, ${l.y}), bereik ${l.r}. Sleep om te verplaatsen, Del verwijdert.`;}
+ $('sel').textContent=t;}
+const mapXY=e=>{const r=mc.getBoundingClientRect();return[(e.clientX-r.left-MOX)/MS,(e.clientY-r.top-MOY)/MS];};
+mc.addEventListener('pointerdown',e=>{mc.setPointerCapture(e.pointerId);down(...mapXY(e));});
+mc.addEventListener('pointermove',e=>{const[x,y]=mapXY(e);move(x,y);tip(e,x,y);});
+mc.addEventListener('pointerup',up);mc.addEventListener('pointerleave',()=>$('tip').style.display='none');
+let orbit=null;
+ic.addEventListener('pointerdown',e=>{ic.setPointerCapture(e.pointerId);const r=ic.getBoundingClientRect(),[x,y]=unP(e.clientX-r.left,e.clientY-r.top);
+ const onMap=x>=0&&y>=0&&x<G.W&&y<G.H;if(onMap&&(TOOL!=='select'||hitAt(x,y))){down(x,y);orbit=null;}else orbit={x:e.clientX,y:e.clientY};});
+ic.addEventListener('pointermove',e=>{if(orbit){YAW+=(e.clientX-orbit.x)*.008;TILT=Math.max(.35,Math.min(1.35,TILT+(e.clientY-orbit.y)*.006));orbit={x:e.clientX,y:e.clientY};drawIso();return;}
+ const r=ic.getBoundingClientRect(),[x,y]=unP(e.clientX-r.left,e.clientY-r.top);move(x,y);tip(e,x,y);});
+ic.addEventListener('pointerup',()=>{orbit=null;up();});ic.addEventListener('pointerleave',()=>$('tip').style.display='none');
+ic.addEventListener('wheel',e=>{e.preventDefault();ZM=Math.max(.6,Math.min(3,ZM*(e.deltaY<0?1.1:.9)));drawIso();},{passive:false});
+function tip(e,x,y){const t=$('tip');if(x<0||y<0||x>=G.W||y>=G.H){t.style.display='none';return;}const h=hitAt(x,y),c=ST.map[y|0][x|0];
+ t.textContent=h?(h.k==='prop'?ST.props[h.i].m:'Lamp'):`${TN[c]||c} · ${RN[G.regions[y|0][x|0]]} (${x|0}, ${y|0})`;t.style.display='block';t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY+10)+'px';}
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();}else if((e.ctrlKey||e.metaKey)&&(e.key==='y'||e.key==='Z')){e.preventDefault();redo();}
+ else if(e.key==='r'||e.key==='R')rot();else if(e.key==='Delete'||e.key==='Backspace')del();});
+function undo(){if(!UNDO.length)return;REDO.push(clone(ST));ST=UNDO.pop();SEL=null;changed();ctx();}
+function redo(){if(!REDO.length)return;UNDO.push(clone(ST));ST=REDO.pop();SEL=null;changed();ctx();}
+$('bUndo').onclick=undo;$('bRedo').onclick=redo;
+$('bReset').onclick=()=>{commit();ST=clone(ORIG);SEL=null;changed();};
+
+// ---------- export ----------
+function code(){const rows=ST.map.map(r=>"  '"+r+"'").join(',\n');
+ const props=ST.props.map(p=>`{m:'${p.m}',x:${p.x},y:${p.y},fa:${p.fa}}`).join(',\n  ');
+ const lamps=ST.lamps.map(l=>`{x:${l.x},y:${l.y},r:${l.r},i:${l.i}}`).join(',');
+ return `// Drift Builder export: final tile grid (# muur, . vloer, D deur, W raam, H luik, X pilaar, T terminal, C banier)\nconst MAP_ROWS=[\n${rows}];\nconst PROPS=[\n  ${props}];\nconst LAMPS=[${lamps}];`;}
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(code());flash('bCopy','Gekopieerd');}catch(e){flash('bCopy','Kopiëren mislukt');}};
+function flash(id,t){const b=$(id),o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1600);}
+
+// ---------- prompt context ----------
+function ctx(){const c=[];const n=NODES.find(n=>n.id===NODE);if(n)c.push(`systeem: <b>${esc(n.n)}</b>`);
+ if(SEL&&SEL.k==='prop'&&ST.props[SEL.i]){const p=ST.props[SEL.i];c.push(`prop: <b>${esc(p.m)}</b> (${p.x}, ${p.y})`);}
+ if(SEL&&SEL.k==='lamp'&&ST.lamps[SEL.i])c.push('lamp geselecteerd');
+ $('ctx').innerHTML='<div class="lab" style="margin-bottom:4px">Context bij je prompt</div>'+(c.length?c.map(x=>`<span class="chip">${x}</span>`).join(''):'<span class="chip">het hele spel</span>');}
+function ctxText(){const n=NODES.find(n=>n.id===NODE),p=SEL&&SEL.k==='prop'?ST.props[SEL.i]:null;return[n?'Systeem: '+n.n:'',p?`Geselecteerde prop: ${p.m} op (${p.x}, ${p.y})`:''].filter(Boolean).join('; ');}
+
+// ---------- Claude: apply a prompt to the map ----------
+let sample=null,db=null,me=null;
+const OPS_DOC=`Je past de kaart van een first-person spel aan. Antwoord ALLEEN met JSON: {"summary":"korte Nederlandse zin","ops":[...]}.
+Ops: {"op":"tile","x":int,"y":int,"t":"# . D W H X T"} | {"op":"rect","x0","y0","x1","y1","t"} | {"op":"addProp","m":model,"x":num,"y":num,"fa":radialen} | {"op":"moveProp","i":index,"x","y","fa"?} | {"op":"removeProp","i"} | {"op":"addLamp","x","y","r"?} | {"op":"removeLamp","i"}.
+Regels: x naar rechts, y naar beneden, 1 = één tegel; props staan op vloertegels ('.'), niet in muren; fa 0 kijkt naar +x, pi/2 naar +y. Houd ruimtes begaanbaar. Als de vraag niet over de kaart gaat (gedrag, graphics), geef ops:[] en zeg in summary dat het naar Claude Code moet.`;
+function apply(ops){let n=0;for(const o of ops||[]){const I=v=>Math.round(+v),N=v=>+(+v).toFixed(2);
+ if(o.op==='tile'&&TN[o.t])n+=setTile(I(o.x),I(o.y),o.t)?1:0;
+ else if(o.op==='rect'&&TN[o.t]){for(let y=Math.min(I(o.y0),I(o.y1));y<=Math.max(I(o.y0),I(o.y1));y++)for(let x=Math.min(I(o.x0),I(o.x1));x<=Math.max(I(o.x0),I(o.x1));x++)n+=setTile(x,y,o.t)?1:0;}
+ else if(o.op==='addProp'&&G.models[o.m]&&isFinite(o.x)&&isFinite(o.y)){ST.props.push({m:o.m,x:N(o.x),y:N(o.y),fa:+(+(o.fa||0)).toFixed(3)});n++;}
+ else if(o.op==='moveProp'&&ST.props[o.i]){const p=ST.props[o.i];if(isFinite(o.x))p.x=N(o.x);if(isFinite(o.y))p.y=N(o.y);if(isFinite(o.fa))p.fa=+(+o.fa).toFixed(3);n++;}
+ else if(o.op==='removeProp'&&ST.props[o.i]){ST.props[o.i]=null;n++;}
+ else if(o.op==='addLamp'&&isFinite(o.x)&&isFinite(o.y)){ST.lamps.push({x:N(o.x),y:N(o.y),r:+(o.r||3),i:.8});n++;}
+ else if(o.op==='removeLamp'&&ST.lamps[o.i]){ST.lamps[o.i]=null;n++;}}
+ ST.props=ST.props.filter(Boolean);ST.lamps=ST.lamps.filter(Boolean);return n;}
+$('bApply').onclick=async()=>{const q=$('prompt').value.trim(),out=$('out');if(!q){out.textContent='Schrijf eerst wat je wilt veranderen.';return;}
+ if(!sample){out.textContent='Claude is hier niet beschikbaar. Gebruik "Stuur naar Claude Code".';return;}
+ $('bApply').disabled=true;out.textContent='Claude denkt na…';
+ const state={tiles:ST.map,regions:G.regions,regionNames:RN,models:Object.keys(G.models),props:ST.props.map((p,i)=>({i,...p})),lamps:ST.lamps.map((l,i)=>({i,x:l.x,y:l.y,r:l.r}))};
+ try{const r=await sample.json(`${OPS_DOC}\n\nContext: ${ctxText()||'het hele spel'}\nKaart: ${JSON.stringify(state)}\n\nVraag: ${q}`,{modelTier:'default'});
+  commit();const n=apply(r&&r.ops);if(!n)UNDO.pop();changed();out.textContent=(r&&r.summary?String(r.summary):'Klaar.')+(n?` (${n} wijziging${n>1?'en':''}, Ongedaan draait ze terug)`:'');}
+ catch(e){out.textContent=e&&e.code==='not_granted'?'Toestemming voor Claude is niet gegeven.':e&&e.code==='rate_limited'?'Even te veel verzoeken; probeer het zo opnieuw.':'Dat lukte niet: '+String(e&&e.message||e);}
+ $('bApply').disabled=false;};
+
+// ---------- queue for Claude Code, and saving the layout ----------
+function renderReqs(list){const el=$('reqs');if(!list.length){el.innerHTML='<p class="mut">Nog geen verzoeken. Schrijf links een aanpassing en kies "Stuur naar Claude Code".</p>';return;}
+ el.innerHTML=list.map(r=>`<div class="req"><span class="lab">${esc(new Date(r.at).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}))}${r.ctx?' · '+esc(r.ctx):''}<span class="st ${r.status==='done'?'done':'open'}">${r.status==='done'?'gedaan':'open'}</span></span>${esc(r.text)}${r.reply?`<div class="mut">↳ ${esc(r.reply)}</div>`:''}</div>`).join('');}
+$('bSend').onclick=async()=>{const q=$('prompt').value.trim(),out=$('out');if(!q){out.textContent='Schrijf eerst wat je wilt veranderen.';return;}
+ if(!db){out.textContent='Opslaan kan hier niet (niet ingelogd?). Kopieer je tekst zolang naar de chat.';return;}
+ try{const id=Date.now()+'-'+Math.random().toString(36).slice(2,6);await db.doc('requests/'+id).set({text:q,ctx:ctxText(),at:Date.now(),status:'open',edits:diffCount()});
+  $('prompt').value='';out.textContent='In de wachtrij gezet. Zeg in de chat "verwerk de wachtrij" en ik bouw het in.';}catch(e){out.textContent='Opslaan mislukte: '+String(e&&e.message||e);}};
+$('bSave').onclick=async()=>{if(!db){flash('bSave','Niet beschikbaar');return;}
+ try{await db.doc('layout/current').set({map:ST.map,props:ST.props,lamps:ST.lamps,at:Date.now()});saved='opgeslagen '+new Date().toLocaleTimeString('nl-NL',{timeStyle:'short'});status();flash('bSave','Opgeslagen');}
+ catch(e){flash('bSave','Mislukt');}};
+
+// ---------- start ----------
+try{const d=JSON.parse(localStorage.getItem('driftDraft')||'null');if(d&&d.map&&d.map.length===G.H)ST=d;}catch(e){}
+tools();info();ctx();status();
+const ro=new ResizeObserver(()=>{drawFlow();draw();});ro.observe($('flowBox'));ro.observe($('mapBox'));ro.observe($('isoBox'));
+document.fonts&&document.fonts.ready.then(()=>{drawFlow();draw();});
+const CL=window.claude;if(CL){CL.use('sample').then(s=>{sample=s;if(!s){$('bApply').disabled=true;$('bApply').title='Claude is hier niet beschikbaar';}});
+claude.use('db').then(async d=>{db=d;if(!d){$('bSend').disabled=true;$('bSave').disabled=true;return;}
+ const timer=setTimeout(()=>{},10000);
+ try{const cur=await d.doc('layout/current').get();const v=cur&&(cur.data?cur.data():cur);if(v&&v.map&&v.map.length===G.H&&!localStorage.getItem('driftDraft')){ST={map:v.map,props:v.props||[],lamps:v.lamps||[]};saved='opgeslagen versie geladen';changed();}}catch(e){}
+ clearTimeout(timer);
+ d.collection('requests').orderBy('at','desc').limit(30).onSnapshot(snap=>{const docs=snap.docs?snap.docs.map(x=>x.data?x.data():x):(Array.isArray(snap)?snap:[]);renderReqs(docs);},()=>{});});}else{$('bApply').disabled=true;$('bSend').disabled=true;$('bSave').disabled=true;}
+}
+</script></body></html>
