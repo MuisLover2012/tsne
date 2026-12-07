@@ -220,7 +220,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 const W=320,H=180;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 cv.width=W;cv.height=H;
-const IMG=ctx.createImageData(W,H),U32=new Uint32Array(IMG.data.buffer),FB=new Uint8Array(W*H);
+const IMG=ctx.createImageData(W,H),U32=new Uint32Array(IMG.data.buffer),FB=new Uint16Array(W*H);
 const PAL=['1a1c2c','5d275d','b13e53','ef7d57','ffcd75','a7f070','38b764','257179','29366f','3b5dc9','41a6f6','73eff7','f4f4f4','94b0c2','566c86','333c57'];
 const RGBA=PAL.map(h=>{const n=parseInt(h,16);return (0xff000000|((n&255)<<16)|(n&0xff00)|((n>>16)&255))>>>0;});
 // each colour's darker neighbour, for fog and shading ramps
@@ -229,8 +229,55 @@ const DK=[];for(let l=0;l<6;l++){DK[l]=new Uint8Array(16);for(let c=0;c<16;c++){
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
 // colours >=16 are emissive (colour-16): they barely fade with distance
 const KNEE=v=>v<.85?.85+(v-.85)*.3:v;   // strong light lifts, but never so far that every texel of a surface lands on one shade
-function shade(c,s,x,y){if(c>=16){c-=16;s*=0.3;}let l=(s+BAY[((y&3)<<2)|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;return DK[l][c];}
-function present(){for(let i=0;i<W*H;i++)U32[i]=RGBA[FB[i]];ctx.putImageData(IMG,0,0);}
+// smooth light: past the 16 flat colours, each colour has NL shades (1/8 of a step each), blended between its own
+// darker neighbours and a plain dimming towards the deep night blue, so light falls off softly instead of in hard bands
+const NL=41,XE=16+16*NL,XN=XE+16*NL,RGBX=new Uint32Array(XN),XRGB=new Float32Array(XN*3),GLOWK=new Float32Array(XN);   // XE..: the same shades, but glowing
+{const rgb=h=>{const n=parseInt(h,16);return[n>>16,(n>>8)&255,n&255];},P=PAL.map(rgb),nb=[14,14,26];
+ const set=(i,r,g,b)=>{r=clamp2(r);g=clamp2(g);b=clamp2(b);XRGB[i*3]=r;XRGB[i*3+1]=g;XRGB[i*3+2]=b;RGBX[i]=(0xff000000|(b<<16)|(g<<8)|r)>>>0;};
+ function clamp2(v){return v<0?0:v>255?255:v|0;}
+ for(let c=0;c<16;c++)set(c,...P[c]);
+ for(let c=0;c<16;c++)for(let li=0;li<NL;li++){const s=li/8,a=Math.floor(s),b=Math.min(5,a+1),f=s-a,A=P[DK[a][c]],B=P[DK[b][c]];
+  const m=Math.pow(Math.max(0,1-s/5.2),1.35);const o=[0,1,2].map(k=>{const ramp=A[k]+(B[k]-A[k])*f,dim=nb[k]+(P[c][k]-nb[k])*m;return ramp*.42+dim*.58;});set(16+c*NL+li,...o);set(XE+c*NL+li,...o);GLOWK[XE+c*NL+li]=Math.max(0,1-li/24);}
+ for(const c of[12,4,11,3,2])GLOWK[c]=.8;}
+// darken any pixel by l whole steps, or swap its base colour, keeping its shade
+const XB=v=>v<XE?16:XE,DKX=[0,1,2,3,4,5].map(l=>{const t=new Uint16Array(XN);for(let v=0;v<XN;v++){if(v<16){t[v]=16+v*NL+Math.min(NL-1,l*8);continue;}const b=XB(v),c=(v-b)/NL|0,li=(v-b)%NL;t[v]=b+c*NL+Math.min(NL-1,li+l*8);}return t;});
+const remapX=M=>{const t=new Uint16Array(XN);for(let v=0;v<XN;v++){if(v<16){t[v]=M[v];continue;}const b=XB(v),c=(v-b)/NL|0,li=(v-b)%NL;t[v]=b+M[c]*NL+li;}return t;};
+function shade(c,s,x,y){let b=16;if(c>=16){c-=16;s*=0.3;b=XE;}let l=(s*8+BAY[((y&3)<<2)|(x&3)])|0;if(l>40)l=40;else if(l<0)l=0;return b+c*NL+l;}
+// ----- the finish: soft glow round anything bright, haze that scatters lamplight, and air that thickens with depth -----
+const DEP=new Float32Array(W*H),GLW=new Float32Array(W*H*3),BW=W>>2,BH=H>>2,BLM=new Float32Array(BW*BH*3),BLT=new Float32Array(BW*BH*3);
+let POST={fog:0,dens:.05,fc:[30,40,58],halos:[],bloom:1,on:true};   // set each frame by whichever view drew it
+function blurBox(a,t,w,h,r){for(let y=0;y<h;y++)for(let c=0;c<3;c++){let acc=0;const row=y*w;for(let x=-r;x<w+r;x++){const xa=x+r,xb=x-r-1;if(xa<w)acc+=a[(row+xa)*3+c];if(xb>=0)acc-=a[(row+xb)*3+c];if(x>=0&&x<w)t[(row+x)*3+c]=acc/(2*r+1);}}
+ for(let x=0;x<w;x++)for(let c=0;c<3;c++){let acc=0;for(let y=-r;y<h+r;y++){const ya=y+r,yb=y-r-1;if(ya<h)acc+=t[(ya*w+x)*3+c];if(yb>=0)acc-=t[(yb*w+x)*3+c];if(y>=0&&y<h)a[(y*w+x)*3+c]=acc/(2*r+1);}}}
+function present(){
+ const P2=POST;
+ // bloom: the brightest quarter-res pixels, blurred and laid back on top
+ BLM.fill(0);if(P2.bloom>0){for(let by=0;by<BH;by++)for(let bx=0;bx<BW;bx++){let r=0,g=0,b=0;for(let k=0;k<16;k++){const q=FB[((by<<2)+(k>>2))*W+(bx<<2)+(k&3)],f=GLOWK[q];if(f>0){const v=q*3;r+=XRGB[v]*f;g+=XRGB[v+1]*f;b+=XRGB[v+2]*f;}}const o=(by*BW+bx)*3;BLM[o]=r/16;BLM[o+1]=g/16;BLM[o+2]=b/16;}
+  blurBox(BLM,BLT,BW,BH,2);blurBox(BLM,BLT,BW,BH,2);}
+ const bk=P2.bloom*1.15,fog=P2.fog,dens=P2.dens,fr=P2.fc[0],fg=P2.fc[1],fb=P2.fc[2],hal=P2.halos.length>0;
+ if(hal)halos(P2.halos);
+ for(let y=0;y<H;y++){const byf=Math.min(BH-1.001,Math.max(0,(y+.5)/4-.5)),by0=byf|0,wy=byf-by0;
+  for(let x=0;x<W;x++){const i=y*W+x,v=FB[i]*3;let r=XRGB[v],g=XRGB[v+1],b=XRGB[v+2];
+   if(fog>0){const d=DEP[i];const f=fog*(1-Math.exp(-d*dens));r+=(fr-r)*f;g+=(fg-g)*f;b+=(fb-b)*f;}
+   if(hal){const o=i*3;r+=GLW[o];g+=GLW[o+1];b+=GLW[o+2];}
+   if(bk>0){const bxf=Math.min(BW-1.001,Math.max(0,(x+.5)/4-.5)),bx0=bxf|0,wx=bxf-bx0,o=(by0*BW+bx0)*3,o2=o+BW*3;
+    const w00=(1-wx)*(1-wy),w10=wx*(1-wy),w01=(1-wx)*wy,w11=wx*wy;
+    r+=bk*(BLM[o]*w00+BLM[o+3]*w10+BLM[o2]*w01+BLM[o2+3]*w11);g+=bk*(BLM[o+1]*w00+BLM[o+4]*w10+BLM[o2+1]*w01+BLM[o2+4]*w11);b+=bk*(BLM[o+2]*w00+BLM[o+5]*w10+BLM[o2+2]*w01+BLM[o2+5]*w11);}
+   // a gentle filmic roll-off so glow piles up softly instead of clipping
+   if(r>200)r=200+(r-200)*.5;if(g>200)g=200+(g-200)*.5;if(b>200)b=200+(b-200)*.5;
+   U32[i]=(0xff000000|((b>255?255:b|0)<<16)|((g>255?255:g|0)<<8)|(r>255?255:r|0))>>>0;}}
+ ctx.putImageData(IMG,0,0);
+ POST.fog=0;POST.halos=[];POST.bloom=1;}
+// lamplight caught in the air: each light seen on screen leaves a soft glow, thinner where something stands between you and it
+function halos(list){GLW.fill(0);
+ for(const h of list){const R0=h.r,x0=Math.max(0,(h.x-R0*3)|0),x1=Math.min(W-1,(h.x+R0*3)|0),y0=Math.max(0,(h.y-R0*3)|0),y1=Math.min(H-1,(h.y+R0*3)|0),inv=1/(R0*R0),lz=h.z;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const dx=x-h.x,dy=(y-h.y)*1.15,q=(dx*dx+dy*dy)*inv;if(q>9)continue;let g=h.i*Math.exp(-q);
+   if(lz>0){const pd=DEP[y*W+x];if(pd<lz)g*=.25+.75*pd/lz;}
+   const o=(y*W+x)*3;GLW[o]+=h.c[0]*g;GLW[o+1]+=h.c[1]*g;GLW[o+2]+=h.c[2]*g;}
+  const C=h.cone;if(C){const ya=Math.max(0,Math.ceil(h.y)),yb=Math.min(H-1,C.yb|0),span=C.yb-h.y,k=h.i*.75;
+   for(let y=ya;y<=yb;y++){const t=(y-h.y)/span,cx=h.x+(C.xb-h.x)*t,hw=C.wt+(C.wb-C.wt)*t,a=k*(1-t)*(1-t*.3);if(hw<.5)continue;
+    for(let x=Math.max(0,(cx-hw)|0);x<=Math.min(W-1,(cx+hw)|0);x++){const e=1-Math.abs(x-cx)/hw;if(e<=0)continue;let g=a*e*e*(.85+.15*Math.sin(x*.7+y*.3+TIME*.6));
+     const pd=DEP[y*W+x],lz=h.z+(t*(C.yb>0?0:0));if(pd<lz*.85)g*=pd/lz;
+     const o=(y*W+x)*3;GLW[o]+=h.c[0]*g;GLW[o+1]+=h.c[1]*g;GLW[o+2]+=h.c[2]*g;}}}}}
 let SCALE=1,CVR={left:0,top:0};
 const TOUCH=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
 function resize(){SCALE=TOUCH?Math.min(innerWidth/W,innerHeight/H):Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));if(innerWidth/W<1||innerHeight/H<1)SCALE=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';CVR=cv.getBoundingClientRect();}
@@ -283,6 +330,24 @@ const BOLT={w:3,h:3,d:new Uint8Array([255,19,255,19,20,19,255,19,255])},LOOTS={w
 
 // ===== voxels =====
 // greedy meshing: merge neighbouring same-coloured faces into rectangles
+// up2: build every voxel model at twice the resolution, chamfering the outer edges and corners and filling inner corners,
+// so silhouettes come out finer and rounder instead of stair-stepped (thin parts like rails and fingers are left whole)
+function up2(g,X,Y,Z){const X2=X*2,Y2=Y*2,h=new Uint8Array(X2*Y2*Z*2).fill(255),E=255;
+ const at=(x,y,z)=>x<0||y<0||z<0||x>=X||y>=Y||z>=Z?E:g[(z*Y+y)*X+x];
+ for(let z=0;z<Z;z++)for(let y=0;y<Y;y++)for(let x=0;x<X;x++){const c=at(x,y,z);
+  for(let o=0;o<8;o++){const dx=o&1?1:-1,dy=o&2?1:-1,dz=o&4?1:-1;let v=c;
+   const tx=at(x+dx,y,z),ty=at(x,y+dy,z),tz=at(x,y,z+dz);
+   if(c!==E){const ex=tx===E&&at(x-dx,y,z)!==E,ey=ty===E&&at(x,y-dy,z)!==E,ez=tz===E&&at(x,y,z-dz)!==E;
+    if((ex&&ey&&at(x+dx,y+dy,z)===E)||(ex&&ez&&at(x+dx,y,z+dz)===E)||(ey&&ez&&at(x,y+dy,z+dz)===E))v=E;}
+   else{if(tx!==E&&ty!==E&&at(x+dx,y+dy,z)!==E)v=tx;else if(tx!==E&&tz!==E&&at(x+dx,y,z+dz)!==E)v=tz;else if(ty!==E&&tz!==E&&at(x,y+dy,z+dz)!==E)v=ty;}
+   if(v!==E)h[((2*z+(o>>2&1))*Y2+2*y+(o>>1&1))*X2+2*x+(o&1)]=v;}}
+ return h;}
+const UP=true;   // the finer models; off falls back to the plain grid
+// built lazily (on first sight, or a few each frame in spare time) so the game still starts fast
+const LAZY=[];
+function vmodel(g,X,Y,Z,s,extra,up=UP){if(!up)return Object.assign({faces:greedy(g,X,Y,Z,true),X,Y,Z,s},extra);
+ const o=Object.assign({X:X*2,Y:Y*2,Z:Z*2,s:s/2},extra);let f=null;Object.defineProperty(o,'faces',{get(){if(!f){f=greedy(up2(g,X,Y,Z),X*2,Y*2,Z*2,true);g=null;}return f;},enumerable:true});LAZY.push(o);return o;}
+function warmModels(ms){const t=performance.now();while(LAZY.length&&performance.now()-t<ms)LAZY.pop().faces;}
 function greedy(g,X,Y,Z,smooth){const faces=[],vi=(x,y,z)=>(z*Y+y)*X+x,li=(x,y,z)=>(z*(Y+1)+y)*(X+1)+x;
  const empty=(x,y,z)=>x<0||y<0||z<0||x>=X||y>=Y||z>=Z||g[vi(x,y,z)]===255;
  const dims=[[X,Y,Z],[Y,X,Z],[Z,X,Y]];
@@ -412,7 +477,7 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  // portrait: front view of the head
  const pd=new Uint8Array(144).fill(255);
  for(let r=0;r<12;r++)for(let x=0;x<12;x++){const z=53-r;for(let y=VY-1;y>=0;y--){const c=g[vi(x+6,y,z)];if(c!==255){pd[r*12+x]=c;break;}}}
- return{faces:greedy(g,VX,VY,VZ,true),X:VX,Y:VY,Z:VZ,s:VS,por:{w:12,h:12,d:pd}};}
+ return vmodel(g,VX,VY,VZ,VS,{por:{w:12,h:12,d:pd}});}
 // a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
 function bodyPose(v,ph,moving,aim,crouch){
  if(crouch>.75)return{m:aim?v.crouchAim:v.crouch,oz:0};
@@ -457,7 +522,7 @@ function drawVox(m,cx,cy,fa,flash,oz,tilt){const X=m.X,Y=m.Y,VSc=m.s,LX1=X+1,LY1
   let bad=false;for(let j=0;j<4;j++){const q=f[k+j];if(LIZ[q]<0){bad=true;break;}pts[j][0]=LSX[q];pts[j][1]=LSY[q];pts[j][2]=LIZ[q];}
   if(bad)continue;
   const c=f[k+5]&63,rim=(f[k+5]>>6)*.2;
-  if(c>=16&&!flash)fillPoly(pts,c-16,Math.min(.3,ctY*.06));
+  if(c>=16&&!flash)fillPoly(pts,c,Math.min(.3,ctY*.06));
   else fillPoly(pts,flash?12:c,light+shadeN[d]*(key?1-DT*.45:1)+rim);}
  return{scx:(mnx+mxx)/2,ww:mxx-mnx,top:mny,hh:mxy-mny,tY:ctY};}
 
@@ -630,7 +695,7 @@ function model(X,Y,Z,fn,res){const g=new Uint8Array(X*Y*Z).fill(255),E=255;
  const cylX=(cy,cz,r,x0,x1,c)=>{for(let x=Math.max(0,x0);x<=Math.min(X-1,x1);x++)for(let z=0;z<Z;z++)for(let y=0;y<Y;y++)if((y+.5-cy)**2+(z+.5-cz)**2<=r*r)g[(z*Y+y)*X+x]=c;};
  const cylY=(cx,cz,r,y0,y1,c)=>{for(let y=Math.max(0,y0);y<=Math.min(Y-1,y1);y++)for(let z=0;z<Z;z++)for(let x=0;x<X;x++)if((x+.5-cx)**2+(z+.5-cz)**2<=r*r)g[(z*Y+y)*X+x]=c;};
  const ball=(cx,cy,cz,rx,ry,rz,c)=>{for(let z=Math.max(0,Math.floor(cz-rz));z<=Math.min(Z-1,Math.ceil(cz+rz));z++)for(let y=0;y<Y;y++)for(let x=0;x<X;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2+((z+.5-cz)/rz)**2<=1)g[(z*Y+y)*X+x]=c;};
- fn({X,Y,Z,box,paint,bev,ell,cyl,ring,cylX,cylY,ball,E});return{faces:greedy(g,X,Y,Z,true),X,Y,Z,s:1/(res||32)};}
+ fn({X,Y,Z,box,paint,bev,ell,cyl,ring,cylX,cylY,ball,E});return vmodel(g,X,Y,Z,1/(res||32),null,UP&&(res||32)<64);}
 const stripes=(a,b)=>(x,y,z)=>((x+z)>>1)&1?a:b;   // hazard paint
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side
 // a crate with real relief: a frame of beams on every edge, raised planks with dark gaps between them, diagonal braces
@@ -821,14 +886,15 @@ function bakeLight(){LMW=MW*LR;LMH=MH*LR;LMS=new Float32Array(LMW*LMH);LMF=new F
   LMS[k]=-ao*.32+(vnz(x*1.6,y*1.6,5)-.5)*.22;}                                // world-space grime, so no two floor plates match
  const box=(x0,y0,x1,y1,f)=>{for(let j=Math.max(0,Math.floor(y0*LR));j<Math.min(LMH,Math.ceil(y1*LR));j++)for(let i=Math.max(0,Math.floor(x0*LR));i<Math.min(LMW,Math.ceil(x1*LR));i++){const x=(i+.5)/LR,y=(j+.5)/LR;if(!sol(x|0,y|0))f(j*LMW+i,x,y);}};
  for(const p of PROPS)box(p.x-p.hx-.1,p.y-p.hy-.1,p.x+p.hx+.1,p.y+p.hy+.1,k=>{LMS[k]-=.45;});
- for(const l of LAMPS)box(l.x-l.r,l.y-l.r,l.x+l.r,l.y+l.r,(k,x,y)=>{const d=Math.hypot(x-l.x,y-l.y);if(d>=l.r||!clear(l.x,l.y,x,y))return;(l.fl?LMF:LMS)[k]+=l.i*(1-d/l.r)**1.6;});
+ for(const l of LAMPS)box(l.x-l.r,l.y-l.r,l.x+l.r,l.y+l.r,(k,x,y)=>{const d=Math.hypot(x-l.x,y-l.y);if(d>=l.r||!clear(l.x,l.y,x,y))return;(l.fl?LMF:LMS)[k]+=l.i*1.15*(1-d/l.r)**1.6;});
  LM[0]=-9;}
 bakeLight();
 let flick=1;
 function updLight(){if(!LM)return;const f=(Math.sin(TIME*13)+Math.sin(TIME*7.7)+Math.sin(TIME*2.1)>1.9)?.25:1;if(f===flick&&LM[0]!==-9)return;flick=f;for(let i=0;i<LM.length;i++)LM[i]=LMS[i]+LMF[i]*f;LM[0]=LM[0]===-9?0:LM[0];}
 function lmAt(x,y){const i=x*LR|0,j=y*LR|0;return(i<0||j<0||i>=LMW||j>=LMH)?0:LM[j*LMW+i];}
 // how dark something is: distance fog minus the light falling on it
-function lightAt(x,y,dist){return .65+dist*(CUR&&CUR.fog||.1)-lmAt(x,y)*1.5+DARK;}
+const AMB=.48;   // base darkness of an unlit surface: lower is brighter
+function lightAt(x,y,dist){return AMB+dist*(CUR&&CUR.fog||.1)-lmAt(x,y)*1.5+DARK;}
 let DUST=[];function makeDust(n){DUST=[];for(let i=0;i<n;i++){const l=LAMPS[i%LAMPS.length];DUST.push({x:l.x+(rnd()-.5)*2,y:l.y+(rnd()-.5)*2,z:.15+rnd()*.8,ph:rnd()*6,l});}}
 seed=77;makeDust(70);
 const onSkiff=()=>!!P&&!!CUR&&CUR.id==='skiff';
@@ -1828,7 +1894,8 @@ function updNpcs(dt){const preg=region(P.x|0,P.y|0);
 function placeBubble(){let best=null;for(const n of NPCS)if(n.bub&&n.rect&&n.rect.tY<6&&(!best||n.rect.tY<best.rect.tY))best=n;
  const el=$('bark');if(!best||MODE!=='walk'){el.style.display='none';return;}
  const r=CVR;el.style.display='block';el.textContent=best.bub.t;el.style.left=(r.left+clamp(best.rect.scx,40,W-40)*SCALE)+'px';el.style.top=(r.top+Math.max(30,best.rect.top-4)*SCALE)+'px';}
-const EO={skin:15,suit:15,dark:15,acc:0,belt:0,helmet:15,visor:2,gun:1,pack:15},EV=personSet(EO);
+// the Unvoted wear pale, scuffed vacuum gear with red bands and a glowing red visor, so they read against dark decks
+const EO={skin:15,suit:13,dark:14,acc:2,belt:15,helmet:13,visor:18,gun:1,pack:14},EV=personSet(EO);
 const ASH={id:'ash',name:'Ash, Unvoted cell',spr:EV.idle.por};
 let ENEMIES=[],BOLTS=[],LOOT=[],DECALS=[],WPARTS=[],GW=null,MUZ=0,rDown=false,touchAds=false,HOSTILE=false,warnT=0,warned=false;
 function resetEnemies(){ENEMIES=[[6.5,9.5],[10.5,12.5],[14.5,10.5],[3.5,14.5],[8.5,7.5]].map(([x,y])=>({x,y,hx:x,hy:y,hp:100,fl:0,rk:0,fdx:0,fdy:0,vx:0,vy:0,cd:.5+Math.random(),dead:false,flash:0,rect:null,st:'fight',t:2+Math.random()*2,t2:0,tx:x,ty:y,burst:0,flank:Math.random()<.5,kvx:0,kvy:0,stag:0,stuck:0,lost:0,ph:0,mv:false}));BOLTS=[];LOOT=[];DECALS=[];HOSTILE=false;warnT=0;}
@@ -1923,7 +1990,7 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   return;}
  if(mode==='eva'){
   padKey('KeyW',PAD.ly<-.25);padKey('KeyS',PAD.ly>.25);padKey('KeyA',PAD.lx<-.25);padKey('KeyD',PAD.lx>.25);
-  padKey('Space',!!PAD.b[5]);padKey('KeyC',!!PAD.b[4]);padKey('KeyJ',PAD.rt>.4);padKey('ShiftLeft',PAD.lt>.4||!!PAD.b[10]);if(pressed(3))evaMelee();
+  padKey('Space',!!PAD.b[5]);padKey('KeyC',!!PAD.b[4]);padKey('KeyJ',PAD.rt>.4);padKey('ShiftLeft',PAD.lt>.4||!!PAD.b[10]);if(pressed(3))evaMelee();if(pressed(1))keys.AltLeft=true;if(pressed(8)){EVAFP=!EVAFP;EVACAM.p=null;}
   mdx+=curve(PAD.rx)*dt*900;mdy+=curve(PAD.ry)*dt*700;
   if(pressed(0)&&promptCB)promptCB();
   return;}}
@@ -2156,12 +2223,12 @@ function cyTwin(){if(!cyOn('twinheart'))return false;const day=Math.floor((S.clo
  S.f.twinDay=day;S.hp=Math.ceil(S.maxHp/2);hurtFlash();snd('boom');toast('<b>Spare Heart</b><br><small>Your heart stops. Hesi\'s keeps going. You get back up.</small>',3);CYA.refl=1.2;return true;}
 // the picture: stillness washes the world green-grey, ink shimmers, heartsight shows pulses through walls, a surfacing echo doubles the world in amber
 // stillness washes the world grey-blue
-const STILLMAP=[0,15,7,7,6,7,6,7,15,7,7,6,5,6,7,15],CLOAKMAP=[0,15,8,8,13,7,7,7,8,9,10,11,13,13,14,15],SURFMAP=[0,1,2,3,4,3,4,3,1,2,3,4,4,4,3,1];
+const STILLMAP=[0,15,7,7,6,7,6,7,15,7,7,6,5,6,7,15],CLOAKMAP=[0,15,8,8,13,7,7,7,8,9,10,11,13,13,14,15],SURFMAP=[0,1,2,3,4,3,4,3,1,2,3,4,4,4,3,1],STILLX=remapX(STILLMAP),CLOAKX=remapX(CLOAKMAP),SURFX=remapX(SURFMAP);
 function cyPost(){if(MODE!=='walk'||DT>.3)return;
- if(CYA.focus>0||CYA.refl>0){const k=Math.min(1,(CYA.focus||CYA.refl)*3);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,ed=Math.max(Math.abs(x-W/2)/(W/2),Math.abs(y-H/2)/(H/2));if(ed>.55||((x+y)&1)===0)FB[i]=STILLMAP[FB[i]];if(ed>.85&&k>.5)FB[i]=DK[2][FB[i]];}}
- if(CYA.cloak>0){for(let y=0;y<H;y+=2)for(let x=(y>>1)&1;x<W;x+=2){const i=y*W+x;FB[i]=CLOAKMAP[FB[i]];}}
- if(CYA.surf>0){const o=3+((Math.sin(TIME*3)*3)|0);for(let y=0;y<H;y++)for(let x=W-1;x>=o;x--){const i=y*W+x;if((x+y)&1)FB[i]=SURFMAP[FB[i-o]];}}
- if(CYA.feed>0&&((TIME*20)|0)%3===0)for(let i=0;i<FB.length;i++)FB[i]=DK[1][FB[i]];
+ if(CYA.focus>0||CYA.refl>0){const k=Math.min(1,(CYA.focus||CYA.refl)*3);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,ed=Math.max(Math.abs(x-W/2)/(W/2),Math.abs(y-H/2)/(H/2));if(ed>.55||((x+y)&1)===0)FB[i]=STILLX[FB[i]];if(ed>.85&&k>.5)FB[i]=DKX[2][FB[i]];}}
+ if(CYA.cloak>0){for(let y=0;y<H;y+=2)for(let x=(y>>1)&1;x<W;x+=2){const i=y*W+x;FB[i]=CLOAKX[FB[i]];}}
+ if(CYA.surf>0){const o=3+((Math.sin(TIME*3)*3)|0);for(let y=0;y<H;y++)for(let x=W-1;x>=o;x--){const i=y*W+x;if((x+y)&1)FB[i]=SURFX[FB[i-o]];}}
+ if(CYA.feed>0&&((TIME*20)|0)%3===0)for(let i=0;i<FB.length;i++)FB[i]=DKX[1][FB[i]];
  if(CYA.over>0)for(let x=0;x<W;x++){FB[x]=FB[W+x]=FB[(H-1)*W+x]=FB[(H-2)*W+x]=(TIME*8|0)%2?2:3;}
  const hpBar=(sx,sy,hp)=>{const n=Math.max(0,Math.ceil(hp/20));for(let i=0;i<5;i++){px(sx-5+i*2,sy,i<n?2:15);px(sx-4+i*2,sy,i<n?2:15);}};
  const pulse=(sx,sy,r,c,ph)=>{const b=Math.max(0,Math.sin(TIME*7+ph));const rr=r*(1+b*.6);for(let a=0;a<18;a++){const t=a/18*6.283;px(sx+Math.cos(t)*rr|0,sy+Math.sin(t)*rr|0,c);}px(sx,sy,c);if(b>.5){px(sx+1,sy,c);px(sx,sy+1,c);}};
@@ -2706,14 +2773,14 @@ function renderWalk(){
   if(TALL&&dy<0){   // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
    const rd=(CE-CHt)*FV/-dy,stx=rd*(rx1-rx0)/W/4,sty=rd*(ry1-ry0)/W/4;let fx=(CX+rd*rx0)/4,fy=(CY+rd*ry0)/4;const s0=.9+rd*FK*.55+DARK*.6,bo=(y&3)<<2;
    for(let x=0;x<W;x++){const t=((fy-Math.floor(fy))*32&31)*32+((fx-Math.floor(fx))*32&31);let c=HC.c2[t],v=s0+HC.s2[t]*.0625;
-    if(c>=16){c-=16;v=v*.35+.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}continue;}
-  const fl=dy>0,TT=fl?CFL:CCL,T0=fl?FLT[0][0]:CEILS[0],LK=fl?1.5:1.1,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*FK+(fl?0:.3)+DARK+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
+    let e=16;if(c>=16){c-=16;v=v*.35+.3;e=XE;}let l=(v*8+BAY[bo|(x&3)])|0;if(l>40)l=40;else if(l<0)l=0;FB[row+x]=e+c*NL+l;fx+=stx;fy+=sty;}continue;}
+  const fl=dy>0,TT=fl?CFL:CCL,T0=fl?FLT[0][0]:CEILS[0],LK=fl?1.5:1.1,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=AMB+rd*FK+(fl?0:.3)+DARK+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
   const bo=(y&3)<<2,hi=rd<2.6,TZ=hi?64:32,TM=TZ-1;
   for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy),t=((fy-cy)*TZ&TM)*TZ+((fx-cx)*TZ&TM);   // shade() inlined: this loop runs for every floor and ceiling pixel
    const tx=(cx>=0&&cy>=0&&cx<MW&&cy<MH)?TT[cy*MW+cx]:T0;
    const li=fx*LR|0,lj=fy*LR|0;let v=s0,c=(hi?tx.c:tx.c2)[t];if(li>=0&&lj>=0&&li<LMW&&lj<LMH)v-=LM[lj*LMW+li]*LK;if(v<.85)v=.85+(v-.85)*.3;v+=(hi?tx.s:tx.s2)[t]*.0625;
-   if(c>=16){c-=16;v*=.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;
-   FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}}
+   let e=16;if(c>=16){c-=16;v*=.3;e=XE;}let l=(v*8+BAY[bo|(x&3)])|0;if(l>40)l=40;else if(l<0)l=0;
+   FB[row+x]=e+c*NL+l;fx+=stx;fy+=sty;}}
  // walls, near to far: each column marches on past short walls to whatever stands taller behind them
  const MAXG=TALL?240:64,SKYP=CUR.skyp||SKY,BG=TALL?CUR.BRG:null,BT=TALL?CUR.BRT:null;
  for(let x=0;x<W;x++){const cam=2*x/W-1,rdx=DX+PX*cam,rdy=DY+PY*cam;let mx=Math.floor(CX),my=Math.floor(CY);
@@ -2725,7 +2792,7 @@ function renderWalk(){
   const seg=(t,perp,wx,z0,z1)=>{const lh=FV/perp,bot=HZ+(CHt-z0)*lh,top=HZ-(z1-CHt)*lh;
    const y0=Math.max(0,Math.ceil(top)),y1=Math.min(z0>0?H:clip,Math.ceil(bot));if(z0===0&&top<clip)clip=Math.max(0,top);if(y0>=y1)return;far=perp;
    const hi=lh>58,TZ=hi?64:32,TM=TZ-1;let tx=(wx*TZ)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=TM-tx;tx&=TM;
-   const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),lm=lmAt(hx,hy)*1.4,sb=.65+perp*FK+(side?.35:0)+DARK+DT*Math.max(0,perp-1.1)*.4-MUZ*Math.max(0,1-perp/3)*1.3,iz=1/perp,dir=side===0?sx:sy;
+   const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),lm=lmAt(hx,hy)*1.4,sb=AMB+perp*FK+(side?.35:0)+DARK+DT*Math.max(0,perp-1.1)*.4-MUZ*Math.max(0,1-perp/3)*1.3,iz=1/perp,dir=side===0?sx:sy;
    let fl=-1,tex=null;
    for(let y=y0;y<y1;y++){if(COLM[y])continue;COLM[y]=1;const zf=(bot-y)/lh;const f=zf|0;
     if(f!==fl){fl=f;tex=TALL?wallTall(t,mx,my,side,dir,f+(z0|0),z1):t==='#'?wallTex(mx,my,side,dir):(WTEX[t]||WTEX['#']);}
@@ -2776,11 +2843,11 @@ function renderWalk(){
  // dust drifting through the lamplight
  for(const d of DUST){const x=d.x+Math.sin(TIME*.3+d.ph)*.35,y=d.y+Math.cos(TIME*.23+d.ph)*.35,z=d.z+Math.sin(TIME*.5+d.ph*2)*.08,L=lmAt(x,y);if(L<.3)continue;
   const rx=x-CX,ry=y-CY,tY=INV*(-PY*rx+PX*ry);if(tY<.25||tY>5)continue;const sx=(W/2*(1+INV*(DY*rx-DX*ry)/tY))|0,sy=(HZ+(CHt-z)*FV/tY)|0;if(sx<0||sy<0||sx>=W||sy>=H)continue;const i=sy*W+sx;if(1/tY<=ZBUF[i])continue;FB[i]=L>.7&&tY<2.5?12:13;}
- // 1px dark outline around voxel silhouettes (only where the background is farther away)
+ // a faint shadow edge round voxel silhouettes (only where the background is farther away): softer than a hard line
  for(let y=Math.max(1,MB[1]-1),ye=Math.min(H-2,MB[3]+1);y<=ye;y++)for(let x=Math.max(1,MB[0]-1),xe=Math.min(W-2,MB[2]+1);x<=xe;x++){const i=y*W+x;if(MASK[i])continue;
-  const z=ZBUF[i];if((MASK[i-1]&&ZBUF[i-1]>z)||(MASK[i+1]&&ZBUF[i+1]>z)||(MASK[i-W]&&ZBUF[i-W]>z)||(MASK[i+W]&&ZBUF[i+W]>z))FB[i]=0;}
+  const z=ZBUF[i];if((MASK[i-1]&&ZBUF[i-1]>z)||(MASK[i+1]&&ZBUF[i+1]>z)||(MASK[i-W]&&ZBUF[i-W]>z)||(MASK[i+W]&&ZBUF[i+W]>z))FB[i]=DKX[1][FB[i]];}
  // bullet holes and sparks
- for(const d of DECALS){const q=proj3(d.x,d.y,d.z);if(!q||q[2]>7)continue;const sx=q[0]|0,sy=q[1]|0;if(sx<0||sy<0||sx>=W-1||sy>=H-1)continue;const i=sy*W+sx;if(1/q[2]<ZBUF[i]*.97)continue;FB[i]=0;if(q[2]<1.6){FB[i+1]=0;FB[i+W]=0;FB[i+W+1]=DK[2][FB[i+W+1]];}}
+ for(const d of DECALS){const q=proj3(d.x,d.y,d.z);if(!q||q[2]>7)continue;const sx=q[0]|0,sy=q[1]|0;if(sx<0||sy<0||sx>=W-1||sy>=H-1)continue;const i=sy*W+sx;if(1/q[2]<ZBUF[i]*.97)continue;FB[i]=0;if(q[2]<1.6){FB[i+1]=0;FB[i+W]=0;FB[i+W+1]=DKX[2][FB[i+W+1]];}}
  for(const pt of WPARTS)if(!pt.cas)drawPart(pt);
  const list=[];
  for(const b of BOLTS)list.push({spr:BOLT,x:b.x,y:b.y,h:.07,z:b.z-.035});
@@ -2788,6 +2855,7 @@ function renderWalk(){
  for(const it of list){const sx=it.x-CX,sy=it.y-CY;it.tY=INV*(-PY*sx+PX*sy);it.tX=INV*(DY*sx-DX*sy);}
  list.sort((a,b)=>b.tY-a.tY);
  for(const it of list){const r=drawSprite(it);if(it.o)it.o.rect=r;}
+ walkPost();
  if(DT>0)cinema();
  if(DT>.05||MODE==='create')return;
  // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
@@ -2824,7 +2892,19 @@ function renderWalk(){
 // letterbox bars + soft vignette for the conversation close-up
 function cinema(){const bar=(DT*17)|0;if(bar>0){FB.fill(0,0,bar*W);FB.fill(0,(H-bar)*W,H*W);}
  for(let y=bar;y<H-bar;y++){const vy=(y-H/2)/(H/2);for(let x=0;x<W;x++){const vx=(x-W/2)/(W/2),r=vx*vx*.8+vy*vy*.9-.55;if(r<=0)continue;
-  const l=(r*DT*3.2+BAY[((y&3)<<2)|(x&3)])|0;if(l>0){const i=y*W+x;FB[i]=DK[Math.min(2,l)][FB[i]];}}}}
+  const l=(r*DT*3.2+BAY[((y&3)<<2)|(x&3)])|0;if(l>0){const i=y*W+x;FB[i]=DKX[Math.min(2,l)][FB[i]];}}}}
+// depth for every pixel (walls, floor rows, sprites), then the air: how thick, what colour, and which lamps glow in it
+function walkPost(){const CEh=(CUR.ceil||1)-CHt,far=CUR.ceil>1?90:40;
+ for(let y=0;y<H;y++){const dy=y-HZ,rdr=dy>0?CHt*FV/dy:dy<0?CEh*FV/-dy:far,row=y*W;for(let x=0;x<W;x++){const z=ZBUF[row+x];let d=z>0?1/z:far;if(rdr<d)d=rdr;DEP[row+x]=d;}}
+ const A=CUR.air||{};POST.fog=A.fog!=null?A.fog:.32;POST.dens=A.dens||(CUR.ceil>1?.035:.075);POST.fc=A.fc||(CUR.ceil>1?[44,40,70]:[34,46,64]);
+ const lc=A.lc||[255,196,140],hs=[];
+ for(const L of LAMPS){const dx=L.x-CX,dy=L.y-CY;if(dx*dx+dy*dy>(CUR.ceil>1?900:256))continue;const q=proj3(L.x,L.y,(L.z!=null?L.z:Math.min(.93,(CUR.ceil||1)-.07)));if(!q||q[2]<.25)continue;
+  const R0=Math.min(46,(A.hr||.55)*FV/q[2]*Math.min(1.4,.5+L.r/6));if(q[0]<-R0*3||q[0]>W+R0*3||q[1]<-R0*3||q[1]>H+R0*3)continue;
+  const col=L.c||lc,i=(A.hi||.3)*Math.min(1.3,L.i)*(L.fl?flick:1)/(1+q[2]*.06)*Math.min(1,.35+q[2]*.3),h={x:q[0],y:q[1],z:q[2],r:R0,i,c:col};
+  // a cone of light falling from the lamp to the deck, seen in the dusty air
+  if(CUR.ceil<=1&&L.cone!==false){const g=proj3(L.x,L.y,0);if(g&&g[1]>q[1]+4)h.cone={yb:g[1],xb:g[0],wt:.12*FV/q[2],wb:Math.min(L.r*.32,.75)*FV/g[2]};}
+  hs.push(h);}
+ hs.sort((a,b)=>a.z-b.z);POST.halos=hs.slice(0,14);}
 function proj3(x,y,z){const rx=x-CX,ry=y-CY,tY=INV*(-PY*rx+PX*ry);if(tY<.04)return null;return[W/2*(1+INV*(DY*rx-DX*ry)/tY),HZ+(CHt-z)*FV/tY,tY];}
 function drawPart(pt,front){const q=proj3(pt.x,pt.y,pt.z);if(!q||q[2]>8)return;const sx=q[0]|0,sy=q[1]|0,n=pt.sz?Math.max(1,Math.round(pt.sz*1.6/q[2])):q[2]<.8?3:q[2]<1.8?2:1,iz=1/q[2];
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const X=sx+x,Y=sy+y;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(!front&&iz<=ZBUF[i])continue;FB[i]=pt.c;}}
@@ -2839,7 +2919,7 @@ function floorShadow(x,y,r){const pts=[];for(let i=0;i<10;i++){const t=i/10*6.28
  for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0;
   for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr)xr=x;}}
   if(xl>xr)continue;const cx=(xl+xr)/2,hw=(xr-xl)/2||1;
-  for(let x=Math.max(0,Math.ceil(xl-.5));x<=Math.min(W-1,Math.floor(xr-.5));x++){const i=y*W+x;if(zl<=ZBUF[i])continue;const e=1-Math.abs(x+.5-cx)/hw;const l=(e*1.6+BAY[((y&3)<<2)|(x&3)])|0;if(l>0)FB[i]=DK[Math.min(2,l)][FB[i]];}}}
+  for(let x=Math.max(0,Math.ceil(xl-.5));x<=Math.min(W-1,Math.floor(xr-.5));x++){const i=y*W+x;if(zl<=ZBUF[i])continue;const e=1-Math.abs(x+.5-cx)/hw;const l=(e*1.6+BAY[((y&3)<<2)|(x&3)])|0;if(l>0)FB[i]=DKX[Math.min(2,l)][FB[i]];}}}
 
 // ===== 3D: vectors, meshes, polygon renderer =====
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
@@ -2865,13 +2945,13 @@ function camSpace(w){const e=sub(w,CAM.p);return[dot(e,CAM.r),dot(e,CAM.u),dot(e
 function proj(c){return[W/2+c[0]/c[2]*FOC,H/2-c[1]/c[2]*FOC,1/c[2]];}
 const ZBUF=new Float32Array(W*H),MASK=new Uint8Array(W*H),MB=[0,0,0,0];let VMARK=false;   // MASK: pixels voxels drew this frame, MB: their bounding box
 function clipNear(vs,n){const o=[];for(let i=0;i<vs.length;i++){const a=vs[i],b=vs[(i+1)%vs.length],ia=a[2]>=n,ib=b[2]>=n;if(ia)o.push(a);if(ia!==ib){const t=(n-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,n]);}}return o;}
-function fillPoly(pts,col,lvl){let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}
+function fillPoly(pts,col,lvl){let e=16;if(col>=16){col-=16;e=XE;}let a=1e9,b=-1e9;for(const p of pts){if(p[1]<a)a=p[1];if(p[1]>b)b=p[1];}
  const y0=Math.max(0,Math.ceil(a-.5)),y1=Math.min(H-1,Math.floor(b-.5)),n=pts.length;
  for(let y=y0;y<=y1;y++){const sy=y+.5;let xl=1e9,xr=-1e9,zl=0,zr=0;
   for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];if((p[1]<=sy&&q[1]>sy)||(q[1]<=sy&&p[1]>sy)){const t=(sy-p[1])/(q[1]-p[1]),x=p[0]+t*(q[0]-p[0]),z=p[2]+t*(q[2]-p[2]);if(x<xl){xl=x;zl=z;}if(x>xr){xr=x;zr=z;}}}
   if(xl>xr)continue;const x0=Math.max(0,Math.ceil(xl-.5)),x1=Math.min(W-1,Math.floor(xr-.5)),row=y*W,bo=(y&3)<<2,dz=xr>xl?(zr-zl)/(xr-xl):0;
   if(VMARK){if(x0<MB[0])MB[0]=x0;if(x1>MB[2])MB[2]=x1;if(y<MB[1])MB[1]=y;if(y>MB[3])MB[3]=y;}
-  for(let x=x0;x<=x1;x++){const iz=zl+(x+.5-xl)*dz;if(iz<=ZBUF[row+x])continue;ZBUF[row+x]=iz;if(VMARK)MASK[row+x]=1;let l=(lvl+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;FB[row+x]=DK[l][col];}}}
+  for(let x=x0;x<=x1;x++){const iz=zl+(x+.5-xl)*dz;if(iz<=ZBUF[row+x])continue;ZBUF[row+x]=iz;if(VMARK)MASK[row+x]=1;let l=(lvl*8+BAY[bo|(x&3)])|0;if(l>40)l=40;else if(l<0)l=0;FB[row+x]=e+col*NL+l;}}}
 function line(x0,y0,x1,y1,c){x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy,n=0;
  while(n++<600){if(x0>=0&&y0>=0&&x0<W&&y0<H)FB[y0*W+x0]=c;if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}}
 function line3(a,b,c){const n=Math.min(600,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])))+1);for(let i=0;i<=n;i++){const t=i/n,x=(a[0]+(b[0]-a[0])*t)|0,y=(a[1]+(b[1]-a[1])*t)|0;if(x<0||y<0||x>=W||y>=H)continue;const iz=(a[2]+(b[2]-a[2])*t)*1.02;if(iz>=ZBUF[y*W+x])FB[y*W+x]=c;}}
@@ -2901,8 +2981,8 @@ function drawMeshes(ms){const polys=[];ZBUF.fill(0);
    let lvl;if(q.em)lvl=Math.min(1.3,z/(m.fog*2));else{const nd=-dot(wn,norm(vd));lvl=(1-nd)*1.2+Math.min(2.6,z/m.fog)-.2-Math.max(0,dot(wn,LDIR))*.85;}
    polys.push({pts,z,col:q.em&&q.blink!==undefined?q.col:q.col,lvl,em:q.em,small:(mxx-mnx)<3&&(mxy-mny)<3});}}
  polys.sort((a,b)=>b.z-a.z);
- for(const p of polys){fillPoly(p.pts,p.col,p.lvl);
-  if(!p.em&&!p.small){const c=DK[Math.min(5,(p.lvl|0)+1)][p.col];for(let i=0;i<p.pts.length;i++){const a=p.pts[i],b=p.pts[(i+1)%p.pts.length];if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<900)line3(a,b,c);}}}}
+ for(const p of polys){fillPoly(p.pts,p.em?p.col+16:p.col,p.lvl);
+  if(!p.em&&!p.small){const c=16+p.col*NL+Math.max(0,Math.min(40,((p.lvl+.45)*8)|0));for(let i=0;i<p.pts.length;i++){const a=p.pts[i],b=p.pts[(i+1)%p.pts.length];if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<900)line3(a,b,c);}}}}
 
 // ===== the fleet: meshes =====
 // the Concord: two great ring-tubes of city crossing at right angles like a gyroscope, meeting at the top and the bottom,
@@ -3369,10 +3449,27 @@ function suitQuads(){const q=[],t=[];
  box(q,0,.18,.22,.14,.1,.04,5,1);box(q,0,-.42,0,.5,.1,.32,15);return q;}
 const SUITM=mesh(suitQuads(),[0,0,0],null,300,2),EVACAM={p:null};
 // Unchained sentries wear the same suit in their red
-const SENTQ=suitQuads().map(o=>({...o,col:o.col===12?2:o.col===13?1:o.col===10?4:o.col}));
-let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]},EVAE=[],EBOLTS=[],PBOLTS=[];
+const SENTQ=suitQuads().map(o=>({...o,col:o.col===12?13:o.col===13?14:o.col===10?2:o.col===3?2:o.col,em:o.col===10?1:o.em}));
+let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]},EVAE=[],EBOLTS=[],PBOLTS=[],EVAFP=true;   // EVAFP: seen from inside your own helmet
+// first person out there: your gloved hand and pistol, built small and held low on the right
+function evaGunQuads(supp){const q=[],sc=(LOOK&&LOOK.suit)||9;
+ box(q,.015,-.155,.36,.17,.15,.22,sc);box(q,.015,-.155,.47,.15,.135,.02,14);                       // suit sleeve and its cuff ring
+ box(q,0,-.095,.535,.105,.12,.14,15);box(q,-.045,-.07,.6,.04,.05,.07,14);                             // glove round the grip, thumb along the frame
+ box(q,0,-.07,.565,.055,.12,.065,15);                                                                  // grip
+ box(q,0,.008,.66,.07,.07,.32,15);box(q,0,.046,.66,.05,.012,.3,14);box(q,0,-.03,.69,.055,.035,.22,0);   // slide, its worn top edge, the frame under it
+ for(let i=0;i<4;i++)box(q,.036,.01,.55+i*.018,.006,.04,.008,15);                                       // grip serrations on the slide
+ box(q,0,.054,.79,.01,.012,.015,5,1);box(q,-.018,.054,.535,.008,.012,.012,5,1);box(q,.018,.054,.535,.008,.012,.012,5,1);   // glowing sights
+ if(supp){box(q,0,.008,.92,.068,.068,.2,15);box(q,0,.008,.835,.074,.074,.02,15);box(q,0,.008,1.015,.074,.074,.02,15);}
+ else box(q,0,.008,.825,.035,.035,.03,15);
+ for(const o of q)o.v=o.v.map(v=>[v[0]*.46,v[1]*.46,v[2]*.46+.2]);   // held small and a little further out
+ return q;}
+let EVAGUN=null,EVAGS=-1;
+// your visor's rim: darker towards the edges, a dark frame low in the corners, and a thin reflection on the glass
+const HELM=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const nx=(x-W/2)/(W*.56),ny=(y-H*.47)/(H*.6),r=Math.hypot(nx,ny*1.05);let l=r<.86?0:Math.min(5,(r-.86)*14);
+ if(y>H*.78&&Math.abs(nx)>.62)l=Math.max(l,Math.min(5,(Math.abs(nx)-.62)*20+(y-H*.78)/H*24));HELM[y*W+x]=l|0;}
+const SDUST=Array.from({length:90},()=>({p:[0,0,0],c:Math.random()<.25?13:14,init:false}));
 const HATCH_L=[7.6,0,-6];
-function goEVA(at){MODE='eva';EVACAM.p=null;EVAE=[];EBOLTS=[];PBOLTS=[];setPrompt(null);S.o2=S.o2max=(has('s2')?135:90)+(cyOn('ironlung')?60:0);S.evaAt=at||'courier';
+function goEVA(at){MODE='eva';EVACAM.p=null;for(const d of SDUST)d.init=false;SUIT.dcd=0;SUIT.dash=0;EVAE=[];EBOLTS=[];PBOLTS=[];setPrompt(null);S.o2=S.o2max=(has('s2')?135:90)+(cyOn('ironlung')?60:0);S.evaAt=at||'courier';
  if(S.evaAt==='pro'){S.f.pro=Math.max(S.f.pro,2);S.f.proAlarm=0;S.o2=S.o2max=S.o2max+110;const st=add(WRECK_HATCH(),mul(norm(sub(VIGIL.pos,WRECK_HATCH())),7));SUIT={p:st,v:[0,0,0],...basis(sub(VIGIL.pos,st),VIGIL.u)};CAM=SUIT;spawnSentries();
   toast('You haul yourself out through the breach. No sound but your own breath.<br><small>The Vigil\'s maintenance lock is under her stern. Her sentries carry lamps: stay out of the light, and use the wreckage for cover. Shift boosts.</small>',6);snd('door');return;}
  SKIFF.pos=CAM.p.slice();SKIFF.f=CAM.f.slice();SKIFF.r=CAM.r.slice();SKIFF.u=CAM.u.slice();
@@ -3405,24 +3502,29 @@ function sentryTick(dt){const al=S.f.proAlarm;
   if(len(sub(b.p,SUIT.p))<1.1){EBOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');rumble(250,.9,.5);if(S.hp<=0)return evaDown();}}}
 // your pistol works in vacuum: no sound but the click in your helmet. Anyone looking sees the flash
 function evaShoot(){if(S.evaAt==='pro'&&!S.f.proGun)return;if(S.mag<=0){if(S.res>0){const n=Math.min(MAGN(),S.res);S.res-=n;S.mag=n;sfx('reload');SUIT.cd=1;}else sfx('empty');return;}
- S.mag--;SUIT.cd=.22;sfx(S.supp?'sgun':'gun',.35);const g=add(add(SUIT.p,mul(SUIT.r,.45)),mul(SUIT.f,.5)),aim=add(EVACAM.cp||SUIT.p,mul(EVACAM.cf||SUIT.f,90)),dir=norm(sub(aim,g));
+ S.mag--;SUIT.cd=.22;SUIT.rec=1;sfx(S.supp?'sgun':'gun',.35);const g=EVAFP&&EVAGUN?toW(EVAGUN,[0,.004,(S.supp?1.05:.86)*.46+.2]):add(add(SUIT.p,mul(SUIT.r,.45)),mul(SUIT.f,.5)),aim=add(EVACAM.cp||SUIT.p,mul(EVACAM.cf||SUIT.f,90)),dir=norm(sub(aim,g));
  PBOLTS.push({p:g,v:add(mul(dir,140),SUIT.v),l:1});for(let i=0;i<4;i++)PARTS.push({p:g.slice(),v:add(SUIT.v,mul(norm(add(dir,[(Math.random()-.5),(Math.random()-.5),(Math.random()-.5)])),6)),l:.12,c:4});
  for(const e of EVAE)if(!e.dead&&!S.f.proAlarm){const to=sub(SUIT.p,e.p),d=len(to);if(d<(S.supp?30:80)&&dot(e.f,norm(to))>.5&&!hullBlocks(e.p,SUIT.p))e.sus=Math.max(e.sus,S.supp?.35:.7);}}
-function evaHit(e,dir){e.hp--;boom(e.p,8,[2,12,4]);if(e.hp>0){if(!S.f.proAlarm)e.sus=1,evaAlarm();return;}
+function evaHit(e,dir){e.hp--;SUIT.hm=.25;SUIT.hmk=e.hp<=0;boom(e.p,8,[2,12,4]);if(e.hp>0){if(!S.f.proAlarm)e.sus=1,evaAlarm();return;}
  e.dead=true;e.v=mul(dir,2.5);sfx('kill');for(const o of EVAE)if(!o.dead&&!S.f.proAlarm){const d=len(sub(o.p,e.p));if(d<70&&dot(o.f,norm(sub(e.p,o.p)))>.4&&!hullBlocks(o.p,e.p)){o.sus=Math.max(o.sus,.85);sfx('sus');}}}
 function evaMelee(){if(MODE!=='eva')return;let best=null,bd=2.8;for(const e of EVAE)if(!e.dead){const d=len(sub(e.p,SUIT.p));if(d<bd){bd=d;best=e;}}
  if(!best){sfx('dash');return;}best.hp=1;evaHit(best,SUIT.f);sfx('takedown');rumble(250,.9,.5);toast(S.f.proAlarm?'Takedown.':'Silent takedown. Their lamp tumbles away into the dark.',1.6);}
 function stepSpaceParts(dv,dl){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dv));p.l-=dl;if(p.l<=0)PARTS.splice(i,1);}}
 function spinDebris(dt){for(const d of DEBRIS){yawB(d.m,d.sp*dt*.5);rollB(d.m,d.sp*dt*.3);}}
 function evaUp(){return S.evaAt==='pro'?VIGIL.u:S.evaAt==='yard'?[0,1,0]:SKIFF.u;}
-function updEVA(dt){CAM=SUIT;
+function updEVA(dt){CAM=SUIT;document.body.classList.toggle('lowhp',S.hp<=Math.max(1,Math.floor(S.maxHp/3)));
  yawB(SUIT,mdx*.0021+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.6*dt);pitchB(SUIT,mdy*.0021+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.6*dt);
  // the suit rights itself: it rolls back level with the nearest big hull, so up stays up
  {const U=evaUp(),err=Math.atan2(dot(SUIT.r,U),dot(SUIT.u,U));rollB(SUIT,-err*Math.min(1,dt*2.2));}
  const a=[0,0,0];const th=(k,v,s)=>{if(keys[k]){a[0]+=v[0]*s;a[1]+=v[1]*s;a[2]+=v[2]*s;}};
  th('KeyW',SUIT.f,1);th('KeyS',SUIT.f,-1);th('KeyD',SUIT.r,1);th('KeyA',SUIT.r,-1);th('Space',SUIT.u,1);th('KeyC',SUIT.u,-1);th('ControlLeft',SUIT.u,-1);
  const thrust=len(a)>0,boost=thrust&&!!keys.ShiftLeft&&S.o2>8;SUIT.boost=boost;
- if(thrust){const an=norm(a),acc=boost?18:10,vmax=boost?24:12;SUIT.v=add(SUIT.v,mul(an,acc*dt));
+ // a hard sideways (or any way) burst from the shoulder jets: Alt, or B on a pad. For getting out of a lamp or a bolt's way
+ SUIT.dcd=Math.max(0,(SUIT.dcd||0)-dt);SUIT.dash=Math.max(0,(SUIT.dash||0)-dt);SUIT.rec=Math.max(0,(SUIT.rec||0)-dt*6);SUIT.hm=Math.max(0,(SUIT.hm||0)-dt);
+ if(keys.AltLeft&&SUIT.dcd<=0&&S.o2>4){const d=thrust?norm(a):mul(SUIT.r,(SUIT.lastSide||1));SUIT.v=add(SUIT.v,mul(d,11));SUIT.dcd=1.1;SUIT.dash=.35;S.o2-=2;sfx('dash');keys.AltLeft=false;
+  for(let i=0;i<10;i++)PARTS.push({p:add(SUIT.p,mul(d,-.4)),v:add(SUIT.v,mul(norm(add(mul(d,-1),[(Math.random()-.5)*.6,(Math.random()-.5)*.6,(Math.random()-.5)*.6])),6+Math.random()*4)),l:.3,c:Math.random()<.5?12:11});}
+ if(keys.KeyD)SUIT.lastSide=1;else if(keys.KeyA)SUIT.lastSide=-1;
+ if(thrust){const an=norm(a),acc=boost?20:12,vmax=boost?24:13;SUIT.v=add(SUIT.v,mul(an,acc*dt));
   // flight assist: drift you didn't ask for bleeds away, so turns bite instead of skating
   const along=dot(SUIT.v,an),side=sub(SUIT.v,mul(an,along));SUIT.v=sub(SUIT.v,mul(side,Math.min(1,dt*2.2)));if(len(SUIT.v)>vmax)SUIT.v=mul(norm(SUIT.v),vmax+(len(SUIT.v)-vmax)*Math.exp(-dt*3));
   if(Math.random()<(boost?1:.7))for(const s2 of[-1,1])PARTS.push({p:add(add(SUIT.p,mul(SUIT.r,s2*.15)),add(mul(SUIT.u,-.18),mul(SUIT.f,-.45))),v:add(SUIT.v,mul(an,-(boost?7:3)-Math.random()*2)),l:.25+Math.random()*.2,c:boost?(Math.random()<.5?4:12):(Math.random()<.5?11:12)});
@@ -3460,7 +3562,7 @@ function updEVA(dt){CAM=SUIT;
 function enterVigil(){boom(VIGIL_HATCH(),12,[4,12,3]);snd('door');S.f.pro=3;useLevel(getLevel('vigil'));goWalk(2,8,0);
  if(S.f.proAlarm){goHostile('They were waiting for you!');CUR.execT=CUR.execT??60;toast('They were waiting for you. Somewhere ahead, someone shouts for the Overseer to be brought out.<br><small>Get to the bridge before they kill him.</small>',5);}
  else toast('The lock cycles. Warm air, red light, voices further in. They don\'t know you\'re here.<br><small>C crouch to stay low and quiet · Q strikes, and takes down anyone who hasn\'t seen you · or go in shooting</small>',6);}
-function renderEVA(){CAM=SUIT;const suit=SUIT;
+function renderEVA(){CAM=SUIT;const suit=SUIT;if(EVAFP)return renderEVAfp();
  // the suit leans into its own motion: forward when it thrusts ahead, banked when it slides
  const vf=dot(suit.v,suit.f),vr=dot(suit.v,suit.r),tf=clamp(vf*.025,-.3,.3),tr=clamp(-vr*.05,-.4,.4);
  SUITM.pos=suit.p;SUITM.f=norm(add(suit.f,mul(suit.u,-tf)));SUITM.u=norm(add(add(suit.u,mul(suit.f,tf)),mul(suit.r,tr)));SUITM.r=cross(SUITM.u,SUITM.f);
@@ -3479,6 +3581,48 @@ function renderEVA(){CAM=SUIT;const suit=SUIT;
  if(S.evaAt!=='pro')marker(SKIFF.pos,11,S.f.core||S.evaAt==='yard'?'SKIFF '+Math.round(len(sub(SKIFF.pos,SUIT.p)))+'M':null,4);
  if(S.armed||S.evaAt==='pro'&&S.f.proGun)for(const[x,y]of[[-4,0],[-3,0],[3,0],[4,0],[0,-3],[0,-4],[0,3],[0,4]])px(W/2+x,H/2+y,12);
  const o2=Math.max(0,S.o2/(S.o2max||90));for(let i=0;i<30;i++){px(W/2-15+i,H-14,i/30<o2?(o2<.25?2:11):15);px(W/2-15+i,H-13,i/30<o2?(o2<.25?2:11):15);}
+ CAM=suit;}
+
+// first person: the camera is your head. It leans a little into sideways drift and dashes, breathes, and the pistol
+// sways behind your turns and kicks when it fires
+function renderEVAfp(){const suit=SUIT,vr=dot(suit.v,suit.r),vu=dot(suit.v,suit.u);
+ EVACAM.lean=(EVACAM.lean||0)+(clamp(-vr*.012,-.12,.12)-(EVACAM.lean||0))*Math.min(1,FDT*4);
+ const br=Math.sin(TIME*1.4)*.004,l=EVACAM.lean,cl=Math.cos(l),sl=Math.sin(l);
+ let r=add(mul(suit.r,cl),mul(suit.u,sl)),u=add(mul(suit.u,cl),mul(suit.r,-sl)),f=suit.f;f=norm(add(f,mul(u,br)));u=norm(sub(u,mul(f,dot(u,f))));r=cross(u,f);
+ CAM={p:add(suit.p,mul(suit.u,.28)),r,u,f};EVACAM.cp=CAM.p;EVACAM.cf=CAM.f;
+ // the gun trails the view a touch
+ const armed=S.evaAt==='pro'?!!S.f.proGun:S.armed;
+ if(armed){{const gk=(S.supp?1:0)+'/'+LOOK.suit;if(EVAGS!==gk){EVAGS=gk;EVAGUN=mesh(evaGunQuads(S.supp),[0,0,0],null,60,2);}}
+  const G=EVAGUN,k=Math.min(1,FDT*14),E=EVACAM;E.gf=E.gf&&len(sub(E.gf,f))<.5?norm(add(E.gf,mul(sub(f,E.gf),k))):f;E.gu=E.gu?norm(add(E.gu,mul(sub(u,E.gu),k))):u;E.gu=norm(sub(E.gu,mul(E.gf,dot(E.gu,E.gf))));G.f=E.gf;G.u=E.gu;G.r=cross(G.u,G.f);
+  const ads=rDown?1:0;EVACAM.ads=(EVACAM.ads||0)+(ads-(EVACAM.ads||0))*Math.min(1,FDT*10);const A=EVACAM.ads,rc=SUIT.rec||0,sw=Math.sin(TIME*1.1)*.004;
+  {const yw=.16*(1-A),pt=.05*(1-A);G.f=norm(add(add(G.f,mul(G.r,-yw)),mul(G.u,pt)));G.u=norm(sub(G.u,mul(G.f,dot(G.u,G.f))));G.r=cross(G.u,G.f);}
+  G.pos=add(CAM.p,add(add(mul(r,(.15-.15*A)+sw),mul(u,(-.13+.095*A)-.006*Math.abs(vu)*.1+rc*.02)),mul(f,-.03-rc*.06)));}
+ drawBackdrop();
+ // dust and ice flecks drifting all around you: they stream past as you move, so speed and direction can be felt
+ for(const d of SDUST){if(!d.init||len(sub(d.p,CAM.p))>26){d.p=add(CAM.p,[(Math.random()-.5)*44,(Math.random()-.5)*44,(Math.random()-.5)*44]);if(d.init)d.p=add(CAM.p,add(mul(norm(add(suit.v,[1e-3,0,0])),18+Math.random()*6),[(Math.random()-.5)*30,(Math.random()-.5)*30,(Math.random()-.5)*30]));d.init=true;}
+  const a=camSpace(d.p);if(a[2]<.6)continue;const q=proj(a),b=camSpace(sub(d.p,mul(suit.v,.06))),q2=b[2]>.5?proj(b):q;if(Math.abs(q[0]-q2[0])+Math.abs(q[1]-q2[1])>1)line(q[0],q[1],q2[0],q2[1],a[2]<8?d.c:15);else px(q[0],q[1],a[2]<10?d.c:15);}
+ const ms=S.evaAt==='pro'?[RUN_F,VIGIL,TITHE,...RAID3,...proDebris().map(d=>d.m),...EVAE.map(e=>e.m)]:[...ARKS,...STN,...YARDM(),COURIER,SKIFF,...DEBRIS.map(d=>d.m)];
+ drawMeshes(ms);if(armed)drawMeshes([EVAGUN]);   // the gun last, over everything, so wreckage you hug never swallows it
+ const hs=[];
+ for(const e of EVAE)if(!e.dead){const lc=e.sus>.3||S.f.proAlarm?2:4;beam(add(e.p,mul(e.f,.4)),add(e.p,mul(e.f,16)),lc);beam(add(e.p,mul(e.f,.4)),add(add(e.p,mul(e.f,12)),mul(cross(e.f,VIGIL.u),3)),15);beam(add(e.p,mul(e.f,.4)),add(add(e.p,mul(e.f,12)),mul(cross(e.f,VIGIL.u),-3)),15);
+  const c=camSpace(add(e.p,mul(e.f,.5)));if(c[2]>1){const q=proj(c),fc=Math.max(0,dot(e.f,norm(sub(CAM.p,e.p))));hs.push({x:q[0],y:q[1],z:0,r:Math.min(30,4+40/c[2])*(1+fc),i:.35+fc*.5,c:lc===2?[255,90,70]:[255,210,140]});}}
+ if(S.evaAt==='pro'){const c=camSpace(VIGIL_HATCH());if(c[2]>1){const q=proj(c);hs.push({x:q[0],y:q[1],z:0,r:Math.min(26,3+60/c[2]),i:.35,c:[120,255,150]});}}
+ POST.halos=hs;
+ for(const b of[...PBOLTS,...EBOLTS]){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.05)));if(a[2]>.5&&e[2]>.5){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],PBOLTS.includes(b)?11:2);px(p[0],p[1],12);}}
+ for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.35){const q=proj(c);px(q[0],q[1],p.c);if(c[2]<3)px(q[0]+1,q[1],p.c);}}
+ if(armed&&SUIT.rec>.6){const m=camSpace(toW(EVAGUN,[0,.004,(S.supp?1.05:.86)*.46+.2]));if(m[2]>.3){const q=proj(m),rr=S.supp?2:5;for(let y=-rr;y<=rr;y++)for(let x=-rr;x<=rr;x++){const d=Math.hypot(x,y);if(d<rr)px(q[0]+x,q[1]+y,d<rr*.4?12:4);}}}
+ // the visor rim and a thin glint on the glass
+ for(let i=0;i<W*H;i++){const k=HELM[i];if(k)FB[i]=DKX[k][FB[i]];}
+ for(let t=0;t<1;t+=.004){const a=-2.5+t*.7,x=W/2+Math.cos(a)*W*.5,y=H*.5+Math.sin(a)*H*.56;if((t*90|0)%7)px(x,y,DKX[2][13]);}
+ $('tag').style.display=$('tag2').style.display='none';
+ if(S.evaAt==='pro'){marker(VIGIL_HATCH(),5,'MAINTENANCE LOCK '+Math.round(len(sub(VIGIL_HATCH(),SUIT.p)))+'M');marker(WRECK_HATCH(),11,null,4);for(const e of EVAE)if(!e.dead)marker(e.p,S.f.proAlarm?2:e.sus>.3?4:14,null,3);}
+ else if(S.evaAt!=='yard'&&!S.f.core)marker(toW(COURIER,HATCH_L),5,'HATCH '+Math.round(len(sub(toW(COURIER,HATCH_L),SUIT.p)))+'M');
+ if(S.evaAt==='yard'){const ns=nearSalv(SUIT.p);if(ns)marker(ns.s.p,3,'SALVAGE '+Math.round(ns.d)+'M',4,'tag2');}
+ if(S.evaAt!=='pro')marker(SKIFF.pos,11,S.f.core||S.evaAt==='yard'?'SKIFF '+Math.round(len(sub(SKIFF.pos,SUIT.p)))+'M':null,4);
+ if(armed&&(EVACAM.ads||0)<.5)for(const[x,y]of[[-4,0],[-3,0],[3,0],[4,0],[0,-3],[0,-4],[0,3],[0,4]])px(W/2+x,H/2+y,12);
+ if(SUIT.hm>0){const c=SUIT.hmk?2:12;for(let k=3;k<7;k++){px(W/2+k,H/2+k,c);px(W/2-k,H/2+k,c);px(W/2+k,H/2-k,c);px(W/2-k,H/2-k,c);}}
+ const o2=Math.max(0,S.o2/(S.o2max||90));for(let i=0;i<30;i++){px(W/2-15+i,H-14,i/30<o2?(o2<.25?2:11):15);px(W/2-15+i,H-13,i/30<o2?(o2<.25?2:11):15);}
+ if(SUIT.dcd>0)for(let i=0;i<30*(1-SUIT.dcd/1.1);i++)px(W/2-15+i,H-11,14);
  CAM=suit;}
 
 // ===== the prologue: THE SEALED TALLY =====
@@ -3581,9 +3725,20 @@ const WRECK_HATCH=()=>toW(RUN_F,[0,0,2]),VIGIL_HATCH=()=>toW(VIGIL,[0,-7.2,-22])
 // between the wreck and the Vigil. They tumble slowly, block a sentry's lamp, and you can hide in their shadow
 let PRO_DEB=null;
 function proDebris(){if(PRO_DEB)return PRO_DEB;const fp=frontPose(80),v=vigPose(80),V={pos:v.p,...v},A=fp.p,B=toW(V,[0,-7.2,-22]),C=toW(V,[0,0,0]);
- const sv=seed;seed=4242;PRO_DEB=[];const n0=norm(sub(B,A)),p1=norm(cross(n0,v.u)),p2=norm(cross(p1,n0));
- for(let i=0;i<34&&PRO_DEB.length<30;i++){const t=.08+.74*(i/33)+(rnd()-.5)*.04,sp=i%3===0?8:26,p=add(lerp3(A,B,t),add(mul(p1,(rnd()-.5)*2*sp),mul(p2,(rnd()-.5)*sp*1.2)));
-  if(len(sub(p,C))<40||len(sub(p,A))<14)continue;const r=3.2+rnd()*rnd()*10,k=rnd(),q=[];
+ const sv=seed;seed=4242;PRO_DEB=[];const n0=norm(sub(B,A)),p1=norm(cross(n0,v.u)),p2=norm(cross(p1,n0)),DL=len(sub(B,A));
+ // a trail of cover: a piece every 9 m or so along the whole crossing, swinging from side to side so there is always
+ // something to duck behind, right up to the Vigil's belly; then looser wreckage scattered all around it
+ const SPATH=[[[13,4,-24],[13,6,16]],[[-15,-3,-8],[-16,8,16]],[[6,-14,-12],[-7,-12,-32]]].map(pp=>pp.map(w=>toW(V,w)));
+ const segD=(p,a,b)=>{const ab=sub(b,a),t=clamp(dot(sub(p,a),ab)/(dot(ab,ab)||1),0,1);return len(sub(p,add(a,mul(ab,t))));};
+ const ok=(p,r)=>{const l=invW(V,p);if(Math.abs(l[0])<9.5+r*.5&&Math.abs(l[1])<8+r*.5&&Math.abs(l[2])<31+r*.5)return false;if(len(sub(p,B))<6+r||len(sub(p,A))<12)return false;
+  for(const[a,b]of SPATH)if(segD(p,a,b)<r*.7+2.5)return false;for(const d of PRO_DEB)if(len(sub(p,d.m.pos))<(d.r+r*.62)*1.15+1.5)return false;return true;};
+ const cand=[];const NS=Math.max(6,Math.round((DL-18)/9));
+ for(let i=0;i<NS;i++){const t=(14+i*(DL-20)/(NS-1))/DL,side=(i&1?1:-1)*(2.5+rnd()*3),up=(rnd()-.5)*4;cand.push({p:add(lerp3(A,B,t),add(mul(p1,side),mul(p2,up))),r:2.6+rnd()*2.2});}
+ // and a ring of pieces hanging off the hull near the lock, where the third sentry sweeps
+ for(let i=0;i<6;i++){const w=toW(V,[(i%3-1)*7+(rnd()-.5)*3,-11-rnd()*5,-22+(i<3?-8:8)+(rnd()-.5)*4]);cand.push({p:w,r:2.4+rnd()*1.8});}
+ for(let i=0;i<40;i++){const t=.05+.9*rnd(),sp=8+rnd()*24;cand.push({p:add(lerp3(A,B,t),add(mul(p1,(rnd()-.5)*2*sp),mul(p2,(rnd()-.5)*sp*1.2))),r:3+rnd()*rnd()*9});}
+ for(let ci=0;ci<cand.length&&PRO_DEB.length<46;ci++){let{p,r}=cand[ci];if(!ok(p,r)){let moved=false;for(let tr=0;tr<6&&!moved;tr++){const p2b=add(p,mul(norm([rnd()-.5,rnd()-.5,rnd()-.5]),2+tr*1.5));if(ok(p2b,r)){p=p2b;moved=true;}}if(!moved)continue;}
+  const k=rnd(),q=[];
   if(k<.3){const m=6+(rnd()*3|0),pts=[];for(let j=0;j<m;j++){const a=j/m*Math.PI*2,rr=r*(.5+rnd()*.6);pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}slab(q,pts,'y',0,.35,rnd()<.5?14:15);
    for(let j=0;j<3;j++)box(q,(j-1)*r*.4,.3,0,.3,.35,r*1.2,13);if(rnd()<.4)box(q,0,.55,r*.3,r*.4,.2,.3,2,1);}
   else if(k<.55){const L=r*2.2;for(const s2 of[-1,1])box(q,s2*r*.25,0,0,.35,.35,L,13);for(let z=-L/2+.5;z<L/2;z+=r*.45)box(q,0,0,z,r*.5,.25,.25,14,0,(z*3)%2-1);box(q,0,0,L/2-.2,r*.6,.5,.5,2,1);}
@@ -3785,7 +3940,7 @@ function renderColony(dt){const t=TIME*.03,R=3300;let ox=0;
  drawMeshes([...ARKS,...STN,...(ZOOM?[DOCKED]:[]),...TRAFFIC.map(t=>t.m)]);
  if(ZOOM){const q=P2(DOCKED.pos),k=ZOOM.t/ZOOM.dur;if(q&&k<.9&&Math.sin(TIME*10)>-.3){const r=Math.max(4,14*(1-k))|0,c=4;      // you are here
    for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){line(q[0]+sx*r,q[1]+sy*r,q[0]+sx*(r-3),q[1]+sy*r,c);line(q[0]+sx*r,q[1]+sy*r,q[0]+sx*r,q[1]+sy*(r-3),c);}}
-  const f=(ZOOM.t-(ZOOM.dur-.55))/.55;if(f>0){for(let i=0;i<W*H;i++){const l=(f*5+BAY[(((i/W|0)&3)<<2)|(i&3)])|0;if(l>0)FB[i]=DK[Math.min(5,l)][FB[i]];}}}
+  const f=(ZOOM.t-(ZOOM.dur-.55))/.55;if(f>0){for(let i=0;i<W*H;i++){const l=(f*5+BAY[(((i/W|0)&3)<<2)|(i&3)])|0;if(l>0)FB[i]=DKX[Math.min(5,l)][FB[i]];}}}
 }
 function titleMenu(){return[...document.querySelectorAll('#tmenu .tm')];}
 function titleSel(i){const b=titleMenu();TSEL=(i+b.length)%b.length;b.forEach((x,k)=>x.classList.toggle('sel',k===TSEL));}
@@ -3815,6 +3970,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;
  if(MODE==='walk'&&e.code==='KeyF')cyFeed();
  if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
  if(e.code==='KeyV'&&MODE==='fly')toggleFlyView();
+ if(e.code==='KeyV'&&MODE==='eva'){EVAFP=!EVAFP;EVACAM.p=null;toast(EVAFP?'First person':'Third person',1);}
  if(e.code==='KeyF'&&MODE==='fly')standUp();
  if(e.code==='KeyT'&&MODE==='fly')cycleLock();
  if(MODE==='fly'&&!e.repeat&&(e.code==='KeyA'||e.code==='KeyD')){const now=performance.now(),k='f'+e.code;if(now-(TAPS[k]||0)<260){SHIP.evReq=e.code==='KeyA'?-1:1;TAPS[k]=0;}else TAPS[k]=now;}
@@ -3891,7 +4047,7 @@ function drawBigMap(){const L=CUR.kind==='inside'?null:CUR,c=$('bmc'),g=c.getCon
  $('bmfoot').innerHTML=f+'<br>M or Esc to close';}
 const LOOP={tram:[dt=>TRAM&&updTram(dt),renderTram],walk:[updWalk,renderWalk],fly:[updFly,renderFly],eva:[updEVA,renderEVA],cine:[updCine,renderCine]};
 let last=performance.now();
-function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);
+function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pollPad(dt);if(LAZY.length)warmModels(MODE==='title'?10:3);
  document.body.classList.toggle('cine',MODE==='walk'&&DT>.3);document.body.classList.toggle('alarm',MODE==='walk'&&CUR&&CUR.id==='wreck');
  document.body.classList.toggle('aiming',MODE==='walk'&&!TPV&&P.ads>.5);   // keep the interact prompt off the gun while aiming
  {const at=MODE==='walk'&&S&&S.armed?`<span class="${S.mag<=3?'lo':''}">${S.mag}</span><small> / ${S.res}${P.rel>0?' · RELOADING':S.mag===0&&S.res===0?' · EMPTY':''}</small>`:'';put('ammo',at,1);}
