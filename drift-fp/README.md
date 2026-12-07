@@ -8,7 +8,8 @@ open `index.html`.
 - **Title screen:** a slow orbit around the Concord, the fleet's hub ship: two great ring-tubes of city crossing at
   right angles like a gyroscope and meeting at the top and bottom, the glowing reactor Core in the middle with spokes
   out to both rings, and the Loading Bay hanging below on struts with its mouth lit green and a swarm of ships waiting
-  to go in. You can fly around it, and the rings, spokes and bay are solid. Arks and traffic drift past, and thousands of ship lights fill the
+  to go in. The rings turn slowly on their own axes, each carrying its spokes, and the reactor ring turns too.
+  You can fly around it, and the rings, spokes and bay are solid. Arks and traffic drift past, and thousands of ship lights fill the
   dark behind it. The menu in the bottom left offers New drifter, Quick start (a random drifter, no creator), Cockpit
   (free flight around the Concord), Spacewalk, The story and Controls.
 - **Opening zoom:** New drifter and Quick start dive the camera in on the Concord, down to the mouth of the Loading

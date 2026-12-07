@@ -2362,8 +2362,8 @@ function drawMeshes(ms){const polys=[];ZBUF.fill(0);
 // the reactor Core in the middle with spokes out to both rings, and the loading bay hanging below on struts,
 // its mouth lit and a swarm of ships waiting to go in
 const C_RING=150,C_TUBE=95,C_RB=900,C_BAY=[-680,-1150,300],C_BAYS=[520,200,400];
-const C_RINGS=[{b:{r:[1,0,0],u:[0,0,-1],f:[0,1,0]},c:4,ax:2},{b:{r:[0,0,1],u:[1,0,0],f:[0,1,0]},c:11,ax:0}];   // ring A stands in the x-y plane, ring B in the y-z plane
-const C_SPOKES=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+const C_RINGS=[{b:{r:[1,0,0],u:[0,0,-1],f:[0,1,0]},c:4,ax:2,n:[0,0,1],w:.022},{b:{r:[0,0,1],u:[1,0,0],f:[0,1,0]},c:11,ax:0,n:[1,0,0],w:-.017}];   // n: the axis each ring turns on, w: how fast   // ring A stands in the x-y plane, ring B in the y-z plane
+const C_SPOKES=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]],C_SPOKER=[0,0,1,1,-1,-1];   // which ring each spoke turns with (-1: fixed, it meets both)
 // a ring-tube: a torus in its own x-z plane, hull plates, lit window bands and a rib every eighth segment
 function ringQuads(Rb,r,lit){const q=[],N=72,n=8,P=(t,f,rr)=>[(Rb+rr*Math.cos(f))*Math.cos(t),rr*Math.sin(f),(Rb+rr*Math.cos(f))*Math.sin(t)],
   Nm=(t,f)=>[Math.cos(f)*Math.cos(t),Math.sin(f),Math.cos(f)*Math.sin(t)],quad=(t0,t1,f0,f1,rr,col,em)=>q.push({n:Nm((t0+t1)/2,(f0+f1)/2),v:[P(t0,f0,rr),P(t0,f1,rr),P(t1,f1,rr),P(t1,f0,rr)],col,em});
@@ -2414,11 +2414,16 @@ function arkQuads(L,col){const q=[];box(q,0,0,0,220,220,L,col);box(q,0,0,-L*.3,3
  for(let z=-L/2+60;z<L/2-40;z+=70)for(const y of[-60,0,60]){const c=(z/70+y)&1?4:11;box(q,110.3,y,z,.5,8,34,c,1,0,1);box(q,-110.3,y,z,.5,8,34,c,1,0,2);box(q,y,110.3,z,8,.5,34,4,1,0,4);box(q,y,-110.3,z,8,.5,34,3,1,0,8);}
  return q;}
 function debrisQuads(){const q=[];box(q,0,0,0,2+rnd()*3,.6,2+rnd()*3,rnd()<.5?14:15);return q;}
+// the rings turn slowly on their own axes, each spoke with its ring; the top and bottom crossings stay put
+const rotAx=(v,a,t)=>{const c=Math.cos(t),s=Math.sin(t),k=dot(a,v),x=cross(a,v);return[v[0]*c+x[0]*s+a[0]*k*(1-c),v[1]*c+x[1]*s+a[1]*k*(1-c),v[2]*c+x[2]*s+a[2]*k*(1-c)];};
+function spinStation(){for(const R of C_RINGS){const t=TIME*R.w;R.m.r=rotAx(R.b.r,R.n,t);R.m.u=rotAx(R.b.u,R.n,t);R.m.f=rotAx(R.b.f,R.n,t);}
+ C_SPOKES.forEach((S,i)=>{const R=C_RINGS[C_SPOKER[i]];if(!R)return;S.d=rotAx(S.d0,R.n,TIME*R.w);const b=basis(S.d,R.n);S.m.f=b.f;S.m.r=b.r;S.m.u=b.u;S.m.pos=mul(S.d,C_RING+20);});
+ const c=STN[0],t=TIME*.06;c.r=[Math.cos(t),Math.sin(t),0];c.u=[-Math.sin(t),Math.cos(t),0];}   // the reactor ring turns too
 // struts from the bay's roof up to the bottom of the rings
 const C_STRUTS=[[add(C_BAY,[180,100,-150]),[0,-C_RB+60,0]],[add(C_BAY,[-180,100,-150]),[-640,-Math.sqrt(C_RB*C_RB-640*640)+60,0]],[add(C_BAY,[180,100,150]),[0,-Math.sqrt(C_RB*C_RB-300*300)+60,300]]];
 seed=61;const STN=[mesh(coreQuads(),[0,0,0],null,5000,200),mesh(bayQuads(),C_BAY,null,12000,360),mesh(swarmQuads(),add(C_BAY,[0,0,C_BAYS[2]/2]),null,3000,800),
- ...C_RINGS.map(R=>mesh(ringQuads(C_RB,C_TUBE,R.c),[0,0,0],R.b,12000,C_RB+120)),
- ...C_SPOKES.map(d=>mesh(spokeQuads(C_RB-C_RING-40),mul(d,C_RING+20),basis(d,Math.abs(d[1])>.5?[1,0,0]:[0,1,0]),10000,C_RB/2)),
+ ...C_RINGS.map(R=>R.m=mesh(ringQuads(C_RB,C_TUBE,R.c),[0,0,0],R.b,12000,C_RB+120)),
+ ...C_SPOKES.map((d,i)=>C_SPOKES[i]={d0:d,d,m:mesh(spokeQuads(C_RB-C_RING-40),mul(d,C_RING+20),basis(d,Math.abs(d[1])>.5?[1,0,0]:[0,1,0]),10000,C_RB/2)}).map(o=>o.m),
  ...C_STRUTS.map(([a,b])=>mesh(strutQuads(len(sub(b,a))),a,basis(sub(b,a),[0,0,1]),12000,len(sub(b,a))/2+20))];
 // the hull is solid: push the skiff back out of whatever it flew into
 function stationHit(p){const out=(n,d)=>({n:norm(n),d});
@@ -2426,7 +2431,7 @@ function stationHit(p){const out=(n,d)=>({n:norm(n),d});
  const rr=Math.hypot(p[0],p[1]),dr=rr-C_RING;if(Math.hypot(dr,p[2])<34){const n=[p[0]/rr*dr,p[1]/rr*dr,p[2]];return out(n,34-Math.hypot(dr,p[2]));}
  if(rr<60&&Math.abs(p[2])<44)return out([p[0],p[1],0],60-rr);
  for(const R of C_RINGS){const q=p.slice();q[R.ax]=0;const l=len(q)||1,c=sub(p,mul(q,C_RB/l)),d=len(c);if(d<C_TUBE+4)return out(c,C_TUBE+4-d);}   // the two rings
- for(const d of C_SPOKES){const t=clamp(dot(p,d),C_RING,C_RB),c=sub(p,mul(d,t)),e=len(c);if(e<24)return out(c,24-e);}
+ for(const{d}of C_SPOKES){const t=clamp(dot(p,d),C_RING,C_RB),c=sub(p,mul(d,t)),e=len(c);if(e<24)return out(c,24-e);}
  return null;}
 const COURIER_POS=[240,80,900];
 const COURIER=mesh(courierQuads(),COURIER_POS,basis([.3,-.1,1],[.2,1,0]),900,40);
@@ -2774,7 +2779,7 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
  placeBubble();
  if(MODE!=='title'&&MODE!=='create'){updHud();qTick(dt);lifeTick(dt);placeMarker();}else $('qmark').style.display='none';
- drawMini();present();mdx=mdy=0;requestAnimationFrame(frame);}
+ spinStation();drawMini();present();mdx=mdy=0;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 // ===== touch controls =====
 if(TOUCH){document.body.classList.add('touch');$('tctl').style.display='block';$('kctl').style.display='none';}
