@@ -167,17 +167,32 @@ open `index.html`.
   bookie takes 20 cr on a fighter and pays 40; bouts you miss are still fought. Marshal Kade lets you fight on the sand
   yourself against one, two or three fighters, for 50, 120 or 250 cr. Go down and the marshals drag you off; go down
   anywhere else and you wake up in your skiff.
-- **Grafts:** on this ship nothing is wasted. When someone dies, the recyclers take the water and the **Ossuary Garden**
-  takes what still wants to live. Sable the graftwright grows hands, eyes, hearts and nerves back in green vats and
-  fits them into the living. There are seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 grafts.
+- **The Plain Oath and the Kindled:** the Earth died in the Kindling: machines that mended people, a little at a time,
+  until there were no people left. The founders swore the Plain Oath (*nothing that thinks, nothing in the body, burn
+  only what you must*). Posters, news, the radio and the holograms all repeat it, and people are afraid of tech in the body.
+  - *Starlight and the Burn:* the fleet coasts on starlight. Every third day it crosses a dark stretch between stars and
+    Reactor Control lights the fusion heart: **the Burn** (shown next to the clock).
+  - *The Kindled:* anyone with a graft is Kindled, like a vampire or a werewolf in an old story: hidden, feared, and
+    spaced through the airlock if caught. Ordinary people carry no grafts. Most new characters start Plain; the creator's
+    GRAFTS tab lets you start Kindled.
+- **Grafts:** behind **the Scratched Door** in the Loading Bay (no sign, just a flame scratched into the rust), Sable the
+  graftwright cuts what is still alive out of spaced Kindled bodies in the Breakers and grows it back in green vats.
+  Seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 grafts.
+  - *Hunger:* grafts burn lumen (the green bar), and it does not come back by itself. Lay a hand on a machine
+    (generator, console, vending box, kiosk, lantern, job board, the vats...) and let them drink: **F**, or **LT + right-stick
+    click** on a pad. The lights stutter. Each machine needs about four hours to recover. During the Burn your grafts
+    trickle current from the air, cost less, and get louder.
+  - *Whispers:* if people see a graft wake or see you drink, the **whispers** grow (yellow, then red). Guards count
+    double, and fewer people see you at night. At 100% you are exposed: factions turn on you and a **purge squad**
+    comes. Leave the area to lose them, or fight them, though they will remember your face. Whispers fade with time
+    and sleep.
   - *Donors and echoes:* almost every graft comes from a named person (a choir-keeper, a riveter, a midwife, a Syndicate
-    ghost...). Their echo speaks to you now and then, and people who knew them sometimes recognise their hands or eyes on you.
-  - *Tolerance:* your body only tolerates so many strangers (8 at first). A tolerance draught at the Garden raises it, up to 16.
-  - *Lumen:* active grafts burn lumen, the light in their veins (the green bar). It comes back while they rest.
-  - *Kinship:* the more you use a graft, the more it learns you: Stranger, Guest, Kin, Bonded. Closer grafts cost less
-    lumen, last longer and murmur less.
-  - *Murmur:* pushing your grafts hard raises the murmur (the thin orange bar). At 100% an echo surfaces: for a few
-    seconds the world doubles in amber, you drift, and your grafts will not answer. Sleeping in your bunk quiets them.
+    ghost...). Their echo speaks to you now and then. Someone who knew a donor may recognise their walk or grip on you,
+    which is dangerous.
+  - *Kinship and murmur:* the more you use a graft, the more it learns you: Stranger, Guest, Kin, Bonded (cheaper,
+    longer). Pushing grafts hard raises the murmur; at 100% an echo surfaces: the world doubles in amber, you drift, your
+    grafts go silent, and anyone watching sees a stranger look out of your face. Sleep quiets them.
+  - *Tolerance:* your body only tolerates so many strangers (8 at first; Sable's tolerance draught raises it to 16).
   - *The grafts:* Brain: Stillwater Seed (time thins), Archive Knot (+1 skill point, more lumen), Duelist's Knot (more
     damage, see enemy health). Eyes: Heartsight (see heartbeats through walls), Deepshift Eyes (see in the dark), Gunner's
     Eye (zoom, tight aim). Arms: Coral Fist (huge punch), Steady Sinew (no recoil, fast reloads), Eel Palms (shock
@@ -186,11 +201,10 @@ open `index.html`.
     Shellbark (+3 health), Scale Mesh (shots glance off), Ink Skin (turn invisible). Heart: Spare Heart (get up once a
     day), Mending Polyp (slow healing), Void Lung (more air, faster lumen).
   
-  Active grafts go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next four). The
-  **sparring floor** behind the vats sends holo-partners at you; grafts learn you twice as fast there and a win pays.
-  Pick a starter graft on the creator's GRAFTS tab, see your grafts, donors and kinship on the journal's GRAFTS page,
-  and cut frozen graft jars out of wrecks in the Breakers (Sable takes 100 cr off for one). Grafts show on your body as
-  pale bone and coral with green light in the seams, and plenty of people on the ship carry them too.
+  Active grafts go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next ones). The
+  **sparring floor** behind the vats sends holo-partners at you, out of sight; grafts learn you twice as fast there.
+  The journal's GRAFTS page shows your grafts, donors, kinship, murmur and whispers. Frozen Kindled bodies in the
+  Breakers sometimes still hold a graft (Sable takes 100 cr off for one).
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
