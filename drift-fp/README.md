@@ -338,7 +338,11 @@ touch, everything above them darker and flatter), colours muted a quarter of the
 and a fine moving film grain that leaves pure black alone (`MOOD = 0` turns it off).
 
 In a spacewalk, looking up or down stops just short of straight up or down, relative to the nearest big hull, so the suit's
-self-righting can never flip you over.
+self-righting can never flip you over. You leave the wreck facing the Vigil's maintenance lock, so holding forward takes you
+straight to it. Bumping a hull or a piece of wreckage stops you against it and lets you slide along, instead of throwing
+you back. The third-person camera slides in toward you rather than sitting inside wreckage. Controllers without the
+browser's standard layout (some Xbox pads on Linux or in Firefox) are read correctly, so a resting trigger no longer
+turns the view on its own, and the stick dead zone is a little wider for worn sticks.
 
 **The dot dither.** After the grade, every pixel is pulled toward the base 16-colour palette (plus half-steps and a
 blue-grey ramp) through a fixed 4x4 dot pattern, so gradients break into the checker dots of the older look while

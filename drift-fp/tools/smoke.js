@@ -84,6 +84,7 @@ const SHOTS = process.argv.includes("--shots");
     goEVA("pro");
     keys.KeyW = true;
   });
+  check("spacewalk starts facing the lock", await ev(() => dot(SUIT.f, norm(sub(VIGIL_HATCH(), SUIT.p))) > 0.99));
   await pg.waitForTimeout(800);
   check("spacewalk moves", await ev(() => len(SUIT.v) > 3));
   // looking hard up for a while must not turn you upside down

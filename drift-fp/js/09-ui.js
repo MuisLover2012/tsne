@@ -187,7 +187,7 @@ const PAD = {
 };
 const dz = v => {
   const a = Math.abs(v);
-  return a < 0.16 ? 0 : Math.sign(v) * Math.min(1, (a - 0.16) / 0.8);
+  return a < 0.2 ? 0 : Math.sign(v) * Math.min(1, (a - 0.2) / 0.76);
 };
 function rumble(ms, strong, weak) {
   try {
@@ -251,12 +251,15 @@ function pollPad(dt) {
   }
   PAD.pb = PAD.b;
   PAD.b = g.buttons.map(b => b.pressed || b.value > 0.5);
+  // a pad without the browser's standard layout (some Xbox pads on Linux or in Firefox) puts the triggers on axes 2 and 5
+  // and the right stick on 3 and 4; read that layout as it is, or a resting trigger turns you round and round
+  const odd = g.mapping !== "standard" && g.axes.length >= 6;
   PAD.lx = dz(g.axes[0] || 0);
   PAD.ly = dz(g.axes[1] || 0);
-  PAD.rx = dz(g.axes[2] || 0);
-  PAD.ry = dz(g.axes[3] || 0);
-  PAD.lt = g.buttons[6] ? g.buttons[6].value : 0;
-  PAD.rt = g.buttons[7] ? g.buttons[7].value : 0;
+  PAD.rx = dz(g.axes[odd ? 3 : 2] || 0);
+  PAD.ry = dz(g.axes[odd ? 4 : 3] || 0);
+  PAD.lt = odd ? (g.axes[2] + 1) / 2 : g.buttons[6] ? g.buttons[6].value : 0;
+  PAD.rt = odd ? (g.axes[5] + 1) / 2 : g.buttons[7] ? g.buttons[7].value : 0;
   const any = PAD.b.some(Boolean) || PAD.lx || PAD.ly || PAD.rx || PAD.ry;
   if (any) {
     PAD.last = TIME;

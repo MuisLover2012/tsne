@@ -118,8 +118,9 @@ function goEVA(at) {
     S.f.pro = Math.max(S.f.pro, 2);
     S.f.proAlarm = 0;
     S.o2 = S.o2max = S.o2max + 110;
+    // start just outside the breach, facing the maintenance lock you are heading for
     const st = add(WRECK_HATCH(), mul(norm(sub(VIGIL.pos, WRECK_HATCH())), 7));
-    SUIT = { p: st, v: [0, 0, 0], ...basis(sub(VIGIL.pos, st), VIGIL.u) };
+    SUIT = { p: st, v: [0, 0, 0], ...basis(sub(VIGIL_HATCH(), st), VIGIL.u) };
     CAM = SUIT;
     spawnSentries();
     toast(
@@ -374,6 +375,26 @@ function spinDebris(dt) {
     rollB(d.m, d.sp * dt * 0.3);
   }
 }
+// the third-person camera never sits inside or behind a piece of wreckage: it slides in along its line to you, in front
+// of the first piece in the way
+function camClear(from, to) {
+  const v = sub(to, from),
+    L = len(v);
+  if (L < 0.01) return to;
+  const d = mul(v, 1 / L);
+  let best = L;
+  for (const w of proDebris()) {
+    const rr = w.r * 1.3 + 0.6,
+      oc = sub(from, w.m.pos),
+      b = dot(oc, d),
+      c = dot(oc, oc) - rr * rr,
+      disc = b * b - c;
+    if (c < 0 || disc <= 0) continue;
+    const t = -b - Math.sqrt(disc);
+    if (t > 0 && t < best) best = t;
+  }
+  return best < L ? add(from, mul(d, Math.max(0.9, best - 0.3))) : to;
+}
 function evaUp() {
   return S.evaAt === "pro" ? VIGIL.u : S.evaAt === "yard" ? [0, 1, 0] : SKIFF.u;
 }
@@ -483,7 +504,7 @@ function updEVA(dt) {
       SUIT.p = add(SUIT.p, mul(h.n, h.d));
       const vn = dot(SUIT.v, h.n);
       if (vn < 0) {
-        SUIT.v = sub(SUIT.v, mul(h.n, vn * 1.3));
+        SUIT.v = sub(SUIT.v, mul(h.n, vn));
         snd("hit");
       }
     }
@@ -499,7 +520,7 @@ function updEVA(dt) {
       SUIT.p = add(SUIT.p, mul(ax, sg * pen[i]));
       const vn = dot(SUIT.v, ax);
       if (vn * sg < 0) {
-        SUIT.v = sub(SUIT.v, mul(ax, vn * 1.3));
+        SUIT.v = sub(SUIT.v, mul(ax, vn));
         snd("hit");
       }
     }
@@ -518,7 +539,7 @@ function updEVA(dt) {
         SUIT.p = add(d.m.pos, mul(n, rr));
         const vn = dot(SUIT.v, n);
         if (vn < 0) {
-          SUIT.v = sub(SUIT.v, mul(n, vn * 1.3));
+          SUIT.v = sub(SUIT.v, mul(n, vn));
           snd("hit");
         }
       }
@@ -627,12 +648,7 @@ function renderEVA() {
     const want = add(add(suit.p, mul(suit.f, -4.4)), add(mul(suit.u, 1.3), mul(suit.v, -0.06))),
       k = Math.min(1, FDT * 7);
     EVACAM.p = EVACAM.p && len(sub(EVACAM.p, want)) < 30 ? add(EVACAM.p, mul(sub(want, EVACAM.p), k)) : want;
-    if (S.evaAt === "pro")
-      for (const d of proDebris())
-        if (len(sub(EVACAM.p, d.m.pos)) < d.r * 1.6 + 1) {
-          EVACAM.p = add(suit.p, mul(sub(EVACAM.p, suit.p), 0.45));
-          break;
-        } // pull in close rather than sit inside the wreckage
+    if (S.evaAt === "pro") EVACAM.p = camClear(suit.p, EVACAM.p);
     EVACAM.u = EVACAM.u ? norm(add(EVACAM.u, mul(sub(suit.u, EVACAM.u), Math.min(1, FDT * 5)))) : suit.u;
     CAM = { p: EVACAM.p, ...basis(sub(add(add(suit.p, mul(suit.f, 9)), mul(suit.u, 0.7)), EVACAM.p), EVACAM.u) };
     EVACAM.cp = CAM.p;
