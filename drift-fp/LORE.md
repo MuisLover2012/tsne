@@ -221,6 +221,18 @@ The founding families left most of the Earth behind once. Their descendants are 
 
 ---
 
+## 13. The first story: the Sealed Tally
+
+- Before the Turning list becomes law, the **outer ships vote on it**. Their votes are sealed in one case, the
+  **Sealed Tally**, and flown in to the Council by a courier whose name is not on the manifest, only a seal number.
+- The route runs through **the Hollows**: a dark stretch of dead hulls the beam stopped feeding a hundred years ago.
+- **The Unchained** are Unvoted who broke their debt-bonds and turned pirate. Their captain, **Oda Vesk**, was born on a
+  debt-hull in the Warren and sold at nine. She knows every name on the Turning list is one of theirs. She takes the
+  Tally to sell it at **the Sump**, a dead tanker on Lantern Syndicate water: to whoever wants the list to stand, or
+  back to the Council.
+- The player survives in the broken cabin, takes Vesk's picket cutter, the **Red Tithe**, and brings the news to
+  **Commander Ines Halvard** of the Concord Guard. The hunt for Vesk and the Tally is the next part of the story.
+
 ## Secrets for the player to uncover
 
 These should be found in pieces through archive pages, old module memories, wreck logs and faction quests, never all at once:

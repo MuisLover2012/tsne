@@ -10,7 +10,7 @@ open `index.html`.
   out to both rings, and the Loading Bay hanging below on struts with its mouth lit green and a swarm of ships waiting
   to go in. The rings turn slowly on their own axes, each carrying its spokes, and the reactor ring turns too.
   You can fly around it, and the rings, spokes and bay are solid. Arks and traffic drift past, and thousands of ship lights fill the
-  dark behind it. The menu in the bottom left offers New drifter, Quick start (a random drifter, no creator), Cockpit
+  dark behind it. The menu in the bottom left offers New drifter, Quick start (a random drifter, no creator, skips the prologue), Cockpit
   (free flight around the Concord), Spacewalk, The story and Controls.
 - **Opening zoom:** New drifter and Quick start dive the camera in on the Concord, down to the mouth of the Loading
   Bay and your own skiff, then fade into its cabin. Click or press any key (A on a pad) to skip ahead.
@@ -135,8 +135,29 @@ open `index.html`.
   the lift and are gone until six; night workers go out in the evening; pensioners stay home. At night they sleep in
   their bunks. Bars fill up after dark, offices empty at six, and the streets are busiest at rush hour and nearly empty
   at night. Everyone can be talked to: where am I, rumours, what their day is like, and what their job offers.
-- **No story for now:** the old quests are gone so the city can come first. The journal's PLACES page fills up as you
-  discover the bay, the Core and the eight districts.
+- **Prologue: The Sealed Tally (the first mission).** New drifter → Begin plays it; Quick start skips it.
+  - *Cinematic system:* a new `cine` mode plays scripted shots in space: black bars slide in, title cards fade, subtitles
+    rise in (narration in italics, radio voices with a name), fades to black and white flashes, camera shake and a low
+    drone. Enter, Esc or Menu/B on a pad skips a scene.
+  - *The ambush (about a minute):* you are an unnamed courier flying Runner Seven through **the Hollows**, a dark stretch
+    of dead hulls on the long way in to the Concord. In your vault rides the **Sealed Tally**, the outer ships' votes on
+    the Turning. A dead hull lights up, three Unchained raiders swing out, a red hauler harpoons the vault, a cutting beam
+    cuts the runner in two and Oda Vesk tows your vault away. Your cabin tumbles off into the dark.
+  - *The wreck:* you wake on the deck with red alarm light pulsing, low health and 240 seconds of air. Find your sidearm
+    and the vacuum suit in the cabin lockers, patch up from the emergency kit, read the flight console, then step out
+    through the breach. Run out of air and you come round with one more breath.
+  - *The crossing:* a spacewalk to the picket cutter **Red Tithe**, which the pirates left behind to strip your wreck.
+    Cut into her airlock.
+  - *The Red Tithe:* a small hand-made ship (airlock, cargo hold, gangway, crew deck, bridge) with five Unchained
+    aboard. A chained bond-broker, Ilo Marr, tells you the Tally is going to the Sump; free him or leave him. Vesk's slate
+    on the bridge says why they did it: every name on the Turning list is one of theirs. Clear the crew and take the helm.
+  - *The run home:* a short cinematic as you pull away from your wreck, then you fly the Red Tithe eight kilometres to
+    the Concord. Vesk sends two raiders after you halfway. Dock in the Loading Bay to play the arrival scene (Guard
+    shuttles meet you), then report to Commander Ines Halvard. What you tell her and give her (the slate, Ilo Marr)
+    changes your standing with the Guard, the Unvoted and the Syndicate. The Courier Office lends you the old skiff, and
+    the city is open.
+  - The quest is **★ The Sealed Tally** in the journal, with a marker in the two ships and one-line objectives all
+    the way. The Hollows are a real place you can fly back to.
 - **Spine Line maglev:** one line from the Loading Bay up through the Core and out along both arms, with a stop in
   every district. The trains are sleek and wheelless, with a glowing underside, and hover over a lit guideway beam.
   Press E at a train to pick a stop; the ride takes ten minutes of ship time (E skips it).
