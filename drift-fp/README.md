@@ -1,8 +1,25 @@
 # The Long Drift: first-person prototype
 
 A quick test of *The Long Drift* in first person, in a chunky retro-3D pixel look with the same
-Sweetie-16 palette and dithering as the top-down version (`../drift`). It's a desktop-only, single file:
-open `index.html`.
+Sweetie-16 palette as the top-down version (`../drift`), now lit smoothly with glow, haze and floor sheen.
+Open `index.html`: it loads the stylesheet and the scripts below, in order, with no build step.
+
+## Code layout
+- `index.html`: the page (HUD, menus, title screen, creator, inventory, pause menu) and the script list.
+- `css/style.css`: all styling.
+- `js/`, loaded in this order. Each file is one part of the game; they share globals, so the order matters:
+  - `01-core.js`: the 320x180 buffer, the palette and its smooth shades, and the finishing pass (bloom, haze, lamp
+    glows and light cones, fog, floor reflections).
+  - `02-audio.js`: sound effects. `03-voxels.js`: the voxel builder (finer rounded models, level of detail), voxel
+    people and their drawing.
+  - `04-surfaces.js`: wall, floor and ceiling textures, the station map, props and lightmaps.
+  - `05-state.js`, `06-levels.js`, `07-buildings.js`: game state, the Concord's levels and districts, interiors.
+  - `08-city.js`: factions, day and night, street life, items, jobs and the Pit.
+  - `09-ui.js`: HUD helpers and the gamepad. `10-player.js`: your look and the creator.
+  - `11-cyber.js`: modules, the Kindled and the clinic. `12-story.js`: dialogue and quests.
+  - `13-walk.js`: walking, combat, stealth and the raycaster. `14-render3d.js`: the 3D mesh renderer and the fleet.
+  - `15-flight.js`, `16-inventory.js` (and the pause menu), `17-spacewalk.js`, `18-prologue.js`.
+  - `19-main.js`: the title backdrop, input, the main loop, maps and touch controls.
 
 ## What it shows
 - **Title screen:** a slow orbit around the Concord, the fleet's hub ship: two great ring-tubes of city crossing at
@@ -279,7 +296,10 @@ open `index.html`.
   - *Light:* shading is smooth instead of banded. Lamps glow in hazy air, with soft cones of light falling to the
     deck; far rooms fade into tinted air instead of black; screens, engines and muzzle flashes bloom. Models are
     built at twice the detail with rounded edges, and the hard black outline round people and props is now a faint
-    shadow.
+    shadow. Decks have a soft sheen that mirrors walls, lit panels and ceiling lamps, wetter or more polished in
+    patches and stronger at a glancing angle; the fine relief in every texture (bevels, grain, rivets) shows more.
+  - *Speed:* far-off people and props switch to a simpler model where the finer one would be under a pixel, models
+    are built faster and in spare time, and the 3D and post passes allocate almost nothing per frame.
   - *Surfaces:* wall, floor and ceiling textures are twice as detailed up close: crisp bevels on every seam, rivets,
     metal grain, scratches, worn specks, drips, and tread plate on deck floors. Far away they switch to the simpler
     version so they don't shimmer. Bright light no longer washes surfaces flat.
@@ -289,6 +309,11 @@ open `index.html`.
     cooling ribs, a white-hot throat and a shaped flame, and throws a stream of sparks when it burns. The little ships
     waiting at the bay and the debris are shaped too, not boxes.
   - Text sits on dark panels with an outline so it stays readable, and **[ / ]** turns the brightness down or up.
+## Pause and main menu
+**P** or **Esc** (or the **MENU** button in the top right) pauses the game, with **Resume** and **Main menu**. The
+main menu starts over from the title screen, since there are no saves yet. On a pad, press View in the inventory to
+pause; then A resumes and Y goes to the main menu.
+
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
