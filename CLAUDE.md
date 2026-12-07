@@ -34,11 +34,12 @@ The game is large. Never read whole files or the whole game. For each task:
 | 13b-stealth | stealth and melee: `stealthStat`, detection meters (`stealthTick`), `spotted`, noise, takedowns, head icons |
 | 14-render3d | 3D mesh renderer (`drawMeshes`, `fillPoly`, `polySpans`), ship meshes |
 | 15-flight | taking the helm, flying (`updFly`, `renderFly`), space combat, the cockpit, the Breakers |
-| 16-inventory | inventory and the pause menu (`togglePause`) |
+| 16-inventory | pack items (`packItems`), suit menu keys (`toggleInv`, `invTab`, `invStep`, `useInv`) and the pause menu (`togglePause`) |
 | 17-spacewalk | EVA (`updEVA`, first person `renderEVAfp`, sentries) |
 | 18-prologue | the prologue mission, cinematics, wreck and Vigil levels |
 | 19-main | title backdrop, keyboard and mouse input, main loop (`frame`), maps, touch, `start` (new game, test rooms) |
 | 20-save | save and load (`saveGame`, `loadGame`, autosave, Continue) |
+| 21-suit | the suit menu: radial wheel, the Equipment, Skills, Ship log and Map screens (`SUITS`, `renderSuit`), the 3D map hologram (`holoDraw`) |
 | `content/` | **data files**, loaded last: `places/*.js` (`addPlace`), `quests/*.js` (`addQuest`). Format in `content/README.md` |
 
 ## Rules that keep it manageable as it grows

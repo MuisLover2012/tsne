@@ -203,17 +203,13 @@ addEventListener("keydown", e => {
     if (e.code === "KeyE" || e.code === "Enter") useInv();
     if (e.code === "KeyA" || e.code === "ArrowLeft") invTab(-1);
     if (e.code === "KeyD" || e.code === "ArrowRight") invTab(1);
-    if (e.code === "KeyI" || e.code === "KeyJ" || e.code === "Tab" || e.code === "Escape") {
+    if (e.code === "KeyQ" || e.code === "KeyR") holoTurn(e.code === "KeyQ" ? -1 : 1);
+    if (e.code === "Equal" || e.code === "Minus") holoZoom(e.code === "Equal" ? -1 : 1);
+    const t = SUIT_KEYS[e.code];
+    if (t != null || e.code === "Escape") {
       e.preventDefault();
-      toggleInv(false);
-    }
-    keys[e.code] = false;
-    return;
-  }
-  if (MAPO) {
-    if (e.code === "KeyM" || e.code === "Escape") {
-      e.preventDefault();
-      toggleMap(false);
+      if (t == null || t === ITAB) toggleInv(false);
+      else invTab(t - ITAB);
     }
     keys[e.code] = false;
     return;
@@ -225,15 +221,9 @@ addEventListener("keydown", e => {
     return;
   }
 
-  if (e.code === "KeyM" && MODE === "walk" && !e.repeat) {
+  if (SUIT_KEYS[e.code] != null && (MODE === "walk" || MODE === "fly" || MODE === "eva") && !e.repeat) {
     e.preventDefault();
-    toggleMap(true);
-    keys[e.code] = false;
-    return;
-  }
-  if ((e.code === "KeyI" || e.code === "KeyJ" || e.code === "Tab") && (MODE === "walk" || MODE === "fly" || MODE === "eva")) {
-    e.preventDefault();
-    toggleInv(true, e.code === "KeyJ" ? 1 : 0);
+    toggleInv(true, SUIT_KEYS[e.code]);
     keys[e.code] = false;
     return;
   }
@@ -517,7 +507,7 @@ function jobHere() {
 }
 function drawMini() {
   const c = $("mini"),
-    show = MODE === "walk" && CUR && CUR.MAP && !onSkiff() && !MAPO;
+    show = MODE === "walk" && CUR && CUR.MAP && !onSkiff() && !INVO;
   c.style.display = show ? "block" : "none";
   document.body.classList.toggle("hasmini", show);
   if (!show) return;
@@ -623,114 +613,6 @@ function drawMini() {
   g.stroke();
   g.globalAlpha = 1;
 }
-let MAPO = false;
-function toggleMap(open = !MAPO) {
-  if (open && (MODE !== "walk" || DLG || INVO || !CUR || !CUR.MAP || CUR.nomap)) return;
-  MAPO = open;
-  $("bigmap").style.display = MAPO ? "flex" : "none";
-  if (MAPO) {
-    freeMouse();
-    drawBigMap();
-  }
-}
-function drawBigMap() {
-  const L = CUR.kind === "inside" ? null : CUR,
-    c = $("bmc"),
-    g = c.getContext("2d");
-  const Lm = L || CUR,
-    W = Lm.MW,
-    H = Lm.MH,
-    k = Math.max(2, Math.floor(Math.min((innerWidth * 0.92) / W, (innerHeight * 0.72) / H)));
-  c.width = W * k;
-  c.height = H * k;
-  g.imageSmoothingEnabled = false;
-  g.drawImage(mapBase(Lm), 0, 0, W * k, H * k);
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  if (L && L.kind === "arm" && L.stops) {
-    g.font = Math.max(10, (k * 2.4) | 0) + "px Silkscreen";
-    for (const id in L.stops) {
-      const Z = ZONEDEF[id];
-      if (!Z) continue;
-      const x = L.stops[id].x * k,
-        y = 33 * k,
-        w = g.measureText(Z.n.toUpperCase()).width + 12;
-      g.fillStyle = "#1a1c2cdd";
-      g.fillRect(x - w / 2, y - k * 1.8, w, k * 3.6);
-      g.fillStyle = "#f4f4f4";
-      g.fillText(Z.n.toUpperCase(), x, y);
-      g.font = Math.max(8, (k * 1.6) | 0) + "px Silkscreen";
-      if (k >= 4) {
-        g.fillStyle = "#94b0c2";
-        g.fillText((Z.tag || "").toString().slice(0, 30), x, y + k * 2.6);
-      }
-      g.font = Math.max(10, (k * 2.4) | 0) + "px Silkscreen";
-    }
-  }
-  const mk = Math.max(9, (k * 2.2) | 0);
-  g.font = mk + "px Silkscreen";
-  if (L)
-    for (const m of L._mm || (L._mm = mapMarks(L))) {
-      g.fillStyle = "#1a1c2c";
-      g.fillRect(m.x * k - mk * 0.6, m.y * k - mk * 0.6, mk * 1.2, mk * 1.2);
-      g.fillStyle = m.c;
-      g.fillText(m.s, m.x * k, m.y * k + 1);
-    }
-  const j = S.job;
-  if (j && j.lvl === CUR.id && L) {
-    const x = j.x * k,
-      y = j.y * k;
-    g.strokeStyle = "#ffcd75";
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(x, y, mk, 0, 7);
-    g.stroke();
-    g.fillStyle = "#ffcd75";
-    g.fillText(j.to, x, y - mk * 1.6);
-  }
-  const px = P.x * k,
-    py = P.y * k;
-  g.save();
-  g.translate(px, py);
-  g.rotate(P.a + PI / 2);
-  g.fillStyle = "#fff";
-  g.strokeStyle = "#1a1c2c";
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(0, -mk);
-  g.lineTo(mk * 0.7, mk * 0.8);
-  g.lineTo(0, mk * 0.4);
-  g.lineTo(-mk * 0.7, mk * 0.8);
-  g.closePath();
-  g.stroke();
-  g.fill();
-  g.restore();
-  const lvN =
-    { bay: "THE LOADING BAY", sun: "THE SUNWARD ARM", dark: "THE DARKWARD ARM", core: "THE CORE" }[CUR.id] ||
-    (CUR.n || "").toUpperCase();
-  $("bmhead").textContent = "THE CONCORD · " + lvN + (CUR.kind === "inside" && CUR.floor ? " · FLOOR " + CUR.floor : "");
-  let f =
-    '<span style="color:#73eff7">T</span> station &nbsp; <span style="color:#ffcd75">!</span> job board &nbsp; <span style="color:#ff6b6b">+</span> clinic &nbsp; <span style="color:#ef7d57">F</span> food &nbsp; <span style="color:#a7f070">$</span> scrap dealer &nbsp; <span style="color:#ffcd75">○</span> your delivery';
-  if (j) {
-    const there =
-      j.lvl === CUR.id
-        ? ""
-        : " It is in the " + (j.lvl === "sun" ? "Sunward" : "Darkward") + " Arm: take the Spine Line to " + j.zone + ".";
-    f +=
-      '<br><span style="color:#ffcd75">Delivery: ' +
-      j.what +
-      " to " +
-      j.to +
-      ", " +
-      j.zone +
-      ". " +
-      j.pay +
-      " cr." +
-      there +
-      "</span>";
-  }
-  $("bmfoot").innerHTML = f + "<br>M or Esc to close";
-}
 const LOOP = {
   tram: [dt => TRAM && updTram(dt), renderTram],
   walk: [updWalk, renderWalk],
@@ -762,7 +644,7 @@ function frame(t) {
   }
   const h = $("hit");
   if (+h.style.opacity > 0) h.style.opacity = Math.max(0, +h.style.opacity - dt * 1.5);
-  const live = !DLG && !INVO && !MAPO && !PAUSEO && $("end").style.display !== "flex";
+  const live = !DLG && !INVO && !PAUSEO && $("end").style.display !== "flex";
   if (MODE === "title") renderColony(dt);
   else if (MODE === "create") renderWalk();
   else {
@@ -1063,14 +945,7 @@ document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement || TOUCH) return;
   setTimeout(() => {
     const busy =
-      PAUSEO ||
-      INVO ||
-      DLG ||
-      MAPO ||
-      MODE === "title" ||
-      MODE === "create" ||
-      MODE === "cine" ||
-      $("end").style.display === "flex";
+      PAUSEO || INVO || DLG || MODE === "title" || MODE === "create" || MODE === "cine" || $("end").style.display === "flex";
     if (!busy && !document.pointerLockElement) togglePause(true);
   }, 60);
 });

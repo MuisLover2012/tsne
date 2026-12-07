@@ -1,49 +1,14 @@
-// ===== inventory: what you carry, opened with I / Tab or Menu on a pad; the game waits while it's open =====
+// ===== inventory data and controls: what you carry, and the keys of the suit menu (drawn by 21-suit.js) =====
 let INVO = false,
   ISEL = 0,
   ITAB = 0;
-const ITABS = ["PACK", "QUESTS", "PLACES", "FACTIONS", "SKILLS", "MODULES"];
-function skillItems() {
-  const L = [
-    {
-      n: "Skill points",
-      q: spFree() + " free of " + spTotal(),
-      d: "Five specialist trees. Each skill needs the one before it in its tree. You get a new point every morning.",
-    },
-  ];
-  for (const T of SKTREES)
-    for (const k of T.k) {
-      const own = has(k.id),
-        can = !own && (!k.prev || has(k.prev)) && spFree() >= k.c;
-      L.push({
-        n: T.n + " · " + k.n,
-        q: own ? "taken" : k.c + " pt" + (k.c > 1 ? "s" : ""),
-        d:
-          k.d +
-          (own
-            ? ""
-            : k.prev && !has(k.prev)
-              ? " Needs " + SKN[k.prev].n + " first."
-              : spFree() < k.c
-                ? " Not enough points yet."
-                : ""),
-        use: can ? "Take" : null,
-        fn: () => {
-          if (skillTake(k.id, false)) {
-            snd("blip");
-            toast("<b>" + k.n + "</b><br><small>" + k.d + "</small>", 3);
-          }
-        },
-      });
-    }
-  return L;
-}
+const ITABS = ["EQUIPMENT", "SKILLS", "SHIP LOG", "MAP"];
+// the selectable things on the open screen of the suit menu
 function invItems() {
-  if (ITAB === 5) return cyItems();
-  if (ITAB === 4) return skillItems();
-  if (ITAB === 1) return questItems();
-  if (ITAB === 2) return placeItems();
-  if (ITAB === 3) return factionItems();
+  return SUITS[ITAB].items();
+}
+// everything in your pack: the gun, meds, credits and key items
+function packItems() {
   const f = S.f,
     L = [];
   L.push({
@@ -147,32 +112,8 @@ function invItems() {
   return L;
 }
 function renderInv() {
-  const L = invItems();
-  ISEL = clamp(ISEL, 0, L.length - 1);
-  const tb = $("invTabs");
-  tb.innerHTML = ITABS.map((t, i) => `<span class="${i === ITAB ? "on" : ""}" data-i="${i}">${t}</span>`).join("");
-  tb.querySelectorAll("span").forEach(e => (e.onclick = () => invTab(+e.dataset.i - ITAB)));
-  put("invWho", `${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()} · HEALTH ${S.hp} / ${S.maxHp}`);
-  const el = $("invList");
-  el.innerHTML = "";
-  L.forEach((it, i) => {
-    const d = document.createElement("div");
-    d.className = "it" + (i === ISEL ? " sel" : "");
-    d.innerHTML = `<span>${it.n}${it.use ? " <b>· " + it.use + "</b>" : ""}</span><small>${it.q}</small>`;
-    d.onmouseenter = () => {
-      ISEL = i;
-      renderInv();
-    };
-    d.onclick = () => {
-      ISEL = i;
-      useInv();
-    };
-    el.appendChild(d);
-  });
-  $("invDesc").textContent = L[ISEL].d;
-  $("invHint").textContent = padOn()
-    ? "D-pad choose · A use · LB/RB page · B or Menu close"
-    : "W/S choose · A/D page · E or Enter use · I, J, Tab or Esc close";
+  ISEL = clamp(ISEL, 0, invItems().length - 1);
+  renderSuit();
 }
 function invTab(d) {
   ITAB = (ITAB + d + ITABS.length) % ITABS.length;
@@ -192,7 +133,6 @@ let PAUSEO = false;
 function togglePause(open = !PAUSEO) {
   if (open && (MODE === "title" || MODE === "create")) return;
   if (open && INVO) toggleInv(false);
-  if (open && MAPO) toggleMap(false);
   PAUSEO = open;
   $("pause").style.display = open ? "flex" : "none";
   if (open) {
@@ -211,10 +151,12 @@ function toggleInv(open = !INVO, tab) {
   if (open && (MODE === "title" || MODE === "create" || DLG)) return;
   INVO = open;
   $("inv").style.display = INVO ? "flex" : "none";
+  document.body.classList.toggle("menuopen", INVO);
   if (INVO) {
     freeMouse();
     ISEL = 0;
     renderInv();
+    suitStart();
     snd("blip");
   }
 }

@@ -167,8 +167,7 @@ function updHud() {
 }
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
-$("mini").addEventListener("click", () => toggleMap(true));
-$("bigmap").addEventListener("click", () => toggleMap(false));
+$("mini").addEventListener("click", () => toggleInv(true, 3));
 const PAD = {
   on: false,
   lx: 0,
@@ -265,12 +264,8 @@ function pollPad(dt) {
       PAD.on = true;
     }
   }
-  if (MAPO) {
-    if (pressed(1) || pressed(12) || pressed(9) || pressed(0)) toggleMap(false);
-    return;
-  }
-  if (MODE === "walk" && !DLG && !INVO && pressed(12)) {
-    toggleMap(true);
+  if (MODE === "walk" && !DLG && !INVO && !PAUSEO && pressed(12)) {
+    toggleInv(true, 3);
     return;
   }
   const mode = PAUSEO ? "pause" : DLG ? "dlg" : INVO ? "inv" : $("end").style.display === "flex" ? "end" : MODE;

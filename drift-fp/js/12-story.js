@@ -600,43 +600,6 @@ function nextTrack() {
   return q ? q.id : null;
 }
 // the journal pages of the inventory: quests and places
-function questItems() {
-  const L = [];
-  const on = [],
-    done = [];
-  for (const q of QUESTS) {
-    const s = qState(q);
-    if (s.s === "on") on.push([q, s]);
-    else if (s.s === "done") done.push([q, s]);
-  }
-  for (const [q, s] of on)
-    L.push({
-      n: (q.main ? "★ " : "") + q.n,
-      q: S.track === q.id ? "tracked" : "",
-      d:
-        q.d +
-        "\n\n" +
-        q.steps
-          .map((st, i) => (i < s.i ? "✓ " : i === s.i ? "▸ " : "· ") + st.t)
-          .filter((x, i) => i <= s.i)
-          .join("\n") +
-        "\n\nFrom: " +
-        q.giver,
-      use: S.track === q.id ? null : "Track",
-      fn: () => {
-        S.track = q.id;
-      },
-    });
-  for (const [q, s] of done)
-    L.push({ n: "✓ " + q.n, q: "done", d: q.d + "\n\nOutcome: " + (s.o || "done") + "\nFrom: " + q.giver });
-  if (!L.length)
-    L.push({
-      n: "No quests yet",
-      q: "",
-      d: "There is no story yet. Explore the Concord: the bay, the Core, both arms and their towers.",
-    });
-  return L;
-}
 function placeItems() {
   return Object.entries(PLACES).map(([k, p]) =>
     S.seen[k] ? { n: p.n, q: "visited", d: p.d } : { n: "???", q: "", d: "Somewhere you haven't been yet." },

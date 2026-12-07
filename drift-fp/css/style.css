@@ -182,34 +182,6 @@ body.touch #bark {
   cursor: pointer;
   z-index: 3;
 }
-#bigmap {
-  position: fixed;
-  inset: 0;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: #0b0c14ee;
-  z-index: 20;
-  font-family: Silkscreen;
-}
-#bmc {
-  image-rendering: pixelated;
-  border: 2px solid #333c57;
-}
-#bmhead {
-  color: var(--y);
-  font-size: 15px;
-  letter-spacing: 2px;
-  margin-bottom: 10px;
-}
-#bmfoot {
-  color: var(--s);
-  font-size: 11px;
-  margin-top: 10px;
-  text-align: center;
-  line-height: 1.7;
-}
 body.touch #mini {
   width: 96px;
   height: 96px;
@@ -510,43 +482,600 @@ body.film #cyhud {
   text-shadow: 2px 2px 0 #1a1c2c;
   display: none;
 }
+/* the suit menu: a radial wheel and one screen, tilted a little in 3D, in chunky pixel blocks */
 #inv {
   inset: 0;
   display: none;
   align-items: center;
   justify-content: center;
-  background: #1a1c2c88;
+  background: conic-gradient(#0000 25%, #05060c66 0 50%, #0000 0 75%, #05060c66 0) 0 0 / 4px 4px, #0b0c14b8;
+  perspective: 1800px;
+  z-index: 30;
 }
-.invbox {
-  position: relative;
-  padding: 20px 24px;
-  width: min(92vw, 520px);
-  max-height: 92vh;
-  overflow: auto;
+body.menuopen #hud,
+body.menuopen #ammo,
+body.menuopen #cyber,
+body.menuopen #obj,
+body.menuopen #prompt,
+body.menuopen #stealth,
+body.menuopen #mini,
+body.menuopen #comp,
+body.menuopen #qnote {
+  visibility: hidden;
 }
-.it {
+#suit {
+  --a: #ef7d57;
+  --d: #b13e53;
+  --bg: #211722;
+  width: min(96vw, 1180px);
+  height: min(94vh, 700px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform-style: preserve-3d;
+  transition: transform 0.15s steps(3);
+  font-family: "Pixelify Sans", monospace;
+  color: var(--w);
+}
+#suit small,
+#suit kbd {
+  font-family: Silkscreen;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--s);
+}
+#sHead {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  padding: 6px 10px;
-  margin: 3px 0;
-  border: 2px solid transparent;
+  align-items: flex-end;
+  gap: 20px;
+}
+#sHead > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#sHead > div > b {
   font-family: Silkscreen;
-  font-size: 12px;
+  font-size: 20px;
+  font-weight: 400;
+  text-shadow: 3px 3px 0 #000;
+}
+.meters {
+  display: flex;
+  gap: 22px;
+  align-items: flex-end;
+}
+.meters > span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.meters b {
+  font-family: Silkscreen;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--a);
+}
+.blk {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 2px solid #f4f4f4;
+  background: #05060c;
+  box-shadow: 3px 3px 0 #000;
+}
+.blk i {
+  width: 8px;
+  height: 10px;
+}
+#sBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  transform-style: preserve-3d;
+}
+#sWheel {
+  position: relative;
+  width: 336px;
+  height: 336px;
+  flex: none;
+  transform: rotateY(14deg) rotateX(6deg);
+  transform-style: preserve-3d;
+}
+#sRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.sw {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0;
+  border: 3px solid var(--w);
+  background: #1a1c2c;
   color: var(--w);
+  font-family: Silkscreen;
+  font-size: 8px;
+  cursor: pointer;
+  transform: translateZ(28px);
+  box-shadow: 0 6px 0 #05060c, 7px 12px 0 #0009;
+  transition: transform 0.1s steps(2);
+}
+.sw:hover {
+  transform: translateZ(28px) translateY(-2px);
+}
+.sw.on {
+  background: var(--a);
+  color: #1a1c2c;
+  box-shadow: 0 6px 0 var(--d), 7px 12px 0 #0009;
+}
+#sHub {
+  position: absolute;
+  left: 98px;
+  top: 118px;
+  width: 140px;
+  height: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  transform: translateZ(14px);
+}
+#sHubL {
+  font-family: Silkscreen;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--a);
+}
+#sHubH {
+  font-size: 14px;
+  color: var(--s);
+}
+#sScr {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  overflow: hidden;
+  border: 4px solid var(--a);
+  background: var(--bg);
+  transform: rotateY(-3deg);
+  transform-origin: left center;
+  box-shadow: inset 4px 4px 0 #ffffff14, inset -4px -4px 0 #0007, 10px 10px 0 var(--d), 18px 18px 0 #000a;
+}
+#sScr::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, #0000 0 2px, #00000026 2px 4px);
+}
+.sTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.sTop h2 {
+  margin: 0;
+  font-family: Silkscreen;
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--a);
+  text-shadow: 3px 3px 0 #000;
+}
+.sTop span {
+  font-size: 16px;
+  color: var(--s);
+}
+.sRow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+}
+#suit .bx {
+  border: 3px solid var(--d);
+  background-color: #0b0c14;
+  box-shadow: inset 3px 3px 0 #ffffff0d, 5px 5px 0 #000;
+}
+#suit button {
+  font-family: inherit;
+  color: inherit;
   cursor: pointer;
 }
-.it small {
-  color: var(--s);
-  font-size: 11px;
+.col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-.it b {
-  color: var(--y);
+.det {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  overflow: auto;
+}
+.det small {
+  color: var(--a) !important;
+}
+.det b {
+  font-size: 24px;
+  line-height: 1;
   font-weight: 400;
 }
-.it.sel {
-  border-color: var(--y);
-  background: #333c5799;
+.det em {
+  font-style: normal;
+  font-family: Silkscreen;
+  font-size: 11px;
+  color: var(--a);
+}
+.det p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  color: #cbd6e2;
+  white-space: pre-line;
+}
+.grow {
+  flex: 1;
+}
+#suit .use {
+  height: 44px;
+  border: 3px solid var(--w);
+  background: var(--a);
+  color: #1a1c2c;
+  font-family: Silkscreen;
+  font-size: 12px;
+  box-shadow: 0 5px 0 var(--d), 6px 9px 0 #000;
+}
+#suit .use:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--d);
+}
+#suit .use kbd {
+  color: #1a1c2c;
+  border: 2px solid #1a1c2c;
+  padding: 0 4px;
+  margin-left: 6px;
+}
+.cost {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 15px;
+}
+.cost b {
+  text-align: right;
+  font-size: 15px !important;
+  color: var(--a);
+}
+/* a raised block you can pick: the keycap look shared by tiles, chips, nodes and cards */
+.tile,
+.chip,
+.node,
+.qcard,
+.mini {
+  border: 3px solid #333c57;
+  background: #1a1c2c;
+  box-shadow: 0 4px 0 #05060c, 4px 7px 0 #0008;
+  text-align: left;
+  transition: transform 0.08s steps(2);
+}
+#suit .sel {
+  border-color: var(--a);
+  background: #262b44;
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 var(--d), 5px 11px 0 #0009;
+}
+/* equipment */
+#suit .rack {
+  position: relative;
+  width: 264px;
+  flex: none;
+  background-color: #141626;
+  background-image: radial-gradient(#2a3150 2px, transparent 2px);
+  background-size: 18px 18px;
+}
+.doll {
+  position: absolute;
+  left: 78px;
+  top: 34px;
+  filter: drop-shadow(3px 2px 0 #29366f) drop-shadow(3px 3px 0 #05060c);
+}
+.chip {
+  position: absolute;
+  width: 88px;
+  min-height: 42px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1;
+}
+.chip.off span {
+  color: #566c86;
+}
+.chip small {
+  font-size: 8px !important;
+}
+.chip.tol {
+  left: 70px;
+  bottom: 10px;
+  width: 118px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  max-height: 46%;
+  overflow: auto;
+  padding: 2px 8px 10px 2px;
+}
+.tile {
+  min-height: 52px;
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  font-size: 15px;
+}
+.tile small {
+  font-size: 9px !important;
+}
+/* skills */
+#suit .board {
+  flex: none;
+  width: 560px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  padding: 12px;
+  background-color: #0c1a16;
+  background-image: linear-gradient(#143024 2px, transparent 2px), linear-gradient(90deg, #143024 2px, transparent 2px);
+  background-size: 28px 28px;
+  overflow: auto;
+}
+.tree {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.tree > small {
+  color: var(--t) !important;
+  text-align: center;
+  margin-bottom: 10px;
+  font-size: 9px !important;
+}
+.node {
+  min-height: 70px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.05;
+}
+.node small {
+  font-size: 8px !important;
+}
+.node.own {
+  background: var(--t);
+  border-color: var(--t);
+  color: #1a1c2c;
+}
+.node.own.sel {
+  background: var(--t);
+  border-color: var(--w);
+}
+.node.own small {
+  color: #1a1c2c;
+}
+.node.can {
+  border-color: var(--t);
+}
+.node.lock {
+  border-style: dashed;
+  color: #566c86;
+}
+.trace {
+  width: 6px;
+  height: 18px;
+  margin: 0 auto;
+  background: #1e3a2e;
+}
+.trace.lit {
+  background: var(--t);
+}
+/* ship log */
+.qlist {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 2px 10px 10px 2px;
+}
+.qlist .sec {
+  color: var(--a) !important;
+  margin-top: 6px;
+}
+.qcard {
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+}
+.qcard small {
+  font-size: 8px !important;
+}
+.qcard.fac {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+.qcard .blk {
+  box-shadow: none;
+  border-width: 1px;
+}
+.qcard .blk i {
+  width: 5px;
+  height: 8px;
+}
+#suit .pad {
+  background-image: repeating-linear-gradient(0deg, #ffcd750a 0 2px, transparent 2px 4px);
+}
+.pad ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+.pad li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border: 2px solid var(--a);
+}
+.pad li.ok {
+  color: #566c86;
+}
+.pad li.ok::before {
+  background: var(--a);
+}
+.pad li.now {
+  color: var(--w);
+}
+/* map */
+#suit .stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #070a1c;
+  background-image: radial-gradient(#16224a 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.holo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  cursor: grab;
+}
+.hctl {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hctl button {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--a);
+  background: #05060c;
+  color: var(--a) !important;
+  font-family: Silkscreen;
+  box-shadow: 3px 3px 0 #000;
+}
+.legend {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  font-family: Silkscreen;
+  font-size: 9px;
+}
+.legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+}
+.mcard {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 250px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mcard b {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--a);
+}
+.mcard em {
+  font-style: normal;
+  font-family: Silkscreen;
+  font-size: 10px;
+  color: var(--w);
+}
+.mcard p {
+  margin: 0;
+  font-size: 14px;
+  color: #cbd6e2;
+}
+.hpick {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.mini {
+  flex: 1;
+  height: 30px;
+  font-family: Silkscreen;
+  font-size: 9px;
+  text-align: center;
+}
+#invHint {
+  margin: 0;
+  text-align: center;
+  font-family: Silkscreen;
+  font-size: 10px;
+  color: #566c86;
 }
 #end {
   inset: 0;

@@ -204,7 +204,7 @@ Open `index.html`: it loads the stylesheet and the scripts below, in order, with
 - **Courier work:** the job boards in the bay and the Core work again once the arms have buildings to deliver to.
 - **Maps:** a round minimap in the corner turns with you and shows stations, job boards, clinics, food courts, guards
   nearby and your delivery (an arrow at the rim when it is off the map). Press M (or the d-pad up, or click the
-  minimap) for the full map of the arm, with district names, every service, you, and your delivery.
+  minimap) for the Map screen of the suit menu: a 3D hologram of the deck around you (see The suit menu).
 - **Ring Line tram:** a tram platform north of the council chamber, and one in every district. Press E at the tram to
   pick a stop; the ride shows the shaft sliding past (E skips it) and takes 15 minutes of ship time.
 - **Crowds:** over a hundred people per arm walk the avenue and the streets and chat as you pass, plus the dock workers
@@ -353,7 +353,22 @@ The screen is kept clear:
 - **Top left:** a small round minimap that turns with you.
 - **Bottom left:** the health bar (a shield bar when flying, health and air on a spacewalk).
 - **Bottom right:** shots left in your gun.
-- Med patches and credits are in the inventory (Tab). The controls list is on the title screen under Controls.
+- Med patches and credits are at the top of the suit menu (Tab). The controls list is on the title screen under Controls.
+
+## The suit menu
+**Tab** or **I** opens the suit menu, and the game waits while it is open. A pixel wheel on the left picks one of four
+screens; its lit arc swings to the one you chose. Each screen has its own colour, and the menu tilts a little toward
+your mouse.
+- **Equipment (Tab, I):** your pack as tiles, and your seven module slots pinned around a figure of you on a pegboard.
+- **Skills (K):** the five trees side by side on a circuit board, each skill wired to the one before it. E takes one.
+- **Ship log (J):** active and finished quests, your standing with each faction, and the places you have found. A
+  quest opens on a datapad with its objectives; E tracks it on the compass.
+- **Map (M, or click the minimap):** a 3D hologram of the deck around you on a round projector table. It turns slowly
+  by itself; Q/R or the arrow buttons turn it, drag to turn and tilt, scroll or +/- to zoom. W/S steps through you,
+  your goal and the landmarks, and the hologram glides to each one.
+
+Press a screen's key again, or Esc, to close. On a pad: LB/RB change screen, d-pad chooses, A uses, B closes, and
+d-pad up opens the map while walking.
 
 ## Saving
 The game saves itself a moment after you arrive somewhere new, on foot. You can also save from the pause menu

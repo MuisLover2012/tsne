@@ -1484,7 +1484,7 @@ let CROWDKEY = "",
   GONE = false;
 function lifeTick(dt) {
   if (S.clock == null) S.clock = 480;
-  if (!DLG && !INVO && !MAPO && MODE !== "end") S.clock += dt;
+  if (!DLG && !INVO && MODE !== "end") S.clock += dt;
   DARK =
     (CUR && CUR.outdoor && MODE === "walk" ? nightAmt() * (CUR.kind === "arm" ? 1.05 : 0.6) - 0.18 : 0) -
     (cyOn("lowlight") ? 0.3 : 0) -

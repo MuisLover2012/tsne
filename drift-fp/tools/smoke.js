@@ -124,6 +124,24 @@ const SHOTS = process.argv.includes("--shots");
     "test rooms start",
     await ev(() => CUR.id === "testrooms" && ENEMIES.length === 1 && !HOSTILE && S.armed && saveGame(true) === false),
   );
+  // the suit menu: Tab opens it, M jumps to the map hologram, Esc closes it
+  await pg.keyboard.press("Tab");
+  await pg.waitForTimeout(150);
+  check("suit menu opens on equipment", await ev(() => INVO && ITAB === 0 && !!document.querySelector("#sScr .rack")));
+  await pg.keyboard.press("KeyM");
+  await pg.waitForTimeout(400);
+  check(
+    "map hologram draws",
+    await ev(() => {
+      const d = HOLO.c.getContext("2d").getImageData(0, 0, HOLO.c.width, HOLO.c.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) n += d[i] > 0;
+      return ITAB === 3 && n > 5000;
+    }),
+  );
+  await pg.keyboard.press("Escape");
+  await pg.waitForTimeout(100);
+  check("suit menu closes", await ev(() => !INVO));
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();
