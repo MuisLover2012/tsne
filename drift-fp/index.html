@@ -2526,7 +2526,7 @@ let SHIP={p:[0,0,0],v:[0,0,0],cd:0,bank:0,yr:0},CHASE={p:[0,0,0],r:[1,0,0],u:[0,
 const DOCK_PT=add(C_BAY,[0,0,C_BAYS[2]/2+40]);
 // ===== the Breakers: a ship graveyard out past the Concord. Ships the fleet gave up on drift here, and crews from every
 // part of the fleet come out in tugs to cut them up. A broken ring, a gutted hull, a ship snapped in two, and the junk between =====
-const YARD=[-3000,-500,2600],YB=basis(norm(YARD)),YD=v=>add(add(mul(YB.r,v[0]),mul(YB.u,v[1])),mul(YB.f,v[2])),YW=v=>add(YARD,YD(v));
+const YS=3,YARD=[-5600,-900,5200],YB=basis(norm(YARD)),YD=v=>add(add(mul(YB.r,v[0]),mul(YB.u,v[1])),mul(YB.f,v[2])),YW=v=>add(YARD,YD(v));
 const invW=(m,w)=>{const d=sub(w,m.pos);return[dot(d,m.r),dot(d,m.u),dot(d,m.f)];};
 // a hull stripped down to its ribs: square frames every 40 m, plates missing, decks open to space; brk: which end snapped off (1: +z, -1: -z, 2: both)
 function hullQuads(L,X,Y,strip,brk,paint){const q=[],SG=40,n=Math.max(2,Math.round(L/SG)),z0=-n*SG/2;
@@ -2565,9 +2565,9 @@ function tenderQuads(){const q=[];box(q,0,0,0,70,22,110,13);box(q,0,14,-20,40,8,
 function bargeQuads(){const q=[];box(q,0,0,0,16,6,56,14);box(q,0,5,22,8,4,8,13);box(q,0,7.2,22,6,.4,4,10,1,0,4);
  for(const[x,z,s]of[[-3,-10,11],[4,4,9],[-2,12,8]])box(q,x,3+s/2,z,s,s*.8,s*1.2,rnd()<.5?1:14);   // cut hull chunks, chained down
  for(const s of[-1,1])box(q,s*5,0,-28.6,3,3,.5,3,1,0,32);box(q,8.2,0,0,.4,2,8,4,1,0,1);box(q,-8.2,0,0,.4,2,8,4,1,0,2);return q;}
-function junkQuads(){const q=[],cl=[[-430,420,-60,180,200],[0,-620,0,240,90],[60,120,40,500,260],[-200,-260,0,500,350]];
- for(const[cx,cy,cz,sx,sy]of cl)for(let i=0;i<70;i++){const s=1.5+Math.pow(rnd(),2.5)*16;
-  box(q,cx+(rnd()-.5)*sx*2,cy+(rnd()-.5)*sy*2,cz+(rnd()-.5)*260,s,s*(.2+rnd()*.8),s*(.5+rnd()),rnd()<.15?1:rnd()<.5?14:15,0,rnd()*3);}
+function junkQuads(){const q=[],cl=[[-430,420,-60,180,200],[0,-620,0,240,90],[60,120,40,500,260],[-200,-260,0,500,350],[650,400,-100,200,260],[-750,-100,50,150,300]];
+ for(const[cx,cy,cz,sx,sy]of cl)for(let i=0;i<90;i++){const s=(1.5+Math.pow(rnd(),2.5)*16)*2;
+  box(q,(cx+(rnd()-.5)*sx*2)*YS,(cy+(rnd()-.5)*sy*2)*YS,(cz+(rnd()-.5)*260)*YS,s,s*(.2+rnd()*.8),s*(.5+rnd()),rnd()<.15?1:rnd()<.5?14:15,0,rnd()*3);}
  return q;}
 const yb=(f,u)=>{const b=basis(YD(f),YD(u));return b;};
 seed=211;
@@ -2578,12 +2578,14 @@ const Y_PIECES=[   // [name, kind, centre (yard space), forward, up, size...]
  {n:'halfB',c:[450,-660,-40],f:[1,.12,-.18],u:[.35,1,0],L:400,X:130,Y:110,strip:.32,brk:-1,paint:8},
  {n:'frag1',c:[-370,-200,120],f:[.6,.5,.3],u:[0,1,0],L:120,X:54,Y:44,strip:.4,brk:2,paint:1,tumble:.05},
  {n:'frag2',c:[390,-330,-70],f:[-.5,.8,.2],u:[1,0,0],L:100,X:46,Y:40,strip:.4,brk:2,paint:1,tumble:-.04}];
+const scaleQ=(q,k)=>{for(const o of q)o.v=o.v.map(v=>mul(v,k));return q;};
 for(const p of Y_PIECES){const b=yb(p.f,p.u);
- p.m=p.Rb?mesh(arcQuads(p.Rb,p.r,p.a0,p.a1),YW(p.c),b,7000,p.Rb+p.r+20):mesh(hullQuads(p.L,p.X,p.Y,p.strip,p.brk,p.paint),YW(p.c),b,7000,p.L/2+80);
+ p.m=p.Rb?mesh(scaleQ(arcQuads(p.Rb,p.r,p.a0,p.a1),YS),YW(mul(p.c,YS)),b,20000,(p.Rb+p.r+20)*YS):mesh(scaleQ(hullQuads(p.L,p.X,p.Y,p.strip,p.brk,p.paint),YS),YW(mul(p.c,YS)),b,20000,(p.L/2+80)*YS);
+ for(const k of['L','X','Y','Rb','r'])if(p[k])p[k]*=YS;
  if(p.tumble)p.b0={r:p.m.r,u:p.m.u,f:p.m.f};}
 const YP=Object.fromEntries(Y_PIECES.map(p=>[p.n,p]));
-const Y_JUNK=mesh(junkQuads(),YARD,YB,5000,900);
-const TENDER=mesh(tenderQuads(),YW([300,360,-200]),yb([-1,0,.4],[0,1,0]),6000,90);
+const Y_JUNK=mesh(junkQuads(),YARD,YB,15000,900*YS);
+const TENDER=mesh(tenderQuads(),YW([900,1050,-600]),yb([-1,0,.4],[0,1,0]),6000,90);
 // spots on a hull: [piece, side (0 +x, 1 -x, 2 +y, 3 -y), along (-1..1), across (-1..1)] -> a world point and the way out
 function yardSpot(pn,side,a,c){const p=YP[pn],m=p.m;
  if(p.Rb){const t=p.a0+(p.a1-p.a0)*(a*.5+.5),rr=p.Rb+p.r+1;return{p:toW(m,[rr*Math.cos(t),0,rr*Math.sin(t)]),n:norm(add(mul(m.r,Math.cos(t)),mul(m.f,Math.sin(t))))};}
@@ -2595,8 +2597,8 @@ const Y_CREWS=[['gutted',0,.5,.2,'Salvage Union',4],['gutted',2,-.4,0,'Foundry H
  return{who,torch:sp.p,m:mesh(tugQuads(col),pos,basis(mul(sp.n,-1),Math.abs(sp.n[1])>.8?[1,0,0]:[0,1,0]),900,12)};});
 // open salvage: free for anyone who suits up and cuts; each spot gives once a day
 const Y_SALV=[['gutted',1,-.7,.3],['gutted',3,.1,-.2],['gutted',2,.75,.1],['gutted',0,-.2,-.3],['halfA',0,-.5,.2],['halfA',1,.4,-.1],['halfA',2,.6,-.3],
- ['halfB',1,.3,.2],['halfB',2,-.6,0],['halfB',3,.5,-.2],['ring',0,-.7,0],['ring',0,.85,0]].map(([pn,s,a,c],i)=>({id:i,...yardSpot(pn,s,a,c)}));
-const BARGES=[0,1,2].map(i=>({A:YW([-200+i*160,-120,-380]),B:add(DOCK_PT,[i*60-60,-40,260+i*40]),ph:i*2.1,sp:.018+i*.004,m:mesh(bargeQuads(),YARD.slice(),null,2500,30)}));
+ ['halfB',1,.3,.2],['halfB',2,-.6,0],['halfB',3,.5,-.2],['ring',0,-.7,0],['ring',0,.85,0],['ring',0,0,0],['gutted',1,.4,-.3],['halfA',3,-.2,.2],['halfB',0,.6,-.2]].map(([pn,s,a,c],i)=>({id:i,...yardSpot(pn,s,a,c)}));
+const BARGES=[0,1,2].map(i=>({A:YW([-600+i*480,-360,-2000]),B:add(DOCK_PT,[i*60-60,-40,260+i*40]),ph:i*2.1,sp:.018+i*.004,m:mesh(bargeQuads(),YARD.slice(),null,2500,30)}));
 const YARDM=()=>[...Y_PIECES.map(p=>p.m),Y_JUNK,TENDER,...Y_CREWS.map(c=>c.m),...BARGES.map(b=>b.m)];
 const SCRAP=['plate','copper','circuit','powercell','gyro','coupling','navcore','nameplate'],SCRAPW=[26,20,18,10,10,7,6,3];
 const yardDay=()=>Math.floor((S.clock-360)/1440);
@@ -2615,7 +2617,7 @@ function yardHit(p){const out=(n,d)=>({n:norm(n),d});
   if(pc.Rb){const rr=Math.hypot(l[0],l[2]);let t=Math.atan2(l[2],l[0]);if(t<pc.a0)t+=Math.PI*2;if(t>pc.a1)continue;const dr=rr-pc.Rb,d=Math.hypot(dr,l[1]),R=pc.r+4;
    if(d<R){const nl=[l[0]/rr*dr,l[1],l[2]/rr*dr];return out(add(add(mul(m.r,nl[0]),mul(m.u,nl[1])),mul(m.f,nl[2])),R-d);}continue;}
   if(pc.tumble)continue;
-  const h=[pc.X/2+5,pc.Y/2+5,pc.L/2+(pc.brk===0?70:30)];if(Math.abs(l[0])<h[0]&&Math.abs(l[1])<h[1]&&Math.abs(l[2])<h[2]){
+  const h=[pc.X/2+5,pc.Y/2+5,pc.L/2+(pc.brk===0?70:30)*YS];if(Math.abs(l[0])<h[0]&&Math.abs(l[1])<h[1]&&Math.abs(l[2])<h[2]){
    const pen=h.map((v,i)=>v-Math.abs(l[i])),i=pen.indexOf(Math.min(...pen)),ax=[m.r,m.u,m.f][i];return out(mul(ax,Math.sign(l[i])||1),pen[i]);}}
  {const l=invW(TENDER,p);const h=[40,20,62];if(Math.abs(l[0])<h[0]&&Math.abs(l[1])<h[1]&&Math.abs(l[2])<h[2]){const pen=h.map((v,i)=>v-Math.abs(l[i])),i=pen.indexOf(Math.min(...pen));return out(mul([TENDER.r,TENDER.u,TENDER.f][i],Math.sign(l[i])||1),pen[i]);}}
  return null;}
@@ -2623,9 +2625,9 @@ function yardHit(p){const out=(n,d)=>({n:norm(n),d});
 function yardTick(dt){
  for(const p of Y_PIECES)if(p.tumble){const b=p.b0,t=TIME*p.tumble,ax=p.b0.u;p.m.r=rotAx(b.r,ax,t);p.m.f=rotAx(b.f,ax,t);}
  for(const b of BARGES){const w=TIME*b.sp+b.ph,k=.5-.5*Math.cos(w),dir=Math.sin(w)>=0?1:-1,bs=basis(mul(sub(b.B,b.A),dir));b.m.pos=add(b.A,mul(sub(b.B,b.A),k));b.m.f=bs.f;b.m.r=bs.r;b.m.u=bs.u;}
- if(len(sub(YARD,CAM.p))>2600)return;
+ if(len(sub(YARD,CAM.p))>7000)return;
  for(const c of Y_CREWS){if(Math.sin(TIME*1.7+c.torch[0])<-.4)continue;for(let i=0;i<2;i++)PARTS.push({p:c.torch.slice(),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),6+Math.random()*22),l:.25+Math.random()*.5,c:Math.random()<.5?4:Math.random()<.5?3:12});}}
-const nearYard=p=>len(sub(YARD,p))<1500;
+const nearYard=p=>len(sub(YARD,p))<4800;
 // walking around your own skiff: docked at the spire, or adrift wherever you left the controls
 // things aboard your skiff: look at one to see what it is, E to use it
 const RADIO=['"...convoy six, hold your lane, the Concord has traffic at the bay..."','"...anyone with spare filters, the Calyx is trading three for one..."','"...Guard notice: Unvoted raiders sighted past the outer ring. Fly in pairs..."','"...this is Ark Meridian, all quiet. Goodnight, fleet..."','"...Union tender at the Breakers, buying plate, wire and couplings. Torches stay off the tagged hulls..."','"...Foundry crew to anyone at the Breakers: the snapped hauler\'s reactor is ours, hands off..."'];

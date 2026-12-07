@@ -116,8 +116,8 @@ open `index.html`.
   and its engines leave an exhaust trail when you thrust. The HUD has an aiming reticle where your guns converge, plus
   radar, speed, shields and objective markers. V switches to the old cockpit view and back.
   The scene has the Concord (with a solid hull), traffic and huge ark ships in the distance.
-- **The Breakers (ship graveyard):** out past the Concord (orange marker, about 3.8 km from the bay) lies the place the fleet
-  leaves the ships it gave up on, laid out after the sketch: a broken arc of habitat ring on top, a long hull stripped to its
+- **The Breakers (ship graveyard):** out past the Concord (orange marker, about 7.7 km from the bay) lies the place the fleet
+  leaves the ships it gave up on, laid out after the sketch and built huge (the stripped hull is over 2 km long): a broken arc of habitat ring on top, a long hull stripped to its
   ribs in the middle, two small torn-off pieces turning slowly, and a big ship snapped in two at the bottom, with clouds of
   junk between them. Six tugs from different parts of the fleet (Salvage Union, Foundry Hulls, Unregistered, Ark Meridian,
   Lantern Reach, Outer Drift) are cutting at the hulls with torches that throw sparks, under red claim beacons and white work
