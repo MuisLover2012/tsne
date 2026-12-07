@@ -177,6 +177,51 @@ for (let k = 0; k < 512; k++) {
   CRV[k] = Math.min(255, Math.round(255 * (0.035 + 0.86 * Math.pow(v, 1.3)) + (k > 255 ? (k - 255) * 0.25 : 0)));
 }
 for (let k = 0; k < 65536; k++) GRN[k] = Math.round((Math.random() + Math.random() + Math.random() - 1.5) * 9);
+// the old dot-dither look: after the grade each pixel is pulled toward the nearest colour of the base palette (and the
+// half-steps between each colour and its darker neighbour), with a fixed 4x4 pattern deciding which way gradients break.
+// DITH is how far the pull goes (0 = smooth), DSPR how wide a gradient band dithers.
+let DITH = 0.9,
+  DSPR = 36;
+const DLUT = new Uint8Array(32768),
+  DPAL = [],
+  DOFF = new Float32Array(16);
+{
+  const rgb = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  for (let c = 0; c < 16; c++) {
+    const a = rgb(PAL[c]),
+      b = rgb(PAL[NEXT[c]]);
+    DPAL.push(a);
+    if (c !== 1) DPAL.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [a[0] * 0.6, a[1] * 0.6, a[2] * 0.6]); // no dark purples: dark greys stay grey
+  }
+  // a ramp of blue-greys from black to the light steel, so dark neutral surfaces never snap to a hue
+  const G = [
+    [8, 9, 16],
+    [26, 28, 44],
+    [51, 60, 87],
+    [86, 108, 134],
+    [148, 176, 194],
+    [244, 244, 244],
+  ];
+  for (let k = 0; k < G.length - 1; k++)
+    for (let t = 0; t < 1; t += 0.25) DPAL.push(G[k].map((v, j) => v + (G[k + 1][j] - v) * t));
+  DPAL.push(G[G.length - 1]);
+  for (let r = 0; r < 32; r++)
+    for (let g = 0; g < 32; g++)
+      for (let b = 0; b < 32; b++) {
+        let best = 0,
+          bd = 1e9;
+        DPAL.forEach((p, k) => {
+          const dr = r * 8 + 4 - p[0],
+            dg = g * 8 + 4 - p[1],
+            db = b * 8 + 4 - p[2],
+            d = dr * dr * 0.3 + dg * dg * 0.55 + db * db * 0.25;
+          if (d < bd) ((bd = d), (best = k));
+        });
+        DLUT[(r << 10) | (g << 5) | b] = best;
+      }
+  for (let k = 0; k < 16; k++) DOFF[k] = BAY[k] - 0.5;
+}
+const DPR = new Float32Array(DPAL.flat());
 let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom: 1, on: true }; // set each frame by whichever view drew it
 function blurBox(a, t, w, h, r) {
   for (let y = 0; y < h; y++)
@@ -321,14 +366,29 @@ function present() {
       if (mood) {
         const vg = VIG[i],
           L = r * 0.3 + g * 0.55 + b * 0.15,
-          n = GRN[(i + go) & 65535] * (L < 24 ? L * 0.03 : L < 90 ? 0.72 : 0.72 - (L - 90) * 0.003); // grain: none on black
-        // muted colour: a quarter of the way to grey
-        r += (L - r) * 0.25;
-        g += (L - g) * 0.25;
-        b += (L - b) * 0.25;
+          n = GRN[(i + go) & 65535] * (L < 24 ? L * 0.03 : L < 90 ? 0.72 : 0.72 - (L - 90) * 0.003) * (DITH > 0 ? 0.3 : 1); // grain: none on black, faint under the dither
+        // muted colour: a little of the way to grey
+        r += (L - r) * 0.12;
+        g += (L - g) * 0.12;
+        b += (L - b) * 0.12;
         r = CRV[Math.min(511, (r * vg) | 0)] + n;
         g = CRV[Math.min(511, (g * vg) | 0)] + n;
         b = CRV[Math.min(511, (b * vg) | 0)] + n + (L < 50 ? (50 - L) * 0.1 : 0); // a cold cast in the deep shadow
+        if (DITH > 0) {
+          const o = DOFF[((y & 3) << 2) | (x & 3)] * DSPR,
+            qr = r + o,
+            qg = g + o,
+            qb = b + o,
+            q =
+              DLUT[
+                ((qr < 0 ? 0 : qr > 255 ? 31 : qr >> 3) << 10) |
+                  ((qg < 0 ? 0 : qg > 255 ? 31 : qg >> 3) << 5) |
+                  (qb < 0 ? 0 : qb > 255 ? 31 : qb >> 3)
+              ] * 3;
+          r += (DPR[q] - r) * DITH;
+          g += (DPR[q + 1] - g) * DITH;
+          b += (DPR[q + 2] - b) * DITH;
+        }
         if (r < 0) r = 0;
         if (g < 0) g = 0;
         if (b < 0) b = 0;

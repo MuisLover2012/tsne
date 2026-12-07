@@ -58,6 +58,7 @@ const SHOTS = process.argv.includes("--shots");
   check("vigil renders", t > 0, { msPerFrame: +t.toFixed(1) });
   check("walls carry sparse 3D dressing", (await ev(() => (CUR.dress || []).length)) > 10);
   check("textures have height maps", await ev(() => !!(WTEX.H.h && FLT[0][0].h)));
+  check("dot dither is on", await ev(() => DITH > 0 && DPAL.length > 40));
   await shot("vigil");
   // stealth: one guard seeing you only puts that guard on you; the compass and the health bar are up
   check(

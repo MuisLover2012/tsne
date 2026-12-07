@@ -340,6 +340,11 @@ and a fine moving film grain that leaves pure black alone (`MOOD = 0` turns it o
 In a spacewalk, looking up or down stops just short of straight up or down, relative to the nearest big hull, so the suit's
 self-righting can never flip you over.
 
+**The dot dither.** After the grade, every pixel is pulled toward the base 16-colour palette (plus half-steps and a
+blue-grey ramp) through a fixed 4x4 dot pattern, so gradients break into the checker dots of the older look while
+edges and textures stay sharp. `DITH` in `js/01-core.js` sets how strong it is (0 turns it off), `DSPR` how wide the
+dotted bands are.
+
 ## The HUD
 The screen is kept clear:
 - **Top:** a compass, a thin white line over the half of the world in front of you. Your tracked goal is a gold
