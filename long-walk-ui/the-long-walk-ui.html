@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Walk — Suit Menu (reference build)</title>
+<!--
+  Reference implementation of The Long Walk's pause menu.
+  Plain HTML + CSS + JS, no build step, no dependencies (fonts load from Google Fonts).
+  Read UI-SPEC.md next to this file for the design rules and data model.
+
+  Structure
+    #app            1280x800 stage, scaled to fit the window
+      header        title + O2 / suit bars + day
+      .wheel        pixel radial menu (4 options)
+      .screen       the open section: equipment | skills | log | map
+  All UI is rebuilt from `state` by render(). Clicks go through data-action attributes.
+  Keys: Q/E or Left/Right = rotate wheel, 1-4 = jump to option, Esc = close (logs to console).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white: #FCFCFC; --black: #000;
+    --px: 'Press Start 2P', monospace; --vt: 'VT323', monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  button { font: inherit; color: inherit; cursor: pointer; padding: 0; }
+  .px { font-family: var(--px); }
+
+  /* ---------- stage ---------- */
+  #app {
+    width: 1280px; height: 800px; flex: none; position: relative; overflow: hidden;
+    padding: 28px 48px; display: flex; flex-direction: column; gap: 16px;
+    color: var(--white); font-family: var(--vt); background: var(--bg);
+    transform-origin: center center; transition: background .25s steps(3);
+  }
+  #app::after { /* scanlines */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 2px, transparent 2px 4px);
+  }
+  .star { position: absolute; pointer-events: none; }
+
+  header { position: relative; display: flex; justify-content: space-between; align-items: flex-end; }
+  header h1 { margin: 0; font-family: var(--px); font-size: 26px; font-weight: 400; text-shadow: 4px 4px 0 #000; }
+  .sub { font-family: var(--px); font-size: 9px; color: #D8D8F8; }
+  .stats { display: flex; gap: 28px; align-items: flex-end; }
+  .stat { display: flex; flex-direction: column; gap: 8px; }
+  .stat span { font-family: var(--px); font-size: 8px; color: #D8D8F8; }
+  .bar { display: flex; gap: 3px; padding: 3px; border: 3px solid var(--white); background: #000; }
+  .bar i { width: 10px; height: 12px; background: #303048; }
+
+  main { position: relative; flex: 1; display: flex; align-items: center; gap: 40px; min-height: 0; }
+
+  /* ---------- wheel ---------- */
+  .wheel { position: relative; width: 400px; height: 400px; flex: none; }
+  .cell { position: absolute; width: 10px; height: 10px; }
+  .hub { position: absolute; left: 110px; top: 140px; width: 180px; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+  .hub .lbl { font-family: var(--px); font-size: 11px; color: var(--accent); display: flex; gap: 6px; align-items: center; }
+  .hub .hint { font-size: 20px; color: #D8D8F8; }
+  .opt {
+    position: absolute; width: 92px; height: 92px; border: 4px solid var(--white); background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 6px 6px 0 #000;
+  }
+  .opt span { font-family: var(--px); font-size: 7px; }
+  .opt:hover { transform: translate(-2px,-2px); box-shadow: 8px 8px 0 #000; }
+  .opt:active { transform: translate(4px,4px); box-shadow: 2px 2px 0 #000; }
+  .opt[aria-pressed="true"] { color: #000; }
+  .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- section screen shell ---------- */
+  .screen {
+    width: 744px; height: 620px; flex: none; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    border: 4px solid var(--accent); background: var(--panel); color: var(--text);
+    outline: 4px solid #000; box-shadow: 10px 10px 0 #000;
+  }
+  .screen-head { display: flex; justify-content: space-between; align-items: center; }
+  .screen-head h2 { margin: 0; font-family: var(--px); font-size: 16px; font-weight: 400; color: var(--accent); text-shadow: 3px 3px 0 #000; }
+  .screen-head span { font-size: 22px; color: var(--muted); }
+  .body { flex: 1; display: flex; gap: 20px; min-height: 0; }
+  .box { border: 3px solid var(--dim); background: #000; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .tag { font-family: var(--px); font-size: 7px; }
+  .btn-main {
+    height: 46px; border: 3px solid var(--white); background: var(--panel); color: var(--accent);
+    font-family: var(--px); font-size: 9px; box-shadow: 4px 4px 0 #000;
+  }
+  .btn-main.on { background: var(--accent); color: #000; }
+  .btn-main:disabled { cursor: default; color: var(--muted); }
+
+  /* equipment */
+  .doll { position: relative; width: 330px; flex: none; border: 3px solid var(--dim); background-color: #2A1206;
+    background-image: radial-gradient(#4A2010 2px, transparent 2px); background-size: 20px 20px; }
+  .slot { position: absolute; width: 96px; height: 80px; border: 3px solid var(--dim); background: var(--panel);
+    padding: 6px; display: flex; flex-direction: column; gap: 6px; text-align: left; box-shadow: 4px 4px 0 #000; }
+  .slot .name { font-size: 18px; line-height: 1; }
+  .slot.on { background: var(--accent); color: #000; border-color: var(--text); }
+  .statrow { display: flex; justify-content: space-between; align-items: center; }
+  .statrow i { display: inline-block; width: 18px; height: 10px; margin-left: 3px; background: #3A1A0A; }
+  .statrow i.f { background: var(--accent); }
+  .inv { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 10px;
+    border: 3px solid var(--dim); background: #000; font-size: 20px; color: var(--text); }
+  .inv.on { border-color: var(--accent); background: #2A1206; }
+
+  /* skills */
+  .tree { position: relative; width: 450px; flex: none; border: 3px solid var(--dim); background-color: #04220E;
+    background-image: linear-gradient(#0A3416 2px, transparent 2px), linear-gradient(90deg, #0A3416 2px, transparent 2px);
+    background-size: 30px 30px; }
+  .wire { position: absolute; }
+  .node { position: absolute; width: 120px; height: 56px; border: 3px solid var(--dim); background: #021408; color: #6A9A70;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 4px 4px 0 #000; }
+  .node .st { font-size: 17px; line-height: 1; }
+  .node.learned { background: var(--accent); border-color: var(--accent); color: #000; }
+  .node.open { background: #04220E; border: 3px dashed var(--accent); color: var(--accent); }
+  .node.sel { box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--white); }
+  .branch { position: absolute; top: 14px; font-family: var(--px); font-size: 7px; color: #8AC890; }
+
+  /* log */
+  .qlist { width: 260px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .tab { flex: 1; height: 40px; border: 3px solid var(--accent); background: var(--panel); color: var(--accent); font-family: var(--px); font-size: 8px; }
+  .tab.on { background: var(--accent); color: #000; }
+  .quest { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border: 3px solid var(--dim);
+    background: #000; text-align: left; box-shadow: 4px 4px 0 #000; }
+  .quest.on { border-color: var(--accent); background: #2E2200; }
+  .quest .t { font-size: 22px; line-height: 1; } .quest .w { font-size: 17px; line-height: 1; color: var(--muted); }
+  .qtype { font-family: var(--px); font-size: 7px; padding: 3px 4px; color: #000; }
+  .obj { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 1; }
+  .obj i { flex: none; width: 10px; height: 10px; border: 3px solid var(--accent); }
+  .obj.done { color: var(--muted); } .obj.done i { background: var(--accent); }
+
+  /* map */
+  .stage3d { position: relative; flex: 1; overflow: hidden; border: 3px solid var(--dim); background-color: #00081A;
+    background-image: radial-gradient(#0A2A4A 1px, transparent 1px); background-size: 12px 12px; perspective: 1100px; }
+  .plane { position: absolute; left: 196px; top: 64px; width: 400px; height: 400px; transform-style: preserve-3d;
+    transition: transform .5s steps(6); border: 4px solid var(--accent); background-color: rgba(10,60,110,.55);
+    background-image: linear-gradient(#1E6AA8 2px, transparent 2px), linear-gradient(90deg, #1E6AA8 2px, transparent 2px);
+    background-size: 40px 40px; }
+  .slice { position: absolute; }
+  .loc { position: absolute; width: 124px; height: 26px; transform-origin: 50% 100%; border: 3px solid var(--accent);
+    background: #000; color: var(--text); font-family: var(--px); font-size: 7px; box-shadow: 3px 3px 0 #000; }
+  .loc.quest { border-color: #F8B800; color: #F8B800; }
+  .loc.wp { border-color: var(--white); }
+  .loc.on { background: var(--accent); color: #000; }
+  .sqbtn { width: 40px; height: 40px; border: 3px solid var(--accent); background: #000; color: var(--accent);
+    display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 #000; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =====================================================================
+   DATA — replace with your game's real data
+   ===================================================================== */
+const THEMES = {
+  equipment: { label: 'EQUIPMENT', hint: 'Gear by slot', ang: -90,
+    bg: '#2A1206', panel: '#1A0A02', accent: '#F87858', dim: '#6A3018', disc: '#1A0A02', text: '#FCE0A8', muted: '#E8C8A8' },
+  skills:    { label: 'SKILLS', hint: 'Skill tree', ang: 0,
+    bg: '#04220E', panel: '#021408', accent: '#B8F818', dim: '#1E5A28', disc: '#021408', text: '#D8F8C8', muted: '#8AC890' },
+  log:       { label: 'SHIP LOG', hint: 'Quests', ang: 90,
+    bg: '#221800', panel: '#140E00', accent: '#F8B800', dim: '#5A4210', disc: '#140E00', text: '#FCE0A8', muted: '#D8B878' },
+  map:       { label: 'MAP', hint: '3D terrain', ang: 180,
+    bg: '#001A33', panel: '#000E1E', accent: '#3CBCFC', dim: '#164A7A', disc: '#000E1E', text: '#C8F0FC', muted: '#8ACCE8' }
+};
+const ORDER = ['equipment', 'skills', 'log', 'map'];
+// wheel button positions (top, right, bottom, left)
+const OPT_POS = { equipment: [154, 0], skills: [308, 154], log: [154, 308], map: [0, 154] };
+
+const PLAYER = { day: 212, o2: 72, suit: 48, maxCarry: 25, distanceToSignal: '4,180 KM' };
+
+const ARM = ['PROTECT', 'MOBILITY', 'WEIGHT'], WPN = ['DAMAGE', 'RANGE', 'WEIGHT'], UTL = ['USE', 'CHARGE', 'WEIGHT'];
+const GEAR = {
+  helmet: { label: 'HELMET', pos: [0, 20], stats: ARM, items: [
+    { name: 'Cracked Visor', short: 'Cracked Visor', desc: 'Your original helmet. A hairline crack hisses in the cold.', v: [2,4,2], kg: 2 },
+    { name: 'Scout Helm', short: 'Scout Helm', desc: 'Light and wide-view. Shows hidden items nearby.', v: [2,5,1], kg: 1 },
+    { name: 'Deep-Space Dome', short: 'Deep Dome', desc: 'Heavy glass dome. Shrugs off small rocks and radiation.', v: [5,2,4], kg: 4 } ] },
+  chest: { label: 'CHEST', pos: [234, 20], stats: ARM, items: [
+    { name: 'Patched Suit', short: 'Patched Suit', desc: 'Held together with sealant and hope. Leaks a little O2.', v: [2,3,2], kg: 4 },
+    { name: 'Plated Vest', short: 'Plated Vest', desc: 'Salvaged hull plates strapped over the suit.', v: [4,2,4], kg: 6 },
+    { name: 'Heat Shell', short: 'Heat Shell', desc: 'Keeps you warm on the night side. Bulky.', v: [3,2,3], kg: 5 } ] },
+  arms: { label: 'ARMS', pos: [0, 170], stats: ARM, items: [
+    { name: 'Work Gloves', short: 'Work Gloves', desc: 'Basic gloves. Good grip, nothing more.', v: [1,4,1], kg: 1 },
+    { name: 'Grip Gauntlets', short: 'Gauntlets', desc: 'Climb ledges and carry heavier loads.', v: [3,3,2], kg: 2 },
+    { name: 'Servo Arms', short: 'Servo Arms', desc: 'Powered sleeves. Lift wreckage, but drain the battery.', v: [3,4,4], kg: 4 } ] },
+  legs: { label: 'LEGS', pos: [234, 170], stats: ARM, items: [
+    { name: 'Mag Boots', short: 'Mag Boots', desc: 'Stick to metal surfaces. Slow on sand.', v: [2,2,3], kg: 3 },
+    { name: 'Spring Legs', short: 'Spring Legs', desc: 'Leap gaps and walk faster in low gravity.', v: [1,5,2], kg: 2 },
+    { name: 'Heavy Treads', short: 'Heavy Treads', desc: 'Armoured boots for sharp glass fields.', v: [5,1,5], kg: 5 } ] },
+  primary: { label: 'WEAPON', pos: [0, 320], stats: WPN, items: [
+    { name: 'Cutting Torch', short: 'Cut Torch', desc: 'A tool first. Cuts doors, scares off small creatures.', v: [2,1,2], kg: 2 },
+    { name: 'Arc Pistol', short: 'Arc Pistol', desc: 'Short electric bursts. Recharges from the suit.', v: [3,3,1], kg: 1 },
+    { name: 'Rail Rifle', short: 'Rail Rifle', desc: 'Long range, slow to charge. Heavy on the walk.', v: [5,5,4], kg: 4 } ] },
+  secondary: { label: 'SECONDARY', pos: [234, 320], stats: WPN, items: [
+    { name: 'Flare Gun', short: 'Flare Gun', desc: 'Lights up the dark and marks a spot on your map.', v: [1,4,1], kg: 1 },
+    { name: 'Shock Baton', short: 'Shock Baton', desc: 'Close-range stun. Never runs out of ammo.', v: [3,1,2], kg: 2 },
+    { name: 'Drone Buddy', short: 'Drone Buddy', desc: 'Small drone that scouts ahead and pings items.', v: [1,5,2], kg: 2 } ] },
+  utility: { label: 'UTILITY', pos: [117, 446], stats: UTL, items: [
+    { name: 'Reserve O2 Pack', short: 'O2 Pack', desc: 'Extra oxygen tank. The reason you are still alive.', v: [5,3,3], kg: 3 },
+    { name: 'Scanner', short: 'Scanner', desc: 'Reads signals and finds the way through storms.', v: [4,4,1], kg: 1 },
+    { name: 'Grapple Line', short: 'Grapple', desc: 'Pull yourself up cliffs and across gaps.', v: [4,2,2], kg: 2 } ] }
+};
+
+const SKILLS = [
+  { id: 'core', col: 1, row: 0, parent: null, cost: 0, branch: 'ROOT', name: 'SUIT BASICS', title: 'Suit Basics', desc: 'Walk, breathe, patch a tear. Every walker starts here.', effect: 'Opens all three paths' },
+  { id: 'endurance', col: 0, row: 1, parent: 'core', cost: 1, branch: 'SURVIVAL', name: 'ENDURANCE', title: 'Endurance', desc: 'Walk longer before you need to rest.', effect: '+15% stamina' },
+  { id: 'lungs', col: 0, row: 2, parent: 'endurance', cost: 1, branch: 'SURVIVAL', name: 'DEEP LUNGS', title: 'Deep Lungs', desc: 'Breathe slower when you stand still.', effect: '-20% oxygen use at rest' },
+  { id: 'will', col: 0, row: 3, parent: 'lungs', cost: 2, branch: 'SURVIVAL', name: 'IRON WILL', title: 'Iron Will', desc: 'Keep moving when the suit is failing.', effect: 'No slowdown below 25% suit' },
+  { id: 'repair', col: 1, row: 1, parent: 'core', cost: 1, branch: 'TECH', name: 'FIELD FIX', title: 'Field Repair', desc: 'Patch the suit with scrap you find.', effect: '+10% suit per patch' },
+  { id: 'salvage', col: 1, row: 2, parent: 'repair', cost: 1, branch: 'TECH', name: 'SALVAGE', title: 'Salvage', desc: 'Find more parts in every wreck.', effect: '+1 part per search' },
+  { id: 'overclock', col: 1, row: 3, parent: 'salvage', cost: 2, branch: 'TECH', name: 'OVERCLOCK', title: 'Overclock', desc: 'Push your gear past its limits for a moment.', effect: 'Double power for 10 seconds' },
+  { id: 'stargazer', col: 2, row: 1, parent: 'core', cost: 1, branch: 'NAVIGATION', name: 'STARGAZER', title: 'Stargazer', desc: 'Read the stars to find north.', effect: 'Compass on your HUD' },
+  { id: 'pathfinder', col: 2, row: 2, parent: 'stargazer', cost: 1, branch: 'NAVIGATION', name: 'PATHFINDER', title: 'Pathfinder', desc: 'Spot shorter routes across the map.', effect: 'Reveals shortcuts' },
+  { id: 'signal', col: 2, row: 3, parent: 'pathfinder', cost: 2, branch: 'NAVIGATION', name: 'SIGNAL SENSE', title: 'Signal Sense', desc: 'Feel the signal through the ground.', effect: 'Shows exact distance to the signal' }
+];
+
+const QUESTS = [
+  { id: 'signal', type: 'MAIN', active: true, title: 'Follow the Signal', from: 'Unknown source', where: 'North-east',
+    desc: 'A pulse repeats every nine minutes from somewhere past the Glass Flats. Someone, or something, is calling. It is the only way off this rock.',
+    objectives: [['Reach Relay 7', true], ['Restore the relay battery', true], ['Cross the Glass Flats', false], ['Find the source of the signal', false]], reward: '???' },
+  { id: 'knee', type: 'SIDE', active: true, title: 'A Knee to Stand On', from: 'Suit diagnostics', where: 'Cargo pod wreck',
+    desc: 'The patch on your left knee will not hold another fall. A cargo pod went down to the south. It may still carry sealant.',
+    objectives: [['Search the cargo pod', true], ['Collect sealant (1/2)', false], ['Repair the suit at a safe spot', false]], reward: 'Suit integrity +30%' },
+  { id: 'voices', type: 'SIDE', active: true, title: 'Voices on Channel 9', from: 'Scanner', where: 'High ridges',
+    desc: 'Between the pulses there is a faint voice on channel 9. It repeats a name you do not know. Climb high and listen closer.',
+    objectives: [['Tune the scanner to channel 9', true], ['Listen from two high points (0/2)', false], ['Trace the voice', false]], reward: 'New map area' },
+  { id: 'crash', type: 'MAIN', active: false, title: 'The Crash', from: 'Ship computer', where: 'Crash site',
+    desc: 'The ship broke apart on landing. Get out before the oxygen runs out, and take whatever you can carry.',
+    objectives: [['Wake up', true], ['Grab the reserve O2 pack', true], ['Leave the wreck', true]], reward: 'Reserve O2 pack' },
+  { id: 'station', type: 'SIDE', active: false, title: 'Dead Station', from: 'Ship log', where: 'Relay 7',
+    desc: 'Relay 7 has been dark for years. Its batteries might still hold a charge.',
+    objectives: [['Open the station door', true], ['Salvage battery cells (3/3)', true]], reward: 'Battery cells x3' }
+];
+
+// map: x/y on a 400x400 plane, h = height in 5px slices
+const LOCATIONS = [
+  { id: 'crash', x: 50, y: 350, h: 2, name: 'CRASH SITE', kind: 'WRECK', dist: '612 KM BEHIND', desc: 'Where it all began. Nothing left worth taking.', base: '#2A5A80' },
+  { id: 'relay', x: 125, y: 265, h: 6, name: 'RELAY 7', kind: 'STATION', dist: '38 KM BEHIND', desc: 'A dead relay tower. You already took its batteries.', base: '#2A5A80' },
+  { id: 'you', x: 185, y: 225, h: 2, name: 'YOU', kind: 'CURRENT POSITION', dist: 'DAY 212 · O2 72%', desc: 'Standing at the edge of the flats. Keep walking.', base: '#FCFCFC' },
+  { id: 'flats', x: 245, y: 180, h: 1, size: 56, name: 'GLASS FLATS', kind: 'HAZARD', dist: '96 KM AHEAD', desc: 'Sharp, shining ground. Heavy boots help here.', base: '#3C8CC8' },
+  { id: 'pod', x: 300, y: 320, h: 3, name: 'CARGO POD', kind: 'QUEST · A KNEE TO STAND ON', dist: '54 KM SOUTH', desc: 'A crashed pod. It may still hold sealant.', base: '#F8B800', quest: true },
+  { id: 'ridge', x: 180, y: 80, h: 9, name: 'HIGH RIDGE', kind: 'QUEST · CHANNEL 9', dist: '140 KM NORTH', desc: 'The highest point around. Climb up and listen.', base: '#F8B800', quest: true },
+  { id: 'signal', x: 345, y: 55, h: 14, name: 'THE SIGNAL', kind: 'MAIN GOAL', dist: '4,180 KM AHEAD', desc: 'The source of the pulse. Nobody knows what waits there.', base: '#3CBCFC' }
+];
+const ROCKS = [[50, 90, 36, 4], [360, 240, 28, 5], [230, 360, 32, 3], [110, 30, 26, 4], [290, 120, 22, 3], [320, 200, 18, 2]];
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const START_SKILLS = ['core', 'endurance', 'repair'];
+const state = {
+  section: 'equipment',
+  equip: { slot: 'helmet', equipped: { helmet: 0, chest: 0, arms: 0, legs: 0, primary: 0, secondary: 0, utility: 0 } },
+  skills: { sel: 'stargazer', learned: [...START_SKILLS], points: 2 },
+  log: { tab: 'active', sel: 'signal', tracked: 'signal' },
+  map: { sel: 'signal', wp: 'flats', rot: -40 }
+};
+
+/* =====================================================================
+   ICONS (12x12 pixel paths)
+   ===================================================================== */
+const ICON = {
+  equipment: '<path fill-rule="evenodd" d="M3 1h6v1h1v1h1v6h-1v1h-1v1h-6v-1h-1v-1h-1v-6h1v-1h1zM3 4h6v3h-6z"/>',
+  skills: '<path d="M5 0h2v4h5v2h-2v1h-1v2h1v3h-2v-1h-1v-1h-2v1h-1v1h-2v-3h1v-2h-1v-1h-2v-2h5z"/>',
+  log: '<path fill-rule="evenodd" d="M2 1h8v10h-8zM4 3h4v1h-4zM4 5h4v1h-4zM4 7h3v1h-3z"/>',
+  map: '<path fill-rule="evenodd" d="M0 2h12v8h-12zM4 2h1v8h-1zM7 2h1v8h-1z"/>'
+};
+const svg = (w, h, vb, inner, fill = 'currentColor') =>
+  `<svg aria-hidden="true" width="${w}" height="${h}" viewBox="${vb}" shape-rendering="crispEdges" fill="${fill}">${inner}</svg>`;
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const blocks = (n, total, on, off) => Array.from({ length: total }, (_, i) => `<i style="background:${i < n ? on : off}"></i>`).join('');
+const shade = (hex, f) => {
+  const n = parseInt(hex.slice(1), 16), ch = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+};
+
+/* =====================================================================
+   RENDER: frame + wheel
+   ===================================================================== */
+function renderWheel(t) {
+  let cells = '';
+  for (let gy = 0; gy < 40; gy++) for (let gx = 0; gx < 40; gx++) {
+    const dx = gx * 10 + 5 - 200, dy = gy * 10 + 5 - 200, d = Math.hypot(dx, dy);
+    let diff = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI - t.ang); if (diff > 180) diff = 360 - diff;
+    let c = null;
+    if (Math.abs(d - 182) < 5) c = diff < 40 ? t.accent : t.dim;          // outer ring, lit toward selection
+    else if (Math.abs(d - 150) < 5 && (gx + gy) % 2 === 0) c = t.dim;      // dotted ring
+    else if (Math.abs(d - 88) < 5) c = t.dim;                              // hub ring
+    else if (d < 83) c = t.disc;                                           // hub disc
+    if (c) cells += `<div class="cell" style="left:${gx * 10}px;top:${gy * 10}px;background:${c}"></div>`;
+  }
+  const opts = ORDER.map((k) => {
+    const on = k === state.section, [x, y] = OPT_POS[k];
+    return `<button class="opt" data-action="section" data-id="${k}" aria-pressed="${on}"
+      style="left:${x}px;top:${y}px;background:${on ? THEMES[k].accent : '#000'}">
+      ${svg(30, 30, '0 0 12 12', ICON[k])}<span>${THEMES[k].label}</span></button>`;
+  }).join('');
+  return `<nav class="wheel" aria-label="Suit menu"><div aria-hidden="true">${cells}</div>
+    <div class="hub"><span class="tag" style="color:#D8D8F8">SELECTED</span>
+      <span class="lbl">${svg(10, 12, '0 0 6 7', '<path d="M0 0h2v1h2v1h2v3h-2v1h-2v1h-2z"/>').replace('<svg', '<svg class="blink"')}${t.label}</span>
+      <span class="hint">${t.hint}</span></div>${opts}</nav>`;
+}
+
+/* =====================================================================
+   RENDER: equipment (workshop)
+   ===================================================================== */
+function renderEquipment() {
+  const s = state.equip, cat = GEAR[s.slot], cur = cat.items[s.equipped[s.slot]];
+  const carry = Object.keys(GEAR).reduce((n, k) => n + GEAR[k].items[s.equipped[k]].kg, 0);
+  const lit = (k) => (k === s.slot ? '#F87858' : '#8A5A40');
+  const armsLit = ['arms', 'primary', 'secondary'].includes(s.slot) ? '#F87858' : '#8A5A40';
+  const doll = svg(130, 300, '0 0 13 30', `
+    <path fill="${lit('helmet')}" d="M4 0h5v1h1v4h-1v1h-5v-1h-1v-4h1z"/><path fill="#1A0A02" d="M5 2h3v2h-3z"/>
+    <path fill="${lit('chest')}" d="M3 7h7v8h-7z"/><path fill="#1A0A02" d="M5 9h3v2h-3z"/>
+    <path fill="${armsLit}" d="M1 7h2v8h-2zM10 7h2v8h-2zM1 15h2v2h-2zM10 15h2v2h-2z"/>
+    <path fill="${lit('legs')}" d="M3 16h3v11h-3zM7 16h3v11h-3zM2 27h4v2h-4zM7 27h4v2h-4z"/>`).replace('<svg', '<svg style="position:absolute;left:100px;top:100px"');
+  const slots = Object.entries(GEAR).map(([k, c]) =>
+    `<button class="slot ${k === s.slot ? 'on' : ''}" data-action="slot" data-id="${k}" aria-pressed="${k === s.slot}"
+      style="left:${c.pos[0]}px;top:${c.pos[1]}px"><span class="tag">${c.label}</span><span class="name">${esc(c.items[s.equipped[k]].short)}</span></button>`).join('');
+  const stats = cat.stats.map((n, i) => `<div class="statrow"><span class="tag" style="font-size:8px">${n}</span><span>${
+    Array.from({ length: 5 }, (_, j) => `<i class="${j < cur.v[i] ? 'f' : ''}"></i>`).join('')}</span></div>`).join('');
+  const inv = cat.items.map((it, i) => {
+    const on = i === s.equipped[s.slot];
+    return `<button class="inv ${on ? 'on' : ''}" data-action="equip" data-id="${i}" aria-pressed="${on}">
+      <span>${esc(it.name)}</span><span class="tag" style="color:${on ? '#F87858' : '#E8C8A8'}">${on ? 'EQUIPPED' : 'EQUIP ' + it.kg + 'KG'}</span></button>`;
+  }).join('');
+  return `<div class="screen-head"><h2>EQUIPMENT</h2><span>CARRY ${carry}/${PLAYER.maxCarry} KG</span></div>
+    <div class="body"><div class="doll">${doll}${slots}</div>
+      <div class="box" style="flex:1;min-width:0">
+        <span class="tag" style="font-size:8px;color:var(--accent)">${cat.label} · EQUIPPED</span>
+        <span style="font-size:32px;line-height:1">${esc(cur.name)}</span>
+        <span style="font-size:20px;line-height:1.1;color:var(--muted)">${esc(cur.desc)}</span>
+        <div style="display:flex;flex-direction:column;gap:8px">${stats}</div>
+        <span class="tag" style="font-size:8px;color:var(--accent);margin-top:4px">IN STORAGE</span>
+        <div style="display:flex;flex-direction:column;gap:6px">${inv}</div></div></div>`;
+}
+
+/* =====================================================================
+   RENDER: skills (circuit tree)
+   ===================================================================== */
+function renderSkills() {
+  const s = state.skills, X = [75, 225, 375], Y = [470, 350, 230, 110], LIT = '#B8F818', DIM = '#1E5A28';
+  const has = (id) => s.learned.includes(id);
+  const st = (d) => (has(d.id) ? 'learned' : d.parent && has(d.parent) ? 'open' : 'locked');
+  const c = (id) => (has(id) ? LIT : DIM);
+  const wires = [[223, 406, 4, 36, LIT], [73, 406, 152, 4, c('endurance')], [225, 406, 152, 4, c('stargazer')],
+    [73, 378, 4, 30, c('endurance')], [223, 378, 4, 30, c('repair')], [373, 378, 4, 30, c('stargazer')]];
+  [['lungs', 0], ['salvage', 1], ['pathfinder', 2]].forEach(([id, col]) => wires.push([X[col] - 2, 258, 4, 64, c(id)]));
+  [['will', 0], ['overclock', 1], ['signal', 2]].forEach(([id, col]) => wires.push([X[col] - 2, 138, 4, 64, c(id)]));
+  const nodes = SKILLS.map((d) => {
+    const k = st(d);
+    return `<button class="node ${k} ${d.id === s.sel ? 'sel' : ''}" data-action="skill" data-id="${d.id}" aria-pressed="${d.id === s.sel}"
+      style="left:${X[d.col] - 60}px;top:${Y[d.row] - 28}px"><span class="tag">${d.name}</span>
+      <span class="st">${k === 'learned' ? 'LEARNED' : k === 'open' ? d.cost + ' PT' : 'LOCKED'}</span></button>`;
+  }).join('');
+  const d = SKILLS.find((x) => x.id === s.sel), k = st(d), can = k === 'open' && s.points >= d.cost;
+  const label = k === 'learned' ? 'LEARNED' : k === 'locked' ? 'LOCKED' : s.points < d.cost ? 'NEED POINTS' : 'LEARN SKILL';
+  return `<div class="screen-head"><h2>SKILL TREE</h2><span style="color:var(--accent)">${s.points} POINTS TO SPEND</span></div>
+    <div class="body"><div class="tree">
+        <span class="branch" style="left:24px">SURVIVAL</span><span class="branch" style="left:196px">TECH</span><span class="branch" style="left:324px">NAVIGATION</span>
+        ${wires.map(([x, y, w, h, col]) => `<div class="wire" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col}"></div>`).join('')}
+        ${nodes}</div>
+      <div class="box" style="flex:1;min-width:0">
+        <span class="tag" style="color:var(--muted)">${d.branch}</span>
+        <span style="font-size:30px;line-height:1;color:var(--accent)">${d.title}</span>
+        <span style="font-size:20px;line-height:1.1">${d.desc}</span>
+        <div style="border:3px dashed var(--dim);padding:10px;display:flex;flex-direction:column;gap:6px">
+          <span class="tag" style="color:var(--muted)">EFFECT</span><span style="font-size:20px;line-height:1.1;color:#FCFCFC">${d.effect}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:20px"><span>COST</span><span style="color:var(--accent)">${d.cost} PT</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:20px"><span>STATUS</span><span style="color:var(--accent)">${k === 'learned' ? 'LEARNED' : k === 'open' ? 'AVAILABLE' : 'LOCKED'}</span></div>
+        <div style="flex:1"></div>
+        <button class="btn-main ${can ? 'on' : ''}" data-action="learn" ${can ? '' : 'disabled'}>${label}</button>
+        <button class="btn-main" style="height:36px;font-size:7px;border-color:var(--dim);color:var(--muted)" data-action="reset">RESET TREE</button>
+      </div></div>`;
+}
+
+/* =====================================================================
+   RENDER: ship log (quest datapad)
+   ===================================================================== */
+function renderLog() {
+  const s = state.log, list = QUESTS.filter((q) => (s.tab === 'active' ? q.active : !q.active));
+  if (!list.some((q) => q.id === s.sel)) s.sel = list[0].id;
+  const q = QUESTS.find((x) => x.id === s.sel), tracked = q.id === s.tracked;
+  const rows = list.map((x) => `<button class="quest ${x.id === s.sel ? 'on' : ''}" data-action="quest" data-id="${x.id}" aria-pressed="${x.id === s.sel}">
+      <span style="display:flex;gap:8px;align-items:center"><span class="qtype" style="background:${x.type === 'MAIN' ? '#F8B800' : '#D8B878'}">${x.type}</span>
+      <span class="tag" style="color:var(--accent)">${x.id === s.tracked && x.active ? 'TRACKED' : ''}</span></span>
+      <span class="t">${x.title}</span><span class="w">${x.where}</span></button>`).join('');
+  const objs = q.objectives.map(([t, done]) => `<div class="obj ${done ? 'done' : ''}"><i></i><span>${t}</span></div>`).join('');
+  const nA = QUESTS.filter((x) => x.active).length, nD = QUESTS.length - nA;
+  return `<div class="screen-head"><h2>SHIP LOG</h2><span>VESSEL: [SHIP NAME] · DAY ${PLAYER.day}</span></div>
+    <div class="body"><div class="qlist">
+        <div style="display:flex;gap:8px">
+          <button class="tab ${s.tab === 'active' ? 'on' : ''}" data-action="tab" data-id="active">ACTIVE ${nA}</button>
+          <button class="tab ${s.tab === 'done' ? 'on' : ''}" data-action="tab" data-id="done">DONE ${nD}</button></div>
+        ${rows}
+        <div style="flex:1;border:3px dashed var(--dim);display:flex;align-items:center;justify-content:center;padding:10px;text-align:center">
+          <span style="font-size:18px;line-height:1.1;color:var(--muted)">New quests appear as you find signals, wrecks and voices.</span></div></div>
+      <div class="box" style="flex:1;min-width:0;gap:10px;background-image:repeating-linear-gradient(0deg,rgba(248,184,0,.05) 0 2px,transparent 2px 4px)">
+        <span class="tag" style="color:var(--accent)">${q.type} QUEST · ${q.active ? 'IN PROGRESS' : 'COMPLETE'}</span>
+        <span style="font-size:32px;line-height:1;color:var(--accent)">${q.title}</span>
+        <span style="font-size:18px;color:var(--muted)">FROM: ${q.from} · ${q.where}</span>
+        <p style="margin:0;font-size:20px;line-height:1.1">${q.desc}</p>
+        <span class="tag" style="color:var(--accent);margin-top:6px">OBJECTIVES</span>
+        <div style="display:flex;flex-direction:column;gap:6px">${objs}</div>
+        <div style="border:3px solid var(--dim);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+          <span class="tag" style="color:var(--muted)">REWARD</span><span style="font-size:20px;color:#FCFCFC">${q.reward}</span></div>
+        <div style="flex:1"></div>
+        ${q.active ? `<button class="btn-main ${tracked ? 'on' : ''}" data-action="track">${tracked ? 'TRACKING ON HUD' : 'TRACK THIS QUEST'}</button>` : ''}
+      </div></div>`;
+}
+
+/* =====================================================================
+   RENDER: map (3D hologram)
+   ===================================================================== */
+function renderMap() {
+  const s = state.map, STEP = 5;
+  let slices = '';
+  ROCKS.forEach(([x, y, size, h]) => { for (let i = 0; i < h; i++)
+    slices += `<div class="slice" style="left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;background:${shade('#1E6AA8', .45 + .55 * (i + 1) / h)};transform:translateZ(${2 + i * STEP}px)"></div>`; });
+  LOCATIONS.forEach((l) => { const size = l.size || 22, col = l.id === s.sel ? '#FCFCFC' : l.base; for (let i = 0; i < l.h; i++)
+    slices += `<div class="slice" style="left:${l.x - size / 2}px;top:${l.y - size / 2}px;width:${size}px;height:${size}px;background:${shade(col, .4 + .6 * (i + 1) / l.h)};transform:translateZ(${2 + i * STEP}px)"></div>`; });
+  // labels are billboards: undo the plane's rotation so they face the camera
+  const labels = LOCATIONS.map((l) => `<button class="loc ${l.quest ? 'quest' : ''} ${l.id === s.wp ? 'wp' : ''} ${l.id === s.sel ? 'on' : ''}"
+      data-action="loc" data-id="${l.id}" aria-pressed="${l.id === s.sel}"
+      style="left:${l.x - 62}px;top:${l.y - 26}px;transform:translateZ(${10 + l.h * STEP}px) rotateZ(${-s.rot}deg) rotateX(-58deg)">${l.id === s.wp ? '&gt; ' : ''}${l.name}</button>`).join('');
+  const c = LOCATIONS.find((l) => l.id === s.sel), isWp = c.id === s.wp, canWp = c.id !== 'you';
+  return `<div class="screen-head"><h2>TERRAIN MAP</h2><span>${PLAYER.distanceToSignal} TO SIGNAL</span></div>
+    <div class="stage3d">
+      <div class="plane" style="transform:scale(.86) rotateX(58deg) rotateZ(${s.rot}deg)">
+        <svg aria-hidden="true" width="400" height="400" viewBox="0 0 400 400" shape-rendering="crispEdges" style="position:absolute;left:-4px;top:-4px;transform:translateZ(1px)">
+          <path d="M50 350v-45h75v-40h60v-40" stroke="#3CBCFC" stroke-width="6" fill="none"/>
+          <path d="M185 225h60v-45h50v-65h50v-60" stroke="#C8F0FC" stroke-width="6" stroke-dasharray="10 10" fill="none"/></svg>
+        ${slices}${labels}</div>
+      <div style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px">
+        <button class="sqbtn" data-action="rot" data-id="-90" aria-label="Rotate map left">${svg(14, 14, '0 0 7 7', '<path d="M4 0h2v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h-2v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1z"/>')}</button>
+        <span class="tag" style="color:var(--muted)">ROTATE</span>
+        <button class="sqbtn" data-action="rot" data-id="90" aria-label="Rotate map right">${svg(14, 14, '0 0 7 7', '<path d="M1 0h2v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z"/>')}</button></div>
+      <div style="position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;padding:10px;border:3px solid var(--dim);background:#000;font-size:18px">
+        <span style="display:flex;align-items:center;gap:8px"><i style="width:22px;height:6px;background:#3CBCFC"></i>WALKED</span>
+        <span style="display:flex;align-items:center;gap:8px"><i style="width:22px;height:6px;background:repeating-linear-gradient(90deg,#C8F0FC 0 6px,transparent 6px 10px)"></i>PLANNED</span>
+        <span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;background:#F8B800"></i>QUEST</span></div>
+      <div class="box" style="position:absolute;left:12px;bottom:12px;width:236px;padding:14px;gap:8px;border-color:var(--accent);box-shadow:4px 4px 0 #000">
+        <span class="tag" style="color:${c.quest ? '#F8B800' : 'var(--muted)'}">${c.kind}</span>
+        <span style="font-size:28px;line-height:1;color:var(--accent)">${c.name}</span>
+        <span style="font-size:18px;color:var(--muted)">${c.dist}</span>
+        <span style="font-size:18px;line-height:1.1">${c.desc}</span>
+        <button class="btn-main ${isWp ? 'on' : ''}" style="height:36px;font-size:8px" data-action="wp">${!canWp ? 'YOU ARE HERE' : isWp ? 'WAYPOINT SET' : 'SET WAYPOINT'}</button></div>
+    </div>`;
+}
+
+/* =====================================================================
+   RENDER: everything
+   ===================================================================== */
+const STARS = [[90,150,4],[244,740,4],[612,96,6],[700,764,4],[1180,118,6],[1232,770,4],[440,120,4],[30,440,4],[760,60,4],[980,64,4],[30,620,6],[520,720,4]];
+const SCREENS = { equipment: renderEquipment, skills: renderSkills, log: renderLog, map: renderMap };
+
+function render() {
+  const t = THEMES[state.section], app = document.getElementById('app');
+  for (const [k, v] of Object.entries({ bg: t.bg, panel: t.panel, accent: t.accent, dim: t.dim, text: t.text, muted: t.muted }))
+    app.style.setProperty('--' + k, v);
+  app.innerHTML = `
+    ${STARS.map(([x, y, s], i) => `<div class="star" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:${i % 3 ? '#A4A4C8' : t.accent}"></div>`).join('')}
+    <header><div style="display:flex;flex-direction:column;gap:10px"><span class="sub">PAUSED · SUIT INTERFACE</span><h1>THE LONG WALK</h1></div>
+      <div class="stats">
+        <div class="stat"><span>O2 RESERVE ${PLAYER.o2}%</span><div class="bar">${blocks(Math.round(PLAYER.o2 / 10), 10, t.accent, '#303048')}</div></div>
+        <div class="stat"><span>SUIT ${PLAYER.suit}%</span><div class="bar">${blocks(Math.round(PLAYER.suit / 10), 10, '#FCFCFC', '#303048')}</div></div>
+        <div class="stat" style="align-items:flex-end"><span>DAY</span><span class="px" style="font-size:18px;color:${t.accent}">${PLAYER.day}</span></div>
+      </div></header>
+    <main>${renderWheel(t)}<section class="screen">${SCREENS[state.section]()}</section></main>`;
+}
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+const ACTIONS = {
+  section: (id) => { state.section = id; },
+  slot: (id) => { state.equip.slot = id; },
+  equip: (id) => { state.equip.equipped[state.equip.slot] = +id; },
+  skill: (id) => { state.skills.sel = id; },
+  learn: () => {
+    const s = state.skills, d = SKILLS.find((x) => x.id === s.sel);
+    if (!s.learned.includes(d.id) && s.learned.includes(d.parent) && s.points >= d.cost) { s.learned.push(d.id); s.points -= d.cost; }
+  },
+  reset: () => { state.skills.learned = [...START_SKILLS]; state.skills.points = 2; },
+  tab: (id) => { state.log.tab = id; state.log.sel = null; },
+  quest: (id) => { state.log.sel = id; },
+  track: () => { state.log.tracked = state.log.tracked === state.log.sel ? null : state.log.sel; },
+  loc: (id) => { state.map.sel = id; },
+  wp: () => { const m = state.map; if (m.sel !== 'you') m.wp = m.wp === m.sel ? null : m.sel; },
+  rot: (id) => { state.map.rot += +id; }
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  ACTIONS[el.dataset.action](el.dataset.id);
+  render();
+});
+document.addEventListener('keydown', (e) => {
+  const i = ORDER.indexOf(state.section);
+  if (e.key === 'q' || e.key === 'ArrowLeft') state.section = ORDER[(i + 3) % 4];
+  else if (e.key === 'e' || e.key === 'ArrowRight') state.section = ORDER[(i + 1) % 4];
+  else if (['1', '2', '3', '4'].includes(e.key)) state.section = ORDER[+e.key - 1];
+  else if (e.key === 'Escape') { console.log('close menu'); return; }
+  else return;
+  render();
+});
+
+/* scale the 1280x800 stage to fit any window */
+function fit() {
+  const s = Math.min(innerWidth / 1280, innerHeight / 800);
+  document.getElementById('app').style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit);
+render(); fit();
+</script>
+</body>
+</html>
