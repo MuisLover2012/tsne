@@ -149,7 +149,8 @@ open `index.html`.
     and the vacuum suit in the cabin lockers, patch up from the emergency kit, read the flight console, then step out
     through the breach. Run out of air and you come round with one more breath.
   - *The crossing:* a long spacewalk (about 170 m) to the Vigil's maintenance lock under her stern. Three Unchained
-    sentries in red suits glide along the hull and sweep their helmet lamps. About thirty pieces of tumbling wreckage
+    sentries in pale suits with red bands and glowing visors glide along the hull and sweep their helmet lamps. A trail of tumbling wreckage, a piece every 9 m or so swinging side to side, runs all the
+    way to the lock, with more pieces hanging off the Vigil's belly and others scattered around (about forty in all)
     (torn plates, broken girders, split tanks, bits of keel) lie on the way: they block a lamp, so you can hop from one to
     the next. Stay out of the light and behind the hull or the wreckage.
     You can shoot them, or get close and strike (Q) for a silent takedown. If they see you, they shoot, and the crew
@@ -269,10 +270,16 @@ open `index.html`.
   brackets, a health bar and a lead pip mark the lock; arrows at the screen edge show raiders out of view, and they
   flash with an **INCOMING** warning when one lines up a shot. Enemy shots are slower, bigger glowing bolts you can see
   coming. Q/E roll.
-- **Spacewalks** are always in third person. The thrusters are stronger, **Shift** boosts (it burns air), the suit
-  stops itself when you let go and rolls itself level, and the camera trails smoothly while the suit leans into its
-  motion. Click shoots your pistol (silent in vacuum, but anyone looking sees the flash) and **Q** strikes.
+- **Spacewalks** are in first person, from inside your helmet: a visor rim, your gloved hand and pistol (it trails
+  your turns and kicks when it fires; right-click raises it to your eye), and dust drifting past so you can feel
+  your speed. The view leans into sideways drift. **Alt** (B on a pad) is a hard burst from the shoulder jets, to
+  dodge a bolt or get out of a lamp. **V** switches to the old third-person camera. Thrusters are stronger,
+  **Shift** boosts (it burns air), and the suit stops itself when you let go and rolls itself level. Click shoots your pistol (silent in vacuum, but anyone looking sees the flash) and **Q** strikes.
 - **Looks:**
+  - *Light:* shading is smooth instead of banded. Lamps glow in hazy air, with soft cones of light falling to the
+    deck; far rooms fade into tinted air instead of black; screens, engines and muzzle flashes bloom. Models are
+    built at twice the detail with rounded edges, and the hard black outline round people and props is now a faint
+    shadow.
   - *Surfaces:* wall, floor and ceiling textures are twice as detailed up close: crisp bevels on every seam, rivets,
     metal grain, scratches, worn specks, drips, and tread plate on deck floors. Far away they switch to the simpler
     version so they don't shimmer. Bright light no longer washes surfaces flat.
@@ -295,7 +302,7 @@ open `index.html`.
     right stick to steer (turning eases in and out), RT or A to fire, LT to boost, LB for the next target, RB to dodge,
     X to dock or spacewalk, Y or View to switch between chase and cockpit views.
   - *Spacewalk:* left stick to move, right stick to look, RB to go up, LB to go down, LT to boost, RT to shoot, Y to
-    strike, A to interact.
+    strike, B to burst sideways, View to switch view, A to interact.
 On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit it steers; hold THRUST or BRAKE),
 drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
 
@@ -304,6 +311,6 @@ drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOW
   Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H to holster, Q or middle-click to strike, E to interact, G to inject a med patch, V for third person, [ and ] for brightness.
   On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
 - **Flight:** W to thrust, S to brake and then reverse, A/D to slide (double-tap to dodge), Q/E to roll, click to fire, T for the next target, E to dock or spacewalk, V for chase or cockpit view.
-- **Spacewalk:** WASD to thrust, Space/C to go up/down, Shift to boost, click to shoot, Q to strike, E to interact.
+- **Spacewalk:** WASD to thrust, Space/C to go up/down, Shift to boost, Alt to burst, click to shoot, right-click to aim, Q to strike, E to interact, V for first or third person.
 
 The title screen also lets you jump straight to the cockpit or the spacewalk.
