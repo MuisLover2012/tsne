@@ -89,12 +89,14 @@ function clipNear(vs, n) {
   }
   return o;
 }
-function fillPoly(pts, col, lvl) {
-  let e = 16;
-  if (col >= 16) {
-    col -= 16;
-    e = XE;
-  }
+// the span of a convex screen polygon (points [x, y, 1/z]) on each pixel row: fills SPXL/SPXR (left and right edge) and
+// SPZL/SPZR (1/z there), with SPXL > SPXR on rows it misses, and returns the rows covered as [first, last] in SPY
+const SPXL = new Float32Array(H),
+  SPXR = new Float32Array(H),
+  SPZL = new Float32Array(H),
+  SPZR = new Float32Array(H),
+  SPY = [0, -1];
+function polySpans(pts) {
   let a = 1e9,
     b = -1e9;
   for (const p of pts) {
@@ -127,12 +129,32 @@ function fillPoly(pts, col, lvl) {
         }
       }
     }
+    SPXL[y] = xl;
+    SPXR[y] = xr;
+    SPZL[y] = zl;
+    SPZR[y] = zr;
+  }
+  SPY[0] = y0;
+  SPY[1] = y1;
+}
+// fill a convex polygon in one flat palette shade, depth-tested
+function fillPoly(pts, col, lvl) {
+  let e = 16;
+  if (col >= 16) {
+    col -= 16;
+    e = XE;
+  }
+  polySpans(pts);
+  for (let y = SPY[0]; y <= SPY[1]; y++) {
+    const xl = SPXL[y],
+      xr = SPXR[y],
+      zl = SPZL[y];
     if (xl > xr) continue;
     const x0 = Math.max(0, Math.ceil(xl - 0.5)),
       x1 = Math.min(W - 1, Math.floor(xr - 0.5)),
       row = y * W,
       bo = (y & 3) << 2,
-      dz = xr > xl ? (zr - zl) / (xr - xl) : 0;
+      dz = xr > xl ? (SPZR[y] - zl) / (xr - xl) : 0;
     if (VMARK) {
       if (x0 < MB[0]) MB[0] = x0;
       if (x1 > MB[2]) MB[2] = x1;

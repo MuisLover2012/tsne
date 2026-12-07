@@ -13,12 +13,15 @@ Open `index.html`: it loads the stylesheet and the scripts below, in order, with
   - `02-audio.js`: sound effects. `03-voxels.js`: the voxel builder (finer rounded models, level of detail), voxel
     people and their drawing.
   - `04-surfaces.js`: wall, floor and ceiling textures, the station map, props and lightmaps.
-  - `05-state.js`, `06-levels.js`, `07-buildings.js`: game state, the Concord's levels and districts, interiors.
+  - `05-state.js`, `06-levels.js`, `06b-concord-art.js`, `06c-districts.js`, `07-buildings.js`: game state, level
+    switching, the Concord's textures and set pieces, the district generators, interiors.
   - `08-city.js`: factions, day and night, street life, items, jobs and the Pit.
   - `09-ui.js`: HUD helpers and the gamepad. `10-player.js`: your look and the creator.
   - `11-cyber.js`: modules, the Kindled and the clinic. `12-story.js`: dialogue and quests.
-  - `13-walk.js`: walking, combat, stealth and the raycaster. `14-render3d.js`: the 3D mesh renderer and the fleet.
-  - `15-flight.js`, `16-inventory.js` (and the pause menu), `17-spacewalk.js`, `18-prologue.js`.
+  - `13-walk.js`: walking, combat and the raycaster. `13b-stealth.js`: stealth and melee. `14-render3d.js`: the 3D mesh
+    renderer and the fleet.
+  - `15-flight.js` (flying, space combat, the Breakers), `16-inventory.js` (and the pause menu), `17-spacewalk.js`,
+    `18-prologue.js`.
   - `19-main.js`: the title backdrop, input, the main loop, maps and touch controls.
 
 ## What it shows

@@ -770,8 +770,7 @@ function frame(t) {
     updHud();
     qTick(dt);
     lifeTick(dt);
-    $("qmark").style.display = "none"; // the compass shows the goal now
-  } else $("qmark").style.display = "none";
+  }
   drawCompass();
   spinStation();
   drawMini();

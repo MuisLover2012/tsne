@@ -680,6 +680,18 @@ MAP[23][8] = "H";
 const SEAT = { x: 14.35, y: 20.95 };
 let DOORS = {};
 for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === "D") DOORS[y * MW + x] = { x, y, open: 0 };
+// give a placed prop its model and footprint (half-widths along world x and y for how it's turned, and height);
+// false if the model doesn't exist
+function fitProp(p) {
+  const M = PROP_M[p.m];
+  if (!M) return false;
+  const a = Math.abs(Math.sin(p.fa)) > 0.7;
+  p.mm = M;
+  p.h = M.Z * M.s;
+  p.hx = ((a ? M.X : M.Y) * M.s) / 2;
+  p.hy = ((a ? M.Y : M.X) * M.s) / 2;
+  return true;
+}
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
 // x across, y front-to-back with the front at y=Y-1 (the side you walk up to), z up; colours >=16 glow
 function model(X, Y, Z, fn, res, flat) {
@@ -1359,14 +1371,7 @@ const ITEM_M = {
     k.box(8, 8, 5, 5, 2, 2, 20);
   }),
 };
-for (const p of PROPS) {
-  const m = PROP_M[p.m],
-    a = Math.abs(Math.sin(p.fa)) > 0.7;
-  p.mm = m;
-  p.h = m.Z * m.s;
-  p.hx = ((a ? m.X : m.Y) * m.s) / 2;
-  p.hy = ((a ? m.Y : m.X) * m.s) / 2;
-}
+for (const p of PROPS) fitProp(p);
 // two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
 const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp) => {
   const m = prop(30, 48, 16, set0 => {

@@ -130,15 +130,6 @@ body.aiming #prompt {
   font-family: inherit;
   font-size: 11px;
 }
-#qmark {
-  font-family: Silkscreen;
-  font-size: 12px;
-  color: var(--y);
-  transform: translateX(-50%);
-  text-shadow: 1px 1px 0 #1a1c2c;
-  display: none;
-  white-space: nowrap;
-}
 .tabs {
   display: flex;
   gap: 6px;
@@ -475,7 +466,7 @@ body.film #ammo,
 body.film #tag,
 body.film #tag2,
 body.film #touch,
-body.film #qmark,
+body.film #comp,
 body.film #qnote,
 body.film #mini,
 body.film #bark,
@@ -936,7 +927,7 @@ body.cine #prompt,
 body.cine #bark,
 body.cine #tag,
 body.cine #toast,
-body.cine #qmark,
+body.cine #comp,
 body.cine #qnote {
   visibility: hidden;
 }

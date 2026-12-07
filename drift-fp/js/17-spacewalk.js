@@ -658,36 +658,8 @@ function renderEVA() {
       beam(add(e.p, mul(e.f, 0.4)), add(add(e.p, mul(e.f, 12)), mul(cross(e.f, VIGIL.u), 3)), 15);
       beam(add(e.p, mul(e.f, 0.4)), add(add(e.p, mul(e.f, 12)), mul(cross(e.f, VIGIL.u), -3)), 15);
     }
-  for (const b of [...PBOLTS, ...EBOLTS]) {
-    const a = camSpace(b.p),
-      e = camSpace(sub(b.p, mul(b.v, 0.05)));
-    if (a[2] > 0.5 && e[2] > 0.5) {
-      const p = proj(a),
-        q = proj(e);
-      line(p[0], p[1], q[0], q[1], PBOLTS.includes(b) ? 11 : 2);
-      px(p[0], p[1], 12);
-    }
-  }
-  for (const p of PARTS) {
-    const c = camSpace(p.p);
-    if (c[2] > 0.5) {
-      const q = proj(c);
-      px(q[0], q[1], p.c);
-    }
-  }
-  $("tag").style.display = $("tag2").style.display = "none";
-  if (S.evaAt === "pro") {
-    marker(VIGIL_HATCH(), 5, "MAINTENANCE LOCK " + Math.round(len(sub(VIGIL_HATCH(), SUIT.p))) + "M");
-    marker(WRECK_HATCH(), 11, null, 4);
-    for (const e of EVAE) if (!e.dead) marker(e.p, S.f.proAlarm ? 2 : e.sus > 0.3 ? 4 : 14, null, 3);
-  } else if (S.evaAt !== "yard" && !S.f.core)
-    marker(toW(COURIER, HATCH_L), 5, "HATCH " + Math.round(len(sub(toW(COURIER, HATCH_L), SUIT.p))) + "M");
-  if (S.evaAt === "yard") {
-    const ns = nearSalv(SUIT.p);
-    if (ns) marker(ns.s.p, 3, "SALVAGE " + Math.round(ns.d) + "M", 4, "tag2");
-  }
-  if (S.evaAt !== "pro")
-    marker(SKIFF.pos, 11, S.f.core || S.evaAt === "yard" ? "SKIFF " + Math.round(len(sub(SKIFF.pos, SUIT.p))) + "M" : null, 4);
+  evaShots(0.5);
+  evaMarkers();
   if (S.armed || (S.evaAt === "pro" && S.f.proGun))
     for (const [x, y] of [
       [-4, 0],
@@ -708,6 +680,44 @@ function renderEVA() {
   CAM = suit;
 }
 
+// bolts in flight as short streaks, and the thruster and impact sparks; sparks nearer than "near" are skipped, and close
+// ones are drawn two pixels wide
+function evaShots(near) {
+  for (const b of [...PBOLTS, ...EBOLTS]) {
+    const a = camSpace(b.p),
+      e = camSpace(sub(b.p, mul(b.v, 0.05)));
+    if (a[2] > 0.5 && e[2] > 0.5) {
+      const p = proj(a),
+        q = proj(e);
+      line(p[0], p[1], q[0], q[1], PBOLTS.includes(b) ? 11 : 2);
+      px(p[0], p[1], 12);
+    }
+  }
+  for (const p of PARTS) {
+    const c = camSpace(p.p);
+    if (c[2] > near) {
+      const q = proj(c);
+      px(q[0], q[1], p.c);
+      if (near < 0.5 && c[2] < 3) px(q[0] + 1, q[1], p.c);
+    }
+  }
+}
+// the markers on the way: the lock you're heading for, the hatch you came from, sentries, salvage and your skiff
+function evaMarkers() {
+  $("tag").style.display = $("tag2").style.display = "none";
+  if (S.evaAt === "pro") {
+    marker(VIGIL_HATCH(), 5, "MAINTENANCE LOCK " + Math.round(len(sub(VIGIL_HATCH(), SUIT.p))) + "M");
+    marker(WRECK_HATCH(), 11, null, 4);
+    for (const e of EVAE) if (!e.dead) marker(e.p, S.f.proAlarm ? 2 : e.sus > 0.3 ? 4 : 14, null, 3);
+  } else if (S.evaAt !== "yard" && !S.f.core)
+    marker(toW(COURIER, HATCH_L), 5, "HATCH " + Math.round(len(sub(toW(COURIER, HATCH_L), SUIT.p))) + "M");
+  if (S.evaAt === "yard") {
+    const ns = nearSalv(SUIT.p);
+    if (ns) marker(ns.s.p, 3, "SALVAGE " + Math.round(ns.d) + "M", 4, "tag2");
+  }
+  if (S.evaAt !== "pro")
+    marker(SKIFF.pos, 11, S.f.core || S.evaAt === "yard" ? "SKIFF " + Math.round(len(sub(SKIFF.pos, SUIT.p))) + "M" : null, 4);
+}
 // first person: the camera is your head. It leans a little into sideways drift and dashes, breathes, and the pistol
 // sways behind your turns and kicks when it fires
 function renderEVAfp() {
@@ -826,24 +836,7 @@ function renderEVAfp() {
     }
   }
   POST.halos = hs;
-  for (const b of [...PBOLTS, ...EBOLTS]) {
-    const a = camSpace(b.p),
-      e = camSpace(sub(b.p, mul(b.v, 0.05)));
-    if (a[2] > 0.5 && e[2] > 0.5) {
-      const p = proj(a),
-        q = proj(e);
-      line(p[0], p[1], q[0], q[1], PBOLTS.includes(b) ? 11 : 2);
-      px(p[0], p[1], 12);
-    }
-  }
-  for (const p of PARTS) {
-    const c = camSpace(p.p);
-    if (c[2] > 0.35) {
-      const q = proj(c);
-      px(q[0], q[1], p.c);
-      if (c[2] < 3) px(q[0] + 1, q[1], p.c);
-    }
-  }
+  evaShots(0.35);
   if (armed && SUIT.rec > 0.6) {
     const m = camSpace(toW(EVAGUN, [0, 0.004, (S.supp ? 1.05 : 0.86) * 0.46 + 0.2]));
     if (m[2] > 0.3) {
@@ -867,19 +860,7 @@ function renderEVAfp() {
       y = H * 0.5 + Math.sin(a) * H * 0.56;
     if (((t * 90) | 0) % 7) px(x, y, DKX[2][13]);
   }
-  $("tag").style.display = $("tag2").style.display = "none";
-  if (S.evaAt === "pro") {
-    marker(VIGIL_HATCH(), 5, "MAINTENANCE LOCK " + Math.round(len(sub(VIGIL_HATCH(), SUIT.p))) + "M");
-    marker(WRECK_HATCH(), 11, null, 4);
-    for (const e of EVAE) if (!e.dead) marker(e.p, S.f.proAlarm ? 2 : e.sus > 0.3 ? 4 : 14, null, 3);
-  } else if (S.evaAt !== "yard" && !S.f.core)
-    marker(toW(COURIER, HATCH_L), 5, "HATCH " + Math.round(len(sub(toW(COURIER, HATCH_L), SUIT.p))) + "M");
-  if (S.evaAt === "yard") {
-    const ns = nearSalv(SUIT.p);
-    if (ns) marker(ns.s.p, 3, "SALVAGE " + Math.round(ns.d) + "M", 4, "tag2");
-  }
-  if (S.evaAt !== "pro")
-    marker(SKIFF.pos, 11, S.f.core || S.evaAt === "yard" ? "SKIFF " + Math.round(len(sub(SKIFF.pos, SUIT.p))) + "M" : null, 4);
+  evaMarkers();
   if (armed && (EVACAM.ads || 0) < 0.5)
     for (const [x, y] of [
       [-4, 0],

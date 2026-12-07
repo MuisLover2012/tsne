@@ -18,19 +18,22 @@ The game is large. Never read whole files or the whole game. For each task:
 | 01-core | 320x180 buffer, palette and smooth shades (`shade`, `DKX`), the post pass: bloom, haze, lamp glows (`halos`), fog, floor reflections, mood grade (`present`), parallax depth `PLXD` |
 | 02-audio | `sfx`, `snd` |
 | 03-voxels | voxel models (`model`, `vmodel`, `up2`, `greedy`, level of detail), voxel people (`voxPerson`), `drawVox` |
-| 04-surfaces | textures (`mk`, `wall`, height maps `heightMap`, floors `FLT`, ceilings `CEILS`), props (`PROP_M`), lamps and lightmaps (`bakeLight`) |
+| 04-surfaces | textures (`mk`, `wall`, `fitProp` for placed props, height maps `heightMap`, floors `FLT`, ceilings `CEILS`), props (`PROP_M`), lamps and lightmaps (`bakeLight`) |
 | 04b-dressing | sparse 3D pipes, beams, ducts and pillars on plain indoor walls (`dressLevel`, `drawDressing`) |
 | 05-state | `newState`, NPC list |
-| 06-levels | levels and districts (`getLevel`, `genBay`, `genCore`, `genArm`, …) |
+| 06-levels | switching levels (`useLevel`), the spire, district floor/ceiling tables, citizens, the tram |
+| 06b-concord-art | the Concord's facade, ground and sky textures and its big set-piece models |
+| 06c-districts | zoning tables and the generators (`getLevel`, `genBay`, `genCore`, `genArm`, `genSkiff`), tram stops |
 | 07-buildings | building interiors |
 | 08-city | factions, day and night, street life, items, jobs, the Pit |
 | 09-ui | HUD helpers, toasts, gamepad (`pollPad`) |
 | 10-player | player look and the character creator |
 | 11-cyber | modules, the Kindled, the clinic |
 | 12-story | dialogue (`talk`) and quests (`QUESTS` data) |
-| 13-walk | walking, combat, stealth, melee, the raycaster (`renderWalk`, `walkPost`, `floorReflect`) |
-| 14-render3d | 3D mesh renderer (`drawMeshes`, `fillPoly`), ship meshes |
-| 15-flight | flying, the Breakers |
+| 13-walk | walking, combat, the raycaster: `renderWalk` calls `drawFloors`, `drawWalls`, then sprites, `drawViewmodel`, `drawCrosshair` |
+| 13b-stealth | stealth and melee: `stealthStat`, detection meters (`stealthTick`), `spotted`, noise, takedowns, head icons |
+| 14-render3d | 3D mesh renderer (`drawMeshes`, `fillPoly`, `polySpans`), ship meshes |
+| 15-flight | taking the helm, flying (`updFly`, `renderFly`), space combat, the cockpit, the Breakers |
 | 16-inventory | inventory and the pause menu (`togglePause`) |
 | 17-spacewalk | EVA (`updEVA`, first person `renderEVAfp`, sentries) |
 | 18-prologue | the prologue mission, cinematics, wreck and Vigil levels |
@@ -42,6 +45,8 @@ The game is large. Never read whole files or the whole game. For each task:
 - **A new system gets its own file**: `js/NN-name.js`, added to the script list in `index.html` and to the map above.
   Split a file once it passes ~2000 lines.
 - One clear name per function, with a one-line comment above it saying what it is for. No copy-pasted variants.
+- Now and then run `cd drift-fp && python3 tools/audit.py`: it lists unused functions, the longest functions and
+  copy-pasted blocks. Keep the first and last at zero.
 - Format after big edits: `npx prettier@3.8.1 --print-width 130 --arrow-parens avoid --write "drift-fp/js/*.js"`.
 - Performance budget: under about 8 ms a frame in `smoke.js`'s Vigil timing on this machine. Avoid allocating arrays in
   per-pixel or per-polygon loops.

@@ -624,33 +624,6 @@ function nextTrack() {
   const q = QUESTS.find(q => qState(q).s === "on");
   return q ? q.id : null;
 }
-// the marker over the world in the walking view: a diamond over the target, or an arrow at the screen edge
-function placeMarker() {
-  const el = $("qmark"),
-    q = S.track && QI[S.track],
-    s = q && qState(q);
-  const tg = MODE === "walk" && !DLG && s && s.s === "on" ? qTarget(s.step.at) : null;
-  if (!tg || DT > 0.3) {
-    el.style.display = "none";
-    return;
-  }
-  const dx = tg[0] - P.x,
-    dy = tg[1] - P.y,
-    d = Math.hypot(dx, dy);
-  if (d < 1.2) {
-    el.style.display = "none";
-    return;
-  }
-  let da = Math.atan2(dy, dx) - P.a;
-  da = ((da + PI * 3) % (PI * 2)) - PI;
-  const r = CVR;
-  const inView = Math.abs(da) < 0.55,
-    sx = inView ? W / 2 + Math.tan(da) * FV : da > 0 ? W - 14 : 14;
-  el.style.display = "block";
-  el.textContent = (inView ? "◆ " : da > 0 ? "▶ " : "◀ ") + Math.round(d) + " m";
-  el.style.left = r.left + clamp(sx, 24, W - 24) * SCALE + "px";
-  el.style.top = r.top + 28 * SCALE + "px";
-}
 // the journal pages of the inventory: quests and places
 function questItems() {
   const L = [];

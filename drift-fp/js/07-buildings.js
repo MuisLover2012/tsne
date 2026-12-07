@@ -715,13 +715,7 @@ function genInside(id) {
   }
   const P2 = [];
   for (const p of props) {
-    const M = PROP_M[p.m];
-    if (!M) continue;
-    const a = Math.abs(Math.sin(p.fa)) > 0.7;
-    p.mm = M;
-    p.h = M.Z * M.s;
-    p.hx = ((a ? M.X : M.Y) * M.s) / 2;
-    p.hy = ((a ? M.Y : M.X) * M.s) / 2;
+    if (!fitProp(p)) continue;
     if (map[p.y | 0][p.x | 0] !== ".") continue;
     let bad = false;
     for (let y = (p.y | 0) - 1; y <= (p.y | 0) + 1; y++)

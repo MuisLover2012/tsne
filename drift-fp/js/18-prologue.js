@@ -876,13 +876,7 @@ function genDeck(id, w, h, rooms, cb) {
   dressWalls(map, props, w, h, 0.22);
   const P2 = [];
   for (const p of props) {
-    const M = PROP_M[p.m];
-    if (!M) continue;
-    const a = Math.abs(Math.sin(p.fa)) > 0.7;
-    p.mm = M;
-    p.h = M.Z * M.s;
-    p.hx = ((a ? M.X : M.Y) * M.s) / 2;
-    p.hy = ((a ? M.Y : M.X) * M.s) / 2;
+    if (!fitProp(p)) continue;
     P2.push(p);
   }
   for (const n of npcs) {

@@ -234,6 +234,18 @@ function padTap(sel) {
   const el = $(sel);
   if (el && el.offsetParent !== null) el.click();
 }
+// up or down through a menu on the pad: the d-pad steps once, a stick held over repeats every 0.22 s. Returns -1, 0 or 1
+function menuStep(dt) {
+  let mv = pressed(12) ? -1 : pressed(13) ? 1 : 0;
+  if (!mv && Math.abs(PAD.ly) > 0.6) {
+    PAD.rep -= dt;
+    if (PAD.rep <= 0) {
+      mv = Math.sign(PAD.ly);
+      PAD.rep = 0.22;
+    }
+  } else if (Math.abs(PAD.ly) < 0.3) PAD.rep = 0;
+  return mv;
+}
 function pollPad(dt) {
   const gs = navigator.getGamepads ? navigator.getGamepads() : [];
   let g = null;
@@ -280,14 +292,7 @@ function pollPad(dt) {
       if (pressed(0) || pressed(9)) ZOOM.t = Math.max(ZOOM.t, ZOOM.dur - 0.55);
       return;
     }
-    let mv = pressed(12) ? -1 : pressed(13) ? 1 : 0;
-    if (!mv && Math.abs(PAD.ly) > 0.6) {
-      PAD.rep -= dt;
-      if (PAD.rep <= 0) {
-        mv = Math.sign(PAD.ly);
-        PAD.rep = 0.22;
-      }
-    } else if (Math.abs(PAD.ly) < 0.3) PAD.rep = 0;
+    const mv = menuStep(dt);
     if (mv) titleSel(TSEL + mv);
     if (pressed(0) || pressed(9)) titleMenu()[TSEL].click();
     if (pressed(1)) titlePanel(null);
@@ -339,14 +344,7 @@ function pollPad(dt) {
     return;
   }
   if (mode === "inv") {
-    let mv = pressed(12) ? -1 : pressed(13) ? 1 : 0;
-    if (!mv && Math.abs(PAD.ly) > 0.6) {
-      PAD.rep -= dt;
-      if (PAD.rep <= 0) {
-        mv = Math.sign(PAD.ly);
-        PAD.rep = 0.22;
-      }
-    } else if (Math.abs(PAD.ly) < 0.3) PAD.rep = 0;
+    const mv = menuStep(dt);
     if (mv) invStep(mv);
     if (pressed(0)) useInv();
     if (pressed(4) || pressed(14)) invTab(-1);
@@ -361,14 +359,7 @@ function pollPad(dt) {
   if (mode === "dlg") {
     const opts = [...document.querySelectorAll("#dopts .opt")];
     if (!opts.length) return;
-    let mv = pressed(12) ? -1 : pressed(13) ? 1 : 0;
-    if (!mv && Math.abs(PAD.ly) > 0.6) {
-      PAD.rep -= dt;
-      if (PAD.rep <= 0) {
-        mv = Math.sign(PAD.ly);
-        PAD.rep = 0.22;
-      }
-    } else if (Math.abs(PAD.ly) < 0.3) PAD.rep = 0;
+    const mv = menuStep(dt);
     if (mv) {
       PAD.dsel = (PAD.dsel + mv + opts.length) % opts.length;
       snd("blip");
