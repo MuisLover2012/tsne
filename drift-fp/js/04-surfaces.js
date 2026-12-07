@@ -87,6 +87,16 @@ function mk(fn, o = {}) {
       }
       s[i] = Math.max(-127, Math.min(127, Math.round(v * 16)));
     }
+  const h = o.flat ? null : heightMap(c, s, o.ht);
+  if (h)
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 64; x++) {
+        // light from above and a little from the left falls on the bevels: slopes facing it brighten, the others darken
+        const i = y * 64 + x,
+          gy = h[((y - 1) & 63) * 64 + x] - h[((y + 1) & 63) * 64 + x],
+          gx = h[y * 64 + ((x - 1) & 63)] - h[y * 64 + ((x + 1) & 63)];
+        s[i] = Math.max(-127, Math.min(127, s[i] + (gy * 0.9 + gx * 0.4) * 0.09));
+      }
   const c2 = new Uint8Array(1024),
     s2 = new Int8Array(1024);
   for (let y = 0; y < 32; y++)
@@ -95,7 +105,47 @@ function mk(fn, o = {}) {
       c2[y * 32 + x] = c[i];
       s2[y * 32 + x] = Math.round((s[i] + s[i + 1] + s[i + 64] + s[i + 65]) / 4);
     }
-  return { c, s, c2, s2 };
+  return { c, s, c2, s2, h };
+}
+const PLUM = PAL.map(
+  h => parseInt(h.slice(0, 2), 16) * 0.3 + parseInt(h.slice(2, 4), 16) * 0.55 + parseInt(h.slice(4, 6), 16) * 0.15,
+);
+// a height for every texel of a 64 texture (0 = sunk deepest, 255 = sticks out furthest), read by the parallax in the walls,
+// floors and ceilings. The texture's main colour is the surface; lighter parts (rims, frames, plates) stand out, darker parts
+// (gaps, vents, glass) sink in, the edges are bevelled, and the baked relief adds the fine bumps.
+// A texture can set its own heights per colour with the option ht: { colour: 0..1 }
+function heightMap(c, s, ht) {
+  const cnt = new Uint16Array(256);
+  for (let i = 0; i < 4096; i++) cnt[c[i]]++;
+  let base = 0;
+  for (let k = 1; k < 256; k++) if (cnt[k] > cnt[base]) base = k;
+  const bl = PLUM[base & 15] || 0,
+    lv = new Float32Array(256);
+  for (let k = 0; k < 256; k++) {
+    if (k === base) lv[k] = 0.55;
+    else if (k === 255) lv[k] = 0;
+    else if (k >= 16) lv[k] = 0.4;
+    else {
+      const d = PLUM[k] - bl;
+      lv[k] = d > 12 ? 0.95 : d < -12 ? 0.12 : 0.7;
+    }
+  }
+  if (ht) for (const k in ht) lv[k] = ht[k];
+  let a = new Float32Array(4096),
+    b = new Float32Array(4096);
+  for (let i = 0; i < 4096; i++) a[i] = lv[c[i]];
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 64; x++) {
+        let t = 0;
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += a[((y + j) & 63) * 64 + ((x + i) & 63)];
+        b[y * 64 + x] = t / 9;
+      }
+    [a, b] = [b, a];
+  }
+  const h = new Uint8Array(4096);
+  for (let i = 0; i < 4096; i++) h[i] = Math.max(0, Math.min(255, (a[i] * 0.7 + lv[c[i]] * 0.3 + s[i] * 0.004) * 255));
+  return h;
 }
 // raised rivets: a bright upper-left and a dark lower-right texel
 const rivet = (x, y, v, cx, cy) => {
@@ -150,7 +200,7 @@ function wall(body, o = {}) {
         low = Math.max(0, (y - 12) / 19);
       return [r[0], r[1] + (g - 0.45) * (0.25 + low * 0.9 * dirt) + (y >= 3 && y <= 5 ? 0.12 * (6 - y) : 0)];
     },
-    { hi, grain: o.grain },
+    { hi, grain: o.grain, ht: o.ht },
   );
 }
 const plates = (x, y) => {
@@ -277,7 +327,7 @@ const WTEX = {
       if (y >= 11 && y <= 12) return (x + y) & 2 ? 4 : 0;
       return 13;
     }),
-    { k: 32 },
+    { k: 32, ht: { 13: 0.5, 14: 1, 15: 0.85, 27: 0.05, 4: 0.6, 0: 0.35 } }, // a sunken window in a raised brim, on a reinforced frame
   ),
   T: wall(
     up((x, y) => {

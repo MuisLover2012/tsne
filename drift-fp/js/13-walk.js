@@ -1297,19 +1297,32 @@ function renderWalk() {
     const bo = (y & 3) << 2,
       hi = rd < 2.6,
       TZ = hi ? 64 : 32,
-      TM = TZ - 1;
+      TM = TZ - 1,
+      PK = hi ? (PLXD * 64) / (fl ? CHt : 1 - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
     for (let x = 0; x < W; x++) {
       const cx = Math.floor(fx),
-        cy = Math.floor(fy),
-        t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM); // shade() inlined: this loop runs for every floor and ceiling pixel
+        cy = Math.floor(fy);
+      let t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM); // shade() inlined: this loop runs for every floor and ceiling pixel
       const tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? TT[cy * MW + cx] : T0;
+      let dep = 0;
+      if (PK && tx.h) {
+        const d = 1 - tx.h[t] / 255,
+          ox = clamp((fx - CX) * PK, -5, 5),
+          oy = clamp((fy - CY) * PK, -5, 5),
+          u = (fx - cx) * 64,
+          w = (fy - cy) * 64;
+        t = (((w + d * oy) | 0) & 63) * 64 + (((u + d * ox) | 0) & 63);
+        dep = 1 - tx.h[t] / 255;
+        t = (((w + dep * oy) | 0) & 63) * 64 + (((u + dep * ox) | 0) & 63);
+        dep = 1 - tx.h[t] / 255;
+      }
       const li = (fx * LR) | 0,
         lj = (fy * LR) | 0;
       let v = s0,
         c = (hi ? tx.c : tx.c2)[t];
       if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * LK;
       if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-      v += (hi ? tx.s : tx.s2)[t] * RELIEF;
+      v += (hi ? tx.s : tx.s2)[t] * RELIEF + (dep && (dep - 0.45) * PLXAO);
       let e = 16;
       if (c >= 16) {
         c -= 16;
@@ -1374,8 +1387,14 @@ function renderWalk() {
         TZ = hi ? 64 : 32,
         TM = TZ - 1;
       let tx = (wx * TZ) | 0;
-      if ((side === 0 && rdx > 0) || (side === 1 && rdy < 0)) tx = TM - tx;
+      const flip = (side === 0 && rdx > 0) || (side === 1 && rdy < 0);
+      if (flip) tx = TM - tx;
       tx &= TM;
+      // parallax: how far the texture slides per unit of depth into the wall, sideways (ku) and up the column (kv)
+      const rn = Math.abs(side === 0 ? rdx : rdy) || 1e-3,
+        PD = hi ? PLXD * 64 : 0,
+        ku = clamp(((side === 0 ? rdy : rdx) / rn) * (flip ? -1 : 1), -1.6, 1.6) * PD,
+        kv0 = PD / (FV * rn);
       const hx = CX + rdx * (perp - 0.04),
         hy = CY + rdy * (perp - 0.04),
         lm = lmAt(hx, hy) * 1.4,
@@ -1398,9 +1417,22 @@ function renderWalk() {
               ? wallTex(mx, my, side, dir)
               : WTEX[t] || WTEX["#"];
         }
-        const tc = hi ? tex.c : tex.c2,
-          ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,
-          c = tc[ti];
+        const tc = hi ? tex.c : tex.c2;
+        let ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,
+          dep = 0;
+        if (PD && tex.h) {
+          // two refining steps of parallax: look up the height, slide by the depth there, look again
+          const kv = clamp(y - HZ, -FV * rn * 1.6, FV * rn * 1.6) * kv0,
+            u0 = tx + 0.5,
+            v0 = (1 - (zf - f)) * 64;
+          const hm = tex.h;
+          let d = 1 - hm[ti] / 255;
+          let ti2 = (((v0 + d * kv) | 0) & 63) * 64 + (((u0 + d * ku) | 0) & 63);
+          d = 1 - hm[ti2] / 255;
+          ti = (((v0 + d * kv) | 0) & 63) * 64 + (((u0 + d * ku) | 0) & 63);
+          dep = 1 - hm[ti] / 255;
+        }
+        const c = tc[ti];
         ZBUF[y * W + x] = iz;
         if (c === 255) {
           if (ang < 0) ang = (((Math.atan2(rdy, rdx) / (Math.PI * 2) + 1) * 512) | 0) % 512;
@@ -1410,7 +1442,9 @@ function renderWalk() {
         const ao = zf < 0.14 ? (0.14 - zf) * 7 : z1 - zf < 0.08 ? (0.08 - (z1 - zf)) * 6 : 0;
         FB[y * W + x] = shade(
           c,
-          KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) + (hi ? tex.s : tex.s2)[ti] * RELIEF,
+          KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) +
+            (hi ? tex.s : tex.s2)[ti] * RELIEF +
+            (dep && (dep - 0.45) * PLXAO),
           x,
           y,
         );

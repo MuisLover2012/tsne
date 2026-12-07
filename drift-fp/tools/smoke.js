@@ -47,7 +47,8 @@ const SHOTS = process.argv.includes("--shots");
     return (performance.now() - t0) / 20;
   });
   check("vigil renders", t > 0, { msPerFrame: +t.toFixed(1) });
-  check("walls and ceilings carry 3D dressing", (await ev(() => (CUR.dress || []).length)) > 50);
+  check("walls carry sparse 3D dressing", (await ev(() => (CUR.dress || []).length)) > 10);
+  check("textures have height maps", await ev(() => !!(WTEX.H.h && FLT[0][0].h)));
   await shot("vigil");
   // spacewalk: thrust, shoot a sentry, reach the lock
   await ev(() => {

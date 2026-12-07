@@ -15,11 +15,11 @@ The game is large. Never read whole files or the whole game. For each task:
 ## Map of `drift-fp/js/` (loaded in order; files share globals, so a file may only call later files' code at runtime, not at load)
 | file | what lives there |
 |---|---|
-| 01-core | 320x180 buffer, palette and smooth shades (`shade`, `DKX`), the post pass: bloom, haze, lamp glows (`halos`), fog, floor reflections (`present`) |
+| 01-core | 320x180 buffer, palette and smooth shades (`shade`, `DKX`), the post pass: bloom, haze, lamp glows (`halos`), fog, floor reflections, mood grade (`present`), parallax depth `PLXD` |
 | 02-audio | `sfx`, `snd` |
 | 03-voxels | voxel models (`model`, `vmodel`, `up2`, `greedy`, level of detail), voxel people (`voxPerson`), `drawVox` |
-| 04-surfaces | textures (`mk`, `wall`, floors `FLT`, ceilings `CEILS`), props (`PROP_M`), lamps and lightmaps (`bakeLight`) |
-| 04b-dressing | 3D shapes on indoor walls, ceilings and floors: pipes, beams, ducts, pillars (`dressLevel`, `drawDressing`) |
+| 04-surfaces | textures (`mk`, `wall`, height maps `heightMap`, floors `FLT`, ceilings `CEILS`), props (`PROP_M`), lamps and lightmaps (`bakeLight`) |
+| 04b-dressing | sparse 3D pipes, beams, ducts and pillars on plain indoor walls (`dressLevel`, `drawDressing`) |
 | 05-state | `newState`, NPC list |
 | 06-levels | levels and districts (`getLevel`, `genBay`, `genCore`, `genArm`, …) |
 | 07-buildings | building interiors |

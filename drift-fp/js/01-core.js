@@ -45,6 +45,9 @@ const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v +
 // colours >=16 are emissive (colour-16): they barely fade with distance
 // how strongly each texel's baked relief (bevels, grain, rivets, scratches) shows: smooth light needs more of it than dither did
 const RELIEF = 0.0625 * 1.9;
+// parallax relief: how deep the deepest texel of a texture sits behind its surface (in cells), and how much darker it gets
+let PLXD = 0.07,
+  PLXAO = 0.5;
 const KNEE = v => (v < 0.85 ? 0.85 + (v - 0.85) * 0.3 : v); // strong light lifts, but never so far that every texel of a surface lands on one shade
 // smooth light: past the 16 flat colours, each colour has NL shades (1/8 of a step each), blended between its own
 // darker neighbours and a plain dimming towards the deep night blue, so light falls off softly instead of in hard bands
@@ -155,6 +158,24 @@ for (let x = 0; x < W; x++) {
   BWX[x] = f - (f | 0);
 }
 for (let k = 0; k < 260; k++) EXQ[k] = Math.exp(-k / 32);
+// the mood grade: a darkening toward the screen's edges, a tone curve that sinks the shadows but keeps mid-tones readable,
+// and a fine moving film grain, strongest in the dark (MOOD 0 turns it off)
+let MOOD = 1;
+const VIG = new Float32Array(W * H),
+  CRV = new Uint8Array(512),
+  GRN = new Int8Array(65536);
+for (let y = 0; y < H; y++)
+  for (let x = 0; x < W; x++) {
+    const dx = (x - W / 2) / (W / 2),
+      dy = (y - H / 2) / (H / 2),
+      q = dx * dx * 0.8 + dy * dy;
+    VIG[y * W + x] = 1 - 0.28 * Math.min(1, q * q * 0.55 + q * 0.25);
+  }
+for (let k = 0; k < 512; k++) {
+  const v = Math.min(1, k / 255);
+  CRV[k] = Math.min(255, Math.round(255 * Math.pow(v, 1.12) * (1 + 0.05 * v) + (k > 255 ? (k - 255) * 0.3 : 0)));
+}
+for (let k = 0; k < 65536; k++) GRN[k] = Math.round((Math.random() + Math.random() + Math.random() - 1.5) * 9);
 let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom: 1, on: true }; // set each frame by whichever view drew it
 function blurBox(a, t, w, h, r) {
   for (let y = 0; y < h; y++)
@@ -243,6 +264,8 @@ function present() {
             ? 1
             : 0;
       }
+  const mood = MOOD && P2.on !== false,
+    go = (Math.random() * 60000) | 0;
   for (let y = 0; y < H; y++) {
     const byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
       by0 = byf | 0,
@@ -294,6 +317,17 @@ function present() {
       if (r > 200) r = 200 + (r - 200) * 0.5;
       if (g > 200) g = 200 + (g - 200) * 0.5;
       if (b > 200) b = 200 + (b - 200) * 0.5;
+      if (mood) {
+        const vg = VIG[i],
+          L = r * 0.3 + g * 0.55 + b * 0.15,
+          n = GRN[(i + go) & 65535] * (L < 90 ? 0.55 + (90 - L) * 0.004 : 0.55 - (L - 90) * 0.0025);
+        r = CRV[Math.min(511, (r * vg) | 0)] + n;
+        g = CRV[Math.min(511, (g * vg) | 0)] + n;
+        b = CRV[Math.min(511, (b * vg) | 0)] + n + (L < 50 ? (50 - L) * 0.12 : 0); // a cold cast in the deep shadow
+        if (r < 0) r = 0;
+        if (g < 0) g = 0;
+        if (b < 0) b = 0;
+      }
       U32[i] = (0xff000000 | ((b > 255 ? 255 : b | 0) << 16) | ((g > 255 ? 255 : g | 0) << 8) | (r > 255 ? 255 : r | 0)) >>> 0;
     }
   }

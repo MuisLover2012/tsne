@@ -309,12 +309,19 @@ Open `index.html`: it loads the stylesheet and the scripts below, in order, with
     cooling ribs, a white-hot throat and a shaped flame, and throws a stream of sparks when it burns. The little ships
     waiting at the bay and the debris are shaped too, not boxes.
   - Text sits on dark panels with an outline so it stays readable, and **[ / ]** turns the brightness down or up.
-## 3D dressing on walls, ceilings and floors
-Indoor levels with normal ceilings are no longer flat boxes. Each open cell gets a small voxel model (`js/04b-dressing.js`):
-skirting and cables at the foot of walls, pipe runs with brackets and valves, conduits under the ceiling line, pillars with
-lamp strips, I-beams, pipes and ducts across the ceiling, and hatch rims in the floor. Runs line up along a wall, props
-against a wall hide its pipes, and lamp cells keep a clear ceiling. Models are cached per combination and only drawn near
-you. Tall open areas (the Bay, the city) are not dressed yet.
+## Depth in the surfaces, and the mood
+Every wall, floor and ceiling texture has a height map (`heightMap` in `js/04-surfaces.js`). Rims, frames and plates stand
+out, and gaps, vents and glass sit deeper. Up close, the raycaster slides each texel by its depth as you move (parallax,
+`PLXD` in `js/01-core.js`), so a hatch window sits behind its brim and floor seams sink in. Raised parts catch a little
+more light and sunk parts a little less (`PLXAO`), and the bevels are lit from above. By default, the lighter colours of a
+texture stand out and the darker ones sink. A texture can set its own heights per colour with `ht: { colour: 0..1 }`
+(see the hatch `H`).
+
+A few real 3D pieces (`js/04b-dressing.js`) are scattered sparsely. These are pipe runs, a conduit, a pillar now and then,
+and the odd beam or duct across a corridor. They sit only on plain wall, never by a door, hatch or screen.
+
+The final picture gets a mood grade in `present()`: a soft darkening toward the edges, a tone curve that sinks the shadows
+and keeps the mid-tones readable, a cold tint in the deep dark, and a fine moving film grain (`MOOD = 0` turns it off).
 
 ## Pause and main menu
 **P** or **Esc** (or the **MENU** button in the top right) pauses the game, with **Resume** and **Main menu**. The

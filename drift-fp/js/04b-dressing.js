@@ -1,7 +1,7 @@
 // ===== dressing: real 3D shapes on every indoor surface =====
 // Each open cell of an indoor level gets one voxel model holding whatever belongs there: skirting along the foot of each
 // wall, pipe runs with brackets, conduits under the ceiling line, pillars between wall bays, I-beams and ducts under the
-// ceiling, and raised hatch rims on open floor. Models are built per combination (walls around the cell + what it
+// ceiling, and raised hatch rims on open floor, all kept sparse and clear of doors and hatches. Models are built per combination (walls around the cell + what it
 // carries), cached, and drawn like props (no collision). Big open levels (tall ceilings) are left as they are.
 const DRS = 40, // voxels per cell: one voxel is 2.5 cm
   DRESS_M = {};
@@ -114,7 +114,11 @@ function dressLevel(L) {
   for (let y = 0; y < MH; y++)
     for (let x = 0; x < MW; x++) {
       if (MAP[y][x] !== ".") continue;
-      const f = { n: sol(x, y - 1), s: sol(x, y + 1), w: sol(x - 1, y), e: sol(x + 1, y) };
+      // doors, hatches, windows and screens stay clear: only plain wall carries anything, and nothing near a door
+      const at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? "#" : MAP[y][x]);
+      if ([at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y)].includes("D")) continue;
+      const plain = (x, y) => at(x, y) === "#";
+      const f = { n: plain(x, y - 1), s: plain(x, y + 1), w: plain(x - 1, y), e: plain(x + 1, y) };
       // props standing against a wall hide that wall's pipes and skirting
       if (f.n && nearProp(x, y, 0, -1)) f.n = false;
       if (f.s && nearProp(x, y, 0, 1)) f.s = false;
@@ -129,35 +133,32 @@ function dressLevel(L) {
       ]) {
         if (!f[s]) continue;
         const r = H(line, Math.floor(along / 6), 11);
-        f[s + "p"] = r < 0.45;
-        f[s + "c"] = r > 0.35 && r < 0.8;
-        f[s + "l"] = along % 3 === 0;
+        f[s + "p"] = r < 0.18;
+        f[s + "c"] = r > 0.85;
+        f[s + "l"] = along % 6 === 0 && H(line, along, 20) < 0.5;
       }
       f.cab = H(x >> 2, y >> 2, 12) < 0.5;
       f.valve = H(x, y, 13) < 0.2;
       f.glow = H(x, y, 14) < 0.35;
       f.tint = [7, 9, 2, 14][(H(x >> 3, y >> 3, 15) * 4) | 0];
-      const corrX = f.n && f.s,
-        corrY = f.w && f.e;
+      const corrX = sol(x, y - 1) && sol(x, y + 1),
+        corrY = sol(x - 1, y) && sol(x + 1, y);
       if (!lampAt.has(y * MW + x)) {
         // corridors: beams across every other cell, pipes or a duct down the middle; rooms: a grid of beams
         if (corrX) {
-          if (x % 2 === 0) f.beam = "y";
+          if (x % 5 === 0) f.beam = "y";
           const r = H(Math.floor(x / 8), y, 16);
-          if (r < 0.4) f.pipes = "x";
-          else if (r < 0.65) f.duct = "x";
+          if (r < 0.2) f.pipes = "x";
+          else if (r < 0.28) f.duct = "x";
         } else if (corrY) {
-          if (y % 2 === 0) f.beam = "x";
+          if (y % 5 === 0) f.beam = "x";
           const r = H(x, Math.floor(y / 8), 16);
-          if (r < 0.4) f.pipes = "y";
-          else if (r < 0.65) f.duct = "y";
+          if (r < 0.2) f.pipes = "y";
+          else if (r < 0.28) f.duct = "y";
         } else {
-          if (x % 3 === 0) f.beam = "y";
-          else if (y % 3 === 0) f.beam = "x";
-          else if (H(x >> 1, y >> 1, 17) < 0.25) f.pipes = H(x, y, 18) < 0.5 ? "x" : "y";
+          if (x % 6 === 0 && H(x, y >> 2, 17) < 0.5) f.beam = "y";
         }
       }
-      if (!f.n && !f.s && !f.w && !f.e && H(x, y, 19) < 0.08) f.hatch = true;
       if (!(f.n || f.s || f.w || f.e || f.beam || f.pipes || f.duct || f.hatch)) continue; // nothing to add here
       const key = JSON.stringify(f);
       out.push({ x: x + 0.5, y: y + 0.5, f, key, m: null });
