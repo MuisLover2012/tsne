@@ -5,9 +5,10 @@ Sweetie-16 palette and dithering as the top-down version (`../drift`). It's a de
 open `index.html`.
 
 ## What it shows
-- **Title screen:** a slow orbit around the Concord, the fleet's hub ship: a glowing reactor ring in the middle, two
-  great arms of city running out from it in different directions, and the Loading Bay hanging underneath with its mouth
-  lit green and a swarm of ships waiting to go in. Arks and traffic drift past, and thousands of ship lights fill the
+- **Title screen:** a slow orbit around the Concord, the fleet's hub ship: two great ring-tubes of city crossing at
+  right angles like a gyroscope and meeting at the top and bottom, the glowing reactor Core in the middle with spokes
+  out to both rings, and the Loading Bay hanging below on struts with its mouth lit green and a swarm of ships waiting
+  to go in. You can fly around it, and the rings, spokes and bay are solid. Arks and traffic drift past, and thousands of ship lights fill the
   dark behind it. The menu in the bottom left offers New drifter, Quick start (a random drifter, no creator), Cockpit
   (free flight around the Concord), Spacewalk, The story and Controls.
 - **Opening zoom:** New drifter and Quick start dive the camera in on the Concord, down to the mouth of the Loading
@@ -52,8 +53,7 @@ open `index.html`.
     right next to Pad 7: a concourse under a roof, the platform and the tracks, so the tram never runs through the docks.
   - *The Core:* the reactor column in a round hall, ring walkways around it, the Quiet Hall temple, the Fleet Archive,
     Reactor Control, and Core Station on the south side.
-  - *The two arms are empty for now.* Following the dual-circle design, two great tubes run out from the Core in
-    different directions. Each is a long open deck under a ceiling forty-eight storeys up, with hull ribs along the
+  - *The two arms are empty for now.* Following the dual-circle design, two great ring-tubes cross around the Core. Each is a long open deck under a ceiling forty-eight storeys up, with hull ribs along the
     walls, floodlights, and a lit survey mark every 8 tiles to plan by. The Spine Line maglev runs in its cutting
     along one wall, with one station at the Core end of each arm. The districts are cleared so the city can be planned
     by hand; the old planned city (eight districts, the Pit, clinics, food courts) is kept in `backup/planned-city.html`.
