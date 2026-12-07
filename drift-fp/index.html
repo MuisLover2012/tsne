@@ -303,7 +303,7 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  for(const side of[-1,1]){const hx=cx+side*2.3,s=side<0?stride:-stride,hip=[hx,cy,T(24)];let knee,ank;
   if(ck){knee=mix([hx,cy+.5,13],side<0?[hx,cy+5.5,15]:[hx,cy+1.5,2.4]);ank=mix([hx,cy,2.6],side<0?[hx,cy+4.5,2.6]:[hx,cy-4,3]);}   // kneeling on the right knee
   else{knee=[hx,cy+s*2.4+.5,13];ank=[hx,cy+s*4,2.6];}
-  cap(hip,knee,2.4,1.9,o.dark);cap(knee,ank,1.9,1.4,o.dark);
+  cap(hip,knee,2.4,1.9,o.dark);cap(knee,ank,1.9,1.4,o.cy&&o.cy.legs?13:o.dark);if(o.cy&&o.cy.legs){ell(knee[0],knee[1]+1.2,knee[2],1.3,1,1.3,14);put(Math.round(knee[0]),Math.round(knee[1]+2.2),Math.round(knee[2]),27);}
   ell(ank[0],ank[1]+1.2,1.4,1.9,3.1,1.5,15);cap([ank[0],ank[1],ank[2]],[ank[0],ank[1],ank[2]+2.4],1.6,1.6,15);}
  // long coat: a flared skirt from the belt to the knees, open at the front
  if(o.coat)for(let z=T(11);z<=T(27);z++){const f=(T(27)-z)/16,rx=4.9+f*1.7,ry=3.5+f*1.3;
@@ -320,7 +320,9 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
  for(const x of[9,10])for(const z of[T(36),T(37)])paint(x,z,o.acc);   // emblem
  // arms: shoulder, elbow, hand
  const sL=[cx-6.1*BW,cy,T(40)],sR=[cx+6.1*BW,cy,T(40)];
- const arm=(sh,el,ha)=>{cap(sh,el,2,1.7,o.suit);cap(el,ha,1.7,1.4,o.suit);cap([el[0]+(ha[0]-el[0])*.82,el[1]+(ha[1]-el[1])*.82,el[2]+(ha[2]-el[2])*.82],ha,1.5,1.5,o.acc===12?o.suit:o.dark);ell(ha[0],ha[1],ha[2],1.4,1.5,1.6,sk);};
+ const CYB=o.cy||{},chromeArm=!!CYB.arms;   // chrome forearms and hands when there's an arm implant
+ const arm=(sh,el,ha)=>{cap(sh,el,2,1.7,o.suit);cap(el,ha,1.7,1.4,chromeArm?13:o.suit);if(!chromeArm)cap([el[0]+(ha[0]-el[0])*.82,el[1]+(ha[1]-el[1])*.82,el[2]+(ha[2]-el[2])*.82],ha,1.5,1.5,o.acc===12?o.suit:o.dark);ell(ha[0],ha[1],ha[2],1.4,1.5,1.6,chromeArm?14:sk);
+  if(chromeArm){put(Math.round(el[0]),Math.round(el[1]+1.6),Math.round(el[2]),27);put(Math.round((el[0]+ha[0])/2),Math.round((el[1]+ha[1])/2+1.4),Math.round((el[2]+ha[2])/2),27);}};
  if(pose==='work'){arm(sL,[cx-6.6,cy+3.5,T(34)],[cx-3.5,cy+7.5,T(33)]);arm(sR,[cx+6.6,cy+3.5,T(34)],[cx+3.5,cy+7.5,T(33)]);}
  else if(aim){arm(sR,[cx+5.2,cy+4.5,T(36.5)],[cx+1,cy+9.2,T(38.2)]);arm(sL,[cx-5.6,cy+4.2,T(35.5)],[cx-.2,cy+9,T(37.6)]);
   set(11,12,19,21,T(38),T(39),14);set(11,12,21,21,T(39),T(39),0);set(11,12,19,19,T(36),T(37),15);}  // pistol levelled in both hands
@@ -372,6 +374,12 @@ function voxPerson(o,pose){const g=new Uint8Array(VX*VY*VZ).fill(255);
   if(o.mark==='scar'){put(ex[1],15,zc+eK-1,2);put(ex[1]+1,15,zc+eK-2,2);put(ex[1],15,zc+eK-3,2);put(ex[1],15,zc+eK+2,2);}
   else if(o.mark==='tattoo')for(const[x,k]of[[ex[0]-1,eK-1],[ex[0]-1,eK-2],[ex[0],eK-3],[ex[0]-1,eK+2]])put(x,15,zc+k,o.acc);
   else if(o.mark==='plate'){for(let k=eK-3;k<=eK+1;k++){put(x1,15,zc+k,14);put(x1,14,zc+k,14);}put(x1,16,zc+eK-1,27);put(x1+1,13,zc+eK,14);}}
+ // the rest of your chrome: a port at the temple, a ridge down the spine, plated neck, a glowing core in the chest
+ if(o.cy){const C=o.cy;
+  if(C.brain&&o.helmet===undefined){for(const x of[x0,x1]){put(x,11,zc+6,27);put(x,12,zc+6,14);put(x,11,zc+7,14);}}
+  if(C.spine&&!o.pack)for(let z=T(28);z<=T(41);z++)put(11+(z&1),3,z,z%3?14:27);
+  if(C.skin){cap([cx,cy+.4,T(40.5)],[cx,cy+.8,zc+1],1.8,1.7,13);for(const z of[T(34),T(31)])for(const x of[7,16])paint(x,z,14);}
+  if(C.heart){paint(12,T(38),27);paint(13,T(38),27);paint(12,T(37),19);paint(13,T(37),27);}}
  // portrait: front view of the head
  const pd=new Uint8Array(144).fill(255);
  for(let r=0;r<12;r++)for(let x=0;x<12;x++){const z=53-r;for(let y=VY-1;y>=0;y--){const c=g[vi(x+6,y,z)];if(c!==255){pd[r*12+x]=c;break;}}}
@@ -847,7 +855,8 @@ Object.assign(PROP_M,{
 // --- people: random looks, shared between several citizens so the voxel builds stay cheap ---
 const LOOKS=[];function citizenLook(i){if(!LOOKS[i]){const s0=seed;seed=900+i*13;const pk=a=>a[(rnd()*a.length)|0];
   const o={skin:pk([4,3,2,1]),hs:pk([0,1,1,2]),chin:pk(['pointed','round','square','strong']),style:pk(HAIRS)[0],hair:pk([0,1,2,3,4,12,13,9]),suit:pk([9,8,7,6,2,1,14,15,12,3,5,10]),acc:pk([4,11,5,3,12,2,10]),dark:pk([8,15,1,0,7,14]),coat:rnd()<.3,mouth:pk([1,2,3])};
-  if(rnd()<.25)o.beard=o.hair;LOOKS[i]={look:o,vox:{idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')}};seed=s0;}return LOOKS[i];}
+  if(rnd()<.25)o.beard=o.hair;if(rnd()<.35){o.cy={};for(const k of['arms','legs','brain','spine','heart','skin'])if(rnd()<.3)o.cy[k]=1;if(rnd()<.4)o.imp=pk(['cyan','red','both']);}
+  LOOKS[i]={look:o,vox:{idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')}};seed=s0;}return LOOKS[i];}
 // guards in armour and helmets: white and cyan for the Council, gunmetal and red for the Concord Guard
 const GLOOKS={};function guardLook(rich){const k=rich?1:0;if(!GLOOKS[k]){const o=Object.assign({},citizenLook(k?7:11).look,rich?{suit:12,dark:13,acc:11,belt:15,helmet:12,visor:11,coat:false}:{suit:15,dark:14,acc:2,belt:0,helmet:14,visor:2,coat:false});
  GLOOKS[k]={look:o,vox:{idle:voxPerson(o,'idle'),a:voxPerson(o,'a'),b:voxPerson(o,'b'),work:voxPerson(o,'work')}};}return GLOOKS[k];}
@@ -1529,6 +1538,7 @@ const CI={
  coupling:{n:'Reactor coupling',cat:'valuable',v:22,d:'Cut out of a cold reactor at the Breakers. Heavy, and the Foundry always needs them.'},
  navcore:{n:'Dead nav core',cat:'valuable',v:18,d:'A wrecked ship\'s navigation core. Somewhere on it is the way back to Earth, if anyone could read it.'},
  nameplate:{n:'Ship name plate',cat:'valuable',v:12,d:'Brass, from a hull at the Breakers. The name is ground off. Somebody once called that ship home.'},
+ implwreck:{n:'Salvaged implant',cat:'valuable',v:30,d:'Chrome cut out of a dead ship\'s med bay at the Breakers. Sable Chrome knocks 100 cr off a fitting for one.'},
  shard:{n:'Data shard',cat:'read',v:9,d:'An old data shard. Use it to read what\'s on it.'}};
 const LORE=['LOG 77: Reactor output up 4%. Distribution to Hollow Row reduced by 9%. Spire Heights unchanged. Reason: "grid stability".',
  'PERSONAL: Mum, the lift\'s out again. Forty floors. I\'m sleeping at Teo\'s till they fix it. Don\'t tell the block warden.',
@@ -1862,7 +1872,7 @@ function skillTake(id,creating){const k=SKN[id];S.sk=S.sk||{};
  if(k.prev&&!has(k.prev)||spFree()<k.c)return false;S.sk[id]=1;skillFx(id,true);return true;}
 let LOOK={skin:4,hs:1,hh:0,fw:0,chin:'round',eh:0,ew:0,eye:0,imp:'none',nose:1,mw:0,ears:1,brow:'thin',mark:'none',hair:8,style:'short',beard:null,bst:'full',build:1,suit:9,acc:4,dark:8,coat:false,pack:null},PVOX=null,TPV=false,VIEWO=null;
 const CRE={x:9.4,y:20.95,rot:0,drag:false};
-function buildPlayer(){const o={...LOOK,belt:15};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);}
+function buildPlayer(){const cy=(S&&S.cy)||{},o={...LOOK,belt:15,cy,imp:cy.eyes&&(!LOOK.imp||LOOK.imp==='none')?'cyan':LOOK.imp};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);}
 const relTime=()=>(CYA.over>0?.12:has('g2')?.8:1.25)*(cyOn('gyro')?.6:1);
 // ===== cyberware: seven body slots, one implant each. Implants cost neural load (your body only takes so much chrome);
 // active ones draw on neural charge, which refills on its own. Sable Chrome in the Loading Bay fits and removes them =====
@@ -1895,8 +1905,11 @@ const cyActs=()=>CYSLOTS.map(([s])=>(S.cy||{})[s]).filter(id=>id&&CYW[id].act);
 let CYA={focus:0,scan:0,cloak:0,over:0,kick:0,refl:0,flash:0,msg:'',msgT:0},CYCD={};
 // what an implant does while it's in you (and undoes when it comes out)
 function cyFx(id,on){const k=on?1:-1;if(id==='plating'){S.maxHp+=3*k;S.hp=clamp(S.hp+3*k,1,S.maxHp);}if(id==='cortex')S.chg=Math.min(S.chg||0,cyMax());}
-function cyFit(id){const w=CYW[id],old=(S.cy=S.cy||{})[w.s];if(old)cyFx(old,false);S.cy[w.s]=id;cyFx(id,true);if(S.chg==null)S.chg=cyMax();}
-function cyPull(slot){const id=(S.cy||{})[slot];if(!id)return null;cyFx(id,false);delete S.cy[slot];return id;}
+function cyFit(id){const w=CYW[id],old=(S.cy=S.cy||{})[w.s];if(old)cyFx(old,false);S.cy[w.s]=id;cyFx(id,true);if(S.chg==null)S.chg=cyMax();buildPlayer();}
+function cyPull(slot){const id=(S.cy||{})[slot];if(!id)return null;cyFx(id,false);delete S.cy[slot];buildPlayer();return id;}
+// the one implant a new drifter can start with: cheap, light ones
+const CYSTART=['scanner','lowlight','gyro','piston','dampers','springs','plating','medgland','ironlung'];
+function setStarter(id){for(const s of Object.keys(S.cy||{}))cyPull(s);if(id)cyFit(id);S.chg=cyMax();}
 // world time: the Focus Lattice and a reflex dodge slow everything but you
 const WTS=()=>CYA.focus>0?.3:CYA.refl>0?.25:1;
 function cyMsg(t){CYA.msg=t;CYA.msgT=1.6;}
@@ -2004,7 +2017,7 @@ function openCreator(){$('title').style.display='none';useLevel(LEVELS.spire);S=
  if(!$('cName').value)$('cName').value='Ren Vasquez';renderCreatorUI();buildPlayer();}
 // the creator's rows, on four tabs: chips (named options), swatches (colours), sliders, and skill trees
 const HAIRS=[['short','Short'],['long','Long'],['bun','Bun'],['ponytail','Ponytail'],['fringe','Fringe'],['afro','Afro'],['buzz','Buzz'],['crest','Crest'],['mohawk','Mohawk'],['bald','Shaved']];
-const CTABS=['HOME SHIP','FACE','BODY','SKILLS'];
+const CTABS=['HOME SHIP','FACE','BODY','SKILLS','CHROME'];
 const CROWS=[
  {t:0,l:'Home ship',opts:()=>Object.entries(HOMES).map(([k,v])=>[k,v.n]),get:()=>S.origin,set:v=>{S.origin=v;while(spFree()<0)dropLast();}},
  {t:1,l:'Skin',sw:[4,3,2,1,12,13],k:'skin'},
@@ -2030,7 +2043,8 @@ const CROWS=[
  {t:2,l:'Trousers',sw:[8,15,1,0,7,14],k:'dark'},
  {t:2,l:'Long coat',opts:()=>[[false,'No'],[true,'Yes']],k:'coat'},
  {t:2,l:'Backpack',opts:()=>[[null,'None'],[15,'Black'],[14,'Grey'],[3,'Tan'],[6,'Green']],k:'pack'},
- ...SKTREES.map(T=>({t:3,l:T.n,tree:T}))];
+ ...SKTREES.map(T=>({t:3,l:T.n,tree:T})),
+ {t:4,l:'Starter implant',opts:()=>[[null,'None'],...CYSTART.map(id=>[id,CYW[id].n])],get:()=>Object.values(S.cy||{})[0]||null,set:v=>setStarter(v)}];
 const crGet=r=>r.get?r.get():LOOK[r.k],crSet=(r,v)=>{if(r.set)r.set(v);else LOOK[r.k]=v;if(LOOK.beard!=null)LOOK.beard=LOOK.hair;};
 const crList=r=>r.sw?r.sw.map(c=>[c]):r.sl?Array.from({length:r.sl[1]-r.sl[0]+1},(_,i)=>[r.sl[0]+i]):r.opts();
 const dropLast=()=>{const ks=Object.keys(S.sk||{}).filter(k=>!SKN[k].next||!has(SKN[k].next));if(ks.length)skillTake(ks.sort((a,b)=>SKN[b].c-SKN[a].c)[0],true);};
@@ -2057,15 +2071,16 @@ function renderCreatorUI(){
  $('cBtns').classList.toggle('sel',CSEL===rows.length);
  const H=HOMES[S.origin];
  $('cInfo').innerHTML=CTAB===0?`<b>${H.ship.toUpperCase()}</b><br>${H.d}<br><i>${H.bon}</i>`:CTAB===3?(CFOC?skillInfo(CFOC):'Four specialist trees. Each skill needs the one before it. You get a new point every morning: spend it in your journal (J, SKILLS).'):
+  CTAB===4?(()=>{const id=Object.values(S.cy||{})[0];return id?`<b>${CYW[id].n.toUpperCase()}</b> · ${CYSLOTS.find(c=>c[0]===CYW[id].s)[1]} · load ${CYW[id].load}${CYW[id].act?' · active, key 1':''}<br>${CYW[id].d}`:'Start with one implant, fitted free by a back-alley cutter before you left home. Sable Chrome on the Loading Bay deck sells and fits the rest.';})():
   CTAB===1?'Sliders and options shape your face. The view moves in close while you work on it.':'Your build and what you wear. Drag on the right to turn around.';
- $('cHint').textContent=padOn()?'LB/RB change tab · D-pad up/down picks a row, left/right changes it · A takes a skill · Y randomises · Menu begins':'Tabs 1-4 or click · drag on the right to turn around · in game, V switches between first and third person';}
+ $('cHint').textContent=padOn()?'LB/RB change tab · D-pad up/down picks a row, left/right changes it · A takes a skill · Y randomises · Menu begins':'Tabs 1-5 or click · drag on the right to turn around · in game, V switches between first and third person';}
 // controller: tabs, rows, options; on the skills tab left/right moves along the tree and A takes the skill
 function creatorPad(dy,dx,act){const rows=tabRows();if(CSEL<0){CSEL=0;dy=0;}
  CSEL=clamp(CSEL+dy,0,rows.length);const r=rows[CSEL];
  if(r&&r.tree){const ks=r.tree.k.map(k=>k.id);let i=ks.indexOf(CFOC);if(i<0||dy)i=Math.max(0,ks.findIndex(id=>!has(id)));if(i<0)i=3;i=clamp(i+dx,0,3);CFOC=ks[i];if(act)skillTake(CFOC,true);}
  else if((dx||act)&&r){const L=crList(r),i=L.findIndex(o=>o[0]===crGet(r));crSet(r,L[(i+(dx||1)+L.length)%L.length][0]);buildPlayer();}
  snd('blip');renderCreatorUI();const el=CSEL<rows.length?$('cRows').children[CSEL+(CTAB===3?1:0)]:$('cGo');if(el)el.scrollIntoView({block:'nearest'});}
-function creatorTab(d){CTAB=(CTAB+d+4)%4;CSEL=-1;snd('blip');renderCreatorUI();}
+function creatorTab(d){CTAB=(CTAB+d+CTABS.length)%CTABS.length;CSEL=-1;snd('blip');renderCreatorUI();}
 function randomLook(){const pk=a=>a[Math.random()*a.length|0],sl=(a,b)=>a+(Math.random()*(b-a+1)|0);
  LOOK={skin:pk([4,3,2,1,4,3]),hs:pk([0,1,1,2]),hh:sl(-1,1),fw:sl(-1,1),chin:pk(['pointed','round','round','square','strong']),eh:pk([-1,0,0,1]),ew:sl(0,1),eye:pk([0,0,8,7,6,3]),imp:pk(['none','none','none','cyan','red','both']),
   nose:sl(0,2),mw:sl(0,1),ears:sl(0,2),brow:pk(['thin','thin','thick','none']),mark:pk(['none','none','scar','tattoo','plate']),style:pk(HAIRS)[0],hair:pk([0,1,2,3,4,12,13,9]),beard:null,bst:pk(['stubble','goatee','full']),
@@ -2073,6 +2088,7 @@ function randomLook(){const pk=a=>a[Math.random()*a.length|0],sl=(a,b)=>a+(Math.
  if(Math.random()<.35)LOOK.beard=LOOK.hair;
  for(const k of Object.keys(S.sk||{}))skillFx(k,false);S.sk={};S.origin=pk(Object.keys(HOMES));
  for(let n=0;n<20&&spFree()>0;n++){const T=pk(SKTREES),nx=T.k.find(k=>!has(k.id));if(nx)skillTake(nx.id,true);}
+ setStarter(Math.random()<.8?pk(CYSTART):null);
  $('cName').value=pk(['Ren','Ilse','Tavi','Mara','Okon','Sefa','Juno','Kade','Nadia','Bram','Yusra','Teo','Liang','Odile'])+' '+pk(['Vasquez','Oduya','Lindqvist','Achterberg','Moreau','Tanaka','Petrov','Halloran','Abara','Kestrel','Imura','Varga']);
  renderCreatorUI();buildPlayer();}
 function finishCreator(){S.name=($('cName').value||'Drifter').trim().slice(0,22)||'Drifter';
@@ -2759,6 +2775,7 @@ const salvOpen=s=>((S.f.salv||{})[s.id])!==yardDay();
 function nearSalv(p){let best=null,bd=1e9;for(const s of Y_SALV){if(!salvOpen(s))continue;const d=len(sub(s.p,p));if(d<bd){bd=d;best=s;}}return best&&{s:best,d:bd};}
 function cutSalvage(s){S.f.salv=S.f.salv||{};S.f.salv[s.id]=yardDay();const got=[];
  for(let k=0;k<2+(rnd()<.4?1:0);k++){let r=Math.random()*SCRAPW.reduce((a,b)=>a+b),i=0;while((r-=SCRAPW[i])>0)i++;addItem(SCRAP[i]);got.push(CI[SCRAP[i]].n);}
+ if(Math.random()<.15){addItem('implwreck');got.push('a salvaged implant!');}
  boom(s.p,24,[4,3,12]);snd('boom');rumble(200,.5,.4);toast('<b>Salvage cut loose</b><br><small>'+got.join(', ')+'</small>',3);}
 // the tender buys scrap at Union rates, no questions asked
 function sellTender(){let n=0,cr=0;for(const id of SCRAP){const k=(S.items||{})[id]||0;if(!k)continue;n+=k;cr+=Math.round(CI[id].v*.9*(has('f2')?1.25:1))*k;delete S.items[id];}
@@ -3040,7 +3057,7 @@ const TAPS={};
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;
  if(DLG){const n=parseInt(e.key);if(n>=1&&n<=DLG.opts.length){snd('blip');DLG.opts[n-1].act();}if(e.code==='Escape')close();return;}
  if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}
- if(MODE==='create'&&/^Digit[1-4]$/.test(e.code)){CTAB=+e.code[5]-1;CSEL=-1;snd('blip');renderCreatorUI();return;}
+ if(MODE==='create'&&/^Digit[1-5]$/.test(e.code)){CTAB=+e.code[5]-1;CSEL=-1;snd('blip');renderCreatorUI();return;}
  if(INVO){if(e.code==='KeyW'||e.code==='ArrowUp')invStep(-1);if(e.code==='KeyS'||e.code==='ArrowDown')invStep(1);if(e.code==='KeyE'||e.code==='Enter')useInv();if(e.code==='KeyA'||e.code==='ArrowLeft')invTab(-1);if(e.code==='KeyD'||e.code==='ArrowRight')invTab(1);
   if(e.code==='KeyI'||e.code==='KeyJ'||e.code==='Tab'||e.code==='Escape'){e.preventDefault();toggleInv(false);}keys[e.code]=false;return;}
  if(MAPO){if(e.code==='KeyM'||e.code==='Escape'){e.preventDefault();toggleMap(false);}keys[e.code]=false;return;}

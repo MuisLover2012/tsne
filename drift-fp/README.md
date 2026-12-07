@@ -167,6 +167,25 @@ open `index.html`.
   bookie takes 20 cr on a fighter and pays 40; bouts you miss are still fought. Marshal Kade lets you fight on the sand
   yourself against one, two or three fighters, for 50, 120 or 250 cr. Go down and the marshals drag you off; go down
   anywhere else and you wake up in your skiff.
+- **Cybernetics (chrome):** seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 implants. Each
+  implant has a load; your body takes 8 load at first. Sable at **Sable Chrome** in the Loading Bay fits, swaps and
+  takes out implants (40% back), and can raise your load limit to 16. Active implants use **charge** (the bar on the
+  right, 100 at most, refills when nothing is running):
+  - *Brain:* Focus Lattice (slows time), Recall Cortex (+25 charge, +1 skill point), Tactical Co-processor (shows enemy
+    health, more damage).
+  - *Eyes:* Scanner Optics (marks enemies through walls), Lowlight Optics (see in the dark), Marksman Lens (zoom, tight spread).
+  - *Arms:* Piston Arms (huge punch), Gyro Wrists (almost no recoil, faster reloads), Arc Palms (shock nearby enemies).
+  - *Legs:* Spring Tendons (longer dodge, faster sprint), Silent Dampers (quiet steps, enemies notice you later), Kinetic
+    Shins (dash that knocks enemies down).
+  - *Spine:* Reflex Spine (dodges some shots), Overclock Spine (fast moves and fire for a while).
+  - *Skin:* Subdermal Plating (+3 max health), Ablative Weave (stops some shots), Chameleon Skin (go invisible).
+  - *Heart:* Twin Heart (cheat death once a day), Med Gland (slow healing), Iron Lungs (+60 oxygen, faster charge).
+  
+  Active implants go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next four).
+  Sable's **calibration range** in the back sends holo fighters at you to practise, and pays when you win. Pick a
+  starter implant on the creator's CHROME tab, see your chrome on the journal's CHROME page, and cut salvaged implants
+  out of wrecks in the Breakers (Sable takes 100 cr off for one). Your chrome shows on your body, and a lot of people
+  on the ship have some too.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
