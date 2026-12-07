@@ -139,25 +139,31 @@ open `index.html`.
   - *Cinematic system:* a new `cine` mode plays scripted shots in space: black bars slide in, title cards fade, subtitles
     rise in (narration in italics, radio voices with a name), fades to black and white flashes, camera shake and a low
     drone. Enter, Esc or Menu/B on a pad skips a scene.
-  - *The ambush (about a minute):* you are an unnamed courier flying Runner Seven through **the Hollows**, a dark stretch
-    of dead hulls on the long way in to the Concord. In your vault rides the **Sealed Tally**, the outer ships' votes on
-    the Turning. A dead hull lights up, three Unchained raiders swing out, a red hauler harpoons the vault, a cutting beam
-    cuts the runner in two and Oda Vesk tows your vault away. Your cabin tumbles off into the dark.
+  - *The ambush (about a minute and a half):* you are an unnamed courier flying Runner Seven through **the Long Dark**,
+    the open, empty space between the fleet's clusters. In your vault rides the **Sealed Tally**, the outer ships' votes
+    on the Turning. Beside you flies **the Vigil**, the ship of **Overseer Anselm Roe**, who watches the sealed votes.
+    Out of nowhere three Unchained raiders light up, a red hauler harpoons your vault, a cutting beam cuts the runner in
+    two and Oda Vesk tows the vault away into the dark. The raiders and the cutter **Red Tithe** stay behind and latch on
+    to the Vigil to take the Overseer.
   - *The wreck:* you wake on the deck with red alarm light pulsing, low health and 240 seconds of air. Find your sidearm
     and the vacuum suit in the cabin lockers, patch up from the emergency kit, read the flight console, then step out
     through the breach. Run out of air and you come round with one more breath.
-  - *The crossing:* a spacewalk to the picket cutter **Red Tithe**, which the pirates left behind to strip your wreck.
-    Cut into her airlock.
-  - *The Red Tithe:* a small hand-made ship (airlock, cargo hold, gangway, crew deck, bridge) with five Unchained
-    aboard. A chained bond-broker, Ilo Marr, tells you the Tally is going to the Sump; free him or leave him. Vesk's slate
-    on the bridge says why they did it: every name on the Turning list is one of theirs. Clear the crew and take the helm.
-  - *The run home:* a short cinematic as you pull away from your wreck, then you fly the Red Tithe eight kilometres to
-    the Concord. Vesk sends two raiders after you halfway. Dock in the Loading Bay to play the arrival scene (Guard
-    shuttles meet you), then report to Commander Ines Halvard. What you tell her and give her (the slate, Ilo Marr)
-    changes your standing with the Guard, the Unvoted and the Syndicate. The Courier Office lends you the old skiff, and
-    the city is open.
+  - *The crossing:* a long spacewalk (about 170 m) to the Vigil's maintenance lock under her stern. Three Unchained
+    sentries in red suits glide along the hull and sweep their helmet lamps. Stay out of the light and behind the hull.
+    You can shoot them, or get close and strike (Q) for a silent takedown. If they see you, they shoot, and the crew
+    inside knows you are coming.
+  - *The Vigil:* a big ship with many rooms: the maintenance lock, the engine room, the archive hold full of sealed
+    ballot boxes, crew quarters, the mess and its chapel (the Red Tithe is clamped to the port airlock there), a
+    corridor, the brig (Ilo Marr, a chained bond-broker) and the bridge, where Lieutenant Kesh holds the Overseer. Ten
+    Unchained patrol it. Sneak to the bridge and take the three guards there, and Roe lives. If the alarm goes up, they
+    start a 60 second count to kill him. Vesk's slate on the bridge says why they did it. Then cross into the Red Tithe.
+  - *The run home:* a short cinematic as the Red Tithe pushes off the Vigil, then you fly eight kilometres to the
+    Concord. Vesk sends two raiders after you halfway. Dock in the Loading Bay to play the arrival scene (Guard
+    shuttles meet you), then report to Commander Ines Halvard. What you tell her and give her (the Overseer, the slate,
+    Ilo Marr) changes your standing with the Guard, the Unvoted and the Syndicate. The Courier Office lends you the old
+    skiff, and the city is open.
   - The quest is **★ The Sealed Tally** in the journal, with a marker in the two ships and one-line objectives all
-    the way. The Hollows are a real place you can fly back to.
+    the way.
 - **Spine Line maglev:** one line from the Loading Bay up through the Core and out along both arms, with a stop in
   every district. The trains are sleek and wheelless, with a glowing underside, and hover over a lit guideway beam.
   Press E at a train to pick a stop; the ride takes ten minutes of ship time (E skips it).
@@ -243,18 +249,34 @@ open `index.html`.
   - *Healing:* carry med patches (some enemies drop them when they fall). Press **G** (pad: **LB**)
     to inject one: it heals over a few seconds. Out of a fight you slowly heal back to half health. At low health the
     screen edges go red and you hear your heart.
-  - *Stealth:* some places (like the Red Tithe) start quiet. Enemies patrol and look in a cone in front of them. Crouch
+  - *Melee and takedowns:* **Q** (or middle-click; pad: tap **Y**) strikes with the gun butt or your fist. An enemy who
+    hasn't seen you, is staggered, or is hurt enough for your level (more skill points, more reach) is taken down by
+    the strike. A red skull over a head and **Q · TAKEDOWN** on screen show who can be finished. Hold **Y** on a pad to
+    draw or holster; **H** does it on the keyboard.
+  - *Stealth:* some places (like the Vigil) start quiet. Enemies patrol and look in a cone in front of them. Crouch
     and stay in the dark to be seen later. A **?** over a head means they suspect you and will come and look; a **!**
-    means you are spotted and the fight starts. Running and gunshots make noise. Walk up behind an unaware enemy and
-    press **E** for a silent takedown. Bodies that are found raise the alarm.
+    means you are spotted and the fight starts. Running and gunshots make noise. Bodies that are found raise the alarm.
   - *Cover:* rooms and holds are filled with crates, lockers, machines and pillars to hide behind.
   - *Sound:* footsteps, your shots, enemy shots, bullets hitting near you, healing, takedowns and alarms all have sound.
-- **Looks:** ships are built from shaped hulls (tapered noses, round engines, wings and fins), not boxes. Crates have
-  raised planks, beams and corner caps, and walls carry pilasters, pipes, ducts and machines. Text sits on dark panels
-  with an outline so it stays readable, and **[ / ]** turns the brightness down or up (saved between visits).
-- **Spacewalks** are always in third person: the camera follows your suit from behind, and you see the suit's
-  thrusters puff.
-- **The prologue** is slower: it opens on the courier's manifest, and the ambush, the helm and the arrival take more time.
+- **Ship combat:** A/D slide the ship sideways, and a double-tap (pad: **RB**) throws it into a quick dodge that
+  bullets pass through. The raider nearest your nose locks on by itself; **T** (pad: **LB**) picks the next one. Your
+  guns swing up to 40 degrees off the nose to hit a locked target, so you can slide and dodge while you shoot. Red
+  brackets, a health bar and a lead pip mark the lock; arrows at the screen edge show raiders out of view, and they
+  flash with an **INCOMING** warning when one lines up a shot. Enemy shots are slower, bigger glowing bolts you can see
+  coming. Q/E roll.
+- **Spacewalks** are always in third person. The thrusters are stronger, **Shift** boosts (it burns air), the suit
+  stops itself when you let go and rolls itself level, and the camera trails smoothly while the suit leans into its
+  motion. Click shoots your pistol (silent in vacuum, but anyone looking sees the flash) and **Q** strikes.
+- **Looks:**
+  - *Surfaces:* wall, floor and ceiling textures are twice as detailed up close: crisp bevels on every seam, rivets,
+    metal grain, scratches, worn specks, drips, and tread plate on deck floors. Far away they switch to the simpler
+    version so they don't shimmer. Bright light no longer washes surfaces flat.
+  - *Crates* are built at twice the voxel detail: thin planks with hairline grooves, a slim frame, a brace, small
+    bolted corner caps, a paper label and worn paint. Walls carry pilasters, pipes, ducts and machines.
+  - *Ships* are shaped hulls (tapered noses, round engines, wings and fins). Every engine is a dark flared bell with
+    cooling ribs, a white-hot throat and a shaped flame, and throws a stream of sparks when it burns. The little ships
+    waiting at the bay and the debris are shaped too, not boxes.
+  - Text sits on dark panels with an outline so it stays readable, and **[ / ]** turns the brightness down or up.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
@@ -262,20 +284,21 @@ open `index.html`.
     a row and left/right changes it (A also steps through), the right stick turns your character, Y randomises and
     Menu begins. Menu in game opens the inventory. In conversations, the D-pad or left stick picks an option, A chooses and B leaves.
   - *On foot:* left stick to move (analog speed), right stick to look, RT to fire, LT to aim down the sights, X to reload,
-    B to crouch (slides while sprinting), RB to dodge, LB to inject a med patch, left-stick click to sprint, A to interact, Y to draw or
-    holster, View for third person.
+    B to crouch (slides while sprinting), RB to dodge, LB to inject a med patch, tap Y to strike (hold Y to draw or holster), left-stick click to sprint, A to
+    interact, View for third person.
   - *Flight:* left stick is the throttle (push up to thrust, pull down to brake and then reverse, sideways to slide),
-    right stick to steer (turning eases in and out), RT or A to fire, LT to boost, LB/RB to roll,
+    right stick to steer (turning eases in and out), RT or A to fire, LT to boost, LB for the next target, RB to dodge,
     X to dock or spacewalk, Y or View to switch between chase and cockpit views.
-  - *Spacewalk:* left stick to move, right stick to look, RB/RT to go up, LB/LT to go down, A to interact.
+  - *Spacewalk:* left stick to move, right stick to look, RB to go up, LB to go down, LT to boost, RT to shoot, Y to
+    strike, A to interact.
 On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit it steers; hold THRUST or BRAKE),
 drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOWN buttons. Tap dialogue options.
 
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.
 - **On foot:** WASD to move, mouse to look, click or Space to fire (draws the gun if it's away), right mouse to aim, R to reload,
-  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact (or take down an unaware enemy), G to inject a med patch, V for third person, [ and ] for brightness.
+  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H to holster, Q or middle-click to strike, E to interact, G to inject a med patch, V for third person, [ and ] for brightness.
   On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
-- **Flight:** W to thrust, S to brake and then reverse, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
-- **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
+- **Flight:** W to thrust, S to brake and then reverse, A/D to slide (double-tap to dodge), Q/E to roll, click to fire, T for the next target, E to dock or spacewalk, V for chase or cockpit view.
+- **Spacewalk:** WASD to thrust, Space/C to go up/down, Shift to boost, click to shoot, Q to strike, E to interact.
 
 The title screen also lets you jump straight to the cockpit or the spacewalk.

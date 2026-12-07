@@ -49,7 +49,7 @@ body.touch #mini{width:96px;height:96px;bottom:auto;top:64px}
 #fskip{position:absolute;right:2vw;bottom:2.5vh;font-family:Silkscreen;font-size:10px;color:#566c86}
 #ffade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:19}#fflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:19}
 #alarmv{position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,#b13e5310 30%,#b13e53a0 100%);animation:alarm 2.6s ease-in-out infinite}
-body.alarm #alarmv{display:block}#lowv{position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,#0000 50%,#b13e5390 100%);animation:alarm 1.1s ease-in-out infinite}body.lowhp #lowv{display:block}#heal{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#a7f07000 40%,#a7f070 100%)}#hud b.lo{color:#ef7d57}#stealth{top:52px;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:12px;text-align:center;background:#0b0c14b8;padding:3px 10px;display:none;letter-spacing:1px}#stealth i{display:block;height:4px;margin-top:3px;background:#333c57}#stealth i b{display:block;height:4px;background:currentColor}@keyframes alarm{0%,100%{opacity:.25}12%{opacity:1}}
+body.alarm #alarmv{display:block}#lowv{position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,#0000 50%,#b13e5390 100%);animation:alarm 1.1s ease-in-out infinite}body.lowhp #lowv{display:block}#heal{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#a7f07000 40%,#a7f070 100%)}#hud b.lo{color:#ef7d57}#stealth{top:52px;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:12px;text-align:center;background:#0b0c14b8;padding:3px 10px;display:none;letter-spacing:1px}#fin{top:58%;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:13px;color:#ef7d57;background:#0b0c14c8;padding:3px 10px;display:none;letter-spacing:1px}#stealth i{display:block;height:4px;margin-top:3px;background:#333c57}#stealth i b{display:block;height:4px;background:currentColor}@keyframes alarm{0%,100%{opacity:.25}12%{opacity:1}}
 body.film #hud,body.film #obj,body.film #where,body.film #keys,body.film #prompt,body.film #toast,body.film #ammo,body.film #tag,body.film #tag2,body.film #touch,body.film #qmark,body.film #qnote,body.film #mini,body.film #bark,body.film #cyhud{visibility:hidden!important}
 .panel{position:fixed;background:#1a1c2cf2;border:3px solid #566c86;box-shadow:0 0 0 3px #1a1c2c}
 #dlg{left:50%;bottom:22px;transform:translateX(-50%);width:min(94vw,760px);padding:14px;display:none;gap:16px}
@@ -168,7 +168,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="zcap"></div>
 <div class="ui" id="tag"></div><div class="ui" id="tag2" style="color:#ef7d57"></div>
 <div class="ui" id="bark"></div>
-<div class="ui" id="where"></div><div class="ui" id="stealth"></div>
+<div class="ui" id="where"></div><div class="ui" id="stealth"></div><div class="ui" id="fin"></div>
 <canvas id="mini" width="136" height="136"></canvas>
 <div id="bigmap"><div id="bmhead"></div><canvas id="bmc"></canvas><div id="bmfoot"></div></div>
 <div class="ui" id="keys"></div>
@@ -191,7 +191,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
   <p class="small">The Concord is the fleet's hub: a reactor ring with two great arms of city, a million people under ceilings fifty storeys high, and a loading bay where ten thousand ships dock at once. Your skiff is one of them.</p></div>
  <div class="tpanel" id="tCtrl"><h2>CONTROLS</h2>
   <div class="ctl" id="tctl" style="display:none">Phone: left thumb = stick (walk; in the cockpit it steers, with THRUST and BRAKE buttons) · drag the right side to look · DRAW/HOLSTER your gun · FIRE · ACT talks, boards and docks · UP/DOWN on spacewalks · tap dialogue options</div>
-  <div class="ctl" id="pctl">Xbox controller: press A to create your drifter, X to jump to the cockpit, Y to the spacewalk. In game: LS move · RS look · RT fire · LT aim · A interact · B crouch · X reload · Y draw/holster · RB dodge · LS click sprint · View for third person.</div>
+  <div class="ctl" id="pctl">Xbox controller: press A to create your drifter, X to jump to the cockpit, Y to the spacewalk. In game: LS move · RS look · RT fire · LT aim · A interact · B crouch · X reload · Y strike (hold: draw/holster) · RB dodge · LB med patch · LS click sprint · View for third person.</div>
   <div class="ctl" id="kctl">Click to capture the mouse · Mouse look · WASD move · H draws or holsters your gun · Click / Space fire · E interact · M map · Shift runs (gun away)<br>Cockpit: W thrust · S brake · A/D roll · Spacewalk: WASD + Space/C up/down · Q/E roll<br>Arrow keys also look around · Esc frees the mouse</div>
  </div>
  <div class="thint" id="thint">&uarr;&darr; choose &middot; Enter select</div>
@@ -228,6 +228,7 @@ const NEXT=[0,0,1,2,3,6,7,0,0,8,9,10,13,14,15,0];
 const DK=[];for(let l=0;l<6;l++){DK[l]=new Uint8Array(16);for(let c=0;c<16;c++){let k=c;for(let i=0;i<l;i++)k=NEXT[k];DK[l][c]=k;}}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
 // colours >=16 are emissive (colour-16): they barely fade with distance
+const KNEE=v=>v<.85?.85+(v-.85)*.3:v;   // strong light lifts, but never so far that every texel of a surface lands on one shade
 function shade(c,s,x,y){if(c>=16){c-=16;s*=0.3;}let l=(s+BAY[((y&3)<<2)|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;return DK[l][c];}
 function present(){for(let i=0;i<W*H;i++)U32[i]=RGBA[FB[i]];ctx.putImageData(IMG,0,0);}
 let SCALE=1,CVR={left:0,top:0};
@@ -461,21 +462,43 @@ function drawVox(m,cx,cy,fa,flash,oz,tilt){const X=m.X,Y=m.Y,VSc=m.s,LX1=X+1,LY1
 
 // ===== station map (raycaster) =====
 // ===== surfaces: 32px textures with a baked shading layer (soft gradients, grime, rounded pipes) =====
-const TS=32;
+const TS=64;
 const hsh=(x,y,k)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul((k|0)+1,1442695041);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
 const vnz=(x,y,k,P)=>{const w=v=>P?((v%P)+P)%P:v,xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
  const a=hsh(w(xi),w(yi),k),b=hsh(w(xi+1),w(yi),k),c=hsh(w(xi),w(yi+1),k),d=hsh(w(xi+1),w(yi+1),k);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
 // a texture is colour indices plus a shade offset per texel (in 1/16ths of a shade step)
-function mk(fn){const c=new Uint8Array(TS*TS),s=new Int8Array(TS*TS);for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){let r=fn(x,y);if(typeof r==='number')r=[r,0];c[y*TS+x]=r[0];s[y*TS+x]=Math.max(-127,Math.min(127,Math.round(r[1]*16)));}return{c,s};}
+// textures are designed on a 32 grid, then built at 64 with fine detail on top: crisp bevels along every seam,
+// metal grain, scratches, worn specks and rivets. A 32 copy (c2, s2) is kept for distant surfaces so they don't shimmer
+let MKN=0;
+function mk(fn,o={}){const n=MKN++,bc=new Uint8Array(1024),bs=new Float32Array(1024);
+ for(let y=0;y<32;y++)for(let x=0;x<32;x++){let r=fn(x,y);if(typeof r==='number')r=[r,0];bc[y*32+x]=r[0];bs[y*32+x]=r[1];}
+ const c=new Uint8Array(4096),s=new Int8Array(4096),B=(X,Y)=>bc[(Y&31)*32+(X&31)],plain=k=>k<16;
+ const scr=new Float32Array(4096);if(o.wear!==0){const k=o.wear??1;for(let i=0;i<7*k;i++){let x=hsh(i,n,7)*64,y=hsh(n,i,8)*64;const a=(hsh(i,i+n,9)-.5)*.9+(hsh(n,i,10)<.3?Math.PI/2:0),L=4+hsh(i,n,11)*12;
+   for(let t=0;t<L;t++){const xi=(x+Math.cos(a)*t)&63,yi=(y+Math.sin(a)*t)&63;scr[yi*64+xi]-=.3;scr[((yi+1)&63)*64+xi]+=.14;}}}
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){const X=x>>1,Y=y>>1,b=bc[Y*32+X],i=y*64+x;let v=bs[Y*32+X];c[i]=b;
+  if(plain(b)){
+   if(y&1){if(B(X,Y+1)!==b&&Y<31)v+=.2;}else if(B(X,Y-1)!==b&&Y>0)v-=.24;     // a lit top lip and a shadowed bottom on every seam
+   if(x&1){if(B(X+1,Y)!==b&&X<31)v+=.12;}else if(B(X-1,Y)!==b&&X>0)v-=.12;
+   v+=(hsh(x,y,n*3+1)-.5)*(o.grain??.2)+(vnz(x/3,y/3,n+500,22)-.5)*.16+scr[i];
+   const sp=hsh(x,y,n*3+2);if(sp<.012)v-=.32;else if(sp>.988)v+=.3;
+   if(o.hi){const r=o.hi(x,y,b,v);if(r!=null){if(typeof r==='number')v=r;else{c[i]=r[0];v=r[1];}}}}
+  s[i]=Math.max(-127,Math.min(127,Math.round(v*16)));}
+ const c2=new Uint8Array(1024),s2=new Int8Array(1024);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=y*2*64+x*2;c2[y*32+x]=c[i];s2[y*32+x]=Math.round((s[i]+s[i+1]+s[i+64]+s[i+65])/4);}
+ return{c,s,c2,s2};}
+// raised rivets: a bright upper-left and a dark lower-right texel
+const rivet=(x,y,v,cx,cy)=>{const dx=x-cx,dy=y-cy;if(dx<0||dy<0||dx>1||dy>1)return null;return v+(dx+dy===0?-.45:dx+dy===2?.45:-.1);};
 // every wall gets a shadowed cornice, a kick plate at the floor and grime that thickens toward the floor
 function wall(body,o={}){const k=o.k||1,trim=o.trim??13,base=o.base??15,dirt=o.dirt??1;
+ const hi=(x,y,b,v)=>{if(y>=57&&y<=58&&(x%12===5||x%12===6))return rivet(x,y,v,x-x%12+5,57);if((y===3||y===4)&&(x%16===9||x%16===10))return rivet(x,y,v,x-x%16+9,3);
+  if(o.rv&&(x===6||x===7||x===57||x===58)&&[[9,10],[23,24],[35,36],[49,50]].some(([a,bb])=>y===a||y===bb)){const cy=y&1?y-1:y,cx=x<32?6:57;return rivet(x,y,v,cx,cy);}
+  if(o.streak&&b<16&&y>8&&y<54){const sx=(hsh(x,0,k+40)<.08);if(sx)return v+.12*(y-8)/46;}return null;};
  return mk((x,y)=>{let r;
   if(y===0)r=[0,0];else if(y===1)r=[trim,-.15];else if(y===2)r=[15,.25];
   else if(y===27)r=[trim,0];else if(y>=28)r=[base,.1+(y-28)*.12];
   else{r=body(x,y);if(typeof r==='number')r=[r,0];}
   if(r[0]>=16||r[0]===255)return r;
   const g=vnz(x/4,y/4,k,8)*.7+vnz(x/2,y/2,k+3,16)*.3,low=Math.max(0,(y-12)/19);
-  return[r[0],r[1]+(g-.45)*(.25+low*.9*dirt)+(y>=3&&y<=5?.12*(6-y):0)];});}
+  return[r[0],r[1]+(g-.45)*(.25+low*.9*dirt)+(y>=3&&y<=5?.12*(6-y):0)];},{hi,grain:o.grain});}
 const plates=(x,y)=>{if(x===0||y===14)return[0,0];if(x===1||y===15)return[13,.1];
  if((x===4||x===28)&&(y===5||y===12||y===17||y===24))return[12,0];
  const py=y<14?(y-3)/11:(y-16)/11;return[14,-.2+py*.45+(x-16)*(x-16)/256*.25];};          // pillowed plates, lit from above
@@ -513,14 +536,14 @@ const WTEX={
   return[3,-.1+(y/31)*.35+(vnz(x/4,y/4,21,8)-.5)*.35];}),
  'W':mk(up((x,y)=>{if(x<2||x>13||y<3||y>12)return(x===0||y===0)?15:14;return 255;})),
 };
-WTEX['#']=wall(plates);WTEX['V']=WTEX['W'];
+WTEX['#']=wall(plates,{rv:1,streak:1});WTEX['V']=WTEX['W'];
 // wall faces pick a panel type by room, so the same box never repeats down a corridor
 const WV={
- hangar:[wall(plates,{k:1}),wall(pipes,{k:2}),wall(hazard,{k:3}),wall(vent,{k:4}),wall(conduit,{k:5})],
- walk:[wall(plates,{k:6,dirt:.4}),wall(ribs,{k:7,dirt:.4}),wall(screen(1),{k:8,dirt:.4}),wall(ribs,{k:9,dirt:.4}),wall(screen(2),{k:10,dirt:.4})],
+ hangar:[wall(plates,{k:1,rv:1,streak:1}),wall(pipes,{k:2}),wall(hazard,{k:3}),wall(vent,{k:4}),wall(conduit,{k:5})],
+ walk:[wall(plates,{k:6,dirt:.4,rv:1}),wall(ribs,{k:7,dirt:.4}),wall(screen(1),{k:8,dirt:.4}),wall(ribs,{k:9,dirt:.4}),wall(screen(2),{k:10,dirt:.4})],
  council:[wall(wains,{k:11,trim:4,dirt:.3}),wall(wains,{k:12,trim:4,dirt:.3}),wall(banner,{k:13,trim:4,dirt:.3})],
- ship:[wall(plates,{k:20,dirt:.6}),wall(conduit,{k:21,dirt:.6}),wall(vent,{k:22,dirt:.6}),wall(ribs,{k:23,dirt:.6}),wall(pipes,{k:24,dirt:.6})],
- south:[wall(pipes,{k:14,dirt:1.4}),wall(conduit,{k:15,dirt:1.4}),wall(cables,{k:16,dirt:1.4}),wall(vent,{k:17,dirt:1.4}),wall(plates,{k:18,dirt:1.4}),wall(hazard,{k:19,dirt:1.4})]};
+ ship:[wall(plates,{k:20,dirt:.6,rv:1}),wall(conduit,{k:21,dirt:.6}),wall(vent,{k:22,dirt:.6}),wall(ribs,{k:23,dirt:.6}),wall(pipes,{k:24,dirt:.6})],
+ south:[wall(pipes,{k:14,dirt:1.4}),wall(conduit,{k:15,dirt:1.4}),wall(cables,{k:16,dirt:1.4}),wall(vent,{k:17,dirt:1.4}),wall(plates,{k:18,dirt:1.4,rv:1,streak:1}),wall(hazard,{k:19,dirt:1.4})]};
 const WCACHE=[];let CUR=null;   // CUR: the level you're in (Concord Spire or a district)
 // tall levels: a level can dress each storey of a wall itself (tower facades, lit windows); otherwise the ground storey keeps its tile and the rest is plain wall
 function wallTall(t,mx,my,side,st,f,h){if(CUR.tallTex){const r=CUR.tallTex(t,mx,my,side,st,f,h);if(r)return r;}
@@ -533,9 +556,10 @@ function wallTex(mx,my,side,st){if(mx<0||my<0||mx>=MW||my>=MH)return WV.south[4]
  return WCACHE[k]=pool[(hsh(mx,my,f+77)*pool.length)|0];}
 // floors: deck plates, gratings and hatches in grey; a patterned carpet in the council; oil-stained plates in the hangar
 const fbase=(x,y,k)=>(vnz(x/4,y/4,k,8)-.5)*.35;
+const tread=(x,y,b,v)=>{const a=x&7,c=y&7,o=((x>>3)+(y>>3))&1;if(o?(a===c&&a>1&&a<6):(a+c===7&&a>1&&a<6))return v-.3;if(o?(a===c-1&&a>0&&a<5):(a+c===8&&a>2&&a<7))return v+.18;return null;};
 const FLT=[
- [mk((x,y)=>{if(x===0||y===0)return[0,.2];if(x===1||y===1)return[14,0];if((x===4||x===27)&&(y===4||y===27))return[14,0];return[15,fbase(x,y,40)];}),
-  mk((x,y)=>{const a=x&15,b=y&15;if(a===0||b===0)return[0,.2];if(a===1||b===1)return[14,0];return[15,fbase(x,y,41)+(b/15)*.15];}),
+ [mk((x,y)=>{if(x===0||y===0)return[0,.2];if(x===1||y===1)return[14,0];if((x===4||x===27)&&(y===4||y===27))return[14,0];return[15,fbase(x,y,40)];},{hi:tread}),
+  mk((x,y)=>{const a=x&15,b=y&15;if(a===0||b===0)return[0,.2];if(a===1||b===1)return[14,0];return[15,fbase(x,y,41)+(b/15)*.15];},{hi:(x,y,b,v)=>b===15&&((x>>4)+(y>>4))&1?tread(x,y,b,v):null}),
   mk((x,y)=>{if(x<=2||y<=2||x>=29||y>=29)return x===0||y===0?[0,.2]:[15,fbase(x,y,42)];return(y&3)<2?[0,.15]:[14,.05];}),
   mk((x,y)=>{if(x===0||y===0)return[0,.2];if(x>=6&&x<=25&&y>=6&&y<=25){if(x===6||y===6||x===25||y===25)return[0,0];
    const c=Math.min(x-7,y-7,24-x,24-y);if(c<=0&&((x<10||x>21)&&(y<10||y>21)))return[3,.45];return[15,-.05+fbase(x,y,43)];}return[15,fbase(x,y,44)];})],
@@ -590,9 +614,9 @@ const SEAT={x:14.35,y:20.95};
 let DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
 // x across, y front-to-back with the front at y=Y-1 (the side you walk up to), z up; colours >=16 glow
-function model(X,Y,Z,fn){const g=new Uint8Array(X*Y*Z).fill(255),E=255;
+function model(X,Y,Z,fn,res){const g=new Uint8Array(X*Y*Z).fill(255),E=255;
  const box=(x0,x1,y0,y1,z0,z1,c)=>{for(let z=Math.max(0,z0);z<=Math.min(Z-1,z1);z++)for(let y=Math.max(0,y0);y<=Math.min(Y-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(X-1,x1);x++)g[(z*Y+y)*X+x]=c;};
- const paint=(x0,x1,y0,y1,z0,z1,c)=>{for(let z=Math.max(0,z0);z<=Math.min(Z-1,z1);z++)for(let y=Math.max(0,y0);y<=Math.min(Y-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(X-1,x1);x++){const i=(z*Y+y)*X+x;if(g[i]!==E)g[i]=typeof c==='function'?c(x,y,z):c;}};
+ const paint=(x0,x1,y0,y1,z0,z1,c)=>{for(let z=Math.max(0,z0);z<=Math.min(Z-1,z1);z++)for(let y=Math.max(0,y0);y<=Math.min(Y-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(X-1,x1);x++){const i=(z*Y+y)*X+x;if(g[i]!==E){const v=typeof c==='function'?c(x,y,z):c;if(v!==undefined)g[i]=v;}}};
  // a box with chamfered vertical edges and top rim (e voxels deep)
  const bev=(x0,x1,y0,y1,z0,z1,c,e=1)=>{box(x0,x1,y0,y1,z0,z1,c);
   for(let k=0;k<e;k++)for(let j=0;j<e-k;j++)for(const x of[x0+k,x1-k])for(const y of[y0+j,y1-j])box(x,x,y,y,z0,z1,E);
@@ -605,24 +629,33 @@ function model(X,Y,Z,fn){const g=new Uint8Array(X*Y*Z).fill(255),E=255;
  const cylX=(cy,cz,r,x0,x1,c)=>{for(let x=Math.max(0,x0);x<=Math.min(X-1,x1);x++)for(let z=0;z<Z;z++)for(let y=0;y<Y;y++)if((y+.5-cy)**2+(z+.5-cz)**2<=r*r)g[(z*Y+y)*X+x]=c;};
  const cylY=(cx,cz,r,y0,y1,c)=>{for(let y=Math.max(0,y0);y<=Math.min(Y-1,y1);y++)for(let z=0;z<Z;z++)for(let x=0;x<X;x++)if((x+.5-cx)**2+(z+.5-cz)**2<=r*r)g[(z*Y+y)*X+x]=c;};
  const ball=(cx,cy,cz,rx,ry,rz,c)=>{for(let z=Math.max(0,Math.floor(cz-rz));z<=Math.min(Z-1,Math.ceil(cz+rz));z++)for(let y=0;y<Y;y++)for(let x=0;x<X;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2+((z+.5-cz)/rz)**2<=1)g[(z*Y+y)*X+x]=c;};
- fn({X,Y,Z,box,paint,bev,ell,cyl,ring,cylX,cylY,ball,E});return{faces:greedy(g,X,Y,Z,true),X,Y,Z,s:1/32};}
+ fn({X,Y,Z,box,paint,bev,ell,cyl,ring,cylX,cylY,ball,E});return{faces:greedy(g,X,Y,Z,true),X,Y,Z,s:1/(res||32)};}
 const stripes=(a,b)=>(x,y,z)=>((x+z)>>1)&1?a:b;   // hazard paint
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side
 // a crate with real relief: a frame of beams on every edge, raised planks with dark gaps between them, diagonal braces
 // on two sides, a planked lid, steel corner caps and a stencilled mark
-function crate(k,x0,y0,z0,n,h,c,d,st){const x1=x0+n-1,y1=y0+n-1,z1=z0+h-1,dc=DK[2][c];
- k.box(x0+2,x1-2,y0+2,y1-2,z0+1,z1-1,dc);
- for(let t=x0+3;t<=x1-4;t+=3){k.box(t,t+1,y0+1,y0+1,z0+2,z1-2,c);k.box(t,t+1,y1-1,y1-1,z0+2,z1-2,c);}
- for(let t=y0+3;t<=y1-4;t+=3){k.box(x0+1,x0+1,t,t+1,z0+2,z1-2,c);k.box(x1-1,x1-1,t,t+1,z0+2,z1-2,c);}
- for(let t=x0+2;t<=x1-3;t+=3)k.box(t,t+1,y0+2,y1-2,z1-1,z1-1,(t>>1)&1?c:DK[1][c]);
+// a crate at fine scale (64 voxels to a metre-ish cell): thin planks with hairline grooves, a slim frame on every edge,
+// one diagonal brace, small steel corner caps with bolts, a paper label and worn paint along the edges
+function crate(k,x0,y0,z0,n,h,c,d,st){const x1=x0+n-1,y1=y0+n-1,z1=z0+h-1,g=DK[2][c],c2=DK[1][c],H=(a,b)=>hsh(a+x0*7,b+z0*3,c*13+n);
+ k.box(x0+1,x1-1,y0+1,y1-1,z0+1,z1-1,g);
+ // planks: alternate tones, a hairline groove between each
+ for(let z=z0+3,i=0;z<=z1-3;z+=6,i++){const pc=H(i,1)<.35?c2:c,zt=Math.min(z+4,z1-3);k.box(x0,x1,y0,y1,z,zt,pc);k.box(x0+1,x1-1,y0+1,y1-1,z,zt,g);}
+ for(let x=x0+3;x<=x1-3;x+=7)k.box(x,Math.min(x+5,x1-3),y0+2,y1-2,z1,z1,H(x,2)<.4?c2:c);   // lid boards
+ // frame: slim beams on all twelve edges
  const e=(ax,bx,ay,by,az,bz)=>k.box(ax,bx,ay,by,az,bz,d);
  for(const y of[y0,y1-1])for(const z of[z0,z1-1])e(x0,x1,y,y+1,z,z+1);
  for(const x of[x0,x1-1])for(const z of[z0,z1-1])e(x,x+1,y0,y1,z,z+1);
  for(const x of[x0,x1-1])for(const y of[y0,y1-1])e(x,x+1,y,y+1,z0,z1);
- for(let t=0;t<=h-5;t++){const z=z0+2+t,y=y0+2+Math.round(t*(n-6)/Math.max(1,h-5));for(const x of[x0,x1])k.box(x,x,y,y+1,z,z,d);}
- for(const x of[x0,x1-2])for(const y of[y0,y1-2])for(const z of[z0,z1-2])k.box(x,x+2,y,y+2,z,z+2,15);
- for(const x of[x0+3,x1-3])for(const y of[y0,y1])k.box(x,x,y,y,z1-4,z1-4,13);
- k.box(x0+n/2-3|0,x0+n/2+2|0,y1,y1,z0+4,z0+5,st);k.box(x0+n/2-1|0,x0+n/2|0,y1,y1,z1-6,z1-5,st);}
+ // one diagonal brace on the two long faces
+ for(let t=0;t<h-6;t++){const z=z0+3+t,x=x0+3+Math.round(t*(n-8)/Math.max(1,h-7));for(const y of[y0-0,y1])k.box(x,x+1,y,y,z,z,d);}
+ // steel corner caps with a bolt on each
+ for(const x of[x0,x1-3])for(const y of[y0,y1-3])for(const z of[z0,z1-3]){k.box(x,x+3,y,y+3,z,z+3,15);k.box(x+1,x+2,y===y0?y:y+3,y===y0?y:y+3,z+1,z+2,13);}
+ for(const x of[x0+6,x1-6])for(const y of[y0,y1])for(const z of[z0+1,z1-1])k.box(x,x,y,y,z,z,13);
+ // a paper label with two lines of print, and a stencilled code
+ const lx=x0+(n>>1)-6,lz=z0+(h>>1)-1;k.box(lx,lx+8,y1,y1,lz,lz+6,13);for(let x=lx+1;x<=lx+7;x++){if(H(x,3)<.7)k.box(x,x,y1,y1,lz+4,lz+4,0);if(H(x,4)<.55)k.box(x,x,y1,y1,lz+2,lz+2,0);}
+ for(let i=0;i<5;i++)if(H(i,5)<.7)k.box(x0+5+i*2,x0+5+i*2,y0,y0,z1-8,z1-6,st);
+ // worn paint: specks of bare wood along the frame edges
+ k.paint(x0,x1,y0,y1,z0,z1,(x,y,z)=>{const edge=(x===x0||x===x1)+(y===y0||y===y1)+(z===z0||z===z1);return edge>=2&&H(x*3+y,z)<.12?DK[0][c]:undefined;});}
 // things that stand out from a wall, so no wall is a flat picture: columns, pipe bundles, ducts, wall units, junction boxes
 const WALLDRESS={
  pilaster:model(14,7,32,k=>{k.bev(1,12,0,5,0,31,15,1);k.box(0,13,0,6,0,2,14);k.box(0,13,0,6,28,31,14);k.box(4,9,5,6,6,24,13);k.box(5,8,6,6,8,22,0);k.box(6,7,6,6,9,21,27);}),
@@ -642,9 +675,9 @@ const PROP_M={...WALLDRESS,
  tram:model(80,26,24,k=>{k.bev(1,78,1,24,2,22,9,3);k.paint(1,78,1,24,2,5,15);k.paint(1,78,1,24,9,10,4);
   for(let x=6;x<=70;x+=9)k.box(x,x+6,24,24,12,19,26);k.box(36,43,24,24,3,19,13);k.box(39,40,24,24,3,19,0);
   k.box(30,50,10,16,23,23,15);for(const x of[1,78])k.box(x,x,8,18,12,14,20);}),
- crate:model(20,20,18,k=>crate(k,0,0,0,20,18,3,1,0)),
- crateM:model(20,20,18,k=>crate(k,0,0,0,20,18,7,15,4)),
- stack:model(22,22,36,k=>{crate(k,0,0,0,22,18,3,1,0);crate(k,3,2,18,17,17,7,15,4);}),
+ crate:model(40,40,36,k=>crate(k,0,0,0,40,36,3,1,0),64),
+ crateM:model(40,40,36,k=>crate(k,0,0,0,40,36,7,15,4),64),
+ stack:model(44,44,72,k=>{crate(k,0,0,0,44,36,3,1,0);crate(k,6,4,36,34,34,7,15,4);},64),
  lockers:model(32,12,30,k=>{k.bev(0,31,0,10,1,29,14,1);k.box(1,30,1,9,0,0,0);k.box(0,31,0,10,27,29,15);k.bev(0,31,0,11,27,28,15,1);
   for(const[a,b]of[[1,9],[11,20],[22,30]]){k.box(a,b,10,10,2,25,13);k.box(a+1,b-1,10,10,3,24,14);                       // door with a raised frame
    for(let z=19;z<=23;z+=2)k.box(a+2,b-2,10,10,z,z,0);for(let z=3;z<=6;z+=2)k.box(a+2,b-2,10,10,z,z,0);            // vents top and bottom
@@ -1282,7 +1315,7 @@ function genSkiff(){const L0=LEVELS.spire;const map=L0.MAP.map((r,y)=>y<18?Array
  return{id:'skiff',n:'Your skiff',kind:'skiff',MW:L0.MW,MH:L0.MH,MAP:map,FLR:L0.FLR,CFL:L0.CFL,CCL:L0.CCL,PROPS:L0.PROPS.filter(p=>p.y>=18),LAMPS:L0.LAMPS.filter(l=>l.y>=17.5),NPCS:[],region:()=>'Your skiff'};}
 // build a place the first time you go there: map, light and dust
 function getLevel(id){if(LEVELS[id])return LEVELS[id];
- const L=id==='wreck'?genWreck():id==='tithe'?genTithe():id==='skiff'?genSkiff():id==='bay'?genBay():id==='core'?genCore():ARMS[id]?genArm(id):genInside(id);
+ const L=id==='wreck'?genWreck():id==='vigil'?genVigil():id==='skiff'?genSkiff():id==='bay'?genBay():id==='core'?genCore():ARMS[id]?genArm(id):genInside(id);
  const keep={MW,MH,MAP,FLR,CFL,CCL,DOORS,PROPS,LAMPS,LMW,LMH,LMS,LMF,LM,DUST,NPCS,region};
  ({MW,MH,MAP,PROPS,LAMPS}=L);DOORS={};for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(MAP[y][x]==='D')DOORS[y*MW+x]={x,y,open:0};L.DOORS=DOORS;
  bakeLight();Object.assign(L,{LMW,LMH,LMS,LMF,LM});seed=id.length*31+7;makeDust(L.kind==='arm'?260:L.kind==='skiff'?40:120);L.DUST=DUST;
@@ -1819,10 +1852,10 @@ function mainObjective(){{const po=S.f.pro>=1?proObjective():null;if(po)return p
 function updHud(){cyHud();stealthHud();let h='';
   if(MODE==='walk')h=`${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b class="${S.hp<=Math.max(1,Math.floor(S.maxHp/3))?'lo':''}">${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b> · MED ${S.meds||0} <small>(G)</small>${P&&P.heal>0?' · INJECTING':P&&P.hot>0?' · HEALING':''}<br>${S.cr} CR${S.tea>0?' · STIM TEA '+Math.ceil(S.tea)+'S':''}${S.f.logs?' · LOG COPIED':''}${S.f.core?' · BALLOT CORE':''}`;
   else if(MODE==='fly')h=`SHIELD <b>${'■'.repeat(Math.max(0,S.shield))}${'□'.repeat(Math.max(0,10-S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
-  else if(MODE==='eva')h=`O2 <b>${Math.ceil(S.o2)}S</b><br>DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S`;
+  else if(MODE==='eva')h=`HEALTH <b class="${S.hp<=2?'lo':''}">${'■'.repeat(Math.max(0,S.hp))}${'□'.repeat(Math.max(0,S.maxHp-S.hp))}</b><br>O2 <b class="${S.o2<30?'lo':''}">${Math.ceil(S.o2)}S</b> · DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S${SUIT.boost?' · BOOST':''}${S.armed||S.f.proGun?'<br>CELLS <b>'+S.mag+' / '+S.res+'</b>':''}`;
   if(MODE==='walk')h+=lifeHud();
   put('hud',h,1);put('obj',objective());
-  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LB med patch · LS click sprint<br>A interact / takedown · Y draw/holster · D-pad up map · View third person · Menu inventory':MODE==='fly'?'LS up thrust · LS down brake/reverse · LS sideways slide · RS steer · RT or A fire · LT boost · LB/RB roll · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB/RT up · LB/LT down · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint · G med patch<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact / takedown · V third person · I inventory · [ ] brightness':MODE==='fly'?'mouse steer · W thrust · S brake · A/D roll · click fire · E act · V cockpit/chase view · F stand up':'mouse look · WASD thrust · space/C up/down · Q/E roll · E act',1);}
+  put('keys',padOn()?(MODE==='walk'?'LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LB med patch · LS click sprint<br>A interact · Y strike / takedown (hold: draw/holster) · D-pad up map · View third person · Menu inventory':MODE==='fly'?'LS thrust/brake/slide · RS steer · RT or A fire (guns track the lock) · LT boost · LB next target · RB dodge · X dock/spacewalk · Y view · B stand up':'LS move · RS look · RB up · LB down · LT boost · RT fire · Y strike · A interact'):MODE==='walk'?'WASD move · mouse look · click fire · right-click aim · R reload · shift sprint · G med patch · Q or middle-click strike / takedown<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person · I inventory · [ ] brightness':MODE==='fly'?'mouse steer · W thrust · S brake · A/D slide (double-tap: dodge) · click fire (guns track the lock) · T next target · Q/E roll · E act · V view · F stand up':'mouse look · WASD thrust · space/C up/down · shift boost · click fire · Q strike · E act',1);}
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
 $('mini').addEventListener('click',()=>toggleMap(true));$('bigmap').addEventListener('click',()=>toggleMap(false));
@@ -1874,13 +1907,13 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   if(pressed(1)&&P){keys.KeyC=!keys.KeyC;}
   if(pressed(5)&&P)P.dodgeReq=dodgeDir();if(pressed(4))startHeal();
   if(pressed(0)&&promptCB)promptCB();
-  if(pressed(3))toggleGun();
+  if(pressed(3))PAD.yT=TIME;if(PAD.b[3]&&PAD.yT!=null&&TIME-PAD.yT>.4){PAD.yT=null;toggleGun();}if(!PAD.b[3]&&PAD.pb[3]&&PAD.yT!=null){PAD.yT=null;melee();}
   {const o=PAD.lt>.35?4:0;if(pressed(14))cyUse(o);if(pressed(15))cyUse(o+1);if(pressed(13))cyUse(o+2);if(pressed(11))o?cyFeed():cyUse(3);}   // modules: D-pad left/right/down and RS click; hold LT for slots 5-7
   if(pressed(8)){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
   return;}
  if(mode==='fly'){
   // left stick: throttle (up: thrust, down: brake, then reverse) and a slow sideways slide; right stick: steer
-  PAD.thr=-PAD.ly;PAD.side=PAD.lx;padKey('KeyA',!!PAD.b[4]);padKey('KeyD',!!PAD.b[5]);padKey('ShiftLeft',!!PAD.b[10]||PAD.lt>.3);
+  PAD.thr=-PAD.ly;PAD.side=PAD.lx;if(pressed(4))cycleLock();if(pressed(5))SHIP.evReq=PAD.side<-.2?-1:1;padKey('ShiftLeft',!!PAD.b[10]||PAD.lt>.3);
   padKey('KeyJ',!!PAD.b[0]||PAD.rt>.3);
   if(pressed(2)&&promptCB)promptCB();
   if(pressed(3)||pressed(8))toggleFlyView();
@@ -1888,7 +1921,7 @@ function pollPad(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];l
   return;}
  if(mode==='eva'){
   padKey('KeyW',PAD.ly<-.25);padKey('KeyS',PAD.ly>.25);padKey('KeyA',PAD.lx<-.25);padKey('KeyD',PAD.lx>.25);
-  padKey('Space',!!PAD.b[5]||PAD.rt>.4);padKey('KeyC',!!PAD.b[4]||PAD.lt>.4);
+  padKey('Space',!!PAD.b[5]);padKey('KeyC',!!PAD.b[4]);padKey('KeyJ',PAD.rt>.4);padKey('ShiftLeft',PAD.lt>.4||!!PAD.b[10]);if(pressed(3))evaMelee();
   mdx+=curve(PAD.rx)*dt*900;mdy+=curve(PAD.ry)*dt*700;
   if(pressed(0)&&promptCB)promptCB();
   return;}}
@@ -2367,11 +2400,11 @@ const PLACES=Object.assign({skiff:{n:'Your skiff',d:'Engine room, cabin, galley 
  Object.fromEntries(STOPS.map(z=>[z.id,{n:z.n,d:z.d}])));
 const QUESTS=[
  {id:'tally',n:'The Sealed Tally',main:true,giver:'The Courier Office of the Concord',
-  d:'You were flying the Sealed Tally, the outer ships\' votes on the Turning, to the Council at the Concord. In the Hollows the Unchained cut your runner in half, took the vault and left you for dead.',
+  d:'You were flying the Sealed Tally, the outer ships\' votes on the Turning, to the Council at the Concord, with Overseer Roe\'s Vigil as escort. In the Long Dark the Unchained cut your runner in half, took the vault, boarded the Vigil and left you for dead.',
   start:f=>f.pro>=1,steps:[
    {t:'Wake up. Find your sidearm and a vacuum suit before the air runs out.',done:f=>f.pro>=2,at:f=>!f.proGun?{lvl:'wreck',x:8,y:1.9}:!f.proSuit?{lvl:'wreck',x:10.2,y:1.9}:{lvl:'wreck',x:.6,y:3.5}},
-   {t:'Cross the void to the pirate cutter Red Tithe and board her.',done:f=>f.pro>=3},
-   {t:'Take the Red Tithe from the Unchained and seize her helm.',done:f=>f.pro>=4,at:()=>({lvl:'tithe',x:22.2,y:5})},
+   {t:'Cross the dark to the Vigil and slip in through the maintenance lock under her stern.',done:f=>f.pro>=3},
+   {t:'Reach the Vigil\'s bridge and save Overseer Roe, then take the Red Tithe from the port airlock.',done:f=>f.pro>=4,at:f=>f.proRoe?{lvl:'vigil',x:28.5,y:14.5}:{lvl:'vigil',x:42.6,y:9.4}},
    {t:'Fly to the Concord and dock in the Loading Bay.',done:f=>f.pro>=5},
    {t:'Tell Commander Halvard of the Guard what happened.',done:f=>f.pro>=6}],
   out:()=>'told',ends:{told:'The Guard knows the Tally is gone. Somewhere past the Warren, Oda Vesk is selling the fleet\'s votes.'}}];
@@ -2476,17 +2509,36 @@ function stealthNoise(x,y,r){if(!CUR.stealth||HOSTILE)return;for(const e of ENEM
 function takedownTarget(){if(!CUR.stealth||HOSTILE)return null;for(const e of ENEMIES){if(e.dead)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d>1.3)continue;
   let da=Math.atan2(P.y-e.y,P.x-e.x)-(e.fa??0);da=Math.atan2(Math.sin(da),Math.cos(da));const fx=e.x-P.x,fy=e.y-P.y;if((fx*Math.cos(P.a)+fy*Math.sin(P.a))/d<.5)continue;
   if(Math.abs(da)>1.7||(e.sus||0)<.25&&Math.abs(da)>1.1)return e;}return null;}
-function takedown(e){const dx=(e.x-P.x),dy=(e.y-P.y),l=Math.hypot(dx,dy)||1;e.dead=true;e.hp=0;e.dieT=0;e.ddx=dx/l;e.ddy=dy/l;e.kvx=dx/l*1.2;e.kvy=dy/l*1.2;sfx('takedown');P.shake=.2;rumble(250,.9,.5);
+function takedown(e,loud){const dx=(e.x-P.x),dy=(e.y-P.y),l=Math.hypot(dx,dy)||1;e.dead=true;e.hp=0;e.dieT=0;e.ddx=dx/l;e.ddy=dy/l;e.kvx=dx/l*1.2;e.kvy=dy/l*1.2;sfx('takedown');P.shake=.2;rumble(250,.9,.5);
  burst(e.x,e.y,.5,6,[2,1]);LOOT.push({x:e.x+dx/l*.4,y:e.y+dy/l*.4,n:6});if(Math.random()<.5)LOOT.push({x:e.x,y:e.y+.3,med:1});
  for(const o of ENEMIES)if(!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<2.6&&los(o.x,o.y,e.x,e.y)){o.sus=Math.max(o.sus||0,.75);o.inv=[e.x,e.y];o.invT=3;}
- toast('Silent takedown.',1.2);}
+ toast(loud?'Takedown.':'Silent takedown.',1.2);}
+// melee: a strike with the gun butt or a fist. Close in on someone who hasn't seen you, or who is hurt badly enough
+// for your level, and the strike becomes a takedown that ends the fight
+const finishHP=()=>34+Math.min(8,spTotal())*5+(cyOn('piston')?20:0);
+function unaware(e){if(HOSTILE||!CUR.stealth)return false;let da=Math.atan2(P.y-e.y,P.x-e.x)-(e.fa??0);da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)>1.7||(e.sus||0)<.25&&Math.abs(da)>1.1;}
+const canFinish=e=>unaware(e)||e.hp<=finishHP()||(e.stag||0)>.6;
+function meleeTarget(r){const c=Math.cos(P.a),s=Math.sin(P.a);let best=null,bd=r||1.6;
+ for(const e of ENEMIES){if(e.dead||e.holo&&!SIM)continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*c+dy*s)/d>.45){bd=d;best=e;}}return best;}
+function melee(){if(MODE!=='walk'||!P||(P.melCd||0)>0||P.heal>0)return;P.melCd=.55;P.mel=.32;P.kick=-4;CYA.cloak=0;
+ const e=meleeTarget(),c=Math.cos(P.a),s=Math.sin(P.a);
+ if(!e){sfx('dash');const n=NPCS.find(n=>Math.hypot(n.x-P.x,n.y-P.y)<1.4&&((n.x-P.x)*c+(n.y-P.y)*s)>0);if(n){toast(n.name.split(',')[0]+': "Hey! Hands off!"',2);addRep('commons',-1);}return;}
+ const d=Math.hypot(e.x-P.x,e.y-P.y);if(d>.75){P.vx+=c*4;P.vy+=s*4;}   // lunge the last step
+ if(canFinish(e)){const quiet=unaware(e);takedown(e,!quiet);return;}
+ rumble(140,.8,.3);P.shake=Math.max(P.shake,.12);burst(e.x-c*.15,e.y-s*.15,.6,8,[12,13,2]);sfx('impact');
+ if(!HOSTILE&&CUR.stealth)stealthAlert('A scuffle! They open fire!');cyHurt(e,cyOn('piston')?45:28,c,s,4,.75);}
 // '?' and '!' over the heads of those who are wary of you
-const GLY={'?':['111','001','011','000','010'],'!':['1','1','1','0','1']};
-function stealthIcons(){if(!CUR||!CUR.stealth||MODE!=='walk')return;for(const e of ENEMIES){if(e.dead||!e.rect)continue;const k=HOSTILE?'!':(e.sus||0)>.12?'?':null;if(!k||(HOSTILE&&TIME-(e.alT??(e.alT=TIME))>2.5))continue;
+const GLY={'?':['111','001','011','000','010'],'!':['1','1','1','0','1'],'x':['01110','10101','11111','01010']};
+function finishIcons(){if(MODE!=='walk'||!P)return;let shown=false;for(const e of ENEMIES){if(e.dead||!e.rect||e.holo&&!SIM)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d>2.4||!canFinish(e)||unaware(e))continue;
+  const g=GLY.x,sc=2,x0=(e.rect.scx-g[0].length*sc/2)|0,y0=(e.rect.top-g.length*sc-4)|0,c=(TIME*6|0)%2?2:12;
+  for(let y=0;y<g.length;y++)for(let x=0;x<g[0].length;x++)if(g[y][x]==='1')for(let a=0;a<sc;a++)for(let b=0;b<sc;b++)px(x0+x*sc+a,y0+y*sc+b,c);
+  if(!shown&&d<1.7){shown=true;$('fin').style.display='block';$('fin').textContent=(padOn()?'Y':'Q')+' · TAKEDOWN';}}
+ if(!shown)$('fin').style.display='none';}
+function stealthIcons(){finishIcons();if(!CUR||!CUR.stealth||MODE!=='walk')return;for(const e of ENEMIES){if(e.dead||!e.rect)continue;const k=HOSTILE?'!':(e.sus||0)>.12?'?':null;if(!k||(HOSTILE&&TIME-(e.alT??(e.alT=TIME))>2.5))continue;
   const g=GLY[k],c=HOSTILE||(e.sus>.7)?2:4,sc=2,x0=(e.rect.scx-g[0].length*sc/2)|0,y0=(e.rect.top-g.length*sc-4)|0;
   for(let y=-1;y<=g.length;y++)for(let x=-1;x<=g[0].length;x++){const on=g[y]&&g[y][x]==='1';if(on)for(let a=0;a<sc;a++)for(let b=0;b<sc;b++)px(x0+x*sc+a,y0+y*sc+b,c);
    else{let nb=false;for(const[u,v]of[[0,1],[1,0],[0,-1],[-1,0]])if(g[y+v]&&g[y+v][x+u]==='1')nb=true;if(nb)for(let a=0;a<sc;a++)for(let b=0;b<sc;b++)px(x0+x*sc+a,y0+y*sc+b,0);}}}}
-function stealthHud(){const el=$('stealth');const on=MODE==='walk'&&CUR&&CUR.stealth&&ENEMIES.some(e=>!e.dead);if(!on){el.style.display='none';return;}
+function stealthHud(){const el=$('stealth');if(MODE==='fly'||MODE==='eva')return;const on=MODE==='walk'&&CUR&&CUR.stealth&&ENEMIES.some(e=>!e.dead);if(!on){el.style.display='none';return;}
  el.style.display='block';const m=HOSTILE?1:Math.max(0,...ENEMIES.filter(e=>!e.dead).map(e=>e.sus||0));
  const[t,c]=HOSTILE?['SPOTTED · FIGHT OR FALL BACK','#ef7d57']:m>.45?['SUSPICIOUS','#ffcd75']:m>.05?['SOMETHING HEARD YOU','#ffcd75']:[P.cr>.5?'HIDDEN · CROUCHING':'HIDDEN','#a7f070'];
  el.style.color=c;el.innerHTML=t+'<i><b style="width:'+Math.round(m*100)+'%"></b></i>';}
@@ -2536,6 +2588,7 @@ function startReload(){P.rel=relTime();sfx('reload');}
 function dodgeDir(){const sd=(keys.KeyD?1:0)-(keys.KeyA?1:0),f=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(!sd&&!f)return[-1,0];const l=Math.hypot(sd,f);return[f/l,sd/l];}
 function updWalk(dt){
  // look: the view eases toward where you aim; steadier when aiming down the sights
+ P.melCd=Math.max(0,(P.melCd||0)-dt);P.mel=Math.max(0,(P.mel||0)-dt);
  const sens=.0025*(1-.4*P.ads);
  P.ta+=mdx*sens+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*2*dt;
  const turn=(P.ta-P.a)*Math.min(1,dt*(S.armed?16:18));P.a+=turn;P.sway+=(turn/Math.max(dt,.001)*-.06-P.sway)*Math.min(1,dt*10);
@@ -2602,7 +2655,7 @@ function updWalk(dt){
    else setPrompt(null);}
   else if(cityInteract(t,tx,ty)){}
   else setPrompt(null);}
- {const rg=region(P.x|0,P.y|0);put('where',CUR.kind==='deck'?('THE HOLLOWS · '+CUR.n+' · '+rg).toUpperCase():onSkiff()?'YOUR SKIFF · '+shipRoom(P.x)+' · '+(S.f.shipDocked?'DOCKED':'ADRIFT'):CUR.kind==='inside'?('THE CONCORD · '+CUR.n+(rg!==CUR.n&&!rg.startsWith(CUR.B.name)?' · '+rg:'')).toUpperCase():(CUR.kind==='arm'?'THE CONCORD · '+CUR.n.toUpperCase():'THE CONCORD')+' · '+rg.toUpperCase());}
+ {const rg=region(P.x|0,P.y|0);put('where',CUR.kind==='deck'?('THE LONG DARK · '+CUR.n+' · '+rg).toUpperCase():onSkiff()?'YOUR SKIFF · '+shipRoom(P.x)+' · '+(S.f.shipDocked?'DOCKED':'ADRIFT'):CUR.kind==='inside'?('THE CONCORD · '+CUR.n+(rg!==CUR.n&&!rg.startsWith(CUR.B.name)?' · '+rg:'')).toUpperCase():(CUR.kind==='arm'?'THE CONCORD · '+CUR.n.toUpperCase():'THE CONCORD')+' · '+rg.toUpperCase());}
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
 function shootWalk(){S.mag--;stealthNoise(P.x,P.y,cyOn('dampers')?6:13);rumble(90,.25,.55);P.cd=CYA.over>0?.1:.2;CYA.cloak=0;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
@@ -2650,13 +2703,13 @@ function renderWalk(){
  for(let y=0;y<H;y++){const dy=y-HZ;const row=y*W;if(dy===0){FB.fill(0,row,row+W);continue;}
   if(TALL&&dy<0){   // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
    const rd=(CE-CHt)*FV/-dy,stx=rd*(rx1-rx0)/W/4,sty=rd*(ry1-ry0)/W/4;let fx=(CX+rd*rx0)/4,fy=(CY+rd*ry0)/4;const s0=.9+rd*FK*.55+DARK*.6,bo=(y&3)<<2;
-   for(let x=0;x<W;x++){const t=((fy-Math.floor(fy))*32&31)*32+((fx-Math.floor(fx))*32&31);let c=HC.c[t],v=s0+HC.s[t]*.0625;
+   for(let x=0;x<W;x++){const t=((fy-Math.floor(fy))*32&31)*32+((fx-Math.floor(fx))*32&31);let c=HC.c2[t],v=s0+HC.s2[t]*.0625;
     if(c>=16){c-=16;v=v*.35+.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}continue;}
   const fl=dy>0,TT=fl?CFL:CCL,T0=fl?FLT[0][0]:CEILS[0],LK=fl?1.5:1.1,rd=(fl?CHt:1-CHt)*FV/Math.abs(dy),stx=rd*(rx1-rx0)/W,sty=rd*(ry1-ry0)/W;let fx=CX+rd*rx0,fy=CY+rd*ry0;const s0=.65+rd*FK+(fl?0:.3)+DARK+DT*Math.max(0,rd-1.1)*.4-MUZ*Math.max(0,1-rd/3)*1.3;
-  const bo=(y&3)<<2;
-  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy),t=((fy-cy)*32&31)*32+((fx-cx)*32&31);   // shade() inlined: this loop runs for every floor and ceiling pixel
+  const bo=(y&3)<<2,hi=rd<2.6,TZ=hi?64:32,TM=TZ-1;
+  for(let x=0;x<W;x++){const cx=Math.floor(fx),cy=Math.floor(fy),t=((fy-cy)*TZ&TM)*TZ+((fx-cx)*TZ&TM);   // shade() inlined: this loop runs for every floor and ceiling pixel
    const tx=(cx>=0&&cy>=0&&cx<MW&&cy<MH)?TT[cy*MW+cx]:T0;
-   const li=fx*LR|0,lj=fy*LR|0;let v=s0+tx.s[t]*.0625,c=tx.c[t];if(li>=0&&lj>=0&&li<LMW&&lj<LMH)v-=LM[lj*LMW+li]*LK;
+   const li=fx*LR|0,lj=fy*LR|0;let v=s0,c=(hi?tx.c:tx.c2)[t];if(li>=0&&lj>=0&&li<LMW&&lj<LMH)v-=LM[lj*LMW+li]*LK;if(v<.85)v=.85+(v-.85)*.3;v+=(hi?tx.s:tx.s2)[t]*.0625;
    if(c>=16){c-=16;v*=.3;}let l=(v+BAY[bo|(x&3)])|0;if(l>5)l=5;else if(l<0)l=0;
    FB[row+x]=DK[l][c];fx+=stx;fy+=sty;}}
  // walls, near to far: each column marches on past short walls to whatever stands taller behind them
@@ -2669,19 +2722,19 @@ function renderWalk(){
   // draw the part of a wall from height z0 to z1 that nothing nearer already covers
   const seg=(t,perp,wx,z0,z1)=>{const lh=FV/perp,bot=HZ+(CHt-z0)*lh,top=HZ-(z1-CHt)*lh;
    const y0=Math.max(0,Math.ceil(top)),y1=Math.min(z0>0?H:clip,Math.ceil(bot));if(z0===0&&top<clip)clip=Math.max(0,top);if(y0>=y1)return;far=perp;
-   let tx=(wx*32)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=31-tx;tx&=31;
+   const hi=lh>58,TZ=hi?64:32,TM=TZ-1;let tx=(wx*TZ)|0;if((side===0&&rdx>0)||(side===1&&rdy<0))tx=TM-tx;tx&=TM;
    const hx=CX+rdx*(perp-.04),hy=CY+rdy*(perp-.04),lm=lmAt(hx,hy)*1.4,sb=.65+perp*FK+(side?.35:0)+DARK+DT*Math.max(0,perp-1.1)*.4-MUZ*Math.max(0,1-perp/3)*1.3,iz=1/perp,dir=side===0?sx:sy;
    let fl=-1,tex=null;
    for(let y=y0;y<y1;y++){if(COLM[y])continue;COLM[y]=1;const zf=(bot-y)/lh;const f=zf|0;
     if(f!==fl){fl=f;tex=TALL?wallTall(t,mx,my,side,dir,f+(z0|0),z1):t==='#'?wallTex(mx,my,side,dir):(WTEX[t]||WTEX['#']);}
-    const ti=((((1-(zf-f))*32)|0)&31)*32+tx,c=tex.c[ti];ZBUF[y*W+x]=iz;
+    const tc=hi?tex.c:tex.c2,ti=((((1-(zf-f))*TZ)|0)&TM)*TZ+tx,c=tc[ti];ZBUF[y*W+x]=iz;
     if(c===255){if(ang<0)ang=((Math.atan2(rdy,rdx)/(Math.PI*2)+1)*512|0)%512;FB[y*W+x]=(t==='V'?SHAFT:SKYP)[clamp(y-HZ+90,0,179)*512+ang];continue;}
     const ao=zf<.14?(.14-zf)*7:(z1-zf)<.08?(.08-(z1-zf))*6:0;
-    FB[y*W+x]=shade(c,sb-(zf<3?lm*(TALL?1-zf/3:1):0)+ao+tex.s[ti]*.0625,x,y);}};
+    FB[y*W+x]=shade(c,KNEE(sb-(zf<3?lm*(TALL?1-zf/3:1):0)+ao)+(hi?tex.s:tex.s2)[ti]*.0625,x,y);}};
   // the underside of a roof, an archway or a skyway overhead, from where the ray enters the cell to where it leaves
   const under=(p0,p1,z,cmx,cmy)=>{const k=(z-CHt)*FV,ya=Math.max(0,Math.ceil(HZ-k/p0)),yb=Math.min(H,Math.ceil(HZ-k/p1));if(ya>=yb)return;
    const U=CUR.underTex?CUR.underTex(cmx,cmy):HULLT;
-   for(let y=ya;y<yb;y++){if(COLM[y])continue;COLM[y]=1;const d=k/(HZ-y),wx=CX+rdx*d,wy=CY+rdy*d,ti=((wy*32)&31)*32+((wx*32)&31);let c=U.c[ti],v=.75+d*FK+DARK+U.s[ti]*.0625-lmAt(wx,wy)*1.2;
+   for(let y=ya;y<yb;y++){if(COLM[y])continue;COLM[y]=1;const d=k/(HZ-y),wx=CX+rdx*d,wy=CY+rdy*d,ti=((wy*32)&31)*32+((wx*32)&31);let c=U.c2[ti],v=.75+d*FK+DARK+U.s2[ti]*.0625-lmAt(wx,wy)*1.2;
     if(c>=16){c-=16;v=v*.3;}ZBUF[y*W+x]=1/d;FB[y*W+x]=shade(c,v,x,y);}};
   for(let g=0;g<MAXG&&clip>0;g++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
    const perp=side===0?sdx-ddx:sdy-ddy;
@@ -2739,8 +2792,8 @@ function renderWalk(){
  GW=null;
  if(P.gun>0&&!TPV){const ad=P.ads*P.ads*(3-2*P.ads),lo=P.low,sw=Math.min(1,(P.spd||0)/2),ph=P.step*Math.PI,rl=P.rel>0?Math.sin(Math.min(1,(relTime()-P.rel)/relTime())*Math.PI):0,hs=1-P.gun;
   // hip: low on the right, angled in
-  const fwH=.3-.035*P.rec,rtH=.075+.03*lo+clamp(P.sway,-16,16)*.0012+Math.sin(ph)*.007*sw;
-  const sY=H/2+34+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec,zH=CHt-(sY-HZ)*fwH/FV-14/175,gaH=ca-.2-.6*lo-.7*rl;
+  const mk2=P.mel>0?Math.sin(P.mel/.32*Math.PI):0,fwH=.3-.035*P.rec+.06*mk2,rtH=.075+.03*lo+clamp(P.sway,-16,16)*.0012+Math.sin(ph)*.007*sw-.07*mk2;
+  const sY=H/2+34+16*lo+22*rl+Math.abs(Math.cos(ph))*3*sw+90*hs*hs-6*P.rec-26*mk2,zH=CHt-(sY-HZ)*fwH/FV-14/175,gaH=ca-.2-.6*lo-.7*rl+1.1*mk2;
   // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
   const U=1/175,tl=Math.atan((H/2-HZ)/FV)-.12*P.rec,cs=Math.cos(tl),sn=Math.sin(tl),off=(b,c)=>[(b*cs+c*sn)*U,(c*cs-b*sn)*U];   // model (forward,up) -> world
   const tR=.2-.025*P.rec,[rf,ru]=off(-1,16),zR=CHt-(H/2-HZ)*tR/FV+.0035*P.rec+Math.sin(ph*2)*.0012*sw;
@@ -2754,6 +2807,8 @@ function renderWalk(){
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
    const r=6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
    for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d>r*.7)continue;const px2=(mx+x)|0,py2=(my+y)|0;if(px2>=0&&py2>=0&&px2<W&&py2<H)FB[py2*W+px2]=d<r*.35?12:4;}}}
+ if(!TPV&&P.mel>0&&P.gun<.5){const k=Math.sin(P.mel/.32*Math.PI),cx=W*.62-k*60,cy=H+10-k*62;   // a fist, thrown from the lower right
+  fillPoly([[W*.8,H+4,9],[W*.92,H+4,9],[cx+16,cy+8,9],[cx+4,cy-2,9]],15,.6);fillPoly([[cx-6,cy-10,9],[cx+14,cy-12,9],[cx+18,cy+6,9],[cx-4,cy+10,9]],14,.2);line(cx-2,cy-6,cx+12,cy-8,13);}
  if(TPV&&P.fire>0&&P.gun>0){const hx=P.x+Math.cos(P.a)*.28-Math.sin(P.a)*.03,hy=P.y+Math.sin(P.a)*.28+Math.cos(P.a)*.03,q=proj3(hx,hy,P.cr>.5?.41:.53);
   if(q){for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){const d=Math.hypot(x,y);if(d<3)px(q[0]+x,q[1]+y,d<1.5?12:4);}if(P.tr){const e=proj3(P.tr.x,P.tr.y,P.tr.z);if(e)line(q[0],q[1],e[0],e[1],4);}}}
  for(const pt of WPARTS)if(pt.cas)drawPart(pt,true);
@@ -2799,7 +2854,7 @@ function box(q,cx,cy,cz,sx,sy,sz,col,em,rz,mask){const hx=sx/2,hy=sy/2,hz=sz/2,c
   [N(0,1,0),[Pt(-hx,hy,-hz),Pt(-hx,hy,hz),Pt(hx,hy,hz),Pt(hx,hy,-hz)]],[N(0,-1,0),[Pt(-hx,-hy,-hz),Pt(hx,-hy,-hz),Pt(hx,-hy,hz),Pt(-hx,-hy,hz)]],
   [N(0,0,1),[Pt(-hx,-hy,hz),Pt(hx,-hy,hz),Pt(hx,hy,hz),Pt(-hx,hy,hz)]],[N(0,0,-1),[Pt(-hx,-hy,-hz),Pt(-hx,hy,-hz),Pt(hx,hy,-hz),Pt(hx,-hy,-hz)]]];
  F.forEach(([n,v],i)=>{if(mask&(1<<i))q.push({n,v,col,em:!!em});});}
-function mesh(quads,pos,b,fog,rad){b=b||{f:[0,0,1],r:[1,0,0],u:[0,1,0]};return{quads,pos,f:b.f,r:b.r,u:b.u,fog:fog||1400,rad:rad||50};}
+function mesh(quads,pos,b,fog,rad){b=b||{f:[0,0,1],r:[1,0,0],u:[0,1,0]};return{quads,pos,f:b.f,r:b.r,u:b.u,fog:fog||1400,rad:rad||50,noz:quads.noz};}
 const toW=(m,v)=>[m.pos[0]+m.r[0]*v[0]+m.u[0]*v[1]+m.f[0]*v[2],m.pos[1]+m.r[1]*v[0]+m.u[1]*v[1]+m.f[1]*v[2],m.pos[2]+m.r[2]*v[0]+m.u[2]*v[1]+m.f[2]*v[2]];
 const FOC=(W/2)/Math.tan(35*Math.PI/180);
 let CAM={p:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]};
@@ -2831,6 +2886,8 @@ function drawMeshes(ms){const polys=[];ZBUF.fill(0);
  for(const m of ms){const d=sub(m.pos,CAM.p),dz=dot(d,CAM.f),dist=len(d);if(dz<-m.rad)continue;
   // skip meshes far outside the view cone
   if(dz>0&&dist>m.rad*1.2){const sx=Math.abs(dot(d,CAM.r))-m.rad,sy=Math.abs(dot(d,CAM.u))-m.rad;if(sx/dz>1.1||sy/dz>.7)continue;}
+  if(m.noz&&(m.thr??.6)>0&&dist<700&&(MODE==='fly'||MODE==='cine'||MODE==='eva')&&PARTS.length<900)for(const[x,y,z,r]of m.noz)if(Math.random()<.7*(m.thr??.6)){const j=()=>(Math.random()-.5)*r*.5;   // exhaust: hot sparks streaming off every engine
+   PARTS.push({p:toW(m,[x+j(),y+j(),z]),v:add(mul(m.f,-(14+r*14)*(.6+Math.random()*.6)),m.v||[0,0,0]),l:.1+Math.random()*.14*(1+r*.3),c:Math.random()<.35?12:Math.random()<.6?4:3});}
   for(const q of m.quads){const wn=[m.r[0]*q.n[0]+m.u[0]*q.n[1]+m.f[0]*q.n[2],m.r[1]*q.n[0]+m.u[1]*q.n[1]+m.f[1]*q.n[2],m.r[2]*q.n[0]+m.u[2]*q.n[1]+m.f[2]*q.n[2]];
    const w0=toW(m,q.v[0]);const vd=sub(w0,CAM.p);if(dot(wn,vd)>=0)continue;
    let cs=[camSpace(w0),camSpace(toW(m,q.v[1])),camSpace(toW(m,q.v[2])),camSpace(toW(m,q.v[3]))];
@@ -2882,7 +2939,10 @@ function bayQuads(){const q=[],[X,Y,Z]=C_BAYS;
  for(const[x,y,sx,sy]of[[0,Y/2-12.5,X-24,1.5],[0,-Y/2+12.5,X-24,1.5],[-X/2+12.5,0,1.5,Y-24],[X/2-12.5,0,1.5,Y-24]])box(q,x,y,Z/2+1.8,sx,sy,.5,5,1,0,16);   // green docking frame
  return q;}
 function swarmQuads(){const q=[];seed=73;for(let i=0;i<90;i++){const x=(rnd()-.5)*700,y=(rnd()-.5)*320,z=40+Math.pow(rnd(),.7)*900,s=2+rnd()*5;
- box(q,x,y,z,s,s*.6,s*2.2,rnd()<.5?13:14);box(q,x,y,z-s*1.1-.2,s*.5,s*.3,.3,3,1,0,32);box(q,x,y+s*.3+.1,z+s*.4,s*.3,.2,s*.4,rnd()<.5?4:11,1,0,4);}return q;}
+  const k=rnd(),pr=k<.4?HULLP:k<.7?OCT:KEEL,c=rnd()<.5?13:14;   // little shaped hulls: tugs, tenders, shuttles waiting their turn at the bay
+  loft(q,pr,[[z-s*1.1,s*.4,s*.25,x,y],[z-s*.6,s*.5,s*.32,x,y],[z+s*.5,s*.45,s*.3,x,y],[z+s*1.2,s*.12,s*.1,x,y]],(i,j)=>i===1&&j===1?(c===13?14:13):c,0,2);
+  loft(q,ring(6),[[z-s*1.15,s*.22,s*.18,x,y],[z-s*1.2,s*.22,s*.18,x,y]],4,1,2);loft(q,ring(6),[[z-s*1.21,s*.11,s*.09,x,y],[z-s*1.24,s*.11,s*.09,x,y]],12,1,2);
+  box(q,x,y+s*.3,z+s*.5,s*.25,.2,s*.35,rnd()<.5?4:11,1,0,4);}return q;}
 function courierQuads(){const q=[];loft(q,KEEL,[[-24,5.6,4.4],[-20,7,5],[16,7,5],[22,5,4],[26,1.6,1.4]],alt(13,14));
  loft(q,OCT,[[18,.3,.2,0,4.4],[20,3.4,1.4,0,5.4],[24,2.2,.8,0,4.8],[25.4,.3,.2,0,4.2]],9,0);box(q,0,5.6,22,4,.3,2,10,1,0,4);
  mirror(s=>{loft(q,RND,[[-28,2.4,2.4,s*6,0],[-26.5,3,3,s*6,0],[-20,2.8,2.8,s*6,0],[-18,1.6,1.6,s*6,0]],15,0,2);box(q,s*6,0,-28.2,4,4,.3,15,0,0,32);});
@@ -2897,30 +2957,36 @@ function qface(q,v,out,col,em){let n=cross(sub(v[2],v[0]),sub(v[3],v[1]));if(len
 function loft(q,prof,secs,col,em,caps){const n=prof.length,R=secs.map(([z,sx,sy,ox=0,oy=0])=>prof.map(([x,y])=>[ox+x*sx,oy+y*sy,z])),C=secs.map(([z,,,ox=0,oy=0])=>[ox,oy,z]);
  const cf=(i,j)=>typeof col==='function'?col(i,j):col,ef=(i,j)=>typeof em==='function'?em(i,j):em;
  for(let i=0;i<R.length-1;i++)for(let j=0;j<n;j++){const k=(j+1)%n;qface(q,[R[i][j],R[i][k],R[i+1][k],R[i+1][j]],mul(add(C[i],C[i+1]),.5),cf(i,j),ef(i,j));}
- caps=caps??3;for(const[e,s]of[[1,0],[2,R.length-1]])if(caps&e){const c=C[s],o=add(c,[0,0,s?-1:1]);for(let j=0;j<n;j++)qface(q,[c,R[s][j],R[s][(j+1)%n],c],o,typeof caps==='object'?caps:cf(s,j),0);}
+ caps=caps??3;for(const[e,s]of[[1,0],[2,R.length-1]])if(caps&e){const c=C[s],o=add(c,[0,0,s?-1:1]);for(let j=0;j<n;j++)qface(q,[c,R[s][j],R[s][(j+1)%n],c],o,typeof caps==='object'?caps:cf(s,j),ef(s,j));}
  return q;}
 // a flat plate: corners [a,b] in the plane (a along x for 'y' plates, along y for 'x' plates), z second
 function slab(q,pts,ax,off,t,col,em){const P=(p,d)=>ax==='y'?[p[0],off+d,p[1]]:[off+d,p[0],p[1]],top=pts.map(p=>P(p,t/2)),bot=pts.map(p=>P(p,-t/2)),c=P([pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length],0);
  qface(q,top,c,col,em);qface(q,bot,c,col,em);for(let i=0;i<pts.length;i++){const k=(i+1)%pts.length;qface(q,[top[i],top[k],bot[k],bot[i]],c,col,em);}return q;}
 const mirror=(fn)=>{for(const s of[-1,1])fn(s);};
 const alt=(a,b)=>(i,j)=>(i+j)%2?a:b;
+// an engine: a dark flared bell with cooling ribs, a white-hot throat and a short shaped flame behind it
+function nozzle(q,x,y,z,r){loft(q,RND,[[z+r*.9,r*.7,r*.7,x,y],[z+r*.3,r*.85,r*.85,x,y],[z,r,r,x,y],[z-r*.15,r*1.08,r*1.08,x,y]],(i,j)=>j%2?15:14,0,0);
+ for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4;box(q,x+Math.cos(a)*r*.95,y+Math.sin(a)*r*.95,z+r*.45,r*.18,r*.18,r*.7,13);}
+ loft(q,RND,[[z+r*.05,r*.9,r*.9,x,y],[z-r*.02,r*.9,r*.9,x,y]],4,1,2);loft(q,RND,[[z-.01,r*.55,r*.55,x,y],[z-r*.05,r*.55,r*.55,x,y]],12,1,2);
+ loft(q,RND,[[z-r*.1,r*.62,r*.62,x,y],[z-r*1.2,r*.46,r*.46,x,y],[z-r*2.6,r*.22,r*.22,x,y],[z-r*4,r*.04,r*.04,x,y]],(i,j)=>i===0?12:i===1?4:3,1,0);
+ (q.noz=q.noz||[]).push([x,y,z-r*.2,r]);return q;}
 function raiderQuads(){const q=[];
  loft(q,HULLP,[[-5,1.5,.9],[-3,1.9,1.1],[1,1.6,1],[4,.9,.6],[6.2,.15,.12]],alt(2,1));
  loft(q,OCT,[[-.5,.2,.2,0,.9],[.4,.8,.55,0,1.15],[2.4,.6,.4,0,1.05],[3.2,.1,.1,0,.85]],4,1);
  mirror(s=>{slab(q,[[s*1.6,1.4],[s*8.6,-2.6],[s*8.6,-4.4],[s*1.6,-3.6]],'y',-.1,.28,1);box(q,s*8.6,-.1,-2.4,.6,.6,4.2,15);box(q,s*8.6,-.1,-.2,.25,.25,.6,3,1);
-  slab(q,[[.2,-3.2],[2.3,-4.6],[2.3,-5.4],[.2,-5]],'x',s*1.1,.2,2);box(q,s*1,0,-5.15,.7,.7,.3,3,1,0,32);});
+  slab(q,[[.2,-3.2],[2.3,-4.6],[2.3,-5.4],[.2,-5]],'x',s*1.1,.2,2);nozzle(q,s*1,0,-5.05,.36);});
  return q;}
 function skiffQuads(){const q=[];
  loft(q,HULLP,[[-5.6,2,1.25],[-3,2.6,1.55],[2,2.5,1.55],[5,1.9,1.3],[7.5,1.1,.85],[9.2,.22,.18,0,-.2]],alt(14,13));
  loft(q,OCT,[[.8,.15,.1,0,1.3],[1.7,1.1,.6,0,1.65],[3.8,1.05,.55,0,1.55],[5,.2,.15,0,1.2]],10,1);
  mirror(s=>{slab(q,[[s*2.4,1.4],[s*7.9,-1.4],[s*7.9,-3],[s*2.4,-4.2]],'y',-.55,.32,15);box(q,s*7.9,-.55,-2.2,.3,.5,1.8,s>0?2:5,1);
   loft(q,RND,[[-6.3,.65,.65,s*3.2,-.4],[-5.8,.9,.9,s*3.2,-.4],[-1,.85,.85,s*3.2,-.4],[1,.4,.4,s*3.2,-.4]],15,0,2);
-  box(q,s*3.2,-.4,-6.35,1.1,1.1,.2,3,1,0,32);});
+  nozzle(q,s*3.2,-.4,-6.3,.55);});
  slab(q,[[1,-1.5],[2.9,-4.2],[2.9,-5.4],[1,-5.2]],'x',0,.25,15);box(q,0,2.8,-4.6,.2,.3,.6,2,1);
  box(q,0,-1.35,0,2.8,.2,6,4,0,0,8);for(const z of[-2,0,2])box(q,2.55,.3,z,.1,.5,1,4,1,0,1),box(q,-2.55,.3,z,.1,.5,1,4,1,0,2);
  return q;}
 function shuttleQuads(){const q=[];loft(q,OCT,[[-5,1.7,1.4],[-3,2.1,1.6],[2.5,2.1,1.6],[4.6,1.3,1],[5.6,.3,.25]],alt(13,12));
- loft(q,OCT,[[2,.1,.1,0,1.2],[2.8,1,.4,0,1.45],[4.6,.2,.1,0,1.1]],10,1);box(q,0,0,-5.1,2.2,1.6,.3,3,1,0,32);box(q,0,1.7,0,.3,.2,5,9,1,0,4);
+ loft(q,OCT,[[2,.1,.1,0,1.2],[2.8,1,.4,0,1.45],[4.6,.2,.1,0,1.1]],10,1);mirror(s=>nozzle(q,s*.65,0,-5.05,.55));box(q,0,1.7,0,.3,.2,5,9,1,0,4);
  mirror(s=>{box(q,s*2.15,0,0,.1,.5,4,9,1,0,s>0?1:2);slab(q,[[s*1.8,-1],[s*3.4,-3],[s*3.4,-4.4],[s*1.8,-4]],'y',-.6,.2,14);});return q;}
 // your runner: a courier with a cabin up front and the sealed vault behind it, coupled at a collar where they cut it apart
 function runnerQuads(part){const q=[];
@@ -2932,7 +2998,7 @@ function runnerQuads(part){const q=[];
  if(part!=='front'){loft(q,OCT,[[-13,4.4,4],[-12,4.8,4.4],[0,4.8,4.4],[1.6,3.4,3.4]],alt(14,15));
   for(const z of[-11,-6,-1])loft(q,OCT,[[z-.35,5.1,4.7],[z+.35,5.1,4.7]],11,1,0);
   mirror(s=>{box(q,s*4.85,0,-6,.2,2.6,3,4,1,0,s>0?1:2);box(q,s*2.8,-.5,-13.5,1.2,1.2,2,15);
-   loft(q,RND,[[-18.4,1.1,1.1,s*3.6,-.5],[-17.6,1.5,1.5,s*3.6,-.5],[-13.6,1.4,1.4,s*3.6,-.5],[-12.4,.7,.7,s*3.6,-.5]],alt(15,14),0,2);box(q,s*3.6,-.5,-18.5,2,2,.2,3,1,0,32);});
+   loft(q,RND,[[-18.4,1.1,1.1,s*3.6,-.5],[-17.6,1.5,1.5,s*3.6,-.5],[-13.6,1.4,1.4,s*3.6,-.5],[-12.4,.7,.7,s*3.6,-.5]],alt(15,14),0,2);nozzle(q,s*3.6,-.5,-18.4,.95);});
   box(q,0,4.5,-6,3,.3,6,15,0,0,4);}
  return q;}
 // the Unchained: raw hulls in Unvoted red. A heavy hauler with claws, and the picket cutter they leave behind to strip wrecks
@@ -2940,23 +3006,24 @@ function haulerQuads(){const q=[];
  loft(q,HULLP,[[-28,11.5,6.5],[-20,13,7],[14,13,7],[24,10.5,5.6],[30.5,6.5,3.6]],(i,j)=>j===0||j===3?2:i%2?15:1);
  loft(q,HULLP,[[-14,4.6,2.4,0,8.2],[-6,6,3,0,9.6],[3,4.6,2.4,0,9],[6,1.5,1,0,8]],1);
  for(let x=-4;x<=4;x+=2)box(q,x,10.6,2.4,1.4,.8,.2,4,1,0,16);
- mirror(s=>{loft(q,RND,[[-26.2,3,3,s*15,0],[-24,3.6,3.6,s*15,0],[-6,3.6,3.6,s*15,0],[-2,2,2,s*15,0]],alt(15,14),0,2);box(q,s*15,0,-26.3,4.6,4.6,.25,3,1,0,32);box(q,s*10.5,0,-14,6,2,8,15);
+ mirror(s=>{loft(q,RND,[[-26.2,3,3,s*15,0],[-24,3.6,3.6,s*15,0],[-6,3.6,3.6,s*15,0],[-2,2,2,s*15,0]],alt(15,14),0,2);nozzle(q,s*15,0,-26.2,2.2);box(q,s*10.5,0,-14,6,2,8,15);
   box(q,s*7,-6,30,3,3,8,13);loft(q,OCT,[[33.6,.8,.8,s*7,-6],[34.6,2.1,2.1,s*7,-6],[35.2,.6,.6,s*7,-6]],12,1);
   for(let z=-18;z<=18;z+=9)box(q,s*13.15,2.6,z,.2,1.4,3.6,4,1,0,s>0?1:2);});
  box(q,0,-8,29,4,3,6,13);loft(q,OCT,[[32,.8,.8,0,-8],[33.4,1.2,1.2,0,-8]],11,1);box(q,0,-7.4,0,16,1.4,26,15);for(const z of[-10,0,10])box(q,0,-9,z,18,1,1.2,14);
- box(q,0,0,-28.4,12,7,.3,3,1,0,32);return q;}
+ for(const x of[-4.2,0,4.2])nozzle(q,x,0,-28.3,1.9);return q;}
 function titheQuads(){const q=[];
  loft(q,HULLP,[[-8.6,3.1,2],[-6,3.7,2.3],[4,3.7,2.3],[8,2.6,1.7],[10.8,1.1,.8,0,-.2]],(i,j)=>i===1&&(j===0||j===3)?2:alt(14,13)(i,j));
  loft(q,OCT,[[5.4,.2,.1,0,1.6],[6.4,1.7,.6,0,2.1],[8.2,1.2,.4,0,1.8],[9,.2,.1,0,1.5]],4,1);
  mirror(s=>{slab(q,[[s*3.6,2],[s*6.4,-.5],[s*6.4,-3.8],[s*3.6,-5]],'y',-.6,.4,15);loft(q,RND,[[-9.6,.8,.8,s*3,0],[-9.1,1.1,1.1,s*3,0],[-5.4,1,1,s*3,0],[-4.4,.5,.5,s*3,0]],15,0,2);
-  box(q,s*3,0,-9.7,1.6,1.6,.2,3,1,0,32);box(q,s*3.75,0,1,.2,2.6,2.6,5,1,0,s>0?1:2);box(q,s*6.4,-.6,-1.5,.3,.4,1.4,2,1);});
+  nozzle(q,s*3,0,-9.6,.75);box(q,s*3.75,0,1,.2,2.6,2.6,5,1,0,s>0?1:2);box(q,s*6.4,-.6,-1.5,.3,.4,1.4,2,1);});
  slab(q,[[1.4,-2.6],[3.4,-5.2],[3.4,-6.4],[1.4,-6]],'x',0,.25,2);return q;}
 function arkQuads(L,col){const q=[];loft(q,OCT,[[-L/2-60,60,60],[-L/2,118,118],[L/2,118,118],[L/2+50,70,70]],(i,j)=>i===1?(j%2?col:14):15);
  for(const z of[-L*.3,L*.3])loft(q,OCT,[[z-30,150,150],[z-22,162,162],[z+22,162,162],[z+30,150,150]],alt(14,15));
  loft(q,OCT,[[L/2+40,70,70],[L/2+90,50,50],[L/2+120,20,20]],15);
  for(let z=-L/2+60;z<L/2-40;z+=70)for(const y of[-60,0,60]){const c=(z/70+y)&1?4:11;box(q,116,y*.8,z,.5,8,34,c,1,0,1);box(q,-116,y*.8,z,.5,8,34,c,1,0,2);box(q,y*.8,116,z,8,.5,34,4,1,0,4);box(q,y*.8,-116,z,8,.5,34,3,1,0,8);}
  return q;}
-function debrisQuads(){const q=[];box(q,0,0,0,2+rnd()*3,.6,2+rnd()*3,rnd()<.5?14:15);return q;}
+function debrisQuads(){const q=[],n=5+(rnd()*3|0),R=1.5+rnd()*2,pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=R*(.55+rnd()*.6);pts.push([Math.cos(a)*r,Math.sin(a)*r]);}   // a torn piece of hull plate with a rib
+ slab(q,pts,'y',0,.25,rnd()<.5?14:15);box(q,0,.25,0,R*1.4,.3,.3,13,0,rnd()*3);return q;}
 // the rings turn slowly on their own axes, each spoke with its ring; the top and bottom crossings stay put
 const rotAx=(v,a,t)=>{const c=Math.cos(t),s=Math.sin(t),k=dot(a,v),x=cross(a,v);return[v[0]*c+x[0]*s+a[0]*k*(1-c),v[1]*c+x[1]*s+a[1]*k*(1-c),v[2]*c+x[2]*s+a[2]*k*(1-c)];};
 function spinStation(){for(const R of C_RINGS){const t=TIME*R.w;R.m.r=rotAx(R.b.r,R.n,t);R.m.u=rotAx(R.b.u,R.n,t);R.m.f=rotAx(R.b.f,R.n,t);}
@@ -3017,16 +3084,16 @@ function arcQuads(Rb,r,a0,a1){const q=[],N=46,n=8,P=(t,f,rr)=>[(Rb+rr*Math.cos(f
    q.push({n:Nm(t0,(f0+f1)/2),v:[P(t0,f0,r+3),P(t0,f1,r+3),P(tt,f1,r+3),P(tt,f0,r+3)],col:15,em:0});}}
  return q;}
 function tugQuads(col){const q=[];loft(q,HULLP,[[-8,3.6,3],[-6,4.6,3.6],[5,4.6,3.6],[8,3,2.6]],alt(14,13));loft(q,OCT,[[0,.2,.1,0,3.4],[1,2.6,1,0,4.2],[5,2.2,.8,0,4],[6,.2,.1,0,3.4]],11,1);
- box(q,0,0,-8.3,5,4,.3,3,1,0,32);loft(q,OCT,[[8,1,1],[13,.8,.8]],15);mirror(s=>{loft(q,OCT,[[8,.5,.5,s*3,-2],[15,.4,.4,s*3,-2]],15);box(q,s*3,-2,15.2,.8,.8,.4,4,1);box(q,s*4.65,0,0,.3,2.4,9,col,1,0,s>0?1:2);});
+ for(const x of[-1.3,1.3])nozzle(q,x,0,-8.2,1.05);loft(q,OCT,[[8,1,1],[13,.8,.8]],15);mirror(s=>{loft(q,OCT,[[8,.5,.5,s*3,-2],[15,.4,.4,s*3,-2]],15);box(q,s*3,-2,15.2,.8,.8,.4,4,1);box(q,s*4.65,0,0,.3,2.4,9,col,1,0,s>0?1:2);});
  box(q,0,3.9,-5,1,.6,1,12,1,0,4);return q;}
 function tenderQuads(){const q=[];box(q,0,0,0,70,22,110,13);box(q,0,14,-20,40,8,40,14);box(q,0,0,-58,50,16,8,15);
  for(let z=-48;z<=48;z+=8)for(const s of[-1,1]){box(q,s*35.3,4,z,.5,3,5,rnd()<.7?4:12,1,0,s>0?1:2);}   // lit windows: someone lives here
  box(q,0,11.3,30,60,.5,40,15,0,0,4);for(let x=-26;x<=26;x+=13)box(q,x,11.8,30,6,.5,2,5,1,0,4);       // the cargo deck, green guide lights
  box(q,20,24,10,4,30,4,15);box(q,20,38,30,4,4,44,15);box(q,20,34,52,2,8,2,15);box(q,20,29.5,52,4,1,4,12,1,0,8);  // a crane with a floodlight
- box(q,0,0,-55.6,30,8,.5,3,1,0,32);return q;}
+ for(const x of[-12,-6,0,6,12])nozzle(q,x,0,-55.4,2.8);return q;}
 function bargeQuads(){const q=[];loft(q,HULLP,[[-28,7,3],[-24,8,3.2],[22,8,3.2],[28,5,2.4]],alt(14,15));loft(q,OCT,[[18,.2,.1,0,3],[19,3.6,1.6,0,4.6],[25,3,1.2,0,4.2],[26,.2,.1,0,3.4]],13);box(q,0,6.4,22,5,.3,3,10,1,0,4);
  for(const[x,z,s]of[[-3,-10,11],[4,4,9],[-2,12,8]])box(q,x,3+s/2,z,s,s*.8,s*1.2,rnd()<.5?1:14,0,rnd()*.4);
- for(const s of[-1,1])box(q,s*5,0,-28.6,3,3,.5,3,1,0,32);box(q,8.2,0,0,.4,2,8,4,1,0,1);box(q,-8.2,0,0,.4,2,8,4,1,0,2);return q;}
+ for(const s of[-1,1])nozzle(q,s*5,0,-28.5,1.45);box(q,8.2,0,0,.4,2,8,4,1,0,1);box(q,-8.2,0,0,.4,2,8,4,1,0,2);return q;}
 function junkQuads(){const q=[],cl=[[-430,420,-60,180,200],[0,-620,0,240,90],[60,120,40,500,260],[-200,-260,0,500,350],[650,400,-100,200,260],[-750,-100,50,150,300]];
  for(const[cx,cy,cz,sx,sy]of cl)for(let i=0;i<90;i++){const s=(1.5+Math.pow(rnd(),2.5)*16)*2;
   box(q,(cx+(rnd()-.5)*sx*2)*YS,(cy+(rnd()-.5)*sy*2)*YS,(cz+(rnd()-.5)*260)*YS,s,s*(.2+rnd()*.8),s*(.5+rnd()),rnd()<.15?1:rnd()<.5?14:15,0,rnd()*3);}
@@ -3153,16 +3220,26 @@ function goFly(from){if(from==='station')toast('Free flight. To dock again, fly 
  if(from==='station'){CAM={p:add(DOCK_PT,[0,0,30]),...basis([0,0,1])};SHIP.v=[0,0,20];}
  else if(from==='resume'&&S.flySave){CAM={p:S.flySave.p.slice(),r:S.flySave.r.slice(),u:S.flySave.u.slice(),f:S.flySave.f.slice()};SHIP.v=[0,0,0];}
  else if(from==='eva'){const b=basis(sub(DOCK_PT,SKIFF.pos),SKIFF.u);CAM={p:SKIFF.pos.slice(),...b};SHIP.v=[0,0,0];}
- else if(from==='pro'){CAM={p:TITHE.pos.slice(),r:TITHE.r.slice(),u:TITHE.u.slice(),f:TITHE.f.slice()};SHIP.v=mul(TITHE.f,40);SKIFF.q0=SKIFF.q0||SKIFF.quads;SKIFF.quads=titheQuads();S.shield=10;toast('<b>The Red Tithe</b><br><small>W thrust · S brake · mouse or arrows steer · Space fires. The Concord is the bright ring ahead.</small>',5);}
+ else if(from==='pro'){CAM={p:TITHE.pos.slice(),r:TITHE.r.slice(),u:TITHE.u.slice(),f:TITHE.f.slice()};SHIP.v=mul(TITHE.f,40);SKIFF.q0=SKIFF.q0||SKIFF.quads;SKIFF.quads=titheQuads();S.shield=10;toast('<b>The Red Tithe</b>'+(S.f.proRoe==='saved'?' · Overseer Roe aboard':'')+'<br><small>W thrust · S brake · A/D slide · double-tap A/D to dodge · mouse steers · Space fires. Your guns lock on and track by themselves; T picks another target. The Concord is the bright ring ahead.</small>',7);}
  SHIP.p=CAM.p;CHASE.off=null;snd('door');}
 function spawnRaiders(){S.f.raiders=1;RAIDERS=[];for(let i=0;i<3;i++){const p=add(COURIER_POS,[(i-1)*120,40-i*30,-220]);RAIDERS.push({m:mesh(raiderQuads(),p,basis(sub(CAM.p,p)),900,12),hp:3,cd:2+i,brk:0,v:30});}
  toast('Radio: "Contacts! Three raiders, painted Unvoted red. They were waiting by the courier."',3.5);}
 function boom(p,n,cs){for(let i=0;i<n;i++)PARTS.push({p:p.slice(),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),10+Math.random()*40),l:.4+Math.random()*.8,c:cs[i%cs.length]});}
-const curve=v=>Math.sign(v)*v*v*.65+v*.35;   // stick response: fine control near the centre, fast at the edge
+const curve=v=>Math.sign(v)*v*v*.65+v*.35;
+// targeting: the nearest raider near your nose locks on by itself (T or LB picks another). Your guns swing up to 40 degrees
+// off the nose to meet a locked target, so you can slide and dodge and still hit it
+const GIMBAL=Math.cos(40*Math.PI/180);
+function leadPt(R){const g=R.m.pos,d=len(sub(g,CAM.p)),t=d/420;return add(g,mul(sub(R.vel||[0,0,0],SHIP.v),t));}
+function lockTick(dt){if(SHIP.lock&&(!RAIDERS.includes(SHIP.lock)||len(sub(SHIP.lock.m.pos,CAM.p))>1400))SHIP.lock=null;
+ if(!SHIP.lock){let best=null,ba=.45;for(const R of RAIDERS){const to=sub(R.m.pos,CAM.p),d=len(to);if(d>800)continue;const a=Math.acos(clamp(dot(norm(to),CAM.f),-1,1));if(a<ba){ba=a;best=R;}}if(best){SHIP.lock=best;sfx('blip');}}}
+function cycleLock(){if(MODE!=='fly'||!RAIDERS.length)return;const L=RAIDERS.map(R=>({R,a:Math.acos(clamp(dot(norm(sub(R.m.pos,CAM.p)),CAM.f),-1,1))})).sort((a,b)=>a.a-b.a);
+ const i=L.findIndex(o=>o.R===SHIP.lock);SHIP.lock=L[(i+1)%L.length].R;sfx('blip');}
+function clockDir(p){const d=sub(p,CAM.p),x=dot(d,CAM.r),y=dot(d,CAM.u),z=dot(d,CAM.f),h=Math.atan2(x,z)*180/Math.PI;
+ const side=Math.abs(h)<35?'ahead':Math.abs(h)>140?'on your tail':h>0?'off your right':'off your left';return side+(y>Math.hypot(x,z)*.6?', high':y<-Math.hypot(x,z)*.6?', low':'');}   // stick response: fine control near the centre, fast at the edge
 function updFly(dt){
  // stick and key turning eases in and out instead of snapping (the mouse stays direct)
  const pf=PAD.mode==='fly',wy=(TOUCH?JOY.x*1.5:0)+(pf?curve(PAD.rx)*1.7:0)+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.2,
-  wp=(TOUCH?JOY.y*1.3:0)+(pf?curve(PAD.ry)*1.5:0)+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.2,wr=(keys.KeyD?1:0)-(keys.KeyA?1:0),ek=Math.min(1,dt*7);
+  wp=(TOUCH?JOY.y*1.3:0)+(pf?curve(PAD.ry)*1.5:0)+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.2,wr=(keys.KeyE&&!promptCB?1:0)-(keys.KeyQ?1:0),ek=Math.min(1,dt*7);
  SHIP.wy=(SHIP.wy||0)+(wy-(SHIP.wy||0))*ek;SHIP.wp=(SHIP.wp||0)+(wp-(SHIP.wp||0))*ek;SHIP.wr=(SHIP.wr||0)+(wr*1.6-(SHIP.wr||0))*ek;
  yawB(CAM,SHIP.wy*dt);pitchB(CAM,SHIP.wp*dt);rollB(CAM,SHIP.wr*dt);
  yawB(CAM,mdx*.0022);pitchB(CAM,mdy*.0022);
@@ -3171,30 +3248,35 @@ function updFly(dt){
  let thr=keys.KeyW?1:keys.KeyS?-1:0;if(pf&&Math.abs(PAD.thr)>.12)thr=clamp(PAD.thr,-1,1);
  const max=(keys.ShiftLeft?170:110)*(has('s1')?1.2:1),fwd=dot(SHIP.v,CAM.f);
  let tgt=thr>0?mul(CAM.f,max*thr):thr<0?mul(CAM.f,-40*-thr):mul(CAM.f,fwd*.99);   // coasting: momentum swings round with the nose, so turns don't skid
- if(pf&&Math.abs(PAD.side)>.2)tgt=add(tgt,mul(CAM.r,PAD.side*30));
+ {const st=clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(pf&&Math.abs(PAD.side)>.2?PAD.side:0),-1,1);if(st)tgt=add(tgt,mul(CAM.r,st*48));SHIP.st=st;}   // side thrusters: slide out of the line of fire
+ if(SHIP.evReq){const d=SHIP.evReq;SHIP.evReq=0;if((SHIP.evCd||0)<=0){SHIP.evCd=1.4;SHIP.evT=.55;SHIP.v=add(SHIP.v,mul(CAM.r,d*85));sfx('dash');rumble(200,.6,.5);for(let i=0;i<14;i++)PARTS.push({p:add(CAM.p,mul(CAM.r,-d*3)),v:add(SHIP.v,mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),20)),l:.3,c:11});}}
+ SHIP.evCd=Math.max(0,(SHIP.evCd||0)-dt);SHIP.evT=Math.max(0,(SHIP.evT||0)-dt);
  SHIP.v=add(SHIP.v,mul(sub(tgt,SHIP.v),Math.min(1,dt*(thr>0?.9:thr<0?(fwd>5?1.6:.8):.9))));
  CAM.p=add(CAM.p,mul(SHIP.v,dt));SHIP.p=CAM.p;
  if(thr>0&&FLYVIEW==='chase'&&Math.random()<.9)for(const s of[-1.4,1.4])PARTS.push({p:add(add(CAM.p,mul(CAM.f,-6.6)),add(mul(CAM.r,s*2.28),mul(CAM.u,-.4+(Math.random()-.5)*.6))),v:add(mul(SHIP.v,.85),add(mul(CAM.f,-25),mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),3))),l:.18+Math.random()*.15,c:Math.random()<.4?12:Math.random()<.5?4:3});
  // station hull is solid
  {const h=stationHit(CAM.p)||yardHit(CAM.p)||hollowsHit(CAM.p);if(h){CAM.p=add(CAM.p,mul(h.n,h.d+.5));SHIP.p=CAM.p;SHIP.v=mul(SHIP.v,-.3);if(!has('s3'))S.shield=Math.max(1,S.shield-1);hurtFlash();snd('hurt');}}
  SHIP.cd-=dt;
- if(((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ)&&SHIP.cd<=0){SHIP.cd=.16;snd('laser');for(const s of[-1,1])SBOLTS.push({p:add(add(CAM.p,mul(CAM.r,s*2.5)),mul(CAM.u,-1.5)),v:add(mul(CAM.f,420),SHIP.v),l:1.6,mine:1});}
+ lockTick(dt);
+ if(((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ)&&SHIP.cd<=0){SHIP.cd=.16;snd('laser');const L=SHIP.lock,lp=L?leadPt(L):null;
+  for(const s of[-1,1]){const g=add(add(CAM.p,mul(CAM.r,s*2.5)),mul(CAM.u,-1.5));let dir=CAM.f;if(lp){const dl=norm(sub(lp,g));if(dot(dl,CAM.f)>GIMBAL)dir=norm(add(dl,mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),.012)));}
+   SBOLTS.push({p:g,v:add(mul(dir,420),SHIP.v),l:1.8,mine:1});}}
  for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}
  spinDebris(dt);yardTick(dt);
  const dC=len(sub(COURIER_POS,CAM.p));
  if(S.f.job&&!S.f.raiders&&dC<700)spawnRaiders();
  if(S.f.pro===4&&!S.f.proRaid&&len(sub(CAM.p,H0))>1800){S.f.proRaid=1;RAIDERS=[0,1].map(i=>{const p=add(CAM.p,add(mul(CAM.f,-260),mul(CAM.r,(i-.5)*120)));return{m:mesh(raiderQuads(),p,basis(sub(CAM.p,p)),900,12),hp:3,cd:2+i,brk:0,v:30};});
-  toast('Radio, ODA VESK: "Courier. You took my picket. Keep it, then. Make it your coffin."',4.5);}
+  toast('Radio, ODA VESK: "Courier. You took my picket'+(S.f.proRoe==='saved'?' and my Overseer':'')+'. Keep them, then. Make it your coffin."<br><small>Two raiders, '+clockDir(RAIDERS[0].m.pos)+'.</small>',5);}
  for(let i=RAIDERS.length-1;i>=0;i--){const R=RAIDERS[i],m=R.m;R.cd-=dt;R.brk-=dt;
   const to=sub(CAM.p,m.pos),d=len(to);let want=norm(to);
   if(R.brk>0)want=R.away;else if(d<60){R.brk=2+Math.random();R.away=norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]);}
   m.f=norm(add(m.f,mul(want,dt*1.6)));const b=basis(m.f,m.u);m.r=b.r;m.u=b.u;
-  m.pos=add(m.pos,mul(m.f,(R.brk>0?75:55)*dt));
-  if(R.cd<=0&&d<520&&dot(m.f,norm(to))>.95){R.cd=.9+Math.random()*.6;snd('laser');SBOLTS.push({p:add(m.pos,mul(m.f,6)),v:mul(norm(add(to,mul(SHIP.v,d/300))),300),l:2.5});}}
+  R.vel=mul(m.f,(R.brk>0?75:55));m.v=R.vel;m.pos=add(m.pos,mul(R.vel,dt));R.aim=d<560&&dot(m.f,norm(to))>.88;
+  if(R.cd<=0&&d<520&&dot(m.f,norm(to))>.95){R.cd=1.1+Math.random()*.8;snd('laser');const sp=230;SBOLTS.push({p:add(m.pos,mul(m.f,6)),v:mul(norm(add(to,mul(SHIP.v,d/sp*.8))),sp),l:3.2,big:1});}}
  for(let i=SBOLTS.length-1;i>=0;i--){const b=SBOLTS[i];b.p=add(b.p,mul(b.v,dt));b.l-=dt;if(b.l<=0){SBOLTS.splice(i,1);continue;}
   if(b.mine){for(let j=RAIDERS.length-1;j>=0;j--){const R=RAIDERS[j];if(len(sub(b.p,R.m.pos))<10){SBOLTS.splice(i,1);R.hp--;boom(b.p,6,[4,12]);snd('hit');
-    if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');rumble(300,.6,.6);RAIDERS.splice(j,1);if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
-  else if(len(sub(b.p,CAM.p))<7){SBOLTS.splice(i,1);if(!has('s4')||Math.random()<.5)S.shield--;hurtFlash();snd('hurt');rumble(250,.9,.5);
+    if(R.hp<=0){boom(R.m.pos,40,[4,3,2,12,15]);snd('boom');rumble(300,.6,.6);RAIDERS.splice(j,1);if(SHIP.lock===R)SHIP.lock=null;if(!RAIDERS.length)toast('Radio: "Sky\'s clear. The Quiet Vote is drifting dead ahead. Stop close and suit up."',3.5);}break;}}}
+  else if(SHIP.evT<=0&&len(sub(b.p,CAM.p))<6.5){SBOLTS.splice(i,1);if(!has('s4')||Math.random()<.5)S.shield--;hurtFlash();snd('hurt');rumble(250,.9,.5);
    if(S.shield<=0&&S.f.pro===4){toast('The Red Tithe is crippled. A Guard patrol finds you and tows you in.',4);S.shield=10;proArrive();return;}
    if(S.shield<=0){toast('Your skiff is crippled. A Guard tug tows you into the Loading Bay.',4);S.shield=10;RAIDERS=[];S.f.raiders=0;SBOLTS=[];goShip(true);return;}}}
  stepSpaceParts(dt,dt);
@@ -3207,7 +3289,7 @@ function updFly(dt){
  else if(!RAIDERS.length&&S.f.pro!==4)setPrompt('Stand up and walk around the skiff',standUp);
  else setPrompt(null);
  if(nearYard(CAM.p)&&!S.f.yardSeen){S.f.yardSeen=1;toast('<b>THE BREAKERS</b><br><small>Where the fleet leaves the ships it gave up on. Tugs from every part of the fleet cut them up for scrap. Stop near a wreck to suit up and cut; the Union tender buys what you bring.</small>',6);}
- put('where',nearHollows(CAM.p)?'THE HOLLOWS · DEAD HULLS':dC<400&&S.f.job?'NEAR THE COURIER QUIET VOTE':nearYard(CAM.p)?'THE BREAKERS · SHIP GRAVEYARD':len(CAM.p)<1800?'THE CONCORD · APPROACH':'OPEN VOID · FLEET HEADING 0-1-1');
+ put('where',nearHollows(CAM.p)&&S.f.pro>=1&&S.f.pro<6?'THE LONG DARK':nearHollows(CAM.p)?'THE HOLLOWS · DEAD HULLS':dC<400&&S.f.job?'NEAR THE COURIER QUIET VOTE':nearYard(CAM.p)?'THE BREAKERS · SHIP GRAVEYARD':len(CAM.p)<1800?'THE CONCORD · APPROACH':'OPEN VOID · FLEET HEADING 0-1-1');
 }
 function marker(wp,col,label,brk,tid){const c=camSpace(wp);const tag=$(tid||'tag');
  if(c[2]>1){const p=proj(c);if(p[0]>4&&p[0]<W-4&&p[1]>4&&p[1]<H-40){const s=brk||5;for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){px(p[0]+sx*s,p[1]+sy*s,col);px(p[0]+sx*(s-1),p[1]+sy*s,col);px(p[0]+sx*s,p[1]+sy*(s-1),col);}
@@ -3232,16 +3314,26 @@ function renderFly(){
   CHASE.f=b.f;CHASE.r=b.r;CHASE.u=b.u;CAM=CHASE;}
  drawBackdrop();
  drawMeshes([...ARKS,...STN,...YARDM(),...(len(sub(ship.p,H0))<7000?hollowsMeshes():[]),COURIER,...TRAFFIC.map(t=>t.m),...DEBRIS.map(d=>d.m),...RAIDERS.map(r=>r.m),...(FLYVIEW==='chase'?[SKIFF]:[])]);
- for(const b of SBOLTS){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.025)));if(a[2]>1&&e[2]>1){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],b.mine?11:3);}}
+ for(const b of SBOLTS){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,b.big?.06:.025)));if(a[2]>1&&e[2]>1){const p=proj(a),q=proj(e);
+   if(b.big){line(p[0],p[1],q[0],q[1],2);line(p[0]+1,p[1],q[0]+1,q[1],2);line(p[0],p[1]+1,q[0],q[1]+1,4);const r=Math.max(1,Math.min(4,60/a[2]));for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r)px(p[0]+x,p[1]+y,x*x+y*y<r*r*.3?12:4);}
+   else line(p[0],p[1],q[0],q[1],b.mine?11:3);}}
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>1){const q=proj(c);px(q[0],q[1],p.c);if(c[2]<60)px(q[0]+1,q[1],p.c);}}
  $('tag').style.display=$('tag2').style.display='none';
- for(const R of RAIDERS)marker(R.m.pos,2,null,4);
+ for(const R of RAIDERS){const fl=R.aim&&(TIME*8|0)%2;marker(R.m.pos,fl?12:2,null,R===SHIP.lock?0:4);}
+ drawLock(ship);
  const tgt=(!S.f.job||S.f.core)?DOCK_PT:COURIER_POS;
  if(tgt)marker(tgt,4,(tgt===COURIER_POS?'QUIET VOTE ':S.f.pro===4?'THE CONCORD · LOADING BAY ':'LOADING BAY ')+Math.round(len(sub(tgt,ship.p)))+'M');
  if(!RAIDERS.length&&S.f.pro!==4){if(!nearYard(ship.p))marker(YARD,3,'THE BREAKERS '+Math.round(len(sub(YARD,ship.p)))+'M',5,'tag2');
   else{const t=len(sub(TENDER.pos,ship.p)),ns=nearSalv(ship.p);if(ns&&ns.d<t)marker(ns.s.p,3,'SALVAGE '+Math.round(ns.d)+'M',4,'tag2');else marker(TENDER.pos,3,'SCRAP TENDER '+Math.round(t)+'M',5,'tag2');}}
  if(FLYVIEW==='chase')drawChaseHud(ship,spd);else drawCockpit();
  CAM=ship;}
+// the lock: red brackets that tighten on the target, its hull, and the lead pip where your guns are leading it
+function drawLock(ship){const L=SHIP.lock;let warn=RAIDERS.some(R=>R.aim);if(warn){$('stealth').style.display='block';$('stealth').style.color='#ef7d57';$('stealth').textContent=(TIME*3|0)%2?'INCOMING · DODGE (DOUBLE-TAP A/D)':'INCOMING';if((TIME*2.5|0)!==SHIP.wb){SHIP.wb=TIME*2.5|0;sfx('alert',.25);}}else $('stealth').style.display='none';
+ if(!L)return;const c=camSpace(L.m.pos);if(c[2]<1)return;const p=proj(c),x=p[0]|0,y=p[1]|0,r=Math.max(6,Math.min(26,500/c[2]))|0,col=(TIME*4|0)%2?2:12;
+ for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]])for(let i=0;i<4;i++){px(x+sx*r-sx*i,y+sy*r,col);px(x+sx*r,y+sy*r-sy*i,col);}
+ for(let i=0;i<3;i++)for(let k=0;k<12;k++)px(x-6+k,y+r+3,k<L.hp*4?2:15);
+ const lp=leadPt(L),lc=camSpace(lp);if(lc[2]>1){const q=proj(lc),inG=dot(norm(sub(lp,ship.p)),ship.f)>GIMBAL;for(let a=0;a<16;a++){const t=a/16*Math.PI*2;px(q[0]+Math.cos(t)*3,q[1]+Math.sin(t)*3,inG?12:13);}px(q[0],q[1],inG?12:13);line(x,y,q[0],q[1],15);}
+ const tg=$('tag2');tg.style.display='block';const rr=CVR;tg.style.left=(rr.left+x*SCALE)+'px';tg.style.top=(rr.top+(y-r-11)*SCALE)+'px';tg.textContent='LOCK · '+Math.round(c[2])+'M'+(dot(norm(sub(lp,ship.p)),ship.f)>GIMBAL?' · GUNS ON':'');}
 function drawChaseHud(ship,spd){
  // aiming reticle where your guns converge, plus a nearer pip so you can read the ship's heading
  for(const[dist,big]of[[260,1],[60,0]]){const c=camSpace(add(ship.p,mul(ship.f,dist)));if(c[2]<1)continue;const q=proj(c),x=q[0]|0,y=q[1]|0;
@@ -3273,38 +3365,83 @@ function suitQuads(){const q=[],t=[];
   box(q,s*.4,.05,.02,.14,.56,.15,13);box(q,s*.41,-.28,.04,.13,.12,.14,15);box(q,s*.4,.32,0,.18,.1,.18,3);box(q,s*.13,-.8,0,.17,.76,.18,13);box(q,s*.13,-1.22,.04,.18,.12,.24,15);}
  box(q,0,.18,.22,.14,.1,.04,5,1);box(q,0,-.42,0,.5,.1,.32,15);return q;}
 const SUITM=mesh(suitQuads(),[0,0,0],null,300,2),EVACAM={p:null};
-let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]};
+// Unchained sentries wear the same suit in their red
+const SENTQ=suitQuads().map(o=>({...o,col:o.col===12?2:o.col===13?1:o.col===10?4:o.col}));
+let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]},EVAE=[],EBOLTS=[],PBOLTS=[];
 const HATCH_L=[7.6,0,-6];
-function goEVA(at){MODE='eva';EVACAM.p=null;setPrompt(null);S.o2=S.o2max=(has('s2')?135:90)+(cyOn('ironlung')?60:0);S.evaAt=at||'courier';
- if(S.evaAt==='pro'){S.f.pro=Math.max(S.f.pro,2);const st=add(WRECK_HATCH(),mul(norm(sub(TITHE_HATCH(),WRECK_HATCH())),11));EVACAM.p=null;SUIT={p:st,v:[0,0,0],...basis(sub(TITHE_HATCH(),st),RUN_F.u)};CAM=SUIT;
-  toast('You haul yourself out through the breach. No sound but your own breath.',3);snd('door');return;}
+function goEVA(at){MODE='eva';EVACAM.p=null;EVAE=[];EBOLTS=[];PBOLTS=[];setPrompt(null);S.o2=S.o2max=(has('s2')?135:90)+(cyOn('ironlung')?60:0);S.evaAt=at||'courier';
+ if(S.evaAt==='pro'){S.f.pro=Math.max(S.f.pro,2);S.f.proAlarm=0;S.o2=S.o2max=S.o2max+110;const st=add(WRECK_HATCH(),mul(norm(sub(VIGIL.pos,WRECK_HATCH())),7));SUIT={p:st,v:[0,0,0],...basis(sub(VIGIL.pos,st),VIGIL.u)};CAM=SUIT;spawnSentries();
+  toast('You haul yourself out through the breach. No sound but your own breath.<br><small>The Vigil\'s maintenance lock is under her stern. Her sentries carry lamps: stay out of the light. Shift boosts.</small>',6);snd('door');return;}
  SKIFF.pos=CAM.p.slice();SKIFF.f=CAM.f.slice();SKIFF.r=CAM.r.slice();SKIFF.u=CAM.u.slice();
  const goal=S.evaAt==='yard'?(nearSalv(CAM.p)||{s:{p:YARD}}).s.p:toW(COURIER,HATCH_L);
  const start=add(add(SKIFF.pos,mul(norm(sub(goal,SKIFF.pos)),12)),mul(SKIFF.u,2));
  const b=basis(sub(goal,start),CAM.u);SUIT={p:start,v:[0,0,0],...b};CAM=SUIT;
  toast('You push off from the skiff. Every breath fogs the visor.',2.5);snd('door');}
+// three sentries glide along the Vigil's hull, stop, and sweep their lamps around
+function spawnSentries(){EVAE=[[[13,4,-24],[13,6,16]],[[-15,-3,-8],[-16,8,16]],[[6,-14,-12],[-7,-12,-32]]].map((path,i)=>{const pts=path.map(v=>toW(VIGIL,v));
+ return{p:pts[0].slice(),v:[0,0,0],f:norm(sub(pts[1],pts[0])),base:norm(sub(pts[1],pts[0])),pts,pi:1,hp:2,sus:0,dead:false,cd:1,wait:0,i,m:mesh(SENTQ,pts[0].slice(),null,300,2)};});}
+// a straight line of sight is blocked by the Vigil's hull or the wreck
+function hullBlocks(a,b){for(let k=1;k<10;k++){const p=lerp3(a,b,k/10),l=invW(VIGIL,p);if(Math.abs(l[0])<7&&Math.abs(l[1])<5.6&&Math.abs(l[2])<29)return true;const w=invW(RUN_F,p);if(Math.abs(w[0])<3.5&&Math.abs(w[1])<3&&Math.abs(w[2]-9)<8)return true;}return false;}
+function evaAlarm(){if(S.f.proAlarm)return;S.f.proAlarm=1;for(const e of EVAE)if(!e.dead)e.sus=1;sfx('alert');toast('Spotted! The sentries open fire.<br><small>Whoever is inside the Vigil knows you are coming now.</small>',3.5);}
+function evaDown(){toast('Everything goes white... You come to on the cabin deck, gasping. Try again.',4);S.hp=S.maxHp;proWake(true);}
+function sentryTick(dt){const al=S.f.proAlarm;
+ for(const e of EVAE){const m=e.m;
+  if(e.dead){e.p=add(e.p,mul(e.v,dt));m.pos=e.p;rollB(m,dt*.9);yawB(m,dt*.4);continue;}
+  const to=sub(SUIT.p,e.p),d=len(to),dn=mul(to,1/(d||1));
+  if(al){e.f=norm(add(e.f,mul(sub(dn,e.f),Math.min(1,dt*3))));e.cd-=dt;const want=d>26?3:d<12?-3:0;e.p=add(e.p,mul(dn,want*dt));
+   if(e.cd<=0&&d<75&&!hullBlocks(e.p,SUIT.p)){e.cd=1.2+Math.random()*.9;EBOLTS.push({p:add(e.p,mul(e.f,.8)),v:mul(norm(add(to,mul(SUIT.v,d/45))),45),l:3});sfx('egun',clamp(1.2-d/60,.25,.8));}}
+  else{const t=e.pts[e.pi],tt=sub(t,e.p),td=len(tt);
+   if(e.wait>0){e.wait-=dt;e.f=rotAx(e.base,VIGIL.u,Math.sin(TIME*.55+e.i*2)*1.1);}
+   else if(td<1){e.wait=3+e.i;e.base=norm(tt.some(Math.abs)?tt:e.f);e.pi=1-e.pi;}
+   else{e.p=add(e.p,mul(tt,Math.min(1,2.4*dt/td)));e.f=norm(add(e.f,mul(sub(norm(tt),e.f),Math.min(1,dt*2))));}
+   // the lamp: a cone ahead of them. Close and in the middle of it you're seen fast; at the edge, slowly
+   const c=dot(e.f,dn);if(d<50&&c>.8&&!hullBlocks(e.p,SUIT.p)){const was=e.sus;e.sus+=dt*(1.6*(1-d/50)+.3)*(SUIT.boost?1.5:1)*((c-.8)/.2*.6+.4);if(was<.3&&e.sus>=.3)sfx('sus');}else e.sus=Math.max(0,e.sus-dt*.12);
+   if(e.sus>=1)evaAlarm();}
+  const b=basis(e.f,VIGIL.u);m.pos=e.p;m.f=b.f;m.r=b.r;m.u=b.u;}
+ for(let i=EBOLTS.length-1;i>=0;i--){const b=EBOLTS[i];b.p=add(b.p,mul(b.v,dt));b.l-=dt;if(b.l<=0){EBOLTS.splice(i,1);continue;}
+  if(len(sub(b.p,SUIT.p))<1.1){EBOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');rumble(250,.9,.5);if(S.hp<=0)return evaDown();}}}
+// your pistol works in vacuum: no sound but the click in your helmet. Anyone looking sees the flash
+function evaShoot(){if(S.evaAt==='pro'&&!S.f.proGun)return;if(S.mag<=0){if(S.res>0){const n=Math.min(MAGN(),S.res);S.res-=n;S.mag=n;sfx('reload');SUIT.cd=1;}else sfx('empty');return;}
+ S.mag--;SUIT.cd=.22;sfx('gun',.35);const g=add(add(SUIT.p,mul(SUIT.r,.45)),mul(SUIT.f,.5)),aim=add(EVACAM.cp||SUIT.p,mul(EVACAM.cf||SUIT.f,90)),dir=norm(sub(aim,g));
+ PBOLTS.push({p:g,v:add(mul(dir,140),SUIT.v),l:1});for(let i=0;i<4;i++)PARTS.push({p:g.slice(),v:add(SUIT.v,mul(norm(add(dir,[(Math.random()-.5),(Math.random()-.5),(Math.random()-.5)])),6)),l:.12,c:4});
+ for(const e of EVAE)if(!e.dead&&!S.f.proAlarm){const to=sub(SUIT.p,e.p),d=len(to);if(d<80&&dot(e.f,norm(to))>.5&&!hullBlocks(e.p,SUIT.p))e.sus=Math.max(e.sus,.7);}}
+function evaHit(e,dir){e.hp--;boom(e.p,8,[2,12,4]);if(e.hp>0){if(!S.f.proAlarm)e.sus=1,evaAlarm();return;}
+ e.dead=true;e.v=mul(dir,2.5);sfx('kill');for(const o of EVAE)if(!o.dead&&!S.f.proAlarm){const d=len(sub(o.p,e.p));if(d<70&&dot(o.f,norm(sub(e.p,o.p)))>.4&&!hullBlocks(o.p,e.p)){o.sus=Math.max(o.sus,.85);sfx('sus');}}}
+function evaMelee(){if(MODE!=='eva')return;let best=null,bd=2.8;for(const e of EVAE)if(!e.dead){const d=len(sub(e.p,SUIT.p));if(d<bd){bd=d;best=e;}}
+ if(!best){sfx('dash');return;}best.hp=1;evaHit(best,SUIT.f);sfx('takedown');rumble(250,.9,.5);toast(S.f.proAlarm?'Takedown.':'Silent takedown. Their lamp tumbles away into the dark.',1.6);}
 function stepSpaceParts(dv,dl){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dv));p.l-=dl;if(p.l<=0)PARTS.splice(i,1);}}
 function spinDebris(dt){for(const d of DEBRIS){yawB(d.m,d.sp*dt*.5);rollB(d.m,d.sp*dt*.3);}}
+function evaUp(){return S.evaAt==='pro'?VIGIL.u:S.evaAt==='yard'?[0,1,0]:SKIFF.u;}
 function updEVA(dt){CAM=SUIT;
- yawB(SUIT,mdx*.002+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.1*dt);pitchB(SUIT,mdy*.002+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.1*dt);
- rollB(SUIT,((keys.KeyE&&!promptCB?1:0)-(keys.KeyQ?1:0))*1.2*dt);
+ yawB(SUIT,mdx*.0021+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*1.6*dt);pitchB(SUIT,mdy*.0021+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.6*dt);
+ // the suit rights itself: it rolls back level with the nearest big hull, so up stays up
+ {const U=evaUp(),err=Math.atan2(dot(SUIT.r,U),dot(SUIT.u,U));rollB(SUIT,-err*Math.min(1,dt*2.2));}
  const a=[0,0,0];const th=(k,v,s)=>{if(keys[k]){a[0]+=v[0]*s;a[1]+=v[1]*s;a[2]+=v[2]*s;}};
  th('KeyW',SUIT.f,1);th('KeyS',SUIT.f,-1);th('KeyD',SUIT.r,1);th('KeyA',SUIT.r,-1);th('Space',SUIT.u,1);th('KeyC',SUIT.u,-1);th('ControlLeft',SUIT.u,-1);
- const thrust=len(a)>0;if(thrust&&Math.random()<.7){const an=norm(a);for(const s2 of[-1,1])PARTS.push({p:add(add(SUIT.p,mul(SUIT.r,s2*.15)),add(mul(SUIT.u,-.18),mul(SUIT.f,-.45))),v:add(SUIT.v,mul(an,-3-Math.random()*2)),l:.25+Math.random()*.2,c:Math.random()<.5?11:12});if((TIME*7|0)!==(SUIT.pt|0)){SUIT.pt=TIME*7;sfx('puff',.5);}}SUIT.v=add(SUIT.v,mul(a,3.2*dt));SUIT.v=mul(SUIT.v,1-.25*dt);if(len(SUIT.v)>8)SUIT.v=mul(norm(SUIT.v),8);
+ const thrust=len(a)>0,boost=thrust&&!!keys.ShiftLeft&&S.o2>8;SUIT.boost=boost;
+ if(thrust){const an=norm(a),acc=boost?18:10,vmax=boost?24:12;SUIT.v=add(SUIT.v,mul(an,acc*dt));
+  // flight assist: drift you didn't ask for bleeds away, so turns bite instead of skating
+  const along=dot(SUIT.v,an),side=sub(SUIT.v,mul(an,along));SUIT.v=sub(SUIT.v,mul(side,Math.min(1,dt*2.2)));if(len(SUIT.v)>vmax)SUIT.v=mul(norm(SUIT.v),vmax+(len(SUIT.v)-vmax)*Math.exp(-dt*3));
+  if(Math.random()<(boost?1:.7))for(const s2 of[-1,1])PARTS.push({p:add(add(SUIT.p,mul(SUIT.r,s2*.15)),add(mul(SUIT.u,-.18),mul(SUIT.f,-.45))),v:add(SUIT.v,mul(an,-(boost?7:3)-Math.random()*2)),l:.25+Math.random()*.2,c:boost?(Math.random()<.5?4:12):(Math.random()<.5?11:12)});
+  if((TIME*(boost?11:7)|0)!==(SUIT.pt|0)){SUIT.pt=TIME*(boost?11:7);sfx('puff',boost?.8:.5);}}
+ else SUIT.v=mul(SUIT.v,Math.max(0,1-dt*1.8));
  SUIT.p=add(SUIT.p,mul(SUIT.v,dt));
- // the courier's hull is solid
+ SUIT.cd=Math.max(0,(SUIT.cd||0)-dt);if(((mouseDown&&document.pointerLockElement)||keys.KeyJ)&&SUIT.cd<=0)evaShoot();
+ for(let i=PBOLTS.length-1;i>=0;i--){const b=PBOLTS[i];b.p=add(b.p,mul(b.v,dt));b.l-=dt;let hit=b.l<=0;for(const e of EVAE)if(!hit&&!e.dead&&len(sub(b.p,e.p))<1.1){hit=true;evaHit(e,norm(b.v));}if(hit)PBOLTS.splice(i,1);}
+ // hulls are solid
  if(S.evaAt==='yard'){const h=yardHit(SUIT.p);if(h){SUIT.p=add(SUIT.p,mul(h.n,h.d));const vn=dot(SUIT.v,h.n);if(vn<0){SUIT.v=sub(SUIT.v,mul(h.n,vn*1.3));snd('hit');}}}
- const d=sub(SUIT.p,COURIER.pos),l=[dot(d,COURIER.r),dot(d,COURIER.u),dot(d,COURIER.f)],hs=[8,6,25];
- if(S.evaAt==='pro'){for(const[m,hs]of[[TITHE,[4.2,3,9]],[RUN_F,[4,3.5,9]]]){const e=invW(m,SUIT.p);if(Math.abs(e[0])<hs[0]&&Math.abs(e[1])<hs[1]&&Math.abs(e[2]-(m===RUN_F?9:0))<hs[2]){const pen=[hs[0]-Math.abs(e[0]),hs[1]-Math.abs(e[1]),hs[2]-Math.abs(e[2]-(m===RUN_F?9:0))],i=pen.indexOf(Math.min(...pen)),ax=[m.r,m.u,m.f][i],sg=Math.sign(i===2&&m===RUN_F?e[2]-9:e[i])||1;SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}}}
- else if(S.evaAt!=='yard'&&Math.abs(l[0])<hs[0]&&Math.abs(l[1])<hs[1]&&Math.abs(l[2])<hs[2]){const pen=[hs[0]-Math.abs(l[0]),hs[1]-Math.abs(l[1]),hs[2]-Math.abs(l[2])],i=pen.indexOf(Math.min(...pen));const ax=[COURIER.r,COURIER.u,COURIER.f][i],sg=Math.sign(l[i]||1);
-  SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}
+ const solid=(m,hs,oz)=>{const e=invW(m,SUIT.p);e[2]-=oz;if(Math.abs(e[0])<hs[0]&&Math.abs(e[1])<hs[1]&&Math.abs(e[2])<hs[2]){const pen=[hs[0]-Math.abs(e[0]),hs[1]-Math.abs(e[1]),hs[2]-Math.abs(e[2])],i=pen.indexOf(Math.min(...pen)),ax=[m.r,m.u,m.f][i],sg=Math.sign(e[i])||1;
+   SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}};
+ if(S.evaAt==='pro'){solid(VIGIL,[8,6.6,30],0);solid(RUN_F,[4,3.5,9],9);solid(TITHE,[4.2,3,9],0);sentryTick(dt);if(MODE!=='eva')return;}
+ else if(S.evaAt!=='yard')solid(COURIER,[8,6,25],0);
  spinDebris(dt);yardTick(dt);
- S.o2-=dt*(thrust?1.4:1);
+ S.o2-=dt*(1+(thrust?.3:0)+(boost?1.8:0));
  if(S.o2<=0){if(S.evaAt==='pro'){toast('Your O2 alarm screams. You claw your way back through the breach.',4);useLevel(getLevel('wreck'));goWalk(1.8,3.5,0);return;}toast('Your O2 alarm screams. You barely make it back to the skiff.',4);goFly('eva');return;}
  const hp=toW(COURIER,HATCH_L),dh=len(sub(hp,SUIT.p)),ds=len(sub(SKIFF.pos,SUIT.p));
  const ns=S.evaAt==='yard'?nearSalv(SUIT.p):null;
- if(S.evaAt==='pro'){const th=len(sub(TITHE_HATCH(),SUIT.p)),wh=len(sub(WRECK_HATCH(),SUIT.p));
-  if(th<6)setPrompt('Cut through the Red Tithe\'s airlock',()=>{boom(TITHE_HATCH(),20,[4,12,3]);snd('boom');S.f.pro=3;useLevel(getLevel('tithe'));goWalk(1.8,5,0);toast('You cut the lock and roll inside. Warm air, red light, voices. They don\'t know you\'re here.<br><small>C crouch to stay low and quiet · get behind one and press E for a silent takedown · or go in shooting</small>',6);});
+ if(S.evaAt==='pro'){const vh=len(sub(VIGIL_HATCH(),SUIT.p)),vl=len(sub(VIGIL_LOCK(),SUIT.p)),wh=len(sub(WRECK_HATCH(),SUIT.p));
+  if(vh<5)setPrompt('Crack the maintenance lock and slip inside',enterVigil);
+  else if(vl<8)setPrompt('The main airlock',()=>toast('The Red Tithe is clamped to it, and her crew are in the lock. Find another way in: the maintenance lock under the stern.',4));
   else if(wh<6)setPrompt('Climb back into the wreck',()=>{useLevel(getLevel('wreck'));goWalk(1.8,3.5,0);snd('door');});else setPrompt(null);}
  else if(ns&&ns.d<8)setPrompt('Cut this salvage loose',()=>cutSalvage(ns.s));
  else if(S.evaAt==='yard'&&ds<8)setPrompt('Climb back into the skiff',()=>goFly('eva'));
@@ -3312,17 +3449,29 @@ function updEVA(dt){CAM=SUIT;
  else if(ds<8)setPrompt(S.f.core?'Climb back into the skiff':'Climb back into the skiff (no core yet)',()=>goFly('eva'));
  else setPrompt(null);
  stepSpaceParts(dt*.3,dt*.5);   // slow motion out on the hull
- put('where',S.evaAt==='pro'?'SPACEWALK · THE HOLLOWS':S.evaAt==='yard'?'SPACEWALK · THE BREAKERS':'SPACEWALK · HULL OF THE QUIET VOTE');}
-function renderEVA(){CAM=SUIT;const suit=SUIT;SUITM.pos=suit.p;SUITM.f=suit.f;SUITM.r=suit.r;SUITM.u=suit.u;
- {const want=add(add(suit.p,mul(suit.f,-4.6)),mul(suit.u,1.35)),k=Math.min(1,FDT*6);EVACAM.p=EVACAM.p&&len(sub(EVACAM.p,want))<30?add(EVACAM.p,mul(sub(want,EVACAM.p),k)):want;
-  CAM={p:EVACAM.p,...basis(sub(add(add(suit.p,mul(suit.f,5)),mul(suit.u,.5)),EVACAM.p),suit.u)};}
- drawBackdrop();drawMeshes(S.evaAt==='pro'?[...ARKS,...STN,...hollowsMeshes(),SUITM]:[...ARKS,...STN,...YARDM(),COURIER,SKIFF,...DEBRIS.map(d=>d.m),SUITM]);
+ {const el=$('stealth');if(S.evaAt==='pro'&&EVAE.some(e=>!e.dead)){const m=S.f.proAlarm?1:Math.max(0,...EVAE.filter(e=>!e.dead).map(e=>e.sus));const[t,c]=S.f.proAlarm?['SPOTTED · THEY ARE SHOOTING','#ef7d57']:m>.3?['A LAMP IS ON YOU','#ffcd75']:['UNSEEN','#a7f070'];
+  el.style.display='block';el.style.color=c;el.innerHTML=t+'<i><b style="width:'+Math.round(m*100)+'%"></b></i>';}else el.style.display='none';}
+ put('where',S.evaAt==='pro'?'SPACEWALK · THE LONG DARK':S.evaAt==='yard'?'SPACEWALK · THE BREAKERS':'SPACEWALK · HULL OF THE QUIET VOTE');}
+function enterVigil(){boom(VIGIL_HATCH(),12,[4,12,3]);snd('door');S.f.pro=3;useLevel(getLevel('vigil'));goWalk(2,8,0);
+ if(S.f.proAlarm){goHostile('They were waiting for you!');CUR.execT=CUR.execT??60;toast('They were waiting for you. Somewhere ahead, someone shouts for the Overseer to be brought out.<br><small>Get to the bridge before they kill him.</small>',5);}
+ else toast('The lock cycles. Warm air, red light, voices further in. They don\'t know you\'re here.<br><small>C crouch to stay low and quiet · Q strikes, and takes down anyone who hasn\'t seen you · or go in shooting</small>',6);}
+function renderEVA(){CAM=SUIT;const suit=SUIT;
+ // the suit leans into its own motion: forward when it thrusts ahead, banked when it slides
+ const vf=dot(suit.v,suit.f),vr=dot(suit.v,suit.r),tf=clamp(vf*.025,-.3,.3),tr=clamp(-vr*.05,-.4,.4);
+ SUITM.pos=suit.p;SUITM.f=norm(add(suit.f,mul(suit.u,-tf)));SUITM.u=norm(add(add(suit.u,mul(suit.f,tf)),mul(suit.r,tr)));SUITM.r=cross(SUITM.u,SUITM.f);
+ {const want=add(add(suit.p,mul(suit.f,-4.4)),add(mul(suit.u,1.3),mul(suit.v,-.06))),k=Math.min(1,FDT*7);EVACAM.p=EVACAM.p&&len(sub(EVACAM.p,want))<30?add(EVACAM.p,mul(sub(want,EVACAM.p),k)):want;
+  EVACAM.u=EVACAM.u?norm(add(EVACAM.u,mul(sub(suit.u,EVACAM.u),Math.min(1,FDT*5)))):suit.u;
+  CAM={p:EVACAM.p,...basis(sub(add(add(suit.p,mul(suit.f,9)),mul(suit.u,.7)),EVACAM.p),EVACAM.u)};EVACAM.cp=CAM.p;EVACAM.cf=CAM.f;}
+ drawBackdrop();drawMeshes(S.evaAt==='pro'?[RUN_F,VIGIL,TITHE,...RAID3,SUITM,...EVAE.map(e=>e.m)]:[...ARKS,...STN,...YARDM(),COURIER,SKIFF,...DEBRIS.map(d=>d.m),SUITM]);
+ for(const e of EVAE)if(!e.dead){beam(add(e.p,mul(e.f,.4)),add(e.p,mul(e.f,16)),e.sus>.3||S.f.proAlarm?2:4);beam(add(e.p,mul(e.f,.4)),add(add(e.p,mul(e.f,12)),mul(cross(e.f,VIGIL.u),3)),15);beam(add(e.p,mul(e.f,.4)),add(add(e.p,mul(e.f,12)),mul(cross(e.f,VIGIL.u),-3)),15);}
+ for(const b of[...PBOLTS,...EBOLTS]){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.05)));if(a[2]>.5&&e[2]>.5){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],PBOLTS.includes(b)?11:2);px(p[0],p[1],12);}}
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.5){const q=proj(c);px(q[0],q[1],p.c);}}
  $('tag').style.display=$('tag2').style.display='none';
- if(S.evaAt==='pro'){marker(TITHE_HATCH(),5,'RED TITHE · AIRLOCK '+Math.round(len(sub(TITHE_HATCH(),SUIT.p)))+'M');marker(WRECK_HATCH(),11,null,4);}
+ if(S.evaAt==='pro'){marker(VIGIL_HATCH(),5,'MAINTENANCE LOCK '+Math.round(len(sub(VIGIL_HATCH(),SUIT.p)))+'M');marker(WRECK_HATCH(),11,null,4);for(const e of EVAE)if(!e.dead)marker(e.p,S.f.proAlarm?2:e.sus>.3?4:14,null,3);}
  else if(S.evaAt!=='yard'&&!S.f.core)marker(toW(COURIER,HATCH_L),5,'HATCH '+Math.round(len(sub(toW(COURIER,HATCH_L),SUIT.p)))+'M');
  if(S.evaAt==='yard'){const ns=nearSalv(SUIT.p);if(ns)marker(ns.s.p,3,'SALVAGE '+Math.round(ns.d)+'M',4,'tag2');}
  if(S.evaAt!=='pro')marker(SKIFF.pos,11,S.f.core||S.evaAt==='yard'?'SKIFF '+Math.round(len(sub(SKIFF.pos,SUIT.p)))+'M':null,4);
+ if(S.armed||S.evaAt==='pro'&&S.f.proGun)for(const[x,y]of[[-4,0],[-3,0],[3,0],[4,0],[0,-3],[0,-4],[0,3],[0,4]])px(W/2+x,H/2+y,12);
  const o2=Math.max(0,S.o2/(S.o2max||90));for(let i=0;i<30;i++){px(W/2-15+i,H-14,i/30<o2?(o2<.25?2:11):15);px(W/2-15+i,H-13,i/30<o2?(o2<.25?2:11):15);}
  CAM=suit;}
 
@@ -3379,59 +3528,85 @@ const H_PIECES=[{c:[-430,-60,-700],f:[.04,.02,1],L:1500,X:300,Y:240,strip:.12,br
  {c:[-260,320,900],f:[1,.3,-.2],L:400,X:120,Y:90,strip:.4,brk:2,paint:14},{c:[150,35,300],f:[.9,0,.4],L:240,X:60,Y:50,strip:.3,brk:1,paint:2,n:'lure'}]
  .map(p=>{p.m=mesh(hullQuads(p.L,p.X,p.Y,p.strip,p.brk,p.paint),HW(p.c),hb(p.f,[0,1,0]),9000,p.L/2+90);return p;});
 const LURE=H_PIECES[4],LURE_L=[[0,.5,-.3],[0,.5,.05],[0,.5,.4]].map(([a,b,c])=>mesh((q=>{box(q,0,0,0,4,4,4,2,1);return q;})([]),toW(LURE.m,[LURE.X/2+5,LURE.Y*b*.5,LURE.L*c]),null,9000,4));
-function hollowsHit(p){if(len(sub(p,H0))>2600)return null;for(const pc of H_PIECES){const m=pc.m,l=invW(m,p),h=[pc.X/2+5,pc.Y/2+5,pc.L/2+40];
+function hollowsHit(p){if(len(sub(p,H0))>2600||S&&S.f.pro>=1&&S.f.pro<6)return null;for(const pc of H_PIECES){const m=pc.m,l=invW(m,p),h=[pc.X/2+5,pc.Y/2+5,pc.L/2+40];
   if(Math.abs(l[0])<h[0]&&Math.abs(l[1])<h[1]&&Math.abs(l[2])<h[2]){const pen=h.map((v,i)=>v-Math.abs(l[i])),i=pen.indexOf(Math.min(...pen));return{n:norm(mul([m.r,m.u,m.f][i],Math.sign(l[i])||1)),d:pen[i]};}}return null;}
 // the Unchained: raw hulls in Unvoted red. A heavy hauler with claws, and the picket cutter they leave behind to strip wrecks
+// the Vigil: the Overseer's ship. A long pale keel with a bridge tower near the bow, a witness mast, rows of warm
+// windows, a main airlock on the port side and a small maintenance lock under the stern
+function vigilQuads(){const q=[];
+ loft(q,KEEL,[[-30,6,5],[-26,7.6,6],[12,7.6,6],[22,6.2,5],[29,3.6,3],[32.5,.9,.9]],(i,j)=>j===1||j===2?(i%2?12:13):j===5||j===6?15:i%2?14:13);
+ for(const z of[-22,-14,-6,2,10])loft(q,KEEL,[[z-.5,7.95,6.3],[z+.5,7.95,6.3]],15,0,0);
+ loft(q,OCT,[[13,2.2,1.4,0,6],[14.5,3.2,2.2,0,8.4],[23,2.9,1.9,0,8.8],[25,.8,.6,0,7.4]],(i,j)=>i===1&&(j===0||j===3||j===4||j===7)?4:13,(i,j)=>i===1&&(j===0||j===3||j===4||j===7));
+ box(q,0,11.6,18,.4,4.6,.4,13);box(q,0,14.1,18,.9,.9,.9,4,1);for(const s of[-1,1])box(q,s*1.4,12.6,18,2.4,.2,.2,13);
+ for(let z=-20;z<=20;z+=4)mirror(s=>box(q,s*7.45,2.4,z,.2,.7,1.8,z%8?4:11,1,0,s>0?1:2));
+ box(q,-7.4,1.6,4,.6,3.4,3.4,15);box(q,-7.75,1.6,4,.2,2.4,2.4,5,1,0,2);for(const y of[-.4,3.6])box(q,-7.8,y,4,.3,.3,3.6,4,1,0,2);
+ box(q,0,-5.95,-22,3,.3,3,15);box(q,0,-6.15,-22,2,.2,2,11,1,0,8);for(const x of[-1.8,1.8])box(q,x,-6.1,-22,.2,.2,2.6,4,1,0,8);
+ mirror(s=>{nozzle(q,s*3.6,-.6,-30.1,2.3);slab(q,[[s*6,-16],[s*11,-24],[s*11,-28],[s*6,-27]],'y',-1,.4,14);});nozzle(q,0,3.4,-30.1,1.5);
+ loft(q,RND,[[-4,.2,.2,0,-7],[-3.4,2.2,.6,0,-7.4],[-2.6,2.4,.3,0,-7.6]],13);
+ return q;}
 const RUN_F=mesh(runnerQuads('front'),HW([0,0,0]),hb([0,0,1]),2000,20),RUN_R=mesh(runnerQuads('rear'),HW([0,0,0]),hb([0,0,1]),2000,20),
- HAUL=mesh(haulerQuads(),HW([0,0,0]),null,4000,60),TITHE=mesh(titheQuads(),HW([0,0,0]),null,2000,14),RAID3=[0,1,2].map(()=>mesh(raiderQuads(),HW([0,0,0]),null,1500,12));
-const WRECK_P=HW([-20,-25,40]),TITHE_P=HW([70,-12,70]),HOVER=HW([0,30,125]),AWAY=HD(norm([.45,.4,1]));
+ HAUL=mesh(haulerQuads(),HW([0,0,0]),null,4000,60),TITHE=mesh(titheQuads(),HW([0,0,0]),null,2000,14),RAID3=[0,1,2].map(()=>mesh(raiderQuads(),HW([0,0,0]),null,1500,12)),
+ VIGIL=mesh(vigilQuads(),HW([0,0,0]),null,3000,40);
+const WRECK_P=HW([-20,-25,40]),HOVER=HW([0,30,125]),AWAY=HD(norm([-.35,.45,1]));
 const zr=T=>T<40?-1600+40*T:T<44?40*(T-40)-5*(T-40)**2:80,RPOS=T=>HW([0,0,zr(Math.min(T,53.5))]);
+// the Vigil flies off your right shoulder; hit at the same moment, it coasts to a stop and lists a little
+const VOFF=[150,20,15],VPOS=T=>HW([VOFF[0],VOFF[1],zr(T)+VOFF[2]]);
+function vigPose(T){const ang=.16*(1-Math.exp(-Math.max(0,T-44)/6)),b=hb([0,0,1]),ax=b.f;return{p:VPOS(T),f:b.f,r:rotAx(b.r,ax,ang),u:rotAx(b.u,ax,ang)};}
 function frontPose(T){const dt=Math.max(0,T-53.5),k=ease(Math.min(1,dt/9)),b=hb([0,0,1]),ax=HD(norm([.3,1,.2])),ang=2.2*(1-Math.exp(-dt/3)),fx=HD([0,0,1]),rl=1.3*(1-Math.exp(-dt/4));
  const r=v=>rotAx(rotAx(v,ax,ang),rotAx(fx,ax,ang),rl);return{p:lerp3(RPOS(T),WRECK_P,k),f:r(b.f),r:r(b.r),u:r(b.u)};}
 function setM(m,o){m.pos=o.p;m.f=o.f;m.r=o.r;m.u=o.u;}
-function haulPose(T){if(T<55.5){const p=T<44?lerp3(HW([-260,160,560]),HOVER,ease((T-40)/4)):HOVER;return{p,...basis(sub(RPOS(T),p),HB.u)};}
- const t=T-55.5,f0=norm(sub(RPOS(55.5),HOVER)),f=norm(lerp3(f0,AWAY,ease(t/2.5)));return{p:add(HOVER,mul(AWAY,7*t*t)),...basis(f,HB.u)};}
+// the hauler drops out of the dark ahead, takes the vault and slips away into it again, slowly
+function haulPose(T){if(T<55.5){const p=T<44?lerp3(HW([-200,120,520]),HOVER,ease((T-40)/4)):HOVER;return{p,...basis(sub(RPOS(T),p),HB.u)};}
+ const t=T-55.5,f0=norm(sub(RPOS(55.5),HOVER)),f=norm(lerp3(f0,AWAY,ease(t/4)));return{p:add(HOVER,mul(AWAY,1.6*t*t)),...basis(f,HB.u)};}
+// where each raider and the Red Tithe latch on to the Vigil, in the Vigil's frame
+const VDOCK=[[9.4,0,-10],[9.4,0,12],[0,8.2,-16]],TDOCK=[-12.6,1.6,4];
 function raidPos(i,T){const w=.6,ph=i*2.1,o=add(RPOS(Math.min(T,56)),HD([Math.cos(w*T+ph)*70,18+10*Math.sin(T*.7+i),Math.sin(w*T+ph)*70]));
- let p=lerp3(HW([190+i*25,40+i*15,360+i*20]),o,ease((T-35.5)/3.5));if(T>56)p=add(p,mul(AWAY,9*(T-56)**2));return p;}
-function titheArrive(T){const k=ease((T-49)/10);return{p:lerp3(HW([-150,-60,-300]),TITHE_P,k),...hb([-.25,0,1])};}
+ let p=lerp3(HW([190+i*25,40+i*15,360+i*20]),o,ease((T-35.5)/3.5));if(T>56){const v=vigPose(T);p=lerp3(p,toW({pos:v.p,...v},VDOCK[i]),ease((T-56)/(7+i*1.5)));}return p;}
+function tithePose(T){const v=vigPose(T),dock={p:toW({pos:v.p,...v},TDOCK),f:v.f,r:v.r,u:v.u};if(T>=63)return dock;const k=ease((T-49)/14);
+ return{p:lerp3(HW([-260,-60,-200]),dock.p,k),...(k<.6?hb([.3,0,1]):{f:v.f,r:v.r,u:v.u})};}
 // the whole ambush, posed at a moment in the scene; at the end everything rests where the walking part needs it
-function proPose(T){setM(RUN_F,T<53.5?{p:RPOS(T),...hb([0,0,1])}:frontPose(T));
+function proPose(T){setM(RUN_F,T<53.5?{p:RPOS(T),...hb([0,0,1])}:frontPose(T));setM(VIGIL,vigPose(T));
  const hp=haulPose(Math.max(T,40));setM(HAUL,hp);
  if(T<53.5)setM(RUN_R,{p:RPOS(T),...hb([0,0,1])});else{const k=ease((T-53.5)/3),sl=toW(HAUL,[0,-15,0]);setM(RUN_R,{p:lerp3(RPOS(53.5),sl,k),f:norm(lerp3(hb([0,0,1]).f,HAUL.f,k)),r:HAUL.r,u:HAUL.u});const b=basis(RUN_R.f,HAUL.u);RUN_R.r=b.r;RUN_R.u=b.u;}
- RAID3.forEach((m,i)=>{const a=raidPos(i,T),b=raidPos(i,T+.05);setM(m,{p:a,...basis(sub(b,a).some(Math.abs)?sub(b,a):HD([0,0,1]),HB.u)});});
- setM(TITHE,T<49?{p:HW([-150,-60,-300]),...hb([-.25,0,1])}:titheArrive(T));}
-const WRECK_HATCH=()=>toW(RUN_F,[0,0,2]),TITHE_HATCH=()=>{const s=Math.sign(dot(TITHE.r,sub(RUN_F.pos,TITHE.pos)))||1;return toW(TITHE,[s*3.9,0,1]);};
-function hollowsMeshes(){return[...H_PIECES.map(p=>p.m),...LURE_L,...(S&&S.f.pro>=1?[RUN_F]:[]),...(S&&S.f.pro>=1&&S.f.pro<4?[TITHE]:[])];}
+ RAID3.forEach((m,i)=>{const a=raidPos(i,T),b=raidPos(i,T+.05);if(T>=56+7+i*1.5+1){setM(m,{p:a,f:VIGIL.f,r:VIGIL.r,u:VIGIL.u});m.thr=0;return;}setM(m,{p:a,...basis(sub(b,a).some(Math.abs)?sub(b,a):HD([0,0,1]),HB.u)});m.thr=T>35.4?1:0;});
+ setM(TITHE,tithePose(Math.max(T,49)));TITHE.thr=T>49&&T<63?1:0;HAUL.thr=T>40?1:0;RUN_F.thr=T<44?.7:0;RUN_R.thr=0;VIGIL.thr=T<44?.6:0;}
+const WRECK_HATCH=()=>toW(RUN_F,[0,0,2]),VIGIL_HATCH=()=>toW(VIGIL,[0,-7.2,-22]),VIGIL_LOCK=()=>toW(VIGIL,[-9,1.6,4]);
+function hollowsMeshes(){const pro=S&&S.f.pro>=1&&S.f.pro<6;return[...(pro?[]:[...H_PIECES.map(p=>p.m),...LURE_L]),...(S&&S.f.pro>=1?[RUN_F]:[]),...(pro?[VIGIL,...(S.f.pro<4?[TITHE,...RAID3]:[RAID3[2]])]:[])];}
 const nearHollows=p=>len(sub(p,H0))<3500;
-// scene one: the ambush
-const SC_AMBUSH={rate:.75,
- meshes:T=>[...ARKS,...STN,...H_PIECES.map(p=>p.m),...LURE_L.filter((m,i)=>T>32.5+i*.8),RUN_F,...(T<66?[RUN_R]:[]),...(T>40&&T<68?[HAUL]:[]),...(T>35.4&&T<64?RAID3:[]),...(T>49?[TITHE]:[])],
- lines:T=>{const L=[];if(T>=44&&T<66){const k=ease((T-44)/1.1);for(const s of[-1,1]){const a=toW(HAUL,[s*7,-6,34]),b=toW(RUN_R,[s*3,4,-6]);L.push([a,lerp3(a,b,k),13]);}}
-  if(T>=48&&T<53.5){const a=T*4,j=toW(RUN_R,[Math.cos(a)*4,Math.sin(a)*4,2.2]);L.push([toW(HAUL,[0,-8,33]),j,(T*20|0)%2?11:12]);}return L;},
+// scene one: the ambush, out in the Long Dark between the fleet's clusters. Nothing out here but you, the Vigil and the stars
+const SC_AMBUSH={
+ meshes:T=>[RUN_F,VIGIL,...(T<70?[RUN_R]:[]),...(T>40&&T<78?[HAUL]:[]),...(T>35.4?RAID3:[]),...(T>49?[TITHE]:[])],
+ lines:T=>{const L=[];if(T>=44&&T<70){const k=ease((T-44)/1.1);for(const s of[-1,1]){const a=toW(HAUL,[s*7,-6,34]),b=toW(RUN_R,[s*3,4,-6]);L.push([a,lerp3(a,b,k),13]);}}
+  if(T>=48&&T<53.5){const a=T*4,j=toW(RUN_R,[Math.cos(a)*4,Math.sin(a)*4,2.2]);L.push([toW(HAUL,[0,-8,33]),j,(T*20|0)%2?11:12]);}
+  RAID3.forEach((m,i)=>{const t0=56+7+i*1.5;if(T>t0-1&&T<t0+6){const a=toW(m,[0,0,4]);L.push([a,toW(VIGIL,VDOCK[i].map((v,k)=>k===0?v*.82:v)),13]);}});return L;},
  tick:(T,dt,c)=>{proPose(T);
-  if(T>36.5&&T<47&&Math.random()<dt*5){const i=Math.random()*3|0,a=RAID3[i].pos,tg=add(RPOS(T),[(Math.random()-.5)*6,(Math.random()-.5)*4,(Math.random()-.5)*6]);
-   c.bolts.push({p:a.slice(),v:mul(norm(sub(tg,a)),260),l:1.5,c:2,hit:()=>RPOS(CINE?CINE.T:T)});snd('laser');}
+  if(T>=35.5&&!c.lit){c.lit=1;c.flash=.5;sfx('alert');RAID3.forEach(m=>boom(m.pos,18,[2,3,12]));}
+  if(T>36.5&&T<47&&Math.random()<dt*6){const i=Math.random()*3|0,a=RAID3[i].pos,vig=Math.random()<.4,tg=add(vig?VIGIL.pos:RPOS(T),[(Math.random()-.5)*8,(Math.random()-.5)*5,(Math.random()-.5)*8]);
+   c.bolts.push({p:a.slice(),v:mul(norm(sub(tg,a)),260),l:1.5,c:2,hit:vig?()=>VIGIL.pos:()=>RPOS(CINE?CINE.T:T)});snd('laser');}
   if(T>=48&&T<53.5&&Math.random()<.7){const a=T*4;PARTS.push({p:toW(RUN_R,[Math.cos(a)*4,Math.sin(a)*4,2.2]),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),8+Math.random()*20),l:.3+Math.random()*.4,c:Math.random()<.5?12:4});}
   if(T>=53.5&&!c.broke){c.broke=1;boom(toW(RUN_R,[0,0,2.5]),70,[12,4,3,2,11]);snd('boom');sfx('kill');rumble(600,1,.8);c.flash=1;c.shake=1.4;}
-  if(T>=44&&!c.harp){c.harp=1;sfx('gun');rumble(200,.6,.4);c.shake=.6;}},
+  if(T>=44&&!c.harp){c.harp=1;sfx('gun');rumble(200,.6,.4);c.shake=.6;}
+  RAID3.forEach((m,i)=>{const t0=56+7+i*1.5;if(T>=t0&&!(c.dk&1<<i)){c.dk=(c.dk||0)|1<<i;snd('door');c.shake=Math.max(c.shake,.15);}});},
  shots:[
-  {d:7,black:1,hold:1,card:['COURIER OFFICE OF THE CONCORD','Manifest 7-0-4 &middot; Cargo: the Sealed Tally &middot; Courier: no name, seal 41'],sub:'Some cargo is worth more than the one who carries it.'},
-  {d:12.0,fi:3.5,card:['THE LONG DRIFT','Year 4,117 of the Drift &middot; The Middle'],sub:'Forty thousand ships fall through the dark, toward a world no one alive has seen.',
-   cam:(k,t,T)=>[HW([190,60-k*15,-1500+k*50]),lerp3(RPOS(T),HW([-430,-40,-1200]),.25)]},
-  {d:10.7,card:null,sub:'Between them drift the Hollows: hulls the Council\'s beam stopped feeding a hundred years ago.',cam:(k,t,T)=>[HW([-330,80,-1020-k*60]),RPOS(T)]},
-  {d:10.7,sub:'In your vault rides the Sealed Tally. The outer ships\' votes on the Turning, sealed, bound for the Council.',cam:(k,t,T)=>[add(RPOS(T),HD([34,7,-14+k*16])),add(RPOS(T),HD([0,0,-2]))]},
-  {d:8.0,who:'CONCORD TRAFFIC',sub:'Runner Seven, you are clear through the Hollows. Keep your lights low. Nobody lives out there.',cam:(k,t,T)=>[add(RPOS(T),HD([3,9,-46+k*8])),add(RPOS(T),HD([0,0,300]))]},
-  {d:6.7,sub:'A light. Where no light should be.',beat:()=>snd('door'),fx:(t,dt,c)=>{for(let i=0;i<3;i++){const at=2+i*1.07;if(t-dt<at&&t>=at){snd('hit');}}},cam:(k,t,T)=>[add(RPOS(T),HD([-6,6,-20+k*8])),LURE_L[1].pos]},
-  {d:8.0,who:'UNKNOWN SHIP',sub:'Courier. Cut your drive, or we cut it for you.',shake:.15,beat:c=>{c.shake=.8;snd('boom');},cam:(k,t,T)=>{const m=RAID3.reduce((a,r)=>add(a,mul(r.pos,1/3)),[0,0,0]);return[add(RPOS(T),HD([-10,5,-22])),lerp3(m,RPOS(T),.35)];}},
-  {d:8.0,who:'ODA VESK',sub:'Nothing personal, courier. The Council sells our children by the ton.',cam:(k,t,T)=>[HW([150,50,-30+k*20]),lerp3(RPOS(T),HAUL.pos,.45)]},
-  {d:8.0,who:'ODA VESK',sub:'Tonight, we sell their votes.',fx:(t,dt,c)=>{c.shake=Math.max(c.shake,t*.06);},cam:(k,t,T)=>[add(RPOS(T),HD([19,10,-6+k*3])),toW(RUN_R,[0,2,2])]},
-  {d:10.7,fo:2.6,who:'ODA VESK',sub:'Leave the cabin. Let the dark have the courier.',cam:(k,t,T)=>[toW(RUN_F,[1.5,4.5,-1]),RUN_R.pos,RUN_F.u]},
-  {d:6,black:1,card:['I &middot; THE HOLLOWS',''],sub:'Cold. Dark. Breathe.'}]};
-// scene two: leaving in their cutter
-const SC_HELM={meshes:T=>[...ARKS,...STN,...H_PIECES.map(p=>p.m),...LURE_L,RUN_F,TITHE],
- tick:(T,dt)=>{const f=norm(lerp3(hb([-.25,0,1]).f,HD([0,0,1]),ease(T/4))),b=basis(f,HB.u);setM(TITHE,{p:add(TITHE_P,mul(HD([0,.05,1]),T<2?0:6*(T-2)**2)),...b});
-  if(T>2&&Math.random()<.9)for(const s of[-3,3])PARTS.push({p:toW(TITHE,[s,0,-9.6]),v:add(mul(TITHE.f,-30),[(Math.random()-.5)*4,(Math.random()-.5)*4,(Math.random()-.5)*4]),l:.25,c:Math.random()<.5?3:4});},
- shots:[{d:7,fi:1.2,sub:'Your runner. Your cabin. Left to the dark.',cam:(k,t,T)=>[add(WRECK_P,HD([-14,14,-30])),TITHE.pos]},
+  {d:7,black:1,hold:1,card:['COURIER OFFICE OF THE CONCORD','Manifest 7-0-4 &middot; Cargo: the Sealed Tally &middot; Escort: the Vigil, Overseer Anselm Roe &middot; Courier: no name, seal 41'],sub:'Some cargo is worth more than the one who carries it.'},
+  {d:12,fi:4,card:['THE LONG DRIFT','Year 4,117 of the Drift &middot; The Long Dark'],sub:'Forty thousand ships fall through the dark, toward a world no one alive has seen.',
+   cam:(k,t,T)=>[HW([-240,70-k*20,-1520+k*160]),lerp3(RPOS(T),VIGIL.pos,.5)]},
+  {d:10,card:null,sub:'Between the fleet\'s clusters lies the Long Dark. Days of nothing. No beacons, no patrols, no one to hear.',cam:(k,t,T)=>[add(RPOS(T),HD([-34,8,-12+k*24])),add(RPOS(T),HD([0,0,12]))]},
+  {d:8,sub:'In your vault rides the Sealed Tally: the outer ships\' votes on the Turning, bound for the Council.',cam:(k,t,T)=>[add(RPOS(T),HD([26,12,-40+k*12])),add(RPOS(T),HD([0,0,-2]))]},
+  {d:9,sub:'Beside you flies the Vigil. Overseer Anselm Roe has watched every sealed vote since he was young.',cam:(k,t,T)=>[add(VIGIL.pos,HD([44-k*10,14,34-k*46])),VIGIL.pos]},
+  {d:6.5,who:'OVERSEER ROE',sub:'Courier. Eleven hours to the Concord. Keep your lights low and your seal unbroken.',cam:(k,t,T)=>[add(RPOS(T),HD([-10,5,-30])),lerp3(VIGIL.pos,RPOS(T),.15)]},
+  {d:6.5,sub:'Then the dark opens its eyes.',shake:.05,cam:(k,t,T)=>[add(RPOS(T),HD([-22,9,-46])),add(RPOS(T),HD([70,14,260]))]},
+  {d:6,who:'UNKNOWN SHIP',sub:'Cut your drives. Both of you.',shake:.15,beat:c=>{c.shake=.8;snd('boom');},cam:(k,t,T)=>{const m=RAID3.reduce((a,r)=>add(a,mul(r.pos,1/3)),[0,0,0]);return[add(RPOS(T),HD([-10,5,-22])),lerp3(m,RPOS(T),.35)];}},
+  {d:5.5,who:'ODA VESK',sub:'Nothing personal, courier. The Council sells our children by the ton.',cam:(k,t,T)=>[HW([150,50,-30+k*20]),lerp3(RPOS(T),HAUL.pos,.45)]},
+  {d:8.5,who:'ODA VESK',sub:'Tonight, we sell their votes.',fx:(t,dt,c)=>{if(t<2)c.shake=Math.max(c.shake,t*.1);},cam:(k,t,T)=>[add(lerp3(VIGIL.pos,RPOS(53),.6),HD([0,26,-40-k*12])),lerp3(RUN_R.pos,HAUL.pos,.2)]},
+  {d:8,sub:'Your vault goes with them, into the dark. The rest stay, and latch on to the Vigil like ticks.',cam:(k,t,T)=>[add(VIGIL.pos,HD([46,22,-44+k*16])),add(VIGIL.pos,HD([0,0,-4]))]},
+  {d:8,fo:2.6,who:'ODA VESK',sub:'Take the Overseer alive. Leave the courier to the dark.',cam:(k,t,T)=>[toW(RUN_F,[1.5,4.5,-1]),VIGIL.pos,RUN_F.u]},
+  {d:6,black:1,card:['I &middot; THE LONG DARK',''],sub:'Cold. Dark. Breathe.'}]};
+// scene two: leaving the Vigil in the Unchained cutter, with or without the Overseer
+const SC_HELM={meshes:T=>[RUN_F,VIGIL,TITHE,...RAID3],
+ tick:(T,dt)=>{const v=vigPose(80),d0=toW({pos:v.p,...v},TDOCK),f=norm(lerp3(v.f,HD(norm([-.3,.1,1])),ease((T-1)/4))),b=basis(f,v.u);
+  setM(TITHE,{p:add(add(d0,mul(v.r,-Math.min(T,2)*3)),mul(f,T<2?0:5*(T-2)**2)),...b});TITHE.thr=T>2?1:0;},
+ shots:[{d:7,fi:1.2,sub:'The Red Tithe pushes off the Vigil\'s side. Her crew never sees you go.',cam:(k,t,T)=>[add(VIGIL.pos,HD([-46,16,-30])),TITHE.pos]},
   {d:7,fo:1.8,sub:'Eight kilometres to the Concord. Somebody has to tell them.',cam:(k,t,T)=>[add(TITHE.pos,HD([0,7,-42])),add(TITHE.pos,HD([0,0,500]))]}]};
 // scene three: arriving at the Concord under Guard guns
 const ARR0=add(DOCK_PT,[40,40,760]),ARRP=T=>lerp3(ARR0,add(DOCK_PT,[0,0,10]),ease(T/23)),GUARDS=[0,1].map(()=>mesh(shuttleQuads(),[0,0,0],null,1200,8));
@@ -3452,13 +3627,13 @@ function genDeck(id,w,h,rooms,cb){const map=[];for(let y=0;y<h;y++)map.push(Arra
  const fl=[],cl=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){fl.push(FLT[0][(hsh(x,y,60)*4)|0]);cl.push(CEILS[(hsh(x,y,61)*CEILS.length)|0]);}
  for(const l of lamps)cl[(l.y|0)*w+(l.x|0)]=CEIL_LAMP;
  return{id,kind:'deck',MW:w,MH:h,MAP:map,FLR:new Uint8Array(w*h),CFL:fl,CCL:cl,PROPS:P2,LAMPS:lamps,NPCS:npcs,things,enemies,nomap:1,
-  pools:{base:WV.ship},fcat:new Array(w*h).fill('s'),def:{id:'hollows',n:'The Hollows',d:''}};}
+  pools:{base:WV.ship},fcat:new Array(w*h).fill('s'),def:{id:'hollows',n:'The Long Dark',d:''}};}
 const PRO_AIR=240;
 function genWreck(){return Object.assign(genDeck('wreck',18,8,[[1,2,3,5],[5,1,11,6],[13,2,15,5],[4,3,4,4],[12,3,12,4]],({map,put,lamps,things})=>{
   map[3][0]=map[4][0]='H';for(let y=2;y<=5;y++)map[y][16]='W';for(let x=6;x<=10;x++)map[0][x]='W';
   put('lockers',8,1.35,PI/2);put('lockers',10.2,1.35,PI/2);put('bunk',6,6.1,0);put('console',15.2,3.5,PI);put('crate',2.2,2.6,.4);put('spool',10.5,5.6,0);put('crateM',6.6,3.2,1.2);put('pipes',2.6,5.4,0);put('crate',9.4,4.6,.7);put('crate',14.2,2.4,.3);
   lamps.push({x:8,y:3.5,r:4.5,i:.32,fl:1},{x:14,y:3.5,r:3.5,i:.3,fl:0},{x:2,y:4,r:3,i:.38,fl:1});
-  things.push({x:8,y:1.9,n:'Weapons locker',a:()=>S.f.proGun?'Empty':'Take your sidearm',f:()=>{if(S.f.proGun)return toast('Empty. You already took everything.',2);S.f.proGun=1;S.res=Math.max(S.res,36);S.mag=MAGN();if(!S.armed)toggleGun();sfx('reload');toast('<b>Pulse pistol</b><br><small>Courier Office issue. Three cell packs. H holsters it.</small>',3);}},
+  things.push({x:8,y:1.9,n:'Weapons locker',a:()=>S.f.proGun?'Empty':'Take your sidearm',f:()=>{if(S.f.proGun)return toast('Empty. You already took everything.',2);S.f.proGun=1;S.res=Math.max(S.res,36);S.mag=MAGN();if(!S.armed)toggleGun();sfx('reload');toast('<b>Pulse pistol</b><br><small>Courier Office issue. Three cell packs. H holsters it; Q strikes with it.</small>',3);}},
    {x:10.2,y:1.9,n:'Suit locker',a:()=>S.f.proSuit?'Empty':'Put on the vacuum suit',f:()=>{if(S.f.proSuit)return toast('Empty.',2);S.f.proSuit=1;snd('door');toast('<b>Vacuum suit</b><br><small>Ninety seconds of air in the pack, and a cracked visor. It will have to do.</small>',3.5);}},
    {x:6,y:5.5,n:'Emergency kit',a:()=>S.f.proKit?'Empty':'Patch yourself up',f:()=>{if(S.f.proKit)return toast('Nothing left in it.',2);S.f.proKit=1;S.hp=S.maxHp;snd('blip');toast('Foam on the cuts, a stim in the thigh. You can stand straight again.',3);}},
    {x:14.6,y:3.5,n:'Flight console',a:()=>'Read the last log',f:()=>say({name:'Flight console',spr:portraitTram},'RUNNER SEVEN · COURIER OFFICE OF THE CONCORD. VAULT COUPLING: SEVERED. DRIVE: GONE WITH THE VAULT. BEACON: CUT. CABIN AIR: '+Math.max(0,Math.ceil(S.f.proAir||0))+' S. Last contact: a cutter, call sign RED TITHE, holding forty metres off the breach.',[bye('Close the log.')])});}),
@@ -3466,18 +3641,59 @@ function genWreck(){return Object.assign(genDeck('wreck',18,8,[[1,2,3,5],[5,1,11
   tick:dt=>{DARK=.18-BRIGHT*.5;if(MODE!=='walk')return;if(CUR.wake>0){CUR.wake-=dt;if(CUR.wake<2.2)P.pitch+=(-8-P.pitch)*Math.min(1,dt*1.3);}S.f.proAir=(S.f.proAir??PRO_AIR)-dt;if((TIME%2.6)<dt)alarmBeep();if(S.f.proAir<=0){S.f.proAir=PRO_AIR;playerDown();}},
   useTile:t=>{if(t==='H'){setPrompt(S.f.proSuit?'Step out through the breach':'The breach (you need a suit first)',()=>{if(!S.f.proSuit)return toast('Torn plastic, and vacuum behind it. Not without a suit.',2.5);goEVA('pro');});return true;}
    if(t==='W'){setPrompt('Look out',()=>toast(CUR.MAP[3][16]==='W'&&P.x>12?'Stars, slowly turning. Forty metres off: a small red cutter, its airlock lit green. Someone left the door on.':'Dead hulls in every direction. No lights but one: the cutter they left behind.',3.5));return true;}return false;}});}
-function genTithe(){return Object.assign(genDeck('tithe',24,11,[[1,4,2,6],[4,1,11,9],[12,4,14,6],[15,1,19,9],[21,3,22,7]],({map,put,lamps,npcs,things,enemies})=>{
-  map[5][3]='D';map[5][20]='D';map[4][0]=map[5][0]=map[6][0]='H';for(let y=3;y<=7;y++)map[y][23]='W';
-  put('crate',6,2.6,0);put('stack',6.4,7.2,0);put('crateM',9.3,4.6,.3);put('crate',8.4,8.3,0);put('spool',10.4,2.2,0);put('crate',4.8,4.4,0);put('crateM',5.6,5.6,1.2);put('stack',10.6,7.6,0);put('crate',8,5.9,.6);put('crate',7.2,1.6,0);put('crateM',11.3,5.3,0);put('crate',13.4,4.3,0);put('spool',16.6,5.2,0);put('crateM',18.6,4.2,.4);put('crate',15.6,7.6,0);put('console',21.2,3.3,PI/2);
-  put('bunk',16.2,1.6,0);put('bunk',18.4,1.6,0);put('lockers',17,8.6,-PI/2);put('console',22.6,6.6,PI);put('seat',22.2,5,0);
-  lamps.push({x:7.5,y:5,r:6,i:.55},{x:17,y:5,r:5,i:.5},{x:21.8,y:5,r:3.5,i:.6},{x:1.8,y:5,r:2.5,i:.5,fl:1});
-  for(const[x,y,fa,pat]of[[7.6,3.5,PI,[[7.6,3.5],[10.4,3.6],[10.2,6.4]]],[9.6,8.5,PI*.8],[16.4,2.8,PI/2],[17.4,7,0,[[17.4,7],[17.2,3],[13.6,5.2]]],[21.8,4.4,PI]]){const e=mkFoe(x,y);e.fa=fa;if(pat)e.pat=pat;enemies.push(e);}
-  const look={skin:3,hair:12,suit:1,dark:0,acc:4,mouth:1,coat:true,style:'short'};
-  npcs.push({id:'ilo',name:'Ilo Marr, bond-broker',x:19.2,y:8.4,fa:PI,att:'busy',sp:0,look,vox:{idle:voxPerson(look,'idle'),a:voxPerson(look,'idle'),b:voxPerson(look,'idle'),work:voxPerson(look,'idle')},route:[{wait:99,face:PI}],onTalk:iloTalk});
-  things.push({x:22.2,y:5,n:'Helm',a:()=>'Take the Red Tithe\'s helm',f:()=>{if(ENEMIES.some(e=>!e.dead))return toast('Not with her crew still aboard.',2.5);proHelm();}},
-   {x:22,y:6.6,n:'Captain\'s slate',a:()=>S.f.proNote?'Read it again':'Read it',f:()=>{S.f.proNote=1;say({name:'Slate · signed O. Vesk',spr:portraitTram},'"Every name on the Turning list is one of ours. Forty seats decided which ships get the new sails and which are left in the dark, and they never asked us. If the Tally reaches the chamber, our hulls are left behind for good. We are not stealing votes. We are stealing our lives back. Take the vault to the Sump. Leave the courier."',[bye('Keep the slate.')]);}});}),
- {n:'The Red Tithe',stealth:1,region:x=>x<3?'Airlock':x<12?'Cargo hold':x<15?'Gangway':x<20?'Crew deck':'Bridge',onDown:()=>{toast('You go down... and come round in the airlock. They dragged you there to space you, and got careless.',4);
-   S.hp=S.maxHp;for(const e of ENEMIES)if(!e.dead)e.hp=100;goWalk(1.8,5,0);goHostile('The Unchained open fire!');}});}
+// the Vigil inside: stern to bow, a maintenance lock, the engine room, the archive hold of sealed ballots, crew quarters,
+// the mess and its little chapel (with the port airlock where the Red Tithe is clamped), a corridor, the brig, and the bridge
+const VIG_BRIDGE=37;
+function genVigil(){return Object.assign(genDeck('vigil',46,17,[[1,7,3,9],[5,2,13,14],[15,2,24,14],[26,1,31,5],[26,7,31,14],[33,8,35,12],[33,2,35,6],[37,3,44,14],
+  [4,8,4,8],[14,8,14,8],[25,4,25,4],[25,11,25,11],[28,6,28,6],[32,10,32,10],[34,7,34,7],[36,10,36,10]],({map,put,lamps,npcs,things,enemies})=>{
+  for(const[x,y]of[[4,8],[14,8],[25,4],[25,11],[28,6],[32,10],[34,7],[36,10]])map[y][x]='D';
+  for(let y=7;y<=9;y++)map[y][0]='H';map[15][28]=map[15][29]='H';for(let y=5;y<=12;y++)map[y][45]='W';for(let x=38;x<=43;x++)map[2][x]='W';
+  // maintenance lock
+  put('lockers',2,7.35,PI/2);put('pipes',2.4,9.6,0);
+  // engine room: two big generators, tanks, a spool, crates for cover
+  put('generator',7.5,2.7,PI/2);put('generator',11.2,2.7,PI/2);put('tanks',6,13.3,0);put('tanks',12.4,13.3,0);put('pipes',9.2,13.6,0);put('spool',8.2,8.6,0);
+  put('crate',10.6,7,.3);put('crate',6.4,9.8,.2);put('crateM',11.8,10.6,0);put('console',12.8,5.6,PI);put('cart',8.6,11.4,.4);put('crateM',6.2,6.2,0);
+  // the archive hold: shelves of sealed ballot boxes in rows, stacked cargo
+  for(const[x,y]of[[16.6,4.4],[18.8,4.4],[22.4,4.4],[16.6,7.6],[20,7.6],[23,7.6]])put('shelf',x,y,0);
+  put('stack',16.2,12.6,0);put('stack',21.6,12.4,0);put('crate',18.6,10.6,.4);put('crate',23.6,13.4,0);put('crateM',19.8,12.9,0);put('crate',24,10.4,.2);put('crateM',17.4,9.8,.6);
+  // crew quarters
+  put('bunk',27.4,1.5,0);put('bunk',30.2,1.5,0);put('table',28.6,3.9,0);put('lockers',31.4,3.8,PI);
+  // mess and chapel
+  put('table',27.6,9.2,0);put('table',30.2,9.2,0);put('bench',27.6,10.3,0);put('bench',30.2,10.3,0);put('bench',27.6,8.1,0);put('counter',31.4,7.8,PI);
+  put('lectern',28.6,13.4,0);put('brazier',26.6,13.4,0);put('brazier',30.6,13.4,0);
+  put('crate',33.5,11.7,0);put('bunk',34.2,2.5,0);
+  // the bridge
+  put('console',39.5,3.4,0);put('console',42.4,3.4,0);put('seat',40,5,0);put('seat',42.6,5,0);put('console',44.4,8.6,PI);put('hologram',39.8,11.4,0);put('crate',38,13.4,.2);put('crateM',43.6,13.2,0);
+  lamps.push({x:2,y:8,r:2.5,i:.45,fl:1},{x:9,y:5,r:5,i:.42},{x:9,y:11.5,r:4,i:.38,fl:1},{x:19,y:6,r:5,i:.5},{x:20,y:12,r:4,i:.42},{x:28.5,y:3,r:3.5,i:.5},
+   {x:28.5,y:10.5,r:5,i:.62},{x:34,y:10,r:2.5,i:.5},{x:34,y:4,r:2.5,i:.35,fl:1},{x:41,y:6,r:5,i:.58},{x:41,y:12,r:4,i:.5});
+  for(const[x,y,fa,pat,o]of[[8.5,6.5,0,[[8.5,6.5],[11.6,11.8],[6.6,11.9]]],[12.2,9.4,PI],[17.8,5.95,0,[[15.6,5.95],[23.6,5.95],[23.6,9.1],[15.6,9.1]]],[21.5,11.2,PI/2],
+    [28.8,3.2,PI*.5],[27,12,0],[30.6,11.6,PI,[[30.6,11.6],[30.6,7.4],[26.8,7.4]]],[38.4,8,0,null,{bridge:1}],[43.4,5.2,PI,null,{bridge:1}],[41.4,11,-PI/2,null,{bridge:1,hp:170,lt:1}]]){
+   const e=mkFoe(x,y);e.fa=fa;if(pat)e.pat=pat;Object.assign(e,o||{});enemies.push(e);}
+  const look={skin:2,hair:13,suit:13,dark:0,acc:12,mouth:0,coat:true,style:'short'},il={skin:3,hair:12,suit:1,dark:0,acc:4,mouth:1,coat:true,style:'short'};
+  const vx=l=>({idle:voxPerson(l,'idle'),a:voxPerson(l,'idle'),b:voxPerson(l,'idle'),work:voxPerson(l,'idle')});
+  npcs.push({id:'roe',name:'Overseer Anselm Roe',x:42.6,y:9.4,fa:PI,att:'busy',sp:0,look,vox:vx(look),route:[{wait:99,face:PI}],onTalk:roeTalk},
+   {id:'ilo',name:'Ilo Marr, bond-broker',x:34.6,y:3.4,fa:PI/2,att:'busy',sp:0,look:il,vox:vx(il),route:[{wait:99,face:PI/2}],onTalk:iloTalk});
+  things.push({x:2,y:7.8,n:'Lock locker',a:()=>S.f.proCells?'Empty':'Take the spare cells',f:()=>{if(S.f.proCells)return toast('Empty.',2);S.f.proCells=1;S.res+=24;sfx('reload');toast('Two cell packs, Vigil issue. +24 cells.',2.5);}},
+   {x:31,y:3.8,n:'Med cabinet',a:()=>S.f.proMed?'Empty':'Take the med patches',f:()=>{if(S.f.proMed)return toast('Empty.',2);S.f.proMed=1;S.meds=(S.meds||0)+2;snd('blip');toast('Two med patches. G injects one.',2.5);}},
+   {x:44,y:8.6,n:'Lieutenant\'s slate',a:()=>S.f.proNote?'Read it again':'Read it',f:()=>{S.f.proNote=1;say({name:'Slate · signed O. Vesk',spr:portraitTram},'"Kesh: the Overseer stays alive until I have the Tally open. Every name on the Turning list is one of ours. Forty seats decided which ships get the new sails and which are left in the dark, and they never asked us. If the Tally reaches the chamber, our hulls are left behind for good. We are not stealing votes. We are stealing our lives back. Bring Roe to the Sump. Leave the courier."',[bye('Keep the slate.')]);}});}),
+ {n:'The Vigil',stealth:1,region:x=>x<4?'Maintenance lock':x<14?'Engine room':x<25?'Archive hold':x<32?(P&&P.y<6?'Crew quarters':'Mess and chapel'):x<VIG_BRIDGE?'Corridor':'Bridge',
+  onDown:()=>{toast('You go down... and come round in the maintenance lock. They dragged you there to space you, and got careless.',4);S.hp=S.maxHp;for(const e of ENEMIES)if(!e.dead)e.hp=Math.max(e.hp,100);goWalk(2,8,0);goHostile('They know you\'re aboard!');},
+  tick:dt=>{const f=S.f;if(f.proRoe)return;const bg=ENEMIES.filter(e=>e.bridge),alive=bg.filter(e=>!e.dead);
+   if(!alive.length){f.proRoe='saved';snd('blip');toast('The bridge is yours. Overseer Roe is alive.<br><small>Talk to him.</small>',4);return;}
+   if(P&&P.x>VIG_BRIDGE-1&&!CUR.seenB){CUR.seenB=1;toast('<b>LIEUTENANT KESH</b>: "...and when the courier\'s people come asking, you tell them the dark took you, Overseer."',4.5);}
+   if(HOSTILE){if(CUR.execT==null){CUR.execT=60;toast('Someone on the bridge shouts: "Bring the Overseer! If they get past the hold, he dies!"<br><small>Get to the bridge in time.</small>',4.5);}CUR.execT-=dt;
+    if(CUR.execT<=0){f.proRoe='dead';const i=NPCS.findIndex(n=>n.id==='roe');if(i>=0)NPCS.splice(i,1);sfx('egun');toast('A single shot, from the bridge. Overseer Roe is dead.',4.5);}}},
+  useTile:t=>{if(t==='H'){if(P.x<5){setPrompt('The maintenance lock',()=>toast('Vacuum outside, and the way you came in. The job is in here.',2.5));return true;}
+    setPrompt(S.f.proRoe?'Cross into the Red Tithe and take her helm':'The port airlock (the Red Tithe is clamped here)',()=>{if(!S.f.proRoe)return toast('Not without the Overseer. He\'s on the bridge.',2.5);if(ENEMIES.some(e=>!e.dead&&Math.hypot(e.x-P.x,e.y-P.y)<7))return toast('Not with them right behind you.',2.5);proHelm();});return true;}
+   if(t==='W'){setPrompt('Look out',()=>toast(P.y<4?'Stars, and in them, very far away, the lights of the fleet.':'Your runner, dark and turning slowly, a few hundred metres off. Nothing else, all the way to the stars.',3.5));return true;}return false;}});}
+function roeTalk(n){const f=S.f;
+ if(!f.proRoe)return say(n,'He looks past you at the guards, and says nothing.',[bye()]);
+ return say(n,f.proRoeMet?'Their cutter is clamped to our port lock, in the chapel. Take it. I\'m coming with you.':'You came for me. A courier with no name, and the only one who came.',roeOpts(n));}
+function roeOpts(n){const f=S.f,o=[];f.proRoeMet=1;
+ if(!f.proRoeWho)o.push({t:'Who were they?',act:()=>{f.proRoeWho=1;say(n,'The Unchained. Oda Vesk\'s people. Bond-slaves who broke their chains and took ships. They wanted me alive: an Overseer\'s seal opens a Tally without spoiling it.',roeOpts(n));}});
+ if(!f.proSump)o.push({t:'Where did they take the Tally?',act:()=>{f.proSump=1;say(n,'The Sump. Kesh said it twice, as if I\'d be glad to hear it. A dead water tanker past the Warren hulls, where the Unchained sell what they steal.',roeOpts(n));}});
+ o.push({t:'Can you walk?',act:()=>say(n,'Far enough. Their cutter is clamped to our port lock, in the chapel. We take it to the Concord, and we tell the Guard everything.',[bye('Stay close.')])});
+ o.push(bye());return o;}
 function iloTalk(n){const f=S.f;
  return say(n,f.proIlo===1?'I\'ll keep my head down. Get us to the Concord, courier.':f.proIlo===-1?'...':'You\'re not one of them. Thank the forty seats. Get me out of these.',iloOpts(n));}
 function iloOpts(n){const f=S.f,o=[];
@@ -3491,6 +3707,7 @@ function startPrologue(){S.f.pro=0;S.f.proAir=PRO_AIR;S.armed=false;S.shield=10;
 function proWake(again){useLevel(getLevel('wreck'));goWalk(7.2,4.4,PI);P.pitch=-120;CUR.wake=4;P.ta=P.a=PI-.4;S.hp=again?S.maxHp:2;if(again)S.f.proAir=PRO_AIR;
  if(!again)toast('You wake on the deck of your cabin. Your ears are ringing. Red lights. An alarm.<br><small>The air will not last. Find your sidearm and a suit.</small>',6);}
 function proHelm(){S.f.pro=4;HOSTILE=false;cine(SC_HELM,()=>goFly('pro'));}
+
 function proArrive(){S.f.pro=5;RAIDERS=[];SBOLTS=[];setPrompt(null);if(SKIFF.q0){SKIFF.quads=SKIFF.q0;}cine(SC_ARRIVE,()=>{const L=getLevel('bay'),k=L.skiff;useLevel(L);goWalk(k.ex,k.ey,k.ea);inesReport();});}
 function inesReport(){const n=LEVELS.spire.NPCS.find(n=>n.id==='ines'),who={name:'Cmdr Ines Halvard, Concord Guard',spr:n?n.spr:portraitTram},f=S.f;
  const main=()=>{const o=[];
@@ -3499,15 +3716,17 @@ function inesReport(){const n=LEVELS.spire.NPCS.find(n=>n.id==='ines'),who={name
   if(f.proNote&&!f.proSlate)o.push({t:'Show her Vesk\'s slate.',act:()=>say(who,'She reads it twice. "Every name on the Turning list is one of ours." ...Where did you get this? If the Speaker sees it, he\'ll have every Unvoted hull searched by morning.',[
     {t:'Take it. It\'s evidence.',act:()=>{f.proSlate='guard';S.cr+=60;addRep('guard',1);say(who,'Good. It goes in my safe, not his fire. Sixty credits for your trouble.',main());}},
     {t:'I\'ll keep it. People should know what the list is.',act:()=>{f.proSlate='kept';addRep('unvoted',1);say(who,'Then keep it out of sight, courier. People have vanished for less.',main());}}])});
+  if(!f.proAskR)o.push({t:f.proRoe==='saved'?'They boarded the Vigil. I got the Overseer out.':'They boarded the Vigil. I couldn\'t save the Overseer.',act:()=>{f.proAskR=1;if(f.proRoe==='saved'){S.cr+=80;addRep('guard',1);say(who,'Roe told me. He says you came in through the maintenance lock, alone. Eighty credits from the Council\'s purse, and the Guard owes you.',main());}else say(who,'Anselm Roe watched the votes for forty years. ...We\'ll send a tug for the Vigil. And for him.',main());}});
   if(f.proIlo===1&&!f.proAskI)o.push({t:'I brought someone out: Ilo Marr, a bond-broker.',act:()=>{f.proAskI=1;S.cr+=40;say(who,'Marr? We have wanted him for a year. Debts sold twice, children listed as cargo. He\'s ours now. Forty credits, and thank you.',main());}});
   o.push({t:'What happens now?',act:()=>say(who,'Now you stay in the city and keep your mouth shut. The Courier Office has lent you a skiff, the oldest one it has, on the pad behind you. When the Guard finds where Vesk went, I\'ll want the one who saw her face.',[{t:'I\'ll be ready.',act:proDone}])});
   return o;};
- say(who,'A courier, flying Unchained red, and alive. That\'s a first. My people tell me your runner left the Hollows on time. Where is it, and where is the vault?',[{t:'The Unchained cut my runner apart. They took the Sealed Tally.',act:()=>say(who,'She is quiet for a moment. "The Tally. The outer ships\' votes on the Turning. Without them, the list passes the way the Council wrote it, and every ship on it is left behind in the dark."',main())}]);}
+ say(who,(f.proRoe==='saved'?'A courier, flying Unchained red, with Overseer Roe in the back. My medics have him. ':'A courier, flying Unchained red, and alive. That\'s a first. ')+'Your runner and the Vigil left the outer ships on time. Where is your runner, and where is the vault?',[{t:'The Unchained cut my runner apart. They took the Sealed Tally.',act:()=>say(who,'She is quiet for a moment. "The Tally. The outer ships\' votes on the Turning. Without them, the list passes the way the Council wrote it, and every ship on it is left behind in the dark."',main())}]);}
 function proDone(){close();S.f.pro=6;S.f.shipDocked=1;snd('blip');setTimeout(()=>toast('<b>Your skiff</b><br><small>On loan from the Courier Office. Board it on the pad nearby. The Concord is yours to explore while the Guard hunts for Vesk.</small>',6),600);}
 function proObjective(){const f=S.f,air=f.proAir!=null?' · AIR '+Math.max(0,Math.ceil(f.proAir))+' S':'';
  if(f.pro===1)return(!f.proGun?'Find your sidearm in the cabin lockers.':!f.proSuit?'Put on the vacuum suit from the cabin lockers.':'Go to the breach at the back of the cabin and step out.')+(MODE==='walk'?air:'');
- if(f.pro===2)return MODE==='eva'?'Cross to the pirate cutter Red Tithe and cut into its airlock.':'Board the Red Tithe.';
- if(f.pro===3)return ENEMIES.some(e=>!e.dead)?(HOSTILE?'Take the Red Tithe: clear her crew. Use the crates for cover.':'Take the Red Tithe: sneak (C) and take her crew from behind (E), or fight.'):'Take the helm on the bridge.';
+ if(f.pro===2)return MODE==='eva'?'Cross to the Vigil and slip in through the maintenance lock under her stern. Keep out of the sentries\' lamps.':'Get to the Vigil.';
+ if(f.pro===3){if(f.proRoe==='saved')return f.proRoeMet?'Take the Red Tithe: she is clamped to the port airlock in the chapel.':'Talk to Overseer Roe on the bridge.';if(f.proRoe==='dead')return'Roe is dead. Take the Red Tithe from the port airlock in the chapel, and get out.';
+  const x=CUR&&CUR.execT!=null&&HOSTILE?' · HE DIES IN '+Math.max(0,Math.ceil(CUR.execT))+' S':'';return(HOSTILE?'Fight through to the bridge and free the Overseer.':'Reach the bridge unseen and free the Overseer. C sneaks · Q takes down.')+x;}
  if(f.pro===4)return'Fly the Red Tithe to the Concord and dock in the Loading Bay.';
  if(f.pro===5)return'Report to Commander Halvard.';return null;}
 
@@ -3566,7 +3785,9 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;
  if(MODE==='title'&&$('title').style.display!=='none'){if(e.code==='ArrowUp'||e.code==='KeyW')titleSel(TSEL-1);if(e.code==='ArrowDown'||e.code==='KeyS')titleSel(TSEL+1);
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();titleMenu()[TSEL].click();}if(e.code==='Escape')titlePanel(null);return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
- if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
+ if(e.code==='KeyH'&&MODE==='walk')toggleGun();
+ if(e.code==='KeyQ'&&MODE==='walk'&&!e.repeat)melee();
+ if(e.code==='KeyQ'&&MODE==='eva'&&!e.repeat)evaMelee();
  if(e.code==='KeyG'&&MODE==='walk')startHeal();
  if(e.code==='BracketLeft'||e.code==='BracketRight'){BRIGHT=clamp(BRIGHT+(e.code==='BracketRight'?.1:-.1),-.2,.9);localStorage.setItem('ldBright',BRIGHT.toFixed(2));toast('Brightness '+Math.round(BRIGHT*10+3)+' / 12<br><small>[ darker · ] brighter</small>',1.5);}
  if(MODE==='walk'&&/^Digit[1-7]$/.test(e.code))cyUse(+e.code[5]-1);
@@ -3574,15 +3795,17 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;
  if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
  if(e.code==='KeyV'&&MODE==='fly')toggleFlyView();
  if(e.code==='KeyF'&&MODE==='fly')standUp();
+ if(e.code==='KeyT'&&MODE==='fly')cycleLock();
+ if(MODE==='fly'&&!e.repeat&&(e.code==='KeyA'||e.code==='KeyD')){const now=performance.now(),k='f'+e.code;if(now-(TAPS[k]||0)<260){SHIP.evReq=e.code==='KeyA'?-1:1;TAPS[k]=0;}else TAPS[k]=now;}
  if(MODE==='walk'&&P&&!e.repeat){if(['KeyA','KeyD','KeyS'].includes(e.code)){const now=performance.now();if(now-(TAPS[e.code]||0)<260){P.dodgeReq=e.code==='KeyA'?[0,-1]:e.code==='KeyD'?[0,1]:[-1,0];TAPS[e.code]=0;}else TAPS[e.code]=now;}
   if(e.code==='AltLeft'||e.code==='AltRight'){e.preventDefault();P.dodgeReq=dodgeDir();}}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;rDown=false;});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){mdx+=e.movementX;mdy+=e.movementY;}});
-cv.addEventListener('mousedown',e=>{if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}if(MODE==='title'||DLG)return;if(document.pointerLockElement!==cv){cv.requestPointerLock&&cv.requestPointerLock();return;}if(e.button===2)rDown=true;else mouseDown=true;});
+cv.addEventListener('mousedown',e=>{if(ZOOM){ZOOM.t=Math.max(ZOOM.t,ZOOM.dur-.55);return;}if(MODE==='title'||DLG)return;if(document.pointerLockElement!==cv){cv.requestPointerLock&&cv.requestPointerLock();return;}if(e.button===2)rDown=true;else if(e.button===1){e.preventDefault();MODE==='eva'?evaMelee():melee();}else mouseDown=true;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mouseup',e=>{if(e.button===2)rDown=false;else mouseDown=false;});
+addEventListener('mouseup',e=>{if(e.button===2)rDown=false;else if(e.button!==1)mouseDown=false;});
 function start(mode){$('title').style.display='none';useLevel(LEVELS.spire);S=newState();if(!PVOX)buildPlayer();ENEMIES=[];CAM={p:[0,0,0],...basis([0,0,1])};
  if(mode==='walk'){const L=getLevel('bay'),k=L.skiff;useLevel(L);goWalk(k.ex,k.ey,k.ea);toast('The Loading Bay of the Concord.<br>The Spine Line terminal at the back wall takes you into the city.',4);}
  if(mode==='fly'){goFly('station');}
@@ -3656,7 +3879,7 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  const live=!DLG&&!INVO&&!MAPO&&$('end').style.display!=='flex';
  if(MODE==='title')renderColony(dt);
  else if(MODE==='create')renderWalk();
- else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();if(MODE==='walk'){stealthIcons();cyPost();}}     // an update can switch modes; draw whichever is now active
+ else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();if(MODE==='walk'){stealthIcons();cyPost();}else $('fin').style.display='none';}     // an update can switch modes; draw whichever is now active
  if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display=$('tag2').style.display='none';
  placeBubble();
  if(MODE!=='title'&&MODE!=='create'){updHud();qTick(dt);lifeTick(dt);placeMarker();}else $('qmark').style.display='none';
@@ -3693,7 +3916,7 @@ const JOY={x:0,y:0};let thrHeld=false,brkHeld=false;
  setInterval(()=>{const eva=MODE==='eva',fly=MODE==='fly';$('tGun').style.display=MODE==='walk'?'block':'none';for(const id of['tAim','tRel','tCr','tDash','tView'])$(id).style.display=MODE==='walk'?'block':'none';$('tGun').textContent=S&&S.armed?'HOLSTER':'DRAW';$('tUp').style.display=eva||fly?'block':'none';$('tDn').style.display=eva||fly?'block':'none';
   $('tUp').textContent=fly?'THRUST':'UP';$('tDn').textContent=fly?'BRAKE':'DOWN';$('tUp').style.background=fly?'#38b764':'#257179';$('tFire').style.display=eva?'none':'block';
   const off=DLG||MODE==='title'||$('end').style.display==='flex';$('touch').style.pointerEvents=off?'none':'auto';$('touch').style.opacity=off?0:1;},200);})();
-window.__fp={get CINE(){return CINE},cineEnd,startPrologue,proPose,H0,get TITHE(){return TITHE},TITHE_HATCH,WRECK_HATCH,get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};
+window.__fp={get CINE(){return CINE},cineEnd,startPrologue,proPose,H0,get TITHE(){return TITHE},VIGIL_HATCH,WRECK_HATCH,get S(){return S},get MODE(){return MODE},get P(){return P},get CAM(){return CAM},keys,talk,start,goFly,goEVA,goWalk,get DLG(){return DLG},get RAIDERS(){return RAIDERS},ENEMIES:()=>ENEMIES,COURIER_POS,DOCK_PT,act:()=>promptCB&&promptCB(),look:(dx,dy)=>{mdx+=dx;mdy+=dy;}};
 </script>
 </body>
 </html>
