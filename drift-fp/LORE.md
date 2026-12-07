@@ -9,9 +9,13 @@ and what really happened. The game should only ever show the first openly. The s
 
 Earth was ruined slowly by people burning energy they could not sustain. When one nation discovered fusion, it kept
 fusion to itself to win, and the world fell past the point of no return. That nation and its allies built a fleet
-and left. As they left, they switched off what was still keeping the rest of the world alive. Three hundred years
-later their descendants still rule the fleet, still own the fusion, and still teach everyone else that technology is
-what killed the Earth.
+and left. As they left, they switched off what was still keeping the rest of the world alive.
+
+The fleet has no great engines. It was pushed out of the solar system by light and has coasted ever since, slowly.
+The trip to the next star takes about **eight thousand years**. Now, in the **4,117th year of the Drift**, the fleet is
+at **the Middle**: the darkest point of the journey, as far from the old Sun as from the new one. The descendants of the
+same families still rule the fleet, still own the fusion, and still teach everyone else that technology is what killed
+the Earth.
 
 ---
 
@@ -23,16 +27,15 @@ and storms, droughts and fires became normal. Everyone knew why. Nobody wanted t
 
 ## 2. The fusion secret
 
-In the worst years, one nation, the **Concord States**, cracked fusion: clean, almost endless power. Fusion could have
-cooled cities, cleaned water and fed billions. The Concord States kept it to themselves.
+In the worst years, one nation, the **Concord States**, learned how to run fusion cheaply on plain seawater: clean,
+almost endless power. Fusion could have cooled cities, cleaned water and fed billions. The Concord States kept it to
+themselves.
 
-They sold power, never the knowledge, and only to the allies who would follow them. With fusion they had the upper
-hand in everything: trade, weapons and food. The rest of the world kept burning the old fuels to compete, and the
-heating sped up.
+They sold power, never the knowledge, and only to the allies who would follow them. With fusion they had the upper hand
+in everything: trade, weapons and food. The rest of the world kept burning the old fuels to compete, and the heating
+sped up. By the time anyone could have forced the secret out, Earth had passed the point of no return.
 
-By the time anyone could have forced the secret out, it was too late. Earth had passed the point of no return.
-
-## 3. The burning years
+## 3. The Burning Years
 
 What came next is remembered only as **the Burning Years**:
 
@@ -57,31 +60,38 @@ filter smoke, skin that sheds heat, hearts that do not give out, and nerves that
 Grafted workers were the first to rebel. They knew how the grid worked, and they could feel it. The Concord called the
 rebels **the Kindled**, for the light in their seams, and used them as the face of the enemy.
 
-## 5. The Plan and the launch
+## 5. The Plan: leaving without engines
 
-The Concord's scientists had one more breakthrough: **fusion drives** strong enough to push whole ships to a good
-part of the speed of light. Not fast enough to cross the stars in a lifetime, but enough to cross them in a few
-centuries.
+The Concord did not have engines that could cross the stars quickly, and it did not need them. It had power.
 
-The Plan was simple. Build a fleet. Take the people who mattered. Leave.
+1. **Rockets** carried parts up from Earth, and the great ships were **built in orbit**, where they never had to fight
+   gravity or air.
+2. Each ship spread a vast, thin **light sail**. Giant fusion-powered **launch lasers** on Earth and the Moon shone on
+   the sails for years and pushed the fleet out of the solar system. Only the Concord had the power to run them.
+3. When the lasers fell behind, the fleet was moving at about **300 km per second**, a thousandth of the speed of
+   light. The target star is about **eight light-years** away, which makes the trip roughly **eight thousand years**.
+   The Plan never pretended anyone alive would arrive. It was built for their descendants.
 
-- The **Concord States** and their closest allies built the great ships. These became the **forty seated ships**,
-  with the flagship *Concord* at the centre.
-- Other ships were added later, bought, begged for or stolen by nations who were never part of the Plan. These became
-  the **Unvoted**: ships with no seat and no say.
+Who got a place:
+
+- The **Concord States** and their closest allies built the great ships. These became the **forty seated ships**, with
+  the flagship *Concord* at the centre.
+- Other ships were added at the last moment, bought, begged for or stolen by nations who were never part of the Plan.
+  These became the **Unvoted**: ships with no seat and no say.
 - Earth's seed vaults, animals and soil were loaded so that a living world could be grown again under lights.
 
 ## 6. The Last Switch-off (the truth they hide)
 
-When the fleet launched, the Concord took the fusion with them. They shut down or wrecked the fusion plants they left
-behind, so no rival nation could follow or claim them. Those plants were running the cooling, the pumps, the seawalls
-and the water of the last cities still standing.
+The launch lasers needed every drop of power the Concord had. For years before the launch, and then for good, the
+Concord diverted its fusion plants from the cities to the lasers. Those plants were running the cooling, the pumps, the
+seawalls and the water of the last cities still standing. When the fleet was away, the plants were shut down or wrecked,
+so no rival nation could follow or claim them.
 
-Within a few years, most of what was left of the Earth was dark and dying. The elite of the Concord did not just fail
-to save the Earth. They finished it.
+Within a few years, most of what was left of the Earth was dark and dying. The elite of the Concord did not just fail to
+save the Earth. They finished it.
 
-This act is called **the Last Switch-off** in the few records that survive. The Council's families signed the orders.
-Their names are on them.
+This is called **the Last Switch-off** in the few records that survive. The founding families signed the orders, and
+their descendants sit on the Council today.
 
 ## 7. The story the fleet is taught
 
@@ -94,7 +104,7 @@ The Council's version, told in every school, hologram and sermon:
 The story is not completely false, which is why it works. The grafts were real. The Kindled were real. The fighting was
 real. But it leaves out the heating, the fusion secret and the Last Switch-off.
 
-The Oath serves the elite:
+After four thousand years the Oath is no longer a law people question. It is a faith. And it serves the elite:
 
 - **"Nothing that thinks"** keeps ordinary people away from the old networks, archives and ship systems.
 - **"Nothing in the body"** turns any commoner with a graft into a monster, and gives the Guard a reason to space them.
@@ -103,44 +113,84 @@ The Oath serves the elite:
 Meanwhile the elite keep what they ban. Halvard Medical still sells "new lungs in a day" to Spire Heights residents
 only. The rich are quietly grafted, and nobody calls *them* Kindled.
 
-## 8. The fleet today
+## 8. Four thousand years
 
-It is the **312th year of the Drift**. Nobody alive has seen a sun up close. The fleet is crossing **the Long Dark**:
-the empty space between the old Sun and the next star, decades away.
+Time itself is part of the story:
 
-- **The ships:** the same ships that left Earth, patched and rebuilt for three centuries. They are the only homes
-  anyone has known. The *Concord* is the heart of the fleet, with its Spire, its arms and its Loading Bay.
+- **Earth is a myth.** Nobody knows what a sky looked like. The Earthbound keep pictures of oceans and forests, but even
+  they argue about which ones are real.
+- **Nothing is original.** Every ship has been patched, stripped and rebuilt so many times that not one plate from Earth
+  may be left. People still call them by their old names.
+- **Knowledge has rotted.** The fleet runs on machines built by people nobody remembers. Engineers follow procedures
+  like rituals and fear changing anything they do not understand. Some systems nobody can repair any more.
+- **The same families rule.** The Council's houses have held their seats for some 150 generations. Their power feels
+  as natural as the dark outside.
+- **The truth is in fragments.** Archives have been copied, lost, censored and recopied for four millennia. What the
+  player finds will be broken pieces that have to be put together.
+
+## 9. The fleet today: the Middle
+
+The fleet is at **the Middle**: about four thousand years from the old Sun and four thousand from the next star.
+Outside the hulls there is nothing but dark and a few faint stars.
+
+- **Power: the fusion heart and the beam.** The only large fusion reactor is at the core of the *Concord*. It powers
+  the station and **beams power** by laser and microwave to every ship around it. Most ships have no reactor of their
+  own, only receivers. The Council decides how strong each ship's beam is. Turning a ship's beam down is a punishment;
+  turning it off is a death sentence nobody has to sign.
+- **The Burn** is the stretch of days when the Council raises the beam to the lower decks and the poor ships. Lights
+  come back on, the walls hum, and the Kindled's grafts wake up hungry.
+- **Moving around:** no ship has real engines. The fleet just coasts. Skiffs, tugs and miners use small **electric
+  thrusters** that run on beamed power: enough to move around the fleet and reach the Breakers, never enough to leave.
+- **Fuel:** the reactor burns heavy water. Its fuel comes from **ice**: rare comets and icy rocks drifting between the
+  stars. Here, at the Middle, they are rarer than anywhere else on the trip. Each catch is a festival, and each one is
+  owned by the Council the moment it is caught.
 - **Air and food:** Ark Meridian's garden ships grow food from Earth's seeds under grow-lights on the Hydro Decks.
   Earth's greenery lives on in parks and planters as a copy of a world nobody remembers.
-- **Water and metal:** tugs and miners catch asteroids and comets along the way and break them down for ice and ore.
-  Dead ships go to **the Breakers** to be stripped for parts.
-- **Power:** the fusion reactors are owned by the Council's families, as they always were. In the Long Dark there is
-  no starlight worth catching, so the fleet lives on fusion, and fusion is rationed. **The Burn** is the stretch when
-  the Council opens the reactor and sends power down to the lower decks. Between Burns, the poor make do.
+- **Water and metal:** ice from comets, and dead ships taken apart at **the Breakers**.
 
-## 9. Who has what
+## 10. Who has what
 
-- **The seated ships (the Council):** the old Concord families and their allies. They own the reactors, the drives,
+- **The seated ships (the Council):** the old Concord houses and their allies. They own the fusion heart, the beam,
   the Guard and the best air. Forty seats, forty votes, one class.
-- **The Unvoted:** the ships of the nations that were never in the Plan. No seat, no vote, the worst rations. They
+- **The Unvoted:** the ships of the nations that were never part of the Plan. No seat, no vote, the weakest beam. They
   remember everything and forgive nothing.
-- **The Salvage Union:** machinists, cutters and traders. They keep the fleet running and are paid as little as possible for it.
+- **The Salvage Union:** machinists, cutters, ice-catchers and traders. They keep the fleet running and are paid as
+  little as possible for it.
 - **Ark Meridian:** the garden ships. They feed everyone and are never thanked.
 - **The Earthbound:** monks and archivists of the Quiet Hall. They guard the oldest records, and some of them know the
   records do not match the Council's story.
 - **The Lantern Syndicate:** the black market. They sell what the Oath forbids, grafts included, to anyone who can pay.
-- **Ordinary people:** poor almost everywhere, and getting poorer. Every year the journey goes on, the ships get older,
-  the stores get smaller, and keeping everyone alive gets harder. The Council's answer is always the same: more
-  rationing, more order, more Oath.
+- **Ordinary people:** poor almost everywhere, and getting poorer. The ships get older, the ice gets rarer, and
+  keeping everyone alive gets harder every year. The Council's answer is always the same: more rationing, more order,
+  more Oath.
 
-## 10. The Kindled today
+## 11. The Kindled today
 
 Grafts never fully disappeared. When the Guard spaces a Kindled, the body drifts to the Breakers, and someone like
-**Sable** cuts out what is still alive and grows it back in hidden vats. Some old grafts still carry the network's
-echo of their dead owners, and they still hunger for current, because they were built to drink from the grid.
+**Sable** cuts out what is still alive and grows it back in hidden vats. Graft lines have been grown, cut and regrown
+this way for four thousand years.
 
-To ordinary people the Kindled are monsters from the story of the Earth's end. To the Council they are useful: a
-monster to point at whenever someone asks where the power goes.
+Old grafts still hunger for current, because they were built to drink from a grid. Some still carry the network's
+**echo** of their dead owners. The oldest graft lines carry echoes layered over echoes, owner after owner, and a few
+may reach all the way back to someone who stood under the open sky of the Earth.
+
+To ordinary people the Kindled are monsters from the story of the Earth's end. To the Council they are useful: a monster
+to point at whenever someone asks where the power goes.
+
+## 12. The Turning: what is about to happen
+
+Reaching the Middle is not only a milestone. It is the moment the fleet has to start slowing down.
+
+- The launch lasers pushed the fleet away from the old Sun, but there are no lasers at the new star. The only way to
+  stop is **magnetic sails**: huge magnetic fields around each ship that catch the thin gas between the stars and brake
+  against it, very slowly, over the whole second half of the trip.
+- The sails have been folded for four thousand years. They run on power, which means **they run on the Council's beam**.
+- **The Turning**, when the sails unfold, is the great event of this age. The Council speaks of it as a festival, a
+  promise, a new beginning.
+- **The secret:** not every sail still works, and the beam cannot power them all. The Council already knows which ships
+  will brake and which will fly past the new star into the dark forever. It is not hard to guess which ones.
+
+The founding families left most of the Earth behind once. Their descendants are about to do it again.
 
 ---
 
@@ -152,13 +202,15 @@ These should be found in pieces through archive pages, old graft echoes, wreck l
 2. **Fusion was hoarded.** Old trade records show that the Concord States sold fusion power but never the knowledge.
 3. **Halvard Medical made the grafts,** and still grafts the rich today.
 4. **The Unvoted were never meant to come.** Their ships were refused a place in the Plan.
-5. **The Last Switch-off.** A shutdown order, signed by founding families whose descendants sit on the Council today.
-6. **(Open question)** Is the Earth really dead, or was it only left to die? This can stay unanswered, or become a late-game twist.
+5. **The Last Switch-off.** A power order that took the plants off the cities and put them on the launch lasers,
+   signed by founding houses that still sit on the Council.
+6. **The Turning list.** Which ships' sails will be powered, and which will be left to fly past the star.
+7. **(Open question)** Is the Earth really dead, or was it only left to die? This can stay unanswered, or become a late-game twist.
 
 ## Notes for the game
 
 - The posters, holograms, radio and news should keep telling the **Council's version** (section 7). The truth should
   only show up in hidden places: archives, wrecks, echoes, Sable, the Unvoted and some Earthbound.
-- **The Burn** in the game (every third day, the clock shows THE BURN) is the Council's power share to the lower decks. Kindled grafts
-  wake up during it because there is more current in the walls.
-- Some in-game lines still say the fleet "rides on starlight". These should change to match the Long Dark: the fleet lives on rationed fusion.
+- **The Burn** in the game (every third day, the clock shows THE BURN) is when the Council raises the beam to the lower
+  decks. Kindled grafts wake up during it because there is more current in the walls.
+- The coming **Turning** can drive the main story: rumours, sail inspections, Unvoted unrest and the list.

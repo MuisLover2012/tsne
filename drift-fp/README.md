@@ -170,8 +170,9 @@ open `index.html`.
 - **The Plain Oath and the Kindled:** the Earth died in the Kindling: machines that mended people, a little at a time,
   until there were no people left. The founders swore the Plain Oath (*nothing that thinks, nothing in the body, burn
   only what you must*). Posters, news, the radio and the holograms all repeat it, and people are afraid of tech in the body.
-  - *Starlight and the Burn:* the fleet coasts on starlight. Every third day it crosses a dark stretch between stars and
-    Reactor Control lights the fusion heart: **the Burn** (shown next to the clock).
+  - *The beam and the Burn:* four thousand years into the trip, the fleet coasts through the Long Dark between stars.
+    The fusion heart at the Concord's core beams power to every ship, and the Council decides who gets how much. Every
+    third day it raises the beam to the lower decks: **the Burn** (shown next to the clock). See LORE.md for the full story.
   - *The Kindled:* anyone with a graft is Kindled, like a vampire or a werewolf in an old story: hidden, feared, and
     spaced through the airlock if caught. Ordinary people carry no grafts. Most new characters start Plain; the creator's
     GRAFTS tab lets you start Kindled.
