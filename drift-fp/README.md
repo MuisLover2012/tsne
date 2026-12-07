@@ -181,6 +181,9 @@ open `index.html`.
   still read the old manuals and refit old modules in secret, like the first scientists working behind the church's back.
   Sable is one of them, behind **the Scratched Door** in the Loading Bay (no sign, just a flame scratched into the rust).
   Seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 modules.
+  - *The quick:* every module is metal outside and alive inside. Its core, **the quick**, is a thumb of living nerve
+    grown from someone's own cells: it bridges the machine to your nerves, it holds that person's memories (which is
+    where the ability comes from), it lives on current, and your blood fights it (which is why your body has a limit).
   - *Refitted or new-forged:* every module can be bought two ways. A **refitted** one is old Earth work cut out of a
     wreck or a spaced Kindled: cheap (65% of the base price), but it carries the memories of its dead owner, it
     **stutters** about one time in twelve (half the charge wasted), it murmurs more, and people who knew the owner may
@@ -188,7 +191,8 @@ open `index.html`.
     (160%), never stutters, murmurs less, starts at Guest kinship, and nobody can recognise it.
   - *Memories are the abilities:* every module holds someone's memories, and that is what it does: a choir-keeper's
     calm slows time, a sharpshooter's eye aims for you, a riveter's arm hits for you. Their echoes speak now and then.
-  - *Charge and hunger:* active modules burn charge (the amber bar), and it does not come back by itself. Lay a hand on
+  - *Charge and hunger:* active modules burn charge (the amber bar), and it does not come back by itself. If it stays near empty, the quick starves: every minute your modules lose
+    kinship until you feed them. Lay a hand on
     a machine (generator, console, vending box, kiosk, lantern, job board, the imprint tanks...) and let them drink:
     **F**, or **LT + right-stick click** on a pad. The lights stutter. Each machine needs about four hours to recover.
     During the Burn, modules trickle current from the walls, cost less, and get louder.
@@ -199,7 +203,7 @@ open `index.html`.
   - *Kinship and murmur:* the more you use a module, the more it learns you: Stranger, Guest, Kin, Bonded (cheaper,
     longer). Pushing modules hard raises the murmur; at 100% an old owner surfaces: the world doubles in amber, you
     drift, your modules go silent, and anyone watching sees a stranger look out of your face. Sleep quiets them.
-  - *Tolerance:* your body only takes so much machine (8 at first; Sable can strengthen your nerves up to 16).
+  - *Tolerance:* your blood only accepts so much foreign quick (8 at first; Sable's draught calms it, up to 16).
   - *The modules:* Brain: Stillwater Core (time slows), Archive Knot (+1 skill point, more charge), Duelist's Knot (more
     damage, see enemy health). Eyes: Heartsight (see heartbeats through walls), Deepshift Eyes (see in the dark),
     Gunner's Eye (zoom and tight aim; wake it to **lock on**: for 6 seconds your aim pulls onto the nearest enemy and

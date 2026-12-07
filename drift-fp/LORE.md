@@ -53,10 +53,18 @@ killing heat: filter lungs, heat-shedding plates, pumps that kept failing hearts
 biggest maker was **Halvard Medical**.
 
 - Modules were cheap or free for workers and soldiers, as long as they kept working.
-- They ran on power drawn straight from the fusion grid, so a fitted person depended on the Concord to live.
-- They were linked into a thinking network that recorded skills and **memories** and copied them from one module to
-  another, so any worker could do any job. A riveter's swing, a sharpshooter's eye or a monk's calm could be poured
-  into a stranger. The memories sank into the modules themselves and never fully came out again.
+- **Metal outside, alive inside.** Metal cannot talk to nerves, but nerve can. So every module carries a **quick**: a
+  thumb-sized core of living nerve tissue, grown from a person's own cells, sealed in the casing and wired between the
+  machine and the body. The quick is the bridge.
+- **The quick remembers.** Memories live in how nerve cells connect. A quick grown from a person, and wired into them
+  for years, takes on their habits and skills: a riveter's swing, a sharpshooter's eye, a monk's calm. Put that module
+  into someone else and the quick does those things for them.
+- **The quick must be fed.** Living tissue needs a steady trickle of current to stay alive. The modules drew it straight
+  from the fusion grid, so a fitted person depended on the Concord to live.
+- **The body fights it.** Blood attacks living tissue that is not its own, so every body can only carry so much
+  foreign quick.
+- **The network.** The modules were linked into a thinking network that recorded what each quick had learned and
+  played it into others, so any worker could do any job. In the end the quicks were full of each other.
 
 Fitted workers were the first to rebel. They knew how the grid worked, and they could feel it. The Concord called the
 rebels **the Kindled**, for the light in their seams, and used them as the face of the enemy.
@@ -178,16 +186,19 @@ church's back. They pass knowledge on by hand, in secret, and they are spaced wh
 What they make:
 
 - **Refitted modules:** old Earth work cut out of wrecks in the Breakers, or out of the Kindled the Guard spaces.
-  Cheap, patched and unreliable. They still hold the memories of the people who carried them before, sometimes several
-  owners deep, and people who knew those owners can recognise them in a stranger's walk or grip.
-- **New-forged modules:** built from scratch on a wright's bench from rare parts, and imprinted with a chosen memory
-  from recordings the wrights copied out of the old archives. Expensive, steady and quiet. Very few exist.
+  Cheap, patched and unreliable. The quick inside is old and scarred, and it has grown through owner after owner:
+  it still holds their memories, sometimes several owners deep, and people who knew them can recognise them in a
+  stranger's walk or grip. Old quick misfires, which is why refitted modules stutter.
+- **New-forged modules:** built from scratch on a wright's bench from rare parts, with a fresh quick grown from a
+  kept cell line and taught for weeks by playing it a recording copied out of the old archives. Expensive, steady and
+  quiet. Very few exist.
 
-Every module's ability comes from its memories: a choir-keeper's calm slows the world down, a sharpshooter's eye
-aims for you, a riveter's arm hits for you. The memories also talk, and if a module is pushed too hard, its old owner
-can rise up for a moment.
+Every module's ability comes from the memories in its quick: a choir-keeper's calm slows the world down, a
+sharpshooter's eye aims for you, a riveter's arm hits for you. The memories also talk.
 
-Old modules still hunger for current, because they were built to drink from a grid. Those who carry them are the
+The quick in every module still hungers for current, because it was built to live on a grid. Starve it and it
+weakens and slowly forgets its new host. And when a module is pushed too hard, the old owner's patterns in its quick
+fire on their own, and for a moment someone else looks out of the host's eyes. Those who carry them are the
 **Kindled**, and they hide it: long sleeves, quiet hands, never drinking from a machine where anyone can see. To
 ordinary people the Kindled are monsters from the story of the Earth's end. To the Council they are useful: a monster
 to point at whenever someone asks where the power goes. And the rich quietly buy new-forged work from Halvard Medical's
