@@ -95,7 +95,7 @@ function mk(fn, o = {}) {
         const i = y * 64 + x,
           gy = h[((y - 1) & 63) * 64 + x] - h[((y + 1) & 63) * 64 + x],
           gx = h[y * 64 + ((x - 1) & 63)] - h[y * 64 + ((x + 1) & 63)];
-        s[i] = Math.max(-127, Math.min(127, s[i] + (gy * 0.9 + gx * 0.4) * 0.09));
+        s[i] = Math.max(-127, Math.min(127, s[i] + (gy * 0.9 + gx * 0.4) * 0.05));
       }
   const c2 = new Uint8Array(1024),
     s2 = new Int8Array(1024);

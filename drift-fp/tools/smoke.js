@@ -60,6 +60,10 @@ const SHOTS = process.argv.includes("--shots");
   });
   await pg.waitForTimeout(800);
   check("spacewalk moves", await ev(() => len(SUIT.v) > 3));
+  // looking hard up for a while must not turn you upside down
+  for (let i = 0; i < 20; i++) await ev(() => (mdy -= 60));
+  await pg.waitForTimeout(300);
+  check("spacewalk view stays upright", await ev(() => dot(SUIT.u, evaUp()) > 0.1));
   await shot("eva");
   await ev(() => {
     keys.KeyW = false;

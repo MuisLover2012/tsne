@@ -306,7 +306,8 @@ addEventListener("blur", () => {
   rDown = false;
 });
 addEventListener("mousemove", e => {
-  if (document.pointerLockElement === cv) {
+  // browsers sometimes report one huge jump when the mouse is captured: skip it rather than whip the view round
+  if (document.pointerLockElement === cv && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) {
     mdx += e.movementX;
     mdy += e.movementY;
   }

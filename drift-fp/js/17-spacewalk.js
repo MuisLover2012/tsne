@@ -381,11 +381,14 @@ function updEVA(dt) {
   CAM = SUIT;
   document.body.classList.toggle("lowhp", S.hp <= Math.max(1, Math.floor(S.maxHp / 3)));
   yawB(SUIT, mdx * 0.0021 + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 1.6 * dt);
-  pitchB(SUIT, mdy * 0.0021 + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * 1.6 * dt);
-  // the suit rights itself: it rolls back level with the nearest big hull, so up stays up
+  // looking up and down stops short of straight up or down (relative to the nearest big hull), like on foot. Going over the
+  // top used to turn you upside down, and the righting below then spun you round
   {
     const U = evaUp(),
-      err = Math.atan2(dot(SUIT.r, U), dot(SUIT.u, U));
+      el = Math.asin(clamp(dot(SUIT.f, U), -1, 1));
+    pitchB(SUIT, clamp(mdy * 0.0021 + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * 1.6 * dt, el - 1.35, el + 1.35));
+    // the suit rights itself: it rolls back level with that hull, so up stays up
+    const err = Math.atan2(dot(SUIT.r, U), dot(SUIT.u, U));
     rollB(SUIT, -err * Math.min(1, dt * 2.2));
   }
   const a = [0, 0, 0];

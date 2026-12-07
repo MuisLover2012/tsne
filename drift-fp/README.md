@@ -320,8 +320,12 @@ texture stand out and the darker ones sink. A texture can set its own heights pe
 A few real 3D pieces (`js/04b-dressing.js`) are scattered sparsely. These are pipe runs, a conduit, a pillar now and then,
 and the odd beam or duct across a corridor. They sit only on plain wall, never by a door, hatch or screen.
 
-The final picture gets a mood grade in `present()`: a soft darkening toward the edges, a tone curve that sinks the shadows
-and keeps the mid-tones readable, a cold tint in the deep dark, and a fine moving film grain (`MOOD = 0` turns it off).
+The final picture gets a mood grade in `present()`: a soft darkening toward the edges, a faded tone curve (blacks lifted a
+touch, everything above them darker and flatter), colours muted a quarter of the way to grey, a cold tint in the deep dark,
+and a fine moving film grain that leaves pure black alone (`MOOD = 0` turns it off).
+
+In a spacewalk, looking up or down stops just short of straight up or down, relative to the nearest big hull, so the suit's
+self-righting can never flip you over.
 
 ## Pause and main menu
 **P** or **Esc** (or the **MENU** button in the top right) pauses the game, with **Resume** and **Main menu**. The
