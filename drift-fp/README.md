@@ -167,25 +167,30 @@ open `index.html`.
   bookie takes 20 cr on a fighter and pays 40; bouts you miss are still fought. Marshal Kade lets you fight on the sand
   yourself against one, two or three fighters, for 50, 120 or 250 cr. Go down and the marshals drag you off; go down
   anywhere else and you wake up in your skiff.
-- **Cybernetics (chrome):** seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 implants. Each
-  implant has a load; your body takes 8 load at first. Sable at **Sable Chrome** in the Loading Bay fits, swaps and
-  takes out implants (40% back), and can raise your load limit to 16. Active implants use **charge** (the bar on the
-  right, 100 at most, refills when nothing is running):
-  - *Brain:* Focus Lattice (slows time), Recall Cortex (+25 charge, +1 skill point), Tactical Co-processor (shows enemy
-    health, more damage).
-  - *Eyes:* Scanner Optics (marks enemies through walls), Lowlight Optics (see in the dark), Marksman Lens (zoom, tight spread).
-  - *Arms:* Piston Arms (huge punch), Gyro Wrists (almost no recoil, faster reloads), Arc Palms (shock nearby enemies).
-  - *Legs:* Spring Tendons (longer dodge, faster sprint), Silent Dampers (quiet steps, enemies notice you later), Kinetic
-    Shins (dash that knocks enemies down).
-  - *Spine:* Reflex Spine (dodges some shots), Overclock Spine (fast moves and fire for a while).
-  - *Skin:* Subdermal Plating (+3 max health), Ablative Weave (stops some shots), Chameleon Skin (go invisible).
-  - *Heart:* Twin Heart (cheat death once a day), Med Gland (slow healing), Iron Lungs (+60 oxygen, faster charge).
+- **Grafts:** on this ship nothing is wasted. When someone dies, the recyclers take the water and the **Ossuary Garden**
+  takes what still wants to live. Sable the graftwright grows hands, eyes, hearts and nerves back in green vats and
+  fits them into the living. There are seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 grafts.
+  - *Donors and echoes:* almost every graft comes from a named person (a choir-keeper, a riveter, a midwife, a Syndicate
+    ghost...). Their echo speaks to you now and then, and people who knew them sometimes recognise their hands or eyes on you.
+  - *Tolerance:* your body only tolerates so many strangers (8 at first). A tolerance draught at the Garden raises it, up to 16.
+  - *Lumen:* active grafts burn lumen, the light in their veins (the green bar). It comes back while they rest.
+  - *Kinship:* the more you use a graft, the more it learns you: Stranger, Guest, Kin, Bonded. Closer grafts cost less
+    lumen, last longer and murmur less.
+  - *Murmur:* pushing your grafts hard raises the murmur (the thin orange bar). At 100% an echo surfaces: for a few
+    seconds the world doubles in amber, you drift, and your grafts will not answer. Sleeping in your bunk quiets them.
+  - *The grafts:* Brain: Stillwater Seed (time thins), Archive Knot (+1 skill point, more lumen), Duelist's Knot (more
+    damage, see enemy health). Eyes: Heartsight (see heartbeats through walls), Deepshift Eyes (see in the dark), Gunner's
+    Eye (zoom, tight aim). Arms: Coral Fist (huge punch), Steady Sinew (no recoil, fast reloads), Eel Palms (shock
+    everyone near you). Legs: Hopper Sinew (fast sprint and dodge), Moth Feet (silent), Ram Shins (rush that knocks
+    people down). Spine: Startle Cord (twist away from shots), Fever Cord (fast for 8 seconds, then slow for 3). Skin:
+    Shellbark (+3 health), Scale Mesh (shots glance off), Ink Skin (turn invisible). Heart: Spare Heart (get up once a
+    day), Mending Polyp (slow healing), Void Lung (more air, faster lumen).
   
-  Active implants go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next four).
-  Sable's **calibration range** in the back sends holo fighters at you to practise, and pays when you win. Pick a
-  starter implant on the creator's CHROME tab, see your chrome on the journal's CHROME page, and cut salvaged implants
-  out of wrecks in the Breakers (Sable takes 100 cr off for one). Your chrome shows on your body, and a lot of people
-  on the ship have some too.
+  Active grafts go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next four). The
+  **sparring floor** behind the vats sends holo-partners at you; grafts learn you twice as fast there and a win pays.
+  Pick a starter graft on the creator's GRAFTS tab, see your grafts, donors and kinship on the journal's GRAFTS page,
+  and cut frozen graft jars out of wrecks in the Breakers (Sable takes 100 cr off for one). Grafts show on your body as
+  pale bone and coral with green light in the seams, and plenty of people on the ship carry them too.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
