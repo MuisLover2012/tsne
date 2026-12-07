@@ -13,28 +13,28 @@
 html,body{margin:0;height:100%;background:#1a1c2c;color:var(--w);font-family:'Pixelify Sans',monospace;overflow:hidden;user-select:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #c{image-rendering:pixelated;display:block;cursor:crosshair}
-.ui{position:fixed;pointer-events:none;text-shadow:2px 2px 0 #1a1c2c}
-#obj{top:12px;left:50%;transform:translateX(-50%);color:var(--y);font-family:Silkscreen;font-size:13px;text-align:center;width:min(50vw,640px);line-height:1.4}
-#hud{top:12px;left:14px;font-family:Silkscreen;font-size:12px;color:var(--s);line-height:1.7}
+.ui{position:fixed;pointer-events:none;text-shadow:0 0 3px #000,-2px 0 0 #0b0c14,2px 0 0 #0b0c14,0 -2px 0 #0b0c14,0 2px 0 #0b0c14,2px 2px 0 #0b0c14}
+#obj{top:10px;left:50%;transform:translateX(-50%);color:var(--y);font-family:Silkscreen;font-size:13px;text-align:center;max-width:min(52vw,640px);line-height:1.4;background:#0b0c14b8;padding:3px 10px;border-radius:2px}#obj:empty{display:none}
+#hud{top:10px;left:10px;font-family:Silkscreen;font-size:12px;color:#c8d4e0;line-height:1.7;background:#0b0c14a8;padding:4px 8px;border-radius:2px}#hud:empty{display:none}
 #hud b{color:var(--w);font-weight:400}
 #prompt{bottom:24%;left:50%;transform:translateX(-50%);font-family:Silkscreen;font-size:13px;background:#1a1c2ce6;border:2px solid #566c86;padding:6px 12px;display:none;white-space:nowrap}
 #prompt i{color:var(--y);font-style:normal}
 body.aiming #prompt{visibility:hidden}
-#toast{top:22%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;width:min(90vw,620px);display:none;line-height:1.35}
+#toast{top:22%;left:50%;transform:translateX(-50%);font-size:18px;text-align:center;width:min(90vw,620px);display:none;line-height:1.35;background:#0b0c14c4;border:2px solid #333c57;padding:8px 14px}
 #qnote{top:64px;right:16px;font-family:Silkscreen;font-size:13px;color:var(--y);text-align:right;background:#1a1c2cd9;border:2px solid var(--y);padding:6px 10px;display:none;max-width:min(46vw,380px);line-height:1.35}#qnote small{color:var(--w);font-family:inherit;font-size:11px}
 #qmark{font-family:Silkscreen;font-size:12px;color:var(--y);transform:translateX(-50%);text-shadow:1px 1px 0 #1a1c2c;display:none;white-space:nowrap}
 .tabs{display:flex;gap:6px;margin:4px 0 10px}.tabs span{font-family:Silkscreen;font-size:12px;padding:3px 10px;border:2px solid #333c57;color:var(--s);cursor:pointer}.tabs span.on{border-color:var(--y);color:var(--y)}
 #invDesc{white-space:pre-line}
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
-#tag,#tag2{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
+#tag,#tag2{font-family:Silkscreen;font-size:11px;color:var(--y);background:#0b0c14b0;padding:1px 5px;transform:translate(-50%,0);white-space:nowrap;display:none}
 #mini{position:fixed;left:14px;bottom:34px;width:min(136px,24vh);height:min(136px,24vh);image-rendering:pixelated;display:none;cursor:pointer;z-index:3}
 #bigmap{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#0b0c14ee;z-index:20;font-family:Silkscreen}
 #bmc{image-rendering:pixelated;border:2px solid #333c57}
 #bmhead{color:var(--y);font-size:15px;letter-spacing:2px;margin-bottom:10px}#bmfoot{color:var(--s);font-size:11px;margin-top:10px;text-align:center;line-height:1.7}
 body.touch #mini{width:96px;height:96px;bottom:auto;top:64px}
-#where{bottom:12px;left:14px;font-family:Silkscreen;font-size:11px;color:var(--s);white-space:nowrap}
-#keys{bottom:10px;right:14px;font-family:Silkscreen;font-size:10px;color:#566c86;text-align:right;line-height:1.6;max-width:58vw}
+#where{bottom:10px;left:10px;font-family:Silkscreen;font-size:11px;color:#c8d4e0;white-space:nowrap;background:#0b0c14a8;padding:2px 8px}#where:empty{display:none}
+#keys{bottom:10px;right:10px;font-family:Silkscreen;font-size:10px;color:#94b0c2;text-align:right;line-height:1.6;max-width:58vw;background:#0b0c1499;padding:3px 8px}
 #hit{position:fixed;inset:0;background:#b13e53;opacity:0;pointer-events:none}
 #film{position:fixed;inset:0;pointer-events:none;display:none;z-index:20}body.film #film{display:block}
 #film .bar{position:absolute;left:0;right:0;height:0;background:#000;animation:bars 1.6s ease forwards}#film .bar.t{top:0}#film .bar.b{bottom:0}
@@ -45,7 +45,7 @@ body.touch #mini{width:96px;height:96px;bottom:auto;top:64px}
 #fsub{position:absolute;left:50%;transform:translateX(-50%);bottom:13vh;width:min(92vw,820px);text-align:center;opacity:0}
 #fsub.on{animation:subin 1s ease forwards}@keyframes subin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 #fsub b{display:block;font-family:Silkscreen;font-weight:normal;font-size:12px;letter-spacing:.2em;color:#ef7d57;margin-bottom:6px}
-#fsub span{font-size:clamp(15px,1.9vw,21px);line-height:1.4;color:#f4f4f4;text-shadow:0 2px 0 #000,0 0 8px #000}#fsub span.nar{font-style:italic;color:#c8d4e0}
+#fsub span{font-size:clamp(15px,1.9vw,21px);line-height:1.5;color:#f4f4f4;text-shadow:0 2px 0 #000,0 0 8px #000;background:#000000a0;padding:3px 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}#fsub span.nar{font-style:italic;color:#c8d4e0}
 #fskip{position:absolute;right:2vw;bottom:2.5vh;font-family:Silkscreen;font-size:10px;color:#566c86}
 #ffade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:19}#fflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:19}
 #alarmv{position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,#b13e5310 30%,#b13e53a0 100%);animation:alarm 2.6s ease-in-out infinite}
@@ -437,7 +437,7 @@ function drawVox(m,cx,cy,fa,flash,oz,tilt){const X=m.X,Y=m.Y,VSc=m.s,LX1=X+1,LY1
  let seen=false;for(let x=Math.max(0,mnx|0);x<Math.min(W,Math.ceil(mxx));x++)if(ZBV[x]>ctY-.6){seen=true;break;}
  if(!seen)return null;
  const N=[ax,[-ax[0],-ax[1],-ax[2]],ay,[-ay[0],-ay[1],-ay[2]],az,[-az[0],-az[1],-az[2]]];
- const shadeN=N.map(n=>{const l=Math.hypot(n[0],n[1],n[2]),nz=n[2]/l,nx=Math.abs(n[0]/l);return nz>.5?-.15:nz<-.5?1.4:.1+nx*.55;});
+ const KL=[-DX*.55+DY*.83,-DY*.55-DX*.83],shadeN=N.map(n=>{const l=Math.hypot(n[0],n[1],n[2]),nz=n[2]/l;return nz>.5?-.3:nz<-.5?1.25:.32-(n[0]*KL[0]+n[1]*KL[1])/l*.62;});
  const key=FOCUS&&FOCUS.x===cx&&FOCUS.y===cy,f=m.faces,light=lightAt(cx,cy,ctY)+(key?-DT*.5:DT*Math.max(0,ctY-1.1)*.4)-MUZ*Math.max(0,1-ctY/3)*1.4,pts=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
  for(let k=0;k<f.length;k+=6){const d=f[k+4],a=f[k],n=N[d];
   if(n[0]*(CX-LWX[a])+n[1]*(CY-LWY[a])+n[2]*(CHt-LWZ[a])<=0)continue;
@@ -1435,7 +1435,7 @@ function factionItems(){return Object.entries(FACTIONS).map(([k,f])=>{const v=re
 const clockStr=()=>{const m=Math.floor(S.clock)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
 function nightAmt(){const h=(S.clock/60)%24;return h<5||h>=21?1:h<7?(7-h)/2:h>=19?(h-19)/2:0;}
 const isNight=()=>nightAmt()>.5;
-let DARK=0;
+let DARK=0,BRIGHT=+(localStorage.getItem('ldBright')??.35);
 // which part of the ship you're in: a district of an arm, the bay, the Core, or the district a building stands in
 const here=()=>CUR.zoneAt?CUR.zoneAt(P.x,P.y):CUR.def||ZBAY;
 // who is about: residents keep their hours, the streets fill at rush hour and empty at night, night people come out after dark
@@ -1698,7 +1698,7 @@ function cityInteract(t,tx,ty){
  return false;}
 let CROWDKEY='',REPSEEN=null,REPT=0,STREETT=3,GONE=false;
 function lifeTick(dt){if(S.clock==null)S.clock=480;if(!DLG&&!INVO&&!MAPO&&MODE!=='end')S.clock+=dt;
- DARK=(CUR&&CUR.outdoor&&MODE==='walk'?nightAmt()*(CUR.kind==='arm'?1.05:.6)-.18:0)-(cyOn('lowlight')?.3:0);
+ DARK=(CUR&&CUR.outdoor&&MODE==='walk'?nightAmt()*(CUR.kind==='arm'?1.05:.6)-.18:0)-(cyOn('lowlight')?.3:0)-BRIGHT;
  if(MODE==='walk'&&CUR.tick)CUR.tick(dt);
  skillTick(dt);cyTick(dt);
  // the bout: fought in front of you when you're in the arm with the Pit, otherwise decided off-screen
@@ -2754,7 +2754,7 @@ function drawMeshes(ms){const polys=[];ZBUF.fill(0);
    let z=0;for(const c of cs)z+=c[2];z/=cs.length;
    const pts=cs.map(proj);let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(const p of pts){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);}
    if(mxx<0||mnx>=W||mxy<0||mny>=H)continue;
-   let lvl;if(q.em)lvl=Math.min(1.3,z/(m.fog*2));else{const nd=-dot(wn,norm(vd));lvl=(1-nd)*1.8+Math.min(3.2,z/m.fog)+.2-Math.max(0,dot(wn,LDIR))*.6;}
+   let lvl;if(q.em)lvl=Math.min(1.3,z/(m.fog*2));else{const nd=-dot(wn,norm(vd));lvl=(1-nd)*1.2+Math.min(2.6,z/m.fog)-.2-Math.max(0,dot(wn,LDIR))*.85;}
    polys.push({pts,z,col:q.em&&q.blink!==undefined?q.col:q.col,lvl,em:q.em,small:(mxx-mnx)<3&&(mxy-mny)<3});}}
  polys.sort((a,b)=>b.z-a.z);
  for(const p of polys){fillPoly(p.pts,p.col,p.lvl);
@@ -3331,7 +3331,7 @@ function genWreck(){return Object.assign(genDeck('wreck',18,8,[[1,2,3,5],[5,1,11
    {x:6,y:5.5,n:'Emergency kit',a:()=>S.f.proKit?'Empty':'Patch yourself up',f:()=>{if(S.f.proKit)return toast('Nothing left in it.',2);S.f.proKit=1;S.hp=S.maxHp;snd('blip');toast('Foam on the cuts, a stim in the thigh. You can stand straight again.',3);}},
    {x:14.6,y:3.5,n:'Flight console',a:()=>'Read the last log',f:()=>say({name:'Flight console',spr:portraitTram},'RUNNER SEVEN · COURIER OFFICE OF THE CONCORD. VAULT COUPLING: SEVERED. DRIVE: GONE WITH THE VAULT. BEACON: CUT. CABIN AIR: '+Math.max(0,Math.ceil(S.f.proAir||0))+' S. Last contact: a cutter, call sign RED TITHE, holding forty metres off the breach.',[bye('Close the log.')])});}),
  {n:'Runner Seven',region:x=>x<4?'The breach':x<12?'Cabin':'Cockpit',onDown:()=>{toast('You black out... and come to on the deck, gasping. The scrubbers found one more breath for you.',4);proWake(true);},
-  tick:dt=>{DARK=.32;if(MODE!=='walk')return;if(CUR.wake>0){CUR.wake-=dt;if(CUR.wake<2.2)P.pitch+=(-8-P.pitch)*Math.min(1,dt*1.3);}S.f.proAir=(S.f.proAir??PRO_AIR)-dt;if((TIME%2.6)<dt)alarmBeep();if(S.f.proAir<=0){S.f.proAir=PRO_AIR;playerDown();}},
+  tick:dt=>{DARK=.18-BRIGHT*.5;if(MODE!=='walk')return;if(CUR.wake>0){CUR.wake-=dt;if(CUR.wake<2.2)P.pitch+=(-8-P.pitch)*Math.min(1,dt*1.3);}S.f.proAir=(S.f.proAir??PRO_AIR)-dt;if((TIME%2.6)<dt)alarmBeep();if(S.f.proAir<=0){S.f.proAir=PRO_AIR;playerDown();}},
   useTile:t=>{if(t==='H'){setPrompt(S.f.proSuit?'Step out through the breach':'The breach (you need a suit first)',()=>{if(!S.f.proSuit)return toast('Torn plastic, and vacuum behind it. Not without a suit.',2.5);goEVA('pro');});return true;}
    if(t==='W'){setPrompt('Look out',()=>toast(CUR.MAP[3][16]==='W'&&P.x>12?'Stars, slowly turning. Forty metres off: a small red cutter, its airlock lit green. Someone left the door on.':'Dead hulls in every direction. No lights but one: the cutter they left behind.',3.5));return true;}return false;}});}
 function genTithe(){return Object.assign(genDeck('tithe',24,11,[[1,4,2,6],[4,1,11,9],[12,4,14,6],[15,1,19,9],[21,3,22,7]],({map,put,lamps,npcs,things,enemies})=>{
@@ -3435,6 +3435,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();titleMenu()[TSEL].click();}if(e.code==='Escape')titlePanel(null);return;}
  if(e.code==='KeyE'&&promptCB&&MODE!=='title'){const cb=promptCB;cb();}
  if((e.code==='KeyH'||e.code==='KeyQ')&&MODE==='walk')toggleGun();
+ if(e.code==='BracketLeft'||e.code==='BracketRight'){BRIGHT=clamp(BRIGHT+(e.code==='BracketRight'?.1:-.1),-.2,.9);localStorage.setItem('ldBright',BRIGHT.toFixed(2));toast('Brightness '+Math.round(BRIGHT*10+3)+' / 12<br><small>[ darker · ] brighter</small>',1.5);}
  if(MODE==='walk'&&/^Digit[1-7]$/.test(e.code))cyUse(+e.code[5]-1);
  if(MODE==='walk'&&e.code==='KeyF')cyFeed();
  if(e.code==='KeyV'&&MODE==='walk'){TPV=!TPV;toast(TPV?'Third person':'First person',1);}
