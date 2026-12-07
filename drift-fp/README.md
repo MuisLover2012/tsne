@@ -33,11 +33,17 @@ open `index.html`.
   key items like the copied flight log and the ballot core.
 - **Enemies:** the Unvoted wear all-black suits to match their helmets, with a red visor. They sink into and rise
   out of cover through a half-kneel instead of popping between standing and crouching.
-- **Character creation:** before you start, you build your drifter in your skiff's cabin, with head size (small, medium, large), chin (pointed, round, square, strong) and ten hair styles
-  (short, long, bun, ponytail, fringe, afro, buzz, crest, mohawk, shaved), rendered live in the game's own
-  lighting. Drag to turn around. Choose a name, an origin (Guard veteran: faster reloads and less recoil; Dock mechanic:
-  two extra health; Concord courier: 60 more credits), skin, hairstyle and colour, beard, jacket, trim, trousers and a long
-  coat, or randomise. Your name shows in the HUD, and Dov greets you by it.
+- **Character creation:** before you start, you build your drifter in your skiff's cabin, rendered live in the game's
+  own lighting, over four tabs (keys 1-4, or LB/RB on a pad). Drag to turn around.
+  - *Home ship:* a name and one of seven parts of the fleet: Concord-born, Ark Meridian, Foundry Hulls, Lantern Reach,
+    Outer Drift, Unregistered or Earthbound. Each gives its own credits, faction standing or extra skill points.
+  - *Face:* the camera moves in close. Sliders for head size, head height, face width, eye height, eye spacing, nose,
+    mouth and ears; choices for skin, jaw, eye colour, eye implant (cyan, red or both), brows, face mark (scar, tattoo,
+    cyber plate), ten hair styles, hair colour and beard (stubble, goatee, full).
+  - *Body:* build (lean, average, broad), jacket, trim, trousers, long coat and pack.
+  - *Skills:* four specialist trees (Gunhand, Spacer, Fixer, Survivor), four skills each; a skill needs the one before it.
+    You start with 4 points (more for some home ships) and get one more every morning, to spend in the journal (J, SKILLS).
+  Randomise rolls everything. Your name shows in the HUD, and Dov greets you by it.
 - **Third person:** V (or VIEW on a phone) switches between first person and an over-the-shoulder view of your own voxel
   character, who walks, carries the drawn pistol and fires with a flash from the hand. The camera pulls in when a wall
   is behind you, and steps aside for conversation close-ups.
