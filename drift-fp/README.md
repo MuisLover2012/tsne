@@ -309,6 +309,13 @@ Open `index.html`: it loads the stylesheet and the scripts below, in order, with
     cooling ribs, a white-hot throat and a shaped flame, and throws a stream of sparks when it burns. The little ships
     waiting at the bay and the debris are shaped too, not boxes.
   - Text sits on dark panels with an outline so it stays readable, and **[ / ]** turns the brightness down or up.
+## 3D dressing on walls, ceilings and floors
+Indoor levels with normal ceilings are no longer flat boxes. Each open cell gets a small voxel model (`js/04b-dressing.js`):
+skirting and cables at the foot of walls, pipe runs with brackets and valves, conduits under the ceiling line, pillars with
+lamp strips, I-beams, pipes and ducts across the ceiling, and hatch rims in the floor. Runs line up along a wall, props
+against a wall hide its pipes, and lamp cells keep a clear ceiling. Models are cached per combination and only drawn near
+you. Tall open areas (the Bay, the city) are not dressed yet.
+
 ## Pause and main menu
 **P** or **Esc** (or the **MENU** button in the top right) pauses the game, with **Resume** and **Main menu**. The
 main menu starts over from the title screen, since there are no saves yet. On a pad, press View in the inventory to

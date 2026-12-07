@@ -632,7 +632,7 @@ let DOORS = {};
 for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === "D") DOORS[y * MW + x] = { x, y, open: 0 };
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
 // x across, y front-to-back with the front at y=Y-1 (the side you walk up to), z up; colours >=16 glow
-function model(X, Y, Z, fn, res) {
+function model(X, Y, Z, fn, res, flat) {
   const g = new Uint8Array(X * Y * Z).fill(255),
     E = 255;
   const box = (x0, x1, y0, y1, z0, z1, c) => {
@@ -703,7 +703,7 @@ function model(X, Y, Z, fn, res) {
             g[(z * Y + y) * X + x] = c;
   };
   fn({ X, Y, Z, box, paint, bev, ell, cyl, ring, cylX, cylY, ball, E });
-  return vmodel(g, X, Y, Z, 1 / (res || 32), null, UP && (res || 32) < 64);
+  return vmodel(g, X, Y, Z, 1 / (res || 32), null, !flat && UP && (res || 32) < 64);
 }
 const stripes = (a, b) => (x, y, z) => (((x + z) >> 1) & 1 ? a : b); // hazard paint
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side

@@ -226,7 +226,22 @@ function present() {
         const o = (by * BW + bx) * 3,
           o2 = Math.min(BH - 1, by + 1) * BW * 3 + bx * 3,
           s1 = bx < BW - 1 ? 3 : 0;
-        BNZ[by * BW + bx] = BLM[o] + BLM[o + 1] + BLM[o + 2] + BLM[o + s1] + BLM[o + s1 + 1] + BLM[o + s1 + 2] + BLM[o2] + BLM[o2 + 1] + BLM[o2 + 2] + BLM[o2 + s1] + BLM[o2 + s1 + 1] + BLM[o2 + s1 + 2] > 0.5 ? 1 : 0;
+        BNZ[by * BW + bx] =
+          BLM[o] +
+            BLM[o + 1] +
+            BLM[o + 2] +
+            BLM[o + s1] +
+            BLM[o + s1 + 1] +
+            BLM[o + s1 + 2] +
+            BLM[o2] +
+            BLM[o2 + 1] +
+            BLM[o2 + 2] +
+            BLM[o2 + s1] +
+            BLM[o2 + s1 + 1] +
+            BLM[o2 + s1 + 2] >
+          0.5
+            ? 1
+            : 0;
       }
   for (let y = 0; y < H; y++) {
     const byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),

@@ -36,6 +36,8 @@ const SHOTS = process.argv.includes("--shots");
     HOSTILE = false;
     goWalk(31.5, 12.5, -2.6);
     while (LAZY.length) LAZY.pop().faces;
+    renderWalk(); // builds the wall dressing in view
+    while (LAZY.length) LAZY.pop().faces;
     const t0 = performance.now();
     for (let i = 0; i < 20; i++) {
       updWalk(1 / 60);
@@ -45,6 +47,7 @@ const SHOTS = process.argv.includes("--shots");
     return (performance.now() - t0) / 20;
   });
   check("vigil renders", t > 0, { msPerFrame: +t.toFixed(1) });
+  check("walls and ceilings carry 3D dressing", (await ev(() => (CUR.dress || []).length)) > 50);
   await shot("vigil");
   // spacewalk: thrust, shoot a sentry, reach the lock
   await ev(() => {

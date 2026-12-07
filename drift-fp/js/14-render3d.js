@@ -267,13 +267,27 @@ function drawMeshes(ms) {
     const R = CAM.r,
       U = CAM.u,
       F = CAM.f,
-      a00 = dot(R, m.r), a01 = dot(R, m.u), a02 = dot(R, m.f),
-      a10 = dot(U, m.r), a11 = dot(U, m.u), a12 = dot(U, m.f),
-      a20 = dot(F, m.r), a21 = dot(F, m.u), a22 = dot(F, m.f),
-      t0 = dot(d, R), t1 = dot(d, U), t2 = dz,
-      l0 = dot(LDIR, m.r), l1 = dot(LDIR, m.u), l2 = dot(LDIR, m.f),
+      a00 = dot(R, m.r),
+      a01 = dot(R, m.u),
+      a02 = dot(R, m.f),
+      a10 = dot(U, m.r),
+      a11 = dot(U, m.u),
+      a12 = dot(U, m.f),
+      a20 = dot(F, m.r),
+      a21 = dot(F, m.u),
+      a22 = dot(F, m.f),
+      t0 = dot(d, R),
+      t1 = dot(d, U),
+      t2 = dz,
+      l0 = dot(LDIR, m.r),
+      l1 = dot(LDIR, m.u),
+      l2 = dot(LDIR, m.f),
       fogK = m.fog;
-    const cv = v => [a00 * v[0] + a01 * v[1] + a02 * v[2] + t0, a10 * v[0] + a11 * v[1] + a12 * v[2] + t1, a20 * v[0] + a21 * v[1] + a22 * v[2] + t2];
+    const cv = v => [
+      a00 * v[0] + a01 * v[1] + a02 * v[2] + t0,
+      a10 * v[0] + a11 * v[1] + a12 * v[2] + t1,
+      a20 * v[0] + a21 * v[1] + a22 * v[2] + t2,
+    ];
     for (const q of m.quads) {
       const n = q.n,
         v0 = q.v[0],

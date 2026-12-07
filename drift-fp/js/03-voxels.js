@@ -141,9 +141,9 @@ function greedy(g, X, Y, Z, smooth) {
       for (let v = 0; v < NV; v++)
         for (let u = 0; u < NU; u++) {
           let x, y, z;
-          if (ax === 0) (x = a), (y = u), (z = v);
-          else if (ax === 1) (x = u), (y = a), (z = v);
-          else (x = u), (y = v), (z = a);
+          if (ax === 0) ((x = a), (y = u), (z = v));
+          else if (ax === 1) ((x = u), (y = a), (z = v));
+          else ((x = u), (y = v), (z = a));
           const i = z * XY + y * X + x,
             c = g[i];
           if (c === 255 || occ[oi(x, y, z) + step]) continue;

@@ -1120,7 +1120,7 @@ const REF = new Uint16Array(W * H),
   REFA = new Uint8Array(W * H),
   WETM = new Float32Array(64 * 64); // how wet or polished the deck is, tiled every 32 cells
 for (let y = 0; y < 64; y++)
-  for (let x = 0; x < 64; x++) WETM[y * 64 + x] = 0.35 + 1.1 * Math.max(0, vnz(x / 2 * 0.9, y / 2 * 0.9, 77, 29) - 0.3);
+  for (let x = 0; x < 64; x++) WETM[y * 64 + x] = 0.35 + 1.1 * Math.max(0, vnz((x / 2) * 0.9, (y / 2) * 0.9, 77, 29) - 0.3);
 let GLOSS = 0;
 function floorReflect(x, rdx, rdy, CE) {
   const dw = ZB[x],
@@ -1436,7 +1436,8 @@ function renderWalk() {
         let c = U.c2[ti],
           li = (wx * LR) | 0,
           lj = (wy * LR) | 0;
-        let v = 0.75 + d * FK + DARK + U.s2[ti] * RELIEF - (li < 0 || lj < 0 || li >= lmw || lj >= lmh ? 0 : lmap[lj * lmw + li]) * 1.2;
+        let v =
+          0.75 + d * FK + DARK + U.s2[ti] * RELIEF - (li < 0 || lj < 0 || li >= lmw || lj >= lmh ? 0 : lmap[lj * lmw + li]) * 1.2;
         if (c >= 16) {
           c -= 16;
           v = v * 0.3;
@@ -1534,6 +1535,7 @@ function renderWalk() {
   {
     const far = CUR.ceil > 1 ? 42 : 1e9;
     for (const p of PROPS) if (!p.gone && Math.abs(p.x - CX) + Math.abs(p.y - CY) < far) drawVox(p.mm, p.x, p.y, p.fa);
+    if (!TALL) drawDressing();
   }
   if (S)
     for (const it of ITEMS) if (it.show(S.f)) drawVox(ITEM_M[it.id], it.x, it.y, it.fa, false, 0.01 + 0.015 * Math.sin(TIME * 3));

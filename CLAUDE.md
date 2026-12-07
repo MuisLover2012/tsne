@@ -19,6 +19,7 @@ The game is large. Never read whole files or the whole game. For each task:
 | 02-audio | `sfx`, `snd` |
 | 03-voxels | voxel models (`model`, `vmodel`, `up2`, `greedy`, level of detail), voxel people (`voxPerson`), `drawVox` |
 | 04-surfaces | textures (`mk`, `wall`, floors `FLT`, ceilings `CEILS`), props (`PROP_M`), lamps and lightmaps (`bakeLight`) |
+| 04b-dressing | 3D shapes on indoor walls, ceilings and floors: pipes, beams, ducts, pillars (`dressLevel`, `drawDressing`) |
 | 05-state | `newState`, NPC list |
 | 06-levels | levels and districts (`getLevel`, `genBay`, `genCore`, `genArm`, …) |
 | 07-buildings | building interiors |
