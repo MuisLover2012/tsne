@@ -525,40 +525,15 @@ const PLACES = Object.assign(
   },
   Object.fromEntries(STOPS.map(z => [z.id, { n: z.n, d: z.d }])),
 );
-const QUESTS = [
-  {
-    id: "tally",
-    n: "The Sealed Tally",
-    main: true,
-    giver: "The Courier Office of the Concord",
-    d: "You were flying the Sealed Tally, the outer ships' votes on the Turning, to the Council at the Concord, with Overseer Roe's Vigil as escort. In the Long Dark the Unchained cut your runner in half, took the vault, boarded the Vigil and left you for dead.",
-    start: f => f.pro >= 1,
-    steps: [
-      {
-        t: "Wake up. Find your sidearm and a vacuum suit before the air runs out.",
-        done: f => f.pro >= 2,
-        at: f =>
-          !f.proGun
-            ? { lvl: "wreck", x: 8, y: 1.9 }
-            : !f.proSuit
-              ? { lvl: "wreck", x: 10.2, y: 1.9 }
-              : { lvl: "wreck", x: 0.6, y: 3.5 },
-      },
-      { t: "Cross the dark to the Vigil and slip in through the maintenance lock under her stern.", done: f => f.pro >= 3 },
-      {
-        t: "Reach the Vigil's bridge and save Overseer Roe, then take the Red Tithe from the port airlock.",
-        done: f => f.pro >= 4,
-        at: f => (f.proRoe ? { lvl: "vigil", x: 28.5, y: 14.5 } : { lvl: "vigil", x: 42.6, y: 9.4 }),
-      },
-      { t: "Fly to the Concord and dock in the Loading Bay.", done: f => f.pro >= 5 },
-      { t: "Tell Commander Halvard of the Guard what happened.", done: f => f.pro >= 6 },
-    ],
-    out: () => "told",
-    ends: { told: "The Guard knows the Tally is gone. Somewhere past the Warren, Oda Vesk is selling the fleet's votes." },
-  },
-];
+// the quests: each one lives in its own file in content/quests and registers itself with addQuest
+const QUESTS = [],
+  QI = {};
+// add a quest to the game (called by the files in content/quests)
+function addQuest(q) {
+  QUESTS.push(q);
+  QI[q.id] = q;
+}
 const passes = () => ["hale", "bribe", "kett"].includes(S.f.ended);
-const QI = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // a quest's state: 'off' (not started), 'on' with its current step, or 'done' with an outcome
 function qState(q) {
   const f = S.f;
@@ -610,7 +585,7 @@ function qTick(dt) {
       qNote(`NEW QUEST · ${q.n}<br><small>${s.step.t}</small>`);
       snd("blip");
       if (!S.track || !QI[S.track] || qState(QI[S.track]).s !== "on") S.track = q.id;
-    } else qNote(`QUEST UPDATED · ${q.n}<br><small>${s.step.t}</small>`);
+    } else if (s.step) qNote(`QUEST UPDATED · ${q.n}<br><small>${s.step.t}</small>`);
   }
   QSEEN = now;
   const p = MODE !== "walk" || !P ? null : onSkiff() ? "skiff" : CUR.id === "spire" ? null : here().id,

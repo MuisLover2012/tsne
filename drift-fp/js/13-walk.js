@@ -692,19 +692,6 @@ function updWalk(dt) {
     } else if (cityInteract(t, tx, ty)) {
     } else setPrompt(null);
   }
-  {
-    const rg = region(P.x | 0, P.y | 0);
-    put(
-      "where",
-      CUR.kind === "deck"
-        ? ("THE LONG DARK · " + CUR.n + " · " + rg).toUpperCase()
-        : onSkiff()
-          ? "YOUR SKIFF · " + shipRoom(P.x) + " · " + (S.f.shipDocked ? "DOCKED" : "ADRIFT")
-          : CUR.kind === "inside"
-            ? ("THE CONCORD · " + CUR.n + (rg !== CUR.n && !rg.startsWith(CUR.B.name) ? " · " + rg : "")).toUpperCase()
-            : (CUR.kind === "arm" ? "THE CONCORD · " + CUR.n.toUpperCase() : "THE CONCORD") + " · " + rg.toUpperCase(),
-    );
-  }
 }
 function hitNpc(x, y) {
   for (const n of NPCS) if (Math.hypot(n.x - x, n.y - y) < 0.35) return true;

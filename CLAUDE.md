@@ -37,11 +37,17 @@ The game is large. Never read whole files or the whole game. For each task:
 | 16-inventory | inventory and the pause menu (`togglePause`) |
 | 17-spacewalk | EVA (`updEVA`, first person `renderEVAfp`, sentries) |
 | 18-prologue | the prologue mission, cinematics, wreck and Vigil levels |
-| 19-main | title backdrop, keyboard and mouse input, main loop (`frame`), maps, touch |
+| 19-main | title backdrop, keyboard and mouse input, main loop (`frame`), maps, touch, `start` (new game, test rooms) |
+| 20-save | save and load (`saveGame`, `loadGame`, autosave, Continue) |
+| `content/` | **data files**, loaded last: `places/*.js` (`addPlace`), `quests/*.js` (`addQuest`). Format in `content/README.md` |
 
 ## Rules that keep it manageable as it grows
-- **Content is data.** New items, quests, levels, props, enemies, dialogue and textures go into the existing tables
-  (`ITEMS`, `QUESTS`, `LEVELS`/`getLevel`, `PROP_M`, `WTEX`, …), not new special-case code.
+- **Content is data.** A new place or quest is one file in `drift-fp/content/` (see `content/README.md`), plus its
+  script tag in `index.html`. Items, props and textures go into the existing tables (`ITEMS`, `PROP_M`, `WTEX`, …).
+  Run `node drift-fp/tools/check-content.js` after any content change. Names and tone follow `drift-fp/WORLD.md`.
+- **One goal per session.** Finish, test, publish and commit one thing before starting the next.
+- **Test rooms** (title screen) are the place to try a system in isolation; add what a test needs to
+  `content/places/test-rooms.js`, not to the real game.
 - **A new system gets its own file**: `js/NN-name.js`, added to the script list in `index.html` and to the map above.
   Split a file once it passes ~2000 lines.
 - One clear name per function, with a one-line comment above it saying what it is for. No copy-pasted variants.
@@ -53,7 +59,7 @@ The game is large. Never read whole files or the whole game. For each task:
 
 ## Publishing and git
 - Artifact slug `f8b432f5-aa3b-411a-9417-0b865f232894`, read mode owner. Publish with `publish_files`, sending every
-  changed file with its path (`index.html`, `css/style.css`, `js/NN-name.js`). The files already there stay.
+  changed file with its path (`index.html`, `css/style.css`, `js/NN-name.js`, `content/places/name.js`). The files already there stay.
 - Develop and push on branch `claude/lucid-heisenberg-3a468g`. Before committing:
   `rm -rf drift-fp/shots drift-dash/shots drift-fp/*.png drift-dash/*.png drift-dash/pics/*.png`.
 - Theme: distant, slightly dystopian future; no Western-European or real-world styling. Write replies in simple English.

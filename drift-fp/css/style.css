@@ -62,15 +62,12 @@ body {
   display: none;
 }
 #hud {
-  top: 10px;
-  left: 10px;
+  bottom: 40px;
+  left: 18px;
   font-family: Silkscreen;
   font-size: 12px;
   color: #c8d4e0;
   line-height: 1.7;
-  background: #0b0c14a8;
-  padding: 4px 8px;
-  border-radius: 2px;
 }
 #hud:empty {
   display: none;
@@ -218,31 +215,6 @@ body.touch #mini {
   height: 96px;
   bottom: auto;
   top: 64px;
-}
-#where {
-  bottom: 10px;
-  left: 10px;
-  font-family: Silkscreen;
-  font-size: 11px;
-  color: #c8d4e0;
-  white-space: nowrap;
-  background: #0b0c14a8;
-  padding: 2px 8px;
-}
-#where:empty {
-  display: none;
-}
-#keys {
-  bottom: 10px;
-  right: 10px;
-  font-family: Silkscreen;
-  font-size: 10px;
-  color: #94b0c2;
-  text-align: right;
-  line-height: 1.6;
-  max-width: 58vw;
-  background: #0b0c1499;
-  padding: 3px 8px;
 }
 #hit {
   position: fixed;
@@ -458,8 +430,6 @@ body.lowhp #lowv {
 }
 body.film #hud,
 body.film #obj,
-body.film #where,
-body.film #keys,
 body.film #prompt,
 body.film #toast,
 body.film #ammo,
@@ -706,9 +676,6 @@ body.touch .thint {
 body.touch #touch {
   display: block;
 }
-body.touch #keys {
-  display: none;
-}
 #create {
   inset: 0;
   display: none;
@@ -908,8 +875,6 @@ body.touch .sw button {
 }
 body.creating #hud,
 body.creating #obj,
-body.creating #where,
-body.creating #keys,
 body.creating #prompt,
 body.creating #toast,
 body.creating #bark,
@@ -921,8 +886,6 @@ body.creating #touch {
 body.cine #ammo,
 body.cine #hud,
 body.cine #obj,
-body.cine #where,
-body.cine #keys,
 body.cine #prompt,
 body.cine #bark,
 body.cine #tag,
@@ -1266,24 +1229,6 @@ h2 {
 }
 
 /* pause menu and its button */
-#menuBtn {
-  top: 8px;
-  right: 8px;
-  pointer-events: auto;
-  font-family: Silkscreen;
-  font-size: 11px;
-  padding: 5px 9px;
-  background: #1a1c2ccc;
-  color: var(--s);
-  border: 1px solid #566c86;
-  cursor: pointer;
-  display: none;
-  z-index: 5;
-}
-#menuBtn:hover {
-  color: var(--y);
-  border-color: var(--y);
-}
 #pause {
   inset: 0;
   display: none;
@@ -1299,9 +1244,6 @@ h2 {
 }
 
 /* the new HUD: a small map top left with your status under it, a compass across the top */
-body.hasmini #hud {
-  top: calc(min(104px, 19vh) + 20px);
-}
 #comp {
   position: fixed;
   top: 6px;
@@ -1321,7 +1263,7 @@ body.hasmini #hud {
 }
 #hud .bt {
   display: inline-block;
-  width: 110px;
+  width: 180px;
   height: 7px;
   background: #1a1c2c;
   border: 1px solid #566c86;

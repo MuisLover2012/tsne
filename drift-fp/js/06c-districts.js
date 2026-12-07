@@ -959,22 +959,50 @@ function genSkiff() {
   };
 }
 // build a place the first time you go there: map, light and dust
+// places written as data: each file in content/places calls addPlace with its layout; getLevel builds it on first visit
+const PLACE_DEFS = {};
+function addPlace(def) {
+  PLACE_DEFS[def.id] = def;
+}
+// build a place from its data: rooms carved out of solid wall, special tiles, props, lamps, things you can use, enemies
+// (with facing, patrol route and extra fields), people, then extra fields copied onto the level as they are
+function buildPlace(def) {
+  const L = genDeck(def.id, def.w, def.h, def.rooms, k => {
+    for (const [ch, cells] of Object.entries(def.tiles || {})) for (const [x, y] of cells) k.map[y][x] = ch;
+    for (const [m, x, y, fa, o] of def.props || []) k.put(m, x, y, fa, o);
+    for (const l of def.lamps || []) k.lamps.push({ fl: 0, ...l });
+    for (const t of def.things || []) k.things.push(t);
+    for (const e of def.enemies || []) {
+      const f = mkFoe(e.x, e.y);
+      f.fa = e.fa || 0;
+      if (e.patrol) f.pat = e.patrol;
+      Object.assign(f, e.o || {});
+      k.enemies.push(f);
+    }
+    for (const n of def.people || []) k.npcs.push(n);
+  });
+  L.n = def.name;
+  L.def = { id: def.id, n: def.name, d: def.about || "" };
+  L.region = () => def.name;
+  if (def.stealth) L.stealth = 1;
+  if (def.spawn) L.spawn = def.spawn;
+  return Object.assign(L, def.extra || {});
+}
 function getLevel(id) {
   if (LEVELS[id]) return LEVELS[id];
-  const L =
-    id === "wreck"
-      ? genWreck()
-      : id === "vigil"
-        ? genVigil()
-        : id === "skiff"
-          ? genSkiff()
-          : id === "bay"
-            ? genBay()
-            : id === "core"
-              ? genCore()
-              : ARMS[id]
-                ? genArm(id)
-                : genInside(id);
+  const L = PLACE_DEFS[id]
+    ? buildPlace(PLACE_DEFS[id])
+    : id === "vigil"
+      ? genVigil()
+      : id === "skiff"
+        ? genSkiff()
+        : id === "bay"
+          ? genBay()
+          : id === "core"
+            ? genCore()
+            : ARMS[id]
+              ? genArm(id)
+              : genInside(id);
   const keep = { MW, MH, MAP, FLR, CFL, CCL, DOORS, PROPS, LAMPS, LMW, LMH, LMS, LMF, LM, DUST, NPCS, region };
   ({ MW, MH, MAP, PROPS, LAMPS } = L);
   DOORS = {};

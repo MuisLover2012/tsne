@@ -204,10 +204,6 @@ function togglePause(open = !PAUSEO) {
 function toMainMenu() {
   location.reload();
 }
-$("menuBtn").onclick = e => {
-  e.stopPropagation();
-  togglePause(true);
-};
 $("bResume").onclick = () => togglePause(false);
 $("bMain").onclick = () => toMainMenu();
 function toggleInv(open = !INVO, tab) {

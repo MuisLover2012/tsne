@@ -1,7 +1,7 @@
 # Code health check for drift-fp: unused functions, longest functions, copy-pasted 6-line blocks.
 # Run from drift-fp/:  python3 tools/audit.py
 import re,glob,collections
-src={f:open(f).read() for f in sorted(glob.glob('js/*.js'))}
+src={f:open(f).read() for f in sorted(glob.glob('js/*.js')+glob.glob('content/**/*.js',recursive=True))}
 allt='\n'.join(src.values())
 # functions defined
 defs=[]

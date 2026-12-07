@@ -590,14 +590,6 @@ function updEVA(dt) {
       el.innerHTML = t + '<i><b style="width:' + Math.round(m * 100) + '%"></b></i>';
     } else el.style.display = "none";
   }
-  put(
-    "where",
-    S.evaAt === "pro"
-      ? "SPACEWALK · THE LONG DARK"
-      : S.evaAt === "yard"
-        ? "SPACEWALK · THE BREAKERS"
-        : "SPACEWALK · HULL OF THE QUIET VOTE",
-  );
 }
 function enterVigil() {
   boom(VIGIL_HATCH(), 12, [4, 12, 3]);

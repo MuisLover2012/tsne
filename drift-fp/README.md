@@ -23,6 +23,9 @@ Open `index.html`: it loads the stylesheet and the scripts below, in order, with
   - `15-flight.js` (flying, space combat, the Breakers), `16-inventory.js` (and the pause menu), `17-spacewalk.js`,
     `18-prologue.js`.
   - `19-main.js`: the title backdrop, input, the main loop, maps and touch controls.
+  - `20-save.js`: saving, loading, autosave and Continue.
+- `content/`: places and quests as data files, loaded after the engine. `WORLD.md`: the world bible.
+- `tools/`: `smoke.js` (quick test), `check-content.js` (checks content files), `audit.py` (unused and repeated code).
 
 ## What it shows
 - **Title screen:** a slow orbit around the Concord, the fleet's hub ship: two great ring-tubes of city crossing at
@@ -338,17 +341,32 @@ In a spacewalk, looking up or down stops just short of straight up or down, rela
 self-righting can never flip you over.
 
 ## The HUD
-- **Top left:** a small round minimap that turns with you, showing guards who have noticed you (yellow, red once seen).
-  Your status sits under it: a **health bar** instead of squares, med patches and credits.
-- **Top of the screen:** a compass, a thin white line over the half of the world in front of you, with the cardinal
-  points. Your tracked goal is a gold diamond with its distance (an arrow at the end when it's behind you). Guards who
-  have noticed you are triangles. Under it are the objective and the stealth meter.
-- Flying shows a shield bar, and a spacewalk shows the health bar.
+The screen is kept clear:
+- **Top:** a compass, a thin white line over the half of the world in front of you. Your tracked goal is a gold
+  diamond with its distance (an arrow at the end when it is behind you); guards who have noticed you are triangles.
+  The objective shows under it for 8 seconds when it changes, and the stealth meter appears when someone is watching.
+- **Top left:** a small round minimap that turns with you.
+- **Bottom left:** the health bar (a shield bar when flying, health and air on a spacewalk).
+- **Bottom right:** shots left in your gun.
+- Med patches and credits are in the inventory (Tab). The controls list is on the title screen under Controls.
+
+## Saving
+The game saves itself a moment after you arrive somewhere new, on foot. You can also save from the pause menu
+(**Save**, or X on a pad). **Continue** on the title screen loads the last save. A save keeps you, your gear, quests
+and where you stand, but not what changed inside a place (a guard you dropped is back).
 
 ## Pause and main menu
-**P** or **Esc** (or the **MENU** button in the top right) pauses the game, with **Resume** and **Main menu**. The
-main menu starts over from the title screen, since there are no saves yet. On a pad, press View in the inventory to
-pause; then A resumes and Y goes to the main menu.
+**P** or **Esc** pauses the game, with **Resume**, **Save** and **Main menu**. On a pad, press View in the inventory
+to pause; then A resumes and Y goes to the main menu.
+
+## Test rooms
+**Test rooms** on the title screen skips the story and puts you, armed, in two bare rooms: an empty one, and one
+past a door with a single unaware guard on patrol. Use the console in the first room (or go down) to reset
+everything. It never saves. This is the place to try a system on its own.
+
+## Content files
+Places and quests are data files in `content/` (see `content/README.md`), checked by
+`node tools/check-content.js`. Names and tone follow `WORLD.md`, the world bible.
 
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The

@@ -12,6 +12,7 @@ function freeMouse() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function objective() {
+  if (CUR && CUR.objective != null) return CUR.objective; // a place can set its own (the test rooms set none)
   const q = S.track && QI[S.track],
     s = q && qState(q);
   if (q && !q.main && s.s === "on" && !(MODE === "walk" && onSkiff() && !S.f.shipDocked))
@@ -144,33 +145,25 @@ function drawCompass() {
   g.fillStyle = "#f4f4f4";
   g.fillRect(mid - 0.5, 3, 1, 4); // where you face
 }
+let OBJ_LAST = null,
+  OBJ_T = 0;
 function updHud() {
   cyHud();
   stealthHud();
+  // the corner shows only what you need in a fight: health (shield in the cockpit, and air on a spacewalk)
   let h = "";
-  if (MODE === "walk")
-    h = `${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>${hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3)))}<br>MED ${S.meds || 0} <small>(G)</small>${P && P.heal > 0 ? " · INJECTING" : P && P.hot > 0 ? " · HEALING" : ""} · ${S.cr} CR${S.tea > 0 ? " · STIM TEA " + Math.ceil(S.tea) + "S" : ""}${S.f.logs ? " · LOG COPIED" : ""}${S.f.core ? " · BALLOT CORE" : ""}`;
-  else if (MODE === "fly") h = `${hpBar(S.shield, 10, S.shield <= 3, "SHIELD")}<br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
-  else if (MODE === "eva")
-    h = `${hpBar(S.hp, S.maxHp, S.hp <= 2)}<br>O2 <b class="${S.o2 < 30 ? "lo" : ""}">${Math.ceil(S.o2)}S</b> · DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S${SUIT.boost ? " · BOOST" : ""}${S.armed || S.f.proGun ? "<br>CELLS <b>" + S.mag + " / " + S.res + "</b>" : ""}`;
-  if (MODE === "walk") h += lifeHud();
+  if (MODE === "walk") h = hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) + lifeHud();
+  else if (MODE === "fly") h = hpBar(S.shield, 10, S.shield <= 3, "SHIELD");
+  else if (MODE === "eva") h = hpBar(S.hp, S.maxHp, S.hp <= 2) + "<br>" + hpBar(Math.ceil(S.o2), S.o2max || 90, S.o2 < 30, "AIR");
   put("hud", h, 1);
-  put("obj", objective());
-  put(
-    "keys",
-    padOn()
-      ? MODE === "walk"
-        ? "LS move · RS look · RT fire · LT aim · X reload · B crouch · RB dodge · LB med patch · LS click sprint<br>A interact · Y strike / takedown (hold: draw/holster) · D-pad up map · View third person · Menu inventory"
-        : MODE === "fly"
-          ? "LS thrust/brake/slide · RS steer · RT or A fire (guns track the lock) · LT boost · LB next target · RB dodge · X dock/spacewalk · Y view · B stand up"
-          : "LS move · RS look · RB up · LB down · LT boost · RT fire · Y strike · A interact"
-      : MODE === "walk"
-        ? "WASD move · mouse look · click fire · right-click aim · R reload · shift sprint · G med patch · Q or middle-click strike / takedown<br>C crouch (slide while sprinting) · double-tap A/D/S or Alt dodge · H holster · E interact · V third person · I inventory · [ ] brightness"
-        : MODE === "fly"
-          ? "mouse steer · W thrust · S brake · A/D slide (double-tap: dodge) · click fire (guns track the lock) · T next target · Q/E roll · E act · V view · F stand up"
-          : "mouse look · WASD thrust · space/C up/down · shift boost · alt burst · click fire · Q strike · E act · V view",
-    1,
-  );
+  // the objective shows for a while when it changes, then gets out of the way (the compass keeps pointing at it)
+  const ob = objective() || "";
+  if (ob !== OBJ_LAST) {
+    OBJ_LAST = ob;
+    OBJ_T = 8;
+  }
+  OBJ_T -= FDT;
+  put("obj", OBJ_T > 0 ? ob : "");
 }
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
@@ -332,6 +325,7 @@ function pollPad(dt) {
   if (mode === "pause") {
     if (pressed(0) || pressed(1) || pressed(9)) togglePause(false);
     if (pressed(3)) toMainMenu();
+    if (pressed(2) && saveGame(false)) togglePause(false);
     return;
   }
   if (mode === "end") {

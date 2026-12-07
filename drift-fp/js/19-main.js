@@ -148,7 +148,7 @@ function renderColony(dt) {
   }
 }
 function titleMenu() {
-  return [...document.querySelectorAll("#tmenu .tm")];
+  return [...document.querySelectorAll("#tmenu .tm")].filter(b => b.style.display !== "none");
 }
 function titleSel(i) {
   const b = titleMenu();
@@ -350,6 +350,15 @@ function start(mode) {
   if (mode === "fly") {
     goFly("station");
   }
+  // the test rooms: an empty start with a suppressed pistol, for trying systems out
+  if (mode === "test") {
+    S.armed = true;
+    S.f.proGun = 1;
+    S.supp = 1;
+    buildPlayer();
+    resetTestRooms();
+    toast("The test rooms. The console behind you resets everything.", 3);
+  }
   if (mode === "eva") {
     S.f.job = 1;
     S.f.raiders = 1;
@@ -395,6 +404,7 @@ $("cRand").onclick = () => {
 }
 $("bFly").onclick = () => start("fly");
 $("bEva").onclick = () => start("eva");
+$("bTest").onclick = () => start("test");
 $("bQuick").onclick = () =>
   startZoom(() => {
     openCreator();
@@ -741,8 +751,8 @@ function frame(t) {
   document.body.classList.toggle("aiming", MODE === "walk" && !TPV && P.ads > 0.5); // keep the interact prompt off the gun while aiming
   {
     const at =
-      MODE === "walk" && S && S.armed
-        ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}</small>`
+      (MODE === "walk" && S && S.armed) || (MODE === "eva" && S && (S.armed || (S.evaAt === "pro" && S.f.proGun)))
+        ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${MODE === "walk" && P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}</small>`
         : "";
     put("ammo", at, 1);
   }
@@ -753,7 +763,6 @@ function frame(t) {
   const h = $("hit");
   if (+h.style.opacity > 0) h.style.opacity = Math.max(0, +h.style.opacity - dt * 1.5);
   const live = !DLG && !INVO && !MAPO && !PAUSEO && $("end").style.display !== "flex";
-  $("menuBtn").style.display = MODE === "title" || MODE === "create" || PAUSEO ? "none" : "block";
   if (MODE === "title") renderColony(dt);
   else if (MODE === "create") renderWalk();
   else {
@@ -768,6 +777,7 @@ function frame(t) {
   placeBubble();
   if (MODE !== "title" && MODE !== "create") {
     updHud();
+    autoSaveTick(dt);
     qTick(dt);
     lifeTick(dt);
   }

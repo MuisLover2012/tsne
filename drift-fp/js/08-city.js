@@ -40,10 +40,6 @@ function factionItems() {
   });
 }
 // the ship's day: one real second is one minute; the ceiling lights dim from seven in the evening to seven in the morning
-const clockStr = () => {
-  const m = Math.floor(S.clock) % 1440;
-  return String((m / 60) | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-};
 function nightAmt() {
   const h = (S.clock / 60) % 24;
   return h < 5 || h >= 21 ? 1 : h < 7 ? (7 - h) / 2 : h >= 19 ? (h - 19) / 2 : 0;
@@ -1587,11 +1583,7 @@ function skillTick(dt) {
 }
 const hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(Math.floor(m) % 60).padStart(2, "0");
 function lifeHud() {
-  let h =
-    "<br>" +
-    clockStr() +
-    (isNight() ? " · NIGHT" : " · DAY") +
-    (burnOn() ? ' · <span style="color:#ef7d57">THE BURN</span>' : "");
+  let h = burnOn() ? '<br><span style="color:#ef7d57">THE BURN</span>' : "";
   if (CUR.arena) {
     const id = Math.floor(S.clock / 60),
       min = Math.floor(S.clock - id * 60);

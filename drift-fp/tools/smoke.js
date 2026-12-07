@@ -28,6 +28,15 @@ const SHOTS = process.argv.includes("--shots");
   await pg.keyboard.press("Enter");
   await pg.waitForTimeout(1500);
   check("prologue starts in the wreck", (await ev(() => [MODE, CUR.id].join())) === "walk,wreck");
+  check("content files loaded", await ev(() => !!(PLACE_DEFS.wreck && QI.tally && PLACE_DEFS.testrooms)));
+  check(
+    "save round-trip",
+    await ev(() => {
+      if (!saveGame(true)) return false;
+      const d = readSave();
+      return d && d.lvl === "wreck" && Math.abs(d.x - P.x) < 0.01;
+    }),
+  );
   // walking: the Vigil, a render and a frame of updates, timing included
   const t = await ev(() => {
     S.f.pro = 3;
@@ -62,7 +71,10 @@ const SHOTS = process.argv.includes("--shots");
       return one && stealthStat() >= 1;
     }),
   );
-  check("compass and health bar show", await ev(() => $("comp").style.display === "block" && !!document.querySelector("#hud .bt")));
+  check(
+    "compass and health bar show",
+    await ev(() => $("comp").style.display === "block" && !!document.querySelector("#hud .bt")),
+  );
   // spacewalk: thrust, shoot a sentry, reach the lock
   await ev(() => {
     S.f.proGun = S.f.proSuit = 1;
@@ -104,6 +116,13 @@ const SHOTS = process.argv.includes("--shots");
   await pg.waitForTimeout(200);
   check("pause opens", await ev(() => PAUSEO));
   await pg.keyboard.press("KeyP");
+  // test rooms: one guard, unaware, and no saving
+  await ev(() => start("test"));
+  await pg.waitForTimeout(300);
+  check(
+    "test rooms start",
+    await ev(() => CUR.id === "testrooms" && ENEMIES.length === 1 && !HOSTILE && S.armed && saveGame(true) === false),
+  );
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();

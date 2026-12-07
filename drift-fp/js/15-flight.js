@@ -359,20 +359,6 @@ function updFly(dt) {
       6,
     );
   }
-  put(
-    "where",
-    nearHollows(CAM.p) && S.f.pro >= 1 && S.f.pro < 6
-      ? "THE LONG DARK"
-      : nearHollows(CAM.p)
-        ? "THE HOLLOWS · DEAD HULLS"
-        : dC < 400 && S.f.job
-          ? "NEAR THE COURIER QUIET VOTE"
-          : nearYard(CAM.p)
-            ? "THE BREAKERS · SHIP GRAVEYARD"
-            : len(CAM.p) < 1800
-              ? "THE CONCORD · APPROACH"
-              : "OPEN VOID · FLEET HEADING 0-1-1",
-  );
 }
 function marker(wp, col, label, brk, tid) {
   const c = camSpace(wp);
@@ -1334,9 +1320,6 @@ function shipThing() {
     }
   }
   return best;
-}
-function shipRoom(x) {
-  return x < 4.5 ? "ENGINE ROOM" : x < 12 ? "CABIN" : "COCKPIT";
 }
 function standUp() {
   if (S.f.pro === 4) return toast("No time. The Concord has to hear this.", 2);
