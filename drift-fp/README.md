@@ -176,7 +176,8 @@ open `index.html`.
   - *On foot:* left stick to move (analog speed), right stick to look, RT to fire, LT to aim down the sights, X to reload,
     B to crouch (slides while sprinting), RB or LB to dodge, left-stick click to sprint, A to interact, Y to draw or
     holster, View for third person.
-  - *Flight:* left stick to steer, RT to thrust, LT to brake, A to fire, LB/RB to roll, left-stick click to boost,
+  - *Flight:* left stick is the throttle (push up to thrust, pull down to brake and then reverse, sideways to slide),
+    right stick to steer (turning eases in and out), RT or A to fire, LT to boost, LB/RB to roll,
     X to dock or spacewalk, Y or View to switch between chase and cockpit views.
   - *Spacewalk:* left stick to move, right stick to look, RB/RT to go up, LB/LT to go down, A to interact.
 On a phone held sideways: drag the left thumb as a stick to walk (in the cockpit it steers; hold THRUST or BRAKE),
@@ -186,7 +187,7 @@ drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOW
 - **On foot:** WASD to move, mouse to look, click or Space to fire (draws the gun if it's away), right mouse to aim, R to reload,
   Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact, V for third person.
   On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
-- **Flight:** W to thrust, S to brake, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
+- **Flight:** W to thrust, S to brake and then reverse, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
 
 The title screen also lets you jump straight to the cockpit or the spacewalk.
