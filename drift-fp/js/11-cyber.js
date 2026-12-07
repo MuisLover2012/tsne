@@ -1611,7 +1611,7 @@ function renderCreatorUI() {
       : CTAB === 3
         ? CFOC
           ? skillInfo(CFOC)
-          : "Four specialist trees. Each skill needs the one before it. You get a new point every morning: spend it in your journal (J, SKILLS)."
+          : "Five specialist trees. Each skill needs the one before it. You get a new point every morning: spend it in your journal (J, SKILLS)."
         : CTAB === 4
           ? (() => {
               const id = Object.values(S.cy || {})[0];

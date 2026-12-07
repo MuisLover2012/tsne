@@ -273,9 +273,16 @@ Open `index.html`: it loads the stylesheet and the scripts below, in order, with
     hasn't seen you, is staggered, or is hurt enough for your level (more skill points, more reach) is taken down by
     the strike. A red skull over a head and **Q · TAKEDOWN** on screen show who can be finished. Hold **Y** on a pad to
     draw or holster; **H** does it on the keyboard.
-  - *Stealth:* some places (like the Vigil) start quiet. Enemies patrol and look in a cone in front of them. Crouch
-    and stay in the dark to be seen later. A **?** over a head means they suspect you and will come and look; a **!**
-    means you are spotted and the fight starts. Running and gunshots make noise. Bodies that are found raise the alarm.
+  - *Stealth:* some places (like the Vigil) start quiet. Enemies patrol and look in a cone in front of them. Each guard
+    has a **detection meter**, a small bar over his head that fills yellow, then red, while he makes you out. The meter
+    under the objective shows the guard closest to seeing you. Crouch and stay in the dark to fill it slower.
+  - *Stealth stat (1 to 10):* how fast meters fill and how far guards see you. It comes from your home (Ark Meridian
+    +1, Lantern Reach +1, Unregistered +2), the new **SHADOW** skill tree (Soft Step, Low Profile, One With the Dark,
+    Clean Kill) and the dampers implant. It is shown under the meter.
+  - *One guard at a time:* a full meter means that one guard has seen you. He opens fire and calls it in, with a red bar
+    over his head counting down. Drop him before the call goes through and the rest of the deck never knows. Lose him
+    for a while and he goes back to hunting for you. His gunfire draws the guards nearby, and those who see you or hear
+    the shots up close join in. Once the call goes through, the whole deck is on alert.
   - *Suppressor:* your pistol comes with one fitted (the wreck's weapons locker; the skiff's armoury locker has one too).
     A suppressed shot is a soft cough heard only a few steps away, with a small flash, and body shots hit a little
     softer. Take it off or put it back on in your pack (I).
@@ -326,6 +333,14 @@ and a fine moving film grain that leaves pure black alone (`MOOD = 0` turns it o
 
 In a spacewalk, looking up or down stops just short of straight up or down, relative to the nearest big hull, so the suit's
 self-righting can never flip you over.
+
+## The HUD
+- **Top left:** a small round minimap that turns with you, showing guards who have noticed you (yellow, red once seen).
+  Your status sits under it: a **health bar** instead of squares, med patches and credits.
+- **Top of the screen:** a compass, a thin white line over the half of the world in front of you, with the cardinal
+  points. Your tracked goal is a gold diamond with its distance (an arrow at the end when it's behind you). Guards who
+  have noticed you are triangles. Under it are the objective and the stealth meter.
+- Flying shows a shield bar, and a spacewalk shows the health bar.
 
 ## Pause and main menu
 **P** or **Esc** (or the **MENU** button in the top right) pauses the game, with **Resume** and **Main menu**. The

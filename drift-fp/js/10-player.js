@@ -16,7 +16,8 @@ const HOMES = {
     n: "Ark Meridian",
     ship: "Ark Meridian, the garden ark",
     d: "Raised among grow-light trays on the ark that feeds the fleet. Quiet hands, a full stomach, a long memory.",
-    bon: "Ark Meridian +2 · 2 med patches",
+    bon: "Ark Meridian +2 · 2 med patches · +1 stealth",
+    stl: 1,
     go: () => {
       addRep("ark", 2);
       S.meds += 1;
@@ -37,7 +38,8 @@ const HOMES = {
     n: "Lantern Reach",
     ship: "The Lantern Reach",
     d: "Night-ships strung with neon, where the Syndicate sells what the Council won't. You learned to lie before you learned to read.",
-    bon: "Syndicate +2 · Guard -1 · a forged ID",
+    bon: "Syndicate +2 · Guard -1 · a forged ID · +1 stealth",
+    stl: 1,
     go: () => {
       addRep("syndicate", 2);
       addRep("guard", -1);
@@ -58,7 +60,8 @@ const HOMES = {
     n: "Unregistered",
     ship: "The wreck fields",
     d: "Born on a hulk that no register lists. No vote, no ration card, no seat. Everything you have, you took or made.",
-    bon: "The Unvoted +2 · Council -1 · +2 skill points · 30 cr less",
+    bon: "The Unvoted +2 · Council -1 · +2 skill points · 30 cr less · +2 stealth",
+    stl: 2,
     go: () => {
       addRep("unvoted", 2);
       addRep("council", -1);
@@ -80,7 +83,7 @@ const HOMES = {
   },
 };
 const ORIGINS = HOMES;
-// four specialist trees; each skill needs the one before it. Points: 4 to start (more from some homes), and one each new day
+// five specialist trees; each skill needs the one before it. Points: 4 to start (more from some homes), and one each new day
 const SKTREES = [
   {
     id: "gun",
@@ -113,6 +116,17 @@ const SKTREES = [
       { id: "f2", n: "Haggler", c: 1, d: "Dealers pay a quarter more for what you sell." },
       { id: "f3", n: "Well Connected", c: 2, d: "+1 reputation with every faction." },
       { id: "f4", n: "Fence's Friend", c: 2, d: "Hot goods sell for half again as much." },
+    ],
+  },
+  {
+    id: "shd",
+    n: "SHADOW",
+    c: "#94b0c2",
+    k: [
+      { id: "h1", n: "Soft Step", c: 1, d: "+1 stealth. Your running is heard at half the distance." },
+      { id: "h2", n: "Low Profile", c: 1, d: "+1 stealth." },
+      { id: "h3", n: "One With the Dark", c: 2, d: "+2 stealth." },
+      { id: "h4", n: "Clean Kill", c: 2, d: "+2 stealth. Nobody nearby hears your silent takedowns." },
     ],
   },
   {

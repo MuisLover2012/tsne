@@ -40,16 +40,119 @@ function mainObjective() {
     return "The " + z.n + " is empty deck, not yet built. The Spine Line takes you back to the Core and the bay.";
   return "Explore the Loading Bay and the Core. The Spine Line runs out to the two arms, still empty deck.";
 }
+// a health (or shield) bar: a long bar that drains, red when low, with the number beside it
+function hpBar(v, max, low, label = "HEALTH") {
+  const k = clamp(v / Math.max(1, max), 0, 1);
+  return `<span class="bar${low ? " lo" : ""}"><span class="bl">${label}</span><span class="bt"><i style="width:${(k * 100).toFixed(1)}%"></i></span><b>${Math.max(0, v)}/${max}</b></span>`;
+}
+// the compass along the top of the screen: a thin white line covering the half of the world in front of you, with the
+// cardinal points, your tracked goal (and its distance), and anyone who has noticed you
+const COMPC = { w: 480, h: 30 };
+function drawCompass() {
+  const c = $("comp"),
+    show = MODE === "walk" && P && !DLG && DT < 0.3;
+  c.style.display = show ? "block" : "none";
+  if (!show) return;
+  const g = c.getContext("2d"),
+    { w, h } = COMPC,
+    span = Math.PI * 0.9, // radians shown across the full width
+    mid = w / 2,
+    toX = a => {
+      let da = a - P.a;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      return Math.abs(da) > span / 2 ? null : mid + (da / span) * w;
+    },
+    fade = x => 1 - Math.pow(Math.abs(x - mid) / mid, 3);
+  g.clearRect(0, 0, w, h);
+  // the line, brightest in the middle
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, "rgba(244,244,244,0)");
+  gr.addColorStop(0.5, "rgba(244,244,244,0.9)");
+  gr.addColorStop(1, "rgba(244,244,244,0)");
+  g.fillStyle = gr;
+  g.fillRect(0, 12, w, 1.5);
+  g.font = "10px Silkscreen";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  for (let i = 0; i < 24; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 12,
+      x = toX(a);
+    if (x == null) continue;
+    g.globalAlpha = fade(x);
+    g.fillStyle = "#f4f4f4";
+    if (i % 6 === 0) {
+      g.fillStyle = "#0b0c14";
+      g.fillRect(x - 6, 6, 12, 13);
+      g.fillStyle = "#f4f4f4";
+      g.fillText("NESW"[i / 6], x, 13);
+    } else g.fillRect(x - 0.5, i % 3 === 0 ? 8 : 10, 1, i % 3 === 0 ? 9 : 5);
+  }
+  const mark = (x, y, col, shape, size = 4) => {
+    g.globalAlpha = Math.max(0.35, fade(x));
+    g.fillStyle = col;
+    g.strokeStyle = "#0b0c14";
+    g.lineWidth = 2;
+    g.beginPath();
+    if (shape === "dia") {
+      g.moveTo(x, y - size);
+      g.lineTo(x + size, y);
+      g.lineTo(x, y + size);
+      g.lineTo(x - size, y);
+    } else if (shape === "tri") {
+      g.moveTo(x - size, y - size);
+      g.lineTo(x + size, y - size);
+      g.lineTo(x, y + size);
+    } else g.arc(x, y, size * 0.7, 0, 7);
+    g.closePath();
+    g.stroke();
+    g.fill();
+  };
+  // anyone who has noticed you: yellow while unsure, red once they've seen you or the alarm is up
+  if (CUR && CUR.stealth)
+    for (const e of ENEMIES) {
+      if (e.dead) continue;
+      const hot = HOSTILE || e.aggro,
+        s = e.sus || 0;
+      if (!hot && s < 0.03) continue;
+      const d = Math.hypot(e.x - P.x, e.y - P.y);
+      if (HOSTILE && d > 14) continue;
+      const x = toX(Math.atan2(e.y - P.y, e.x - P.x));
+      if (x != null) mark(x, 13, hot || s > 0.6 ? "#ef7d57" : "#ffcd75", "tri", 3.5);
+    }
+  // the tracked goal: a gold diamond, its distance beneath
+  const q = S.track && QI[S.track],
+    st = q && qState(q),
+    tg = st && st.s === "on" ? qTarget(st.step.at) : null;
+  if (tg) {
+    const dx = tg[0] - P.x,
+      dy = tg[1] - P.y,
+      dd = Math.hypot(dx, dy);
+    let x = toX(Math.atan2(dy, dx));
+    const off = x == null;
+    if (off) {
+      let da = Math.atan2(dy, dx) - P.a;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      x = da > 0 ? w - 8 : 8;
+    }
+    mark(x, 13, "#ffcd75", "dia", 5);
+    g.globalAlpha = 1;
+    g.fillStyle = "#ffcd75";
+    g.font = "9px Silkscreen";
+    g.fillText(off ? (x > mid ? "▶" : "◀") : dd < 1.5 ? "HERE" : Math.round(dd) + " M", clamp(x, 18, w - 18), 25);
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = "#f4f4f4";
+  g.fillRect(mid - 0.5, 3, 1, 4); // where you face
+}
 function updHud() {
   cyHud();
   stealthHud();
   let h = "";
   if (MODE === "walk")
-    h = `${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>HEALTH <b class="${S.hp <= Math.max(1, Math.floor(S.maxHp / 3)) ? "lo" : ""}">${"■".repeat(Math.max(0, S.hp))}${"□".repeat(Math.max(0, S.maxHp - S.hp))}</b> · MED ${S.meds || 0} <small>(G)</small>${P && P.heal > 0 ? " · INJECTING" : P && P.hot > 0 ? " · HEALING" : ""}<br>${S.cr} CR${S.tea > 0 ? " · STIM TEA " + Math.ceil(S.tea) + "S" : ""}${S.f.logs ? " · LOG COPIED" : ""}${S.f.core ? " · BALLOT CORE" : ""}`;
-  else if (MODE === "fly")
-    h = `SHIELD <b>${"■".repeat(Math.max(0, S.shield))}${"□".repeat(Math.max(0, 10 - S.shield))}</b><br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
+    h = `${S.name.toUpperCase()} · ${ORIGINS[S.origin].n.toUpperCase()}<br>${hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3)))}<br>MED ${S.meds || 0} <small>(G)</small>${P && P.heal > 0 ? " · INJECTING" : P && P.hot > 0 ? " · HEALING" : ""} · ${S.cr} CR${S.tea > 0 ? " · STIM TEA " + Math.ceil(S.tea) + "S" : ""}${S.f.logs ? " · LOG COPIED" : ""}${S.f.core ? " · BALLOT CORE" : ""}`;
+  else if (MODE === "fly") h = `${hpBar(S.shield, 10, S.shield <= 3, "SHIELD")}<br>SPEED <b>${Math.round(len(SHIP.v))}</b> M/S`;
   else if (MODE === "eva")
-    h = `HEALTH <b class="${S.hp <= 2 ? "lo" : ""}">${"■".repeat(Math.max(0, S.hp))}${"□".repeat(Math.max(0, S.maxHp - S.hp))}</b><br>O2 <b class="${S.o2 < 30 ? "lo" : ""}">${Math.ceil(S.o2)}S</b> · DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S${SUIT.boost ? " · BOOST" : ""}${S.armed || S.f.proGun ? "<br>CELLS <b>" + S.mag + " / " + S.res + "</b>" : ""}`;
+    h = `${hpBar(S.hp, S.maxHp, S.hp <= 2)}<br>O2 <b class="${S.o2 < 30 ? "lo" : ""}">${Math.ceil(S.o2)}S</b> · DRIFT <b>${len(SUIT.v).toFixed(1)}</b> M/S${SUIT.boost ? " · BOOST" : ""}${S.armed || S.f.proGun ? "<br>CELLS <b>" + S.mag + " / " + S.res + "</b>" : ""}`;
   if (MODE === "walk") h += lifeHud();
   put("hud", h, 1);
   put("obj", objective());

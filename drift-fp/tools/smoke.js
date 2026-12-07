@@ -50,6 +50,19 @@ const SHOTS = process.argv.includes("--shots");
   check("walls carry sparse 3D dressing", (await ev(() => (CUR.dress || []).length)) > 10);
   check("textures have height maps", await ev(() => !!(WTEX.H.h && FLT[0][0].h)));
   await shot("vigil");
+  // stealth: one guard seeing you only puts that guard on you; the compass and the health bar are up
+  check(
+    "one guard spotting you is not the whole deck",
+    await ev(() => {
+      const e = ENEMIES.find(o => !o.dead);
+      spotted(e);
+      const one = e.aggro && !HOSTILE && ENEMIES.filter(o => o.aggro).length === 1;
+      e.aggro = false;
+      e.sus = 0;
+      return one && stealthStat() >= 1;
+    }),
+  );
+  check("compass and health bar show", await ev(() => $("comp").style.display === "block" && !!document.querySelector("#hud .bt")));
   // spacewalk: thrust, shoot a sentry, reach the lock
   await ev(() => {
     S.f.proGun = S.f.proSuit = 1;

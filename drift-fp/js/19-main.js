@@ -507,8 +507,9 @@ function jobHere() {
 }
 function drawMini() {
   const c = $("mini"),
-    show = MODE === "walk" && CUR && CUR.MAP && !CUR.nomap && !onSkiff() && !MAPO;
+    show = MODE === "walk" && CUR && CUR.MAP && !onSkiff() && !MAPO;
   c.style.display = show ? "block" : "none";
+  document.body.classList.toggle("hasmini", show);
   if (!show) return;
   const g = c.getContext("2d"),
     R = 68,
@@ -539,6 +540,13 @@ function drawMini() {
     if (/Guard|Marshal/.test(n.name || "") && Math.hypot(n.x - P.x, n.y - P.y) < 26) {
       g.fillStyle = "#ff4060";
       g.fillRect(n.x - 0.35, n.y - 0.35, 0.7, 0.7);
+    }
+  // guards who have noticed you: yellow while unsure, red once they've seen you
+  if (CUR.stealth)
+    for (const e of ENEMIES) {
+      if (e.dead || (!HOSTILE && !e.aggro && (e.sus || 0) < 0.03)) continue;
+      g.fillStyle = HOSTILE || e.aggro || e.sus > 0.6 ? "#ef7d57" : "#ffcd75";
+      g.fillRect(e.x - 0.4, e.y - 0.4, 0.8, 0.8);
     }
   const j = jobHere();
   g.restore();
@@ -762,8 +770,9 @@ function frame(t) {
     updHud();
     qTick(dt);
     lifeTick(dt);
-    placeMarker();
+    $("qmark").style.display = "none"; // the compass shows the goal now
   } else $("qmark").style.display = "none";
+  drawCompass();
   spinStation();
   drawMini();
   present();

@@ -8,7 +8,7 @@ function skillItems() {
     {
       n: "Skill points",
       q: spFree() + " free of " + spTotal(),
-      d: "Four specialist trees. Each skill needs the one before it in its tree. You get a new point every morning.",
+      d: "Five specialist trees. Each skill needs the one before it in its tree. You get a new point every morning.",
     },
   ];
   for (const T of SKTREES)

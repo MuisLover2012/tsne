@@ -91,8 +91,9 @@ function drawEnemy(e) {
       dl = Math.hypot(dx, dy) || 1;
     return drawVox(EV.idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
   }
-  const aim = HOSTILE && e.st === "fight" && e.lost < 1,
-    cr = HOSTILE && e.st === "cover" && !e.mv;
+  const war = HOSTILE || e.aggro,
+    aim = war && e.st === "fight" && e.lost < 1,
+    cr = war && e.st === "cover" && !e.mv;
   e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
   const bp = bodyPose(EV, e.ph, e.mv, aim, e.crk);
@@ -224,8 +225,52 @@ function fireBolt(e, d, CH) {
   sfx("egun", clamp(1.25 - d / 12, 0.25, 1));
 }
 // stealth: on some decks the enemy doesn't know you're there yet. Each one keeps watch in a cone, patrols or looks around,
-// and grows suspicious when it sees you (faster when you're close, standing, running or in light), hears you running,
-// or finds a body. Full suspicion, or a gunshot nearby, alerts the whole deck. From behind, E takes one down silently.
+// and its detection meter (e.sus) fills when it sees you (faster when you're close, standing, running or in light), hears
+// you running, or finds a body. How fast it fills depends on your stealth stat. A full meter means that one guard has seen
+// you: it fights you and calls it in (e.callT). Drop it before the call goes through and the rest of the deck never knows.
+// Gunfire draws those who hear it. From behind, Q takes one down silently.
+// how good you are at going unseen, 1 to 10: your upbringing, the SHADOW skills and quiet implants
+function stealthStat() {
+  const s =
+    2 +
+    (HOMES[S.origin].stl || 0) +
+    (has("h1") ? 1 : 0) +
+    (has("h2") ? 1 : 0) +
+    (has("h3") ? 2 : 0) +
+    (has("h4") ? 2 : 0) +
+    (cyOn("dampers") ? 1 : 0);
+  return clamp(s, 1, 10);
+}
+// one guard has seen you for certain: it opens fire and radios the rest unless you stop it first
+function spotted(e) {
+  if (e.dead || e.aggro || HOSTILE) return;
+  e.aggro = true;
+  e.sus = 1;
+  e.callT = 2.6 + Math.random() * 0.8;
+  e.alT = TIME;
+  e.inv = null;
+  e.st = "fight";
+  e.t = 2 + Math.random() * 2;
+  e.t2 = 0;
+  e.cd = 0.9 + Math.random() * 0.6;
+  e.saw = true;
+  sfx("alert");
+  toast("Spotted! Drop him before he calls it in.", 2);
+}
+// gunfire in a fight nobody else has joined yet: those close by come running, those further off come to look
+function fightNoise(x, y) {
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro) continue;
+    const d = Math.hypot(o.x - x, o.y - y);
+    if (d > 9) continue;
+    if (d < 4.5 && los(o.x, o.y, x, y)) spotted(o);
+    else if (!o.inv || (o.sus || 0) < 0.7) {
+      o.sus = Math.max(o.sus || 0, 0.7);
+      o.inv = [x, y];
+      o.invT = 4;
+    }
+  }
+}
 function stealthTick(e, d, dt, CH) {
   if (e.fa0 == null) {
     e.fa0 = e.fa ?? 0;
@@ -259,14 +304,15 @@ function stealthTick(e, d, dt, CH) {
     e.fa = e.fa0 + Math.sin(TIME * 0.32 + e.sd) * 0.85;
   }
   const lit = clamp(lmAt(P.x, P.y) * 1.5 + 0.3, 0, 1),
-    rng = (P.cr > 0.5 ? 4.2 : 7.5) * (0.55 + 0.45 * lit);
+    st = stealthStat(),
+    rng = (P.cr > 0.5 ? 4.2 : 7.5) * (0.55 + 0.45 * lit) * (1.12 - st * 0.035);
   let da = Math.atan2(P.y - e.y, P.x - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   const see =
     d < rng && Math.abs(da) < 1.0 && !cyHidden(e, d) && los(e.x, e.y, P.x, P.y) && !coverBetween(e.x, e.y, P.x, P.y, CH + 0.02);
-  let gain = see ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) : 0;
+  let gain = see ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) : 0;
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
-  if (P.run && P.spd > 2 && d < 4.8 && !cyOn("dampers") && los(e.x, e.y, P.x, P.y)) {
+  if (P.run && P.spd > 2 && d < (has("h1") ? 2.6 : 4.8) && !cyOn("dampers") && los(e.x, e.y, P.x, P.y)) {
     gain = Math.max(gain, 0.7);
     if (!e.inv && e.sus > 0.15) {
       e.inv = [P.x, P.y];
@@ -296,11 +342,14 @@ function stealthTick(e, d, dt, CH) {
       e.invT = 2.5;
     }
   } else e.sus = Math.max(0, e.sus - dt * 0.12);
-  if (e.sus >= 1) stealthAlert("Spotted! The Unchained open fire!");
+  if (e.sus >= 1) spotted(e);
 }
 function stealthAlert(msg) {
   if (HOSTILE) return;
-  for (const o of ENEMIES) o.sus = 1;
+  for (const o of ENEMIES) {
+    o.sus = 1;
+    o.aggro = true;
+  }
   sfx("alert");
   goHostile(msg);
 }
@@ -310,8 +359,12 @@ function stealthNoise(x, y, r) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d > r) continue;
-    if (d < r * 0.55 || los(e.x, e.y, x, y)) return stealthAlert("A gunshot! The Unchained open fire!");
-    e.sus = Math.max(e.sus || 0, 0.6);
+    if (e.aggro) continue;
+    if (los(e.x, e.y, x, y)) {
+      spotted(e);
+      continue;
+    }
+    e.sus = Math.max(e.sus || 0, d < r * 0.55 ? 0.9 : 0.6);
     e.inv = [x, y];
     e.invT = 4;
   }
@@ -319,7 +372,7 @@ function stealthNoise(x, y, r) {
 function takedownTarget() {
   if (!CUR.stealth || HOSTILE) return null;
   for (const e of ENEMIES) {
-    if (e.dead) continue;
+    if (e.dead || e.aggro) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 1.3) continue;
     let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
@@ -349,7 +402,7 @@ function takedown(e, loud) {
   LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
   if (Math.random() < 0.5) LOOT.push({ x: e.x, y: e.y + 0.3, med: 1 });
   for (const o of ENEMIES)
-    if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 2.6 && los(o.x, o.y, e.x, e.y)) {
+    if (!o.dead && !(has("h4") && !loud) && Math.hypot(o.x - e.x, o.y - e.y) < 2.6 && los(o.x, o.y, e.x, e.y)) {
       o.sus = Math.max(o.sus || 0, 0.75);
       o.inv = [e.x, e.y];
       o.invT = 3;
@@ -360,7 +413,7 @@ function takedown(e, loud) {
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 34 + Math.min(8, spTotal()) * 5 + (cyOn("piston") ? 20 : 0);
 function unaware(e) {
-  if (HOSTILE || !CUR.stealth) return false;
+  if (HOSTILE || e.aggro || !CUR.stealth) return false;
   let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
   da = Math.atan2(Math.sin(da), Math.cos(da));
   return Math.abs(da) > 1.7 || ((e.sus || 0) < 0.25 && Math.abs(da) > 1.1);
@@ -415,7 +468,7 @@ function melee() {
   P.shake = Math.max(P.shake, 0.12);
   burst(e.x - c * 0.15, e.y - s * 0.15, 0.6, 8, [12, 13, 2]);
   sfx("impact");
-  if (!HOSTILE && CUR.stealth) stealthAlert("A scuffle! They open fire!");
+  if (!HOSTILE && CUR.stealth) spotted(e);
   cyHurt(e, cyOn("piston") ? 45 : 28, c, s, 4, 0.75);
 }
 // '?' and '!' over the heads of those who are wary of you
@@ -448,13 +501,26 @@ function stealthIcons() {
   if (!CUR || !CUR.stealth || MODE !== "walk") return;
   for (const e of ENEMIES) {
     if (e.dead || !e.rect) continue;
-    const k = HOSTILE ? "!" : (e.sus || 0) > 0.12 ? "?" : null;
+    // the detection meter over each guard's head: fills yellow, then red, as he makes you out; while one who has seen
+    // you is calling it in, a red bar runs down to the moment the call goes through
+    const s = e.sus || 0,
+      mx = e.rect.scx | 0,
+      my = (e.rect.top - 3) | 0;
+    if (!HOSTILE && (e.aggro || s > 0.02)) {
+      const k = e.aggro ? clamp(e.callT / 3.2, 0, 1) : s,
+        w = 15,
+        n = Math.round(k * w),
+        c = e.aggro ? (((TIME * 8) | 0) % 2 ? 2 : 12) : s > 0.6 ? 2 : 4;
+      for (let x = -1; x <= w; x++) for (let y = -1; y <= 2; y++) px(mx - (w >> 1) + x, my + y, 0);
+      for (let x = 0; x < w; x++) for (let y = 0; y < 2; y++) px(mx - (w >> 1) + x, my + y, x < n ? c : 15);
+    }
+    const k = HOSTILE || e.aggro ? "!" : s > 0.3 ? "?" : null;
     if (!k || (HOSTILE && TIME - (e.alT ?? (e.alT = TIME)) > 2.5)) continue;
     const g = GLY[k],
-      c = HOSTILE || e.sus > 0.7 ? 2 : 4,
+      c = HOSTILE || e.aggro || s > 0.7 ? 2 : 4,
       sc = 2,
       x0 = (e.rect.scx - (g[0].length * sc) / 2) | 0,
-      y0 = (e.rect.top - g.length * sc - 4) | 0;
+      y0 = (e.rect.top - g.length * sc - 8) | 0;
     for (let y = -1; y <= g.length; y++)
       for (let x = -1; x <= g[0].length; x++) {
         const on = g[y] && g[y][x] === "1";
@@ -482,16 +548,35 @@ function stealthHud() {
     return;
   }
   el.style.display = "block";
-  const m = HOSTILE ? 1 : Math.max(0, ...ENEMIES.filter(e => !e.dead).map(e => e.sus || 0));
+  const ob = $("obj");
+  el.style.top = (ob.textContent ? ob.offsetTop + ob.offsetHeight + 6 : 40) + "px";
+  const live = ENEMIES.filter(e => !e.dead),
+    caller = live.find(e => e.aggro),
+    m = HOSTILE ? 1 : Math.max(0, ...live.map(e => e.sus || 0));
   const [t, c] = HOSTILE
-    ? ["SPOTTED · FIGHT OR FALL BACK", "#ef7d57"]
-    : m > 0.45
-      ? ["SUSPICIOUS", "#ffcd75"]
-      : m > 0.05
-        ? ["SOMETHING HEARD YOU", "#ffcd75"]
-        : [P.cr > 0.5 ? "HIDDEN · CROUCHING" : "HIDDEN", "#a7f070"];
+    ? ["ALARM · THE DECK KNOWS YOU'RE HERE", "#ef7d57"]
+    : caller
+      ? ["SEEN · CALLING IT IN · " + Math.max(0, Math.ceil(caller.callT)) + " S", "#ef7d57"]
+      : m > 0.6
+        ? ["ALMOST SEEN", "#ef7d57"]
+        : m > 0.3
+          ? ["SUSPICIOUS", "#ffcd75"]
+          : m > 0.03
+            ? ["SOMETHING NOTICED YOU", "#ffcd75"]
+            : [P.cr > 0.5 ? "HIDDEN · CROUCHING" : "HIDDEN", "#a7f070"];
   el.style.color = c;
-  el.innerHTML = t + '<i><b style="width:' + Math.round(m * 100) + '%"></b></i>';
+  el.innerHTML =
+    '<span class="eye">' +
+    (m > 0.6 || caller || HOSTILE ? "◉" : m > 0.03 ? "◎" : "○") +
+    "</span> " +
+    t +
+    '<i><b style="width:' +
+    Math.round(m * 100) +
+    "%;background:" +
+    c +
+    '"></b></i><small>STEALTH ' +
+    stealthStat() +
+    "</small>";
 }
 function updEnemies(dt) {
   let alive = 0;
@@ -517,11 +602,11 @@ function updEnemies(dt) {
     e.rk -= dt;
     const d = Math.hypot(P.x - e.x, P.y - e.y),
       see = d < 11 && !cyHidden(e, d) && los(e.x, e.y, P.x, P.y) && !coverBetween(e.x, e.y, P.x, P.y, CH + 0.02);
-    if (!HOSTILE && CUR.stealth) {
+    if (!HOSTILE && CUR.stealth && !e.aggro) {
       stealthTick(e, d, dt, CH);
       continue;
     }
-    if (!HOSTILE) {
+    if (!HOSTILE && !e.aggro) {
       if (see && d < 4.5) e.fa = Math.atan2(P.y - e.y, P.x - e.x);
       if (!S.f.truce && see && d < (S.armed ? 4.5 : 3.2)) {
         warnT += dt * (S.armed ? 2 : 1) * (cyOn("dampers") ? 0.5 : 1);
@@ -541,7 +626,23 @@ function updEnemies(dt) {
     }
     e.t -= dt;
     e.t2 -= dt;
-    e.lost = see ? 0 : e.lost + dt;
+    e.lost = see ? 0 : (e.lost || 0) + dt;
+    // a lone guard who has seen you: the call goes through unless you drop him first; lose him for long enough and he
+    // goes back to hunting for you instead
+    if (!HOSTILE && e.aggro) {
+      e.callT -= dt;
+      if (e.callT <= 0) {
+        stealthAlert("He got the call out. The whole deck is coming!");
+        continue;
+      }
+      if (e.lost > 7) {
+        e.aggro = false;
+        e.sus = 0.8;
+        e.inv = [P.x, P.y];
+        e.invT = 5;
+        continue;
+      }
+    }
     if (e.st === "fight") {
       if (e.t <= 0) {
         e.st = "cover";
@@ -578,6 +679,7 @@ function updEnemies(dt) {
           e.burst = 2 + (Math.random() < 0.4 ? 1 : 0);
         }
         fireBolt(e, d, CH);
+        if (!HOSTILE) fightNoise(e.x, e.y);
         e.burst--;
         e.cd = e.burst > 0 ? 0.2 : 1.6 + Math.random() * 1.1;
       }
@@ -697,7 +799,7 @@ function healTick(dt) {
       S.hp = Math.min(S.maxHp, S.hp + 1);
     }
   }
-  const fight = HOSTILE && ENEMIES.some(e => !e.dead);
+  const fight = ENEMIES.some(e => !e.dead && (HOSTILE || e.aggro));
   P.regT = fight ? 0 : (P.regT || 0) + dt;
   if (P.regT > 4.5 && S.hp < Math.ceil(S.maxHp / 2)) {
     P.regT = 0;

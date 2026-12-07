@@ -45,7 +45,7 @@ body {
     2px 2px 0 #0b0c14;
 }
 #obj {
-  top: 10px;
+  top: 40px;
   left: 50%;
   transform: translateX(-50%);
   color: var(--y);
@@ -185,10 +185,10 @@ body.touch #bark {
 }
 #mini {
   position: fixed;
-  left: 14px;
-  bottom: 34px;
-  width: min(136px, 24vh);
-  height: min(136px, 24vh);
+  left: 12px;
+  top: 12px;
+  width: min(104px, 19vh);
+  height: min(104px, 19vh);
   image-rendering: pixelated;
   display: none;
   cursor: pointer;
@@ -1305,4 +1305,57 @@ h2 {
   padding: 22px 26px;
   width: min(92vw, 420px);
   text-align: center;
+}
+
+/* the new HUD: a small map top left with your status under it, a compass across the top */
+body.hasmini #hud {
+  top: calc(min(104px, 19vh) + 20px);
+}
+#comp {
+  position: fixed;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, 62vw);
+  height: auto;
+  aspect-ratio: 16 / 1;
+  pointer-events: none;
+  display: none;
+  z-index: 3;
+}
+#hud .bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#hud .bt {
+  display: inline-block;
+  width: 110px;
+  height: 7px;
+  background: #1a1c2c;
+  border: 1px solid #566c86;
+  box-shadow: 0 0 0 1px #0b0c14;
+}
+#hud .bt i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#c8584e, #8f2f3e);
+  transition: width 0.25s;
+}
+#hud .bar.lo .bt i {
+  background: #ef7d57;
+  animation: alarm 0.8s infinite;
+}
+#hud .bl {
+  font-size: 10px;
+  color: #94b0c2;
+}
+#stealth .eye {
+  font-family: sans-serif;
+}
+#stealth small {
+  display: block;
+  font-size: 9px;
+  color: #94b0c2;
+  margin-top: 2px;
 }
