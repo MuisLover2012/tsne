@@ -239,6 +239,22 @@ open `index.html`.
   there. The journal's MODULES page shows your modules, whose memories they hold, kinship, murmur and whispers. Wrecks
   in the Breakers sometimes hold a dead module (100 cr off a refit). Modules show on your body as dull gunmetal with
   copper joints and amber light. Almost nobody else carries one, and those who do hide it.
+- **Combat, stealth and healing:**
+  - *Healing:* carry med patches (some enemies drop them when they fall). Press **G** (pad: **LB**)
+    to inject one: it heals over a few seconds. Out of a fight you slowly heal back to half health. At low health the
+    screen edges go red and you hear your heart.
+  - *Stealth:* some places (like the Red Tithe) start quiet. Enemies patrol and look in a cone in front of them. Crouch
+    and stay in the dark to be seen later. A **?** over a head means they suspect you and will come and look; a **!**
+    means you are spotted and the fight starts. Running and gunshots make noise. Walk up behind an unaware enemy and
+    press **E** for a silent takedown. Bodies that are found raise the alarm.
+  - *Cover:* rooms and holds are filled with crates, lockers, machines and pillars to hide behind.
+  - *Sound:* footsteps, your shots, enemy shots, bullets hitting near you, healing, takedowns and alarms all have sound.
+- **Looks:** ships are built from shaped hulls (tapered noses, round engines, wings and fins), not boxes. Crates have
+  raised planks, beams and corner caps, and walls carry pilasters, pipes, ducts and machines. Text sits on dark panels
+  with an outline so it stays readable, and **[ / ]** turns the brightness down or up (saved between visits).
+- **Spacewalks** are always in third person: the camera follows your suit from behind, and you see the suit's
+  thrusters puff.
+- **The prologue** is slower: it opens on the courier's manifest, and the ambush, the helm and the arrival take more time.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.
@@ -246,7 +262,7 @@ open `index.html`.
     a row and left/right changes it (A also steps through), the right stick turns your character, Y randomises and
     Menu begins. Menu in game opens the inventory. In conversations, the D-pad or left stick picks an option, A chooses and B leaves.
   - *On foot:* left stick to move (analog speed), right stick to look, RT to fire, LT to aim down the sights, X to reload,
-    B to crouch (slides while sprinting), RB or LB to dodge, left-stick click to sprint, A to interact, Y to draw or
+    B to crouch (slides while sprinting), RB to dodge, LB to inject a med patch, left-stick click to sprint, A to interact, Y to draw or
     holster, View for third person.
   - *Flight:* left stick is the throttle (push up to thrust, pull down to brake and then reverse, sideways to slide),
     right stick to steer (turning eases in and out), RT or A to fire, LT to boost, LB/RB to roll,
@@ -257,7 +273,7 @@ drag on the right half to look, and use the FIRE, ACT and (on spacewalks) UP/DOW
 
 - Click to capture the mouse, then use the mouse to look. Arrow keys also look around.
 - **On foot:** WASD to move, mouse to look, click or Space to fire (draws the gun if it's away), right mouse to aim, R to reload,
-  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact, V for third person.
+  Shift to sprint, C to crouch (slide while sprinting), double-tap A/D/S or Alt to dodge, H or Q to holster, E to interact (or take down an unaware enemy), G to inject a med patch, V for third person, [ and ] for brightness.
   On a phone, the AIM, RELOAD, CROUCH and DODGE buttons do the same.
 - **Flight:** W to thrust, S to brake and then reverse, A/D to roll, click to fire, E to dock or spacewalk, V for chase or cockpit view.
 - **Spacewalk:** WASD to thrust, Space/C to go up/down, Q/E to roll, E to interact.
