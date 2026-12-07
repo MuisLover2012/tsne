@@ -248,7 +248,8 @@ function sfx(k,v=1){try{AC=AC||new AudioContext();const t=AC.currentTime,out=AC.
  if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate*.7|0,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
  const nz=(dur,f0,f1,g,type='lowpass',q=.7,at=0)=>{const b=AC.createBufferSource();b.buffer=NOISE;const f=AC.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t+at);f.frequency.exponentialRampToValueAtTime(f1,t+at+dur);const gn=AC.createGain();gn.gain.setValueAtTime(g*v,t+at);gn.gain.exponentialRampToValueAtTime(.001,t+at+dur);b.connect(f);f.connect(gn);gn.connect(out);b.start(t+at);b.stop(t+at+dur);};
  const tone=(type,f0,f1,dur,g,at=0)=>{const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(f1,t+at+dur);gn.gain.setValueAtTime(g*v,t+at);gn.gain.exponentialRampToValueAtTime(.001,t+at+dur);o.connect(gn);gn.connect(out);o.start(t+at);o.stop(t+at+dur);};
- if(k==='gun'){nz(.16,7000,500,.55);tone('sine',160,36,.2,.6);tone('square',2600,900,.025,.07);nz(.55,1100,160,.12,'lowpass',.7,.04);}
+ if(k==='sgun'){nz(.07,3200,420,.28);tone('sine',120,40,.09,.3);tone('square',1700,600,.018,.04);nz(.12,900,200,.05,'lowpass',.7,.02);}
+ else if(k==='gun'){nz(.16,7000,500,.55);tone('sine',160,36,.2,.6);tone('square',2600,900,.025,.07);nz(.55,1100,160,.12,'lowpass',.7,.04);}
  else if(k==='hitb'){tone('square',240,70,.09,.12);nz(.07,1800,400,.25,'bandpass',2);}
  else if(k==='head'){tone('triangle',2000,1550,.14,.13);tone('sine',320,80,.12,.25);}
  else if(k==='kill'){tone('sine',200,38,.35,.4);nz(.3,1400,150,.25);tone('triangle',1500,1100,.18,.07,.05);}
@@ -780,7 +781,7 @@ let PROPS=[
 const ITEM_M={pad:model(10,7,3,k=>{k.bev(0,9,0,6,0,1,15,1);k.box(1,8,1,5,2,2,0);k.box(2,7,2,4,2,2,27);k.box(8,8,5,5,2,2,20);})};
 for(const p of PROPS){const m=PROP_M[p.m],a=Math.abs(Math.sin(p.fa))>.7;p.mm=m;p.h=m.Z*m.s;p.hx=(a?m.X:m.Y)*m.s/2;p.hy=(a?m.Y:m.X)*m.s/2;}
 // two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
-const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const set=(a,b,...r)=>set0(a+2,b+2,...r);   // 2 voxels of margin each side for thick arms
+const gunModel=(lk={skin:4,suit:9,acc:4},supp)=>{const m=prop(30,48,16,(set0)=>{const set=(a,b,...r)=>set0(a+2,b+2,...r);   // 2 voxels of margin each side for thick arms
 
  const sk=lk.skin,sl=lk.suit;
  for(let y=0;y<=19;y++){const t=y/19;                                            // forearms, wrist (t=1) to elbow (t=0)
@@ -798,6 +799,7 @@ const gunModel=(lk={skin:4,suit:9,acc:4})=>{const m=prop(30,48,16,(set0)=>{const
  set(12,13,25,29,5,5,0);set(12,13,29,29,5,6,0);      // trigger guard
  set(10,15,19,25,1,7,sk);set(10,10,23,27,9,9,sk);set(15,15,24,26,7,8,sk); // right hand, thumb, finger
  set(7,11,18,25,0,4,sk);set(10,15,26,26,1,5,sk);     // left hand cupping, fingers over the front
+ if(supp){set(11,14,38,45,10,13,15);for(const y of[39,42,45])set(11,14,y,y,10,13,14);set(12,13,45,45,11,12,0);}   // the suppressor: a dark can with ribbed bands
 });m.s=1/175;return m;};
 let GUNM=gunModel();
 function propAt(x,y,r){for(const p of PROPS)if(!p.gone&&Math.abs(x-p.x)<p.hx+r&&Math.abs(y-p.y)<p.hy+r)return true;return false;}
@@ -1965,7 +1967,7 @@ function skillTake(id,creating){const k=SKN[id];S.sk=S.sk||{};
  if(k.prev&&!has(k.prev)||spFree()<k.c)return false;S.sk[id]=1;skillFx(id,true);return true;}
 let LOOK={skin:4,hs:1,hh:0,fw:0,chin:'round',eh:0,ew:0,eye:0,imp:'none',nose:1,mw:0,ears:1,brow:'thin',mark:'none',hair:8,style:'short',beard:null,bst:'full',build:1,suit:9,acc:4,dark:8,coat:false,pack:null},PVOX=null,TPV=false,VIEWO=null;
 const CRE={x:9.4,y:20.95,rot:0,drag:false};
-function buildPlayer(){const cy=(S&&S.cy)||{},o={...LOOK,belt:15,cy,imp:cy.eyes?'amber':LOOK.imp};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK);}
+function buildPlayer(){const cy=(S&&S.cy)||{},o={...LOOK,belt:15,cy,imp:cy.eyes?'amber':LOOK.imp};PVOX={plain:personSet(o),armed:personSet({...o,gun:1})};GUNM=gunModel(LOOK,S.supp);}
 const relTime=()=>(CYA.over>0?.12:has('g2')?.8:1.25)*(cyOn('gyro')?.6:1);
 // ===== modules: cybernetics from old Earth. Metal outside, and inside each one a 'quick': a thumb-sized living nerve culture,
 // grown from a person's own cells, that bridges the machine to the body. Memories live in its connections; it starves without
@@ -2658,9 +2660,9 @@ function updWalk(dt){
  {const rg=region(P.x|0,P.y|0);put('where',CUR.kind==='deck'?('THE LONG DARK · '+CUR.n+' · '+rg).toUpperCase():onSkiff()?'YOUR SKIFF · '+shipRoom(P.x)+' · '+(S.f.shipDocked?'DOCKED':'ADRIFT'):CUR.kind==='inside'?('THE CONCORD · '+CUR.n+(rg!==CUR.n&&!rg.startsWith(CUR.B.name)?' · '+rg:'')).toUpperCase():(CUR.kind==='arm'?'THE CONCORD · '+CUR.n.toUpperCase():'THE CONCORD')+' · '+rg.toUpperCase());}
 }
 function hitNpc(x,y){for(const n of NPCS)if(Math.hypot(n.x-x,n.y-y)<.35)return true;for(const e of ENEMIES)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<.35)return true;return false;}
-function shootWalk(){S.mag--;stealthNoise(P.x,P.y,cyOn('dampers')?6:13);rumble(90,.25,.55);P.cd=CYA.over>0?.1:.2;CYA.cloak=0;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
+function shootWalk(){S.mag--;stealthNoise(P.x,P.y,S.supp?(cyOn('dampers')?2:3.5):cyOn('dampers')?6:13);rumble(90,.25,.55);P.cd=CYA.over>0?.1:.2;CYA.cloak=0;P.fire=.05;P.rec=1;P.shake=Math.max(P.shake,.07);
  const kick=(3.2+Math.random()*1.2)*(1-.4*P.ads)*(1-.3*P.cr)*(has('g1')?.67:1)*(cyOn('gyro')?.25:1);P.pitch+=kick;P.rk+=kick;P.ta+=(Math.random()-.5)*.012;
- P.bloom=Math.min(.045,P.bloom+.011);sfx('gun');
+ P.bloom=Math.min(.045,P.bloom+.011);sfx(S.supp?'sgun':'gun');
  // true 3D hitscan: the shot leaves the crosshair (plus spread) and is tested against walls, floor, cover and bodies
  let ca=P.a+(Math.random()-.5)*2*P.sp,rv=(Math.random()-.5)*2*P.sp;const lk=cyLockShot();if(lk){ca=lk[0];rv=lk[1];}const dx=Math.cos(ca),dy=Math.sin(ca);
  const den=(H/2-HZ)+rv*FV,zAt=t=>CHt-den*t/FV;
@@ -2671,7 +2673,7 @@ function shootWalk(){S.mag--;stealthNoise(P.x,P.y,cyOn('dampers')?6:13);rumble(9
  for(const n of NPCS){const t=circ(n.x,n.y,.2);if(t>0&&t<tEnd){const z=zAt(t);if(z>0&&z<.8){tEnd=t;kind='npc';who=n;}}}
  for(let t=.2;t<tEnd;t+=.03){const x=CX+dx*t,y=CY+dy*t;if(propHit(x,y,zAt(t))){tEnd=t;kind='prop';who=null;break;}}
  const ix=CX+dx*tEnd,iy=CY+dy*tEnd,iz=zAt(tEnd);P.tr={x:ix,y:iy,z:iz};
- if(kind==='enemy'){const e=who,head=iz>(e.crouch?.44:.62);e.fl=.25;e.fdx=dx*(head?1:.6);e.fdy=dy*(head?1:.6);e.hp-=(head?85:has('g4')?48:34)*(cyOn('tactic')?(head?1.4:1.2):1);e.flash=.08;e.stag=head?.4:.22;e.kvx=dx*(head?1.8:1.1);e.kvy=dy*(head?1.8:1.1);
+ if(kind==='enemy'){const e=who,head=iz>(e.crouch?.44:.62);e.fl=.25;e.fdx=dx*(head?1:.6);e.fdy=dy*(head?1:.6);e.hp-=(head?85:(has('g4')?48:34)*(S.supp?.85:1))*(cyOn('tactic')?(head?1.4:1.2):1);e.flash=.08;e.stag=head?.4:.22;e.kvx=dx*(head?1.8:1.1);e.kvy=dy*(head?1.8:1.1);
   burst(ix-dx*.05,iy-dy*.05,iz,head?10:6,[2,3,12]);goHostile();P.hm=.18;P.hmh=head;P.hmk=false;
   if(e.hp<=0){rumble(160,.5,.3);e.dead=true;e.dieT=0;e.ddx=dx;e.ddy=dy;e.kvx=dx*2.6;e.kvy=dy*2.6;P.hmk=true;sfx('kill');if(!e.holo){LOOT.push({x:e.x+dx*.5,y:e.y+dy*.5,n:6});if(Math.random()<.35)LOOT.push({x:e.x+dx*.5+.3,y:e.y+dy*.5,med:1});}}
   else{sfx(head?'head':'hitb');if(e.st==='fight'&&Math.random()<.5){e.st='cover';e.t=1+Math.random();pickSpot(e,false);}}}
@@ -2801,11 +2803,11 @@ function renderWalk(){
   const fw=fwH+(fwS-fwH)*ad,rt=rtH+(rtS-rtH)*ad,oz=zH+(zS-zH)*ad,ga=gaH+(ca-gaH)*ad,th=tl*ad,F=[Math.cos(ga),Math.sin(ga)];
   const gx=CX+DX*fw-DY*rt,gy=CY+DY*fw+DX*rt;GW=[gx,gy,oz];
   ZBUF.fill(0);drawVox(GUNM,gx,gy,ga,false,oz,Math.abs(th)>1e-4?[F[0]*th,F[1]*th]:null);
-  const mc=Math.cos(th),ms=Math.sin(th),mh=(14*mc+11.5*ms)*U,mv=(11.5*mc-14*ms)*U;   // muzzle, with the same tip
+  const mc=Math.cos(th),ms=Math.sin(th),mh=((S.supp?22:14)*mc+11.5*ms)*U,mv=(11.5*mc-14*ms)*U;   // muzzle, with the same tip
   const mz=proj3(gx+F[0]*mh,gy+F[1]*mh,oz+mv);
   if(P.fire>0&&mz){const mx=mz[0],my=mz[1];
    if(P.tr){const q=proj3(P.tr.x,P.tr.y,P.tr.z);if(q)line(mx,my,q[0],q[1],4);}
-   const r=6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
+   const r=S.supp?2+Math.random()*2:6+Math.random()*4;for(let k=0;k<6;k++){const a=k/6*6.283+Math.random()*.5,l=r*(k&1?.6:1.2);line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l*.8,4);}
    for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d>r*.7)continue;const px2=(mx+x)|0,py2=(my+y)|0;if(px2>=0&&py2>=0&&px2<W&&py2<H)FB[py2*W+px2]=d<r*.35?12:4;}}}
  if(!TPV&&P.mel>0&&P.gun<.5){const k=Math.sin(P.mel/.32*Math.PI),cx=W*.62-k*60,cy=H+10-k*62;   // a fist, thrown from the lower right
   fillPoly([[W*.8,H+4,9],[W*.92,H+4,9],[cx+16,cy+8,9],[cx+4,cy-2,9]],15,.6);fillPoly([[cx-6,cy-10,9],[cx+14,cy-12,9],[cx+18,cy+6,9],[cx-4,cy+10,9]],14,.2);line(cx-2,cy-6,cx+12,cy-8,13);}
@@ -3166,7 +3168,7 @@ const SHIP_USE=[
  {x:2.0,y:22.8,n:'Coolant lines',a:'Check them',f:()=>toast('Coolant for the engine. Warm, humming, holding. Nothing to fix.',2.5)},
  {x:6.3,y:19.32,n:'Bunk',a:'Rest (+2 health, wake up here if you black out)',f:()=>{S.f.bunk=1;S.hp=Math.min(S.maxHp,S.hp+2);S.mur=0;S.sus=Math.max(0,(S.sus||0)-15);snd('blip');toast('You lie down for a while. You\'ll wake up here if you ever black out.',3);}},
  {x:8.6,y:19.32,n:'Med pod',a:'Heal to full',f:()=>{if(S.hp>=S.maxHp)return toast('You\'re in one piece already.',2);S.hp=S.maxHp;snd('blip');toast('The pod hisses shut. A minute later you step out patched up. Health full.',3);}},
- {x:6.0,y:22.8,n:'Armoury locker',a:'Restock pistol cells',f:()=>{if(S.mag>=MAGN()&&S.res>=48)return toast('Your cells are already topped up.',2);S.mag=MAGN();S.res=Math.max(S.res,48);sfx('reload');toast('Cells topped up: 12 / '+S.res+'.',2);}},
+ {x:6.0,y:22.8,n:'Armoury locker',a:'Restock pistol cells',f:()=>{if(!S.hasSupp){S.hasSupp=S.supp=1;GUNM=gunModel(LOOK,S.supp);sfx('reload');return toast('<b>Suppressor</b><br><small>There\'s one in the locker. You screw it on: quieter shots, a smaller flash, a little less punch. Take it off in your pack (I).</small>',4);}if(S.mag>=MAGN()&&S.res>=48)return toast('Your cells are already topped up.',2);S.mag=MAGN();S.res=Math.max(S.res,48);sfx('reload');toast('Cells topped up: 12 / '+S.res+'.',2);}},
  {x:10.6,y:19.2,n:'Galley',a:'Brew stim tea (move faster for 60 s)',f:()=>{S.tea=60;snd('blip');toast('Bitter and hot. Your legs feel lighter. Faster movement for 60 seconds.',3);}},
  {x:10.8,y:22.85,n:'Ship\'s log',a:'Read your current job',f:()=>toast('<b>Ship\'s log</b><br>'+objective(),4)},
  {x:14.0,y:19.23,n:'Nav console',a:'Check the star chart',f:()=>{const p=S.f.shipDocked?DOCK_PT:S.flySave.p,km=q=>Math.round(len(sub(q,p)))+' m';
@@ -3185,6 +3187,7 @@ function skillItems(){const L=[{n:'Skill points',q:spFree()+' free of '+spTotal(
 function invItems(){if(ITAB===5)return cyItems();if(ITAB===4)return skillItems();if(ITAB===1)return questItems();if(ITAB===2)return placeItems();if(ITAB===3)return factionItems();const f=S.f,L=[];
  L.push({n:'Pistol',q:S.mag+' / '+S.res+' cells',d:'Guard-issue pulse pistol. Twelve shots a cell pack; the armoury locker aboard your skiff restocks it.',use:MODE==='walk'?(S.armed?'Holster':'Draw'):null,fn:toggleGun});
  L.push({n:'Med patch',q:'x '+(S.meds||0),d:'Press G (LB on a pad) to inject one: restores '+(has('v3')?5:3)+' health over a second. Enemies sometimes drop them. Out of a fight you slowly heal back to half health on your own. The market stall sells them; the med pod aboard heals you fully.',use:S.meds>0&&S.hp<S.maxHp?'Use':null,fn:()=>{S.meds--;S.hp=Math.min(S.maxHp,S.hp+(has('v3')?5:3));snd('blip');}});
+ if(S.supp||S.hasSupp||S.f.proGun)L.push({n:'Suppressor',q:S.supp?'fitted':'in your pack',d:'A dark can that screws onto the pistol. Fitted, a shot is a soft cough heard only a few steps away, the flash is small, and body shots hit a little softer. Off, every shot is a crack the whole deck hears.',use:S.supp?'Take off':'Fit',fn:()=>{S.supp=S.supp?0:1;S.hasSupp=1;GUNM=gunModel(LOOK,S.supp);sfx('reload');}});
  L.push({n:'Credits',q:S.cr+' cr',d:'Fleet scrip. Spent at the market stall.'});
  if(S.tea>0)L.push({n:'Stim tea',q:Math.ceil(S.tea)+' s left',d:'From your galley. You move faster while it lasts.'});
  if(f.inesReward)L.push({n:'Guard plating',q:'+2 max health',d:'Sewn into your jacket. A thank-you from the Guard.'});
@@ -3371,7 +3374,7 @@ let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]},EVAE=[],EBOLTS=[],P
 const HATCH_L=[7.6,0,-6];
 function goEVA(at){MODE='eva';EVACAM.p=null;EVAE=[];EBOLTS=[];PBOLTS=[];setPrompt(null);S.o2=S.o2max=(has('s2')?135:90)+(cyOn('ironlung')?60:0);S.evaAt=at||'courier';
  if(S.evaAt==='pro'){S.f.pro=Math.max(S.f.pro,2);S.f.proAlarm=0;S.o2=S.o2max=S.o2max+110;const st=add(WRECK_HATCH(),mul(norm(sub(VIGIL.pos,WRECK_HATCH())),7));SUIT={p:st,v:[0,0,0],...basis(sub(VIGIL.pos,st),VIGIL.u)};CAM=SUIT;spawnSentries();
-  toast('You haul yourself out through the breach. No sound but your own breath.<br><small>The Vigil\'s maintenance lock is under her stern. Her sentries carry lamps: stay out of the light. Shift boosts.</small>',6);snd('door');return;}
+  toast('You haul yourself out through the breach. No sound but your own breath.<br><small>The Vigil\'s maintenance lock is under her stern. Her sentries carry lamps: stay out of the light, and use the wreckage for cover. Shift boosts.</small>',6);snd('door');return;}
  SKIFF.pos=CAM.p.slice();SKIFF.f=CAM.f.slice();SKIFF.r=CAM.r.slice();SKIFF.u=CAM.u.slice();
  const goal=S.evaAt==='yard'?(nearSalv(CAM.p)||{s:{p:YARD}}).s.p:toW(COURIER,HATCH_L);
  const start=add(add(SKIFF.pos,mul(norm(sub(goal,SKIFF.pos)),12)),mul(SKIFF.u,2));
@@ -3381,7 +3384,7 @@ function goEVA(at){MODE='eva';EVACAM.p=null;EVAE=[];EBOLTS=[];PBOLTS=[];setPromp
 function spawnSentries(){EVAE=[[[13,4,-24],[13,6,16]],[[-15,-3,-8],[-16,8,16]],[[6,-14,-12],[-7,-12,-32]]].map((path,i)=>{const pts=path.map(v=>toW(VIGIL,v));
  return{p:pts[0].slice(),v:[0,0,0],f:norm(sub(pts[1],pts[0])),base:norm(sub(pts[1],pts[0])),pts,pi:1,hp:2,sus:0,dead:false,cd:1,wait:0,i,m:mesh(SENTQ,pts[0].slice(),null,300,2)};});}
 // a straight line of sight is blocked by the Vigil's hull or the wreck
-function hullBlocks(a,b){for(let k=1;k<10;k++){const p=lerp3(a,b,k/10),l=invW(VIGIL,p);if(Math.abs(l[0])<7&&Math.abs(l[1])<5.6&&Math.abs(l[2])<29)return true;const w=invW(RUN_F,p);if(Math.abs(w[0])<3.5&&Math.abs(w[1])<3&&Math.abs(w[2]-9)<8)return true;}return false;}
+function hullBlocks(a,b){if(S.evaAt==='pro'){const ab=sub(b,a),L2=dot(ab,ab)||1;for(const d of proDebris()){const t=clamp(dot(sub(d.m.pos,a),ab)/L2,0,1);if(len(sub(add(a,mul(ab,t)),d.m.pos))<d.r)return true;}}for(let k=1;k<10;k++){const p=lerp3(a,b,k/10),l=invW(VIGIL,p);if(Math.abs(l[0])<7&&Math.abs(l[1])<5.6&&Math.abs(l[2])<29)return true;const w=invW(RUN_F,p);if(Math.abs(w[0])<3.5&&Math.abs(w[1])<3&&Math.abs(w[2]-9)<8)return true;}return false;}
 function evaAlarm(){if(S.f.proAlarm)return;S.f.proAlarm=1;for(const e of EVAE)if(!e.dead)e.sus=1;sfx('alert');toast('Spotted! The sentries open fire.<br><small>Whoever is inside the Vigil knows you are coming now.</small>',3.5);}
 function evaDown(){toast('Everything goes white... You come to on the cabin deck, gasping. Try again.',4);S.hp=S.maxHp;proWake(true);}
 function sentryTick(dt){const al=S.f.proAlarm;
@@ -3402,9 +3405,9 @@ function sentryTick(dt){const al=S.f.proAlarm;
   if(len(sub(b.p,SUIT.p))<1.1){EBOLTS.splice(i,1);S.hp--;hurtFlash();snd('hurt');rumble(250,.9,.5);if(S.hp<=0)return evaDown();}}}
 // your pistol works in vacuum: no sound but the click in your helmet. Anyone looking sees the flash
 function evaShoot(){if(S.evaAt==='pro'&&!S.f.proGun)return;if(S.mag<=0){if(S.res>0){const n=Math.min(MAGN(),S.res);S.res-=n;S.mag=n;sfx('reload');SUIT.cd=1;}else sfx('empty');return;}
- S.mag--;SUIT.cd=.22;sfx('gun',.35);const g=add(add(SUIT.p,mul(SUIT.r,.45)),mul(SUIT.f,.5)),aim=add(EVACAM.cp||SUIT.p,mul(EVACAM.cf||SUIT.f,90)),dir=norm(sub(aim,g));
+ S.mag--;SUIT.cd=.22;sfx(S.supp?'sgun':'gun',.35);const g=add(add(SUIT.p,mul(SUIT.r,.45)),mul(SUIT.f,.5)),aim=add(EVACAM.cp||SUIT.p,mul(EVACAM.cf||SUIT.f,90)),dir=norm(sub(aim,g));
  PBOLTS.push({p:g,v:add(mul(dir,140),SUIT.v),l:1});for(let i=0;i<4;i++)PARTS.push({p:g.slice(),v:add(SUIT.v,mul(norm(add(dir,[(Math.random()-.5),(Math.random()-.5),(Math.random()-.5)])),6)),l:.12,c:4});
- for(const e of EVAE)if(!e.dead&&!S.f.proAlarm){const to=sub(SUIT.p,e.p),d=len(to);if(d<80&&dot(e.f,norm(to))>.5&&!hullBlocks(e.p,SUIT.p))e.sus=Math.max(e.sus,.7);}}
+ for(const e of EVAE)if(!e.dead&&!S.f.proAlarm){const to=sub(SUIT.p,e.p),d=len(to);if(d<(S.supp?30:80)&&dot(e.f,norm(to))>.5&&!hullBlocks(e.p,SUIT.p))e.sus=Math.max(e.sus,S.supp?.35:.7);}}
 function evaHit(e,dir){e.hp--;boom(e.p,8,[2,12,4]);if(e.hp>0){if(!S.f.proAlarm)e.sus=1,evaAlarm();return;}
  e.dead=true;e.v=mul(dir,2.5);sfx('kill');for(const o of EVAE)if(!o.dead&&!S.f.proAlarm){const d=len(sub(o.p,e.p));if(d<70&&dot(o.f,norm(sub(e.p,o.p)))>.4&&!hullBlocks(o.p,e.p)){o.sus=Math.max(o.sus,.85);sfx('sus');}}}
 function evaMelee(){if(MODE!=='eva')return;let best=null,bd=2.8;for(const e of EVAE)if(!e.dead){const d=len(sub(e.p,SUIT.p));if(d<bd){bd=d;best=e;}}
@@ -3432,7 +3435,9 @@ function updEVA(dt){CAM=SUIT;
  if(S.evaAt==='yard'){const h=yardHit(SUIT.p);if(h){SUIT.p=add(SUIT.p,mul(h.n,h.d));const vn=dot(SUIT.v,h.n);if(vn<0){SUIT.v=sub(SUIT.v,mul(h.n,vn*1.3));snd('hit');}}}
  const solid=(m,hs,oz)=>{const e=invW(m,SUIT.p);e[2]-=oz;if(Math.abs(e[0])<hs[0]&&Math.abs(e[1])<hs[1]&&Math.abs(e[2])<hs[2]){const pen=[hs[0]-Math.abs(e[0]),hs[1]-Math.abs(e[1]),hs[2]-Math.abs(e[2])],i=pen.indexOf(Math.min(...pen)),ax=[m.r,m.u,m.f][i],sg=Math.sign(e[i])||1;
    SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}};
- if(S.evaAt==='pro'){solid(VIGIL,[8,6.6,30],0);solid(RUN_F,[4,3.5,9],9);solid(TITHE,[4.2,3,9],0);sentryTick(dt);if(MODE!=='eva')return;}
+ if(S.evaAt==='pro'){solid(VIGIL,[8,6.6,30],0);solid(RUN_F,[4,3.5,9],9);solid(TITHE,[4.2,3,9],0);debTick(dt);
+  for(const d of proDebris()){const o=sub(SUIT.p,d.m.pos),l=len(o),rr=d.r+.5;if(l<rr&&l>0){const n=mul(o,1/l);SUIT.p=add(d.m.pos,mul(n,rr));const vn=dot(SUIT.v,n);if(vn<0){SUIT.v=sub(SUIT.v,mul(n,vn*1.3));snd('hit');}}}
+  sentryTick(dt);if(MODE!=='eva')return;}
  else if(S.evaAt!=='yard')solid(COURIER,[8,6,25],0);
  spinDebris(dt);yardTick(dt);
  S.o2-=dt*(1+(thrust?.3:0)+(boost?1.8:0));
@@ -3460,9 +3465,10 @@ function renderEVA(){CAM=SUIT;const suit=SUIT;
  const vf=dot(suit.v,suit.f),vr=dot(suit.v,suit.r),tf=clamp(vf*.025,-.3,.3),tr=clamp(-vr*.05,-.4,.4);
  SUITM.pos=suit.p;SUITM.f=norm(add(suit.f,mul(suit.u,-tf)));SUITM.u=norm(add(add(suit.u,mul(suit.f,tf)),mul(suit.r,tr)));SUITM.r=cross(SUITM.u,SUITM.f);
  {const want=add(add(suit.p,mul(suit.f,-4.4)),add(mul(suit.u,1.3),mul(suit.v,-.06))),k=Math.min(1,FDT*7);EVACAM.p=EVACAM.p&&len(sub(EVACAM.p,want))<30?add(EVACAM.p,mul(sub(want,EVACAM.p),k)):want;
+  if(S.evaAt==='pro')for(const d of proDebris())if(len(sub(EVACAM.p,d.m.pos))<d.r*1.6+1){EVACAM.p=add(suit.p,mul(sub(EVACAM.p,suit.p),.45));break;}   // pull in close rather than sit inside the wreckage
   EVACAM.u=EVACAM.u?norm(add(EVACAM.u,mul(sub(suit.u,EVACAM.u),Math.min(1,FDT*5)))):suit.u;
   CAM={p:EVACAM.p,...basis(sub(add(add(suit.p,mul(suit.f,9)),mul(suit.u,.7)),EVACAM.p),EVACAM.u)};EVACAM.cp=CAM.p;EVACAM.cf=CAM.f;}
- drawBackdrop();drawMeshes(S.evaAt==='pro'?[RUN_F,VIGIL,TITHE,...RAID3,SUITM,...EVAE.map(e=>e.m)]:[...ARKS,...STN,...YARDM(),COURIER,SKIFF,...DEBRIS.map(d=>d.m),SUITM]);
+ drawBackdrop();drawMeshes(S.evaAt==='pro'?[RUN_F,VIGIL,TITHE,...RAID3,...proDebris().map(d=>d.m),SUITM,...EVAE.map(e=>e.m)]:[...ARKS,...STN,...YARDM(),COURIER,SKIFF,...DEBRIS.map(d=>d.m),SUITM]);
  for(const e of EVAE)if(!e.dead){beam(add(e.p,mul(e.f,.4)),add(e.p,mul(e.f,16)),e.sus>.3||S.f.proAlarm?2:4);beam(add(e.p,mul(e.f,.4)),add(add(e.p,mul(e.f,12)),mul(cross(e.f,VIGIL.u),3)),15);beam(add(e.p,mul(e.f,.4)),add(add(e.p,mul(e.f,12)),mul(cross(e.f,VIGIL.u),-3)),15);}
  for(const b of[...PBOLTS,...EBOLTS]){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.05)));if(a[2]>.5&&e[2]>.5){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],PBOLTS.includes(b)?11:2);px(p[0],p[1],12);}}
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.5){const q=proj(c);px(q[0],q[1],p.c);}}
@@ -3571,11 +3577,26 @@ function proPose(T){setM(RUN_F,T<53.5?{p:RPOS(T),...hb([0,0,1])}:frontPose(T));s
  RAID3.forEach((m,i)=>{const a=raidPos(i,T),b=raidPos(i,T+.05);if(T>=56+7+i*1.5+1){setM(m,{p:a,f:VIGIL.f,r:VIGIL.r,u:VIGIL.u});m.thr=0;return;}setM(m,{p:a,...basis(sub(b,a).some(Math.abs)?sub(b,a):HD([0,0,1]),HB.u)});m.thr=T>35.4?1:0;});
  setM(TITHE,tithePose(Math.max(T,49)));TITHE.thr=T>49&&T<63?1:0;HAUL.thr=T>40?1:0;RUN_F.thr=T<44?.7:0;RUN_R.thr=0;VIGIL.thr=T<44?.6:0;}
 const WRECK_HATCH=()=>toW(RUN_F,[0,0,2]),VIGIL_HATCH=()=>toW(VIGIL,[0,-7.2,-22]),VIGIL_LOCK=()=>toW(VIGIL,[-9,1.6,4]);
-function hollowsMeshes(){const pro=S&&S.f.pro>=1&&S.f.pro<6;return[...(pro?[]:[...H_PIECES.map(p=>p.m),...LURE_L]),...(S&&S.f.pro>=1?[RUN_F]:[]),...(pro?[VIGIL,...(S.f.pro<4?[TITHE,...RAID3]:[RAID3[2]])]:[])];}
+// the wreckage of the ambush: torn hull plates, broken girders, split tanks and pieces of the runner's own keel strewn
+// between the wreck and the Vigil. They tumble slowly, block a sentry's lamp, and you can hide in their shadow
+let PRO_DEB=null;
+function proDebris(){if(PRO_DEB)return PRO_DEB;const fp=frontPose(80),v=vigPose(80),V={pos:v.p,...v},A=fp.p,B=toW(V,[0,-7.2,-22]),C=toW(V,[0,0,0]);
+ const sv=seed;seed=4242;PRO_DEB=[];const n0=norm(sub(B,A)),p1=norm(cross(n0,v.u)),p2=norm(cross(p1,n0));
+ for(let i=0;i<34&&PRO_DEB.length<30;i++){const t=.08+.74*(i/33)+(rnd()-.5)*.04,sp=i%3===0?8:26,p=add(lerp3(A,B,t),add(mul(p1,(rnd()-.5)*2*sp),mul(p2,(rnd()-.5)*sp*1.2)));
+  if(len(sub(p,C))<40||len(sub(p,A))<14)continue;const r=3.2+rnd()*rnd()*10,k=rnd(),q=[];
+  if(k<.3){const m=6+(rnd()*3|0),pts=[];for(let j=0;j<m;j++){const a=j/m*Math.PI*2,rr=r*(.5+rnd()*.6);pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}slab(q,pts,'y',0,.35,rnd()<.5?14:15);
+   for(let j=0;j<3;j++)box(q,(j-1)*r*.4,.3,0,.3,.35,r*1.2,13);if(rnd()<.4)box(q,0,.55,r*.3,r*.4,.2,.3,2,1);}
+  else if(k<.55){const L=r*2.2;for(const s2 of[-1,1])box(q,s2*r*.25,0,0,.35,.35,L,13);for(let z=-L/2+.5;z<L/2;z+=r*.45)box(q,0,0,z,r*.5,.25,.25,14,0,(z*3)%2-1);box(q,0,0,L/2-.2,r*.6,.5,.5,2,1);}
+  else if(k<.8){loft(q,RND,[[-r*.8,r*.5,r*.5],[-r*.3,r*.55,r*.55],[r*.4,r*.5,r*.5],[r*.7,r*.25,r*.4,r*.1,0]],(i2,j)=>j%3?14:15,0,1);for(const z of[-r*.4,r*.2])loft(q,RND,[[z-.15,r*.58,r*.58],[z+.15,r*.58,r*.58]],13,0,0);}
+  else{loft(q,KEEL,[[-r*.6,r*.8,r*.6],[0,r*.85,r*.65],[r*.5,r*.7,r*.5]],(i2,j)=>j===1||j===2?13:14,0,0);box(q,0,-r*.1,0,r*1.2,.2,r,15);for(let j=0;j<3;j++)box(q,(rnd()-.5)*r,r*.3,(rnd()-.5)*r,.3,.3,.3,rnd()<.5?4:2,1);}
+  const m=mesh(q,p,basis(norm([rnd()-.5,rnd()-.5,rnd()-.5])),1500,r*1.3);PRO_DEB.push({m,r:r*.62,ax:norm([rnd()-.5,rnd()-.5,rnd()-.5]),sp:.03+rnd()*.12});}
+ seed=sv;return PRO_DEB;}
+function debTick(dt){for(const d of proDebris()){yawB(d.m,d.sp*dt);rollB(d.m,d.sp*dt*.6);}}
+function hollowsMeshes(){const pro=S&&S.f.pro>=1&&S.f.pro<6;return[...(pro?[]:[...H_PIECES.map(p=>p.m),...LURE_L]),...(S&&S.f.pro>=1?[RUN_F]:[]),...(pro?[VIGIL,...proDebris().map(d=>d.m),...(S.f.pro<4?[TITHE,...RAID3]:[RAID3[2]])]:[])];}
 const nearHollows=p=>len(sub(p,H0))<3500;
 // scene one: the ambush, out in the Long Dark between the fleet's clusters. Nothing out here but you, the Vigil and the stars
 const SC_AMBUSH={
- meshes:T=>[RUN_F,VIGIL,...(T<70?[RUN_R]:[]),...(T>40&&T<78?[HAUL]:[]),...(T>35.4?RAID3:[]),...(T>49?[TITHE]:[])],
+ meshes:T=>[RUN_F,VIGIL,...(T>53.6?proDebris().map(d=>d.m):[]),...(T<70?[RUN_R]:[]),...(T>40&&T<78?[HAUL]:[]),...(T>35.4?RAID3:[]),...(T>49?[TITHE]:[])],
  lines:T=>{const L=[];if(T>=44&&T<70){const k=ease((T-44)/1.1);for(const s of[-1,1]){const a=toW(HAUL,[s*7,-6,34]),b=toW(RUN_R,[s*3,4,-6]);L.push([a,lerp3(a,b,k),13]);}}
   if(T>=48&&T<53.5){const a=T*4,j=toW(RUN_R,[Math.cos(a)*4,Math.sin(a)*4,2.2]);L.push([toW(HAUL,[0,-8,33]),j,(T*20|0)%2?11:12]);}
   RAID3.forEach((m,i)=>{const t0=56+7+i*1.5;if(T>t0-1&&T<t0+6){const a=toW(m,[0,0,4]);L.push([a,toW(VIGIL,VDOCK[i].map((v,k)=>k===0?v*.82:v)),13]);}});return L;},
@@ -3603,7 +3624,7 @@ const SC_AMBUSH={
   {d:8,fo:2.6,who:'ODA VESK',sub:'Take the Overseer alive. Leave the courier to the dark.',cam:(k,t,T)=>[toW(RUN_F,[1.5,4.5,-1]),VIGIL.pos,RUN_F.u]},
   {d:6,black:1,card:['I &middot; THE LONG DARK',''],sub:'Cold. Dark. Breathe.'}]};
 // scene two: leaving the Vigil in the Unchained cutter, with or without the Overseer
-const SC_HELM={meshes:T=>[RUN_F,VIGIL,TITHE,...RAID3],
+const SC_HELM={meshes:T=>[RUN_F,VIGIL,TITHE,...RAID3,...proDebris().map(d=>d.m)],
  tick:(T,dt)=>{const v=vigPose(80),d0=toW({pos:v.p,...v},TDOCK),f=norm(lerp3(v.f,HD(norm([-.3,.1,1])),ease((T-1)/4))),b=basis(f,v.u);
   setM(TITHE,{p:add(add(d0,mul(v.r,-Math.min(T,2)*3)),mul(f,T<2?0:5*(T-2)**2)),...b});TITHE.thr=T>2?1:0;},
  shots:[{d:7,fi:1.2,sub:'The Red Tithe pushes off the Vigil\'s side. Her crew never sees you go.',cam:(k,t,T)=>[add(VIGIL.pos,HD([-46,16,-30])),TITHE.pos]},
@@ -3633,7 +3654,7 @@ function genWreck(){return Object.assign(genDeck('wreck',18,8,[[1,2,3,5],[5,1,11
   map[3][0]=map[4][0]='H';for(let y=2;y<=5;y++)map[y][16]='W';for(let x=6;x<=10;x++)map[0][x]='W';
   put('lockers',8,1.35,PI/2);put('lockers',10.2,1.35,PI/2);put('bunk',6,6.1,0);put('console',15.2,3.5,PI);put('crate',2.2,2.6,.4);put('spool',10.5,5.6,0);put('crateM',6.6,3.2,1.2);put('pipes',2.6,5.4,0);put('crate',9.4,4.6,.7);put('crate',14.2,2.4,.3);
   lamps.push({x:8,y:3.5,r:4.5,i:.32,fl:1},{x:14,y:3.5,r:3.5,i:.3,fl:0},{x:2,y:4,r:3,i:.38,fl:1});
-  things.push({x:8,y:1.9,n:'Weapons locker',a:()=>S.f.proGun?'Empty':'Take your sidearm',f:()=>{if(S.f.proGun)return toast('Empty. You already took everything.',2);S.f.proGun=1;S.res=Math.max(S.res,36);S.mag=MAGN();if(!S.armed)toggleGun();sfx('reload');toast('<b>Pulse pistol</b><br><small>Courier Office issue. Three cell packs. H holsters it; Q strikes with it.</small>',3);}},
+  things.push({x:8,y:1.9,n:'Weapons locker',a:()=>S.f.proGun?'Empty':'Take your sidearm',f:()=>{if(S.f.proGun)return toast('Empty. You already took everything.',2);S.f.proGun=1;S.supp=1;GUNM=gunModel(LOOK,S.supp);S.res=Math.max(S.res,36);S.mag=MAGN();if(!S.armed)toggleGun();sfx('reload');toast('<b>Pulse pistol, suppressed</b><br><small>Courier Office issue, with a suppressor screwed on: a soft cough instead of a crack, and a small flash. Three cell packs. H holsters it; Q strikes with it. Take the suppressor off in your pack (I) for full damage.</small>',5);}},
    {x:10.2,y:1.9,n:'Suit locker',a:()=>S.f.proSuit?'Empty':'Put on the vacuum suit',f:()=>{if(S.f.proSuit)return toast('Empty.',2);S.f.proSuit=1;snd('door');toast('<b>Vacuum suit</b><br><small>Ninety seconds of air in the pack, and a cracked visor. It will have to do.</small>',3.5);}},
    {x:6,y:5.5,n:'Emergency kit',a:()=>S.f.proKit?'Empty':'Patch yourself up',f:()=>{if(S.f.proKit)return toast('Nothing left in it.',2);S.f.proKit=1;S.hp=S.maxHp;snd('blip');toast('Foam on the cuts, a stim in the thigh. You can stand straight again.',3);}},
    {x:14.6,y:3.5,n:'Flight console',a:()=>'Read the last log',f:()=>say({name:'Flight console',spr:portraitTram},'RUNNER SEVEN · COURIER OFFICE OF THE CONCORD. VAULT COUPLING: SEVERED. DRIVE: GONE WITH THE VAULT. BEACON: CUT. CABIN AIR: '+Math.max(0,Math.ceil(S.f.proAir||0))+' S. Last contact: a cutter, call sign RED TITHE, holding forty metres off the breach.',[bye('Close the log.')])});}),

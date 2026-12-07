@@ -149,7 +149,9 @@ open `index.html`.
     and the vacuum suit in the cabin lockers, patch up from the emergency kit, read the flight console, then step out
     through the breach. Run out of air and you come round with one more breath.
   - *The crossing:* a long spacewalk (about 170 m) to the Vigil's maintenance lock under her stern. Three Unchained
-    sentries in red suits glide along the hull and sweep their helmet lamps. Stay out of the light and behind the hull.
+    sentries in red suits glide along the hull and sweep their helmet lamps. About thirty pieces of tumbling wreckage
+    (torn plates, broken girders, split tanks, bits of keel) lie on the way: they block a lamp, so you can hop from one to
+    the next. Stay out of the light and behind the hull or the wreckage.
     You can shoot them, or get close and strike (Q) for a silent takedown. If they see you, they shoot, and the crew
     inside knows you are coming.
   - *The Vigil:* a big ship with many rooms: the maintenance lock, the engine room, the archive hold full of sealed
@@ -256,6 +258,9 @@ open `index.html`.
   - *Stealth:* some places (like the Vigil) start quiet. Enemies patrol and look in a cone in front of them. Crouch
     and stay in the dark to be seen later. A **?** over a head means they suspect you and will come and look; a **!**
     means you are spotted and the fight starts. Running and gunshots make noise. Bodies that are found raise the alarm.
+  - *Suppressor:* your pistol comes with one fitted (the wreck's weapons locker; the skiff's armoury locker has one too).
+    A suppressed shot is a soft cough heard only a few steps away, with a small flash, and body shots hit a little
+    softer. Take it off or put it back on in your pack (I).
   - *Cover:* rooms and holds are filled with crates, lockers, machines and pillars to hide behind.
   - *Sound:* footsteps, your shots, enemy shots, bullets hitting near you, healing, takedowns and alarms all have sound.
 - **Ship combat:** A/D slide the ship sideways, and a double-tap (pad: **RB**) throws it into a quick dodge that
