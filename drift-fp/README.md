@@ -173,39 +173,47 @@ open `index.html`.
   - *The beam and the Burn:* four thousand years into the trip, the fleet coasts through the Long Dark between stars.
     The fusion heart at the Concord's core beams power to every ship, and the Council decides who gets how much. Every
     third day it raises the beam to the lower decks: **the Burn** (shown next to the clock). See LORE.md for the full story.
-  - *The Kindled:* anyone with a graft is Kindled, like a vampire or a werewolf in an old story: hidden, feared, and
-    spaced through the airlock if caught. Ordinary people carry no grafts. Most new characters start Plain; the creator's
-    GRAFTS tab lets you start Kindled.
-- **Grafts:** behind **the Scratched Door** in the Loading Bay (no sign, just a flame scratched into the rust), Sable the
-  graftwright cuts what is still alive out of spaced Kindled bodies in the Breakers and grows it back in green vats.
-  Seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 grafts.
-  - *Hunger:* grafts burn lumen (the green bar), and it does not come back by itself. Lay a hand on a machine
-    (generator, console, vending box, kiosk, lantern, job board, the vats...) and let them drink: **F**, or **LT + right-stick
-    click** on a pad. The lights stutter. Each machine needs about four hours to recover. During the Burn your grafts
-    trickle current from the air, cost less, and get louder.
-  - *Whispers:* if people see a graft wake or see you drink, the **whispers** grow (yellow, then red). Guards count
+  - *The Kindled:* anyone with a module is Kindled, like a vampire or a werewolf in an old story: hidden, feared, and
+    spaced through the airlock if caught. Almost nobody carries a module. Most new characters start Plain; the creator's
+    MODULES tab lets you start Kindled.
+- **Modules (cybernetics):** cybernetics were made on old Earth and abandoned with the other "modern" technologies after
+  the Kindling. The fleet lives on the bare minimum as a matter of faith. A handful of hidden scientists, the **wrights**,
+  still read the old manuals and refit old modules in secret, like the first scientists working behind the church's back.
+  Sable is one of them, behind **the Scratched Door** in the Loading Bay (no sign, just a flame scratched into the rust).
+  Seven body slots (brain, eyes, arms, legs, spine, skin, heart) and 21 modules.
+  - *Refitted or new-forged:* every module can be bought two ways. A **refitted** one is old Earth work cut out of a
+    wreck or a spaced Kindled: cheap (65% of the base price), but it carries the memories of its dead owner, it
+    **stutters** about one time in twelve (half the charge wasted), it murmurs more, and people who knew the owner may
+    recognise them in you. A **new-forged** one is built on Sable's bench and imprinted from a recording: expensive
+    (160%), never stutters, murmurs less, starts at Guest kinship, and nobody can recognise it.
+  - *Memories are the abilities:* every module holds someone's memories, and that is what it does: a choir-keeper's
+    calm slows time, a sharpshooter's eye aims for you, a riveter's arm hits for you. Their echoes speak now and then.
+  - *Charge and hunger:* active modules burn charge (the amber bar), and it does not come back by itself. Lay a hand on
+    a machine (generator, console, vending box, kiosk, lantern, job board, the imprint tanks...) and let them drink:
+    **F**, or **LT + right-stick click** on a pad. The lights stutter. Each machine needs about four hours to recover.
+    During the Burn, modules trickle current from the walls, cost less, and get louder.
+  - *Whispers:* if people see a module wake or see you drink, the **whispers** grow (yellow, then red). Guards count
     double, and fewer people see you at night. At 100% you are exposed: factions turn on you and a **purge squad**
     comes. Leave the area to lose them, or fight them, though they will remember your face. Whispers fade with time
     and sleep.
-  - *Donors and echoes:* almost every graft comes from a named person (a choir-keeper, a riveter, a midwife, a Syndicate
-    ghost...). Their echo speaks to you now and then. Someone who knew a donor may recognise their walk or grip on you,
-    which is dangerous.
-  - *Kinship and murmur:* the more you use a graft, the more it learns you: Stranger, Guest, Kin, Bonded (cheaper,
-    longer). Pushing grafts hard raises the murmur; at 100% an echo surfaces: the world doubles in amber, you drift, your
-    grafts go silent, and anyone watching sees a stranger look out of your face. Sleep quiets them.
-  - *Tolerance:* your body only tolerates so many strangers (8 at first; Sable's tolerance draught raises it to 16).
-  - *The grafts:* Brain: Stillwater Seed (time thins), Archive Knot (+1 skill point, more lumen), Duelist's Knot (more
-    damage, see enemy health). Eyes: Heartsight (see heartbeats through walls), Deepshift Eyes (see in the dark), Gunner's
-    Eye (zoom, tight aim). Arms: Coral Fist (huge punch), Steady Sinew (no recoil, fast reloads), Eel Palms (shock
-    everyone near you). Legs: Hopper Sinew (fast sprint and dodge), Moth Feet (silent), Ram Shins (rush that knocks
-    people down). Spine: Startle Cord (twist away from shots), Fever Cord (fast for 8 seconds, then slow for 3). Skin:
-    Shellbark (+3 health), Scale Mesh (shots glance off), Ink Skin (turn invisible). Heart: Spare Heart (get up once a
-    day), Mending Polyp (slow healing), Void Lung (more air, faster lumen).
+  - *Kinship and murmur:* the more you use a module, the more it learns you: Stranger, Guest, Kin, Bonded (cheaper,
+    longer). Pushing modules hard raises the murmur; at 100% an old owner surfaces: the world doubles in amber, you
+    drift, your modules go silent, and anyone watching sees a stranger look out of your face. Sleep quiets them.
+  - *Tolerance:* your body only takes so much machine (8 at first; Sable can strengthen your nerves up to 16).
+  - *The modules:* Brain: Stillwater Core (time slows), Archive Knot (+1 skill point, more charge), Duelist's Knot (more
+    damage, see enemy health). Eyes: Heartsight (see heartbeats through walls), Deepshift Eyes (see in the dark),
+    Gunner's Eye (zoom and tight aim; wake it to **lock on**: for 6 seconds your aim pulls onto the nearest enemy and
+    every shot finds their head). Arms: Riveter's Fist (huge punch), Steady Wrists (no recoil, fast reloads), Spark
+    Palms (shock everyone near you). Legs: Courier Springs (fast sprint and dodge), Moth Feet (silent), Ram Shins (rush
+    that knocks people down). Spine: Startle Wire (twist away from shots), Fever Wire (fast for 8 seconds, then slow for
+    3). Skin: Hull Plates (+3 health), Scale Mail (shots glance off), Ghost Veil (turn invisible). Heart: Spare Heart
+    (get up once a day), Mender (slow healing), Void Lung (more air, faster charge in the Burn).
   
-  Active grafts go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next ones). The
-  **sparring floor** behind the vats sends holo-partners at you, out of sight; grafts learn you twice as fast there.
-  The journal's GRAFTS page shows your grafts, donors, kinship, murmur and whispers. Frozen Kindled bodies in the
-  Breakers sometimes still hold a graft (Sable takes 100 cr off for one).
+  Active modules go on keys 1-7 (pad: d-pad left/right/down and right-stick click, hold LT for the next ones). The
+  **sparring floor** behind the workshop sends holo-partners at you, out of sight; modules learn you twice as fast
+  there. The journal's MODULES page shows your modules, whose memories they hold, kinship, murmur and whispers. Wrecks
+  in the Breakers sometimes hold a dead module (100 cr off a refit). Modules show on your body as dull gunmetal with
+  copper joints and amber light. Almost nobody else carries one, and those who do hide it.
 ## Controls
 - **Xbox controller (or any standard gamepad):** plug it in or connect it over Bluetooth, then press a button. The
   on-screen hints and prompts switch to controller buttons, and the pad rumbles when you fire, get hit or score a kill.

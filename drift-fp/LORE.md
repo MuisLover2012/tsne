@@ -46,18 +46,19 @@ What came next is remembered only as **the Burning Years**:
 
 The Concord States and their allies held on behind seawalls and fusion-cooled domes. Everyone else did not.
 
-## 4. Grafts: the first Kindled
+## 4. Modules: the first Kindled
 
-To keep people working in poisoned air and killing heat, the Concord companies built **grafts**: grown lungs that
-filter smoke, skin that sheds heat, hearts that do not give out, and nerves that never tire. The biggest maker was
-**Halvard Medical**.
+In the Burning Years the Concord companies built **cybernetic modules** to keep people working in poisoned air and
+killing heat: filter lungs, heat-shedding plates, pumps that kept failing hearts going, nerves that never tired. The
+biggest maker was **Halvard Medical**.
 
-- Grafts were cheap or free for workers and soldiers, as long as they kept working.
-- The grafts ran on power drawn straight from the fusion grid, so a grafted person depended on the Concord to live.
-- The grafts were linked into a network that shared skills and memories, so any worker could do any job. Pieces of one
-  person could end up in another. Workers started to call it *the echo*.
+- Modules were cheap or free for workers and soldiers, as long as they kept working.
+- They ran on power drawn straight from the fusion grid, so a fitted person depended on the Concord to live.
+- They were linked into a thinking network that recorded skills and **memories** and copied them from one module to
+  another, so any worker could do any job. A riveter's swing, a sharpshooter's eye or a monk's calm could be poured
+  into a stranger. The memories sank into the modules themselves and never fully came out again.
 
-Grafted workers were the first to rebel. They knew how the grid worked, and they could feel it. The Concord called the
+Fitted workers were the first to rebel. They knew how the grid worked, and they could feel it. The Concord called the
 rebels **the Kindled**, for the light in their seams, and used them as the face of the enemy.
 
 ## 5. The Plan: leaving without engines
@@ -101,17 +102,17 @@ The Council's version, told in every school, hologram and sermon:
 > were no people left, only the machine. The founders saved what they could and swore the **Plain Oath**:
 > *nothing that thinks, nothing in the body, burn only what you must.*
 
-The story is not completely false, which is why it works. The grafts were real. The Kindled were real. The fighting was
+The story is not completely false, which is why it works. The modules were real. The Kindled were real. The fighting was
 real. But it leaves out the heating, the fusion secret and the Last Switch-off.
 
 After four thousand years the Oath is no longer a law people question. It is a faith. And it serves the elite:
 
 - **"Nothing that thinks"** keeps ordinary people away from the old networks, archives and ship systems.
-- **"Nothing in the body"** turns any commoner with a graft into a monster, and gives the Guard a reason to space them.
+- **"Nothing in the body"** turns any commoner with a module into a monster, and gives the Guard a reason to space them.
 - **"Burn only what you must"** makes the poor accept rationed power as a holy duty, while Spire Heights stays lit.
 
 Meanwhile the elite keep what they ban. Halvard Medical still sells "new lungs in a day" to Spire Heights residents
-only. The rich are quietly grafted, and nobody calls *them* Kindled.
+only. The rich quietly carry new-forged modules, and nobody calls *them* Kindled.
 
 ## 8. Four thousand years
 
@@ -138,7 +139,7 @@ Outside the hulls there is nothing but dark and a few faint stars.
   own, only receivers. The Council decides how strong each ship's beam is. Turning a ship's beam down is a punishment;
   turning it off is a death sentence nobody has to sign.
 - **The Burn** is the stretch of days when the Council raises the beam to the lower decks and the poor ships. Lights
-  come back on, the walls hum, and the Kindled's grafts wake up hungry.
+  come back on, the walls hum, and the Kindled's modules wake up hungry.
 - **Moving around:** no ship has real engines. The fleet just coasts. Skiffs, tugs and miners use small **electric
   thrusters** that run on beamed power: enough to move around the fleet and reach the Breakers, never enough to leave.
 - **Fuel:** the reactor burns heavy water. Its fuel comes from **ice**: rare comets and icy rocks drifting between the
@@ -159,23 +160,38 @@ Outside the hulls there is nothing but dark and a few faint stars.
 - **Ark Meridian:** the garden ships. They feed everyone and are never thanked.
 - **The Earthbound:** monks and archivists of the Quiet Hall. They guard the oldest records, and some of them know the
   records do not match the Council's story.
-- **The Lantern Syndicate:** the black market. They sell what the Oath forbids, grafts included, to anyone who can pay.
+- **The Lantern Syndicate:** the black market. They sell what the Oath forbids, modules included, to anyone who can pay.
 - **Ordinary people:** poor almost everywhere, and getting poorer. The ships get older, the ice gets rarer, and
   keeping everyone alive gets harder every year. The Council's answer is always the same: more rationing, more order,
   more Oath.
 
-## 11. The Kindled today
+## 11. The wrights and the Kindled today
 
-Grafts never fully disappeared. When the Guard spaces a Kindled, the body drifts to the Breakers, and someone like
-**Sable** cuts out what is still alive and grows it back in hidden vats. Graft lines have been grown, cut and regrown
-this way for four thousand years.
+After the Kindling the fleet turned its back on thinking machines and on technology in the body. People live on the
+bare minimum, and they are proud of it: plainness is a virtue, cleverness with machines is suspicious, and the old
+manuals are burned when they are found.
 
-Old grafts still hunger for current, because they were built to drink from a grid. Some still carry the network's
-**echo** of their dead owners. The oldest graft lines carry echoes layered over echoes, owner after owner, and a few
-may reach all the way back to someone who stood under the open sky of the Earth.
+A handful of people never stopped reading them. They call themselves **wrights**. They work alone or in small
+circles, in back rooms and dead hulls, like the first scientists of old Earth who studied the stars behind the
+church's back. They pass knowledge on by hand, in secret, and they are spaced when caught.
 
-To ordinary people the Kindled are monsters from the story of the Earth's end. To the Council they are useful: a monster
-to point at whenever someone asks where the power goes.
+What they make:
+
+- **Refitted modules:** old Earth work cut out of wrecks in the Breakers, or out of the Kindled the Guard spaces.
+  Cheap, patched and unreliable. They still hold the memories of the people who carried them before, sometimes several
+  owners deep, and people who knew those owners can recognise them in a stranger's walk or grip.
+- **New-forged modules:** built from scratch on a wright's bench from rare parts, and imprinted with a chosen memory
+  from recordings the wrights copied out of the old archives. Expensive, steady and quiet. Very few exist.
+
+Every module's ability comes from its memories: a choir-keeper's calm slows the world down, a sharpshooter's eye
+aims for you, a riveter's arm hits for you. The memories also talk, and if a module is pushed too hard, its old owner
+can rise up for a moment.
+
+Old modules still hunger for current, because they were built to drink from a grid. Those who carry them are the
+**Kindled**, and they hide it: long sleeves, quiet hands, never drinking from a machine where anyone can see. To
+ordinary people the Kindled are monsters from the story of the Earth's end. To the Council they are useful: a monster
+to point at whenever someone asks where the power goes. And the rich quietly buy new-forged work from Halvard Medical's
+descendants, and nobody calls *them* Kindled.
 
 ## 12. The Turning: what is about to happen
 
@@ -196,11 +212,11 @@ The founding families left most of the Earth behind once. Their descendants are 
 
 ## Secrets for the player to uncover
 
-These should be found in pieces through archive pages, old graft echoes, wreck logs and faction quests, never all at once:
+These should be found in pieces through archive pages, old module memories, wreck logs and faction quests, never all at once:
 
 1. **The heat was human-made.** Earthbound archives describe the fuels, the warming and the warnings everyone ignored.
 2. **Fusion was hoarded.** Old trade records show that the Concord States sold fusion power but never the knowledge.
-3. **Halvard Medical made the grafts,** and still grafts the rich today.
+3. **Halvard Medical made the modules,** and still fits the rich with new-forged work today.
 4. **The Unvoted were never meant to come.** Their ships were refused a place in the Plan.
 5. **The Last Switch-off.** A power order that took the plants off the cities and put them on the launch lasers,
    signed by founding houses that still sit on the Council.
@@ -210,7 +226,7 @@ These should be found in pieces through archive pages, old graft echoes, wreck l
 ## Notes for the game
 
 - The posters, holograms, radio and news should keep telling the **Council's version** (section 7). The truth should
-  only show up in hidden places: archives, wrecks, echoes, Sable, the Unvoted and some Earthbound.
+  only show up in hidden places: archives, wrecks, module memories, Sable, the Unvoted and some Earthbound.
 - **The Burn** in the game (every third day, the clock shows THE BURN) is when the Council raises the beam to the lower
-  decks. Kindled grafts wake up during it because there is more current in the walls.
+  decks. Kindled modules wake up during it because there is more current in the walls.
 - The coming **Turning** can drive the main story: rumours, sail inspections, Unvoted unrest and the list.
