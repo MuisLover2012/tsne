@@ -116,6 +116,15 @@ open `index.html`.
   and its engines leave an exhaust trail when you thrust. The HUD has an aiming reticle where your guns converge, plus
   radar, speed, shields and objective markers. V switches to the old cockpit view and back.
   The scene has the Concord (with a solid hull), traffic and huge ark ships in the distance.
+- **The Breakers (ship graveyard):** out past the Concord (orange marker, about 3.8 km from the bay) lies the place the fleet
+  leaves the ships it gave up on, laid out after the sketch: a broken arc of habitat ring on top, a long hull stripped to its
+  ribs in the middle, two small torn-off pieces turning slowly, and a big ship snapped in two at the bottom, with clouds of
+  junk between them. Six tugs from different parts of the fleet (Salvage Union, Foundry Hulls, Unregistered, Ark Meridian,
+  Lantern Reach, Outer Drift) are cutting at the hulls with torches that throw sparks, under red claim beacons and white work
+  lights. Three scrap barges haul cut chunks back and forth to the Concord. Stop near an orange SALVAGE marker to suit up,
+  float to the spot and cut it loose for 2-3 pieces of scrap (hull plate, copper, circuits, power cells, gyro bearings,
+  reactor couplings, nav cores, ship name plates); each spot gives once a day. The Union tender, a lit work ship with a
+  crane, buys all your scrap if you stop next to it (or sell it in the city). The hulls are solid when you fly or float.
 - **Spacewalk:** a first-person EVA through a helmet visor, with thrusters on six axes, an O2 limit,
   a solid hull and drifting debris.
 - **Walk into the towers:** almost every building has a lit door. Towers, offices and shop towers have a lobby with a

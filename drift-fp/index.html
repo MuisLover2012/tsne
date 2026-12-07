@@ -27,7 +27,7 @@ body.aiming #prompt{visibility:hidden}
 #invDesc{white-space:pre-line}
 #bark{font-size:14px;color:var(--w);background:#1a1c2cd9;border:2px solid #566c86;padding:2px 8px;transform:translate(-50%,-100%);white-space:nowrap;display:none}
 body.touch #bark{font-size:12px}
-#tag{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
+#tag,#tag2{font-family:Silkscreen;font-size:11px;color:var(--y);transform:translate(-50%,0);white-space:nowrap;display:none}
 #mini{position:fixed;left:14px;bottom:34px;width:min(136px,24vh);height:min(136px,24vh);image-rendering:pixelated;display:none;cursor:pointer;z-index:3}
 #bigmap{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#0b0c14ee;z-index:20;font-family:Silkscreen}
 #bmc{image-rendering:pixelated;border:2px solid #333c57}
@@ -145,7 +145,7 @@ h2{font-family:Silkscreen;color:var(--y);font-size:18px;margin:0 0 10px}
 <div class="ui" id="prompt"></div>
 <div class="ui" id="toast"></div><div class="ui" id="qnote"></div><div class="ui" id="qmark"></div>
 <div class="ui" id="zcap"></div>
-<div class="ui" id="tag"></div>
+<div class="ui" id="tag"></div><div class="ui" id="tag2" style="color:#ef7d57"></div>
 <div class="ui" id="bark"></div>
 <div class="ui" id="where"></div>
 <canvas id="mini" width="136" height="136"></canvas>
@@ -1510,6 +1510,10 @@ const CI={
  syndchip:{n:'Syndicate cred-chip',cat:'contraband',v:30,d:'Untraceable credits, if you know who to give it to. The fence does.'},
  councilpass:{n:'Council residence pass',cat:'contraband',v:60,d:'A pass for Spire Heights with a stranger\'s face on it.'},
  seeds:{n:'Seeds of the Last Tree',cat:'contraband',v:80,d:'Five seeds from the only living tree. Priceless, and very illegal.'},
+ gyro:{n:'Gyro bearing',cat:'valuable',v:9,d:'A fist-sized bearing from a dead ship\'s attitude gyro. Still spins true.'},
+ coupling:{n:'Reactor coupling',cat:'valuable',v:22,d:'Cut out of a cold reactor at the Breakers. Heavy, and the Foundry always needs them.'},
+ navcore:{n:'Dead nav core',cat:'valuable',v:18,d:'A wrecked ship\'s navigation core. Somewhere on it is the way back to Earth, if anyone could read it.'},
+ nameplate:{n:'Ship name plate',cat:'valuable',v:12,d:'Brass, from a hull at the Breakers. The name is ground off. Somebody once called that ship home.'},
  shard:{n:'Data shard',cat:'read',v:9,d:'An old data shard. Use it to read what\'s on it.'}};
 const LORE=['LOG 77: Reactor output up 4%. Distribution to Hollow Row reduced by 9%. Spire Heights unchanged. Reason: "grid stability".',
  'PERSONAL: Mum, the lift\'s out again. Forty floors. I\'m sleeping at Teo\'s till they fix it. Don\'t tell the block warden.',
@@ -1721,7 +1725,7 @@ function mainObjective(){const ship=MODE==='walk'&&onSkiff(),z=MODE==='walk'?her
   if(ship&&!S.f.shipDocked)return'Your skiff is adrift. Take the controls in the cockpit when you\'re ready.';
   if(ship)return'Docked in the Loading Bay. The hatch in the cabin\'s south wall leads out.';
   if(MODE==='fly')return'Free flight. Fly into the lit mouth of the Loading Bay, under the Concord, to dock.';
-  if(MODE==='eva')return'Spacewalk. Get back to your skiff.';
+  if(MODE==='eva')return S.evaAt==='yard'?'Spacewalk at the Breakers. Cut salvage at the marked spots, then get back to your skiff.':'Spacewalk. Get back to your skiff.';
   if(S.job)return 'Courier job: take '+S.job.what+' to '+S.job.to+', '+S.job.zone+'. (M for the map)';
   if(CUR.kind==='inside')return CUR.floor>0||CUR.lift?'Explore. The lift takes you between floors.':'Explore. Talk to people.';
   if(z&&z.id==='pit')return'The Pit: a gladiator bout every hour. Bet with Fen, or fight for Marshal Kade.';
@@ -2008,7 +2012,7 @@ $('bKeep').onclick=()=>{$('end').style.display='none';};
 // A quest is a list of steps. Each step is done when its test on the save flags (S.f) passes; the first open step is the
 // current one. 'at' says where the marker points: an NPC id, a place id or [x, y] on the deck. 'ends' names the ways a
 // quest can finish and 'out' says which one happened. To add a quest, add an entry here and set its flags in dialogue.
-const PLACES=Object.assign({skiff:{n:'Your skiff',d:'Engine room, cabin, galley and cockpit. Home.'},lane:{n:'Open space',d:'The void around the Concord, busy with ships.'}},
+const PLACES=Object.assign({skiff:{n:'Your skiff',d:'Engine room, cabin, galley and cockpit. Home.'},lane:{n:'Open space',d:'The void around the Concord, busy with ships.'},yard:{n:'The Breakers',d:'The ship graveyard out past the Concord. Crews from every part of the fleet cut the wrecks up for scrap; the Union tender buys it.'}},
  Object.fromEntries(STOPS.map(z=>[z.id,{n:z.n,d:z.d}])));
 const QUESTS=[];   // no story for now: the city comes first
 const passes=()=>['hale','bribe','kett'].includes(S.f.ended);
@@ -2031,7 +2035,7 @@ function qTick(dt){if(QT>0&&(QT-=dt)<=0)$('qnote').style.display='none';
   else if(a==='off'){qNote(`NEW QUEST · ${q.n}<br><small>${s.step.t}</small>`);snd('blip');if(!S.track||qState(QI[S.track]).s!=='on')S.track=q.id;}
   else qNote(`QUEST UPDATED · ${q.n}<br><small>${s.step.t}</small>`);}
  QSEEN=now;
- const p=MODE!=='walk'||!P?null:onSkiff()?'skiff':CUR.id==='spire'?null:here().id,pm=MODE==='fly'||MODE==='eva'?'lane':p;
+ const p=MODE!=='walk'||!P?null:onSkiff()?'skiff':CUR.id==='spire'?null:here().id,pm=MODE==='fly'||MODE==='eva'?(nearYard(CAM.p)?'yard':'lane'):p;
  if(pm&&PLACES[pm]&&!S.seen[pm]){S.seen[pm]=1;if(Object.keys(S.seen).length>1)qNote(`DISCOVERED · ${PLACES[pm].n}`);}}
 function nextTrack(){const q=QUESTS.find(q=>qState(q).s==='on');return q?q.id:null;}
 // the marker over the world in the walking view: a diamond over the target, or an arrow at the screen edge
@@ -2520,9 +2524,111 @@ const SKIFF=mesh(skiffQuads(),[0,0,0],null,600,8);
 // ===== flight =====
 let SHIP={p:[0,0,0],v:[0,0,0],cd:0,bank:0,yr:0},CHASE={p:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1],off:null},FLYVIEW='chase',RAIDERS=[],SBOLTS=[],PARTS=[];
 const DOCK_PT=add(C_BAY,[0,0,C_BAYS[2]/2+40]);
+// ===== the Breakers: a ship graveyard out past the Concord. Ships the fleet gave up on drift here, and crews from every
+// part of the fleet come out in tugs to cut them up. A broken ring, a gutted hull, a ship snapped in two, and the junk between =====
+const YARD=[-3000,-500,2600],YB=basis(norm(YARD)),YD=v=>add(add(mul(YB.r,v[0]),mul(YB.u,v[1])),mul(YB.f,v[2])),YW=v=>add(YARD,YD(v));
+const invW=(m,w)=>{const d=sub(w,m.pos);return[dot(d,m.r),dot(d,m.u),dot(d,m.f)];};
+// a hull stripped down to its ribs: square frames every 40 m, plates missing, decks open to space; brk: which end snapped off (1: +z, -1: -z, 2: both)
+function hullQuads(L,X,Y,strip,brk,paint){const q=[],SG=40,n=Math.max(2,Math.round(L/SG)),z0=-n*SG/2;
+ for(let k=0;k<=n;k++){const z=z0+k*SG,end=((brk===1||brk===2)&&k>=n-1)||((brk===-1||brk===2)&&k<=1);
+  for(const[x,y,sx,sy]of[[0,Y/2,X+6,6],[0,-Y/2,X+6,6],[X/2,0,6,Y],[-X/2,0,6,Y]])if(!end||rnd()<.45)box(q,x,y,z,sx,sy,5,15);
+  if(k===n)break;
+  for(const[x,y,sx,sy,m]of[[0,Y/2+1.5,X-6,3,12],[0,-Y/2-1.5,X-6,3,12],[X/2+1.5,0,3,Y-6,3],[-X/2-1.5,0,3,Y-6,3]]){
+   if(rnd()<(end?strip+.3:strip))continue;const ln=end?SG*(.25+rnd()*.7):SG-4,zz=(brk===-1||brk===2)&&k<=1?z+SG-2-ln/2:z+2+ln/2;
+   box(q,x,y,zz,sx,sy,ln,rnd()<.14?paint:rnd()<.12?1:(k+(x>0))%2?13:14,0,0,m);}
+  if(rnd()<.75)box(q,0,-Y/6,z+SG/2,X-10,2,SG-5,15,0,0,12);                                  // a deck, open to space
+  if(rnd()<.18)box(q,(rnd()-.5)*X*.6,-Y/6+1.6,z+SG/2,3,1,3,rnd()<.5?2:3,1,0,4);
+  if(k%3===1)box(q,(k%2?1:-1)*(X/2+4),Y/2+4,z,4,4,4,k%6===1?2:12,1);}             // claim beacons and work floods            // an emergency lamp still dying inside
+ if(brk!==-1&&brk!==2){box(q,0,0,z0-28,X*.75,Y*.75,56,14);box(q,0,0,z0-62,X*.4,Y*.4,12,15);}  // the bow, still whole
+ if(brk!==1&&brk!==2)for(const s of[-1,1])box(q,s*X/4,0,-z0+22,X/3,X/3,44,15);               // engine bells, cold for years
+ return q;}
+// a broken arc of habitat ring, plates peeled off and the ribs showing through
+function arcQuads(Rb,r,a0,a1){const q=[],N=46,n=8,P=(t,f,rr)=>[(Rb+rr*Math.cos(f))*Math.cos(t),rr*Math.sin(f),(Rb+rr*Math.cos(f))*Math.sin(t)],
+  Nm=(t,f)=>[Math.cos(f)*Math.cos(t),Math.sin(f),Math.cos(f)*Math.sin(t)];
+ for(let i=0;i<N;i++){const t0=a0+(a1-a0)*i/N,t1=a0+(a1-a0)*(i+1)/N,end=i<2||i>N-3;
+  for(let j=0;j<n;j++){const f0=(j-.5)/n*Math.PI*2,f1=(j+.5)/n*Math.PI*2,nm=Nm((t0+t1)/2,(f0+f1)/2);
+   if(rnd()<(end?.55:.27))continue;const c=rnd()<.1?1:(i+j)%2?13:14;
+   q.push({n:nm,v:[P(t0,f0,r),P(t0,f1,r),P(t1,f1,r),P(t1,f0,r)],col:c,em:0});
+   q.push({n:mul(nm,-1),v:[P(t1,f0,r-2),P(t1,f1,r-2),P(t0,f1,r-2),P(t0,f0,r-2)],col:15,em:0});   // the inside of the plate
+   if(rnd()<.05)q.push({n:nm,v:[P(t0+(t1-t0)*.3,f0+.1,r+.6),P(t0+(t1-t0)*.3,f0+.25,r+.6),P(t0+(t1-t0)*.5,f0+.25,r+.6),P(t0+(t1-t0)*.5,f0+.1,r+.6)],col:rnd()<.5?2:3,em:1});}
+  if(i%3===0)for(let j=0;j<n;j++){const f0=j/n*Math.PI*2,f1=(j+1)/n*Math.PI*2,tt=t0+(t1-t0)*.15;           // a rib
+   q.push({n:Nm(t0,(f0+f1)/2),v:[P(t0,f0,r+3),P(t0,f1,r+3),P(tt,f1,r+3),P(tt,f0,r+3)],col:15,em:0});}}
+ return q;}
+function tugQuads(col){const q=[];box(q,0,0,0,9,7,16,14);box(q,0,4,3,6,2,6,11,1,0,7);box(q,0,0,-8.5,5,4,1,3,1,0,32);
+ box(q,0,0,10,2,2,6,15);box(q,3,-2,12,1,1,7,15);box(q,-3,-2,12,1,1,7,15);                    // cutting arms
+ box(q,4.7,0,0,.4,3,11,col,1,0,1);box(q,-4.7,0,0,.4,3,11,col,1,0,2);box(q,0,3.6,-5,1,.6,1,12,1,0,4);return q;}
+function tenderQuads(){const q=[];box(q,0,0,0,70,22,110,13);box(q,0,14,-20,40,8,40,14);box(q,0,0,-58,50,16,8,15);
+ for(let z=-48;z<=48;z+=8)for(const s of[-1,1]){box(q,s*35.3,4,z,.5,3,5,rnd()<.7?4:12,1,0,s>0?1:2);}   // lit windows: someone lives here
+ box(q,0,11.3,30,60,.5,40,15,0,0,4);for(let x=-26;x<=26;x+=13)box(q,x,11.8,30,6,.5,2,5,1,0,4);       // the cargo deck, green guide lights
+ box(q,20,24,10,4,30,4,15);box(q,20,38,30,4,4,44,15);box(q,20,34,52,2,8,2,15);box(q,20,29.5,52,4,1,4,12,1,0,8);  // a crane with a floodlight
+ box(q,0,0,-55.6,30,8,.5,3,1,0,32);return q;}
+function bargeQuads(){const q=[];box(q,0,0,0,16,6,56,14);box(q,0,5,22,8,4,8,13);box(q,0,7.2,22,6,.4,4,10,1,0,4);
+ for(const[x,z,s]of[[-3,-10,11],[4,4,9],[-2,12,8]])box(q,x,3+s/2,z,s,s*.8,s*1.2,rnd()<.5?1:14);   // cut hull chunks, chained down
+ for(const s of[-1,1])box(q,s*5,0,-28.6,3,3,.5,3,1,0,32);box(q,8.2,0,0,.4,2,8,4,1,0,1);box(q,-8.2,0,0,.4,2,8,4,1,0,2);return q;}
+function junkQuads(){const q=[],cl=[[-430,420,-60,180,200],[0,-620,0,240,90],[60,120,40,500,260],[-200,-260,0,500,350]];
+ for(const[cx,cy,cz,sx,sy]of cl)for(let i=0;i<70;i++){const s=1.5+Math.pow(rnd(),2.5)*16;
+  box(q,cx+(rnd()-.5)*sx*2,cy+(rnd()-.5)*sy*2,cz+(rnd()-.5)*260,s,s*(.2+rnd()*.8),s*(.5+rnd()),rnd()<.15?1:rnd()<.5?14:15,0,rnd()*3);}
+ return q;}
+const yb=(f,u)=>{const b=basis(YD(f),YD(u));return b;};
+seed=211;
+const Y_PIECES=[   // [name, kind, centre (yard space), forward, up, size...]
+ {n:'ring',c:[-40,650,-80],f:[0,1,.15],u:[0,-.15,1],Rb:290,r:34,a0:-.35,a1:3.7},
+ {n:'gutted',c:[40,150,0],f:[1,.12,.22],u:[0,1,0],L:720,X:110,Y:90,strip:.45,brk:0,paint:7},
+ {n:'halfA',c:[-540,-640,90],f:[1,-.06,.1],u:[0,1,.1],L:440,X:130,Y:110,strip:.28,brk:1,paint:8},
+ {n:'halfB',c:[450,-660,-40],f:[1,.12,-.18],u:[.35,1,0],L:400,X:130,Y:110,strip:.32,brk:-1,paint:8},
+ {n:'frag1',c:[-370,-200,120],f:[.6,.5,.3],u:[0,1,0],L:120,X:54,Y:44,strip:.4,brk:2,paint:1,tumble:.05},
+ {n:'frag2',c:[390,-330,-70],f:[-.5,.8,.2],u:[1,0,0],L:100,X:46,Y:40,strip:.4,brk:2,paint:1,tumble:-.04}];
+for(const p of Y_PIECES){const b=yb(p.f,p.u);
+ p.m=p.Rb?mesh(arcQuads(p.Rb,p.r,p.a0,p.a1),YW(p.c),b,7000,p.Rb+p.r+20):mesh(hullQuads(p.L,p.X,p.Y,p.strip,p.brk,p.paint),YW(p.c),b,7000,p.L/2+80);
+ if(p.tumble)p.b0={r:p.m.r,u:p.m.u,f:p.m.f};}
+const YP=Object.fromEntries(Y_PIECES.map(p=>[p.n,p]));
+const Y_JUNK=mesh(junkQuads(),YARD,YB,5000,900);
+const TENDER=mesh(tenderQuads(),YW([300,360,-200]),yb([-1,0,.4],[0,1,0]),6000,90);
+// spots on a hull: [piece, side (0 +x, 1 -x, 2 +y, 3 -y), along (-1..1), across (-1..1)] -> a world point and the way out
+function yardSpot(pn,side,a,c){const p=YP[pn],m=p.m;
+ if(p.Rb){const t=p.a0+(p.a1-p.a0)*(a*.5+.5),rr=p.Rb+p.r+1;return{p:toW(m,[rr*Math.cos(t),0,rr*Math.sin(t)]),n:norm(add(mul(m.r,Math.cos(t)),mul(m.f,Math.sin(t))))};}
+ const l=[0,0,a*p.L*.42],ax=side>>1,sg=side&1?-1:1;l[ax]=sg*((ax?p.Y:p.X)/2+3);l[1-ax]=c*(ax?p.X:p.Y)*.35;
+ const nl=[0,0,0];nl[ax]=sg;return{p:toW(m,l),n:norm(add(mul(m.r,nl[0]),mul(m.u,nl[1])))};}
+// the crews at work: tugs from all over the fleet, each with a torch going
+const Y_CREWS=[['gutted',0,.5,.2,'Salvage Union',4],['gutted',2,-.4,0,'Foundry Hulls',3],['halfA',3,.2,-.3,'Unregistered',2],['halfB',0,-.2,.3,'Ark Meridian',5],
+ ['ring',0,.3,0,'Lantern Reach',11],['halfA',2,-.6,.2,'Outer Drift',10]].map(([pn,s,a,c,who,col])=>{const sp=yardSpot(pn,s,a,c),pos=add(sp.p,mul(sp.n,13));
+ return{who,torch:sp.p,m:mesh(tugQuads(col),pos,basis(mul(sp.n,-1),Math.abs(sp.n[1])>.8?[1,0,0]:[0,1,0]),900,12)};});
+// open salvage: free for anyone who suits up and cuts; each spot gives once a day
+const Y_SALV=[['gutted',1,-.7,.3],['gutted',3,.1,-.2],['gutted',2,.75,.1],['gutted',0,-.2,-.3],['halfA',0,-.5,.2],['halfA',1,.4,-.1],['halfA',2,.6,-.3],
+ ['halfB',1,.3,.2],['halfB',2,-.6,0],['halfB',3,.5,-.2],['ring',0,-.7,0],['ring',0,.85,0]].map(([pn,s,a,c],i)=>({id:i,...yardSpot(pn,s,a,c)}));
+const BARGES=[0,1,2].map(i=>({A:YW([-200+i*160,-120,-380]),B:add(DOCK_PT,[i*60-60,-40,260+i*40]),ph:i*2.1,sp:.018+i*.004,m:mesh(bargeQuads(),YARD.slice(),null,2500,30)}));
+const YARDM=()=>[...Y_PIECES.map(p=>p.m),Y_JUNK,TENDER,...Y_CREWS.map(c=>c.m),...BARGES.map(b=>b.m)];
+const SCRAP=['plate','copper','circuit','powercell','gyro','coupling','navcore','nameplate'],SCRAPW=[26,20,18,10,10,7,6,3];
+const yardDay=()=>Math.floor((S.clock-360)/1440);
+const salvOpen=s=>((S.f.salv||{})[s.id])!==yardDay();
+function nearSalv(p){let best=null,bd=1e9;for(const s of Y_SALV){if(!salvOpen(s))continue;const d=len(sub(s.p,p));if(d<bd){bd=d;best=s;}}return best&&{s:best,d:bd};}
+function cutSalvage(s){S.f.salv=S.f.salv||{};S.f.salv[s.id]=yardDay();const got=[];
+ for(let k=0;k<2+(rnd()<.4?1:0);k++){let r=Math.random()*SCRAPW.reduce((a,b)=>a+b),i=0;while((r-=SCRAPW[i])>0)i++;addItem(SCRAP[i]);got.push(CI[SCRAP[i]].n);}
+ boom(s.p,24,[4,3,12]);snd('boom');rumble(200,.5,.4);toast('<b>Salvage cut loose</b><br><small>'+got.join(', ')+'</small>',3);}
+// the tender buys scrap at Union rates, no questions asked
+function sellTender(){let n=0,cr=0;for(const id of SCRAP){const k=(S.items||{})[id]||0;if(!k)continue;n+=k;cr+=Math.round(CI[id].v*.9*(has('f2')?1.25:1))*k;delete S.items[id];}
+ if(!n)return toast('Tender: "Nothing in your hold, drifter. Suit up and cut something."',3);
+ S.cr+=cr;snd('blip');if(cr>=40)addRep('union',1);toast('<b>Sold '+n+' pieces of scrap to the tender: +'+cr+' cr</b><br><small>"Union rates. Mind the torches on your way out."</small>',3.5);}
+// collisions: hull boxes and the ring's tube
+function yardHit(p){const out=(n,d)=>({n:norm(n),d});
+ for(const pc of Y_PIECES){const m=pc.m,l=invW(m,p);
+  if(pc.Rb){const rr=Math.hypot(l[0],l[2]);let t=Math.atan2(l[2],l[0]);if(t<pc.a0)t+=Math.PI*2;if(t>pc.a1)continue;const dr=rr-pc.Rb,d=Math.hypot(dr,l[1]),R=pc.r+4;
+   if(d<R){const nl=[l[0]/rr*dr,l[1],l[2]/rr*dr];return out(add(add(mul(m.r,nl[0]),mul(m.u,nl[1])),mul(m.f,nl[2])),R-d);}continue;}
+  if(pc.tumble)continue;
+  const h=[pc.X/2+5,pc.Y/2+5,pc.L/2+(pc.brk===0?70:30)];if(Math.abs(l[0])<h[0]&&Math.abs(l[1])<h[1]&&Math.abs(l[2])<h[2]){
+   const pen=h.map((v,i)=>v-Math.abs(l[i])),i=pen.indexOf(Math.min(...pen)),ax=[m.r,m.u,m.f][i];return out(mul(ax,Math.sign(l[i])||1),pen[i]);}}
+ {const l=invW(TENDER,p);const h=[40,20,62];if(Math.abs(l[0])<h[0]&&Math.abs(l[1])<h[1]&&Math.abs(l[2])<h[2]){const pen=h.map((v,i)=>v-Math.abs(l[i])),i=pen.indexOf(Math.min(...pen));return out(mul([TENDER.r,TENDER.u,TENDER.f][i],Math.sign(l[i])||1),pen[i]);}}
+ return null;}
+// every frame out there: torches spark, loose bits turn, barges haul scrap to the Concord and back
+function yardTick(dt){
+ for(const p of Y_PIECES)if(p.tumble){const b=p.b0,t=TIME*p.tumble,ax=p.b0.u;p.m.r=rotAx(b.r,ax,t);p.m.f=rotAx(b.f,ax,t);}
+ for(const b of BARGES){const w=TIME*b.sp+b.ph,k=.5-.5*Math.cos(w),dir=Math.sin(w)>=0?1:-1,bs=basis(mul(sub(b.B,b.A),dir));b.m.pos=add(b.A,mul(sub(b.B,b.A),k));b.m.f=bs.f;b.m.r=bs.r;b.m.u=bs.u;}
+ if(len(sub(YARD,CAM.p))>2600)return;
+ for(const c of Y_CREWS){if(Math.sin(TIME*1.7+c.torch[0])<-.4)continue;for(let i=0;i<2;i++)PARTS.push({p:c.torch.slice(),v:mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),6+Math.random()*22),l:.25+Math.random()*.5,c:Math.random()<.5?4:Math.random()<.5?3:12});}}
+const nearYard=p=>len(sub(YARD,p))<1500;
 // walking around your own skiff: docked at the spire, or adrift wherever you left the controls
 // things aboard your skiff: look at one to see what it is, E to use it
-const RADIO=['"...convoy six, hold your lane, the Concord has traffic at the bay..."','"...anyone with spare filters, the Calyx is trading three for one..."','"...Guard notice: Unvoted raiders sighted past the outer ring. Fly in pairs..."','"...this is Ark Meridian, all quiet. Goodnight, fleet..."'];
+const RADIO=['"...convoy six, hold your lane, the Concord has traffic at the bay..."','"...anyone with spare filters, the Calyx is trading three for one..."','"...Guard notice: Unvoted raiders sighted past the outer ring. Fly in pairs..."','"...this is Ark Meridian, all quiet. Goodnight, fleet..."','"...Union tender at the Breakers, buying plate, wire and couplings. Torches stay off the tagged hulls..."','"...Foundry crew to anyone at the Breakers: the snapped hauler\'s reactor is ours, hands off..."'];
 const SHIP_USE=[
  {x:2.0,y:19.35,n:'Power core',a:'Recharge the shields',f:()=>{if(S.shield>=10)return toast('The shields are already at full charge.',2);S.shield=10;snd('blip');toast('You reroute the core. The skiff\'s shields are back to full.',2.5);}},
  {x:2.0,y:22.8,n:'Coolant lines',a:'Check them',f:()=>toast('Coolant for the engine. Warm, humming, holding. Nothing to fix.',2.5)},
@@ -2532,7 +2638,7 @@ const SHIP_USE=[
  {x:10.6,y:19.2,n:'Galley',a:'Brew stim tea (move faster for 60 s)',f:()=>{S.tea=60;snd('blip');toast('Bitter and hot. Your legs feel lighter. Faster movement for 60 seconds.',3);}},
  {x:10.8,y:22.85,n:'Ship\'s log',a:'Read your current job',f:()=>toast('<b>Ship\'s log</b><br>'+objective(),4)},
  {x:14.0,y:19.23,n:'Nav console',a:'Check the star chart',f:()=>{const p=S.f.shipDocked?DOCK_PT:S.flySave.p,km=q=>Math.round(len(sub(q,p)))+' m';
-   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked in the Loading Bay of the Concord.':'The Concord\'s Loading Bay: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):'')+(S.f.pilAsk?'<br>Brightest hull off the observation walk: LANTERN OF CALYX, hospital ark':''),4);if(S.f.pilAsk)S.f.shipName=1;}},
+   toast('<b>Star chart</b><br>'+(S.f.shipDocked?'Docked in the Loading Bay of the Concord.':'The Concord\'s Loading Bay: '+km(DOCK_PT))+(S.f.job&&!S.f.core?'<br>Courier Quiet Vote: '+km(COURIER_POS):'')+'<br>The Breakers (ship graveyard): '+km(YARD)+(S.f.pilAsk?'<br>Brightest hull off the observation walk: LANTERN OF CALYX, hospital ark':''),4);if(S.f.pilAsk)S.f.shipName=1;}},
  {x:14.0,y:22.77,n:'Comms console',a:'Listen to the fleet radio',f:()=>{snd('blip');toast(RADIO[(TIME/4|0)%RADIO.length],4);}}];
 function shipThing(){let best=null,bd=1.5;for(const u of SHIP_USE){const dx=u.x-P.x,dy=u.y-P.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.5){bd=d;best=u;}}return best;}
 function shipRoom(x){return x<4.5?'ENGINE ROOM':x<12?'CABIN':'COCKPIT';}
@@ -2596,11 +2702,11 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
  CAM.p=add(CAM.p,mul(SHIP.v,dt));SHIP.p=CAM.p;
  if(thr>0&&FLYVIEW==='chase'&&Math.random()<.9)for(const s of[-1.4,1.4])PARTS.push({p:add(add(CAM.p,mul(CAM.f,-6.6)),add(mul(CAM.r,s*2.28),mul(CAM.u,-.4+(Math.random()-.5)*.6))),v:add(mul(SHIP.v,.85),add(mul(CAM.f,-25),mul(norm([Math.random()-.5,Math.random()-.5,Math.random()-.5]),3))),l:.18+Math.random()*.15,c:Math.random()<.4?12:Math.random()<.5?4:3});
  // station hull is solid
- {const h=stationHit(CAM.p);if(h){CAM.p=add(CAM.p,mul(h.n,h.d+.5));SHIP.p=CAM.p;SHIP.v=mul(SHIP.v,-.3);if(!has('s3'))S.shield=Math.max(1,S.shield-1);hurtFlash();snd('hurt');}}
+ {const h=stationHit(CAM.p)||yardHit(CAM.p);if(h){CAM.p=add(CAM.p,mul(h.n,h.d+.5));SHIP.p=CAM.p;SHIP.v=mul(SHIP.v,-.3);if(!has('s3'))S.shield=Math.max(1,S.shield-1);hurtFlash();snd('hurt');}}
  SHIP.cd-=dt;
  if(((mouseDown&&document.pointerLockElement)||keys.Space||keys.KeyJ)&&SHIP.cd<=0){SHIP.cd=.16;snd('laser');for(const s of[-1,1])SBOLTS.push({p:add(add(CAM.p,mul(CAM.r,s*2.5)),mul(CAM.u,-1.5)),v:add(mul(CAM.f,420),SHIP.v),l:1.6,mine:1});}
  for(const t of TRAFFIC){const k=((TIME*t.sp+t.ph)%1);t.m.pos=add(t.A,mul(sub(t.B,t.A),k));}
- spinDebris(dt);
+ spinDebris(dt);yardTick(dt);
  const dC=len(sub(COURIER_POS,CAM.p));
  if(S.f.job&&!S.f.raiders&&dC<700)spawnRaiders();
  for(let i=RAIDERS.length-1;i>=0;i--){const R=RAIDERS[i],m=R.m;R.cd-=dt;R.brk-=dt;
@@ -2618,11 +2724,14 @@ if(TOUCH){yawB(CAM,JOY.x*1.5*dt);pitchB(CAM,JOY.y*1.3*dt);}
  const dD=len(sub(DOCK_PT,CAM.p)),spd=len(SHIP.v);
  if(dD<70)setPrompt(spd<45?'Dock in the Loading Bay':'Slow down to dock',()=>{if(spd<45){goShip(true);toast('Docked in the Loading Bay of the Concord. The hatch is in the cabin\'s south wall.',3);}});
  else if(S.f.job&&!S.f.core&&dC<170)setPrompt(RAIDERS.length?'Raiders still out there':spd>8?'Stop the skiff to spacewalk (S to brake)':'Suit up and spacewalk',()=>{if(!RAIDERS.length&&spd<=8)goEVA();});
+ else if(!RAIDERS.length&&len(sub(TENDER.pos,CAM.p))<110)setPrompt(spd>20?'Slow down to hail the scrap tender':'Hail the tender and sell your scrap',()=>{if(spd<=20)sellTender();});
+ else if(!RAIDERS.length&&nearYard(CAM.p)&&(nearSalv(CAM.p)||{d:1e9}).d<130)setPrompt(spd>8?'Stop the skiff to suit up and cut salvage (S to brake)':'Suit up and cut salvage',()=>{if(spd<=8)goEVA('yard');});
  else if(!RAIDERS.length)setPrompt('Stand up and walk around the skiff',standUp);
  else setPrompt(null);
- put('where',dC<400&&S.f.job?'NEAR THE COURIER QUIET VOTE':len(CAM.p)<1800?'THE CONCORD · APPROACH':'OPEN VOID · FLEET HEADING 0-1-1');
+ if(nearYard(CAM.p)&&!S.f.yardSeen){S.f.yardSeen=1;toast('<b>THE BREAKERS</b><br><small>Where the fleet leaves the ships it gave up on. Tugs from every part of the fleet cut them up for scrap. Stop near a wreck to suit up and cut; the Union tender buys what you bring.</small>',6);}
+ put('where',dC<400&&S.f.job?'NEAR THE COURIER QUIET VOTE':nearYard(CAM.p)?'THE BREAKERS · SHIP GRAVEYARD':len(CAM.p)<1800?'THE CONCORD · APPROACH':'OPEN VOID · FLEET HEADING 0-1-1');
 }
-function marker(wp,col,label,brk){const c=camSpace(wp);const tag=$('tag');
+function marker(wp,col,label,brk,tid){const c=camSpace(wp);const tag=$(tid||'tag');
  if(c[2]>1){const p=proj(c);if(p[0]>4&&p[0]<W-4&&p[1]>4&&p[1]<H-40){const s=brk||5;for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){px(p[0]+sx*s,p[1]+sy*s,col);px(p[0]+sx*(s-1),p[1]+sy*s,col);px(p[0]+sx*s,p[1]+sy*(s-1),col);}
   if(label){tag.style.display='block';const r=CVR;tag.style.left=(r.left+p[0]*SCALE)+'px';tag.style.top=(r.top+(p[1]+s+3)*SCALE)+'px';tag.textContent=label;}return;}}
  const a=Math.atan2(-c[1],c[0]),ex=W/2+Math.cos(a)*(W/2-14),ey=clamp(H/2+Math.sin(a)*(H/2-14),10,H-50);
@@ -2644,13 +2753,15 @@ function renderFly(){
   const look=add(add(ship.p,mul(ship.f,40)),mul(CHASE.lu,5.5)),b=basis(sub(look,CHASE.p),CHASE.lu);
   CHASE.f=b.f;CHASE.r=b.r;CHASE.u=b.u;CAM=CHASE;}
  drawBackdrop();
- drawMeshes([...ARKS,...STN,COURIER,...TRAFFIC.map(t=>t.m),...DEBRIS.map(d=>d.m),...RAIDERS.map(r=>r.m),...(FLYVIEW==='chase'?[SKIFF]:[])]);
+ drawMeshes([...ARKS,...STN,...YARDM(),COURIER,...TRAFFIC.map(t=>t.m),...DEBRIS.map(d=>d.m),...RAIDERS.map(r=>r.m),...(FLYVIEW==='chase'?[SKIFF]:[])]);
  for(const b of SBOLTS){const a=camSpace(b.p),e=camSpace(sub(b.p,mul(b.v,.025)));if(a[2]>1&&e[2]>1){const p=proj(a),q=proj(e);line(p[0],p[1],q[0],q[1],b.mine?11:3);}}
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>1){const q=proj(c);px(q[0],q[1],p.c);if(c[2]<60)px(q[0]+1,q[1],p.c);}}
- $('tag').style.display='none';
+ $('tag').style.display=$('tag2').style.display='none';
  for(const R of RAIDERS)marker(R.m.pos,2,null,4);
  const tgt=(!S.f.job||S.f.core)?DOCK_PT:COURIER_POS;
  if(tgt)marker(tgt,4,(tgt===COURIER_POS?'QUIET VOTE ':'LOADING BAY ')+Math.round(len(sub(tgt,ship.p)))+'M');
+ if(!RAIDERS.length){if(!nearYard(ship.p))marker(YARD,3,'THE BREAKERS '+Math.round(len(sub(YARD,ship.p)))+'M',5,'tag2');
+  else{const t=len(sub(TENDER.pos,ship.p)),ns=nearSalv(ship.p);if(ns&&ns.d<t)marker(ns.s.p,3,'SALVAGE '+Math.round(ns.d)+'M',4,'tag2');else marker(TENDER.pos,3,'SCRAP TENDER '+Math.round(t)+'M',5,'tag2');}}
  if(FLYVIEW==='chase')drawChaseHud(ship,spd);else drawCockpit();
  CAM=ship;}
 function drawChaseHud(ship,spd){
@@ -2665,7 +2776,7 @@ function drawChaseHud(ship,spd){
 // top-down radar around the ship's heading: the dock, the courier and any raiders
 function radar(o,ry){const rx=W/2,R=12;for(let a=0;a<64;a++){const t=a/64*Math.PI*2;px(rx+Math.cos(t)*R,ry+Math.sin(t)*R*.6,7);}px(rx,ry,12);
  const blip=(wp,c)=>{const d=sub(wp,o.p),x=dot(d,o.r),z=dot(d,o.f),k=Math.min(1,len(d)/1200)/(Math.hypot(x,z)||1);px(rx+x*k*R,ry-z*k*R*.6,c);px(rx+x*k*R+1,ry-z*k*R*.6,c);};
- blip(DOCK_PT,5);blip(COURIER_POS,4);for(const r of RAIDERS)blip(r.m.pos,2);}
+ blip(DOCK_PT,5);blip(COURIER_POS,4);blip(YARD,3);for(const r of RAIDERS)blip(r.m.pos,2);}
 function drawCockpit(){const D=34;ZBUF.fill(0);
  fillPoly([[0,H,9],[0,H-D+6,9],[64,H-D,9],[W-64,H-D,9],[W,H-D+6,9],[W,H,9]],15,.4);line(0,H-D+6,64,H-D,14);line(64,H-D,W-64,H-D,14);line(W-64,H-D,W,H-D+6,14);
  fillPoly([[0,0,9],[11,0,9],[66,H-D,9],[56,H-D,9]],15,.8);fillPoly([[W,0,9],[W-11,0,9],[W-66,H-D,9],[W-56,H-D,9]],15,.8);fillPoly([[0,0,9],[W,0,9],[W,5,9],[0,5,9]],15,.8);
@@ -2678,10 +2789,11 @@ function drawCockpit(){const D=34;ZBUF.fill(0);
 // ===== spacewalk =====
 let SUIT={p:[0,0,0],v:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]};
 const HATCH_L=[7.6,0,-6];
-function goEVA(){MODE='eva';setPrompt(null);S.o2=S.o2max=has('s2')?135:90;
+function goEVA(at){MODE='eva';setPrompt(null);S.o2=S.o2max=has('s2')?135:90;S.evaAt=at||'courier';
  SKIFF.pos=CAM.p.slice();SKIFF.f=CAM.f.slice();SKIFF.r=CAM.r.slice();SKIFF.u=CAM.u.slice();
- const start=add(add(SKIFF.pos,mul(norm(sub(COURIER_POS,SKIFF.pos)),12)),mul(SKIFF.u,2));
- const b=basis(sub(toW(COURIER,HATCH_L),start),CAM.u);SUIT={p:start,v:[0,0,0],...b};CAM=SUIT;
+ const goal=S.evaAt==='yard'?(nearSalv(CAM.p)||{s:{p:YARD}}).s.p:toW(COURIER,HATCH_L);
+ const start=add(add(SKIFF.pos,mul(norm(sub(goal,SKIFF.pos)),12)),mul(SKIFF.u,2));
+ const b=basis(sub(goal,start),CAM.u);SUIT={p:start,v:[0,0,0],...b};CAM=SUIT;
  toast('You push off from the skiff. Every breath fogs the visor.',2.5);snd('door');}
 function stepSpaceParts(dv,dl){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.p=add(p.p,mul(p.v,dv));p.l-=dl;if(p.l<=0)PARTS.splice(i,1);}}
 function spinDebris(dt){for(const d of DEBRIS){yawB(d.m,d.sp*dt*.5);rollB(d.m,d.sp*dt*.3);}}
@@ -2693,23 +2805,28 @@ function updEVA(dt){CAM=SUIT;
  const thrust=len(a)>0;SUIT.v=add(SUIT.v,mul(a,3.2*dt));SUIT.v=mul(SUIT.v,1-.25*dt);if(len(SUIT.v)>8)SUIT.v=mul(norm(SUIT.v),8);
  SUIT.p=add(SUIT.p,mul(SUIT.v,dt));
  // the courier's hull is solid
+ if(S.evaAt==='yard'){const h=yardHit(SUIT.p);if(h){SUIT.p=add(SUIT.p,mul(h.n,h.d));const vn=dot(SUIT.v,h.n);if(vn<0){SUIT.v=sub(SUIT.v,mul(h.n,vn*1.3));snd('hit');}}}
  const d=sub(SUIT.p,COURIER.pos),l=[dot(d,COURIER.r),dot(d,COURIER.u),dot(d,COURIER.f)],hs=[8,6,25];
- if(Math.abs(l[0])<hs[0]&&Math.abs(l[1])<hs[1]&&Math.abs(l[2])<hs[2]){const pen=[hs[0]-Math.abs(l[0]),hs[1]-Math.abs(l[1]),hs[2]-Math.abs(l[2])],i=pen.indexOf(Math.min(...pen));const ax=[COURIER.r,COURIER.u,COURIER.f][i],sg=Math.sign(l[i]||1);
+ if(S.evaAt!=='yard'&&Math.abs(l[0])<hs[0]&&Math.abs(l[1])<hs[1]&&Math.abs(l[2])<hs[2]){const pen=[hs[0]-Math.abs(l[0]),hs[1]-Math.abs(l[1]),hs[2]-Math.abs(l[2])],i=pen.indexOf(Math.min(...pen));const ax=[COURIER.r,COURIER.u,COURIER.f][i],sg=Math.sign(l[i]||1);
   SUIT.p=add(SUIT.p,mul(ax,sg*pen[i]));const vn=dot(SUIT.v,ax);if(vn*sg<0){SUIT.v=sub(SUIT.v,mul(ax,vn*1.3));snd('hit');}}
- spinDebris(dt);
+ spinDebris(dt);yardTick(dt);
  S.o2-=dt*(thrust?1.4:1);
  if(S.o2<=0){toast('Your O2 alarm screams. You barely make it back to the skiff.',4);goFly('eva');return;}
  const hp=toW(COURIER,HATCH_L),dh=len(sub(hp,SUIT.p)),ds=len(sub(SKIFF.pos,SUIT.p));
- if(!S.f.core&&dh<6)setPrompt('Cut the hatch open and take the ballot core',()=>{S.f.core=1;boom(hp,20,[4,12,3]);snd('boom');toast('You pull the ballot core free. Eleven ships\' votes, still sealed.',3);});
+ const ns=S.evaAt==='yard'?nearSalv(SUIT.p):null;
+ if(ns&&ns.d<8)setPrompt('Cut this salvage loose',()=>cutSalvage(ns.s));
+ else if(S.evaAt==='yard'&&ds<8)setPrompt('Climb back into the skiff',()=>goFly('eva'));
+ else if(S.evaAt!=='yard'&&!S.f.core&&dh<6)setPrompt('Cut the hatch open and take the ballot core',()=>{S.f.core=1;boom(hp,20,[4,12,3]);snd('boom');toast('You pull the ballot core free. Eleven ships\' votes, still sealed.',3);});
  else if(ds<8)setPrompt(S.f.core?'Climb back into the skiff':'Climb back into the skiff (no core yet)',()=>goFly('eva'));
  else setPrompt(null);
  stepSpaceParts(dt*.3,dt*.5);   // slow motion out on the hull
- put('where','SPACEWALK · HULL OF THE QUIET VOTE');}
-function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,...STN,COURIER,SKIFF,...DEBRIS.map(d=>d.m)]);
+ put('where',S.evaAt==='yard'?'SPACEWALK · THE BREAKERS':'SPACEWALK · HULL OF THE QUIET VOTE');}
+function renderEVA(){CAM=SUIT;drawBackdrop();drawMeshes([...ARKS,...STN,...YARDM(),COURIER,SKIFF,...DEBRIS.map(d=>d.m)]);
  for(const p of PARTS){const c=camSpace(p.p);if(c[2]>.5){const q=proj(c);px(q[0],q[1],p.c);}}
- $('tag').style.display='none';
- if(!S.f.core)marker(toW(COURIER,HATCH_L),5,'HATCH '+Math.round(len(sub(toW(COURIER,HATCH_L),SUIT.p)))+'M');
- marker(SKIFF.pos,11,S.f.core?'SKIFF '+Math.round(len(sub(SKIFF.pos,SUIT.p)))+'M':null,4);
+ $('tag').style.display=$('tag2').style.display='none';
+ if(S.evaAt!=='yard'&&!S.f.core)marker(toW(COURIER,HATCH_L),5,'HATCH '+Math.round(len(sub(toW(COURIER,HATCH_L),SUIT.p)))+'M');
+ if(S.evaAt==='yard'){const ns=nearSalv(SUIT.p);if(ns)marker(ns.s.p,3,'SALVAGE '+Math.round(ns.d)+'M',4,'tag2');}
+ marker(SKIFF.pos,11,S.f.core||S.evaAt==='yard'?'SKIFF '+Math.round(len(sub(SKIFF.pos,SUIT.p)))+'M':null,4);
  // helmet visor
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-W/2)/(W*.56),dy=(y-H/2)/(H*.66),r=Math.hypot(dx,dy);
   if(r>1.02)FB[y*W+x]=(r>1.08)?DK[1][15]:15;else if(r>.8){const l=((r-.8)/.22*2.2+BAY[((y&3)<<2)|(x&3)])|0;FB[y*W+x]=DK[Math.min(5,l)][FB[y*W+x]];}}
@@ -2858,7 +2975,7 @@ function frame(t){const dt=clamp((t-last)/1000,0,.05);last=t;TIME+=dt;FDT=dt;pol
  if(MODE==='title')renderColony(dt);
  else if(MODE==='create')renderWalk();
  else{if(live)LOOP[MODE][0](dt);LOOP[MODE][1]();}     // an update can switch modes; draw whichever is now active
- if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display='none';
+ if(MODE!=='fly'&&MODE!=='eva')$('tag').style.display=$('tag2').style.display='none';
  placeBubble();
  if(MODE!=='title'&&MODE!=='create'){updHud();qTick(dt);lifeTick(dt);placeMarker();}else $('qmark').style.display='none';
  spinStation();drawMini();present();mdx=mdy=0;requestAnimationFrame(frame);}
