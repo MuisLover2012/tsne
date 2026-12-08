@@ -115,6 +115,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
   (rounds per second back into the magazine) and `seek` (rounds bend toward the nearest guard, `seekBend`). Only
   suppressed variants are quiet (`S.supp`).
+- **Bodies** (`gunBody` and the piece tables `RECVS`, `BARRELS`, `STOCKS`, `MAGS`, `GRIPS`, `FORES`, `SIGHTS` in 04;
+  each variant's choice in `WBODY` in 15a): every one of the 40 guns is built from its own receiver, barrel, stock,
+  magazine, grip, fore-end and sight, so no two share a silhouette. Corp guns keep their shape and get white panels.
 - **Makers** (`MAKERS` in 04, who built which variant in `WMAKERS` in 15a): who built a gun decides its body. Station
   issue is clean polymer (and the only one painted); scav-built has scrap-wood furniture, an open frame stock, cord
   wraps and a bare pipe barrel; corp guns are a sealed smooth shell with a glow seam and no stock; relics are blued

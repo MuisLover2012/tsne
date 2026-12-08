@@ -467,8 +467,82 @@ const WFEEL = {
     { k: { ramp: 2, wave: 2 }, aim: 0.9 }, // Arc burst: the burst crackles about
   ],
 };
+// every variant's own body, built from pieces by gunBody (04-surfaces): recv slab, tube, box, skel, hump, revolver,
+// wedge; barrel plain, heavy, shroud, jacket, twin, triple, coil, rail, bell, rotary; stock none, solid, skel, wire, tube,
+// thumb, brace; mag none, grip, straight, curved, box, drum, pan, side, tube, top, belt; grip raked, vertical, wrap;
+// fore none, vgrip, pump, guard, bipod; sight none, iron, dot, holo, scope, longscope. Numbers: r0-r1 the receiver,
+// muz the muzzle, top its height, magY the magazine, bolt: a bolt handle. Unnamed pieces use gunBody's defaults
+const WBODY = {
+  pistol: [
+    { r1: 90, muz: 94, mag: "grip", sight: "dot" },
+    { recv: "wedge", r1: 80, barrel: "shroud", muz: 116, mag: "grip", top: 24 },
+    { recv: "box", r1: 82, barrel: "triple", muz: 96, magY: 72, top: 23, sight: "holo" },
+    { recv: "revolver", r0: 44, r1: 80, barrel: "heavy", muz: 112, mag: "none", top: 26 },
+    { recv: "tube", r1: 84, muz: 112, mag: "side", magY: 66, stock: "wire" },
+  ],
+  cannon: [
+    { r1: 102, muz: 112, mag: "grip", sight: "dot", top: 27, barrel: "heavy" },
+    { recv: "revolver", r0: 44, r1: 82, barrel: "heavy", muz: 122, mag: "none", top: 26 },
+    { r1: 92, barrel: "twin", muz: 112, mag: "grip", sight: "holo", top: 26 },
+    { recv: "tube", r1: 86, barrel: "jacket", muz: 110, mag: "tube", sight: "iron" },
+    { recv: "wedge", r1: 86, muz: 124, mag: "grip", sight: "scope", stock: "brace", top: 24 },
+  ],
+  smg: [
+    { recv: "box", r0: 40, r1: 88, muz: 96, fore: "vgrip", lhY: 84, stock: "tube", sight: "dot", magY: 68, top: 23 },
+    { recv: "skel", r0: 40, r1: 92, muz: 98, mag: "top", sight: "holo", stock: "none" },
+    { recv: "tube", r1: 82, barrel: "shroud", muz: 118, mag: "side", magY: 64, stock: "wire" },
+    { recv: "wedge", r1: 86, barrel: "coil", muz: 108, magY: 70, stock: "brace", sight: "dot" },
+    { r1: 86, muz: 104, mag: "drum", magY: 70, fore: "vgrip", lhY: 94, stock: "skel" },
+  ],
+  rifle: [
+    { recv: "hump", r1: 88, muz: 124, mag: "curved", magY: 68, fore: "guard", stock: "tube", sight: "none" },
+    { recv: "box", r0: 18, r1: 100, muz: 124, magY: 34, stock: "none", sight: "scope", grip: "raked", top: 24 },
+    { r1: 92, barrel: "heavy", muz: 127, mag: "box", magY: 68, stock: "solid", sight: "longscope", fore: "bipod", bolt: 1 },
+    { recv: "tube", r1: 88, barrel: "shroud", muz: 118, magY: 68, fore: "vgrip", lhY: 100, stock: "wire" },
+    { recv: "skel", r1: 92, barrel: "jacket", muz: 124, mag: "curved", magY: 68, stock: "thumb", grip: "wrap" },
+  ],
+  sniper: [
+    { r1: 86, muz: 127, mag: "box", magY: 64, stock: "solid", sight: "longscope", bolt: 1, top: 24 },
+    { recv: "tube", r1: 84, barrel: "shroud", muz: 127, magY: 64, stock: "skel", sight: "scope", bolt: 1 },
+    { recv: "box", r1: 84, barrel: "rail", muz: 127, mag: "side", magY: 62, stock: "brace", sight: "scope" },
+    { recv: "hump", r1: 90, barrel: "heavy", muz: 124, mag: "curved", magY: 66, stock: "tube", sight: "scope", fore: "bipod" },
+    { recv: "wedge", r1: 88, barrel: "coil", muz: 126, mag: "drum", magY: 66, stock: "thumb", grip: "wrap", sight: "longscope" },
+  ],
+  scatter: [
+    { recv: "tube", r1: 80, barrel: "plain", muz: 124, mag: "tube", fore: "pump", lhY: 96, stock: "solid" },
+    { r1: 84, barrel: "heavy", muz: 124, mag: "tube", fore: "pump", lhY: 98, stock: "skel", sight: "scope" },
+    {
+      recv: "box",
+      r1: 92,
+      barrel: "shroud",
+      muz: 120,
+      mag: "drum",
+      magY: 68,
+      fore: "vgrip",
+      lhY: 104,
+      stock: "brace",
+      sight: "holo",
+    },
+    { recv: "tube", r1: 82, barrel: "bell", muz: 120, mag: "side", magY: 64, stock: "wire" },
+    { r1: 72, barrel: "twin", muz: 122, mag: "none", stock: "solid", top: 23, grip: "wrap" },
+  ],
+  heavy: [
+    { recv: "hump", r1: 92, barrel: "jacket", muz: 127, mag: "belt", magY: 66, stock: "solid", fore: "bipod", top: 27 },
+    { recv: "box", r1: 84, barrel: "rotary", muz: 124, mag: "belt", magY: 64, stock: "none", fore: "vgrip", lhY: 98, top: 26 },
+    { r1: 92, barrel: "heavy", muz: 127, mag: "box", magY: 68, stock: "tube", fore: "bipod", sight: "scope", top: 27 },
+    { recv: "box", r1: 96, barrel: "shroud", muz: 124, mag: "pan", magY: 70, stock: "skel", sight: "none", top: 25 },
+    { recv: "tube", r1: 86, barrel: "coil", muz: 122, mag: "drum", magY: 68, stock: "thumb", grip: "wrap" },
+  ],
+  smart: [
+    { recv: "wedge", r1: 84, muz: 96, mag: "grip", sight: "dot", top: 26 },
+    { recv: "box", r1: 86, barrel: "coil", muz: 108, magY: 66, stock: "brace", sight: "scope", top: 24 },
+    { recv: "skel", r1: 86, barrel: "rail", muz: 104, mag: "top", sight: "holo" },
+    { r1: 82, barrel: "shroud", muz: 100, mag: "side", magY: 62, sight: "dot" },
+    { recv: "tube", r1: 80, barrel: "triple", muz: 100, mag: "drum", magY: 66, stock: "wire" },
+  ],
+};
 // how variant i of type t looks: its parts and paint, and who built it
-const gunLook = (t, i) => ({ ...WLOOKS[t][i], maker: WMAKERS[t][i] });
+const gunLook = (t, i) => ({ ...WLOOKS[t][i], maker: WMAKERS[t][i], body: WBODY[t][i] });
 const WPICK = {}; // which variant of each type you chose (0 to 4)
 // the type and variant you carry now
 const weaponNow = () => {

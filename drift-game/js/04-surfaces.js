@@ -1400,6 +1400,327 @@ const GUNS = {
     k.lh = 0;
   },
 };
+// ===== the gun builder: a body from pieces, so every variant has its own shape =====
+// A body (WBODY in 15a) names one of each piece: recv (the receiver), barrel, stock, mag, grip, fore (under the
+// barrel), sight, plus where they sit: r0-r1 the receiver's length, muz the muzzle, top its top, magY the magazine.
+// The bore is always at z 20 and the grip at y gy (about 47) so your hands fit. Pieces draw with the kit (gunKit).
+const BORE = 20;
+// a disc in the y-z plane (a drum magazine), x from x0 to x1
+const discYZ = (B, x0, x1, cy, cz, r, c, rim) => {
+  for (let z = Math.floor(cz - r); z <= cz + r; z++)
+    for (let y = Math.floor(cy - r); y <= cy + r; y++)
+      if ((y - cy) ** 2 + (z - cz) ** 2 <= r * r)
+        B(x0, x1, y, y, z, z, rim && (y - cy) ** 2 + (z - cz) ** 2 > (r - 1.5) ** 2 ? rim : c);
+};
+const RECVS = {
+  // a flat slide or receiver with serrations at the back
+  slab: ({ B, notch }, b) => {
+    B(25, 35, b.r0, b.r1, 14, b.top, 14);
+    B(26, 34, b.r0, b.r1, b.top, b.top, 13);
+    notch(25, 35, b.r0 + 2, b.r0 + 10, 17, b.top - 1, 2);
+  },
+  // a round pipe with welded bands
+  tube: ({ R, B }, b) => {
+    R(30, BORE, 5.5, b.r0, b.r1, 14);
+    for (let y = b.r0 + 3; y < b.r1; y += 9) R(30, BORE, 6, y, y + 1, 0);
+    B(27, 33, b.r0, b.r1, 13, 15, 15);
+  },
+  // a tall closed box, panel lines down it
+  box: ({ B, notch }, b) => {
+    B(24, 36, b.r0, b.r1, 12, b.top + 3, 15);
+    B(25, 35, b.r0, b.r1, b.top + 3, b.top + 3, 14);
+    notch(24, 36, b.r0 + 4, b.r1 - 4, b.top - 2, b.top - 2, 1, 8);
+    B(24, 24, b.r0 + 6, b.r1 - 6, 16, 18, 8);
+    B(36, 36, b.r0 + 6, b.r1 - 6, 16, 18, 8);
+  },
+  // an open frame: two rails and posts, the works showing through
+  skel: ({ B, R }, b) => {
+    B(25, 35, b.r0, b.r1, b.top - 1, b.top, 14);
+    B(25, 35, b.r0, b.r1, 13, 15, 14);
+    for (let y = b.r0; y <= b.r1; y += 9) B(25, 35, y, y + 1, 15, b.top, 14);
+    R(30, BORE, 2.5, b.r0, b.r1, 0);
+  },
+  // a receiver with a carry handle on top
+  hump: (k, b) => {
+    RECVS.slab(k, b);
+    k.B(28, 32, b.r0 + 8, b.r1 - 8, b.top + 5, b.top + 6, 14);
+    k.B(28, 32, b.r0 + 8, b.r0 + 10, b.top, b.top + 5, 14);
+    k.B(28, 32, b.r1 - 10, b.r1 - 8, b.top, b.top + 5, 14);
+  },
+  // a revolver: a frame, a big fluted cylinder, a top strap
+  revolver: ({ B, R }, b) => {
+    B(26, 34, b.r0, b.r1, 13, 18, 14);
+    B(27, 33, b.r0, b.r1, 24, 26, 14);
+    R(30, BORE, 7, b.r0 + 12, b.r0 + 26, 13);
+    for (let a = 0; a < 6; a++) R(30 + Math.cos(a) * 6.5, BORE + Math.sin(a) * 6.5, 1.2, b.r0 + 14, b.r0 + 24, 0);
+    B(26, 34, b.r0, b.r0 + 6, 18, 26, 14); // the hammer end
+    B(29, 31, b.r0 - 3, b.r0, 24, 28, 13); // the hammer
+  },
+  // a sleek wedge, tall at the back and low at the front
+  wedge: ({ B }, b) => {
+    for (let y = b.r0; y <= b.r1; y++) {
+      const t = Math.round(b.top + 3 - ((y - b.r0) / (b.r1 - b.r0)) * 7);
+      B(25, 35, y, y, 13, t, 15);
+      B(26, 34, y, y, t, t, 13);
+    }
+    B(25, 25, b.r0 + 4, b.r1 - 4, 17, 17, 27);
+    B(35, 35, b.r0 + 4, b.r1 - 4, 17, 17, 27);
+  },
+};
+const BARRELS = {
+  plain: ({ R }, b) => {
+    R(30, BORE, 2, b.r1, b.muz, 14);
+    R(30, BORE, 1, b.muz, b.muz, 0);
+  },
+  // thick, with dark flutes along it
+  heavy: ({ R, B }, b) => {
+    R(30, BORE, 3.4, b.r1, b.muz, 14);
+    B(30, 30, b.r1 + 2, b.muz - 2, BORE + 3, BORE + 3, 0);
+    B(26, 26, b.r1 + 2, b.muz - 2, BORE, BORE, 0);
+    B(34, 34, b.r1 + 2, b.muz - 2, BORE, BORE, 0);
+    R(30, BORE, 1.4, b.muz, b.muz, 0);
+  },
+  // a fat slotted shroud (or a built-in suppressor)
+  shroud: ({ R, B }, b) => {
+    R(30, BORE, 4.5, b.r1, b.muz, 15);
+    for (let y = b.r1 + 3; y < b.muz - 2; y += 5) B(24, 36, y, y + 1, BORE - 1, BORE + 1, 0);
+    R(30, BORE, 1.5, b.muz, b.muz, 0);
+  },
+  // an old cooling jacket full of holes, a thin barrel poking out
+  jacket: ({ R, B }, b) => {
+    R(30, BORE, 5, b.r1, b.muz - 8, 14);
+    for (let y = b.r1 + 2; y < b.muz - 10; y += 4) for (const z of [BORE - 3, BORE + 2]) B(24, 36, y, y + 1, z, z + 1, 0);
+    R(30, BORE, 2, b.muz - 8, b.muz, 13);
+  },
+  // two barrels, one over the other
+  twin: ({ R }, b) => {
+    R(30, BORE, 2.6, b.r1, b.muz, 14);
+    R(30, BORE - 5, 2.6, b.r1, b.muz - 2, 14);
+    R(30, BORE, 1.2, b.muz, b.muz, 0);
+    R(30, BORE - 5, 1.2, b.muz - 2, b.muz - 2, 0);
+  },
+  // three barrels in a triangle
+  triple: ({ R }, b) => {
+    for (const [x, z] of [
+      [30, BORE + 2],
+      [27, BORE - 2],
+      [33, BORE - 2],
+    ])
+      R(x, z, 2, b.r1, b.muz, 14);
+  },
+  // glowing magnetic rings along the barrel
+  coil: ({ R }, b) => {
+    R(30, BORE, 2, b.r1, b.muz, 13);
+    for (let y = b.r1 + 2; y < b.muz - 1; y += 5) R(30, BORE, 4.5, y, y + 1, 27);
+  },
+  // two flat prongs with a glowing line between: a rail gun
+  rail: ({ B }, b) => {
+    B(25, 26, b.r1, b.muz, BORE - 4, BORE + 4, 14);
+    B(34, 35, b.r1, b.muz, BORE - 4, BORE + 4, 14);
+    B(27, 33, b.r1, b.r1 + 6, BORE - 4, BORE - 3, 14);
+    B(30, 30, b.r1, b.muz - 2, BORE, BORE, 27);
+  },
+  // a bell that widens to the muzzle (a flame or shot spreader)
+  bell: ({ R }, b) => {
+    for (let y = b.r1; y <= b.muz; y++) R(30, BORE, 2.5 + Math.max(0, (y - (b.muz - 14)) * 0.3), y, y, 14);
+    R(30, BORE, 3, b.muz, b.muz, 0);
+  },
+  // several barrels round a hub (a spinning gun)
+  rotary: ({ R }, b) => {
+    for (let a = 0; a < 6; a++) R(30 + Math.cos(a) * 3.8, BORE + Math.sin(a) * 3.8, 1.3, b.r1, b.muz, 14);
+    R(30, BORE, 5, b.r1 + 4, b.r1 + 6, 15);
+    R(30, BORE, 5, b.muz - 6, b.muz - 4, 15);
+  },
+};
+// stocks run back from the receiver (r0) toward your shoulder (y 2)
+const STOCKS = {
+  none: () => {},
+  solid: ({ B }, b) => {
+    for (let y = 3; y < b.r0; y++) B(26, 34, y, y, Math.round(9 + ((y - 3) / b.r0) * 5), BORE + 4, 15);
+    B(25, 35, 3, 5, 8, BORE + 5, 0);
+  },
+  skel: ({ B }, b) => {
+    B(27, 33, 4, b.r0, BORE + 2, BORE + 4, 15);
+    for (let y = 4; y < b.r0; y++)
+      B(27, 33, y, y, Math.round(10 + ((y - 4) / b.r0) * 4), Math.round(11 + ((y - 4) / b.r0) * 4), 15);
+    B(25, 35, 3, 6, 9, BORE + 5, 0);
+  },
+  wire: ({ B }, b) => {
+    B(29, 31, 8, b.r0, BORE + 3, BORE + 3, 13);
+    B(29, 31, 8, b.r0, 13, 13, 13);
+    B(27, 33, 7, 8, 13, BORE + 3, 13);
+  },
+  tube: ({ R, B }, b) => {
+    R(30, BORE + 1, 2.5, 14, b.r0, 14);
+    B(26, 34, 8, 14, 11, BORE + 5, 15);
+    B(25, 35, 7, 8, 10, BORE + 6, 0);
+  },
+  thumb: ({ B }, b) => {
+    for (let y = 3; y < b.r0; y++) B(26, 34, y, y, 9, BORE + 4, 15);
+    B(25, 35, 3, 5, 8, BORE + 5, 0);
+    B(26, 34, 14, b.r0 - 6, 13, BORE, 255); // the thumbhole
+  },
+  brace: ({ B }, b) => {
+    B(28, 32, b.r0 - 16, b.r0, BORE - 2, BORE + 2, 15);
+    B(26, 34, b.r0 - 18, b.r0 - 16, 12, BORE + 3, 15);
+  },
+};
+// magazines (y: magY, the middle of it)
+const MAGS = {
+  none: () => {},
+  grip: ({ B }, b) => B(26, 34, b.gy - 6, b.gy + 4, 0, 1, 13), // a base plate under the grip
+  straight: ({ B, notch }, b) => {
+    B(27, 33, b.magY - 4, b.magY + 4, 1, 13, 15);
+    notch(27, 33, b.magY - 4, b.magY + 4, 2, 12, 3, 14);
+  },
+  curved: ({ B }, b) => {
+    for (let z = 0; z <= 13; z++) B(27, 33, b.magY - 4 + ((13 - z) >> 1), b.magY + 4 + ((13 - z) >> 1), z, z, z % 4 ? 15 : 14);
+  },
+  box: ({ B }, b) => {
+    B(25, 35, b.magY - 8, b.magY + 8, 0, 13, 15);
+    B(25, 35, b.magY - 8, b.magY + 8, 6, 6, 14);
+  },
+  drum: ({ B }, b) => discYZ(B, 23, 37, b.magY, 6, 8, 15, 14),
+  // a flat pan on top
+  pan: ({ B }, b) => {
+    for (let x = 18; x <= 42; x++)
+      for (let y = b.magY - 12; y <= b.magY + 12; y++)
+        if ((x - 30) ** 2 + (y - b.magY) ** 2 <= 144)
+          B(x, x, y, y, b.top + 1, b.top + 3, (x - 30) ** 2 + (y - b.magY) ** 2 > 110 ? 14 : 15);
+  },
+  // sticking straight out of the left side
+  side: ({ B }, b) => {
+    B(36, 50, b.magY - 3, b.magY + 3, BORE - 3, BORE + 2, 15);
+    B(48, 50, b.magY - 4, b.magY + 4, BORE - 4, BORE + 3, 14);
+  },
+  // a tube under the barrel
+  tube: ({ R }, b) => R(30, BORE - 6, 2.5, b.r1, b.muz - 8, 14),
+  // along the top, from the back
+  top: ({ B }, b) => {
+    B(26, 34, b.r0, b.r1 - 4, b.top + 1, b.top + 4, 15);
+    B(27, 33, b.r0, b.r1 - 4, b.top + 4, b.top + 4, 8);
+  },
+  // a box on the side feeding a belt of rounds
+  belt: ({ B }, b) => {
+    B(36, 46, b.magY - 9, b.magY + 9, 2, 16, 15);
+    for (let z = 4; z < 18; z += 2) B(34, 36, b.magY - 2, b.magY + 2, z, z, 4);
+  },
+};
+const GRIPS = {
+  raked: ({ B }, b) => grip(B, b.gy),
+  vertical: ({ B }, b) => B(27, 33, b.gy + 2, b.gy + 9, 0, 13, 15),
+  // a grip joined to the stock below your hand
+  wrap: ({ B }, b) => {
+    grip(B, b.gy);
+    B(27, 33, Math.max(4, b.gy - 22), b.gy - 4, 0, 2, 15);
+  },
+};
+const FORES = {
+  none: () => {},
+  vgrip: ({ B }, b) => B(27, 33, b.lh - 3, b.lh + 3, 2, 13, 15),
+  pump: ({ B, notch }, b) => {
+    B(24, 36, b.lh - 8, b.lh + 8, 10, 15, 15);
+    notch(24, 36, b.lh - 7, b.lh + 7, 10, 15, 2, 0);
+  },
+  guard: ({ B }, b) => {
+    B(25, 35, b.r1, b.muz - 10, 14, BORE + 5, 15);
+    for (let y = b.r1 + 3; y < b.muz - 12; y += 6) B(25, 35, y, y + 2, 17, BORE, 0);
+  },
+  bipod: ({ B }, b) => {
+    B(26, 26, b.muz - 26, b.muz - 6, 12, 13, 14);
+    B(34, 34, b.muz - 26, b.muz - 6, 12, 13, 14);
+    B(25, 35, b.muz - 6, b.muz - 5, 12, 17, 14);
+  },
+};
+const SIGHTS = {
+  none: () => {},
+  iron: ({ B }, b) => {
+    B(27, 33, b.r0 + 8, b.r0 + 9, b.top + 1, b.top + 3, 13);
+    B(29, 31, b.r0 + 8, b.r0 + 9, b.top + 2, b.top + 3, 255);
+    B(29, 31, b.muz - 3, b.muz - 2, BORE + 2, Math.max(BORE + 6, b.top + 2), 13);
+  },
+  dot: ({ B }, b) => {
+    const y0 = b.r0 + 12,
+      z = b.top + 1;
+    B(25, 35, y0, y0 + 10, z, z, 15);
+    B(25, 25, y0, y0 + 10, z, z + 6, 15);
+    B(35, 35, y0, y0 + 10, z, z + 6, 15);
+    B(25, 35, y0, y0 + 10, z + 7, z + 7, 14);
+    B(30, 30, y0 + 10, y0 + 10, z + 2, z + 2, 18);
+  },
+  holo: ({ B }, b) => {
+    const y0 = b.r0 + 10,
+      z = b.top + 1;
+    B(24, 36, y0, y0 + 14, z, z + 1, 15);
+    B(24, 24, y0 + 8, y0 + 14, z, z + 8, 15);
+    B(36, 36, y0 + 8, y0 + 14, z, z + 8, 15);
+    B(24, 36, y0 + 8, y0 + 14, z + 9, z + 9, 15);
+    B(30, 30, y0 + 14, y0 + 14, z + 4, z + 4, 27);
+  },
+  scope: ({ R, B }, b) => {
+    const z = b.top + 6;
+    B(28, 32, b.r0 + 12, b.r0 + 14, b.top, z, 15);
+    B(28, 32, b.r1 - 8, b.r1 - 6, b.top, z, 15);
+    R(30, z, 3, b.r0 + 6, b.r1, 15);
+    R(30, z, 4, b.r1, b.r1 + 6, 14);
+    R(30, z, 2, b.r1 + 6, b.r1 + 6, 9);
+  },
+  longscope: ({ R, B }, b) => {
+    const z = b.top + 7;
+    B(28, 32, b.r0 + 10, b.r0 + 12, b.top, z, 15);
+    B(28, 32, b.r1 - 4, b.r1 - 2, b.top, z, 15);
+    R(30, z, 3.4, b.r0 - 4, b.r1 + 14, 15);
+    R(30, z, 5, b.r1 + 14, b.r1 + 24, 14);
+    R(30, z, 3, b.r1 + 24, b.r1 + 24, 9);
+    R(30, z, 4, b.r0 - 6, b.r0 - 4, 14);
+    R(36, z, 1.5, b.r0 + 20, b.r0 + 24, 14); // the side turret
+  },
+};
+// build a body: the pieces, a trigger and guard, then where add-on parts and the left hand go
+function gunBody(k, body) {
+  const b = {
+    recv: "slab",
+    barrel: "plain",
+    stock: "none",
+    mag: "straight",
+    grip: "raked",
+    fore: "none",
+    sight: "iron",
+    gy: 47,
+    top: 25,
+    ...body,
+  };
+  b.r0 = b.r0 ?? b.gy - 4;
+  b.r1 = b.r1 ?? b.gy + 40;
+  b.muz = Math.min(127, b.muz ?? b.r1 + 22);
+  b.magY = b.magY ?? b.gy + 22;
+  b.lh = b.fore === "vgrip" || b.fore === "pump" ? (b.lhY ?? b.r1 + 6) : b.muz > 108 ? b.r1 + 10 : 0;
+  RECVS[b.recv](k, b);
+  BARRELS[b.barrel](k, b);
+  STOCKS[b.stock](k, b);
+  MAGS[b.mag](k, b);
+  GRIPS[b.grip](k, b);
+  FORES[b.fore](k, b);
+  SIGHTS[b.sight](k, b);
+  if (b.bolt) k.R(41, BORE - 1, 2, b.r0 + 4, b.r0 + 8, 15); // a bolt handle and knob
+  k.B(28, 32, b.gy + 12, b.gy + 24, 7, 8, 15);
+  k.B(28, 32, b.gy + 24, b.gy + 24, 7, 12, 15); // the trigger guard
+  k.B(29, 31, b.gy + 16, b.gy + 17, 9, 12, 13); // the trigger
+  k.supp = y => k.R(30, BORE, 4.5, y, y + 20, 15);
+  k.at = {
+    muz: b.muz + 1,
+    bore: BORE,
+    top: b.top + 1,
+    under: Math.round((b.r1 + b.muz) / 2),
+    uz: 12,
+    mag: b.magY,
+    side: Math.round((b.r0 + b.r1) / 2),
+    gy: b.gy,
+  };
+  k.lh = b.lh;
+}
+// the add-on parts that still go on a built body (the big ones, like drums and scopes, are pieces of the body now)
+const SMALL_PARTS = ["light", "laser", "cables", "plate", "fins", "spike", "antenna", "comp", "tubes", "cells", "tank", "supp"];
 // add-on parts, so the variants of one type look different: each is drawn round the type's anchor points (k.at).
 // Scrap-built and rugged: welded plates, cables, cans, fins, drums. c is the variant's glow
 const GUN_PARTS = {
@@ -1613,22 +1934,15 @@ const MAKERS = {
     k.B(29, 31, at.muz + 8, at.muz + 9, at.bore + 1, at.bore + 5, 13); // a filed-down sight post on it
     k.B(25, 35, at.side - 4, at.side + 4, 15, 16, 13); // a welded strap across the body
   },
-  corp: ({ v, k, at, gy, box }) => {
-    const long = at.muz > 116,
-      y0 = long ? gy - 24 : gy - 9, // a handgun's shell runs back over your hand
-      y1 = at.muz - (long ? 6 : 3),
-      z0 = long ? 12 : 11,
-      z1 = at.top - (at.top > 30 ? 6 : 0) + (long ? 0 : 3);
-    v.each((x, y, z) => y < y0 - 1 && z >= 9 && v.put(x, y, z, 255)); // no stock: the shell is the stock
-    for (let y = y0; y <= y1; y++) {
-      const end = y - y0 < 2 || y1 - y < 2; // rounded ends
-      k.B(25 + (end ? 1 : 0), 35 - (end ? 1 : 0), y, y, z0 + (end ? 1 : 0), z1 - (end ? 1 : 0), 13);
-    }
-    k.B(25, 35, y0 + 2, y1 - 2, z0, z0 + 2, 14); // a darker lower edge
-    k.B(25, 25, y0 + 4, y1 - 6, z0 + 5, z0 + 5, 27);
-    k.B(35, 35, y0 + 4, y1 - 6, z0 + 5, z0 + 5, 27); // the glow seam
-    for (let y = y0 + 8; y < y1 - 8; y += 4) k.B(25, 35, y, y + 1, z1 - 3, z1 - 2, 0); // vent slits
-    k.R(30, at.bore, 2.5, y1, y1 + 3, 0); // a flush muzzle
+  // clean white panels over a dark frame, a glow seam along the body, a flush muzzle cap: the shape stays its own
+  corp: ({ v, k, at, gy }) => {
+    v.each((x, y, z, c) => {
+      if (c === 15) v.put(x, y, z, 13);
+      else if (c === 14) v.put(x, y, z, z < at.bore - 2 ? 15 : 14);
+    });
+    k.B(25, 25, gy + 2, at.side + 10, at.bore - 3, at.bore - 3, 27);
+    k.B(35, 35, gy + 2, at.side + 10, at.bore - 3, at.bore - 3, 27); // the glow seam
+    k.R(30, at.bore, 2.6, at.muz - 1, at.muz + 1, 15); // a muzzle cap
   },
   relic: ({ v, k, at, gy, box }) => {
     v.each((x, y, z, c) => {
@@ -1682,7 +1996,7 @@ function makerCtx(g, k, at, kind) {
       });
       return b;
     };
-  return { v, k, at, gy: GRIP_Y[kind] || 48, box };
+  return { v, k, at, gy: at.gy ?? GRIP_Y[kind] ?? 48, box };
 }
 // the gun in your hands: its parts (narrowed a little so aiming doesn't fill the view), worn, then your arms, and a
 // suppressor on pistols. Everything sits YOFF further forward so the back of the gun is just behind your eye
@@ -1693,9 +2007,10 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow
       slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
       k = gunKit(slim),
       gn = GUNS[kind] || GUNS.pistol;
-    gn(slim, k);
+    if (look.body) gunBody(k, look.body);
+    else gn(slim, k);
     if (supp && k.supp) k.supp(95);
-    for (const pn of look.parts || []) GUN_PARTS[pn] && GUN_PARTS[pn](k, k.at, glow || 27);
+    for (const pn of look.parts || []) if (!look.body || SMALL_PARTS.includes(pn)) GUN_PARTS[pn](k, k.at, glow || 27);
     if (glow) for (let i = 0; i < g.length; i++) if (g[i] >= 16 && g[i] !== 255) g[i] = glow; // the variant's own glow
     if (look.maker) MAKERS[look.maker](makerCtx(g, gunKit(set), k.at, kind)); // un-narrowed kit
     gunWear(
