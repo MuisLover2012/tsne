@@ -166,7 +166,8 @@ let DITH = 0.9,
   DSPR = 36;
 const DLUT = new Uint8Array(32768),
   DPAL = [],
-  DOFF = new Float32Array(16);
+  DOFF = new Float32Array(16),
+  DOFS = new Float32Array(16); // DOFF scaled by DSPR, worked out each frame
 {
   const rgb = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   for (let c = 0; c < 16; c++) {
@@ -295,93 +296,118 @@ function present() {
   const mood = MOOD && P2.on !== false,
     go = (Math.random() * 60000) | 0,
     tn = P2.tint; // a coloured light washing over everything (the alarm beacons), added before the roll-off
+  // the per-pixel loop reads only locals: shared tables copied in once (much faster than reaching the globals each time)
+  const src = FB,
+    rgb = XRGB,
+    refA = REFA,
+    refC = REF,
+    dep = DEP,
+    fogL = FOGL,
+    glw = GLW,
+    bnz = BNZ,
+    bx0s = BX0,
+    bwx = BWX,
+    blm = BLM,
+    vig = VIG,
+    grn = GRN,
+    crv = CRV,
+    dlut = DLUT,
+    dpr = DPR,
+    out = U32,
+    dith = DITH,
+    gk = dith > 0 ? 0.3 : 1,
+    tr = tn ? tn[0] : 0,
+    tg = tn ? tn[1] : 0,
+    tb = tn ? tn[2] : 0,
+    dofs = DOFS;
+  for (let k = 0; k < 16; k++) dofs[k] = DOFF[k] * DSPR;
   for (let y = 0; y < H; y++) {
     const byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
       by0 = byf | 0,
       wy = byf - by0;
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
-        v = FB[i] * 3;
-      let r = XRGB[v],
-        g = XRGB[v + 1],
-        b = XRGB[v + 2];
+        v = src[i] * 3;
+      let r = rgb[v],
+        g = rgb[v + 1],
+        b = rgb[v + 2];
       if (refl) {
-        const a = REFA[i];
+        const a = refA[i];
         if (a) {
-          const q = REF[i] * 3,
+          const q = refC[i] * 3,
             k = a / 255,
             m = 1 - k * 0.45;
-          r = r * m + XRGB[q] * k * 0.95;
-          g = g * m + XRGB[q + 1] * k * 0.95;
-          b = b * m + XRGB[q + 2] * k * 0.95;
+          r = r * m + rgb[q] * k * 0.95;
+          g = g * m + rgb[q + 1] * k * 0.95;
+          b = b * m + rgb[q + 2] * k * 0.95;
         }
       }
       if (fog > 0) {
-        const k = (DEP[i] * 8) | 0,
-          f = FOGL[k < FOGN ? k : FOGN - 1];
+        const k = (dep[i] * 8) | 0,
+          f = fogL[k < FOGN ? k : FOGN - 1];
         r += (fr - r) * f;
         g += (fg - g) * f;
         b += (fb - b) * f;
       }
       if (hal) {
         const o = i * 3;
-        r += GLW[o];
-        g += GLW[o + 1];
-        b += GLW[o + 2];
+        r += glw[o];
+        g += glw[o + 1];
+        b += glw[o + 2];
       }
-      if (bk > 0 && BNZ[by0 * BW + BX0[x]]) {
-        const bx0 = BX0[x],
-          wx = BWX[x],
+      if (bk > 0 && bnz[by0 * BW + bx0s[x]]) {
+        const bx0 = bx0s[x],
+          wx = bwx[x],
           o = (by0 * BW + bx0) * 3,
           o2 = o + BW * 3;
         const w00 = (1 - wx) * (1 - wy),
           w10 = wx * (1 - wy),
           w01 = (1 - wx) * wy,
           w11 = wx * wy;
-        r += bk * (BLM[o] * w00 + BLM[o + 3] * w10 + BLM[o2] * w01 + BLM[o2 + 3] * w11);
-        g += bk * (BLM[o + 1] * w00 + BLM[o + 4] * w10 + BLM[o2 + 1] * w01 + BLM[o2 + 4] * w11);
-        b += bk * (BLM[o + 2] * w00 + BLM[o + 5] * w10 + BLM[o2 + 2] * w01 + BLM[o2 + 5] * w11);
+        r += bk * (blm[o] * w00 + blm[o + 3] * w10 + blm[o2] * w01 + blm[o2 + 3] * w11);
+        g += bk * (blm[o + 1] * w00 + blm[o + 4] * w10 + blm[o2 + 1] * w01 + blm[o2 + 4] * w11);
+        b += bk * (blm[o + 2] * w00 + blm[o + 5] * w10 + blm[o2 + 2] * w01 + blm[o2 + 5] * w11);
       }
       if (tn) {
-        r += tn[0];
-        g += tn[1];
-        b += tn[2];
+        r += tr;
+        g += tg;
+        b += tb;
       }
       // a gentle filmic roll-off so glow piles up softly instead of clipping
       if (r > 200) r = 200 + (r - 200) * 0.5;
       if (g > 200) g = 200 + (g - 200) * 0.5;
       if (b > 200) b = 200 + (b - 200) * 0.5;
       if (mood) {
-        const vg = VIG[i],
+        const vg = vig[i],
           L = r * 0.3 + g * 0.55 + b * 0.15,
-          n = GRN[(i + go) & 65535] * (L < 24 ? L * 0.03 : L < 90 ? 0.72 : 0.72 - (L - 90) * 0.003) * (DITH > 0 ? 0.3 : 1); // grain: none on black, faint under the dither
+          n = grn[(i + go) & 65535] * (L < 24 ? L * 0.03 : L < 90 ? 0.72 : 0.72 - (L - 90) * 0.003) * gk; // grain: none on black, faint under the dither
         // muted colour: a little of the way to grey
         r += (L - r) * 0.12;
         g += (L - g) * 0.12;
         b += (L - b) * 0.12;
-        r = CRV[Math.min(511, (r * vg) | 0)] + n;
-        g = CRV[Math.min(511, (g * vg) | 0)] + n;
-        b = CRV[Math.min(511, (b * vg) | 0)] + n + (L < 50 ? (50 - L) * 0.1 : 0); // a cold cast in the deep shadow
-        if (DITH > 0) {
-          const o = DOFF[((y & 3) << 2) | (x & 3)] * DSPR,
+        r = crv[Math.min(511, (r * vg) | 0)] + n;
+        g = crv[Math.min(511, (g * vg) | 0)] + n;
+        b = crv[Math.min(511, (b * vg) | 0)] + n + (L < 50 ? (50 - L) * 0.1 : 0); // a cold cast in the deep shadow
+        if (dith > 0) {
+          const o = dofs[((y & 3) << 2) | (x & 3)],
             qr = r + o,
             qg = g + o,
             qb = b + o,
             q =
-              DLUT[
+              dlut[
                 ((qr < 0 ? 0 : qr > 255 ? 31 : qr >> 3) << 10) |
                   ((qg < 0 ? 0 : qg > 255 ? 31 : qg >> 3) << 5) |
                   (qb < 0 ? 0 : qb > 255 ? 31 : qb >> 3)
               ] * 3;
-          r += (DPR[q] - r) * DITH;
-          g += (DPR[q + 1] - g) * DITH;
-          b += (DPR[q + 2] - b) * DITH;
+          r += (dpr[q] - r) * dith;
+          g += (dpr[q + 1] - g) * dith;
+          b += (dpr[q + 2] - b) * dith;
         }
         if (r < 0) r = 0;
         if (g < 0) g = 0;
         if (b < 0) b = 0;
       }
-      U32[i] = (0xff000000 | ((b > 255 ? 255 : b | 0) << 16) | ((g > 255 ? 255 : g | 0) << 8) | (r > 255 ? 255 : r | 0)) >>> 0;
+      out[i] = 0xff000000 | ((b > 255 ? 255 : b | 0) << 16) | ((g > 255 ? 255 : g | 0) << 8) | (r > 255 ? 255 : r | 0);
     }
   }
   ctx.putImageData(IMG, 0, 0);

@@ -18,7 +18,8 @@ let CX = 0,
   FV = 180;
 const ZB = new Float32Array(W),
   ZBV = new Float32Array(W),
-  COLM = new Uint8Array(H);
+  COLM = new Uint8Array(H),
+  COVER = new Uint8Array(W * H); // pixels the walls drew this frame, which the floor pass then skips
 // input: keys held (by code), mouse movement this frame, buttons
 const keys = {};
 let mdx = 0,
