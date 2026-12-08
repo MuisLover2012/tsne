@@ -47,7 +47,7 @@ Everyone is built from voxels by `voxPerson` from a small table of what they wea
 `EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
 scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
-`goggleGlow` for lit lenses), `strap` (a strap across the chest) and `glove` (work gloves, also on your gun hands).
+`goggleGlow` for lit lenses), `strap` (a strap across the chest), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
 `hs: 0` gives a smaller, less cartoony head.
 
 ## Controls

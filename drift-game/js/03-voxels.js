@@ -367,6 +367,7 @@ function voxPerson(o, pose) {
     };
   cap([cx, cy + 0.4, T(40.5)], [cx, cy + 0.8, zc + 1], 1.7, 1.6, sk); // neck
   ell(cx, cy + 0.3, T(41.6), 3, 2.7, 1, o.acc); // collar
+  if (o.collar === "high") cap([cx, cy + 0.3, T(41)], [cx, cy + 0.6, zc + 0.5], 2.3, 2.1, o.acc); // a stiff high collar, closed up to the jaw
   if (o.helmet !== undefined) {
     for (let z = zc + 1; z <= Math.min(VZ - 1, zc + 11); z++)
       for (let y = 7; y <= 16; y++)

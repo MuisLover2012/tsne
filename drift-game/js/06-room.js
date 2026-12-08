@@ -278,10 +278,11 @@ const PEOPLE_DEF = [
       belt: 15,
       build: 0,
       hs: 0,
-      mask: "breather",
-      goggles: 15,
-      goggleGlow: 20,
-      strap: 14,
+      clean: true, // his own clothes, kept neat
+      collar: "high",
+      brow: "thick",
+      mouth: 3, // a thin, set mouth
+      glove: null, // bare hands
     },
     tasks: [
       { at: "buy", act: "buy", with: "quay", t: [6, 8] },
