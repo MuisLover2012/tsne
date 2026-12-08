@@ -156,7 +156,10 @@ function propHit(x, y, z) {
 // hold against both
 const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
 function shotDamage(e, head, unaware) {
-  const base = (head ? SHOT.head : SHOT.body) * stat("damage", 1) * (S.supp ? SHOT.supp : 1) * (unaware ? SHOT.sneak : 1);
+  const base =
+    (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
+    (S.supp ? SHOT.supp : 1) *
+    (unaware ? SHOT.sneak : 1);
   return base * (1 - (head ? e.armH || 0 : e.armB || 0));
 }
 // a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
@@ -327,8 +330,11 @@ function hurtYou(dmg, how) {
   snd("hurt");
   return S.hp <= 0;
 }
-// health: out of a fight you slowly heal back to half (5 at a time); a heartbeat when you're low
+// health: out of a fight you slowly heal back to half (5 at a time), and implants (stat "regen") heal all the time;
+// a heartbeat when you're low
 function healTick(dt) {
+  const rg = stat("regen", 0);
+  if (rg > 0 && S.hp > 0 && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + rg * dt);
   const fight = ENEMIES.some(e => !e.dead && (HOSTILE || e.aggro));
   P.regT = fight ? 0 : (P.regT || 0) + dt;
   if (P.regT > 4.5 && S.hp < Math.ceil(S.maxHp / 2)) {
@@ -388,7 +394,8 @@ function gunTick(dt) {
       if (!P.trig) toggleGun();
     } else {
       if (P.run) P.noRun = 0.4;
-      if (P.gun >= 1 && P.low < 0.35 && P.rel <= 0 && (P.cd <= 0 || (!P.trig && P.cd <= 0.1))) {
+      const semi = stat("semi", 0) > 0 && P.trig; // bolt-action and the like: one shot per pull
+      if (!semi && P.gun >= 1 && P.low < 0.35 && P.rel <= 0 && (P.cd <= 0 || (!P.trig && P.cd <= 0.1))) {
         if (S.mag > 0) shootWalk();
         else if (!P.trig) {
           sfx("empty");
@@ -402,8 +409,16 @@ function gunTick(dt) {
 // fire one round: kick, noise and flash, then a true 3D hitscan from the crosshair (plus spread), and what it hits
 function shootWalk() {
   fireKick();
-  const ca = P.a + (Math.random() - 0.5) * 2 * P.sp,
-    rv = (Math.random() - 0.5) * 2 * P.sp,
+  // a scatter gun fires several pellets in a wider cone, each doing its share of the damage
+  const n = Math.round(stat("pellets", 1));
+  for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0);
+  ejectCasing();
+}
+// one round (or pellet) from the crosshair, spread by your aim plus any extra cone
+function shootRound(cone) {
+  const sp = P.sp + cone,
+    ca = P.a + (Math.random() - 0.5) * 2 * sp,
+    rv = (Math.random() - 0.5) * 2 * sp,
     dx = Math.cos(ca),
     dy = Math.sin(ca),
     h = traceShot(dx, dy, rv),
@@ -418,19 +433,18 @@ function shootWalk() {
   if (h.kind === "npc") shotHitPerson(who, iz, dx, dy, sneakNpc);
   else if (h.kind === "enemy") shotHitGuard(who, ix, iy, iz, dx, dy);
   else if (!(h.kind === "ceil" && shootLamp(ix, iy))) shotHitSurface(ix, iy, iz, dx, dy);
-  ejectCasing();
 }
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
   S.mag--;
   stealthNoise(P.x, P.y, (S.supp ? 2.2 : 13) * stat("gunNoise", 1), !!S.supp);
   rumble(90, 0.25, 0.55);
-  P.cd = 0.26; // the pistol's fastest follow-up
+  P.cd = stat("fireCd", 0.26); // the pistol's fastest follow-up; other guns change it
   P.fire = 0.05;
   P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
   P.rec = 1;
   P.shake = Math.max(P.shake, 0.07);
-  const kick = (3.2 + Math.random() * 1.2) * (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr);
+  const kick = (3.2 + Math.random() * 1.2) * (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr) * stat("recoil", 1);
   P.pitch += kick;
   P.rk += kick;
   P.a += (Math.random() - 0.5) * 0.012;
@@ -634,7 +648,7 @@ function walkCamera() {
     P.a += FDT * 0.35 * (1 - fk);
   }
   let ca = P.a,
-    zm = (1 + 0.6 * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
+    zm = (1 + stat("zoom", 0.6) * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
   MUZ = P.fire > 0 ? 1 : 0;
   // third person: an over-the-shoulder camera that pulls in when a wall is behind you
   if (TPV) shoulderCam();

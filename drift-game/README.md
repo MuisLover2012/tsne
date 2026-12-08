@@ -84,12 +84,17 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
 - **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
 
-- **Builds** (`js/15-builds.js`, `BUILDS`): until the skill trees exist, a build stands in for a maxed-out tree as one
-  source of stat modifiers. The pause menu's Build button cycles them; it's saved. The game starts on **Run and gun
-  (maxed)**: 25% faster sprint, dodges 30% further and twice as often with a longer miss window, two air dodges per
-  jump, six wall jumps, real air steering, faster reloads, tighter spread, +15% damage, and **bullet time**: a bolt
-  that goes through your dodge slows the world to 30% for 0.9 s (`slowMo`, `timeScale` in `js/13g-feel.js`).
-  Smoke and the bots switch it off and check the base numbers.
+- **Builds** (`js/15-builds.js`, `BUILDS`): until gear and skill trees exist, a build stands in for a character built
+  around one way of fighting: one source of stat modifiers plus a starting kit (armour, health, rounds, noise-makers).
+  Pick one on the start screen (or cycle with the pause menu's Build button); picking resets the room. Saved. Ten, plus
+  Base: Run and gun (the default), Ghost (stealth), Gunslinger (pistol), Marksman (scoped, one shot per pull),
+  Rifleman (full auto), Brawler (fists and takedowns), Breacher (8-pellet scatter gun, plate), Juggernaut (200 health,
+  plate, a big fast gun, slow), Augment (implants: dash, high jumps, regeneration, bullet time) and Saboteur
+  (noise-makers). Gun traits read through `stat()`: `fireCd`, `semi`, `pellets`, `recoil`, `zoom`, plus `damage`,
+  `spread`, `mag`, `reload`, `gunNoise`; close in: `melee`, `meleeCd`, `takedown`, `takedownHold`; you: `stealth`,
+  `maxHp`, `regen`, `ammo`, `decoys`. Bullet time: a bolt through your dodge slows the world to 30% for 0.9 s
+  (`slowMo`, `timeScale` in `js/13g-feel.js`). Every build still uses the pistol's model for now. Smoke and the
+  bots check the base numbers.
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.

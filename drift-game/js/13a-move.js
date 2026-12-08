@@ -293,7 +293,8 @@ function updWalk(dt) {
     dg = !tk && !u && !pp && (P.drag || dragTarget()),
     vs = !tk && !u && !pp && !dg && vaultSpot();
   takedownHold(dt, tk);
-  if (tk && P.tdHold > 0) setPrompt("Taking down… " + Math.round((P.tdHold / TAKEDOWN_HOLD) * 100) + "%", null, holdKey());
+  if (tk && P.tdHold > 0)
+    setPrompt("Taking down… " + Math.round((P.tdHold / stat("takedownHold", TAKEDOWN_HOLD)) * 100) + "%", null, holdKey());
   else if (pp) setPrompt(pp.state === "surrender" ? "Rob " + pp.name : "Talk to " + pp.name, () => startTalk(pp));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg) setPrompt(P.drag ? "Let go of the body" : "Drag the body", () => toggleDrag(dg));

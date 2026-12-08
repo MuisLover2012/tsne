@@ -603,6 +603,28 @@ const SHOTS = process.argv.includes("--shots");
       rg.build.slow,
     rg,
   );
+  // ---- builds: every playstyle starts with its own kit and gun ----
+  const bds = await ev(() => {
+    const out = {};
+    for (const k of Object.keys(BUILDS)) {
+      pickBuild(k);
+      out[k] = [S.maxHp, MAGN(), S.res, S.armor, +stat("fireCd", 0.26).toFixed(2), Math.round(stat("pellets", 1))];
+    }
+    const btns = document.querySelectorAll("#builds .bld").length;
+    pickBuild("none");
+    return { out, btns };
+  });
+  check(
+    "ten builds plus base, each with its own kit; the start screen lists them all",
+    Object.keys(bds.out).length === 11 &&
+      bds.btns === 11 &&
+      bds.out.juggernaut[0] === 200 &&
+      bds.out.juggernaut[3] === "plate" &&
+      bds.out.breacher[5] === 8 &&
+      bds.out.rifleman[1] === 30 &&
+      bds.out.marksman[1] === 5,
+    bds,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

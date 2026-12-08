@@ -5,7 +5,7 @@
 // you: it fights you and calls it in (e.callT). Drop it before the call goes through and the rest of the deck never knows.
 // Gunfire draws those who hear it. From behind, Q takes one down silently.
 // how good you are at going unseen, 1 to 10 (a fixed 4 here; the full game raises it with skills)
-const stealthStat = () => 4;
+const stealthStat = () => stat("stealth", 4);
 // one guard has seen you for certain: it opens fire and radios the rest unless you stop it first
 function spotted(e) {
   if (e.dead || e.aggro || HOSTILE) return;
@@ -255,7 +255,7 @@ function meleeTarget(r) {
   return best;
 }
 // how long the strike button must be held on an unaware target for a takedown, so it never happens by accident
-const TAKEDOWN_HOLD = 0.6;
+const TAKEDOWN_HOLD = 0.6; // builds change it through stat("takedownHold")
 // the button shown for the takedown hold
 const holdKey = () => (padOn() ? "X" : "Q");
 // holding strike (Q, middle mouse or X) behind an unaware target fills up, then takes them down; letting go early cancels
@@ -264,7 +264,7 @@ function takedownHold(dt, tk) {
   if (!held) P.tdUsed = false;
   if (!tk || !held || P.tdUsed) return void (P.tdHold = 0);
   P.tdHold = (P.tdHold || 0) + dt;
-  if (P.tdHold < TAKEDOWN_HOLD) return;
+  if (P.tdHold < stat("takedownHold", TAKEDOWN_HOLD)) return;
   P.tdHold = 0;
   P.tdUsed = true; // the release that follows is not a strike
   takedown(tk);
@@ -272,7 +272,7 @@ function takedownHold(dt, tk) {
 function melee() {
   if (MODE !== "walk" || !P || (P.melCd || 0) > 0) return;
   if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
-  P.melCd = 0.55;
+  P.melCd = stat("meleeCd", 0.55);
   P.mel = 0.32;
   P.kick = -4;
   const e = meleeTarget(),
@@ -292,13 +292,13 @@ function melee() {
     takedown(e, !quiet);
     return;
   }
-  if (e.role) return strikePerson(e, c, s);
+  if (e.role) return strikePerson(e, c, s, stat("melee", 28));
   rumble(140, 0.8, 0.3);
   P.shake = Math.max(P.shake, 0.12);
   burst(e.x - c * 0.15, e.y - s * 0.15, 0.6, 8, [12, 13, 2]);
   sfx("impact");
   if (!HOSTILE) spotted(e);
-  hurtFoe(e, 28, c, s, 4, 0.75);
+  hurtFoe(e, stat("melee", 28), c, s, 4, 0.75);
 }
 // '?' and '!' over the heads of those who are wary of you
 const GLY = { "?": ["111", "001", "011", "000", "010"], "!": ["1", "1", "1", "0", "1"], x: ["01110", "10101", "11111", "01010"] };

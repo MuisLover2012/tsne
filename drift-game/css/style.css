@@ -503,3 +503,32 @@ h2 {
   background: #000;
   z-index: 3;
 }
+/* the start screen's build picker */
+#builds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+#builds .bld {
+  font-family: Silkscreen;
+  font-size: 11px;
+  color: #c8d4e0;
+  background: #1a1c2c;
+  border: 2px solid #566c86;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+#builds .bld:hover {
+  border-color: #94b0c2;
+}
+#builds .bld.on {
+  color: #1a1c2c;
+  background: #ffcd75;
+  border-color: #ffcd75;
+}
+#buildD {
+  min-height: 2.6em;
+  color: #ffcd75;
+}
