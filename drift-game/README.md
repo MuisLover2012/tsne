@@ -84,6 +84,13 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
 - **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
 
+- **Builds** (`js/15-builds.js`, `BUILDS`): until the skill trees exist, a build stands in for a maxed-out tree as one
+  source of stat modifiers. The pause menu's Build button cycles them; it's saved. The game starts on **Run and gun
+  (maxed)**: 25% faster sprint, dodges 30% further and twice as often with a longer miss window, two air dodges per
+  jump, six wall jumps, real air steering, faster reloads, tighter spread, +15% damage, and **bullet time**: a bolt
+  that goes through your dodge slows the world to 30% for 0.9 s (`slowMo`, `timeScale` in `js/13g-feel.js`).
+  Smoke and the bots switch it off and check the base numbers.
+
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
   Diagonals are no faster. Crouching halves your speed; aiming slows you to 60 %. All in the `MOVE` table.
@@ -299,6 +306,7 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
+| 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
 | 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, the stall's armour and patching |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |

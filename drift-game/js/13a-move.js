@@ -186,19 +186,20 @@ function moveTick(dt) {
     // a dodge pressed while the last one cools down waits a moment for it
     if (P.dodgeReqT == null) P.dodgeReqT = FEEL.buf;
     if ((P.dodgeReqT -= dt) <= 0) P.dodgeReq = P.dodgeReqT = null;
-    const airLeft = !air || !P.airDodged; // one dodge per jump
+    const airLeft = !air || (P.airDodged || 0) < Math.round(stat("airDodges", 1)); // dodges per jump
     if (P.dodgeCd <= 0 && P.slide <= 0 && airLeft) {
       P.dodgeReq = P.dodgeReqT = null;
-      P.ifr = MOVE.dodgeIfr;
+      P.ifr = stat("dodgeIfr", MOVE.dodgeIfr);
       if (air) {
-        P.airDodged = true;
+        P.airDodged = (P.airDodged || 0) + 1;
         P.jv = Math.max(P.jv, MOVE.airDodgeLift);
       }
       const c = Math.cos(P.a),
         sn = Math.sin(P.a);
-      P.vx = (c * a - sn * b) * MOVE.dodge;
-      P.vy = (sn * a + c * b) * MOVE.dodge;
-      P.dodgeCd = MOVE.dodgeCd;
+      const dv = stat("dodge", MOVE.dodge);
+      P.vx = (c * a - sn * b) * dv;
+      P.vy = (sn * a + c * b) * dv;
+      P.dodgeCd = stat("dodgeCd", MOVE.dodgeCd);
       P.dodgeT = MOVE.dodgeT;
       sfx("dash");
       P.shake = Math.max(P.shake, 0.05);
@@ -238,7 +239,9 @@ function moveTick(dt) {
   } else {
     const want = Math.hypot(wx, wy) > 0.01,
       turnBack = P.vx * wx + P.vy * wy < 0;
-    const a = (!want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) * (air ? MOVE.airAccel : 1);
+    const a =
+      (!want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) *
+      (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }
   bodyMove(P, P.vx * dt, P.vy * dt, MOVE.r);
@@ -403,14 +406,14 @@ function tryJump() {
   // too early (still in the air, vaulting or dodging): remember it, and jump the moment you can
   if (P.jz > 0 || P.jv > 0 || P.vault || P.dodgeT > 0) return bufferPress("jump");
   gunJolt(70);
-  P.jv = MOVE.jumpV;
+  P.jv = stat("jumpV", MOVE.jumpV);
   P.slide = 0;
   sfx("dash", 0.5);
 }
 // in the air next to a wall: kick off it, away and up. Not off the same wall twice in a row, and at most
 // MOVE.wallJumps before you land. Returns true if you kicked
 function wallJump() {
-  if ((P.wallN || 0) >= MOVE.wallJumps) return false;
+  if ((P.wallN || 0) >= Math.round(stat("wallJumps", MOVE.wallJumps))) return false;
   // which way is the wall: add up the directions round you that are blocked close by
   let nx = 0,
     ny = 0;
@@ -430,12 +433,13 @@ function wallJump() {
   if (P.wallLast && nx * P.wallLast[0] + ny * P.wallLast[1] > 0.7) return false;
   // keep your speed along the wall, replace the part into it with a kick away
   const along = P.vx * -ny + P.vy * nx;
-  P.vx = -ny * along + nx * MOVE.wallKick;
-  P.vy = nx * along + ny * MOVE.wallKick;
-  P.jv = MOVE.wallJumpV;
+  const kick = stat("wallKick", MOVE.wallKick);
+  P.vx = -ny * along + nx * kick;
+  P.vy = nx * along + ny * kick;
+  P.jv = stat("wallJumpV", MOVE.wallJumpV);
   P.wallN = (P.wallN || 0) + 1;
   P.wallLast = [nx, ny];
-  P.airDodged = false; // a fresh dodge off each wall
+  P.airDodged = 0; // fresh air dodges off each wall
   gunJolt(60);
   P.shake = Math.max(P.shake, 0.06);
   sfx("stepm", 0.9);
@@ -462,7 +466,7 @@ function jumpTick(dt) {
   P.jz = P.jv = 0;
   P.wallN = 0; // back on the deck: wall jumps and the air dodge come back
   P.wallLast = null;
-  P.airDodged = false;
+  P.airDodged = 0;
   P.dip = clamp(hit * 0.22, 0.35, 0.9);
   gunJolt(hit * 35);
   if (takeBuffered("jump")) {

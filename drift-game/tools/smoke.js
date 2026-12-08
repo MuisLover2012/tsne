@@ -47,6 +47,7 @@ const SHOTS = process.argv.includes("--shots");
       P.vx = P.vy = 0;
     };
     $("clickplay").style.display = "none";
+    wearBuild("none"); // checks use the base numbers; the build has its own check
   });
   check(
     "starts in the training room",
@@ -546,7 +547,7 @@ const SHOTS = process.argv.includes("--shots");
     P.dodgeCd = 0;
     P.dodgeReq = [0, 1];
     sim(0.05);
-    const air1 = !!P.airDodged && P.ifr > 0;
+    const air1 = P.airDodged === 1 && P.ifr > 0;
     P.dodgeCd = 0;
     P.ifr = 0;
     P.dodgeReq = [0, -1];
@@ -568,7 +569,22 @@ const SHOTS = process.argv.includes("--shots");
     const hp0 = S.hp;
     BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
     sim(0.1);
-    return { kick, again, air1, air2, landed, hurt: hp0 - S.hp, peak: +peak.toFixed(2), ceil: CUR.ceil };
+    const hurt = hp0 - S.hp;
+    // the maxed run-and-gun build: faster, more air moves, and a dodged bolt slows the world
+    wearBuild("runGun");
+    const build = {
+      run: stat("run", MOVE.run) > MOVE.run,
+      walls: stat("wallJumps", MOVE.wallJumps),
+      air: stat("airDodges", 1),
+    };
+    SLOWMO.t = 0;
+    P.ifr = 1;
+    BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
+    sim(0.05);
+    build.slow = SLOWMO.t > 0 && timeScale(0.2) < 0.9; // a fifth of a second in, the world is slow
+    SLOWMO.t = 0;
+    wearBuild("none");
+    return { kick, again, air1, air2, landed, hurt, build, peak: +peak.toFixed(2), ceil: CUR.ceil };
   });
   check(
     "wall jump kicks you off a wall, once per wall; one dodge in the air; a dodge lets a bolt through",
@@ -579,7 +595,12 @@ const SHOTS = process.argv.includes("--shots");
       rg.air1 &&
       rg.air2 === "no second dodge" &&
       rg.landed &&
-      rg.hurt === 0,
+      rg.hurt === 0 &&
+      rg.peak < rg.ceil - 0.1 &&
+      rg.build.run &&
+      rg.build.walls === 6 &&
+      rg.build.air === 2 &&
+      rg.build.slow,
     rg,
   );
   // ---- bodies, callouts, going down ----

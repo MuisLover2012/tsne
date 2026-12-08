@@ -114,7 +114,7 @@ function frame(t) {
   if (padOn() && $("clickplay").style.display !== "none") $("clickplay").style.display = "none";
   if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
-  if (!PAUSEO) updWalk(dt);
+  if (!PAUSEO) updWalk(dt * timeScale(dt));
   renderWalk();
   applyTilt();
   stealthIcons();

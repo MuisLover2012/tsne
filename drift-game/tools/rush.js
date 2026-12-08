@@ -31,6 +31,7 @@ const { chromium } = require("playwright");
         let s = seed * 7919;
         Math.random = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
         resetRoom(2);
+        wearBuild("none"); // balance is checked on the base numbers
         P.x = 12;
         P.y = 5;
         P.a = 0;

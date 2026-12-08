@@ -59,6 +59,11 @@ saveable(
   },
 );
 saveable(
+  "build", // the build you picked (15-builds); registered here because saving loads after it
+  () => BUILD,
+  k => BUILDS[k] && wearBuild(k),
+);
+saveable(
   "people",
   () => PEOPLE.map(p => ({ id: p.id, disp: p.disp, fear: p.fear, gift: p.gift || 0 })),
   list => {
