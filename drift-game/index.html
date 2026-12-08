@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="hit"></div><div id="lowv"></div>
+<div class="ui" id="hud"></div><div class="ui" id="ammo"></div>
+<div class="ui" id="prompt"></div>
+<div class="ui" id="toast"></div>
+<div class="ui" id="stealth"></div><div class="ui" id="fin"></div><div class="ui" id="bark"></div><div class="ui" id="cr"></div><div class="ui lbar" id="barT"></div><div class="ui lbar" id="barB"></div>
+<div class="ui" id="dlg"><div id="dlgName"></div><div id="dlgText"></div><ol id="dlgOpts"></ol><small>number keys or click · Esc to leave</small></div>
+<div class="ui" id="clickplay" style="pointer-events:auto"><div class="panel box">
+  <h2>DRIFT CORE</h2>
+  <p class="small">A training room for moving and fighting. Click to take the mouse.</p>
+  <p class="small ctl">WASD move &middot; mouse look &middot; click fire &middot; right-click aim &middot; R reload &middot; Shift sprint &middot; C crouch (slide while sprinting) &middot; double-tap A/D/S or Alt dodge &middot; Space jump (or vault over low cover) &middot; Z/X lean &middot; G throw a noise-maker &middot; Q strike / takedown &middot; E use &middot; H holster &middot; V third person &middot; P or Esc pause</p>
+  <p class="small ctl">Controller: LS move (click: sprint) &middot; RS look &middot; RT fire &middot; LT aim &middot; X reload &middot; B crouch &middot; RB dodge &middot; LB throw a noise-maker &middot; d-pad left/right lean &middot; A use, vault or jump &middot; Y strike (hold: holster) &middot; View third person &middot; Menu pause</p>
+  <p class="small" style="color:#566c86">The console behind you cycles the guard setups (one to eight guards) and resets the deck. Shoot out lamps to make shadows.</p>
+</div></div>
+<div class="ui" id="pause" style="pointer-events:auto"><div class="panel box pbox">
+  <h2>PAUSED</h2>
+  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Reset the room</button>
+  <p class="small" style="color:#566c86;margin-top:14px">P or Esc pauses &middot; on a pad: Menu pauses, A resumes, Y resets the room</p>
+</div></div>
+<script src="js/01-core.js"></script>
+<script src="js/02-audio.js"></script>
+<script src="js/03a-raster.js"></script>
+<script src="js/03-voxels.js"></script>
+<script src="js/04-surfaces.js"></script>
+<script src="js/04b-dressing.js"></script>
+<script src="js/05-state.js"></script>
+<script src="js/05a-events.js"></script>
+<script src="js/05b-stats.js"></script>
+<script src="js/06-room.js"></script>
+<script src="js/09-ui.js"></script>
+<script src="js/10-player.js"></script>
+<script src="js/13-walk.js"></script>
+<script src="js/13a-move.js"></script>
+<script src="js/13b-stealth.js"></script>
+<script src="js/13c-ai.js"></script>
+<script src="js/13d-gadgets.js"></script>
+<script src="js/13e-lights.js"></script>
+<script src="js/13f-duty.js"></script>
+<script src="js/13g-feel.js"></script>
+<script src="js/13h-tactics.js"></script>
+<script src="js/13i-cover.js"></script>
+<script src="js/13j-people.js"></script>
+<script src="js/13k-talk.js"></script>
+<script src="js/16-pause.js"></script>
+<script src="js/18-save.js"></script>
+<script src="js/19-main.js"></script>
+</body>
+</html>

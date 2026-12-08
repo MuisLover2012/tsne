@@ -1,0 +1,21 @@
+// ===== events: how the core game tells the systems what happened, without calling them directly =====
+// Core play (moving, shooting, the AI) emits an event when something happens; any system that cares listens with on().
+// So a new system (skills, quests, achievements, the map) hooks in by listening, and the core never needs to know it
+// exists. Events in use (data in braces):
+//   shot      { x, y, quiet, hit, who, ax, ay, bx, by }  you fired a round (from ax,ay to bx,by; quiet = silenced)
+//   kill      { who, how }       you put someone down ("shot", "takedown", "strike")
+//   hurt      { who, dmg, how }  you hurt someone and they're still up
+//   buy       { item, cr }       you bought something
+//   talk      { who }            a talk opened
+//   save / load { data }         a save was written or read (20-save)
+const BUS = {};
+// listen for an event; returns a function that stops listening
+function on(ev, fn) {
+  (BUS[ev] = BUS[ev] || []).push(fn);
+  return () => (BUS[ev] = BUS[ev].filter(f => f !== fn));
+}
+// tell every listener that something happened
+function emit(ev, data) {
+  const l = BUS[ev];
+  if (l) for (let i = 0; i < l.length; i++) l[i](data);
+}

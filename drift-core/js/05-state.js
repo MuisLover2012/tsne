@@ -1,0 +1,51 @@
+// ===== state: you (S: health and ammo, P: your body in the room), the camera, input, and what is in the room =====
+let S,
+  P,
+  MODE = "walk",
+  HZ = 90,
+  DX = 1,
+  DY = 0,
+  PX = 0,
+  PY = 0.66,
+  INV = 1,
+  TIME = 0,
+  FDT = 0;
+// view camera (your eye)
+const EYE = 0.64;
+let CX = 0,
+  CY = 0,
+  CHt = EYE,
+  FV = 180;
+const ZB = new Float32Array(W),
+  ZBV = new Float32Array(W),
+  COLM = new Uint8Array(H),
+  COVER = new Uint8Array(W * H); // pixels the walls drew this frame, which the floor pass then skips
+// input: keys held (by code), mouse movement this frame, buttons
+const keys = {};
+let mdx = 0,
+  mdy = 0,
+  mouseDown = false,
+  rDown = false;
+// brightness: [ and ] change it, kept between visits
+let DARK = 0,
+  BRIGHT = 0.35;
+try {
+  BRIGHT = +(localStorage.getItem("ldBright") ?? 0.35);
+} catch (e) {}
+// a fresh you: full health, a loaded suppressed pistol, drawn
+function newState() {
+  return { armed: true, supp: 1, mag: 12, res: 60, hp: 6, maxHp: 6, decoys: 3, cr: 40 };
+}
+// the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, sparks, the gun's world position
+let ENEMIES = [],
+  BOLTS = [],
+  LOOT = [],
+  DECALS = [],
+  WPARTS = [],
+  GW = null,
+  MUZ = 0,
+  HOSTILE = false;
+const PI = Math.PI;
+// rounds in a full magazine, and how long a reload takes
+const MAGN = () => 12,
+  relTime = () => 1.25;

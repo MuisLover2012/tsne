@@ -1,18 +1,38 @@
 # Working on this repo (read first, keep it short)
 
-The main project is **`drift-fp/`**, a first-person game in plain HTML, CSS and JavaScript with no engine and no build step.
-Other folders (`drift`, `drift-dash`, `arena`, …) are older prototypes: leave them alone unless asked.
+The main project is **`drift-game/`**: a first-person stealth-action game in plain HTML, CSS and JavaScript, no engine,
+no build step. **Read `drift-game/PLAN.md` first**: it says what we're building next and the rules for adding systems.
+- `drift-core/` is the training room it grew from (frozen; tune feel in drift-game now).
+- `drift-fp/` is the older, bigger prototype: reference only. Its systems are rebuilt in drift-game one at a time.
+- Other folders (`drift`, `drift-dash`, `arena`, …) are older prototypes: leave them alone unless asked.
 
 ## Keep each change cheap
 The game is large. Never read whole files or the whole game. For each task:
-1. Find the right file in the map below, then **locate code with grep** (`grep -n "^function name" drift-fp/js/*.js`)
-   and read only that function (`sed -n 'A,Bp'`).
+1. Find the right file in the table in `drift-game/README.md` ("Files"), then **locate code with grep**
+   (`grep -n "^function name" drift-game/js/*.js`) and read only that function (`sed -n 'A,Bp'`).
 2. Change it with small, targeted edits.
-3. Run **`node drift-fp/tools/smoke.js`** (8 s; add `--shots` for screenshots in /tmp). Add one check there for each
-   new feature. Only write a bigger test or take screenshots when the change is visual or risky.
-4. Update the README section the change touches, publish, commit.
+3. Run **`node drift-game/tools/smoke.js`** (about 20 s; `--shots` for screenshots in /tmp). Add one check there for
+   each new feature. After changing combat numbers, also run `tools/rush.js` and `tools/tactical.js`.
+4. Update `README.md` (the section the change touches) and tick `PLAN.md`; publish; commit.
 
-## Map of `drift-fp/js/` (loaded in order; files share globals, so a file may only call later files' code at runtime, not at load)
+## How drift-game is put together
+- Files load in order and share globals: a file may only call later files' code at runtime, not at load.
+- **Layers**: engine → core play (moving, combat, AI, stealth, people) → systems → content. Core play never calls a
+  system directly: it `emit`s an event and systems listen with `on` (`js/05a-events.js`).
+- Numbers that gear or skills may change are read through `stat(key, base)`; sources use `addMod` / `dropMods`
+  (`js/05b-stats.js`).
+- Every system with state registers a part with `saveable(name, save, load)` (`js/18-save.js`).
+- **A new system gets its own file** `js/NN-name.js`, a script tag in `index.html`, a row in the README's file table,
+  and a test room or setup to try it in isolation. Split a file once it passes ~2000 lines.
+- **Content is data**: items, skills, people and rooms go in tables, not code.
+- One clear name per function, with a one-line comment above it. No copy-pasted variants.
+- Run `cd drift-game && python3 tools/audit.py` now and then: keep "never used" and "repeated blocks" at zero.
+- Format after big edits: `npx prettier@3.8.1 --print-width 130 --arrow-parens avoid --write "drift-game/js/*.js"`.
+- Performance: about 9 ms a frame in smoke's timing on this machine; don't let it creep up. Avoid allocating in
+  per-pixel loops. For renderer changes, check the frames stay identical unless the change is meant to show.
+- **One goal per session.** Finish, test, publish and commit one thing before starting the next.
+
+## `drift-fp/` (reference only): where its systems live, for porting them
 | file | what lives there |
 |---|---|
 | 01-core | 320x180 buffer, palette and smooth shades (`shade`, `DKX`), the post pass: bloom, haze, lamp glows (`halos`), fog, floor reflections, mood grade (`present`), parallax depth `PLXD` |
@@ -42,25 +62,9 @@ The game is large. Never read whole files or the whole game. For each task:
 | 21-suit | the suit menu: radial wheel, the Equipment, Skills, Ship log and Map screens (`SUITS`, `renderSuit`), the 3D map hologram (`holoDraw`) |
 | `content/` | **data files**, loaded last: `places/*.js` (`addPlace`), `quests/*.js` (`addQuest`). Format in `content/README.md` |
 
-## Rules that keep it manageable as it grows
-- **Content is data.** A new place or quest is one file in `drift-fp/content/` (see `content/README.md`), plus its
-  script tag in `index.html`. Items, props and textures go into the existing tables (`ITEMS`, `PROP_M`, `WTEX`, …).
-  Run `node drift-fp/tools/check-content.js` after any content change. Names and tone follow `drift-fp/WORLD.md`.
-- **One goal per session.** Finish, test, publish and commit one thing before starting the next.
-- **Test rooms** (title screen) are the place to try a system in isolation; add what a test needs to
-  `content/places/test-rooms.js`, not to the real game.
-- **A new system gets its own file**: `js/NN-name.js`, added to the script list in `index.html` and to the map above.
-  Split a file once it passes ~2000 lines.
-- One clear name per function, with a one-line comment above it saying what it is for. No copy-pasted variants.
-- Now and then run `cd drift-fp && python3 tools/audit.py`: it lists unused functions, the longest functions and
-  copy-pasted blocks. Keep the first and last at zero.
-- Format after big edits: `npx prettier@3.8.1 --print-width 130 --arrow-parens avoid --write "drift-fp/js/*.js"`.
-- Performance budget: under about 8 ms a frame in `smoke.js`'s Vigil timing on this machine. Avoid allocating arrays in
-  per-pixel or per-polygon loops.
-
 ## Publishing and git
-- Artifact slug `f8b432f5-aa3b-411a-9417-0b865f232894`, read mode owner. Publish with `publish_files`, sending every
-  changed file with its path (`index.html`, `css/style.css`, `js/NN-name.js`, `content/places/name.js`). The files already there stay.
+- drift-game is published as its own artifact (URL in `drift-game/README.md`); send every changed file with its path
+  (`index.html`, `css/style.css`, `js/NN-name.js`). The files already there stay. drift-core and drift-fp have their own.
 - Develop and push on branch `claude/lucid-heisenberg-3a468g`. Before committing:
-  `rm -rf drift-fp/shots drift-dash/shots drift-fp/*.png drift-dash/*.png drift-dash/pics/*.png`.
+  `rm -rf drift-game/shots drift-core/shots drift-fp/shots drift-dash/shots drift-fp/*.png drift-dash/*.png drift-dash/pics/*.png`.
 - Theme: distant, slightly dystopian future; no Western-European or real-world styling. Write replies in simple English.

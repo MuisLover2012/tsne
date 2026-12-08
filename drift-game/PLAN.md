@@ -1,0 +1,34 @@
+# Drift: the plan
+
+How the game grows from the training deck into the full game. One system per session: build it, test it (a smoke
+check per feature, a test room for the system), publish, commit. Tick items off here as they land.
+
+## Layers
+Each layer only uses the ones below it.
+1. **Engine**: drawing, sound, input, collision, paths (`01`–`04b`, `03a`, the raycaster in `13-walk`).
+2. **Core play**: moving, combat, the AI, stealth, people (`13*`). Tuned in the training deck.
+3. **Systems**: inventory, character, skills, map, saves, later quests. Each in its own file; they hear the core
+   through events, change numbers through stats, and save their own part.
+4. **Content**: data files (items, skills, people, rooms, later quests and places).
+
+## Order
+- [x] **0. Foundations.** The project folder, events (`on`, `emit`), stats (`stat`, `addMod`, `dropMods`), saving
+  (`saveable`, F5 and F9).
+- [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
+  the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
+  limit.
+- [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
+  third-person body), plus a background that sets your starting stats and kit.
+- [ ] **3. Skill trees.** Skills as data; each changes stats or unlocks an action (better takedowns, quieter reloads,
+  more aim help). Open question: points from levelling up, or skills that improve by use.
+- [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
+  each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
+- [ ] **5. Levels.** A level format, so new places are data, not code; then more than one place.
+- [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
+
+## Rules that keep it manageable
+- Core play never calls a system directly: it emits an event.
+- Any number a system wants to change goes through `stat()`.
+- Every system with state registers a `saveable` part.
+- Renderer changes keep the frames identical unless the change is meant to be visible (a golden-frame check).
+- The difficulty bots (`tools/rush.js`, `tools/tactical.js`) are re-run whenever skills or gear change combat numbers.
