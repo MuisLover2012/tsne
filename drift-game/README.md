@@ -1,0 +1,281 @@
+# Drift
+
+The main game. It grew out of `../drift-core` (the training room where movement, combat, stealth and the AI were
+tuned) and is being built up system by system, following `PLAN.md`. `../drift-fp` is the older, bigger prototype:
+it is kept as reference, and its systems (character creation, skills, inventory, the map) are rebuilt here one at a
+time on cleaner foundations rather than copied over.
+Open `index.html`: for now the game starts straight into the training deck. Plain HTML, CSS and JavaScript, no
+build step. F5 saves, F9 loads.
+Published at https://claude.ai/artifact/9kxs5ycWk4fCjVjxSMHk7R.
+
+## How the systems fit together (`js/05a-events.js`, `js/05b-stats.js`, `js/18-save.js`)
+The game is built in layers, and each layer only uses the ones below it: the engine (drawing, sound, input,
+collision, paths), core play (moving, combat, the AI, stealth, people), systems (inventory, character, skills, map,
+saves) and content (data). Three small pieces keep the systems apart:
+- **Events.** Core play announces what happened with `emit("kill", { who, how })`; a system listens with
+  `on("kill", fn)`. The core never calls a system directly, so systems can be added or removed freely. The market's
+  people already hear shots this way. The list of events is at the top of `05a-events.js`.
+- **Stats.** Any number gear, skills or your background may change is read through `stat(key, base)`: walk and run
+  speed, reload time, magazine size, spread, damage, gun noise so far. A source adds modifiers with
+  `addMod("boots", "walk", { mul: 1.1 })` and takes them all away with `dropMods("boots")`. Base values stay in the
+  tuning tables (`MOVE`, `SHOT`, ...).
+- **Saving.** Each system registers its own part with `saveable(name, save, load)`; a save is one JSON object in the
+  browser's storage. Parts missing from an older save are skipped, so new systems never break old saves. Saved now:
+  the setup, your kit and place, and how the market's people feel about you (the room itself starts fresh).
+
+## The training deck
+- **West room:** where you start, by the training console. Bare, with a pillar and a crate, for trying out movement.
+- **Two ways east:** a short hall through the north door, or a long narrow corridor through the south door, which
+  also runs on down to the yard (guards use every route, so you can be flanked).
+- **East hall:** pillars, crates, a low crate wall with a gap, barrels and stacks: low cover you can crouch behind and
+  tall cover you can stand behind. Cold bright pools under the lamps, dark between them.
+- **The gallery** (north-east, through a door): three long aisles between head-high racks, nearly dark, swept end to
+  end by a searchlight on a gantry. Time your crossing between its passes.
+- **The yard** (south, through a door, a wide gap, the corridor from the gallery, or the south corridor): a wide floor of
+  pillars and crates lit by three lamps on a power cycle. Each blacks out for a few seconds, then stutters back on.
+- **The market** (west side, through a door off the south corridor): a lived-in room with warm light, a stall,
+  shelves, crates, benches and a table. Mother Quay runs the stall, Warden Dace keeps the peace, and Pell, a deck
+  worker, is saving up to leave. The Unvoted guards never come in, and the market's people aren't on their radio.
+- **Alarm beacons** in the hall, the gallery and the yard flash red once the alarm is up, washing the screen red
+  when you're near one.
+- **The console** (E) cycles the setups and resets the deck: one guard, two, three (all in the hall), a squad of
+  five (one more in the gallery and one in the yard), or the whole deck with eight. Going down or the pause menu
+  resets too.
+
+## Controls
+- Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
+  (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (console, talk, drag a body, vault) · H holster · V third person ·
+  P or Esc pause · [ ] brightness. Click the screen to take the mouse.
+- Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
+  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use, vault or jump ·
+  View third person · Menu pause.
+
+## How moving works (`js/13a-move.js`)
+- Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
+  Diagonals are no faster. Crouching halves your speed; aiming slows you to 60 %. All in the `MOVE` table.
+- You speed up and slow down at a set rate (`accelBody`): about 0.13 s to full walking speed, 0.15 s to stop, a bit
+  quicker when you reverse. No ice, no snapping.
+- Slide: crouch while sprinting. A short boost, then you glide and slow down; you stay low, and you're loud.
+- Dodge: a quick burst sideways or back with a cooldown; enemy shots spread wider while you dodge or slide.
+- Collision (`bodyMove`): you are a circle, pushed out of walls, closed doors, props and other bodies, in small steps.
+  Only the part of your speed going into a wall is dropped, so you slide along walls and round corners. The same code
+  moves the guards.
+- Head bob dips once per step (less when crouched or aiming); a slide or dodge ends with a small dip. Footsteps sound
+  once per step.
+- Vault (Space, or E/A at the prompt): over waist-high cover in front of you to open floor beyond, in about 0.4 s,
+  your eye rising and dropping; tall cover can't be vaulted. It makes a little noise.
+- Jump (Space, or A on a pad, when there's no cover in front to vault): about 0.44 cells high and 0.6 s in the air.
+  You keep your speed (a running jump carries over 2 cells) but steer only a quarter as well in the air; no jumping
+  again mid-air, while crouched (except out of a slide) or while dragging a body. You clear anything lower than your
+  feet. Landing dips the view by how hard you came down, and the thud is heard like running. In the air your head is
+  higher (cover may not hide you), guards' shots spread wider, and your own spread is a little wider too.
+- Lean (hold Z or X, d-pad left/right): your eye moves out up to a third of a cell, as far as there's room (never into
+  a wall or tall cover); your body stays put and you move at half speed. Guards see, and shoot at, your eye, so a
+  leaning head is harder to spot and harder to hit. Shots also leave from your eye.
+- Look: the mouse turns you directly (no smoothing, so no lag and no drift). The stick goes through a round dead zone
+  (14 % look, 18 % move), rises from zero at its edge, and follows a curve (fine near the middle, fast at the edge);
+  holding it fully over speeds up the turn a little more. Arrow keys turn at a set rate.
+
+## How the guards work
+- **Seeing you** (`js/13b-stealth.js`): each unaware guard has a view cone and a detection meter. It fills faster when
+  you're close, standing, running or in light, and when it hears you run or slide nearby or finds a body. Over a
+  quarter full, the guard stops and stares; past half, it walks over to look. A full meter means spotted: it fights
+  you and calls it in; drop it before the call goes through and the rest never know. Low cover hides you when you
+  crouch behind it. Shots are heard (a suppressed one only up close), and guards come to check.
+- **Moving** (`js/13c-ai.js`): paths on a grid twice as fine as the map (A*, then pulled straight), turning at a set
+  rate, accelerating like you, keeping apart from each other and from you. If a guard stops making progress it finds
+  a new path, then side-steps.
+- **States:** unaware guards *patrol* their route (or hold a post), *stare*, and *search* where they saw or heard
+  something and a few spots round it, then go back to the route. Aware guards *fight* (strafe sideways to a spot with
+  a line on you at a good range, shooting in bursts; flankers go wide), take *cover* (break line of sight and crouch,
+  then peek out), *chase* to where they last saw you (a little ahead of where you were going), and *hunt* round there.
+- **Groups:** only two shoot at once; spots near another guard, or in line with one from you, score worse, so they
+  spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
+
+## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
+- **Dramatic lighting:** the deck uses a high base darkness (`AMB`) and a strong light gain (`LGAIN`), both set in
+  `buildRoom`: unlit corners fall nearly to black while lamp pools stay bright. Your own gun and hands keep a faint
+  suit light. These only change how things are drawn; the visibility guards use comes from the light map itself.
+- **High ceilings:** the deck is 1.45 cells high (`ceil` and `indoor` in `buildRoom`). Walls run up past the doors
+  with a second panel above, doors stay one cell high with plain wall above them, and the lamps, their light cones,
+  shots, bolts and thrown canisters all follow the ceiling height. Without `indoor`, a ceiling above 1 means a city
+  sky far overhead (drift-fp's districts).
+- **Dynamic lights** (`js/13e-lights.js`): the searchlight, the power-cycle lamps, the alarm beacons and a torch on every
+  guard are added to the light map every frame, with walls and closed doors casting shadows. They light you as well:
+  step into a guard's torch beam or the searchlight and you're as easy to see as under a lamp. A guard's torch shows
+  as a small glow at its gun. Lights far from you are skipped (about 1 ms a frame for all of them).
+- **Light:** darkness hides you. Your visibility runs from 0.25 in deep shadow to 1 in full light (`P.vis`, from the
+  light map where your head is). An unaware guard's sight range is multiplied by it (in deep shadow, standing, about
+  2.5 cells instead of 7.5) and its meter fills more slowly. Guards fighting you lose you sooner in the dark (but never
+  within about 3 cells), and their shots spread wider. Firing lights you up for a moment (0.5 s, 0.25 s suppressed).
+  The stealth meter shows it: IN LIGHT, DIM, IN SHADOW or MUZZLE FLASH, with a bar.
+- **Shoot out lamps:** a shot into a ceiling lamp breaks it; that pool of light goes dark (the light map is re-baked)
+  and guards near it come to look. The console brings the lamps back.
+- **Noise-maker** (G, LB): a canister you throw; it arcs, bounces off walls and cover and clatters when it lands.
+  Guards who hear it come to where it landed (not to you), so you can lure them away. Three per reset.
+- **Bodies:** a guard who sees a body is alarmed. E by a downed guard drags it behind you (slowly, gun lowered);
+  E again lets go.
+- **Callouts:** guards say what they're doing over their heads ("What was that?", "Contact! Calling it in!",
+  "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
+- **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
+
+## Guards at work, and the ranged stealth build (`js/13f-duty.js`, shooting in `js/13-walk.js`)
+- **Named guards with duties:** each guard (Vel, Rook, Sable, Teo, Brask, Mara, Quill, Ivo) loops through tasks
+  set in `06-room.js`: walk to a point, work a console, stand watch, rest by the barrels, check the crates, or meet
+  another guard and talk (they trade lines you can overhear). The one-guard setup keeps a plain patrol.
+- **Busy guards notice less** (`FOCUS`): at a console (head down, narrow view) or resting, a guard sees about half as
+  far and its meter fills about half as fast; on watch it sweeps wide and sees 15% further. After a body is found
+  everyone left is wary (20% further, wider view).
+- **They keep track of each other:** every 26–34 s the first guard calls a roll call and each answers ("Rook.
+  Clear."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
+  searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
+  calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
+- **Sneak shots:** a round into a guard who hasn't spotted you does double damage (`SHOT` in `13-walk.js`). Silenced:
+  34 body / 85 head, ×0.9. Troopers have 130 hp and helmets that soak a quarter of a headshot, so a sneak body shot
+  leaves one with about 69 and even a sneak headshot (about 115) leaves it standing. It's a big opening, not a kill:
+  plan the follow-up. The hit marker grows and a toast says "Sneak shot ×2".
+- **Heavies** (Brask, Quill: broad, dark plate, amber visor) have 230 hp and armour that soaks 40% of every round, so
+  a sneak headshot (about 92) barely dents one. Shoot a lot, or take it down from behind.
+- **Silenced shots stay quiet:** heard only within about 2 cells of you, and only as a sound to check out, never as a
+  sighting. The round clinks where it lands (about 2 cells), and a falling body is heard by anyone right next to it.
+  A guard you shoot who stays up spins toward the shot, yells, and searches near where it came from. It spots you
+  only if it can actually see you, and only guards within earshot of the yell come. Unsilenced shots are still heard
+  13 cells away and give you away to anyone who can see where they came from.
+
+## Digging you out of cover (`js/13i-cover.js`, numbers in `PLAN` and `CHARGE`)
+You've gone to ground when every guard fighting you has lost sight of you for a second but they know roughly where you
+are. Then they make a plan instead of just waiting for you:
+- **A team** hands out jobs. One with a clear line to your spot **pins** you: it fires bursts at your cover to keep
+  your head down ("Pinning them!"). The one best placed **flanks**, working round at a careful pace to a spot that can
+  see behind your cover ("Moving round!" ... "In position!"). A heavy, or the nearest other, **pushes** in once the
+  flanker is set or after 6 s ("Going in!"). And whoever has a clear throw lobs a **pulse charge**.
+- **Alone**, a guard **holds the angle**: it stays put with its gun on where you'll peek, quick to fire ("I know
+  you're there. Come on out."), throws a charge if you wait it out, and after 8 s works round to flank you itself.
+- **Pulse charges** beep faster and glow red for 1.3 s after landing, with a call ("Charge out!") and a blinking
+  yellow marker at the edge of your view pointing at it. Then: 3 damage within 1.3 cells, 1 within 2.4, none past a
+  wall, half if you're crouched behind low cover, and a shove. Guards get hurt by them too. One each (two for heavies).
+- The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
+  where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
+
+## Feel (`js/13g-feel.js`, numbers in `FEEL`)
+- **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
+  just before landing to go straight back up, during a vault to jump off the far side, or at the end of a dodge;
+  crouch just before reaching slide speed and you still slide. (The deck has no ledges, so there's no separate
+  coyote time; buffering covers the same "it listened to me" feeling.)
+- **Camera kicks:** the view widens a little when you sprint (7%), dodge (10%) or slide (14%), and tilts with
+  sideways speed, sliding and leaning (up to about 5°), and briefly when you're hit. The tilt turns the picture only;
+  the HUD stays level.
+- **Gun inertia:** the gun sits on a spring: it lags fast turns and looks up and down, drops as you jump, bounces as
+  you land and kicks when you're hit.
+- **Hit-stop:** the world holds still for 0.07 s on a kill, 0.06 s on a takedown and 0.04 s on a headshot.
+- **Pad aim assist** (only while a pad is in use): the look stick slows to 45% over a guard near the crosshair, the
+  view follows a guard you're tracking as it moves across it, and aiming in snaps halfway onto one close to the
+  crosshair. Mouse aim is never touched.
+
+## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
+Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
+guards in the hall with the alarm already up (24 runs each):
+- `tools/rush.js`, a reckless charge, dies about 70% of the time with average aim, and still about 60% aiming at helmets.
+- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 90%.
+So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
+people, so for a person both are harder.)
+- **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
+  0.28 s before it fires. Enough to duck if you're watching, not enough to stroll away.
+- **Aim settles while it watches you:** 45% of a guard's first rounds are on target, the rest near misses you hear go
+  by; after 1 s of clear view every round is aimed true, and its aim slips four times as fast once you duck out. Short
+  peeks from cover draw near misses; standing in the open draws settled fire. Settled guards lead you: they fire where you'll be when the bolt arrives, so
+  running straight at them or straight across them doesn't save you; changing direction, dodging, sliding and
+  jumping do. Bolts are fast (14 cells/s) and come in bursts of 4, 0.55–1 s apart, three guards firing at once.
+- **Off-screen guards** wait 30% longer between bursts and aim 25% worse: you're rarely blindsided, but a guard behind
+  you is still dangerous.
+- **They shoot from cover:** a guard behind a crate pops up to fire over it, then sinks back. Low cover still protects
+  you when you crouch behind it.
+- **You can't stun-lock them:** a hit staggers a guard, but it shrugs off the next stagger for 0.8 s; rounds passing
+  close make it duck, but it can't be pinned down again for 2 s.
+- **Your gun:** 0.26 s between shots. Headshots need the helmet (aim a touch above your own eye line). Shooting on
+  the move spreads your rounds about twice as much as before; standing, crouched or leaning you're accurate.
+- **Roles** (two or more guards fighting you): the nearest (or a heavy) pushes in close (about 2.6 cells, no resting
+  in cover, quick to chase), the next flanks wide, the rest suppress from about 6.5 cells (firing more often, a little
+  less accurately, and still firing at where you just ducked out of sight). Each calls its job: "Pushing in!",
+  "Flanking left!", "Covering fire!".
+- **Reactions:** your rounds passing within 0.8 cells make an aware guard duck, hold fire and often break for cover
+  ("Taking fire!"); an unaware one jumps and comes looking. After three bursts a guard reloads for 1.8 s
+  ("Reloading!"), often from cover: your window.
+- **Flushing you out:** once the alarm is up, if you stay within 1.5 cells of one spot for 7 s, one guard rushes
+  your position ("They're dug in! Moving in!") while the others cover it.
+- **Calls:** losing you by cover they name it ("Behind the crates!"), and a guard going down in a fight is called
+  out ("Rook's down!").
+
+## The market's people (`js/13j-people.js`, talking in `js/13k-talk.js`)
+**Their day.** Each person loops through tasks at named spots (`MARKET`, `PEOPLE_DEF` in `js/06-room.js`). Quay minds
+the stall, restocks and sweeps. Dace watches the door, walks the floor and stops to chat with Pell. Pell buys a ration
+brick, eats on the bench, chats with Dace and looks out the window. Paired tasks wait for the other person (a sale
+needs Quay at the stall), and the two trade lines while they do it. Now and then each calls out to the room.
+
+**Talking.** Press E on a calm person. The world holds still, the camera glides from your eye to a close-up over
+their shoulder, and black bars slide in. Their words show in a panel with numbered answers (number keys, click, or
+pad d-pad and A; Esc or B leaves). Quay sells cells, noise-makers and stims for credits (you start with 40; shown
+bottom right). Dace tells you about the market and the Unvoted. Pell talks about the berth they're saving for, and you
+can give them credits, which the others notice. What anyone says depends on how they feel about you.
+
+**What they notice.** Gunshots (a silenced one only within 3 m), your gun pointed at them while you aim, rounds passing
+close, and anyone being hurt or killed (seen, or heard screaming; a silent takedown only right beside them). They also
+find bodies, guards' or their own, as they go about their day. Each person keeps how they feel about you (`disp`,
+0 to 100) and how scared they are (`fear`). Harm to someone they're close to (`bonds`) counts two or three times over.
+
+**How each one reacts.**
+- **Pell** runs for the corner furthest from you, cowers there and screams for the warden, who comes running.
+  Afterwards Pell backs away from you and won't talk while scared.
+- **Quay** ducks when trouble starts. With you close and armed, or your gun on her, she puts her hands up and you can
+  rob the till (60 credits and some cells). Once you step away she runs to tell Dace. While robbed or scared she
+  won't trade; give the credits back and she'll calm down.
+- **Dace** draws and checks out trouble. Keep a gun on her and she warns you once, then fights. She fights straight
+  away if you hurt or kill anyone. After a robbery she walks up to settle it: give the till back, lie (it works as
+  often as she trusted you), or refuse and fight. Fighting, she becomes a full guard with the whole combat AI, but
+  she never raises the Unvoted's alarm.
+- After about 20 quiet seconds they go back to their day. Their feelings about you stay.
+
+**Attacking them.** They take everything a guard does: headshots, the ×2 sneak shot on someone going about their day,
+strikes, silent takedowns from behind, dragging the body. They flinch when hit. Hurting one turns the others against
+you, more so if they were close.
+
+## Files (`js/`, loaded in this order)
+| file | what lives there |
+|---|---|
+| 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
+| 02-audio | sound effects (`sfx`, `snd`) |
+| 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
+| 03-voxels | voxel models, voxel people (`voxPerson`, `bodyPose`), `drawVox` |
+| 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
+| 04b-dressing | pipes, beams and ducts on plain walls |
+| 05-state | you (`S`, `P`), camera, input state, what's in the room |
+| 05a-events | `on` and `emit`: how core play tells the systems what happened |
+| 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
+| 06-room | the training deck: layout, lamps and moving lights, cover, guard setups (`SETUPS`), the market (`MARKET`, `PEOPLE_DEF`), `resetRoom` |
+| 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
+| 10-player | your look and the third-person body |
+| 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
+| 13a-move | your movement, collision, look, vault, lean, going down |
+| 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
+| 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
+| 13d-gadgets | the noise-maker, shooting out lamps |
+| 13f-duty | guard duties (work spots, talking pairs), focus, the radio roll call, checking on the missing, bodies found |
+| 13g-feel | input buffering, field of view and tilt, gun spring, hit-stop, pad aim assist |
+| 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
+| 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
+| 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
+| 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
+| 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
+| 16-pause | the pause menu |
+| 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 19-main | keyboard and mouse, the main loop, start |
+
+## Tools
+- `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
+  dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
+  noise-maker, lamps, torches, the market's people, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
+  errors.
+- `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
+  each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
+- `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.
