@@ -53,12 +53,26 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
-  (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
-  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (console, talk, drag a body, vault) · H holster · V third person ·
+  (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
-- Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
-  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use, vault or jump ·
+- Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X punch (hold behind someone: takedown) · B crouch (toggle) ·
+  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y reload (hold: holster) · A talk, use, vault or jump ·
   View third person · Menu pause.
+
+## Health, armour and takedowns
+- **Health** is 100. A guard's bolt takes 17 (six drop you with no armour), a pulse charge 50 close or 17 further off.
+  Out of a fight you heal back to half, 5 at a time.
+- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a second, blue bar. While it has points it takes its share of each
+  hit and health takes the rest; it never heals on its own. Scrap wrap 30 points / 35 %, Weave vest (you start in it)
+  60 / 50 % and a little slower sprinting, Bulwark plate 120 / 70 % and about 10 % slower. Mother Quay's stall sells
+  each piece and patches the one you wear (1 cr for every 3 points). It hooks in through the `youhurt` event.
+- **Takedowns** need the punch button held for 0.6 s close behind someone unaware; a tap does nothing there, and E or A
+  only ever talks. A takedown deals `stat("takedown", 150)`: enough for a trooper or a citizen, but a heavy (230) lives
+  through it badly hurt and fights back. A strength stat will add to it later.
+- **Sight:** guards see you out to 10 cells standing (5.5 crouched) in full light, their meter fills faster and drains
+  half as fast, and once they've seen you they track you for 1.2 s after you break sight and search for 14 s.
+- The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
@@ -185,8 +199,8 @@ are. Then they make a plan instead of just waiting for you:
 ## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
-- `tools/rush.js`, a reckless charge, dies about 70% of the time with average aim, and still about 60% aiming at helmets.
-- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 90%.
+- `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in the last run, with the starting vest).
+- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (83% in the last run).
 So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
 people, so for a person both are harder.)
 - **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
@@ -275,6 +289,7 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
+| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, the stall's armour and patching |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |

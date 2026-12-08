@@ -196,7 +196,9 @@ const SETUPS = [
   { name: "Three guards at work", foes: [VEL, ROOK, SABLE] },
   { name: "Squad of five (one heavy)", foes: [VEL, ROOK, SABLE, TEO, BRASK] },
   { name: "The whole deck: eight (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL, IVO] },
+  { name: "Seven guards (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL] },
 ];
+const SETUP_START = 5; // the setup a new game starts on: seven guards, to test against
 // ---- the market's people (13j-people): where they do things, and who they are ----
 // spots: where a task is done and which way the person faces there
 const MARKET = {
@@ -427,6 +429,7 @@ function resetRoom(k = SETUP) {
   S = newState();
   goWalk(...CUR.spawn);
   navReset();
+  emit("reset", {});
   toast(SETUPS[SETUP].name + ". The console behind you cycles the setup and resets the room.", 3);
 }
 // you went down: the room resets on the same setup

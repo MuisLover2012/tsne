@@ -50,7 +50,7 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "starts in the training room",
-    await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 1 && !HOSTILE && S.armed),
+    await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
   await shot("start");
@@ -257,6 +257,8 @@ const SHOTS = process.argv.includes("--shots");
     e.y = e.hy = 6;
     e.fa = e.fa0 = 0; // facing away
     place(15.5, 6, 0);
+    P.crT = true; // crouched: guards see further now, and this check is about the noise, not being seen
+    P.cr = 1;
     throwDecoy();
     let landed = null;
     sim(1.5, () => {
@@ -431,6 +433,8 @@ const SHOTS = process.argv.includes("--shots");
     e.fa = e.fa0 = 0; // facing away, east
     S.supp = 0;
     place(6.5, 6.5, 0); // in the west room, behind the closed door
+    P.crT = true; // crouched, so this is about hearing, not being seen
+    P.cr = 1;
     P.cd = 0;
     shootWalk();
     const inv = e.inv && e.inv.slice(),
@@ -453,10 +457,52 @@ const SHOTS = process.argv.includes("--shots");
     place(20.6, 6, 0);
     sim(0.1);
     const t = takedownTarget() === e;
-    melee();
-    return { t, dead: e.dead, hostile: HOSTILE };
+    melee(); // a tap does nothing: takedowns need a hold
+    const tap = e.dead;
+    keys.KeyQ = true;
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
+    return { t, tap, dead: e.dead, hostile: HOSTILE };
   });
-  check("takedown from behind", td.t && td.dead && !td.hostile, td);
+  check("takedown from behind: a tap does nothing, holding strike does it", td.t && !td.tap && td.dead && !td.hostile, td);
+  // ---- a heavy is too sturdy for one takedown; armour soaks hits and the stall patches it ----
+  const tdh = await ev(() => {
+    resetRoom(3);
+    const e = ENEMIES.find(o => o.heavy);
+    ENEMIES = [e];
+    e.duties = null;
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = 0;
+    place(20.6, 6, 0);
+    sim(0.1);
+    keys.KeyQ = true;
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
+    const heavy = { dead: e.dead, hp: e.hp, aggro: !!e.aggro || HOSTILE };
+    resetRoom(0);
+    const ap0 = S.ap,
+      hp0 = S.hp;
+    hurtYou(20, "bolt");
+    const vest = { hp: hp0 - S.hp, ap: ap0 - S.ap };
+    wearArmor("plate");
+    const slow = stat("walk", MOVE.walk) < MOVE.walk;
+    wearArmor("none");
+    hurtYou(20, "bolt");
+    return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
+  });
+  check(
+    "a heavy lives through a takedown, hurt; armour takes its share and plate slows you",
+    !tdh.heavy.dead &&
+      tdh.heavy.hp < 100 &&
+      tdh.heavy.aggro &&
+      tdh.vest.hp === 10 &&
+      tdh.vest.ap === 10 &&
+      tdh.slow &&
+      tdh.bare === 70,
+    tdh,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);
@@ -467,7 +513,9 @@ const SHOTS = process.argv.includes("--shots");
     e.fa = e.fa0 = 0;
     place(20.6, 6, 0);
     sim(0.05);
-    melee(); // takedown from behind
+    keys.KeyQ = true; // takedown from behind
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
     sim(1); // the body settles
     place(e.x - 0.7, e.y, 0);
     sim(0.05);
@@ -837,7 +885,7 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "a charge hurts close, less further off, not at all past a wall",
-    bl.near === 3 && bl.mid === 1 && bl.far === 0 && bl.wall === 0,
+    bl.near > bl.mid && bl.mid > 0 && bl.far === 0 && bl.wall === 0,
     bl,
   );
   // ---- groups ----
@@ -877,7 +925,7 @@ const SHOTS = process.argv.includes("--shots");
       const u = levelThing();
       if (!u) return false;
       u.f();
-      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 5;
+      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 6;
     }),
   );
   // ---- the market's people (13j, 13k): their day, talking, how they react to you and to each other ----
@@ -1033,10 +1081,17 @@ const SHOTS = process.argv.includes("--shots");
     place(3.6, 27.5, 0);
     sim(0.05);
     const tdOk = takedownTarget() === c;
-    promptCB && promptCB();
-    const down = c.dead,
+    promptCB && promptCB(); // E or A talks, even from behind
+    const talks = !!TALK.p && !c.dead;
+    if (TALK.p) endTalk();
+    keys.KeyQ = true;
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
+    const down = c.dead && talks,
       dDisp = d.disp;
-    sim(0.6);
+    sim(1);
+    place(c.x - 0.7, c.y, 0); // step up to the body
+    sim(0.05);
     const drag = dragTarget() === c;
     // the warden walks over and finds the body
     d.x = 4.5;
@@ -1114,7 +1169,10 @@ const SHOTS = process.argv.includes("--shots");
     };
   });
   check("events: listeners hear a shot; the market's people react through it", pl.events && pl.heard, pl);
-  check("stats: a modifier speeds you up, dropping it puts it back", pl.w[1] > pl.w[0] * 1.4 && Math.abs(pl.w[2] - pl.w[0]) < 0.01);
+  check(
+    "stats: a modifier speeds you up, dropping it puts it back",
+    pl.w[1] > pl.w[0] * 1.4 && Math.abs(pl.w[2] - pl.w[0]) < 0.01,
+  );
   check("saving: credits, place, setup and feelings come back", pl.save.join() === "77,5,1,12");
   // ---- the real loop: keys through the page, pause, timing ----
   await ev(() => resetRoom(0));

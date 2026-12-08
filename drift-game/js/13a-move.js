@@ -273,14 +273,16 @@ function updWalk(dt) {
   if (updEnemies(dt)) return;
   const tk = takedownTarget(),
     u = levelThing(),
-    pp = !tk && !u && talkTarget(),
+    pp = !u && talkTarget(),
     dg = !tk && !u && !pp && (P.drag || dragTarget()),
     vs = !tk && !u && !pp && !dg && vaultSpot();
-  if (tk) setPrompt("Silent takedown", () => takedown(tk));
+  takedownHold(dt, tk);
+  if (tk && P.tdHold > 0) setPrompt("Taking down… " + Math.round((P.tdHold / TAKEDOWN_HOLD) * 100) + "%", null, holdKey());
   else if (pp) setPrompt(pp.state === "surrender" ? "Rob " + pp.name : "Talk to " + pp.name, () => startTalk(pp));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg) setPrompt(P.drag ? "Let go of the body" : "Drag the body", () => toggleDrag(dg));
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
+  else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
   else setPrompt(null);
 }
 // lean: hold Z or X (d-pad left or right) to put your head round a corner or past cover while your body stays put.

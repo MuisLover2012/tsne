@@ -51,7 +51,7 @@ function senseTick(e, d, dt, CH) {
     // after a body has been found everyone is wary
     fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
-    rng = (P.cr > 0.5 ? 4.2 : 7.5) * vis * (1.12 - st * 0.035) * fo;
+    rng = (P.cr > 0.5 ? 5.5 : 10) * vis * (1.12 - st * 0.035) * fo;
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
@@ -59,7 +59,7 @@ function senseTick(e, d, dt, CH) {
   const see =
     d < rng * lean && Math.abs(da) < cone && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
-    ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis) * fo
+    ? (2.4 * (1 - d / rng) + 0.7) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis) * fo
     : 0;
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
@@ -100,7 +100,7 @@ function senseTick(e, d, dt, CH) {
       e.inv = [P.x, P.y];
       e.invT = 2.5;
     }
-  } else e.sus = Math.max(0, e.sus - dt * 0.12);
+  } else e.sus = Math.max(0, e.sus - dt * 0.06); // slow to forget
   if (e.sus >= 1) spotted(e);
 }
 // the call went through: the whole room is on alert, and they all head for where the caller last saw you
@@ -145,11 +145,15 @@ function takedownTarget() {
   }
   return null;
 }
+// how hard a takedown hits: enough for a trooper or a citizen; sturdier people (heavies) live through it, badly hurt.
+// A strength stat (character creation, skills) will add to "takedown" later
+const takedownDmg = () => stat("takedown", 150);
 function takedown(e, loud) {
-  emit("kill", { who: e, how: "takedown" });
   const dx = e.x - P.x,
     dy = e.y - P.y,
     l = Math.hypot(dx, dy) || 1;
+  if (e.hp > takedownDmg()) return takedownSurvived(e, dx / l, dy / l);
+  emit("kill", { who: e, how: "takedown" });
   e.dead = true;
   e.hp = 0;
   e.dieT = 0;
@@ -174,7 +178,17 @@ function takedown(e, loud) {
   else LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
-// melee: a strike with the gun butt or a fist. Close in on someone who hasn't seen you, or who is hurt badly enough
+// a takedown on someone too sturdy to drop: a big chunk of their health, they reel, and the fight is on
+function takedownSurvived(e, dx, dy) {
+  sfx("takedown");
+  hitStop(0.06);
+  P.shake = 0.2;
+  rumble(250, 0.9, 0.5);
+  if (e.role) strikePerson(e, dx, dy, takedownDmg());
+  else hurtFoe(e, takedownDmg(), dx, dy, 2, 1.2);
+  toast("Too sturdy to drop. " + (e.name || "They") + " is still up.", 1.6);
+}
+// melee: a punch. Close in on someone who hasn't seen you, or who is hurt badly enough
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 40;
 function unaware(e) {
@@ -201,8 +215,24 @@ function meleeTarget(r) {
   }
   return best;
 }
+// how long the strike button must be held on an unaware target for a takedown, so it never happens by accident
+const TAKEDOWN_HOLD = 0.6;
+// the button shown for the takedown hold
+const holdKey = () => (padOn() ? "X" : "Q");
+// holding strike (Q, middle mouse or X) behind an unaware target fills up, then takes them down; letting go early cancels
+function takedownHold(dt, tk) {
+  const held = keys.KeyQ || P.midDown || (PAD.b && PAD.b[2]);
+  if (!held) P.tdUsed = false;
+  if (!tk || !held || P.tdUsed) return void (P.tdHold = 0);
+  P.tdHold = (P.tdHold || 0) + dt;
+  if (P.tdHold < TAKEDOWN_HOLD) return;
+  P.tdHold = 0;
+  P.tdUsed = true; // the release that follows is not a strike
+  takedown(tk);
+}
 function melee() {
   if (MODE !== "walk" || !P || (P.melCd || 0) > 0) return;
+  if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
   P.melCd = 0.55;
   P.mel = 0.32;
   P.kick = -4;

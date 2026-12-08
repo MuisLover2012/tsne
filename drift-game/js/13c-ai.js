@@ -5,6 +5,7 @@
 // → chase (run to where you were last seen) → hunt (search round there). Guards walk paths found on a fine grid,
 // keep apart from each other, turn at a set rate and get round each other and corners instead of sticking.
 const NAVR = 2; // nav cells per map cell
+const BOLT_DMG = 17; // a guard's bolt: six of them drop you with no armour
 // speeds in cells per second, turn rates in radians per second
 const AI = {
   walk: 0.95,
@@ -436,6 +437,8 @@ function fightTick(e, d, see, dt, CH) {
     if (HOSTILE) ALERT = { x: P.x, y: P.y, vx: P.vx, vy: P.vy, t: TIME };
   } else {
     e.lost += dt;
+    // a guard who just had you in view keeps track of you for a moment: ducking out of sight doesn't shake them at once
+    if (e.lost < 1.2) e.lk = [P.x, P.y];
     // the alarm is up: what one guard sees, they all know
     if (HOSTILE && ALERT && ALERT.t > (e.lkT || 0)) {
       e.lk = [ALERT.x, ALERT.y];
@@ -445,7 +448,7 @@ function fightTick(e, d, see, dt, CH) {
   }
   if (!e.lk) e.lk = ALERT ? [ALERT.x, ALERT.y] : [e.x, e.y];
   // a lone guard who has seen you but lost you for long enough goes back to looking, wary
-  if (!HOSTILE && e.aggro && e.lost > 7) {
+  if (!HOSTILE && e.aggro && e.lost > 14) {
     e.aggro = false;
     e.sus = 0.8;
     e.inv = e.lk;
@@ -671,15 +674,13 @@ function updBolts(dt, CH) {
     const dd = Math.min(Math.hypot(b.x - P.x, b.y - P.y), Math.hypot(b.x - P.ex, b.y - P.ey) + 0.1);
     if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
-      S.hp--;
-      hurtFlash();
-      snd("hurt");
+      const down = hurtYou(BOLT_DMG, "bolt");
       gunJolt(-40, Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view
       P.shake = 0.18;
       rumble(220, 0.8, 0.4);
       P.hd = Math.atan2(b.sy - P.y, b.sx - P.x);
       P.hdT = 0.8;
-      if (S.hp <= 0) return playerDown();
+      if (down) return playerDown();
       continue;
     }
     if (dd < 0.8 && !b.wz) {

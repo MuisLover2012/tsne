@@ -7,7 +7,7 @@ const TALK = { p: null, k: 0, node: null, sel: 0 };
 const SHOP = [
   { n: "Cells ×12", cr: 10, buy: () => (S.res += 12) },
   { n: "Noise-maker", cr: 15, buy: () => S.decoys++ },
-  { n: "Stim (+2 health)", cr: 12, buy: () => (S.hp = Math.min(S.maxHp, S.hp + 2)), ok: () => S.hp < S.maxHp },
+  { n: "Stim (+35 health)", cr: 12, buy: () => (S.hp = Math.min(S.maxHp, S.hp + 35)), ok: () => S.hp < S.maxHp },
 ];
 // what a person says at a given point in the talk: { text, opts: [[answer, action]] }; an action returns the next node
 // (or nothing to end the talk)

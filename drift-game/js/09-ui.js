@@ -11,15 +11,22 @@ function hurtFlash() {
 function freeMouse() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
-// a health bar: a long bar that drains, red when low, with the number beside it
-function hpBar(v, max, low) {
+// a bar that drains (health, armour), red and pulsing when low, with the number beside it
+function hpBar(v, max, low, label = "HEALTH", cls = "") {
   const k = clamp(v / Math.max(1, max), 0, 1);
-  return `<span class="bar${low ? " lo" : ""}"><span class="bl">HEALTH</span><span class="bt"><i style="width:${(k * 100).toFixed(1)}%"></i></span><b>${Math.max(0, v)}/${max}</b></span>`;
+  v = Math.ceil(v);
+  return `<span class="bar${low ? " lo" : ""} ${cls}"><span class="bl">${label}</span><span class="bt"><i style="width:${(k * 100).toFixed(1)}%"></i></span><b>${Math.max(0, v)}/${max}</b></span>`;
 }
 // the HUD: health in the corner, ammo bottom right, the stealth meter at the top
 function updHud(dt) {
   stealthHud();
-  put("hud", hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))), 1);
+  const am = armorNow().ap;
+  put(
+    "hud",
+    hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
+      (am ? "<br>" + hpBar(S.ap, am, false, "ARMOUR", "arm") : ""),
+    1,
+  );
   put(
     "ammo",
     S.armed
@@ -161,30 +168,29 @@ function pollPad(dt) {
     rDown = ads;
     PAD.ads = ads;
   }
-  padKey("KeyR", !!PAD.b[2]);
   if (pressed(1)) P.crT = !P.crT;
   if (pressed(5)) P.dodgeReq = dodgeDir();
   if (pressed(4)) throwDecoy();
   PAD.leanL = !!PAD.b[14];
   PAD.leanR = !!PAD.b[15];
   if (pressed(0)) promptCB ? promptCB() : tryJump(); // A: use or vault, or jump when there's nothing to use
-  // Y: tap to strike, hold to draw or holster
+  // X: punch (hold it close behind someone unaware for a takedown, 13b)
+  if (pressed(2)) melee();
+  // Y: tap to reload, hold to draw or holster
   if (pressed(3)) PAD.yT = TIME;
   if (PAD.b[3] && PAD.yT != null && TIME - PAD.yT > 0.4) {
     PAD.yT = null;
     toggleGun();
   }
-  if (!PAD.b[3] && PAD.pb[3] && PAD.yT != null) {
-    PAD.yT = null;
-    melee();
-  }
+  padKey("KeyR", !PAD.b[3] && PAD.pb[3] && PAD.yT != null);
+  if (!PAD.b[3]) PAD.yT = null;
   if (pressed(8)) toggleView();
   if (pressed(9)) togglePause(true);
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;
 let promptCB = null;
-// the interact prompt at the bottom of the screen ("E Silent takedown"); null hides it
-function setPrompt(t, cb) {
+// the interact prompt at the bottom of the screen ("E Talk to Pell"); null hides it. key overrides the shown button
+function setPrompt(t, cb, key) {
   promptCB = cb;
   const el = $("prompt");
   if (!t) {
@@ -194,6 +200,6 @@ function setPrompt(t, cb) {
     }
     return;
   }
-  put("prompt", "<i>" + (padOn() ? "A" : "E") + "</i> " + t, 1);
+  put("prompt", "<i>" + (key || (padOn() ? "A" : "E")) + "</i> " + t, 1);
   el.style.display = "block";
 }

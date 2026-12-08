@@ -32,9 +32,20 @@ let DARK = 0,
 try {
   BRIGHT = +(localStorage.getItem("ldBright") ?? 0.35);
 } catch (e) {}
-// a fresh you: full health, a loaded suppressed pistol, drawn
+// a fresh you: full health, a loaded suppressed pistol, drawn, and the starting armour at full (14-armor)
 function newState() {
-  return { armed: true, supp: 1, mag: 12, res: 60, hp: 6, maxHp: 6, decoys: 3, cr: 40 };
+  return {
+    armed: true,
+    supp: 1,
+    mag: 12,
+    res: 60,
+    hp: 100,
+    maxHp: 100,
+    decoys: 3,
+    cr: 40,
+    armor: START_ARMOR,
+    ap: ARMORS[START_ARMOR].ap,
+  };
 }
 // the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, sparks, the gun's world position
 let ENEMIES = [],

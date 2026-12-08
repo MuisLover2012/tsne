@@ -367,11 +367,11 @@ function hurtPerson(p, dmg, dx, dy) {
   }
 }
 // a person struck with the gun butt
-function strikePerson(p, c, s) {
+function strikePerson(p, c, s, dmg = 28) {
   P.shake = Math.max(P.shake, 0.12);
   sfx("impact");
-  hurtPerson(p, 28, c, s);
-  emit(p.dead ? "kill" : "hurt", { who: p, dmg: 28, how: "strike" });
+  hurtPerson(p, dmg, c, s);
+  emit(p.dead ? "kill" : "hurt", { who: p, dmg, how: "strike" });
 }
 // the person in front of you within reach r (for talking, striking, robbing)
 function personInFront(r) {

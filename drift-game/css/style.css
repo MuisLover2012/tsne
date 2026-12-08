@@ -389,6 +389,9 @@ h2 {
   background: linear-gradient(#c8584e, #8f2f3e);
   transition: width 0.25s;
 }
+#hud .bar.arm .bt i {
+  background: linear-gradient(#73eff7, #3b5dc9);
+}
 #hud .bar.lo .bt i {
   background: #ef7d57;
   animation: alarm 0.8s infinite;

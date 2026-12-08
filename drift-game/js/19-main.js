@@ -1,7 +1,7 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
 // sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker · Q or middle-click
-// strike · E use · H holster · V third person · P or Esc pause · [ ] brightness
+// strike (hold behind someone unaware: takedown) · E use and talk · H holster · V third person · P or Esc pause · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
   if (talkKey(e.code)) return void e.preventDefault();
@@ -82,13 +82,15 @@ cv.addEventListener("mousedown", e => {
   if (e.button === 2) rDown = true;
   else if (e.button === 1) {
     e.preventDefault();
+    if (P) P.midDown = true;
     melee();
   } else mouseDown = true;
 });
 cv.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("mouseup", e => {
   if (e.button === 2) rDown = false;
-  else if (e.button !== 1) mouseDown = false;
+  else if (e.button === 1) P && (P.midDown = false);
+  else mouseDown = false;
 });
 // the "click to play" card shows while the mouse is free (and no pad is in use)
 document.addEventListener("pointerlockchange", () => {
@@ -125,5 +127,5 @@ function frame(t) {
 S = newState();
 buildPlayer();
 buildRoom();
-resetRoom(0);
+resetRoom(SETUP_START);
 requestAnimationFrame(frame);

@@ -202,6 +202,41 @@ function hurtFoe(e, dmg, dx, dy, kb, stag) {
     LOOT.push({ x: e.x, y: e.y, n: 6 });
   } else sfx("hitb");
 }
+// the punch: a fist thrown into the middle of the view, from the right, or from the left while the gun hand dips away.
+// t runs from 1 to 0 over the strike; it snaps out fast and comes back slower
+function drawPunch(t, left) {
+  const u = 1 - t,
+    k = u < 0.35 ? Math.sin((u / 0.35) * Math.PI * 0.5) : Math.cos(((u - 0.35) / 0.65) * Math.PI * 0.5),
+    m = left ? -1 : 1, // mirror for the left hand
+    sx = W * 0.86, // the shoulder, off screen low (worked out for the right hand)
+    cx = W * 0.66 - k * 34,
+    cy = H + 14 - k * 70,
+    X = v => W / 2 + m * (v - W / 2); // mirror an x worked out for the right hand
+  // forearm
+  fillPoly(
+    [
+      [X(sx - 10), H + 6, 9],
+      [X(sx + 14), H + 6, 9],
+      [X(cx + 18), cy + 10, 9],
+      [X(cx + 2), cy, 9],
+    ],
+    15,
+    0.6,
+  );
+  // the fist, knuckles forward
+  fillPoly(
+    [
+      [X(cx - 8), cy - 11, 9],
+      [X(cx + 14), cy - 13, 9],
+      [X(cx + 19), cy + 7, 9],
+      [X(cx - 5), cy + 11, 9],
+    ],
+    14,
+    0.2,
+  );
+  line(X(cx - 4), cy - 7, X(cx + 12), cy - 9, 13);
+  line(X(cx - 2), cy - 2, X(cx + 13), cy - 3, 15);
+}
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283,
@@ -253,13 +288,23 @@ function rayWall(x, y, dx, dy) {
   for (let t = 0.05; t < 14; t += 0.02) if (solid(x + dx * t, y + dy * t)) return t;
   return 14;
 }
-// health: out of a fight you slowly heal back to half; a heartbeat when you're low
+// a hit on you: armour (14-armor) takes its share through the "youhurt" event, health takes the rest.
+// Returns true if it put you down
+function hurtYou(dmg, how) {
+  const h = { dmg, how };
+  emit("youhurt", h);
+  S.hp = Math.max(0, S.hp - Math.round(h.dmg));
+  hurtFlash();
+  snd("hurt");
+  return S.hp <= 0;
+}
+// health: out of a fight you slowly heal back to half (5 at a time); a heartbeat when you're low
 function healTick(dt) {
   const fight = ENEMIES.some(e => !e.dead && (HOSTILE || e.aggro));
   P.regT = fight ? 0 : (P.regT || 0) + dt;
   if (P.regT > 4.5 && S.hp < Math.ceil(S.maxHp / 2)) {
-    P.regT = 0;
-    S.hp++;
+    P.regT = 3.3;
+    S.hp = Math.min(Math.ceil(S.maxHp / 2), S.hp + 5);
   }
   const lo = S.hp <= Math.max(1, Math.floor(S.maxHp / 3));
   document.body.classList.toggle("lowhp", lo);
@@ -1051,11 +1096,11 @@ function drawViewmodel(ca) {
       hs = 1 - P.gun;
     // hip: low on the right, angled in
     const mk2 = P.mel > 0 ? Math.sin((P.mel / 0.32) * Math.PI) : 0,
-      fwH = 0.3 - 0.035 * P.rec + 0.06 * mk2,
-      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.07 * mk2;
-    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 26 * mk2,
+      fwH = 0.3 - 0.035 * P.rec,
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw + 0.03 * mk2;
+    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec + 24 * mk2,
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
-      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 1.1 * mk2;
+      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl - 0.3 * mk2;
     // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
     const U = 1 / 175,
       tl = Math.atan((H / 2 - HZ) / FV) - 0.12 * P.rec,
@@ -1108,32 +1153,7 @@ function drawViewmodel(ca) {
         }
     }
   }
-  if (!TPV && P.mel > 0 && P.gun < 0.5) {
-    const k = Math.sin((P.mel / 0.32) * Math.PI),
-      cx = W * 0.62 - k * 60,
-      cy = H + 10 - k * 62; // a fist, thrown from the lower right
-    fillPoly(
-      [
-        [W * 0.8, H + 4, 9],
-        [W * 0.92, H + 4, 9],
-        [cx + 16, cy + 8, 9],
-        [cx + 4, cy - 2, 9],
-      ],
-      15,
-      0.6,
-    );
-    fillPoly(
-      [
-        [cx - 6, cy - 10, 9],
-        [cx + 14, cy - 12, 9],
-        [cx + 18, cy + 6, 9],
-        [cx - 4, cy + 10, 9],
-      ],
-      14,
-      0.2,
-    );
-    line(cx - 2, cy - 6, cx + 12, cy - 8, 13);
-  }
+  if (!TPV && P.mel > 0) drawPunch(P.mel / 0.32, P.gun >= 0.5);
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,
       hy = P.y + Math.sin(P.a) * 0.28 + Math.cos(P.a) * 0.03,
