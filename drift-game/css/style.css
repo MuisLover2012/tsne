@@ -504,14 +504,16 @@ h2 {
   z-index: 3;
 }
 /* the start screen's build picker */
-#builds {
+#builds,
+#weapons {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
   margin: 10px 0 4px;
 }
-#builds .bld {
+#builds .bld,
+#weapons .bld {
   font-family: Silkscreen;
   font-size: 11px;
   color: #c8d4e0;
@@ -520,7 +522,8 @@ h2 {
   padding: 4px 8px;
   cursor: pointer;
 }
-#builds .bld:hover {
+#builds .bld:hover,
+#weapons .bld:hover {
   border-color: #94b0c2;
 }
 #builds .bld.on {
@@ -531,4 +534,19 @@ h2 {
 #buildD {
   min-height: 2.6em;
   color: #ffcd75;
+}
+#weapons .wt {
+  font-family: Silkscreen;
+  font-size: 11px;
+  color: #94b0c2;
+  align-self: center;
+}
+#weapons .bld.on {
+  color: #1a1c2c;
+  background: #73eff7;
+  border-color: #73eff7;
+}
+#weaponD {
+  min-height: 1.4em;
+  color: #73eff7;
 }

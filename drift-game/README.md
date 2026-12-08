@@ -96,6 +96,15 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   (`slowMo`, `timeScale` in `js/13g-feel.js`). Each build carries its own gun (`gun:` a model in `GUNS`, `js/04-surfaces.js`, built at 1/300 of a cell per voxel from shapes of modern guns, then worn by `gunWear`: chipped edges, scratches, dark rust and grime patches, tape bands): pistol (Base, Ghost, Brawler, Saboteur), compact gun (Run and gun), hand cannon (Gunslinger), scoped rifle with a scope view when aimed (Marksman), assault rifle (Rifleman), double-barrel scatter gun (Breacher), heavy gun with a drum and four barrels (Juggernaut) and smart gun (Augment). Smoke and the
   bots check the base numbers.
 
+- **Weapons** (`js/15a-weapons.js`): eight types (`WTYPES`: sidearm, hand cannon, compact gun, assault rifle, long
+  rifle, scatter gun, machine gun, smart gun), each with five variants (`WVARS`: name, line, glow colour, changes,
+  suppressor). A build says which type it carries; the start screen lists the five variants under the builds, and T
+  (pad: d-pad up) switches in play. Their numbers are stat modifiers from the source "weapon". Features read by the
+  shooting code (`js/13-walk.js`): `burst` (rounds per pull), `spinUp` (seconds to full speed, up to 2.5x),
+  `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
+  (rounds per second back into the magazine) and `seek` (rounds bend toward the nearest guard, `seekBend`). Only
+  suppressed variants are quiet (`S.supp`).
+
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
   Diagonals are no faster. Crouching halves your speed; aiming slows you to 60 %. All in the `MOVE` table.
@@ -311,6 +320,7 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
+| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
 | 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, the stall's armour and patching |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |

@@ -185,6 +185,7 @@ function pollPad(dt) {
   padKey("KeyR", !PAD.b[3] && PAD.pb[3] && PAD.yT != null);
   if (!PAD.b[3]) PAD.yT = null;
   if (pressed(8)) toggleView();
+  if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun
   if (pressed(9)) togglePause(true);
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;

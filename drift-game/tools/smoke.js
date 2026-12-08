@@ -627,6 +627,87 @@ const SHOTS = process.argv.includes("--shots");
       bds.out.marksman[1] === 5,
     bds,
   );
+  // ---- weapons: five variants of every type, each one fires; features do what they say ----
+  const wp = await ev(() => {
+    const bt = {
+      pistol: "none",
+      cannon: "gunslinger",
+      smg: "runGun",
+      rifle: "rifleman",
+      sniper: "marksman",
+      scatter: "breacher",
+      heavy: "juggernaut",
+      smart: "implant",
+    };
+    let fired = 0;
+    const fire = () => {
+      P.gun = 1;
+      P.low = 0;
+      P.rel = 0;
+      P.cd = 0;
+      P.trig = false;
+      mouseDown = true;
+      document.pointerLockElement || (keys.KeyJ = true);
+    };
+    const stop = () => {
+      mouseDown = false;
+      keys.KeyJ = false;
+    };
+    for (const [t, b] of Object.entries(bt)) {
+      wearBuild(b);
+      for (let i = 0; i < 5; i++) {
+        pickWeapon(i);
+        ENEMIES = [];
+        const m0 = S.mag;
+        fire();
+        sim(0.05);
+        stop();
+        sim(0.3);
+        if (S.mag < m0) fired++;
+      }
+    }
+    // a three-round burst from one pull
+    wearBuild("none");
+    pickWeapon(2);
+    ENEMIES = [];
+    const b0 = S.mag;
+    fire();
+    sim(0.02);
+    stop();
+    sim(0.4);
+    const burst = b0 - S.mag;
+    // splash: a round into the wall by a guard hurts him
+    wearBuild("gunslinger");
+    pickWeapon(3);
+    const e = ENEMIES[0];
+    ENEMIES = [e];
+    e.duties = e.pat = null;
+    place(18, 6, 0);
+    e.x = 22.2;
+    e.y = 6.6;
+    const hp0 = e.hp;
+    splashAt(22.3, 6.2, 0.5, null);
+    const splash = hp0 - e.hp;
+    // leech heals, self-loading refills
+    wearBuild("implant");
+    pickWeapon(2);
+    S.hp = 50;
+    healLeech(40);
+    const leech = S.hp - 50;
+    pickWeapon(3);
+    ENEMIES = [];
+    S.mag = 0;
+    sim(2);
+    const selfLoad = S.mag;
+    wearBuild("none");
+    pickWeapon(0);
+    return { fired, burst, splash: Math.round(splash), leech, selfLoad };
+  });
+  check(
+    "40 weapons all fire; a burst gun fires three per pull; splash, leech and self-loading work",
+    wp.fired === 40 && wp.burst === 3 && wp.splash > 0 && wp.leech === 12 && wp.selfLoad >= 2,
+    wp,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

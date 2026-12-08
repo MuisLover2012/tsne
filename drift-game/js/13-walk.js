@@ -157,6 +157,7 @@ function propHit(x, y, z) {
 const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
 function shotDamage(e, head, unaware) {
   const base =
+    (head ? stat("headMul", 1) : 1) *
     (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
     (S.supp ? SHOT.supp : 1) *
     (unaware ? SHOT.sneak : 1);
@@ -388,23 +389,74 @@ function gunTick(dt) {
   if (keys.KeyR && P.rel <= 0 && S.armed && S.mag < MAGN() && S.res > 0) startReload();
   P.cd -= dt;
   P.fire -= dt;
+  // self-loading guns put rounds back in the magazine on their own, from nothing
+  const sl = stat("selfLoad", 0);
+  if (sl > 0 && S.mag < MAGN() && P.rel <= 0) {
+    P.selfT = (P.selfT || 0) + sl * dt;
+    if (P.selfT >= 1) {
+      P.selfT -= 1;
+      S.mag++;
+    }
+  }
+  // a burst gun finishes its burst on its own once the trigger is pulled
+  if (P.burstLeft > 0 && P.cd <= 0 && S.mag > 0 && S.armed && P.rel <= 0) {
+    P.burstLeft--;
+    shootWalk();
+    P.cd = P.burstLeft > 0 ? 0.06 : stat("fireCd", 0.26);
+  }
   const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag;
   if (trig) {
     if (!S.armed) {
       if (!P.trig) toggleGun();
     } else {
       if (P.run) P.noRun = 0.4;
-      const semi = stat("semi", 0) > 0 && P.trig; // bolt-action and the like: one shot per pull
+      // bolt-action and burst guns: one shot (or one burst) per pull
+      const semi = (stat("semi", 0) > 0 || stat("burst", 1) > 1) && P.trig;
       if (!semi && P.gun >= 1 && P.low < 0.35 && P.rel <= 0 && (P.cd <= 0 || (!P.trig && P.cd <= 0.1))) {
-        if (S.mag > 0) shootWalk();
-        else if (!P.trig) {
+        if (S.mag > 0) {
+          shootWalk();
+          if (stat("burst", 1) > 1) {
+            P.burstLeft = Math.round(stat("burst", 1)) - 1; // the rest of the burst follows on its own
+            P.cd = 0.06;
+          }
+        } else if (!P.trig) {
           sfx("empty");
           if (S.res > 0) startReload();
         }
       }
     }
     P.trig = true;
-  } else P.trig = false;
+    P.spin = Math.min(1, (P.spin || 0) + dt / Math.max(0.01, stat("spinUp", 0))); // spinning up while held
+  } else {
+    P.trig = false;
+    P.spin = 0;
+  }
+}
+// seeking rounds (smart guns): bend the shot toward the nearest guard you can see within a few degrees of your aim
+function seekBend() {
+  const cone = stat("seek", 0);
+  if (cone <= 0) return 0;
+  let best = 0,
+    bd = cone;
+  for (const e of ENEMIES) {
+    if (e.dead) continue;
+    const d = angDiff(P.a, Math.atan2(e.y - P.y, e.x - P.x));
+    if (Math.abs(d) < Math.abs(bd) && los(P.x, P.y, e.x, e.y)) [best, bd] = [d, d];
+  }
+  return best;
+}
+// an exploding round: everyone near the impact (but the one it hit) takes a share, with a flash and a bang
+function splashAt(x, y, z, hit) {
+  const r = stat("splash", 0);
+  burst(x, y, z, 14, [3, 4, 12]);
+  DLIGHTS.push({ k: "flash", x, y, r: 2.5, i: 1.6, lv: 0.4, c: [255, 170, 90] });
+  sfx("impact", 1);
+  for (const e of ENEMIES) {
+    if (e.dead || e === hit) continue;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < r && los(x, y, e.x, e.y))
+      hurtFoe(e, 30 * stat("damage", 1) * (1 - d / r), (e.x - x) / (d || 1), (e.y - y) / (d || 1), 2, 0.4);
+  }
 }
 // fire one round: kick, noise and flash, then a true 3D hitscan from the crosshair (plus spread), and what it hits
 function shootWalk() {
@@ -417,7 +469,7 @@ function shootWalk() {
 // one round (or pellet) from the crosshair, spread by your aim plus any extra cone
 function shootRound(cone) {
   const sp = P.sp + cone,
-    ca = P.a + (Math.random() - 0.5) * 2 * sp,
+    ca = P.a + seekBend() + (Math.random() - 0.5) * 2 * sp,
     rv = (Math.random() - 0.5) * 2 * sp,
     dx = Math.cos(ca),
     dy = Math.sin(ca),
@@ -427,6 +479,7 @@ function shootRound(cone) {
     iy = CY + dy * h.t,
     iz = h.zAt(h.t);
   P.tr = { x: ix, y: iy, z: iz };
+  if (stat("splash", 0) > 0) splashAt(ix - dx * 0.1, iy - dy * 0.1, iz, who);
   nearMiss(CX, CY, ix, iy, who);
   const sneakNpc = h.kind === "npc" && unaware(who); // before the bang reaches them
   emit("shot", { x: P.x, y: P.y, quiet: !!S.supp, hit: h.kind, who, ax: CX, ay: CY, bx: ix, by: iy });
@@ -439,7 +492,8 @@ function fireKick() {
   S.mag--;
   stealthNoise(P.x, P.y, (S.supp ? 2.2 : 13) * stat("gunNoise", 1), !!S.supp);
   rumble(90, 0.25, 0.55);
-  P.cd = stat("fireCd", 0.26); // the pistol's fastest follow-up; other guns change it
+  // the pistol's fastest follow-up; other guns change it, and a spin-up gun fires up to 2.5x faster once spun
+  P.cd = stat("fireCd", 0.26) * (stat("spinUp", 0) > 0 ? 1 - 0.6 * (P.spin || 0) : 1);
   P.fire = 0.05;
   P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
   P.rec = 1;
@@ -515,7 +569,7 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   e.flash = 0.08;
   // a hit staggers, but a guard can't be stun-locked: after one stagger it shrugs off the next for a moment
   if (!(e.stagImm > TIME)) {
-    e.stag = head ? 0.35 : 0.12;
+    e.stag = (head ? 0.35 : 0.12) + stat("stagger", 0); // heavy rounds stagger more
     e.stagImm = TIME + 0.8;
   }
   e.kvx = dx * (head ? 1.8 : 1.1);

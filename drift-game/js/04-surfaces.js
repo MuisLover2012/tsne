@@ -1459,7 +1459,7 @@ function gunWear(g, X, Y, Z, seed, tape) {
 // the gun in your hands: its parts (narrowed a little so aiming doesn't fill the view), worn, then your arms, and a
 // suppressor on pistols. Everything sits YOFF further forward so the back of the gun is just behind your eye
 const YOFF = 9;
-const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol") => {
+const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0) => {
   const m = prop(60, 146, 40, (set0, ell, g) => {
     const set = (x0, x1, y0, y1, ...r) => set0(x0, x1, y0 + YOFF, y1 + YOFF, ...r),
       slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
@@ -1467,12 +1467,13 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol") => {
       gn = GUNS[kind] || GUNS.pistol;
     gn(slim, k);
     if (supp && k.supp) k.supp(95);
+    if (glow) for (let i = 0; i < g.length; i++) if (g[i] >= 16 && g[i] !== 255) g[i] = glow; // the variant's own glow
     gunWear(
       g,
       60,
       146,
       40,
-      kind.length * 17 + 3,
+      kind.length * 17 + glow,
       (k.tape || []).map(([a, b]) => [a + YOFF, b + YOFF]),
     );
     gunArms(set, lk, k.lh);

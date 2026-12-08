@@ -59,6 +59,11 @@ saveable(
   },
 );
 saveable(
+  "weapons", // the variant you picked of each gun type (15a); before the build, which puts the gun in your hands
+  () => ({ ...WPICK }),
+  d => Object.assign(WPICK, d),
+);
+saveable(
   "build", // the build you picked (15-builds); registered here because saving loads after it
   () => BUILD,
   k => BUILDS[k] && wearBuild(k),

@@ -14,9 +14,6 @@ const BUILDS = {
     d: "Never stop moving: a fast-firing compact gun, long fast dodges, two air dodges, six wall jumps, and bullet time when a bolt goes through your dodge.",
     gun: "smg",
     mods: {
-      fireCd: { mul: 0.45 },
-      mag: { add: 12 },
-      ammo: { add: 60 },
       run: { mul: 1.25 },
       walk: { mul: 1.15 },
       dodge: { mul: 1.3 },
@@ -27,9 +24,6 @@ const BUILDS = {
       wallJumps: { add: 3 },
       wallKick: { mul: 1.2 },
       airAccel: { mul: 2.4 },
-      reload: { mul: 0.6 },
-      spread: { mul: 0.7 },
-      damage: { mul: 0.8 },
       bulletTime: { add: 1 },
     },
   },
@@ -51,14 +45,7 @@ const BUILDS = {
     gun: "cannon",
     d: "Pistols: a fast, hard-hitting hand cannon, quick reloads, a bigger magazine and steady aim on the move.",
     mods: {
-      fireCd: { mul: 0.5 },
-      damage: { mul: 1.35 },
-      reload: { mul: 0.45 },
-      mag: { add: 6 },
-      spread: { mul: 0.55 },
-      recoil: { mul: 0.7 },
       run: { mul: 1.1 },
-      ammo: { add: 60 },
     },
   },
   marksman: {
@@ -66,14 +53,6 @@ const BUILDS = {
     gun: "sniper",
     d: "Sniper: a scoped, one-pull-one-shot rifle that drops most guards in one hit. Loud, slow to work, and few rounds.",
     mods: {
-      semi: { add: 1 },
-      fireCd: { mul: 4 },
-      damage: { mul: 3.2 },
-      zoom: { add: 2.2 },
-      spread: { mul: 0.15 },
-      recoil: { mul: 2.2 },
-      mag: { add: -7 },
-      reload: { mul: 1.3 },
       gunNoise: { mul: 1.6 },
       stealth: { add: 2 },
     },
@@ -82,16 +61,7 @@ const BUILDS = {
     n: "Rifleman",
     gun: "rifle",
     d: "Assault rifle: full auto, a long magazine and lots of spare rounds. Each round hits lighter; keep bursts short.",
-    mods: {
-      fireCd: { mul: 0.36 },
-      damage: { mul: 0.75 },
-      mag: { add: 18 },
-      ammo: { add: 180 },
-      recoil: { mul: 0.55 },
-      spread: { mul: 1.1 },
-      reload: { mul: 1.2 },
-      zoom: { add: 0.3 },
-    },
+    mods: {},
     armor: "vest",
   },
   brawler: {
@@ -115,14 +85,7 @@ const BUILDS = {
     gun: "scatter",
     d: "Scatter gun: eight pellets in a wide cone, brutal up close and weak far off. Heavy plate to walk through doors with.",
     mods: {
-      pellets: { add: 7 },
-      damage: { mul: 2.4 },
-      fireCd: { mul: 2.8 },
-      mag: { add: -6 },
-      reload: { mul: 1.4 },
-      recoil: { mul: 2 },
       gunNoise: { mul: 1.4 },
-      ammo: { add: 20 },
     },
     armor: "plate",
   },
@@ -132,13 +95,6 @@ const BUILDS = {
     d: "Heavy: double health, the thickest plate, and a fast-firing gun with a huge magazine. Slow, and can barely dodge.",
     mods: {
       maxHp: { mul: 2 },
-      fireCd: { mul: 0.3 },
-      damage: { mul: 0.8 },
-      mag: { add: 48 },
-      ammo: { add: 300 },
-      recoil: { mul: 0.5 },
-      spread: { mul: 1.3 },
-      reload: { mul: 2 },
       walk: { mul: 0.85 },
       run: { mul: 0.85 },
       dodge: { mul: 0.6 },
@@ -158,7 +114,6 @@ const BUILDS = {
       wallJumps: { add: 2 },
       regen: { add: 6 },
       bulletTime: { add: 1 },
-      reload: { mul: 0.8 },
     },
   },
   saboteur: {
@@ -168,7 +123,6 @@ const BUILDS = {
       decoys: { add: 12 },
       stealth: { add: 2 },
       gunNoise: { mul: 0.6 },
-      ammo: { add: 40 },
       run: { mul: 1.05 },
     },
     armor: "wrap",
@@ -182,7 +136,7 @@ function wearBuild(k) {
   BUILD = k;
   dropMods("build");
   for (const [key, m] of Object.entries(BUILDS[k].mods)) addMod("build", key, m);
-  GUNM = gunModel(LOOK, typeof S === "object" && S ? S.supp : 1, gunKind()); // its gun in your hands
+  wearWeapon(); // its gun (15a), with the variant you picked for that type
   const b = $("bBuild");
   if (b) b.textContent = "Build: " + BUILDS[k].n;
   buildList();
@@ -204,6 +158,7 @@ function buildKit() {
   S.mag = MAGN();
   S.res = Math.round(stat("ammo", 60));
   S.decoys = Math.round(stat("decoys", 3));
+  S.supp = weaponNow().v.supp ? 1 : 0; // only suppressed guns are quiet
   if (BUILDS[BUILD].fists) {
     S.armed = false; // a brawler starts with the gun put away
     P.gun = 0;
@@ -219,7 +174,20 @@ function buildList() {
     .map(([k, b]) => `<button class="bld${k === BUILD ? " on" : ""}" data-k="${k}" title="${b.d}">${b.n}</button>`)
     .join("");
   $("buildD").textContent = BUILDS[BUILD].d;
+  // the five variants of this build's gun
+  const { t, i } = weaponNow();
+  $("weapons").innerHTML =
+    `<span class="wt">${WTYPES[t].n}:</span>` +
+    WVARS[t]
+      .map((v, j) => `<button class="bld wpn${j === i ? " on" : ""}" data-w="${j}" title="${v.d}">${v.n}</button>`)
+      .join("");
+  $("weaponD").textContent = WVARS[t][i].d;
 }
+$("weapons").onclick = e => {
+  e.stopPropagation();
+  const w = e.target.dataset && e.target.dataset.w;
+  if (w != null) pickWeapon(+w);
+};
 $("builds").onclick = e => {
   e.stopPropagation(); // picking a build doesn't also start play
   const k = e.target.dataset && e.target.dataset.k;

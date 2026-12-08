@@ -1,7 +1,7 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
 // sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker · Q or middle-click
-// strike (hold behind someone unaware: takedown) · E use and talk · H holster · V third person · P or Esc pause · [ ] brightness
+// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
   if (talkKey(e.code)) return void e.preventDefault();
@@ -32,6 +32,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
+  if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
   if (e.code === "BracketLeft" || e.code === "BracketRight") {
     BRIGHT = clamp(BRIGHT + (e.code === "BracketRight" ? 0.1 : -0.1), -0.2, 0.9);
     try {
