@@ -1213,6 +1213,7 @@ const GUNS = {
     openSight(B, 62, 72, 18);
     B(29, 31, 92, 93, 26, 27, 13); // front post
     k.supp = y => R(30, 21, 4.5, y, y + 26, 15); // a suppressor can on the muzzle
+    k.at = { muz: 95, bore: 21, top: 26, under: 80, uz: 12, mag: 52, side: 70 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 0;
     k.tape = [[44, 50]];
   },
@@ -1233,6 +1234,7 @@ const GUNS = {
     R(30, 21, 2.5, 114, 115, 0);
     openSight(B, 60, 70, 19);
     B(29, 31, 110, 111, 26, 27, 13);
+    k.at = { muz: 115, bore: 21, top: 26, under: 92, uz: 11, mag: 52, side: 76 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 0;
   },
   // a compact gun: a short receiver, a straight magazine, a vertical foregrip, a stub stock (run and gun)
@@ -1254,6 +1256,7 @@ const GUNS = {
     notch(27, 33, 102, 108, 22, 23, 3);
     B(24, 24, 74, 98, 23, 23, 27);
     B(36, 36, 74, 98, 23, 23, 27);
+    k.at = { muz: 110, bore: 20, top: 27, under: 94, uz: 13, mag: 72, side: 70 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 88;
     k.tape = [[86, 91]];
   },
@@ -1276,6 +1279,7 @@ const GUNS = {
     B(29, 31, 114, 115, 27, 30, 14);
     B(24, 24, 88, 116, 22, 22, 21);
     B(36, 36, 88, 116, 22, 22, 21);
+    k.at = { muz: 127, bore: 20, top: 27, under: 108, uz: 13, mag: 70, side: 72 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 98;
     k.tape = [
       [100, 106],
@@ -1308,6 +1312,7 @@ const GUNS = {
     R(30, 32, 3.5, 100, 100, 18); // its lens, glowing red
     B(29, 31, 66, 70, 36, 37, 13); // turret
     B(26, 34, 92, 108, 10, 12, 0); // folded bipod
+    k.at = { muz: 127, bore: 19, top: 37, under: 100, uz: 13, mag: 67, side: 64 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 90;
     k.tape = [
       [14, 20],
@@ -1336,6 +1341,7 @@ const GUNS = {
     B(29, 31, 120, 121, 26, 28, 19);
     B(24, 24, 46, 72, 18, 18, 19);
     B(36, 36, 46, 72, 18, 18, 19);
+    k.at = { muz: 127, bore: 21, top: 26, under: 110, uz: 8, mag: 64, side: 62 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 96;
     k.tape = [
       [20, 26],
@@ -1367,6 +1373,7 @@ const GUNS = {
     openSight(B, 50, 60, 19);
     B(26, 34, 96, 120, 9, 11, 0); // folded bipod
     B(38, 38, 40, 86, 20, 20, 19);
+    k.at = { muz: 127, bore: 21, top: 29, under: 100, uz: 9, mag: 66, side: 74 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 94;
     k.tape = [
       [88, 92],
@@ -1389,7 +1396,115 @@ const GUNS = {
     B(27, 33, 92, 92, 27, 30, 27);
     openSight(B, 58, 68, 27);
     R(30, 20, 2.5, 96, 97, 0);
+    k.at = { muz: 97, bore: 20, top: 32, under: 86, uz: 12, mag: 52, side: 72 }; // where parts fit: muzzle, bore height, top, under the front, mag, side
     k.lh = 0;
+  },
+};
+// add-on parts, so the variants of one type look different: each is drawn round the type's anchor points (k.at).
+// Scrap-built and rugged: welded plates, cables, cans, fins, drums. c is the variant's glow
+const GUN_PARTS = {
+  // a fat suppressor can with ribbed bands
+  supp: ({ B, R }, a) => {
+    R(30, a.bore, 4.5, a.muz, a.muz + 20, 15);
+    for (let y = a.muz + 2; y < a.muz + 20; y += 5) R(30, a.bore, 5, y, y, 14);
+  },
+  // a blocky compensator with side ports
+  comp: ({ B }, a) => {
+    B(25, 35, a.muz, a.muz + 8, a.bore - 4, a.bore + 4, 14);
+    for (let y = a.muz + 1; y < a.muz + 8; y += 3) B(24, 36, y, y, a.bore - 1, a.bore + 2, 0);
+  },
+  // a long barrel sticking out past the muzzle
+  barrel: ({ R }, a) => R(30, a.bore, 2, a.muz, Math.min(136, a.muz + 16), 13),
+  // a round drum magazine hung under the gun
+  drum: ({ R, B }, a, c) => {
+    for (let x = 22; x <= 38; x++)
+      for (let z = 0; z <= 14; z++)
+        for (let y = a.mag - 8; y <= a.mag + 8; y++)
+          if ((y - a.mag) ** 2 + (z - 7) ** 2 <= 56) B(x, x, y, y, z, z, x === 22 || x === 38 ? 14 : 15);
+    B(21, 21, a.mag - 1, a.mag + 1, 4, 10, c);
+  },
+  // a box of glowing cells on the side (power packs, self-printers)
+  cells: ({ B }, a, c) => {
+    B(37, 42, a.side - 8, a.side + 8, 12, 22, 15);
+    for (let y = a.side - 6; y <= a.side + 6; y += 4) B(43, 43, y, y + 1, 14, 20, c);
+  },
+  // glowing coils round the barrel (magnetic rounds)
+  coils: ({ R }, a, c) => {
+    for (let y = a.muz - 30; y < a.muz; y += 6) R(30, a.bore, 5, y, y + 1, c);
+  },
+  // three barrels in a cluster that spin up
+  spinner: ({ R, B }, a) => {
+    for (const [dx, dz] of [
+      [0, 3],
+      [-3, -2],
+      [3, -2],
+    ])
+      R(30 + dx, a.bore + dz, 1.6, a.muz - 28, Math.min(136, a.muz + 6), 14);
+    R(30, a.bore, 5.5, a.muz - 6, a.muz - 4, 15);
+    R(30, a.bore, 5.5, a.muz - 24, a.muz - 22, 15);
+  },
+  // a blade under the muzzle
+  spike: ({ B }, a) => {
+    for (let y = 0; y < 16; y++) B(30, 31, a.muz - 4 + y, a.muz - 4 + y, a.bore - 6 + (y >> 2), a.bore - 3, y > 12 ? 12 : 13);
+  },
+  // a torch under the front, its lens glowing
+  light: ({ R, B }, a, c) => {
+    R(30, a.uz - 2, 3, a.under - 8, a.under + 4, 15);
+    R(30, a.uz - 2, 2.5, a.under + 5, a.under + 5, c);
+  },
+  // a laser box on the side, with its emitter lit
+  laser: ({ B }, a, c) => {
+    B(37, 40, a.under - 6, a.under + 6, a.bore - 3, a.bore + 1, 15);
+    B(38, 39, a.under + 7, a.under + 7, a.bore - 2, a.bore, c);
+  },
+  // a scrap plate welded on the side, with bolts
+  plate: ({ B }, a) => {
+    B(18, 21, a.side - 14, a.side + 14, 12, 25, 14);
+    for (const y of [a.side - 12, a.side + 12]) for (const z of [14, 23]) B(17, 17, y, y, z, z, 13);
+    B(17, 17, a.side - 13, a.side + 13, 18, 18, 1); // a weld seam
+  },
+  // heat-sink fins across the top of the barrel
+  fins: ({ B }, a) => {
+    for (let y = a.muz - 26; y < a.muz - 2; y += 3) B(24, 36, y, y, a.bore + 2, a.top - 1, 13);
+  },
+  // cables looping from the body to the front
+  cables: ({ B }, a, c) => {
+    for (let y = a.side - 20; y < a.muz - 6; y++) {
+      const z = a.bore - 6 - Math.round(3 * Math.sin(((y - a.side) / 30) * Math.PI));
+      B(38, 39, y, y, z, z + 1, 2);
+      if (y % 9 === 0) B(38, 39, y, y, z, z + 1, c);
+    }
+  },
+  // a fuel can on the side, its gauge glowing (burning rounds)
+  tank: ({ R, B }, a, c) => {
+    for (let x = 38; x <= 44; x++)
+      for (let z = 8; z <= 22; z++)
+        for (let y = a.side - 10; y <= a.side + 10; y++) if ((x - 41) ** 2 + (z - 15) ** 2 <= 12) B(x, x, y, y, z, z, 2);
+    B(45, 45, a.side - 2, a.side + 2, 14, 16, c);
+  },
+  // an ammo belt hanging from the side
+  belt: ({ B }, a) => {
+    for (let y = a.side - 18; y < a.side + 4; y += 3) B(16, 20, y, y + 1, 2, 12 - ((y - a.side + 18) >> 2), 13);
+  },
+  // a short scope on top
+  scope: ({ R }, a, c) => {
+    R(30, a.top + 4, 2.5, a.side - 12, a.side + 10, 15);
+    R(30, a.top + 4, 3.5, a.side + 8, a.side + 12, 14);
+    R(30, a.top + 4, 2.5, a.side + 12, a.side + 12, c);
+  },
+  // an antenna and sensor dish on top (tracking)
+  antenna: ({ B }, a, c) => {
+    B(33, 34, a.side - 2, a.side - 1, a.top, a.top + 10, 14);
+    B(31, 36, a.side - 3, a.side, a.top + 10, a.top + 11, 13);
+    B(33, 34, a.side - 2, a.side - 1, a.top + 12, a.top + 12, c);
+  },
+  // a vertical foregrip under the front
+  grip2: ({ B }, a) => B(27, 33, a.under - 3, a.under + 3, Math.max(0, a.uz - 12), a.uz, 15),
+  // a skeleton stock frame sticking back (scrap tubes)
+  tubes: ({ B }, a) => {
+    B(27, 28, 10, 46, 22, 23, 14);
+    B(32, 33, 10, 46, 14, 15, 14);
+    B(26, 34, 8, 11, 12, 25, 0);
   },
 };
 // your arms and hands round a gun: forearms from the elbows (off the bottom corners) to the wrists, gloved hands,
@@ -1459,7 +1574,7 @@ function gunWear(g, X, Y, Z, seed, tape) {
 // the gun in your hands: its parts (narrowed a little so aiming doesn't fill the view), worn, then your arms, and a
 // suppressor on pistols. Everything sits YOFF further forward so the back of the gun is just behind your eye
 const YOFF = 9;
-const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0) => {
+const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0, look = {}) => {
   const m = prop(60, 146, 40, (set0, ell, g) => {
     const set = (x0, x1, y0, y1, ...r) => set0(x0, x1, y0 + YOFF, y1 + YOFF, ...r),
       slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
@@ -1467,16 +1582,18 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow
       gn = GUNS[kind] || GUNS.pistol;
     gn(slim, k);
     if (supp && k.supp) k.supp(95);
+    for (const pn of look.parts || []) GUN_PARTS[pn] && GUN_PARTS[pn](k, k.at, glow || 27);
     if (glow) for (let i = 0; i < g.length; i++) if (g[i] >= 16 && g[i] !== 255) g[i] = glow; // the variant's own glow
     gunWear(
       g,
       60,
       146,
       40,
-      kind.length * 17 + glow,
+      kind.length * 17 + glow + (look.parts || []).length * 5,
       (k.tape || []).map(([a, b]) => [a + YOFF, b + YOFF]),
     );
-    gunArms(set, lk, k.lh);
+    if (look.paint != null) for (let i = 0; i < g.length; i++) if (g[i] === 15) g[i] = look.paint; // the body's colour
+    if (lk) gunArms(set, lk, k.lh); // no look: the gun alone (the armoury)
   });
   m.s = 1 / 300;
   return m;

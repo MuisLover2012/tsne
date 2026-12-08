@@ -11,6 +11,11 @@ addEventListener("keydown", e => {
     return;
   }
   keys[e.code] = true;
+  if (e.code === "Escape" && $("armoury").style.display === "flex") {
+    $("armoury").style.display = "none"; // close the armoury first
+    keys[e.code] = false;
+    return;
+  }
   if (PAUSEO) {
     if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
     keys[e.code] = false;

@@ -708,6 +708,27 @@ const SHOTS = process.argv.includes("--shots");
     wp.fired === 40 && wp.burst === 3 && wp.splash > 0 && wp.leech === 12 && wp.selfLoad >= 2,
     wp,
   );
+  // the armoury: five cards for your gun type, and the five models really differ in shape
+  const ar = await ev(() => {
+    openArmoury();
+    const cards = document.querySelectorAll("#armoury .card").length,
+      open = $("armoury").style.display === "flex";
+    $("armoury").style.display = "none";
+    const shapes = new Set();
+    for (const t of Object.keys(WVARS))
+      for (let i = 0; i < 5; i++) {
+        const m = gunModel(LOOK, WVARS[t][i].supp ? 1 : 0, t, WVARS[t][i].glow, WLOOKS[t][i]);
+        let n = 0;
+        for (const v of m.g) if (v !== 255) n++;
+        shapes.add(t + ":" + n);
+      }
+    return { cards, open, shapes: shapes.size };
+  });
+  check(
+    "the armoury opens with five gun cards; all 40 gun models have their own shape",
+    ar.cards === 5 && ar.open && ar.shapes === 40,
+    ar,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

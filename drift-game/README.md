@@ -104,6 +104,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
   (rounds per second back into the magazine) and `seek` (rounds bend toward the nearest guard, `seekBend`). Only
   suppressed variants are quiet (`S.supp`).
+- **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,
+  drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The **Armoury** button on the
+  start screen draws all five of your type large, without arms, with damage, fire rate and magazine (`openArmoury`).
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
@@ -320,7 +323,7 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
-| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing |
+| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
 | 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, the stall's armour and patching |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |

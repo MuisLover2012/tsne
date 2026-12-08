@@ -180,13 +180,15 @@ function buildList() {
     `<span class="wt">${WTYPES[t].n}:</span>` +
     WVARS[t]
       .map((v, j) => `<button class="bld wpn${j === i ? " on" : ""}" data-w="${j}" title="${v.d}">${v.n}</button>`)
-      .join("");
+      .join("") +
+    `<button class="bld arm" data-a="1" title="See every ${WTYPES[t].n} large, side by side">Armoury</button>`;
   $("weaponD").textContent = WVARS[t][i].d;
 }
 $("weapons").onclick = e => {
   e.stopPropagation();
-  const w = e.target.dataset && e.target.dataset.w;
-  if (w != null) pickWeapon(+w);
+  const d = e.target.dataset || {};
+  if (d.a) openArmoury();
+  else if (d.w != null) pickWeapon(+d.w);
 };
 $("builds").onclick = e => {
   e.stopPropagation(); // picking a build doesn't also start play

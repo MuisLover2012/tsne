@@ -550,3 +550,27 @@ h2 {
   min-height: 1.4em;
   color: #73eff7;
 }
+
+/* the armoury: every variant of your gun, large */
+#armoury {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 8, 16, 0.94);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #f4f4f4;
+  overflow: auto;
+}
+#armoury h2 { margin: 6px 0; letter-spacing: 4px; }
+#armoury .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: min(1400px, 97vw); }
+#armoury .card { background: #1a1c2c; border: 2px solid #333c57; padding: 6px; cursor: pointer; display: flex; flex-direction: column; }
+#armoury .card:hover { border-color: #73eff7; }
+#armoury .card.on { border-color: #ffcd75; }
+#armoury canvas { width: 100%; image-rendering: pixelated; background: radial-gradient(#3a4466, #1a1c2c); }
+#armoury .card b { font-size: 15px; margin-top: 4px; }
+#armoury .card small { opacity: 0.8; }
+#armoury .card i { font-style: normal; font-size: 12px; color: #a7f070; margin-top: 3px; }
+#weapons .bld.arm { border-color: #ffcd75; }
