@@ -202,40 +202,69 @@ function hurtFoe(e, dmg, dx, dy, kb, stag) {
     LOOT.push({ x: e.x, y: e.y, n: 6 });
   } else sfx("hitb");
 }
-// the punch: a fist thrown into the middle of the view, from the right, or from the left while the gun hand dips away.
-// t runs from 1 to 0 over the strike; it snaps out fast and comes back slower
-function drawPunch(t, left) {
-  const u = 1 - t,
-    k = u < 0.35 ? Math.sin((u / 0.35) * Math.PI * 0.5) : Math.cos(((u - 0.35) / 0.65) * Math.PI * 0.5),
-    m = left ? -1 : 1, // mirror for the left hand
-    sx = W * 0.86, // the shoulder, off screen low (worked out for the right hand)
-    cx = W * 0.66 - k * 34,
-    cy = H + 14 - k * 70,
-    X = v => W / 2 + m * (v - W / 2); // mirror an x worked out for the right hand
-  // forearm
+// how far a strike has gone, 0 to 1 and back: a short wind-up, a fast snap out, a slower pull back (t: 1 to 0 over P.mel)
+function strikeCurve(t) {
+  const u = 1 - t;
+  if (u < 0.15) return -0.25 * Math.sin((u / 0.15) * Math.PI * 0.5); // wind up: pull back a little
+  if (u < 0.4) return -0.25 + 1.25 * Math.sin(((u - 0.15) / 0.25) * Math.PI * 0.5); // snap out
+  return Math.cos(((u - 0.4) / 0.6) * Math.PI * 0.5); // pull back
+}
+// the bare-handed punch: your right forearm drives up from the lower right, fist to the middle of the view.
+// A thick sleeve, a glove cuff, then the fist: knuckles forward, fingers curled, the thumb across the front
+function drawPunch(t) {
+  const k = strikeCurve(t),
+    ex = W * 0.98, // the elbow, off screen low right
+    ey = H + 40,
+    fx = W * 0.6 - k * 44, // the fist moves in and up as it lands
+    fy = H * 0.86 - k * 50,
+    r = 26 + k * 8, // it grows as it comes at the view
+    sl = LOOK.suit ?? 9,
+    gl = LOOK.glove ?? LOOK.skin,
+    L = Math.hypot(fx - ex, fy - ey),
+    nx = -(fy - ey) / L, // across the arm
+    ny = (fx - ex) / L,
+    // a point along the arm, a from the elbow (0) to the fist (1), w across it
+    pt = (a, w) => [ex + (fx - ex) * a + nx * w, ey + (fy - ey) * a + ny * w, 9];
+  // sleeve: wide at the elbow, narrowing to the wrist, its upper edge lit
+  fillPoly([pt(0, -34), pt(0, 34), pt(0.72, 20), pt(0.72, -20)], sl, 0.45);
+  fillPoly([pt(0, -34), pt(0, -22), pt(0.72, -12), pt(0.72, -20)], sl, 0.85);
+  // the glove's cuff
+  fillPoly([pt(0.68, -21), pt(0.68, 21), pt(0.84, 19), pt(0.84, -19)], gl, 0.3);
+  // the fist: a rounded block, its top lit, knuckle creases, the thumb across the curled fingers
   fillPoly(
     [
-      [X(sx - 10), H + 6, 9],
-      [X(sx + 14), H + 6, 9],
-      [X(cx + 18), cy + 10, 9],
-      [X(cx + 2), cy, 9],
+      [fx - r, fy - r * 0.6, 9],
+      [fx - r * 0.3, fy - r, 9],
+      [fx + r * 0.8, fy - r * 0.8, 9],
+      [fx + r, fy + r * 0.4, 9],
+      [fx + r * 0.3, fy + r * 0.9, 9],
+      [fx - r * 0.9, fy + r * 0.7, 9],
     ],
-    15,
-    0.6,
+    gl,
+    0.55,
   );
-  // the fist, knuckles forward
   fillPoly(
     [
-      [X(cx - 8), cy - 11, 9],
-      [X(cx + 14), cy - 13, 9],
-      [X(cx + 19), cy + 7, 9],
-      [X(cx - 5), cy + 11, 9],
+      [fx - r, fy - r * 0.6, 9],
+      [fx - r * 0.3, fy - r, 9],
+      [fx + r * 0.8, fy - r * 0.8, 9],
+      [fx + r * 0.6, fy - r * 0.35, 9],
+      [fx - r * 0.85, fy - r * 0.2, 9],
     ],
-    14,
-    0.2,
+    gl,
+    0.95,
   );
-  line(X(cx - 4), cy - 7, X(cx + 12), cy - 9, 13);
-  line(X(cx - 2), cy - 2, X(cx + 13), cy - 3, 15);
+  for (let i = 1; i < 4; i++) line(fx - r * 0.9 + i * r * 0.42, fy - r * 0.25, fx - r * 0.85 + i * r * 0.42, fy + r * 0.35, 1);
+  fillPoly(
+    [
+      [fx - r * 0.95, fy + r * 0.2, 9],
+      [fx + r * 0.25, fy + r * 0.1, 9],
+      [fx + r * 0.35, fy + r * 0.45, 9],
+      [fx - r * 0.85, fy + r * 0.6, 9],
+    ],
+    gl,
+    0.75,
+  );
 }
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
@@ -1095,12 +1124,12 @@ function drawViewmodel(ca) {
       rl = P.rel > 0 ? Math.sin(Math.min(1, (relTime() - P.rel) / relTime()) * Math.PI) : 0,
       hs = 1 - P.gun;
     // hip: low on the right, angled in
-    const mk2 = P.mel > 0 ? Math.sin((P.mel / 0.32) * Math.PI) : 0,
-      fwH = 0.3 - 0.035 * P.rec,
-      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw + 0.03 * mk2;
-    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec + 24 * mk2,
+    const mk2 = P.mel > 0 ? strikeCurve(P.mel / 0.32) : 0, // a gun-butt strike: thrust to the middle, tipped over
+      fwH = 0.3 - 0.035 * P.rec + 0.07 * mk2,
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.08 * mk2;
+    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 20 * mk2,
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
-      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl - 0.3 * mk2;
+      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 0.6 * mk2;
     // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
     const U = 1 / 175,
       tl = Math.atan((H / 2 - HZ) / FV) - 0.12 * P.rec,
@@ -1153,7 +1182,7 @@ function drawViewmodel(ca) {
         }
     }
   }
-  if (!TPV && P.mel > 0) drawPunch(P.mel / 0.32, P.gun >= 0.5);
+  if (!TPV && P.mel > 0 && P.gun < 0.5) drawPunch(P.mel / 0.32);
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,
       hy = P.y + Math.sin(P.a) * 0.28 + Math.cos(P.a) * 0.03,
