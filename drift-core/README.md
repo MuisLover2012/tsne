@@ -71,6 +71,10 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 - **Dramatic lighting:** the deck uses a high base darkness (`AMB`) and a strong light gain (`LGAIN`), both set in
   `buildRoom`: unlit corners fall nearly to black while lamp pools stay bright. Your own gun and hands keep a faint
   suit light. These only change how things are drawn; the visibility guards use comes from the light map itself.
+- **High ceilings:** the deck is 1.45 cells high (`ceil` and `indoor` in `buildRoom`). Walls run up past the doors
+  with a second panel above, doors stay one cell high with plain wall above them, and the lamps, their light cones,
+  shots, bolts and thrown canisters all follow the ceiling height. Without `indoor`, a ceiling above 1 means a city
+  sky far overhead (drift-fp's districts).
 - **Dynamic lights** (`js/13e-lights.js`): the searchlight, the power-cycle lamps, the alarm beacons and a torch on every
   guard are added to the light map every frame, with walls and closed doors casting shadows. They light you as well:
   step into a guard's torch beam or the searchlight and you're as easy to see as under a lamp. A guard's torch shows

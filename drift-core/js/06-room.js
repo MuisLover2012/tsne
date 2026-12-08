@@ -297,6 +297,8 @@ function buildRoom() {
     id: "training",
     n: "Training room",
     pools: { base: WV.ship },
+    ceil: 1.45, // a high deck: walls run up past the doors
+    indoor: true,
     // dramatic air: deep shadows (a darker base), cold dark haze, strong lamp glows
     air: { fog: 0.15, dens: 0.085, fc: [16, 20, 34], hi: 0.48, lc: [255, 196, 140] },
     fcat: new Array(ROOM_W * ROOM_H).fill("s"),

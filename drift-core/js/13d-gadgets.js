@@ -65,8 +65,8 @@ function updThrown(dt) {
       t.vy *= 0.6;
       if (Math.abs(t.vz) < 0.3) t.vz = 0;
     }
-    if (t.z > 0.97) {
-      t.z = 0.97;
+    if (t.z > (CUR.ceil || 1) - 0.03) {
+      t.z = (CUR.ceil || 1) - 0.03;
       t.vz = -Math.abs(t.vz) * 0.5;
     }
     if (hit > 1.4) {

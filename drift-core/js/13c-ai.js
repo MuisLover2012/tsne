@@ -627,7 +627,7 @@ function updBolts(dt, CH) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.z += b.vz * dt;
-    if (solid(b.x, b.y) || b.z < 0 || b.z > 1 || propHit(b.x, b.y, b.z)) {
+    if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || propHit(b.x, b.y, b.z)) {
       burst(b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.z, 7, [3, 4, 12]);
       const dp = Math.hypot(b.x - P.x, b.y - P.y);
       if (dp < 3.5) sfx("impact", 1 - dp / 4);

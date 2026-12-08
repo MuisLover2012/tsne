@@ -100,7 +100,7 @@ function dressModel(key, f) {
 }
 // work out what every open cell of a level carries
 function dressLevel(L) {
-  if ((L.ceil || 1) > 1 || L.nodress) return [];
+  if (((L.ceil || 1) > 1 && !L.indoor) || L.nodress) return [];
   const { MW, MH, MAP } = L,
     out = [],
     sol = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH || (MAP[y][x] !== "." && MAP[y][x] !== "D"),

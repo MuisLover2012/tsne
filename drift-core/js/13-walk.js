@@ -317,7 +317,7 @@ function shootWalk() {
       kind = "floor";
     }
   } else if (den < 0) {
-    const tc = ((CHt - 1) * FV) / den;
+    const tc = ((CHt - (CUR.ceil || 1)) * FV) / den;
     if (tc < tEnd) {
       tEnd = tc;
       kind = "ceil";
@@ -504,7 +504,7 @@ function renderWalk() {
     ry1 = DY + PY;
   const CE = CUR.ceil || 1,
     FK = CUR.fog || 0.1,
-    TALL = CE > 1,
+    TALL = CE > 1 && !CUR.indoor, // a tall city ceiling far overhead; an indoor room just has its walls go up to CE
     HG = CUR.HGT,
     HC = CUR.hiceil;
   drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1);
@@ -654,7 +654,7 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       TT = fl ? CFL : CCL,
       T0 = fl ? FLT[0][0] : CEILS[0],
       LK = fl ? 1.5 : 1.1,
-      rd = ((fl ? CHt : 1 - CHt) * FV) / Math.abs(dy),
+      rd = ((fl ? CHt : CE - CHt) * FV) / Math.abs(dy),
       stx = (rd * (rx1 - rx0)) / W,
       sty = (rd * (ry1 - ry0)) / W;
     let fx = CX + rd * rx0,
@@ -664,7 +664,7 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       hi = rd < 2.6,
       TZ = hi ? 64 : 32,
       TM = TZ - 1,
-      PK = hi ? (PLXD * 64) / (fl ? CHt : 1 - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
+      PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
     for (let x = 0; x < W; x++) {
       const cx = Math.floor(fx),
         cy = Math.floor(fy);
@@ -777,7 +777,7 @@ function drawWalls(CE, FK, TALL, HG) {
           tex = TALL
             ? wallTall(t, mx, my, side, dir, f + (z0 | 0), z1)
             : t === "#"
-              ? wallTex(mx, my, side, dir)
+              ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : WTEX[t] || WTEX["#"];
         }
         const tc = hi ? tex.c : tex.c2;
@@ -872,11 +872,11 @@ function drawWalls(CE, FK, TALL, HG) {
       }
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
-      const h = TALL ? (HG && HG[my * MW + mx]) || CE : 1;
+      const h = TALL ? (HG && HG[my * MW + mx]) || CE : CE;
       if (t === "D") {
         const d = DOORS[my * MW + mx];
         if (wx < d.open) {
-          if (h > 1) seg(t, perp, wx, 1, h);
+          if (h > 1) seg(TALL ? t : "#", perp, wx, 1, h); // the wall above the door
           continue;
         }
         wx -= d.open;
@@ -885,7 +885,11 @@ function drawWalls(CE, FK, TALL, HG) {
         ZB[x] = perp;
         first = false;
       }
-      seg(t, perp, wx, 0, h);
+      if (t === "D" && h > 1) {
+        // a door is one cell high; the wall above it is plain wall
+        seg(t, perp, wx, 0, 1);
+        seg(TALL ? t : "#", perp, wx + (DOORS[my * MW + mx].open || 0), 1, h);
+      } else seg(t, perp, wx, 0, h);
       if (h >= CE) break;
     }
     // depth for what the walls didn't cover: the floor takes the nearest wall's, the open space overhead nothing
@@ -1076,7 +1080,7 @@ function walkPost() {
     const dx = L.x - CX,
       dy = L.y - CY;
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;
-    const q = proj3(L.x, L.y, L.z != null ? L.z : Math.min(0.93, (CUR.ceil || 1) - 0.07));
+    const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.indoor ? CUR.ceil - 0.07 : Math.min(0.93, (CUR.ceil || 1) - 0.07));
     if (!q || q[2] < 0.25) continue;
     const R0 = Math.min(46, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
     if (q[0] < -R0 * 3 || q[0] > W + R0 * 3 || q[1] < -R0 * 3 || q[1] > H + R0 * 3) continue;
@@ -1084,7 +1088,7 @@ function walkPost() {
       i = (((A.hi || 0.3) * Math.min(1.3, L.i) * (L.fl ? flick : 1)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
       h = { x: q[0], y: q[1], z: q[2], r: R0, i, c: col };
     // a cone of light falling from the lamp to the deck, seen in the dusty air
-    if (CUR.ceil <= 1 && L.cone !== false) {
+    if ((CUR.ceil <= 1 || CUR.indoor) && L.cone !== false) {
       const g = proj3(L.x, L.y, 0);
       if (g && g[1] > q[1] + 4)
         h.cone = { yb: g[1], xb: g[0], wt: (0.12 * FV) / q[2], wb: (Math.min(L.r * 0.32, 0.75) * FV) / g[2] };
