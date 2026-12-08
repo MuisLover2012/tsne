@@ -105,11 +105,12 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   Clear."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
   searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
   calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
-- **Sneak shots:** a round into a guard who hasn't spotted you does 3.5× damage (`SHOT` in `13-walk.js`), like a sneak
-  bow shot. Silenced: 34 body / 85 head, ×0.9. One sneak shot anywhere drops a trooper (100 hp). The hit marker grows
-  and a toast says "Sneak shot ×3.5".
+- **Sneak shots:** a round into a guard who hasn't spotted you does double damage (`SHOT` in `13-walk.js`). Silenced:
+  34 body / 85 head, ×0.9, so a sneak body shot leaves a trooper (100 hp) badly hurt with about 39 left, and a sneak
+  headshot drops one. It's a bonus, not a kill: plan a second shot. The hit marker grows and a toast says
+  "Sneak shot ×2".
 - **Heavies** (Brask, Quill: broad, dark plate, amber visor) have 180 hp and armour that soaks 40% of every round, so
-  even a sneak headshot leaves one standing. Shoot twice, or take it down from behind.
+  even a sneak headshot (about 92) leaves one standing. Shoot twice, or take it down from behind.
 - **Silenced shots stay quiet:** heard only within about 2 cells of you, and only as a sound to check out, never as a
   sighting. The round clinks where it lands (about 2 cells), and a falling body is heard by anyone right next to it.
   A guard you shoot who stays up spins toward the shot, yells, and searches near where it came from. It spots you

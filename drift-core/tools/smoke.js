@@ -513,13 +513,18 @@ const SHOTS = process.argv.includes("--shots");
     sim(2);
     return {
       oneShot: rook.dead,
+      hp: Math.round(rook.hp),
       farQuiet: +vel.sus.toFixed(2),
       awareBody: +shotDamage(rook, false, false).toFixed(0),
       sneakBody: +shotDamage(rook, false, true).toFixed(0),
     };
   });
-  check("one silenced sneak shot drops an unaware guard", sn.oneShot && sn.sneakBody >= 100 && sn.awareBody < 50, sn);
-  check("a silenced kill doesn't alert a guard far off", sn.farQuiet < 0.05);
+  check(
+    "a silenced sneak shot hits hard (2x) but doesn't kill outright",
+    !sn.oneShot && sn.hp < 50 && Math.abs(sn.sneakBody - 2 * sn.awareBody) <= 1,
+    sn,
+  );
+  check("a silenced shot doesn't alert a guard far off", sn.farQuiet < 0.05);
   const hv = await ev(() => {
     resetRoom(3);
     const b = ENEMIES.find(e => e.heavy);

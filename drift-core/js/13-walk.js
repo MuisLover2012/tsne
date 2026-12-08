@@ -139,9 +139,10 @@ function propHit(x, y, z) {
   for (const p of PROPS) if (z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
   return false;
 }
-// gun damage: body or head, a sneak shot on a guard who hasn't seen you multiplies it (like a sneak bow shot), and
-// armour cuts it. A sneak shot drops a trooper with one round anywhere; a heavy's plates hold, so it survives one
-const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 3.5 };
+// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour. A silenced sneak
+// shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head drops it; a heavy's plates
+// hold against both
+const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
 function shotDamage(e, head, unaware) {
   const base = (head ? SHOT.head : SHOT.body) * (S.supp ? SHOT.supp : 1) * (unaware ? SHOT.sneak : 1);
   return base * (1 - (head ? e.armH || 0 : e.armB || 0));
