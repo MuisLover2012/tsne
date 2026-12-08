@@ -447,6 +447,16 @@ function jumpTick(dt) {
   if (P.jz <= 0 && P.jv <= 0) return false;
   P.jv -= MOVE.grav * dt;
   P.jz += P.jv * dt;
+  // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
+  const top = (CUR.ceil || 9) - EYE - 0.18;
+  if (P.jz > top) {
+    P.jz = top;
+    if (P.jv > 0) {
+      P.jv = -0.3;
+      P.shake = Math.max(P.shake, 0.05);
+      sfx("impact", 0.4);
+    }
+  }
   if (P.jz > 0) return true;
   const hit = -P.jv;
   P.jz = P.jv = 0;

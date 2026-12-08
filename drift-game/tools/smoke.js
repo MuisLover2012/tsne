@@ -553,6 +553,14 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.05);
     const air2 = P.ifr > 0 ? "dodged twice" : "no second dodge";
     P.dodgeReq = null;
+    let peak = 0;
+    for (let i = 0; i < 4; i++) {
+      P.wallLast = null; // wall after wall, as high as it goes
+      P.wallN = 0;
+      place(1.35, 5.5, 0);
+      tryJump();
+      sim(0.15, () => void (peak = Math.max(peak, EYE + P.jz)));
+    }
     sim(1.5); // land
     const landed = P.jz === 0 && !P.airDodged && P.wallN === 0;
     // a bolt straight at you mid-dodge goes through
@@ -560,7 +568,7 @@ const SHOTS = process.argv.includes("--shots");
     const hp0 = S.hp;
     BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
     sim(0.1);
-    return { kick, again, air1, air2, landed, hurt: hp0 - S.hp };
+    return { kick, again, air1, air2, landed, hurt: hp0 - S.hp, peak: +peak.toFixed(2), ceil: CUR.ceil };
   });
   check(
     "wall jump kicks you off a wall, once per wall; one dodge in the air; a dodge lets a bolt through",
