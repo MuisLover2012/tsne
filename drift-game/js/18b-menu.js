@@ -357,7 +357,7 @@ const SUIT_TABS = [
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the yellow arrow. Doors: orange. Dark: not seen yet. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the white arrow. Doors: orange. Dark: not seen yet. The mini-map (PLAN step 4) will use this too.</p>`,
       );
     },
     after() {
@@ -390,13 +390,13 @@ const SUIT_TABS = [
 // draw the level's grid, the picked area lit, you as an arrow
 function drawSuitMap(c, pick) {
   if (!c || !MAP) return;
-  const cs = 10,
+  const cs = 16,
     h = MAP.length,
     w = MAP[0].length;
   c.width = w * cs;
   c.height = h * cs;
   const g = c.getContext("2d");
-  g.fillStyle = "#0b0c14";
+  g.fillStyle = "#080b0f";
   g.fillRect(0, 0, c.width, c.height);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -404,18 +404,35 @@ function drawSuitMap(c, pick) {
       if (m === "#") continue;
       const a = areaAt(x, y),
         seen = !a || SEEN.has(a.n);
-      g.fillStyle = m === "D" ? "#ef7d57" : !seen ? "#1f2436" : a && a.n === pick ? "#5a7ab0" : "#3a4466";
-      g.fillRect(x * cs, y * cs, cs - 1, cs - 1);
+      g.fillStyle = m === "D" ? "#ff7a45" : !seen ? "#151a21" : a && a.n === pick ? "#3c5566" : "#263340";
+      g.fillRect(x * cs, y * cs, cs, cs);
     }
+  // a faint outline round the floor
+  g.strokeStyle = "#7d8a9655";
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (MAP[y][x] === "#") continue;
+      const wall = (dx, dy) => (MAP[y + dy] || [])[x + dx] === "#" || (MAP[y + dy] || [])[x + dx] == null;
+      if (wall(0, -1)) g.rect(x * cs, y * cs, cs, 0);
+      if (wall(0, 1)) g.rect(x * cs, (y + 1) * cs, cs, 0);
+      if (wall(-1, 0)) g.rect(x * cs, y * cs, 0, cs);
+      if (wall(1, 0)) g.rect((x + 1) * cs, y * cs, 0, cs);
+    }
+  g.stroke();
   if (!P) return;
   g.save();
   g.translate(P.x * cs, P.y * cs);
   g.rotate(P.a);
-  g.fillStyle = "#ffcd75";
+  g.fillStyle = "#dce3e8";
+  g.shadowColor = "#dce3e8";
+  g.shadowBlur = 10;
   g.beginPath();
-  g.moveTo(cs, 0);
-  g.lineTo(-cs * 0.6, cs * 0.55);
-  g.lineTo(-cs * 0.6, -cs * 0.55);
+  g.moveTo(cs * 0.9, 0);
+  g.lineTo(-cs * 0.5, cs * 0.5);
+  g.lineTo(-cs * 0.2, 0);
+  g.lineTo(-cs * 0.5, -cs * 0.5);
   g.fill();
   g.restore();
 }
@@ -427,7 +444,7 @@ function renderSuit() {
     fk = f && f.dataset.k;
   el.innerHTML =
     `<div class="panel suit"><nav class="sTabs">` +
-    SUIT_TABS.map((t, i) => sBtn("tab:" + i, i + 1 + " " + t.n, "sTab" + (i === SUIT_TAB ? " on" : ""))).join("") +
+    SUIT_TABS.map((t, i) => sBtn("tab:" + i, t.n, "sTab" + (i === SUIT_TAB ? " on" : ""))).join("") +
     `</nav><div class="sBody">${T.draw()}</div>` +
     `<p class="sHint">${padOn() ? "LB / RB tab · d-pad move · A pick · B close · right stick scrolls" : "Q / E tab · arrows move · Enter pick · Esc close · or use the mouse"}</p></div>`;
   if (T.after) T.after();
