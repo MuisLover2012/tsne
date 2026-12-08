@@ -78,6 +78,12 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   fighting you for 6 s in total, the whole deck goes on alert even if nobody got the radio call out.
 - The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
 
+## Run and gun (`js/13a-move.js`, numbers in `MOVE`)
+- **Wall jumps:** jump while in the air next to a wall to kick off it, away and up (you keep your speed along the wall).
+  Not off the same wall twice in a row, and at most three before you land.
+- **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
+- **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
+
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
   Diagonals are no faster. Crouching halves your speed; aiming slows you to 60 %. All in the `MOVE` table.

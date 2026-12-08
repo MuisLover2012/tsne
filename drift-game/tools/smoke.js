@@ -530,6 +530,50 @@ const SHOTS = process.argv.includes("--shots");
     return { heard, alarm: HOSTILE };
   });
   check("a scream draws a guard nearby; a fight left going raises the alarm", fh.heard && fh.alarm, fh);
+  // ---- run and gun: wall jumps, one dodge in the air, bolts passing through a dodge ----
+  const rg = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(1.35, 5.5, 0); // the west wall just behind you
+    P.jv = MOVE.jumpV;
+    sim(0.15);
+    P.vx = -1; // drifting into the wall
+    tryJump();
+    const kick = { vx: +P.vx.toFixed(2), jv: +P.jv.toFixed(2), n: P.wallN };
+    tryJump(); // the same wall again: no
+    const again = P.wallN;
+    sim(0.05);
+    P.dodgeCd = 0;
+    P.dodgeReq = [0, 1];
+    sim(0.05);
+    const air1 = !!P.airDodged && P.ifr > 0;
+    P.dodgeCd = 0;
+    P.ifr = 0;
+    P.dodgeReq = [0, -1];
+    sim(0.05);
+    const air2 = P.ifr > 0 ? "dodged twice" : "no second dodge";
+    P.dodgeReq = null;
+    sim(1.5); // land
+    const landed = P.jz === 0 && !P.airDodged && P.wallN === 0;
+    // a bolt straight at you mid-dodge goes through
+    P.ifr = MOVE.dodgeIfr;
+    const hp0 = S.hp;
+    BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
+    sim(0.1);
+    return { kick, again, air1, air2, landed, hurt: hp0 - S.hp };
+  });
+  check(
+    "wall jump kicks you off a wall, once per wall; one dodge in the air; a dodge lets a bolt through",
+    rg.kick.vx > 3 &&
+      rg.kick.jv > 2 &&
+      rg.kick.n === 1 &&
+      rg.again === 1 &&
+      rg.air1 &&
+      rg.air2 === "no second dodge" &&
+      rg.landed &&
+      rg.hurt === 0,
+    rg,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

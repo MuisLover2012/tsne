@@ -8,6 +8,7 @@
 //   buy       { item, cr }       you bought something
 //   talk      { who }            a talk opened
 //   youhurt   { dmg, how }       something is about to hurt you ("bolt", "blast"); listeners may lower dmg (armour)
+//   dodged    { bolt }           a guard's bolt went through you mid-dodge
 //   reset     {}                 the room was put back (after you go down, or a new setup)
 //   save / load { data }         a save was written or read (20-save)
 const BUS = {};

@@ -673,7 +673,18 @@ function updBolts(dt, CH) {
       continue;
     }
     const dd = Math.min(Math.hypot(b.x - P.x, b.y - P.y), Math.hypot(b.x - P.ex, b.y - P.ey) + 0.1);
-    if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
+    if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38 && P.ifr > 0) {
+      // mid-dodge: it goes through where you were. Once per bolt, a "close call" and a whiz
+      if (!b.dodged) {
+        b.dodged = 1;
+        sfx("whiz", 1);
+        emit("dodged", { bolt: b });
+        if (TIME - (P.dodgeToast || 0) > 1.5) {
+          P.dodgeToast = TIME;
+          toast("Dodged!", 0.6);
+        }
+      }
+    } else if (!b.dodged && dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
       const down = hurtYou(BOLT_DMG, "bolt");
       gunJolt(-40, Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view
