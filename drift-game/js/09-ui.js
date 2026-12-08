@@ -162,7 +162,10 @@ function padMenu(el, mx, ly, dt) {
   else if (pressed(1) || pressed(9)) {
     if (el.id === "armoury") el.style.display = "none";
     else if (el.id === "pause") togglePause(false);
-    else if (pressed(9)) el.style.display = "none"; // the start card: Menu starts play
+    else if (pressed(9)) {
+      el.style.display = "none"; // the start card: Menu starts play, full screen
+      goFull();
+    }
   }
 }
 // read the pad once a frame: sticks to move and look, buttons to act; in a menu, it moves round the menu

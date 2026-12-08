@@ -108,7 +108,13 @@ addEventListener("mouseup", e => {
 document.addEventListener("pointerlockchange", () => {
   $("clickplay").style.display = document.pointerLockElement === cv || TALK.p ? "none" : "";
 });
+// go full screen (the page fills the monitor); quietly does nothing where the browser won't allow it
+function goFull() {
+  const d = document.documentElement;
+  if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
+}
 $("clickplay").onclick = () => {
+  goFull();
   if (cv.requestPointerLock) cv.requestPointerLock();
   try {
     AC = AC || new AudioContext();

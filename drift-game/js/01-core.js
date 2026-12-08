@@ -477,9 +477,9 @@ function halos(list) {
 }
 let SCALE = 1;
 const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches;
+// fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
 function resize() {
-  SCALE = TOUCH ? Math.min(innerWidth / W, innerHeight / H) : Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H)));
-  if (innerWidth / W < 1 || innerHeight / H < 1) SCALE = Math.min(innerWidth / W, innerHeight / H);
+  SCALE = Math.min(innerWidth / W, innerHeight / H);
   cv.style.width = W * SCALE + "px";
   cv.style.height = H * SCALE + "px";
 }
