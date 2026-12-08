@@ -21,12 +21,35 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
+// the ring in the middle of the wheel (SVG): a turning band of ticks, broken arcs turning the other way, a crosshair
+function hubRing() {
+  const c = 170,
+    pt = (r, a) => [c + r * Math.cos(a), c + r * Math.sin(a)].map(v => v.toFixed(1)).join(" ");
+  let ticks = "";
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * 2 * PI,
+      l = i % 10 ? 5 : 12;
+    ticks += `M${pt(158, a)}L${pt(158 - l, a)}`;
+  }
+  const arc = (r, a0, a1) => `M${pt(r, a0)}A${r} ${r} 0 0 1 ${pt(r, a1)}`;
+  return (
+    `<svg class="hRing" viewBox="0 0 340 340" fill="none" stroke="#5ee6ff">` +
+    `<circle cx="${c}" cy="${c}" r="166" stroke-opacity="0.25"/>` +
+    `<path class="spin" d="${ticks}" stroke-opacity="0.55"/>` +
+    `<path class="spinB" d="${arc(128, 0.2, 1.3) + arc(128, 2.0, 2.6) + arc(128, 3.4, 4.6) + arc(128, 5.2, 5.8)}" stroke-width="3" stroke-opacity="0.8"/>` +
+    `<circle cx="${c}" cy="${c}" r="112" stroke-opacity="0.2" stroke-dasharray="2 6"/>` +
+    `<circle cx="${c}" cy="${c}" r="66" stroke-opacity="0.45"/>` +
+    `<path d="M${c} 0V40M${c} 300V340M0 ${c}H40M300 ${c}H340" stroke-opacity="0.6"/>` +
+    `<path d="M${c - 6} ${c - 112}l6 -8l6 8M${c - 6} ${c + 112}l6 8l6 -8M${c - 112} ${c - 6}l-8 6l8 6M${c + 112} ${c - 6}l8 6l-8 6" stroke="#ffb347"/>` +
+    `</svg>`
+  );
+}
 // the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
 function hubHtml() {
   const bar = (l, v, max, c) =>
     `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
   return (
-    `<div class="sHub"><div class="hWheel"><div class="hRing"></div>` +
+    `<div class="sHub"><div class="hWheel">${hubRing()}` +
     HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
     `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
@@ -418,7 +441,7 @@ function drawSuitMap(c, pick) {
   c.width = w * cs;
   c.height = h * cs;
   const g = c.getContext("2d");
-  g.fillStyle = "#080b0f";
+  g.fillStyle = "#020a10";
   g.fillRect(0, 0, c.width, c.height);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -426,11 +449,11 @@ function drawSuitMap(c, pick) {
       if (m === "#") continue;
       const a = areaAt(x, y),
         seen = !a || SEEN.has(a.n);
-      g.fillStyle = m === "D" ? "#ff7a45" : !seen ? "#151a21" : a && a.n === pick ? "#3c5566" : "#263340";
+      g.fillStyle = m === "D" ? "#ffb347" : !seen ? "#06141b" : a && a.n === pick ? "#14566a" : "#0b2f3b";
       g.fillRect(x * cs, y * cs, cs, cs);
     }
   // a faint outline round the floor
-  g.strokeStyle = "#7d8a9655";
+  g.strokeStyle = "#5ee6ffaa";
   g.lineWidth = 2;
   g.beginPath();
   for (let y = 0; y < h; y++)
@@ -447,8 +470,8 @@ function drawSuitMap(c, pick) {
   g.save();
   g.translate(P.x * cs, P.y * cs);
   g.rotate(P.a);
-  g.fillStyle = "#dce3e8";
-  g.shadowColor = "#dce3e8";
+  g.fillStyle = "#ffffff";
+  g.shadowColor = "#5ee6ff";
   g.shadowBlur = 10;
   g.beginPath();
   g.moveTo(cs * 0.9, 0);
