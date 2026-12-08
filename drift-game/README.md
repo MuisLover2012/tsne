@@ -48,7 +48,8 @@ Everyone is built from voxels by `voxPerson` from a small table of what they wea
 scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
 `goggleGlow` for lit lenses), `strap` (a strap across the chest), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
-`hs: 0` gives a smaller, less cartoony head.
+`LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
+(`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch

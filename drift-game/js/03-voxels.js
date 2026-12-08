@@ -491,7 +491,7 @@ function voxPerson(o, pose) {
       put(11, 17, zc + eK - 2, sk);
       put(12, 17, zc + eK - 2, sk);
     }
-    for (let x = o.mw ? 10 : 11; x <= (o.mw ? 13 : 12); x++) put(x, 15, zc + 2, o.mouth ?? 2);
+    for (let x = o.mw ? 10 : 11; x <= (o.mw ? 13 : 12); x++) put(x, 15, zc + 2, o.mouth ?? GRIME[sk]); // a set mouth, a shade darker than the skin
     if (o.mark === "scar") {
       put(ex[1], 15, zc + eK - 1, 2);
       put(ex[1] + 1, 15, zc + eK - 2, 2);

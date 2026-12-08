@@ -1,8 +1,10 @@
 // ===== you: how you look (for the gun hands and the third-person body) =====
+// LOOK is also the base model every person starts from (people only list what differs): a small head, heavy brows,
+// a set mouth and a stiff high collar
 let LOOK = {
     skin: 4,
     glove: 14,
-    hs: 1,
+    hs: 0,
     hh: 0,
     fw: 0,
     chin: "round",
@@ -13,7 +15,8 @@ let LOOK = {
     nose: 1,
     mw: 0,
     ears: 1,
-    brow: "thin",
+    brow: "thick",
+    collar: "high",
     mark: "none",
     hair: 8,
     style: "short",

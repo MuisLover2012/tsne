@@ -277,11 +277,7 @@ const PEOPLE_DEF = [
       acc: 12,
       belt: 15,
       build: 0,
-      hs: 0,
       clean: true, // his own clothes, kept neat
-      collar: "high",
-      brow: "thick",
-      mouth: 3, // a thin, set mouth
       glove: null, // bare hands
     },
     tasks: [
