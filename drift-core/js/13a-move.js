@@ -23,6 +23,9 @@ const MOVE = {
   sens: 0.0025, // mouse: radians per count
   pitchSens: 0.3, // mouse: horizon pixels per count
   keyTurn: 2.2, // arrow keys: radians per second
+  vaultH: 0.62, // cover up to this high can be vaulted
+  vaultT: 0.42, // seconds a vault takes
+  lean: 0.34, // how far your head moves out when you lean
 };
 // change a body's velocity toward (wx, wy) by at most a·dt
 function accelBody(o, wx, wy, a, dt) {
@@ -136,6 +139,8 @@ function lookTick(dt) {
 }
 // stance and feet: sprint, crouch, slide, dodge, then speed up toward the speed you want and move
 function moveTick(dt) {
+  leanTick(dt);
+  if (P.vault) return vaultTick(dt);
   const [f, s] = moveInput(),
     ck = !!keys.KeyC || !!P.crT;
   P.noRun -= dt;
@@ -143,7 +148,7 @@ function moveTick(dt) {
   P.dodgeT -= dt;
   P.slide -= dt;
   P.slideCd -= dt;
-  const run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0;
+  const run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag;
   // crouch while sprinting: slide
   if (ck && !P.ck && P.run && P.spd > 2.6 && P.slideCd <= 0) {
     P.slide = MOVE.slideT;
@@ -182,7 +187,7 @@ function moveTick(dt) {
     wf *= cap / L;
     ws *= cap / L;
   }
-  const mul = (1 - (1 - MOVE.crouch) * P.cr) * (1 - (1 - MOVE.ads) * P.ads);
+  const mul = (1 - (1 - MOVE.crouch) * P.cr) * (1 - (1 - MOVE.ads) * P.ads) * (1 - 0.5 * Math.abs(P.lean)) * (P.drag ? 0.45 : 1);
   const c = Math.cos(P.a),
     sn = Math.sin(P.a),
     wx = (c * wf - sn * ws) * mul,
@@ -231,6 +236,7 @@ function doorTick(dt) {
 }
 // one frame on foot: look, move, the gun, doors, the guards, and what E would do
 function updWalk(dt) {
+  if (P.down > 0) return downTick(dt);
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
   lookTick(dt);
@@ -238,12 +244,112 @@ function updWalk(dt) {
   gunTick(dt);
   doorTick(dt);
   updParts(dt);
+  updThrown(dt);
+  dragTick(dt);
   healTick(dt);
   lootTick();
   if (updEnemies(dt)) return;
   const tk = takedownTarget(),
-    u = levelThing();
+    u = levelThing(),
+    dg = !tk && !u && (P.drag || dragTarget()),
+    vs = !tk && !u && !dg && vaultSpot();
   if (tk) setPrompt("Silent takedown", () => takedown(tk));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
+  else if (dg) setPrompt(P.drag ? "Let go of the body" : "Drag the body", () => toggleDrag(dg));
+  else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
   else setPrompt(null);
+}
+// lean: hold Z or X (d-pad left or right) to put your head round a corner or past cover while your body stays put.
+// Your eye (P.ex, P.ey) moves out as far as there is room; guards see and shoot at your eye, so leaning shows less of you
+function leanTick(dt) {
+  const want = P.run || P.slide > 0 || P.vault ? 0 : (keys.KeyX || PAD.leanR ? 1 : 0) - (keys.KeyZ || PAD.leanL ? 1 : 0);
+  P.lean += (want - P.lean) * Math.min(1, dt * 9);
+  const rx = -Math.sin(P.a),
+    ry = Math.cos(P.a);
+  let off = MOVE.lean * P.lean;
+  // pull the head back in until it isn't inside a wall or tall cover
+  while (Math.abs(off) > 0.01) {
+    const m = off + Math.sign(off) * 0.12, // keep the eye a hand's width off the wall
+      x = P.x + rx * m,
+      y = P.y + ry * m;
+    if (
+      !solid(x, y) &&
+      !PROPS.some(p => !p.gone && p.h > EYE - 0.25 && Math.abs(x - p.x) < p.hx + 0.06 && Math.abs(y - p.y) < p.hy + 0.06)
+    )
+      break;
+    off -= Math.sign(off) * 0.02;
+  }
+  P.leanOff = off;
+  P.ex = P.x + rx * off;
+  P.ey = P.y + ry * off;
+  // how lit you are where your head is (0 dark .. 1 bright): guards see you further in light
+  P.lit = clamp(lmAt(P.ex, P.ey) * 1.5 + 0.3, 0, 1);
+}
+// is there room for your body here (no wall, door, prop or guard)
+function spotFree(x, y, r) {
+  if (solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r) || propAt(x, y, r)) return false;
+  return !ENEMIES.some(e => !e.dead && Math.hypot(e.x - x, e.y - y) < r + 0.2);
+}
+// the vault in front of you, if any: waist-high cover within reach, and open floor on its far side. Returns [x, y]
+function vaultSpot() {
+  if (P.slide > 0 || P.vault || P.dodgeT > 0) return null;
+  const c = Math.cos(P.a),
+    s = Math.sin(P.a),
+    r = MOVE.r,
+    over = (x, y, p, m) => Math.abs(x - p.x) < p.hx + m && Math.abs(y - p.y) < p.hy + m;
+  let t0 = -1;
+  for (let t = 0.05; t <= 0.7 && t0 < 0; t += 0.05) {
+    const x = P.x + c * t,
+      y = P.y + s * t;
+    if (solid(x, y)) return null;
+    for (const p of PROPS)
+      if (!p.gone && over(x, y, p, r)) {
+        if (p.h > MOVE.vaultH) return null;
+        t0 = t;
+      }
+  }
+  if (t0 < 0) return null;
+  for (let t = t0; t <= t0 + 1.6; t += 0.05) {
+    const x = P.x + c * t,
+      y = P.y + s * t;
+    if (solid(x, y)) return null;
+    for (const p of PROPS) if (!p.gone && p.h > MOVE.vaultH && over(x, y, p, 0)) return null;
+    if (spotFree(x, y, r + 0.02)) return [x, y];
+  }
+  return null;
+}
+// start a vault to (x, y): hands on the cover, swing over, land; it makes a little noise
+function startVault(to) {
+  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T: MOVE.vaultT, sp: Math.max(MOVE.walk, P.spd) };
+  P.slide = 0;
+  P.trig = true;
+  sfx("vault");
+}
+// the vault in flight: you move along an eased path with your eye rising and dropping, then land moving on
+function vaultTick(dt) {
+  const v = P.vault;
+  v.t += dt;
+  const k = Math.min(1, v.t / v.T),
+    e = k * k * (3 - 2 * k);
+  P.x = v.x0 + (v.x1 - v.x0) * e;
+  P.y = v.y0 + (v.y1 - v.y0) * e;
+  P.vz = Math.sin(k * Math.PI) * 0.22;
+  P.cr += (0.45 - P.cr) * Math.min(1, dt * 12);
+  P.spd = v.sp;
+  if (k >= 1) {
+    const d = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) || 1;
+    P.vx = ((v.x1 - v.x0) / d) * v.sp;
+    P.vy = ((v.y1 - v.y0) / d) * v.sp;
+    P.vault = null;
+    P.vz = 0;
+    P.dip = 0.8;
+    sfx("stepm", 1);
+  }
+}
+// you went down: the view sinks to the deck and tips over, the room goes quiet, then it resets
+function downTick(dt) {
+  P.down -= dt;
+  P.vx = P.vy = 0;
+  updParts(dt);
+  if (P.down <= 0) resetRoom();
 }

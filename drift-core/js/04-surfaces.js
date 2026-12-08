@@ -1264,11 +1264,12 @@ function bakeLight() {
       LMS[k] -= 0.45;
     });
   for (const l of LAMPS)
-    box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {
-      const d = Math.hypot(x - l.x, y - l.y);
-      if (d >= l.r || !clear(l.x, l.y, x, y)) return;
-      (l.fl ? LMF : LMS)[k] += l.i * 1.15 * (1 - d / l.r) ** 1.6;
-    });
+    if (!l.off)
+      box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {
+        const d = Math.hypot(x - l.x, y - l.y);
+        if (d >= l.r || !clear(l.x, l.y, x, y)) return;
+        (l.fl ? LMF : LMS)[k] += l.i * 1.15 * (1 - d / l.r) ** 1.6;
+      });
   LM[0] = -9;
 }
 let flick = 1;

@@ -98,13 +98,22 @@ function sfx(k, v = 1) {
     } else if (k === "impact") {
       nz(0.08, 3000, 600, 0.3, "bandpass", 2);
       tone("square", 600 + Math.random() * 400, 180, 0.06, 0.05);
-    } else if (k === "heal") {
-      nz(0.5, 7000, 1500, 0.12, "highpass", 0.8);
-      tone("sine", 420, 860, 0.45, 0.12, 0.05);
-      tone("sine", 630, 1290, 0.35, 0.06, 0.2);
-    } else if (k === "stim") {
-      nz(0.18, 6000, 3000, 0.12, "bandpass", 4);
-      tone("square", 1800, 1600, 0.03, 0.05, 0.12);
+    } else if (k === "glass") {
+      // a lamp shot out: a sharp crack, falling shards, the hum dying
+      nz(0.08, 6000, 2500, 0.3, "highpass", 1);
+      for (let i = 0; i < 5; i++) tone("triangle", 2600 + Math.random() * 2400, 1800, 0.07, 0.05, 0.05 + i * 0.05);
+      tone("sawtooth", 120, 40, 0.5, 0.05);
+    } else if (k === "throw") {
+      nz(0.16, 700, 2200, 0.16, "bandpass", 1.4);
+    } else if (k === "clatter") {
+      // a noise-maker hitting the deck: metal on metal, a few bounces
+      for (let i = 0; i < 3; i++) {
+        tone("square", 900 + Math.random() * 600, 500, 0.05, 0.08 / (i + 1), i * 0.09);
+        nz(0.05, 3500, 1200, 0.18 / (i + 1), "bandpass", 3, i * 0.09);
+      }
+    } else if (k === "vault") {
+      nz(0.22, 300, 1400, 0.16, "bandpass", 1);
+      tone("sine", 110, 60, 0.12, 0.2, 0.3);
     } else if (k === "takedown") {
       nz(0.12, 900, 120, 0.5, "lowpass", 0.9);
       tone("sine", 120, 35, 0.25, 0.5);
@@ -119,8 +128,6 @@ function sfx(k, v = 1) {
     } else if (k === "heart") {
       tone("sine", 62, 40, 0.12, 0.5);
       tone("sine", 58, 36, 0.14, 0.38, 0.2);
-    } else if (k === "puff") {
-      nz(0.18, 2400, 900, 0.16, "bandpass", 1.2);
     }
   } catch (e) {}
 }

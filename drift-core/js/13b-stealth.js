@@ -24,6 +24,7 @@ function spotted(e) {
   e.lost = 0;
   e.path = null;
   e.tx = null;
+  bark(e, "Contact! Calling it in!", 1);
   toast("Spotted! Drop him before he calls it in.", 2);
 }
 // gunfire in a fight nobody else has joined yet: those close by come running, those further off come to look
@@ -43,17 +44,19 @@ function fightNoise(x, y) {
 // the detection meter of one unaware guard: it fills while the guard sees you in its view cone (faster up close,
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
-  const lit = clamp(lmAt(P.x, P.y) * 1.5 + 0.3, 0, 1),
+  const lit = P.lit,
     st = stealthStat(),
     rng = (P.cr > 0.5 ? 4.2 : 7.5) * (0.55 + 0.45 * lit) * (1.12 - st * 0.035);
-  let da = Math.atan2(P.y - e.y, P.x - e.x) - e.fa;
+  let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
-  const see = d < rng && Math.abs(da) < 1.0 && los(e.x, e.y, P.x, P.y) && !coverBetween(e.x, e.y, P.x, P.y, CH + 0.02);
+  // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
+  const lean = Math.abs(P.leanOff) > 0.1 ? 0.75 : 1;
+  const see = d < rng * lean && Math.abs(da) < 1.0 && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) : 0;
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
-  const loud = (P.run && P.spd > 2) || P.slide > 0;
+  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault;
   if (loud && d < 4.8 && (d < 2.4 || los(e.x, e.y, P.x, P.y))) {
     gain = Math.max(gain, 0.7);
     if (!e.inv && e.sus > 0.15) {
@@ -73,6 +76,7 @@ function senseTick(e, d, dt, CH) {
         e.invT = 4;
         e.path = null;
         sfx("sus");
+        bark(e, "Man down! Someone's here.", 1);
       }
     }
   if (gain > 0) {
@@ -80,6 +84,7 @@ function senseTick(e, d, dt, CH) {
     e.sus += gain * dt;
     if (was < 0.3 && e.sus >= 0.3) {
       sfx("sus");
+      bark(e, see ? "Hm? Who's there?" : "What was that?");
     }
     if (e.sus > 0.45 && (!e.inv || see)) {
       if (!e.inv) e.path = null;
@@ -95,6 +100,7 @@ function stealthAlert(msg, at) {
   for (const o of ENEMIES) {
     o.sus = 1;
     o.aggro = true;
+    bark(o, "Copy. Moving in!", 1);
   }
   sfx("alert");
   goHostile(msg, at);
@@ -114,6 +120,7 @@ function stealthNoise(x, y, r) {
     e.inv = [x, y];
     e.invT = 4;
     e.path = null;
+    bark(e, "Shots? Moving to check.");
   }
 }
 function takedownTarget() {
@@ -237,7 +244,30 @@ function finishIcons() {
   }
   if (!shown) $("fin").style.display = "none";
 }
+// a guard says what it's doing, in a line over its head: so you can read the AI as you play. Important lines (p) cut in;
+// others wait until the last one has had its time
+function bark(e, t, p) {
+  if (e.dead || (!p && TIME < (e.barkT || 0))) return;
+  e.bark = t;
+  e.barkT = TIME + 2.4;
+}
+// the newest line from a guard in view, placed over its head
+function barkShow() {
+  let best = null;
+  for (const e of ENEMIES) if (e.bark && e.rect && TIME < e.barkT && !e.dead && (!best || e.barkT > best.barkT)) best = e;
+  const el = $("bark");
+  if (!best || MODE !== "walk") {
+    if (el.style.display !== "none") el.style.display = "none";
+    return;
+  }
+  const r = cv.getBoundingClientRect();
+  el.style.display = "block";
+  if (el.textContent !== best.bark) el.textContent = best.bark;
+  el.style.left = r.left + clamp(best.rect.scx, 40, W - 40) * SCALE + "px";
+  el.style.top = r.top + Math.max(24, best.rect.top - 14) * SCALE + "px";
+}
 function stealthIcons() {
+  barkShow();
   finishIcons();
   if (MODE !== "walk") return;
   for (const e of ENEMIES) {
@@ -312,7 +342,46 @@ function stealthHud() {
     Math.round(m * 100) +
     "%;background:" +
     c +
-    '"></b></i><small>STEALTH ' +
-    stealthStat() +
-    "</small>";
+    '"></b></i><small>' +
+    (P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
+    ' <span class="lit">' +
+    "▮".repeat(1 + Math.round(P.lit * 4)) +
+    "▯".repeat(4 - Math.round(P.lit * 4)) +
+    "</span></small>";
+}
+// bodies: E by a downed guard grabs it by the collar and drags it behind you (slowly, gun lowered); E again lets go.
+// Hide it out of sight: a guard who sees a body is alarmed and comes to look
+function dragTarget() {
+  if (P.drag || P.vault) return null;
+  const c = Math.cos(P.a),
+    s = Math.sin(P.a);
+  for (const e of ENEMIES) {
+    if (!e.dead) continue;
+    const dx = e.x - P.x,
+      dy = e.y - P.y,
+      d = Math.hypot(dx, dy);
+    if (d < 1.2 && (dx * c + dy * s) / (d || 1) > 0.2) return e;
+  }
+  return null;
+}
+function toggleDrag(e) {
+  P.drag = P.drag ? null : e;
+  sfx(P.drag ? "takedown" : "step", 0.5);
+}
+// the body follows a step behind you, its feet toward you, and slides along walls like everything else
+function dragTick(dt) {
+  const e = P.drag;
+  if (!e) return;
+  const tx = P.x - Math.cos(P.a) * 0.62,
+    ty = P.y - Math.sin(P.a) * 0.62,
+    k = Math.min(1, dt * 8);
+  e.vx = e.vy = 0;
+  bodyMove(e, (tx - e.x) * k, (ty - e.y) * k, 0.18);
+  const dx = e.x - P.x,
+    dy = e.y - P.y,
+    l = Math.hypot(dx, dy) || 1;
+  e.ddx = dx / l;
+  e.ddy = dy / l;
+  e.fa = Math.atan2(-dy, -dx);
+  if (l > 1.4) P.drag = null; // snagged: you let go
 }

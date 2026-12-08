@@ -218,7 +218,8 @@ function buildRoom() {
 // put the room back: guards of the chosen setup on their routes, you at the console with full health and ammo
 function resetRoom(k = SETUP) {
   SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
-  if (!CUR) buildRoom();
+  if (!CUR || LAMPS.some(l => l.off)) buildRoom(); // fresh lamps
+  THROWN.length = 0;
   for (const d of Object.values(DOORS)) d.open = 0;
   ENEMIES = SETUPS[SETUP].foes.map(mkFoe);
   HOSTILE = false;
@@ -233,8 +234,14 @@ function resetRoom(k = SETUP) {
 }
 // you went down: the room resets on the same setup
 function playerDown() {
+  if (P.down > 0) return true;
   toast("Down. The room resets.", 2);
-  resetRoom();
+  P.down = 1.6;
+  P.drag = null;
+  P.vault = null;
+  setPrompt(null);
+  BOLTS = [];
+  sfx("kill", 0.7);
   return true;
 }
 // the thing in front of you that E would use (the console)

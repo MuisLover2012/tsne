@@ -17,9 +17,11 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
-  E use · H holster · V third person · P or Esc pause · [ ] brightness. Click the screen to take the mouse.
+  Space vault · Z/X lean · G throw a noise-maker · E use (console, drag a body, vault) · H holster · V third person ·
+  P or Esc pause · [ ] brightness. Click the screen to take the mouse.
 - Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
-  RB or LB dodge · Y strike (hold: holster) · A use · View third person · Menu pause.
+  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use or vault ·
+  View third person · Menu pause.
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
@@ -33,6 +35,11 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   moves the guards.
 - Head bob dips once per step (less when crouched or aiming); a slide or dodge ends with a small dip. Footsteps sound
   once per step.
+- Vault (Space, or E/A at the prompt): over waist-high cover in front of you to open floor beyond, in about 0.4 s,
+  your eye rising and dropping; tall cover can't be vaulted. It makes a little noise.
+- Lean (hold Z or X, d-pad left/right): your eye moves out up to a third of a cell, as far as there's room (never into
+  a wall or tall cover); your body stays put and you move at half speed. Guards see, and shoot at, your eye, so a
+  leaning head is harder to spot and harder to hit. Shots also leave from your eye.
 - Look: the mouse turns you directly (no smoothing, so no lag and no drift). The stick goes through a round dead zone
   (14 % look, 18 % move), rises from zero at its edge, and follows a curve (fine near the middle, fast at the edge);
   holding it fully over speeds up the turn a little more. Arrow keys turn at a set rate.
@@ -53,6 +60,18 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 - **Groups:** only two shoot at once; spots near another guard, or in line with one from you, score worse, so they
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
 
+## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
+- **Light:** the stealth meter shows how lit you are (IN LIGHT, DIM, IN SHADOW). Guards see you further in light.
+- **Shoot out lamps:** a shot into a ceiling lamp breaks it; that pool of light goes dark (the light map is re-baked)
+  and guards near it come to look. The console brings the lamps back.
+- **Noise-maker** (G, LB): a canister you throw; it arcs, bounces off walls and cover and clatters when it lands.
+  Guards who hear it come to where it landed (not to you), so you can lure them away. Three per reset.
+- **Bodies:** a guard who sees a body is alarmed. E by a downed guard drags it behind you (slowly, gun lowered);
+  E again lets go.
+- **Callouts:** guards say what they're doing over their heads ("What was that?", "Contact! Calling it in!",
+  "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
+- **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
+
 ## Files (`js/`, loaded in this order)
 | file | what lives there |
 |---|---|
@@ -67,14 +86,16 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
 | 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
-| 13a-move | your movement, collision, look |
-| 13b-stealth | detection meters, noise, takedowns, melee, head icons, the stealth meter |
+| 13a-move | your movement, collision, look, vault, lean, going down |
+| 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
+| 13d-gadgets | the noise-maker, shooting out lamps |
 | 16-pause | the pause menu |
 | 19-main | keyboard and mouse, the main loop, start |
 
 ## Tools
 - `node drift-core/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
-  dodge, wall collision and sliding, look, patrol, the meter, cover, spotting, shooting, chase, hearing, takedown,
-  three guards, the console, pause, frame time, no page errors.
+  dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
+  noise-maker, lamps, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
+  errors.
 - `cd drift-core && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

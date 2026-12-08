@@ -266,7 +266,7 @@ function aiSees(e, d, CH) {
   if (d > AI.sight) return false;
   const da = Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x)));
   if (da > 1.4 && d > AI.near) return false;
-  return los(e.x, e.y, P.x, P.y) && !coverBetween(e.x, e.y, P.x, P.y, CH + 0.02);
+  return los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
 }
 // a spot to fight from: in sight of you, at a good range, not crowding the others, and off to one side (flankers
 // go wide round you). Strafing means each new spot is mostly sideways from you.
@@ -308,7 +308,7 @@ function pickCoverSpot(e) {
       y = e.y + Math.sin(a) * r;
     if (!navFree(x, y)) continue;
     const d = Math.hypot(P.x - x, P.y - y),
-      hid = !los(x, y, P.x, P.y) || coverBetween(x, y, P.x, P.y, 0.42);
+      hid = !los(x, y, P.ex, P.ey) || coverBetween(x, y, P.ex, P.ey, 0.42);
     let sc = (hid ? 0 : 8) + r * 0.45 + (d < 2.5 ? 5 : 0) + crowd(e, x, y);
     // running across your line of fire is a bad idea
     const tx = x - e.x,
@@ -351,6 +351,7 @@ function nearSpot(x, y, r) {
 }
 // send a guard to cover now (when hit, or after a while in the open)
 function takeCover(e) {
+  if (Math.random() < 0.5) bark(e, e.hp < 50 ? "I'm hit! Falling back!" : "Moving to cover!");
   e.st = "cover";
   e.t = 1.3 + Math.random() * 1.3;
   pickCoverSpot(e);
@@ -385,6 +386,7 @@ function calmTick(e, dt) {
           e.inv = null;
           e.st = "patrol";
           e.path = null;
+          bark(e, e.sus > 0.6 ? "Nothing... stay sharp." : "Must be the vents.");
           if (e.pat) {
             // go on from the nearest point of the route
             let bi = 0;
@@ -440,9 +442,11 @@ function fightTick(e, d, see, dt, CH) {
     e.inv = e.lk;
     e.invT = 3;
     e.st = "search";
+    bark(e, "Lost them. Searching.", 1);
     return;
   }
   if (see && (e.st === "chase" || e.st === "hunt")) {
+    bark(e, "There! Got eyes on them!", 1);
     e.st = "fight";
     e.t = 2.5 + Math.random() * 2;
     e.t2 = 0;
@@ -451,6 +455,7 @@ function fightTick(e, d, see, dt, CH) {
     if (!see && e.lost > 0.7) {
       e.st = "chase";
       e.path = null;
+      bark(e, "Where'd they go?");
     } else if (e.t <= 0 || (e.hp < 50 && !e.hurtCover)) {
       e.hurtCover = e.hp < 50;
       takeCover(e);
@@ -478,6 +483,7 @@ function fightTick(e, d, see, dt, CH) {
     if (!e.chaseTo) e.chaseTo = predictSpot(e);
     if (steer(e, e.chaseTo[0], e.chaseTo[1], AI.run, dt)) {
       e.st = "hunt";
+      bark(e, HOSTILE ? "Not here. Spread out!" : "Gone... keep looking.");
       e.t = 2.5;
       e.hunted = 0;
       e.look = e.fa;
@@ -547,7 +553,7 @@ function fireBolt(e, d, CH) {
     );
   }
   const sp = (Math.random() - 0.5) * (0.06 + d * 0.012 + Math.min(0.18, P.spd * 0.05) + (P.dodgeT > 0 || P.slide > 0 ? 0.15 : 0)),
-    an = Math.atan2(P.y - e.y, P.x - e.x) + sp,
+    an = Math.atan2(P.ey - e.y, P.ex - e.x) + sp, // at your eye: when you lean out, that's all they can hit
     v = 9,
     tz = CH - 0.15,
     z0 = 0.55;
@@ -621,7 +627,7 @@ function updBolts(dt, CH) {
       BOLTS.splice(i, 1);
       continue;
     }
-    const dd = Math.hypot(b.x - P.x, b.y - P.y);
+    const dd = Math.min(Math.hypot(b.x - P.x, b.y - P.y), Math.hypot(b.x - P.ex, b.y - P.ey) + 0.1);
     if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
       S.hp--;

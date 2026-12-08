@@ -51,6 +51,15 @@ function goWalk(x, y, a) {
     dodgeT: 0,
     noRun: 0,
     dip: 0,
+    lean: 0,
+    leanOff: 0,
+    ex: x,
+    ey: y,
+    vz: 0,
+    vault: null,
+    drag: null,
+    down: 0,
+    lit: 0.5,
     sp: 0.004,
     ck: false,
   };
@@ -235,7 +244,7 @@ function startReload() {
 // the gun: drawing and holstering take a moment; aiming, recoil, spread, reloading, the trigger
 function gunTick(dt) {
   P.gun = clamp(P.gun + (S.armed ? 3 : -3) * dt, 0, 1);
-  P.low += ((P.run || P.slide > 0 ? 1 : 0) - P.low) * Math.min(1, dt * 9);
+  P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag ? 1 : 0) - P.low) * Math.min(1, dt * 9);
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * 10);
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
@@ -257,7 +266,7 @@ function gunTick(dt) {
   if (keys.KeyR && P.rel <= 0 && S.armed && S.mag < MAGN() && S.res > 0) startReload();
   P.cd -= dt;
   P.fire -= dt;
-  const trig = (mouseDown && document.pointerLockElement) || keys.Space || keys.KeyJ;
+  const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag;
   if (trig) {
     if (!S.armed) {
       if (!P.trig) toggleGun();
@@ -378,6 +387,7 @@ function shootWalk() {
       if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
     }
   } else {
+    if (kind === "ceil" && shootLamp(ix, iy)) return;
     burst(ix - dx * 0.02, iy - dy * 0.02, iz, 6, [12, 4, 13]);
     DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
     if (DECALS.length > 60) DECALS.shift();
@@ -437,9 +447,17 @@ function floorReflect(x, rdx, rdy, CE) {
 }
 // draw the room from your eye (or over your shoulder in third person): floors, walls, props, people, sparks, the gun
 function renderWalk() {
-  CX = P.x;
-  CY = P.y;
-  CHt = EYE - 0.2 * (P.cr || 0) - P.dip * 0.04;
+  CX = P.ex;
+  CY = P.ey;
+  CHt = EYE - 0.2 * (P.cr || 0) - P.dip * 0.04 + P.vz;
+  // going down: the eye drops to the deck with a little bounce, looking up and to one side
+  const fall = P.down > 0 ? 1 - P.down / 1.6 : 0,
+    fk = Math.min(1, fall * 2.2);
+  if (fall) {
+    CHt += (0.1 - CHt) * fk * fk + Math.sin(Math.min(1, fall * 3) * Math.PI) * 0.03 * (1 - fk);
+    P.pitch += (60 - P.pitch) * Math.min(1, FDT * 3);
+    P.a += FDT * 0.35 * (1 - fk);
+  }
   const ca = P.a,
     zm = 1 + 0.6 * (P.ads || 0);
   MUZ = P.fire > 0 ? 1 : 0;
@@ -576,6 +594,7 @@ function renderWalk() {
   const list = [];
   for (const b of BOLTS) list.push({ spr: BOLT, x: b.x, y: b.y, h: 0.07, z: b.z - 0.035 });
   for (const l of LOOT) list.push({ spr: LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
+  thrownSprites(list);
   for (const it of list) {
     const sx = it.x - CX,
       sy = it.y - CY;
@@ -588,7 +607,7 @@ function renderWalk() {
     if (it.o) it.o.rect = r;
   }
   walkPost();
-  if (TPV) return;
+  if (TPV || P.down > 0) return;
   drawViewmodel(ca);
   drawCrosshair(ca, zm);
 }
@@ -1051,6 +1070,7 @@ function walkPost() {
   const lc = A.lc || [255, 196, 140],
     hs = [];
   for (const L of LAMPS) {
+    if (L.off) continue;
     const dx = L.x - CX,
       dy = L.y - CY;
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;

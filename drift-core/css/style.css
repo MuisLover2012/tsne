@@ -418,3 +418,20 @@ h2 {
 #clickplay .panel {
   position: relative;
 }
+/* a guard's callout over its head */
+#bark {
+  display: none;
+  transform: translate(-50%, -100%);
+  font-family: "Pixelify Sans", monospace;
+  font-size: 14px;
+  color: #f4f4f4;
+  background: #1a1c2cd8;
+  border: 2px solid #566c86;
+  padding: 2px 8px;
+  white-space: nowrap;
+  z-index: 3;
+}
+#stealth .lit {
+  letter-spacing: -1px;
+  color: #ffcd75;
+}

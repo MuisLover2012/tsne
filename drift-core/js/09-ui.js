@@ -23,8 +23,8 @@ function updHud(dt) {
   put(
     "ammo",
     S.armed
-      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}</small>`
-      : "",
+      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}</small>`
+      : `<small>NOISE-MAKERS ${S.decoys}</small>`,
     1,
   );
   if (toastT > 0) {
@@ -90,6 +90,7 @@ function padRelease() {
   for (const k in PAD.held) if (PAD.held[k]) keys[k] = false;
   PAD.held = {};
   PAD.mx = PAD.my = PAD.yaw = PAD.pitch = 0;
+  PAD.leanL = PAD.leanR = false;
   if (PAD.ads) {
     rDown = false;
     PAD.ads = false;
@@ -160,7 +161,10 @@ function pollPad(dt) {
   }
   padKey("KeyR", !!PAD.b[2]);
   if (pressed(1)) P.crT = !P.crT;
-  if (pressed(5) || pressed(4)) P.dodgeReq = dodgeDir();
+  if (pressed(5)) P.dodgeReq = dodgeDir();
+  if (pressed(4)) throwDecoy();
+  PAD.leanL = !!PAD.b[14];
+  PAD.leanR = !!PAD.b[15];
   if (pressed(0) && promptCB) promptCB();
   // Y: tap to strike, hold to draw or holster
   if (pressed(3)) PAD.yT = TIME;

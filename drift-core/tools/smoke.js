@@ -138,6 +138,74 @@ const SHOTS = process.argv.includes("--shots");
   check("walls stop you at your radius", Math.abs(col.stopX - 1.22) < 0.03, col);
   check("you slide along walls", col.slideX > 0.6 && col.wallY > 1.2 && col.wallY < 1.25);
   check("never inside walls or props", col.inside === 0);
+  // ---- vault and lean ----
+  const vt = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(15.2, 8.85, Math.PI / 2); // facing the low crate wall
+    sim(0.05);
+    const can = !!vaultSpot();
+    startVault(vaultSpot());
+    let inside = 0;
+    sim(0.7, () => {
+      if (!P.vault && propAt(P.x, P.y, 0.15)) inside++;
+    });
+    const over = P.y;
+    place(20.5, 3.05, -Math.PI / 2); // facing a head-high stack
+    sim(0.05);
+    return { can, over, inside, tall: !!vaultSpot() };
+  });
+  check("vault over low cover", vt.can && vt.over > 10 && vt.inside === 0, vt);
+  check("no vaulting over tall cover", !vt.tall);
+  const ln = await ev(() => {
+    place(4.5, 5.5, 0);
+    keys.KeyX = true;
+    sim(0.5);
+    const open = P.leanOff;
+    place(8.7, 7.5, -Math.PI / 2); // a wall just to your right
+    sim(0.5);
+    const wall = P.leanOff,
+      eyeIn = solid(P.ex, P.ey);
+    keys.KeyX = false;
+    sim(0.5);
+    return { open: +open.toFixed(2), wall: +wall.toFixed(2), eyeIn, back: +P.leanOff.toFixed(2) };
+  });
+  check("lean moves your eye out, never into a wall", ln.open > 0.3 && ln.wall < 0.2 && !ln.eyeIn && ln.back < 0.02, ln);
+  // ---- the noise-maker and the lamps ----
+  const dc = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = 0; // facing away
+    place(15.5, 6, 0);
+    throwDecoy();
+    let landed = null;
+    sim(1.5, () => {
+      if (!landed && e.inv) landed = e.inv.slice();
+    });
+    return { left: S.decoys, landed, aggro: !!e.aggro, far: landed && Math.hypot(landed[0] - P.x, landed[1] - P.y) };
+  });
+  check("a thrown noise-maker draws a guard to where it lands", dc.left === 2 && !!dc.landed && !dc.aggro && dc.far > 1, dc);
+  const lp = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    const before = lmAt(16.5, 4.5);
+    place(16.5, 5.5, -Math.PI / 2);
+    P.pitch = 110;
+    sim(0.05);
+    renderWalk();
+    P.sp = 0;
+    P.cd = 0;
+    shootWalk();
+    const off = LAMPS.filter(l => l.off).length,
+      after = lmAt(16.5, 4.5);
+    resetRoom(0);
+    return { off, before: +before.toFixed(2), after: +after.toFixed(2), back: LAMPS.every(l => !l.off) };
+  });
+  check("shoot a lamp out: that pool of light goes dark", lp.off === 1 && lp.after < lp.before - 0.1, lp);
+  check("the console brings the lamps back", lp.back);
   // ---- look ----
   const lk = await ev(() => {
     place(4.5, 5.5, 0);
@@ -291,6 +359,62 @@ const SHOTS = process.argv.includes("--shots");
     return { t, dead: e.dead, hostile: HOSTILE };
   });
   check("takedown from behind", td.t && td.dead && !td.hostile, td);
+  // ---- bodies, callouts, going down ----
+  const bd = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = 0;
+    place(20.6, 6, 0);
+    sim(0.05);
+    melee(); // takedown from behind
+    sim(1); // the body settles
+    place(e.x - 0.7, e.y, 0);
+    sim(0.05);
+    const x0 = e.x;
+    const can = dragTarget() === e;
+    toggleDrag(e);
+    P.a = Math.PI;
+    keys.KeyW = true;
+    sim(1.5);
+    keys.KeyW = false;
+    const moved = x0 - e.x,
+      gap = Math.hypot(e.x - P.x, e.y - P.y),
+      slow = P.spd < 1.1;
+    toggleDrag();
+    return { can, moved: +moved.toFixed(2), gap: +gap.toFixed(2), slow, free: !P.drag };
+  });
+  check("drag a body out of sight, slowly", bd.can && bd.moved > 1 && bd.gap < 1 && bd.slow && bd.free, bd);
+  check(
+    "guards call out what they're doing",
+    await ev(() => {
+      resetRoom(0);
+      const e = ENEMIES[0];
+      place(17.5, 6.5, 0);
+      spotted(e);
+      return e.bark && e.bark.length > 3;
+    }),
+  );
+  const dn = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(4.5, 5.5, 0);
+    S.hp = 1;
+    BOLTS.push({ x: 4.5, y: 5.5, z: EYE - 0.2, vx: 0.01, vy: 0, vz: 0, sx: 6, sy: 5.5 });
+    sim(0.1);
+    const down = P.down > 0;
+    let lowest = 9;
+    for (let i = 0; i < 60; i++) {
+      sim(1 / 60);
+      renderWalk();
+      lowest = Math.min(lowest, CHt);
+    }
+    sim(1.2);
+    return { down, lowest: +lowest.toFixed(2), reset: P.down <= 0 && S.hp === S.maxHp };
+  });
+  check("going down: the view sinks, then the room resets", dn.down && dn.lowest < 0.3 && dn.reset, dn);
   // ---- groups ----
   const gr = await ev(() => {
     resetRoom(2);

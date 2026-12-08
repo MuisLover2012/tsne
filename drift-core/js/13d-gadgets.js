@@ -1,0 +1,125 @@
+// ===== tricks for staying unseen: the noise-maker you throw, and lamps you can shoot out =====
+// G (LB on a pad) throws a noise-maker: a small canister that arcs, bounces off walls and cover and clatters when it
+// lands. Guards who hear it come to look where it landed, not at you, so you can pull them out of the way. Three per
+// reset. Shooting a lamp breaks it: its pool of light goes out (the room is lit again from what's left), and guards
+// near it come to see what happened.
+const THROWN = [];
+const DECOY = { n: 3, speed: 6.2, grav: 9, heard: 6.5, life: 7 };
+// throw one, from your eye, the way you look (higher when you look up), carrying your own speed
+function throwDecoy() {
+  if (MODE !== "walk" || !P || P.vault || (S.decoys ?? DECOY.n) <= 0 || (P.thrCd || 0) > 0) {
+    if ((S.decoys ?? DECOY.n) <= 0) toast("No noise-makers left. The console resets them.", 1.5);
+    return;
+  }
+  S.decoys = (S.decoys ?? DECOY.n) - 1;
+  P.thrCd = 0.6;
+  P.thr = 0.35; // the throwing arm, for the viewmodel
+  const c = Math.cos(P.a),
+    s = Math.sin(P.a),
+    up = clamp(P.pitch / 180, -0.6, 1);
+  THROWN.push({
+    x: P.x - s * P.leanOff + c * 0.25,
+    y: P.y + c * P.leanOff + s * 0.25,
+    z: CHt - 0.1,
+    vx: c * DECOY.speed * (1 - 0.3 * Math.max(0, up)) + P.vx,
+    vy: s * DECOY.speed * (1 - 0.3 * Math.max(0, up)) + P.vy,
+    vz: 1.6 + up * 4,
+    life: DECOY.life,
+    loud: 2, // clatters it can still make
+  });
+  sfx("throw");
+}
+// fly, bounce and clatter: the first hard landings are what the guards hear
+function updThrown(dt) {
+  P.thrCd = (P.thrCd || 0) - dt;
+  P.thr = Math.max(0, (P.thr || 0) - dt);
+  for (let i = THROWN.length - 1; i >= 0; i--) {
+    const t = THROWN[i];
+    t.life -= dt;
+    if (t.life <= 0) {
+      THROWN.splice(i, 1);
+      continue;
+    }
+    t.vz -= DECOY.grav * dt;
+    let hit = 0;
+    const nx = t.x + t.vx * dt,
+      ny = t.y + t.vy * dt;
+    if (solid(nx, t.y) || propHit(nx, t.y, t.z)) {
+      hit = Math.abs(t.vx);
+      t.vx *= -0.45;
+    } else t.x = nx;
+    if (solid(t.x, ny) || propHit(t.x, ny, t.z)) {
+      hit = Math.max(hit, Math.abs(t.vy));
+      t.vy *= -0.45;
+    } else t.y = ny;
+    t.z += t.vz * dt;
+    // the floor, or the top of a crate it lands on
+    let floor = 0.03;
+    for (const p of PROPS)
+      if (!p.gone && Math.abs(t.x - p.x) < p.hx && Math.abs(t.y - p.y) < p.hy && t.z > p.h - 0.08) floor = p.h + 0.03;
+    if (t.z < floor) {
+      t.z = floor;
+      if (t.vz < -1) hit = Math.max(hit, -t.vz);
+      t.vz = -t.vz * 0.35;
+      t.vx *= 0.6;
+      t.vy *= 0.6;
+      if (Math.abs(t.vz) < 0.3) t.vz = 0;
+    }
+    if (t.z > 0.97) {
+      t.z = 0.97;
+      t.vz = -Math.abs(t.vz) * 0.5;
+    }
+    if (hit > 1.4) {
+      const dp = Math.hypot(t.x - P.x, t.y - P.y);
+      sfx(t.loud > 0 ? "clatter" : "tink", clamp(1.2 - dp / 10, 0.25, 1));
+      if (t.loud > 0) {
+        t.loud--;
+        heardThing(t.x, t.y, DECOY.heard);
+        burst(t.x, t.y, t.z, 4, [12, 13]);
+      }
+    }
+  }
+}
+// a noise that isn't you: unaware guards within earshot come to look at the spot; guards hunting you check it too
+function heardThing(x, y, r) {
+  for (const e of ENEMIES) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d > (los(e.x, e.y, x, y) ? r : r * 0.6)) continue;
+    if (!HOSTILE && !e.aggro) {
+      e.sus = Math.max(e.sus || 0, 0.5);
+      e.inv = [x, y];
+      e.invT = 3 + Math.random();
+      e.sweeps = 0;
+      e.path = null;
+      e.look = null;
+      if (e.sus < 0.3) sfx("sus", 0.6);
+      bark(e, "Over there...?");
+    } else if (e.lost > 1.5 && (e.st === "hunt" || e.st === "chase")) {
+      e.lk = [x, y];
+      e.lkv = [0, 0];
+      e.st = "chase";
+      e.chaseTo = null;
+      e.path = null;
+    }
+  }
+}
+// did a shot hitting the ceiling at (x, y) break a lamp? Then it goes dark
+function shootLamp(x, y) {
+  const l = LAMPS.find(l => !l.off && (l.x | 0) === (x | 0) && (l.y | 0) === (y | 0));
+  if (!l) return false;
+  l.off = true;
+  CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
+  bakeLight();
+  LM[0] = -9;
+  burst(x, y, 0.95, 14, [12, 4, 13, 15]);
+  sfx("glass", clamp(1.2 - Math.hypot(x - P.x, y - P.y) / 12, 0.4, 1));
+  heardThing(l.x, l.y, 5);
+  return true;
+}
+// the canisters in the air or on the floor, as small sprites for the renderer's list
+function thrownSprites(list) {
+  for (const t of THROWN) list.push({ spr: DECOYS, x: t.x, y: t.y, h: 0.08, z: t.z - 0.03 });
+}
+// a small grey canister with a red light
+const DECOYS = { w: 4, h: 4, d: new Uint8Array([255, 14, 14, 255, 13, 18, 13, 13, 13, 13, 13, 14, 255, 14, 14, 255]) };

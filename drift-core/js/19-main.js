@@ -1,7 +1,7 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
-// sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike · E use · H holster · V third person ·
-// P or Esc pause · [ ] brightness
+// sprinting) · double-tap A/D/S or Alt dodge · Space vault · Z/X lean · G throw a noise-maker · Q or middle-click
+// strike · E use · H holster · V third person · P or Esc pause · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
   keys[e.code] = true;
@@ -17,7 +17,12 @@ addEventListener("keydown", e => {
     return;
   }
   if (e.code === "KeyE" && promptCB) promptCB();
+  if (e.code === "Space" && P && !e.repeat) {
+    const vs = vaultSpot();
+    if (vs) startVault(vs);
+  }
   if (e.code === "KeyH") toggleGun();
+  if (e.code === "KeyG" && !e.repeat) throwDecoy();
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
   if (e.code === "BracketLeft" || e.code === "BracketRight") {
