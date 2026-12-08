@@ -446,7 +446,7 @@ const SHOTS = process.argv.includes("--shots");
     });
     return { inv, sus: +e.sus.toFixed(2), aggro: !!e.aggro, closer: d0 - Math.hypot(e.x - 6.5, e.y - 6.5) };
   });
-  check("a loud shot is heard and checked out", !!nz.inv && !nz.aggro && nz.closer > 2, nz);
+  check("a loud shot is heard and checked out", !!nz.inv && nz.closer > 2, nz);
   // ---- melee: a silent takedown from behind ----
   const td = await ev(() => {
     resetRoom(0);
@@ -498,10 +498,10 @@ const SHOTS = process.argv.includes("--shots");
     !tdh.heavy.dead &&
       tdh.heavy.hp < 100 &&
       tdh.heavy.aggro &&
-      tdh.vest.hp === 10 &&
-      tdh.vest.ap === 10 &&
+      tdh.vest.hp === 2 &&
+      tdh.vest.ap === 18 &&
       tdh.slow &&
-      tdh.bare === 70,
+      tdh.bare === 78,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -728,6 +728,45 @@ const SHOTS = process.argv.includes("--shots");
     "the armoury opens with five gun cards; all 40 gun models have their own shape",
     ar.cards === 5 && ar.open && ar.shapes === 40,
     ar,
+  );
+  // a gunshot turns the whole room; armour charges back; stims heal over time; guards can drop stims
+  const hl = await ev(() => {
+    resetRoom(SETUP_START);
+    S.supp = 0;
+    const [sx, sy] = [ENEMIES[0].x, ENEMIES[0].y + 0.5], // a shot fired among the seven
+      far = ENEMIES.filter(e => Math.hypot(e.x - sx, e.y - sy) < FIGHT.gun);
+    for (const e of far) e.fa = Math.atan2(e.y - sy, e.x - sx); // all facing away
+    stealthNoise(sx, sy, FIGHT.gun, false);
+    const turned = far.filter(e => e.aggro || Math.cos(e.fa - Math.atan2(sy - e.y, sx - e.x)) > 0.9).length;
+    resetRoom(0);
+    ENEMIES = [];
+    hurtYou(50, "bolt");
+    const ap0 = S.ap;
+    sim(8);
+    const charged = S.ap > ap0 + 30;
+    S.hp = 40;
+    const st0 = S.stims;
+    useStim();
+    const hp1 = S.hp;
+    sim(2);
+    const e = { x: P.x + 3, y: P.y, dead: true };
+    ENEMIES = [e];
+    const loot0 = LOOT.length;
+    for (let i = 0; i < 40; i++) emit("kill", { who: e, how: "shot" });
+    return {
+      turned,
+      heard: far.length,
+      charged,
+      used: st0 - S.stims,
+      hp1,
+      hp2: Math.round(S.hp),
+      drops: LOOT.filter(l => l.stim).length,
+    };
+  });
+  check(
+    "an unsilenced shot turns everyone in earshot; armour charges back; a stim heals over time; guards drop stims",
+    hl.turned === hl.heard && hl.heard > 3 && hl.charged && hl.used === 1 && hl.hp1 < 45 && hl.hp2 >= 79 && hl.drops > 3,
+    hl,
   );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {

@@ -42,6 +42,7 @@ function newState() {
     hp: 100,
     maxHp: 100,
     decoys: 3,
+    stims: 2,
     cr: 40,
     armor: START_ARMOR,
     ap: ARMORS[START_ARMOR].ap,

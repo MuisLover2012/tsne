@@ -345,6 +345,7 @@ function healTick(dt) {
   const lo = S.hp <= Math.max(1, Math.floor(S.maxHp / 3));
   document.body.classList.toggle("lowhp", lo);
   if (lo && TIME % 1.1 < dt) sfx("heart", 0.8);
+  emit("tick", { dt });
 }
 // walk over dropped cells to pick them up
 function lootTick() {
@@ -352,8 +353,13 @@ function lootTick() {
     const l = LOOT[i];
     if (Math.hypot(l.x - P.x, l.y - P.y) < 0.45) {
       LOOT.splice(i, 1);
-      S.res += l.n;
       sfx("tink");
+      if (l.stim) {
+        S.stims++;
+        toast("+1 stim (F to use)", 1.2);
+        continue;
+      }
+      S.res += l.n;
       toast("+" + l.n + " pistol cells", 1.2);
     }
   }
@@ -490,7 +496,7 @@ function shootRound(cone) {
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
   S.mag--;
-  stealthNoise(P.x, P.y, (S.supp ? 2.2 : 13) * stat("gunNoise", 1), !!S.supp);
+  stealthNoise(P.x, P.y, (S.supp ? 2.2 : FIGHT.gun) * stat("gunNoise", 1), !!S.supp);
   rumble(90, 0.25, 0.55);
   // the pistol's fastest follow-up; other guns change it, and a spin-up gun fires up to 2.5x faster once spun
   P.cd = stat("fireCd", 0.26) * (stat("spinUp", 0) > 0 ? 1 - 0.6 * (P.spin || 0) : 1);
@@ -851,7 +857,8 @@ function drawDecals() {
 function drawWorldSprites() {
   const list = [];
   for (const b of BOLTS) list.push({ spr: BOLT, x: b.x, y: b.y, h: 0.07, z: b.z - 0.035 });
-  for (const l of LOOT) list.push({ spr: LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
+  for (const l of LOOT)
+    list.push({ spr: l.stim ? STIMS : LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
   thrownSprites(list);
   chargeSprites(list);
   for (const it of list) {

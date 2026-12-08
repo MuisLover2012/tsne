@@ -23,8 +23,9 @@ function updHud(dt) {
   const am = armorNow().ap;
   put(
     "hud",
-    hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
-      (am ? "<br>" + hpBar(S.ap, am, false, "ARMOUR", "arm") : ""),
+    (am ? hpBar(S.ap, am, false, "ARMOUR", "arm") + "<br>" : "") +
+      hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
+      `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(F)</small></span>`,
     1,
   );
   put(
@@ -186,6 +187,7 @@ function pollPad(dt) {
   if (!PAD.b[3]) PAD.yT = null;
   if (pressed(8)) toggleView();
   if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun
+  if (pressed(13)) useStim(); // d-pad down: a stim
   if (pressed(9)) togglePause(true);
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;

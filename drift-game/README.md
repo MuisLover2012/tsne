@@ -61,12 +61,18 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   View third person · Menu pause.
 
 ## Health, armour and takedowns
-- **Health** is 100. A guard's bolt takes 17 (six drop you with no armour), a pulse charge 50 close or 17 further off.
-  Out of a fight you heal back to half, 5 at a time.
-- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a second, blue bar. While it has points it takes its share of each
-  hit and health takes the rest; it never heals on its own. Scrap wrap 30 points / 35 %, Weave vest (you start in it)
-  60 / 50 % and a little slower sprinting, Bulwark plate 120 / 70 % and about 10 % slower. Mother Quay's stall sells
-  each piece and patches the one you wear (1 cr for every 3 points). It hooks in through the `youhurt` event.
+- **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
+  further off. Out of a fight you heal back to half, 5 at a time.
+- **Stims** (`js/14b-heal.js`): F or d-pad down uses one; it heals 40 over 1.5 s. You start with 2 (`stat("stims")`),
+  a guard you drop leaves one 35 % of the time (a red and green pickup), and the stall sells them. The HUD shows how
+  many you carry.
+- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a blue bar above health: a layer that takes its share of each
+  hit, with health taking the rest. A few seconds without a hit and it charges back up. Scrap wrap 30 points / 80 %,
+  back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
+  Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
+  wear. It hooks in through the `youhurt` and `tick` events.
+- **An unsilenced shot** carries 18 cells: everyone who hears it spins round to look (and is nearly sure), and those
+  who can see you open fire. Running is heard within 7 cells (3 through walls), and they turn toward the footsteps.
 - **Takedowns** need the punch button held for 0.6 s close behind someone unaware; a tap does nothing there, and E or A
   only ever talks. A takedown deals `stat("takedown", 150)`: enough for a trooper or a citizen, but a heavy (230) lives
   through it badly hurt and fights back. A strength stat will add to it later.
@@ -325,7 +331,8 @@ you, more so if they were close.
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
-| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, the stall's armour and patching |
+| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, charging back up, the stall's armour and patching |
+| 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |

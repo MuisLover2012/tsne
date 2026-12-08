@@ -574,3 +574,5 @@ h2 {
 #armoury .card small { opacity: 0.8; }
 #armoury .card i { font-style: normal; font-size: 12px; color: #a7f070; margin-top: 3px; }
 #weapons .bld.arm { border-color: #ffcd75; }
+#hud .stims { font-size: 11px; color: #a7f070; letter-spacing: 1px; }
+#hud .stims small { opacity: 0.6; }

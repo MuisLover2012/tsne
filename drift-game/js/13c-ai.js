@@ -5,7 +5,7 @@
 // → chase (run to where you were last seen) → hunt (search round there). Guards walk paths found on a fine grid,
 // keep apart from each other, turn at a set rate and get round each other and corners instead of sticking.
 const NAVR = 2; // nav cells per map cell
-const BOLT_DMG = 17; // a guard's bolt: six of them drop you with no armour
+const BOLT_DMG = 14; // a guard's bolt: about seven of them drop you with no armour
 // speeds in cells per second, turn rates in radians per second
 const AI = {
   walk: 0.95,

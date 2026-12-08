@@ -104,8 +104,9 @@ function senseTick(e, d, dt, CH) {
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
-  if (loud && d < 4.8 && (d < 2.4 || los(e.x, e.y, P.x, P.y))) {
-    gain = Math.max(gain, 0.7);
+  if (loud && d < 7 && (d < 3 || los(e.x, e.y, P.x, P.y))) {
+    gain = Math.max(gain, 0.9);
+    turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
     if (!e.inv && e.sus > 0.15) {
       e.inv = [P.x, P.y];
       e.invT = 3;
@@ -166,7 +167,11 @@ function stealthNoise(x, y, r, quiet) {
       spotted(e);
       continue;
     }
-    e.sus = Math.max(e.sus || 0, d < r * 0.55 ? 0.9 : 0.6);
+    e.sus = Math.max(e.sus || 0, quiet ? (d < r * 0.55 ? 0.9 : 0.6) : 0.92);
+    if (!quiet) {
+      e.fa = e.look = Math.atan2(y - e.y, x - e.x); // a gunshot: everyone who hears it spins round to look
+      e.wary = true;
+    }
     e.inv = [x, y];
     e.invT = 4;
     e.path = null;

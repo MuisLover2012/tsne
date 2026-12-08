@@ -1,6 +1,7 @@
 // ===== sprites =====
 const BOLT = { w: 3, h: 3, d: new Uint8Array([255, 19, 255, 19, 20, 19, 255, 19, 255]) },
-  LOOTS = { w: 4, h: 2, d: new Uint8Array([20, 27, 27, 20, 20, 27, 27, 20]) };
+  LOOTS = { w: 4, h: 2, d: new Uint8Array([20, 27, 27, 20, 20, 27, 27, 20]) },
+  STIMS = { w: 2, h: 3, d: new Uint8Array([22, 22, 18, 18, 22, 22]) }; // a dropped stim: red and green
 
 // ===== voxels =====
 // greedy meshing: merge neighbouring same-coloured faces into rectangles

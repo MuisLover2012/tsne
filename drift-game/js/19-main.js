@@ -35,6 +35,7 @@ addEventListener("keydown", e => {
   }
   if (e.code === "KeyH") toggleGun();
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
+  if (e.code === "KeyF" && !e.repeat) useStim();
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
   if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
