@@ -61,7 +61,11 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
 
 ## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
-- **Light:** the stealth meter shows how lit you are (IN LIGHT, DIM, IN SHADOW). Guards see you further in light.
+- **Light:** darkness hides you. Your visibility runs from 0.25 in deep shadow to 1 in full light (`P.vis`, from the
+  light map where your head is). An unaware guard's sight range is multiplied by it (in deep shadow, standing, about
+  2.5 cells instead of 7.5) and its meter fills more slowly. Guards fighting you lose you sooner in the dark (but never
+  within about 3 cells), and their shots spread wider. Firing lights you up for a moment (0.5 s, 0.25 s suppressed).
+  The stealth meter shows it: IN LIGHT, DIM, IN SHADOW or MUZZLE FLASH, with a bar.
 - **Shoot out lamps:** a shot into a ceiling lamp breaks it; that pool of light goes dark (the light map is re-baked)
   and guards near it come to look. The console brings the lamps back.
 - **Noise-maker** (G, LB): a canister you throw; it arcs, bounces off walls and cover and clatters when it lands.

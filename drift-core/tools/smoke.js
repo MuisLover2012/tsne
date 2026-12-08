@@ -254,10 +254,10 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     const e = ENEMIES[0];
     e.pat = null;
-    e.x = e.hx = 21.5;
-    e.y = e.hy = 6;
+    e.x = e.hx = 20.5;
+    e.y = e.hy = 5.5;
     e.fa = e.fa0 = Math.PI;
-    place(16.5, 6, 0); // in front of it, standing, in the open
+    place(15.5, 5.5, 0); // five cells in front of it, standing, under a lamp
     let firstSus = -1,
       stare = false;
     sim(4, t => {
@@ -270,6 +270,25 @@ const SHOTS = process.argv.includes("--shots");
   check("the meter fills when a guard sees you", sp.firstSus >= 0 && sp.firstSus < 0.5, sp);
   check("it stops to stare before it's sure", sp.stare);
   check("a full meter means spotted, and it calls it in", sp.aggro && sp.call > 0);
+  const dk = await ev(() => {
+    // the same five cells, standing, but in a dark patch: it doesn't make you out
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 25.5;
+    e.y = e.hy = 8.5;
+    e.fa = e.fa0 = Math.PI;
+    place(20.5, 8.5, 0);
+    sim(3);
+    const dark = { sus: +e.sus.toFixed(2), vis: +P.vis.toFixed(2) };
+    // fire once from there: the muzzle flash gives you away for a moment
+    P.cd = 0;
+    shootWalk();
+    sim(1 / 60);
+    return { ...dark, flashVis: +P.vis.toFixed(2) };
+  });
+  check("darkness hides you at a range where light gives you away", dk.sus < 0.05 && dk.vis < 0.4, dk);
+  check("your muzzle flash lights you up", dk.flashVis > 0.7);
   const hid = await ev(() => {
     resetRoom(0);
     const e = ENEMIES[0];

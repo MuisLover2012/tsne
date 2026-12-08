@@ -44,15 +44,18 @@ function fightNoise(x, y) {
 // the detection meter of one unaware guard: it fills while the guard sees you in its view cone (faster up close,
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
-  const lit = P.lit,
+  // darkness hides you: in deep shadow a guard sees you at about a third of the range, and makes you out more slowly
+  const vis = P.vis,
     st = stealthStat(),
-    rng = (P.cr > 0.5 ? 4.2 : 7.5) * (0.55 + 0.45 * lit) * (1.12 - st * 0.035);
+    rng = (P.cr > 0.5 ? 4.2 : 7.5) * vis * (1.12 - st * 0.035);
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
   const lean = Math.abs(P.leanOff) > 0.1 ? 0.75 : 1;
   const see = d < rng * lean && Math.abs(da) < 1.0 && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
-  let gain = see ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) : 0;
+  let gain = see
+    ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis)
+    : 0;
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
@@ -343,10 +346,10 @@ function stealthHud() {
     "%;background:" +
     c +
     '"></b></i><small>' +
-    (P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
+    (P.flashT > 0 ? "MUZZLE FLASH" : P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
     ' <span class="lit">' +
-    "▮".repeat(1 + Math.round(P.lit * 4)) +
-    "▯".repeat(4 - Math.round(P.lit * 4)) +
+    "▮".repeat(1 + Math.round(Math.min(1, P.vis) * 4)) +
+    "▯".repeat(4 - Math.round(Math.min(1, P.vis) * 4)) +
     "</span></small>";
 }
 // bodies: E by a downed guard grabs it by the collar and drags it behind you (slowly, gun lowered); E again lets go.

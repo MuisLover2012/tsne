@@ -60,6 +60,8 @@ function goWalk(x, y, a) {
     drag: null,
     down: 0,
     lit: 0.5,
+    vis: 0.6,
+    flashT: 0,
     sp: 0.004,
     ck: false,
   };
@@ -289,6 +291,7 @@ function shootWalk() {
   rumble(90, 0.25, 0.55);
   P.cd = 0.2;
   P.fire = 0.05;
+  P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
   P.rec = 1;
   P.shake = Math.max(P.shake, 0.07);
   const kick = (3.2 + Math.random() * 1.2) * (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr);

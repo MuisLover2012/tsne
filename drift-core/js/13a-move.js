@@ -284,6 +284,9 @@ function leanTick(dt) {
   P.ey = P.y + ry * off;
   // how lit you are where your head is (0 dark .. 1 bright): guards see you further in light
   P.lit = clamp(lmAt(P.ex, P.ey) * 1.5 + 0.3, 0, 1);
+  // how visible that makes you (0.25 in deep shadow .. 1 in full light); your own muzzle flash lights you up for a moment
+  P.flashT = Math.max(0, (P.flashT || 0) - dt);
+  P.vis = Math.max(0.25 + 0.75 * P.lit ** 1.3, P.flashT > 0 ? 0.6 + P.flashT : 0);
 }
 // is there room for your body here (no wall, door, prop or guard)
 function spotFree(x, y, r) {

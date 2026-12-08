@@ -263,7 +263,8 @@ function brake(e, dt) {
 }
 // what this guard can see of you while it knows you're about: a wide cone, all round up close
 function aiSees(e, d, CH) {
-  if (d > AI.sight) return false;
+  // in the dark they lose you sooner (but not up close, and not right after you fire)
+  if (d > Math.max(AI.near * 1.5, AI.sight * (0.35 + 0.65 * Math.min(1, P.vis)))) return false;
   const da = Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x)));
   if (da > 1.4 && d > AI.near) return false;
   return los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
@@ -552,7 +553,13 @@ function fireBolt(e, d, CH) {
       { x: gx + c * 0.04, y: gy + sn * 0.04, z: 0.53, vx: 0, vy: 0, vz: 0, g: 0, life: 0.04, c: 4, sz: 4 },
     );
   }
-  const sp = (Math.random() - 0.5) * (0.06 + d * 0.012 + Math.min(0.18, P.spd * 0.05) + (P.dodgeT > 0 || P.slide > 0 ? 0.15 : 0)),
+  const sp =
+      (Math.random() - 0.5) *
+      (0.06 +
+        d * 0.012 +
+        Math.min(0.18, P.spd * 0.05) +
+        (P.dodgeT > 0 || P.slide > 0 ? 0.15 : 0) +
+        (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(P.ey - e.y, P.ex - e.x) + sp, // at your eye: when you lean out, that's all they can hit
     v = 9,
     tz = CH - 0.15,
