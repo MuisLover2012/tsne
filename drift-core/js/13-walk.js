@@ -93,7 +93,7 @@ function goHostile(msg, at = [P.x, P.y]) {
     }
     e.t = 2 + Math.random() * 2;
     e.t2 = 0;
-    e.cd = Math.max(e.cd, 0.8 + Math.random() * 1.2);
+    e.cd = Math.max(e.cd, 0.4 + Math.random() * 0.6);
   }
   ALERT = { x: at[0], y: at[1], vx: 0, vy: 0, t: TIME };
   toast(msg || "Alarm! They all know you're here.", 2);
@@ -118,7 +118,7 @@ function drawEnemy(e) {
   }
   const war = HOSTILE || e.aggro,
     aim = war && e.st === "fight" && e.lost < 1,
-    cr = (war && (e.st === "cover" || e.under > 0) && !e.mv) || e.task === "rest"; // crouched in cover, or sitting down to rest
+    cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
   e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
   const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk);
@@ -327,7 +327,7 @@ function shootWalk() {
   S.mag--;
   stealthNoise(P.x, P.y, S.supp ? 2.2 : 13, !!S.supp);
   rumble(90, 0.25, 0.55);
-  P.cd = 0.2;
+  P.cd = 0.26; // the pistol's fastest follow-up
   P.fire = 0.05;
   P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
   P.rec = 1;
@@ -399,7 +399,7 @@ function shootWalk() {
   nearMiss(CX, CY, ix, iy, who);
   if (kind === "enemy") {
     const e = who,
-      head = iz > (e.crouch ? 0.44 : 0.62);
+      head = iz > (e.crouch ? 0.48 : 0.66); // the helmet, above your own eye line: aim up a touch for the head;
     e.fl = 0.25;
     e.fdx = dx * (head ? 1 : 0.6);
     e.fdy = dy * (head ? 1 : 0.6);
@@ -411,7 +411,11 @@ function shootWalk() {
       toast("Sneak shot ×" + SHOT.sneak + (e.hp > 0 ? " · " + (e.heavy ? "armour held" : "still up") : ""), 1.2);
     }
     e.flash = 0.08;
-    e.stag = head ? 0.4 : 0.22;
+    // a hit staggers, but a guard can't be stun-locked: after one stagger it shrugs off the next for a moment
+    if (!(e.stagImm > TIME)) {
+      e.stag = head ? 0.35 : 0.12;
+      e.stagImm = TIME + 0.8;
+    }
     e.kvx = dx * (head ? 1.8 : 1.1);
     e.kvy = dy * (head ? 1.8 : 1.1);
     burst(ix - dx * 0.05, iy - dy * 0.05, iz, head ? 10 : 6, [2, 3, 12]);

@@ -137,15 +137,26 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   view follows a guard you're tracking as it moves across it, and aiming in snaps halfway onto one close to the
   crosshair. Mouse aim is never touched.
 
-## Fair fights (`js/13h-tactics.js`, numbers in `TAC`)
+## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
+Fair means you can always read what's coming; it doesn't mean easy. Charge three guards without a plan and you'll
+usually die (`tools/rush.js` checks this: a bot with decent aim that sets off the alarm and charges the hall dies in
+about 8 of 12 runs, and the survivors end on their last point or two of health).
 - **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
-  0.45 s before it fires.
-- **Aim settles over time:** a guard's first rounds are aimed true only a quarter of the time; the rest are near misses
-  you hear go by. Over 2.5 s of clear view its aim settles fully. Guards off your screen fire 80% less often and
-  aim half as well, so you're rarely hit from where you can't see.
+  0.28 s before it fires. Enough to duck if you're watching, not enough to stroll away.
+- **Aim settles fast:** 60% of a guard's first rounds are on target, the rest near misses you hear go by; after 1 s of
+  clear view every round is aimed true. Settled guards lead you: they fire where you'll be when the bolt arrives, so
+  running straight at them or straight across them doesn't save you; changing direction, dodging, sliding and
+  jumping do. Bolts are fast (14 cells/s) and come in bursts of 3–4, 0.6–1.1 s apart, three guards firing at once.
+- **Off-screen guards** wait 30% longer between bursts and aim 25% worse: you're rarely blindsided, but a guard behind
+  you is still dangerous.
+- **They shoot from cover:** a guard behind a crate pops up to fire over it, then sinks back. Low cover still protects
+  you when you crouch behind it.
+- **You can't stun-lock them:** a hit staggers a guard, but it shrugs off the next stagger for 0.8 s; rounds passing
+  close make it duck, but it can't be pinned down again for 2 s.
+- **Your gun:** 0.26 s between shots. Headshots need the helmet (aim a touch above your own eye line).
 - **Roles** (two or more guards fighting you): the nearest (or a heavy) pushes in close (about 2.6 cells, no resting
-  in cover, quick to chase), the next flanks wide, the rest suppress from about 6.5 cells (firing more often but less
-  accurately, and still firing at where you just ducked out of sight). Each calls its job: "Pushing in!",
+  in cover, quick to chase), the next flanks wide, the rest suppress from about 6.5 cells (firing more often, a little
+  less accurately, and still firing at where you just ducked out of sight). Each calls its job: "Pushing in!",
   "Flanking left!", "Covering fire!".
 - **Reactions:** your rounds passing within 0.8 cells make an aware guard duck, hold fire and often break for cover
   ("Taking fire!"); an unaware one jumps and comes looking. After three bursts a guard reloads for 1.8 s
@@ -185,4 +196,5 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, torches, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
+- `node drift-core/tools/rush.js` (about 30 s): the difficulty check above. Run it after changing `TAC`, `AI` or `SHOT`.
 - `cd drift-core && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

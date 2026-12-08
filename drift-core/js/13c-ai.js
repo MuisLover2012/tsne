@@ -18,7 +18,7 @@ const AI = {
   sight: 13,
   near: 2.2,
   keep: 4.2,
-  shooters: 2,
+  shooters: 3, // how many may be firing (or about to) at once
 };
 let NAV = null,
   NW = 0,
@@ -197,7 +197,8 @@ function steer(e, tx, ty, sp, dt, face = true) {
   }
   e.repath = (e.repath || 0) - dt;
   if (!e.path || Math.hypot(tx - e.ptx, ty - e.pty) > 0.5 || e.repath <= 0) {
-    e.path = navPath(e.x, e.y, tx, ty) || [[tx, ty]];
+    const np = navPath(e.x, e.y, tx, ty);
+    e.path = np && np.length ? np : [[tx, ty]]; // no path (or an empty one): head straight for it
     e.ptx = tx;
     e.pty = ty;
     e.wp = 0;
@@ -516,18 +517,20 @@ function fightTick(e, d, see, dt, CH) {
   }
   if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
   // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
-  if (see && !e.saw) e.cd = Math.max(e.cd, 0.5 + Math.random() * 0.45);
+  // a moment to react when it (re)gains sight of you: longer the first time, short once it's in a fight
+  if (see && !e.saw) e.cd = Math.max(e.cd, HOSTILE ? 0.2 + Math.random() * 0.25 : 0.5 + Math.random() * 0.45);
   e.saw = see;
   // shooting (13h-tactics): at you while it can see you, or, suppressing, at where you just were. A warning flare
   // before each burst, only two shooting at once, a pause after each burst, a reload after a few
   const supp = !see && e.role === "suppress" && e.lost < 2.5 && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
-  if (e.st !== "fight" || !(see || supp)) return;
+  e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
+  // it shoots from a fighting spot, or from cover when it can see you
+  if (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp)) return;
   const tx = see ? P.ex : e.lk[0],
     ty = see ? P.ey : e.lk[1],
     ta = Math.atan2(ty - e.y, tx - e.x);
   if (supp) turnTo(e, ta, AI.turnFight, dt);
   if (Math.abs(angDiff(e.fa, ta)) > 0.3) return;
-  e.cd -= dt;
   if (e.reload > 0 || e.under > 0 || e.cd > 0) return;
   if (e.burst <= 0) {
     if (!(e.tell > 0)) {
@@ -538,11 +541,11 @@ function fightTick(e, d, see, dt, CH) {
     }
     if ((e.tell -= dt) > 0) return;
     e.tell = 0;
-    e.burst = 2 + (Math.random() < 0.4 ? 1 : 0);
+    e.burst = 3 + (Math.random() < 0.4 ? 1 : 0);
   }
   fireBolt(e, Math.hypot(tx - e.x, ty - e.y), CH, tx, ty);
   if (!HOSTILE) fightNoise(e.x, e.y);
-  if (--e.burst > 0) e.cd = 0.2;
+  if (--e.burst > 0) e.cd = 0.15;
   else afterBurst(e);
 }
 // where to look for you: where you were last seen, plus a second of where you were heading (if that's open floor)
@@ -556,27 +559,34 @@ function predictSpot(e) {
 // a guard's bolt: leaves the gun with a flash, spread wider the faster you move (and while you dodge or slide)
 function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
   e.rk = 0.12;
+  // leading: once its aim has settled a guard fires where you'll be when the bolt arrives, so running straight at it
+  // (or straight across it) doesn't save you; changing direction does
+  if (tx === P.ex && ty === P.ey) {
+    const lead = 0.85 * clamp((e.aimT || 0) / TAC.settle, 0, 1) * (d / 14);
+    tx += P.vx * lead;
+    ty += P.vy * lead;
+  }
   {
     const c = Math.cos(e.fa),
       sn = Math.sin(e.fa),
       gx = e.x + c * 0.27 - sn * 0.03,
       gy = e.y + sn * 0.27 + c * 0.03;
     WPARTS.push(
-      { x: gx, y: gy, z: 0.53, vx: 0, vy: 0, vz: 0, g: 0, life: 0.06, c: 12, sz: 3 },
-      { x: gx + c * 0.04, y: gy + sn * 0.04, z: 0.53, vx: 0, vy: 0, vz: 0, g: 0, life: 0.04, c: 4, sz: 4 },
+      { x: gx, y: gy, z: 0.6, vx: 0, vy: 0, vz: 0, g: 0, life: 0.06, c: 12, sz: 3 },
+      { x: gx + c * 0.04, y: gy + sn * 0.04, z: 0.6, vx: 0, vy: 0, vz: 0, g: 0, life: 0.04, c: 4, sz: 4 },
     );
   }
   const sp =
       (Math.random() - 0.5) *
-      (0.06 +
-        d * 0.012 +
-        Math.min(0.18, P.spd * 0.05) +
+      (0.025 +
+        d * 0.005 +
+        Math.min(0.07, P.spd * 0.02) + // running helps a little, not a lot
         (P.dodgeT > 0 || P.slide > 0 || P.jz > 0 ? 0.15 : 0) +
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(ty - e.y, tx - e.x) + sp + missAngle(e, d), // at your eye: when you lean out, that's all they can hit
-    v = 9,
-    tz = CH - 0.15,
-    z0 = 0.55;
+    v = 14, // fast enough that you can't sidestep a bolt you see coming
+    tz = CH - 0.1, // your chest
+    z0 = 0.62; // from the shoulder: a guard stands up out of cover to fire over it
   BOLTS.push({
     x: e.x + Math.cos(an) * 0.25,
     y: e.y + Math.sin(an) * 0.25,

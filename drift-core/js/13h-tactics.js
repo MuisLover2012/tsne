@@ -8,10 +8,10 @@
 // spot too long while the alarm is up and they flush you out: one rushes your position while the others cover it.
 // They call it all out: "Flanking left!", "Reloading!", "Taking fire!", "Behind the crates!".
 const TAC = {
-  tell: 0.45, // seconds of warning before a burst
-  settle: 2.5, // seconds of clear view for a guard's aim to settle fully
+  tell: 0.28, // seconds of warning before a burst: enough to duck if you're watching, not enough to stroll away
+  settle: 1, // seconds of clear view for a guard's aim to settle fully
   offscreen: 0.65, // radians off the middle of your view that count as off-screen
-  offCd: 1.8, // how much longer an off-screen guard waits between bursts
+  offCd: 1.3, // how much longer an off-screen guard waits between bursts
   roleT: 1.5, // seconds between role assignments
   campT: 7, // seconds in one spot (within campR cells) before they flush you out
   campR: 1.5,
@@ -26,9 +26,9 @@ function onScreen(e) {
 }
 // the chance a guard's round is aimed true: low at first, settling with time in clear view; worse off-screen or suppressing
 function aimAcc(e) {
-  let a = 0.25 + 0.75 * clamp((e.aimT || 0) / TAC.settle, 0, 1);
-  if (!onScreen(e)) a *= 0.5;
-  if (e.role === "suppress") a *= 0.7;
+  let a = 0.6 + 0.4 * clamp((e.aimT || 0) / TAC.settle, 0, 1);
+  if (!onScreen(e)) a *= 0.75;
+  if (e.role === "suppress") a *= 0.85;
   return a;
 }
 // the extra angle on a round: none if aimed true, otherwise a near miss to one side (0.35–0.65 cells off at your range)
@@ -45,7 +45,7 @@ function tellCue(e) {
 // after a burst: count toward a reload, and set the pause before the next (longer off-screen, shorter suppressing)
 function afterBurst(e) {
   e.bursts = (e.bursts || 0) + 1;
-  e.cd = (1.5 + Math.random() * 1.1) * (onScreen(e) ? 1 : TAC.offCd) * (e.role === "suppress" ? 0.6 : 1);
+  e.cd = (0.6 + Math.random() * 0.5) * (onScreen(e) ? 1 : TAC.offCd) * (e.role === "suppress" ? 0.6 : 1);
   if (e.bursts >= TAC.magBursts) {
     e.bursts = 0;
     e.reload = TAC.reload;
@@ -86,8 +86,10 @@ function nearMiss(ax, ay, bx, by, hit) {
     const t = clamp(((e.x - ax) * dx + (e.y - ay) * dy) / L2, 0, 1);
     if (t <= 0 || Math.hypot(ax + dx * t - e.x, ay + dy * t - e.y) > 0.8) continue;
     if (HOSTILE || e.aggro) {
+      if (e.underImm > TIME) continue; // can't be pinned down again straight away
+      e.underImm = TIME + 2;
       e.under = TAC.duck;
-      e.cd = Math.max(e.cd, 0.6);
+      e.cd = Math.max(e.cd, 0.35);
       bark(e, "Taking fire!");
       if (e.st === "fight" && Math.random() < 0.6) takeCover(e);
     } else {

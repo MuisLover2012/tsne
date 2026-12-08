@@ -712,7 +712,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check("a warning flare comes before the first burst", tl.told && tl.firstShot > 0.8, tl);
-  check("aim starts off and settles; off-screen guards aim worse", tl.fresh < 0.35 && tl.settled > 0.95 && tl.offscreen < 0.6);
+  check("aim starts off and settles; off-screen guards aim worse", tl.fresh <= 0.6 && tl.settled > 0.95 && tl.offscreen <= 0.75);
   const ro = await ev(() => {
     resetRoom(2);
     place(14.5, 13, -0.6);
@@ -787,7 +787,7 @@ const SHOTS = process.argv.includes("--shots");
   check("the console's three-guard setup", gr.n === 3, gr);
   check("guards keep apart", gr.minGap > 0.35);
   check("guards don't get stuck or inside things", gr.maxStuck < 1.2 && gr.inside === 0);
-  check("only two shoot at once", gr.shooting <= 2);
+  check("at most three fire at once", gr.shooting <= 3);
   await shot("group");
   check(
     "console cycles the setups",

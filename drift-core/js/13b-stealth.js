@@ -17,7 +17,7 @@ function spotted(e) {
   e.st = "fight";
   e.t = 2 + Math.random() * 2;
   e.t2 = 0;
-  e.cd = 0.9 + Math.random() * 0.6;
+  e.cd = 0.6 + Math.random() * 0.5;
   e.saw = true;
   sfx("alert");
   e.lk = [P.x, P.y];
