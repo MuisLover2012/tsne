@@ -1655,10 +1655,13 @@ const SHOTS = process.argv.includes("--shots");
   const smx = await ev(() => P.x);
   await pg.keyboard.press("KeyE"); // next tab
   const smTab = await ev(() => SUIT_TAB);
-  await pg.keyboard.press("Escape");
+  await pg.keyboard.press("Escape"); // back to the wheel
+  const smHub = await ev(() => MENUO && SUIT_TAB === -1);
+  await pg.keyboard.press("Escape"); // out
   check(
-    "suit menu: opens, freezes play, five tabs draw, skills change stats, Esc closes",
+    "suit menu: opens on the wheel, freezes play, five tabs draw, skills change stats, Esc goes back then closes",
     sm.open &&
+      smHub &&
       smx === sm.x &&
       sm.tabs.every(Boolean) &&
       sm.tabs.length === 5 &&

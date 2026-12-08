@@ -1,6 +1,8 @@
 // ===== the suit menu: Character, Equipment, Skills, Map and Log, as tabs (a plain layout, to be styled later) =====
-// I opens it (K, M and L open Skills, Map and Log straight away; the same key again closes it). Q / E or LB / RB change
-// tab, 1 to 5 jump to one; arrows or WASD (d-pad or left stick) move, Enter or Space (A) picks, Esc (B) closes, the
+// I opens it on a wheel: Skills up, Character right, Map down, Equipment left, the Log in the middle; push a
+// direction to open that screen, Esc (B) goes back to the wheel. K, M and L open Skills, Map and Log straight away.
+// In a screen: Q / E or LB / RB change
+// tab, 1 to 5 jump to one; arrows or WASD (d-pad or left stick) move, Enter or Space (A) picks, the
 // right stick scrolls. On a pad, hold View to open it; the pause menu has a button too. The game stands still meanwhile.
 // Each tab is an entry in SUIT_TABS: a name and a draw() that gives its HTML. Most tabs are a list on the left and the
 // picked entry's details on the right. Everything you can pick is a <button> with a data-k, so the pad, the keys and the
@@ -8,9 +10,29 @@
 // the deck's layout); placeholders where it doesn't yet (head, arms and legs slots, where skill points come from, story
 // quests). Those are tables, so filling them in is data, not code. Look: plain classes in css/style.css (".suit").
 let MENUO = false,
-  SUIT_TAB = 0;
+  SUIT_TAB = -1; // -1: the wheel in the middle
 const SUIT_SEL = {}; // the picked entry on each tab
-const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the tab you had open last
+const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
+// the wheel: which tab sits at each point of it, and the line under its name
+const HUB = [
+  { at: "up", tab: 2, sub: () => skillPtsFree() + " points free" },
+  { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
+  { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
+  { at: "left", tab: 1, sub: () => weaponNow().v.n },
+  { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
+];
+// the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
+function hubHtml() {
+  const bar = (l, v, max, c) =>
+    `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
+  return (
+    `<div class="sHub"><div class="hWheel"><div class="hRing"></div>` +
+    HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
+    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
+    `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
+    `<p class="sHint">${padOn() ? "d-pad or stick picks a screen · A opens the log · B closes" : "arrows pick a screen · Enter opens the log · Esc closes"}</p></div>`
+  );
+}
 
 // ---- skills: three small trees as data. Each skill costs points, may need the one before it, and adds stat modifiers
 // (05b) while you have it. Points are a placeholder (a fixed few) until levelling up decides where they come from.
@@ -442,20 +464,26 @@ function renderSuit() {
     T = SUIT_TABS[SUIT_TAB],
     f = el.querySelector(".padfocus"),
     fk = f && f.dataset.k;
+  el.classList.toggle("hub", !T);
+  if (!T) {
+    el.innerHTML = hubHtml();
+    return el.querySelector(".hArm.mid").classList.add("padfocus"); // from the centre, any direction picks a screen
+  }
   el.innerHTML =
     `<div class="panel suit"><nav class="sTabs">` +
+    sBtn("hub", "‹ Back", "sTab sBack") +
     SUIT_TABS.map((t, i) => sBtn("tab:" + i, t.n, "sTab" + (i === SUIT_TAB ? " on" : ""))).join("") +
     `</nav><div class="sBody">${T.draw()}</div>` +
-    `<p class="sHint">${padOn() ? "LB / RB tab · d-pad move · A pick · B close · right stick scrolls" : "Q / E tab · arrows move · Enter pick · Esc close · or use the mouse"}</p></div>`;
+    `<p class="sHint">${padOn() ? "LB / RB tab · d-pad move · A pick · B back · right stick scrolls" : "Q / E tab · arrows move · Enter pick · Esc back · or use the mouse"}</p></div>`;
   if (T.after) T.after();
   const back =
     (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) || el.querySelector(".sItem.on") || el.querySelector("button");
   if (back) back.classList.add("padfocus");
 }
-// open the menu (on a tab; -1 keeps the last one); the same key on the tab you're on closes it
+// open the menu on a tab, or on the wheel (-1); the same key on the screen you're on closes it
 function openSuit(tab = -1) {
-  if (MENUO && (tab < 0 || tab === SUIT_TAB)) return closeSuit();
-  if (tab >= 0) SUIT_TAB = tab;
+  if (MENUO && tab === SUIT_TAB) return closeSuit();
+  SUIT_TAB = tab;
   MENUO = true;
   freeMouse();
   for (const k in keys) keys[k] = false;
@@ -469,6 +497,13 @@ function closeSuit() {
   MENUO = false;
   $("menu").style.display = "none";
   if (!padOn()) $("clickplay").style.display = ""; // click to take the mouse again
+  snd("blip");
+}
+// back: from a screen to the wheel, from the wheel out of the menu
+function suitBack() {
+  if (SUIT_TAB < 0) return closeSuit();
+  SUIT_TAB = -1;
+  renderSuit();
   snd("blip");
 }
 // the next or previous tab
@@ -495,7 +530,8 @@ function suitKey(e) {
       ArrowDown: [0, 1],
       KeyS: [0, 1],
     }[c];
-  if (c === "Escape" || c === "Backspace" || (SUIT_KEYS[c] != null && !e.repeat)) openSuit(SUIT_KEYS[c] ?? -1);
+  if (c === "Escape" || c === "Backspace") suitBack();
+  else if (SUIT_KEYS[c] != null && !e.repeat) openSuit(SUIT_KEYS[c]);
   else if (c === "KeyQ" || c === "KeyE") suitTab(c === "KeyE" ? 1 : -1);
   else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
@@ -512,16 +548,18 @@ $("menu").onclick = e => {
   if (!b) return;
   const k = b.dataset.k,
     T = SUIT_TABS[SUIT_TAB];
-  if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
+  if (k === "hub") SUIT_TAB = -1;
+  else if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
   else if (k.startsWith("i:")) SUIT_SEL[SUIT_TAB] = k.slice(2);
   else if (T[k]) T[k]();
   document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
   b.classList.add("padfocus");
   renderSuit();
 };
-// moving the focus onto an entry picks it, so its details follow the pad or the arrow keys
+// moving the focus onto an entry picks it, so its details follow the pad or the arrow keys; on the wheel, pushing a direction opens the screen that way
 $("menu").onfocusmove = b => {
-  if (b.dataset.k.startsWith("i:")) {
+  if (SUIT_TAB < 0 && b.dataset.k.startsWith("tab:")) showTab(+b.dataset.k.slice(4));
+  else if (b.dataset.k.startsWith("i:")) {
     SUIT_SEL[SUIT_TAB] = b.dataset.k.slice(2);
     renderSuit();
   }

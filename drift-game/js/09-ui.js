@@ -175,7 +175,7 @@ function padMenu(el, mx, ly, dt) {
   else if (pressed(1) || pressed(9) || (el.id === "menu" && pressed(8))) {
     if (el.id === "armoury") el.style.display = "none";
     else if (el.id === "pause") togglePause(false);
-    else if (el.id === "menu") closeSuit();
+    else if (el.id === "menu") pressed(1) ? suitBack() : closeSuit();
     else if (pressed(9)) {
       el.style.display = "none"; // the start card: Menu starts play, full screen
       goFull();

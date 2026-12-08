@@ -670,3 +670,43 @@ h2 {
 .suit .btn:hover { background: #ff9467; }
 .suit .btn:not(.alt) { background: none; color: var(--sDim); border-color: var(--sLine); }
 .suit .padfocus { outline: 1px solid #ff7a45aa !important; outline-offset: 2px; }
+/* the wheel the suit menu opens on: a ring in the middle, a screen at each point, the log in the centre */
+#menu.hub ~ #toast, body:has(#menu[style*=flex]) #toast { display: none !important; }
+#menu.hub { background: radial-gradient(circle at center, #05070a99 0, #05070af0 70%); }
+.sHub { display: flex; flex-direction: column; align-items: center; gap: 28px; font-family: var(--sBody); color: var(--sInk); }
+.hWheel { position: relative; width: min(94vw, 760px); height: 440px; }
+.hRing {
+  position: absolute; left: 50%; top: 50%; width: 250px; height: 250px; transform: translate(-50%, -50%);
+  border: 1px solid var(--sLine); border-radius: 50%;
+  background:
+    linear-gradient(var(--sLine), var(--sLine)) center / 1px 100% no-repeat,
+    linear-gradient(var(--sLine), var(--sLine)) center / 100% 1px no-repeat,
+    radial-gradient(circle, #0d1116 0 58px, #ffffff1a 59px, transparent 60px);
+  outline: 1px solid #ffffff0f;
+  outline-offset: 14px;
+  box-shadow: 0 0 80px #000c inset;
+}
+.hArm {
+  position: absolute; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: 0; color: var(--sInk); cursor: pointer; padding: 8px 14px; border-radius: 8px;
+  text-shadow: 0 2px 8px #000;
+}
+.hArm span { font: 600 24px var(--sHead); letter-spacing: 0.12em; text-transform: uppercase; }
+.hArm small { font-size: 13px; color: var(--sDim); }
+.hArm:hover span, .hArm.padfocus span { color: var(--sOn); text-shadow: 0 0 18px #ff7a4588; }
+.hArm.padfocus { outline: none !important; }
+.hArm.up { left: 50%; top: 0; transform: translateX(-50%); }
+.hArm.down { left: 50%; bottom: 0; transform: translateX(-50%); }
+.hArm.left { left: 0; top: 50%; transform: translateY(-50%); }
+.hArm.right { right: 0; top: 50%; transform: translateY(-50%); }
+.hArm.mid { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 116px; height: 116px; border-radius: 50%; justify-content: center; }
+.hArm.mid span { font-size: 18px; }
+.hBars { display: flex; gap: 28px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--sLine); border-bottom: 1px solid var(--sLine); }
+.hBar { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.hBar span { color: var(--sDim); text-transform: uppercase; letter-spacing: 0.08em; font: 600 12px var(--sHead); }
+.hBar em { font-style: normal; font-variant-numeric: tabular-nums; margin-right: 8px; }
+.hBar i { display: block; width: 140px; height: 4px; background: #ffffff14; border-radius: 2px; overflow: hidden; }
+.hBar b { display: block; height: 100%; }
+.hBar b.hp { background: #e0566b; }
+.hBar b.ap { background: #7fb6d9; }
+.suit .sBack { color: var(--sDim); margin-right: 8px; }

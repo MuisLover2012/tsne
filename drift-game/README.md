@@ -65,9 +65,12 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
   play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
-  straight to a tab; the same key closes it), or hold View on a pad, or the pause menu's button. Q / E or LB / RB change
-  tab, 1 to 5 jump to one, Enter / A picks, Esc / B closes. Play stands still while it's open. A plain layout, ready to
-  style: every colour is a CSS variable on `#menu`. Five tabs:
+  straight to a tab; the same key closes it), or hold View on a pad, or the pause menu's button. It opens on a wheel
+  (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
+  credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
+  screen, Q / E or LB / RB change tab, 1 to 5 jump to one, Enter / A picks, Esc / B goes back to the wheel, and from the
+  wheel closes. Play stands still while it's open. Dark glass, clean fonts (Chakra Petch, Inter); every colour and font
+  is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
     armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
   - **Equipment**: slots for head, body, arms, legs, main gun, sidearm, gadget and stims. Body (your armour), both guns,
