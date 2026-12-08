@@ -63,7 +63,20 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   d-pad up next variant · d-pad down stim · d-pad left/right lean · View third person · Menu pause.
 - **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
-  play from the start card. Long panels scroll.
+  play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
+- **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
+  straight to a tab; the same key closes it), or hold View on a pad, or the pause menu's button. Q / E or LB / RB change
+  tab, 1 to 5 jump to one, Enter / A picks, Esc / B closes. Play stands still while it's open. A plain layout, ready to
+  style: every colour is a CSS variable on `#menu`. Five tabs:
+  - **Character**: name and portrait (placeholders until character creation), your build as background, health,
+    armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
+  - **Equipment**: slots for head, body, arms, legs, main gun, sidearm, gadget and stims. Body (your armour), both guns,
+    noise-makers and stims are real; head, arms and legs stay empty until items exist (PLAN step 1).
+  - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
+    fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
+  - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
+  - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
+    market stall. Story quests come later.
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
@@ -383,6 +396,7 @@ you, more so if they were close.
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 19-main | keyboard and mouse, the main loop, start |
 
 ## Tools

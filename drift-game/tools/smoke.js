@@ -1634,6 +1634,40 @@ const SHOTS = process.argv.includes("--shots");
   await pg.waitForTimeout(200);
   check("paused means frozen", (await ev(() => P.x)) === x0);
   await pg.keyboard.press("KeyP");
+  // the suit menu: opens on I, freezes play, every tab draws, a skill changes a stat, Esc closes
+  await pg.waitForTimeout(100);
+  await pg.keyboard.press("KeyI");
+  const sm = await ev(() => {
+    const r = { open: MENUO, x: P.x, tabs: [] };
+    for (let i = 0; i < SUIT_TABS.length; i++) {
+      SUIT_TAB = i;
+      renderSuit();
+      r.tabs.push($("menu").querySelectorAll(".sDet").length > 0);
+    }
+    const s0 = stat("spread", 1);
+    learnSkill("steady");
+    r.skill = stat("spread", 1) < s0;
+    resetSkills();
+    r.back = stat("spread", 1) === s0;
+    return r;
+  });
+  await pg.waitForTimeout(150);
+  const smx = await ev(() => P.x);
+  await pg.keyboard.press("KeyE"); // next tab
+  const smTab = await ev(() => SUIT_TAB);
+  await pg.keyboard.press("Escape");
+  check(
+    "suit menu: opens, freezes play, five tabs draw, skills change stats, Esc closes",
+    sm.open &&
+      smx === sm.x &&
+      sm.tabs.every(Boolean) &&
+      sm.tabs.length === 5 &&
+      sm.skill &&
+      sm.back &&
+      smTab === 0 &&
+      !(await ev(() => MENUO)),
+    { ...sm, smTab },
+  );
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

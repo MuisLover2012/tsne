@@ -113,29 +113,22 @@ function padKey(k, v) {
   }
 }
 const pressed = i => PAD.b[i] && !PAD.pb[i];
-// the menu on screen, if any: the armoury, the pause menu or the start card (they take the pad instead of play)
+// the menu on screen, if any: the armoury, the pause menu, the suit menu or the start card (they take the pad instead
+// of play)
 function openMenu() {
-  for (const id of ["armoury", "pause", "clickplay"]) {
+  for (const id of ["armoury", "pause", "menu", "clickplay"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
   return null;
 }
-// moving round a menu with the pad: the d-pad or left stick jumps to the nearest button that way, A presses it,
-// B backs out, the right stick scrolls, Menu starts play (on the start card) or resumes
-function padMenu(el, mx, ly, dt) {
+// move the focus round a menu one step (dx, dy: -1, 0 or 1) to the nearest button that way; the pad, the arrow keys
+// and WASD all move this way. A menu with onfocusmove hears where the focus went
+function menuMove(el, dx, dy) {
   const items = [...el.querySelectorAll("button, .card")].filter(b => b.offsetParent);
-  if (!items.length) return;
-  let cur = items.indexOf(document.querySelector(".padfocus"));
+  if (!items.length) return null;
+  let cur = items.findIndex(b => b.classList.contains("padfocus"));
   if (cur < 0) cur = 0;
-  // the stick steps once when pushed, then repeats while held
-  const sx = Math.abs(mx) > 0.6 ? Math.sign(mx) : 0,
-    sy = Math.abs(PAD.my0 ?? 0) > 0.6 ? Math.sign(PAD.my0) : 0,
-    step = (sx || sy) && TIME > (PAD.navT || 0);
-  if (step) PAD.navT = TIME + (PAD.navHeld ? 0.14 : 0.32);
-  PAD.navHeld = !!(sx || sy);
-  const dx = pressed(15) ? 1 : pressed(14) ? -1 : step ? sx : 0,
-    dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
   if (dx || dy) {
     const r = items[cur].getBoundingClientRect(),
       cx = r.left + r.width / 2,
@@ -156,12 +149,33 @@ function padMenu(el, mx, ly, dt) {
     if (best >= 0) cur = best;
   }
   items.forEach((b, i) => b.classList.toggle("padfocus", i === cur));
-  if (dx || dy) items[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (dx || dy) {
+    items[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (el.onfocusmove) el.onfocusmove(items[cur]);
+  }
+  return items[cur];
+}
+// moving round a menu with the pad: the d-pad or left stick jumps to the nearest button that way, A presses it,
+// B backs out, the right stick scrolls, Menu starts play (on the start card) or resumes; in the suit menu LB and RB
+// change tab
+function padMenu(el, mx, ly, dt) {
+  // the stick steps once when pushed, then repeats while held
+  const sx = Math.abs(mx) > 0.6 ? Math.sign(mx) : 0,
+    sy = Math.abs(PAD.my0 ?? 0) > 0.6 ? Math.sign(PAD.my0) : 0,
+    step = (sx || sy) && TIME > (PAD.navT || 0);
+  if (step) PAD.navT = TIME + (PAD.navHeld ? 0.14 : 0.32);
+  PAD.navHeld = !!(sx || sy);
+  const dx = pressed(15) ? 1 : pressed(14) ? -1 : step ? sx : 0,
+    dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
+  const cur = menuMove(el, dx, dy);
+  if (!cur) return;
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
-  if (pressed(0)) items[cur].click();
-  else if (pressed(1) || pressed(9)) {
+  if (el.id === "menu" && (pressed(4) || pressed(5))) return suitTab(pressed(5) ? 1 : -1);
+  if (pressed(0)) cur.click();
+  else if (pressed(1) || pressed(9) || (el.id === "menu" && pressed(8))) {
     if (el.id === "armoury") el.style.display = "none";
     else if (el.id === "pause") togglePause(false);
+    else if (el.id === "menu") closeSuit();
     else if (pressed(9)) {
       el.style.display = "none"; // the start card: Menu starts play, full screen
       goFull();
@@ -240,7 +254,14 @@ function pollPad(dt) {
   }
   if (!PAD.b[3] && PAD.pb[3] && PAD.yT != null) swapWeapon();
   if (!PAD.b[3]) PAD.yT = null;
-  if (pressed(8)) toggleView();
+  // View: tap for third person, hold to open the suit menu (18b-menu)
+  if (pressed(8)) PAD.vT = TIME;
+  if (PAD.b[8] && PAD.vT != null && TIME - PAD.vT > 0.4) {
+    PAD.vT = null;
+    openSuit();
+  }
+  if (!PAD.b[8] && PAD.pb[8] && PAD.vT != null) toggleView();
+  if (!PAD.b[8]) PAD.vT = null;
   if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun
   if (pressed(13)) useStim(); // d-pad down: a stim
   if (pressed(9)) togglePause(true);

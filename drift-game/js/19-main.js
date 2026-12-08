@@ -1,7 +1,8 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
 // sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker · Q or middle-click
-// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · [ ] brightness
+// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log)
+// · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
   if (talkKey(e.code)) return void e.preventDefault();
@@ -10,6 +11,7 @@ addEventListener("keydown", e => {
     if (!e.repeat) e.code === "F5" ? saveGame() : loadGame();
     return;
   }
+  if (MENUO) return void (suitKey(e) && e.preventDefault()); // the suit menu takes the keys while open (18b-menu)
   keys[e.code] = true;
   if (e.code === "Escape" && $("armoury").style.display === "flex") {
     $("armoury").style.display = "none"; // close the armoury first
@@ -26,6 +28,10 @@ addEventListener("keydown", e => {
     keys[e.code] = false;
     togglePause(true);
     return;
+  }
+  if (!e.repeat && SUIT_KEYS[e.code] != null) {
+    keys[e.code] = false;
+    return openSuit(SUIT_KEYS[e.code]);
   }
   if (e.code === "KeyE" && promptCB) promptCB();
   if (e.code === "Space" && P && !e.repeat) {
@@ -106,7 +112,7 @@ addEventListener("mouseup", e => {
 });
 // the "click to play" card shows while the mouse is free (and no pad is in use)
 document.addEventListener("pointerlockchange", () => {
-  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p ? "none" : "";
+  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p || MENUO ? "none" : "";
 });
 // go full screen (the page fills the monitor); quietly does nothing where the browser won't allow it
 function goFull() {
@@ -131,7 +137,7 @@ function frame(t) {
   pollPad(dt);
   if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
-  if (!PAUSEO) updWalk(dt * timeScale(dt));
+  if (!PAUSEO && !MENUO) updWalk(dt * timeScale(dt));
   renderWalk();
   applyTilt();
   stealthIcons();

@@ -580,3 +580,48 @@ h2 {
 /* menus with a pad: the focused button, and panels that scroll */
 .padfocus { outline: 2px solid #73eff7 !important; outline-offset: 2px; }
 #clickplay .panel, .pbox { max-height: 92vh; overflow-y: auto; }
+/* the suit menu (18b-menu): a plain layout, meant to be restyled. Colours and sizes are the variables below */
+#menu {
+  --sBg: #1a1c2cf5;
+  --sLine: #333c57;
+  --sOn: #ffcd75;
+  --sDim: #566c86;
+  --sGood: #a7f070;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #0b0c14b0;
+  z-index: 9;
+}
+.suit { position: static; background: var(--sBg); width: min(96vw, 1000px); max-height: 92vh; overflow-y: auto; padding: 14px 18px; font-size: 15px; }
+.suit button { font-family: inherit; font-size: inherit; color: var(--w); background: none; border: 2px solid var(--sLine); cursor: pointer; }
+.suit button:hover { border-color: var(--sDim); }
+.sTabs { display: flex; gap: 6px; border-bottom: 2px solid var(--sLine); padding-bottom: 8px; margin-bottom: 12px; }
+.sTab { font-family: Silkscreen !important; padding: 6px 12px; }
+.sTab.on { border-color: var(--sOn); color: var(--sOn); }
+.sCols { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 16px; }
+.sList, .sTree { display: flex; flex-direction: column; gap: 4px; }
+.sTrees { display: flex; flex-direction: column; gap: 10px; }
+.sTree h4, .sDet h3 { font-family: Silkscreen; font-weight: 400; color: var(--sOn); margin: 0 0 6px; }
+.sItem { display: flex; gap: 8px; align-items: baseline; text-align: left; padding: 6px 8px; }
+.sItem small { color: var(--sDim); width: 70px; flex: none; }
+.sItem span { flex: 1; }
+.sItem em { font-style: normal; color: var(--s); font-size: 13px; }
+.sItem.on { border-color: var(--sOn); }
+.sItem.empty { color: var(--sDim); }
+.sItem.own em { color: var(--sGood); }
+.sDet { border: 2px solid var(--sLine); padding: 10px 12px; }
+.sDet p { margin: 0 0 8px; line-height: 1.4; }
+.sNote { color: var(--sDim); font-size: 13px; }
+.sTop { margin: 0 0 8px; }
+.sTable { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.sTable td { padding: 2px 4px; border-bottom: 1px solid var(--sLine); }
+.sTable td:last-child { text-align: right; }
+.sTable tr.changed td:last-child { color: var(--sGood); }
+.sPortrait { width: 96px; height: 120px; border: 2px dashed var(--sDim); color: var(--sDim); display: flex; align-items: center; justify-content: center; float: right; font-size: 12px; }
+.sSteps { margin: 0; padding-left: 20px; }
+.sSteps li.done { color: var(--sDim); text-decoration: line-through; }
+#sMap { width: 100%; image-rendering: pixelated; margin-bottom: 6px; }
+.sHint { color: var(--sDim); font-size: 12px; margin: 12px 0 0; font-family: Silkscreen; }
+.suit .btn { margin: 4px 8px 0 0; }
