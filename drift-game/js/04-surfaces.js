@@ -1152,174 +1152,332 @@ const PROP_M = {
     k.box(30, 32, 18, 18, 18, 19, 18);
   }),
 };
-// the guns you can hold, as voxel parts in the hands' frame: x across (hands at 10-15), y forward (grip at 20, the
-// front of the box at 45), z up (sights at 14-15). The hands and arms are added round any of them (gunModel).
-// Colours: 15 dark metal, 14 mid, 13 lit edges, 0 black; 16+ glow (27 cyan, 20 yellow, 21 green, 18 orange, 19 red)
+// the guns you can hold, at fine scale (1/300 of a cell to a voxel): a 60 x 128 x 40 box, x across (centre 30), y forward
+// (the grip at 48-58, the box's front at 127), z up; the line you aim along sits at z 27. Modern, clean shapes: slides
+// with cut serrations, rails, open optics, slotted handguards, polymer furniture, with a glowing accent per gun.
+// Colours: 0 black, 15 dark polymer, 14 gunmetal, 13 lit edges, 8 deep blue panels; 16+ glow (21 green, 27 cyan,
+// 19 orange, 18 red). lh: where the left hand holds (the y of its palm). Each part list gets the kit below.
+// the kit: B a box; R a round bar along y (cx, cz, r); notch cuts a row of dark slots
+const gunKit = set => {
+  const B = set,
+    R = (cx, cz, r, y0, y1, c) => {
+      for (let z = Math.floor(cz - r); z <= Math.ceil(cz + r); z++)
+        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
+          if ((x + 0.5 - cx) ** 2 + (z + 0.5 - cz) ** 2 <= r * r) set(x, x, y0, y1, z, z, c);
+    },
+    notch = (x0, x1, y0, y1, z0, z1, step, c = 0) => {
+      for (let y = y0; y <= y1; y += step) set(x0, x1, y, y, z0, z1, c);
+    };
+  return { B, R, notch };
+};
+// an open sight on top (a red dot or holographic): two posts and a hood, so you look through it, a glowing dot inside
+const openSight = (B, y0, y1, glow) => {
+  B(25, 35, y0, y1, 26, 26, 15); // its base
+  B(25, 25, y0, y1, 26, 32, 15);
+  B(35, 35, y0, y1, 26, 32, 15);
+  B(25, 35, y0, y1, 33, 33, 14); // the hood
+  B(26, 34, y1, y1, 33, 33, 13);
+  B(30, 30, y1, y1, 27, 27, glow); // the dot, at the far end
+};
+// the stock: a polymer body from the grip back toward your shoulder, a rubber pad at the end
+const stock = (B, notch, y0, y1) => {
+  B(26, 34, y0, y1, 13, 24, 15);
+  B(27, 33, y0 + 3, y1 - 6, 15, 21, 0); // a cut-out to lighten it
+  B(25, 35, y0, y0 + 3, 10, 25, 0); // the pad
+  notch(25, 35, y0, y0 + 3, 11, 24, 2, 15);
+};
+// a raked pistol grip below the receiver, with grip texture
+const grip = (B, y, top = 13) => {
+  for (let z = 0; z <= top; z++) {
+    const k = Math.round((top - z) * 0.35);
+    B(26, 34, y - k, y + 9 - k, z, z, z % 3 ? 15 : 0);
+  }
+};
 const GUNS = {
-  // the sidearm: a slide with glowing strips, notch-and-post sights
-  pistol: set => {
-    set(11, 14, 20, 24, 0, 8, 15); // grip
-    set(11, 14, 21, 35, 7, 9, 15); // frame
-    set(11, 14, 20, 37, 10, 13, 14);
-    set(11, 14, 20, 37, 13, 13, 13); // slide, lit top edge
-    set(11, 11, 22, 35, 11, 11, 27);
-    set(14, 14, 22, 35, 11, 11, 27); // glowing strips down both sides
-    set(11, 11, 20, 21, 14, 15, 0);
-    set(14, 14, 20, 21, 14, 15, 0);
-    set(12, 13, 36, 36, 14, 15, 0); // sights: a notch at the back, a post at the front
-    set(11, 11, 20, 20, 15, 15, 21);
-    set(14, 14, 20, 20, 15, 15, 21);
-    set(12, 13, 35, 35, 15, 15, 20); // glowing dots: green at the back, yellow up front
-    set(12, 13, 37, 37, 11, 12, 0); // muzzle
-    set(14, 14, 25, 28, 12, 12, 0); // ejection port
-    set(12, 13, 25, 29, 5, 5, 0);
-    set(12, 13, 29, 29, 5, 6, 0); // trigger guard
+  // the sidearm: a long slide with cut serrations, a frame with an accessory rail, a red-dot optic and a cyan line
+  pistol: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    B(25, 35, 48, 94, 17, 25, 14); // the slide
+    B(26, 34, 48, 94, 25, 25, 13);
+    notch(25, 35, 50, 60, 19, 24, 2); // serrations, back
+    notch(25, 35, 84, 90, 19, 24, 2); // and front
+    B(25, 35, 52, 92, 13, 16, 15); // the frame
+    notch(26, 34, 78, 90, 12, 12, 3, 14); // the rail under the front
+    B(25, 25, 54, 90, 16, 16, 27);
+    B(35, 35, 54, 90, 16, 16, 27); // a glowing line down both sides
+    grip(B, 48);
+    B(28, 32, 60, 72, 8, 9, 15);
+    B(28, 32, 72, 72, 8, 12, 15); // trigger guard
+    B(29, 31, 64, 65, 9, 12, 13); // trigger
+    R(30, 21, 2, 94, 95, 0); // the muzzle
+    openSight(B, 62, 72, 18);
+    B(29, 31, 92, 93, 26, 27, 13); // front post
+    k.supp = y => R(30, 21, 4.5, y, y + 26, 15); // a suppressor can on the muzzle
+    k.lh = 0;
+    k.tape = [[44, 50]];
   },
-  // a hand cannon: a long, heavy slide, a ported barrel and hot orange strips (the gunslinger's)
-  cannon: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(11, 14, 21, 41, 7, 9, 15);
-    set(10, 15, 20, 42, 10, 14, 14);
-    set(10, 15, 20, 42, 14, 14, 13);
-    set(10, 10, 22, 40, 11, 12, 18);
-    set(15, 15, 22, 40, 11, 12, 18);
-    for (const y of [36, 38, 40]) set(12, 13, y, y, 14, 14, 0); // ports along the top
-    set(11, 11, 20, 21, 15, 15, 0);
-    set(14, 14, 20, 21, 15, 15, 0);
-    set(12, 13, 41, 41, 15, 15, 20);
-    set(12, 13, 43, 43, 11, 12, 0);
-    set(12, 13, 25, 29, 5, 5, 0);
-    set(12, 13, 29, 29, 5, 6, 0);
+  // a hand cannon: a long slide with a ported compensator, a heavy frame and orange accents (the gunslinger's)
+  cannon: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    B(24, 36, 46, 104, 16, 25, 14);
+    B(25, 35, 46, 104, 25, 25, 13);
+    notch(24, 36, 48, 60, 18, 24, 2);
+    B(24, 36, 104, 114, 17, 25, 15); // the compensator
+    notch(27, 33, 105, 113, 25, 25, 3, 19); // ports glowing on top
+    B(24, 36, 50, 100, 12, 15, 15);
+    B(24, 24, 52, 100, 15, 15, 19);
+    B(36, 36, 52, 100, 15, 15, 19);
+    grip(B, 47);
+    B(28, 32, 58, 72, 7, 8, 15);
+    B(28, 32, 72, 72, 7, 11, 15);
+    R(30, 21, 2.5, 114, 115, 0);
+    openSight(B, 60, 70, 19);
+    B(29, 31, 110, 111, 26, 27, 13);
+    k.lh = 0;
   },
-  // a compact gun with a box magazine and a short shroud (run and gun)
-  smg: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(10, 15, 20, 38, 8, 13, 14);
-    set(10, 15, 20, 38, 13, 13, 13);
-    set(11, 14, 30, 33, 0, 7, 15); // the magazine
-    set(11, 14, 30, 30, 1, 6, 13);
-    set(11, 14, 38, 45, 9, 12, 15); // the shroud, vented
-    for (const y of [40, 43]) set(10, 15, y, y, 10, 11, 0);
-    set(10, 10, 22, 36, 11, 11, 27);
-    set(15, 15, 22, 36, 11, 11, 27);
-    set(12, 13, 20, 22, 14, 15, 15); // a rail sight, glowing dot
-    set(12, 13, 21, 21, 15, 15, 21);
-    set(12, 13, 46, 46, 10, 11, 0);
+  // a compact gun: a short receiver, a straight magazine, a vertical foregrip, a stub stock (run and gun)
+  smg: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    B(24, 36, 44, 100, 14, 25, 14);
+    B(25, 35, 44, 100, 25, 25, 13);
+    notch(24, 36, 80, 98, 17, 22, 3); // vents
+    B(24, 36, 46, 70, 14, 15, 8); // a blue panel
+    B(27, 33, 26, 44, 18, 22, 15); // the stub stock
+    B(26, 34, 24, 27, 14, 24, 0);
+    grip(B, 50);
+    B(27, 33, 68, 76, 1, 13, 15); // the magazine
+    notch(27, 33, 68, 76, 2, 12, 2, 14);
+    B(27, 33, 86, 91, 3, 13, 15); // foregrip
+    notch(26, 34, 50, 98, 26, 26, 3, 15); // top rail
+    openSight(B, 56, 66, 27);
+    R(30, 20, 3, 100, 110, 15); // muzzle device, ported
+    notch(27, 33, 102, 108, 22, 23, 3);
+    B(24, 24, 74, 98, 23, 23, 27);
+    B(36, 36, 74, 98, 23, 23, 27);
+    k.lh = 88;
+    k.tape = [[86, 91]];
   },
-  // an assault rifle: a long receiver, a curved magazine, a ribbed handguard and a carry-rail sight
-  rifle: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(10, 15, 18, 36, 8, 13, 14);
-    set(10, 15, 18, 36, 13, 13, 13);
-    for (let i = 0; i < 7; i++) set(11, 14, 28 + (i >> 1), 31 + (i >> 1), 7 - i, 7 - i, 15); // curved magazine
-    set(11, 14, 36, 47, 9, 12, 15); // handguard
-    for (let y = 37; y <= 46; y += 2) set(10, 15, y, y, 10, 11, 14);
-    set(12, 13, 36, 47, 12, 12, 0);
-    set(10, 10, 20, 34, 11, 11, 21);
-    set(15, 15, 20, 34, 11, 11, 21);
-    set(11, 14, 20, 26, 14, 14, 15); // the rail and its sight
-    set(12, 13, 20, 20, 15, 15, 21);
-    set(12, 13, 44, 44, 13, 15, 15);
-    set(12, 13, 44, 44, 15, 15, 20);
+  // an assault rifle: a stock, a receiver with a full top rail, a curved magazine, a slotted handguard, a brake
+  rifle: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    stock(B, notch, 4, 42);
+    B(24, 36, 40, 86, 13, 25, 14);
+    B(25, 35, 40, 86, 25, 25, 13);
+    B(36, 36, 46, 62, 18, 22, 0); // ejection port
+    grip(B, 48);
+    for (let z = 0; z <= 13; z++) B(27, 33, 66 + ((13 - z) >> 1), 74 + ((13 - z) >> 1), z, z, z % 4 ? 15 : 14); // curved magazine
+    B(25, 35, 86, 118, 14, 24, 15); // handguard
+    for (let y = 89; y < 116; y += 6) B(25, 35, y, y + 2, 17, 20, 0); // its slots
+    notch(26, 34, 40, 118, 26, 26, 3, 15);
+    R(30, 20, 2, 118, 122, 14);
+    R(30, 20, 3, 122, 127, 15); // muzzle brake
+    notch(28, 32, 123, 126, 22, 23, 2);
+    openSight(B, 56, 66, 21);
+    B(29, 31, 114, 115, 27, 30, 14);
+    B(24, 24, 88, 116, 22, 22, 21);
+    B(36, 36, 88, 116, 22, 22, 21);
+    k.lh = 98;
+    k.tape = [
+      [100, 106],
+      [66, 70],
+    ];
   },
-  // a long rifle: a slim barrel, a bolt handle and a big scope with a glowing lens (the marksman's)
-  sniper: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(11, 14, 18, 34, 8, 11, 14);
-    set(11, 14, 34, 39, 8, 10, 15); // fore-end
-    set(12, 13, 34, 47, 10, 11, 15); // the barrel
-    set(12, 13, 46, 47, 10, 11, 0);
-    set(15, 16, 23, 24, 10, 11, 13); // bolt handle
-    set(10, 15, 21, 33, 12, 15, 15); // the scope tube
-    set(10, 15, 21, 33, 15, 15, 14);
-    set(9, 16, 31, 33, 11, 15, 15); // its front bell
-    set(11, 14, 33, 33, 12, 14, 19); // the lens, glowing red
-    set(11, 14, 21, 21, 12, 14, 0); // the eyepiece, dark with a cyan glint
-    set(12, 12, 21, 21, 14, 14, 27);
-    set(11, 14, 29, 31, 4, 7, 15); // a short magazine
+  // a long rifle on a chassis: a skeleton stock, a box magazine, a bolt with a ball knob, a slotted forend, a big
+  // scope on a raised mount, and a long suppressor (the marksman's)
+  sniper: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    B(27, 33, 4, 40, 22, 25, 15); // skeleton stock: top bar, bottom bar, pad
+    B(27, 33, 4, 34, 12, 14, 15);
+    B(27, 33, 18, 22, 14, 22, 15);
+    B(26, 34, 2, 5, 10, 26, 0);
+    B(25, 35, 40, 78, 13, 24, 14); // the action
+    B(36, 38, 50, 52, 19, 20, 13);
+    R(41, 19.5, 2, 49, 53, 15); // bolt handle and knob
+    grip(B, 46);
+    B(27, 33, 62, 72, 3, 13, 15); // box magazine
+    B(25, 35, 78, 112, 14, 23, 14); // forend
+    for (let y = 81; y < 110; y += 5) B(25, 35, y, y + 2, 17, 19, 0);
+    notch(26, 34, 40, 110, 24, 24, 3, 15); // rail
+    R(30, 19, 1.6, 112, 116, 13); // the barrel
+    R(30, 19, 4, 104, 127, 15); // the suppressor
+    B(28, 32, 54, 56, 25, 29, 15);
+    B(28, 32, 82, 84, 25, 29, 15); // scope rings
+    R(30, 32, 3, 48, 96, 15); // scope tube
+    R(30, 32, 4, 44, 52, 14); // eyepiece
+    R(30, 32, 5, 88, 100, 14); // objective bell
+    R(30, 32, 3.5, 100, 100, 18); // its lens, glowing red
+    B(29, 31, 66, 70, 36, 37, 13); // turret
+    B(26, 34, 92, 108, 10, 12, 0); // folded bipod
+    k.lh = 90;
+    k.tape = [
+      [14, 20],
+      [110, 114],
+    ];
   },
-  // a scatter gun: two fat barrels side by side and a pump grip under them (the breacher's)
-  scatter: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(9, 16, 19, 29, 8, 13, 14);
-    set(9, 16, 19, 29, 13, 13, 13);
-    for (const x of [9, 13]) {
-      set(x, x + 3, 29, 46, 9, 12, 15); // the barrels
-      set(x + 1, x + 2, 46, 46, 10, 11, 0);
-      set(x, x + 3, 29, 46, 12, 12, 13);
-    }
-    set(10, 15, 33, 40, 6, 8, 14); // the pump
-    for (const y of [34, 36, 38]) set(10, 15, y, y, 6, 6, 0);
-    set(9, 9, 21, 28, 10, 11, 18);
-    set(16, 16, 21, 28, 10, 11, 18);
-    set(12, 13, 45, 45, 13, 13, 20); // a bead sight
+  // a pump scatter gun: a box magazine, a perforated heat shield over the barrel, a ribbed pump on the tube
+  // under it, ghost-ring sights (the breacher's)
+  scatter: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    stock(B, notch, 6, 44);
+    B(24, 36, 42, 76, 12, 25, 15); // receiver
+    B(25, 35, 42, 76, 25, 25, 14);
+    grip(B, 47);
+    B(26, 34, 58, 70, 0, 12, 15); // box magazine
+    notch(26, 34, 58, 70, 2, 11, 3, 14);
+    R(30, 21, 3, 76, 126, 14); // barrel
+    R(30, 21, 4.5, 78, 112, 15); // heat shield
+    for (let y = 80; y < 110; y += 4) B(25, 35, y, y + 1, 22, 24, 0); // its holes
+    R(30, 12.5, 3, 76, 114, 15); // magazine tube
+    R(30, 12.5, 4.5, 86, 106, 14); // the pump
+    notch(25, 35, 87, 105, 8, 9, 2, 15);
+    R(30, 21, 2, 126, 127, 0);
+    B(26, 34, 62, 64, 26, 30, 14);
+    B(29, 31, 62, 64, 28, 29, 255); // ghost ring
+    B(29, 31, 120, 121, 26, 28, 19);
+    B(24, 24, 46, 72, 18, 18, 19);
+    B(36, 36, 46, 72, 18, 18, 19);
+    k.lh = 96;
+    k.tape = [
+      [20, 26],
+      [114, 118],
+    ];
   },
-  // a heavy gun: a bulky body, a drum underneath and a cluster of barrels at the front (the juggernaut's)
-  heavy: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(8, 17, 18, 34, 7, 14, 14);
-    set(8, 17, 18, 34, 14, 14, 13);
-    for (let z = 0; z <= 7; z++) {
-      const r = 4 - Math.abs(z - 3.5) * 0.6;
-      set(12 - r, 13 + r, 26, 33, z, z, z === 4 ? 18 : 15); // the drum, a glowing band round it
-    }
-    for (const [x, z] of [
-      [10, 9],
-      [14, 9],
-      [10, 12],
-      [14, 12],
-    ])
-      set(x, x + 1, 34, 47, z, z + 1, 15); // the barrels
-    set(9, 16, 36, 37, 8, 14, 14);
-    set(9, 16, 44, 45, 8, 14, 14); // collars round them
-    set(8, 8, 20, 32, 10, 11, 18);
-    set(17, 17, 20, 32, 10, 11, 18);
-    set(12, 13, 20, 22, 15, 15, 20);
+  // a light machine gun: a stock, a big receiver with a top cover rail, a carry handle, an ammo box hung under the
+  // left side, a heavy barrel with a gas tube, a tall front sight and a folded bipod (the juggernaut's)
+  heavy: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    stock(B, notch, 2, 38);
+    B(22, 38, 36, 88, 12, 27, 14); // receiver
+    B(23, 37, 36, 88, 27, 27, 13);
+    notch(24, 36, 40, 86, 28, 28, 3, 15); // top cover rail
+    B(21, 21, 50, 80, 16, 24, 15); // feed tray, left
+    grip(B, 46);
+    B(12, 26, 54, 78, 0, 13, 15); // the ammo box
+    B(12, 12, 56, 76, 6, 7, 19); // its glowing band
+    B(13, 25, 54, 54, 2, 12, 14);
+    B(29, 31, 76, 80, 28, 34, 15);
+    B(27, 33, 70, 84, 34, 36, 14); // carry handle
+    B(24, 36, 88, 100, 14, 24, 15); // handguard
+    R(30, 21, 3.5, 100, 127, 14); // the barrel
+    R(30, 14, 2, 88, 120, 15); // gas tube
+    R(30, 21, 4.5, 118, 127, 15); // flash hider
+    notch(28, 32, 119, 126, 24, 25, 2);
+    B(29, 31, 112, 114, 25, 31, 14); // front sight
+    B(28, 32, 112, 114, 31, 31, 13);
+    openSight(B, 50, 60, 19);
+    B(26, 34, 96, 120, 9, 11, 0); // folded bipod
+    B(38, 38, 40, 86, 20, 20, 19);
+    k.lh = 94;
+    k.tape = [
+      [88, 92],
+      [10, 16],
+    ];
   },
-  // a smart gun: a pistol frame with a sensor block and a cyan sight that finds targets (the augment's)
-  smart: set => {
-    set(11, 14, 20, 24, 0, 8, 15);
-    set(11, 14, 21, 37, 7, 9, 15);
-    set(10, 15, 20, 38, 10, 13, 14);
-    set(10, 15, 20, 38, 13, 13, 13);
-    set(10, 10, 22, 36, 11, 12, 27);
-    set(15, 15, 22, 36, 11, 12, 27);
-    set(11, 14, 23, 28, 14, 15, 15); // the sensor block on top
-    set(12, 13, 28, 28, 14, 15, 27);
-    set(12, 13, 39, 39, 11, 12, 0);
-    set(12, 13, 25, 29, 5, 5, 0);
+  // a smart gun: a bulky pistol with a sensor block that tracks targets and a cyan glow (the augment's)
+  smart: (set, k = gunKit(set)) => {
+    const { B, R, notch } = k;
+    B(24, 36, 46, 96, 15, 25, 14);
+    B(25, 35, 46, 96, 25, 25, 13);
+    notch(24, 36, 48, 58, 18, 24, 2);
+    B(24, 36, 50, 92, 12, 15, 8);
+    B(24, 24, 50, 92, 15, 15, 27);
+    B(36, 36, 50, 92, 15, 15, 27);
+    grip(B, 47);
+    B(28, 32, 58, 72, 7, 8, 15);
+    B(28, 32, 72, 72, 7, 11, 15);
+    B(26, 34, 76, 92, 26, 31, 15); // the sensor block
+    B(27, 33, 92, 92, 27, 30, 27);
+    openSight(B, 58, 68, 27);
+    R(30, 20, 2.5, 96, 97, 0);
+    k.lh = 0;
   },
 };
-// two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
+// your arms and hands round a gun: forearms from the elbows (off the bottom corners) to the wrists, gloved hands,
+// the right one on the grip, the left one under the grip (pistols) or on the forend at y = lh (long guns)
+function gunArms(set, lk, lh) {
+  const sk = lk.glove ?? lk.skin,
+    sl = lk.suit,
+    arm = (x0, x1, y1, z1) => {
+      for (let y = 0; y <= y1; y++) {
+        const t = y / y1,
+          x = Math.round(x0 + (x1 - x0) * t),
+          z = Math.round(z1 * t),
+          th = Math.round(9 - t * 3.5);
+        set(x - th, x + th, y, y, Math.max(0, z - th), z + th, t > 0.82 ? sk : sl); // the cuff of the glove at the wrist
+      }
+    };
+  arm(52, 33, 44, 6);
+  set(24, 36, 46, 58, 2, 14, sk); // right hand round the grip
+  set(22, 23, 58, 68, 15, 17, sk); // the thumb along the side
+  set(36, 37, 62, 66, 9, 11, sk); // trigger finger
+  if (!lh) {
+    arm(6, 26, 44, 4);
+    set(20, 30, 48, 60, 0, 10, sk); // left hand cupping the right
+    set(24, 36, 58, 60, 2, 12, sk);
+  } else {
+    arm(4, 26, lh - 8, 10);
+    set(23, 37, lh - 6, lh + 6, 6, 13, sk); // left hand on the forend
+    set(36, 38, lh - 4, lh + 4, 13, 19, sk); // fingers up its side
+  }
+}
+// wear and tear, so no gun looks fresh from the rack: chipped and dented edges, scratches, rust and grime in
+// patches, rubbed-through paint, and worn tape wrapped round the parts listed in tape ([y0, y1] bands)
+function gunWear(g, X, Y, Z, seed, tape) {
+  const E = 255,
+    at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? E : g[(z * Y + y) * X + x]),
+    out = [];
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const i = (z * Y + y) * X + x,
+          c = g[i];
+        if (c !== 13 && c !== 14 && c !== 15 && c !== 8) continue;
+        const open =
+          (at(x - 1, y, z) === E) +
+          (at(x + 1, y, z) === E) +
+          (at(x, y - 1, z) === E) +
+          (at(x, y + 1, z) === E) +
+          (at(x, y, z + 1) === E) +
+          (at(x, y, z - 1) === E);
+        if (!open) continue;
+        const h = hsh(x * 7 + y, z * 13 + y * 3, seed),
+          patch = hsh(x >> 1, (y >> 1) + (z >> 1) * 41, seed + 9); // rust and grime come in small patches
+        if (open >= 2 && h < 0.22)
+          out.push([i, E]); // a chipped or dented edge
+        else if (tape && tape.some(([a, b]) => y >= a && y <= b))
+          out.push([i, (y + z) % 3 ? 1 : 0]); // worn tape
+        else if (patch < 0.045)
+          out.push([i, h < 0.7 ? 1 : 2]); // rust
+        else if (patch > 0.93)
+          out.push([i, 0]); // grime
+        else if ((x + 2 * y + z) % 13 === 0 && h < 0.6)
+          out.push([i, 13]); // a scratch catching the light
+        else if (c === 15 && h > 0.93) out.push([i, 14]); // paint rubbed through
+      }
+  for (const [i, c] of out) g[i] = c;
+}
+// the gun in your hands: its parts (narrowed a little so aiming doesn't fill the view), worn, then your arms, and a
+// suppressor on pistols. Everything sits YOFF further forward so the back of the gun is just behind your eye
+const YOFF = 9;
 const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol") => {
-  const m = prop(30, 48, 16, set0 => {
-    const set = (a, b, ...r) => set0(a + 2, b + 2, ...r); // 2 voxels of margin each side for thick arms
-
-    const sk = lk.glove ?? lk.skin, // wrapped work gloves, when you wear them
-      sl = lk.suit;
-    for (let y = 0; y <= 19; y++) {
-      const t = y / 19; // forearms, wrist (t=1) to elbow (t=0)
-      const rx = Math.round(21 - t * 8.5),
-        lx = Math.round(3 + t * 6.5),
-        z = Math.round(t * 3);
-      const c = y >= 15 ? (lk.glove ?? lk.acc) : sl; // cuffs at the wrists (gloves pulled up over them)
-      const th = Math.round(4 - t * 1.5);
-      set(rx - th, rx + th, y, y, Math.max(0, z - th), z + th, c);
-      set(lx - th, lx + th, y, y, Math.max(0, z - th), z + th - 1, c);
-    } // thick at the elbow, tapering to the wrist
-    (GUNS[kind] || GUNS.pistol)(set); // the gun itself
-    set(10, 15, 19, 25, 1, 7, sk);
-    set(10, 10, 23, 27, 9, 9, sk);
-    set(15, 15, 24, 26, 7, 8, sk); // right hand, thumb, finger
-    set(7, 11, 18, 25, 0, 4, sk);
-    set(10, 15, 26, 26, 1, 5, sk); // left hand cupping, fingers over the front
-    if (supp && (kind === "pistol" || !GUNS[kind])) {
-      set(11, 14, 38, 45, 10, 13, 15);
-      for (const y of [39, 42, 45]) set(11, 14, y, y, 10, 13, 14);
-      set(12, 13, 45, 45, 11, 12, 0);
-    } // the suppressor: a dark can with ribbed bands
+  const m = prop(60, 146, 40, (set0, ell, g) => {
+    const set = (x0, x1, y0, y1, ...r) => set0(x0, x1, y0 + YOFF, y1 + YOFF, ...r),
+      slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
+      k = gunKit(slim),
+      gn = GUNS[kind] || GUNS.pistol;
+    gn(slim, k);
+    if (supp && k.supp) k.supp(95);
+    gunWear(
+      g,
+      60,
+      146,
+      40,
+      kind.length * 17 + 3,
+      (k.tape || []).map(([a, b]) => [a + YOFF, b + YOFF]),
+    );
+    gunArms(set, lk, k.lh);
   });
-  m.s = 1 / 175;
+  m.s = 1 / 300;
   return m;
 };
 let GUNM = gunModel();
