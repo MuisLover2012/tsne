@@ -71,6 +71,11 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
   Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
   wear. It hooks in through the `youhurt` and `tick` events.
+- **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
+  (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
+  were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
+- **Edge of sight** (`PERIPH`): past their view cone (up to about 120° off) guards still make you out close up, at
+  under half speed. Once they half-see you they turn their head toward you, faster the surer they get.
 - **An unsilenced shot** carries 18 cells: everyone who hears it spins round to look (and is nearly sure), and those
   who can see you open fire. Running is heard within 7 cells (3 through walls), and they turn toward the footsteps.
 - **Takedowns** need the punch button held for 0.6 s close behind someone unaware; a tap does nothing there, and E or A

@@ -768,6 +768,40 @@ const SHOTS = process.argv.includes("--shots");
     hl.turned === hl.heard && hl.heard > 3 && hl.charged && hl.used === 1 && hl.hp1 < 45 && hl.hp2 >= 79 && hl.drops > 3,
     hl,
   );
+  // guards pass it on: a shout brings a partner close by, not one far off; a guard sees you from the corner of its eye
+  const sh = await ev(() => {
+    resetRoom(SETUP_START);
+    const hears = (o, a) => Math.hypot(o.x - a.x, o.y - a.y) < (los(o.x, o.y, a.x, a.y) ? SHOUT.r : SHOUT.r * SHOUT.wall),
+      a = ENEMIES.reduce((b, e) =>
+        ENEMIES.filter(o => o !== e && hears(o, e)).length > ENEMIES.filter(o => o !== b && hears(o, b)).length ? e : b,
+      ),
+      rest = ENEMIES.filter(o => o !== a),
+      near = rest.filter(o => hears(o, a)),
+      far = rest.filter(o => Math.hypot(o.x - a.x, o.y - a.y) > SHOUT.r + 1);
+    spotted(a);
+    const out = {
+      near: near.length,
+      nearOn: near.filter(o => o.aggro || o.sus >= 0.9).length,
+      far: far.length,
+      farCalm: far.filter(o => !o.aggro && (o.sus || 0) < 0.5).length,
+    };
+    resetRoom(0);
+    const e = ENEMIES[0];
+    ENEMIES = [e];
+    e.pat = null;
+    e.duties = null;
+    place(e.x + 2, e.y, 0);
+    e.fa = e.fa0 = Math.atan2(P.y - e.y, P.x - e.x) + 1.7; // you're off to its side, past the cone
+    e.sus = 0;
+    sim(0.5);
+    out.side = +e.sus.toFixed(2);
+    return out;
+  });
+  check(
+    "a shout brings guards close by but not far ones; a guard sees you from the corner of its eye",
+    sh.near > 0 && sh.nearOn === sh.near && sh.farCalm === sh.far && sh.side > 0,
+    sh,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

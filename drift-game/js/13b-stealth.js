@@ -26,6 +26,39 @@ function spotted(e) {
   e.tx = null;
   bark(e, "Contact! Calling it in!", 1);
   toast("Spotted! Drop him before he calls it in.", 2);
+  shout(e);
+}
+// how far guards hear each other: a shout of "contact" (SHOUT.r, less through walls) and a muttered "what was that"
+// (SHOUT.mutter) to a partner close by
+const SHOUT = { r: 10, wall: 0.7, mutter: 5 };
+// a guard that has seen you shouts: guards close by who can see you join the fight at once (and shout in turn); the
+// rest are sure something is up and come to where the shouter saw you
+function shout(e) {
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro || o === e) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    if (d > (los(o.x, o.y, e.x, e.y) ? SHOUT.r : SHOUT.r * SHOUT.wall)) continue;
+    if (los(o.x, o.y, P.ex, P.ey) && Math.hypot(o.x - P.x, o.y - P.y) < 12) {
+      spotted(o);
+      continue;
+    }
+    o.sus = Math.max(o.sus || 0, 0.9);
+    o.wary = true;
+    o.inv = [P.x, P.y];
+    o.invT = 5;
+    o.path = null;
+    o.fa = o.look = Math.atan2(e.y - o.y, e.x - o.x);
+    bark(o, "On you! Moving up!");
+  }
+}
+// a guard that starts to wonder says so: a partner close by grows a little wary too and looks the same way
+function mutter(e) {
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro || o === e || Math.hypot(o.x - e.x, o.y - e.y) > SHOUT.mutter) continue;
+    if (!los(o.x, o.y, e.x, e.y)) continue;
+    o.sus = Math.max(o.sus || 0, Math.min(0.5, e.sus * 0.7));
+    if (!o.inv) o.look = Math.atan2(P.y - o.y, P.x - o.x);
+  }
 }
 // how far a fight carries: a guard's gunfire is heard across the deck, a scream nearly as far; a fight nobody stops
 // raises the alarm after a while (FIGHT.t), so a fight can't be had and then forgotten
@@ -80,6 +113,8 @@ function fightClock(dt) {
   FIGHT.t = on ? FIGHT.t + dt : Math.max(0, FIGHT.t - dt * 0.25);
   if (FIGHT.t >= FIGHT.alarm) stealthAlert("The fight was heard. The whole deck is coming!", [P.x, P.y]);
 }
+// peripheral sight: how far past the cone (radians), at what share of the range, at what share of the speed
+const PERIPH = { ang: 2.1, rng: 0.4, gain: 0.45 };
 // the detection meter of one unaware guard: it fills while the guard sees you in its view cone (faster up close,
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
@@ -95,11 +130,24 @@ function senseTick(e, d, dt, CH) {
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
   const lean = Math.abs(P.leanOff) > 0.1 ? 0.75 : 1;
+  // the edge of their sight: past the cone but within PERIPH they make you out only close up, and slowly
+  const side = Math.abs(da) >= cone && Math.abs(da) < PERIPH.ang && d < rng * PERIPH.rng;
   const see =
-    d < rng * lean && Math.abs(da) < cone && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
+    d < rng * lean &&
+    (Math.abs(da) < cone || side) &&
+    los(e.x, e.y, P.ex, P.ey) &&
+    !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
-    ? (2.4 * (1 - d / rng) + 0.7) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis) * fo
+    ? (2.4 * (1 - d / rng) + 0.7) *
+      (P.run ? 1.7 : 1) *
+      (P.cr > 0.5 ? 0.7 : 1) *
+      (1.3 - st * 0.08) *
+      (0.4 + 0.6 * vis) *
+      fo *
+      (side ? PERIPH.gain : 1)
     : 0;
+  // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
+  if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
@@ -134,6 +182,7 @@ function senseTick(e, d, dt, CH) {
     if (was < 0.3 && e.sus >= 0.3) {
       sfx("sus");
       bark(e, see ? "Hm? Who's there?" : "What was that?");
+      mutter(e);
     }
     if (e.sus > 0.45 && (!e.inv || see)) {
       if (!e.inv) e.path = null;
