@@ -272,8 +272,8 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     ENEMIES = [];
     const before = lmAt(16.5, 4.5);
-    place(16.5, 5.5, -Math.PI / 2);
-    P.pitch = 110;
+    place(16.5, 5.8, -Math.PI / 2); // a step back from under it: the view tips up to 95 at most
+    P.pitch = 95;
     sim(0.05);
     renderWalk();
     P.sp = 0;
@@ -1043,6 +1043,8 @@ const SHOTS = process.argv.includes("--shots");
   check("eight guards patrol the whole deck without sticking", big.n === 8 && big.maxStuck < 0.6 && big.inside === 0, big);
   // ---- the ranged stealth build: sneak shots, armour, quiet shots ----
   const sn = await ev(() => {
+    WPICK.pistol = 1; // Hush-7, the suppressed sidearm
+    wearWeapon();
     resetRoom(1);
     const [vel, rook] = ENEMIES;
     for (const e of ENEMIES) e.duties = e.pat = null;
@@ -1068,6 +1070,7 @@ const SHOTS = process.argv.includes("--shots");
       farQuiet,
       awareBody: +shotDamage(rook, false, false).toFixed(0),
       sneakBody: +shotDamage(rook, false, true).toFixed(0),
+      restore: ((WPICK.pistol = 0), wearWeapon()),
     };
   });
   check(

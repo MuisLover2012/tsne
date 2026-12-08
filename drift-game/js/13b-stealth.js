@@ -114,7 +114,7 @@ function fightClock(dt) {
   if (FIGHT.t >= FIGHT.alarm) stealthAlert("The fight was heard. The whole deck is coming!", [P.x, P.y]);
 }
 // peripheral sight: how far past the cone (radians), at what share of the range, at what share of the speed
-const PERIPH = { ang: 2.1, rng: 0.4, gain: 0.45 };
+const PERIPH = { ang: 2.1, rng: 0.5, gain: 0.55 };
 // the detection meter of one unaware guard: it fills while the guard sees you in its view cone (faster up close,
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
@@ -125,7 +125,7 @@ function senseTick(e, d, dt, CH) {
     // after a body has been found everyone is wary
     fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
-    rng = (P.cr > 0.5 ? 5.5 : 10) * vis * (1.12 - st * 0.035) * fo;
+    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo;
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
@@ -210,6 +210,23 @@ function stealthNoise(x, y, r, quiet) {
   for (const e of ENEMIES) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - x, e.y - y);
+    // even a silenced shot is seen: a guard with you in view and close enough sees the flash and the kick
+    if (quiet && !e.aggro && d < 12 && los(e.x, e.y, x, y)) {
+      let da = Math.atan2(y - e.y, x - e.x) - e.fa;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.abs(da) < 1.6) {
+        if (d < 6) {
+          spotted(e); // close and looking: it saw you fire
+          continue;
+        }
+        e.sus = Math.max(e.sus || 0, 0.85);
+        e.inv = [x, y];
+        e.invT = 4;
+        e.path = null;
+        bark(e, "Was that a shot?!");
+        continue;
+      }
+    }
     if (d > r) continue;
     if (e.aggro) continue;
     if (!quiet && los(e.x, e.y, x, y)) {

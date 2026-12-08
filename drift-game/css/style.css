@@ -29,7 +29,7 @@ body {
   justify-content: center;
 }
 #c {
-  image-rendering: pixelated;
+  image-rendering: auto; /* already sharp: blown up by whole pixels in 01-core; only the last small step is smoothed */
   display: block;
   cursor: crosshair;
 }

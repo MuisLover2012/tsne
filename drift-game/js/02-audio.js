@@ -1,12 +1,31 @@
 // ===== audio =====
 let AC;
 // layered weapon sounds: filtered noise for the crack and tail, a low sine for the thump
-let NOISE = null;
+let NOISE = null,
+  REV = null; // a short metal-room echo that footsteps and shots ring into
+// the room's echo: a convolver with a made-up impulse (noise that dies away over 0.7 s), mixed in quietly
+function reverb() {
+  const c = AC.createConvolver(),
+    n = (AC.sampleRate * 0.7) | 0,
+    b = AC.createBuffer(2, n, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  }
+  c.buffer = b;
+  const g = AC.createGain();
+  g.gain.value = 0.32;
+  c.connect(g);
+  g.connect(AC.destination);
+  return c;
+}
 function sfx(k, v = 1) {
   try {
     AC = AC || new AudioContext();
     const t = AC.currentTime,
-      out = AC.destination;
+      out = AC.destination,
+      wet = k.startsWith("clank") || k.startsWith("gun"); // these ring in the room
+    REV = REV || reverb();
     if (!NOISE) {
       NOISE = AC.createBuffer(1, (AC.sampleRate * 0.7) | 0, AC.sampleRate);
       const d = NOISE.getChannelData(0);
@@ -26,6 +45,7 @@ function sfx(k, v = 1) {
       b.connect(f);
       f.connect(gn);
       gn.connect(out);
+      if (wet) gn.connect(REV);
       b.start(t + at);
       b.stop(t + at + dur);
     };
@@ -39,6 +59,7 @@ function sfx(k, v = 1) {
       gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
       o.connect(gn);
       gn.connect(out);
+      if (wet) gn.connect(REV);
       o.start(t + at);
       o.stop(t + at + dur);
     };
@@ -97,16 +118,25 @@ function sfx(k, v = 1) {
       nz(0.65, 1500, 250, 0.14, "bandpass", 0.8);
     } else if (k === "whiz") {
       tone("sine", 2000, 500, 0.18, 0.06);
+    } else if (k.startsWith("clank")) {
+      // a boot on a metal deck: a heel thud, the plate ringing (partials that don't line up, like real metal), a
+      // scrape of the sole and, running, the grating rattling. W walk, R run, S crouched (soft), L landing (heavy)
+      const m = k[5],
+        r = 0.9 + Math.random() * 0.2,
+        f = (m === "L" ? 260 : m === "R" ? 380 : 430) * r,
+        loud = m === "S" ? 0.35 : m === "L" ? 1.4 : m === "R" ? 1.1 : 0.8;
+      tone("sine", 85 * r, 38, m === "L" ? 0.2 : 0.1, 0.32 * loud);
+      [1, 2.76, 5.4, 8.93].forEach((h, i) => {
+        if (m === "S" && i > 1) return;
+        tone("triangle", f * h, f * h * 0.985, (m === "L" ? 0.5 : 0.24) / (i + 1), (0.05 * loud) / (i + 1));
+      });
+      nz(0.035, 6500, 2600, 0.07 * loud, "highpass", 0.7);
+      if (m === "R" || m === "L") nz(0.16, 2100 * r, 900, 0.06 * loud, "bandpass", 9, 0.025);
     } else if (k === "step") {
       const r = 0.85 + Math.random() * 0.3;
       nz(0.06, 2600 * r, 700 * r, 0.16, "bandpass", 1.4);
       tone("sine", 95 * r, 45, 0.08, 0.22);
       nz(0.04, 5200, 2500, 0.05, "highpass", 0.7, 0.03);
-    } else if (k === "stepm") {
-      const r = 0.85 + Math.random() * 0.3;
-      nz(0.05, 3400 * r, 1200, 0.12, "bandpass", 3);
-      tone("triangle", 300 * r, 140, 0.05, 0.08);
-      tone("sine", 80, 40, 0.07, 0.18);
     } else if (k === "egun") {
       nz(0.12, 4200, 380, 0.45, "bandpass", 0.9);
       tone("sawtooth", 880, 140, 0.13, 0.12);

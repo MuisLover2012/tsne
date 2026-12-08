@@ -670,7 +670,8 @@ function updEnemies(dt) {
       fightTick(e, d, aiSees(e, d, CH), dt, CH);
     }
     // their footsteps: you can hear them coming
-    if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9) sfx("step", clamp(1 - d / 9, 0, 1) * 0.35);
+    if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9)
+      sfx(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "clankR" : "clankW", clamp(1 - d / 9, 0, 1) * 0.4);
   }
   return updBolts(dt, CH);
 }

@@ -139,9 +139,9 @@ function lookTick(dt) {
   P.a += mdx * MOVE.sens * k + (PAD.yaw * as + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * MOVE.keyTurn) * k * dt;
   P.pitch = clamp(
     P.pitch - mdy * MOVE.pitchSens * k - PAD.pitch * as * k * dt + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 80 * dt,
-    -150,
-    110,
-  ); // down to your feet, up to the ceiling
+    -120,
+    95,
+  ); // down to your feet, up to the ceiling (less than before: past this the view stretches badly)
   // the gun lags a touch behind fast turns
   P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 - P.sway) * Math.min(1, dt * 10);
   // recoil: each shot climbs the view, which mostly settles back
@@ -252,7 +252,7 @@ function moveTick(dt) {
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;
-    if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) sfx(P.run ? "stepm" : "step", P.cr > 0.5 ? 0.35 : P.run ? 1 : 0.7);
+    if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) sfx(P.cr > 0.5 ? "clankS" : P.run ? "clankR" : "clankW", 1);
   }
   P.dip = Math.max(0, P.dip - dt * 3);
 }
@@ -390,7 +390,7 @@ function vaultTick(dt) {
     P.vz = 0;
     P.dip = 0.8;
     if (takeBuffered("jump")) tryJump(); // a jump pressed during the vault: off the far side and up
-    sfx("stepm", 1);
+    sfx("clankL", 0.8);
   }
 }
 // you went down: the view sinks to the deck and tips over, the room goes quiet, then it resets
@@ -443,7 +443,7 @@ function wallJump() {
   P.airDodged = 0; // fresh air dodges off each wall
   gunJolt(60);
   P.shake = Math.max(P.shake, 0.06);
-  sfx("stepm", 0.9);
+  sfx("clankR", 1);
   sfx("dash", 0.6);
   return true;
 }
@@ -475,7 +475,6 @@ function jumpTick(dt) {
     return true;
   }
   P.landT = 0.3; // the thud: guards close by can hear it
-  sfx("stepm", 1);
-  sfx("step", 0.8);
+  sfx("clankL", 1);
   return false;
 }

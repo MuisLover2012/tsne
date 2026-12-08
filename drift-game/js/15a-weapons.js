@@ -84,7 +84,7 @@ const WTYPES = {
 // (a can on a pistol). How each looks is in WLOOKS below
 const WVARS = {
   pistol: [
-    { n: "Warden P9", d: "The deck guard's sidearm. Reliable, nothing more.", glow: 27, mods: {}, supp: 1 },
+    { n: "Warden P9", d: "The deck guard's sidearm. Reliable, nothing more.", glow: 27, mods: {} },
     {
       n: "Hush-7",
       d: "Built-in suppressor: barely a whisper, a little weaker.",

@@ -67,6 +67,16 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
+## Screen, camera and sound
+- **Screen** (`resize`, `present` in 01-core): the 320x180 frame is blown up by a whole number into the screen canvas
+  (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, filling the window; clicking
+  to play goes full screen.
+- **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
+  your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
+- **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, a heel thud and the plate
+  ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
+  ring in a short room echo (`reverb`).
+
 ## Health, armour and takedowns
 - **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
   further off. Out of a fight you heal back to half, 5 at a time.
@@ -86,6 +96,8 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
 - **Edge of sight** (`PERIPH`): past their view cone (up to about 120° off) guards still make you out close up, at
   under half speed. Once they half-see you they turn their head toward you, faster the surer they get.
+- **A silenced shot is still seen**: a guard looking your way within 12 cells notices; within 6 it spots you outright.
+  A loud shot always carries at least 10 cells. Sight reaches 12 cells standing, 7 crouched (in full light).
 - **An unsilenced shot** carries 18 cells: everyone who hears it spins round to look (and is nearly sure), and those
   who can see you open fire. Running is heard within 7 cells (3 through walls), and they turn toward the footsteps.
 - **Takedowns** need the punch button held for 0.6 s close behind someone unaware; a tap does nothing there, and E or A

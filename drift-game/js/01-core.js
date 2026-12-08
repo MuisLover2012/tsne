@@ -1,11 +1,16 @@
 // ===== core: low-res buffer, palette, dithering =====
 const W = 320,
   H = 180;
+// the frame is drawn at W x H into SRC, then blown up by a whole number (UPK, sharp square pixels) onto the screen
+// canvas, which sits at about one canvas pixel per screen pixel, so full screen stays crisp at any window size
 const cv = document.getElementById("c"),
-  ctx = cv.getContext("2d");
-cv.width = W;
-cv.height = H;
-const IMG = ctx.createImageData(W, H),
+  ctx = cv.getContext("2d"),
+  SRC = document.createElement("canvas"),
+  sctx = SRC.getContext("2d");
+SRC.width = cv.width = W;
+SRC.height = cv.height = H;
+let UPK = 1;
+const IMG = sctx.createImageData(W, H),
   U32 = new Uint32Array(IMG.data.buffer),
   FB = new Uint16Array(W * H);
 const PAL = [
@@ -410,7 +415,9 @@ function present() {
       out[i] = 0xff000000 | ((b > 255 ? 255 : b | 0) << 16) | ((g > 255 ? 255 : g | 0) << 8) | (r > 255 ? 255 : r | 0);
     }
   }
-  ctx.putImageData(IMG, 0, 0);
+  sctx.putImageData(IMG, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(SRC, 0, 0, W * UPK, H * UPK);
   POST.fog = 0;
   POST.refl = false;
   POST.halos = [];
@@ -480,6 +487,11 @@ const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches
 // fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
 function resize() {
   SCALE = Math.min(innerWidth / W, innerHeight / H);
+  UPK = Math.max(1, Math.round(SCALE * (devicePixelRatio || 1)));
+  if (cv.width !== W * UPK) {
+    cv.width = W * UPK;
+    cv.height = H * UPK;
+  }
   cv.style.width = W * SCALE + "px";
   cv.style.height = H * SCALE + "px";
 }

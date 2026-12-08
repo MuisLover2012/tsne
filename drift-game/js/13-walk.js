@@ -511,7 +511,9 @@ const kick = k => stat("kick_" + k, KICK0[k]);
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
   S.mag--;
-  stealthNoise(P.x, P.y, (S.supp ? 2.2 : FIGHT.gun) * stat("gunNoise", 1), !!S.supp);
+  // a loud shot carries at least 10 cells whatever quietens it; a suppressed one a few cells, and anyone who sees
+  // you fire it notices (stealthNoise)
+  stealthNoise(P.x, P.y, S.supp ? 4 * stat("gunNoise", 1) + 1 : Math.max(10, FIGHT.gun * stat("gunNoise", 1)), !!S.supp);
   rumble(90, 0.25, 0.55);
   // the pistol's fastest follow-up; other guns change it, and a spin-up gun fires up to 2.5x faster once spun
   P.cd = stat("fireCd", 0.26) * (stat("spinUp", 0) > 0 ? 1 - 0.6 * (P.spin || 0) : 1);
@@ -714,6 +716,7 @@ function renderWalk() {
   drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
 }
+let HZ_VIEW = 0; // the real horizon, kept while the gun is drawn level
 // this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or
 // gliding in to a talk. Sets CX, CY, CHt, FV, HZ and the view vectors; returns { a, zm, tk } (tk: how far into a talk)
 function walkCamera() {
@@ -1237,8 +1240,12 @@ function drawScope() {
 }
 function drawViewmodel(ca) {
   GW = null;
+  HZ_VIEW = HZ;
   if (P.gun > 0 && !TPV && scoped()) return void drawScope();
   if (P.gun > 0 && !TPV) {
+    // the gun is drawn as if you looked straight ahead, so it sits the same in your hands whether you look up or
+    // down (the view tips by sliding the horizon; without this the gun swung up into your face or dropped away)
+    HZ -= P.pitch | 0;
     const ad = P.ads * P.ads * (3 - 2 * P.ads),
       lo = P.low,
       sw = Math.min(1, (P.spd || 0) / 2),
@@ -1285,6 +1292,7 @@ function drawViewmodel(ca) {
       const mx = mz[0],
         my = mz[1];
       if (P.tr) {
+        HZ = HZ_VIEW; // where the round went, in the real view
         const q = proj3(P.tr.x, P.tr.y, P.tr.z);
         if (q) line(mx, my, q[0], q[1], GUN_TRACER);
       }
@@ -1304,6 +1312,7 @@ function drawViewmodel(ca) {
         }
     }
   }
+  HZ = HZ_VIEW; // (put back after the gun)
   if (!TPV && P.mel > 0 && P.gun < 0.5) drawPunch(P.mel / 0.32);
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,
