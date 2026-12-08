@@ -610,14 +610,16 @@ const SHOTS = process.argv.includes("--shots");
       pickBuild(k);
       out[k] = [S.maxHp, MAGN(), S.res, S.armor, +stat("fireCd", 0.26).toFixed(2), Math.round(stat("pellets", 1))];
     }
-    const btns = document.querySelectorAll("#builds .bld").length;
+    const btns = document.querySelectorAll("#builds .bld").length,
+      guns = new Set(Object.keys(BUILDS).map(k => BUILDS[k].gun || "pistol")).size;
     pickBuild("none");
-    return { out, btns };
+    return { out, btns, guns };
   });
   check(
     "ten builds plus base, each with its own kit; the start screen lists them all",
     Object.keys(bds.out).length === 11 &&
       bds.btns === 11 &&
+      bds.guns === 8 &&
       bds.out.juggernaut[0] === 200 &&
       bds.out.juggernaut[3] === "plate" &&
       bds.out.breacher[5] === 8 &&

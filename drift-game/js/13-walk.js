@@ -1128,8 +1128,34 @@ function drawWalls(CE, FK, TALL, HG) {
   }
 }
 // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
+// looking through a scope: a gun with a strong zoom (the marksman's), aimed nearly all the way in
+const scoped = () => stat("zoom", 0.6) > 1.5 && P.ads > 0.85 && P.gun >= 1 && !TPV;
+// the scope's picture: black outside a round lens, thin cross hairs with gaps, and a red dot in the middle
+function drawScope() {
+  const cx = W / 2,
+    cy = H / 2,
+    r = H * 0.46,
+    r2 = r * r;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d > r2) FB[y * W + x] = 0;
+      else if (d > r2 * 0.9) FB[y * W + x] = 15; // the lens rim
+    }
+  for (let t = 6; t < r; t++) {
+    for (const [x, y] of [
+      [cx + t, cy],
+      [cx - t, cy],
+      [cx, cy + t],
+      [cx, cy - t],
+    ])
+      FB[(y | 0) * W + (x | 0)] = 0;
+  }
+  FB[(cy | 0) * W + (cx | 0)] = 19;
+}
 function drawViewmodel(ca) {
   GW = null;
+  if (P.gun > 0 && !TPV && scoped()) return void drawScope();
   if (P.gun > 0 && !TPV) {
     const ad = P.ads * P.ads * (3 - 2 * P.ads),
       lo = P.low,
@@ -1217,6 +1243,7 @@ function drawViewmodel(ca) {
 }
 // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
 function drawCrosshair(ca, zm) {
+  if (scoped()) return; // the scope has its own cross hairs
   if (P.gun >= 1 && P.low < 0.5 && P.rel <= 0) {
     const g = (2 + Math.min(14, P.sp * 242 * zm)) | 0,
       cx2 = W / 2,

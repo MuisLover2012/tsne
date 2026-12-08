@@ -1152,23 +1152,12 @@ const PROP_M = {
     k.box(30, 32, 18, 18, 18, 19, 18);
   }),
 };
-// two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
-const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp) => {
-  const m = prop(30, 48, 16, set0 => {
-    const set = (a, b, ...r) => set0(a + 2, b + 2, ...r); // 2 voxels of margin each side for thick arms
-
-    const sk = lk.glove ?? lk.skin, // wrapped work gloves, when you wear them
-      sl = lk.suit;
-    for (let y = 0; y <= 19; y++) {
-      const t = y / 19; // forearms, wrist (t=1) to elbow (t=0)
-      const rx = Math.round(21 - t * 8.5),
-        lx = Math.round(3 + t * 6.5),
-        z = Math.round(t * 3);
-      const c = y >= 15 ? (lk.glove ?? lk.acc) : sl; // cuffs at the wrists (gloves pulled up over them)
-      const th = Math.round(4 - t * 1.5);
-      set(rx - th, rx + th, y, y, Math.max(0, z - th), z + th, c);
-      set(lx - th, lx + th, y, y, Math.max(0, z - th), z + th - 1, c);
-    } // thick at the elbow, tapering to the wrist
+// the guns you can hold, as voxel parts in the hands' frame: x across (hands at 10-15), y forward (grip at 20, the
+// front of the box at 45), z up (sights at 14-15). The hands and arms are added round any of them (gunModel).
+// Colours: 15 dark metal, 14 mid, 13 lit edges, 0 black; 16+ glow (27 cyan, 20 yellow, 21 green, 18 orange, 19 red)
+const GUNS = {
+  // the sidearm: a slide with glowing strips, notch-and-post sights
+  pistol: set => {
     set(11, 14, 20, 24, 0, 8, 15); // grip
     set(11, 14, 21, 35, 7, 9, 15); // frame
     set(11, 14, 20, 37, 10, 13, 14);
@@ -1185,12 +1174,146 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp) => {
     set(14, 14, 25, 28, 12, 12, 0); // ejection port
     set(12, 13, 25, 29, 5, 5, 0);
     set(12, 13, 29, 29, 5, 6, 0); // trigger guard
+  },
+  // a hand cannon: a long, heavy slide, a ported barrel and hot orange strips (the gunslinger's)
+  cannon: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(11, 14, 21, 41, 7, 9, 15);
+    set(10, 15, 20, 42, 10, 14, 14);
+    set(10, 15, 20, 42, 14, 14, 13);
+    set(10, 10, 22, 40, 11, 12, 18);
+    set(15, 15, 22, 40, 11, 12, 18);
+    for (const y of [36, 38, 40]) set(12, 13, y, y, 14, 14, 0); // ports along the top
+    set(11, 11, 20, 21, 15, 15, 0);
+    set(14, 14, 20, 21, 15, 15, 0);
+    set(12, 13, 41, 41, 15, 15, 20);
+    set(12, 13, 43, 43, 11, 12, 0);
+    set(12, 13, 25, 29, 5, 5, 0);
+    set(12, 13, 29, 29, 5, 6, 0);
+  },
+  // a compact gun with a box magazine and a short shroud (run and gun)
+  smg: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(10, 15, 20, 38, 8, 13, 14);
+    set(10, 15, 20, 38, 13, 13, 13);
+    set(11, 14, 30, 33, 0, 7, 15); // the magazine
+    set(11, 14, 30, 30, 1, 6, 13);
+    set(11, 14, 38, 45, 9, 12, 15); // the shroud, vented
+    for (const y of [40, 43]) set(10, 15, y, y, 10, 11, 0);
+    set(10, 10, 22, 36, 11, 11, 27);
+    set(15, 15, 22, 36, 11, 11, 27);
+    set(12, 13, 20, 22, 14, 15, 15); // a rail sight, glowing dot
+    set(12, 13, 21, 21, 15, 15, 21);
+    set(12, 13, 46, 46, 10, 11, 0);
+  },
+  // an assault rifle: a long receiver, a curved magazine, a ribbed handguard and a carry-rail sight
+  rifle: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(10, 15, 18, 36, 8, 13, 14);
+    set(10, 15, 18, 36, 13, 13, 13);
+    for (let i = 0; i < 7; i++) set(11, 14, 28 + (i >> 1), 31 + (i >> 1), 7 - i, 7 - i, 15); // curved magazine
+    set(11, 14, 36, 47, 9, 12, 15); // handguard
+    for (let y = 37; y <= 46; y += 2) set(10, 15, y, y, 10, 11, 14);
+    set(12, 13, 36, 47, 12, 12, 0);
+    set(10, 10, 20, 34, 11, 11, 21);
+    set(15, 15, 20, 34, 11, 11, 21);
+    set(11, 14, 20, 26, 14, 14, 15); // the rail and its sight
+    set(12, 13, 20, 20, 15, 15, 21);
+    set(12, 13, 44, 44, 13, 15, 15);
+    set(12, 13, 44, 44, 15, 15, 20);
+  },
+  // a long rifle: a slim barrel, a bolt handle and a big scope with a glowing lens (the marksman's)
+  sniper: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(11, 14, 18, 34, 8, 11, 14);
+    set(11, 14, 34, 39, 8, 10, 15); // fore-end
+    set(12, 13, 34, 47, 10, 11, 15); // the barrel
+    set(12, 13, 46, 47, 10, 11, 0);
+    set(15, 16, 23, 24, 10, 11, 13); // bolt handle
+    set(10, 15, 21, 33, 12, 15, 15); // the scope tube
+    set(10, 15, 21, 33, 15, 15, 14);
+    set(9, 16, 31, 33, 11, 15, 15); // its front bell
+    set(11, 14, 33, 33, 12, 14, 19); // the lens, glowing red
+    set(11, 14, 21, 21, 12, 14, 0); // the eyepiece, dark with a cyan glint
+    set(12, 12, 21, 21, 14, 14, 27);
+    set(11, 14, 29, 31, 4, 7, 15); // a short magazine
+  },
+  // a scatter gun: two fat barrels side by side and a pump grip under them (the breacher's)
+  scatter: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(9, 16, 19, 29, 8, 13, 14);
+    set(9, 16, 19, 29, 13, 13, 13);
+    for (const x of [9, 13]) {
+      set(x, x + 3, 29, 46, 9, 12, 15); // the barrels
+      set(x + 1, x + 2, 46, 46, 10, 11, 0);
+      set(x, x + 3, 29, 46, 12, 12, 13);
+    }
+    set(10, 15, 33, 40, 6, 8, 14); // the pump
+    for (const y of [34, 36, 38]) set(10, 15, y, y, 6, 6, 0);
+    set(9, 9, 21, 28, 10, 11, 18);
+    set(16, 16, 21, 28, 10, 11, 18);
+    set(12, 13, 45, 45, 13, 13, 20); // a bead sight
+  },
+  // a heavy gun: a bulky body, a drum underneath and a cluster of barrels at the front (the juggernaut's)
+  heavy: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(8, 17, 18, 34, 7, 14, 14);
+    set(8, 17, 18, 34, 14, 14, 13);
+    for (let z = 0; z <= 7; z++) {
+      const r = 4 - Math.abs(z - 3.5) * 0.6;
+      set(12 - r, 13 + r, 26, 33, z, z, z === 4 ? 18 : 15); // the drum, a glowing band round it
+    }
+    for (const [x, z] of [
+      [10, 9],
+      [14, 9],
+      [10, 12],
+      [14, 12],
+    ])
+      set(x, x + 1, 34, 47, z, z + 1, 15); // the barrels
+    set(9, 16, 36, 37, 8, 14, 14);
+    set(9, 16, 44, 45, 8, 14, 14); // collars round them
+    set(8, 8, 20, 32, 10, 11, 18);
+    set(17, 17, 20, 32, 10, 11, 18);
+    set(12, 13, 20, 22, 15, 15, 20);
+  },
+  // a smart gun: a pistol frame with a sensor block and a cyan sight that finds targets (the augment's)
+  smart: set => {
+    set(11, 14, 20, 24, 0, 8, 15);
+    set(11, 14, 21, 37, 7, 9, 15);
+    set(10, 15, 20, 38, 10, 13, 14);
+    set(10, 15, 20, 38, 13, 13, 13);
+    set(10, 10, 22, 36, 11, 12, 27);
+    set(15, 15, 22, 36, 11, 12, 27);
+    set(11, 14, 23, 28, 14, 15, 15); // the sensor block on top
+    set(12, 13, 28, 28, 14, 15, 27);
+    set(12, 13, 39, 39, 11, 12, 0);
+    set(12, 13, 25, 29, 5, 5, 0);
+  },
+};
+// two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
+const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol") => {
+  const m = prop(30, 48, 16, set0 => {
+    const set = (a, b, ...r) => set0(a + 2, b + 2, ...r); // 2 voxels of margin each side for thick arms
+
+    const sk = lk.glove ?? lk.skin, // wrapped work gloves, when you wear them
+      sl = lk.suit;
+    for (let y = 0; y <= 19; y++) {
+      const t = y / 19; // forearms, wrist (t=1) to elbow (t=0)
+      const rx = Math.round(21 - t * 8.5),
+        lx = Math.round(3 + t * 6.5),
+        z = Math.round(t * 3);
+      const c = y >= 15 ? (lk.glove ?? lk.acc) : sl; // cuffs at the wrists (gloves pulled up over them)
+      const th = Math.round(4 - t * 1.5);
+      set(rx - th, rx + th, y, y, Math.max(0, z - th), z + th, c);
+      set(lx - th, lx + th, y, y, Math.max(0, z - th), z + th - 1, c);
+    } // thick at the elbow, tapering to the wrist
+    (GUNS[kind] || GUNS.pistol)(set); // the gun itself
     set(10, 15, 19, 25, 1, 7, sk);
     set(10, 10, 23, 27, 9, 9, sk);
     set(15, 15, 24, 26, 7, 8, sk); // right hand, thumb, finger
     set(7, 11, 18, 25, 0, 4, sk);
     set(10, 15, 26, 26, 1, 5, sk); // left hand cupping, fingers over the front
-    if (supp) {
+    if (supp && (kind === "pistol" || !GUNS[kind])) {
       set(11, 14, 38, 45, 10, 13, 15);
       for (const y of [39, 42, 45]) set(11, 14, y, y, 10, 13, 14);
       set(12, 13, 45, 45, 11, 12, 0);

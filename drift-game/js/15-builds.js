@@ -1,4 +1,5 @@
 // ===== builds: whole playstyles, for trying out how each way of fighting feels =====
+// Each build carries its own gun (gun: a model in GUNS, 04-surfaces); its numbers are the build's mods.
 // Until skill trees and gear (PLAN steps 1 and 3) exist, a build stands in for a character built around one style: one
 // source of stat modifiers (05b), plus the kit you start with (armour, health, ammo, noise-makers). Pick one on the start
 // screen or in the pause menu; picking resets the room so you start with its kit. Saved.
@@ -10,8 +11,12 @@ const BUILDS = {
   none: { n: "Base", d: "The plain pistol and base moves.", mods: {} },
   runGun: {
     n: "Run and gun",
-    d: "Never stop moving: long fast dodges, two air dodges, six wall jumps, and bullet time when a bolt goes through your dodge.",
+    d: "Never stop moving: a fast-firing compact gun, long fast dodges, two air dodges, six wall jumps, and bullet time when a bolt goes through your dodge.",
+    gun: "smg",
     mods: {
+      fireCd: { mul: 0.45 },
+      mag: { add: 12 },
+      ammo: { add: 60 },
       run: { mul: 1.25 },
       walk: { mul: 1.15 },
       dodge: { mul: 1.3 },
@@ -24,7 +29,7 @@ const BUILDS = {
       airAccel: { mul: 2.4 },
       reload: { mul: 0.6 },
       spread: { mul: 0.7 },
-      damage: { mul: 1.15 },
+      damage: { mul: 0.8 },
       bulletTime: { add: 1 },
     },
   },
@@ -43,7 +48,8 @@ const BUILDS = {
   },
   gunslinger: {
     n: "Gunslinger",
-    d: "Pistols: a fast, hard-hitting sidearm, quick reloads, a bigger magazine and steady aim on the move.",
+    gun: "cannon",
+    d: "Pistols: a fast, hard-hitting hand cannon, quick reloads, a bigger magazine and steady aim on the move.",
     mods: {
       fireCd: { mul: 0.5 },
       damage: { mul: 1.35 },
@@ -57,6 +63,7 @@ const BUILDS = {
   },
   marksman: {
     n: "Marksman",
+    gun: "sniper",
     d: "Sniper: a scoped, one-pull-one-shot rifle that drops most guards in one hit. Loud, slow to work, and few rounds.",
     mods: {
       semi: { add: 1 },
@@ -73,6 +80,7 @@ const BUILDS = {
   },
   rifleman: {
     n: "Rifleman",
+    gun: "rifle",
     d: "Assault rifle: full auto, a long magazine and lots of spare rounds. Each round hits lighter; keep bursts short.",
     mods: {
       fireCd: { mul: 0.36 },
@@ -88,7 +96,8 @@ const BUILDS = {
   },
   brawler: {
     n: "Brawler",
-    d: "Hand to hand: heavy, fast punches, instant takedowns, extra health and a quick step to close the gap.",
+    d: "Hand to hand: you start with the gun holstered. Heavy, fast punches, instant takedowns, extra health and a quick step to close the gap.",
+    fists: true,
     mods: {
       melee: { mul: 3 },
       meleeCd: { mul: 0.5 },
@@ -103,6 +112,7 @@ const BUILDS = {
   },
   breacher: {
     n: "Breacher",
+    gun: "scatter",
     d: "Scatter gun: eight pellets in a wide cone, brutal up close and weak far off. Heavy plate to walk through doors with.",
     mods: {
       pellets: { add: 7 },
@@ -118,6 +128,7 @@ const BUILDS = {
   },
   juggernaut: {
     n: "Juggernaut",
+    gun: "heavy",
     d: "Heavy: double health, the thickest plate, and a fast-firing gun with a huge magazine. Slow, and can barely dodge.",
     mods: {
       maxHp: { mul: 2 },
@@ -137,7 +148,8 @@ const BUILDS = {
   },
   implant: {
     n: "Augment",
-    d: "Cyber implants: a short-cooldown dash, high jumps, healing that never stops, and bullet time on every close dodge.",
+    gun: "smart",
+    d: "Cyber implants: a smart gun, a short-cooldown dash, high jumps, healing that never stops, and bullet time on every close dodge.",
     mods: {
       dodge: { mul: 1.7 },
       dodgeCd: { mul: 0.3 },
@@ -163,11 +175,14 @@ const BUILDS = {
   },
 };
 let BUILD = "runGun"; // the game starts on run and gun
+// the gun the build carries (a model in GUNS)
+const gunKind = () => BUILDS[BUILD].gun || "pistol";
 // put a build's modifiers in place of the last one's
 function wearBuild(k) {
   BUILD = k;
   dropMods("build");
   for (const [key, m] of Object.entries(BUILDS[k].mods)) addMod("build", key, m);
+  GUNM = gunModel(LOOK, typeof S === "object" && S ? S.supp : 1, gunKind()); // its gun in your hands
   const b = $("bBuild");
   if (b) b.textContent = "Build: " + BUILDS[k].n;
   buildList();
@@ -189,6 +204,10 @@ function buildKit() {
   S.mag = MAGN();
   S.res = Math.round(stat("ammo", 60));
   S.decoys = Math.round(stat("decoys", 3));
+  if (BUILDS[BUILD].fists) {
+    S.armed = false; // a brawler starts with the gun put away
+    P.gun = 0;
+  }
   const a = BUILDS[BUILD].armor;
   if (a && a !== S.armor) wearArmor(a);
 }
