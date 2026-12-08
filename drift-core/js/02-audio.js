@@ -141,6 +141,7 @@ const SND = {
   step: ["sine", 120, 55, 0.09, 0.07],
   holster: ["triangle", 300, 180, 0.12, 0.05],
   draw: ["triangle", 260, 520, 0.12, 0.05],
+  tell: ["square", 1300, 1700, 0.14, 0.035], // a guard about to fire
 };
 function snd(k) {
   try {

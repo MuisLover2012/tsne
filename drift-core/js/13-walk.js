@@ -63,6 +63,15 @@ function goWalk(x, y, a) {
     drag: null,
     down: 0,
     lit: 0.5,
+    buf: {}, // presses remembered for a moment (13g-feel)
+    fov: 1,
+    roll: 0,
+    rollKick: 0,
+    gx: 0, // gun spring: offset and speed, sideways and up-down
+    gy: 0,
+    gvx: 0,
+    gvy: 0,
+    stop: 0,
     vis: 0.6,
     flashT: 0,
     sp: 0.004,
@@ -109,7 +118,7 @@ function drawEnemy(e) {
   }
   const war = HOSTILE || e.aggro,
     aim = war && e.st === "fight" && e.lost < 1,
-    cr = (war && e.st === "cover" && !e.mv) || e.task === "rest"; // crouched in cover, or sitting down to rest
+    cr = (war && (e.st === "cover" || e.under > 0) && !e.mv) || e.task === "rest"; // crouched in cover, or sitting down to rest
   e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
   const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk);
@@ -387,6 +396,7 @@ function shootWalk() {
     iy = CY + dy * tEnd,
     iz = zAt(tEnd);
   P.tr = { x: ix, y: iy, z: iz };
+  nearMiss(CX, CY, ix, iy, who);
   if (kind === "enemy") {
     const e = who,
       head = iz > (e.crouch ? 0.44 : 0.62);
@@ -417,10 +427,13 @@ function shootWalk() {
       e.kvx = dx * 2.6;
       e.kvy = dy * 2.6;
       P.hmk = true;
+      hitStop(FEEL.stopKill);
+      manDown(e);
       sfx("kill");
       LOOT.push({ x: e.x + dx * 0.5, y: e.y + dy * 0.5, n: 6 });
       heardThing(e.x, e.y, 1.6); // a body hitting the deck: only those right there hear it
     } else {
+      if (head) hitStop(FEEL.stopHead);
       shotReact(e);
       sfx(head ? "head" : "hitb");
       if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
@@ -499,7 +512,7 @@ function renderWalk() {
     P.a += FDT * 0.35 * (1 - fk);
   }
   const ca = P.a,
-    zm = 1 + 0.6 * (P.ads || 0);
+    zm = (1 + 0.6 * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
   MUZ = P.fire > 0 ? 1 : 0;
   // third person: an over-the-shoulder camera that pulls in when a wall is behind you
   if (TPV) {
@@ -949,8 +962,8 @@ function drawViewmodel(ca) {
     // hip: low on the right, angled in
     const mk2 = P.mel > 0 ? Math.sin((P.mel / 0.32) * Math.PI) : 0,
       fwH = 0.3 - 0.035 * P.rec + 0.06 * mk2,
-      rtH = 0.075 + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.07 * mk2;
-    const sY = H / 2 + 34 + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 26 * mk2,
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.07 * mk2;
+    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 26 * mk2,
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
       gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 1.1 * mk2;
     // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
@@ -961,10 +974,10 @@ function drawViewmodel(ca) {
       off = (b, c) => [(b * cs + c * sn) * U, (c * cs - b * sn) * U]; // model (forward,up) -> world
     const tR = 0.2 - 0.025 * P.rec,
       [rf, ru] = off(-1, 16),
-      zR = CHt - ((H / 2 - HZ) * tR) / FV + 0.0035 * P.rec + Math.sin(ph * 2) * 0.0012 * sw;
+      zR = CHt - ((H / 2 - HZ) * tR) / FV - P.gy * 0.0003 + 0.0035 * P.rec + Math.sin(ph * 2) * 0.0012 * sw;
     const fwS = tR - rf,
       zS = zR - ru,
-      rtS = Math.sin(ph) * 0.0015 * sw;
+      rtS = Math.sin(ph) * 0.0015 * sw + P.gx * 0.3;
     const fw = fwH + (fwS - fwH) * ad,
       rt = rtH + (rtS - rtH) * ad,
       oz = zH + (zS - zH) * ad,

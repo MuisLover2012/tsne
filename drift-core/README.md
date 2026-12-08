@@ -122,6 +122,39 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   only if it can actually see you, and only guards within earshot of the yell come. Unsilenced shots are still heard
   13 cells away and give you away to anyone who can see where they came from.
 
+## Feel (`js/13g-feel.js`, numbers in `FEEL`)
+- **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
+  just before landing to go straight back up, during a vault to jump off the far side, or at the end of a dodge;
+  crouch just before reaching slide speed and you still slide. (The deck has no ledges, so there's no separate
+  coyote time; buffering covers the same "it listened to me" feeling.)
+- **Camera kicks:** the view widens a little when you sprint (7%), dodge (10%) or slide (14%), and tilts with
+  sideways speed, sliding and leaning (up to about 5°), and briefly when you're hit. The tilt turns the picture only;
+  the HUD stays level.
+- **Gun inertia:** the gun sits on a spring: it lags fast turns and looks up and down, drops as you jump, bounces as
+  you land and kicks when you're hit.
+- **Hit-stop:** the world holds still for 0.07 s on a kill, 0.06 s on a takedown and 0.04 s on a headshot.
+- **Pad aim assist** (only while a pad is in use): the look stick slows to 45% over a guard near the crosshair, the
+  view follows a guard you're tracking as it moves across it, and aiming in snaps halfway onto one close to the
+  crosshair. Mouse aim is never touched.
+
+## Fair fights (`js/13h-tactics.js`, numbers in `TAC`)
+- **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
+  0.45 s before it fires.
+- **Aim settles over time:** a guard's first rounds are aimed true only a quarter of the time; the rest are near misses
+  you hear go by. Over 2.5 s of clear view its aim settles fully. Guards off your screen fire 80% less often and
+  aim half as well, so you're rarely hit from where you can't see.
+- **Roles** (two or more guards fighting you): the nearest (or a heavy) pushes in close (about 2.6 cells, no resting
+  in cover, quick to chase), the next flanks wide, the rest suppress from about 6.5 cells (firing more often but less
+  accurately, and still firing at where you just ducked out of sight). Each calls its job: "Pushing in!",
+  "Flanking left!", "Covering fire!".
+- **Reactions:** your rounds passing within 0.8 cells make an aware guard duck, hold fire and often break for cover
+  ("Taking fire!"); an unaware one jumps and comes looking. After three bursts a guard reloads for 1.8 s
+  ("Reloading!"), often from cover: your window.
+- **Flushing you out:** once the alarm is up, if you stay within 1.5 cells of one spot for 7 s, one guard rushes
+  your position ("They're dug in! Moving in!") while the others cover it.
+- **Calls:** losing you by cover they name it ("Behind the crates!"), and a guard going down in a fight is called
+  out ("Rook's down!").
+
 ## Files (`js/`, loaded in this order)
 | file | what lives there |
 |---|---|
@@ -141,6 +174,8 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
 | 13d-gadgets | the noise-maker, shooting out lamps |
 | 13f-duty | guard duties (work spots, talking pairs), focus, the radio roll call, checking on the missing, bodies found |
+| 13g-feel | input buffering, field of view and tilt, gun spring, hit-stop, pad aim assist |
+| 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 19-main | keyboard and mouse, the main loop, start |

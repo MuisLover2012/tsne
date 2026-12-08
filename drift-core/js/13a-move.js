@@ -127,10 +127,12 @@ function dodgeDir() {
 // look: the mouse turns you directly; the stick and the arrow keys turn you at a rate
 function lookTick(dt) {
   const k = 1 - 0.4 * P.ads,
-    a0 = P.a;
-  P.a += mdx * MOVE.sens * k + (PAD.yaw + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * MOVE.keyTurn) * k * dt;
+    a0 = P.a,
+    p0 = P.pitch,
+    as = aimAssist(dt); // pad aim assist: slower over a target
+  P.a += mdx * MOVE.sens * k + (PAD.yaw * as + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * MOVE.keyTurn) * k * dt;
   P.pitch = clamp(
-    P.pitch - mdy * MOVE.pitchSens * k - PAD.pitch * k * dt + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 80 * dt,
+    P.pitch - mdy * MOVE.pitchSens * k - PAD.pitch * as * k * dt + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 80 * dt,
     -150,
     110,
   ); // down to your feet, up to the ceiling
@@ -140,6 +142,7 @@ function lookTick(dt) {
   const rr = P.rk * Math.min(1, dt * 7);
   P.rk -= rr;
   P.pitch -= rr * 0.8;
+  feelTick(dt, P.a - a0, P.pitch - p0);
 }
 // stance and feet: sprint, crouch, slide, dodge, then speed up toward the speed you want and move
 function moveTick(dt) {
@@ -156,7 +159,9 @@ function moveTick(dt) {
   const air = jumpTick(dt),
     run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag;
   // crouch while sprinting: slide
-  if (ck && !P.ck && P.run && !air && P.spd > 2.6 && P.slideCd <= 0) {
+  if (ck && !P.ck) bufferPress("slide"); // crouch a moment before you reach slide speed still slides
+  if (P.buf.slide > 0 && P.run && !air && P.spd > 2.6 && P.slideCd <= 0) {
+    P.buf.slide = 0;
     P.slide = MOVE.slideT;
     P.slideCd = MOVE.slideT + MOVE.slideCd;
     const k = Math.min(MOVE.slideBoost, 5 / Math.max(P.spd, 0.1));
@@ -171,8 +176,11 @@ function moveTick(dt) {
   P.cr += ((crouching ? 1 : 0) - P.cr) * Math.min(1, dt * 9);
   if (P.dodgeReq) {
     const [a, b] = P.dodgeReq;
-    P.dodgeReq = null;
+    // a dodge pressed while the last one cools down waits a moment for it
+    if (P.dodgeReqT == null) P.dodgeReqT = FEEL.buf;
+    if ((P.dodgeReqT -= dt) <= 0) P.dodgeReq = P.dodgeReqT = null;
     if (P.dodgeCd <= 0 && P.slide <= 0) {
+      P.dodgeReq = P.dodgeReqT = null;
       const c = Math.cos(P.a),
         sn = Math.sin(P.a);
       P.vx = (c * a - sn * b) * MOVE.dodge;
@@ -209,7 +217,11 @@ function moveTick(dt) {
     const k = Math.exp(-6 * dt);
     P.vx *= k;
     P.vy *= k;
-    if (P.dodgeT <= dt) P.dip = 0.5;
+    if (P.dodgeT <= dt) {
+      P.dip = 0.5;
+      P.dodgeT = 0;
+      if (takeBuffered("jump")) tryJump();
+    }
   } else {
     const want = Math.hypot(wx, wy) > 0.01,
       turnBack = P.vx * wx + P.vy * wy < 0;
@@ -242,6 +254,7 @@ function doorTick(dt) {
 }
 // one frame on foot: look, move, the gun, doors, the guards, and what E would do
 function updWalk(dt) {
+  if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
@@ -353,6 +366,7 @@ function vaultTick(dt) {
     P.vault = null;
     P.vz = 0;
     P.dip = 0.8;
+    if (takeBuffered("jump")) tryJump(); // a jump pressed during the vault: off the far side and up
     sfx("stepm", 1);
   }
 }
@@ -365,7 +379,10 @@ function downTick(dt) {
 }
 // Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of
 function tryJump() {
-  if (P.jz > 0 || P.jv > 0 || P.vault || P.down > 0 || P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
+  if (P.down > 0 || P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
+  // too early (still in the air, vaulting or dodging): remember it, and jump the moment you can
+  if (P.jz > 0 || P.jv > 0 || P.vault || P.dodgeT > 0) return bufferPress("jump");
+  gunJolt(70);
   P.jv = MOVE.jumpV;
   P.slide = 0;
   sfx("dash", 0.5);
@@ -379,6 +396,11 @@ function jumpTick(dt) {
   const hit = -P.jv;
   P.jz = P.jv = 0;
   P.dip = clamp(hit * 0.22, 0.35, 0.9);
+  gunJolt(hit * 35);
+  if (takeBuffered("jump")) {
+    tryJump(); // a jump pressed just before landing: straight back up
+    return true;
+  }
   P.landT = 0.3; // the thud: guards close by can hear it
   sfx("stepm", 1);
   sfx("step", 0.8);

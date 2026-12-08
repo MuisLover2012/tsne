@@ -285,7 +285,7 @@ function pickFightSpot(e, CH) {
     if (!navFree(x, y) || !navLine(e.x, e.y, x, y)) continue;
     const d = Math.hypot(P.x - x, P.y - y),
       vis = los(x, y, P.x, P.y) && !coverBetween(x, y, P.x, P.y, CH);
-    let sc = (vis ? 0 : 6) + Math.abs(d - AI.keep) * 0.7 + (d < 2 ? 4 : 0);
+    let sc = (vis ? 0 : 6) + Math.abs(d - (ROLE_KEEP[e.role] || AI.keep)) * 0.7 + (d < 2 ? 4 : 0);
     sc += Math.abs((Math.cos(a) * ax + Math.sin(a) * ay) / al) * 1.2; // sideways beats straight at you or away
     sc += crowd(e, x, y);
     if (e.flank) sc -= Math.min(Math.abs(angDiff(P.a, Math.atan2(y - P.y, x - P.x))), 1.6) * 1.1;
@@ -422,6 +422,9 @@ function calmTick(e, dt) {
 function fightTick(e, d, see, dt, CH) {
   e.t -= dt;
   e.t2 -= dt;
+  e.reload = (e.reload || 0) - dt;
+  e.under = (e.under || 0) - dt;
+  e.aimT = see ? (e.aimT || 0) + dt : Math.max(0, (e.aimT || 0) - dt * 2); // aim settles while it has you in view
   if (see) {
     e.lk = [P.x, P.y];
     e.lkv = [P.vx, P.vy];
@@ -455,11 +458,11 @@ function fightTick(e, d, see, dt, CH) {
     e.t2 = 0;
   }
   if (e.st === "fight") {
-    if (!see && e.lost > 0.7) {
+    if (!see && e.lost > (e.role === "push" ? 0.35 : 0.7)) {
       e.st = "chase";
       e.path = null;
-      bark(e, "Where'd they go?");
-    } else if (e.t <= 0 || (e.hp < 50 && !e.hurtCover)) {
+      lostCall(e);
+    } else if ((e.t <= 0 && e.role !== "push") || (e.hp < 50 && !e.hurtCover)) {
       e.hurtCover = e.hp < 50;
       takeCover(e);
     } else if (e.t2 <= 0 || (e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2)) {
@@ -515,24 +518,32 @@ function fightTick(e, d, see, dt, CH) {
   // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
   if (see && !e.saw) e.cd = Math.max(e.cd, 0.5 + Math.random() * 0.45);
   e.saw = see;
-  if (e.st === "fight" && see && Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x))) < 0.3) {
-    e.cd -= dt;
-    if (e.cd <= 0) {
-      if (e.burst <= 0) {
-        let firing = 0;
-        for (const o of ENEMIES) if (!o.dead && o.burst > 0) firing++;
-        if (firing >= AI.shooters) {
-          e.cd = 0.3;
-          return;
-        }
-        e.burst = 2 + (Math.random() < 0.4 ? 1 : 0);
-      }
-      fireBolt(e, d, CH);
-      if (!HOSTILE) fightNoise(e.x, e.y);
-      e.burst--;
-      e.cd = e.burst > 0 ? 0.2 : 1.5 + Math.random() * 1.1;
+  // shooting (13h-tactics): at you while it can see you, or, suppressing, at where you just were. A warning flare
+  // before each burst, only two shooting at once, a pause after each burst, a reload after a few
+  const supp = !see && e.role === "suppress" && e.lost < 2.5 && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
+  if (e.st !== "fight" || !(see || supp)) return;
+  const tx = see ? P.ex : e.lk[0],
+    ty = see ? P.ey : e.lk[1],
+    ta = Math.atan2(ty - e.y, tx - e.x);
+  if (supp) turnTo(e, ta, AI.turnFight, dt);
+  if (Math.abs(angDiff(e.fa, ta)) > 0.3) return;
+  e.cd -= dt;
+  if (e.reload > 0 || e.under > 0 || e.cd > 0) return;
+  if (e.burst <= 0) {
+    if (!(e.tell > 0)) {
+      let firing = 0;
+      for (const o of ENEMIES) if (!o.dead && o !== e && (o.burst > 0 || o.tell > 0)) firing++;
+      if (firing >= AI.shooters) return void (e.cd = 0.3);
+      return tellCue(e);
     }
+    if ((e.tell -= dt) > 0) return;
+    e.tell = 0;
+    e.burst = 2 + (Math.random() < 0.4 ? 1 : 0);
   }
+  fireBolt(e, Math.hypot(tx - e.x, ty - e.y), CH, tx, ty);
+  if (!HOSTILE) fightNoise(e.x, e.y);
+  if (--e.burst > 0) e.cd = 0.2;
+  else afterBurst(e);
 }
 // where to look for you: where you were last seen, plus a second of where you were heading (if that's open floor)
 function predictSpot(e) {
@@ -543,7 +554,7 @@ function predictSpot(e) {
   return navFree(px, py) && navLine(x, y, px, py) ? [px, py] : [x, y];
 }
 // a guard's bolt: leaves the gun with a flash, spread wider the faster you move (and while you dodge or slide)
-function fireBolt(e, d, CH) {
+function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
   e.rk = 0.12;
   {
     const c = Math.cos(e.fa),
@@ -562,7 +573,7 @@ function fireBolt(e, d, CH) {
         Math.min(0.18, P.spd * 0.05) +
         (P.dodgeT > 0 || P.slide > 0 || P.jz > 0 ? 0.15 : 0) +
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
-    an = Math.atan2(P.ey - e.y, P.ex - e.x) + sp, // at your eye: when you lean out, that's all they can hit
+    an = Math.atan2(ty - e.y, tx - e.x) + sp + missAngle(e, d), // at your eye: when you lean out, that's all they can hit
     v = 9,
     tz = CH - 0.15,
     z0 = 0.55;
@@ -582,6 +593,8 @@ function fireBolt(e, d, CH) {
 function updEnemies(dt) {
   const CH = EYE - 0.2 * P.cr + P.jz; // your head: up in the air while you jump, so cover may not hide it
   radioTick(dt);
+  roleTick(dt);
+  campTick(dt);
   for (const e of ENEMIES) {
     if (e.kvx || e.kvy) {
       bodyMove(e, e.kvx * dt, e.kvy * dt, AI.r);
@@ -644,6 +657,7 @@ function updBolts(dt, CH) {
       S.hp--;
       hurtFlash();
       snd("hurt");
+      gunJolt(-40, Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view
       P.shake = 0.18;
       rumble(220, 0.8, 0.4);
       P.hd = Math.atan2(b.sy - P.y, b.sx - P.x);

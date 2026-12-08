@@ -108,6 +108,7 @@ function frame(t) {
   DARK = -BRIGHT;
   if (!PAUSEO) updWalk(dt);
   renderWalk();
+  applyTilt();
   stealthIcons();
   updHud(dt);
   present();

@@ -161,6 +161,7 @@ function takedown(e, loud) {
   e.kvx = (dx / l) * 1.2;
   e.kvy = (dy / l) * 1.2;
   sfx("takedown");
+  hitStop(0.06);
   P.shake = 0.2;
   rumble(250, 0.9, 0.5);
   burst(e.x, e.y, 0.5, 6, [2, 1]);

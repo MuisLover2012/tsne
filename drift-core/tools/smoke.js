@@ -124,12 +124,14 @@ const SHOTS = process.argv.includes("--shots");
     tryJump();
     let top = 0,
       air = 0,
-      again = false;
+      again = false,
+      pressed = false;
     sim(1, () => {
       top = Math.max(top, P.jz);
       if (P.jz > 0) air += 1 / 60;
-      if (P.jz > 0.2 && !again) {
-        tryJump(); // no jumping again in mid-air
+      if (P.jz > 0.2 && P.jv > 0 && !pressed) {
+        pressed = true;
+        tryJump(); // no jumping again in mid-air (it's remembered only for a moment, long gone by landing)
         again = P.jv > 2;
       }
       if (P.jz <= 0 && air > 0) return false;
@@ -142,6 +144,49 @@ const SHOTS = process.argv.includes("--shots");
   });
   check("jump: up and down, carrying your run, no double jump", jp.top > 0.35 && jp.air > 0.45 && jp.dist > 1.5 && !jp.again, jp);
   check("landing dips the view and makes a thud", jp.dip > 0.3 && jp.thud);
+  // ---- feel: buffering, camera kicks, gun inertia, hit-stop ----
+  const fe = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(3, 5.5, 0);
+    sim(0.3);
+    tryJump();
+    // press jump again just before landing: you go straight back up
+    let early = false,
+      bounced = false,
+      landed = 0;
+    sim(1.2, () => {
+      if (!early && P.jv < 0 && P.jz < 0.08) {
+        early = true;
+        tryJump();
+      }
+      if (early && P.jz === 0) landed++;
+      if (early && P.jv > 2 && landed < 3) bounced = true;
+    });
+    keys.KeyW = keys.ShiftLeft = true;
+    sim(0.8);
+    const runFov = P.fov;
+    keys.KeyW = keys.ShiftLeft = false;
+    keys.KeyX = true;
+    sim(0.5);
+    const leanRoll = P.roll;
+    keys.KeyX = false;
+    sim(1);
+    mdx = 120;
+    sim(1 / 60);
+    const gunLag = Math.abs(P.gx);
+    sim(1);
+    return {
+      bounced,
+      runFov: +runFov.toFixed(2),
+      leanRoll: +leanRoll.toFixed(1),
+      gunLag: +gunLag.toFixed(4),
+      settled: Math.abs(P.gx) < 0.002,
+    };
+  });
+  check("a jump pressed just before landing still happens", fe.bounced, fe);
+  check("sprinting widens the view; leaning tilts it", fe.runFov < 0.96 && fe.leanRoll > 3);
+  check("the gun lags a fast turn, then settles", fe.gunLag > 0.004 && fe.settled);
   // ---- collision ----
   const col = await ev(() => {
     // straight into the west wall: stop at your radius from it
@@ -343,7 +388,7 @@ const SHOTS = process.argv.includes("--shots");
     place(17.5, 6.5, 0);
     spotted(e);
     let shots = 0;
-    sim(2.5, () => {
+    sim(3.5, () => {
       shots = Math.max(shots, BOLTS.length);
     });
     const fired = shots > 0 || e.burst !== 0;
@@ -639,6 +684,83 @@ const SHOTS = process.argv.includes("--shots");
     return { call, check: !!check, alarm: HOSTILE };
   });
   check("roll call: a silent guard is called, then checked on", !!rc.call && rc.check && !rc.alarm, rc);
+  // ---- fair fights: warnings, settling aim, roles, reactions, flushing out ----
+  const tl = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = Math.PI;
+    place(17.5, 6, 0);
+    spotted(e);
+    let told = false,
+      firstShot = -1;
+    sim(4, t => {
+      S.hp = S.maxHp;
+      if (e.tell > 0) told = true;
+      if (firstShot < 0 && BOLTS.length) firstShot = +t.toFixed(2);
+    });
+    const fresh = { ...e, aimT: 0, role: null },
+      settled = { ...e, aimT: 3, role: null };
+    P.ex = P.x;
+    P.ey = P.y;
+    P.a = Math.atan2(e.y - P.y, e.x - P.x); // looking right at it
+    const r = { told, firstShot, fresh: +aimAcc(fresh).toFixed(2), settled: +aimAcc(settled).toFixed(2) };
+    P.a += Math.PI; // turn your back: it's off-screen now
+    r.offscreen = +aimAcc(settled).toFixed(2);
+    return r;
+  });
+  check("a warning flare comes before the first burst", tl.told && tl.firstShot > 0.8, tl);
+  check("aim starts off and settles; off-screen guards aim worse", tl.fresh < 0.35 && tl.settled > 0.95 && tl.offscreen < 0.6);
+  const ro = await ev(() => {
+    resetRoom(2);
+    place(14.5, 13, -0.6);
+    stealthAlert("test");
+    sim(2, () => (S.hp = S.maxHp));
+    const roles = ENEMIES.map(e => e.role).sort();
+    // a round of yours that passes close by one makes it duck
+    const e = ENEMIES[0];
+    nearMiss(P.x, P.y, e.x + 0.3, e.y + 0.4, null);
+    return { roles, ducked: e.under > 0 };
+  });
+  check("in a fight they take roles: push, flank, suppress", ro.roles.join() === "flank,push,suppress", ro);
+  check("rounds passing close make a guard duck", ro.ducked);
+  const cp = await ev(() => {
+    resetRoom(1);
+    place(3, 3, 0); // dug in, out of sight in the west room
+    stealthAlert("test", [12, 5]);
+    let rush = null;
+    sim(10, () => {
+      S.hp = S.maxHp;
+      P.x = 3;
+      P.y = 3;
+      const r = ENEMIES.find(e => e.roleHold > TIME);
+      if (r && !rush) rush = r.name;
+    });
+    return { rush };
+  });
+  check("stay put too long in a fight and they rush you", !!cp.rush, cp);
+  check(
+    "pad aim assist slows the stick over a guard, not elsewhere",
+    await ev(() => {
+      resetRoom(0);
+      const e = ENEMIES[0];
+      e.pat = null;
+      e.x = e.hx = 21.5;
+      e.y = e.hy = 6;
+      place(17, 6, 0);
+      sim(0.05);
+      PAD.on = true;
+      PAD.last = TIME;
+      const on = aimAssist(0.016);
+      P.a = 1.2;
+      P.aimT = null;
+      const off = aimAssist(0.016);
+      PAD.on = false;
+      return on < 1 && off === 1;
+    }),
+  );
   // ---- groups ----
   const gr = await ev(() => {
     resetRoom(2);

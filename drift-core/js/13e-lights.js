@@ -113,6 +113,18 @@ function addDynLights() {
 function glowLamps() {
   const out = LAMPS.filter(l => !l.off);
   for (const l of DLIGHTS) if (l.lv > 0.05) out.push({ x: l.x, y: l.y, r: l.r, i: l.i * l.lv, c: l.c });
+  // the warning flare before a burst: a red glow at the visor
+  for (const e of ENEMIES)
+    if (!e.dead && e.tell > 0)
+      out.push({
+        x: e.x + Math.cos(e.fa) * 0.12,
+        y: e.y + Math.sin(e.fa) * 0.12,
+        z: 0.66,
+        r: 1.6,
+        i: 1.2,
+        c: [255, 50, 40],
+        cone: false,
+      });
   for (const e of ENEMIES)
     if (!e.dead)
       out.push({
