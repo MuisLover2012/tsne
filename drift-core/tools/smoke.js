@@ -492,6 +492,119 @@ const SHOTS = process.argv.includes("--shots");
     return { n: ENEMIES.length, maxStuck: +maxStuck.toFixed(2), inside, name: SETUPS[4].name };
   });
   check("eight guards patrol the whole deck without sticking", big.n === 8 && big.maxStuck < 0.6 && big.inside === 0, big);
+  // ---- the ranged stealth build: sneak shots, armour, quiet shots ----
+  const sn = await ev(() => {
+    resetRoom(1);
+    const [vel, rook] = ENEMIES;
+    for (const e of ENEMIES) e.duties = e.pat = null;
+    vel.x = vel.hx = 14.5;
+    vel.y = vel.hy = 5;
+    vel.fa = vel.fa0 = Math.PI; // far off, facing away
+    rook.x = rook.hx = 26;
+    rook.y = rook.hy = 8;
+    rook.fa = rook.fa0 = 0;
+    place(22, 8, 0);
+    P.pitch = -6;
+    sim(0.1);
+    renderWalk();
+    P.sp = 0;
+    P.cd = 0;
+    shootWalk();
+    sim(2);
+    return {
+      oneShot: rook.dead,
+      farQuiet: +vel.sus.toFixed(2),
+      awareBody: +shotDamage(rook, false, false).toFixed(0),
+      sneakBody: +shotDamage(rook, false, true).toFixed(0),
+    };
+  });
+  check("one silenced sneak shot drops an unaware guard", sn.oneShot && sn.sneakBody >= 100 && sn.awareBody < 50, sn);
+  check("a silenced kill doesn't alert a guard far off", sn.farQuiet < 0.05);
+  const hv = await ev(() => {
+    resetRoom(3);
+    const b = ENEMIES.find(e => e.heavy);
+    ENEMIES = [b];
+    b.pat = null;
+    b.x = b.hx = 22;
+    b.y = b.hy = 24;
+    b.fa = b.fa0 = 0;
+    place(18, 24, 0);
+    P.pitch = -6;
+    sim(0.1);
+    renderWalk();
+    P.sp = 0;
+    P.cd = 0;
+    shootWalk();
+    sim(0.1);
+    return {
+      alive: !b.dead,
+      hp: Math.round(b.hp),
+      sneakHead: Math.round(shotDamage(b, true, true)),
+      searching: !!b.inv || b.aggro,
+    };
+  });
+  check("a heavy's armour holds against a sneak shot", hv.alive && hv.hp < 180 && hv.sneakHead < 180 && hv.searching, hv);
+  const qs = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = 0;
+    place(19.6, 6, 0); // two cells behind it, in its plain view if it turned
+    stealthNoise(P.x, P.y, 2.2, true);
+    return { inv: !!e.inv, aggro: !!e.aggro };
+  });
+  check("a silenced shot up close: heard, checked out, but you're not spotted", qs.inv && !qs.aggro, qs);
+  // ---- duties, focus, the radio ----
+  const du = await ev(() => {
+    resetRoom(1);
+    const seen = new Set(),
+      lines = new Set();
+    sim(45, () => {
+      for (const e of ENEMIES) {
+        if (e.task) seen.add(e.name + ":" + e.task);
+        if (e.bark && TIME < e.barkT) lines.add(e.bark);
+      }
+    });
+    return { tasks: [...seen], talked: [...lines].some(l => TALK_LINES.some(p => p.includes(l))) };
+  });
+  check(
+    "guards work their duties: console, rest, crates, talk",
+    ["Rook:console", "Rook:rest", "Vel:inspect", "Vel:talk", "Rook:talk"].every(t => du.tasks.includes(t)) && du.talked,
+    du,
+  );
+  const fo = await ev(() => {
+    const meter = task => {
+      resetRoom(0);
+      const e = ENEMIES[0];
+      e.pat = null;
+      e.x = e.hx = 20.5;
+      e.y = e.hy = 5.5;
+      e.fa = e.fa0 = Math.PI;
+      e.task = task;
+      place(16.5, 5.5, 0);
+      sim(0.5);
+      return e.sus;
+    };
+    return { console: +meter("console").toFixed(2), watch: +meter("watch").toFixed(2) };
+  });
+  check("a guard busy at a console notices you slower than one on watch", fo.console < fo.watch * 0.7, fo);
+  const rc = await ev(() => {
+    resetRoom(1);
+    const [vel, rook] = ENEMIES;
+    sim(1);
+    takedown(rook);
+    RADIO.t = 0.05;
+    let call = null,
+      check = null;
+    sim(8, () => {
+      if (vel.bark && /respond/.test(vel.bark)) call = vel.bark;
+      if (vel.bark && /Going to look/.test(vel.bark)) check = vel.inv && vel.inv.slice();
+    });
+    return { call, check: !!check, alarm: HOSTILE };
+  });
+  check("roll call: a silent guard is called, then checked on", !!rc.call && rc.check && !rc.alarm, rc);
   // ---- groups ----
   const gr = await ev(() => {
     resetRoom(2);

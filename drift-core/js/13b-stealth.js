@@ -47,14 +47,19 @@ function senseTick(e, d, dt, CH) {
   // darkness hides you: in deep shadow a guard sees you at about a third of the range, and makes you out more slowly
   const vis = P.vis,
     st = stealthStat(),
-    rng = (P.cr > 0.5 ? 4.2 : 7.5) * vis * (1.12 - st * 0.035);
+    // what it's busy with: head down at a console or resting it notices less (and in a narrower cone), on watch more;
+    // after a body has been found everyone is wary
+    fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
+    cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
+    rng = (P.cr > 0.5 ? 4.2 : 7.5) * vis * (1.12 - st * 0.035) * fo;
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
   const lean = Math.abs(P.leanOff) > 0.1 ? 0.75 : 1;
-  const see = d < rng * lean && Math.abs(da) < 1.0 && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
+  const see =
+    d < rng * lean && Math.abs(da) < cone && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
-    ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis)
+    ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis) * fo
     : 0;
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
@@ -74,6 +79,7 @@ function senseTick(e, d, dt, CH) {
       db = Math.atan2(Math.sin(db), Math.cos(db));
       if (Math.abs(db) < 1 && los(e.x, e.y, o.x, o.y)) {
         o.found = 1;
+        bodyFound(e, o);
         e.sus = Math.max(e.sus, 0.7);
         e.inv = [o.x, o.y];
         e.invT = 4;
@@ -108,14 +114,16 @@ function stealthAlert(msg, at) {
   sfx("alert");
   goHostile(msg, at);
 }
-function stealthNoise(x, y, r) {
+// your gunshot at (x, y), heard out to r. A loud shot gives you away to anyone who can see where it came from; a
+// silenced one (quiet) is only a sound to check out, never a sighting by itself
+function stealthNoise(x, y, r, quiet) {
   if (HOSTILE) return;
   for (const e of ENEMIES) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d > r) continue;
     if (e.aggro) continue;
-    if (los(e.x, e.y, x, y)) {
+    if (!quiet && los(e.x, e.y, x, y)) {
       spotted(e);
       continue;
     }
@@ -123,7 +131,7 @@ function stealthNoise(x, y, r) {
     e.inv = [x, y];
     e.invT = 4;
     e.path = null;
-    bark(e, "Shots? Moving to check.");
+    bark(e, quiet ? "What was that click?" : "Shots? Moving to check.");
   }
 }
 function takedownTarget() {

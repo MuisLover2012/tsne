@@ -366,6 +366,7 @@ function calmTick(e, dt) {
     return;
   }
   if (e.inv) {
+    e.task = null;
     if (e.st !== "search") {
       e.st = "search";
       e.sweeps = 0;
@@ -402,6 +403,7 @@ function calmTick(e, dt) {
     return;
   }
   e.st = "patrol";
+  if (e.duties) return dutyTick(e, dt);
   if (e.pat) {
     const t = e.pat[e.pi];
     if (steer(e, t[0], t[1], AI.walk, dt)) {
@@ -579,6 +581,7 @@ function fireBolt(e, d, CH) {
 // every guard, every frame: knockback, then the stealth meter while unaware, or the fight once aware; then the bolts
 function updEnemies(dt) {
   const CH = EYE - 0.2 * P.cr;
+  radioTick(dt);
   for (const e of ENEMIES) {
     if (e.kvx || e.kvy) {
       bodyMove(e, e.kvx * dt, e.kvy * dt, AI.r);
@@ -600,6 +603,7 @@ function updEnemies(dt) {
       senseTick(e, d, dt, CH);
       if (!e.aggro) calmTick(e, dt);
     } else {
+      e.task = null;
       e.stag -= dt;
       if (e.stag > 0) {
         brake(e, dt);

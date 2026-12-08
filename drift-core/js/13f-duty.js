@@ -1,0 +1,156 @@
+// ===== duties: what guards do when nothing is wrong, and how they keep track of each other =====
+// A guard's duties are a loop of tasks (set per guard in 06-room): walk to a point, work a console, stand watch,
+// rest by the barrels, check the crates, or meet another guard and talk. Busy guards notice less (FOCUS): head down at
+// a console you can slip past; a guard on watch sweeps wide and sees further.
+// They keep track of each other: every so often the first guard calls a roll call over the radio and each answers.
+// One who doesn't answer (because you took them down) gets checked on: the nearest guard walks to where they should be,
+// searches round it, and if it finds the body everyone left goes wary. A talking partner who never shows up is
+// checked on the same way. Hide bodies away from posts and keep the roll call in mind.
+const FOCUS = { console: 0.55, rest: 0.5, talk: 0.65, inspect: 0.8, walk: 1, watch: 1.15 };
+// the lines two guards say to each other, in turn
+const TALK_LINES = [
+  ["Third shift on this deck. Again.", "Better than the reactor ring."],
+  ["Council voted on the ration share.", "They always vote. Nothing changes."],
+  ["You hear the hull groan last night?", "Every night. Don't think about it."],
+  ["Who's got the long watch?", "You. Always you."],
+];
+// turn a duty written in a room's setup into a task: "w:x,y" walk to a point, "talk:spot:side" meet someone there,
+// or the name of a work spot in WORK
+function parseDuty(d) {
+  if (typeof d !== "string") return d;
+  if (d.startsWith("w:")) {
+    const [x, y] = d.slice(2).split(",").map(Number);
+    return { x, y, kind: "walk", t: [0.4, 1.4] };
+  }
+  if (d.startsWith("talk:")) {
+    const [, spot, side] = d.split(":");
+    return { ...TALKS[spot][+side], kind: "talk", talk: spot, side: +side, t: [9, 12] };
+  }
+  return WORK[d];
+}
+// where a guard should be right now (its current duty spot, patrol point or post)
+function postOf(o) {
+  if (o.duties) return [o.duties[o.di].x, o.duties[o.di].y];
+  if (o.pat) return o.pat[o.pi];
+  return [o.hx, o.hy];
+}
+// one unaware guard doing its duties: walk to the task, do it for its time, move on
+function dutyTick(e, dt) {
+  const d = e.duties[e.di];
+  if (!e.dT) e.dT = d.t[0] + Math.random() * (d.t[1] - d.t[0]);
+  if (!steer(e, d.x, d.y, AI.walk, dt)) {
+    e.task = "walk";
+    return;
+  }
+  e.task = d.kind;
+  if (e.look == null) e.look = d.fa ?? e.fa;
+  if (d.kind === "talk") return talkTick(e, d, dt);
+  // where it looks while it works: fixed on a console, a slow wide sweep on watch, a little to and fro otherwise
+  const sweep = d.kind === "watch" ? 1.1 : d.kind === "console" ? 0.08 : d.kind === "rest" ? 0.3 : 0.6;
+  turnTo(e, e.look + Math.sin(TIME * (d.kind === "watch" ? 0.5 : 0.9) + e.sd) * sweep, 1.3, dt);
+  if ((e.dT -= dt) <= 0) nextDuty(e);
+}
+function nextDuty(e) {
+  e.di = (e.di + 1) % e.duties.length;
+  e.dT = 0;
+  e.look = null;
+  e.path = null;
+  e.task = "walk";
+}
+// talking: wait for the partner at the other spot, then trade lines; if they never come, go and see why
+function talkTick(e, d, dt) {
+  const mate = ENEMIES.find(o => o !== e && o.duties && o.duties[o.di].talk === d.talk && o.duties[o.di].side !== d.side);
+  const here = mate && !mate.dead && mate.task === "talk";
+  if (here) {
+    turnTo(e, Math.atan2(mate.y - e.y, mate.x - e.x), 2, dt);
+    e.talkT = (e.talkT || 0) + dt;
+    // side 0 starts each exchange, side 1 answers a moment later
+    const beat = Math.floor((e.talkT + (d.side ? 0 : 1.6)) / 3.2);
+    if (beat !== e.beat) {
+      e.beat = beat;
+      bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1);
+    }
+    if ((e.dT -= dt) <= 0) {
+      e.talkT = 0;
+      nextDuty(e);
+    }
+    return;
+  }
+  turnTo(e, d.fa ?? e.fa, 1.5, dt);
+  e.waitT = (e.waitT || 0) + dt;
+  // a partner who's alive is on the way: wait a good while for them; a missing one, only a little
+  const partner = ENEMIES.find(o => o !== e && !o.dead && o.duties && o.duties.some(t => t.talk === d.talk && t.side !== d.side));
+  if (e.waitT > (partner ? 30 : 9)) {
+    e.waitT = 0;
+    const gone = ENEMIES.find(o => o !== e && o.dead && !o.reported && o.duties && o.duties.some(t => t.talk === d.talk));
+    if (gone) checkOn(e, gone, "Where's " + gone.name + "? Should be here by now.");
+    else nextDuty(e);
+  }
+}
+// a guard goes to look for a missing one: to where the missing one should have been, wary
+function checkOn(e, gone, line) {
+  gone.reported = true;
+  bark(e, line, 1);
+  e.sus = Math.max(e.sus, 0.6);
+  e.inv = postOf(gone);
+  e.invT = 4;
+  e.path = null;
+  e.look = null;
+}
+// a body found: the finder calls it in quietly, everyone left goes wary (they see further and stop slacking),
+// and the nearest other guard comes over to help search
+function bodyFound(e, body) {
+  body.reported = true;
+  let near = null;
+  for (const o of ENEMIES) {
+    if (o.dead || o === e) continue;
+    o.wary = true;
+    if (!o.aggro && (!near || Math.hypot(o.x - body.x, o.y - body.y) < Math.hypot(near.x - body.x, near.y - body.y))) near = o;
+  }
+  e.wary = true;
+  if (near) {
+    near.sus = Math.max(near.sus, 0.6);
+    near.inv = [body.x, body.y];
+    near.invT = 4;
+    near.path = null;
+    RADIO.q.push({ t: 1.2, f: () => bark(near, "Copy, " + e.name + ". On my way.", 1) });
+  }
+}
+// the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
+const RADIO = { t: 26, q: [] };
+function radioTick(dt) {
+  if (HOSTILE) return (RADIO.q.length = 0);
+  for (let i = RADIO.q.length - 1; i >= 0; i--)
+    if ((RADIO.q[i].t -= dt) <= 0) {
+      RADIO.q[i].f();
+      RADIO.q.splice(i, 1);
+    }
+  if ((RADIO.t -= dt) > 0) return;
+  RADIO.t = 26 + Math.random() * 8;
+  const live = ENEMIES.filter(o => !o.dead && !o.aggro),
+    lead = live[0];
+  if (!lead || ENEMIES.length < 2) return;
+  bark(lead, "Roll call. Sound off.", 1);
+  let t = 1.4;
+  for (const o of ENEMIES) {
+    if (o === lead || o.reported) continue;
+    const at = t;
+    if (!o.dead) RADIO.q.push({ t: at, f: () => !o.dead && bark(o, o.name + ". Clear.", 1) });
+    else {
+      RADIO.q.push({ t: at, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
+      RADIO.q.push({
+        t: at + 2.2,
+        f: () => {
+          if (o.reported) return;
+          // the guard nearest to where the silent one should be goes to look
+          const [px, py] = postOf(o),
+            who = ENEMIES.filter(g => !g.dead && !g.aggro).sort(
+              (a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py),
+            )[0];
+          if (who) checkOn(who, o, "No answer from " + o.name + ". Going to look.");
+        },
+      });
+    }
+    t += 1.4;
+  }
+}

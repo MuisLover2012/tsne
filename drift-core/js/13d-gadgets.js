@@ -80,10 +80,11 @@ function updThrown(dt) {
     }
   }
 }
-// a noise that isn't you: unaware guards within earshot come to look at the spot; guards hunting you check it too
-function heardThing(x, y, r) {
+// a noise that isn't you: unaware guards within earshot come to look at the spot; guards hunting you check it too.
+// who: the guard making the noise (it doesn't react to itself)
+function heardThing(x, y, r, who) {
   for (const e of ENEMIES) {
-    if (e.dead) continue;
+    if (e.dead || e === who) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d > (los(e.x, e.y, x, y) ? r : r * 0.6)) continue;
     if (!HOSTILE && !e.aggro) {

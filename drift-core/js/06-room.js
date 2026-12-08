@@ -46,6 +46,9 @@ const ROOM_PILLARS = [
 // cover: crates (waist high), stacks and racks (head high) and barrels; [model, x, y, facing]
 const ROOM_PROPS = [
   ["console", 1.35, 7.5, 0],
+  ["console", 27.6, 1.35, PI / 2], // work consoles the guards use
+  ["console", 43.6, 1.35, PI / 2],
+  ["console", 13.35, 20.5, 0],
   ["crate", 15.5, 7.5, 0],
   ["crate", 16.3, 7.5, 0],
   ["stack", 20.5, 2.2, 0],
@@ -99,88 +102,45 @@ const ROOM_DLIGHTS = [
   { k: "alarm", x: 43.5, y: 29.5, r: 3, i: 0.6, ph: 3, c: [255, 60, 50] },
   { k: "alarm", x: 30.5, y: 9.5, r: 3, i: 0.6, ph: 4.5, c: [255, 60, 50] },
 ];
-const SETUPS = [
-  {
-    name: "One guard",
-    foes: [
-      {
-        x: 21.5,
-        y: 6,
-        fa: PI / 2,
-        patrol: [
-          [21.5, 6],
-          [21.5, 11],
-          [14.5, 11],
-          [14.5, 5],
-        ],
-      },
-    ],
+// where guards work (13f-duty): the spot they stand on, the way they face, what they do there and for how long
+const WORK = {
+  hallConsole: { x: 27.6, y: 2.25, fa: -PI / 2, kind: "console", t: [8, 12] },
+  hallWatch: { x: 18.6, y: 15.3, fa: -PI / 2, kind: "watch", t: [8, 12] },
+  crates: { x: 21, y: 12.8, fa: PI / 2, kind: "inspect", t: [5, 8] },
+  barrels: { x: 25.7, y: 8.5, fa: 0, kind: "rest", t: [9, 13] },
+  corner: { x: 27.5, y: 15.5, fa: -2.4, kind: "watch", t: [12, 16] },
+  galConsole: { x: 43.6, y: 2.25, fa: -PI / 2, kind: "console", t: [8, 12] },
+  galWatch: { x: 31, y: 9.4, fa: -0.3, kind: "watch", t: [8, 12] },
+  galEnd: { x: 43.5, y: 9.3, fa: PI, kind: "watch", t: [10, 14] },
+  yardConsole: { x: 14.2, y: 20.5, fa: PI, kind: "console", t: [8, 12] },
+  yardRest: { x: 40, y: 28.4, fa: PI, kind: "rest", t: [10, 14] },
+  yardWatch: { x: 27.5, y: 19.6, fa: PI / 2, kind: "watch", t: [8, 12] },
+};
+// pairs of spots where two guards meet and talk, facing each other
+const TALKS = {
+  hall: [
+    { x: 22.1, y: 6.8, fa: 0 },
+    { x: 23.1, y: 6.8, fa: PI },
+  ],
+  yard: [
+    { x: 32.5, y: 26.2, fa: 0 },
+    { x: 33.5, y: 26.2, fa: PI },
+  ],
+};
+// the guards, by name. duties: their loop of tasks; patrol: a plain route (Vel in the one-guard setup); heavy: armoured
+const VEL = {
+    name: "Vel",
+    x: 21.5,
+    y: 6,
+    fa: PI / 2,
+    duties: ["w:21.5,6", "w:21.5,11", "crates", "w:14.5,11", "w:14.5,5", "talk:hall:0"],
   },
-  {
-    name: "Two guards",
-    foes: [
-      {
-        x: 21.5,
-        y: 6,
-        fa: PI / 2,
-        patrol: [
-          [21.5, 6],
-          [21.5, 11],
-          [14.5, 11],
-          [14.5, 5],
-        ],
-      },
-      {
-        x: 26,
-        y: 3,
-        fa: PI,
-        patrol: [
-          [26, 3],
-          [26, 12],
-        ],
-      },
-    ],
-  },
-  {
-    name: "Three guards",
-    foes: [
-      {
-        x: 21.5,
-        y: 6,
-        fa: PI / 2,
-        patrol: [
-          [21.5, 6],
-          [21.5, 11],
-          [14.5, 11],
-          [14.5, 5],
-        ],
-      },
-      {
-        x: 26,
-        y: 3,
-        fa: PI,
-        patrol: [
-          [26, 3],
-          [26, 12],
-        ],
-      },
-      { x: 27.5, y: 15.5, fa: -2.4 },
-    ],
-  },
-];
-// the bigger setups add guards in the gallery and the yard to the three in the hall
-const GALLERY_FOE = {
-    x: 31.5,
-    y: 5.5,
-    fa: 0,
-    patrol: [
-      [31.5, 5.5],
-      [43, 5.5],
-      [43, 9.3],
-      [31.5, 9.3],
-    ],
-  },
-  YARD_FOE = {
+  ROOK = { name: "Rook", x: 26, y: 3, fa: PI, duties: ["hallConsole", "barrels", "talk:hall:1", "w:26,12"] },
+  SABLE = { name: "Sable", x: 27.5, y: 15.5, fa: -2.4, duties: ["corner", "hallWatch"] },
+  TEO = { name: "Teo", x: 31.5, y: 5.5, fa: 0, duties: ["galConsole", "w:43,5.5", "w:31.5,5.5", "galWatch"] },
+  BRASK = {
+    name: "Brask",
+    heavy: true,
     x: 15,
     y: 20,
     fa: 0,
@@ -190,35 +150,39 @@ const GALLERY_FOE = {
       [34, 29],
       [15, 29],
     ],
-  };
-SETUPS.push(
-  { name: "Squad of five", foes: [...SETUPS[2].foes, GALLERY_FOE, YARD_FOE] },
+  },
+  MARA = { name: "Mara", x: 42, y: 8.5, fa: PI, duties: ["galEnd"] },
+  QUILL = { name: "Quill", heavy: true, x: 40.5, y: 28, fa: PI, duties: ["yardRest", "yardWatch", "talk:yard:0"] },
+  IVO = { name: "Ivo", x: 27.5, y: 25, fa: PI / 2, duties: ["yardConsole", "w:27.5,25", "talk:yard:1", "w:39,19"] };
+// guard setups the console cycles through
+const SETUPS = [
   {
-    name: "The whole deck: eight",
+    name: "One guard",
     foes: [
-      ...SETUPS[2].foes,
-      GALLERY_FOE,
-      YARD_FOE,
-      { x: 42, y: 1.8, fa: 2.4 },
-      { x: 40.5, y: 28, fa: PI },
       {
-        x: 27.5,
-        y: 25,
+        name: "Vel",
+        x: 21.5,
+        y: 6,
         fa: PI / 2,
         patrol: [
-          [27.5, 25],
-          [27.5, 19],
-          [39, 19],
-          [39, 23],
+          [21.5, 6],
+          [21.5, 11],
+          [14.5, 11],
+          [14.5, 5],
         ],
       },
     ],
   },
-);
-
+  { name: "Two guards at work", foes: [VEL, ROOK] },
+  { name: "Three guards at work", foes: [VEL, ROOK, SABLE] },
+  { name: "Squad of five (one heavy)", foes: [VEL, ROOK, SABLE, TEO, BRASK] },
+  { name: "The whole deck: eight (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL, IVO] },
+];
 // the guards wear pale, scuffed vacuum gear with red bands and a glowing red visor, so they read against dark decks
 const EO = { skin: 15, suit: 13, dark: 14, acc: 2, belt: 15, helmet: 13, visor: 18, gun: 1, pack: 14 },
-  EV = personSet(EO);
+  EV = personSet(EO),
+  // heavies: broad, in dark plate with orange bands and an amber visor, so you can tell them apart in the dark
+  EVH = personSet({ ...EO, suit: 15, dark: 0, acc: 3, belt: 14, helmet: 14, visor: 19, pack: 15, build: 2 });
 let SETUP = 0,
   CUR = null,
   MW = ROOM_W,
@@ -235,7 +199,16 @@ function mkFoe(o) {
     y: o.y,
     fa: o.fa || 0,
     pat: o.patrol || null,
-    hp: 100,
+    name: o.name || "Guard",
+    // armour: a heavy has more to get through and plates that soak 40% of every round, head or body
+    heavy: !!o.heavy,
+    hp: o.heavy ? 180 : 100,
+    armB: o.heavy ? 0.4 : 0,
+    armH: o.heavy ? 0.4 : 0,
+    vox: o.heavy ? EVH : EV,
+    duties: o.duties ? o.duties.map(parseDuty) : null,
+    di: 0,
+    task: null,
     fl: 0,
     rk: 0,
     fdx: 0,
@@ -327,6 +300,8 @@ function resetRoom(k = SETUP) {
   SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
   if (!CUR || LAMPS.some(l => l.off)) buildRoom(); // fresh lamps
   THROWN.length = 0;
+  RADIO.t = 26;
+  RADIO.q.length = 0;
   for (const d of Object.values(DOORS)) d.open = 0;
   ENEMIES = SETUPS[SETUP].foes.map(mkFoe);
   HOSTILE = false;

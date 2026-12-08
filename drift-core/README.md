@@ -94,6 +94,28 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
 - **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
 
+## Guards at work, and the ranged stealth build (`js/13f-duty.js`, shooting in `js/13-walk.js`)
+- **Named guards with duties:** each guard (Vel, Rook, Sable, Teo, Brask, Mara, Quill, Ivo) loops through tasks
+  set in `06-room.js`: walk to a point, work a console, stand watch, rest by the barrels, check the crates, or meet
+  another guard and talk (they trade lines you can overhear). The one-guard setup keeps a plain patrol.
+- **Busy guards notice less** (`FOCUS`): at a console (head down, narrow view) or resting, a guard sees about half as
+  far and its meter fills about half as fast; on watch it sweeps wide and sees 15% further. After a body is found
+  everyone left is wary (20% further, wider view).
+- **They keep track of each other:** every 26–34 s the first guard calls a roll call and each answers ("Rook.
+  Clear."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
+  searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
+  calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
+- **Sneak shots:** a round into a guard who hasn't spotted you does 3.5× damage (`SHOT` in `13-walk.js`), like a sneak
+  bow shot. Silenced: 34 body / 85 head, ×0.9. One sneak shot anywhere drops a trooper (100 hp). The hit marker grows
+  and a toast says "Sneak shot ×3.5".
+- **Heavies** (Brask, Quill: broad, dark plate, amber visor) have 180 hp and armour that soaks 40% of every round, so
+  even a sneak headshot leaves one standing. Shoot twice, or take it down from behind.
+- **Silenced shots stay quiet:** heard only within about 2 cells of you, and only as a sound to check out, never as a
+  sighting. The round clinks where it lands (about 2 cells), and a falling body is heard by anyone right next to it.
+  A guard you shoot who stays up spins toward the shot, yells, and searches near where it came from. It spots you
+  only if it can actually see you, and only guards within earshot of the yell come. Unsilenced shots are still heard
+  13 cells away and give you away to anyone who can see where they came from.
+
 ## Files (`js/`, loaded in this order)
 | file | what lives there |
 |---|---|
@@ -112,6 +134,7 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 | 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
 | 13d-gadgets | the noise-maker, shooting out lamps |
+| 13f-duty | guard duties (work spots, talking pairs), focus, the radio roll call, checking on the missing, bodies found |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 19-main | keyboard and mouse, the main loop, start |

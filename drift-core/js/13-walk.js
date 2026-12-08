@@ -102,14 +102,14 @@ function drawEnemy(e) {
       dx = e.ddx ?? -F[0],
       dy = e.ddy ?? -F[1],
       dl = Math.hypot(dx, dy) || 1;
-    return drawVox(EV.idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
+    return drawVox((e.vox || EV).idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
   }
   const war = HOSTILE || e.aggro,
     aim = war && e.st === "fight" && e.lost < 1,
-    cr = war && e.st === "cover" && !e.mv;
+    cr = (war && e.st === "cover" && !e.mv) || e.task === "rest"; // crouched in cover, or sitting down to rest
   e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
-  const bp = bodyPose(EV, e.ph, e.mv, aim, e.crk);
+  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk);
   let lx = (e.vx || 0) * 0.04,
     ly = (e.vy || 0) * 0.04; // lean into the run
   if (e.fl > 0) {
@@ -138,6 +138,30 @@ function coverBetween(ax, ay, bx, by, h) {
 function propHit(x, y, z) {
   for (const p of PROPS) if (z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
   return false;
+}
+// gun damage: body or head, a sneak shot on a guard who hasn't seen you multiplies it (like a sneak bow shot), and
+// armour cuts it. A sneak shot drops a trooper with one round anywhere; a heavy's plates hold, so it survives one
+const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 3.5 };
+function shotDamage(e, head, unaware) {
+  const base = (head ? SHOT.head : SHOT.body) * (S.supp ? SHOT.supp : 1) * (unaware ? SHOT.sneak : 1);
+  return base * (1 - (head ? e.armH || 0 : e.armB || 0));
+}
+// a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
+// can actually see you spots you. Those close enough to hear the yell come too
+function shotReact(e) {
+  if (HOSTILE || e.aggro) {
+    if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
+    return;
+  }
+  const d = Math.hypot(P.x - e.x, P.y - e.y);
+  e.fa = Math.atan2(P.y - e.y, P.x - e.x) + (Math.random() - 0.5) * 0.8; // spins toward the shot
+  if (d < 6 * P.vis + 1.5 && los(e.x, e.y, P.ex, P.ey)) return spotted(e);
+  e.sus = Math.max(e.sus, 0.9);
+  e.inv = [P.x + (Math.random() - 0.5) * 3, P.y + (Math.random() - 0.5) * 3];
+  e.invT = 4;
+  e.path = null;
+  bark(e, e.heavy ? "Plates held! Shooter out there!" : "Argh! I'm hit! Where'd that come from?", 1);
+  heardThing(e.x, e.y, 5, e);
 }
 // hurt a guard (a strike): flinch, knockback, stagger; down at zero
 function hurtFoe(e, dmg, dx, dy, kb, stag) {
@@ -251,6 +275,7 @@ function gunTick(dt) {
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
   P.hm -= dt;
+  P.crit = (P.crit || 0) - dt;
   P.hdT -= dt;
   P.bloom = Math.max(0, P.bloom - dt * 0.09);
   P.sp =
@@ -287,7 +312,7 @@ function gunTick(dt) {
 }
 function shootWalk() {
   S.mag--;
-  stealthNoise(P.x, P.y, S.supp ? 3.5 : 13);
+  stealthNoise(P.x, P.y, S.supp ? 2.2 : 13, !!S.supp);
   rumble(90, 0.25, 0.55);
   P.cd = 0.2;
   P.fire = 0.05;
@@ -364,13 +389,18 @@ function shootWalk() {
     e.fl = 0.25;
     e.fdx = dx * (head ? 1 : 0.6);
     e.fdy = dy * (head ? 1 : 0.6);
-    e.hp -= head ? 85 : 34 * (S.supp ? 0.85 : 1);
+    const unaware = !HOSTILE && !e.aggro,
+      dmg = shotDamage(e, head, unaware);
+    e.hp -= dmg;
+    if (unaware) {
+      P.crit = 0.6;
+      toast("Sneak shot ×" + SHOT.sneak + (e.hp > 0 ? " · " + (e.heavy ? "armour held" : "still up") : ""), 1.2);
+    }
     e.flash = 0.08;
     e.stag = head ? 0.4 : 0.22;
     e.kvx = dx * (head ? 1.8 : 1.1);
     e.kvy = dy * (head ? 1.8 : 1.1);
     burst(ix - dx * 0.05, iy - dy * 0.05, iz, head ? 10 : 6, [2, 3, 12]);
-    if (!HOSTILE) spotted(e);
     P.hm = 0.18;
     P.hmh = head;
     P.hmk = false;
@@ -385,7 +415,9 @@ function shootWalk() {
       P.hmk = true;
       sfx("kill");
       LOOT.push({ x: e.x + dx * 0.5, y: e.y + dy * 0.5, n: 6 });
+      heardThing(e.x, e.y, 1.6); // a body hitting the deck: only those right there hear it
     } else {
+      shotReact(e);
       sfx(head ? "head" : "hitb");
       if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
     }
@@ -395,6 +427,7 @@ function shootWalk() {
     DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
     if (DECALS.length > 60) DECALS.shift();
     if (Math.random() < 0.4) sfx("ric", 0.6);
+    if (S.supp) heardThing(ix, iy, 2.2); // a silenced round still clinks where it lands
   }
   // the spent casing flips out of the ejection port to the right
   if (GW)
@@ -1028,7 +1061,8 @@ function drawCrosshair(ca, zm) {
   } else if (P.gun <= 0) FB[(H / 2) * W + W / 2] = 13;
   if (P.hm > 0) {
     const c = P.hmk ? 2 : P.hmh ? 4 : 12;
-    for (let k = 3; k < 7; k++) {
+    // a sneak shot: a bigger marker
+    for (let k = 3; k < (P.crit > 0 ? 10 : 7); k++) {
       px(W / 2 + k, H / 2 + k, c);
       px(W / 2 - k, H / 2 + k, c);
       px(W / 2 + k, H / 2 - k, c);
