@@ -24,10 +24,10 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
-  Space vault · Z/X lean · G throw a noise-maker · E use (console, drag a body, vault) · H holster · V third person ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (console, drag a body, vault) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
 - Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
-  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use or vault ·
+  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use, vault or jump ·
   View third person · Menu pause.
 
 ## How moving works (`js/13a-move.js`)
@@ -44,6 +44,11 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   once per step.
 - Vault (Space, or E/A at the prompt): over waist-high cover in front of you to open floor beyond, in about 0.4 s,
   your eye rising and dropping; tall cover can't be vaulted. It makes a little noise.
+- Jump (Space, or A on a pad, when there's no cover in front to vault): about 0.44 cells high and 0.6 s in the air.
+  You keep your speed (a running jump carries over 2 cells) but steer only a quarter as well in the air; no jumping
+  again mid-air, while crouched (except out of a slide) or while dragging a body. You clear anything lower than your
+  feet. Landing dips the view by how hard you came down, and the thud is heard like running. In the air your head is
+  higher (cover may not hide you), guards' shots spread wider, and your own spread is a little wider too.
 - Lean (hold Z or X, d-pad left/right): your eye moves out up to a third of a cell, as far as there's room (never into
   a wall or tall cover); your body stays put and you move at half speed. Guards see, and shoot at, your eye, so a
   leaning head is harder to spot and harder to hit. Shots also leave from your eye.

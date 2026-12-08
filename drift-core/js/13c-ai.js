@@ -560,7 +560,7 @@ function fireBolt(e, d, CH) {
       (0.06 +
         d * 0.012 +
         Math.min(0.18, P.spd * 0.05) +
-        (P.dodgeT > 0 || P.slide > 0 ? 0.15 : 0) +
+        (P.dodgeT > 0 || P.slide > 0 || P.jz > 0 ? 0.15 : 0) +
         (1 - Math.min(1, P.vis)) * 0.12), // harder to hit in the dark
     an = Math.atan2(P.ey - e.y, P.ex - e.x) + sp, // at your eye: when you lean out, that's all they can hit
     v = 9,
@@ -580,7 +580,7 @@ function fireBolt(e, d, CH) {
 }
 // every guard, every frame: knockback, then the stealth meter while unaware, or the fight once aware; then the bolts
 function updEnemies(dt) {
-  const CH = EYE - 0.2 * P.cr;
+  const CH = EYE - 0.2 * P.cr + P.jz; // your head: up in the air while you jump, so cover may not hide it
   radioTick(dt);
   for (const e of ENEMIES) {
     if (e.kvx || e.kvy) {

@@ -25,6 +25,9 @@ const MOVE = {
   keyTurn: 2.2, // arrow keys: radians per second
   vaultH: 0.62, // cover up to this high can be vaulted
   vaultT: 0.42, // seconds a vault takes
+  jumpV: 2.8, // upward speed of a jump (cells/s): about 0.44 cells high, 0.6 s in the air
+  grav: 9,
+  airAccel: 0.25, // how much of your ground acceleration you keep in the air (a little steering)
   lean: 0.34, // how far your head moves out when you lean
 };
 // change a body's velocity toward (wx, wy) by at most a·dt
@@ -88,6 +91,7 @@ function pushOut(o, r) {
       if (solid(cx + 0.5, cy + 0.5)) pushBox(o, r, cx, cy, cx + 1, cy + 1);
   for (const p of PROPS) {
     if (p.gone || Math.abs(o.x - p.x) > p.hx + r || Math.abs(o.y - p.y) > p.hy + r) continue;
+    if (o === P && P.jz > p.h - 0.02) continue; // jumping clear over something low
     pushBox(o, r, p.x - p.hx, p.y - p.hy, p.x + p.hx, p.y + p.hy);
   }
   // other bodies: each one only pushes itself out, so two that meet both step aside
@@ -144,13 +148,15 @@ function moveTick(dt) {
   const [f, s] = moveInput(),
     ck = !!keys.KeyC || !!P.crT;
   P.noRun -= dt;
+  P.landT -= dt;
   P.dodgeCd -= dt;
   P.dodgeT -= dt;
   P.slide -= dt;
   P.slideCd -= dt;
-  const run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag;
+  const air = jumpTick(dt),
+    run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag;
   // crouch while sprinting: slide
-  if (ck && !P.ck && P.run && P.spd > 2.6 && P.slideCd <= 0) {
+  if (ck && !P.ck && P.run && !air && P.spd > 2.6 && P.slideCd <= 0) {
     P.slide = MOVE.slideT;
     P.slideCd = MOVE.slideT + MOVE.slideCd;
     const k = Math.min(MOVE.slideBoost, 5 / Math.max(P.spd, 0.1));
@@ -207,16 +213,16 @@ function moveTick(dt) {
   } else {
     const want = Math.hypot(wx, wy) > 0.01,
       turnBack = P.vx * wx + P.vy * wy < 0;
-    const a = !want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1);
+    const a = (!want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) * (air ? MOVE.airAccel : 1);
     accelBody(P, wx, wy, a, dt);
   }
   bodyMove(P, P.vx * dt, P.vy * dt, MOVE.r);
   const spd = Math.hypot(P.vx, P.vy),
     ps = P.step;
   P.spd = spd;
-  P.run = run && spd > 1;
-  // steps: the head bobs once per step and each step makes a sound (soft when crouched)
-  if (P.slide <= 0 && P.dodgeT <= 0) {
+  P.run = run && spd > 1 && !air;
+  // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
+  if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;
     if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) sfx(P.run ? "stepm" : "step", P.cr > 0.5 ? 0.35 : P.run ? 1 : 0.7);
   }
@@ -356,4 +362,25 @@ function downTick(dt) {
   P.vx = P.vy = 0;
   updParts(dt);
   if (P.down <= 0) resetRoom();
+}
+// Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of
+function tryJump() {
+  if (P.jz > 0 || P.jv > 0 || P.vault || P.down > 0 || P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
+  P.jv = MOVE.jumpV;
+  P.slide = 0;
+  sfx("dash", 0.5);
+}
+// rise and fall; true while you're off the deck. Landing dips the view by how hard you came down, and thuds
+function jumpTick(dt) {
+  if (P.jz <= 0 && P.jv <= 0) return false;
+  P.jv -= MOVE.grav * dt;
+  P.jz += P.jv * dt;
+  if (P.jz > 0) return true;
+  const hit = -P.jv;
+  P.jz = P.jv = 0;
+  P.dip = clamp(hit * 0.22, 0.35, 0.9);
+  P.landT = 0.3; // the thud: guards close by can hear it
+  sfx("stepm", 1);
+  sfx("step", 0.8);
+  return false;
 }

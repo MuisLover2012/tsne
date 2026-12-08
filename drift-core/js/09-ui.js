@@ -165,7 +165,7 @@ function pollPad(dt) {
   if (pressed(4)) throwDecoy();
   PAD.leanL = !!PAD.b[14];
   PAD.leanR = !!PAD.b[15];
-  if (pressed(0) && promptCB) promptCB();
+  if (pressed(0)) promptCB ? promptCB() : tryJump(); // A: use or vault, or jump when there's nothing to use
   // Y: tap to strike, hold to draw or holster
   if (pressed(3)) PAD.yT = TIME;
   if (PAD.b[3] && PAD.yT != null && TIME - PAD.yT > 0.4) {

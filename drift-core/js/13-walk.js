@@ -57,6 +57,9 @@ function goWalk(x, y, a) {
     ey: y,
     vz: 0,
     vault: null,
+    jz: 0, // jump: height of your feet off the deck, and their upward speed
+    jv: 0,
+    landT: 0,
     drag: null,
     down: 0,
     lit: 0.5,
@@ -280,7 +283,7 @@ function gunTick(dt) {
   P.hdT -= dt;
   P.bloom = Math.max(0, P.bloom - dt * 0.09);
   P.sp =
-    (0.004 + P.bloom + Math.min(1, P.spd / 2) * 0.022 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0)) *
+    (0.004 + P.bloom + Math.min(1, P.spd / 2) * 0.022 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0)) *
     (1 - 0.75 * P.ads) *
     (1 - 0.3 * P.cr);
   if (P.rel > 0) {
@@ -486,7 +489,7 @@ function floorReflect(x, rdx, rdy, CE) {
 function renderWalk() {
   CX = P.ex;
   CY = P.ey;
-  CHt = EYE - 0.2 * (P.cr || 0) - P.dip * 0.04 + P.vz;
+  CHt = EYE - 0.2 * (P.cr || 0) - P.dip * 0.04 + P.vz + P.jz;
   // going down: the eye drops to the deck with a little bounce, looking up and to one side
   const fall = P.down > 0 ? 1 - P.down / 1.6 : 0,
     fk = Math.min(1, fall * 2.2);
@@ -565,7 +568,7 @@ function renderWalk() {
       lx -= Math.cos(P.hd) * 0.25 * k;
       ly -= Math.sin(P.hd) * 0.25 * k;
     }
-    me = { x: P.x, y: P.y, fa: P.a, m: bp.m, oz: bp.oz, lean: [lx, ly] };
+    me = { x: P.x, y: P.y, fa: P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
   }
   if (me) floorShadow(me.x, me.y, 0.2);
   for (const e of ENEMIES) if (!e.dead) floorShadow(e.x, e.y, 0.2);

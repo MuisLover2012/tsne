@@ -64,7 +64,7 @@ function senseTick(e, d, dt, CH) {
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
-  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault;
+  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
   if (loud && d < 4.8 && (d < 2.4 || los(e.x, e.y, P.x, P.y))) {
     gain = Math.max(gain, 0.7);
     if (!e.inv && e.sus > 0.15) {

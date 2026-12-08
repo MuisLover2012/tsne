@@ -113,6 +113,35 @@ const SHOTS = process.argv.includes("--shots");
     return { moved: y1 - 5.5, again };
   });
   check("dodge moves you sideways fast, with a cooldown", dg.moved > 0.7 && !dg.again, dg);
+  // ---- jumping ----
+  const jp = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(2.2, 5.5, 0);
+    keys.KeyW = keys.ShiftLeft = true;
+    sim(0.6);
+    const x0 = P.x;
+    tryJump();
+    let top = 0,
+      air = 0,
+      again = false;
+    sim(1, () => {
+      top = Math.max(top, P.jz);
+      if (P.jz > 0) air += 1 / 60;
+      if (P.jz > 0.2 && !again) {
+        tryJump(); // no jumping again in mid-air
+        again = P.jv > 2;
+      }
+      if (P.jz <= 0 && air > 0) return false;
+    });
+    const dist = P.x - x0,
+      dip = P.dip,
+      thud = P.landT > 0;
+    keys.KeyW = keys.ShiftLeft = false;
+    return { top: +top.toFixed(2), air: +air.toFixed(2), dist: +dist.toFixed(2), dip: +dip.toFixed(2), thud, again };
+  });
+  check("jump: up and down, carrying your run, no double jump", jp.top > 0.35 && jp.air > 0.45 && jp.dist > 1.5 && !jp.again, jp);
+  check("landing dips the view and makes a thud", jp.dip > 0.3 && jp.thud);
   // ---- collision ----
   const col = await ev(() => {
     // straight into the west wall: stop at your radius from it
