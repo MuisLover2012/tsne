@@ -382,6 +382,15 @@ function shootWalk() {
       }
     }
   }
+  for (const p of PEOPLE) {
+    if (p.dead || p.enemy) continue;
+    const t = circ(p.x, p.y, 0.2);
+    if (t > 0 && t < tEnd && zAt(t) > 0 && zAt(t) < (p.act === "cower" || p.act === "eat" ? 0.58 : 0.8)) {
+      tEnd = t;
+      kind = "npc";
+      who = p;
+    }
+  }
   for (let t = 0.2; t < tEnd; t += 0.03) {
     const x = CX + dx * t,
       y = CY + dy * t;
@@ -397,7 +406,26 @@ function shootWalk() {
     iz = zAt(tEnd);
   P.tr = { x: ix, y: iy, z: iz };
   nearMiss(CX, CY, ix, iy, who);
-  if (kind === "enemy") {
+  const sneakNpc = kind === "npc" && unaware(who); // before the bang reaches them
+  peopleNearMiss(CX, CY, ix, iy, who);
+  peopleEvent("shot", P.x, P.y, null, !!S.supp);
+  if (kind === "npc") {
+    // the same rounds as for a guard: headshots, and the sneak multiplier on someone going about their day
+    const head = iz > (who.act === "cower" || who.act === "eat" ? 0.48 : 0.66),
+      sneak = sneakNpc;
+    P.hm = 0.18;
+    P.hmh = head;
+    hurtPerson(who, shotDamage(who, head, sneak), dx, dy);
+    P.hmk = who.dead;
+    if (sneak) {
+      P.crit = 0.6;
+      toast("Sneak shot ×" + SHOT.sneak + (who.dead ? "" : " · still up"), 1.2);
+    }
+    if (who.dead) {
+      rumble(160, 0.5, 0.3);
+      hitStop(FEEL.stopKill);
+    } else if (head) hitStop(FEEL.stopHead);
+  } else if (kind === "enemy") {
     const e = who,
       head = iz > (e.crouch ? 0.48 : 0.66); // the helmet, above your own eye line: aim up a touch for the head;
     e.fl = 0.25;
@@ -515,7 +543,7 @@ function renderWalk() {
     P.pitch += (60 - P.pitch) * Math.min(1, FDT * 3);
     P.a += FDT * 0.35 * (1 - fk);
   }
-  const ca = P.a,
+  let ca = P.a,
     zm = (1 + 0.6 * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
   MUZ = P.fire > 0 ? 1 : 0;
   // third person: an over-the-shoulder camera that pulls in when a wall is behind you
@@ -537,12 +565,22 @@ function renderWalk() {
     CHt = EYE + 0.1 - 0.18 * (P.cr || 0);
     P.tpd = d;
   }
+  // talking: glide to a close-up of the person (13k); the bob and kick fade out
+  const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
+    tk = talkCam(cam);
+  if (tk > 0) {
+    CX = cam.x;
+    CY = cam.y;
+    ca = cam.a;
+    CHt = cam.h;
+    zm = cam.zm;
+  }
   FV = H * zm;
   // head bob: one dip per step, deeper when you run; a dip when a slide or a dodge ends; shake when hit or firing
   const bobA = Math.min(1, (P.spd || 0) / 2) * (P.run ? 4.5 : 2.6) * (1 - 0.5 * P.cr) * (1 - 0.7 * P.ads);
   HZ =
     (H >> 1) +
-    (P.pitch | 0) -
+    ((P.pitch * (1 - tk)) | 0) -
     ((Math.abs(Math.sin(P.step * Math.PI)) * bobA) | 0) +
     (P.kick | 0) +
     ((P.dip * 5) | 0) +
@@ -589,6 +627,7 @@ function renderWalk() {
   }
   if (me) floorShadow(me.x, me.y, 0.2);
   for (const e of ENEMIES) if (!e.dead) floorShadow(e.x, e.y, 0.2);
+  for (const p of PEOPLE) if (!p.dead && !p.enemy) floorShadow(p.x, p.y, 0.2);
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
@@ -597,6 +636,7 @@ function renderWalk() {
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
   for (const e of ENEMIES) e.rect = drawEnemy(e);
+  for (const p of PEOPLE) if (!p.enemy) p.rect = drawPerson(p);
   VMARK = false;
   // dust drifting through the lamplight
   for (const d of DUST) {
@@ -664,7 +704,8 @@ function renderWalk() {
     if (it.o) it.o.rect = r;
   }
   walkPost();
-  if (TPV || P.down > 0) return;
+  talkBars(tk);
+  if (TPV || P.down > 0 || tk > 0) return;
   drawViewmodel(ca);
   drawCrosshair(ca, zm);
 }

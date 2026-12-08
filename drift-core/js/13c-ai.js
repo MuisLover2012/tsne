@@ -236,8 +236,8 @@ function steer(e, tx, ty, sp, dt, face = true) {
 }
 // push the wanted velocity away from other guards close by and from you, so they spread out instead of stacking
 function separate(e, wx, wy) {
-  for (const o of ENEMIES) {
-    if (o === e || o.dead) continue;
+  for (const o of [...ENEMIES, ...PEOPLE]) {
+    if (o === e || o.dead || o.enemy) continue;
     const dx = e.x - o.x,
       dy = e.y - o.y,
       d = Math.hypot(dx, dy);

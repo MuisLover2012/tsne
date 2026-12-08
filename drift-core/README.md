@@ -2,7 +2,8 @@
 
 A small, stripped-down copy of `../drift-fp`, made to get the core feel right: moving, shooting and how enemies move
 and fight. Same renderer, palette, dot dither, bloom, fog and mood grade as drift-fp; none of its other systems
-(no quests, dialogue, factions, cyber modules, districts, flight, spacewalks, suit menu, map, saves).
+(no quests, factions, cyber modules, districts, flight, spacewalks, suit menu, map, saves). The one thing beyond
+combat is the market: three friendly people with their own day, who talk to you and react to what you do.
 Open `index.html`: the game starts straight into one training room. Plain HTML, CSS and JavaScript, no build step.
 
 ## The training deck
@@ -15,6 +16,9 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   end by a searchlight on a gantry. Time your crossing between its passes.
 - **The yard** (south, through a door, a wide gap, the corridor from the gallery, or the south corridor): a wide floor of
   pillars and crates lit by three lamps on a power cycle. Each blacks out for a few seconds, then stutters back on.
+- **The market** (west side, through a door off the south corridor): a lived-in room with warm light, a stall,
+  shelves, crates, benches and a table. Mother Quay runs the stall, Warden Dace keeps the peace, and Pell, a deck
+  worker, is saving up to leave. The Unvoted guards never come in, and the market's people aren't on their radio.
 - **Alarm beacons** in the hall, the gallery and the yard flash red once the alarm is up, washing the screen red
   when you're near one.
 - **The console** (E) cycles the setups and resets the deck: one guard, two, three (all in the hall), a squad of
@@ -24,7 +28,7 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
-  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (console, drag a body, vault) · H holster · V third person ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (console, talk, drag a body, vault) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
 - Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
   RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use, vault or jump ·
@@ -186,6 +190,39 @@ people, so for a person both are harder.)
 - **Calls:** losing you by cover they name it ("Behind the crates!"), and a guard going down in a fight is called
   out ("Rook's down!").
 
+## The market's people (`js/13j-people.js`, talking in `js/13k-talk.js`)
+**Their day.** Each person loops through tasks at named spots (`MARKET`, `PEOPLE_DEF` in `js/06-room.js`). Quay minds
+the stall, restocks and sweeps. Dace watches the door, walks the floor and stops to chat with Pell. Pell buys a ration
+brick, eats on the bench, chats with Dace and looks out the window. Paired tasks wait for the other person (a sale
+needs Quay at the stall), and the two trade lines while they do it. Now and then each calls out to the room.
+
+**Talking.** Press E on a calm person. The world holds still, the camera glides from your eye to a close-up over
+their shoulder, and black bars slide in. Their words show in a panel with numbered answers (number keys, click, or
+pad d-pad and A; Esc or B leaves). Quay sells cells, noise-makers and stims for credits (you start with 40; shown
+bottom right). Dace tells you about the market and the Unvoted. Pell talks about the berth they're saving for, and you
+can give them credits, which the others notice. What anyone says depends on how they feel about you.
+
+**What they notice.** Gunshots (a silenced one only within 3 m), your gun pointed at them while you aim, rounds passing
+close, and anyone being hurt or killed (seen, or heard screaming; a silent takedown only right beside them). They also
+find bodies, guards' or their own, as they go about their day. Each person keeps how they feel about you (`disp`,
+0 to 100) and how scared they are (`fear`). Harm to someone they're close to (`bonds`) counts two or three times over.
+
+**How each one reacts.**
+- **Pell** runs for the corner furthest from you, cowers there and screams for the warden, who comes running.
+  Afterwards Pell backs away from you and won't talk while scared.
+- **Quay** ducks when trouble starts. With you close and armed, or your gun on her, she puts her hands up and you can
+  rob the till (60 credits and some cells). Once you step away she runs to tell Dace. While robbed or scared she
+  won't trade; give the credits back and she'll calm down.
+- **Dace** draws and checks out trouble. Keep a gun on her and she warns you once, then fights. She fights straight
+  away if you hurt or kill anyone. After a robbery she walks up to settle it: give the till back, lie (it works as
+  often as she trusted you), or refuse and fight. Fighting, she becomes a full guard with the whole combat AI, but
+  she never raises the Unvoted's alarm.
+- After about 20 quiet seconds they go back to their day. Their feelings about you stay.
+
+**Attacking them.** They take everything a guard does: headshots, the ×2 sneak shot on someone going about their day,
+strikes, silent takedowns from behind, dragging the body. They flinch when hit. Hurting one turns the others against
+you, more so if they were close.
+
 ## Files (`js/`, loaded in this order)
 | file | what lives there |
 |---|---|
@@ -196,7 +233,7 @@ people, so for a person both are harder.)
 | 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
-| 06-room | the training deck: layout, lamps and moving lights, cover, guard setups (`SETUPS`), `resetRoom` |
+| 06-room | the training deck: layout, lamps and moving lights, cover, guard setups (`SETUPS`), the market (`MARKET`, `PEOPLE_DEF`), `resetRoom` |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
 | 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
@@ -208,6 +245,8 @@ people, so for a person both are harder.)
 | 13g-feel | input buffering, field of view and tilt, gun spring, hit-stop, pad aim assist |
 | 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
+| 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
+| 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 19-main | keyboard and mouse, the main loop, start |

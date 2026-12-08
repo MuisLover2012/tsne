@@ -95,9 +95,9 @@ function pushOut(o, r) {
     pushBox(o, r, p.x - p.hx, p.y - p.hy, p.x + p.hx, p.y + p.hy);
   }
   // other bodies: each one only pushes itself out, so two that meet both step aside
-  const bodies = o === P ? ENEMIES : [P, ...ENEMIES];
+  const bodies = o === P ? [...ENEMIES, ...PEOPLE] : [P, ...ENEMIES, ...PEOPLE];
   for (const b of bodies) {
-    if (b === o || b.dead || !b) continue;
+    if (b === o || b.dead || b.enemy || !b) continue;
     const dx = o.x - b.x,
       dy = o.y - b.y,
       d = Math.hypot(dx, dy),
@@ -256,6 +256,7 @@ function doorTick(dt) {
 function updWalk(dt) {
   if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
+  if (TALK.p) return talkFace(dt); // talking: the world waits
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
   updLight();
@@ -268,12 +269,15 @@ function updWalk(dt) {
   dragTick(dt);
   healTick(dt);
   lootTick();
+  peopleTick(dt);
   if (updEnemies(dt)) return;
   const tk = takedownTarget(),
     u = levelThing(),
-    dg = !tk && !u && (P.drag || dragTarget()),
-    vs = !tk && !u && !dg && vaultSpot();
+    pp = !tk && !u && talkTarget(),
+    dg = !tk && !u && !pp && (P.drag || dragTarget()),
+    vs = !tk && !u && !pp && !dg && vaultSpot();
   if (tk) setPrompt("Silent takedown", () => takedown(tk));
+  else if (pp) setPrompt(pp.state === "surrender" ? "Rob " + pp.name : "Talk to " + pp.name, () => startTalk(pp));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg) setPrompt(P.drag ? "Let go of the body" : "Drag the body", () => toggleDrag(dg));
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));

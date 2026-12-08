@@ -315,7 +315,11 @@ function voxPerson(o, pose) {
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
   };
-  if (pose === "work") {
+  if (pose === "hands") {
+    // hands up: both arms raised beside the head, palms out (surrender)
+    arm(sL, [cx - 7.4, cy + 0.5, T(41)], [cx - 6.6, cy + 1, T(49)]);
+    arm(sR, [cx + 7.4, cy + 0.5, T(41)], [cx + 6.6, cy + 1, T(49)]);
+  } else if (pose === "work") {
     arm(sL, [cx - 6.6, cy + 3.5, T(34)], [cx - 3.5, cy + 7.5, T(33)]);
     arm(sR, [cx + 6.6, cy + 3.5, T(34)], [cx + 3.5, cy + 7.5, T(33)]);
   } else if (aim) {
@@ -329,7 +333,7 @@ function voxPerson(o, pose) {
     const a = -stride * 1.6;
     arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
     arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
-    if (o.gun && pose !== "work") {
+    if (o.gun && pose !== "work" && pose !== "hands") {
       const hy = Math.round(cy + a * 2);
       set(18, 19, hy, hy + 3, T(26), T(27), 14);
       set(18, 19, hy, hy, T(24), T(25), 15);

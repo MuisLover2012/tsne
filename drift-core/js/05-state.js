@@ -33,7 +33,7 @@ try {
 } catch (e) {}
 // a fresh you: full health, a loaded suppressed pistol, drawn
 function newState() {
-  return { armed: true, supp: 1, mag: 12, res: 60, hp: 6, maxHp: 6, decoys: 3 };
+  return { armed: true, supp: 1, mag: 12, res: 60, hp: 6, maxHp: 6, decoys: 3, cr: 40 };
 }
 // the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, sparks, the gun's world position
 let ENEMIES = [],

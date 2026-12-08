@@ -133,7 +133,7 @@ function radioTick(dt) {
   bark(lead, "Roll call. Sound off.", 1);
   let t = 1.4;
   for (const o of ENEMIES) {
-    if (o === lead || o.reported) continue;
+    if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
     const at = t;
     if (!o.dead) RADIO.q.push({ t: at, f: () => !o.dead && bark(o, o.name + ". Clear.", 1) });
     else {

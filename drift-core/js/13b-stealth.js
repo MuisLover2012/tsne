@@ -134,18 +134,14 @@ function stealthNoise(x, y, r, quiet) {
     bark(e, quiet ? "What was that click?" : "Shots? Moving to check.");
   }
 }
+// someone you could take down from behind: a guard, or one of the market's people (13j), close, in front of you and
+// not looking your way
 function takedownTarget() {
-  if (HOSTILE) return null;
-  for (const e of ENEMIES) {
-    if (e.dead || e.aggro) continue;
+  for (const e of [...ENEMIES, ...PEOPLE]) {
+    if (e.dead || e.enemy || !unaware(e)) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
-    if (d > 1.3) continue;
-    let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
-    da = Math.atan2(Math.sin(da), Math.cos(da));
-    const fx = e.x - P.x,
-      fy = e.y - P.y;
-    if ((fx * Math.cos(P.a) + fy * Math.sin(P.a)) / d < 0.5) continue;
-    if (Math.abs(da) > 1.7 || ((e.sus || 0) < 0.25 && Math.abs(da) > 1.1)) return e;
+    if (d > 1.3 || ((e.x - P.x) * Math.cos(P.a) + (e.y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
+    return e;
   }
   return null;
 }
@@ -165,7 +161,6 @@ function takedown(e, loud) {
   P.shake = 0.2;
   rumble(250, 0.9, 0.5);
   burst(e.x, e.y, 0.5, 6, [2, 1]);
-  LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
   for (const o of ENEMIES)
     if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 2.6 && los(o.x, o.y, e.x, e.y)) {
       o.sus = Math.max(o.sus || 0, 0.75);
@@ -173,13 +168,16 @@ function takedown(e, loud) {
       o.invT = 3;
       o.path = null;
     }
+  if (e.role)
+    peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
+  else LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
 // melee: a strike with the gun butt or a fist. Close in on someone who hasn't seen you, or who is hurt badly enough
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 40;
 function unaware(e) {
-  if (HOSTILE || e.aggro) return false;
+  if (e.role ? e.state !== "calm" : HOSTILE || e.aggro) return false; // a market person only needs to be going about their day
   let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
   da = Math.atan2(Math.sin(da), Math.cos(da));
   return Math.abs(da) > 1.7 || ((e.sus || 0) < 0.25 && Math.abs(da) > 1.1);
@@ -190,8 +188,8 @@ function meleeTarget(r) {
     s = Math.sin(P.a);
   let best = null,
     bd = r || 1.6;
-  for (const e of ENEMIES) {
-    if (e.dead) continue;
+  for (const e of [...ENEMIES, ...PEOPLE]) {
+    if (e.dead || e.enemy) continue;
     const dx = e.x - P.x,
       dy = e.y - P.y,
       d = Math.hypot(dx, dy);
@@ -224,6 +222,7 @@ function melee() {
     takedown(e, !quiet);
     return;
   }
+  if (e.role) return strikePerson(e, c, s);
   rumble(140, 0.8, 0.3);
   P.shake = Math.max(P.shake, 0.12);
   burst(e.x - c * 0.15, e.y - s * 0.15, 0.6, 8, [12, 13, 2]);
@@ -236,8 +235,8 @@ const GLY = { "?": ["111", "001", "011", "000", "010"], "!": ["1", "1", "1", "0"
 function finishIcons() {
   if (MODE !== "walk" || !P) return;
   let shown = false;
-  for (const e of ENEMIES) {
-    if (e.dead || !e.rect) continue;
+  for (const e of [...ENEMIES, ...PEOPLE]) {
+    if (e.dead || e.enemy || !e.rect) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 2.4 || !canFinish(e) || unaware(e)) continue;
     const g = GLY.x,
@@ -266,9 +265,10 @@ function bark(e, t, p) {
 // the newest line from a guard in view, placed over its head
 function barkShow() {
   let best = null;
-  for (const e of ENEMIES) if (e.bark && e.rect && TIME < e.barkT && !e.dead && (!best || e.barkT > best.barkT)) best = e;
+  for (const e of [...ENEMIES, ...PEOPLE])
+    if (e.bark && e.rect && TIME < e.barkT && !e.dead && !e.enemy && (!best || e.barkT > best.barkT)) best = e;
   const el = $("bark");
-  if (!best || MODE !== "walk") {
+  if (!best || MODE !== "walk" || TALK.k > 0) {
     if (el.style.display !== "none") el.style.display = "none";
     return;
   }
@@ -331,19 +331,22 @@ function stealthHud() {
   }
   el.style.display = "block";
   const live = ENEMIES.filter(e => !e.dead),
-    caller = live.find(e => e.aggro),
-    m = HOSTILE ? 1 : Math.max(0, ...live.map(e => e.sus || 0));
+    caller = live.find(e => e.aggro && !e.deck),
+    warden = live.find(e => e.deck),
+    m = HOSTILE ? 1 : Math.max(0, ...live.map(e => (e.deck ? 0 : e.sus || 0)));
   const [t, c] = HOSTILE
     ? ["ALARM · THE ROOM KNOWS YOU'RE HERE", "#ef7d57"]
     : caller
       ? ["SEEN · CALLING IT IN · " + Math.max(0, Math.ceil(caller.callT)) + " S", "#ef7d57"]
-      : m > 0.6
-        ? ["ALMOST SEEN", "#ef7d57"]
-        : m > 0.3
-          ? ["SUSPICIOUS", "#ffcd75"]
-          : m > 0.03
-            ? ["SOMETHING NOTICED YOU", "#ffcd75"]
-            : [P.cr > 0.5 ? "HIDDEN · CROUCHING" : "HIDDEN", "#a7f070"];
+      : warden
+        ? ["THE MARKET'S WARDEN IS AFTER YOU", "#ef7d57"]
+        : m > 0.6
+          ? ["ALMOST SEEN", "#ef7d57"]
+          : m > 0.3
+            ? ["SUSPICIOUS", "#ffcd75"]
+            : m > 0.03
+              ? ["SOMETHING NOTICED YOU", "#ffcd75"]
+              : [P.cr > 0.5 ? "HIDDEN · CROUCHING" : "HIDDEN", "#a7f070"];
   el.style.color = c;
   el.innerHTML =
     '<span class="eye">' +
@@ -367,8 +370,8 @@ function dragTarget() {
   if (P.drag || P.vault) return null;
   const c = Math.cos(P.a),
     s = Math.sin(P.a);
-  for (const e of ENEMIES) {
-    if (!e.dead) continue;
+  for (const e of [...ENEMIES, ...PEOPLE]) {
+    if (!e.dead || e.enemy) continue;
     const dx = e.x - P.x,
       dy = e.y - P.y,
       d = Math.hypot(dx, dy);

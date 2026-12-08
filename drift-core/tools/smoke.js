@@ -880,6 +880,193 @@ const SHOTS = process.argv.includes("--shots");
       return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 5;
     }),
   );
+  // ---- the market's people (13j, 13k): their day, talking, how they react to you and to each other ----
+  const day = await ev(() => {
+    resetRoom(0);
+    ENEMIES.length = 0; // just the market folk
+    place(40, 4, 0);
+    const seen = {},
+      stuck = {};
+    let inside = 0,
+      sale = false,
+      chat = false;
+    sim(90, () => {
+      S.hp = S.maxHp;
+      for (const p of PEOPLE) {
+        (seen[p.id] = seen[p.id] || new Set()).add(p.ti);
+        stuck[p.id] = Math.max(stuck[p.id] || 0, p.stuck || 0);
+        if (solid(p.x, p.y)) inside++;
+        if (p.act === "buy" && p.beat != null) sale = true;
+        if (p.act === "chat" && p.beat != null) chat = true;
+      }
+    });
+    return { tasks: PEOPLE.map(p => seen[p.id].size), stuck, inside, sale, chat, states: PEOPLE.map(p => p.state) };
+  });
+  check(
+    "people go through their day: tasks, a sale, a chat",
+    day.tasks.every(n => n >= 3) && day.sale && day.chat && day.inside === 0 && day.states.every(s => s === "calm"),
+    day,
+  );
+  await ev(() => {
+    resetRoom(0);
+    ENEMIES.length = 0;
+    place(3.5, 18.5, -Math.PI / 2);
+    sim(0.2);
+  });
+  await shot("market");
+  const tk = await ev(() => {
+    const q = PEOPLE[0],
+      can = talkTarget() === q;
+    promptCB && promptCB();
+    for (let i = 0; i < 60; i++) {
+      FDT = 1 / 60;
+      sim(1 / 60);
+      renderWalk();
+    }
+    const cam = { h: CHt, k: TALK.k, x: CX, open: $("dlg").style.display === "block" },
+      x0 = P.x,
+      cr0 = S.cr,
+      res0 = S.res;
+    sim(1);
+    const frozen = P.x === x0;
+    talkPick(TALK.opts.findIndex(o => o[0].startsWith("Cells")));
+    return { can, cam, frozen, paid: cr0 - S.cr, cells: S.res - res0, who: TALK.p && TALK.p.id };
+  });
+  await shot("talk");
+  check(
+    "talk: E opens it, the camera glides in to a close-up, the world waits",
+    tk.can && tk.cam.k === 1 && tk.cam.h < 0.75 && tk.cam.open && tk.frozen,
+    tk,
+  );
+  check("the vendor sells you cells", tk.paid === 10 && tk.cells === 12 && tk.who === "quay");
+  const rx = await ev(() => {
+    talkKey("Escape");
+    resetRoom(0);
+    ENEMIES.length = 0;
+    sim(0.3);
+    const [q, d, c] = PEOPLE;
+    place(6, 22.5, Math.atan2(q.y - 22.5, q.x - 6));
+    peopleEvent("shot", P.x, P.y, null, false); // a loud shot fired in the market
+    sim(0.2);
+    const after = { c: c.state, q: q.state, d: d.state };
+    // a silenced shot far away goes unheard
+    resetRoom(0);
+    ENEMIES.length = 0;
+    sim(0.3);
+    peopleEvent("shot", 40, 4, null, true);
+    const quiet = PEOPLE.every(p => p.state === "calm");
+    // point the gun at the vendor: hands up. Rob her, walk off: she runs to the warden, who comes for you
+    const [q2, d2] = PEOPLE;
+    place(q2.x + 1.5, q2.y + 1.2, Math.atan2(-1.2, -1.5));
+    S.armed = true;
+    rDown = true;
+    sim(1);
+    const hands = q2.state;
+    rDown = false;
+    sim(0.5);
+    startTalk(q2);
+    const node = TALK.node;
+    talkPick(0);
+    const robbed = q2.robbed;
+    place(5.5, 29, -Math.PI / 2);
+    let reported = false,
+      confront = false;
+    sim(30, () => {
+      S.hp = S.maxHp;
+      if (q2.state === "report") reported = true;
+      if (TALK.p === d2) return !(confront = true);
+    });
+    const opts = TALK.opts ? TALK.opts.map(o => o[0]) : [];
+    talkPick(opts.indexOf("Make me."));
+    return { after, quiet, hands, node, robbed, reported, confront, opts, war: !!d2.enemy && d2.enemy.aggro };
+  });
+  check(
+    "a loud shot: the citizen runs, the vendor ducks, the warden draws and checks",
+    rx.after.c === "flee" && rx.after.q === "cower" && rx.after.d === "alarmed" && rx.quiet,
+    rx,
+  );
+  check(
+    "gun on the vendor: hands up, and you can rob the till",
+    rx.hands === "surrender" && rx.node === "surrender" && rx.robbed > 0,
+  );
+  check("robbed, she tells the warden, who comes to settle it; refuse and she fights", rx.reported && rx.confront && rx.war);
+  const co = await ev(() => {
+    resetRoom(0);
+    ENEMIES.length = 0;
+    sim(0.3);
+    const [q, d, c] = PEOPLE;
+    place(c.x + 1.2, c.y, Math.PI);
+    const d0 = q.disp;
+    hurtPerson(c, 34, -1, 0);
+    sim(0.1);
+    const fight = !!d.enemy,
+      hurtDrop = d0 - q.disp,
+      fled = c.state;
+    let fired = 0;
+    sim(5, () => {
+      S.hp = S.maxHp;
+      fired = Math.max(fired, BOLTS.length);
+    });
+    // the warden falls: the vendor, who liked her, is shaken more than by a stranger's death
+    d.enemy.hp = 1;
+    const q0 = q.disp;
+    hurtFoe(d.enemy, 50, 1, 0, 0, 0);
+    sim(0.2);
+    return { fight, hurtDrop, fled, fired, dDead: d.dead, killDrop: q0 - q.disp, qState: q.state };
+  });
+  check("hurt the citizen: the warden turns on you and fights", co.fight && co.fled === "flee" && co.fired > 0, co);
+  check("people feel harm to those close to them", co.hurtDrop >= 20 && co.dDead && co.killDrop > 0);
+  const atk = await ev(() => {
+    // people take the same attacks as guards: a silent takedown from behind, sneak shots, dragging the body
+    resetRoom(0);
+    ENEMIES.length = 0;
+    sim(0.3);
+    const [q, d, c] = PEOPLE;
+    c.x = 4.5;
+    c.y = 27.5;
+    c.fa = 0;
+    c.tasks = [{ at: "round2", act: "look", t: [99, 99] }]; // stand still, back to you
+    c.ti = 0;
+    q.x = d.x = 40;
+    q.y = d.y = 4; // the others far off, out of sight
+    d.x = 41;
+    place(3.6, 27.5, 0);
+    sim(0.05);
+    const tdOk = takedownTarget() === c;
+    promptCB && promptCB();
+    const down = c.dead,
+      dDisp = d.disp;
+    sim(0.6);
+    const drag = dragTarget() === c;
+    // the warden walks over and finds the body
+    d.x = 4.5;
+    d.y = 24;
+    d.fa = Math.PI / 2;
+    sim(0.1);
+    const found = d.state,
+      grief = dDisp - d.disp;
+    // a sneak shot on the vendor, unaware, back turned
+    resetRoom(0);
+    ENEMIES.length = 0;
+    sim(0.3);
+    const q2 = PEOPLE[0];
+    for (const o of PEOPLE.slice(1)) [o.x, o.y] = [40 + o.hp / 100, 4];
+    q2.x = 3;
+    q2.y = 21.8;
+    q2.fa = -Math.PI / 2;
+    place(3, 24.5, -Math.PI / 2);
+    P.pitch = 0;
+    sim(1 / 60);
+    renderWalk();
+    const hp0 = q2.hp;
+    P.sp = 0;
+    S.mag = 5;
+    shootWalk();
+    return { tdOk, down, drag, found, grief, sneak: hp0 - q2.hp, crit: P.crit > 0 };
+  });
+  check("take a person down from behind, quietly, and drag the body", atk.tdOk && atk.down && atk.drag, atk);
+  check("the warden finds the body and mourns a friend", atk.found === "alarmed" && atk.grief > 20);
+  check("a sneak shot on someone going about their day hits for double", atk.sneak >= 60 && atk.crit);
   // ---- the real loop: keys through the page, pause, timing ----
   await ev(() => resetRoom(0));
   await pg.keyboard.down("KeyW");

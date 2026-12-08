@@ -435,3 +435,68 @@ h2 {
   letter-spacing: -1px;
   color: #ffcd75;
 }
+#cr {
+  bottom: 22px;
+  right: 18px;
+  font-family: Silkscreen;
+  color: var(--y);
+  text-shadow: 2px 2px 0 #1a1c2c;
+}
+#cr small {
+  font-size: 12px;
+}
+/* talking: a panel low in the frame, over the black bar */
+#dlg {
+  display: none;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  width: min(640px, 92vw);
+  font-family: "Pixelify Sans", monospace;
+  color: var(--w);
+  background: #1a1c2ce8;
+  border: 2px solid #566c86;
+  padding: 10px 14px;
+  z-index: 4;
+  pointer-events: auto;
+}
+#dlgName {
+  font-family: Silkscreen;
+  color: var(--y);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+#dlgText {
+  font-size: 17px;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+#dlgOpts {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+#dlgOpts li {
+  font-size: 15px;
+  padding: 2px 6px;
+  cursor: pointer;
+  color: var(--s);
+}
+#dlgOpts li b {
+  color: var(--y);
+  margin-right: 6px;
+}
+#dlgOpts li.on,
+#dlgOpts li:hover {
+  background: #333c57;
+  color: var(--w);
+}
+#dlg > small {
+  color: #566c86;
+  font-size: 11px;
+}
+.lbar {
+  display: none;
+  background: #000;
+  z-index: 3;
+}

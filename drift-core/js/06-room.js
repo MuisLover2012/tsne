@@ -19,6 +19,7 @@ const ROOM_RECTS = [
   [26, 17, 27, 17], // hall to yard (open)
   [8, 15, 8, 24], // south corridor on down to the yard
   [9, 24, 12, 24],
+  [1, 16, 6, 30], // the market (friendly people, 13j-people)
 ];
 const ROOM_DOORS = [
   [9, 5],
@@ -26,6 +27,7 @@ const ROOM_DOORS = [
   [29, 5],
   [43, 11],
   [20, 17],
+  [7, 20], // the market door, off the south corridor
 ];
 // pillars stand as solid cells
 const ROOM_PILLARS = [
@@ -74,6 +76,19 @@ const ROOM_PROPS = [
   ["crate", 41, 29, 0],
   ["crate", 27, 29.2, 0],
   ["barrel", 14, 29.3, 0],
+  // the market: a stall with shelves behind it, crates of stock, a vending machine, benches and a table
+  ["counter", 3.05, 18.55, 0],
+  ["counter", 3.95, 18.55, 0],
+  ["shelf", 2.2, 16.35, PI / 2],
+  ["shelf", 4.8, 16.35, PI / 2],
+  ["crate", 6.25, 17.3, 0],
+  ["crateM", 6.25, 18.2, 0],
+  ["vending", 6.45, 23.2, PI],
+  ["bench", 1.4, 25.6, 0],
+  ["bench", 1.4, 27.6, 0],
+  ["table", 4.2, 26.6, 0],
+  ["planter", 6.3, 29.4, 0],
+  ["planter", 1.6, 29.5, 0],
 ];
 // the gallery's racks: two rows of head-high stacks with gaps, making three long aisles
 for (const y of [3.4, 7.6]) for (let x = 31.5; x < 44; x += 0.9) if ((x | 0) % 4 !== 3) ROOM_PROPS.push(["stack", x, y, 0]);
@@ -90,6 +105,10 @@ const ROOM_LAMPS = [
   { x: 8, y: 14.5, r: 3, i: 0.3, c: WARM },
   { x: 43.5, y: 9.5, r: 2.5, i: 0.4, fl: 1, c: WARM },
   { x: 43.5, y: 19, r: 3, i: 0.35, fl: 1, c: WARM },
+  // the market is lived in: warm light over the stall and the benches
+  { x: 3.5, y: 18.2, r: 4, i: 0.95, c: WARM },
+  { x: 3, y: 26.5, r: 4, i: 0.8, c: WARM },
+  { x: 5.5, y: 22.5, r: 3, i: 0.45, c: COLD },
 ];
 // lights that move or change (13e-lights): the gallery searchlight, the yard's power cycle, the alarm beacons
 const ROOM_DLIGHTS = [
@@ -177,6 +196,71 @@ const SETUPS = [
   { name: "Three guards at work", foes: [VEL, ROOK, SABLE] },
   { name: "Squad of five (one heavy)", foes: [VEL, ROOK, SABLE, TEO, BRASK] },
   { name: "The whole deck: eight (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL, IVO] },
+];
+// ---- the market's people (13j-people): where they do things, and who they are ----
+// spots: where a task is done and which way the person faces there
+const MARKET = {
+  stall: { x: 3.5, y: 17.45, fa: PI / 2 },
+  restock: { x: 5.55, y: 17.6, fa: 0 },
+  sweep: { x: 3.4, y: 21.6, fa: PI / 2 },
+  buy: { x: 3.5, y: 19.45, fa: -PI / 2 },
+  bench: { x: 1.95, y: 25.6, fa: 0 },
+  window: { x: 5.5, y: 28.9, fa: PI / 2 },
+  door: { x: 6.1, y: 20.6, fa: PI },
+  round1: { x: 2.2, y: 22.2, fa: PI },
+  round2: { x: 5.2, y: 27.8, fa: 0 },
+  chatA: { x: 4.1, y: 23.1, fa: PI / 2 },
+  chatB: { x: 4.1, y: 24.1, fa: -PI / 2 },
+  // places to run to when it goes bad: the corners furthest from trouble
+  hide: [
+    [1.6, 17.6],
+    [1.6, 29.4],
+    [5.9, 29.6],
+    [5.9, 21.5],
+  ],
+};
+// the people: role (vendor, guard, citizen), what they wear, a loop of tasks (spot, what they do, for how long, with whom),
+// and how much each cares about the others (bonds, 0..1)
+const PEOPLE_DEF = [
+  {
+    id: "quay",
+    name: "Mother Quay",
+    role: "vendor",
+    wear: { skin: 3, hair: 13, style: "bun", suit: 7, dark: 15, acc: 4, belt: 14, build: 2, coat: true, brow: "thin" },
+    tasks: [
+      { at: "stall", act: "mind", t: [14, 20] },
+      { at: "restock", act: "restock", t: [4, 6] },
+      { at: "stall", act: "mind", t: [12, 16] },
+      { at: "sweep", act: "sweep", t: [4, 6] },
+    ],
+    bonds: { dace: 0.6, pell: 0.5 },
+  },
+  {
+    id: "dace",
+    name: "Warden Dace",
+    role: "guard",
+    wear: { skin: 15, suit: 9, dark: 8, acc: 10, belt: 15, helmet: 9, visor: 27, gun: 1, pack: 8, build: 2 },
+    tasks: [
+      { at: "door", act: "watch", t: [8, 12] },
+      { at: "round1", act: "walk", t: [1, 2] },
+      { at: "chatA", act: "chat", with: "pell", t: [10, 13] },
+      { at: "round2", act: "walk", t: [1, 2] },
+    ],
+    bonds: { pell: 0.7, quay: 0.6 },
+  },
+  {
+    id: "pell",
+    name: "Pell",
+    role: "citizen",
+    wear: { skin: 4, hair: 2, style: "ponytail", suit: 11, dark: 7, acc: 12, belt: 15, build: 0 },
+    tasks: [
+      { at: "buy", act: "buy", with: "quay", t: [6, 8] },
+      { at: "bench", act: "eat", t: [10, 14] },
+      { at: "chatB", act: "chat", with: "dace", t: [10, 13] },
+      { at: "window", act: "look", t: [6, 9] },
+    ],
+    bonds: { dace: 0.7, quay: 0.5 },
+  },
 ];
 // the guards wear pale, scuffed vacuum gear with red bands and a glowing red visor, so they read against dark decks
 const EO = { skin: 15, suit: 13, dark: 14, acc: 2, belt: 15, helmet: 13, visor: 18, gun: 1, pack: 14 },
@@ -300,6 +384,7 @@ function resetRoom(k = SETUP) {
   SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
   if (!CUR || LAMPS.some(l => l.off)) buildRoom(); // fresh lamps
   THROWN.length = 0;
+  resetPeople();
   CHARGES.length = 0;
   GROUND.on = false;
   DLIGHTS = DLIGHTS.filter(l => l.k !== "flash");

@@ -4,6 +4,7 @@
 // strike · E use · H holster · V third person · P or Esc pause · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
+  if (talkKey(e.code)) return void e.preventDefault();
   keys[e.code] = true;
   if (PAUSEO) {
     if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
@@ -86,7 +87,7 @@ addEventListener("mouseup", e => {
 });
 // the "click to play" card shows while the mouse is free (and no pad is in use)
 document.addEventListener("pointerlockchange", () => {
-  $("clickplay").style.display = document.pointerLockElement === cv ? "none" : "";
+  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p ? "none" : "";
 });
 $("clickplay").onclick = () => {
   if (cv.requestPointerLock) cv.requestPointerLock();

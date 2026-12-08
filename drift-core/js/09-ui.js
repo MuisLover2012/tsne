@@ -27,6 +27,7 @@ function updHud(dt) {
       : `<small>NOISE-MAKERS ${S.decoys}</small>`,
     1,
   );
+  put("cr", `<small>${S.cr} CR</small>`, 1);
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) $("toast").style.display = "none";
@@ -127,7 +128,7 @@ function pollPad(dt) {
     PAD.last = TIME;
     PAD.on = true;
   }
-  const mode = PAUSEO ? "pause" : MODE;
+  const mode = PAUSEO ? "pause" : TALK.p ? "talk" : MODE;
   if (mode !== PAD.mode) {
     padRelease();
     PAD.mode = mode;
@@ -141,6 +142,7 @@ function pollPad(dt) {
     }
     return;
   }
+  if (mode === "talk") return talkPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;
   PAD.my = my;

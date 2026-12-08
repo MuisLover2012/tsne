@@ -59,7 +59,7 @@ The game is large. Never read whole files or the whole game. For each task:
   per-pixel or per-polygon loops.
 
 ## `drift-core/`: the small training-room version
-A stripped-down copy of drift-fp (same renderer and look) with only moving, shooting, stealth and enemy AI, in one
+A stripped-down copy of drift-fp (same renderer and look) with only moving, shooting, stealth, enemy AI and a few friendly market people (`13j-people`, `13k-talk`), in one
 training room. It starts straight in; no menus, quests, flight or saves. Use it to tune feel: `MOVE` in
 `js/13a-move.js` (player), `AI` in `js/13c-ai.js` (guards), room and guard setups in `js/06-room.js`.
 Test with `node drift-core/tools/smoke.js`; its README explains how movement and the AI work. Same rules as above;
