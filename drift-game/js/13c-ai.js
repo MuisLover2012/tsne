@@ -12,6 +12,7 @@ const AI = {
   search: 1.25,
   run: 2.6,
   strafe: 0.85, // side-stepping while aiming at you: a careful walk, not a glide
+  backoff: 1.3, // falling back to cover while you can see it: a jog, still facing you and shooting
   hold: [1.2, 2.4], // seconds a guard stands and fights at a spot before moving to the next
   turn: 3.4,
   turnFight: 9,
@@ -533,13 +534,12 @@ function fightTick(e, d, see, dt, CH) {
     }
     // moving: fight and cover spots are walked to while facing you if they can see you
     if (e.st === "fight" || e.st === "cover") {
-      const sp = e.st === "cover" ? AI.run : see ? AI.strafe : AI.search * 1.4;
+      const sp = e.st === "cover" ? (see ? AI.backoff : AI.run) : see ? AI.strafe : AI.search * 1.4;
       if (e.tx == null) pickFightSpot(e, CH);
-      steer(e, e.tx, e.ty, sp, dt, !see || e.st === "cover"); // running for cover, it turns and runs
+      steer(e, e.tx, e.ty, sp, dt, !see); // in sight of you, it keeps facing you and fighting as it moves
     }
   }
-  const dash = e.st === "cover" && e.mv; // running for cover: back turned, not shooting
-  if (see && !dash) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
+  if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
   // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
   // a moment to react when it (re)gains sight of you: longer the first time, short once it's in a fight
   if (see && !e.saw) e.cd = Math.max(e.cd, HOSTILE ? 0.2 + Math.random() * 0.25 : 0.5 + Math.random() * 0.45);
@@ -549,7 +549,7 @@ function fightTick(e, d, see, dt, CH) {
   const supp = !see && (e.job === "pin" || (e.role === "suppress" && e.lost < 2.5)) && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   // it shoots from a fighting spot, or from cover when it can see you
-  if (!(e.st === "fight" || (e.st === "cover" && see && !dash)) || !(see || supp)) return;
+  if (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp)) return;
   const tx = see ? P.ex : e.lk[0],
     ty = see ? P.ey : e.lk[1],
     ta = Math.atan2(ty - e.y, tx - e.x);
