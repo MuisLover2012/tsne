@@ -1,29 +1,49 @@
-// ===== the training room: one hand-made deck to test moving and guards in =====
+// ===== the training deck: one hand-made deck to test moving, stealth and guards in =====
 // West: a bare room with the console you start next to. Two ways east: a short hall through the north door, or the long
-// narrow corridor through the south door. East: a big hall with pillars, crates and a low wall to hide behind.
-// The console cycles the guard setups (one, two or three guards) and puts everything back.
-const ROOM_W = 30,
-  ROOM_H = 18;
+// narrow corridor through the south door. East: a hall with pillars, crates and a low wall to hide behind.
+// North-east: the gallery, dark aisles of tall racks swept by a searchlight on a gantry. South: the yard, a wide floor
+// of pillars and crates whose lamps black out and stutter back on in turn. Red alarm beacons flash once the alarm is up,
+// and every guard carries a torch. The console cycles the guard setups (one to eight guards) and puts everything back.
+const ROOM_W = 46,
+  ROOM_H = 32;
 const ROOM_RECTS = [
   [1, 1, 8, 9], // west room
   [10, 4, 12, 6], // north hall
   [13, 1, 28, 16], // east hall
   [4, 11, 4, 13], // south corridor, down
   [4, 14, 12, 14], // south corridor, east
+  [30, 1, 44, 10], // the gallery
+  [43, 11, 43, 17], // gallery to yard
+  [13, 18, 44, 30], // the yard
+  [20, 17, 20, 17], // hall to yard (door)
+  [26, 17, 27, 17], // hall to yard (open)
+  [8, 15, 8, 24], // south corridor on down to the yard
+  [9, 24, 12, 24],
 ];
 const ROOM_DOORS = [
   [9, 5],
   [4, 10],
+  [29, 5],
+  [43, 11],
+  [20, 17],
 ];
-// pillars stand in the east hall as solid cells
+// pillars stand as solid cells
 const ROOM_PILLARS = [
   [17, 4],
   [17, 11],
   [23, 4],
   [23, 11],
   [6, 4],
+  [18, 21],
+  [18, 27],
+  [24, 21],
+  [24, 27],
+  [30, 21],
+  [30, 27],
+  [36, 21],
+  [36, 27],
 ];
-// cover: crates (waist high), stacks (head high) and barrels; [model, x, y, facing]
+// cover: crates (waist high), stacks and racks (head high) and barrels; [model, x, y, facing]
 const ROOM_PROPS = [
   ["console", 1.35, 7.5, 0],
   ["crate", 15.5, 7.5, 0],
@@ -36,18 +56,49 @@ const ROOM_PROPS = [
   ["crateM", 20, 8.5, 0],
   ["stack", 25.5, 14.6, 0],
   ["crate", 3, 3, 0],
+  // the yard
+  ["crate", 15.5, 23.5, 0],
+  ["crate", 16.3, 23.5, 0],
+  ["stack", 21, 19.2, 0],
+  ["crate", 21.5, 25.5, 0],
+  ["barrel", 27, 23.6, 0],
+  ["barrel", 27.4, 24.2, 0],
+  ["crateM", 33, 24, 0],
+  ["crate", 33, 19.5, 0],
+  ["crate", 33.8, 19.5, 0],
+  ["stack", 39.5, 25, 0],
+  ["crate", 41, 21.5, 0],
+  ["crate", 41, 29, 0],
+  ["crate", 27, 29.2, 0],
+  ["barrel", 14, 29.3, 0],
 ];
-// lamps: bright pools in the hall where you're easy to see, and dim corners (the south-east, the south corridor) to hide in
+// the gallery's racks: two rows of head-high stacks with gaps, making three long aisles
+for (const y of [3.4, 7.6]) for (let x = 31.5; x < 44; x += 0.9) if ((x | 0) % 4 !== 3) ROOM_PROPS.push(["stack", x, y, 0]);
+// baked lamps: tight, bright pools with real darkness between them. c is the colour of the glow you see
+const COLD = [150, 190, 255],
+  WARM = [255, 190, 120];
 const ROOM_LAMPS = [
-  { x: 4.5, y: 5, r: 5, i: 0.5 },
-  { x: 11.5, y: 5, r: 3, i: 0.3 },
-  { x: 16, y: 4, r: 5.5, i: 0.6 },
-  { x: 25, y: 4, r: 5, i: 0.55 },
-  { x: 16, y: 13, r: 5, i: 0.45 },
-  { x: 25, y: 12.5, r: 4, i: 0.3, fl: 1 },
-  { x: 8, y: 14.5, r: 3.5, i: 0.2 },
+  { x: 4.5, y: 5, r: 4, i: 0.85, c: WARM },
+  { x: 11.5, y: 5, r: 2.5, i: 0.35, c: WARM },
+  { x: 16, y: 4, r: 4.5, i: 0.95, c: COLD },
+  { x: 25, y: 4, r: 4, i: 0.9, c: COLD },
+  { x: 16, y: 13, r: 4, i: 0.75, c: WARM },
+  { x: 25, y: 12.5, r: 3.5, i: 0.45, fl: 1, c: WARM },
+  { x: 8, y: 14.5, r: 3, i: 0.3, c: WARM },
+  { x: 43.5, y: 9.5, r: 2.5, i: 0.4, fl: 1, c: WARM },
+  { x: 43.5, y: 19, r: 3, i: 0.35, fl: 1, c: WARM },
 ];
-// guard setups the console cycles through: where each guard starts, which way it faces, and its patrol route
+// lights that move or change (13e-lights): the gallery searchlight, the yard's power cycle, the alarm beacons
+const ROOM_DLIGHTS = [
+  { k: "sweep", a: [31, 5.5], b: [44, 5.5], sp: 0.45, r: 3.2, i: 1.1, c: COLD },
+  { k: "cycle", x: 16.5, y: 24.5, r: 5, i: 0.95, on: 7, off: 4, ph: 0, c: WARM },
+  { k: "cycle", x: 27.5, y: 21.5, r: 5, i: 0.95, on: 6, off: 5, ph: 3, c: WARM },
+  { k: "cycle", x: 38.5, y: 24.5, r: 5, i: 0.95, on: 8, off: 3, ph: 6, c: WARM },
+  { k: "alarm", x: 27.5, y: 1.5, r: 3, i: 0.6, ph: 0, c: [255, 60, 50] },
+  { k: "alarm", x: 13.5, y: 29.5, r: 3, i: 0.6, ph: 1.5, c: [255, 60, 50] },
+  { k: "alarm", x: 43.5, y: 29.5, r: 3, i: 0.6, ph: 3, c: [255, 60, 50] },
+  { k: "alarm", x: 30.5, y: 9.5, r: 3, i: 0.6, ph: 4.5, c: [255, 60, 50] },
+];
 const SETUPS = [
   {
     name: "One guard",
@@ -117,6 +168,54 @@ const SETUPS = [
     ],
   },
 ];
+// the bigger setups add guards in the gallery and the yard to the three in the hall
+const GALLERY_FOE = {
+    x: 31.5,
+    y: 5.5,
+    fa: 0,
+    patrol: [
+      [31.5, 5.5],
+      [43, 5.5],
+      [43, 9.3],
+      [31.5, 9.3],
+    ],
+  },
+  YARD_FOE = {
+    x: 15,
+    y: 20,
+    fa: 0,
+    patrol: [
+      [15, 20],
+      [34, 20],
+      [34, 29],
+      [15, 29],
+    ],
+  };
+SETUPS.push(
+  { name: "Squad of five", foes: [...SETUPS[2].foes, GALLERY_FOE, YARD_FOE] },
+  {
+    name: "The whole deck: eight",
+    foes: [
+      ...SETUPS[2].foes,
+      GALLERY_FOE,
+      YARD_FOE,
+      { x: 42, y: 1.8, fa: 2.4 },
+      { x: 40.5, y: 28, fa: PI },
+      {
+        x: 27.5,
+        y: 25,
+        fa: PI / 2,
+        patrol: [
+          [27.5, 25],
+          [27.5, 19],
+          [39, 19],
+          [39, 23],
+        ],
+      },
+    ],
+  },
+);
+
 // the guards wear pale, scuffed vacuum gear with red bands and a glowing red visor, so they read against dark decks
 const EO = { skin: 15, suit: 13, dark: 14, acc: 2, belt: 15, helmet: 13, visor: 18, gun: 1, pack: 14 },
   EV = personSet(EO);
@@ -185,6 +284,8 @@ function buildRoom() {
     }
   const lamps = ROOM_LAMPS.map(l => ({ fl: 0, ...l }));
   for (const l of lamps) cl[(l.y | 0) * ROOM_W + (l.x | 0)] = CEIL_LAMP;
+  DLIGHTS = ROOM_DLIGHTS.map(l => ({ lv: 0, ...l }));
+  for (const l of DLIGHTS) if (l.k !== "sweep") cl[(l.y | 0) * ROOM_W + (l.x | 0)] = CEIL_LAMP;
   MAP = map;
   CFL = fl;
   CCL = cl;
@@ -196,6 +297,8 @@ function buildRoom() {
     id: "training",
     n: "Training room",
     pools: { base: WV.ship },
+    // dramatic air: deep shadows (a darker base), cold dark haze, strong lamp glows
+    air: { fog: 0.15, dens: 0.085, fc: [16, 20, 34], hi: 0.48, lc: [255, 196, 140] },
     fcat: new Array(ROOM_W * ROOM_H).fill("s"),
     spawn: [2.5, 7.5, 0],
     things: [
@@ -208,11 +311,13 @@ function buildRoom() {
       },
     ],
   };
+  AMB = 2.2; // deep shadows...
+  LGAIN = 2.45; // ...and bright pools
   WCACHE.length = 0;
   bakeLight();
   LM[0] = -9;
   seed = 31;
-  makeDust(120);
+  makeDust(220);
   dressLevel(CUR);
 }
 // put the room back: guards of the chosen setup on their routes, you at the console with full health and ammo

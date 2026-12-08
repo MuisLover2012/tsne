@@ -686,7 +686,8 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
       return nz > 0.5 ? -0.3 : nz < -0.5 ? 1.25 : 0.32 - ((n[0] * KL[0] + n[1] * KL[1]) / l) * 0.62;
     });
   const f = m.faces,
-    light = lightAt(cx, cy, ctY) - MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
+    // your own gun and hands never sink below a faint suit light, however dark it gets
+    light = Math.min(m === GUNM ? 1.15 : 99, lightAt(cx, cy, ctY)) - MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
     pts = [
       [0, 0, 0],
       [0, 0, 0],

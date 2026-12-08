@@ -239,6 +239,7 @@ function updWalk(dt) {
   if (P.down > 0) return downTick(dt);
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
+  updLight();
   lookTick(dt);
   moveTick(dt);
   gunTick(dt);

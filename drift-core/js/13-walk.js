@@ -511,7 +511,6 @@ function renderWalk() {
   drawWalls(CE, FK, TALL, HG);
   // sprites, far to near
   // voxel people are depth-tested against the walls, column by column
-  updLight();
   // soft contact shadows under people
   // you, in third person
   let me = null;
@@ -687,7 +686,7 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
         lj = (fy * LR) | 0;
       let v = s0,
         c = (hi ? tx.c : tx.c2)[t];
-      if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * LK;
+      if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * LK * LGAIN;
       if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
       v += (hi ? tx.s : tx.s2)[t] * RELIEF + (dep && (dep - 0.45) * PLXAO);
       let e = 16;
@@ -762,7 +761,7 @@ function drawWalls(CE, FK, TALL, HG) {
         kv0 = PD / (FV * rn);
       const hx = CX + rdx * (perp - 0.04),
         hy = CY + rdy * (perp - 0.04),
-        lm = lmAt(hx, hy) * 1.4,
+        lm = lmAt(hx, hy) * 1.4 * LGAIN,
         sb = AMB + perp * FK + (side ? 0.35 : 0) + DARK - MUZ * Math.max(0, 1 - perp / 3) * 1.3,
         iz = 1 / perp,
         dir = side === 0 ? sx : sy;
@@ -1066,14 +1065,14 @@ function walkPost() {
     }
   }
   POST.refl = GLOSS > 0;
+  POST.tint = alarmTint();
   const A = CUR.air || {};
   POST.fog = A.fog != null ? A.fog : 0.32;
   POST.dens = A.dens || (CUR.ceil > 1 ? 0.035 : 0.075);
   POST.fc = A.fc || (CUR.ceil > 1 ? [44, 40, 70] : [34, 46, 64]);
   const lc = A.lc || [255, 196, 140],
     hs = [];
-  for (const L of LAMPS) {
-    if (L.off) continue;
+  for (const L of glowLamps()) {
     const dx = L.x - CX,
       dy = L.y - CY;
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;

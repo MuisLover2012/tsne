@@ -1273,13 +1273,12 @@ function bakeLight() {
   LM[0] = -9;
 }
 let flick = 1;
+// this frame's light map: the baked light, flickering lamps at their current flicker, then the moving lights on top
 function updLight() {
   if (!LM) return;
-  const f = Math.sin(TIME * 13) + Math.sin(TIME * 7.7) + Math.sin(TIME * 2.1) > 1.9 ? 0.25 : 1;
-  if (f === flick && LM[0] !== -9) return;
-  flick = f;
-  for (let i = 0; i < LM.length; i++) LM[i] = LMS[i] + LMF[i] * f;
-  LM[0] = LM[0] === -9 ? 0 : LM[0];
+  flick = Math.sin(TIME * 13) + Math.sin(TIME * 7.7) + Math.sin(TIME * 2.1) > 1.9 ? 0.25 : 1;
+  for (let i = 0; i < LM.length; i++) LM[i] = LMS[i] + LMF[i] * flick;
+  addDynLights();
 }
 function lmAt(x, y) {
   const i = (x * LR) | 0,
@@ -1287,9 +1286,10 @@ function lmAt(x, y) {
   return i < 0 || j < 0 || i >= LMW || j >= LMH ? 0 : LM[j * LMW + i];
 }
 // how dark something is: distance fog minus the light falling on it
-const AMB = 0.48; // base darkness of an unlit surface: lower is brighter
+let AMB = 0.48, // base darkness of an unlit surface: lower is brighter (a room may set its own)
+  LGAIN = 1; // how strongly lamps light surfaces when drawn; with a high AMB this gives deep shadows and bright pools
 function lightAt(x, y, dist) {
-  return AMB + dist * ((CUR && CUR.fog) || 0.1) - lmAt(x, y) * 1.5 + DARK;
+  return AMB + dist * ((CUR && CUR.fog) || 0.1) - lmAt(x, y) * 1.5 * LGAIN + DARK;
 }
 let DUST = [];
 function makeDust(n) {

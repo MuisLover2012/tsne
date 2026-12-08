@@ -5,14 +5,21 @@ and fight. Same renderer, palette, dot dither, bloom, fog and mood grade as drif
 (no quests, dialogue, factions, cyber modules, districts, flight, spacewalks, suit menu, map, saves).
 Open `index.html`: the game starts straight into one training room. Plain HTML, CSS and JavaScript, no build step.
 
-## The training room
+## The training deck
 - **West room:** where you start, by the training console. Bare, with a pillar and a crate, for trying out movement.
-- **Two ways east:** a short hall through the north door, or a long narrow corridor through the south door (guards use
-  both, so you can be flanked).
+- **Two ways east:** a short hall through the north door, or a long narrow corridor through the south door, which
+  also runs on down to the yard (guards use every route, so you can be flanked).
 - **East hall:** pillars, crates, a low crate wall with a gap, barrels and stacks: low cover you can crouch behind and
-  tall cover you can stand behind. Bright pools of light and dim corners.
-- **The console** (E) cycles the setups and resets the room: one patrolling guard, two, or three (a group).
-  Going down also resets the room. The pause menu can reset it too.
+  tall cover you can stand behind. Cold bright pools under the lamps, dark between them.
+- **The gallery** (north-east, through a door): three long aisles between head-high racks, nearly dark, swept end to
+  end by a searchlight on a gantry. Time your crossing between its passes.
+- **The yard** (south, through a door, a wide gap, the corridor from the gallery, or the south corridor): a wide floor of
+  pillars and crates lit by three lamps on a power cycle. Each blacks out for a few seconds, then stutters back on.
+- **Alarm beacons** in the hall, the gallery and the yard flash red once the alarm is up, washing the screen red
+  when you're near one.
+- **The console** (E) cycles the setups and resets the deck: one guard, two, three (all in the hall), a squad of
+  five (one more in the gallery and one in the yard), or the whole deck with eight. Going down or the pause menu
+  resets too.
 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
@@ -61,6 +68,13 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
 
 ## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
+- **Dramatic lighting:** the deck uses a high base darkness (`AMB`) and a strong light gain (`LGAIN`), both set in
+  `buildRoom`: unlit corners fall nearly to black while lamp pools stay bright. Your own gun and hands keep a faint
+  suit light. These only change how things are drawn; the visibility guards use comes from the light map itself.
+- **Dynamic lights** (`js/13e-lights.js`): the searchlight, the power-cycle lamps, the alarm beacons and a torch on every
+  guard are added to the light map every frame, with walls and closed doors casting shadows. They light you as well:
+  step into a guard's torch beam or the searchlight and you're as easy to see as under a lamp. A guard's torch shows
+  as a small glow at its gun. Lights far from you are skipped (about 1 ms a frame for all of them).
 - **Light:** darkness hides you. Your visibility runs from 0.25 in deep shadow to 1 in full light (`P.vis`, from the
   light map where your head is). An unaware guard's sight range is multiplied by it (in deep shadow, standing, about
   2.5 cells instead of 7.5) and its meter fills more slowly. Guards fighting you lose you sooner in the dark (but never
@@ -86,7 +100,7 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 | 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
-| 06-room | the training room: layout, lamps, cover, guard setups (`SETUPS`), `resetRoom` |
+| 06-room | the training deck: layout, lamps and moving lights, cover, guard setups (`SETUPS`), `resetRoom` |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
 | 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
@@ -94,12 +108,13 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
 | 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
 | 13d-gadgets | the noise-maker, shooting out lamps |
+| 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 19-main | keyboard and mouse, the main loop, start |
 
 ## Tools
 - `node drift-core/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
-  noise-maker, lamps, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
+  noise-maker, lamps, torches, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
 - `cd drift-core && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

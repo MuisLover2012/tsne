@@ -293,7 +293,8 @@ function present() {
             : 0;
       }
   const mood = MOOD && P2.on !== false,
-    go = (Math.random() * 60000) | 0;
+    go = (Math.random() * 60000) | 0,
+    tn = P2.tint; // a coloured light washing over everything (the alarm beacons), added before the roll-off
   for (let y = 0; y < H; y++) {
     const byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
       by0 = byf | 0,
@@ -341,6 +342,11 @@ function present() {
         g += bk * (BLM[o + 1] * w00 + BLM[o + 4] * w10 + BLM[o2 + 1] * w01 + BLM[o2 + 4] * w11);
         b += bk * (BLM[o + 2] * w00 + BLM[o + 5] * w10 + BLM[o2 + 2] * w01 + BLM[o2 + 5] * w11);
       }
+      if (tn) {
+        r += tn[0];
+        g += tn[1];
+        b += tn[2];
+      }
       // a gentle filmic roll-off so glow piles up softly instead of clipping
       if (r > 200) r = 200 + (r - 200) * 0.5;
       if (g > 200) g = 200 + (g - 200) * 0.5;
@@ -383,6 +389,7 @@ function present() {
   POST.refl = false;
   POST.halos = [];
   POST.bloom = 1;
+  POST.tint = null;
 }
 // lamplight caught in the air: each light seen on screen leaves a soft glow, thinner where something stands between you and it
 function halos(list) {

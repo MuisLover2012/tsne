@@ -115,7 +115,9 @@ const SHOTS = process.argv.includes("--shots");
   // ---- collision ----
   const col = await ev(() => {
     // straight into the west wall: stop at your radius from it
-    place(2.5, 5.5, Math.PI);
+    let wy = 2.5;
+    while (propAt(1.6, wy, 0.45) && wy < 8.5) wy += 0.25; // a stretch of west wall with nothing hung on it
+    place(2.5, wy, Math.PI);
     keys.KeyW = true;
     sim(1.5);
     const stopX = P.x;
@@ -434,6 +436,61 @@ const SHOTS = process.argv.includes("--shots");
     return { down, lowest: +lowest.toFixed(2), reset: P.down <= 0 && S.hp === S.maxHp };
   });
   check("going down: the view sinks, then the room resets", dn.down && dn.lowest < 0.3 && dn.reset, dn);
+  // ---- dynamic lights ----
+  const dl = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 25.5;
+    e.y = e.hy = 8.5;
+    e.fa = e.fa0 = Math.PI;
+    place(22.5, 8.5, 0); // three cells into its torch beam, in a dark patch
+    sim(0.1);
+    const inBeam = P.vis;
+    e.fa = e.fa0 = 0; // it turns away
+    sim(0.1);
+    const outBeam = P.vis;
+    // the gallery searchlight moves; the yard lamps black out and come back
+    const sw = DLIGHTS.find(l => l.k === "sweep"),
+      xs = [];
+    const cyc = DLIGHTS.find(l => l.k === "cycle"),
+      lv = new Set();
+    place(16.5, 24.5, 0);
+    sim(12, () => {
+      xs.push(sw.x);
+      lv.add(cyc.lv > 0.5 ? "on" : "off");
+    });
+    const alarmOff = DLIGHTS.filter(l => l.k === "alarm").every(l => !l.lv);
+    stealthAlert("test");
+    sim(0.3);
+    const alarmOn = DLIGHTS.some(l => l.k === "alarm" && l.lv > 0.5);
+    return {
+      inBeam: +inBeam.toFixed(2),
+      outBeam: +outBeam.toFixed(2),
+      sweep: +(Math.max(...xs) - Math.min(...xs)).toFixed(1),
+      cycle: [...lv],
+      alarmOff,
+      alarmOn,
+    };
+  });
+  check("a guard's torch lights you up", dl.inBeam > dl.outBeam + 0.25, dl);
+  check("the searchlight sweeps the gallery", dl.sweep > 8);
+  check("the yard lamps black out and come back", dl.cycle.length === 2);
+  check("alarm beacons flash only once the alarm is up", dl.alarmOff && dl.alarmOn);
+  const big = await ev(() => {
+    resetRoom(4);
+    let maxStuck = 0,
+      inside = 0;
+    sim(20, () => {
+      for (const e of ENEMIES) {
+        if (e.dead) continue;
+        maxStuck = Math.max(maxStuck, e.stuck || 0);
+        if (solid(e.x, e.y) || propAt(e.x, e.y, 0.1)) inside++;
+      }
+    });
+    return { n: ENEMIES.length, maxStuck: +maxStuck.toFixed(2), inside, name: SETUPS[4].name };
+  });
+  check("eight guards patrol the whole deck without sticking", big.n === 8 && big.maxStuck < 0.6 && big.inside === 0, big);
   // ---- groups ----
   const gr = await ev(() => {
     resetRoom(2);
@@ -471,7 +528,7 @@ const SHOTS = process.argv.includes("--shots");
       const u = levelThing();
       if (!u) return false;
       u.f();
-      return SETUP === 1 && ENEMIES.length === 2;
+      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 5;
     }),
   );
   // ---- the real loop: keys through the page, pause, timing ----
