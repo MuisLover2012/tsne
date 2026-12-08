@@ -611,6 +611,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
 function updEnemies(dt) {
   const CH = EYE - 0.2 * P.cr + P.jz; // your head: up in the air while you jump, so cover may not hide it
   radioTick(dt);
+  fightClock(dt);
   roleTick(dt);
   planTick(dt);
   if (!GROUND.on) campTick(dt);

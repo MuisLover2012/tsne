@@ -503,6 +503,33 @@ const SHOTS = process.argv.includes("--shots");
       tdh.bare === 70,
     tdh,
   );
+  // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
+  const fh = await ev(() => {
+    resetRoom(1);
+    const [vel, rook] = ENEMIES;
+    for (const e of ENEMIES) e.duties = e.pat = null;
+    vel.x = vel.hx = 21.5;
+    vel.y = vel.hy = 6;
+    vel.fa = vel.fa0 = 0;
+    rook.x = rook.hx = 21.5;
+    rook.y = rook.hy = 11;
+    rook.fa = rook.fa0 = 0;
+    place(20.6, 6, 0);
+    sim(0.1);
+    hurtFoe(vel, 20, 1, 0, 0, 0.2); // a punch that doesn't drop him
+    const heard = (rook.sus || 0) >= 0.8 || rook.aggro;
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    spotted(e);
+    e.callT = 99; // he never gets the call out
+    place(3, 3, 0); // out of his sight
+    sim(FIGHT.alarm + 0.5, () => (S.hp = S.maxHp));
+    return { heard, alarm: HOSTILE };
+  });
+  check("a scream draws a guard nearby; a fight left going raises the alarm", fh.heard && fh.alarm, fh);
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);
@@ -634,11 +661,13 @@ const SHOTS = process.argv.includes("--shots");
     P.sp = 0;
     P.cd = 0;
     shootWalk();
-    sim(2);
+    sim(0.3); // before the hurt guard shoots back (his gunfire carries, 13b FIGHT)
+    const farQuiet = +vel.sus.toFixed(2);
+    sim(1.7);
     return {
       oneShot: rook.dead,
       hp: Math.round(rook.hp),
-      farQuiet: +vel.sus.toFixed(2),
+      farQuiet,
       awareBody: +shotDamage(rook, false, false).toFixed(0),
       sneakBody: +shotDamage(rook, false, true).toFixed(0),
     };

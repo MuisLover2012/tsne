@@ -72,6 +72,10 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   through it badly hurt and fights back. A strength stat will add to it later.
 - **Sight:** guards see you out to 10 cells standing (5.5 crouched) in full light, their meter fills faster and drains
   half as fast, and once they've seen you they track you for 1.2 s after you break sight and search for 14 s.
+- **A fight is heard** (`FIGHT` in `js/13b-stealth.js`): a guard's gunfire carries 18 cells (those within 7, or 10 in
+  sight, join the fight; the rest come to look). A guard who is hurt, or killed while fighting or already hurt, screams:
+  heard 10 cells off (6 through walls). A clean one-shot kill or a silent takedown makes no cry. And if any guard is
+  fighting you for 6 s in total, the whole deck goes on alert even if nobody got the radio call out.
 - The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
 
 ## How moving works (`js/13a-move.js`)

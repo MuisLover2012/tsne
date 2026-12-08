@@ -27,19 +27,58 @@ function spotted(e) {
   bark(e, "Contact! Calling it in!", 1);
   toast("Spotted! Drop him before he calls it in.", 2);
 }
-// gunfire in a fight nobody else has joined yet: those close by come running, those further off come to look
+// how far a fight carries: a guard's gunfire is heard across the deck, a scream nearly as far; a fight nobody stops
+// raises the alarm after a while (FIGHT.t), so a fight can't be had and then forgotten
+const FIGHT = { gun: 18, near: 7, scream: 10, alarm: 6, t: 0 };
+// gunfire in a fight nobody else has joined yet: those close by come running, everyone else who hears it comes to look
 function fightNoise(x, y) {
   for (const o of ENEMIES) {
     if (o.dead || o.aggro) continue;
     const d = Math.hypot(o.x - x, o.y - y);
-    if (d > 9) continue;
-    if (d < 4.5 && los(o.x, o.y, x, y)) spotted(o);
+    if (d > FIGHT.gun) continue;
+    if (d < FIGHT.near || (d < 10 && los(o.x, o.y, x, y))) spotted(o);
     else if (!o.inv || (o.sus || 0) < 0.7) {
       o.sus = Math.max(o.sus || 0, 0.7);
       o.inv = [x, y];
       o.invT = 4;
     }
   }
+}
+// a guard hurt or killed (not a silent takedown) cries out: everyone in earshot comes to look, and near ones are sure
+function scream(e) {
+  if (HOSTILE || e.role) return;
+  bark(e, e.dead ? "Aagh—" : "Argh! I'm hit!", 1);
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro || o === e) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    const see = los(o.x, o.y, e.x, e.y);
+    if (d > (see ? FIGHT.scream : FIGHT.scream * 0.6)) continue; // walls muffle it
+    if (d < 4 && see) {
+      spotted(o);
+      continue;
+    }
+    o.sus = Math.max(o.sus || 0, 0.85);
+    o.wary = true;
+    o.inv = [e.x, e.y];
+    o.invT = 5;
+    o.path = null;
+    bark(o, "That was a scream! Moving!");
+  }
+}
+on("hurt", d => {
+  if (!d.who) return;
+  d.who.cried = true;
+  scream(d.who);
+});
+// a clean one-shot kill on someone unaware makes no cry; anyone who was already hurt or fighting does
+on("kill", d => d.how !== "takedown" && d.who && (d.who.cried || d.who.aggro) && scream(d.who));
+// a fight that goes on is heard: while any guard is fighting you, the clock runs, and at FIGHT.alarm seconds the
+// whole deck is on alert even if nobody got the call out. Calm again (no one fighting) and it winds back down slowly
+function fightClock(dt) {
+  if (HOSTILE) return;
+  const on = ENEMIES.some(e => !e.dead && e.aggro);
+  FIGHT.t = on ? FIGHT.t + dt : Math.max(0, FIGHT.t - dt * 0.25);
+  if (FIGHT.t >= FIGHT.alarm) stealthAlert("The fight was heard. The whole deck is coming!", [P.x, P.y]);
 }
 // the detection meter of one unaware guard: it fills while the guard sees you in its view cone (faster up close,
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise

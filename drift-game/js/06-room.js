@@ -422,6 +422,7 @@ function resetRoom(k = SETUP) {
   for (const d of Object.values(DOORS)) d.open = 0;
   ENEMIES = SETUPS[SETUP].foes.map(mkFoe);
   HOSTILE = false;
+  FIGHT.t = 0;
   BOLTS = [];
   LOOT = [];
   DECALS = [];
