@@ -121,7 +121,7 @@ function drawEnemy(e) {
     cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
   e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
-  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk);
+  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, Math.hypot(e.vx || 0, e.vy || 0) > 1.8 ? "run" : null);
   let lx = (e.vx || 0) * 0.04,
     ly = (e.vy || 0) * 0.04; // lean into the run
   if (e.fl > 0) {
@@ -776,10 +776,12 @@ function shoulderCam() {
       qy = P.y - fy * d + ry * side;
     if (!solid(qx, qy) && !solid(P.x - fx * d, P.y - fy * d) && !propAt(qx, qy, 0.05)) break;
   }
+  // ease out to the free distance, but snap in at once so a wall never cuts the view
+  d = P.tpd && d > P.tpd ? P.tpd + (d - P.tpd) * Math.min(1, FDT * 4) : d;
   const sd = Math.min(side, d * 0.3);
   CX = P.x - fx * d + rx * sd;
   CY = P.y - fy * d + ry * sd;
-  CHt = EYE + 0.1 - 0.18 * (P.cr || 0);
+  CHt = EYE + 0.1 - 0.18 * (P.cr || 0) - (P.slide > 0 ? 0.12 : 0) + P.jz * 0.6;
   P.tpd = d;
 }
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
@@ -788,10 +790,13 @@ function playerBody() {
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  const bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.cr),
+  const mode = P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : null,
+    bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.slide > 0 ? 0 : P.cr, mode),
     F = [Math.cos(P.a), Math.sin(P.a)];
-  let lx = P.vx * 0.04,
-    ly = P.vy * 0.04;
+  // lean into the run; lean back into a slide
+  const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : 0.04;
+  let lx = P.vx * lk,
+    ly = P.vy * lk;
   if (P.rec > 0) {
     lx -= F[0] * 0.1 * P.rec;
     ly -= F[1] * 0.1 * P.rec;

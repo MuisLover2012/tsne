@@ -708,6 +708,22 @@ const SHOTS = process.argv.includes("--shots");
     wp.fired === 40 && wp.burst === 3 && wp.splash > 0 && wp.leech === 12 && wp.selfLoad >= 2,
     wp,
   );
+  // third person: running, jumping and sliding each show their own body; the walk has eight frames
+  const tpp = await ev(() => {
+    TPV = true;
+    const v = PVOX.armed,
+      seen = new Set();
+    for (let k = 0; k < 16; k++) seen.add(bodyPose(v, k / 8, true, false, 0).m);
+    const run = bodyPose(v, 0, true, false, 0, "run").m,
+      out = { walk: seen.size, run: run === v.ra, jump: bodyPose(v, 0, true, false, 0, "jump").m === v.jump };
+    const sl = P.slide;
+    P.slide = 0.3;
+    out.slide = playerBody().m === v.slide;
+    P.slide = sl;
+    TPV = false;
+    return out;
+  });
+  check("third-person run, jump and slide poses", tpp.walk >= 5 && tpp.run && tpp.jump && tpp.slide, JSON.stringify(tpp));
   // the armoury: five cards for your gun type, and the five models really differ in shape
   const ar = await ev(() => {
     openArmoury();

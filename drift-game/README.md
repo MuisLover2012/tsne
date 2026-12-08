@@ -73,6 +73,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   to play goes full screen.
 - **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
   your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
+- **Third person** (`bodyPose` in 03-voxels, `playerBody`, `shoulderCam` in 13-walk): an eight-frame walk, a run
+  with pumping arms, lifted knees and kicked-up heels, knees tucked in a jump, one leg out in a slide. Guards run with
+  the same frames. The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
 - **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, a heel thud and the plate
   ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
   ring in a short room echo (`reverb`).

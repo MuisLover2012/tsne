@@ -236,10 +236,13 @@ function voxPerson(o, pose) {
   };
   const aim = pose.startsWith("aim") || pose.endsWith("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
-    stride = pose === "a" || pose === "aimA" ? 1 : pose === "b" || pose === "aimB" ? -1 : 0;
+    stride = POSE_STRIDE[pose] || 0,
+    run = pose[0] === "r",
+    jump = pose === "jump",
+    slide = pose === "slide";
   const cx = 11.5,
     cy = 11,
-    U = -8 * ck,
+    U = -8 * ck - (slide ? 6 : 0),
     T = z => z + U,
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
@@ -253,7 +256,21 @@ function voxPerson(o, pose) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
       ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
     } // kneeling on the right knee
-    else {
+    else if (jump) {
+      // knees tucked up, feet hanging back
+      knee = [hx, cy + 3.5, 14.5];
+      ank = [hx, cy - 0.5 + side, 7.5];
+    } else if (slide) {
+      // the left leg out in front, the right folded under
+      knee = side < 0 ? [hx, cy + 5.5, 9] : [hx, cy + 3, 4.5];
+      ank = side < 0 ? [hx, cy + 10, 3] : [hx, cy - 2.5, 2.6];
+    } else if (run) {
+      // the front knee lifts, the back heel kicks up
+      const f = Math.max(0, s),
+        k = Math.max(0, -s);
+      knee = [hx, cy + s * 2.6 + 0.8, 13 + f * 1.6];
+      ank = [hx, cy + s * 3.2 - k * 0.5, 2.6 + k * 2.8 + f * 0.5];
+    } else {
       knee = [hx, cy + s * 2.4 + 0.5, 13];
       ank = [hx, cy + s * 4, 2.6];
     }
@@ -263,7 +280,7 @@ function voxPerson(o, pose) {
       ell(knee[0], knee[1] + 1.2, knee[2], 1.3, 1, 1.3, 3);
       put(Math.round(knee[0]), Math.round(knee[1] + 2.2), Math.round(knee[2]), 20);
     }
-    ell(ank[0], ank[1] + 1.2, 1.4, 1.9, 3.1, 1.5, 15);
+    ell(ank[0], ank[1] + 1.2, ank[2] - 1.2, 1.9, 3.1, 1.5, 15);
     cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, 15);
   }
   // long coat: a flared skirt from the belt to the knees, open at the front
@@ -331,13 +348,29 @@ function voxPerson(o, pose) {
     set(11, 12, 19, 19, T(36), T(37), 15);
   } // pistol levelled in both hands
   else {
-    const a = -stride * 1.6;
-    arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
-    arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
+    // each arm swings against its leg; running bends the elbows and pumps them
+    let hR;
+    if (jump) {
+      arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
+      arm(sR, [cx + 7.4, cy + 1, T(36)], (hR = [cx + 7.8, cy + 2.5, T(31.5)]));
+    } else if (slide) {
+      arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
+      arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], (hR = [cx + 7, cy + 3.5, T(28)]));
+    } else if (run) {
+      const a = stride * 1.3;
+      arm(sL, [cx - 6.8, cy - a - 0.5, T(34)], [cx - 6.3, cy - a + 3, T(31 + Math.max(0, a))]);
+      arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], (hR = [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]));
+    } else {
+      const a = stride * 1.6;
+      arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
+      arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
+    }
     if (o.gun && pose !== "work" && pose !== "hands") {
-      const hy = Math.round(cy + a * 2);
-      set(18, 19, hy, hy + 3, T(26), T(27), 14);
-      set(18, 19, hy, hy, T(24), T(25), 15);
+      const hx = Math.round(hR[0]),
+        hy = Math.round(hR[1]),
+        hz = Math.round(hR[2]);
+      set(hx - 1, hx, hy, hy + 3, hz - 1, hz, 14);
+      set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
     }
   }
   // neck, collar, head
@@ -624,16 +657,37 @@ function wearAndTear(g, o) {
         if (r < dirt) g[i] = GRIME[c];
       }
 }
-// a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
-function bodyPose(v, ph, moving, aim, crouch) {
+// how far each leg reaches in each pose of the walk and run cycles (+ left foot forward)
+const POSE_STRIDE = {
+  a: 1,
+  b: -1,
+  qa: 0.5,
+  qb: -0.5,
+  aimA: 1,
+  aimB: -1,
+  aimQa: 0.5,
+  aimQb: -0.5,
+  ra: 1.7,
+  rb: -1.7,
+  rqa: 0.85,
+  rqb: -0.85,
+};
+// the cycles, eight frames each: stride, half, passing, half, the other stride, and back
+const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
+  AIM8 = ["aimA", "aimQa", "aim", "aimQb", "aimB", "aimQb", "aim", "aimQa"],
+  RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"];
+// the body for this moment: crouched, sliding, in the air, or a frame of the walk or run cycle (mode "run"/"jump"/"slide")
+function bodyPose(v, ph, moving, aim, crouch, mode) {
+  if (mode === "slide") return { m: v.slide, oz: 0 };
+  if (mode === "jump") return { m: v.jump, oz: 0 };
   if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
   if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
   if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
   const c = ((ph % 2) + 2) % 2,
-    f = Math.floor(c * 2) & 3,
-    bob = 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2;
-  const m = aim ? [v.aimA, v.aim, v.aimB, v.aim][f] : [v.a, v.idle, v.b, v.idle][f];
-  return { m, oz: bob };
+    f = Math.floor(c * 4) & 7,
+    run = mode === "run" && !aim,
+    bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
+  return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };
 }
 const personSet = o => ({
   idle: voxPerson(o, "idle"),
@@ -642,6 +696,17 @@ const personSet = o => ({
   aim: voxPerson(o, "aim"),
   aimA: voxPerson(o, "aimA"),
   aimB: voxPerson(o, "aimB"),
+  qa: voxPerson(o, "qa"),
+  qb: voxPerson(o, "qb"),
+  aimQa: voxPerson(o, "aimQa"),
+  aimQb: voxPerson(o, "aimQb"),
+  ra: voxPerson(o, "ra"),
+  rb: voxPerson(o, "rb"),
+  rqa: voxPerson(o, "rqa"),
+  rqb: voxPerson(o, "rqb"),
+  rp: voxPerson(o, "rp"),
+  jump: voxPerson(o, "jump"),
+  slide: voxPerson(o, "slide"),
   crouch: voxPerson(o, "crouch"),
   crouchAim: voxPerson(o, "crouchAim"),
   half: voxPerson(o, "half"),
