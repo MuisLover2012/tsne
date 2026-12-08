@@ -1,6 +1,7 @@
 // ===== you: how you look (for the gun hands and the third-person body) =====
 let LOOK = {
     skin: 4,
+    glove: 14,
     hs: 1,
     hh: 0,
     fw: 0,

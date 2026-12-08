@@ -1157,14 +1157,14 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp) => {
   const m = prop(30, 48, 16, set0 => {
     const set = (a, b, ...r) => set0(a + 2, b + 2, ...r); // 2 voxels of margin each side for thick arms
 
-    const sk = lk.skin,
+    const sk = lk.glove ?? lk.skin, // wrapped work gloves, when you wear them
       sl = lk.suit;
     for (let y = 0; y <= 19; y++) {
       const t = y / 19; // forearms, wrist (t=1) to elbow (t=0)
       const rx = Math.round(21 - t * 8.5),
         lx = Math.round(3 + t * 6.5),
         z = Math.round(t * 3);
-      const c = y >= 15 ? lk.acc : sl; // cuffs at the wrists
+      const c = y >= 15 ? (lk.glove ?? lk.acc) : sl; // cuffs at the wrists (gloves pulled up over them)
       const th = Math.round(4 - t * 1.5);
       set(rx - th, rx + th, y, y, Math.max(0, z - th), z + th, c);
       set(lx - th, lx + th, y, y, Math.max(0, z - th), z + th - 1, c);

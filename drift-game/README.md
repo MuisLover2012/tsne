@@ -42,6 +42,14 @@ saves) and content (data). Three small pieces keep the systems apart:
   five (one more in the gallery and one in the yard), or the whole deck with eight. Going down or the pause menu
   resets too.
 
+## How people look
+Everyone is built from voxels by `voxPerson` from a small table of what they wear (`PEOPLE_DEF` in `06-room.js`,
+`EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
+scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). Optional gear, all data:
+`hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
+`goggleGlow` for lit lenses), `strap` (a strap across the chest) and `glove` (work gloves, also on your gun hands).
+`hs: 0` gives a smaller, less cartoony head.
+
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
@@ -246,7 +254,7 @@ you, more so if they were close.
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
 | 02-audio | sound effects (`sfx`, `snd`) |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
-| 03-voxels | voxel models, voxel people (`voxPerson`, `bodyPose`), `drawVox` |
+| 03-voxels | voxel models, voxel people (`voxPerson`, `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
 | 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |

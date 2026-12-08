@@ -309,7 +309,7 @@ function voxPerson(o, pose) {
         1.5,
         o.acc === 12 ? o.suit : o.dark,
       );
-    ell(ha[0], ha[1], ha[2], 1.4, 1.5, 1.6, chromeArm ? 3 : sk);
+    ell(ha[0], ha[1], ha[2], 1.4, 1.5, 1.6, chromeArm ? 3 : (o.glove ?? sk));
     if (chromeArm) {
       put(Math.round(el[0]), Math.round(el[1] + 1.6), Math.round(el[2]), 20);
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
@@ -512,6 +512,7 @@ function voxPerson(o, pose) {
       put(x1, 16, zc + eK - 1, 27);
       put(x1 + 1, 13, zc + eK, 14);
     }
+    headGear(o, { put, inHead, x0, x1, y0, y1, HH, zc, eK, ex });
   }
   // the rest of your modules: a lit port at the temple, a copper-and-iron ridge down the spine, plates on the neck, an amber pulse in the chest
   if (o.cy) {
@@ -536,6 +537,8 @@ function voxPerson(o, pose) {
       paint(13, T(37), 20);
     }
   }
+  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
+  wearAndTear(g, o);
   // portrait: front view of the head
   const pd = new Uint8Array(144).fill(255);
   for (let r = 0; r < 12; r++)
@@ -550,6 +553,74 @@ function voxPerson(o, pose) {
       }
     }
   return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd } });
+}
+// what covers a head against the dust and the bad air (all optional, from the person's wear):
+// hood (a cloth shell over the head and shoulders), mask "wrap" (a scarf over nose and mouth) or "breather" (a filter
+// snout with two side cans), goggles (a strap and two lenses over the eyes; goggleGlow lights them)
+function headGear(o, h) {
+  const { put, inHead, x0, x1, y0, y1, HH, zc, eK, ex } = h,
+    shell = (x, y, z) =>
+      !inHead(x, y, z) &&
+      (inHead(x + 1, y, z) || inHead(x - 1, y, z) || inHead(x, y + 1, z) || inHead(x, y - 1, z) || inHead(x, y, z - 1));
+  if (o.hood !== undefined) {
+    for (let z = zc + 2; z <= zc + HH + 1; z++)
+      for (let y = y0 - 1; y <= y1; y++)
+        for (let x = x0 - 1; x <= x1 + 1; x++) if (shell(x, y, z) && (y < y1 - 1 || z >= zc + HH)) put(x, y, z, o.hood);
+    for (let x = x0; x <= x1; x++) put(x, y1 + 1, zc + HH, o.hood); // the brim, shading the eyes
+    for (let z = zc - 2; z <= zc + 1; z++)
+      for (let x = x0 - 2; x <= x1 + 2; x++)
+        for (let y = y0 - 2; y <= y1 - 2; y++) if (z === zc - 2 || shell(x, y, z)) put(x, y, z, o.hood); // falls onto the shoulders
+  }
+  const mc = o.maskc ?? 15;
+  if (o.mask === "wrap") {
+    for (let z = zc - 1; z < zc + eK - 1; z++)
+      for (let y = y0; y <= y1 + 1; y++)
+        for (let x = x0 - 1; x <= x1 + 1; x++) if (inHead(x, y, z) ? y === y1 : shell(x, y, z)) put(x, y, z, mc);
+    for (let x = x0 + 1; x < x1; x++) put(x, y1 + 1, zc + 1, mc); // folds
+    for (let z = zc - 3; z <= zc; z++) put(x1 - 1, y0 - 1 - (z < zc - 1), z, mc); // the knot's loose ends at the back
+  } else if (o.mask === "breather") {
+    for (let z = zc; z <= zc + eK - 2; z++)
+      for (let x = 10; x <= 13; x++)
+        for (let y = y1 + 1; y <= y1 + 2; y++) put(x, y, z, z === zc + 1 && y === y1 + 2 && x & 1 ? 0 : mc);
+    for (const x of [9, 14])
+      for (let z = zc; z <= zc + 1; z++) {
+        put(x, y1 + 1, z, 14);
+        put(x + (x < 12 ? -1 : 1), y1, z, 14);
+      } // filter cans
+    for (let x = x0; x <= x1; x++) put(x, y1, zc + eK - 2, mc);
+  }
+  if (o.goggles !== undefined) {
+    for (let z = zc + eK; z <= zc + eK + 1; z++)
+      for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (shell(x, y, z)) put(x, y, z, o.goggles);
+    for (const x of [ex[0], ex[1]])
+      for (const dx of [0, x < 12 ? -1 : 1]) {
+        put(x + dx, y1 + 1, zc + eK, o.goggleGlow ?? 0);
+        put(x + dx, y1 + 1, zc + eK + 1, 14);
+      }
+  }
+}
+// the colour each one goes when it's dirty: one small step darker, never to black
+const GRIME = [0, 0, 1, 2, 3, 6, 7, 15, 0, 8, 9, 10, 13, 14, 15, 8];
+// grime: scuffs and dirt over everything a person wears, heavier towards the boots, so nothing looks freshly made
+function wearAndTear(g, o) {
+  if (o.clean) return;
+  const seed = (o.suit ?? 0) * 31 + (o.skin ?? 0) * 7 + (o.acc ?? 0);
+  for (let z = 0; z < VZ; z++)
+    for (let y = 0; y < VY; y++)
+      for (let x = 0; x < VX; x++) {
+        const i = vi(x, y, z),
+          c = g[i];
+        if (c >= 16 || c === o.skin) continue; // empty, glowing, or skin
+        const r =
+            (Math.imul(
+              ((x >> 1) * 73856093) ^ ((y >> 1) * 19349663) ^ (((z + (x & 1)) >> 1) * 83492791) ^ (seed * 2654435761),
+              1597334677,
+            ) >>>
+              8) /
+            16777216,
+          dirt = 0.1 + Math.max(0, (18 - z) / 18) * 0.3;
+        if (r < dirt) g[i] = GRIME[c];
+      }
 }
 // a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
 function bodyPose(v, ph, moving, aim, crouch) {
