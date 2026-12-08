@@ -25,7 +25,7 @@ function updHud(dt) {
     "hud",
     (am ? hpBar(S.ap, am, false, "ARMOUR", "arm") + "<br>" : "") +
       hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
-      `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(F)</small></span>`,
+      `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`,
     1,
   );
   put(
@@ -113,7 +113,59 @@ function padKey(k, v) {
   }
 }
 const pressed = i => PAD.b[i] && !PAD.pb[i];
-// read the pad once a frame: sticks to move and look, buttons to act; in the pause menu, A or B resumes
+// the menu on screen, if any: the armoury, the pause menu or the start card (they take the pad instead of play)
+function openMenu() {
+  for (const id of ["armoury", "pause", "clickplay"]) {
+    const el = $(id);
+    if (el && getComputedStyle(el).display !== "none") return el;
+  }
+  return null;
+}
+// moving round a menu with the pad: the d-pad or left stick jumps to the nearest button that way, A presses it,
+// B backs out, the right stick scrolls, Menu starts play (on the start card) or resumes
+function padMenu(el, mx, ly, dt) {
+  const items = [...el.querySelectorAll("button, .card")].filter(b => b.offsetParent);
+  if (!items.length) return;
+  let cur = items.indexOf(document.querySelector(".padfocus"));
+  if (cur < 0) cur = 0;
+  // the stick steps once when pushed, then repeats while held
+  const sx = Math.abs(mx) > 0.6 ? Math.sign(mx) : 0,
+    sy = Math.abs(PAD.my0 ?? 0) > 0.6 ? Math.sign(PAD.my0) : 0,
+    step = (sx || sy) && TIME > (PAD.navT || 0);
+  if (step) PAD.navT = TIME + (PAD.navHeld ? 0.14 : 0.32);
+  PAD.navHeld = !!(sx || sy);
+  const dx = pressed(15) ? 1 : pressed(14) ? -1 : step ? sx : 0,
+    dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
+  if (dx || dy) {
+    const r = items[cur].getBoundingClientRect(),
+      cx = r.left + r.width / 2,
+      cy = r.top + r.height / 2;
+    let best = -1,
+      bs = 1e9;
+    items.forEach((b, i) => {
+      if (i === cur) return;
+      const q = b.getBoundingClientRect(),
+        vx = q.left + q.width / 2 - cx,
+        vy = q.top + q.height / 2 - cy,
+        along = vx * dx + vy * dy,
+        across = Math.abs(vx * dy - vy * dx);
+      if (along <= 4) return;
+      const sc = along + across * 2.5;
+      if (sc < bs) [best, bs] = [i, sc];
+    });
+    if (best >= 0) cur = best;
+  }
+  items.forEach((b, i) => b.classList.toggle("padfocus", i === cur));
+  if (dx || dy) items[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
+  if (pressed(0)) items[cur].click();
+  else if (pressed(1) || pressed(9)) {
+    if (el.id === "armoury") el.style.display = "none";
+    else if (el.id === "pause") togglePause(false);
+    else if (pressed(9)) el.style.display = "none"; // the start card: Menu starts play
+  }
+}
+// read the pad once a frame: sticks to move and look, buttons to act; in a menu, it moves round the menu
 function pollPad(dt) {
   const gs = navigator.getGamepads ? navigator.getGamepads() : [];
   let g = null;
@@ -128,6 +180,7 @@ function pollPad(dt) {
   // a pad without the browser's standard layout (some Xbox pads on Linux or in Firefox) puts the triggers on axes 2 and 5
   // and the right stick on 3 and 4; read that layout as it is, or a resting trigger turns you round and round
   const odd = g.mapping !== "standard" && g.axes.length >= 6;
+  PAD.my0 = g.axes[1] || 0;
   const [mx, my] = stick(g.axes[0] || 0, g.axes[1] || 0, PAD.dzMove),
     [lx, ly, lk] = stick(g.axes[odd ? 3 : 2] || 0, g.axes[odd ? 4 : 3] || 0, PAD.dzLook);
   PAD.lt = odd ? (g.axes[2] + 1) / 2 : g.buttons[6] ? g.buttons[6].value : 0;
@@ -136,20 +189,14 @@ function pollPad(dt) {
     PAD.last = TIME;
     PAD.on = true;
   }
-  const mode = PAUSEO ? "pause" : TALK.p ? "talk" : MODE;
+  const menu = openMenu(),
+    mode = menu ? "menu" : TALK.p ? "talk" : MODE;
   if (mode !== PAD.mode) {
     padRelease();
     PAD.mode = mode;
     PAD.sprint = false;
   }
-  if (mode === "pause") {
-    if (pressed(0) || pressed(1) || pressed(9)) togglePause(false);
-    if (pressed(3)) {
-      togglePause(false);
-      resetRoom();
-    }
-    return;
-  }
+  if (mode === "menu") return padMenu(menu, mx, ly, dt);
   if (mode === "talk") return talkPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;
@@ -163,27 +210,32 @@ function pollPad(dt) {
   if (pressed(10)) PAD.sprint = !PAD.sprint;
   if (my > -0.3) PAD.sprint = false;
   padKey("ShiftLeft", PAD.sprint);
-  padKey("KeyJ", PAD.rt > 0.45);
+  // RT: fire, or punch with the gun away
+  const rt = PAD.rt > 0.45;
+  padKey("KeyJ", rt && S.armed);
+  if (rt && !PAD.rtWas && !S.armed) melee();
+  PAD.rtWas = rt;
   const ads = PAD.lt > 0.35;
   if (ads !== !!PAD.ads) {
     rDown = ads;
     PAD.ads = ads;
   }
-  if (pressed(1)) P.crT = !P.crT;
+  if (pressed(11)) P.crT = !P.crT; // R3: crouch
   if (pressed(5)) P.dodgeReq = dodgeDir();
   if (pressed(4)) throwDecoy();
   PAD.leanL = !!PAD.b[14];
   PAD.leanR = !!PAD.b[15];
-  if (pressed(0)) promptCB ? promptCB() : tryJump(); // A: use or vault, or jump when there's nothing to use
-  // X: punch (hold it close behind someone unaware for a takedown, 13b)
-  if (pressed(2)) melee();
-  // Y: tap to reload, hold to draw or holster
+  if (pressed(0)) promptCB ? promptCB() : tryJump(); // A: jump or vault (or talk and use, where a prompt shows)
+  // B: punch (hold it close behind someone unaware for a takedown, 13b)
+  if (pressed(1)) melee();
+  padKey("KeyR", !!PAD.b[2]); // X: reload
+  // Y: tap to swap to your other gun, hold to put the gun away (or draw it)
   if (pressed(3)) PAD.yT = TIME;
   if (PAD.b[3] && PAD.yT != null && TIME - PAD.yT > 0.4) {
     PAD.yT = null;
     toggleGun();
   }
-  padKey("KeyR", !PAD.b[3] && PAD.pb[3] && PAD.yT != null);
+  if (!PAD.b[3] && PAD.pb[3] && PAD.yT != null) swapWeapon();
   if (!PAD.b[3]) PAD.yT = null;
   if (pressed(8)) toggleView();
   if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun

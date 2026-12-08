@@ -311,10 +311,10 @@ function meleeTarget(r) {
 // how long the strike button must be held on an unaware target for a takedown, so it never happens by accident
 const TAKEDOWN_HOLD = 0.6; // builds change it through stat("takedownHold")
 // the button shown for the takedown hold
-const holdKey = () => (padOn() ? "X" : "Q");
+const holdKey = () => (padOn() ? "B" : "Q");
 // holding strike (Q, middle mouse or X) behind an unaware target fills up, then takes them down; letting go early cancels
 function takedownHold(dt, tk) {
-  const held = keys.KeyQ || P.midDown || (PAD.b && PAD.b[2]);
+  const held = keys.KeyQ || P.midDown || (PAD.b && PAD.b[1]);
   if (!held) P.tdUsed = false;
   if (!tk || !held || P.tdUsed) return void (P.tdHold = 0);
   P.tdHold = (P.tdHold || 0) + dt;

@@ -890,6 +890,44 @@ const SHOTS = process.argv.includes("--shots");
     return { n, fast, still };
   });
   check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm);
+  // a sidearm to swap to, each gun keeping its magazine; the pad moves round a menu and presses buttons
+  const sw = await ev(() => {
+    wearBuild("rifleman");
+    resetRoom(0);
+    S.mag = 7;
+    const main = weaponNow().t;
+    swapWeapon();
+    const side = weaponNow().t,
+      sideMag = S.mag;
+    S.mag = 3;
+    swapWeapon();
+    const back = [weaponNow().t, S.mag];
+    swapWeapon();
+    const keep = S.mag;
+    swapWeapon(0);
+    // the pause menu with a pad
+    togglePause(true);
+    const btns = [...document.querySelectorAll("#pause button")];
+    PAD.pb = [];
+    PAD.b = [];
+    padMenu(openMenu(), 0, 0, 0.016); // focus the first
+    PAD.b[15] = true; // d-pad right
+    padMenu(openMenu(), 0, 0, 0.016);
+    const moved = btns.indexOf(document.querySelector(".padfocus"));
+    PAD.pb = PAD.b;
+    PAD.b = [];
+    PAD.b[1] = true; // B: back out
+    padMenu(openMenu(), 0, 0, 0.016);
+    PAD.b = PAD.pb = [];
+    wearBuild("none");
+    pickWeapon(0);
+    return { main, side, sideMag, back, keep, moved, closed: !PAUSEO };
+  });
+  check(
+    "swap to a sidearm and back, each keeping its magazine; a pad moves round a menu and backs out",
+    sw.main === "rifle" && sw.side === "pistol" && sw.back.join() === "rifle,7" && sw.keep === 3 && sw.moved === 1 && sw.closed,
+    sw,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

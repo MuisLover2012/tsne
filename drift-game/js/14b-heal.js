@@ -26,3 +26,10 @@ on("kill", d => {
     LOOT.push({ x: d.who.x + 0.3, y: d.who.y + 0.2, n: 0, stim: 1 });
 });
 on("reset", () => (P.healLeft = 0));
+// low on health with a stim in your pocket: a reminder how to use it (at most every 10 s)
+on("tick", () => {
+  if (S.hp > 0 && S.hp <= S.maxHp * 0.35 && S.stims > 0 && !(P.healLeft > 0) && TIME > (P.stimHint || 0)) {
+    P.stimHint = TIME + 10;
+    toast("Low health: " + (padOn() ? "d-pad down" : "F") + " uses a stim", 2);
+  }
+});

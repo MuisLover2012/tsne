@@ -130,7 +130,8 @@ const BUILDS = {
 };
 let BUILD = "runGun"; // the game starts on run and gun
 // the gun the build carries (a model in GUNS)
-const gunKind = () => BUILDS[BUILD].gun || "pistol";
+// the gun type in your hands: your build's, or the sidearm that goes with it (15a)
+const gunKind = () => (SLOT ? sidearmOf(BUILDS[BUILD].gun || "pistol") : BUILDS[BUILD].gun || "pistol");
 // put a build's modifiers in place of the last one's
 function wearBuild(k) {
   BUILD = k;

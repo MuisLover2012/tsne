@@ -729,3 +729,33 @@ on("shot", d => {
   addTrail(pts, 27, 0.3);
   sfx("impact", 0.6);
 });
+// ===== a second gun: your sidearm =====
+// Y on a pad (or 1 and 2, or Tab) swaps between the gun your build carries and a sidearm: a pistol, or a compact gun
+// if your main gun is a handgun already. Each keeps its own magazine; the cells in reserve are shared
+let SLOT = 0,
+  SLOTMAG = [];
+// the sidearm that goes with a main gun type
+const sidearmOf = t => (t === "pistol" || t === "cannon" ? "smg" : "pistol");
+// swap to the other gun (or to slot n): the magazine you had stays with that gun, and the new one comes up
+function swapWeapon(n = 1 - SLOT) {
+  if (n === SLOT || BUILDS[BUILD].fists) return;
+  SLOTMAG[SLOT] = S.mag;
+  SLOT = n;
+  P.rel = 0;
+  P.burstLeft = 0;
+  wearWeapon();
+  S.mag = Math.min(SLOTMAG[SLOT] ?? MAGN(), MAGN());
+  S.supp = weaponNow().v.supp ? 1 : 0;
+  P.gun = Math.min(P.gun, 0.35); // it comes up
+  S.armed = true;
+  snd("draw");
+  toast((SLOT ? "Sidearm: " : "Main: ") + weaponNow().v.n, 1);
+}
+// a reset (or a new build) puts the main gun back in your hands
+on("reset", () => {
+  SLOTMAG = [];
+  if (SLOT) {
+    SLOT = 0;
+    wearWeapon();
+  }
+});

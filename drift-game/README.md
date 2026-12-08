@@ -56,9 +56,16 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
-- Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X punch (hold behind someone: takedown) · B crouch (toggle) ·
-  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y reload (hold: holster) · A talk, use, vault or jump ·
-  View third person · Menu pause.
+- Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
+- Controller (Xbox layout, `pollPad` in 09-ui): LS move (click to sprint) · RS look (click: crouch) · RT fire, or punch
+  with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
+  takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
+  d-pad up next variant · d-pad down stim · d-pad left/right lean · View third person · Menu pause.
+- **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
+  jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
+  play from the start card. Long panels scroll.
+- **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
+  handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
 ## Health, armour and takedowns
 - **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17

@@ -576,3 +576,7 @@ h2 {
 #weapons .bld.arm { border-color: #ffcd75; }
 #hud .stims { font-size: 11px; color: #a7f070; letter-spacing: 1px; }
 #hud .stims small { opacity: 0.6; }
+
+/* menus with a pad: the focused button, and panels that scroll */
+.padfocus { outline: 2px solid #73eff7 !important; outline-offset: 2px; }
+#clickplay .panel, .pbox { max-height: 92vh; overflow-y: auto; }

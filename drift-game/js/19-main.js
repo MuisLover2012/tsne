@@ -36,6 +36,11 @@ addEventListener("keydown", e => {
   if (e.code === "KeyH") toggleGun();
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
   if (e.code === "KeyF" && !e.repeat) useStim();
+  if (!e.repeat && !TALK.p && (e.code === "Digit1" || e.code === "Digit2")) swapWeapon(e.code === "Digit1" ? 0 : 1);
+  if (e.code === "Tab") {
+    e.preventDefault();
+    if (!e.repeat) swapWeapon();
+  }
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
   if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
@@ -118,7 +123,6 @@ function frame(t) {
   TIME += dt;
   FDT = dt;
   pollPad(dt);
-  if (padOn() && $("clickplay").style.display !== "none") $("clickplay").style.display = "none";
   if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
   if (!PAUSEO) updWalk(dt * timeScale(dt));
