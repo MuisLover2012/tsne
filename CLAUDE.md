@@ -58,6 +58,13 @@ The game is large. Never read whole files or the whole game. For each task:
 - Performance budget: under about 8 ms a frame in `smoke.js`'s Vigil timing on this machine. Avoid allocating arrays in
   per-pixel or per-polygon loops.
 
+## `drift-core/`: the small training-room version
+A stripped-down copy of drift-fp (same renderer and look) with only moving, shooting, stealth and enemy AI, in one
+training room. It starts straight in; no menus, quests, flight or saves. Use it to tune feel: `MOVE` in
+`js/13a-move.js` (player), `AI` in `js/13c-ai.js` (guards), room and guard setups in `js/06-room.js`.
+Test with `node drift-core/tools/smoke.js`; its README explains how movement and the AI work. Same rules as above;
+keep it free of drift-fp's secondary systems. Changes to drift-core don't touch drift-fp, and the other way round.
+
 ## Publishing and git
 - Artifact slug `f8b432f5-aa3b-411a-9417-0b865f232894`, read mode owner. Publish with `publish_files`, sending every
   changed file with its path (`index.html`, `css/style.css`, `js/NN-name.js`, `content/places/name.js`). The files already there stay.

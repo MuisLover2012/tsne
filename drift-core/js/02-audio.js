@@ -1,0 +1,155 @@
+// ===== audio =====
+let AC;
+// layered weapon sounds: filtered noise for the crack and tail, a low sine for the thump
+let NOISE = null;
+function sfx(k, v = 1) {
+  try {
+    AC = AC || new AudioContext();
+    const t = AC.currentTime,
+      out = AC.destination;
+    if (!NOISE) {
+      NOISE = AC.createBuffer(1, (AC.sampleRate * 0.7) | 0, AC.sampleRate);
+      const d = NOISE.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const nz = (dur, f0, f1, g, type = "lowpass", q = 0.7, at = 0) => {
+      const b = AC.createBufferSource();
+      b.buffer = NOISE;
+      const f = AC.createBiquadFilter();
+      f.type = type;
+      f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t + at);
+      f.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      const gn = AC.createGain();
+      gn.gain.setValueAtTime(g * v, t + at);
+      gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
+      b.connect(f);
+      f.connect(gn);
+      gn.connect(out);
+      b.start(t + at);
+      b.stop(t + at + dur);
+    };
+    const tone = (type, f0, f1, dur, g, at = 0) => {
+      const o = AC.createOscillator(),
+        gn = AC.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t + at);
+      o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      gn.gain.setValueAtTime(g * v, t + at);
+      gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
+      o.connect(gn);
+      gn.connect(out);
+      o.start(t + at);
+      o.stop(t + at + dur);
+    };
+    if (k === "sgun") {
+      nz(0.07, 3200, 420, 0.28);
+      tone("sine", 120, 40, 0.09, 0.3);
+      tone("square", 1700, 600, 0.018, 0.04);
+      nz(0.12, 900, 200, 0.05, "lowpass", 0.7, 0.02);
+    } else if (k === "gun") {
+      nz(0.16, 7000, 500, 0.55);
+      tone("sine", 160, 36, 0.2, 0.6);
+      tone("square", 2600, 900, 0.025, 0.07);
+      nz(0.55, 1100, 160, 0.12, "lowpass", 0.7, 0.04);
+    } else if (k === "hitb") {
+      tone("square", 240, 70, 0.09, 0.12);
+      nz(0.07, 1800, 400, 0.25, "bandpass", 2);
+    } else if (k === "head") {
+      tone("triangle", 2000, 1550, 0.14, 0.13);
+      tone("sine", 320, 80, 0.12, 0.25);
+    } else if (k === "kill") {
+      tone("sine", 200, 38, 0.35, 0.4);
+      nz(0.3, 1400, 150, 0.25);
+      tone("triangle", 1500, 1100, 0.18, 0.07, 0.05);
+    } else if (k === "ric") {
+      nz(0.09, 4500, 1500, 0.14, "bandpass", 4);
+      tone("sine", 2400 + Math.random() * 1800, 700, 0.14, 0.03);
+    } else if (k === "tink") {
+      tone("triangle", 3300, 2900, 0.06, 0.05);
+      tone("triangle", 4100, 3800, 0.04, 0.03, 0.05);
+    } else if (k === "reload") {
+      tone("square", 900, 500, 0.03, 0.08, 0.08);
+      nz(0.05, 3000, 800, 0.2, "bandpass", 3, 0.45);
+      tone("square", 1300, 600, 0.05, 0.12, 1.0);
+    } else if (k === "empty") {
+      tone("square", 1500, 800, 0.025, 0.09);
+    } else if (k === "dash") {
+      nz(0.3, 500, 2600, 0.22, "bandpass", 1.2);
+    } else if (k === "slide") {
+      nz(0.65, 1500, 250, 0.14, "bandpass", 0.8);
+    } else if (k === "whiz") {
+      tone("sine", 2000, 500, 0.18, 0.06);
+    } else if (k === "step") {
+      const r = 0.85 + Math.random() * 0.3;
+      nz(0.06, 2600 * r, 700 * r, 0.16, "bandpass", 1.4);
+      tone("sine", 95 * r, 45, 0.08, 0.22);
+      nz(0.04, 5200, 2500, 0.05, "highpass", 0.7, 0.03);
+    } else if (k === "stepm") {
+      const r = 0.85 + Math.random() * 0.3;
+      nz(0.05, 3400 * r, 1200, 0.12, "bandpass", 3);
+      tone("triangle", 300 * r, 140, 0.05, 0.08);
+      tone("sine", 80, 40, 0.07, 0.18);
+    } else if (k === "egun") {
+      nz(0.12, 4200, 380, 0.45, "bandpass", 0.9);
+      tone("sawtooth", 880, 140, 0.13, 0.12);
+      tone("sine", 140, 40, 0.16, 0.35);
+      nz(0.4, 900, 140, 0.1, "lowpass", 0.7, 0.05);
+    } else if (k === "impact") {
+      nz(0.08, 3000, 600, 0.3, "bandpass", 2);
+      tone("square", 600 + Math.random() * 400, 180, 0.06, 0.05);
+    } else if (k === "heal") {
+      nz(0.5, 7000, 1500, 0.12, "highpass", 0.8);
+      tone("sine", 420, 860, 0.45, 0.12, 0.05);
+      tone("sine", 630, 1290, 0.35, 0.06, 0.2);
+    } else if (k === "stim") {
+      nz(0.18, 6000, 3000, 0.12, "bandpass", 4);
+      tone("square", 1800, 1600, 0.03, 0.05, 0.12);
+    } else if (k === "takedown") {
+      nz(0.12, 900, 120, 0.5, "lowpass", 0.9);
+      tone("sine", 120, 35, 0.25, 0.5);
+      nz(0.06, 2500, 800, 0.25, "bandpass", 2, 0.12);
+      tone("sine", 90, 30, 0.3, 0.3, 0.14);
+    } else if (k === "alert") {
+      tone("square", 520, 520, 0.09, 0.1);
+      tone("square", 780, 780, 0.14, 0.1, 0.11);
+      nz(0.3, 1600, 400, 0.08, "bandpass", 1.5);
+    } else if (k === "sus") {
+      tone("triangle", 440, 520, 0.18, 0.07);
+    } else if (k === "heart") {
+      tone("sine", 62, 40, 0.12, 0.5);
+      tone("sine", 58, 36, 0.14, 0.38, 0.2);
+    } else if (k === "puff") {
+      nz(0.18, 2400, 900, 0.16, "bandpass", 1.2);
+    }
+  } catch (e) {}
+}
+const SND = {
+  laser: ["sawtooth", 1100, 240, 0.14, 0.04],
+  hit: ["square", 160, 60, 0.16, 0.08],
+  boom: ["sawtooth", 140, 30, 0.5, 0.12],
+  blip: ["triangle", 660, 880, 0.08, 0.05],
+  hurt: ["square", 90, 40, 0.25, 0.1],
+  door: ["triangle", 220, 330, 0.2, 0.04],
+  step: ["sine", 120, 55, 0.09, 0.07],
+  holster: ["triangle", 300, 180, 0.12, 0.05],
+  draw: ["triangle", 260, 520, 0.12, 0.05],
+};
+function snd(k) {
+  try {
+    AC = AC || new AudioContext();
+    const P = SND[k];
+    const o = AC.createOscillator(),
+      g = AC.createGain(),
+      t = AC.currentTime;
+    o.type = P[0];
+    o.frequency.setValueAtTime(P[1], t);
+    o.frequency.exponentialRampToValueAtTime(P[2], t + P[3]);
+    g.gain.setValueAtTime(P[4], t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + P[3]);
+    o.connect(g);
+    g.connect(AC.destination);
+    o.start(t);
+    o.stop(t + P[3]);
+  } catch (e) {}
+}

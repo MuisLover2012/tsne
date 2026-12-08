@@ -1,0 +1,80 @@
+# Drift Core: training room
+
+A small, stripped-down copy of `../drift-fp`, made to get the core feel right: moving, shooting and how enemies move
+and fight. Same renderer, palette, dot dither, bloom, fog and mood grade as drift-fp; none of its other systems
+(no quests, dialogue, factions, cyber modules, districts, flight, spacewalks, suit menu, map, saves).
+Open `index.html`: the game starts straight into one training room. Plain HTML, CSS and JavaScript, no build step.
+
+## The training room
+- **West room:** where you start, by the training console. Bare, with a pillar and a crate, for trying out movement.
+- **Two ways east:** a short hall through the north door, or a long narrow corridor through the south door (guards use
+  both, so you can be flanked).
+- **East hall:** pillars, crates, a low crate wall with a gap, barrels and stacks: low cover you can crouch behind and
+  tall cover you can stand behind. Bright pools of light and dim corners.
+- **The console** (E) cycles the setups and resets the room: one patrolling guard, two, or three (a group).
+  Going down also resets the room. The pause menu can reset it too.
+
+## Controls
+- Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
+  (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
+  E use · H holster · V third person · P or Esc pause · [ ] brightness. Click the screen to take the mouse.
+- Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
+  RB or LB dodge · Y strike (hold: holster) · A use · View third person · Menu pause.
+
+## How moving works (`js/13a-move.js`)
+- Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
+  Diagonals are no faster. Crouching halves your speed; aiming slows you to 60 %. All in the `MOVE` table.
+- You speed up and slow down at a set rate (`accelBody`): about 0.13 s to full walking speed, 0.15 s to stop, a bit
+  quicker when you reverse. No ice, no snapping.
+- Slide: crouch while sprinting. A short boost, then you glide and slow down; you stay low, and you're loud.
+- Dodge: a quick burst sideways or back with a cooldown; enemy shots spread wider while you dodge or slide.
+- Collision (`bodyMove`): you are a circle, pushed out of walls, closed doors, props and other bodies, in small steps.
+  Only the part of your speed going into a wall is dropped, so you slide along walls and round corners. The same code
+  moves the guards.
+- Head bob dips once per step (less when crouched or aiming); a slide or dodge ends with a small dip. Footsteps sound
+  once per step.
+- Look: the mouse turns you directly (no smoothing, so no lag and no drift). The stick goes through a round dead zone
+  (14 % look, 18 % move), rises from zero at its edge, and follows a curve (fine near the middle, fast at the edge);
+  holding it fully over speeds up the turn a little more. Arrow keys turn at a set rate.
+
+## How the guards work
+- **Seeing you** (`js/13b-stealth.js`): each unaware guard has a view cone and a detection meter. It fills faster when
+  you're close, standing, running or in light, and when it hears you run or slide nearby or finds a body. Over a
+  quarter full, the guard stops and stares; past half, it walks over to look. A full meter means spotted: it fights
+  you and calls it in; drop it before the call goes through and the rest never know. Low cover hides you when you
+  crouch behind it. Shots are heard (a suppressed one only up close), and guards come to check.
+- **Moving** (`js/13c-ai.js`): paths on a grid twice as fine as the map (A*, then pulled straight), turning at a set
+  rate, accelerating like you, keeping apart from each other and from you. If a guard stops making progress it finds
+  a new path, then side-steps.
+- **States:** unaware guards *patrol* their route (or hold a post), *stare*, and *search* where they saw or heard
+  something and a few spots round it, then go back to the route. Aware guards *fight* (strafe sideways to a spot with
+  a line on you at a good range, shooting in bursts; flankers go wide), take *cover* (break line of sight and crouch,
+  then peek out), *chase* to where they last saw you (a little ahead of where you were going), and *hunt* round there.
+- **Groups:** only two shoot at once; spots near another guard, or in line with one from you, score worse, so they
+  spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
+
+## Files (`js/`, loaded in this order)
+| file | what lives there |
+|---|---|
+| 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
+| 02-audio | sound effects (`sfx`, `snd`) |
+| 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
+| 03-voxels | voxel models, voxel people (`voxPerson`, `bodyPose`), `drawVox` |
+| 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
+| 04b-dressing | pipes, beams and ducts on plain walls |
+| 05-state | you (`S`, `P`), camera, input state, what's in the room |
+| 06-room | the training room: layout, lamps, cover, guard setups (`SETUPS`), `resetRoom` |
+| 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
+| 10-player | your look and the third-person body |
+| 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
+| 13a-move | your movement, collision, look |
+| 13b-stealth | detection meters, noise, takedowns, melee, head icons, the stealth meter |
+| 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
+| 16-pause | the pause menu |
+| 19-main | keyboard and mouse, the main loop, start |
+
+## Tools
+- `node drift-core/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
+  dodge, wall collision and sliding, look, patrol, the meter, cover, spotting, shooting, chase, hearing, takedown,
+  three guards, the console, pause, frame time, no page errors.
+- `cd drift-core && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

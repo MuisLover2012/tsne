@@ -1,0 +1,643 @@
+// ===== enemy AI: how guards move, turn, fight and look for you =====
+// Unaware (the stealth meter, 13b): patrol → stop and stare when something catches the eye → search where they saw or
+// heard it, then a few spots round it → back to the route. Aware (this guard has seen you, or the alarm is up):
+// fight (strafe and shoot while they can see you) ⇄ cover (break line of sight, crouch, peek out again)
+// → chase (run to where you were last seen) → hunt (search round there). Guards walk paths found on a fine grid,
+// keep apart from each other, turn at a set rate and get round each other and corners instead of sticking.
+const NAVR = 2; // nav cells per map cell
+// speeds in cells per second, turn rates in radians per second
+const AI = {
+  walk: 0.95,
+  search: 1.25,
+  run: 2.6,
+  strafe: 1.4,
+  turn: 3.4,
+  turnFight: 9,
+  accel: 9,
+  r: 0.22,
+  sight: 13,
+  near: 2.2,
+  keep: 4.2,
+  shooters: 2,
+};
+let NAV = null,
+  NW = 0,
+  NH = 0,
+  NAVG = null,
+  NAVF = null,
+  NAVC = null,
+  NAVH = null,
+  ALERT = null; // ALERT: where the guards last knew you were, shared once the alarm is up
+// is a map cell a wall for walking (doors count as open: they slide open for anyone near)
+function wallCell(x, y) {
+  if (x < 0 || y < 0 || x >= MW || y >= MH) return true;
+  const t = MAP[y | 0][x | 0];
+  return t !== "." && t !== "D";
+}
+// build the nav grid for the room: a fine cell is blocked if a guard's body there would touch a wall or a prop
+function navReset() {
+  NW = MW * NAVR;
+  NH = MH * NAVR;
+  NAV = new Uint8Array(NW * NH);
+  NAVG = new Float32Array(NW * NH);
+  NAVF = new Int32Array(NW * NH);
+  NAVC = new Uint16Array(NW * NH);
+  NAVH = new Int32Array(NW * NH);
+  const r = 0.21;
+  for (let j = 0; j < NH; j++)
+    for (let i = 0; i < NW; i++) {
+      const x = (i + 0.5) / NAVR,
+        y = (j + 0.5) / NAVR;
+      NAV[j * NW + i] =
+        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r)
+          ? 1
+          : 0;
+    }
+  ALERT = null;
+}
+// the nav cell at a point; if that one is blocked, the nearest open one (or -1)
+function navCell(x, y) {
+  const i = clamp((x * NAVR) | 0, 0, NW - 1),
+    j = clamp((y * NAVR) | 0, 0, NH - 1);
+  if (!NAV[j * NW + i]) return j * NW + i;
+  for (let r = 1; r <= 3; r++)
+    for (let v = -r; v <= r; v++)
+      for (let u = -r; u <= r; u++) {
+        const a = i + u,
+          b = j + v;
+        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a]) return b * NW + a;
+      }
+  return -1;
+}
+const navFree = (x, y) => {
+  const i = (x * NAVR) | 0,
+    j = (y * NAVR) | 0;
+  return i >= 0 && j >= 0 && i < NW && j < NH && !NAV[j * NW + i];
+};
+// can a guard walk straight from a to b (every fine cell along the line open)
+function navLine(ax, ay, bx, by) {
+  const d = Math.hypot(bx - ax, by - ay),
+    n = Math.ceil(d / 0.12);
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    if (!navFree(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+  }
+  return true;
+}
+// A* over the nav grid (8 ways, no cutting corners), then pulled straight: a short list of points to walk through
+let NAVSTAMP = 0;
+const NAVQ = [];
+function navPath(ax, ay, bx, by) {
+  const s = navCell(ax, ay),
+    g = navCell(bx, by);
+  if (s < 0 || g < 0) return null;
+  if (navLine(ax, ay, bx, by)) return [[bx, by]];
+  NAVSTAMP = (NAVSTAMP + 1) & 0xffff || 1;
+  const gx = g % NW,
+    gy = (g / NW) | 0,
+    hh = k => {
+      const dx = Math.abs((k % NW) - gx),
+        dy = Math.abs(((k / NW) | 0) - gy);
+      return Math.max(dx, dy) + 0.414 * Math.min(dx, dy);
+    };
+  NAVQ.length = 0;
+  NAVG[s] = 0;
+  NAVC[s] = NAVSTAMP;
+  NAVF[s] = -1;
+  NAVQ.push(s);
+  NAVH[s] = 0;
+  const fOf = k => NAVG[k] + hh(k);
+  let found = false;
+  while (NAVQ.length) {
+    // pop the lowest f (a small binary heap)
+    const k = NAVQ[0],
+      last = NAVQ.pop();
+    if (NAVQ.length) {
+      NAVQ[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1,
+          r = l + 1;
+        let m = i;
+        if (l < NAVQ.length && fOf(NAVQ[l]) < fOf(NAVQ[m])) m = l;
+        if (r < NAVQ.length && fOf(NAVQ[r]) < fOf(NAVQ[m])) m = r;
+        if (m === i) break;
+        [NAVQ[i], NAVQ[m]] = [NAVQ[m], NAVQ[i]];
+        i = m;
+      }
+    }
+    if (NAVH[k] === -1) continue;
+    NAVH[k] = -1; // closed
+    if (k === g) {
+      found = true;
+      break;
+    }
+    const kx = k % NW,
+      ky = (k / NW) | 0;
+    for (let v = -1; v <= 1; v++)
+      for (let u = -1; u <= 1; u++) {
+        if (!u && !v) continue;
+        const x = kx + u,
+          y = ky + v;
+        if (x < 0 || y < 0 || x >= NW || y >= NH) continue;
+        const n = y * NW + x;
+        if (NAV[n] || (u && v && (NAV[ky * NW + x] || NAV[y * NW + kx]))) continue;
+        const ng = NAVG[k] + (u && v ? 1.414 : 1);
+        if (NAVC[n] === NAVSTAMP && (NAVH[n] === -1 || ng >= NAVG[n])) continue;
+        NAVC[n] = NAVSTAMP;
+        NAVG[n] = ng;
+        NAVF[n] = k;
+        NAVH[n] = 0;
+        // push and sift up
+        NAVQ.push(n);
+        let i = NAVQ.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (fOf(NAVQ[p]) <= fOf(NAVQ[i])) break;
+          [NAVQ[i], NAVQ[p]] = [NAVQ[p], NAVQ[i]];
+          i = p;
+        }
+      }
+  }
+  if (!found) return null;
+  const pts = [];
+  for (let k = g; k !== s && k >= 0; k = NAVF[k]) pts.push([((k % NW) + 0.5) / NAVR, (((k / NW) | 0) + 0.5) / NAVR]);
+  pts.reverse();
+  pts[pts.length - 1] = navFree(bx, by) ? [bx, by] : pts[pts.length - 1];
+  // pull the string: skip every point you can already walk straight to
+  const out = [];
+  let cx = ax,
+    cy = ay,
+    i = 0;
+  while (i < pts.length) {
+    let j = pts.length - 1;
+    while (j > i && !navLine(cx, cy, pts[j][0], pts[j][1])) j--;
+    out.push(pts[j]);
+    [cx, cy] = pts[j];
+    i = j + 1;
+  }
+  return out;
+}
+// the shortest turn from angle a to b
+const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// turn a guard toward an angle at a set rate, easing in over the last bit so it doesn't snap
+function turnTo(e, ang, rate, dt) {
+  const d = angDiff(e.fa, ang),
+    s = Math.min(Math.abs(d), rate * dt * Math.min(1, 0.35 + Math.abs(d) * 1.6));
+  e.fa += Math.sign(d) * s;
+  return Math.abs(d) - s;
+}
+// walk a guard toward a point along its path at speed sp: accelerates, keeps clear of the others, slides along walls,
+// and finds a new path if it stops making progress. Returns true once there.
+function steer(e, tx, ty, sp, dt, face = true) {
+  const d = Math.hypot(tx - e.x, ty - e.y);
+  if (d < 0.18) {
+    brake(e, dt);
+    return true;
+  }
+  e.repath = (e.repath || 0) - dt;
+  if (!e.path || Math.hypot(tx - e.ptx, ty - e.pty) > 0.5 || e.repath <= 0) {
+    e.path = navPath(e.x, e.y, tx, ty) || [[tx, ty]];
+    e.ptx = tx;
+    e.pty = ty;
+    e.wp = 0;
+    e.repath = 1 + Math.random() * 0.4;
+  }
+  let w = e.path[e.wp];
+  while (e.wp < e.path.length - 1 && Math.hypot(w[0] - e.x, w[1] - e.y) < 0.3) w = e.path[++e.wp];
+  const wd = Math.hypot(w[0] - e.x, w[1] - e.y) || 1;
+  // slow down for the last stretch, and for sharp turns in the path
+  const slow = Math.min(1, d / 0.7);
+  let wx = ((w[0] - e.x) / wd) * sp * slow,
+    wy = ((w[1] - e.y) / wd) * sp * slow;
+  [wx, wy] = separate(e, wx, wy);
+  accelBody(e, wx, wy, AI.accel, dt);
+  const ox = e.x,
+    oy = e.y;
+  bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
+  const moved = Math.hypot(e.x - ox, e.y - oy);
+  e.mv = moved > 0.002;
+  e.ph += moved * 2.4;
+  if (face && moved > 0.002) turnTo(e, Math.atan2(wy, wx), AI.turn * (sp > 1.5 ? 2 : 1), dt);
+  // stuck: going much slower than asked for a while. Find a new path, and side-step if that doesn't help
+  if (moved < sp * dt * 0.25 * slow) e.stuck = (e.stuck || 0) + dt;
+  else e.stuck = Math.max(0, (e.stuck || 0) - dt * 2);
+  if (e.stuck > 0.5) {
+    e.path = null;
+    if (e.stuck > 1.1) {
+      const a = Math.atan2(wy, wx) + (Math.random() < 0.5 ? 1.5 : -1.5);
+      e.vx = Math.cos(a) * sp;
+      e.vy = Math.sin(a) * sp;
+      e.stuck = 0.3;
+    }
+  }
+  return false;
+}
+// push the wanted velocity away from other guards close by and from you, so they spread out instead of stacking
+function separate(e, wx, wy) {
+  for (const o of ENEMIES) {
+    if (o === e || o.dead) continue;
+    const dx = e.x - o.x,
+      dy = e.y - o.y,
+      d = Math.hypot(dx, dy);
+    if (d < 0.8 && d > 0.001) {
+      const k = ((0.8 - d) / 0.8) * 2.2;
+      wx += (dx / d) * k;
+      wy += (dy / d) * k;
+    }
+  }
+  const dx = e.x - P.x,
+    dy = e.y - P.y,
+    d = Math.hypot(dx, dy);
+  if (d < 0.6 && d > 0.001) {
+    wx += (dx / d) * 1.5;
+    wy += (dy / d) * 1.5;
+  }
+  return [wx, wy];
+}
+// ease a guard to a stop
+function brake(e, dt) {
+  accelBody(e, 0, 0, AI.accel * 1.4, dt);
+  if (Math.abs(e.vx) + Math.abs(e.vy) > 0.01) bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
+  e.mv = Math.abs(e.vx) + Math.abs(e.vy) > 0.2;
+}
+// what this guard can see of you while it knows you're about: a wide cone, all round up close
+function aiSees(e, d, CH) {
+  if (d > AI.sight) return false;
+  const da = Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x)));
+  if (da > 1.4 && d > AI.near) return false;
+  return los(e.x, e.y, P.x, P.y) && !coverBetween(e.x, e.y, P.x, P.y, CH + 0.02);
+}
+// a spot to fight from: in sight of you, at a good range, not crowding the others, and off to one side (flankers
+// go wide round you). Strafing means each new spot is mostly sideways from you.
+function pickFightSpot(e, CH) {
+  let best = null,
+    bs = 1e9;
+  const ax = P.x - e.x,
+    ay = P.y - e.y,
+    al = Math.hypot(ax, ay) || 1;
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * 6.283,
+      r = 0.8 + Math.random() * 2.2,
+      x = e.x + Math.cos(a) * r,
+      y = e.y + Math.sin(a) * r;
+    if (!navFree(x, y) || !navLine(e.x, e.y, x, y)) continue;
+    const d = Math.hypot(P.x - x, P.y - y),
+      vis = los(x, y, P.x, P.y) && !coverBetween(x, y, P.x, P.y, CH);
+    let sc = (vis ? 0 : 6) + Math.abs(d - AI.keep) * 0.7 + (d < 2 ? 4 : 0);
+    sc += Math.abs((Math.cos(a) * ax + Math.sin(a) * ay) / al) * 1.2; // sideways beats straight at you or away
+    sc += crowd(e, x, y);
+    if (e.flank) sc -= Math.min(Math.abs(angDiff(P.a, Math.atan2(y - P.y, x - P.x))), 1.6) * 1.1;
+    sc += Math.random() * 0.4;
+    if (sc < bs) {
+      bs = sc;
+      best = [x, y];
+    }
+  }
+  [e.tx, e.ty] = best || [e.x, e.y];
+  e.path = null;
+}
+// a spot out of your sight: behind a wall or low cover (they crouch behind it), not too close to you or the others
+function pickCoverSpot(e) {
+  let best = null,
+    bs = 1e9;
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * 6.283,
+      r = 0.8 + Math.random() * 4,
+      x = e.x + Math.cos(a) * r,
+      y = e.y + Math.sin(a) * r;
+    if (!navFree(x, y)) continue;
+    const d = Math.hypot(P.x - x, P.y - y),
+      hid = !los(x, y, P.x, P.y) || coverBetween(x, y, P.x, P.y, 0.42);
+    let sc = (hid ? 0 : 8) + r * 0.45 + (d < 2.5 ? 5 : 0) + crowd(e, x, y);
+    // running across your line of fire is a bad idea
+    const tx = x - e.x,
+      ty = y - e.y,
+      px = P.x - e.x,
+      py = P.y - e.y,
+      t = clamp((tx * px + ty * py) / (r * r), 0, 1);
+    if (Math.hypot(e.x + tx * t - P.x, e.y + ty * t - P.y) < 1.5) sc += 3;
+    sc += Math.random() * 0.5;
+    if (sc < bs) {
+      bs = sc;
+      best = [x, y];
+    }
+  }
+  [e.tx, e.ty] = best || [e.x, e.y];
+  e.path = null;
+}
+// how crowded a spot is: near another guard, or near where another one is heading, or in line with one from you
+function crowd(e, x, y) {
+  let c = 0;
+  const ba = Math.atan2(y - P.y, x - P.x);
+  for (const o of ENEMIES) {
+    if (o === e || o.dead) continue;
+    if (Math.hypot(o.x - x, o.y - y) < 1.3) c += 3;
+    if (o.tx != null && Math.hypot(o.tx - x, o.ty - y) < 1.3) c += 2;
+    if (Math.abs(angDiff(ba, Math.atan2(o.y - P.y, o.x - P.x))) < 0.35) c += 1.2;
+  }
+  return c;
+}
+// a random open spot near a point, for looking round (null if none)
+function nearSpot(x, y, r) {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * 6.283,
+      k = 0.8 + Math.random() * r,
+      sx = x + Math.cos(a) * k,
+      sy = y + Math.sin(a) * k;
+    if (navFree(sx, sy) && navCell(sx, sy) >= 0 && navPath(x, y, sx, sy)) return [sx, sy];
+  }
+  return null;
+}
+// send a guard to cover now (when hit, or after a while in the open)
+function takeCover(e) {
+  e.st = "cover";
+  e.t = 1.3 + Math.random() * 1.3;
+  pickCoverSpot(e);
+}
+// unaware: walk the route (or hold a post), stop and stare when something catches the eye, check out what they noticed
+function calmTick(e, dt) {
+  if (e.seeing && e.sus > 0.22 && e.sus < 0.5) {
+    // stare: stop and turn to make out what that was; past half full they walk over to look
+    brake(e, dt);
+    turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 2.2, dt);
+    return;
+  }
+  if (e.inv) {
+    if (e.st !== "search") {
+      e.st = "search";
+      e.sweeps = 0;
+      e.path = null;
+    }
+    const arr = steer(e, e.inv[0], e.inv[1], e.sus > 0.6 ? AI.search * 1.25 : AI.search, dt);
+    if (arr) {
+      if (e.look == null) e.look = e.fa;
+      turnTo(e, e.look + Math.sin(TIME * 1.3 + e.sd) * 1.2, 2, dt);
+      e.invT -= dt;
+      if (e.invT <= 0) {
+        e.look = null;
+        const sp = e.sweeps < 2 && nearSpot(e.inv[0], e.inv[1], 2.4);
+        if (sp) {
+          e.inv = sp;
+          e.invT = 1.4 + Math.random();
+          e.sweeps++;
+        } else {
+          e.inv = null;
+          e.st = "patrol";
+          e.path = null;
+          if (e.pat) {
+            // go on from the nearest point of the route
+            let bi = 0;
+            e.pat.forEach((p, i) => {
+              if (Math.hypot(p[0] - e.x, p[1] - e.y) < Math.hypot(e.pat[bi][0] - e.x, e.pat[bi][1] - e.y)) bi = i;
+            });
+            e.pi = bi;
+          }
+        }
+      }
+    }
+    return;
+  }
+  e.st = "patrol";
+  if (e.pat) {
+    const t = e.pat[e.pi];
+    if (steer(e, t[0], t[1], AI.walk, dt)) {
+      if (e.look == null) e.look = e.fa;
+      turnTo(e, e.look + Math.sin(TIME * 0.8 + e.sd) * 0.7, 1.2, dt);
+      e.pw -= dt;
+      if (e.pw <= 0) {
+        e.pi = (e.pi + 1) % e.pat.length;
+        e.pw = 1.5 + Math.random() * 2.5;
+        e.look = null;
+      }
+    }
+  } else if (steer(e, e.hx, e.hy, AI.walk, dt)) turnTo(e, e.fa0 + Math.sin(TIME * 0.32 + e.sd) * 0.85, 1, dt);
+}
+// aware: fight, cover, chase and hunt
+function fightTick(e, d, see, dt, CH) {
+  e.t -= dt;
+  e.t2 -= dt;
+  if (see) {
+    e.lk = [P.x, P.y];
+    e.lkv = [P.vx, P.vy];
+    e.lkT = TIME;
+    e.lost = 0;
+    if (HOSTILE) ALERT = { x: P.x, y: P.y, vx: P.vx, vy: P.vy, t: TIME };
+  } else {
+    e.lost += dt;
+    // the alarm is up: what one guard sees, they all know
+    if (HOSTILE && ALERT && ALERT.t > (e.lkT || 0)) {
+      e.lk = [ALERT.x, ALERT.y];
+      e.lkv = [ALERT.vx, ALERT.vy];
+      e.lkT = ALERT.t;
+    }
+  }
+  if (!e.lk) e.lk = ALERT ? [ALERT.x, ALERT.y] : [e.x, e.y];
+  // a lone guard who has seen you but lost you for long enough goes back to looking, wary
+  if (!HOSTILE && e.aggro && e.lost > 7) {
+    e.aggro = false;
+    e.sus = 0.8;
+    e.inv = e.lk;
+    e.invT = 3;
+    e.st = "search";
+    return;
+  }
+  if (see && (e.st === "chase" || e.st === "hunt")) {
+    e.st = "fight";
+    e.t = 2.5 + Math.random() * 2;
+    e.t2 = 0;
+  }
+  if (e.st === "fight") {
+    if (!see && e.lost > 0.7) {
+      e.st = "chase";
+      e.path = null;
+    } else if (e.t <= 0 || (e.hp < 50 && !e.hurtCover)) {
+      e.hurtCover = e.hp < 50;
+      takeCover(e);
+    } else if (e.t2 <= 0 || (e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2)) {
+      e.t2 = 1.1 + Math.random() * 1.1;
+      pickFightSpot(e, CH);
+    }
+  } else if (e.st === "cover") {
+    // after a breather (or if the spot can't be reached): peek out to a spot with a line on you, or, if you've
+    // been out of sight a while, come looking
+    if (e.t <= 0 && (Math.hypot(e.tx - e.x, e.ty - e.y) < 0.3 || e.t < -1.5)) {
+      if (e.lost > 1.5) {
+        e.st = "chase";
+        e.path = null;
+        e.chaseTo = null;
+      } else {
+        e.st = "fight";
+        e.t = 2.4 + Math.random() * 2;
+        e.t2 = 1.2;
+        pickFightSpot(e, CH);
+      }
+    }
+  } else if (e.st === "chase") {
+    // run to where you were last seen, a little ahead of where you were going
+    if (!e.chaseTo) e.chaseTo = predictSpot(e);
+    if (steer(e, e.chaseTo[0], e.chaseTo[1], AI.run, dt)) {
+      e.st = "hunt";
+      e.t = 2.5;
+      e.hunted = 0;
+      e.look = e.fa;
+      e.chaseTo = null;
+    }
+  } else if (e.st === "hunt") {
+    // look round, then try spots near there
+    if (!e.tx || Math.hypot(e.tx - e.x, e.ty - e.y) < 0.25) {
+      turnTo(e, e.look + Math.sin(TIME * 1.8 + e.sd) * 1.4, 3, dt);
+      if (e.t <= 0) {
+        const sp = nearSpot(e.lk[0], e.lk[1], 3.5);
+        if (sp) [e.tx, e.ty] = sp;
+        e.path = null;
+        e.t = 1.5 + Math.random() * 1.5;
+        e.look = Math.atan2(e.lk[1] - e.y, e.lk[0] - e.x) + Math.PI;
+      }
+    } else steer(e, e.tx, e.ty, AI.search * 1.3, dt);
+  }
+  // moving: fight and cover spots are walked to while facing you if they can see you
+  if (e.st === "fight" || e.st === "cover") {
+    const sp = e.st === "cover" ? AI.run : see ? AI.strafe : AI.search * 1.4;
+    if (e.tx == null) pickFightSpot(e, CH);
+    steer(e, e.tx, e.ty, sp, dt, !see);
+  }
+  if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
+  // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
+  if (see && !e.saw) e.cd = Math.max(e.cd, 0.5 + Math.random() * 0.45);
+  e.saw = see;
+  if (e.st === "fight" && see && Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x))) < 0.3) {
+    e.cd -= dt;
+    if (e.cd <= 0) {
+      if (e.burst <= 0) {
+        let firing = 0;
+        for (const o of ENEMIES) if (!o.dead && o.burst > 0) firing++;
+        if (firing >= AI.shooters) {
+          e.cd = 0.3;
+          return;
+        }
+        e.burst = 2 + (Math.random() < 0.4 ? 1 : 0);
+      }
+      fireBolt(e, d, CH);
+      if (!HOSTILE) fightNoise(e.x, e.y);
+      e.burst--;
+      e.cd = e.burst > 0 ? 0.2 : 1.5 + Math.random() * 1.1;
+    }
+  }
+}
+// where to look for you: where you were last seen, plus a second of where you were heading (if that's open floor)
+function predictSpot(e) {
+  const [x, y] = e.lk,
+    [vx, vy] = e.lkv || [0, 0],
+    px = x + vx * 0.9,
+    py = y + vy * 0.9;
+  return navFree(px, py) && navLine(x, y, px, py) ? [px, py] : [x, y];
+}
+// a guard's bolt: leaves the gun with a flash, spread wider the faster you move (and while you dodge or slide)
+function fireBolt(e, d, CH) {
+  e.rk = 0.12;
+  {
+    const c = Math.cos(e.fa),
+      sn = Math.sin(e.fa),
+      gx = e.x + c * 0.27 - sn * 0.03,
+      gy = e.y + sn * 0.27 + c * 0.03;
+    WPARTS.push(
+      { x: gx, y: gy, z: 0.53, vx: 0, vy: 0, vz: 0, g: 0, life: 0.06, c: 12, sz: 3 },
+      { x: gx + c * 0.04, y: gy + sn * 0.04, z: 0.53, vx: 0, vy: 0, vz: 0, g: 0, life: 0.04, c: 4, sz: 4 },
+    );
+  }
+  const sp = (Math.random() - 0.5) * (0.06 + d * 0.012 + Math.min(0.18, P.spd * 0.05) + (P.dodgeT > 0 || P.slide > 0 ? 0.15 : 0)),
+    an = Math.atan2(P.y - e.y, P.x - e.x) + sp,
+    v = 9,
+    tz = CH - 0.15,
+    z0 = 0.55;
+  BOLTS.push({
+    x: e.x + Math.cos(an) * 0.25,
+    y: e.y + Math.sin(an) * 0.25,
+    z: z0,
+    vx: Math.cos(an) * v,
+    vy: Math.sin(an) * v,
+    vz: (tz - z0) / (Math.max(0.5, d) / v),
+    sx: e.x,
+    sy: e.y,
+  });
+  sfx("egun", clamp(1.25 - d / 12, 0.25, 1));
+}
+// every guard, every frame: knockback, then the stealth meter while unaware, or the fight once aware; then the bolts
+function updEnemies(dt) {
+  const CH = EYE - 0.2 * P.cr;
+  for (const e of ENEMIES) {
+    if (e.kvx || e.kvy) {
+      bodyMove(e, e.kvx * dt, e.kvy * dt, AI.r);
+      const k = Math.max(0, 1 - dt * (e.dead ? 5 : 8));
+      e.kvx *= k;
+      e.kvy *= k;
+      if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.02) e.kvx = e.kvy = 0;
+    }
+    if (e.dead) {
+      e.dieT = (e.dieT ?? 1) + dt;
+      continue;
+    }
+    e.flash -= dt;
+    e.fl -= dt;
+    e.rk -= dt;
+    const d = Math.hypot(P.x - e.x, P.y - e.y),
+      ph = e.ph;
+    if (!HOSTILE && !e.aggro) {
+      senseTick(e, d, dt, CH);
+      if (!e.aggro) calmTick(e, dt);
+    } else {
+      e.stag -= dt;
+      if (e.stag > 0) {
+        brake(e, dt);
+        continue;
+      }
+      // a lone guard who has seen you: the call goes through unless you drop him first
+      if (!HOSTILE && e.aggro) {
+        e.callT -= dt;
+        if (e.callT <= 0) {
+          stealthAlert("He got the call out. The whole room is coming!", e.lk);
+          continue;
+        }
+      }
+      fightTick(e, d, aiSees(e, d, CH), dt, CH);
+    }
+    // their footsteps: you can hear them coming
+    if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9) sfx("step", clamp(1 - d / 9, 0, 1) * 0.35);
+  }
+  return updBolts(dt, CH);
+}
+// bolts in flight: sparks on walls and cover, a hurt flash and a hit direction on you. True if that put you down.
+function updBolts(dt, CH) {
+  for (let i = BOLTS.length - 1; i >= 0; i--) {
+    const b = BOLTS[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.z += b.vz * dt;
+    if (solid(b.x, b.y) || b.z < 0 || b.z > 1 || propHit(b.x, b.y, b.z)) {
+      burst(b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.z, 7, [3, 4, 12]);
+      const dp = Math.hypot(b.x - P.x, b.y - P.y);
+      if (dp < 3.5) sfx("impact", 1 - dp / 4);
+      BOLTS.splice(i, 1);
+      continue;
+    }
+    const dd = Math.hypot(b.x - P.x, b.y - P.y);
+    if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
+      BOLTS.splice(i, 1);
+      S.hp--;
+      hurtFlash();
+      snd("hurt");
+      P.shake = 0.18;
+      rumble(220, 0.8, 0.4);
+      P.hd = Math.atan2(b.sy - P.y, b.sx - P.x);
+      P.hdT = 0.8;
+      if (S.hp <= 0) return playerDown();
+      continue;
+    }
+    if (dd < 0.8 && !b.wz) {
+      b.wz = 1;
+      sfx("whiz", 0.7);
+    }
+  }
+  return false;
+}

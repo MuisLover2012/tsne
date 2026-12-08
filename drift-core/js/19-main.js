@@ -1,0 +1,116 @@
+// ===== input and the main loop =====
+// keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
+// sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike · E use · H holster · V third person ·
+// P or Esc pause · [ ] brightness
+const TAPS = {};
+addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (PAUSEO) {
+    if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
+    keys[e.code] = false;
+    return;
+  }
+  if (e.code === "KeyP" || e.code === "Escape") {
+    e.preventDefault();
+    keys[e.code] = false;
+    togglePause(true);
+    return;
+  }
+  if (e.code === "KeyE" && promptCB) promptCB();
+  if (e.code === "KeyH") toggleGun();
+  if (e.code === "KeyQ" && !e.repeat) melee();
+  if (e.code === "KeyV" && !e.repeat) toggleView();
+  if (e.code === "BracketLeft" || e.code === "BracketRight") {
+    BRIGHT = clamp(BRIGHT + (e.code === "BracketRight" ? 0.1 : -0.1), -0.2, 0.9);
+    try {
+      localStorage.setItem("ldBright", BRIGHT.toFixed(2));
+    } catch (err) {}
+    toast("Brightness " + Math.round(BRIGHT * 10 + 3) + " / 12<br><small>[ darker · ] brighter</small>", 1.5);
+  }
+  if (P && !e.repeat) {
+    // double-tap a direction (not forward) to dodge that way
+    if (["KeyA", "KeyD", "KeyS"].includes(e.code)) {
+      const now = performance.now();
+      if (now - (TAPS[e.code] || 0) < 260) {
+        P.dodgeReq = e.code === "KeyA" ? [0, -1] : e.code === "KeyD" ? [0, 1] : [-1, 0];
+        TAPS[e.code] = 0;
+      } else TAPS[e.code] = now;
+    }
+    if (e.code === "AltLeft" || e.code === "AltRight") {
+      e.preventDefault();
+      P.dodgeReq = dodgeDir();
+    }
+  }
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
+});
+addEventListener("keyup", e => {
+  keys[e.code] = false;
+});
+addEventListener("blur", () => {
+  for (const k in keys) keys[k] = false;
+  mouseDown = false;
+  rDown = false;
+});
+addEventListener("mousemove", e => {
+  // browsers sometimes report one huge jump when the mouse is captured: skip it rather than whip the view round
+  if (document.pointerLockElement === cv && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) {
+    mdx += e.movementX;
+    mdy += e.movementY;
+  }
+});
+cv.addEventListener("mousedown", e => {
+  try {
+    AC = AC || new AudioContext();
+    AC.resume();
+  } catch (err) {}
+  if (document.pointerLockElement !== cv) {
+    if (cv.requestPointerLock) cv.requestPointerLock();
+    return;
+  }
+  if (e.button === 2) rDown = true;
+  else if (e.button === 1) {
+    e.preventDefault();
+    melee();
+  } else mouseDown = true;
+});
+cv.addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("mouseup", e => {
+  if (e.button === 2) rDown = false;
+  else if (e.button !== 1) mouseDown = false;
+});
+// the "click to play" card shows while the mouse is free (and no pad is in use)
+document.addEventListener("pointerlockchange", () => {
+  $("clickplay").style.display = document.pointerLockElement === cv ? "none" : "";
+});
+$("clickplay").onclick = () => {
+  if (cv.requestPointerLock) cv.requestPointerLock();
+  try {
+    AC = AC || new AudioContext();
+    AC.resume();
+  } catch (err) {}
+};
+let last = performance.now();
+// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass
+function frame(t) {
+  const dt = clamp((t - last) / 1000, 0, 0.05);
+  last = t;
+  TIME += dt;
+  FDT = dt;
+  pollPad(dt);
+  if (padOn() && $("clickplay").style.display !== "none") $("clickplay").style.display = "none";
+  if (LAZY.length) warmModels(2);
+  DARK = -BRIGHT;
+  if (!PAUSEO) updWalk(dt);
+  renderWalk();
+  stealthIcons();
+  updHud(dt);
+  present();
+  mdx = mdy = 0;
+  requestAnimationFrame(frame);
+}
+// start: you, the room, the first setup
+S = newState();
+buildPlayer();
+buildRoom();
+resetRoom(0);
+requestAnimationFrame(frame);

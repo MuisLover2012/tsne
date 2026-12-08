@@ -1,0 +1,719 @@
+// ===== sprites =====
+const BOLT = { w: 3, h: 3, d: new Uint8Array([255, 19, 255, 19, 20, 19, 255, 19, 255]) },
+  LOOTS = { w: 4, h: 2, d: new Uint8Array([20, 27, 27, 20, 20, 27, 27, 20]) };
+
+// ===== voxels =====
+// greedy meshing: merge neighbouring same-coloured faces into rectangles
+// up2: build every voxel model at twice the resolution, chamfering the outer edges and corners and filling inner corners,
+// so silhouettes come out finer and rounder instead of stair-stepped (thin parts like rails and fingers are left whole)
+function up2(g, X, Y, Z) {
+  const X2 = X * 2,
+    Y2 = Y * 2,
+    h = new Uint8Array(X2 * Y2 * Z * 2).fill(255),
+    E = 255;
+  const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? E : g[(z * Y + y) * X + x]);
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const c = at(x, y, z);
+        for (let o = 0; o < 8; o++) {
+          const dx = o & 1 ? 1 : -1,
+            dy = o & 2 ? 1 : -1,
+            dz = o & 4 ? 1 : -1;
+          let v = c;
+          const tx = at(x + dx, y, z),
+            ty = at(x, y + dy, z),
+            tz = at(x, y, z + dz);
+          if (c !== E) {
+            const ex = tx === E && at(x - dx, y, z) !== E,
+              ey = ty === E && at(x, y - dy, z) !== E,
+              ez = tz === E && at(x, y, z - dz) !== E;
+            if (
+              (ex && ey && at(x + dx, y + dy, z) === E) ||
+              (ex && ez && at(x + dx, y, z + dz) === E) ||
+              (ey && ez && at(x, y + dy, z + dz) === E)
+            )
+              v = E;
+          } else {
+            if (tx !== E && ty !== E && at(x + dx, y + dy, z) !== E) v = tx;
+            else if (tx !== E && tz !== E && at(x + dx, y, z + dz) !== E) v = tz;
+            else if (ty !== E && tz !== E && at(x, y + dy, z + dz) !== E) v = ty;
+          }
+          if (v !== E) h[((2 * z + ((o >> 2) & 1)) * Y2 + 2 * y + ((o >> 1) & 1)) * X2 + 2 * x + (o & 1)] = v;
+        }
+      }
+  return h;
+}
+const UP = true; // the finer models; off falls back to the plain grid
+// built lazily (on first sight, or a few each frame in spare time) so the game still starts fast
+const LAZY = [];
+function vmodel(g, X, Y, Z, s, extra, up = UP) {
+  if (X * Y * Z > 120000) up = false; // big pieces are fine already, and would cost too much to double
+  if (!up) return Object.assign({ faces: greedy(g, X, Y, Z, true), X, Y, Z, s }, extra);
+  const o = Object.assign({ X: X * 2, Y: Y * 2, Z: Z * 2, s: s / 2 }, extra);
+  let f = null,
+    lf = null;
+  Object.defineProperty(o, "faces", {
+    get() {
+      if (!f) f = greedy(up2(g, X, Y, Z), X * 2, Y * 2, Z * 2, true);
+      return f;
+    },
+    enumerable: true,
+  });
+  // the plain grid too, for when it's far enough off that the finer one would only cost time
+  const lo = { X, Y, Z, s };
+  Object.defineProperty(lo, "faces", {
+    get() {
+      if (!lf) lf = greedy(g, X, Y, Z, true);
+      return lf;
+    },
+  });
+  o.lo = lo;
+  LAZY.push(o);
+  return o;
+}
+function warmModels(ms) {
+  const t = performance.now();
+  while (LAZY.length && performance.now() - t < ms) LAZY.pop().faces;
+}
+function greedy(g, X, Y, Z, smooth) {
+  const faces = [],
+    XY = X * Y,
+    li = (x, y, z) => (z * (Y + 1) + y) * (X + 1) + x;
+  // occupancy padded by two voxels on every side, so neighbour and normal tests need no bounds checks
+  const QX = X + 4,
+    QXY = QX * (Y + 4),
+    occ = new Uint8Array(QXY * (Z + 4));
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) if (g[z * XY + y * X + x] !== 255) occ[(z + 2) * QXY + (y + 2) * QX + x + 2] = 1;
+  const oi = (x, y, z) => (z + 2) * QXY + (y + 2) * QX + x + 2;
+  // smooth shading: a surface normal estimated from the occupancy around each voxel; faces where the real surface
+  // turns away from the face direction get darker, so rounded shapes shade like rounded shapes
+  const NC = smooth ? new Float32Array(X * Y * Z * 3).fill(9) : null;
+  const nrm = (x, y, z, i) => {
+    const k = i * 3;
+    if (NC[k] !== 9) return;
+    let nx = 0,
+      ny = 0,
+      nz = 0;
+    const base = oi(x, y, z);
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dy = -2; dy <= 2; dy++) {
+        const row = base + dz * QXY + dy * QX;
+        for (let dx = -2; dx <= 2; dx++)
+          if (occ[row + dx]) {
+            nx -= dx;
+            ny -= dy;
+            nz -= dz;
+          }
+      }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    NC[k] = nx / l;
+    NC[k + 1] = ny / l;
+    NC[k + 2] = nz / l;
+  };
+  const dims = [
+    [X, Y, Z],
+    [Y, X, Z],
+    [Z, X, Y],
+  ];
+  const mask = new Uint16Array(Math.max(Y * Z, X * Z, X * Y));
+  for (let d = 0; d < 6; d++) {
+    const ax = d >> 1,
+      sg = d & 1 ? -1 : 1,
+      [NA, NU, NV] = dims[ax],
+      step = ax === 0 ? sg : ax === 1 ? sg * QX : sg * QXY;
+    for (let a = 0; a < NA; a++) {
+      mask.fill(65535, 0, NU * NV);
+      for (let v = 0; v < NV; v++)
+        for (let u = 0; u < NU; u++) {
+          let x, y, z;
+          if (ax === 0) ((x = a), (y = u), (z = v));
+          else if (ax === 1) ((x = u), (y = a), (z = v));
+          else ((x = u), (y = v), (z = a));
+          const i = z * XY + y * X + x,
+            c = g[i];
+          if (c === 255 || occ[oi(x, y, z) + step]) continue;
+          let cls = 0;
+          if (smooth) {
+            nrm(x, y, z, i);
+            const rim = 1 - NC[i * 3 + ax] * sg;
+            cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
+          }
+          mask[v * NU + u] = c | (cls << 6);
+        }
+      const pl = sg > 0 ? a + 1 : a;
+      const L = (uu, vv) => (ax === 0 ? li(pl, uu, vv) : ax === 1 ? li(uu, pl, vv) : li(uu, vv, pl));
+      for (let v = 0; v < NV; v++)
+        for (let u = 0; u < NU; u++) {
+          const c = mask[v * NU + u];
+          if (c === 65535) continue;
+          let w = 1;
+          while (u + w < NU && mask[v * NU + u + w] === c) w++;
+          let h = 1;
+          grow: while (v + h < NV) {
+            for (let k = 0; k < w; k++) if (mask[(v + h) * NU + u + k] !== c) break grow;
+            h++;
+          }
+          for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) mask[(v + j) * NU + u + k] = 65535;
+          faces.push(L(u, v), L(u + w, v), L(u + w, v + h), L(u, v + h), d, c);
+        }
+    }
+  }
+  return new Int32Array(faces);
+}
+// props: X x Y x Z voxels at 1/16 of a tile each; colours >=16 glow
+function prop(X, Y, Z, fn) {
+  const g = new Uint8Array(X * Y * Z).fill(255);
+  const set = (x0, x1, y0, y1, z0, z1, c) => {
+    for (let z = Math.max(0, z0); z <= Math.min(Z - 1, z1); z++)
+      for (let y = Math.max(0, y0); y <= Math.min(Y - 1, y1); y++)
+        for (let x = Math.max(0, x0); x <= Math.min(X - 1, x1); x++) g[(z * Y + y) * X + x] = c;
+  };
+  const ell = (cx, cy, rx, ry, z0, z1, c) => {
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) set(x, x, y, y, z0, z1, c);
+  };
+  fn(set, ell, g);
+  return { faces: greedy(g, X, Y, Z, true), X, Y, Z, s: 1 / 16 };
+}
+// ===== voxel people =====
+// a character is a 24 x 22 x 54 voxel grid (x across, y front-to-back with the face toward y=21, z up), sculpted from
+// rounded parts (ellipsoids and tapered capsules) and posed by its joints
+const VX = 24,
+  VY = 22,
+  VZ = 54,
+  VS = 0.8 / VZ;
+const vi = (x, y, z) => (z * VY + y) * VX + x;
+function voxPerson(o, pose) {
+  const g = new Uint8Array(VX * VY * VZ).fill(255);
+  const put = (x, y, z, c) => {
+    if (x >= 0 && y >= 0 && z >= 0 && x < VX && y < VY && z < VZ) g[vi(x, y, z)] = c;
+  };
+  const set = (x0, x1, y0, y1, z0, z1, c) => {
+    for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, z, c);
+  };
+  const ell = (cx, cy, cz, rx, ry, rz, c, keep) => {
+    for (let z = Math.floor(cz - rz); z <= cz + rz; z++)
+      for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
+        for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+          const dx = (x + 0.5 - cx) / rx,
+            dy = (y + 0.5 - cy) / ry,
+            dz = (z + 0.5 - cz) / rz;
+          if (dx * dx + dy * dy + dz * dz <= 1 && (!keep || keep(x + 0.5, y + 0.5, z + 0.5))) put(x, y, z, c);
+        }
+  };
+  const cap = (a, b, r0, r1, c) => {
+    const ex = b[0] - a[0],
+      ey = b[1] - a[1],
+      ez = b[2] - a[2],
+      L2 = ex * ex + ey * ey + ez * ez || 1,
+      R = Math.max(r0, r1);
+    for (let z = Math.floor(Math.min(a[2], b[2]) - R); z <= Math.max(a[2], b[2]) + R; z++)
+      for (let y = Math.floor(Math.min(a[1], b[1]) - R); y <= Math.max(a[1], b[1]) + R; y++)
+        for (let x = Math.floor(Math.min(a[0], b[0]) - R); x <= Math.max(a[0], b[0]) + R; x++) {
+          const px = x + 0.5 - a[0],
+            py = y + 0.5 - a[1],
+            pz = z + 0.5 - a[2];
+          let t = (px * ex + py * ey + pz * ez) / L2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const r = r0 + (r1 - r0) * t,
+            qx = px - ex * t,
+            qy = py - ey * t,
+            qz = pz - ez * t;
+          if (qx * qx + qy * qy + qz * qz <= r * r) put(x, y, z, c);
+        }
+  };
+  // paint the frontmost voxel at (x,z); d=1 builds one out in front of it
+  const paint = (x, z, c, d = 0) => {
+    for (let y = VY - 1; y >= 0; y--)
+      if (g[vi(x, y, z)] !== 255) {
+        put(x, y + d, z, c);
+        return;
+      }
+  };
+  const aim = pose.startsWith("aim") || pose.endsWith("Aim"),
+    ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
+    stride = pose === "a" || pose === "aimA" ? 1 : pose === "b" || pose === "aimB" ? -1 : 0;
+  const cx = 11.5,
+    cy = 11,
+    U = -8 * ck,
+    T = z => z + U,
+    sk = o.skin,
+    mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
+  // legs and boots
+  for (const side of [-1, 1]) {
+    const hx = cx + side * 2.3,
+      s = side < 0 ? stride : -stride,
+      hip = [hx, cy, T(24)];
+    let knee, ank;
+    if (ck) {
+      knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
+      ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
+    } // kneeling on the right knee
+    else {
+      knee = [hx, cy + s * 2.4 + 0.5, 13];
+      ank = [hx, cy + s * 4, 2.6];
+    }
+    cap(hip, knee, 2.4, 1.9, o.dark);
+    cap(knee, ank, 1.9, 1.4, o.cy && o.cy.legs ? 14 : o.dark);
+    if (o.cy && o.cy.legs) {
+      ell(knee[0], knee[1] + 1.2, knee[2], 1.3, 1, 1.3, 3);
+      put(Math.round(knee[0]), Math.round(knee[1] + 2.2), Math.round(knee[2]), 20);
+    }
+    ell(ank[0], ank[1] + 1.2, 1.4, 1.9, 3.1, 1.5, 15);
+    cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, 15);
+  }
+  // long coat: a flared skirt from the belt to the knees, open at the front
+  if (o.coat)
+    for (let z = T(11); z <= T(27); z++) {
+      const f = (T(27) - z) / 16,
+        rx = 4.9 + f * 1.7,
+        ry = 3.5 + f * 1.3;
+      for (let y = 0; y < VY; y++)
+        for (let x = 0; x < VX; x++) {
+          const dx = (x + 0.5 - cx) / rx,
+            dy = (y + 0.5 - cy) / ry,
+            d = dx * dx + dy * dy;
+          if (d <= 1 && d > 0.55) put(x, y, z, Math.abs(x + 0.5 - cx) < 1 && y + 0.5 > cy ? o.acc : o.suit);
+        }
+    }
+  // torso
+  ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
+  const BW = [0.88, 1, 1.12][o.build ?? 1];
+  ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
+  ell(cx, cy + 0.2, T(37), 5.4 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
+  ell(cx, cy, T(40.6), 6.6 * BW, 3.1, 2.2, o.suit); // shoulders
+  ell(cx, cy, T(27.4), 4.7, 3.4, 0.9, o.belt ?? 15); // belt
+  paint(11, T(27), 13);
+  paint(12, T(27), 13); // buckle
+  if (o.pack) {
+    ell(cx, cy - 4.4, T(35), 3.6, 1.8, 5, o.pack);
+    ell(cx, cy - 5.6, T(33), 2.4, 1, 2, 15);
+  }
+  for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
+  // arms: shoulder, elbow, hand
+  const sL = [cx - 6.1 * BW, cy, T(40)],
+    sR = [cx + 6.1 * BW, cy, T(40)];
+  const CYB = o.cy || {},
+    chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
+  const arm = (sh, el, ha) => {
+    cap(sh, el, 2, 1.7, o.suit);
+    cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
+    if (!chromeArm)
+      cap(
+        [el[0] + (ha[0] - el[0]) * 0.82, el[1] + (ha[1] - el[1]) * 0.82, el[2] + (ha[2] - el[2]) * 0.82],
+        ha,
+        1.5,
+        1.5,
+        o.acc === 12 ? o.suit : o.dark,
+      );
+    ell(ha[0], ha[1], ha[2], 1.4, 1.5, 1.6, chromeArm ? 3 : sk);
+    if (chromeArm) {
+      put(Math.round(el[0]), Math.round(el[1] + 1.6), Math.round(el[2]), 20);
+      put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
+    }
+  };
+  if (pose === "work") {
+    arm(sL, [cx - 6.6, cy + 3.5, T(34)], [cx - 3.5, cy + 7.5, T(33)]);
+    arm(sR, [cx + 6.6, cy + 3.5, T(34)], [cx + 3.5, cy + 7.5, T(33)]);
+  } else if (aim) {
+    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)]);
+    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)]);
+    set(11, 12, 19, 21, T(38), T(39), 14);
+    set(11, 12, 21, 21, T(39), T(39), 0);
+    set(11, 12, 19, 19, T(36), T(37), 15);
+  } // pistol levelled in both hands
+  else {
+    const a = -stride * 1.6;
+    arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
+    arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
+    if (o.gun && pose !== "work") {
+      const hy = Math.round(cy + a * 2);
+      set(18, 19, hy, hy + 3, T(26), T(27), 14);
+      set(18, 19, hy, hy, T(24), T(25), 15);
+    }
+  }
+  // neck, collar, head
+  // the head is shaped voxel by voxel (a rounded block with a shaped chin) so faces stay clean at this resolution.
+  // o.hs picks its size (0 small, 1 medium, 2 large), o.chin its jaw; the face is the front plane y=15
+  const HS = o.hs ?? 1,
+    FW = o.fw || 0,
+    x0 = [9, 8, 7][HS] - FW,
+    x1 = [14, 15, 16][HS] + FW,
+    y0 = [9, 8, 7][HS],
+    y1 = 15,
+    HH = Math.min(11, [9, 10, 11][HS] + (o.hh || 0)),
+    chin = o.chin || "round";
+  const zc = Math.round(T(42)),
+    inHead = (x, y, z) => {
+      const k = z - zc;
+      if (x < x0 || x > x1 || y < y0 || y > y1 || k < 0 || k > HH) return false;
+      const ex = Math.min(x - x0, x1 - x),
+        ey = Math.min(y - y0, y1 - y);
+      if (ex + ey < (HS === 2 ? 2 : 1)) return false; // round the vertical edges
+      if (k === HH - 1 && HS === 2 && ex + ey < 3) return false;
+      if (k === HH) return x > x0 && x < x1 && y > y0 && y < y1; // crown
+      const w = chin === "pointed" ? [3, 2, 1] : chin === "round" ? [2, 1, 0] : chin === "square" ? [1, 0, 0] : [1, 0, 0]; // how far each of the lowest rows is pulled in
+      if (k <= 2 && w[k] && (x < x0 + w[k] || x > x1 - w[k])) return false;
+      if (k <= 1 && y <= y0 + (chin === "pointed" ? 2 : 1)) return false;
+      if (k === 2 && y === y0) return false;
+      return true;
+    };
+  cap([cx, cy + 0.4, T(40.5)], [cx, cy + 0.8, zc + 1], 1.7, 1.6, sk); // neck
+  ell(cx, cy + 0.3, T(41.6), 3, 2.7, 1, o.acc); // collar
+  if (o.helmet !== undefined) {
+    for (let z = zc + 1; z <= Math.min(VZ - 1, zc + 11); z++)
+      for (let y = 7; y <= 16; y++)
+        for (let x = 7; x <= 16; x++) {
+          const k = z - zc;
+          if ((x === 7 || x === 16) && (y === 7 || y === 16)) continue;
+          if (k === 11 && (x === 7 || x === 16 || y === 7 || y === 16)) continue;
+          put(x, y, z, o.helmet);
+        }
+    for (let x = 8; x <= 15; x++) for (let z = zc + 4; z <= zc + 6; z++) put(x, 16, z, o.visor);
+    for (let x = 8; x <= 15; x++) put(x, 16, zc + 3, 15);
+  } else {
+    for (let z = zc; z <= zc + HH; z++)
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inHead(x, y, z)) put(x, y, z, sk);
+    if (chin === "strong")
+      for (let x = 10; x <= 13; x++) {
+        put(x, 16, zc, sk);
+        put(x, 16, zc + 1, sk);
+      } // a jaw that juts out
+    const eK = Math.round((HH + 1) * 0.47) + (o.eh || 0),
+      EA = o.ears ?? 1;
+    for (const x of [x0 - 1, x1 + 1]) {
+      put(x, 11, zc + eK - 1, sk);
+      if (EA > 0) {
+        put(x, 12, zc + eK - 1, sk);
+        put(x, 11, zc + eK, sk);
+      }
+      if (EA > 1) {
+        put(x, 12, zc + eK, sk);
+        put(x, 11, zc + eK + 1, sk);
+        put(x, 11, zc + eK - 2, sk);
+      }
+    } // ears
+    const h = o.hair,
+      st = o.style,
+      hairAt = f => {
+        for (let z = zc; z <= zc + HH; z++)
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inHead(x, y, z) && f(x, y, z - zc)) put(x, y, z, h);
+      };
+    const cover = () =>
+      hairAt((x, y, k) => k >= HH - 1 || (y <= y0 + 2 && k >= 3) || ((x === x0 || x === x1) && y <= y0 + 4 && k >= HH - 4)); // crown, back, above the ears
+    const volume = () => {
+      set(x0 + 1, x1 - 1, y0 + 1, y1 - 1, zc + HH + 1, zc + HH + 1, h);
+      set(x0 + 1, x1 - 1, y0 - 1, y0 - 1, zc + 4, zc + HH, h);
+    };
+    if (st === "crest") {
+      hairAt((x, y, k) => k >= HH - 2 && (x === 11 || x === 12));
+      set(11, 12, y0 + 1, y1 - 1, zc + HH + 1, zc + HH + 1, h);
+    } else if (st === "mohawk") {
+      hairAt((x, y, k) => k >= HH - 3 && (x === 11 || x === 12));
+      for (let y = y0; y <= y1 - 1; y++) {
+        const t = 2 + (((y - y0) >> 1) % 2);
+        set(11, 12, y, y, zc + HH + 1, zc + HH + t, h);
+      }
+    } else if (st === "buzz") hairAt((x, y, k) => k >= HH - 1 || (y <= y0 + 2 && k >= 4));
+    else if (st === "afro") {
+      cover();
+      ell(
+        cx,
+        cy - 1,
+        zc + HH - 2,
+        (x1 - x0) / 2 + 3.4,
+        (y1 - y0) / 2 + 3,
+        5.6,
+        h,
+        (x, y, z) => y < y1 - 1.5 || z > zc + HH - 1.5,
+      );
+    } else if (st !== "bald") {
+      cover();
+      volume();
+      if (st === "long") {
+        set(x0, x1, y0 - 2, y0 - 1, T(36), zc + HH - 1, h);
+        set(x0 - 1, x0 - 1, y0 + 1, y1 - 2, zc + 1, zc + HH - 1, h);
+        set(x1 + 1, x1 + 1, y0 + 1, y1 - 2, zc + 1, zc + HH - 1, h);
+      }
+      if (st === "bun") set(10, 13, y0 - 4, y0 - 2, zc + HH - 3, zc + HH, h);
+      if (st === "ponytail") {
+        set(10, 13, y0 - 2, y0 - 1, zc + HH - 4, zc + HH - 1, h);
+        cap([cx, y0 - 1.5, zc + HH - 3], [cx, y0 - 3.5, zc - 5], 1.4, 0.9, h);
+      }
+      if (st === "fringe") for (let x = x0; x <= x1 - 2; x++) for (let k = HH - 2; k <= HH - 1; k++) put(x, y1, zc + k, h);
+    } // bangs swept to one side
+    if (o.beard != null && o.bst === "goatee") {
+      for (let x = 10; x <= 13; x++) {
+        put(x, 15, zc, o.beard);
+        put(x, 15, zc + 1, o.beard);
+      }
+      put(11, 16, zc, o.beard);
+      put(12, 16, zc, o.beard);
+    } else if (o.beard != null && o.bst === "stubble") hairAt((x, y, k) => k <= 1 && y >= y1 - 2 && (x + k) % 2 === 0);
+    else if (o.beard != null) {
+      hairAt((x, y, k) => k <= 2 && y >= y1 - 3);
+      for (const x of [x0, x1])
+        for (let z = zc + 2; z <= zc + eK; z++) for (let y = 11; y <= 13; y++) if (inHead(x, y, z)) put(x, y, z, o.beard);
+      if (chin === "strong")
+        for (let x = 10; x <= 13; x++) {
+          put(x, 16, zc, o.beard);
+          put(x, 16, zc + 1, o.beard);
+        }
+    }
+    // face on the front plane: eyes, brows, a nose that sticks out, a small mouth
+    const ex = o.ew ? [9, 14] : [10, 13],
+      ec = o.eye ?? 0,
+      glow = { cyan: [27, o.eye ?? 0], red: [18, o.eye ?? 0], both: [27, 27], green: [21, 21], amber: [20, 20] }[o.imp];
+    put(ex[0], 15, zc + eK, glow ? glow[1] : ec);
+    put(ex[1], 15, zc + eK, glow ? glow[0] : ec);
+    const bc = h;
+    if (o.brow !== "none")
+      for (const x of [ex[0] - 1, ex[0], ex[1], ex[1] + 1]) {
+        put(x, 15, zc + eK + 1, bc);
+        if (o.brow === "thick") put(x, 16, zc + eK + 1, bc);
+      }
+    const NS = o.nose ?? 1;
+    if (NS > 0) {
+      put(11, 16, zc + eK - 1, sk);
+      put(12, 16, zc + eK - 1, sk);
+    }
+    if (NS > 1) {
+      put(11, 16, zc + eK - 2, sk);
+      put(12, 16, zc + eK - 2, sk);
+      put(11, 17, zc + eK - 2, sk);
+      put(12, 17, zc + eK - 2, sk);
+    }
+    for (let x = o.mw ? 10 : 11; x <= (o.mw ? 13 : 12); x++) put(x, 15, zc + 2, o.mouth ?? 2);
+    if (o.mark === "scar") {
+      put(ex[1], 15, zc + eK - 1, 2);
+      put(ex[1] + 1, 15, zc + eK - 2, 2);
+      put(ex[1], 15, zc + eK - 3, 2);
+      put(ex[1], 15, zc + eK + 2, 2);
+    } else if (o.mark === "tattoo")
+      for (const [x, k] of [
+        [ex[0] - 1, eK - 1],
+        [ex[0] - 1, eK - 2],
+        [ex[0], eK - 3],
+        [ex[0] - 1, eK + 2],
+      ])
+        put(x, 15, zc + k, o.acc);
+    else if (o.mark === "plate") {
+      for (let k = eK - 3; k <= eK + 1; k++) {
+        put(x1, 15, zc + k, 14);
+        put(x1, 14, zc + k, 14);
+      }
+      put(x1, 16, zc + eK - 1, 27);
+      put(x1 + 1, 13, zc + eK, 14);
+    }
+  }
+  // the rest of your modules: a lit port at the temple, a copper-and-iron ridge down the spine, plates on the neck, an amber pulse in the chest
+  if (o.cy) {
+    const C = o.cy;
+    if (C.brain && o.helmet === undefined) {
+      for (const x of [x0, x1]) {
+        put(x, 11, zc + 6, 20);
+        put(x, 12, zc + 6, 3);
+        put(x, 11, zc + 7, 14);
+        put(x, 10, zc + 5, 14);
+      }
+    }
+    if (C.spine && !o.pack) for (let z = T(28); z <= T(41); z++) put(11 + (z & 1), 3, z, z % 3 ? (z & 1 ? 14 : 3) : 20);
+    if (C.skin) {
+      cap([cx, cy + 0.4, T(40.5)], [cx, cy + 0.8, zc + 1], 1.8, 1.7, 14);
+      for (const z of [T(34), T(31)]) for (const x of [7, 16]) paint(x, z, 3);
+    }
+    if (C.heart) {
+      paint(12, T(38), 20);
+      paint(13, T(38), 20);
+      paint(12, T(37), 19);
+      paint(13, T(37), 20);
+    }
+  }
+  // portrait: front view of the head
+  const pd = new Uint8Array(144).fill(255);
+  for (let r = 0; r < 12; r++)
+    for (let x = 0; x < 12; x++) {
+      const z = 53 - r;
+      for (let y = VY - 1; y >= 0; y--) {
+        const c = g[vi(x + 6, y, z)];
+        if (c !== 255) {
+          pd[r * 12 + x] = c;
+          break;
+        }
+      }
+    }
+  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd } });
+}
+// a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
+function bodyPose(v, ph, moving, aim, crouch) {
+  if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
+  if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
+  if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
+  const c = ((ph % 2) + 2) % 2,
+    f = Math.floor(c * 2) & 3,
+    bob = 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2;
+  const m = aim ? [v.aimA, v.aim, v.aimB, v.aim][f] : [v.a, v.idle, v.b, v.idle][f];
+  return { m, oz: bob };
+}
+const personSet = o => ({
+  idle: voxPerson(o, "idle"),
+  a: voxPerson(o, "a"),
+  b: voxPerson(o, "b"),
+  aim: voxPerson(o, "aim"),
+  aimA: voxPerson(o, "aimA"),
+  aimB: voxPerson(o, "aimB"),
+  crouch: voxPerson(o, "crouch"),
+  crouchAim: voxPerson(o, "crouchAim"),
+  half: voxPerson(o, "half"),
+  halfAim: voxPerson(o, "halfAim"),
+});
+const LN2 = 450000,
+  LSX = new Float32Array(LN2),
+  LSY = new Float32Array(LN2),
+  LIZ = new Float32Array(LN2),
+  LWX = new Float32Array(LN2),
+  LWY = new Float32Array(LN2),
+  LWZ = new Float32Array(LN2);
+// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
+function usedOf(m) {
+  const st = new Set(),
+    f = m.faces;
+  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
+  return (m.used = Uint32Array.from(st));
+}
+// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
+function drawVox(m, cx, cy, fa, flash, oz, tilt) {
+  if (m.lo) {
+    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
+    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+  }
+  const X = m.X,
+    Y = m.Y,
+    VSc = m.s,
+    LX1 = X + 1,
+    LY1 = Y + 1;
+  const R0 = -Math.sin(fa) * VSc,
+    R1 = Math.cos(fa) * VSc;
+  let ax = [R0, R1, 0],
+    ay = [R1, -R0, 0],
+    az = [0, 0, VSc];
+  const th = tilt ? Math.hypot(tilt[0], tilt[1]) : 0;
+  if (th > 1e-4) {
+    const kx = -tilt[1] / th,
+      ky = tilt[0] / th,
+      c = Math.cos(th),
+      sn = Math.sin(th); // Rodrigues about the horizontal axis k
+    const rot = v => {
+      const kv = (kx * v[0] + ky * v[1]) * (1 - c);
+      return [v[0] * c + ky * v[2] * sn + kx * kv, v[1] * c - kx * v[2] * sn + ky * kv, v[2] * c + (kx * v[1] - ky * v[0]) * sn];
+    };
+    ax = rot(ax);
+    ay = rot(ay);
+    az = rot(az);
+  }
+  const o = [
+    cx - (ax[0] * X) / 2 - (ay[0] * Y) / 2,
+    cy - (ax[1] * X) / 2 - (ay[1] * Y) / 2,
+    (oz || 0) - (ax[2] * X) / 2 - (ay[2] * Y) / 2,
+  ];
+  const ctY = INV * (-PY * (cx - CX) + PX * (cy - CY));
+  if (ctY < 0.12) return null;
+  // cheap reject before projecting anything: off screen, or entirely behind the walls
+  {
+    const r = (Math.hypot(X, Y, m.Z) * VSc) / 2,
+      sx = (W / 2) * (1 + (INV * (DY * (cx - CX) - DX * (cy - CY))) / ctY),
+      hw = (r * FV * 1.5) / ctY + 2;
+    if (sx + hw < 0 || sx - hw >= W) return null;
+    let vis = false;
+    for (let x = Math.max(0, (sx - hw) | 0), x1 = Math.min(W, Math.ceil(sx + hw)); x < x1; x++)
+      if (ZBV[x] > ctY - r - 0.6) {
+        vis = true;
+        break;
+      }
+    if (!vis) return null;
+  }
+  let mnx = 1e9,
+    mxx = -1e9,
+    mny = 1e9,
+    mxy = -1e9;
+  const UL = m.used || usedOf(m); // only the lattice points some face uses
+  for (let q = 0; q < UL.length; q++) {
+    const i = UL[q],
+      x = i % LX1,
+      rr = (i / LX1) | 0,
+      y = rr % LY1,
+      z = (rr / LY1) | 0;
+    const wx = o[0] + ax[0] * x + ay[0] * y + az[0] * z,
+      wy = o[1] + ax[1] * x + ay[1] * y + az[1] * z,
+      wz = o[2] + ax[2] * x + ay[2] * y + az[2] * z;
+    const rx = wx - CX,
+      ry = wy - CY,
+      tY = INV * (-PY * rx + PX * ry),
+      tX = INV * (DY * rx - DX * ry);
+    LWX[i] = wx;
+    LWY[i] = wy;
+    LWZ[i] = wz;
+    if (tY < 0.05) {
+      LIZ[i] = -1;
+      continue;
+    }
+    const sx = (W / 2) * (1 + tX / tY),
+      sy = HZ + ((CHt - wz) * FV) / tY;
+    LSX[i] = sx;
+    LSY[i] = sy;
+    LIZ[i] = 1 / tY;
+    if (sx < mnx) mnx = sx;
+    if (sx > mxx) mxx = sx;
+    if (sy < mny) mny = sy;
+    if (sy > mxy) mxy = sy;
+  }
+  if (mxx < 0 || mnx >= W) return null;
+  let seen = false;
+  for (let x = Math.max(0, mnx | 0); x < Math.min(W, Math.ceil(mxx)); x++)
+    if (ZBV[x] > ctY - 0.6) {
+      seen = true;
+      break;
+    }
+  if (!seen) return null;
+  const N = [ax, [-ax[0], -ax[1], -ax[2]], ay, [-ay[0], -ay[1], -ay[2]], az, [-az[0], -az[1], -az[2]]];
+  const KL = [-DX * 0.55 + DY * 0.83, -DY * 0.55 - DX * 0.83],
+    shadeN = N.map(n => {
+      const l = Math.hypot(n[0], n[1], n[2]),
+        nz = n[2] / l;
+      return nz > 0.5 ? -0.3 : nz < -0.5 ? 1.25 : 0.32 - ((n[0] * KL[0] + n[1] * KL[1]) / l) * 0.62;
+    });
+  const f = m.faces,
+    light = lightAt(cx, cy, ctY) - MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
+    pts = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
+  for (let k = 0; k < f.length; k += 6) {
+    const d = f[k + 4],
+      a = f[k],
+      n = N[d];
+    if (n[0] * (CX - LWX[a]) + n[1] * (CY - LWY[a]) + n[2] * (CHt - LWZ[a]) <= 0) continue;
+    let bad = false;
+    for (let j = 0; j < 4; j++) {
+      const q = f[k + j];
+      if (LIZ[q] < 0) {
+        bad = true;
+        break;
+      }
+      pts[j][0] = LSX[q];
+      pts[j][1] = LSY[q];
+      pts[j][2] = LIZ[q];
+    }
+    if (bad) continue;
+    const c = f[k + 5] & 63,
+      rim = (f[k + 5] >> 6) * 0.2;
+    if (c >= 16 && !flash) fillPoly(pts, c, Math.min(0.3, ctY * 0.06));
+    else fillPoly(pts, flash ? 12 : c, light + shadeN[d] + rim);
+  }
+  return { scx: (mnx + mxx) / 2, ww: mxx - mnx, top: mny, hh: mxy - mny, tY: ctY };
+}

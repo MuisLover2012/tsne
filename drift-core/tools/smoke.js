@@ -1,0 +1,364 @@
+// One quick check of the training room (about 15 s): node drift-core/tools/smoke.js
+// Loads the page, then runs the game's own update in fast steps (sim) to test moving, colliding, patrols, spotting,
+// chasing, hearing, cover and groups of guards. Prints PASS or the failures. Add a check when you add a feature.
+// Screenshots: pass --shots to save them in /tmp (core-*.png).
+const { chromium } = require("playwright");
+const path = require("path");
+const URL = "file://" + path.resolve(__dirname, "../index.html");
+const SHOTS = process.argv.includes("--shots");
+(async () => {
+  const b = await chromium.launch();
+  const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = [],
+    fails = [];
+  pg.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n")[1]));
+  const ev = (f, a) => pg.evaluate(f, a);
+  const check = (name, ok, info) => {
+    console.log((ok ? "ok   " : "FAIL ") + name + (info !== undefined ? "  " + JSON.stringify(info) : ""));
+    if (!ok) fails.push(name);
+  };
+  const shot = async n => {
+    if (!SHOTS) return;
+    await ev(() => {
+      renderWalk();
+      stealthIcons();
+      updHud(0);
+      present();
+    });
+    await pg.screenshot({ path: "/tmp/core-" + n + ".png" });
+  };
+  await pg.goto(URL);
+  await pg.waitForTimeout(800);
+  // helpers inside the page: sim(seconds, fn) steps the game at 60 fps, calling fn(t) first each step (to hold keys)
+  await ev(() => {
+    window.sim = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        if (fn && fn(i / 60) === false) break;
+        updWalk(1 / 60);
+        mdx = mdy = 0;
+      }
+    };
+    window.place = (x, y, a) => {
+      P.x = x;
+      P.y = y;
+      P.a = a;
+      P.vx = P.vy = 0;
+    };
+    $("clickplay").style.display = "none";
+  });
+  check(
+    "starts in the training room",
+    await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 1 && !HOSTILE && S.armed),
+  );
+  await shot("start");
+  // ---- moving ----
+  const mv = await ev(() => {
+    place(2.5, 5.5, 0);
+    const r = {};
+    keys.KeyW = true;
+    sim(0.1);
+    r.early = P.spd; // still speeding up
+    sim(0.5);
+    r.walk = P.spd;
+    keys.ShiftLeft = true;
+    sim(0.6);
+    r.run = P.spd;
+    keys.ShiftLeft = false;
+    keys.KeyW = false;
+    sim(0.25);
+    r.stop = P.spd;
+    keys.KeyC = true;
+    keys.KeyW = true;
+    sim(0.6);
+    r.crouch = P.spd;
+    r.eye = P.cr;
+    keys.KeyC = keys.KeyW = false;
+    sim(0.5);
+    r.stand = P.cr;
+    return r;
+  });
+  check("accelerates instead of snapping", mv.early > 0.3 && mv.early < 2, mv);
+  check("walk speed", Math.abs(mv.walk - 2.1) < 0.15);
+  check("sprint is faster", mv.run > 3.3);
+  check("stops quickly when you let go", mv.stop < 0.3);
+  check("crouch is slower and lower", mv.crouch < 1.2 && mv.eye > 0.9 && mv.stand < 0.1);
+  const sl = await ev(() => {
+    place(1.6, 5.5, 0);
+    keys.KeyW = keys.ShiftLeft = true;
+    sim(0.7);
+    const before = P.spd;
+    keys.KeyC = true;
+    sim(1 / 60);
+    const slide = P.slide > 0,
+      boost = P.spd;
+    sim(0.3);
+    const low = P.cr;
+    keys.KeyW = keys.ShiftLeft = keys.KeyC = false;
+    sim(1);
+    return { before, slide, boost, low, after: P.cr };
+  });
+  check("crouch while sprinting slides", sl.slide && sl.boost > sl.before && sl.low > 0.8, sl);
+  const dg = await ev(() => {
+    place(4.5, 5.5, 0);
+    sim(0.6);
+    P.dodgeReq = [0, 1];
+    sim(0.25);
+    const y1 = P.y;
+    P.dodgeReq = [0, 1];
+    sim(1 / 60);
+    const again = P.dodgeT > 0 && P.dodgeCd > 0.6;
+    return { moved: y1 - 5.5, again };
+  });
+  check("dodge moves you sideways fast, with a cooldown", dg.moved > 0.7 && !dg.again, dg);
+  // ---- collision ----
+  const col = await ev(() => {
+    // straight into the west wall: stop at your radius from it
+    place(2.5, 5.5, Math.PI);
+    keys.KeyW = true;
+    sim(1.5);
+    const stopX = P.x;
+    // diagonally into the north wall: slide along it, not stick
+    place(3.5, 1.6, -Math.PI / 2 + 0.6);
+    sim(1);
+    const slideX = P.x - 3.5,
+      wallY = P.y;
+    keys.KeyW = false;
+    // run into the corner by the console and the crate: never inside anything
+    let inside = 0;
+    place(2.5, 2.5, -2.4);
+    keys.KeyW = keys.ShiftLeft = true;
+    sim(1.5, () => {
+      if (solid(P.x, P.y) || propAt(P.x, P.y, 0.15)) inside++;
+    });
+    keys.KeyW = keys.ShiftLeft = false;
+    return { stopX, slideX, wallY, inside };
+  });
+  check("walls stop you at your radius", Math.abs(col.stopX - 1.22) < 0.03, col);
+  check("you slide along walls", col.slideX > 0.6 && col.wallY > 1.2 && col.wallY < 1.25);
+  check("never inside walls or props", col.inside === 0);
+  // ---- look ----
+  const lk = await ev(() => {
+    place(4.5, 5.5, 0);
+    mdx = 100;
+    sim(1 / 60);
+    const turned = P.a;
+    sim(0.5);
+    const after = P.a;
+    PAD.yaw = 0;
+    return { turned, drift: after - turned };
+  });
+  check("mouse look is direct and doesn't drift", Math.abs(lk.turned - 0.25) < 0.001 && lk.drift === 0, lk);
+  check(
+    "stick dead zone and curve",
+    await ev(() => {
+      const r0 = stick(0.12, 0.05, PAD.dzLook),
+        r1 = stick(0.2, 0, PAD.dzLook),
+        r2 = stick(1, 0, PAD.dzLook);
+      return r0[2] === 0 && r1[2] > 0 && r1[2] < 0.15 && r2[2] === 1 && lookCurve(0.5) < 0.5 * lookCurve(1);
+    }),
+  );
+  // ---- the guard: patrol ----
+  const pat = await ev(() => {
+    resetRoom(0);
+    place(2.5, 7.5, Math.PI); // out of sight in the west room
+    const e = ENEMIES[0],
+      hit = new Set();
+    let maxStuck = 0,
+      maxTurn = 0,
+      lastFa = e.fa;
+    sim(40, () => {
+      e.pat.forEach((p, i) => {
+        if (Math.hypot(p[0] - e.x, p[1] - e.y) < 0.3) hit.add(i);
+      });
+      maxStuck = Math.max(maxStuck, e.stuck || 0);
+      maxTurn = Math.max(maxTurn, Math.abs(angDiff(lastFa, e.fa)));
+      lastFa = e.fa;
+    });
+    return { visited: hit.size, of: e.pat.length, maxStuck, maxTurn, sus: e.sus, st: e.st };
+  });
+  check("guard walks its whole patrol route", pat.visited === pat.of && pat.st === "patrol", pat);
+  check("guard never gets stuck on the route", pat.maxStuck < 0.5);
+  check("guard turns smoothly", pat.maxTurn < 0.2);
+  // ---- spotting and the meter ----
+  const sp = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = Math.PI;
+    place(16.5, 6, 0); // in front of it, standing, in the open
+    let firstSus = -1,
+      stare = false;
+    sim(4, t => {
+      if (firstSus < 0 && e.sus > 0.05) firstSus = t;
+      if (e.sus > 0.25 && e.sus < 0.45 && !e.mv) stare = true;
+      if (e.aggro) return false;
+    });
+    return { firstSus, stare, aggro: !!e.aggro, call: e.callT };
+  });
+  check("the meter fills when a guard sees you", sp.firstSus >= 0 && sp.firstSus < 0.5, sp);
+  check("it stops to stare before it's sure", sp.stare);
+  check("a full meter means spotted, and it calls it in", sp.aggro && sp.call > 0);
+  const hid = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 12;
+    e.fa = e.fa0 = -Math.PI / 2;
+    // you crouch behind the low crate wall, the guard looks your way from the other side
+    place(15, 8.9, Math.PI / 2);
+    keys.KeyC = true;
+    sim(3);
+    keys.KeyC = false;
+    return e.sus;
+  });
+  check("crouching behind low cover hides you", hid < 0.05, hid);
+  // ---- fight and chase ----
+  const ch = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    place(17.5, 6.5, 0);
+    spotted(e);
+    let shots = 0;
+    sim(2.5, () => {
+      shots = Math.max(shots, BOLTS.length);
+    });
+    const fired = shots > 0 || e.burst !== 0;
+    // you slip back through the door into the west room: it runs to where it last saw you
+    place(6, 7.5, Math.PI);
+    BOLTS = [];
+    let reach = 9;
+    let chased = false,
+      st = new Set();
+    sim(7, () => {
+      st.add(e.st);
+      if (e.st === "chase" && e.mv) chased = true;
+      if (e.lk) reach = Math.min(reach, Math.hypot(e.x - e.lk[0], e.y - e.lk[1]));
+    });
+    return { fired, chased, states: [...st], reach: +reach.toFixed(2), hp: S.hp };
+  });
+  check("a spotted guard shoots", ch.fired, ch);
+  check("it chases to where it last saw you", ch.chased && ch.reach < 1.2);
+  const hunt = await ev(() => {
+    // still nowhere in sight: it hunts round there, then a lone guard goes back to searching (the call fails)
+    const e = ENEMIES[0];
+    place(2.5, 2.5, 0);
+    let hunted = false;
+    sim(12, () => {
+      if (e.st === "hunt") hunted = true;
+      if (HOSTILE) return false;
+    });
+    return { hunted, st: e.st, aggro: !!e.aggro, hostile: HOSTILE };
+  });
+  check("losing it: hunt, then the alarm or back to searching", hunt.hunted || hunt.hostile, hunt);
+  // ---- hearing ----
+  const nz = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 14.5;
+    e.y = e.hy = 5;
+    e.fa = e.fa0 = 0; // facing away, east
+    S.supp = 0;
+    place(6.5, 6.5, 0); // in the west room, behind the closed door
+    P.cd = 0;
+    shootWalk();
+    const inv = e.inv && e.inv.slice(),
+      d0 = Math.hypot(e.x - 6.5, e.y - 6.5);
+    sim(4, () => {
+      P.x = 6.5;
+      P.y = 6.5;
+    });
+    return { inv, sus: +e.sus.toFixed(2), aggro: !!e.aggro, closer: d0 - Math.hypot(e.x - 6.5, e.y - 6.5) };
+  });
+  check("a loud shot is heard and checked out", !!nz.inv && !nz.aggro && nz.closer > 2, nz);
+  // ---- melee: a silent takedown from behind ----
+  const td = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = 0;
+    place(20.6, 6, 0);
+    sim(0.1);
+    const t = takedownTarget() === e;
+    melee();
+    return { t, dead: e.dead, hostile: HOSTILE };
+  });
+  check("takedown from behind", td.t && td.dead && !td.hostile, td);
+  // ---- groups ----
+  const gr = await ev(() => {
+    resetRoom(2);
+    const n = ENEMIES.length;
+    place(14.5, 13, -0.6);
+    stealthAlert("test");
+    let minGap = 9,
+      maxStuck = 0,
+      inside = 0,
+      shooting = 0;
+    sim(10, () => {
+      const L = ENEMIES.filter(e => !e.dead);
+      for (let i = 0; i < L.length; i++) {
+        for (let j = i + 1; j < L.length; j++) minGap = Math.min(minGap, Math.hypot(L[i].x - L[j].x, L[i].y - L[j].y));
+        maxStuck = Math.max(maxStuck, L[i].stuck || 0);
+        if (solid(L[i].x, L[i].y) || propAt(L[i].x, L[i].y, 0.1)) inside++;
+      }
+      shooting = Math.max(shooting, L.filter(e => e.burst > 0).length);
+      S.hp = S.maxHp; // keep you up
+    });
+    const spread = ENEMIES.map(e => Math.atan2(e.y - P.y, e.x - P.x));
+    return { n, minGap: +minGap.toFixed(2), maxStuck: +maxStuck.toFixed(2), inside, shooting, spread };
+  });
+  check("the console's three-guard setup", gr.n === 3, gr);
+  check("guards keep apart", gr.minGap > 0.35);
+  check("guards don't get stuck or inside things", gr.maxStuck < 1.2 && gr.inside === 0);
+  check("only two shoot at once", gr.shooting <= 2);
+  await shot("group");
+  check(
+    "console cycles the setups",
+    await ev(() => {
+      resetRoom(0);
+      place(2.4, 7.5, Math.PI);
+      sim(0.05);
+      const u = levelThing();
+      if (!u) return false;
+      u.f();
+      return SETUP === 1 && ENEMIES.length === 2;
+    }),
+  );
+  // ---- the real loop: keys through the page, pause, timing ----
+  await ev(() => resetRoom(0));
+  await pg.keyboard.down("KeyW");
+  await pg.waitForTimeout(500);
+  await pg.keyboard.up("KeyW");
+  check("keyboard moves you in the live loop", await ev(() => P.x > 2.7));
+  await pg.keyboard.press("KeyP");
+  await pg.waitForTimeout(100);
+  check("pause opens", await ev(() => PAUSEO));
+  const x0 = await ev(() => P.x);
+  await pg.waitForTimeout(200);
+  check("paused means frozen", (await ev(() => P.x)) === x0);
+  await pg.keyboard.press("KeyP");
+  const ms = await ev(() => {
+    resetRoom(2);
+    place(15, 8, 0);
+    const t0 = performance.now();
+    for (let i = 0; i < 30; i++) {
+      updWalk(1 / 60);
+      renderWalk();
+      present();
+    }
+    return (performance.now() - t0) / 30;
+  });
+  check("frame time", ms < 30, { msPerFrame: +ms.toFixed(1) });
+  await shot("hall");
+  check("no page errors", errs.length === 0, errs.slice(0, 3));
+  console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
+  await b.close();
+  process.exit(fails.length ? 1 : 0);
+})();
