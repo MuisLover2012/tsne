@@ -300,6 +300,17 @@ const WVARS = {
 };
 // how each variant looks, in the same order as WVARS: add-on parts (GUN_PARTS, 04-surfaces) and the body's paint
 // colour, so no two share a shape
+// who built each variant (MAKERS in 04-surfaces: station, scav, corp, relic), in WVARS order
+const WMAKERS = {
+  pistol: ["station", "corp", "station", "relic", "scav"],
+  cannon: ["station", "relic", "corp", "scav", "relic"],
+  smg: ["station", "scav", "corp", "relic", "scav"],
+  rifle: ["station", "corp", "relic", "station", "scav"],
+  sniper: ["relic", "corp", "corp", "scav", "station"],
+  scatter: ["station", "relic", "corp", "scav", "relic"],
+  heavy: ["station", "scav", "relic", "corp", "scav"],
+  smart: ["corp", "station", "corp", "station", "scav"],
+};
 const WLOOKS = {
   pistol: [
     { parts: ["light"] },
@@ -358,6 +369,8 @@ const WLOOKS = {
     { parts: ["coils", "comp"], paint: 9 },
   ],
 };
+// how variant i of type t looks: its parts and paint, and who built it
+const gunLook = (t, i) => ({ ...WLOOKS[t][i], maker: WMAKERS[t][i] });
 const WPICK = {}; // which variant of each type you chose (0 to 4)
 // the type and variant you carry now
 const weaponNow = () => {
@@ -369,7 +382,7 @@ function wearWeapon() {
   const { t, v } = weaponNow();
   dropMods("weapon");
   for (const m of [WTYPES[t].mods, v.mods]) for (const [key, x] of Object.entries(m)) addMod("weapon", key, x);
-  GUNM = gunModel(LOOK, v.supp ? 1 : 0, t, v.glow, WLOOKS[t][WPICK[t] || 0]);
+  GUNM = gunModel(LOOK, v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
 }
 // pick a variant of the type you carry; the room resets so you start with a full magazine of it
 function pickWeapon(i) {
@@ -467,7 +480,7 @@ function openArmoury() {
     card.className = "card" + (i === keep ? " on" : "");
     cv.width = 640;
     cv.height = 230;
-    drawGunCard(cv, gunModel(null, v.supp ? 1 : 0, t, v.glow, WLOOKS[t][i])); // the gun alone, no arms
+    drawGunCard(cv, gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i))); // the gun alone, no arms
     card.appendChild(cv);
     card.insertAdjacentHTML("beforeend", `<b>${v.n}</b><small>${v.d}</small><i>${gunCardStats()}</i>`);
     card.onclick = e => {

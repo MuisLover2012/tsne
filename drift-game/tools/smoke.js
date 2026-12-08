@@ -717,7 +717,7 @@ const SHOTS = process.argv.includes("--shots");
     const shapes = new Set();
     for (const t of Object.keys(WVARS))
       for (let i = 0; i < 5; i++) {
-        const m = gunModel(LOOK, WVARS[t][i].supp ? 1 : 0, t, WVARS[t][i].glow, WLOOKS[t][i]);
+        const m = gunModel(LOOK, WVARS[t][i].supp ? 1 : 0, t, WVARS[t][i].glow, gunLook(t, i));
         let n = 0;
         for (const v of m.g) if (v !== 255) n++;
         shapes.add(t + ":" + n);

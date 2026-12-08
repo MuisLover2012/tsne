@@ -115,6 +115,10 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
   (rounds per second back into the magazine) and `seek` (rounds bend toward the nearest guard, `seekBend`). Only
   suppressed variants are quiet (`S.supp`).
+- **Makers** (`MAKERS` in 04, who built which variant in `WMAKERS` in 15a): who built a gun decides its body. Station
+  issue is clean polymer (and the only one painted); scav-built has scrap-wood furniture, an open frame stock, cord
+  wraps and a bare pipe barrel; corp guns are a sealed smooth shell with a glow seam and no stock; relics are blued
+  steel, dark wood, brass and a long barrel, with a cylinder on handguns. Every type has at least three makers.
 - **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,
   drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The **Armoury** button on the
   start screen draws all five of your type large, without arms, with damage, fire rate and magazine (`openArmoury`).
