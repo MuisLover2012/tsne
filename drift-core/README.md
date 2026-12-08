@@ -111,16 +111,31 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
   calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
 - **Sneak shots:** a round into a guard who hasn't spotted you does double damage (`SHOT` in `13-walk.js`). Silenced:
-  34 body / 85 head, ×0.9, so a sneak body shot leaves a trooper (100 hp) badly hurt with about 39 left, and a sneak
-  headshot drops one. It's a bonus, not a kill: plan a second shot. The hit marker grows and a toast says
-  "Sneak shot ×2".
-- **Heavies** (Brask, Quill: broad, dark plate, amber visor) have 180 hp and armour that soaks 40% of every round, so
-  even a sneak headshot (about 92) leaves one standing. Shoot twice, or take it down from behind.
+  34 body / 85 head, ×0.9. Troopers have 130 hp and helmets that soak a quarter of a headshot, so a sneak body shot
+  leaves one with about 69 and even a sneak headshot (about 115) leaves it standing. It's a big opening, not a kill:
+  plan the follow-up. The hit marker grows and a toast says "Sneak shot ×2".
+- **Heavies** (Brask, Quill: broad, dark plate, amber visor) have 230 hp and armour that soaks 40% of every round, so
+  a sneak headshot (about 92) barely dents one. Shoot a lot, or take it down from behind.
 - **Silenced shots stay quiet:** heard only within about 2 cells of you, and only as a sound to check out, never as a
   sighting. The round clinks where it lands (about 2 cells), and a falling body is heard by anyone right next to it.
   A guard you shoot who stays up spins toward the shot, yells, and searches near where it came from. It spots you
   only if it can actually see you, and only guards within earshot of the yell come. Unsilenced shots are still heard
   13 cells away and give you away to anyone who can see where they came from.
+
+## Digging you out of cover (`js/13i-cover.js`, numbers in `PLAN` and `CHARGE`)
+You've gone to ground when every guard fighting you has lost sight of you for a second but they know roughly where you
+are. Then they make a plan instead of just waiting for you:
+- **A team** hands out jobs. One with a clear line to your spot **pins** you: it fires bursts at your cover to keep
+  your head down ("Pinning them!"). The one best placed **flanks**, working round at a careful pace to a spot that can
+  see behind your cover ("Moving round!" ... "In position!"). A heavy, or the nearest other, **pushes** in once the
+  flanker is set or after 6 s ("Going in!"). And whoever has a clear throw lobs a **pulse charge**.
+- **Alone**, a guard **holds the angle**: it stays put with its gun on where you'll peek, quick to fire ("I know
+  you're there. Come on out."), throws a charge if you wait it out, and after 8 s works round to flank you itself.
+- **Pulse charges** beep faster and glow red for 1.3 s after landing, with a call ("Charge out!") and a blinking
+  yellow marker at the edge of your view pointing at it. Then: 3 damage within 1.3 cells, 1 within 2.4, none past a
+  wall, half if you're crouched behind low cover, and a shove. Guards get hurt by them too. One each (two for heavies).
+- The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
+  where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
 
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
@@ -138,22 +153,27 @@ Open `index.html`: the game starts straight into one training room. Plain HTML, 
   crosshair. Mouse aim is never touched.
 
 ## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
-Fair means you can always read what's coming; it doesn't mean easy. Charge three guards without a plan and you'll
-usually die (`tools/rush.js` checks this: a bot with decent aim that sets off the alarm and charges the hall dies in
-about 8 of 12 runs, and the survivors end on their last point or two of health).
+Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
+guards in the hall with the alarm already up (24 runs each):
+- `tools/rush.js`, a reckless charge, dies about 70% of the time with average aim, and still about 60% aiming at helmets.
+- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 90%.
+So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
+people, so for a person both are harder.)
 - **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
   0.28 s before it fires. Enough to duck if you're watching, not enough to stroll away.
-- **Aim settles fast:** 60% of a guard's first rounds are on target, the rest near misses you hear go by; after 1 s of
-  clear view every round is aimed true. Settled guards lead you: they fire where you'll be when the bolt arrives, so
+- **Aim settles while it watches you:** 45% of a guard's first rounds are on target, the rest near misses you hear go
+  by; after 1 s of clear view every round is aimed true, and its aim slips four times as fast once you duck out. Short
+  peeks from cover draw near misses; standing in the open draws settled fire. Settled guards lead you: they fire where you'll be when the bolt arrives, so
   running straight at them or straight across them doesn't save you; changing direction, dodging, sliding and
-  jumping do. Bolts are fast (14 cells/s) and come in bursts of 3–4, 0.6–1.1 s apart, three guards firing at once.
+  jumping do. Bolts are fast (14 cells/s) and come in bursts of 4, 0.55–1 s apart, three guards firing at once.
 - **Off-screen guards** wait 30% longer between bursts and aim 25% worse: you're rarely blindsided, but a guard behind
   you is still dangerous.
 - **They shoot from cover:** a guard behind a crate pops up to fire over it, then sinks back. Low cover still protects
   you when you crouch behind it.
 - **You can't stun-lock them:** a hit staggers a guard, but it shrugs off the next stagger for 0.8 s; rounds passing
   close make it duck, but it can't be pinned down again for 2 s.
-- **Your gun:** 0.26 s between shots. Headshots need the helmet (aim a touch above your own eye line).
+- **Your gun:** 0.26 s between shots. Headshots need the helmet (aim a touch above your own eye line). Shooting on
+  the move spreads your rounds about twice as much as before; standing, crouched or leaning you're accurate.
 - **Roles** (two or more guards fighting you): the nearest (or a heavy) pushes in close (about 2.6 cells, no resting
   in cover, quick to chase), the next flanks wide, the rest suppress from about 6.5 cells (firing more often, a little
   less accurately, and still firing at where you just ducked out of sight). Each calls its job: "Pushing in!",
@@ -187,6 +207,7 @@ about 8 of 12 runs, and the survivors end on their last point or two of health).
 | 13f-duty | guard duties (work spots, talking pairs), focus, the radio roll call, checking on the missing, bodies found |
 | 13g-feel | input buffering, field of view and tilt, gun spring, hit-stop, pad aim assist |
 | 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
+| 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 19-main | keyboard and mouse, the main loop, start |
@@ -196,5 +217,6 @@ about 8 of 12 runs, and the survivors end on their last point or two of health).
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, torches, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
-- `node drift-core/tools/rush.js` (about 30 s): the difficulty check above. Run it after changing `TAC`, `AI` or `SHOT`.
+- `node drift-core/tools/rush.js [runs] [noplan]` and `node drift-core/tools/tactical.js [runs] [ambush]` (about 30 s
+  each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
 - `cd drift-core && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

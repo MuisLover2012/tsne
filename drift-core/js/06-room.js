@@ -202,9 +202,9 @@ function mkFoe(o) {
     name: o.name || "Guard",
     // armour: a heavy has more to get through and plates that soak 40% of every round, head or body
     heavy: !!o.heavy,
-    hp: o.heavy ? 180 : 100,
+    hp: o.heavy ? 230 : 130, // four or five body shots for a trooper once it knows you, about eight for a heavy
     armB: o.heavy ? 0.4 : 0,
-    armH: o.heavy ? 0.4 : 0,
+    armH: o.heavy ? 0.4 : 0.25, // helmets: a trooper's soaks a quarter of a headshot
     vox: o.heavy ? EVH : EV,
     duties: o.duties ? o.duties.map(parseDuty) : null,
     di: 0,
@@ -300,6 +300,9 @@ function resetRoom(k = SETUP) {
   SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
   if (!CUR || LAMPS.some(l => l.off)) buildRoom(); // fresh lamps
   THROWN.length = 0;
+  CHARGES.length = 0;
+  GROUND.on = false;
+  DLIGHTS = DLIGHTS.filter(l => l.k !== "flash");
   RADIO.t = 26;
   RADIO.q.length = 0;
   for (const d of Object.values(DOORS)) d.open = 0;

@@ -389,6 +389,7 @@ const SHOTS = process.argv.includes("--shots");
     spotted(e);
     let shots = 0;
     sim(3.5, () => {
+      S.hp = S.maxHp; // keep you up: this is about the guard
       shots = Math.max(shots, BOLTS.length);
     });
     const fired = shots > 0 || e.burst !== 0;
@@ -399,14 +400,15 @@ const SHOTS = process.argv.includes("--shots");
     let chased = false,
       st = new Set();
     sim(7, () => {
-      st.add(e.st);
-      if (e.st === "chase" && e.mv) chased = true;
+      S.hp = S.maxHp;
+      st.add(e.st + (e.job ? ":" + e.job : ""));
+      if ((e.st === "chase" && e.mv) || e.job === "hold") chased = true;
       if (e.lk) reach = Math.min(reach, Math.hypot(e.x - e.lk[0], e.y - e.lk[1]));
     });
     return { fired, chased, states: [...st], reach: +reach.toFixed(2), hp: S.hp };
   });
   check("a spotted guard shoots", ch.fired, ch);
-  check("it chases to where it last saw you", ch.chased && ch.reach < 1.2);
+  check("losing you, it chases or holds the angle on where you went", ch.chased);
   const hunt = await ev(() => {
     // still nowhere in sight: it hunts round there, then a lone guard goes back to searching (the call fails)
     const e = ENEMIES[0];
@@ -595,7 +597,7 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "a silenced sneak shot hits hard (2x) but doesn't kill outright",
-    !sn.oneShot && sn.hp < 50 && Math.abs(sn.sneakBody - 2 * sn.awareBody) <= 1,
+    !sn.oneShot && sn.hp < 80 && Math.abs(sn.sneakBody - 2 * sn.awareBody) <= 1,
     sn,
   );
   check("a silenced shot doesn't alert a guard far off", sn.farQuiet < 0.05);
@@ -622,7 +624,15 @@ const SHOTS = process.argv.includes("--shots");
       searching: !!b.inv || b.aggro,
     };
   });
-  check("a heavy's armour holds against a sneak shot", hv.alive && hv.hp < 180 && hv.sneakHead < 180 && hv.searching, hv);
+  check(
+    "even a sneak headshot leaves a trooper standing (helmets)",
+    await ev(() => {
+      resetRoom(0);
+      const e = ENEMIES[0];
+      return shotDamage(e, true, true) < e.hp && shotDamage(e, true, false) * 3 >= e.hp;
+    }),
+  );
+  check("a heavy's armour holds against a sneak shot", hv.alive && hv.hp < 230 && hv.sneakHead < 230 && hv.searching, hv);
   const qs = await ev(() => {
     resetRoom(0);
     const e = ENEMIES[0];
@@ -729,18 +739,19 @@ const SHOTS = process.argv.includes("--shots");
   const cp = await ev(() => {
     resetRoom(1);
     place(3, 3, 0); // dug in, out of sight in the west room
-    stealthAlert("test", [12, 5]);
+    stealthAlert("test", [3, 3]); // they saw you go in here
     let rush = null;
     sim(10, () => {
       S.hp = S.maxHp;
       P.x = 3;
       P.y = 3;
-      const r = ENEMIES.find(e => e.roleHold > TIME);
+      // someone comes for you: a rush, the cover plan's push, or a flanker who gets eyes on you
+      const r = ENEMIES.find(e => !e.dead && (e.roleHold > TIME || Math.hypot(e.x - P.x, e.y - P.y) < 4));
       if (r && !rush) rush = r.name;
     });
     return { rush };
   });
-  check("stay put too long in a fight and they rush you", !!cp.rush, cp);
+  check("sit still in hiding during a fight and they come for you", !!cp.rush, cp);
   check(
     "pad aim assist slows the stick over a guard, not elsewhere",
     await ev(() => {
@@ -760,6 +771,74 @@ const SHOTS = process.argv.includes("--shots");
       PAD.on = false;
       return on < 1 && off === 1;
     }),
+  );
+  // ---- digging you out of cover ----
+  // you hide: behind two crates (the guards to the north see the floor there but not you), or in the walled west room
+  const hideAt = (setup, sec, x = 20.9, y = 14.4) =>
+    ev(
+      ([setup, sec, x, y]) => {
+        resetRoom(setup);
+        place(x, y, -Math.PI / 2);
+        keys.KeyC = true;
+        stealthAlert("test", [x, y]);
+        const jobs = [];
+        let thrown = false;
+        sim(sec, () => {
+          S.hp = S.maxHp;
+          P.x = x;
+          P.y = y;
+          for (const e of ENEMIES) if (e.job && !jobs.includes(e.name + ":" + e.job)) jobs.push(e.name + ":" + e.job);
+          if (CHARGES.length) thrown = true;
+        });
+        keys.KeyC = false;
+        return { jobs, thrown };
+      },
+      [setup, sec, x, y],
+    );
+  const tm = await hideAt(1, 9, 5, 2.5); // two guards, you in the west room past the closed door
+  check(
+    "two guards dig you out of cover: one pins, one flanks",
+    tm.jobs.some(j => j.endsWith(":pin")) && tm.jobs.some(j => j.endsWith(":flank")),
+    tm,
+  );
+  check(
+    "three guards: pin, flank and push",
+    await ev(() => {
+      resetRoom(2);
+      stealthAlert("test", [20.9, 14.4]);
+      Object.assign(GROUND, { on: true, t0: TIME, x: 20.9, y: 14.4, thrown: 0 });
+      givePlanJobs(fighters());
+      return (
+        ENEMIES.map(e => e.job)
+          .sort()
+          .join() === "flank,pin,push"
+      );
+    }),
+  );
+  const solo = await hideAt(0, 12);
+  check("alone, a guard holds the angle, then works round", solo.jobs[0] === "Vel:hold" && solo.jobs.includes("Vel:flank"), solo);
+  check("a pulse charge comes to flush you out", solo.thrown);
+  const bl = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(10, 5, 0);
+    const hit = d => {
+      S.hp = S.maxHp;
+      blast({ x: P.x + d, y: P.y });
+      return S.maxHp - S.hp;
+    };
+    const near = hit(0.8),
+      mid = hit(2),
+      far = hit(3);
+    place(4.5, 5.5, 0);
+    S.hp = S.maxHp;
+    blast({ x: 11.5, y: 5 }); // the other side of the door
+    return { near, mid, far, wall: S.maxHp - S.hp };
+  });
+  check(
+    "a charge hurts close, less further off, not at all past a wall",
+    bl.near === 3 && bl.mid === 1 && bl.far === 0 && bl.wall === 0,
+    bl,
   );
   // ---- groups ----
   const gr = await ev(() => {

@@ -8,6 +8,7 @@ let DLIGHTS = [];
 const TORCH = { r: 5.5, i: 0.6, half: 0.42, c: [255, 236, 200] };
 // set this frame's position and strength of each room light
 function dynLightsTick() {
+  if (DLIGHTS.some(l => l.k === "flash" && l.lv <= 0)) DLIGHTS = DLIGHTS.filter(l => l.k !== "flash" || l.lv > 0);
   for (const l of DLIGHTS) {
     if (l.k === "sweep") {
       const k = (Math.sin(TIME * l.sp + (l.ph || 0)) + 1) / 2;
@@ -19,7 +20,9 @@ function dynLightsTick() {
       const T = l.on + l.off,
         t = (TIME + (l.ph || 0)) % T;
       l.lv = t < l.on ? (t < 0.5 ? (Math.sin(t * 61) > 0.1 ? 1 : 0.1) : 1) : 0;
-    } else if (l.k === "alarm") l.lv = HOSTILE ? (Math.sin(TIME * 9 + (l.ph || 0)) > -0.2 ? 1 : 0.1) : 0;
+    } else if (l.k === "flash")
+      l.lv -= FDT * 5; // a blast's flash, dying away
+    else if (l.k === "alarm") l.lv = HOSTILE ? (Math.sin(TIME * 9 + (l.ph || 0)) > -0.2 ? 1 : 0.1) : 0;
   }
 }
 // does light get from a to b: walk the map cells on the line, stopping at a wall or a closed door
@@ -113,6 +116,7 @@ function addDynLights() {
 function glowLamps() {
   const out = LAMPS.filter(l => !l.off);
   for (const l of DLIGHTS) if (l.lv > 0.05) out.push({ x: l.x, y: l.y, r: l.r, i: l.i * l.lv, c: l.c });
+  chargeGlows(out);
   // the warning flare before a burst: a red glow at the visor
   for (const e of ENEMIES)
     if (!e.dead && e.tell > 0)

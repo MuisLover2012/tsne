@@ -425,7 +425,9 @@ function fightTick(e, d, see, dt, CH) {
   e.t2 -= dt;
   e.reload = (e.reload || 0) - dt;
   e.under = (e.under || 0) - dt;
-  e.aimT = see ? (e.aimT || 0) + dt : Math.max(0, (e.aimT || 0) - dt * 2); // aim settles while it has you in view
+  // aim settles while it has you in view, and slips fast once you duck out: short peeks from cover draw near misses,
+  // standing in the open draws settled fire
+  e.aimT = see ? (e.aimT || 0) + dt : Math.max(0, (e.aimT || 0) - dt * 4);
   if (see) {
     e.lk = [P.x, P.y];
     e.lkv = [P.vx, P.vy];
@@ -458,62 +460,65 @@ function fightTick(e, d, see, dt, CH) {
     e.t = 2.5 + Math.random() * 2;
     e.t2 = 0;
   }
-  if (e.st === "fight") {
-    if (!see && e.lost > (e.role === "push" ? 0.35 : 0.7)) {
-      e.st = "chase";
-      e.path = null;
-      lostCall(e);
-    } else if ((e.t <= 0 && e.role !== "push") || (e.hp < 50 && !e.hurtCover)) {
-      e.hurtCover = e.hp < 50;
-      takeCover(e);
-    } else if (e.t2 <= 0 || (e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2)) {
-      e.t2 = 1.1 + Math.random() * 1.1;
-      pickFightSpot(e, CH);
-    }
-  } else if (e.st === "cover") {
-    // after a breather (or if the spot can't be reached): peek out to a spot with a line on you, or, if you've
-    // been out of sight a while, come looking
-    if (e.t <= 0 && (Math.hypot(e.tx - e.x, e.ty - e.y) < 0.3 || e.t < -1.5)) {
-      if (e.lost > 1.5) {
+  // you've gone to ground (13i-cover): the plan for digging you out moves it instead of the usual fight moves
+  if (!coverPlan(e, see, dt)) {
+    if (e.st === "fight") {
+      if (!see && e.lost > (e.role === "push" ? 0.35 : 0.7)) {
         e.st = "chase";
         e.path = null;
-        e.chaseTo = null;
-      } else {
-        e.st = "fight";
-        e.t = 2.4 + Math.random() * 2;
-        e.t2 = 1.2;
+        lostCall(e);
+      } else if ((e.t <= 0 && e.role !== "push") || (e.hp < 50 && !e.hurtCover)) {
+        e.hurtCover = e.hp < 50;
+        takeCover(e);
+      } else if (e.t2 <= 0 || (e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2)) {
+        e.t2 = 1.1 + Math.random() * 1.1;
         pickFightSpot(e, CH);
       }
-    }
-  } else if (e.st === "chase") {
-    // run to where you were last seen, a little ahead of where you were going
-    if (!e.chaseTo) e.chaseTo = predictSpot(e);
-    if (steer(e, e.chaseTo[0], e.chaseTo[1], AI.run, dt)) {
-      e.st = "hunt";
-      bark(e, HOSTILE ? "Not here. Spread out!" : "Gone... keep looking.");
-      e.t = 2.5;
-      e.hunted = 0;
-      e.look = e.fa;
-      e.chaseTo = null;
-    }
-  } else if (e.st === "hunt") {
-    // look round, then try spots near there
-    if (!e.tx || Math.hypot(e.tx - e.x, e.ty - e.y) < 0.25) {
-      turnTo(e, e.look + Math.sin(TIME * 1.8 + e.sd) * 1.4, 3, dt);
-      if (e.t <= 0) {
-        const sp = nearSpot(e.lk[0], e.lk[1], 3.5);
-        if (sp) [e.tx, e.ty] = sp;
-        e.path = null;
-        e.t = 1.5 + Math.random() * 1.5;
-        e.look = Math.atan2(e.lk[1] - e.y, e.lk[0] - e.x) + Math.PI;
+    } else if (e.st === "cover") {
+      // after a breather (or if the spot can't be reached): peek out to a spot with a line on you, or, if you've
+      // been out of sight a while, come looking
+      if (e.t <= 0 && (Math.hypot(e.tx - e.x, e.ty - e.y) < 0.3 || e.t < -1.5)) {
+        if (e.lost > 1.5) {
+          e.st = "chase";
+          e.path = null;
+          e.chaseTo = null;
+        } else {
+          e.st = "fight";
+          e.t = 2.4 + Math.random() * 2;
+          e.t2 = 1.2;
+          pickFightSpot(e, CH);
+        }
       }
-    } else steer(e, e.tx, e.ty, AI.search * 1.3, dt);
-  }
-  // moving: fight and cover spots are walked to while facing you if they can see you
-  if (e.st === "fight" || e.st === "cover") {
-    const sp = e.st === "cover" ? AI.run : see ? AI.strafe : AI.search * 1.4;
-    if (e.tx == null) pickFightSpot(e, CH);
-    steer(e, e.tx, e.ty, sp, dt, !see);
+    } else if (e.st === "chase") {
+      // run to where you were last seen, a little ahead of where you were going
+      if (!e.chaseTo) e.chaseTo = predictSpot(e);
+      if (steer(e, e.chaseTo[0], e.chaseTo[1], AI.run, dt)) {
+        e.st = "hunt";
+        bark(e, HOSTILE ? "Not here. Spread out!" : "Gone... keep looking.");
+        e.t = 2.5;
+        e.hunted = 0;
+        e.look = e.fa;
+        e.chaseTo = null;
+      }
+    } else if (e.st === "hunt") {
+      // look round, then try spots near there
+      if (!e.tx || Math.hypot(e.tx - e.x, e.ty - e.y) < 0.25) {
+        turnTo(e, e.look + Math.sin(TIME * 1.8 + e.sd) * 1.4, 3, dt);
+        if (e.t <= 0) {
+          const sp = nearSpot(e.lk[0], e.lk[1], 3.5);
+          if (sp) [e.tx, e.ty] = sp;
+          e.path = null;
+          e.t = 1.5 + Math.random() * 1.5;
+          e.look = Math.atan2(e.lk[1] - e.y, e.lk[0] - e.x) + Math.PI;
+        }
+      } else steer(e, e.tx, e.ty, AI.search * 1.3, dt);
+    }
+    // moving: fight and cover spots are walked to while facing you if they can see you
+    if (e.st === "fight" || e.st === "cover") {
+      const sp = e.st === "cover" ? AI.run : see ? AI.strafe : AI.search * 1.4;
+      if (e.tx == null) pickFightSpot(e, CH);
+      steer(e, e.tx, e.ty, sp, dt, !see);
+    }
   }
   if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
   // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
@@ -522,7 +527,7 @@ function fightTick(e, d, see, dt, CH) {
   e.saw = see;
   // shooting (13h-tactics): at you while it can see you, or, suppressing, at where you just were. A warning flare
   // before each burst, only two shooting at once, a pause after each burst, a reload after a few
-  const supp = !see && e.role === "suppress" && e.lost < 2.5 && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
+  const supp = !see && (e.job === "pin" || (e.role === "suppress" && e.lost < 2.5)) && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   // it shoots from a fighting spot, or from cover when it can see you
   if (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp)) return;
@@ -541,7 +546,7 @@ function fightTick(e, d, see, dt, CH) {
     }
     if ((e.tell -= dt) > 0) return;
     e.tell = 0;
-    e.burst = 3 + (Math.random() < 0.4 ? 1 : 0);
+    e.burst = 4;
   }
   fireBolt(e, Math.hypot(tx - e.x, ty - e.y), CH, tx, ty);
   if (!HOSTILE) fightNoise(e.x, e.y);
@@ -604,7 +609,9 @@ function updEnemies(dt) {
   const CH = EYE - 0.2 * P.cr + P.jz; // your head: up in the air while you jump, so cover may not hide it
   radioTick(dt);
   roleTick(dt);
-  campTick(dt);
+  planTick(dt);
+  if (!GROUND.on) campTick(dt);
+  chargeTick(dt);
   for (const e of ENEMIES) {
     if (e.kvx || e.kvy) {
       bodyMove(e, e.kvx * dt, e.kvy * dt, AI.r);

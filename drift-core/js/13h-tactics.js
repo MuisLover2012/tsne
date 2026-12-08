@@ -26,7 +26,7 @@ function onScreen(e) {
 }
 // the chance a guard's round is aimed true: low at first, settling with time in clear view; worse off-screen or suppressing
 function aimAcc(e) {
-  let a = 0.6 + 0.4 * clamp((e.aimT || 0) / TAC.settle, 0, 1);
+  let a = 0.45 + 0.55 * clamp((e.aimT || 0) / TAC.settle, 0, 1);
   if (!onScreen(e)) a *= 0.75;
   if (e.role === "suppress") a *= 0.85;
   return a;
@@ -45,7 +45,7 @@ function tellCue(e) {
 // after a burst: count toward a reload, and set the pause before the next (longer off-screen, shorter suppressing)
 function afterBurst(e) {
   e.bursts = (e.bursts || 0) + 1;
-  e.cd = (0.6 + Math.random() * 0.5) * (onScreen(e) ? 1 : TAC.offCd) * (e.role === "suppress" ? 0.6 : 1);
+  e.cd = (0.55 + Math.random() * 0.45) * (onScreen(e) ? 1 : TAC.offCd) * (e.role === "suppress" ? 0.6 : 1);
   if (e.bursts >= TAC.magBursts) {
     e.bursts = 0;
     e.reload = TAC.reload;

@@ -292,7 +292,7 @@ function gunTick(dt) {
   P.hdT -= dt;
   P.bloom = Math.max(0, P.bloom - dt * 0.09);
   P.sp =
-    (0.004 + P.bloom + Math.min(1, P.spd / 2) * 0.022 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0)) *
+    (0.004 + P.bloom + Math.min(1, P.spd / 2) * 0.045 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0)) *
     (1 - 0.75 * P.ads) *
     (1 - 0.3 * P.cr);
   if (P.rel > 0) {
@@ -651,6 +651,7 @@ function renderWalk() {
   for (const b of BOLTS) list.push({ spr: BOLT, x: b.x, y: b.y, h: 0.07, z: b.z - 0.035 });
   for (const l of LOOT) list.push({ spr: LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
   thrownSprites(list);
+  chargeSprites(list);
   for (const it of list) {
     const sx = it.x - CX,
       sy = it.y - CY;
@@ -1095,6 +1096,20 @@ function drawCrosshair(ca, zm) {
         px(W / 2 - k - 1, H / 2 - k, c);
       }
     }
+  }
+  // armed charges close by: a blinking yellow marker toward each, at the edge of the view
+  for (const c of CHARGES) {
+    if (c.t < c.T || Math.hypot(c.x - P.x, c.y - P.y) > 5 || Math.sin(TIME * 18) < 0) continue;
+    const a = Math.atan2(c.y - P.y, c.x - P.x) - ca,
+      x0 = W / 2 + Math.sin(a) * 62,
+      y0 = H / 2 - Math.cos(a) * 50;
+    for (let k = -3; k <= 3; k++) {
+      px(x0 + k, y0 - 3, 4);
+      px(x0 + k, y0 + 3, 4);
+      px(x0 - 3, y0 + k, 4);
+      px(x0 + 3, y0 + k, 4);
+    }
+    px(x0, y0, 2);
   }
   if (P.hdT > 0) {
     const a = P.hd - ca,
