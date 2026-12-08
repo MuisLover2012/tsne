@@ -802,6 +802,64 @@ const SHOTS = process.argv.includes("--shots");
     sh.near > 0 && sh.nearOn === sh.near && sh.farCalm === sh.far && sh.side > 0,
     sh,
   );
+  // each gun kicks its own way; rail rounds go through guards; arc rounds jump to the next guard
+  const kk = await ev(() => {
+    const bt = { pistol: "none", smg: "runGun", rifle: "rifleman", sniper: "marksman", heavy: "juggernaut" },
+      out = {};
+    for (const [t, b] of Object.entries(bt)) {
+      wearBuild(b);
+      pickWeapon(0);
+      S.mag = 99;
+      P.ads = 0;
+      P.cr = 0;
+      P.pitch = 0;
+      P.rk = 0;
+      P.a = 0;
+      P.lastShot = -9;
+      const ups = [];
+      for (let i = 0; i < 8; i++) {
+        const p0 = P.pitch;
+        P.cd = 0.08;
+        fireKick();
+        ups.push(P.pitch - p0);
+        TIME += 0.08;
+      }
+      out[t] = { first: +ups[0].toFixed(1), last: +ups[7].toFixed(1), side: +P.a.toFixed(3) };
+    }
+    wearBuild("marksman");
+    pickWeapon(2); // Rail lance
+    resetRoom(SETUP_START);
+    const [a, b2, c] = ENEMIES;
+    b2.x = a.x + 1.2;
+    b2.y = a.y + 0.05;
+    c.x = a.x - 1.2;
+    c.y = a.y;
+    out.los = [los(a.x, a.y, b2.x, b2.y), los(a.x, a.y, c.x, c.y)];
+    const hb = b2.hp;
+    emit("shot", { x: a.x - 2, y: a.y, hit: "enemy", who: a, ax: a.x - 2, ay: a.y, bx: a.x, by: a.y });
+    out.pierced = b2.hp < hb;
+    wearBuild("implant");
+    pickWeapon(4); // Arc burst (this resets the room)
+    const [a2, , c2] = ENEMIES;
+    c2.x = a2.x - 1.2;
+    c2.y = a2.y;
+    const hc = c2.hp;
+    emit("shot", { x: a2.x - 2, y: a2.y, hit: "enemy", who: a2, ax: a2.x - 2, ay: a2.y, bx: a2.x, by: a2.y });
+    out.arced = c2.hp < hc;
+    wearBuild("none");
+    pickWeapon(0);
+    return out;
+  });
+  check(
+    "recoil: each gun its own pattern (a rifle climbs, a long rifle jumps, a compact gun stays low); rail rounds pierce; arc rounds jump",
+    kk.rifle.last > kk.rifle.first * 1.5 &&
+      kk.sniper.first > kk.smg.first * 5 &&
+      kk.heavy.last > kk.heavy.first * 1.8 &&
+      Math.abs(kk.rifle.side) > 0.01 &&
+      kk.pierced &&
+      kk.arced,
+    kk,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);

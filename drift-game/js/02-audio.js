@@ -52,6 +52,23 @@ function sfx(k, v = 1) {
       tone("sine", 160, 36, 0.2, 0.6);
       tone("square", 2600, 900, 0.025, 0.07);
       nz(0.55, 1100, 160, 0.12, "lowpass", 0.7, 0.04);
+    } else if (k === "gunL") {
+      // light: a sharp, short crack
+      nz(0.09, 8000, 900, 0.45);
+      tone("sine", 220, 60, 0.1, 0.35);
+      tone("square", 3200, 1200, 0.02, 0.06);
+      nz(0.3, 1600, 250, 0.08, "lowpass", 0.7, 0.03);
+    } else if (k === "gunH") {
+      // heavy: a deep boom with a long tail
+      nz(0.22, 5000, 250, 0.7);
+      tone("sine", 110, 28, 0.35, 0.85);
+      tone("square", 1800, 500, 0.03, 0.08);
+      nz(0.9, 800, 90, 0.18, "lowpass", 0.7, 0.05);
+    } else if (k === "gunE") {
+      // energy: a zap that falls, with a hum
+      tone("sawtooth", 1900, 180, 0.14, 0.16);
+      tone("sine", 600, 90, 0.18, 0.3);
+      nz(0.08, 6000, 2000, 0.2, "bandpass", 3);
     } else if (k === "hitb") {
       tone("square", 240, 70, 0.09, 0.12);
       nz(0.07, 1800, 400, 0.25, "bandpass", 2);

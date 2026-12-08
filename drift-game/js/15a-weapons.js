@@ -16,7 +16,6 @@ const WTYPES = {
       reload: { mul: 0.45 },
       mag: { add: 6 },
       spread: { mul: 0.55 },
-      recoil: { mul: 0.7 },
       ammo: { add: 60 },
     },
   },
@@ -38,7 +37,6 @@ const WTYPES = {
       damage: { mul: 0.75 },
       mag: { add: 18 },
       ammo: { add: 180 },
-      recoil: { mul: 0.55 },
       spread: { mul: 1.1 },
       reload: { mul: 1.2 },
       zoom: { add: 0.3 },
@@ -52,7 +50,6 @@ const WTYPES = {
       damage: { mul: 3.2 },
       zoom: { add: 2.2 },
       spread: { mul: 0.15 },
-      recoil: { mul: 2.2 },
       mag: { add: -7 },
       reload: { mul: 1.3 },
       gunNoise: { mul: 1.6 },
@@ -66,7 +63,6 @@ const WTYPES = {
       fireCd: { mul: 2.8 },
       mag: { add: -6 },
       reload: { mul: 1.4 },
-      recoil: { mul: 2 },
       gunNoise: { mul: 1.4 },
       ammo: { add: 20 },
     },
@@ -78,7 +74,6 @@ const WTYPES = {
       damage: { mul: 0.8 },
       mag: { add: 48 },
       ammo: { add: 300 },
-      recoil: { mul: 0.5 },
       spread: { mul: 1.3 },
       reload: { mul: 2 },
     },
@@ -204,9 +199,16 @@ const WVARS = {
     },
     {
       n: "Rail lance",
-      d: "Magnetic rounds: harder hits, head shots +50%, slow to cycle.",
+      d: "Magnetic rounds punch through up to two guards in a line; head shots +50%, slow to cycle.",
       glow: 27,
-      mods: { headMul: { mul: 1.5 }, damage: { mul: 1.3 }, fireCd: { mul: 1.5 }, reload: { mul: 1.3 } },
+      mods: {
+        headMul: { mul: 1.5 },
+        damage: { mul: 1.3 },
+        fireCd: { mul: 1.5 },
+        reload: { mul: 1.3 },
+        pierce: { add: 2 },
+        beam: { add: 0.4 },
+      },
     },
     {
       n: "Hailstorm",
@@ -281,20 +283,20 @@ const WVARS = {
       n: "Hunter",
       d: "Rounds bend hard toward guards; a little weaker.",
       glow: 21,
-      mods: { seek: { add: 0.1 }, damage: { mul: 0.85 } },
+      mods: { seek: { add: 0.1 }, damage: { mul: 0.85 }, beam: { add: 0.12 } },
     },
     {
       n: "Synapse",
       d: "Drains them: a third of every hit heals you.",
       glow: 18,
-      mods: { leech: { add: 0.3 } },
+      mods: { leech: { add: 0.3 }, beam: { add: 0.2 } },
     },
     { n: "Echo", d: "Prints its own rounds: the magazine refills on its own.", glow: 26, mods: { selfLoad: { add: 1.5 } } },
     {
       n: "Arc burst",
-      d: "Three seeking rounds per pull that stagger.",
+      d: "Three seeking rounds per pull; each hit arcs to a guard close by for half damage.",
       glow: 20,
-      mods: { burst: { add: 2 }, fireCd: { mul: 1.8 }, stagger: { add: 0.2 } },
+      mods: { burst: { add: 2 }, fireCd: { mul: 1.8 }, stagger: { add: 0.2 }, arc: { add: 0.5 } },
     },
   ],
 };
@@ -369,6 +371,41 @@ const WLOOKS = {
     { parts: ["coils", "comp"], paint: 9 },
   ],
 };
+// the gun you carry: its shot sound (02-audio) and the colour of its tracer and beams (set by wearWeapon)
+let GUN_SOUND = "gun",
+  GUN_TRACER = 4;
+// how each type kicks (KICK0 in 13-walk says what each number does). A pistol snaps up and settles; a compact gun
+// buzzes side to side; a rifle climbs and pulls right, so you drag it down and left; a long rifle or scatter gun
+// throws the view up hard and slowly comes back; a machine gun climbs and wanders more the longer you hold it
+const WKICK = {
+  pistol: { up: 3.6, ramp: 0.2, wave: 0.004, jitter: 0.01, recover: 10, ret: 0.9, shake: 0.06, punch: 1, flash: 1 },
+  cannon: { up: 8.5, ramp: 0.1, jitter: 0.02, recover: 5, ret: 0.9, shake: 0.16, punch: 1.7, flash: 1.5 },
+  smg: { up: 1.5, ramp: 0.9, wave: 0.009, jitter: 0.012, recover: 11, ret: 0.85, shake: 0.04, punch: 0.6, flash: 0.8 },
+  rifle: { up: 2.3, ramp: 1.1, drift: 0.0035, wave: 0.004, jitter: 0.006, recover: 6, ret: 0.6, shake: 0.06, punch: 0.8 },
+  sniper: { up: 13, jitter: 0.01, recover: 3.2, ret: 0.95, shake: 0.22, punch: 2, flash: 1.6 },
+  scatter: { up: 10, jitter: 0.025, recover: 4.5, ret: 0.9, shake: 0.2, punch: 1.8, flash: 1.8 },
+  heavy: { up: 1.7, ramp: 1.6, wave: 0.014, jitter: 0.01, recover: 4.5, ret: 0.5, shake: 0.09, punch: 0.7, flash: 1.3 },
+  smart: { up: 1.4, ramp: 0.2, jitter: 0.003, recover: 12, ret: 0.95, shake: 0.03, punch: 0.5, flash: 0.6 },
+};
+// how a maker changes the feel (multiplies the kick): scav guns are rough and wild, corp guns damped and smooth with a
+// short energy beam on every shot, relics heavy and punchy
+const MAKER_FEEL = {
+  station: { kick: {} },
+  scav: { kick: { jitter: 1.7, ramp: 1.3, shake: 1.2 } },
+  corp: { kick: { up: 0.85, jitter: 0.5, recover: 1.25 }, beam: 0.08 },
+  relic: { kick: { up: 1.15, punch: 1.2, ret: 1.05 } },
+};
+// the sound of each type: a light crack, the standard bang, a heavy boom (corp guns all zap: gunE)
+const WSOUND = {
+  pistol: "gunL",
+  cannon: "gunH",
+  smg: "gunL",
+  rifle: "gun",
+  sniper: "gunH",
+  scatter: "gunH",
+  heavy: "gun",
+  smart: "gunE",
+};
 // how variant i of type t looks: its parts and paint, and who built it
 const gunLook = (t, i) => ({ ...WLOOKS[t][i], maker: WMAKERS[t][i] });
 const WPICK = {}; // which variant of each type you chose (0 to 4)
@@ -379,9 +416,15 @@ const weaponNow = () => {
 };
 // put your weapon's numbers in place and its model in your hands
 function wearWeapon() {
-  const { t, v } = weaponNow();
+  const { t, v } = weaponNow(),
+    mk = WMAKERS[t][WPICK[t] || 0];
   dropMods("weapon");
   for (const m of [WTYPES[t].mods, v.mods]) for (const [key, x] of Object.entries(m)) addMod("weapon", key, x);
+  for (const [k, x] of Object.entries(WKICK[t])) addMod("weapon", "kick_" + k, { add: x - KICK0[k] }); // its recoil
+  for (const [k, x] of Object.entries(MAKER_FEEL[mk].kick)) addMod("weapon", "kick_" + k, { mul: x });
+  if (MAKER_FEEL[mk].beam) addMod("weapon", "beam", { add: MAKER_FEEL[mk].beam });
+  GUN_SOUND = mk === "corp" ? "gunE" : WSOUND[t];
+  GUN_TRACER = v.glow;
   GUNM = gunModel(LOOK, v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
 }
 // pick a variant of the type you carry; the room resets so you start with a full magazine of it
@@ -498,3 +541,51 @@ function openArmoury() {
     if (e.target === el) el.style.display = "none";
   };
 }
+// rounds that go through: a hit guard doesn't stop the round, it carries on into up to "pierce" more behind
+on("shot", d => {
+  const n = Math.round(stat("pierce", 0));
+  if (n <= 0 || d.hit !== "enemy") return;
+  const l = Math.hypot(d.bx - d.ax, d.by - d.ay) || 1,
+    dx = (d.bx - d.ax) / l,
+    dy = (d.by - d.ay) / l,
+    behind = ENEMIES.map(e => {
+      const rx = e.x - d.bx,
+        ry = e.y - d.by;
+      return { e, t: rx * dx + ry * dy, off: Math.abs(rx * dy - ry * dx) };
+    })
+      .filter(o => !o.e.dead && o.e !== d.who && o.t > 0 && o.t < 14 && o.off < 0.4 && los(d.bx, d.by, o.e.x, o.e.y))
+      .sort((a, b) => a.t - b.t)
+      .slice(0, n);
+  for (const o of behind) {
+    hurtFoe(o.e, SHOT.body * stat("damage", 1) * 0.8, dx, dy, 1.5, 0.3);
+    addTrail(
+      [
+        [d.bx, d.by, 0.9],
+        [o.e.x, o.e.y, 0.9],
+      ],
+      GUN_TRACER,
+      0.4,
+    );
+  }
+});
+// arcing rounds: a hit jumps to the nearest other guard within 4.5 cells for a share ("arc") of the damage
+on("shot", d => {
+  const k = stat("arc", 0);
+  if (k <= 0 || d.hit !== "enemy") return;
+  let best = null,
+    bd = 4.5;
+  for (const e of ENEMIES) {
+    const r = Math.hypot(e.x - d.who.x, e.y - d.who.y);
+    if (!e.dead && e !== d.who && r < bd && los(d.who.x, d.who.y, e.x, e.y)) [best, bd] = [e, r];
+  }
+  if (!best) return;
+  hurtFoe(best, SHOT.body * stat("damage", 1) * k, best.x - d.who.x, best.y - d.who.y, 0.5, 0.5);
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const f = i / 6,
+      j = i % 6 ? (Math.random() - 0.5) * 0.35 : 0; // a jagged bolt
+    pts.push([d.who.x + (best.x - d.who.x) * f + j, d.who.y + (best.y - d.who.y) * f - j, 0.9 + j]);
+  }
+  addTrail(pts, 27, 0.3);
+  sfx("impact", 0.6);
+});

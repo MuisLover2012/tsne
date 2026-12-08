@@ -145,9 +145,9 @@ function lookTick(dt) {
   // the gun lags a touch behind fast turns
   P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 - P.sway) * Math.min(1, dt * 10);
   // recoil: each shot climbs the view, which mostly settles back
-  const rr = P.rk * Math.min(1, dt * 7);
+  const rr = P.rk * Math.min(1, dt * kick("recover"));
   P.rk -= rr;
-  P.pitch -= rr * 0.8;
+  P.pitch -= rr * kick("ret");
   feelTick(dt, P.a - a0, P.pitch - p0);
 }
 // stance and feet: sprint, crouch, slide, dodge, then speed up toward the speed you want and move

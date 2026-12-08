@@ -485,6 +485,15 @@ function shootRound(cone) {
     iy = CY + dy * h.t,
     iz = h.zAt(h.t);
   P.tr = { x: ix, y: iy, z: iz };
+  if (stat("beam", 0) > 0)
+    addTrail(
+      [
+        [CX + dx * 0.3 - dy * 0.06, CY + dy * 0.3 + dx * 0.06, CHt - 0.08],
+        [ix, iy, iz],
+      ],
+      GUN_TRACER,
+      stat("beam", 0),
+    );
   if (stat("splash", 0) > 0) splashAt(ix - dx * 0.1, iy - dy * 0.1, iz, who);
   nearMiss(CX, CY, ix, iy, who);
   const sneakNpc = h.kind === "npc" && unaware(who); // before the bang reaches them
@@ -493,6 +502,12 @@ function shootRound(cone) {
   else if (h.kind === "enemy") shotHitGuard(who, ix, iy, iz, dx, dy);
   else if (!(h.kind === "ceil" && shootLamp(ix, iy))) shotHitSurface(ix, iy, iz, dx, dy);
 }
+// recoil, as stats a gun sets (15a WKICK): up (view climb per shot, in pitch units), ramp (how much more each shot in a
+// string climbs, by the tenth), drift (a steady pull sideways per shot, radians), wave (a sideways sway that follows
+// the string, so a pattern can be learned), jitter (random sideways), recover (how fast the view settles), ret (how
+// much of the climb settles back), shake, punch (the gun's jolt back in your hands), flash (muzzle flash size)
+const KICK0 = { up: 3.8, ramp: 0, drift: 0, wave: 0, jitter: 0.012, recover: 7, ret: 0.8, shake: 0.07, punch: 1, flash: 1 };
+const kick = k => stat("kick_" + k, KICK0[k]);
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
   S.mag--;
@@ -502,14 +517,19 @@ function fireKick() {
   P.cd = stat("fireCd", 0.26) * (stat("spinUp", 0) > 0 ? 1 - 0.6 * (P.spin || 0) : 1);
   P.fire = 0.05;
   P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
-  P.rec = 1;
-  P.shake = Math.max(P.shake, 0.07);
-  const kick = (3.2 + Math.random() * 1.2) * (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr) * stat("recoil", 1);
-  P.pitch += kick;
-  P.rk += kick;
-  P.a += (Math.random() - 0.5) * 0.012;
+  P.rec = kick("punch");
+  P.shake = Math.max(P.shake, kick("shake"));
+  // a string of shots: the count resets after a short pause, and the pattern follows the count
+  P.shotN = TIME - (P.lastShot ?? -9) < P.cd + 0.3 ? (P.shotN || 0) + 1 : 0;
+  P.lastShot = TIME;
+  const n = Math.min(P.shotN, 10),
+    ctl = (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr) * stat("recoil", 1),
+    up = kick("up") * (1 + (kick("ramp") * n) / 10) * (0.88 + Math.random() * 0.24) * ctl;
+  P.pitch += up;
+  P.rk += up;
+  P.a += (kick("drift") + Math.sin(n * 1.3) * kick("wave") + (Math.random() - 0.5) * kick("jitter")) * ctl;
   P.bloom = Math.min(0.045, P.bloom + 0.011);
-  sfx(S.supp ? "sgun" : "gun");
+  sfx(S.supp ? "sgun" : GUN_SOUND);
 }
 // follow a round from the camera along (dx, dy), rising or falling by rv: the first wall, floor, ceiling, body or
 // prop it meets. Returns { kind, who, t (distance), zAt (height at a distance) }
@@ -686,6 +706,7 @@ function renderWalk() {
   outlineBodies();
   drawDecals();
   for (const pt of WPARTS) if (!pt.cas) drawPart(pt);
+  drawTrails();
   drawWorldSprites();
   walkPost();
   talkBars(cam.tk);
@@ -1265,9 +1286,9 @@ function drawViewmodel(ca) {
         my = mz[1];
       if (P.tr) {
         const q = proj3(P.tr.x, P.tr.y, P.tr.z);
-        if (q) line(mx, my, q[0], q[1], 4);
+        if (q) line(mx, my, q[0], q[1], GUN_TRACER);
       }
-      const r = S.supp ? 2 + Math.random() * 2 : 6 + Math.random() * 4;
+      const r = (S.supp ? 2 + Math.random() * 2 : 6 + Math.random() * 4) * kick("flash");
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * 6.283 + Math.random() * 0.5,
           l = r * (k & 1 ? 0.6 : 1.2);
@@ -1403,6 +1424,29 @@ function walkPost() {
   }
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
+}
+// lingering lines in the world: beams from energy guns, arcs jumping between guards. pts: [x, y, z] points; c: colour
+const TRAILS = [];
+function addTrail(pts, c, life) {
+  TRAILS.push({ pts, c, life, end: TIME + life });
+  if (TRAILS.length > 40) TRAILS.shift();
+}
+// fade them out and draw what's left (thinning to a dotted line as they go)
+function drawTrails() {
+  for (let i = TRAILS.length - 1; i >= 0; i--) {
+    const tr = TRAILS[i];
+    const left = tr.end - TIME;
+    if (left <= 0) {
+      TRAILS.splice(i, 1);
+      continue;
+    }
+    for (let j = 1; j < tr.pts.length; j++) {
+      const a = proj3(...tr.pts[j - 1]),
+        b = proj3(...tr.pts[j]);
+      if (!a || !b) continue;
+      if (left > tr.life * 0.4 || (TIME * 30) & 1) line(a[0], a[1], b[0], b[1], tr.c);
+    }
+  }
 }
 function proj3(x, y, z) {
   const rx = x - CX,
