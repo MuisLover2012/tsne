@@ -806,6 +806,8 @@ const SHOTS = process.argv.includes("--shots");
   const kk = await ev(() => {
     const bt = { pistol: "none", smg: "runGun", rifle: "rifleman", sniper: "marksman", heavy: "juggernaut" },
       out = {};
+    const rnd = Math.random;
+    Math.random = () => 0.5; // the same kick every time, so only the pattern counts
     for (const [t, b] of Object.entries(bt)) {
       wearBuild(b);
       pickWeapon(0);
@@ -826,6 +828,7 @@ const SHOTS = process.argv.includes("--shots");
       }
       out[t] = { first: +ups[0].toFixed(1), last: +ups[7].toFixed(1), side: +P.a.toFixed(3) };
     }
+    Math.random = rnd;
     wearBuild("marksman");
     pickWeapon(2); // Rail lance
     resetRoom(SETUP_START);
@@ -860,6 +863,33 @@ const SHOTS = process.argv.includes("--shots");
       kk.arced,
     kk,
   );
+  // guards in a fight step side to side at a walk, stand a moment at each spot, and turn to run for cover
+  const gm = await ev(() => {
+    resetRoom(0);
+    S.hp = S.maxHp = 9999;
+    const g = ENEMIES[0];
+    ENEMIES = [g];
+    g.pat = null;
+    g.duties = null;
+    place(g.x + 3.5, g.y, Math.PI);
+    spotted(g);
+    let fast = 0,
+      still = 0,
+      n = 0;
+    sim(6, () => {
+      for (const e of ENEMIES) {
+        if (e.dead || e.st !== "fight" || !e.saw) continue;
+        const v = Math.hypot(e.vx || 0, e.vy || 0);
+        n++;
+        if (v > AI.strafe * 1.15) fast++;
+        if (v < 0.1) still++;
+      }
+    });
+    S.maxHp = 100;
+    S.hp = 100;
+    return { n, fast, still };
+  });
+  check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm);
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);
@@ -1148,7 +1178,8 @@ const SHOTS = process.argv.includes("--shots");
     place(3, 3, 0); // dug in, out of sight in the west room
     stealthAlert("test", [3, 3]); // they saw you go in here
     let rush = null;
-    sim(10, () => {
+    sim(14, () => {
+      // (14 s: guards side-step at a walk now, so the push takes a little longer)
       S.hp = S.maxHp;
       P.x = 3;
       P.y = 3;

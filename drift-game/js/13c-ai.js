@@ -11,7 +11,8 @@ const AI = {
   walk: 0.95,
   search: 1.25,
   run: 2.6,
-  strafe: 1.4,
+  strafe: 0.85, // side-stepping while aiming at you: a careful walk, not a glide
+  hold: [1.2, 2.4], // seconds a guard stands and fights at a spot before moving to the next
   turn: 3.4,
   turnFight: 9,
   accel: 9,
@@ -213,7 +214,10 @@ function steer(e, tx, ty, sp, dt, face = true) {
   let wx = ((w[0] - e.x) / wd) * sp * slow,
     wy = ((w[1] - e.y) / wd) * sp * slow;
   [wx, wy] = separate(e, wx, wy);
-  accelBody(e, wx, wy, AI.accel, dt);
+  const wl = Math.hypot(wx, wy),
+    cap = Math.max(sp * 1.3, 0.6); // being nudged apart never makes a guard much faster than it's going
+  if (!face && wl > cap) [wx, wy] = [(wx / wl) * cap, (wy / wl) * cap];
+  accelBody(e, wx, wy, face ? AI.accel : AI.accel * 0.55, dt); // side-stepping changes pace more slowly
   const ox = e.x,
     oy = e.y;
   bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
@@ -274,6 +278,7 @@ function aiSees(e, d, CH) {
 // a spot to fight from: in sight of you, at a good range, not crowding the others, and off to one side (flankers
 // go wide round you). Strafing means each new spot is mostly sideways from you.
 function pickFightSpot(e, CH) {
+  e.atSpot = false;
   let best = null,
     bs = 1e9;
   const ax = P.x - e.x,
@@ -473,9 +478,19 @@ function fightTick(e, d, see, dt, CH) {
       } else if ((e.t <= 0 && e.role !== "push") || (e.hp < 50 && !e.hurtCover)) {
         e.hurtCover = e.hp < 50;
         takeCover(e);
-      } else if (e.t2 <= 0 || (e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2)) {
-        e.t2 = 1.1 + Math.random() * 1.1;
-        pickFightSpot(e, CH);
+      } else {
+        // walk to a spot, stand and fight there a moment (AI.hold), then pick the next; a spot it can't reach in
+        // a few seconds is given up
+        const at = e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2;
+        if (at && !e.atSpot) {
+          e.atSpot = true;
+          e.t2 = see ? AI.hold[0] + Math.random() * (AI.hold[1] - AI.hold[0]) : 0; // no point standing if you're not in view
+        }
+        if ((at && e.t2 <= 0) || e.t2 < (see ? -4 : -1.2)) {
+          e.atSpot = false;
+          e.t2 = 0;
+          pickFightSpot(e, CH);
+        }
       }
     } else if (e.st === "cover") {
       // after a breather (or if the spot can't be reached): peek out to a spot with a line on you, or, if you've
@@ -520,10 +535,11 @@ function fightTick(e, d, see, dt, CH) {
     if (e.st === "fight" || e.st === "cover") {
       const sp = e.st === "cover" ? AI.run : see ? AI.strafe : AI.search * 1.4;
       if (e.tx == null) pickFightSpot(e, CH);
-      steer(e, e.tx, e.ty, sp, dt, !see);
+      steer(e, e.tx, e.ty, sp, dt, !see || e.st === "cover"); // running for cover, it turns and runs
     }
   }
-  if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
+  const dash = e.st === "cover" && e.mv; // running for cover: back turned, not shooting
+  if (see && !dash) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
   // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
   // a moment to react when it (re)gains sight of you: longer the first time, short once it's in a fight
   if (see && !e.saw) e.cd = Math.max(e.cd, HOSTILE ? 0.2 + Math.random() * 0.25 : 0.5 + Math.random() * 0.45);
@@ -533,7 +549,7 @@ function fightTick(e, d, see, dt, CH) {
   const supp = !see && (e.job === "pin" || (e.role === "suppress" && e.lost < 2.5)) && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   // it shoots from a fighting spot, or from cover when it can see you
-  if (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp)) return;
+  if (!(e.st === "fight" || (e.st === "cover" && see && !dash)) || !(see || supp)) return;
   const tx = see ? P.ex : e.lk[0],
     ty = see ? P.ey : e.lk[1],
     ta = Math.atan2(ty - e.y, tx - e.x);

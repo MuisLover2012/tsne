@@ -71,6 +71,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
   Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
   wear. It hooks in through the `youhurt` and `tick` events.
+- **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
+  0.85), changing pace slowly, then stand and fight at each spot for 1.2-2.4 s (`AI.hold`). Running for cover, they
+  turn their back and run without shooting. Being nudged apart never speeds a side-step up.
 - **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
   (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
