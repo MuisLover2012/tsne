@@ -124,6 +124,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   side sway), `kick_jitter`, `kick_recover`, `kick_ret` (how much settles back), `kick_shake`, `kick_punch` and
   `kick_flash`. Makers change it (scav rough, corp smooth with an energy beam, relic heavy). Each type has its own shot
   sound (`gunL`, `gun`, `gunH`, corp `gunE`), and tracers take the variant's glow colour.
+- **Each variant's handling** (`WFEEL` in 15a): multiplies its kick to fit what it does, and sets how fast it comes up
+  to the eye (`aimSpeed`), how fast you move with it (`walk`, `run`), how big it sits in your hands and its own shot
+  sound. Hush-7 barely moves, Ricker .50 snaps up and settles slowly, Scav auto sprays, Rail lance hums with no kick.
 - **Tech effects**: `beam` (a lingering line, `addTrail` in 13-walk), `pierce` (Rail lance: through up to two guards in a
   line) and `arc` (Arc burst: a hit jumps to the next guard within 4.5 cells for half damage), all in 15a on "shot".
 - **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,

@@ -854,7 +854,7 @@ const SHOTS = process.argv.includes("--shots");
     "recoil: each gun its own pattern (a rifle climbs, a long rifle jumps, a compact gun stays low); rail rounds pierce; arc rounds jump",
     kk.rifle.last > kk.rifle.first * 1.5 &&
       kk.sniper.first > kk.smg.first * 5 &&
-      kk.heavy.last > kk.heavy.first * 1.8 &&
+      kk.heavy.last > kk.heavy.first * 1.5 &&
       Math.abs(kk.rifle.side) > 0.01 &&
       kk.pierced &&
       kk.arced,

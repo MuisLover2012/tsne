@@ -406,6 +406,67 @@ const WSOUND = {
   heavy: "gun",
   smart: "gunE",
 };
+// each variant's own handling, fitted to what it does (in WVARS order). k: multiplies its kick (KICK0 keys);
+// aim: how fast it comes up to the eye; wt: how fast you move with it; size: how big it sits in your hands;
+// snd: its own shot sound. A heavy hitter snaps and settles slow, a spray gun buzzes, a quiet gun barely moves
+const WFEEL = {
+  pistol: [
+    {},
+    { k: { up: 0.7, flash: 0.4, shake: 0.5 }, aim: 1.1 }, // Hush-7: soft and steady
+    { k: { ramp: 2.5, wave: 2 }, snd: "gunL" }, // Triplet: the burst walks up
+    { k: { up: 2.4, recover: 0.55, shake: 2.5, punch: 1.8, flash: 1.8 }, aim: 0.8, size: 1.12, snd: "gunH" }, // Ricker
+    { k: { up: 0.6, jitter: 2.5, wave: 2.5, ramp: 2 }, aim: 1.2, size: 0.92 }, // Scav auto: sprays everywhere
+  ],
+  cannon: [
+    {},
+    { k: { up: 1.6, recover: 0.6, punch: 1.4, shake: 1.6 }, aim: 0.8, wt: 0.97, size: 1.1 }, // Judge's Hammer
+    { k: { ramp: 3, up: 0.8 }, aim: 1.1 }, // Twin-tap
+    { k: { up: 1.2, flash: 1.6, shake: 1.3 }, snd: "gunH" }, // Ember slug
+    { k: { up: 0.8, jitter: 0.3, recover: 1.3 }, aim: 1.25 }, // Headsman: dead steady for the head
+  ],
+  smg: [
+    {},
+    { k: { jitter: 1.8, wave: 1.8, up: 0.8 }, aim: 1.2, wt: 1.03, size: 0.9 }, // Hornet: buzzing, light
+    { k: { up: 0.7, flash: 0.4, shake: 0.5, jitter: 0.6 } }, // Quiet Vex
+    { k: { ramp: 1.4, drift: -0.003 }, snd: "gunE" }, // Leech-9: pulls left
+    { k: { up: 1.2, ramp: 1.6, wave: 0.6 }, aim: 0.8, wt: 0.95, size: 1.1 }, // Gale: drum-heavy, climbs
+  ],
+  rifle: [
+    {},
+    { k: { ramp: 0.2, jitter: 0.4, recover: 1.5 }, aim: 1.1 }, // Sentry BR: tight bursts
+    { k: { up: 2.6, ramp: 0, recover: 0.7, punch: 1.6, shake: 1.6 }, aim: 0.85, size: 1.08, snd: "gunH" }, // Ironline DMR
+    { k: { up: 1.4, punch: 1.4, shake: 1.5 }, wt: 0.96 }, // Riot carbine: shoves
+    { k: { jitter: 2, wave: 2.2, ramp: 1.5 }, aim: 1.15, size: 0.94 }, // Grit-ripper: kicks all over
+  ],
+  sniper: [
+    {},
+    { k: { up: 0.7, flash: 0.3, shake: 0.5 }, aim: 1.1 }, // Whisper
+    { k: { up: 0.5, punch: 0.6, recover: 1.6, shake: 0.6 }, aim: 0.85, size: 1.08, snd: "gunE" }, // Rail lance: no kick, a hum
+    { k: { up: 0.35, recover: 2, ramp: 1.5 }, aim: 1.3, wt: 1.03 }, // Hailstorm: fast follow-ups
+    { k: { up: 1.2, shake: 1.6, flash: 1.4 } }, // Shatter round
+  ],
+  scatter: [
+    {},
+    { k: { up: 1.3, jitter: 0.4, punch: 1.3 }, aim: 1.1 }, // Slugger
+    { k: { up: 0.45, recover: 1.8, jitter: 1.4 }, aim: 1.15, size: 1.06 }, // Auto-12
+    { k: { flash: 2, shake: 1.2 } }, // Dragonmouth
+    { k: { up: 1.15, shake: 1.3 }, aim: 0.85, size: 1.08 }, // Wide choke
+  ],
+  heavy: [
+    {},
+    { k: { wave: 1.6, ramp: 0.6, up: 0.7 }, aim: 0.8, wt: 0.95, snd: "gunL" }, // Buzzsaw: a fast rattle once spun
+    { k: { up: 2, ramp: 0.6, shake: 1.8, punch: 1.6 }, aim: 0.8, wt: 0.94, size: 1.1, snd: "gunH" }, // Thunder
+    { k: { ramp: 1.3, wave: 1.3 }, wt: 0.93, size: 1.12 }, // Sweeper: heavy box
+    { k: { up: 1.3, flash: 1.6, shake: 1.4 }, snd: "gunH" }, // Furnace
+  ],
+  smart: [
+    {},
+    { k: { up: 0.8 }, aim: 1.2 }, // Hunter
+    { k: { up: 0.7, punch: 0.7 } }, // Synapse
+    { k: { recover: 1.3 }, snd: "gunL" }, // Echo
+    { k: { ramp: 2, wave: 2 }, aim: 0.9 }, // Arc burst: the burst crackles about
+  ],
+};
 // how variant i of type t looks: its parts and paint, and who built it
 const gunLook = (t, i) => ({ ...WLOOKS[t][i], maker: WMAKERS[t][i] });
 const WPICK = {}; // which variant of each type you chose (0 to 4)
@@ -423,9 +484,14 @@ function wearWeapon() {
   for (const [k, x] of Object.entries(WKICK[t])) addMod("weapon", "kick_" + k, { add: x - KICK0[k] }); // its recoil
   for (const [k, x] of Object.entries(MAKER_FEEL[mk].kick)) addMod("weapon", "kick_" + k, { mul: x });
   if (MAKER_FEEL[mk].beam) addMod("weapon", "beam", { add: MAKER_FEEL[mk].beam });
-  GUN_SOUND = mk === "corp" ? "gunE" : WSOUND[t];
+  const f = WFEEL[t][WPICK[t] || 0];
+  for (const [k, x] of Object.entries(f.k || {})) addMod("weapon", "kick_" + k, k === "drift" ? { add: x } : { mul: x });
+  if (f.aim) addMod("weapon", "aimSpeed", { mul: f.aim });
+  if (f.wt) for (const k of ["walk", "run"]) addMod("weapon", k, { mul: f.wt });
+  GUN_SOUND = f.snd || (mk === "corp" ? "gunE" : WSOUND[t]);
   GUN_TRACER = v.glow;
   GUNM = gunModel(LOOK, v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
+  GUNM.s *= f.size || 1; // bigger or smaller in your hands
 }
 // pick a variant of the type you carry; the room resets so you start with a full magazine of it
 function pickWeapon(i) {

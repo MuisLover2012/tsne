@@ -35,7 +35,7 @@ let LOOK = {
 function buildPlayer() {
   const o = { ...LOOK, belt: 15, cy: {} };
   PVOX = { plain: personSet(o), armed: personSet({ ...o, gun: 1 }) };
-  GUNM = gunModel(LOOK, S.supp, gunKind());
+  wearWeapon(); // the gun in your hands, as the variant you carry (15a)
 }
 // V (View on a pad): first or third person, to watch your own body move
 function toggleView() {

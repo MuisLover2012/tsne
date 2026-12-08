@@ -372,7 +372,7 @@ function startReload() {
 function gunTick(dt) {
   P.gun = clamp(P.gun + (S.armed ? 3 : -3) * dt, 0, 1);
   P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag ? 1 : 0) - P.low) * Math.min(1, dt * 9);
-  P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * 10);
+  P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
   P.hm -= dt;
