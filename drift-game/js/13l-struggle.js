@@ -299,7 +299,7 @@ function chokeArm(look) {
     key = look.suit + "/" + glove;
   if (CHOKE_ARMS[key]) return CHOKE_ARMS[key];
   const g = new Uint8Array(VX * VY * VZ).fill(255),
-    at = p => [11.5 + p[0], 11 + p[1], p[2]],
+    at = p => [PCX + p[0] * PS, PCY + p[1] * PS, p[2] * PS], // the body plan's numbers (03-voxels) into the grid
     blob = (a, b, r, c) => {
       const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
         L2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2] || 1;
@@ -312,7 +312,7 @@ function chokeArm(look) {
             if (d <= r) g[vi(x, y, z)] = c;
           }
     };
-  for (const [a, b, r, c] of CHOKE_SHAPE) blob(at(a), at(b), r, c === "glove" ? glove : look.suit);
+  for (const [a, b, r, c] of CHOKE_SHAPE) blob(at(a), at(b), r * PS, c === "glove" ? glove : look.suit);
   return (CHOKE_ARMS[key] = vmodel(g, VX, VY, VZ, VS, { raw: { X: VX, Y: VY, Z: VZ, g } }));
 }
 // the choke arm's pieces in the held person's frame ([across, forward, height] from their middle): side of the neck,
