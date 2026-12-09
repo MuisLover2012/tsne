@@ -1,39 +1,60 @@
 // ===== flying your runner, and fighting other ships =====
-// At the helm (a level's `helm`, or index.html#ship) you take your runner out from the station's dock. It flies with
-// an assist: the left stick (W/S) sets the throttle and the ship's speed eases to it along its nose, so you drift a
-// little through every turn. Right stick (mouse) turns the nose, the left stick sideways (A/D) rolls.
-// Fights are data (content/space/, addShipFight): raider cutters come at you a few seconds after launch.
-// - Guns (RT / click): a kinetic cannon. Rounds take time to arrive, so a lead pip shows where to put them.
-// - Lock (hold LT / right mouse): keep the target near your nose and the ring closes; once locked, LB (Q) sends a
-//   seeker (scarce: SHIP.seekers a fit-out) that steers itself in. Cutters fight the lock: they jink out of your nose
-//   and drop scrap (chaff) that a seeker can chase instead.
-// - They jink when your rounds come close, so a long string of fire does better than single shots.
-// - Ships take many hits. Each hit on your runner leaves a breach on its plates (SHIP_ST.spots, kept in saves and
-//   through resets): your hull is what the breaches haven't taken. A badly hurt runner loses top speed and its guns
-//   jam. Breaches stay until they're fixed (17d: on a spacewalk round the ship, or by the dock's crew).
-// - Y (C) drops your own chaff when a cutter has a seeker on you; RB (Space) boosts, X brakes, A (Tab) picks the next
-//   target, B (E) docks when you're close to the station and slow, V or d-pad left switches chase and cockpit view.
+// At the helm (a level's `helm`, or index.html#ship) you take your runner out from the station's dock.
+// How it flies (ideas and numbers from drift-fp's flight, drift-fp/reference/flight/):
+// - Thrust pulls your speed toward full along the nose; let go and you coast, but the momentum swings round with the
+//   nose, so turns never skid. Brake (and slowly reverse) by pulling back. Side thrusters slide you sideways.
+// - Turning eases in and out (keys and sticks set a wanted rate, the real rate follows it), and the sticks follow a
+//   curve: fine near the middle, fast at the edge. The mouse turns you directly.
+// - A dodge: a hard kick sideways and half a second where nothing hits you (rounds, not seekers), then a cooldown.
+// - Locks, both ways, are the fight. You target the cutter nearest your nose; hold LT with it in your cone and a ring
+//   closes. Half a lock lets the guns swing a few degrees onto its lead pip, a full one about 23 degrees and lets a
+//   seeker go. The cutter fights your lock: it breaks across your nose, goes cold, dodges and throws chaff. Cutters
+//   lock you the same way: red arcs round the middle of the screen show each one and grow as its lock does. Unlocked,
+//   their bolts go wide; locked, they come in tight, and the leader fires seekers. Turn out of their nose, dodge
+//   (knocks their locks back), throw chaff (wipes them) or coast cold (engines quiet: locks build at half speed).
+// - Cutters' bolts are slow and bright, so you can see them coming and dodge.
+// Pad: RS turn · LS up thrust, down brake/reverse, sideways slide · RT guns · LT hold to lock · Y seeker · X dodge
+// (toward where LS points) · A boost (hold) · LB chaff · RB next target · d-pad left/right roll · d-pad up view ·
+// B use (dock, board, stand up). Keys: mouse turn · W/S thrust and brake · A/D slide (double-tap: dodge) · Q/E roll ·
+// Shift boost · click guns · right mouse lock · F seeker · C chaff · Tab target · V view · E use.
+// Fights are data (content/space/, addShipFight). Hits leave breaches (SHIP_ST.spots, saved) until they're fixed (17d).
 const SHIP = {
   max: 400, // your runner's hull
-  cruise: 34, // cells a second at full throttle
-  boost: 62,
-  accel: 22, // how fast the assist matches speed to the throttle
-  turn: [1.9, 1.6, 2.4], // yaw, pitch, roll: radians a second at full stick
+  cruise: 34, // cells a second at full thrust
+  boost: 53,
+  reverse: 12,
+  slide: 15, // side thrusters
+  pull: [0.9, 1.6, 0.8], // how fast speed is pulled to what you want: thrust (and coasting), braking, reverse
+  coast: 0.99, // coasting keeps this share of your forward speed, along the nose
+  turn: [1.7, 1.5, 1.6], // yaw, pitch, roll: radians a second at full stick
+  ease: 7, // how fast the turn rate follows the stick
+  mouse: 0.0022, // radians a pixel
+  dodge: [26, 0.55, 1.4], // the kick sideways, seconds nothing hits you, cooldown
   slug: 170, // cannon rounds: cells a second
   slugLife: 1.6,
   fireCd: 0.085,
   slugDmg: 7,
   spread: 0.006,
-  gimbal: 0.06, // the cannon's mount swings this far (radians) off the nose to follow the lead pip
-  hitDmg: 3, // a cutter's round on your hull
-  lockCone: 0.2, // radians off your nose a target must stay in while you lock
-  lockT: 1.4, // seconds of holding it there
-  lockRange: 260,
+  gimbal: 0.4, // with a full lock, the cannon's mount swings this far (radians) off the nose onto the lead pip
+  gimbalPart: 0.06, // half a lock and up: only this far. No lock: the guns fire straight down the nose
+  autoCone: 0.45, // a cutter this close to your nose becomes the target by itself
+  bolt: 80, // cutters' bolts: slow enough to see and dodge
+  boltLife: 2.5,
+  hitDmg: 12, // a cutter's bolt on your hull
+  lockCone: 0.3, // radians off your nose a target must stay in while you lock it
+  lockT: 1.8, // seconds of holding it there (longer on a ship running cold, shorter from behind it)
+  lockRange: 220,
+  lockLoss: 1.1, // how fast a lock slips once the target is out of the cone (a second's worth a second)
+  enemyCone: 0.38, // a cutter locks you while you're this close to its nose
+  enemyLockT: 2.2,
+  enemyRange: 190,
+  dodgeBreak: 0.45, // a dodge knocks this much off every lock on you
+  coldMul: 0.5, // locks build this much slower on a ship coasting with its engines quiet
   seekers: 6,
   seekDmg: 70,
   seekSpeed: 78,
   seekTurn: 2.3,
-  chaff: 4,
+  chaff: 6,
   dock: [62, 16, 0.8], // just off the docking collar
   dockR: 30,
   r: 2.6, // a rough sphere round the runner, before the boxes are tried
@@ -206,16 +227,38 @@ function shipFightArrive() {
 }
 
 // ---- one frame of flight ----
-// the pad at the helm: kept for updFlight, buttons acted on here
+// the pad at the helm: sticks kept for updFlight, buttons acted on here
 function shipPad(mx, my, lx, ly) {
   PAD.ship = { mx, my, lx, ly };
   if (pressed(1) && promptCB) promptCB();
-  if (pressed(0)) nextTarget();
-  if (pressed(4)) fireSeeker();
-  if (pressed(3)) dropChaff(SH, true);
-  if (pressed(14)) SH.view = SH.view === "chase" ? "cockpit" : "chase";
+  if (pressed(5)) nextTarget();
+  if (pressed(3)) fireSeeker();
+  if (pressed(4)) dropChaff(SH, true);
+  if (pressed(2)) dodgeShip(mx < -0.3 ? -1 : 1);
+  if (pressed(12)) toggleShipView();
   rDown = PAD.lt > 0.35;
   padKey("KeyJ", PAD.rt > 0.45);
+}
+// chase view or cockpit
+function toggleShipView() {
+  SH.view = SH.view === "chase" ? "cockpit" : "chase";
+  SF.cam = null;
+}
+// the stick curve: fine near the middle, fast at the edge
+const stickCurve = v => Math.sign(v) * v * v * 0.65 + v * 0.35;
+// a dodge: a hard kick sideways (side -1 left, 1 right) and a moment where nothing hits you
+function dodgeShip(side) {
+  if (MODE !== "ship" || (SH.evCd || 0) > 0 || SF.dead > 0) return;
+  SH.evCd = SHIP.dodge[2];
+  SH.evT = SHIP.dodge[1];
+  const r = SH.B.r;
+  SH.vx += r[0] * side * SHIP.dodge[0];
+  SH.vy += r[1] * side * SHIP.dodge[0];
+  SH.vz += r[2] * side * SHIP.dodge[0];
+  sparkAt(SH.x - r[0] * side * 2, SH.y - r[1] * side * 2, SH.z - r[2] * side * 2, 14, 29, 6, 0.3, [SH.vx, SH.vy, SH.vz]);
+  sfx("dash");
+  rumble(200, 0.6, 0.5);
+  breakLocksOnYou(SHIP.dodgeBreak);
 }
 const KEYS_ONCE = {};
 // a key pressed this frame (not held from the last)
@@ -224,38 +267,67 @@ function keyOnce(k) {
   KEYS_ONCE[k] = !!keys[k];
   return keys[k] && !was;
 }
-// steer, throttle, the assist, guns, lock, seekers; the cutters; rounds; the dock
+// a double tap of A or D: a dodge that way
+const SHIP_TAPS = {};
+function tapDodge(code, side) {
+  if (!keyOnce(code)) return;
+  if (TIME - (SHIP_TAPS[code] || -9) < 0.26) dodgeShip(side);
+  SHIP_TAPS[code] = TIME;
+}
+// steer, thrust and coast, guns, lock, seekers; the cutters; rounds; the dock
 function updFlight(dt) {
   if (SF.dead > 0) return flightDeadTick(dt);
   const pd = PAD.ship || { mx: 0, my: 0, lx: 0, ly: 0 },
     B = SH.B;
   if (keyOnce("Tab")) nextTarget();
-  if (keyOnce("KeyQ")) fireSeeker();
+  if (keyOnce("KeyF")) fireSeeker();
   if (keyOnce("KeyC")) dropChaff(SH, true);
-  if (keyOnce("KeyV")) SH.view = SH.view === "chase" ? "cockpit" : "chase";
-  // turning: mouse or right stick for the nose, A/D or the left stick sideways to roll
-  const yaw = clamp(mdx * 0.004 + pd.lx, -1, 1) * SHIP.turn[0] * dt,
-    pitch = clamp(-mdy * 0.004 - pd.ly, -1, 1) * SHIP.turn[1] * dt,
-    roll = ((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pd.mx) * SHIP.turn[2] * dt;
+  if (keyOnce("KeyV")) toggleShipView();
+  tapDodge("KeyA", -1);
+  tapDodge("KeyD", 1);
+  // turning: sticks and arrow keys set a wanted rate and the real one eases to it; the mouse turns you directly
+  const ek = Math.min(1, dt * SHIP.ease),
+    wy = stickCurve(pd.lx) + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 0.8,
+    wp = -stickCurve(pd.ly) + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8,
+    wr = (keys.KeyE && !promptCB ? 1 : 0) - (keys.KeyQ ? 1 : 0) + (PAD.b[15] ? 1 : 0) - (PAD.b[14] ? 1 : 0);
+  SH.wy = (SH.wy || 0) + (clamp(wy, -1, 1) * SHIP.turn[0] - (SH.wy || 0)) * ek;
+  SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] - (SH.wp || 0)) * ek;
+  SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] - (SH.wr || 0)) * ek;
+  const yaw = SH.wy * dt + mdx * SHIP.mouse,
+    pitch = SH.wp * dt - mdy * SHIP.mouse;
+  SH.yr = clamp(yaw / Math.max(dt, 0.001), -3, 3); // how hard you're turning, for the bank
+  SH.bank = (SH.bank || 0) + (-SH.yr * 0.32 - (SH.bank || 0)) * Math.min(1, dt * 5);
   B.f = rot3(B.f, B.u, yaw);
   B.f = rot3(B.f, B.r, -pitch);
   B.u = rot3(B.u, B.r, -pitch);
-  B.u = rot3(B.u, B.f, -roll);
+  B.u = rot3(B.u, B.f, -SH.wr * dt);
   squareUp(B);
-  // throttle: W/S or the left stick up and down; boost with Shift / Space or RB; X brakes
-  SH.thr = clamp(SH.thr + ((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - pd.my) * dt * 0.8, 0, 1);
-  const brake = keys.KeyX || PAD.b[2],
-    boost = (keys.ShiftLeft || keys.Space || PAD.b[5]) && !brake,
+  // thrust: W or the left stick up pulls you to full speed; S or down brakes to a stop (pressed again: backs off slowly); nothing held and
+  // you coast, your momentum swinging round with the nose. A/D or the stick sideways slide you
+  let thr = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+  if (Math.abs(pd.my) > 0.12) thr = clamp(-pd.my, -1, 1);
+  // a brake started while moving forward holds you at a stop; let go and press again to back off
+  if (thr >= 0) SH.braking = false;
+  else if (SH.thr >= 0) SH.braking = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2] > 2;
+  const boost = (keys.ShiftLeft || PAD.b[0]) && thr >= 0,
     hurt = shipHull() / SHIP.max,
     top = (boost ? SHIP.boost : SHIP.cruise) * (hurt < 0.5 ? 0.55 + hurt * 0.9 : 1),
-    want = brake ? 0 : SH.thr * top + (boost ? top * (1 - SH.thr) : 0),
-    k = Math.min(1, (SHIP.accel / Math.max(10, want)) * dt * (brake ? 2 : 1));
-  SH.vx += (B.f[0] * want - SH.vx) * k;
-  SH.vy += (B.f[1] * want - SH.vy) * k;
-  SH.vz += (B.f[2] * want - SH.vz) * k;
+    fwd = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2],
+    want = boost ? top : thr > 0 ? top * thr : thr < 0 ? (SH.braking ? 0 : -SHIP.reverse * -thr) : fwd * SHIP.coast,
+    side = clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (Math.abs(pd.mx) > 0.2 ? pd.mx : 0), -1, 1) * SHIP.slide,
+    k = Math.min(1, dt * (thr < 0 ? (fwd > 5 ? SHIP.pull[1] : SHIP.pull[2]) : SHIP.pull[0]) * (boost ? 1.4 : 1));
+  SH.thr = thr;
+  SH.boost = boost;
+  SH.cold = thr <= 0 && !boost; // coasting with the engines quiet: locks on you build slower
+  SH.vx += (B.f[0] * want + B.r[0] * side - SH.vx) * k;
+  SH.vy += (B.f[1] * want + B.r[1] * side - SH.vy) * k;
+  SH.vz += (B.f[2] * want + B.r[2] * side - SH.vz) * k;
   SH.x += SH.vx * dt;
   SH.y += SH.vy * dt;
   SH.z += SH.vz * dt;
+  SH.evCd = Math.max(0, (SH.evCd || 0) - dt);
+  SH.evT = Math.max(0, (SH.evT || 0) - dt);
+  if (thr > 0 || boost) engineTrail();
   shipBumpStation();
   if (boost && Math.random() < dt * 10) sfx("thrust", 0.25);
   // fights, guns, lock
@@ -292,8 +364,21 @@ function updFlight(dt) {
     fight = SF.foes.some(e => !e.dead);
   if (boardPrompt(sp, padOn() ? "B" : "E")); // a crippled ship close by (17e)
   else if (dd < SHIP.dockR && sp < 14 && !fight) setPrompt("Dock", endFlight, padOn() ? "B" : "E");
+  else if (standPrompt(sp, padOn() ? "B" : "E")); // slow, out in the open: walk your deck (17f)
   else setPrompt(null);
   flightHud(sp, dd);
+}
+// a puff from the runner's engines while you thrust
+function engineTrail() {
+  if (Math.random() > (SH.boost ? 0.9 : 0.5)) return;
+  for (const e of SHIPS.runner.eng) {
+    const p = toWorld([SH.x, SH.y, SH.z], SH.B, [e[0] - 0.3, e[1], e[2]]);
+    sparkAt(p[0], p[1], p[2], 1, SH.boost ? 29 : 27, 3, 0.35, [
+      SH.vx - SH.B.f[0] * 14,
+      SH.vy - SH.B.f[1] * 14,
+      SH.vz - SH.B.f[2] * 14,
+    ]);
+  }
 }
 // a station plate in the way: pushed back out, and it scrapes the hull
 function shipBumpStation() {
@@ -351,11 +436,11 @@ function shipGuns(dt, hurt) {
 // the gimballed mount: with the target's lead pip close to your nose, the guns swing onto it
 function gimbalAim(m) {
   const e = SH.tgt;
-  if (!e || e.dead) return null;
+  if (!e || e.dead || SH.lock < 0.5) return null;
   const d = Math.hypot(e.x - m[0], e.y - m[1], e.z - m[2]),
     t = d / SHIP.slug,
     a = norm3([e.x + (e.vx - SH.vx) * t - m[0], e.y + (e.vy - SH.vy) * t - m[1], e.z + (e.vz - SH.vz) * t - m[2]]);
-  return dot3(a, SH.B.f) > Math.cos(SHIP.gimbal) ? a : null;
+  return dot3(a, SH.B.f) > Math.cos(SH.lock >= 1 ? SHIP.gimbal : SHIP.gimbalPart) ? a : null;
 }
 // your round's step: into a cutter's boxes
 function slugHitsCutter(s, d, step) {
@@ -408,20 +493,80 @@ function nextTarget() {
   SH.tgt = live[(i + 1) % live.length];
   SH.lock = 0;
 }
-// locking: hold LT (right mouse) with the target near your nose and in range; it slips if the target leaves the cone
+// how far off a ship's nose (basis B, at p) a point q is, and how far away
+function offNose(p, B, q) {
+  const to = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
+    d = Math.hypot(...to) || 1;
+  return { off: Math.acos(clamp(dot3(B.f, [to[0] / d, to[1] / d, to[2] / d]), -1, 1)), d };
+}
+// how fast a lock builds on a ship: slower while it coasts with its engines quiet, faster from behind it
+function lockRate(target, tB, from) {
+  const cold = target.cold ? SHIP.coldMul : 1,
+    behind = dot3(tB.f, norm3([target.x - from[0], target.y - from[1], target.z - from[2]])) > 0.5 ? 1.3 : 1;
+  return cold * behind;
+}
+// your lock: the target is the cutter nearest your nose (it changes by itself once yours drifts far off, or RB / Tab
+// picks one). Hold LT (right mouse) with it in the cone and in sight: the ring closes. Half a lock lets the guns
+// swing a little onto the lead pip, a full lock swings them far and lets a seeker go. It slips fast once the target
+// leaves the cone, and the cutter fights it (cutterTick): it turns out of your nose, dodges and throws chaff
 function lockTick(dt) {
+  autoTarget(dt);
   const t = SH.tgt;
   if (!t || t.dead) return void (SH.lock = 0);
-  const to = [t.x - SH.x, t.y - SH.y, t.z - SH.z],
-    d = Math.hypot(...to),
-    off = Math.acos(clamp(dot3(SH.B.f, [to[0] / d, to[1] / d, to[2] / d]), -1, 1)),
-    inCone = off < SHIP.lockCone && d < SHIP.lockRange,
+  const me = [SH.x, SH.y, SH.z],
+    { off, d } = offNose(me, SH.B, [t.x, t.y, t.z]),
+    inCone = off < SHIP.lockCone && d < SHIP.lockRange && clearLine(me, [t.x, t.y, t.z]),
     was = SH.lock;
-  if (rDown && inCone) SH.lock = Math.min(1, SH.lock + dt / SHIP.lockT);
-  else SH.lock = Math.max(0, SH.lock - dt * (inCone ? 0.4 : 1.6));
-  if (SH.lock >= 1 && was < 1) sfx("blip", 0.8);
-  else if (rDown && inCone && ((SH.lock * 6) | 0) !== ((was * 6) | 0)) sfx("blip", 0.25);
-  if (was >= 1 && SH.lock < 1) toast("Lock lost", 0.8);
+  if (rDown && inCone) SH.lock = Math.min(1, SH.lock + (dt / SHIP.lockT) * lockRate(t, t.B, me));
+  else SH.lock = Math.max(0, SH.lock - dt * (inCone ? 0.25 : SHIP.lockLoss));
+  if (SH.lock >= 1 && was < 1) {
+    sfx("blip", 0.9);
+    toast("LOCKED", 0.6);
+  } else if (rDown && inCone && ((SH.lock * 6) | 0) !== ((was * 6) | 0)) sfx("blip", 0.25);
+  if (was >= 0.6 && SH.lock < 0.6 && !inCone) toast("Lock slipping", 0.6);
+}
+// the target picks itself: if you have none, or yours has been far off your nose a while, the nearest to your nose
+function autoTarget(dt) {
+  const t = SH.tgt,
+    me = [SH.x, SH.y, SH.z];
+  const far = !t || t.dead || t.wait > 0 || offNose(me, SH.B, [t.x, t.y, t.z]).off > 0.8;
+  SH.farT = far ? (SH.farT || 0) + dt : 0;
+  if (t && !t.dead && SH.farT < 1.2) return;
+  let best = null,
+    bo = SHIP.autoCone;
+  for (const e of SF.foes) {
+    if (e.dead || e.wait > 0) continue;
+    const o = offNose(me, SH.B, [e.x, e.y, e.z]);
+    if (o.off < bo && o.d < SHIP.lockRange * 1.5) [best, bo] = [e, o.off];
+  }
+  if (best && best !== t) {
+    SH.tgt = best;
+    SH.lock = 0;
+  } else if (!t || t.dead) SH.tgt = SF.foes.find(e => !e.dead && e.wait <= 0) || null;
+}
+// a cutter's lock on you: builds while you're in its nose cone, in range and in sight (slower while you coast cold,
+// faster from behind you), slips once you get out. Your dodge knocks it back, your chaff wipes it
+function enemyLockTick(e, dt) {
+  const me = [SH.x, SH.y, SH.z],
+    { off, d } = offNose([e.x, e.y, e.z], e.B, me),
+    inCone = off < SHIP.enemyCone && d < SHIP.enemyRange && clearLine([e.x, e.y, e.z], me),
+    was = e.lockOn;
+  if (inCone)
+    e.lockOn = Math.min(1, e.lockOn + (dt / SHIP.enemyLockT) * lockRate(SH, SH.B, [e.x, e.y, e.z]) * (0.7 + e.skill * 0.5));
+  else e.lockOn = Math.max(0, e.lockOn - dt * 0.8);
+  if (e.lockOn >= 1 && was < 1) {
+    toast(
+      "<b>LOCKED BY A CUTTER</b><br><small>Turn out of its nose · " +
+        (padOn() ? "X dodge · LB chaff" : "double-tap A/D · C chaff") +
+        " · coast cold</small>",
+      1.6,
+    );
+    sfx("alert", 0.6);
+  }
+}
+// knock every lock on you back (a dodge) or wipe them (chaff)
+function breakLocksOnYou(by) {
+  for (const e of SF.foes) if (!e.dead) e.lockOn = Math.max(0, e.lockOn - by);
 }
 // LB / Q: a seeker at the locked target
 function fireSeeker() {
@@ -488,6 +633,7 @@ function dropChaff(ship, mine) {
     if (SHIP_ST.chaff <= 0) return void toast("No chaff left", 1);
     SHIP_ST.chaff--;
     sfx("clatter", 0.6);
+    breakLocksOnYou(1);
   } else ship.chaff--;
   for (let i = 0; i < 3; i++) {
     const c = {
@@ -505,38 +651,50 @@ function dropChaff(ship, mine) {
 }
 
 // ---- the cutters ----
-// fly at you leading your drift, guns on when the nose is on you; break off past you, swing round, come again. They
-// jink out of your rounds and out of your lock, drop chaff on your seekers, and the ones that carry seekers lock you
+// A fight is about locks, both ways. A cutter hunts: it turns to get you into its nose cone, and while you're there
+// its lock on you builds (enemyLockTick). Unlocked, its bolts go wide; locked, they come in tight and a cutter that
+// carries seekers lets one go. When your lock on it builds it tries to shake it: it breaks hard across your nose,
+// goes cold (engines quiet, coasting: locks build slower), dodges sideways when you're close to a full lock and
+// throws chaff once you have one. Past you it breaks off and comes round again. It also jinks out of rounds passing close
+const HUNT = { cruise: 26, run: 34, turn: 1.5, shake: [0.35, 0.7, 0.9] }; // shake: your lock at which it turns, dodges, throws chaff
 function cutterTick(e, dt) {
   const me = [SH.x, SH.y, SH.z],
     to = [me[0] - e.x, me[1] - e.y, me[2] - e.z],
     d = Math.hypot(...to),
-    tFly = d / SHIP.slug,
-    lead = norm3([
-      to[0] + SH.vx * tFly - e.vx * tFly * 0.5,
-      to[1] + SH.vy * tFly - e.vy * tFly * 0.5,
-      to[2] + SH.vz * tFly - e.vz * tFly * 0.5,
-    ]);
+    tFly = d / SHIP.bolt,
+    lead = norm3([to[0] + SH.vx * tFly * 0.8, to[1] + SH.vy * tFly * 0.8, to[2] + SH.vz * tFly * 0.8]),
+    yourLock = SH.tgt === e ? SH.lock : 0;
   e.flash -= dt;
   e.modeT -= dt;
   e.jinkCd -= dt;
-  if (e.mode === "attack" && d < 22)
+  e.coldT = (e.coldT || 0) - dt;
+  if (e.mode === "attack" && d < 18)
     [e.mode, e.modeT, e.away] = [
       "break",
-      1.8 + Math.random() * 0.8,
-      norm3([-to[0] + (Math.random() - 0.5) * d, -to[1] + (Math.random() - 0.5) * d, -to[2] + (Math.random() - 0.5) * d]),
+      1.6 + Math.random() * 0.8,
+      norm3(cross3(to, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]).map((v, k) => v - to[k] / d)),
     ];
-  else if (e.mode === "break" && (e.modeT <= 0 || d > 110)) e.mode = "attack";
-  else if (e.mode === "evade" && e.modeT <= 0) e.mode = "attack";
-  // your lock on it: it swerves hard out of your nose now and then
-  if (SH.tgt === e && SH.lock > 0.3 && e.mode === "attack" && Math.random() < dt * 1.6 * e.skill) {
-    e.mode = "evade";
-    e.modeT = 0.9;
-    e.away = norm3(cross3(to, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
+  else if ((e.mode === "break" || e.mode === "shake") && (e.modeT <= 0 || d > 120)) e.mode = "attack";
+  // shaking your lock: break across your nose (away from where you point), sometimes go cold
+  if (yourLock > HUNT.shake[0] && e.mode === "attack" && Math.random() < dt * 2.5 * e.skill) {
+    const across = norm3(cross3(SH.B.f, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
+    [e.mode, e.modeT, e.away] = ["shake", 1 + Math.random() * 0.8, across];
+    if (Math.random() < 0.5 * e.skill) e.coldT = 1.6;
   }
+  if (yourLock > HUNT.shake[1] && e.jinkCd <= 0 && Math.random() < dt * 4 * e.skill) {
+    jink(e, SH.B.f, 22);
+    if (SH.tgt === e) SH.lock = Math.max(0, SH.lock - SHIP.dodgeBreak);
+  }
+  if (yourLock >= HUNT.shake[2] && e.chaff > 0 && Math.random() < dt * 1.5 * e.skill) {
+    dropChaff(e, false);
+    if (SH.tgt === e) SH.lock = 0;
+    toast("It threw chaff. Lock broken.", 0.9);
+  }
+  e.cold = e.coldT > 0;
   const want = e.mode === "attack" ? lead : e.away,
-    off = turnToward(e.B, want, 1.4 * dt),
-    speed = e.mode === "attack" ? 40 : 48;
+    off = turnToward(e.B, want, HUNT.turn * dt),
+    fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2],
+    speed = e.cold ? fwd * 0.99 : e.mode === "attack" ? HUNT.cruise : HUNT.run;
   // a jink out of your rounds, when a string of them comes close
   if (e.jinkCd <= 0) {
     for (const s of SLUGS) {
@@ -550,14 +708,9 @@ function cutterTick(e, dt) {
         vv = vx * vx + vy * vy + vz * vz,
         t = (rx * vx + ry * vy + rz * vz) / vv;
       if (t < 0 || t > 0.45) continue;
-      const miss = Math.hypot(rx - vx * t, ry - vy * t, rz - vz * t);
-      if (miss < 5) {
-        e.jinkCd = 1.3 - e.skill * 0.5;
-        if (Math.random() < e.skill * 0.65) {
-          const side = norm3(cross3([vx, vy, vz], [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
-          e.jx = side.map(v => v * 20);
-          sparkAt(e.x, e.y, e.z, 4, 29, 4, 0.4, [e.vx, e.vy, e.vz]);
-        }
+      if (Math.hypot(rx - vx * t, ry - vy * t, rz - vz * t) < 5) {
+        if (Math.random() < e.skill * 0.5) jink(e, [vx, vy, vz], 18);
+        else e.jinkCd = 0.6;
         break;
       }
     }
@@ -576,23 +729,22 @@ function cutterTick(e, dt) {
     Math.random() < dt * 3 * e.skill
   )
     dropChaff(e, false);
-  // guns: bursts when the nose is on where you'll be
+  // its lock on you, and its guns: wide bolts now and then without a lock, tight ones in pairs with it
+  enemyLockTick(e, dt);
   e.cd -= dt;
-  if (e.mode === "attack" && off < 0.09 && d < 140 && e.cd <= 0) {
-    e.cd = e.burst > 0 ? 0.11 : 1.8 + Math.random() * 1.2;
-    e.burst = e.burst > 0 ? e.burst - 1 : 5;
+  if (off < SHIP.enemyCone && d < SHIP.enemyRange && e.cd <= 0 && !e.cold) {
+    const locked = e.lockOn >= 1;
+    e.cd = e.burst > 0 ? 0.15 : locked ? 0.9 + Math.random() * 0.5 : 1.6 + Math.random();
+    e.burst = e.burst > 0 ? e.burst - 1 : locked ? 1 : 0;
     cutterShot(e, d);
   }
-  // seekers: a cutter that carries them locks you while its nose is near you, and you hear it
-  if (e.seekers > 0) {
-    e.lockOn = off < 0.35 && d < 200 ? e.lockOn + dt / 2.2 : Math.max(0, e.lockOn - dt);
-    if (e.lockOn >= 1) {
-      e.lockOn = -2.5; // a pause before the next
-      e.seekers--;
-      SF.seekers.push(newSeeker([e.x, e.y, e.z], e, SH, false));
-      toast("<b>SEEKER INBOUND</b><br><small>" + (padOn() ? "Y" : "C") + " drops chaff · turn hard</small>", 1.6);
-      sfx("alert", 0.8);
-    }
+  if (e.seekers > 0 && e.lockOn >= 1 && (e.seekT || 0) < TIME) {
+    e.seekT = TIME + 7;
+    e.seekers--;
+    e.lockOn = 0.4;
+    SF.seekers.push(newSeeker([e.x, e.y, e.z], e, SH, false));
+    toast("<b>SEEKER INBOUND</b><br><small>" + (padOn() ? "LB" : "C") + " drops chaff · turn hard</small>", 1.6);
+    sfx("alert", 0.8);
   }
   // smoke from a hurt hull, fire from a dying one
   e.smokeT -= dt;
@@ -610,36 +762,44 @@ function cutterTick(e, dt) {
     });
   }
 }
-// a cutter's round: from its nose, at where you'll be, with an error that shrinks with its skill
+// a hard kick sideways across a line (d), with a puff from its thrusters
+function jink(e, d, k) {
+  const side = norm3(cross3(d, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
+  e.jx = side.map(v => v * k);
+  e.jinkCd = 1.3 - e.skill * 0.5;
+  sparkAt(e.x, e.y, e.z, 4, 29, 4, 0.4, [e.vx, e.vy, e.vz]);
+}
+// a cutter's bolt: slow and bright, from its nose at where you'll be; tight with a lock on you, wide without
 function cutterShot(e, d) {
   const m = toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
-    t = d / SHIP.slug,
-    turning = Math.hypot(SH.vx, SH.vy, SH.vz) > SHIP.cruise * 1.1 ? 1.6 : 1, // boosting throws their aim off
-    miss = 0.13 * (1.3 - e.skill) * turning,
+    t = d / SHIP.bolt,
+    miss = (0.02 + (1 - e.lockOn) * 0.16) * (1.2 - e.skill * 0.4),
     aim = norm3([
-      SH.x + SH.vx * t - m[0] + (Math.random() - 0.5) * d * miss,
-      SH.y + SH.vy * t - m[1] + (Math.random() - 0.5) * d * miss,
-      SH.z + SH.vz * t - m[2] + (Math.random() - 0.5) * d * miss,
+      SH.x + SH.vx * t * 0.8 - m[0] + (Math.random() - 0.5) * d * miss,
+      SH.y + SH.vy * t * 0.8 - m[1] + (Math.random() - 0.5) * d * miss,
+      SH.z + SH.vz * t * 0.8 - m[2] + (Math.random() - 0.5) * d * miss,
     ]);
   SLUGS.push({
     x: m[0],
     y: m[1],
     z: m[2],
-    vx: aim[0] * SHIP.slug,
-    vy: aim[1] * SHIP.slug,
-    vz: aim[2] * SHIP.slug,
-    life: SHIP.slugLife,
+    vx: e.vx + aim[0] * SHIP.bolt,
+    vy: e.vy + aim[1] * SHIP.bolt,
+    vz: e.vz + aim[2] * SHIP.bolt,
+    life: SHIP.boltLife,
     c: 18,
-    len: 3,
+    len: 1.6,
+    big: true,
     hit: slugHitsYou,
   });
-  if (d < 80) sfx("egun", 0.15);
+  e.flash = Math.max(e.flash, 0.04);
+  if (d < 90) sfx("egun", 0.2);
 }
 // a cutter's round's step: into your runner's boxes. A near miss cracks past
 function slugHitsYou(s, d, step) {
   const dd = Math.hypot(SH.x - s.x, SH.y - s.y, SH.z - s.z);
   if (dd > step + 5) return false;
-  const h = modelRay(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B, [s.x, s.y, s.z], d, step, 0.2);
+  const h = SH.evT > 0 ? null : modelRay(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B, [s.x, s.y, s.z], d, step, 0.2);
   if (h) {
     shipHit(h.at, SHIP.hitDmg);
     return true;
@@ -705,19 +865,30 @@ function breachSmoke(dt) {
 // ---- drawing ----
 // the camera: chasing behind and above the runner (easing after its turns), or in its cockpit
 function flightCamera() {
-  const B = SH.B;
-  if (!SF.cam) SF.cam = { f: B.f.slice(), u: B.u.slice(), r: B.r.slice() };
-  const C = SF.cam,
-    k = Math.min(1, FDT * 7);
-  for (const a of ["f", "u"]) for (let i = 0; i < 3; i++) C[a][i] += (B[a][i] - C[a][i]) * k;
-  squareUp(C);
-  const sh = SH.shake > 0 ? SH.shake : 0;
+  const B = SH.B,
+    sh = SH.shake > 0 ? SH.shake : 0;
   SH.shake = Math.max(0, (SH.shake || 0) - FDT);
-  const p =
-    SH.view === "cockpit" ? toWorld([SH.x, SH.y, SH.z], B, [1.7, 0, 0.55]) : toWorld([SH.x, SH.y, SH.z], C, [-11, 0, 3.2]);
-  const f = SH.view === "cockpit" ? B.f : norm3([C.f[0] - C.u[0] * 0.1, C.f[1] - C.u[1] * 0.1, C.f[2] - C.u[2] * 0.1]),
-    u0 = SH.view === "cockpit" ? B.u : C.u,
-    r = norm3(cross3(u0, f)),
+  if (!SF.cam)
+    SF.cam = { f: B.f.slice(), u: B.u.slice(), r: B.r.slice(), p: [SH.x - B.f[0] * 11, SH.y - B.f[1] * 11, SH.z - B.f[2] * 11] };
+  const C = SF.cam,
+    spd = Math.hypot(SH.vx, SH.vy, SH.vz);
+  // the chase view hangs back in the ship's frame: it swings round late (nose 4/s, up 3/s), drifts further back with
+  // speed and trails your velocity a little, so turns and thrust read on screen
+  for (let i = 0; i < 3; i++) {
+    C.f[i] += (B.f[i] - C.f[i]) * Math.min(1, FDT * 4);
+    C.u[i] += (B.u[i] - C.u[i]) * Math.min(1, FDT * 3);
+  }
+  squareUp(C);
+  const back = 14 + spd * 0.06,
+    goal = toWorld([SH.x - SH.vx * 0.012, SH.y - SH.vy * 0.012, SH.z - SH.vz * 0.012], C, [-back, 0, 4.2 - spd * 0.01]);
+  for (let i = 0; i < 3; i++) C.p[i] += (goal[i] - C.p[i]) * Math.min(1, FDT * 9);
+  let p, f, u0;
+  if (SH.view === "cockpit") [p, f, u0] = [toWorld([SH.x, SH.y, SH.z], B, [1.7, 0, 0.55]), B.f, B.u];
+  else {
+    const look = toWorld([SH.x, SH.y, SH.z], B, [24, 0, 3]);
+    [p, f, u0] = [C.p, norm3([look[0] - C.p[0], look[1] - C.p[1], look[2] - C.p[2]]), C.u];
+  }
+  const r = norm3(cross3(u0, f)),
     u = cross3(f, r);
   Object.assign(EC, {
     x: p[0] + (Math.random() - 0.5) * sh * 0.4,
@@ -728,6 +899,12 @@ function flightCamera() {
     u,
     fv: H * 1.05 * (SH.view === "cockpit" ? 1 : 0.95),
   });
+}
+// your runner as drawn: banked into the turn
+function bankedBasis() {
+  const B = SH.B,
+    a = SH.bank || 0;
+  return { f: B.f, u: rot3(B.u, B.f, a), r: rot3(B.r, B.f, a) };
 }
 // a frame in flight: sky, the station, your runner (chase view), the cutters, rounds, seekers, blasts, then the
 // targeting marks over it
@@ -744,8 +921,9 @@ function renderFlight() {
     }
   };
   if (SH.view === "chase" && !(SF.dead > 0)) {
-    drawModel(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B);
-    engine(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B, 0.6 + SH.thr);
+    const BB = bankedBasis();
+    drawModel(SHIPS.runner, [SH.x, SH.y, SH.z], BB);
+    engine(SHIPS.runner, [SH.x, SH.y, SH.z], BB, SH.boost ? 1.6 : SH.thr > 0 ? 0.6 + SH.thr * 0.6 : 0.35);
   }
   for (const e of SF.foes) {
     if ((e.dead && !e.hulk) || e.wait > 0) continue;
@@ -784,6 +962,7 @@ function renderFlight() {
   }
   if (SH.view === "cockpit") cockpitFrame();
   flightMarks();
+  lockArcs();
 }
 // the cockpit's frame round the view: struts and a dash, lit faintly
 function cockpitFrame() {
@@ -838,7 +1017,8 @@ function flightMarks() {
         px(q[0] + a * (s - k), q[1] + b * s, col);
         px(q[0] + a * s, q[1] + b * (s - k), col);
       }
-    if (e.lockOn > 0.2) for (let k = -2; k <= 2; k++) px(q[0] + k, q[1] - s - 3 * RS, red);
+    if (e.lockOn > 0.1)
+      for (let k = -2; k <= 2; k++) px(q[0] + k * RS, q[1] - s - 3 * RS, e.lockOn >= 1 || k < -2 + e.lockOn * 5 ? red : c);
     if (!tgt) continue;
     // its hull, a bar under the box
     const w = s * 2,
@@ -864,6 +1044,23 @@ function flightMarks() {
       }
   }
 }
+// the lock warning: a red arc round the middle of the screen on the side each cutter locking you is, longer as its
+// lock grows, bright at a full one. Turn so the arcs shrink
+function lockArcs() {
+  const R = H * 0.34;
+  for (const e of SF.foes) {
+    if (e.dead || e.wait > 0 || e.lockOn < 0.05) continue;
+    const to = [e.x - EC.x, e.y - EC.y, e.z - EC.z],
+      a = Math.atan2(-dot3(to, EC.u), dot3(to, EC.r)),
+      span = 0.15 + e.lockOn * 0.55,
+      col = shade(18, e.lockOn >= 1 ? 0 : 0.5, 0, 0),
+      n = Math.ceil(span * R * 2);
+    for (let i = 0; i <= n; i++) {
+      const b = a - span / 2 + (span * i) / n;
+      for (let w = 0; w < 2 * RS; w++) px(W / 2 + Math.cos(b) * (R + w), H / 2 + Math.sin(b) * (R + w), col);
+    }
+  }
+}
 // a target off screen: an arrow at the edge of the view pointing round to it
 function edgeArrow(e, col) {
   const to = [e.x - EC.x, e.y - EC.y, e.z - EC.z],
@@ -878,17 +1075,27 @@ function edgeArrow(e, col) {
 }
 // the helm's readout: hull, speed and throttle, seekers and chaff, lock warnings
 function flightHud(sp, dd) {
-  const warn = SF.foes.some(e => !e.dead && e.lockOn > 0.2) || SF.seekers.some(s => !s.mine && s.tgt === SH);
-  if (warn && Math.sin(TIME * 14) > 0 && Math.sin((TIME - FDT) * 14) <= 0) sfx("blip", 0.5);
+  const live = SF.foes.filter(e => !e.dead && e.wait <= 0),
+    top = live.reduce((m, e) => Math.max(m, e.lockOn), 0),
+    by = live.filter(e => e.lockOn >= 1).length,
+    seek = SF.seekers.some(s => !s.mine && s.tgt === SH),
+    warn = top > 0.2 || seek;
+  // the warning tone quickens as the strongest lock on you grows, and holds steady at a full one
+  SH.beepT = (SH.beepT || 0) - FDT;
+  if (warn && SH.beepT <= 0) {
+    SH.beepT = seek || top >= 1 ? 0.12 : 0.7 - top * 0.5;
+    sfx("blip", 0.35 + top * 0.3);
+  }
+  const lockTxt = seek ? " · <b>SEEKER</b>" : by ? ` · <b>LOCKED BY ${by}</b>` : top > 0.2 ? " · <b>LOCK WARNING</b>" : "";
   put(
     "hud",
     hpBar(shipHull(), SHIP.max, shipHull() < SHIP.max * 0.3, "HULL", "arm") +
-      `<br><small>BREACHES ${SHIP_ST.spots.length} · SEEKERS ${SHIP_ST.seekers} · CHAFF ${SHIP_ST.chaff}${SH.jam > 0 ? " · <b>JAMMED</b>" : ""}${warn ? " · <b>LOCK WARNING</b>" : ""}</small>`,
+      `<br><small>BREACHES ${SHIP_ST.spots.length} · SEEKERS ${SHIP_ST.seekers} · CHAFF ${SHIP_ST.chaff}${SH.jam > 0 ? " · <b>JAMMED</b>" : ""}${lockTxt}</small>`,
     1,
   );
   put(
     "ammo",
-    `<span>${sp.toFixed(0)}</span><small> m/s · THR ${Math.round(SH.thr * 100)}%<br>${SH.tgt && !SH.tgt.dead ? "TARGET " + Math.hypot(SH.tgt.x - SH.x, SH.tgt.y - SH.y, SH.tgt.z - SH.z).toFixed(0) + " m" + (SH.lock >= 1 ? " · LOCKED" : "") : "DOCK " + dd.toFixed(0) + " m"}</small>`,
+    `<span>${sp.toFixed(0)}</span><small> m/s · ${SH.boost ? "BOOST" : SH.thr > 0 ? "THRUST" : SH.thr < 0 ? "BRAKE" : "COLD"}<br>${SH.tgt && !SH.tgt.dead ? "TARGET " + Math.hypot(SH.tgt.x - SH.x, SH.tgt.y - SH.y, SH.tgt.z - SH.z).toFixed(0) + " m" + (SH.lock >= 1 ? " · LOCKED" : "") : "DOCK " + dd.toFixed(0) + " m"}</small>`,
     1,
   );
 }

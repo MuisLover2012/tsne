@@ -26,6 +26,9 @@ Each layer only uses the ones below it.
   camera (`18q-killcam`).
 - [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies
   press together without passing through.
+- [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
+  built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
+  crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.

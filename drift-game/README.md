@@ -187,28 +187,40 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
 ## Flying and ship fights (17c-flight, 17d-repair, data in `content/space/`)
 - **The helm** is the console by the airlock in the west room (E, or A on a pad): your runner leaves the dock. Open
   `index.html#ship` to start out there.
-- **Flying** has an assist: the throttle sets a speed and the runner eases to it along its nose, so it slides a little
-  through turns. Pad: right stick turns the nose, left stick up/down throttle, left stick sideways rolls, RB boost,
-  X brake. Keys: mouse turns, W/S throttle, A/D roll, Shift or Space boost, X brake. V (d-pad left) switches between
-  the chase view and the cockpit.
+- **Flying** (numbers from drift-fp's flight): thrust pulls you to full speed along the nose; let go and you coast,
+  your momentum swinging round with the nose so turns never skid. Brake holds you at a stop; press again to back off
+  slowly. Turning eases in and out, and the sticks follow a curve (fine near the middle, fast at the edge). The chase
+  view hangs back and swings round late, and the runner banks into turns. Pad: right stick turns, left stick
+  up/down thrust and brake, sideways slides, A boost, X dodge (a hard kick sideways and half a second nothing hits
+  you), d-pad left/right roll, d-pad up chase or cockpit view. Keys: mouse turns, W/S, A/D slide (double-tap: dodge),
+  Q/E roll, Shift boost, V view.
+- **Locks are the fight, both ways.** RB (Tab) picks a target; it also picks itself, the cutter nearest your nose.
+  Hold LT (right mouse) with it in your cone (about 17°, under 220 m, in sight) and a ring closes over 1.8 s; red
+  means locked. Faster from behind it, half as fast if it's coasting cold. Without a lock your guns fire straight down
+  your nose; at half a lock they swing about 3° onto the lead pip, at a full lock about 23°, and Y (F) fires a seeker
+  (6 a fit-out, 70 damage). The cutter fights your lock: past a third it breaks hard across your nose and may go cold,
+  near a full lock it dodges sideways (knocks your lock back), and once you have it, it throws chaff (wipes it).
+- **They lock you the same way.** A cutter with you in its nose cone builds a lock (2.2 s, half speed while you coast
+  cold). Red arcs round the middle of the screen point at each cutter locking you and grow with its lock; a beep
+  quickens with the strongest one; LOCKED BY N on the HUD. Unlocked, a cutter's bolts go wide and rare; locked, they
+  come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
+  (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
+  thrust and coast cold.
 - **Guns** (RT / click): a kinetic cannon, no lasers. Rounds take time to get there, so the target shows a lead pip
-  (a small circle): put your nose on it. The guns sit on a gimbal and swing onto the pip when it's within about 3°
-  of your nose. A (Tab) picks the next target.
-- **Lock and seekers**: hold LT (right mouse) with the target near your nose and a ring closes on it; red means
-  locked. LB (Q) then fires a seeker (6 a fit-out) that steers itself in for 70. Hold the lock too long and the
-  cutter swerves out of your nose to break it, and it throws out chaff when a seeker comes close: the seeker may chase
-  the scrap instead.
+  (a small circle). Cutters jink out of long strings of rounds passing close.
 - **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, a leader joins 35 s later. They
-  run at you leading your drift, fire bursts when their nose is on you, break off past you and come round again. When
-  your rounds pass close they jink sideways, so long strings of fire beat single shots. The leader carries seekers:
-  a LOCK WARNING and a beeping tell you it's locking you, then SEEKER INBOUND: Y (C) drops chaff, and hard turns help.
-  Boosting throws their aim off.
+  hunt for your tail, break off past you and come round again. Their bolts are slow and bright, so you can see them
+  and dodge.
 - **Ships take many hits**: a cutter has 200 hull (the leader 300), about 30 rounds from your cannon. Your runner has
   400, and a cutter's round takes 3. A hurt cutter smokes, then burns.
 - **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
   what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
   it in at a third of its hull, breaches and all.
+- **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
+  6 m/s, B (E) stands you up. The autopilot holds the runner where it is and you walk its deck: the lock at the stern,
+  the engine bay, a cabin with the bunk (sleep: full health) and lockers (rounds back to 90, stims to 3), and the
+  cockpit. The helm puts you back in the seat where you left off.
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
   shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
@@ -576,6 +588,7 @@ you, more so if they were close.
 | 17c-flight | flying your runner and ship fights: the helm (`startFlight`, `endFlight`), flight with an assist (`updFlight`), guns with a gimballed mount (`shipGuns`, `gimbalAim`), lock and seekers (`lockTick`, `fireSeeker`, `seekerTick`), chaff, the cutters' AI (`cutterTick`), hits and breaches on your runner (`shipHit`, `SHIP_ST`), the view and targeting marks (`renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
 | 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
+| 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |

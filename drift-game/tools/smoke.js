@@ -2122,6 +2122,101 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(brd).every(Boolean),
     brd,
   );
+  // locks both ways: a cutter with you in its nose builds a lock and fires tight; your dodge knocks it back and your
+  // chaff wipes it; holding LT on a cutter in your cone builds yours; and the cutter fights it (turns, dodges, chaff)
+  const lks = await ev(() => {
+    const step = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    SHIP_ST.chaff = 6;
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    step(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
+    const e = SF.foes[0];
+    SF.foes.forEach(f => f !== e && (f.wait = 99));
+    // it sits 60 m ahead of you, nose on you
+    const put = () => {
+      Object.assign(e, { x: SH.x + SH.B.f[0] * 60, y: SH.y + SH.B.f[1] * 60, z: SH.z + SH.B.f[2] * 60, vx: 0, vy: 0, vz: 0 });
+      e.B = squareUp({ f: SH.B.f.map(v => -v), u: [0, 0, 1], r: [0, 0, 0] });
+    };
+    let peak = 0;
+    keys.KeyW = true; // engines lit: a cold runner is slower to lock
+    for (let i = 0; i < 180; i++) step(1 / 60, () => (put(), (peak = Math.max(peak, e.lockOn))));
+    keys.KeyW = false;
+    const enemyLocks = peak >= 1;
+    e.lockOn = 1;
+    SH.evCd = 0;
+    dodgeShip(1);
+    const dodged = e.lockOn <= 1 - SHIP.dodgeBreak + 0.01 && SH.evT > 0;
+    e.lockOn = 1;
+    dropChaff(SH, true);
+    const chaffed = e.lockOn === 0;
+    // your lock: build it on a cutter that holds still (skill 0: it doesn't fight it)
+    e.skill = 0;
+    SH.tgt = e;
+    SH.lock = 0;
+    rDown = true;
+    step(SHIP.lockT * 1.6, () => (put(), (SH.vx = SH.vy = SH.vz = 0)));
+    const youLock = SH.lock >= 1;
+    // a skilled one shakes it
+    e.skill = 1;
+    e.chaff = 3;
+    let shook = false;
+    step(4, () => {
+      SH.vx = SH.vy = SH.vz = 0;
+      if (e.mode === "shake" || e.chaff < 3) shook = true;
+    });
+    rDown = false;
+    endFlight();
+    return { enemyLocks, dodged, chaffed, youLock, shook };
+  });
+  check(
+    "locks: a cutter locks you, a dodge knocks it back, chaff wipes it, you lock it, it fights your lock",
+    Object.values(lks).every(Boolean),
+    lks,
+  );
+  // your runner's deck: out in the open, slow, no fight: stand up and walk it; bunk, lockers, back to the helm
+  const cab = await ev(() => {
+    const step = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    SF.done["cutter-raid"] = true;
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    step(3, () => (keys.KeyW = true));
+    keys.KeyW = false;
+    step(5, () => (keys.KeyS = true));
+    keys.KeyS = false;
+    const at = [SH.x, SH.y, SH.z];
+    const offered = promptCB === standUp;
+    offered && promptCB();
+    const onDeck = MODE === "walk" && LEVEL.id === "runner";
+    S.hp = 20;
+    S.res = 0;
+    CUR.things.find(t => t.n === "Bunk").f();
+    CUR.things.find(t => t.n === "Lockers").f();
+    const kit = S.hp === S.maxHp && S.res === CABIN.res;
+    CUR.things.find(t => t.n === "Helm").f();
+    const back = MODE === "ship" && LEVEL.id === "training" && Math.hypot(SH.x - at[0], SH.y - at[1], SH.z - at[2]) < 1;
+    endFlight();
+    delete SF.done["cutter-raid"];
+    return { offered, onDeck, kit, back };
+  });
+  check(
+    "your runner: slow down, stand up, walk the deck, bunk and lockers, sit back down where you were",
+    Object.values(cab).every(Boolean),
+    cab,
+  );
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
