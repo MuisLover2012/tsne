@@ -156,8 +156,12 @@ function equipVariant(t, i) {
   snd("draw");
 }
 // a body wearing a set of gear (slot to id), as raw voxels for the turning render
-const personModel = worn => voxPerson({ ...LOOK, ...gearLook(worn), belt: 15, cy: {} }, "idle").raw;
-const SLOT_NAMES = { outfit: "Outfit", head: "Head", arms: "Arms", legs: "Legs", suit: "Space suit" };
+function personModel(worn, chest) {
+  const o = { ...LOOK, ...gearLook(worn), belt: 15, cy: {} };
+  if (chest !== undefined && o.plates) o.plates = { ...o.plates, chest };
+  return voxPerson(o, "idle").raw;
+}
+const SLOT_NAMES = { outfit: "Outfit", head: "Helmet", arms: "Arm armour", legs: "Leg armour", suit: "Space suit" };
 // the gear for one slot (18a): shown on your body, with the rest of what you wear (no suit over an outfit you look at)
 const gearItems = slot => () =>
   Object.entries(GEAR)
@@ -244,20 +248,53 @@ function gearStats(id) {
   const g = GEAR[id],
     d = gearDur(id),
     suit = g.slot === "suit";
+  if (!g.dur)
+    return [
+      ["Armour", "none: clothes don't protect", null],
+      ["Weight", g.wt + " kg", null],
+      ["Value", g.cr + " cr", null],
+    ];
   return [
-    ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 35],
+    !suit && ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 16],
     [suit ? "Integrity" : "Durability", Math.ceil(d) + " / " + g.dur, d / g.dur],
-    suit && ["Takes of each hit", Math.round(SUIT.share * 100) + "%", SUIT.share],
+    suit && ["Takes first of each hit", Math.round(SUIT.share * 100) + "%", SUIT.share],
     suit && ["Repairs with", "Suit sealant only", null],
     ["Weight", g.wt + " kg", null],
     ["Value", g.cr + " cr", null],
   ].filter(Boolean);
 }
+// chest armour: the body armour pieces (14-armor), drawn as chest plates on you
+const chestItems = () =>
+  ["wrap", "vest", "plate"].map(k => {
+    const a = ARMORS[k];
+    return {
+      id: k,
+      n: a.n,
+      q: a.ap + " armour",
+      d:
+        `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
+        (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ` Mother Quay's stall sells it for ${a.cr} cr.`),
+      mods: a.mods,
+      stats: [
+        ["Armour", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.ap, a.ap / 120],
+        ["Takes of each hit", Math.round(a.soak * 100) + "%", a.soak],
+        ["Charges back", a.rech + " a second", a.rech / 15],
+        ["Starts charging after", a.wait + " s", null],
+        ["Weight", ARMOR_WT[k] + " kg", null],
+        ["Value", a.cr + " cr", null],
+      ],
+      mkey: "chest:" + k + JSON.stringify(GEAR_ST.worn),
+      model: () => personModel({ ...GEAR_ST.worn, suit: null }, ARMOR_PLATE[k]),
+      worn: S.armor === k,
+      owned: S.armor === k,
+    };
+  });
 const ITEM_CATS = [
   { id: "outfit", n: "Outfits", items: gearItems("outfit") },
-  { id: "head", n: "Head", items: gearItems("head") },
-  { id: "arms", n: "Arms", items: gearItems("arms") },
-  { id: "legs", n: "Legs", items: gearItems("legs") },
+  { id: "head", n: "Helmets", items: gearItems("head") },
+  { id: "armour", n: "Chest armour", items: () => chestItems() },
+  { id: "arms", n: "Arm armour", items: gearItems("arms") },
+  { id: "legs", n: "Leg armour", items: gearItems("legs") },
   {
     id: "weapons",
     n: "Weapons",
@@ -276,34 +313,6 @@ const ITEM_CATS = [
           acts: (WPICK[t] || 0) === i ? [] : [["Carry it", () => equipVariant(t, i)]],
         })),
       ),
-  },
-  {
-    id: "armour",
-    n: "Body armour",
-    items: () =>
-      ["wrap", "vest", "plate"].map(k => {
-        const a = ARMORS[k];
-        return {
-          id: k,
-          n: a.n,
-          q: a.ap + " armour",
-          d:
-            `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
-            (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ` Mother Quay's stall sells it for ${a.cr} cr.`),
-          mods: a.mods,
-          stats: [
-            ["Armour", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.ap, a.ap / 120],
-            ["Takes of each hit", Math.round(a.soak * 100) + "%", a.soak],
-            ["Charges back", a.rech + " a second", a.rech / 15],
-            ["Starts charging after", a.wait + " s", null],
-            ["Weight", ARMOR_WT[k] + " kg", null],
-            ["Value", a.cr + " cr", null],
-          ],
-          model: ITEM_MODELS[k],
-          worn: S.armor === k,
-          owned: S.armor === k,
-        };
-      }),
   },
   { id: "suit", n: "Space suits", items: gearItems("suit") },
   {
@@ -370,8 +379,8 @@ function wornSlots() {
   const w = GEAR_ST.worn;
   return [
     ["Outfit", "outfit", w.outfit],
-    ["Head", "head", w.head],
-    ["Body", "armour", S.armor !== "none" ? S.armor : null],
+    ["Helmet", "head", w.head],
+    ["Chest", "armour", S.armor !== "none" ? S.armor : null],
     ["Arms", "arms", w.arms],
     ["Legs", "legs", w.legs],
     ["Suit", "suit", w.suit],

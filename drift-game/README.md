@@ -82,19 +82,21 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
     models in `ITEM_MODELS`. A strip along the bottom shows everything you wear, each with a small render; picking one
     jumps to it. Moving onto a category opens it. You own every variant of your two gun types for now (no inventory yet).
     Clothes and suits are shown on your own body (`personModel`); the Character tab's portrait is your body too.
-- **Gear** (`js/18a-gear.js`, data in `GEAR`): an outfit, head, arms, legs and a space suit. Each piece changes how you
-  look (your body in third person, your hands and sleeves) and some numbers through `stat()`. You start with deckhand
-  coveralls and a worn Hullrunner suit; the rest is bought in the Equipment screen while standing at Mother Quay's
-  stall. A space suit goes over everything and has its own integrity, which takes 60% of what gets past your armour.
-  It never charges back: only **suit sealant** mends it (35 a can). Sealant is scarce: you start with one, the stall has
-  two in all, and a dropped guard carries one 6% of the time. Integrity and sealant are saved and survive a deck reset.
-  A suit at zero is breached and `suitbreach` is emitted.
-  24 outfits from around the station (lower decks, market, Guard, fleet, upper decks, outer ships), as short rows in
-  `outfits({...})`. Every piece has an armour rating, durability and weight (`GEAR_STATS`): ratings add up and stop
-  rating / (rating + 150) of what gets past body armour; each hit wears 1 durability off every worn piece (not the
-  suit), and a worn piece protects less. The stall mends clothes for credits. The Equipment screen shows a stats panel
-  with bars for every item: guns (damage, fire rate, damage a second, magazine, reload, accuracy, noise, weight,
-  compared across all guns), body armour, gear and suits.
+- **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
+  - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`): looks only (colours, coats,
+    hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
+  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
+    of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
+    piece has an armour rating and durability (`GEAR_STATS`): ratings add up and stop rating / (rating + 150) of what
+    gets past the chest armour; every hit wears 1 durability off each worn piece, and a dented piece protects less. The
+    stall mends armour for credits.
+  - **A space suit** over everything (it hides the rest). It is the outer layer: it takes 50% of every hit first, out of
+    its integrity, which never charges back. Only **suit sealant** mends it (35 a can), and sealant is scarce: you start
+    with one, the stall has two in all, a dropped guard carries one 6% of the time. Integrity and sealant are saved and
+    survive a deck reset. A suit at zero is breached and `suitbreach` is emitted.
+  You start in deckhand coveralls with a worn Hullrunner suit; the rest is bought in the Equipment screen while standing
+  at Mother Quay's stall. The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
+  damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
   - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
     fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.

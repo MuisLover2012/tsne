@@ -252,6 +252,7 @@ function voxPerson(o, pose) {
   voxTorso(q);
   voxArms(q);
   voxHead(q);
+  if (o.plates) armourShell(q, o.plates);
   if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
   wearAndTear(g, o);
   // portrait: front view of the head
@@ -268,6 +269,41 @@ function voxPerson(o, pose) {
       }
     }
   return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g } }); // raw: for menu renders
+}
+// armour worn over the clothes: a one-voxel shell of plate grown out over the chest, the arms and the legs
+// (plates: { chest, arms, legs } colours, any of them left out). Plates have a darker rim where they end
+function armourShell(q, plates) {
+  const { g, put, cx, T } = q,
+    at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= VX || y >= VY || z >= VZ ? 255 : g[vi(x, y, z)]),
+    // which plate covers a body voxel here, if any
+    part = (x, z) => {
+      const ax = Math.abs(x + 0.5 - cx);
+      if (plates.legs !== undefined && z >= T(3) && z <= T(22)) return plates.legs;
+      if (plates.chest !== undefined && z >= T(29) && z <= T(40) && ax <= 5.6) return plates.chest;
+      if (plates.arms !== undefined && z >= T(30) && z <= T(41) && ax > 5.6) return plates.arms;
+    },
+    add = [];
+  for (let z = 1; z < VZ - 1; z++)
+    for (let y = 0; y < VY; y++)
+      for (let x = 0; x < VX; x++) {
+        if (at(x, y, z) !== 255) continue;
+        for (const [dx, dy, dz] of [
+          [1, 0, 0],
+          [-1, 0, 0],
+          [0, 1, 0],
+          [0, -1, 0],
+          [0, 0, 1],
+          [0, 0, -1],
+        ]) {
+          if (at(x + dx, y + dy, z + dz) === 255) continue;
+          const c = part(x + dx, z + dz);
+          if (c !== undefined) {
+            add.push([x, y, z, z === T(3) || z === T(22) || z === T(29) || z === T(40) || z === T(41) ? DK[1][c & 15] : c]);
+            break;
+          }
+        }
+      }
+  for (const [x, y, z, c] of add) put(x, y, z, c);
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
