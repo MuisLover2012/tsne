@@ -49,7 +49,8 @@ Everyone is built from voxels by `voxPerson` from a small table of what they wea
 scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). People have real proportions, about seven heads tall: the
 body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 30 x 69 grid 1.35 times finer upward and about 1.13 across and front to back, for a slim build (`PS`, `PSX`, `PSY`, `planTools`), while
 the head keeps one grid voxel per plan voxel, so it is smaller against the body but keeps its face detail. Shoulders
-sit at about four fifths of the height, the legs are half of it. Every arm has the same length
+sit at about four fifths of the height, the legs are half of it. Your chest tapers to the waist with rounded shoulders; guards
+(`bulk` in their look, `EO`) keep a straighter, square-shouldered trunk in their padded fatigues. Every arm has the same length
 (`ARM_LEN`: upper arm 10, forearm 9.4 plan voxels, so a hanging hand reaches mid-thigh). A pose only says which way the
 parts point (`armSwing`), or, when the hand holds something (a gun, a parcel, a neck), where the hand goes, and the
 elbow bends to fit (`armReach`). Optional gear, all data:
