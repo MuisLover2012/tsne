@@ -57,15 +57,15 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
 - Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
-- Controller (Xbox layout, `pollPad` in 09-ui): LS move (click to sprint) · RS look (click: crouch) · RT fire, or punch
+- Controller (Xbox layout, `pollPad` in 09-ui): LS move (push all the way forward to sprint; click: third person) · RS look (click: crouch) · RT fire, or punch
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
-  d-pad up next variant · d-pad down stim · d-pad left/right lean · View third person · Menu pause.
+  d-pad up next variant · d-pad down stim · d-pad left/right lean · View suit menu · Menu pause.
 - **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
   play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
-  straight to a tab; the same key closes it), or hold View on a pad, or the pause menu's button. It opens on a wheel
+  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
   credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change tab, 1 to 5 jump to one, Enter / A picks, Esc / B goes back to the wheel, and from the
@@ -87,7 +87,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 
 ## Screen, camera and sound
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
-  (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, filling the window; clicking
+  (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
   to play goes full screen.
 - **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
   for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.

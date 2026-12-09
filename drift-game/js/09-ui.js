@@ -223,8 +223,8 @@ function pollPad(dt) {
   PAD.boost = Math.abs(lx) > 0.92 ? Math.min(1, PAD.boost + dt * 2.5) : Math.max(0, PAD.boost - dt * 6);
   PAD.yaw = lx * c * PAD.yawMax * (1 + 0.5 * PAD.boost);
   PAD.pitch = ly * c * PAD.pitchMax;
-  // sprint: click the left stick; it stays on until you stop pushing forward
-  if (pressed(10)) PAD.sprint = !PAD.sprint;
+  // sprint: push the left stick all the way forward; it stays on until you stop pushing forward
+  if (my < -0.92) PAD.sprint = true;
   if (my > -0.3) PAD.sprint = false;
   padKey("ShiftLeft", PAD.sprint);
   // RT: fire, or punch with the gun away
@@ -254,14 +254,8 @@ function pollPad(dt) {
   }
   if (!PAD.b[3] && PAD.pb[3] && PAD.yT != null) swapWeapon();
   if (!PAD.b[3]) PAD.yT = null;
-  // View: tap for third person, hold to open the suit menu (18b-menu)
-  if (pressed(8)) PAD.vT = TIME;
-  if (PAD.b[8] && PAD.vT != null && TIME - PAD.vT > 0.4) {
-    PAD.vT = null;
-    openSuit();
-  }
-  if (!PAD.b[8] && PAD.pb[8] && PAD.vT != null) toggleView();
-  if (!PAD.b[8]) PAD.vT = null;
+  if (pressed(8)) openSuit(); // View: the suit menu (18b-menu)
+  if (pressed(10)) toggleView(); // L3: first or third person
   if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun
   if (pressed(13)) useStim(); // d-pad down: a stim
   if (pressed(9)) togglePause(true);

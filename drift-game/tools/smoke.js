@@ -944,6 +944,36 @@ const SHOTS = process.argv.includes("--shots");
     sw.main === "rifle" && sw.side === "pistol" && sw.back.join() === "rifle,7" && sw.keep === 3 && sw.moved === 1 && sw.closed,
     sw,
   );
+  // pad: clicking the left stick switches to third person, View opens the suit menu
+  const pv = await ev(() => {
+    const real = navigator.getGamepads,
+      btn = [];
+    navigator.getGamepads = () => [
+      {
+        connected: true,
+        mapping: "standard",
+        axes: [0, 0, 0, 0],
+        buttons: [...Array(17)].map((_, i) => ({ pressed: !!btn[i], value: btn[i] ? 1 : 0 })),
+      },
+    ];
+    const tp0 = TPV;
+    pollPad(0.016);
+    btn[10] = true;
+    pollPad(0.016);
+    const third = TPV !== tp0;
+    btn[10] = false;
+    pollPad(0.016);
+    btn[8] = true;
+    pollPad(0.016);
+    const suit = MENUO;
+    closeSuit();
+    btn[8] = false;
+    navigator.getGamepads = real;
+    if (TPV !== tp0) toggleView();
+    PAD.b = PAD.pb = [];
+    return { third, suit };
+  });
+  check("pad: left stick click is third person, View opens the suit menu", pv.third && pv.suit, pv);
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);
@@ -1672,7 +1702,9 @@ const SHOTS = process.argv.includes("--shots");
     { ...sm, smTab },
   );
   // sounds are recipes in a table: every gun sound and footstep has one
-  const sr = await ev(() => ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]));
+  const sr = await ev(() =>
+    ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
+  );
   check("every gun sound and footstep has a recipe", sr.length === 0, sr);
   // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
   const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));

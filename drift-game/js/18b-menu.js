@@ -3,7 +3,7 @@
 // direction to open that screen, Esc (B) goes back to the wheel. K, M and L open Skills, Map and Log straight away.
 // In a screen: Q / E or LB / RB change
 // tab, 1 to 5 jump to one; arrows or WASD (d-pad or left stick) move, Enter or Space (A) picks, the
-// right stick scrolls. On a pad, hold View to open it; the pause menu has a button too. The game stands still meanwhile.
+// right stick scrolls. On a pad, press View to open it; the pause menu has a button too. The game stands still meanwhile.
 // Each tab is an entry in SUIT_TABS: a name and a draw() that gives its HTML. Most tabs are a list on the left and the
 // picked entry's details on the right. Everything you can pick is a <button> with a data-k, so the pad, the keys and the
 // mouse all move round it the same way (menuMove, 09-ui). Real data where the game has it (stats, armour, guns, stims,

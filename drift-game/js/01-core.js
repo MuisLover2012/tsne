@@ -489,7 +489,7 @@ let SCALE = 1;
 const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches;
 // fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
 function resize() {
-  SCALE = Math.min(innerWidth / W, innerHeight / H);
+  SCALE = Math.max(innerWidth / W, innerHeight / H); // cover the window: a sliver of the edges is cut off, never bars
   UPK = Math.max(1, Math.round(SCALE * (devicePixelRatio || 1)));
   if (cv.width !== W * UPK) {
     cv.width = W * UPK;
