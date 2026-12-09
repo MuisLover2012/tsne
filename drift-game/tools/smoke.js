@@ -1795,6 +1795,21 @@ const SHOTS = process.argv.includes("--shots");
     const body0 = PVOX.plain.idle;
     wearGear("tithe");
     r.outfit = GEAR_ST.worn.outfit === "tithe" && PVOX.plain.idle !== body0 && myLook().suit === GEAR.tithe.look.suit;
+    // helmets, arm and leg plates, chest armour and suits are all yours to wear, and each one changes your body in play
+    const shape = () => PVOX.plain.idle,
+      seen = new Set([shape()]);
+    for (const id of ["shell", "gauntlets", "greaves", "vanguard"]) {
+      wearGear(id);
+      seen.add(shape());
+    }
+    wearGear("vanguard");
+    const ap0 = S.ap / armorNow().ap,
+      arm0 = [S.armor, S.ap];
+    swapArmor(S.armor === "plate" ? "wrap" : "plate");
+    seen.add(shape());
+    r.armour = seen.size === 6 && myLook().helmet === GEAR.shell.look.helmet && Math.abs(S.ap / armorNow().ap - ap0) < 1e-6;
+    wearArmor(arm0[0]);
+    S.ap = arm0[1];
     Object.assign(GEAR_ST, JSON.parse(keepGear));
     applyGear();
     const [gt] = carriedGunTypes();
@@ -1824,6 +1839,7 @@ const SHOTS = process.argv.includes("--shots");
     sm.open &&
       sm.cats &&
       sm.outfit &&
+      sm.armour &&
       sm.groups &&
       sm.gear &&
       sm.equip &&

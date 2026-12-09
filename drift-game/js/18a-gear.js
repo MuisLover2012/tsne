@@ -1,14 +1,14 @@
 // ===== gear: what you wear, piece by piece, and the space suit you seal yourself into =====
 // Slots: outfit (your clothes), head, arms, legs and suit. Chest armour stays its own system (14-armor). Each piece is
 // data in GEAR: how it changes your look (keys of LOOK: suit, acc, dark colours, coat, collar, helmet, visor, glove,
-// pack), what it changes in play (stat modifiers, 05b), and its price at Mother Quay's stall.
+// pack), what it changes in play (stat modifiers, 05b), and its value.
 // Clothes are for looks (and a little feel); they don't protect. Armour sits on top of them: a helmet, arm plates and
 // leg plates here, chest armour in 14-armor; each has an armour rating and durability, and is drawn as plates over the
 // outfit. A space suit goes on over everything and hides it. It is the outer layer: it takes a share of every hit
 // first, before the armour under it, out of its integrity. Wearing it into a fight is a risk. Integrity never charges back: only suit sealant mends it, and sealant is
 // scarce (you start with one, the stall holds a couple, a dropped guard carries one now and then). Integrity and sealant
 // survive a reset of the deck, so a torn suit stays torn. A suit at zero is breached: "suitbreach" is emitted (17-eva
-// can make air leak). Gear is bought in the Equipment screen while you stand at the stall.
+// can make air leak). Every piece is in your locker from the start: what is scarce is mending it.
 // outfits from short rows: id: [name, group, price, line, look, mods]
 function outfits(rows) {
   const o = {};
@@ -348,8 +348,6 @@ const GEAR_ST = {
   seal: 1, // suit sealant you carry
   stock: 2, // sealant left at the stall
 };
-// yours to wear: every outfit is in your wardrobe from the start (clothes are looks only); armour and suits are bought
-const gearOwned = id => (GEAR[id] && GEAR[id].slot === "outfit") || GEAR_ST.own.includes(id);
 const suitWorn = () => GEAR[GEAR_ST.worn.suit] || null;
 // a suit's integrity now (a new one comes whole)
 const suitAp = id => GEAR_ST.ap[id] ?? GEAR[id].ap;
@@ -378,26 +376,15 @@ function applyGear() {
   }
   if (P) buildPlayer();
 }
-// put a piece on, or take it off if it's on (the outfit always stays: there's always something on)
+// put a piece on, or take it off if it's on (the outfit always stays: there's always something on). Every piece is in
+// your locker from the start; what's scarce is mending it (sealant, the stall)
 function wearGear(id) {
   const g = GEAR[id];
-  if (!g || !gearOwned(id)) return;
+  if (!g) return;
+  if (!GEAR_ST.own.includes(id)) GEAR_ST.own.push(id); // worn once: the stall mends it from now on
   GEAR_ST.worn[g.slot] = GEAR_ST.worn[g.slot] === id && g.slot !== "outfit" ? null : id;
   applyGear();
   snd("draw");
-}
-// standing at Mother Quay's stall
-const atStall = () => P && PEOPLE.some(p => p.role === "vendor" && !p.dead && Math.hypot(p.x - P.x, p.y - P.y) < 3);
-// buy a piece at the stall
-function buyGear(id) {
-  const g = GEAR[id];
-  if (!atStall()) return toast("Buy it at Mother Quay's stall", 1.5);
-  if (S.cr < g.cr) return toast("Not enough credits", 1.4);
-  S.cr -= g.cr;
-  GEAR_ST.own.push(id);
-  emit("buy", { item: g.n, cr: g.cr });
-  sfx("tink");
-  toast(g.n + "<br><small>Yours. Equip it here.</small>", 2);
 }
 // mend the suit you wear with one sealant
 function sealSuit() {
