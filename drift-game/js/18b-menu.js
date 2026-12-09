@@ -31,6 +31,7 @@ function hubRing() {
     `<circle cx="${c}" cy="${c}" r="150" class="r1"/><circle cx="${c}" cy="${c}" r="104" class="r2"/>` +
     `<path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>` +
     `<circle cx="${(c + 150 * Math.cos(a)).toFixed(1)}" cy="${(c + 150 * Math.sin(a)).toFixed(1)}" r="3.5" class="me"/>` +
+    `<circle cx="${c}" cy="${c}" r="44" class="r2"/><circle cx="${c}" cy="${c}" r="6" class="stk"/>` +
     `</svg>`
   );
 }
@@ -45,7 +46,7 @@ function hubHtml() {
     ).join("") +
     `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
-    `<p class="sHint">${padOn() ? "d-pad or stick picks a screen · A opens the log · B closes" : "arrows pick a screen · Enter opens the log · Esc closes"}</p></div>`
+    `<p class="sHint">${padOn() ? "left stick points at a screen · A opens it · B closes · d-pad down takes a stim" : "arrows pick a screen · Enter opens the log · Esc closes"}</p></div>`
   );
 }
 
@@ -554,6 +555,31 @@ function suitKey(e) {
     if (f) f.click();
   } else return c === "Tab";
   return true;
+}
+// the wheel with a pad: the dot in the middle follows the left stick, the screen it points at lights up (the log
+// when the stick rests), A opens it, B closes the menu, d-pad down takes a stim. Nothing opens until you press A
+function hubPad(x, y) {
+  const el = $("menu"),
+    r = Math.hypot(x, y),
+    at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up",
+    dot = el.querySelector(".stk"),
+    k = Math.min(1, r);
+  if (dot) {
+    dot.setAttribute("cx", (170 + (x / (r || 1)) * k * 40).toFixed(1));
+    dot.setAttribute("cy", (170 + (y / (r || 1)) * k * 40).toFixed(1));
+  }
+  const arm = el.querySelector(".hArm." + at);
+  if (arm && !arm.classList.contains("padfocus")) {
+    for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
+    arm.classList.add("padfocus");
+    if (at !== "mid") snd("blip");
+  }
+  if (pressed(0) && arm) arm.click();
+  else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
+  else if (pressed(13)) {
+    useStim();
+    renderSuit();
+  }
 }
 // clicks: a tab, an entry in the list (picks it), or a button in the details
 $("menu").onclick = e => {

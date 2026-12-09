@@ -682,7 +682,9 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .hArm i { font: normal 400 10px var(--sMono); letter-spacing: 0.14em; color: var(--sDim); }
 .hArm span { font: 300 38px/1.05 var(--sHead); letter-spacing: -0.02em; color: #ece8e1b3; transition: color 0.2s; }
 .hArm small { font: 400 12px var(--sBody); color: var(--sDim); }
-.hArm:hover span, .hArm.padfocus span { color: #fff; }
+.hArm:hover span { color: #fff; }
+.hArm.padfocus span { color: var(--sOn); }
+.hRing .stk { fill: var(--sOn); stroke: none; }
 .hArm.padfocus i, .hArm:hover i { color: var(--sOn); }
 .hArm.padfocus { outline: none !important; }
 .hArm.up { left: 50%; top: 0; transform: translateX(-50%); }

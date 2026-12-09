@@ -159,6 +159,7 @@ function menuMove(el, dx, dy) {
 // B backs out, the right stick scrolls, Menu starts play (on the start card) or resumes; in the suit menu LB and RB
 // change tab
 function padMenu(el, mx, ly, dt) {
+  if (el.id === "menu" && SUIT_TAB < 0) return hubPad(PAD.mx0 ?? 0, PAD.my0 ?? 0); // the wheel follows the stick
   // the stick steps once when pushed, then repeats while held
   const sx = Math.abs(mx) > 0.6 ? Math.sign(mx) : 0,
     sy = Math.abs(PAD.my0 ?? 0) > 0.6 ? Math.sign(PAD.my0) : 0,
@@ -197,6 +198,7 @@ function pollPad(dt) {
   // a pad without the browser's standard layout (some Xbox pads on Linux or in Firefox) puts the triggers on axes 2 and 5
   // and the right stick on 3 and 4; read that layout as it is, or a resting trigger turns you round and round
   const odd = g.mapping !== "standard" && g.axes.length >= 6;
+  PAD.mx0 = g.axes[0] || 0;
   PAD.my0 = g.axes[1] || 0;
   const [mx, my] = stick(g.axes[0] || 0, g.axes[1] || 0, PAD.dzMove),
     [lx, ly, lk] = stick(g.axes[odd ? 3 : 2] || 0, g.axes[odd ? 4 : 3] || 0, PAD.dzLook);

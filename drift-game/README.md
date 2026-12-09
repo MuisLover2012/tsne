@@ -65,7 +65,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
   play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
-  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. It opens on a wheel
+  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick (`hubPad`): a dot in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes, d-pad down takes a stim; nothing opens until you press A. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
   credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change tab, 1 to 5 jump to one, Enter / A picks, Esc / B goes back to the wheel, and from the

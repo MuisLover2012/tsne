@@ -947,12 +947,13 @@ const SHOTS = process.argv.includes("--shots");
   // pad: clicking the left stick switches to third person, View opens the suit menu
   const pv = await ev(() => {
     const real = navigator.getGamepads,
-      btn = [];
+      btn = [],
+      ax = [0, 0, 0, 0];
     navigator.getGamepads = () => [
       {
         connected: true,
         mapping: "standard",
-        axes: [0, 0, 0, 0],
+        axes: ax,
         buttons: [...Array(17)].map((_, i) => ({ pressed: !!btn[i], value: btn[i] ? 1 : 0 })),
       },
     ];
@@ -966,14 +967,28 @@ const SHOTS = process.argv.includes("--shots");
     btn[8] = true;
     pollPad(0.016);
     const suit = MENUO;
-    closeSuit();
     btn[8] = false;
+    pollPad(0.016);
+    const rest = $("menu").querySelector(".padfocus")?.classList.contains("mid");
+    ax[1] = -1; // stick up: Skills lights, nothing opens yet
+    pollPad(0.016);
+    const up = $("menu").querySelector(".padfocus")?.classList.contains("up") && SUIT_TAB === -1;
+    btn[0] = true; // A opens it
+    pollPad(0.016);
+    const opened = SUIT_TAB === 2;
+    btn[0] = false;
+    ax[1] = 0;
+    closeSuit();
     navigator.getGamepads = real;
     if (TPV !== tp0) toggleView();
     PAD.b = PAD.pb = [];
-    return { third, suit };
+    return { third, suit, rest, up, opened };
   });
-  check("pad: left stick click is third person, View opens the suit menu", pv.third && pv.suit, pv);
+  check(
+    "pad: left stick click is third person, View opens the suit menu; the wheel follows the stick and A opens",
+    pv.third && pv.suit && pv.rest && pv.up && pv.opened,
+    pv,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);
