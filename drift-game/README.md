@@ -89,6 +89,8 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, filling the window; clicking
   to play goes full screen.
+- **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
+  for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
 - **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
   (Medium, the default) or 640x360 (High). Changing it saves, reloads and loads you back where you were. Anything sized
   in pixels of the old frame (the horizon's tip, bob and kick, the gun's place, the fist, crosshair, sparks, lamp glows,
@@ -151,7 +153,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   (noise-makers). Gun traits read through `stat()`: `fireCd`, `semi`, `pellets`, `recoil`, `zoom`, plus `damage`,
   `spread`, `mag`, `reload`, `gunNoise`; close in: `melee`, `meleeCd`, `takedown`, `takedownHold`; you: `stealth`,
   `maxHp`, `regen`, `ammo`, `decoys`. Bullet time: a bolt through your dodge slows the world to 30% for 0.9 s
-  (`slowMo`, `timeScale` in `js/13g-feel.js`). Each build carries its own gun (`gun:` a model in `GUNS`, `js/04-surfaces.js`, built at 1/300 of a cell per voxel from shapes of modern guns, then worn by `gunWear`: chipped edges, scratches, dark rust and grime patches, tape bands): pistol (Base, Ghost, Brawler, Saboteur), compact gun (Run and gun), hand cannon (Gunslinger), scoped rifle with a scope view when aimed (Marksman), assault rifle (Rifleman), double-barrel scatter gun (Breacher), heavy gun with a drum and four barrels (Juggernaut) and smart gun (Augment). Smoke and the
+  (`slowMo`, `timeScale` in `js/13g-feel.js`). Each build carries its own gun (`gun:` a model in `GUNS`, `js/04c-guns.js`, built at 1/300 of a cell per voxel from shapes of modern guns, then worn by `gunWear`: chipped edges, scratches, dark rust and grime patches, tape bands): pistol (Base, Ghost, Brawler, Saboteur), compact gun (Run and gun), hand cannon (Gunslinger), scoped rifle with a scope view when aimed (Marksman), assault rifle (Rifleman), double-barrel scatter gun (Breacher), heavy gun with a drum and four barrels (Juggernaut) and smart gun (Augment). Smoke and the
   bots check the base numbers.
 
 - **Weapons** (`js/15a-weapons.js`): eight types (`WTYPES`: sidearm, hand cannon, compact gun, assault rifle, long
@@ -376,10 +378,11 @@ you, more so if they were close.
 | file | what lives there |
 |---|---|
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
-| 02-audio | sound effects (`sfx`, `snd`) |
+| 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
-| 03-voxels | voxel models, voxel people (`voxPerson`, `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
-| 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
+| 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
+| 04-surfaces | textures, props (`PROP_M`), lamps and light maps |
+| 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |

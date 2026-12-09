@@ -246,6 +246,32 @@ function voxPerson(o, pose) {
     T = z => z + U,
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
+  const BW = [0.88, 1, 1.12][o.build ?? 1];
+  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, run, jump, slide, cx, cy, U, T, sk, mix, BW };
+  voxLegs(q);
+  voxTorso(q);
+  voxArms(q);
+  voxHead(q);
+  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
+  wearAndTear(g, o);
+  // portrait: front view of the head
+  const pd = new Uint8Array(144).fill(255);
+  for (let r = 0; r < 12; r++)
+    for (let x = 0; x < 12; x++) {
+      const z = 53 - r;
+      for (let y = VY - 1; y >= 0; y--) {
+        const c = g[vi(x + 6, y, z)];
+        if (c !== 255) {
+          pd[r * 12 + x] = c;
+          break;
+        }
+      }
+    }
+  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd } });
+}
+// a person's legs and boots, posed for the stride, crouch, run, jump or slide
+function voxLegs(q) {
+  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix } = q;
   // legs and boots
   for (const side of [-1, 1]) {
     const hx = cx + side * 2.3,
@@ -283,6 +309,10 @@ function voxPerson(o, pose) {
     ell(ank[0], ank[1] + 1.2, ank[2] - 1.2, 1.9, 3.1, 1.5, 15);
     cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, 15);
   }
+}
+// the coat's skirt, hips, waist, chest and shoulders, belt, pack and emblem
+function voxTorso(q) {
+  const { put, ell, paint, o, cx, cy, T, BW } = q;
   // long coat: a flared skirt from the belt to the knees, open at the front
   if (o.coat)
     for (let z = T(11); z <= T(27); z++) {
@@ -299,7 +329,6 @@ function voxPerson(o, pose) {
     }
   // torso
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
-  const BW = [0.88, 1, 1.12][o.build ?? 1];
   ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
   ell(cx, cy + 0.2, T(37), 5.4 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
   ell(cx, cy, T(40.6), 6.6 * BW, 3.1, 2.2, o.suit); // shoulders
@@ -311,6 +340,10 @@ function voxPerson(o, pose) {
     ell(cx, cy - 5.6, T(33), 2.4, 1, 2, 15);
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
+}
+// the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
+function voxArms(q) {
+  const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
   // arms: shoulder, elbow, hand
   const sL = [cx - 6.1 * BW, cy, T(40)],
     sR = [cx + 6.1 * BW, cy, T(40)];
@@ -373,6 +406,10 @@ function voxPerson(o, pose) {
       set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
     }
   }
+}
+// neck, head, face, hair, head gear and cybernetic modules
+function voxHead(q) {
+  const { put, set, ell, cap, paint, o, cx, cy, T, sk } = q;
   // neck, collar, head
   // the head is shaped voxel by voxel (a rounded block with a shaped chin) so faces stay clean at this resolution.
   // o.hs picks its size (0 small, 1 medium, 2 large), o.chin its jaw; the face is the front plane y=15
@@ -572,22 +609,6 @@ function voxPerson(o, pose) {
       paint(13, T(37), 20);
     }
   }
-  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
-  wearAndTear(g, o);
-  // portrait: front view of the head
-  const pd = new Uint8Array(144).fill(255);
-  for (let r = 0; r < 12; r++)
-    for (let x = 0; x < 12; x++) {
-      const z = 53 - r;
-      for (let y = VY - 1; y >= 0; y--) {
-        const c = g[vi(x + 6, y, z)];
-        if (c !== 255) {
-          pd[r * 12 + x] = c;
-          break;
-        }
-      }
-    }
-  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd } });
 }
 // what covers a head against the dust and the bad air (all optional, from the person's wear):
 // hood (a cloth shell over the head and shoulders), mask "wrap" (a scarf over nose and mouth) or "breather" (a filter

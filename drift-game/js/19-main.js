@@ -127,10 +127,15 @@ $("clickplay").onclick = () => {
     AC.resume();
   } catch (err) {}
 };
-let last = performance.now();
-// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass
+let last = performance.now(),
+  slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
+  slowSaid = false;
+// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Screens faster than 60 Hz skip
+// every other refresh, so a 120 or 144 Hz screen doesn't draw twice the frames for nothing
 function frame(t) {
-  const dt = clamp((t - last) / 1000, 0, 0.05);
+  if (t - last < 13) return void requestAnimationFrame(frame);
+  const dt = clamp((t - last) / 1000, 0, 0.05),
+    t0 = performance.now();
   last = t;
   TIME += dt;
   FDT = dt;
@@ -144,7 +149,16 @@ function frame(t) {
   updHud(dt);
   present();
   mdx = mdy = 0;
+  slowHint(performance.now() - t0, dt);
   requestAnimationFrame(frame);
+}
+// frames taking over 20 ms for 4 seconds of play at more than Low detail: say once where to lower it
+function slowHint(ms, dt) {
+  if (slowSaid || QUALITY === 1 || PAUSEO || MENUO) return;
+  slowT = ms > 20 ? slowT + dt : Math.max(0, slowT - dt);
+  if (slowT < 4) return;
+  slowSaid = true;
+  toast("Running slow? Pause and set Detail to Low", 4);
 }
 // start: you, the room, the first setup
 S = newState();
