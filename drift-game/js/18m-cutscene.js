@@ -218,13 +218,13 @@ function castActor(sc, c) {
     set = null;
     name = c.id;
   } else {
-    const d = PEOPLE_DEF.find(p => p.id === c.src);
-    if (!d) bad(`'${c.src}' is not you, guard, heavy, look or a person (${PEOPLE_DEF.map(p => p.id).join(", ")})`);
+    const d = (LEVEL.people || []).find(p => p.id === c.src);
+    if (!d) bad(`'${c.src}' is not you, guard, heavy, look or a person (${(LEVEL.people || []).map(p => p.id).join(", ")})`);
     look = { ...LOOK, belt: 15, cy: {}, ...d.wear };
     set = PEOPLE_VOX[d.id] || (PEOPLE_VOX[d.id] = peopleSet(d.wear));
     person = d.id;
     const live = PEOPLE.find(p => p.id === d.id),
-      s0 = MARKET[d.tasks[0].at];
+      s0 = LEVEL.market[d.tasks[0].at];
     x = live ? live.x : s0.x;
     y = live ? live.y : s0.y;
     fa = live ? live.fa : s0.fa;
@@ -252,10 +252,10 @@ function placeOf(sc, p, t, bad) {
   const n = p.name;
   if (sc.marks[n]) return sc.marks[n];
   if (sc.actors && sc.actors[n]) return actorAt(sc, n, t);
-  if (MARKET[n] && MARKET[n].x !== undefined) return MARKET[n];
+  if (LEVEL.market[n] && LEVEL.market[n].x !== undefined) return LEVEL.market[n];
   bad(
-    `'${n}' is not a mark, a market spot (${Object.keys(MARKET)
-      .filter(k => MARKET[k].x !== undefined)
+    `'${n}' is not a mark, a market spot (${Object.keys(LEVEL.market || {})
+      .filter(k => LEVEL.market[k].x !== undefined)
       .join(", ")}) or in the cast`,
   );
 }
