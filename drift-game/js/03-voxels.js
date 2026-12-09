@@ -419,11 +419,40 @@ const ARM_POSES = {
   grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
   // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
   // on round the front; no hand of its own. The left hand pushes the back of their head
-  choke: [[-7, 2.5, 41], [-2.5, 6, 46.5], [7.6, 4.5, 42], [6.4, 9.5, 42.6]],
+  choke: [[-8.5, 0.5, 39], [-2.5, 6, 46.5], [8.5, 0.5, 39], [6.4, 9.5, 42.6]],
   windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
 };
+// arm length in person voxels: upper arm and forearm. A hanging hand reaches the middle of the thigh
+const ARM_LEN = [10, 9.4];
+// an arm that points where its pose says, at full length: the elbow along the upper arm's line, the hand along the
+// forearm's
+function armSwing(sh, e0, h0) {
+  const u = unit3(e0.map((v, i) => v - sh[i])),
+    f = unit3(h0.map((v, i) => v - e0[i])),
+    el = sh.map((v, i) => v + u[i] * ARM_LEN[0]);
+  return [el, el.map((v, i) => v + f[i] * ARM_LEN[1])];
+}
+// an arm whose hand must be at h0 (as far as it reaches): the elbow bends out toward the pose's elbow e0
+function armReach(sh, e0, h0) {
+  const [A, B] = ARM_LEN,
+    v = h0.map((x, i) => x - sh[i]),
+    d = Math.min(Math.hypot(...v), A + B - 0.01),
+    n = unit3(v),
+    ha = sh.map((x, i) => x + n[i] * d),
+    w = e0.map((x, i) => x - sh[i]),
+    k = w[0] * n[0] + w[1] * n[1] + w[2] * n[2],
+    bend = unit3(w.map((x, i) => x - n[i] * k)), // the elbow's side, square to the shoulder-hand line
+    a = (A * A - B * B + d * d) / (2 * d),
+    h = Math.sqrt(Math.max(0, A * A - a * a));
+  return [sh.map((x, i) => x + n[i] * a + bend[i] * h), ha];
+}
+// a 3D vector scaled to length 1 (zero stays zero)
+function unit3(v) {
+  const l = Math.hypot(...v) || 1;
+  return v.map(x => x / l);
+}
 // a held pose by name; "a~b~0.5" is halfway from pose a to pose b (for smooth changes between poses)
 function armPose(pose) {
   if (ARM_POSES[pose]) return ARM_POSES[pose];
@@ -440,7 +469,10 @@ function voxArms(q) {
     sR = [cx + 6.1 * BW, cy, T(40)];
   const CYB = o.cy || {},
     chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
-  const arm = (sh, el, ha, bare) => {
+  // every arm is ARM_LEN long whatever its pose: a pose's elbow and hand say which way each part points, or, when
+  // the hand holds something (a gun, a parcel, a neck), where the hand must be, and the elbow bends to fit
+  const arm = (sh, e0, h0, bare, hold) => {
+    const [el, ha] = hold ? armReach(sh, e0, h0) : armSwing(sh, e0, h0);
     cap(sh, el, 2, 1.7, o.suit);
     cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
     if (bare) return; // the arm carries on in another model (the choke, 13l)
@@ -457,21 +489,23 @@ function voxArms(q) {
       put(Math.round(el[0]), Math.round(el[1] + 1.6), Math.round(el[2]), 20);
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
+    return ha;
   };
   const ap = armPose(pose);
   if (ap) {
     // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
     // people hold their arms wider and further out, so the arms clear the chest
-    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])];
-    arm(sL, at(ap[0]), at(ap[1]));
-    arm(sR, at(ap[2]), at(ap[3]), pose === "choke");
+    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])],
+      hangs = (e, h) => e[2] - h[2] > 5 && Math.hypot(e[0] - h[0], e[1] - h[1]) < 1.5; // a loose arm: it just gets longer
+    arm(sL, at(ap[0]), at(ap[1]), false, !hangs(ap[0], ap[1]));
+    arm(sR, at(ap[2]), at(ap[3]), pose === "choke", !hangs(ap[2], ap[3]));
     if (pose === "parcel") {
       set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
       set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
     }
   } else if (aim) {
-    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)]);
-    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)]);
+    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)], false, true);
+    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)], false, true);
     set(11, 12, 19, 21, T(38), T(39), 14);
     set(11, 12, 21, 21, T(39), T(39), 0);
     set(11, 12, 19, 19, T(36), T(37), 15);
@@ -481,18 +515,18 @@ function voxArms(q) {
     let hR;
     if (jump) {
       arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
-      arm(sR, [cx + 7.4, cy + 1, T(36)], (hR = [cx + 7.8, cy + 2.5, T(31.5)]));
+      hR = arm(sR, [cx + 7.4, cy + 1, T(36)], [cx + 7.8, cy + 2.5, T(31.5)]);
     } else if (slide) {
       arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
-      arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], (hR = [cx + 7, cy + 3.5, T(28)]));
+      hR = arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], [cx + 7, cy + 3.5, T(28)]);
     } else if (run) {
       const a = stride * 1.3;
       arm(sL, [cx - 6.8, cy - a - 0.5, T(34)], [cx - 6.3, cy - a + 3, T(31 + Math.max(0, a))]);
-      arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], (hR = [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]));
+      hR = arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]);
     } else {
       const a = stride * 1.6;
       arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
-      arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
+      hR = arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
     }
     if (o.gun) {
       const hx = Math.round(hR[0]),
