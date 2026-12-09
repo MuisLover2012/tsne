@@ -952,11 +952,29 @@ const SHOTS = process.argv.includes("--shots");
     S.hp = 100;
     return { n, fast, still, dodges };
   });
-  check(
-    "guards side-step at a walk, stand to fight, and dodge out of your sights",
-    gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08 && gm.dodges > 0,
-    gm,
-  );
+  check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm); // keep your aim on a fighting guard and it steps out of the line (every time: you track it, so it can't sit still)
+  const sights = await ev(() => {
+    resetRoom(SETUP_START);
+    const g = ENEMIES[0];
+    ENEMIES = [g];
+    Object.assign(g, { pat: null, duties: null, dodgeCd: 0 });
+    place(g.x + 3.5, g.y, Math.PI);
+    spotted(g);
+    S.hp = S.maxHp = 9999;
+    let dodged = false,
+      moved = 0;
+    const x0 = g.x,
+      y0 = g.y;
+    sim(2, () => {
+      P.a = Math.atan2(g.y - P.y, g.x - P.x); // your aim stays on it
+      if (g.dodgeT > 0) dodged = true;
+      moved = Math.max(moved, Math.hypot(g.x - x0, g.y - y0));
+    });
+    S.maxHp = S.hp = 100;
+    return { dodged, moved: +moved.toFixed(2), st: g.st };
+  });
+  check("a guard you keep in your sights dodges out of the line", sights.dodged && sights.moved > 0.5, sights);
+
   // a sidearm to swap to, each gun keeping its magazine; the pad moves round a menu and presses buttons
   const sw = await ev(() => {
     wearBuild("rifleman");
@@ -1966,7 +1984,16 @@ const SHOTS = process.argv.includes("--shots");
     const sealed = EF.breachT <= 0 && suitAp("hullrunner") > 0;
     for (let k = 0; k < 20 && !(EF.breachT > 0); k++) evaYouHit(EVAF.boltDmg);
     run(EVAF.breach + 3);
-    return { suited, came, killed: e.dead && shots <= 4, torn, breached, sealed, died: MODE === "walk", fresh: !EF.done["hull-raid"] };
+    return {
+      suited,
+      came,
+      killed: e.dead && shots <= 4,
+      torn,
+      breached,
+      sealed,
+      died: MODE === "walk",
+      fresh: !EF.done["hull-raid"],
+    };
   });
   check(
     "spacewalk fight: raiders come, rounds breach them, bolts tear your suit not your health, sealant holds, a breach kills",
