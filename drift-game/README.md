@@ -86,9 +86,13 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
 ## Screen, camera and sound
-- **Screen** (`resize`, `present` in 01-core): the 320x180 frame is blown up by a whole number into the screen canvas
+- **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, filling the window; clicking
   to play goes full screen.
+- **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
+  (Medium, the default) or 640x360 (High). Changing it saves, reloads and loads you back where you were. Anything sized
+  in pixels of the old frame (the horizon's tip, bob and kick, the gun's place, the fist, crosshair, sparks, lamp glows,
+  bloom) is scaled by `RS`, so the game looks and aims the same at any detail, only finer.
 - **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
   your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
 - **Third person** (`bodyPose` in 03-voxels, `playerBody`, `shoulderCam` in 13-walk): an eight-frame walk, a run

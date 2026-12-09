@@ -1671,6 +1671,9 @@ const SHOTS = process.argv.includes("--shots");
       !(await ev(() => MENUO)),
     { ...sm, smTab },
   );
+  // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
+  const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));
+  check("picture detail sets the render size", qd.w === 320 * qd.q && qd.h === 180 * qd.q && /Detail/.test(qd.btn), qd);
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

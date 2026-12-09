@@ -2,7 +2,7 @@
 let S,
   P,
   MODE = "walk",
-  HZ = 90,
+  HZ = H >> 1,
   DX = 1,
   DY = 0,
   PX = 0,
@@ -15,7 +15,7 @@ const EYE = 0.64;
 let CX = 0,
   CY = 0,
   CHt = EYE,
-  FV = 180;
+  FV = H;
 const ZB = new Float32Array(W),
   ZBV = new Float32Array(W),
   COLM = new Uint8Array(H),

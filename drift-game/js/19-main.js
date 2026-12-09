@@ -151,4 +151,9 @@ S = newState();
 buildPlayer();
 buildRoom();
 resetRoom(SETUP_START);
+// back from changing the picture detail: pick up where you were
+if (localStorage.getItem("drift.resume")) {
+  localStorage.removeItem("drift.resume");
+  loadGame();
+}
 requestAnimationFrame(frame);

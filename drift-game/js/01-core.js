@@ -1,6 +1,9 @@
 // ===== core: low-res buffer, palette, dithering =====
-const W = 320,
-  H = 180;
+// render size: QUALITY 1 is 320x180, 1.5 is 480x270, 2 is 640x360 (picked in the pause menu, kept between visits)
+const QUALITY = [1, 1.5, 2].includes(+localStorage.getItem("drift.quality")) ? +localStorage.getItem("drift.quality") : 1.5,
+  W = 320 * QUALITY,
+  H = 180 * QUALITY,
+  RS = QUALITY; // screen pixels per pixel of the old 320x180 frame: pixel-sized looks and the horizon offsets scale by it
 // the frame is drawn at W x H into SRC, then blown up by a whole number (UPK, sharp square pixels) onto the screen
 // canvas, which sits at about one canvas pixel per screen pixel, so full screen stays crisp at any window size
 const cv = document.getElementById("c"),
@@ -261,8 +264,8 @@ function present() {
         BLM[o + 1] = g / 16;
         BLM[o + 2] = b / 16;
       }
-    blurBox(BLM, BLT, BW, BH, 2);
-    blurBox(BLM, BLT, BW, BH, 2);
+    blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
+    blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
   }
   const bk = P2.bloom * 1.15,
     fog = P2.fog,

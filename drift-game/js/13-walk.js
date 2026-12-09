@@ -218,17 +218,17 @@ function strikeCurve(t) {
 function drawPunch(t) {
   const k = strikeCurve(t),
     ex = W * 0.98, // the elbow, off screen low right
-    ey = H + 40,
-    fx = W * 0.6 - k * 44, // the fist moves in and up as it lands
-    fy = H * 0.86 - k * 50,
-    r = 26 + k * 8, // it grows as it comes at the view
+    ey = H + 40 * RS,
+    fx = W * 0.6 - k * 44 * RS, // the fist moves in and up as it lands
+    fy = H * 0.86 - k * 50 * RS,
+    r = (26 + k * 8) * RS, // it grows as it comes at the view
     sl = LOOK.suit ?? 9,
     gl = LOOK.glove ?? LOOK.skin,
     L = Math.hypot(fx - ex, fy - ey),
     nx = -(fy - ey) / L, // across the arm
     ny = (fx - ex) / L,
     // a point along the arm, a from the elbow (0) to the fist (1), w across it
-    pt = (a, w) => [ex + (fx - ex) * a + nx * w, ey + (fy - ey) * a + ny * w, 9];
+    pt = (a, w) => [ex + (fx - ex) * a + nx * w * RS, ey + (fy - ey) * a + ny * w * RS, 9];
   // sleeve: wide at the elbow, narrowing to the wrist, its upper edge lit
   fillPoly([pt(0, -34), pt(0, 34), pt(0.72, 20), pt(0.72, -20)], sl, 0.45);
   fillPoly([pt(0, -34), pt(0, -22), pt(0.72, -12), pt(0.72, -20)], sl, 0.85);
@@ -751,11 +751,13 @@ function walkCamera() {
   const bobA = Math.min(1, (P.spd || 0) / 2) * (P.run ? 4.5 : 2.6) * (1 - 0.5 * P.cr) * (1 - 0.7 * P.ads);
   HZ =
     (H >> 1) +
-    ((P.pitch * (1 - tk)) | 0) -
-    ((Math.abs(Math.sin(P.step * Math.PI)) * bobA) | 0) +
-    (P.kick | 0) +
-    ((P.dip * 5) | 0) +
-    ((P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0) | 0);
+    ((RS *
+      (P.pitch * (1 - tk) -
+        Math.abs(Math.sin(P.step * Math.PI)) * bobA +
+        P.kick +
+        P.dip * 5 +
+        (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
+      0);
   DX = Math.cos(ca);
   DY = Math.sin(ca);
   PX = (-DY * 0.66) / zm;
@@ -1250,7 +1252,7 @@ function drawViewmodel(ca) {
   if (P.gun > 0 && !TPV) {
     // the gun is drawn as if you looked straight ahead, so it sits the same in your hands whether you look up or
     // down (the view tips by sliding the horizon; without this the gun swung up into your face or dropped away)
-    HZ -= P.pitch | 0;
+    HZ -= (P.pitch * RS) | 0;
     const ad = P.ads * P.ads * (3 - 2 * P.ads),
       lo = P.low,
       sw = Math.min(1, (P.spd || 0) / 2),
@@ -1261,7 +1263,8 @@ function drawViewmodel(ca) {
     const mk2 = P.mel > 0 ? strikeCurve(P.mel / 0.32) : 0, // a gun-butt strike: thrust to the middle, tipped over
       fwH = 0.3 - 0.035 * P.rec + 0.07 * mk2,
       rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.08 * mk2;
-    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 20 * mk2,
+    const sY =
+        H / 2 + RS * (34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 20 * mk2),
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
       gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 0.6 * mk2;
     // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
@@ -1341,11 +1344,11 @@ function drawViewmodel(ca) {
 function drawCrosshair(ca, zm) {
   if (scoped()) return; // the scope has its own cross hairs
   if (P.gun >= 1 && P.low < 0.5 && P.rel <= 0) {
-    const g = (2 + Math.min(14, P.sp * 242 * zm)) | 0,
+    const g = ((2 + Math.min(14, P.sp * 242 * zm)) * RS) | 0,
       cx2 = W / 2,
       cy2 = H / 2;
     if (P.ads <= 0.6)
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 3 * RS; k++) {
         FB[cy2 * W + cx2 + g + k] = 12;
         FB[cy2 * W + cx2 - g - k] = 12;
         FB[(cy2 + g + k) * W + cx2] = 12;
@@ -1355,7 +1358,7 @@ function drawCrosshair(ca, zm) {
   if (P.hm > 0) {
     const c = P.hmk ? 2 : P.hmh ? 4 : 12;
     // a sneak shot: a bigger marker
-    for (let k = 3; k < (P.crit > 0 ? 10 : 7); k++) {
+    for (let k = 3; k < (P.crit > 0 ? 10 : 7) * RS; k++) {
       px(W / 2 + k, H / 2 + k, c);
       px(W / 2 - k, H / 2 + k, c);
       px(W / 2 + k, H / 2 - k, c);
@@ -1423,7 +1426,7 @@ function walkPost() {
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;
     const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.indoor ? CUR.ceil - 0.07 : Math.min(0.93, (CUR.ceil || 1) - 0.07));
     if (!q || q[2] < 0.25) continue;
-    const R0 = Math.min(46, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
+    const R0 = Math.min(46 * RS, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
     if (q[0] < -R0 * 3 || q[0] > W + R0 * 3 || q[1] < -R0 * 3 || q[1] > H + R0 * 3) continue;
     const col = L.c || lc,
       i = (((A.hi || 0.3) * Math.min(1.3, L.i) * (L.fl ? flick : 1)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
@@ -1474,7 +1477,7 @@ function drawPart(pt, front) {
   if (!q || q[2] > 8) return;
   const sx = q[0] | 0,
     sy = q[1] | 0,
-    n = pt.sz ? Math.max(1, Math.round((pt.sz * 1.6) / q[2])) : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1,
+    n = Math.max(1, Math.round(RS * (pt.sz ? (pt.sz * 1.6) / q[2] : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1))),
     iz = 1 / q[2];
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
