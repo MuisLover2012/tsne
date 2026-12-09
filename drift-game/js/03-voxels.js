@@ -419,7 +419,7 @@ const ARM_POSES = {
   grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
   // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
   // on round the front; no hand of its own. The left hand pushes the back of their head
-  choke: [[-7, 2.5, 41], [-2.5, 6, 46.5], [7.6, 4.5, 42], [5.4, 9.5, 42.6]],
+  choke: [[-7, 2.5, 41], [-2.5, 6, 46.5], [7.6, 4.5, 42], [6.4, 9.5, 42.6]],
   windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
