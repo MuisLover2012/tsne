@@ -83,7 +83,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
     jumps to it. Moving onto a category opens it. You own every variant of your two gun types for now (no inventory yet).
     Clothes and suits are shown on your own body (`personModel`); the Character tab's portrait is your body too.
 - **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
-  - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`): looks only (colours, coats,
+  - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your wardrobe from the start: pick one and A wears it, on your body in play at once): looks only (colours, coats,
     hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
   - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
     of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
