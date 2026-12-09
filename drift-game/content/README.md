@@ -8,6 +8,7 @@ Changing a system never means editing a level, and adding a level never means ed
 content/
   levels/
     training-deck.js   the training deck (the place the game starts in)
+    raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
   space/
     hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
     cutter-raid.js     raider cutters: a ship fight (addShipFight, js/17c-flight.js)
@@ -40,6 +41,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
 | `console` | optional: the console that cycles the guard setups (`{ x, y, n, hint }`) |
 | `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |
+| `boardExit`, `strongbox` | optional, for a ship you board (`js/17e-board.js`): the lock back to your runner `{ x, y }`, and the crew's take `{ x, y, cr, seekers, seal }` |
 | `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out |
 
 Only `id`, `name`, `w`, `h`, `rects`, `spawn`, `air`, `amb` and `gain` are needed; the rest can be left out.

@@ -2085,6 +2085,43 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(fl).every(Boolean),
     fl,
   );
+  // boarding: the leader is crippled, not destroyed; alongside and slow, you board it and fight its crew on foot
+  // with your own kit; the strongbox pays once; the lock takes you back to the runner with the fight won
+  const brd = await ev(() => {
+    const run = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    run(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
+    const lead = SF.foes.find(e => e.board);
+    SF.foes.forEach(e => e !== lead && (e.dead = true));
+    lead.wait = 0;
+    hurtCutter(lead, 9999, [lead.x, lead.y, lead.z]);
+    const hulk = lead.hulk && lead.dead;
+    Object.assign(SH, { x: lead.x - 8, y: lead.y, z: lead.z, vx: 0, vy: 0, vz: 0 });
+    S.cr = 7;
+    run(0.1, () => (SH.thr = 0));
+    promptCB && promptCB();
+    const inside = MODE === "walk" && LEVEL.id === "raider-cutter" && ENEMIES.length === 4 && S.cr === 7;
+    CUR.things.find(t => t.n === "Strongbox").f();
+    CUR.things.find(t => t.n === "Strongbox").f();
+    const paid = S.cr === 7 + LEVEL.strongbox.cr;
+    CUR.things.find(t => t.n === "The lock").f();
+    const back = MODE === "ship" && LEVEL.id === "training" && SF.done["cutter-raid"] && lead.boarded;
+    endFlight();
+    return { hulk, inside, paid, back };
+  });
+  check(
+    "boarding: a crippled cutter, its crew on foot with your kit, the strongbox once, back to the runner",
+    Object.values(brd).every(Boolean),
+    brd,
+  );
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),

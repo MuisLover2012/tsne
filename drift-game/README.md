@@ -214,6 +214,17 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
   helm to patch it all (a quarter credit a point). The stall restocks seekers (30 cr) and chaff (8 cr).
 
+## Boarding (17e-board, `content/levels/raider-cutter.js`)
+- The cutters' leader isn't blown apart when its hull runs out: its engines die and it drifts, smoking. Once the
+  other cutters are gone, come alongside it (within 16 cells) under 10 m/s and B (E) boards it.
+- Inside is a level like the deck, played on foot with your own health, rounds and kit: the lock you cut in by, a
+  hold of stolen cargo to fight round, a spine corridor with the bunks off one side and the dead engine room off the
+  other, and the cockpit at the bow. Low ceilings, red emergency lamps. Four of the crew are aboard (one heavy in the
+  cockpit), with the same AI and stealth as the deck's guards: sneak or fight.
+- The strongbox in the cockpit holds their take (60 cr, 2 seekers, a can of sealant), once. The lock takes you back
+  to your runner, beside the hulk, with the fight won; fly home and dock. Going down inside starts the boarding over.
+- A ship in a fight's data with `board: "<level id>"` can be boarded; the level gives `boardExit` and `strongbox`.
+
 ## Health, armour and takedowns
 - **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
   further off. Out of a fight you heal back to half, 5 at a time.
@@ -564,6 +575,7 @@ you, more so if they were close.
 | 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
 | 17c-flight | flying your runner and ship fights: the helm (`startFlight`, `endFlight`), flight with an assist (`updFlight`), guns with a gimballed mount (`shipGuns`, `gimbalAim`), lock and seekers (`lockTick`, `fireSeeker`, `seekerTick`), chaff, the cutters' AI (`cutterTick`), hits and breaches on your runner (`shipHit`, `SHIP_ST`), the view and targeting marks (`renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
 | 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
+| 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |

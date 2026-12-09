@@ -189,6 +189,7 @@ function shipFightArrive() {
       mode: "attack",
       modeT: 0,
       wait: d.after || 0, // seconds before it joins in
+      board: d.board || null, // a level: crippled at zero hull instead of destroyed, so you can board it (17e)
       cd: 1,
       burst: 0,
       jx: [0, 0, 0],
@@ -261,7 +262,9 @@ function updFlight(dt) {
   if (SF.on && !SF.came && TIME >= SF.startT) shipFightArrive();
   shipGuns(dt, hurt);
   lockTick(dt);
-  for (const e of SF.foes) if (!e.dead && (e.wait -= dt) <= 0) cutterTick(e, dt);
+  for (const e of SF.foes)
+    if (e.hulk) hulkTick(e, dt);
+    else if (!e.dead && (e.wait -= dt) <= 0) cutterTick(e, dt);
   seekerTick(dt);
   for (const c of SF.chaff) {
     c.x += c.vx * dt;
@@ -287,7 +290,8 @@ function updFlight(dt) {
   const dd = Math.hypot(SH.x - SHIP.dock[0], SH.y - SHIP.dock[1], SH.z - SHIP.dock[2]),
     sp = Math.hypot(SH.vx, SH.vy, SH.vz),
     fight = SF.foes.some(e => !e.dead);
-  if (dd < SHIP.dockR && sp < 14 && !fight) setPrompt("Dock", endFlight, padOn() ? "B" : "E");
+  if (boardPrompt(sp, padOn() ? "B" : "E")); // a crippled ship close by (17e)
+  else if (dd < SHIP.dockR && sp < 14 && !fight) setPrompt("Dock", endFlight, padOn() ? "B" : "E");
   else setPrompt(null);
   flightHud(sp, dd);
 }
@@ -376,10 +380,14 @@ function hurtCutter(e, dmg, at) {
     emit("spacehurt", { who: e, dmg, how: "ship" });
     return;
   }
-  e.dead = true;
-  shipBoom(e.x, e.y, e.z, [e.vx, e.vy, e.vz], 1);
+  if (e.board)
+    cripple(e); // left drifting, to board (17e)
+  else {
+    e.dead = true;
+    shipBoom(e.x, e.y, e.z, [e.vx, e.vy, e.vz], 1);
+    toast("Cutter down", 1.2);
+  }
   emit("spacekill", { who: e, dmg, how: "ship" });
-  toast("Cutter down", 1.2);
   if (SH.tgt === e) nextTarget();
 }
 // a ship blowing apart: a flash for the bloom, fire and debris
@@ -740,9 +748,9 @@ function renderFlight() {
     engine(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B, 0.6 + SH.thr);
   }
   for (const e of SF.foes) {
-    if (e.dead || e.wait > 0) continue;
+    if ((e.dead && !e.hulk) || e.wait > 0) continue;
     drawModel(e.M, [e.x, e.y, e.z], e.B, { tint: e.flash > 0 ? 12 : null });
-    engine(e.M, [e.x, e.y, e.z], e.B, 1);
+    if (!e.hulk) engine(e.M, [e.x, e.y, e.z], e.B, 1);
   }
   for (const s of SF.seekers) {
     const q = evaProj(s.x, s.y, s.z);
