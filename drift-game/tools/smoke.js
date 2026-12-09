@@ -1728,6 +1728,58 @@ const SHOTS = process.argv.includes("--shots");
     return bad;
   });
   check("every gun has a sight line and a muzzle in front", sg.length === 0, sg);
+  // the spacewalk: out through the airlock, drift on after the jets stop, brake, bounce off the hull, grab and push off
+  const ev2 = await ev(() => {
+    const lock = CUR.things.find(t => t.n === "Airlock");
+    lock.f();
+    const out = MODE === "eva",
+      run = (sec, k) => {
+        for (const c of k) keys[c] = true;
+        for (let i = 0; i < sec * 60; i++) updEVA(1 / 60);
+        for (const c of k) keys[c] = false;
+      };
+    ES.yaw = -PI / 2; // facing away from the hull
+    ES.pitch = 0;
+    run(1, ["KeyW"]);
+    const v1 = Math.hypot(ES.vx, ES.vy, ES.vz),
+      f1 = ES.fuel;
+    run(1, []);
+    const v2 = Math.hypot(ES.vx, ES.vy, ES.vz);
+    run(2, ["KeyX"]);
+    const braked = Math.hypot(ES.vx, ES.vy, ES.vz);
+    // fall onto the roof fast: pushed back out, bouncing off slower, and hurt
+    const hp0 = S.hp;
+    Object.assign(ES, { x: 10, y: 16, z: 3, vx: 0, vy: 0, vz: -6, grab: null });
+    run(0.5, []);
+    const bounce = { z: ES.z, vz: ES.vz, hurt: hp0 - S.hp };
+    // hold on, then push off
+    ES.vz = 0;
+    ES.z = 2.6;
+    evaGrab(evaNearest(ES.x, ES.y, ES.z));
+    const held = Math.hypot(ES.vx, ES.vy, ES.vz) === 0;
+    ES.pitch = 0.8;
+    run(0.05, ["Space"]);
+    const shove = Math.hypot(ES.vx, ES.vy, ES.vz);
+    endEVA();
+    S.hp = 100;
+    return { out, v1, v2, fuel: f1 < 100, braked, bounce, held, shove, back: MODE === "walk" };
+  });
+  check(
+    "spacewalk: airlock out, drift keeps going, X brakes, the hull bounces and hurts, grab and push off, back in",
+    ev2.out &&
+      ev2.v1 > 2 &&
+      Math.abs(ev2.v2 - ev2.v1) < 0.01 &&
+      ev2.fuel &&
+      ev2.braked < 0.05 &&
+      ev2.bounce.z >= 2.3 &&
+      ev2.bounce.vz > 0 &&
+      ev2.bounce.vz < 3 &&
+      ev2.bounce.hurt > 0 &&
+      ev2.held &&
+      ev2.shove > 3 &&
+      ev2.back,
+    ev2,
+  );
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),

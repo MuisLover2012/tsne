@@ -216,6 +216,7 @@ function pollPad(dt) {
     PAD.sprint = false;
   }
   if (mode === "menu") return padMenu(menu, mx, ly, dt);
+  if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
   if (mode === "talk") return talkPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;

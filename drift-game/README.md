@@ -85,6 +85,22 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
+## The spacewalk (17-eva)
+- **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you
+  float out beside its outer door. Open `index.html#eva` to start out there.
+- **Zero g**: nothing slows you down. The suit's jets push you where you look (WASD; left stick), up and down along
+  the station (Space / Ctrl or C; A / LB), harder with Shift (stick all the way). X fires them against your drift
+  until you hang still. Jets burn fuel (100; twice as fast boosting).
+- **The hull**: within reach, E (B on a pad) grabs it and you hang there; Space (A) pushes you off where you look,
+  for free (straight out if you look into the hull); E lets go. Flying into it pushes you back out: speed into the
+  surface mostly goes (30% bounces back), some along it is scraped off, a hit over 3.5 cells a second hurts.
+- **Air** lasts three minutes (faster boosting). Out of air you black out and wake in the airlock, hurt. Back at the
+  hatch, E takes you in and refills both.
+- **Outside**: the deck you walked through as a hull of plates, a bridge block with lit windows, a mast and dish, a
+  truss with solar wings, a docking module, tanks underneath, roof clutter, handrails and blinking nav lights; a
+  grey, scarred planet below with city lights on its night side, and stars. Drawn in full 3D with the polygon filler
+  (no shear), lit by the sun, through the same finishing pass.
+
 ## Screen, camera and sound
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
@@ -412,6 +428,7 @@ you, more so if they were close.
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
+| 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 19-main | keyboard and mouse, the main loop, start |

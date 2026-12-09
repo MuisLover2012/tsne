@@ -161,6 +161,12 @@ const SFX = {
     tone("sine", 58, 36, 0.14, 0.38, 0.2);
   },
 };
+// the airlock cycling (air rushing), and a suit jet as you hear it through the suit
+SFX.hiss = nz => {
+  nz(1.4, 5000, 600, 0.22, "bandpass", 0.6);
+  nz(0.5, 900, 200, 0.12, "lowpass", 0.7, 0.9);
+};
+SFX.thrust = nz => nz(0.09, 2400, 1400, 0.08, "bandpass", 1.2);
 for (const m of "WRSL") SFX["clank" + m] = SFX.clank; // clankW walk, clankR run, clankS crouched, clankL landing
 function sfx(k, v = 1) {
   try {

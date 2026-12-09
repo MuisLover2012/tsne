@@ -402,6 +402,7 @@ function buildRoom() {
   AMB = 2.2; // deep shadows...
   LGAIN = 2.45; // ...and bright pools
   WCACHE.length = 0;
+  emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
   bakeLight();
   LM[0] = -9;
   seed = 31;

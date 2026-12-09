@@ -34,6 +34,11 @@ addEventListener("keydown", e => {
     return openSuit(SUIT_KEYS[e.code]);
   }
   if (e.code === "KeyE" && promptCB) promptCB();
+  if (MODE !== "walk") {
+    // out on a spacewalk (17-eva): the keys are read each frame there
+    if (["Space", "Tab"].includes(e.code)) e.preventDefault();
+    return;
+  }
   if (e.code === "Space" && P && !e.repeat) {
     const vs = vaultSpot();
     if (vs) startVault(vs);
@@ -142,11 +147,9 @@ function frame(t) {
   pollPad(dt);
   if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
-  if (!PAUSEO && !MENUO) updWalk(dt * timeScale(dt));
-  renderWalk();
-  applyTilt();
-  stealthIcons();
-  updHud(dt);
+  const md = MODES[MODE] || MODES.walk;
+  if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" ? timeScale(dt) : 1));
+  md.draw(dt);
   present();
   mdx = mdy = 0;
   slowHint(performance.now() - t0, dt);
@@ -160,6 +163,19 @@ function slowHint(ms, dt) {
   slowSaid = true;
   toast("Running slow? Pause and set Detail to Low", 4);
 }
+// what each mode does in a frame: on foot (the deck), or out on a spacewalk (17-eva)
+const MODES = {
+  walk: {
+    upd: updWalk,
+    draw: dt => {
+      renderWalk();
+      applyTilt();
+      stealthIcons();
+      updHud(dt);
+    },
+  },
+  eva: { upd: updEVA, draw: renderEVA },
+};
 // start: you, the room, the first setup
 S = newState();
 buildPlayer();
@@ -170,4 +186,5 @@ if (localStorage.getItem("drift.resume")) {
   localStorage.removeItem("drift.resume");
   loadGame();
 }
+if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 requestAnimationFrame(frame);
