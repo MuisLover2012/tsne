@@ -69,7 +69,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
   credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change tab, 1 to 5 jump to one, Enter / A picks, Esc / B goes back to the wheel, and from the
-  wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono; every colour and font
+  wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
+  start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
     armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).

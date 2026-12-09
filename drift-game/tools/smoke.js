@@ -927,7 +927,7 @@ const SHOTS = process.argv.includes("--shots");
     PAD.pb = [];
     PAD.b = [];
     padMenu(openMenu(), 0, 0, 0.016); // focus the first
-    PAD.b[15] = true; // d-pad right
+    PAD.b[13] = true; // d-pad down (the pause menu is a column)
     padMenu(openMenu(), 0, 0, 0.016);
     const moved = btns.indexOf(document.querySelector(".padfocus"));
     PAD.pb = PAD.b;

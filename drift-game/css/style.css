@@ -700,3 +700,101 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .hBar b.hp { background: var(--sOn); }
 .hBar b.ap { background: var(--sInk); }
 .sHub .sHint { margin: 0; }
+
+/* ===== the look for everything else on screen, matching the suit menu: bone-white type on near black, hairlines,
+   one red accent, no pixel outlines or glow. Later rules, same selectors: they override the older pixel look above.
+   Colours and fonts are the variables on :root */
+:root {
+  --uBg: #0b0b0ce6;
+  --uLine: #ece8e124;
+  --uInk: #ece8e1;
+  --uDim: #8a857c;
+  --uOn: #e8573a;
+  --uSans: "Manrope", "Helvetica Neue", sans-serif;
+  --uMono: "JetBrains Mono", monospace;
+}
+body { font-family: var(--uSans); }
+.ui { text-shadow: 0 1px 2px #000c, 0 0 12px #0008; }
+h1, h2 { font: 300 32px/1.1 var(--uSans); letter-spacing: -0.02em; color: var(--uInk); text-shadow: none; margin: 0 0 14px; }
+h2 { font-size: 28px; }
+.small { color: var(--uDim); font: 400 14px/1.6 var(--uSans); }
+.ctl { font: 400 11px/1.9 var(--uMono); color: var(--uDim); letter-spacing: 0.02em; }
+.panel { background: var(--uBg); border: 0; box-shadow: none; backdrop-filter: blur(12px); }
+.box, .pbox { padding: 36px 40px; }
+.btn, .btn.alt {
+  font: 500 13px var(--uSans); letter-spacing: 0.02em; padding: 12px 22px; margin: 8px 8px 0 0;
+  background: none; color: var(--uInk); border: 1px solid var(--uLine); border-radius: 999px; box-shadow: none;
+  transition: background 0.15s, color 0.15s;
+}
+.btn { background: var(--uInk); color: #0b0b0c; border-color: var(--uInk); }
+.btn:hover, .btn.alt:hover { background: #fff; color: #0b0b0c; }
+.padfocus { outline: 1px solid #ece8e199 !important; outline-offset: 4px; }
+
+/* the HUD: thin lines and quiet numbers in the corners */
+#hud { font: 400 11px/2 var(--uMono); color: var(--uDim); letter-spacing: 0.1em; left: 28px; bottom: 32px; }
+#hud b { font: 300 18px var(--uSans); letter-spacing: 0; color: var(--uInk); }
+#hud .bar { gap: 14px; align-items: center; }
+#hud .bl { font: 400 10px var(--uMono); letter-spacing: 0.14em; color: var(--uDim); width: 54px; }
+#hud .bt { width: 160px; height: 2px; background: var(--uLine); border: 0; box-shadow: none; }
+#hud .bt i { background: var(--uOn); }
+#hud .bar.arm .bt i { background: var(--uInk); }
+#hud .bar.lo .bt i { background: var(--uOn); }
+#hud b.lo { color: var(--uOn); }
+#hud .stims { font: 400 10px var(--uMono); letter-spacing: 0.14em; color: var(--uDim); }
+#ammo { right: 28px; bottom: 40px; font: 200 44px/1 var(--uSans); letter-spacing: -0.02em; color: var(--uInk); text-shadow: 0 1px 2px #000c; }
+#ammo small { font: 400 11px/1.8 var(--uMono); letter-spacing: 0.1em; color: var(--uDim); }
+#ammo .lo { color: var(--uOn); }
+#cr { right: 28px; bottom: 18px; font-family: var(--uMono); color: var(--uDim); text-shadow: none; }
+#cr small { font-size: 11px; letter-spacing: 0.1em; }
+
+/* messages, the use prompt, the stealth readout, a guard's callout */
+#toast { font: 300 20px/1.4 var(--uSans); color: var(--uInk); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); border-bottom: 1px solid var(--uLine); padding: 14px 24px; backdrop-filter: blur(8px); text-shadow: none; }
+#toast small { font: 400 13px var(--uSans); color: var(--uDim); }
+#prompt { font: 400 14px var(--uSans); color: var(--uInk); background: var(--uBg); border: 1px solid var(--uLine); border-radius: 999px; padding: 9px 18px 9px 9px; text-shadow: none; }
+#prompt i { display: inline-block; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--uInk); color: #0b0b0c; font: 500 12px var(--uMono); margin-right: 8px; }
+#stealth { font: 400 10px var(--uMono); letter-spacing: 0.16em; color: var(--uInk) !important; background: none; padding: 0; top: 36px; }
+#stealth i { height: 1px; margin-top: 8px; background: var(--uLine); }
+#stealth i b { height: 1px; }
+#stealth small { font: 400 9px var(--uMono); letter-spacing: 0.16em; color: var(--uDim); margin-top: 6px; }
+#stealth .lit { color: var(--uInk); }
+#fin { font: 400 11px var(--uMono); letter-spacing: 0.16em; color: var(--uOn); background: var(--uBg); padding: 6px 14px; }
+#bark { font: 400 14px var(--uSans); color: var(--uInk); background: var(--uBg); border: 0; border-left: 2px solid var(--uOn); padding: 4px 10px; }
+#hit { background: var(--uOn); }
+#lowv { background: radial-gradient(ellipse at center, #0000 55%, #e8573a66 100%); }
+
+/* talking */
+#dlg { font-family: var(--uSans); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); padding: 22px 28px; backdrop-filter: blur(10px); text-shadow: none; width: min(720px, 92vw); }
+#dlgName { font: 400 10px var(--uMono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--uOn); margin-bottom: 8px; }
+#dlgText { font: 300 20px/1.45 var(--uSans); color: var(--uInk); margin-bottom: 14px; }
+#dlgOpts li { font: 400 15px var(--uSans); padding: 8px 10px; color: #ece8e1b3; border-top: 1px solid var(--uLine); }
+#dlgOpts li b { font: 400 11px var(--uMono); color: var(--uDim); margin-right: 12px; }
+#dlgOpts li.on, #dlgOpts li:hover { background: #ece8e10d; color: #fff; }
+#dlgOpts li.on b { color: var(--uOn); }
+#dlg > small { font: 400 10px var(--uMono); letter-spacing: 0.12em; color: var(--uDim); text-transform: uppercase; }
+
+/* the start card and the pause menu */
+#clickplay, #pause { background: #0b0b0cb3; backdrop-filter: blur(6px) grayscale(0.5); }
+#clickplay .panel { width: min(92vw, 760px); }
+.pbox { width: min(92vw, 460px); text-align: left; }
+.pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
+.pbox .btn:hover, .pbox .btn.padfocus { background: none; color: #fff; padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
+.pbox .btn { transition: padding 0.15s, color 0.15s; }
+#builds, #weapons { justify-content: flex-start; gap: 8px; }
+#builds .bld, #weapons .bld { font: 400 13px var(--uSans); color: #ece8e1b3; background: none; border: 1px solid var(--uLine); border-radius: 999px; padding: 7px 14px; }
+#builds .bld:hover, #weapons .bld:hover { border-color: #ece8e166; color: var(--uInk); }
+#builds .bld.on, #weapons .bld.on { background: var(--uInk); color: #0b0b0c; border-color: var(--uInk); }
+#weapons .bld.arm { border-color: #ece8e166; }
+#weapons .wt { font: 400 10px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--uDim); }
+#buildD, #weaponD { color: var(--uInk); }
+
+/* the armoury */
+#armoury { background: #0b0b0cf2; color: var(--uInk); font-family: var(--uSans); }
+#armoury h2 { font: 300 32px var(--uSans); letter-spacing: -0.02em; margin: 6px 0 18px; text-transform: none; }
+#armoury .card { background: none; border: 0; border-top: 1px solid var(--uLine); padding: 10px 2px; }
+#armoury .card:hover { border-color: var(--uInk); }
+#armoury .card.on { border-color: var(--uOn); }
+#armoury canvas { background: radial-gradient(#26252399, #0b0b0c 70%); }
+#armoury .card b { font: 400 17px var(--uSans); margin-top: 8px; }
+#armoury .card small { color: var(--uDim); opacity: 1; }
+#armoury .card i { font: normal 400 11px/1.7 var(--uMono); color: var(--uDim); margin-top: 6px; }
+.panel p[style] { color: var(--uDim) !important; font-size: 13px; }
