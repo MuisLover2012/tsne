@@ -274,6 +274,7 @@ function updWalk(dt) {
   if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
   if (TALK.p) return talkFace(dt); // talking: the world waits
+  if (GRAB.on) return struggleTick(dt); // locked in a struggle (13l): the room goes on, you don't
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
   updLight();

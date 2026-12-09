@@ -1,0 +1,214 @@
+// ===== struggles: a takedown on someone too strong to drop at once (heavies) turns into a fight for the grip =====
+// You lock an arm round their neck and the camera pulls out to watch. Mash the strike key (Q, B, middle mouse) to
+// fill the grip while they fight it down; the more hurt they are, the weaker they fight. Fill it and you wrench them
+// down (a normal takedown, so a killcam can follow). Lose it, or run out of time, and they throw you off over their
+// shoulder: you hit the deck, lie dazed for a moment, and they turn on you. The struggle is loud enough for guards
+// close by to hear. The rest of the room keeps moving while you're locked in.
+
+// the numbers: how long they hold out, how much each press and each second count, how hard the throw is
+const STRUGGLE = {
+  len: 2.8, // seconds before they break free whatever the grip
+  start: 0.4, // the grip you start with
+  mash: 0.11, // each press (stat "grip" scales it)
+  fight: 0.34, // how fast a full-health heavy drains the grip, per second
+  hurt: 0.5, // a badly hurt foe fights at only this share of their strength
+  win: 0.25, // the wrench down before the blow, in seconds
+  fly: 0.45, // the throw: in the air
+  daze: 1.2, // lying on the deck
+  rise: 0.45, // getting back up
+  dist: 1.7, // how far you're thrown
+  dmg: 12, // what hitting the deck costs you
+  noise: 3.5, // how far the scuffle carries
+};
+const GRAB = { on: false, e: null, ph: "", t: 0, grip: 0, held: false, poses: {} };
+
+// how far in front of you a held person is: your forearm round their neck
+const GRIP_REACH = 0.3;
+// how a held person moves in your grip (also the killcam's takedown, 18q): yanked back against you (pull) and thrashing
+// side to side (thrash); a light one goes further and thrashes faster, a heavy barely gives
+function gripReact(e, a, t, pull, thrash) {
+  const w = e.heavy ? 0.45 : 1,
+    s = Math.sin(t * (e.heavy ? 7 : 12)) * thrash * w,
+    c = Math.cos(a),
+    n = Math.sin(a);
+  e.fl = 0.25;
+  e.fdx = -c * pull * w - n * s;
+  e.fdy = -n * pull * w + c * s;
+  e.fa = a + s * 0.4;
+}
+
+// a takedown that won't drop them: start the struggle (guards only; the market's people just stagger)
+function struggleStart(e) {
+  const a = Math.atan2(e.y - P.y, e.x - P.x);
+  Object.assign(GRAB, { on: true, e, ph: "hold", t: 0, pt: 0, grip: STRUGGLE.start, held: true, a, ax: P.x, ay: P.y });
+  Object.assign(GRAB, { side: Math.random() < 0.5 ? -1 : 1, noiseT: 0 });
+  e.held = true; // the AI leaves them alone while you hold on (13c)
+  DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
+  DLIGHTS.push((GRAB.light = { k: "grab", x: P.x, y: P.y, r: 3, i: 1.2, lv: 0 })); // a key light on the two of you
+  e.fa = a; // they're facing away from you
+  P.vx = P.vy = 0;
+  P.tdUsed = true;
+  sfx("takedown");
+  rumble(200, 0.7, 0.4);
+  toast("Too strong to drop. Hold on!", 1.4);
+}
+
+// a frame of the struggle, in place of normal play: the room goes on, you don't
+function struggleTick(dt) {
+  const g = GRAB,
+    e = g.e;
+  g.t += dt;
+  g.pt += dt;
+  updLight();
+  updParts(dt);
+  doorTick(dt);
+  if (updEnemies(dt)) return struggleEnd();
+  if (e.dead && g.ph === "hold") return struggleEnd();
+  if (g.ph === "hold") return struggleHold(dt);
+  setPrompt(null);
+  if (g.ph === "win" && g.pt >= STRUGGLE.win) {
+    struggleEnd();
+    e.hp = Math.min(e.hp, 1);
+    e.wrestled = true; // earned: the killcam (18q) always shows this one
+    return takedown(e);
+  }
+  if (g.ph === "fly") return struggleFly();
+  if (g.ph === "daze" && g.pt >= STRUGGLE.daze) struggleNext("rise");
+  else if (g.ph === "rise" && g.pt >= STRUGGLE.rise) struggleEnd();
+}
+// holding on: each press tightens the grip, they fight it loose, and the scuffle carries
+function struggleHold(dt) {
+  const g = GRAB,
+    e = g.e,
+    press = keys.KeyQ || P.midDown || (PAD.b && PAD.b[1]);
+  if (press && !g.held) {
+    g.grip += STRUGGLE.mash * stat("grip", 1);
+    sfx("rustle", 0.5);
+    P.shake = Math.max(P.shake, 0.06);
+  }
+  g.held = press;
+  const hurt = clamp(e.hp / (e.heavy ? 230 : 130), 0, 1),
+    fight = STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
+  g.grip = Math.min(1, g.grip - fight * dt);
+  g.noiseT -= dt;
+  if (g.noiseT <= 0) {
+    g.noiseT = 0.8;
+    heardThing(e.x, e.y, STRUGGLE.noise, e);
+    sfx("hitb", 0.25);
+  }
+  // pulled back against you, thrashing harder as they get loose
+  gripReact(e, g.a, g.t, 0.5 + 0.3 * g.grip, 0.4 + (1 - g.grip) * 0.8);
+  e.x = g.ax + Math.cos(g.a) * GRIP_REACH;
+  e.y = g.ay + Math.sin(g.a) * GRIP_REACH;
+  P.x = g.ax;
+  P.y = g.ay;
+  setPrompt("Hold on: " + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
+  if (g.grip >= 1) return struggleNext("win");
+  if (g.grip <= 0 || g.t >= STRUGGLE.len) struggleThrow();
+}
+// they break free and throw you over their shoulder: work out where you land (short of any wall)
+function struggleThrow() {
+  const g = GRAB,
+    e = g.e,
+    back = g.a + Math.PI + g.side * 0.5; // behind you, off to one side
+  let d = STRUGGLE.dist;
+  for (; d > 0.3; d -= 0.1) if (!solid(g.ax + Math.cos(back) * d, g.ay + Math.sin(back) * d)) break;
+  Object.assign(g, { lx: g.ax + Math.cos(back) * d, ly: g.ay + Math.sin(back) * d });
+  struggleNext("fly");
+  e.fa = g.a + Math.PI; // they spin round to face you
+  e.fl = 0;
+  sfx("dash");
+  toast((e.name || "He") + " threw you off!", 1.4);
+}
+// in the air, then down on the deck hard
+function struggleFly() {
+  const g = GRAB,
+    k = Math.min(1, g.pt / STRUGGLE.fly);
+  P.x = g.ax + (g.lx - g.ax) * k;
+  P.y = g.ay + (g.ly - g.ay) * k;
+  if (k < 1) return;
+  struggleNext("daze");
+  sfx("deckL");
+  sfx("hitb", 0.8);
+  rumble(300, 1, 0.7);
+  P.shake = 0.35;
+  hurtYou(STRUGGLE.dmg, "throw");
+  const e = g.e;
+  e.held = false;
+  spotted(e); // and now they know exactly where you are
+  e.stag = 0.5;
+}
+// move on to the next step of the struggle
+function struggleNext(ph) {
+  GRAB.ph = ph;
+  GRAB.pt = 0;
+}
+// back to normal play
+function struggleEnd() {
+  if (GRAB.e) GRAB.e.held = false;
+  GRAB.on = false;
+  DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
+  setPrompt(null);
+}
+
+// your arms at each step of the struggle
+const GRAB_POSE = { hold: "choke", win: "choke", fly: "hands", daze: "down", rise: "down" };
+// your body in a struggle: arm round their neck; thrown in an arc; flat on your back; getting up
+function struggleBody() {
+  const g = GRAB,
+    k = g.pt,
+    pose = GRAB_POSE[g.ph],
+    face = g.a; // you keep facing where they were
+  let lean = 0,
+    oz = 0,
+    x = P.x,
+    y = P.y;
+  if (g.ph === "hold") lean = -0.12 + Math.sin(g.t * 9 + 1) * 0.08;
+  else if (g.ph === "win")
+    lean = 0.25 * Math.min(1, k / 0.3); // driving them down
+  else if (g.ph === "fly") {
+    const u = Math.min(1, k / STRUGGLE.fly);
+    lean = -1.5 * u; // over onto your back
+    oz = Math.sin(u * Math.PI) * 0.55;
+  } else if (g.ph === "daze") lean = -1.5;
+  else lean = -1.5 * (1 - Math.min(1, k / STRUGGLE.rise));
+  const m = (g.poses[pose] = g.poses[pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, pose));
+  return { x, y, fa: face, m, oz, lean: [Math.cos(face) * lean, Math.sin(face) * lean] };
+}
+// the struggle camera: out to one side to watch you both, then down with you on the deck (tk 0 to 1, like talkCam)
+function struggleCam(cam) {
+  const g = GRAB,
+    e = g.e,
+    deck = g.ph === "fly" || g.ph === "daze" || g.ph === "rise",
+    mx = deck ? (P.x + e.x) / 2 : (g.ax + e.x) / 2,
+    my = deck ? (P.y + e.y) / 2 : (g.ay + e.y) / 2,
+    ang = g.a + g.side * (Math.PI / 2 + 0.35) + g.t * 0.08 * g.side,
+    tin = Math.min(1, g.t / 0.3),
+    tout = g.ph === "rise" ? 1 - g.pt / STRUGGLE.rise : 1,
+    k = Math.min(tin, tout),
+    tk = k * k * (3 - 2 * k);
+  let d = deck ? 2.3 : 1.7,
+    qx = mx,
+    qy = my;
+  for (; d > 0.6; d -= 0.08) {
+    qx = mx + Math.cos(ang) * d;
+    qy = my + Math.sin(ang) * d;
+    if (!solid(qx, qy) && !propAt(qx, qy, 0.1) && los(qx, qy, mx, my)) break;
+  }
+  const h = deck ? 1.2 : 1.0,
+    look = deck ? 0.35 : 0.85,
+    dist = Math.hypot(mx - qx, my - qy) || 1,
+    jolt = g.ph === "daze" ? Math.exp(-g.pt * 6) : 0; // the camera takes the landing
+  g.light.x = (qx + mx) / 2;
+  g.light.y = (qy + my) / 2;
+  g.light.lv = tk;
+  cam.x += (qx - cam.x) * tk;
+  cam.y += (qy - cam.y) * tk;
+  cam.a += (angDiff(cam.a, Math.atan2(my - qy, mx - qx)) + Math.sin(TIME * 53) * 0.04 * jolt) * tk;
+  cam.h += (h - cam.h) * tk;
+  cam.zm += (1.15 - cam.zm) * tk;
+  cam.sl = (look - h) / dist + Math.sin(TIME * 41) * 0.05 * jolt;
+  return tk;
+}
+
+on("reset", struggleEnd);

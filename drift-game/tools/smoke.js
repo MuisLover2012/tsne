@@ -489,7 +489,8 @@ const SHOTS = process.argv.includes("--shots");
     keys.KeyQ = true;
     sim(TAKEDOWN_HOLD + 0.1);
     keys.KeyQ = false;
-    const heavy = { dead: e.dead, hp: e.hp, aggro: !!e.aggro || HOSTILE };
+    const heavy = { dead: e.dead, struggle: GRAB.on && e.held }; // a heavy fights it: a struggle (13l, its own check)
+    struggleEnd();
     resetRoom(0);
     const ap0 = S.ap,
       hp0 = S.hp;
@@ -502,14 +503,8 @@ const SHOTS = process.argv.includes("--shots");
     return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
   });
   check(
-    "a heavy lives through a takedown, hurt; armour takes its share and plate slows you",
-    !tdh.heavy.dead &&
-      tdh.heavy.hp < 100 &&
-      tdh.heavy.aggro &&
-      tdh.vest.hp === 2 &&
-      tdh.vest.ap === 18 &&
-      tdh.slow &&
-      tdh.bare === 78,
+    "a heavy fights a takedown off into a struggle; armour takes its share and plate slows you",
+    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 2 && tdh.vest.ap === 18 && tdh.slow && tdh.bare === 78,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -2004,7 +1999,28 @@ const SHOTS = process.argv.includes("--shots");
     "a killcam plays the last kill of a fight, and every few stealth kills",
     kc.last && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet,
     kc,
+  ); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
+  const st = await ev(() => {
+    const run = mash => {
+      resetRoom(SETUP_START);
+      const e = ENEMIES.find(o => o.heavy);
+      place(e.x - Math.cos(e.fa || 0) * 0.8, e.y - Math.sin(e.fa || 0) * 0.8, e.fa || 0);
+      takedown(e);
+      const started = GRAB.on && e.held && !e.dead;
+      sim(6, i => {
+        keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
+      });
+      keys.KeyQ = false;
+      return { started, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
+    };
+    return { win: run(true), lose: run(false) };
+  });
+  check(
+    "a heavy fights a takedown: mash to win it, or get thrown off",
+    st.win.started && st.win.dead && st.win.free && st.lose.started && !st.lose.dead && st.lose.aggro && st.lose.free,
+    st,
   );
+
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

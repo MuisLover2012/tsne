@@ -760,7 +760,7 @@ function walkCamera() {
   if (TPV) shoulderCam();
   // talking: glide to a close-up of the person (13k); the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : talkCam(cam); // a cutscene (18m) or a killcam (18q) frames its own shots
+    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : GRAB.on ? struggleCam(cam) : talkCam(cam); // a cutscene (18m) or a killcam (18q) frames its own shots
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;
@@ -849,7 +849,7 @@ function playerBody() {
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
 function drawBodies() {
-  const me = CUT.on ? null : KC.on ? killBody() : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
+  const me = CUT.on ? null : KC.on ? killBody() : GRAB.on ? struggleBody() : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
   if (me) floorShadow(me.x, me.y, 0.2);
   const hg = cutHidesGuards();
   for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);

@@ -644,6 +644,7 @@ function updEnemies(dt) {
       e.dieT = (e.dieT ?? 1) + dt;
       continue;
     }
+    if (e.held) continue; // in your grip (13l)
     e.flash -= dt;
     e.fl -= dt;
     e.rk -= dt;
