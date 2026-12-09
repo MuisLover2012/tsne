@@ -411,7 +411,9 @@ const ARM_POSES = {
   talkD: [[-6.8, 0.5, 33.5], [-7, 0.5, 27.5], [6.8, 3, 35], [3.8, 7, 38.5]],
   // a takedown in a killcam (18q): grab with the left, cock the right fist high, then drive it down
   grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
-  strike: [[-5.4, 4, 37], [-2.2, 9, 39.5], [6, 5.5, 37.5], [2.2, 10.5, 32]],
+  windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
+  strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
+  follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
 };
 // a held pose by name; "a~b~0.5" is halfway from pose a to pose b (for smooth changes between poses)
 function armPose(pose) {
