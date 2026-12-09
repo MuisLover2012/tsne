@@ -185,6 +185,8 @@ function prop(X, Y, Z, fn) {
 // a person's voxel grid. The body is designed on a 24 x 22 x 54 plan and drawn PS times finer, the head at one
 // voxel per plan voxel, so a person stands about seven and a half heads tall (real proportions) with a detailed face
 const PS = 1.35,
+  PSX = 1.12, // narrower across and front to back than up: a slim, real build
+  PSY = 1.15,
   VX = 34,
   VY = 30,
   VZ = 69,
@@ -295,8 +297,8 @@ function voxPerson(o, pose) {
 // drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
 // them PS times finer into the grid: the body's shapes stay smooth at the finer size
 function planTools(put, ell, cap, paint) {
-  const X = x => PCX + (x - 11.5) * PS,
-    Y = y => PCY + (y - 11) * PS,
+  const X = x => PCX + (x - 11.5) * PSX,
+    Y = y => PCY + (y - 11) * PSY,
     Z = z => z * PS,
     P = a => [X(a[0]), Y(a[1]), Z(a[2])],
     // the grid voxels a plan voxel's span [a, a+1) covers along one axis
@@ -315,13 +317,13 @@ function planTools(put, ell, cap, paint) {
         X(x),
         Y(y),
         Z(z),
-        rx * PS,
-        ry * PS,
+        rx * PSX,
+        ry * PSY,
         rz * PS,
         c,
-        keep && ((a, b, d) => keep(11.5 + (a - PCX) / PS, 11 + (b - PCY) / PS, d / PS)),
+        keep && ((a, b, d) => keep(11.5 + (a - PCX) / PSX, 11 + (b - PCY) / PSY, d / PS)),
       ),
-    cap: (a, b, r0, r1, c) => cap(P(a), P(b), r0 * PS, r1 * PS, c),
+    cap: (a, b, r0, r1, c) => cap(P(a), P(b), r0 * PSX, r1 * PSX, c), // limbs as slim as the body
     paint: (x, z, c, d = 0) => {
       const [ax, bx] = span(X, x - 0.5, x - 0.5),
         [az, bz] = span(Z, z, z);
@@ -336,7 +338,7 @@ function armourShell(q, plates) {
     at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= VX || y >= VY || z >= VZ ? 255 : g[vi(x, y, z)]),
     // which plate covers a body voxel here, if any
     part = (x, gz) => {
-      const ax = Math.abs(x + 0.5 - PCX) / PS,
+      const ax = Math.abs(x + 0.5 - PCX) / PSX,
         z = Math.floor(gz / PS); // back to the plan's heights
       if (plates.legs !== undefined && z >= T(3) && z <= T(22)) return plates.legs;
       if (plates.chest !== undefined && z >= T(29) && z <= T(40) && ax <= 5.6) return plates.chest;

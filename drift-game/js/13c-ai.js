@@ -654,10 +654,9 @@ function predictSpot(e) {
 }
 // the tip of a guard's levelled gun in the world: the aiming pose holds it 10.5 voxels out, 38.5 up (03-voxels)
 function guardMuzzle(e) {
-  const v = VS * PS, // one voxel of the body plan (03-voxels)
-    f = 10.7 * v,
-    s = -0.5 * v; // half a voxel to their left of the middle
-  return [e.x + Math.cos(e.fa) * f + Math.sin(e.fa) * s, e.y + Math.sin(e.fa) * f - Math.cos(e.fa) * s, 38.5 * v];
+  const f = 10.7 * VS * PSY, // the body plan's voxels (03-voxels) out to the muzzle
+    s = -0.5 * VS * PSX; // half a voxel to their left of the middle
+  return [e.x + Math.cos(e.fa) * f + Math.sin(e.fa) * s, e.y + Math.sin(e.fa) * f - Math.cos(e.fa) * s, 38.5 * VS * PS];
 }
 // a guard's bolt: leaves the gun with a flash, spread wider the faster you move (and while you dodge or slide)
 function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {

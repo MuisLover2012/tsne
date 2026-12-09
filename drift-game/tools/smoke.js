@@ -2350,7 +2350,7 @@ const SHOTS = process.argv.includes("--shots");
     let low = 99;
     for (let z = 0; z < VZ; z++)
       for (let y = 0; y < VY; y++)
-        for (let x = 0; x < VX; x++) if (Math.abs(x + 0.5 - PCX) / PS > 5.6 && g.g[vi(x, y, z)] !== 255) low = Math.min(low, z);
+        for (let x = 0; x < VX; x++) if (Math.abs(x + 0.5 - PCX) / PSX > 5.6 && g.g[vi(x, y, z)] !== 255) low = Math.min(low, z);
     return { low: +(low / PS).toFixed(1) }; // in the body plan's voxels
   });
   check("arms are long enough: a hanging hand reaches mid-thigh", reach.low <= 21 && reach.low >= 15, reach);
