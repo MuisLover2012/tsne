@@ -53,12 +53,182 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
-  (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click strike / takedown ·
-  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (console, talk, drag a body, vault) · H holster · V third person ·
+  (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
-- Controller (Xbox layout): LS move (click to sprint) · RS look · RT fire · LT aim · X reload · B crouch (toggle) ·
-  RB dodge · LB throw a noise-maker · d-pad left/right lean · Y strike (hold: holster) · A use, vault or jump ·
-  View third person · Menu pause.
+- Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
+- Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
+  with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
+  takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
+  d-pad up next variant · d-pad down stim · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
+- **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
+  jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
+  play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
+- **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
+  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
+  (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
+  credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
+  screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
+  wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
+  start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  Every colour and font
+  is a CSS variable on `#menu`. Five screens:
+  - **Character**: name and portrait (placeholders until character creation), your build as background, health,
+    armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
+  - **Equipment** (`js/18c-items.js`): categories (Outfits, Head, Arms, Legs, Weapons, Body armour, Space suits, Aid,
+    Gadgets, Ammo, in `ITEM_CATS`) over a
+    scrollable list; the picked item turns slowly as a large voxel render (`drawVoxTurn`), with what it does, its stat
+    changes and a button to carry or use it. Guns use their real models; armour, stims, noise-makers and cells have small
+    models in `ITEM_MODELS`. A strip along the bottom shows everything you wear, each with a small render; picking one
+    jumps to it. Moving onto a category opens it. You own every variant of your two gun types for now (no inventory yet).
+    Clothes and suits are shown on your own body (`personModel`); the Character tab's portrait is your body too.
+- **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
+  - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your locker from the start, like every helmet, arm and leg piece, chest armour and suit: pick one and A wears it, on your body in play at once; what's scarce is mending, not getting): looks only (colours, coats,
+    hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
+  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
+    of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
+    piece has an armour rating and durability (`GEAR_STATS`): ratings add up and stop rating / (rating + 150) of what
+    gets past the chest armour; every hit wears 1 durability off each worn piece, and a dented piece protects less. The
+    stall mends armour for credits.
+  - **A space suit** over everything (it hides the rest). It is the outer layer: it takes 50% of every hit first, out of
+    its integrity, which never charges back. Only **suit sealant** mends it (35 a can), and sealant is scarce: you start
+    with one, the stall has two in all, a dropped guard carries one 6% of the time. Integrity and sealant are saved and
+    survive a deck reset. A suit at zero is breached and `suitbreach` is emitted.
+  You start in deckhand coveralls with a worn Hullrunner suit; every other piece is in your locker too, worn from the
+  Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
+  damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
+  - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
+    fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
+  - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
+  - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
+    market stall. Story quests come later.
+- **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
+  handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
+
+## The spacewalk (17-eva)
+- **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you
+  float out beside its outer door. Open `index.html#eva` to start out there.
+- **Zero g**: nothing slows you down. The suit's jets push you where you look (WASD; left stick), up and down along
+  the station (Space / Ctrl or C; A / LB), harder with Shift (stick all the way). X fires them against your drift
+  until you hang still. Jets burn fuel (100; twice as fast boosting).
+- **The hull**: within reach, E (B on a pad) grabs it and you hang there; Space (A) pushes you off where you look,
+  for free (straight out if you look into the hull); E lets go. Flying into it pushes you back out: speed into the
+  surface mostly goes (30% bounces back), some along it is scraped off, a hit over 3.5 cells a second hurts.
+- **Air** lasts three minutes (faster boosting). Out of air you black out and wake in the airlock, hurt. Back at the
+  hatch, E takes you in and refills both.
+- **Outside**: the deck you walked through as a hull of plates, a bridge block with lit windows, a mast and dish, a
+  truss with solar wings, a docking module, tanks underneath, roof clutter, handrails and blinking nav lights; a
+  grey, scarred planet below with city lights on its night side, and stars. Drawn in full 3D with the polygon filler
+  (no shear), lit by the sun, through the same finishing pass.
+
+## Screen, camera and sound
+- **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
+  (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
+  to play goes full screen.
+- **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
+  for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
+- **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
+  (Medium, the default) or 640x360 (High). Changing it saves, reloads and loads you back where you were. Anything sized
+  in pixels of the old frame (the horizon's tip, bob and kick, the gun's place, the fist, crosshair, sparks, lamp glows,
+  bloom) is scaled by `RS`, so the game looks and aims the same at any detail, only finer.
+- **Sights and the muzzle** (`SIGHTS`, `adsModel`, `muzzleEnd` in 04c-guns): every gun has a sight (iron notch and a
+  glowing front post, red dot, holo, or a scope you look down: hollow, a red dot on the far lens). Each sight gives the
+  height of its line (`eye`); aiming puts your eye on it, and the gun you aim with is a copy with anything behind the
+  sight that stands above its line taken off, so nothing blocks the view. The flash comes from the real muzzle (the
+  far end of whatever is round the bore: barrel, can, a maker's pipe), just beyond it, hidden where the gun is in front.
+- **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
+  your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
+- **Third person** (`bodyPose` in 03-voxels, `playerBody`, `shoulderCam` in 13-walk): an eight-frame walk, a run
+  with pumping arms, lifted knees and kicked-up heels, knees tucked in a jump, one leg out in a slide. Guards run with
+  the same frames. The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
+  Crouched or half-crouched, you move in an eight-frame crouch walk (`CROUCH8`, with its own aiming set) instead of
+  gliding in the kneel. With empty hands the camera sits centred, further back and higher, and orbits freely: your
+  body turns to face where you walk (`P.bodyA`). With a gun drawn it goes over the shoulder, your body faces where you
+  aim, and a reticle with a dark rim and a centre dot (`tpReticle`) marks the screen centre, where shots land.
+- **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, a heel thud and the plate
+  ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
+  ring in a short room echo (`reverb`).
+
+## Health, armour and takedowns
+- **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
+  further off. Out of a fight you heal back to half, 5 at a time.
+- **Stims** (`js/14b-heal.js`): F or d-pad down uses one; it heals 40 over 1.5 s. You start with 2 (`stat("stims")`),
+  a guard you drop leaves one 35 % of the time (a red and green pickup), and the stall sells them. The HUD shows how
+  many you carry.
+- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a blue bar above health: a layer that takes its share of each
+  hit, with health taking the rest. A few seconds without a hit and it charges back up. Scrap wrap 30 points / 80 %,
+  back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
+  Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
+  wear. It hooks in through the `youhurt` and `tick` events.
+- **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
+  0.85), changing pace slowly, then stand and fight at each spot for 1.2-2.4 s (`AI.hold`). Falling back to cover in
+  sight of you, they jog backwards (`AI.backoff` 1.3) still facing you and shooting; out of sight they run. Being nudged apart never speeds a side-step up.
+- **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
+  (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
+  were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
+- **Edge of sight** (`PERIPH`): past their view cone (up to about 120° off) guards still make you out close up, at
+  under half speed. Once they half-see you they turn their head toward you, faster the surer they get.
+- **A silenced shot is still seen**: a guard looking your way within 12 cells notices; within 6 it spots you outright.
+  A loud shot always carries at least 10 cells. Sight reaches 12 cells standing, 7 crouched (in full light).
+- **An unsilenced shot** carries 18 cells: everyone who hears it spins round to look (and is nearly sure), and those
+  who can see you open fire. Running is heard within 7 cells (3 through walls), and they turn toward the footsteps.
+- **Takedowns** need the punch button held for 0.6 s close behind someone unaware; a tap does nothing there, and E or A
+  only ever talks. A takedown deals `stat("takedown", 150)`: enough for a trooper or a citizen, but a heavy (230) lives
+  through it badly hurt and fights back. A strength stat will add to it later.
+- **Sight:** guards see you out to 10 cells standing (5.5 crouched) in full light, their meter fills faster and drains
+  half as fast, and once they've seen you they track you for 1.2 s after you break sight and search for 14 s.
+- **A fight is heard** (`FIGHT` in `js/13b-stealth.js`): a guard's gunfire carries 18 cells (those within 7, or 10 in
+  sight, join the fight; the rest come to look). A guard who is hurt, or killed while fighting or already hurt, screams:
+  heard 10 cells off (6 through walls). A clean one-shot kill or a silent takedown makes no cry. And if any guard is
+  fighting you for 6 s in total, the whole deck goes on alert even if nobody got the radio call out.
+- The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
+
+## Run and gun (`js/13a-move.js`, numbers in `MOVE`)
+- **Wall jumps:** jump while in the air next to a wall to kick off it, away and up (you keep your speed along the wall).
+  Not off the same wall twice in a row, and at most three before you land.
+- **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
+- **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
+
+- **Builds** (`js/15-builds.js`, `BUILDS`): until gear and skill trees exist, a build stands in for a character built
+  around one way of fighting: one source of stat modifiers plus a starting kit (armour, health, rounds, noise-makers).
+  Pick one on the start screen (or cycle with the pause menu's Build button); picking resets the room. Saved. Ten, plus
+  Base: Run and gun (the default), Ghost (stealth), Gunslinger (pistol), Marksman (scoped, one shot per pull),
+  Rifleman (full auto), Brawler (fists and takedowns), Breacher (8-pellet scatter gun, plate), Juggernaut (200 health,
+  plate, a big fast gun, slow), Augment (implants: dash, high jumps, regeneration, bullet time) and Saboteur
+  (noise-makers). Gun traits read through `stat()`: `fireCd`, `semi`, `pellets`, `recoil`, `zoom`, plus `damage`,
+  `spread`, `mag`, `reload`, `gunNoise`; close in: `melee`, `meleeCd`, `takedown`, `takedownHold`; you: `stealth`,
+  `maxHp`, `regen`, `ammo`, `decoys`. Bullet time: a bolt through your dodge slows the world to 30% for 0.9 s
+  (`slowMo`, `timeScale` in `js/13g-feel.js`). Each build carries its own gun (`gun:` a model in `GUNS`, `js/04c-guns.js`, built at 1/300 of a cell per voxel from shapes of modern guns, then worn by `gunWear`: chipped edges, scratches, dark rust and grime patches, tape bands): pistol (Base, Ghost, Brawler, Saboteur), compact gun (Run and gun), hand cannon (Gunslinger), scoped rifle with a scope view when aimed (Marksman), assault rifle (Rifleman), double-barrel scatter gun (Breacher), heavy gun with a drum and four barrels (Juggernaut) and smart gun (Augment). Smoke and the
+  bots check the base numbers.
+
+- **Weapons** (`js/15a-weapons.js`): eight types (`WTYPES`: sidearm, hand cannon, compact gun, assault rifle, long
+  rifle, scatter gun, machine gun, smart gun), each with five variants (`WVARS`: name, line, glow colour, changes,
+  suppressor). A build says which type it carries; the start screen lists the five variants under the builds, and T
+  (pad: d-pad up) switches in play. Their numbers are stat modifiers from the source "weapon". Features read by the
+  shooting code (`js/13-walk.js`): `burst` (rounds per pull), `spinUp` (seconds to full speed, up to 2.5x),
+  `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
+  (rounds per second back into the magazine) and `seek` (rounds bend toward the nearest guard, `seekBend`). Only
+  suppressed variants are quiet (`S.supp`).
+- **Bodies** (`gunBody` and the piece tables `RECVS`, `BARRELS`, `STOCKS`, `MAGS`, `GRIPS`, `FORES`, `SIGHTS` in 04;
+  each variant's choice in `WBODY` in 15a): every one of the 40 guns is built from its own receiver, barrel, stock,
+  magazine, grip, fore-end and sight, so no two share a silhouette. Corp guns keep their shape and get white panels.
+- **Makers** (`MAKERS` in 04, who built which variant in `WMAKERS` in 15a): who built a gun decides its body. Station
+  issue is clean polymer (and the only one painted); scav-built has scrap-wood furniture, an open frame stock, cord
+  wraps and a bare pipe barrel; corp guns are a sealed smooth shell with a glow seam and no stock; relics are blued
+  steel, dark wood, brass and a long barrel, with a cylinder on handguns. Every type has at least three makers.
+- **Recoil and feel** (`WKICK`, `MAKER_FEEL` and `WSOUND` in 15a; `KICK0` and `kick()` in 13-walk): each type kicks its own
+  way, through stats `kick_up`, `kick_ramp` (more climb as a string goes on), `kick_drift`, `kick_wave` (a learnable
+  side sway), `kick_jitter`, `kick_recover`, `kick_ret` (how much settles back), `kick_shake`, `kick_punch` and
+  `kick_flash`. Makers change it (scav rough, corp smooth with an energy beam, relic heavy). Each type has its own shot
+  sound (`gunL`, `gun`, `gunH`, corp `gunE`), and tracers take the variant's glow colour.
+- **Each variant's handling** (`WFEEL` in 15a): multiplies its kick to fit what it does, and sets how fast it comes up
+  to the eye (`aimSpeed`), how fast you move with it (`walk`, `run`), how big it sits in your hands and its own shot
+  sound. Hush-7 barely moves, Ricker .50 snaps up and settles slowly, Scav auto sprays, Rail lance hums with no kick.
+- **Tech effects**: `beam` (a lingering line, `addTrail` in 13-walk), `pierce` (Rail lance: through up to two guards in a
+  line) and `arc` (Arc burst: a hit jumps to the next guard within 4.5 cells for half damage), all in 15a on "shot".
+- **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,
+  drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The **Armoury** button on the
+  start screen draws all five of your type large, without arms, with damage, fire rate and magazine (`openArmoury`).
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
@@ -92,6 +262,11 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   quarter full, the guard stops and stares; past half, it walks over to look. A full meter means spotted: it fights
   you and calls it in; drop it before the call goes through and the rest never know. Low cover hides you when you
   crouch behind it. Shots are heard (a suppressed one only up close), and guards come to check.
+- **Loud play gets you caught at once**: an unsilenced shot heard by a guard (close, or in line of sight) raises the
+  alarm straight away, with no call-in wait. Running and sprinting are much easier to see (×2.6) and loud steps
+  close by fill the meter fast. The call-in timer (`CALL` in 13b-stealth) only matters when you're spotted while
+  sneaking: it drains at half speed while the caller can't see you and 1.5× faster once another guard is fighting
+  you, and each hit on the caller knocks it back 1.2 s (up to 4 s), so you can still shut it down.
 - **Moving** (`js/13c-ai.js`): paths on a grid twice as fine as the map (A*, then pulled straight), turning at a set
   rate, accelerating like you, keeping apart from each other and from you. If a guard stops making progress it finds
   a new path, then side-steps.
@@ -185,8 +360,8 @@ are. Then they make a plan instead of just waiting for you:
 ## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
-- `tools/rush.js`, a reckless charge, dies about 70% of the time with average aim, and still about 60% aiming at helmets.
-- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 90%.
+- `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in the last run, with the starting vest).
+- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (83% in the last run).
 So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
 people, so for a person both are harder.)
 - **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
@@ -253,10 +428,11 @@ you, more so if they were close.
 | file | what lives there |
 |---|---|
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
-| 02-audio | sound effects (`sfx`, `snd`) |
+| 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
-| 03-voxels | voxel models, voxel people (`voxPerson`, `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
-| 04-surfaces | textures, props (`PROP_M`), the gun model, lamps and light maps |
+| 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
+| 04-surfaces | textures, props (`PROP_M`), lamps and light maps |
+| 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
@@ -275,9 +451,17 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
+| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
+| 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
+| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, charging back up, the stall's armour and patching |
+| 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
+| 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
+| 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
+| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 19-main | keyboard and mouse, the main loop, start |
 
 ## Tools

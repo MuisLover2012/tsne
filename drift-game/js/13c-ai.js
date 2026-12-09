@@ -5,12 +5,15 @@
 // → chase (run to where you were last seen) → hunt (search round there). Guards walk paths found on a fine grid,
 // keep apart from each other, turn at a set rate and get round each other and corners instead of sticking.
 const NAVR = 2; // nav cells per map cell
+const BOLT_DMG = 14; // a guard's bolt: about seven of them drop you with no armour
 // speeds in cells per second, turn rates in radians per second
 const AI = {
   walk: 0.95,
   search: 1.25,
   run: 2.6,
-  strafe: 1.4,
+  strafe: 0.85, // side-stepping while aiming at you: a careful walk, not a glide
+  backoff: 1.3, // falling back to cover while you can see it: a jog, still facing you and shooting
+  hold: [1.2, 2.4], // seconds a guard stands and fights at a spot before moving to the next
   turn: 3.4,
   turnFight: 9,
   accel: 9,
@@ -212,7 +215,10 @@ function steer(e, tx, ty, sp, dt, face = true) {
   let wx = ((w[0] - e.x) / wd) * sp * slow,
     wy = ((w[1] - e.y) / wd) * sp * slow;
   [wx, wy] = separate(e, wx, wy);
-  accelBody(e, wx, wy, AI.accel, dt);
+  const wl = Math.hypot(wx, wy),
+    cap = Math.max(sp * 1.3, 0.6); // being nudged apart never makes a guard much faster than it's going
+  if (!face && wl > cap) [wx, wy] = [(wx / wl) * cap, (wy / wl) * cap];
+  accelBody(e, wx, wy, face ? AI.accel : AI.accel * 0.55, dt); // side-stepping changes pace more slowly
   const ox = e.x,
     oy = e.y;
   bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
@@ -273,6 +279,7 @@ function aiSees(e, d, CH) {
 // a spot to fight from: in sight of you, at a good range, not crowding the others, and off to one side (flankers
 // go wide round you). Strafing means each new spot is mostly sideways from you.
 function pickFightSpot(e, CH) {
+  e.atSpot = false;
   let best = null,
     bs = 1e9;
   const ax = P.x - e.x,
@@ -436,6 +443,8 @@ function fightTick(e, d, see, dt, CH) {
     if (HOSTILE) ALERT = { x: P.x, y: P.y, vx: P.vx, vy: P.vy, t: TIME };
   } else {
     e.lost += dt;
+    // a guard who just had you in view keeps track of you for a moment: ducking out of sight doesn't shake them at once
+    if (e.lost < 1.2) e.lk = [P.x, P.y];
     // the alarm is up: what one guard sees, they all know
     if (HOSTILE && ALERT && ALERT.t > (e.lkT || 0)) {
       e.lk = [ALERT.x, ALERT.y];
@@ -445,7 +454,7 @@ function fightTick(e, d, see, dt, CH) {
   }
   if (!e.lk) e.lk = ALERT ? [ALERT.x, ALERT.y] : [e.x, e.y];
   // a lone guard who has seen you but lost you for long enough goes back to looking, wary
-  if (!HOSTILE && e.aggro && e.lost > 7) {
+  if (!HOSTILE && e.aggro && e.lost > 14) {
     e.aggro = false;
     e.sus = 0.8;
     e.inv = e.lk;
@@ -470,9 +479,19 @@ function fightTick(e, d, see, dt, CH) {
       } else if ((e.t <= 0 && e.role !== "push") || (e.hp < 50 && !e.hurtCover)) {
         e.hurtCover = e.hp < 50;
         takeCover(e);
-      } else if (e.t2 <= 0 || (e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2)) {
-        e.t2 = 1.1 + Math.random() * 1.1;
-        pickFightSpot(e, CH);
+      } else {
+        // walk to a spot, stand and fight there a moment (AI.hold), then pick the next; a spot it can't reach in
+        // a few seconds is given up
+        const at = e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2;
+        if (at && !e.atSpot) {
+          e.atSpot = true;
+          e.t2 = see ? AI.hold[0] + Math.random() * (AI.hold[1] - AI.hold[0]) : 0; // no point standing if you're not in view
+        }
+        if ((at && e.t2 <= 0) || e.t2 < (see ? -4 : -1.2)) {
+          e.atSpot = false;
+          e.t2 = 0;
+          pickFightSpot(e, CH);
+        }
       }
     } else if (e.st === "cover") {
       // after a breather (or if the spot can't be reached): peek out to a spot with a line on you, or, if you've
@@ -515,9 +534,9 @@ function fightTick(e, d, see, dt, CH) {
     }
     // moving: fight and cover spots are walked to while facing you if they can see you
     if (e.st === "fight" || e.st === "cover") {
-      const sp = e.st === "cover" ? AI.run : see ? AI.strafe : AI.search * 1.4;
+      const sp = e.st === "cover" ? (see ? AI.backoff : AI.run) : see ? AI.strafe : AI.search * 1.4;
       if (e.tx == null) pickFightSpot(e, CH);
-      steer(e, e.tx, e.ty, sp, dt, !see);
+      steer(e, e.tx, e.ty, sp, dt, !see); // in sight of you, it keeps facing you and fighting as it moves
     }
   }
   if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
@@ -608,6 +627,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
 function updEnemies(dt) {
   const CH = EYE - 0.2 * P.cr + P.jz; // your head: up in the air while you jump, so cover may not hide it
   radioTick(dt);
+  fightClock(dt);
   roleTick(dt);
   planTick(dt);
   if (!GROUND.on) campTick(dt);
@@ -641,7 +661,8 @@ function updEnemies(dt) {
       }
       // a lone guard who has seen you: the call goes through unless you drop him first
       if (!HOSTILE && e.aggro) {
-        e.callT -= dt;
+        const backup = ENEMIES.some(o => o !== e && !o.dead && o.aggro);
+        e.callT -= dt * (e.seeing || aiSees(e, d, CH) ? 1 : CALL.blind) * (backup ? CALL.backup : 1);
         if (e.callT <= 0) {
           stealthAlert("He got the call out. The whole room is coming!", e.lk);
           continue;
@@ -650,7 +671,8 @@ function updEnemies(dt) {
       fightTick(e, d, aiSees(e, d, CH), dt, CH);
     }
     // their footsteps: you can hear them coming
-    if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9) sfx("step", clamp(1 - d / 9, 0, 1) * 0.35);
+    if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9)
+      sfx(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "clankR" : "clankW", clamp(1 - d / 9, 0, 1) * 0.4);
   }
   return updBolts(dt, CH);
 }
@@ -669,17 +691,26 @@ function updBolts(dt, CH) {
       continue;
     }
     const dd = Math.min(Math.hypot(b.x - P.x, b.y - P.y), Math.hypot(b.x - P.ex, b.y - P.ey) + 0.1);
-    if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
+    if (dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38 && P.ifr > 0) {
+      // mid-dodge: it goes through where you were. Once per bolt, a "close call" and a whiz
+      if (!b.dodged) {
+        b.dodged = 1;
+        sfx("whiz", 1);
+        emit("dodged", { bolt: b });
+        if (TIME - (P.dodgeToast || 0) > 1.5) {
+          P.dodgeToast = TIME;
+          toast("Dodged!", 0.6);
+        }
+      }
+    } else if (!b.dodged && dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
-      S.hp--;
-      hurtFlash();
-      snd("hurt");
+      const down = hurtYou(BOLT_DMG, "bolt");
       gunJolt(-40, Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view
       P.shake = 0.18;
       rumble(220, 0.8, 0.4);
       P.hd = Math.atan2(b.sy - P.y, b.sx - P.x);
       P.hdT = 0.8;
-      if (S.hp <= 0) return playerDown();
+      if (down) return playerDown();
       continue;
     }
     if (dd < 0.8 && !b.wz) {

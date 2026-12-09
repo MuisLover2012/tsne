@@ -121,7 +121,7 @@ function drawEnemy(e) {
     cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
   e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
-  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk);
+  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, Math.hypot(e.vx || 0, e.vy || 0) > 1.8 ? "run" : null);
   let lx = (e.vx || 0) * 0.04,
     ly = (e.vy || 0) * 0.04; // lean into the run
   if (e.fl > 0) {
@@ -156,7 +156,11 @@ function propHit(x, y, z) {
 // hold against both
 const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
 function shotDamage(e, head, unaware) {
-  const base = (head ? SHOT.head : SHOT.body) * stat("damage", 1) * (S.supp ? SHOT.supp : 1) * (unaware ? SHOT.sneak : 1);
+  const base =
+    (head ? stat("headMul", 1) : 1) *
+    (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
+    (S.supp ? SHOT.supp : 1) *
+    (unaware ? SHOT.sneak : 1);
   return base * (1 - (head ? e.armH || 0 : e.armB || 0));
 }
 // a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
@@ -201,6 +205,71 @@ function hurtFoe(e, dmg, dx, dy, kb, stag) {
     sfx("kill");
     LOOT.push({ x: e.x, y: e.y, n: 6 });
   } else sfx("hitb");
+}
+// how far a strike has gone, 0 to 1 and back: a short wind-up, a fast snap out, a slower pull back (t: 1 to 0 over P.mel)
+function strikeCurve(t) {
+  const u = 1 - t;
+  if (u < 0.15) return -0.25 * Math.sin((u / 0.15) * Math.PI * 0.5); // wind up: pull back a little
+  if (u < 0.4) return -0.25 + 1.25 * Math.sin(((u - 0.15) / 0.25) * Math.PI * 0.5); // snap out
+  return Math.cos(((u - 0.4) / 0.6) * Math.PI * 0.5); // pull back
+}
+// the bare-handed punch: your right forearm drives up from the lower right, fist to the middle of the view.
+// A thick sleeve, a glove cuff, then the fist: knuckles forward, fingers curled, the thumb across the front
+function drawPunch(t) {
+  const k = strikeCurve(t),
+    ex = W * 0.98, // the elbow, off screen low right
+    ey = H + 40 * RS,
+    fx = W * 0.6 - k * 44 * RS, // the fist moves in and up as it lands
+    fy = H * 0.86 - k * 50 * RS,
+    r = (26 + k * 8) * RS, // it grows as it comes at the view
+    me = myLook(),
+    sl = me.suit ?? 9,
+    gl = me.glove ?? me.skin,
+    L = Math.hypot(fx - ex, fy - ey),
+    nx = -(fy - ey) / L, // across the arm
+    ny = (fx - ex) / L,
+    // a point along the arm, a from the elbow (0) to the fist (1), w across it
+    pt = (a, w) => [ex + (fx - ex) * a + nx * w * RS, ey + (fy - ey) * a + ny * w * RS, 9];
+  // sleeve: wide at the elbow, narrowing to the wrist, its upper edge lit
+  fillPoly([pt(0, -34), pt(0, 34), pt(0.72, 20), pt(0.72, -20)], sl, 0.45);
+  fillPoly([pt(0, -34), pt(0, -22), pt(0.72, -12), pt(0.72, -20)], sl, 0.85);
+  // the glove's cuff
+  fillPoly([pt(0.68, -21), pt(0.68, 21), pt(0.84, 19), pt(0.84, -19)], gl, 0.3);
+  // the fist: a rounded block, its top lit, knuckle creases, the thumb across the curled fingers
+  fillPoly(
+    [
+      [fx - r, fy - r * 0.6, 9],
+      [fx - r * 0.3, fy - r, 9],
+      [fx + r * 0.8, fy - r * 0.8, 9],
+      [fx + r, fy + r * 0.4, 9],
+      [fx + r * 0.3, fy + r * 0.9, 9],
+      [fx - r * 0.9, fy + r * 0.7, 9],
+    ],
+    gl,
+    0.55,
+  );
+  fillPoly(
+    [
+      [fx - r, fy - r * 0.6, 9],
+      [fx - r * 0.3, fy - r, 9],
+      [fx + r * 0.8, fy - r * 0.8, 9],
+      [fx + r * 0.6, fy - r * 0.35, 9],
+      [fx - r * 0.85, fy - r * 0.2, 9],
+    ],
+    gl,
+    0.95,
+  );
+  for (let i = 1; i < 4; i++) line(fx - r * 0.9 + i * r * 0.42, fy - r * 0.25, fx - r * 0.85 + i * r * 0.42, fy + r * 0.35, 1);
+  fillPoly(
+    [
+      [fx - r * 0.95, fy + r * 0.2, 9],
+      [fx + r * 0.25, fy + r * 0.1, 9],
+      [fx + r * 0.35, fy + r * 0.45, 9],
+      [fx - r * 0.85, fy + r * 0.6, 9],
+    ],
+    gl,
+    0.75,
+  );
 }
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
@@ -253,17 +322,31 @@ function rayWall(x, y, dx, dy) {
   for (let t = 0.05; t < 14; t += 0.02) if (solid(x + dx * t, y + dy * t)) return t;
   return 14;
 }
-// health: out of a fight you slowly heal back to half; a heartbeat when you're low
+// a hit on you: armour (14-armor) takes its share through the "youhurt" event, health takes the rest.
+// Returns true if it put you down
+function hurtYou(dmg, how) {
+  const h = { dmg, how };
+  emit("youhurt", h);
+  S.hp = Math.max(0, S.hp - Math.round(h.dmg));
+  hurtFlash();
+  snd("hurt");
+  return S.hp <= 0;
+}
+// health: out of a fight you slowly heal back to half (5 at a time), and implants (stat "regen") heal all the time;
+// a heartbeat when you're low
 function healTick(dt) {
+  const rg = stat("regen", 0);
+  if (rg > 0 && S.hp > 0 && S.hp < S.maxHp) S.hp = Math.min(S.maxHp, S.hp + rg * dt);
   const fight = ENEMIES.some(e => !e.dead && (HOSTILE || e.aggro));
   P.regT = fight ? 0 : (P.regT || 0) + dt;
   if (P.regT > 4.5 && S.hp < Math.ceil(S.maxHp / 2)) {
-    P.regT = 0;
-    S.hp++;
+    P.regT = 3.3;
+    S.hp = Math.min(Math.ceil(S.maxHp / 2), S.hp + 5);
   }
   const lo = S.hp <= Math.max(1, Math.floor(S.maxHp / 3));
   document.body.classList.toggle("lowhp", lo);
   if (lo && TIME % 1.1 < dt) sfx("heart", 0.8);
+  emit("tick", { dt });
 }
 // walk over dropped cells to pick them up
 function lootTick() {
@@ -271,8 +354,13 @@ function lootTick() {
     const l = LOOT[i];
     if (Math.hypot(l.x - P.x, l.y - P.y) < 0.45) {
       LOOT.splice(i, 1);
-      S.res += l.n;
       sfx("tink");
+      if (l.stim) {
+        S.stims++;
+        toast("+1 stim (F to use)", 1.2);
+        continue;
+      }
+      S.res += l.n;
       toast("+" + l.n + " pistol cells", 1.2);
     }
   }
@@ -285,7 +373,7 @@ function startReload() {
 function gunTick(dt) {
   P.gun = clamp(P.gun + (S.armed ? 3 : -3) * dt, 0, 1);
   P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag ? 1 : 0) - P.low) * Math.min(1, dt * 9);
-  P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * 10);
+  P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
   P.hm -= dt;
@@ -308,28 +396,88 @@ function gunTick(dt) {
   if (keys.KeyR && P.rel <= 0 && S.armed && S.mag < MAGN() && S.res > 0) startReload();
   P.cd -= dt;
   P.fire -= dt;
+  // self-loading guns put rounds back in the magazine on their own, from nothing
+  const sl = stat("selfLoad", 0);
+  if (sl > 0 && S.mag < MAGN() && P.rel <= 0) {
+    P.selfT = (P.selfT || 0) + sl * dt;
+    if (P.selfT >= 1) {
+      P.selfT -= 1;
+      S.mag++;
+    }
+  }
+  // a burst gun finishes its burst on its own once the trigger is pulled
+  if (P.burstLeft > 0 && P.cd <= 0 && S.mag > 0 && S.armed && P.rel <= 0) {
+    P.burstLeft--;
+    shootWalk();
+    P.cd = P.burstLeft > 0 ? 0.06 : stat("fireCd", 0.26);
+  }
   const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag;
   if (trig) {
     if (!S.armed) {
       if (!P.trig) toggleGun();
     } else {
       if (P.run) P.noRun = 0.4;
-      if (P.gun >= 1 && P.low < 0.35 && P.rel <= 0 && (P.cd <= 0 || (!P.trig && P.cd <= 0.1))) {
-        if (S.mag > 0) shootWalk();
-        else if (!P.trig) {
+      // bolt-action and burst guns: one shot (or one burst) per pull
+      const semi = (stat("semi", 0) > 0 || stat("burst", 1) > 1) && P.trig;
+      if (!semi && P.gun >= 1 && P.low < 0.35 && P.rel <= 0 && (P.cd <= 0 || (!P.trig && P.cd <= 0.1))) {
+        if (S.mag > 0) {
+          shootWalk();
+          if (stat("burst", 1) > 1) {
+            P.burstLeft = Math.round(stat("burst", 1)) - 1; // the rest of the burst follows on its own
+            P.cd = 0.06;
+          }
+        } else if (!P.trig) {
           sfx("empty");
           if (S.res > 0) startReload();
         }
       }
     }
     P.trig = true;
-  } else P.trig = false;
+    P.spin = Math.min(1, (P.spin || 0) + dt / Math.max(0.01, stat("spinUp", 0))); // spinning up while held
+  } else {
+    P.trig = false;
+    P.spin = 0;
+  }
+}
+// seeking rounds (smart guns): bend the shot toward the nearest guard you can see within a few degrees of your aim
+function seekBend() {
+  const cone = stat("seek", 0);
+  if (cone <= 0) return 0;
+  let best = 0,
+    bd = cone;
+  for (const e of ENEMIES) {
+    if (e.dead) continue;
+    const d = angDiff(P.a, Math.atan2(e.y - P.y, e.x - P.x));
+    if (Math.abs(d) < Math.abs(bd) && los(P.x, P.y, e.x, e.y)) [best, bd] = [d, d];
+  }
+  return best;
+}
+// an exploding round: everyone near the impact (but the one it hit) takes a share, with a flash and a bang
+function splashAt(x, y, z, hit) {
+  const r = stat("splash", 0);
+  burst(x, y, z, 14, [3, 4, 12]);
+  DLIGHTS.push({ k: "flash", x, y, r: 2.5, i: 1.6, lv: 0.4, c: [255, 170, 90] });
+  sfx("impact", 1);
+  for (const e of ENEMIES) {
+    if (e.dead || e === hit) continue;
+    const d = Math.hypot(e.x - x, e.y - y);
+    if (d < r && los(x, y, e.x, e.y))
+      hurtFoe(e, 30 * stat("damage", 1) * (1 - d / r), (e.x - x) / (d || 1), (e.y - y) / (d || 1), 2, 0.4);
+  }
 }
 // fire one round: kick, noise and flash, then a true 3D hitscan from the crosshair (plus spread), and what it hits
 function shootWalk() {
   fireKick();
-  const ca = P.a + (Math.random() - 0.5) * 2 * P.sp,
-    rv = (Math.random() - 0.5) * 2 * P.sp,
+  // a scatter gun fires several pellets in a wider cone, each doing its share of the damage
+  const n = Math.round(stat("pellets", 1));
+  for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0);
+  ejectCasing();
+}
+// one round (or pellet) from the crosshair, spread by your aim plus any extra cone
+function shootRound(cone) {
+  const sp = P.sp + cone,
+    ca = P.a + seekBend() + (Math.random() - 0.5) * 2 * sp,
+    rv = (Math.random() - 0.5) * 2 * sp,
     dx = Math.cos(ca),
     dy = Math.sin(ca),
     h = traceShot(dx, dy, rv),
@@ -338,30 +486,53 @@ function shootWalk() {
     iy = CY + dy * h.t,
     iz = h.zAt(h.t);
   P.tr = { x: ix, y: iy, z: iz };
+  if (stat("beam", 0) > 0)
+    addTrail(
+      [
+        [CX + dx * 0.3 - dy * 0.06, CY + dy * 0.3 + dx * 0.06, CHt - 0.08],
+        [ix, iy, iz],
+      ],
+      GUN_TRACER,
+      stat("beam", 0),
+    );
+  if (stat("splash", 0) > 0) splashAt(ix - dx * 0.1, iy - dy * 0.1, iz, who);
   nearMiss(CX, CY, ix, iy, who);
   const sneakNpc = h.kind === "npc" && unaware(who); // before the bang reaches them
   emit("shot", { x: P.x, y: P.y, quiet: !!S.supp, hit: h.kind, who, ax: CX, ay: CY, bx: ix, by: iy });
   if (h.kind === "npc") shotHitPerson(who, iz, dx, dy, sneakNpc);
   else if (h.kind === "enemy") shotHitGuard(who, ix, iy, iz, dx, dy);
   else if (!(h.kind === "ceil" && shootLamp(ix, iy))) shotHitSurface(ix, iy, iz, dx, dy);
-  ejectCasing();
 }
+// recoil, as stats a gun sets (15a WKICK): up (view climb per shot, in pitch units), ramp (how much more each shot in a
+// string climbs, by the tenth), drift (a steady pull sideways per shot, radians), wave (a sideways sway that follows
+// the string, so a pattern can be learned), jitter (random sideways), recover (how fast the view settles), ret (how
+// much of the climb settles back), shake, punch (the gun's jolt back in your hands), flash (muzzle flash size)
+const KICK0 = { up: 3.8, ramp: 0, drift: 0, wave: 0, jitter: 0.012, recover: 7, ret: 0.8, shake: 0.07, punch: 1, flash: 1 };
+const kick = k => stat("kick_" + k, KICK0[k]);
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
   S.mag--;
-  stealthNoise(P.x, P.y, (S.supp ? 2.2 : 13) * stat("gunNoise", 1), !!S.supp);
+  // a loud shot carries at least 10 cells whatever quietens it; a suppressed one a few cells, and anyone who sees
+  // you fire it notices (stealthNoise)
+  stealthNoise(P.x, P.y, S.supp ? 4 * stat("gunNoise", 1) + 1 : Math.max(10, FIGHT.gun * stat("gunNoise", 1)), !!S.supp);
   rumble(90, 0.25, 0.55);
-  P.cd = 0.26; // the pistol's fastest follow-up
+  // the pistol's fastest follow-up; other guns change it, and a spin-up gun fires up to 2.5x faster once spun
+  P.cd = stat("fireCd", 0.26) * (stat("spinUp", 0) > 0 ? 1 - 0.6 * (P.spin || 0) : 1);
   P.fire = 0.05;
   P.flashT = S.supp ? 0.25 : 0.5; // the flash shows where you are, even in the dark
-  P.rec = 1;
-  P.shake = Math.max(P.shake, 0.07);
-  const kick = (3.2 + Math.random() * 1.2) * (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr);
-  P.pitch += kick;
-  P.rk += kick;
-  P.a += (Math.random() - 0.5) * 0.012;
+  P.rec = kick("punch");
+  P.shake = Math.max(P.shake, kick("shake"));
+  // a string of shots: the count resets after a short pause, and the pattern follows the count
+  P.shotN = TIME - (P.lastShot ?? -9) < P.cd + 0.3 ? (P.shotN || 0) + 1 : 0;
+  P.lastShot = TIME;
+  const n = Math.min(P.shotN, 10),
+    ctl = (1 - 0.4 * P.ads) * (1 - 0.3 * P.cr) * stat("recoil", 1),
+    up = kick("up") * (1 + (kick("ramp") * n) / 10) * (0.88 + Math.random() * 0.24) * ctl;
+  P.pitch += up;
+  P.rk += up;
+  P.a += (kick("drift") + Math.sin(n * 1.3) * kick("wave") + (Math.random() - 0.5) * kick("jitter")) * ctl;
   P.bloom = Math.min(0.045, P.bloom + 0.011);
-  sfx(S.supp ? "sgun" : "gun");
+  sfx(S.supp ? "sgun" : GUN_SOUND);
 }
 // follow a round from the camera along (dx, dy), rising or falling by rv: the first wall, floor, ceiling, body or
 // prop it meets. Returns { kind, who, t (distance), zAt (height at a distance) }
@@ -427,7 +598,7 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   e.flash = 0.08;
   // a hit staggers, but a guard can't be stun-locked: after one stagger it shrugs off the next for a moment
   if (!(e.stagImm > TIME)) {
-    e.stag = head ? 0.35 : 0.12;
+    e.stag = (head ? 0.35 : 0.12) + stat("stagger", 0); // heavy rounds stagger more
     e.stagImm = TIME + 0.8;
   }
   e.kvx = dx * (head ? 1.8 : 1.1);
@@ -538,13 +709,33 @@ function renderWalk() {
   outlineBodies();
   drawDecals();
   for (const pt of WPARTS) if (!pt.cas) drawPart(pt);
+  drawTrails();
   drawWorldSprites();
   walkPost();
   talkBars(cam.tk);
-  if (TPV || P.down > 0 || cam.tk > 0) return;
-  drawViewmodel(cam.a);
+  if (P.down > 0 || cam.tk > 0) return;
+  if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
 }
+// the third-person reticle: four ticks and a centre dot, each with a dark rim
+function tpReticle(cx, cy, g) {
+  const L = 4 * RS;
+  for (const [ux, uy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ])
+    for (let k = 0; k < L; k++) {
+      const x = cx + ux * (g + k),
+        y = cy + uy * (g + k);
+      px(x + uy, y + ux, 0);
+      px(x - uy, y - ux, 0);
+      px(x, y, 12);
+    }
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) px(cx + x, cy + y, x || y ? 0 : 12);
+}
+let HZ_VIEW = 0; // the real horizon, kept while the gun is drawn level
 // this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or
 // gliding in to a talk. Sets CX, CY, CHt, FV, HZ and the view vectors; returns { a, zm, tk } (tk: how far into a talk)
 function walkCamera() {
@@ -560,7 +751,7 @@ function walkCamera() {
     P.a += FDT * 0.35 * (1 - fk);
   }
   let ca = P.a,
-    zm = (1 + 0.6 * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
+    zm = (1 + stat("zoom", 0.6) * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
   MUZ = P.fire > 0 ? 1 : 0;
   // third person: an over-the-shoulder camera that pulls in when a wall is behind you
   if (TPV) shoulderCam();
@@ -579,11 +770,13 @@ function walkCamera() {
   const bobA = Math.min(1, (P.spd || 0) / 2) * (P.run ? 4.5 : 2.6) * (1 - 0.5 * P.cr) * (1 - 0.7 * P.ads);
   HZ =
     (H >> 1) +
-    ((P.pitch * (1 - tk)) | 0) -
-    ((Math.abs(Math.sin(P.step * Math.PI)) * bobA) | 0) +
-    (P.kick | 0) +
-    ((P.dip * 5) | 0) +
-    ((P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0) | 0);
+    ((RS *
+      (P.pitch * (1 - tk) -
+        Math.abs(Math.sin(P.step * Math.PI)) * bobA +
+        P.kick +
+        P.dip * 5 +
+        (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
+      0);
   DX = Math.cos(ca);
   DY = Math.sin(ca);
   PX = (-DY * 0.66) / zm;
@@ -591,24 +784,37 @@ function walkCamera() {
   INV = 1 / (PX * DY - DX * PY);
   return { a: ca, zm, tk };
 }
-// the third-person camera: behind and beside you, pulled in when a wall is in the way
+// the third-person camera: over the shoulder with a gun drawn; with empty hands it sits centred, further back and
+// higher, and orbits freely around you while your body turns to face the way you walk
 function shoulderCam() {
   const fx = Math.cos(P.a),
     fy = Math.sin(P.a),
     rx = -fy,
     ry = fx,
-    side = 0.34;
-  let d = 1.45;
+    orbit = P.gun < 0.5,
+    want = orbit ? 0 : 0.34;
+  P.tps = (P.tps ?? want) + (want - (P.tps ?? want)) * Math.min(1, FDT * 6);
+  const side = P.tps;
+  let d = orbit ? 1.9 : 1.45;
   for (; d > 0.35; d -= 0.05) {
     const qx = P.x - fx * d + rx * side,
       qy = P.y - fy * d + ry * side;
     if (!solid(qx, qy) && !solid(P.x - fx * d, P.y - fy * d) && !propAt(qx, qy, 0.05)) break;
   }
+  // ease out to the free distance, but snap in at once so a wall never cuts the view
+  d = P.tpd && d > P.tpd ? P.tpd + (d - P.tpd) * Math.min(1, FDT * 4) : d;
   const sd = Math.min(side, d * 0.3);
   CX = P.x - fx * d + rx * sd;
   CY = P.y - fy * d + ry * sd;
-  CHt = EYE + 0.1 - 0.18 * (P.cr || 0);
+  CHt = EYE + 0.1 + (orbit ? 0.15 : 0) - 0.18 * (P.cr || 0) - (P.slide > 0 ? 0.12 : 0) + P.jz * 0.6;
   P.tpd = d;
+  // the body turns toward where you move; with a gun it always faces where you aim
+  const mv = Math.hypot(P.vx, P.vy) > 0.3;
+  if (!orbit || P.bodyA === undefined) P.bodyA = P.a;
+  else if (mv) {
+    const da = Math.atan2(Math.sin(Math.atan2(P.vy, P.vx) - P.bodyA), Math.cos(Math.atan2(P.vy, P.vx) - P.bodyA));
+    P.bodyA += da * Math.min(1, FDT * 10);
+  }
 }
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
 function playerBody() {
@@ -616,10 +822,13 @@ function playerBody() {
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  const bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.cr),
+  const mode = P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : null,
+    bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.slide > 0 ? 0 : P.cr, mode),
     F = [Math.cos(P.a), Math.sin(P.a)];
-  let lx = P.vx * 0.04,
-    ly = P.vy * 0.04;
+  // lean into the run; lean back into a slide
+  const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : 0.04;
+  let lx = P.vx * lk,
+    ly = P.vy * lk;
   if (P.rec > 0) {
     lx -= F[0] * 0.1 * P.rec;
     ly -= F[1] * 0.1 * P.rec;
@@ -629,7 +838,7 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x: P.x, y: P.y, fa: P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
+  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
@@ -709,7 +918,8 @@ function drawDecals() {
 function drawWorldSprites() {
   const list = [];
   for (const b of BOLTS) list.push({ spr: BOLT, x: b.x, y: b.y, h: 0.07, z: b.z - 0.035 });
-  for (const l of LOOT) list.push({ spr: LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
+  for (const l of LOOT)
+    list.push({ spr: l.stim ? STIMS : LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
   thrownSprites(list);
   chargeSprites(list);
   for (const it of list) {
@@ -1040,9 +1250,39 @@ function drawWalls(CE, FK, TALL, HG) {
   }
 }
 // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
+// looking through a scope: a gun with a strong zoom (the marksman's), aimed nearly all the way in
+const scoped = () => stat("zoom", 0.6) > 1.5 && P.ads > 0.85 && P.gun >= 1 && !TPV;
+// the scope's picture: black outside a round lens, thin cross hairs with gaps, and a red dot in the middle
+function drawScope() {
+  const cx = W / 2,
+    cy = H / 2,
+    r = H * 0.46,
+    r2 = r * r;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d > r2) FB[y * W + x] = 0;
+      else if (d > r2 * 0.9) FB[y * W + x] = 15; // the lens rim
+    }
+  for (let t = 6; t < r; t++) {
+    for (const [x, y] of [
+      [cx + t, cy],
+      [cx - t, cy],
+      [cx, cy + t],
+      [cx, cy - t],
+    ])
+      FB[(y | 0) * W + (x | 0)] = 0;
+  }
+  FB[(cy | 0) * W + (cx | 0)] = 19;
+}
 function drawViewmodel(ca) {
   GW = null;
+  HZ_VIEW = HZ;
+  if (P.gun > 0 && !TPV && scoped()) return void drawScope();
   if (P.gun > 0 && !TPV) {
+    // the gun is drawn as if you looked straight ahead, so it sits the same in your hands whether you look up or
+    // down (the view tips by sliding the horizon; without this the gun swung up into your face or dropped away)
+    HZ -= (P.pitch * RS) | 0;
     const ad = P.ads * P.ads * (3 - 2 * P.ads),
       lo = P.low,
       sw = Math.min(1, (P.spd || 0) / 2),
@@ -1050,12 +1290,13 @@ function drawViewmodel(ca) {
       rl = P.rel > 0 ? Math.sin(Math.min(1, (relTime() - P.rel) / relTime()) * Math.PI) : 0,
       hs = 1 - P.gun;
     // hip: low on the right, angled in
-    const mk2 = P.mel > 0 ? Math.sin((P.mel / 0.32) * Math.PI) : 0,
-      fwH = 0.3 - 0.035 * P.rec + 0.06 * mk2,
-      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.07 * mk2;
-    const sY = H / 2 + 34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 26 * mk2,
+    const mk2 = P.mel > 0 ? strikeCurve(P.mel / 0.32) : 0, // a gun-butt strike: thrust to the middle, tipped over
+      fwH = 0.3 - 0.035 * P.rec + 0.07 * mk2,
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw - 0.08 * mk2;
+    const sY =
+        H / 2 + RS * (34 + P.gy + 16 * lo + 22 * rl + Math.abs(Math.cos(ph)) * 3 * sw + 90 * hs * hs - 6 * P.rec - 20 * mk2),
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
-      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 1.1 * mk2;
+      gaH = ca - 0.2 - 0.6 * lo - 0.7 * rl + 0.6 * mk2;
     // aiming: the gun comes up to your eye, tipped to follow your view so the rear notch frames the front post on the crosshair
     const U = 1 / 175,
       tl = Math.atan((H / 2 - HZ) / FV) - 0.12 * P.rec,
@@ -1063,7 +1304,7 @@ function drawViewmodel(ca) {
       sn = Math.sin(tl),
       off = (b, c) => [(b * cs + c * sn) * U, (c * cs - b * sn) * U]; // model (forward,up) -> world
     const tR = 0.2 - 0.025 * P.rec,
-      [rf, ru] = off(-1, 16),
+      [rf, ru] = off(-1, (GUNM.eye ?? 27.4) * 175 * GUNM.s), // your eye on the gun's sight line
       zR = CHt - ((H / 2 - HZ) * tR) / FV - P.gy * 0.0003 + 0.0035 * P.rec + Math.sin(ph * 2) * 0.0012 * sw;
     const fwS = tR - rf,
       zS = zR - ru,
@@ -1078,62 +1319,43 @@ function drawViewmodel(ca) {
       gy = CY + DY * fw + DX * rt;
     GW = [gx, gy, oz];
     ZBUF.fill(0);
-    drawVox(GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
+    drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
     if (GLOSS > 0) for (let i = 0; i < W * H; i++) if (ZBUF[i] > 0) REFA[i] = 0;
     const mc = Math.cos(th),
       ms = Math.sin(th),
-      mh = ((S.supp ? 22 : 14) * mc + 11.5 * ms) * U,
-      mv = (11.5 * mc - 14 * ms) * U; // muzzle, with the same tip
+      mf = ((GUNM.muzF ?? 31) + 8) * GUNM.s, // the flash sits a little beyond the muzzle
+      mu = (GUNM.muzU ?? 20) * GUNM.s,
+      mh = mf * mc + mu * ms,
+      mv = mu * mc - mf * ms; // the muzzle's tip, with the same tip as the gun
     const mz = proj3(gx + F[0] * mh, gy + F[1] * mh, oz + mv);
     if (P.fire > 0 && mz) {
       const mx = mz[0],
         my = mz[1];
       if (P.tr) {
+        HZ = HZ_VIEW; // where the round went, in the real view
         const q = proj3(P.tr.x, P.tr.y, P.tr.z);
-        if (q) line(mx, my, q[0], q[1], 4);
+        if (q) line(mx, my, q[0], q[1], GUN_TRACER);
       }
-      const r = S.supp ? 2 + Math.random() * 2 : 6 + Math.random() * 4;
+      // the flash: a hot core and spikes, beyond the muzzle, so the gun (nearer to you) hides what's behind it
+      const r = (S.supp ? 2 + Math.random() * 2 : 6 + Math.random() * 4) * kick("flash") * RS,
+        fpx = (x, y, c) => {
+          const i = (y | 0) * W + (x | 0);
+          if (x >= 0 && y >= 0 && x < W && y < H && !ZBUF[i]) FB[i] = c;
+        };
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * 6.283 + Math.random() * 0.5,
           l = r * (k & 1 ? 0.6 : 1.2);
-        line(mx, my, mx + Math.cos(a) * l, my + Math.sin(a) * l * 0.8, 4);
+        for (let t = 0; t <= l; t += 0.7) fpx(mx + Math.cos(a) * t, my + Math.sin(a) * t * 0.8, 4);
       }
       for (let y = -r; y <= r; y++)
         for (let x = -r; x <= r; x++) {
           const d = Math.hypot(x, y);
-          if (d > r * 0.7) continue;
-          const px2 = (mx + x) | 0,
-            py2 = (my + y) | 0;
-          if (px2 >= 0 && py2 >= 0 && px2 < W && py2 < H) FB[py2 * W + px2] = d < r * 0.35 ? 12 : 4;
+          if (d <= r * 0.7) fpx(mx + x, my + y, d < r * 0.35 ? 12 : 4);
         }
     }
   }
-  if (!TPV && P.mel > 0 && P.gun < 0.5) {
-    const k = Math.sin((P.mel / 0.32) * Math.PI),
-      cx = W * 0.62 - k * 60,
-      cy = H + 10 - k * 62; // a fist, thrown from the lower right
-    fillPoly(
-      [
-        [W * 0.8, H + 4, 9],
-        [W * 0.92, H + 4, 9],
-        [cx + 16, cy + 8, 9],
-        [cx + 4, cy - 2, 9],
-      ],
-      15,
-      0.6,
-    );
-    fillPoly(
-      [
-        [cx - 6, cy - 10, 9],
-        [cx + 14, cy - 12, 9],
-        [cx + 18, cy + 6, 9],
-        [cx - 4, cy + 10, 9],
-      ],
-      14,
-      0.2,
-    );
-    line(cx - 2, cy - 6, cx + 12, cy - 8, 13);
-  }
+  HZ = HZ_VIEW; // (put back after the gun)
+  if (!TPV && P.mel > 0 && P.gun < 0.5) drawPunch(P.mel / 0.32);
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,
       hy = P.y + Math.sin(P.a) * 0.28 + Math.cos(P.a) * 0.03,
@@ -1154,22 +1376,25 @@ function drawViewmodel(ca) {
 }
 // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
 function drawCrosshair(ca, zm) {
+  if (scoped()) return; // the scope has its own cross hairs
   if (P.gun >= 1 && P.low < 0.5 && P.rel <= 0) {
-    const g = (2 + Math.min(14, P.sp * 242 * zm)) | 0,
+    const g = ((2 + Math.min(14, P.sp * 242 * zm)) * RS) | 0,
       cx2 = W / 2,
       cy2 = H / 2;
-    if (P.ads <= 0.6)
-      for (let k = 0; k < 3; k++) {
+    // in third person there are no sights, so the cross stays, with a dark rim and a dot to read on any wall
+    if (TPV) tpReticle(cx2, cy2, g);
+    else if (P.ads <= 0.6)
+      for (let k = 0; k < 3 * RS; k++) {
         FB[cy2 * W + cx2 + g + k] = 12;
         FB[cy2 * W + cx2 - g - k] = 12;
         FB[(cy2 + g + k) * W + cx2] = 12;
         FB[(cy2 - g - k) * W + cx2] = 12;
       }
-  } else if (P.gun <= 0) FB[(H / 2) * W + W / 2] = 13;
+  } else if (P.gun <= 0 && !TPV) FB[(H / 2) * W + W / 2] = 13;
   if (P.hm > 0) {
     const c = P.hmk ? 2 : P.hmh ? 4 : 12;
     // a sneak shot: a bigger marker
-    for (let k = 3; k < (P.crit > 0 ? 10 : 7); k++) {
+    for (let k = 3; k < (P.crit > 0 ? 10 : 7) * RS; k++) {
       px(W / 2 + k, H / 2 + k, c);
       px(W / 2 - k, H / 2 + k, c);
       px(W / 2 + k, H / 2 - k, c);
@@ -1237,7 +1462,7 @@ function walkPost() {
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;
     const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.indoor ? CUR.ceil - 0.07 : Math.min(0.93, (CUR.ceil || 1) - 0.07));
     if (!q || q[2] < 0.25) continue;
-    const R0 = Math.min(46, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
+    const R0 = Math.min(46 * RS, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
     if (q[0] < -R0 * 3 || q[0] > W + R0 * 3 || q[1] < -R0 * 3 || q[1] > H + R0 * 3) continue;
     const col = L.c || lc,
       i = (((A.hi || 0.3) * Math.min(1.3, L.i) * (L.fl ? flick : 1)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
@@ -1253,6 +1478,29 @@ function walkPost() {
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
 }
+// lingering lines in the world: beams from energy guns, arcs jumping between guards. pts: [x, y, z] points; c: colour
+const TRAILS = [];
+function addTrail(pts, c, life) {
+  TRAILS.push({ pts, c, life, end: TIME + life });
+  if (TRAILS.length > 40) TRAILS.shift();
+}
+// fade them out and draw what's left (thinning to a dotted line as they go)
+function drawTrails() {
+  for (let i = TRAILS.length - 1; i >= 0; i--) {
+    const tr = TRAILS[i];
+    const left = tr.end - TIME;
+    if (left <= 0) {
+      TRAILS.splice(i, 1);
+      continue;
+    }
+    for (let j = 1; j < tr.pts.length; j++) {
+      const a = proj3(...tr.pts[j - 1]),
+        b = proj3(...tr.pts[j]);
+      if (!a || !b) continue;
+      if (left > tr.life * 0.4 || (TIME * 30) & 1) line(a[0], a[1], b[0], b[1], tr.c);
+    }
+  }
+}
 function proj3(x, y, z) {
   const rx = x - CX,
     ry = y - CY,
@@ -1265,7 +1513,7 @@ function drawPart(pt, front) {
   if (!q || q[2] > 8) return;
   const sx = q[0] | 0,
     sy = q[1] | 0,
-    n = pt.sz ? Math.max(1, Math.round((pt.sz * 1.6) / q[2])) : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1,
+    n = Math.max(1, Math.round(RS * (pt.sz ? (pt.sz * 1.6) / q[2] : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1))),
     iz = 1 / q[2];
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {

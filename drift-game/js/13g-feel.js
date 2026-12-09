@@ -63,6 +63,20 @@ function applyTilt() {
 function hitStop(t) {
   P.stop = Math.max(P.stop, t);
 }
+// bullet time: for a moment the world runs slow (k of normal speed) while you stay sharp. t is in real seconds
+const SLOWMO = { t: 0, k: 1, len: 0 };
+function slowMo(t, k) {
+  SLOWMO.t = SLOWMO.len = Math.max(SLOWMO.t, t);
+  SLOWMO.k = k;
+}
+// how fast the world runs this frame: eases into the slow and back out of it
+function timeScale(dt) {
+  if (SLOWMO.t <= 0) return 1;
+  SLOWMO.t -= dt;
+  const u = 1 - SLOWMO.t / SLOWMO.len, // 0 to 1 over the slow
+    e = u < 0.15 ? u / 0.15 : u > 0.7 ? (1 - u) / 0.3 : 1;
+  return 1 - (1 - SLOWMO.k) * clamp(e, 0, 1);
+}
 // pad aim assist: the guard nearest your crosshair that you can see, if close enough to it; returns how much to slow
 // the look stick (1 = not at all), and nudges your view along with it while you track it
 function aimAssist(dt) {

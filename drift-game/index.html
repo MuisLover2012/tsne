@@ -6,7 +6,7 @@
 <title>Drift</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&family=Manrope:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,16 +18,19 @@
 <div class="ui" id="stealth"></div><div class="ui" id="fin"></div><div class="ui" id="bark"></div><div class="ui" id="cr"></div><div class="ui lbar" id="barT"></div><div class="ui lbar" id="barB"></div>
 <div class="ui" id="dlg"><div id="dlgName"></div><div id="dlgText"></div><ol id="dlgOpts"></ol><small>number keys or click · Esc to leave</small></div>
 <div class="ui" id="clickplay" style="pointer-events:auto"><div class="panel box">
-  <h2>DRIFT CORE</h2>
-  <p class="small">A training room for moving and fighting. Click to take the mouse.</p>
-  <p class="small ctl">WASD move &middot; mouse look &middot; click fire &middot; right-click aim &middot; R reload &middot; Shift sprint &middot; C crouch (slide while sprinting) &middot; double-tap A/D/S or Alt dodge &middot; Space jump (or vault over low cover) &middot; Z/X lean &middot; G throw a noise-maker &middot; Q strike / takedown &middot; E use &middot; H holster &middot; V third person &middot; P or Esc pause</p>
-  <p class="small ctl">Controller: LS move (click: sprint) &middot; RS look &middot; RT fire &middot; LT aim &middot; X reload &middot; B crouch &middot; RB dodge &middot; LB throw a noise-maker &middot; d-pad left/right lean &middot; A use, vault or jump &middot; Y strike (hold: holster) &middot; View third person &middot; Menu pause</p>
+  <h2>Drift</h2>
+  <p class="small">A training deck for moving and fighting. Pick how you fight, then click to take the mouse.</p>
+  <div id="builds"></div><p class="small" id="buildD"></p><div id="weapons"></div><p class="small" id="weaponD"></p>
+  <p class="small ctl">WASD move &middot; mouse look &middot; click fire &middot; right-click aim &middot; R reload &middot; Shift sprint &middot; C crouch (slide while sprinting) &middot; double-tap A/D/S or Alt dodge (works in the air) &middot; Space jump (again by a wall: wall jump; or vault over low cover) &middot; Z/X lean &middot; G throw a noise-maker &middot; F use a stim &middot; 1/2 or Tab swap to your sidearm &middot; T next weapon variant &middot; Q punch (hold behind someone: takedown) &middot; E talk / use &middot; H holster &middot; V third person &middot; I suit menu (K skills, M map, L log) &middot; P or Esc pause</p>
+  <p class="small ctl">Controller: LS move (click: sprint) &middot; RS look (click: crouch, slide while sprinting) &middot; RT fire (punch with the gun away) &middot; LT aim &middot; A jump, vault, talk or use &middot; B punch (hold behind someone: takedown) &middot; X reload &middot; Y swap to your sidearm (hold: put the gun away) &middot; RB dodge &middot; LB throw a noise-maker &middot; d-pad up next weapon variant &middot; d-pad down stim &middot; d-pad left third person (hold: lean left) &middot; d-pad right lean right &middot; View suit menu &middot; Menu pause. In menus: d-pad or LS to move, A to pick, B back, RS scrolls; suit menu: up/down list, left/right category, A/X/Y the buttons shown, LB/RB screen, Menu starts</p>
   <p class="small" style="color:#566c86">The console behind you cycles the guard setups (one to eight guards) and resets the deck. Shoot out lamps to make shadows.</p>
 </div></div>
+<div class="ui" id="armoury" style="pointer-events:auto"></div>
+<div class="ui" id="menu" style="pointer-events:auto"></div>
 <div class="ui" id="pause" style="pointer-events:auto"><div class="panel box pbox">
-  <h2>PAUSED</h2>
-  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Reset the room</button>
-  <p class="small" style="color:#566c86;margin-top:14px">P or Esc pauses &middot; on a pad: Menu pauses, A resumes, Y resets the room</p>
+  <h2>Paused</h2>
+  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Reset the room</button><button class="btn alt" id="bSuit">Suit menu (I)</button><button class="btn alt" id="bBuild">Build</button><button class="btn alt" id="bQual">Detail</button>
+  <p class="small" style="color:#566c86;margin-top:14px">P or Esc pauses &middot; on a pad: Menu pauses, d-pad moves, A picks, B resumes</p>
 </div></div>
 <script src="js/01-core.js"></script>
 <script src="js/02-audio.js"></script>
@@ -35,6 +38,7 @@
 <script src="js/03-voxels.js"></script>
 <script src="js/04-surfaces.js"></script>
 <script src="js/04b-dressing.js"></script>
+<script src="js/04c-guns.js"></script>
 <script src="js/05-state.js"></script>
 <script src="js/05a-events.js"></script>
 <script src="js/05b-stats.js"></script>
@@ -53,8 +57,16 @@
 <script src="js/13i-cover.js"></script>
 <script src="js/13j-people.js"></script>
 <script src="js/13k-talk.js"></script>
+<script src="js/14-armor.js"></script>
+<script src="js/14b-heal.js"></script>
+<script src="js/15a-weapons.js"></script>
+<script src="js/15-builds.js"></script>
 <script src="js/16-pause.js"></script>
+<script src="js/17-eva.js"></script>
 <script src="js/18-save.js"></script>
+<script src="js/18a-gear.js"></script>
+<script src="js/18c-items.js"></script>
+<script src="js/18b-menu.js"></script>
 <script src="js/19-main.js"></script>
 </body>
 </html>

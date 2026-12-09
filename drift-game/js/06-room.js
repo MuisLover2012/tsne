@@ -196,7 +196,9 @@ const SETUPS = [
   { name: "Three guards at work", foes: [VEL, ROOK, SABLE] },
   { name: "Squad of five (one heavy)", foes: [VEL, ROOK, SABLE, TEO, BRASK] },
   { name: "The whole deck: eight (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL, IVO] },
+  { name: "Seven guards (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL] },
 ];
+const SETUP_START = 5; // the setup a new game starts on: seven guards, to test against
 // ---- the market's people (13j-people): where they do things, and who they are ----
 // spots: where a task is done and which way the person faces there
 const MARKET = {
@@ -400,6 +402,7 @@ function buildRoom() {
   AMB = 2.2; // deep shadows...
   LGAIN = 2.45; // ...and bright pools
   WCACHE.length = 0;
+  emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
   bakeLight();
   LM[0] = -9;
   seed = 31;
@@ -420,6 +423,7 @@ function resetRoom(k = SETUP) {
   for (const d of Object.values(DOORS)) d.open = 0;
   ENEMIES = SETUPS[SETUP].foes.map(mkFoe);
   HOSTILE = false;
+  FIGHT.t = 0;
   BOLTS = [];
   LOOT = [];
   DECALS = [];
@@ -427,6 +431,7 @@ function resetRoom(k = SETUP) {
   S = newState();
   goWalk(...CUR.spawn);
   navReset();
+  emit("reset", {});
   toast(SETUPS[SETUP].name + ". The console behind you cycles the setup and resets the room.", 3);
 }
 // you went down: the room resets on the same setup

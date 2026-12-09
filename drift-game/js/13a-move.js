@@ -19,6 +19,12 @@ const MOVE = {
   dodge: 6.2,
   dodgeT: 0.22,
   dodgeCd: 0.7,
+  dodgeIfr: 0.3, // seconds from the start of a dodge in which bolts pass through you
+  airDodgeLift: 1.3, // a dodge in mid-air (one per jump) also lifts you a little, so it can carry you over a gap
+  wallReach: 0.42, // how close a wall must be to kick off it
+  wallKick: 4.2, // speed away from the wall
+  wallJumpV: 2.9, // upward speed of a wall jump
+  wallJumps: 3, // most wall jumps before you touch the deck again
   r: 0.22, // your body radius
   sens: 0.0025, // mouse: radians per count
   pitchSens: 0.3, // mouse: horizon pixels per count
@@ -133,15 +139,15 @@ function lookTick(dt) {
   P.a += mdx * MOVE.sens * k + (PAD.yaw * as + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * MOVE.keyTurn) * k * dt;
   P.pitch = clamp(
     P.pitch - mdy * MOVE.pitchSens * k - PAD.pitch * as * k * dt + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 80 * dt,
-    -150,
-    110,
-  ); // down to your feet, up to the ceiling
+    -120,
+    95,
+  ); // down to your feet, up to the ceiling (less than before: past this the view stretches badly)
   // the gun lags a touch behind fast turns
   P.sway += (((P.a - a0) / Math.max(dt, 0.001)) * -0.06 - P.sway) * Math.min(1, dt * 10);
   // recoil: each shot climbs the view, which mostly settles back
-  const rr = P.rk * Math.min(1, dt * 7);
+  const rr = P.rk * Math.min(1, dt * kick("recover"));
   P.rk -= rr;
-  P.pitch -= rr * 0.8;
+  P.pitch -= rr * kick("ret");
   feelTick(dt, P.a - a0, P.pitch - p0);
 }
 // stance and feet: sprint, crouch, slide, dodge, then speed up toward the speed you want and move
@@ -154,6 +160,7 @@ function moveTick(dt) {
   P.landT -= dt;
   P.dodgeCd -= dt;
   P.dodgeT -= dt;
+  P.ifr = (P.ifr || 0) - dt;
   P.slide -= dt;
   P.slideCd -= dt;
   const air = jumpTick(dt),
@@ -179,13 +186,20 @@ function moveTick(dt) {
     // a dodge pressed while the last one cools down waits a moment for it
     if (P.dodgeReqT == null) P.dodgeReqT = FEEL.buf;
     if ((P.dodgeReqT -= dt) <= 0) P.dodgeReq = P.dodgeReqT = null;
-    if (P.dodgeCd <= 0 && P.slide <= 0) {
+    const airLeft = !air || (P.airDodged || 0) < Math.round(stat("airDodges", 1)); // dodges per jump
+    if (P.dodgeCd <= 0 && P.slide <= 0 && airLeft) {
       P.dodgeReq = P.dodgeReqT = null;
+      P.ifr = stat("dodgeIfr", MOVE.dodgeIfr);
+      if (air) {
+        P.airDodged = (P.airDodged || 0) + 1;
+        P.jv = Math.max(P.jv, MOVE.airDodgeLift);
+      }
       const c = Math.cos(P.a),
         sn = Math.sin(P.a);
-      P.vx = (c * a - sn * b) * MOVE.dodge;
-      P.vy = (sn * a + c * b) * MOVE.dodge;
-      P.dodgeCd = MOVE.dodgeCd;
+      const dv = stat("dodge", MOVE.dodge);
+      P.vx = (c * a - sn * b) * dv;
+      P.vy = (sn * a + c * b) * dv;
+      P.dodgeCd = stat("dodgeCd", MOVE.dodgeCd);
       P.dodgeT = MOVE.dodgeT;
       sfx("dash");
       P.shake = Math.max(P.shake, 0.05);
@@ -225,7 +239,9 @@ function moveTick(dt) {
   } else {
     const want = Math.hypot(wx, wy) > 0.01,
       turnBack = P.vx * wx + P.vy * wy < 0;
-    const a = (!want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) * (air ? MOVE.airAccel : 1);
+    const a =
+      (!want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) *
+      (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }
   bodyMove(P, P.vx * dt, P.vy * dt, MOVE.r);
@@ -236,7 +252,7 @@ function moveTick(dt) {
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;
-    if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) sfx(P.run ? "stepm" : "step", P.cr > 0.5 ? 0.35 : P.run ? 1 : 0.7);
+    if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) sfx(P.cr > 0.5 ? "clankS" : P.run ? "clankR" : "clankW", 1);
   }
   P.dip = Math.max(0, P.dip - dt * 3);
 }
@@ -273,14 +289,17 @@ function updWalk(dt) {
   if (updEnemies(dt)) return;
   const tk = takedownTarget(),
     u = levelThing(),
-    pp = !tk && !u && talkTarget(),
+    pp = !u && talkTarget(),
     dg = !tk && !u && !pp && (P.drag || dragTarget()),
     vs = !tk && !u && !pp && !dg && vaultSpot();
-  if (tk) setPrompt("Silent takedown", () => takedown(tk));
+  takedownHold(dt, tk);
+  if (tk && P.tdHold > 0)
+    setPrompt("Taking down… " + Math.round((P.tdHold / stat("takedownHold", TAKEDOWN_HOLD)) * 100) + "%", null, holdKey());
   else if (pp) setPrompt(pp.state === "surrender" ? "Rob " + pp.name : "Talk to " + pp.name, () => startTalk(pp));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg) setPrompt(P.drag ? "Let go of the body" : "Drag the body", () => toggleDrag(dg));
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
+  else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
   else setPrompt(null);
 }
 // lean: hold Z or X (d-pad left or right) to put your head round a corner or past cover while your body stays put.
@@ -371,7 +390,7 @@ function vaultTick(dt) {
     P.vz = 0;
     P.dip = 0.8;
     if (takeBuffered("jump")) tryJump(); // a jump pressed during the vault: off the far side and up
-    sfx("stepm", 1);
+    sfx("clankL", 0.8);
   }
 }
 // you went down: the view sinks to the deck and tips over, the room goes quiet, then it resets
@@ -384,21 +403,71 @@ function downTick(dt) {
 // Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of
 function tryJump() {
   if (P.down > 0 || P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
+  if ((P.jz > 0 || P.jv > 0) && !P.vault && wallJump()) return;
   // too early (still in the air, vaulting or dodging): remember it, and jump the moment you can
   if (P.jz > 0 || P.jv > 0 || P.vault || P.dodgeT > 0) return bufferPress("jump");
   gunJolt(70);
-  P.jv = MOVE.jumpV;
+  P.jv = stat("jumpV", MOVE.jumpV);
   P.slide = 0;
   sfx("dash", 0.5);
+}
+// in the air next to a wall: kick off it, away and up. Not off the same wall twice in a row, and at most
+// MOVE.wallJumps before you land. Returns true if you kicked
+function wallJump() {
+  if ((P.wallN || 0) >= Math.round(stat("wallJumps", MOVE.wallJumps))) return false;
+  // which way is the wall: add up the directions round you that are blocked close by
+  let nx = 0,
+    ny = 0;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    if (solid(P.x + c * (MOVE.r + MOVE.wallReach), P.y + s * (MOVE.r + MOVE.wallReach))) {
+      nx -= c;
+      ny -= s;
+    }
+  }
+  const l = Math.hypot(nx, ny);
+  if (l < 0.5) return false;
+  nx /= l;
+  ny /= l;
+  if (P.wallLast && nx * P.wallLast[0] + ny * P.wallLast[1] > 0.7) return false;
+  // keep your speed along the wall, replace the part into it with a kick away
+  const along = P.vx * -ny + P.vy * nx;
+  const kick = stat("wallKick", MOVE.wallKick);
+  P.vx = -ny * along + nx * kick;
+  P.vy = nx * along + ny * kick;
+  P.jv = stat("wallJumpV", MOVE.wallJumpV);
+  P.wallN = (P.wallN || 0) + 1;
+  P.wallLast = [nx, ny];
+  P.airDodged = 0; // fresh air dodges off each wall
+  gunJolt(60);
+  P.shake = Math.max(P.shake, 0.06);
+  sfx("clankR", 1);
+  sfx("dash", 0.6);
+  return true;
 }
 // rise and fall; true while you're off the deck. Landing dips the view by how hard you came down, and thuds
 function jumpTick(dt) {
   if (P.jz <= 0 && P.jv <= 0) return false;
   P.jv -= MOVE.grav * dt;
   P.jz += P.jv * dt;
+  // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
+  const top = (CUR.ceil || 9) - EYE - 0.18;
+  if (P.jz > top) {
+    P.jz = top;
+    if (P.jv > 0) {
+      P.jv = -0.3;
+      P.shake = Math.max(P.shake, 0.05);
+      sfx("impact", 0.4);
+    }
+  }
   if (P.jz > 0) return true;
   const hit = -P.jv;
   P.jz = P.jv = 0;
+  P.wallN = 0; // back on the deck: wall jumps and the air dodge come back
+  P.wallLast = null;
+  P.airDodged = 0;
   P.dip = clamp(hit * 0.22, 0.35, 0.9);
   gunJolt(hit * 35);
   if (takeBuffered("jump")) {
@@ -406,7 +475,6 @@ function jumpTick(dt) {
     return true;
   }
   P.landT = 0.3; // the thud: guards close by can hear it
-  sfx("stepm", 1);
-  sfx("step", 0.8);
+  sfx("clankL", 1);
   return false;
 }

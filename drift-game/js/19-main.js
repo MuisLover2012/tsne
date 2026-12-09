@@ -1,7 +1,8 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
 // sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker · Q or middle-click
-// strike · E use · H holster · V third person · P or Esc pause · [ ] brightness
+// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log)
+// · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
   if (talkKey(e.code)) return void e.preventDefault();
@@ -10,7 +11,13 @@ addEventListener("keydown", e => {
     if (!e.repeat) e.code === "F5" ? saveGame() : loadGame();
     return;
   }
+  if (MENUO) return void (suitKey(e) && e.preventDefault()); // the suit menu takes the keys while open (18b-menu)
   keys[e.code] = true;
+  if (e.code === "Escape" && $("armoury").style.display === "flex") {
+    $("armoury").style.display = "none"; // close the armoury first
+    keys[e.code] = false;
+    return;
+  }
   if (PAUSEO) {
     if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
     keys[e.code] = false;
@@ -22,7 +29,16 @@ addEventListener("keydown", e => {
     togglePause(true);
     return;
   }
+  if (!e.repeat && SUIT_KEYS[e.code] != null) {
+    keys[e.code] = false;
+    return openSuit(SUIT_KEYS[e.code]);
+  }
   if (e.code === "KeyE" && promptCB) promptCB();
+  if (MODE !== "walk") {
+    // out on a spacewalk (17-eva): the keys are read each frame there
+    if (["Space", "Tab"].includes(e.code)) e.preventDefault();
+    return;
+  }
   if (e.code === "Space" && P && !e.repeat) {
     const vs = vaultSpot();
     if (vs) startVault(vs);
@@ -30,8 +46,15 @@ addEventListener("keydown", e => {
   }
   if (e.code === "KeyH") toggleGun();
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
+  if (e.code === "KeyF" && !e.repeat) useStim();
+  if (!e.repeat && !TALK.p && (e.code === "Digit1" || e.code === "Digit2")) swapWeapon(e.code === "Digit1" ? 0 : 1);
+  if (e.code === "Tab") {
+    e.preventDefault();
+    if (!e.repeat) swapWeapon();
+  }
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
+  if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
   if (e.code === "BracketLeft" || e.code === "BracketRight") {
     BRIGHT = clamp(BRIGHT + (e.code === "BracketRight" ? 0.1 : -0.1), -0.2, 0.9);
     try {
@@ -82,48 +105,86 @@ cv.addEventListener("mousedown", e => {
   if (e.button === 2) rDown = true;
   else if (e.button === 1) {
     e.preventDefault();
+    if (P) P.midDown = true;
     melee();
   } else mouseDown = true;
 });
 cv.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("mouseup", e => {
   if (e.button === 2) rDown = false;
-  else if (e.button !== 1) mouseDown = false;
+  else if (e.button === 1) P && (P.midDown = false);
+  else mouseDown = false;
 });
 // the "click to play" card shows while the mouse is free (and no pad is in use)
 document.addEventListener("pointerlockchange", () => {
-  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p ? "none" : "";
+  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p || MENUO ? "none" : "";
 });
+// go full screen (the page fills the monitor); quietly does nothing where the browser won't allow it
+function goFull() {
+  const d = document.documentElement;
+  if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
+}
 $("clickplay").onclick = () => {
+  goFull();
   if (cv.requestPointerLock) cv.requestPointerLock();
   try {
     AC = AC || new AudioContext();
     AC.resume();
   } catch (err) {}
 };
-let last = performance.now();
-// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass
+let last = performance.now(),
+  slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
+  slowSaid = false;
+// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Screens faster than 60 Hz skip
+// every other refresh, so a 120 or 144 Hz screen doesn't draw twice the frames for nothing
 function frame(t) {
-  const dt = clamp((t - last) / 1000, 0, 0.05);
+  if (t - last < 13) return void requestAnimationFrame(frame);
+  const dt = clamp((t - last) / 1000, 0, 0.05),
+    t0 = performance.now();
   last = t;
   TIME += dt;
   FDT = dt;
   pollPad(dt);
-  if (padOn() && $("clickplay").style.display !== "none") $("clickplay").style.display = "none";
   if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
-  if (!PAUSEO) updWalk(dt);
-  renderWalk();
-  applyTilt();
-  stealthIcons();
-  updHud(dt);
+  const md = MODES[MODE] || MODES.walk;
+  if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" ? timeScale(dt) : 1));
+  md.draw(dt);
   present();
   mdx = mdy = 0;
+  slowHint(performance.now() - t0, dt);
   requestAnimationFrame(frame);
 }
+// frames taking over 20 ms for 4 seconds of play at more than Low detail: say once where to lower it
+function slowHint(ms, dt) {
+  if (slowSaid || QUALITY === 1 || PAUSEO || MENUO) return;
+  slowT = ms > 20 ? slowT + dt : Math.max(0, slowT - dt);
+  if (slowT < 4) return;
+  slowSaid = true;
+  toast("Running slow? Pause and set Detail to Low", 4);
+}
+// what each mode does in a frame: on foot (the deck), or out on a spacewalk (17-eva)
+const MODES = {
+  walk: {
+    upd: updWalk,
+    draw: dt => {
+      renderWalk();
+      applyTilt();
+      stealthIcons();
+      updHud(dt);
+    },
+  },
+  eva: { upd: updEVA, draw: renderEVA },
+};
 // start: you, the room, the first setup
 S = newState();
 buildPlayer();
 buildRoom();
-resetRoom(0);
+resetRoom(SETUP_START);
+// back from changing the picture detail: pick up where you were
+if (localStorage.getItem("drift.resume")) {
+  localStorage.removeItem("drift.resume");
+  loadGame();
+}
+if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 requestAnimationFrame(frame);

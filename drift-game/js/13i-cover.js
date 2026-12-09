@@ -11,7 +11,7 @@
 // Pulse charges beep and glow red for 1.3 s before they go off, with a call ("Charge out!"), so you can run; walls
 // stop the blast and crouching behind low cover halves it. They hurt guards too.
 const PLAN = { flankSpeed: 1.9, lostT: 1, fresh: 8, maxT: 16, pushWait: 6, throwT: [2.5, 4], soloFlankT: 8, flankR: [2.5, 5.5] };
-const CHARGE = { fuse: 1.3, r1: 1.3, r2: 2.4, dmg1: 3, dmg2: 1, foe: 60, per: 1, perHeavy: 2, gap: 7 };
+const CHARGE = { fuse: 1.3, r1: 1.3, r2: 2.4, dmg1: 50, dmg2: 17, foe: 60, per: 1, perHeavy: 2, gap: 7 };
 const GROUND = { on: false, t0: 0, x: 0, y: 0, thrown: 0 };
 const CHARGES = [];
 // the guards fighting you right now
@@ -211,14 +211,12 @@ function blast(c) {
     let dmg = d < CHARGE.r1 ? CHARGE.dmg1 : CHARGE.dmg2;
     if (P.cr > 0.5 && coverBetween(c.x, c.y, P.x, P.y, 0.42)) dmg = Math.floor(dmg / 2);
     if (dmg > 0) {
-      S.hp -= dmg;
-      hurtFlash();
-      snd("hurt");
+      const down = hurtYou(dmg, "blast");
       P.hd = Math.atan2(c.y - P.y, c.x - P.x);
       P.hdT = 0.8;
       P.vx += ((P.x - c.x) / (d || 1)) * 3; // knocked back
       P.vy += ((P.y - c.y) / (d || 1)) * 3;
-      if (S.hp <= 0) playerDown();
+      if (down) playerDown();
     }
   }
   for (const e of ENEMIES) {

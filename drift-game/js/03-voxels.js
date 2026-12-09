@@ -1,6 +1,7 @@
 // ===== sprites =====
 const BOLT = { w: 3, h: 3, d: new Uint8Array([255, 19, 255, 19, 20, 19, 255, 19, 255]) },
-  LOOTS = { w: 4, h: 2, d: new Uint8Array([20, 27, 27, 20, 20, 27, 27, 20]) };
+  LOOTS = { w: 4, h: 2, d: new Uint8Array([20, 27, 27, 20, 20, 27, 27, 20]) },
+  STIMS = { w: 2, h: 3, d: new Uint8Array([22, 22, 18, 18, 22, 22]) }; // a dropped stim: red and green
 
 // ===== voxels =====
 // greedy meshing: merge neighbouring same-coloured faces into rectangles
@@ -176,7 +177,7 @@ function prop(X, Y, Z, fn) {
       for (let x = 0; x < X; x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) set(x, x, y, y, z0, z1, c);
   };
   fn(set, ell, g);
-  return { faces: greedy(g, X, Y, Z, true), X, Y, Z, s: 1 / 16 };
+  return { faces: greedy(g, X, Y, Z, true), X, Y, Z, s: 1 / 16, g }; // g: the raw voxels (the armoury draws them)
 }
 // ===== voxel people =====
 // a character is a 24 x 22 x 54 voxel grid (x across, y front-to-back with the face toward y=21, z up), sculpted from
@@ -233,26 +234,109 @@ function voxPerson(o, pose) {
         return;
       }
   };
-  const aim = pose.startsWith("aim") || pose.endsWith("Aim"),
+  const aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
-    stride = pose === "a" || pose === "aimA" ? 1 : pose === "b" || pose === "aimB" ? -1 : 0;
+    stride = POSE_STRIDE[pose] || 0,
+    run = pose[0] === "r",
+    jump = pose === "jump",
+    slide = pose === "slide";
   const cx = 11.5,
     cy = 11,
-    U = -8 * ck,
+    U = -8 * ck - (slide ? 6 : 0),
     T = z => z + U,
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
+  const BW = [0.88, 1, 1.12][o.build ?? 1];
+  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, run, jump, slide, cx, cy, U, T, sk, mix, BW };
+  voxLegs(q);
+  voxTorso(q);
+  voxArms(q);
+  voxHead(q);
+  if (o.plates) armourShell(q, o.plates);
+  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
+  wearAndTear(g, o);
+  // portrait: front view of the head
+  const pd = new Uint8Array(144).fill(255);
+  for (let r = 0; r < 12; r++)
+    for (let x = 0; x < 12; x++) {
+      const z = 53 - r;
+      for (let y = VY - 1; y >= 0; y--) {
+        const c = g[vi(x + 6, y, z)];
+        if (c !== 255) {
+          pd[r * 12 + x] = c;
+          break;
+        }
+      }
+    }
+  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g } }); // raw: for menu renders
+}
+// armour worn over the clothes: a one-voxel shell of plate grown out over the chest, the arms and the legs
+// (plates: { chest, arms, legs } colours, any of them left out). Plates have a darker rim where they end
+function armourShell(q, plates) {
+  const { g, put, cx, T } = q,
+    at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= VX || y >= VY || z >= VZ ? 255 : g[vi(x, y, z)]),
+    // which plate covers a body voxel here, if any
+    part = (x, z) => {
+      const ax = Math.abs(x + 0.5 - cx);
+      if (plates.legs !== undefined && z >= T(3) && z <= T(22)) return plates.legs;
+      if (plates.chest !== undefined && z >= T(29) && z <= T(40) && ax <= 5.6) return plates.chest;
+      if (plates.arms !== undefined && z >= T(30) && z <= T(41) && ax > 5.6) return plates.arms;
+    },
+    add = [];
+  for (let z = 1; z < VZ - 1; z++)
+    for (let y = 0; y < VY; y++)
+      for (let x = 0; x < VX; x++) {
+        if (at(x, y, z) !== 255) continue;
+        for (const [dx, dy, dz] of [
+          [1, 0, 0],
+          [-1, 0, 0],
+          [0, 1, 0],
+          [0, -1, 0],
+          [0, 0, 1],
+          [0, 0, -1],
+        ]) {
+          if (at(x + dx, y + dy, z + dz) === 255) continue;
+          const c = part(x + dx, z + dz);
+          if (c !== undefined) {
+            add.push([x, y, z, z === T(3) || z === T(22) || z === T(29) || z === T(40) || z === T(41) ? DK[1][c & 15] : c]);
+            break;
+          }
+        }
+      }
+  for (const [x, y, z, c] of add) put(x, y, z, c);
+}
+// a person's legs and boots, posed for the stride, crouch, run, jump or slide
+function voxLegs(q) {
+  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix, pose } = q;
   // legs and boots
   for (const side of [-1, 1]) {
     const hx = cx + side * 2.3,
       s = side < 0 ? stride : -stride,
       hip = [hx, cy, T(24)];
     let knee, ank;
-    if (ck) {
+    if (ck && (stride || pose.endsWith("P"))) {
+      // the crouch walk: hips low, knees bent forward, the back heel lifting as it pushes off
+      knee = [hx, cy + s * 2.2 + 0.5 + ck * 3.5, 13 - ck * 2 + Math.max(0, s) * ck * 1.2];
+      ank = [hx, cy + s * 3.6, 2.6 + Math.max(0, -s) * 1.4 * ck];
+    } else if (ck) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
       ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
     } // kneeling on the right knee
-    else {
+    else if (jump) {
+      // knees tucked up, feet hanging back
+      knee = [hx, cy + 3.5, 14.5];
+      ank = [hx, cy - 0.5 + side, 7.5];
+    } else if (slide) {
+      // the left leg out in front, the right folded under
+      knee = side < 0 ? [hx, cy + 5.5, 9] : [hx, cy + 3, 4.5];
+      ank = side < 0 ? [hx, cy + 10, 3] : [hx, cy - 2.5, 2.6];
+    } else if (run) {
+      // the front knee lifts, the back heel kicks up
+      const f = Math.max(0, s),
+        k = Math.max(0, -s);
+      knee = [hx, cy + s * 2.6 + 0.8, 13 + f * 1.6];
+      ank = [hx, cy + s * 3.2 - k * 0.5, 2.6 + k * 2.8 + f * 0.5];
+    } else {
       knee = [hx, cy + s * 2.4 + 0.5, 13];
       ank = [hx, cy + s * 4, 2.6];
     }
@@ -262,9 +346,13 @@ function voxPerson(o, pose) {
       ell(knee[0], knee[1] + 1.2, knee[2], 1.3, 1, 1.3, 3);
       put(Math.round(knee[0]), Math.round(knee[1] + 2.2), Math.round(knee[2]), 20);
     }
-    ell(ank[0], ank[1] + 1.2, 1.4, 1.9, 3.1, 1.5, 15);
+    ell(ank[0], ank[1] + 1.2, ank[2] - 1.2, 1.9, 3.1, 1.5, 15);
     cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, 15);
   }
+}
+// the coat's skirt, hips, waist, chest and shoulders, belt, pack and emblem
+function voxTorso(q) {
+  const { put, ell, paint, o, cx, cy, T, BW } = q;
   // long coat: a flared skirt from the belt to the knees, open at the front
   if (o.coat)
     for (let z = T(11); z <= T(27); z++) {
@@ -281,7 +369,6 @@ function voxPerson(o, pose) {
     }
   // torso
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
-  const BW = [0.88, 1, 1.12][o.build ?? 1];
   ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
   ell(cx, cy + 0.2, T(37), 5.4 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
   ell(cx, cy, T(40.6), 6.6 * BW, 3.1, 2.2, o.suit); // shoulders
@@ -293,6 +380,10 @@ function voxPerson(o, pose) {
     ell(cx, cy - 5.6, T(33), 2.4, 1, 2, 15);
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
+}
+// the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
+function voxArms(q) {
+  const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
   // arms: shoulder, elbow, hand
   const sL = [cx - 6.1 * BW, cy, T(40)],
     sR = [cx + 6.1 * BW, cy, T(40)];
@@ -330,15 +421,35 @@ function voxPerson(o, pose) {
     set(11, 12, 19, 19, T(36), T(37), 15);
   } // pistol levelled in both hands
   else {
-    const a = -stride * 1.6;
-    arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
-    arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
+    // each arm swings against its leg; running bends the elbows and pumps them
+    let hR;
+    if (jump) {
+      arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
+      arm(sR, [cx + 7.4, cy + 1, T(36)], (hR = [cx + 7.8, cy + 2.5, T(31.5)]));
+    } else if (slide) {
+      arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
+      arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], (hR = [cx + 7, cy + 3.5, T(28)]));
+    } else if (run) {
+      const a = stride * 1.3;
+      arm(sL, [cx - 6.8, cy - a - 0.5, T(34)], [cx - 6.3, cy - a + 3, T(31 + Math.max(0, a))]);
+      arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], (hR = [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]));
+    } else {
+      const a = stride * 1.6;
+      arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
+      arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
+    }
     if (o.gun && pose !== "work" && pose !== "hands") {
-      const hy = Math.round(cy + a * 2);
-      set(18, 19, hy, hy + 3, T(26), T(27), 14);
-      set(18, 19, hy, hy, T(24), T(25), 15);
+      const hx = Math.round(hR[0]),
+        hy = Math.round(hR[1]),
+        hz = Math.round(hR[2]);
+      set(hx - 1, hx, hy, hy + 3, hz - 1, hz, 14);
+      set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
     }
   }
+}
+// neck, head, face, hair, head gear and cybernetic modules
+function voxHead(q) {
+  const { put, set, ell, cap, paint, o, cx, cy, T, sk } = q;
   // neck, collar, head
   // the head is shaped voxel by voxel (a rounded block with a shaped chin) so faces stay clean at this resolution.
   // o.hs picks its size (0 small, 1 medium, 2 large), o.chin its jaw; the face is the front plane y=15
@@ -538,22 +649,6 @@ function voxPerson(o, pose) {
       paint(13, T(37), 20);
     }
   }
-  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
-  wearAndTear(g, o);
-  // portrait: front view of the head
-  const pd = new Uint8Array(144).fill(255);
-  for (let r = 0; r < 12; r++)
-    for (let x = 0; x < 12; x++) {
-      const z = 53 - r;
-      for (let y = VY - 1; y >= 0; y--) {
-        const c = g[vi(x + 6, y, z)];
-        if (c !== 255) {
-          pd[r * 12 + x] = c;
-          break;
-        }
-      }
-    }
-  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd } });
 }
 // what covers a head against the dust and the bad air (all optional, from the person's wear):
 // hood (a cloth shell over the head and shoulders), mask "wrap" (a scarf over nose and mouth) or "breather" (a filter
@@ -623,16 +718,49 @@ function wearAndTear(g, o) {
         if (r < dirt) g[i] = GRIME[c];
       }
 }
-// a walk cycle of four frames (stride, passing, stride, passing) with a lift on each passing step
-function bodyPose(v, ph, moving, aim, crouch) {
+// how far each leg reaches in each pose of the walk and run cycles (+ left foot forward)
+const POSE_STRIDE = {
+  a: 1,
+  b: -1,
+  qa: 0.5,
+  qb: -0.5,
+  aimA: 1,
+  aimB: -1,
+  aimQa: 0.5,
+  aimQb: -0.5,
+  ra: 1.7,
+  rb: -1.7,
+  rqa: 0.85,
+  rqb: -0.85,
+  crouchA: 1,
+  crouchB: -1,
+  crouchQa: 0.5,
+  crouchQb: -0.5,
+  crouchAimA: 1,
+  crouchAimB: -1,
+  crouchAimQa: 0.5,
+  crouchAimQb: -0.5,
+};
+// the cycles, eight frames each: stride, half, passing, half, the other stride, and back
+const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
+  AIM8 = ["aimA", "aimQa", "aim", "aimQb", "aimB", "aimQb", "aim", "aimQa"],
+  RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"],
+  CROUCH8 = ["crouchA", "crouchQa", "crouchP", "crouchQb", "crouchB", "crouchQb", "crouchP", "crouchQa"],
+  CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim"));
+// the body for this moment: crouched, sliding, in the air, or a frame of the walk or run cycle (mode "run"/"jump"/"slide")
+function bodyPose(v, ph, moving, aim, crouch, mode) {
+  if (mode === "slide") return { m: v.slide, oz: 0 };
+  if (mode === "jump") return { m: v.jump, oz: 0 };
+  const c = ((ph % 2) + 2) % 2,
+    f = Math.floor(c * 4) & 7;
+  // moving while crouched (or halfway down): the crouch walk, with a small dip on each step
+  if (crouch > 0.25 && moving) return { m: v[(aim ? CROUCHAIM8 : CROUCH8)[f]], oz: 0.008 * Math.sin(c * Math.PI * 2) ** 2 };
   if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
   if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
   if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
-  const c = ((ph % 2) + 2) % 2,
-    f = Math.floor(c * 2) & 3,
-    bob = 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2;
-  const m = aim ? [v.aimA, v.aim, v.aimB, v.aim][f] : [v.a, v.idle, v.b, v.idle][f];
-  return { m, oz: bob };
+  const run = mode === "run" && !aim,
+    bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
+  return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };
 }
 const personSet = o => ({
   idle: voxPerson(o, "idle"),
@@ -641,10 +769,22 @@ const personSet = o => ({
   aim: voxPerson(o, "aim"),
   aimA: voxPerson(o, "aimA"),
   aimB: voxPerson(o, "aimB"),
+  qa: voxPerson(o, "qa"),
+  qb: voxPerson(o, "qb"),
+  aimQa: voxPerson(o, "aimQa"),
+  aimQb: voxPerson(o, "aimQb"),
+  ra: voxPerson(o, "ra"),
+  rb: voxPerson(o, "rb"),
+  rqa: voxPerson(o, "rqa"),
+  rqb: voxPerson(o, "rqb"),
+  rp: voxPerson(o, "rp"),
+  jump: voxPerson(o, "jump"),
+  slide: voxPerson(o, "slide"),
   crouch: voxPerson(o, "crouch"),
   crouchAim: voxPerson(o, "crouchAim"),
   half: voxPerson(o, "half"),
   halfAim: voxPerson(o, "halfAim"),
+  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8])].map(n => [n, voxPerson(o, n)])),
 });
 const LN2 = 450000,
   LSX = new Float32Array(LN2),

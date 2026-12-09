@@ -91,6 +91,7 @@ const BOT = () => {
     window.__s = seed * 7919;
     Math.random = () => (window.__s = (window.__s * 1664525 + 1013904223) >>> 0) / 4294967296;
     resetRoom(2);
+    wearBuild("none"); // balance is checked on the base numbers
     P.x = 12;
     P.y = 5;
     P.a = 0;
@@ -126,7 +127,7 @@ const BOT = () => {
           !spot ||
           seers.length >= 2 ||
           CHARGES.some(c => Math.hypot(c.x - P.x, c.y - P.y) < 2.8) ||
-          (S.hp <= 2 && seers.length > 0);
+          (S.hp <= 34 && seers.length > 0);
         if (bad && mode !== "move") {
           spot = coverSpot(ambush);
           mode = "move";
@@ -143,7 +144,7 @@ const BOT = () => {
         );
       const tg = shootable[0] || null,
         // duck at a flare from a guard that can see you, unless you're about to drop your target and have health to spare
-        danger = live.some(e => e.tell > 0 && seenBy(e, P.x, P.y, crouched)) && (S.hp <= 3 || !tg || tg.hp > 45),
+        danger = live.some(e => e.tell > 0 && seenBy(e, P.x, P.y, crouched)) && (S.hp <= 51 || !tg || tg.hp > 45),
         exposed = live.some(e => seenBy(e, P.x, P.y, crouched));
       if (tg !== last) {
         last = tg;

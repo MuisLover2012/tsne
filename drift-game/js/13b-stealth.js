@@ -5,7 +5,17 @@
 // you: it fights you and calls it in (e.callT). Drop it before the call goes through and the rest of the deck never knows.
 // Gunfire draws those who hear it. From behind, Q takes one down silently.
 // how good you are at going unseen, 1 to 10 (a fixed 4 here; the full game raises it with skills)
-const stealthStat = () => 4;
+const stealthStat = () => stat("stealth", 4);
+// what a guard shouts when it sees you for certain
+const SPOT_BARKS = [
+  "Contact! Calling it in!",
+  "Freeze! Control, I've got an intruder!",
+  "Hands where I can see them!",
+  "There! Control, respond!",
+];
+// the call in: how fast it goes through. Slower while the caller can't see you (he isn't sure), faster with a second
+// guard on you (two voices on the radio); a hit knocks it back (he drops the radio and has to start again)
+const CALL = { blind: 0.5, backup: 1.5, hit: 1.2, max: 4 };
 // one guard has seen you for certain: it opens fire and radios the rest unless you stop it first
 function spotted(e) {
   if (e.dead || e.aggro || HOSTILE) return;
@@ -24,16 +34,52 @@ function spotted(e) {
   e.lost = 0;
   e.path = null;
   e.tx = null;
-  bark(e, "Contact! Calling it in!", 1);
+  bark(e, SPOT_BARKS[(Math.random() * SPOT_BARKS.length) | 0], 1);
   toast("Spotted! Drop him before he calls it in.", 2);
+  shout(e);
 }
-// gunfire in a fight nobody else has joined yet: those close by come running, those further off come to look
+// how far guards hear each other: a shout of "contact" (SHOUT.r, less through walls) and a muttered "what was that"
+// (SHOUT.mutter) to a partner close by
+const SHOUT = { r: 10, wall: 0.7, mutter: 5 };
+// a guard that has seen you shouts: guards close by who can see you join the fight at once (and shout in turn); the
+// rest are sure something is up and come to where the shouter saw you
+function shout(e) {
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro || o === e) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    if (d > (los(o.x, o.y, e.x, e.y) ? SHOUT.r : SHOUT.r * SHOUT.wall)) continue;
+    if (los(o.x, o.y, P.ex, P.ey) && Math.hypot(o.x - P.x, o.y - P.y) < 12) {
+      spotted(o);
+      continue;
+    }
+    o.sus = Math.max(o.sus || 0, 0.9);
+    o.wary = true;
+    o.inv = [P.x, P.y];
+    o.invT = 5;
+    o.path = null;
+    o.fa = o.look = Math.atan2(e.y - o.y, e.x - o.x);
+    bark(o, "On you! Moving up!");
+  }
+}
+// a guard that starts to wonder says so: a partner close by grows a little wary too and looks the same way
+function mutter(e) {
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro || o === e || Math.hypot(o.x - e.x, o.y - e.y) > SHOUT.mutter) continue;
+    if (!los(o.x, o.y, e.x, e.y)) continue;
+    o.sus = Math.max(o.sus || 0, Math.min(0.5, e.sus * 0.7));
+    if (!o.inv) o.look = Math.atan2(P.y - o.y, P.x - o.x);
+  }
+}
+// how far a fight carries: a guard's gunfire is heard across the deck, a scream nearly as far; a fight nobody stops
+// raises the alarm after a while (FIGHT.t), so a fight can't be had and then forgotten
+const FIGHT = { gun: 18, near: 7, scream: 10, alarm: 6, t: 0 };
+// gunfire in a fight nobody else has joined yet: those close by come running, everyone else who hears it comes to look
 function fightNoise(x, y) {
   for (const o of ENEMIES) {
     if (o.dead || o.aggro) continue;
     const d = Math.hypot(o.x - x, o.y - y);
-    if (d > 9) continue;
-    if (d < 4.5 && los(o.x, o.y, x, y)) spotted(o);
+    if (d > FIGHT.gun) continue;
+    if (d < FIGHT.near || (d < 10 && los(o.x, o.y, x, y))) spotted(o);
     else if (!o.inv || (o.sus || 0) < 0.7) {
       o.sus = Math.max(o.sus || 0, 0.7);
       o.inv = [x, y];
@@ -41,6 +87,49 @@ function fightNoise(x, y) {
     }
   }
 }
+// a guard hurt or killed (not a silent takedown) cries out: everyone in earshot comes to look, and near ones are sure
+function scream(e) {
+  if (HOSTILE || e.role) return;
+  bark(e, e.dead ? "Aagh—" : "Argh! I'm hit!", 1);
+  for (const o of ENEMIES) {
+    if (o.dead || o.aggro || o === e) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    const see = los(o.x, o.y, e.x, e.y);
+    if (d > (see ? FIGHT.scream : FIGHT.scream * 0.6)) continue; // walls muffle it
+    if (d < 4 && see) {
+      spotted(o);
+      continue;
+    }
+    o.sus = Math.max(o.sus || 0, 0.85);
+    o.wary = true;
+    o.inv = [e.x, e.y];
+    o.invT = 5;
+    o.path = null;
+    bark(o, "That was a scream! Moving!");
+  }
+}
+on("hurt", d => {
+  if (!d.who) return;
+  d.who.cried = true;
+  scream(d.who);
+  // shot while calling it in: the call is knocked back
+  if (!HOSTILE && d.who.aggro && d.who.callT > 0 && !d.who.dead) {
+    d.who.callT = Math.min(CALL.max, d.who.callT + CALL.hit);
+    bark(d.who, "Agh! Control, say again!");
+  }
+});
+// a clean one-shot kill on someone unaware makes no cry; anyone who was already hurt or fighting does
+on("kill", d => d.how !== "takedown" && d.who && (d.who.cried || d.who.aggro) && scream(d.who));
+// a fight that goes on is heard: while any guard is fighting you, the clock runs, and at FIGHT.alarm seconds the
+// whole deck is on alert even if nobody got the call out. Calm again (no one fighting) and it winds back down slowly
+function fightClock(dt) {
+  if (HOSTILE) return;
+  const on = ENEMIES.some(e => !e.dead && e.aggro);
+  FIGHT.t = on ? FIGHT.t + dt : Math.max(0, FIGHT.t - dt * 0.25);
+  if (FIGHT.t >= FIGHT.alarm) stealthAlert("The fight was heard. The whole deck is coming!", [P.x, P.y]);
+}
+// peripheral sight: how far past the cone (radians), at what share of the range, at what share of the speed
+const PERIPH = { ang: 2.1, rng: 0.5, gain: 0.55 };
 // the detection meter of one unaware guard: it fills while the guard sees you in its view cone (faster up close,
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
@@ -51,22 +140,36 @@ function senseTick(e, d, dt, CH) {
     // after a body has been found everyone is wary
     fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
-    rng = (P.cr > 0.5 ? 4.2 : 7.5) * vis * (1.12 - st * 0.035) * fo;
+    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo;
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
   const lean = Math.abs(P.leanOff) > 0.1 ? 0.75 : 1;
+  // the edge of their sight: past the cone but within PERIPH they make you out only close up, and slowly
+  const side = Math.abs(da) >= cone && Math.abs(da) < PERIPH.ang && d < rng * PERIPH.rng;
   const see =
-    d < rng * lean && Math.abs(da) < cone && los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
+    d < rng * lean &&
+    (Math.abs(da) < cone || side) &&
+    los(e.x, e.y, P.ex, P.ey) &&
+    !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
-    ? (1.7 * (1 - d / rng) + 0.45) * (P.run ? 1.7 : 1) * (P.cr > 0.5 ? 0.7 : 1) * (1.3 - st * 0.08) * (0.4 + 0.6 * vis) * fo
+    ? (2.4 * (1 - d / rng) + 0.7) *
+      (P.run ? 2.6 : 1) *
+      (P.cr > 0.5 ? 0.7 : 1) *
+      (1.3 - st * 0.08) *
+      (0.4 + 0.6 * vis) *
+      fo *
+      (side ? PERIPH.gain : 1)
     : 0;
+  // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
+  if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
-  if (loud && d < 4.8 && (d < 2.4 || los(e.x, e.y, P.x, P.y))) {
-    gain = Math.max(gain, 0.7);
+  if (loud && d < 7 && (d < 3 || los(e.x, e.y, P.x, P.y))) {
+    gain = Math.max(gain, d < 4 ? 2.4 : 1.2); // boots pounding close by: they know someone is there in a moment
+    turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
     if (!e.inv && e.sus > 0.15) {
       e.inv = [P.x, P.y];
       e.invT = 3;
@@ -94,13 +197,14 @@ function senseTick(e, d, dt, CH) {
     if (was < 0.3 && e.sus >= 0.3) {
       sfx("sus");
       bark(e, see ? "Hm? Who's there?" : "What was that?");
+      mutter(e);
     }
     if (e.sus > 0.45 && (!e.inv || see)) {
       if (!e.inv) e.path = null;
       e.inv = [P.x, P.y];
       e.invT = 2.5;
     }
-  } else e.sus = Math.max(0, e.sus - dt * 0.12);
+  } else e.sus = Math.max(0, e.sus - dt * 0.06); // slow to forget
   if (e.sus >= 1) spotted(e);
 }
 // the call went through: the whole room is on alert, and they all head for where the caller last saw you
@@ -114,20 +218,48 @@ function stealthAlert(msg, at) {
   sfx("alert");
   goHostile(msg, at);
 }
-// your gunshot at (x, y), heard out to r. A loud shot gives you away to anyone who can see where it came from; a
-// silenced one (quiet) is only a sound to check out, never a sighting by itself
+// your gunshot at (x, y), heard out to r. A loud shot heard by any guard (in sight of it, or near enough through the
+// walls) raises the alarm at once: nobody needs to radio a gunshot in. A silenced one is seen by guards looking your
+// way, and otherwise is only a sound to check out
 function stealthNoise(x, y, r, quiet) {
   if (HOSTILE) return;
+  if (!quiet)
+    for (const e of ENEMIES) {
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (!e.dead && d <= r && (d < r * 0.6 || los(e.x, e.y, x, y)))
+        return stealthAlert("Gunfire! Everyone in earshot heard it.", [x, y]);
+    }
   for (const e of ENEMIES) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - x, e.y - y);
+    // even a silenced shot is seen: a guard with you in view and close enough sees the flash and the kick
+    if (quiet && !e.aggro && d < 12 && los(e.x, e.y, x, y)) {
+      let da = Math.atan2(y - e.y, x - e.x) - e.fa;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.abs(da) < 1.6) {
+        if (d < 6) {
+          spotted(e); // close and looking: it saw you fire
+          continue;
+        }
+        e.sus = Math.max(e.sus || 0, 0.85);
+        e.inv = [x, y];
+        e.invT = 4;
+        e.path = null;
+        bark(e, "Was that a shot?!");
+        continue;
+      }
+    }
     if (d > r) continue;
     if (e.aggro) continue;
     if (!quiet && los(e.x, e.y, x, y)) {
       spotted(e);
       continue;
     }
-    e.sus = Math.max(e.sus || 0, d < r * 0.55 ? 0.9 : 0.6);
+    e.sus = Math.max(e.sus || 0, quiet ? (d < r * 0.55 ? 0.9 : 0.6) : 0.92);
+    if (!quiet) {
+      e.fa = e.look = Math.atan2(y - e.y, x - e.x); // a gunshot: everyone who hears it spins round to look
+      e.wary = true;
+    }
     e.inv = [x, y];
     e.invT = 4;
     e.path = null;
@@ -145,11 +277,15 @@ function takedownTarget() {
   }
   return null;
 }
+// how hard a takedown hits: enough for a trooper or a citizen; sturdier people (heavies) live through it, badly hurt.
+// A strength stat (character creation, skills) will add to "takedown" later
+const takedownDmg = () => stat("takedown", 150);
 function takedown(e, loud) {
-  emit("kill", { who: e, how: "takedown" });
   const dx = e.x - P.x,
     dy = e.y - P.y,
     l = Math.hypot(dx, dy) || 1;
+  if (e.hp > takedownDmg()) return takedownSurvived(e, dx / l, dy / l);
+  emit("kill", { who: e, how: "takedown" });
   e.dead = true;
   e.hp = 0;
   e.dieT = 0;
@@ -174,7 +310,17 @@ function takedown(e, loud) {
   else LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
-// melee: a strike with the gun butt or a fist. Close in on someone who hasn't seen you, or who is hurt badly enough
+// a takedown on someone too sturdy to drop: a big chunk of their health, they reel, and the fight is on
+function takedownSurvived(e, dx, dy) {
+  sfx("takedown");
+  hitStop(0.06);
+  P.shake = 0.2;
+  rumble(250, 0.9, 0.5);
+  if (e.role) strikePerson(e, dx, dy, takedownDmg());
+  else hurtFoe(e, takedownDmg(), dx, dy, 2, 1.2);
+  toast("Too sturdy to drop. " + (e.name || "They") + " is still up.", 1.6);
+}
+// melee: a punch. Close in on someone who hasn't seen you, or who is hurt badly enough
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 40;
 function unaware(e) {
@@ -201,9 +347,25 @@ function meleeTarget(r) {
   }
   return best;
 }
+// how long the strike button must be held on an unaware target for a takedown, so it never happens by accident
+const TAKEDOWN_HOLD = 0.6; // builds change it through stat("takedownHold")
+// the button shown for the takedown hold
+const holdKey = () => (padOn() ? "B" : "Q");
+// holding strike (Q, middle mouse or X) behind an unaware target fills up, then takes them down; letting go early cancels
+function takedownHold(dt, tk) {
+  const held = keys.KeyQ || P.midDown || (PAD.b && PAD.b[1]);
+  if (!held) P.tdUsed = false;
+  if (!tk || !held || P.tdUsed) return void (P.tdHold = 0);
+  P.tdHold = (P.tdHold || 0) + dt;
+  if (P.tdHold < stat("takedownHold", TAKEDOWN_HOLD)) return;
+  P.tdHold = 0;
+  P.tdUsed = true; // the release that follows is not a strike
+  takedown(tk);
+}
 function melee() {
   if (MODE !== "walk" || !P || (P.melCd || 0) > 0) return;
-  P.melCd = 0.55;
+  if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
+  P.melCd = stat("meleeCd", 0.55);
   P.mel = 0.32;
   P.kick = -4;
   const e = meleeTarget(),
@@ -223,13 +385,13 @@ function melee() {
     takedown(e, !quiet);
     return;
   }
-  if (e.role) return strikePerson(e, c, s);
+  if (e.role) return strikePerson(e, c, s, stat("melee", 28));
   rumble(140, 0.8, 0.3);
   P.shake = Math.max(P.shake, 0.12);
   burst(e.x - c * 0.15, e.y - s * 0.15, 0.6, 8, [12, 13, 2]);
   sfx("impact");
   if (!HOSTILE) spotted(e);
-  hurtFoe(e, 28, c, s, 4, 0.75);
+  hurtFoe(e, stat("melee", 28), c, s, 4, 0.75);
 }
 // '?' and '!' over the heads of those who are wary of you
 const GLY = { "?": ["111", "001", "011", "000", "010"], "!": ["1", "1", "1", "0", "1"], x: ["01110", "10101", "11111", "01010"] };

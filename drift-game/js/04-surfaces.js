@@ -1152,54 +1152,6 @@ const PROP_M = {
     k.box(30, 32, 18, 18, 18, 19, 18);
   }),
 };
-// two-handed grip: right hand on the grip, left hand cupping it, both forearms reaching back to the bottom corners
-const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp) => {
-  const m = prop(30, 48, 16, set0 => {
-    const set = (a, b, ...r) => set0(a + 2, b + 2, ...r); // 2 voxels of margin each side for thick arms
-
-    const sk = lk.glove ?? lk.skin, // wrapped work gloves, when you wear them
-      sl = lk.suit;
-    for (let y = 0; y <= 19; y++) {
-      const t = y / 19; // forearms, wrist (t=1) to elbow (t=0)
-      const rx = Math.round(21 - t * 8.5),
-        lx = Math.round(3 + t * 6.5),
-        z = Math.round(t * 3);
-      const c = y >= 15 ? (lk.glove ?? lk.acc) : sl; // cuffs at the wrists (gloves pulled up over them)
-      const th = Math.round(4 - t * 1.5);
-      set(rx - th, rx + th, y, y, Math.max(0, z - th), z + th, c);
-      set(lx - th, lx + th, y, y, Math.max(0, z - th), z + th - 1, c);
-    } // thick at the elbow, tapering to the wrist
-    set(11, 14, 20, 24, 0, 8, 15); // grip
-    set(11, 14, 21, 35, 7, 9, 15); // frame
-    set(11, 14, 20, 37, 10, 13, 14);
-    set(11, 14, 20, 37, 13, 13, 13); // slide, lit top edge
-    set(11, 11, 22, 35, 11, 11, 27);
-    set(14, 14, 22, 35, 11, 11, 27); // glowing strips down both sides
-    set(11, 11, 20, 21, 14, 15, 0);
-    set(14, 14, 20, 21, 14, 15, 0);
-    set(12, 13, 36, 36, 14, 15, 0); // sights: a notch at the back, a post at the front
-    set(11, 11, 20, 20, 15, 15, 21);
-    set(14, 14, 20, 20, 15, 15, 21);
-    set(12, 13, 35, 35, 15, 15, 20); // glowing dots: green at the back, yellow up front
-    set(12, 13, 37, 37, 11, 12, 0); // muzzle
-    set(14, 14, 25, 28, 12, 12, 0); // ejection port
-    set(12, 13, 25, 29, 5, 5, 0);
-    set(12, 13, 29, 29, 5, 6, 0); // trigger guard
-    set(10, 15, 19, 25, 1, 7, sk);
-    set(10, 10, 23, 27, 9, 9, sk);
-    set(15, 15, 24, 26, 7, 8, sk); // right hand, thumb, finger
-    set(7, 11, 18, 25, 0, 4, sk);
-    set(10, 15, 26, 26, 1, 5, sk); // left hand cupping, fingers over the front
-    if (supp) {
-      set(11, 14, 38, 45, 10, 13, 15);
-      for (const y of [39, 42, 45]) set(11, 14, y, y, 10, 13, 14);
-      set(12, 13, 45, 45, 11, 12, 0);
-    } // the suppressor: a dark can with ribbed bands
-  });
-  m.s = 1 / 175;
-  return m;
-};
-let GUNM = gunModel();
 function propAt(x, y, r) {
   for (const p of PROPS) if (!p.gone && Math.abs(x - p.x) < p.hx + r && Math.abs(y - p.y) < p.hy + r) return true;
   return false;

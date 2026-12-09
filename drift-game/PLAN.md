@@ -14,6 +14,10 @@ Each layer only uses the ones below it.
 ## Order
 - [x] **0. Foundations.** The project folder, events (`on`, `emit`), stats (`stat`, `addMod`, `dropMods`), saving
   (`saveable`, F5 and F9).
+- [x] **Suit menu.** A plain tabbed menu (`18b-menu`): character, equipment, skills, map and log, with real data where it
+  exists and placeholders the steps below fill in.
+- [x] **Spacewalk.** An airlock in the training room and a zero-g walk on the station's hull (`17-eva`): jets,
+  grabbing and pushing off, bouncing off the hull, air and fuel.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.

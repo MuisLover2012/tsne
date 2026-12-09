@@ -47,10 +47,11 @@ const SHOTS = process.argv.includes("--shots");
       P.vx = P.vy = 0;
     };
     $("clickplay").style.display = "none";
+    wearBuild("none"); // checks use the base numbers; the build has its own check
   });
   check(
     "starts in the training room",
-    await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 1 && !HOSTILE && S.armed),
+    await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
   await shot("start");
@@ -257,6 +258,8 @@ const SHOTS = process.argv.includes("--shots");
     e.y = e.hy = 6;
     e.fa = e.fa0 = 0; // facing away
     place(15.5, 6, 0);
+    P.crT = true; // crouched: guards see further now, and this check is about the noise, not being seen
+    P.cr = 1;
     throwDecoy();
     let landed = null;
     sim(1.5, () => {
@@ -269,8 +272,8 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     ENEMIES = [];
     const before = lmAt(16.5, 4.5);
-    place(16.5, 5.5, -Math.PI / 2);
-    P.pitch = 110;
+    place(16.5, 5.8, -Math.PI / 2); // a step back from under it: the view tips up to 95 at most
+    P.pitch = 95;
     sim(0.05);
     renderWalk();
     P.sp = 0;
@@ -347,6 +350,14 @@ const SHOTS = process.argv.includes("--shots");
   check("the meter fills when a guard sees you", sp.firstSus >= 0 && sp.firstSus < 0.5, sp);
   check("it stops to stare before it's sure", sp.stare);
   check("a full meter means spotted, and it calls it in", sp.aggro && sp.call > 0);
+  // shooting the guard who is calling it in knocks the call back
+  const kb = await ev(() => {
+    const e = ENEMIES[0],
+      c0 = e.callT;
+    emit("hurt", { who: e });
+    return { before: c0, after: e.callT };
+  });
+  check("hitting a guard mid-call knocks the call back", kb.after > kb.before, kb);
   const dk = await ev(() => {
     // the same five cells, standing, but in a dark patch: it doesn't make you out
     resetRoom(0);
@@ -431,17 +442,18 @@ const SHOTS = process.argv.includes("--shots");
     e.fa = e.fa0 = 0; // facing away, east
     S.supp = 0;
     place(6.5, 6.5, 0); // in the west room, behind the closed door
+    P.crT = true; // crouched, so this is about hearing, not being seen
+    P.cr = 1;
     P.cd = 0;
     shootWalk();
-    const inv = e.inv && e.inv.slice(),
-      d0 = Math.hypot(e.x - 6.5, e.y - 6.5);
+    const d0 = Math.hypot(e.x - 6.5, e.y - 6.5);
     sim(4, () => {
       P.x = 6.5;
       P.y = 6.5;
     });
-    return { inv, sus: +e.sus.toFixed(2), aggro: !!e.aggro, closer: d0 - Math.hypot(e.x - 6.5, e.y - 6.5) };
+    return { hostile: HOSTILE, aggro: !!e.aggro, closer: d0 - Math.hypot(e.x - 6.5, e.y - 6.5) };
   });
-  check("a loud shot is heard and checked out", !!nz.inv && !nz.aggro && nz.closer > 2, nz);
+  check("a loud shot heard through a door raises the alarm at once, and they come", nz.hostile && nz.aggro && nz.closer > 2, nz);
   // ---- melee: a silent takedown from behind ----
   const td = await ev(() => {
     resetRoom(0);
@@ -453,10 +465,602 @@ const SHOTS = process.argv.includes("--shots");
     place(20.6, 6, 0);
     sim(0.1);
     const t = takedownTarget() === e;
-    melee();
-    return { t, dead: e.dead, hostile: HOSTILE };
+    melee(); // a tap does nothing: takedowns need a hold
+    const tap = e.dead;
+    keys.KeyQ = true;
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
+    return { t, tap, dead: e.dead, hostile: HOSTILE };
   });
-  check("takedown from behind", td.t && td.dead && !td.hostile, td);
+  check("takedown from behind: a tap does nothing, holding strike does it", td.t && !td.tap && td.dead && !td.hostile, td);
+  // ---- a heavy is too sturdy for one takedown; armour soaks hits and the stall patches it ----
+  const tdh = await ev(() => {
+    resetRoom(3);
+    const e = ENEMIES.find(o => o.heavy);
+    ENEMIES = [e];
+    e.duties = null;
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    e.fa = e.fa0 = 0;
+    place(20.6, 6, 0);
+    sim(0.1);
+    keys.KeyQ = true;
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
+    const heavy = { dead: e.dead, hp: e.hp, aggro: !!e.aggro || HOSTILE };
+    resetRoom(0);
+    const ap0 = S.ap,
+      hp0 = S.hp;
+    hurtYou(20, "bolt");
+    const vest = { hp: hp0 - S.hp, ap: ap0 - S.ap };
+    wearArmor("plate");
+    const slow = stat("walk", MOVE.walk) < MOVE.walk;
+    wearArmor("none");
+    hurtYou(20, "bolt");
+    return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
+  });
+  check(
+    "a heavy lives through a takedown, hurt; armour takes its share and plate slows you",
+    !tdh.heavy.dead &&
+      tdh.heavy.hp < 100 &&
+      tdh.heavy.aggro &&
+      tdh.vest.hp === 2 &&
+      tdh.vest.ap === 18 &&
+      tdh.slow &&
+      tdh.bare === 78,
+    tdh,
+  );
+  // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
+  const fh = await ev(() => {
+    resetRoom(1);
+    const [vel, rook] = ENEMIES;
+    for (const e of ENEMIES) e.duties = e.pat = null;
+    vel.x = vel.hx = 21.5;
+    vel.y = vel.hy = 6;
+    vel.fa = vel.fa0 = 0;
+    rook.x = rook.hx = 21.5;
+    rook.y = rook.hy = 11;
+    rook.fa = rook.fa0 = 0;
+    place(20.6, 6, 0);
+    sim(0.1);
+    hurtFoe(vel, 20, 1, 0, 0, 0.2); // a punch that doesn't drop him
+    const heard = (rook.sus || 0) >= 0.8 || rook.aggro;
+    resetRoom(0);
+    const e = ENEMIES[0];
+    e.pat = null;
+    e.x = e.hx = 21.5;
+    e.y = e.hy = 6;
+    spotted(e);
+    e.callT = 99; // he never gets the call out
+    place(3, 3, 0); // out of his sight
+    sim(FIGHT.alarm + 0.5, () => (S.hp = S.maxHp));
+    return { heard, alarm: HOSTILE };
+  });
+  check("a scream draws a guard nearby; a fight left going raises the alarm", fh.heard && fh.alarm, fh);
+  // ---- run and gun: wall jumps, one dodge in the air, bolts passing through a dodge ----
+  const rg = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    place(1.35, 5.5, 0); // the west wall just behind you
+    P.jv = MOVE.jumpV;
+    sim(0.15);
+    P.vx = -1; // drifting into the wall
+    tryJump();
+    const kick = { vx: +P.vx.toFixed(2), jv: +P.jv.toFixed(2), n: P.wallN };
+    tryJump(); // the same wall again: no
+    const again = P.wallN;
+    sim(0.05);
+    P.dodgeCd = 0;
+    P.dodgeReq = [0, 1];
+    sim(0.05);
+    const air1 = P.airDodged === 1 && P.ifr > 0;
+    P.dodgeCd = 0;
+    P.ifr = 0;
+    P.dodgeReq = [0, -1];
+    sim(0.05);
+    const air2 = P.ifr > 0 ? "dodged twice" : "no second dodge";
+    P.dodgeReq = null;
+    let peak = 0;
+    for (let i = 0; i < 4; i++) {
+      P.wallLast = null; // wall after wall, as high as it goes
+      P.wallN = 0;
+      place(1.35, 5.5, 0);
+      tryJump();
+      sim(0.15, () => void (peak = Math.max(peak, EYE + P.jz)));
+    }
+    sim(1.5); // land
+    const landed = P.jz === 0 && !P.airDodged && P.wallN === 0;
+    // a bolt straight at you mid-dodge goes through
+    P.ifr = MOVE.dodgeIfr;
+    const hp0 = S.hp;
+    BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
+    sim(0.1);
+    const hurt = hp0 - S.hp;
+    // the maxed run-and-gun build: faster, more air moves, and a dodged bolt slows the world
+    wearBuild("runGun");
+    const build = {
+      run: stat("run", MOVE.run) > MOVE.run,
+      walls: stat("wallJumps", MOVE.wallJumps),
+      air: stat("airDodges", 1),
+    };
+    SLOWMO.t = 0;
+    P.ifr = 1;
+    BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
+    sim(0.05);
+    build.slow = SLOWMO.t > 0 && timeScale(0.2) < 0.9; // a fifth of a second in, the world is slow
+    SLOWMO.t = 0;
+    wearBuild("none");
+    return { kick, again, air1, air2, landed, hurt, build, peak: +peak.toFixed(2), ceil: CUR.ceil };
+  });
+  check(
+    "wall jump kicks you off a wall, once per wall; one dodge in the air; a dodge lets a bolt through",
+    rg.kick.vx > 3 &&
+      rg.kick.jv > 2 &&
+      rg.kick.n === 1 &&
+      rg.again === 1 &&
+      rg.air1 &&
+      rg.air2 === "no second dodge" &&
+      rg.landed &&
+      rg.hurt === 0 &&
+      rg.peak < rg.ceil - 0.1 &&
+      rg.build.run &&
+      rg.build.walls === 6 &&
+      rg.build.air === 2 &&
+      rg.build.slow,
+    rg,
+  );
+  // ---- builds: every playstyle starts with its own kit and gun ----
+  const bds = await ev(() => {
+    const out = {};
+    for (const k of Object.keys(BUILDS)) {
+      pickBuild(k);
+      out[k] = [S.maxHp, MAGN(), S.res, S.armor, +stat("fireCd", 0.26).toFixed(2), Math.round(stat("pellets", 1))];
+    }
+    const btns = document.querySelectorAll("#builds .bld").length,
+      guns = new Set(Object.keys(BUILDS).map(k => BUILDS[k].gun || "pistol")).size;
+    pickBuild("none");
+    return { out, btns, guns };
+  });
+  check(
+    "ten builds plus base, each with its own kit; the start screen lists them all",
+    Object.keys(bds.out).length === 11 &&
+      bds.btns === 11 &&
+      bds.guns === 8 &&
+      bds.out.juggernaut[0] === 200 &&
+      bds.out.juggernaut[3] === "plate" &&
+      bds.out.breacher[5] === 8 &&
+      bds.out.rifleman[1] === 30 &&
+      bds.out.marksman[1] === 5,
+    bds,
+  );
+  // ---- weapons: five variants of every type, each one fires; features do what they say ----
+  const wp = await ev(() => {
+    const bt = {
+      pistol: "none",
+      cannon: "gunslinger",
+      smg: "runGun",
+      rifle: "rifleman",
+      sniper: "marksman",
+      scatter: "breacher",
+      heavy: "juggernaut",
+      smart: "implant",
+    };
+    let fired = 0;
+    const fire = () => {
+      P.gun = 1;
+      P.low = 0;
+      P.rel = 0;
+      P.cd = 0;
+      P.trig = false;
+      mouseDown = true;
+      document.pointerLockElement || (keys.KeyJ = true);
+    };
+    const stop = () => {
+      mouseDown = false;
+      keys.KeyJ = false;
+    };
+    for (const [t, b] of Object.entries(bt)) {
+      wearBuild(b);
+      for (let i = 0; i < 5; i++) {
+        pickWeapon(i);
+        ENEMIES = [];
+        const m0 = S.mag;
+        fire();
+        sim(0.05);
+        stop();
+        sim(0.3);
+        if (S.mag < m0) fired++;
+      }
+    }
+    // a three-round burst from one pull
+    wearBuild("none");
+    pickWeapon(2);
+    ENEMIES = [];
+    const b0 = S.mag;
+    fire();
+    sim(0.02);
+    stop();
+    sim(0.4);
+    const burst = b0 - S.mag;
+    // splash: a round into the wall by a guard hurts him
+    wearBuild("gunslinger");
+    pickWeapon(3);
+    const e = ENEMIES[0];
+    ENEMIES = [e];
+    e.duties = e.pat = null;
+    place(18, 6, 0);
+    e.x = 22.2;
+    e.y = 6.6;
+    const hp0 = e.hp;
+    splashAt(22.3, 6.2, 0.5, null);
+    const splash = hp0 - e.hp;
+    // leech heals, self-loading refills
+    wearBuild("implant");
+    pickWeapon(2);
+    S.hp = 50;
+    healLeech(40);
+    const leech = S.hp - 50;
+    pickWeapon(3);
+    ENEMIES = [];
+    S.mag = 0;
+    sim(2);
+    const selfLoad = S.mag;
+    wearBuild("none");
+    pickWeapon(0);
+    return { fired, burst, splash: Math.round(splash), leech, selfLoad };
+  });
+  check(
+    "40 weapons all fire; a burst gun fires three per pull; splash, leech and self-loading work",
+    wp.fired === 40 && wp.burst === 3 && wp.splash > 0 && wp.leech === 12 && wp.selfLoad >= 2,
+    wp,
+  );
+  // third person: running, jumping and sliding each show their own body; the walk has eight frames
+  const tpp = await ev(() => {
+    TPV = true;
+    const v = PVOX.armed,
+      seen = new Set();
+    for (let k = 0; k < 16; k++) seen.add(bodyPose(v, k / 8, true, false, 0).m);
+    const run = bodyPose(v, 0, true, false, 0, "run").m,
+      out = { walk: seen.size, run: run === v.ra, jump: bodyPose(v, 0, true, false, 0, "jump").m === v.jump };
+    const sl = P.slide;
+    P.slide = 0.3;
+    out.slide = playerBody().m === v.slide;
+    P.slide = sl;
+    TPV = false;
+    return out;
+  });
+  check("third-person run, jump and slide poses", tpp.walk >= 5 && tpp.run && tpp.jump && tpp.slide, JSON.stringify(tpp));
+  // crouch walking steps through its own frames instead of sliding in the kneel pose
+  const cw = await ev(() => {
+    const v = PVOX.plain,
+      seen = new Set();
+    for (let k = 0; k < 16; k++) seen.add(bodyPose(v, k / 8, true, false, 1).m);
+    return { frames: seen.size, kneel: seen.has(v.crouch), still: bodyPose(v, 0, false, false, 1).m === v.crouch };
+  });
+  check("crouch walking has its own stepping frames", cw.frames >= 4 && !cw.kneel && cw.still, JSON.stringify(cw));
+  // third person: empty hands give a centred orbit camera and the body turns to where you walk; a gun gives the
+  // shoulder view and a reticle at the screen centre
+  const orb = await ev(() => {
+    const g0 = P.gun,
+      vx = P.vx,
+      vy = P.vy;
+    TPV = true;
+    P.gun = 0;
+    P.tps = 0;
+    P.vx = -Math.sin(P.a) * 2;
+    P.vy = Math.cos(P.a) * 2;
+    for (let k = 0; k < 60; k++) shoulderCam();
+    const turned = Math.abs(Math.sin(P.bodyA - P.a)) > 0.9,
+      side = Math.abs((CX - P.x) * -Math.sin(P.a) + (CY - P.y) * Math.cos(P.a));
+    P.gun = 1;
+    for (let k = 0; k < 60; k++) shoulderCam();
+    const faces = Math.abs(Math.sin(P.bodyA - P.a)) < 0.01;
+    FB.fill(5);
+    drawCrosshair(P.a, 1);
+    const cross = FB[(H / 2) * W + W / 2] === 12;
+    Object.assign(P, { gun: g0, vx, vy });
+    TPV = false;
+    return { turned, centred: side < 0.02, faces, cross };
+  });
+  check(
+    "third person: orbit with empty hands, shoulder and reticle with a gun",
+    orb.turned && orb.centred && orb.faces && orb.cross,
+    JSON.stringify(orb),
+  );
+  // the armoury: five cards for your gun type, and the five models really differ in shape
+  const ar = await ev(() => {
+    openArmoury();
+    const cards = document.querySelectorAll("#armoury .card").length,
+      open = $("armoury").style.display === "flex";
+    $("armoury").style.display = "none";
+    const shapes = new Set();
+    for (const t of Object.keys(WVARS))
+      for (let i = 0; i < 5; i++) {
+        const m = gunModel(LOOK, WVARS[t][i].supp ? 1 : 0, t, WVARS[t][i].glow, gunLook(t, i));
+        let n = 0;
+        for (const v of m.g) if (v !== 255) n++;
+        shapes.add(t + ":" + n);
+      }
+    return { cards, open, shapes: shapes.size };
+  });
+  check(
+    "the armoury opens with five gun cards; all 40 gun models have their own shape",
+    ar.cards === 5 && ar.open && ar.shapes === 40,
+    ar,
+  );
+  // a gunshot turns the whole room; armour charges back; stims heal over time; guards can drop stims
+  const hl = await ev(() => {
+    resetRoom(SETUP_START);
+    S.supp = 0;
+    const [sx, sy] = [ENEMIES[0].x, ENEMIES[0].y + 0.5], // a shot fired among the seven
+      far = ENEMIES.filter(e => Math.hypot(e.x - sx, e.y - sy) < FIGHT.gun);
+    for (const e of far) e.fa = Math.atan2(e.y - sy, e.x - sx); // all facing away
+    stealthNoise(sx, sy, FIGHT.gun, false);
+    const turned = far.filter(e => e.aggro || Math.cos(e.fa - Math.atan2(sy - e.y, sx - e.x)) > 0.9).length;
+    resetRoom(0);
+    ENEMIES = [];
+    hurtYou(50, "bolt");
+    const ap0 = S.ap;
+    sim(8);
+    const charged = S.ap > ap0 + 30;
+    S.hp = 40;
+    const st0 = S.stims;
+    useStim();
+    const hp1 = S.hp;
+    sim(2);
+    const e = { x: P.x + 3, y: P.y, dead: true };
+    ENEMIES = [e];
+    const loot0 = LOOT.length;
+    for (let i = 0; i < 40; i++) emit("kill", { who: e, how: "shot" });
+    return {
+      turned,
+      heard: far.length,
+      charged,
+      used: st0 - S.stims,
+      hp1,
+      hp2: Math.round(S.hp),
+      drops: LOOT.filter(l => l.stim).length,
+    };
+  });
+  check(
+    "an unsilenced shot turns everyone in earshot; armour charges back; a stim heals over time; guards drop stims",
+    hl.turned === hl.heard && hl.heard > 3 && hl.charged && hl.used === 1 && hl.hp1 < 45 && hl.hp2 >= 79 && hl.drops > 3,
+    hl,
+  );
+  // guards pass it on: a shout brings a partner close by, not one far off; a guard sees you from the corner of its eye
+  const sh = await ev(() => {
+    resetRoom(SETUP_START);
+    const hears = (o, a) => Math.hypot(o.x - a.x, o.y - a.y) < (los(o.x, o.y, a.x, a.y) ? SHOUT.r : SHOUT.r * SHOUT.wall),
+      a = ENEMIES.reduce((b, e) =>
+        ENEMIES.filter(o => o !== e && hears(o, e)).length > ENEMIES.filter(o => o !== b && hears(o, b)).length ? e : b,
+      ),
+      rest = ENEMIES.filter(o => o !== a),
+      near = rest.filter(o => hears(o, a)),
+      far = rest.filter(o => Math.hypot(o.x - a.x, o.y - a.y) > SHOUT.r + 1);
+    spotted(a);
+    const out = {
+      near: near.length,
+      nearOn: near.filter(o => o.aggro || o.sus >= 0.9).length,
+      far: far.length,
+      farCalm: far.filter(o => !o.aggro && (o.sus || 0) < 0.5).length,
+    };
+    resetRoom(0);
+    const e = ENEMIES[0];
+    ENEMIES = [e];
+    e.pat = null;
+    e.duties = null;
+    place(e.x + 2, e.y, 0);
+    e.fa = e.fa0 = Math.atan2(P.y - e.y, P.x - e.x) + 1.7; // you're off to its side, past the cone
+    e.sus = 0;
+    sim(0.5);
+    out.side = +e.sus.toFixed(2);
+    return out;
+  });
+  check(
+    "a shout brings guards close by but not far ones; a guard sees you from the corner of its eye",
+    sh.near > 0 && sh.nearOn === sh.near && sh.farCalm === sh.far && sh.side > 0,
+    sh,
+  );
+  // each gun kicks its own way; rail rounds go through guards; arc rounds jump to the next guard
+  const kk = await ev(() => {
+    const bt = { pistol: "none", smg: "runGun", rifle: "rifleman", sniper: "marksman", heavy: "juggernaut" },
+      out = {};
+    const rnd = Math.random;
+    Math.random = () => 0.5; // the same kick every time, so only the pattern counts
+    for (const [t, b] of Object.entries(bt)) {
+      wearBuild(b);
+      pickWeapon(0);
+      S.mag = 99;
+      P.ads = 0;
+      P.cr = 0;
+      P.pitch = 0;
+      P.rk = 0;
+      P.a = 0;
+      P.lastShot = -9;
+      const ups = [];
+      for (let i = 0; i < 8; i++) {
+        const p0 = P.pitch;
+        P.cd = 0.08;
+        fireKick();
+        ups.push(P.pitch - p0);
+        TIME += 0.08;
+      }
+      out[t] = { first: +ups[0].toFixed(1), last: +ups[7].toFixed(1), side: +P.a.toFixed(3) };
+    }
+    Math.random = rnd;
+    wearBuild("marksman");
+    pickWeapon(2); // Rail lance
+    resetRoom(SETUP_START);
+    const [a, b2, c] = ENEMIES;
+    b2.x = a.x + 1.2;
+    b2.y = a.y + 0.05;
+    c.x = a.x - 1.2;
+    c.y = a.y;
+    out.los = [los(a.x, a.y, b2.x, b2.y), los(a.x, a.y, c.x, c.y)];
+    const hb = b2.hp;
+    emit("shot", { x: a.x - 2, y: a.y, hit: "enemy", who: a, ax: a.x - 2, ay: a.y, bx: a.x, by: a.y });
+    out.pierced = b2.hp < hb;
+    wearBuild("implant");
+    pickWeapon(4); // Arc burst (this resets the room)
+    const [a2, , c2] = ENEMIES;
+    c2.x = a2.x - 1.2;
+    c2.y = a2.y;
+    const hc = c2.hp;
+    emit("shot", { x: a2.x - 2, y: a2.y, hit: "enemy", who: a2, ax: a2.x - 2, ay: a2.y, bx: a2.x, by: a2.y });
+    out.arced = c2.hp < hc;
+    wearBuild("none");
+    pickWeapon(0);
+    return out;
+  });
+  check(
+    "recoil: each gun its own pattern (a rifle climbs, a long rifle jumps, a compact gun stays low); rail rounds pierce; arc rounds jump",
+    kk.rifle.last > kk.rifle.first * 1.5 &&
+      kk.sniper.first > kk.smg.first * 5 &&
+      kk.heavy.last > kk.heavy.first * 1.5 &&
+      Math.abs(kk.rifle.side) > 0.01 &&
+      kk.pierced &&
+      kk.arced,
+    kk,
+  );
+  // guards in a fight step side to side at a walk, stand a moment at each spot, and turn to run for cover
+  const gm = await ev(() => {
+    resetRoom(0);
+    S.hp = S.maxHp = 9999;
+    const g = ENEMIES[0];
+    ENEMIES = [g];
+    g.pat = null;
+    g.duties = null;
+    place(g.x + 3.5, g.y, Math.PI);
+    spotted(g);
+    let fast = 0,
+      still = 0,
+      n = 0;
+    sim(6, () => {
+      for (const e of ENEMIES) {
+        if (e.dead || e.st !== "fight" || !e.saw) continue;
+        const v = Math.hypot(e.vx || 0, e.vy || 0);
+        n++;
+        if (v > AI.strafe * 1.15) fast++;
+        if (v < 0.1) still++;
+      }
+    });
+    S.maxHp = 100;
+    S.hp = 100;
+    return { n, fast, still };
+  });
+  check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm);
+  // a sidearm to swap to, each gun keeping its magazine; the pad moves round a menu and presses buttons
+  const sw = await ev(() => {
+    wearBuild("rifleman");
+    resetRoom(0);
+    S.mag = 7;
+    const main = weaponNow().t;
+    swapWeapon();
+    const side = weaponNow().t,
+      sideMag = S.mag;
+    S.mag = 3;
+    swapWeapon();
+    const back = [weaponNow().t, S.mag];
+    swapWeapon();
+    const keep = S.mag;
+    swapWeapon(0);
+    // the pause menu with a pad
+    togglePause(true);
+    const btns = [...document.querySelectorAll("#pause button")];
+    PAD.pb = [];
+    PAD.b = [];
+    padMenu(openMenu(), 0, 0, 0.016); // focus the first
+    PAD.b[13] = true; // d-pad down (the pause menu is a column)
+    padMenu(openMenu(), 0, 0, 0.016);
+    const moved = btns.indexOf(document.querySelector(".padfocus"));
+    PAD.pb = PAD.b;
+    PAD.b = [];
+    PAD.b[1] = true; // B: back out
+    padMenu(openMenu(), 0, 0, 0.016);
+    PAD.b = PAD.pb = [];
+    wearBuild("none");
+    pickWeapon(0);
+    return { main, side, sideMag, back, keep, moved, closed: !PAUSEO };
+  });
+  check(
+    "swap to a sidearm and back, each keeping its magazine; a pad moves round a menu and backs out",
+    sw.main === "rifle" && sw.side === "pistol" && sw.back.join() === "rifle,7" && sw.keep === 3 && sw.moved === 1 && sw.closed,
+    sw,
+  );
+  // pad: clicking the left stick switches to third person, View opens the suit menu
+  const pv = await ev(() => {
+    const real = navigator.getGamepads,
+      btn = [],
+      ax = [0, 0, 0, 0];
+    navigator.getGamepads = () => [
+      {
+        connected: true,
+        mapping: "standard",
+        axes: ax,
+        buttons: [...Array(17)].map((_, i) => ({ pressed: !!btn[i], value: btn[i] ? 1 : 0 })),
+      },
+    ];
+    const tp0 = TPV;
+    pollPad(0.016);
+    btn[14] = true; // d-pad left, tapped: third person
+    pollPad(0.016);
+    btn[14] = false;
+    pollPad(0.016);
+    const third = TPV !== tp0;
+    ax[1] = -0.5; // walking, then a left stick click: sprint, until the stick is let go
+    pollPad(0.016);
+    btn[10] = true;
+    pollPad(0.016);
+    btn[10] = false;
+    pollPad(0.016);
+    const sprint = !!keys.ShiftLeft;
+    ax[1] = -1; // the stick pushed all the way no longer sprints by itself
+    pollPad(0.016);
+    ax[1] = 0;
+    pollPad(0.016);
+    const stop = !keys.ShiftLeft;
+    ax[1] = -1;
+    pollPad(0.016);
+    const noAuto = !keys.ShiftLeft;
+    ax[1] = 0;
+    pollPad(0.016);
+    btn[8] = true;
+    pollPad(0.016);
+    const suit = MENUO;
+    btn[8] = false;
+    pollPad(0.016);
+    const rest = $("menu").querySelector(".padfocus")?.classList.contains("mid");
+    ax[1] = -1; // stick up: Skills lights, nothing opens yet
+    pollPad(0.016);
+    const up = $("menu").querySelector(".padfocus")?.classList.contains("up") && SUIT_TAB === -1;
+    btn[0] = true; // A opens it
+    pollPad(0.016);
+    const opened = SUIT_TAB === 2;
+    btn[0] = false;
+    ax[1] = 0;
+    pollPad(0.016);
+    const s0 = pickedOf(Object.keys(SKILL_BY)); // on a screen: d-pad down picks the next entry, B goes back to the wheel
+    btn[13] = true;
+    pollPad(0.016);
+    btn[13] = false;
+    pollPad(0.016);
+    const list = pickedOf(Object.keys(SKILL_BY)) !== s0 && !!$("menu").querySelector(".sHint .pg");
+    btn[1] = true;
+    pollPad(0.016);
+    btn[1] = false;
+    const back = MENUO && SUIT_TAB === -1;
+    closeSuit();
+    navigator.getGamepads = real;
+    if (TPV !== tp0) toggleView();
+    PAD.b = PAD.pb = [];
+    return { third, sprint, stop, noAuto, suit, rest, up, opened, list, back };
+  });
+  check(
+    "pad: d-pad left is third person, left stick click sprints, View opens the suit menu; the wheel follows the stick, A opens, d-pad walks the list, B back",
+    Object.values(pv).every(Boolean),
+    pv,
+  );
   // ---- bodies, callouts, going down ----
   const bd = await ev(() => {
     resetRoom(0);
@@ -467,7 +1071,9 @@ const SHOTS = process.argv.includes("--shots");
     e.fa = e.fa0 = 0;
     place(20.6, 6, 0);
     sim(0.05);
-    melee(); // takedown from behind
+    keys.KeyQ = true; // takedown from behind
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
     sim(1); // the body settles
     place(e.x - 0.7, e.y, 0);
     sim(0.05);
@@ -570,6 +1176,8 @@ const SHOTS = process.argv.includes("--shots");
   check("eight guards patrol the whole deck without sticking", big.n === 8 && big.maxStuck < 0.6 && big.inside === 0, big);
   // ---- the ranged stealth build: sneak shots, armour, quiet shots ----
   const sn = await ev(() => {
+    WPICK.pistol = 1; // Hush-7, the suppressed sidearm
+    wearWeapon();
     resetRoom(1);
     const [vel, rook] = ENEMIES;
     for (const e of ENEMIES) e.duties = e.pat = null;
@@ -586,13 +1194,16 @@ const SHOTS = process.argv.includes("--shots");
     P.sp = 0;
     P.cd = 0;
     shootWalk();
-    sim(2);
+    sim(0.3); // before the hurt guard shoots back (his gunfire carries, 13b FIGHT)
+    const farQuiet = +vel.sus.toFixed(2);
+    sim(1.7);
     return {
       oneShot: rook.dead,
       hp: Math.round(rook.hp),
-      farQuiet: +vel.sus.toFixed(2),
+      farQuiet,
       awareBody: +shotDamage(rook, false, false).toFixed(0),
       sneakBody: +shotDamage(rook, false, true).toFixed(0),
+      restore: ((WPICK.pistol = 0), wearWeapon()),
     };
   });
   check(
@@ -741,7 +1352,8 @@ const SHOTS = process.argv.includes("--shots");
     place(3, 3, 0); // dug in, out of sight in the west room
     stealthAlert("test", [3, 3]); // they saw you go in here
     let rush = null;
-    sim(10, () => {
+    sim(14, () => {
+      // (14 s: guards side-step at a walk now, so the push takes a little longer)
       S.hp = S.maxHp;
       P.x = 3;
       P.y = 3;
@@ -837,7 +1449,7 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "a charge hurts close, less further off, not at all past a wall",
-    bl.near === 3 && bl.mid === 1 && bl.far === 0 && bl.wall === 0,
+    bl.near > bl.mid && bl.mid > 0 && bl.far === 0 && bl.wall === 0,
     bl,
   );
   // ---- groups ----
@@ -877,7 +1489,7 @@ const SHOTS = process.argv.includes("--shots");
       const u = levelThing();
       if (!u) return false;
       u.f();
-      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 5;
+      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 6;
     }),
   );
   // ---- the market's people (13j, 13k): their day, talking, how they react to you and to each other ----
@@ -1033,10 +1645,17 @@ const SHOTS = process.argv.includes("--shots");
     place(3.6, 27.5, 0);
     sim(0.05);
     const tdOk = takedownTarget() === c;
-    promptCB && promptCB();
-    const down = c.dead,
+    promptCB && promptCB(); // E or A talks, even from behind
+    const talks = !!TALK.p && !c.dead;
+    if (TALK.p) endTalk();
+    keys.KeyQ = true;
+    sim(TAKEDOWN_HOLD + 0.1);
+    keys.KeyQ = false;
+    const down = c.dead && talks,
       dDisp = d.disp;
-    sim(0.6);
+    sim(1);
+    place(c.x - 0.7, c.y, 0); // step up to the body
+    sim(0.05);
     const drag = dragTarget() === c;
     // the warden walks over and finds the body
     d.x = 4.5;
@@ -1114,7 +1733,10 @@ const SHOTS = process.argv.includes("--shots");
     };
   });
   check("events: listeners hear a shot; the market's people react through it", pl.events && pl.heard, pl);
-  check("stats: a modifier speeds you up, dropping it puts it back", pl.w[1] > pl.w[0] * 1.4 && Math.abs(pl.w[2] - pl.w[0]) < 0.01);
+  check(
+    "stats: a modifier speeds you up, dropping it puts it back",
+    pl.w[1] > pl.w[0] * 1.4 && Math.abs(pl.w[2] - pl.w[0]) < 0.01,
+  );
   check("saving: credits, place, setup and feelings come back", pl.save.join() === "77,5,1,12");
   // ---- the real loop: keys through the page, pause, timing ----
   await ev(() => resetRoom(0));
@@ -1129,6 +1751,184 @@ const SHOTS = process.argv.includes("--shots");
   await pg.waitForTimeout(200);
   check("paused means frozen", (await ev(() => P.x)) === x0);
   await pg.keyboard.press("KeyP");
+  // the suit menu: opens on I, freezes play, every tab draws, a skill changes a stat, Esc closes
+  await pg.waitForTimeout(100);
+  await pg.keyboard.press("KeyI");
+  const sm = await ev(() => {
+    const r = { open: MENUO, x: P.x, tabs: [] };
+    for (let i = 0; i < SUIT_TABS.length; i++) {
+      SUIT_TAB = i;
+      renderSuit();
+      r.tabs.push($("menu").querySelectorAll(".sDet, .eqWrap").length > 0);
+    }
+    // the Equipment screen: every category lists items with models, and carrying another variant changes your gun
+    SUIT_TAB = 1;
+    r.cats = ITEM_CATS.every(c => {
+      EQ_CAT = c.id;
+      renderSuit();
+      return c.items().length > 0 && c.items().every(it => itemModel(it).g) && !!$("eqPrev");
+    });
+    // the top of a screen holds that screen's groups (Armour: helmet, chest, arms, legs), never the other screens
+    equipGroup("armour");
+    const g1 = EQ_CAT;
+    equipSide(1);
+    renderSuit();
+    r.groups = g1 === "head" && EQ_CAT === "armour" && !$("menu").querySelector('.sTabs [data-k^="tab:"]');
+    EQ_CAT = "outfit";
+    // gear: a suit goes on, takes a share of a hit after the armour, doesn't charge back, and sealant mends it
+    const keepGear = JSON.stringify(GEAR_ST);
+    wearGear("hullrunner");
+    const sh = { dmg: 30 };
+    S.ap = 0;
+    emit("youhurt", sh);
+    const torn = GEAR_ST.ap.hullrunner;
+    sim(6);
+    const still = GEAR_ST.ap.hullrunner;
+    sealSuit();
+    r.gear =
+      myLook().helmet === GEAR.hullrunner.look.helmet &&
+      sh.dmg < 30 &&
+      torn < 50 &&
+      still === torn &&
+      GEAR_ST.ap.hullrunner > torn;
+    Object.assign(GEAR_ST, JSON.parse(keepGear));
+    applyGear();
+    // any outfit is yours to wear, and wearing one changes your body in play
+    GEAR_ST.worn.suit = null;
+    applyGear();
+    const body0 = PVOX.plain.idle;
+    wearGear("tithe");
+    r.outfit = GEAR_ST.worn.outfit === "tithe" && PVOX.plain.idle !== body0 && myLook().suit === GEAR.tithe.look.suit;
+    // helmets, arm and leg plates, chest armour and suits are all yours to wear, and each one changes your body in play
+    const shape = () => PVOX.plain.idle,
+      seen = new Set([shape()]);
+    for (const id of ["shell", "gauntlets", "greaves", "vanguard"]) {
+      wearGear(id);
+      seen.add(shape());
+    }
+    wearGear("vanguard");
+    const ap0 = S.ap / armorNow().ap,
+      arm0 = [S.armor, S.ap];
+    swapArmor(S.armor === "plate" ? "wrap" : "plate");
+    seen.add(shape());
+    r.armour = seen.size === 6 && myLook().helmet === GEAR.shell.look.helmet && Math.abs(S.ap / armorNow().ap - ap0) < 1e-6;
+    wearArmor(arm0[0]);
+    S.ap = arm0[1];
+    Object.assign(GEAR_ST, JSON.parse(keepGear));
+    applyGear();
+    const [gt] = carriedGunTypes();
+    equipVariant(gt, 3);
+    r.equip = WPICK[gt] === 3;
+    equipVariant(gt, 0);
+    EQ_CAT = "weapons";
+    SUIT_TAB = 4;
+    renderSuit();
+    const s0 = stat("spread", 1);
+    learnSkill("steady");
+    r.skill = stat("spread", 1) < s0;
+    resetSkills();
+    r.back = stat("spread", 1) === s0;
+    return r;
+  });
+  await pg.waitForTimeout(150);
+  const smx = await ev(() => P.x);
+  await pg.keyboard.press("KeyE"); // the next group on this screen (the log: active, then done); screens change only on the wheel
+  const smTab = await ev(() => SUIT_TAB + ":" + LOG_GROUP);
+  await ev(() => (LOG_GROUP = "active"));
+  await pg.keyboard.press("Escape"); // back to the wheel
+  const smHub = await ev(() => MENUO && SUIT_TAB === -1);
+  await pg.keyboard.press("Escape"); // out
+  check(
+    "suit menu: opens on the wheel, freezes play, five tabs draw, skills change stats, Esc goes back then closes",
+    sm.open &&
+      sm.cats &&
+      sm.outfit &&
+      sm.armour &&
+      sm.groups &&
+      sm.gear &&
+      sm.equip &&
+      smHub &&
+      smx === sm.x &&
+      sm.tabs.every(Boolean) &&
+      sm.tabs.length === 5 &&
+      sm.skill &&
+      sm.back &&
+      smTab === "4:done" &&
+      !(await ev(() => MENUO)),
+    { ...sm, smTab },
+  );
+  // every gun has a sight line to aim along, a clear view along it, and its muzzle out in front of the grip
+  const sg = await ev(() => {
+    const bad = [];
+    for (const t of Object.keys(WVARS))
+      for (let i = 0; i < WVARS[t].length; i++) {
+        const v = WVARS[t][i],
+          m = gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i));
+        if (!(m.eye > 22 && m.eye < 40 && m.muzF > 15 && m.args)) bad.push(v.n);
+      }
+    return bad;
+  });
+  check("every gun has a sight line and a muzzle in front", sg.length === 0, sg);
+  // the spacewalk: out through the airlock, drift on after the jets stop, brake, bounce off the hull, grab and push off
+  const ev2 = await ev(() => {
+    const lock = CUR.things.find(t => t.n === "Airlock");
+    lock.f();
+    const out = MODE === "eva",
+      run = (sec, k) => {
+        for (const c of k) keys[c] = true;
+        for (let i = 0; i < sec * 60; i++) updEVA(1 / 60);
+        for (const c of k) keys[c] = false;
+      };
+    ES.yaw = -PI / 2; // facing away from the hull
+    ES.pitch = 0;
+    run(1, ["KeyW"]);
+    const v1 = Math.hypot(ES.vx, ES.vy, ES.vz),
+      f1 = ES.fuel;
+    run(1, []);
+    const v2 = Math.hypot(ES.vx, ES.vy, ES.vz);
+    run(2, ["KeyX"]);
+    const braked = Math.hypot(ES.vx, ES.vy, ES.vz);
+    // fall onto the roof fast: pushed back out, bouncing off slower, and hurt
+    const hp0 = S.hp;
+    Object.assign(ES, { x: 10, y: 16, z: 3, vx: 0, vy: 0, vz: -6, grab: null });
+    run(0.5, []);
+    const bounce = { z: ES.z, vz: ES.vz, hurt: hp0 - S.hp };
+    // hold on, then push off
+    ES.vz = 0;
+    ES.z = 2.6;
+    evaGrab(evaNearest(ES.x, ES.y, ES.z));
+    const held = Math.hypot(ES.vx, ES.vy, ES.vz) === 0;
+    ES.pitch = 0.8;
+    run(0.05, ["Space"]);
+    const shove = Math.hypot(ES.vx, ES.vy, ES.vz);
+    endEVA();
+    S.hp = 100;
+    return { out, v1, v2, fuel: f1 < 100, braked, bounce, held, shove, back: MODE === "walk" };
+  });
+  check(
+    "spacewalk: airlock out, drift keeps going, X brakes, the hull bounces and hurts, grab and push off, back in",
+    ev2.out &&
+      ev2.v1 > 2 &&
+      Math.abs(ev2.v2 - ev2.v1) < 0.01 &&
+      ev2.fuel &&
+      ev2.braked < 0.05 &&
+      ev2.bounce.z >= 2.3 &&
+      ev2.bounce.vz > 0 &&
+      ev2.bounce.vz < 3 &&
+      ev2.bounce.hurt > 0 &&
+      ev2.held &&
+      ev2.shove > 3 &&
+      ev2.back,
+    ev2,
+  );
+  // sounds are recipes in a table: every gun sound and footstep has one
+  const sr = await ev(() =>
+    ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
+  );
+  check("every gun sound and footstep has a recipe", sr.length === 0, sr);
+  // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
+  const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));
+  check("picture detail sets the render size", qd.w === 320 * qd.q && qd.h === 180 * qd.q && /Detail/.test(qd.btn), qd);
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

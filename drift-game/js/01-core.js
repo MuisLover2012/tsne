@@ -1,11 +1,19 @@
 // ===== core: low-res buffer, palette, dithering =====
-const W = 320,
-  H = 180;
+// render size: QUALITY 1 is 320x180, 1.5 is 480x270, 2 is 640x360 (picked in the pause menu, kept between visits)
+const QUALITY = [1, 1.5, 2].includes(+localStorage.getItem("drift.quality")) ? +localStorage.getItem("drift.quality") : 1.5,
+  W = 320 * QUALITY,
+  H = 180 * QUALITY,
+  RS = QUALITY; // screen pixels per pixel of the old 320x180 frame: pixel-sized looks and the horizon offsets scale by it
+// the frame is drawn at W x H into SRC, then blown up by a whole number (UPK, sharp square pixels) onto the screen
+// canvas, which sits at about one canvas pixel per screen pixel, so full screen stays crisp at any window size
 const cv = document.getElementById("c"),
-  ctx = cv.getContext("2d");
-cv.width = W;
-cv.height = H;
-const IMG = ctx.createImageData(W, H),
+  ctx = cv.getContext("2d"),
+  SRC = document.createElement("canvas"),
+  sctx = SRC.getContext("2d");
+SRC.width = cv.width = W;
+SRC.height = cv.height = H;
+let UPK = 1;
+const IMG = sctx.createImageData(W, H),
   U32 = new Uint32Array(IMG.data.buffer),
   FB = new Uint16Array(W * H);
 const PAL = [
@@ -231,34 +239,57 @@ function blurBox(a, t, w, h, r) {
       }
     }
 }
+// bloom: the brightest quarter-res pixels, blurred (BLM), and which cells carry any glow at all (BNZ)
+function bloomPass() {
+  BLM.fill(0);
+  for (let by = 0; by < BH; by++)
+    for (let bx = 0; bx < BW; bx++) {
+      let r = 0,
+        g = 0,
+        b = 0;
+      for (let k = 0; k < 16; k++) {
+        const q = FB[((by << 2) + (k >> 2)) * W + (bx << 2) + (k & 3)],
+          f = GLOWK[q];
+        if (f > 0) {
+          const v = q * 3;
+          r += XRGB[v] * f;
+          g += XRGB[v + 1] * f;
+          b += XRGB[v + 2] * f;
+        }
+      }
+      const o = (by * BW + bx) * 3;
+      BLM[o] = r / 16;
+      BLM[o + 1] = g / 16;
+      BLM[o + 2] = b / 16;
+    }
+  blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
+  blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
+  for (let by = 0; by < BH; by++)
+    for (let bx = 0; bx < BW; bx++) {
+      const o = (by * BW + bx) * 3,
+        o2 = Math.min(BH - 1, by + 1) * BW * 3 + bx * 3,
+        s1 = bx < BW - 1 ? 3 : 0;
+      BNZ[by * BW + bx] =
+        BLM[o] +
+          BLM[o + 1] +
+          BLM[o + 2] +
+          BLM[o + s1] +
+          BLM[o + s1 + 1] +
+          BLM[o + s1 + 2] +
+          BLM[o2] +
+          BLM[o2 + 1] +
+          BLM[o2 + 2] +
+          BLM[o2 + s1] +
+          BLM[o2 + s1 + 1] +
+          BLM[o2 + s1 + 2] >
+        0.5
+          ? 1
+          : 0;
+    }
+}
 function present() {
   const P2 = POST;
-  // bloom: the brightest quarter-res pixels, blurred and laid back on top
-  BLM.fill(0);
-  if (P2.bloom > 0) {
-    for (let by = 0; by < BH; by++)
-      for (let bx = 0; bx < BW; bx++) {
-        let r = 0,
-          g = 0,
-          b = 0;
-        for (let k = 0; k < 16; k++) {
-          const q = FB[((by << 2) + (k >> 2)) * W + (bx << 2) + (k & 3)],
-            f = GLOWK[q];
-          if (f > 0) {
-            const v = q * 3;
-            r += XRGB[v] * f;
-            g += XRGB[v + 1] * f;
-            b += XRGB[v + 2] * f;
-          }
-        }
-        const o = (by * BW + bx) * 3;
-        BLM[o] = r / 16;
-        BLM[o + 1] = g / 16;
-        BLM[o + 2] = b / 16;
-      }
-    blurBox(BLM, BLT, BW, BH, 2);
-    blurBox(BLM, BLT, BW, BH, 2);
-  }
+  if (P2.bloom > 0) bloomPass();
   const bk = P2.bloom * 1.15,
     fog = P2.fog,
     dens = P2.dens,
@@ -268,31 +299,8 @@ function present() {
     hal = P2.halos.length > 0,
     refl = P2.refl;
   if (hal) halos(P2.halos);
-  // look-up tables: fog thickness by depth (1/8 m steps), and which quarter-res cells carry any glow at all
+  // look-up table: fog thickness by depth (1/8 m steps)
   if (fog > 0) for (let k = 0; k < FOGN; k++) FOGL[k] = fog * (1 - Math.exp(-(k / 8) * dens));
-  if (bk > 0)
-    for (let by = 0; by < BH; by++)
-      for (let bx = 0; bx < BW; bx++) {
-        const o = (by * BW + bx) * 3,
-          o2 = Math.min(BH - 1, by + 1) * BW * 3 + bx * 3,
-          s1 = bx < BW - 1 ? 3 : 0;
-        BNZ[by * BW + bx] =
-          BLM[o] +
-            BLM[o + 1] +
-            BLM[o + 2] +
-            BLM[o + s1] +
-            BLM[o + s1 + 1] +
-            BLM[o + s1 + 2] +
-            BLM[o2] +
-            BLM[o2 + 1] +
-            BLM[o2 + 2] +
-            BLM[o2 + s1] +
-            BLM[o2 + s1 + 1] +
-            BLM[o2 + s1 + 2] >
-          0.5
-            ? 1
-            : 0;
-      }
   const mood = MOOD && P2.on !== false,
     go = (Math.random() * 60000) | 0,
     tn = P2.tint; // a coloured light washing over everything (the alarm beacons), added before the roll-off
@@ -410,7 +418,9 @@ function present() {
       out[i] = 0xff000000 | ((b > 255 ? 255 : b | 0) << 16) | ((g > 255 ? 255 : g | 0) << 8) | (r > 255 ? 255 : r | 0);
     }
   }
-  ctx.putImageData(IMG, 0, 0);
+  sctx.putImageData(IMG, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(SRC, 0, 0, W * UPK, H * UPK);
   POST.fog = 0;
   POST.refl = false;
   POST.halos = [];
@@ -477,9 +487,14 @@ function halos(list) {
 }
 let SCALE = 1;
 const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches;
+// fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
 function resize() {
-  SCALE = TOUCH ? Math.min(innerWidth / W, innerHeight / H) : Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H)));
-  if (innerWidth / W < 1 || innerHeight / H < 1) SCALE = Math.min(innerWidth / W, innerHeight / H);
+  SCALE = Math.max(innerWidth / W, innerHeight / H); // cover the window: a sliver of the edges is cut off, never bars
+  UPK = Math.max(1, Math.round(SCALE * (devicePixelRatio || 1)));
+  if (cv.width !== W * UPK) {
+    cv.width = W * UPK;
+    cv.height = H * UPK;
+  }
   cv.style.width = W * SCALE + "px";
   cv.style.height = H * SCALE + "px";
 }

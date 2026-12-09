@@ -31,13 +31,16 @@ let LOOK = {
   },
   PVOX = null,
   TPV = false;
+// how you look: the base LOOK with what you wear on top (outfit, head, arms, legs, space suit: 18a-gear, which loads
+// later: the gun is put in your hands once before it has)
+const myLook = () => ({ ...LOOK, ...(typeof gearLook === "function" ? gearLook() : {}) });
 // build your voxel body (plain and armed) and the gun in your hands
 function buildPlayer() {
-  const o = { ...LOOK, belt: 15, cy: {} };
+  const o = { ...myLook(), belt: 15, cy: {} };
   PVOX = { plain: personSet(o), armed: personSet({ ...o, gun: 1 }) };
-  GUNM = gunModel(LOOK, S.supp);
+  wearWeapon(); // the gun in your hands, as the variant you carry (15a)
 }
-// V (View on a pad): first or third person, to watch your own body move
+// V (L3, clicking the left stick, on a pad): first or third person, to watch your own body move
 function toggleView() {
   TPV = !TPV;
   toast(TPV ? "Third person" : "First person", 1);
