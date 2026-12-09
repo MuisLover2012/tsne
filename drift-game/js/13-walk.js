@@ -135,9 +135,12 @@ function enemyBody(e) {
     sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
   // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
   const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
-  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, side || (Math.hypot(vx, vy) > 1.8 ? "run" : null));
-  let lx = (side ? F[0] * fw : vx) * 0.04,
-    ly = (side ? F[1] * fw : vy) * 0.04; // lean into the run (not sideways: a side-step stays upright)
+  const mode = e.slideT > 0 ? "slide" : side || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
+    bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.slideT > 0 ? 0 : e.crk, mode);
+  const lk = e.slideT > 0 ? 0 : 0.04, // a slide leans back instead, feet first, rising as it slows
+    back = e.slideT > 0 ? -0.35 * Math.min(1, e.slideT / 0.2) : 0;
+  let lx = (side ? F[0] * fw : vx) * lk + F[0] * back,
+    ly = (side ? F[1] * fw : vy) * lk + F[1] * back; // lean into the run (not sideways: a side-step stays upright)
   if (e.fl > 0) {
     const k = e.fl / 0.25;
     lx += e.fdx * 0.35 * k;

@@ -2044,6 +2044,25 @@ const SHOTS = process.argv.includes("--shots");
     return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
   });
   check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side);
+  // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
+  const gs = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    Object.assign(e, { aggro: true, st: "cover", pat: null, x: 21.5, y: 6, vx: -AI.run, vy: 0, fa: Math.PI, tx: 20, ty: 6 });
+    HOSTILE = true;
+    place(4, 4, 0);
+    slideStart(e);
+    const r = { started: e.slideT > 0, pose: enemyBody(e).m === (e.vox || EV).slide, x0: e.x };
+    sim(0.9);
+    r.gone = +(r.x0 - e.x).toFixed(2);
+    r.done = !(e.slideT > 0);
+    return r;
+  });
+  check(
+    "a guard sprinting to cover slides in, in the slide pose",
+    gs.started && gs.pose && gs.done && gs.gone > 0.6 && gs.gone < 2,
+    gs,
+  );
   // in a real fight: every shot leaves the muzzle of a raised gun, and no guard's body moves without its feet stepping
   const gun = await ev(() => {
     resetRoom(0);

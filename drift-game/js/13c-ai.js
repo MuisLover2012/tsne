@@ -13,6 +13,7 @@ const AI = {
   run: 2.6,
   strafe: 0.85, // side-stepping while aiming at you: a careful walk, not a glide
   raise: 0.18, // seconds to bring the gun up and level before the first shot
+  slide: { from: 1.9, to: 0.8, t: 0.55, drag: 2.6 }, // sprinting to cover: drop into a slide this far out (from-to), for t s
   backoff: 1.3, // falling back to cover while you can see it: a jog, still facing you and shooting
   hold: [1.2, 2.4], // seconds a guard stands and fights at a spot before moving to the next
   turn: 3.4,
@@ -274,10 +275,30 @@ function walkStep(e, dt) {
   e.ph += moved * 2.4;
   return moved;
 }
+// a guard sprinting the last stretch to cover drops into a slide when the way is straight and clear (AI.slide)
+function slideStart(e) {
+  const sp = Math.hypot(e.vx, e.vy),
+    d = Math.hypot(e.tx - e.x, e.ty - e.y),
+    ta = Math.atan2(e.ty - e.y, e.tx - e.x);
+  if (sp < AI.run * 0.8 || d > AI.slide.from || d < AI.slide.to || (e.slideCd || 0) > TIME) return;
+  if (Math.abs(angDiff(Math.atan2(e.vy, e.vx), ta)) > 0.35 || !navLine(e.x, e.y, e.tx, e.ty)) return;
+  e.slideT = AI.slide.t;
+  e.slideCd = TIME + 3; // not again straight away
+  e.fa = ta;
+  sfx("slide", clamp(1 - Math.hypot(P.x - e.x, P.y - e.y) / 10, 0, 1) * 0.5);
+}
+// one frame of a guard's slide: feet first, slowing on the deck; it gets up in cover when it stops
+function slideTick(e, dt) {
+  e.slideT -= dt;
+  const k = Math.max(0, 1 - AI.slide.drag * dt);
+  e.vx *= k;
+  e.vy *= k;
+  walkStep(e, dt);
+}
 // whether a guard holds its gun up: in a fight it can see you, in cover with you in sight, and always through the
 // warning before a burst and the burst itself (13-walk draws the aiming arms from this)
 function aimsGun(e) {
-  if (!(HOSTILE || e.aggro) || e.dead || e.held) return false;
+  if (!(HOSTILE || e.aggro) || e.dead || e.held || e.slideT > 0) return false;
   return (e.st === "fight" && e.lost < 1) || (e.st === "cover" && e.saw) || e.tell > 0 || e.burst > 0;
 }
 // what this guard can see of you while it knows you're about: a wide cone, all round up close
@@ -548,6 +569,7 @@ function fightTick(e, d, see, dt, CH) {
     if (e.st === "fight" || e.st === "cover") {
       const sp = e.st === "cover" ? (see ? AI.backoff : AI.run) : see ? AI.strafe : AI.search * 1.4;
       if (e.tx == null) pickFightSpot(e, CH);
+      if (e.st === "cover" && !see) slideStart(e);
       steer(e, e.tx, e.ty, sp, dt, !see); // in sight of you, it keeps facing you and fighting as it moves
     }
   }
@@ -665,6 +687,10 @@ function updEnemies(dt) {
     e.flash -= dt;
     e.fl -= dt;
     e.rk -= dt;
+    if (e.slideT > 0) {
+      slideTick(e, dt);
+      continue;
+    }
     const d = Math.hypot(P.x - e.x, P.y - e.y),
       ph = e.ph;
     if (!HOSTILE && !e.aggro) {

@@ -184,6 +184,8 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   ground covered, and backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
   fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
   up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
+  A guard sprinting the last stretch to cover may drop into a slide (`slideStart`, `slideTick`, numbers in
+  `AI.slide`): feet first in the slide pose, leaning back, gun down, slowing to a stop about a metre on.
 - **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
   (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
