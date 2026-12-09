@@ -36,13 +36,14 @@ function killCamStart(e, how, cut) {
     t: 0,
     cut, // cut straight in from another camera (the struggle's) instead of easing out of your eyes
     hit: false,
+    sway: null,
     e,
     how,
     gx: e.x,
     gy: e.y,
     ax: P.ex,
     ay: P.ey,
-    side: Math.random() < 0.5 ? -1 : 1,
+    side: cut ? -GRAB.side : Math.random() < 0.5 ? -1 : 1, // after a struggle: from the struggle camera's side
   });
   slowMo(KILLCAM.len, KILLCAM.slow);
   DLIGHTS = DLIGHTS.filter(l => l.k !== "killcam");
@@ -114,9 +115,9 @@ function killCam(cam) {
 // back with the fist cocked high (a held beat), snap it down through the guard, follow through, and ease off
 const STRIKE = [
   [0, "grab", 0.16, 0],
-  [0.08, "windup", -0.1, -0.5],
-  [0.2, "windup", -0.14, -0.55],
-  [0.21, "windup~strike~0.33", 0, -0.2],
+  [0.08, "windup", -0.1, -0.18],
+  [0.2, "windup", -0.14, -0.22],
+  [0.21, "windup~strike~0.33", 0, -0.1],
   [0.22, "windup~strike~0.67", 0.2, 0.1],
   [0.23, "strike", 0.34, 0.3],
   [0.3, "strike~follow~0.33", 0.36, 0.42],
@@ -142,7 +143,7 @@ function strikeSpot(u) {
     dy = KC.gy - P.y,
     d = Math.hypot(dx, dy) || 1,
     k = Math.min(1, u / 0.08),
-    go = Math.max(0, d - GRIP_REACH - 0.15) * k * (2 - k); // the guard is pulled the rest of the way
+    go = Math.max(0, d - gripReach(KC.e) - 0.15) * k * (2 - k); // the guard is pulled the rest of the way
   return [P.x + (dx / d) * go, P.y + (dy / d) * go];
 }
 // your body in a killcam, unless the camera is at your eyes; in a takedown: facing the guard, through the strike
@@ -152,12 +153,14 @@ function killBody() {
   const u = KC.t / KILLCAM.len,
     s = strikeAt(u),
     f0 = Math.atan2(KC.gy - P.y, KC.gx - P.x),
-    fa = f0 + s.twist * KC.side,
+    held = !KC.hit && KC.sway, // locked together before the blow: you sway as one
+    fa = f0 + s.twist * KC.side + (held ? KC.sway.turn : 0),
     [x, y] = strikeSpot(u),
     hop = u < 0.08 ? Math.sin((u / 0.08) * Math.PI) * 0.07 : 0; // a little spring off the deck as you lunge
   if (near(x, y)) return null;
   KC.poses[s.pose] = KC.poses[s.pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, s.pose);
-  return { x, y, fa, m: KC.poses[s.pose], oz: hop, lean: [Math.cos(f0) * s.lean, Math.sin(f0) * s.lean] };
+  const lean = held ? KC.sway.lean : [Math.cos(f0) * s.lean, Math.sin(f0) * s.lean];
+  return { x, y, fa, m: KC.poses[s.pose], oz: hop, lean };
 }
 // before the blow: the guard is locked in your grip, yanked back as you grab, then fighting it as you wind up
 function strikeHold(u) {
@@ -166,9 +169,10 @@ function strikeHold(u) {
     [x, y] = strikeSpot(u);
   e.dieT = 0; // still up
   e.kvx = e.kvy = 0;
-  e.x = x + Math.cos(a) * GRIP_REACH;
-  e.y = y + Math.sin(a) * GRIP_REACH;
-  gripReact(e, a, KC.t, u < 0.08 ? 1 : 0.6, u < 0.08 ? 0.2 : 0.7);
+  const k = Math.min(1, u / 0.08); // they stand still until your arm closes round them, then they're pulled onto you
+  e.x = KC.gx + (x + Math.cos(a) * gripReach(e) - KC.gx) * k;
+  e.y = KC.gy + (y + Math.sin(a) * gripReach(e) - KC.gy) * k;
+  KC.sway = gripReact(e, a, KC.t, u < 0.08 ? 0.2 : 0.12, u < 0.08 ? 0.05 : 0.2);
 }
 // the blow lands: the guard is thrown back off their feet, a heavy hit, and the camera takes the punch
 function strikeLands() {

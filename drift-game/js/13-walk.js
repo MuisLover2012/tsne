@@ -114,7 +114,11 @@ function drawEnemy(e) {
       dx = e.ddx ?? -F[0],
       dy = e.ddy ?? -F[1],
       dl = Math.hypot(dx, dy) || 1;
-    return drawVox((e.vox || EV).idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
+    const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
+    return drawVox((e.vox || EV).idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [
+      (dx / dl) * th + (e.fdx || 0) * fl,
+      (dy / dl) * th + (e.fdy || 0) * fl,
+    ]);
   }
   const war = HOSTILE || e.aggro,
     aim = war && e.st === "fight" && e.lost < 1,

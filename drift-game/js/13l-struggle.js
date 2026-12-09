@@ -22,19 +22,24 @@ const STRUGGLE = {
 };
 const GRAB = { on: false, e: null, ph: "", t: 0, grip: 0, held: false, poses: {} };
 
-// how far in front of you a held person is: your forearm round their neck
-const GRIP_REACH = 0.3;
-// how a held person moves in your grip (also the killcam's takedown, 18q): yanked back against you (pull) and thrashing
-// side to side (thrash); a light one goes further and thrashes faster, a heavy barely gives
+// how far in front of you a held person is: their back against your chest, your forearm across their throat (a
+// trooper is about 0.12 deep, and the hands of the "choke" pose reach 0.13 forward)
+const gripReach = e => (e.heavy ? 0.19 : 0.14); // a heavy is broader and thicker through the chest
+// how a held pair moves (also the killcam's takedown, 18q): the two of you sway as one body, so nothing slides
+// through anything. Pulled back onto you (pull) and thrashing side to side (thrash); a light one goes further and
+// thrashes faster, a heavy barely gives. Sets their lean and turn, and returns the same for you to copy
 function gripReact(e, a, t, pull, thrash) {
-  const w = e.heavy ? 0.45 : 1,
-    s = Math.sin(t * (e.heavy ? 7 : 12)) * thrash * w,
+  const w = e.heavy ? 0.5 : 1,
+    s = Math.sin(t * (e.heavy ? 6 : 10)) * thrash * w,
     c = Math.cos(a),
-    n = Math.sin(a);
-  e.fl = 0.25;
-  e.fdx = -c * pull * w - n * s;
-  e.fdy = -n * pull * w + c * s;
-  e.fa = a + s * 0.4;
+    n = Math.sin(a),
+    lean = [-c * pull * w - n * s, -n * pull * w + c * s], // radians of tilt, back towards you and to the side
+    turn = s * 0.35;
+  e.fl = 0.25; // drawn as a flinch (drawEnemy leans by fd × 0.35)
+  e.fdx = lean[0] / 0.35;
+  e.fdy = lean[1] / 0.35;
+  e.fa = a + turn;
+  return { lean, turn };
 }
 
 // a takedown that won't drop them: start the struggle (guards only; the market's people just stagger)
@@ -97,9 +102,9 @@ function struggleHold(dt) {
     sfx("hitb", 0.25);
   }
   // pulled back against you, thrashing harder as they get loose
-  gripReact(e, g.a, g.t, 0.5 + 0.3 * g.grip, 0.4 + (1 - g.grip) * 0.8);
-  e.x = g.ax + Math.cos(g.a) * GRIP_REACH;
-  e.y = g.ay + Math.sin(g.a) * GRIP_REACH;
+  g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
+  e.x = g.ax + Math.cos(g.a) * gripReach(e);
+  e.y = g.ay + Math.sin(g.a) * gripReach(e);
   P.x = g.ax;
   P.y = g.ay;
   setPrompt("Hold on: " + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
@@ -112,7 +117,11 @@ function struggleThrow() {
     e = g.e,
     back = g.a + Math.PI + g.side * 0.5; // behind you, off to one side
   let d = STRUGGLE.dist;
-  for (; d > 0.3; d -= 0.1) if (!solid(g.ax + Math.cos(back) * d, g.ay + Math.sin(back) * d)) break;
+  for (; d > 0.3; d -= 0.1) {
+    const x = g.ax + Math.cos(back) * d,
+      y = g.ay + Math.sin(back) * d;
+    if (!solid(x, y) && !propAt(x, y, 0.3) && los(g.ax, g.ay, x, y)) break; // clear deck, not into a crate or console
+  }
   Object.assign(g, { lx: g.ax + Math.cos(back) * d, ly: g.ay + Math.sin(back) * d });
   struggleNext("fly");
   e.fa = g.a + Math.PI; // they spin round to face you
@@ -158,13 +167,17 @@ function struggleBody() {
   const g = GRAB,
     k = g.pt,
     pose = GRAB_POSE[g.ph],
-    face = g.a; // you keep facing where they were
+    hold = g.ph === "hold" && g.sway,
+    face = g.a + (hold ? g.sway.turn : 0); // you keep facing where they were; locked on, you turn as they do
+  if (hold) {
+    const m = (g.poses.choke = g.poses.choke || voxPerson({ ...myLook(), belt: 15, cy: {} }, "choke"));
+    return { x: P.x, y: P.y, fa: face, m, oz: 0, lean: g.sway.lean };
+  }
   let lean = 0,
     oz = 0,
     x = P.x,
     y = P.y;
-  if (g.ph === "hold") lean = -0.12 + Math.sin(g.t * 9 + 1) * 0.08;
-  else if (g.ph === "win")
+  if (g.ph === "win")
     lean = 0.25 * Math.min(1, k / 0.3); // driving them down
   else if (g.ph === "fly") {
     const u = Math.min(1, k / STRUGGLE.fly);
@@ -182,7 +195,7 @@ function struggleCam(cam) {
     deck = g.ph === "fly" || g.ph === "daze" || g.ph === "rise",
     mx = deck ? (P.x + e.x) / 2 : (g.ax + e.x) / 2,
     my = deck ? (P.y + e.y) / 2 : (g.ay + e.y) / 2,
-    ang = g.a + g.side * (Math.PI / 2 + 0.35) + g.t * 0.08 * g.side,
+    ang = g.a + g.side * (Math.PI / 2 - 0.45) + g.t * 0.08 * g.side, // from the side, a little in front: their face, your arm
     tin = Math.min(1, g.t / 0.3),
     tout = g.ph === "rise" ? 1 - g.pt / STRUGGLE.rise : 1,
     k = Math.min(tin, tout),
