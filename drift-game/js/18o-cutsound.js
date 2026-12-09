@@ -56,18 +56,17 @@ Object.assign(SFX, {
 // clang above it, and hardly any highs
 SFX.deck = (nz, tone, k) => {
   const m = k ? k[4] : "W",
-    r = 0.94 + Math.random() * 0.12,
+    r = 0.98 + Math.random() * 0.04, // nearly the same each step: steady, not distracting
     loud = m === "S" ? 0.4 : m === "R" ? 1.2 : m === "L" ? 1.5 : 1,
     ring = m === "S" ? 0.5 : 1;
   nz(0.012, 5000, 2500, 0.06 * loud, "highpass", 0.7);
   tone("sine", 100 * r, 70, 0.12, 0.16 * loud);
-  nz(0.75 * ring, 240 * r, 110, 0.2 * loud, "lowpass", 1.5);
+  nz(0.35 * ring, 240 * r, 110, 0.12 * loud, "lowpass", 1.2);
   [104, 118, 130, 154, 178, 206, 264, 298, 360, 430].forEach((f, i) => {
-    const d = 0.9 + Math.random() * 0.2;
-    tone(i % 2 ? "triangle" : "sine", f * r * d, f * r * d * 0.97, (0.9 - i * 0.05) * ring, (0.06 * loud) / (1 + i * 0.18));
+    tone(i % 2 ? "triangle" : "sine", f * r, f * r * 0.98, (0.45 - i * 0.025) * ring, (0.035 * loud) / (1 + i * 0.18));
   });
-  [690, 880, 1130, 1420].forEach((f, i) => tone("triangle", f * r, f * r * 0.99, 0.4 * ring, (0.012 * loud) / (i + 1), 0.005));
-  nz(0.35 * ring, 900 * r, 500, 0.06 * loud, "bandpass", 1.2, 0.005);
+  [690, 880, 1130].forEach((f, i) => tone("triangle", f * r, f * r * 0.99, 0.2 * ring, (0.006 * loud) / (i + 1), 0.005));
+  nz(0.18 * ring, 900 * r, 500, 0.03 * loud, "bandpass", 1.2, 0.005);
 };
 for (const m of "WRSL") SFX["deck" + m] = SFX.deck;
 // voices: how each kind of person babbles. f: the pitch, w: the wave, lp: how muffled, bp: a radio's narrow band
@@ -112,7 +111,7 @@ function cutRoom(C) {
   const cv = C.createConvolver(),
     g = C.createGain();
   cv.buffer = b;
-  g.gain.value = 0.42;
+  g.gain.value = 0.3;
   cv.connect(g);
   return { in: cv, out: g };
 }
@@ -162,17 +161,17 @@ function cutSound(sc, C, base, from = 0) {
         for (let i = 1; i <= n; i++) {
           const t = c.t0 + i / (CUT_STEP * v),
             s = actorAt(sc, id, t);
-          play(k, t, s.x, s.y, 0.9);
-          if (armour && i % 2) play("gear", t + 0.03, s.x, s.y, 0.6);
+          play(k, t, s.x, s.y, 0.45);
+          if (armour && i % 2) play("gear", t + 0.03, s.x, s.y, 0.3);
         }
         const s = actorAt(sc, id, c.t1);
-        play("deckS", c.t1 + 0.05, s.x, s.y, 0.8); // feet coming together
+        play("deckS", c.t1 + 0.05, s.x, s.y, 0.4); // feet coming together
       } else if (c.d && c.t0 > 0) {
         const s = actorAt(sc, id, c.t1);
         if (Math.abs(angDiff(c.from, s.fa)) > 0.6) play("step", c.t0 + 0.05, s.x, s.y, 0.35);
       } else if (c.pose) {
         const s = actorAt(sc, id, c.t0);
-        play("rustle", c.t0, s.x, s.y);
+        play("rustle", c.t0, s.x, s.y, 0.6);
         if (armour) play("gear", c.t0 + 0.06, s.x, s.y);
         if (c.pose === "parcel") play("parcel", c.t0 + 0.05, s.x, s.y);
         if (c.back) play("rustle", c.t1, s.x, s.y, 0.7);
@@ -187,12 +186,12 @@ function cutSound(sc, C, base, from = 0) {
     cutDoors(sc, t);
     for (const k in DOORS) {
       const d = DOORS[k];
-      if (d.open > 0 && shut[k] !== false && t > 0) play("hatch", t, d.x + 0.5, d.y + 0.5);
+      if (d.open > 0 && shut[k] !== false && t > 0) play("hatch", t, d.x + 0.5, d.y + 0.5, 0.6);
       shut[k] = d.open === 0;
     }
   }
   // title cards swell; the script's own sounds
-  for (const ti of sc.titles) play("swell", ti.t0);
+  for (const ti of sc.titles) play("swell", ti.t0, undefined, undefined, 0.5);
   for (const f of sc.fire) if (f.sfx && SFX[f.sfx]) play(f.sfx, f.t, undefined, undefined, f.vol);
   return master;
 }
@@ -222,7 +221,7 @@ function cutVoice(sc, C, q, master, room, base, from) {
   pan.pan.value = p.pan;
   lp.type = "lowpass";
   lp.frequency.value = V.lp;
-  out.gain.value = 1.1 * p.v;
+  out.gain.value = 0.8 * p.v;
   lp.connect(out);
   out.connect(pan);
   pan.connect(master);
@@ -400,7 +399,7 @@ async function cutAudio(name) {
     v = new DataView(new ArrayBuffer(44 + n * 4));
   let peak = 0;
   for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
-  const gain = peak > 0.89 ? 0.89 / peak : 1;
+  const gain = peak > 0.6 ? 0.6 / peak : 1; // leaves headroom: a calm level, not pushed loud
   const str = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
   str(0, "RIFF");
   v.setUint32(4, 36 + n * 4, true);
