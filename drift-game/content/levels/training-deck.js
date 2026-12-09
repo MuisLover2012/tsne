@@ -40,6 +40,7 @@
   // cover: crates (waist high), stacks and racks (head high) and barrels; [model, x, y, facing]
   const props = [
     ["console", 1.35, 7.5, 0],
+    ["console", 7.6, 1.35, PI / 2], // the runner's helm, by the airlock
     ["console", 27.6, 1.35, PI / 2], // work consoles the guards use
     ["console", 43.6, 1.35, PI / 2],
     ["console", 13.35, 20.5, 0],
@@ -315,5 +316,7 @@
     console: { x: 1.6, y: 7.5, n: "Training console", hint: "The console behind you cycles the setup and resets the room." },
     // the airlock out to the hull (17-eva): where you use it, and the wall cell its door is drawn on
     airlock: { x: 4.5, y: 1.15, wall: [4, 0], fight: "hull-raid" },
+    // the helm of your runner, docked outside (js/17c-flight.js): fly it, and the fight that finds you out there
+    helm: { x: 7.6, y: 2, fight: "cutter-raid" },
   });
 })();

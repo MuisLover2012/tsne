@@ -184,6 +184,36 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
 
+## Flying and ship fights (17c-flight, 17d-repair, data in `content/space/`)
+- **The helm** is the console by the airlock in the west room (E, or A on a pad): your runner leaves the dock. Open
+  `index.html#ship` to start out there.
+- **Flying** has an assist: the throttle sets a speed and the runner eases to it along its nose, so it slides a little
+  through turns. Pad: right stick turns the nose, left stick up/down throttle, left stick sideways rolls, RB boost,
+  X brake. Keys: mouse turns, W/S throttle, A/D roll, Shift or Space boost, X brake. V (d-pad left) switches between
+  the chase view and the cockpit.
+- **Guns** (RT / click): a kinetic cannon, no lasers. Rounds take time to get there, so the target shows a lead pip
+  (a small circle): put your nose on it. The guns sit on a gimbal and swing onto the pip when it's within about 3°
+  of your nose. A (Tab) picks the next target.
+- **Lock and seekers**: hold LT (right mouse) with the target near your nose and a ring closes on it; red means
+  locked. LB (Q) then fires a seeker (6 a fit-out) that steers itself in for 70. Hold the lock too long and the
+  cutter swerves out of your nose to break it, and it throws out chaff when a seeker comes close: the seeker may chase
+  the scrap instead.
+- **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, a leader joins 35 s later. They
+  run at you leading your drift, fire bursts when their nose is on you, break off past you and come round again. When
+  your rounds pass close they jink sideways, so long strings of fire beat single shots. The leader carries seekers:
+  a LOCK WARNING and a beeping tell you it's locking you, then SEEKER INBOUND: Y (C) drops chaff, and hard turns help.
+  Boosting throws their aim off.
+- **Ships take many hits**: a cutter has 200 hull (the leader 300), about 30 rounds from your cannon. Your runner has
+  400, and a cutter's round takes 3. A hurt cutter smokes, then burns.
+- **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
+  what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
+  Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
+  it in at a third of its hull, breaches and all.
+- **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
+  breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
+  shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
+  helm to patch it all (a quarter credit a point). The stall restocks seekers (30 cr) and chaff (8 cr).
+
 ## Health, armour and takedowns
 - **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
   further off. Out of a fight you heal back to half, 5 at a time.
@@ -532,6 +562,8 @@ you, more so if they were close.
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
 | 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
+| 17c-flight | flying your runner and ship fights: the helm (`startFlight`, `endFlight`), flight with an assist (`updFlight`), guns with a gimballed mount (`shipGuns`, `gimbalAim`), lock and seekers (`lockTick`, `fireSeeker`, `seekerTick`), chaff, the cutters' AI (`cutterTick`), hits and breaches on your runner (`shipHit`, `SHIP_ST`), the view and targeting marks (`renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
+| 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |

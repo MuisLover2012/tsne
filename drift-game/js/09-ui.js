@@ -36,13 +36,17 @@ function updHud(dt) {
     1,
   );
   put("cr", `<small>${S.cr} CR</small>`, 1);
+  fadeUi(dt);
+  document.body.classList.toggle("aiming", P.ads > 0.5); // keep the interact prompt off the gun while aiming
+}
+// messages time out and the red hit flash fades (every mode calls this once a frame)
+function fadeUi(dt) {
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) $("toast").style.display = "none";
   }
   const h = $("hit");
   if (+h.style.opacity > 0) h.style.opacity = Math.max(0, +h.style.opacity - dt * 1.5);
-  document.body.classList.toggle("aiming", P.ads > 0.5); // keep the interact prompt off the gun while aiming
 }
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
@@ -220,6 +224,7 @@ function pollPad(dt) {
   }
   if (mode === "menu") return padMenu(menu, mx, ly, dt);
   if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
+  if (mode === "ship") return shipPad(mx, my, lx, ly); // at the runner's helm (17c)
   if (mode === "talk") return talkPad();
   if (mode === "cut") return cutPad();
   if (mode !== "walk" || !P) return;

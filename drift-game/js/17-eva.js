@@ -179,6 +179,7 @@ function boxFaces(b) {
 function startEVA() {
   if (!suitUp()) return;
   if (!EVA_BOXES.length) buildStation();
+  dockRunner(); // your runner in the dock, with its breaches to weld (17d)
   Object.assign(ES, { vx: 0, vy: -0.25, vz: 0, yaw: -PI / 2, pitch: 0, air: EVA.air, fuel: EVA.fuel, grab: null });
   [ES.x, ES.y, ES.z] = [EVA.hatch[0], EVA.hatch[1] - 0.3, EVA.hatch[2]];
   EVA_PARTS = [];
@@ -355,7 +356,9 @@ function updEVA(dt) {
   const near = evaNearest(ES.x, ES.y, ES.z),
     dh = Math.hypot(ES.x - EVA.hatch[0], ES.y - EVA.hatch[1], ES.z - EVA.hatch[2]),
     key = padOn() ? "B" : "E";
+  repairTick(dt); // welding a breach on the runner (17d)
   if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
+  else if (repairPrompt(key));
   else if (ES.grab) setPrompt("Let go <small>(Space / A pushes off where you look)</small>", () => (ES.grab = null), key);
   else if (near && near.d < EVA.reach) setPrompt("Grab the hull", () => evaGrab(near), key);
   else setPrompt(null);
@@ -422,6 +425,7 @@ function evaHud(near) {
   put(
     "hud",
     evaFightHud() +
+      repairHud() +
       hpBar(ES.air, EVA.air, ES.air < 40, "AIR", "arm") +
       "<br>" +
       hpBar(ES.fuel, EVA.fuel, ES.fuel < 20, "FUEL") +
@@ -567,7 +571,7 @@ function renderEVA() {
   }
   const sp = drawSky();
   drawHull();
-  const fight = drawEvaFight(); // raiders, rounds and sparks (17b)
+  const fight = [...drawBreaches(), ...drawEvaFight()]; // the runner's breaches (17d); raiders, rounds and sparks (17b)
   for (const p of EVA_PARTS) {
     const q = evaProj(p.x, p.y, p.z);
     if (!q) continue;

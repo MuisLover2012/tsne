@@ -175,7 +175,21 @@ const MODES = {
       updHud(dt);
     },
   },
-  eva: { upd: updEVA, draw: renderEVA },
+  eva: {
+    upd: updEVA,
+    draw: dt => {
+      renderEVA();
+      fadeUi(dt);
+    },
+  },
+  // flying your runner (17c)
+  ship: {
+    upd: updFlight,
+    draw: dt => {
+      renderFlight();
+      fadeUi(dt);
+    },
+  },
 };
 // start: you, the training deck, its first setup
 S = newState();
@@ -187,6 +201,7 @@ if (localStorage.getItem("drift.resume")) {
   localStorage.removeItem("drift.resume");
   loadGame();
 }
+if (location.hash === "#ship") startFlight(); // straight out in the runner, to try flying and ship fights
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
 const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);

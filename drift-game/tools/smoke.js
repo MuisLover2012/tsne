@@ -1966,7 +1966,16 @@ const SHOTS = process.argv.includes("--shots");
     const sealed = EF.breachT <= 0 && suitAp("hullrunner") > 0;
     for (let k = 0; k < 20 && !(EF.breachT > 0); k++) evaYouHit(EVAF.boltDmg);
     run(EVAF.breach + 3);
-    return { suited, came, killed: e.dead && shots <= 4, torn, breached, sealed, died: MODE === "walk", fresh: !EF.done["hull-raid"] };
+    return {
+      suited,
+      came,
+      killed: e.dead && shots <= 4,
+      torn,
+      breached,
+      sealed,
+      died: MODE === "walk",
+      fresh: !EF.done["hull-raid"],
+    };
   });
   check(
     "spacewalk fight: raiders come, rounds breach them, bolts tear your suit not your health, sealant holds, a breach kills",
@@ -1977,6 +1986,87 @@ const SHOTS = process.argv.includes("--shots");
     GEAR_ST.ap = {};
     S.hp = 100;
   });
+  // flying the runner: out from the helm, cutters come, your rounds hit one in front, theirs leave breaches that
+  // stay through a save, a seeker needs a lock, the dock takes you back; then weld a breach on a spacewalk and pay
+  // the crew for the rest
+  const fl = await ev(() => {
+    resetRoom();
+    SHIP_ST.spots = [];
+    SHIP_ST.seekers = SHIP.seekers;
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    const out = MODE === "ship";
+    const run = (sec, fn) => {
+      for (let i = 0; i < sec * 60 && MODE === "ship"; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        updFlight(1 / 60);
+      }
+    };
+    run(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
+    const came = SF.foes.length === 3;
+    const e = SF.foes[0];
+    const put = () =>
+      Object.assign(e, {
+        x: SH.x + SH.B.f[0] * 30,
+        y: SH.y + SH.B.f[1] * 30,
+        z: SH.z + SH.B.f[2] * 30,
+        vx: SH.vx,
+        vy: SH.vy,
+        vz: SH.vz,
+        jinkCd: 9,
+        cd: 9,
+      });
+    put();
+    SH.tgt = e;
+    const h0 = e.hull;
+    run(0.5, () => {
+      put();
+      keys.KeyJ = true;
+    });
+    keys.KeyJ = false;
+    const hit = e.hull < h0;
+    const sk0 = SHIP_ST.seekers;
+    SH.lock = 0;
+    fireSeeker();
+    const noLock = SHIP_ST.seekers === sk0;
+    shipHit([0.5, 0.5, 0.4], 12);
+    shipHit([0.6, 0.5, 0.4], 6);
+    const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 18;
+    SF.foes.forEach(f => (f.dead = true));
+    Object.assign(SH, { x: SHIP.dock[0], y: SHIP.dock[1], z: SHIP.dock[2], vx: 0, vy: 0, vz: 0 });
+    run(0.1, () => (SH.thr = 0));
+    const canDock = !!promptCB;
+    promptCB && promptCB();
+    const docked = MODE === "walk";
+    saveGame();
+    SHIP_ST.spots = [];
+    loadGame();
+    const kept = SHIP_ST.spots.length === 1;
+    // weld it on a spacewalk
+    LEVEL.airlock.fight = null;
+    CUR.things.find(t => t.n === "Airlock").f();
+    const p = spotAt(SHIP_ST.spots[0]);
+    Object.assign(ES, { x: p[0], y: p[1] - 0.9, z: p[2] + 0.6, vx: 0, vy: 0, vz: 0 });
+    updEVA(1 / 60);
+    promptCB();
+    for (let i = 0; i < 60 * 4; i++) {
+      TIME += 1 / 60;
+      updEVA(1 / 60);
+    }
+    const welded = SHIP_ST.spots.length === 0;
+    endEVA();
+    LEVEL.airlock.fight = "hull-raid";
+    shipHit([0, 0, 0], 40);
+    S.cr = 100;
+    crewRepair();
+    return { out, came, hit, noLock, breach, kept, canDock, docked, welded, crew: SHIP_ST.spots.length === 0 && S.cr === 90 };
+  });
+  check(
+    "flying: launch, cutters come, rounds hit, seekers need a lock, breaches stay through a save, dock, weld one, crew fixes the rest",
+    Object.values(fl).every(Boolean),
+    fl,
+  );
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
