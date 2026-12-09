@@ -6,6 +6,16 @@
 // Gunfire draws those who hear it. From behind, Q takes one down silently.
 // how good you are at going unseen, 1 to 10 (a fixed 4 here; the full game raises it with skills)
 const stealthStat = () => stat("stealth", 4);
+// what a guard shouts when it sees you for certain
+const SPOT_BARKS = [
+  "Contact! Calling it in!",
+  "Freeze! Control, I've got an intruder!",
+  "Hands where I can see them!",
+  "There! Control, respond!",
+];
+// the call in: how fast it goes through. Slower while the caller can't see you (he isn't sure), faster with a second
+// guard on you (two voices on the radio); a hit knocks it back (he drops the radio and has to start again)
+const CALL = { blind: 0.5, backup: 1.5, hit: 1.2, max: 4 };
 // one guard has seen you for certain: it opens fire and radios the rest unless you stop it first
 function spotted(e) {
   if (e.dead || e.aggro || HOSTILE) return;
@@ -24,7 +34,7 @@ function spotted(e) {
   e.lost = 0;
   e.path = null;
   e.tx = null;
-  bark(e, "Contact! Calling it in!", 1);
+  bark(e, SPOT_BARKS[(Math.random() * SPOT_BARKS.length) | 0], 1);
   toast("Spotted! Drop him before he calls it in.", 2);
   shout(e);
 }
@@ -102,6 +112,11 @@ on("hurt", d => {
   if (!d.who) return;
   d.who.cried = true;
   scream(d.who);
+  // shot while calling it in: the call is knocked back
+  if (!HOSTILE && d.who.aggro && d.who.callT > 0 && !d.who.dead) {
+    d.who.callT = Math.min(CALL.max, d.who.callT + CALL.hit);
+    bark(d.who, "Agh! Control, say again!");
+  }
 });
 // a clean one-shot kill on someone unaware makes no cry; anyone who was already hurt or fighting does
 on("kill", d => d.how !== "takedown" && d.who && (d.who.cried || d.who.aggro) && scream(d.who));
@@ -139,7 +154,7 @@ function senseTick(e, d, dt, CH) {
     !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
     ? (2.4 * (1 - d / rng) + 0.7) *
-      (P.run ? 1.7 : 1) *
+      (P.run ? 2.6 : 1) *
       (P.cr > 0.5 ? 0.7 : 1) *
       (1.3 - st * 0.08) *
       (0.4 + 0.6 * vis) *
@@ -153,7 +168,7 @@ function senseTick(e, d, dt, CH) {
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
   if (loud && d < 7 && (d < 3 || los(e.x, e.y, P.x, P.y))) {
-    gain = Math.max(gain, 0.9);
+    gain = Math.max(gain, d < 4 ? 2.4 : 1.2); // boots pounding close by: they know someone is there in a moment
     turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
     if (!e.inv && e.sus > 0.15) {
       e.inv = [P.x, P.y];
@@ -203,10 +218,17 @@ function stealthAlert(msg, at) {
   sfx("alert");
   goHostile(msg, at);
 }
-// your gunshot at (x, y), heard out to r. A loud shot gives you away to anyone who can see where it came from; a
-// silenced one (quiet) is only a sound to check out, never a sighting by itself
+// your gunshot at (x, y), heard out to r. A loud shot heard by any guard (in sight of it, or near enough through the
+// walls) raises the alarm at once: nobody needs to radio a gunshot in. A silenced one is seen by guards looking your
+// way, and otherwise is only a sound to check out
 function stealthNoise(x, y, r, quiet) {
   if (HOSTILE) return;
+  if (!quiet)
+    for (const e of ENEMIES) {
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (!e.dead && d <= r && (d < r * 0.6 || los(e.x, e.y, x, y)))
+        return stealthAlert("Gunfire! Everyone in earshot heard it.", [x, y]);
+    }
   for (const e of ENEMIES) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - x, e.y - y);

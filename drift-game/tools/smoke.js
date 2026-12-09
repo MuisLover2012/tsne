@@ -350,6 +350,14 @@ const SHOTS = process.argv.includes("--shots");
   check("the meter fills when a guard sees you", sp.firstSus >= 0 && sp.firstSus < 0.5, sp);
   check("it stops to stare before it's sure", sp.stare);
   check("a full meter means spotted, and it calls it in", sp.aggro && sp.call > 0);
+  // shooting the guard who is calling it in knocks the call back
+  const kb = await ev(() => {
+    const e = ENEMIES[0],
+      c0 = e.callT;
+    emit("hurt", { who: e });
+    return { before: c0, after: e.callT };
+  });
+  check("hitting a guard mid-call knocks the call back", kb.after > kb.before, kb);
   const dk = await ev(() => {
     // the same five cells, standing, but in a dark patch: it doesn't make you out
     resetRoom(0);
@@ -438,15 +446,14 @@ const SHOTS = process.argv.includes("--shots");
     P.cr = 1;
     P.cd = 0;
     shootWalk();
-    const inv = e.inv && e.inv.slice(),
-      d0 = Math.hypot(e.x - 6.5, e.y - 6.5);
+    const d0 = Math.hypot(e.x - 6.5, e.y - 6.5);
     sim(4, () => {
       P.x = 6.5;
       P.y = 6.5;
     });
-    return { inv, sus: +e.sus.toFixed(2), aggro: !!e.aggro, closer: d0 - Math.hypot(e.x - 6.5, e.y - 6.5) };
+    return { hostile: HOSTILE, aggro: !!e.aggro, closer: d0 - Math.hypot(e.x - 6.5, e.y - 6.5) };
   });
-  check("a loud shot is heard and checked out", !!nz.inv && nz.closer > 2, nz);
+  check("a loud shot heard through a door raises the alarm at once, and they come", nz.hostile && nz.aggro && nz.closer > 2, nz);
   // ---- melee: a silent takedown from behind ----
   const td = await ev(() => {
     resetRoom(0);
@@ -724,6 +731,43 @@ const SHOTS = process.argv.includes("--shots");
     return out;
   });
   check("third-person run, jump and slide poses", tpp.walk >= 5 && tpp.run && tpp.jump && tpp.slide, JSON.stringify(tpp));
+  // crouch walking steps through its own frames instead of sliding in the kneel pose
+  const cw = await ev(() => {
+    const v = PVOX.plain,
+      seen = new Set();
+    for (let k = 0; k < 16; k++) seen.add(bodyPose(v, k / 8, true, false, 1).m);
+    return { frames: seen.size, kneel: seen.has(v.crouch), still: bodyPose(v, 0, false, false, 1).m === v.crouch };
+  });
+  check("crouch walking has its own stepping frames", cw.frames >= 4 && !cw.kneel && cw.still, JSON.stringify(cw));
+  // third person: empty hands give a centred orbit camera and the body turns to where you walk; a gun gives the
+  // shoulder view and a reticle at the screen centre
+  const orb = await ev(() => {
+    const g0 = P.gun,
+      vx = P.vx,
+      vy = P.vy;
+    TPV = true;
+    P.gun = 0;
+    P.tps = 0;
+    P.vx = -Math.sin(P.a) * 2;
+    P.vy = Math.cos(P.a) * 2;
+    for (let k = 0; k < 60; k++) shoulderCam();
+    const turned = Math.abs(Math.sin(P.bodyA - P.a)) > 0.9,
+      side = Math.abs((CX - P.x) * -Math.sin(P.a) + (CY - P.y) * Math.cos(P.a));
+    P.gun = 1;
+    for (let k = 0; k < 60; k++) shoulderCam();
+    const faces = Math.abs(Math.sin(P.bodyA - P.a)) < 0.01;
+    FB.fill(5);
+    drawCrosshair(P.a, 1);
+    const cross = FB[(H / 2) * W + W / 2] === 12;
+    Object.assign(P, { gun: g0, vx, vy });
+    TPV = false;
+    return { turned, centred: side < 0.02, faces, cross };
+  });
+  check(
+    "third person: orbit with empty hands, shoulder and reticle with a gun",
+    orb.turned && orb.centred && orb.faces && orb.cross,
+    JSON.stringify(orb),
+  );
   // the armoury: five cards for your gun type, and the five models really differ in shape
   const ar = await ev(() => {
     openArmoury();

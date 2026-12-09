@@ -661,7 +661,8 @@ function updEnemies(dt) {
       }
       // a lone guard who has seen you: the call goes through unless you drop him first
       if (!HOSTILE && e.aggro) {
-        e.callT -= dt;
+        const backup = ENEMIES.some(o => o !== e && !o.dead && o.aggro);
+        e.callT -= dt * (e.seeing || aiSees(e, d, CH) ? 1 : CALL.blind) * (backup ? CALL.backup : 1);
         if (e.callT <= 0) {
           stealthAlert("He got the call out. The whole room is coming!", e.lk);
           continue;

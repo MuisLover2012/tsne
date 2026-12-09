@@ -713,9 +713,27 @@ function renderWalk() {
   drawWorldSprites();
   walkPost();
   talkBars(cam.tk);
-  if (TPV || P.down > 0 || cam.tk > 0) return;
-  drawViewmodel(cam.a);
+  if (P.down > 0 || cam.tk > 0) return;
+  if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
+}
+// the third-person reticle: four ticks and a centre dot, each with a dark rim
+function tpReticle(cx, cy, g) {
+  const L = 4 * RS;
+  for (const [ux, uy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ])
+    for (let k = 0; k < L; k++) {
+      const x = cx + ux * (g + k),
+        y = cy + uy * (g + k);
+      px(x + uy, y + ux, 0);
+      px(x - uy, y - ux, 0);
+      px(x, y, 12);
+    }
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) px(cx + x, cy + y, x || y ? 0 : 12);
 }
 let HZ_VIEW = 0; // the real horizon, kept while the gun is drawn level
 // this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or
@@ -766,14 +784,18 @@ function walkCamera() {
   INV = 1 / (PX * DY - DX * PY);
   return { a: ca, zm, tk };
 }
-// the third-person camera: behind and beside you, pulled in when a wall is in the way
+// the third-person camera: over the shoulder with a gun drawn; with empty hands it sits centred, further back and
+// higher, and orbits freely around you while your body turns to face the way you walk
 function shoulderCam() {
   const fx = Math.cos(P.a),
     fy = Math.sin(P.a),
     rx = -fy,
     ry = fx,
-    side = 0.34;
-  let d = 1.45;
+    orbit = P.gun < 0.5,
+    want = orbit ? 0 : 0.34;
+  P.tps = (P.tps ?? want) + (want - (P.tps ?? want)) * Math.min(1, FDT * 6);
+  const side = P.tps;
+  let d = orbit ? 1.9 : 1.45;
   for (; d > 0.35; d -= 0.05) {
     const qx = P.x - fx * d + rx * side,
       qy = P.y - fy * d + ry * side;
@@ -784,8 +806,15 @@ function shoulderCam() {
   const sd = Math.min(side, d * 0.3);
   CX = P.x - fx * d + rx * sd;
   CY = P.y - fy * d + ry * sd;
-  CHt = EYE + 0.1 - 0.18 * (P.cr || 0) - (P.slide > 0 ? 0.12 : 0) + P.jz * 0.6;
+  CHt = EYE + 0.1 + (orbit ? 0.15 : 0) - 0.18 * (P.cr || 0) - (P.slide > 0 ? 0.12 : 0) + P.jz * 0.6;
   P.tpd = d;
+  // the body turns toward where you move; with a gun it always faces where you aim
+  const mv = Math.hypot(P.vx, P.vy) > 0.3;
+  if (!orbit || P.bodyA === undefined) P.bodyA = P.a;
+  else if (mv) {
+    const da = Math.atan2(Math.sin(Math.atan2(P.vy, P.vx) - P.bodyA), Math.cos(Math.atan2(P.vy, P.vx) - P.bodyA));
+    P.bodyA += da * Math.min(1, FDT * 10);
+  }
 }
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
 function playerBody() {
@@ -809,7 +838,7 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x: P.x, y: P.y, fa: P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
+  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
@@ -1352,14 +1381,16 @@ function drawCrosshair(ca, zm) {
     const g = ((2 + Math.min(14, P.sp * 242 * zm)) * RS) | 0,
       cx2 = W / 2,
       cy2 = H / 2;
-    if (P.ads <= 0.6)
+    // in third person there are no sights, so the cross stays, with a dark rim and a dot to read on any wall
+    if (TPV) tpReticle(cx2, cy2, g);
+    else if (P.ads <= 0.6)
       for (let k = 0; k < 3 * RS; k++) {
         FB[cy2 * W + cx2 + g + k] = 12;
         FB[cy2 * W + cx2 - g - k] = 12;
         FB[(cy2 + g + k) * W + cx2] = 12;
         FB[(cy2 - g - k) * W + cx2] = 12;
       }
-  } else if (P.gun <= 0) FB[(H / 2) * W + W / 2] = 13;
+  } else if (P.gun <= 0 && !TPV) FB[(H / 2) * W + W / 2] = 13;
   if (P.hm > 0) {
     const c = P.hmk ? 2 : P.hmh ? 4 : 12;
     // a sneak shot: a bigger marker

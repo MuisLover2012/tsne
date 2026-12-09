@@ -141,6 +141,10 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Third person** (`bodyPose` in 03-voxels, `playerBody`, `shoulderCam` in 13-walk): an eight-frame walk, a run
   with pumping arms, lifted knees and kicked-up heels, knees tucked in a jump, one leg out in a slide. Guards run with
   the same frames. The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
+  Crouched or half-crouched, you move in an eight-frame crouch walk (`CROUCH8`, with its own aiming set) instead of
+  gliding in the kneel. With empty hands the camera sits centred, further back and higher, and orbits freely: your
+  body turns to face where you walk (`P.bodyA`). With a gun drawn it goes over the shoulder, your body faces where you
+  aim, and a reticle with a dark rim and a centre dot (`tpReticle`) marks the screen centre, where shots land.
 - **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, a heel thud and the plate
   ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
   ring in a short room echo (`reverb`).
@@ -258,6 +262,11 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   quarter full, the guard stops and stares; past half, it walks over to look. A full meter means spotted: it fights
   you and calls it in; drop it before the call goes through and the rest never know. Low cover hides you when you
   crouch behind it. Shots are heard (a suppressed one only up close), and guards come to check.
+- **Loud play gets you caught at once**: an unsilenced shot heard by a guard (close, or in line of sight) raises the
+  alarm straight away, with no call-in wait. Running and sprinting are much easier to see (×2.6) and loud steps
+  close by fill the meter fast. The call-in timer (`CALL` in 13b-stealth) only matters when you're spotted while
+  sneaking: it drains at half speed while the caller can't see you and 1.5× faster once another guard is fighting
+  you, and each hit on the caller knocks it back 1.2 s (up to 4 s), so you can still shut it down.
 - **Moving** (`js/13c-ai.js`): paths on a grid twice as fine as the map (A*, then pulled straight), turning at a set
   rate, accelerating like you, keeping apart from each other and from you. If a guard stops making progress it finds
   a new path, then side-steps.

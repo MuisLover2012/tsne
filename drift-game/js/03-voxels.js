@@ -234,7 +234,7 @@ function voxPerson(o, pose) {
         return;
       }
   };
-  const aim = pose.startsWith("aim") || pose.endsWith("Aim"),
+  const aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
     stride = POSE_STRIDE[pose] || 0,
     run = pose[0] === "r",
@@ -307,14 +307,18 @@ function armourShell(q, plates) {
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
-  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix } = q;
+  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix, pose } = q;
   // legs and boots
   for (const side of [-1, 1]) {
     const hx = cx + side * 2.3,
       s = side < 0 ? stride : -stride,
       hip = [hx, cy, T(24)];
     let knee, ank;
-    if (ck) {
+    if (ck && (stride || pose.endsWith("P"))) {
+      // the crouch walk: hips low, knees bent forward, the back heel lifting as it pushes off
+      knee = [hx, cy + s * 2.2 + 0.5 + ck * 3.5, 13 - ck * 2 + Math.max(0, s) * ck * 1.2];
+      ank = [hx, cy + s * 3.6, 2.6 + Math.max(0, -s) * 1.4 * ck];
+    } else if (ck) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
       ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
     } // kneeling on the right knee
@@ -728,21 +732,33 @@ const POSE_STRIDE = {
   rb: -1.7,
   rqa: 0.85,
   rqb: -0.85,
+  crouchA: 1,
+  crouchB: -1,
+  crouchQa: 0.5,
+  crouchQb: -0.5,
+  crouchAimA: 1,
+  crouchAimB: -1,
+  crouchAimQa: 0.5,
+  crouchAimQb: -0.5,
 };
 // the cycles, eight frames each: stride, half, passing, half, the other stride, and back
 const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   AIM8 = ["aimA", "aimQa", "aim", "aimQb", "aimB", "aimQb", "aim", "aimQa"],
-  RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"];
+  RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"],
+  CROUCH8 = ["crouchA", "crouchQa", "crouchP", "crouchQb", "crouchB", "crouchQb", "crouchP", "crouchQa"],
+  CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim"));
 // the body for this moment: crouched, sliding, in the air, or a frame of the walk or run cycle (mode "run"/"jump"/"slide")
 function bodyPose(v, ph, moving, aim, crouch, mode) {
   if (mode === "slide") return { m: v.slide, oz: 0 };
   if (mode === "jump") return { m: v.jump, oz: 0 };
+  const c = ((ph % 2) + 2) % 2,
+    f = Math.floor(c * 4) & 7;
+  // moving while crouched (or halfway down): the crouch walk, with a small dip on each step
+  if (crouch > 0.25 && moving) return { m: v[(aim ? CROUCHAIM8 : CROUCH8)[f]], oz: 0.008 * Math.sin(c * Math.PI * 2) ** 2 };
   if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
   if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
   if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
-  const c = ((ph % 2) + 2) % 2,
-    f = Math.floor(c * 4) & 7,
-    run = mode === "run" && !aim,
+  const run = mode === "run" && !aim,
     bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
   return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };
 }
@@ -768,6 +784,7 @@ const personSet = o => ({
   crouchAim: voxPerson(o, "crouchAim"),
   half: voxPerson(o, "half"),
   halfAim: voxPerson(o, "halfAim"),
+  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8])].map(n => [n, voxPerson(o, n)])),
 });
 const LN2 = 450000,
   LSX = new Float32Array(LN2),
