@@ -364,9 +364,12 @@ it down; the more hurt they are, the weaker they fight, and a heavy thrashes slo
 (`gripReact`). Fill it and you wrench them down into the killcam's strike. Run out of time or lose the grip and they
 throw you over their shoulder: you fly back, hit the deck (a little damage), lie dazed for a moment and get up with
 them already on you. Guards close by hear the scuffle, and the rest of the room keeps moving while you're locked in.
-The two of you sway as one body, and the bodies never pass through each other: each frame the guard is pushed off you
-along the line between you until no voxel of theirs sits inside yours (`keepApart`; the killcam's takedown uses it
-too). A strength stat (`grip`) will make the struggle easier later.
+The two of you sway as one body. How close the guard stands is worked out once per pair of models: the voxel grids
+are lined up and stepped apart until the bodies touch without passing through (`gripFit`, cached on the model). Each
+frame the pair is placed as one rigid piece from that number, lean and lift included (`gripPlace`), so there is no
+gap and no overlap. Your choke arm is drawn in the guard's own grid, wrapped under the helmet round the neck
+(`chokeArm`, shape in `CHOKE_SHAPE`), and your own arm ends bare where it starts. When they are let go or thrown,
+`keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
 
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
 When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the

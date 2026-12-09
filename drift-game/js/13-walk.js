@@ -121,7 +121,7 @@ function enemyBody(e) {
       dl = Math.hypot(dx, dy) || 1;
     const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
     const lean = [(dx / dl) * th + (e.fdx || 0) * fl, (dy / dl) * th + (e.fdy || 0) * fl];
-    return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09, lean };
+    return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09 + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
     aim = war && e.st === "fight" && e.lost < 1,
@@ -143,7 +143,7 @@ function enemyBody(e) {
     ly -= F[1] * 0.12 * k;
   } // kick back on firing
   const flash = e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75);
-  return { m: bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz, lean: [lx, ly] };
+  return { m: bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0), lean: [lx, ly] }; // lift: held up in a grip (13l)
 }
 function coverBetween(ax, ay, bx, by, h) {
   const d = Math.hypot(bx - ax, by - ay),
@@ -870,6 +870,8 @@ function drawBodies() {
   for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
+  const lock = gripArm(); // your arm round the neck of someone you're holding (13l)
+  if (lock) drawVox(lock.m, lock.x, lock.y, lock.fa, false, lock.oz, lock.lean);
   for (const e of ENEMIES) e.rect = hg ? null : drawEnemy(e);
   for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) ? null : drawPerson(p);
   if (CUT.on) drawCast();

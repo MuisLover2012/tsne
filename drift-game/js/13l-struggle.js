@@ -22,10 +22,24 @@ const STRUGGLE = {
 };
 const GRAB = { on: false, e: null, ph: "", t: 0, grip: 0, held: false, poses: {} };
 
-// how far in front of you a held person is: their back against your chest, your forearm across their throat. Measured
-// on the models: your chest comes 4 out, their back 6 behind their middle and their neck 2, so 10.5 voxels (0.0148
-// each) puts their spine on your chest and their throat inside the "choke" arm
-const GRIP_REACH = 0.155;
+// how far in front of you a held person stands before the grip closes (the killcam's lunge aims for it); once held,
+// the exact distance comes from the two models (gripFit)
+const GRIP_REACH = 0.16;
+// place a held person on you as one rigid piece: facing your way, the fitted distance in front, and tipped with you
+// about your feet, so their heels come off the deck as you lean back. Nothing between you can drift, open a gap or
+// sink in. me: your body this frame ({x, y, fa, oz, lean, m}); k blends in from where they stood (0 to 1); n: the fit
+// in voxels, if it's held through several poses
+function gripPlace(e, me, k = 1, n = gripFit(me.m, (e.vox || EV).idle)) {
+  const d = n * VS,
+    F = [Math.cos(me.fa), Math.sin(me.fa)],
+    th = me.lean[0] * F[0] + me.lean[1] * F[1], // how far the pair tips forward
+    x = me.x + F[0] * d * Math.cos(th),
+    y = me.y + F[1] * d * Math.cos(th);
+  e.x += (x - e.x) * k;
+  e.y += (y - e.y) * k;
+  e.lift = ((me.oz || 0) - d * Math.sin(th)) * k;
+  e.fa = me.fa;
+}
 // how a held pair moves (also the killcam's takedown, 18q): the two of you sway as one body, so nothing slides
 // through anything. Pulled back onto you (pull) and thrashing side to side (thrash); a light one goes further and
 // thrashes faster, a heavy barely gives. Sets their lean and turn, and returns the same for you to copy
@@ -88,6 +102,29 @@ function pushApart(a, b, dx, dy) {
     if (!hit) return s;
   }
   return 0;
+}
+// the exact fit of a held pair: how many voxels in front of your model theirs stands so the two touch and nothing
+// overlaps, both facing the same way (their grids then line up voxel for voxel, so the test is exact). Scans out from
+// inside you: the first clear spot is between your chest and an arm round their neck. Kept on your model
+function gripFit(mine, theirs) {
+  const fits = (mine.fits = mine.fits || new Map());
+  if (fits.has(theirs)) return fits.get(theirs);
+  const a = mine.raw,
+    b = theirs.raw,
+    key = (x, y, z) => (z * 64 + y) * 64 + x,
+    A = new Set();
+  for (let z = 0; z < a.Z; z++)
+    for (let y = 0; y < a.Y; y++) for (let x = 0; x < a.X; x++) if (a.g[vi(x, y, z)] !== 255) A.add(key(x, y + 20, z));
+  let n = 4;
+  for (; n < 30; n++) {
+    let hit = false;
+    for (let z = 0; z < b.Z && !hit; z++)
+      for (let y = 0; y < b.Y && !hit; y++)
+        for (let x = 0; x < b.X && !hit; x++) hit = b.g[vi(x, y, z)] !== 255 && A.has(key(x, y + n + 20, z));
+    if (!hit) break;
+  }
+  fits.set(theirs, n);
+  return n;
 }
 // keep a held guard out of your body: they're slid along the line between you, never into a wall
 function keepApart(e, me) {
@@ -165,9 +202,7 @@ function struggleHold(dt) {
   }
   // pulled back against you, thrashing harder as they get loose
   g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
-  e.x = g.ax + Math.cos(g.a) * GRIP_REACH;
-  e.y = g.ay + Math.sin(g.a) * GRIP_REACH;
-  keepApart(e, struggleBody());
+  gripPlace(e, struggleBody());
   P.x = g.ax;
   P.y = g.ay;
   setPrompt("Hold on: " + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
@@ -207,6 +242,7 @@ function struggleFly() {
   hurtYou(STRUGGLE.dmg, "throw");
   const e = g.e;
   e.held = false;
+  e.lift = 0;
   spotted(e); // and now they know exactly where you are
   e.stag = 0.5;
 }
@@ -218,6 +254,7 @@ function struggleNext(ph) {
 // back to normal play
 function struggleEnd() {
   if (GRAB.e) GRAB.e.held = false;
+  if (GRAB.e) GRAB.e.lift = 0;
   GRAB.on = false;
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
   setPrompt(null);
@@ -251,6 +288,46 @@ function struggleBody() {
   const m = (g.poses[pose] = g.poses[pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, pose));
   return { x, y, fa: face, m, oz, lean: [Math.cos(face) * lean, Math.sin(face) * lean] };
 }
+// ---- the arm round their neck ----
+// a rear choke's forearm can't come from your own model (its grid ends 10 voxels in front of you), so it's built in
+// the held person's grid and drawn with them: up the side of their neck from where your arm ends, across under the
+// chin (resting on the front of the helmet, clear of the collar) and the hand closing on the far side. Your sleeve and
+// glove colours; one per look
+const CHOKE_ARMS = {};
+function chokeArm(look) {
+  const glove = look.glove ?? look.skin,
+    key = look.suit + "/" + glove;
+  if (CHOKE_ARMS[key]) return CHOKE_ARMS[key];
+  const g = new Uint8Array(VX * VY * VZ).fill(255),
+    at = p => [11.5 + p[0], 11 + p[1], p[2]],
+    blob = (a, b, r, c) => {
+      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+        L2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2] || 1;
+      for (let z = 0; z < VZ; z++)
+        for (let y = 0; y < VY; y++)
+          for (let x = 0; x < VX; x++) {
+            const p = [x + 0.5 - a[0], y + 0.5 - a[1], z + 0.5 - a[2]],
+              t = clamp((p[0] * e[0] + p[1] * e[1] + p[2] * e[2]) / L2, 0, 1),
+              d = Math.hypot(p[0] - e[0] * t, p[1] - e[1] * t, p[2] - e[2] * t);
+            if (d <= r) g[vi(x, y, z)] = c;
+          }
+    };
+  for (const [a, b, r, c] of CHOKE_SHAPE) blob(at(a), at(b), r, c === "glove" ? glove : look.suit);
+  return (CHOKE_ARMS[key] = vmodel(g, VX, VY, VZ, VS, { raw: { X: VX, Y: VY, Z: VZ, g } }));
+}
+// the choke arm's pieces in the held person's frame ([across, forward, height] from their middle): side of the neck,
+// across the front, the hand. Their helmet runs 5 out at 43 high and up; the collar 2 out at 41
+const CHOKE_SHAPE = [
+  [[6.6, -1.5, 43.4], [6.8, 7.5, 44], 1.6, "suit"],
+  [[6.8, 7.5, 44], [-5.6, 7.5, 44], 1.6, "suit"],
+  [[-6.9, 6.6, 44], [-6.9, 6.6, 44], 1.5, "glove"],
+];
+// the choke arm to draw this frame (drawBodies, 13-walk): with the held person, while you hold them
+function gripArm() {
+  if (!(GRAB.on && GRAB.ph === "hold")) return null;
+  return { ...enemyBody(GRAB.e), m: chokeArm(myLook()), flash: false };
+}
+
 // the struggle camera: out to one side to watch you both, then down with you on the deck (tk 0 to 1, like talkCam)
 function struggleCam(cam) {
   const g = GRAB,

@@ -411,10 +411,9 @@ const ARM_POSES = {
   talkD: [[-6.8, 0.5, 33.5], [-7, 0.5, 27.5], [6.8, 3, 35], [3.8, 7, 38.5]],
   // a takedown in a killcam (18q): grab with the left, cock the right fist high, then drive it down
   grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
-  // a rear choke on someone held 10.5 in front (13l): the right arm runs up the outside of their neck (41 to 43 high,
-  // 8.5 to 11.5 out), the forearm across the throat and the hand closing on the far side; the left hand pushes the
-  // back of their head
-  choke: [[-7, 2.5, 41], [-2.5, 4.8, 46], [7.4, 12.8, 45], [-3.6, 13.2, 43.5]],
+  // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
+  // on round the front; no hand of its own. The left hand pushes the back of their head
+  choke: [[-7, 2.5, 41], [-2.5, 6, 46.5], [7.6, 4.5, 42], [6.6, 9.8, 43]],
   windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
@@ -435,9 +434,10 @@ function voxArms(q) {
     sR = [cx + 6.1 * BW, cy, T(40)];
   const CYB = o.cy || {},
     chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
-  const arm = (sh, el, ha) => {
+  const arm = (sh, el, ha, bare) => {
     cap(sh, el, 2, 1.7, o.suit);
     cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
+    if (bare) return; // the arm carries on in another model (the choke, 13l)
     if (!chromeArm)
       cap(
         [el[0] + (ha[0] - el[0]) * 0.82, el[1] + (ha[1] - el[1]) * 0.82, el[2] + (ha[2] - el[2]) * 0.82],
@@ -458,7 +458,7 @@ function voxArms(q) {
     // people hold their arms wider and further out, so the arms clear the chest
     const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])];
     arm(sL, at(ap[0]), at(ap[1]));
-    arm(sR, at(ap[2]), at(ap[3]));
+    arm(sR, at(ap[2]), at(ap[3]), pose === "choke");
     if (pose === "parcel") {
       set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
       set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
