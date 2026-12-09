@@ -21,6 +21,8 @@ Each layer only uses the ones below it.
 - [x] **Cutscenes.** Scenes as text scripts (`18m-cutscene`, `CUTSCENES.md`), with a tool that draws and checks them
   without playing (`tools/cutscene.js`). One demo scene, `parcel`.
 - [x] **Space cutscenes.** `place space`, ships that `fly` along 3D paths, engine sound with doppler (`18p-cutspace`). Demo: `flyby`.
+- [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
+  camera (`18q-killcam`).
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.

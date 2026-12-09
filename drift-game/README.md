@@ -357,6 +357,13 @@ are. Then they make a plan instead of just waiting for you:
 - The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
   where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
 
+## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
+When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the
+world runs at a fifth of its speed for about two seconds, black bars come in, a cold key light rides with the camera,
+and a low boom plays. For a shot, the camera sweeps from your gun down the line to the guard, then circles them as they
+fall. For a takedown, it swings round side-on and circles the two of you. Stealth kills (takedowns and sneak shots)
+get one every two to four times, so they stay special. You show up in third person during it. `KC.off` turns them off.
+
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
   just before landing to go straight back up, during a vault to jump off the far side, or at the end of a dodge;
@@ -479,6 +486,7 @@ you, more so if they were close.
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
+| 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |

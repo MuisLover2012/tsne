@@ -48,6 +48,7 @@ const SHOTS = process.argv.includes("--shots");
     };
     $("clickplay").style.display = "none";
     wearBuild("none"); // checks use the base numbers; the build has its own check
+    KC.off = true; // no killcams slowing other checks down; the killcam has its own check
   });
   check(
     "starts in the training room",
@@ -1962,6 +1963,48 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
+  // killcams (18q): the last kill of a big fight plays slow with its own camera, stealth kills only every few times
+  const kc = await ev(() => {
+    resetRoom(SETUP_START);
+    KC.off = false;
+    const a = ENEMIES[0],
+      r = {};
+    HOSTILE = true;
+    for (const o of ENEMIES) o.aggro = true;
+    for (const o of ENEMIES) if (o !== a) o.dead = true;
+    KC.downs = KILLCAM.group - 1;
+    a.hp = 1;
+    shotHitGuard(a, a.x, a.y, 0.7, 1, 0);
+    r.last = KC.on && KC.how === "shot";
+    r.slow = SLOWMO.t > 0 && SLOWMO.k < 0.5;
+    const cam0 = [CX, CY];
+    for (let i = 0; i < 30; i++) {
+      FDT = 1 / 30;
+      renderWalk();
+    }
+    r.moved = Math.hypot(CX - cam0[0], CY - cam0[1]) > 0.5;
+    for (let i = 0; i < 60; i++) renderWalk();
+    r.ended = !KC.on && !DLIGHTS.some(l => l.k === "killcam");
+    resetRoom(SETUP_START);
+    KC.quiet = 0;
+    KC.next = 2;
+    const b = ENEMIES[1]; // the room was rebuilt: new guards
+    b.hp = 1;
+    takedown(b);
+    r.firstQuiet = KC.on;
+    const c = ENEMIES[2];
+    c.hp = 1;
+    takedown(c);
+    r.secondQuiet = KC.on && KC.how === "takedown";
+    killCamEnd();
+    KC.off = true;
+    return r;
+  });
+  check(
+    "a killcam plays the last kill of a fight, and every few stealth kills",
+    kc.last && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet,
+    kc,
+  );
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

@@ -713,6 +713,7 @@ function renderWalk() {
   drawTrails();
   drawWorldSprites();
   walkPost();
+  if (KC.on) killPost(cam.tk);
   if (CUT.on) cutOverlay();
   else talkBars(cam.tk);
   if (P.down > 0 || cam.tk > 0) return;
@@ -759,7 +760,7 @@ function walkCamera() {
   if (TPV) shoulderCam();
   // talking: glide to a close-up of the person (13k); the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = CUT.on ? cutCam(cam) : talkCam(cam); // a cutscene (18m) frames its own shots
+    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : talkCam(cam); // a cutscene (18m) or a killcam (18q) frames its own shots
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;
@@ -779,7 +780,9 @@ function walkCamera() {
         P.dip * 5 +
         (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
       0);
-  if (CUT.on) HZ = ((H >> 1) + cam.sl * FV) | 0; // a scene's camera tips to look at what it frames
+  if (CUT.on)
+    HZ = ((H >> 1) + cam.sl * FV) | 0; // a scene's camera tips to look at what it frames
+  else if (cam.sl != null) HZ = ((H >> 1) + RS * P.pitch * (1 - tk) + cam.sl * FV * tk) | 0;
   DX = Math.cos(ca);
   DY = Math.sin(ca);
   PX = (-DY * 0.66) / zm;
@@ -821,7 +824,7 @@ function shoulderCam() {
 }
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
 function playerBody() {
-  if (!(TPV && PVOX && (P.tpd || 1) > 0.5)) return null;
+  if (!(PVOX && (KC.on || (TPV && (P.tpd || 1) > 0.5)))) return null; // a killcam shows you too
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
