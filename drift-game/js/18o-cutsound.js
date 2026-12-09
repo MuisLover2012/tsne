@@ -51,6 +51,25 @@ Object.assign(SFX, {
   },
 });
 
+// a heavy boot on a big resonant metal floor (modelled on a reference recording): a short click on contact, a dull
+// thump, then a dense rumble of partials between about 100 and 450 Hz that rings for over half a second, some low-mid
+// clang above it, and hardly any highs
+SFX.deck = (nz, tone, k) => {
+  const m = k ? k[4] : "W",
+    r = 0.94 + Math.random() * 0.12,
+    loud = m === "S" ? 0.4 : m === "R" ? 1.2 : m === "L" ? 1.5 : 1,
+    ring = m === "S" ? 0.5 : 1;
+  nz(0.012, 5000, 2500, 0.06 * loud, "highpass", 0.7);
+  tone("sine", 100 * r, 70, 0.12, 0.16 * loud);
+  nz(0.75 * ring, 240 * r, 110, 0.2 * loud, "lowpass", 1.5);
+  [104, 118, 130, 154, 178, 206, 264, 298, 360, 430].forEach((f, i) => {
+    const d = 0.9 + Math.random() * 0.2;
+    tone(i % 2 ? "triangle" : "sine", f * r * d, f * r * d * 0.97, (0.9 - i * 0.05) * ring, (0.06 * loud) / (1 + i * 0.18));
+  });
+  [690, 880, 1130, 1420].forEach((f, i) => tone("triangle", f * r, f * r * 0.99, 0.4 * ring, (0.012 * loud) / (i + 1), 0.005));
+  nz(0.35 * ring, 900 * r, 500, 0.06 * loud, "bandpass", 1.2, 0.005);
+};
+for (const m of "WRSL") SFX["deck" + m] = SFX.deck;
 // voices: how each kind of person babbles. f: the pitch, w: the wave, lp: how muffled, bp: a radio's narrow band
 const VOICES = {
   high: { f: 235, w: "triangle", lp: 3800 },
@@ -139,7 +158,7 @@ function cutSound(sc, C, base, from = 0) {
       if (c.pts) {
         const v = c.len / (c.t1 - c.t0),
           n = Math.floor(c.len * CUT_STEP),
-          k = c.mode === "run" ? "clankR" : c.mode === "sneak" ? "clankS" : "clankW";
+          k = c.mode === "run" ? "deckR" : c.mode === "sneak" ? "deckS" : "deckW";
         for (let i = 1; i <= n; i++) {
           const t = c.t0 + i / (CUT_STEP * v),
             s = actorAt(sc, id, t);
@@ -147,7 +166,7 @@ function cutSound(sc, C, base, from = 0) {
           if (armour && i % 2) play("gear", t + 0.03, s.x, s.y, 0.6);
         }
         const s = actorAt(sc, id, c.t1);
-        play("clankS", c.t1 + 0.05, s.x, s.y, 0.8); // feet coming together
+        play("deckS", c.t1 + 0.05, s.x, s.y, 0.8); // feet coming together
       } else if (c.d && c.t0 > 0) {
         const s = actorAt(sc, id, c.t1);
         if (Math.abs(angDiff(c.from, s.fa)) > 0.6) play("step", c.t0 + 0.05, s.x, s.y, 0.35);

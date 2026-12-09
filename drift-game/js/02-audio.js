@@ -175,7 +175,7 @@ function sfx(k, v = 1, o) {
     AC = AC || new AudioContext();
     const C = (o && o.ctx) || AC,
       t = o && o.at !== undefined ? o.at : C.currentTime,
-      wet = k.startsWith("clank") || k.startsWith("gun"); // these ring in the room
+      wet = k.startsWith("clank") || k.startsWith("gun") || k.startsWith("deck"); // these ring in the room
     let out = (o && o.out) || C.destination;
     if (o && o.pan) {
       const pn = C.createStereoPanner();

@@ -174,8 +174,9 @@ The game also emits `cutscene { name }` when one starts and `cutend { name, skip
 ## Sound
 
 A scene's sound is worked out from its script (`js/18o-cutsound.js`), so you rarely write any:
-- **Footsteps**: a boot on metal plate for every step of a walk (louder running, soft sneaking), feet settling when
-  they stop, a scuff on a sharp turn. People in armour or carrying a gun clink as they go.
+- **Footsteps**: a heavy boot on a big resonant metal floor (`SFX.deck`, matched to a reference recording: a click,
+  a dull thump and a low rumble that rings for half a second) for every step of a walk (louder running, soft
+  sneaking), feet settling when they stop, a scuff on a sharp turn. People in armour or carrying a gun clink as they go.
 - **Voices**: each line is babbled in short voiced blips, one per syllable, ringing like its vowel, pausing at commas
   and full stops and rising at a question. Voices: `high`, `mid`, `low`, `deep`, `muffled` (a face wrap), `radio`
   (through a helmet, with a click at the start). Defaults: you `mid`, Pell `high`, Quay `muffled`, Dace and guards
