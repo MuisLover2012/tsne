@@ -8,6 +8,8 @@ Changing a system never means editing a level, and adding a level never means ed
 content/
   levels/
     training-deck.js   the training deck (the place the game starts in)
+  space/
+    hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
 ```
 
 ## Adding a level (or a mission's place)
@@ -36,10 +38,15 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
 | `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
 | `console` | optional: the console that cycles the guard setups (`{ x, y, n, hint }`) |
-| `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy] }`, `js/17-eva.js`) |
+| `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out |
 
 Only `id`, `name`, `w`, `h`, `rects`, `spawn`, `air`, `amb` and `gain` are needed; the rest can be left out.
 
 ## Missions (next)
 A mission will be its own file in `content/missions/`: which level it uses, who is there, and its goals. Its format is
 decided when the first mission is built; until then a new place is a level file here.
+
+## Fights outside (`content/space/`)
+A fight on a spacewalk is a file calling `addEvaFight({ id, name, delay, say, foes })`: `delay` seconds after you go
+out, `say` shows and the `foes` come, each `{ at: [x, y, z], suit: integrity, look: "scav" or "heavy" }` in the hull's
+cells. Load its script tag after `js/17b-evafight.js` in `index.html`.

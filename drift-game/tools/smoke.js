@@ -1921,6 +1921,55 @@ const SHOTS = process.argv.includes("--shots");
       ev2.back,
     ev2,
   );
+  // fighting on a spacewalk: raiders come, a round breaches one, bolts tear your suit (health untouched), sealant
+  // holds a breach, and without it you die out there and the deck resets
+  const ef = await ev(() => {
+    resetRoom();
+    GEAR_ST.ap = {};
+    GEAR_ST.seal = 1;
+    GEAR_ST.worn.suit = null;
+    CUR.things.find(t => t.n === "Airlock").f();
+    const suited = GEAR_ST.worn.suit === "hullrunner";
+    const run = (sec, fn) => {
+      for (let i = 0; i < sec * 60 && MODE === "eva"; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        updEVA(1 / 60);
+      }
+    };
+    run(EVA_FIGHTS["hull-raid"].delay + 0.2);
+    const came = EF.foes.length === 3;
+    const e = EF.foes[0];
+    Object.assign(e, { x: ES.x, y: ES.y - 3, z: ES.z, vx: 0, vy: 0, vz: 0 });
+    let shots = 0;
+    while (!e.dead && shots < 20) {
+      evaRound([ES.x, ES.y, ES.z], [0, -1, 0], 34);
+      shots++;
+    }
+    const hp0 = S.hp;
+    for (let k = 0; k < 3; k++) evaYouHit(EVAF.boltDmg);
+    const torn = suitAp("hullrunner") < 50 && S.hp === hp0;
+    for (let k = 0; k < 20 && !(EF.breachT > 0); k++) evaYouHit(EVAF.boltDmg);
+    const breached = EF.breachT > 0;
+    EF.foes.forEach(f => (f.cd = 99));
+    run(0.1, () => (keys.KeyF = true));
+    keys.KeyF = false;
+    run(EVAF.sealT + 0.1);
+    const sealed = EF.breachT <= 0 && suitAp("hullrunner") > 0;
+    for (let k = 0; k < 20 && !(EF.breachT > 0); k++) evaYouHit(EVAF.boltDmg);
+    run(EVAF.breach + 3);
+    return { suited, came, killed: e.dead && shots <= 4, torn, breached, sealed, died: MODE === "walk", fresh: !EF.done["hull-raid"] };
+  });
+  check(
+    "spacewalk fight: raiders come, rounds breach them, bolts tear your suit not your health, sealant holds, a breach kills",
+    Object.values(ef).every(Boolean),
+    ef,
+  );
+  await ev(() => {
+    GEAR_ST.ap = {};
+    S.hp = 100;
+  });
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),

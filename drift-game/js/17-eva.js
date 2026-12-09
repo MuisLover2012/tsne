@@ -177,6 +177,7 @@ function boxFaces(b) {
 }
 // out through the airlock: you float just outside its door, facing away from the hull, with full air and fuel
 function startEVA() {
+  if (!suitUp()) return;
   if (!EVA_BOXES.length) buildStation();
   Object.assign(ES, { vx: 0, vy: -0.25, vz: 0, yaw: -PI / 2, pitch: 0, air: EVA.air, fuel: EVA.fuel, grab: null });
   [ES.x, ES.y, ES.z] = [EVA.hatch[0], EVA.hatch[1] - 0.3, EVA.hatch[2]];
@@ -186,6 +187,21 @@ function startEVA() {
   $("stealth").style.display = "none";
   sfx("hiss");
   toast("The air hisses out of the lock. The door opens onto nothing.", 3);
+  evaFightStart(); // raiders, if this airlock's level names a fight (17b)
+}
+// before the lock opens: you need a suit that holds air. With none on, you seal yourself into the best one you own
+// that isn't torn open; a breached suit stays in the locker until it's sealed
+function suitUp() {
+  if (GEAR_ST.worn.suit && suitAp(GEAR_ST.worn.suit) > 0) return true;
+  const ok = GEAR_ST.own.filter(id => GEAR[id].slot === "suit" && suitAp(id) > 0).sort((a, b) => suitAp(b) - suitAp(a));
+  if (!ok.length) {
+    toast("No suit that holds air.<br><small>Seal one with suit sealant first (Equipment)</small>", 3);
+    return false;
+  }
+  GEAR_ST.worn.suit = ok[0];
+  applyGear();
+  toast("You seal yourself into the " + GEAR[ok[0]].n + ".", 2);
+  return true;
 }
 // back in through the airlock: inside the west room, facing into it, air and fuel topped up
 function endEVA() {
@@ -242,12 +258,24 @@ function evaAxes() {
   return { f: [cp * cy, cp * sy, sp], r: [-sy, cy, 0], u: [-sp * cy, -sp * sy, cp] };
 }
 // the pad out here: left stick jets, right stick looks, A up (or push off), LB down, B grabs or lets go, X stops you
+// and the gun as on the deck: RT fires, LT aims, Y reloads (X brakes out here), d-pad down seals the suit
 function evaPad(mx, my, lx, ly, dt) {
   PAD.eva = { mx, my, lx, ly };
   if (pressed(1) && promptCB) promptCB();
+  padKey("KeyJ", PAD.rt > 0.45);
+  padKey("KeyR", !!PAD.b[3]);
+  const ads = PAD.lt > 0.35;
+  if (ads !== !!PAD.ads) {
+    rDown = ads;
+    PAD.ads = ads;
+  }
+  if (pressed(13)) evaSeal();
 }
 // one frame outside: look, jets, the hull, air, and what E does here
 function updEVA(dt) {
+  if (EF.dead > 0) return evaDeadTick(dt); // dead in the vacuum (17b)
+  if (keys.KeyF && !ES.fHeld) evaSeal();
+  ES.fHeld = !!keys.KeyF;
   const pd = PAD.eva || { mx: 0, my: 0, lx: 0, ly: 0 };
   ES.yaw += mdx * 0.0022 + pd.lx * 2.6 * dt;
   ES.pitch = clamp(ES.pitch - mdy * 0.0022 - pd.ly * 2 * dt, -1.5, 1.5);
@@ -313,6 +341,8 @@ function updEVA(dt) {
     p.l -= dt;
   }
   EVA_PARTS = EVA_PARTS.filter(p => p.l > 0);
+  evaFightTick(dt); // raiders, rounds, your gun, a breach (17b)
+  if (EF.dead > 0) return;
   // air runs out, faster while you work the jets hard
   ES.air -= dt * (boost && !ES.grab ? 1.6 : 1);
   if (ES.air <= 0) {
@@ -391,7 +421,8 @@ function evaHud(near) {
     dh = Math.hypot(ES.x - EVA.hatch[0], ES.y - EVA.hatch[1], ES.z - EVA.hatch[2]);
   put(
     "hud",
-    hpBar(ES.air, EVA.air, ES.air < 40, "AIR", "arm") +
+    evaFightHud() +
+      hpBar(ES.air, EVA.air, ES.air < 40, "AIR", "arm") +
       "<br>" +
       hpBar(ES.fuel, EVA.fuel, ES.fuel < 20, "FUEL") +
       "<br>" +
@@ -536,6 +567,7 @@ function renderEVA() {
   }
   const sp = drawSky();
   drawHull();
+  const fight = drawEvaFight(); // raiders, rounds and sparks (17b)
   for (const p of EVA_PARTS) {
     const q = evaProj(p.x, p.y, p.z);
     if (!q) continue;
@@ -554,7 +586,8 @@ function renderEVA() {
   POST.refl = false;
   POST.bloom = 1.3;
   POST.tint = null;
-  POST.halos = sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : [];
+  POST.halos = [...(sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...fight];
+  evaOverlay(); // your gun, the crosshair, a breach (17b)
 }
 // the inner door of the airlock, on the west room's north wall: a heavy door in a striped frame, a wheel, a green lamp
 const HATCH_TEX = mk((x, y) => {

@@ -165,6 +165,25 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
   ring in a short room echo (`reverb`).
 
+## Fighting on a spacewalk (17b-evafight, data in `content/space/`)
+- **Your gun works outside**: the same trigger, magazine, aim and reload as on the deck (pad: RT fire, LT aim, **Y
+  reloads** out here, since X brakes). There's no air to carry sound, so shots are muffled. Every round pushes you
+  back a little, and nothing slows you down after, so a long burst sets you drifting.
+- **Your suit is all you have**: everything that hits you outside hits the space suit. The armour plates you wear
+  under it cut each hit by their rating, then the suit's integrity takes the rest. Health isn't touched while it holds.
+  The HUD shows SUIT above air and fuel.
+- **A breach kills**: at zero integrity the suit tears open and the air goes. You have 6 seconds to seal it (F or
+  d-pad down: one suit sealant, 1.2 s of work); otherwise you die out there, the screen frosts over and the deck
+  starts again. Your suit stays as torn as it was, so you can't go out in a breached suit until you seal it; with no
+  suit on, the airlock seals you into the best whole one you own.
+- **Raiders** (`content/space/hull-raid.js`, `addEvaFight`): 8 s after you go out, three boarders in suits come round
+  the docking module (two scavs, 80 integrity, one heavy, 150). They hang 6-11 cells off you where they have a line
+  on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (14 each),
+  led to where you're drifting. Before each burst the visor flares red and a tone sounds. Their aim settles the
+  longer they watch you. A red chevron marks each one. Their suits breach like yours: a round through the visor does
+  double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
+  Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
+
 ## Health, armour and takedowns
 - **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
   further off. Out of a fight you heal back to half, 5 at a time.
@@ -506,6 +525,8 @@ you, more so if they were close.
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
+| 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
+| 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |

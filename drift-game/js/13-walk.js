@@ -486,6 +486,7 @@ function splashAt(x, y, z, hit) {
 }
 // fire one round: kick, noise and flash, then a true 3D hitscan from the crosshair (plus spread), and what it hits
 function shootWalk() {
+  if (MODE === "eva") return evaFire(); // out on a spacewalk (17b)
   fireKick();
   // a scatter gun fires several pellets in a wider cone, each doing its share of the damage
   const n = Math.round(stat("pellets", 1));

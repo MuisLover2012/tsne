@@ -314,6 +314,6 @@
     // the console that cycles the guard setups and resets the deck
     console: { x: 1.6, y: 7.5, n: "Training console", hint: "The console behind you cycles the setup and resets the room." },
     // the airlock out to the hull (17-eva): where you use it, and the wall cell its door is drawn on
-    airlock: { x: 4.5, y: 1.15, wall: [4, 0] },
+    airlock: { x: 4.5, y: 1.15, wall: [4, 0], fight: "hull-raid" },
   });
 })();
