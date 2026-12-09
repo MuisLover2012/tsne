@@ -807,7 +807,7 @@ const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim")),
   SIDE8 = ["aimSn", "aimSl", "aimSw", "aimSr", "aimSn", "aimSl", "aimSw", "aimSr"]; // stepping to their left; backwards to go right
 // the body for this moment: crouched, sliding, in the air, or a frame of the walk, run or side-step cycle
-// (mode "run"/"jump"/"slide", or "left"/"right" for a side-step while aiming)
+// (mode "run"/"jump"/"slide", "left"/"right" for a side-step while aiming, "back" to walk backwards)
 function bodyPose(v, ph, moving, aim, crouch, mode) {
   if (mode === "slide") return { m: v.slide, oz: 0 };
   if (mode === "jump") return { m: v.jump, oz: 0 };
@@ -822,6 +822,7 @@ function bodyPose(v, ph, moving, aim, crouch, mode) {
     const k = mode === "left" ? f : 7 - f; // a side-step: the cycle runs backwards the other way
     return { m: v[SIDE8[k]], oz: 0.006 * Math.sin(c * Math.PI * 2) ** 2 };
   }
+  if (mode === "back") return { m: v[(aim ? AIM8 : WALK8)[7 - f]], oz: 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2 }; // the cycle run backwards
   const run = mode === "run" && !aim,
     bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
   return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };

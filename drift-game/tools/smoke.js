@@ -2043,7 +2043,50 @@ const SHOTS = process.argv.includes("--shots");
       v = e.vox || EV;
     return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
   });
-  check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
+  check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side);
+  // in a real fight: every shot leaves the muzzle of a raised gun, and no guard's body moves without its feet stepping
+  const gun = await ev(() => {
+    resetRoom(0);
+    const g = ENEMIES[0];
+    g.pat = null;
+    g.x = g.hx = 21.5;
+    g.y = g.hy = 6;
+    g.fa = g.fa0 = Math.PI;
+    place(17.5, 6, 0);
+    spotted(g);
+    const r = { shots: 0, down: 0, off: 0, slid: 0 },
+      fire = fireBolt;
+    fireBolt = (e, ...a) => {
+      r.shots++;
+      if (
+        !aimsGun(e) ||
+        !(e.up >= AI.raise) ||
+        !/aim/i.test(Object.keys(e.vox || EV).find(k => (e.vox || EV)[k] === enemyBody(e).m) || "")
+      )
+        r.down++;
+      const n = BOLTS.length;
+      fire(e, ...a);
+      const b = BOLTS[n],
+        [mx, my, mz] = guardMuzzle(e);
+      if (b && Math.hypot(b.x - mx, b.y - my, b.z - mz) > 0.01) r.off++;
+    };
+    const last = new Map(ENEMIES.map(e => [e, [e.x, e.y, e.ph]]));
+    sim(6, () => {
+      S.hp = S.maxHp;
+      for (const e of ENEMIES) {
+        const [x, y, ph] = last.get(e);
+        if (!e.dead && !(e.kvx || e.kvy) && Math.hypot(e.x - x, e.y - y) > 0.002 && e.ph === ph) r.slid++;
+        last.set(e, [e.x, e.y, e.ph]);
+      }
+    });
+    fireBolt = fire;
+    return r;
+  });
+  check(
+    "guards fire only with the gun up, from its muzzle, and never slide",
+    gun.shots > 0 && !gun.down && !gun.off && !gun.slid,
+    gun,
+  ); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
   const st = await ev(() => {
     const run = mash => {
       resetRoom(SETUP_START);

@@ -124,7 +124,7 @@ function enemyBody(e) {
     return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09 + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
-    aim = war && e.st === "fight" && e.lost < 1,
+    aim = aimsGun(e), // gun up whenever it may shoot (13c)
     cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
   if (e.crkT !== TIME) e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7); // once a frame
   e.crkT = TIME;
@@ -133,7 +133,8 @@ function enemyBody(e) {
     vy = e.vy || 0,
     fw = vx * F[0] + vy * F[1], // pace along the way they face
     sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
-  const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : null; // side-stepping while aiming
+  // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
+  const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
   const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, side || (Math.hypot(vx, vy) > 1.8 ? "run" : null));
   let lx = (side ? F[0] * fw : vx) * 0.04,
     ly = (side ? F[1] * fw : vy) * 0.04; // lean into the run (not sideways: a side-step stays upright)

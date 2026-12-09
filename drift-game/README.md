@@ -180,6 +180,10 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   sight of you, they jog backwards (`AI.backoff` 1.3) still facing you and shooting; out of sight they run. Being nudged apart never speeds a side-step up.
   A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
   lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
+  Three rules hold for every guard: its feet always keep up with its body (`walkStep` advances the step cycle by the
+  ground covered, and backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
+  fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
+  up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
 - **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
   (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
