@@ -484,5 +484,5 @@ you, more so if they were close.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
 - `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
-  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm. See `CUTSCENES.md`.
+  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm, `--mp4 --size 1280x720` for a smooth .mp4. See `CUTSCENES.md`.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

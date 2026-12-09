@@ -15,6 +15,7 @@ node drift-game/tools/cutscene.js parcel --at 4,9.5   # just these moments, also
 node drift-game/tools/cutscene.js parcel --every 0.5  # a denser sheet
 node drift-game/tools/cutscene.js --file draft.scene  # a scene in a text file, before it goes into the game
 node drift-game/tools/cutscene.js parcel --video      # plays it in real time to /tmp/cut-parcel.webm
+node drift-game/tools/cutscene.js parcel --mp4 --size 1280x720   # every frame from the clock, 30 fps, to /tmp/cut-parcel.mp4 (no sound)
 node drift-game/tools/cutscene.js --list
 ```
 
