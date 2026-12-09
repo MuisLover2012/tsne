@@ -15,7 +15,8 @@ node drift-game/tools/cutscene.js parcel --at 4,9.5   # just these moments, also
 node drift-game/tools/cutscene.js parcel --every 0.5  # a denser sheet
 node drift-game/tools/cutscene.js --file draft.scene  # a scene in a text file, before it goes into the game
 node drift-game/tools/cutscene.js parcel --video      # plays it in real time to /tmp/cut-parcel.webm
-node drift-game/tools/cutscene.js parcel --mp4 --size 1280x720   # every frame from the clock, 30 fps, to /tmp/cut-parcel.mp4 (no sound)
+node drift-game/tools/cutscene.js parcel --mp4 --size 1280x720   # every frame from the clock, 30 fps, with its sound, to /tmp/cut-parcel.mp4
+node drift-game/tools/cutscene.js parcel --wav        # just the sound, to /tmp/cut-parcel.wav
 node drift-game/tools/cutscene.js --list
 ```
 
@@ -67,8 +68,9 @@ hide guards
 | line | what it does |
 |---|---|
 | `scene NAME "Title"` | the scene's name (used by `playScene`) and a title for the timeline |
-| `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
+| `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
 | `mark NAME X Y` | a named place to walk to or point the camera at |
+| `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
 | `hide guards` / `hide people` / `hide all` | keep the deck's guards, or the market's people, out of the picture. People in the cast are always hidden from their normal life while the scene plays. |
 
 When the scene ends, you and the market's people stay where the scene left them.
@@ -116,11 +118,16 @@ sealed parcel out), `hips` (hands on hips), `shrug`, `explain` (one hand out, pa
 `js/03-voxels.js`: a new one is one row there (left elbow, left hand, right elbow, right hand, each
 `[across, forward, height]` in body voxels; the body is 54 voxels tall, the shoulders at 40, the hips at 24).
 
+Pose changes ease over 0.3 s through in-between arm positions (`armPose` reads `"a~b~0.33"` as a third of the way
+from a to b), so arms move instead of snapping. Sitting changes at once.
+
 ## Talking
 
 `say ID "words" [for D]`: the line shows as a subtitle with their name above it, for about three words a second (at
-least 1.6 s) unless `for` says otherwise. The speaker sways a little while they talk. Use plain double quotes
-outside, and no double quotes inside the words.
+least 1.6 s) unless `for` says otherwise. Use plain double quotes outside, and no double quotes inside the words.
+Someone standing at rest moves their hands while they talk (`talkA` to `talkD` in `ARM_POSES`, a new one about every
+0.9 s, easing in and back to rest at the end of the line). Someone holding a pose (arms folded, the parcel) keeps it.
+Don't name a cast member after an option word (`h`, `for`, `over`, `dist`, ...).
 
 ## The camera
 
@@ -156,13 +163,32 @@ two people. The deck is dark: favour people standing under lamps, and keep camer
 | `fade in D` / `fade out D [white]` | from or to black (or white). A scene that starts with `0 fade in` starts black. |
 | `bars on [D]` / `bars off [D]` | the letterbox bars slide in or out (`bars on 0`: there at once) |
 | `title "Big" "small line" [for D]` | a title card over the picture, fading in and out |
-| `sfx NAME [vol V]` | a sound from the `SFX` table in `js/02-audio.js` (`door`, `alert`, `tink`, `blip`, `boom`, ...) |
+| `sfx NAME [vol V]` | a sound from the `SFX` table (`rustle`, `gear`, `parcel`, `hatch`, `swell`, `knock`, `alert`, `tink`, `clankL`, ...; listed when a name is wrong) |
 | `emit EVENT` | tells the game's systems (`on(EVENT, ...)`), e.g. to start a quest step |
 | `wait D` | nothing, for D seconds (for `>` chains) |
 | `end` | the scene ends here (otherwise half a second after the last line) |
 
 The game also emits `cutscene { name }` when one starts and `cutend { name, skipped }` when it ends.
 `playScene(name, { done: skipped => ... })` calls back at the end.
+
+## Sound
+
+A scene's sound is worked out from its script (`js/18o-cutsound.js`), so you rarely write any:
+- **Footsteps**: a boot on metal plate for every step of a walk (louder running, soft sneaking), feet settling when
+  they stop, a scuff on a sharp turn. People in armour or carrying a gun clink as they go.
+- **Voices**: each line is babbled in short voiced blips, one per syllable, ringing like its vowel, pausing at commas
+  and full stops and rising at a question. Voices: `high`, `mid`, `low`, `deep`, `muffled` (a face wrap), `radio`
+  (through a helmet, with a click at the start). Defaults: you `mid`, Pell `high`, Quay `muffled`, Dace and guards
+  `radio`, heavies `deep`. Change one with `voice` on the cast line.
+- **Gear and cloth**: a rustle on every pose change (and a clink in armour); `parcel` crinkles; doors hiss and clunk
+  open as people reach them; a title card swells.
+- **Ambience**: the deck's hum, its vents breathing, lamp buzz and far knocks in the hull; `ambience market` adds a
+  crowd murmuring and the odd clink of trade.
+- **The room**: everything rings in a big metal-room echo, and is panned and quietened by where it happens as seen
+  from the camera (more so behind a wall). The sound fades with the picture.
+
+Anything else: `sfx NAME` at a time. New sounds are recipes in the `SFX` table (`02-audio`, the scene ones at the
+top of `18o-cutsound`). Check levels with `--wav`.
 
 ## Comments
 

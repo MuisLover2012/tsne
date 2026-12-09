@@ -69,6 +69,10 @@ function parseScene(src) {
       sc.marks[w[1]] = { x: +w[2], y: +w[3] };
       return;
     }
+    if (k === "ambience") {
+      sc.ambience = w[1]; // deck, market or none (18o)
+      return;
+    }
     if (k === "hide") {
       for (const h of w.slice(1)) h !== "," && (sc.hide[h] = true);
       return;
@@ -103,7 +107,7 @@ function optsOf(w, bad) {
       if (isNaN(+w[i + 1])) bad(`'${k}' needs a number after it`);
       o[k] = +w[++i];
     } else if (k === "name") o.name = w[++i].q;
-    else if (k === "ease" || k === "pose") o[k] = w[++i];
+    else if (k === "ease" || k === "pose" || k === "voice") o[k] = w[++i];
     else if (k === "at" || k === "look" || k === "face" || k === "from" || k === "to") {
       const r = posWords(w, i + 1, k === "face" || k === "from");
       if (!r) bad(`'${k}' needs a place: X Y, a mark, a market spot or someone in the cast`);
@@ -211,7 +215,9 @@ function castActor(sc, c) {
     fa = live ? live.fa : s0.fa;
     name = d.name;
   }
-  const a = { id: c.id, look, set, poses: {}, person, name: o.name || name, cues: [], init: null };
+  const voice = o.voice || VOICE_OF[person || c.src] || "mid";
+  if (!VOICES[voice]) bad(`no voice '${voice}' (voices: ${Object.keys(VOICES).join(" ")})`);
+  const a = { id: c.id, look, set, poses: {}, person, voice, name: o.name || name, cues: [], init: null };
   if (o.at) {
     const p = placeOf(sc, o.at, 0, bad);
     x = p.x;
@@ -368,14 +374,26 @@ function actorAt(sc, id, t) {
       s.mv = k < 1;
       s.mode = c.mode;
       s.pose = "idle";
+      s.from = null;
       if (!s.mv && c.endFa !== null) s.fa = c.endFa;
     } else if (c.d) {
       const to = dirOf(sc, c.d, s, c.t0, () => {});
       s.fa = c.from + angDiff(c.from, to) * (k * k * (3 - 2 * k));
-    } else if (c.pose) s.pose = k >= 1 && c.back ? c.back : c.pose;
-    else if (c.vis !== undefined) s.vis = c.vis;
+    } else if (c.pose) {
+      // a pose change eases over a moment (from: the pose before, pt: how long since it changed)
+      const back = k >= 1 && c.back,
+        was = s.pose;
+      s.pose = back ? c.back : c.pose;
+      s.from = back ? c.pose : was;
+      s.pt = back ? t - c.t1 : t - c.t0;
+    } else if (c.vis !== undefined) s.vis = c.vis;
   }
-  for (const q of sc.says) if (q.who === id && t >= q.t0 && t < q.t1) s.talk = t - q.t0;
+  for (const q of sc.says)
+    if (q.who === id && t >= q.t0 && t < q.t1) {
+      s.talk = t - q.t0;
+      s.left = q.t1 - t;
+      s.seed = q.ln;
+    }
   return s;
 }
 
@@ -568,12 +586,36 @@ const cutWall = (x, y) => solid(x, y) && MAP[y | 0] && MAP[y | 0][x | 0] !== "D"
 // the model for a person this frame
 function actorModel(a, s) {
   if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null);
-  let pose = s.pose;
-  if (pose === "wave" && Math.floor(CUT.t * 5) % 2) pose = "wave2"; // the hand goes to and fro
+  const pose = shownPose(s);
   if (a.set && a.set[pose] && !ARM_POSES[pose]) return { m: a.set[pose], oz: 0 };
   return { m: (a.poses[pose] = a.poses[pose] || voxPerson(a.look, pose)), oz: 0 };
 }
-// draw everyone in the scene (called from drawBodies in 13-walk); someone talking sways a little
+// arm poses that can ease into each other (sitting moves the legs too, so it just changes)
+const blendable = p => !!ARM_POSES[p] && p !== "sit";
+const armName = p => (p === "idle" ? "down" : p);
+// a pose partway from a to b, in thirds (each third is its own model): the name voxPerson understands
+function blendPose(a, b, k) {
+  if (k >= 1 || a === b || !blendable(a) || !blendable(b)) return b;
+  return `${a}~${b}~${k < 0.34 ? 0.33 : 0.67}`;
+}
+// the hand movements while talking: a new one about every 0.9 s, easing in, and back to rest at the end of the line
+const TALK_MOVES = ["talkA", "talkB", "talkC", "talkD"];
+function talkMove(s) {
+  const B = 0.9,
+    i = Math.floor(s.talk / B),
+    f = s.talk - i * B,
+    g = j => (j <= 0 || j % 4 === 3 ? "down" : TALK_MOVES[(s.seed + j * 3) % 4]);
+  if (s.left < 0.3) return blendPose(g(i), "down", 1 - s.left / 0.3);
+  return blendPose(g(i - 1), g(i), f / 0.25);
+}
+// the pose shown now: easing from the last pose, waving to and fro, or talking with the hands
+function shownPose(s) {
+  let p = s.pose === "wave" && Math.floor(CUT.t * 5) % 2 ? "wave2" : s.pose;
+  if (s.from && s.pt < 0.3) return blendPose(armName(s.from), armName(p), s.pt / 0.3).replace(/^down$/, "idle");
+  if (s.talk && p === "idle") return talkMove(s);
+  return p;
+}
+// draw everyone in the scene (called from drawBodies in 13-walk), leaning a little into a walk
 function drawCast() {
   const sc = CUT.sc;
   for (const id of sc.order) {
@@ -582,13 +624,9 @@ function drawCast() {
     if (!s.vis) continue;
     if (!a.set) a.set = personSet(a.look);
     const bp = actorModel(a, s),
-      sw = s.talk ? Math.sin(s.talk * 9) * 0.012 : 0,
       lean = s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0;
     floorShadow(s.x, s.y, 0.2);
-    drawVox(bp.m, s.x, s.y, s.fa, false, bp.oz, [
-      Math.cos(s.fa) * (lean + sw) - Math.sin(s.fa) * sw * 0.5,
-      Math.sin(s.fa) * (lean + sw) + Math.cos(s.fa) * sw * 0.5,
-    ]);
+    drawVox(bp.m, s.x, s.y, s.fa, false, bp.oz, [Math.cos(s.fa) * lean, Math.sin(s.fa) * lean]);
   }
 }
 // people and guards that stay out of the picture while a scene plays: anyone in the cast, plus whoever "hide" names
@@ -659,6 +697,7 @@ function playScene(name, opts = {}) {
   setPrompt(null);
   document.body.classList.add("cut");
   $("clickplay").style.display = "none";
+  cutSoundStart();
   emit("cutscene", { name });
 }
 // a frame of a playing scene: the clock runs, sounds and events fire as their time passes
@@ -668,8 +707,9 @@ function cutTick(dt) {
   CUT.skipT = Math.max(0, CUT.skipT - dt);
   for (const f of CUT.sc.fire)
     if (f.t > was && f.t <= CUT.t) {
-      if (f.sfx) SFX[f.sfx] ? sfx(f.sfx, f.vol) : snd(f.sfx);
-      else emit(f.emit, { scene: CUT.sc.name });
+      if (f.sfx && !SFX[f.sfx])
+        snd(f.sfx); // SFX sounds are laid out with the rest of the scene's sound (18o)
+      else if (f.emit) emit(f.emit, { scene: CUT.sc.name });
     }
   updLight();
   if (CUT.t >= CUT.sc.dur) cutEnd(false);
@@ -698,6 +738,7 @@ function cutEnd(skipped) {
     }
   }
   CUT.on = false;
+  cutSoundStop();
   document.body.classList.remove("cut");
   for (const id of ["cutFade", "cutSub", "cutTitle", "cutSkip"]) $(id).style.display = "none";
   talkBars(0);

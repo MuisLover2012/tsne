@@ -5,7 +5,7 @@
 //   node drift-game/tools/cutscene.js --file my.scene        a scene from a text file, not yet in the game
 //   node drift-game/tools/cutscene.js parcel --video         plays it in real time and saves a .webm
 //   node drift-game/tools/cutscene.js parcel --mp4 --size 1280x720   every frame drawn from the clock (30 a second,
-//                                                          --fps to change), made into an .mp4 with ffmpeg
+//                                                          --fps to change) and the scene's sound, made into an .mp4 with ffmpeg; --wav for the sound alone
 //   node drift-game/tools/cutscene.js --list                 the scenes in the game
 // Pictures go to /tmp/cut-NAME-*.png (or --out DIR). Exit code 1 if the scene doesn't read; warnings don't fail it.
 const { chromium } = require("playwright");
@@ -66,12 +66,21 @@ const [VW, VH] = opt("size", "640x360").split("x").map(Number);
     return b.close();
   }
   // still frames: each moment drawn on its own from the scene clock
+  if (has("wav")) {
+    const wav = path.join(OUT, `cut-${name}.wav`);
+    fs.writeFileSync(wav, Buffer.from(await pg.evaluate(n => cutAudio(n), name), "base64"));
+    console.log("\nsound: " + wav);
+    return b.close();
+  }
   // the game's own loop keeps drawing, but its clock is held so it only ever shows the moment asked for
   const dur = await pg.evaluate(n => (playScene(n), (cutTick = () => {}), CUT.sc.dur), name);
   if (has("mp4")) {
-    // every frame from the scene clock, piped into ffmpeg: smooth whatever the machine's speed
+    // the sound first (rendered offline, exactly as it plays live), then every frame from the scene clock, piped into
+    // ffmpeg: smooth whatever the machine's speed
     const fps = +opt("fps", 30),
-      to = path.join(OUT, `cut-${name}.mp4`);
+      to = path.join(OUT, `cut-${name}.mp4`),
+      wav = path.join(OUT, `cut-${name}.wav`);
+    fs.writeFileSync(wav, Buffer.from(await pg.evaluate(n => cutAudio(n), name), "base64"));
     const ff = require("child_process").spawn(
       "ffmpeg",
       [
@@ -84,12 +93,19 @@ const [VW, VH] = opt("size", "640x360").split("x").map(Number);
         String(fps),
         "-i",
         "-",
+        "-i",
+        wav,
         "-c:v",
         "libx264",
         "-pix_fmt",
         "yuv420p",
         "-crf",
         "18",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-shortest",
         "-movflags",
         "+faststart",
         to,
@@ -103,7 +119,7 @@ const [VW, VH] = opt("size", "640x360").split("x").map(Number);
     }
     ff.stdin.end();
     await new Promise(r => ff.on("close", r));
-    console.log("\nmp4: " + to);
+    console.log("\nmp4: " + to + "\nsound: " + wav);
     return b.close();
   }
   const at = opt("at");

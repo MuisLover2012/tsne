@@ -395,7 +395,7 @@ const ARM_POSES = {
   wave: [[-6.8, 0, 33.5], [-7, 0, 27], [8, 0.5, 42], [8.8, 1.5, 49.5]],
   wave2: [[-6.8, 0, 33.5], [-7, 0, 27], [8.6, 0.5, 42], [10.6, 1.5, 48.5]],
   point: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 4.5, 39], [6.4, 9.8, 39.5]],
-  cross: [[-6.6, 2.6, 33], [3.2, 4.8, 35], [6.6, 2.6, 33.5], [-3.2, 5.1, 34.4]],
+  cross: [[-6.6, 3.2, 33], [3.2, 5.8, 35], [6.6, 3.2, 33.5], [-3.2, 6.1, 34.4]],
   give: [[-6, 2.5, 32.5], [-2.2, 8.2, 34], [6, 2.5, 32.5], [2.2, 8.2, 34]],
   parcel: [[-6, 2.5, 32.5], [-2.6, 7.6, 35], [6, 2.5, 32.5], [2.6, 7.6, 35]],
   hips: [[-9, -0.5, 33], [-5.4, 0.5, 28.5], [9, -0.5, 33], [5.4, 0.5, 28.5]],
@@ -403,7 +403,21 @@ const ARM_POSES = {
   explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
   think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
   sit: [[-6.6, 1.5, 32], [-4.2, 5.5, 26.5], [6.6, 1.5, 32], [4.2, 5.5, 26.5]],
+  // arms hanging still, and the hand movements people make while they talk (18m blends between them)
+  down: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 0, 33.5], [7, 0, 27]],
+  talkA: [[-6.8, 0.5, 33.5], [-7, 1, 27.5], [7, 2, 33.5], [5.4, 7, 34]],
+  talkB: [[-6.8, 2, 33], [-4.6, 6.8, 33], [6.8, 2, 33], [4.6, 6.8, 33]],
+  talkC: [[-7, 2, 33.5], [-5.4, 7, 34], [6.8, 0.5, 33.5], [7, 1, 27.5]],
+  talkD: [[-6.8, 0.5, 33.5], [-7, 0.5, 27.5], [6.8, 3, 35], [3.8, 7, 38.5]],
 };
+// a held pose by name; "a~b~0.5" is halfway from pose a to pose b (for smooth changes between poses)
+function armPose(pose) {
+  if (ARM_POSES[pose]) return ARM_POSES[pose];
+  const [a, b, k] = pose.split("~"),
+    A = ARM_POSES[a],
+    B = ARM_POSES[b];
+  return A && B ? A.map((p, i) => p.map((v, j) => v + (B[i][j] - v) * +k)) : null;
+}
 // the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
 function voxArms(q) {
   const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
@@ -429,10 +443,11 @@ function voxArms(q) {
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
   };
-  const ap = ARM_POSES[pose];
+  const ap = armPose(pose);
   if (ap) {
-    // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre
-    const at = v => [cx + v[0], cy + v[1], T(v[2])];
+    // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
+    // people hold their arms wider and further out, so the arms clear the chest
+    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])];
     arm(sL, at(ap[0]), at(ap[1]));
     arm(sR, at(ap[2]), at(ap[3]));
     if (pose === "parcel") {

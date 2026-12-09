@@ -168,49 +168,59 @@ SFX.hiss = nz => {
 };
 SFX.thrust = nz => nz(0.09, 2400, 1400, 0.08, "bandpass", 1.2);
 for (const m of "WRSL") SFX["clank" + m] = SFX.clank; // clankW walk, clankR run, clankS crouched, clankL landing
-function sfx(k, v = 1) {
+// o (optional, for cutscenes in 18o): { ctx: another audio context, at: when, out: where it goes, room: an echo to
+// send it to (wet sounds), pan: -1 left to 1 right }
+function sfx(k, v = 1, o) {
   try {
     AC = AC || new AudioContext();
-    const t = AC.currentTime,
-      out = AC.destination,
+    const C = (o && o.ctx) || AC,
+      t = o && o.at !== undefined ? o.at : C.currentTime,
       wet = k.startsWith("clank") || k.startsWith("gun"); // these ring in the room
+    let out = (o && o.out) || C.destination;
+    if (o && o.pan) {
+      const pn = C.createStereoPanner();
+      pn.pan.value = o.pan;
+      pn.connect(out);
+      out = pn;
+    }
     REV = REV || reverb();
+    const rev = o ? o.room : REV;
     if (!NOISE) {
       NOISE = AC.createBuffer(1, (AC.sampleRate * 0.7) | 0, AC.sampleRate);
       const d = NOISE.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     const nz = (dur, f0, f1, g, type = "lowpass", q = 0.7, at = 0) => {
-      const b = AC.createBufferSource();
+      const b = C.createBufferSource();
       b.buffer = NOISE;
-      const f = AC.createBiquadFilter();
+      const f = C.createBiquadFilter();
       f.type = type;
       f.Q.value = q;
       f.frequency.setValueAtTime(f0, t + at);
       f.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
-      const gn = AC.createGain();
+      const gn = C.createGain();
       gn.gain.setValueAtTime(g * v, t + at);
       gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
       b.connect(f);
       f.connect(gn);
       gn.connect(out);
-      if (wet) gn.connect(REV);
+      if (wet && rev) gn.connect(rev);
       b.start(t + at);
       b.stop(t + at + dur);
     };
     const tone = (type, f0, f1, dur, g, at = 0) => {
-      const o = AC.createOscillator(),
-        gn = AC.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t + at);
-      o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      const os = C.createOscillator(),
+        gn = C.createGain();
+      os.type = type;
+      os.frequency.setValueAtTime(f0, t + at);
+      os.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
       gn.gain.setValueAtTime(g * v, t + at);
       gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
-      o.connect(gn);
+      os.connect(gn);
       gn.connect(out);
-      if (wet) gn.connect(REV);
-      o.start(t + at);
-      o.stop(t + at + dur);
+      if (wet && rev) gn.connect(rev);
+      os.start(t + at);
+      os.stop(t + at + dur);
     };
     SFX[k]?.(nz, tone, k);
   } catch (e) {}

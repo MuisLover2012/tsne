@@ -109,7 +109,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 A scene is a short text script: who is in it and where they start, then timed lines for walking, turning, poses and
 gestures (`ARM_POSES` in 03-voxels: wave, point, folded arms, holding out a parcel, sitting, ...), lines of speech
 shown as subtitles, camera shots (close-up, over the shoulder, two-shot, follow, orbit, fixed, shake), fades, letterbox
-bars, title cards and sounds. The world holds still while one plays and the HUD goes; any key twice (A, B or Menu twice
+bars, title cards and sounds. People move their hands while they talk, and poses ease into each other. The sound is
+worked out from the script (`18o-cutsound`): boots ringing on the plates, babbled old-school voices, rustling gear,
+doors, the deck's hum and vents, all in a metal-room echo. The world holds still while one plays and the HUD goes; any key twice (A, B or Menu twice
 on a pad) skips it, and you are left where the scene put you. Everything on screen is worked out from the scene's
 clock alone, so `tools/cutscene.js` can draw any moment and check a scene (walking through walls, the camera in a
 wall, someone speaking off screen, lines too fast to read) without playing it. The demo, `parcel`: you walk into the
@@ -473,6 +475,7 @@ you, more so if they were close.
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
+| 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |
 
@@ -484,5 +487,5 @@ you, more so if they were close.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
 - `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
-  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm, `--mp4 --size 1280x720` for a smooth .mp4. See `CUTSCENES.md`.
+  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm, `--mp4 --size 1280x720` for a smooth .mp4 with sound, `--wav` for the sound. See `CUTSCENES.md`.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

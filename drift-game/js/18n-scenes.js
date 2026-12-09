@@ -8,12 +8,13 @@ addScene(`
 scene parcel "A parcel for the courier"
 cast you  = you  at 7.9 20.5 face W name "Courier"
 cast pell = pell at 1.95 25.6 face E pose sit
-cast dace = dace at 5.6 19.6 face S pose cross
+cast dace = dace at 5.6 19.6 face S
 cast quay = quay at stall
 mark inside 5.3 21.3
 mark meet   3.8 23.6
 mark out    8.6 20.5
 hide guards
+ambience market
 
 0     fade in 1.5
 0     bars on 0
@@ -24,6 +25,7 @@ hide guards
 3.7   dace face you over .5
 4.4   say dace "Courier. Pell's been waiting since second shift."
 >0.1  cam two you pell over 1.2
+      dace pose cross
       pell walk to you
 >     say pell "You're the one who runs to the Loading Bay?"
 >0.1  cam over pell you
@@ -34,9 +36,9 @@ hide guards
 >     cam over you pell dist .8 over .6
       say pell "Not the Unvoted. Not the Council's runners. Nobody."
 >0.2  cam close you left push .05
-      you pose give
       say you "Sealed costs extra."
 >     cam over you pell dist .8
+      you pose give
       pell pose shrug for 1.6
       say pell "It's paid. Twice."
 >0.1  cam two pell you left zoom 1.4
