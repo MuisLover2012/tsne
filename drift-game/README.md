@@ -83,7 +83,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
     jumps to it. Moving onto a category opens it. You own every variant of your two gun types for now (no inventory yet).
     Clothes and suits are shown on your own body (`personModel`); the Character tab's portrait is your body too.
 - **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
-  - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your wardrobe from the start: pick one and A wears it, on your body in play at once): looks only (colours, coats,
+  - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your locker from the start, like every helmet, arm and leg piece, chest armour and suit: pick one and A wears it, on your body in play at once; what's scarce is mending, not getting): looks only (colours, coats,
     hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
   - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
     of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
@@ -94,8 +94,8 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
     its integrity, which never charges back. Only **suit sealant** mends it (35 a can), and sealant is scarce: you start
     with one, the stall has two in all, a dropped guard carries one 6% of the time. Integrity and sealant are saved and
     survive a deck reset. A suit at zero is breached and `suitbreach` is emitted.
-  You start in deckhand coveralls with a worn Hullrunner suit; the rest is bought in the Equipment screen while standing
-  at Mother Quay's stall. The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
+  You start in deckhand coveralls with a worn Hullrunner suit; every other piece is in your locker too, worn from the
+  Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
   - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
     fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.

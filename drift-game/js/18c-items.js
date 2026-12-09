@@ -167,28 +167,24 @@ const gearItems = slot => () =>
   Object.entries(GEAR)
     .filter(([, g]) => g.slot === slot)
     .map(([id, g]) => {
-      const own = gearOwned(id),
-        worn = GEAR_ST.worn[slot] === id,
+      const worn = GEAR_ST.worn[slot] === id,
         set = { ...GEAR_ST.worn, [slot]: id, ...(slot !== "suit" ? { suit: null } : {}) },
-        acts = !own
-          ? [["Buy · " + g.cr + " cr", () => buyGear(id)]]
-          : [worn ? (slot === "outfit" ? null : ["Take it off", () => wearGear(id)]) : ["Wear it", () => wearGear(id)]];
+        acts = [worn ? (slot === "outfit" ? null : ["Take it off", () => wearGear(id)]) : ["Wear it", () => wearGear(id)]].filter(
+          Boolean,
+        );
       if (slot === "suit" && worn && suitAp(id) < g.ap && GEAR_ST.seal > 0)
         acts.push(["Seal it · " + GEAR_ST.seal + " left", sealSuit]);
       return {
         id,
         n: g.n,
-        q:
-          slot === "suit"
-            ? (own ? Math.ceil(suitAp(id)) + " / " : "") + g.ap + " integrity" + (own ? "" : " · " + g.cr + " cr")
-            : (g.g || SLOT_NAMES[slot]) + (own ? "" : " · " + g.cr + " cr"),
-        d: g.d + (own ? "" : atStall() ? " Mother Quay has it." : " Sold at Mother Quay's stall."),
+        q: slot === "suit" ? Math.ceil(suitAp(id)) + " / " + g.ap + " integrity" : g.g || SLOT_NAMES[slot],
+        d: g.d,
         mods: g.mods,
         stats: gearStats(id),
         mkey: "body:" + JSON.stringify(set),
         model: () => personModel(set),
         worn,
-        owned: own,
+        owned: true,
         acts: acts.filter(Boolean),
       };
     });
@@ -263,6 +259,14 @@ function gearStats(id) {
     ["Value", g.cr + " cr", null],
   ].filter(Boolean);
 }
+// put on another chest piece from your locker: it keeps the share of armour the old one had (no free refill)
+function swapArmor(k) {
+  const share = armorNow().ap ? S.ap / armorNow().ap : 1;
+  wearArmor(k);
+  S.ap = ARMORS[k].ap * share;
+  if (P) buildPlayer();
+  snd("draw");
+}
 // chest armour: the body armour pieces (14-armor), drawn as chest plates on you
 const chestItems = () =>
   ["wrap", "vest", "plate"].map(k => {
@@ -273,7 +277,7 @@ const chestItems = () =>
       q: a.ap + " armour",
       d:
         `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
-        (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ` Mother Quay's stall sells it for ${a.cr} cr.`),
+        (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ""),
       mods: a.mods,
       stats: [
         ["Armour", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.ap, a.ap / 120],
@@ -286,7 +290,8 @@ const chestItems = () =>
       mkey: "chest:" + k + JSON.stringify(GEAR_ST.worn),
       model: () => personModel({ ...GEAR_ST.worn, suit: null }, ARMOR_PLATE[k]),
       worn: S.armor === k,
-      owned: S.armor === k,
+      owned: true,
+      acts: S.armor === k ? [] : [["Wear it", () => swapArmor(k)]],
     };
   });
 const ITEM_CATS = [
