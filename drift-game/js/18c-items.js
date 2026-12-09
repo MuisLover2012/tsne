@@ -1,0 +1,430 @@
+// ===== items: what you carry, by category, each with a voxel model; and the suit menu's Equipment screen =====
+// The Equipment screen (a tab in 18b-menu): category buttons along the top (Weapons, Armour, Aid, Gadgets, Ammo), a
+// scrollable list of that category's items under them, and the picked item turning slowly as a large 3D render beside
+// the list, with what it does and a button to equip or use it. Along the bottom, everything you wear now, each with a
+// small render; picking one jumps to it. Moving the focus onto a category opens it, like moving onto a list entry
+// picks it, so the pad never needs a second press to browse.
+// Items are built from the game's own data (WVARS guns, ARMORS, stims, noise-makers, cells): ITEM_CATS lists them.
+// An item: { id, n name, q short line, d what it does, mods (stat modifiers, 05b), model() voxels {X,Y,Z,g},
+// worn (in use now), owned (you have it), act: [label, fn] or null }. Guns use their real models (gunModel, 04c);
+// the rest have small models here (ITEM_MODELS). Until inventory exists (PLAN step 1), you own every variant of your two
+// gun types and the armour you wear; the other armour shows what the stall sells.
+let EQ_CAT = "weapons"; // the open category
+
+// ---- small voxel models for things that aren't guns: x across, y front to back, z up; colours 16+ glow (like guns)
+function voxModel(X, Y, Z, fn) {
+  const g = new Uint8Array(X * Y * Z).fill(255);
+  const box = (x0, x1, y0, y1, z0, z1, c) => {
+    for (let z = Math.max(0, z0); z <= Math.min(Z - 1, z1); z++)
+      for (let y = Math.max(0, y0); y <= Math.min(Y - 1, y1); y++)
+        for (let x = Math.max(0, x0); x <= Math.min(X - 1, x1); x++) g[(z * Y + y) * X + x] = c;
+  };
+  const cyl = (cx, cy, r, z0, z1, c) => {
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) box(x, x, y, y, z0, z1, c);
+  };
+  fn({ box, cyl, E: 255 });
+  return { X, Y, Z, g };
+}
+// a torso piece, shaped by rounded slices from hips to shoulders: body colour, trim colour, how bulky (0 to 2), and
+// a glowing strip or not. The front faces +y
+function armourModel(c, t, bulk, glow) {
+  const X = 30,
+    Y = 18,
+    Z = 32,
+    cx = 15,
+    cy = 9;
+  return voxModel(X, Y, Z, ({ box }) => {
+    for (let z = 0; z < 27; z++) {
+      const f = z / 26,
+        hw = 8.5 + bulk * 0.8 + (f < 0.35 ? -f * 2 : (f - 0.35) * 5.5), // half width: hips, a waist, a broad chest
+        hd = 4 + bulk * 0.7 + (f > 0.4 && f < 0.85 ? 0.8 : 0), // half depth
+        arm = z >= 15 && z <= 23; // the armholes cut into the sides
+      for (let y = 0; y < Y; y++)
+        for (let x = 0; x < X; x++) {
+          const dx = (x + 0.5 - cx) / hw,
+            dy = (y + 0.5 - cy) / hd;
+          if (dx * dx + dy * dy > 1) continue;
+          if (arm && Math.abs(x + 0.5 - cx) > hw - 2.2 - bulk * 0.3) continue;
+          if (z >= 21 && Math.abs(x + 0.5 - cx) < 4.5 + (z - 21) * 0.4) continue; // the neck opening
+          const band = z <= 1 || (z % (5 - bulk) === 0 && z > 3 && z < 20 && y > cy);
+          box(x, x, y, y, z, z, band ? t : c);
+        }
+    }
+    // shoulder straps
+    for (const x0 of [cx - 9, cx + 4]) box(x0, x0 + 4, cy - 3, cy + 3, 25, 27 + bulk, t);
+    // front plates on heavier pieces, and a light down the middle
+    if (bulk)
+      for (const [x0, x1] of [
+        [cx - 7, cx - 2],
+        [cx + 1, cx + 6],
+      ])
+        box(x0, x1, cy + 4 + bulk, cy + 5 + bulk, 8, 18, bulk > 1 ? 14 : c);
+    if (glow) box(cx - 1, cx, cy + 5 + bulk, cy + 6 + bulk, 4, 18, glow);
+  });
+}
+const ITEM_MODELS = {
+  wrap: () => armourModel(14, 1, 0, 0),
+  vest: () => armourModel(9, 15, 1, 0),
+  plate: () => armourModel(13, 14, 2, 16 + 11),
+  // an injector: white body, a green window, a red cap, a needle
+  stim: () =>
+    voxModel(10, 10, 26, ({ cyl, box }) => {
+      cyl(5, 5, 3.6, 4, 19, 12);
+      box(4, 5, 1, 1, 7, 16, 16 + 5);
+      cyl(5, 5, 4.2, 19, 22, 2);
+      cyl(5, 5, 4.2, 2, 4, 15);
+      box(4, 5, 4, 5, 0, 1, 13);
+      box(2, 7, 4, 5, 23, 24, 15);
+    }),
+  // a noise-maker: a flat puck with a yellow light and a short aerial
+  decoy: () =>
+    voxModel(18, 18, 14, ({ cyl, box }) => {
+      cyl(9, 9, 8.5, 0, 4, 15);
+      cyl(9, 9, 7, 5, 6, 14);
+      cyl(9, 9, 3, 7, 7, 16 + 4);
+      for (let i = 0; i < 6; i++) box(1 + i * 3, 1 + i * 3, 0, 0, 1, 3, 13); // grip ridges on one side
+      box(13, 13, 13, 13, 6, 13, 13);
+    }),
+  // power cells: three batteries with cyan bands
+  cells: () =>
+    voxModel(22, 8, 16, ({ box }) => {
+      for (const x of [1, 8, 15]) {
+        box(x, x + 5, 1, 6, 0, 12, 15);
+        box(x, x + 5, 0, 7, 4, 5, 16 + 11);
+        box(x + 2, x + 3, 3, 4, 13, 14, 13);
+      }
+    }),
+};
+
+// ---- the categories and their items
+const MOD_NAMES = {
+  damage: "Damage",
+  fireCd: "Time between shots",
+  mag: "Magazine",
+  reload: "Reload time",
+  spread: "Spread",
+  gunNoise: "Gun noise",
+  pellets: "Pellets",
+  ammo: "Spare cells",
+  walk: "Walk speed",
+  run: "Run speed",
+  zoom: "Zoom",
+  recoil: "Recoil",
+  pierce: "Goes through",
+  arc: "Arcs to the next guard",
+  leech: "Heals you",
+  burst: "Burst",
+  semi: "One shot per pull",
+};
+// a list of stat modifiers in words: "Damage +35% · Magazine +6"
+const modsText = mods =>
+  Object.entries(mods || {})
+    .map(([k, m]) => {
+      const v = m.mul != null && m.mul !== 1 ? (m.mul > 1 ? "+" : "−") + Math.round(Math.abs(m.mul - 1) * 100) + "%" : "";
+      const a = m.add ? (m.add > 0 ? "+" : "−") + Math.abs(+m.add.toFixed(2)) : "";
+      return (MOD_NAMES[k] || k) + " " + (a || v);
+    })
+    .join(" · ");
+// the two gun types you carry: your build's, and its sidearm
+const carriedGunTypes = () => {
+  const t = BUILDS[BUILD].gun || "pistol";
+  return [t, sidearmOf(t)];
+};
+// carry a variant of one of your gun types; it comes with a full magazine if it's the one in your hands
+function equipVariant(t, i) {
+  WPICK[t] = i;
+  wearWeapon();
+  if (gunKind() === t) {
+    S.mag = MAGN();
+    S.supp = WVARS[t][i].supp ? 1 : 0;
+  }
+  snd("draw");
+}
+const ITEM_CATS = [
+  {
+    id: "weapons",
+    n: "Weapons",
+    items: () =>
+      carriedGunTypes().flatMap((t, slot) =>
+        WVARS[t].map((v, i) => ({
+          id: t + ":" + i,
+          n: v.n,
+          q: WTYPES[t].n + (slot ? " · sidearm" : ""),
+          d: v.d,
+          mods: { ...WTYPES[t].mods, ...v.mods },
+          model: () => gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i)),
+          worn: (WPICK[t] || 0) === i,
+          owned: true,
+          act: (WPICK[t] || 0) === i ? null : ["Carry it", () => equipVariant(t, i)],
+        })),
+      ),
+  },
+  {
+    id: "armour",
+    n: "Armour",
+    items: () =>
+      ["wrap", "vest", "plate"].map(k => {
+        const a = ARMORS[k];
+        return {
+          id: k,
+          n: a.n,
+          q: a.ap + " armour",
+          d:
+            `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
+            (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ` Mother Quay's stall sells it for ${a.cr} cr.`),
+          mods: a.mods,
+          model: ITEM_MODELS[k],
+          worn: S.armor === k,
+          owned: S.armor === k,
+          act: null,
+        };
+      }),
+  },
+  {
+    id: "aid",
+    n: "Aid",
+    items: () => [
+      {
+        id: "stim",
+        n: "Stim",
+        q: "×" + S.stims,
+        d: `Heals ${STIM.heal} over ${STIM.time} s. F, or d-pad down, uses one in play.`,
+        model: ITEM_MODELS.stim,
+        worn: S.stims > 0,
+        owned: S.stims > 0,
+        act: S.stims > 0 && S.hp < S.maxHp ? ["Use one", useStim] : null,
+      },
+    ],
+  },
+  {
+    id: "gadgets",
+    n: "Gadgets",
+    items: () => [
+      {
+        id: "decoy",
+        n: "Noise-maker",
+        q: "×" + S.decoys,
+        d: "Throw one (G, or LB) and guards go to look at the sound. The console resets them.",
+        model: ITEM_MODELS.decoy,
+        worn: S.decoys > 0,
+        owned: S.decoys > 0,
+        act: null,
+      },
+    ],
+  },
+  {
+    id: "ammo",
+    n: "Ammo",
+    items: () => [
+      {
+        id: "cells",
+        n: "Power cells",
+        q: S.mag + " + " + S.res,
+        d: "What every gun on the deck fires. Guards drop them, and the stall sells them by the dozen.",
+        model: ITEM_MODELS.cells,
+        worn: true,
+        owned: S.res > 0,
+        act: null,
+      },
+    ],
+  },
+];
+const itemCat = id => ITEM_CATS.find(c => c.id === id) || ITEM_CATS[0];
+// what you wear now, slot by slot: [slot name, category, item id] (no id: empty)
+function wornSlots() {
+  const [t, s] = carriedGunTypes();
+  return [
+    ["Head", "armour", null],
+    ["Body", "armour", S.armor !== "none" ? S.armor : null],
+    ["Arms", "armour", null],
+    ["Legs", "armour", null],
+    ["Main gun", "weapons", t + ":" + (WPICK[t] || 0)],
+    ["Sidearm", "weapons", s + ":" + (WPICK[s] || 0)],
+    ["Gadget", "gadgets", "decoy"],
+    ["Aid", "aid", "stim"],
+  ];
+}
+
+// ---- drawing a model turning: surface voxels only, each with a sideways normal for light, kept per model
+const VOXPTS = new WeakMap();
+function voxPoints(m) {
+  let p = VOXPTS.get(m);
+  if (p) return p;
+  const { X, Y, Z, g } = m,
+    at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? 255 : g[(z * Y + y) * X + x]);
+  let x0 = X,
+    x1 = 0,
+    y0 = Y,
+    y1 = 0,
+    z0 = Z,
+    z1 = 0;
+  const list = [];
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const v = at(x, y, z);
+        if (v === 255) continue;
+        if (at(x + 1, y, z) !== 255 && at(x - 1, y, z) !== 255 && at(x, y + 1, z) !== 255 && at(x, y - 1, z) !== 255)
+          if (at(x, y, z + 1) !== 255 && at(x, y, z - 1) !== 255) continue; // inside: never seen
+        // a smooth normal: the direction of the empty space round it (a 5-voxel window), so curves light evenly
+        let ex = 0,
+          ey = 0,
+          ez = 0;
+        for (let dz = -2; dz <= 2; dz++)
+          for (let dy = -2; dy <= 2; dy++)
+            for (let dx = -2; dx <= 2; dx++)
+              if (at(x + dx, y + dy, z + dz) === 255) {
+                ex += dx;
+                ey += dy;
+                ez += dz;
+              }
+        const nl = Math.hypot(ex, ey, ez) || 1,
+          up = ez / nl;
+        ex /= nl;
+        ey /= nl;
+        list.push([x, y, z, v, ex, ey, up]);
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+        z0 = Math.min(z0, z);
+        z1 = Math.max(z1, z);
+      }
+  const cx = (x0 + x1) / 2,
+    cy = (y0 + y1) / 2,
+    cz = (z0 + z1) / 2;
+  let r = 1;
+  for (const q of list) {
+    q[0] -= cx;
+    q[1] -= cy;
+    q[2] -= cz;
+    r = Math.max(r, Math.hypot(q[0], q[1]));
+  }
+  p = { list, r, h: z1 - z0 + 1 };
+  VOXPTS.set(m, p);
+  return p;
+}
+const RGB = PAL.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
+// draw a model turned by angle a, seen a little from above, filling the canvas; light from the upper left front
+function drawVoxTurn(cv, m, a) {
+  const c = cv.getContext("2d"),
+    { list, r, h } = voxPoints(m),
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    tilt = 0.38,
+    k = Math.min((cv.width * 0.86) / (2 * r), (cv.height * 0.8) / (h + 2 * r * tilt)),
+    W2 = cv.width / 2,
+    H2 = cv.height / 2,
+    pts = list.map(([x, y, z, v, ex, ey, up]) => {
+      const rx = x * ca - y * sa,
+        ry = x * sa + y * ca,
+        nx = ex * ca - ey * sa,
+        ny = ex * sa + ey * ca,
+        light = 0.58 + 0.42 * Math.max(0, up) + 0.4 * Math.max(0, -0.5 * nx + 0.7 * ny) - 0.12 * Math.max(0, -up),
+        lit = v >= 16 ? 1.45 : light,
+        [cr, cg, cb] = RGB[v & 15];
+      return [
+        ry,
+        z,
+        W2 + rx * k,
+        H2 - z * k + ry * k * tilt,
+        `rgb(${Math.min(255, cr * lit) | 0},${Math.min(255, cg * lit) | 0},${Math.min(255, cb * lit) | 0})`,
+      ];
+    });
+  pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]); // far first, then low to high
+  c.clearRect(0, 0, cv.width, cv.height);
+  const s = Math.ceil(k) + 1;
+  for (const p of pts) {
+    c.fillStyle = p[4];
+    c.fillRect(Math.floor(p[2] - k / 2), Math.floor(p[3] - k / 2), s, s);
+  }
+}
+// the large preview keeps turning while it's on screen
+let PREV = null;
+function previewLoop() {
+  if (!PREV || !PREV.cv.isConnected) return void (PREV = null);
+  drawVoxTurn(PREV.cv, PREV.m, performance.now() / 2400 + 0.6);
+  requestAnimationFrame(previewLoop);
+}
+// start turning an item's model in a canvas (models are built once per item and kept)
+const MODEL_CACHE = {};
+function itemModel(it) {
+  return (MODEL_CACHE[it.id] ??= it.model());
+}
+function showPreview(cv, it) {
+  if (!cv || !it) return;
+  const on = !!PREV;
+  PREV = { cv, m: itemModel(it) };
+  if (!on) requestAnimationFrame(previewLoop);
+}
+
+// ---- the Equipment screen (drawn by the menu, 18b)
+function equipDraw() {
+  const cat = itemCat(EQ_CAT),
+    items = cat.items(),
+    it = items.find(x => x.id === pickedOf(items.map(x => x.id))),
+    worn = wornSlots();
+  return (
+    `<div class="eqWrap"><div class="eqLeft"><nav class="eqCats">` +
+    ITEM_CATS.map(c => sBtn("c:" + c.id, c.n, "eqCat" + (c === cat ? " on" : ""))).join("") +
+    `</nav><div class="eqList">` +
+    items
+      .map(x =>
+        sBtn(
+          "i:" + x.id,
+          `<span>${x.n}</span><small>${x.q}</small>${x.worn && x.owned ? "<em>worn</em>" : !x.owned ? "<em>—</em>" : ""}`,
+          "sItem" + (x === it ? " on" : "") + (x.owned ? "" : " empty"),
+        ),
+      )
+      .join("") +
+    `</div></div><div class="eqRight"><canvas id="eqPrev" width="760" height="420"></canvas>` +
+    `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
+    (it.mods && Object.keys(it.mods).length ? `<p class="eqMods">${modsText(it.mods)}</p>` : "") +
+    (it.act ? sBtn("act", it.act[0], "btn alt") : "") +
+    `</div></div></div><div class="eqWorn">` +
+    worn
+      .map(
+        ([n, c, id]) =>
+          `<button class="eqSlot${id ? "" : " empty"}" data-k="w:${c}:${id || ""}">${id ? `<canvas width="140" height="80" data-c="${c}" data-id="${id}"></canvas>` : "<i></i>"}<small>${n}</small></button>`,
+      )
+      .join("") +
+    `</div>`
+  );
+}
+// after drawing: the big model turns, the worn strip gets its small still renders
+function equipAfter() {
+  const items = itemCat(EQ_CAT).items();
+  showPreview(
+    $("eqPrev"),
+    items.find(x => x.id === pickedOf(items.map(x => x.id))),
+  );
+  for (const cv of document.querySelectorAll(".eqSlot canvas")) {
+    const it = itemCat(cv.dataset.c)
+      .items()
+      .find(x => x.id === cv.dataset.id);
+    if (it) drawVoxTurn(cv, itemModel(it), 0.6);
+  }
+}
+// a click or A on a category or on something you wear; true when it was one of those
+function equipClick(k) {
+  if (k.startsWith("c:")) EQ_CAT = k.slice(2);
+  else if (k.startsWith("w:")) {
+    const [, c, id] = k.split(":");
+    EQ_CAT = c;
+    if (id) SUIT_SEL[SUIT_TAB] = k.slice(k.indexOf(":", 2) + 1);
+  } else return false;
+  return true;
+}
+// the focus moving onto a category opens it
+function equipFocus(k) {
+  if (!k.startsWith("c:") || EQ_CAT === k.slice(2)) return false;
+  EQ_CAT = k.slice(2);
+  return true;
+}
+// the button under the picked item: equip it or use it
+function equipAct() {
+  const items = itemCat(EQ_CAT).items(),
+    it = items.find(x => x.id === pickedOf(items.map(x => x.id)));
+  if (it && it.act) it.act[1]();
+}

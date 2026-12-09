@@ -1687,8 +1687,22 @@ const SHOTS = process.argv.includes("--shots");
     for (let i = 0; i < SUIT_TABS.length; i++) {
       SUIT_TAB = i;
       renderSuit();
-      r.tabs.push($("menu").querySelectorAll(".sDet").length > 0);
+      r.tabs.push($("menu").querySelectorAll(".sDet, .eqWrap").length > 0);
     }
+    // the Equipment screen: every category lists items with models, and carrying another variant changes your gun
+    SUIT_TAB = 1;
+    r.cats = ITEM_CATS.every(c => {
+      EQ_CAT = c.id;
+      renderSuit();
+      return c.items().length > 0 && c.items().every(it => itemModel(it).g) && !!$("eqPrev");
+    });
+    const [gt] = carriedGunTypes();
+    equipVariant(gt, 3);
+    r.equip = WPICK[gt] === 3;
+    equipVariant(gt, 0);
+    EQ_CAT = "weapons";
+    SUIT_TAB = 4;
+    renderSuit();
     const s0 = stat("spread", 1);
     learnSkill("steady");
     r.skill = stat("spread", 1) < s0;
@@ -1706,6 +1720,8 @@ const SHOTS = process.argv.includes("--shots");
   check(
     "suit menu: opens on the wheel, freezes play, five tabs draw, skills change stats, Esc goes back then closes",
     sm.open &&
+      sm.cats &&
+      sm.equip &&
       smHub &&
       smx === sm.x &&
       sm.tabs.every(Boolean) &&

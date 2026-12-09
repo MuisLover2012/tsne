@@ -135,54 +135,7 @@ function resetSkills() {
   applySkills();
 }
 
-// ---- equipment: the slots you wear and carry. item() gives what is in a slot now, or null when it is empty
-// (head, arms and legs are placeholders until gear exists: PLAN step 1)
-const mainGunType = () => BUILDS[BUILD].gun || "pistol";
-// the gun in a weapon slot (0: your build's gun, 1: its sidearm), and whether it's the one in your hands
-function slotGun(n) {
-  const t = n ? sidearmOf(mainGunType()) : mainGunType(),
-    v = WVARS[t][WPICK[t] || 0];
-  return {
-    n: v.n,
-    q: WTYPES[t].n,
-    d: v.d + (SLOT === n ? " In your hands." : ""),
-    act: SLOT === n ? null : ["Swap to it", () => swapWeapon(n)],
-  };
-}
-const EQ_SLOTS = [
-  { id: "head", n: "Head", item: () => null },
-  {
-    id: "body",
-    n: "Body",
-    item: () =>
-      S.armor === "none"
-        ? null
-        : {
-            n: armorNow().n,
-            q: Math.ceil(S.ap) + " / " + armorNow().ap,
-            d: `Takes ${Math.round(armorNow().soak * 100)}% of each hit while it holds, and charges back ${armorNow().rech} points a second once you are out of harm for ${armorNow().wait} s.`,
-          },
-  },
-  { id: "arms", n: "Arms", item: () => null },
-  { id: "legs", n: "Legs", item: () => null },
-  { id: "main", n: "Main gun", item: () => slotGun(0) },
-  { id: "side", n: "Sidearm", item: () => slotGun(1) },
-  {
-    id: "gadget",
-    n: "Gadget",
-    item: () => ({ n: "Noise-maker", q: "x" + S.decoys, d: "Throw one (G, or LB) and guards go to look at the sound." }),
-  },
-  {
-    id: "stims",
-    n: "Stims",
-    item: () => ({
-      n: "Stim",
-      q: "x" + S.stims,
-      d: `Heals ${STIM.heal} over ${STIM.time} s (F, or d-pad down).`,
-      act: S.stims > 0 && S.hp < S.maxHp ? ["Use one", useStim] : null,
-    }),
-  },
-];
+// ---- equipment: the items, their models and the Equipment screen live in 18c-items
 
 // ---- the map: the level drawn from its own grid (MAP), so any level gets one. Areas are named by rectangles; the
 // ones you haven't been to yet stay dark.
@@ -319,32 +272,7 @@ const SUIT_TABS = [
       );
     },
   },
-  {
-    n: "Equipment",
-    draw() {
-      const id = pickedOf(EQ_SLOTS.map(s => s.id)),
-        slot = EQ_SLOTS.find(s => s.id === id),
-        it = slot.item();
-      return twoCols(
-        EQ_SLOTS.map(s => {
-          const x = s.item();
-          return sBtn(
-            "i:" + s.id,
-            `<small>${s.n}</small><span>${x ? x.n : "empty"}</span>${x && x.q ? `<em>${x.q}</em>` : ""}`,
-            "sItem" + (s.id === id ? " on" : "") + (x ? "" : " empty"),
-          );
-        }).join(""),
-        `<h3>${slot.n}</h3>` +
-          (it
-            ? `<p><b>${it.n}</b>${it.q ? " · " + it.q : ""}</p><p>${it.d}</p>` + (it.act ? sBtn("act", it.act[0], "btn alt") : "")
-            : `<p class="sNote">Nothing here yet. Gear for this slot comes with items (PLAN step 1).</p>`),
-      );
-    },
-    act() {
-      const it = EQ_SLOTS.find(s => s.id === pickedOf(EQ_SLOTS.map(s => s.id))).item();
-      if (it && it.act) it.act[1]();
-    },
-  },
+  { n: "Equipment", draw: equipDraw, after: equipAfter, click: equipClick, focus: equipFocus, act: equipAct },
   {
     n: "Skills",
     draw() {
@@ -590,6 +518,7 @@ $("menu").onclick = e => {
   if (k === "hub") SUIT_TAB = -1;
   else if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
   else if (k.startsWith("i:")) SUIT_SEL[SUIT_TAB] = k.slice(2);
+  else if (T && T.click && T.click(k));
   else if (T[k]) T[k]();
   document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
   b.classList.add("padfocus");
@@ -597,7 +526,9 @@ $("menu").onclick = e => {
 };
 // moving the focus onto an entry picks it, so its details follow the pad or the arrow keys; on the wheel, pushing a direction opens the screen that way
 $("menu").onfocusmove = b => {
+  const T = SUIT_TABS[SUIT_TAB];
   if (SUIT_TAB < 0 && b.dataset.k.startsWith("tab:")) showTab(+b.dataset.k.slice(4));
+  else if (T && T.focus && T.focus(b.dataset.k)) renderSuit();
   else if (b.dataset.k.startsWith("i:")) {
     SUIT_SEL[SUIT_TAB] = b.dataset.k.slice(2);
     renderSuit();

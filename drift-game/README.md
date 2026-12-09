@@ -75,8 +75,11 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
     armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
-  - **Equipment**: slots for head, body, arms, legs, main gun, sidearm, gadget and stims. Body (your armour), both guns,
-    noise-makers and stims are real; head, arms and legs stay empty until items exist (PLAN step 1).
+  - **Equipment** (`js/18c-items.js`): categories (Weapons, Armour, Aid, Gadgets, Ammo, in `ITEM_CATS`) over a
+    scrollable list; the picked item turns slowly as a large voxel render (`drawVoxTurn`), with what it does, its stat
+    changes and a button to carry or use it. Guns use their real models; armour, stims, noise-makers and cells have small
+    models in `ITEM_MODELS`. A strip along the bottom shows everything you wear, each with a small render; picking one
+    jumps to it. Moving onto a category opens it. You own every variant of your two gun types for now (no inventory yet).
   - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
     fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
@@ -430,6 +433,7 @@ you, more so if they were close.
 | 16-pause | the pause menu |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 19-main | keyboard and mouse, the main loop, start |
 
