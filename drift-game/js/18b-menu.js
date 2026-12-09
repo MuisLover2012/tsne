@@ -12,6 +12,7 @@
 let MENUO = false,
   SUIT_TAB = -1; // -1: the wheel in the middle
 const SUIT_SEL = {}; // the picked entry on each tab
+let LOG_GROUP = "active"; // the log shows active or done quests
 const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
@@ -294,19 +295,18 @@ const SUIT_TABS = [
     click: equipClick,
     focus: equipFocus,
     side: equipSide,
-    sideName: "category",
+    sideName: "slot",
+    groups: () => EQ_GROUPS,
+    group: () => eqGroup().id,
+    setGroup: equipGroup,
   },
   {
     n: "Skills",
-    sideName: "tree",
-    // left or right: the same row in the tree before or after this one
-    side(d) {
-      const id = pickedOf(Object.keys(SKILL_BY)),
-        t = SKILLS.findIndex(T => T.k.some(x => x.id === id)),
-        row = SKILLS[t].k.findIndex(x => x.id === id),
-        n = SKILLS[(t + d + SKILLS.length) % SKILLS.length].k;
-      SUIT_SEL[SUIT_TAB] = n[Math.min(row, n.length - 1)].id;
-      for (const x of $("menu").querySelectorAll(".padfocus")) x.classList.remove("padfocus");
+    // the three trees along the top; a tree opens on its first skill
+    groups: () => SKILLS.map(T => ({ id: T.tree, n: T.tree })),
+    group: () => SKILL_BY[pickedOf(Object.keys(SKILL_BY))].tree,
+    setGroup(id) {
+      SUIT_SEL[SUIT_TAB] = SKILLS.find(T => T.tree === id).k[0].id;
     },
     draw() {
       const id = pickedOf(Object.keys(SKILL_BY)),
@@ -316,21 +316,23 @@ const SUIT_TABS = [
         `<p class="sTop">${skillPtsFree()} of ${SKILL_PTS} points free <span class="sNote">(where points come from is decided later)</span></p>` +
         twoCols(
           `<div class="sTrees">` +
-            SKILLS.map(
-              T =>
-                `<div class="sTree"><h4>${T.tree}</h4>` +
-                T.k
-                  .map(x => {
-                    const own = SKILLS_HAD.includes(x.id);
-                    return sBtn(
-                      "i:" + x.id,
-                      `<span>${x.n}</span><em>${own ? "have" : x.c + " pt"}</em>`,
-                      "sItem" + (x.id === id ? " on" : "") + (own ? " own" : skillBlock(x) ? " empty" : ""),
-                    );
-                  })
-                  .join("") +
-                `</div>`,
-            ).join("") +
+            SKILLS.filter(T => T.tree === k.tree)
+              .map(
+                T =>
+                  `<div class="sTree">` +
+                  T.k
+                    .map(x => {
+                      const own = SKILLS_HAD.includes(x.id);
+                      return sBtn(
+                        "i:" + x.id,
+                        `<span>${x.n}</span><em>${own ? "have" : x.c + " pt"}</em>`,
+                        "sItem" + (x.id === id ? " on" : "") + (own ? " own" : skillBlock(x) ? " empty" : ""),
+                      );
+                    })
+                    .join("") +
+                  `</div>`,
+              )
+              .join("") +
             `</div>`,
           `<h3>${k.n}</h3><p><small>${k.tree} · ${k.c} point${k.c > 1 ? "s" : ""}</small></p><p>${k.d}</p>` +
             (why ? `<p class="sNote">${why}</p>` : sBtn("act", "Learn it", "btn alt")) +
@@ -365,12 +367,21 @@ const SUIT_TABS = [
   },
   {
     n: "Log",
+    // active and done quests along the top
+    groups: () => [
+      { id: "active", n: "Active" },
+      { id: "done", n: "Done" },
+    ],
+    group: () => LOG_GROUP,
+    setGroup(id) {
+      LOG_GROUP = id;
+    },
     draw() {
-      const ids = QUEST_LOG.map(q => q.id),
-        q = QUEST_LOG.find(x => x.id === pickedOf(ids)),
-        order = [...QUEST_LOG].sort((a, b) => questDone(a) - questDone(b));
+      const list = QUEST_LOG.filter(x => questDone(x) === (LOG_GROUP === "done")),
+        q = list.find(x => x.id === pickedOf(list.map(x => x.id)));
+      if (!q) return `<p class="sNote">${LOG_GROUP === "done" ? "Nothing finished yet." : "Nothing to do right now."}</p>`;
       return twoCols(
-        order
+        list
           .map(x =>
             sBtn(
               "i:" + x.id,
@@ -446,8 +457,12 @@ function renderSuit() {
   }
   el.innerHTML =
     `<div class="panel suit"><nav class="sTabs">` +
-    sBtn("hub", "‹ Back", "sTab sBack") +
-    SUIT_TABS.map((t, i) => sBtn("tab:" + i, t.n, "sTab" + (i === SUIT_TAB ? " on" : ""))).join("") +
+    sBtn("hub", "‹ " + T.n, "sTab sBack") +
+    (T.groups
+      ? T.groups()
+          .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
+          .join("")
+      : "") +
     `</nav><div class="sBody">${T.draw()}</div>` +
     `<p class="sHint"></p></div>`;
   if (T.after) T.after();
@@ -461,16 +476,16 @@ function renderSuit() {
 function suitHint(T) {
   const el = $("menu"),
     h = el.querySelector(".sHint");
-  if (!padOn()) return (h.textContent = "Q / E tab · arrows move · Enter pick · Esc back · or use the mouse");
+  if (!padOn()) return (h.textContent = "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
   const acts = suitActs(),
     keys = ["A", "X", "Y"];
   acts.forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<i class="pg">${keys[i]}</i>`));
-  const side = T.sideName ? [["◀ ▶", T.sideName]] : [];
+  const side = T.side && el.querySelector(".eqCats") ? [["◀ ▶", T.sideName]] : [];
   h.innerHTML = padGlyphs([
     ...(el.querySelector(".sBody .sItem") ? [["▲ ▼", "choose"]] : []),
     ...side,
     ...acts.map((b, i) => [keys[i], b.textContent.slice(1)]),
-    ["LB RB", "screen"],
+    ...(T.groups ? [["LB RB", T.groups()[0].n === "Active" ? "active / done" : "group"]] : []),
     ["B", "back"],
   ]);
 }
@@ -500,9 +515,15 @@ function suitBack() {
   renderSuit();
   snd("blip");
 }
-// the next or previous tab
-function suitTab(d) {
-  showTab(SUIT_TAB + d);
+// the next or previous group along the top of a screen (Equipment: outfits, armour...; Skills: the trees)
+function suitGroup(d) {
+  const T = SUIT_TABS[SUIT_TAB];
+  if (!T.groups) return;
+  const gs = T.groups(),
+    i = gs.findIndex(g => g.id === T.group());
+  T.setGroup(gs[(i + d + gs.length) % gs.length].id);
+  for (const x of $("menu").querySelectorAll(".padfocus")) x.classList.remove("padfocus");
+  renderSuit();
   snd("blip");
 }
 // show a tab, with the focus on its picked entry
@@ -526,7 +547,7 @@ function suitKey(e) {
     }[c];
   if (c === "Escape" || c === "Backspace") suitBack();
   else if (SUIT_KEYS[c] != null && !e.repeat) openSuit(SUIT_KEYS[c]);
-  else if (c === "KeyQ" || c === "KeyE") suitTab(c === "KeyE" ? 1 : -1);
+  else if (c === "KeyQ" || c === "KeyE") suitGroup(c === "KeyE" ? 1 : -1);
   else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
   } else if (dir) SUIT_TAB < 0 ? menuMove($("menu"), ...dir) : suitNav(...dir);
@@ -582,7 +603,7 @@ function suitPad(dx, dy, ly, dt) {
     if (sc) sc.scrollTop += ly * 700 * dt;
   }
   const acts = suitActs();
-  if (pressed(4) || pressed(5)) suitTab(pressed(5) ? 1 : -1);
+  if (pressed(4) || pressed(5)) suitGroup(pressed(5) ? 1 : -1);
   else if (pressed(0) && acts[0]) acts[0].click();
   else if (pressed(2) && acts[1]) acts[1].click();
   else if (pressed(3) && acts[2]) acts[2].click();
@@ -597,10 +618,8 @@ function suitActs() {
 function suitNav(dx, dy) {
   if (!dx && !dy) return;
   const T = SUIT_TABS[SUIT_TAB];
-  if (dx && T.side) {
-    T.side(dx);
-    return (renderSuit(), snd("blip"));
-  }
+  if (dx && !T.side) return suitGroup(dx);
+  if (dx) return T.side(dx) && (renderSuit(), snd("blip"));
   if (menuMove($("menu"), dx, dy, ".sBody .sItem")) snd("blip");
 }
 // clicks: a tab, an entry in the list (picks it), or a button in the details
@@ -611,6 +630,7 @@ $("menu").onclick = e => {
     T = SUIT_TABS[SUIT_TAB];
   if (k === "hub") SUIT_TAB = -1;
   else if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
+  else if (k.startsWith("g:")) T.setGroup(k.slice(2));
   else if (k.startsWith("i:")) SUIT_SEL[SUIT_TAB] = k.slice(2);
   else if (T && T.click && T.click(k));
   else if (T[k]) T[k]();

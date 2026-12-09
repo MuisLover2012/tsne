@@ -505,15 +505,32 @@ function showPreview(cv, it) {
 }
 
 // ---- the Equipment screen (drawn by the menu, 18b)
+// the groups along its top, each with the categories inside it (picked with left and right, shown as short names)
+const EQ_GROUPS = [
+  { id: "outfit", n: "Outfits", cats: ["outfit"] },
+  { id: "armour", n: "Armour", cats: ["head", "armour", "arms", "legs"] },
+  { id: "weapons", n: "Weapons", cats: ["weapons"] },
+  { id: "suit", n: "Space suits", cats: ["suit"] },
+  { id: "kit", n: "Supplies", cats: ["aid", "gadgets", "ammo"] },
+];
+const EQ_SHORT = { head: "Helmet", armour: "Chest", arms: "Arms", legs: "Legs", aid: "Aid", gadgets: "Gadgets", ammo: "Ammo" };
+// the group the open category sits in
+const eqGroup = () => EQ_GROUPS.find(g => g.cats.includes(EQ_CAT)) || EQ_GROUPS[0];
 function equipDraw() {
   const cat = itemCat(EQ_CAT),
     items = cat.items(),
     it = items.find(x => x.id === pickedOf(items.map(x => x.id))),
     worn = wornSlots();
   return (
-    `<div class="eqWrap"><div class="eqLeft"><nav class="eqCats">` +
-    ITEM_CATS.map(c => sBtn("c:" + c.id, c.n, "eqCat" + (c === cat ? " on" : ""))).join("") +
-    `</nav><div class="eqList">` +
+    `<div class="eqWrap"><div class="eqLeft">` +
+    (eqGroup().cats.length > 1
+      ? `<nav class="eqCats">` +
+        eqGroup()
+          .cats.map(c => sBtn("c:" + c, EQ_SHORT[c], "eqCat" + (c === cat.id ? " on" : "")))
+          .join("") +
+        `</nav>`
+      : "") +
+    `<div class="eqList">` +
     items
       .map(x =>
         sBtn(
@@ -576,11 +593,18 @@ function equipFocus(k) {
   EQ_CAT = k.slice(2);
   return true;
 }
-// left or right with a pad or the arrows: the category before or after this one
+// left or right with a pad or the arrows: the category before or after this one in the group (false: only one)
 function equipSide(d) {
-  const i = ITEM_CATS.findIndex(c => c.id === EQ_CAT);
-  EQ_CAT = ITEM_CATS[(i + d + ITEM_CATS.length) % ITEM_CATS.length].id;
+  const cats = eqGroup().cats,
+    i = cats.indexOf(EQ_CAT);
+  if (cats.length < 2) return false;
+  EQ_CAT = cats[(i + d + cats.length) % cats.length];
   for (const x of $("menu").querySelectorAll(".padfocus")) x.classList.remove("padfocus");
+  return true;
+}
+// open a group along the top: its first category
+function equipGroup(id) {
+  EQ_CAT = EQ_GROUPS.find(g => g.id === id).cats[0];
 }
 // a button under the picked item: equip it, buy it, use it
 function equipAct(n) {

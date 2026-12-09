@@ -1768,6 +1768,13 @@ const SHOTS = process.argv.includes("--shots");
       renderSuit();
       return c.items().length > 0 && c.items().every(it => itemModel(it).g) && !!$("eqPrev");
     });
+    // the top of a screen holds that screen's groups (Armour: helmet, chest, arms, legs), never the other screens
+    equipGroup("armour");
+    const g1 = EQ_CAT;
+    equipSide(1);
+    renderSuit();
+    r.groups = g1 === "head" && EQ_CAT === "armour" && !$("menu").querySelector('.sTabs [data-k^="tab:"]');
+    EQ_CAT = "outfit";
     // gear: a suit goes on, takes a share of a hit after the armour, doesn't charge back, and sealant mends it
     const keepGear = JSON.stringify(GEAR_ST);
     wearGear("hullrunner");
@@ -1810,8 +1817,9 @@ const SHOTS = process.argv.includes("--shots");
   });
   await pg.waitForTimeout(150);
   const smx = await ev(() => P.x);
-  await pg.keyboard.press("KeyE"); // next tab
-  const smTab = await ev(() => SUIT_TAB);
+  await pg.keyboard.press("KeyE"); // the next group on this screen (the log: active, then done); screens change only on the wheel
+  const smTab = await ev(() => SUIT_TAB + ":" + LOG_GROUP);
+  await ev(() => (LOG_GROUP = "active"));
   await pg.keyboard.press("Escape"); // back to the wheel
   const smHub = await ev(() => MENUO && SUIT_TAB === -1);
   await pg.keyboard.press("Escape"); // out
@@ -1820,6 +1828,7 @@ const SHOTS = process.argv.includes("--shots");
     sm.open &&
       sm.cats &&
       sm.outfit &&
+      sm.groups &&
       sm.gear &&
       sm.equip &&
       smHub &&
@@ -1828,7 +1837,7 @@ const SHOTS = process.argv.includes("--shots");
       sm.tabs.length === 5 &&
       sm.skill &&
       sm.back &&
-      smTab === 0 &&
+      smTab === "4:done" &&
       !(await ev(() => MENUO)),
     { ...sm, smTab },
   );
