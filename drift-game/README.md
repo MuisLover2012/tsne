@@ -57,15 +57,15 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
 - Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
-- Controller (Xbox layout, `pollPad` in 09-ui): LS move (push all the way forward to sprint; click: third person) · RS look (click: crouch) · RT fire, or punch
+- Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
-  d-pad up next variant · d-pad down stim · d-pad left/right lean · View suit menu · Menu pause.
+  d-pad up next variant · d-pad down stim · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
 - **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
   play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
-  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick (`hubPad`): a dot in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes, d-pad down takes a stim; nothing opens until you press A. It opens on a wheel
+  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), left/right change category (Equipment) or tree (Skills), A/X/Y press the buttons under the entry (their key is drawn on them), LB/RB change screen, B goes back to the wheel, the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
   credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change tab, 1 to 5 jump to one, Enter / A picks, Esc / B goes back to the wheel, and from the

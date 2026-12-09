@@ -677,14 +677,12 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .hRing { position: absolute; left: 50%; top: 50%; width: 340px; height: 340px; transform: translate(-50%, -50%); overflow: visible; }
 .hRing .r1 { stroke: #ece8e14d; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .hRing .r2 { stroke: #ece8e11a; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.hRing .me { fill: var(--sOn); stroke: none; }
 .hArm { position: absolute; display: grid; justify-items: center; gap: 4px; background: none; border: 0; color: var(--sInk); cursor: pointer; padding: 10px 16px; transition: opacity 0.2s; }
 .hArm i { font: normal 400 10px var(--sMono); letter-spacing: 0.14em; color: var(--sDim); }
 .hArm span { font: 300 38px/1.05 var(--sHead); letter-spacing: -0.02em; color: #ece8e1b3; transition: color 0.2s; }
 .hArm small { font: 400 12px var(--sBody); color: var(--sDim); }
 .hArm:hover span { color: #fff; }
 .hArm.padfocus span { color: var(--sOn); }
-.hRing .stk { fill: var(--sOn); stroke: none; }
 .hArm.padfocus i, .hArm:hover i { color: var(--sOn); }
 .hArm.padfocus { outline: none !important; }
 .hArm.up { left: 50%; top: 0; transform: translateX(-50%); }
@@ -837,3 +835,17 @@ h2 { font-size: 28px; }
 .eqStats b { display: block; height: 100%; background: var(--sInk); }
 .eqRight { align-content: start; }
 #eqPrev { max-height: 38vh; object-fit: contain; }
+/* pad keys drawn as small keycaps: on action buttons and in the hint line */
+.pg { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 8px; border: 1px solid #ece8e166; border-radius: 9px;
+  font: normal 500 10px/14px var(--sMono, monospace); letter-spacing: 0; text-align: center; color: var(--sInk, #ece8e1); text-transform: none; }
+.pgw { display: inline-flex; align-items: center; margin-right: 22px; white-space: nowrap; }
+.sHint .pgw { opacity: 0.95; }
+/* the wheel's centre disc: dark, it follows the stick and lights the screen it points at */
+.hRing .stk { fill: #0b0b0c; stroke: #ece8e14d; stroke-width: 1; vector-effect: non-scaling-stroke; transition: cx 0.08s, cy 0.08s; }
+.hRing .stk.lit { stroke: var(--sOn); fill: #141012; }
+/* the entry the pad or arrows are on: a clear band, not just a dot */
+.suit .sItem.padfocus { background: #ece8e10f; box-shadow: inset 2px 0 0 var(--sOn); }
+/* the hint line stays at the bottom of the screen while the page scrolls */
+#menu .suit > .sHint { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 26px 0 16px; text-align: center; opacity: 1;
+  background: linear-gradient(#0b0b0c00, #0b0b0cf2 45%); z-index: 2; }
+#menu .panel.suit { padding-bottom: 72px; }

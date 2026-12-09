@@ -576,6 +576,12 @@ function equipFocus(k) {
   EQ_CAT = k.slice(2);
   return true;
 }
+// left or right with a pad or the arrows: the category before or after this one
+function equipSide(d) {
+  const i = ITEM_CATS.findIndex(c => c.id === EQ_CAT);
+  EQ_CAT = ITEM_CATS[(i + d + ITEM_CATS.length) % ITEM_CATS.length].id;
+  for (const x of $("menu").querySelectorAll(".padfocus")) x.classList.remove("padfocus");
+}
 // a button under the picked item: equip it, buy it, use it
 function equipAct(n) {
   const items = itemCat(EQ_CAT).items(),

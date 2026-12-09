@@ -959,10 +959,27 @@ const SHOTS = process.argv.includes("--shots");
     ];
     const tp0 = TPV;
     pollPad(0.016);
-    btn[10] = true;
+    btn[14] = true; // d-pad left, tapped: third person
+    pollPad(0.016);
+    btn[14] = false;
     pollPad(0.016);
     const third = TPV !== tp0;
+    ax[1] = -0.5; // walking, then a left stick click: sprint, until the stick is let go
+    pollPad(0.016);
+    btn[10] = true;
+    pollPad(0.016);
     btn[10] = false;
+    pollPad(0.016);
+    const sprint = !!keys.ShiftLeft;
+    ax[1] = -1; // the stick pushed all the way no longer sprints by itself
+    pollPad(0.016);
+    ax[1] = 0;
+    pollPad(0.016);
+    const stop = !keys.ShiftLeft;
+    ax[1] = -1;
+    pollPad(0.016);
+    const noAuto = !keys.ShiftLeft;
+    ax[1] = 0;
     pollPad(0.016);
     btn[8] = true;
     pollPad(0.016);
@@ -978,15 +995,26 @@ const SHOTS = process.argv.includes("--shots");
     const opened = SUIT_TAB === 2;
     btn[0] = false;
     ax[1] = 0;
+    pollPad(0.016);
+    const s0 = pickedOf(Object.keys(SKILL_BY)); // on a screen: d-pad down picks the next entry, B goes back to the wheel
+    btn[13] = true;
+    pollPad(0.016);
+    btn[13] = false;
+    pollPad(0.016);
+    const list = pickedOf(Object.keys(SKILL_BY)) !== s0 && !!$("menu").querySelector(".sHint .pg");
+    btn[1] = true;
+    pollPad(0.016);
+    btn[1] = false;
+    const back = MENUO && SUIT_TAB === -1;
     closeSuit();
     navigator.getGamepads = real;
     if (TPV !== tp0) toggleView();
     PAD.b = PAD.pb = [];
-    return { third, suit, rest, up, opened };
+    return { third, sprint, stop, noAuto, suit, rest, up, opened, list, back };
   });
   check(
-    "pad: left stick click is third person, View opens the suit menu; the wheel follows the stick and A opens",
-    pv.third && pv.suit && pv.rest && pv.up && pv.opened,
+    "pad: d-pad left is third person, left stick click sprints, View opens the suit menu; the wheel follows the stick, A opens, d-pad walks the list, B back",
+    Object.values(pv).every(Boolean),
     pv,
   );
   // ---- bodies, callouts, going down ----
@@ -1706,7 +1734,12 @@ const SHOTS = process.argv.includes("--shots");
     sim(6);
     const still = GEAR_ST.ap.hullrunner;
     sealSuit();
-    r.gear = myLook().helmet === GEAR.hullrunner.look.helmet && sh.dmg < 30 && torn < 50 && still === torn && GEAR_ST.ap.hullrunner > torn;
+    r.gear =
+      myLook().helmet === GEAR.hullrunner.look.helmet &&
+      sh.dmg < 30 &&
+      torn < 50 &&
+      still === torn &&
+      GEAR_ST.ap.hullrunner > torn;
     Object.assign(GEAR_ST, JSON.parse(keepGear));
     applyGear();
     const [gt] = carriedGunTypes();

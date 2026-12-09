@@ -21,17 +21,16 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
-// the ring in the middle of the wheel (SVG): two fine circles, a mark at each point, and a dot where you face
+// the ring in the middle of the wheel (SVG): two fine circles, a mark at each point, and the dark disc in the centre
+// that the stick moves (hubAim)
 function hubRing() {
   const c = 170,
-    a = P ? P.a : -PI / 2,
     m = (x, y) => `M${c + x} ${c + y}`;
   return (
     `<svg class="hRing" viewBox="0 0 340 340" fill="none">` +
     `<circle cx="${c}" cy="${c}" r="150" class="r1"/><circle cx="${c}" cy="${c}" r="104" class="r2"/>` +
     `<path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>` +
-    `<circle cx="${(c + 150 * Math.cos(a)).toFixed(1)}" cy="${(c + 150 * Math.sin(a)).toFixed(1)}" r="3.5" class="me"/>` +
-    `<circle cx="${c}" cy="${c}" r="44" class="r2"/><circle cx="${c}" cy="${c}" r="6" class="stk"/>` +
+    `<circle cx="${c}" cy="${c}" r="44" class="stk"/>` +
     `</svg>`
   );
 }
@@ -46,7 +45,15 @@ function hubHtml() {
     ).join("") +
     `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
-    `<p class="sHint">${padOn() ? "left stick points at a screen · A opens it · B closes · d-pad down takes a stim" : "arrows pick a screen · Enter opens the log · Esc closes"}</p></div>`
+    `<p class="sHint">${
+      padOn()
+        ? padGlyphs([
+            ["LS", "point at a screen"],
+            ["A", "open"],
+            ["B", "close"],
+          ])
+        : "arrows pick a screen · Enter opens the log · Esc closes"
+    }</p></div>`
   );
 }
 
@@ -280,9 +287,27 @@ const SUIT_TABS = [
       });
     },
   },
-  { n: "Equipment", draw: equipDraw, after: equipAfter, click: equipClick, focus: equipFocus },
+  {
+    n: "Equipment",
+    draw: equipDraw,
+    after: equipAfter,
+    click: equipClick,
+    focus: equipFocus,
+    side: equipSide,
+    sideName: "category",
+  },
   {
     n: "Skills",
+    sideName: "tree",
+    // left or right: the same row in the tree before or after this one
+    side(d) {
+      const id = pickedOf(Object.keys(SKILL_BY)),
+        t = SKILLS.findIndex(T => T.k.some(x => x.id === id)),
+        row = SKILLS[t].k.findIndex(x => x.id === id),
+        n = SKILLS[(t + d + SKILLS.length) % SKILLS.length].k;
+      SUIT_SEL[SUIT_TAB] = n[Math.min(row, n.length - 1)].id;
+      for (const x of $("menu").querySelectorAll(".padfocus")) x.classList.remove("padfocus");
+    },
     draw() {
       const id = pickedOf(Object.keys(SKILL_BY)),
         k = SKILL_BY[id],
@@ -424,11 +449,30 @@ function renderSuit() {
     sBtn("hub", "‹ Back", "sTab sBack") +
     SUIT_TABS.map((t, i) => sBtn("tab:" + i, t.n, "sTab" + (i === SUIT_TAB ? " on" : ""))).join("") +
     `</nav><div class="sBody">${T.draw()}</div>` +
-    `<p class="sHint">${padOn() ? "LB / RB tab · d-pad move · A pick · B back · right stick scrolls" : "Q / E tab · arrows move · Enter pick · Esc back · or use the mouse"}</p></div>`;
+    `<p class="sHint"></p></div>`;
   if (T.after) T.after();
   const back =
     (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) || el.querySelector(".sItem.on") || el.querySelector("button");
   if (back) back.classList.add("padfocus");
+  suitHint(T);
+}
+// the line along the bottom of a screen: with a pad, each button's key and what it does now; the action buttons
+// get their key drawn on them
+function suitHint(T) {
+  const el = $("menu"),
+    h = el.querySelector(".sHint");
+  if (!padOn()) return (h.textContent = "Q / E tab · arrows move · Enter pick · Esc back · or use the mouse");
+  const acts = suitActs(),
+    keys = ["A", "X", "Y"];
+  acts.forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<i class="pg">${keys[i]}</i>`));
+  const side = T.sideName ? [["◀ ▶", T.sideName]] : [];
+  h.innerHTML = padGlyphs([
+    ...(el.querySelector(".sBody .sItem") ? [["▲ ▼", "choose"]] : []),
+    ...side,
+    ...acts.map((b, i) => [keys[i], b.textContent.slice(1)]),
+    ["LB RB", "screen"],
+    ["B", "back"],
+  ]);
 }
 // open the menu on a tab, or on the wheel (-1); the same key on the screen you're on closes it
 function openSuit(tab = -1) {
@@ -485,37 +529,79 @@ function suitKey(e) {
   else if (c === "KeyQ" || c === "KeyE") suitTab(c === "KeyE" ? 1 : -1);
   else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
-  } else if (dir) menuMove($("menu"), ...dir);
+  } else if (dir) SUIT_TAB < 0 ? menuMove($("menu"), ...dir) : suitNav(...dir);
   else if (c === "Enter" || c === "Space") {
     const f = $("menu").querySelector(".padfocus");
     if (f) f.click();
   } else return c === "Tab";
   return true;
 }
-// the wheel with a pad: the dot in the middle follows the left stick, the screen it points at lights up (the log
-// when the stick rests), A opens it, B closes the menu, d-pad down takes a stim. Nothing opens until you press A
+// the wheel with a pad: the disc in the middle follows the left stick (or the d-pad), the screen it points at lights
+// up (the log when the stick rests), A opens it, B closes the menu. Nothing opens until you press A
 function hubPad(x, y) {
+  const d = PAD.b;
+  if (d[12] || d[13] || d[14] || d[15]) [x, y] = [d[15] ? 1 : d[14] ? -1 : 0, d[13] ? 1 : d[12] ? -1 : 0];
+  const r = Math.hypot(x, y),
+    at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
+  hubAim(at, x, y);
+  const arm = $("menu").querySelector(".hArm." + at);
+  if (pressed(0) && arm) arm.click();
+  else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
+}
+// light up the screen at one point of the wheel and move the disc towards it (x, y: the stick, or that point)
+function hubAim(at, x, y) {
   const el = $("menu"),
-    r = Math.hypot(x, y),
-    at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up",
-    dot = el.querySelector(".stk"),
-    k = Math.min(1, r);
-  if (dot) {
-    dot.setAttribute("cx", (170 + (x / (r || 1)) * k * 40).toFixed(1));
-    dot.setAttribute("cy", (170 + (y / (r || 1)) * k * 40).toFixed(1));
+    arm = el.querySelector(".hArm." + at),
+    disc = el.querySelector(".stk");
+  if (x == null) [x, y] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], mid: [0, 0] }[at];
+  const r = Math.hypot(x, y),
+    k = Math.min(1, r) * 58;
+  if (disc) {
+    disc.setAttribute("cx", (170 + (x / (r || 1)) * k).toFixed(1));
+    disc.setAttribute("cy", (170 + (y / (r || 1)) * k).toFixed(1));
+    disc.classList.toggle("lit", at !== "mid");
   }
-  const arm = el.querySelector(".hArm." + at);
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
     arm.classList.add("padfocus");
     if (at !== "mid") snd("blip");
   }
-  if (pressed(0) && arm) arm.click();
-  else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
-  else if (pressed(13)) {
-    useStim();
-    renderSuit();
+}
+// button names drawn as small keys with what they do, for the hint line
+function padGlyphs(list) {
+  return list.map(([b, t]) => `<span class="pgw"><i class="pg">${b}</i>${t}</span>`).join("");
+}
+// a screen with a pad, the same layout on every screen: up and down walk the list (the entry you're on is the picked
+// one), left and right change category (Equipment) or column (Skills), A, X and Y press the buttons under the
+// picked entry (their keys are drawn on them), LB and RB change screen, B goes back to the wheel, the right stick scrolls
+function suitPad(dx, dy, ly, dt) {
+  const el = $("menu");
+  suitNav(dx, dy);
+  if (Math.abs(ly) > 0.2) {
+    const sc = [...el.querySelectorAll(".eqInfo, .sBody, .panel")].find(x => x.scrollHeight > x.clientHeight + 2);
+    if (sc) sc.scrollTop += ly * 700 * dt;
   }
+  const acts = suitActs();
+  if (pressed(4) || pressed(5)) suitTab(pressed(5) ? 1 : -1);
+  else if (pressed(0) && acts[0]) acts[0].click();
+  else if (pressed(2) && acts[1]) acts[1].click();
+  else if (pressed(3) && acts[2]) acts[2].click();
+  else if (pressed(1)) suitBack();
+  else if (pressed(8) || pressed(9)) closeSuit();
+}
+// the buttons under the picked entry on a screen, in order: A, X and Y press them
+function suitActs() {
+  return [...$("menu").querySelectorAll(".sBody .btn")].filter(b => b.offsetParent).slice(0, 3);
+}
+// one step round a screen's list (arrows or pad): up and down along it, left and right to the next category or column
+function suitNav(dx, dy) {
+  if (!dx && !dy) return;
+  const T = SUIT_TABS[SUIT_TAB];
+  if (dx && T.side) {
+    T.side(dx);
+    return (renderSuit(), snd("blip"));
+  }
+  if (menuMove($("menu"), dx, dy, ".sBody .sItem")) snd("blip");
 }
 // clicks: a tab, an entry in the list (picks it), or a button in the details
 $("menu").onclick = e => {
@@ -541,6 +627,11 @@ $("menu").onfocusmove = b => {
     SUIT_SEL[SUIT_TAB] = b.dataset.k.slice(2);
     renderSuit();
   }
+};
+// the mouse over a point of the wheel moves the disc there
+$("menu").onmouseover = e => {
+  const a = SUIT_TAB < 0 && e.target.closest(".hArm");
+  if (a) hubAim(["up", "down", "left", "right", "mid"].find(c => a.classList.contains(c)));
 };
 $("bSuit").onclick = () => {
   togglePause(false);
