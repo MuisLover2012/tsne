@@ -89,6 +89,12 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   It never charges back: only **suit sealant** mends it (35 a can). Sealant is scarce: you start with one, the stall has
   two in all, and a dropped guard carries one 6% of the time. Integrity and sealant are saved and survive a deck reset.
   A suit at zero is breached and `suitbreach` is emitted.
+  24 outfits from around the station (lower decks, market, Guard, fleet, upper decks, outer ships), as short rows in
+  `outfits({...})`. Every piece has an armour rating, durability and weight (`GEAR_STATS`): ratings add up and stop
+  rating / (rating + 150) of what gets past body armour; each hit wears 1 durability off every worn piece (not the
+  suit), and a worn piece protects less. The stall mends clothes for credits. The Equipment screen shows a stats panel
+  with bars for every item: guns (damage, fire rate, damage a second, magazine, reload, accuracy, noise, weight,
+  compared across all guns), body armour, gear and suits.
   - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
     fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.

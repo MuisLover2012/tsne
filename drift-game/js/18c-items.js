@@ -129,6 +129,7 @@ const MOD_NAMES = {
   melee: "Punch damage",
   armorWait: "Wait before armour charges",
   dodgeCd: "Dodge cooldown",
+  stimHeal: "Stim healing",
 };
 // a list of stat modifiers in words: "Damage +35% · Magazine +6"
 const modsText = mods =>
@@ -176,11 +177,10 @@ const gearItems = slot => () =>
         q:
           slot === "suit"
             ? (own ? Math.ceil(suitAp(id)) + " / " : "") + g.ap + " integrity" + (own ? "" : " · " + g.cr + " cr")
-            : own
-              ? SLOT_NAMES[slot]
-              : g.cr + " cr",
+            : (g.g || SLOT_NAMES[slot]) + (own ? "" : " · " + g.cr + " cr"),
         d: g.d + (own ? "" : atStall() ? " Mother Quay has it." : " Sold at Mother Quay's stall."),
         mods: g.mods,
+        stats: gearStats(id),
         mkey: "body:" + JSON.stringify(set),
         model: () => personModel(set),
         worn,
@@ -188,6 +188,71 @@ const gearItems = slot => () =>
         acts: acts.filter(Boolean),
       };
     });
+// ---- numbers for the stats panel. A stat row: [label, text, bar (0 to 1) or null]
+const GUN_WT = { pistol: 1.1, cannon: 1.9, smg: 2.4, rifle: 3.6, sniper: 6.2, scatter: 3.8, heavy: 9.5, smart: 3.1 };
+const ARMOR_WT = { wrap: 3, vest: 6, plate: 14 };
+// a gun's own numbers, from its type and variant (before your build and skills)
+function gunNumbers(t, i) {
+  const ms = [WTYPES[t].mods, WVARS[t][i].mods],
+    st = (k, b) => {
+      let a = 0,
+        m = 1;
+      for (const x of ms) if (x[k]) ((a += x[k].add || 0), (m *= x[k].mul ?? 1));
+      return (b + a) * m;
+    },
+    dmg = SHOT.body * st("damage", 1),
+    rpm = 60 / st("fireCd", 0.26);
+  return {
+    dmg,
+    rpm,
+    dps: (dmg * rpm) / 60,
+    mag: Math.round(st("mag", 12)),
+    rel: st("reload", 1.25),
+    acc: 1 / st("spread", 1),
+    noise: st("gunNoise", 1),
+    pel: Math.round(st("pellets", 1)),
+  };
+}
+// the best of each number across every gun, so bars compare guns with each other
+let GUN_MAX = null;
+function gunMax() {
+  if (GUN_MAX) return GUN_MAX;
+  GUN_MAX = {};
+  for (const t in WVARS)
+    WVARS[t].forEach((v, i) => {
+      const n = gunNumbers(t, i);
+      for (const k in n) GUN_MAX[k] = Math.max(GUN_MAX[k] || 0, n[k]);
+    });
+  return GUN_MAX;
+}
+function gunStats(t, i) {
+  const n = gunNumbers(t, i),
+    M = gunMax();
+  return [
+    ["Damage", Math.round(n.dmg) + (n.pel > 1 ? " (" + n.pel + " pellets)" : ""), n.dmg / M.dmg],
+    ["Fire rate", Math.round(n.rpm) + " a min", n.rpm / M.rpm],
+    ["Damage a second", Math.round(n.dps), n.dps / M.dps],
+    ["Magazine", n.mag, n.mag / M.mag],
+    ["Reload", n.rel.toFixed(2) + " s", Math.min(1, 0.45 / n.rel)],
+    ["Accuracy", "spread " + Math.round(100 / n.acc) + "%", n.acc / M.acc],
+    ["Noise", Math.round(n.noise * 100) + "%", n.noise / M.noise],
+    ["Weight", GUN_WT[t] + " kg", null],
+  ];
+}
+// a piece of gear's numbers: rating, durability, weight, value
+function gearStats(id) {
+  const g = GEAR[id],
+    d = gearDur(id),
+    suit = g.slot === "suit";
+  return [
+    ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 35],
+    [suit ? "Integrity" : "Durability", Math.ceil(d) + " / " + g.dur, d / g.dur],
+    suit && ["Takes of each hit", Math.round(SUIT.share * 100) + "%", SUIT.share],
+    suit && ["Repairs with", "Suit sealant only", null],
+    ["Weight", g.wt + " kg", null],
+    ["Value", g.cr + " cr", null],
+  ].filter(Boolean);
+}
 const ITEM_CATS = [
   { id: "outfit", n: "Outfits", items: gearItems("outfit") },
   { id: "head", n: "Head", items: gearItems("head") },
@@ -204,6 +269,7 @@ const ITEM_CATS = [
           q: WTYPES[t].n + (slot ? " · sidearm" : ""),
           d: v.d,
           mods: { ...WTYPES[t].mods, ...v.mods },
+          stats: gunStats(t, i),
           model: () => gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i)),
           worn: (WPICK[t] || 0) === i,
           owned: true,
@@ -225,6 +291,14 @@ const ITEM_CATS = [
             `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
             (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ` Mother Quay's stall sells it for ${a.cr} cr.`),
           mods: a.mods,
+          stats: [
+            ["Armour", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.ap, a.ap / 120],
+            ["Takes of each hit", Math.round(a.soak * 100) + "%", a.soak],
+            ["Charges back", a.rech + " a second", a.rech / 15],
+            ["Starts charging after", a.wait + " s", null],
+            ["Weight", ARMOR_WT[k] + " kg", null],
+            ["Value", a.cr + " cr", null],
+          ],
           model: ITEM_MODELS[k],
           worn: S.armor === k,
           owned: S.armor === k,
@@ -442,6 +516,14 @@ function equipDraw() {
       .join("") +
     `</div></div><div class="eqRight"><canvas id="eqPrev" width="760" height="420"></canvas>` +
     `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
+    (it.stats
+      ? `<table class="eqStats">${it.stats
+          .map(
+            ([l, v, b]) =>
+              `<tr><td>${l}</td><td>${b != null ? `<i><b style="width:${Math.round(Math.max(0.02, Math.min(1, b)) * 100)}%"></b></i>` : ""}</td><td>${v}</td></tr>`,
+          )
+          .join("")}</table>`
+      : "") +
     (it.mods && Object.keys(it.mods).length ? `<p class="eqMods">${modsText(it.mods)}</p>` : "") +
     (it.acts || []).map((a, i) => sBtn("act:" + i, a[0], "btn" + (i ? "" : " alt"))).join("") +
     `</div></div></div><div class="eqWorn">` +

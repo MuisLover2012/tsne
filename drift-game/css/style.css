@@ -827,3 +827,13 @@ h2 { font-size: 28px; }
 .suit .eqSlot.padfocus { outline: none !important; box-shadow: inset 0 -1px 0 var(--sOn); }
 .eqList .sItem::before { top: 22px; }
 .sPortrait { background: radial-gradient(ellipse at 50% 60%, #26252366, transparent 65%) !important; padding: 0 !important; }
+/* the stats panel under an item */
+.eqStats { width: 100%; max-width: 560px; border-collapse: collapse; margin-top: 14px; }
+.eqStats td { padding: 5px 0; border-bottom: 1px solid var(--sLine); font-size: 14px; }
+.eqStats td:first-child { color: var(--sDim); width: 42%; }
+.eqStats td:nth-child(2) { width: 34%; padding-right: 16px; }
+.eqStats td:last-child { text-align: right; font: 400 12px var(--sMono); color: var(--sInk); white-space: nowrap; }
+.eqStats i { display: block; height: 2px; background: var(--sLine); }
+.eqStats b { display: block; height: 100%; background: var(--sInk); }
+.eqRight { align-content: start; }
+#eqPrev { max-height: 38vh; object-fit: contain; }
