@@ -22,9 +22,10 @@ const STRUGGLE = {
 };
 const GRAB = { on: false, e: null, ph: "", t: 0, grip: 0, held: false, poses: {} };
 
-// how far in front of you a held person is: their back against your chest, your forearm across their throat (a
-// trooper is about 0.12 deep, and the hands of the "choke" pose reach 0.13 forward)
-const gripReach = e => (e.heavy ? 0.19 : 0.14); // a heavy is broader and thicker through the chest
+// how far in front of you a held person is: their back against your chest, your forearm across their throat. Measured
+// on the models: your chest comes 4 out, their back 6 behind their middle and their neck 2, so 10.5 voxels (0.0148
+// each) puts their spine on your chest and their throat inside the "choke" arm
+const GRIP_REACH = 0.155;
 // how a held pair moves (also the killcam's takedown, 18q): the two of you sway as one body, so nothing slides
 // through anything. Pulled back onto you (pull) and thrashing side to side (thrash); a light one goes further and
 // thrashes faster, a heavy barely gives. Sets their lean and turn, and returns the same for you to copy
@@ -71,7 +72,7 @@ function bodyPoints(b) {
   return w;
 }
 const CONTACT = { cell: 0.016, step: 0.008, most: 0.35 }; // grid cell, push step, and the furthest a push goes
-// push b away from a (along dx, dy) until no voxel of b sits in a cell of a; returns how far it moved
+// slide b along dx, dy (either way, the least it takes) until no voxel of b sits in a cell of a; returns how far
 function pushApart(a, b, dx, dy) {
   const q = CONTACT.cell,
     A = bodyPoints(a),
@@ -79,21 +80,23 @@ function pushApart(a, b, dx, dy) {
     cells = new Set(),
     key = (x, y, z) => (Math.round(x / q) + 2048) * 16777216 + (Math.round(y / q) + 2048) * 4096 + Math.round(z / q) + 64;
   for (let i = 0; i < A.length; i += 3) cells.add(key(A[i], A[i + 1], A[i + 2]));
-  for (let s = 0; s <= CONTACT.most; s += CONTACT.step) {
+  // the nearest clear spot either way (an arm round their neck is in front of them, your chest behind)
+  for (let n = 0; n <= (2 * CONTACT.most) / CONTACT.step; n++) {
+    const s = (n & 1 ? -1 : 1) * Math.ceil(n / 2) * CONTACT.step;
     let hit = false;
     for (let i = 0; i < B.length && !hit; i += 3) hit = cells.has(key(B[i] + dx * s, B[i + 1] + dy * s, B[i + 2]));
     if (!hit) return s;
   }
-  return CONTACT.most;
+  return 0;
 }
-// keep a held guard out of your body: they're moved off you along the line between you, never into a wall
+// keep a held guard out of your body: they're slid along the line between you, never into a wall
 function keepApart(e, me) {
   if (!me) return 0;
   const dx = e.x - me.x,
     dy = e.y - me.y,
     l = Math.hypot(dx, dy) || 1,
     s = pushApart(me, enemyBody(e), dx / l, dy / l);
-  if (s > 0 && !solid(e.x + (dx / l) * s, e.y + (dy / l) * s)) {
+  if (s && !solid(e.x + (dx / l) * s, e.y + (dy / l) * s)) {
     e.x += (dx / l) * s;
     e.y += (dy / l) * s;
   }
@@ -162,8 +165,8 @@ function struggleHold(dt) {
   }
   // pulled back against you, thrashing harder as they get loose
   g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
-  e.x = g.ax + Math.cos(g.a) * gripReach(e);
-  e.y = g.ay + Math.sin(g.a) * gripReach(e);
+  e.x = g.ax + Math.cos(g.a) * GRIP_REACH;
+  e.y = g.ay + Math.sin(g.a) * GRIP_REACH;
   keepApart(e, struggleBody());
   P.x = g.ax;
   P.y = g.ay;

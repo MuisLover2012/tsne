@@ -144,7 +144,7 @@ function strikeSpot(u) {
     dy = KC.gy - P.y,
     d = Math.hypot(dx, dy) || 1,
     k = Math.min(1, u / 0.08),
-    go = Math.max(0, d - gripReach(KC.e) - 0.15) * k * (2 - k); // the guard is pulled the rest of the way
+    go = Math.max(0, d - GRIP_REACH - 0.15) * k * (2 - k); // the guard is pulled the rest of the way
   return [P.x + (dx / d) * go, P.y + (dy / d) * go];
 }
 // your body in a killcam, unless the camera is at your eyes
@@ -173,8 +173,8 @@ function strikeHold(u) {
   e.dieT = 0; // still up
   e.kvx = e.kvy = 0;
   const k = Math.min(1, u / 0.08); // they stand still until your arm closes round them, then they're pulled onto you
-  e.x = KC.gx + (x + Math.cos(a) * gripReach(e) - KC.gx) * k;
-  e.y = KC.gy + (y + Math.sin(a) * gripReach(e) - KC.gy) * k;
+  e.x = KC.gx + (x + Math.cos(a) * GRIP_REACH - KC.gx) * k;
+  e.y = KC.gy + (y + Math.sin(a) * GRIP_REACH - KC.gy) * k;
   KC.sway = gripReact(e, a, KC.t, u < 0.08 ? 0.2 : 0.12, u < 0.08 ? 0.05 : 0.2);
 }
 // the blow lands: the guard is thrown back off their feet, a heavy hit, and the camera takes the punch
