@@ -1948,6 +1948,20 @@ const SHOTS = process.argv.includes("--shots");
       cs.playedOut,
     cs,
   );
+  // space cutscenes (18p): the flyby reads clean, the ship moves along its path, and the frame draws in space
+  const fb = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("flyby").length;
+    playScene("flyby");
+    const a = actorAt(CUT.sc, "runner", 2),
+      b = actorAt(CUT.sc, "runner", 8);
+    CUT.t = 7;
+    renderWalk();
+    const r = { warns, moved: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), space: !!CUT.sc.space };
+    cutEnd();
+    return r;
+  });
+  check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

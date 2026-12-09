@@ -116,13 +116,13 @@ function cutRoom(C) {
   return { in: cv, out: g };
 }
 // where a sound at (x, y) sits for the camera at time t: { pan, v } (further off is quieter; behind a wall, more so)
-function cutPlace(sc, t, x, y) {
+function cutPlace(sc, t, x, y, z) {
   const c = camAt(sc, t),
-    d = Math.hypot(x - c.x, y - c.y),
+    d = Math.hypot(x - c.x, y - c.y, z === undefined ? 0 : z - c.h),
     a = angDiff(c.a, Math.atan2(y - c.y, x - c.x));
   return {
     pan: clamp(Math.sin(a) * 0.8, -0.8, 0.8),
-    v: clamp(1.8 / (d + 0.8), 0.12, 1) * (wallBetween(c.x, c.y, x, y) ? 0.45 : 1),
+    v: clamp(1.8 / (d + 0.8), 0.12, 1) * (!sc.space && wallBetween(c.x, c.y, x, y) ? 0.45 : 1),
   };
 }
 
@@ -154,6 +154,7 @@ function cutSound(sc, C, base, from = 0) {
     const a = sc.actors[id],
       armour = !!(a.look.helmet !== undefined || a.look.plates || a.look.gun);
     for (const c of a.cues) {
+      if (c.pts && a.ship) continue; // ships have their engines (cutEngine), not feet
       if (c.pts) {
         const v = c.len / (c.t1 - c.t0),
           n = Math.floor(c.len * CUT_STEP),
@@ -178,6 +179,7 @@ function cutSound(sc, C, base, from = 0) {
       }
     }
   }
+  for (const id of sc.order) if (sc.actors[id].ship) cutEngine(sc, C, id, master, room, base, from);
   // voices
   for (const q of sc.says) cutVoice(sc, C, q, master, room, base, from);
   // doors that open during the scene
@@ -267,7 +269,8 @@ function cutVoice(sc, C, q, master, room, base, from) {
 // the deck itself: a low hum, air in the vents, lamp buzz, knocks far off in the hull; "ambience market" adds the
 // murmur of a crowd and the odd clink of trade; "ambience none" is silence
 function cutAmbience(sc, C, master, room, base, from, end) {
-  const kind = sc.ambience || "deck";
+  const kind = sc.ambience || (sc.space ? "space" : "deck");
+  if (kind === "space") return cutSpaceAmbience(C, master, base + from, end);
   if (kind === "none") return;
   const s0 = base + from,
     bed = C.createGain();

@@ -54,3 +54,22 @@ ambience market
 +1.2  fade out 1.6
 >     end
 `);
+
+// a ship going by: a courier's runner sweeps past the station's hull while a hauler crawls along far off
+addScene(`
+scene flyby "A ship going by"
+place space
+cast hauler = ship hauler at 40 125 -60 face E
+cast runner = ship runner at 95 10 14 face W
+mark eye 23 40 40
+
+0     fade in 2
+0     bars on 0
+0     hauler fly to 130 105 -70 over 20
+0     cam at eye look runner
+0     runner fly to 32 50 4, -25 92 -14, -70 130 -40 speed 11
+5.6   cam follow runner over 1.4
+9.6   cam at eye look runner zoom 1.6 over 1.5
+13.5  fade out 1.8
+>     end
+`);

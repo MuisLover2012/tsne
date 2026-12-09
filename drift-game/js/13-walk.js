@@ -697,6 +697,7 @@ function floorReflect(x, rdx, rdy, CE) {
 }
 // draw the room from your eye (or over your shoulder in third person): walls, floors, props, people, sparks, the gun
 function renderWalk() {
+  if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
   const cam = walkCamera(),
     CE = CUR.ceil || 1,
     FK = CUR.fog || 0.1,

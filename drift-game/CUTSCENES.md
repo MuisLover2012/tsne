@@ -75,6 +75,15 @@ hide guards
 
 When the scene ends, you and the market's people stay where the scene left them.
 
+### Space
+
+`place space` puts the scene out in the void, next to the station (as on a spacewalk). Places take a height too:
+`mark eye 23 40 40`. Ships are cast with `cast ID = ship KIND at X Y Z [face DIR]`, where KIND is `runner` (small, cyan
+engines), `hauler` (big, slow, amber) or `cutter` (red). A ship moves with
+`fly to X Y Z[, X Y Z ...] [over S | speed N] [ease]`: it banks and pitches along the path and leaves an engine trail.
+`cam follow SHIP` sits behind and above it (`up N`, `dist N`). The sound is a low hum, and each ship's engine gets
+louder, pans and drops in pitch as it passes. `hide station` leaves the station out. Demo: `flyby`.
+
 ## Times
 
 Every other line is a cue. It starts with a time, or with none:
