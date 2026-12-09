@@ -316,12 +316,12 @@ function chokeArm(look) {
   return (CHOKE_ARMS[key] = vmodel(g, VX, VY, VZ, VS, { raw: { X: VX, Y: VY, Z: VZ, g } }));
 }
 // the choke arm's pieces in the held person's frame ([across, forward, height] from their middle): side of the neck,
-// under the chin, the hand. Tight to the neck (their helmet runs 5 out at 43 high and up, the collar 2 out at 41):
+// under the chin to the front of the throat, the hand there. Tight to the neck (their helmet runs 5 out at 43 high and up, the collar 2 out at 41):
 // the forearm presses just into the chin and collar, like a real squeeze, instead of wrapping the whole helmet
 const CHOKE_SHAPE = [
   [[6.4, -1.5, 42.6], [5, 3.4, 42.3], 1.15, "suit"],
-  [[5, 3.4, 42.3], [-3.8, 3.4, 42.3], 1.15, "suit"],
-  [[-4.6, 2.2, 42.6], [-4.6, 2.2, 42.6], 1.25, "glove"],
+  [[5, 3.4, 42.3], [1.2, 3.5, 42.3], 1.15, "suit"],
+  [[-0.2, 3.6, 42.4], [-0.2, 3.6, 42.4], 1.3, "glove"],
 ];
 // the choke arm to draw this frame (drawBodies, 13-walk): with the held person, while you hold them
 function gripArm() {
