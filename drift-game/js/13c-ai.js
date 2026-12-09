@@ -5,7 +5,7 @@
 // → chase (run to where you were last seen) → hunt (search round there). Guards walk paths found on a fine grid,
 // keep apart from each other, turn at a set rate and get round each other and corners instead of sticking.
 const NAVR = 2; // nav cells per map cell
-const BOLT_DMG = 14; // a guard's bolt: about seven of them drop you with no armour
+const BOLT_DMG = 16; // a guard's bolt: about six of them drop you with no armour
 // speeds in cells per second, turn rates in radians per second
 const AI = {
   walk: 0.95,
@@ -15,7 +15,10 @@ const AI = {
   raise: 0.18, // seconds to bring the gun up and level before the first shot
   slide: { from: 1.9, to: 0.8, t: 0.55, drag: 2.6 }, // sprinting to cover: drop into a slide this far out (from-to), for t s
   backoff: 1.3, // falling back to cover while you can see it: a jog, still facing you and shooting
-  hold: [1.2, 2.4], // seconds a guard stands and fights at a spot before moving to the next
+  hold: [0.8, 1.8], // seconds a guard stands and fights at a spot before moving to the next
+  // getting out of your sights: after your aim has rested on it this long (s), when hit, or when you charge in
+  // closer than near*1.5, a guard side-steps dist at speed, then waits cd (a range) before it dodges again
+  dodge: { sighted: 0.45, dist: 1.3, speed: 2.1, t: 0.7, cd: [1.8, 3.2], hit: 0.5 },
   turn: 3.4,
   turnFight: 9,
   accel: 9,
@@ -339,6 +342,37 @@ function pickFightSpot(e, CH) {
   [e.tx, e.ty] = best || [e.x, e.y];
   e.path = null;
 }
+// a guard in a gunfight doesn't stand still in your sights: with your aim resting on it, when it's hit, or with you
+// charging in, it side-steps out of the line (AI.dodge), still facing you
+function evade(e, see, d, dt) {
+  if (!see || e.role === "push" || e.dodgeT > 0) return;
+  const off = Math.abs(angDiff(P.a, Math.atan2(e.y - P.y, e.x - P.x)));
+  e.sighted = off < 0.1 + 0.35 / Math.max(1, d) ? (e.sighted || 0) + dt : 0;
+  if ((e.dodgeCd || 0) > TIME) return;
+  const closing = d < AI.near * 1.5 && ((e.x - P.x) * P.vx + (e.y - P.y) * P.vy) / (d || 1) > 1.2,
+    hit = e.fl > 0.15 && Math.random() < AI.dodge.hit * dt * 8;
+  if (e.sighted > AI.dodge.sighted || closing || hit) dodge(e, closing);
+}
+// side-step out of your line of fire to whichever side is open (and back a little if you're rushing it)
+function dodge(e, back) {
+  const a = Math.atan2(e.y - P.y, e.x - P.x),
+    s = Math.random() < 0.5 ? 1 : -1,
+    r = AI.dodge.dist;
+  for (const k of [s, -s]) {
+    const x = e.x + Math.cos(a + (k * Math.PI) / 2) * r + (back ? Math.cos(a) * 0.7 : 0),
+      y = e.y + Math.sin(a + (k * Math.PI) / 2) * r + (back ? Math.sin(a) * 0.7 : 0);
+    if (!navFree(x, y) || !navLine(e.x, e.y, x, y)) continue;
+    [e.tx, e.ty] = [x, y];
+    e.path = null;
+    e.atSpot = false;
+    e.t2 = 0;
+    e.sighted = 0;
+    e.dodgeT = AI.dodge.t;
+    e.dodgeCd = TIME + AI.dodge.cd[0] + Math.random() * (AI.dodge.cd[1] - AI.dodge.cd[0]);
+    return true;
+  }
+  return false;
+}
 // a spot out of your sight: behind a wall or low cover (they crouch behind it), not too close to you or the others
 function pickCoverSpot(e) {
   let best = null,
@@ -465,6 +499,7 @@ function fightTick(e, d, see, dt, CH) {
   e.t2 -= dt;
   e.reload = (e.reload || 0) - dt;
   e.under = (e.under || 0) - dt;
+  e.dodgeT = (e.dodgeT || 0) - dt;
   // aim settles while it has you in view, and slips fast once you duck out: short peeks from cover draw near misses,
   // standing in the open draws settled fire
   e.aimT = see ? (e.aimT || 0) + dt : Math.max(0, (e.aimT || 0) - dt * 4);
@@ -514,7 +549,8 @@ function fightTick(e, d, see, dt, CH) {
         takeCover(e);
       } else {
         // walk to a spot, stand and fight there a moment (AI.hold), then pick the next; a spot it can't reach in
-        // a few seconds is given up
+        // a few seconds is given up. Out of the way first if you have it in your sights
+        evade(e, see, d, dt);
         const at = e.tx != null && Math.hypot(e.tx - e.x, e.ty - e.y) < 0.2;
         if (at && !e.atSpot) {
           e.atSpot = true;
@@ -567,7 +603,8 @@ function fightTick(e, d, see, dt, CH) {
     }
     // moving: fight and cover spots are walked to while facing you if they can see you
     if (e.st === "fight" || e.st === "cover") {
-      const sp = e.st === "cover" ? (see ? AI.backoff : AI.run) : see ? AI.strafe : AI.search * 1.4;
+      const sp =
+        e.st === "cover" ? (see ? AI.backoff : AI.run) : see ? (e.dodgeT > 0 ? AI.dodge.speed : AI.strafe) : AI.search * 1.4;
       if (e.tx == null) pickFightSpot(e, CH);
       if (e.st === "cover" && !see) slideStart(e);
       steer(e, e.tx, e.ty, sp, dt, !see); // in sight of you, it keeps facing you and fighting as it moves

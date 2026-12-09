@@ -504,7 +504,7 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "a heavy fights a takedown off into a struggle; armour takes its share and plate slows you",
-    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 2 && tdh.vest.ap === 18 && tdh.slow && tdh.bare === 78,
+    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 4 && tdh.vest.ap === 16 && tdh.slow && tdh.bare === 76,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -931,21 +931,28 @@ const SHOTS = process.argv.includes("--shots");
     spotted(g);
     let fast = 0,
       still = 0,
-      n = 0;
+      n = 0,
+      dodges = 0;
     sim(6, () => {
       for (const e of ENEMIES) {
         if (e.dead || e.st !== "fight" || !e.saw) continue;
         const v = Math.hypot(e.vx || 0, e.vy || 0);
         n++;
-        if (v > AI.strafe * 1.15) fast++;
+        if (e.dodgeT > 0 && !e.dodging) dodges++;
+        e.dodging = e.dodgeT > 0;
+        if (v > AI.strafe * 1.15 && !(e.dodgeT > -0.5)) fast++; // a dodge out of your sights is quick on purpose
         if (v < 0.1) still++;
       }
     });
     S.maxHp = 100;
     S.hp = 100;
-    return { n, fast, still };
+    return { n, fast, still, dodges };
   });
-  check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm);
+  check(
+    "guards side-step at a walk, stand to fight, and dodge out of your sights",
+    gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08 && gm.dodges > 0,
+    gm,
+  );
   // a sidearm to swap to, each gun keeping its magazine; the pad moves round a menu and presses buttons
   const sw = await ev(() => {
     wearBuild("rifleman");

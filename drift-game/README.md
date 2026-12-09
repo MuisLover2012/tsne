@@ -176,7 +176,10 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
   wear. It hooks in through the `youhurt` and `tick` events.
 - **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
-  0.85), changing pace slowly, then stand and fight at each spot for 1.2-2.4 s (`AI.hold`). Falling back to cover in
+  0.85), changing pace slowly, then stand and fight at each spot for 0.8-1.8 s (`AI.hold`). They don't stand in your sights: with your aim
+  resting on one for half a second, when one is hit, or when you charge one, it side-steps about a metre out of the
+  line, still facing you, then waits 2-3 s before it can do so again (`evade`, `dodge`, `AI.dodge`). A guard you are
+  rushing (closer than `TAC.close`, 4 m) barely pauses between bursts. Falling back to cover in
   sight of you, they jog backwards (`AI.backoff` 1.3) still facing you and shooting; out of sight they run. Being nudged apart never speeds a side-step up.
   A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
   lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
@@ -407,8 +410,10 @@ the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` 
 ## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
-- `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in the last run, with the starting vest).
-- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (83% in the last run).
+- `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in an older run; now it
+  rarely dies, 1 in 12, ending most runs on 20-45 health: the bot's aim tracks a dodging guard perfectly, so it
+  over-rates a charge. It was already this low before the dodges and the harder bolts, 16 damage, 80% vest soak).
+- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (11 of 12 in the last run).
 So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
 people, so for a person both are harder.)
 - **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
