@@ -2007,17 +2007,28 @@ const SHOTS = process.argv.includes("--shots");
       place(e.x - Math.cos(e.fa || 0) * 0.8, e.y - Math.sin(e.fa || 0) * 0.8, e.fa || 0);
       takedown(e);
       const started = GRAB.on && e.held && !e.dead;
+      sim(0.5);
+      const me = struggleBody(),
+        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // 0: touching, not through
       sim(6, i => {
         keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
       });
       keys.KeyQ = false;
-      return { started, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
+      return { started, clip, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
     };
     return { win: run(true), lose: run(false) };
   });
   check(
     "a heavy fights a takedown: mash to win it, or get thrown off",
-    st.win.started && st.win.dead && st.win.free && st.lose.started && !st.lose.dead && st.lose.aggro && st.lose.free,
+    st.win.started &&
+      st.win.clip === 0 &&
+      st.lose.clip === 0 &&
+      st.win.dead &&
+      st.win.free &&
+      st.lose.started &&
+      !st.lose.dead &&
+      st.lose.aggro &&
+      st.lose.free,
     st,
   );
 

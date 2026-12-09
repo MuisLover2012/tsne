@@ -357,6 +357,17 @@ are. Then they make a plan instead of just waiting for you:
 - The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
   where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
 
+## Struggles (`js/13l-struggle.js`, numbers in `STRUGGLE`)
+A takedown on someone too strong to drop at once (heavies) turns into a struggle. You lock an arm round their neck
+and the camera pulls out to the side. Mash the strike key (Q, B or middle mouse) to fill your grip while they fight
+it down; the more hurt they are, the weaker they fight, and a heavy thrashes slower and gives less than a trooper
+(`gripReact`). Fill it and you wrench them down into the killcam's strike. Run out of time or lose the grip and they
+throw you over their shoulder: you fly back, hit the deck (a little damage), lie dazed for a moment and get up with
+them already on you. Guards close by hear the scuffle, and the rest of the room keeps moving while you're locked in.
+The two of you sway as one body, and the bodies never pass through each other: each frame the guard is pushed off you
+along the line between you until no voxel of theirs sits inside yours (`keepApart`; the killcam's takedown uses it
+too). A strength stat (`grip`) will make the struggle easier later.
+
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
 When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the
 world runs at a fifth of its speed for about two seconds, black bars come in, a cold key light rides with the camera,
@@ -488,6 +499,7 @@ you, more so if they were close.
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
+| 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
 | 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |

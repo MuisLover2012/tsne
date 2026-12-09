@@ -66,6 +66,7 @@ function killCam(cam) {
     if (u < STRIKE_HIT) strikeHold(u);
     else strikeLands();
   }
+  if (KC.how === "takedown" && u < 0.75) keepApart(KC.e, strikeBody()); // pressed together, never through (13l)
   const ez = KILLCAM.ease,
     k = u < ez && !KC.cut ? u / ez : u > 1 - ez ? (1 - u) / ez : 1,
     tk = k * k * (3 - 2 * k),
@@ -146,10 +147,13 @@ function strikeSpot(u) {
     go = Math.max(0, d - gripReach(KC.e) - 0.15) * k * (2 - k); // the guard is pulled the rest of the way
   return [P.x + (dx / d) * go, P.y + (dy / d) * go];
 }
-// your body in a killcam, unless the camera is at your eyes; in a takedown: facing the guard, through the strike
+// your body in a killcam, unless the camera is at your eyes
 function killBody() {
-  const near = (x, y) => Math.hypot(CX - x, CY - y) < 0.7; // the camera is still in (or back in) your head
-  if (KC.how !== "takedown" || !PVOX) return near(P.x, P.y) ? null : playerBody();
+  const b = KC.how === "takedown" && PVOX ? strikeBody() : playerBody();
+  return b && Math.hypot(CX - b.x, CY - b.y) >= 0.7 ? b : null; // the camera is still in (or back in) your head
+}
+// your body in a takedown killcam: facing the guard, through the strike
+function strikeBody() {
   const u = KC.t / KILLCAM.len,
     s = strikeAt(u),
     f0 = Math.atan2(KC.gy - P.y, KC.gx - P.x),
@@ -157,7 +161,6 @@ function killBody() {
     fa = f0 + s.twist * KC.side + (held ? KC.sway.turn : 0),
     [x, y] = strikeSpot(u),
     hop = u < 0.08 ? Math.sin((u / 0.08) * Math.PI) * 0.07 : 0; // a little spring off the deck as you lunge
-  if (near(x, y)) return null;
   KC.poses[s.pose] = KC.poses[s.pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, s.pose);
   const lean = held ? KC.sway.lean : [Math.cos(f0) * s.lean, Math.sin(f0) * s.lean];
   return { x, y, fa, m: KC.poses[s.pose], oz: hop, lean };

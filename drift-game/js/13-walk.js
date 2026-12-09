@@ -105,6 +105,11 @@ function toggleGun() {
 }
 // ===== combat =====
 function drawEnemy(e) {
+  const b = enemyBody(e);
+  return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean);
+}
+// how a guard is drawn this frame: the model and where it stands, faces and leans (also the grip's contact check, 13l)
+function enemyBody(e) {
   const fa = e.fa ?? Math.PI / 2,
     F = [Math.cos(fa), Math.sin(fa)];
   // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
@@ -115,15 +120,14 @@ function drawEnemy(e) {
       dy = e.ddy ?? -F[1],
       dl = Math.hypot(dx, dy) || 1;
     const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
-    return drawVox((e.vox || EV).idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [
-      (dx / dl) * th + (e.fdx || 0) * fl,
-      (dy / dl) * th + (e.fdy || 0) * fl,
-    ]);
+    const lean = [(dx / dl) * th + (e.fdx || 0) * fl, (dy / dl) * th + (e.fdy || 0) * fl];
+    return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09, lean };
   }
   const war = HOSTILE || e.aggro,
     aim = war && e.st === "fight" && e.lost < 1,
     cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
-  e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
+  if (e.crkT !== TIME) e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7); // once a frame
+  e.crkT = TIME;
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
   const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, Math.hypot(e.vx || 0, e.vy || 0) > 1.8 ? "run" : null);
   let lx = (e.vx || 0) * 0.04,
@@ -138,7 +142,8 @@ function drawEnemy(e) {
     lx -= F[0] * 0.12 * k;
     ly -= F[1] * 0.12 * k;
   } // kick back on firing
-  return drawVox(bp.m, e.x, e.y, fa, e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75), bp.oz, [lx, ly]);
+  const flash = e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75);
+  return { m: bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz, lean: [lx, ly] };
 }
 function coverBetween(ax, ay, bx, by, h) {
   const d = Math.hypot(bx - ax, by - ay),

@@ -42,6 +42,64 @@ function gripReact(e, a, t, pull, thrash) {
   return { lean, turn };
 }
 
+// ---- contact: bodies in a grip press against each other, never through ----
+// a model's filled voxels, as grid positions (cached on the model): the coarse grid, enough to find contact
+function bodyVoxels(m) {
+  if (m.pts) return m.pts;
+  const r = m.raw,
+    k = r ? m.X / r.X : 1,
+    out = [];
+  if (r)
+    for (let z = 0; z < r.Z; z++)
+      for (let y = 0; y < r.Y; y++)
+        for (let x = 0; x < r.X; x++) if (r.g[vi(x, y, z)] !== 255) out.push((x + 0.5) * k, (y + 0.5) * k, (z + 0.5) * k);
+  return (m.pts = new Float32Array(out));
+}
+// a body's voxels in the world: {m, x, y, fa, oz, lean} as drawVox takes them, into a flat array of x, y, z
+function bodyPoints(b) {
+  const { ax, ay, az, o } = voxAxes(b.m, b.x, b.y, b.fa, b.oz, b.lean),
+    p = bodyVoxels(b.m),
+    w = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 3) {
+    const u = p[i],
+      v = p[i + 1],
+      t = p[i + 2];
+    w[i] = o[0] + ax[0] * u + ay[0] * v + az[0] * t;
+    w[i + 1] = o[1] + ax[1] * u + ay[1] * v + az[1] * t;
+    w[i + 2] = o[2] + ax[2] * u + ay[2] * v + az[2] * t;
+  }
+  return w;
+}
+const CONTACT = { cell: 0.016, step: 0.008, most: 0.35 }; // grid cell, push step, and the furthest a push goes
+// push b away from a (along dx, dy) until no voxel of b sits in a cell of a; returns how far it moved
+function pushApart(a, b, dx, dy) {
+  const q = CONTACT.cell,
+    A = bodyPoints(a),
+    B = bodyPoints(b),
+    cells = new Set(),
+    key = (x, y, z) => (Math.round(x / q) + 2048) * 16777216 + (Math.round(y / q) + 2048) * 4096 + Math.round(z / q) + 64;
+  for (let i = 0; i < A.length; i += 3) cells.add(key(A[i], A[i + 1], A[i + 2]));
+  for (let s = 0; s <= CONTACT.most; s += CONTACT.step) {
+    let hit = false;
+    for (let i = 0; i < B.length && !hit; i += 3) hit = cells.has(key(B[i] + dx * s, B[i + 1] + dy * s, B[i + 2]));
+    if (!hit) return s;
+  }
+  return CONTACT.most;
+}
+// keep a held guard out of your body: they're moved off you along the line between you, never into a wall
+function keepApart(e, me) {
+  if (!me) return 0;
+  const dx = e.x - me.x,
+    dy = e.y - me.y,
+    l = Math.hypot(dx, dy) || 1,
+    s = pushApart(me, enemyBody(e), dx / l, dy / l);
+  if (s > 0 && !solid(e.x + (dx / l) * s, e.y + (dy / l) * s)) {
+    e.x += (dx / l) * s;
+    e.y += (dy / l) * s;
+  }
+  return s;
+}
+
 // a takedown that won't drop them: start the struggle (guards only; the market's people just stagger)
 function struggleStart(e) {
   const a = Math.atan2(e.y - P.y, e.x - P.x);
@@ -71,6 +129,7 @@ function struggleTick(dt) {
   if (e.dead && g.ph === "hold") return struggleEnd();
   if (g.ph === "hold") return struggleHold(dt);
   setPrompt(null);
+  if (g.ph === "win") keepApart(e, struggleBody()); // driving them down: still pressed together, not through
   if (g.ph === "win" && g.pt >= STRUGGLE.win) {
     struggleEnd();
     e.hp = Math.min(e.hp, 1);
@@ -105,10 +164,11 @@ function struggleHold(dt) {
   g.sway = gripReact(e, g.a, g.t, 0.12 + 0.06 * g.grip, 0.12 + (1 - g.grip) * 0.22);
   e.x = g.ax + Math.cos(g.a) * gripReach(e);
   e.y = g.ay + Math.sin(g.a) * gripReach(e);
+  keepApart(e, struggleBody());
   P.x = g.ax;
   P.y = g.ay;
   setPrompt("Hold on: " + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
-  if (g.grip >= 1) return struggleNext("win");
+  if (g.grip >= 1) return (struggleNext("win"), keepApart(e, struggleBody()));
   if (g.grip <= 0 || g.t >= STRUGGLE.len) struggleThrow();
 }
 // they break free and throw you over their shoulder: work out where you land (short of any wall)

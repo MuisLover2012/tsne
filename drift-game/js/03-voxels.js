@@ -840,25 +840,13 @@ const LN2 = 450000,
   LWX = new Float32Array(LN2),
   LWY = new Float32Array(LN2),
   LWZ = new Float32Array(LN2);
-// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
-function usedOf(m) {
-  const st = new Set(),
-    f = m.faces;
-  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
-  return (m.used = Uint32Array.from(st));
-}
-// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
-function drawVox(m, cx, cy, fa, flash, oz, tilt) {
-  if (m.lo) {
-    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
-    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
-  }
+// where a model's voxel grid sits in the world: its three axes (one voxel long each) and its corner, for a model
+// standing at (cx,cy) facing fa, raised oz and tipped over by tilt (radians, in the direction it points)
+function voxAxes(m, cx, cy, fa, oz, tilt) {
   const X = m.X,
     Y = m.Y,
     VSc = m.s,
-    LX1 = X + 1,
-    LY1 = Y + 1;
-  const R0 = -Math.sin(fa) * VSc,
+    R0 = -Math.sin(fa) * VSc,
     R1 = Math.cos(fa) * VSc;
   let ax = [R0, R1, 0],
     ay = [R1, -R0, 0],
@@ -882,6 +870,27 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
     cy - (ax[1] * X) / 2 - (ay[1] * Y) / 2,
     (oz || 0) - (ax[2] * X) / 2 - (ay[2] * Y) / 2,
   ];
+  return { ax, ay, az, o };
+}
+// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
+function usedOf(m) {
+  const st = new Set(),
+    f = m.faces;
+  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
+  return (m.used = Uint32Array.from(st));
+}
+// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
+function drawVox(m, cx, cy, fa, flash, oz, tilt) {
+  if (m.lo) {
+    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
+    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+  }
+  const X = m.X,
+    Y = m.Y,
+    VSc = m.s,
+    LX1 = X + 1,
+    LY1 = Y + 1;
+  const { ax, ay, az, o } = voxAxes(m, cx, cy, fa, oz, tilt);
   const ctY = INV * (-PY * (cx - CX) + PX * (cy - CY));
   if (ctY < 0.12) return null;
   // cheap reject before projecting anything: off screen, or entirely behind the walls
