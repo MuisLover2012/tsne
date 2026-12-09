@@ -441,14 +441,15 @@ function voxTorso(q) {
     }
   // torso
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
-  ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
-  ell(cx, cy + 0.2, T(37), 5.1 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
-  ell(cx, cy, T(40.6), 5.9 * BW, 3.1, 2.2, o.suit); // shoulders
+  ell(cx, cy, T(31), 3.9 * BW, 2.8, 4.6, o.suit); // waist
+  ell(cx, cy + 0.2, T(37.2), 4.8 * BW, 3.2 * (BW > 1 ? 1.05 : 1), 4.8, o.suit); // chest, tapering to the waist
+  ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
+  for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
   ell(cx, cy, T(27.4), 4.7, 3.4, 0.9, o.belt ?? 15); // belt
   paint(11, T(27), 13);
   paint(12, T(27), 13); // buckle
   if (o.pack) {
-    ell(cx, cy - 4.4, T(35), 3.6, 1.8, 5, o.pack);
+    ell(cx, cy - 3.9, T(35), 3, 1.5, 4.4, o.pack);
     ell(cx, cy - 5.6, T(33), 2.4, 1, 2, 15);
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
