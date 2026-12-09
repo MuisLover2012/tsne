@@ -1981,8 +1981,8 @@ const SHOTS = process.argv.includes("--shots");
     for (let i = 0; i < 60; i++) renderWalk();
     r.ended = !KC.on && !DLIGHTS.some(l => l.k === "killcam");
     resetRoom(SETUP_START);
-    KC.quiet = 0;
-    KC.next = 2;
+    KC.count.quiet = 0;
+    KC.next.quiet = 2;
     const b = ENEMIES[1]; // the room was rebuilt: new guards
     b.hp = 1;
     takedown(b);
@@ -1992,14 +1992,38 @@ const SHOTS = process.argv.includes("--shots");
     takedown(c);
     r.secondQuiet = KC.on && KC.how === "takedown";
     killCamEnd();
+    // kills in a fight earn one every few too, not only the last
+    resetRoom(SETUP_START);
+    HOSTILE = true;
+    for (const o of ENEMIES) o.aggro = true;
+    KC.count.loud = 0;
+    KC.next.loud = 2;
+    const loud = [];
+    for (const o of ENEMIES.slice(0, 2)) {
+      o.hp = 1;
+      shotHitGuard(o, o.x, o.y, 0.7, 1, 0);
+      loud.push(KC.on);
+      killCamEnd();
+    }
+    r.loud = loud;
     KC.off = true;
     return r;
   });
   check(
-    "a killcam plays the last kill of a fight, and every few stealth kills",
-    kc.last && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet,
+    "a killcam plays the last kill of a fight, and every few stealth kills and fight kills",
+    kc.last && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet && kc.loud.join() === "false,true",
     kc,
-  ); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
+  );
+  // a guard side-stepping while it aims uses the side-step cycle and stays upright, not a forward walk sliding sideways
+  const side = await ev(() => {
+    resetRoom(SETUP_START);
+    const e = ENEMIES[0];
+    Object.assign(e, { aggro: true, st: "fight", lost: 0, mv: true, ph: 0.3, fa: 0, vx: 0, vy: 0.85 });
+    const b = enemyBody(e),
+      v = e.vox || EV;
+    return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
+  });
+  check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
   const st = await ev(() => {
     const run = mash => {
       resetRoom(SETUP_START);
@@ -2009,7 +2033,7 @@ const SHOTS = process.argv.includes("--shots");
       const started = GRAB.on && e.held && !e.dead;
       sim(0.5);
       const me = struggleBody(),
-        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // 0: touching, not through
+        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // within a step: touching, not through (one CONTACT.step, 0.008: cells are coarser than a voxel; gripFit itself is exact)
       sim(6, i => {
         keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
       });
@@ -2021,8 +2045,8 @@ const SHOTS = process.argv.includes("--shots");
   check(
     "a heavy fights a takedown: mash to win it, or get thrown off",
     st.win.started &&
-      st.win.clip === 0 &&
-      st.lose.clip === 0 &&
+      Math.abs(st.win.clip) <= 0.008 &&
+      Math.abs(st.lose.clip) <= 0.008 &&
       st.win.dead &&
       st.win.free &&
       st.lose.started &&

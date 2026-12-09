@@ -178,6 +178,8 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
 - **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
   0.85), changing pace slowly, then stand and fight at each spot for 1.2-2.4 s (`AI.hold`). Falling back to cover in
   sight of you, they jog backwards (`AI.backoff` 1.3) still facing you and shooting; out of sight they run. Being nudged apart never speeds a side-step up.
+  A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
+  lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
 - **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
   (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
@@ -378,7 +380,7 @@ and a low boom plays. For a shot, the camera sweeps from your gun down the line 
 fall. For a takedown, it swings round side-on: you spring in and grab the guard, rear back with the fist cocked high, then
 snap it down (`STRIKE` in 18q, arm poses `grab`, `windup`, `strike`, `follow`). The guard is thrown back off their feet
 only when the blow lands, with a white flash, a heavy hit and a jolt of the camera. Stealth kills (takedowns and sneak shots) get one
-every three to five times, so they stay special. You show up in third person during it. `KC.off` turns them off.
+every three to five times, and kills in a fight every four to six (`KILLCAM.every`, counted apart in `killCamDue`). You show up in third person during it. `KC.off` turns them off.
 
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump

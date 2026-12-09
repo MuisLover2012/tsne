@@ -4,10 +4,24 @@
 // fall; for a takedown, a side-on orbit around the two of you. Bars, a cold grade and a low boom go with it.
 
 // the numbers: how many kills make a "big" fight, how often stealth kills get one, how slow and how long
-const KILLCAM = { group: 3, every: [3, 5], slow: 0.2, len: 2.1, ease: 0.2 };
-const KC = { on: false, t: 0, e: null, how: "", ax: 0, ay: 0, side: 1, downs: 0, quiet: 0, next: 4, off: false, poses: {} };
+const KILLCAM = { group: 3, every: { quiet: [3, 5], loud: [4, 6] }, slow: 0.2, len: 2.1, ease: 0.2 };
+const KC = {
+  on: false,
+  t: 0,
+  e: null,
+  how: "",
+  ax: 0,
+  ay: 0,
+  side: 1,
+  downs: 0,
+  count: { quiet: 0, loud: 0 },
+  next: { quiet: 4, loud: 5 },
+  off: false,
+  poses: {},
+};
 
-// which kills earn a killcam: the last of at least KILLCAM.group in a fight, or every few stealth kills
+// which kills earn a killcam: a won struggle, the last of at least KILLCAM.group in a fight, or every few kills
+// (counted apart for stealth kills and for kills in a fight, each every KILLCAM.every of them)
 on("kill", d => {
   const e = d.who;
   if (KC.off || KC.on || CUT.on || MODE !== "walk" || P.down > 0 || !e || !ENEMIES.includes(e)) return;
@@ -16,18 +30,22 @@ on("kill", d => {
   const last = KC.downs >= KILLCAM.group && !ENEMIES.some(o => o !== e && !o.dead && o.aggro);
   if (e.wrestled)
     killCamStart(e, d.how, true); // won a struggle (13l): straight on into the blow
-  else if (quiet && ++KC.quiet >= KC.next) {
-    KC.quiet = 0;
-    KC.next = KILLCAM.every[0] + ((Math.random() * (KILLCAM.every[1] - KILLCAM.every[0] + 1)) | 0);
-    killCamStart(e, d.how);
-  } else if (last) killCamStart(e, d.how);
-  if (last) KC.downs = 0;
+  else if (last || killCamDue(quiet ? "quiet" : "loud")) killCamStart(e, d.how);
+  if (last) KC.downs = KC.count.loud = 0;
 });
 on("reset", () => {
   killCamEnd();
   KC.poses = {}; // your look may have changed
-  KC.downs = KC.quiet = 0;
+  KC.downs = KC.count.quiet = KC.count.loud = 0;
 });
+// count a kill of this kind ("quiet" or "loud"); true every few, and then the next gap is picked at random
+function killCamDue(kind) {
+  if (++KC.count[kind] < KC.next[kind]) return false;
+  const [a, b] = KILLCAM.every[kind];
+  KC.count[kind] = 0;
+  KC.next[kind] = a + ((Math.random() * (b - a + 1)) | 0);
+  return true;
+}
 
 // start a killcam on e: slow the world and pick which side the camera swings round
 function killCamStart(e, how, cut) {
@@ -226,6 +244,6 @@ SFX.killcam = (nz, tone) => {
 
 saveable(
   "killcam",
-  () => ({ quiet: KC.quiet, next: KC.next, off: KC.off }),
-  d => Object.assign(KC, d || {}),
+  () => ({ count: KC.count, next: KC.next, off: KC.off }),
+  d => d && d.count && Object.assign(KC, d), // older saves kept other counters: start them fresh
 );
