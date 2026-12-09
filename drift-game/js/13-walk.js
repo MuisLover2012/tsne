@@ -222,8 +222,9 @@ function drawPunch(t) {
     fx = W * 0.6 - k * 44 * RS, // the fist moves in and up as it lands
     fy = H * 0.86 - k * 50 * RS,
     r = (26 + k * 8) * RS, // it grows as it comes at the view
-    sl = LOOK.suit ?? 9,
-    gl = LOOK.glove ?? LOOK.skin,
+    me = myLook(),
+    sl = me.suit ?? 9,
+    gl = me.glove ?? me.skin,
     L = Math.hypot(fx - ex, fy - ey),
     nx = -(fy - ey) / L, // across the arm
     ny = (fx - ex) / L,

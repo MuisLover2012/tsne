@@ -254,8 +254,8 @@ const SUIT_TABS = [
         row = (l, v, c = "") => `<tr class="${c}"><td>${l}</td><td>${v}</td></tr>`;
       return (
         `<div class="sCols"><div class="sDet">` +
-        `<div class="sPortrait">portrait</div>` +
-        `<h3>Drifter</h3><p class="sNote">Name and look come with character creation.</p>` +
+        `<canvas class="sPortrait" id="sPortrait" width="240" height="300"></canvas>` +
+        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Equipment.</p>` +
         `<p><b>Background:</b> ${b.n}<br><small>${b.d}</small></p>` +
         `<table class="sTable">` +
         row("Health", Math.ceil(S.hp) + " / " + S.maxHp) +
@@ -271,8 +271,16 @@ const SUIT_TABS = [
         `</table><p class="sNote">Highlighted: changed by your build, gun, armour or skills.</p></div></div>`
       );
     },
+    // your portrait: your body in what you wear, turning
+    after() {
+      showPreview($("sPortrait"), {
+        id: "me",
+        mkey: "body:" + JSON.stringify(GEAR_ST.worn),
+        model: () => personModel(GEAR_ST.worn),
+      });
+    },
   },
-  { n: "Equipment", draw: equipDraw, after: equipAfter, click: equipClick, focus: equipFocus, act: equipAct },
+  { n: "Equipment", draw: equipDraw, after: equipAfter, click: equipClick, focus: equipFocus },
   {
     n: "Skills",
     draw() {

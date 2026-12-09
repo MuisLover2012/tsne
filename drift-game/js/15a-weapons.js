@@ -564,7 +564,7 @@ function wearWeapon() {
   if (f.wt) for (const k of ["walk", "run"]) addMod("weapon", k, { mul: f.wt });
   GUN_SOUND = f.snd || (mk === "corp" ? "gunE" : WSOUND[t]);
   GUN_TRACER = v.glow;
-  GUNM = gunModel(LOOK, v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
+  GUNM = gunModel(myLook(), v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
   GUNM.s *= f.size || 1; // bigger or smaller in your hands
 }
 // pick a variant of the type you carry; the room resets so you start with a full magazine of it

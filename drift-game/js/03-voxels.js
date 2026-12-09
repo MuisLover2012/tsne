@@ -267,7 +267,7 @@ function voxPerson(o, pose) {
         }
       }
     }
-  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd } });
+  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g } }); // raw: for menu renders
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {

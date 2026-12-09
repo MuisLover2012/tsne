@@ -75,11 +75,20 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
     armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
-  - **Equipment** (`js/18c-items.js`): categories (Weapons, Armour, Aid, Gadgets, Ammo, in `ITEM_CATS`) over a
+  - **Equipment** (`js/18c-items.js`): categories (Outfits, Head, Arms, Legs, Weapons, Body armour, Space suits, Aid,
+    Gadgets, Ammo, in `ITEM_CATS`) over a
     scrollable list; the picked item turns slowly as a large voxel render (`drawVoxTurn`), with what it does, its stat
     changes and a button to carry or use it. Guns use their real models; armour, stims, noise-makers and cells have small
     models in `ITEM_MODELS`. A strip along the bottom shows everything you wear, each with a small render; picking one
     jumps to it. Moving onto a category opens it. You own every variant of your two gun types for now (no inventory yet).
+    Clothes and suits are shown on your own body (`personModel`); the Character tab's portrait is your body too.
+- **Gear** (`js/18a-gear.js`, data in `GEAR`): an outfit, head, arms, legs and a space suit. Each piece changes how you
+  look (your body in third person, your hands and sleeves) and some numbers through `stat()`. You start with deckhand
+  coveralls and a worn Hullrunner suit; the rest is bought in the Equipment screen while standing at Mother Quay's
+  stall. A space suit goes over everything and has its own integrity, which takes 60% of what gets past your armour.
+  It never charges back: only **suit sealant** mends it (35 a can). Sealant is scarce: you start with one, the stall has
+  two in all, and a dropped guard carries one 6% of the time. Integrity and sealant are saved and survive a deck reset.
+  A suit at zero is breached and `suitbreach` is emitted.
   - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
     fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
@@ -433,6 +442,7 @@ you, more so if they were close.
 | 16-pause | the pause menu |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 19-main | keyboard and mouse, the main loop, start |

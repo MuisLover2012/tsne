@@ -1696,6 +1696,19 @@ const SHOTS = process.argv.includes("--shots");
       renderSuit();
       return c.items().length > 0 && c.items().every(it => itemModel(it).g) && !!$("eqPrev");
     });
+    // gear: a suit goes on, takes a share of a hit after the armour, doesn't charge back, and sealant mends it
+    const keepGear = JSON.stringify(GEAR_ST);
+    wearGear("hullrunner");
+    const sh = { dmg: 30 };
+    S.ap = 0;
+    emit("youhurt", sh);
+    const torn = GEAR_ST.ap.hullrunner;
+    sim(6);
+    const still = GEAR_ST.ap.hullrunner;
+    sealSuit();
+    r.gear = myLook().helmet === GEAR.hullrunner.look.helmet && sh.dmg < 30 && torn < 50 && still === torn && GEAR_ST.ap.hullrunner > torn;
+    Object.assign(GEAR_ST, JSON.parse(keepGear));
+    applyGear();
     const [gt] = carriedGunTypes();
     equipVariant(gt, 3);
     r.equip = WPICK[gt] === 3;
@@ -1721,6 +1734,7 @@ const SHOTS = process.argv.includes("--shots");
     "suit menu: opens on the wheel, freezes play, five tabs draw, skills change stats, Esc goes back then closes",
     sm.open &&
       sm.cats &&
+      sm.gear &&
       sm.equip &&
       smHub &&
       smx === sm.x &&
