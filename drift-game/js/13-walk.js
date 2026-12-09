@@ -337,8 +337,9 @@ function rayWall(x, y, dx, dy) {
   return 14;
 }
 // a hit on you: armour (14-armor) takes its share through the "youhurt" event, health takes the rest.
-// Returns true if it put you down
+// Returns true if it put you down. Nothing lands while P.safe (a game time) is ahead: a killcam keeps it there
 function hurtYou(dmg, how) {
+  if (TIME < (P.safe || 0)) return false;
   const h = { dmg, how };
   emit("youhurt", h);
   S.hp = Math.max(0, S.hp - Math.round(h.dmg));

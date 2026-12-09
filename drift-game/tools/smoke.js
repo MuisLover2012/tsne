@@ -1972,6 +1972,10 @@ const SHOTS = process.argv.includes("--shots");
     shotHitGuard(a, a.x, a.y, 0.7, 1, 0);
     r.last = KC.on && KC.how === "shot";
     r.slow = SLOWMO.t > 0 && SLOWMO.k < 0.5;
+    const hp0 = S.hp;
+    renderWalk(); // the killcam camera runs: you can't be hurt during it
+    hurtYou(10, "test");
+    r.safe = S.hp === hp0;
     const cam0 = [CX, CY];
     for (let i = 0; i < 30; i++) {
       FDT = 1 / 30;
@@ -2010,8 +2014,8 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "a killcam plays the last kill of a fight, and every few stealth kills and fight kills",
-    kc.last && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet && kc.loud.join() === "false,true",
+    "a killcam plays the last kill of a fight, and every few stealth kills and fight kills; you can't be hit in it",
+    kc.last && kc.safe && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet && kc.loud.join() === "false,true",
     kc,
   );
   // a guard side-stepping while it aims uses the side-step cycle and stays upright, not a forward walk sliding sideways

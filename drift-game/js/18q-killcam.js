@@ -4,7 +4,7 @@
 // fall; for a takedown, a side-on orbit around the two of you. Bars, a cold grade and a low boom go with it.
 
 // the numbers: how many kills make a "big" fight, how often stealth kills get one, how slow and how long
-const KILLCAM = { group: 3, every: { quiet: [3, 5], loud: [4, 6] }, slow: 0.2, len: 2.1, ease: 0.2 };
+const KILLCAM = { group: 3, every: { quiet: [3, 5], loud: [4, 6] }, slow: 0.2, len: 2.1, ease: 0.2, grace: 0.7 };
 const KC = {
   on: false,
   t: 0,
@@ -37,6 +37,7 @@ on("reset", () => {
   killCamEnd();
   KC.poses = {}; // your look may have changed
   KC.downs = KC.count.quiet = KC.count.loud = 0;
+  P.safe = 0;
 });
 // count a kill of this kind ("quiet" or "loud"); true every few, and then the next gap is picked at random
 function killCamDue(kind) {
@@ -76,6 +77,7 @@ function killCamStart(e, how, cut) {
 // the killcam's camera, blended over the normal one (tk 0 to 1); called from walkCamera in place of the talk camera
 function killCam(cam) {
   KC.t += FDT; // real time: the shot runs at its own pace while the world crawls
+  P.safe = TIME + KILLCAM.grace; // you can't be hit while you can't see, nor for a moment after the camera is back
   P.stop = 0; // no hit-stop freeze inside a killcam: the slow motion is the pause
   const L = KILLCAM.len,
     u = KC.t / L;

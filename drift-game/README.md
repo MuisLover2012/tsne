@@ -380,7 +380,8 @@ and a low boom plays. For a shot, the camera sweeps from your gun down the line 
 fall. For a takedown, it swings round side-on: you spring in and grab the guard, rear back with the fist cocked high, then
 snap it down (`STRIKE` in 18q, arm poses `grab`, `windup`, `strike`, `follow`). The guard is thrown back off their feet
 only when the blow lands, with a white flash, a heavy hit and a jolt of the camera. Stealth kills (takedowns and sneak shots) get one
-every three to five times, and kills in a fight every four to six (`KILLCAM.every`, counted apart in `killCamDue`). You show up in third person during it. `KC.off` turns them off.
+every three to five times, and kills in a fight every four to six (`KILLCAM.every`, counted apart in `killCamDue`). Nothing can hurt you while it plays, nor for 0.7 s after
+the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` checks). You show up in third person during it. `KC.off` turns them off.
 
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
