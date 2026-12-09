@@ -1,0 +1,784 @@
+// ===== cutscenes: short scripted scenes played in the deck, written as plain text (how to write one: CUTSCENES.md) =====
+// A scene is a script of timed lines (cues): where people stand and walk, how they pose, what they say, where the camera
+// is, fades, letterbox bars, title cards and sounds. The world holds still while one plays, the HUD goes, and any key
+// twice (or A / B / Menu twice on a pad) skips it.
+// Everything on screen is worked out from the scene's clock alone (actorAt, camAt, overlays), so any moment can be drawn
+// on its own: that is what tools/cutscene.js uses to draw contact sheets and check a scene without playing it.
+// Scenes are data: addScene(text) in js/18n-scenes.js. playScene(name) plays one; index.html#cut=name starts on it.
+const SCENES = {};
+const CUT = { on: false, sc: null, t: 0, skipT: 0, opts: null, prevBar: 0 };
+// how fast people move in a scene (cells a second), and how far the walk cycle turns per cell (as in 13c)
+const CUT_SPEED = { walk: 0.9, run: 2.5, sneak: 0.55 },
+  CUT_STEP = 2.4;
+// poses an actor can hold: the standing ones every person has, and the gestures in ARM_POSES (03-voxels)
+const CUT_POSES = ["idle", "aim", "crouch", "crouchAim", "half", "halfAim", "jump", "slide"];
+const COMPASS = { E: 0, SE: 45, S: 90, SW: 135, W: 180, NW: 225, N: 270, NE: 315 };
+
+// add a scene from its script text; it is checked when it is first played
+function addScene(src) {
+  const m = src.match(/^\s*scene\s+([\w-]+)/m);
+  if (!m) throw new Error("a scene needs a 'scene NAME' line");
+  SCENES[m[1]] = { name: m[1], src };
+  return m[1];
+}
+
+// ---- reading the script ----
+// split a line into words, keeping "quoted text" whole and commas apart; # starts a comment
+function cutWords(line) {
+  const out = [];
+  for (const m of line.matchAll(/"([^"]*)"|,|[^\s,"]+/g)) {
+    if (m[1] === undefined && m[0][0] === "#") break;
+    out.push(m[1] !== undefined ? { q: m[1] } : m[0]);
+  }
+  return out;
+}
+// the script as header (cast, marks, what to hide) and cues with their times worked out
+function parseScene(src) {
+  const sc = { name: "", title: "", cast: {}, order: [], marks: {}, hide: {}, cues: [] };
+  let prev = { t0: 0, t1: 0 };
+  src.split("\n").forEach((raw, li) => {
+    const w = cutWords(raw),
+      ln = li + 1;
+    if (!w.length) return;
+    const bad = msg => {
+      throw new Error(`scene ${sc.name || "?"} line ${ln}: ${msg}\n    ${raw.trim()}`);
+    };
+    const k = w[0];
+    if (k === "scene") {
+      sc.name = w[1];
+      sc.title = (w[2] && w[2].q) || w[1];
+      return;
+    }
+    if (k === "cast") {
+      if (w[2] !== "=") bad('write it as: cast NAME = WHO [at PLACE] [face DIR] [name "Shown name"]');
+      const a = { id: w[1], src: w[3], ln, opts: optsOf(w.slice(4), bad) };
+      if (typeof a.src === "object") bad("WHO is you, guard, heavy, a person's id (pell, quay, dace) or look");
+      if (a.src === "look") {
+        try {
+          a.wear = JSON.parse(w[4].q.replace(/'/g, '"'));
+        } catch (e) {
+          bad("look takes its wear as JSON in quotes, with single quotes inside: look \"{'suit':7}\"");
+        }
+      }
+      sc.cast[a.id] = a;
+      sc.order.push(a.id);
+      return;
+    }
+    if (k === "mark") {
+      if (isNaN(+w[2]) || isNaN(+w[3])) bad("write it as: mark NAME X Y");
+      sc.marks[w[1]] = { x: +w[2], y: +w[3] };
+      return;
+    }
+    if (k === "hide") {
+      for (const h of w.slice(1)) h !== "," && (sc.hide[h] = true);
+      return;
+    }
+    // a cue: an optional time (12.5 at that second, +1 a second after the line above starts, > when it ends, >0.5
+    // half a second after), then what happens. A line with no time starts with the line above
+    let i = 0,
+      t0 = prev.t0;
+    if (typeof k === "string" && /^([\d.]+|\+[\d.]+|>[\d.]*)$/.test(k)) {
+      t0 = k[0] === "+" ? prev.t0 + +k.slice(1) : k[0] === ">" ? prev.t1 + (+k.slice(1) || 0) : +k;
+      i = 1;
+    }
+    const c = { ln, t0, words: w.slice(i), raw: raw.trim(), bad };
+    if (!c.words.length) bad("a time with nothing after it");
+    sc.cues.push(c);
+    prev = c;
+    c.t1 = t0; // filled in for real when compiled; a rough end for now so ">" chains work while reading
+    c.t1 = t0 + roughDur(c);
+  });
+  if (!sc.name) throw new Error("a scene needs a 'scene NAME' line");
+  return sc;
+}
+// options after a command: "over 2", "for 3", "h .7", "left", ... as { over: 2, h: 0.7, left: true }
+function optsOf(w, bad) {
+  const o = {};
+  const NUM = ["over", "for", "speed", "h", "zoom", "dist", "radius", "turn", "push", "vol", "shake"];
+  for (let i = 0; i < w.length; i++) {
+    const k = w[i];
+    if (typeof k === "object")
+      o.text === undefined ? (o.text = k.q) : (o.sub = k.q); // the first quoted text, then a second
+    else if (NUM.includes(k)) {
+      if (isNaN(+w[i + 1])) bad(`'${k}' needs a number after it`);
+      o[k] = +w[++i];
+    } else if (k === "name") o.name = w[++i].q;
+    else if (k === "ease" || k === "pose") o[k] = w[++i];
+    else if (k === "at" || k === "look" || k === "face" || k === "from" || k === "to") {
+      const r = posWords(w, i + 1, k === "face" || k === "from");
+      if (!r) bad(`'${k}' needs a place: X Y, a mark, a market spot or someone in the cast`);
+      o[k] = r.p;
+      i = r.i - 1;
+    } else if (k !== ",") o[k] = true;
+  }
+  return o;
+}
+// read a place starting at word i: two numbers, or a name (a mark, a market spot, someone in the cast); for a facing
+// also a compass point (N, SE, ...) or degrees (0 east, 90 south). Several places joined by commas make a path
+function posWords(w, i, dir) {
+  const one = j => {
+    const a = w[j],
+      b = w[j + 1];
+    if (typeof a !== "string") return null;
+    if (dir && COMPASS[a] !== undefined) return { p: { deg: COMPASS[a] }, i: j + 1 };
+    if (!isNaN(+a) && typeof b === "string" && !isNaN(+b) && !dir) return { p: { x: +a, y: +b }, i: j + 2 };
+    if (dir && !isNaN(+a)) return { p: { deg: +a }, i: j + 1 };
+    if (/^[A-Za-z][\w-]*$/.test(a)) return { p: { name: a }, i: j + 1 };
+    return null;
+  };
+  let r = one(i);
+  if (!r) return null;
+  const path = [r.p];
+  while (w[r.i] === ",") {
+    const n = one(r.i + 1);
+    if (!n) break;
+    path.push(n.p);
+    r = n;
+  }
+  return { p: path.length > 1 ? { path } : path[0], i: r.i };
+}
+// a cue's length before places are known (walks are measured when compiled)
+function roughDur(c) {
+  const w = c.words,
+    num = k => {
+      const i = w.indexOf(k);
+      return i > 0 && !isNaN(+w[i + 1]) ? +w[i + 1] : undefined;
+    },
+    k = w[0],
+    q = w.find(x => typeof x === "object");
+  if (k === "say") return num("for") ?? sayDur(q ? q.q : "");
+  if (k === "fade" || k === "bars") return num("for") ?? (isNaN(+w[2]) ? (k === "fade" ? 1 : 0.6) : +w[2]);
+  if (k === "title") return num("for") ?? 3;
+  if (k === "wait") return +w[1] || 0;
+  return num("over") ?? num("for") ?? 0;
+}
+// how long a line of speech stays up: about three words a second, never under 1.6 s
+const sayDur = s => Math.max(1.6, 0.9 + s.split(/\s+/).length * 0.32);
+
+// ---- compiling: places resolved, walks measured, everything sorted onto tracks ----
+function compileScene(name) {
+  const def = SCENES[name];
+  if (!def) throw new Error("no scene called " + name + " (scenes: " + Object.keys(SCENES).join(", ") + ")");
+  const sc = parseScene(def.src);
+  sc.actors = {};
+  sc.cam = [];
+  sc.says = [];
+  sc.fades = [];
+  sc.bars = [];
+  sc.titles = [];
+  sc.fire = [];
+  sc.shakes = [];
+  sc.end = null;
+  for (const id of sc.order) sc.actors[id] = castActor(sc, sc.cast[id]);
+  for (const c of sc.cues) compileCue(sc, c);
+  const last = Math.max(0, ...sc.cues.map(c => c.t1));
+  sc.dur = sc.end ?? last + 0.5;
+  for (const a of Object.values(sc.actors)) a.cues.sort((p, q) => p.t0 - q.t0);
+  return sc;
+}
+// one person in the scene: who they look like, where they start, and their poses
+function castActor(sc, c) {
+  const o = c.opts,
+    bad = m => {
+      throw new Error(`scene ${sc.name} line ${c.ln}: ${m}`);
+    };
+  let look, set, x, y, fa, name, person;
+  if (c.src === "you") {
+    look = { ...myLook(), belt: 15, cy: {}, ...(o.armed ? { gun: 1 } : {}) };
+    set = o.armed ? PVOX.armed : PVOX.plain;
+    x = P.x;
+    y = P.y;
+    fa = P.a;
+    name = "You";
+  } else if (c.src === "guard" || c.src === "heavy") {
+    look = c.src === "guard" ? EO : { ...EO, suit: 15, dark: 0, acc: 3, belt: 14, helmet: 14, visor: 19, pack: 15, build: 2 };
+    set = c.src === "guard" ? EV : EVH;
+    name = "Guard";
+  } else if (c.src === "look") {
+    look = { ...LOOK, belt: 15, cy: {}, ...c.wear };
+    set = null;
+    name = c.id;
+  } else {
+    const d = PEOPLE_DEF.find(p => p.id === c.src);
+    if (!d) bad(`'${c.src}' is not you, guard, heavy, look or a person (${PEOPLE_DEF.map(p => p.id).join(", ")})`);
+    look = { ...LOOK, belt: 15, cy: {}, ...d.wear };
+    set = PEOPLE_VOX[d.id] || (PEOPLE_VOX[d.id] = peopleSet(d.wear));
+    person = d.id;
+    const live = PEOPLE.find(p => p.id === d.id),
+      s0 = MARKET[d.tasks[0].at];
+    x = live ? live.x : s0.x;
+    y = live ? live.y : s0.y;
+    fa = live ? live.fa : s0.fa;
+    name = d.name;
+  }
+  const a = { id: c.id, look, set, poses: {}, person, name: o.name || name, cues: [], init: null };
+  if (o.at) {
+    const p = placeOf(sc, o.at, 0, bad);
+    x = p.x;
+    y = p.y;
+    fa = p.fa ?? fa;
+  }
+  if (x === undefined) bad(`say where ${c.id} starts: cast ${c.id} = ${c.src} at X Y`);
+  if (o.face) fa = dirOf(sc, o.face, { x, y }, 0, bad);
+  a.init = { x, y, fa: fa || 0, pose: o.pose || "idle", vis: !o.hidden, ph: 0, mv: false, mode: null, ck: 0, talk: 0 };
+  return a;
+}
+// where a place is at time t: { x, y } plus a facing for market spots
+function placeOf(sc, p, t, bad) {
+  if (p.x !== undefined) return p;
+  if (p.path) bad("one place here, not a path");
+  const n = p.name;
+  if (sc.marks[n]) return sc.marks[n];
+  if (sc.actors && sc.actors[n]) return actorAt(sc, n, t);
+  if (MARKET[n] && MARKET[n].x !== undefined) return MARKET[n];
+  bad(
+    `'${n}' is not a mark, a market spot (${Object.keys(MARKET)
+      .filter(k => MARKET[k].x !== undefined)
+      .join(", ")}) or in the cast`,
+  );
+}
+// a facing in radians: a compass point, degrees, or toward a place
+function dirOf(sc, d, from, t, bad) {
+  if (d.deg !== undefined) return (d.deg * PI) / 180;
+  const p = placeOf(sc, d, t, bad);
+  return Math.atan2(p.y - from.y, p.x - from.x);
+}
+// put one cue on its track
+function compileCue(sc, c) {
+  const w = c.words,
+    k = w[0],
+    bad = c.bad;
+  if (k === "cam") return camCue(sc, c);
+  if (k === "say") {
+    const a = sc.actors[w[1]];
+    if (!a) bad(`'${w[1]}' is not in the cast`);
+    const o = optsOf(w.slice(2), bad);
+    if (o.text === undefined) bad('say needs the words in quotes: say pell "Hello."');
+    c.t1 = c.t0 + (o.for ?? sayDur(o.text));
+    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln });
+  }
+  if (k === "fade" || k === "bars") {
+    const on = k === "fade" ? w[1] === "out" : w[1] === "on";
+    if (!["in", "out", "on", "off"].includes(w[1])) bad(k === "fade" ? "fade in or fade out" : "bars on or bars off");
+    const o = optsOf(w.slice(2), bad),
+      d = o.for ?? (isNaN(+w[2]) ? (k === "fade" ? 1 : 0.6) : +w[2]);
+    c.t1 = c.t0 + d;
+    return (k === "fade" ? sc.fades : sc.bars).push({ t0: c.t0, d, to: on ? 1 : 0, white: !!o.white });
+  }
+  if (k === "title") {
+    const o = optsOf(w.slice(1), bad);
+    c.t1 = c.t0 + (o.for ?? 3);
+    return sc.titles.push({ t0: c.t0, t1: c.t1, text: o.text || "", sub: o.sub || "" });
+  }
+  if (k === "sfx") {
+    if (!SFX[w[1]] && !SND[w[1]]) bad(`no sound '${w[1]}' (sounds: ${[...Object.keys(SFX), ...Object.keys(SND)].join(" ")})`);
+    return sc.fire.push({ t: c.t0, sfx: w[1], vol: optsOf(w.slice(2), bad).vol ?? 1 });
+  }
+  if (k === "emit") return sc.fire.push({ t: c.t0, emit: w[1] });
+  if (k === "wait") return void (c.t1 = c.t0 + (+w[1] || 0));
+  if (k === "end") return void (sc.end = c.t0);
+  const a = sc.actors[k];
+  if (!a) bad(`'${k}' is not a command (cam, say, fade, bars, title, sfx, emit, wait, end) or in the cast`);
+  actorCue(sc, a, c);
+}
+// a cue for one person: at, walk / run / sneak to, face, pose, hide, show
+function actorCue(sc, a, c) {
+  const w = c.words,
+    v = w[1],
+    bad = c.bad,
+    t0 = c.t0,
+    o = optsOf(w.slice(2), bad),
+    s = actorAt(sc, a.id, t0),
+    cue = { t0, t1: t0, v, ln: c.ln };
+  if (v === "at") {
+    const r = posWords(w, 2);
+    if (!r) bad("at needs a place");
+    const p = placeOf(sc, r.p, t0, bad),
+      oo = optsOf(w.slice(r.i), bad);
+    cue.x = p.x;
+    cue.y = p.y;
+    cue.fa = oo.face ? dirOf(sc, oo.face, p, t0, bad) : (p.fa ?? s.fa);
+  } else if (v === "walk" || v === "run" || v === "sneak") {
+    if (!o.to) bad(`${v} needs a place: ${a.id} ${v} to X Y`);
+    const pts = [{ x: s.x, y: s.y }];
+    for (const q of o.to.path || [o.to]) {
+      const p = placeOf(sc, q, t0, bad);
+      pts.push({ x: p.x, y: p.y });
+      if (q.name && sc.actors[q.name]) {
+        // walking up to someone stops at talking distance
+        const b = pts[pts.length - 2],
+          L = Math.hypot(p.x - b.x, p.y - b.y) || 1,
+          k = Math.max(0, (L - (o.dist ?? 0.75)) / L);
+        pts[pts.length - 1] = { x: b.x + (p.x - b.x) * k, y: b.y + (p.y - b.y) * k };
+      }
+    }
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    cue.pts = pts;
+    cue.len = L;
+    cue.mode = v;
+    cue.t1 = t0 + (o.over ?? L / (o.speed ?? CUT_SPEED[v]));
+    const e = pts[pts.length - 1];
+    cue.endFa = o.face ? dirOf(sc, o.face, e, cue.t1, bad) : null;
+  } else if (v === "face" || v === "turn") {
+    const r = posWords(w, 2, true);
+    if (!r) bad("face needs a direction: N, E, SE, degrees, or someone or somewhere to face");
+    cue.d = r.p;
+    cue.t1 = t0 + (optsOf(w.slice(r.i), bad).over ?? 0.35);
+    cue.from = s.fa;
+  } else if (v === "pose") {
+    if (!CUT_POSES.includes(w[2]) && !ARM_POSES[w[2]] && w[2] !== "sit")
+      bad(`no pose '${w[2]}' (poses: ${[...CUT_POSES, ...Object.keys(ARM_POSES), "sit"].join(" ")})`);
+    cue.pose = w[2];
+    cue.t1 = t0 + (optsOf(w.slice(3), bad).for || 0);
+    cue.back = optsOf(w.slice(3), bad).for ? s.pose : null;
+  } else if (v === "hide" || v === "show") cue.vis = v === "show";
+  else bad(`${a.id} can: at, walk, run, sneak, face, pose, hide, show`);
+  c.t1 = cue.t1;
+  a.cues.push(cue);
+  a.cues.sort((p, q) => p.t0 - q.t0);
+}
+// a person at time t: place, facing, pose, walk phase, whether they're talking
+function actorAt(sc, id, t) {
+  const a = sc.actors[id],
+    s = { ...a.init };
+  for (const c of a.cues) {
+    if (c.t0 > t) break;
+    const k = c.t1 > c.t0 ? clamp((t - c.t0) / (c.t1 - c.t0), 0, 1) : 1;
+    if (c.v === "at") {
+      s.x = c.x;
+      s.y = c.y;
+      s.fa = c.fa;
+    } else if (c.pts) {
+      // along the path at an even pace, facing where they go; the walk cycle turns with the distance covered
+      let d = c.len * k,
+        i = 1;
+      for (; i < c.pts.length - 1; i++) {
+        const L = Math.hypot(c.pts[i].x - c.pts[i - 1].x, c.pts[i].y - c.pts[i - 1].y);
+        if (d <= L) break;
+        d -= L;
+      }
+      const p = c.pts[i - 1],
+        q = c.pts[i],
+        L = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      s.x = p.x + ((q.x - p.x) * Math.min(d, L)) / L;
+      s.y = p.y + ((q.y - p.y) * Math.min(d, L)) / L;
+      if (L > 0.01) s.fa = Math.atan2(q.y - p.y, q.x - p.x);
+      s.ph = c.len * k * CUT_STEP;
+      s.mv = k < 1;
+      s.mode = c.mode;
+      s.pose = "idle";
+      if (!s.mv && c.endFa !== null) s.fa = c.endFa;
+    } else if (c.d) {
+      const to = dirOf(sc, c.d, s, c.t0, () => {});
+      s.fa = c.from + angDiff(c.from, to) * (k * k * (3 - 2 * k));
+    } else if (c.pose) s.pose = k >= 1 && c.back ? c.back : c.pose;
+    else if (c.vis !== undefined) s.vis = c.vis;
+  }
+  for (const q of sc.says) if (q.who === id && t >= q.t0 && t < q.t1) s.talk = t - q.t0;
+  return s;
+}
+
+// ---- the camera: each cam line is a rig (a way to frame someone) that the camera holds or eases into ----
+const EASE = {
+  linear: k => k,
+  in: k => k * k,
+  out: k => 1 - (1 - k) * (1 - k),
+  inout: k => k * k * (3 - 2 * k),
+};
+function camCue(sc, c) {
+  const w = c.words,
+    bad = c.bad,
+    rig = w[1];
+  if (rig === "shake") {
+    const o = optsOf(w.slice(2), bad),
+      amt = isNaN(+w[2]) ? 1 : +w[2];
+    c.t1 = c.t0 + (o.for ?? 0.5);
+    return sc.shakes.push({ t0: c.t0, t1: c.t1, amt });
+  }
+  const RIGS = ["at", "close", "medium", "wide", "over", "two", "follow", "orbit", "pov"];
+  if (!RIGS.includes(rig)) bad(`no camera '${rig}' (cameras: ${RIGS.join(" ")}, and shake)`);
+  let i = 2,
+    who = [];
+  if (rig === "at") {
+    const r = posWords(w, 2);
+    if (!r) bad("cam at needs a place: cam at X Y look pell");
+    who.push(r.p);
+    i = r.i;
+  } else
+    for (let n = rig === "over" || rig === "two" ? 2 : 1; n > 0; n--) {
+      if (!sc.actors[w[i]]) bad(`cam ${rig} needs ${rig === "over" || rig === "two" ? "two people" : "someone"} from the cast`);
+      who.push(w[i++]);
+    }
+  const o = optsOf(w.slice(i), bad);
+  if (o.ease && !EASE[o.ease]) bad("ease is linear, in, out or inout");
+  const q = { t0: c.t0, rig, who, o, ln: c.ln, fa0: who[0] && sc.actors[who[0]] ? actorAt(sc, who[0], c.t0).fa : 0 };
+  c.t1 = c.t0 + (o.over || 0);
+  sc.cam.push(q);
+  sc.cam.sort((p, r) => p.t0 - r.t0);
+}
+// eye height of someone (lower when they sit or crouch)
+const headZ = s => 0.72 - (s.pose === "sit" || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0);
+// the camera at time t: { x, y, h, a, sl (how far it looks up or down, as a slope), zm }
+function camAt(sc, t) {
+  let i = -1;
+  for (let k = 0; k < sc.cam.length; k++) if (sc.cam[k].t0 <= t) i = k;
+  let c = i < 0 ? { x: P.x, y: P.y, h: EYE, a: P.a, sl: 0, zm: 1 } : rigAt(sc, i, t);
+  // shakes: a quick deterministic wobble that dies away
+  for (const s of sc.shakes)
+    if (t >= s.t0 && t < s.t1) {
+      const k = (1 - (t - s.t0) / (s.t1 - s.t0)) * s.amt;
+      c = { ...c, a: c.a + Math.sin(t * 53) * 0.012 * k, sl: c.sl + Math.sin(t * 41 + 1) * 0.02 * k };
+    }
+  return c;
+}
+// rig i at time t, eased in from the rig before it over its "over" seconds
+function rigAt(sc, i, t) {
+  const q = sc.cam[i],
+    o = q.o,
+    me = rigPose(sc, q, t);
+  if (!o.over || i === 0 || t >= q.t0 + o.over) return me;
+  const was = rigAt(sc, i - 1, t),
+    k = (EASE[o.ease] || EASE.inout)(clamp((t - q.t0) / o.over, 0, 1));
+  return {
+    x: was.x + (me.x - was.x) * k,
+    y: was.y + (me.y - was.y) * k,
+    h: was.h + (me.h - was.h) * k,
+    a: was.a + angDiff(was.a, me.a) * k,
+    sl: was.sl + (me.sl - was.sl) * k,
+    zm: was.zm + (me.zm - was.zm) * k,
+  };
+}
+// where one rig puts the camera at time t
+function rigPose(sc, q, t) {
+  const o = q.o,
+    A = q.who[0] && sc.actors[q.who[0]] ? actorAt(sc, q.who[0], t) : null,
+    B = q.who[1] ? actorAt(sc, q.who[1], t) : null,
+    side = o.left ? -1 : 1,
+    head = s => ({ x: s.x, y: s.y, z: headZ(s) });
+  let x,
+    y,
+    h,
+    look,
+    zm = 1;
+  const from = (s, ang, d) => [s.x + Math.cos(ang) * d, s.y + Math.sin(ang) * d];
+  if (q.rig === "at") {
+    const p = placeOf(sc, q.who[0], t, () => {});
+    x = p.x;
+    y = p.y;
+    h = o.h ?? 0.62;
+    if (o.look) {
+      const L = placeOf(sc, o.look, t, () => {}),
+        s = sc.actors[o.look.name] ? L : null;
+      look = { x: L.x, y: L.y, z: s ? headZ(s) - 0.05 : 0.45 };
+    } else {
+      const a = o.face ? dirOf(sc, o.face, p, t, () => {}) : 0;
+      look = { x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 4, z: h };
+    }
+  } else if (q.rig === "close" || q.rig === "medium" || q.rig === "wide") {
+    // in front of them (as they faced when the shot began), a little to one side
+    const D = o.dist ?? { close: 0.95, medium: 1.6, wide: 3 }[q.rig],
+      off = { close: 0.35, medium: 0.3, wide: 0.2 }[q.rig] * side;
+    [x, y] = from(A, q.fa0 + off, D);
+    h = o.h ?? headZ(A) + { close: -0.03, medium: -0.08, wide: 0.2 }[q.rig];
+    look = { ...head(A), z: headZ(A) - { close: 0.03, medium: 0.12, wide: 0.3 }[q.rig] };
+    zm = { close: 1.25, medium: 1.05, wide: 1 }[q.rig];
+  } else if (q.rig === "over") {
+    // just behind A's shoulder, looking at B's face
+    const ux = B.x - A.x,
+      uy = B.y - A.y,
+      L = Math.hypot(ux, uy) || 1,
+      nx = ux / L,
+      ny = uy / L,
+      D = o.dist ?? 0.55;
+    x = A.x - nx * D - ny * 0.28 * side;
+    y = A.y - ny * D + nx * 0.28 * side;
+    h = o.h ?? headZ(A) + 0.02;
+    look = { ...head(B), z: headZ(B) - 0.04 };
+    zm = 1.15;
+  } else if (q.rig === "two") {
+    // side on to both, far enough back to frame them
+    const mx = (A.x + B.x) / 2,
+      my = (A.y + B.y) / 2,
+      ang = Math.atan2(B.y - A.y, B.x - A.x) + (PI / 2) * side,
+      D = o.dist ?? Math.max(1.5, Math.hypot(B.x - A.x, B.y - A.y) * 1.1 + 0.7);
+    [x, y] = from({ x: mx, y: my }, ang, D);
+    h = o.h ?? 0.6;
+    look = { x: mx, y: my, z: 0.55 };
+  } else if (q.rig === "follow") {
+    [x, y] = from(A, A.fa + PI, o.dist ?? 1.6);
+    h = o.h ?? 0.85;
+    look = { ...head(A), z: 0.55 };
+  } else if (q.rig === "orbit") {
+    const a0 = o.from ? dirOf(sc, o.from, A, q.t0, () => {}) : q.fa0;
+    [x, y] = from(A, a0 + (((o.turn ?? 20) * PI) / 180) * (t - q.t0), o.radius ?? 1.8);
+    h = o.h ?? 0.75;
+    look = { ...head(A), z: headZ(A) - 0.15 };
+  } else if (q.rig === "pov") {
+    x = A.x;
+    y = A.y;
+    h = headZ(A) - 0.05;
+    const L = o.look ? placeOf(sc, o.look, t, () => {}) : { x: A.x + Math.cos(A.fa) * 4, y: A.y + Math.sin(A.fa) * 4 },
+      s = o.look && sc.actors[o.look.name] ? L : null;
+    look = { x: L.x, y: L.y, z: s ? headZ(s) - 0.05 : h };
+  }
+  // push in: slide toward what it looks at
+  if (o.push) {
+    const dx = look.x - x,
+      dy = look.y - y,
+      L = Math.hypot(dx, dy) || 1,
+      k = Math.min(o.push * (t - q.t0), Math.max(0, L - 0.5)) / L;
+    x += dx * k;
+    y += dy * k;
+  }
+  // never inside a wall or a prop: come in toward the subject until clear
+  for (let n = 0; n < 20 && (solid(x, y) || propAt(x, y, 0.05)); n++) {
+    x += (look.x - x) * 0.1;
+    y += (look.y - y) * 0.1;
+  }
+  const d = Math.hypot(look.x - x, look.y - y) || 1;
+  return { x, y, h, a: Math.atan2(look.y - y, look.x - x), sl: (look.z - h) / d, zm: o.zoom ?? zm };
+}
+// the camera hook for walkCamera (13-walk): fill in this frame's camera from the scene
+function cutCam(cam) {
+  cutDoors(CUT.sc, CUT.t);
+  const c = camAt(CUT.sc, CUT.t);
+  cam.x = c.x;
+  cam.y = c.y;
+  cam.a = c.a;
+  cam.h = c.h;
+  cam.zm = c.zm;
+  cam.sl = c.sl;
+  return 1;
+}
+
+// doors stand open while someone in the scene is near them (worked out from the clock, like everything else)
+function cutDoors(sc, t) {
+  const at = sc.order.map(id => actorAt(sc, id, t)).filter(s => s.vis);
+  for (const k in DOORS) {
+    const d = DOORS[k],
+      near = Math.min(9, ...at.map(s => Math.hypot(s.x - d.x - 0.5, s.y - d.y - 0.5)));
+    d.open = clamp((1.9 - near) / 0.5, 0, 1);
+  }
+}
+// a wall for the scene's people: doors don't count, they open for them
+const cutWall = (x, y) => solid(x, y) && MAP[y | 0] && MAP[y | 0][x | 0] !== "D";
+
+// ---- drawing the cast ----
+// the model for a person this frame
+function actorModel(a, s) {
+  if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null);
+  let pose = s.pose;
+  if (pose === "wave" && Math.floor(CUT.t * 5) % 2) pose = "wave2"; // the hand goes to and fro
+  if (a.set && a.set[pose] && !ARM_POSES[pose]) return { m: a.set[pose], oz: 0 };
+  return { m: (a.poses[pose] = a.poses[pose] || voxPerson(a.look, pose)), oz: 0 };
+}
+// draw everyone in the scene (called from drawBodies in 13-walk); someone talking sways a little
+function drawCast() {
+  const sc = CUT.sc;
+  for (const id of sc.order) {
+    const a = sc.actors[id],
+      s = actorAt(sc, id, CUT.t);
+    if (!s.vis) continue;
+    if (!a.set) a.set = personSet(a.look);
+    const bp = actorModel(a, s),
+      sw = s.talk ? Math.sin(s.talk * 9) * 0.012 : 0,
+      lean = s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0;
+    floorShadow(s.x, s.y, 0.2);
+    drawVox(bp.m, s.x, s.y, s.fa, false, bp.oz, [
+      Math.cos(s.fa) * (lean + sw) - Math.sin(s.fa) * sw * 0.5,
+      Math.sin(s.fa) * (lean + sw) + Math.cos(s.fa) * sw * 0.5,
+    ]);
+  }
+}
+// people and guards that stay out of the picture while a scene plays: anyone in the cast, plus whoever "hide" names
+const cutHides = p =>
+  CUT.on && (CUT.sc.hide.people || CUT.sc.hide.all || CUT.sc.order.some(id => CUT.sc.actors[id].person === p.id));
+const cutHidesGuards = () => CUT.on && (CUT.sc.hide.guards || CUT.sc.hide.all);
+
+// ---- what goes over the picture: fade, bars, subtitle, title card, the skip hint ----
+// a level (0..1) at time t from a list of ramps; starts dark if the first fade is a fade in at the very start
+function rampAt(list, t, start) {
+  let v = start;
+  for (const f of list) {
+    if (t < f.t0) break;
+    const k = f.d > 0 ? clamp((t - f.t0) / f.d, 0, 1) : 1;
+    v = v + (f.to - v) * k;
+  }
+  return v;
+}
+function cutOverlay() {
+  const sc = CUT.sc,
+    t = CUT.t,
+    f0 = sc.fades[0],
+    fade = rampAt(sc.fades, t, f0 && f0.t0 === 0 && f0.to === 0 ? 1 : 0),
+    b0 = sc.bars[0],
+    bars = rampAt(sc.bars, t, b0 && b0.t0 === 0 && b0.to === 0 ? 1 : 0);
+  talkBars(bars);
+  const fd = $("cutFade").style,
+    lastFade = sc.fades.filter(f => f.t0 <= t).pop();
+  fd.display = fade > 0.001 ? "block" : "none";
+  fd.opacity = fade.toFixed(3);
+  fd.background = lastFade && lastFade.white ? "#ece8e1" : "#000";
+  const say = sc.says.find(q => t >= q.t0 && t < q.t1);
+  put("cutSub", say ? `<b>${sc.actors[say.who].name}</b>${say.text}` : "", 1);
+  $("cutSub").style.display = say ? "block" : "none";
+  $("cutSub").style.opacity = say ? Math.min(1, (t - say.t0) / 0.15, (say.t1 - t) / 0.15).toFixed(2) : 0;
+  const ti = sc.titles.find(q => t >= q.t0 && t < q.t1);
+  $("cutTitle").style.display = ti ? "flex" : "none";
+  if (ti) {
+    put("cutTitle", `<div><h1>${ti.text}</h1>${ti.sub ? `<small>${ti.sub}</small>` : ""}</div>`, 1);
+    $("cutTitle").style.opacity = Math.min(1, (t - ti.t0) / 0.6, (ti.t1 - t) / 0.6).toFixed(2);
+  }
+  $("cutSkip").style.display = CUT.skipT > 0 ? "block" : "none";
+}
+
+// ---- playing ----
+// play a scene: the world holds still, the HUD goes, and it ends by itself or when skipped.
+// opts: { at: start time, done: called at the end with true if skipped }
+function playScene(name, opts = {}) {
+  if (CUT.on) cutEnd(true);
+  if (TALK.p) endTalk();
+  const sc = compileScene(name);
+  CUT.sc = sc;
+  CUT.t = opts.at || 0;
+  CUT.opts = opts;
+  CUT.skipT = 0;
+  CUT.on = true;
+  cutSeek(CUT.t);
+  // build every pose the scene needs now, so nothing stalls mid-scene
+  for (const id of sc.order) {
+    const a = sc.actors[id];
+    if (!a.set) a.set = personSet(a.look);
+    for (const c of a.cues) if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) actorModel(a, { pose: c.pose });
+    if (a.init.pose !== "idle") actorModel(a, a.init);
+    if (a.cues.some(c => c.pose === "wave")) actorModel(a, { pose: "wave2" });
+  }
+  P.vx = P.vy = P.spd = 0;
+  mouseDown = rDown = false;
+  setPrompt(null);
+  document.body.classList.add("cut");
+  $("clickplay").style.display = "none";
+  emit("cutscene", { name });
+}
+// a frame of a playing scene: the clock runs, sounds and events fire as their time passes
+function cutTick(dt) {
+  const was = CUT.t;
+  CUT.t += dt;
+  CUT.skipT = Math.max(0, CUT.skipT - dt);
+  for (const f of CUT.sc.fire)
+    if (f.t > was && f.t <= CUT.t) {
+      if (f.sfx) SFX[f.sfx] ? sfx(f.sfx, f.vol) : snd(f.sfx);
+      else emit(f.emit, { scene: CUT.sc.name });
+    }
+  updLight();
+  if (CUT.t >= CUT.sc.dur) cutEnd(false);
+}
+// jump to time t without playing the sounds on the way (for the tools, and to start part way in)
+function cutSeek(t) {
+  CUT.t = t;
+  cutOverlay();
+}
+// end the scene: you and the market's people stay where the scene left them
+function cutEnd(skipped) {
+  if (!CUT.on) return;
+  const sc = CUT.sc,
+    t = sc.dur;
+  for (const id of sc.order) {
+    const a = sc.actors[id],
+      s = actorAt(sc, id, t);
+    if (sc.cast[id].src === "you") {
+      P.x = s.x;
+      P.y = s.y;
+      P.a = s.fa;
+      P.vx = P.vy = 0;
+    } else if (a.person) {
+      const p = personById(a.person);
+      if (p) Object.assign(p, { x: s.x, y: s.y, fa: s.fa, path: null, mv: false });
+    }
+  }
+  CUT.on = false;
+  document.body.classList.remove("cut");
+  for (const id of ["cutFade", "cutSub", "cutTitle", "cutSkip"]) $(id).style.display = "none";
+  talkBars(0);
+  mouseDown = rDown = false;
+  if (document.pointerLockElement !== cv) $("clickplay").style.display = "";
+  emit("cutend", { name: sc.name, skipped });
+  CUT.opts && CUT.opts.done && CUT.opts.done(skipped);
+}
+// any key while a scene plays: the first press shows the skip hint, a second press within two seconds skips
+function cutKey(code) {
+  if (!CUT.on) return false;
+  if (!["Escape", "Enter", "Space", "KeyE", "KeyP"].includes(code)) return true;
+  if (CUT.skipT > 0) cutEnd(true);
+  else CUT.skipT = 2;
+  return true;
+}
+// the pad while a scene plays: A, B or Menu, twice, skips
+function cutPad() {
+  if (pressed(0) || pressed(1) || pressed(9)) cutKey("Enter");
+}
+
+// ---- checks, for tools/cutscene.js and smoke: what would look wrong, without watching it ----
+// returns a list of warnings (people walking through walls, the camera in a wall, the speaker off screen, lines
+// too fast to read, people standing inside each other)
+function cutCheck(name) {
+  const sc = compileScene(name),
+    out = [],
+    warn = (ln, m) => out.length < 40 && !out.some(o => o.m === m) && out.push({ ln, m: `line ${ln}: ${m}` });
+  for (const id of sc.order)
+    for (const c of sc.actors[id].cues)
+      if (c.pts)
+        for (let i = 1; i < c.pts.length; i++) {
+          const p = c.pts[i - 1],
+            q = c.pts[i],
+            L = Math.hypot(q.x - p.x, q.y - p.y);
+          for (let d = 0; d <= L; d += 0.1) {
+            const x = p.x + ((q.x - p.x) * d) / (L || 1),
+              y = p.y + ((q.y - p.y) * d) / (L || 1);
+            if (cutWall(x, y) || propAt(x, y, 0.12)) {
+              warn(c.ln, `${id} walks through a ${cutWall(x, y) ? "wall" : "prop"} near ${x.toFixed(1)} ${y.toFixed(1)}`);
+              break;
+            }
+          }
+        }
+  for (let t = 0; t <= sc.dur; t += 0.25) {
+    const c = camAt(sc, t),
+      q = [...sc.cam].reverse().find(r => r.t0 <= t);
+    if (solid(c.x, c.y)) warn(q ? q.ln : 0, `the camera is inside a wall at ${t.toFixed(2)} s`);
+    const vis = sc.order.filter(id => actorAt(sc, id, t).vis);
+    for (let i = 0; i < vis.length; i++)
+      for (let j = i + 1; j < vis.length; j++) {
+        const a = actorAt(sc, vis[i], t),
+          b = actorAt(sc, vis[j], t);
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 0.3)
+          warn(0, `${vis[i]} and ${vis[j]} stand inside each other at ${t.toFixed(2)} s`);
+      }
+  }
+  for (const s of sc.says) {
+    if (s.text.length / (s.t1 - s.t0) > 18) warn(s.ln, `"${s.text.slice(0, 24)}…" is too fast to read; give it more time`);
+    const t = (s.t0 + s.t1) / 2,
+      c = camAt(sc, t),
+      a = actorAt(sc, s.who, t),
+      off = Math.abs(angDiff(c.a, Math.atan2(a.y - c.y, a.x - c.x))),
+      half = Math.atan(0.66 / c.zm);
+    if (!a.vis || off > half * 0.95) warn(s.ln, `${s.who} speaks off screen at ${t.toFixed(2)} s`);
+    else if (wallBetween(c.x, c.y, a.x, a.y)) warn(s.ln, `${s.who} speaks behind a wall at ${t.toFixed(2)} s`);
+  }
+  return out;
+}
+// is there a wall on the straight line between two points
+function wallBetween(ax, ay, bx, by) {
+  const L = Math.hypot(bx - ax, by - ay);
+  for (let d = 0.1; d < L - 0.1; d += 0.1) if (solid(ax + ((bx - ax) * d) / L, ay + ((by - ay) * d) / L)) return true;
+  return false;
+}
+// the scene as a readable list: every cue with its start and end, for checking timing by eye
+function cutTimeline(name) {
+  const sc = compileScene(name),
+    rows = parseScene(SCENES[name].src).cues.map(c => {
+      const real = sc.cues.find(q => q.ln === c.ln);
+      return `${real.t0.toFixed(2).padStart(6)} ${real.t1 > real.t0 ? "– " + real.t1.toFixed(2).padStart(5) : "       "}  ${c.raw}`;
+    });
+  return `${sc.name}: "${sc.title}", ${sc.dur.toFixed(1)} s, cast ${sc.order.join(", ")}\n` + rows.join("\n");
+}

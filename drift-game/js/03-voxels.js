@@ -242,12 +242,13 @@ function voxPerson(o, pose) {
     slide = pose === "slide";
   const cx = 11.5,
     cy = 11,
-    U = -8 * ck - (slide ? 6 : 0),
+    sit = pose === "sit",
+    U = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0),
     T = z => z + U,
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
-  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, run, jump, slide, cx, cy, U, T, sk, mix, BW };
+  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, run, jump, slide, sit, cx, cy, U, T, sk, mix, BW };
   voxLegs(q);
   voxTorso(q);
   voxArms(q);
@@ -307,7 +308,7 @@ function armourShell(q, plates) {
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
-  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix, pose } = q;
+  const { put, ell, cap, o, ck, stride, run, jump, slide, sit, cx, cy, T, mix, pose } = q;
   // legs and boots
   for (const side of [-1, 1]) {
     const hx = cx + side * 2.3,
@@ -326,6 +327,10 @@ function voxLegs(q) {
       // knees tucked up, feet hanging back
       knee = [hx, cy + 3.5, 14.5];
       ank = [hx, cy - 0.5 + side, 7.5];
+    } else if (sit) {
+      // sitting on a bench: thighs level, shins down to the deck
+      knee = [hx, cy + 6, 15.5];
+      ank = [hx, cy + 6.5, 2.6];
     } else if (slide) {
       // the left leg out in front, the right folded under
       knee = side < 0 ? [hx, cy + 5.5, 9] : [hx, cy + 3, 4.5];
@@ -381,6 +386,24 @@ function voxTorso(q) {
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
 }
+// held arm poses (hands up, working, and the cutscene gestures in 18m-cutscene): left elbow, left hand, right elbow,
+// right hand, each [across, forward, height] from the body's centre. Arms not in the table swing with the stride
+// prettier-ignore
+const ARM_POSES = {
+  hands: [[-7.4, 0.5, 41], [-6.6, 1, 49], [7.4, 0.5, 41], [6.6, 1, 49]], // surrender
+  work: [[-6.6, 3.5, 34], [-3.5, 7.5, 33], [6.6, 3.5, 34], [3.5, 7.5, 33]],
+  wave: [[-6.8, 0, 33.5], [-7, 0, 27], [8, 0.5, 42], [8.8, 1.5, 49.5]],
+  wave2: [[-6.8, 0, 33.5], [-7, 0, 27], [8.6, 0.5, 42], [10.6, 1.5, 48.5]],
+  point: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 4.5, 39], [6.4, 9.8, 39.5]],
+  cross: [[-6.6, 2.6, 33], [3.2, 4.8, 35], [6.6, 2.6, 33.5], [-3.2, 5.1, 34.4]],
+  give: [[-6, 2.5, 32.5], [-2.2, 8.2, 34], [6, 2.5, 32.5], [2.2, 8.2, 34]],
+  parcel: [[-6, 2.5, 32.5], [-2.6, 7.6, 35], [6, 2.5, 32.5], [2.6, 7.6, 35]],
+  hips: [[-9, -0.5, 33], [-5.4, 0.5, 28.5], [9, -0.5, 33], [5.4, 0.5, 28.5]],
+  shrug: [[-7.6, 2, 33.5], [-9.6, 5, 36.5], [7.6, 2, 33.5], [9.6, 5, 36.5]],
+  explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
+  think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
+  sit: [[-6.6, 1.5, 32], [-4.2, 5.5, 26.5], [6.6, 1.5, 32], [4.2, 5.5, 26.5]],
+};
 // the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
 function voxArms(q) {
   const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
@@ -406,13 +429,16 @@ function voxArms(q) {
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
   };
-  if (pose === "hands") {
-    // hands up: both arms raised beside the head, palms out (surrender)
-    arm(sL, [cx - 7.4, cy + 0.5, T(41)], [cx - 6.6, cy + 1, T(49)]);
-    arm(sR, [cx + 7.4, cy + 0.5, T(41)], [cx + 6.6, cy + 1, T(49)]);
-  } else if (pose === "work") {
-    arm(sL, [cx - 6.6, cy + 3.5, T(34)], [cx - 3.5, cy + 7.5, T(33)]);
-    arm(sR, [cx + 6.6, cy + 3.5, T(34)], [cx + 3.5, cy + 7.5, T(33)]);
+  const ap = ARM_POSES[pose];
+  if (ap) {
+    // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre
+    const at = v => [cx + v[0], cy + v[1], T(v[2])];
+    arm(sL, at(ap[0]), at(ap[1]));
+    arm(sR, at(ap[2]), at(ap[3]));
+    if (pose === "parcel") {
+      set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
+      set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
+    }
   } else if (aim) {
     arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)]);
     arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)]);
@@ -438,7 +464,7 @@ function voxArms(q) {
       arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
       arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
     }
-    if (o.gun && pose !== "work" && pose !== "hands") {
+    if (o.gun) {
       const hx = Math.round(hR[0]),
         hy = Math.round(hR[1]),
         hz = Math.round(hR[2]);

@@ -105,6 +105,16 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
+## Cutscenes (`js/18m-cutscene.js`, scenes in `js/18n-scenes.js`, how to write one in `CUTSCENES.md`)
+A scene is a short text script: who is in it and where they start, then timed lines for walking, turning, poses and
+gestures (`ARM_POSES` in 03-voxels: wave, point, folded arms, holding out a parcel, sitting, ...), lines of speech
+shown as subtitles, camera shots (close-up, over the shoulder, two-shot, follow, orbit, fixed, shake), fades, letterbox
+bars, title cards and sounds. The world holds still while one plays and the HUD goes; any key twice (A, B or Menu twice
+on a pad) skips it, and you are left where the scene put you. Everything on screen is worked out from the scene's
+clock alone, so `tools/cutscene.js` can draw any moment and check a scene (walking through walls, the camera in a
+wall, someone speaking off screen, lines too fast to read) without playing it. The demo, `parcel`: you walk into the
+market and Pell hands you a sealed parcel for the Loading Bay. Open `index.html#cut=parcel` to watch it.
+
 ## The spacewalk (17-eva)
 - **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you
   float out beside its outer door. Open `index.html#eva` to start out there.
@@ -462,6 +472,8 @@ you, more so if they were close.
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
+| 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
+| 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |
 
 ## Tools
@@ -471,4 +483,6 @@ you, more so if they were close.
   errors.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
+- `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
+  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm. See `CUTSCENES.md`.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

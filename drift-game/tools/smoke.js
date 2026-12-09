@@ -1913,6 +1913,41 @@ const SHOTS = process.argv.includes("--shots");
   // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
   const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));
   check("picture detail sets the render size", qd.w === 320 * qd.q && qd.h === 180 * qd.q && /Detail/.test(qd.btn), qd);
+  // cutscenes (18m): the demo reads with no warnings, plays with the HUD hidden and the world still, a key twice skips
+  // it, and you end up where the scene left you
+  const cs = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("parcel").length,
+      g = ENEMIES[0],
+      gx = g.x;
+    let ended = null;
+    playScene("parcel", { done: s => (ended = s) });
+    const hud = getComputedStyle($("hud")).display;
+    sim(3);
+    renderWalk();
+    const mid = { t: CUT.t, still: g.x === gx, sub: $("cutSub").style.display };
+    cutKey("Enter");
+    cutKey("Enter");
+    const r = { warns, hud, ...mid, ended, on: CUT.on, px: P.x, hudAfter: getComputedStyle($("hud")).display };
+    playScene("parcel");
+    sim(40);
+    r.playedOut = !CUT.on;
+    return r;
+  });
+  check(
+    "a cutscene plays, holds the world, skips and ends",
+    cs.warns === 0 &&
+      cs.hud === "none" &&
+      cs.t > 2.9 &&
+      cs.still &&
+      cs.ended === true &&
+      !cs.on &&
+      cs.px > 5 &&
+      cs.px < 7.8 &&
+      cs.hudAfter !== "none" &&
+      cs.playedOut,
+    cs,
+  );
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

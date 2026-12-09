@@ -12,6 +12,8 @@
 //   dodged    { bolt }           a guard's bolt went through you mid-dodge
 //   reset     {}                 the room was put back (after you go down, or a new setup)
 //   save / load { data }         a save was written or read (20-save)
+//   cutscene  { name }           a cutscene started (18m-cutscene)
+//   cutend    { name, skipped }  it ended, or was skipped
 const BUS = {};
 // listen for an event; returns a function that stops listening
 function on(ev, fn) {

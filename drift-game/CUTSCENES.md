@@ -1,0 +1,168 @@
+# Cutscenes: how to write one
+
+A cutscene is a short script of timed lines in plain text. The engine (`js/18m-cutscene.js`) reads it, puts the
+people on the deck, moves the camera, and shows subtitles, fades, letterbox bars and title cards. The world stands
+still while it plays and the HUD goes. Any key twice (or A, B or Menu twice on a pad) skips it.
+
+Scenes live in `js/18n-scenes.js`, one `addScene(\`...\`)` each. Play one with `playScene("name")`, or open
+`index.html#cut=name` (`#cut=name&t=12` starts 12 seconds in).
+
+## The fast loop: write, check, look
+
+```
+node drift-game/tools/cutscene.js parcel              # timeline + warnings + a contact sheet, a frame a second
+node drift-game/tools/cutscene.js parcel --at 4,9.5   # just these moments, also saved as big single frames
+node drift-game/tools/cutscene.js parcel --every 0.5  # a denser sheet
+node drift-game/tools/cutscene.js --file draft.scene  # a scene in a text file, before it goes into the game
+node drift-game/tools/cutscene.js parcel --video      # plays it in real time to /tmp/cut-parcel.webm
+node drift-game/tools/cutscene.js --list
+```
+
+Everything on screen comes from the scene clock alone, so any moment is drawn exactly as the game would show it.
+Pictures go to `/tmp/cut-NAME-sheet.png` and `/tmp/cut-NAME-<time>.png` (`--out DIR` to change that). Each sheet
+frame is labelled with its time, the camera shot and who is speaking.
+
+**Work in this order:** write the script, run the tool, fix every error and warning, look at the sheet, then use
+`--at` on the moments that look wrong. Read the timeline it prints: it shows when every line really starts and
+ends. Warnings it gives:
+- someone walks through a wall or a prop (give their walk more points: `to A, B, C`)
+- the camera is inside a wall (the camera already slides toward its subject; move the shot)
+- someone speaks off screen or behind a wall (a reaction shot is fine; otherwise frame the speaker)
+- a line is too fast to read (more than 18 letters a second: give it `for` more seconds)
+- two people stand inside each other
+
+`smoke.js` plays the demo scene through and checks it has no warnings.
+
+## A whole scene
+
+```
+scene parcel "A parcel for the courier"
+cast you  = you  at 7.9 20.5 face W name "Courier"
+cast pell = pell at 1.95 25.6 face E pose sit
+cast dace = dace at 5.6 19.6 face S pose cross
+mark meet 3.8 23.6
+hide guards
+
+0     fade in 1.5
+0     bars on 0
+0     title "Drift" "a parcel for the courier" for 3.4
+0     cam at 3.6 23.4 h .68 look you
+0.4   you walk to 5.3 21.3, meet speed 1.1
+3.7   dace face you over .5
+3.6   cam medium dace left over 1
+4.4   say dace "Courier. Pell's been waiting since second shift."
+>0.1  cam two you pell over 1.2
+      pell walk to you
+>     say pell "You're the one who runs to the Loading Bay?"
+>0.1  cam over pell you
+      say you "If the fare's right."
+...
++1.2  fade out 1.6
+>     end
+```
+
+## The header
+
+| line | what it does |
+|---|---|
+| `scene NAME "Title"` | the scene's name (used by `playScene`) and a title for the timeline |
+| `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
+| `mark NAME X Y` | a named place to walk to or point the camera at |
+| `hide guards` / `hide people` / `hide all` | keep the deck's guards, or the market's people, out of the picture. People in the cast are always hidden from their normal life while the scene plays. |
+
+When the scene ends, you and the market's people stay where the scene left them.
+
+## Times
+
+Every other line is a cue. It starts with a time, or with none:
+
+| time | starts |
+|---|---|
+| `12.5` | at 12.5 seconds |
+| `+1.5` | 1.5 s after the line above **starts** |
+| `>` | when the line above **ends** (a walk when they arrive, a `say` when its words are gone) |
+| `>0.3` | 0.3 s after the line above ends |
+| *(none)* | together with the line above |
+
+Chaining with `>` and blank times is the easiest way to write a conversation: change one line's length and the rest
+moves with it. Write cues in time order.
+
+## Places and directions
+
+- **PLACE**: `X Y` in cells (a cell is a floor tile; the deck's map is in `js/06-room.js`), a `mark`, a market spot
+  (`stall restock sweep buy bench window door round1 round2 chatA chatB`), or someone in the cast (where they are at
+  that moment). Join places with commas to make a path: `to 5.3 21.3, meet, 3 27`.
+- **DIR**: a compass point (`N E S W NE SE SW NW`; north is up the map, toward row 0), degrees (`0` east, `90`
+  south), or any PLACE to face toward it.
+- Useful spots in the market (x 1 to 7, y 16 to 31): the stall at `3.5 17.45`, the bench at `1.95 25.6`, the window at
+  `5.5 28.9`, the door in at `7.5 20.5` from the corridor at `8.5 20.5`. The training room's console is at `1.35 7.5`.
+
+## People
+
+| cue | what they do |
+|---|---|
+| `ID at PLACE [face DIR]` | appear there at once |
+| `ID walk to PLACE[, PLACE...] [speed S] [over D] [face DIR]` | walk the path (0.9 cells a second; `run` 2.5, `sneak` 0.55 crouched). The line lasts until they arrive. Walking **to someone** stops at talking distance (`dist` to change it, default 0.75). `face` turns them at the end. |
+| `ID run to ...` / `ID sneak to ...` | the same, running or crouched |
+| `ID face DIR [over D]` | turn (0.35 s unless `over`) |
+| `ID pose POSE [for D]` | hold a pose; with `for` they go back to the pose before afterwards. Walking puts them back to `idle`. |
+| `ID hide` / `ID show` | take them out of the picture, or bring them in |
+
+**Poses**: `idle`, `sit`, `crouch`, `half` (half crouch), `aim`, `crouchAim`, `halfAim`, `jump`, `slide`, and the
+gestures `wave` (the hand goes to and fro), `point`, `cross` (arms folded), `give` (hands out), `parcel` (holding a
+sealed parcel out), `hips` (hands on hips), `shrug`, `explain` (one hand out, palm up), `think` (hand to the chin),
+`hands` (hands up), `work` (hands busy at chest height). Gestures are arm positions in `ARM_POSES` in
+`js/03-voxels.js`: a new one is one row there (left elbow, left hand, right elbow, right hand, each
+`[across, forward, height]` in body voxels; the body is 54 voxels tall, the shoulders at 40, the hips at 24).
+
+## Talking
+
+`say ID "words" [for D]`: the line shows as a subtitle with their name above it, for about three words a second (at
+least 1.6 s) unless `for` says otherwise. The speaker sways a little while they talk. Use plain double quotes
+outside, and no double quotes inside the words.
+
+## The camera
+
+Each `cam` line is a **shot**. It cuts to the shot, or eases into it from the shot before with `over D` (and `ease
+linear|in|out|inout`, `inout` by default). Shots follow the people in them as they move.
+
+| shot | framing |
+|---|---|
+| `cam close ID [left]` | the face, from in front, slightly to the side (`left` for the other side) |
+| `cam medium ID [left]` | waist up |
+| `cam wide ID` | the whole body and some room around it |
+| `cam over A B [left]` | over A's shoulder onto B's face: the conversation shot |
+| `cam two A B [left]` | side on to both of them |
+| `cam follow ID` | behind them as they walk |
+| `cam orbit ID [radius R] [from DIR] [turn DEG]` | circling them, `turn` degrees a second (20) |
+| `cam pov ID [look PLACE]` | through their eyes |
+| `cam at PLACE [h H] look PLACE` / `face DIR` | a fixed camera; looking at someone keeps them in frame as they move |
+| `cam shake [AMOUNT] [for D]` | a jolt over the current shot (1 is a hard hit) |
+
+Any shot also takes `h H` (camera height in cells: eye height is 0.64, a person is 0.8 tall), `dist D` (how far
+back), `zoom Z` (1 is the game's normal view, 1.4 is tighter), and `push S` (slide in toward the subject at S cells
+a second). `close`, `medium` and `wide` frame the person as they faced **when the shot starts**: turn them first,
+then cut. The camera never ends up inside a wall: it slides in toward its subject until it's clear.
+
+Shot habits that read well in this game: open on a fixed `cam at` wide of the room; `over A B` and `over B A` for a
+conversation, cutting on each new speaker; `close` for the line that matters; `two` when something passes between
+two people. The deck is dark: favour people standing under lamps, and keep cameras within about 3 cells.
+
+## Over the picture
+
+| cue | what it does |
+|---|---|
+| `fade in D` / `fade out D [white]` | from or to black (or white). A scene that starts with `0 fade in` starts black. |
+| `bars on [D]` / `bars off [D]` | the letterbox bars slide in or out (`bars on 0`: there at once) |
+| `title "Big" "small line" [for D]` | a title card over the picture, fading in and out |
+| `sfx NAME [vol V]` | a sound from the `SFX` table in `js/02-audio.js` (`door`, `alert`, `tink`, `blip`, `boom`, ...) |
+| `emit EVENT` | tells the game's systems (`on(EVENT, ...)`), e.g. to start a quest step |
+| `wait D` | nothing, for D seconds (for `>` chains) |
+| `end` | the scene ends here (otherwise half a second after the last line) |
+
+The game also emits `cutscene { name }` when one starts and `cutend { name, skipped }` when it ends.
+`playScene(name, { done: skipped => ... })` calls back at the end.
+
+## Comments
+
+`#` to the end of a line is a comment.

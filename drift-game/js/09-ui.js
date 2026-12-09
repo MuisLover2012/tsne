@@ -212,7 +212,7 @@ function pollPad(dt) {
     PAD.on = true;
   }
   const menu = openMenu(),
-    mode = menu ? "menu" : TALK.p ? "talk" : MODE;
+    mode = menu ? "menu" : CUT.on ? "cut" : TALK.p ? "talk" : MODE;
   if (mode !== PAD.mode) {
     padRelease();
     PAD.mode = mode;
@@ -221,6 +221,7 @@ function pollPad(dt) {
   if (mode === "menu") return padMenu(menu, mx, ly, dt);
   if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
   if (mode === "talk") return talkPad();
+  if (mode === "cut") return cutPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;
   PAD.my = my;

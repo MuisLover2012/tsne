@@ -712,7 +712,8 @@ function renderWalk() {
   drawTrails();
   drawWorldSprites();
   walkPost();
-  talkBars(cam.tk);
+  if (CUT.on) cutOverlay();
+  else talkBars(cam.tk);
   if (P.down > 0 || cam.tk > 0) return;
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
@@ -757,7 +758,7 @@ function walkCamera() {
   if (TPV) shoulderCam();
   // talking: glide to a close-up of the person (13k); the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = talkCam(cam);
+    tk = CUT.on ? cutCam(cam) : talkCam(cam); // a cutscene (18m) frames its own shots
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;
@@ -777,6 +778,7 @@ function walkCamera() {
         P.dip * 5 +
         (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
       0);
+  if (CUT.on) HZ = ((H >> 1) + cam.sl * FV) | 0; // a scene's camera tips to look at what it frames
   DX = Math.cos(ca);
   DY = Math.sin(ca);
   PX = (-DY * 0.66) / zm;
@@ -843,10 +845,11 @@ function playerBody() {
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
 function drawBodies() {
-  const me = playerBody();
+  const me = CUT.on ? null : playerBody(); // in a scene you are one of the cast
   if (me) floorShadow(me.x, me.y, 0.2);
-  for (const e of ENEMIES) if (!e.dead) floorShadow(e.x, e.y, 0.2);
-  for (const p of PEOPLE) if (!p.dead && !p.enemy) floorShadow(p.x, p.y, 0.2);
+  const hg = cutHidesGuards();
+  for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
+  for (const p of PEOPLE) if (!p.dead && !p.enemy && !cutHides(p)) floorShadow(p.x, p.y, 0.2);
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
@@ -854,8 +857,9 @@ function drawBodies() {
   for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
-  for (const e of ENEMIES) e.rect = drawEnemy(e);
-  for (const p of PEOPLE) if (!p.enemy) p.rect = drawPerson(p);
+  for (const e of ENEMIES) e.rect = hg ? null : drawEnemy(e);
+  for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) ? null : drawPerson(p);
+  if (CUT.on) drawCast();
   VMARK = false;
 }
 // dust drifting through the lamplight
