@@ -95,6 +95,11 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   (Medium, the default) or 640x360 (High). Changing it saves, reloads and loads you back where you were. Anything sized
   in pixels of the old frame (the horizon's tip, bob and kick, the gun's place, the fist, crosshair, sparks, lamp glows,
   bloom) is scaled by `RS`, so the game looks and aims the same at any detail, only finer.
+- **Sights and the muzzle** (`SIGHTS`, `adsModel`, `muzzleEnd` in 04c-guns): every gun has a sight (iron notch and a
+  glowing front post, red dot, holo, or a scope you look down: hollow, a red dot on the far lens). Each sight gives the
+  height of its line (`eye`); aiming puts your eye on it, and the gun you aim with is a copy with anything behind the
+  sight that stands above its line taken off, so nothing blocks the view. The flash comes from the real muzzle (the
+  far end of whatever is round the bore: barrel, can, a maker's pipe), just beyond it, hidden where the gun is in front.
 - **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
   your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
 - **Third person** (`bodyPose` in 03-voxels, `playerBody`, `shoulderCam` in 13-walk): an eight-frame walk, a run

@@ -479,12 +479,18 @@ const FORES = {
     B(25, 35, b.muz - 6, b.muz - 5, 12, 17, 14);
   },
 };
+// Each sets b.eye, the height of the line you look along when aiming (continuous z), and b.eyeY, where the front post
+// or reticle sits; gunModel keeps that line clear behind it, and the first-person view puts your eye on it
 const SIGHTS = {
-  none: () => {},
+  // a rear notch and a front post standing up to the same line (a gun without its own sight gets these)
   iron: ({ B }, b) => {
     B(27, 33, b.r0 + 8, b.r0 + 9, b.top + 1, b.top + 3, 13);
     B(29, 31, b.r0 + 8, b.r0 + 9, b.top + 2, b.top + 3, 255);
-    B(29, 31, b.muz - 3, b.muz - 2, BORE + 2, Math.max(BORE + 6, b.top + 2), 13);
+    B(29, 31, b.muz - 3, b.muz - 2, BORE + 2, b.top + 2, 13);
+    B(29, 31, b.muz - 3, b.muz - 2, b.top + 2, b.top + 2, 18); // a glowing tip to put on the target
+    b.eye = b.top + 3;
+    b.eyeY = b.muz - 3;
+    b.sy0 = b.r0 + 8;
   },
   dot: ({ B }, b) => {
     const y0 = b.r0 + 12,
@@ -494,6 +500,9 @@ const SIGHTS = {
     B(35, 35, y0, y0 + 10, z, z + 6, 15);
     B(25, 35, y0, y0 + 10, z + 7, z + 7, 14);
     B(30, 30, y0 + 10, y0 + 10, z + 2, z + 2, 18);
+    b.eye = z + 2.5;
+    b.eyeY = y0 + 10;
+    b.sy0 = y0;
   },
   holo: ({ B }, b) => {
     const y0 = b.r0 + 10,
@@ -503,16 +512,25 @@ const SIGHTS = {
     B(36, 36, y0 + 8, y0 + 14, z, z + 8, 15);
     B(24, 36, y0 + 8, y0 + 14, z + 9, z + 9, 15);
     B(30, 30, y0 + 14, y0 + 14, z + 4, z + 4, 27);
+    b.eye = z + 4.5;
+    b.eyeY = y0 + 14;
+    b.sy0 = y0;
   },
-  scope: ({ R, B }, b) => {
+  scope: (k, b) => {
+    const { R, B } = k;
     const z = b.top + 6;
     B(28, 32, b.r0 + 12, b.r0 + 14, b.top, z, 15);
     B(28, 32, b.r1 - 8, b.r1 - 6, b.top, z, 15);
     R(30, z, 3, b.r0 + 6, b.r1, 15);
     R(30, z, 4, b.r1, b.r1 + 6, 14);
     R(30, z, 2, b.r1 + 6, b.r1 + 6, 9);
+    scopeBore(k, z, b.r0 + 6, b.r1 + 6);
+    b.eye = z;
+    b.eyeY = b.r1 + 6;
+    b.sy0 = b.r0 + 6;
   },
-  longscope: ({ R, B }, b) => {
+  longscope: (k, b) => {
+    const { R, B } = k;
     const z = b.top + 7;
     B(28, 32, b.r0 + 10, b.r0 + 12, b.top, z, 15);
     B(28, 32, b.r1 - 4, b.r1 - 2, b.top, z, 15);
@@ -521,8 +539,25 @@ const SIGHTS = {
     R(30, z, 3, b.r1 + 24, b.r1 + 24, 9);
     R(30, z, 4, b.r0 - 6, b.r0 - 4, 14);
     R(36, z, 1.5, b.r0 + 20, b.r0 + 24, 14); // the side turret
+    scopeBore(k, z, b.r0 - 6, b.r1 + 24);
+    b.eye = z;
+    b.eyeY = b.r1 + 24;
+    b.sy0 = b.r0 - 6;
   },
 };
+SIGHTS.none = SIGHTS.iron;
+// a scope you can look down: the tube hollow, a red dot on the far lens
+function scopeBore({ R }, z, y0, y1) {
+  R(30, z, 1.6, y0, y1, 255);
+  R(30, z, 1.6, y1, y1, 9);
+  R(30, z, 0.6, y1, y1, 18);
+}
+// the far end of whatever stands round the bore line (barrel, can, compensator, a pipe a maker added): where shots leave
+function muzzleEnd(g, bore) {
+  for (let y = 145; y > 0; y--)
+    for (let z = bore - 2; z <= bore + 2; z++) for (let x = 28; x <= 32; x++) if (g[(z * 146 + y) * 60 + x] !== 255) return y + 1;
+  return 104;
+}
 // build a body: the pieces, a trigger and guard, then where add-on parts and the left hand go
 function gunBody(k, body) {
   const b = {
@@ -563,6 +598,9 @@ function gunBody(k, body) {
     mag: b.magY,
     side: Math.round((b.r0 + b.r1) / 2),
     gy: b.gy,
+    eye: b.eye,
+    eyeY: b.eyeY,
+    sy0: b.sy0,
   };
   k.lh = b.lh;
 }
@@ -848,31 +886,55 @@ function makerCtx(g, k, at, kind) {
 // the gun in your hands: its parts (narrowed a little so aiming doesn't fill the view), worn, then your arms, and a
 // suppressor on pistols. Everything sits YOFF further forward so the back of the gun is just behind your eye
 const YOFF = 9;
-const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0, look = {}) => {
-  const m = prop(60, 146, 40, (set0, ell, g) => {
-    const set = (x0, x1, y0, y1, ...r) => set0(x0, x1, y0 + YOFF, y1 + YOFF, ...r),
-      slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
-      k = gunKit(slim),
-      gn = GUNS[kind] || GUNS.pistol;
-    if (look.body) gunBody(k, look.body);
-    else gn(slim, k);
-    if (supp && k.supp) k.supp(95);
-    for (const pn of look.parts || []) if (!look.body || SMALL_PARTS.includes(pn)) GUN_PARTS[pn](k, k.at, glow || 27);
-    if (glow) for (let i = 0; i < g.length; i++) if (g[i] >= 16 && g[i] !== 255) g[i] = glow; // the variant's own glow
-    if (look.maker) MAKERS[look.maker](makerCtx(g, gunKit(set), k.at, kind)); // un-narrowed kit
-    gunWear(
-      g,
-      60,
-      146,
-      40,
-      kind.length * 17 + glow + (look.parts || []).length * 5,
-      (k.tape || []).map(([a, b]) => [a + YOFF, b + YOFF]),
-    );
-    if (look.paint != null && (!look.maker || look.maker === "station"))
-      for (let i = 0; i < g.length; i++) if (g[i] === 15) g[i] = look.paint; // the body's colour
-    if (lk) gunArms(set, lk, k.lh); // no look: the gun alone (the armoury)
-  });
+// cut: the aiming copy, with everything behind the sight that stands above the sight line taken off (adsModel)
+const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow = 0, look = {}, cut = false) => {
+  const m0 = {},
+    m = prop(60, 146, 40, (set0, ell, g) => {
+      const set = (x0, x1, y0, y1, ...r) => set0(x0, x1, y0 + YOFF, y1 + YOFF, ...r),
+        slim = (x0, x1, y0, y1, ...r) => set(Math.round(30 + (x0 - 30) * 0.75), Math.round(30 + (x1 - 30) * 0.75), y0, y1, ...r),
+        k = gunKit(slim),
+        gn = GUNS[kind] || GUNS.pistol;
+      if (look.body) gunBody(k, look.body);
+      else gn(slim, k);
+      const sY = look.body ? Math.min(k.at.muz, 116) : 95; // a can over the muzzle, kept inside the model
+      if (supp && k.supp) k.supp(sY);
+      for (const pn of look.parts || []) if (!look.body || SMALL_PARTS.includes(pn)) GUN_PARTS[pn](k, k.at, glow || 27);
+      if (glow) for (let i = 0; i < g.length; i++) if (g[i] >= 16 && g[i] !== 255) g[i] = glow; // the variant's own glow
+      if (look.maker) MAKERS[look.maker](makerCtx(g, gunKit(set), k.at, kind)); // un-narrowed kit
+      gunWear(
+        g,
+        60,
+        146,
+        40,
+        kind.length * 17 + glow + (look.parts || []).length * 5,
+        (k.tape || []).map(([a, b]) => [a + YOFF, b + YOFF]),
+      );
+      if (look.paint != null && (!look.maker || look.maker === "station"))
+        for (let i = 0; i < g.length; i++) if (g[i] === 15) g[i] = look.paint; // the body's colour
+      // keep the aiming line clear: nothing stands in front of your eye between the back of the gun and the sight
+      const { eye, eyeY, sy0 } = k.at;
+      if (eyeY) set(29, 31, 0, eyeY - 1, Math.floor(eye - 1), Math.floor(eye), 255);
+      if (cut && eyeY) {
+        set(0, 59, 0, sy0 - 1, Math.ceil(eye + 0.5), 39, 255);
+        set(27, 33, 0, sy0 - 1, Math.floor(eye - 1.5), 39, 255);
+      }
+      if (lk) gunArms(set, lk, k.lh); // no look: the gun alone (the armoury)
+      // where you look along when aiming, and the muzzle (forward of the model's centre, and up), for the flash
+      m0.eye = k.at.eye ?? 27.4;
+      m0.muzF = muzzleEnd(g, k.at.bore ?? BORE) - 73;
+      m0.muzU = (k.at.bore ?? BORE) + 0.5;
+    });
   m.s = 1 / 300;
+  Object.assign(m, m0);
+  m.args = [lk, supp, kind, glow, look];
   return m;
 };
 let GUNM = gunModel();
+// the gun as you hold it up to aim: the same gun with nothing behind the sight above its line, built the first time you aim
+function adsModel(m) {
+  if (!m.adsM) {
+    m.adsM = m.args ? gunModel(...m.args, true) : m;
+    m.adsM.s = m.s; // the same size in your hands
+  }
+  return m.adsM;
+}

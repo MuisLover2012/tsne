@@ -1274,7 +1274,7 @@ function drawViewmodel(ca) {
       sn = Math.sin(tl),
       off = (b, c) => [(b * cs + c * sn) * U, (c * cs - b * sn) * U]; // model (forward,up) -> world
     const tR = 0.2 - 0.025 * P.rec,
-      [rf, ru] = off(-1, 16),
+      [rf, ru] = off(-1, (GUNM.eye ?? 27.4) * 175 * GUNM.s), // your eye on the gun's sight line
       zR = CHt - ((H / 2 - HZ) * tR) / FV - P.gy * 0.0003 + 0.0035 * P.rec + Math.sin(ph * 2) * 0.0012 * sw;
     const fwS = tR - rf,
       zS = zR - ru,
@@ -1289,12 +1289,14 @@ function drawViewmodel(ca) {
       gy = CY + DY * fw + DX * rt;
     GW = [gx, gy, oz];
     ZBUF.fill(0);
-    drawVox(GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
+    drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
     if (GLOSS > 0) for (let i = 0; i < W * H; i++) if (ZBUF[i] > 0) REFA[i] = 0;
     const mc = Math.cos(th),
       ms = Math.sin(th),
-      mh = ((S.supp ? 22 : 14) * mc + 11.5 * ms) * U,
-      mv = (11.5 * mc - 14 * ms) * U; // muzzle, with the same tip
+      mf = ((GUNM.muzF ?? 31) + 8) * GUNM.s, // the flash sits a little beyond the muzzle
+      mu = (GUNM.muzU ?? 20) * GUNM.s,
+      mh = mf * mc + mu * ms,
+      mv = mu * mc - mf * ms; // the muzzle's tip, with the same tip as the gun
     const mz = proj3(gx + F[0] * mh, gy + F[1] * mh, oz + mv);
     if (P.fire > 0 && mz) {
       const mx = mz[0],
@@ -1304,19 +1306,21 @@ function drawViewmodel(ca) {
         const q = proj3(P.tr.x, P.tr.y, P.tr.z);
         if (q) line(mx, my, q[0], q[1], GUN_TRACER);
       }
-      const r = (S.supp ? 2 + Math.random() * 2 : 6 + Math.random() * 4) * kick("flash");
+      // the flash: a hot core and spikes, beyond the muzzle, so the gun (nearer to you) hides what's behind it
+      const r = (S.supp ? 2 + Math.random() * 2 : 6 + Math.random() * 4) * kick("flash") * RS,
+        fpx = (x, y, c) => {
+          const i = (y | 0) * W + (x | 0);
+          if (x >= 0 && y >= 0 && x < W && y < H && !ZBUF[i]) FB[i] = c;
+        };
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * 6.283 + Math.random() * 0.5,
           l = r * (k & 1 ? 0.6 : 1.2);
-        line(mx, my, mx + Math.cos(a) * l, my + Math.sin(a) * l * 0.8, 4);
+        for (let t = 0; t <= l; t += 0.7) fpx(mx + Math.cos(a) * t, my + Math.sin(a) * t * 0.8, 4);
       }
       for (let y = -r; y <= r; y++)
         for (let x = -r; x <= r; x++) {
           const d = Math.hypot(x, y);
-          if (d > r * 0.7) continue;
-          const px2 = (mx + x) | 0,
-            py2 = (my + y) | 0;
-          if (px2 >= 0 && py2 >= 0 && px2 < W && py2 < H) FB[py2 * W + px2] = d < r * 0.35 ? 12 : 4;
+          if (d <= r * 0.7) fpx(mx + x, my + y, d < r * 0.35 ? 12 : 4);
         }
     }
   }

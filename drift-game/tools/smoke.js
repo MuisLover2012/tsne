@@ -1716,6 +1716,18 @@ const SHOTS = process.argv.includes("--shots");
       !(await ev(() => MENUO)),
     { ...sm, smTab },
   );
+  // every gun has a sight line to aim along, a clear view along it, and its muzzle out in front of the grip
+  const sg = await ev(() => {
+    const bad = [];
+    for (const t of Object.keys(WVARS))
+      for (let i = 0; i < WVARS[t].length; i++) {
+        const v = WVARS[t][i],
+          m = gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i));
+        if (!(m.eye > 22 && m.eye < 40 && m.muzF > 15 && m.args)) bad.push(v.n);
+      }
+    return bad;
+  });
+  check("every gun has a sight line and a muzzle in front", sg.length === 0, sg);
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
