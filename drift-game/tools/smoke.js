@@ -2146,7 +2146,7 @@ const SHOTS = process.argv.includes("--shots");
     };
     let peak = 0;
     keys.KeyW = true; // engines lit: a cold runner is slower to lock
-    for (let i = 0; i < 180; i++) step(1 / 60, () => (put(), (peak = Math.max(peak, e.lockOn))));
+    for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (peak = Math.max(peak, e.lockOn))));
     keys.KeyW = false;
     const enemyLocks = peak >= 1;
     e.lockOn = 1;

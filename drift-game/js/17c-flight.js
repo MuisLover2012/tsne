@@ -7,7 +7,7 @@
 //   curve: fine near the middle, fast at the edge. The mouse turns you directly.
 // - A dodge: a hard kick sideways and half a second where nothing hits you (rounds, not seekers), then a cooldown.
 // - Locks, both ways, are the fight. You target the cutter nearest your nose; hold LT with it in your cone and a ring
-//   closes. Half a lock lets the guns swing a few degrees onto its lead pip, a full one about 23 degrees and lets a
+//   closes. Unlocked the guns swing about 6 degrees onto its lead pip, half a lock 11, a full one 23, and lets a
 //   seeker go. The cutter fights your lock: it breaks across your nose, goes cold, dodges and throws chaff. Cutters
 //   lock you the same way: red arcs round the middle of the screen show each one and grow as its lock does. Unlocked,
 //   their bolts go wide; locked, they come in tight, and the leader fires seekers. Turn out of their nose, dodge
@@ -33,20 +33,20 @@ const SHIP = {
   slug: 170, // cannon rounds: cells a second
   slugLife: 1.6,
   fireCd: 0.085,
-  slugDmg: 7,
+  slugDmg: 8,
   spread: 0.006,
-  gimbal: 0.4, // with a full lock, the cannon's mount swings this far (radians) off the nose onto the lead pip
-  gimbalPart: 0.06, // half a lock and up: only this far. No lock: the guns fire straight down the nose
+  gimbal: [0.1, 0.2, 0.4], // how far (radians) the cannon's mount swings off the nose onto the lead pip: no lock, half, full
   autoCone: 0.45, // a cutter this close to your nose becomes the target by itself
   bolt: 80, // cutters' bolts: slow enough to see and dodge
   boltLife: 2.5,
-  hitDmg: 12, // a cutter's bolt on your hull
+  hitDmg: 9, // a cutter's bolt on your hull
   lockCone: 0.3, // radians off your nose a target must stay in while you lock it
   lockT: 1.8, // seconds of holding it there (longer on a ship running cold, shorter from behind it)
   lockRange: 220,
   lockLoss: 1.1, // how fast a lock slips once the target is out of the cone (a second's worth a second)
   enemyCone: 0.38, // a cutter locks you while you're this close to its nose
-  enemyLockT: 2.2,
+  enemyLockT: 2.8,
+  wingMul: 0.4, // only one cutter at a time hunts you properly; the others lock this much slower
   enemyRange: 190,
   dodgeBreak: 0.45, // a dodge knocks this much off every lock on you
   coldMul: 0.5, // locks build this much slower on a ship coasting with its engines quiet
@@ -433,14 +433,14 @@ function shipGuns(dt, hurt) {
   sfx("gunH", 0.18);
   rumble(40, 0.15, 0.3);
 }
-// the gimballed mount: with the target's lead pip close to your nose, the guns swing onto it
+// the gimballed mount: with the target's lead pip close to your nose, the guns swing onto it; further the more locked
 function gimbalAim(m) {
   const e = SH.tgt;
-  if (!e || e.dead || SH.lock < 0.5) return null;
+  if (!e || e.dead) return null;
   const d = Math.hypot(e.x - m[0], e.y - m[1], e.z - m[2]),
     t = d / SHIP.slug,
     a = norm3([e.x + (e.vx - SH.vx) * t - m[0], e.y + (e.vy - SH.vy) * t - m[1], e.z + (e.vz - SH.vz) * t - m[2]]);
-  return dot3(a, SH.B.f) > Math.cos(SH.lock >= 1 ? SHIP.gimbal : SHIP.gimbalPart) ? a : null;
+  return dot3(a, SH.B.f) > Math.cos(SHIP.gimbal[SH.lock >= 1 ? 2 : SH.lock >= 0.5 ? 1 : 0]) ? a : null;
 }
 // your round's step: into a cutter's boxes
 function slugHitsCutter(s, d, step) {
@@ -506,8 +506,8 @@ function lockRate(target, tB, from) {
   return cold * behind;
 }
 // your lock: the target is the cutter nearest your nose (it changes by itself once yours drifts far off, or RB / Tab
-// picks one). Hold LT (right mouse) with it in the cone and in sight: the ring closes. Half a lock lets the guns
-// swing a little onto the lead pip, a full lock swings them far and lets a seeker go. It slips fast once the target
+// picks one). Hold LT (right mouse) with it in the cone and in sight: the ring closes. The guns always swing a
+// little onto the lead pip, further at half a lock, far at a full one, which also lets a seeker go. It slips fast once the target
 // leaves the cone, and the cutter fights it (cutterTick): it turns out of your nose, dodges and throws chaff
 function lockTick(dt) {
   autoTarget(dt);
@@ -544,15 +544,20 @@ function autoTarget(dt) {
     SH.lock = 0;
   } else if (!t || t.dead) SH.tgt = SF.foes.find(e => !e.dead && e.wait <= 0) || null;
 }
-// a cutter's lock on you: builds while you're in its nose cone, in range and in sight (slower while you coast cold,
+// a cutter's lock on you (the one furthest along hunts; the rest build slowly): builds while you're in its nose cone, in range and in sight (slower while you coast cold,
 // faster from behind you), slips once you get out. Your dodge knocks it back, your chaff wipes it
 function enemyLockTick(e, dt) {
   const me = [SH.x, SH.y, SH.z],
     { off, d } = offNose([e.x, e.y, e.z], e.B, me),
     inCone = off < SHIP.enemyCone && d < SHIP.enemyRange && clearLine([e.x, e.y, e.z], me),
-    was = e.lockOn;
+    was = e.lockOn,
+    hunter = SF.foes.reduce((h, f) => (!f.dead && f.wait <= 0 && (!h || f.lockOn > h.lockOn) ? f : h), null),
+    wing = e === hunter ? 1 : SHIP.wingMul;
   if (inCone)
-    e.lockOn = Math.min(1, e.lockOn + (dt / SHIP.enemyLockT) * lockRate(SH, SH.B, [e.x, e.y, e.z]) * (0.7 + e.skill * 0.5));
+    e.lockOn = Math.min(
+      1,
+      e.lockOn + (dt / SHIP.enemyLockT) * lockRate(SH, SH.B, [e.x, e.y, e.z]) * (0.7 + e.skill * 0.5) * wing,
+    );
   else e.lockOn = Math.max(0, e.lockOn - dt * 0.8);
   if (e.lockOn >= 1 && was < 1) {
     toast(
@@ -676,12 +681,12 @@ function cutterTick(e, dt) {
     ];
   else if ((e.mode === "break" || e.mode === "shake") && (e.modeT <= 0 || d > 120)) e.mode = "attack";
   // shaking your lock: break across your nose (away from where you point), sometimes go cold
-  if (yourLock > HUNT.shake[0] && e.mode === "attack" && Math.random() < dt * 2.5 * e.skill) {
+  if (yourLock > HUNT.shake[0] && e.mode === "attack" && Math.random() < dt * 1.2 * e.skill) {
     const across = norm3(cross3(SH.B.f, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
     [e.mode, e.modeT, e.away] = ["shake", 1 + Math.random() * 0.8, across];
     if (Math.random() < 0.5 * e.skill) e.coldT = 1.6;
   }
-  if (yourLock > HUNT.shake[1] && e.jinkCd <= 0 && Math.random() < dt * 4 * e.skill) {
+  if (yourLock > HUNT.shake[1] && e.jinkCd <= 0 && Math.random() < dt * 2 * e.skill) {
     jink(e, SH.B.f, 22);
     if (SH.tgt === e) SH.lock = Math.max(0, SH.lock - SHIP.dodgeBreak);
   }
@@ -734,7 +739,7 @@ function cutterTick(e, dt) {
   e.cd -= dt;
   if (off < SHIP.enemyCone && d < SHIP.enemyRange && e.cd <= 0 && !e.cold) {
     const locked = e.lockOn >= 1;
-    e.cd = e.burst > 0 ? 0.15 : locked ? 0.9 + Math.random() * 0.5 : 1.6 + Math.random();
+    e.cd = e.burst > 0 ? 0.15 : locked ? 0.9 + Math.random() * 0.5 : 2.2 + Math.random();
     e.burst = e.burst > 0 ? e.burst - 1 : locked ? 1 : 0;
     cutterShot(e, d);
   }

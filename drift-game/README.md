@@ -196,12 +196,12 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   Q/E roll, Shift boost, V view.
 - **Locks are the fight, both ways.** RB (Tab) picks a target; it also picks itself, the cutter nearest your nose.
   Hold LT (right mouse) with it in your cone (about 17°, under 220 m, in sight) and a ring closes over 1.8 s; red
-  means locked. Faster from behind it, half as fast if it's coasting cold. Without a lock your guns fire straight down
-  your nose; at half a lock they swing about 3° onto the lead pip, at a full lock about 23°, and Y (F) fires a seeker
+  means locked. Faster from behind it, half as fast if it's coasting cold. Your guns always swing about 6° onto the lead pip;
+  at half a lock about 11°, at a full lock about 23°, and Y (F) fires a seeker
   (6 a fit-out, 70 damage). The cutter fights your lock: past a third it breaks hard across your nose and may go cold,
   near a full lock it dodges sideways (knocks your lock back), and once you have it, it throws chaff (wipes it).
-- **They lock you the same way.** A cutter with you in its nose cone builds a lock (2.2 s, half speed while you coast
-  cold). Red arcs round the middle of the screen point at each cutter locking you and grow with its lock; a beep
+- **They lock you the same way.** A cutter with you in its nose cone builds a lock (2.8 s, half speed while you coast
+  cold). Only one hunts you at a time: the others lock at 0.4× speed. Red arcs round the middle of the screen point at each cutter locking you and grow with its lock; a beep
   quickens with the strongest one; LOCKED BY N on the HUD. Unlocked, a cutter's bolts go wide and rare; locked, they
   come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
   (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
@@ -211,8 +211,8 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
 - **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, a leader joins 35 s later. They
   hunt for your tail, break off past you and come round again. Their bolts are slow and bright, so you can see them
   and dodge.
-- **Ships take many hits**: a cutter has 200 hull (the leader 300), about 30 rounds from your cannon. Your runner has
-  400, and a cutter's round takes 3. A hurt cutter smokes, then burns.
+- **Ships take many hits**: a cutter has 160 hull (the leader 240), 20 rounds from your cannon. Your runner has
+  400, and a cutter's bolt takes 9. A hurt cutter smokes, then burns.
 - **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
   what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
