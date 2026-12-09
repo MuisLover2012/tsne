@@ -573,11 +573,14 @@ const HATCH_TEX = mk((x, y) => {
   if (fr) return ((x + y) >> 1) & 1 ? [4, 0.3] : [0, 0.6];
   return [14, 0.3 + (y & 7 ? 0 : 0.4)];
 });
-// the airlock in the training room: a thing to use by the north wall, and the door's picture on the wall there
+// a level's airlock (its data's airlock: { x, y, wall: [cx, cy] }): a thing to use by the wall, and the door's picture
+// on that wall cell
 on("built", () => {
-  if (CUR.id !== "training") return;
-  CUR.things.push({ x: 4.5, y: 1.15, n: "Airlock", a: () => "cycle it and go outside", f: startEVA });
-  LAMPS.push({ x: 4.5, y: 1.3, r: 2.4, i: 0.8, c: [140, 255, 180], fl: 0 }); // a green lamp over the door
-  CCL[1 * MW + 4] = CEIL_LAMP;
-  for (let f = 0; f < 4; f++) WCACHE[(0 * MW + 4) * 4 + f] = HATCH_TEX;
+  const al = LEVEL.airlock;
+  if (!al) return;
+  const [cx, cy] = al.wall;
+  CUR.things.push({ x: al.x, y: al.y, n: "Airlock", a: () => "cycle it and go outside", f: startEVA });
+  LAMPS.push({ x: al.x, y: cy + 1.3, r: 2.4, i: 0.8, c: [140, 255, 180], fl: 0 }); // a green lamp over the door
+  CCL[(cy + 1) * MW + cx] = CEIL_LAMP;
+  for (let f = 0; f < 4; f++) WCACHE[(cy * MW + cx) * 4 + f] = HATCH_TEX;
 });

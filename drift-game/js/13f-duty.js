@@ -1,5 +1,5 @@
 // ===== duties: what guards do when nothing is wrong, and how they keep track of each other =====
-// A guard's duties are a loop of tasks (set per guard in 06-room): walk to a point, work a console, stand watch,
+// A guard's duties are a loop of tasks (set per guard in the level file, content/levels/): walk to a point, work a console, stand watch,
 // rest by the barrels, check the crates, or meet another guard and talk. Busy guards notice less (FOCUS): head down at
 // a console you can slip past; a guard on watch sweeps wide and sees further.
 // They keep track of each other: every so often the first guard calls a roll call over the radio and each answers.
@@ -15,7 +15,7 @@ const TALK_LINES = [
   ["Who's got the long watch?", "You. Always you."],
 ];
 // turn a duty written in a room's setup into a task: "w:x,y" walk to a point, "talk:spot:side" meet someone there,
-// or the name of a work spot in WORK
+// or the name of a work spot in the level's work table
 function parseDuty(d) {
   if (typeof d !== "string") return d;
   if (d.startsWith("w:")) {
@@ -24,9 +24,9 @@ function parseDuty(d) {
   }
   if (d.startsWith("talk:")) {
     const [, spot, side] = d.split(":");
-    return { ...TALKS[spot][+side], kind: "talk", talk: spot, side: +side, t: [9, 12] };
+    return { ...LEVEL.talks[spot][+side], kind: "talk", talk: spot, side: +side, t: [9, 12] };
   }
-  return WORK[d];
+  return LEVEL.work[d];
 }
 // where a guard should be right now (its current duty spot, patrol point or post)
 function postOf(o) {

@@ -9,7 +9,8 @@ Each layer only uses the ones below it.
 2. **Core play**: moving, combat, the AI, stealth, people (`13*`). Tuned in the training deck.
 3. **Systems**: inventory, character, skills, map, saves, later quests. Each in its own file; they hear the core
    through events, change numbers through stats, and save their own part.
-4. **Content**: data files (items, skills, people, rooms, later quests and places).
+4. **Content**: data files in `content/` (levels now; later missions). Items, skills and gear tables still sit at the
+   top of their system files; move each to `content/` the next time that system is worked on.
 
 ## Order
 - [x] **0. Foundations.** The project folder, events (`on`, `emit`), stats (`stat`, `addMod`, `dropMods`), saving
@@ -27,7 +28,8 @@ Each layer only uses the ones below it.
   more aim help). Open question: points from levelling up, or skills that improve by use.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
-- [ ] **5. Levels.** A level format, so new places are data, not code; then more than one place.
+- [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in
+  `content/README.md`); then more than one place, and missions as their own data files.
 - [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
 
 ## Rules that keep it manageable

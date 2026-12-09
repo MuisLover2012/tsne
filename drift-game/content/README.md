@@ -1,0 +1,45 @@
+# Content: levels and missions as data
+
+Everything you play through lives here, apart from the code. The code in `js/` is the **systems** (moving, guards,
+stealth, menus, saving); the files here are **content** (places, who is in them, and later what you have to do there).
+Changing a system never means editing a level, and adding a level never means editing a system.
+
+```
+content/
+  levels/
+    training-deck.js   the training deck (the place the game starts in)
+```
+
+## Adding a level (or a mission's place)
+1. Copy `levels/training-deck.js` to `levels/<name>.js` and change the data. Keep one place per file.
+2. Add a script tag for it in `index.html`, under the training deck's tag.
+3. Go there with `useLevel("<id>")` (for now from the browser console; missions will call it).
+4. Add a smoke check that the level loads (`tools/smoke.js`).
+
+Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loop to place a row of props is fine.
+
+## The level format (`addLevel`, built by `js/06-level.js`)
+| key | what it is |
+|---|---|
+| `id`, `name` | short id used in code and saves; the name players see |
+| `w`, `h` | size in cells (one cell is one wall block) |
+| `rects` | open floor: `[x0, y0, x1, y1]` boxes of cells; everything else is wall |
+| `doors`, `pillars` | `[x, y]` cells: sliding doors, and solid cells inside open floor |
+| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, counter, shelf, vending, bench, table, planter |
+| `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker }` |
+| `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
+| `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
+| `talks` | pairs of spots where two guards meet and talk |
+| `setups`, `setupStart` | guard setups: `{ name, foes: [guard, ...] }`; a guard is `{ name, x, y, fa, duties: [...] }` or `patrol: [[x, y], ...]`, `heavy: true` for armour. Duties: a work spot's name, `"w:x,y"` to walk to a point, `"talk:<pair>:<0 or 1>"` |
+| `market`, `people` | friendly people (`js/13j-people.js`): named spots, `hide` corners to run to, and each person's look (`wear`), loop of `tasks` and `bonds` |
+| `spawn` | where you start: `[x, y, facing]` |
+| `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
+| `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
+| `console` | optional: the console that cycles the guard setups (`{ x, y, n, hint }`) |
+| `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy] }`, `js/17-eva.js`) |
+
+Only `id`, `name`, `w`, `h`, `rects`, `spawn`, `air`, `amb` and `gain` are needed; the rest can be left out.
+
+## Missions (next)
+A mission will be its own file in `content/missions/`: which level it uses, who is there, and its goals. Its format is
+decided when the first mission is built; until then a new place is a level file here.

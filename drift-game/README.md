@@ -24,6 +24,7 @@ saves) and content (data). Three small pieces keep the systems apart:
   the setup, your kit and place, and how the market's people feel about you (the room itself starts fresh).
 
 ## The training deck
+Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`; every level is a file like it.
 - **West room:** where you start, by the training console. Bare, with a pillar and a crate, for trying out movement.
 - **Two ways east:** a short hall through the north door, or a long narrow corridor through the south door, which
   also runs on down to the yard (guards use every route, so you can be flanked).
@@ -43,7 +44,7 @@ saves) and content (data). Three small pieces keep the systems apart:
   resets too.
 
 ## How people look
-Everyone is built from voxels by `voxPerson` from a small table of what they wear (`PEOPLE_DEF` in `06-room.js`,
+Everyone is built from voxels by `voxPerson` from a small table of what they wear (each person's `wear` in the level file, `content/levels/`,
 `EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
 scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
@@ -306,7 +307,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 
 ## Guards at work, and the ranged stealth build (`js/13f-duty.js`, shooting in `js/13-walk.js`)
 - **Named guards with duties:** each guard (Vel, Rook, Sable, Teo, Brask, Mara, Quill, Ivo) loops through tasks
-  set in `06-room.js`: walk to a point, work a console, stand watch, rest by the barrels, check the crates, or meet
+  set in the level file (`content/levels/`): walk to a point, work a console, stand watch, rest by the barrels, check the crates, or meet
   another guard and talk (they trade lines you can overhear). The one-guard setup keeps a plain patrol.
 - **Busy guards notice less** (`FOCUS`): at a console (head down, narrow view) or resting, a guard sees about half as
   far and its meter fills about half as fast; on watch it sweeps wide and sees 15% further. After a body is found
@@ -392,7 +393,7 @@ people, so for a person both are harder.)
   out ("Rook's down!").
 
 ## The market's people (`js/13j-people.js`, talking in `js/13k-talk.js`)
-**Their day.** Each person loops through tasks at named spots (`MARKET`, `PEOPLE_DEF` in `js/06-room.js`). Quay minds
+**Their day.** Each person loops through tasks at named spots (`market`, `people` in `content/levels/training-deck.js`). Quay minds
 the stall, restocks and sweeps. Dace watches the door, walks the floor and stops to chat with Pell. Pell buys a ration
 brick, eats on the bench, chats with Dace and looks out the window. Paired tasks wait for the other person (a sale
 needs Quay at the stall), and the two trade lines while they do it. Now and then each calls out to the room.
@@ -437,7 +438,7 @@ you, more so if they were close.
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
-| 06-room | the training deck: layout, lamps and moving lights, cover, guard setups (`SETUPS`), the market (`MARKET`, `PEOPLE_DEF`), `resetRoom` |
+| 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
 | 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
