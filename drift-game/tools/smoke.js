@@ -1786,6 +1786,14 @@ const SHOTS = process.argv.includes("--shots");
       GEAR_ST.ap.hullrunner > torn;
     Object.assign(GEAR_ST, JSON.parse(keepGear));
     applyGear();
+    // any outfit is yours to wear, and wearing one changes your body in play
+    GEAR_ST.worn.suit = null;
+    applyGear();
+    const body0 = PVOX.plain.idle;
+    wearGear("tithe");
+    r.outfit = GEAR_ST.worn.outfit === "tithe" && PVOX.plain.idle !== body0 && myLook().suit === GEAR.tithe.look.suit;
+    Object.assign(GEAR_ST, JSON.parse(keepGear));
+    applyGear();
     const [gt] = carriedGunTypes();
     equipVariant(gt, 3);
     r.equip = WPICK[gt] === 3;
@@ -1811,6 +1819,7 @@ const SHOTS = process.argv.includes("--shots");
     "suit menu: opens on the wheel, freezes play, five tabs draw, skills change stats, Esc goes back then closes",
     sm.open &&
       sm.cats &&
+      sm.outfit &&
       sm.gear &&
       sm.equip &&
       smHub &&

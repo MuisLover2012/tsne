@@ -348,7 +348,8 @@ const GEAR_ST = {
   seal: 1, // suit sealant you carry
   stock: 2, // sealant left at the stall
 };
-const gearOwned = id => GEAR_ST.own.includes(id);
+// yours to wear: every outfit is in your wardrobe from the start (clothes are looks only); armour and suits are bought
+const gearOwned = id => (GEAR[id] && GEAR[id].slot === "outfit") || GEAR_ST.own.includes(id);
 const suitWorn = () => GEAR[GEAR_ST.worn.suit] || null;
 // a suit's integrity now (a new one comes whole)
 const suitAp = id => GEAR_ST.ap[id] ?? GEAR[id].ap;
