@@ -48,6 +48,7 @@ const SHOTS = process.argv.includes("--shots");
     };
     $("clickplay").style.display = "none";
     wearBuild("none"); // checks use the base numbers; the build has its own check
+    KC.off = true; // no killcams slowing other checks down; the killcam has its own check
   });
   check(
     "starts in the training room",
@@ -492,7 +493,8 @@ const SHOTS = process.argv.includes("--shots");
     keys.KeyQ = true;
     sim(TAKEDOWN_HOLD + 0.1);
     keys.KeyQ = false;
-    const heavy = { dead: e.dead, hp: e.hp, aggro: !!e.aggro || HOSTILE };
+    const heavy = { dead: e.dead, struggle: GRAB.on && e.held }; // a heavy fights it: a struggle (13l, its own check)
+    struggleEnd();
     resetRoom(0);
     const ap0 = S.ap,
       hp0 = S.hp;
@@ -505,14 +507,8 @@ const SHOTS = process.argv.includes("--shots");
     return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
   });
   check(
-    "a heavy lives through a takedown, hurt; armour takes its share and plate slows you",
-    !tdh.heavy.dead &&
-      tdh.heavy.hp < 100 &&
-      tdh.heavy.aggro &&
-      tdh.vest.hp === 2 &&
-      tdh.vest.ap === 18 &&
-      tdh.slow &&
-      tdh.bare === 78,
+    "a heavy fights a takedown off into a struggle; armour takes its share and plate slows you",
+    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 2 && tdh.vest.ap === 18 && tdh.slow && tdh.bare === 78,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -1933,6 +1929,219 @@ const SHOTS = process.argv.includes("--shots");
   // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
   const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));
   check("picture detail sets the render size", qd.w === 320 * qd.q && qd.h === 180 * qd.q && /Detail/.test(qd.btn), qd);
+  // cutscenes (18m): the demo reads with no warnings, plays with the HUD hidden and the world still, a key twice skips
+  // it, and you end up where the scene left you
+  const cs = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("parcel").length,
+      g = ENEMIES[0],
+      gx = g.x;
+    let ended = null;
+    playScene("parcel", { done: s => (ended = s) });
+    const hud = getComputedStyle($("hud")).display;
+    sim(3);
+    renderWalk();
+    const mid = { t: CUT.t, still: g.x === gx, sub: $("cutSub").style.display };
+    cutKey("Enter");
+    cutKey("Enter");
+    const r = { warns, hud, ...mid, ended, on: CUT.on, px: P.x, hudAfter: getComputedStyle($("hud")).display };
+    playScene("parcel");
+    sim(40);
+    r.playedOut = !CUT.on;
+    return r;
+  });
+  check(
+    "a cutscene plays, holds the world, skips and ends",
+    cs.warns === 0 &&
+      cs.hud === "none" &&
+      cs.t > 2.9 &&
+      cs.still &&
+      cs.ended === true &&
+      !cs.on &&
+      cs.px > 5 &&
+      cs.px < 7.8 &&
+      cs.hudAfter !== "none" &&
+      cs.playedOut,
+    cs,
+  );
+  // space cutscenes (18p): the flyby reads clean, the ship moves along its path, and the frame draws in space
+  const fb = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("flyby").length;
+    playScene("flyby");
+    const a = actorAt(CUT.sc, "runner", 2),
+      b = actorAt(CUT.sc, "runner", 8);
+    CUT.t = 7;
+    renderWalk();
+    const r = { warns, moved: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), space: !!CUT.sc.space };
+    cutEnd();
+    return r;
+  });
+  check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
+  // killcams (18q): the last kill of a big fight plays slow with its own camera, stealth kills only every few times
+  const kc = await ev(() => {
+    resetRoom(SETUP_START);
+    KC.off = false;
+    const a = ENEMIES[0],
+      r = {};
+    HOSTILE = true;
+    for (const o of ENEMIES) o.aggro = true;
+    for (const o of ENEMIES) if (o !== a) o.dead = true;
+    KC.downs = KILLCAM.group - 1;
+    a.hp = 1;
+    shotHitGuard(a, a.x, a.y, 0.7, 1, 0);
+    r.last = KC.on && KC.how === "shot";
+    r.slow = SLOWMO.t > 0 && SLOWMO.k < 0.5;
+    const hp0 = S.hp;
+    renderWalk(); // the killcam camera runs: you can't be hurt during it
+    hurtYou(10, "test");
+    r.safe = S.hp === hp0;
+    const cam0 = [CX, CY];
+    for (let i = 0; i < 30; i++) {
+      FDT = 1 / 30;
+      renderWalk();
+    }
+    r.moved = Math.hypot(CX - cam0[0], CY - cam0[1]) > 0.5;
+    for (let i = 0; i < 60; i++) renderWalk();
+    r.ended = !KC.on && !DLIGHTS.some(l => l.k === "killcam");
+    resetRoom(SETUP_START);
+    KC.count.quiet = 0;
+    KC.next.quiet = 2;
+    const b = ENEMIES[1]; // the room was rebuilt: new guards
+    b.hp = 1;
+    takedown(b);
+    r.firstQuiet = KC.on;
+    const c = ENEMIES[2];
+    c.hp = 1;
+    takedown(c);
+    r.secondQuiet = KC.on && KC.how === "takedown";
+    killCamEnd();
+    // kills in a fight earn one every few too, not only the last
+    resetRoom(SETUP_START);
+    HOSTILE = true;
+    for (const o of ENEMIES) o.aggro = true;
+    KC.count.loud = 0;
+    KC.next.loud = 2;
+    const loud = [];
+    for (const o of ENEMIES.slice(0, 2)) {
+      o.hp = 1;
+      shotHitGuard(o, o.x, o.y, 0.7, 1, 0);
+      loud.push(KC.on);
+      killCamEnd();
+    }
+    r.loud = loud;
+    KC.off = true;
+    return r;
+  });
+  check(
+    "a killcam plays the last kill of a fight, and every few stealth kills and fight kills; you can't be hit in it",
+    kc.last && kc.safe && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet && kc.loud.join() === "false,true",
+    kc,
+  );
+  // a guard side-stepping while it aims uses the side-step cycle and stays upright, not a forward walk sliding sideways
+  const side = await ev(() => {
+    resetRoom(SETUP_START);
+    const e = ENEMIES[0];
+    Object.assign(e, { aggro: true, st: "fight", lost: 0, mv: true, ph: 0.3, fa: 0, vx: 0, vy: 0.85 });
+    const b = enemyBody(e),
+      v = e.vox || EV;
+    return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
+  });
+  check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side);
+  // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
+  const gs = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    Object.assign(e, { aggro: true, st: "cover", pat: null, x: 21.5, y: 6, vx: -AI.run, vy: 0, fa: Math.PI, tx: 20, ty: 6 });
+    HOSTILE = true;
+    place(4, 4, 0);
+    slideStart(e);
+    const r = { started: e.slideT > 0, pose: enemyBody(e).m === (e.vox || EV).slide, x0: e.x };
+    sim(0.9);
+    r.gone = +(r.x0 - e.x).toFixed(2);
+    r.done = !(e.slideT > 0);
+    return r;
+  });
+  check(
+    "a guard sprinting to cover slides in, in the slide pose",
+    gs.started && gs.pose && gs.done && gs.gone > 0.6 && gs.gone < 2,
+    gs,
+  );
+  // in a real fight: every shot leaves the muzzle of a raised gun, and no guard's body moves without its feet stepping
+  const gun = await ev(() => {
+    resetRoom(0);
+    const g = ENEMIES[0];
+    g.pat = null;
+    g.x = g.hx = 21.5;
+    g.y = g.hy = 6;
+    g.fa = g.fa0 = Math.PI;
+    place(17.5, 6, 0);
+    spotted(g);
+    const r = { shots: 0, down: 0, off: 0, slid: 0 },
+      fire = fireBolt;
+    fireBolt = (e, ...a) => {
+      r.shots++;
+      if (
+        !aimsGun(e) ||
+        !(e.up >= AI.raise) ||
+        !/aim/i.test(Object.keys(e.vox || EV).find(k => (e.vox || EV)[k] === enemyBody(e).m) || "")
+      )
+        r.down++;
+      const n = BOLTS.length;
+      fire(e, ...a);
+      const b = BOLTS[n],
+        [mx, my, mz] = guardMuzzle(e);
+      if (b && Math.hypot(b.x - mx, b.y - my, b.z - mz) > 0.01) r.off++;
+    };
+    const last = new Map(ENEMIES.map(e => [e, [e.x, e.y, e.ph]]));
+    sim(6, () => {
+      S.hp = S.maxHp;
+      for (const e of ENEMIES) {
+        const [x, y, ph] = last.get(e);
+        if (!e.dead && !(e.kvx || e.kvy) && Math.hypot(e.x - x, e.y - y) > 0.002 && e.ph === ph) r.slid++;
+        last.set(e, [e.x, e.y, e.ph]);
+      }
+    });
+    fireBolt = fire;
+    return r;
+  });
+  check(
+    "guards fire only with the gun up, from its muzzle, and never slide",
+    gun.shots > 0 && !gun.down && !gun.off && !gun.slid,
+    gun,
+  ); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
+  const st = await ev(() => {
+    const run = mash => {
+      resetRoom(SETUP_START);
+      const e = ENEMIES.find(o => o.heavy);
+      place(e.x - Math.cos(e.fa || 0) * 0.8, e.y - Math.sin(e.fa || 0) * 0.8, e.fa || 0);
+      takedown(e);
+      const started = GRAB.on && e.held && !e.dead;
+      sim(0.5);
+      const me = struggleBody(),
+        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // within a step: touching, not through (one CONTACT.step, 0.008: cells are coarser than a voxel; gripFit itself is exact)
+      sim(6, i => {
+        keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
+      });
+      keys.KeyQ = false;
+      return { started, clip, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
+    };
+    return { win: run(true), lose: run(false) };
+  });
+  check(
+    "a heavy fights a takedown: mash to win it, or get thrown off",
+    st.win.started &&
+      Math.abs(st.win.clip) <= 0.008 &&
+      Math.abs(st.lose.clip) <= 0.008 &&
+      st.win.dead &&
+      st.win.free &&
+      st.lose.started &&
+      !st.lose.dead &&
+      st.lose.aggro &&
+      st.lose.free,
+    st,
+  );
+
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

@@ -284,7 +284,7 @@ function takedown(e, loud) {
   const dx = e.x - P.x,
     dy = e.y - P.y,
     l = Math.hypot(dx, dy) || 1;
-  if (e.hp > takedownDmg()) return takedownSurvived(e, dx / l, dy / l);
+  if (e.hp > takedownDmg()) return e.role ? takedownSurvived(e, dx / l, dy / l) : struggleStart(e); // a heavy fights back (13l)
   emit("kill", { who: e, how: "takedown" });
   e.dead = true;
   e.hp = 0;
@@ -363,7 +363,7 @@ function takedownHold(dt, tk) {
   takedown(tk);
 }
 function melee() {
-  if (MODE !== "walk" || !P || (P.melCd || 0) > 0) return;
+  if (MODE !== "walk" || !P || (P.melCd || 0) > 0 || GRAB.on) return;
   if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
   P.melCd = stat("meleeCd", 0.55);
   P.mel = 0.32;

@@ -106,6 +106,21 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
 
+## Cutscenes (`js/18m-cutscene.js`, scenes in `js/18n-scenes.js`, how to write one in `CUTSCENES.md`)
+A scene is a short text script: who is in it and where they start, then timed lines for walking, turning, poses and
+gestures (`ARM_POSES` in 03-voxels: wave, point, folded arms, holding out a parcel, sitting, ...), lines of speech
+shown as subtitles, camera shots (close-up, over the shoulder, two-shot, follow, orbit, fixed, shake), fades, letterbox
+bars, title cards and sounds. People move their hands while they talk, and poses ease into each other. The sound is
+worked out from the script (`18o-cutsound`): boots ringing on the plates, babbled old-school voices, rustling gear,
+doors, the deck's hum and vents, all in a metal-room echo. The world holds still while one plays and the HUD goes; any key twice (A, B or Menu twice
+on a pad) skips it, and you are left where the scene put you. Everything on screen is worked out from the scene's
+clock alone, so `tools/cutscene.js` can draw any moment and check a scene (walking through walls, the camera in a
+wall, someone speaking off screen, lines too fast to read) without playing it. The demo, `parcel`: you walk into the
+market and Pell hands you a sealed parcel for the Loading Bay. Open `index.html#cut=parcel` to watch it.
+Scenes can also play in space (`place space`, drawn by `18p-cutspace` with the spacewalk's sky and station): ships
+(`runner`, `hauler`, `cutter`) fly along 3D paths with glowing engines and trails, and their engines roar and pass with
+a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the station and goes by the camera.
+
 ## The spacewalk (17-eva)
 - **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you
   float out beside its outer door. Open `index.html#eva` to start out there.
@@ -164,6 +179,14 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
   0.85), changing pace slowly, then stand and fight at each spot for 1.2-2.4 s (`AI.hold`). Falling back to cover in
   sight of you, they jog backwards (`AI.backoff` 1.3) still facing you and shooting; out of sight they run. Being nudged apart never speeds a side-step up.
+  A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
+  lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
+  Three rules hold for every guard: its feet always keep up with its body (`walkStep` advances the step cycle by the
+  ground covered, and backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
+  fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
+  up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
+  A guard sprinting the last stretch to cover may drop into a slide (`slideStart`, `slideTick`, numbers in
+  `AI.slide`): feet first in the slide pose, leaning back, gun down, slowing to a stop about a metre on.
 - **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
   (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
@@ -343,6 +366,30 @@ are. Then they make a plan instead of just waiting for you:
 - The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
   where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
 
+## Struggles (`js/13l-struggle.js`, numbers in `STRUGGLE`)
+A takedown on someone too strong to drop at once (heavies) turns into a struggle. You lock an arm round their neck
+and the camera pulls out to the side. Mash the strike key (Q, B or middle mouse) to fill your grip while they fight
+it down; the more hurt they are, the weaker they fight, and a heavy thrashes slower and gives less than a trooper
+(`gripReact`). Fill it and you wrench them down into the killcam's strike. Run out of time or lose the grip and they
+throw you over their shoulder: you fly back, hit the deck (a little damage), lie dazed for a moment and get up with
+them already on you. Guards close by hear the scuffle, and the rest of the room keeps moving while you're locked in.
+The two of you sway as one body. How close the guard stands is worked out once per pair of models: the voxel grids
+are lined up and stepped apart until the bodies touch without passing through (`gripFit`, cached on the model). Each
+frame the pair is placed as one rigid piece from that number, lean and lift included (`gripPlace`), so there is no
+gap and no overlap. Your choke arm is drawn in the guard's own grid, wrapped under the helmet round the neck
+(`chokeArm`, shape in `CHOKE_SHAPE`), and your own arm ends bare where it starts. When they are let go or thrown,
+`keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
+
+## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
+When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the
+world runs at a fifth of its speed for about two seconds, black bars come in, a cold key light rides with the camera,
+and a low boom plays. For a shot, the camera sweeps from your gun down the line to the guard, then circles them as they
+fall. For a takedown, it swings round side-on: you spring in and grab the guard, rear back with the fist cocked high, then
+snap it down (`STRIKE` in 18q, arm poses `grab`, `windup`, `strike`, `follow`). The guard is thrown back off their feet
+only when the blow lands, with a white flash, a heavy hit and a jolt of the camera. Stealth kills (takedowns and sneak shots) get one
+every three to five times, and kills in a fight every four to six (`KILLCAM.every`, counted apart in `killCamDue`). Nothing can hurt you while it plays, nor for 0.7 s after
+the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` checks). You show up in third person during it. `KC.off` turns them off.
+
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
   just before landing to go straight back up, during a vault to jump off the far side, or at the end of a dodge;
@@ -463,6 +510,12 @@ you, more so if they were close.
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
+| 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
+| 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
+| 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
+| 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
+| 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
+| 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |
 
 ## Tools
@@ -472,4 +525,6 @@ you, more so if they were close.
   errors.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
+- `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
+  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm, `--mp4 --size 1280x720` for a smooth .mp4 with sound, `--wav` for the sound. See `CUTSCENES.md`.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

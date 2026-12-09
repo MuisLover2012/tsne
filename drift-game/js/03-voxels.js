@@ -237,17 +237,19 @@ function voxPerson(o, pose) {
   const aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
     stride = POSE_STRIDE[pose] || 0,
+    spread = POSE_SIDE[pose],
     run = pose[0] === "r",
     jump = pose === "jump",
     slide = pose === "slide";
   const cx = 11.5,
     cy = 11,
-    U = -8 * ck - (slide ? 6 : 0),
+    sit = pose === "sit",
+    U = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0),
     T = z => z + U,
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
-  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, run, jump, slide, cx, cy, U, T, sk, mix, BW };
+  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, T, sk, mix, BW };
   voxLegs(q);
   voxTorso(q);
   voxArms(q);
@@ -307,12 +309,12 @@ function armourShell(q, plates) {
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
-  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix, pose } = q;
+  const { put, ell, cap, o, ck, stride, spread, run, jump, slide, sit, cx, cy, T, mix, pose } = q;
   // legs and boots
   for (const side of [-1, 1]) {
     const hx = cx + side * 2.3,
-      s = side < 0 ? stride : -stride,
-      hip = [hx, cy, T(24)];
+      up = spread && spread[1] === side; // side-step: this foot is off the deck
+    ((s = side < 0 ? stride : -stride), (hip = [hx, cy, T(24)]));
     let knee, ank;
     if (ck && (stride || pose.endsWith("P"))) {
       // the crouch walk: hips low, knees bent forward, the back heel lifting as it pushes off
@@ -326,10 +328,19 @@ function voxLegs(q) {
       // knees tucked up, feet hanging back
       knee = [hx, cy + 3.5, 14.5];
       ank = [hx, cy - 0.5 + side, 7.5];
+    } else if (sit) {
+      // sitting on a bench: thighs level, shins down to the deck
+      knee = [hx, cy + 6, 15.5];
+      ank = [hx, cy + 6.5, 2.6];
     } else if (slide) {
       // the left leg out in front, the right folded under
       knee = side < 0 ? [hx, cy + 5.5, 9] : [hx, cy + 3, 4.5];
       ank = side < 0 ? [hx, cy + 10, 3] : [hx, cy - 2.5, 2.6];
+    } else if (spread) {
+      // side-step: feet planted wide or close, the moving foot lifted with a bent knee
+      const fx = hx + side * spread[0];
+      knee = [hx + side * spread[0] * 0.6, cy + 0.5 + (up ? 1.6 : 0), 13 + (up ? 1.2 : 0)];
+      ank = [fx, cy + (up ? 0.6 : 0), 2.6 + (up ? 2.4 : 0)];
     } else if (run) {
       // the front knee lifts, the back heel kicks up
       const f = Math.max(0, s),
@@ -381,6 +392,46 @@ function voxTorso(q) {
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
 }
+// held arm poses (hands up, working, and the cutscene gestures in 18m-cutscene): left elbow, left hand, right elbow,
+// right hand, each [across, forward, height] from the body's centre. Arms not in the table swing with the stride
+// prettier-ignore
+const ARM_POSES = {
+  hands: [[-7.4, 0.5, 41], [-6.6, 1, 49], [7.4, 0.5, 41], [6.6, 1, 49]], // surrender
+  work: [[-6.6, 3.5, 34], [-3.5, 7.5, 33], [6.6, 3.5, 34], [3.5, 7.5, 33]],
+  wave: [[-6.8, 0, 33.5], [-7, 0, 27], [8, 0.5, 42], [8.8, 1.5, 49.5]],
+  wave2: [[-6.8, 0, 33.5], [-7, 0, 27], [8.6, 0.5, 42], [10.6, 1.5, 48.5]],
+  point: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 4.5, 39], [6.4, 9.8, 39.5]],
+  cross: [[-6.6, 3.2, 33], [3.2, 5.8, 35], [6.6, 3.2, 33.5], [-3.2, 6.1, 34.4]],
+  give: [[-6, 2.5, 32.5], [-2.2, 8.2, 34], [6, 2.5, 32.5], [2.2, 8.2, 34]],
+  parcel: [[-6, 2.5, 32.5], [-2.6, 7.6, 35], [6, 2.5, 32.5], [2.6, 7.6, 35]],
+  hips: [[-9, -0.5, 33], [-5.4, 0.5, 28.5], [9, -0.5, 33], [5.4, 0.5, 28.5]],
+  shrug: [[-7.6, 2, 33.5], [-9.6, 5, 36.5], [7.6, 2, 33.5], [9.6, 5, 36.5]],
+  explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
+  think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
+  sit: [[-6.6, 1.5, 32], [-4.2, 5.5, 26.5], [6.6, 1.5, 32], [4.2, 5.5, 26.5]],
+  // arms hanging still, and the hand movements people make while they talk (18m blends between them)
+  down: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 0, 33.5], [7, 0, 27]],
+  talkA: [[-6.8, 0.5, 33.5], [-7, 1, 27.5], [7, 2, 33.5], [5.4, 7, 34]],
+  talkB: [[-6.8, 2, 33], [-4.6, 6.8, 33], [6.8, 2, 33], [4.6, 6.8, 33]],
+  talkC: [[-7, 2, 33.5], [-5.4, 7, 34], [6.8, 0.5, 33.5], [7, 1, 27.5]],
+  talkD: [[-6.8, 0.5, 33.5], [-7, 0.5, 27.5], [6.8, 3, 35], [3.8, 7, 38.5]],
+  // a takedown in a killcam (18q): grab with the left, cock the right fist high, then drive it down
+  grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
+  // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
+  // on round the front; no hand of its own. The left hand pushes the back of their head
+  choke: [[-7, 2.5, 41], [-2.5, 6, 46.5], [7.6, 4.5, 42], [6.4, 9.5, 42.6]],
+  windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
+  strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
+  follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
+};
+// a held pose by name; "a~b~0.5" is halfway from pose a to pose b (for smooth changes between poses)
+function armPose(pose) {
+  if (ARM_POSES[pose]) return ARM_POSES[pose];
+  const [a, b, k] = pose.split("~"),
+    A = ARM_POSES[a],
+    B = ARM_POSES[b];
+  return A && B ? A.map((p, i) => p.map((v, j) => v + (B[i][j] - v) * +k)) : null;
+}
 // the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
 function voxArms(q) {
   const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
@@ -389,9 +440,10 @@ function voxArms(q) {
     sR = [cx + 6.1 * BW, cy, T(40)];
   const CYB = o.cy || {},
     chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
-  const arm = (sh, el, ha) => {
+  const arm = (sh, el, ha, bare) => {
     cap(sh, el, 2, 1.7, o.suit);
     cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
+    if (bare) return; // the arm carries on in another model (the choke, 13l)
     if (!chromeArm)
       cap(
         [el[0] + (ha[0] - el[0]) * 0.82, el[1] + (ha[1] - el[1]) * 0.82, el[2] + (ha[2] - el[2]) * 0.82],
@@ -406,13 +458,17 @@ function voxArms(q) {
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
   };
-  if (pose === "hands") {
-    // hands up: both arms raised beside the head, palms out (surrender)
-    arm(sL, [cx - 7.4, cy + 0.5, T(41)], [cx - 6.6, cy + 1, T(49)]);
-    arm(sR, [cx + 7.4, cy + 0.5, T(41)], [cx + 6.6, cy + 1, T(49)]);
-  } else if (pose === "work") {
-    arm(sL, [cx - 6.6, cy + 3.5, T(34)], [cx - 3.5, cy + 7.5, T(33)]);
-    arm(sR, [cx + 6.6, cy + 3.5, T(34)], [cx + 3.5, cy + 7.5, T(33)]);
+  const ap = armPose(pose);
+  if (ap) {
+    // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
+    // people hold their arms wider and further out, so the arms clear the chest
+    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])];
+    arm(sL, at(ap[0]), at(ap[1]));
+    arm(sR, at(ap[2]), at(ap[3]), pose === "choke");
+    if (pose === "parcel") {
+      set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
+      set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
+    }
   } else if (aim) {
     arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)]);
     arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)]);
@@ -438,7 +494,7 @@ function voxArms(q) {
       arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
       arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
     }
-    if (o.gun && pose !== "work" && pose !== "hands") {
+    if (o.gun) {
       const hx = Math.round(hR[0]),
         hy = Math.round(hR[1]),
         hz = Math.round(hR[2]);
@@ -741,13 +797,17 @@ const POSE_STRIDE = {
   crouchAimQa: 0.5,
   crouchAimQb: -0.5,
 };
+// side-steps while aiming: [how far each foot sits out from the hip, which foot is lifted (1 their left, at +x; -1 their right)]
+const POSE_SIDE = { aimSw: [1.7, 0], aimSn: [-0.6, 0], aimSl: [0.6, 1], aimSr: [0.6, -1] };
 // the cycles, eight frames each: stride, half, passing, half, the other stride, and back
 const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   AIM8 = ["aimA", "aimQa", "aim", "aimQb", "aimB", "aimQb", "aim", "aimQa"],
   RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"],
   CROUCH8 = ["crouchA", "crouchQa", "crouchP", "crouchQb", "crouchB", "crouchQb", "crouchP", "crouchQa"],
-  CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim"));
-// the body for this moment: crouched, sliding, in the air, or a frame of the walk or run cycle (mode "run"/"jump"/"slide")
+  CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim")),
+  SIDE8 = ["aimSn", "aimSl", "aimSw", "aimSr", "aimSn", "aimSl", "aimSw", "aimSr"]; // stepping to their left; backwards to go right
+// the body for this moment: crouched, sliding, in the air, or a frame of the walk, run or side-step cycle
+// (mode "run"/"jump"/"slide", "left"/"right" for a side-step while aiming, "back" to walk backwards)
 function bodyPose(v, ph, moving, aim, crouch, mode) {
   if (mode === "slide") return { m: v.slide, oz: 0 };
   if (mode === "jump") return { m: v.jump, oz: 0 };
@@ -758,6 +818,11 @@ function bodyPose(v, ph, moving, aim, crouch, mode) {
   if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
   if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
   if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
+  if (mode === "left" || mode === "right") {
+    const k = mode === "left" ? f : 7 - f; // a side-step: the cycle runs backwards the other way
+    return { m: v[SIDE8[k]], oz: 0.006 * Math.sin(c * Math.PI * 2) ** 2 };
+  }
+  if (mode === "back") return { m: v[(aim ? AIM8 : WALK8)[7 - f]], oz: 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2 }; // the cycle run backwards
   const run = mode === "run" && !aim,
     bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
   return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };
@@ -784,7 +849,7 @@ const personSet = o => ({
   crouchAim: voxPerson(o, "crouchAim"),
   half: voxPerson(o, "half"),
   halfAim: voxPerson(o, "halfAim"),
-  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8])].map(n => [n, voxPerson(o, n)])),
+  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])].map(n => [n, voxPerson(o, n)])),
 });
 const LN2 = 450000,
   LSX = new Float32Array(LN2),
@@ -793,25 +858,13 @@ const LN2 = 450000,
   LWX = new Float32Array(LN2),
   LWY = new Float32Array(LN2),
   LWZ = new Float32Array(LN2);
-// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
-function usedOf(m) {
-  const st = new Set(),
-    f = m.faces;
-  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
-  return (m.used = Uint32Array.from(st));
-}
-// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
-function drawVox(m, cx, cy, fa, flash, oz, tilt) {
-  if (m.lo) {
-    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
-    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
-  }
+// where a model's voxel grid sits in the world: its three axes (one voxel long each) and its corner, for a model
+// standing at (cx,cy) facing fa, raised oz and tipped over by tilt (radians, in the direction it points)
+function voxAxes(m, cx, cy, fa, oz, tilt) {
   const X = m.X,
     Y = m.Y,
     VSc = m.s,
-    LX1 = X + 1,
-    LY1 = Y + 1;
-  const R0 = -Math.sin(fa) * VSc,
+    R0 = -Math.sin(fa) * VSc,
     R1 = Math.cos(fa) * VSc;
   let ax = [R0, R1, 0],
     ay = [R1, -R0, 0],
@@ -835,6 +888,27 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
     cy - (ax[1] * X) / 2 - (ay[1] * Y) / 2,
     (oz || 0) - (ax[2] * X) / 2 - (ay[2] * Y) / 2,
   ];
+  return { ax, ay, az, o };
+}
+// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
+function usedOf(m) {
+  const st = new Set(),
+    f = m.faces;
+  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
+  return (m.used = Uint32Array.from(st));
+}
+// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
+function drawVox(m, cx, cy, fa, flash, oz, tilt) {
+  if (m.lo) {
+    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
+    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+  }
+  const X = m.X,
+    Y = m.Y,
+    VSc = m.s,
+    LX1 = X + 1,
+    LY1 = Y + 1;
+  const { ax, ay, az, o } = voxAxes(m, cx, cy, fa, oz, tilt);
   const ctY = INV * (-PY * (cx - CX) + PX * (cy - CY));
   if (ctY < 0.12) return null;
   // cheap reject before projecting anything: off screen, or entirely behind the walls

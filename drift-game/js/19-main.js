@@ -5,7 +5,7 @@
 // · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
-  if (talkKey(e.code)) return void e.preventDefault();
+  if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
   if (e.code === "F5" || e.code === "F9") {
     e.preventDefault();
     if (!e.repeat) e.code === "F5" ? saveGame() : loadGame();
@@ -117,7 +117,7 @@ addEventListener("mouseup", e => {
 });
 // the "click to play" card shows while the mouse is free (and no pad is in use)
 document.addEventListener("pointerlockchange", () => {
-  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p || MENUO ? "none" : "";
+  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p || MENUO || CUT.on ? "none" : "";
 });
 // go full screen (the page fills the monitor); quietly does nothing where the browser won't allow it
 function goFull() {
@@ -169,6 +169,7 @@ const MODES = {
     upd: updWalk,
     draw: dt => {
       renderWalk();
+      if (CUT.on) return; // a cutscene: no tilt, head icons or HUD
       applyTilt();
       stealthIcons();
       updHud(dt);
@@ -187,4 +188,7 @@ if (localStorage.getItem("drift.resume")) {
   loadGame();
 }
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
+// index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
+const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);
+if (CUT_HASH) playScene(CUT_HASH[1], { at: +CUT_HASH[2] || 0 });
 requestAnimationFrame(frame);
