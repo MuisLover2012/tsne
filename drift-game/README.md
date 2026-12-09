@@ -361,8 +361,9 @@ are. Then they make a plan instead of just waiting for you:
 When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the
 world runs at a fifth of its speed for about two seconds, black bars come in, a cold key light rides with the camera,
 and a low boom plays. For a shot, the camera sweeps from your gun down the line to the guard, then circles them as they
-fall. For a takedown, it swings round side-on and circles the two of you. Stealth kills (takedowns and sneak shots)
-get one every two to four times, so they stay special. You show up in third person during it. `KC.off` turns them off.
+fall. For a takedown, it swings round side-on: you lunge in, grab the guard and drive a fist down (`grab` and
+`strike` in `ARM_POSES`), and they drop only when the blow lands. Stealth kills (takedowns and sneak shots) get one
+every three to five times, so they stay special. You show up in third person during it. `KC.off` turns them off.
 
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump

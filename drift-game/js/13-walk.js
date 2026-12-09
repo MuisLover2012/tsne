@@ -849,7 +849,7 @@ function playerBody() {
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
 function drawBodies() {
-  const me = CUT.on ? null : playerBody(); // in a scene you are one of the cast
+  const me = CUT.on ? null : KC.on ? killBody() : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
   if (me) floorShadow(me.x, me.y, 0.2);
   const hg = cutHidesGuards();
   for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
