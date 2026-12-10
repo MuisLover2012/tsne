@@ -525,7 +525,7 @@ const KICK0 = { up: 3.8, ramp: 0, drift: 0, wave: 0, jitter: 0.012, recover: 7, 
 const kick = k => stat("kick_" + k, KICK0[k]);
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
-  S.mag--;
+  if (!(stat("freeShot", 0) > 0 && Math.random() < stat("freeShot", 0))) S.mag--; // a rage (15c) can keep the magazine full
   // a loud shot carries at least 10 cells whatever quietens it; a suppressed one a few cells, and anyone who sees
   // you fire it notices (stealthNoise)
   stealthNoise(P.x, P.y, S.supp ? 4 * stat("gunNoise", 1) + 1 : Math.max(10, FIGHT.gun * stat("gunNoise", 1)), !!S.supp);

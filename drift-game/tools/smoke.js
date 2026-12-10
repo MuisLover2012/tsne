@@ -2825,15 +2825,25 @@ const SHOTS = process.argv.includes("--shots");
     const hp0 = S.maxHp;
     r.body = learnSkill("body") && S.maxHp === Math.round(hp0 * 1.05);
     // a real tree: a perk needs the one above it, and a deeper tier needs the stat (a bridge: the average of two)
-    r.root = learnSkill("brawn") && !learnSkill("bones") && !!skillBlock("bones");
-    r.tier = !learnSkill("knuckles"); // tier 1 needs Body 2: refused at 1
+    r.root = learnSkill("charge") && !learnSkill("grip") && !!skillBlock("grip");
+    r.tier = !learnSkill("knock"); // tier 1 needs Body 2: refused at 1
     learnSkill("body");
-    r.tier = r.tier && learnSkill("knuckles");
-    r.bridge = learnSkill("rifledrill") && !learnSkill("braced"); // Body 2 + Reflex 0: average 1, tier 1 needs 2
+    r.tier = r.tier && learnSkill("knock");
+    r.bridge = learnSkill("rifledrill") && !learnSkill("suppress"); // Body 2 + Reflex 0: average 1, tier 1 needs 2
     learnSkill("ref");
     learnSkill("ref");
-    r.bridge = r.bridge && learnSkill("braced");
-    r.giveBack = !unlearnSkill("brawn") && !!unlearnBlock("brawn") && unlearnSkill("knuckles") && unlearnSkill("brawn");
+    r.bridge = r.bridge && learnSkill("suppress");
+    r.giveBack = !unlearnSkill("charge") && !!unlearnBlock("charge") && unlearnSkill("knock") && unlearnSkill("charge");
+    // a perk's ranks are stages: Heavy handling's second stage adds faster reloads to the first stage's kick
+    wearBuild("juggernaut"); // a machine gun in hand
+    const k0 = [stat("recoil", 1), stat("reload", 1), stat("spinUp", 1)];
+    SK.perk.hvdrill = 2;
+    applySkills();
+    skillLive();
+    r.stages = stat("recoil", 1) < k0[0] * 0.7 && stat("reload", 1) < k0[1] * 0.7 && stat("spinUp", 1) === k0[2];
+    delete SK.perk.hvdrill;
+    applySkills();
+    wearBuild("none");
     r.trees = TREES.length === 10 && TREES.every(T => T.k.filter(k => !k.up).length === 1 && T.k.length >= 4);
     r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
     // Focus: critical hits now and then; Endurance: less damage and more stamina
@@ -2854,20 +2864,22 @@ const SHOTS = process.argv.includes("--shots");
     // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
     wearBuild("runGun");
     testLevel(20);
-    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
-    Object.assign(SK.perk, { frenzy: 2, predator: 1 }); // deep perks a level-20 build may not reach yet
+    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("kata") > 0 && skillPtsFree() === 0;
+    // Rampage: a killcam sends you into a rage (the magazine never empties); another one inside it stacks it
+    wearBuild("none");
+    SK.perk = { rampage: 1, bullet: 3 }; // deep perks
     applySkills();
-    skillLive(0);
-    const d0 = stat("damage", 1);
     emit("killcam", { who: ENEMIES[0], how: "shot" });
     emit("killcam", { who: ENEMIES[0], how: "shot" });
-    skillLive(0);
-    r.frenzy = SK.frenzy === 2 && stat("damage", 1) > d0 * 1.25;
-    skillLive(11);
-    r.fades = SK.frenzy === 0;
-    slowMo(1, 0.3, "focus");
+    const m0 = S.mag;
+    fireKick();
+    r.rage = AB.modes.rampage.stack === 2 && AB.modes.rampage.t > 11 && S.mag === m0;
+    emit("tick", { dt: 13 });
+    r.fades = !AB.modes.rampage && stat("freeShot", 0) === 0;
+    // Bullet dodge's third stage: inside its slow motion you keep most of your own speed
+    slowMo(1, 0.5, "focus");
     timeScale(0.5);
-    r.predator = youTime() > 1.5;
+    r.predator = Math.abs(youTime() * SLOWMO.now - 0.8) < 0.01;
     SLOWMO.t = 0;
     timeScale(0);
     // a level-20 saboteur pays less in the market and holds a disguise longer; a level-20 juggernaut takes less damage
@@ -2899,10 +2911,77 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "skills: five stats from zero, trees with tiers and bridges, crits, endurance, XP and levels, test levels, frenzy, saved",
+    "skills: five stats from zero, trees with tiers, bridges and stages, crits, endurance, XP and levels, test levels, rage, saved",
     Object.values(sk).every(Boolean),
     sk,
+  ); // ---- abilities (15c): what perks let you do
+  const ab = await ev(() => {
+    const r = {};
+    resetRoom(2);
+    resetSkills();
+    const e = ENEMIES.find(o => !o.dead);
+    // a shoulder charge: sprint into a guard and it goes down
+    SK.perk.charge = 2;
+    applySkills();
+    place(e.x - 0.4, e.y, 0);
+    P.run = true;
+    emit("tick", { dt: 1 / 60 });
+    r.charge = e.stag > 2 && Math.hypot(e.kvx, e.kvy) > 3;
+    P.run = false;
+    // a punch that knocks a guard down
+    SK.perk.knock = 2;
+    applySkills();
+    e.stag = 0;
+    hurtFoe(e, 1, 1, 0, 0, 0);
+    r.knock = e.stag >= 2;
+    // a dodge while reloading finishes the reload
+    SK.perk.quickhands = 1;
+    applySkills();
+    P.rel = 1;
+    emit("dodge", {});
+    r.reload = P.rel < 0.05;
+    // last stand: a hit that would drop you leaves you on 1 health, once a room
+    SK.perk.laststand = 1;
+    applySkills();
+    S.hp = 10;
+    const h = { dmg: 50, how: "bolt", loc: "chest" };
+    emit("youhurt", h);
+    const h2 = { dmg: 50, how: "bolt", loc: "chest" };
+    emit("youhurt", h2);
+    r.stand = S.hp - h.dmg === 1 && SLOWMO.t > 0 && h2.dmg > 10;
+    SLOWMO.t = 0;
+    timeScale(0);
+    // vanish: after a takedown you're very hard to see for a moment
+    SK.perk.vanish = 1;
+    applySkills();
+    const st0 = stat("stealth", 4);
+    emit("kill", { who: e, how: "takedown" });
+    const hid = stat("stealth", 4) > st0 + 3;
+    emit("tick", { dt: 4 });
+    r.vanish = hid && stat("stealth", 4) === st0;
+    // second wind: run dry and stamina comes straight back
+    SK.perk.secondwind = 1;
+    applySkills();
+    Object.assign(P, { stam: 0, winded: true });
+    emit("tick", { dt: 1 / 60 });
+    r.wind = P.stam === 1 && !P.winded;
+    // Showstopper: machine-gun kills earn killcams more often
+    SK.perk.showstop = 2;
+    applySkills();
+    wearBuild("juggernaut");
+    skillLive();
+    r.killcams = stat("killcamChance", 0) === 0.5;
+    resetSkills();
+    wearBuild("none");
+    resetRoom(2);
+    return r;
+  });
+  check(
+    "abilities: shoulder charge, knockdown punches, dodge reloads, last stand, vanish, second wind, more killcams",
+    Object.values(ab).every(Boolean),
+    ab,
   );
+
   // ---- disguises (13m): take a uniform, hide a body, get questioned, get seen through ----
   const dz = await ev(() => {
     const r = {},

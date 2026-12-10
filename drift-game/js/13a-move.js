@@ -217,6 +217,7 @@ function moveTick(dt) {
       P.dodgeCd = stat("dodgeCd", MOVE.dodgeCd);
       P.dodgeT = MOVE.dodgeT;
       sfx("dash");
+      emit("dodge", {});
       P.shake = Math.max(P.shake, 0.05);
     }
   }
@@ -230,7 +231,11 @@ function moveTick(dt) {
     wf *= cap / L;
     ws *= cap / L;
   }
-  const mul = (1 - (1 - MOVE.crouch) * P.cr) * (1 - (1 - MOVE.ads) * P.ads) * (1 - 0.5 * Math.abs(P.lean)) * (P.drag ? 0.45 : 1);
+  const mul =
+    (1 - (1 - MOVE.crouch) * P.cr) *
+    (1 - (1 - MOVE.ads) * P.ads) *
+    (1 - 0.5 * Math.abs(P.lean)) *
+    (P.drag ? stat("dragSpeed", 0.45) : 1); // hauling a body slows you (Pack mule less)
   const c = Math.cos(P.a),
     sn = Math.sin(P.a),
     wx = (c * wf - sn * ws) * mul,

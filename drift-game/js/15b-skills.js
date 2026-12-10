@@ -5,10 +5,10 @@
 // down; a perk needs a rank of the perk above it, and its tier (depth) needs the tree's stat at TIER_NEED (a bridge
 // tree between two stats goes by their average). Everything works through stat modifiers (05b); perks tied to a gun
 // type or a moment ("when") are switched on and off as that changes (skillLive). A few perks do something the stats
-// can't, through events: bullet dodge and slide focus (slow motion), killcam frenzy (damage stacks), adrenaline (heal
-// on a kill), hot swap (rounds on a kill). The Skills screen (skillsTab, used by 18b-menu) draws each tree as a tree.
+// can't, through events: bullet dodge and slide focus (slow motion), adrenaline (heal on a kill), hot swap (rounds on
+// a kill); the abilities ("act") live in 15c-abilities. The Skills screen (skillsTab, used by 18b-menu) draws each tree as a tree.
 // testLevel spends a level's points the way a build would (for the difficulty bots). Saved.
-const SK = { lv: 1, xp: 0, stat: {}, perk: {}, free: LEVELUP.free, frenzy: 0, frenzyT: 0, lastShot: -9, live: "" };
+const SK = { lv: 1, xp: 0, stat: {}, perk: {}, free: LEVELUP.free, lastShot: -9, live: "" };
 const PERK_BY = {};
 const TREE_BY = Object.fromEntries(TREES.map(T => [T.id, T]));
 for (const T of TREES) for (const k of T.k) PERK_BY[k.id] = { ...k, tree: T.id };
@@ -76,7 +76,7 @@ function perkOn(k) {
 function applySkills() {
   dropMods("skill");
   for (const A of STATS) if (SK.stat[A.id]) addModsAt("skill", A.per, SK.stat[A.id]);
-  for (const id in SK.perk) if (!PERK_BY[id].guns && !PERK_BY[id].when) addModsAt("skill", PERK_BY[id].per, SK.perk[id]);
+  for (const id in SK.perk) if (!PERK_BY[id].guns && !PERK_BY[id].when) addPerkMods("skill", PERK_BY[id], SK.perk[id]);
   SK.live = null; // the gun- and moment-bound perks are redone next frame
   // more or less health now: keep the same damage taken
   const m = Math.round(stat("maxHp", 100));
@@ -89,19 +89,23 @@ function applySkills() {
 function addModsAt(src, per, r) {
   for (const [key, m] of Object.entries(modsAt(per, r))) addMod(src, key, m);
 }
-// once a frame: switch the gun- and moment-bound perks and the frenzy stacks on or off when that changes
-function skillLive(dt) {
-  if (SK.frenzyT > 0 && (SK.frenzyT -= dt) <= 0) {
-    SK.frenzy = 0;
-    toast("Frenzy fades", 0.8);
-  }
+// add a perk's modifiers at a rank: each stage's own when per is a list, else add × rank and mul to the power of rank
+function addPerkMods(src, k, r) {
+  const stages = Array.isArray(k.per) ? k.per.slice(0, r) : [k.per];
+  for (const per of stages)
+    for (const [key, m] of Object.entries(per)) {
+      const n = Array.isArray(k.per) ? 1 : r;
+      addMod(src, key, { add: (m.add || 0) * n, mul: m.mul == null ? 1 : m.mul ** n });
+    }
+}
+// once a frame: switch the gun- and moment-bound perks on or off when that changes
+function skillLive() {
   const on = Object.keys(SK.perk).filter(id => (PERK_BY[id].guns || PERK_BY[id].when) && perkOn(PERK_BY[id])),
-    sig = on.join() + "|" + SK.frenzy;
+    sig = on.join();
   if (sig === SK.live) return;
   SK.live = sig;
   dropMods("skill-live");
-  for (const id of on) addModsAt("skill-live", PERK_BY[id].per, SK.perk[id]);
-  if (SK.frenzy) addMod("skill-live", "damage", { mul: 1 + 0.15 * SK.frenzy });
+  for (const id of on) addPerkMods("skill-live", PERK_BY[id], SK.perk[id]);
 }
 // raise a stat or perk one rank, if nothing stops you
 function learnSkill(id) {
@@ -166,20 +170,13 @@ on("kill", h => {
   const ad = rankOf("adrenaline");
   if (ad && S.hp > 0) S.hp = Math.min(S.maxHp, S.hp + 6 * ad);
   if (rankOf("hotswap")) S.mag = Math.min(MAGN(), S.mag + Math.ceil(MAGN() / 3));
-  if (SK.frenzy) SK.frenzyT = 10; // kills keep a frenzy going
 });
-on("killcam", () => {
-  gainXp(XP_FOR.killcam);
-  const r = rankOf("frenzy");
-  if (!r) return;
-  SK.frenzy = Math.min(1 + r, SK.frenzy + 1);
-  SK.frenzyT = 10;
-  toast(`Frenzy ×${SK.frenzy}<br><small>+${15 * SK.frenzy}% damage</small>`, 1.4);
-});
-// bullet dodge: a bolt through your dodge slows the world, longer and deeper each rank (a build's bullet time counts as rank 1)
+on("killcam", () => gainXp(XP_FOR.killcam));
+// bullet dodge: a bolt through your dodge slows the world, longer each stage (a build's bullet time counts as rank 1);
+// at stage 3 the world slows by half and Predator-style you keep most of your own speed (focusSelf)
 on("dodged", () => {
   const r = Math.round(stat("bulletTime", 0));
-  if (r > 0) focusSlow(0.6 + 0.3 * r, Math.max(0.15, 0.4 - 0.08 * r));
+  if (r > 0) focusSlow(0.6 + 0.4 * r, r >= 3 ? 0.5 : 0.3);
 });
 // slide focus: a slide while guards are after you
 on("slide", () => {
@@ -189,11 +186,8 @@ on("slide", () => {
 on("shot", () => (SK.lastShot = TIME));
 // Endurance and some perks: you take less damage
 on("youhurt", h => (h.dmg *= stat("dmgTaken", 1)));
-on("tick", h => skillLive(h.dt));
-on("reset", () => {
-  SK.frenzy = SK.frenzyT = 0;
-  SK.live = null;
-});
+on("tick", skillLive);
+on("reset", () => (SK.live = null));
 // only the ids the tables still have (an old save may hold stats or perks that have since gone)
 const knownRanks = (o, by) => Object.fromEntries(Object.entries(o || {}).filter(([id]) => by[id]));
 saveable(
@@ -310,6 +304,9 @@ function skillDetailHtml(id) {
           : "");
   return (
     `<h3>${k.n}</h3><p><small>${tags}</small></p><p>${k.d}</p>` +
+    (!A && k.stages
+      ? `<ol class="sStages">${k.stages.map((t, i) => `<li class="${i < r ? "done" : ""}">${t}</li>`).join("")}</ol>`
+      : "") +
     (A ? `<p class="sNote">Opens deeper perks in: ${treesOf(id).join(", ")}.</p>` : "") +
     (!A
       ? `<p class="sNote">Tier ${k.tier}: needs ${treeStatName(T)} ${tierNeed(k)}${k.up ? " and " + PERK_BY[k.up].n : ""}.</p>`

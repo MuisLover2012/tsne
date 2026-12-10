@@ -820,7 +820,7 @@ function updBolts(dt, CH) {
     } else if (!b.dodged && dd < 0.27 && Math.abs(b.z - (CH - 0.2)) < 0.38) {
       BOLTS.splice(i, 1);
       const down = hurtYou(BOLT_DMG, "bolt");
-      gunJolt(-40, Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view
+      gunJolt(-40 * stat("flinch", 1), Math.random() < 0.5 ? -2.5 : 2.5); // a hit knocks the view (some perks: less)
       P.shake = 0.18;
       rumble(220, 0.8, 0.4);
       P.hd = Math.atan2(b.sy - P.y, b.sx - P.x);

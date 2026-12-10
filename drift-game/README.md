@@ -372,12 +372,20 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
     two stats: Assault rifles, Infiltration, Handguns, Zero-G, Heavy armour. Smart guns are in no tree yet. All perks
     are placeholders to rework. A perk with `guns` only works with those gun types in hand; one with `when` only in a
     moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
-  - **Special perks** (by events): Bullet dodge (`dodged`: slow motion, longer and deeper each rank; a build's
-    `bulletTime` counts as rank 1), Predator time (stat `focusSelf`: in a skill's slow motion you move,
-    aim and reload faster than the world, `youTime` in 13g), Slide focus (`slide` event), Killcam frenzy (`killcam`:
-    +15% damage a stack for 10 s, kills keep it going), Adrenaline (heal on a kill), Hot swap (rounds on a kill).
+  - **Perks are abilities, not bigger numbers** (sem's rule): a perk mostly lets you do something new, and its ranks
+    are stages (`per` as a list: each rank adds its own stage; `stages` says it in words, shown in the Skills screen).
+    A perk's `per` multiplies by its factor a rank (`mul: 0.6` = down to 60%), unlike a stat's per-point deltas.
+    Plain % perks are kept for roots and a few rare cases.
+  - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
+    killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
+    little), shoulder charge, knockdown punches, pinning rifle fire, last stand, second wind, time slip (a dodge in a
+    fight slows the world), dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
+    quiet kill. Also by id in 15b: Bullet dodge in three stages (a bolt through your dodge slows the world; then
+    longer dodges; then the world slows by half while you keep 80% of your speed), Slide focus, Adrenaline, Hot swap.
+    Machine-gun and sniper kills earn more killcams (`killcamChance`).
   - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
-    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`.
+    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
+    that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
   - **For other systems to read**: `stat("price", 1)` (shop prices, `priceOf` in 13k), `stat("disguise", 1)` (how long a
     disguise holds), `stat("persuade", 0)` (added to the chance a lie lands), `stat("intimidate", 0)`,
     `stat("speech", 0)`, `stat("dmgTaken", 1)`.
@@ -742,6 +750,7 @@ you, more so if they were close.
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen with each tree drawn as a tree (`skillsTab`, `treeHtml`), test levels per build (`testLevel`) |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
