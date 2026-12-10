@@ -897,3 +897,54 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #cutSub b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 4px; }
 #cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--uDim); z-index: 6; }
+/* ===== the hollow look, over everything above: frames are thin outlines with bright corner ticks, never filled boxes;
+   buttons and chips are outlines too, and a picked one gets a white line and a red dot, not a white fill.
+   --uFrame draws the four corner ticks as backgrounds, so any box can wear it without extra markup */
+:root {
+  --uTick: #ece8e1b3;
+  --uFrame: linear-gradient(var(--uTick), var(--uTick)) left top / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) left top / 1px 14px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right top / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right top / 1px 14px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) left bottom / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) left bottom / 1px 14px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right bottom / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right bottom / 1px 14px no-repeat;
+  --uGlass: #0b0b0c59;
+}
+.panel, #clickplay .panel, .pbox { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(10px); }
+#clickplay, #pause { background: #0b0b0c8c; }
+/* buttons: outlines; the main one a brighter outline */
+.btn, .btn.alt, .suit .btn, .suit .btn:not(.alt) { background: none; color: var(--uInk); border: 1px solid var(--uLine); }
+.btn, .suit .btn { border-color: #ece8e1b3; }
+.btn:hover, .btn.alt:hover, .suit .btn:hover, .btn.padfocus { background: none; color: #fff; border-color: #fff; box-shadow: inset 0 0 0 1px #fff3; }
+.pbox .btn, .pbox .btn:hover { border: 0; border-top: 1px solid var(--uLine); box-shadow: none; }
+.pbox .btn:hover, .pbox .btn.padfocus { box-shadow: inset 2px 0 0 var(--uOn); }
+/* chips on the start card: the picked one is outlined in white with a red dot in front */
+#builds .bld.on, #weapons .bld.on { background: none; color: #fff; border-color: #fff; }
+#builds .bld.on::before, #weapons .bld.on::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--uOn); margin-right: 8px; vertical-align: 2px; }
+/* messages over the game: frames, not slabs; a shadow under the type keeps it readable on bright rooms */
+#toast { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(4px); text-shadow: 0 1px 3px #000; }
+#prompt { background: var(--uGlass); border-color: #ece8e14d; backdrop-filter: blur(4px); }
+#prompt i { background: none; color: var(--uInk); border: 1px solid var(--uInk); line-height: 22px; height: 22px; min-width: 22px; }
+#fin { background: none; border: 1px solid var(--uOn); }
+#bark { background: var(--uGlass); }
+#dlg { background: var(--uFrame), #0b0b0c8c; border: 1px solid var(--uLine); }
+#dlgOpts li.on, #dlgOpts li:hover { background: none; box-shadow: inset 2px 0 0 var(--uOn); }
+/* HUD bars: an empty outlined track that fills with a line */
+#hud .bt { height: 4px; background: none; border: 1px solid #ece8e140; box-sizing: border-box; }
+#hud .bt i { height: 100%; }
+/* the suit menu: list markers and the wheel's centre are rings, picked rows get a line not a band */
+.suit .sItem::before { background: none; border: 1px solid var(--sOn); width: 4px; height: 4px; }
+.suit .sItem.on::before { background: var(--sOn); }
+.suit .sItem.padfocus { background: none; box-shadow: inset 2px 0 0 var(--sOn), inset 0 0 0 1px #ece8e11f; }
+.hRing .stk { fill: none; }
+.hRing .stk.lit { fill: none; }
+.eqStats i { height: 4px; background: none; border: 1px solid #ece8e133; box-sizing: border-box; }
+.hBar i { height: 4px; background: none; border: 1px solid #ece8e133; box-sizing: border-box; }
+#eqPrev, .sPortrait { background: var(--uFrame) !important; }
+#armoury .card { border: 1px solid var(--uLine); padding: 10px; }
+#armoury .card:hover { border-color: var(--uInk); background: var(--uFrame); }
+#armoury canvas { background: none; }
+/* the suit menu fills the screen, so it wears no frame of its own */
+#menu .panel.suit { background: none; border: 0; backdrop-filter: none; }

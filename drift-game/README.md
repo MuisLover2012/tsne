@@ -107,6 +107,10 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
   start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  Over that sits a hollow layer (the last block of `css/style.css`): frames are hairline outlines with bright corner
+  ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
+  white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
+  picked area filled. The suit menu itself has no frame: it fills the screen.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
