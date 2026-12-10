@@ -10,6 +10,7 @@
 //   youhurt   { dmg, how }       something is about to hurt you ("bolt", "blast"); listeners may lower dmg (armour)
 //   tick      { dt }             once a frame while you play (13-walk healTick): for systems that run over time
 //   dodged    { bolt }           a guard's bolt went through you mid-dodge
+//   slide     {}                 you started a slide
 //   spacehurt / spacekill { who, dmg, how }  you hurt or killed someone outside (a raider on a spacewalk, a ship)
 //   suitbreach { id }          your space suit tore open
 //   broke     { prop, by }       a prop fell apart (13p-break); by: "you" or the guard whose shot or charge did it

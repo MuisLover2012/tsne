@@ -12,11 +12,16 @@ const { chromium } = require("playwright");
   });
   await pg.goto("file://" + require("path").resolve(__dirname, "../index.html"));
   await pg.waitForTimeout(500);
-  // node rush.js [runs] [noplan]: how many charges (default 12); noplan switches off the cover plans, to compare
-  const N = +(process.argv[2] || 12),
-    NOPLAN = process.argv.includes("noplan");
+  // node rush.js [runs] [noplan] [build=runGun] [level=20] [setup=3]: how many charges (default 12); noplan switches
+  // off the cover plans, to compare; build and level try a build with its skills spent for that level (15b testLevel)
+  const arg = k => (process.argv.find(a => a.startsWith(k + "=")) || "").slice(k.length + 1),
+    N = +(process.argv[2] || 12),
+    NOPLAN = process.argv.includes("noplan"),
+    BLD = arg("build") || "none",
+    LVL = +arg("level") || 0,
+    SETUP = +arg("setup") || 2;
   const runs = await pg.evaluate(
-    ([N, NOPLAN]) => {
+    ([N, NOPLAN, BLD, LVL, SETUP]) => {
       if (NOPLAN) planTick = () => {};
       const out = [],
         ST = {},
@@ -30,8 +35,10 @@ const { chromium } = require("playwright");
       for (let seed = 1; seed <= N; seed++) {
         let s = seed * 7919;
         Math.random = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-        resetRoom(2);
-        wearBuild("none"); // balance is checked on the base numbers
+        wearBuild(BLD); // balance is checked on the base numbers unless a build is asked for
+        if (LVL) testLevel(LVL);
+        else resetSkills();
+        resetRoom(SETUP);
         P.x = 12;
         P.y = 5;
         P.a = 0;
@@ -138,7 +145,7 @@ const { chromium } = require("playwright");
       out.push({ shots, ST, WHY });
       return out;
     },
-    [N, NOPLAN],
+    [N, NOPLAN, BLD, LVL, SETUP],
   );
   console.log(JSON.stringify(runs.pop()));
   console.log(runs.map(r => `${r.died ? "DIED" : "lived"} ${r.t}s kills ${r.kills} hits ${r.hits}`).join("\n"));
