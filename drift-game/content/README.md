@@ -34,8 +34,11 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
 | `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
 | `talks` | pairs of spots where two guards meet and talk |
-| `setups`, `setupStart` | guard setups: `{ name, foes: [guard, ...] }`; a guard is `{ name, x, y, fa, duties: [...] }` or `patrol: [[x, y], ...]`, `heavy: true` for armour. Duties: a work spot's name, `"w:x,y"` to walk to a point, `"talk:<pair>:<0 or 1>"` |
+| `setups`, `setupStart` | guard setups: `{ name, foes: [guard, ...] }`; a guard is `{ name, x, y, fa, duties: [...] }` or `patrol: [[x, y], ...]`, `heavy: true` for armour, `temper` (reckless, tactical, timid, steady), `rank` (0 untrained .. 1 drilled, default 0.5), `net` (its radio net, default "unvoted"; js/13n-alert.js), `wear` (changes to the guards' look, `EO`). Duties: a work spot's name, `"w:x,y"` to walk to a point, `"talk:<pair>:<0 or 1>"` |
 | `market`, `people` | friendly people (`js/13j-people.js`): named spots, `hide` corners to run to, and each person's look (`wear`), loop of `tasks` and `bonds` |
+| `stash` | spots that hide a body for good: `[{ x, y, n: "cargo bin" }]` (js/13m-disguise.js); put a prop there too |
+| `wait` | a bench to wait a few hours on: `{ x, y, n }` (js/13n-alert.js) |
+| `pairLines` | lines two people trade on a paired task: `{ "a-b": [[a's line, b's line], ...] }`, ids in order. A person may also have `temper: "hothead"`, `armed: true`, `goal` (what it tells you it's after) and its own `calls` |
 | `spawn` | where you start: `[x, y, facing]` |
 | `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
 | `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
@@ -57,3 +60,5 @@ out, `say` shows and the `foes` come, each `{ at: [x, y, z], suit: integrity, lo
 cells. Load its script tag after `js/17b-evafight.js` in `index.html`.
 A ship fight is a file calling `addShipFight({ id, name, delay, say, ships })`: each ship is `{ model, at, hull,
 skill (0 to 1), seekers, chaff, after (seconds before it joins in) }`; models are in `SHIPS` (`js/18p-cutspace.js`).
+A ship may also take `temper` (its job in the wing: reckless head-on, tactical for your tail, timid standing off) and
+`rank` (how drilled the wing is; defaults to its skill), js/13o-temper.js.

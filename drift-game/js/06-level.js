@@ -31,6 +31,12 @@ let SETUP = 0,
   CCL = [],
   DOORS = {},
   PROPS = [];
+// a guard's own look, when its data gives one (wear: changes to the guards' gear, EO), built once per look
+const FOE_LOOKS = {};
+function foeLook(o) {
+  const k = JSON.stringify([o.heavy, o.wear]);
+  return (FOE_LOOKS[k] = FOE_LOOKS[k] || personSet({ ...EO, ...(o.heavy ? { build: 2 } : {}), ...o.wear }));
+}
 // a guard as it starts: unaware, on its patrol
 function mkFoe(o) {
   return {
@@ -44,7 +50,11 @@ function mkFoe(o) {
     hp: o.heavy ? 230 : 130, // four or five body shots for a trooper once it knows you, about eight for a heavy
     armB: o.heavy ? 0.4 : 0,
     armH: o.heavy ? 0.4 : 0.25, // helmets: a trooper's soaks a quarter of a headshot
-    vox: o.heavy ? EVH : EV,
+    vox: o.wear ? foeLook(o) : o.heavy ? EVH : EV,
+    // who it is (13o-temper): how it fights (temper), how well drilled it is (rank, 0 to 1) and which radio net it's on
+    temper: o.temper || "steady",
+    rank: o.rank ?? 0.5,
+    net: o.net === undefined ? "unvoted" : o.net,
     duties: o.duties ? o.duties.map(parseDuty) : null,
     di: 0,
     task: null,

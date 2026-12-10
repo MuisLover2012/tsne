@@ -205,6 +205,8 @@ function shipFightArrive() {
       hull: d.hull || 260,
       max: d.hull || 260,
       skill: d.skill ?? 0.6,
+      temper: d.temper || "steady", // its job in the wing (13o-temper: push, flank, hang)
+      rank: d.rank ?? d.skill ?? 0.6,
       seekers: d.seekers || 0,
       chaff: d.chaff ?? 2,
       mode: "attack",
@@ -673,7 +675,7 @@ function cutterTick(e, dt) {
   e.modeT -= dt;
   e.jinkCd -= dt;
   e.coldT = (e.coldT || 0) - dt;
-  if (e.mode === "attack" && d < 18)
+  if (e.mode === "attack" && d < shipBreak(e))
     [e.mode, e.modeT, e.away] = [
       "break",
       1.6 + Math.random() * 0.8,
@@ -696,7 +698,7 @@ function cutterTick(e, dt) {
     toast("It threw chaff. Lock broken.", 0.9);
   }
   e.cold = e.coldT > 0;
-  const want = e.mode === "attack" ? lead : e.away,
+  const want = e.mode === "attack" ? shipWant(e, lead, me, d, to) : e.away,
     off = turnToward(e.B, want, HUNT.turn * dt),
     fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2],
     speed = e.cold ? fwd * 0.99 : e.mode === "attack" ? HUNT.cruise : HUNT.run;

@@ -301,6 +301,7 @@ function slideTick(e, dt) {
 // whether a guard holds its gun up: in a fight it can see you, in cover with you in sight, and always through the
 // warning before a burst and the burst itself (13-walk draws the aiming arms from this)
 function aimsGun(e) {
+  if (e.drawn && !e.dead && !e.held && !(e.slideT > 0) && e.task !== "rest") return true; // on alert after a body (13n)
   if (!(HOSTILE || e.aggro) || e.dead || e.held || e.slideT > 0) return false;
   return (e.st === "fight" && e.lost < 1) || (e.st === "cover" && e.saw) || e.tell > 0 || e.burst > 0;
 }
@@ -434,6 +435,7 @@ function takeCover(e) {
 }
 // unaware: walk the route (or hold a post), stop and stare when something catches the eye, check out what they noticed
 function calmTick(e, dt) {
+  if (calmJob(e, dt)) return; // questioning you in a disguise (13m), or carrying off a body (13n)
   if (e.seeing && e.sus > 0.22 && e.sus < 0.5) {
     // stare: stop and turn to make out what that was; past half full they walk over to look
     brake(e, dt);
@@ -463,7 +465,7 @@ function calmTick(e, dt) {
           e.inv = null;
           e.st = "patrol";
           e.path = null;
-          bark(e, e.sus > 0.6 ? "Nothing... stay sharp." : "Must be the vents.");
+          bark(e, e.drawn ? "Clear here. Keep sweeping." : e.sus > 0.6 ? "Nothing... stay sharp." : "Must be the vents.");
           if (e.pat) {
             // go on from the nearest point of the route
             let bi = 0;
@@ -544,8 +546,8 @@ function fightTick(e, d, see, dt, CH) {
         e.st = "chase";
         e.path = null;
         lostCall(e);
-      } else if ((e.t <= 0 && e.role !== "push") || (e.hp < 50 && !e.hurtCover)) {
-        e.hurtCover = e.hp < 50;
+      } else if ((e.t <= 0 && e.role !== "push") || (e.hp < hurtHp(e) && !e.hurtCover)) {
+        e.hurtCover = e.hp < hurtHp(e); // the timid break for cover at the first hurt, the reckless hardly ever (13o)
         takeCover(e);
       } else {
         // walk to a spot, stand and fight there a moment (AI.hold), then pick the next; a spot it can't reach in
@@ -617,7 +619,11 @@ function fightTick(e, d, see, dt, CH) {
   e.saw = see;
   // shooting (13h-tactics): at you while it can see you, or, suppressing, at where you just were. A warning flare
   // before each burst, only two shooting at once, a pause after each burst, a reload after a few
-  const supp = !see && (e.job === "pin" || (e.role === "suppress" && e.lost < 2.5)) && e.lk && los(e.x, e.y, e.lk[0], e.lk[1]);
+  const supp =
+    !see &&
+    (e.job === "pin" || ((e.role === "suppress" || e.role === "hang") && e.lost < 2.5)) &&
+    e.lk &&
+    los(e.x, e.y, e.lk[0], e.lk[1]);
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   e.up = aimsGun(e) ? (e.up || 0) + dt : 0; // how long the gun has been up
   // it shoots from a fighting spot, or from cover when it can see you
@@ -632,7 +638,7 @@ function fightTick(e, d, see, dt, CH) {
     if (!(e.tell > 0)) {
       let firing = 0;
       for (const o of ENEMIES) if (!o.dead && o !== e && (o.burst > 0 || o.tell > 0)) firing++;
-      if (firing >= AI.shooters) return void (e.cd = 0.3);
+      if (firing >= squadShooters()) return void (e.cd = 0.3);
       return tellCue(e);
     }
     if ((e.tell -= dt) > 0 || e.up < AI.raise) return; // never fires before the gun is up and level

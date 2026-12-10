@@ -30,7 +30,7 @@ function aimAcc(e) {
   let a = 0.45 + 0.55 * clamp((e.aimT || 0) / TAC.settle, 0, 1);
   if (!onScreen(e)) a *= 0.75;
   if (e.role === "suppress") a *= 0.85;
-  return a;
+  return a * rankAim(e); // drilled guards aim truer, a rabble worse (13o)
 }
 // the extra angle on a round: none if aimed true, otherwise a near miss to one side (0.35–0.65 cells off at your range)
 function missAngle(e, d) {
@@ -65,17 +65,7 @@ function roleTick(dt) {
     for (const e of f) e.role = e.flank = null;
     return;
   }
-  f.sort((a, b) => (b.heavy ? 1 : 0) - (a.heavy ? 1 : 0) || Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
-  f.forEach((e, i) => {
-    const role = i === 0 ? "push" : i === 1 ? "flank" : "suppress";
-    if (e.role !== role) {
-      e.role = role;
-      e.tx = null; // pick a new spot for the new job
-      const side = Math.cos(P.a) * (e.y - P.y) - Math.sin(P.a) * (e.x - P.x) > 0 ? "right" : "left";
-      bark(e, role === "push" ? "Pushing in!" : role === "flank" ? "Flanking " + side + "!" : "Covering fire!");
-    }
-    e.flank = role === "flank";
-  });
+  squadRoles(f); // by each one's temper, called by the leader in a drilled squad (13o)
 }
 // your round went from (ax, ay) to (bx, by) without hitting them: guards it passed close to duck (aware ones) or
 // jump and look your way (unaware ones)
