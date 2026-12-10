@@ -51,6 +51,8 @@ Each layer only uses the ones below it.
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
 - [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in
   `content/README.md`); then more than one place, and missions as their own data files.
+- [x] **Voices.** Mumble speech (`02c-mumble`): every line is spoken as made-up babble as it types, with per-person
+  voices and the station's own tongues (corp, market, hull). Next: a tongue per faction once factions land.
 - [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
 
 ## Rules that keep it manageable

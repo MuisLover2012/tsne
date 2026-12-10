@@ -202,15 +202,42 @@ function showTalk(node) {
   TALK.opts = n.opts;
   TALK.sel = 0;
   $("dlgName").textContent = p.name;
-  $("dlgText").textContent = n.text;
+  talkSay(p, n.text);
   $("dlgOpts").innerHTML = n.opts.map((o, i) => `<li data-i="${i}"><b>${i + 1}</b> ${o[0]}</li>`).join("");
   $("dlg").style.display = "block";
   talkSel(0);
+}
+// what they say types out in the box in step with their mumble voice (02c-mumble), heard from where they stand
+function talkSay(p, text) {
+  if (TALK.say && TALK.say.v) TALK.say.v.stop();
+  const V = voiceFor(p, "mid", p.role === "guard" || ENEMIES.includes(p)),
+    v = liveVoice(p, text, V);
+  TALK.say = { text, v, times: v ? v.plan.times : typeTimes(text, V.rate), t0: performance.now() / 1000, n: -1 };
+  talkType();
+}
+// show as much of the line as the typewriter has reached
+function talkType() {
+  const s = TALK.say;
+  if (!s || s.n >= s.text.length) return;
+  const t = performance.now() / 1000 - s.t0;
+  let n = s.times.findIndex(x => x > t);
+  n = n < 0 ? s.text.length : Math.max(0, n - 1);
+  if (n !== s.n) $("dlgText").textContent = s.text.slice(0, (s.n = n));
+}
+// skip to the end of the line: all of it shows and the voice stops, as there are no letters left to say
+function talkSkip() {
+  const s = TALK.say;
+  if (!s || s.n >= s.text.length) return false;
+  if (s.v) s.v.stop();
+  $("dlgText").textContent = s.text;
+  s.n = s.text.length;
+  return true;
 }
 // pick answer i
 function talkPick(i) {
   const o = TALK.opts && TALK.opts[i];
   if (!o) return;
+  talkSkip();
   sfx("tink", 0.4);
   showTalk(o[1]());
 }
@@ -221,6 +248,7 @@ function talkSel(i) {
   [...$("dlgOpts").children].forEach((li, k) => li.classList.toggle("on", k === TALK.sel));
 }
 function endTalk() {
+  talkSkip();
   TALK.p = null;
   $("dlg").style.display = "none";
   if (cv.requestPointerLock && !padOn()) cv.requestPointerLock();
@@ -229,6 +257,7 @@ function endTalk() {
 function talkFace(dt) {
   const p = TALK.p;
   turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 4, dt);
+  talkType();
 }
 // the dialogue camera: ease from your eye to an over-the-shoulder close-up of the person (cam: x, y, a, h, zm)
 function talkCam(cam) {
@@ -288,14 +317,14 @@ function talkKey(code) {
   else if (/^Digit[1-9]$/.test(code)) talkPick(+code[5] - 1);
   else if (code === "ArrowUp" || code === "KeyW") talkSel(TALK.sel - 1);
   else if (code === "ArrowDown" || code === "KeyS") talkSel(TALK.sel + 1);
-  else if (code === "Enter" || code === "KeyE" || code === "Space") talkPick(TALK.sel);
+  else if (code === "Enter" || code === "KeyE" || code === "Space") talkSkip() || talkPick(TALK.sel);
   return true;
 }
 // the pad while talking: d-pad or stick to choose, A to pick, B to leave
 function talkPad() {
   if (pressed(12)) talkSel(TALK.sel - 1);
   if (pressed(13)) talkSel(TALK.sel + 1);
-  if (pressed(0)) talkPick(TALK.sel);
+  if (pressed(0)) talkSkip() || talkPick(TALK.sel);
   else if (pressed(1)) endTalk();
 }
 $("dlgOpts").addEventListener("click", e => {

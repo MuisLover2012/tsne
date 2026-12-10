@@ -34,7 +34,7 @@
       fa: PI,
       duties: ["hallConsole", "barrels", "talk:hall:1", "w:26,12"],
     },
-    SABLE = { ...HALL, temper: "timid", rank: 0.45, name: "Sable", x: 27.5, y: 15.5, fa: -2.4, duties: ["corner", "hallWatch"] },
+    SABLE = { ...HALL, temper: "timid", rank: 0.45, name: "Sable", voice: "woman", x: 27.5, y: 15.5, fa: -2.4, duties: ["corner", "hallWatch"] },
     TEO = {
       ...HALL,
       temper: "tactical",
@@ -61,7 +61,7 @@
         [15, 29],
       ],
     },
-    MARA = { ...HALL, temper: "timid", name: "Mara", x: 42, y: 8.5, fa: PI, duties: ["galEnd"] },
+    MARA = { ...HALL, temper: "timid", name: "Mara", voice: "woman", x: 42, y: 8.5, fa: PI, duties: ["galEnd"] },
     QUILL = {
       ...YARD,
       temper: "steady",
@@ -361,6 +361,7 @@
       {
         id: "quay",
         name: "Mother Quay",
+        voice: { of: "oldwoman", mouth: 0.6 }, // old, and talking through her face wrap
         role: "vendor",
         wear: {
           skin: 3,
@@ -390,6 +391,7 @@
       {
         id: "dace",
         name: "Warden Dace",
+        voice: "low",
         role: "guard",
         wear: { skin: 15, suit: 9, dark: 8, acc: 10, belt: 15, helmet: 9, visor: 27, gun: 1, pack: 8, build: 2 },
         tasks: [
@@ -403,6 +405,7 @@
       {
         id: "pell",
         name: "Pell",
+        voice: "high",
         role: "citizen",
         wear: {
           skin: 4,
@@ -427,6 +430,7 @@
       {
         id: "grell",
         name: "Grell",
+        voice: { of: "deep", mouth: 0.7 }, // a dockhand's mutter
         role: "citizen",
         temper: "hothead", // a dockhand with a short fuse: fists, no gun
         goal: "Docks keep cutting my shifts. One more cut and somebody's paying for it.",

@@ -55,7 +55,8 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
   its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
   the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
-  you're crouched behind low cover); walls stop it. It breaks props near it, puts out a lamp right above it and sets
+  you're crouched behind low cover); walls stop it. Anything right by it (a console, lockers, crates)
+  is torn apart, heavy cover loses most of its strength, and further out props take a beating. It puts out a lamp right above it and sets
   off pillars close by. Where it stood is open floor, so cover and sight lines change. Guards use them too: a guard
   fighting you who sees a pillar right by you, with none of its own people near it, shoots the pillar instead ("Hit the
   pillar by them!"); drilled guards think of it more often than a rabble, reckless ones hardly ever. Don't hide behind
@@ -179,6 +180,15 @@ whether a wall is in the way). A level lists its areas under `acoustics.zones` (
 the south corridor, a padded gallery on matting, a booming cargo bay in the yard, a wood-panelled shop and a dirt garden).
 Floors that sound different get their own look (`FLOOR_TEX` in 04-surfaces). Out on a spacewalk there's no air: shots
 are silent and only strikes on the hull close by are felt as a dull knock.
+
+## How people talk (`js/02c-mumble.js`, how to use it in `SOUND.md`)
+Nobody's voice is recorded. Each line is turned into mumble speech as it types out: a buzz through three vowel bands,
+one sound per group of vowels, the rhythm from the typewriter (commas and stops pause) and the tune from the punctuation
+(a question rises, "!" starts high, "..." trails off, CAPITALS shout). Each part of the station has its own tongue: the
+corp guards' clipped, flat drill-speak through gritty helmet speakers that click on and hiss off, the market's sing-song
+drawl, the dockhands' low creaking grumble. Who someone is shifts their voice: size, age, temper (the reckless fast and
+loud, the timid high and breathy) and drill (drilled guards speak flat). Barks type out over heads in step; in the talk
+box, Enter/E/Space shows the whole line at once and the voice stops.
 
 ## Screen, camera and sound
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
@@ -668,6 +678,7 @@ you, more so if they were close.
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
+| 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |

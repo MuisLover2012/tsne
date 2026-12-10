@@ -356,6 +356,11 @@ const SHOTS = process.argv.includes("--shots");
       e = ENEMIES[0];
     Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
+    // a heavy metal fitting right by it, and heavy cover a little further off
+    const box = PROPS.find(p => hardness(p).mat === "metal" && hardness(p).hp >= 600),
+      wall = PROPS.find(p => p.m === "barrier");
+    Object.assign(box, { x: 23.6, y: 22.6 });
+    Object.assign(wall, { x: 25.9, y: 22.4 });
     place(30, 24, 0);
     let shots = 0;
     while (!(q.armed > 0) && shots < 80) {
@@ -378,13 +383,15 @@ const SHOTS = process.argv.includes("--shots");
       walk: navFree(24.5, 21.5),
       ...r0,
       after: !WEAR[21 * MW + 24],
+      box: box.m + (box.gone ? " gone" : " standing"),
+      wall: wall.gone ? "gone" : Math.round(wall.hp ?? hardness(wall).hp),
     };
     resetRoom(0);
     r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
     return r;
   });
   check(
-    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does",
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does; heavy fittings right by it are torn apart, heavy cover is badly hurt",
     pb.shots === 53 &&
       pb.armed &&
       pb.standing &&
@@ -395,7 +402,10 @@ const SHOTS = process.argv.includes("--shots");
       pb.walk &&
       pb.back &&
       pb.marks === 1 &&
-      pb.after,
+      pb.after &&
+      pb.box.endsWith("gone") &&
+      pb.wall !== "gone" &&
+      pb.wall < 900,
     pb,
   );
   const scar = await ev(() => {
@@ -3005,6 +3015,35 @@ const SHOTS = process.argv.includes("--shots");
     return { roles: foes.map(e => e.srole), late: shipBreak(foes[0]) < shipBreak(foes[1]) };
   });
   check("ship wings: push, flank and stand off by temper", wing.roles.join() === "push,flank,hang" && wing.late, wing);
+
+  // ---- mumble speech (02c): a sound per vowel group, punctuation sets the tune, the line types out in step ----
+  const mum = await ev(() => {
+    const V = voiceFor({ voice: "mid", name: "test" }),
+      ask = mumblePlan("Are you lost?", V),
+      say = mumblePlan("Are you lost.", V),
+      corp = voiceFor({ name: "Vel", temper: "steady" }, "mid", true),
+      quay = PEOPLE.find(p => p.id === "quay") || { role: "vendor", name: "Quay" };
+    startTalk(quay);
+    const typed0 = $("dlgText").textContent.length;
+    talkSkip();
+    const full = $("dlgText").textContent.length;
+    endTalk();
+    return {
+      syl: mumblePlan("Hold it there", V).syl.length,
+      rises: ask.syl.at(-1).f1 > ask.syl.at(-1).f0 && say.syl.at(-1).f1 < say.syl.at(-1).f0,
+      comma: mumblePlan("Hold, it", V).len > mumblePlan("Hold it", V).len,
+      same: JSON.stringify(mumblePlan("Hold it", V).syl) === JSON.stringify(mumblePlan("Hold it", V).syl),
+      corp: corp.accent === "corp" && !!corp.helm,
+      market: voiceFor(quay).accent,
+      typed0,
+      full,
+    };
+  });
+  check(
+    "mumble speech: one sound per syllable, questions rise, commas pause, lines repeat, accents, typewriter",
+    mum.syl === 3 && mum.rises && mum.comma && mum.same && mum.corp && mum.market === "market" && mum.typed0 < 3 && mum.full > 10,
+    mum,
+  );
 
   const ms = await ev(() => {
     resetRoom(2);

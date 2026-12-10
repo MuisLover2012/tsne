@@ -239,7 +239,17 @@ function impactAt(mat, x, y, v = 1) {
   if ((k === "imp_metal" || k === "imp_armour") && Math.random() < 0.3) sfx("ric", 0.45 * v, { pos: [x, y] });
 }
 // what each floor, wall or object is made of, as a hit sounds
-const IMPACT_OF = { metal: "metal", grate: "grate", dirt: "dirt", wood: "wood", mat: "soft", soft: "soft", armour: "armour", glass: "glass", flesh: "flesh" };
+const IMPACT_OF = {
+  metal: "metal",
+  grate: "grate",
+  dirt: "dirt",
+  wood: "wood",
+  mat: "soft",
+  soft: "soft",
+  armour: "armour",
+  glass: "glass",
+  flesh: "flesh",
+};
 // the footstep to play for a boot at (x, y): m is W walk, R run, S crouched, L landing
 function footKey(m, x, y) {
   return (FLOORS[floorAt(x, y)] || FLOORS.metal).key + m;
@@ -369,7 +379,15 @@ Object.assign(SFX, {
     // grit: tiny bursts spread over the sole rolling down, heel to toe
     for (let i = 0; i < grains; i++) {
       const at = 0.004 + Math.random() * (m === "R" ? 0.05 : 0.08);
-      nz(0.012 + Math.random() * 0.02, (900 + Math.random() * 1600) * r, 600, (0.025 + Math.random() * 0.03) * loud, "bandpass", 1.4, at);
+      nz(
+        0.012 + Math.random() * 0.02,
+        (900 + Math.random() * 1600) * r,
+        600,
+        (0.025 + Math.random() * 0.03) * loud,
+        "bandpass",
+        1.4,
+        at,
+      );
     }
     // the scuff as the foot lifts
     nz(0.09, 1500 * r, 700, 0.02 * loud, "bandpass", 0.9, m === "R" ? 0.05 : 0.09);
@@ -406,81 +424,37 @@ Object.assign(SFX, {
 });
 for (const f of ["grate", "dirt", "wood", "mat"]) for (const m of "WRSL") SFX[f + m] = SFX[f];
 
-// ---- voices in the walk: what a guard or a passer-by says is heard as babble, from where they stand ----
-// (the same little voiced blips as cutscenes, 18o: VOICES, FORMANT), panned to their side of you, quieter further off,
-// muffled behind a wall, and ringing in the room you're in
-function liveVoice(who, text, voice) {
+// ---- voices in the walk: what a guard or a passer-by says is heard as mumble speech (02c-mumble), from where they
+// stand: panned to their side of you, quieter further off, muffled behind a wall, and ringing in the room you're in.
+// V: their voice (voiceFor). Returns the mumble's handle (its plan's typewriter times, stop), or null if out of earshot
+function liveVoice(who, text, V) {
   try {
-    if (typeof MODE === "undefined" || MODE !== "walk" || !P || typeof VOICES === "undefined") return;
+    if (typeof MODE === "undefined" || MODE !== "walk" || !P) return null;
     const dx = who.x - P.x,
       dy = who.y - P.y,
       d = Math.hypot(dx, dy);
-    if (d > 16) return;
+    if (d > 16) return null;
     AC = AC || new AudioContext();
     const C = AC,
-      V = VOICES[voice] || VOICES.mid,
       bus = roomBus(C, roomNow()),
-      seen = typeof los !== "function" || los(P.x, P.y, who.x, who.y),
-      words = text.split(/\s+/).filter(Boolean),
-      seed = [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7),
+      seen = d < 0.5 || typeof los !== "function" || los(P.x, P.y, who.x, who.y),
       pan = C.createStereoPanner(),
       lp = C.createBiquadFilter(),
-      out = C.createGain(),
-      base = C.currentTime + 0.03;
+      out = C.createGain();
     let side = Math.atan2(dy, dx) - P.a;
     side = Math.sin(Math.atan2(Math.sin(side), Math.cos(side)));
     pan.pan.value = clamp(side * 0.8, -0.8, 0.8);
     lp.type = "lowpass";
-    lp.frequency.value = seen ? V.lp : Math.min(V.lp, 650);
-    out.gain.value = 0.7 * clamp(1.15 - d / 14, 0.08, 1) * (seen ? 1 : 0.55);
+    lp.frequency.value = seen ? 20000 : 650;
+    out.gain.value = clamp(1.15 - d / 14, 0.08, 1) * (seen ? 1 : 0.55);
     lp.connect(out);
     out.connect(pan);
     pan.connect(bus.in);
     out.connect(bus.rev);
-    let tail = lp;
-    if (V.bp) {
-      const bp = C.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = V.bp;
-      bp.Q.value = 1.4;
-      bp.connect(lp);
-      tail = bp;
-    }
-    let t = 0,
-      i = 0;
-    words.forEach((w, wi) => {
-      const groups = w.toLowerCase().match(/[aeiouy]+/g) || ["a"];
-      groups.forEach((g, gi) => {
-        const last = wi === words.length - 1 && gi === groups.length - 1,
-          q = /\?$/.test(w) && last,
-          st = base + t,
-          dur = 0.07 + rnd01(seed + i * 3) * 0.03,
-          f = V.f * (1 + (rnd01(seed + i) - 0.5) * 0.28) * (q ? 1.3 : last ? 0.88 : 1) * (/!/.test(w) ? 1.12 : 1),
-          o = C.createOscillator(),
-          fm = C.createBiquadFilter(),
-          gn = C.createGain();
-        o.type = V.w;
-        o.frequency.setValueAtTime(f, st);
-        o.frequency.exponentialRampToValueAtTime(f * (q ? 1.15 : 0.93), st + dur);
-        fm.type = "peaking";
-        fm.frequency.value = FORMANT[g[0]] || 900;
-        fm.Q.value = 3;
-        fm.gain.value = 14;
-        gn.gain.setValueAtTime(0.0001, st);
-        gn.gain.exponentialRampToValueAtTime(0.3, st + 0.008);
-        gn.gain.setValueAtTime(0.3, st + dur * 0.55);
-        gn.gain.exponentialRampToValueAtTime(0.0001, st + dur);
-        o.connect(fm);
-        fm.connect(gn);
-        gn.connect(tail);
-        o.start(st);
-        o.stop(st + dur + 0.02);
-        t += 0.1 + rnd01(seed + i) * 0.03;
-        i++;
-      });
-      t += /[.!?]$/.test(w) ? 0.3 : /[,;:]$/.test(w) ? 0.18 : 0.04;
-    });
-  } catch (e) {}
+    return mumble(C, text, V, C.currentTime + 0.08, lp);
+  } catch (e) {
+    return null;
+  }
 }
 
 // ---- hits: a round, bolt or shard striking each kind of stuff ----
@@ -494,7 +468,14 @@ const IMPACTS = {
       nz(0.025, 7000 * dull, 3000, 0.28 * g, "highpass", 0.8, at);
       tone("sine", 190, 80, 0.05, 0.22 * g, at);
       [1, 2.32, 3.86, 5.4].forEach((h, i) =>
-        tone(i % 2 ? "triangle" : "sine", f * h, f * h * 0.992, (0.34 - i * 0.06) * (dull < 1 ? 0.7 : 1), (0.06 * g * (dull < 1 ? dull : 1)) / (i + 1), at),
+        tone(
+          i % 2 ? "triangle" : "sine",
+          f * h,
+          f * h * 0.992,
+          (0.34 - i * 0.06) * (dull < 1 ? 0.7 : 1),
+          (0.06 * g * (dull < 1 ? dull : 1)) / (i + 1),
+          at,
+        ),
       );
       nz(0.08, 3200 * dull, 1400, 0.08 * g, "bandpass", 3, at + 0.004);
     };
@@ -523,13 +504,33 @@ const IMPACTS = {
   wood: (nz, tone) => (g, at, dull) => {
     tone("sine", 230, 120, 0.06, 0.3 * g, at);
     nz(0.06, 1300 * dull, 600, 0.2 * g, "bandpass", 2, at);
-    if (dull === 1) for (let i = 0; i < 5; i++) nz(0.008 + Math.random() * 0.012, 3500 + Math.random() * 3000, 2500, 0.08 * g, "highpass", 1, at + 0.01 + Math.random() * 0.05);
+    if (dull === 1)
+      for (let i = 0; i < 5; i++)
+        nz(
+          0.008 + Math.random() * 0.012,
+          3500 + Math.random() * 3000,
+          2500,
+          0.08 * g,
+          "highpass",
+          1,
+          at + 0.01 + Math.random() * 0.05,
+        );
   },
   // packed dirt: a soft thud and a spray of grit pattering down
   dirt: (nz, tone) => (g, at, dull) => {
     tone("sine", 90, 45, 0.08, 0.3 * g, at);
     nz(0.07, 900 * dull, 300, 0.2 * g, "lowpass", 0.8, at);
-    if (dull === 1) for (let i = 0; i < 7; i++) nz(0.01 + Math.random() * 0.015, 1500 + Math.random() * 2000, 900, 0.05 * g, "bandpass", 1.5, at + 0.04 + Math.random() * 0.22);
+    if (dull === 1)
+      for (let i = 0; i < 7; i++)
+        nz(
+          0.01 + Math.random() * 0.015,
+          1500 + Math.random() * 2000,
+          900,
+          0.05 * g,
+          "bandpass",
+          1.5,
+          at + 0.04 + Math.random() * 0.22,
+        );
   },
   // padding and matting: a dull thwap, swallowed at once
   soft: (nz, tone) => (g, at) => {
@@ -539,7 +540,8 @@ const IMPACTS = {
   // glass: a tick and a little tinkle
   glass: (nz, tone) => (g, at, dull) => {
     nz(0.03, 7000, 4000, 0.18 * g, "highpass", 1, at);
-    if (dull === 1) for (let i = 0; i < 3; i++) tone("triangle", 3000 + Math.random() * 2500, 2500, 0.05, 0.03 * g, at + 0.02 + i * 0.04);
+    if (dull === 1)
+      for (let i = 0; i < 3; i++) tone("triangle", 3000 + Math.random() * 2500, 2500, 0.05, 0.03 * g, at + 0.02 + i * 0.04);
   },
   // a body through a suit: a short wet thwack
   flesh: (nz, tone) => (g, at, dull) => {
@@ -569,7 +571,14 @@ function gunReport(nz, tone, R, k) {
     const r = 0.96 + Math.random() * 0.08,
       ring = Math.min(1.4, R.len);
     [97, 131, 177, 233, 311].forEach((f, i) =>
-      tone(i % 2 ? "triangle" : "sine", f * r, f * r * 0.99, ring * (1 - i * 0.12), 0.014 * q * R.ring * 4 / (1 + i * 0.4), 0.02),
+      tone(
+        i % 2 ? "triangle" : "sine",
+        f * r,
+        f * r * 0.99,
+        ring * (1 - i * 0.12),
+        (0.014 * q * R.ring * 4) / (1 + i * 0.4),
+        0.02,
+      ),
     );
   }
 }

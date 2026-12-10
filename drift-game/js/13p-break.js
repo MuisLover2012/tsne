@@ -77,7 +77,8 @@ PROP_M.barrier = model(
   64,
 );
 // a pillar: its health; once broken, the fuse (short when another blast sets it off); inner and outer reach of the
-// blast; damage to you, to guards and people, to props; how far it breaks lamps, how far it's heard, how long it burns
+// blast; damage to you, to guards and people, to props further off (props closer than r1 are torn apart, bar armour,
+// which loses `armour` of its strength); how far it breaks lamps, how far it's heard, how long it burns
 const PILLAR = {
   hp: 1800,
   fuse: 0.9,
@@ -88,7 +89,8 @@ const PILLAR = {
   you2: 24,
   foe1: 150,
   foe2: 55,
-  props: 170,
+  props: 600,
+  armour: 0.6,
   lamps: 1.2,
   heard: 16,
   burn: 9,
@@ -509,20 +511,22 @@ function pillarBlast(q) {
       burst(l.x, l.y, 0.95, 10, [12, 4, 13]);
     }
   shatter(ghost, x, y, 0.6, 0, 0, by, 24, 1.3, 800);
-  blastProps(x, y, PILLAR.r2, PILLAR.props, by);
+  blastProps(x, y, PILLAR.r2, PILLAR.props, by, PILLAR.r1);
   heardThing(x, y, PILLAR.heard, by && by !== "you" ? by : null);
   emit("blast", { x, y, r: PILLAR.r2, by });
 }
-// a blast at (x, y): props within r take dmg (less further off) and break; pillars go up after a short delay, in a chain
-function blastProps(x, y, r, dmg, by) {
+// a blast at (x, y): props within r take dmg (less further off) and break; anything within `near` is torn apart
+// outright, bar armour, which loses most of its strength; pillars go up after a short delay, in a chain
+function blastProps(x, y, r, dmg, by, near = 0) {
   for (const p of PROPS) {
     if (p.gone || !p.mm.grid) continue;
     const d = Math.hypot(p.x - x, p.y - y);
     if (d >= r || !los(x, y, p.x, p.y)) continue;
-    const k = dmg * (1 - (d / r) * 0.7),
+    const H = hardness(p),
+      k = d < near ? (H.mat === "armour" ? H.hp * PILLAR.armour : 1e9) : dmg * (1 - (d / r) * 0.7),
       dx = (p.x - x) / (d || 1),
       dy = (p.y - y) / (d || 1);
-    if ((p.hp ?? hardness(p).hp) - k > 0) hitProp(p, p.x, p.y, p.h * 0.5, dx, dy, k, by);
+    if ((p.hp ?? H.hp) - k > 0) hitProp(p, p.x, p.y, p.h * 0.5, dx, dy, k, by);
     else {
       ownGrid(p);
       p.hp = 0;

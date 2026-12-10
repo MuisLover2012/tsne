@@ -63,3 +63,18 @@ Either call gets the distance, the side it comes from, muffling behind walls (wh
 On a spacewalk nothing travels through the air. You hear only your own gun and body through the suit, and hits on the hull within about 2.5 m as a dull knock through your boots.
 
 All of this is in `js/02b-acoustics.js`.
+
+## Voices: mumble speech (`js/02c-mumble.js`)
+
+People talk in made-up babble, built from the line as it types out. Three rules carry it: the rhythm comes from the text
+(one sound per vowel group, commas and full stops pause), a little imperfection in every sound (pitch, timing, loudness)
+keeps it human, and the punctuation gives the tune.
+
+- **A person's voice**: `voice` in the level data, a name in `VOICES` (mid, low, deep, high, woman, child, old,
+  oldwoman, muffled, radio) or `{ of: name, f, tract, breath, wob, mouth, rate, accent }`. Left out, it's worked out from
+  who they are: heavy, temper, rank, and their name (so no two troopers sound alike).
+- **Tongues** (`ACCENTS`): `corp` (guards; clipped and flat, a question lifts then drops), `market` (sing-song, drawn
+  out), `hull` (low, creaking). Each also swaps a few vowels for the station's own (ue, oe, ae).
+- **Helmets**: a guard's voice comes through a gritty suit speaker that keys on with a click and drops off with a hiss.
+- **Where it's heard**: live voices go through `liveVoice`, so they're placed, muffled by walls and ring in the room.
+- **Hear it**: `node drift-game/tools/mumble.js` renders demo clips (or `--say "line" --voice deep --room bay`).
