@@ -1,5 +1,5 @@
 // ===== breaking things: props that come apart voxel by voxel, lamps, and pillars that blow =====
-// Every prop in the BREAK table can be broken. Each round that hits one carves a hole out of its voxels where it hit
+// Every prop made of voxels can be broken, each as hard as the BREAK table says. Each round that hits one carves a hole out of its voxels where it hit
 // (the bits fly off as chips, the edge of the hole is scorched darker), and once its health is gone it falls apart:
 // its voxels are split into irregular chunks that tumble, bounce and come to rest on the deck. Cover you hide behind
 // wears away, and so does the guards' cover. Guard bolts and blasts break props too.
@@ -10,21 +10,71 @@
 // pillars, and the wreck burns and smokes for a while. Where it stood is open floor. Guards use them too: a guard
 // fighting you who sees a pillar right beside you, with none of its own people near it, shoots the pillar instead
 // of you. Lamps break when shot (13d). Everything comes back when the room is reset.
+// how hard each voxel object is: hp (a rifle round does about 34; a magazine is about 24 rounds), and its stuff: wood
+// and crates splinter and take big holes, metal sparks and takes smaller ones, armour (heavy cover) barely dents and
+// takes about two whole magazines. Every prop made of voxels is here, wall fittings included
 const BREAK = {
-  crate: { hp: 70 },
-  crateM: { hp: 70 },
-  stack: { hp: 140 },
-  barrel: { hp: 55 },
-  shelf: { hp: 90 },
-  bench: { hp: 60 },
-  table: { hp: 60 },
-  counter: { hp: 110 },
-  vending: { hp: 150 },
-  planter: { hp: 50 },
-  lockers: { hp: 120 },
-  cart: { hp: 80 },
-  tanks: { hp: 120 },
+  crate: { hp: 70, mat: "wood" },
+  stack: { hp: 220, mat: "wood" },
+  bench: { hp: 60, mat: "wood" },
+  table: { hp: 80, mat: "wood" },
+  planter: { hp: 70, mat: "wood" },
+  seat: { hp: 50, mat: "wood" },
+  lectern: { hp: 70, mat: "wood" },
+  bunk: { hp: 120, mat: "wood" },
+  spool: { hp: 140, mat: "wood" },
+  crateM: { hp: 160, mat: "metal" },
+  barrel: { hp: 55, mat: "metal" },
+  shelf: { hp: 90, mat: "metal" },
+  counter: { hp: 160, mat: "metal" },
+  cart: { hp: 110, mat: "metal" },
+  brazier: { hp: 80, mat: "metal" },
+  lockers: { hp: 200, mat: "metal" },
+  vending: { hp: 260, mat: "metal" },
+  console: { hp: 260, mat: "metal" },
+  pipes: { hp: 120, mat: "metal" },
+  medpod: { hp: 220, mat: "metal" },
+  tanks: { hp: 300, mat: "metal" },
+  gvat: { hp: 260, mat: "metal" },
+  generator: { hp: 500, mat: "metal" },
+  tram: { hp: 1200, mat: "armour" },
+  pilaster: { hp: 300, mat: "metal" },
+  pipes2: { hp: 120, mat: "metal" },
+  duct: { hp: 90, mat: "metal" },
+  acunit: { hp: 160, mat: "metal" },
+  jbox: { hp: 60, mat: "metal" },
+  barrier: { hp: 1500, mat: "armour" },
 };
+// anything made of voxels not in the table
+const BREAK_ANY = { hp: 150, mat: "metal" };
+const hardness = p => BREAK[p.m] || BREAK_ANY;
+// each stuff: how big a hole a round makes (times the usual), the sound of a hit, the chips' colours stay the prop's own
+const MATS = {
+  wood: { hole: 1, snd: "splinter" },
+  metal: { hole: 0.75, snd: "ric" },
+  armour: { hole: 0.55, snd: "ric" },
+};
+// heavy cover: a waist-high armoured block, thick plate on a frame, bolted, hazard paint on its top edge. Takes about
+// two magazines to break, so it's cover you can trust for a while
+PROP_M.barrier = model(
+  56,
+  22,
+  34,
+  k => {
+    k.bev(0, 55, 0, 21, 0, 33, 14, 2);
+    for (const y of [0, 21]) {
+      for (let x = 3; x < 53; x += 13) k.box(x, x + 11, y, y, 3, 28, 13); // plates on both faces
+      for (let x = 2; x < 55; x += 13) for (const z of [5, 26]) k.box(x, x, y, y, z, z, 12); // bolts
+    }
+    for (const [y0, y1] of [
+      [0, 2],
+      [19, 21],
+    ])
+      k.paint(0, 55, y0, y1, 29, 33, stripes(4, 0)); // hazard paint along both top edges
+    k.box(2, 53, 1, 20, 0, 1, 0); // the foot in shadow
+  },
+  64,
+);
 // a pillar: its health; once broken, the fuse (short when another blast sets it off); inner and outer reach of the
 // blast; damage to you, to guards and people, to props; how far it breaks lamps, how far it's heard, how long it burns
 const PILLAR = {
@@ -50,13 +100,27 @@ const CHUNKS = { max: 160, chips: 10, g: 9 };
 // one hit on a prop: chips and a hole where it hit, and it breaks once its health is gone. by: "you", or the guard
 // whose bolt or charge it was. False if the prop can't be broken
 function hitProp(p, x, y, z, dx, dy, dmg, by) {
-  const B = BREAK[p.m];
-  if (!B || !p.mm.grid) return false;
+  const B = hardness(p);
+  if (!p.mm.grid) return false;
   if (p.hp == null) p.hp = B.hp;
   p.dmg = true;
   p.hp -= dmg;
-  carve(p, x, y, z, dx, dy, Math.min(4.5, 1.6 + dmg / 22));
-  if (p.hp > 0) return (sfx("splinter", clamp(1 - Math.hypot(x - P.x, y - P.y) / 12, 0.2, 0.8)), true);
+  const M = MATS[B.mat] || MATS.wood;
+  carve(p, x, y, z, dx, dy, Math.min(4.5, 1.6 + dmg / 22) * M.hole);
+  // it wears in stages: each quarter of its health gone tears a few more gouges round where it's being hit
+  const stage = Math.floor((1 - Math.max(0, p.hp) / B.hp) * 4);
+  for (; (p.wear || 0) < stage && p.hp > 0; p.wear = (p.wear || 0) + 1)
+    for (let i = 0; i < 3; i++)
+      carve(
+        p,
+        x + (Math.random() - 0.5) * 0.3,
+        y + (Math.random() - 0.5) * 0.3,
+        clamp(z + (Math.random() - 0.5) * 0.3, 0.02, p.h - 0.02),
+        dx,
+        dy,
+        3,
+      );
+  if (p.hp > 0) return (sfx(M.snd, clamp(1 - Math.hypot(x - P.x, y - P.y) / 12, 0.2, 0.8)), true);
   shatter(p, x, y, z, dx * 2.2, dy * 2.2, by);
   return true;
 }
@@ -454,13 +518,13 @@ function pillarBlast(q) {
 // a blast at (x, y): props within r take dmg (less further off) and break; pillars go up after a short delay, in a chain
 function blastProps(x, y, r, dmg, by) {
   for (const p of PROPS) {
-    if (p.gone || !BREAK[p.m] || !p.mm.grid) continue;
+    if (p.gone || !p.mm.grid) continue;
     const d = Math.hypot(p.x - x, p.y - y);
     if (d >= r || !los(x, y, p.x, p.y)) continue;
     const k = dmg * (1 - (d / r) * 0.7),
       dx = (p.x - x) / (d || 1),
       dy = (p.y - y) / (d || 1);
-    if ((p.hp ?? BREAK[p.m].hp) - k > 0) hitProp(p, p.x, p.y, p.h * 0.5, dx, dy, k, by);
+    if ((p.hp ?? hardness(p).hp) - k > 0) hitProp(p, p.x, p.y, p.h * 0.5, dx, dy, k, by);
     else {
       ownGrid(p);
       p.hp = 0;

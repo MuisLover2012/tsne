@@ -321,6 +321,34 @@ const SHOTS = process.argv.includes("--shots");
     bk.shots >= 2 && bk.shots <= 4 && bk.gone && bk.holes > 0 && bk.pieces >= 3 && bk.still && bk.free && bk.back,
     bk,
   );
+  const hd = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    const rounds = m => {
+      const p = PROPS.find(p => p.m === m && !p.gone);
+      let n = 0,
+        wear = [];
+      while (!p.gone && n < 200) {
+        hitProp(p, p.x, p.y - p.hy, p.h * 0.5, 0, 1, SHOT.body, "you");
+        n++;
+        if (p.wear !== wear[wear.length - 1]) wear.push(p.wear);
+      }
+      return { n, wear: wear.length };
+    };
+    const r = {
+      crate: rounds("crate").n,
+      stack: rounds("stack").n,
+      barrier: rounds("barrier"),
+      every: PROPS.every(p => !!hardness(p).hp),
+    };
+    resetRoom(0);
+    return r;
+  });
+  check(
+    "every voxel object has a hardness: a crate takes 3 rounds, a stack 7, heavy cover about two magazines and wears in stages",
+    hd.crate === 3 && hd.stack === 7 && hd.barrier.n >= 40 && hd.barrier.n <= 50 && hd.barrier.wear === 3 && hd.every,
+    hd,
+  );
   const pb = await ev(() => {
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 24 && q.y === 21),

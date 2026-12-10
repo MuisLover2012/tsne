@@ -39,9 +39,12 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   worker, is saving up to leave. The Unvoted guards never come in, and the market's people aren't on their radio.
 - **Alarm beacons** in the hall, the gallery and the yard flash red once the alarm is up, washing the screen red
   when you're near one.
-- **Things break** (`js/13p-break.js`): crates, stacks, barrels, shelves, benches, tables, the counter, the vending
-  machine and the like take a hole where every round hits them and fall apart into tumbling voxel chunks once they've
-  taken enough (a crate: three rifle rounds). Your cover wears away, and so does theirs. Guard bolts and pulse charges
+- **Things break** (`js/13p-break.js`): every object made of voxels takes a hole where each round hits it and falls
+  apart into tumbling voxel chunks once it has taken enough. Each has its own hardness (`BREAK`): a crate takes three
+  rifle rounds, a stack of crates seven, lockers six, the generator fifteen. Wood splinters and takes big holes, metal
+  sparks and takes smaller ones. Everything wears in stages, tearing a few more gouges each time a quarter of it is gone.
+- **Heavy cover** (`barrier`: one by the start, one in the hall, two in the yard): waist-high armoured blocks that take
+  about two whole rifle magazines (45 rounds) to break, chipping slowly, so you can lean on them for a while. Your cover wears away, and so does theirs. Guard bolts and pulse charges
   break things too (one charge splinters a crate, two break it). Shooting a lamp puts it out.
 - **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
   round chips one (six rifle rounds take one down); hurt by half it leaks sparks; at zero it vents for about a second

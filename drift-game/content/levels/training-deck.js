@@ -120,6 +120,11 @@
     ["crateM", 43.4, 29.3, 0],
     ["stack", 25.5, 14.6, 0],
     ["crate", 3, 3, 0],
+    // heavy cover (js/13p-break.js): armoured blocks that take about two magazines to break
+    ["barrier", 5.2, 6.3, 0], // one by the start to try
+    ["barrier", 24, 12.6, 0],
+    ["barrier", 29, 24.6, 0],
+    ["barrier", 38.5, 22.4, 0],
     // the yard
     ["crate", 15.5, 23.5, 0],
     ["crate", 16.3, 23.5, 0],
