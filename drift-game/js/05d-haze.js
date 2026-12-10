@@ -8,7 +8,7 @@
 const HAZE = {
   res: 2, // samples a cell
   step: 0.1, // seconds between updates
-  spread: 0.8, // how fast it flows into the open air next to it
+  spread: 1.1, // how fast it flows into the open air next to it
   life: 28, // seconds for thin haze to fade (thick haze lasts a little longer: it fades slower the thicker it is)
   max: 4, // the thickest the air gets
   look: 0.8, // how thick it looks: cover = 1 - exp(-density × look)

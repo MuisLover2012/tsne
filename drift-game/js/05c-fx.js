@@ -32,7 +32,7 @@ const FXK = {
     drag: 2.6,
     g: -0.5,
     soft: 0.25,
-    haze: 0.04, // what each leaves hanging in the air along its way (05d-haze)
+    haze: 0.08, // what each leaves hanging in the air along its way (05d-haze)
   },
   // dark smoke off a fire: slow, rising, spreading wide
   smoke: {
