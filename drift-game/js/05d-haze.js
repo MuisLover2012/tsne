@@ -11,7 +11,7 @@ const HAZE = {
   spread: 1.1, // how fast it flows into the open air next to it
   life: 28, // seconds for thin haze to fade (thick haze lasts a little longer: it fades slower the thicker it is)
   max: 2.5, // the thickest the air gets
-  look: 0.45, // how thick it looks: cover = 1 - exp(-density × look)
+  look: 0.35, // how thick it looks: cover = 1 - exp(-density × look)
   cover: 0.8, // the most it ever covers: you always see a little through it
   block: 8, // pixels a side of each block the haze is worked out for (at the best detail; fewer at lower detail)
   trail: 0.05, // what a round or a bolt leaves along its way through the air, a cell
@@ -172,6 +172,30 @@ const HZB = Math.max(4, Math.round((HAZE.block * W) / 640)),
   HBH = Math.ceil(H / HZB) + 1,
   HZA = new Float32Array(HBW * HBH * 4), // per block: cover, then the colour it lays over
   HZROW = new Float32Array(HBW * 4); // one pixel row's blend of the two block rows round it
+// where in its first step each block's ray starts, by its place in a 4 × 4 square (an ordered pattern: every
+// neighbour differs a lot)
+const HZJ = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16),
+  HZT2 = new Float32Array(HBW * HBH * 4); // scratch for the blur
+// blend each block with its neighbours (1-2-1 across, then down), which smooths the staggered starts into one volume
+function hazeBlur() {
+  const A = HZA,
+    T = HZT2,
+    n = HBW * 4;
+  for (let by = 0; by < HBH; by++)
+    for (let bx = 0; bx < HBW; bx++) {
+      const o = by * n + bx * 4,
+        l = bx > 0 ? o - 4 : o,
+        r = bx < HBW - 1 ? o + 4 : o;
+      for (let c = 0; c < 4; c++) T[o + c] = (A[l + c] + 2 * A[o + c] + A[r + c]) * 0.25;
+    }
+  for (let by = 0; by < HBH; by++)
+    for (let bx = 0; bx < HBW; bx++) {
+      const o = by * n + bx * 4,
+        u = by > 0 ? o - n : o,
+        d = by < HBH - 1 ? o + n : o;
+      for (let c = 0; c < 4; c++) A[o + c] = (T[u + c] + 2 * T[o + c] + T[d + c]) * 0.25;
+    }
+}
 // how thick the softened haze is at grid point (fx, fy), blended from the four samples round it; also leaves the
 // nearest sample's index in HZI for its colour
 let HZI = 0;
@@ -210,7 +234,9 @@ function hazeDraw() {
         cr = 0,
         cg = 0,
         cb = 0;
-      for (let a = 0.25; a < d && T > 0.05; a += st) {
+      // each block starts its steps a little further on than its neighbours (a 4 × 4 pattern): with every ray stepping
+      // the same distances, the steps lined up into flat sheets; staggered and then blended, they make one smooth volume
+      for (let a = 0.1 + HZJ[((by & 3) << 2) | (bx & 3)] * st; a < d && T > 0.05; a += st) {
         const h = hazeSoft((CX + rx * a) * r - 0.5, (CY + ry * a) * r - 0.5);
         if (h < 0.01) continue;
         const seg = h * (a + st > d ? d - a : st),
@@ -232,6 +258,7 @@ function hazeDraw() {
       if (A > 0.004) any = true;
     }
   if (!any) return;
+  hazeBlur();
   // every pixel row: blend the two block rows round it once, then each pixel the two blocks beside it, laid over
   const Sm = FXL.smoke,
     A = HZA,
