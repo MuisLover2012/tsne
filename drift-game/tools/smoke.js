@@ -2096,6 +2096,20 @@ const SHOTS = process.argv.includes("--shots");
   await pg.waitForTimeout(200);
   check("paused means frozen", (await ev(() => P.x)) === x0);
   await pg.keyboard.press("KeyP");
+  // the compass: the quest step's mark sits right of the middle when its target is to your right, and shows how far
+  const cmp = await ev(() => {
+    const st = trackedStep(),
+      to = st && st.where();
+    if (!to) return null;
+    const oa = P.a;
+    P.a = Math.atan2(to.y - P.y, to.x - P.x) - 0.5; // look half a radian left of it: it should sit right of the middle
+    compassTick();
+    const m = document.querySelector("#compass .cMark.quest"),
+      x = m && new DOMMatrix(getComputedStyle(m).transform).m41;
+    P.a = oa;
+    return { x, text: m && m.textContent, heads: document.querySelectorAll("#compass .cHead").length };
+  });
+  check("compass: the quest mark is on the right side when the target is to your right, with its distance", cmp && cmp.x > 20 && /\d+ m/.test(cmp.text) && cmp.heads === 8, cmp);
   // the suit menu: opens on I, freezes play, every tab draws, a skill changes a stat, Esc closes
   await pg.waitForTimeout(100);
   await pg.keyboard.press("KeyI");

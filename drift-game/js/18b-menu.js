@@ -107,6 +107,8 @@ function areaAt(x, y) {
   for (const a of MAP_AREAS) for (const [x0, y0, x1, y1] of a.r) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return a;
   return null;
 }
+// the middle of an area's first rectangle, for the compass
+const areaMid = a => ({ x: (a.r[0][0] + a.r[0][2] + 1) / 2, y: (a.r[0][1] + a.r[0][3] + 1) / 2 });
 on("tick", () => {
   const a = P && areaAt(P.x, P.y);
   if (a) SEEN.add(a.n);
@@ -124,7 +126,7 @@ const QUEST_LOG = [
     n: "Walk the deck",
     main: true,
     d: "The training deck is yours to learn before you fight on it. Go round every part of it.",
-    steps: MAP_AREAS.map(a => ({ t: "See the " + a.n.toLowerCase(), done: () => SEEN.has(a.n) })),
+    steps: MAP_AREAS.map(a => ({ t: "See the " + a.n.toLowerCase(), done: () => SEEN.has(a.n), where: () => areaMid(a) })),
   },
   {
     id: "quiet",
@@ -142,8 +144,8 @@ const QUEST_LOG = [
     n: "Mother Quay's stall",
     d: "An old trader keeps a stall in the market off the south corridor. She sells what the deck runs short of.",
     steps: [
-      { t: "Talk to Mother Quay", done: () => !!QF.talk_quay },
-      { t: "Buy something at her stall", done: () => !!QF.bought },
+      { t: "Talk to Mother Quay", done: () => !!QF.talk_quay, where: () => personById("quay") },
+      { t: "Buy something at her stall", done: () => !!QF.bought, where: () => personById("quay") },
     ],
   },
 ];
