@@ -381,7 +381,7 @@ function breakTick(dt) {
 // scars on pillars: rounds within `join` texels of a mark deepen it; at most `max` marks a pillar. A mark that's taken
 // `wisp` rounds leaks a thin hissing jet of steam (05c-fx), `jet` rounds (torn through, 04-surfaces WORN.hole) blows hard
 // with sparks. rate: puffs a second (wisp, jet), spark: sparks a second from a torn mark
-const SCAR = { join: 7, max: 40, wisp: 2, jet: 4, rate: [8, 30], spark: 2 };
+const SCAR = { join: 7, max: 40, wisp: 3, jet: 4, rate: [5, 22], spark: 2 };
 // one frame of steam out of a pillar's scars: the deeper the mark, the harder it blows
 function pillarLeak(q, dt) {
   const wr = WEAR[q.y * MW + q.x];
