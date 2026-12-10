@@ -102,8 +102,9 @@ function checkOn(e, gone, line) {
 function bodyFound(e, body) {
   body.reported = true;
   let near = null;
+  netAlert(e, body); // the finder's whole radio net goes on a long alert (13n)
   for (const o of ENEMIES) {
-    if (o.dead || o === e) continue;
+    if (o.dead || o === e || !sameNet(o, e)) continue;
     o.wary = true;
     if (!o.aggro && (!near || Math.hypot(o.x - body.x, o.y - body.y) < Math.hypot(near.x - body.x, near.y - body.y))) near = o;
   }

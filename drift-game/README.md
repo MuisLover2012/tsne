@@ -40,13 +40,21 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
 - **Alarm beacons** in the hall, the gallery and the yard flash red once the alarm is up, washing the screen red
   when you're near one.
 - **The console** (E) cycles the setups and resets the deck: one guard, two, three (all in the hall), a squad of
-  five (one more in the gallery and one in the yard), or the whole deck with eight. Going down or the pause menu
+  five (one more in the gallery and one in the yard), the whole deck with eight, seven, then a scavenger crew and
+  an elite squad (five each, in the hall, to compare). Going down or the pause menu
   resets too.
 
 ## How people look
 Everyone is built from voxels by `voxPerson` from a small table of what they wear (each person's `wear` in the level file, `content/levels/`,
 `EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
-scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). Optional gear, all data:
+scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). People have real proportions, about seven heads tall: the
+body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 30 x 69 grid 1.35 times finer upward and about 1.13 across and front to back, for a slim build (`PS`, `PSX`, `PSY`, `planTools`), while
+the head keeps one grid voxel per plan voxel, so it is smaller against the body but keeps its face detail. Shoulders
+sit at about four fifths of the height, the legs are half of it. Your chest tapers to the waist with rounded shoulders; guards
+(`bulk` in their look, `EO`) keep a straighter, square-shouldered trunk in their padded fatigues. Every arm has the same length
+(`ARM_LEN`: upper arm 10, forearm 9.4 plan voxels, so a hanging hand reaches mid-thigh). A pose only says which way the
+parts point (`armSwing`), or, when the hand holds something (a gun, a parcel, a neck), where the hand goes, and the
+elbow bends to fit (`armReach`). Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
 `goggleGlow` for lit lenses), `strap` (a strap across the chest), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
@@ -55,7 +63,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
-  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
 - Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
 - Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
@@ -441,6 +449,49 @@ are. Then they make a plan instead of just waiting for you:
 - The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
   where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
 
+## Disguises, hidden bodies and the long alert (`js/13m-disguise.js`, `js/13n-alert.js`)
+- **Hide a body:** drag it (E / A) to a cargo bin (`stash` in the level file; three on the deck: the hall's two west
+  corners and the yard's far corner) and E hides it for good. Nobody stumbles on a hidden body.
+- **Take the uniform:** by a downed guard, hold E / A for about a second. You wear its uniform (in third person too)
+  and the body is left in its undersuit. The stealth readout says whose uniform you're in.
+- **In a uniform** the guards don't see a stranger, so the usual sight check stops. What gives you away
+  (`disguiseGain`, numbers in `DISGUISE`): standing close (in their face), hanging about near them, running or crouching
+  near them, your gun aimed at them, and being seen dragging or stripping a body (that's at once). Darkness helps,
+  wary guards (after a body) look about twice as hard, and a guard who knew the one you took it from (they share a
+  talk spot) knows the face better. Walking past at a few metres is fine; standing next to one isn't.
+- **Questioned:** half-sure, a guard walks up ("Hey. You. Hold up.") and the talk opens. Answers show their odds:
+  bluff, pull rank (better in a heavy's uniform), pay 20 credits (works on the badly drilled) or walk away (it watches
+  you after). Walking out of the talk or running off while it's asking counts against you. A guard that let you go
+  is easy on you for a while. Fail and it's a fight, and the disguise is **blown** for the rest of the room: the
+  others hear it over the radio. A reset takes the uniform off.
+- **The station clock** (`CLOCK`): one real second is one station minute, a day is 24 real minutes; the time shows under
+  the stealth readout. The bench in the market lets you wait four hours.
+- **Radio nets** (`net` per guard in the level file): the hall and gallery guards are one net, the yard another. A body
+  found puts the finder's whole net on alert at once over the radio: every one of them draws, looks harder and now
+  and then breaks off its rounds to sweep round the body or its own post. After about 25 station minutes one goes
+  over, kneels and bags the body ("Bagged. Taking it to the lock."). They stand down only a full station day after the
+  last body is gone (bagged, or hidden by you). The other net carries on as normal.
+
+## Tempers and rank (`js/13o-temper.js`, numbers in `TEMPER`, `DRILL`)
+- Every guard has a **temper** and a **rank** (0 untrained to 1 drilled), in the level file. Reckless ones push in and
+  keep coming, only ducking out when nearly dead; tactical ones flank; timid ones hang back about 8 cells off, shoot
+  from there (worse aim, a little) and break for cover at the first hurt; steady ones fill the job the squad lacks.
+  On the deck: Rook and Brask are reckless, Teo and Ivo tactical, Sable and Mara timid, Vel and Quill steady.
+- **Organisation** is the squad's average rank. A rabble (under 0.35) shouts over each other, all fire at once but
+  badly, and never makes a plan to dig you out of cover (the reckless just charge). A drilled squad (0.7 and up) aims
+  truer, and its leader gives each one its job by name ("Kade, push in! Sorrel, hold back! Lisk, flank left!"), each
+  answering "Copy.". Two setups on the console to feel it: **Scavenger crew** (five, untrained, rusty orange) and
+  **Elite guard** (five, drilled, dark plate, led by Captain Oru).
+- **Ship wings** get the same jobs (`wingRoles`, `shipWant`): a reckless cutter comes head-on and breaks off late, a
+  tactical one works round to your tail, a timid one stands off at the edge of its guns' reach. A ship in a fight's
+  data takes `temper` and `rank` (rank defaults to its skill); the comms line at the start says how drilled they are.
+- **The market's people** have tempers too. Two new regulars sit at the table: **Grell**, a dockhand with a short fuse
+  (fists), and **Saro**, a smuggler who carries a sidearm. Stand in a hothead's face and it warns you, then fights;
+  anyone else just asks you to back off. Say the wrong thing ("What's your problem?", then "Back down") and it fights
+  too. Grell comes at you with his fists (about 9 a punch) and gives up when beaten down or when you run off; the
+  warden comes to break it up but a fistfight he started doesn't turn her on you. Saro draws and fights like a guard.
+  Hurt one's friend and a hothead comes at you instead of running. Ask either what they're after and they tell you.
+
 ## Struggles (`js/13l-struggle.js`, numbers in `STRUGGLE`)
 A takedown on someone too strong to drop at once (heavies) turns into a struggle. You lock an arm round their neck
 and the camera pulls out to the side. Mash the strike key (Q, B or middle mouse) to fill your grip while they fight
@@ -484,7 +535,7 @@ the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` 
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
 - `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in an older run; now it
-  rarely dies, 1 in 12, ending most runs on 20-45 health: the bot's aim tracks a dodging guard perfectly, so it
+  rarely dies, 1 in 12 (0 of 12 since tempers: timid Sable hangs back and aims a little worse), ending most runs on 20-45 health: the bot's aim tracks a dodging guard perfectly, so it
   over-rates a charge. It was already this low before the dodges and the harder bolts, 16 damage, 80% vest soak).
 - `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (11 of 12 in the last run).
 So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
@@ -595,6 +646,9 @@ you, more so if they were close.
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
+| 13m-disguise | disguises: stripping a uniform (`stripHold`, `takeUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
+| 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
+| 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
 | 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
@@ -604,7 +658,7 @@ you, more so if they were close.
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
-  noise-maker, lamps, torches, the market's people, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
+  noise-maker, lamps, torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.

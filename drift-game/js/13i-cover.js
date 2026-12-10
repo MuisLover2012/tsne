@@ -62,6 +62,7 @@ function givePlanJobs(f) {
     bark(e, "I know you're there. Come on out.", 1);
     return;
   }
+  if (rabblePlan(f)) return; // a rabble doesn't plan (13o)
   // the flanker: whoever has the best flank spot nearest to it (not a heavy if anyone else can)
   let best = null;
   for (const e of f) {

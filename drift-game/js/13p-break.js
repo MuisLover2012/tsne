@@ -489,3 +489,11 @@ SFX.blast = (nz, tone) => {
   tone("sine", 70, 25, 0.8, 0.6);
   for (let i = 0; i < 5; i++) nz(0.05, 3500, 1000, 0.12, "bandpass", 3, 0.25 + i * 0.09 + Math.random() * 0.05);
 };
+// a body hidden in a bin (13m) falls out when the bin breaks, and can be found again
+on("broke", ({ prop: p }) => {
+  for (const e of ENEMIES)
+    if (e.hidden && Math.abs(e.x - p.x) < p.hx + 0.4 && Math.abs(e.y - p.y) < p.hy + 0.4) {
+      e.hidden = false;
+      e.x += Math.sign(e.x - p.x || 1) * 0.3;
+    }
+});

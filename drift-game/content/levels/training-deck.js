@@ -10,18 +10,45 @@
   // lamp colours: cold work light and warm lived-in light
   const COLD = [150, 190, 255],
     WARM = [255, 190, 120];
-  // the guards, by name. duties: their loop of tasks; patrol: a plain route (Vel in the one-guard setup); heavy: armoured
+  // the guards, by name. duties: their loop of tasks; patrol: a plain route (Vel in the one-guard setup); heavy: armoured.
+  // temper: how each fights (reckless, tactical, timid, steady), rank: how well drilled (0..1), net: the radio net it's on
+  // (a body found alerts everyone on the finder's net: the hall and gallery are one net, the yard another; 13n, 13o)
+  const HALL = { net: "hall" },
+    YARD = { net: "yard" };
   const VEL = {
+      ...HALL,
+      temper: "steady",
       name: "Vel",
       x: 21.5,
       y: 6,
       fa: PI / 2,
       duties: ["w:21.5,6", "w:21.5,11", "crates", "w:14.5,11", "w:14.5,5", "talk:hall:0"],
     },
-    ROOK = { name: "Rook", x: 26, y: 3, fa: PI, duties: ["hallConsole", "barrels", "talk:hall:1", "w:26,12"] },
-    SABLE = { name: "Sable", x: 27.5, y: 15.5, fa: -2.4, duties: ["corner", "hallWatch"] },
-    TEO = { name: "Teo", x: 31.5, y: 5.5, fa: 0, duties: ["galConsole", "w:43,5.5", "w:31.5,5.5", "galWatch"] },
+    ROOK = {
+      ...HALL,
+      temper: "reckless",
+      rank: 0.4,
+      name: "Rook",
+      x: 26,
+      y: 3,
+      fa: PI,
+      duties: ["hallConsole", "barrels", "talk:hall:1", "w:26,12"],
+    },
+    SABLE = { ...HALL, temper: "timid", rank: 0.45, name: "Sable", x: 27.5, y: 15.5, fa: -2.4, duties: ["corner", "hallWatch"] },
+    TEO = {
+      ...HALL,
+      temper: "tactical",
+      rank: 0.6,
+      name: "Teo",
+      x: 31.5,
+      y: 5.5,
+      fa: 0,
+      duties: ["galConsole", "w:43,5.5", "w:31.5,5.5", "galWatch"],
+    },
     BRASK = {
+      ...YARD,
+      temper: "reckless",
+      rank: 0.55,
       name: "Brask",
       heavy: true,
       x: 15,
@@ -34,9 +61,45 @@
         [15, 29],
       ],
     },
-    MARA = { name: "Mara", x: 42, y: 8.5, fa: PI, duties: ["galEnd"] },
-    QUILL = { name: "Quill", heavy: true, x: 40.5, y: 28, fa: PI, duties: ["yardRest", "yardWatch", "talk:yard:0"] },
-    IVO = { name: "Ivo", x: 27.5, y: 25, fa: PI / 2, duties: ["yardConsole", "w:27.5,25", "talk:yard:1", "w:39,19"] };
+    MARA = { ...HALL, temper: "timid", name: "Mara", x: 42, y: 8.5, fa: PI, duties: ["galEnd"] },
+    QUILL = {
+      ...YARD,
+      temper: "steady",
+      rank: 0.6,
+      name: "Quill",
+      heavy: true,
+      x: 40.5,
+      y: 28,
+      fa: PI,
+      duties: ["yardRest", "yardWatch", "talk:yard:0"],
+    },
+    IVO = {
+      ...YARD,
+      temper: "tactical",
+      name: "Ivo",
+      x: 27.5,
+      y: 25,
+      fa: PI / 2,
+      duties: ["yardConsole", "w:27.5,25", "talk:yard:1", "w:39,19"],
+    };
+  // two other crews to fight in the hall, to feel the difference rank makes (the console's last two setups):
+  // outer-fleet scavengers, untrained and loud, and the elite guard, drilled and methodical
+  const SCAV = { net: "scav", rank: 0.1, wear: { suit: 7, dark: 15, acc: 4, belt: 14, helmet: 14, visor: 19, pack: 15 } },
+    ELITE = { net: "elite", rank: 0.9, wear: { suit: 15, dark: 0, acc: 10, belt: 14, helmet: 15, visor: 27, pack: 0 } },
+    crew = (base, list) =>
+      list.map(([name, temper, x, y, fa, duties, heavy]) => ({ ...base, name, temper, x, y, fa, duties, heavy })),
+    HALL_SPOTS = [
+      [15, 3, 0, ["w:15,3", "w:15,12", "crates"]],
+      [26, 3, Math.PI, ["hallConsole", "barrels"]],
+      [27.5, 15.5, -2.4, ["corner", "hallWatch"]],
+      [21.5, 6, Math.PI / 2, ["w:21.5,6", "w:21.5,11"]],
+      [20, 12, 0, ["crates", "w:24,12"]],
+    ],
+    squad = (base, names, tempers, heavy) =>
+      crew(
+        base,
+        names.map((n, i) => [n, tempers[i], ...HALL_SPOTS[i], i === heavy]),
+      ).map((g, i) => (i ? g : { ...g, rank: Math.min(1, base.rank + 0.1) })); // the first is the leader
   // cover: crates (waist high), stacks and racks (head high) and barrels; [model, x, y, facing]
   const props = [
     ["console", 1.35, 7.5, 0],
@@ -52,6 +115,9 @@
     ["barrel", 26.5, 8.2, 0],
     ["barrel", 26.9, 8.8, 0],
     ["crateM", 20, 8.5, 0],
+    ["crateM", 14, 1.7, 0], // cargo bins: stash spots for bodies
+    ["crateM", 13.7, 15.3, 0],
+    ["crateM", 43.4, 29.3, 0],
     ["stack", 25.5, 14.6, 0],
     ["crate", 3, 3, 0],
     // pressure columns (js/13p-break.js): shoot one and it vents, then blows; guards use them too
@@ -217,7 +283,28 @@
       { name: "Squad of five (one heavy)", foes: [VEL, ROOK, SABLE, TEO, BRASK] },
       { name: "The whole deck: eight (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL, IVO] },
       { name: "Seven guards (two heavies)", foes: [VEL, ROOK, SABLE, TEO, BRASK, MARA, QUILL] },
+      {
+        name: "Scavenger crew: five, untrained",
+        foes: squad(SCAV, ["Grub", "Tally", "Fen", "Dosk", "Hask"], ["reckless", "reckless", "timid", "steady", "reckless"], 4),
+      },
+      {
+        name: "Elite guard: five, drilled",
+        foes: squad(
+          ELITE,
+          ["Captain Oru", "Lisk", "Vane", "Sorrel", "Kade"],
+          ["steady", "tactical", "tactical", "timid", "reckless"],
+          4,
+        ),
+      },
     ],
+    // stash spots: drag a body here and E hides it for good (13m)
+    stash: [
+      { x: 14, y: 1.7, n: "cargo bin" },
+      { x: 13.7, y: 15.3, n: "cargo bin" },
+      { x: 43.4, y: 29.3, n: "cargo bin" },
+    ],
+    // a bench to wait on: the station clock moves on a few hours (13n)
+    wait: { x: 1.9, y: 27.6, n: "Bench" },
     setupStart: 5, // the setup a new game starts on: seven guards, to test against
     // ---- the market's people (13j-people): where they do things, and who they are ----
     // spots: where a task is done and which way the person faces there
@@ -233,6 +320,9 @@
       round2: { x: 5.2, y: 27.8, fa: 0 },
       chatA: { x: 4.1, y: 23.1, fa: PI / 2 },
       chatB: { x: 4.1, y: 24.1, fa: -PI / 2 },
+      tableA: { x: 3.35, y: 26.6, fa: 0 },
+      tableB: { x: 5.05, y: 26.6, fa: PI },
+      vend: { x: 5.65, y: 23.2, fa: 0 },
       // places to run to when it goes bad: the corners furthest from trouble
       hide: [
         [1.6, 17.6],
@@ -241,7 +331,16 @@
         [5.9, 21.5],
       ],
     },
-    // the people: role (vendor, guard, citizen), what they wear, a loop of tasks (spot, what they do, for how long, with whom),
+    // what pairs of people say to each other on paired tasks (13j has the first ones; 13o adds these)
+    pairLines: {
+      "grell-saro": [
+        ["Docks cut my shift again.", "So take mine. I've got better work."],
+        ["What's in the crate, Saro?", "Nothing you saw. Drink up."],
+        ["One more look from that warden...", "Easy. She's not worth it."],
+      ],
+    },
+    // the people: role (vendor, guard, citizen), temper ("hothead": won't stand you in its face, takes the wrong word
+    // badly; armed: draws instead of using its fists; 13o), goal (what it's after, it tells you if asked), what they wear, a loop of tasks (spot, what they do, for how long, with whom),
     // and how much each cares about the others (bonds, 0..1)
     people: [
       {
@@ -309,6 +408,37 @@
           { at: "window", act: "look", t: [6, 9] },
         ],
         bonds: { dace: 0.7, quay: 0.5 },
+      },
+      {
+        id: "grell",
+        name: "Grell",
+        role: "citizen",
+        temper: "hothead", // a dockhand with a short fuse: fists, no gun
+        goal: "Docks keep cutting my shifts. One more cut and somebody's paying for it.",
+        wear: { skin: 6, hair: 0, style: "shaved", suit: 15, dark: 14, acc: 6, belt: 14, build: 2, strap: 14 },
+        calls: ["What are you looking at?", "Short shift again. Figures.", "Somebody owes me."],
+        tasks: [
+          { at: "tableA", act: "chat", with: "saro", t: [12, 16] },
+          { at: "vend", act: "look", t: [5, 8] },
+          { at: "round2", act: "walk", t: [1, 2] },
+        ],
+        bonds: { saro: 0.8, quay: 0.2 },
+      },
+      {
+        id: "saro",
+        name: "Saro",
+        role: "citizen",
+        temper: "hothead",
+        armed: true, // carries a sidearm under the coat: draws it when it comes to a fight
+        goal: "I move things nobody asks about. Pays better than the docks, and nobody cuts my shifts.",
+        wear: { skin: 2, hair: 9, style: "short", suit: 5, dark: 15, acc: 13, belt: 15, coat: true, gun: 1, goggles: 14 },
+        calls: ["Keep walking.", "Business is business.", "Nobody saw nothing."],
+        tasks: [
+          { at: "tableB", act: "chat", with: "grell", t: [12, 16] },
+          { at: "round1", act: "walk", t: [1, 2] },
+          { at: "door", act: "look", t: [4, 6] },
+        ],
+        bonds: { grell: 0.8 },
       },
     ],
     // where you start [x, y, facing], the wall textures, ceiling height and the air

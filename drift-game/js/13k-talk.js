@@ -12,6 +12,7 @@ const SHOP = [
 // what a person says at a given point in the talk: { text, opts: [[answer, action]] }; an action returns the next node
 // (or nothing to end the talk)
 function talkNode(p, node) {
+  if (p.talk) return p.talk(p, node); // someone with their own talk: a guard questioning your disguise (13m), a hothead (13o)
   const bye = ["Leave.", () => null];
   if (p.role === "vendor") {
     if (node === "surrender")
