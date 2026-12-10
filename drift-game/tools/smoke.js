@@ -284,12 +284,33 @@ const SHOTS = process.argv.includes("--shots");
     P.sp = 0;
     P.cd = 0;
     shootWalk();
+    const cracked = LAMPS.filter(l => l.cracked && !l.off).length;
+    P.cd = 0;
+    shootWalk();
     const off = LAMPS.filter(l => l.off).length,
       after = lmAt(16.5, 4.5);
+    // a yard lamp on the power cycle (a room light, 13e): one shot dims it, a second kills it
+    const cy = DLIGHTS.find(l => l.k === "cycle");
+    shootLamp(cy.x, cy.y);
+    const dim = !!cy.cracked && !cy.dead;
+    shootLamp(cy.x, cy.y);
     resetRoom(0);
-    return { off, before: +before.toFixed(2), after: +after.toFixed(2), back: LAMPS.every(l => !l.off) };
+    return {
+      cracked,
+      off,
+      dim,
+      dead: !!cy.dead,
+      before: +before.toFixed(2),
+      after: +after.toFixed(2),
+      back: LAMPS.every(l => !l.off && !l.cracked) && DLIGHTS.every(l => !l.dead),
+    };
   });
-  check("shoot a lamp out: that pool of light goes dark", lp.off === 1 && lp.after < lp.before - 0.1, lp);
+  check(
+    "shoot a lamp: the first shot cracks it, the second puts that pool of light out",
+    lp.cracked === 1 && lp.off === 1 && lp.after < lp.before - 0.1,
+    lp,
+  );
+  check("room lights break too: one shot dims, two kill", lp.dim && lp.dead, lp);
   check("the console brings the lamps back", lp.back);
   // ---- breaking things (13p-break) ----
   const bk = await ev(() => {
