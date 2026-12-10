@@ -173,6 +173,7 @@ function resetRoom(k = SETUP) {
   LOOT = [];
   DECALS = [];
   WPARTS = [];
+  fxClear();
   S = newState();
   goWalk(...CUR.spawn);
   navReset();

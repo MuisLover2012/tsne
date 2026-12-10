@@ -70,6 +70,7 @@ function evaFightStart() {
   EF.breachT = EF.sealT = EF.dead = 0;
   SLUGS = [];
   SPARKS = [];
+  fxClear();
   const id = (LEVEL.airlock && LEVEL.airlock.fight) || null;
   EF.on = id && !EF.done[id] && EVA_FIGHTS[id] ? EVA_FIGHTS[id] : null;
   EF.startT = TIME + (EF.on ? EF.on.delay || 0 : 0);

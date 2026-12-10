@@ -37,6 +37,7 @@ const SHIPS = {
   hauler: {
     name: "Hauler",
     glow: [255, 190, 110],
+    plume: 3, // how big its exhaust is next to a runner's
     eng: [[-18.3, 0, 0]],
     // a long-haul freighter: a spine stacked with containers, a bridge at the bow, one big engine block
     boxes: [

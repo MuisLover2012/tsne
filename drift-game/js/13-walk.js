@@ -337,6 +337,12 @@ function updParts(dt) {
     p.life -= dt;
     if (p.life <= 0) WPARTS.splice(i, 1);
   }
+  fxTick(dt, true); // the soft particles (05c-fx): steam, smoke, sparks, flashes
+}
+// a gunshot at the muzzle (x, y, z) pointing (c, s): a blink of light and a wisp of smoke drifting off it (05c-fx)
+function muzzleFx(x, y, z, c, s) {
+  fxEmit("flash", x + c * 0.04, y + s * 0.04, z, 0, 0, 0, 0.05, 1);
+  fxBurst("gunsmoke", x + c * 0.05, y + s * 0.05, z, 3, 0.9, 0.9, { dir: [c, s, 0.2], spread: 0.5 });
 }
 function rayWall(x, y, dx, dy) {
   for (let t = 0.05; t < 14; t += 0.02) if (solid(x + dx * t, y + dy * t)) return t;
@@ -494,6 +500,8 @@ function shootWalk() {
   const n = Math.round(stat("pellets", 1));
   for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0, n);
   ejectCasing();
+  if (GW)
+    fxBurst("gunsmoke", GW[0] + DX * 0.12, GW[1] + DY * 0.12, GW[2] + 0.05, 2, 0.6, 0.8, { dir: [DX, DY, 0.3], spread: 0.6 }); // smoke off your barrel
 }
 // one round (or pellet) from the crosshair, spread by your aim plus any extra cone
 function shootRound(cone, n = 1) {
@@ -662,6 +670,8 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
 // a round into a wall, the floor, the ceiling or a prop: sparks, a hole, maybe a ricochet
 function shotHitSurface(ix, iy, iz, dx, dy, broke, kind) {
   burst(ix - dx * 0.02, iy - dy * 0.02, iz, 6, [12, 4, 13]);
+  fxBurst("spark", ix - dx * 0.03, iy - dy * 0.03, iz, 4, 3, 0.35, { dir: [-dx, -dy, 0.4], spread: 0.9 }); // glowing streaks (05c-fx)
+  fxEmit("gunsmoke", ix - dx * 0.05, iy - dy * 0.05, iz, -dx * 0.4, -dy * 0.4, 0.1, 0.8, 1.4); // and a puff of dust
   if (!broke) DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
   if (DECALS.length > 60) DECALS.shift();
   // the strike as what it hit sounds, where it hit, ringing in the room (02b-acoustics). A prop makes its own (13p)
@@ -743,6 +753,7 @@ function renderWalk() {
   outlineBodies();
   drawDecals();
   for (const pt of WPARTS) if (!pt.cas) drawPart(pt);
+  fxDraw(proj3, FV); // steam, smoke, sparks, flashes (05c-fx)
   drawTrails();
   drawWorldSprites();
   walkPost();

@@ -120,6 +120,7 @@ function updSlugs(dt) {
     s.life -= dt;
   }
   SLUGS = SLUGS.filter(s => s.life > 0);
+  fxTick(dt, false); // particles (05c-fx): sparks, exhaust
   for (const p of SPARKS) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -128,22 +129,47 @@ function updSlugs(dt) {
   }
   SPARKS = SPARKS.filter(p => p.l > 0);
 }
-// a spray of sparks (or gas, or debris) at a point, flying out round n
+// a spray of sparks (or gas, or debris) at a point, flying out round n: particles (05c-fx) in palette colour c
 function sparkAt(x, y, z, n, c, speed = 2.5, life = 0.5, base = [0, 0, 0]) {
-  for (let i = 0; i < n; i++) {
-    const v = norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]),
-      k = speed * (0.3 + Math.random() * 0.7);
-    SPARKS.push({
-      x,
-      y,
-      z,
-      vx: base[0] + v[0] * k,
-      vy: base[1] + v[1] * k,
-      vz: base[2] + v[2] * k,
-      l: life * (0.5 + Math.random()),
-      c,
-    });
-  }
+  fxBurst(sparkKind(c), x, y, z, n, speed, life, { base });
+}
+// ---- engine exhaust ----
+// a ship's engines burning (or idling): a stream from each nozzle (fxJet) in the model's glow colour, plus a white-hot
+// core at the nozzle. The gas leaves backwards at exhaust speed on top of the ship's own velocity, so in the ship's frame
+// it streams straight back, and when the ship turns the plume bends behind it the way it really would. In vacuum it
+// spreads wide and fades quickly, so a plume is long and bright at full burn, short and dim at idle.
+// pow: 0 (cold) .. 1 (full burn, boost); st: the ship's own object, where each nozzle remembers its last spot
+const PLUME = {
+  rate: [90, 1100], // particles a second from each nozzle, idle .. full
+  speed: [8, 58], // exhaust speed, cells a second
+  life: [0.08, 0.3], // seconds
+  spread: [0.03, 0.055], // sideways, as a share of the exhaust speed: the plume's cone
+  ease: 7, // how fast the burn follows the throttle (a second)
+  dense: 40, // how many particles may overlap before each is dimmed, so a dense plume glows instead of turning to white
+};
+// one frame of a ship's exhaust: M its model (eng nozzles, glow colour, plume size), p and B where and how it sits, v its velocity
+function shipPlume(st, M, p, B, v, pow, dt) {
+  st.pw = (st.pw ?? pow) + (pow - (st.pw ?? pow)) * Math.min(1, dt * PLUME.ease);
+  const w = st.pw,
+    at = (a, k) => a[0] + (a[1] - a[0]) * k,
+    K = jetKind(M.glow),
+    back = [-B.f[0], -B.f[1], -B.f[2]],
+    flick = 0.96 + Math.random() * 0.08,
+    o = {
+      rate: at(PLUME.rate, w),
+      speed: at(PLUME.speed, w),
+      spread: at(PLUME.spread, w),
+      life: at(PLUME.life, w),
+      size: (M.plume || 1) * (0.7 + w * 0.5),
+      bright: 1,
+    };
+  o.bright = (0.3 + w * 0.7) * flick * Math.min(1, PLUME.dense / (o.rate * o.life));
+  st.jets = st.jets || [];
+  M.eng.forEach((e, j) => {
+    const n = toWorld(p, B, e);
+    fxJet((st.jets[j] = st.jets[j] || {}), K, n, back, v, dt, o);
+    fxEmit(K, n[0], n[1], n[2], v[0], v[1], v[2], dt * 1.2, o.size * (0.8 + w * 0.5), 0.5 + w * 0.5); // the hot core
+  });
 }
 // a glowing streak from a to b, behind anything nearer
 function streak3(a, b, c, lvl = 0) {
@@ -163,6 +189,7 @@ function streak3(a, b, c, lvl = 0) {
 // rounds as streaks, sparks as dots; returns glows for the bloom
 function drawSlugs() {
   const halos = [];
+  fxDraw(evaProj, EC.fv); // particles (05c-fx): sparks, exhaust
   for (const s of SLUGS) {
     const sp = Math.hypot(s.vx, s.vy, s.vz),
       L = s.len || 0.5;

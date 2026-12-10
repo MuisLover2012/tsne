@@ -408,12 +408,12 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 24 && q.y === 21),
       leaks = st => {
-        WPARTS = [];
+        fxClear();
         let n = 0;
         for (let i = 0; i < 600; i++) {
           pillarLeak(q, st, 1 / 60);
-          n += WPARTS.length;
-          WPARTS = [];
+          n += FXC;
+          fxClear();
         }
         return n;
       };
@@ -423,6 +423,34 @@ const SHOTS = process.argv.includes("--shots");
     "a hurt pillar leaks steam out of its cracks, more the worse it is, and sparks once it's badly hurt",
     leak.whole === 0 && leak.cracked > 0 && leak.scorched > leak.cracked * 2 && leak.torn > leak.scorched * 2,
     leak,
+  );
+  // ---- particles (05c-fx): the runner's exhaust burns longer and brighter on boost than at idle, and shows on screen ----
+  const plume = await ev(() => {
+    const run = (boost, thrust) => {
+      startFlight();
+      SF.on = null;
+      keys.KeyW = thrust;
+      keys.ShiftLeft = boost;
+      for (let i = 0; i < 90; i++) updFlight(1 / 60);
+      keys.KeyW = keys.ShiftLeft = false;
+      let far = 0;
+      for (let i = 0; i < FXC; i++) {
+        const o = i * 6;
+        far = Math.max(far, -((FXP[o] - SH.x) * SH.B.f[0] + (FXP[o + 1] - SH.y) * SH.B.f[1] + (FXP[o + 2] - SH.z) * SH.B.f[2]));
+      }
+      renderFlight();
+      const lit = FXL.n;
+      present();
+      return { n: FXC, far: +far.toFixed(1), lit };
+    };
+    const r = { idle: run(false, false), boost: run(true, true) };
+    endFlight();
+    return r;
+  });
+  check(
+    "ship exhaust: a short dim plume at idle, a long one on boost, drawn soft over the frame",
+    plume.idle.n > 0 && plume.boost.n > plume.idle.n * 4 && plume.boost.far > plume.idle.far * 3 && plume.boost.lit > 500,
+    plume,
   );
   const cu = await ev(() => {
     resetRoom(0);

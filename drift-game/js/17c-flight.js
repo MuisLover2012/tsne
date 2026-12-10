@@ -152,6 +152,7 @@ function startFlight() {
   SF.cam = null;
   SLUGS = [];
   SPARKS = [];
+  fxClear();
   if (!EVA_BOXES.length) buildStation();
   undockRunner(); // it's out here now, not in the dock (17d)
   const id = (LEVEL.helm && LEVEL.helm.fight) || null;
@@ -329,7 +330,7 @@ function updFlight(dt) {
   SH.z += SH.vz * dt;
   SH.evCd = Math.max(0, (SH.evCd || 0) - dt);
   SH.evT = Math.max(0, (SH.evT || 0) - dt);
-  if (thr > 0 || boost) engineTrail();
+  engineTrail(dt);
   shipBumpStation();
   if (boost && Math.random() < dt * 10) sfx("thrust", 0.25);
   // fights, guns, lock
@@ -338,7 +339,11 @@ function updFlight(dt) {
   lockTick(dt);
   for (const e of SF.foes)
     if (e.hulk) hulkTick(e, dt);
-    else if (!e.dead && (e.wait -= dt) <= 0) cutterTick(e, dt);
+    else if (!e.dead && (e.wait -= dt) <= 0) {
+      cutterTick(e, dt);
+      const fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2];
+      shipPlume(e, e.M, [e.x, e.y, e.z], e.B, [e.vx, e.vy, e.vz], clamp(fwd / HUNT.run, 0.2, 0.9), dt); // its exhaust (17a)
+    }
   seekerTick(dt);
   for (const c of SF.chaff) {
     c.x += c.vx * dt;
@@ -370,17 +375,10 @@ function updFlight(dt) {
   else setPrompt(null);
   flightHud(sp, dd);
 }
-// a puff from the runner's engines while you thrust
-function engineTrail() {
-  if (Math.random() > (SH.boost ? 0.9 : 0.5)) return;
-  for (const e of SHIPS.runner.eng) {
-    const p = toWorld([SH.x, SH.y, SH.z], SH.B, [e[0] - 0.3, e[1], e[2]]);
-    sparkAt(p[0], p[1], p[2], 1, SH.boost ? 29 : 27, 3, 0.35, [
-      SH.vx - SH.B.f[0] * 14,
-      SH.vy - SH.B.f[1] * 14,
-      SH.vz - SH.B.f[2] * 14,
-    ]);
-  }
+// the runner's exhaust (17a shipPlume): full burn on boost, by the throttle while you thrust, a low idle while you coast
+function engineTrail(dt) {
+  const pow = SH.boost ? 1 : SH.thr > 0 ? 0.25 + SH.thr * 0.45 : 0.04;
+  shipPlume(SH, SHIPS.runner, [SH.x, SH.y, SH.z], bankedBasis(), [SH.vx, SH.vy, SH.vz], pow, dt);
 }
 // a station plate in the way: pushed back out, and it scrapes the hull
 function shipBumpStation() {

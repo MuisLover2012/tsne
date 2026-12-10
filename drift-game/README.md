@@ -676,6 +676,7 @@ you, more so if they were close.
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
+| 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash; `jetKind`, `sparkKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
 | 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
@@ -720,6 +721,20 @@ you, more so if they were close.
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |
 
+## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
+- One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
+  (drag, gravity, bouncing off the deck) and how it looks over its life (a colour and opacity ramp, a size that grows).
+  "glow" kinds add light (exhaust, sparks, flashes, embers); "smoke" kinds cover what's behind them (steam, smoke, gun
+  smoke). They're drawn as soft blobs (sparks as short streaks) into two layers laid over the frame, fading out where they
+  meet a wall rather than cutting off.
+- Ship exhaust (`shipPlume`, numbers in `PLUME`): each engine streams gas backwards at exhaust speed on top of the ship's
+  own velocity, white-hot at the nozzle, then the engine's colour, spreading and fading into a faint haze. Turn and the
+  plume bends behind you; boost and it grows long and bright; coast and it drops to a dim idle. Cutters burn red.
+- On the deck: hurt pillars hiss steady, sputtering jets of steam from their cracks and throw sparks once badly hurt; a
+  blown pillar throws a flash, sparks and smoke, then smoke and embers while it burns; rounds strike sparks and dust off
+  walls; guards' shots flash and leave a wisp of smoke, and so does your barrel.
+- Still on the old dots: blood and chips (`burst`), casings, the spacewalk's suit jets, and cutscene ship trails.
+
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
@@ -734,4 +749,7 @@ you, more so if they were close.
   contact sheet, a log of state changes and shouts, and with `--mp4` a clip, in /tmp/drift-scene. `--setup Squad --alert
   --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
   at the top of the file.
+- `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
+  and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
+  blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

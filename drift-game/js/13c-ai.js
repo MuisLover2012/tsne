@@ -687,10 +687,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
   const [gx, gy, gz] = guardMuzzle(e),
     c = Math.cos(e.fa),
     sn = Math.sin(e.fa);
-  WPARTS.push(
-    { x: gx, y: gy, z: gz, vx: 0, vy: 0, vz: 0, g: 0, life: 0.06, c: 12, sz: 3 },
-    { x: gx + c * 0.03, y: gy + sn * 0.03, z: gz, vx: 0, vy: 0, vz: 0, g: 0, life: 0.04, c: 4, sz: 4 },
-  );
+  muzzleFx(gx, gy, gz, c, sn);
   const sp =
       (Math.random() - 0.5) *
       (0.025 +
@@ -770,7 +767,9 @@ function updEnemies(dt) {
     }
     // their footsteps: you can hear them coming
     if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9)
-      sfx(footKey(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "R" : "W", e.x, e.y), clamp(1.2 - d / 9, 0, 1) * 0.5, { pos: [e.x, e.y] });
+      sfx(footKey(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "R" : "W", e.x, e.y), clamp(1.2 - d / 9, 0, 1) * 0.5, {
+        pos: [e.x, e.y],
+      });
   }
   return updBolts(dt, CH);
 }
@@ -791,7 +790,11 @@ function updBolts(dt, CH) {
       if (!pr) {
         const vl = Math.hypot(b.vx, b.vy) || 1;
         impactAt(
-          b.z < 0.02 ? floorAt(b.x, b.y) : b.z > (CUR.ceil || 1) - 0.02 ? "metal" : surfaceMat("wall", b.x, b.y, b.vx / vl, b.vy / vl),
+          b.z < 0.02
+            ? floorAt(b.x, b.y)
+            : b.z > (CUR.ceil || 1) - 0.02
+              ? "metal"
+              : surfaceMat("wall", b.x, b.y, b.vx / vl, b.vy / vl),
           b.x,
           b.y,
           dp < 3.5 ? 1 : 0.8,
