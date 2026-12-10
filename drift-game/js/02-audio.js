@@ -99,7 +99,7 @@ const SFX = {
     const m = k[5],
       r = stepPitch(),
       f = (m === "L" ? 190 : m === "R" ? 250 : 270) * r,
-      loud = m === "S" ? 0.3 : m === "L" ? 1.1 : m === "R" ? 0.75 : 0.55,
+      loud = m === "S" ? 0.21 : m === "L" ? 0.78 : m === "R" ? 0.53 : 0.39,
       hit = (g, at, dull) => {
         tone("sine", 85 * r, 38, m === "L" ? 0.2 : 0.1, 0.3 * loud * g, at);
         nz(0.07, 900 * r * dull, 240, 0.09 * loud * g, "lowpass", 0.7, at);
