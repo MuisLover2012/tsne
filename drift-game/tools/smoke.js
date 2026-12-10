@@ -356,6 +356,11 @@ const SHOTS = process.argv.includes("--shots");
       e = ENEMIES[0];
     Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
+    // a heavy metal fitting right by it, and heavy cover a little further off
+    const box = PROPS.find(p => hardness(p).mat === "metal" && hardness(p).hp >= 600),
+      wall = PROPS.find(p => p.m === "barrier");
+    Object.assign(box, { x: 23.6, y: 22.6 });
+    Object.assign(wall, { x: 25.9, y: 22.4 });
     place(30, 24, 0);
     let shots = 0;
     while (!(q.armed > 0) && shots < 80) {
@@ -378,13 +383,15 @@ const SHOTS = process.argv.includes("--shots");
       walk: navFree(24.5, 21.5),
       ...r0,
       after: !WEAR[21 * MW + 24],
+      box: box.m + (box.gone ? " gone" : " standing"),
+      wall: wall.gone ? "gone" : Math.round(wall.hp ?? hardness(wall).hp),
     };
     resetRoom(0);
     r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
     return r;
   });
   check(
-    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does",
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does; heavy fittings right by it are torn apart, heavy cover is badly hurt",
     pb.shots === 53 &&
       pb.armed &&
       pb.standing &&
@@ -395,7 +402,10 @@ const SHOTS = process.argv.includes("--shots");
       pb.walk &&
       pb.back &&
       pb.marks === 1 &&
-      pb.after,
+      pb.after &&
+      pb.box.endsWith("gone") &&
+      pb.wall !== "gone" &&
+      pb.wall < 900,
     pb,
   );
   const scar = await ev(() => {
@@ -426,17 +436,19 @@ const SHOTS = process.argv.includes("--shots");
         far: at(tex, (m.u + 32) & 63, (m.v + 32) & 63),
         leak: leaks(),
       };
-    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // a second into the same spot deepens it
+    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // a second into the same spot deepens it, but doesn't leak yet
     const two = { n: wr().marks[0].n, leak: leaks() };
-    for (let i = 0; i < 4; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1);
+    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // the third starts a thin leak
+    const three = leaks();
+    for (let i = 0; i < 3; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1);
     const six = leaks();
     hitPillar(24.75, 21.99, SHOT.body, "you", 1.3, 0, -1); // one high on the right is a mark of its own, a storey up
     const other = wr().marks[1];
     resetRoom(0);
-    return { one, two, six, marks: other && [other.u, other.v, other.f], gone: !wr() };
+    return { one, two, three, six, marks: other && [other.u, other.v, other.f], gone: !wr() };
   });
   check(
-    "a round scars a pillar right where it hits (only there); more rounds there deepen it and it leaks steam, then jets; reset clears it",
+    "a round scars a pillar right where it hits (only there); more rounds there deepen it, the third leaks steam, then it jets; reset clears it",
     scar.one.face === 2 &&
       scar.one.u === 47 &&
       scar.one.v === 32 &&
@@ -444,8 +456,9 @@ const SHOTS = process.argv.includes("--shots");
       !scar.one.far &&
       scar.one.leak === 0 &&
       scar.two.n === 2 &&
-      scar.two.leak > 0 &&
-      scar.six > scar.two.leak * 3 &&
+      scar.two.leak === 0 &&
+      scar.three > 0 &&
+      scar.six > scar.three * 3 &&
       scar.marks &&
       scar.marks[0] === 15 &&
       scar.marks[2] === 1 &&
@@ -497,7 +510,7 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     ENEMIES = [];
     const q = PILLARS.find(q => q.x === 24 && q.y === 21);
-    q.hp = PILLAR.hp * 0.12;
+    for (let i = 0; i < 6; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1); // a scar torn through: it jets steam
     sim(8);
     const at = d =>
       hazeAt(q.x + 0.5 + d, q.y + 0.5) +
@@ -507,7 +520,7 @@ const SHOTS = process.argv.includes("--shots");
     const near = at(1),
       wide = at(3),
       sight = hazeSight(q.x - 2.5, q.y + 0.5, q.x + 3.5, q.y + 0.5);
-    q.hp = PILLAR.hp;
+    WEAR[q.y * MW + q.x].marks.length = 0; // the leak stops
     sim(40);
     const later = at(1);
     resetRoom(0);
@@ -770,19 +783,40 @@ const SHOTS = process.argv.includes("--shots");
     const heavy = { dead: e.dead, struggle: GRAB.on && e.held }; // a heavy fights it: a struggle (13l, its own check)
     struggleEnd();
     resetRoom(0);
-    const ap0 = S.ap,
+    // armour cuts a hit where it lands by rating / (rating + 100), wears a point, and armour piercing gets past it
+    const hit = (loc, pierce) => {
+        const h = { dmg: 20, how: "bolt", loc, pierce };
+        emit("youhurt", h);
+        return +h.dmg.toFixed(2);
+      },
+      ap0 = S.ap,
+      vest = hit("chest"),
+      worn = ap0 - S.ap,
+      pierced = hit("chest", 0.5),
+      bareHead = hit("head");
+    S.ap = ap0;
+    wearArmor("plate");
+    const slow = stat("walk", MOVE.walk) < MOVE.walk,
+      plate = hit("chest");
+    wearArmor("none");
+    const bare = hit("chest"),
       hp0 = S.hp;
     hurtYou(20, "bolt");
-    const vest = { hp: hp0 - S.hp, ap: ap0 - S.ap };
-    wearArmor("plate");
-    const slow = stat("walk", MOVE.walk) < MOVE.walk;
-    wearArmor("none");
-    hurtYou(20, "bolt");
-    return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
+    wearArmor(START_ARMOR);
+    return { heavy, vest, worn, pierced, bareHead, plate, slow, bare, hurt: hp0 - S.hp };
   });
   check(
-    "a heavy fights a takedown off into a struggle; armour takes its share and plate slows you",
-    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 4 && tdh.vest.ap === 16 && tdh.slow && tdh.bare === 76,
+    "a heavy fights a takedown off into a struggle; armour cuts hits where they land, piercing gets past, plate slows you",
+    !tdh.heavy.dead &&
+      tdh.heavy.struggle &&
+      Math.abs(tdh.vest - 20 * (100 / 130)) < 0.05 &&
+      tdh.worn === 1 &&
+      tdh.pierced > tdh.vest &&
+      tdh.bareHead === 20 &&
+      Math.abs(tdh.plate - 12.5) < 0.05 &&
+      tdh.slow &&
+      tdh.bare === 20 &&
+      tdh.hurt === 20,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -1074,10 +1108,22 @@ const SHOTS = process.argv.includes("--shots");
     const turned = far.filter(e => e.aggro || Math.cos(e.fa - Math.atan2(sy - e.y, sx - e.x)) > 0.9).length;
     resetRoom(0);
     ENEMIES = [];
-    hurtYou(50, "bolt");
-    const ap0 = S.ap;
-    sim(8);
-    const charged = S.ap > ap0 + 30;
+    // stamina: a long sprint runs it dry and leaves you winded; standing still fills it back
+    keys.ShiftLeft = keys.KeyW = true;
+    let ran = 0;
+    const [x0, y0] = [P.x, P.y];
+    for (let i = 0; i < 1200 && !P.winded; i++) {
+      [P.x, P.y] = [x0, y0]; // back to the start each step: never reach a wall
+      sim(1 / 60);
+      if (P.run) ran += 1 / 60;
+    }
+    sim(0.5);
+    const winded = P.winded && !P.run;
+    keys.ShiftLeft = keys.KeyW = false;
+    sim(6);
+    const charged = winded && Math.abs(ran - MOVE.sprint) < 0.3 && P.stam === 1 && !P.winded;
+    resetRoom(0);
+    ENEMIES = [];
     S.hp = 40;
     const st0 = S.stims;
     useStim();
@@ -1085,7 +1131,6 @@ const SHOTS = process.argv.includes("--shots");
     sim(2);
     const e = { x: P.x + 3, y: P.y, dead: true };
     ENEMIES = [e];
-    const loot0 = LOOT.length;
     for (let i = 0; i < 40; i++) emit("kill", { who: e, how: "shot" });
     return {
       turned,
@@ -1094,11 +1139,11 @@ const SHOTS = process.argv.includes("--shots");
       used: st0 - S.stims,
       hp1,
       hp2: Math.round(S.hp),
-      drops: LOOT.filter(l => l.stim).length,
+      drops: e.loot.find(l => l.k === "stim").n, // on the body, to search (18e)
     };
   });
   check(
-    "an unsilenced shot turns everyone in earshot; armour charges back; a stim heals over time; guards drop stims",
+    "an unsilenced shot turns everyone in earshot; sprinting uses stamina; a stim heals over time; guards drop stims",
     hl.turned === hl.heard && hl.heard > 3 && hl.charged && hl.used === 1 && hl.hp1 < 45 && hl.hp2 >= 79 && hl.drops > 3,
     hl,
   );
@@ -2068,18 +2113,22 @@ const SHOTS = process.argv.includes("--shots");
       renderSuit();
       return c.items().length > 0 && c.items().every(it => itemModel(it).g) && !!$("eqPrev");
     });
-    // the top of a screen holds that screen's groups (Armour: helmet, chest, arms, legs), never the other screens
-    equipGroup("armour");
+    // the top of the Inventory holds its four groups (Armory, Apparel, Med, Misc), never the other screens; Armory
+    // holds weapons, armour and suits
+    equipGroup("armory");
     const g1 = EQ_CAT;
     equipSide(1);
     renderSuit();
-    r.groups = g1 === "head" && EQ_CAT === "armour" && !$("menu").querySelector('.sTabs [data-k^="tab:"]');
+    r.groups =
+      g1 === "weapons" &&
+      EQ_CAT === "armour" &&
+      [...$("menu").querySelectorAll('.sTabs [data-k^="g:"]')].map(b => b.textContent).join() === "Armory,Apparel,Med,Misc" &&
+      !$("menu").querySelector('.sTabs [data-k^="tab:"]');
     EQ_CAT = "outfit";
     // gear: a suit goes on, takes a share of a hit after the armour, doesn't charge back, and sealant mends it
     const keepGear = JSON.stringify(GEAR_ST);
     wearGear("hullrunner");
-    const sh = { dmg: 30 };
-    S.ap = 0;
+    const sh = { dmg: 30, loc: "chest" };
     emit("youhurt", sh);
     const torn = GEAR_ST.ap.hullrunner;
     sim(6);
@@ -2107,11 +2156,11 @@ const SHOTS = process.argv.includes("--shots");
       seen.add(shape());
     }
     wearGear("vanguard");
-    const ap0 = S.ap / armorNow().ap,
+    const ap0 = S.ap / armorNow().dur,
       arm0 = [S.armor, S.ap];
     swapArmor(S.armor === "plate" ? "wrap" : "plate");
     seen.add(shape());
-    r.armour = seen.size === 6 && myLook().helmet === GEAR.shell.look.helmet && Math.abs(S.ap / armorNow().ap - ap0) < 1e-6;
+    r.armour = seen.size === 6 && myLook().helmet === GEAR.shell.look.helmet && Math.abs(S.ap / armorNow().dur - ap0) < 1e-6;
     wearArmor(arm0[0]);
     S.ap = arm0[1];
     Object.assign(GEAR_ST, JSON.parse(keepGear));
@@ -2125,7 +2174,7 @@ const SHOTS = process.argv.includes("--shots");
     renderSuit();
     const s0 = stat("spread", 1);
     learnSkill("foc");
-    r.skill = stat("spread", 1) < s0;
+    r.skill = stat("spread", 1) < s0; // Focus: a calmer aim
     resetSkills();
     r.back = stat("spread", 1) === s0;
     return r;
@@ -2150,7 +2199,7 @@ const SHOTS = process.argv.includes("--shots");
       smHub &&
       smx === sm.x &&
       sm.tabs.every(Boolean) &&
-      sm.tabs.length === 5 &&
+      sm.tabs.length === 6 && // the five screens and Search (18e)
       sm.skill &&
       sm.back &&
       smTab === "4:done" &&
@@ -2771,19 +2820,43 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     SK.lv = 1;
     SK.xp = 0;
+    // test mode: every stat starts at zero and points never run out
+    r.zero = STATS.every(A => rankOf(A.id) === 0) && SK.free && statPtsFree() === Infinity;
     const hp0 = S.maxHp;
-    r.vit = learnSkill("vit") && S.maxHp === Math.round(hp0 * 1.06);
-    r.locked = !learnSkill("predator") && !!skillBlock("predator");
-    learnSkill("foc");
-    r.perk = learnSkill("bullet") && perkPtsFree() === 0 && !learnSkill("soft"); // one perk point at level 1
+    r.body = learnSkill("body") && S.maxHp === Math.round(hp0 * 1.05);
+    // a real tree: a perk needs the one above it, and a deeper tier needs the stat (a bridge: the average of two)
+    r.root = learnSkill("brawn") && !learnSkill("bones") && !!skillBlock("bones");
+    r.tier = !learnSkill("knuckles"); // tier 1 needs Body 2: refused at 1
+    learnSkill("body");
+    r.tier = r.tier && learnSkill("knuckles");
+    r.bridge = learnSkill("rifledrill") && !learnSkill("braced"); // Body 2 + Reflex 0: average 1, tier 1 needs 2
+    learnSkill("ref");
+    learnSkill("ref");
+    r.bridge = r.bridge && learnSkill("braced");
+    r.giveBack = !unlearnSkill("brawn") && !!unlearnBlock("brawn") && unlearnSkill("knuckles") && unlearnSkill("brawn");
+    r.trees = TREES.length === 10 && TREES.every(T => T.k.filter(k => !k.up).length === 1 && T.k.length >= 4);
+    r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
+    // Focus: critical hits now and then; Endurance: less damage and more stamina
+    resetSkills();
+    for (let i = 0; i < 10; i++) learnSkill("foc");
+    for (let i = 0; i < 10; i++) learnSkill("end");
+    r.focus = Math.abs(stat("critCh", 0) - 0.1) < 1e-9 && stat("critMul", SHOT.crit) > SHOT.crit;
+    const h0 = { dmg: 10, how: "bolt", loc: "legs" };
+    emit("youhurt", h0);
+    r.endurance = Math.abs(h0.dmg - 8) < 1e-6 && stat("stamina", MOVE.sprint) === MOVE.sprint * 2;
+    resetSkills();
     emit("kill", { who: ENEMIES[0], how: "shot" });
     r.xp = SK.xp === XP_FOR.shot;
+    // counted points (not test mode): one stat and one perk point a level
+    SK.free = false;
     gainXp(1000);
-    r.levelled = SK.lv > 2 && attrPtsFree() > 0;
-    // a level-20 run and gun: smg spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
+    r.levelled = SK.lv > 2 && statPtsFree() === SK.lv - 1 && perkPtsFree() === SK.lv - 1;
+    // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
     wearBuild("runGun");
     testLevel(20);
-    r.plan = rankOf("bullet") === 3 && rankOf("predator") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
+    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
+    Object.assign(SK.perk, { frenzy: 2, predator: 1 }); // deep perks a level-20 build may not reach yet
+    applySkills();
     skillLive(0);
     const d0 = stat("damage", 1);
     emit("killcam", { who: ENEMIES[0], how: "shot" });
@@ -2797,24 +2870,28 @@ const SHOTS = process.argv.includes("--shots");
     r.predator = youTime() > 1.5;
     SLOWMO.t = 0;
     timeScale(0);
-    // a level-20 saboteur pays less in the market; a level-20 juggernaut takes less damage
+    // a level-20 saboteur pays less in the market and holds a disguise longer; a level-20 juggernaut takes less damage
     wearBuild("saboteur");
     testLevel(20);
     r.price = priceOf(SHOP[0]) < SHOP[0].cr && stat("persuade", 0) > 0 && stat("disguise", 1) < 0.6;
     wearBuild("juggernaut");
     testLevel(20);
-    const h = { dmg: 10, how: "bolt" };
+    const h = { dmg: 10, how: "bolt", loc: "legs" };
     emit("youhurt", h);
-    r.tough = h.dmg < 8 && S.maxHp > 300;
+    r.tough = h.dmg < 9 && S.maxHp > 150;
     // saves and loads
     const sv = saveData().parts.skills;
     resetSkills();
     SAVERS.skills.load(sv);
-    r.saved = rankOf("vit") === sv.attr.vit && SK.lv === 20;
-    // the screen: Attributes, eight trees and Test along the top
+    r.saved = rankOf("body") === sv.stat.body && SK.lv === 20 && !SK.free;
+    // the screen: Stats and ten trees along the top; a tree is drawn as boxes with lines between them
+    SKILL_GROUP = "body";
     openSuit(2);
-    r.screen = skillsTab.groups().length === 10 && !!$("menu").querySelector(".sItem");
+    r.screen = skillsTab.groups().length === 11 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
+    r.lines = $("menu").querySelectorAll(".sSkTree path").length === TREE_BY.body.k.length - 1;
     closeSuit();
+    SKILL_GROUP = "Stats";
+    SK.free = LEVELUP.free;
     resetSkills();
     SK.lv = 1;
     wearBuild("none");
@@ -2822,7 +2899,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "skills: attributes, perks, XP and levels, test levels per build, frenzy, predator time, speech, saved",
+    "skills: five stats from zero, trees with tiers and bridges, crits, endurance, XP and levels, test levels, frenzy, saved",
     Object.values(sk).every(Boolean),
     sk,
   );
@@ -2844,10 +2921,22 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.6);
     place(vel.x + 0.8, vel.y, Math.PI);
     sim(0.05);
-    keys.KeyE = true;
-    sim(1.4);
-    keys.KeyE = false;
-    r.uniform = !!P.disguise && vel.stripped && myLook().visor === EO.visor;
+    // E by the body searches it: the Search screen lists its uniform and cells; taking them empties the body
+    r.searchPrompt = $("prompt").textContent.includes("Search the body");
+    promptCB && promptCB();
+    r.search = MENUO && SUIT_TAB === SEARCH_TAB && $("menu").textContent.includes("Vel's uniform");
+    const res0 = S.res;
+    SUIT_TABS[SEARCH_TAB].all();
+    renderSuit();
+    r.took = vel.stripped && !bodyItems(vel).length && S.res === res0 + BODY_LOOT.cells && !P.disguise;
+    r.empty = $("menu").textContent.includes("Nothing left");
+    closeSuit();
+    // the uniform waits in Apparel: wearing it from there is the disguise
+    const uni = itemCat("outfit")
+      .items()
+      .find(x => x.id === "uni:Vel");
+    uni.acts[0][1]();
+    r.uniform = !!P.disguise && myLook().visor === EO.visor;
     // hide the body: drag it to the cargo bin in the corner
     P.drag = vel;
     place(14.9, 1.9, 0);
@@ -2882,6 +2971,9 @@ const SHOTS = process.argv.includes("--shots");
     talkPick(0);
     Math.random = rnd;
     r.blown = rook.aggro && P.disguise.blown && !TALK.p;
+    // your own clothes from Apparel take the uniform off
+    wearGear(GEAR_ST.worn.outfit);
+    r.off = !P.disguise && itemCat("outfit").items()[0].acts[0][0] === "Wear it";
     // without a uniform, the same spot in his face is spotted at once
     resetRoom(2);
     hold(byName("Rook"), 26, 3, Math.PI);
@@ -2891,10 +2983,14 @@ const SHOTS = process.argv.includes("--shots");
     r.reset = !P.disguise;
     return r;
   });
-  check("disguise: hold E on a body takes the uniform, a cargo bin hides the body", dz.uniform && dz.prompt && dz.hidden, dz);
+  check(
+    "looting: E searches a body, take its cells and uniform (gone from the body), wear it from Apparel, hide the body",
+    dz.searchPrompt && dz.search && dz.took && dz.empty && dz.uniform && dz.prompt && dz.hidden,
+    dz,
+  );
   check(
     "disguise: walk past unseen, linger and get questioned, a bluff can pass or blow it",
-    dz.passed && dz.asked && dz.pass && dz.blown && dz.plain && dz.reset,
+    dz.passed && dz.asked && dz.pass && dz.blown && dz.off && dz.plain && dz.reset,
     dz,
   );
   // ---- the long alert (13n): a body found alerts the finder's net only, they carry it off, stand down a day later ----
@@ -3050,6 +3146,57 @@ const SHOTS = process.argv.includes("--shots");
       mum.hushed,
     mum,
   );
+
+  // the graphics-card finish (01b-gpu) draws the same picture as the CPU one: one frame of a fight both ways
+  {
+    const gc = await b.newContext({ viewport: { width: 480, height: 270 } });
+    await gc.addInitScript(() => {
+      localStorage.setItem("drift.quality", "1.5");
+      localStorage.setItem("drift.gpu", "1");
+      window.requestAnimationFrame = () => 0;
+    });
+    const gp = await gc.newPage();
+    await gp.goto(URL);
+    await gp.waitForTimeout(500);
+    const gpu = await gp.evaluate(() => {
+      if (!GPU) return { gpu: false };
+      KC.off = true;
+      resetRoom(4);
+      Object.assign(P, { x: 15, y: 8, a: 0 });
+      stealthAlert("test", [P.x, P.y]);
+      for (let i = 0; i < 20; i++) updWalk(1 / 60);
+      renderWalk();
+      const post = { ...POST, halos: POST.halos.slice() },
+        fx = FXL.on,
+        R = Math.random,
+        gl = GPU.gl,
+        px = new Uint8Array(W * H * 4);
+      Math.random = () => 0.37; // the same grain both times
+      present();
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      Object.assign(POST, post);
+      FXL.on = fx;
+      GPU = null;
+      ctx = { drawImage() {} }; // the CPU pass fills U32; nothing to show it on here
+      present();
+      Math.random = R;
+      let diff = 0;
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const o = ((H - 1 - y) * W + x) * 4,
+            c = U32[y * W + x];
+          if (Math.abs(px[o] - (c & 255)) + Math.abs(px[o + 1] - ((c >> 8) & 255)) + Math.abs(px[o + 2] - ((c >> 16) & 255)) > 3)
+            diff++;
+        }
+      return { gpu: true, upk: UPK, differ: diff, of: W * H };
+    });
+    check(
+      "the graphics-card finish draws the same frame as the CPU one",
+      gpu.gpu && gpu.upk === 1 && gpu.differ < gpu.of * 0.002,
+      gpu,
+    );
+    await gc.close();
+  }
 
   const ms = await ev(() => {
     resetRoom(2);

@@ -20,10 +20,9 @@ function hpBar(v, max, low, label = "HEALTH", cls = "") {
 // the HUD: health in the corner, ammo bottom right, the stealth meter at the top
 function updHud(dt) {
   stealthHud();
-  const am = armorNow().ap;
   put(
     "hud",
-    (am ? hpBar(S.ap, am, false, "ARMOUR", "arm") + "<br>" : "") +
+    (P && P.stam < 1 ? hpBar(P.stam * 100, 100, P.winded, "STAMINA", "arm") + "<br>" : "") +
       hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
       `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`,
     1,

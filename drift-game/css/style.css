@@ -656,6 +656,23 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTable td:last-child { text-align: right; font: 400 13px var(--sMono); color: #ece8e1aa; }
 .sTable tr.changed td:last-child { color: var(--sInk); }
 .sTable tr.changed td:last-child::before { content: "● "; color: var(--sOn); font-size: 8px; vertical-align: 2px; }
+.sTable tr.sGroup th { text-align: left; padding: 16px 0 4px; font: 600 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); border-bottom: 1px solid var(--sLine); }
+/* the Skills screen's trees (15b treeHtml): perks as boxes, lines from each to the ones under it */
+.sTreeCols { grid-template-columns: auto minmax(260px, 1fr); gap: 48px; }
+.tHead { margin: 0 0 18px; font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); }
+.sSkTree { position: relative; }
+.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: var(--sLine); stroke-width: 1.5; }
+.sSkTree svg .lit { stroke: #ece8e188; }
+.tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: #8a857c88; }
+.tNeed.ok { color: var(--sDim); }
+.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 8px; text-align: center; border: 1px solid var(--sLine); background: #0b0b0c; font-size: 13px; line-height: 1.2; }
+.suit .tNode em { font: normal 400 10px var(--sMono); color: var(--sDim); letter-spacing: 0.1em; }
+.suit .tNode.locked span { color: #8a857c99; }
+.suit .tNode.open { border-color: #ece8e155; }
+.suit .tNode.own { border-color: var(--sInk); }
+.suit .tNode.own em { color: var(--sInk); }
+.suit .tNode.full { background: #ece8e114; }
+.suit .tNode.on { border-color: var(--sOn); box-shadow: 0 0 0 1px var(--sOn); }
 .sPortrait { width: 120px; height: 150px; float: right; margin: 0 0 16px 24px; display: flex; align-items: flex-end; padding: 8px; color: var(--sDim); font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; background: linear-gradient(160deg, #1c1c1d, #111112); }
 .sSteps { margin: 0; padding: 0; list-style: none; }
 .sSteps li { padding: 11px 0 11px 28px; position: relative; border-top: 1px solid var(--sLine); }

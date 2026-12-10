@@ -195,7 +195,7 @@ function suitUp() {
   if (GEAR_ST.worn.suit && suitAp(GEAR_ST.worn.suit) > 0) return true;
   const ok = GEAR_ST.own.filter(id => GEAR[id].slot === "suit" && suitAp(id) > 0).sort((a, b) => suitAp(b) - suitAp(a));
   if (!ok.length) {
-    toast("No suit that holds air.<br><small>Seal one with suit sealant first (Equipment)</small>", 3);
+    toast("No suit that holds air.<br><small>Seal one with suit sealant first (Inventory)</small>", 3);
     return false;
   }
   GEAR_ST.worn.suit = ok[0];
@@ -337,7 +337,7 @@ function updEVA(dt) {
   evaFightTick(dt); // raiders, rounds, your gun, a breach (17b)
   if (EF.dead > 0) return;
   // air runs out, faster while you work the jets hard
-  ES.air -= dt * (boost && !ES.grab ? 1.6 : 1);
+  ES.air -= (dt * (boost && !ES.grab ? 1.6 : 1)) / stat("breath", 1); // Endurance: you breathe slower
   if (ES.air <= 0) {
     endEVA();
     S.hp = Math.max(1, S.hp - 40);

@@ -1,5 +1,5 @@
-// ===== the suit menu: Character, Equipment, Skills, Map and Log, as tabs (a plain layout, to be styled later) =====
-// I opens it on a wheel: Skills up, Character right, Map down, Equipment left, the Log in the middle; push a
+// ===== the suit menu: Character, Inventory, Skills, Map and Log, as tabs (a plain layout, to be styled later) =====
+// I opens it on a wheel: Skills up, Character right, Map down, Inventory left, the Log in the middle; push a
 // direction to open that screen, Esc (B) goes back to the wheel. K, M and L open Skills, Map and Log straight away.
 // In a screen: Q / E or LB / RB change
 // tab, 1 to 5 jump to one; arrows or WASD (d-pad or left stick) move, Enter or Space (A) picks, the
@@ -16,7 +16,7 @@ let LOG_GROUP = "active"; // the log shows active or done quests
 const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
-  { at: "up", tab: 2, sub: () => skillPtsFree() + " points free" },
+  { at: "up", tab: 2, sub: () => (SK.free ? "test mode" : skillPtsFree() + " points free") },
   { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
   { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
@@ -44,7 +44,7 @@ function hubHtml() {
     HUB.map(h =>
       sBtn("tab:" + h.tab, `<i>0${h.tab + 1}</i><span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
     ).join("") +
-    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
+    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", armorProt() * 100, 100, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
       padOn()
@@ -60,7 +60,7 @@ function hubHtml() {
 
 // ---- skills: levels, attributes and perks live in 15b-skills (skillsTab)
 
-// ---- equipment: the items, their models and the Equipment screen live in 18c-items
+// ---- equipment: the items, their models and the Inventory screen live in 18c-items
 
 // ---- the map: the level drawn from its own grid (MAP), so any level gets one. Areas are named by rectangles; the
 // ones you haven't been to yet stay dark.
@@ -157,19 +157,59 @@ function pickedOf(ids) {
 }
 // the stats the character tab shows: label, key, base, and how to write the value
 const pct = v => Math.round(v * 100) + "%";
+// in five groups, one for each stat (Body, Endurance, Reflex, Nerve, Focus), its points in the heading
 const SUIT_STATS = [
-  ["Walk speed", "walk", 1, pct],
-  ["Run speed", "run", 1, pct],
-  ["Jump", "jumpV", 1, pct],
-  ["Dodge cooldown", "dodgeCd", 1, pct],
-  ["Stealth", "stealth", 4, v => v.toFixed(0) + " of 10"],
-  ["Damage", "damage", 1, pct],
-  ["Fire rate", "fireCd", 0.26, v => Math.round(60 / v) + " a min"],
-  ["Magazine", "mag", 12, v => Math.round(v)],
-  ["Reload", "reload", 1.25, v => v.toFixed(2) + " s"],
-  ["Spread", "spread", 1, pct],
-  ["Gun noise", "gunNoise", 1, pct],
-  ["Takedown time", "takedownHold", 0.6, v => v.toFixed(2) + " s"],
+  [
+    "body",
+    [
+      ["Max health", "maxHp", 100, v => Math.round(v)],
+      ["Kick", "recoil", 1, pct],
+      ["Punch damage", "melee", 1, pct],
+      ["Takedown strength", "takedown", 1, pct],
+    ],
+  ],
+  [
+    "end",
+    [
+      ["Damage taken", "dmgTaken", 1, pct],
+      ["Stamina", "stamina", 1, pct],
+      ["Air on a spacewalk", "breath", 1, pct],
+      ["Stims", "stims", 2, v => Math.round(v)],
+    ],
+  ],
+  [
+    "ref",
+    [
+      ["Aim speed", "aimSpeed", 10, v => pct(v / 10)],
+      ["Run speed", "run", 1, pct],
+      ["Reload", "reload", 1.25, v => v.toFixed(2) + " s"],
+      ["Dodge cooldown", "dodgeCd", 1, pct],
+    ],
+  ],
+  [
+    "nrv",
+    [
+      ["Stealth", "stealth", 4, v => v.toFixed(1) + " of 10"],
+      ["Disguise suspicion", "disguise", 1, pct],
+      ["Takedown time", "takedownHold", 0.6, v => v.toFixed(2) + " s"],
+    ],
+  ],
+  [
+    "foc",
+    [
+      ["Critical chance", "critCh", 0, pct],
+      ["Critical damage", "critMul", 1.5, v => "×" + v.toFixed(2)],
+      ["Spread", "spread", 1, pct],
+      ["Gun noise", "gunNoise", 1, pct],
+    ],
+  ],
+];
+// the places armour guards, for the Character screen
+const ARMOR_ROWS = [
+  ["Head", "head"],
+  ["Chest", "chest"],
+  ["Arms", "arms"],
+  ["Legs", "legs"],
 ];
 const SUIT_TABS = [
   {
@@ -180,19 +220,27 @@ const SUIT_TABS = [
       return (
         `<div class="sCols"><div class="sDet">` +
         `<canvas class="sPortrait" id="sPortrait" width="240" height="300"></canvas>` +
-        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Equipment.</p>` +
+        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Inventory.</p>` +
         `<p><b>Background:</b> ${b.n}<br><small>${b.d}</small></p>` +
         `<table class="sTable">` +
         row("Health", Math.ceil(S.hp) + " / " + S.maxHp) +
-        row("Armour", Math.ceil(S.ap) + " / " + armorNow().ap) +
+        row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
+        ARMOR_ROWS.map(([l, loc]) => row(l, Math.round(armorCut(armorAt(loc)) * 100) + "% stopped")).join("") +
+        row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
         row("Credits", S.cr + " cr") +
         row("Cells", S.mag + " + " + S.res) +
-        row("Skill points", skillPtsFree() + " free") +
+        row("Skill points", SK.free ? "test mode: no limit" : skillPtsFree() + " free") +
         `</table></div><div class="sDet"><h3>Stats</h3><table class="sTable">` +
-        SUIT_STATS.map(([l, k, base, f]) => {
-          const v = stat(k, base);
-          return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");
-        }).join("") +
+        SUIT_STATS.map(
+          ([g, rows]) =>
+            `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
+            rows
+              .map(([l, k, base, f]) => {
+                const v = stat(k, base);
+                return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");
+              })
+              .join(""),
+        ).join("") +
         `</table><p class="sNote">Highlighted: changed by your build, gun, armour or skills.</p></div></div>`
       );
     },
@@ -206,7 +254,7 @@ const SUIT_TABS = [
     },
   },
   {
-    n: "Equipment",
+    n: "Inventory",
     draw: equipDraw,
     after: equipAfter,
     click: equipClick,
@@ -383,12 +431,12 @@ function closeSuit() {
 }
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
-  if (SUIT_TAB < 0) return closeSuit();
+  if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes
   SUIT_TAB = -1;
   renderSuit();
   snd("blip");
 }
-// the next or previous group along the top of a screen (Equipment: outfits, armour...; Skills: the trees)
+// the next or previous group along the top of a screen (Inventory: Armory, Apparel, Med, Misc; Skills: the trees)
 function suitGroup(d) {
   const T = SUIT_TABS[SUIT_TAB];
   if (!T.groups) return;
@@ -466,7 +514,7 @@ function padGlyphs(list) {
   return list.map(([b, t]) => `<span class="pgw"><i class="pg">${b}</i>${t}</span>`).join("");
 }
 // a screen with a pad, the same layout on every screen: up and down walk the list (the entry you're on is the picked
-// one), left and right change category (Equipment) or column (Skills), A, X and Y press the buttons under the
+// one), left and right change category (Inventory) or column (Skills), A, X and Y press the buttons under the
 // picked entry (their keys are drawn on them), LB and RB change screen, B goes back to the wheel, the right stick scrolls
 function suitPad(dx, dy, ly, dt) {
   const el = $("menu");
@@ -501,6 +549,7 @@ $("menu").onclick = e => {
   if (!b) return;
   const k = b.dataset.k,
     T = SUIT_TABS[SUIT_TAB];
+  if (k === "hub" && T && T.modal) return closeSuit();
   if (k === "hub") SUIT_TAB = -1;
   else if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
   else if (k.startsWith("g:")) T.setGroup(k.slice(2));

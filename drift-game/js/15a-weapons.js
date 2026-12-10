@@ -4,7 +4,8 @@
 // the build gives. A build says which type it carries (15-builds); you pick the variant on the start screen or switch
 // with T (pad: d-pad up). Features (read by the shooting code, 13-walk): burst (rounds per pull), spinUp (seconds to
 // reach full speed), splash (radius of an exploding round), headMul, stagger, leech (share of damage healed),
-// selfLoad (rounds per second back into the magazine), seek (radians a round bends toward a guard), plus the plain
+// selfLoad (rounds per second back into the magazine), seek (radians a round bends toward a guard), armorPierce (share
+// of a guard's helmet or plate a round ignores: the long rifle and hand cannon), plus the plain
 // numbers: damage, fireCd, semi, pellets, spread, recoil, zoom, mag, reload, gunNoise, ammo.
 const WTYPES = {
   pistol: { n: "Sidearm", mods: {} },
@@ -17,6 +18,7 @@ const WTYPES = {
       mag: { add: 6 },
       spread: { mul: 0.55 },
       ammo: { add: 60 },
+      armorPierce: { add: 0.3 },
     },
   },
   smg: {
@@ -53,6 +55,7 @@ const WTYPES = {
       mag: { add: -7 },
       reload: { mul: 1.3 },
       gunNoise: { mul: 1.6 },
+      armorPierce: { add: 0.5 },
     },
   },
   scatter: {

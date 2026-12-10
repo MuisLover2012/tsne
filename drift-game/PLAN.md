@@ -38,15 +38,22 @@ Each layer only uses the ones below it.
   over the frame (`05c-fx`); ship exhaust that streams, bends with turns and grows with thrust (`shipPlume`). Blood, chips,
   casings, suit jets, space smoke and cutscene trails all moved onto it. Smoke and steam hang in the room as a haze
   that spreads, thins and hides you (`05d-haze`).
+- [x] **Smoother frames.** The finishing pass runs as one shader on the graphics card (`01b-gpu`, same picture, about
+  9.5 ms down to 2.5 ms of CPU a frame); shot-up props rebuild about twice as fast (`up2`, `greedy`); `tools/perf.js`
+  times every scene. Floors (cell cache), the floor sheen (row by row) and halos (only rows with glow) trimmed
+  without changing a pixel. Next candidates: floors' parallax (~0.8 ms), bloom and halos on the card.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
+  Done so far: the Inventory screen in four groups (Armory, Apparel, Med, Misc), and searching bodies for what they
+  carry (18e-loot); uniforms come from bodies and are worn from Apparel. Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
-- [x] **3. Skill trees.** Both: XP from kills gives levels; each level gives attribute points (seven attributes,
-  ranks 0–10) and a perk point (eight perk trees, one per way of playing). Data in `content/skills.js`, system in
-  `15b-skills`; Test levels in the Skills screen try each build at level 1 to 20. Next: wall running for
-  Astronautics, stamina for Endurance, and speech checks in talks once disguises land.
+- [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,
+  Reflex, Nerve, Focus, 0–10) and a perk point. Ten real trees (one per stat, one bridge between each two neighbouring
+  stats), deeper tiers opened by the stat. Armour is a rating per piece that cuts hits where they land; Endurance adds
+  stamina. Data in `content/skills.js`, system in `15b-skills`. Next: sem fleshes out the perks; smart guns get their
+  own approach; points stop being free once testing is done (`LEVELUP.free`).
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
 - [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in

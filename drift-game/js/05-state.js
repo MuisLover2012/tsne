@@ -45,7 +45,7 @@ function newState() {
     stims: 2,
     cr: 40,
     armor: START_ARMOR,
-    ap: ARMORS[START_ARMOR].ap,
+    ap: ARMORS[START_ARMOR].dur, // the chest armour's durability left (14-armor)
   };
 }
 // the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, the gun's world position
