@@ -761,7 +761,9 @@ you, more so if they were close.
   half a minute; a leaking pillar slowly fills the air round it, a burning wreck makes it dark. Guards see you through
   it worse (`hazeSight` in the sight check), so a smoky room is a place to hide. Only a pillar mark that's taken three
   rounds leaks steam (`SCAR.wisp` in 13p), so stray hits don't fill the room.
-- Cost: the haze is drawn as one ray per 8×8 pixel block (at best detail) through a grid softened with its neighbours,
+- Cost: the haze is drawn as one ray per 8×8 pixel block (at best detail; each block starts its steps at a different
+  point of a 4×4 pattern, then blocks are blended with their neighbours, so the steps never line up into flat sheets)
+  through a grid softened with its neighbours,
   each step blending the four samples round it, so it's even, with no cell edges or streaks; pixels blend the blocks
   row by row (about 2.5 ms a frame in thick fog at best detail). It never covers more than `HAZE.cover`. Blobs are capped
   at `FX_RMAX` pixels and big ones are drawn at half detail (`FX_COARSE`); clearing particles under your gun only
