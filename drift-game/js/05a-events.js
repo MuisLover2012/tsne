@@ -10,8 +10,17 @@
 //   youhurt   { dmg, how }       something is about to hurt you ("bolt", "blast"); listeners may lower dmg (armour)
 //   tick      { dt }             once a frame while you play (13-walk healTick): for systems that run over time
 //   dodged    { bolt }           a guard's bolt went through you mid-dodge
+//   slide     {}                 you started a slide
+//   spacehurt / spacekill { who, dmg, how }  you hurt or killed someone outside (a raider on a spacewalk, a ship)
+//   suitbreach { id }          your space suit tore open
 //   reset     {}                 the room was put back (after you go down, or a new setup)
 //   save / load { data }         a save was written or read (20-save)
+//   cutscene  { name }           a cutscene started (18m-cutscene)
+//   cutend    { name, skipped }  it ended, or was skipped
+//   killcam   { who, how }       a kill is being replayed in slow motion (18q-killcam)
+//   disguise  { on, blown, who } you put on a guard's uniform, or it was seen through (13m-disguise)
+//   bodyhidden { who }           you hid a body in a stash spot (13m)
+//   netalert  { net, body }      a body was found: that radio net is on a long alert (13n-alert)
 const BUS = {};
 // listen for an event; returns a function that stops listening
 function on(ev, fn) {

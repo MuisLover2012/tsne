@@ -175,6 +175,7 @@ function moveTick(dt) {
     P.vx *= k;
     P.vy *= k;
     sfx("slide");
+    emit("slide", {});
   }
   // sprinting stands you up
   if (run && P.cr > 0.3 && P.slide <= 0) P.crT = false;
@@ -270,15 +271,18 @@ function doorTick(dt) {
 }
 // one frame on foot: look, move, the gun, doors, the guards, and what E would do
 function updWalk(dt) {
+  if (CUT.on) return cutTick(dt); // a cutscene plays (18m): the world waits
   if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
   if (TALK.p) return talkFace(dt); // talking: the world waits
+  if (GRAB.on) return struggleTick(dt); // locked in a struggle (13l): the room goes on, you don't
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
   updLight();
-  lookTick(dt);
-  moveTick(dt);
-  gunTick(dt);
+  const ydt = dt * youTime(); // your own time: faster than the world's in a Predator-time slow motion (13g)
+  lookTick(ydt);
+  moveTick(ydt);
+  gunTick(ydt);
   doorTick(dt);
   updParts(dt);
   updThrown(dt);
@@ -297,7 +301,8 @@ function updWalk(dt) {
     setPrompt("Taking down… " + Math.round((P.tdHold / stat("takedownHold", TAKEDOWN_HOLD)) * 100) + "%", null, holdKey());
   else if (pp) setPrompt(pp.state === "surrender" ? "Rob " + pp.name : "Talk to " + pp.name, () => startTalk(pp));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
-  else if (dg) setPrompt(P.drag ? "Let go of the body" : "Drag the body", () => toggleDrag(dg));
+  else if (dg)
+    bodyPrompt(dg, dt); // drag, hide it, or take the uniform (13m)
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
   else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
   else setPrompt(null);

@@ -34,7 +34,7 @@ function spotted(e) {
   e.lost = 0;
   e.path = null;
   e.tx = null;
-  bark(e, SPOT_BARKS[(Math.random() * SPOT_BARKS.length) | 0], 1);
+  bark(e, (P.disguise && disguiseBlown(e)) || SPOT_BARKS[(Math.random() * SPOT_BARKS.length) | 0], 1);
   toast("Spotted! Drop him before he calls it in.", 2);
   shout(e);
 }
@@ -176,8 +176,13 @@ function senseTick(e, d, dt, CH) {
       e.path = null;
     }
   }
+  // in a disguise (13m) they don't see a stranger, only someone acting oddly, standing too close or hanging about
+  if (P.disguise) {
+    const g = disguiseGain(e, see, d);
+    if (g !== null) gain = g;
+  }
   for (const o of ENEMIES)
-    if (o.dead && !o.found && Math.hypot(o.x - e.x, o.y - e.y) < 6) {
+    if (o.dead && !o.found && !o.hidden && Math.hypot(o.x - e.x, o.y - e.y) < 6) {
       let db = Math.atan2(o.y - e.y, o.x - e.x) - e.fa;
       db = Math.atan2(Math.sin(db), Math.cos(db));
       if (Math.abs(db) < 1 && los(e.x, e.y, o.x, o.y)) {
@@ -194,7 +199,7 @@ function senseTick(e, d, dt, CH) {
   if (gain > 0) {
     const was = e.sus;
     e.sus += gain * dt;
-    if (was < 0.3 && e.sus >= 0.3) {
+    if (was < 0.3 && e.sus >= 0.3 && !disguiseAsk(e)) {
       sfx("sus");
       bark(e, see ? "Hm? Who's there?" : "What was that?");
       mutter(e);
@@ -284,7 +289,7 @@ function takedown(e, loud) {
   const dx = e.x - P.x,
     dy = e.y - P.y,
     l = Math.hypot(dx, dy) || 1;
-  if (e.hp > takedownDmg()) return takedownSurvived(e, dx / l, dy / l);
+  if (e.hp > takedownDmg()) return e.role ? takedownSurvived(e, dx / l, dy / l) : struggleStart(e); // a heavy fights back (13l)
   emit("kill", { who: e, how: "takedown" });
   e.dead = true;
   e.hp = 0;
@@ -363,7 +368,7 @@ function takedownHold(dt, tk) {
   takedown(tk);
 }
 function melee() {
-  if (MODE !== "walk" || !P || (P.melCd || 0) > 0) return;
+  if (MODE !== "walk" || !P || (P.melCd || 0) > 0 || GRAB.on) return;
   if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
   P.melCd = stat("meleeCd", 0.55);
   P.mel = 0.32;
@@ -525,7 +530,8 @@ function stealthHud() {
     ' <span class="lit">' +
     "▮".repeat(1 + Math.round(Math.min(1, P.vis) * 4)) +
     "▯".repeat(4 - Math.round(Math.min(1, P.vis) * 4)) +
-    "</span></small>";
+    "</span></small>" +
+    alertHud(); // disguise, the guards' net alert and the station clock (13n)
 }
 // bodies: E by a downed guard grabs it by the collar and drags it behind you (slowly, gun lowered); E again lets go.
 // Hide it out of sight: a guard who sees a body is alarmed and comes to look
@@ -534,7 +540,7 @@ function dragTarget() {
   const c = Math.cos(P.a),
     s = Math.sin(P.a);
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (!e.dead || e.enemy) continue;
+    if (!e.dead || e.enemy || e.hidden) continue;
     const dx = e.x - P.x,
       dy = e.y - P.y,
       d = Math.hypot(dx, dy);

@@ -48,12 +48,17 @@ const SHOTS = process.argv.includes("--shots");
     };
     $("clickplay").style.display = "none";
     wearBuild("none"); // checks use the base numbers; the build has its own check
+    KC.off = true; // no killcams slowing other checks down; the killcam has its own check
   });
   check(
     "starts in the training room",
     await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
+  check(
+    "levels are data: the deck is built from its file in content/levels",
+    await ev(() => LEVEL === LEVELS.training && MW === LEVEL.w && MAP.length === LEVEL.h && SETUPS === LEVEL.setups),
+  );
   await shot("start");
   // ---- moving ----
   const mv = await ev(() => {
@@ -488,7 +493,8 @@ const SHOTS = process.argv.includes("--shots");
     keys.KeyQ = true;
     sim(TAKEDOWN_HOLD + 0.1);
     keys.KeyQ = false;
-    const heavy = { dead: e.dead, hp: e.hp, aggro: !!e.aggro || HOSTILE };
+    const heavy = { dead: e.dead, struggle: GRAB.on && e.held }; // a heavy fights it: a struggle (13l, its own check)
+    struggleEnd();
     resetRoom(0);
     const ap0 = S.ap,
       hp0 = S.hp;
@@ -501,14 +507,8 @@ const SHOTS = process.argv.includes("--shots");
     return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
   });
   check(
-    "a heavy lives through a takedown, hurt; armour takes its share and plate slows you",
-    !tdh.heavy.dead &&
-      tdh.heavy.hp < 100 &&
-      tdh.heavy.aggro &&
-      tdh.vest.hp === 2 &&
-      tdh.vest.ap === 18 &&
-      tdh.slow &&
-      tdh.bare === 78,
+    "a heavy fights a takedown off into a struggle; armour takes its share and plate slows you",
+    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 4 && tdh.vest.ap === 16 && tdh.slow && tdh.bare === 76,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -935,21 +935,46 @@ const SHOTS = process.argv.includes("--shots");
     spotted(g);
     let fast = 0,
       still = 0,
-      n = 0;
+      n = 0,
+      dodges = 0;
     sim(6, () => {
       for (const e of ENEMIES) {
         if (e.dead || e.st !== "fight" || !e.saw) continue;
         const v = Math.hypot(e.vx || 0, e.vy || 0);
         n++;
-        if (v > AI.strafe * 1.15) fast++;
+        if (e.dodgeT > 0 && !e.dodging) dodges++;
+        e.dodging = e.dodgeT > 0;
+        if (v > AI.strafe * 1.15 && !(e.dodgeT > -0.5)) fast++; // a dodge out of your sights is quick on purpose
         if (v < 0.1) still++;
       }
     });
     S.maxHp = 100;
     S.hp = 100;
-    return { n, fast, still };
+    return { n, fast, still, dodges };
   });
-  check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm);
+  check("guards side-step at a walk and stand to fight", gm.n > 50 && gm.fast / gm.n < 0.05 && gm.still / gm.n > 0.08, gm); // keep your aim on a fighting guard and it steps out of the line (every time: you track it, so it can't sit still)
+  const sights = await ev(() => {
+    resetRoom(SETUP_START);
+    const g = ENEMIES[0];
+    ENEMIES = [g];
+    Object.assign(g, { pat: null, duties: null, dodgeCd: 0 });
+    place(g.x + 3.5, g.y, Math.PI);
+    spotted(g);
+    S.hp = S.maxHp = 9999;
+    let dodged = false,
+      moved = 0;
+    const x0 = g.x,
+      y0 = g.y;
+    sim(2, () => {
+      P.a = Math.atan2(g.y - P.y, g.x - P.x); // your aim stays on it
+      if (g.dodgeT > 0) dodged = true;
+      moved = Math.max(moved, Math.hypot(g.x - x0, g.y - y0));
+    });
+    S.maxHp = S.hp = 100;
+    return { dodged, moved: +moved.toFixed(2), st: g.st };
+  });
+  check("a guard you keep in your sights dodges out of the line", sights.dodged && sights.moved > 0.5, sights);
+
   // a sidearm to swap to, each gun keeping its magazine; the pad moves round a menu and presses buttons
   const sw = await ev(() => {
     wearBuild("rifleman");
@@ -1040,12 +1065,12 @@ const SHOTS = process.argv.includes("--shots");
     btn[0] = false;
     ax[1] = 0;
     pollPad(0.016);
-    const s0 = pickedOf(Object.keys(SKILL_BY)); // on a screen: d-pad down picks the next entry, B goes back to the wheel
+    const s0 = pickedOf(skillIds()); // on a screen: d-pad down picks the next entry, B goes back to the wheel
     btn[13] = true;
     pollPad(0.016);
     btn[13] = false;
     pollPad(0.016);
-    const list = pickedOf(Object.keys(SKILL_BY)) !== s0 && !!$("menu").querySelector(".sHint .pg");
+    const list = pickedOf(skillIds()) !== s0 && !!$("menu").querySelector(".sHint .pg");
     btn[1] = true;
     pollPad(0.016);
     btn[1] = false;
@@ -1345,15 +1370,16 @@ const SHOTS = process.argv.includes("--shots");
     nearMiss(P.x, P.y, e.x + 0.3, e.y + 0.4, null);
     return { roles, ducked: e.under > 0 };
   });
-  check("in a fight they take roles: push, flank, suppress", ro.roles.join() === "flank,push,suppress", ro);
+  // by temper (13o): Rook (reckless) pushes, Sable (timid) hangs back, Vel (steady) fills the flank
+  check("in a fight they take roles by temper: push, flank, hang back", ro.roles.join() === "flank,hang,push", ro);
   check("rounds passing close make a guard duck", ro.ducked);
   const cp = await ev(() => {
     resetRoom(1);
     place(3, 3, 0); // dug in, out of sight in the west room
     stealthAlert("test", [3, 3]); // they saw you go in here
     let rush = null;
-    sim(14, () => {
-      // (14 s: guards side-step at a walk now, so the push takes a little longer)
+    sim(18, () => {
+      // (18 s: guards side-step at a walk now, and Rook, reckless, pushes from further off, so it takes a little longer)
       S.hp = S.maxHp;
       P.x = 3;
       P.y = 3;
@@ -1489,7 +1515,7 @@ const SHOTS = process.argv.includes("--shots");
       const u = levelThing();
       if (!u) return false;
       u.f();
-      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 6;
+      return SETUP === 1 && ENEMIES.length === 2 && SETUPS.length === 8;
     }),
   );
   // ---- the market's people (13j, 13k): their day, talking, how they react to you and to each other ----
@@ -1824,7 +1850,7 @@ const SHOTS = process.argv.includes("--shots");
     SUIT_TAB = 4;
     renderSuit();
     const s0 = stat("spread", 1);
-    learnSkill("steady");
+    learnSkill("foc");
     r.skill = stat("spread", 1) < s0;
     resetSkills();
     r.back = stat("spread", 1) === s0;
@@ -1855,7 +1881,7 @@ const SHOTS = process.argv.includes("--shots");
       sm.back &&
       smTab === "4:done" &&
       !(await ev(() => MENUO)),
-    { ...sm, smTab },
+    { ...sm, smTab, smHub, smx },
   );
   // every gun has a sight line to aim along, a clear view along it, and its muzzle out in front of the grip
   const sg = await ev(() => {
@@ -1921,6 +1947,277 @@ const SHOTS = process.argv.includes("--shots");
       ev2.back,
     ev2,
   );
+  // fighting on a spacewalk: raiders come, a round breaches one, bolts tear your suit (health untouched), sealant
+  // holds a breach, and without it you die out there and the deck resets
+  const ef = await ev(() => {
+    resetRoom();
+    GEAR_ST.ap = {};
+    GEAR_ST.seal = 1;
+    GEAR_ST.worn.suit = null;
+    CUR.things.find(t => t.n === "Airlock").f();
+    const suited = GEAR_ST.worn.suit === "hullrunner";
+    const run = (sec, fn) => {
+      for (let i = 0; i < sec * 60 && MODE === "eva"; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        updEVA(1 / 60);
+      }
+    };
+    run(EVA_FIGHTS["hull-raid"].delay + 0.2);
+    const came = EF.foes.length === 3;
+    const e = EF.foes[0];
+    Object.assign(e, { x: ES.x, y: ES.y - 3, z: ES.z, vx: 0, vy: 0, vz: 0 });
+    let shots = 0;
+    while (!e.dead && shots < 20) {
+      evaRound([ES.x, ES.y, ES.z], [0, -1, 0], 34);
+      shots++;
+    }
+    const hp0 = S.hp;
+    for (let k = 0; k < 3; k++) evaYouHit(EVAF.boltDmg);
+    const torn = suitAp("hullrunner") < 50 && S.hp === hp0;
+    for (let k = 0; k < 20 && !(EF.breachT > 0); k++) evaYouHit(EVAF.boltDmg);
+    const breached = EF.breachT > 0;
+    EF.foes.forEach(f => (f.cd = 99));
+    run(0.1, () => (keys.KeyF = true));
+    keys.KeyF = false;
+    run(EVAF.sealT + 0.1);
+    const sealed = EF.breachT <= 0 && suitAp("hullrunner") > 0;
+    for (let k = 0; k < 20 && !(EF.breachT > 0); k++) evaYouHit(EVAF.boltDmg);
+    run(EVAF.breach + 3);
+    return {
+      suited,
+      came,
+      killed: e.dead && shots <= 4,
+      torn,
+      breached,
+      sealed,
+      died: MODE === "walk",
+      fresh: !EF.done["hull-raid"],
+    };
+  });
+  check(
+    "spacewalk fight: raiders come, rounds breach them, bolts tear your suit not your health, sealant holds, a breach kills",
+    Object.values(ef).every(Boolean),
+    ef,
+  );
+  await ev(() => {
+    GEAR_ST.ap = {};
+    S.hp = 100;
+  });
+  // flying the runner: out from the helm, cutters come, your rounds hit one in front, theirs leave breaches that
+  // stay through a save, a seeker needs a lock, the dock takes you back; then weld a breach on a spacewalk and pay
+  // the crew for the rest
+  const fl = await ev(() => {
+    resetRoom();
+    SHIP_ST.spots = [];
+    SHIP_ST.seekers = SHIP.seekers;
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    const out = MODE === "ship";
+    const run = (sec, fn) => {
+      for (let i = 0; i < sec * 60 && MODE === "ship"; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        updFlight(1 / 60);
+      }
+    };
+    run(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
+    const came = SF.foes.length === 3;
+    const e = SF.foes[0];
+    const put = () =>
+      Object.assign(e, {
+        x: SH.x + SH.B.f[0] * 30,
+        y: SH.y + SH.B.f[1] * 30,
+        z: SH.z + SH.B.f[2] * 30,
+        vx: SH.vx,
+        vy: SH.vy,
+        vz: SH.vz,
+        jinkCd: 9,
+        cd: 9,
+      });
+    put();
+    SH.tgt = e;
+    const h0 = e.hull;
+    run(0.5, () => {
+      put();
+      keys.KeyJ = true;
+    });
+    keys.KeyJ = false;
+    const hit = e.hull < h0;
+    const sk0 = SHIP_ST.seekers;
+    SH.lock = 0;
+    fireSeeker();
+    const noLock = SHIP_ST.seekers === sk0;
+    shipHit([0.5, 0.5, 0.4], 12);
+    shipHit([0.6, 0.5, 0.4], 6);
+    const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 18;
+    SF.foes.forEach(f => (f.dead = true));
+    Object.assign(SH, { x: SHIP.dock[0], y: SHIP.dock[1], z: SHIP.dock[2], vx: 0, vy: 0, vz: 0 });
+    run(0.1, () => (SH.thr = 0));
+    const canDock = !!promptCB;
+    promptCB && promptCB();
+    const docked = MODE === "walk";
+    saveGame();
+    SHIP_ST.spots = [];
+    loadGame();
+    const kept = SHIP_ST.spots.length === 1;
+    // weld it on a spacewalk
+    LEVEL.airlock.fight = null;
+    CUR.things.find(t => t.n === "Airlock").f();
+    const p = spotAt(SHIP_ST.spots[0]);
+    Object.assign(ES, { x: p[0], y: p[1] - 0.9, z: p[2] + 0.6, vx: 0, vy: 0, vz: 0 });
+    updEVA(1 / 60);
+    promptCB();
+    for (let i = 0; i < 60 * 4; i++) {
+      TIME += 1 / 60;
+      updEVA(1 / 60);
+    }
+    const welded = SHIP_ST.spots.length === 0;
+    endEVA();
+    LEVEL.airlock.fight = "hull-raid";
+    shipHit([0, 0, 0], 40);
+    S.cr = 100;
+    crewRepair();
+    return { out, came, hit, noLock, breach, kept, canDock, docked, welded, crew: SHIP_ST.spots.length === 0 && S.cr === 90 };
+  });
+  check(
+    "flying: launch, cutters come, rounds hit, seekers need a lock, breaches stay through a save, dock, weld one, crew fixes the rest",
+    Object.values(fl).every(Boolean),
+    fl,
+  );
+  // boarding: the leader is crippled, not destroyed; alongside and slow, you board it and fight its crew on foot
+  // with your own kit; the strongbox pays once; the lock takes you back to the runner with the fight won
+  const brd = await ev(() => {
+    const run = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    run(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
+    const lead = SF.foes.find(e => e.board);
+    SF.foes.forEach(e => e !== lead && (e.dead = true));
+    lead.wait = 0;
+    hurtCutter(lead, 9999, [lead.x, lead.y, lead.z]);
+    const hulk = lead.hulk && lead.dead;
+    Object.assign(SH, { x: lead.x - 8, y: lead.y, z: lead.z, vx: 0, vy: 0, vz: 0 });
+    S.cr = 7;
+    run(0.1, () => (SH.thr = 0));
+    promptCB && promptCB();
+    const inside = MODE === "walk" && LEVEL.id === "raider-cutter" && ENEMIES.length === 4 && S.cr === 7;
+    CUR.things.find(t => t.n === "Strongbox").f();
+    CUR.things.find(t => t.n === "Strongbox").f();
+    const paid = S.cr === 7 + LEVEL.strongbox.cr;
+    CUR.things.find(t => t.n === "The lock").f();
+    const back = MODE === "ship" && LEVEL.id === "training" && SF.done["cutter-raid"] && lead.boarded;
+    endFlight();
+    return { hulk, inside, paid, back };
+  });
+  check(
+    "boarding: a crippled cutter, its crew on foot with your kit, the strongbox once, back to the runner",
+    Object.values(brd).every(Boolean),
+    brd,
+  );
+  // locks both ways: a cutter with you in its nose builds a lock and fires tight; your dodge knocks it back and your
+  // chaff wipes it; holding LT on a cutter in your cone builds yours; and the cutter fights it (turns, dodges, chaff)
+  const lks = await ev(() => {
+    const step = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    SHIP_ST.chaff = 6;
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    step(SHIP_FIGHTS["cutter-raid"].delay + 0.2);
+    const e = SF.foes[0];
+    SF.foes.forEach(f => f !== e && (f.wait = 99));
+    // it sits 60 m ahead of you, nose on you
+    const put = () => {
+      Object.assign(e, { x: SH.x + SH.B.f[0] * 60, y: SH.y + SH.B.f[1] * 60, z: SH.z + SH.B.f[2] * 60, vx: 0, vy: 0, vz: 0 });
+      e.B = squareUp({ f: SH.B.f.map(v => -v), u: [0, 0, 1], r: [0, 0, 0] });
+    };
+    let peak = 0;
+    keys.KeyW = true; // engines lit: a cold runner is slower to lock
+    for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (peak = Math.max(peak, e.lockOn))));
+    keys.KeyW = false;
+    const enemyLocks = peak >= 1;
+    e.lockOn = 1;
+    SH.evCd = 0;
+    dodgeShip(1);
+    const dodged = e.lockOn <= 1 - SHIP.dodgeBreak + 0.01 && SH.evT > 0;
+    e.lockOn = 1;
+    dropChaff(SH, true);
+    const chaffed = e.lockOn === 0;
+    // your lock: build it on a cutter that holds still (skill 0: it doesn't fight it)
+    e.skill = 0;
+    SH.tgt = e;
+    SH.lock = 0;
+    rDown = true;
+    step(SHIP.lockT * 1.6, () => (put(), (SH.vx = SH.vy = SH.vz = 0)));
+    const youLock = SH.lock >= 1;
+    // a skilled one shakes it
+    e.skill = 1;
+    e.chaff = 3;
+    let shook = false;
+    step(4, () => {
+      SH.vx = SH.vy = SH.vz = 0;
+      if (e.mode === "shake" || e.chaff < 3) shook = true;
+    });
+    rDown = false;
+    endFlight();
+    return { enemyLocks, dodged, chaffed, youLock, shook };
+  });
+  check(
+    "locks: a cutter locks you, a dodge knocks it back, chaff wipes it, you lock it, it fights your lock",
+    Object.values(lks).every(Boolean),
+    lks,
+  );
+  // your runner's deck: out in the open, slow, no fight: stand up and walk it; bunk, lockers, back to the helm
+  const cab = await ev(() => {
+    const step = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    SF.done["cutter-raid"] = true;
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    step(3, () => (keys.KeyW = true));
+    keys.KeyW = false;
+    step(5, () => (keys.KeyS = true));
+    keys.KeyS = false;
+    const at = [SH.x, SH.y, SH.z];
+    const offered = promptCB === standUp;
+    offered && promptCB();
+    const onDeck = MODE === "walk" && LEVEL.id === "runner";
+    S.hp = 20;
+    S.res = 0;
+    CUR.things.find(t => t.n === "Bunk").f();
+    CUR.things.find(t => t.n === "Lockers").f();
+    const kit = S.hp === S.maxHp && S.res === CABIN.res;
+    CUR.things.find(t => t.n === "Helm").f();
+    const back = MODE === "ship" && LEVEL.id === "training" && Math.hypot(SH.x - at[0], SH.y - at[1], SH.z - at[2]) < 1;
+    endFlight();
+    delete SF.done["cutter-raid"];
+    return { offered, onDeck, kit, back };
+  });
+  check(
+    "your runner: slow down, stand up, walk the deck, bunk and lockers, sit back down where you were",
+    Object.values(cab).every(Boolean),
+    cab,
+  );
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
@@ -1929,6 +2226,462 @@ const SHOTS = process.argv.includes("--shots");
   // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
   const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));
   check("picture detail sets the render size", qd.w === 320 * qd.q && qd.h === 180 * qd.q && /Detail/.test(qd.btn), qd);
+  // cutscenes (18m): the demo reads with no warnings, plays with the HUD hidden and the world still, a key twice skips
+  // it, and you end up where the scene left you
+  const cs = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("parcel").length,
+      g = ENEMIES[0],
+      gx = g.x;
+    let ended = null;
+    playScene("parcel", { done: s => (ended = s) });
+    const hud = getComputedStyle($("hud")).display;
+    sim(3);
+    renderWalk();
+    const mid = { t: CUT.t, still: g.x === gx, sub: $("cutSub").style.display };
+    cutKey("Enter");
+    cutKey("Enter");
+    const r = { warns, hud, ...mid, ended, on: CUT.on, px: P.x, hudAfter: getComputedStyle($("hud")).display };
+    playScene("parcel");
+    sim(40);
+    r.playedOut = !CUT.on;
+    return r;
+  });
+  check(
+    "a cutscene plays, holds the world, skips and ends",
+    cs.warns === 0 &&
+      cs.hud === "none" &&
+      cs.t > 2.9 &&
+      cs.still &&
+      cs.ended === true &&
+      !cs.on &&
+      cs.px > 5 &&
+      cs.px < 7.8 &&
+      cs.hudAfter !== "none" &&
+      cs.playedOut,
+    cs,
+  );
+  // space cutscenes (18p): the flyby reads clean, the ship moves along its path, and the frame draws in space
+  const fb = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("flyby").length;
+    playScene("flyby");
+    const a = actorAt(CUT.sc, "runner", 2),
+      b = actorAt(CUT.sc, "runner", 8);
+    CUT.t = 7;
+    renderWalk();
+    const r = { warns, moved: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), space: !!CUT.sc.space };
+    cutEnd();
+    return r;
+  });
+  check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
+  // killcams (18q): the last kill of a big fight plays slow with its own camera, stealth kills only every few times
+  const kc = await ev(() => {
+    resetRoom(SETUP_START);
+    KC.off = false;
+    const a = ENEMIES[0],
+      r = {};
+    HOSTILE = true;
+    for (const o of ENEMIES) o.aggro = true;
+    for (const o of ENEMIES) if (o !== a) o.dead = true;
+    KC.downs = KILLCAM.group - 1;
+    a.hp = 1;
+    shotHitGuard(a, a.x, a.y, 0.7, 1, 0);
+    r.last = KC.on && KC.how === "shot";
+    r.slow = SLOWMO.t > 0 && SLOWMO.k < 0.5;
+    const hp0 = S.hp;
+    renderWalk(); // the killcam camera runs: you can't be hurt during it
+    hurtYou(10, "test");
+    r.safe = S.hp === hp0;
+    const cam0 = [CX, CY];
+    for (let i = 0; i < 30; i++) {
+      FDT = 1 / 30;
+      renderWalk();
+    }
+    r.moved = Math.hypot(CX - cam0[0], CY - cam0[1]) > 0.5;
+    for (let i = 0; i < 60; i++) renderWalk();
+    r.ended = !KC.on && !DLIGHTS.some(l => l.k === "killcam");
+    resetRoom(SETUP_START);
+    KC.count.quiet = 0;
+    KC.next.quiet = 2;
+    const b = ENEMIES[1]; // the room was rebuilt: new guards
+    b.hp = 1;
+    takedown(b);
+    r.firstQuiet = KC.on;
+    const c = ENEMIES[2];
+    c.hp = 1;
+    takedown(c);
+    r.secondQuiet = KC.on && KC.how === "takedown";
+    killCamEnd();
+    // kills in a fight earn one every few too, not only the last
+    resetRoom(SETUP_START);
+    HOSTILE = true;
+    for (const o of ENEMIES) o.aggro = true;
+    KC.count.loud = 0;
+    KC.next.loud = 2;
+    const loud = [];
+    for (const o of ENEMIES.slice(0, 2)) {
+      o.hp = 1;
+      shotHitGuard(o, o.x, o.y, 0.7, 1, 0);
+      loud.push(KC.on);
+      killCamEnd();
+    }
+    r.loud = loud;
+    KC.off = true;
+    return r;
+  });
+  check(
+    "a killcam plays the last kill of a fight, and every few stealth kills and fight kills; you can't be hit in it",
+    kc.last && kc.safe && kc.moved && kc.slow && kc.ended && !kc.firstQuiet && kc.secondQuiet && kc.loud.join() === "false,true",
+    kc,
+  );
+  // a guard side-stepping while it aims uses the side-step cycle and stays upright, not a forward walk sliding sideways
+  const side = await ev(() => {
+    resetRoom(SETUP_START);
+    const e = ENEMIES[0];
+    Object.assign(e, { aggro: true, st: "fight", lost: 0, mv: true, ph: 0.3, fa: 0, vx: 0, vy: 0.85 });
+    const b = enemyBody(e),
+      v = e.vox || EV;
+    return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
+  });
+  check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side);
+  // arms in proportion: a hanging hand reaches the middle of the thigh (hips at 24 voxels, knees at 13)
+  const reach = await ev(() => {
+    const g = EV.idle.raw;
+    let low = 99;
+    for (let z = 0; z < VZ; z++)
+      for (let y = 0; y < VY; y++)
+        for (let x = 0; x < VX; x++) if (Math.abs(x + 0.5 - PCX) / PSX > 5.6 && g.g[vi(x, y, z)] !== 255) low = Math.min(low, z);
+    return { low: +(low / PS).toFixed(1) }; // in the body plan's voxels
+  });
+  check("arms are long enough: a hanging hand reaches mid-thigh", reach.low <= 21 && reach.low >= 15, reach);
+  // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
+  const gs = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    Object.assign(e, { aggro: true, st: "cover", pat: null, x: 21.5, y: 6, vx: -AI.run, vy: 0, fa: Math.PI, tx: 20, ty: 6 });
+    HOSTILE = true;
+    place(4, 4, 0);
+    slideStart(e);
+    const r = { started: e.slideT > 0, pose: enemyBody(e).m === (e.vox || EV).slide, x0: e.x };
+    sim(0.9);
+    r.gone = +(r.x0 - e.x).toFixed(2);
+    r.done = !(e.slideT > 0);
+    return r;
+  });
+  check(
+    "a guard sprinting to cover slides in, in the slide pose",
+    gs.started && gs.pose && gs.done && gs.gone > 0.6 && gs.gone < 2,
+    gs,
+  );
+  // in a real fight: every shot leaves the muzzle of a raised gun, and no guard's body moves without its feet stepping
+  const gun = await ev(() => {
+    resetRoom(0);
+    const g = ENEMIES[0];
+    g.pat = null;
+    g.x = g.hx = 21.5;
+    g.y = g.hy = 6;
+    g.fa = g.fa0 = Math.PI;
+    place(17.5, 6, 0);
+    spotted(g);
+    const r = { shots: 0, down: 0, off: 0, slid: 0 },
+      fire = fireBolt;
+    fireBolt = (e, ...a) => {
+      r.shots++;
+      if (
+        !aimsGun(e) ||
+        !(e.up >= AI.raise) ||
+        !/aim/i.test(Object.keys(e.vox || EV).find(k => (e.vox || EV)[k] === enemyBody(e).m) || "")
+      )
+        r.down++;
+      const n = BOLTS.length;
+      fire(e, ...a);
+      const b = BOLTS[n],
+        [mx, my, mz] = guardMuzzle(e);
+      if (b && Math.hypot(b.x - mx, b.y - my, b.z - mz) > 0.01) r.off++;
+    };
+    const last = new Map(ENEMIES.map(e => [e, [e.x, e.y, e.ph]]));
+    sim(6, () => {
+      S.hp = S.maxHp;
+      for (const e of ENEMIES) {
+        const [x, y, ph] = last.get(e);
+        if (!e.dead && !(e.kvx || e.kvy) && Math.hypot(e.x - x, e.y - y) > 0.002 && e.ph === ph) r.slid++;
+        last.set(e, [e.x, e.y, e.ph]);
+      }
+    });
+    fireBolt = fire;
+    return r;
+  });
+  check(
+    "guards fire only with the gun up, from its muzzle, and never slide",
+    gun.shots > 0 && !gun.down && !gun.off && !gun.slid,
+    gun,
+  ); // struggles (13l): a takedown on a heavy turns into a struggle; mashing wins it, letting go gets you thrown off
+  const st = await ev(() => {
+    const run = mash => {
+      resetRoom(SETUP_START);
+      const e = ENEMIES.find(o => o.heavy);
+      place(e.x - Math.cos(e.fa || 0) * 0.8, e.y - Math.sin(e.fa || 0) * 0.8, e.fa || 0);
+      takedown(e);
+      const started = GRAB.on && e.held && !e.dead;
+      sim(0.5);
+      const me = struggleBody(),
+        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // within a step: touching, not through (one CONTACT.step, 0.008: cells are coarser than a voxel; gripFit itself is exact)
+      sim(6, i => {
+        keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
+      });
+      keys.KeyQ = false;
+      return { started, clip, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
+    };
+    return { win: run(true), lose: run(false) };
+  });
+  check(
+    "a heavy fights a takedown: mash to win it, or get thrown off",
+    st.win.started &&
+      Math.abs(st.win.clip) <= 0.008 &&
+      Math.abs(st.lose.clip) <= 0.008 &&
+      st.win.dead &&
+      st.win.free &&
+      st.lose.started &&
+      !st.lose.dead &&
+      st.lose.aggro &&
+      st.lose.free,
+    st,
+  );
+
+  const sk = await ev(() => {
+    const r = {};
+    resetRoom(2);
+    resetSkills();
+    SK.lv = 1;
+    SK.xp = 0;
+    const hp0 = S.maxHp;
+    r.vit = learnSkill("vit") && S.maxHp === Math.round(hp0 * 1.06);
+    r.locked = !learnSkill("predator") && !!skillBlock("predator");
+    learnSkill("foc");
+    r.perk = learnSkill("bullet") && perkPtsFree() === 0 && !learnSkill("soft"); // one perk point at level 1
+    emit("kill", { who: ENEMIES[0], how: "shot" });
+    r.xp = SK.xp === XP_FOR.shot;
+    gainXp(1000);
+    r.levelled = SK.lv > 2 && attrPtsFree() > 0;
+    // a level-20 run and gun: smg spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
+    wearBuild("runGun");
+    testLevel(20);
+    r.plan = rankOf("bullet") === 3 && rankOf("predator") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
+    skillLive(0);
+    const d0 = stat("damage", 1);
+    emit("killcam", { who: ENEMIES[0], how: "shot" });
+    emit("killcam", { who: ENEMIES[0], how: "shot" });
+    skillLive(0);
+    r.frenzy = SK.frenzy === 2 && stat("damage", 1) > d0 * 1.25;
+    skillLive(11);
+    r.fades = SK.frenzy === 0;
+    slowMo(1, 0.3, "focus");
+    timeScale(0.5);
+    r.predator = youTime() > 1.5;
+    SLOWMO.t = 0;
+    timeScale(0);
+    // a level-20 saboteur pays less in the market; a level-20 juggernaut takes less damage
+    wearBuild("saboteur");
+    testLevel(20);
+    r.price = priceOf(SHOP[0]) < SHOP[0].cr && stat("persuade", 0) > 0 && stat("disguise", 1) < 0.6;
+    wearBuild("juggernaut");
+    testLevel(20);
+    const h = { dmg: 10, how: "bolt" };
+    emit("youhurt", h);
+    r.tough = h.dmg < 8 && S.maxHp > 300;
+    // saves and loads
+    const sv = saveData().parts.skills;
+    resetSkills();
+    SAVERS.skills.load(sv);
+    r.saved = rankOf("vit") === sv.attr.vit && SK.lv === 20;
+    // the screen: Attributes, eight trees and Test along the top
+    openSuit(2);
+    r.screen = skillsTab.groups().length === 10 && !!$("menu").querySelector(".sItem");
+    closeSuit();
+    resetSkills();
+    SK.lv = 1;
+    wearBuild("none");
+    resetRoom(2);
+    return r;
+  });
+  check(
+    "skills: attributes, perks, XP and levels, test levels per build, frenzy, predator time, speech, saved",
+    Object.values(sk).every(Boolean),
+    sk,
+  );
+  // ---- disguises (13m): take a uniform, hide a body, get questioned, get seen through ----
+  const dz = await ev(() => {
+    const r = {},
+      byName = n => ENEMIES.find(e => e.name === n),
+      hold = (e, x, y, fa) => Object.assign(e, { x, y, hx: x, hy: y, fa, fa0: fa, duties: null, pat: null, task: null, path: null });
+    resetRoom(2); // Vel, Rook, Sable
+    const vel = byName("Vel"),
+      rook = byName("Rook"),
+      sable = byName("Sable");
+    hold(rook, 26, 3, Math.PI);
+    hold(sable, 27, 14, -2.4);
+    hold(vel, 15, 6, Math.PI);
+    place(16, 6, Math.PI);
+    takedown(vel);
+    sim(0.6);
+    place(vel.x + 0.8, vel.y, Math.PI);
+    sim(0.05);
+    keys.KeyE = true;
+    sim(1.4);
+    keys.KeyE = false;
+    r.uniform = !!P.disguise && vel.stripped && myLook().visor === EO.visor;
+    // hide the body: drag it to the cargo bin in the corner
+    P.drag = vel;
+    place(14.9, 1.9, 0);
+    vel.x = 15.5;
+    vel.y = 1.9;
+    sim(0.1);
+    r.prompt = $("prompt").textContent.includes("Hide the body");
+    promptCB && promptCB();
+    r.hidden = vel.hidden && !P.drag;
+    // in the uniform: walking past Rook at 6 cells in plain view, in light, doesn't give you away
+    place(20, 3, 0);
+    sim(3, () => (P.vis = 1));
+    r.past = +rook.sus.toFixed(2);
+    r.passed = !rook.aggro && rook.sus < 0.3;
+    // hanging about in his face: he walks up and asks, and the talk opens
+    place(24.6, 3, 0);
+    sim(8, () => (P.vis = 1) && !TALK.p);
+    r.asked = TALK.p === rook && !rook.aggro;
+    const rnd = Math.random;
+    Math.random = () => 0.01; // the bluff works
+    talkPick(0);
+    r.pass = TALK.node === "pass" && rook.cleared > TIME && !rook.aggro;
+    endTalk();
+    sim(0.1);
+    // a second time, the bluff fails: he sees through it and the fight is on
+    rook.cleared = 0;
+    rook.sus = 0;
+    disguiseAsk(rook);
+    sim(2, () => !TALK.p);
+    Math.random = () => 0.99;
+    talkPick(0);
+    talkPick(0);
+    Math.random = rnd;
+    r.blown = rook.aggro && P.disguise.blown && !TALK.p;
+    // without a uniform, the same spot in his face is spotted at once
+    resetRoom(2);
+    hold(byName("Rook"), 26, 3, Math.PI);
+    place(24.6, 3, 0);
+    sim(1.5, () => (P.vis = 1));
+    r.plain = byName("Rook").aggro;
+    r.reset = !P.disguise;
+    return r;
+  });
+  check(
+    "disguise: hold E on a body takes the uniform, a cargo bin hides the body",
+    dz.uniform && dz.prompt && dz.hidden,
+    dz,
+  );
+  check(
+    "disguise: walk past unseen, linger and get questioned, a bluff can pass or blow it",
+    dz.passed && dz.asked && dz.pass && dz.blown && dz.plain && dz.reset,
+    dz,
+  );
+  // ---- the long alert (13n): a body found alerts the finder's net only, they carry it off, stand down a day later ----
+  const na = await ev(() => {
+    const r = {},
+      byName = n => ENEMIES.find(e => e.name === n);
+    resetRoom(4); // the whole deck: hall and yard nets
+    const vel = byName("Vel"),
+      rook = byName("Rook");
+    Object.assign(vel, { dead: true, hp: 0, dieT: 1, x: 22, y: 8 });
+    Object.assign(rook, { x: 22, y: 5.5, fa: Math.PI / 2, duties: null, hx: 22, hy: 5.5, fa0: Math.PI / 2, task: null });
+    place(3, 3, 0);
+    sim(1);
+    r.found = !!NETS.hall && !NETS.yard;
+    r.hallDrawn = ENEMIES.filter(e => e.net === "hall" && !e.dead).every(e => e.drawn && aimsGun(e));
+    r.yardCalm = ENEMIES.filter(e => e.net === "yard").every(e => !e.drawn);
+    sim(45, () => (S.hp = S.maxHp));
+    r.collected = vel.hidden && vel.collected;
+    r.stillOn = !!NETS.hall && NETS.hall.clearAt > CLOCK.m;
+    r.hud = $("stealth").textContent.includes("HALL NET ON ALERT");
+    CLOCK.m += 24 * 60;
+    sim(0.1);
+    r.down = !NETS.hall && !rook.drawn;
+    r.clock = /DAY \d+ · \d\d:\d\d/.test(clockText());
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check(
+    "a found body puts the finder's net on a long alert: guns out, the body carried off, stand down after a day",
+    na.found && na.hallDrawn && na.yardCalm && na.collected && na.stillOn && na.down && na.clock,
+    na,
+  );
+  // ---- tempers and rank (13o): roles from temper, a rabble shouts, a drilled squad takes orders ----
+  const tp = await ev(() => {
+    const r = {};
+    resetRoom(6); // scavengers
+    place(3, 7.5, 0);
+    goHostile("test", [20, 8]);
+    ROLE_CLOCK = 0;
+    roleTick(0.1);
+    r.scav = ENEMIES.map(e => e.temper + ":" + e.role);
+    r.rabble = squadShooters() > AI.shooters && rankAim(ENEMIES[1]) < 0.9;
+    resetRoom(7); // elite
+    place(3, 7.5, 0);
+    goHostile("test", [20, 8]);
+    ROLE_CLOCK = 0;
+    roleTick(0.1);
+    const lead = ENEMIES.find(e => e.name === "Captain Oru");
+    r.elite = ENEMIES.map(e => e.temper + ":" + e.role);
+    r.orders = lead.bark;
+    r.drilled = squadShooters() === AI.shooters && rankAim(lead) > 1.05;
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check(
+    "tempers pick roles; a rabble all fire, badly; a drilled squad's leader gives orders",
+    tp.scav.every(s => !s.startsWith("reckless") || s.endsWith("push")) &&
+      tp.scav.some(s => s === "timid:hang") &&
+      tp.rabble &&
+      tp.elite.includes("tactical:flank") &&
+      /, (flank|cover|push|hold)/.test(tp.orders || "") &&
+      tp.drilled,
+    tp,
+  );
+  // ---- hotheads (13o): stand in Grell's face and he swings; Saro draws; the wrong word starts it too ----
+  const hh = await ev(() => {
+    const r = {};
+    resetRoom(0);
+    const grell = PEOPLE.find(p => p.id === "grell"),
+      saro = PEOPLE.find(p => p.id === "saro");
+    place(grell.x - 0.9, grell.y, 0);
+    const hp0 = S.hp;
+    sim(7, () => place(grell.x - 0.9, grell.y, 0));
+    r.brawl = grell.state === "brawl" || S.hp < hp0;
+    r.hit = S.hp < hp0;
+    r.dace = !PEOPLE.find(p => p.id === "dace").enemy; // a fistfight doesn't turn the warden on you
+    S.hp = S.maxHp;
+    // beat him down and he gives up
+    grell.hp = 40;
+    sim(0.2);
+    r.gaveUp = grell.state === "calm";
+    // the wrong word to Saro, who carries a gun
+    place(saro.x + 1.2, saro.y, Math.PI);
+    startTalk(saro);
+    const i = TALK.opts.findIndex(o => o[0].startsWith("What's your problem"));
+    talkPick(i);
+    talkPick(1);
+    r.saro = !!saro.enemy && !TALK.p;
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check("hotheads: too close and Grell swings, Saro draws at the wrong word", hh.brawl && hh.hit && hh.dace && hh.gaveUp && hh.saro, hh);
+  // ---- ship wings (13o): each cutter gets a job by temper, the reckless break late ----
+  const wing = await ev(() => {
+    const foes = [{ temper: "reckless", rank: 0.3 }, { temper: "steady", rank: 0.5 }, { temper: "timid", rank: 0.8 }];
+    wingRoles(foes);
+    return { roles: foes.map(e => e.srole), late: shipBreak(foes[0]) < shipBreak(foes[1]) };
+  });
+  check("ship wings: push, flank and stand off by temper", wing.roles.join() === "push,flank,hang" && wing.late, wing);
+
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

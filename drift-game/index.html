@@ -21,10 +21,11 @@
   <h2>Drift</h2>
   <p class="small">A training deck for moving and fighting. Pick how you fight, then click to take the mouse.</p>
   <div id="builds"></div><p class="small" id="buildD"></p><div id="weapons"></div><p class="small" id="weaponD"></p>
-  <p class="small ctl">WASD move &middot; mouse look &middot; click fire &middot; right-click aim &middot; R reload &middot; Shift sprint &middot; C crouch (slide while sprinting) &middot; double-tap A/D/S or Alt dodge (works in the air) &middot; Space jump (again by a wall: wall jump; or vault over low cover) &middot; Z/X lean &middot; G throw a noise-maker &middot; F use a stim &middot; 1/2 or Tab swap to your sidearm &middot; T next weapon variant &middot; Q punch (hold behind someone: takedown) &middot; E talk / use &middot; H holster &middot; V third person &middot; I suit menu (K skills, M map, L log) &middot; P or Esc pause</p>
-  <p class="small ctl">Controller: LS move (click: sprint) &middot; RS look (click: crouch, slide while sprinting) &middot; RT fire (punch with the gun away) &middot; LT aim &middot; A jump, vault, talk or use &middot; B punch (hold behind someone: takedown) &middot; X reload &middot; Y swap to your sidearm (hold: put the gun away) &middot; RB dodge &middot; LB throw a noise-maker &middot; d-pad up next weapon variant &middot; d-pad down stim &middot; d-pad left third person (hold: lean left) &middot; d-pad right lean right &middot; View suit menu &middot; Menu pause. In menus: d-pad or LS to move, A to pick, B back, RS scrolls; suit menu: up/down list, left/right category, A/X/Y the buttons shown, LB/RB screen, Menu starts</p>
-  <p class="small" style="color:#566c86">The console behind you cycles the guard setups (one to eight guards) and resets the deck. Shoot out lamps to make shadows.</p>
+  <p class="small ctl">WASD move &middot; mouse look &middot; click fire &middot; right-click aim &middot; R reload &middot; Shift sprint &middot; C crouch (slide while sprinting) &middot; double-tap A/D/S or Alt dodge (works in the air) &middot; Space jump (again by a wall: wall jump; or vault over low cover) &middot; Z/X lean &middot; G throw a noise-maker &middot; F use a stim &middot; 1/2 or Tab swap to your sidearm &middot; T next weapon variant &middot; Q punch (hold behind someone: takedown) &middot; E talk / use (hold by a body: take its uniform) &middot; H holster &middot; V third person &middot; I suit menu (K skills, M map, L log) &middot; P or Esc pause</p>
+  <p class="small ctl">Controller: LS move (click: sprint) &middot; RS look (click: crouch, slide while sprinting) &middot; RT fire (punch with the gun away) &middot; LT aim &middot; A jump, vault, talk or use (hold by a body: take its uniform) &middot; B punch (hold behind someone: takedown) &middot; X reload &middot; Y swap to your sidearm (hold: put the gun away) &middot; RB dodge &middot; LB throw a noise-maker &middot; d-pad up next weapon variant &middot; d-pad down stim &middot; d-pad left third person (hold: lean left) &middot; d-pad right lean right &middot; View suit menu &middot; Menu pause. In menus: d-pad or LS to move, A to pick, B back, RS scrolls; suit menu: up/down list, left/right category, A/X/Y the buttons shown, LB/RB screen, Menu starts</p>
+  <p class="small" style="color:#566c86">The console behind you cycles the guard setups (one to eight guards, scavengers, an elite squad) and resets the deck. Shoot out lamps to make shadows.</p>
 </div></div>
+<div class="ui" id="cutFade"></div><div class="ui" id="cutTitle"></div><div class="ui" id="cutSub"></div><div class="ui" id="cutSkip">Press again to skip</div>
 <div class="ui" id="armoury" style="pointer-events:auto"></div>
 <div class="ui" id="menu" style="pointer-events:auto"></div>
 <div class="ui" id="pause" style="pointer-events:auto"><div class="panel box pbox">
@@ -42,7 +43,11 @@
 <script src="js/05-state.js"></script>
 <script src="js/05a-events.js"></script>
 <script src="js/05b-stats.js"></script>
-<script src="js/06-room.js"></script>
+<script src="js/06-level.js"></script>
+<!-- content: each level is data in its own file (format in content/README.md) -->
+<script src="content/levels/training-deck.js"></script>
+<script src="content/levels/raider-cutter.js"></script>
+<script src="content/levels/runner.js"></script>
 <script src="js/09-ui.js"></script>
 <script src="js/10-player.js"></script>
 <script src="js/13-walk.js"></script>
@@ -57,16 +62,35 @@
 <script src="js/13i-cover.js"></script>
 <script src="js/13j-people.js"></script>
 <script src="js/13k-talk.js"></script>
+<script src="js/13l-struggle.js"></script>
+<script src="js/13m-disguise.js"></script>
+<script src="js/13n-alert.js"></script>
+<script src="js/13o-temper.js"></script>
 <script src="js/14-armor.js"></script>
 <script src="js/14b-heal.js"></script>
 <script src="js/15a-weapons.js"></script>
 <script src="js/15-builds.js"></script>
 <script src="js/16-pause.js"></script>
 <script src="js/17-eva.js"></script>
+<script src="js/17a-space.js"></script>
+<script src="js/17b-evafight.js"></script>
+<script src="js/17c-flight.js"></script>
+<script src="js/17d-repair.js"></script>
+<script src="js/17e-board.js"></script>
+<script src="js/17f-cabin.js"></script>
+<script src="content/space/hull-raid.js"></script>
+<script src="content/space/cutter-raid.js"></script>
 <script src="js/18-save.js"></script>
+<script src="content/skills.js"></script>
+<script src="js/15b-skills.js"></script>
 <script src="js/18a-gear.js"></script>
 <script src="js/18c-items.js"></script>
 <script src="js/18b-menu.js"></script>
+<script src="js/18m-cutscene.js"></script>
+<script src="js/18o-cutsound.js"></script>
+<script src="js/18p-cutspace.js"></script>
+<script src="js/18q-killcam.js"></script>
+<script src="js/18n-scenes.js"></script>
 <script src="js/19-main.js"></script>
 </body>
 </html>

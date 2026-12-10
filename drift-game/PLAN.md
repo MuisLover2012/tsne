@@ -9,7 +9,8 @@ Each layer only uses the ones below it.
 2. **Core play**: moving, combat, the AI, stealth, people (`13*`). Tuned in the training deck.
 3. **Systems**: inventory, character, skills, map, saves, later quests. Each in its own file; they hear the core
    through events, change numbers through stats, and save their own part.
-4. **Content**: data files (items, skills, people, rooms, later quests and places).
+4. **Content**: data files in `content/` (levels now; later missions). Items, skills and gear tables still sit at the
+   top of their system files; move each to `content/` the next time that system is worked on.
 
 ## Order
 - [x] **0. Foundations.** The project folder, events (`on`, `emit`), stats (`stat`, `addMod`, `dropMods`), saving
@@ -18,16 +19,32 @@ Each layer only uses the ones below it.
   exists and placeholders the steps below fill in.
 - [x] **Spacewalk.** An airlock in the training room and a zero-g walk on the station's hull (`17-eva`): jets,
   grabbing and pushing off, bouncing off the hull, air and fuel.
+- [x] **Cutscenes.** Scenes as text scripts (`18m-cutscene`, `CUTSCENES.md`), with a tool that draws and checks them
+  without playing (`tools/cutscene.js`). One demo scene, `parcel`.
+- [x] **Space cutscenes.** `place space`, ships that `fly` along 3D paths, engine sound with doppler (`18p-cutspace`). Demo: `flyby`.
+- [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
+  camera (`18q-killcam`).
+- [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies
+  press together without passing through.
+- [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
+  built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
+  crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
+- [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
+  (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
+  (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
-- [ ] **3. Skill trees.** Skills as data; each changes stats or unlocks an action (better takedowns, quieter reloads,
-  more aim help). Open question: points from levelling up, or skills that improve by use.
+- [x] **3. Skill trees.** Both: XP from kills gives levels; each level gives attribute points (seven attributes,
+  ranks 0–10) and a perk point (eight perk trees, one per way of playing). Data in `content/skills.js`, system in
+  `15b-skills`; Test levels in the Skills screen try each build at level 1 to 20. Next: wall running for
+  Astronautics, stamina for Endurance, and speech checks in talks once disguises land.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
-- [ ] **5. Levels.** A level format, so new places are data, not code; then more than one place.
+- [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in
+  `content/README.md`); then more than one place, and missions as their own data files.
 - [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
 
 ## Rules that keep it manageable

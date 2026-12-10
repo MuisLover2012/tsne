@@ -105,6 +105,11 @@ function toggleGun() {
 }
 // ===== combat =====
 function drawEnemy(e) {
+  const b = enemyBody(e);
+  return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean);
+}
+// how a guard is drawn this frame: the model and where it stands, faces and leans (also the grip's contact check, 13l)
+function enemyBody(e) {
   const fa = e.fa ?? Math.PI / 2,
     F = [Math.cos(fa), Math.sin(fa)];
   // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
@@ -114,16 +119,28 @@ function drawEnemy(e) {
       dx = e.ddx ?? -F[0],
       dy = e.ddy ?? -F[1],
       dl = Math.hypot(dx, dy) || 1;
-    return drawVox((e.vox || EV).idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
+    const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
+    const lean = [(dx / dl) * th + (e.fdx || 0) * fl, (dy / dl) * th + (e.fdy || 0) * fl];
+    return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09 + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
-    aim = war && e.st === "fight" && e.lost < 1,
+    aim = aimsGun(e), // gun up whenever it may shoot (13c)
     cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
-  e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
+  if (e.crkT !== TIME) e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7); // once a frame
+  e.crkT = TIME;
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
-  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, Math.hypot(e.vx || 0, e.vy || 0) > 1.8 ? "run" : null);
-  let lx = (e.vx || 0) * 0.04,
-    ly = (e.vy || 0) * 0.04; // lean into the run
+  const vx = e.vx || 0,
+    vy = e.vy || 0,
+    fw = vx * F[0] + vy * F[1], // pace along the way they face
+    sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
+  // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
+  const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
+  const mode = e.slideT > 0 ? "slide" : side || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
+    bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.slideT > 0 ? 0 : e.crk, mode);
+  const lk = e.slideT > 0 ? 0 : 0.04, // a slide leans back instead, feet first, rising as it slows
+    back = e.slideT > 0 ? -0.35 * Math.min(1, e.slideT / 0.2) : 0;
+  let lx = (side ? F[0] * fw : vx) * lk + F[0] * back,
+    ly = (side ? F[1] * fw : vy) * lk + F[1] * back; // lean into the run (not sideways: a side-step stays upright)
   if (e.fl > 0) {
     const k = e.fl / 0.25;
     lx += e.fdx * 0.35 * k;
@@ -134,7 +151,8 @@ function drawEnemy(e) {
     lx -= F[0] * 0.12 * k;
     ly -= F[1] * 0.12 * k;
   } // kick back on firing
-  return drawVox(bp.m, e.x, e.y, fa, e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75), bp.oz, [lx, ly]);
+  const flash = e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75);
+  return { m: bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0), lean: [lx, ly] }; // lift: held up in a grip (13l)
 }
 function coverBetween(ax, ay, bx, by, h) {
   const d = Math.hypot(bx - ax, by - ay),
@@ -323,8 +341,9 @@ function rayWall(x, y, dx, dy) {
   return 14;
 }
 // a hit on you: armour (14-armor) takes its share through the "youhurt" event, health takes the rest.
-// Returns true if it put you down
+// Returns true if it put you down. Nothing lands while P.safe (a game time) is ahead: a killcam keeps it there
 function hurtYou(dmg, how) {
+  if (TIME < (P.safe || 0)) return false;
   const h = { dmg, how };
   emit("youhurt", h);
   S.hp = Math.max(0, S.hp - Math.round(h.dmg));
@@ -467,6 +486,7 @@ function splashAt(x, y, z, hit) {
 }
 // fire one round: kick, noise and flash, then a true 3D hitscan from the crosshair (plus spread), and what it hits
 function shootWalk() {
+  if (MODE === "eva") return evaFire(); // out on a spacewalk (17b)
   fireKick();
   // a scatter gun fires several pellets in a wider cone, each doing its share of the damage
   const n = Math.round(stat("pellets", 1));
@@ -697,6 +717,7 @@ function floorReflect(x, rdx, rdy, CE) {
 }
 // draw the room from your eye (or over your shoulder in third person): walls, floors, props, people, sparks, the gun
 function renderWalk() {
+  if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
   const cam = walkCamera(),
     CE = CUR.ceil || 1,
     FK = CUR.fog || 0.1,
@@ -712,7 +733,9 @@ function renderWalk() {
   drawTrails();
   drawWorldSprites();
   walkPost();
-  talkBars(cam.tk);
+  if (KC.on) killPost(cam.tk);
+  if (CUT.on) cutOverlay();
+  else talkBars(cam.tk);
   if (P.down > 0 || cam.tk > 0) return;
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
@@ -757,7 +780,7 @@ function walkCamera() {
   if (TPV) shoulderCam();
   // talking: glide to a close-up of the person (13k); the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = talkCam(cam);
+    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : GRAB.on ? struggleCam(cam) : talkCam(cam); // a cutscene (18m) or a killcam (18q) frames its own shots
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;
@@ -777,6 +800,9 @@ function walkCamera() {
         P.dip * 5 +
         (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
       0);
+  if (CUT.on)
+    HZ = ((H >> 1) + cam.sl * FV) | 0; // a scene's camera tips to look at what it frames
+  else if (cam.sl != null) HZ = ((H >> 1) + RS * P.pitch * (1 - tk) + cam.sl * FV * tk) | 0;
   DX = Math.cos(ca);
   DY = Math.sin(ca);
   PX = (-DY * 0.66) / zm;
@@ -818,7 +844,7 @@ function shoulderCam() {
 }
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
 function playerBody() {
-  if (!(TPV && PVOX && (P.tpd || 1) > 0.5)) return null;
+  if (!(PVOX && (KC.on || (TPV && (P.tpd || 1) > 0.5)))) return null; // a killcam shows you too
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
@@ -843,10 +869,11 @@ function playerBody() {
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
 function drawBodies() {
-  const me = playerBody();
+  const me = CUT.on ? null : KC.on ? killBody() : GRAB.on ? struggleBody() : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
   if (me) floorShadow(me.x, me.y, 0.2);
-  for (const e of ENEMIES) if (!e.dead) floorShadow(e.x, e.y, 0.2);
-  for (const p of PEOPLE) if (!p.dead && !p.enemy) floorShadow(p.x, p.y, 0.2);
+  const hg = cutHidesGuards();
+  for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
+  for (const p of PEOPLE) if (!p.dead && !p.enemy && !cutHides(p)) floorShadow(p.x, p.y, 0.2);
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
@@ -854,8 +881,11 @@ function drawBodies() {
   for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
-  for (const e of ENEMIES) e.rect = drawEnemy(e);
-  for (const p of PEOPLE) if (!p.enemy) p.rect = drawPerson(p);
+  const lock = gripArm(); // your arm round the neck of someone you're holding (13l)
+  if (lock) drawVox(lock.m, lock.x, lock.y, lock.fa, false, lock.oz, lock.lean);
+  for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
+  for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
+  if (CUT.on) drawCast();
   VMARK = false;
 }
 // dust drifting through the lamplight

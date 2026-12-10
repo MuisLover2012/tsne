@@ -8,7 +8,7 @@
 const ARMORS = {
   none: { n: "No armour", ap: 0, soak: 0, mods: {}, cr: 0 },
   wrap: { n: "Scrap wrap", ap: 30, soak: 0.8, rech: 15, wait: 3, mods: {}, cr: 20 },
-  vest: { n: "Weave vest", ap: 60, soak: 0.9, rech: 12, wait: 4, mods: { run: { mul: 0.97 } }, cr: 45 },
+  vest: { n: "Weave vest", ap: 60, soak: 0.8, rech: 12, wait: 4, mods: { run: { mul: 0.97 } }, cr: 45 },
   plate: { n: "Bulwark plate", ap: 120, soak: 1, rech: 9, wait: 5.5, mods: { walk: { mul: 0.9 }, run: { mul: 0.88 } }, cr: 90 },
 };
 const START_ARMOR = "vest"; // what a new game starts in
