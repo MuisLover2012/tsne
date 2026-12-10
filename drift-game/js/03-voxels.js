@@ -185,8 +185,8 @@ function prop(X, Y, Z, fn) {
 // a person's voxel grid. The body is designed on a 24 x 22 x 54 plan and drawn PS times finer, the head at one
 // voxel per plan voxel, so a person stands about seven heads tall (real proportions) with a detailed face
 const PS = 1.27,
-  PSX = 1.24, // nearly as fine across and front to back as up: a sturdy, compact build
-  PSY = 1.25,
+  PSX = 1.19, // a little narrower across and front to back than up: a solid, compact build
+  PSY = 1.21,
   VX = 34,
   VY = 30,
   VZ = 69,
@@ -446,11 +446,11 @@ function voxTorso(q) {
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
   if (o.bulk) {
     // a guard's padded fatigues: a straight, square-shouldered trunk
-    ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
+    ell(cx, cy, T(31), 4.6 * BW, 3.3, 4.6, o.suit); // waist
     ell(cx, cy + 0.2, T(37), 5.1 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
     ell(cx, cy, T(40.6), 5.9 * BW, 3.1, 2.2, o.suit); // shoulders
   } else {
-    ell(cx, cy, T(31), 3.9 * BW, 2.8, 4.6, o.suit); // waist
+    ell(cx, cy, T(31), 4.4 * BW, 3.1, 4.6, o.suit); // waist
     ell(cx, cy + 0.2, T(37.2), 4.8 * BW, 3.2 * (BW > 1 ? 1.05 : 1), 4.8, o.suit); // chest, tapering to the waist
     ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
     for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps

@@ -62,7 +62,7 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
 Everyone is built from voxels by `voxPerson` from a small table of what they wear (each person's `wear` in the level file, `content/levels/`,
 `EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
 scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). People have real proportions, about seven heads tall: the
-body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 30 x 69 grid 1.27 times finer upward and about 1.25 across and front to back, for a sturdy, compact build (`PS`, `PSX`, `PSY`, `planTools`), while
+body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 30 x 69 grid 1.27 times finer upward and about 1.2 across and front to back, for a solid, compact build with a straight (not pinched) waist (`PS`, `PSX`, `PSY`, `planTools`), while
 the head keeps one grid voxel per plan voxel, so it is smaller against the body but keeps its face detail. Shoulders
 sit at about four fifths of the height, the legs are half of it. A standing person is about 0.75 tall; `NECK_Z` and `TOP_Z`
 (where the helmet starts and the top of the head) come from the grid and set head hits, the body's hit height, your eye
