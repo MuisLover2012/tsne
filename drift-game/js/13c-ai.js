@@ -51,9 +51,15 @@ function navReset() {
   NAVF = new Int32Array(NW * NH);
   NAVC = new Uint16Array(NW * NH);
   NAVH = new Int32Array(NW * NH);
+  navPatch(0, 0, MW, MH);
+  ALERT = null;
+}
+// work the nav grid out again over a box of the map (a prop broke there, 13m): a fine cell is blocked if a guard's
+// body there would touch a wall or a prop
+function navPatch(x0, y0, x1, y1) {
   const r = 0.21;
-  for (let j = 0; j < NH; j++)
-    for (let i = 0; i < NW; i++) {
+  for (let j = Math.max(0, (y0 * NAVR) | 0); j < Math.min(NH, Math.ceil(y1 * NAVR)); j++)
+    for (let i = Math.max(0, (x0 * NAVR) | 0); i < Math.min(NW, Math.ceil(x1 * NAVR)); i++) {
       const x = (i + 0.5) / NAVR,
         y = (j + 0.5) / NAVR;
       NAV[j * NW + i] =
@@ -61,7 +67,6 @@ function navReset() {
           ? 1
           : 0;
     }
-  ALERT = null;
 }
 // the nav cell at a point; if that one is blocked, the nearest open one (or -1)
 function navCell(x, y) {
@@ -621,11 +626,15 @@ function fightTick(e, d, see, dt, CH) {
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   e.up = aimsGun(e) ? (e.up || 0) + dt : 0; // how long the gun has been up
   // it shoots from a fighting spot, or from cover when it can see you
-  if (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp)) return;
-  const tx = see ? P.ex : e.lk[0],
-    ty = see ? P.ey : e.lk[1],
+  // a pressure column right by you (where it sees you, knows you just were, or thinks you've gone to ground): blow it
+  // instead (13p)
+  const spot = see ? [P.x, P.y] : GROUND.on ? [GROUND.x, GROUND.y] : e.lost < 4 ? e.lk : null,
+    col = (e.st === "fight" || e.st === "cover") && spot ? columnShot(e, spot) : null;
+  if (!col && (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp))) return;
+  const tx = col ? col.x : see ? P.ex : e.lk[0],
+    ty = col ? col.y : see ? P.ey : e.lk[1],
     ta = Math.atan2(ty - e.y, tx - e.x);
-  if (supp) turnTo(e, ta, AI.turnFight, dt);
+  if (supp || col) turnTo(e, ta, AI.turnFight, dt);
   if (Math.abs(angDiff(e.fa, ta)) > 0.3) return;
   if (e.reload > 0 || e.under > 0 || e.cd > 0) return;
   if (e.burst <= 0) {
@@ -696,6 +705,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
     vz: (tz - z0) / (Math.max(0.5, d) / v),
     sx: e.x,
     sy: e.y,
+    by: e,
   });
   sfx("egun", clamp(1.25 - d / 12, 0.25, 1));
 }
@@ -708,6 +718,7 @@ function updEnemies(dt) {
   planTick(dt);
   if (!GROUND.on) campTick(dt);
   chargeTick(dt);
+  breakTick(dt);
   for (const e of ENEMIES) {
     if (e.kvx || e.kvy) {
       bodyMove(e, e.kvx * dt, e.kvy * dt, AI.r);
@@ -764,7 +775,9 @@ function updBolts(dt, CH) {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.z += b.vz * dt;
-    if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || propHit(b.x, b.y, b.z)) {
+    const pr = propHit(b.x, b.y, b.z);
+    if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || pr) {
+      if (pr) hitProp(pr, b.x, b.y, b.z, b.vx / 14, b.vy / 14, BOLT_DMG, b.by || "guard");
       burst(b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.z, 7, [3, 4, 12]);
       const dp = Math.hypot(b.x - P.x, b.y - P.y);
       if (dp < 3.5) sfx("impact", 1 - dp / 4);

@@ -161,13 +161,14 @@ function coverBetween(ax, ay, bx, by, h) {
     const t = i / n,
       x = ax + (bx - ax) * t,
       y = ay + (by - ay) * t;
-    for (const p of PROPS) if (p.h > h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
+    for (const p of PROPS) if (!p.gone && p.h > h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
   }
   return false;
 }
+// the prop at a point in the air, if any (null if none)
 function propHit(x, y, z) {
-  for (const p of PROPS) if (z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
-  return false;
+  for (const p of PROPS) if (!p.gone && z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return p;
+  return null;
 }
 // gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour. A silenced sneak
 // shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head drops it; a heavy's plates
@@ -199,7 +200,8 @@ function shotReact(e) {
   heardThing(e.x, e.y, 5, e);
 }
 // hurt a guard (a strike): flinch, knockback, stagger; down at zero
-function hurtFoe(e, dmg, dx, dy, kb, stag) {
+// how: what did it ("strike", or "blast" for a blast that doesn't give you away)
+function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   if (e.dead) return;
   e.hp -= dmg;
   e.flash = 0.1;
@@ -209,8 +211,8 @@ function hurtFoe(e, dmg, dx, dy, kb, stag) {
   e.kvx = dx * kb;
   e.kvy = dy * kb;
   e.stag = Math.max(e.stag || 0, stag);
-  emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how: "strike" });
-  goHostile();
+  emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how });
+  if (how !== "blast") goHostile();
   P.hm = 0.18;
   P.hmh = false;
   P.hmk = false;
@@ -490,11 +492,11 @@ function shootWalk() {
   fireKick();
   // a scatter gun fires several pellets in a wider cone, each doing its share of the damage
   const n = Math.round(stat("pellets", 1));
-  for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0);
+  for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0, n);
   ejectCasing();
 }
 // one round (or pellet) from the crosshair, spread by your aim plus any extra cone
-function shootRound(cone) {
+function shootRound(cone, n = 1) {
   const sp = P.sp + cone,
     ca = P.a + seekBend() + (Math.random() - 0.5) * 2 * sp,
     rv = (Math.random() - 0.5) * 2 * sp,
@@ -521,6 +523,8 @@ function shootRound(cone) {
   emit("shot", { x: P.x, y: P.y, quiet: !!S.supp, hit: h.kind, who, ax: CX, ay: CY, bx: ix, by: iy });
   if (h.kind === "npc") shotHitPerson(who, iz, dx, dy, sneakNpc);
   else if (h.kind === "enemy") shotHitGuard(who, ix, iy, iz, dx, dy);
+  else if (h.kind === "prop" && hitProp(who, ix, iy, iz, dx, dy, (SHOT.body * stat("damage", 1)) / n, "you"))
+    shotHitSurface(ix, iy, iz, dx, dy, true);
   else if (!(h.kind === "ceil" && shootLamp(ix, iy))) shotHitSurface(ix, iy, iz, dx, dy);
 }
 // recoil, as stats a gun sets (15a WKICK): up (view climb per shot, in pitch units), ramp (how much more each shot in a
@@ -575,11 +579,13 @@ function traceShot(dx, dy, rv) {
   };
   for (const e of ENEMIES) if (!e.dead) body("enemy", e, e.crouch);
   for (const p of PEOPLE) if (!p.dead && !p.enemy) body("npc", p, p.act === "cower" || p.act === "eat");
-  for (let t = 0.2; t < h.t; t += 0.03)
-    if (propHit(CX + dx * t, CY + dy * t, zAt(t))) {
-      [h.kind, h.who, h.t] = ["prop", null, t];
+  for (let t = 0.2; t < h.t; t += 0.03) {
+    const pr = propHit(CX + dx * t, CY + dy * t, zAt(t));
+    if (pr) {
+      [h.kind, h.who, h.t] = ["prop", pr, t];
       break;
     }
+  }
   return h;
 }
 // a round into one of the market's people: the same as a guard (headshots, the sneak multiplier on someone going
@@ -648,9 +654,9 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   heardThing(e.x, e.y, 1.6); // a body hitting the deck: only those right there hear it
 }
 // a round into a wall, the floor, the ceiling or a prop: sparks, a hole, maybe a ricochet
-function shotHitSurface(ix, iy, iz, dx, dy) {
+function shotHitSurface(ix, iy, iz, dx, dy, broke) {
   burst(ix - dx * 0.02, iy - dy * 0.02, iz, 6, [12, 4, 13]);
-  DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
+  if (!broke) DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
   if (DECALS.length > 60) DECALS.shift();
   if (Math.random() < 0.4) sfx("ric", 0.6);
   if (S.supp) heardThing(ix, iy, 2.2); // a silenced round still clinks where it lands
@@ -878,7 +884,8 @@ function drawBodies() {
   VMARK = true;
   MB[0] = MB[1] = 1e9;
   MB[2] = MB[3] = -1;
-  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
+  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa, p.armed > 0 && Math.sin(TIME * 40) > 0.3);
+  drawDebris(); // pieces of broken props (13p)
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
   const lock = gripArm(); // your arm round the neck of someone you're holding (13l)
