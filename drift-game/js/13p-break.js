@@ -95,6 +95,7 @@ const PILLAR = {
   heard: 16,
   burn: 9,
   res: 24,
+  bits: 56, // the most pieces it breaks into: enough that none is big enough to look like the pillar still standing
 };
 let PILLARS = []; // this room's pillars: { x, y (cell), hp, armed, by, burn }
 // pieces: how many at most lie about the room, and how many chips a hit throws off
@@ -510,7 +511,7 @@ function pillarBlast(q) {
       CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
       burst(l.x, l.y, 0.95, 10, [12, 4, 13]);
     }
-  shatter(ghost, x, y, 0.6, 0, 0, by, 24, 1.3, 800);
+  shatter(ghost, x, y, 0.6, 0, 0, by, PILLAR.bits, 1.3, 300);
   blastProps(x, y, PILLAR.r2, PILLAR.props, by, PILLAR.r1);
   heardThing(x, y, PILLAR.heard, by && by !== "you" ? by : null);
   emit("blast", { x, y, r: PILLAR.r2, by });
