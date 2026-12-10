@@ -183,16 +183,19 @@ function prop(X, Y, Z, fn) {
 // a character is a 24 x 22 x 54 voxel grid (x across, y front-to-back with the face toward y=21, z up), sculpted from
 // rounded parts (ellipsoids and tapered capsules) and posed by its joints
 // a person's voxel grid. The body is designed on a 24 x 22 x 54 plan and drawn PS times finer, the head at one
-// voxel per plan voxel, so a person stands about seven and a half heads tall (real proportions) with a detailed face
-const PS = 1.35,
-  PSX = 1.12, // narrower across and front to back than up: a slim, real build
-  PSY = 1.15,
+// voxel per plan voxel, so a person stands about seven heads tall (real proportions) with a detailed face
+const PS = 1.27,
+  PSX = 1.19, // a little narrower across and front to back than up: a solid, compact build
+  PSY = 1.21,
   VX = 34,
   VY = 30,
   VZ = 69,
   VS = 0.8 / VZ,
   PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
   PCY = 15;
+// how high a standing person's neck (where the head starts) and the top of their head are, in the world
+const NECK_Z = 42 * PS * VS,
+  TOP_Z = 51 * PS * VS;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
 function voxPerson(o, pose) {
   const g = new Uint8Array(VX * VY * VZ).fill(255);
@@ -443,11 +446,11 @@ function voxTorso(q) {
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
   if (o.bulk) {
     // a guard's padded fatigues: a straight, square-shouldered trunk
-    ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
+    ell(cx, cy, T(31), 4.6 * BW, 3.3, 4.6, o.suit); // waist
     ell(cx, cy + 0.2, T(37), 5.1 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
     ell(cx, cy, T(40.6), 5.9 * BW, 3.1, 2.2, o.suit); // shoulders
   } else {
-    ell(cx, cy, T(31), 3.9 * BW, 2.8, 4.6, o.suit); // waist
+    ell(cx, cy, T(31), 4.4 * BW, 3.1, 4.6, o.suit); // waist
     ell(cx, cy + 0.2, T(37.2), 4.8 * BW, 3.2 * (BW > 1 ? 1.05 : 1), 4.8, o.suit); // chest, tapering to the waist
     ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
     for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
@@ -494,8 +497,8 @@ const ARM_POSES = {
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
 };
-// arm length in person voxels: upper arm and forearm. A hanging hand reaches the middle of the thigh
-const ARM_LEN = [10, 9.4];
+// arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
+const ARM_LEN = [9.2, 8.6];
 // an arm that points where its pose says, at full length: the elbow along the upper arm's line, the hand along the
 // forearm's
 function armSwing(sh, e0, h0) {

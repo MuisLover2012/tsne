@@ -124,7 +124,7 @@ function glowLamps() {
       out.push({
         x: e.x + Math.cos(e.fa) * 0.12,
         y: e.y + Math.sin(e.fa) * 0.12,
-        z: 0.66,
+        z: NECK_Z,
         r: 1.6,
         i: 1.2,
         c: [255, 50, 40],

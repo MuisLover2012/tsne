@@ -467,7 +467,7 @@ function camCue(sc, c) {
 }
 // eye height of someone (lower when they sit or crouch)
 const headZ = s =>
-  s.z !== undefined ? s.z : 0.72 - (s.pose === "sit" || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0);
+  s.z !== undefined ? s.z : NECK_Z + 0.06 - (s.pose === "sit" || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0);
 // the camera at time t: { x, y, h, a, sl (how far it looks up or down, as a slope), zm }
 function camAt(sc, t) {
   let i = -1;
