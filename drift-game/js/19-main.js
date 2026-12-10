@@ -176,10 +176,10 @@ const MODES = {
   },
   eva: { upd: updEVA, draw: renderEVA },
 };
-// start: you, the room, the first setup
+// start: you, the training deck, its first setup
 S = newState();
 buildPlayer();
-buildRoom();
+useLevel("training");
 resetRoom(SETUP_START);
 // back from changing the picture detail: pick up where you were
 if (localStorage.getItem("drift.resume")) {

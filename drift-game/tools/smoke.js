@@ -54,6 +54,10 @@ const SHOTS = process.argv.includes("--shots");
     await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
+  check(
+    "levels are data: the deck is built from its file in content/levels",
+    await ev(() => LEVEL === LEVELS.training && MW === LEVEL.w && MAP.length === LEVEL.h && SETUPS === LEVEL.setups),
+  );
   await shot("start");
   // ---- moving ----
   const mv = await ev(() => {

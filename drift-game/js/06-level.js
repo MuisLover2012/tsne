@@ -1,0 +1,193 @@
+// ===== levels: building a place to play from its data =====
+// A level is plain data in its own file under content/levels/ (the format is in content/README.md). Each file calls
+// addLevel; useLevel picks one and builds it: the map, floor and ceiling tiles, props, lamps and lights, the guards'
+// work spots and setups, and the people. No level's details live in this file.
+const LEVELS = {};
+let LEVEL = null, // the level being played (its data, as addLevel got it)
+  SETUPS = [], // its guard setups, which the console cycles through
+  SETUP_START = 0; // the setup a new game starts on
+// a level file hands its data to the game
+function addLevel(def) {
+  LEVELS[def.id] = def;
+}
+// pick a level and build it
+function useLevel(id) {
+  LEVEL = LEVELS[id];
+  SETUPS = LEVEL.setups || [{ name: LEVEL.name, foes: [] }];
+  SETUP_START = LEVEL.setupStart || 0;
+  buildRoom();
+}
+// the guards wear pale, scuffed vacuum gear with red bands and a glowing red visor, so they read against dark decks
+const EO = { skin: 15, suit: 13, dark: 14, acc: 2, belt: 15, helmet: 13, visor: 18, gun: 1, pack: 14 },
+  EV = personSet(EO),
+  // heavies: broad, in dark plate with orange bands and an amber visor, so you can tell them apart in the dark
+  EVH = personSet({ ...EO, suit: 15, dark: 0, acc: 3, belt: 14, helmet: 14, visor: 19, pack: 15, build: 2 });
+let SETUP = 0,
+  CUR = null,
+  MW = 0, // the level's size in cells
+  MH = 0,
+  MAP = [],
+  CFL = [],
+  CCL = [],
+  DOORS = {},
+  PROPS = [];
+// a guard as it starts: unaware, on its patrol
+function mkFoe(o) {
+  return {
+    x: o.x,
+    y: o.y,
+    fa: o.fa || 0,
+    pat: o.patrol || null,
+    name: o.name || "Guard",
+    // armour: a heavy has more to get through and plates that soak 40% of every round, head or body
+    heavy: !!o.heavy,
+    hp: o.heavy ? 230 : 130, // four or five body shots for a trooper once it knows you, about eight for a heavy
+    armB: o.heavy ? 0.4 : 0,
+    armH: o.heavy ? 0.4 : 0.25, // helmets: a trooper's soaks a quarter of a headshot
+    vox: o.heavy ? EVH : EV,
+    duties: o.duties ? o.duties.map(parseDuty) : null,
+    di: 0,
+    task: null,
+    fl: 0,
+    rk: 0,
+    fdx: 0,
+    fdy: 0,
+    vx: 0,
+    vy: 0,
+    kvx: 0,
+    kvy: 0,
+    cd: 1,
+    burst: 0,
+    stag: 0,
+    ph: 0,
+    flash: 0,
+    mv: false,
+    dead: false,
+    sus: 0,
+    // the brain: home post and facing, patrol point and wait, a random phase for looking round, the state
+    fa0: o.fa || 0,
+    hx: o.x,
+    hy: o.y,
+    pi: 0,
+    pw: 1 + Math.random() * 2,
+    sd: Math.random() * 9,
+    lost: 0,
+    st: "patrol",
+  };
+}
+// build the level's map, floor and ceiling tiles, props and lamps, then bake its light
+function buildRoom() {
+  const L = LEVEL,
+    W = L.w,
+    H = L.h;
+  MW = W;
+  MH = H;
+  const map = [];
+  for (let y = 0; y < H; y++) map.push(Array(W).fill("#"));
+  for (const [x0, y0, x1, y1] of L.rects) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) map[y][x] = ".";
+  for (const [x, y] of L.pillars || []) map[y][x] = "#";
+  for (const [x, y] of L.doors || []) map[y][x] = "D";
+  const props = (L.props || []).map(([m, x, y, fa]) => ({ m, x, y, fa }));
+  seed = L.seed || 1;
+  dressWalls(map, props, W, H, L.dress || 0);
+  const fl = [],
+    cl = [];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      fl.push(FLT[0][(hsh(x, y, 60) * 4) | 0]);
+      cl.push(CEILS[(hsh(x, y, 61) * CEILS.length) | 0]);
+    }
+  const lamps = (L.lamps || []).map(l => ({ fl: 0, ...l }));
+  for (const l of lamps) cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP;
+  DLIGHTS = (L.lights || []).map(l => ({ lv: 0, ...l }));
+  for (const l of DLIGHTS) if (l.k !== "sweep") cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP;
+  MAP = map;
+  CFL = fl;
+  CCL = cl;
+  PROPS = props.filter(fitProp);
+  LAMPS = lamps;
+  DOORS = {};
+  for (const [x, y] of L.doors || []) DOORS[y * MW + x] = { x, y, open: 0 };
+  CUR = {
+    id: L.id,
+    n: L.name,
+    pools: { base: WV[L.walls || "ship"] },
+    ceil: L.ceil || 1,
+    indoor: true,
+    air: L.air,
+    fcat: new Array(W * H).fill("s"),
+    spawn: L.spawn,
+    things: L.console ? [setupConsole(L.console)] : [],
+  };
+  AMB = L.amb;
+  LGAIN = L.gain;
+  WCACHE.length = 0;
+  emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
+  bakeLight();
+  LM[0] = -9;
+  seed = 31;
+  makeDust(L.dust || 220);
+  dressLevel(CUR);
+}
+// the console that cycles the level's guard setups and puts everything back
+function setupConsole(c) {
+  return {
+    x: c.x,
+    y: c.y,
+    n: c.n,
+    a: () => "Next setup: " + SETUPS[(SETUP + 1) % SETUPS.length].name + " (resets the room)",
+    f: () => resetRoom(SETUP + 1),
+  };
+}
+// put the room back: guards of the chosen setup on their routes, you at the console with full health and ammo
+function resetRoom(k = SETUP) {
+  SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
+  if (!CUR || LAMPS.some(l => l.off)) buildRoom(); // fresh lamps
+  THROWN.length = 0;
+  resetPeople();
+  CHARGES.length = 0;
+  GROUND.on = false;
+  DLIGHTS = DLIGHTS.filter(l => l.k !== "flash");
+  RADIO.t = 26;
+  RADIO.q.length = 0;
+  for (const d of Object.values(DOORS)) d.open = 0;
+  ENEMIES = SETUPS[SETUP].foes.map(mkFoe);
+  HOSTILE = false;
+  FIGHT.t = 0;
+  BOLTS = [];
+  LOOT = [];
+  DECALS = [];
+  WPARTS = [];
+  S = newState();
+  goWalk(...CUR.spawn);
+  navReset();
+  emit("reset", {});
+  toast(SETUPS[SETUP].name + (LEVEL.console ? ". " + LEVEL.console.hint : "."), 3);
+}
+// you went down: the room resets on the same setup
+function playerDown() {
+  if (P.down > 0) return true;
+  toast("Down. The room resets.", 2);
+  P.down = 1.6;
+  P.drag = null;
+  P.vault = null;
+  setPrompt(null);
+  BOLTS = [];
+  sfx("kill", 0.7);
+  return true;
+}
+// the thing in front of you that E would use (the console)
+function levelThing() {
+  let best = null,
+    bd = 1.5;
+  for (const u of CUR.things) {
+    const dx = u.x - P.x,
+      dy = u.y - P.y,
+      d = Math.hypot(dx, dy) || 0.01;
+    if (d < bd && (dx * Math.cos(P.a) + dy * Math.sin(P.a)) / d > 0.5) {
+      bd = d;
+      best = u;
+    }
+  }
+  return best;
+}

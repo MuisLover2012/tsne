@@ -1,5 +1,5 @@
 // ===== the market's people: friendly folk with their own day, who react to you and to each other =====
-// Each person (06-room PEOPLE_DEF) loops through tasks: the vendor minds the stall, restocks and sweeps; the warden
+// Each person (the level's people, content/levels/) loops through tasks: the vendor minds the stall, restocks and sweeps; the warden
 // watches the door, walks the floor and stops to chat; the citizen buys a ration, eats on the bench, chats with the
 // warden and looks at the planters. Paired tasks wait for the other person (a sale needs the vendor at the stall).
 // They notice what you do: gunshots (a silenced one only close by), your gun pointed at them, rounds passing close,
@@ -48,8 +48,8 @@ function resetPeople() {
   if (TALK.p) endTalk();
   TALK.k = 0;
   TALK.last = null;
-  for (const d of PEOPLE_DEF) {
-    const s0 = MARKET[d.tasks[0].at];
+  for (const d of LEVEL.people || []) {
+    const s0 = LEVEL.market[d.tasks[0].at];
     PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
     PEOPLE.push({
       ...d,
@@ -163,7 +163,7 @@ function calmPerson(p, dt) {
     return;
   }
   const k = p.tasks[p.ti],
-    s = MARKET[k.at];
+    s = LEVEL.market[k.at];
   if (!steer(p, s.x, s.y, PPL.walk, dt)) {
     p.act = "walk";
     return;
@@ -223,7 +223,7 @@ function settle(p, line) {
 }
 // the hiding place furthest from you that's open
 function hideSpot(p) {
-  return MARKET.hide.slice().sort((a, b) => Math.hypot(b[0] - P.x, b[1] - P.y) - Math.hypot(a[0] - P.x, a[1] - P.y))[0];
+  return LEVEL.market.hide.slice().sort((a, b) => Math.hypot(b[0] - P.x, b[1] - P.y) - Math.hypot(a[0] - P.x, a[1] - P.y))[0];
 }
 // is your gun pointed at this person (aiming in, crosshair on them, in sight, not far)
 function watchAim(p, dt) {
