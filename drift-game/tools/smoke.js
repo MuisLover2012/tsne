@@ -497,7 +497,7 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     ENEMIES = [];
     const q = PILLARS.find(q => q.x === 24 && q.y === 21);
-    q.hp = PILLAR.hp * 0.12;
+    for (let i = 0; i < 6; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1); // a scar torn through: it jets steam
     sim(8);
     const at = d =>
       hazeAt(q.x + 0.5 + d, q.y + 0.5) +
@@ -507,7 +507,7 @@ const SHOTS = process.argv.includes("--shots");
     const near = at(1),
       wide = at(3),
       sight = hazeSight(q.x - 2.5, q.y + 0.5, q.x + 3.5, q.y + 0.5);
-    q.hp = PILLAR.hp;
+    WEAR[q.y * MW + q.x].marks.length = 0; // the leak stops
     sim(40);
     const later = at(1);
     resetRoom(0);

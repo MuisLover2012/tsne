@@ -2,7 +2,7 @@
 //   node drift-game/tools/fx.js                     your runner flying: thrust, boost, a hard turn, coasting (chase view)
 //   node drift-game/tools/fx.js --cam side          the same run from beside the ship, to see the plume's shape
 //   node drift-game/tools/fx.js --cam orbit         a camera that circles the ship as it flies
-//   node drift-game/tools/fx.js --deck              on foot: a pillar shot to pieces, steam, sparks, smoke, gunfire
+//   node drift-game/tools/fx.js --deck --seconds 16 on foot: a pillar shot until it leaks and fills the air with haze, then blows
 //   --seconds 8  --fps 30  --size 1280x720  --seed 3  --out /tmp/drift-fx  --sheet (a contact sheet, no clip)
 // Output: OUT/fx.mp4 (or fx-sheet.png), and fx-<time>.png stills every second. Needs ffmpeg.
 const { chromium } = require("playwright");
@@ -49,11 +49,24 @@ fs.mkdirSync(OUT, { recursive: true });
         ENEMIES.length = 0;
         const q = PILLARS.find(q => !solid(q.x - 1.5, q.y + 0.5) && !solid(q.x - 2.8, q.y + 0.5)) || PILLARS[0];
         Object.assign(P, { x: q.x - 2.3, y: q.y + 0.9, a: Math.atan2(-0.4, 2.8) });
-        // the run: the pillar hurt more and more (leaking, then sparking), you put rounds into it, it blows and burns
+        // the run: rounds into two spots on its face (scars that leak, then jet steam, filling the air with haze), a few
+        // shots of your own, then it blows and burns
         window.fxDeckStep = t => {
-          if (t < 6) q.hp = PILLAR.hp * (t < 2 ? 0.55 : t < 4 ? 0.3 : 0.12);
-          if ([4.2, 4.5, 4.8].some(s => Math.abs(t - s) < 0.008)) shootWalk();
-          if (Math.abs(t - 6) < 0.008) hitPillar(q.x + 0.5, q.y + 0.5, 1e4, "you");
+          // five rounds into one spot (a jet), four into another higher up
+          for (const [k, z] of [
+            [0.4, 0.5],
+            [0.8, 0.5],
+            [1.2, 0.5],
+            [1.6, 0.5],
+            [2, 0.5],
+            [2.6, 1.05],
+            [3, 1.05],
+            [3.4, 1.05],
+            [3.8, 1.05],
+          ])
+            if (Math.abs(t - k) < 0.008) hitPillar(q.x + 0.01, q.y + 0.5, SHOT.body, "you", z, 1, 0);
+          if ([5.2, 5.5, 5.8].some(s => Math.abs(t - s) < 0.008)) shootWalk();
+          if (Math.abs(t - 11) < 0.008) hitPillar(q.x + 0.5, q.y + 0.5, 1e4, "you");
           S.hp = 100;
         };
         return;
