@@ -182,10 +182,17 @@ function prop(X, Y, Z, fn) {
 // ===== voxel people =====
 // a character is a 24 x 22 x 54 voxel grid (x across, y front-to-back with the face toward y=21, z up), sculpted from
 // rounded parts (ellipsoids and tapered capsules) and posed by its joints
-const VX = 24,
-  VY = 22,
-  VZ = 54,
-  VS = 0.8 / VZ;
+// a person's voxel grid. The body is designed on a 24 x 22 x 54 plan and drawn PS times finer, the head at one
+// voxel per plan voxel, so a person stands about seven and a half heads tall (real proportions) with a detailed face
+const PS = 1.35,
+  PSX = 1.12, // narrower across and front to back than up: a slim, real build
+  PSY = 1.15,
+  VX = 34,
+  VY = 30,
+  VZ = 69,
+  VS = 0.8 / VZ,
+  PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
+  PCY = 15;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
 function voxPerson(o, pose) {
   const g = new Uint8Array(VX * VY * VZ).fill(255);
@@ -249,21 +256,36 @@ function voxPerson(o, pose) {
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
-  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, T, sk, mix, BW };
+  const body = planTools(put, ell, cap, paint),
+    base = { g, pose, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, sk, mix, BW };
+  const q = { ...base, ...body, T };
   voxLegs(q);
   voxTorso(q);
   voxArms(q);
-  voxHead(q);
+  // the head at full detail, sat on the finer body's neck (its heights count from there, in grid voxels)
+  const zc0 = Math.round(T(42) * PS),
+    hx = PCX - cx,
+    hy = PCY - cy,
+    hput = (x, y, z, c) => put(x + hx, y + hy, z, c);
+  voxHead({
+    ...base,
+    put: hput,
+    set: (x0, x1, y0, y1, z0, z1, c) => set(x0 + hx, x1 + hx, y0 + hy, y1 + hy, z0, z1, c),
+    ell: (x, y, z, rx, ry, rz, c, keep) => ell(x + hx, y + hy, z, rx, ry, rz, c, keep && ((a, b, d) => keep(a - hx, b - hy, d))),
+    cap: (a, b, r0, r1, c) => cap([a[0] + hx, a[1] + hy, a[2]], [b[0] + hx, b[1] + hy, b[2]], r0, r1, c),
+    paint: (x, z, c, d) => paint(x + hx, z, c, d),
+    T: z => zc0 + z - 42,
+  });
   if (o.plates) armourShell(q, o.plates);
-  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
+  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) body.paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
   wearAndTear(g, o);
   // portrait: front view of the head
   const pd = new Uint8Array(144).fill(255);
   for (let r = 0; r < 12; r++)
     for (let x = 0; x < 12; x++) {
-      const z = 53 - r;
+      const z = zc0 + 11 - r;
       for (let y = VY - 1; y >= 0; y--) {
-        const c = g[vi(x + 6, y, z)];
+        const c = g[vi(x + 6 + hx, y, z)];
         if (c !== 255) {
           pd[r * 12 + x] = c;
           break;
@@ -272,14 +294,52 @@ function voxPerson(o, pose) {
     }
   return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g } }); // raw: for menu renders
 }
+// drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
+// them PS times finer into the grid: the body's shapes stay smooth at the finer size
+function planTools(put, ell, cap, paint) {
+  const X = x => PCX + (x - 11.5) * PSX,
+    Y = y => PCY + (y - 11) * PSY,
+    Z = z => z * PS,
+    P = a => [X(a[0]), Y(a[1]), Z(a[2])],
+    // the grid voxels a plan voxel's span [a, a+1) covers along one axis
+    span = (f, a, b) => [Math.round(f(a)), Math.max(Math.round(f(a)), Math.round(f(b + 1)) - 1)];
+  const set = (x0, x1, y0, y1, z0, z1, c) => {
+    const [ax, bx] = span(X, x0 - 0.5, x1 - 0.5),
+      [ay, by] = span(Y, y0 - 0.5, y1 - 0.5),
+      [az, bz] = span(Z, z0, z1);
+    for (let z = az; z <= bz; z++) for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) put(x, y, z, c);
+  };
+  return {
+    set,
+    put: (x, y, z, c) => set(x, x, y, y, z, z, c),
+    ell: (x, y, z, rx, ry, rz, c, keep) =>
+      ell(
+        X(x),
+        Y(y),
+        Z(z),
+        rx * PSX,
+        ry * PSY,
+        rz * PS,
+        c,
+        keep && ((a, b, d) => keep(11.5 + (a - PCX) / PSX, 11 + (b - PCY) / PSY, d / PS)),
+      ),
+    cap: (a, b, r0, r1, c) => cap(P(a), P(b), r0 * PSX, r1 * PSX, c), // limbs as slim as the body
+    paint: (x, z, c, d = 0) => {
+      const [ax, bx] = span(X, x - 0.5, x - 0.5),
+        [az, bz] = span(Z, z, z);
+      for (let gz = az; gz <= bz; gz++) for (let gx = ax; gx <= bx; gx++) paint(gx, gz, c, d);
+    },
+  };
+}
 // armour worn over the clothes: a one-voxel shell of plate grown out over the chest, the arms and the legs
 // (plates: { chest, arms, legs } colours, any of them left out). Plates have a darker rim where they end
 function armourShell(q, plates) {
-  const { g, put, cx, T } = q,
+  const { g, T } = q,
     at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= VX || y >= VY || z >= VZ ? 255 : g[vi(x, y, z)]),
     // which plate covers a body voxel here, if any
-    part = (x, z) => {
-      const ax = Math.abs(x + 0.5 - cx);
+    part = (x, gz) => {
+      const ax = Math.abs(x + 0.5 - PCX) / PSX,
+        z = Math.floor(gz / PS); // back to the plan's heights
       if (plates.legs !== undefined && z >= T(3) && z <= T(22)) return plates.legs;
       if (plates.chest !== undefined && z >= T(29) && z <= T(40) && ax <= 5.6) return plates.chest;
       if (plates.arms !== undefined && z >= T(30) && z <= T(41) && ax > 5.6) return plates.arms;
@@ -298,14 +358,15 @@ function armourShell(q, plates) {
           [0, 0, -1],
         ]) {
           if (at(x + dx, y + dy, z + dz) === 255) continue;
-          const c = part(x + dx, z + dz);
+          const c = part(x + dx, z + dz),
+            pz = Math.floor(z / PS);
           if (c !== undefined) {
-            add.push([x, y, z, z === T(3) || z === T(22) || z === T(29) || z === T(40) || z === T(41) ? DK[1][c & 15] : c]);
+            add.push([x, y, z, pz === T(3) || pz === T(22) || pz === T(29) || pz === T(40) || pz === T(41) ? DK[1][c & 15] : c]);
             break;
           }
         }
       }
-  for (const [x, y, z, c] of add) put(x, y, z, c);
+  for (const [x, y, z, c] of add) g[vi(x, y, z)] = c;
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
@@ -380,14 +441,23 @@ function voxTorso(q) {
     }
   // torso
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
-  ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
-  ell(cx, cy + 0.2, T(37), 5.4 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
-  ell(cx, cy, T(40.6), 6.6 * BW, 3.1, 2.2, o.suit); // shoulders
+  if (o.bulk) {
+    // a guard's padded fatigues: a straight, square-shouldered trunk
+    ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
+    ell(cx, cy + 0.2, T(37), 5.1 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
+    ell(cx, cy, T(40.6), 5.9 * BW, 3.1, 2.2, o.suit); // shoulders
+  } else {
+    ell(cx, cy, T(31), 3.9 * BW, 2.8, 4.6, o.suit); // waist
+    ell(cx, cy + 0.2, T(37.2), 4.8 * BW, 3.2 * (BW > 1 ? 1.05 : 1), 4.8, o.suit); // chest, tapering to the waist
+    ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
+    for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
+  }
   ell(cx, cy, T(27.4), 4.7, 3.4, 0.9, o.belt ?? 15); // belt
   paint(11, T(27), 13);
   paint(12, T(27), 13); // buckle
   if (o.pack) {
-    ell(cx, cy - 4.4, T(35), 3.6, 1.8, 5, o.pack);
+    if (o.bulk) ell(cx, cy - 4.4, T(35), 3.6, 1.8, 5, o.pack);
+    else ell(cx, cy - 3.9, T(35), 3, 1.5, 4.4, o.pack);
     ell(cx, cy - 5.6, T(33), 2.4, 1, 2, 15);
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
@@ -419,11 +489,40 @@ const ARM_POSES = {
   grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
   // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
   // on round the front; no hand of its own. The left hand pushes the back of their head
-  choke: [[-7, 2.5, 41], [-2.5, 6, 46.5], [7.6, 4.5, 42], [6.4, 9.5, 42.6]],
+  choke: [[-8.5, 0.5, 39], [-2.5, 6, 46.5], [8.5, 0.5, 39], [6.4, 9.5, 42.6]],
   windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
 };
+// arm length in person voxels: upper arm and forearm. A hanging hand reaches the middle of the thigh
+const ARM_LEN = [10, 9.4];
+// an arm that points where its pose says, at full length: the elbow along the upper arm's line, the hand along the
+// forearm's
+function armSwing(sh, e0, h0) {
+  const u = unit3(e0.map((v, i) => v - sh[i])),
+    f = unit3(h0.map((v, i) => v - e0[i])),
+    el = sh.map((v, i) => v + u[i] * ARM_LEN[0]);
+  return [el, el.map((v, i) => v + f[i] * ARM_LEN[1])];
+}
+// an arm whose hand must be at h0 (as far as it reaches): the elbow bends out toward the pose's elbow e0
+function armReach(sh, e0, h0) {
+  const [A, B] = ARM_LEN,
+    v = h0.map((x, i) => x - sh[i]),
+    d = Math.min(Math.hypot(...v), A + B - 0.01),
+    n = unit3(v),
+    ha = sh.map((x, i) => x + n[i] * d),
+    w = e0.map((x, i) => x - sh[i]),
+    k = w[0] * n[0] + w[1] * n[1] + w[2] * n[2],
+    bend = unit3(w.map((x, i) => x - n[i] * k)), // the elbow's side, square to the shoulder-hand line
+    a = (A * A - B * B + d * d) / (2 * d),
+    h = Math.sqrt(Math.max(0, A * A - a * a));
+  return [sh.map((x, i) => x + n[i] * a + bend[i] * h), ha];
+}
+// a 3D vector scaled to length 1 (zero stays zero)
+function unit3(v) {
+  const l = Math.hypot(...v) || 1;
+  return v.map(x => x / l);
+}
 // a held pose by name; "a~b~0.5" is halfway from pose a to pose b (for smooth changes between poses)
 function armPose(pose) {
   if (ARM_POSES[pose]) return ARM_POSES[pose];
@@ -436,11 +535,14 @@ function armPose(pose) {
 function voxArms(q) {
   const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
   // arms: shoulder, elbow, hand
-  const sL = [cx - 6.1 * BW, cy, T(40)],
-    sR = [cx + 6.1 * BW, cy, T(40)];
+  const sL = [cx - 5.5 * BW, cy, T(40)],
+    sR = [cx + 5.5 * BW, cy, T(40)];
   const CYB = o.cy || {},
     chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
-  const arm = (sh, el, ha, bare) => {
+  // every arm is ARM_LEN long whatever its pose: a pose's elbow and hand say which way each part points, or, when
+  // the hand holds something (a gun, a parcel, a neck), where the hand must be, and the elbow bends to fit
+  const arm = (sh, e0, h0, bare, hold) => {
+    const [el, ha] = hold ? armReach(sh, e0, h0) : armSwing(sh, e0, h0);
     cap(sh, el, 2, 1.7, o.suit);
     cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
     if (bare) return; // the arm carries on in another model (the choke, 13l)
@@ -457,21 +559,23 @@ function voxArms(q) {
       put(Math.round(el[0]), Math.round(el[1] + 1.6), Math.round(el[2]), 20);
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
+    return ha;
   };
   const ap = armPose(pose);
   if (ap) {
     // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
     // people hold their arms wider and further out, so the arms clear the chest
-    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])];
-    arm(sL, at(ap[0]), at(ap[1]));
-    arm(sR, at(ap[2]), at(ap[3]), pose === "choke");
+    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])],
+      hangs = (e, h) => e[2] - h[2] > 5 && Math.hypot(e[0] - h[0], e[1] - h[1]) < 1.5; // a loose arm: it just gets longer
+    arm(sL, at(ap[0]), at(ap[1]), false, !hangs(ap[0], ap[1]));
+    arm(sR, at(ap[2]), at(ap[3]), pose === "choke", !hangs(ap[2], ap[3]));
     if (pose === "parcel") {
       set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
       set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
     }
   } else if (aim) {
-    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)]);
-    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)]);
+    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)], false, true);
+    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)], false, true);
     set(11, 12, 19, 21, T(38), T(39), 14);
     set(11, 12, 21, 21, T(39), T(39), 0);
     set(11, 12, 19, 19, T(36), T(37), 15);
@@ -481,18 +585,18 @@ function voxArms(q) {
     let hR;
     if (jump) {
       arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
-      arm(sR, [cx + 7.4, cy + 1, T(36)], (hR = [cx + 7.8, cy + 2.5, T(31.5)]));
+      hR = arm(sR, [cx + 7.4, cy + 1, T(36)], [cx + 7.8, cy + 2.5, T(31.5)]);
     } else if (slide) {
       arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
-      arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], (hR = [cx + 7, cy + 3.5, T(28)]));
+      hR = arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], [cx + 7, cy + 3.5, T(28)]);
     } else if (run) {
       const a = stride * 1.3;
       arm(sL, [cx - 6.8, cy - a - 0.5, T(34)], [cx - 6.3, cy - a + 3, T(31 + Math.max(0, a))]);
-      arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], (hR = [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]));
+      hR = arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]);
     } else {
       const a = stride * 1.6;
       arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
-      arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
+      hR = arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
     }
     if (o.gun) {
       const hx = Math.round(hR[0]),
@@ -851,7 +955,7 @@ const personSet = o => ({
   halfAim: voxPerson(o, "halfAim"),
   ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])].map(n => [n, voxPerson(o, n)])),
 });
-const LN2 = 450000,
+const LN2 = 600000, // lattice points of the finest person model: (2 VX + 1)(2 VY + 1)(2 VZ + 1)
   LSX = new Float32Array(LN2),
   LSY = new Float32Array(LN2),
   LIZ = new Float32Array(LN2),

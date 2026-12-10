@@ -33,7 +33,12 @@ let LOOK = {
   TPV = false;
 // how you look: the base LOOK with what you wear on top (outfit, head, arms, legs, space suit: 18a-gear, which loads
 // later: the gun is put in your hands once before it has)
-const myLook = () => ({ ...LOOK, ...(typeof gearLook === "function" ? gearLook() : {}) });
+// (and a guard's uniform over it all while you wear one as a disguise, 13m)
+const myLook = () => ({
+  ...LOOK,
+  ...(typeof gearLook === "function" ? gearLook() : {}),
+  ...(typeof P !== "undefined" && P && P.disguise ? P.disguise.look : {}),
+});
 // build your voxel body (plain and armed) and the gun in your hands
 function buildPlayer() {
   const o = { ...myLook(), belt: 15, cy: {} };

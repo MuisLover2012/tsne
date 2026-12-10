@@ -883,8 +883,8 @@ function drawBodies() {
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
   const lock = gripArm(); // your arm round the neck of someone you're holding (13l)
   if (lock) drawVox(lock.m, lock.x, lock.y, lock.fa, false, lock.oz, lock.lean);
-  for (const e of ENEMIES) e.rect = hg ? null : drawEnemy(e);
-  for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) ? null : drawPerson(p);
+  for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
+  for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
   if (CUT.on) drawCast();
   VMARK = false;
 }

@@ -29,6 +29,9 @@ Each layer only uses the ones below it.
 - [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
   built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
   crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
+- [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
+  (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
+  (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
