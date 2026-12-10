@@ -111,7 +111,7 @@ function gripFit(mine, theirs) {
   if (fits.has(theirs)) return fits.get(theirs);
   const a = mine.raw,
     b = theirs.raw,
-    key = (x, y, z) => (z * 64 + y) * 64 + x,
+    key = (x, y, z) => (z * 128 + y) * 64 + x,
     A = new Set();
   for (let z = 0; z < a.Z; z++)
     for (let y = 0; y < a.Y; y++) for (let x = 0; x < a.X; x++) if (a.g[vi(x, y, z)] !== 255) A.add(key(x, y + 20, z));

@@ -2459,6 +2459,18 @@ const SHOTS = process.argv.includes("--shots");
     return { tall: +((top + 1) * VS).toFixed(3), shoulders: +((2 * wide) / (top + 1)).toFixed(2), neck: +NECK_Z.toFixed(3) };
   });
   check("people are sturdy and a touch short", build.tall < 0.8 && build.shoulders > 0.27 && build.neck < 0.64, build);
+  // guards aim a shouldered rifle: its barrel reaches out to RIFLE_MUZZLE, where their shots start
+  const rifle = await ev(() => {
+    const g = EV.aim.raw.g,
+      [a, b, h] = RIFLE_MUZZLE,
+      x = Math.floor(PCX + a * PSX),
+      y = Math.floor(PCY + b * PSY) - 1,
+      z = Math.floor(h * PS);
+    let tip = 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (g[vi(x + dx, y, z + dz)] !== 255) tip++;
+    return { tip, out: +(b * VS * PSY).toFixed(3) };
+  });
+  check("guards aim a shouldered rifle that reaches out to its muzzle", rifle.tip > 0 && rifle.out > 0.2, rifle);
   // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
   const gs = await ev(() => {
     resetRoom(0);
