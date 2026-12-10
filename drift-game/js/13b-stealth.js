@@ -34,7 +34,7 @@ function spotted(e) {
   e.lost = 0;
   e.path = null;
   e.tx = null;
-  bark(e, (P.disguise && disguiseBlown(e)) || SPOT_BARKS[(Math.random() * SPOT_BARKS.length) | 0], 1);
+  bark(e, (P.disguise && disguiseBlown(e)) || "Contact! Calling it in!", 1);
   toast("Spotted! Drop him before he calls it in.", 2);
   shout(e);
 }
@@ -425,8 +425,67 @@ function finishIcons() {
 }
 // a guard says what it's doing, in a line over its head: so you can read the AI as you play. Important lines (p) cut in;
 // others wait until the last one has had its time
+// what guards shout, in many words: a line used in the code is swapped for one of its variants at random (never the
+// one said last), so a fight doesn't sound like a loop
+const CALLOUTS = {
+  "Contact! Calling it in!": SPOT_BARKS,
+  "There! Got eyes on them!": [
+    "There! Got eyes on them!",
+    "Spotted! Over here!",
+    "Found you.",
+    "There you are!",
+    "Got a visual!",
+    "Contact, front!",
+  ],
+  "Copy. Moving in!": ["Copy. Moving in!", "On my way!", "Copy that.", "Coming to you!", "Heard. Converging."],
+  "On you! Moving up!": ["On you! Moving up!", "Right behind you!", "Coming, hold on!", "Where? I'm coming!"],
+  "Hm? Who's there?": ["Hm? Who's there?", "Someone there?", "...Hello?", "I saw something.", "Show yourself."],
+  "What was that?": ["What was that?", "You hear that?", "...Huh?", "Something moved.", "That wasn't nothing."],
+  "Must be the vents.": [
+    "Must be the vents.",
+    "Nothing. Jumpy tonight.",
+    "Just the deck settling.",
+    "Rats in the ducts again.",
+    "Hm. Imagining things.",
+  ],
+  "Nothing... stay sharp.": [
+    "Nothing... stay sharp.",
+    "Gone. Keep your eyes open.",
+    "Nobody. Still don't like it.",
+    "Clear. For now.",
+  ],
+  "Not here. Spread out!": ["Not here. Spread out!", "They moved. Fan out!", "Lost them! Check the corners!", "Gone! Split up!"],
+  "Gone... keep looking.": ["Gone... keep looking.", "Where did they go...", "Can't have gone far."],
+  "Lost them. Searching.": ["Lost them. Searching.", "Lost contact. Looking.", "They slipped me. Searching."],
+  "Where'd they go?": ["Where'd they go?", "Lost sight!", "They ducked out!", "Can't see them!"],
+  "Pushing in!": ["Pushing in!", "Going forward!", "Closing in!", "I'm going in!"],
+  "Covering fire!": ["Covering fire!", "Suppressing!", "Keeping them down!", "I've got you covered!"],
+  "Hanging back, covering!": ["Hanging back, covering!", "Holding back here!", "I'll stay back!"],
+  "Taking fire!": ["Taking fire!", "I'm under fire!", "Shots on me!", "Whoa, incoming!"],
+  "Reloading!": ["Reloading!", "Changing cells!", "Dry! Reloading!", "Cover me, reloading!"],
+  "Covering!": ["Covering!", "Got you!", "Go, go!"],
+  "Moving round!": ["Moving round!", "Flanking!", "Going wide!", "Working round the side!"],
+  "In position!": ["In position!", "Set!", "I'm on their side!"],
+};
+// shouting rules: nobody repeats a call (or one of its variants) someone just made, a guard waits a moment between
+// its own lines, and only one guard starts talking at a time, so a squad calls out without echoing itself
+const CHATTER = { same: 6, own: 3.5, gap: 0.9, t: 0, said: {}, last: {} };
+on("reset", () => ((CHATTER.said = {}), (CHATTER.t = 0)));
 function bark(e, t, p) {
-  if (e.dead || (!p && TIME < (e.barkT || 0))) return;
+  if (e.dead) return;
+  const guard = ENEMIES.includes(e) && !e.deck;
+  if (guard) {
+    if (TIME < (CHATTER.said[t] || 0)) return; // someone just said it
+    if (!p && (TIME < (e.quietT || 0) || TIME < CHATTER.t)) return;
+    CHATTER.said[t] = TIME + CHATTER.same;
+    CHATTER.t = TIME + CHATTER.gap;
+    e.quietT = TIME + CHATTER.own;
+    const pool = CALLOUTS[t];
+    if (pool) {
+      const fresh = pool.filter(l => l !== CHATTER.last[t]);
+      CHATTER.last[t] = t = fresh[(Math.random() * fresh.length) | 0];
+    }
+  } else if (!p && TIME < (e.barkT || 0)) return;
   e.bark = t;
   e.barkT = TIME + 2.4;
 }

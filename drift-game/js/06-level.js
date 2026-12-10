@@ -159,7 +159,7 @@ function resetRoom(k = SETUP) {
   CHARGES.length = 0;
   GROUND.on = false;
   DLIGHTS = DLIGHTS.filter(l => l.k !== "flash");
-  RADIO.t = 26;
+  RADIO.t = RADIO.first;
   RADIO.q.length = 0;
   for (const d of Object.values(DOORS)) d.open = 0;
   ENEMIES = SETUPS[SETUP].foes.map(mkFoe);

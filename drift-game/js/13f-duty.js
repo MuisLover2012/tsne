@@ -118,7 +118,20 @@ function bodyFound(e, body) {
   }
 }
 // the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
-const RADIO = { t: 26, q: [] };
+// (every: seconds between roll calls; first: seconds to the first one after a reset. Rare, so it reads as routine)
+const RADIO = { t: 60, q: [], every: [100, 160], first: 60 };
+// what the lead asks and how each answers, a different line each time
+const ROLL_ASK = ["Roll call. Sound off.", "Radio check. Everyone.", "Check in, people.", "Status. Go."];
+const ROLL_ANSWER = [
+  ". Clear.",
+  " here. Quiet.",
+  ". Nothing to report.",
+  ". All quiet.",
+  ", still here.",
+  ". Bored stiff, otherwise fine.",
+  ". Nothing moving.",
+];
+const pickLine = a => a[(Math.random() * a.length) | 0];
 function radioTick(dt) {
   if (HOSTILE) return (RADIO.q.length = 0);
   for (let i = RADIO.q.length - 1; i >= 0; i--)
@@ -127,16 +140,16 @@ function radioTick(dt) {
       RADIO.q.splice(i, 1);
     }
   if ((RADIO.t -= dt) > 0) return;
-  RADIO.t = 26 + Math.random() * 8;
+  RADIO.t = RADIO.every[0] + Math.random() * (RADIO.every[1] - RADIO.every[0]);
   const live = ENEMIES.filter(o => !o.dead && !o.aggro),
     lead = live[0];
   if (!lead || ENEMIES.length < 2) return;
-  bark(lead, "Roll call. Sound off.", 1);
+  bark(lead, pickLine(ROLL_ASK), 1);
   let t = 1.4;
   for (const o of ENEMIES) {
     if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
     const at = t;
-    if (!o.dead) RADIO.q.push({ t: at, f: () => !o.dead && bark(o, o.name + ". Clear.", 1) });
+    if (!o.dead) RADIO.q.push({ t: at, f: () => !o.dead && bark(o, o.name + pickLine(ROLL_ANSWER), 1) });
     else {
       RADIO.q.push({ t: at, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
       RADIO.q.push({

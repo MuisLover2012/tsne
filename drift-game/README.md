@@ -446,7 +446,9 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   Guards who hear it come to where it landed (not to you), so you can lure them away. Three per reset.
 - **Bodies:** a guard who sees a body is alarmed. E by a downed guard drags it behind you (slowly, gun lowered);
   E again lets go.
-- **Callouts:** guards say what they're doing over their heads ("What was that?", "Contact! Calling it in!",
+- **Callouts:** guards say what they're doing over their heads, each call picked from a few ways of saying it (`CALLOUTS`
+  in 13b). Nobody repeats a call someone just made, a guard waits a few seconds between its own lines, and only one
+  starts talking at a time (`CHATTER`), so a squad doesn't echo itself; ("What was that?", "Contact! Calling it in!",
   "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
 - **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
 
@@ -457,8 +459,8 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
 - **Busy guards notice less** (`FOCUS`): at a console (head down, narrow view) or resting, a guard sees about half as
   far and its meter fills about half as fast; on watch it sweeps wide and sees 15% further. After a body is found
   everyone left is wary (20% further, wider view).
-- **They keep track of each other:** every 26–34 s the first guard calls a roll call and each answers ("Rook.
-  Clear."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
+- **They keep track of each other:** a minute in, then every 100–160 s, the first guard calls a roll call over the
+  radio and each answers in its own words ("Rook here. Quiet."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
   searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
   calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
 - **Sneak shots:** a round into a guard who hasn't spotted you does double damage (`SHOT` in `13-walk.js`). Silenced:
