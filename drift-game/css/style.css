@@ -949,100 +949,166 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 /* the suit menu fills the screen, so it wears no frame of its own */
 #menu .panel.suit { background: none; border: 0; backdrop-filter: none; }
 
-/* ===== depth: black glass and white light, in 3D. Every screen sits on near-black glass that is bent or tilted toward
-   you (the HUD in the corners like a visor, the suit menu's columns, the wheel lying back like a dial), lifted off the
-   game by a soft shadow. Pictures keep their own colours. The colours are five RGB triples: --ink (type and lines),
-   --dim, --on (what you pick), --bad (danger), --bg (the glass) */
+/* ===== frosted glass in 3D. Everything on screen is a pane of frosted glass: you see a blurred, distorted shape of the
+   game through it, a bright rim along its top edge, soft round corners. The HUD stays small in the corners. The suit
+   menu is a 3D scene that turns a little toward the mouse (suitTilt sets --rx / --ry); the wheel is a dial lying back
+   with layers at different heights and glass cards standing round it. Colours are RGB triples: --ink (type and lines),
+   --dim, --on (what you pick), --bad (danger), --bg (shadow) */
 :root {
   --ink: 236 232 225;
-  --dim: 138 133 124;
+  --dim: 150 146 140;
   --on: 232 87 58;
   --hot: 255 255 255;
   --bad: 232 87 58;
-  --bg: 9 9 10;
-  --hGlow: 0 1px 2px rgb(0 0 0 / 0.8);
-  --hScan: repeating-linear-gradient(0deg, rgb(var(--ink) / 0.025) 0 1px, transparent 1px 3px);
-  --hGlass: linear-gradient(160deg, rgb(var(--ink) / 0.07), rgb(var(--bg) / 0.86) 35%, rgb(var(--bg) / 0.94));
-  --hLift: 0 18px 40px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(var(--ink) / 0.18);
-  --hCut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-  --uTick: rgb(var(--ink) / 0.85);
+  --bg: 8 8 10;
+  --hGlow: 0 1px 3px rgb(0 0 0 / 0.55);
+  --uTick: rgb(255 255 255 / 0.6);
+  --gFill: linear-gradient(140deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05) 38%, rgb(255 255 255 / 0.03) 60%, rgb(255 255 255 / 0.09));
+  --gBlur: blur(16px) saturate(1.5) brightness(0.82);
+  --gRim: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.06), inset 1px 0 0 rgb(255 255 255 / 0.08);
+  --gLift: 0 12px 32px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.2);
+  --gLine: rgb(255 255 255 / 0.16);
 }
+.ui, #menu { text-shadow: var(--hGlow); }
 #hud .bt i, #hud .bar.lo .bt i, .hBar b.hp { background: rgb(var(--bad)); }
 #hud b.lo, #ammo .lo { color: rgb(var(--bad)); }
 #hud .bar.arm .bt i { background: rgb(var(--ink)); }
-.ui, #menu { text-shadow: var(--hGlow); }
-/* black glass with a lit top edge and one cut corner */
-.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt {
-  background: var(--uFrame), var(--hScan), var(--hGlass);
-  border: 1px solid rgb(var(--ink) / 0.22);
-  box-shadow: var(--hLift);
-  backdrop-filter: blur(6px);
+/* one glass for every pane */
+.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt, #bark, #fin, #hud, #ammo, #cr, #stealth,
+.sCols > div, .eqWrap > div, .hArm {
+  background: var(--gFill);
+  -webkit-backdrop-filter: var(--gBlur);
+  backdrop-filter: var(--gBlur);
+  border: 1px solid var(--gLine);
+  border-radius: 14px;
+  box-shadow: var(--gRim), var(--gLift);
+  clip-path: none;
 }
-#prompt { border-radius: 0; clip-path: var(--hCut); }
-#toast, #dlg { clip-path: var(--hCut); }
-#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.55), rgb(var(--bg) / 0.92)); }
-/* the start card and pause menu lean back a little */
-#clickplay .panel { transform: perspective(1400px) rotateX(4deg); }
-.pbox { transform: perspective(1000px) rotateY(-10deg); }
-/* the suit menu: near black, the game only a faint shape behind it */
-#menu { background: var(--hScan), radial-gradient(ellipse at center, rgb(var(--bg) / 0.82) 30%, rgb(var(--bg) / 0.97) 100%); backdrop-filter: blur(4px) grayscale(1); }
-#menu .panel.suit { background: none; border: 0; box-shadow: none; backdrop-filter: none; clip-path: none; transform: none; }
-/* each column of a suit screen is its own sheet of glass, the two turned toward each other like an open book */
-#menu .suit { perspective: 1500px; }
-.sCols > div, .eqWrap > div {
-  background: var(--hScan), var(--hGlass);
-  border: 1px solid rgb(var(--ink) / 0.16);
-  box-shadow: var(--hLift);
-  clip-path: var(--hCut);
-  padding: 20px 22px;
-}
-.sCols > div:first-child, .eqWrap > div:first-child { transform: rotateY(9deg); transform-origin: right center; }
-.sCols > div:last-child, .eqWrap > div:last-child { transform: rotateY(-6deg); transform-origin: left center; }
-.sCols { gap: 40px; }
-/* the wheel lies back like a dial on your wrist; its outer rings turn slowly */
-.hRing { transform: translate(-50%, -50%) perspective(900px) rotateX(52deg); }
-.hRing .r1 { stroke: rgb(var(--ink) / 0.6); }
-.hRing .r2 { stroke: rgb(var(--ink) / 0.25); }
-.hRing .r3 { stroke: rgb(var(--ink) / 0.45); stroke-width: 6; stroke-dasharray: 2 7; transform-origin: 170px 170px; animation: hSpin 40s linear infinite; }
-.hRing .r4 { stroke: rgb(var(--ink) / 0.8); stroke-width: 2; stroke-dasharray: 60 40 10 40 120 200; transform-origin: 170px 170px; animation: hSpin 18s linear infinite reverse; }
-.hRing .stk.lit { stroke: rgb(var(--on)); }
-@keyframes hSpin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .hRing .r3, .hRing .r4 { animation: none; } }
-/* the HUD sits on dark glass in the corners, bent toward you like a visor */
-#hud, #ammo, #cr { padding: 12px 18px; background: var(--hScan), var(--hGlass); border: 1px solid rgb(var(--ink) / 0.18); box-shadow: var(--hLift); clip-path: var(--hCut); }
-#hud { transform: perspective(700px) rotateY(18deg); transform-origin: left center; }
-#ammo, #cr { transform: perspective(700px) rotateY(-18deg); transform-origin: right center; }
-#ammo { bottom: 64px; }
+#prompt { border-radius: 999px; }
+#prompt i { border-color: rgb(var(--ink) / 0.7); }
+#toast, #dlg { border-radius: 16px; }
+#bark { border-left: 2px solid rgb(var(--on)); }
+#fin { border-color: rgb(var(--on) / 0.7); }
+/* the start card and pause menu */
+#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.1), rgb(var(--bg) / 0.5)); }
+#clickplay .panel { border-radius: 22px; }
+.pbox { border-radius: 22px; transform: perspective(1000px) rotateY(-8deg); }
+.pbox .btn, .pbox .btn:hover { border-top-color: var(--gLine); }
+/* the HUD: small panes tucked into the corners, bent slightly toward you */
+#hud { left: 16px; bottom: 16px; padding: 6px 12px; font-size: 9px; line-height: 1.8; transform: perspective(700px) rotateY(10deg); transform-origin: left center; }
+#hud b { font-size: 14px; }
+#hud .bl { font-size: 8px; width: 46px; }
+#hud .bt { width: 104px; height: 3px; border: 0; background: rgb(255 255 255 / 0.14); border-radius: 2px; overflow: hidden; }
+#hud .bt i { border-radius: 2px; }
+#hud .stims { font-size: 8px; }
+#ammo { right: 16px; bottom: 46px; padding: 6px 14px; font-size: 30px; transform: perspective(700px) rotateY(-10deg); transform-origin: right center; }
+#ammo small { font-size: 9px; }
+#cr { right: 16px; bottom: 16px; padding: 3px 12px; font-size: 11px; transform: perspective(700px) rotateY(-10deg); transform-origin: right center; }
+#cr small { font-size: 9px; }
 #hud:empty { display: none; }
-#stealth { padding: 6px 14px; background: var(--hGlass); border-top: 1px solid rgb(var(--ink) / 0.25); border-bottom: 1px solid rgb(var(--ink) / 0.25); transform: translateX(-50%) perspective(600px) rotateX(-14deg); }
-/* the map's outline */
-#sMap { filter: none; }
-/* panels flicker on as they appear */
-@keyframes hOn { 0% { opacity: 0; } 30% { opacity: 0.8; } 40% { opacity: 0.3; } 60%, 100% { opacity: 1; } }
-#menu > *, #toast, #dlg, .pbox { animation: hOn 0.35s steps(6) both; }
-/* ===== the suit menu as a solid object: a thick black slab held in front of you, tilted in 3D and turning a little
-   toward the mouse (suitTilt sets --rx and --ry). Panels have an edge you can see (--hSlab stacks thin shadows into a
-   side face) and throw a real shadow; the tabs float above the slab, the hint line sits on its front edge */
-:root {
-  --hEdge: #232325;
-  --hSlab: 1px 1px 0 #2a2a2c, 2px 2px 0 var(--hEdge), 3px 3px 0 var(--hEdge), 4px 4px 0 #1e1e20, 5px 5px 0 #1b1b1d,
-    6px 6px 0 #18181a, 7px 7px 0 #151517, 8px 8px 0 #121214, 0 40px 60px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(var(--ink) / 0.25);
+#stealth { top: 14px; padding: 5px 14px 6px; transform: translateX(-50%); border-radius: 12px; font-size: 9px; }
+#toast { font-size: 17px; padding: 10px 20px; }
+/* the suit menu: the game stays in view behind, softly blurred; the menu is a 3D scene in front of it */
+#menu {
+  background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.12) 30%, rgb(var(--bg) / 0.55) 100%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  perspective: 1300px;
+  perspective-origin: 50% 40%;
 }
-#menu { perspective: 1300px; perspective-origin: 50% 40%; }
 #menu .panel.suit {
-  transform: rotateX(var(--rx, 4deg)) rotateY(var(--ry, -6deg));
-  transition: transform 0.25s ease-out;
+  background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  transform: rotateX(var(--rx, 3deg)) rotateY(var(--ry, -4deg));
+  transition: transform 0.3s ease-out;
   perspective: 1100px;
   padding: 18px 26px 0;
 }
-#menu .suit > .sHint { position: sticky; bottom: 0; }
-.sTabs { transform: translateZ(36px); }
-.sCols > div, .eqWrap > div, #hud, #ammo, #cr, .pbox, #clickplay .panel { clip-path: none; box-shadow: var(--hSlab); }
-.sCols > div, .eqWrap > div { background: var(--uFrame), var(--hScan), linear-gradient(170deg, #1a1a1c, #0c0c0d 45%, #09090a); border: 1px solid rgb(var(--ink) / 0.14); }
-.sCols > div:first-child, .eqWrap > div:first-child { transform: translateZ(18px) rotateY(10deg); }
-.sCols > div:last-child, .eqWrap > div:last-child { transform: translateZ(0) rotateY(-5deg); }
-/* the wheel's screens sit on small slabs around the dial */
-.hArm { background: linear-gradient(170deg, #1a1a1c, #0c0c0d); border: 1px solid rgb(var(--ink) / 0.14); box-shadow: var(--hSlab); padding: 12px 22px; }
-.hArm:hover, .hArm.padfocus { border-color: rgb(var(--ink) / 0.5); }
-.sHub { transform-style: preserve-3d; }
-@media (prefers-reduced-motion: reduce) { #menu .panel.suit { transition: none; } }
+#menu .suit > .sHint { position: sticky; bottom: 0; background: none; text-shadow: 0 1px 4px #000; }
+.sTabs { transform: translateZ(30px); border-bottom-color: var(--gLine); }
+.sCols { gap: 36px; }
+.sCols > div, .eqWrap > div { padding: 20px 22px; border-radius: 18px; }
+.sCols > div:first-child, .eqWrap > div:first-child { transform: translateZ(16px) rotateY(8deg); transform-origin: right center; }
+.sCols > div:last-child, .eqWrap > div:last-child { transform: rotateY(-4deg); transform-origin: left center; }
+.suit .sItem, .sTable td, .eqStats td, .sTable tr.sGroup th { border-color: var(--gLine) !important; }
+#menu { --sLine: rgb(255 255 255 / 0.13); --sDim: rgb(var(--dim)); }
+
+/* ---- the wheel as a 3D scene ----
+   The dial lies back (rotateX) and is built from layers at different heights, so it has real depth as it turns with
+   the mouse. Four glass cards stand round it in a curve: the far one (Skills) small and high, the near one (Map)
+   large and low, the side ones turned in toward you. The card you point at slides forward with a little overshoot and
+   the light wedge on the dial swings to it. On opening the rings unfold one after another and the cards fly in. */
+.sHub { transform-style: preserve-3d; gap: 30px; }
+.hWheel { height: 500px; margin-bottom: 40px; transform-style: preserve-3d; perspective: 1000px; perspective-origin: 50% 30%; }
+.hRing {
+  position: absolute; left: 50%; top: 54%; width: 340px; height: 340px; margin: -170px 0 0 -170px; overflow: visible;
+  transform: rotateX(62deg); transform-style: preserve-3d; filter: none;
+}
+.hRing > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; animation: hUnfold 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.hBase {
+  background: radial-gradient(circle, rgb(255 255 255 / 0.1) 0 30%, rgb(255 255 255 / 0.04) 55%, transparent 70%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 80px rgb(0 0 0 / 0.5);
+  transform: translateZ(0);
+}
+.hWedge {
+  background: conic-gradient(from -30deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0) 60deg, transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 31%, #000 70%, transparent 71%);
+  mask: radial-gradient(circle, transparent 30%, #000 31%, #000 70%, transparent 71%);
+  transform: translateZ(4px) rotate(var(--aim, 0deg));
+  transition: transform 0.55s cubic-bezier(0.25, 1.4, 0.4, 1), opacity 0.3s;
+  opacity: 0;
+}
+.hRing.aimed .hWedge,
+.hWheel:has(.hArm:not(.mid):hover) .hWedge { opacity: 1; }
+.hWheel:has(.hArm.up:hover) .hRing { --aim: 0deg; }
+.hWheel:has(.hArm.right:hover) .hRing { --aim: 90deg; }
+.hWheel:has(.hArm.down:hover) .hRing { --aim: 180deg; }
+.hWheel:has(.hArm.left:hover) .hRing { --aim: 270deg; }
+.hL1 { transform: translateZ(12px); animation-delay: 0.05s !important; }
+.hL2 { transform: translateZ(26px); animation-delay: 0.12s !important; }
+.hL3 { transform: translateZ(40px); animation-delay: 0.19s !important; }
+.hRing .r1 { stroke: rgb(255 255 255 / 0.55); stroke-width: 1; }
+.hRing .r2 { stroke: rgb(255 255 255 / 0.3); stroke-width: 1; }
+.hRing .r3 { stroke: rgb(255 255 255 / 0.4); stroke-width: 6; stroke-dasharray: 2 7; transform-origin: 170px 170px; animation: hSpin 40s linear infinite; }
+.hRing .r4 { stroke: rgb(255 255 255 / 0.85); stroke-width: 2; stroke-dasharray: 60 40 10 40 120 200; transform-origin: 170px 170px; animation: hSpin 16s linear infinite reverse; }
+.hRing .stk { fill: rgb(255 255 255 / 0.06); stroke: rgb(255 255 255 / 0.4); }
+.hRing .stk.lit { stroke: rgb(var(--on)); fill: rgb(var(--on) / 0.12); }
+@keyframes hSpin { to { transform: rotate(360deg); } }
+@keyframes hUnfold { from { opacity: 0; scale: 0.6; } }
+/* the cards: each one's place in 3D is --pos; --lift brings it forward when picked */
+.hArm {
+  --lift: 0px;
+  padding: 12px 22px 14px; border-radius: 16px; min-width: 150px;
+  transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.35, 1), border-color 0.25s, box-shadow 0.25s, background 0.25s;
+  animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) both;
+}
+.hArm span { font-size: 30px; color: rgb(var(--ink) / 0.85); }
+.hArm.up { left: 50%; top: 0; --pos: translateX(-50%) translateZ(-160px); animation-delay: 0.18s; }
+.hArm.left { left: 6%; top: 44%; --pos: translateY(-50%) translateZ(-30px) rotateY(-24deg); animation-delay: 0.26s; }
+.hArm.right { right: 6%; top: 44%; --pos: translateY(-50%) translateZ(-30px) rotateY(24deg); animation-delay: 0.3s; }
+.hArm.down { left: 50%; bottom: 0; --pos: translateX(-50%) translateZ(60px) rotateX(16deg); animation-delay: 0.36s; }
+/* the log floats over the dial's centre as a round glass puck, bobbing gently */
+.hArm.mid {
+  left: 50%; top: 54%; min-width: 0; width: 118px; height: 118px; padding: 0; border-radius: 50%; align-content: center;
+  --pos: translate(-50%, -50%) translateZ(70px);
+  animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) 0.1s both, hBob 4s ease-in-out 1s infinite alternate;
+}
+.hArm.mid span { font-size: 24px; }
+.hArm.up, .hArm.left, .hArm.right, .hArm.down, .hArm.mid { transform: var(--pos) translateZ(var(--lift)); }
+.hArm:hover, .hArm.padfocus {
+  --lift: 46px;
+  border-color: rgb(255 255 255 / 0.45);
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08) 45%, rgb(255 255 255 / 0.14));
+  box-shadow: var(--gRim), 0 24px 50px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.hArm.mid:hover, .hArm.mid.padfocus { --lift: 24px; }
+.hArm:hover span, .hArm.padfocus span { color: rgb(var(--hot)); }
+@keyframes hFly { from { opacity: 0; translate: 0 40px -320px; } }
+@keyframes hBob { to { translate: 0 -6px 0; } }
+.hBars { border-top-color: var(--gLine); }
+@media (prefers-reduced-motion: reduce) {
+  #menu .panel.suit, .hArm, .hWedge { transition: none; }
+  .hRing > *, .hRing .r3, .hRing .r4, .hArm, .hArm.mid { animation: none; }
+}
+/* panels flicker on as they appear */
+@keyframes hOn { 0% { opacity: 0; } 30% { opacity: 0.8; } 40% { opacity: 0.3; } 60%, 100% { opacity: 1; } }
+#toast, #dlg, .pbox { animation: hOn 0.35s steps(6) both; }

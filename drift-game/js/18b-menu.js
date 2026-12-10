@@ -22,18 +22,22 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
-// the ring in the middle of the wheel (SVG): two turning rings of ticks and dashes, two fine circles, a mark at each point, and the dark disc in the centre
-// that the stick moves (hubAim)
+// the dial under the wheel: a 3D device lying back, built from stacked layers at different heights (a glass base, a
+// ring of ticks, a turning dashed ring, the inner ring with the disc the stick moves (hubAim)), and a light wedge
+// that swings to the screen you point at (--aim)
 function hubRing() {
   const c = 170,
-    m = (x, y) => `M${c + x} ${c + y}`;
+    m = (x, y) => `M${c + x} ${c + y}`,
+    ring = (cls, inner) => `<svg class="hL ${cls}" viewBox="0 0 340 340" fill="none">${inner}</svg>`;
   return (
-    `<svg class="hRing" viewBox="0 0 340 340" fill="none">` +
-    `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="126" class="r4"/>` +
-    `<circle cx="${c}" cy="${c}" r="150" class="r1"/><circle cx="${c}" cy="${c}" r="104" class="r2"/>` +
-    `<path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>` +
-    `<circle cx="${c}" cy="${c}" r="44" class="stk"/>` +
-    `</svg>`
+    `<div class="hRing"><i class="hBase"></i><i class="hWedge"></i>` +
+    ring("hL1", `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="150" class="r1"/>`) +
+    ring(
+      "hL2",
+      `<circle cx="${c}" cy="${c}" r="126" class="r4"/><path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>`,
+    ) +
+    ring("hL3", `<circle cx="${c}" cy="${c}" r="104" class="r2"/><circle cx="${c}" cy="${c}" r="44" class="stk"/>`) +
+    `</div>`
   );
 }
 // the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
@@ -515,6 +519,9 @@ function hubAim(at, x, y) {
     disc.setAttribute("cy", (170 + (y / (r || 1)) * k).toFixed(1));
     disc.classList.toggle("lit", at !== "mid");
   }
+  const ring = el.querySelector(".hRing");
+  if (ring && at !== "mid") ring.style.setProperty("--aim", { up: 0, right: 90, down: 180, left: 270 }[at] + "deg");
+  ring && ring.classList.toggle("aimed", at !== "mid");
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
     arm.classList.add("padfocus");

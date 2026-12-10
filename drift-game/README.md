@@ -111,14 +111,14 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
   white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
   picked area filled. The suit menu itself has no frame: it fills the screen.
-  On top of that is depth (the very last block): every screen is black glass with a lit top edge, lifted off the
-  game by a soft shadow and turned in 3D: the HUD bent toward you in the corners like a visor, the suit menu's two
-  columns turned toward each other like an open book, the pause menu turned aside, the wheel lying back like a dial
-  with turning rings. The suit menu is near black. Colours are five RGB triples on `:root` (`--ink`, `--dim`, `--on`
-  for picks, `--bad` for danger, `--bg`).
-  The suit menu is a solid object: a black slab tilted in 3D that turns a little toward the mouse (`suitTilt` sets
-  `--rx`/`--ry` on `#menu`). Its panels and the wheel's screens have a visible edge (`--hSlab`, stacked thin shadows) and
-  throw a shadow; the tabs float above the slab.
+  On top of that is frosted glass in 3D (the very last block): every pane (HUD, messages, menus, cards) is frosted
+  glass with a bright top rim and round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`).
+  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene that turns a little toward
+  the mouse (`suitTilt` sets `--rx`/`--ry` on `#menu`); its columns stand at angles. The wheel (`hubRing`) is a dial
+  lying back, built from layers at different heights, with a light wedge that swings to the screen you point at
+  (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
+  forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
+  Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
