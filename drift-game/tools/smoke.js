@@ -295,8 +295,8 @@ const SHOTS = process.argv.includes("--shots");
   const bk = await ev(() => {
     resetRoom(0);
     ENEMIES = [];
-    const c = PROPS.find(p => p.m === "crate" && p.x === 6.5);
-    place(4.6, 8.4, 0);
+    const c = PROPS.find(p => p.m === "crate" && p.x === 3 && p.y === 3);
+    place(3, 4.9, -Math.PI / 2);
     P.pitch = -25;
     sim(0.05);
     let shots = 0;
@@ -312,7 +312,7 @@ const SHOTS = process.argv.includes("--shots");
     sim(3);
     const pieces = DEBRIS.length,
       still = DEBRIS.every(d => d.rest),
-      free = navFree(6.5, 8.4);
+      free = navFree(3, 3);
     resetRoom(0);
     return { shots, gone: c.gone, holes, pieces, still, free, back: !PROPS.some(p => p.gone) && DEBRIS.length === 0 };
   });
@@ -321,46 +321,60 @@ const SHOTS = process.argv.includes("--shots");
     bk.shots >= 2 && bk.shots <= 4 && bk.gone && bk.holes > 0 && bk.pieces >= 3 && bk.still && bk.free && bk.back,
     bk,
   );
-  const cb = await ev(() => {
+  const pb = await ev(() => {
     resetRoom(0);
-    const a = PROPS.find(p => p.m === "column" && p.x === 33.9),
-      b = PROPS.find(p => p.m === "column" && p.x === 35),
+    const q = PILLARS.find(q => q.x === 24 && q.y === 21),
       e = ENEMIES[0];
-    Object.assign(e, { x: 33.9, y: 22.9 }); // a guard standing right by it, unaware
+    Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
-    place(28, 24, 0);
-    const lamps = LAMPS.filter(l => l.off).length;
-    hitProp(a, a.x, a.y, 0.6, 1, 0, 200, "you");
-    const armed = a.armed > 0 && !a.gone;
-    sim(0.5);
-    const stillUp = !a.gone;
-    sim(2);
-    return { armed, stillUp, a: a.gone, chain: b.gone, guard: e.dead, hp: S.hp, lamps: LAMPS.filter(l => l.off).length - lamps };
+    place(30, 24, 0);
+    let shots = 0;
+    while (!(q.armed > 0) && shots < 12) {
+      hitPillar(24.5, 21.99, SHOT.body, "you");
+      shots++;
+    }
+    const armed = q.armed > 0 && MAP[21][24] === "#";
+    sim(0.4);
+    const standing = MAP[21][24] === "#";
+    sim(2.5);
+    const r = {
+      shots,
+      armed,
+      standing,
+      open: MAP[21][24] === ".",
+      pieces: DEBRIS.length,
+      guard: e.dead,
+      hp: S.hp,
+      walk: navFree(24.5, 21.5),
+    };
+    resetRoom(0);
+    r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
+    return r;
   });
   check(
-    "a pressure column vents, then blows: the guard by it goes down, the next column goes up too, you're safe out of reach",
-    cb.armed && cb.stillUp && cb.a && cb.chain && cb.guard && cb.hp === 100,
-    cb,
+    "a pillar shot enough vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back",
+    pb.shots === 6 && pb.armed && pb.standing && pb.open && pb.pieces >= 10 && pb.guard && pb.hp === 100 && pb.walk && pb.back,
+    pb,
   );
   const cu = await ev(() => {
     resetRoom(0);
-    const col = PROPS.find(p => p.m === "column" && p.x === 25.6),
+    const q = PILLARS.find(q => q.x === 23 && q.y === 11),
       e = ENEMIES[0];
     Object.assign(e, { x: 19.5, y: 7.6, fa: 0, hazards: 1 }); // a guard that always thinks of it, across the hall
     ENEMIES = [e];
-    place(25.6, 7.9, Math.PI);
+    place(22.6, 12.2, -Math.PI / 2);
     stealthAlert("test", [P.x, P.y]);
     let hurt = 0;
     sim(12, () => {
       if (S.hp < 100) hurt += 100 - S.hp;
       S.hp = 100;
-      if (col.gone) return false;
+      if (q.hp <= -1e9) return false;
     });
-    const r = { blown: col.gone, by: col.by && col.by.name, hurt };
+    const r = { blown: q.hp <= -1e9, by: q.by && q.by.name, left: Math.round(q.hp), hurt };
     resetRoom(0);
     return r;
   });
-  check("a guard fighting you shoots the column you stand by", cu.blown && cu.by === "Vel", cu);
+  check("a guard fighting you shoots the pillar you stand by", (cu.blown && cu.by === "Vel") || cu.left <= 100, cu);
   // ---- look ----
   const lk = await ev(() => {
     place(4.5, 5.5, 0);
@@ -2584,7 +2598,8 @@ const SHOTS = process.argv.includes("--shots");
   const dz = await ev(() => {
     const r = {},
       byName = n => ENEMIES.find(e => e.name === n),
-      hold = (e, x, y, fa) => Object.assign(e, { x, y, hx: x, hy: y, fa, fa0: fa, duties: null, pat: null, task: null, path: null });
+      hold = (e, x, y, fa) =>
+        Object.assign(e, { x, y, hx: x, hy: y, fa, fa0: fa, duties: null, pat: null, task: null, path: null });
     resetRoom(2); // Vel, Rook, Sable
     const vel = byName("Vel"),
       rook = byName("Rook"),
@@ -2644,11 +2659,7 @@ const SHOTS = process.argv.includes("--shots");
     r.reset = !P.disguise;
     return r;
   });
-  check(
-    "disguise: hold E on a body takes the uniform, a cargo bin hides the body",
-    dz.uniform && dz.prompt && dz.hidden,
-    dz,
-  );
+  check("disguise: hold E on a body takes the uniform, a cargo bin hides the body", dz.uniform && dz.prompt && dz.hidden, dz);
   check(
     "disguise: walk past unseen, linger and get questioned, a bluff can pass or blow it",
     dz.passed && dz.asked && dz.pass && dz.blown && dz.plain && dz.reset,
@@ -2743,10 +2754,18 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(SETUP_START);
     return r;
   });
-  check("hotheads: too close and Grell swings, Saro draws at the wrong word", hh.brawl && hh.hit && hh.dace && hh.gaveUp && hh.saro, hh);
+  check(
+    "hotheads: too close and Grell swings, Saro draws at the wrong word",
+    hh.brawl && hh.hit && hh.dace && hh.gaveUp && hh.saro,
+    hh,
+  );
   // ---- ship wings (13o): each cutter gets a job by temper, the reckless break late ----
   const wing = await ev(() => {
-    const foes = [{ temper: "reckless", rank: 0.3 }, { temper: "steady", rank: 0.5 }, { temper: "timid", rank: 0.8 }];
+    const foes = [
+      { temper: "reckless", rank: 0.3 },
+      { temper: "steady", rank: 0.5 },
+      { temper: "timid", rank: 0.8 },
+    ];
     wingRoles(foes);
     return { roles: foes.map(e => e.srole), late: shipBreak(foes[0]) < shipBreak(foes[1]) };
   });

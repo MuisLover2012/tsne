@@ -1,13 +1,15 @@
-// ===== breaking things: props that come apart voxel by voxel, lamps, and pressure columns that blow =====
+// ===== breaking things: props that come apart voxel by voxel, lamps, and pillars that blow =====
 // Every prop in the BREAK table can be broken. Each round that hits one carves a hole out of its voxels where it hit
 // (the bits fly off as chips, the edge of the hole is scorched darker), and once its health is gone it falls apart:
-// its voxels are split into a dozen or so irregular chunks that tumble, bounce and come to rest on the deck. Cover
-// you hide behind wears away, and so does the guards' cover. Guard bolts and blasts break props too.
-// Pressure columns (the "column" prop) are the dangerous ones. Shot enough they start to vent: sparks, a hiss, a red
-// light blinking faster, then they blow, hurting anyone near (you, guards, the market's people), breaking props and
-// lamps close by and setting off other columns. Guards use them too: a guard fighting you who sees a column right
-// beside you, with none of its own people near it, shoots the column instead of you. Lamps break when shot (13d).
-// Everything comes back when the room is reset.
+// its voxels are split into irregular chunks that tumble, bounce and come to rest on the deck. Cover you hide behind
+// wears away, and so does the guards' cover. Guard bolts and blasts break props too.
+// The level's pillars (the solid cells in `pillars`, content/levels/) are machinery under pressure. Each round chips
+// it; hurt by half it leaks sparks; at zero it vents for a moment (sparks pouring off it, a red glow blinking faster,
+// a hiss) and then blows: the whole pillar is torn into big chunks of its own plating that fly across the room, the
+// blast hurts anyone near (you, guards, the market's people), breaks props and lamps close by and sets off other
+// pillars, and the wreck burns and smokes for a while. Where it stood is open floor. Guards use them too: a guard
+// fighting you who sees a pillar right beside you, with none of its own people near it, shoots the pillar instead
+// of you. Lamps break when shot (13d). Everything comes back when the room is reset.
 const BREAK = {
   crate: { hp: 70 },
   crateM: { hp: 70 },
@@ -22,68 +24,29 @@ const BREAK = {
   lockers: { hp: 120 },
   cart: { hp: 80 },
   tanks: { hp: 120 },
-  column: { hp: 90, blow: true },
 };
-// a column's blast: fuse once it's broken (short when another blast sets it off), inner and outer reach, damage to
-// you, to guards and people, to props; how far it breaks lamps and how far it's heard
-const COLUMN = {
-  fuse: 1.1,
-  chain: 0.3,
-  r1: 1.8,
-  r2: 3.4,
+// a pillar: its health; once broken, the fuse (short when another blast sets it off); inner and outer reach of the
+// blast; damage to you, to guards and people, to props; how far it breaks lamps, how far it's heard, how long it burns
+const PILLAR = {
+  hp: 200,
+  fuse: 0.9,
+  chain: 0.25,
+  r1: 2.1,
+  r2: 4,
   you1: 70,
   you2: 24,
-  foe1: 140,
-  foe2: 50,
-  props: 160,
-  lamps: 2.8,
-  heard: 14,
+  foe1: 150,
+  foe2: 55,
+  props: 170,
+  lamps: 1.2,
+  heard: 16,
+  burn: 9,
+  res: 24,
 };
+let PILLARS = []; // this room's pillars: { x, y (cell), hp, armed, by, burn }
 // pieces: how many at most lie about the room, and how many chips a hit throws off
 const DEBRIS = [];
 const CHUNKS = { max: 160, chips: 10, g: 9 };
-// a pressure column: a heavy plinth, a core with two glowing pressure chambers behind a cage, four piston rods,
-// hazard paint at foot and head, a red warning lamp and a gauge
-PROP_M.column = model(
-  22,
-  22,
-  92,
-  k => {
-    k.bev(0, 21, 0, 21, 0, 7, 15, 2);
-    k.paint(0, 21, 0, 21, 3, 6, stripes(4, 0));
-    k.cyl(11, 11, 6.5, 8, 84, 14);
-    for (const [z0, z1, c] of [
-      [22, 40, 20],
-      [52, 66, 19],
-    ]) {
-      k.cyl(11, 11, 6.6, z0, z1, c); // the chamber glows through the cage
-      k.ring(11, 11, 5.5, 7.6, z0 - 2, z0, 15);
-      k.ring(11, 11, 5.5, 7.6, z1, z1 + 2, 15);
-      for (const [x, y] of [
-        [11, 4],
-        [11, 17],
-        [4, 11],
-        [17, 11],
-      ])
-        k.box(x, x, y, y, z0, z1, 15);
-    }
-    for (const [x, y] of [
-      [3, 3],
-      [18, 3],
-      [3, 18],
-      [18, 18],
-    ]) {
-      k.cyl(x + 0.5, y + 0.5, 1.7, 8, 84, 13);
-      for (let z = 14; z < 84; z += 17) k.cyl(x + 0.5, y + 0.5, 2.4, z, z + 1, 15);
-    }
-    k.bev(1, 20, 1, 20, 84, 91, 15, 2);
-    k.paint(1, 20, 1, 20, 84, 86, stripes(4, 0));
-    k.box(9, 12, 20, 21, 76, 79, 18); // the warning lamp
-    k.box(8, 13, 17, 18, 44, 48, 15);
-    k.box(9, 12, 18, 18, 45, 47, 27); // the gauge
-  },
-  64,
-);
 // one hit on a prop: chips and a hole where it hit, and it breaks once its health is gone. by: "you", or the guard
 // whose bolt or charge it was. False if the prop can't be broken
 function hitProp(p, x, y, z, dx, dy, dmg, by) {
@@ -92,11 +55,9 @@ function hitProp(p, x, y, z, dx, dy, dmg, by) {
   if (p.hp == null) p.hp = B.hp;
   p.dmg = true;
   p.hp -= dmg;
-  if (p.hp > 0 || !B.blow) carve(p, x, y, z, dx, dy, Math.min(4.5, 1.6 + dmg / 22));
-  const near = clamp(1.2 - Math.hypot(x - P.x, y - P.y) / 10, 0.2, 1);
-  if (p.hp > 0) return (sfx(B.blow ? "impact" : "splinter", near * 0.8), true);
-  if (B.blow) armColumn(p, by, COLUMN.fuse);
-  else shatter(p, x, y, z, dx * 2.2, dy * 2.2, by);
+  carve(p, x, y, z, dx, dy, Math.min(4.5, 1.6 + dmg / 22));
+  if (p.hp > 0) return (sfx("splinter", clamp(1 - Math.hypot(x - P.x, y - P.y) / 12, 0.2, 0.8)), true);
+  shatter(p, x, y, z, dx * 2.2, dy * 2.2, by);
   return true;
 }
 // the prop's own copy of its voxels (props of one kind share a model until one gets hit)
@@ -187,15 +148,16 @@ function remodel(p) {
   p.stale = false;
   p.remT = TIME + 0.1;
 }
-// fall apart: split what's left of its voxels round a dozen or so random points (so the breaks are uneven), each
-// part its own small model flung out from (x, y, z) with a push (vx, vy), then the prop is gone
-function shatter(p, x, y, z, vx, vy, by) {
+// fall apart: split what's left of its voxels round some random points (so the breaks are uneven), each part its own
+// small model flung out from (x, y, z) with a push (vx, vy), then the prop is gone. n: how many pieces at most, up:
+// how hard they're thrown up and out (a blowing pillar throws harder), per: voxels to a piece
+function shatter(p, x, y, z, vx, vy, by, n = 10, up = 1, per = 1500) {
   const A = propAxes(p),
     { G } = A,
     g = p.g;
   let solid = 0;
   for (let q = 0; q < g.length; q++) if (g[q] !== 255) solid++;
-  const K = clamp(Math.round(solid / 1500), 4, 10),
+  const K = clamp(Math.round(solid / per), 4, n),
     seeds = [];
   const [hx, hy, hz] = toGrid(A, x, y, z);
   for (let i = 0; i < K; i++) {
@@ -254,7 +216,7 @@ function shatter(p, x, y, z, vx, vy, by) {
       ox = wx - p.x,
       oy = wy - p.y,
       ol = Math.hypot(ox, oy) || 1,
-      k2 = 1.1 + Math.random() * 1.4;
+      k2 = (1.1 + Math.random() * 1.4) * up;
     DEBRIS.push({
       m: vmodel(sub, X, Y, Z, G.s, null, false),
       x: wx,
@@ -263,7 +225,7 @@ function shatter(p, x, y, z, vx, vy, by) {
       fa: p.fa,
       vx: (ox / ol) * k2 + vx * (0.4 + Math.random() * 0.6),
       vy: (oy / ol) * k2 + vy * (0.4 + Math.random() * 0.6),
-      vz: 0.6 + Math.random() * 2.2,
+      vz: (0.6 + Math.random() * 2.2) * up,
       w: (Math.random() - 0.5) * 9, // turning, radians a second
       tw: [0, 0],
       tv: [(Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7], // tumbling
@@ -284,26 +246,44 @@ function shatter(p, x, y, z, vx, vy, by) {
 }
 // the room's light is baked again once after things break (the shadow under a prop goes with it)
 const RELIGHT = { t: 0 };
-// set a column going: sparks and a hiss, the lamp blinking faster, then the blast
-function armColumn(p, by, fuse) {
-  if (p.armed > 0 || p.gone) return void (p.armed = Math.min(p.armed, fuse));
-  p.armed = fuse;
-  p.by = by;
-  p.hp = 0;
-  sfx("vent", clamp(1.3 - Math.hypot(p.x - P.x, p.y - P.y) / 12, 0.3, 1));
-  if (fuse > 1)
-    for (const e of ENEMIES) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < COLUMN.r2 + 1) bark(e, "Column's going! Move!", 1);
+// the pillar at a point (inside its cell), if any
+function pillarAt(x, y) {
+  const cx = x | 0,
+    cy = y | 0;
+  return PILLARS.find(q => q.x === cx && q.y === cy && q.hp > -1e9) || null;
 }
-// once a frame: rebuild carved models, tick the columns' fuses (and let damaged ones spit sparks), move the pieces
+// a round or bolt into a pillar at (x, y): it takes the damage, leaks once it's half gone, and starts to vent at zero
+function hitPillar(x, y, dmg, by) {
+  const q = pillarAt(x, y);
+  if (!q) return false;
+  q.hp -= dmg;
+  if (q.hp <= 0) armPillar(q, by, PILLAR.fuse);
+  return true;
+}
+// set a pillar going: sparks and a hiss, the red glow blinking faster, then the blast
+function armPillar(q, by, fuse) {
+  if (q.armed > 0) return void (q.armed = Math.min(q.armed, fuse));
+  if (q.hp <= -1e9) return;
+  q.armed = fuse;
+  q.by = by;
+  q.hp = 0;
+  sfx("vent", clamp(1.3 - Math.hypot(q.x + 0.5 - P.x, q.y + 0.5 - P.y) / 12, 0.3, 1));
+  if (fuse > 0.5)
+    for (const e of ENEMIES)
+      if (!e.dead && Math.hypot(e.x - q.x - 0.5, e.y - q.y - 0.5) < PILLAR.r2 + 1) bark(e, "Pillar's going! Move!", 1);
+}
+// once a frame: rebuild carved models, tick the pillars (fuses, leaks, the burning wrecks), move the pieces
 function breakTick(dt) {
-  for (const p of PROPS) {
-    if (p.gone) continue;
-    if (p.stale && TIME >= (p.remT || 0)) remodel(p); // at most ten rebuilds a second, however fast it's hit
-    if (p.m !== "column") continue;
-    if (p.armed > 0) {
-      if (Math.random() < dt * 40) ventSpark(p, 1);
-      if ((p.armed -= dt) <= 0) columnBlast(p);
-    } else if (p.hp != null && p.hp < BREAK.column.hp * 0.5 && Math.random() < dt * 3) ventSpark(p, 0.4); // a damaged column leaks
+  for (const p of PROPS) if (!p.gone && p.stale && TIME >= (p.remT || 0)) remodel(p); // at most ten rebuilds a second
+  for (const q of PILLARS) {
+    if (q.armed > 0) {
+      for (let i = 0; i < 3; i++) if (Math.random() < dt * 30) ventSpark(q, 1.6);
+      if ((q.armed -= dt) <= 0) pillarBlast(q);
+    } else if (q.burn > 0) {
+      q.burn -= dt;
+      if (Math.random() < dt * 14) wreckSmoke(q);
+      if (q.fire) q.fire.lv = q.burn > 0 ? (q.burn / PILLAR.burn) * (0.75 + Math.random() * 0.25) : 0; // flickering firelight
+    } else if (q.hp > 0 && q.hp < PILLAR.hp * 0.5 && Math.random() < dt * 4) ventSpark(q, 0.6); // a hurt pillar leaks
   }
   if (RELIGHT.t > 0 && (RELIGHT.t -= dt) <= 0) {
     bakeLight();
@@ -311,93 +291,195 @@ function breakTick(dt) {
   }
   debrisTick(dt);
 }
-// a spark (and now and then a puff of gas) off a column
-function ventSpark(p, k) {
+// a spark off a pillar's face (and now and then a puff of gas), k: how hard
+function ventSpark(q, k) {
   const a = Math.random() * 6.283,
-    z = 0.35 + Math.random() * 0.9;
+    z = 0.2 + Math.random() * 1.1,
+    x = q.x + 0.5 + Math.cos(a) * 0.55,
+    y = q.y + 0.5 + Math.sin(a) * 0.55;
   WPARTS.push({
-    x: p.x + Math.cos(a) * 0.15,
-    y: p.y + Math.sin(a) * 0.15,
+    x,
+    y,
     z,
     vx: Math.cos(a) * 2 * k,
     vy: Math.sin(a) * 2 * k,
     vz: 1 + Math.random() * 2,
     g: 6,
-    life: 0.3 + Math.random() * 0.3,
+    life: 0.3 + Math.random() * 0.4,
     c: Math.random() < 0.5 ? 4 : 12,
   });
-  if (Math.random() < 0.3)
-    WPARTS.push({ x: p.x, y: p.y, z, vx: Math.cos(a) * 0.6, vy: Math.sin(a) * 0.6, vz: 0.4, g: -0.5, life: 0.6, c: 13, sz: 3 });
+  if (Math.random() < 0.35)
+    WPARTS.push({ x, y, z, vx: Math.cos(a) * 0.7, vy: Math.sin(a) * 0.7, vz: 0.5, g: -0.6, life: 0.8, c: 13, sz: 3 });
 }
-// a column blows: the flash, the shake, the damage round it, other props and lamps, then it falls apart
-function columnBlast(p) {
-  const by = p.by,
-    x = p.x,
-    y = p.y,
+// smoke rising off a burned-out pillar, and embers
+function wreckSmoke(q) {
+  const x = q.x + 0.2 + Math.random() * 0.6,
+    y = q.y + 0.2 + Math.random() * 0.6;
+  WPARTS.push({
+    x,
+    y,
+    z: 0.05,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    vz: 0.4 + Math.random() * 0.3,
+    g: -0.15,
+    life: 1.6,
+    c: Math.random() < 0.5 ? 14 : 15,
+    sz: 5,
+  });
+  if (Math.random() < 0.4) WPARTS.push({ x, y, z: 0.05, vx: 0, vy: 0, vz: 1 + Math.random(), g: 1.5, life: 0.5, c: 3 });
+}
+// the pillar as voxels, for blowing apart: plating coloured from its own wall textures (the same panels you saw on it,
+// darker on the seams), a dark core inside. Grid x runs along world y and grid y along world x (drawVox at facing 0)
+function pillarModel(q) {
+  const N = PILLAR.res,
+    Z = Math.ceil((CUR.ceil || 1) * N),
+    g = new Uint8Array(N * N * Z).fill(255);
+  for (let k = 0; k < Z; k++) {
+    const zf = k / N,
+      f = zf | 0,
+      v = ((1 - (zf - f)) * 64) & 63;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        // which face this voxel is on: west / east (x), north / south (y), or inside
+        const face = j === 0 ? [0, 1] : j === N - 1 ? [0, -1] : i === 0 ? [1, 1] : i === N - 1 ? [1, -1] : null;
+        let c = 15;
+        if (face) {
+          const tex = wallTex(q.x, q.y, face[0], f > 0 ? -face[1] : face[1]),
+            u = (((face[0] === 0 ? i : j) / N) * 64) | 0,
+            t = v * 64 + u;
+          c = tex.c[t] === 255 ? 0 : tex.c[t] & 15;
+          if (tex.s[t] < -6) c = NEXT[c];
+        } else if (j > 1 && j < N - 2 && i > 1 && i < N - 2 && (i + j + k) % 5) c = 0;
+        g[(k * N + i) * N + j] = c;
+      }
+  }
+  return {
+    x: q.x + 0.5,
+    y: q.y + 0.5,
+    fa: 0,
+    h: CUR.ceil || 1,
+    hx: 0.5,
+    hy: 0.5,
+    mm: { grid: { g, X: N, Y: N, Z, s: 1 / N, up: false } },
+  };
+}
+// a pillar blows: the cell opens up, a big flash and shake, the damage round it, other props, pillars and lamps, then
+// its plating flies apart and the wreck burns
+function pillarBlast(q) {
+  const by = q.by,
+    x = q.x + 0.5,
+    y = q.y + 0.5,
     d = Math.hypot(P.x - x, P.y - y);
-  p.armed = 0;
-  burst(x, y, 0.5, 40, [12, 4, 3, 2, 15]);
-  DLIGHTS.push({ k: "flash", x, y, r: 5.5, i: 3, lv: 1, c: [255, 170, 90] });
+  q.armed = 0;
+  q.hp = -1e9; // gone for good (until the room resets)
+  q.burn = PILLAR.burn;
+  const ghost = pillarModel(q); // before the cell opens: its faces need the walls' textures
+  MAP[q.y][q.x] = ".";
+  CUR.dress = null; // the walls round it lose their pipes on that side: dress the room again
+  DECALS = DECALS.filter(c => (c.x | 0) !== q.x || (c.y | 0) !== q.y);
+  for (let i = 0; i < 60; i++) {
+    const a = Math.random() * 6.283,
+      v = 1 + Math.random() * 4;
+    WPARTS.push({
+      x,
+      y,
+      z: Math.random() * 1.2,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      vz: Math.random() * 3,
+      g: 5,
+      life: 0.3 + Math.random() * 0.6,
+      c: [12, 4, 3, 2][i & 3],
+    });
+  }
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * 6.283,
+      v = 0.4 + Math.random() * 1.4;
+    WPARTS.push({
+      x,
+      y,
+      z: Math.random() * 1.2,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      vz: Math.random() * 0.6,
+      g: -0.2,
+      life: 1.2 + Math.random(),
+      c: [13, 14, 15][i % 3],
+      sz: 6,
+    });
+  }
+  DLIGHTS.push({ k: "flash", x, y, r: 7, i: 3.5, lv: 1.3, c: [255, 170, 90] });
+  q.fire = { k: "fire", x, y, r: 3.6, i: 1.8, lv: 1, c: [255, 130, 50] };
+  DLIGHTS.push(q.fire);
   snd("boom");
-  sfx("blast", clamp(1.4 - d / 14, 0.3, 1));
-  P.shake = Math.max(P.shake, clamp(0.7 - d * 0.07, 0.1, 0.7));
-  rumble(450, 1, 0.8);
+  sfx("blast", clamp(1.5 - d / 14, 0.4, 1));
+  P.shake = Math.max(P.shake, clamp(0.9 - d * 0.07, 0.15, 0.9));
+  rumble(600, 1, 1);
+  if (d < 6) hitStop(0.07);
   const fall = (o, d2, hurt) => {
-    if (d2 >= COLUMN.r2 || !los(x, y, o.x, o.y)) return;
-    hurt(d2 < COLUMN.r1, (o.x - x) / (d2 || 1), (o.y - y) / (d2 || 1));
+    if (d2 >= PILLAR.r2 || !los(x, y, o.x, o.y)) return;
+    hurt(d2 < PILLAR.r1, (o.x - x) / (d2 || 1), (o.y - y) / (d2 || 1));
   };
   fall(P, d, (close, dx, dy) => {
-    let dmg = close ? COLUMN.you1 : COLUMN.you2;
+    let dmg = close ? PILLAR.you1 : PILLAR.you2;
     if (P.cr > 0.5 && coverBetween(x, y, P.x, P.y, 0.42)) dmg = Math.floor(dmg / 2);
     const down = hurtYou(dmg, "blast");
     P.hd = Math.atan2(y - P.y, x - P.x);
     P.hdT = 0.8;
-    P.vx += dx * 4;
-    P.vy += dy * 4;
+    P.vx += dx * 5;
+    P.vy += dy * 5;
     if (down) playerDown();
   });
   for (const e of ENEMIES)
     if (!e.dead)
       fall(e, Math.hypot(e.x - x, e.y - y), (close, dx, dy) =>
-        hurtFoe(e, close ? COLUMN.foe1 : COLUMN.foe2, dx, dy, close ? 5 : 3, 0.9, by === "you" ? "blast" : "column"),
+        hurtFoe(e, close ? PILLAR.foe1 : PILLAR.foe2, dx, dy, close ? 6 : 3, 1, by === "you" ? "blast" : "pillar"),
       );
-  for (const q of PEOPLE)
-    if (!q.dead && !q.enemy)
-      fall(q, Math.hypot(q.x - x, q.y - y), (close, dx, dy) => hurtPerson(q, close ? COLUMN.foe1 : COLUMN.foe2, dx, dy));
+  for (const p of PEOPLE)
+    if (!p.dead && !p.enemy)
+      fall(p, Math.hypot(p.x - x, p.y - y), (close, dx, dy) => hurtPerson(p, close ? PILLAR.foe1 : PILLAR.foe2, dx, dy));
   // lamps close by go dark; the light is baked once, after
   for (const l of LAMPS)
-    if (!l.off && Math.hypot(l.x - x, l.y - y) < COLUMN.lamps) {
+    if (!l.off && Math.hypot(l.x - x, l.y - y) < PILLAR.lamps) {
       l.off = true;
       CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
       burst(l.x, l.y, 0.95, 10, [12, 4, 13]);
     }
-  shatter(p, x, y, 0.5, 0, 0, by);
-  blastProps(x, y, COLUMN.r2, COLUMN.props, by, p);
-  heardThing(x, y, COLUMN.heard, by && by !== "you" ? by : null);
-  emit("blast", { x, y, r: COLUMN.r2, by });
+  shatter(ghost, x, y, 0.6, 0, 0, by, 24, 1.3, 800);
+  blastProps(x, y, PILLAR.r2, PILLAR.props, by);
+  heardThing(x, y, PILLAR.heard, by && by !== "you" ? by : null);
+  emit("blast", { x, y, r: PILLAR.r2, by });
 }
-// a blast at (x, y): props within r take dmg (less further off); columns go up after a short delay, in a chain
-function blastProps(x, y, r, dmg, by, skip) {
+// a blast at (x, y): props within r take dmg (less further off) and break; pillars go up after a short delay, in a chain
+function blastProps(x, y, r, dmg, by) {
   for (const p of PROPS) {
-    if (p.gone || p === skip || !BREAK[p.m]) continue;
+    if (p.gone || !BREAK[p.m] || !p.mm.grid) continue;
     const d = Math.hypot(p.x - x, p.y - y);
     if (d >= r || !los(x, y, p.x, p.y)) continue;
-    const k = dmg * (1 - (d / r) * 0.7);
-    if (BREAK[p.m].blow) {
-      p.hp = (p.hp ?? BREAK.column.hp) - k;
-      p.dmg = true;
-      if (p.hp <= 0) armColumn(p, by, COLUMN.chain + d * 0.05);
-      continue;
-    }
-    if ((p.hp ?? BREAK[p.m].hp) - k > 0) hitProp(p, p.x, p.y, p.h * 0.5, (p.x - x) / (d || 1), (p.y - y) / (d || 1), k, by);
+    const k = dmg * (1 - (d / r) * 0.7),
+      dx = (p.x - x) / (d || 1),
+      dy = (p.y - y) / (d || 1);
+    if ((p.hp ?? BREAK[p.m].hp) - k > 0) hitProp(p, p.x, p.y, p.h * 0.5, dx, dy, k, by);
     else {
       ownGrid(p);
       p.hp = 0;
       p.dmg = true;
-      shatter(p, x, y, 0.3, ((p.x - x) / (d || 1)) * 3, ((p.y - y) / (d || 1)) * 3, by);
+      shatter(p, x, y, 0.3, dx * 3, dy * 3, by);
     }
   }
+  for (const q of PILLARS) {
+    if (q.hp <= -1e9 || q.armed > 0) continue;
+    const cx = q.x + 0.5,
+      cy = q.y + 0.5,
+      d = Math.max(0, Math.hypot(cx - x, cy - y) - 0.5);
+    if (d >= r || !los(x, y, ...pillarFace(q, x, y))) continue;
+    q.hp -= dmg * (1 - (d / r) * 0.7);
+    if (q.hp <= 0) armPillar(q, by, PILLAR.chain + d * 0.08);
+  }
 }
+// the room's pillars, fresh, each time it's built
+on("built", () => (PILLARS = (LEVEL.pillars || []).map(([x, y]) => ({ x, y, hp: PILLAR.hp, armed: 0, burn: 0 }))));
 // pieces in flight: fall, turn and tumble, bounce off walls and the deck, then lie still
 function debrisTick(dt) {
   for (const c of DEBRIS) {
@@ -410,6 +492,7 @@ function debrisTick(dt) {
     if (solid(c.x, ny)) c.vy *= -0.35;
     else c.y = ny;
     c.z += c.vz * dt;
+    if (c.z > (CUR.ceil || 1) - 0.1 && c.vz > 0) c.vz = -c.vz * 0.3; // off the ceiling
     c.fa += c.w * dt;
     c.tw[0] += c.tv[0] * dt;
     c.tw[1] += c.tv[1] * dt;
@@ -443,34 +526,58 @@ function drawDebris() {
     drawVox(c.m, c.x, c.y, c.fa, false, c.z + lift, t > 0.01 ? c.tw : null);
   }
 }
-// a column's red lamp blinking (faster as the fuse runs down), and the glow of its chambers when hurt
-function columnGlows(out) {
-  for (const p of PROPS)
-    if (!p.gone && p.armed > 0 && Math.sin(TIME * (10 + (COLUMN.fuse - p.armed) * 30)) > 0)
-      out.push({ x: p.x, y: p.y, z: 1.2, r: 2.4, i: 1.4, c: [255, 50, 30], cone: false });
+// a venting pillar's red glow (blinking faster as the fuse runs down), and the fire in a burning wreck
+function pillarGlows(out) {
+  for (const q of PILLARS) {
+    if (q.armed > 0 && Math.sin(TIME * (12 + (PILLAR.fuse - q.armed) * 40)) > 0)
+      out.push({ x: q.x + 0.5, y: q.y + 0.5, z: 0.7, r: 3, i: 1.6, c: [255, 50, 30], cone: false });
+    if (q.burn > 0)
+      out.push({
+        x: q.x + 0.5,
+        y: q.y + 0.5,
+        z: 0.1,
+        r: 2.2,
+        i: (q.burn / PILLAR.burn) * (0.8 + Math.random() * 0.4),
+        c: [255, 120, 40],
+        cone: false,
+      });
+  }
 }
-// should guard e shoot a column instead of at you (at spot, where you are or were)? A column that is still whole, with
-// you right by it, in its view, far enough from the guard, with no other guard near it. Not every guard thinks of it:
-// how likely it thinks of it grows with its rank (13o): drilled guards nearly always, a reckless one rarely; e.hazards
-// (0 to 1) sets it outright
-function columnShot(e, spot) {
+// the point just outside pillar q's face on the way to (x, y)
+function pillarFace(q, x, y) {
+  const cx = q.x + 0.5,
+    cy = q.y + 0.5,
+    k = 0.54 / Math.max(Math.abs(x - cx), Math.abs(y - cy), 1e-6);
+  return [cx + (x - cx) * k, cy + (y - cy) * k];
+}
+// should guard e shoot a pillar instead of at you (at spot, where you are or were)? A pillar still standing, with you
+// right by it, a face of it in its view, far enough from the guard, with no other guard near it. Not every guard
+// thinks of it: how likely grows with its rank (13o): drilled guards nearly always, a reckless one rarely; e.hazards
+// (0 to 1) sets it outright. Returns the point on the pillar's face to aim at
+function pillarShot(e, spot) {
   if (!spot) return null;
-  if (e.colT && TIME < e.colT) return e.col && !e.col.gone && !(e.col.armed > 0) ? e.col : null;
+  if (e.colT && TIME < e.colT) return e.col && e.col.q.hp > 0 && !(e.col.q.armed > 0) ? e.col : null;
+  // one it's already working on: it keeps at it while it's still out of the worst of the blast
+  const was = e.col && e.col.q;
   e.colT = TIME + 1.5;
   e.col = null;
-  if (Math.random() > (e.hazards ?? (e.temper === "reckless" ? 0.25 : 0.35 + 0.6 * (e.rank ?? 0.5)))) return null;
-  for (const p of PROPS) {
-    if (p.gone || p.m !== "column" || p.armed > 0) continue;
-    if (Math.hypot(p.x - spot[0], p.y - spot[1]) > COLUMN.r1 * 0.95) continue;
-    if (Math.hypot(p.x - e.x, p.y - e.y) < COLUMN.r2 + 0.6 || !los(e.x, e.y, p.x, p.y)) continue;
-    if (ENEMIES.some(o => o !== e && !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < COLUMN.r2)) continue;
-    e.col = p;
-    bark(e, "Hit the column by them!", 1);
-    return p;
+  if (!was && Math.random() > (e.hazards ?? (e.temper === "reckless" ? 0.25 : 0.35 + 0.6 * (e.rank ?? 0.5)))) return null;
+  for (const q of PILLARS) {
+    if (q.hp <= 0 || q.armed > 0) continue;
+    const cx = q.x + 0.5,
+      cy = q.y + 0.5,
+      de = Math.hypot(cx - e.x, cy - e.y),
+      [fx, fy] = pillarFace(q, e.x, e.y); // the face towards the guard
+    if (Math.hypot(cx - spot[0], cy - spot[1]) - 0.5 > PILLAR.r1 * 0.9) continue;
+    if (de < PILLAR.r2 + (q === was ? 0.2 : 0.8) || !los(e.x, e.y, fx, fy)) continue;
+    if (ENEMIES.some(o => o !== e && !o.dead && Math.hypot(o.x - cx, o.y - cy) < PILLAR.r2)) continue;
+    e.col = { q, x: fx, y: fy };
+    if (q !== was) bark(e, "Hit the pillar by them!", 1);
+    return e.col;
   }
   return null;
 }
-// sounds: wood and metal giving way, things falling apart, a column venting, a column blowing
+// sounds: wood and metal giving way, things falling apart, a pillar venting, a pillar blowing
 SFX.splinter = (nz, tone) => {
   nz(0.07, 2600, 700, 0.22, "bandpass", 1.5);
   tone("square", 300 + Math.random() * 200, 120, 0.05, 0.04);

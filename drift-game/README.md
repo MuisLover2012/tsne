@@ -43,15 +43,16 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   machine and the like take a hole where every round hits them and fall apart into tumbling voxel chunks once they've
   taken enough (a crate: three rifle rounds). Your cover wears away, and so does theirs. Guard bolts and pulse charges
   break things too (one charge splinters a crate, two break it). Shooting a lamp puts it out.
-- **Pressure columns** (six of them: one lit by the start with a crate beside it to try, one at the end of the hall's
-  low wall, one by the hall's barrels, three in the yard, two of them close enough to set each other off). Shoot one
-  (three rounds) and it vents: sparks, a hiss, it flashes white and its red light blinks faster, then after about a
-  second it blows. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
-  you're crouched behind low cover); walls stop it. It breaks props and lamps near it and sets off other columns. A
-  column hurt by half leaks sparks. Guards use them too: a guard fighting you who sees a column right by you, with
-  none of its own people near it, shoots the column instead ("Hit the column by them!"); drilled guards think of it
-  more often than a rabble, reckless ones hardly ever. Don't wait next to one in a fight. A bin with a body hidden
-  in it lets the body fall out when it breaks.
+- **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
+  round chips one (six rifle rounds take one down); hurt by half it leaks sparks; at zero it vents for about a second
+  (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
+  its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
+  the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
+  you're crouched behind low cover); walls stop it. It breaks props near it, puts out a lamp right above it and sets
+  off pillars close by. Where it stood is open floor, so cover and sight lines change. Guards use them too: a guard
+  fighting you who sees a pillar right by you, with none of its own people near it, shoots the pillar instead ("Hit the
+  pillar by them!"); drilled guards think of it more often than a rabble, reckless ones hardly ever. Don't hide behind
+  one in a fight for long. A bin with a body hidden in it lets the body fall out when it breaks.
 - **The console** (E) cycles the setups and resets the deck: one guard, two, three (all in the hall), a squad of
   five (one more in the gallery and one in the yard), the whole deck with eight, seven, then a scavenger crew and
   an elite squad (five each, in the hall, to compare). Going down or the pause menu
@@ -688,7 +689,7 @@ you, more so if they were close.
 | 13m-disguise | disguises: stripping a uniform (`stripHold`, `takeUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
 | 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
-| 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); pressure columns (`column`, `COLUMN`) vent, then blow and set each other off (`columnBlast`, `blastProps`); guards shooting a column you stand by (`columnShot`) |
+| 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); the level's pillars (`PILLARS`, `PILLAR`) chip, vent, then blow apart into chunks of their own plating and burn (`hitPillar`, `pillarBlast`, `pillarModel`, `blastProps`); guards shooting a pillar you stand by (`pillarShot`) |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
 | 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
@@ -698,7 +699,7 @@ you, more so if they were close.
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
-  noise-maker, lamps, breaking props, pressure columns (blowing, chaining, guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
+  noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.

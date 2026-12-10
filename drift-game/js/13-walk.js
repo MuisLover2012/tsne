@@ -525,7 +525,10 @@ function shootRound(cone, n = 1) {
   else if (h.kind === "enemy") shotHitGuard(who, ix, iy, iz, dx, dy);
   else if (h.kind === "prop" && hitProp(who, ix, iy, iz, dx, dy, (SHOT.body * stat("damage", 1)) / n, "you"))
     shotHitSurface(ix, iy, iz, dx, dy, true);
-  else if (!(h.kind === "ceil" && shootLamp(ix, iy))) shotHitSurface(ix, iy, iz, dx, dy);
+  else if (!(h.kind === "ceil" && shootLamp(ix, iy))) {
+    if (h.kind === "wall") hitPillar(ix + dx * 0.03, iy + dy * 0.03, (SHOT.body * stat("damage", 1)) / n, "you"); // 13p
+    shotHitSurface(ix, iy, iz, dx, dy);
+  }
 }
 // recoil, as stats a gun sets (15a WKICK): up (view climb per shot, in pitch units), ramp (how much more each shot in a
 // string climbs, by the tenth), drift (a steady pull sideways per shot, radians), wave (a sideways sway that follows
@@ -884,7 +887,7 @@ function drawBodies() {
   VMARK = true;
   MB[0] = MB[1] = 1e9;
   MB[2] = MB[3] = -1;
-  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa, p.armed > 0 && Math.sin(TIME * 40) > 0.3);
+  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
   drawDebris(); // pieces of broken props (13p)
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);

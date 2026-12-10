@@ -632,10 +632,10 @@ function fightTick(e, d, see, dt, CH) {
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   e.up = aimsGun(e) ? (e.up || 0) + dt : 0; // how long the gun has been up
   // it shoots from a fighting spot, or from cover when it can see you
-  // a pressure column right by you (where it sees you, knows you just were, or thinks you've gone to ground): blow it
-  // instead (13p)
+  // a pillar right by you (where it sees you, knows you just were, or thinks you've gone to ground): blow it instead
+  // (13p-break)
   const spot = see ? [P.x, P.y] : GROUND.on ? [GROUND.x, GROUND.y] : e.lost < 4 ? e.lk : null,
-    col = (e.st === "fight" || e.st === "cover") && spot ? columnShot(e, spot) : null;
+    col = (e.st === "fight" || e.st === "cover") && spot ? pillarShot(e, spot) : null;
   if (!col && (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp))) return;
   const tx = col ? col.x : see ? P.ex : e.lk[0],
     ty = col ? col.y : see ? P.ey : e.lk[1],
@@ -783,6 +783,7 @@ function updBolts(dt, CH) {
     const pr = propHit(b.x, b.y, b.z);
     if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || pr) {
       if (pr) hitProp(pr, b.x, b.y, b.z, b.vx / 14, b.vy / 14, BOLT_DMG, b.by || "guard");
+      else hitPillar(b.x, b.y, BOLT_DMG * 2, b.by || "guard"); // bolts burn through plating faster than they hurt you
       burst(b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.z, 7, [3, 4, 12]);
       const dp = Math.hypot(b.x - P.x, b.y - P.y);
       if (dp < 3.5) sfx("impact", 1 - dp / 4);

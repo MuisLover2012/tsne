@@ -120,14 +120,6 @@
     ["crateM", 43.4, 29.3, 0],
     ["stack", 25.5, 14.6, 0],
     ["crate", 3, 3, 0],
-    // pressure columns (js/13p-break.js): shoot one and it vents, then blows; guards use them too
-    ["column", 7.3, 8.4, 0], // one by the start, with a crate beside it, to try out
-    ["crate", 6.5, 8.4, 0],
-    ["column", 19.3, 9.6, 0], // the end of the low wall in the hall
-    ["column", 25.6, 7.2, 0], // by the barrels
-    ["column", 22.3, 25.5, 0], // the yard: one by a crate, two together that set each other off
-    ["column", 33.9, 23.9, 0],
-    ["column", 35, 25.1, 0],
     // the yard
     ["crate", 15.5, 23.5, 0],
     ["crate", 16.3, 23.5, 0],
@@ -190,6 +182,7 @@
       [20, 17],
       [7, 20], // the market door, off the south corridor
     ],
+    // pillars: machinery under pressure. Shoot one enough and it blows (js/13p-break.js)
     pillars: [
       [17, 4],
       [17, 11],
@@ -210,7 +203,6 @@
     lamps: [
       { x: 4.5, y: 5, r: 4, i: 0.85, c: WARM },
       { x: 11.5, y: 5, r: 2.5, i: 0.35, c: WARM },
-      { x: 7, y: 8.5, r: 2.6, i: 0.75, c: COLD }, // over the test column by the start
       { x: 16, y: 4, r: 4.5, i: 0.95, c: COLD },
       { x: 25, y: 4, r: 4, i: 0.9, c: COLD },
       { x: 16, y: 13, r: 4, i: 0.75, c: WARM },

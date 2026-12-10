@@ -220,7 +220,7 @@ function blast(c) {
       if (down) playerDown();
     }
   }
-  blastProps(c.x, c.y, CHARGE.r2, 40, c.by); // cover nearby splinters (a second charge breaks it), columns go up (13p)
+  blastProps(c.x, c.y, CHARGE.r2, 40, c.by); // cover nearby splinters (a second charge breaks it), pillars take a beating (13p)
   for (const e of ENEMIES) {
     const de = Math.hypot(e.x - c.x, e.y - c.y);
     if (!e.dead && de < CHARGE.r1 && los(c.x, c.y, e.x, e.y))

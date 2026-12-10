@@ -152,7 +152,7 @@ function setupConsole(c) {
 // put the room back: guards of the chosen setup on their routes, you at the console with full health and ammo
 function resetRoom(k = SETUP) {
   SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
-  if (!CUR || LAMPS.some(l => l.off) || PROPS.some(p => p.dmg)) buildRoom(); // fresh lamps and props
+  if (!CUR || LAMPS.some(l => l.off) || PROPS.some(p => p.dmg) || PILLARS.some(q => q.hp < PILLAR.hp)) buildRoom(); // fresh lamps, props, pillars
   DEBRIS.length = 0;
   THROWN.length = 0;
   resetPeople();
