@@ -158,7 +158,8 @@ const FXK = {
 };
 // the pool: position, velocity, age, life, size and brightness, kind, a random number for each
 // the biggest a blob is drawn (pixels of the old 320x180 frame): a puff right by the camera costs a lot and shows little
-const FX_RMAX = 24;
+const FX_RMAX = 16,
+  FX_COARSE = 6; // a blob wider than this (same pixels) is drawn at half detail: it's soft, nobody can tell
 const FXN = 4096,
   FXP = new Float32Array(FXN * 6),
   FXA = new Float32Array(FXN * 4), // age, life, size, brightness
@@ -495,10 +496,11 @@ function fxBlob(sx, sy, z, r, K, cr, cg, cb, al) {
     ir = 1 / (r * r);
   if (x0 > x1 || y0 > y1) return;
   fxSpan(y0, y1, x0, x1);
-  for (let y = y0; y <= y1; y++) {
-    const dy = y + 0.5 - sy;
-    for (let x = x0; x <= x1; x++) {
-      const dx = x + 0.5 - sx,
+  const st = r > FX_COARSE * RS ? 2 : 1; // a big soft blob is worked out on every other pixel and each result laid on 2 × 2
+  for (let y = y0; y <= y1; y += st) {
+    const dy = y + st * 0.5 - sy;
+    for (let x = x0; x <= x1; x += st) {
+      const dx = x + st * 0.5 - sx,
         d = (dx * dx + dy * dy) * ir;
       if (d >= 1) continue;
       const i = y * W + x,
@@ -516,7 +518,14 @@ function fxBlob(sx, sy, z, r, K, cr, cg, cb, al) {
           if (gap < soft) k *= gap / soft;
         }
       }
-      if (k > 0.002) fxPut(i, cr, cg, cb, k, sm);
+      if (k <= 0.002) continue;
+      fxPut(i, cr, cg, cb, k, sm);
+      if (st === 1) continue;
+      const rt = x < x1,
+        dn = y < y1;
+      if (rt) fxPut(i + 1, cr, cg, cb, k, sm);
+      if (dn) fxPut(i + W, cr, cg, cb, k, sm);
+      if (rt && dn) fxPut(i + W + 1, cr, cg, cb, k, sm);
     }
   }
 }
@@ -536,16 +545,18 @@ function fxSquare(sx, sy, z, r, cr, cg, cb, front) {
       fxPut(i, cr, cg, cb, 1, true);
     }
 }
-// take the particles off what's covering them since they were drawn (your gun: whatever it wrote into ZBUF)
+// take the particles off what's covering them since they were drawn (your gun: whatever it wrote into ZBUF, inside the
+// box the raster kept of it, 03a FB_BOX)
 function fxUnder() {
-  for (let y = 0; y < H; y++) {
-    const a = FXL.x0[y],
-      b = FXL.x1[y];
-    for (let x = a; x <= b; x++) {
-      const i = y * W + x;
+  const S = FXL.smoke,
+    G = FXL.glow;
+  for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++) {
+    const a = Math.max(FXL.x0[y], FB_BOX[0]),
+      b = Math.min(FXL.x1[y], FB_BOX[2]);
+    for (let x = a, i = y * W + a; x <= b; x++, i++) {
       if (ZBUF[i] <= 0) continue;
-      FXL.smoke.fill(0, i * 4, i * 4 + 4);
-      FXL.glow.fill(0, i * 3, i * 3 + 3);
+      S[i * 4] = S[i * 4 + 1] = S[i * 4 + 2] = S[i * 4 + 3] = 0;
+      G[i * 3] = G[i * 3 + 1] = G[i * 3 + 2] = 0;
     }
   }
 }

@@ -677,7 +677,7 @@ you, more so if they were close.
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
 | 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
-| 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching each 4×4 block's ray (`hazeDraw`), and guards see through it worse (`hazeSight`) |
+| 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching one ray per 8×8 block through a softened grid (`hazeColours`, `hazeSoft`, `hazeDraw`), and guards see through it worse (`hazeSight`) |
 | 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
@@ -741,7 +741,13 @@ you, more so if they were close.
 - Haze (`js/05d-haze.js`): smoke and steam leave some of themselves in the air along their way, and so do your rounds
   and guards' bolts. It hangs as a fog that spreads through open cells (never through walls) and thins out over about
   half a minute; a leaking pillar slowly fills the air round it, a burning wreck makes it dark. Guards see you through
-  it worse (`hazeSight` in the sight check), so a smoky room is a place to hide.
+  it worse (`hazeSight` in the sight check), so a smoky room is a place to hide. Only a pillar mark that's taken three
+  rounds leaks steam (`SCAR.wisp` in 13p), so stray hits don't fill the room.
+- Cost: the haze is drawn as one ray per 8×8 pixel block (at best detail) through a grid softened with its neighbours,
+  each step blending the four samples round it, so it's even, with no cell edges or streaks; pixels blend the blocks
+  row by row (about 2.5 ms a frame in thick fog at best detail). It never covers more than `HAZE.cover`. Blobs are capped
+  at `FX_RMAX` pixels and big ones are drawn at half detail (`FX_COARSE`); clearing particles under your gun only
+  looks inside the box the gun was drawn in (`FB_BOX`, 03a). The pool is fixed typed arrays: no garbage per frame.
 
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
