@@ -2345,6 +2345,16 @@ const SHOTS = process.argv.includes("--shots");
     return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
   });
   check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side);
+  // arms in proportion: a hanging hand reaches the middle of the thigh (hips at 24 voxels, knees at 13)
+  const reach = await ev(() => {
+    const g = EV.idle.raw;
+    let low = 99;
+    for (let z = 0; z < VZ; z++)
+      for (let y = 0; y < VY; y++)
+        for (let x = 0; x < VX; x++) if (Math.abs(x + 0.5 - PCX) / PSX > 5.6 && g.g[vi(x, y, z)] !== 255) low = Math.min(low, z);
+    return { low: +(low / PS).toFixed(1) }; // in the body plan's voxels
+  });
+  check("arms are long enough: a hanging hand reaches mid-thigh", reach.low <= 21 && reach.low >= 15, reach);
   // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
   const gs = await ev(() => {
     resetRoom(0);
