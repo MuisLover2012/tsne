@@ -2471,6 +2471,15 @@ const SHOTS = process.argv.includes("--shots");
     return { tip, out: +(b * VS * PSY).toFixed(3) };
   });
   check("guards aim a shouldered rifle that reaches out to its muzzle", rifle.tip > 0 && rifle.out > 0.2, rifle);
+  // your pistol stance pushes the gun out in both hands: the model reaches 13 plan voxels in front of you
+  const pist = await ev(() => {
+    const r = (PVOX || (myLook(), PVOX)) && PVOX.armed.aim.raw,
+      y0 = Math.ceil(PCY + 13 * PSY);
+    let n = 0;
+    for (let z = 0; z < VZ; z++) for (let y = y0; y < VY; y++) for (let x = 0; x < VX; x++) if (r.g[vi(x, y, z)] !== 255) n++;
+    return { out: n };
+  });
+  check("your pistol stance pushes the gun out in both hands", pist.out > 20, pist);
   // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
   const gs = await ev(() => {
     resetRoom(0);

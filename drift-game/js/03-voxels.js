@@ -578,13 +578,14 @@ function voxArms(q) {
     }
   } else if (aim && o.rifle) voxRifleAim(q, arm, sL, sR);
   else if (aim) {
-    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)], false, true);
-    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)], false, true);
-    set(11, 12, 19, 21, T(38), T(39), 14);
-    set(11, 12, 21, 21, T(39), T(39), 0);
-    set(11, 12, 19, 19, T(36), T(37), 15);
-  } // pistol levelled in both hands
-  else {
+    // a pistol pushed out in both hands: arms nearly straight from the shoulders, meeting in front of the face,
+    // the left hand cupped under the right
+    const z = T(39.4);
+    arm(sR, [cx + 4.2, cy + 7.5, T(37.6)], [cx + 1.2, cy + 13.4, z - 0.4], false, true);
+    arm(sL, [cx - 4.4, cy + 7, T(37)], [cx - 0.6, cy + 13, z - 1.2], false, true);
+    cap([cx + 0.5, cy + 12.6, z + 1.1], [cx + 0.5, cy + 15.2, z + 1.1], 0.8, 0.8, 15); // slide
+    cap([cx + 0.5, cy + 13, z + 0.6], [cx + 0.5, cy + 12.6, z - 1], 0.7, 0.7, 0); // grip
+  } else {
     // each arm swings against its leg; running bends the elbows and pumps them
     let hR;
     if (jump) {
