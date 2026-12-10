@@ -1,0 +1,264 @@
+// ===== cutscenes in space: ships flying past the station, drawn like the spacewalk (17-eva) =====
+// A scene with "place space" is drawn with the spacewalk's sky (stars, the planet, the sun) and the station's hull,
+// seen from the scene's camera. Ships are cast like people (cast runner = ship runner at X Y Z) and move with
+// "fly to X Y Z" (6 cells a second unless speed or over say otherwise; ease in/out/inout to speed up or slow down).
+// They face where they fly and tip their nose up or down with the climb. Their engines glow, leave a fading trail and
+// rumble as they pass the camera, higher coming in and lower going away.
+
+// ship models: boxes in the ship's own frame (x forward, y to its left, z up, in cells), [x0, x1, y0, y1, z0, z1, colour];
+// colours from 16 up glow. eng: where the engines' exhaust leaves, glow: its colour as rgb, for the bloom
+const SHIPS = {
+  runner: {
+    name: "Runner",
+    glow: [120, 220, 255],
+    eng: [
+      [-3, -1.25, 0],
+      [-3, 1.25, 0],
+      [-2.6, 0, 0],
+    ],
+    // a courier's runner: a slim grey hull with an orange band, two engine pods, swept wings and a lit cockpit
+    boxes: [
+      [-2.5, 2, -0.5, 0.5, -0.35, 0.35, 13],
+      [2, 3, -0.3, 0.3, -0.25, 0.2, 13],
+      [1.2, 2.2, -0.3, 0.3, 0.35, 0.58, 20],
+      [-2.4, 1.8, -0.53, 0.53, 0, 0.12, 3],
+      [-1.8, 0.2, -2.4, -0.5, -0.08, 0.08, 14],
+      [-1.8, 0.2, 0.5, 2.4, -0.08, 0.08, 14],
+      [-2.9, -1.2, -1.6, -0.9, -0.3, 0.3, 15],
+      [-2.9, -1.2, 0.9, 1.6, -0.3, 0.3, 15],
+      [-3, -2.9, -1.5, -1, -0.22, 0.22, 27],
+      [-3, -2.9, 1, 1.5, -0.22, 0.22, 27],
+      [-2.6, -2.5, -0.3, 0.3, -0.2, 0.2, 27],
+      [-2.4, -1.4, -0.06, 0.06, 0.35, 1.1, 14],
+      [-0.2, 0, -2.5, -2.4, -0.08, 0.08, 21],
+      [-0.2, 0, 2.4, 2.5, -0.08, 0.08, 18],
+    ],
+  },
+  hauler: {
+    name: "Hauler",
+    glow: [255, 190, 110],
+    eng: [[-18.3, 0, 0]],
+    // a long-haul freighter: a spine stacked with containers, a bridge at the bow, one big engine block
+    boxes: [
+      [-15, 12, -0.8, 0.8, -0.8, 0.8, 14],
+      ...Array.from({ length: 8 }, (_, i) => [
+        -12 + i * 3.3,
+        -9.2 + i * 3.3,
+        0.9,
+        2.3,
+        -1.2,
+        1.2,
+        [15, 13, 3, 15, 7, 13, 15, 3][i],
+      ]),
+      ...Array.from({ length: 8 }, (_, i) => [
+        -12 + i * 3.3,
+        -9.2 + i * 3.3,
+        -2.3,
+        -0.9,
+        -1.2,
+        1.2,
+        [13, 15, 15, 7, 13, 3, 15, 13][i],
+      ]),
+      [12, 16, -1.6, 1.6, -1.2, 2.2, 13],
+      [15.2, 16.05, -1.3, 1.3, 1.2, 1.7, 20],
+      [-18, -15, -1.7, 1.7, -1.7, 1.7, 15],
+      [-18.2, -18, -1.2, 1.2, -1.2, 1.2, 19],
+      [12.5, 13, -0.1, 0.1, 2.2, 4, 14],
+      [12.6, 12.9, -0.12, 0.12, 4, 4.25, 18],
+    ],
+  },
+  cutter: {
+    name: "Cutter",
+    glow: [255, 90, 80],
+    eng: [[-3.1, 0, 0]],
+    // a raider's cutter: a red wedge with blade wings and a red-lit cockpit
+    boxes: [
+      [-3, 2.5, -0.9, 0.9, -0.4, 0.4, 2],
+      [2.5, 4, -0.4, 0.4, -0.2, 0.2, 15],
+      [-2.5, 0, -2.7, -0.9, -0.1, 0.1, 15],
+      [-2.5, 0, 0.9, 2.7, -0.1, 0.1, 15],
+      [1, 2.2, -0.35, 0.35, 0.4, 0.6, 18],
+      [-3.1, -3, -0.6, 0.6, -0.3, 0.3, 18],
+    ],
+  },
+};
+// a point of a ship's frame (or a direction, with move false) in the world, for the ship as it is now (s)
+function shipPoint(s, v, move = true) {
+  const ca = Math.cos(s.fa),
+    sa = Math.sin(s.fa),
+    cp = Math.cos(s.pitch || 0),
+    sp = Math.sin(s.pitch || 0),
+    x = v[0] * cp - v[2] * sp,
+    z = v[0] * sp + v[2] * cp;
+  return [(move ? s.x : 0) + x * ca - v[1] * sa, (move ? s.y : 0) + x * sa + v[1] * ca, (move ? s.z : 0) + z];
+}
+// draw one ship: its plates lit by the sun like the hull, glowing parts bright, and a fading trail from each engine
+function drawShip(sc, a, s) {
+  const M = a.look;
+  M.parts = M.parts || M.boxes.map(b => ({ c: b[6], faces: boxFaces({ a: [b[0], b[2], b[4]], b: [b[1], b[3], b[5]] }) }));
+  for (const b of M.parts)
+    for (const fc of b.faces) {
+      const n = shipPoint(s, fc.n, false),
+        q = fc.q.map(p => shipPoint(s, p)),
+        q0 = q[0];
+      if ((EC.x - q0[0]) * n[0] + (EC.y - q0[1]) * n[1] + (EC.z - q0[2]) * n[2] <= 0) continue;
+      if (b.c >= 16) {
+        evaPoly(q, b.c, 0);
+        continue;
+      }
+      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]),
+        shine = Math.max(0, -(n[0] * PLANET[0] + n[1] * PLANET[1] + n[2] * PLANET[2])) * 0.5;
+      evaPoly(q, b.c, 2.35 - lit * 2.2 - shine + fc.v);
+    }
+  // the exhaust: where each engine was a moment ago, drifting back, fading
+  const halos = [];
+  for (const e of M.eng) {
+    const now = evaProj(...shipPoint(s, e));
+    if (now) halos.push({ x: now[0], y: now[1], z: 0, r: Math.min(40, (2.2 * RS * EC.fv) / H / now[2]) * 6, i: 1.2, c: M.glow });
+    for (let k = 1; k < 30; k++) {
+      const tk = CUT.t - k * 0.035;
+      if (tk < 0) break;
+      const st = actorAt(sc, a.id, tk),
+        back = shipPoint(st, [-1, 0, 0], false),
+        p = shipPoint(st, e),
+        q = evaProj(p[0] + back[0] * k * 0.06, p[1] + back[1] * k * 0.06, p[2] + back[2] * k * 0.06);
+      if (!q || q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= H || 1 / q[2] < ZBUF[(q[1] | 0) * W + (q[0] | 0)]) continue;
+      const r = Math.max(0, Math.round((0.5 * RS * (1 - k / 30) * EC.fv) / H / q[2]));
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) px(q[0] + x, q[1] + y, shade(b2c(M.glow), 0.3 + k / 12, x, y));
+    }
+  }
+  return halos;
+}
+// the palette's glow colour closest to an engine's rgb (cyan, amber or red)
+const b2c = g => (g[0] > 200 && g[1] < 120 ? 18 : g[0] > 200 ? 19 : 27);
+// the frame of a scene in space: the camera from the script, the sky, the station, the ships, the bloom
+function cutRenderSpace() {
+  const sc = CUT.sc,
+    c = camAt(sc, CUT.t),
+    pitch = Math.atan(c.sl),
+    cy = Math.cos(c.a),
+    sy = Math.sin(c.a),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch);
+  if (!EVA_BOXES.length) buildStation();
+  Object.assign(EC, {
+    x: c.x,
+    y: c.y,
+    z: c.h,
+    f: [cp * cy, cp * sy, sp],
+    r: [-sy, cy, 0],
+    u: [-sp * cy, -sp * sy, cp],
+    fv: H * 1.05 * c.zm,
+  });
+  const sun = drawSky();
+  if (!sc.hide.station) drawHull();
+  const halos = [];
+  for (const id of sc.order) {
+    const a = sc.actors[id],
+      s = actorAt(sc, id, CUT.t);
+    if (a.ship && s.vis) halos.push(...drawShip(sc, a, s));
+  }
+  POST.fog = 0;
+  POST.refl = false;
+  POST.bloom = 1.3;
+  POST.tint = null;
+  POST.halos = [...(sun ? [{ x: sun[0], y: sun[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...halos];
+  cutOverlay();
+}
+
+// ---- sound out here ----
+// a ship's engine: a low detuned rumble and a rush of air (games' licence: space is silent), louder as it nears the
+// camera, panned with it, pitched up coming in and down going away
+function cutEngine(sc, C, id, master, room, base, from) {
+  const t0 = Math.max(from, 0),
+    end = base + sc.dur + 0.5,
+    g = C.createGain(),
+    pan = C.createStereoPanner(),
+    lp = C.createBiquadFilter(),
+    bp = C.createBiquadFilter(),
+    nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate),
+    nd = nb.getChannelData(0),
+    src = C.createBufferSource(),
+    ng = C.createGain(),
+    oscs = [44, 44.7, 88.3].map(f => {
+      const o = C.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      o.connect(lp);
+      o.start(base + t0);
+      o.stop(end);
+      return [o, f];
+    });
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  src.buffer = nb;
+  src.loop = true;
+  lp.type = "lowpass";
+  lp.frequency.value = 320;
+  bp.type = "bandpass";
+  bp.Q.value = 0.8;
+  ng.gain.value = 0.5;
+  src.connect(bp);
+  bp.connect(ng);
+  ng.connect(g);
+  lp.connect(g);
+  g.connect(pan);
+  pan.connect(master);
+  g.connect(room.in);
+  src.start(base + t0);
+  src.stop(end);
+  g.gain.setValueAtTime(0.0001, base + t0);
+  const where = t => {
+    const s = actorAt(sc, id, t),
+      c = camAt(sc, t);
+    return { s, d: Math.hypot(s.x - c.x, s.y - c.y, s.z - c.h), p: cutPlace(sc, t, s.x, s.y, s.z) };
+  };
+  for (let t = t0; t <= sc.dur; t += 0.05) {
+    const w = where(t),
+      w2 = where(t + 0.05),
+      vr = (w2.d - w.d) / 0.05, // cells a second away from the camera
+      shift = 1 - clamp(vr * 0.012, -0.25, 0.25),
+      v = w.s.vis ? clamp(8 / (w.d + 4), 0, 1) ** 1.6 * 0.5 : 0,
+      at = base + t;
+    g.gain.linearRampToValueAtTime(Math.max(0.0001, v), at);
+    pan.pan.linearRampToValueAtTime(w.p.pan, at);
+    for (const [o, f] of oscs) o.frequency.linearRampToValueAtTime(f * shift, at);
+    bp.frequency.linearRampToValueAtTime(700 * shift, at);
+  }
+}
+// space itself: a deep, slow drone and the faint hiss of the suit's radio
+function cutSpaceAmbience(C, master, s0, end) {
+  const bed = C.createGain();
+  bed.gain.setValueAtTime(0.0001, s0);
+  bed.gain.exponentialRampToValueAtTime(0.5, s0 + 1.5);
+  bed.connect(master);
+  for (const [f, v] of [
+    [33, 0.05],
+    [41.2, 0.025],
+    [66.3, 0.01],
+  ]) {
+    const o = C.createOscillator(),
+      gn = C.createGain();
+    o.frequency.value = f;
+    gn.gain.value = v;
+    o.connect(gn);
+    gn.connect(bed);
+    o.start(s0);
+    o.stop(end);
+  }
+  const nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate),
+    nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const src = C.createBufferSource(),
+    hp = C.createBiquadFilter(),
+    hg = C.createGain();
+  src.buffer = nb;
+  src.loop = true;
+  hp.type = "highpass";
+  hp.frequency.value = 3500;
+  hg.gain.value = 0.008;
+  src.connect(hp);
+  hp.connect(hg);
+  hg.connect(bed);
+  src.start(s0);
+  src.stop(end);
+}

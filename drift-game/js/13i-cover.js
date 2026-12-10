@@ -62,6 +62,7 @@ function givePlanJobs(f) {
     bark(e, "I know you're there. Come on out.", 1);
     return;
   }
+  if (rabblePlan(f)) return; // a rabble doesn't plan (13o)
   // the flanker: whoever has the best flank spot nearest to it (not a heavy if anyone else can)
   let best = null;
   for (const e of f) {
@@ -219,6 +220,7 @@ function blast(c) {
       if (down) playerDown();
     }
   }
+  blastProps(c.x, c.y, CHARGE.r2, 40, c.by); // cover nearby splinters (a second charge breaks it), pillars take a beating (13p)
   for (const e of ENEMIES) {
     const de = Math.hypot(e.x - c.x, e.y - c.y);
     if (!e.dead && de < CHARGE.r1 && los(c.x, c.y, e.x, e.y))

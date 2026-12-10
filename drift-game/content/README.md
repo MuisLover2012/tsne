@@ -1,0 +1,64 @@
+# Content: levels and missions as data
+
+Everything you play through lives here, apart from the code. The code in `js/` is the **systems** (moving, guards,
+stealth, menus, saving); the files here are **content** (places, who is in them, and later what you have to do there).
+Changing a system never means editing a level, and adding a level never means editing a system.
+
+```
+content/
+  levels/
+    training-deck.js   the training deck (the place the game starts in)
+    raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
+  space/
+    hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
+    cutter-raid.js     raider cutters: a ship fight (addShipFight, js/17c-flight.js)
+```
+
+## Adding a level (or a mission's place)
+1. Copy `levels/training-deck.js` to `levels/<name>.js` and change the data. Keep one place per file.
+2. Add a script tag for it in `index.html`, under the training deck's tag.
+3. Go there with `useLevel("<id>")` (for now from the browser console; missions will call it).
+4. Add a smoke check that the level loads (`tools/smoke.js`).
+
+Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loop to place a row of props is fine.
+
+## The level format (`addLevel`, built by `js/06-level.js`)
+| key | what it is |
+|---|---|
+| `id`, `name` | short id used in code and saves; the name players see |
+| `w`, `h` | size in cells (one cell is one wall block) |
+| `rects` | open floor: `[x0, y0, x1, y1]` boxes of cells; everything else is wall |
+| `doors`, `pillars` | `[x, y]` cells: sliding doors, and solid cells inside open floor. Pillars are machinery: shot enough they blow apart (`js/13p-break.js`) |
+| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, counter, shelf, vending, bench, table, planter. Which ones break, and how much they take, is the `BREAK` table in `js/13p-break.js` |
+| `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker }` |
+| `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
+| `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
+| `talks` | pairs of spots where two guards meet and talk |
+| `setups`, `setupStart` | guard setups: `{ name, foes: [guard, ...] }`; a guard is `{ name, x, y, fa, duties: [...] }` or `patrol: [[x, y], ...]`, `heavy: true` for armour, `temper` (reckless, tactical, timid, steady), `rank` (0 untrained .. 1 drilled, default 0.5), `net` (its radio net, default "unvoted"; js/13n-alert.js), `wear` (changes to the guards' look, `EO`). Duties: a work spot's name, `"w:x,y"` to walk to a point, `"talk:<pair>:<0 or 1>"` |
+| `market`, `people` | friendly people (`js/13j-people.js`): named spots, `hide` corners to run to, and each person's look (`wear`), loop of `tasks` and `bonds` |
+| `stash` | spots that hide a body for good: `[{ x, y, n: "cargo bin" }]` (js/13m-disguise.js); put a prop there too |
+| `wait` | a bench to wait a few hours on: `{ x, y, n }` (js/13n-alert.js) |
+| `pairLines` | lines two people trade on a paired task: `{ "a-b": [[a's line, b's line], ...] }`, ids in order. A person may also have `temper: "hothead"`, `armed: true`, `goal` (what it tells you it's after) and its own `calls` |
+| `spawn` | where you start: `[x, y, facing]` |
+| `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
+| `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
+| `console` | optional: the console that cycles the guard setups (`{ x, y, n, hint }`) |
+| `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |
+| `boardExit`, `strongbox` | optional, for a ship you board (`js/17e-board.js`): the lock back to your runner `{ x, y }`, and the crew's take `{ x, y, cr, seekers, seal }` |
+| `cabin` | optional, for your own ship's deck (`js/17f-cabin.js`): `{ helm: { x, y }, bunk: { x, y }, locker: { x, y } }`, the seat back to flying, the bunk and the lockers |
+| `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out |
+
+Only `id`, `name`, `w`, `h`, `rects`, `spawn`, `air`, `amb` and `gain` are needed; the rest can be left out.
+
+## Missions (next)
+A mission will be its own file in `content/missions/`: which level it uses, who is there, and its goals. Its format is
+decided when the first mission is built; until then a new place is a level file here.
+
+## Fights outside (`content/space/`)
+A fight on a spacewalk is a file calling `addEvaFight({ id, name, delay, say, foes })`: `delay` seconds after you go
+out, `say` shows and the `foes` come, each `{ at: [x, y, z], suit: integrity, look: "scav" or "heavy" }` in the hull's
+cells. Load its script tag after `js/17b-evafight.js` in `index.html`.
+A ship fight is a file calling `addShipFight({ id, name, delay, say, ships })`: each ship is `{ model, at, hull,
+skill (0 to 1), seekers, chaff, after (seconds before it joins in) }`; models are in `SHIPS` (`js/18p-cutspace.js`).
+A ship may also take `temper` (its job in the wing: reckless head-on, tactical for your tail, timid standing off) and
+`rank` (how drilled the wing is; defaults to its skill), js/13o-temper.js.

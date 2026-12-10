@@ -607,7 +607,8 @@ function model(X, Y, Z, fn, res, flat) {
             g[(z * Y + y) * X + x] = c;
   };
   fn({ X, Y, Z, box, paint, bev, ell, cyl, ring, cylX, cylY, ball, E });
-  return vmodel(g, X, Y, Z, 1 / (res || 32), null, !flat && UP && (res || 32) < 64);
+  const up = !flat && UP && (res || 32) < 64;
+  return vmodel(g, X, Y, Z, 1 / (res || 32), { grid: { g, X, Y, Z, s: 1 / (res || 32), up } }, up); // the grid: for breaking (13p)
 }
 const stripes = (a, b) => (x, y, z) => (((x + z) >> 1) & 1 ? a : b); // hazard paint
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side
@@ -1212,9 +1213,10 @@ function bakeLight() {
       }
   };
   for (const p of PROPS)
-    box(p.x - p.hx - 0.1, p.y - p.hy - 0.1, p.x + p.hx + 0.1, p.y + p.hy + 0.1, k => {
-      LMS[k] -= 0.45;
-    });
+    if (!p.gone)
+      box(p.x - p.hx - 0.1, p.y - p.hy - 0.1, p.x + p.hx + 0.1, p.y + p.hy + 0.1, k => {
+        LMS[k] -= 0.45;
+      });
   for (const l of LAMPS)
     if (!l.off)
       box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {

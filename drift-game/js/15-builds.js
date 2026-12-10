@@ -197,10 +197,6 @@ $("builds").onclick = e => {
   const k = e.target.dataset && e.target.dataset.k;
   if (k) pickBuild(k);
 };
-// bullet time: with the right build, a bolt that goes through your dodge slows the world
-on("dodged", () => {
-  if (stat("bulletTime", 0) > 0) slowMo(0.9, 0.3);
-});
 on("reset", buildKit);
 $("bBuild").onclick = cycleBuild;
 wearBuild(BUILD);

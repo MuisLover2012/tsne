@@ -9,9 +9,12 @@ const SHOP = [
   { n: "Noise-maker", cr: 15, buy: () => S.decoys++ },
   { n: "Stim (heals 40, F to use)", cr: 12, buy: () => S.stims++ },
 ];
+// what a shop item costs you: Speech and the Haggler perk lower it (stat "price")
+const priceOf = it => Math.max(1, Math.round(it.cr * stat("price", 1)));
 // what a person says at a given point in the talk: { text, opts: [[answer, action]] }; an action returns the next node
 // (or nothing to end the talk)
 function talkNode(p, node) {
+  if (p.talk) return p.talk(p, node); // someone with their own talk: a guard questioning your disguise (13m), a hothead (13o)
   const bye = ["Leave.", () => null];
   if (p.role === "vendor") {
     if (node === "surrender")
@@ -61,16 +64,17 @@ function talkNode(p, node) {
         " cr.",
       opts: [
         ...SHOP.map(it => [
-          it.n + " — " + it.cr + " cr",
+          it.n + " — " + priceOf(it) + " cr",
           () => {
-            const no = S.cr < it.cr ? "Not enough credits" : it.ok && !it.ok() ? "You don't need that" : null;
+            const cr = priceOf(it),
+              no = S.cr < cr ? "Not enough credits" : it.ok && !it.ok() ? "You don't need that" : null;
             if (no) {
               toast(no, 1.4);
               return "hello";
             }
-            S.cr -= it.cr;
+            S.cr -= cr;
             it.buy();
-            emit("buy", { item: it.n, cr: it.cr });
+            emit("buy", { item: it.n, cr });
             p.disp = Math.min(100, p.disp + 3);
             sfx("tink");
             return "sold";
@@ -99,7 +103,7 @@ function talkNode(p, node) {
           [
             "Wasn't me.",
             () => {
-              if (Math.random() * 100 < p.disp) {
+              if (Math.random() * 100 < p.disp + stat("persuade", 0)) {
                 p.state = "calm";
                 p.disp = Math.max(0, p.disp - 20);
                 return "doubt";

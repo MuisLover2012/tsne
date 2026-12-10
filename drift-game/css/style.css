@@ -623,6 +623,8 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTabs { display: flex; gap: 32px; align-items: baseline; border-bottom: 1px solid var(--sLine); margin-bottom: 36px; }
 .suit .sTab { font: 300 24px/1 var(--sHead); letter-spacing: -0.01em; color: var(--sDim); padding: 6px 0 18px; border-bottom: 1px solid transparent; margin-bottom: -1px; }
 .suit .sTab:hover { color: var(--sInk); }
+.sTabs.many { gap: 20px; flex-wrap: wrap; }
+.sTabs.many .sTab:not(.sBack) { font-size: 17px; white-space: nowrap; }
 .suit .sTab.on { color: var(--sInk); border-bottom-color: var(--sInk); }
 .suit .sBack { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; margin-right: 8px; }
 .sCols { display: grid; grid-template-columns: minmax(260px, 1fr) 1.7fr; gap: 64px; }
@@ -849,3 +851,15 @@ h2 { font-size: 28px; }
 #menu .suit > .sHint { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 26px 0 16px; text-align: center; opacity: 1;
   background: linear-gradient(#0b0b0c00, #0b0b0cf2 45%); z-index: 2; }
 #menu .panel.suit { padding-bottom: 72px; }
+/* cutscenes (18m-cutscene): the HUD goes while one plays; a fade, a title card, subtitles and the skip hint go over the
+   picture in the same quiet look as the rest of the screen */
+body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr, body.cut #toast, body.cut #bark, body.cut #fin { display: none !important; }
+#cutFade { display: none; inset: 0; background: #000; z-index: 5; pointer-events: none; }
+#cutTitle { display: none; inset: 0; align-items: center; justify-content: center; text-align: center; z-index: 6; pointer-events: none; }
+#cutTitle h1 { font: 300 44px/1.1 var(--uSans); letter-spacing: -0.02em; color: var(--uInk); margin: 0 0 10px; }
+#cutTitle small { font: 400 12px var(--uMono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--uDim); }
+#cutSub { display: none; left: 50%; bottom: 3.2%; transform: translateX(-50%); width: min(820px, 90vw); text-align: center;
+  font: 300 22px/1.4 var(--uSans); color: var(--uInk); z-index: 6; pointer-events: none; }
+#cutSub b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 4px; }
+#cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--uDim); z-index: 6; }

@@ -92,19 +92,26 @@ const SFX = {
     tone("sine", 2000, 500, 0.18, 0.06);
   },
   clank: (nz, tone, k) => {
-    // a boot on a metal deck: a heel thud, the plate ringing (partials that don't line up, like real metal), a
-    // scrape of the sole and, running, the grating rattling. W walk, R run, S crouched (soft), L landing (heavy)
+    // a boot on a metal deck, dull rather than sharp: a heel thud, a low short ring of the plate (partials that don't
+    // line up, like real metal), a muffled scuff of the sole and, running, the grating rattling; then the steel hall
+    // throws it back (STEP_ECHO: each echo later, quieter and duller). W walk, R run, S crouched, L landing.
+    // Each step is pitched apart from the last (stepPitch), so a walk never sounds like one sample on repeat
     const m = k[5],
-      r = 0.9 + Math.random() * 0.2,
-      f = (m === "L" ? 260 : m === "R" ? 380 : 430) * r,
-      loud = m === "S" ? 0.35 : m === "L" ? 1.4 : m === "R" ? 1.1 : 0.8;
-    tone("sine", 85 * r, 38, m === "L" ? 0.2 : 0.1, 0.32 * loud);
-    [1, 2.76, 5.4, 8.93].forEach((h, i) => {
-      if (m === "S" && i > 1) return;
-      tone("triangle", f * h, f * h * 0.985, (m === "L" ? 0.5 : 0.24) / (i + 1), (0.05 * loud) / (i + 1));
-    });
-    nz(0.035, 6500, 2600, 0.07 * loud, "highpass", 0.7);
-    if (m === "R" || m === "L") nz(0.16, 2100 * r, 900, 0.06 * loud, "bandpass", 9, 0.025);
+      r = stepPitch(),
+      f = (m === "L" ? 190 : m === "R" ? 250 : 270) * r,
+      loud = m === "S" ? 0.21 : m === "L" ? 0.78 : m === "R" ? 0.53 : 0.39,
+      hit = (g, at, dull) => {
+        tone("sine", 85 * r, 38, m === "L" ? 0.2 : 0.1, 0.3 * loud * g, at);
+        nz(0.07, 900 * r * dull, 240, 0.09 * loud * g, "lowpass", 0.7, at);
+        [1, 2.76 * (0.97 + Math.random() * 0.06)].forEach((h, i) => {
+          if (m === "S" && i > 0) return;
+          tone("sine", f * h, f * h * 0.985, (m === "L" ? 0.3 : 0.13) / (i + 1), (0.03 * loud * g * dull) / (i + 1), at);
+        });
+      };
+    hit(1, 0, 1);
+    nz(0.035, 1500 * r, 500, 0.04 * loud, "lowpass", 0.7);
+    if (m === "R" || m === "L") nz(0.12, 1100 * r, 600, 0.03 * loud, "bandpass", 5, 0.025);
+    STEP_ECHO.forEach(([at, g]) => hit(g, at, 0.55));
   },
   step: (nz, tone) => {
     const r = 0.85 + Math.random() * 0.3;
@@ -167,50 +174,74 @@ SFX.hiss = nz => {
   nz(0.5, 900, 200, 0.12, "lowpass", 0.7, 0.9);
 };
 SFX.thrust = nz => nz(0.09, 2400, 1400, 0.08, "bandpass", 1.2);
+// the steel hall's echo of a footstep: [delay in seconds, loudness]
+const STEP_ECHO = [
+  [0.13, 0.32],
+  [0.27, 0.16],
+  [0.43, 0.07],
+];
+// a footstep's pitch: anywhere from 0.84 to 1.16, but always at least 0.06 from the step before
+let STEP_R = 1;
+function stepPitch() {
+  let r;
+  do r = 0.84 + Math.random() * 0.32;
+  while (Math.abs(r - STEP_R) < 0.06);
+  return (STEP_R = r);
+}
 for (const m of "WRSL") SFX["clank" + m] = SFX.clank; // clankW walk, clankR run, clankS crouched, clankL landing
-function sfx(k, v = 1) {
+// o (optional, for cutscenes in 18o): { ctx: another audio context, at: when, out: where it goes, room: an echo to
+// send it to (wet sounds), pan: -1 left to 1 right }
+function sfx(k, v = 1, o) {
   try {
     AC = AC || new AudioContext();
-    const t = AC.currentTime,
-      out = AC.destination,
-      wet = k.startsWith("clank") || k.startsWith("gun"); // these ring in the room
+    const C = (o && o.ctx) || AC,
+      t = o && o.at !== undefined ? o.at : C.currentTime,
+      wet = k.startsWith("clank") || k.startsWith("gun") || k.startsWith("deck"); // these ring in the room
+    let out = (o && o.out) || C.destination;
+    if (o && o.pan) {
+      const pn = C.createStereoPanner();
+      pn.pan.value = o.pan;
+      pn.connect(out);
+      out = pn;
+    }
     REV = REV || reverb();
+    const rev = o ? o.room : REV;
     if (!NOISE) {
       NOISE = AC.createBuffer(1, (AC.sampleRate * 0.7) | 0, AC.sampleRate);
       const d = NOISE.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     const nz = (dur, f0, f1, g, type = "lowpass", q = 0.7, at = 0) => {
-      const b = AC.createBufferSource();
+      const b = C.createBufferSource();
       b.buffer = NOISE;
-      const f = AC.createBiquadFilter();
+      const f = C.createBiquadFilter();
       f.type = type;
       f.Q.value = q;
       f.frequency.setValueAtTime(f0, t + at);
       f.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
-      const gn = AC.createGain();
+      const gn = C.createGain();
       gn.gain.setValueAtTime(g * v, t + at);
       gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
       b.connect(f);
       f.connect(gn);
       gn.connect(out);
-      if (wet) gn.connect(REV);
+      if (wet && rev) gn.connect(rev);
       b.start(t + at);
       b.stop(t + at + dur);
     };
     const tone = (type, f0, f1, dur, g, at = 0) => {
-      const o = AC.createOscillator(),
-        gn = AC.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t + at);
-      o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      const os = C.createOscillator(),
+        gn = C.createGain();
+      os.type = type;
+      os.frequency.setValueAtTime(f0, t + at);
+      os.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
       gn.gain.setValueAtTime(g * v, t + at);
       gn.gain.exponentialRampToValueAtTime(0.001, t + at + dur);
-      o.connect(gn);
+      os.connect(gn);
       gn.connect(out);
-      if (wet) gn.connect(REV);
-      o.start(t + at);
-      o.stop(t + at + dur);
+      if (wet && rev) gn.connect(rev);
+      os.start(t + at);
+      os.stop(t + at + dur);
     };
     SFX[k]?.(nz, tone, k);
   } catch (e) {}
