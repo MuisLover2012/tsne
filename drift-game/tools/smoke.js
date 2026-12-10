@@ -464,6 +464,38 @@ const SHOTS = process.argv.includes("--shots");
     return { tip: +Math.hypot(...bd.lean).toFixed(2), lowest: +lo.toFixed(3) };
   });
   check("a guard shot dead lies flat on the deck, not sunk into it", lie.lowest > -0.03 && lie.tip < 1.6, lie);
+  // haze (05d): a leaking pillar's steam hangs in the air, spreads, thins out again, and hides you from a guard
+  const hz = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    const q = PILLARS.find(q => q.x === 24 && q.y === 21);
+    q.hp = PILLAR.hp * 0.12;
+    sim(8);
+    const at = d =>
+      hazeAt(q.x + 0.5 + d, q.y + 0.5) +
+      hazeAt(q.x + 0.5 - d, q.y + 0.5) +
+      hazeAt(q.x + 0.5, q.y + 0.5 + d) +
+      hazeAt(q.x + 0.5, q.y + 0.5 - d);
+    const near = at(1),
+      wide = at(3),
+      sight = hazeSight(q.x - 2.5, q.y + 0.5, q.x + 3.5, q.y + 0.5);
+    q.hp = PILLAR.hp;
+    sim(40);
+    const later = at(1);
+    resetRoom(0);
+    return {
+      near: +near.toFixed(2),
+      wide: +wide.toFixed(2),
+      sight: +sight.toFixed(2),
+      later: +later.toFixed(3),
+      clear: hazeAt(q.x + 1.5, q.y + 0.5),
+    };
+  });
+  check(
+    "a leaking pillar fills the air round it with steam that spreads, hides you, and thins out once it stops",
+    hz.near > 0.5 && hz.wide > 0.02 && hz.sight < 0.6 && hz.later < hz.near * 0.3 && hz.clear === 0,
+    hz,
+  );
   // every effect is on the one engine: your casings, blood and chips, suit jets
   const one = await ev(() => {
     const kinds = () => new Set(Array.from(FXT.slice(0, FXC), t => FXLIST[t].draw + ":" + (FXLIST[t].front ? "front" : "")));

@@ -140,7 +140,8 @@ function senseTick(e, d, dt, CH) {
     // after a body has been found everyone is wary
     fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
-    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo;
+    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo,
+    hz = hazeSight(e.x, e.y, P.ex, P.ey); // smoke or steam hanging between you hides you (05d-haze)
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
@@ -150,6 +151,7 @@ function senseTick(e, d, dt, CH) {
   const see =
     d < rng * lean &&
     (Math.abs(da) < cone || side) &&
+    hz > 0.15 &&
     los(e.x, e.y, P.ex, P.ey) &&
     !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
@@ -159,6 +161,7 @@ function senseTick(e, d, dt, CH) {
       (1.3 - st * 0.08) *
       (0.4 + 0.6 * vis) *
       fo *
+      hz *
       (side ? PERIPH.gain : 1)
     : 0;
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)

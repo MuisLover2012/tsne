@@ -778,6 +778,7 @@ function updEnemies(dt) {
 function updBolts(dt, CH) {
   for (let i = BOLTS.length - 1; i >= 0; i--) {
     const b = BOLTS[i];
+    hazeLine(b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt, HAZE.trail); // its trail hangs in the air (05d-haze)
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.z += b.vz * dt;

@@ -15,7 +15,8 @@
 // the kinds. ramp: [t, r, g, b, a] keys over the life (0..1); s0/s1: size (radius, cells) at birth and death; drag: how
 // fast it slows (per second); g: gravity (cells/s², down; negative rises); bounce: kept speed off the deck (deck only);
 // soft: how far (cells) it fades out before a wall it's behind; streak: seconds of motion drawn as a line; front: drawn
-// over your gun, with no wall in the way (your casings); tink: a sound the first time it lands on the deck
+// over your gun, with no wall in the way (your casings); tink: a sound the first time it lands on the deck; haze, soot:
+// what it leaves hanging in the air along its way over its life, and how dark (05d-haze, on the deck only)
 const FXK = {
   // steam out of a cracked pipe or a hurt pillar: white, quick to spread and slow, rising, thinning out
   steam: {
@@ -31,6 +32,7 @@ const FXK = {
     drag: 2.6,
     g: -0.5,
     soft: 0.25,
+    haze: 0.04, // what each leaves hanging in the air along its way (05d-haze)
   },
   // dark smoke off a fire: slow, rising, spreading wide
   smoke: {
@@ -46,6 +48,8 @@ const FXK = {
     drag: 0.9,
     g: -0.35,
     soft: 0.3,
+    haze: 0.03,
+    soot: 1,
   },
   // the wisp a gunshot leaves at the muzzle
   gunsmoke: {
@@ -60,6 +64,8 @@ const FXK = {
     drag: 3.5,
     g: -0.25,
     soft: 0.15,
+    haze: 0.004,
+    soot: 0.4,
   },
   // a spark: white-hot, cooling through yellow and orange to a dull red as it falls and bounces
   spark: {
@@ -353,6 +359,7 @@ function fxClear() {
 // move every particle; on the deck the floor, the ceiling and walls stop them
 function fxTick(dt, deck) {
   const ceil = deck ? CUR.ceil || 1 : 0;
+  if (deck) hazeTick(dt); // what smoke and steam left in the air spreads and thins (05d-haze)
   for (let i = 0; i < FXC; i++) {
     const a = i * 4;
     if ((FXA[a] += dt) >= FXA[a + 1]) {
@@ -360,8 +367,10 @@ function fxTick(dt, deck) {
       continue;
     }
     const K = FXLIST[FXT[i]],
-      o = i * 6,
-      dr = K.drag > 0 ? Math.max(0, 1 - K.drag * dt) : 1;
+      o = i * 6;
+    // smoke and steam leave a little of themselves in the air all along their way: a trail that hangs on (05d-haze)
+    if (deck && K.haze) hazeAdd(FXP[o], FXP[o + 1], (K.haze * FXA[a + 2] * dt) / FXA[a + 1], K.soot || 0);
+    const dr = K.drag > 0 ? Math.max(0, 1 - K.drag * dt) : 1;
     FXP[o + 3] *= dr;
     FXP[o + 4] *= dr;
     FXP[o + 5] = FXP[o + 5] * dr - K.g * dt;

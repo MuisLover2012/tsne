@@ -490,6 +490,7 @@ function shootRound(cone, n = 1) {
     iy = CY + dy * h.t,
     iz = h.zAt(h.t);
   P.tr = { x: ix, y: iy, z: iz };
+  hazeLine(CX, CY, ix, iy, HAZE.trail); // a faint trail of the round's smoke hangs in the air (05d-haze)
   if (stat("beam", 0) > 0)
     addTrail(
       [
@@ -728,6 +729,7 @@ function renderWalk() {
   drawWorldSprites();
   fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
+  hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
   if (KC.on) killPost(cam.tk);
   if (CUT.on) cutOverlay();
   else talkBars(cam.tk);

@@ -677,6 +677,7 @@ you, more so if they were close.
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
 | 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
+| 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching each 4×4 block's ray (`hazeDraw`), and guards see through it worse (`hazeSight`) |
 | 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
@@ -737,6 +738,10 @@ you, more so if they were close.
   your casings (drawn over your gun, ringing when they land), suit and raider jets in space (cold gas puffs), smoke and
   fire off hurt ships, seekers' motors, and cutscene ship plumes (rebuilt each frame from the scene clock, `CUT_PLUME`).
   Smoke and sparks out in the room stay behind your gun (`fxUnder`).
+- Haze (`js/05d-haze.js`): smoke and steam leave some of themselves in the air along their way, and so do your rounds
+  and guards' bolts. It hangs as a fog that spreads through open cells (never through walls) and thins out over about
+  half a minute; a leaking pillar slowly fills the air round it, a burning wreck makes it dark. Guards see you through
+  it worse (`hazeSight` in the sight check), so a smoky room is a place to hide.
 
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
