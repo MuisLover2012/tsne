@@ -280,7 +280,7 @@ const SUIT_TABS = [
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the bright arrow. Doors: bright. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
       );
     },
     after() {
@@ -337,11 +337,11 @@ function drawSuitMap(c, pick) {
         seen = !a || SEEN.has(a.n);
       // hollow: only doors and the picked area are filled; the rest is the outline drawn below
       if (m !== "D" && !(seen && a && a.n === pick)) continue;
-      g.fillStyle = m === "D" ? "#fff1dc" : "#ffb05c33";
+      g.fillStyle = m === "D" ? "#e8573a" : "#ece8e126";
       g.fillRect(x * cs, y * cs, cs, cs);
     }
   // a faint outline round the floor
-  g.strokeStyle = "#ffb05cbb";
+  g.strokeStyle = "#ece8e199";
   g.lineWidth = 1;
   g.beginPath();
   for (let y = 0; y < h; y++)
@@ -358,7 +358,7 @@ function drawSuitMap(c, pick) {
   g.save();
   g.translate(P.x * cs, P.y * cs);
   g.rotate(P.a);
-  g.fillStyle = "#fff1dc";
+  g.fillStyle = "#e8573a";
   g.beginPath();
   g.moveTo(cs * 0.9, 0);
   g.lineTo(-cs * 0.5, cs * 0.5);

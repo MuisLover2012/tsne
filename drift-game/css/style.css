@@ -949,85 +949,74 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 /* the suit menu fills the screen, so it wears no frame of its own */
 #menu .panel.suit { background: none; border: 0; backdrop-filter: none; }
 
-/* ===== the hologram: every screen is light thrown over the game, like a helmet display or a cockpit's glass.
-   The colours are five RGB triples: change them here and the whole UI follows (amber now; for cyan try
-   --ink 150 225 255). --on is what you pick (a white-hot glow), --bad is danger (low health, hits) */
+/* ===== depth: black glass and white light, in 3D. Every screen sits on near-black glass that is bent or tilted toward
+   you (the HUD in the corners like a visor, the suit menu's columns, the wheel lying back like a dial), lifted off the
+   game by a soft shadow. Pictures keep their own colours. The colours are five RGB triples: --ink (type and lines),
+   --dim, --on (what you pick), --bad (danger), --bg (the glass) */
 :root {
-  --ink: 255 176 92;
-  --dim: 196 118 50;
-  --on: 255 241 220;
-  --hot: 255 246 232;
-  --bad: 255 70 48;
-  --bg: 16 8 2;
-  --hGlow: 0 0 6px rgb(var(--ink) / 0.55), 0 0 18px rgb(var(--ink) / 0.18);
-  --hScan: repeating-linear-gradient(0deg, rgb(var(--ink) / 0.05) 0 1px, transparent 1px 3px);
-  --hGlass: linear-gradient(160deg, rgb(var(--ink) / 0.09), rgb(var(--bg) / 0.55) 40%, rgb(var(--bg) / 0.7));
+  --ink: 236 232 225;
+  --dim: 138 133 124;
+  --on: 232 87 58;
+  --hot: 255 255 255;
+  --bad: 232 87 58;
+  --bg: 9 9 10;
+  --hGlow: 0 1px 2px rgb(0 0 0 / 0.8);
+  --hScan: repeating-linear-gradient(0deg, rgb(var(--ink) / 0.025) 0 1px, transparent 1px 3px);
+  --hGlass: linear-gradient(160deg, rgb(var(--ink) / 0.07), rgb(var(--bg) / 0.86) 35%, rgb(var(--bg) / 0.94));
+  --hLift: 0 18px 40px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(var(--ink) / 0.18);
   --hCut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-  --uTick: rgb(var(--ink) / 0.9);
+  --uTick: rgb(var(--ink) / 0.85);
 }
-/* danger stays red, the pick glows white-hot */
-#hud .bt i, #hud .bar.lo .bt i, .hBar b.hp { background: rgb(var(--bad)); box-shadow: 0 0 8px rgb(var(--bad) / 0.7); }
+#hud .bt i, #hud .bar.lo .bt i, .hBar b.hp { background: rgb(var(--bad)); }
 #hud b.lo, #ammo .lo { color: rgb(var(--bad)); }
-#hit { background: rgb(var(--bad)); }
-#lowv { background: radial-gradient(ellipse at center, #0000 55%, rgb(var(--bad) / 0.4) 100%); }
-#menu { --sBad: rgb(var(--bad)); }
-/* all text on screen glows a little */
+#hud .bar.arm .bt i { background: rgb(var(--ink)); }
 .ui, #menu { text-shadow: var(--hGlow); }
-.suit .tNode, .hArm span, h1, h2, h3 { text-shadow: var(--hGlow); }
-/* glass: a tinted sheet with scanlines and one cut corner, lit at the edge */
+/* black glass with a lit top edge and one cut corner */
 .panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt {
   background: var(--uFrame), var(--hScan), var(--hGlass);
-  border: 1px solid rgb(var(--ink) / 0.35);
-  box-shadow: 0 0 24px rgb(var(--ink) / 0.12), inset 0 0 30px rgb(var(--ink) / 0.06);
-  backdrop-filter: blur(3px);
+  border: 1px solid rgb(var(--ink) / 0.22);
+  box-shadow: var(--hLift);
+  backdrop-filter: blur(6px);
 }
 #prompt { border-radius: 0; clip-path: var(--hCut); }
 #toast, #dlg { clip-path: var(--hCut); }
-#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.2), rgb(var(--bg) / 0.75)); backdrop-filter: none; }
-/* the suit menu is an overlay too: the game stays in view, dimmed at the edges, with faint scanlines */
-#menu {
-  background: var(--hScan), radial-gradient(ellipse at center, rgb(var(--bg) / 0.45) 25%, rgb(var(--bg) / 0.88) 100%);
-  backdrop-filter: blur(1.5px) saturate(0.6);
-}
-/* each column of a suit screen floats as its own sheet of glass, tilted slightly toward you */
-#menu .suit { perspective: 1600px; }
+#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.55), rgb(var(--bg) / 0.92)); }
+/* the start card and pause menu lean back a little */
+#clickplay .panel { transform: perspective(1400px) rotateX(4deg); }
+.pbox { transform: perspective(1000px) rotateY(-10deg); }
+/* the suit menu: near black, the game only a faint shape behind it */
+#menu { background: var(--hScan), radial-gradient(ellipse at center, rgb(var(--bg) / 0.82) 30%, rgb(var(--bg) / 0.97) 100%); backdrop-filter: blur(4px) grayscale(1); }
+#menu .panel.suit { background: none; border: 0; box-shadow: none; backdrop-filter: none; clip-path: none; transform: none; }
+/* each column of a suit screen is its own sheet of glass, the two turned toward each other like an open book */
+#menu .suit { perspective: 1500px; }
 .sCols > div, .eqWrap > div {
   background: var(--hScan), var(--hGlass);
-  border: 1px solid rgb(var(--ink) / 0.25);
-  box-shadow: 0 0 20px rgb(var(--ink) / 0.1), inset 0 0 40px rgb(var(--ink) / 0.05);
+  border: 1px solid rgb(var(--ink) / 0.16);
+  box-shadow: var(--hLift);
   clip-path: var(--hCut);
   padding: 20px 22px;
 }
-.sCols > div:first-child, .eqWrap > div:first-child { transform: rotateY(5deg); transform-origin: right center; }
-.sCols > div:last-child, .eqWrap > div:last-child { transform: rotateY(-3deg); transform-origin: left center; }
-.sCols { gap: 36px; }
-/* gun previews, your portrait and pictures in menus turn into holograms: one colour, glowing, a little see-through */
-#eqPrev, canvas.sPortrait, .eqSlot canvas, #armoury canvas {
-  filter: grayscale(1) sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 6px rgb(var(--ink) / 0.6));
-  opacity: 0.92;
-}
-/* the wheel: glowing rings, an outer ring of ticks that turns slowly */
-.hRing { filter: drop-shadow(0 0 4px rgb(var(--ink) / 0.7)); }
+.sCols > div:first-child, .eqWrap > div:first-child { transform: rotateY(9deg); transform-origin: right center; }
+.sCols > div:last-child, .eqWrap > div:last-child { transform: rotateY(-6deg); transform-origin: left center; }
+.sCols { gap: 40px; }
+/* the wheel lies back like a dial on your wrist; its outer rings turn slowly */
+.hRing { transform: translate(-50%, -50%) perspective(900px) rotateX(52deg); }
 .hRing .r1 { stroke: rgb(var(--ink) / 0.6); }
-.hRing .r2 { stroke: rgb(var(--ink) / 0.3); }
-.hRing .r3 { stroke: rgb(var(--ink) / 0.55); stroke-width: 6; stroke-dasharray: 2 7; transform-origin: 170px 170px; animation: hSpin 40s linear infinite; }
+.hRing .r2 { stroke: rgb(var(--ink) / 0.25); }
+.hRing .r3 { stroke: rgb(var(--ink) / 0.45); stroke-width: 6; stroke-dasharray: 2 7; transform-origin: 170px 170px; animation: hSpin 40s linear infinite; }
 .hRing .r4 { stroke: rgb(var(--ink) / 0.8); stroke-width: 2; stroke-dasharray: 60 40 10 40 120 200; transform-origin: 170px 170px; animation: hSpin 18s linear infinite reverse; }
+.hRing .stk.lit { stroke: rgb(var(--on)); }
 @keyframes hSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .hRing .r3, .hRing .r4 { animation: none; } }
-/* the HUD sits in the corners on glass bent toward you, like a helmet visor */
-#hud, #ammo, #cr { padding: 12px 18px; background: var(--hScan), var(--hGlass); border: 1px solid rgb(var(--ink) / 0.3); clip-path: var(--hCut); }
-#hud { transform: perspective(700px) rotateY(16deg); transform-origin: left center; }
-#ammo, #cr { transform: perspective(700px) rotateY(-16deg); transform-origin: right center; }
+/* the HUD sits on dark glass in the corners, bent toward you like a visor */
+#hud, #ammo, #cr { padding: 12px 18px; background: var(--hScan), var(--hGlass); border: 1px solid rgb(var(--ink) / 0.18); box-shadow: var(--hLift); clip-path: var(--hCut); }
+#hud { transform: perspective(700px) rotateY(18deg); transform-origin: left center; }
+#ammo, #cr { transform: perspective(700px) rotateY(-18deg); transform-origin: right center; }
 #ammo { bottom: 64px; }
 #hud:empty { display: none; }
-#hud .bt { border-color: rgb(var(--ink) / 0.4); }
-#hud .bar.arm .bt i { background: rgb(var(--ink)); box-shadow: 0 0 8px rgb(var(--ink) / 0.7); }
-#stealth { padding: 6px 14px; background: var(--hScan); border-top: 1px solid rgb(var(--ink) / 0.4); border-bottom: 1px solid rgb(var(--ink) / 0.4); }
-#stealth i b { box-shadow: 0 0 6px currentColor; }
-/* new panels flicker on like a projector warming up */
+#stealth { padding: 6px 14px; background: var(--hGlass); border-top: 1px solid rgb(var(--ink) / 0.25); border-bottom: 1px solid rgb(var(--ink) / 0.25); transform: translateX(-50%) perspective(600px) rotateX(-14deg); }
+/* the map's outline */
+#sMap { filter: none; }
+/* panels flicker on as they appear */
 @keyframes hOn { 0% { opacity: 0; } 30% { opacity: 0.8; } 40% { opacity: 0.3; } 60%, 100% { opacity: 1; } }
 #menu > *, #toast, #dlg, .pbox { animation: hOn 0.35s steps(6) both; }
-#sMap { filter: drop-shadow(0 0 4px rgb(var(--ink) / 0.6)); }
-/* the suit menu fills the screen, so it wears no frame of its own (again, after the glass rules above) */
-#menu .panel.suit { background: none; border: 0; box-shadow: none; backdrop-filter: none; clip-path: none; }
-#menu { background: var(--hScan), radial-gradient(ellipse at center, rgb(var(--bg) / 0.3) 25%, rgb(var(--bg) / 0.85) 100%); }
