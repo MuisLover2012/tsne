@@ -2307,6 +2307,12 @@ const SHOTS = process.argv.includes("--shots");
     ["gun", "gunL", "gunH", "gunE", "sgun", "egun", "clankW", "clankR", "clankS", "clankL"].filter(k => !SFX[k]),
   );
   check("every gun sound and footstep has a recipe", sr.length === 0, sr);
+  // footsteps vary: each step's pitch is in range and never within 0.06 of the one before
+  const fp = await ev(() => {
+    const r = Array.from({ length: 200 }, stepPitch);
+    return { lo: Math.min(...r), hi: Math.max(...r), near: r.slice(1).filter((v, i) => Math.abs(v - r[i]) < 0.06).length };
+  });
+  check("footsteps vary in pitch from step to step", fp.lo >= 0.84 && fp.hi <= 1.16 && fp.near === 0, fp);
   // picture detail: the frame is 320x180 times the chosen detail, and the view tips by the same angle at any detail
   const qd = await ev(() => ({ w: W, h: H, q: QUALITY, btn: $("bQual").textContent }));
   check("picture detail sets the render size", qd.w === 320 * qd.q && qd.h === 180 * qd.q && /Detail/.test(qd.btn), qd);

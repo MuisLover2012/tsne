@@ -187,8 +187,9 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   body turns to face where you walk (`P.bodyA`). With a gun drawn it goes over the shoulder, your body faces where you
   aim, and a reticle with a dark rim and a centre dot (`tpReticle`) marks the screen centre, where shots land.
 - **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, a heel thud and the plate
-  ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
-  ring in a short room echo (`reverb`).
+  ringing low and short, a rattle when running, soft when crouched, a heavier clang on landing; guards' steps too. Kept
+  soft, and every step is pitched apart from the last (`stepPitch`: 0.84 to 1.16, never within 0.06 of the step
+  before). Steps and shots ring in a short room echo (`reverb`).
 
 ## Fighting on a spacewalk (17b-evafight, data in `content/space/`)
 - **Your gun works outside**: the same trigger, magazine, aim and reload as on the deck (pad: RT fire, LT aim, **Y

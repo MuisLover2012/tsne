@@ -92,19 +92,20 @@ const SFX = {
     tone("sine", 2000, 500, 0.18, 0.06);
   },
   clank: (nz, tone, k) => {
-    // a boot on a metal deck: a heel thud, the plate ringing (partials that don't line up, like real metal), a
-    // scrape of the sole and, running, the grating rattling. W walk, R run, S crouched (soft), L landing (heavy)
+    // a boot on a metal deck: a soft heel thud, the plate ringing low and short (partials that don't line up, like real
+    // metal), a light scrape of the sole and, running, the grating rattling. W walk, R run, S crouched, L landing.
+    // Each step is pitched apart from the last (stepPitch), so a walk never sounds like one sample on repeat
     const m = k[5],
-      r = 0.9 + Math.random() * 0.2,
-      f = (m === "L" ? 260 : m === "R" ? 380 : 430) * r,
-      loud = m === "S" ? 0.35 : m === "L" ? 1.4 : m === "R" ? 1.1 : 0.8;
-    tone("sine", 85 * r, 38, m === "L" ? 0.2 : 0.1, 0.32 * loud);
-    [1, 2.76, 5.4, 8.93].forEach((h, i) => {
-      if (m === "S" && i > 1) return;
-      tone("triangle", f * h, f * h * 0.985, (m === "L" ? 0.5 : 0.24) / (i + 1), (0.05 * loud) / (i + 1));
+      r = stepPitch(),
+      f = (m === "L" ? 240 : m === "R" ? 330 : 360) * r,
+      loud = m === "S" ? 0.3 : m === "L" ? 1.1 : m === "R" ? 0.75 : 0.55;
+    tone("sine", 85 * r, 38, m === "L" ? 0.2 : 0.1, 0.3 * loud);
+    [1, 2.76 * (0.97 + Math.random() * 0.06), 5.4 * (0.97 + Math.random() * 0.06)].forEach((h, i) => {
+      if (m === "S" && i > 0) return;
+      tone("sine", f * h, f * h * 0.985, (m === "L" ? 0.32 : 0.14) / (i + 1), (0.035 * loud) / (i + 1));
     });
-    nz(0.035, 6500, 2600, 0.07 * loud, "highpass", 0.7);
-    if (m === "R" || m === "L") nz(0.16, 2100 * r, 900, 0.06 * loud, "bandpass", 9, 0.025);
+    nz(0.03, 3800 * r, 1800, 0.045 * loud, "bandpass", 0.8);
+    if (m === "R" || m === "L") nz(0.12, 1700 * r, 800, 0.035 * loud, "bandpass", 6, 0.025);
   },
   step: (nz, tone) => {
     const r = 0.85 + Math.random() * 0.3;
@@ -167,6 +168,14 @@ SFX.hiss = nz => {
   nz(0.5, 900, 200, 0.12, "lowpass", 0.7, 0.9);
 };
 SFX.thrust = nz => nz(0.09, 2400, 1400, 0.08, "bandpass", 1.2);
+// a footstep's pitch: anywhere from 0.84 to 1.16, but always at least 0.06 from the step before
+let STEP_R = 1;
+function stepPitch() {
+  let r;
+  do r = 0.84 + Math.random() * 0.32;
+  while (Math.abs(r - STEP_R) < 0.06);
+  return (STEP_R = r);
+}
 for (const m of "WRSL") SFX["clank" + m] = SFX.clank; // clankW walk, clankR run, clankS crouched, clankL landing
 // o (optional, for cutscenes in 18o): { ctx: another audio context, at: when, out: where it goes, room: an echo to
 // send it to (wet sounds), pan: -1 left to 1 right }
