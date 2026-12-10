@@ -50,7 +50,8 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
 - **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
   round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines). Its walls show the damage as
   it goes: hairline cracks and chips, then longer cracks and scorch, then the casing torn open on the pipes and glowing
-  works inside, glowing hot while it vents (`WEAR`, `wornTex` in 04-surfaces). Hurt by half it leaks sparks; at zero it vents for about a second
+  works inside, glowing hot while it vents (`WEAR`, `wornTex` in 04-surfaces). Steam puffs out of the cracks as well, a
+  wisp at first, then more and harder, with sparks once it's torn open (`LEAK`, `pillarLeak`). Hurt by half it leaks sparks; at zero it vents for about a second
   (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
   its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
   the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if

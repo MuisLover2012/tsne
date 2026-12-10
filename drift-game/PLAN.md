@@ -32,7 +32,7 @@ Each layer only uses the ones below it.
 - [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
   (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
   (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).
-- [x] **Things break.** Props take holes and fall apart into voxel chunks; the level's pillars crack, scorch and tear open as
+- [x] **Things break.** Props take holes and fall apart into voxel chunks; the level's pillars crack, leak steam, scorch and tear open as
   they're hurt, then blow apart, and guards shoot them when you stand by one (`13p-break`).
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight

@@ -349,7 +349,7 @@ function breakTick(dt) {
       q.burn -= dt;
       if (Math.random() < dt * 14) wreckSmoke(q);
       if (q.fire) q.fire.lv = q.burn > 0 ? (q.burn / PILLAR.burn) * (0.75 + Math.random() * 0.25) : 0; // flickering firelight
-    } else if (q.hp > 0 && q.hp < PILLAR.hp * 0.5 && Math.random() < dt * 4) ventSpark(q, 0.6); // a hurt pillar leaks
+    } else if (q.hp > 0) pillarLeak(q, WEAR[q.y * MW + q.x], dt); // a hurt pillar leaks steam, more the worse it is
   }
   if (RELIGHT.t > 0 && (RELIGHT.t -= dt) <= 0) {
     bakeLight();
@@ -363,6 +363,43 @@ function pillarWear(q) {
   if (q.armed > 0) return 4;
   const f = q.hp / PILLAR.hp;
   return f > 0.85 ? 0 : f > 0.6 ? 1 : f > 0.35 ? 2 : 3;
+}
+// steam (and, once it's badly hurt, sparks) out of a hurt pillar's cracks, from a few fixed leaks on its open faces.
+// Per stage of wear (pillarWear): how many leaks, puffs a second from each, the chance a puff comes with a spark
+const LEAK = { n: [0, 1, 2, 4], rate: [0, 1.2, 3, 7], spark: [0, 0, 0.08, 0.3] };
+// one frame of a hurt pillar's leaks at its stage of wear
+function pillarLeak(q, stage, dt) {
+  for (let j = 0; j < LEAK.n[stage]; j++) {
+    if (Math.random() > dt * LEAK.rate[stage]) continue;
+    const side = (hsh(q.x, q.y, j * 3 + 1) * 4) | 0,
+      [nx, ny] = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ][side];
+    if (solid(q.x + 0.5 + nx, q.y + 0.5 + ny)) continue; // a face against another wall doesn't leak
+    const u = hsh(q.x, q.y, j * 3 + 2) - 0.5,
+      x = q.x + 0.5 + nx * 0.52 + ny * u * 0.8,
+      y = q.y + 0.5 + ny * 0.52 + nx * u * 0.8,
+      z = 0.3 + hsh(q.x, q.y, j * 3 + 3) * 1.3,
+      k = 0.5 + stage * 0.35, // the worse it is, the harder it blows
+      r = () => (Math.random() - 0.5) * 0.4;
+    WPARTS.push({
+      x,
+      y,
+      z,
+      vx: nx * k + r(),
+      vy: ny * k + r(),
+      vz: 0.2 + Math.random() * 0.3,
+      g: -0.5,
+      life: 0.6 + stage * 0.25 + Math.random() * 0.4,
+      c: Math.random() < 0.6 ? 13 : 12,
+      sz: 1.5 + stage * 0.8 + Math.random(),
+    });
+    if (Math.random() < LEAK.spark[stage])
+      WPARTS.push({ x, y, z, vx: nx * 2 + r() * 3, vy: ny * 2 + r() * 3, vz: 1 + Math.random() * 1.5, g: 6, life: 0.4, c: 4 });
+  }
 }
 // a spark off a pillar's face (and now and then a puff of gas), k: how hard
 function ventSpark(q, k) {

@@ -404,6 +404,26 @@ const SHOTS = process.argv.includes("--shots");
       pb.after === 0,
     pb,
   );
+  const leak = await ev(() => {
+    resetRoom(0);
+    const q = PILLARS.find(q => q.x === 24 && q.y === 21),
+      leaks = st => {
+        WPARTS = [];
+        let n = 0;
+        for (let i = 0; i < 600; i++) {
+          pillarLeak(q, st, 1 / 60);
+          n += WPARTS.length;
+          WPARTS = [];
+        }
+        return n;
+      };
+    return { whole: leaks(0), cracked: leaks(1), scorched: leaks(2), torn: leaks(3) };
+  });
+  check(
+    "a hurt pillar leaks steam out of its cracks, more the worse it is, and sparks once it's badly hurt",
+    leak.whole === 0 && leak.cracked > 0 && leak.scorched > leak.cracked * 2 && leak.torn > leak.scorched * 2,
+    leak,
+  );
   const cu = await ev(() => {
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 23 && q.y === 11),
