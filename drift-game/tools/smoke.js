@@ -357,7 +357,7 @@ const SHOTS = process.argv.includes("--shots");
     ENEMIES = [e];
     place(30, 24, 0);
     let shots = 0;
-    while (!(q.armed > 0) && shots < 12) {
+    while (!(q.armed > 0) && shots < 80) {
       hitPillar(24.5, 21.99, SHOT.body, "you");
       shots++;
     }
@@ -380,8 +380,8 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "a pillar shot enough vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back",
-    pb.shots === 6 && pb.armed && pb.standing && pb.open && pb.pieces >= 10 && pb.guard && pb.hp === 100 && pb.walk && pb.back,
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back",
+    pb.shots === 53 && pb.armed && pb.standing && pb.open && pb.pieces >= 10 && pb.guard && pb.hp === 100 && pb.walk && pb.back,
     pb,
   );
   const cu = await ev(() => {
@@ -393,7 +393,7 @@ const SHOTS = process.argv.includes("--shots");
     place(22.6, 12.2, -Math.PI / 2);
     stealthAlert("test", [P.x, P.y]);
     let hurt = 0;
-    sim(12, () => {
+    sim(25, () => {
       if (S.hp < 100) hurt += 100 - S.hp;
       S.hp = 100;
       if (q.hp <= -1e9) return false;
@@ -402,7 +402,7 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     return r;
   });
-  check("a guard fighting you shoots the pillar you stand by", (cu.blown && cu.by === "Vel") || cu.left <= 100, cu);
+  check("a guard fighting you shoots the pillar you stand by", (cu.blown && cu.by === "Vel") || cu.left <= PILLAR.hp / 2, cu);
   // ---- look ----
   const lk = await ev(() => {
     place(4.5, 5.5, 0);

@@ -783,7 +783,7 @@ function updBolts(dt, CH) {
     const pr = propHit(b.x, b.y, b.z);
     if (solid(b.x, b.y) || b.z < 0 || b.z > (CUR.ceil || 1) || pr) {
       if (pr) hitProp(pr, b.x, b.y, b.z, b.vx / 14, b.vy / 14, BOLT_DMG, b.by || "guard");
-      else hitPillar(b.x, b.y, BOLT_DMG * 2, b.by || "guard"); // bolts burn through plating faster than they hurt you
+      else hitPillar(b.x, b.y, BOLT_DMG * 5, b.by || "guard"); // a guard going for a pillar aims at its weak seams
       burst(b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.z, 7, [3, 4, 12]);
       const dp = Math.hypot(b.x - P.x, b.y - P.y);
       if (dp < 3.5) sfx("impact", 1 - dp / 4);

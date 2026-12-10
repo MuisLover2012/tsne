@@ -11,42 +11,43 @@
 // fighting you who sees a pillar right beside you, with none of its own people near it, shoots the pillar instead
 // of you. Lamps break when shot (13d). Everything comes back when the room is reset.
 // how hard each voxel object is: hp (a rifle round does about 34; a magazine is about 24 rounds), and its stuff: wood
-// and crates splinter and take big holes, metal sparks and takes smaller ones, armour (heavy cover) barely dents and
-// takes about two whole magazines. Every prop made of voxels is here, wall fittings included
+// and crates splinter, take big holes and go quickly; metal sparks, takes smaller holes and lasts much longer (a
+// console or a vending machine takes about a magazine, the generator two); armour (heavy cover) barely dents and takes
+// about two whole magazines; the pillars (PILLAR.hp) take more than that. Every prop made of voxels is here, wall fittings included
 const BREAK = {
   crate: { hp: 70, mat: "wood" },
   stack: { hp: 220, mat: "wood" },
-  bench: { hp: 60, mat: "wood" },
-  table: { hp: 80, mat: "wood" },
-  planter: { hp: 70, mat: "wood" },
-  seat: { hp: 50, mat: "wood" },
-  lectern: { hp: 70, mat: "wood" },
-  bunk: { hp: 120, mat: "wood" },
-  spool: { hp: 140, mat: "wood" },
-  crateM: { hp: 160, mat: "metal" },
-  barrel: { hp: 55, mat: "metal" },
-  shelf: { hp: 90, mat: "metal" },
-  counter: { hp: 160, mat: "metal" },
-  cart: { hp: 110, mat: "metal" },
-  brazier: { hp: 80, mat: "metal" },
-  lockers: { hp: 200, mat: "metal" },
-  vending: { hp: 260, mat: "metal" },
-  console: { hp: 260, mat: "metal" },
-  pipes: { hp: 120, mat: "metal" },
-  medpod: { hp: 220, mat: "metal" },
-  tanks: { hp: 300, mat: "metal" },
-  gvat: { hp: 260, mat: "metal" },
-  generator: { hp: 500, mat: "metal" },
-  tram: { hp: 1200, mat: "armour" },
-  pilaster: { hp: 300, mat: "metal" },
-  pipes2: { hp: 120, mat: "metal" },
-  duct: { hp: 90, mat: "metal" },
-  acunit: { hp: 160, mat: "metal" },
-  jbox: { hp: 60, mat: "metal" },
+  bench: { hp: 120, mat: "wood" },
+  table: { hp: 150, mat: "wood" },
+  planter: { hp: 140, mat: "wood" },
+  seat: { hp: 100, mat: "wood" },
+  lectern: { hp: 140, mat: "wood" },
+  bunk: { hp: 240, mat: "wood" },
+  spool: { hp: 280, mat: "wood" },
+  crateM: { hp: 400, mat: "metal" },
+  barrel: { hp: 250, mat: "metal" },
+  shelf: { hp: 300, mat: "metal" },
+  counter: { hp: 500, mat: "metal" },
+  cart: { hp: 350, mat: "metal" },
+  brazier: { hp: 250, mat: "metal" },
+  lockers: { hp: 600, mat: "metal" },
+  vending: { hp: 800, mat: "metal" },
+  console: { hp: 900, mat: "metal" },
+  pipes: { hp: 400, mat: "metal" },
+  medpod: { hp: 700, mat: "metal" },
+  tanks: { hp: 900, mat: "metal" },
+  gvat: { hp: 800, mat: "metal" },
+  generator: { hp: 1400, mat: "metal" },
+  tram: { hp: 3000, mat: "armour" },
+  pilaster: { hp: 900, mat: "metal" },
+  pipes2: { hp: 400, mat: "metal" },
+  duct: { hp: 300, mat: "metal" },
+  acunit: { hp: 500, mat: "metal" },
+  jbox: { hp: 200, mat: "metal" },
   barrier: { hp: 1500, mat: "armour" },
 };
 // anything made of voxels not in the table
-const BREAK_ANY = { hp: 150, mat: "metal" };
+const BREAK_ANY = { hp: 450, mat: "metal" };
 const hardness = p => BREAK[p.m] || BREAK_ANY;
 // each stuff: how big a hole a round makes (times the usual), the sound of a hit, the chips' colours stay the prop's own
 const MATS = {
@@ -78,7 +79,7 @@ PROP_M.barrier = model(
 // a pillar: its health; once broken, the fuse (short when another blast sets it off); inner and outer reach of the
 // blast; damage to you, to guards and people, to props; how far it breaks lamps, how far it's heard, how long it burns
 const PILLAR = {
-  hp: 200,
+  hp: 1800,
   fuse: 0.9,
   chain: 0.25,
   r1: 2.1,
