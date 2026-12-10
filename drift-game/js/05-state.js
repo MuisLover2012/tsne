@@ -11,7 +11,7 @@ let S,
   TIME = 0,
   FDT = 0;
 // view camera (your eye)
-const EYE = 0.64;
+const EYE = NECK_Z - 0.01; // your eyes: a little under a standing guard's helmet
 let CX = 0,
   CY = 0,
   CHt = EYE,

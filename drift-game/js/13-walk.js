@@ -578,7 +578,7 @@ function traceShot(dx, dy, rv) {
     if (pr < 0.1 || pp > 0.2) return;
     const t = pr - Math.sqrt(0.04 - pp * pp),
       z = zAt(t);
-    if (t > 0 && t < h.t && z > 0 && z < (low ? 0.58 : 0.8)) [h.kind, h.who, h.t] = [kind, o, t];
+    if (t > 0 && t < h.t && z > 0 && z < TOP_Z * (low ? 0.73 : 1)) [h.kind, h.who, h.t] = [kind, o, t];
   };
   for (const e of ENEMIES) if (!e.dead) body("enemy", e, e.crouch);
   for (const p of PEOPLE) if (!p.dead && !p.enemy) body("npc", p, p.act === "cower" || p.act === "eat");
@@ -594,7 +594,7 @@ function traceShot(dx, dy, rv) {
 // a round into one of the market's people: the same as a guard (headshots, the sneak multiplier on someone going
 // about their day), then their own reaction (13j)
 function shotHitPerson(p, iz, dx, dy, sneak) {
-  const head = iz > (p.act === "cower" || p.act === "eat" ? 0.48 : 0.66);
+  const head = iz > NECK_Z * (p.act === "cower" || p.act === "eat" ? 0.73 : 1);
   P.hm = 0.18;
   P.hmh = head;
   const dmg = shotDamage(p, head, sneak);
@@ -612,7 +612,7 @@ function shotHitPerson(p, iz, dx, dy, sneak) {
 }
 // a round into a guard: damage (helmets, plates, the sneak multiplier), flinch, stagger, knockback; down, or it reacts
 function shotHitGuard(e, ix, iy, iz, dx, dy) {
-  const head = iz > (e.crouch ? 0.48 : 0.66); // the helmet, above your own eye line: aim up a touch for the head
+  const head = iz > NECK_Z * (e.crouch ? 0.73 : 1); // the helmet, above your own eye line: aim up a touch for the head
   e.fl = 0.25;
   e.fdx = dx * (head ? 1 : 0.6);
   e.fdy = dy * (head ? 1 : 0.6);

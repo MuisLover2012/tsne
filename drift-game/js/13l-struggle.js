@@ -299,7 +299,7 @@ function chokeArm(look) {
     key = look.suit + "/" + glove;
   if (CHOKE_ARMS[key]) return CHOKE_ARMS[key];
   const g = new Uint8Array(VX * VY * VZ).fill(255),
-    at = p => [PCX + p[0] * PSX, PCY + p[1] * PSY, p[2] * PS], // the body plan's numbers (03-voxels) into the grid
+    at = p => [PCX + p[0], PCY + p[1], Math.round(42 * PS) + p[2] - 42], // round the neck: one voxel per plan voxel, like the head (voxPerson)
     blob = (a, b, r, c) => {
       const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
         L2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2] || 1;
@@ -312,16 +312,16 @@ function chokeArm(look) {
             if (d <= r) g[vi(x, y, z)] = c;
           }
     };
-  for (const [a, b, r, c] of CHOKE_SHAPE) blob(at(a), at(b), r * PSX, c === "glove" ? glove : look.suit);
+  for (const [a, b, r, c] of CHOKE_SHAPE) blob(at(a), at(b), r, c === "glove" ? glove : look.suit);
   return (CHOKE_ARMS[key] = vmodel(g, VX, VY, VZ, VS, { raw: { X: VX, Y: VY, Z: VZ, g } }));
 }
 // the choke arm's pieces in the held person's frame ([across, forward, height] from their middle): side of the neck,
 // under the chin to the front of the throat, the hand there. Tight to the neck (their helmet runs 5 out at 43 high and up, the collar 2 out at 41):
 // the forearm presses just into the chin and collar, like a real squeeze, instead of wrapping the whole helmet
 const CHOKE_SHAPE = [
-  [[6.4, -1.5, 42.6], [4.6, 2.9, 42.3], 1.1, "suit"],
-  [[4.6, 2.9, 42.3], [2.6, 3.2, 42.3], 1.1, "suit"],
-  [[1.6, 3.3, 42.4], [1.6, 3.3, 42.4], 1.25, "glove"],
+  [[6.4, -0.5, 42.6], [4.6, 3.9, 42.3], 1.1, "suit"],
+  [[4.6, 3.9, 42.3], [2.6, 4.2, 42.3], 1.1, "suit"],
+  [[1.6, 4.3, 42.4], [1.6, 4.3, 42.4], 1.25, "glove"],
 ];
 // the choke arm to draw this frame (drawBodies, 13-walk): with the held person, while you hold them
 function gripArm() {

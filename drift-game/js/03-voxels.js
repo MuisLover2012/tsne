@@ -183,16 +183,19 @@ function prop(X, Y, Z, fn) {
 // a character is a 24 x 22 x 54 voxel grid (x across, y front-to-back with the face toward y=21, z up), sculpted from
 // rounded parts (ellipsoids and tapered capsules) and posed by its joints
 // a person's voxel grid. The body is designed on a 24 x 22 x 54 plan and drawn PS times finer, the head at one
-// voxel per plan voxel, so a person stands about seven and a half heads tall (real proportions) with a detailed face
-const PS = 1.35,
-  PSX = 1.12, // narrower across and front to back than up: a slim, real build
-  PSY = 1.15,
+// voxel per plan voxel, so a person stands about seven heads tall (real proportions) with a detailed face
+const PS = 1.27,
+  PSX = 1.24, // nearly as fine across and front to back as up: a sturdy, compact build
+  PSY = 1.25,
   VX = 34,
   VY = 30,
   VZ = 69,
   VS = 0.8 / VZ,
   PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
   PCY = 15;
+// how high a standing person's neck (where the head starts) and the top of their head are, in the world
+const NECK_Z = 42 * PS * VS,
+  TOP_Z = 51 * PS * VS;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
 function voxPerson(o, pose) {
   const g = new Uint8Array(VX * VY * VZ).fill(255);

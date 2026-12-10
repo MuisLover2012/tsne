@@ -62,9 +62,11 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
 Everyone is built from voxels by `voxPerson` from a small table of what they wear (each person's `wear` in the level file, `content/levels/`,
 `EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
 scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). People have real proportions, about seven heads tall: the
-body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 30 x 69 grid 1.35 times finer upward and about 1.13 across and front to back, for a slim build (`PS`, `PSX`, `PSY`, `planTools`), while
+body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 30 x 69 grid 1.27 times finer upward and about 1.25 across and front to back, for a sturdy, compact build (`PS`, `PSX`, `PSY`, `planTools`), while
 the head keeps one grid voxel per plan voxel, so it is smaller against the body but keeps its face detail. Shoulders
-sit at about four fifths of the height, the legs are half of it. Your chest tapers to the waist with rounded shoulders; guards
+sit at about four fifths of the height, the legs are half of it. A standing person is about 0.75 tall; `NECK_Z` and `TOP_Z`
+(where the helmet starts and the top of the head) come from the grid and set head hits, the body's hit height, your eye
+(`EYE`, just under a guard's helmet) and cutscene eye lines, so they follow any change to `PS`. Your chest tapers to the waist with rounded shoulders; guards
 (`bulk` in their look, `EO`) keep a straighter, square-shouldered trunk in their padded fatigues. Every arm has the same length
 (`ARM_LEN`: upper arm 10, forearm 9.4 plan voxels, so a hanging hand reaches mid-thigh). A pose only says which way the
 parts point (`armSwing`), or, when the hand holds something (a gun, a parcel, a neck), where the hand goes, and the
@@ -542,7 +544,7 @@ The two of you sway as one body. How close the guard stands is worked out once p
 are lined up and stepped apart until the bodies touch without passing through (`gripFit`, cached on the model). Each
 frame the pair is placed as one rigid piece from that number, lean and lift included (`gripPlace`), so there is no
 gap and no overlap. Your choke arm is drawn in the guard's own grid, wrapped under the helmet round the neck
-(`chokeArm`, shape in `CHOKE_SHAPE`), and your own arm ends bare where it starts. When they are let go or thrown,
+(`chokeArm`, shape in `CHOKE_SHAPE`, placed one voxel per plan voxel like the head), and your own arm ends bare where it starts. When they are let go or thrown,
 `keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
 
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)

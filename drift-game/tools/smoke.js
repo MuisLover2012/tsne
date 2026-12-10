@@ -2439,6 +2439,20 @@ const SHOTS = process.argv.includes("--shots");
     return { low: +(low / PS).toFixed(1) }; // in the body plan's voxels
   });
   check("arms are long enough: a hanging hand reaches mid-thigh", reach.low <= 21 && reach.low >= 15, reach);
+  // people are sturdy and not too tall: shoulders wide against the height, and the head hit line where the helmet starts
+  const build = await ev(() => {
+    const g = EV.idle.raw.g;
+    let top = 0, wide = 0;
+    for (let z = 0; z < VZ; z++)
+      for (let y = 0; y < VY; y++)
+        for (let x = 0; x < VX; x++)
+          if (g[vi(x, y, z)] !== 255) {
+            top = Math.max(top, z);
+            if (z > NECK_Z / VS - 8 && z < NECK_Z / VS - 2) wide = Math.max(wide, Math.abs(x + 0.5 - PCX));
+          }
+    return { tall: +((top + 1) * VS).toFixed(3), shoulders: +((2 * wide) / (top + 1)).toFixed(2), neck: +NECK_Z.toFixed(3) };
+  });
+  check("people are sturdy and a touch short", build.tall < 0.8 && build.shoulders > 0.27 && build.neck < 0.64, build);
   // a guard sprinting to cover drops into a slide: drawn in the slide pose, slowing to a stop near the spot
   const gs = await ev(() => {
     resetRoom(0);
@@ -2510,7 +2524,7 @@ const SHOTS = process.argv.includes("--shots");
       const started = GRAB.on && e.held && !e.dead;
       sim(0.5);
       const me = struggleBody(),
-        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // within a step: touching, not through (one CONTACT.step, 0.008: cells are coarser than a voxel; gripFit itself is exact)
+        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // within a cell: touching, not through (one CONTACT.cell, 0.016: two touching voxels can share a cell; gripFit itself is exact)
       sim(6, i => {
         keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
       });
@@ -2522,8 +2536,8 @@ const SHOTS = process.argv.includes("--shots");
   check(
     "a heavy fights a takedown: mash to win it, or get thrown off",
     st.win.started &&
-      Math.abs(st.win.clip) <= 0.008 &&
-      Math.abs(st.lose.clip) <= 0.008 &&
+      Math.abs(st.win.clip) <= 0.016 &&
+      Math.abs(st.lose.clip) <= 0.016 &&
       st.win.dead &&
       st.win.free &&
       st.lose.started &&
