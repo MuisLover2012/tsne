@@ -4,6 +4,7 @@
 // grows from s0 to s1 cells). Kinds are drawn in one of two ways:
 //   glow  adds light (engine exhaust, sparks, flashes, embers): overlapping glow piles up toward white, like a flame
 //   smoke covers what's behind it (steam, smoke, gun smoke): soft, see-through, thinning as it spreads
+//   solid a hard little square in a flat colour (blood, chips, casings): the old pixel bits, now in the same pool
 // Each particle is a soft round blob (a streak along its motion for "streak" kinds) drawn into two full-frame layers
 // that present() (01-core) lays over the frame, so effects blend smoothly instead of as hard pixels, and fade where
 // they meet a wall instead of cutting off. Two worlds use it: the deck (x, y on the map, z up; floor and walls stop
@@ -13,7 +14,8 @@
 
 // the kinds. ramp: [t, r, g, b, a] keys over the life (0..1); s0/s1: size (radius, cells) at birth and death; drag: how
 // fast it slows (per second); g: gravity (cells/s², down; negative rises); bounce: kept speed off the deck (deck only);
-// soft: how far (cells) it fades out before a wall it's behind; streak: seconds of motion drawn as a line
+// soft: how far (cells) it fades out before a wall it's behind; streak: seconds of motion drawn as a line; front: drawn
+// over your gun, with no wall in the way (your casings); tink: a sound the first time it lands on the deck
 const FXK = {
   // steam out of a cracked pipe or a hurt pillar: white, quick to spread and slow, rising, thinning out
   steam: {
@@ -104,13 +106,59 @@ const FXK = {
     g: 0,
     soft: 0.1,
   },
+  // a spent casing flipping out of your gun: brass, it bounces and rings on the deck
+  casing: {
+    draw: "solid",
+    ramp: [
+      [0, 255, 205, 117, 1],
+      [1, 200, 150, 80, 1],
+    ],
+    s0: 0.007,
+    s1: 0.007,
+    drag: 0,
+    g: 6,
+    bounce: 0.35,
+    front: true,
+    tink: "tink",
+  },
+  // a puff of cold gas from a suit's or a ship's thrusters in vacuum: white, gone in a moment as it spreads
+  coldgas: {
+    draw: "smoke",
+    ramp: [
+      [0, 225, 235, 245, 0.5],
+      [0.3, 200, 212, 225, 0.22],
+      [1, 180, 190, 205, 0],
+    ],
+    s0: 0.05,
+    s1: 0.5,
+    drag: 0,
+    g: 0,
+    soft: 0,
+  },
+  // smoke out of a torn hull in space: grey, spreading, no up or down
+  vent: {
+    draw: "smoke",
+    ramp: [
+      [0, 120, 122, 128, 0.55],
+      [0.4, 90, 92, 100, 0.3],
+      [1, 70, 72, 80, 0],
+    ],
+    s0: 0.15,
+    s1: 1.1,
+    drag: 0,
+    g: 0,
+    soft: 0,
+  },
 };
 // the pool: position, velocity, age, life, size and brightness, kind, a random number for each
+// the biggest a blob is drawn (pixels of the old 320x180 frame): a puff right by the camera costs a lot and shows little
+const FX_RMAX = 24;
 const FXN = 4096,
   FXP = new Float32Array(FXN * 6),
   FXA = new Float32Array(FXN * 4), // age, life, size, brightness
   FXT = new Uint8Array(FXN),
-  FXR = new Float32Array(FXN);
+  FXR = new Float32Array(FXN),
+  FXF = new Uint8Array(FXN); // 1 once it has landed (for its tink)
 let FXC = 0; // how many are alive (the first FXC slots)
 // kinds by number, each with its looks over life baked into a 32-step table: r, g, b, a, size
 const FXLIST = [],
@@ -130,7 +178,8 @@ function fxBake(name, k) {
   }
   k.lut = L;
   k.id = FXLIST.length;
-  k.smoke = k.draw === "smoke";
+  k.smoke = k.draw !== "glow";
+  k.solid = k.draw === "solid";
   FXLIST.push(k);
   FXK[name] = k;
   return k;
@@ -181,6 +230,35 @@ function sparkKind(c) {
     soft: 0,
   });
 }
+// a chip in one of the palette's colours on the deck (blood, bits of what was hit, debris), made once per colour: the
+// hot colours (white, yellow, orange) glow as falling sparks, the rest are solid bits; blood doesn't bounce
+function chipKind(c) {
+  c &= 15;
+  const name = "chip" + c;
+  if (FXK[name]) return FXK[name];
+  const r = XRGB[c * 3],
+    g = XRGB[c * 3 + 1],
+    b = XRGB[c * 3 + 2],
+    hot = c === 12 || c === 4 || c === 3;
+  return fxBake(name, {
+    draw: hot ? "glow" : "solid",
+    streak: hot ? 0.02 : 0,
+    ramp: hot
+      ? [
+          [0, r, g, b, 1.2],
+          [1, r * 0.6, g * 0.4, b * 0.3, 0.2],
+        ]
+      : [
+          [0, r, g, b, 1],
+          [1, r, g, b, 1],
+        ],
+    s0: 0.007,
+    s1: 0.006,
+    drag: 0,
+    g: 5,
+    bounce: c === 1 || c === 2 ? 0 : 0.35,
+  });
+}
 // one particle: kind k (a name or a kind), at x y z moving vx vy vz, living life seconds; size and bright scale it
 function fxEmit(k, x, y, z, vx, vy, vz, life, size = 1, bright = 1) {
   if (FXC >= FXN) return -1;
@@ -200,7 +278,13 @@ function fxEmit(k, x, y, z, vx, vy, vz, life, size = 1, bright = 1) {
   FXA[a + 3] = bright;
   FXT[i] = K.id;
   FXR[i] = Math.random();
+  FXF[i] = 0;
   return i;
+}
+// a particle that is already age seconds old, standing still (a frame built from a clock, like a cutscene's trails)
+function fxAt(k, x, y, z, age, life, size = 1, bright = 1) {
+  const i = fxEmit(k, x, y, z, 0, 0, 0, life, size, bright);
+  if (i >= 0) FXA[i * 4] = age;
 }
 // a spray of n: out in every direction (or within a cone of half-angle spread round dir), each at up to speed on top of
 // base (what the source was moving at), living life (give or take half)
@@ -291,6 +375,10 @@ function fxTick(dt, deck) {
       else FXP[o + 1] = ny;
       if (nz < 0.005) {
         nz = 0.005;
+        if (K.tink && !FXF[i]) {
+          FXF[i] = 1;
+          sfx(K.tink, 0.5);
+        }
         const b = K.bounce || 0;
         FXP[o + 5] = -FXP[o + 5] * b;
         FXP[o + 3] *= b ? 0.6 : 0.3;
@@ -314,6 +402,7 @@ function fxKill(i) {
   FXA.copyWithin(i * 4, j * 4, j * 4 + 4);
   FXT[i] = FXT[j];
   FXR[i] = FXR[j];
+  FXF[i] = FXF[j];
 }
 
 // ---- drawing ----
@@ -341,15 +430,19 @@ function fxWipe() {
   }
 }
 // draw every particle into the layers. proj(x, y, z) gives [screen x, screen y, depth] (or null behind you), focal: how
-// many pixels a cell spans at depth 1. Particles behind a wall (ZBUF, nearer = bigger) are hidden, fading out softly
-function fxDraw(proj, focal) {
-  fxWipe();
-  FXL.n = 0;
+// many pixels a cell spans at depth 1. Particles behind a wall (ZBUF, nearer = bigger) are hidden, fading out softly.
+// front: the second pass, after your gun is drawn: only the "front" kinds (casings), over everything
+function fxDraw(proj, focal, front = false) {
+  if (!front) {
+    fxWipe();
+    FXL.n = 0;
+  }
   for (let i = 0; i < FXC; i++) {
     const o = i * 6,
       a = i * 4,
-      K = FXLIST[FXT[i]],
-      L = K.lut,
+      K = FXLIST[FXT[i]];
+    if (!K.front !== !front) continue;
+    const L = K.lut,
       t = ((FXA[a] / FXA[a + 1]) * (FXRES - 1)) | 0,
       l = t * 5,
       alpha = L[l + 3] * FXA[a + 3];
@@ -358,7 +451,7 @@ function fxDraw(proj, focal) {
     if (!q || q[2] < 0.08) continue;
     const z = q[2],
       near = z < 1.2 ? (z - 0.08) / 1.12 : 1, // thin out right in front of the camera instead of filling it
-      r = Math.min(48 * RS, (L[l + 4] * FXA[a + 2] * focal) / z);
+      r = Math.min(FX_RMAX * RS, (L[l + 4] * FXA[a + 2] * focal) / z);
     if (K.streak) {
       const s = K.streak,
         e = proj(FXP[o] - FXP[o + 3] * s, FXP[o + 1] - FXP[o + 4] * s, FXP[o + 2] - FXP[o + 5] * s);
@@ -367,7 +460,8 @@ function fxDraw(proj, focal) {
         continue;
       }
     }
-    fxBlob(q[0], q[1], z, r, K, L[l], L[l + 1], L[l + 2], alpha * near);
+    if (K.solid) fxSquare(q[0], q[1], z, r, L[l], L[l + 1], L[l + 2], front);
+    else fxBlob(q[0], q[1], z, r, K, L[l], L[l + 1], L[l + 2], alpha * near);
   }
   FXL.on = FXL.n > 0;
 }
@@ -414,6 +508,35 @@ function fxBlob(sx, sy, z, r, K, cr, cg, cb, al) {
         }
       }
       if (k > 0.002) fxPut(i, cr, cg, cb, k, sm);
+    }
+  }
+}
+// a hard square bit at screen (sx, sy), depth z, about r pixels round (at least one pixel), in a flat colour; front: no
+// wall can hide it
+function fxSquare(sx, sy, z, r, cr, cg, cb, front) {
+  const n = Math.max(1, Math.round(r * 2)),
+    x0 = sx | 0,
+    y0 = sy | 0,
+    iz = 1 / z;
+  if (x0 + n <= 0 || y0 + n <= 0 || x0 >= W || y0 >= H) return;
+  fxSpan(Math.max(0, y0), Math.min(H - 1, y0 + n - 1), Math.max(0, x0), Math.min(W - 1, x0 + n - 1));
+  for (let y = Math.max(0, y0); y < Math.min(H, y0 + n); y++)
+    for (let x = Math.max(0, x0); x < Math.min(W, x0 + n); x++) {
+      const i = y * W + x;
+      if (!front && iz <= ZBUF[i]) continue;
+      fxPut(i, cr, cg, cb, 1, true);
+    }
+}
+// take the particles off what's covering them since they were drawn (your gun: whatever it wrote into ZBUF)
+function fxUnder() {
+  for (let y = 0; y < H; y++) {
+    const a = FXL.x0[y],
+      b = FXL.x1[y];
+    for (let x = a; x <= b; x++) {
+      const i = y * W + x;
+      if (ZBUF[i] <= 0) continue;
+      FXL.smoke.fill(0, i * 4, i * 4 + 4);
+      FXL.glow.fill(0, i * 3, i * 3 + 3);
     }
   }
 }

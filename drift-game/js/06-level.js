@@ -172,7 +172,6 @@ function resetRoom(k = SETUP) {
   BOLTS = [];
   LOOT = [];
   DECALS = [];
-  WPARTS = [];
   fxClear();
   S = newState();
   goWalk(...CUR.spawn);

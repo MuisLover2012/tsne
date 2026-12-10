@@ -676,7 +676,7 @@ you, more so if they were close.
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
-| 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash; `jetKind`, `sparkKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
+| 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
 | 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
@@ -733,7 +733,10 @@ you, more so if they were close.
 - On the deck: hurt pillars hiss steady, sputtering jets of steam from their cracks and throw sparks once badly hurt; a
   blown pillar throws a flash, sparks and smoke, then smoke and embers while it burns; rounds strike sparks and dust off
   walls; guards' shots flash and leave a wisp of smoke, and so does your barrel.
-- Still on the old dots: blood and chips (`burst`), casings, the spacewalk's suit jets, and cutscene ship trails.
+- Everything is on it now: blood and chips (`burst`, `chipKind`: hot colours fall as sparks, the rest as solid bits),
+  your casings (drawn over your gun, ringing when they land), suit and raider jets in space (cold gas puffs), smoke and
+  fire off hurt ships, seekers' motors, and cutscene ship plumes (rebuilt each frame from the scene clock, `CUT_PLUME`).
+  Smoke and sparks out in the room stay behind your gun (`fxUnder`).
 
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,

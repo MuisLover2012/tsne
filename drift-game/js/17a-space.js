@@ -104,9 +104,8 @@ function clearLine(a, b) {
 
 // ---- rounds in flight, and sparks ----
 // SLUGS: rounds that take time to arrive {x,y,z, vx,vy,vz, life, c: colour, len: streak length, hit(slug, t): true
-// if it struck something this step}. SPARKS: bits flying off a hit {x,y,z, vx,vy,vz, l, c}
-let SLUGS = [],
-  SPARKS = [];
+// if it struck something this step}. Sparks, gas and smoke are particles (05c-fx), moved and drawn with the rounds
+let SLUGS = [];
 // move every round; each asks its own hit() what it struck between where it was and where it is now
 function updSlugs(dt) {
   for (const s of SLUGS) {
@@ -120,14 +119,7 @@ function updSlugs(dt) {
     s.life -= dt;
   }
   SLUGS = SLUGS.filter(s => s.life > 0);
-  fxTick(dt, false); // particles (05c-fx): sparks, exhaust
-  for (const p of SPARKS) {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    p.l -= dt;
-  }
-  SPARKS = SPARKS.filter(p => p.l > 0);
+  fxTick(dt, false); // particles (05c-fx): sparks, gas, smoke, exhaust
 }
 // a spray of sparks (or gas, or debris) at a point, flying out round n: particles (05c-fx) in palette colour c
 function sparkAt(x, y, z, n, c, speed = 2.5, life = 0.5, base = [0, 0, 0]) {
@@ -147,23 +139,28 @@ const PLUME = {
   ease: 7, // how fast the burn follows the throttle (a second)
   dense: 40, // how many particles may overlap before each is dimmed, so a dense plume glows instead of turning to white
 };
-// one frame of a ship's exhaust: M its model (eng nozzles, glow colour, plume size), p and B where and how it sits, v its velocity
-function shipPlume(st, M, p, B, v, pow, dt) {
-  st.pw = (st.pw ?? pow) + (pow - (st.pw ?? pow)) * Math.min(1, dt * PLUME.ease);
-  const w = st.pw,
-    at = (a, k) => a[0] + (a[1] - a[0]) * k,
-    K = jetKind(M.glow),
-    back = [-B.f[0], -B.f[1], -B.f[2]],
-    flick = 0.96 + Math.random() * 0.08,
+// how a plume looks at burn w (0..1): particles a second, exhaust speed, spread, life, size and brightness. share: a
+// part of the usual particles, each brighter to make up for it (cutscenes, which rebuild every plume each frame)
+function plumeLook(M, w, share = 1) {
+  const at = (a, k) => a[0] + (a[1] - a[0]) * k,
     o = {
-      rate: at(PLUME.rate, w),
+      rate: at(PLUME.rate, w) * share,
       speed: at(PLUME.speed, w),
       spread: at(PLUME.spread, w),
       life: at(PLUME.life, w),
       size: (M.plume || 1) * (0.7 + w * 0.5),
-      bright: 1,
     };
-  o.bright = (0.3 + w * 0.7) * flick * Math.min(1, PLUME.dense / (o.rate * o.life));
+  o.bright = (0.3 + w * 0.7) * Math.min(1, PLUME.dense / (o.rate * o.life));
+  return o;
+}
+// one frame of a ship's exhaust: M its model (eng nozzles, glow colour, plume size), p and B where and how it sits, v its velocity
+function shipPlume(st, M, p, B, v, pow, dt) {
+  st.pw = (st.pw ?? pow) + (pow - (st.pw ?? pow)) * Math.min(1, dt * PLUME.ease);
+  const w = st.pw,
+    K = jetKind(M.glow),
+    back = [-B.f[0], -B.f[1], -B.f[2]],
+    o = plumeLook(M, w);
+  o.bright *= 0.96 + Math.random() * 0.08; // a slight flicker
   st.jets = st.jets || [];
   M.eng.forEach((e, j) => {
     const n = toWorld(p, B, e);
@@ -186,7 +183,7 @@ function streak3(a, b, c, lvl = 0) {
     FB[y * W + x] = shade(c, lvl + t * 0.6, x, y);
   }
 }
-// rounds as streaks, sparks as dots; returns glows for the bloom
+// rounds as streaks, then the particles; returns glows for the bloom
 function drawSlugs() {
   const halos = [];
   fxDraw(evaProj, EC.fv); // particles (05c-fx): sparks, exhaust
@@ -196,12 +193,6 @@ function drawSlugs() {
     streak3([s.x, s.y, s.z], [s.x - (s.vx / sp) * L, s.y - (s.vy / sp) * L, s.z - (s.vz / sp) * L], s.c);
     const q = evaProj(s.x, s.y, s.z);
     if (q && q[2] < 30) halos.push({ x: q[0], y: q[1], z: 0, r: 3 * RS, i: 0.8, c: s.rgb || [255, 90, 70] });
-  }
-  for (const p of SPARKS) {
-    const q = evaProj(p.x, p.y, p.z);
-    if (!q || q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= H || 1 / q[2] < ZBUF[(q[1] | 0) * W + (q[0] | 0)]) continue;
-    const n = Math.max(1, Math.round((0.4 * RS) / q[2]));
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) px(q[0] + x, q[1] + y, shade(p.c, 0.2 + (0.6 - p.l) * 2, x, y));
   }
   return halos;
 }

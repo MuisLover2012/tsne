@@ -192,17 +192,7 @@ function carve(p, x, y, z, dx, dy, r) {
     const [wx, wy, wz] = gridToWorld(A, i + 0.5, j + 0.5, k + 0.5),
       a = Math.atan2(-dy, -dx) + (Math.random() - 0.5) * 2.2,
       v = 0.6 + Math.random() * 1.8;
-    WPARTS.push({
-      x: wx,
-      y: wy,
-      z: wz,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 2.2,
-      g: 7,
-      life: 0.5 + Math.random() * 0.6,
-      c,
-    });
+    fxEmit(chipKind(c), wx, wy, wz, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 2.2, 0.5 + Math.random() * 0.6);
   }
   p.stale = true; // its model is rebuilt from the carved grid on the next tick
 }

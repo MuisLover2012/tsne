@@ -35,8 +35,8 @@ Each layer only uses the ones below it.
 - [x] **Things break.** Props take holes and fall apart into voxel chunks; the level's pillars crack, leak steam, scorch and tear open as
   they're hurt, then blow apart, and guards shoot them when you stand by one (`13p-break`).
 - [x] **Particle effects.** One engine for plumes, steam, smoke, sparks and flashes on the deck and in space, drawn soft
-  over the frame (`05c-fx`); ship exhaust that streams, bends with turns and grows with thrust (`shipPlume`). Next: move
-  blood and chips, suit jets and cutscene ship trails onto it.
+  over the frame (`05c-fx`); ship exhaust that streams, bends with turns and grows with thrust (`shipPlume`). Blood, chips,
+  casings, suit jets, space smoke and cutscene trails all moved onto it.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.

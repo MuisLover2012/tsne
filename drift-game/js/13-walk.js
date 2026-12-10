@@ -18,7 +18,7 @@ function los(ax, ay, bx, by) {
 // stand at a spot, facing angle a, at rest
 function goWalk(x, y, a) {
   MODE = "walk";
-  WPARTS = [];
+  fxClear();
   P = {
     x,
     y,
@@ -291,53 +291,22 @@ function drawPunch(t) {
     0.75,
   );
 }
+// a spray of n bits round (x, y, z) in the palette colours cols: blood, chips, sparks (05c-fx chipKind)
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283,
       v = 0.5 + Math.random() * 1.6;
-    WPARTS.push({
+    fxEmit(
+      chipKind(cols[i % cols.length]),
       x,
       y,
       z,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 1.8,
-      g: 5,
-      life: 0.18 + Math.random() * 0.3,
-      c: cols[i % cols.length],
-    });
+      Math.cos(a) * v,
+      Math.sin(a) * v,
+      Math.random() * 1.8,
+      0.18 + Math.random() * 0.3,
+    );
   }
-  if (WPARTS.length > 220) WPARTS.splice(0, WPARTS.length - 220);
-}
-function updParts(dt) {
-  for (let i = WPARTS.length - 1; i >= 0; i--) {
-    const p = WPARTS[i];
-    p.vz -= p.g * dt;
-    const ox = p.x,
-      oy = p.y;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    if (solid(p.x, p.y)) {
-      p.x = ox;
-      p.y = oy;
-      p.vx *= -0.3;
-      p.vy *= -0.3;
-    }
-    if (p.z < 0) {
-      p.z = 0;
-      if (p.cas && !p.b) {
-        p.b = 1;
-        sfx("tink", 0.5);
-      }
-      p.vz = -p.vz * 0.35;
-      p.vx *= 0.5;
-      p.vy *= 0.5;
-    }
-    p.life -= dt;
-    if (p.life <= 0) WPARTS.splice(i, 1);
-  }
-  fxTick(dt, true); // the soft particles (05c-fx): steam, smoke, sparks, flashes
 }
 // a gunshot at the muzzle (x, y, z) pointing (c, s): a blink of light and a wisp of smoke drifting off it (05c-fx)
 function muzzleFx(x, y, z, c, s) {
@@ -678,21 +647,19 @@ function shotHitSurface(ix, iy, iz, dx, dy, broke, kind) {
   if (kind && kind !== "prop") impactAt(surfaceMat(kind, ix, iy, dx, dy), ix, iy, 0.9);
   if (S.supp) heardThing(ix, iy, 2.2); // a silenced round still clinks where it lands
 }
-// the spent casing flips out of the ejection port to the right
+// the spent casing flips out of the ejection port to the right (05c-fx: drawn over your gun, rings when it lands)
 function ejectCasing() {
   if (!GW) return;
-  WPARTS.push({
-    x: GW[0],
-    y: GW[1],
-    z: GW[2] + 0.1,
-    vx: -DY * 1.3 - DX * 0.2 + (Math.random() - 0.5) * 0.3,
-    vy: DX * 1.3 - DY * 0.2 + (Math.random() - 0.5) * 0.3,
-    vz: 1.6 + Math.random() * 0.5,
-    g: 6,
-    life: 1.4,
-    c: 4,
-    cas: 1,
-  });
+  fxEmit(
+    "casing",
+    GW[0],
+    GW[1],
+    GW[2] + 0.1,
+    -DY * 1.3 - DX * 0.2 + (Math.random() - 0.5) * 0.3,
+    DX * 1.3 - DY * 0.2 + (Math.random() - 0.5) * 0.3,
+    1.6 + Math.random() * 0.5,
+    1.4,
+  );
 }
 // ----- a sheen on the deck: each floor pixel mirrors the wall or ceiling a reflected ray would meet (worked out per
 // column from the first wall's distance), so lamps, lit panels and screens shine back softly from the floor.
@@ -752,10 +719,9 @@ function renderWalk() {
   drawDust();
   outlineBodies();
   drawDecals();
-  for (const pt of WPARTS) if (!pt.cas) drawPart(pt);
-  fxDraw(proj3, FV); // steam, smoke, sparks, flashes (05c-fx)
   drawTrails();
   drawWorldSprites();
+  fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
   if (KC.on) killPost(cam.tk);
   if (CUT.on) cutOverlay();
@@ -1377,6 +1343,7 @@ function drawViewmodel(ca) {
     GW = [gx, gy, oz];
     ZBUF.fill(0);
     drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
+    fxUnder(); // smoke and sparks out in the room stay behind your gun
     if (GLOSS > 0) for (let i = 0; i < W * H; i++) if (ZBUF[i] > 0) REFA[i] = 0;
     const mc = Math.cos(th),
       ms = Math.sin(th),
@@ -1429,7 +1396,7 @@ function drawViewmodel(ca) {
       }
     }
   }
-  for (const pt of WPARTS) if (pt.cas) drawPart(pt, true);
+  fxDraw(proj3, FV, true); // your casings, over the gun
 }
 // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
 function drawCrosshair(ca, zm) {
@@ -1564,23 +1531,6 @@ function proj3(x, y, z) {
     tY = INV * (-PY * rx + PX * ry);
   if (tY < 0.04) return null;
   return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z) * FV) / tY, tY];
-}
-function drawPart(pt, front) {
-  const q = proj3(pt.x, pt.y, pt.z);
-  if (!q || q[2] > 8) return;
-  const sx = q[0] | 0,
-    sy = q[1] | 0,
-    n = Math.max(1, Math.round(RS * (pt.sz ? (pt.sz * 1.6) / q[2] : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1))),
-    iz = 1 / q[2];
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const X = sx + x,
-        Y = sy + y;
-      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-      const i = Y * W + X;
-      if (!front && iz <= ZBUF[i]) continue;
-      FB[i] = pt.c;
-    }
 }
 function drawSprite(it) {
   const { spr, tY, tX } = it;

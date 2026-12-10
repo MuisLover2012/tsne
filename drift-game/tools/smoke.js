@@ -452,6 +452,28 @@ const SHOTS = process.argv.includes("--shots");
     plume.idle.n > 0 && plume.boost.n > plume.idle.n * 4 && plume.boost.far > plume.idle.far * 3 && plume.boost.lit > 500,
     plume,
   );
+  // every effect is on the one engine: your casings, blood and chips, suit jets
+  const one = await ev(() => {
+    const kinds = () => new Set(Array.from(FXT.slice(0, FXC), t => FXLIST[t].draw + ":" + (FXLIST[t].front ? "front" : "")));
+    resetRoom(0);
+    fxClear();
+    ejectCasing();
+    burst(P.x + 1, P.y, 0.5, 6, [2, 1]);
+    const deck = [...kinds()];
+    fxClear();
+    evaPuff(1, 0, 0, false);
+    const eva = [...kinds()];
+    fxClear();
+    return { deck, eva, old: typeof WPARTS + typeof SPARKS + typeof EVA_PARTS };
+  });
+  check(
+    "casings, blood and suit jets are particles on the one engine; the old lists are gone",
+    one.deck.includes("solid:front") &&
+      one.deck.includes("solid:") &&
+      one.eva.includes("smoke:") &&
+      one.old === "undefined".repeat(3),
+    one,
+  );
   const cu = await ev(() => {
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 23 && q.y === 11),
