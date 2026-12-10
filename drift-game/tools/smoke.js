@@ -2840,6 +2840,35 @@ const SHOTS = process.argv.includes("--shots");
   });
   check("ship wings: push, flank and stand off by temper", wing.roles.join() === "push,flank,hang" && wing.late, wing);
 
+  // ---- mumble speech (02c): a sound per vowel group, punctuation sets the tune, the line types out in step ----
+  const mum = await ev(() => {
+    const V = voiceFor({ voice: "mid", name: "test" }),
+      ask = mumblePlan("Are you lost?", V),
+      say = mumblePlan("Are you lost.", V),
+      corp = voiceFor({ name: "Vel", temper: "steady" }, "mid", true),
+      quay = PEOPLE.find(p => p.id === "quay") || { role: "vendor", name: "Quay" };
+    startTalk(quay);
+    const typed0 = $("dlgText").textContent.length;
+    talkSkip();
+    const full = $("dlgText").textContent.length;
+    endTalk();
+    return {
+      syl: mumblePlan("Hold it there", V).syl.length,
+      rises: ask.syl.at(-1).f1 > ask.syl.at(-1).f0 && say.syl.at(-1).f1 < say.syl.at(-1).f0,
+      comma: mumblePlan("Hold, it", V).len > mumblePlan("Hold it", V).len,
+      same: JSON.stringify(mumblePlan("Hold it", V).syl) === JSON.stringify(mumblePlan("Hold it", V).syl),
+      corp: corp.accent === "corp" && !!corp.helm,
+      market: voiceFor(quay).accent,
+      typed0,
+      full,
+    };
+  });
+  check(
+    "mumble speech: one sound per syllable, questions rise, commas pause, lines repeat, accents, typewriter",
+    mum.syl === 3 && mum.rises && mum.comma && mum.same && mum.corp && mum.market === "market" && mum.typed0 < 3 && mum.full > 10,
+    mum,
+  );
+
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);

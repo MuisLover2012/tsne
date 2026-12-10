@@ -515,7 +515,9 @@ const FLOOR_TEX = {
       { wear: 0.5, grain: 0.12 },
     ),
   ),
-  mat: [mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 })],
+  mat: [
+    mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 }),
+  ],
   grate: [FLT[0][2]],
 };
 // ceilings: beams at the cell edges, with pipes or vents between them

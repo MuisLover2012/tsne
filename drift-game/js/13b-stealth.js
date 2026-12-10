@@ -487,10 +487,14 @@ function bark(e, t, p) {
       CHATTER.last[t] = t = fresh[(Math.random() * fresh.length) | 0];
     }
   } else if (!p && TIME < (e.barkT || 0)) return;
+  // heard as mumble speech from where they stand, in the room you're in (02b-acoustics, 02c-mumble); the words type
+  // out over their head in step with it. Guards speak through their helmets
+  const V = voiceFor(e, guard && e.heavy ? "deep" : "mid", guard || e.role === "guard"),
+    say = liveVoice(e, t, V);
   e.bark = t;
-  e.barkT = TIME + 2.4;
-  // and heard: babble from where they stand, in the room you're in (02b-acoustics)
-  liveVoice(e, t, guard ? (e.heavy ? "deep" : "radio") : e.voice || "mid");
+  e.barkAt = TIME;
+  e.barkTimes = say ? say.plan.times : typeTimes(t, V.rate);
+  e.barkT = TIME + Math.max(2.4, e.barkTimes[e.barkTimes.length - 1] + 1.4);
 }
 // the newest line from a guard in view, placed over its head
 function barkShow() {
@@ -504,7 +508,10 @@ function barkShow() {
   }
   const r = cv.getBoundingClientRect();
   el.style.display = "block";
-  if (el.textContent !== best.bark) el.textContent = best.bark;
+  const tt = best.barkTimes || [],
+    n = tt.length ? tt.findIndex(x => x > TIME - best.barkAt) : -1,
+    shown = n < 0 ? best.bark : best.bark.slice(0, Math.max(1, n - 1));
+  if (el.textContent !== shown) el.textContent = shown;
   el.style.left = r.left + clamp(best.rect.scx, 40, W - 40) * SCALE + "px";
   el.style.top = r.top + Math.max(24, best.rect.top - 14) * SCALE + "px";
 }

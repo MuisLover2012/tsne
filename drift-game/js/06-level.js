@@ -53,6 +53,7 @@ function mkFoe(o) {
     vox: o.wear ? foeLook(o) : o.heavy ? EVH : EV,
     // who it is (13o-temper): how it fights (temper), how well drilled it is (rank, 0 to 1) and which radio net it's on
     temper: o.temper || "steady",
+    voice: o.voice, // how it sounds (02c-mumble: a name in VOICES, or { of: name, ...changes }); else worked out from who it is
     rank: o.rank ?? 0.5,
     net: o.net === undefined ? "unvoted" : o.net,
     duties: o.duties ? o.duties.map(parseDuty) : null,

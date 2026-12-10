@@ -69,25 +69,6 @@ SFX.deck = (nz, tone, k) => {
   nz(0.18 * ring, 900 * r, 500, 0.03 * loud, "bandpass", 1.2, 0.005);
 };
 for (const m of "WRSL") SFX["deck" + m] = SFX.deck;
-// voices: how each kind of person babbles. f: the pitch, w: the wave, lp: how muffled, bp: a radio's narrow band
-const VOICES = {
-  high: { f: 235, w: "triangle", lp: 3800 },
-  mid: { f: 165, w: "square", lp: 2600 },
-  low: { f: 120, w: "square", lp: 2000 },
-  deep: { f: 88, w: "sawtooth", lp: 1500 },
-  muffled: { f: 175, w: "square", lp: 1100 }, // behind a face wrap
-  radio: { f: 125, w: "sawtooth", lp: 2600, bp: 1300 }, // through a helmet
-};
-// who sounds like what, unless the cast line says "voice NAME"
-const VOICE_OF = { you: "mid", pell: "high", quay: "muffled", dace: "radio", guard: "radio", heavy: "deep", look: "mid" };
-// the vowel's ring (formant) for each letter, so the blips follow the words
-const FORMANT = { a: 850, e: 1750, i: 2300, o: 600, u: 420, y: 2000 };
-// a repeatable random number from a seed (the same line always babbles the same way)
-const rnd01 = n => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-};
-
 // the room's echo for scenes: early reflections off the plates, then a long metallic tail
 function cutRoom(C) {
   const sr = C.sampleRate,
@@ -197,74 +178,23 @@ function cutSound(sc, C, base, from = 0) {
   for (const f of sc.fire) if (f.sfx && SFX[f.sfx]) play(f.sfx, f.t, undefined, undefined, f.vol);
   return master;
 }
-// one line of speech as babble: a short voiced blip per syllable, its ring following the vowel, pausing at commas and
-// full stops, rising at a question. Fitted into the time the subtitle shows
+// one line of speech as mumble speech (02c-mumble), fitted into the time the subtitle shows and placed where the
+// speaker stands
 function cutVoice(sc, C, q, master, room, base, from) {
   const a = sc.actors[q.who],
-    V = VOICES[a.voice] || VOICES.mid,
-    words = q.text.split(/\s+/).filter(Boolean),
-    seed = [...q.text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7),
-    syl = [];
-  let t = 0;
-  words.forEach((w, wi) => {
-    const groups = w.toLowerCase().match(/[aeiouy]+/g) || ["a"];
-    groups.forEach((g, gi) => {
-      syl.push({ t, vowel: g[0], last: wi === words.length - 1 && gi === groups.length - 1, q: /\?$/.test(w) });
-      t += 0.1 + rnd01(seed + syl.length) * 0.03;
-    });
-    t += /[.!?]$/.test(w) ? 0.3 : /[,;:]$/.test(w) ? 0.18 : 0.04;
-  });
-  const k = Math.min(1.25, (q.t1 - q.t0 - 0.25) / t);
-  const s = actorAt(sc, q.who, (q.t0 + q.t1) / 2),
+    V = voiceFor({ voice: a.voice, name: a.name }),
+    len = mumblePlan(q.text, V).len,
+    s = actorAt(sc, q.who, (q.t0 + q.t1) / 2),
     p = cutPlace(sc, (q.t0 + q.t1) / 2, s.x, s.y),
     pan = C.createStereoPanner(),
-    lp = C.createBiquadFilter(),
     out = C.createGain();
+  if (q.t1 < from) return;
   pan.pan.value = p.pan;
-  lp.type = "lowpass";
-  lp.frequency.value = V.lp;
-  out.gain.value = 0.8 * p.v;
-  lp.connect(out);
+  out.gain.value = 1.1 * p.v;
   out.connect(pan);
   pan.connect(master);
   out.connect(room.in);
-  let tail = lp;
-  if (V.bp) {
-    // a helmet radio: narrow band, a little crackle at the start
-    const bp = C.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = V.bp;
-    bp.Q.value = 1.4;
-    bp.connect(lp);
-    tail = bp;
-    if (q.t0 >= from) sfx("thrust", 0.25 * p.v, { ctx: C, at: base + q.t0, out: master, room: room.in, pan: p.pan });
-  }
-  syl.forEach((y, i) => {
-    const ts = q.t0 + 0.05 + y.t * k;
-    if (ts < from || ts > q.t1) return;
-    const st = base + ts,
-      dur = 0.07 + rnd01(seed + i * 3) * 0.03,
-      f = V.f * (1 + (rnd01(seed + i) - 0.5) * 0.28) * (y.q && y.last ? 1.3 : y.last ? 0.88 : 1),
-      o = C.createOscillator(),
-      fm = C.createBiquadFilter(),
-      g = C.createGain();
-    o.type = V.w;
-    o.frequency.setValueAtTime(f, st);
-    o.frequency.exponentialRampToValueAtTime(f * (y.q && y.last ? 1.15 : 0.93), st + dur);
-    fm.type = "peaking";
-    fm.frequency.value = FORMANT[y.vowel] || 900;
-    fm.Q.value = 3;
-    fm.gain.value = 14;
-    g.gain.setValueAtTime(0.0001, st);
-    g.gain.exponentialRampToValueAtTime(0.3, st + 0.008);
-    g.gain.setValueAtTime(0.3, st + dur * 0.55);
-    g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
-    o.connect(fm);
-    fm.connect(g);
-    g.connect(tail);
-    o.start(st);
-    o.stop(st + dur + 0.01);
-  });
+  mumble(C, q.text, V, base + q.t0 + 0.05, out, { scale: Math.min(1.25, (q.t1 - q.t0 - 0.25) / len), from: base + from });
 }
 // the deck itself: a low hum, air in the vents, lamp buzz, knocks far off in the hull; "ambience market" adds the
 // murmur of a crowd and the odd clink of trade; "ambience none" is silence
