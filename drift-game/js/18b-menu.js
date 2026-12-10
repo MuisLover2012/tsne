@@ -433,6 +433,14 @@ function closeSuit() {
   if (!padOn()) $("clickplay").style.display = ""; // click to take the mouse again
   snd("blip");
 }
+// turn the open menu a little toward the mouse, so it reads as an object in front of you, not a flat overlay
+function suitTilt(e) {
+  if (!MENUO) return;
+  const m = $("menu").style;
+  m.setProperty("--ry", ((e.clientX / innerWidth - 0.5) * -14).toFixed(2) + "deg");
+  m.setProperty("--rx", (4 + (e.clientY / innerHeight - 0.5) * 10).toFixed(2) + "deg");
+}
+document.addEventListener("mousemove", suitTilt);
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
   if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes

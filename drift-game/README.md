@@ -116,6 +116,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   columns turned toward each other like an open book, the pause menu turned aside, the wheel lying back like a dial
   with turning rings. The suit menu is near black. Colours are five RGB triples on `:root` (`--ink`, `--dim`, `--on`
   for picks, `--bad` for danger, `--bg`).
+  The suit menu is a solid object: a black slab tilted in 3D that turns a little toward the mouse (`suitTilt` sets
+  `--rx`/`--ry` on `#menu`). Its panels and the wheel's screens have a visible edge (`--hSlab`, stacked thin shadows) and
+  throw a shadow; the tabs float above the slab.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,

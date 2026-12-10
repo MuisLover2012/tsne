@@ -1020,3 +1020,29 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 /* panels flicker on as they appear */
 @keyframes hOn { 0% { opacity: 0; } 30% { opacity: 0.8; } 40% { opacity: 0.3; } 60%, 100% { opacity: 1; } }
 #menu > *, #toast, #dlg, .pbox { animation: hOn 0.35s steps(6) both; }
+/* ===== the suit menu as a solid object: a thick black slab held in front of you, tilted in 3D and turning a little
+   toward the mouse (suitTilt sets --rx and --ry). Panels have an edge you can see (--hSlab stacks thin shadows into a
+   side face) and throw a real shadow; the tabs float above the slab, the hint line sits on its front edge */
+:root {
+  --hEdge: #232325;
+  --hSlab: 1px 1px 0 #2a2a2c, 2px 2px 0 var(--hEdge), 3px 3px 0 var(--hEdge), 4px 4px 0 #1e1e20, 5px 5px 0 #1b1b1d,
+    6px 6px 0 #18181a, 7px 7px 0 #151517, 8px 8px 0 #121214, 0 40px 60px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(var(--ink) / 0.25);
+}
+#menu { perspective: 1300px; perspective-origin: 50% 40%; }
+#menu .panel.suit {
+  transform: rotateX(var(--rx, 4deg)) rotateY(var(--ry, -6deg));
+  transition: transform 0.25s ease-out;
+  perspective: 1100px;
+  padding: 18px 26px 0;
+}
+#menu .suit > .sHint { position: sticky; bottom: 0; }
+.sTabs { transform: translateZ(36px); }
+.sCols > div, .eqWrap > div, #hud, #ammo, #cr, .pbox, #clickplay .panel { clip-path: none; box-shadow: var(--hSlab); }
+.sCols > div, .eqWrap > div { background: var(--uFrame), var(--hScan), linear-gradient(170deg, #1a1a1c, #0c0c0d 45%, #09090a); border: 1px solid rgb(var(--ink) / 0.14); }
+.sCols > div:first-child, .eqWrap > div:first-child { transform: translateZ(18px) rotateY(10deg); }
+.sCols > div:last-child, .eqWrap > div:last-child { transform: translateZ(0) rotateY(-5deg); }
+/* the wheel's screens sit on small slabs around the dial */
+.hArm { background: linear-gradient(170deg, #1a1a1c, #0c0c0d); border: 1px solid rgb(var(--ink) / 0.14); box-shadow: var(--hSlab); padding: 12px 22px; }
+.hArm:hover, .hArm.padfocus { border-color: rgb(var(--ink) / 0.5); }
+.sHub { transform-style: preserve-3d; }
+@media (prefers-reduced-motion: reduce) { #menu .panel.suit { transition: none; } }
