@@ -148,7 +148,7 @@ function gpuBuild(gl) {
   tex("uGrn", 256, 256, gl.R32F, gl.RED, F, Float32Array.from(GRN));
   tex("uDlut", 1024, 32, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, DLUT);
   tex("uDpr", DPR.length / 3, 1, gl.RGB32F, gl.RGB, F, DPR);
-  const g = { gl, T, U: {} };
+  const g = { gl, T, U: {}, glw: [0, H - 1] }; // glw: the rows of the halo texture that may hold glow
   for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uBk uFog uGk uDith uFc uTint uDofs".split(" ")) g.U[n] = U(n);
   gl.uniform1i(g.U.uW, W);
   gl.uniform1i(g.U.uH, H);
@@ -195,7 +195,12 @@ function gpuPresent(go, gk, tn) {
     gl.activeTexture(gl.TEXTURE0 + t.unit);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, 1, gl.RED, gl.FLOAT, FOGL);
   }
-  if (hal) gpuUpload("uGlw", GLW, 3);
+  if (hal) {
+    // the halo rows, and last time's (now cleared), so the texture is empty wherever GLW is
+    const g = GPU.glw;
+    gpuUpload("uGlw", GLW, 3, Math.min(g[0], GLWR[0]), Math.max(g[1], GLWR[1]));
+    [g[0], g[1]] = GLWR;
+  }
   if (P2.bloom > 0) gpuUpload("uBlm", BLM, 3, 0, BH - 1);
   gl.uniform1i(U.uUpk, UPK);
   gl.uniform1i(U.uRefl, P2.refl ? 1 : 0);

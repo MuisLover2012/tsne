@@ -40,7 +40,8 @@ Each layer only uses the ones below it.
   that spreads, thins and hides you (`05d-haze`).
 - [x] **Smoother frames.** The finishing pass runs as one shader on the graphics card (`01b-gpu`, same picture, about
   9.5 ms down to 2.5 ms of CPU a frame); shot-up props rebuild about twice as fast (`up2`, `greedy`); `tools/perf.js`
-  times every scene. Next candidates: floors (~4 ms), bloom and halos on the card.
+  times every scene. Floors (cell cache), the floor sheen (row by row) and halos (only rows with glow) trimmed
+  without changing a pixel. Next candidates: floors' parallax (~0.8 ms), bloom and halos on the card.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.

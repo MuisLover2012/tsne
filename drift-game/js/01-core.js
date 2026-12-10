@@ -240,7 +240,7 @@ function blurBox(a, t, w, h, r) {
       }
     }
 }
-// bloom: the brightest quarter-res pixels, blurred (BLM), and which cells carry any glow at all (BNZ)
+// bloom: the brightest quarter-res pixels, blurred (BLM)
 function bloomPass() {
   BLM.fill(0);
   for (let by = 0; by < BH; by++)
@@ -265,6 +265,9 @@ function bloomPass() {
     }
   blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
   blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
+}
+// which bloom blocks have any glow near them (BNZ), so the CPU finish skips the rest (the graphics card checks itself)
+function bloomMask() {
   for (let by = 0; by < BH; by++)
     for (let bx = 0; bx < BW; bx++) {
       const o = (by * BW + bx) * 3,
@@ -308,6 +311,7 @@ function present() {
     gk = DITH > 0 ? 0.3 : 1;
   for (let k = 0; k < 16; k++) DOFS[k] = DOFF[k] * DSPR;
   if (GPU) return void (gpuPresent(go, gk, tn), postReset()); // the same finish, done on the graphics card (01b-gpu)
+  if (P2.bloom > 0) bloomMask();
   // the per-pixel loop reads only locals: shared tables copied in once (much faster than reaching the globals each time)
   const src = FB,
     rgb = XRGB,
@@ -459,9 +463,13 @@ function postReset() {
   POST.tint = null;
   FXL.on = false;
 }
+// the rows of GLW that hold any glow (first, last): only those need clearing, or sending to the graphics card
+const GLWR = [0, H - 1];
 // lamplight caught in the air: each light seen on screen leaves a soft glow, thinner where something stands between you and it
 function halos(list) {
-  GLW.fill(0);
+  if (GLWR[1] >= GLWR[0]) GLW.fill(0, GLWR[0] * W * 3, (GLWR[1] + 1) * W * 3);
+  GLWR[0] = H;
+  GLWR[1] = -1;
   for (const h of list) {
     const R0 = h.r,
       x0 = Math.max(0, (h.x - R0 * 2.7) | 0),
@@ -473,6 +481,7 @@ function halos(list) {
       c2 = h.c[2],
       inv = 1 / (R0 * R0),
       lz = h.z;
+    glwRows(y0, y1);
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const dx = x - h.x,
@@ -495,6 +504,7 @@ function halos(list) {
         yb = Math.min(H - 1, C.yb | 0),
         span = C.yb - h.y,
         k = h.i * 0.75;
+      glwRows(ya, yb);
       for (let y = ya; y <= yb; y++) {
         const t = (y - h.y) / span,
           cx = h.x + (C.xb - h.x) * t,
@@ -516,6 +526,12 @@ function halos(list) {
       }
     }
   }
+}
+// widen GLWR to take in rows a..b
+function glwRows(a, b) {
+  if (b < a) return;
+  if (a < GLWR[0]) GLWR[0] = a;
+  if (b > GLWR[1]) GLWR[1] = b;
 }
 let SCALE = 1;
 const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches;
