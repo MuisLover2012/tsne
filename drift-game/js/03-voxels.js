@@ -188,11 +188,11 @@ const PS = 1.27,
   PSX = 1.19, // a little narrower across and front to back than up: a solid, compact build
   PSY = 1.21,
   VX = 34,
-  VY = 30,
+  VY = 38, // room out front for a rifle (and the same behind, so the body stays centred)
   VZ = 69,
   VS = 0.8 / VZ,
   PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
-  PCY = 15;
+  PCY = 19;
 // how high a standing person's neck (where the head starts) and the top of their head are, in the world
 const NECK_Z = 42 * PS * VS,
   TOP_Z = 51 * PS * VS;
@@ -576,14 +576,16 @@ function voxArms(q) {
       set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
       set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
     }
-  } else if (aim) {
-    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)], false, true);
-    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)], false, true);
-    set(11, 12, 19, 21, T(38), T(39), 14);
-    set(11, 12, 21, 21, T(39), T(39), 0);
-    set(11, 12, 19, 19, T(36), T(37), 15);
-  } // pistol levelled in both hands
-  else {
+  } else if (aim && o.rifle) voxRifleAim(q, arm, sL, sR);
+  else if (aim) {
+    // a pistol pushed out in both hands: arms nearly straight from the shoulders, meeting in front of the face,
+    // the left hand cupped under the right
+    const z = T(39.4);
+    arm(sR, [cx + 4.2, cy + 7.5, T(37.6)], [cx + 1.2, cy + 13.4, z - 0.4], false, true);
+    arm(sL, [cx - 4.4, cy + 7, T(37)], [cx - 0.6, cy + 13, z - 1.2], false, true);
+    cap([cx + 0.5, cy + 12.6, z + 1.1], [cx + 0.5, cy + 15.2, z + 1.1], 0.8, 0.8, 15); // slide
+    cap([cx + 0.5, cy + 13, z + 0.6], [cx + 0.5, cy + 12.6, z - 1], 0.7, 0.7, 0); // grip
+  } else {
     // each arm swings against its leg; running bends the elbows and pumps them
     let hR;
     if (jump) {
@@ -609,6 +611,25 @@ function voxArms(q) {
       set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
     }
   }
+}
+// the tip of a guard's shouldered rifle: [across, forward, height] in the body plan (guardMuzzle, 13c, fires from it)
+const RIFLE_MUZZLE = [1.1, 15.5, 39.1];
+// a guard's rifle at the ready, shouldered: the stock in the right shoulder, the right hand on the grip with the elbow
+// winged out, the left arm reaching under the barrel to the handguard, the muzzle well out in front (guardMuzzle, 13c)
+function voxRifleAim(q, arm, sL, sR) {
+  const { cap, set, cx, cy, T } = q,
+    z = T(38.8),
+    rx = (a, b) => [cx + a, cy + b, z], // a point on the rifle's line: across, forward
+    muzzle = [cx + RIFLE_MUZZLE[0], cy + RIFLE_MUZZLE[1], T(RIFLE_MUZZLE[2])];
+  arm(sR, [cx + 9.2, cy + 0.6, T(36.6)], [cx + 3, cy + 4.4, T(37.2)], false, true);
+  arm(sL, [cx - 4.6, cy + 4.4, T(32.4)], [cx + 1.6, cy + 8.4, T(37.4)], false, true);
+  cap([cx + 2.8, cy + 0.6, z - 0.6], rx(2.3, 6), 1.5, 1.4, 15); // stock and receiver
+  cap(rx(2.3, 6), rx(1.8, 11.5), 1.3, 1.2, 14); // handguard
+  cap(rx(1.8, 11.5), muzzle, 0.9, 0.9, 0); // barrel
+  cap(rx(2.2, 5.8), [cx + 2.1, cy + 6.6, T(35.8)], 0.7, 0.7, 0); // magazine
+  cap([cx + 2.6, cy + 4, z - 0.4], [cx + 2.8, cy + 3.6, T(37)], 0.6, 0.6, 0); // grip
+  const sx = Math.round(cx + 2.2);
+  set(sx, sx, Math.round(cy + 3.6), Math.round(cy + 5), Math.round(z + 1.4), Math.round(z + 1.4), 0); // sight
 }
 // neck, head, face, hair, head gear and cybernetic modules
 function voxHead(q) {
@@ -958,7 +979,7 @@ const personSet = o => ({
   halfAim: voxPerson(o, "halfAim"),
   ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])].map(n => [n, voxPerson(o, n)])),
 });
-const LN2 = 600000, // lattice points of the finest person model: (2 VX + 1)(2 VY + 1)(2 VZ + 1)
+const LN2 = 780000, // lattice points of the finest person model: (2 VX + 1)(2 VY + 1)(2 VZ + 1)
   LSX = new Float32Array(LN2),
   LSY = new Float32Array(LN2),
   LIZ = new Float32Array(LN2),

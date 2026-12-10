@@ -18,7 +18,7 @@ function useLevel(id) {
   buildRoom();
 }
 // the guards wear pale, scuffed vacuum gear with red bands and a glowing red visor, so they read against dark decks
-const EO = { skin: 15, suit: 13, dark: 14, acc: 2, belt: 15, helmet: 13, visor: 18, gun: 1, pack: 14, bulk: true },
+const EO = { skin: 15, suit: 13, dark: 14, acc: 2, belt: 15, helmet: 13, visor: 18, gun: 1, rifle: true, pack: 14, bulk: true },
   EV = personSet(EO),
   // heavies: broad, in dark plate with orange bands and an amber visor, so you can tell them apart in the dark
   EVH = personSet({ ...EO, suit: 15, dark: 0, acc: 3, belt: 14, helmet: 14, visor: 19, pack: 15, build: 2 });
