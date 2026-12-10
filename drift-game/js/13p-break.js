@@ -95,6 +95,7 @@ const PILLAR = {
   heard: 16,
   burn: 9,
   res: 24,
+  bits: 56, // the most pieces it breaks into: enough that none is big enough to look like the pillar still standing
 };
 let PILLARS = []; // this room's pillars: { x, y (cell), hp, armed, by, burn }
 // pieces: how many at most lie about the room, and how many chips a hit throws off
@@ -383,7 +384,7 @@ function breakTick(dt) {
 // scars on pillars: rounds within `join` texels of a mark deepen it; at most `max` marks a pillar. A mark that's taken
 // `wisp` rounds leaks a thin hissing jet of steam (05c-fx), `jet` rounds (torn through, 04-surfaces WORN.hole) blows hard
 // with sparks. rate: puffs a second (wisp, jet), spark: sparks a second from a torn mark
-const SCAR = { join: 7, max: 40, wisp: 2, jet: 4, rate: [8, 30], spark: 2 };
+const SCAR = { join: 7, max: 40, wisp: 3, jet: 4, rate: [5, 22], spark: 2 };
 // one frame of steam out of a pillar's scars: the deeper the mark, the harder it blows
 function pillarLeak(q, dt) {
   const wr = WEAR[q.y * MW + q.x];
@@ -510,7 +511,7 @@ function pillarBlast(q) {
       CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
       burst(l.x, l.y, 0.95, 10, [12, 4, 13]);
     }
-  shatter(ghost, x, y, 0.6, 0, 0, by, 24, 1.3, 800);
+  shatter(ghost, x, y, 0.6, 0, 0, by, PILLAR.bits, 1.3, 300);
   blastProps(x, y, PILLAR.r2, PILLAR.props, by, PILLAR.r1);
   heardThing(x, y, PILLAR.heard, by && by !== "you" ? by : null);
   emit("blast", { x, y, r: PILLAR.r2, by });

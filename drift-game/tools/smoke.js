@@ -436,17 +436,19 @@ const SHOTS = process.argv.includes("--shots");
         far: at(tex, (m.u + 32) & 63, (m.v + 32) & 63),
         leak: leaks(),
       };
-    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // a second into the same spot deepens it
+    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // a second into the same spot deepens it, but doesn't leak yet
     const two = { n: wr().marks[0].n, leak: leaks() };
-    for (let i = 0; i < 4; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1);
+    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // the third starts a thin leak
+    const three = leaks();
+    for (let i = 0; i < 3; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1);
     const six = leaks();
     hitPillar(24.75, 21.99, SHOT.body, "you", 1.3, 0, -1); // one high on the right is a mark of its own, a storey up
     const other = wr().marks[1];
     resetRoom(0);
-    return { one, two, six, marks: other && [other.u, other.v, other.f], gone: !wr() };
+    return { one, two, three, six, marks: other && [other.u, other.v, other.f], gone: !wr() };
   });
   check(
-    "a round scars a pillar right where it hits (only there); more rounds there deepen it and it leaks steam, then jets; reset clears it",
+    "a round scars a pillar right where it hits (only there); more rounds there deepen it, the third leaks steam, then it jets; reset clears it",
     scar.one.face === 2 &&
       scar.one.u === 47 &&
       scar.one.v === 32 &&
@@ -454,8 +456,9 @@ const SHOTS = process.argv.includes("--shots");
       !scar.one.far &&
       scar.one.leak === 0 &&
       scar.two.n === 2 &&
-      scar.two.leak > 0 &&
-      scar.six > scar.two.leak * 3 &&
+      scar.two.leak === 0 &&
+      scar.three > 0 &&
+      scar.six > scar.three * 3 &&
       scar.marks &&
       scar.marks[0] === 15 &&
       scar.marks[2] === 1 &&

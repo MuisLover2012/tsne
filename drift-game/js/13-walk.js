@@ -1349,9 +1349,12 @@ function drawViewmodel(ca) {
       gy = CY + DY * fw + DX * rt;
     GW = [gx, gy, oz];
     ZBUF.fill(0);
+    rasterBox();
     drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
     fxUnder(); // smoke and sparks out in the room stay behind your gun
-    if (GLOSS > 0) for (let i = 0; i < W * H; i++) if (ZBUF[i] > 0) REFA[i] = 0;
+    if (GLOSS > 0)
+      for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
+        for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) REFA[i] = 0;
     const mc = Math.cos(th),
       ms = Math.sin(th),
       mf = ((GUNM.muzF ?? 31) + 8) * GUNM.s, // the flash sits a little beyond the muzzle
