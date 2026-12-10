@@ -2438,7 +2438,7 @@ const SHOTS = process.argv.includes("--shots");
         for (let x = 0; x < VX; x++) if (Math.abs(x + 0.5 - PCX) / PSX > 5.6 && g.g[vi(x, y, z)] !== 255) low = Math.min(low, z);
     return { low: +(low / PS).toFixed(1) }; // in the body plan's voxels
   });
-  check("arms are long enough: a hanging hand reaches mid-thigh", reach.low <= 21 && reach.low >= 15, reach);
+  check("arms are the right length: a hanging hand reaches the thigh", reach.low <= 21 && reach.low >= 15, reach);
   // people are sturdy and not too tall: shoulders wide against the height, and the head hit line where the helmet starts
   const build = await ev(() => {
     const g = EV.idle.raw.g;

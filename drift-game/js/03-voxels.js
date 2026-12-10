@@ -497,8 +497,8 @@ const ARM_POSES = {
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
 };
-// arm length in person voxels: upper arm and forearm. A hanging hand reaches the middle of the thigh
-const ARM_LEN = [10, 9.4];
+// arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
+const ARM_LEN = [9.2, 8.6];
 // an arm that points where its pose says, at full length: the elbow along the upper arm's line, the hand along the
 // forearm's
 function armSwing(sh, e0, h0) {

@@ -68,7 +68,7 @@ sit at about four fifths of the height, the legs are half of it. A standing pers
 (where the helmet starts and the top of the head) come from the grid and set head hits, the body's hit height, your eye
 (`EYE`, just under a guard's helmet) and cutscene eye lines, so they follow any change to `PS`. Your chest tapers to the waist with rounded shoulders; guards
 (`bulk` in their look, `EO`) keep a straighter, square-shouldered trunk in their padded fatigues. Every arm has the same length
-(`ARM_LEN`: upper arm 10, forearm 9.4 plan voxels, so a hanging hand reaches mid-thigh). A pose only says which way the
+(`ARM_LEN`: upper arm 9.2, forearm 8.6 plan voxels, so a hanging hand reaches the upper thigh). A pose only says which way the
 parts point (`armSwing`), or, when the hand holds something (a gun, a parcel, a neck), where the hand goes, and the
 elbow bends to fit (`armReach`). Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
