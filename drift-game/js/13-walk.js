@@ -676,40 +676,58 @@ const REF = new Uint16Array(W * H),
 for (let y = 0; y < 64; y++)
   for (let x = 0; x < 64; x++) WETM[y * 64 + x] = 0.35 + 1.1 * Math.max(0, vnz((x / 2) * 0.9, (y / 2) * 0.9, 77, 29) - 0.3);
 let GLOSS = 0;
-// the sheen for every column, once walls, floor and ceiling are all drawn
+// each column's floor ray (x and y), its wall distance and the first row of floor below that wall, for reflectFloor
+const RFX = new Float64Array(W),
+  RFY = new Float64Array(W),
+  RFD = new Float64Array(W),
+  RF0 = new Float64Array(W);
+// the sheen on the floor, once walls, floor and ceiling are all drawn: each floor pixel takes the colour of what stands
+// mirrored above it (the wall of its column, or the ceiling), as much as the floor's wetness there allows. Worked row by
+// row so the writes run along memory
 function reflectFloor(CE) {
   for (let x = 0; x < W; x++) {
-    const cam = (2 * x) / W - 1;
-    floorReflect(x, DX + PX * cam, DY + PY * cam, CE);
+    const cam = (2 * x) / W - 1,
+      dw = ZB[x];
+    RFX[x] = DX + PX * cam;
+    RFY[x] = DY + PY * cam;
+    RFD[x] = dw;
+    RF0[x] = Math.max(HZ + 2, Math.ceil(HZ + (CHt * FV) / dw));
   }
-}
-function floorReflect(x, rdx, rdy, CE) {
-  const dw = ZB[x],
-    yb = HZ + (CHt * FV) / dw,
-    y0 = Math.max(HZ + 2, Math.ceil(yb));
-  for (let y = y0; y < H; y++) {
-    const i = y * W + x,
-      df = (CHt * FV) / (y - HZ),
-      j = BAY[((y & 3) << 2) | (x & 3)] * 2 - 1,
-      rough = 1 + df * 0.5;
-    const z = ((dw - df) * CHt) / df;
-    let sy;
-    if (z < CE - 0.02) sy = HZ + ((CHt - z) * FV) / dw;
-    else sy = HZ - ((CE - CHt) * FV) / ((df * (CE + CHt)) / CHt);
-    sy = (sy + j * rough) | 0;
-    if (sy < 0 || sy >= H) {
-      REFA[i] = 0;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    if (y < HZ + 2) {
+      REFA.fill(0, row, row + W);
       continue;
     }
-    const wx = CX + rdx * df,
-      wy = CY + rdy * df,
-      fres = Math.min(1, 0.35 + 3.2 / (y - HZ + 4));
-    let a = GLOSS * fres * WETM[((wy * 2) & 63) * 64 + ((wx * 2) & 63)];
-    if (a > 0.7) a = 0.7;
-    REF[i] = FB[sy * W + x];
-    REFA[i] = (a * 255) | 0;
+    const df = (CHt * FV) / (y - HZ),
+      rough = 1 + df * 0.5,
+      fres = Math.min(1, 0.35 + 3.2 / (y - HZ + 4)),
+      bo = (y & 3) << 2;
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      if (y < RF0[x]) {
+        REFA[i] = 0;
+        continue;
+      }
+      const dw = RFD[x],
+        j = BAY[bo | (x & 3)] * 2 - 1,
+        z = ((dw - df) * CHt) / df;
+      let sy;
+      if (z < CE - 0.02) sy = HZ + ((CHt - z) * FV) / dw;
+      else sy = HZ - ((CE - CHt) * FV) / ((df * (CE + CHt)) / CHt);
+      sy = (sy + j * rough) | 0;
+      if (sy < 0 || sy >= H) {
+        REFA[i] = 0;
+        continue;
+      }
+      const wx = CX + RFX[x] * df,
+        wy = CY + RFY[x] * df;
+      let a = GLOSS * fres * WETM[((wy * 2) & 63) * 64 + ((wx * 2) & 63)];
+      if (a > 0.7) a = 0.7;
+      REF[i] = FB[sy * W + x];
+      REFA[i] = (a * 255) | 0;
+    }
   }
-  for (let y = 0; y < y0 && y < H; y++) REFA[y * W + x] = 0;
 }
 // draw the room from your eye (or over your shoulder in third person): walls, floors, props, people, sparks, the gun
 function renderWalk() {
@@ -1034,6 +1052,12 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       TZ = hi ? 64 : 32,
       TM = TZ - 1,
       PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
+    // the cell under the last pixel and its texture's tables: neighbouring pixels mostly share a cell
+    let pcx = -1e9,
+      pcy = -1e9,
+      th = null,
+      tcc = null,
+      tss = null;
     for (let x = 0; x < W; x++) {
       if (cover[row + x]) {
         fx += stx;
@@ -1043,10 +1067,17 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       const cx = Math.floor(fx),
         cy = Math.floor(fy);
       let t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM); // shade() inlined: this loop runs for every floor and ceiling pixel
-      const tx = cx >= 0 && cy >= 0 && cx < mw && cy < mh ? TT[cy * mw + cx] : T0;
+      if (cx !== pcx || cy !== pcy) {
+        const tx = cx >= 0 && cy >= 0 && cx < mw && cy < mh ? TT[cy * mw + cx] : T0;
+        pcx = cx;
+        pcy = cy;
+        th = PK ? tx.h : null;
+        tcc = hi ? tx.c : tx.c2;
+        tss = hi ? tx.s : tx.s2;
+      }
       let dep = 0;
-      if (PK && tx.h) {
-        const d = 1 - tx.h[t] / 255,
+      if (th) {
+        const d = 1 - th[t] / 255,
           ox0 = (fx - CX) * PK,
           oy0 = (fy - CY) * PK,
           ox = ox0 < -5 ? -5 : ox0 > 5 ? 5 : ox0,
@@ -1054,17 +1085,17 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
           u = (fx - cx) * 64,
           w = (fy - cy) * 64;
         t = (((w + d * oy) | 0) & 63) * 64 + (((u + d * ox) | 0) & 63);
-        dep = 1 - tx.h[t] / 255;
+        dep = 1 - th[t] / 255;
         t = (((w + dep * oy) | 0) & 63) * 64 + (((u + dep * ox) | 0) & 63);
-        dep = 1 - tx.h[t] / 255;
+        dep = 1 - th[t] / 255;
       }
       const li = (fx * lr) | 0,
         lj = (fy * lr) | 0;
       let v = s0,
-        c = (hi ? tx.c : tx.c2)[t];
+        c = tcc[t];
       if (li >= 0 && lj >= 0 && li < lmw && lj < lmh) v -= lm[lj * lmw + li] * LK * gain;
       if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-      v += (hi ? tx.s : tx.s2)[t] * relief + (dep && (dep - 0.45) * plxao);
+      v += tss[t] * relief + (dep && (dep - 0.45) * plxao);
       let e = 16;
       if (c >= 16) {
         c -= 16;

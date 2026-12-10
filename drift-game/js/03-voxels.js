@@ -12,33 +12,35 @@ function up2(g, X, Y, Z) {
     Y2 = Y * 2,
     h = new Uint8Array(X2 * Y2 * Z * 2).fill(255),
     E = 255;
-  const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? E : g[(z * Y + y) * X + x]);
+  // the grid padded by one empty voxel on every side, so neighbours need no bounds checks
+  const PX = X + 2,
+    PXY = PX * (Y + 2),
+    pg = new Uint8Array(PXY * (Z + 2)).fill(E);
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++) pg.set(g.subarray((z * Y + y) * X, (z * Y + y + 1) * X), (z + 1) * PXY + (y + 1) * PX + 1);
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) {
-        const c = at(x, y, z);
+        const p = (z + 1) * PXY + (y + 1) * PX + x + 1,
+          c = pg[p];
         for (let o = 0; o < 8; o++) {
-          const dx = o & 1 ? 1 : -1,
-            dy = o & 2 ? 1 : -1,
-            dz = o & 4 ? 1 : -1;
+          const sx = o & 1 ? 1 : -1,
+            sy = o & 2 ? PX : -PX,
+            sz = o & 4 ? PXY : -PXY;
           let v = c;
-          const tx = at(x + dx, y, z),
-            ty = at(x, y + dy, z),
-            tz = at(x, y, z + dz);
+          const tx = pg[p + sx],
+            ty = pg[p + sy],
+            tz = pg[p + sz];
           if (c !== E) {
-            const ex = tx === E && at(x - dx, y, z) !== E,
-              ey = ty === E && at(x, y - dy, z) !== E,
-              ez = tz === E && at(x, y, z - dz) !== E;
-            if (
-              (ex && ey && at(x + dx, y + dy, z) === E) ||
-              (ex && ez && at(x + dx, y, z + dz) === E) ||
-              (ey && ez && at(x, y + dy, z + dz) === E)
-            )
+            const ex = tx === E && pg[p - sx] !== E,
+              ey = ty === E && pg[p - sy] !== E,
+              ez = tz === E && pg[p - sz] !== E;
+            if ((ex && ey && pg[p + sx + sy] === E) || (ex && ez && pg[p + sx + sz] === E) || (ey && ez && pg[p + sy + sz] === E))
               v = E;
           } else {
-            if (tx !== E && ty !== E && at(x + dx, y + dy, z) !== E) v = tx;
-            else if (tx !== E && tz !== E && at(x + dx, y, z + dz) !== E) v = tz;
-            else if (ty !== E && tz !== E && at(x, y + dy, z + dz) !== E) v = ty;
+            if (tx !== E && ty !== E && pg[p + sx + sy] !== E) v = tx;
+            else if (tx !== E && tz !== E && pg[p + sx + sz] !== E) v = tz;
+            else if (ty !== E && tz !== E && pg[p + sy + sz] !== E) v = ty;
           }
           if (v !== E) h[((2 * z + ((o >> 2) & 1)) * Y2 + 2 * y + ((o >> 1) & 1)) * X2 + 2 * x + (o & 1)] = v;
         }
@@ -77,28 +79,32 @@ function warmModels(ms) {
   const t = performance.now();
   while (LAZY.length && performance.now() - t < ms) LAZY.pop().faces;
 }
+// greedy meshing in two steps: one pass over the voxels lists every open face (per direction: its slice, its cell in
+// that slice and its colour), then each slice merges its faces into rectangles. Only the faces are visited, not every
+// voxel six times over, so rebuilding a shot-up prop stays quick
 function greedy(g, X, Y, Z, smooth) {
   const faces = [],
     XY = X * Y,
-    li = (x, y, z) => (z * (Y + 1) + y) * (X + 1) + x;
+    LX = X + 1,
+    LXY = LX * (Y + 1);
   // occupancy padded by two voxels on every side, so neighbour and normal tests need no bounds checks
   const QX = X + 4,
     QXY = QX * (Y + 4),
-    occ = new Uint8Array(QXY * (Z + 4));
+    occ = new Uint8Array(QXY * (Z + 4)),
+    O0 = 2 * QXY + 2 * QX + 2;
   for (let z = 0; z < Z; z++)
-    for (let y = 0; y < Y; y++)
-      for (let x = 0; x < X; x++) if (g[z * XY + y * X + x] !== 255) occ[(z + 2) * QXY + (y + 2) * QX + x + 2] = 1;
-  const oi = (x, y, z) => (z + 2) * QXY + (y + 2) * QX + x + 2;
-  // smooth shading: a surface normal estimated from the occupancy around each voxel; faces where the real surface
-  // turns away from the face direction get darker, so rounded shapes shade like rounded shapes
-  const NC = smooth ? new Float32Array(X * Y * Z * 3).fill(9) : null;
-  const nrm = (x, y, z, i) => {
-    const k = i * 3;
-    if (NC[k] !== 9) return;
+    for (let y = 0; y < Y; y++) {
+      const gr = z * XY + y * X,
+        or = O0 + z * QXY + y * QX;
+      for (let x = 0; x < X; x++) if (g[gr + x] !== 255) occ[or + x] = 1;
+    }
+  // smooth shading: a surface normal (into NV3) estimated from the occupancy round a voxel (base: its padded index);
+  // faces where the real surface turns away from the face direction get darker, so rounded shapes shade round
+  const NV3 = new Float32Array(3);
+  const nrm = base => {
     let nx = 0,
       ny = 0,
       nz = 0;
-    const base = oi(x, y, z);
     for (let dz = -2; dz <= 2; dz++)
       for (let dy = -2; dy <= 2; dy++) {
         const row = base + dz * QXY + dy * QX;
@@ -110,56 +116,94 @@ function greedy(g, X, Y, Z, smooth) {
           }
       }
     const l = Math.hypot(nx, ny, nz) || 1;
-    NC[k] = nx / l;
-    NC[k + 1] = ny / l;
-    NC[k + 2] = nz / l;
+    NV3[0] = nx / l;
+    NV3[1] = ny / l;
+    NV3[2] = nz / l;
   };
-  const dims = [
-    [X, Y, Z],
-    [Y, X, Z],
-    [Z, X, Y],
+  // per axis: sizes along the slice axis a and the slice's u and v, the occupancy step along a, lattice strides of a, u, v
+  const AX = [
+    [X, Y, Z, 1, 1, LX, LXY],
+    [Y, X, Z, QX, LX, 1, LXY],
+    [Z, X, Y, QXY, LXY, 1, LX],
   ];
-  const mask = new Uint16Array(Math.max(Y * Z, X * Z, X * Y));
+  // every open face, per direction d: its slice a (FA), its cell v * NU + u in that slice (FC) and its colour (FV)
+  const FA = [[], [], [], [], [], []],
+    FC = [[], [], [], [], [], []],
+    FV = [[], [], [], [], [], []];
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const i = z * XY + y * X + x,
+          c = g[i];
+        if (c === 255) continue;
+        const oi = O0 + z * QXY + y * QX + x;
+        let done = false; // the normal is worked out once, for the first open face
+        for (let d = 0; d < 6; d++) {
+          const ax = d >> 1,
+            sg = d & 1 ? -1 : 1,
+            st = AX[ax][3];
+          if (occ[oi + sg * st]) continue;
+          let cls = 0;
+          if (smooth) {
+            if (!done) {
+              nrm(oi);
+              done = true;
+            }
+            const rim = 1 - NV3[ax] * sg;
+            cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
+          }
+          FA[d].push(ax === 0 ? x : ax === 1 ? y : z);
+          FC[d].push(ax === 0 ? z * Y + y : ax === 1 ? z * X + x : y * X + x);
+          FV[d].push(c | (cls << 6));
+        }
+      }
+  // one slice's faces at a time (65535 = none); merged cells are cleared again, so the mask is clean for the next slice
+  const mask = new Uint16Array(Math.max(Y * Z, X * Z, X * Y)).fill(65535);
   for (let d = 0; d < 6; d++) {
     const ax = d >> 1,
       sg = d & 1 ? -1 : 1,
-      [NA, NU, NV] = dims[ax],
-      step = ax === 0 ? sg : ax === 1 ? sg * QX : sg * QXY;
+      [NA, NU, NVV, , lA, lU, lV] = AX[ax],
+      fa = FA[d],
+      fc = FC[d],
+      fv = FV[d],
+      n = fa.length;
+    // sort the faces by slice, keeping their order inside a slice (counting sort)
+    const start = new Int32Array(NA + 1),
+      ord = new Int32Array(n);
+    for (let k = 0; k < n; k++) start[fa[k] + 1]++;
+    for (let a = 0; a < NA; a++) start[a + 1] += start[a];
+    const pos = start.slice(0, NA);
+    for (let k = 0; k < n; k++) ord[pos[fa[k]]++] = k;
     for (let a = 0; a < NA; a++) {
-      mask.fill(65535, 0, NU * NV);
-      for (let v = 0; v < NV; v++)
-        for (let u = 0; u < NU; u++) {
-          let x, y, z;
-          if (ax === 0) ((x = a), (y = u), (z = v));
-          else if (ax === 1) ((x = u), (y = a), (z = v));
-          else ((x = u), (y = v), (z = a));
-          const i = z * XY + y * X + x,
-            c = g[i];
-          if (c === 255 || occ[oi(x, y, z) + step]) continue;
-          let cls = 0;
-          if (smooth) {
-            nrm(x, y, z, i);
-            const rim = 1 - NC[i * 3 + ax] * sg;
-            cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
-          }
-          mask[v * NU + u] = c | (cls << 6);
+      const k0 = start[a],
+        k1 = start[a + 1];
+      if (k0 === k1) continue;
+      for (let k = k0; k < k1; k++) mask[fc[ord[k]]] = fv[ord[k]];
+      const lp = (sg > 0 ? a + 1 : a) * lA;
+      // grow each face into the widest, then tallest, rectangle of the same colour (in the order of a full scan)
+      for (let k = k0; k < k1; k++) {
+        const cell = fc[ord[k]],
+          c = mask[cell];
+        if (c === 65535) continue;
+        const v = (cell / NU) | 0,
+          u = cell - v * NU;
+        let w = 1;
+        while (u + w < NU && mask[cell + w] === c) w++;
+        let h = 1;
+        grow: while (v + h < NVV) {
+          for (let q = 0; q < w; q++) if (mask[cell + h * NU + q] !== c) break grow;
+          h++;
         }
-      const pl = sg > 0 ? a + 1 : a;
-      const L = (uu, vv) => (ax === 0 ? li(pl, uu, vv) : ax === 1 ? li(uu, pl, vv) : li(uu, vv, pl));
-      for (let v = 0; v < NV; v++)
-        for (let u = 0; u < NU; u++) {
-          const c = mask[v * NU + u];
-          if (c === 65535) continue;
-          let w = 1;
-          while (u + w < NU && mask[v * NU + u + w] === c) w++;
-          let h = 1;
-          grow: while (v + h < NV) {
-            for (let k = 0; k < w; k++) if (mask[(v + h) * NU + u + k] !== c) break grow;
-            h++;
-          }
-          for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) mask[(v + j) * NU + u + k] = 65535;
-          faces.push(L(u, v), L(u + w, v), L(u + w, v + h), L(u, v + h), d, c);
-        }
+        for (let j = 0; j < h; j++) mask.fill(65535, cell + j * NU, cell + j * NU + w);
+        faces.push(
+          lp + u * lU + v * lV,
+          lp + (u + w) * lU + v * lV,
+          lp + (u + w) * lU + (v + h) * lV,
+          lp + u * lU + (v + h) * lV,
+          d,
+          c,
+        );
+      }
     }
   }
   return new Int32Array(faces);

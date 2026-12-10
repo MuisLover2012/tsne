@@ -509,7 +509,7 @@ function barkShow() {
     if (el.style.display !== "none") el.style.display = "none";
     return;
   }
-  const r = cv.getBoundingClientRect();
+  const r = cvRect();
   el.style.display = "block";
   const tt = best.barkTimes || [],
     n = tt.length ? tt.findIndex(x => x > TIME - best.barkAt) : -1,
