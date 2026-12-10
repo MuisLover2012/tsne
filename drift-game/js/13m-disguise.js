@@ -1,5 +1,5 @@
 // ===== disguises: hide a body, take a downed guard's uniform and walk among them =====
-// By a downed guard: tap E (A) to drag the body, hold it to strip off the uniform and wear it. Drag a body to a stash
+// By a downed guard: E (A) searches it (18e-loot): take its uniform, then wear it from the Apparel screen; drag it from there. Drag a body to a stash
 // spot in the level (a cargo bin, `stash` in the level file) to hide it for good: nobody stumbles on a hidden body.
 // In a guard's uniform the others don't see a stranger, so the normal sight check stops. What gives you away instead
 // (disguiseGain): standing close (in their face), hanging about near them, running, crouching, pointing your gun at
@@ -9,7 +9,6 @@
 // guard has seen through it, the radio tells the rest: the disguise is blown until the room resets.
 // stat("disguise", 1) scales how fast they grow suspicious, stat("speech", 0) improves every answer (skills, gear).
 const DISGUISE = {
-  hold: 1.1, // seconds holding E / A to strip a uniform
   near: 3.2, // within this they start to notice you hanging about...
   face: 1.4, // ...and within this you're in their face
   linger: 0.05, // suspicion a second just for being near (more the closer)
@@ -33,48 +32,44 @@ function stashNear() {
   for (const s of LEVEL.stash || []) if (Math.hypot(s.x - P.x, s.y - P.y) < 1.4) return s;
   return null;
 }
-// the prompt by a body: hide it (dragging it by a stash), hold to take the uniform, or drag / let go
-function bodyPrompt(b, dt) {
+// the prompt by a body: hide it (dragging it by a stash), let go, or search it (18e: take what it carries, a guard's
+// uniform among it, and drag it from there)
+function bodyPrompt(b) {
   const st = P.drag && stashNear();
   if (st) return setPrompt("Hide the body in the " + st.n, () => stashBody(P.drag, st));
-  const can = canStrip(b);
-  if (can && stripHold(b, dt)) return;
-  setPrompt((P.drag ? "Let go of the body" : "Drag the body") + (can ? " · hold: take the uniform" : ""), () => toggleDrag(b));
+  if (P.drag) return setPrompt("Let go of the body", () => toggleDrag(b));
+  setPrompt("Search the body", () => emit("search", { who: b }));
 }
-// holding E / A by a body: after a moment the progress shows, at DISGUISE.hold the uniform is yours
-function stripHold(b, dt) {
-  const held = keys.KeyE || (PAD.b && PAD.b[0]);
-  if (!held) return void (P.stripT = 0);
-  P.stripT = (P.stripT || 0) + dt;
-  if (P.stripT < 0.25) return false;
-  setPrompt("Taking the uniform… " + Math.round(Math.min(1, P.stripT / DISGUISE.hold) * 100) + "%", null);
-  if (P.stripT >= DISGUISE.hold) takeUniform(b);
-  return true;
-}
-// put on a downed guard's uniform: you look like one of them from now on
-function takeUniform(b) {
-  P.stripT = 0;
-  P.drag = null;
+// take a downed guard's uniform off it: the body is left in its undersuit, the uniform is yours to wear (wearUniform)
+function stripUniform(b) {
   b.stripped = true;
   b.vox = strippedVox();
+  return uniformOf(b);
+}
+// the uniform a guard wears, as you'd wear it: whose it was, heavy or not, who knew the wearer, and the look
+function uniformOf(b) {
   // the guards who knew the wearer: those who share a talk spot with it
   const spots = (b.duties || []).filter(d => d.kind === "talk").map(d => d.talk),
     mates = ENEMIES.filter(o => o !== b && (o.duties || []).some(d => d.kind === "talk" && spots.includes(d.talk))).map(
       o => o.name,
     );
   const { gun, ...v } = b.heavy ? { ...EO, build: 2 } : EO; // the uniform, not the guard's gun
-  P.disguise = {
+  return {
     name: b.name,
     heavy: !!b.heavy,
     mates,
     look: { ...v, skin: LOOK.skin, plates: {}, hood: null, mask: null, goggles: null, coat: false, strap: null },
   };
+}
+// put on a uniform you took (u from stripUniform): you look like one of them from now on
+function wearUniform(u) {
+  P.disguise = u;
   buildPlayer();
   sfx("takedown", 0.4);
-  emit("disguise", { on: true, who: b });
-  toast("You're in " + b.name + "'s uniform. Keep your distance, don't hang about, don't run or crouch near them.", 3.2);
+  emit("disguise", { on: true, who: u });
+  toast("You're in " + u.name + "'s uniform. Keep your distance, don't hang about, don't run or crouch near them.", 3.2);
 }
-// take the uniform off again (a reset, or never: for now it stays until the room resets)
+// take the uniform off again: you put other clothes on (18e), or the room resets
 function dropDisguise() {
   if (!P || !P.disguise) return;
   P.disguise = null;

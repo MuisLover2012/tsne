@@ -1098,7 +1098,6 @@ const SHOTS = process.argv.includes("--shots");
     sim(2);
     const e = { x: P.x + 3, y: P.y, dead: true };
     ENEMIES = [e];
-    const loot0 = LOOT.length;
     for (let i = 0; i < 40; i++) emit("kill", { who: e, how: "shot" });
     return {
       turned,
@@ -1107,7 +1106,7 @@ const SHOTS = process.argv.includes("--shots");
       used: st0 - S.stims,
       hp1,
       hp2: Math.round(S.hp),
-      drops: LOOT.filter(l => l.stim).length,
+      drops: e.loot.find(l => l.k === "stim").n, // on the body, to search (18e)
     };
   });
   check(
@@ -2081,12 +2080,17 @@ const SHOTS = process.argv.includes("--shots");
       renderSuit();
       return c.items().length > 0 && c.items().every(it => itemModel(it).g) && !!$("eqPrev");
     });
-    // the top of a screen holds that screen's groups (Armour: helmet, chest, arms, legs), never the other screens
-    equipGroup("armour");
+    // the top of the Inventory holds its four groups (Armory, Apparel, Med, Misc), never the other screens; Armory
+    // holds weapons, armour and suits
+    equipGroup("armory");
     const g1 = EQ_CAT;
     equipSide(1);
     renderSuit();
-    r.groups = g1 === "head" && EQ_CAT === "armour" && !$("menu").querySelector('.sTabs [data-k^="tab:"]');
+    r.groups =
+      g1 === "weapons" &&
+      EQ_CAT === "armour" &&
+      [...$("menu").querySelectorAll('.sTabs [data-k^="g:"]')].map(b => b.textContent).join() === "Armory,Apparel,Med,Misc" &&
+      !$("menu").querySelector('.sTabs [data-k^="tab:"]');
     EQ_CAT = "outfit";
     // gear: a suit goes on, takes a share of a hit after the armour, doesn't charge back, and sealant mends it
     const keepGear = JSON.stringify(GEAR_ST);
@@ -2163,7 +2167,7 @@ const SHOTS = process.argv.includes("--shots");
       smHub &&
       smx === sm.x &&
       sm.tabs.every(Boolean) &&
-      sm.tabs.length === 5 &&
+      sm.tabs.length === 6 && // the five screens and Search (18e)
       sm.skill &&
       sm.back &&
       smTab === "4:done" &&
@@ -2857,10 +2861,22 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.6);
     place(vel.x + 0.8, vel.y, Math.PI);
     sim(0.05);
-    keys.KeyE = true;
-    sim(1.4);
-    keys.KeyE = false;
-    r.uniform = !!P.disguise && vel.stripped && myLook().visor === EO.visor;
+    // E by the body searches it: the Search screen lists its uniform and cells; taking them empties the body
+    r.searchPrompt = $("prompt").textContent.includes("Search the body");
+    promptCB && promptCB();
+    r.search = MENUO && SUIT_TAB === SEARCH_TAB && $("menu").textContent.includes("Vel's uniform");
+    const res0 = S.res;
+    SUIT_TABS[SEARCH_TAB].all();
+    renderSuit();
+    r.took = vel.stripped && !bodyItems(vel).length && S.res === res0 + BODY_LOOT.cells && !P.disguise;
+    r.empty = $("menu").textContent.includes("Nothing left");
+    closeSuit();
+    // the uniform waits in Apparel: wearing it from there is the disguise
+    const uni = itemCat("outfit")
+      .items()
+      .find(x => x.id === "uni:Vel");
+    uni.acts[0][1]();
+    r.uniform = !!P.disguise && myLook().visor === EO.visor;
     // hide the body: drag it to the cargo bin in the corner
     P.drag = vel;
     place(14.9, 1.9, 0);
@@ -2895,6 +2911,9 @@ const SHOTS = process.argv.includes("--shots");
     talkPick(0);
     Math.random = rnd;
     r.blown = rook.aggro && P.disguise.blown && !TALK.p;
+    // your own clothes from Apparel take the uniform off
+    wearGear(GEAR_ST.worn.outfit);
+    r.off = !P.disguise && itemCat("outfit").items()[0].acts[0][0] === "Wear it";
     // without a uniform, the same spot in his face is spotted at once
     resetRoom(2);
     hold(byName("Rook"), 26, 3, Math.PI);
@@ -2904,10 +2923,14 @@ const SHOTS = process.argv.includes("--shots");
     r.reset = !P.disguise;
     return r;
   });
-  check("disguise: hold E on a body takes the uniform, a cargo bin hides the body", dz.uniform && dz.prompt && dz.hidden, dz);
+  check(
+    "looting: E searches a body, take its cells and uniform (gone from the body), wear it from Apparel, hide the body",
+    dz.searchPrompt && dz.search && dz.took && dz.empty && dz.uniform && dz.prompt && dz.hidden,
+    dz,
+  );
   check(
     "disguise: walk past unseen, linger and get questioned, a bluff can pass or blow it",
-    dz.passed && dz.asked && dz.pass && dz.blown && dz.plain && dz.reset,
+    dz.passed && dz.asked && dz.pass && dz.blown && dz.off && dz.plain && dz.reset,
     dz,
   );
   // ---- the long alert (13n): a body found alerts the finder's net only, they carry it off, stand down a day later ----

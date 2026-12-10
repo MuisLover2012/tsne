@@ -110,9 +110,11 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
-    armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
-  - **Equipment** (`js/18c-items.js`): categories (Outfits, Head, Arms, Legs, Weapons, Body armour, Space suits, Aid,
-    Gadgets, Ammo, in `ITEM_CATS`) over a
+    armour, protection, credits, cells, and the main stats in three short groups (Shooting, Sneaking, Moving) read live
+    through `stat()` (marked when something changed them).
+  - **Inventory** (`js/18c-items.js`): four groups along the top (`EQ_GROUPS`): **Armory** (weapons, chest armour,
+    helmet, arms, legs, space suit, picked with left and right), **Apparel** (outfits, and uniforms taken from bodies),
+    **Med** (stims) and **Misc** (noise-makers, cells, suit sealant); each over a
     scrollable list; the picked item turns slowly as a large voxel render (`drawVoxTurn`), with what it does, its stat
     changes and a button to carry or use it. Guns use their real models; armour, stims, noise-makers and cells have small
     models in `ITEM_MODELS`. A strip along the bottom shows everything you wear, each with a small render; picking one
@@ -530,8 +532,13 @@ are. Then they make a plan instead of just waiting for you:
 ## Disguises, hidden bodies and the long alert (`js/13m-disguise.js`, `js/13n-alert.js`)
 - **Hide a body:** drag it (E / A) to a cargo bin (`stash` in the level file; three on the deck: the hall's two west
   corners and the yard's far corner) and E hides it for good. Nobody stumbles on a hidden body.
-- **Take the uniform:** by a downed guard, hold E / A for about a second. You wear its uniform (in third person too)
-  and the body is left in its undersuit. The stealth readout says whose uniform you're in.
+- **Search a body** (`js/18e-loot.js`): E / A by a downed guard opens the Search screen: what it carries (its cells,
+  now and then a stim or suit sealant, and its uniform), with the same turning render as the Inventory. Take one thing,
+  or everything; what you take is gone from the body. Guards no longer drop cells or stims on the floor.
+  "Drag the body" is on the same screen.
+- **Take the uniform:** take it from the body (it's left in its undersuit) and it goes into **Apparel**. Wear it from
+  there (in third person too); your own clothes from Apparel take it off. Uniforms stay in your bag (saved); a reset
+  takes the one you wear off and forgets who saw through which. The stealth readout says whose uniform you're in.
 - **In a uniform** the guards don't see a stranger, so the usual sight check stops. What gives you away
   (`disguiseGain`, numbers in `DISGUISE`): standing close (in their face), hanging about near them, running or crouching
   near them, your gun aimed at them, and being seen dragging or stripping a body (that's at once). Darkness helps,
@@ -726,11 +733,12 @@ you, more so if they were close.
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), attributes and perks as stat modifiers (`applySkills`, `skillLive`), bullet dodge, slide focus, killcam frenzy, the Skills screen (`skillsTab`), test levels per build (`testLevel`) |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
-| 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
+| 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
+| 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
-| 13m-disguise | disguises: stripping a uniform (`stripHold`, `takeUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
+| 13m-disguise | disguises: the body prompt (`bodyPrompt`), stripping and wearing a uniform (`stripUniform`, `uniformOf`, `wearUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
 | 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
 | 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); the level's pillars (`PILLARS`, `PILLAR`) chip, vent, then blow apart into chunks of their own plating and burn (`hitPillar`, `pillarBlast`, `pillarModel`, `blastProps`); guards shooting a pillar you stand by (`pillarShot`) |

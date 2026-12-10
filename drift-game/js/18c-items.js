@@ -9,7 +9,7 @@
 // worn (in use now), owned (you have it), act: [label, fn] or null }. Guns use their real models (gunModel, 04c);
 // the rest have small models here (ITEM_MODELS). Until inventory exists (PLAN step 1), you own every variant of your two
 // gun types and the armour you wear; the other armour shows what the stall sells.
-let EQ_CAT = "outfit"; // the open category
+let EQ_CAT = "weapons"; // the open category
 
 // ---- small voxel models for things that aren't guns: x across, y front to back, z up; colours 16+ glow (like guns)
 function voxModel(X, Y, Z, fn) {
@@ -167,7 +167,7 @@ const gearItems = slot => () =>
   Object.entries(GEAR)
     .filter(([, g]) => g.slot === slot)
     .map(([id, g]) => {
-      const worn = GEAR_ST.worn[slot] === id,
+      const worn = GEAR_ST.worn[slot] === id && !(slot === "outfit" && P && P.disguise), // a uniform over it (18e)
         set = { ...GEAR_ST.worn, [slot]: id, ...(slot !== "suit" ? { suit: null } : {}) },
         acts = [worn ? (slot === "outfit" ? null : ["Take it off", () => wearGear(id)]) : ["Wear it", () => wearGear(id)]].filter(
           Boolean,
@@ -295,7 +295,7 @@ const chestItems = () =>
     };
   });
 const ITEM_CATS = [
-  { id: "outfit", n: "Outfits", items: gearItems("outfit") },
+  { id: "outfit", n: "Outfits", items: () => [...uniformItems(), ...gearItems("outfit")()] }, // uniforms you took: 18e
   { id: "head", n: "Helmets", items: gearItems("head") },
   { id: "armour", n: "Chest armour", items: () => chestItems() },
   { id: "arms", n: "Arm armour", items: gearItems("arms") },
@@ -322,7 +322,7 @@ const ITEM_CATS = [
   { id: "suit", n: "Space suits", items: gearItems("suit") },
   {
     id: "aid",
-    n: "Aid",
+    n: "Med",
     items: () => [
       {
         id: "stim",
@@ -333,6 +333,30 @@ const ITEM_CATS = [
         worn: S.stims > 0,
         owned: S.stims > 0,
         acts: S.stims > 0 && S.hp < S.maxHp ? [["Use one", useStim]] : [],
+      },
+    ],
+  },
+  {
+    id: "misc",
+    n: "Misc",
+    items: () => [
+      {
+        id: "decoy",
+        n: "Noise-maker",
+        q: "×" + S.decoys,
+        d: "Throw one (G, or LB) and guards go to look at the sound. The console resets them.",
+        model: ITEM_MODELS.decoy,
+        worn: S.decoys > 0,
+        owned: S.decoys > 0,
+      },
+      {
+        id: "cells",
+        n: "Power cells",
+        q: S.mag + " + " + S.res,
+        d: "What every gun on the deck fires. Every guard carries some (search the body), and the stall sells them by the dozen.",
+        model: ITEM_MODELS.cells,
+        worn: true,
+        owned: S.res > 0,
       },
       {
         id: "seal",
@@ -346,36 +370,6 @@ const ITEM_CATS = [
       },
     ],
   },
-  {
-    id: "gadgets",
-    n: "Gadgets",
-    items: () => [
-      {
-        id: "decoy",
-        n: "Noise-maker",
-        q: "×" + S.decoys,
-        d: "Throw one (G, or LB) and guards go to look at the sound. The console resets them.",
-        model: ITEM_MODELS.decoy,
-        worn: S.decoys > 0,
-        owned: S.decoys > 0,
-      },
-    ],
-  },
-  {
-    id: "ammo",
-    n: "Ammo",
-    items: () => [
-      {
-        id: "cells",
-        n: "Power cells",
-        q: S.mag + " + " + S.res,
-        d: "What every gun on the deck fires. Guards drop them, and the stall sells them by the dozen.",
-        model: ITEM_MODELS.cells,
-        worn: true,
-        owned: S.res > 0,
-      },
-    ],
-  },
 ];
 const itemCat = id => ITEM_CATS.find(c => c.id === id) || ITEM_CATS[0];
 // what you wear now, slot by slot: [slot name, category, item id] (no id: empty)
@@ -383,7 +377,7 @@ function wornSlots() {
   const [t, s] = carriedGunTypes();
   const w = GEAR_ST.worn;
   return [
-    ["Outfit", "outfit", w.outfit],
+    ["Outfit", "outfit", P && P.disguise ? "uni:" + P.disguise.name : w.outfit],
     ["Helmet", "head", w.head],
     ["Chest", "armour", S.armor !== "none" ? S.armor : null],
     ["Arms", "arms", w.arms],
@@ -391,8 +385,8 @@ function wornSlots() {
     ["Suit", "suit", w.suit],
     ["Main gun", "weapons", t + ":" + (WPICK[t] || 0)],
     ["Sidearm", "weapons", s + ":" + (WPICK[s] || 0)],
-    ["Gadget", "gadgets", "decoy"],
-    ["Aid", "aid", "stim"],
+    ["Gadget", "misc", "decoy"],
+    ["Med", "aid", "stim"],
   ];
 }
 
@@ -511,14 +505,15 @@ function showPreview(cv, it) {
 
 // ---- the Equipment screen (drawn by the menu, 18b)
 // the groups along its top, each with the categories inside it (picked with left and right, shown as short names)
+// Armory: what you fight in (guns, armour, the space suit); Apparel: what you wear to look the part (outfits and
+// uniforms taken from bodies, 18e); Med: what heals you; Misc: the rest
 const EQ_GROUPS = [
-  { id: "outfit", n: "Outfits", cats: ["outfit"] },
-  { id: "armour", n: "Armour", cats: ["head", "armour", "arms", "legs"] },
-  { id: "weapons", n: "Weapons", cats: ["weapons"] },
-  { id: "suit", n: "Space suits", cats: ["suit"] },
-  { id: "kit", n: "Supplies", cats: ["aid", "gadgets", "ammo"] },
+  { id: "armory", n: "Armory", cats: ["weapons", "armour", "head", "arms", "legs", "suit"] },
+  { id: "apparel", n: "Apparel", cats: ["outfit"] },
+  { id: "med", n: "Med", cats: ["aid"] },
+  { id: "misc", n: "Misc", cats: ["misc"] },
 ];
-const EQ_SHORT = { head: "Helmet", armour: "Chest", arms: "Arms", legs: "Legs", aid: "Aid", gadgets: "Gadgets", ammo: "Ammo" };
+const EQ_SHORT = { weapons: "Weapons", head: "Helmet", armour: "Chest", arms: "Arms", legs: "Legs", suit: "Suit" };
 // the group the open category sits in
 const eqGroup = () => EQ_GROUPS.find(g => g.cats.includes(EQ_CAT)) || EQ_GROUPS[0];
 function equipDraw() {

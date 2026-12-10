@@ -314,9 +314,7 @@ function takedown(e, loud) {
       o.invT = 3;
       o.path = null;
     }
-  if (e.role)
-    peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
-  else LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
+  if (e.role) peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
 // a takedown on someone too sturdy to drop: a big chunk of their health, they reel, and the fight is on

@@ -382,6 +382,7 @@ function wearGear(id) {
   const g = GEAR[id];
   if (!g) return;
   if (!GEAR_ST.own.includes(id)) GEAR_ST.own.push(id); // worn once: the stall mends it from now on
+  if (g.slot === "outfit" && P && P.disguise) dropDisguise(); // out of the uniform (13m) and into your own clothes
   GEAR_ST.worn[g.slot] = GEAR_ST.worn[g.slot] === id && g.slot !== "outfit" ? null : id;
   applyGear();
   snd("draw");
@@ -425,13 +426,8 @@ const mendCost = () => Math.ceil(GEAR_ST.own.reduce((n, id) => n + (GEAR[id].ar 
     emit("suitbreach", { id });
   }
 });
-// a dropped guard sometimes carries a sealant
-on("kill", d => {
-  if (d.who && ENEMIES.includes(d.who) && Math.random() < SUIT.drop) {
-    GEAR_ST.seal++;
-    toast("Found suit sealant", 1.4);
-  }
-});
+// a dropped guard sometimes carries a sealant: it's on the body, to search (18e)
+on("kill", d => d.who && ENEMIES.includes(d.who) && Math.random() < SUIT.drop && stowOnBody(d.who, "seal"));
 on("load", applyGear);
 on("buy", () => P && buildPlayer()); // new chest armour shows on you
 SHOP.push({

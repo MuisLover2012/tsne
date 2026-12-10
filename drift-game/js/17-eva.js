@@ -195,7 +195,7 @@ function suitUp() {
   if (GEAR_ST.worn.suit && suitAp(GEAR_ST.worn.suit) > 0) return true;
   const ok = GEAR_ST.own.filter(id => GEAR[id].slot === "suit" && suitAp(id) > 0).sort((a, b) => suitAp(b) - suitAp(a));
   if (!ok.length) {
-    toast("No suit that holds air.<br><small>Seal one with suit sealant first (Equipment)</small>", 3);
+    toast("No suit that holds air.<br><small>Seal one with suit sealant first (Inventory)</small>", 3);
     return false;
   }
   GEAR_ST.worn.suit = ok[0];

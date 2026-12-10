@@ -305,7 +305,7 @@ function updWalk(dt) {
   else if (pp) setPrompt(pp.state === "surrender" ? "Rob " + pp.name : "Talk to " + pp.name, () => startTalk(pp));
   else if (u) setPrompt(u.n + " · " + u.a(), u.f);
   else if (dg)
-    bodyPrompt(dg, dt); // drag, hide it, or take the uniform (13m)
+    bodyPrompt(dg); // search it, drag it or hide it (13m)
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
   else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
   else setPrompt(null);

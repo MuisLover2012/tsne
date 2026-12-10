@@ -22,6 +22,7 @@
 //   killcam   { who, how }       a kill is being replayed in slow motion (18q-killcam)
 //   disguise  { on, blown, who } you put on a guard's uniform, or it was seen through (13m-disguise)
 //   bodyhidden { who }           you hid a body in a stash spot (13m)
+//   search    { who }            you search a body (13m prompt; 18e-loot opens it)
 //   netalert  { net, body }      a body was found: that radio net is on a long alert (13n-alert)
 const BUS = {};
 // listen for an event; returns a function that stops listening

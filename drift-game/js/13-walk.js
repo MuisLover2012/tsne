@@ -227,8 +227,7 @@ function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
     e.ddx = dx;
     e.ddy = dy;
     P.hmk = true;
-    sfx("kill");
-    LOOT.push({ x: e.x, y: e.y, n: 6 });
+    sfx("kill"); // what it carried stays on the body, to search (18e)
   } else sfx("hitb");
 }
 // how far a strike has gone, 0 to 1 and back: a short wind-up, a fast snap out, a slower pull back (t: 1 to 0 over P.mel)
@@ -639,7 +638,6 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   hitStop(FEEL.stopKill);
   manDown(e);
   sfx("kill");
-  LOOT.push({ x: e.x + dx * 0.5, y: e.y + dy * 0.5, n: 6 });
   heardThing(e.x, e.y, 1.6); // a body hitting the deck: only those right there hear it
 }
 // a round into a wall, the floor, the ceiling or a prop: sparks, a hole, maybe a ricochet
