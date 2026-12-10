@@ -171,7 +171,8 @@ function senseTick(e, d, dt, CH) {
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
   const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
-  if (loud && d < 7 * carry && (d < 3 * carry || los(e.x, e.y, P.x, P.y))) {
+  const far = carry * stat("stepNoise", 1); // Infiltration perks: your sprint is heard less far
+  if (loud && d < 7 * far && (d < 3 * far || los(e.x, e.y, P.x, P.y))) {
     gain = Math.max(gain, d < 4 ? 2.4 : 1.2); // boots pounding close by: they know someone is there in a moment
     turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
     if (!e.inv && e.sus > 0.15) {

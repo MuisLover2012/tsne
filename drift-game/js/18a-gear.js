@@ -1,9 +1,9 @@
 // ===== gear: what you wear, piece by piece, and the space suit you seal yourself into =====
-// Slots: outfit (your clothes), head, arms, legs and suit. Chest armour stays its own system (14-armor). Each piece is
+// Slots: outfit (your clothes), head, arms, legs and suit. Chest armour is in 14-armor. Each piece is
 // data in GEAR: how it changes your look (keys of LOOK: suit, acc, dark colours, coat, collar, helmet, visor, glove,
 // pack), what it changes in play (stat modifiers, 05b), and its value.
 // Clothes are for looks (and a little feel); they don't protect. Armour sits on top of them: a helmet, arm plates and
-// leg plates here, chest armour in 14-armor; each has an armour rating and durability, and is drawn as plates over the
+// leg plates here, chest armour in 14-armor; each has an armour rating (it cuts hits where it sits) and durability, and is drawn as plates over the
 // outfit. A space suit goes on over everything and hides it. It is the outer layer: it takes a share of every hit
 // first, before the armour under it, out of its integrity. Wearing it into a fight is a risk. Integrity never charges back: only suit sealant mends it, and sealant is
 // scarce (you start with one, the stall holds a couple, a dropped guard carries one now and then). Integrity and sealant
@@ -271,10 +271,10 @@ const GEAR = {
   greaves: {
     slot: "legs",
     n: "Plated greaves",
-    d: "Heavy plate from hip to boot. Your armour settles and charges sooner behind it.",
+    d: "Heavy plate from hip to boot. Braced legs: you sprint a little longer in them.",
     cr: 55,
     look: { plates: { legs: 13 } },
-    mods: { walk: { mul: 0.95 }, armorWait: { mul: 0.85 } },
+    mods: { walk: { mul: 0.95 }, stamina: { mul: 1.15 } },
   },
   hullrunner: {
     slot: "suit",
@@ -296,10 +296,9 @@ const GEAR = {
   },
 };
 // each piece's armour rating (ar), durability when new (dur) and weight in kg (wt). Clothes don't protect (0, 0); a
-// suit's durability is its integrity (ap above) and it protects by taking its share of each hit, not by rating. Ratings add up into protection: the share of a hit that gets past body armour and is stopped
-// is rating / (rating + GEAR_PROT). Every hit you take wears 1 durability off each worn piece, and a worn piece
-// protects less, down to nothing at zero; the stall mends clothes cheaply (suits need sealant)
-const GEAR_PROT = 150;
+// suit's durability is its integrity (ap above) and it protects by taking its share of each hit, not by rating. A
+// piece's rating cuts the hits that land where it sits (14-armor: rating / (rating + 100)); each of those hits wears 1
+// durability off it, and a worn piece protects less, down to nothing at zero; the stall mends them (suits need sealant)
 const GEAR_STATS = {
   deckhand: [0, 0, 2],
   courier: [0, 0, 3],
@@ -325,15 +324,15 @@ const GEAR_STATS = {
   drifter: [0, 0, 4],
   kindled: [0, 0, 3],
   nightshift: [0, 0, 2],
-  optic: [6, 60, 0.8],
-  patrol: [10, 90, 1.6],
-  shell: [16, 130, 2.6],
-  armguards: [6, 70, 1.2],
-  bracers: [9, 90, 1.8],
-  gauntlets: [14, 130, 3],
-  shins: [6, 70, 1.4],
-  legplates: [10, 100, 3],
-  greaves: [16, 140, 4.5],
+  optic: [12, 60, 0.8],
+  patrol: [20, 90, 1.6],
+  shell: [32, 130, 2.6],
+  armguards: [10, 70, 1.2],
+  bracers: [16, 90, 1.8],
+  gauntlets: [24, 130, 3],
+  shins: [10, 70, 1.4],
+  legplates: [18, 100, 3],
+  greaves: [28, 140, 4.5],
   hullrunner: [0, 50, 9],
   vanguard: [0, 110, 18],
 };
@@ -399,18 +398,15 @@ function sealSuit() {
 // a piece's durability now, and the armour rating it still gives (a worn piece less, a breached suit none)
 const gearDur = id => (GEAR[id].slot === "suit" ? suitAp(id) : (GEAR_ST.dur[id] ?? GEAR[id].dur));
 const gearAr = id => (GEAR[id].dur ? GEAR[id].ar * Math.min(1, gearDur(id) / GEAR[id].dur) : 0);
-// everything you wear: its armour rating added up, and the share of a hit that stops
-const gearRating = () => GEAR_SLOTS.reduce((n, s) => n + (GEAR_ST.worn[s] ? gearAr(GEAR_ST.worn[s]) : 0), 0);
-const gearProt = () => gearRating() / (gearRating() + GEAR_PROT);
-// a hit: what gets past body armour is cut by your gear's rating, and each piece (not the suit) wears a little
-on("youhurt", h => {
-  if (h.dmg <= 0) return;
-  h.dmg *= 1 - gearProt();
-  for (const s of GEAR_SLOTS) {
+// the armour rating guarding a place: the helmet the head, arm plates the arms, leg plates the legs (chest: 14-armor)
+const gearArAt = loc => (GEAR_ST.worn[loc] && loc !== "outfit" && loc !== "suit" ? gearAr(GEAR_ST.worn[loc]) : 0);
+// a hit landed here: the piece there wears a little ("all": every piece)
+function wearGearAt(loc) {
+  for (const s of loc === "all" ? ["head", "arms", "legs"] : [loc]) {
     const id = GEAR_ST.worn[s];
     if (id && GEAR[id].ar) GEAR_ST.dur[id] = Math.max(0, gearDur(id) - 1);
   }
-});
+}
 // mend every piece of armour you own (not suits): the stall charges by how much is dented
 const mendCost = () => Math.ceil(GEAR_ST.own.reduce((n, id) => n + (GEAR[id].ar ? GEAR[id].dur - gearDur(id) : 0), 0) / 8);
 // a hit: the suit is the outer layer, so it takes its share first, before body armour and plates (it goes to the

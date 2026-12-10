@@ -16,7 +16,7 @@ let LOG_GROUP = "active"; // the log shows active or done quests
 const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
-  { at: "up", tab: 2, sub: () => skillPtsFree() + " points free" },
+  { at: "up", tab: 2, sub: () => (SK.free ? "test mode" : skillPtsFree() + " points free") },
   { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
   { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
@@ -44,7 +44,7 @@ function hubHtml() {
     HUB.map(h =>
       sBtn("tab:" + h.tab, `<i>0${h.tab + 1}</i><span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
     ).join("") +
-    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
+    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", armorProt() * 100, 100, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
       padOn()
@@ -157,35 +157,59 @@ function pickedOf(ids) {
 }
 // the stats the character tab shows: label, key, base, and how to write the value
 const pct = v => Math.round(v * 100) + "%";
-// in three short groups: shooting, sneaking, moving
+// in five groups, one for each stat (Body, Endurance, Reflex, Nerve, Focus), its points in the heading
 const SUIT_STATS = [
   [
-    "Shooting",
+    "body",
     [
-      ["Damage", "damage", 1, pct],
-      ["Fire rate", "fireCd", 0.26, v => Math.round(60 / v) + " a min"],
-      ["Magazine", "mag", 12, v => Math.round(v)],
-      ["Reload", "reload", 1.25, v => v.toFixed(2) + " s"],
-      ["Spread", "spread", 1, pct],
+      ["Max health", "maxHp", 100, v => Math.round(v)],
+      ["Kick", "recoil", 1, pct],
+      ["Punch damage", "melee", 1, pct],
+      ["Takedown strength", "takedown", 1, pct],
     ],
   ],
   [
-    "Sneaking",
+    "end",
     [
-      ["Stealth", "stealth", 4, v => v.toFixed(0) + " of 10"],
-      ["Gun noise", "gunNoise", 1, pct],
+      ["Damage taken", "dmgTaken", 1, pct],
+      ["Stamina", "stamina", 1, pct],
+      ["Air on a spacewalk", "breath", 1, pct],
+      ["Stims", "stims", 2, v => Math.round(v)],
+    ],
+  ],
+  [
+    "ref",
+    [
+      ["Aim speed", "aimSpeed", 10, v => pct(v / 10)],
+      ["Run speed", "run", 1, pct],
+      ["Reload", "reload", 1.25, v => v.toFixed(2) + " s"],
+      ["Dodge cooldown", "dodgeCd", 1, pct],
+    ],
+  ],
+  [
+    "nrv",
+    [
+      ["Stealth", "stealth", 4, v => v.toFixed(1) + " of 10"],
+      ["Disguise suspicion", "disguise", 1, pct],
       ["Takedown time", "takedownHold", 0.6, v => v.toFixed(2) + " s"],
     ],
   ],
   [
-    "Moving",
+    "foc",
     [
-      ["Walk speed", "walk", 1, pct],
-      ["Run speed", "run", 1, pct],
-      ["Jump", "jumpV", 1, pct],
-      ["Dodge cooldown", "dodgeCd", 1, pct],
+      ["Critical chance", "critCh", 0, pct],
+      ["Critical damage", "critMul", 1.5, v => "×" + v.toFixed(2)],
+      ["Spread", "spread", 1, pct],
+      ["Gun noise", "gunNoise", 1, pct],
     ],
   ],
+];
+// the places armour guards, for the Character screen
+const ARMOR_ROWS = [
+  ["Head", "head"],
+  ["Chest", "chest"],
+  ["Arms", "arms"],
+  ["Legs", "legs"],
 ];
 const SUIT_TABS = [
   {
@@ -200,15 +224,16 @@ const SUIT_TABS = [
         `<p><b>Background:</b> ${b.n}<br><small>${b.d}</small></p>` +
         `<table class="sTable">` +
         row("Health", Math.ceil(S.hp) + " / " + S.maxHp) +
-        row("Armour", Math.ceil(S.ap) + " / " + armorNow().ap) +
-        row("Protection", Math.round(gearProt() * 100) + "% of each hit") +
+        row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
+        ARMOR_ROWS.map(([l, loc]) => row(l, Math.round(armorCut(armorAt(loc)) * 100) + "% stopped")).join("") +
+        row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
         row("Credits", S.cr + " cr") +
         row("Cells", S.mag + " + " + S.res) +
-        row("Skill points", skillPtsFree() + " free") +
+        row("Skill points", SK.free ? "test mode: no limit" : skillPtsFree() + " free") +
         `</table></div><div class="sDet"><h3>Stats</h3><table class="sTable">` +
         SUIT_STATS.map(
           ([g, rows]) =>
-            `<tr class="sGroup"><th colspan="2">${g}</th></tr>` +
+            `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
             rows
               .map(([l, k, base, f]) => {
                 const v = stat(k, base);

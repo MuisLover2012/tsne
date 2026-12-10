@@ -783,19 +783,40 @@ const SHOTS = process.argv.includes("--shots");
     const heavy = { dead: e.dead, struggle: GRAB.on && e.held }; // a heavy fights it: a struggle (13l, its own check)
     struggleEnd();
     resetRoom(0);
-    const ap0 = S.ap,
+    // armour cuts a hit where it lands by rating / (rating + 100), wears a point, and armour piercing gets past it
+    const hit = (loc, pierce) => {
+        const h = { dmg: 20, how: "bolt", loc, pierce };
+        emit("youhurt", h);
+        return +h.dmg.toFixed(2);
+      },
+      ap0 = S.ap,
+      vest = hit("chest"),
+      worn = ap0 - S.ap,
+      pierced = hit("chest", 0.5),
+      bareHead = hit("head");
+    S.ap = ap0;
+    wearArmor("plate");
+    const slow = stat("walk", MOVE.walk) < MOVE.walk,
+      plate = hit("chest");
+    wearArmor("none");
+    const bare = hit("chest"),
       hp0 = S.hp;
     hurtYou(20, "bolt");
-    const vest = { hp: hp0 - S.hp, ap: ap0 - S.ap };
-    wearArmor("plate");
-    const slow = stat("walk", MOVE.walk) < MOVE.walk;
-    wearArmor("none");
-    hurtYou(20, "bolt");
-    return { heavy, vest, slow, bare: S.hp, start: [ap0, hp0] };
+    wearArmor(START_ARMOR);
+    return { heavy, vest, worn, pierced, bareHead, plate, slow, bare, hurt: hp0 - S.hp };
   });
   check(
-    "a heavy fights a takedown off into a struggle; armour takes its share and plate slows you",
-    !tdh.heavy.dead && tdh.heavy.struggle && tdh.vest.hp === 4 && tdh.vest.ap === 16 && tdh.slow && tdh.bare === 76,
+    "a heavy fights a takedown off into a struggle; armour cuts hits where they land, piercing gets past, plate slows you",
+    !tdh.heavy.dead &&
+      tdh.heavy.struggle &&
+      Math.abs(tdh.vest - 20 * (100 / 130)) < 0.05 &&
+      tdh.worn === 1 &&
+      tdh.pierced > tdh.vest &&
+      tdh.bareHead === 20 &&
+      Math.abs(tdh.plate - 12.5) < 0.05 &&
+      tdh.slow &&
+      tdh.bare === 20 &&
+      tdh.hurt === 20,
     tdh,
   );
   // ---- a fight is heard: a scream draws those nearby, and a fight left going raises the alarm ----
@@ -1087,10 +1108,22 @@ const SHOTS = process.argv.includes("--shots");
     const turned = far.filter(e => e.aggro || Math.cos(e.fa - Math.atan2(sy - e.y, sx - e.x)) > 0.9).length;
     resetRoom(0);
     ENEMIES = [];
-    hurtYou(50, "bolt");
-    const ap0 = S.ap;
-    sim(8);
-    const charged = S.ap > ap0 + 30;
+    // stamina: a long sprint runs it dry and leaves you winded; standing still fills it back
+    keys.ShiftLeft = keys.KeyW = true;
+    let ran = 0;
+    const [x0, y0] = [P.x, P.y];
+    for (let i = 0; i < 1200 && !P.winded; i++) {
+      [P.x, P.y] = [x0, y0]; // back to the start each step: never reach a wall
+      sim(1 / 60);
+      if (P.run) ran += 1 / 60;
+    }
+    sim(0.5);
+    const winded = P.winded && !P.run;
+    keys.ShiftLeft = keys.KeyW = false;
+    sim(6);
+    const charged = winded && Math.abs(ran - MOVE.sprint) < 0.3 && P.stam === 1 && !P.winded;
+    resetRoom(0);
+    ENEMIES = [];
     S.hp = 40;
     const st0 = S.stims;
     useStim();
@@ -1110,7 +1143,7 @@ const SHOTS = process.argv.includes("--shots");
     };
   });
   check(
-    "an unsilenced shot turns everyone in earshot; armour charges back; a stim heals over time; guards drop stims",
+    "an unsilenced shot turns everyone in earshot; sprinting uses stamina; a stim heals over time; guards drop stims",
     hl.turned === hl.heard && hl.heard > 3 && hl.charged && hl.used === 1 && hl.hp1 < 45 && hl.hp2 >= 79 && hl.drops > 3,
     hl,
   );
@@ -2095,8 +2128,7 @@ const SHOTS = process.argv.includes("--shots");
     // gear: a suit goes on, takes a share of a hit after the armour, doesn't charge back, and sealant mends it
     const keepGear = JSON.stringify(GEAR_ST);
     wearGear("hullrunner");
-    const sh = { dmg: 30 };
-    S.ap = 0;
+    const sh = { dmg: 30, loc: "chest" };
     emit("youhurt", sh);
     const torn = GEAR_ST.ap.hullrunner;
     sim(6);
@@ -2124,11 +2156,11 @@ const SHOTS = process.argv.includes("--shots");
       seen.add(shape());
     }
     wearGear("vanguard");
-    const ap0 = S.ap / armorNow().ap,
+    const ap0 = S.ap / armorNow().dur,
       arm0 = [S.armor, S.ap];
     swapArmor(S.armor === "plate" ? "wrap" : "plate");
     seen.add(shape());
-    r.armour = seen.size === 6 && myLook().helmet === GEAR.shell.look.helmet && Math.abs(S.ap / armorNow().ap - ap0) < 1e-6;
+    r.armour = seen.size === 6 && myLook().helmet === GEAR.shell.look.helmet && Math.abs(S.ap / armorNow().dur - ap0) < 1e-6;
     wearArmor(arm0[0]);
     S.ap = arm0[1];
     Object.assign(GEAR_ST, JSON.parse(keepGear));
@@ -2142,7 +2174,7 @@ const SHOTS = process.argv.includes("--shots");
     renderSuit();
     const s0 = stat("spread", 1);
     learnSkill("foc");
-    r.skill = stat("spread", 1) < s0;
+    r.skill = stat("spread", 1) < s0; // Focus: a calmer aim
     resetSkills();
     r.back = stat("spread", 1) === s0;
     return r;
@@ -2788,19 +2820,43 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     SK.lv = 1;
     SK.xp = 0;
+    // test mode: every stat starts at zero and points never run out
+    r.zero = STATS.every(A => rankOf(A.id) === 0) && SK.free && statPtsFree() === Infinity;
     const hp0 = S.maxHp;
-    r.vit = learnSkill("vit") && S.maxHp === Math.round(hp0 * 1.06);
-    r.locked = !learnSkill("predator") && !!skillBlock("predator");
-    learnSkill("foc");
-    r.perk = learnSkill("bullet") && perkPtsFree() === 0 && !learnSkill("soft"); // one perk point at level 1
+    r.body = learnSkill("body") && S.maxHp === Math.round(hp0 * 1.05);
+    // a real tree: a perk needs the one above it, and a deeper tier needs the stat (a bridge: the average of two)
+    r.root = learnSkill("brawn") && !learnSkill("bones") && !!skillBlock("bones");
+    r.tier = !learnSkill("knuckles"); // tier 1 needs Body 2: refused at 1
+    learnSkill("body");
+    r.tier = r.tier && learnSkill("knuckles");
+    r.bridge = learnSkill("rifledrill") && !learnSkill("braced"); // Body 2 + Reflex 0: average 1, tier 1 needs 2
+    learnSkill("ref");
+    learnSkill("ref");
+    r.bridge = r.bridge && learnSkill("braced");
+    r.giveBack = !unlearnSkill("brawn") && !!unlearnBlock("brawn") && unlearnSkill("knuckles") && unlearnSkill("brawn");
+    r.trees = TREES.length === 10 && TREES.every(T => T.k.filter(k => !k.up).length === 1 && T.k.length >= 4);
+    r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
+    // Focus: critical hits now and then; Endurance: less damage and more stamina
+    resetSkills();
+    for (let i = 0; i < 10; i++) learnSkill("foc");
+    for (let i = 0; i < 10; i++) learnSkill("end");
+    r.focus = Math.abs(stat("critCh", 0) - 0.1) < 1e-9 && stat("critMul", SHOT.crit) > SHOT.crit;
+    const h0 = { dmg: 10, how: "bolt", loc: "legs" };
+    emit("youhurt", h0);
+    r.endurance = Math.abs(h0.dmg - 8) < 1e-6 && stat("stamina", MOVE.sprint) === MOVE.sprint * 2;
+    resetSkills();
     emit("kill", { who: ENEMIES[0], how: "shot" });
     r.xp = SK.xp === XP_FOR.shot;
+    // counted points (not test mode): one stat and one perk point a level
+    SK.free = false;
     gainXp(1000);
-    r.levelled = SK.lv > 2 && attrPtsFree() > 0;
-    // a level-20 run and gun: smg spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
+    r.levelled = SK.lv > 2 && statPtsFree() === SK.lv - 1 && perkPtsFree() === SK.lv - 1;
+    // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
     wearBuild("runGun");
     testLevel(20);
-    r.plan = rankOf("bullet") === 3 && rankOf("predator") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
+    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
+    Object.assign(SK.perk, { frenzy: 2, predator: 1 }); // deep perks a level-20 build may not reach yet
+    applySkills();
     skillLive(0);
     const d0 = stat("damage", 1);
     emit("killcam", { who: ENEMIES[0], how: "shot" });
@@ -2814,24 +2870,28 @@ const SHOTS = process.argv.includes("--shots");
     r.predator = youTime() > 1.5;
     SLOWMO.t = 0;
     timeScale(0);
-    // a level-20 saboteur pays less in the market; a level-20 juggernaut takes less damage
+    // a level-20 saboteur pays less in the market and holds a disguise longer; a level-20 juggernaut takes less damage
     wearBuild("saboteur");
     testLevel(20);
     r.price = priceOf(SHOP[0]) < SHOP[0].cr && stat("persuade", 0) > 0 && stat("disguise", 1) < 0.6;
     wearBuild("juggernaut");
     testLevel(20);
-    const h = { dmg: 10, how: "bolt" };
+    const h = { dmg: 10, how: "bolt", loc: "legs" };
     emit("youhurt", h);
-    r.tough = h.dmg < 8 && S.maxHp > 300;
+    r.tough = h.dmg < 9 && S.maxHp > 150;
     // saves and loads
     const sv = saveData().parts.skills;
     resetSkills();
     SAVERS.skills.load(sv);
-    r.saved = rankOf("vit") === sv.attr.vit && SK.lv === 20;
-    // the screen: Attributes, eight trees and Test along the top
+    r.saved = rankOf("body") === sv.stat.body && SK.lv === 20 && !SK.free;
+    // the screen: Stats and ten trees along the top; a tree is drawn as boxes with lines between them
+    SKILL_GROUP = "body";
     openSuit(2);
-    r.screen = skillsTab.groups().length === 10 && !!$("menu").querySelector(".sItem");
+    r.screen = skillsTab.groups().length === 11 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
+    r.lines = $("menu").querySelectorAll(".sSkTree path").length === TREE_BY.body.k.length - 1;
     closeSuit();
+    SKILL_GROUP = "Stats";
+    SK.free = LEVELUP.free;
     resetSkills();
     SK.lv = 1;
     wearBuild("none");
@@ -2839,7 +2899,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "skills: attributes, perks, XP and levels, test levels per build, frenzy, predator time, speech, saved",
+    "skills: five stats from zero, trees with tiers and bridges, crits, endurance, XP and levels, test levels, frenzy, saved",
     Object.values(sk).every(Boolean),
     sk,
   );

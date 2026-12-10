@@ -175,17 +175,21 @@ function propHit(x, y, z) {
   for (const p of PROPS) if (!p.gone && z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return p;
   return null;
 }
-// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour. A silenced sneak
-// shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head drops it; a heavy's plates
-// hold against both
-const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
+// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour (less with armour
+// piercing). A silenced sneak shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head
+// drops it; a heavy's plates hold against both. Now and then a round is a critical hit (critCh, Focus): crit times
+// harder, and the hit marker shows it (P.crit)
+const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2, crit: 1.5 };
 function shotDamage(e, head, unaware) {
-  const base =
-    (head ? stat("headMul", 1) : 1) *
-    (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
-    (S.supp ? SHOT.supp : 1) *
-    (unaware ? SHOT.sneak : 1);
-  return base * (1 - (head ? e.armH || 0 : e.armB || 0));
+  const crit = Math.random() < stat("critCh", 0),
+    base =
+      (head ? stat("headMul", 1) : 1) *
+      (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
+      (S.supp ? SHOT.supp : 1) *
+      (unaware ? stat("sneak", SHOT.sneak) : 1) *
+      (crit ? stat("critMul", SHOT.crit) : 1);
+  if (crit) P.crit = 0.6;
+  return base * (1 - (head ? e.armH || 0 : e.armB || 0) * Math.max(0, 1 - stat("armorPierce", 0)));
 }
 // a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
 // can actually see you spots you. Those close enough to hear the yell come too

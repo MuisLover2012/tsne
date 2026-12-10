@@ -35,7 +35,21 @@ const MOVE = {
   grav: 9,
   airAccel: 0.25, // how much of your ground acceleration you keep in the air (a little steering)
   lean: 0.34, // how far your head moves out when you lean
+  sprint: 8, // seconds of sprint on a full stamina (Endurance's "stamina" stretches it)
+  stamBack: 4, // seconds to fill stamina back up from empty, once you stop sprinting
+  stamWait: 0.8, // seconds after a sprint before it starts filling
+  winded: 0.3, // run dry and you can't sprint again until it's back to this share
 };
+// stamina: sprinting uses it up; run dry and you're winded (no sprint) until it fills back past MOVE.winded
+function staminaTick(dt) {
+  if (P.stam == null) P.stam = 1;
+  if (P.run) {
+    P.stam = Math.max(0, P.stam - dt / stat("stamina", MOVE.sprint));
+    P.stamT = 0;
+    if (P.stam <= 0) P.winded = true;
+  } else if ((P.stamT = (P.stamT || 0) + dt) > MOVE.stamWait) P.stam = Math.min(1, P.stam + dt / MOVE.stamBack);
+  if (P.winded && P.stam >= MOVE.winded) P.winded = false;
+}
 // change a body's velocity toward (wx, wy) by at most a·dt
 function accelBody(o, wx, wy, a, dt) {
   const dx = wx - o.vx,
@@ -164,7 +178,7 @@ function moveTick(dt) {
   P.slide -= dt;
   P.slideCd -= dt;
   const air = jumpTick(dt),
-    run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag;
+    run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag && !P.winded;
   // crouch while sprinting: slide
   if (ck && !P.ck) bufferPress("slide"); // crouch a moment before you reach slide speed still slides
   if (P.buf.slide > 0 && P.run && !air && P.spd > 2.6 && P.slideCd <= 0) {
@@ -250,6 +264,7 @@ function moveTick(dt) {
     ps = P.step;
   P.spd = spd;
   P.run = run && spd > 1 && !air;
+  staminaTick(dt);
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;
@@ -374,7 +389,7 @@ function vaultSpot() {
 }
 // start a vault to (x, y): hands on the cover, swing over, land; it makes a little noise
 function startVault(to) {
-  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T: MOVE.vaultT, sp: Math.max(MOVE.walk, P.spd) };
+  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T: stat("vaultT", MOVE.vaultT), sp: Math.max(MOVE.walk, P.spd) };
   P.slide = 0;
   P.trig = true;
   sfx("vault");

@@ -123,11 +123,10 @@ elbow bends to fit (`armReach`). Optional gear, all data:
 - **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
   - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your locker from the start, like every helmet, arm and leg piece, chest armour and suit: pick one and A wears it, on your body in play at once; what's scarce is mending, not getting): looks only (colours, coats,
     hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
-  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
-    of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
-    piece has an armour rating and durability (`GEAR_STATS`): ratings add up and stop rating / (rating + 150) of what
-    gets past the chest armour; every hit wears 1 durability off each worn piece, and a dented piece protects less. The
-    stall mends armour for credits.
+  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (14-armor).
+    Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each piece has an
+    armour rating and durability (`GEAR_STATS`); a piece guards only its own place (see "Health, armour and
+    takedowns"), and each hit there wears 1 durability off it, so a dented piece protects less. The stall mends armour.
   - **A space suit** over everything (it hides the rest). It is the outer layer: it takes 50% of every hit first, out of
     its integrity, which never charges back. Only **suit sealant** mends it (35 a can), and sealant is scarce: you start
     with one, the stall has two in all, a dropped guard carries one 6% of the time. Integrity and sealant are saved and
@@ -136,8 +135,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
   - **Skills** (`js/15b-skills.js`, data in `content/skills.js`): your level and XP, then along the top (LB / RB)
-    Attributes, eight perk trees and Test. A raises the picked attribute or perk, X gives back all points. See
-    "Skills and levelling" below. Saved.
+    Stats and the ten skill trees, each drawn as a tree. A raises the picked stat or perk; "Give one back" takes a rank
+    back. See "Skills and levelling" below. Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
     market stall. Story quests come later.
@@ -305,11 +304,18 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Stims** (`js/14b-heal.js`): F or d-pad down uses one; it heals 40 over 1.5 s. You start with 2 (`stat("stims")`),
   a guard you drop leaves one 35 % of the time (a red and green pickup), and the stall sells them. The HUD shows how
   many you carry.
-- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a blue bar above health: a layer that takes its share of each
-  hit, with health taking the rest. A few seconds without a hit and it charges back up. Scrap wrap 30 points / 80 %,
-  back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
-  Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
-  wear. It hooks in through the `youhurt` and `tick` events.
+- **Armour** (`js/14-armor.js`, chest pieces in `ARMORS`, the rest in 18a-gear) is not a pool of points: each piece
+  has an armour rating, and a hit is cut by the rating where it lands: rating / (rating + 100) (`ARMOR.k`), so 20
+  stops about 17%, 50 a third, 100 half. Where a hit lands is rolled (`ARMOR.at`: head 15%, chest 50%, arms 15%, legs
+  20%); a blast hits everywhere and uses the average (`armorProt`). The helmet guards the head, chest armour the chest
+  (Scrap wrap 15, Weave vest 30, Bulwark plate 60; heavier is slower), arm and leg plates the limbs. A hit with armour
+  piercing (`h.pierce`) counts the rating lower. The hit wears a point of durability off that piece (`S.ap` is the
+  chest piece's durability). Then Endurance and perks cut it further (`dmgTaken`). The Character screen shows how much
+  each place stops. Your rounds have armour piercing too: the long rifle (50%) and hand cannon (30%) get partly past a
+  guard's helmet and plates (`armorPierce`, `shotDamage`).
+- **Stamina** (`staminaTick` in 13a-move, `MOVE.sprint`): a full stamina is 8 s of sprinting (Endurance stretches it,
+  `stamina`); run dry and you're winded (no sprint) until it's back to 30%. It fills in 4 s once you stop. A bar shows
+  over health while it isn't full.
 - **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
   0.85), changing pace slowly, then stand and fight at each spot for 0.8-1.8 s (`AI.hold`). They don't stand in your sights: with your aim
   resting on one for half a second, when one is hit, or when you charge one, it side-steps about a metre out of the
@@ -350,30 +356,34 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
 - **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
 
-- **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): both numbers and skills.
-  - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); levels up to
-    20 (`LEVELUP`). You start with 3 attribute points and 1 perk point; each level adds 2 and 1. At level 20 that is
-    41 of the 70 attribute ranks and 20 perk ranks, so a build has to choose.
-  - **Attributes** (`ATTRS`, ranks 0 to 10, small steady gains): Vitality (health), Speed (walk and sprint), Strength
-    (punches, takedowns, struggle grip), Focus (slow motion lasts longer, tighter aim), Astronautics (dodge distance and
-    cooldown, air control, extra wall jumps and air dodges), Endurance (less damage taken, armour recharge, extra stims)
-    and Speech (prices, how long a disguise holds, lies landing, `speech`).
-  - **Perks** (`PERKS`, 1 to 3 ranks, each needs attribute ranks, 2 more per rank): eight trees, one per way of
-    playing: Reflex (bullet dodge, Predator time, slide focus, deadeye, wall dancer), Momentum (killcam frenzy,
-    adrenaline, hot swap, on the edge), Run and gun (one-handed guns), Heavy (heavy gun and rifle), Marksman, Close
-    quarters (scatter gun), Shadow (stealth, takedowns, punches) and Voice (prices, cover story, silver tongue, menace).
-    A perk with `guns` only works with those gun types in hand; one with `when` only in a moment (still, firing, in slow
-    motion, low on health, mid-dodge or slide). `skillLive` switches those on and off as you play.
+- **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): five stats and their skill trees.
+  - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); each level
+    gives one stat point and one perk point (`LEVELUP`). For now `LEVELUP.free` is on: you start at zero in every stat
+    with points that never run out, to test with (`SK.free`, saved).
+  - **Stats** (`STATS`, 0 to 10): Body (health, less kick, punches, takedowns), Endurance (less damage on top of armour,
+    stamina, air on a spacewalk, stims), Reflex (aim speed, movement, reloads, dodges), Nerve (stealth, disguises,
+    bluffs, takedown speed) and Focus (critical hits, spread, quieter shots, slow motion). Critical hits: `critCh`
+    chance a round hits `critMul` (1.5×) harder (`shotDamage`).
+  - **Trees** (`TREES`): real trees, one root at the top and branches that split and never join. A perk needs a rank of
+    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Five stat trees:
+    Body (machine guns, melee and takedowns, carrying), Endurance (shotguns and hand cannon, stamina), Reflex (SMGs,
+    agility, handling), Nerve (sneaking, disguises and talk), Focus (snipers, crits, silent kills). Five bridge trees
+    sit between neighbours on the ring Body – Reflex – Nerve – Focus – Endurance – Body and go by the average of their
+    two stats: Assault rifles, Infiltration, Handguns, Zero-G, Heavy armour. Smart guns are in no tree yet. All perks
+    are placeholders to rework. A perk with `guns` only works with those gun types in hand; one with `when` only in a
+    moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
   - **Special perks** (by events): Bullet dodge (`dodged`: slow motion, longer and deeper each rank; a build's
     `bulletTime` counts as rank 1), Predator time (stat `focusSelf`: in a skill's slow motion you move,
     aim and reload faster than the world, `youTime` in 13g), Slide focus (`slide` event), Killcam frenzy (`killcam`:
     +15% damage a stack for 10 s, kills keep it going), Adrenaline (heal on a kill), Hot swap (rounds on a kill).
+  - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
+    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`.
   - **For other systems to read**: `stat("price", 1)` (shop prices, `priceOf` in 13k), `stat("disguise", 1)` (how long a
     disguise holds), `stat("persuade", 0)` (added to the chance a lie lands), `stat("intimidate", 0)`,
     `stat("speech", 0)`, `stat("dmgTaken", 1)`.
-  - **Test**: the Skills screen's Test group sets level 1, 5, 10, 15 or 20 and spends the points the way your current
-    build would (`PLANS`, `testLevel`), then resets the room. `node tools/rush.js 8 build=runGun level=20 setup=3`
-    charges five guards with that build and level.
+  - **Test levels**: `testLevel(lv)` counts points again and spends them the way your build would (`PLANS`: stats in
+    turn, then its trees top down). `node tools/rush.js 8 build=runGun level=20 setup=3` charges five guards with that
+    build and level.
 - **Builds** (`js/15-builds.js`, `BUILDS`): until gear and skill trees exist, a build stands in for a character built
   around one way of fighting: one source of stat modifiers plus a starting kit (armour, health, rounds, noise-makers).
   Pick one on the start screen (or cycle with the pause menu's Build button); picking resets the room. Saved. Ten, plus
@@ -719,7 +729,7 @@ you, more so if they were close.
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
-| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, charging back up, the stall's armour and patching |
+| 14-armor | armour: chest pieces (`ARMORS`), cutting each hit by the rating where it lands (`armorAt`, `hitLoc`, `armorCut`), the stall's chest armour and patching |
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
@@ -731,7 +741,7 @@ you, more so if they were close.
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
-| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), attributes and perks as stat modifiers (`applySkills`, `skillLive`), bullet dodge, slide focus, killcam frenzy, the Skills screen (`skillsTab`), test levels per build (`testLevel`) |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen with each tree drawn as a tree (`skillsTab`, `treeHtml`), test levels per build (`testLevel`) |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |

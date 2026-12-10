@@ -337,7 +337,7 @@ function updEVA(dt) {
   evaFightTick(dt); // raiders, rounds, your gun, a breach (17b)
   if (EF.dead > 0) return;
   // air runs out, faster while you work the jets hard
-  ES.air -= dt * (boost && !ES.grab ? 1.6 : 1);
+  ES.air -= (dt * (boost && !ES.grab ? 1.6 : 1)) / stat("breath", 1); // Endurance: you breathe slower
   if (ES.air <= 0) {
     endEVA();
     S.hp = Math.max(1, S.hp - 40);
