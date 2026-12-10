@@ -417,100 +417,101 @@ function wallTex(mx, my, side, st) {
   const pool = CUR.pools[CUR.fcat[clamp(vy, 0, MH - 1) * MW + clamp(vx, 0, MW - 1)]] || CUR.pools.base;
   return (WCACHE[k] = pool[(hsh(mx, my, f + 77) * pool.length) | 0]);
 }
-// ----- worn walls: a damaged wall cell (WEAR, set by 13p-break) shows its wear on whatever texture it has -----
-// stage 1 hairline cracks and a few chips; 2 longer cracks, deep chips and scorch; 3 the casing torn open on the pipes and
-// glowing works inside; 4 (about to go) the works glow hot. Each stage keeps the marks of the one before, so damage grows
-const WORN = new WeakMap();
-// the worn copy of texture t at a stage, one of four layouts picked by the cell, built once and kept
-function wornTex(t, stage, mx, my) {
-  let m = WORN.get(t);
-  if (!m) WORN.set(t, (m = []));
-  const k = stage * 4 + ((hsh(mx, my, 91) * 4) | 0);
-  return m[k] || (m[k] = wearMarks(t, stage, k & 3));
+// ----- worn walls: a damaged wall cell keeps its scars where they were made -----
+// WEAR[cell] = { marks, ver, hot }, filled by 13p-break: each mark is where rounds struck one face of the cell, in that
+// face's texture: { face, f (storey), u, v (texel), n (rounds there) }. A mark grows with every round put into it: a chip,
+// then a crater with cracks running off it and a scorched ring, then (from WORN.hole rounds) a hole torn through onto the
+// pipes and glowing works inside, glowing hot while the cell vents (hot)
+const WORN = { hole: 4, crack: 6 };
+// a face's texture with its scars on it (face: side * 2 + 1 for a ray going +x or +y, f: storey), rebuilt when they change
+function wornTex(t, wr, face, f) {
+  const k = face * 16 + (f & 15),
+    c = (wr.cache ||= [])[k];
+  if (c && c.base === t && c.ver === wr.ver) return c.tex;
+  const marks = wr.marks.filter(m => m.face === face && m.f === f);
+  const tex = marks.length ? wearMarks(t, marks, wr.hot) : t;
+  wr.cache[k] = { base: t, ver: wr.ver, tex };
+  return tex;
 }
-// paint the wear of a stage onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls (c2, s2)
-function wearMarks(t, stage, seed) {
+// paint scars onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls (c2, s2)
+function wearMarks(t, marks, hot) {
   const c = t.c.slice(),
     s = t.s.slice(),
-    h = t.h ? t.h.slice() : null,
-    R = (i, k) => hsh(i, seed * 7 + k, 333);
-  // one texel: a colour (or keep it), how much lighter (+) or darker (-), a height (or keep it); wraps round the edges.
-  // In s a higher number is darker, so the change is taken off
+    h = t.h ? t.h.slice() : null;
+  // one texel: a colour (or keep it), how much lighter (+) or darker (-), a height (or keep it). In s a higher number is
+  // darker, so the change is taken off. Off the edge of the face is left alone
   const put = (x, y, col, ds, ht) => {
-    const i = (y & 63) * 64 + (x & 63);
+    x |= 0;
+    y |= 0;
+    if (x < 0 || y < 0 || x > 63 || y > 63) return;
+    const i = y * 64 + x;
     if (col >= 0) c[i] = col;
     s[i] = Math.max(-127, Math.min(127, s[i] - ds));
     if (h && ht >= 0) h[i] = Math.min(h[i], ht);
   };
-  const dark = i => (c[i] < 16 ? NEXT[c[i]] : c[i]);
-  // scorch: soft dark blotches round where the casing failed (stage 2 on)
-  if (stage >= 2)
-    for (let b = 0; b < 2 + stage; b++) {
-      const bx = R(b, 1) * 64,
-        by = 20 + R(b, 2) * 40,
-        r = 8 + R(b, 3) * 6 + stage * 2;
-      for (let y = -r; y <= r; y++)
-        for (let x = -r; x <= r; x++) {
-          const d = Math.hypot(x, y) / r;
-          if (d < 1 && hsh(x + 99, y, b) > d * 0.8) put(bx + x, by + y, -1, -(1 - d) * 40, -1);
-        }
+  const dark = (x, y) => {
+    const k = c[(y & 63) * 64 + (x & 63)];
+    return k < 16 ? NEXT[k] : k;
+  };
+  for (const m of marks) scorchMark(m, put);
+  for (const m of marks) crackMark(m, put);
+  for (const m of marks) holeMark(m, put, dark, hot);
+  return { ...t, c, s, h, ...shrink(c, s) };
+}
+// a soot ring round a mark that's taken a few rounds
+function scorchMark(m, put) {
+  if (m.n < 2) return;
+  const r = Math.min(3 + m.n * 1.6, 14);
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y) / r;
+      if (d < 1 && hsh(x + 99, y, m.seed) > d * 0.85) put(m.u + x, m.v + y, -1, -(1 - d) * 34, -1);
     }
-  // chips: knocked-out flakes with a dark floor and a lit lower lip
-  for (let j = 0; j < [0, 4, 8, 12, 14][stage]; j++) {
-    const cx = (R(j, 4) * 64) | 0,
-      cy = (R(j, 5) * 64) | 0,
-      r = 1.5 + R(j, 6) * (1 + stage);
-    for (let y = -r; y <= r; y++)
-      for (let x = -r; x <= r; x++)
-        if (Math.hypot(x, y * 1.2) < r - hsh(x, y, j) * 0.8) {
-          const i = ((cy + y) & 63) * 64 + ((cx + x) & 63);
-          put(cx + x, cy + y, dark(i), -30, 40);
-        }
-    for (let x = -r; x <= r; x++) put(cx + x, cy + Math.ceil(r), -1, 30, -1);
-  }
-  // cracks: wandering lines from the chips, longer and more of them each stage, with a lit edge under them
-  for (let j = 0; j < [0, 3, 7, 11, 13][stage]; j++) {
-    let x = R(j, 4) * 64,
-      y = R(j, 5) * 64,
-      a = R(j, 7) * Math.PI * 2;
-    const L = 6 + R(j, 8) * (8 + stage * 8);
-    for (let n = 0; n < L; n++) {
-      a += (hsh(n, j, seed + 50) - 0.5) * 1.1;
+}
+// cracks running out from a mark, more and longer with every round, with a lit edge under each
+function crackMark(m, put) {
+  const n = Math.min(m.n, WORN.crack);
+  for (let j = 0; j < n; j++) {
+    let x = m.u,
+      y = m.v,
+      a = hsh(j, m.seed, 1) * Math.PI * 2;
+    const L = 3 + hsh(j, m.seed, 2) * 3 + m.n * 2.5;
+    for (let k = 0; k < Math.min(L, 26); k++) {
+      a += (hsh(k, j, m.seed + 50) - 0.5) * 0.9;
       x += Math.cos(a);
       y += Math.sin(a);
-      put(x | 0, y | 0, 0, -40, 10);
-      put(x | 0, (y | 0) + 1, -1, 26, -1);
-      if (n % 9 === 8) a += (R(n, j) - 0.5) * 2.2; // a branch's kink
+      put(x, y, 0, -40, 10);
+      put(x, y + 1, -1, 26, -1);
     }
   }
-  // stage 3 on: the casing torn open: a ragged hole on the pipes inside, with wires and a glow in the works
-  if (stage >= 3)
-    for (let j = 0; j < 2; j++) {
-      const cx = 16 + j * 30 + R(j, 9) * 8,
-        cy = 22 + R(j, 10) * 26,
-        r = 6 + R(j, 11) * 3 + (stage - 3) * 2;
-      for (let y = -r - 2; y <= r + 2; y++)
-        for (let x = -r - 2; x <= r + 2; x++) {
-          const d = Math.hypot(x * 0.8, y) - (hsh(x, y, j + 70) - 0.5) * 3;
-          if (d > r + 1.5) continue;
-          if (d > r) {
-            put(cx + x, cy + y, 0, -20, 30); // the torn lip
-            continue;
-          }
-          const py = (y + 64) % 6,
-            hot = hsh(x, y, j + 80);
-          let col = 0,
-            ds = -30,
-            ht = 6;
-          if (py < 2)
-            [col, ds, ht] = [py ? 13 : 12, py ? 6 : 24, 60]; // a pipe across the gap
-          else if (hot < (stage > 3 ? 0.3 : 0.12))
-            [col, ds, ht] = [16 + (stage > 3 ? 4 : 3), 0, 20]; // the works glowing
-          else if (x === ((j * 3) % 5) - 2) [col, ds, ht] = [2, 0, 30]; // a red wire hanging down
-          put(cx + x, cy + y, col, ds, ht);
-        }
+}
+// the mark itself: a chip knocked out, wider each round; from WORN.hole rounds the middle is torn through onto the works
+function holeMark(m, put, dark, hot) {
+  const r = Math.min(1.3 + m.n * 0.8, 10),
+    hole = m.n >= WORN.hole ? r * 0.75 : 0;
+  for (let y = -r - 1; y <= r + 1; y++)
+    for (let x = -r - 1; x <= r + 1; x++) {
+      const d = Math.hypot(x, y * 1.15) - (hsh(x, y, m.seed + 70) - 0.5) * 1.6,
+        X = m.u + x,
+        Y = m.v + y;
+      if (d > r) {
+        if (d < r + 1 && y > 0) put(X, Y, -1, 30, -1); // the lit lower lip
+        continue;
+      }
+      if (d > hole) {
+        put(X, Y, dark(X | 0, Y | 0), -30, 40); // the chipped floor
+        continue;
+      }
+      const py = ((Y + 64) % 6) | 0,
+        glow = hsh(x, y, m.seed + 80) < (hot ? 0.35 : 0.12);
+      if (py < 2)
+        put(X, Y, py ? 13 : 12, py ? 6 : 24, 60); // a pipe across the gap
+      else if (glow)
+        put(X, Y, hot ? 20 : 19, 0, 20); // the works glowing
+      else if (x === (m.seed % 5) - 2)
+        put(X, Y, 2, 0, 30); // a red wire hanging down
+      else put(X, Y, 0, -30, 6);
     }
-  return { ...t, c, s, h, ...shrink(c, s) };
 }
 // floors: deck plates, gratings and hatches in grey; a patterned carpet in the council; oil-stained plates in the hangar
 const fbase = (x, y, k) => (vnz(x / 4, y / 4, k, 8) - 0.5) * 0.35;
