@@ -48,7 +48,9 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   about two whole rifle magazines (45 rounds) to break, chipping slowly, so you can lean on them for a while. Your cover wears away, and so does theirs. Guard bolts and pulse charges
   break things too (one charge splinters a crate, two break it). Shooting a lamp puts it out.
 - **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
-  round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines); hurt by half it leaks sparks; at zero it vents for about a second
+  round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines). Its walls show the damage as
+  it goes: hairline cracks and chips, then longer cracks and scorch, then the casing torn open on the pipes and glowing
+  works inside, glowing hot while it vents (`WEAR`, `wornTex` in 04-surfaces). Hurt by half it leaks sparks; at zero it vents for about a second
   (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
   its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
   the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
@@ -667,7 +669,7 @@ you, more so if they were close.
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
-| 04-surfaces | textures, props (`PROP_M`), lamps and light maps |
+| 04-surfaces | textures, worn copies of wall textures for damaged walls (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |

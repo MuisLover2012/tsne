@@ -1173,6 +1173,8 @@ function drawWalls(CE, FK, TALL, HG) {
             : t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : WTEX[t] || WTEX["#"];
+          const wr = WEAR[my * MW + mx];
+          if (wr) tex = wornTex(tex, wr, mx, my);
         }
         const tc = hi ? tex.c : tex.c2;
         let ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,

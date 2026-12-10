@@ -341,6 +341,7 @@ function armPillar(q, by, fuse) {
 function breakTick(dt) {
   for (const p of PROPS) if (!p.gone && p.stale && TIME >= (p.remT || 0)) remodel(p); // at most ten rebuilds a second
   for (const q of PILLARS) {
+    WEAR[q.y * MW + q.x] = pillarWear(q);
     if (q.armed > 0) {
       for (let i = 0; i < 3; i++) if (Math.random() < dt * 30) ventSpark(q, 1.6);
       if ((q.armed -= dt) <= 0) pillarBlast(q);
@@ -355,6 +356,13 @@ function breakTick(dt) {
     LM[0] = -9;
   }
   debrisTick(dt);
+}
+// how worn a pillar looks (04-surfaces wornTex): whole, then cracked, scorched, torn open, and glowing hot while it vents
+function pillarWear(q) {
+  if (q.hp <= -1e9) return 0;
+  if (q.armed > 0) return 4;
+  const f = q.hp / PILLAR.hp;
+  return f > 0.85 ? 0 : f > 0.6 ? 1 : f > 0.35 ? 2 : 3;
 }
 // a spark off a pillar's face (and now and then a puff of gas), k: how hard
 function ventSpark(q, k) {

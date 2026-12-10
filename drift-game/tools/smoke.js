@@ -350,18 +350,25 @@ const SHOTS = process.argv.includes("--shots");
     hd,
   );
   const pb = await ev(() => {
+    let r0;
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 24 && q.y === 21),
       e = ENEMIES[0];
     Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
     place(30, 24, 0);
-    let shots = 0;
+    let shots = 0,
+      wear = [];
     while (!(q.armed > 0) && shots < 80) {
       hitPillar(24.5, 21.99, SHOT.body, "you");
       shots++;
+      sim(1 / 60);
+      const w = WEAR[21 * MW + 24];
+      if (w !== wear[wear.length - 1]) wear.push(w);
     }
-    const armed = q.armed > 0 && MAP[21][24] === "#";
+    const armed = q.armed > 0 && MAP[21][24] === "#",
+      t0 = wallTex(24, 21, 1, 1);
+    r0 = { wear: wear.join(""), worn: wornTex(t0, 3, 24, 21) !== t0 && wornTex(t0, 3, 24, 21).c.some((v, i) => v !== t0.c[i]) };
     sim(0.4);
     const standing = MAP[21][24] === "#";
     sim(2.5);
@@ -374,14 +381,27 @@ const SHOTS = process.argv.includes("--shots");
       guard: e.dead,
       hp: S.hp,
       walk: navFree(24.5, 21.5),
+      ...r0,
+      after: WEAR[21 * MW + 24],
     };
     resetRoom(0);
     r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
     return r;
   });
   check(
-    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back",
-    pb.shots === 53 && pb.armed && pb.standing && pb.open && pb.pieces >= 10 && pb.guard && pb.hp === 100 && pb.walk && pb.back,
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; on the way it shows cracks, then scorch, then torn open, then glows hot",
+    pb.shots === 53 &&
+      pb.armed &&
+      pb.standing &&
+      pb.open &&
+      pb.pieces >= 10 &&
+      pb.guard &&
+      pb.hp === 100 &&
+      pb.walk &&
+      pb.back &&
+      pb.wear === "01234" &&
+      pb.worn &&
+      pb.after === 0,
     pb,
   );
   const cu = await ev(() => {
@@ -2476,7 +2496,8 @@ const SHOTS = process.argv.includes("--shots");
   // people are sturdy and not too tall: shoulders wide against the height, and the head hit line where the helmet starts
   const build = await ev(() => {
     const g = EV.idle.raw.g;
-    let top = 0, wide = 0;
+    let top = 0,
+      wide = 0;
     for (let z = 0; z < VZ; z++)
       for (let y = 0; y < VY; y++)
         for (let x = 0; x < VX; x++)

@@ -96,15 +96,19 @@ function mk(fn, o = {}) {
           gx = h[y * 64 + ((x - 1) & 63)] - h[y * 64 + ((x + 1) & 63)];
         s[i] = Math.max(-127, Math.min(127, s[i] + (gy * 0.9 + gx * 0.4) * 0.05));
       }
+  return { c, s, h, ...shrink(c, s) };
+}
+// the 32 copy of a 64 texture, for far walls: every other colour, the relief averaged
+function shrink(c, s) {
   const c2 = new Uint8Array(1024),
     s2 = new Int8Array(1024);
   for (let y = 0; y < 32; y++)
     for (let x = 0; x < 32; x++) {
-      const i = y * 2 * 64 + x * 2;
+      const i = y * 128 + x * 2;
       c2[y * 32 + x] = c[i];
       s2[y * 32 + x] = Math.round((s[i] + s[i + 1] + s[i + 64] + s[i + 65]) / 4);
     }
-  return { c, s, c2, s2, h };
+  return { c2, s2 };
 }
 const PLUM = PAL.map(
   h => parseInt(h.slice(0, 2), 16) * 0.3 + parseInt(h.slice(2, 4), 16) * 0.55 + parseInt(h.slice(4, 6), 16) * 0.15,
@@ -413,6 +417,101 @@ function wallTex(mx, my, side, st) {
   const pool = CUR.pools[CUR.fcat[clamp(vy, 0, MH - 1) * MW + clamp(vx, 0, MW - 1)]] || CUR.pools.base;
   return (WCACHE[k] = pool[(hsh(mx, my, f + 77) * pool.length) | 0]);
 }
+// ----- worn walls: a damaged wall cell (WEAR, set by 13p-break) shows its wear on whatever texture it has -----
+// stage 1 hairline cracks and a few chips; 2 longer cracks, deep chips and scorch; 3 the casing torn open on the pipes and
+// glowing works inside; 4 (about to go) the works glow hot. Each stage keeps the marks of the one before, so damage grows
+const WORN = new WeakMap();
+// the worn copy of texture t at a stage, one of four layouts picked by the cell, built once and kept
+function wornTex(t, stage, mx, my) {
+  let m = WORN.get(t);
+  if (!m) WORN.set(t, (m = []));
+  const k = stage * 4 + ((hsh(mx, my, 91) * 4) | 0);
+  return m[k] || (m[k] = wearMarks(t, stage, k & 3));
+}
+// paint the wear of a stage onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls (c2, s2)
+function wearMarks(t, stage, seed) {
+  const c = t.c.slice(),
+    s = t.s.slice(),
+    h = t.h ? t.h.slice() : null,
+    R = (i, k) => hsh(i, seed * 7 + k, 333);
+  // one texel: a colour (or keep it), how much lighter (+) or darker (-), a height (or keep it); wraps round the edges.
+  // In s a higher number is darker, so the change is taken off
+  const put = (x, y, col, ds, ht) => {
+    const i = (y & 63) * 64 + (x & 63);
+    if (col >= 0) c[i] = col;
+    s[i] = Math.max(-127, Math.min(127, s[i] - ds));
+    if (h && ht >= 0) h[i] = Math.min(h[i], ht);
+  };
+  const dark = i => (c[i] < 16 ? NEXT[c[i]] : c[i]);
+  // scorch: soft dark blotches round where the casing failed (stage 2 on)
+  if (stage >= 2)
+    for (let b = 0; b < 2 + stage; b++) {
+      const bx = R(b, 1) * 64,
+        by = 20 + R(b, 2) * 40,
+        r = 8 + R(b, 3) * 6 + stage * 2;
+      for (let y = -r; y <= r; y++)
+        for (let x = -r; x <= r; x++) {
+          const d = Math.hypot(x, y) / r;
+          if (d < 1 && hsh(x + 99, y, b) > d * 0.8) put(bx + x, by + y, -1, -(1 - d) * 40, -1);
+        }
+    }
+  // chips: knocked-out flakes with a dark floor and a lit lower lip
+  for (let j = 0; j < [0, 4, 8, 12, 14][stage]; j++) {
+    const cx = (R(j, 4) * 64) | 0,
+      cy = (R(j, 5) * 64) | 0,
+      r = 1.5 + R(j, 6) * (1 + stage);
+    for (let y = -r; y <= r; y++)
+      for (let x = -r; x <= r; x++)
+        if (Math.hypot(x, y * 1.2) < r - hsh(x, y, j) * 0.8) {
+          const i = ((cy + y) & 63) * 64 + ((cx + x) & 63);
+          put(cx + x, cy + y, dark(i), -30, 40);
+        }
+    for (let x = -r; x <= r; x++) put(cx + x, cy + Math.ceil(r), -1, 30, -1);
+  }
+  // cracks: wandering lines from the chips, longer and more of them each stage, with a lit edge under them
+  for (let j = 0; j < [0, 3, 7, 11, 13][stage]; j++) {
+    let x = R(j, 4) * 64,
+      y = R(j, 5) * 64,
+      a = R(j, 7) * Math.PI * 2;
+    const L = 6 + R(j, 8) * (8 + stage * 8);
+    for (let n = 0; n < L; n++) {
+      a += (hsh(n, j, seed + 50) - 0.5) * 1.1;
+      x += Math.cos(a);
+      y += Math.sin(a);
+      put(x | 0, y | 0, 0, -40, 10);
+      put(x | 0, (y | 0) + 1, -1, 26, -1);
+      if (n % 9 === 8) a += (R(n, j) - 0.5) * 2.2; // a branch's kink
+    }
+  }
+  // stage 3 on: the casing torn open: a ragged hole on the pipes inside, with wires and a glow in the works
+  if (stage >= 3)
+    for (let j = 0; j < 2; j++) {
+      const cx = 16 + j * 30 + R(j, 9) * 8,
+        cy = 22 + R(j, 10) * 26,
+        r = 6 + R(j, 11) * 3 + (stage - 3) * 2;
+      for (let y = -r - 2; y <= r + 2; y++)
+        for (let x = -r - 2; x <= r + 2; x++) {
+          const d = Math.hypot(x * 0.8, y) - (hsh(x, y, j + 70) - 0.5) * 3;
+          if (d > r + 1.5) continue;
+          if (d > r) {
+            put(cx + x, cy + y, 0, -20, 30); // the torn lip
+            continue;
+          }
+          const py = (y + 64) % 6,
+            hot = hsh(x, y, j + 80);
+          let col = 0,
+            ds = -30,
+            ht = 6;
+          if (py < 2)
+            [col, ds, ht] = [py ? 13 : 12, py ? 6 : 24, 60]; // a pipe across the gap
+          else if (hot < (stage > 3 ? 0.3 : 0.12))
+            [col, ds, ht] = [16 + (stage > 3 ? 4 : 3), 0, 20]; // the works glowing
+          else if (x === ((j * 3) % 5) - 2) [col, ds, ht] = [2, 0, 30]; // a red wire hanging down
+          put(cx + x, cy + y, col, ds, ht);
+        }
+    }
+  return { ...t, c, s, h, ...shrink(c, s) };
+}
 // floors: deck plates, gratings and hatches in grey; a patterned carpet in the council; oil-stained plates in the hangar
 const fbase = (x, y, k) => (vnz(x / 4, y / 4, k, 8) - 0.5) * 0.35;
 const tread = (x, y, b, v) => {
@@ -515,7 +614,9 @@ const FLOOR_TEX = {
       { wear: 0.5, grain: 0.12 },
     ),
   ),
-  mat: [mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 })],
+  mat: [
+    mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 }),
+  ],
   grate: [FLT[0][2]],
 };
 // ceilings: beams at the cell edges, with pipes or vents between them
