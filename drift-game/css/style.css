@@ -661,18 +661,31 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTreeCols { grid-template-columns: auto minmax(260px, 1fr); gap: 48px; }
 .tHead { margin: 0 0 18px; font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); }
 .sSkTree { position: relative; }
-.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: var(--sLine); stroke-width: 1.5; }
+.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: #ece8e133; stroke-width: 1; }
 .sSkTree svg .lit { stroke: #ece8e188; }
 .tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: #8a857c88; }
 .tNeed.ok { color: var(--sDim); }
-.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 8px; text-align: center; border: 1px solid var(--sLine); background: #0b0b0c; font-size: 13px; line-height: 1.2; }
+.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; text-align: center; border: 1px dashed #ece8e133; background: transparent; font-size: 13px; line-height: 1.2; }
 .suit .tNode em { font: normal 400 10px var(--sMono); color: var(--sDim); letter-spacing: 0.1em; }
 .suit .tNode.locked span { color: #8a857c99; }
-.suit .tNode.open { border-color: #ece8e155; }
-.suit .tNode.own { border-color: var(--sInk); }
+.suit .tNode.open { border: 1px solid #ece8e166; }
+.suit .tNode.own { border: 1px solid var(--sInk); }
 .suit .tNode.own em { color: var(--sInk); }
-.suit .tNode.full { background: #ece8e114; }
-.suit .tNode.on { border-color: var(--sOn); box-shadow: 0 0 0 1px var(--sOn); }
+.suit .tNode.full { outline: 1px solid #ece8e166; outline-offset: 3px; }
+.suit .tNode.on { border-color: var(--sOn); border-style: solid; }
+.suit .tNode:hover span { color: #fff; }
+.tAbout { margin: -8px 0 22px; max-width: 62ch; color: #ece8e1cc; font-size: 14px; }
+.tAbout span { color: var(--sDim); font-size: 13px; }
+.tBranch { position: absolute; text-align: center; font: 400 10px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sOn); }
+.sRing { position: relative; }
+.sRing svg { position: absolute; left: 0; top: 0; fill: none; stroke: #ece8e14d; stroke-width: 1; }
+.suit .rStat, .suit .rBridge { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: center; border: 1px solid #ece8e155; background: transparent; line-height: 1.2; }
+.suit .rStat span { font: 300 20px var(--sHead); }
+.suit .rStat em { font: normal 400 11px var(--sMono); color: var(--sDim); }
+.suit .rStat.own { border-color: var(--sInk); }
+.suit .rStat.own em { color: var(--sInk); }
+.suit .rBridge { border-style: dashed; border-color: #ece8e166; font-size: 12px; color: #ece8e1cc; border-radius: 20px; }
+.suit .rStat.on, .suit .rBridge.on { border-color: var(--sOn); border-style: solid; }
 .sStages { margin: 0 0 16px; padding-left: 22px; color: var(--sDim); }
 .sStages li { margin: 4px 0; }
 .sStages li.done { color: var(--sInk); }

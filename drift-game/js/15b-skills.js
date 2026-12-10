@@ -205,13 +205,19 @@ saveable(
   },
 );
 
-// ---- the Skills screen (a tab of the suit menu, 18b): Stats, then every tree, along the top. A tree is drawn as a
-// tree: the root at the top, each perk under the one it grows from, lines between them, and each row's need on the left
-const SKILL_GROUPS = [{ id: "Stats", n: "Stats" }, ...TREES.map(T => ({ id: T.id, n: T.n }))];
-let SKILL_GROUP = "Stats";
-const TREE_CELL = { w: 150, h: 86, bw: 132, bh: 54, left: 70 }; // a perk's cell and its box, and the need column
-// the ids shown in the picked group
-const skillIds = () => (SKILL_GROUP === "Stats" ? STATS.map(a => a.id) : TREE_BY[SKILL_GROUP].k.map(k => k.id));
+// ---- the Skills screen (a tab of the suit menu, 18b): an Overview, then every tree, along the top. The Overview is
+// the map of it all: the five stats in a ring, each bridge tree on the line between its two stats; pick a stat to raise
+// it, pick either to open its tree. A tree is drawn as a tree: the root at the top, each perk under the one it grows
+// from, lines between them, each row's need on the left and each branch's name under it
+const SKILL_GROUPS = [{ id: "Overview", n: "Overview" }, ...TREES.map(T => ({ id: T.id, n: T.n }))];
+let SKILL_GROUP = "Overview";
+const TREE_CELL = { w: 150, h: 86, bw: 132, bh: 54, left: 70, foot: 30 }; // a perk's cell and box, the need column, branch names
+const RING = { w: 580, h: 420, rx: 235, ry: 170, sw: 112, sh: 58, bw: 112, bh: 40 }; // the Overview's ring: its size, stat and bridge boxes
+const BRIDGES = TREES.filter(T => T.stats.length > 1);
+const isOverview = () => SKILL_GROUP === "Overview";
+// the ids shown in the picked group: on the Overview the stats and the bridge trees ("tree:" + id)
+const skillIds = () =>
+  isOverview() ? [...STATS.map(a => a.id), ...BRIDGES.map(T => "tree:" + T.id)] : TREE_BY[SKILL_GROUP].k.map(k => k.id);
 // pips for a rank out of max
 const pips = (r, max) => "●".repeat(r) + "○".repeat(max - r);
 // where each perk of a tree sits: its row is its depth; its column is the middle of the leaves under it
@@ -244,13 +250,17 @@ function treeHtml(T, pick) {
     const a = L.at[k.up],
       b = L.at[k.id],
       my = (cy(a) + cy(b)) / 2;
-    lines += `<path class="${rankOf(k.up) ? "lit" : ""}" d="M${cx(a)} ${cy(a)}V${my}H${cx(b)}V${cy(b)}"/>`;
+    lines += `<path class="${rankOf(k.up) ? "lit" : ""}" d="M${cx(a)} ${a.y * C.h + C.bh}V${my}H${cx(b)}V${b.y * C.h}"/>`; // edge to edge: the boxes stay hollow
   }
   let rows = "";
   for (let y = 0; y < L.rows; y++) {
     const n = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
     rows += `<span class="tNeed${lvl >= n ? " ok" : ""}" style="top:${y * C.h + C.bh / 2 - 8}px">${n ? "≥ " + n : "root"}</span>`;
   }
+  const feet = T.k
+    .filter(k => k.branch)
+    .map(k => `<span class="tBranch" style="left:${cx(L.at[k.id]) - C.w / 2}px;top:${h + 8}px;width:${C.w}px">${k.branch}</span>`)
+    .join("");
   const boxes = T.k
     .map(k => {
       const p = L.at[k.id],
@@ -264,24 +274,88 @@ function treeHtml(T, pick) {
     })
     .join("");
   return (
-    `<p class="tHead">${T.n} · ${treeStatName(T)} ${Number.isInteger(lvl) ? lvl : lvl.toFixed(1)}</p>` +
-    `<div class="sSkTree" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}">${lines}</svg>${rows}${boxes}</div>`
+    treeHeadHtml(T) +
+    `<div class="sSkTree" style="width:${w}px;height:${h + C.foot}px"><svg width="${w}" height="${h}">${lines}</svg>${rows}${boxes}${feet}</div>`
   );
 }
-// the five stats as a list, each with its points
-function statListHtml(pick) {
-  return STATS.map(A =>
-    sBtn(
-      "i:" + A.id,
-      `<span>${A.n}</span><em>${rankOf(A.id)} / 10</em>`,
-      "sItem" + (A.id === pick ? " on" : "") + (rankOf(A.id) ? " own" : ""),
-    ),
-  ).join("");
+// a tree's level, written short (a bridge's average can be a half)
+const lvlText = T => (Number.isInteger(treeLevel(T)) ? treeLevel(T) : treeLevel(T).toFixed(1));
+// what a tree is and how it hangs together: what it's for, which stat opens its rows, and what it connects to
+function treeLinks(T) {
+  if (T.stats.length > 1)
+    return `A bridge between ${T.stats.map(s => STAT_BY[s].n).join(" and ")}: its rows open by their average (now ${lvlText(T)}).`;
+  const br = BRIDGES.filter(B => B.stats.includes(T.stats[0])).map(
+    B => `${B.n} (with ${STAT_BY[B.stats.find(s => s !== T.stats[0])].n})`,
+  );
+  return `Its rows open as ${STAT_BY[T.stats[0]].n} rises (now ${lvlText(T)}). ${STAT_BY[T.stats[0]].n} also opens the bridges ${br.join(" and ")}.`;
+}
+// the line over a tree: its name, what it's for and how it connects
+function treeHeadHtml(T) {
+  return `<p class="tHead">${T.n} · ${treeStatName(T)} ${lvlText(T)}</p><p class="tAbout">${T.d}<br><span>${treeLinks(T)}</span></p>`;
+}
+// the Overview: the five stats round a ring (in the order the bridges join them), a bridge tree on each line
+function ringHtml(pick) {
+  const R = RING,
+    at = i => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      return [R.w / 2 + R.rx * Math.cos(a), R.h / 2 + 20 + R.ry * Math.sin(a)];
+    },
+    order = ["body", "ref", "nrv", "foc", "end"], // the ring: each next to the two it shares a bridge with
+    // a line from box a (centre, half size) to box b, cut back to their edges so the boxes stay hollow
+    seg = (x1, y1, w1, h1, x2, y2, w2, h2) => {
+      const dx = x2 - x1,
+        dy = y2 - y1,
+        cut = (w, h) => Math.min(w / Math.abs(dx || 1e-9), h / Math.abs(dy || 1e-9)) + 0.04,
+        t1 = cut(w1, h1),
+        t2 = 1 - cut(w2, h2);
+      return `<path d="M${x1 + dx * t1} ${y1 + dy * t1}L${x1 + dx * t2} ${y1 + dy * t2}"/>`;
+    },
+    pts = order.map((s, i) => at(i)),
+    box = (k, x, y, w, h, cls, html) =>
+      `<button class="${cls}${k === pick ? " on" : ""}" data-k="i:${k}" style="left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px">${html}</button>`;
+  let lines = "",
+    boxes = "";
+  order.forEach((s, i) => {
+    const [x, y] = pts[i],
+      [x2, y2] = pts[(i + 1) % 5],
+      B = BRIDGES.find(T => T.stats.includes(s) && T.stats.includes(order[(i + 1) % 5]));
+    const [bx, by] = [(x + x2) / 2, (y + y2) / 2];
+    lines +=
+      seg(x, y, R.sw / 2, R.sh / 2, bx, by, R.bw / 2, R.bh / 2) + seg(bx, by, R.bw / 2, R.bh / 2, x2, y2, R.sw / 2, R.sh / 2);
+    boxes += box(
+      s,
+      x,
+      y,
+      R.sw,
+      R.sh,
+      "rStat" + (rankOf(s) ? " own" : ""),
+      `<span>${STAT_BY[s].n}</span><em>${rankOf(s)} / 10</em>`,
+    );
+    boxes += box("tree:" + B.id, (x + x2) / 2, (y + y2) / 2, R.bw, R.bh, "rBridge", `<span>${B.n}</span>`);
+  });
+  return (
+    `<p class="tHead">Five stats, ten trees</p><p class="tAbout">Each stat has its own tree. Between each two neighbours sits a ` +
+    `bridge tree that grows with both. Pick a stat to raise it; pick any box to open its tree.</p>` +
+    `<div class="sRing" style="width:${R.w}px;height:${R.h + 20}px"><svg width="${R.w}" height="${R.h + 20}">${lines}</svg>${boxes}</div>`
+  );
+}
+// the right-hand side on the Overview for a bridge tree: what it is, its branches, and a way in
+function treeCardHtml(T) {
+  return (
+    `<h3>${T.n}</h3><p><small>Bridge tree · ${T.stats.map(s => STAT_BY[s].n).join(" + ")}</small></p><p>${T.d}</p>` +
+    `<p class="sNote">${treeLinks(T)}</p>` +
+    `<p class="sNote">Branches: ${T.k
+      .filter(k => k.branch)
+      .map(k => k.branch)
+      .join(", ")}. ${T.k.filter(k => rankOf(k.id)).length} of ${T.k.length} perks learnt.</p>` +
+    sBtn("open", "Open the tree", "btn alt")
+  );
 }
 // the trees a stat feeds: its own and the two bridges it is part of
 const treesOf = s => TREES.filter(T => T.stats.includes(s)).map(T => T.n);
 // the right-hand side: what the picked stat or perk does and the buttons for it
 function skillDetailHtml(id) {
+  if (id.startsWith("tree:")) return treeCardHtml(TREE_BY[id.slice(5)]);
   const A = STAT_BY[id],
     k = A || PERK_BY[id],
     r = rankOf(id),
@@ -307,12 +381,13 @@ function skillDetailHtml(id) {
     (!A && k.stages
       ? `<ol class="sStages">${k.stages.map((t, i) => `<li class="${i < r ? "done" : ""}">${t}</li>`).join("")}</ol>`
       : "") +
-    (A ? `<p class="sNote">Opens deeper perks in: ${treesOf(id).join(", ")}.</p>` : "") +
+    (A ? `<p class="sNote">Opens deeper rows in: ${treesOf(id).join(", ")}.</p>` : "") +
     (!A && k.tier
       ? `<p class="sNote">Tier ${k.tier}: needs ${treeStatName(T)} ${tierNeed(k)}${k.up ? " and " + PERK_BY[k.up].n : ""}.</p>`
       : "") +
     (why ? `<p class="sNote">${why}</p>` : sBtn("act", A ? "Raise it" : r ? "Next rank" : "Learn it", "btn alt")) +
     (r && !unlearnBlock(id) ? sBtn("back", "Give one back", "btn") : "") +
+    (A ? sBtn("open", "Open the " + A.n + " tree", "btn") : "") +
     (spentOn(SK.stat) + spentOn(SK.perk) ? sBtn("reset", "Give back all points", "btn") : "")
   );
 }
@@ -325,6 +400,7 @@ function skillTopHtml() {
 }
 const skillsTab = {
   n: "Skills",
+  grid: true, // the ring and the trees are 2D: left and right move between boxes (Q / E, LB / RB change group)
   groups: () => SKILL_GROUPS,
   group: () => SKILL_GROUP,
   setGroup(id) {
@@ -332,17 +408,19 @@ const skillsTab = {
   },
   draw() {
     const id = pickedOf(skillIds());
-    if (SKILL_GROUP === "Stats") return skillTopHtml() + twoCols(statListHtml(id), skillDetailHtml(id));
-    return (
-      skillTopHtml() +
-      `<div class="sCols sTreeCols"><div>${treeHtml(TREE_BY[SKILL_GROUP], id)}</div><div class="sDet">${skillDetailHtml(id)}</div></div>`
-    );
+    const left = isOverview() ? ringHtml(id) : treeHtml(TREE_BY[SKILL_GROUP], id);
+    return skillTopHtml() + `<div class="sCols sTreeCols"><div>${left}</div><div class="sDet">${skillDetailHtml(id)}</div></div>`;
   },
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
   },
   back() {
     if (unlearnSkill(pickedOf(skillIds()))) snd("blip");
+  },
+  // open the picked stat's tree, or the picked bridge tree
+  open() {
+    SKILL_GROUP = pickedOf(skillIds()).replace("tree:", "");
+    snd("blip");
   },
   reset: resetSkills,
 };

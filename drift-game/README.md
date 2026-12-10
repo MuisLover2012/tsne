@@ -135,7 +135,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
   - **Skills** (`js/15b-skills.js`, data in `content/skills.js`): your level and XP, then along the top (LB / RB)
-    Stats and the ten skill trees, each drawn as a tree. A raises the picked stat or perk; "Give one back" takes a rank
+    the Overview (the five stats in a ring, each bridge tree on the line between its two stats: pick a stat to raise
+    it, any box to open its tree) and the ten skill trees, each drawn as a tree with what it's for, how it connects
+    and each branch's name under it (`d`, `branch` in the data). Hollow boxes: outlines only, dashed while locked. A raises the picked stat or perk; "Give one back" takes a rank
     back. See "Skills and levelling" below. Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the

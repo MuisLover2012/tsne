@@ -6,8 +6,8 @@
 // it (up). Branches split and never join again. How deep a perk sits (its tier: the root is tier 0) decides how high
 // the tree's stat must be to learn it (TIER_NEED). Each stat has its own tree; between every two neighbouring stats on
 // the ring Body – Reflex – Nerve – Focus – Endurance – Body sits a bridge tree, whose tiers go by the average of its two
-// stats. A perk: id, n (name), d (what one rank does), max ranks, up (the perk above it), per (mods per rank), and
-// optionally stages (what each rank adds, in words), guns (only works while you hold one of those gun types) and when (a moment it only works in: still,
+// stats. A tree has d (what it is for, in words). A perk: id, n (name), d (what one rank does), max ranks, up (the perk above it), per (mods per rank), and
+// optionally branch (the name of the branch a perk right under the root starts), stages (what each rank adds, in words), guns (only works while you hold one of those gun types) and when (a moment it only works in: still,
 // firing, slow (slow motion), low (under a third of your health), moving (mid-dodge, slide or jump), light (in no
 // chest armour or light chest armour)), and act and mode (an ability, see below). A few more read by id in 15b:
 // bullet, slide, adrenaline, hotswap. Smart guns sit in no tree yet: they will get their own approach.
@@ -79,6 +79,7 @@ const TREES = [
     id: "body",
     n: "Body",
     stats: ["body"],
+    d: "Raw strength: heavy machine guns, fists and takedowns, and carrying more.",
     k: [
       {
         id: "charge",
@@ -92,6 +93,7 @@ const TREES = [
       // heavy weapons
       {
         id: "hvdrill",
+        branch: "Machine guns",
         n: "Heavy handling",
         up: "charge",
         guns: ["heavy"],
@@ -130,6 +132,7 @@ const TREES = [
       // melee and takedowns
       {
         id: "knock",
+        branch: "Melee and takedowns",
         n: "Bone breaker",
         up: "charge",
         act: "knockdown",
@@ -158,6 +161,7 @@ const TREES = [
       // carrying
       {
         id: "mule",
+        branch: "Carrying",
         n: "Pack mule",
         up: "charge",
         max: 1,
@@ -182,6 +186,7 @@ const TREES = [
     id: "end",
     n: "Endurance",
     stats: ["end"],
+    d: "Lasting longer: shotguns and the hand cannon, stamina, and staying on your feet.",
     k: [
       {
         id: "secondwind",
@@ -195,6 +200,7 @@ const TREES = [
       // tough guns: shotguns and the hand cannon
       {
         id: "kick",
+        branch: "Shotguns and hand cannon",
         n: "Door kicker",
         up: "secondwind",
         guns: TOUGH,
@@ -226,6 +232,7 @@ const TREES = [
       // staying up
       {
         id: "adrenaline",
+        branch: "Staying up",
         n: "Adrenaline",
         up: "secondwind",
         max: 3,
@@ -258,6 +265,7 @@ const TREES = [
     id: "ref",
     n: "Reflex",
     stats: ["ref"],
+    d: "Speed: dodging and slow motion, SMGs, and quick hands.",
     k: [
       {
         id: "bullet",
@@ -278,6 +286,7 @@ const TREES = [
       // agility
       {
         id: "timeslip",
+        branch: "Agility",
         n: "Time slip",
         up: "bullet",
         act: "timeslip",
@@ -297,6 +306,7 @@ const TREES = [
       // sub machine guns
       {
         id: "kata",
+        branch: "SMGs",
         n: "Gun kata",
         up: "bullet",
         guns: ["smg"],
@@ -318,6 +328,7 @@ const TREES = [
       // handling and reloads
       {
         id: "quickhands",
+        branch: "Reloads",
         n: "Tactical reload",
         up: "bullet",
         act: "dodgereload",
@@ -339,6 +350,7 @@ const TREES = [
     id: "nrv",
     n: "Nerve",
     stats: ["nrv"],
+    d: "Staying cool: sneaking unseen, disguises and talking your way out.",
     k: [
       {
         id: "vanish",
@@ -352,6 +364,7 @@ const TREES = [
       // sneaking
       {
         id: "shadow",
+        branch: "Sneaking",
         n: "Shadow",
         up: "vanish",
         when: "still",
@@ -363,6 +376,7 @@ const TREES = [
       // disguises and talking
       {
         id: "cover",
+        branch: "Disguises and talk",
         n: "Cover story",
         up: "vanish",
         max: 2,
@@ -391,11 +405,13 @@ const TREES = [
     id: "foc",
     n: "Focus",
     stats: ["foc"],
+    d: "A calm eye: sniper rifles, critical hits and flow, and silent kills.",
     k: [
       { id: "sharp", n: "Sharp eye", max: 2, per: { critCh: { add: 0.05 } }, d: "5% more critical hit chance a rank." },
       // snipers
       {
         id: "steady",
+        branch: "Sniper rifles",
         n: "Hold your breath",
         up: "sharp",
         guns: ["sniper"],
@@ -426,6 +442,7 @@ const TREES = [
       // crits and flow
       {
         id: "deadeye",
+        branch: "Crits and flow",
         n: "Deadeye",
         up: "sharp",
         when: "slow",
@@ -452,7 +469,15 @@ const TREES = [
         stages: ["Flow for 5 s.", "Flow for 8 s."],
       },
       // silent kills
-      { id: "hush", n: "Hushed fire", up: "sharp", max: 1, per: { gunNoise: { mul: 0.6 } }, d: "Every gun is much quieter." },
+      {
+        id: "hush",
+        branch: "Silent kills",
+        n: "Hushed fire",
+        up: "sharp",
+        max: 1,
+        per: { gunNoise: { mul: 0.6 } },
+        d: "Every gun is much quieter.",
+      },
       {
         id: "ambush",
         n: "Ambush",
@@ -468,6 +493,7 @@ const TREES = [
     id: "rifles",
     n: "Assault rifles",
     stats: ["body", "ref"],
+    d: "Assault rifles: the Body side holds them steady, the Reflex side fires on the move.",
     k: [
       {
         id: "rifledrill",
@@ -479,6 +505,7 @@ const TREES = [
       },
       {
         id: "suppress",
+        branch: "Body side",
         n: "Suppressing fire",
         up: "rifledrill",
         guns: ["rifle"],
@@ -500,6 +527,7 @@ const TREES = [
       },
       {
         id: "runfire",
+        branch: "Reflex side",
         n: "Running fire",
         up: "rifledrill",
         guns: ["rifle"],
@@ -524,10 +552,12 @@ const TREES = [
     id: "infil",
     n: "Infiltration",
     stats: ["ref", "nrv"],
+    d: "Getting in unseen and fast: the Reflex side slides and vaults, the Nerve side moves light and quiet.",
     k: [
       { id: "lightfoot", n: "Quiet sprint", max: 1, per: { stepNoise: { mul: 0.5 } }, d: "Your sprinting is heard half as far." },
       {
         id: "slide",
+        branch: "Reflex side",
         n: "Slide focus",
         up: "lightfoot",
         max: 2,
@@ -545,6 +575,7 @@ const TREES = [
       },
       {
         id: "lightarmour",
+        branch: "Nerve side",
         n: "Light armour",
         up: "lightfoot",
         when: "light",
@@ -566,6 +597,7 @@ const TREES = [
     id: "handguns",
     n: "Handguns",
     stats: ["nrv", "foc"],
+    d: "Pistols: the Nerve side kills quietly up close, the Focus side fires fast and true.",
     k: [
       {
         id: "sidearm",
@@ -577,6 +609,7 @@ const TREES = [
       },
       {
         id: "execute",
+        branch: "Nerve side",
         n: "Execution",
         up: "sidearm",
         guns: ["pistol"],
@@ -596,6 +629,7 @@ const TREES = [
       },
       {
         id: "fan",
+        branch: "Focus side",
         n: "Fan the hammer",
         up: "sidearm",
         guns: ["pistol"],
@@ -618,6 +652,7 @@ const TREES = [
     id: "eva",
     n: "Zero-G",
     stats: ["foc", "end"],
+    d: "Zero gravity and moving in the air: the Focus side steers and aims mid-air, the Endurance side kicks off walls.",
     k: [
       {
         id: "spacer",
@@ -628,6 +663,7 @@ const TREES = [
       },
       {
         id: "airsteer",
+        branch: "Focus side",
         n: "Light touch",
         up: "spacer",
         max: 2,
@@ -645,6 +681,7 @@ const TREES = [
       },
       {
         id: "hullkick",
+        branch: "Endurance side",
         n: "Hull kicker",
         up: "spacer",
         max: 2,
@@ -657,6 +694,7 @@ const TREES = [
     id: "heavyarm",
     n: "Heavy armour",
     stats: ["end", "body"],
+    d: "Wearing heavy armour: the Endurance side soaks hits, the Body side moves and rams in it.",
     k: [
       {
         id: "platedrill",
@@ -667,6 +705,7 @@ const TREES = [
       },
       {
         id: "hardhead",
+        branch: "Endurance side",
         n: "Hard head",
         up: "platedrill",
         max: 1,
@@ -683,6 +722,7 @@ const TREES = [
       },
       {
         id: "heavyset",
+        branch: "Body side",
         n: "Heavy set",
         up: "platedrill",
         max: 1,

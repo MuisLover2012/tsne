@@ -388,7 +388,9 @@ function renderSuit() {
     `<p class="sHint"></p></div>`;
   if (T.after) T.after();
   const back =
-    (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) || el.querySelector(".sItem.on") || el.querySelector("button");
+    (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) ||
+    el.querySelector(".sBody [data-k^='i:'].on") ||
+    el.querySelector("button");
   if (back) back.classList.add("padfocus");
   suitHint(T);
 }
@@ -536,12 +538,15 @@ function suitActs() {
   return [...$("menu").querySelectorAll(".sBody .btn")].filter(b => b.offsetParent).slice(0, 3);
 }
 // one step round a screen's list (arrows or pad): up and down along it, left and right to the next category or column
+// what the d-pad and arrows move between on a screen: its entries (a list's items, a tree's boxes)
+const SUIT_PICKS = '.sBody .sItem, .sBody [data-k^="i:"]';
 function suitNav(dx, dy) {
   if (!dx && !dy) return;
   const T = SUIT_TABS[SUIT_TAB];
+  if (dx && T.grid) return menuMove($("menu"), dx, 0, SUIT_PICKS) && snd("blip"); // a screen laid out in 2D (skill trees)
   if (dx && !T.side) return suitGroup(dx);
   if (dx) return T.side(dx) && (renderSuit(), snd("blip"));
-  if (menuMove($("menu"), dx, dy, ".sBody .sItem")) snd("blip");
+  if (menuMove($("menu"), dx, dy, SUIT_PICKS)) snd("blip");
 }
 // clicks: a tab, an entry in the list (picks it), or a button in the details
 $("menu").onclick = e => {

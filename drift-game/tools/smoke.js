@@ -2851,8 +2851,11 @@ const SHOTS = process.argv.includes("--shots");
     for (let i = 0; i < 10; i++) learnSkill("foc");
     for (let i = 0; i < 10; i++) learnSkill("end");
     r.focus = Math.abs(stat("critCh", 0) - 0.1) < 1e-9 && stat("critMul", SHOT.crit) > SHOT.crit;
-    const h0 = { dmg: 10, how: "bolt", loc: "legs" };
+    const h0 = { dmg: 10, how: "bolt", loc: "legs" },
+      suit0 = GEAR_ST.worn.suit;
+    GEAR_ST.worn.suit = null; // no suit taking its share first
     emit("youhurt", h0);
+    GEAR_ST.worn.suit = suit0;
     r.endurance = Math.abs(h0.dmg - 8) < 1e-6 && stat("stamina", MOVE.sprint) === MOVE.sprint * 2;
     resetSkills();
     emit("kill", { who: ENEMIES[0], how: "shot" });
@@ -2901,8 +2904,16 @@ const SHOTS = process.argv.includes("--shots");
     openSuit(2);
     r.screen = skillsTab.groups().length === 11 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
     r.lines = $("menu").querySelectorAll(".sSkTree path").length === TREE_BY.body.k.length - 1;
+    r.branches = $("menu").querySelectorAll(".tBranch").length === 3;
+    // the Overview: five stats in a ring with the five bridge trees between them; a bridge opens its tree
+    SKILL_GROUP = "Overview";
+    SUIT_SEL[2] = "tree:rifles";
+    renderSuit();
+    r.ring = $("menu").querySelectorAll(".rStat").length === 5 && $("menu").querySelectorAll(".rBridge").length === 5;
+    skillsTab.open();
+    r.opens = SKILL_GROUP === "rifles";
     closeSuit();
-    SKILL_GROUP = "Stats";
+    SKILL_GROUP = "Overview";
     SK.free = LEVELUP.free;
     resetSkills();
     SK.lv = 1;
