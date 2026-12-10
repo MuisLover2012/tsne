@@ -119,6 +119,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
   forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
   Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
+  Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
+  (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
