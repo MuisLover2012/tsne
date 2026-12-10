@@ -194,6 +194,12 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
   to play goes full screen.
+- **Finishing pass on the graphics card** (`js/01b-gpu.js`): the game draws each frame on the CPU into small buffers,
+  then one WebGL2 shader does the whole finish (palette, reflections, particle smoke and glow, fog, halos, bloom, mood
+  grade, dither) and blows it up to the screen. It draws exactly the same picture as the CPU loop in `present()` (a smoke
+  check compares them pixel by pixel) and takes the finish from about 9.5 ms to about 2.5 ms of CPU a frame at Medium.
+  Browsers without WebGL2, or with only a software one (headless tools), use the CPU loop. `localStorage` `drift.gpu` =
+  `"0"` forces the CPU, `"1"` the card. **Any change to the look in `present()` must also go into `GPU_FS`.**
 - **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
   for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
 - **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
@@ -676,6 +682,7 @@ you, more so if they were close.
 | file | what lives there |
 |---|---|
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
+| 01b-gpu | the same post pass as one WebGL2 shader (`GPU_FS`, `gpuPresent`), used when a real graphics card is there |
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
@@ -777,4 +784,8 @@ you, more so if they were close.
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
   and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
   blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.
+- `node drift-game/tools/perf.js` (about 40 s): frame times. Plays the calm deck, a fight with every guard, the market,
+  the spacewalk and flying, and prints per scene the average and 95th-percentile milliseconds split into update, drawing,
+  HUD and the finish, then the functions taking the most time. `--gpu` times the graphics-card finish (in a small window,
+  so the emulated card keeps up), `--only fight`, `--frames 240`, `--quality 2`.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

@@ -295,7 +295,7 @@ function talkCam(cam) {
 function talkBars(t) {
   if (!t && !TALK.bar) return;
   TALK.bar = t;
-  const r = cv.getBoundingClientRect(),
+  const r = cvRect(),
     h = Math.round(t * r.height * 0.11) + "px";
   for (const [id, y] of [
     ["barT", r.top],
