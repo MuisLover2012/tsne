@@ -357,18 +357,13 @@ const SHOTS = process.argv.includes("--shots");
     Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
     place(30, 24, 0);
-    let shots = 0,
-      wear = [];
+    let shots = 0;
     while (!(q.armed > 0) && shots < 80) {
-      hitPillar(24.5, 21.99, SHOT.body, "you");
+      hitPillar(24.5, 21.99, SHOT.body, "you", 0.6, 0, -1); // all into one spot on its south face
       shots++;
-      sim(1 / 60);
-      const w = WEAR[21 * MW + 24];
-      if (w !== wear[wear.length - 1]) wear.push(w);
     }
-    const armed = q.armed > 0 && MAP[21][24] === "#",
-      t0 = wallTex(24, 21, 1, 1);
-    r0 = { wear: wear.join(""), worn: wornTex(t0, 3, 24, 21) !== t0 && wornTex(t0, 3, 24, 21).c.some((v, i) => v !== t0.c[i]) };
+    const armed = q.armed > 0 && MAP[21][24] === "#";
+    r0 = { marks: WEAR[21 * MW + 24].marks.length };
     sim(0.4);
     const standing = MAP[21][24] === "#";
     sim(2.5);
@@ -382,14 +377,14 @@ const SHOTS = process.argv.includes("--shots");
       hp: S.hp,
       walk: navFree(24.5, 21.5),
       ...r0,
-      after: WEAR[21 * MW + 24],
+      after: !WEAR[21 * MW + 24],
     };
     resetRoom(0);
     r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
     return r;
   });
   check(
-    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; on the way it shows cracks, then scorch, then torn open, then glows hot",
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does",
     pb.shots === 53 &&
       pb.armed &&
       pb.standing &&
@@ -399,30 +394,63 @@ const SHOTS = process.argv.includes("--shots");
       pb.hp === 100 &&
       pb.walk &&
       pb.back &&
-      pb.wear === "01234" &&
-      pb.worn &&
-      pb.after === 0,
+      pb.marks === 1 &&
+      pb.after,
     pb,
   );
-  const leak = await ev(() => {
+  const scar = await ev(() => {
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 24 && q.y === 21),
-      leaks = st => {
+      wr = () => WEAR[21 * MW + 24],
+      leaks = () => {
         fxClear();
         let n = 0;
         for (let i = 0; i < 600; i++) {
-          pillarLeak(q, st, 1 / 60);
+          pillarLeak(q, 1 / 60);
           n += FXC;
           fxClear();
         }
         return n;
       };
-    return { whole: leaks(0), cracked: leaks(1), scorched: leaks(2), torn: leaks(3) };
+    // one round low on the left of its south face, as you face it from the south
+    hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1);
+    const m = wr().marks[0],
+      base = wallTex(24, 21, 1, -1),
+      tex = wornTex(base, wr(), m.face, 0),
+      at = (t, u, v) => t.c[v * 64 + u] !== base.c[v * 64 + u] || t.s[v * 64 + u] !== base.s[v * 64 + u],
+      one = {
+        face: m.face,
+        u: m.u,
+        v: m.v,
+        here: at(tex, m.u, m.v),
+        far: at(tex, (m.u + 32) & 63, (m.v + 32) & 63),
+        leak: leaks(),
+      };
+    hitPillar(24.27, 21.99, SHOT.body, "you", 0.52, 0, -1); // a second into the same spot deepens it
+    const two = { n: wr().marks[0].n, leak: leaks() };
+    for (let i = 0; i < 4; i++) hitPillar(24.25, 21.99, SHOT.body, "you", 0.5, 0, -1);
+    const six = leaks();
+    hitPillar(24.75, 21.99, SHOT.body, "you", 1.3, 0, -1); // one high on the right is a mark of its own, a storey up
+    const other = wr().marks[1];
+    resetRoom(0);
+    return { one, two, six, marks: other && [other.u, other.v, other.f], gone: !wr() };
   });
   check(
-    "a hurt pillar leaks steam out of its cracks, more the worse it is, and sparks once it's badly hurt",
-    leak.whole === 0 && leak.cracked > 0 && leak.scorched > leak.cracked * 2 && leak.torn > leak.scorched * 2,
-    leak,
+    "a round scars a pillar right where it hits (only there); more rounds there deepen it and it leaks steam, then jets; reset clears it",
+    scar.one.face === 2 &&
+      scar.one.u === 47 &&
+      scar.one.v === 32 &&
+      scar.one.here &&
+      !scar.one.far &&
+      scar.one.leak === 0 &&
+      scar.two.n === 2 &&
+      scar.two.leak > 0 &&
+      scar.six > scar.two.leak * 3 &&
+      scar.marks &&
+      scar.marks[0] === 15 &&
+      scar.marks[2] === 1 &&
+      scar.gone,
+    scar,
   );
   // ---- particles (05c-fx): the runner's exhaust burns longer and brighter on boost than at idle, and shows on screen ----
   const plume = await ev(() => {

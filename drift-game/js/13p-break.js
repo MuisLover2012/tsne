@@ -307,13 +307,43 @@ function pillarAt(x, y) {
     cy = y | 0;
   return PILLARS.find(q => q.x === cx && q.y === cy && q.hp > -1e9) || null;
 }
-// a round or bolt into a pillar at (x, y): it takes the damage, leaks once it's half gone, and starts to vent at zero
-function hitPillar(x, y, dmg, by) {
+// a round or bolt into a pillar at (x, y), height z, flying along (dx, dy): it takes the damage and a scar where it
+// struck, and starts to vent at zero
+function hitPillar(x, y, dmg, by, z, dx, dy) {
   const q = pillarAt(x, y);
   if (!q) return false;
   q.hp -= dmg;
+  if (dx || dy) pillarScar(q, x, y, z, dx, dy);
   if (q.hp <= 0) armPillar(q, by, PILLAR.fuse);
   return true;
+}
+// where a round went into a pillar: the face it came through (traced back from the point just inside), the texel there
+// as the walls draw it (13-walk drawWalls), and the spot in the world. A round near an earlier one deepens that mark
+function pillarScar(q, x, y, z, dx, dy) {
+  const fx = x - q.x,
+    fy = y - q.y,
+    bx = dx ? (dx > 0 ? fx / dx : (fx - 1) / dx) : 1e9, // how far back to the face it crossed in x, and in y
+    by = dy ? (dy > 0 ? fy / dy : (fy - 1) / dy) : 1e9,
+    xs = bx < by, // came through an x face (side 0 in the walls)
+    b = Math.min(bx, by),
+    ex = x - dx * b, // the spot on the face
+    ey = y - dy * b,
+    along = xs ? ey - q.y : ex - q.x,
+    face = (xs ? 0 : 2) + ((xs ? dx : dy) > 0 ? 1 : 0),
+    flip = face === 1 || face === 2,
+    zf = clamp(z ?? 0.4 + Math.random() * 0.8, 0, 99),
+    f = zf | 0,
+    a = (clamp(along, 0, 0.999) * 64) | 0,
+    u = flip ? 63 - a : a,
+    v = Math.min(63, ((1 - (zf - f)) * 64) | 0);
+  const wr = (WEAR[q.y * MW + q.x] ||= { marks: [], ver: 0, hot: false });
+  wr.ver++;
+  const m = wr.marks.find(m => m.face === face && m.f === f && Math.hypot(m.u - u, m.v - v) < SCAR.join);
+  if (m) return void m.n++;
+  const nx = xs ? -Math.sign(dx) : 0,
+    ny = xs ? 0 : -Math.sign(dy);
+  wr.marks.push({ face, f, u, v, n: 1, seed: (Math.random() * 1e6) | 0, x: ex + nx * 0.04, y: ey + ny * 0.04, z: zf, nx, ny });
+  if (wr.marks.length > SCAR.max) wr.marks.shift();
 }
 // set a pillar going: sparks and a hiss, the red glow blinking faster, then the blast
 function armPillar(q, by, fuse) {
@@ -331,7 +361,8 @@ function armPillar(q, by, fuse) {
 function breakTick(dt) {
   for (const p of PROPS) if (!p.gone && p.stale && TIME >= (p.remT || 0)) remodel(p); // at most ten rebuilds a second
   for (const q of PILLARS) {
-    WEAR[q.y * MW + q.x] = pillarWear(q);
+    const wr = WEAR[q.y * MW + q.x];
+    if (wr && wr.hot !== q.armed > 0) [wr.hot, wr.ver] = [q.armed > 0, wr.ver + 1]; // the works glow hot while it vents
     if (q.armed > 0) {
       for (let i = 0; i < 3; i++) if (Math.random() < dt * 30) ventSpark(q, 1.6);
       if ((q.armed -= dt) <= 0) pillarBlast(q);
@@ -339,7 +370,7 @@ function breakTick(dt) {
       q.burn -= dt;
       if (Math.random() < dt * 14) wreckSmoke(q);
       if (q.fire) q.fire.lv = q.burn > 0 ? (q.burn / PILLAR.burn) * (0.75 + Math.random() * 0.25) : 0; // flickering firelight
-    } else if (q.hp > 0) pillarLeak(q, WEAR[q.y * MW + q.x], dt); // a hurt pillar leaks steam, more the worse it is
+    } else if (q.hp > 0) pillarLeak(q, dt); // a hurt pillar leaks steam from its scars
   }
   if (RELIGHT.t > 0 && (RELIGHT.t -= dt) <= 0) {
     bakeLight();
@@ -347,44 +378,27 @@ function breakTick(dt) {
   }
   debrisTick(dt);
 }
-// how worn a pillar looks (04-surfaces wornTex): whole, then cracked, scorched, torn open, and glowing hot while it vents
-function pillarWear(q) {
-  if (q.hp <= -1e9) return 0;
-  if (q.armed > 0) return 4;
-  const f = q.hp / PILLAR.hp;
-  return f > 0.85 ? 0 : f > 0.6 ? 1 : f > 0.35 ? 2 : 3;
-}
-// steam (and, once it's badly hurt, sparks) out of a hurt pillar's cracks: a hissing jet (05c-fx) from each of a few
-// fixed leaks on its open faces. Per stage of wear (pillarWear): how many leaks, how hard each blows (puffs a second),
-// sparks a second from each
-const LEAK = { n: [0, 1, 2, 4], rate: [0, 14, 26, 45], spark: [0, 0, 0.6, 2.5] };
-// one frame of a hurt pillar's leaks at its stage of wear
-function pillarLeak(q, stage, dt) {
-  q.leaks = q.leaks || [];
-  for (let j = 0; j < LEAK.n[stage]; j++) {
-    const side = (hsh(q.x, q.y, j * 3 + 1) * 4) | 0,
-      [nx, ny] = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ][side];
-    if (solid(q.x + 0.5 + nx, q.y + 0.5 + ny)) continue; // a face against another wall doesn't leak
-    const u = hsh(q.x, q.y, j * 3 + 2) - 0.5,
-      x = q.x + 0.5 + nx * 0.52 + ny * u * 0.8,
-      y = q.y + 0.5 + ny * 0.52 + nx * u * 0.8,
-      z = 0.3 + hsh(q.x, q.y, j * 3 + 3) * 1.3,
-      k = 0.6 + stage * 0.45, // the worse it is, the harder it blows
-      pulse = 0.75 + 0.25 * Math.sin(TIME * 7 + j * 2.1); // a leak sputters
-    fxJet((q.leaks[j] = q.leaks[j] || {}), "steam", [x, y, z], norm3([nx, ny, 0.12]), [0, 0, 0], dt, {
-      rate: LEAK.rate[stage] * pulse,
-      speed: k,
+// scars on pillars: rounds within `join` texels of a mark deepen it; at most `max` marks a pillar. A mark that's taken
+// `wisp` rounds leaks a thin hissing jet of steam (05c-fx), `jet` rounds (torn through, 04-surfaces WORN.hole) blows hard
+// with sparks. rate: puffs a second (wisp, jet), spark: sparks a second from a torn mark
+const SCAR = { join: 7, max: 40, wisp: 2, jet: 4, rate: [8, 30], spark: 2 };
+// one frame of steam out of a pillar's scars: the deeper the mark, the harder it blows
+function pillarLeak(q, dt) {
+  const wr = WEAR[q.y * MW + q.x];
+  if (!wr) return;
+  for (const m of wr.marks) {
+    if (m.n < SCAR.wisp) continue;
+    const jet = m.n >= SCAR.jet,
+      pulse = 0.75 + 0.25 * Math.sin(TIME * 7 + m.seed); // a leak sputters
+    fxJet((m.leak ||= {}), "steam", [m.x, m.y, m.z], norm3([m.nx, m.ny, 0.12]), [0, 0, 0], dt, {
+      rate: SCAR.rate[jet ? 1 : 0] * Math.min(m.n / SCAR.jet, 2) * pulse,
+      speed: jet ? 1.6 : 0.6,
       spread: 0.25,
-      life: 0.7 + stage * 0.25,
-      size: 0.6 + stage * 0.2,
+      life: jet ? 1.2 : 0.7,
+      size: jet ? 1 : 0.5,
     });
-    if (Math.random() < dt * LEAK.spark[stage])
-      fxBurst("spark", x, y, z, 2 + ((Math.random() * 3) | 0), 2.5, 0.5, { dir: [nx, ny, 0.6], spread: 0.6 });
+    if (jet && Math.random() < dt * SCAR.spark)
+      fxBurst("spark", m.x, m.y, m.z, 2 + ((Math.random() * 3) | 0), 2.5, 0.5, { dir: [m.nx, m.ny, 0.6], spread: 0.6 });
   }
 }
 // a spark off a pillar's face (and now and then a puff of gas), k: how hard
@@ -451,6 +465,7 @@ function pillarBlast(q) {
   q.burn = PILLAR.burn;
   const ghost = pillarModel(q); // before the cell opens: its faces need the walls' textures
   MAP[q.y][q.x] = ".";
+  delete WEAR[q.y * MW + q.x];
   CUR.dress = null; // the walls round it lose their pipes on that side: dress the room again
   DECALS = DECALS.filter(c => (c.x | 0) !== q.x || (c.y | 0) !== q.y);
   for (let i = 0; i < 60; i++) fxBurst("spark", x, y, Math.random() * 1.2, 1, 6, 0.8, { dir: [0, 0, 0.4], spread: 1.4 });
