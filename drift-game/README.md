@@ -180,6 +180,15 @@ the south corridor, a padded gallery on matting, a booming cargo bay in the yard
 Floors that sound different get their own look (`FLOOR_TEX` in 04-surfaces). Out on a spacewalk there's no air: shots
 are silent and only strikes on the hull close by are felt as a dull knock.
 
+## How people talk (`js/02c-mumble.js`, how to use it in `SOUND.md`)
+Nobody's voice is recorded. Each line is turned into mumble speech as it types out: a buzz through three vowel bands,
+one sound per group of vowels, the rhythm from the typewriter (commas and stops pause) and the tune from the punctuation
+(a question rises, "!" starts high, "..." trails off, CAPITALS shout). Each part of the station has its own tongue: the
+corp guards' clipped, flat drill-speak through gritty helmet speakers that click on and hiss off, the market's sing-song
+drawl, the dockhands' low creaking grumble. Who someone is shifts their voice: size, age, temper (the reckless fast and
+loud, the timid high and breathy) and drill (drilled guards speak flat). Barks type out over heads in step; in the talk
+box, Enter/E/Space shows the whole line at once and the voice stops.
+
 ## Screen, camera and sound
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
@@ -668,6 +677,7 @@ you, more so if they were close.
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
+| 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
