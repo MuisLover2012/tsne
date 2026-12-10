@@ -121,7 +121,7 @@ function hitProp(p, x, y, z, dx, dy, dmg, by) {
         dy,
         3,
       );
-  if (p.hp > 0) return (sfx(M.snd, clamp(1 - Math.hypot(x - P.x, y - P.y) / 12, 0.2, 0.8)), true);
+  if (p.hp > 0) return (impactAt(hardness(p).mat, x, y, 1), true); // the hit as its stuff sounds, where it is (02b)
   shatter(p, x, y, z, dx * 2.2, dy * 2.2, by);
   return true;
 }
@@ -305,7 +305,7 @@ function shatter(p, x, y, z, vx, vy, by, n = 10, up = 1, per = 1500) {
   navPatch(p.x - p.hx - 0.5, p.y - p.hy - 0.5, p.x + p.hx + 0.5, p.y + p.hy + 0.5);
   RELIGHT.t = 0.05;
   const dp = Math.hypot(p.x - P.x, p.y - P.y);
-  sfx("crunch", clamp(1.3 - dp / 10, 0.25, 1));
+  sfx("crunch", 1.1, { pos: [p.x, p.y] });
   heardThing(p.x, p.y, 4, by && by !== "you" ? by : null); // things falling apart draw a look
   emit("broke", { prop: p, by });
 }
@@ -332,7 +332,7 @@ function armPillar(q, by, fuse) {
   q.armed = fuse;
   q.by = by;
   q.hp = 0;
-  sfx("vent", clamp(1.3 - Math.hypot(q.x + 0.5 - P.x, q.y + 0.5 - P.y) / 12, 0.3, 1));
+  sfx("vent", 1.1, { pos: [q.x + 0.5, q.y + 0.5] });
   if (fuse > 0.5)
     for (const e of ENEMIES)
       if (!e.dead && Math.hypot(e.x - q.x - 0.5, e.y - q.y - 0.5) < PILLAR.r2 + 1) bark(e, "Pillar's going! Move!", 1);

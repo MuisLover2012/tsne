@@ -169,6 +169,14 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
   grey, scarred planet below with city lights on its night side, and stars. Drawn in full 3D with the polygon filler
   (no shear), lit by the sun, through the same finishing pass.
 
+## How places sound (`js/02b-acoustics.js`, how to use it in `SOUND.md`)
+Nothing is tuned per room. Every sound in the world is put together from what made it, the place it's heard in (worked
+out from the walls' material and the room's size, from the level's rects) and where it happened (distance, side, and
+whether a wall is in the way). A level lists its areas under `acoustics.zones` (the training deck: steel hull, grating in
+the south corridor, a padded gallery on matting, a booming cargo bay in the yard, a wood-panelled shop and a dirt garden).
+Floors that sound different get their own look (`FLOOR_TEX` in 04-surfaces). Out on a spacewalk there's no air: shots
+are silent and only strikes on the hull close by are felt as a dull knock.
+
 ## Screen, camera and sound
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
@@ -656,6 +664,7 @@ you, more so if they were close.
 |---|---|
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
+| 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
 | 04-surfaces | textures, props (`PROP_M`), lamps and light maps |

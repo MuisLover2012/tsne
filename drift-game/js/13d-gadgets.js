@@ -71,7 +71,8 @@ function updThrown(dt) {
     }
     if (hit > 1.4) {
       const dp = Math.hypot(t.x - P.x, t.y - P.y);
-      sfx(t.loud > 0 ? "clatter" : "tink", clamp(1.2 - dp / 10, 0.25, 1));
+      if (t.loud > 0) sfx("clatter", 1.1, { pos: [t.x, t.y] });
+      else impactAt(t.z < 0.05 ? floorAt(t.x, t.y) : "metal", t.x, t.y, 0.5); // a quiet bounce off what it hit
       if (t.loud > 0) {
         t.loud--;
         heardThing(t.x, t.y, DECOY.heard);
@@ -114,7 +115,7 @@ function shootLamp(x, y) {
   bakeLight();
   LM[0] = -9;
   burst(x, y, 0.95, 14, [12, 4, 13, 15]);
-  sfx("glass", clamp(1.2 - Math.hypot(x - P.x, y - P.y) / 12, 0.4, 1));
+  sfx("glass", 1.2, { pos: [x, y] });
   heardThing(l.x, l.y, 5);
   return true;
 }

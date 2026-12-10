@@ -293,7 +293,7 @@ function slideStart(e) {
   e.slideT = AI.slide.t;
   e.slideCd = TIME + 3; // not again straight away
   e.fa = ta;
-  sfx("slide", clamp(1 - Math.hypot(P.x - e.x, P.y - e.y) / 10, 0, 1) * 0.5);
+  sfx("slide", 0.6, { pos: [e.x, e.y] });
 }
 // one frame of a guard's slide: feet first, slowing on the deck; it gets up in cover when it stops
 function slideTick(e, dt) {
@@ -713,7 +713,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
     sy: e.y,
     by: e,
   });
-  sfx("egun", clamp(1.25 - d / 12, 0.25, 1));
+  sfx("egun", 1.1, { pos: [e.x, e.y] }); // placed where the guard stands, in the room you're in (02b-acoustics)
 }
 // every guard, every frame: knockback, then the stealth meter while unaware, or the fight once aware; then the bolts
 function updEnemies(dt) {
@@ -770,7 +770,7 @@ function updEnemies(dt) {
     }
     // their footsteps: you can hear them coming
     if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9)
-      sfx(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "clankR" : "clankW", clamp(1 - d / 9, 0, 1) * 0.4);
+      sfx(footKey(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "R" : "W", e.x, e.y), clamp(1.2 - d / 9, 0, 1) * 0.5, { pos: [e.x, e.y] });
   }
   return updBolts(dt, CH);
 }
@@ -787,7 +787,16 @@ function updBolts(dt, CH) {
       else hitPillar(b.x, b.y, BOLT_DMG * 5, b.by || "guard"); // a guard going for a pillar aims at its weak seams
       burst(b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.z, 7, [3, 4, 12]);
       const dp = Math.hypot(b.x - P.x, b.y - P.y);
-      if (dp < 3.5) sfx("impact", 1 - dp / 4);
+      // what it struck, heard from where it struck (02b-acoustics); a prop makes its own sound (13p)
+      if (!pr) {
+        const vl = Math.hypot(b.vx, b.vy) || 1;
+        impactAt(
+          b.z < 0.02 ? floorAt(b.x, b.y) : b.z > (CUR.ceil || 1) - 0.02 ? "metal" : surfaceMat("wall", b.x, b.y, b.vx / vl, b.vy / vl),
+          b.x,
+          b.y,
+          dp < 3.5 ? 1 : 0.8,
+        );
+      }
       BOLTS.splice(i, 1);
       continue;
     }
@@ -813,6 +822,11 @@ function updBolts(dt, CH) {
       P.hdT = 0.8;
       if (down) return playerDown();
       continue;
+    }
+    // a round close past you snaps as it goes by, from its side (02b-acoustics), before the whine
+    if (dd < 2.2 && !b.sn) {
+      b.sn = 1;
+      sfx("snap", clamp(1.3 - dd / 2.2, 0.3, 1), { pos: [b.x, b.y] });
     }
     if (dd < 0.8 && !b.wz) {
       b.wz = 1;

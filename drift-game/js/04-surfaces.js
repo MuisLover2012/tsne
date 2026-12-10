@@ -485,6 +485,39 @@ const FLT = [
     }),
   ],
 ];
+// floors that sound different get their own look (02b-acoustics: FLOORS). dirt: packed earth with grit, stones and a few
+// tufts; wood: worn boards; mat: ribbed rubber matting; grate: the open grating plate
+const FLOOR_TEX = {
+  dirt: [46, 47, 48].map(k =>
+    mk(
+      (x, y) => {
+        const n = vnz(x / 5, y / 5, k, 8),
+          sp = hsh(x, y, k + 9);
+        if (sp < 0.025) return [6, 0.1]; // a tuft
+        if (sp > 0.965) return [15, 0.2]; // a stone
+        if (n > 0.64) return [0, 0.25]; // a damp patch
+        return [1, -0.4 + (n - 0.5) * 0.5 + (hsh(x, y, k + 3) - 0.5) * 0.3];
+      },
+      { wear: 0, grain: 0.35, ht: { 1: 0.5, 2: 0.45, 6: 0.7, 15: 0.8 } },
+    ),
+  ),
+  wood: [53, 54].map(k =>
+    mk(
+      (x, y) => {
+        const row = y >> 3,
+          off = (row * 11 + k) % 32,
+          xb = (x + off) & 31;
+        if ((y & 7) === 0) return [0, 0.2]; // the gap between boards
+        if (xb === 0) return [1, 0]; // a board's end
+        const g = Math.sin((xb + row * 7) * 0.9 + (y & 7) * 0.3 + vnz(xb / 4, row, k, 8) * 4);
+        return [g > 0.9 ? 3 : 2, -0.3 + g * 0.08 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
+      },
+      { wear: 0.5, grain: 0.12 },
+    ),
+  ),
+  mat: [mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 })],
+  grate: [FLT[0][2]],
+};
 // ceilings: beams at the cell edges, with pipes or vents between them
 const beams = (x, y, f) => {
   if (x === 0 || y === 0) return [0, 0];

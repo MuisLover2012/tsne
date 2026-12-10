@@ -1,24 +1,8 @@
 // ===== audio =====
 let AC;
 // layered weapon sounds: filtered noise for the crack and tail, a low sine for the thump
-let NOISE = null,
-  REV = null; // a short metal-room echo that footsteps and shots ring into
-// the room's echo: a convolver with a made-up impulse (noise that dies away over 0.7 s), mixed in quietly
-function reverb() {
-  const c = AC.createConvolver(),
-    n = (AC.sampleRate * 0.7) | 0,
-    b = AC.createBuffer(2, n, AC.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = b.getChannelData(ch);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
-  }
-  c.buffer = b;
-  const g = AC.createGain();
-  g.gain.value = 0.32;
-  c.connect(g);
-  g.connect(AC.destination);
-  return c;
-}
+let NOISE = null; // white noise every burst is filtered from
+// the room's echo and tone now come from where you are (02b-acoustics: ROOMS, roomBus); the steel hull is the old echo
 // each sound effect: a recipe of noise bursts (nz) and tones; k is the name it was played by
 const SFX = {
   sgun: (nz, tone) => {
@@ -91,10 +75,10 @@ const SFX = {
   whiz: (nz, tone) => {
     tone("sine", 2000, 500, 0.18, 0.06);
   },
-  clank: (nz, tone, k) => {
+  clank: (nz, tone, k, taps = STEP_ECHO) => {
     // a boot on a metal deck, dull rather than sharp: a heel thud, a low short ring of the plate (partials that don't
     // line up, like real metal), a muffled scuff of the sole and, running, the grating rattling; then the steel hall
-    // throws it back (STEP_ECHO: each echo later, quieter and duller). W walk, R run, S crouched, L landing.
+    // throws it back (taps: the room's boot echo, 02b-acoustics; each echo later, quieter and duller). W walk, R run, S crouched, L landing.
     // Each step is pitched apart from the last (stepPitch), so a walk never sounds like one sample on repeat
     const m = k[5],
       r = stepPitch(),
@@ -111,7 +95,7 @@ const SFX = {
     hit(1, 0, 1);
     nz(0.035, 1500 * r, 500, 0.04 * loud, "lowpass", 0.7);
     if (m === "R" || m === "L") nz(0.12, 1100 * r, 600, 0.03 * loud, "bandpass", 5, 0.025);
-    STEP_ECHO.forEach(([at, g]) => hit(g, at, 0.55));
+    taps.forEach(([at, g]) => hit(g, at, 0.55));
   },
   step: (nz, tone) => {
     const r = 0.85 + Math.random() * 0.3;
@@ -174,7 +158,7 @@ SFX.hiss = nz => {
   nz(0.5, 900, 200, 0.12, "lowpass", 0.7, 0.9);
 };
 SFX.thrust = nz => nz(0.09, 2400, 1400, 0.08, "bandpass", 1.2);
-// the steel hall's echo of a footstep: [delay in seconds, loudness]
+// the steel hall's echo of a footstep: [delay in seconds, loudness] (scenes use it; live, each room has its own, ROOMS)
 const STEP_ECHO = [
   [0.13, 0.32],
   [0.27, 0.16],
@@ -189,29 +173,45 @@ function stepPitch() {
   return (STEP_R = r);
 }
 for (const m of "WRSL") SFX["clank" + m] = SFX.clank; // clankW walk, clankR run, clankS crouched, clankL landing
-// o (optional, for cutscenes in 18o): { ctx: another audio context, at: when, out: where it goes, room: an echo to
-// send it to (wet sounds), pan: -1 left to 1 right }
+// sounds out in the world (not UI cues): they take the room's tone and ring in its echo
+const WORLD =
+  /^(clank|grate|dirt|wood|mat|deck|gun|sgun|egun|hitb|kill|ric|impact|imp_|glass|clatter|takedown|vault|throw|dash|slide|reload|empty|knock|hatch|rustle|gear|whiz|zip|snap|splinter|crunch|vent|blast)/;
+// o (optional): for cutscenes (18o) { ctx: another audio context, at: when, out: where it goes, room: an echo to send it
+// to (wet sounds), pan: -1 left to 1 right }; or, live, { pos: [x, y] } for a sound that happens somewhere in the room:
+// it's placed by where it is from you, quieter further off, and muffled behind walls (02b-acoustics: soundPlace)
 function sfx(k, v = 1, o) {
   try {
     AC = AC || new AudioContext();
-    const C = (o && o.ctx) || AC,
-      t = o && o.at !== undefined ? o.at : C.currentTime,
-      wet = k.startsWith("clank") || k.startsWith("gun") || k.startsWith("deck"); // these ring in the room
-    let out = (o && o.out) || C.destination;
-    if (o && o.pan) {
+    const live = !o || !!o.pos,
+      C = (!live && o.ctx) || AC,
+      t = !live && o.at !== undefined ? o.at : C.currentTime,
+      world = WORLD.test(k),
+      // live: the room you're in (02b-acoustics). In a scene: the scene's own echo, and the steel hall's boot taps
+      bus = live && world ? roomBus(AC, roomNow()) : null,
+      wet = world && (k.startsWith("clank") || k.startsWith("gun") || k.startsWith("deck") || !!bus),
+      taps = bus ? bus.R.taps : STEP_ECHO,
+      tailK = bus ? bus.R.tail : 1;
+    let out = (!live && o.out) || (bus ? bus.in : C.destination),
+      rev = live ? bus && bus.rev : o.room;
+    if (!live && o.pan) {
       const pn = C.createStereoPanner();
       pn.pan.value = o.pan;
       pn.connect(out);
       out = pn;
     }
-    REV = REV || reverb();
-    const rev = o ? o.room : REV;
+    if (live && o && o.pos) {
+      const pl = soundPlace(o.pos[0], o.pos[1]);
+      if (!pl) return; // too far off to hear, or nothing to carry it (vacuum)
+      v *= pl.v;
+      [out, rev] = placeChain(C, out, rev, pl);
+    }
     if (!NOISE) {
       NOISE = AC.createBuffer(1, (AC.sampleRate * 0.7) | 0, AC.sampleRate);
       const d = NOISE.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     const nz = (dur, f0, f1, g, type = "lowpass", q = 0.7, at = 0) => {
+      if (dur > 0.25) dur *= tailK; // long tails are part room: a dead room cuts them short, a hold draws them out
       const b = C.createBufferSource();
       b.buffer = NOISE;
       const f = C.createBiquadFilter();
@@ -230,6 +230,7 @@ function sfx(k, v = 1, o) {
       b.stop(t + at + dur);
     };
     const tone = (type, f0, f1, dur, g, at = 0) => {
+      if (dur > 0.25) dur *= tailK;
       const os = C.createOscillator(),
         gn = C.createGain();
       os.type = type;
@@ -243,7 +244,8 @@ function sfx(k, v = 1, o) {
       os.start(t + at);
       os.stop(t + at + dur);
     };
-    SFX[k]?.(nz, tone, k);
+    SFX[k]?.(nz, tone, k, taps);
+    if (bus && /^(gun|sgun|egun)/.test(k)) gunReport(nz, tone, bus.R, k); // the shot ringing round the room (02b)
   } catch (e) {}
 }
 const SND = {
@@ -271,7 +273,12 @@ function snd(k) {
     g.gain.setValueAtTime(P[4], t);
     g.gain.exponentialRampToValueAtTime(0.001, t + P[3]);
     o.connect(g);
-    g.connect(AC.destination);
+    // the ones that happen out in the world take the room's tone and echo (02b-acoustics); the rest are cues
+    if (/^(laser|boom|door|step|hit)$/.test(k)) {
+      const bus = roomBus(AC, roomNow());
+      g.connect(bus.in);
+      g.connect(bus.rev);
+    } else g.connect(AC.destination);
     o.start(t);
     o.stop(t + P[3]);
   } catch (e) {}
