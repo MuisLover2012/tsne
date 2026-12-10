@@ -55,7 +55,8 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
   its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
   the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
-  you're crouched behind low cover); walls stop it. It breaks props near it, puts out a lamp right above it and sets
+  you're crouched behind low cover); walls stop it. Anything right by it (a console, lockers, crates)
+  is torn apart, heavy cover loses most of its strength, and further out props take a beating. It puts out a lamp right above it and sets
   off pillars close by. Where it stood is open floor, so cover and sight lines change. Guards use them too: a guard
   fighting you who sees a pillar right by you, with none of its own people near it, shoots the pillar instead ("Hit the
   pillar by them!"); drilled guards think of it more often than a rabble, reckless ones hardly ever. Don't hide behind

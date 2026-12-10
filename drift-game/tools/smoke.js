@@ -356,6 +356,11 @@ const SHOTS = process.argv.includes("--shots");
       e = ENEMIES[0];
     Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
+    // a heavy metal fitting right by it, and heavy cover a little further off
+    const box = PROPS.find(p => hardness(p).mat === "metal" && hardness(p).hp >= 600),
+      wall = PROPS.find(p => p.m === "barrier");
+    Object.assign(box, { x: 23.6, y: 22.6 });
+    Object.assign(wall, { x: 25.9, y: 22.4 });
     place(30, 24, 0);
     let shots = 0;
     while (!(q.armed > 0) && shots < 80) {
@@ -378,13 +383,15 @@ const SHOTS = process.argv.includes("--shots");
       walk: navFree(24.5, 21.5),
       ...r0,
       after: !WEAR[21 * MW + 24],
+      box: box.m + (box.gone ? " gone" : " standing"),
+      wall: wall.gone ? "gone" : Math.round(wall.hp ?? hardness(wall).hp),
     };
     resetRoom(0);
     r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
     return r;
   });
   check(
-    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does",
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; its scars go when it does; heavy fittings right by it are torn apart, heavy cover is badly hurt",
     pb.shots === 53 &&
       pb.armed &&
       pb.standing &&
@@ -395,7 +402,10 @@ const SHOTS = process.argv.includes("--shots");
       pb.walk &&
       pb.back &&
       pb.marks === 1 &&
-      pb.after,
+      pb.after &&
+      pb.box.endsWith("gone") &&
+      pb.wall !== "gone" &&
+      pb.wall < 900,
     pb,
   );
   const scar = await ev(() => {
