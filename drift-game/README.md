@@ -111,6 +111,11 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
   white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
   picked area filled. The suit menu itself has no frame: it fills the screen.
+  On top of that is the hologram (the very last block): every screen is amber light over the game. Text glows,
+  panels are tinted glass with scanlines and a cut corner, the HUD sits on glass bent toward you in the corners, the
+  suit menu leaves the game in view, each column floats as a slightly tilted sheet, gun previews and your portrait turn
+  into one-colour holograms, and the wheel has turning rings. Colours are five RGB triples on `:root` (`--ink`,
+  `--dim`, `--on` for picks, `--bad` for danger, `--bg`): change them to recolour the whole UI.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,

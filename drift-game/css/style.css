@@ -583,13 +583,13 @@ h2 {
 /* the suit menu (18b-menu): quiet and exact. Bone-white type on near black, hairlines instead of boxes, one red
    mark for where you are and what you pick. No glow. Colours, fonts and sizes are the variables below */
 #menu {
-  --sBg: #0b0b0cf2;
-  --sLine: #ece8e11f;
-  --sInk: #ece8e1;
-  --sDim: #8a857c;
-  --sOn: #e8573a;
-  --sGood: #ece8e1;
-  --sBad: #e8573a;
+  --sBg: rgb(var(--bg) / 0.95);
+  --sLine: rgb(var(--ink) / 0.12);
+  --sInk: rgb(var(--ink));
+  --sDim: rgb(var(--dim));
+  --sOn: rgb(var(--on));
+  --sGood: rgb(var(--ink));
+  --sBad: rgb(var(--on));
   --sHead: "Manrope", "Helvetica Neue", sans-serif;
   --sBody: "Manrope", "Helvetica Neue", sans-serif;
   --sMono: "JetBrains Mono", monospace;
@@ -597,7 +597,7 @@ h2 {
   display: none;
   align-items: center;
   justify-content: center;
-  background: #0b0b0ce6;
+  background: rgb(var(--bg) / 0.90);
   backdrop-filter: blur(14px) grayscale(0.7);
   z-index: 9;
   text-shadow: none;
@@ -638,10 +638,10 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .suit .sItem.on::before { opacity: 1; }
 .suit .sItem:hover span { color: var(--sInk); }
 .sItem small { color: var(--sDim); width: 84px; flex: none; font: 400 11px var(--sMono); letter-spacing: 0.08em; text-transform: uppercase; }
-.sItem span { flex: 1; color: #ece8e1cc; }
+.sItem span { flex: 1; color: rgb(var(--ink) / 0.80); }
 .sItem.on span { color: var(--sInk); }
 .sItem em { font: normal 400 12px var(--sMono); color: var(--sDim); }
-.sItem.empty span { color: #8a857c99; }
+.sItem.empty span { color: rgb(var(--dim) / 0.60); }
 .sItem.own em { color: var(--sInk); }
 .sDet { padding: 0; }
 .sDet p { margin: 0 0 14px; max-width: 60ch; }
@@ -653,7 +653,7 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTable { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
 .sTable td { padding: 9px 0; border-bottom: 1px solid var(--sLine); }
 .sTable td:first-child { color: var(--sDim); }
-.sTable td:last-child { text-align: right; font: 400 13px var(--sMono); color: #ece8e1aa; }
+.sTable td:last-child { text-align: right; font: 400 13px var(--sMono); color: rgb(var(--ink) / 0.67); }
 .sTable tr.changed td:last-child { color: var(--sInk); }
 .sTable tr.changed td:last-child::before { content: "● "; color: var(--sOn); font-size: 8px; vertical-align: 2px; }
 .sTable tr.sGroup th { text-align: left; padding: 16px 0 4px; font: 600 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); border-bottom: 1px solid var(--sLine); }
@@ -661,30 +661,30 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTreeCols { grid-template-columns: auto minmax(260px, 1fr); gap: 48px; }
 .tHead { margin: 0 0 18px; font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); }
 .sSkTree { position: relative; }
-.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: #ece8e133; stroke-width: 1; }
-.sSkTree svg .lit { stroke: #ece8e188; }
-.tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: #8a857c88; }
+.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: rgb(var(--ink) / 0.20); stroke-width: 1; }
+.sSkTree svg .lit { stroke: rgb(var(--ink) / 0.53); }
+.tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(var(--dim) / 0.53); }
 .tNeed.ok { color: var(--sDim); }
-.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; text-align: center; border: 1px dashed #ece8e133; background: transparent; font-size: 13px; line-height: 1.2; }
+.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; text-align: center; border: 1px dashed rgb(var(--ink) / 0.20); background: transparent; font-size: 13px; line-height: 1.2; }
 .suit .tNode em { font: normal 400 10px var(--sMono); color: var(--sDim); letter-spacing: 0.1em; }
-.suit .tNode.locked span { color: #8a857c99; }
-.suit .tNode.open { border: 1px solid #ece8e166; }
+.suit .tNode.locked span { color: rgb(var(--dim) / 0.60); }
+.suit .tNode.open { border: 1px solid rgb(var(--ink) / 0.40); }
 .suit .tNode.own { border: 1px solid var(--sInk); }
 .suit .tNode.own em { color: var(--sInk); }
-.suit .tNode.full { outline: 1px solid #ece8e166; outline-offset: 3px; }
+.suit .tNode.full { outline: 1px solid rgb(var(--ink) / 0.40); outline-offset: 3px; }
 .suit .tNode.on { border-color: var(--sOn); border-style: solid; }
-.suit .tNode:hover span { color: #fff; }
-.tAbout { margin: -8px 0 22px; max-width: 62ch; color: #ece8e1cc; font-size: 14px; }
+.suit .tNode:hover span { color: rgb(var(--hot)); }
+.tAbout { margin: -8px 0 22px; max-width: 62ch; color: rgb(var(--ink) / 0.80); font-size: 14px; }
 .tAbout span { color: var(--sDim); font-size: 13px; }
 .tBranch { position: absolute; text-align: center; font: 400 10px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sOn); }
 .sRing { position: relative; }
-.sRing svg { position: absolute; left: 0; top: 0; fill: none; stroke: #ece8e14d; stroke-width: 1; }
-.suit .rStat, .suit .rBridge { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: center; border: 1px solid #ece8e155; background: transparent; line-height: 1.2; }
+.sRing svg { position: absolute; left: 0; top: 0; fill: none; stroke: rgb(var(--ink) / 0.30); stroke-width: 1; }
+.suit .rStat, .suit .rBridge { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: center; border: 1px solid rgb(var(--ink) / 0.33); background: transparent; line-height: 1.2; }
 .suit .rStat span { font: 300 20px var(--sHead); }
 .suit .rStat em { font: normal 400 11px var(--sMono); color: var(--sDim); }
 .suit .rStat.own { border-color: var(--sInk); }
 .suit .rStat.own em { color: var(--sInk); }
-.suit .rBridge { border-style: dashed; border-color: #ece8e166; font-size: 12px; color: #ece8e1cc; border-radius: 20px; }
+.suit .rBridge { border-style: dashed; border-color: rgb(var(--ink) / 0.40); font-size: 12px; color: rgb(var(--ink) / 0.80); border-radius: 20px; }
 .suit .rStat.on, .suit .rBridge.on { border-color: var(--sOn); border-style: solid; }
 .sStages { margin: 0 0 16px; padding-left: 22px; color: var(--sDim); }
 .sStages li { margin: 4px 0; }
@@ -699,25 +699,25 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sSteps li.done::before { background: var(--sDim); }
 #sMap { width: 100%; margin-bottom: 10px; }
 .sHint { color: var(--sDim); font: 400 10px var(--sMono); margin: 40px 0 0; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; }
-.suit .btn { font: 500 12px var(--sBody); letter-spacing: 0.04em; margin: 8px 16px 0 0; padding: 12px 22px; box-shadow: none; background: var(--sInk); color: #0b0b0c; border-radius: 999px; }
-.suit .btn:hover { background: #fff; }
+.suit .btn { font: 500 12px var(--sBody); letter-spacing: 0.04em; margin: 8px 16px 0 0; padding: 12px 22px; box-shadow: none; background: var(--sInk); color: rgb(var(--bg)); border-radius: 999px; }
+.suit .btn:hover { background: rgb(var(--hot)); }
 .suit .btn:not(.alt) { background: none; color: var(--sDim); border: 1px solid var(--sLine); }
-.suit .padfocus { outline: 1px solid #ece8e166 !important; outline-offset: 4px; }
+.suit .padfocus { outline: 1px solid rgb(var(--ink) / 0.40) !important; outline-offset: 4px; }
 .suit .sItem.padfocus, .suit .sTab.padfocus { outline: none !important; }
-.suit .sItem.padfocus span, .suit .sTab.padfocus { color: #fff; }
+.suit .sItem.padfocus span, .suit .sTab.padfocus { color: rgb(var(--hot)); }
 .suit .sItem.padfocus::before { opacity: 1; }
 
 /* the wheel the suit menu opens on: a fine ring, a screen at each point, the log in the centre */
 .sHub { display: flex; flex-direction: column; align-items: center; gap: 44px; font-family: var(--sBody); color: var(--sInk); }
 .hWheel { position: relative; width: min(94vw, 860px); height: 480px; }
 .hRing { position: absolute; left: 50%; top: 50%; width: 340px; height: 340px; transform: translate(-50%, -50%); overflow: visible; }
-.hRing .r1 { stroke: #ece8e14d; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.hRing .r2 { stroke: #ece8e11a; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hRing .r1 { stroke: rgb(var(--ink) / 0.30); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hRing .r2 { stroke: rgb(var(--ink) / 0.10); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .hArm { position: absolute; display: grid; justify-items: center; gap: 4px; background: none; border: 0; color: var(--sInk); cursor: pointer; padding: 10px 16px; transition: opacity 0.2s; }
 .hArm i { font: normal 400 10px var(--sMono); letter-spacing: 0.14em; color: var(--sDim); }
-.hArm span { font: 300 38px/1.05 var(--sHead); letter-spacing: -0.02em; color: #ece8e1b3; transition: color 0.2s; }
+.hArm span { font: 300 38px/1.05 var(--sHead); letter-spacing: -0.02em; color: rgb(var(--ink) / 0.70); transition: color 0.2s; }
 .hArm small { font: 400 12px var(--sBody); color: var(--sDim); }
-.hArm:hover span { color: #fff; }
+.hArm:hover span { color: rgb(var(--hot)); }
 .hArm.padfocus span { color: var(--sOn); }
 .hArm.padfocus i, .hArm:hover i { color: var(--sOn); }
 .hArm.padfocus { outline: none !important; }
@@ -741,11 +741,11 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
    one red accent, no pixel outlines or glow. Later rules, same selectors: they override the older pixel look above.
    Colours and fonts are the variables on :root */
 :root {
-  --uBg: #0b0b0ce6;
-  --uLine: #ece8e124;
-  --uInk: #ece8e1;
-  --uDim: #8a857c;
-  --uOn: #e8573a;
+  --uBg: rgb(var(--bg) / 0.90);
+  --uLine: rgb(var(--ink) / 0.14);
+  --uInk: rgb(var(--ink));
+  --uDim: rgb(var(--dim));
+  --uOn: rgb(var(--on));
   --uSans: "Manrope", "Helvetica Neue", sans-serif;
   --uMono: "JetBrains Mono", monospace;
 }
@@ -762,9 +762,9 @@ h2 { font-size: 28px; }
   background: none; color: var(--uInk); border: 1px solid var(--uLine); border-radius: 999px; box-shadow: none;
   transition: background 0.15s, color 0.15s;
 }
-.btn { background: var(--uInk); color: #0b0b0c; border-color: var(--uInk); }
-.btn:hover, .btn.alt:hover { background: #fff; color: #0b0b0c; }
-.padfocus { outline: 1px solid #ece8e199 !important; outline-offset: 4px; }
+.btn { background: var(--uInk); color: rgb(var(--bg)); border-color: var(--uInk); }
+.btn:hover, .btn.alt:hover { background: rgb(var(--hot)); color: rgb(var(--bg)); }
+.padfocus { outline: 1px solid rgb(var(--ink) / 0.60) !important; outline-offset: 4px; }
 
 /* the HUD: thin lines and quiet numbers in the corners */
 #hud { font: 400 11px/2 var(--uMono); color: var(--uDim); letter-spacing: 0.1em; left: 28px; bottom: 32px; }
@@ -787,7 +787,7 @@ h2 { font-size: 28px; }
 #toast { font: 300 20px/1.4 var(--uSans); color: var(--uInk); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); border-bottom: 1px solid var(--uLine); padding: 14px 24px; backdrop-filter: blur(8px); text-shadow: none; }
 #toast small { font: 400 13px var(--uSans); color: var(--uDim); }
 #prompt { font: 400 14px var(--uSans); color: var(--uInk); background: var(--uBg); border: 1px solid var(--uLine); border-radius: 999px; padding: 9px 18px 9px 9px; text-shadow: none; }
-#prompt i { display: inline-block; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--uInk); color: #0b0b0c; font: 500 12px var(--uMono); margin-right: 8px; }
+#prompt i { display: inline-block; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--uInk); color: rgb(var(--bg)); font: 500 12px var(--uMono); margin-right: 8px; }
 #stealth { font: 400 10px var(--uMono); letter-spacing: 0.16em; color: var(--uInk) !important; background: none; padding: 0; top: 36px; }
 #stealth i { height: 1px; margin-top: 8px; background: var(--uLine); }
 #stealth i b { height: 1px; }
@@ -796,40 +796,40 @@ h2 { font-size: 28px; }
 #fin { font: 400 11px var(--uMono); letter-spacing: 0.16em; color: var(--uOn); background: var(--uBg); padding: 6px 14px; }
 #bark { font: 400 14px var(--uSans); color: var(--uInk); background: var(--uBg); border: 0; border-left: 2px solid var(--uOn); padding: 4px 10px; }
 #hit { background: var(--uOn); }
-#lowv { background: radial-gradient(ellipse at center, #0000 55%, #e8573a66 100%); }
+#lowv { background: radial-gradient(ellipse at center, #0000 55%, rgb(var(--on) / 0.40) 100%); }
 
 /* talking */
 #dlg { font-family: var(--uSans); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); padding: 22px 28px; backdrop-filter: blur(10px); text-shadow: none; width: min(720px, 92vw); }
 #dlgName { font: 400 10px var(--uMono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--uOn); margin-bottom: 8px; }
 #dlgText { font: 300 20px/1.45 var(--uSans); color: var(--uInk); margin-bottom: 14px; }
-#dlgOpts li { font: 400 15px var(--uSans); padding: 8px 10px; color: #ece8e1b3; border-top: 1px solid var(--uLine); }
+#dlgOpts li { font: 400 15px var(--uSans); padding: 8px 10px; color: rgb(var(--ink) / 0.70); border-top: 1px solid var(--uLine); }
 #dlgOpts li b { font: 400 11px var(--uMono); color: var(--uDim); margin-right: 12px; }
-#dlgOpts li.on, #dlgOpts li:hover { background: #ece8e10d; color: #fff; }
+#dlgOpts li.on, #dlgOpts li:hover { background: rgb(var(--ink) / 0.05); color: rgb(var(--hot)); }
 #dlgOpts li.on b { color: var(--uOn); }
 #dlg > small { font: 400 10px var(--uMono); letter-spacing: 0.12em; color: var(--uDim); text-transform: uppercase; }
 
 /* the start card and the pause menu */
-#clickplay, #pause { background: #0b0b0cb3; backdrop-filter: blur(6px) grayscale(0.5); }
+#clickplay, #pause { background: rgb(var(--bg) / 0.70); backdrop-filter: blur(6px) grayscale(0.5); }
 #clickplay .panel { width: min(92vw, 760px); }
 .pbox { width: min(92vw, 460px); text-align: left; }
 .pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
-.pbox .btn:hover, .pbox .btn.padfocus { background: none; color: #fff; padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
+.pbox .btn:hover, .pbox .btn.padfocus { background: none; color: rgb(var(--hot)); padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
 .pbox .btn { transition: padding 0.15s, color 0.15s; }
 #builds, #weapons { justify-content: flex-start; gap: 8px; }
-#builds .bld, #weapons .bld { font: 400 13px var(--uSans); color: #ece8e1b3; background: none; border: 1px solid var(--uLine); border-radius: 999px; padding: 7px 14px; }
-#builds .bld:hover, #weapons .bld:hover { border-color: #ece8e166; color: var(--uInk); }
-#builds .bld.on, #weapons .bld.on { background: var(--uInk); color: #0b0b0c; border-color: var(--uInk); }
-#weapons .bld.arm { border-color: #ece8e166; }
+#builds .bld, #weapons .bld { font: 400 13px var(--uSans); color: rgb(var(--ink) / 0.70); background: none; border: 1px solid var(--uLine); border-radius: 999px; padding: 7px 14px; }
+#builds .bld:hover, #weapons .bld:hover { border-color: rgb(var(--ink) / 0.40); color: var(--uInk); }
+#builds .bld.on, #weapons .bld.on { background: var(--uInk); color: rgb(var(--bg)); border-color: var(--uInk); }
+#weapons .bld.arm { border-color: rgb(var(--ink) / 0.40); }
 #weapons .wt { font: 400 10px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--uDim); }
 #buildD, #weaponD { color: var(--uInk); }
 
 /* the armoury */
-#armoury { background: #0b0b0cf2; color: var(--uInk); font-family: var(--uSans); }
+#armoury { background: rgb(var(--bg) / 0.95); color: var(--uInk); font-family: var(--uSans); }
 #armoury h2 { font: 300 32px var(--uSans); letter-spacing: -0.02em; margin: 6px 0 18px; text-transform: none; }
 #armoury .card { background: none; border: 0; border-top: 1px solid var(--uLine); padding: 10px 2px; }
 #armoury .card:hover { border-color: var(--uInk); }
 #armoury .card.on { border-color: var(--uOn); }
-#armoury canvas { background: radial-gradient(#26252399, #0b0b0c 70%); }
+#armoury canvas { background: radial-gradient(rgb(var(--ink) / 0.15), rgb(var(--bg)) 70%); }
 #armoury .card b { font: 400 17px var(--uSans); margin-top: 8px; }
 #armoury .card small { color: var(--uDim); opacity: 1; }
 #armoury .card i { font: normal 400 11px/1.7 var(--uMono); color: var(--uDim); margin-top: 6px; }
@@ -841,16 +841,16 @@ h2 { font-size: 28px; }
 .eqCats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 14px; }
 .suit .eqCat { font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); padding: 6px 0; border-bottom: 1px solid transparent; }
 .suit .eqCat.on { color: var(--sInk); border-bottom-color: var(--sOn); }
-.suit .eqCat.padfocus { outline: none !important; color: #fff; }
-.eqList { display: flex; flex-direction: column; max-height: min(46vh, 420px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ece8e133 transparent; padding-right: 6px; }
+.suit .eqCat.padfocus { outline: none !important; color: rgb(var(--hot)); }
+.eqList { display: flex; flex-direction: column; max-height: min(46vh, 420px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.20) transparent; padding-right: 6px; }
 .eqList .sItem { flex-wrap: wrap; }
 .eqList .sItem small { order: 3; width: 100%; padding-left: 0; text-transform: none; letter-spacing: 0; font: 400 12px var(--sBody); }
 .eqList .sItem:last-child { border-bottom: 1px solid var(--sLine); }
 .eqRight { display: grid; grid-template-rows: auto 1fr; }
-#eqPrev { width: 100%; aspect-ratio: 760 / 420; background: radial-gradient(ellipse at 50% 62%, #26252366 0, transparent 62%); image-rendering: pixelated; }
+#eqPrev { width: 100%; aspect-ratio: 760 / 420; background: radial-gradient(ellipse at 50% 62%, rgb(var(--ink) / 0.15) 0, transparent 62%); image-rendering: pixelated; }
 .eqInfo h3 { font: 300 36px/1.1 var(--sHead); letter-spacing: -0.02em; color: var(--sInk); margin: 0 0 4px; }
 .eqInfo > small { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); }
-.eqInfo p { margin: 12px 0 0; max-width: 62ch; color: #ece8e1cc; }
+.eqInfo p { margin: 12px 0 0; max-width: 62ch; color: rgb(var(--ink) / 0.80); }
 .eqInfo .eqMods { font: 400 12px/1.8 var(--sMono); color: var(--sDim); }
 .eqWorn { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--sLine); }
 .suit .eqSlot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; }
@@ -860,7 +860,7 @@ h2 { font-size: 28px; }
 .suit .eqSlot:hover small, .suit .eqSlot.padfocus small { color: var(--sInk); }
 .suit .eqSlot.padfocus { outline: none !important; box-shadow: inset 0 -1px 0 var(--sOn); }
 .eqList .sItem::before { top: 22px; }
-.sPortrait { background: radial-gradient(ellipse at 50% 60%, #26252366, transparent 65%) !important; padding: 0 !important; }
+.sPortrait { background: radial-gradient(ellipse at 50% 60%, rgb(var(--ink) / 0.15), transparent 65%) !important; padding: 0 !important; }
 /* the stats panel under an item */
 .eqStats { width: 100%; max-width: 560px; border-collapse: collapse; margin-top: 14px; }
 .eqStats td { padding: 5px 0; border-bottom: 1px solid var(--sLine); font-size: 14px; }
@@ -872,18 +872,18 @@ h2 { font-size: 28px; }
 .eqRight { align-content: start; }
 #eqPrev { max-height: 38vh; object-fit: contain; }
 /* pad keys drawn as small keycaps: on action buttons and in the hint line */
-.pg { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 8px; border: 1px solid #ece8e166; border-radius: 9px;
-  font: normal 500 10px/14px var(--sMono, monospace); letter-spacing: 0; text-align: center; color: var(--sInk, #ece8e1); text-transform: none; }
+.pg { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 8px; border: 1px solid rgb(var(--ink) / 0.40); border-radius: 9px;
+  font: normal 500 10px/14px var(--sMono, monospace); letter-spacing: 0; text-align: center; color: var(--sInk, rgb(var(--ink))); text-transform: none; }
 .pgw { display: inline-flex; align-items: center; margin-right: 22px; white-space: nowrap; }
 .sHint .pgw { opacity: 0.95; }
 /* the wheel's centre disc: dark, it follows the stick and lights the screen it points at */
-.hRing .stk { fill: #0b0b0c; stroke: #ece8e14d; stroke-width: 1; vector-effect: non-scaling-stroke; transition: cx 0.08s, cy 0.08s; }
-.hRing .stk.lit { stroke: var(--sOn); fill: #141012; }
+.hRing .stk { fill: rgb(var(--bg)); stroke: rgb(var(--ink) / 0.30); stroke-width: 1; vector-effect: non-scaling-stroke; transition: cx 0.08s, cy 0.08s; }
+.hRing .stk.lit { stroke: var(--sOn); fill: rgb(var(--bg) / 0.80); }
 /* the entry the pad or arrows are on: a clear band, not just a dot */
-.suit .sItem.padfocus { background: #ece8e10f; box-shadow: inset 2px 0 0 var(--sOn); }
+.suit .sItem.padfocus { background: rgb(var(--ink) / 0.06); box-shadow: inset 2px 0 0 var(--sOn); }
 /* the hint line stays at the bottom of the screen while the page scrolls */
 #menu .suit > .sHint { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 26px 0 16px; text-align: center; opacity: 1;
-  background: linear-gradient(#0b0b0c00, #0b0b0cf2 45%); z-index: 2; }
+  background: linear-gradient(rgb(var(--bg) / 0.00), rgb(var(--bg) / 0.95) 45%); z-index: 2; }
 #menu .panel.suit { padding-bottom: 72px; }
 /* cutscenes (18m-cutscene): the HUD goes while one plays; a fade, a title card, subtitles and the skip hint go over the
    picture in the same quiet look as the rest of the screen */
@@ -901,7 +901,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
    buttons and chips are outlines too, and a picked one gets a white line and a red dot, not a white fill.
    --uFrame draws the four corner ticks as backgrounds, so any box can wear it without extra markup */
 :root {
-  --uTick: #ece8e1b3;
+  --uTick: rgb(var(--ink) / 0.70);
   --uFrame: linear-gradient(var(--uTick), var(--uTick)) left top / 14px 1px no-repeat,
     linear-gradient(var(--uTick), var(--uTick)) left top / 1px 14px no-repeat,
     linear-gradient(var(--uTick), var(--uTick)) right top / 14px 1px no-repeat,
@@ -910,41 +910,124 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
     linear-gradient(var(--uTick), var(--uTick)) left bottom / 1px 14px no-repeat,
     linear-gradient(var(--uTick), var(--uTick)) right bottom / 14px 1px no-repeat,
     linear-gradient(var(--uTick), var(--uTick)) right bottom / 1px 14px no-repeat;
-  --uGlass: #0b0b0c59;
+  --uGlass: rgb(var(--bg) / 0.35);
 }
 .panel, #clickplay .panel, .pbox { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(10px); }
-#clickplay, #pause { background: #0b0b0c8c; }
+#clickplay, #pause { background: rgb(var(--bg) / 0.55); }
 /* buttons: outlines; the main one a brighter outline */
 .btn, .btn.alt, .suit .btn, .suit .btn:not(.alt) { background: none; color: var(--uInk); border: 1px solid var(--uLine); }
-.btn, .suit .btn { border-color: #ece8e1b3; }
-.btn:hover, .btn.alt:hover, .suit .btn:hover, .btn.padfocus { background: none; color: #fff; border-color: #fff; box-shadow: inset 0 0 0 1px #fff3; }
+.btn, .suit .btn { border-color: rgb(var(--ink) / 0.70); }
+.btn:hover, .btn.alt:hover, .suit .btn:hover, .btn.padfocus { background: none; color: rgb(var(--hot)); border-color: rgb(var(--hot)); box-shadow: inset 0 0 0 1px #fff3; }
 .pbox .btn, .pbox .btn:hover { border: 0; border-top: 1px solid var(--uLine); box-shadow: none; }
 .pbox .btn:hover, .pbox .btn.padfocus { box-shadow: inset 2px 0 0 var(--uOn); }
 /* chips on the start card: the picked one is outlined in white with a red dot in front */
-#builds .bld.on, #weapons .bld.on { background: none; color: #fff; border-color: #fff; }
+#builds .bld.on, #weapons .bld.on { background: none; color: rgb(var(--hot)); border-color: rgb(var(--hot)); }
 #builds .bld.on::before, #weapons .bld.on::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--uOn); margin-right: 8px; vertical-align: 2px; }
 /* messages over the game: frames, not slabs; a shadow under the type keeps it readable on bright rooms */
 #toast { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(4px); text-shadow: 0 1px 3px #000; }
-#prompt { background: var(--uGlass); border-color: #ece8e14d; backdrop-filter: blur(4px); }
+#prompt { background: var(--uGlass); border-color: rgb(var(--ink) / 0.30); backdrop-filter: blur(4px); }
 #prompt i { background: none; color: var(--uInk); border: 1px solid var(--uInk); line-height: 22px; height: 22px; min-width: 22px; }
 #fin { background: none; border: 1px solid var(--uOn); }
 #bark { background: var(--uGlass); }
-#dlg { background: var(--uFrame), #0b0b0c8c; border: 1px solid var(--uLine); }
+#dlg { background: var(--uFrame), rgb(var(--bg) / 0.55); border: 1px solid var(--uLine); }
 #dlgOpts li.on, #dlgOpts li:hover { background: none; box-shadow: inset 2px 0 0 var(--uOn); }
 /* HUD bars: an empty outlined track that fills with a line */
-#hud .bt { height: 4px; background: none; border: 1px solid #ece8e140; box-sizing: border-box; }
+#hud .bt { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.25); box-sizing: border-box; }
 #hud .bt i { height: 100%; }
 /* the suit menu: list markers and the wheel's centre are rings, picked rows get a line not a band */
 .suit .sItem::before { background: none; border: 1px solid var(--sOn); width: 4px; height: 4px; }
 .suit .sItem.on::before { background: var(--sOn); }
-.suit .sItem.padfocus { background: none; box-shadow: inset 2px 0 0 var(--sOn), inset 0 0 0 1px #ece8e11f; }
+.suit .sItem.padfocus { background: none; box-shadow: inset 2px 0 0 var(--sOn), inset 0 0 0 1px rgb(var(--ink) / 0.12); }
 .hRing .stk { fill: none; }
 .hRing .stk.lit { fill: none; }
-.eqStats i { height: 4px; background: none; border: 1px solid #ece8e133; box-sizing: border-box; }
-.hBar i { height: 4px; background: none; border: 1px solid #ece8e133; box-sizing: border-box; }
+.eqStats i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
+.hBar i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
 #eqPrev, .sPortrait { background: var(--uFrame) !important; }
 #armoury .card { border: 1px solid var(--uLine); padding: 10px; }
 #armoury .card:hover { border-color: var(--uInk); background: var(--uFrame); }
 #armoury canvas { background: none; }
 /* the suit menu fills the screen, so it wears no frame of its own */
 #menu .panel.suit { background: none; border: 0; backdrop-filter: none; }
+
+/* ===== the hologram: every screen is light thrown over the game, like a helmet display or a cockpit's glass.
+   The colours are five RGB triples: change them here and the whole UI follows (amber now; for cyan try
+   --ink 150 225 255). --on is what you pick (a white-hot glow), --bad is danger (low health, hits) */
+:root {
+  --ink: 255 176 92;
+  --dim: 196 118 50;
+  --on: 255 241 220;
+  --hot: 255 246 232;
+  --bad: 255 70 48;
+  --bg: 16 8 2;
+  --hGlow: 0 0 6px rgb(var(--ink) / 0.55), 0 0 18px rgb(var(--ink) / 0.18);
+  --hScan: repeating-linear-gradient(0deg, rgb(var(--ink) / 0.05) 0 1px, transparent 1px 3px);
+  --hGlass: linear-gradient(160deg, rgb(var(--ink) / 0.09), rgb(var(--bg) / 0.55) 40%, rgb(var(--bg) / 0.7));
+  --hCut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  --uTick: rgb(var(--ink) / 0.9);
+}
+/* danger stays red, the pick glows white-hot */
+#hud .bt i, #hud .bar.lo .bt i, .hBar b.hp { background: rgb(var(--bad)); box-shadow: 0 0 8px rgb(var(--bad) / 0.7); }
+#hud b.lo, #ammo .lo { color: rgb(var(--bad)); }
+#hit { background: rgb(var(--bad)); }
+#lowv { background: radial-gradient(ellipse at center, #0000 55%, rgb(var(--bad) / 0.4) 100%); }
+#menu { --sBad: rgb(var(--bad)); }
+/* all text on screen glows a little */
+.ui, #menu { text-shadow: var(--hGlow); }
+.suit .tNode, .hArm span, h1, h2, h3 { text-shadow: var(--hGlow); }
+/* glass: a tinted sheet with scanlines and one cut corner, lit at the edge */
+.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt {
+  background: var(--uFrame), var(--hScan), var(--hGlass);
+  border: 1px solid rgb(var(--ink) / 0.35);
+  box-shadow: 0 0 24px rgb(var(--ink) / 0.12), inset 0 0 30px rgb(var(--ink) / 0.06);
+  backdrop-filter: blur(3px);
+}
+#prompt { border-radius: 0; clip-path: var(--hCut); }
+#toast, #dlg { clip-path: var(--hCut); }
+#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.2), rgb(var(--bg) / 0.75)); backdrop-filter: none; }
+/* the suit menu is an overlay too: the game stays in view, dimmed at the edges, with faint scanlines */
+#menu {
+  background: var(--hScan), radial-gradient(ellipse at center, rgb(var(--bg) / 0.45) 25%, rgb(var(--bg) / 0.88) 100%);
+  backdrop-filter: blur(1.5px) saturate(0.6);
+}
+/* each column of a suit screen floats as its own sheet of glass, tilted slightly toward you */
+#menu .suit { perspective: 1600px; }
+.sCols > div, .eqWrap > div {
+  background: var(--hScan), var(--hGlass);
+  border: 1px solid rgb(var(--ink) / 0.25);
+  box-shadow: 0 0 20px rgb(var(--ink) / 0.1), inset 0 0 40px rgb(var(--ink) / 0.05);
+  clip-path: var(--hCut);
+  padding: 20px 22px;
+}
+.sCols > div:first-child, .eqWrap > div:first-child { transform: rotateY(5deg); transform-origin: right center; }
+.sCols > div:last-child, .eqWrap > div:last-child { transform: rotateY(-3deg); transform-origin: left center; }
+.sCols { gap: 36px; }
+/* gun previews, your portrait and pictures in menus turn into holograms: one colour, glowing, a little see-through */
+#eqPrev, canvas.sPortrait, .eqSlot canvas, #armoury canvas {
+  filter: grayscale(1) sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 6px rgb(var(--ink) / 0.6));
+  opacity: 0.92;
+}
+/* the wheel: glowing rings, an outer ring of ticks that turns slowly */
+.hRing { filter: drop-shadow(0 0 4px rgb(var(--ink) / 0.7)); }
+.hRing .r1 { stroke: rgb(var(--ink) / 0.6); }
+.hRing .r2 { stroke: rgb(var(--ink) / 0.3); }
+.hRing .r3 { stroke: rgb(var(--ink) / 0.55); stroke-width: 6; stroke-dasharray: 2 7; transform-origin: 170px 170px; animation: hSpin 40s linear infinite; }
+.hRing .r4 { stroke: rgb(var(--ink) / 0.8); stroke-width: 2; stroke-dasharray: 60 40 10 40 120 200; transform-origin: 170px 170px; animation: hSpin 18s linear infinite reverse; }
+@keyframes hSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hRing .r3, .hRing .r4 { animation: none; } }
+/* the HUD sits in the corners on glass bent toward you, like a helmet visor */
+#hud, #ammo, #cr { padding: 12px 18px; background: var(--hScan), var(--hGlass); border: 1px solid rgb(var(--ink) / 0.3); clip-path: var(--hCut); }
+#hud { transform: perspective(700px) rotateY(16deg); transform-origin: left center; }
+#ammo, #cr { transform: perspective(700px) rotateY(-16deg); transform-origin: right center; }
+#ammo { bottom: 64px; }
+#hud:empty { display: none; }
+#hud .bt { border-color: rgb(var(--ink) / 0.4); }
+#hud .bar.arm .bt i { background: rgb(var(--ink)); box-shadow: 0 0 8px rgb(var(--ink) / 0.7); }
+#stealth { padding: 6px 14px; background: var(--hScan); border-top: 1px solid rgb(var(--ink) / 0.4); border-bottom: 1px solid rgb(var(--ink) / 0.4); }
+#stealth i b { box-shadow: 0 0 6px currentColor; }
+/* new panels flicker on like a projector warming up */
+@keyframes hOn { 0% { opacity: 0; } 30% { opacity: 0.8; } 40% { opacity: 0.3; } 60%, 100% { opacity: 1; } }
+#menu > *, #toast, #dlg, .pbox { animation: hOn 0.35s steps(6) both; }
+#sMap { filter: drop-shadow(0 0 4px rgb(var(--ink) / 0.6)); }
+/* the suit menu fills the screen, so it wears no frame of its own (again, after the glass rules above) */
+#menu .panel.suit { background: none; border: 0; box-shadow: none; backdrop-filter: none; clip-path: none; }
+#menu { background: var(--hScan), radial-gradient(ellipse at center, rgb(var(--bg) / 0.3) 25%, rgb(var(--bg) / 0.85) 100%); }

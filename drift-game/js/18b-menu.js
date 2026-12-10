@@ -22,13 +22,14 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
-// the ring in the middle of the wheel (SVG): two fine circles, a mark at each point, and the dark disc in the centre
+// the ring in the middle of the wheel (SVG): two turning rings of ticks and dashes, two fine circles, a mark at each point, and the dark disc in the centre
 // that the stick moves (hubAim)
 function hubRing() {
   const c = 170,
     m = (x, y) => `M${c + x} ${c + y}`;
   return (
     `<svg class="hRing" viewBox="0 0 340 340" fill="none">` +
+    `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="126" class="r4"/>` +
     `<circle cx="${c}" cy="${c}" r="150" class="r1"/><circle cx="${c}" cy="${c}" r="104" class="r2"/>` +
     `<path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>` +
     `<circle cx="${c}" cy="${c}" r="44" class="stk"/>` +
@@ -279,7 +280,7 @@ const SUIT_TABS = [
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the bright arrow. Doors: bright. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
       );
     },
     after() {
@@ -327,8 +328,7 @@ function drawSuitMap(c, pick) {
   c.width = w * cs;
   c.height = h * cs;
   const g = c.getContext("2d");
-  g.fillStyle = "#0b0b0c";
-  g.fillRect(0, 0, c.width, c.height);
+  g.clearRect(0, 0, c.width, c.height);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const m = MAP[y][x];
@@ -337,11 +337,11 @@ function drawSuitMap(c, pick) {
         seen = !a || SEEN.has(a.n);
       // hollow: only doors and the picked area are filled; the rest is the outline drawn below
       if (m !== "D" && !(seen && a && a.n === pick)) continue;
-      g.fillStyle = m === "D" ? "#e8573a" : "#1a1918";
+      g.fillStyle = m === "D" ? "#fff1dc" : "#ffb05c33";
       g.fillRect(x * cs, y * cs, cs, cs);
     }
   // a faint outline round the floor
-  g.strokeStyle = "#ece8e166";
+  g.strokeStyle = "#ffb05cbb";
   g.lineWidth = 1;
   g.beginPath();
   for (let y = 0; y < h; y++)
@@ -358,7 +358,7 @@ function drawSuitMap(c, pick) {
   g.save();
   g.translate(P.x * cs, P.y * cs);
   g.rotate(P.a);
-  g.fillStyle = "#e8573a";
+  g.fillStyle = "#fff1dc";
   g.beginPath();
   g.moveTo(cs * 0.9, 0);
   g.lineTo(-cs * 0.5, cs * 0.5);
