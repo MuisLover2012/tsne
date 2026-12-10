@@ -509,7 +509,7 @@ function shootRound(cone, n = 1) {
   else if (h.kind === "prop" && hitProp(who, ix, iy, iz, dx, dy, (SHOT.body * stat("damage", 1)) / n, "you"))
     shotHitSurface(ix, iy, iz, dx, dy, true);
   else if (!(h.kind === "ceil" && shootLamp(ix, iy))) {
-    if (h.kind === "wall") hitPillar(ix + dx * 0.03, iy + dy * 0.03, (SHOT.body * stat("damage", 1)) / n, "you"); // 13p
+    if (h.kind === "wall") hitPillar(ix + dx * 0.03, iy + dy * 0.03, (SHOT.body * stat("damage", 1)) / n, "you", iz, dx, dy); // 13p
     shotHitSurface(ix, iy, iz, dx, dy, false, h.kind);
   }
 }
@@ -1156,7 +1156,7 @@ function drawWalls(CE, FK, TALL, HG) {
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : WTEX[t] || WTEX["#"];
           const wr = WEAR[my * MW + mx];
-          if (wr) tex = wornTex(tex, wr, mx, my);
+          if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + (z0 | 0));
         }
         const tc = hi ? tex.c : tex.c2;
         let ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,
