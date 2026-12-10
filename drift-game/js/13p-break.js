@@ -451,13 +451,14 @@ function columnGlows(out) {
 }
 // should guard e shoot a column instead of at you (at spot, where you are or were)? A column that is still whole, with
 // you right by it, in its view, far enough from the guard, with no other guard near it. Not every guard thinks of it:
-// e.hazards (0 to 1, how likely; default 0.8) lets a temperament change that (careless ones forget, clever ones don't)
+// how likely it thinks of it grows with its rank (13o): drilled guards nearly always, a reckless one rarely; e.hazards
+// (0 to 1) sets it outright
 function columnShot(e, spot) {
   if (!spot) return null;
   if (e.colT && TIME < e.colT) return e.col && !e.col.gone && !(e.col.armed > 0) ? e.col : null;
   e.colT = TIME + 1.5;
   e.col = null;
-  if (Math.random() > (e.hazards ?? 0.8)) return null;
+  if (Math.random() > (e.hazards ?? (e.temper === "reckless" ? 0.25 : 0.35 + 0.6 * (e.rank ?? 0.5)))) return null;
   for (const p of PROPS) {
     if (p.gone || p.m !== "column" || p.armed > 0) continue;
     if (Math.hypot(p.x - spot[0], p.y - spot[1]) > COLUMN.r1 * 0.95) continue;

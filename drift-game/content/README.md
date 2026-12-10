@@ -29,7 +29,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `w`, `h` | size in cells (one cell is one wall block) |
 | `rects` | open floor: `[x0, y0, x1, y1]` boxes of cells; everything else is wall |
 | `doors`, `pillars` | `[x, y]` cells: sliding doors, and solid cells inside open floor |
-| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, counter, shelf, vending, bench, table, planter |
+| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, counter, shelf, vending, bench, table, planter, and `column` (a pressure column that blows when shot, `js/13p-break.js`). Which ones break, and how much they take, is the `BREAK` table there |
 | `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker }` |
 | `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
 | `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |

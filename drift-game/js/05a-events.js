@@ -12,6 +12,8 @@
 //   dodged    { bolt }           a guard's bolt went through you mid-dodge
 //   spacehurt / spacekill { who, dmg, how }  you hurt or killed someone outside (a raider on a spacewalk, a ship)
 //   suitbreach { id }          your space suit tore open
+//   broke     { prop, by }       a prop fell apart (13p-break); by: "you" or the guard whose shot or charge did it
+//   blast     { x, y, r, by }    a pressure column blew (13p-break)
 //   reset     {}                 the room was put back (after you go down, or a new setup)
 //   save / load { data }         a save was written or read (20-save)
 //   cutscene  { name }           a cutscene started (18m-cutscene)
