@@ -732,6 +732,7 @@ function updEnemies(dt) {
     }
     if (e.dead) {
       e.dieT = (e.dieT ?? 1) + dt;
+      e.fl -= dt; // the flinch from the killing hit fades, or the body stays tipped past flat, into the deck
       continue;
     }
     if (e.held) continue; // in your grip (13l)

@@ -452,6 +452,18 @@ const SHOTS = process.argv.includes("--shots");
     plume.idle.n > 0 && plume.boost.n > plume.idle.n * 4 && plume.boost.far > plume.idle.far * 3 && plume.boost.lit > 500,
     plume,
   );
+  // a guard shot dead lies flat on the deck, not tipped past flat into it (the killing hit's flinch fades)
+  const lie = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    hurtFoe(e, 9999, 1, 0, 2, 0.4);
+    sim(1.5);
+    const bd = enemyBody(e),
+      lo = voxLowest(bd.m, bd.fa, bd.lean) + bd.oz;
+    resetRoom(0);
+    return { tip: +Math.hypot(...bd.lean).toFixed(2), lowest: +lo.toFixed(3) };
+  });
+  check("a guard shot dead lies flat on the deck, not sunk into it", lie.lowest > -0.03 && lie.tip < 1.6, lie);
   // every effect is on the one engine: your casings, blood and chips, suit jets
   const one = await ev(() => {
     const kinds = () => new Set(Array.from(FXT.slice(0, FXC), t => FXLIST[t].draw + ":" + (FXLIST[t].front ? "front" : "")));

@@ -986,6 +986,18 @@ const LN2 = 780000, // lattice points of the finest person model: (2 VX + 1)(2 V
   LWX = new Float32Array(LN2),
   LWY = new Float32Array(LN2),
   LWZ = new Float32Array(LN2);
+// the height of a model's lowest point when drawn standing at height 0 with facing fa and tilt (to rest a body on the deck)
+function voxLowest(m, fa, tilt) {
+  const { ax, az, ay, o } = voxAxes(m, 0, 0, fa, 0, tilt),
+    LX1 = m.X + 1,
+    LY1 = m.Y + 1;
+  let lo = 1e9;
+  for (const i of m.used || usedOf(m)) {
+    const rr = (i / LX1) | 0;
+    lo = Math.min(lo, o[2] + ax[2] * (i % LX1) + ay[2] * (rr % LY1) + az[2] * ((rr / LY1) | 0));
+  }
+  return lo;
+}
 // where a model's voxel grid sits in the world: its three axes (one voxel long each) and its corner, for a model
 // standing at (cx,cy) facing fa, raised oz and tipped over by tilt (radians, in the direction it points)
 function voxAxes(m, cx, cy, fa, oz, tilt) {

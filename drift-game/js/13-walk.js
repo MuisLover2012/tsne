@@ -121,7 +121,12 @@ function enemyBody(e) {
       dl = Math.hypot(dx, dy) || 1;
     const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
     const lean = [(dx / dl) * th + (e.fdx || 0) * fl, (dy / dl) * th + (e.fdy || 0) * fl];
-    return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09 + (e.lift || 0), lean };
+    const m = (e.vox || EV).idle;
+    if (e.restM !== m) {
+      e.restM = m; // how far to lift the body once it lies flat, so its lowest point rests on the deck (once per model)
+      e.restZ = -voxLowest(m, fa, [(dx / dl) * (PI / 2), (dy / dl) * (PI / 2)]);
+    }
+    return { m, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * e.restZ + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
     aim = aimsGun(e), // gun up whenever it may shoot (13c)
