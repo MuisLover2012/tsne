@@ -1065,12 +1065,12 @@ const SHOTS = process.argv.includes("--shots");
     btn[0] = false;
     ax[1] = 0;
     pollPad(0.016);
-    const s0 = pickedOf(Object.keys(SKILL_BY)); // on a screen: d-pad down picks the next entry, B goes back to the wheel
+    const s0 = pickedOf(skillIds()); // on a screen: d-pad down picks the next entry, B goes back to the wheel
     btn[13] = true;
     pollPad(0.016);
     btn[13] = false;
     pollPad(0.016);
-    const list = pickedOf(Object.keys(SKILL_BY)) !== s0 && !!$("menu").querySelector(".sHint .pg");
+    const list = pickedOf(skillIds()) !== s0 && !!$("menu").querySelector(".sHint .pg");
     btn[1] = true;
     pollPad(0.016);
     btn[1] = false;
@@ -1849,7 +1849,7 @@ const SHOTS = process.argv.includes("--shots");
     SUIT_TAB = 4;
     renderSuit();
     const s0 = stat("spread", 1);
-    learnSkill("steady");
+    learnSkill("foc");
     r.skill = stat("spread", 1) < s0;
     resetSkills();
     r.back = stat("spread", 1) === s0;
@@ -1880,7 +1880,7 @@ const SHOTS = process.argv.includes("--shots");
       sm.back &&
       smTab === "4:done" &&
       !(await ev(() => MENUO)),
-    { ...sm, smTab },
+    { ...sm, smTab, smHub, smx },
   );
   // every gun has a sight line to aim along, a clear view along it, and its muzzle out in front of the grip
   const sg = await ev(() => {
@@ -2436,6 +2436,68 @@ const SHOTS = process.argv.includes("--shots");
       st.lose.aggro &&
       st.lose.free,
     st,
+  );
+
+  const sk = await ev(() => {
+    const r = {};
+    resetRoom(2);
+    resetSkills();
+    SK.lv = 1;
+    SK.xp = 0;
+    const hp0 = S.maxHp;
+    r.vit = learnSkill("vit") && S.maxHp === Math.round(hp0 * 1.06);
+    r.locked = !learnSkill("predator") && !!skillBlock("predator");
+    learnSkill("foc");
+    r.perk = learnSkill("bullet") && perkPtsFree() === 0 && !learnSkill("soft"); // one perk point at level 1
+    emit("kill", { who: ENEMIES[0], how: "shot" });
+    r.xp = SK.xp === XP_FOR.shot;
+    gainXp(1000);
+    r.levelled = SK.lv > 2 && attrPtsFree() > 0;
+    // a level-20 run and gun: smg spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
+    wearBuild("runGun");
+    testLevel(20);
+    r.plan = rankOf("bullet") === 3 && rankOf("predator") > 0 && rankOf("hipshot") > 0 && skillPtsFree() === 0;
+    skillLive(0);
+    const d0 = stat("damage", 1);
+    emit("killcam", { who: ENEMIES[0], how: "shot" });
+    emit("killcam", { who: ENEMIES[0], how: "shot" });
+    skillLive(0);
+    r.frenzy = SK.frenzy === 2 && stat("damage", 1) > d0 * 1.25;
+    skillLive(11);
+    r.fades = SK.frenzy === 0;
+    slowMo(1, 0.3, "focus");
+    timeScale(0.5);
+    r.predator = youTime() > 1.5;
+    SLOWMO.t = 0;
+    timeScale(0);
+    // a level-20 saboteur pays less in the market; a level-20 juggernaut takes less damage
+    wearBuild("saboteur");
+    testLevel(20);
+    r.price = priceOf(SHOP[0]) < SHOP[0].cr && stat("persuade", 0) > 0 && stat("disguise", 1) < 0.6;
+    wearBuild("juggernaut");
+    testLevel(20);
+    const h = { dmg: 10, how: "bolt" };
+    emit("youhurt", h);
+    r.tough = h.dmg < 8 && S.maxHp > 300;
+    // saves and loads
+    const sv = saveData().parts.skills;
+    resetSkills();
+    SAVERS.skills.load(sv);
+    r.saved = rankOf("vit") === sv.attr.vit && SK.lv === 20;
+    // the screen: Attributes, eight trees and Test along the top
+    openSuit(2);
+    r.screen = skillsTab.groups().length === 10 && !!$("menu").querySelector(".sItem");
+    closeSuit();
+    resetSkills();
+    SK.lv = 1;
+    wearBuild("none");
+    resetRoom(2);
+    return r;
+  });
+  check(
+    "skills: attributes, perks, XP and levels, test levels per build, frenzy, predator time, speech, saved",
+    Object.values(sk).every(Boolean),
+    sk,
   );
 
   const ms = await ev(() => {

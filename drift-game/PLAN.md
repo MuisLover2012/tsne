@@ -34,8 +34,10 @@ Each layer only uses the ones below it.
   limit.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
-- [ ] **3. Skill trees.** Skills as data; each changes stats or unlocks an action (better takedowns, quieter reloads,
-  more aim help). Open question: points from levelling up, or skills that improve by use.
+- [x] **3. Skill trees.** Both: XP from kills gives levels; each level gives attribute points (seven attributes,
+  ranks 0–10) and a perk point (eight perk trees, one per way of playing). Data in `content/skills.js`, system in
+  `15b-skills`; Test levels in the Skills screen try each build at level 1 to 20. Next: wall running for
+  Astronautics, stamina for Endurance, and speech checks in talks once disguises land.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
 - [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in

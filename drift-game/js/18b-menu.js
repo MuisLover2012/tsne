@@ -58,90 +58,7 @@ function hubHtml() {
   );
 }
 
-// ---- skills: three small trees as data. Each skill costs points, may need the one before it, and adds stat modifiers
-// (05b) while you have it. Points are a placeholder (a fixed few) until levelling up decides where they come from.
-const SKILL_PTS = 4;
-const SKILLS = [
-  {
-    tree: "Body",
-    k: [
-      { id: "spring", n: "Spring legs", d: "You jump 10% higher.", c: 1, mods: { jumpV: { mul: 1.1 } } },
-      { id: "lungs", n: "Deep lungs", d: "You sprint 8% faster.", c: 1, prev: "spring", mods: { run: { mul: 1.08 } } },
-      {
-        id: "reflex",
-        n: "Wired reflexes",
-        d: "You can dodge again 20% sooner.",
-        c: 2,
-        prev: "lungs",
-        mods: { dodgeCd: { mul: 0.8 } },
-      },
-    ],
-  },
-  {
-    tree: "Gun",
-    k: [
-      { id: "steady", n: "Steady hands", d: "Your rounds spread 20% less.", c: 1, mods: { spread: { mul: 0.8 } } },
-      { id: "loader", n: "Quick loader", d: "You reload 15% faster.", c: 1, prev: "steady", mods: { reload: { mul: 0.85 } } },
-      {
-        id: "drum",
-        n: "Long magazines",
-        d: "Four more rounds in every magazine.",
-        c: 2,
-        prev: "loader",
-        mods: { mag: { add: 4 } },
-      },
-    ],
-  },
-  {
-    tree: "Shadow",
-    k: [
-      {
-        id: "soft",
-        n: "Soft steps",
-        d: "One more point of stealth: guards take longer to see you.",
-        c: 1,
-        mods: { stealth: { add: 1 } },
-      },
-      { id: "hush", n: "Hushed fire", d: "Your gun is 20% quieter.", c: 1, prev: "soft", mods: { gunNoise: { mul: 0.8 } } },
-      {
-        id: "still",
-        n: "Still hands",
-        d: "Takedowns are 30% quicker.",
-        c: 2,
-        prev: "hush",
-        mods: { takedownHold: { mul: 0.7 } },
-      },
-    ],
-  },
-];
-const SKILL_BY = {};
-for (const T of SKILLS) for (const k of T.k) SKILL_BY[k.id] = { ...k, tree: T.tree };
-let SKILLS_HAD = []; // the ids of the skills you have
-const skillPtsFree = () => SKILL_PTS - SKILLS_HAD.reduce((n, id) => n + SKILL_BY[id].c, 0);
-// what stops you taking a skill now ("" when nothing does)
-function skillBlock(k) {
-  if (SKILLS_HAD.includes(k.id)) return "You have it.";
-  if (k.prev && !SKILLS_HAD.includes(k.prev)) return "Needs " + SKILL_BY[k.prev].n + " first.";
-  if (skillPtsFree() < k.c) return "Not enough points.";
-  return "";
-}
-// put every skill you have in place as stat modifiers
-function applySkills() {
-  for (const id in SKILL_BY) dropMods("skill:" + id);
-  for (const id of SKILLS_HAD) for (const [key, m] of Object.entries(SKILL_BY[id].mods)) addMod("skill:" + id, key, m);
-}
-// take a skill, if nothing stops you
-function learnSkill(id) {
-  if (skillBlock(SKILL_BY[id])) return;
-  SKILLS_HAD.push(id);
-  applySkills();
-  snd("blip");
-}
-// give back every point (while this is a test deck)
-function resetSkills() {
-  SKILLS_HAD = [];
-  applySkills();
-}
+// ---- skills: levels, attributes and perks live in 15b-skills (skillsTab)
 
 // ---- equipment: the items, their models and the Equipment screen live in 18c-items
 
@@ -300,51 +217,7 @@ const SUIT_TABS = [
     group: () => eqGroup().id,
     setGroup: equipGroup,
   },
-  {
-    n: "Skills",
-    // the three trees along the top; a tree opens on its first skill
-    groups: () => SKILLS.map(T => ({ id: T.tree, n: T.tree })),
-    group: () => SKILL_BY[pickedOf(Object.keys(SKILL_BY))].tree,
-    setGroup(id) {
-      SUIT_SEL[SUIT_TAB] = SKILLS.find(T => T.tree === id).k[0].id;
-    },
-    draw() {
-      const id = pickedOf(Object.keys(SKILL_BY)),
-        k = SKILL_BY[id],
-        why = skillBlock(k);
-      return (
-        `<p class="sTop">${skillPtsFree()} of ${SKILL_PTS} points free <span class="sNote">(where points come from is decided later)</span></p>` +
-        twoCols(
-          `<div class="sTrees">` +
-            SKILLS.filter(T => T.tree === k.tree)
-              .map(
-                T =>
-                  `<div class="sTree">` +
-                  T.k
-                    .map(x => {
-                      const own = SKILLS_HAD.includes(x.id);
-                      return sBtn(
-                        "i:" + x.id,
-                        `<span>${x.n}</span><em>${own ? "have" : x.c + " pt"}</em>`,
-                        "sItem" + (x.id === id ? " on" : "") + (own ? " own" : skillBlock(x) ? " empty" : ""),
-                      );
-                    })
-                    .join("") +
-                  `</div>`,
-              )
-              .join("") +
-            `</div>`,
-          `<h3>${k.n}</h3><p><small>${k.tree} · ${k.c} point${k.c > 1 ? "s" : ""}</small></p><p>${k.d}</p>` +
-            (why ? `<p class="sNote">${why}</p>` : sBtn("act", "Learn it", "btn alt")) +
-            (SKILLS_HAD.length ? sBtn("reset", "Give back all points", "btn") : ""),
-        )
-      );
-    },
-    act() {
-      learnSkill(pickedOf(Object.keys(SKILL_BY)));
-    },
-    reset: resetSkills,
-  },
+  skillsTab,
   {
     n: "Map",
     draw() {
@@ -456,7 +329,7 @@ function renderSuit() {
     return el.querySelector(".hArm.mid").classList.add("padfocus"); // from the centre, any direction picks a screen
   }
   el.innerHTML =
-    `<div class="panel suit"><nav class="sTabs">` +
+    `<div class="panel suit"><nav class="sTabs${T.groups && T.groups().length > 6 ? " many" : ""}">` +
     sBtn("hub", "‹ " + T.n, "sTab sBack") +
     (T.groups
       ? T.groups()
@@ -658,11 +531,9 @@ $("bSuit").onclick = () => {
   openSuit();
 };
 saveable(
-  "suit", // skills you have, areas you've seen, what the quests watch for
-  () => ({ skills: SKILLS_HAD, seen: [...SEEN], qf: { ...QF } }),
+  "suit", // areas you've seen, what the quests watch for (skills save their own part, 15b)
+  () => ({ seen: [...SEEN], qf: { ...QF } }),
   d => {
-    SKILLS_HAD = (d.skills || []).filter(id => SKILL_BY[id]);
-    applySkills();
     for (const n of d.seen || []) SEEN.add(n);
     Object.assign(QF, d.qf || {});
   },

@@ -175,6 +175,7 @@ function moveTick(dt) {
     P.vx *= k;
     P.vy *= k;
     sfx("slide");
+    emit("slide", {});
   }
   // sprinting stands you up
   if (run && P.cr > 0.3 && P.slide <= 0) P.crT = false;
@@ -278,9 +279,10 @@ function updWalk(dt) {
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
   updLight();
-  lookTick(dt);
-  moveTick(dt);
-  gunTick(dt);
+  const ydt = dt * youTime(); // your own time: faster than the world's in a Predator-time slow motion (13g)
+  lookTick(ydt);
+  moveTick(ydt);
+  gunTick(ydt);
   doorTick(dt);
   updParts(dt);
   updThrown(dt);

@@ -623,6 +623,8 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTabs { display: flex; gap: 32px; align-items: baseline; border-bottom: 1px solid var(--sLine); margin-bottom: 36px; }
 .suit .sTab { font: 300 24px/1 var(--sHead); letter-spacing: -0.01em; color: var(--sDim); padding: 6px 0 18px; border-bottom: 1px solid transparent; margin-bottom: -1px; }
 .suit .sTab:hover { color: var(--sInk); }
+.sTabs.many { gap: 20px; flex-wrap: wrap; }
+.sTabs.many .sTab:not(.sBack) { font-size: 17px; white-space: nowrap; }
 .suit .sTab.on { color: var(--sInk); border-bottom-color: var(--sInk); }
 .suit .sBack { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; margin-right: 8px; }
 .sCols { display: grid; grid-template-columns: minmax(260px, 1fr) 1.7fr; gap: 64px; }

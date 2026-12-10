@@ -98,8 +98,9 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   You start in deckhand coveralls with a worn Hullrunner suit; every other piece is in your locker too, worn from the
   Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
-  - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
-    fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
+  - **Skills** (`js/15b-skills.js`, data in `content/skills.js`): your level and XP, then along the top (LB / RB)
+    Attributes, eight perk trees and Test. A raises the picked attribute or perk, X gives back all points. See
+    "Skills and levelling" below. Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
     market stall. Story quests come later.
@@ -288,6 +289,30 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
 - **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
 
+- **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): both numbers and skills.
+  - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); levels up to
+    20 (`LEVELUP`). You start with 3 attribute points and 1 perk point; each level adds 2 and 1. At level 20 that is
+    41 of the 70 attribute ranks and 20 perk ranks, so a build has to choose.
+  - **Attributes** (`ATTRS`, ranks 0 to 10, small steady gains): Vitality (health), Speed (walk and sprint), Strength
+    (punches, takedowns, struggle grip), Focus (slow motion lasts longer, tighter aim), Astronautics (dodge distance and
+    cooldown, air control, extra wall jumps and air dodges), Endurance (less damage taken, armour recharge, extra stims)
+    and Speech (prices, how long a disguise holds, lies landing, `speech`).
+  - **Perks** (`PERKS`, 1 to 3 ranks, each needs attribute ranks, 2 more per rank): eight trees, one per way of
+    playing: Reflex (bullet dodge, Predator time, slide focus, deadeye, wall dancer), Momentum (killcam frenzy,
+    adrenaline, hot swap, on the edge), Run and gun (one-handed guns), Heavy (heavy gun and rifle), Marksman, Close
+    quarters (scatter gun), Shadow (stealth, takedowns, punches) and Voice (prices, cover story, silver tongue, menace).
+    A perk with `guns` only works with those gun types in hand; one with `when` only in a moment (still, firing, in slow
+    motion, low on health, mid-dodge or slide). `skillLive` switches those on and off as you play.
+  - **Special perks** (by events): Bullet dodge (`dodged`: slow motion, longer and deeper each rank; a build's
+    `bulletTime` counts as rank 1), Predator time (stat `focusSelf`: in a skill's slow motion you move,
+    aim and reload faster than the world, `youTime` in 13g), Slide focus (`slide` event), Killcam frenzy (`killcam`:
+    +15% damage a stack for 10 s, kills keep it going), Adrenaline (heal on a kill), Hot swap (rounds on a kill).
+  - **For other systems to read**: `stat("price", 1)` (shop prices, `priceOf` in 13k), `stat("disguise", 1)` (how long a
+    disguise holds), `stat("persuade", 0)` (added to the chance a lie lands), `stat("intimidate", 0)`,
+    `stat("speech", 0)`, `stat("dmgTaken", 1)`.
+  - **Test**: the Skills screen's Test group sets level 1, 5, 10, 15 or 20 and spends the points the way your current
+    build would (`PLANS`, `testLevel`), then resets the room. `node tools/rush.js 8 build=runGun level=20 setup=3`
+    charges five guards with that build and level.
 - **Builds** (`js/15-builds.js`, `BUILDS`): until gear and skill trees exist, a build stands in for a character built
   around one way of fighting: one source of stat modifiers plus a starting kit (armour, health, rounds, noise-makers).
   Pick one on the start screen (or cycle with the pause menu's Build button); picking resets the room. Saved. Ten, plus
@@ -577,7 +602,7 @@ you, more so if they were close.
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
-| 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
+| 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
 | 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, charging back up, the stall's armour and patching |
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
@@ -590,9 +615,10 @@ you, more so if they were close.
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), attributes and perks as stat modifiers (`applySkills`, `skillLive`), bullet dodge, slide focus, killcam frenzy, the Skills screen (`skillsTab`), test levels per build (`testLevel`) |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
-| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
+| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
