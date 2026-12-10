@@ -37,6 +37,7 @@ const SHIPS = {
   hauler: {
     name: "Hauler",
     glow: [255, 190, 110],
+    plume: 3, // how big its exhaust is next to a runner's
     eng: [[-18.3, 0, 0]],
     // a long-haul freighter: a spine stacked with containers, a bridge at the bow, one big engine block
     boxes: [
@@ -110,27 +111,43 @@ function drawShip(sc, a, s) {
         shine = Math.max(0, -(n[0] * PLANET[0] + n[1] * PLANET[1] + n[2] * PLANET[2])) * 0.5;
       evaPoly(q, b.c, 2.35 - lit * 2.2 - shine + fc.v);
     }
-  // the exhaust: where each engine was a moment ago, drifting back, fading
-  const halos = [];
+  // the exhaust (17a plumeLook, 05c-fx): a cutscene is drawn from its clock, so the plume is rebuilt each frame from
+  // where the ship was: gas that left each nozzle at an earlier moment, at the ship's speed then plus the exhaust's
+  // own, aged by how long ago it left. Moments sit on a fixed grid of times, each with its own fixed luck, so it stays still
+  const halos = [],
+    K = jetKind(M.glow),
+    o = plumeLook(M, CUT_PLUME.burn, CUT_PLUME.share),
+    step = 1 / o.rate,
+    t0 = Math.floor(CUT.t / step);
   for (const e of M.eng) {
     const now = evaProj(...shipPoint(s, e));
     if (now) halos.push({ x: now[0], y: now[1], z: 0, r: Math.min(40, (2.2 * RS * EC.fv) / H / now[2]) * 6, i: 1.2, c: M.glow });
-    for (let k = 1; k < 30; k++) {
-      const tk = CUT.t - k * 0.035;
-      if (tk < 0) break;
-      const st = actorAt(sc, a.id, tk),
-        back = shipPoint(st, [-1, 0, 0], false),
-        p = shipPoint(st, e),
-        q = evaProj(p[0] + back[0] * k * 0.06, p[1] + back[1] * k * 0.06, p[2] + back[2] * k * 0.06);
-      if (!q || q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= H || 1 / q[2] < ZBUF[(q[1] | 0) * W + (q[0] | 0)]) continue;
-      const r = Math.max(0, Math.round((0.5 * RS * (1 - k / 30) * EC.fv) / H / q[2]));
-      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) px(q[0] + x, q[1] + y, shade(b2c(M.glow), 0.3 + k / 12, x, y));
-    }
+  }
+  for (let k = 0; k * step < o.life * 1.25; k++) {
+    const tk = (t0 - k) * step,
+      age = CUT.t - tk;
+    if (tk < 0) break;
+    const st = actorAt(sc, a.id, tk),
+      pr = actorAt(sc, a.id, Math.max(0, tk - 0.02)),
+      v = [(st.x - pr.x) / 0.02, (st.y - pr.y) / 0.02, ((st.z || 0) - (pr.z || 0)) / 0.02],
+      back = shipPoint(st, [-1, 0, 0], false);
+    M.eng.forEach((e, j) => {
+      const luck = i => {
+          const x = Math.sin((t0 - k) * 12.9898 + j * 78.233 + i * 37.719) * 43758.5453;
+          return x - Math.floor(x);
+        },
+        life = o.life * (0.75 + luck(0) * 0.5);
+      if (age >= life) return;
+      const sp = o.speed * (0.85 + luck(1) * 0.3),
+        d = [0, 1, 2].map(i => (back[i] + (luck(i + 2) * 2 - 1) * o.spread) * sp + v[i]),
+        p = shipPoint(st, e);
+      fxAt(K, p[0] + d[0] * age, p[1] + d[1] * age, p[2] + d[2] * age, age, life, o.size, o.bright);
+    });
   }
   return halos;
 }
-// the palette's glow colour closest to an engine's rgb (cyan, amber or red)
-const b2c = g => (g[0] > 200 && g[1] < 120 ? 18 : g[0] > 200 ? 19 : 27);
+// how hard ships burn in cutscenes (0..1, as 17a PLUME), and the share of a live plume's particles they're built from
+const CUT_PLUME = { burn: 0.75, share: 0.35 };
 // the frame of a scene in space: the camera from the script, the sky, the station, the ships, the bloom
 function cutRenderSpace() {
   const sc = CUT.sc,
@@ -153,11 +170,13 @@ function cutRenderSpace() {
   const sun = drawSky();
   if (!sc.hide.station) drawHull();
   const halos = [];
+  fxClear(); // the ships' plumes are built fresh for this moment
   for (const id of sc.order) {
     const a = sc.actors[id],
       s = actorAt(sc, id, CUT.t);
     if (a.ship && s.vis) halos.push(...drawShip(sc, a, s));
   }
+  fxDraw(evaProj, EC.fv);
   POST.fog = 0;
   POST.refl = false;
   POST.bloom = 1.3;

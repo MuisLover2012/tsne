@@ -18,7 +18,7 @@ function los(ax, ay, bx, by) {
 // stand at a spot, facing angle a, at rest
 function goWalk(x, y, a) {
   MODE = "walk";
-  WPARTS = [];
+  fxClear();
   P = {
     x,
     y,
@@ -121,7 +121,12 @@ function enemyBody(e) {
       dl = Math.hypot(dx, dy) || 1;
     const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
     const lean = [(dx / dl) * th + (e.fdx || 0) * fl, (dy / dl) * th + (e.fdy || 0) * fl];
-    return { m: (e.vox || EV).idle, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * 0.09 + (e.lift || 0), lean };
+    const m = (e.vox || EV).idle;
+    if (e.restM !== m) {
+      e.restM = m; // how far to lift the body once it lies flat, so its lowest point rests on the deck (once per model)
+      e.restZ = -voxLowest(m, fa, [(dx / dl) * (PI / 2), (dy / dl) * (PI / 2)]);
+    }
+    return { m, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * e.restZ + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
     aim = aimsGun(e), // gun up whenever it may shoot (13c)
@@ -291,52 +296,27 @@ function drawPunch(t) {
     0.75,
   );
 }
+// a spray of n bits round (x, y, z) in the palette colours cols: blood, chips, sparks (05c-fx chipKind)
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283,
       v = 0.5 + Math.random() * 1.6;
-    WPARTS.push({
+    fxEmit(
+      chipKind(cols[i % cols.length]),
       x,
       y,
       z,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 1.8,
-      g: 5,
-      life: 0.18 + Math.random() * 0.3,
-      c: cols[i % cols.length],
-    });
+      Math.cos(a) * v,
+      Math.sin(a) * v,
+      Math.random() * 1.8,
+      0.18 + Math.random() * 0.3,
+    );
   }
-  if (WPARTS.length > 220) WPARTS.splice(0, WPARTS.length - 220);
 }
-function updParts(dt) {
-  for (let i = WPARTS.length - 1; i >= 0; i--) {
-    const p = WPARTS[i];
-    p.vz -= p.g * dt;
-    const ox = p.x,
-      oy = p.y;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    if (solid(p.x, p.y)) {
-      p.x = ox;
-      p.y = oy;
-      p.vx *= -0.3;
-      p.vy *= -0.3;
-    }
-    if (p.z < 0) {
-      p.z = 0;
-      if (p.cas && !p.b) {
-        p.b = 1;
-        sfx("tink", 0.5);
-      }
-      p.vz = -p.vz * 0.35;
-      p.vx *= 0.5;
-      p.vy *= 0.5;
-    }
-    p.life -= dt;
-    if (p.life <= 0) WPARTS.splice(i, 1);
-  }
+// a gunshot at the muzzle (x, y, z) pointing (c, s): a blink of light and a wisp of smoke drifting off it (05c-fx)
+function muzzleFx(x, y, z, c, s) {
+  fxEmit("flash", x + c * 0.04, y + s * 0.04, z, 0, 0, 0, 0.05, 1);
+  fxBurst("gunsmoke", x + c * 0.05, y + s * 0.05, z, 3, 0.9, 0.9, { dir: [c, s, 0.2], spread: 0.5 });
 }
 function rayWall(x, y, dx, dy) {
   for (let t = 0.05; t < 14; t += 0.02) if (solid(x + dx * t, y + dy * t)) return t;
@@ -494,6 +474,8 @@ function shootWalk() {
   const n = Math.round(stat("pellets", 1));
   for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0, n);
   ejectCasing();
+  if (GW)
+    fxBurst("gunsmoke", GW[0] + DX * 0.12, GW[1] + DY * 0.12, GW[2] + 0.05, 2, 0.6, 0.8, { dir: [DX, DY, 0.3], spread: 0.6 }); // smoke off your barrel
 }
 // one round (or pellet) from the crosshair, spread by your aim plus any extra cone
 function shootRound(cone, n = 1) {
@@ -508,6 +490,7 @@ function shootRound(cone, n = 1) {
     iy = CY + dy * h.t,
     iz = h.zAt(h.t);
   P.tr = { x: ix, y: iy, z: iz };
+  hazeLine(CX, CY, ix, iy, HAZE.trail); // a faint trail of the round's smoke hangs in the air (05d-haze)
   if (stat("beam", 0) > 0)
     addTrail(
       [
@@ -662,27 +645,27 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
 // a round into a wall, the floor, the ceiling or a prop: sparks, a hole, maybe a ricochet
 function shotHitSurface(ix, iy, iz, dx, dy, broke, kind) {
   burst(ix - dx * 0.02, iy - dy * 0.02, iz, 6, [12, 4, 13]);
+  fxBurst("spark", ix - dx * 0.03, iy - dy * 0.03, iz, 4, 3, 0.35, { dir: [-dx, -dy, 0.4], spread: 0.9 }); // glowing streaks (05c-fx)
+  fxEmit("gunsmoke", ix - dx * 0.05, iy - dy * 0.05, iz, -dx * 0.4, -dy * 0.4, 0.1, 0.8, 1.4); // and a puff of dust
   if (!broke) DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
   if (DECALS.length > 60) DECALS.shift();
   // the strike as what it hit sounds, where it hit, ringing in the room (02b-acoustics). A prop makes its own (13p)
   if (kind && kind !== "prop") impactAt(surfaceMat(kind, ix, iy, dx, dy), ix, iy, 0.9);
   if (S.supp) heardThing(ix, iy, 2.2); // a silenced round still clinks where it lands
 }
-// the spent casing flips out of the ejection port to the right
+// the spent casing flips out of the ejection port to the right (05c-fx: drawn over your gun, rings when it lands)
 function ejectCasing() {
   if (!GW) return;
-  WPARTS.push({
-    x: GW[0],
-    y: GW[1],
-    z: GW[2] + 0.1,
-    vx: -DY * 1.3 - DX * 0.2 + (Math.random() - 0.5) * 0.3,
-    vy: DX * 1.3 - DY * 0.2 + (Math.random() - 0.5) * 0.3,
-    vz: 1.6 + Math.random() * 0.5,
-    g: 6,
-    life: 1.4,
-    c: 4,
-    cas: 1,
-  });
+  fxEmit(
+    "casing",
+    GW[0],
+    GW[1],
+    GW[2] + 0.1,
+    -DY * 1.3 - DX * 0.2 + (Math.random() - 0.5) * 0.3,
+    DX * 1.3 - DY * 0.2 + (Math.random() - 0.5) * 0.3,
+    1.6 + Math.random() * 0.5,
+    1.4,
+  );
 }
 // ----- a sheen on the deck: each floor pixel mirrors the wall or ceiling a reflected ray would meet (worked out per
 // column from the first wall's distance), so lamps, lit panels and screens shine back softly from the floor.
@@ -742,10 +725,11 @@ function renderWalk() {
   drawDust();
   outlineBodies();
   drawDecals();
-  for (const pt of WPARTS) if (!pt.cas) drawPart(pt);
   drawTrails();
   drawWorldSprites();
+  fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
+  hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
   if (KC.on) killPost(cam.tk);
   if (CUT.on) cutOverlay();
   else talkBars(cam.tk);
@@ -1173,6 +1157,8 @@ function drawWalls(CE, FK, TALL, HG) {
             : t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : WTEX[t] || WTEX["#"];
+          const wr = WEAR[my * MW + mx];
+          if (wr) tex = wornTex(tex, wr, mx, my);
         }
         const tc = hi ? tex.c : tex.c2;
         let ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,
@@ -1364,6 +1350,7 @@ function drawViewmodel(ca) {
     GW = [gx, gy, oz];
     ZBUF.fill(0);
     drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
+    fxUnder(); // smoke and sparks out in the room stay behind your gun
     if (GLOSS > 0) for (let i = 0; i < W * H; i++) if (ZBUF[i] > 0) REFA[i] = 0;
     const mc = Math.cos(th),
       ms = Math.sin(th),
@@ -1416,7 +1403,7 @@ function drawViewmodel(ca) {
       }
     }
   }
-  for (const pt of WPARTS) if (pt.cas) drawPart(pt, true);
+  fxDraw(proj3, FV, true); // your casings, over the gun
 }
 // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
 function drawCrosshair(ca, zm) {
@@ -1551,23 +1538,6 @@ function proj3(x, y, z) {
     tY = INV * (-PY * rx + PX * ry);
   if (tY < 0.04) return null;
   return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z) * FV) / tY, tY];
-}
-function drawPart(pt, front) {
-  const q = proj3(pt.x, pt.y, pt.z);
-  if (!q || q[2] > 8) return;
-  const sx = q[0] | 0,
-    sy = q[1] | 0,
-    n = Math.max(1, Math.round(RS * (pt.sz ? (pt.sz * 1.6) / q[2] : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1))),
-    iz = 1 / q[2];
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const X = sx + x,
-        Y = sy + y;
-      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-      const i = Y * W + X;
-      if (!front && iz <= ZBUF[i]) continue;
-      FB[i] = pt.c;
-    }
 }
 function drawSprite(it) {
   const { spr, tY, tX } = it;

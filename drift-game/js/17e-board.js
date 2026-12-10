@@ -30,7 +30,7 @@ function hulkTick(e, dt) {
   e.B.f = rot3(e.B.f, e.B.u, e.spin[0] * dt);
   e.B.u = rot3(e.B.u, e.B.f, e.spin[1] * dt);
   squareUp(e.B);
-  if (Math.random() < dt * 8) SPARKS.push({ x: e.x, y: e.y, z: e.z, vx: 0, vy: 0, vz: 0.5, l: 1.5, c: 15 });
+  if (Math.random() < dt * 8) fxEmit("vent", e.x, e.y, e.z, e.vx * 0.9, e.vy * 0.9, e.vz * 0.9 + 0.5, 1.5); // smoke trailing off it
 }
 // in flight: a hulk close by, slow, and nothing else fighting you: the prompt to board. Returns true if it took the prompt
 function boardPrompt(sp, key) {

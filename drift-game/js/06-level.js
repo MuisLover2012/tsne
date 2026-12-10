@@ -27,6 +27,7 @@ let SETUP = 0,
   MW = 0, // the level's size in cells
   MH = 0,
   MAP = [],
+  WEAR = new Uint8Array(0), // how worn each wall cell looks, 0 (whole) to 4 (about to go): the renderer swaps in wornTex
   CFL = [],
   CCL = [],
   DOORS = {},
@@ -115,6 +116,7 @@ function buildRoom() {
   DLIGHTS = (L.lights || []).map(l => ({ lv: 0, ...l }));
   for (const l of DLIGHTS) if (l.k !== "sweep") cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP;
   MAP = map;
+  WEAR = new Uint8Array(W * H);
   CFL = fl;
   CCL = cl;
   PROPS = props.filter(fitProp);
@@ -171,7 +173,8 @@ function resetRoom(k = SETUP) {
   BOLTS = [];
   LOOT = [];
   DECALS = [];
-  WPARTS = [];
+  fxClear();
+  hazeClear();
   S = newState();
   goWalk(...CUR.spawn);
   navReset();

@@ -192,17 +192,7 @@ function carve(p, x, y, z, dx, dy, r) {
     const [wx, wy, wz] = gridToWorld(A, i + 0.5, j + 0.5, k + 0.5),
       a = Math.atan2(-dy, -dx) + (Math.random() - 0.5) * 2.2,
       v = 0.6 + Math.random() * 1.8;
-    WPARTS.push({
-      x: wx,
-      y: wy,
-      z: wz,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 2.2,
-      g: 7,
-      life: 0.5 + Math.random() * 0.6,
-      c,
-    });
+    fxEmit(chipKind(c), wx, wy, wz, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 2.2, 0.5 + Math.random() * 0.6);
   }
   p.stale = true; // its model is rebuilt from the carved grid on the next tick
 }
@@ -341,6 +331,7 @@ function armPillar(q, by, fuse) {
 function breakTick(dt) {
   for (const p of PROPS) if (!p.gone && p.stale && TIME >= (p.remT || 0)) remodel(p); // at most ten rebuilds a second
   for (const q of PILLARS) {
+    WEAR[q.y * MW + q.x] = pillarWear(q);
     if (q.armed > 0) {
       for (let i = 0; i < 3; i++) if (Math.random() < dt * 30) ventSpark(q, 1.6);
       if ((q.armed -= dt) <= 0) pillarBlast(q);
@@ -348,7 +339,7 @@ function breakTick(dt) {
       q.burn -= dt;
       if (Math.random() < dt * 14) wreckSmoke(q);
       if (q.fire) q.fire.lv = q.burn > 0 ? (q.burn / PILLAR.burn) * (0.75 + Math.random() * 0.25) : 0; // flickering firelight
-    } else if (q.hp > 0 && q.hp < PILLAR.hp * 0.5 && Math.random() < dt * 4) ventSpark(q, 0.6); // a hurt pillar leaks
+    } else if (q.hp > 0) pillarLeak(q, WEAR[q.y * MW + q.x], dt); // a hurt pillar leaks steam, more the worse it is
   }
   if (RELIGHT.t > 0 && (RELIGHT.t -= dt) <= 0) {
     bakeLight();
@@ -356,43 +347,62 @@ function breakTick(dt) {
   }
   debrisTick(dt);
 }
+// how worn a pillar looks (04-surfaces wornTex): whole, then cracked, scorched, torn open, and glowing hot while it vents
+function pillarWear(q) {
+  if (q.hp <= -1e9) return 0;
+  if (q.armed > 0) return 4;
+  const f = q.hp / PILLAR.hp;
+  return f > 0.85 ? 0 : f > 0.6 ? 1 : f > 0.35 ? 2 : 3;
+}
+// steam (and, once it's badly hurt, sparks) out of a hurt pillar's cracks: a hissing jet (05c-fx) from each of a few
+// fixed leaks on its open faces. Per stage of wear (pillarWear): how many leaks, how hard each blows (puffs a second),
+// sparks a second from each
+const LEAK = { n: [0, 1, 2, 4], rate: [0, 14, 26, 45], spark: [0, 0, 0.6, 2.5] };
+// one frame of a hurt pillar's leaks at its stage of wear
+function pillarLeak(q, stage, dt) {
+  q.leaks = q.leaks || [];
+  for (let j = 0; j < LEAK.n[stage]; j++) {
+    const side = (hsh(q.x, q.y, j * 3 + 1) * 4) | 0,
+      [nx, ny] = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ][side];
+    if (solid(q.x + 0.5 + nx, q.y + 0.5 + ny)) continue; // a face against another wall doesn't leak
+    const u = hsh(q.x, q.y, j * 3 + 2) - 0.5,
+      x = q.x + 0.5 + nx * 0.52 + ny * u * 0.8,
+      y = q.y + 0.5 + ny * 0.52 + nx * u * 0.8,
+      z = 0.3 + hsh(q.x, q.y, j * 3 + 3) * 1.3,
+      k = 0.6 + stage * 0.45, // the worse it is, the harder it blows
+      pulse = 0.75 + 0.25 * Math.sin(TIME * 7 + j * 2.1); // a leak sputters
+    fxJet((q.leaks[j] = q.leaks[j] || {}), "steam", [x, y, z], norm3([nx, ny, 0.12]), [0, 0, 0], dt, {
+      rate: LEAK.rate[stage] * pulse,
+      speed: k,
+      spread: 0.25,
+      life: 0.7 + stage * 0.25,
+      size: 0.6 + stage * 0.2,
+    });
+    if (Math.random() < dt * LEAK.spark[stage])
+      fxBurst("spark", x, y, z, 2 + ((Math.random() * 3) | 0), 2.5, 0.5, { dir: [nx, ny, 0.6], spread: 0.6 });
+  }
+}
 // a spark off a pillar's face (and now and then a puff of gas), k: how hard
 function ventSpark(q, k) {
   const a = Math.random() * 6.283,
     z = 0.2 + Math.random() * 1.1,
     x = q.x + 0.5 + Math.cos(a) * 0.55,
     y = q.y + 0.5 + Math.sin(a) * 0.55;
-  WPARTS.push({
-    x,
-    y,
-    z,
-    vx: Math.cos(a) * 2 * k,
-    vy: Math.sin(a) * 2 * k,
-    vz: 1 + Math.random() * 2,
-    g: 6,
-    life: 0.3 + Math.random() * 0.4,
-    c: Math.random() < 0.5 ? 4 : 12,
-  });
-  if (Math.random() < 0.35)
-    WPARTS.push({ x, y, z, vx: Math.cos(a) * 0.7, vy: Math.sin(a) * 0.7, vz: 0.5, g: -0.6, life: 0.8, c: 13, sz: 3 });
+  fxEmit("spark", x, y, z, Math.cos(a) * 2 * k, Math.sin(a) * 2 * k, 1 + Math.random() * 2, 0.4 + Math.random() * 0.5);
+  if (Math.random() < 0.35) fxEmit("steam", x, y, z, Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0.3, 1, 1.3);
 }
 // smoke rising off a burned-out pillar, and embers
 function wreckSmoke(q) {
   const x = q.x + 0.2 + Math.random() * 0.6,
     y = q.y + 0.2 + Math.random() * 0.6;
-  WPARTS.push({
-    x,
-    y,
-    z: 0.05,
-    vx: (Math.random() - 0.5) * 0.3,
-    vy: (Math.random() - 0.5) * 0.3,
-    vz: 0.4 + Math.random() * 0.3,
-    g: -0.15,
-    life: 1.6,
-    c: Math.random() < 0.5 ? 14 : 15,
-    sz: 5,
-  });
-  if (Math.random() < 0.4) WPARTS.push({ x, y, z: 0.05, vx: 0, vy: 0, vz: 1 + Math.random(), g: 1.5, life: 0.5, c: 3 });
+  fxEmit("smoke", x, y, 0.05, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 0.3 + Math.random() * 0.3, 2.4);
+  if (Math.random() < 0.4)
+    fxEmit("ember", x, y, 0.05, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, 0.6 + Math.random(), 1.2);
 }
 // the pillar as voxels, for blowing apart: plating coloured from its own wall textures (the same panels you saw on it,
 // darker on the seams), a dark core inside. Grid x runs along world y and grid y along world x (drawVox at facing 0)
@@ -443,37 +453,9 @@ function pillarBlast(q) {
   MAP[q.y][q.x] = ".";
   CUR.dress = null; // the walls round it lose their pipes on that side: dress the room again
   DECALS = DECALS.filter(c => (c.x | 0) !== q.x || (c.y | 0) !== q.y);
-  for (let i = 0; i < 60; i++) {
-    const a = Math.random() * 6.283,
-      v = 1 + Math.random() * 4;
-    WPARTS.push({
-      x,
-      y,
-      z: Math.random() * 1.2,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 3,
-      g: 5,
-      life: 0.3 + Math.random() * 0.6,
-      c: [12, 4, 3, 2][i & 3],
-    });
-  }
-  for (let i = 0; i < 26; i++) {
-    const a = Math.random() * 6.283,
-      v = 0.4 + Math.random() * 1.4;
-    WPARTS.push({
-      x,
-      y,
-      z: Math.random() * 1.2,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 0.6,
-      g: -0.2,
-      life: 1.2 + Math.random(),
-      c: [13, 14, 15][i % 3],
-      sz: 6,
-    });
-  }
+  for (let i = 0; i < 60; i++) fxBurst("spark", x, y, Math.random() * 1.2, 1, 6, 0.8, { dir: [0, 0, 0.4], spread: 1.4 });
+  for (let i = 0; i < 26; i++) fxBurst("smoke", x, y, Math.random() * 1.2, 1, 1.6, 2.2, { size: 1.4 });
+  fxEmit("flash", x, y, 0.7, 0, 0, 0, 0.12, 6);
   DLIGHTS.push({ k: "flash", x, y, r: 7, i: 3.5, lv: 1.3, c: [255, 170, 90] });
   q.fire = { k: "fire", x, y, r: 3.6, i: 1.8, lv: 1, c: [255, 130, 50] };
   DLIGHTS.push(q.fire);

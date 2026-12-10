@@ -69,7 +69,7 @@ function evaFightStart() {
   EF.loot = [];
   EF.breachT = EF.sealT = EF.dead = 0;
   SLUGS = [];
-  SPARKS = [];
+  fxClear();
   const id = (LEVEL.airlock && LEVEL.airlock.fight) || null;
   EF.on = id && !EF.done[id] && EVA_FIGHTS[id] ? EVA_FIGHTS[id] : null;
   EF.startT = TIME + (EF.on ? EF.on.delay || 0 : 0);
@@ -333,16 +333,7 @@ function foePuff(e, a, al, dt) {
   e.puffT -= dt;
   if (e.puffT > 0) return;
   e.puffT = 0.08;
-  SPARKS.push({
-    x: e.x,
-    y: e.y,
-    z: e.z,
-    vx: e.vx - (a[0] / al) * 2,
-    vy: e.vy - (a[1] / al) * 2,
-    vz: e.vz - (a[2] / al) * 2,
-    l: 0.4,
-    c: 29,
-  });
+  fxEmit("coldgas", e.x, e.y, e.z, e.vx - (a[0] / al) * 2, e.vy - (a[1] / al) * 2, e.vz - (a[2] / al) * 2, 0.4, 0.5);
 }
 // bursts: the visor flares and a tone sounds, then a few bolts, aimed where you'll be (its aim settles as it watches)
 function foeShoot(e, see, d, dt) {

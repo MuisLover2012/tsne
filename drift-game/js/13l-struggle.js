@@ -163,7 +163,7 @@ function struggleTick(dt) {
   g.t += dt;
   g.pt += dt;
   updLight();
-  updParts(dt);
+  fxTick(dt, true); // particles (05c-fx)
   doorTick(dt);
   if (updEnemies(dt)) return struggleEnd();
   if (e.dead && g.ph === "hold") return struggleEnd();

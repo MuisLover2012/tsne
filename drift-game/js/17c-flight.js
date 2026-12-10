@@ -151,7 +151,7 @@ function startFlight() {
   SF.dead = 0;
   SF.cam = null;
   SLUGS = [];
-  SPARKS = [];
+  fxClear();
   if (!EVA_BOXES.length) buildStation();
   undockRunner(); // it's out here now, not in the dock (17d)
   const id = (LEVEL.helm && LEVEL.helm.fight) || null;
@@ -329,7 +329,7 @@ function updFlight(dt) {
   SH.z += SH.vz * dt;
   SH.evCd = Math.max(0, (SH.evCd || 0) - dt);
   SH.evT = Math.max(0, (SH.evT || 0) - dt);
-  if (thr > 0 || boost) engineTrail();
+  engineTrail(dt);
   shipBumpStation();
   if (boost && Math.random() < dt * 10) sfx("thrust", 0.25);
   // fights, guns, lock
@@ -338,7 +338,11 @@ function updFlight(dt) {
   lockTick(dt);
   for (const e of SF.foes)
     if (e.hulk) hulkTick(e, dt);
-    else if (!e.dead && (e.wait -= dt) <= 0) cutterTick(e, dt);
+    else if (!e.dead && (e.wait -= dt) <= 0) {
+      cutterTick(e, dt);
+      const fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2];
+      shipPlume(e, e.M, [e.x, e.y, e.z], e.B, [e.vx, e.vy, e.vz], clamp(fwd / HUNT.run, 0.2, 0.9), dt); // its exhaust (17a)
+    }
   seekerTick(dt);
   for (const c of SF.chaff) {
     c.x += c.vx * dt;
@@ -370,17 +374,10 @@ function updFlight(dt) {
   else setPrompt(null);
   flightHud(sp, dd);
 }
-// a puff from the runner's engines while you thrust
-function engineTrail() {
-  if (Math.random() > (SH.boost ? 0.9 : 0.5)) return;
-  for (const e of SHIPS.runner.eng) {
-    const p = toWorld([SH.x, SH.y, SH.z], SH.B, [e[0] - 0.3, e[1], e[2]]);
-    sparkAt(p[0], p[1], p[2], 1, SH.boost ? 29 : 27, 3, 0.35, [
-      SH.vx - SH.B.f[0] * 14,
-      SH.vy - SH.B.f[1] * 14,
-      SH.vz - SH.B.f[2] * 14,
-    ]);
-  }
+// the runner's exhaust (17a shipPlume): full burn on boost, by the throttle while you thrust, a low idle while you coast
+function engineTrail(dt) {
+  const pow = SH.boost ? 1 : SH.thr > 0 ? 0.25 + SH.thr * 0.45 : 0.04;
+  shipPlume(SH, SHIPS.runner, [SH.x, SH.y, SH.z], bankedBasis(), [SH.vx, SH.vy, SH.vz], pow, dt);
 }
 // a station plate in the way: pushed back out, and it scrapes the hull
 function shipBumpStation() {
@@ -586,6 +583,8 @@ function fireSeeker() {
   SF.seekers.push(newSeeker(m, SH, SH.tgt, true));
   sfx("dash", 0.7);
 }
+// a seeker's motor, for its exhaust (17a shipPlume): yours burn amber, theirs red
+const SEEKER_M = [true, false].map(mine => ({ glow: mine ? [255, 200, 120] : [255, 90, 70], eng: [[-0.4, 0, 0]], plume: 0.4 }));
 // a seeker leaving a ship (from, with its velocity and basis) after a target
 function newSeeker(m, from, tgt, mine) {
   return {
@@ -618,8 +617,7 @@ function seekerTick(dt) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.z += s.vz * dt;
-    if (Math.random() < dt * 40)
-      SPARKS.push({ x: s.x, y: s.y, z: s.z, vx: -s.vx * 0.1, vy: -s.vy * 0.1, vz: -s.vz * 0.1, l: 0.5, c: 29 });
+    shipPlume(s, SEEKER_M[s.mine ? 0 : 1], [s.x, s.y, s.z], s.B, [s.vx, s.vy, s.vz], 0.5, dt); // its motor (17a)
     if (!t) continue;
     if (Math.hypot(t.x - s.x, t.y - s.y, t.z - s.z) < 2.5) {
       s.l = 0;
@@ -757,16 +755,8 @@ function cutterTick(e, dt) {
   e.smokeT -= dt;
   if (e.hull < e.max * 0.5 && e.smokeT <= 0) {
     e.smokeT = e.hull < e.max * 0.25 ? 0.03 : 0.08;
-    SPARKS.push({
-      x: e.x - e.B.f[0] * 2,
-      y: e.y - e.B.f[1] * 2,
-      z: e.z - e.B.f[2] * 2,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      l: 1.2,
-      c: e.hull < e.max * 0.25 ? 19 : 15,
-    });
+    const k = e.hull < e.max * 0.25 ? sparkKind(19) : "vent"; // fire once it's dying, smoke before
+    fxEmit(k, e.x - e.B.f[0] * 2, e.y - e.B.f[1] * 2, e.z - e.B.f[2] * 2, e.vx * 0.6, e.vy * 0.6, e.vz * 0.6, 1.2);
   }
 }
 // a hard kick sideways across a line (d), with a puff from its thrusters
@@ -774,7 +764,7 @@ function jink(e, d, k) {
   const side = norm3(cross3(d, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
   e.jx = side.map(v => v * k);
   e.jinkCd = 1.3 - e.skill * 0.5;
-  sparkAt(e.x, e.y, e.z, 4, 29, 4, 0.4, [e.vx, e.vy, e.vz]);
+  fxBurst("coldgas", e.x, e.y, e.z, 5, 4, 0.4, { base: [e.vx, e.vy, e.vz], dir: side.map(v => -v), spread: 0.5 });
 }
 // a cutter's bolt: slow and bright, from its nose at where you'll be; tight with a lock on you, wide without
 function cutterShot(e, d) {
@@ -856,16 +846,7 @@ function breachSmoke(dt) {
   for (const s of SHIP_ST.spots)
     if (Math.random() < dt * Math.min(8, s.dmg / 6)) {
       const p = toWorld([SH.x, SH.y, SH.z], SH.B, s.v);
-      SPARKS.push({
-        x: p[0],
-        y: p[1],
-        z: p[2],
-        vx: SH.vx * 0.9,
-        vy: SH.vy * 0.9,
-        vz: SH.vz * 0.9,
-        l: 0.5,
-        c: s.dmg > 20 ? 19 : 15,
-      });
+      fxEmit(s.dmg > 20 ? sparkKind(19) : "vent", p[0], p[1], p[2], SH.vx * 0.9, SH.vy * 0.9, SH.vz * 0.9, 0.5, 0.6);
     }
 }
 

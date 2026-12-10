@@ -287,7 +287,7 @@ function updWalk(dt) {
   moveTick(ydt);
   gunTick(ydt);
   doorTick(dt);
-  updParts(dt);
+  fxTick(dt, true); // particles (05c-fx)
   updThrown(dt);
   dragTick(dt);
   healTick(dt);
@@ -405,7 +405,7 @@ function vaultTick(dt) {
 function downTick(dt) {
   P.down -= dt;
   P.vx = P.vy = 0;
-  updParts(dt);
+  fxTick(dt, true); // particles (05c-fx)
   if (P.down <= 0) resetRoom();
 }
 // Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of

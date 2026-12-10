@@ -48,12 +48,11 @@ function newState() {
     ap: ARMORS[START_ARMOR].ap,
   };
 }
-// the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, sparks, the gun's world position
+// the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, the gun's world position
 let ENEMIES = [],
   BOLTS = [],
   LOOT = [],
   DECALS = [],
-  WPARTS = [],
   GW = null,
   MUZ = 0,
   HOSTILE = false;

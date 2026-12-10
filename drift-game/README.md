@@ -48,7 +48,10 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   about two whole rifle magazines (45 rounds) to break, chipping slowly, so you can lean on them for a while. Your cover wears away, and so does theirs. Guard bolts and pulse charges
   break things too (one charge splinters a crate, two break it). Shooting a lamp puts it out.
 - **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
-  round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines); hurt by half it leaks sparks; at zero it vents for about a second
+  round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines). Its walls show the damage as
+  it goes: hairline cracks and chips, then longer cracks and scorch, then the casing torn open on the pipes and glowing
+  works inside, glowing hot while it vents (`WEAR`, `wornTex` in 04-surfaces). Steam puffs out of the cracks as well, a
+  wisp at first, then more and harder, with sparks once it's torn open (`LEAK`, `pillarLeak`). Hurt by half it leaks sparks; at zero it vents for about a second
   (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
   its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
   the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
@@ -667,12 +670,14 @@ you, more so if they were close.
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
-| 04-surfaces | textures, props (`PROP_M`), lamps and light maps |
+| 04-surfaces | textures, worn copies of wall textures for damaged walls (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
+| 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
+| 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching each 4×4 block's ray (`hazeDraw`), and guards see through it worse (`hazeSight`) |
 | 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
@@ -717,6 +722,27 @@ you, more so if they were close.
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |
 
+## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
+- One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
+  (drag, gravity, bouncing off the deck) and how it looks over its life (a colour and opacity ramp, a size that grows).
+  "glow" kinds add light (exhaust, sparks, flashes, embers); "smoke" kinds cover what's behind them (steam, smoke, gun
+  smoke). They're drawn as soft blobs (sparks as short streaks) into two layers laid over the frame, fading out where they
+  meet a wall rather than cutting off.
+- Ship exhaust (`shipPlume`, numbers in `PLUME`): each engine streams gas backwards at exhaust speed on top of the ship's
+  own velocity, white-hot at the nozzle, then the engine's colour, spreading and fading into a faint haze. Turn and the
+  plume bends behind you; boost and it grows long and bright; coast and it drops to a dim idle. Cutters burn red.
+- On the deck: hurt pillars hiss steady, sputtering jets of steam from their cracks and throw sparks once badly hurt; a
+  blown pillar throws a flash, sparks and smoke, then smoke and embers while it burns; rounds strike sparks and dust off
+  walls; guards' shots flash and leave a wisp of smoke, and so does your barrel.
+- Everything is on it now: blood and chips (`burst`, `chipKind`: hot colours fall as sparks, the rest as solid bits),
+  your casings (drawn over your gun, ringing when they land), suit and raider jets in space (cold gas puffs), smoke and
+  fire off hurt ships, seekers' motors, and cutscene ship plumes (rebuilt each frame from the scene clock, `CUT_PLUME`).
+  Smoke and sparks out in the room stay behind your gun (`fxUnder`).
+- Haze (`js/05d-haze.js`): smoke and steam leave some of themselves in the air along their way, and so do your rounds
+  and guards' bolts. It hangs as a fog that spreads through open cells (never through walls) and thins out over about
+  half a minute; a leaking pillar slowly fills the air round it, a burning wreck makes it dark. Guards see you through
+  it worse (`hazeSight` in the sight check), so a smoky room is a place to hide.
+
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
@@ -731,4 +757,7 @@ you, more so if they were close.
   contact sheet, a log of state changes and shouts, and with `--mp4` a clip, in /tmp/drift-scene. `--setup Squad --alert
   --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
   at the top of the file.
+- `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
+  and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
+  blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

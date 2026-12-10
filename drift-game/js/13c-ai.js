@@ -687,10 +687,7 @@ function fireBolt(e, d, CH, tx = P.ex, ty = P.ey) {
   const [gx, gy, gz] = guardMuzzle(e),
     c = Math.cos(e.fa),
     sn = Math.sin(e.fa);
-  WPARTS.push(
-    { x: gx, y: gy, z: gz, vx: 0, vy: 0, vz: 0, g: 0, life: 0.06, c: 12, sz: 3 },
-    { x: gx + c * 0.03, y: gy + sn * 0.03, z: gz, vx: 0, vy: 0, vz: 0, g: 0, life: 0.04, c: 4, sz: 4 },
-  );
+  muzzleFx(gx, gy, gz, c, sn);
   const sp =
       (Math.random() - 0.5) *
       (0.025 +
@@ -735,6 +732,7 @@ function updEnemies(dt) {
     }
     if (e.dead) {
       e.dieT = (e.dieT ?? 1) + dt;
+      e.fl -= dt; // the flinch from the killing hit fades, or the body stays tipped past flat, into the deck
       continue;
     }
     if (e.held) continue; // in your grip (13l)
@@ -780,6 +778,7 @@ function updEnemies(dt) {
 function updBolts(dt, CH) {
   for (let i = BOLTS.length - 1; i >= 0; i--) {
     const b = BOLTS[i];
+    hazeLine(b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt, HAZE.trail); // its trail hangs in the air (05d-haze)
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.z += b.vz * dt;

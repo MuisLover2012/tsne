@@ -23,7 +23,6 @@ const EVA = {
   hatch: [4.5, -0.75, 0.6], // just outside the outer door
 };
 const ES = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, air: 0, fuel: 0, grab: null, puffT: 0, hitT: 0 };
-let EVA_PARTS = []; // jet puffs: {x,y,z,vx,vy,vz,l,c}
 // the sun, the planet below and the stars, as directions
 const SUN = norm3([0.55, -0.45, 0.5]),
   PLANET = norm3([0.2, 0.3, -1]),
@@ -182,7 +181,7 @@ function startEVA() {
   dockRunner(); // your runner in the dock, with its breaches to weld (17d)
   Object.assign(ES, { vx: 0, vy: -0.25, vz: 0, yaw: -PI / 2, pitch: 0, air: EVA.air, fuel: EVA.fuel, grab: null });
   [ES.x, ES.y, ES.z] = [EVA.hatch[0], EVA.hatch[1] - 0.3, EVA.hatch[2]];
-  EVA_PARTS = [];
+  fxClear();
   MODE = "eva";
   setPrompt(null);
   $("stealth").style.display = "none";
@@ -335,13 +334,6 @@ function updEVA(dt) {
   ES.y += ES.vy * dt;
   ES.z += ES.vz * dt;
   evaCollide();
-  for (const p of EVA_PARTS) {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    p.l -= dt;
-  }
-  EVA_PARTS = EVA_PARTS.filter(p => p.l > 0);
   evaFightTick(dt); // raiders, rounds, your gun, a breach (17b)
   if (EF.dead > 0) return;
   // air runs out, faster while you work the jets hard
@@ -406,16 +398,21 @@ function evaPuff(dx, dy, dz, boost) {
   ES.puffT = boost ? 0.03 : 0.06;
   const { r, u } = evaAxes();
   for (const s of [-1, 1])
-    EVA_PARTS.push({
-      x: ES.x + r[0] * s * 0.25 - u[0] * 0.3 + dx * 0.2,
-      y: ES.y + r[1] * s * 0.25 - u[1] * 0.3 + dy * 0.2,
-      z: ES.z + r[2] * s * 0.25 - u[2] * 0.3 + dz * 0.2,
-      vx: ES.vx + dx * 2 + (Math.random() - 0.5) * 0.4,
-      vy: ES.vy + dy * 2 + (Math.random() - 0.5) * 0.4,
-      vz: ES.vz + dz * 2 + (Math.random() - 0.5) * 0.4,
-      l: 0.35 + Math.random() * 0.2,
-      c: boost ? 28 : 29,
-    });
+    fxBurst(
+      "coldgas",
+      ES.x + r[0] * s * 0.25 - u[0] * 0.3 + dx * 0.2,
+      ES.y + r[1] * s * 0.25 - u[1] * 0.3 + dy * 0.2,
+      ES.z + r[2] * s * 0.25 - u[2] * 0.3 + dz * 0.2,
+      2,
+      boost ? 3 : 2,
+      0.45,
+      {
+        base: [ES.vx, ES.vy, ES.vz],
+        dir: [dx, dy, dz],
+        spread: 0.35,
+        size: boost ? 0.6 : 0.4,
+      },
+    );
   sfx("thrust", boost ? 0.5 : 0.3);
 }
 // air, fuel, speed and the way back, where the health bars usually are
@@ -572,14 +569,6 @@ function renderEVA() {
   const sp = drawSky();
   drawHull();
   const fight = [...drawBreaches(), ...drawEvaFight()]; // the runner's breaches (17d); raiders, rounds and sparks (17b)
-  for (const p of EVA_PARTS) {
-    const q = evaProj(p.x, p.y, p.z);
-    if (!q) continue;
-    const i = (q[1] | 0) * W + (q[0] | 0),
-      n = Math.max(1, Math.round((0.6 * RS) / q[2]));
-    if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && 1 / q[2] > ZBUF[i])
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) px(q[0] + x, q[1] + y, shade(p.c, 1 + (0.5 - p.l) * 4, x, y));
-  }
   // a marker on the airlock lamp, so you can find your way back
   const hq = evaProj(EVA.hatch[0], EVA.hatch[1], EVA.hatch[2] + 1.1);
   if (hq && Math.sin(TIME * 4) > -0.3)

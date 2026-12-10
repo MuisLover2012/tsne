@@ -350,18 +350,25 @@ const SHOTS = process.argv.includes("--shots");
     hd,
   );
   const pb = await ev(() => {
+    let r0;
     resetRoom(0);
     const q = PILLARS.find(q => q.x === 24 && q.y === 21),
       e = ENEMIES[0];
     Object.assign(e, { x: 24.5, y: 22.6 }); // a guard standing right by it, unaware
     ENEMIES = [e];
     place(30, 24, 0);
-    let shots = 0;
+    let shots = 0,
+      wear = [];
     while (!(q.armed > 0) && shots < 80) {
       hitPillar(24.5, 21.99, SHOT.body, "you");
       shots++;
+      sim(1 / 60);
+      const w = WEAR[21 * MW + 24];
+      if (w !== wear[wear.length - 1]) wear.push(w);
     }
-    const armed = q.armed > 0 && MAP[21][24] === "#";
+    const armed = q.armed > 0 && MAP[21][24] === "#",
+      t0 = wallTex(24, 21, 1, 1);
+    r0 = { wear: wear.join(""), worn: wornTex(t0, 3, 24, 21) !== t0 && wornTex(t0, 3, 24, 21).c.some((v, i) => v !== t0.c[i]) };
     sim(0.4);
     const standing = MAP[21][24] === "#";
     sim(2.5);
@@ -374,15 +381,142 @@ const SHOTS = process.argv.includes("--shots");
       guard: e.dead,
       hp: S.hp,
       walk: navFree(24.5, 21.5),
+      ...r0,
+      after: WEAR[21 * MW + 24],
     };
     resetRoom(0);
     r.back = MAP[21][24] === "#" && PILLARS.every(q => q.hp === PILLAR.hp);
     return r;
   });
   check(
-    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back",
-    pb.shots === 53 && pb.armed && pb.standing && pb.open && pb.pieces >= 10 && pb.guard && pb.hp === 100 && pb.walk && pb.back,
+    "a pillar takes more than heavy cover (53 rounds), vents, then blows apart: the guard by it goes down, the floor opens, you're safe out of reach, reset brings it back; on the way it shows cracks, then scorch, then torn open, then glows hot",
+    pb.shots === 53 &&
+      pb.armed &&
+      pb.standing &&
+      pb.open &&
+      pb.pieces >= 10 &&
+      pb.guard &&
+      pb.hp === 100 &&
+      pb.walk &&
+      pb.back &&
+      pb.wear === "01234" &&
+      pb.worn &&
+      pb.after === 0,
     pb,
+  );
+  const leak = await ev(() => {
+    resetRoom(0);
+    const q = PILLARS.find(q => q.x === 24 && q.y === 21),
+      leaks = st => {
+        fxClear();
+        let n = 0;
+        for (let i = 0; i < 600; i++) {
+          pillarLeak(q, st, 1 / 60);
+          n += FXC;
+          fxClear();
+        }
+        return n;
+      };
+    return { whole: leaks(0), cracked: leaks(1), scorched: leaks(2), torn: leaks(3) };
+  });
+  check(
+    "a hurt pillar leaks steam out of its cracks, more the worse it is, and sparks once it's badly hurt",
+    leak.whole === 0 && leak.cracked > 0 && leak.scorched > leak.cracked * 2 && leak.torn > leak.scorched * 2,
+    leak,
+  );
+  // ---- particles (05c-fx): the runner's exhaust burns longer and brighter on boost than at idle, and shows on screen ----
+  const plume = await ev(() => {
+    const run = (boost, thrust) => {
+      startFlight();
+      SF.on = null;
+      keys.KeyW = thrust;
+      keys.ShiftLeft = boost;
+      for (let i = 0; i < 90; i++) updFlight(1 / 60);
+      keys.KeyW = keys.ShiftLeft = false;
+      let far = 0;
+      for (let i = 0; i < FXC; i++) {
+        const o = i * 6;
+        far = Math.max(far, -((FXP[o] - SH.x) * SH.B.f[0] + (FXP[o + 1] - SH.y) * SH.B.f[1] + (FXP[o + 2] - SH.z) * SH.B.f[2]));
+      }
+      renderFlight();
+      const lit = FXL.n;
+      present();
+      return { n: FXC, far: +far.toFixed(1), lit };
+    };
+    const r = { idle: run(false, false), boost: run(true, true) };
+    endFlight();
+    return r;
+  });
+  check(
+    "ship exhaust: a short dim plume at idle, a long one on boost, drawn soft over the frame",
+    plume.idle.n > 0 && plume.boost.n > plume.idle.n * 4 && plume.boost.far > plume.idle.far * 3 && plume.boost.lit > 500,
+    plume,
+  );
+  // a guard shot dead lies flat on the deck, not tipped past flat into it (the killing hit's flinch fades)
+  const lie = await ev(() => {
+    resetRoom(0);
+    const e = ENEMIES[0];
+    hurtFoe(e, 9999, 1, 0, 2, 0.4);
+    sim(1.5);
+    const bd = enemyBody(e),
+      lo = voxLowest(bd.m, bd.fa, bd.lean) + bd.oz;
+    resetRoom(0);
+    return { tip: +Math.hypot(...bd.lean).toFixed(2), lowest: +lo.toFixed(3) };
+  });
+  check("a guard shot dead lies flat on the deck, not sunk into it", lie.lowest > -0.03 && lie.tip < 1.6, lie);
+  // haze (05d): a leaking pillar's steam hangs in the air, spreads, thins out again, and hides you from a guard
+  const hz = await ev(() => {
+    resetRoom(0);
+    ENEMIES = [];
+    const q = PILLARS.find(q => q.x === 24 && q.y === 21);
+    q.hp = PILLAR.hp * 0.12;
+    sim(8);
+    const at = d =>
+      hazeAt(q.x + 0.5 + d, q.y + 0.5) +
+      hazeAt(q.x + 0.5 - d, q.y + 0.5) +
+      hazeAt(q.x + 0.5, q.y + 0.5 + d) +
+      hazeAt(q.x + 0.5, q.y + 0.5 - d);
+    const near = at(1),
+      wide = at(3),
+      sight = hazeSight(q.x - 2.5, q.y + 0.5, q.x + 3.5, q.y + 0.5);
+    q.hp = PILLAR.hp;
+    sim(40);
+    const later = at(1);
+    resetRoom(0);
+    return {
+      near: +near.toFixed(2),
+      wide: +wide.toFixed(2),
+      sight: +sight.toFixed(2),
+      later: +later.toFixed(3),
+      clear: hazeAt(q.x + 1.5, q.y + 0.5),
+    };
+  });
+  check(
+    "a leaking pillar fills the air round it with steam that spreads, hides you, and thins out once it stops",
+    hz.near > 0.5 && hz.wide > 0.02 && hz.sight < 0.6 && hz.later < hz.near * 0.3 && hz.clear === 0,
+    hz,
+  );
+  // every effect is on the one engine: your casings, blood and chips, suit jets
+  const one = await ev(() => {
+    const kinds = () => new Set(Array.from(FXT.slice(0, FXC), t => FXLIST[t].draw + ":" + (FXLIST[t].front ? "front" : "")));
+    resetRoom(0);
+    fxClear();
+    ejectCasing();
+    burst(P.x + 1, P.y, 0.5, 6, [2, 1]);
+    const deck = [...kinds()];
+    fxClear();
+    evaPuff(1, 0, 0, false);
+    const eva = [...kinds()];
+    fxClear();
+    return { deck, eva, old: typeof WPARTS + typeof SPARKS + typeof EVA_PARTS };
+  });
+  check(
+    "casings, blood and suit jets are particles on the one engine; the old lists are gone",
+    one.deck.includes("solid:front") &&
+      one.deck.includes("solid:") &&
+      one.eva.includes("smoke:") &&
+      one.old === "undefined".repeat(3),
+    one,
   );
   const cu = await ev(() => {
     resetRoom(0);
@@ -2476,7 +2610,8 @@ const SHOTS = process.argv.includes("--shots");
   // people are sturdy and not too tall: shoulders wide against the height, and the head hit line where the helmet starts
   const build = await ev(() => {
     const g = EV.idle.raw.g;
-    let top = 0, wide = 0;
+    let top = 0,
+      wide = 0;
     for (let z = 0; z < VZ; z++)
       for (let y = 0; y < VY; y++)
         for (let x = 0; x < VX; x++)

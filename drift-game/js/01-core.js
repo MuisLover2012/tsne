@@ -327,10 +327,17 @@ function present() {
     tr = tn ? tn[0] : 0,
     tg = tn ? tn[1] : 0,
     tb = tn ? tn[2] : 0,
-    dofs = DOFS;
+    dofs = DOFS,
+    fx = FXL.on, // particle effects (05c-fx): smoke laid over the frame, glow added to it, on each row's span fx0..fx1
+    fxs = FXL.smoke,
+    fxg = FXL.glow,
+    fxa = FXL.x0,
+    fxb = FXL.x1;
   for (let k = 0; k < 16; k++) dofs[k] = DOFF[k] * DSPR;
   for (let y = 0; y < H; y++) {
-    const byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
+    const fx0 = fx ? fxa[y] : W,
+      fx1 = fx ? fxb[y] : -1,
+      byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
       by0 = byf | 0,
       wy = byf - by0;
     for (let x = 0; x < W; x++) {
@@ -350,12 +357,29 @@ function present() {
           b = b * m + rgb[q + 2] * k * 0.95;
         }
       }
+      const fxr = x >= fx0 && x <= fx1;
+      if (fxr) {
+        const o = i * 4,
+          a = fxs[o + 3];
+        if (a > 0) {
+          const m = 1 - a;
+          r = r * m + fxs[o];
+          g = g * m + fxs[o + 1];
+          b = b * m + fxs[o + 2];
+        }
+      }
       if (fog > 0) {
         const k = (dep[i] * 8) | 0,
           f = fogL[k < FOGN ? k : FOGN - 1];
         r += (fr - r) * f;
         g += (fg - g) * f;
         b += (fb - b) * f;
+      }
+      if (fxr) {
+        const o = i * 3;
+        r += fxg[o];
+        g += fxg[o + 1];
+        b += fxg[o + 2];
       }
       if (hal) {
         const o = i * 3;
@@ -426,6 +450,7 @@ function present() {
   POST.halos = [];
   POST.bloom = 1;
   POST.tint = null;
+  FXL.on = false;
 }
 // lamplight caught in the air: each light seen on screen leaves a soft glow, thinner where something stands between you and it
 function halos(list) {
