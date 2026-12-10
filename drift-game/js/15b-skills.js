@@ -308,7 +308,7 @@ function skillDetailHtml(id) {
       ? `<ol class="sStages">${k.stages.map((t, i) => `<li class="${i < r ? "done" : ""}">${t}</li>`).join("")}</ol>`
       : "") +
     (A ? `<p class="sNote">Opens deeper perks in: ${treesOf(id).join(", ")}.</p>` : "") +
-    (!A
+    (!A && k.tier
       ? `<p class="sNote">Tier ${k.tier}: needs ${treeStatName(T)} ${tierNeed(k)}${k.up ? " and " + PERK_BY[k.up].n : ""}.</p>`
       : "") +
     (why ? `<p class="sNote">${why}</p>` : sBtn("act", A ? "Raise it" : r ? "Next rank" : "Learn it", "btn alt")) +
