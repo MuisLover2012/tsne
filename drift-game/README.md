@@ -121,7 +121,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
   Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
-  The HUD corners lean in 3D (left set turned toward the middle, right set mirrored); the stealth readout sits at
+  The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
   round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
   areas and traders.
