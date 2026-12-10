@@ -211,7 +211,7 @@ function showTalk(node) {
 function talkSay(p, text) {
   if (TALK.say && TALK.say.v) TALK.say.v.stop();
   const V = voiceFor(p, "mid", p.role === "guard" || ENEMIES.includes(p)),
-    v = liveVoice(p, text, V);
+    v = liveVoice(p, text, V, 2);
   TALK.say = { text, v, times: v ? v.plan.times : typeTimes(text, V.rate), t0: performance.now() / 1000, n: -1 };
   talkType();
 }

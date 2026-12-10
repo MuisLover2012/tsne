@@ -490,10 +490,11 @@ function bark(e, t, p) {
       CHATTER.last[t] = t = fresh[(Math.random() * fresh.length) | 0];
     }
   } else if (!p && TIME < (e.barkT || 0)) return;
-  // heard as mumble speech from where they stand, in the room you're in (02b-acoustics, 02c-mumble); the words type
+  // heard as mumble speech from where they stand, in the room you're in (02b-acoustics, 02c-mumble; once
+  // something's up it's a callout, before that chatter); the words type
   // out over their head in step with it. Guards speak through their helmets
   const V = voiceFor(e, guard && e.heavy ? "deep" : "mid", guard || e.role === "guard"),
-    say = liveVoice(e, t, V);
+    say = liveVoice(e, t, V, HOSTILE || e.aggro || (e.sus || 0) > 0.3 || e.st === "fight" ? 1 : 0);
   e.bark = t;
   e.barkAt = TIME;
   e.barkTimes = say ? say.plan.times : typeTimes(t, V.rate);
