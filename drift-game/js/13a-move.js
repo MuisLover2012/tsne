@@ -253,7 +253,10 @@ function moveTick(dt) {
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {
     P.step += spd * dt * 1.7;
-    if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) sfx(P.cr > 0.5 ? "clankS" : P.run ? "clankR" : "clankW", 1);
+    if (Math.floor(P.step) !== Math.floor(ps) && spd > 0.4) {
+      sfx(footKey(P.cr > 0.5 ? "S" : P.run ? "R" : "W", P.x, P.y), 1); // the floor under you decides the step (02b)
+      spaceTick();
+    }
   }
   P.dip = Math.max(0, P.dip - dt * 3);
 }
@@ -395,7 +398,7 @@ function vaultTick(dt) {
     P.vz = 0;
     P.dip = 0.8;
     if (takeBuffered("jump")) tryJump(); // a jump pressed during the vault: off the far side and up
-    sfx("clankL", 0.8);
+    sfx(footKey("L", P.x, P.y), 0.8);
   }
 }
 // you went down: the view sinks to the deck and tips over, the room goes quiet, then it resets
@@ -448,7 +451,7 @@ function wallJump() {
   P.airDodged = 0; // fresh air dodges off each wall
   gunJolt(60);
   P.shake = Math.max(P.shake, 0.06);
-  sfx("clankR", 1);
+  sfx(footKey("R", P.x, P.y), 1);
   sfx("dash", 0.6);
   return true;
 }
@@ -480,6 +483,6 @@ function jumpTick(dt) {
     return true;
   }
   P.landT = 0.3; // the thud: guards close by can hear it
-  sfx("clankL", 1);
+  sfx(footKey("L", P.x, P.y), 1);
   return false;
 }

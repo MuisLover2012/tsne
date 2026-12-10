@@ -187,6 +187,24 @@
       [20, 17],
       [7, 20], // the market door, off the south corridor
     ],
+    // how each part sounds (js/02b-acoustics.js): the decks are steel hull on metal plate; the south corridor is open
+    // grating; the gallery is a padded store on rubber matting (dead quiet); the yard is a cargo bay that booms; the
+    // market's stall is a wood-panelled shop, and past it the benches and planters stand on the dirt of a makeshift garden
+    acoustics: {
+      room: "hull",
+      floor: "metal",
+      zones: [
+        { name: "corridor", r: [4, 11, 4, 13], floor: "grate" },
+        { name: "corridor", r: [4, 14, 12, 14], floor: "grate" },
+        { name: "corridor", r: [8, 15, 8, 24], floor: "grate" },
+        { name: "corridor", r: [9, 24, 12, 24], floor: "grate" },
+        { name: "gallery", r: [30, 1, 44, 10], room: "insulated", floor: "mat" },
+        { name: "gallery", r: [43, 11, 43, 17], room: "insulated", floor: "mat" },
+        { name: "yard", r: [13, 17, 44, 30], room: "bay" },
+        { name: "shop", r: [1, 16, 6, 21], room: "warm", floor: "wood" },
+        { name: "garden", r: [1, 22, 6, 30], room: "open", floor: "dirt" },
+      ],
+    },
     // pillars: machinery under pressure. Shoot one enough and it blows (js/13p-break.js)
     pillars: [
       [17, 4],

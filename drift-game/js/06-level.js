@@ -102,9 +102,11 @@ function buildRoom() {
   dressWalls(map, props, W, H, L.dress || 0);
   const fl = [],
     cl = [];
+  spaceBuild(L); // how each part of the level sounds (02b-acoustics); soft or odd floors get their own look too
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
-      fl.push(FLT[0][(hsh(x, y, 60) * 4) | 0]);
+      const ft = FLOOR_TEX[floorAt(x + 0.5, y + 0.5)];
+      fl.push(ft ? ft[(hsh(x, y, 60) * ft.length) | 0] : FLT[0][(hsh(x, y, 60) * 4) | 0]);
       cl.push(CEILS[(hsh(x, y, 61) * CEILS.length) | 0]);
     }
   const lamps = (L.lamps || []).map(l => ({ fl: 0, ...l }));

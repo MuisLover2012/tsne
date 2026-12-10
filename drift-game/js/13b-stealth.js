@@ -167,7 +167,8 @@ function senseTick(e, d, dt, CH) {
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
-  if (loud && d < 7 && (d < 3 || los(e.x, e.y, P.x, P.y))) {
+  const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
+  if (loud && d < 7 * carry && (d < 3 * carry || los(e.x, e.y, P.x, P.y))) {
     gain = Math.max(gain, d < 4 ? 2.4 : 1.2); // boots pounding close by: they know someone is there in a moment
     turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
     if (!e.inv && e.sus > 0.15) {
@@ -488,6 +489,8 @@ function bark(e, t, p) {
   } else if (!p && TIME < (e.barkT || 0)) return;
   e.bark = t;
   e.barkT = TIME + 2.4;
+  // and heard: babble from where they stand, in the room you're in (02b-acoustics)
+  liveVoice(e, t, guard ? (e.heavy ? "deep" : "radio") : e.voice || "mid");
 }
 // the newest line from a guard in view, placed over its head
 function barkShow() {

@@ -398,11 +398,11 @@ const SHOTS = process.argv.includes("--shots");
       S.hp = 100;
       if (q.hp <= -1e9) return false;
     });
-    const r = { blown: q.hp <= -1e9, by: q.by && q.by.name, left: Math.round(q.hp), hurt };
+    const r = { blown: q.hp <= -1e9, by: q.by && q.by.name, left: Math.round(q.hp), half: PILLAR.hp / 2, hurt };
     resetRoom(0);
     return r;
   });
-  check("a guard fighting you shoots the pillar you stand by", (cu.blown && cu.by === "Vel") || cu.left <= PILLAR.hp / 2, cu);
+  check("a guard fighting you shoots the pillar you stand by", (cu.blown && cu.by === "Vel") || cu.left <= cu.half, cu);
   // ---- look ----
   const lk = await ev(() => {
     place(4.5, 5.5, 0);

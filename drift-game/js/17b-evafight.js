@@ -195,7 +195,8 @@ function evaRound(o, d, dmg) {
   if (who) hitFoe(who, dmg * (visor ? EVAF.visorMul * stat("headMul", 1) : 1), d, hit, visor);
   else if (t < EVAF.range) {
     sparkAt(...hit, 6, 19, 2, 0.4);
-    if (t < 12) sfx("ric", 0.25);
+    // no air to carry it: only a strike on hull close enough to feel through your boots (02b-acoustics: vacuum)
+    if (t < ROOMS.vacuum.carry) sfx("imp_metal", 0.6);
   }
 }
 // a raider hit: its suit takes the round; at zero it's breached and dies, venting
@@ -392,7 +393,7 @@ function foeBolt(e, d) {
   sparkAt(...m, 2, 19, 1, 0.15, [e.vx, e.vy, e.vz]);
   e.flash = 0.06;
   const dd = Math.hypot(m[0] - ES.x, m[1] - ES.y, m[2] - ES.z);
-  if (dd < 25) sfx("egun", clamp(0.5 - dd / 60, 0.1, 0.5));
+  // their shot makes no sound out here: there's no air to carry it (02b-acoustics: vacuum). You see the flash
 }
 // a bolt's step: through you (a sphere round your eye), or into the hull. A near miss whizzes past
 function boltHitsYou(s, d, step) {
@@ -405,13 +406,12 @@ function boltHitsYou(s, d, step) {
   const th = rayHull(o, d, step);
   if (th < step) {
     sparkAt(o[0] + d[0] * th, o[1] + d[1] * th, o[2] + d[2] * th, 4, 18, 1.5, 0.35);
+    // a bolt into the hull near you: felt through the plate as a dull knock, not heard
+    if (Math.hypot(o[0] + d[0] * th - ES.x, o[1] + d[1] * th - ES.y) < ROOMS.vacuum.carry) sfx("imp_metal", 0.7);
     return true;
   }
   const near = Math.hypot(s.x - ES.x, s.y - ES.y, s.z - ES.z);
-  if (near < 1.2 && !s.whiz) {
-    s.whiz = 1;
-    sfx("whiz", 0.6);
-  }
+  if (near < 1.2 && !s.whiz) s.whiz = 1; // a near miss passes in silence: no air to whiz through
   return false;
 }
 // a hit on you out here: the plates under your suit cut it, then the suit takes all of it. Health stays as it is.

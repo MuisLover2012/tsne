@@ -519,6 +519,7 @@ function shootRound(cone, n = 1) {
     );
   if (stat("splash", 0) > 0) splashAt(ix - dx * 0.1, iy - dy * 0.1, iz, who);
   nearMiss(CX, CY, ix, iy, who);
+  bulletFlight(CX, CY, ix, iy); // the round tearing off downrange (02b-acoustics)
   const sneakNpc = h.kind === "npc" && unaware(who); // before the bang reaches them
   emit("shot", { x: P.x, y: P.y, quiet: !!S.supp, hit: h.kind, who, ax: CX, ay: CY, bx: ix, by: iy });
   if (h.kind === "npc") shotHitPerson(who, iz, dx, dy, sneakNpc);
@@ -527,7 +528,7 @@ function shootRound(cone, n = 1) {
     shotHitSurface(ix, iy, iz, dx, dy, true);
   else if (!(h.kind === "ceil" && shootLamp(ix, iy))) {
     if (h.kind === "wall") hitPillar(ix + dx * 0.03, iy + dy * 0.03, (SHOT.body * stat("damage", 1)) / n, "you"); // 13p
-    shotHitSurface(ix, iy, iz, dx, dy);
+    shotHitSurface(ix, iy, iz, dx, dy, false, h.kind);
   }
 }
 // recoil, as stats a gun sets (15a WKICK): up (view climb per shot, in pitch units), ramp (how much more each shot in a
@@ -598,6 +599,7 @@ function shotHitPerson(p, iz, dx, dy, sneak) {
   P.hm = 0.18;
   P.hmh = head;
   const dmg = shotDamage(p, head, sneak);
+  impactAt("flesh", p.x, p.y, 0.7);
   hurtPerson(p, dmg, dx, dy);
   P.hmk = p.dead;
   emit(p.dead ? "kill" : "hurt", { who: p, dmg, how: "shot" });
@@ -633,6 +635,7 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   e.kvx = dx * (head ? 1.8 : 1.1);
   e.kvy = dy * (head ? 1.8 : 1.1);
   burst(ix - dx * 0.05, iy - dy * 0.05, iz, head ? 10 : 6, [2, 3, 12]);
+  impactAt(head || e.heavy ? "armour" : "flesh", ix, iy, 0.7); // helmets and heavy plate clank; a suit thwacks
   P.hm = 0.18;
   P.hmh = head;
   P.hmk = e.hp <= 0;
@@ -657,11 +660,12 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   heardThing(e.x, e.y, 1.6); // a body hitting the deck: only those right there hear it
 }
 // a round into a wall, the floor, the ceiling or a prop: sparks, a hole, maybe a ricochet
-function shotHitSurface(ix, iy, iz, dx, dy, broke) {
+function shotHitSurface(ix, iy, iz, dx, dy, broke, kind) {
   burst(ix - dx * 0.02, iy - dy * 0.02, iz, 6, [12, 4, 13]);
   if (!broke) DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
   if (DECALS.length > 60) DECALS.shift();
-  if (Math.random() < 0.4) sfx("ric", 0.6);
+  // the strike as what it hit sounds, where it hit, ringing in the room (02b-acoustics). A prop makes its own (13p)
+  if (kind && kind !== "prop") impactAt(surfaceMat(kind, ix, iy, dx, dy), ix, iy, 0.9);
   if (S.supp) heardThing(ix, iy, 2.2); // a silenced round still clinks where it lands
 }
 // the spent casing flips out of the ejection port to the right
