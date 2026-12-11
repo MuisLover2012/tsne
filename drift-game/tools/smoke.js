@@ -2929,8 +2929,8 @@ const SHOTS = process.argv.includes("--shots");
     SKILL_GROUP = "body";
     openSuit(2);
     r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
-    r.lines = $("menu").querySelectorAll(".sSkTree path:not(.pulse)").length === TREE_BY.body.k.length - 1;
-    r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.lit").length && !!$("menu").querySelector(".tNode.own u.lit");
+    r.lines = $("menu").querySelectorAll(".sSkTree path.trace").length === TREE_BY.body.k.length - 1;
+    r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tNode.own u.lit");
     r.branches = $("menu").querySelectorAll(".tBranch").length === 3;
     r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");
     const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,

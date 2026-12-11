@@ -1279,8 +1279,9 @@ body.cut #compass { display: none !important; }
 .suit .tNode i b {
   position: absolute; left: 1px; right: 1px; bottom: 7px; height: var(--tall); border-radius: 0 0 50% 50% / 0 0 5px 5px;
   display: flex; flex-direction: column-reverse; align-items: center; justify-content: space-evenly; padding: 4px 0 2px;
-  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px),
-    linear-gradient(0deg, rgb(var(--col) / calc(0.22 * var(--heat, 0))), transparent),
+  background: linear-gradient(90deg, transparent 18%, rgb(255 255 255 / 0.2) 24%, rgb(255 255 255 / 0.05) 30%, transparent 36%, transparent 74%, rgb(255 255 255 / 0.08) 80%, transparent 84%),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px),
+    linear-gradient(0deg, rgb(var(--col) / calc(0.3 * var(--heat, 0))), rgb(var(--col) / calc(0.06 * var(--heat, 0)))),
     linear-gradient(90deg, rgb(var(--col) / 0.85) 0 1px, rgb(var(--col) / 0.28) 2px, rgb(var(--col) / 0.07) 35%, rgb(var(--col) / 0.03) 50%, rgb(var(--col) / 0.07) 65%, rgb(var(--col) / 0.28) calc(100% - 2px), rgb(var(--col) / 0.85) calc(100% - 1px));
   transition: filter var(--tubeOff);
 }
@@ -1288,6 +1289,22 @@ body.cut #compass { display: none !important; }
 .suit .tNode i b::before {
   content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 8px; border-radius: 50%;
   border: 1px solid rgb(var(--col)); background: rgb(var(--col) / 0.14); box-shadow: 0 0 6px rgb(var(--col) / 0.5);
+}
+/* depth: the back of the tube's base seen through the glass, a ring of light sweeping up owned tubes, and a soft
+   haze the pad throws up behind the tube */
+.suit .tNode i b::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; border-radius: 50%;
+  border: 1px solid rgb(var(--col) / 0.5); border-bottom-color: transparent;
+}
+.suit .tNode i b s {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 8px; margin-bottom: -4px; border-radius: 50%; opacity: 0;
+  border: 1px solid rgb(var(--tubeHot) / 0.9); box-shadow: 0 0 6px rgb(var(--tube));
+}
+.suit .tNode.own i b s { animation: tubeScan 3.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes tubeScan { 0% { bottom: 0; opacity: 0; } 15% { opacity: 0.9; } 85% { opacity: 0.5; } 100% { bottom: 100%; opacity: 0; } }
+.suit .tNode i::before {
+  content: ""; position: absolute; left: -14px; right: -14px; bottom: 4px; height: calc(var(--tall) + 18px); z-index: -1;
+  background: radial-gradient(50% 60% at 50% 100%, rgb(var(--col) / calc(0.22 * var(--heat, 0))), transparent);
 }
 /* the ranks: faint outlines, the held ones glowing */
 .suit .tNode i u {
@@ -1310,14 +1327,17 @@ body.cut #compass { display: none !important; }
 .suit .tNode:hover i b, .suit .tNode.padfocus i b { filter: drop-shadow(0 0 8px rgb(var(--tube) / 0.6)) brightness(1.2); }
 .suit .tNode:hover i::after, .suit .tNode.padfocus i::after { border-color: rgb(var(--tubeHot)); box-shadow: 0 0 18px rgb(var(--tube) / 0.55); }
 .suit .tNode.own span { color: rgb(var(--tubeHot) / 0.95); }
-/* the wires: filaments */
-.sSkTree svg { stroke: rgb(var(--ink) / 0.28); stroke-width: 1; }
-.sSkTree svg circle { fill: rgb(var(--ink) / 0.3); stroke: none; }
-.sSkTree svg .lit { stroke: rgb(var(--tube) / 0.75); stroke-width: 1.5; stroke-dasharray: none; filter: drop-shadow(0 0 3px rgb(var(--tube) / 0.8)); }
-.sSkTree svg circle.lit { fill: rgb(var(--tubeHot)); stroke: none; }
+/* the wires: circuit traces, two thin rails with a dark core, running unbroken from a tube's cap into the next pad */
+.sSkTree svg path { fill: none; stroke-linejoin: round; }
+.sSkTree svg .trace { stroke: rgb(var(--ink) / 0.26); stroke-width: 4; }
+.sSkTree svg .core { stroke: rgb(14 14 16); stroke-width: 2; }
+.sSkTree svg .trace.lit { stroke: rgb(var(--tube) / 0.85); filter: drop-shadow(0 0 4px rgb(var(--tube) / 0.6)); }
+.sSkTree svg .core.lit { stroke: rgb(60 22 4); }
 .sSkTree svg .pulse {
-  stroke: rgb(var(--tubeHot)); stroke-width: 2; stroke-dasharray: 10 300; stroke-linecap: round; filter: drop-shadow(0 0 4px rgb(var(--tube)));
+  stroke: rgb(var(--tubeHot)); stroke-width: 2; stroke-dasharray: 14 400; stroke-linecap: round; filter: drop-shadow(0 0 4px rgb(var(--tube)));
   animation: wirePulse 2.4s linear infinite;
 }
-@keyframes wirePulse { from { stroke-dashoffset: 310; } to { stroke-dashoffset: 0; } }
+@keyframes wirePulse { from { stroke-dashoffset: 414; } to { stroke-dashoffset: 0; } }
+/* the perk's name sits beside its pad, so the traces run straight into the pads */
+.suit .sSkTree .tNode span { position: absolute; left: calc(50% + 24px); bottom: 0; width: 64px; text-align: left; font-size: 11px; line-height: 1.15; }
 #menu .suit:has(.skStats) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stats bar instead of covering it */

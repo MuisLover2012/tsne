@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 104, d: 30, th: 62, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 92, d: 30, th: 66, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -243,22 +243,21 @@ function treeHtml(T, pick) {
     w = C.left + L.cols * C.w,
     h = C.top + L.rows * C.h,
     lvl = treeLevel(T);
-  let lines = "";
+  let traces = "",
+    cores = "";
   for (const k of T.k) {
     if (!k.up) continue;
     const a = L.at[k.up],
       b = L.at[k.id],
       y0 = top(a) + C.th - 19 - 16 * PERK_BY[k.up].max, // the cap of the lower perk's tube (CSS --tall)
-      y1 = top(b) + C.th + C.lab, // just under the upper perk's name
-      my = (y0 + y1) / 2;
-    const d = `M${cx(a)} ${y0}V${my}H${cx(b)}V${y1}`,
-      lit = rankOf(k.up) > 0;
-    // a filament: lit ones carry a pulse of light up toward the next perk; solder dots where it meets a tube
-    lines +=
-      `<path class="${lit ? "lit" : ""}" d="${d}"/>` +
-      (lit ? `<path class="pulse" d="${d}"/>` : "") +
-      `<circle class="${lit ? "lit" : ""}" cx="${cx(a)}" cy="${y0}" r="2"/><circle class="${lit ? "lit" : ""}" cx="${cx(b)}" cy="${y1}" r="2"/>`;
+      y1 = top(b) + C.th - 7, // into the middle of the upper perk's pad
+      d = tracePath(cx(a), y0, cx(b), y1),
+      lit = rankOf(k.up) > 0 ? " lit" : "";
+    // a circuit trace (an outer line with a dark core, so it reads as two rails); lit ones carry a pulse upward
+    traces += `<path class="trace${lit}" d="${d}"/>`;
+    cores += `<path class="core${lit}" d="${d}"/>` + (lit ? `<path class="pulse" d="${d}"/>` : "");
   }
+  const lines = traces + cores; // all the outer rails first, so the cores merge where traces join
   let rows = "";
   for (let y = 0; y < L.rows; y++) {
     const n = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
@@ -276,7 +275,7 @@ function treeHtml(T, pick) {
       return (
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" ` +
         `style="left:${cx(p) - C.w / 2}px;top:${top(p)}px;width:${C.w}px">` +
-        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max};--n:${k.max}"><b>${tubeDigits(r, k.max)}</b></i><span>${k.n}</span></button>`
+        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max};--n:${k.max}"><b><s></s>${tubeDigits(r, k.max)}</b></i><span>${k.n}</span></button>`
       );
     })
     .join("");
@@ -284,6 +283,14 @@ function treeHtml(T, pick) {
 }
 // the numbers inside a perk's tube: one per rank, 1 to max, the ranks you hold lit
 const tubeDigits = (r, max) => Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}">${n + 1}</u>`).join("");
+// a trace from a lower point up to a higher one, its far turn cut at 45 degrees like a circuit board
+function tracePath(xa, ya, xb, yb) {
+  const my = Math.round((ya + yb) / 2),
+    c = Math.min(8, Math.abs(xb - xa) / 2),
+    s = Math.sign(xb - xa);
+  if (!s) return `M${xa} ${ya}V${yb}`;
+  return `M${xa} ${ya}V${my}H${xb - s * c}L${xb} ${my - c}V${yb}`; // square where it leaves a shared trunk
+}
 // a tree's own icon, faint behind it on the frosted pane, when the data gives one (icon: an image path in TREES)
 const treeIconHtml = T => (T.icon ? `<img class="skIcon" src="${T.icon}" alt="">` : "");
 // a tree's level, written short (a bridge's average can be a half)
