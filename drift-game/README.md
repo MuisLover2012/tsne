@@ -122,24 +122,22 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
   Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
-  warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. Each perk on a skill tree is a
-  hologram: a tube of light rising out of a lit pad, its ranks 1 to max stacked inside from the bottom (`tubeDigits`),
-  the ranks you hold glowing, the rest faint outlines; glass streaks, a back rim, a haze from the pad and a ring of light
-  sweeping up owned tubes give it depth. The name sits beside the pad, so the wires (circuit traces, `tracePath`) run
-  unbroken from pad to pad; lit ones carry a pulse upward. The tree lies like a floor seen from above in forced
-  perspective (far rows smaller, the perks short cylinders seen from above, each one SVG in true perspective shaded like glossy glass turned to see-through light with scan lines (`tubeSvg`, `TUBE_SHADES`), glowing stronger per rank; each perk's name and
-  ranks lie flat on the floor in front of it, `.tLab`, the rank you're at brightest), and picking a perk glides the view to bring it
-  all ten trees in a ring around you, each facing in and leaning back like a floor from its root row so it narrows
-  toward the top, seen from above (`treeWorldHtml`, CSS `--lean`, `--drop`). The overview stands in the middle
-  looking at the chosen tree, its neighbours curving away to the sides with the names and levels along the bottom;
-  left/right (LB/RB) swings the ring the short way round (`SK_SPIN`, CSS `--spin`). A moves the camera up close
-  (`--cam`) and the others fade; B steps back out. The screen opens on an overview standing back from
-  the stack, the top page framed and lit; left and right flip pages, A ("Open the tree") zooms in, B or Esc zooms
-  back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera leans gently toward the picked perk as you move
-  (`--fx`, `--fy`), the pages under it almost gone; LB/RB flip pages (CSS transitions on each page's transform and the
-  registered `--zoom`, `--tilt`, `--lift`). The window keeps one size whatever the tree (fixed heights, last CSS block). The
+  warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
+  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees stand in a ring round you on dark tiled
+  ground (each tree's own tile pattern and shade of orange, `look` in `content/skills.js`), each perk a voxel dish on
+  a stem with its ranks as a row of blocks on top (held ones lit and glowing, the dish warmer per rank), wires of
+  small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones. It is seen
+  from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near dish is big and the far
+  rows small. Boxes are sorted back to front on a low-resolution canvas shown with crisp pixels; the text over it
+  (tree names, a button per perk with its name and ranks under its dish, `tubeDigits`, the level each row needs) is
+  plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
+  camera every frame. The overview looks at the chosen tree with its neighbours to the sides; left/right (LB/RB)
+  turns the ring the short way round; A ("Open the tree") brings the camera down close behind the root, B or Esc
+  goes back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera follows the picked perk up the tree, and the
+  picked dish lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
+  size whatever the tree (fixed heights, last CSS block). The
   d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
-  down to its parent, left and right along the row, down from the root to the stats. Each tree has its own shade of orange and floor pattern (`look` in `content/skills.js`, `treeFloor`).
+  down to its parent, left and right along the row, down from the root to the stats.
   Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
   The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
@@ -795,6 +793,7 @@ you, more so if they were close.
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
+| 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as dishes with rank blocks, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
 | 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |

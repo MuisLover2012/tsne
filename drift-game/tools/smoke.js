@@ -2120,7 +2120,11 @@ const SHOTS = process.argv.includes("--shots");
     P.a = oa;
     return { x, text: m && m.textContent, heads: document.querySelectorAll("#compass .cHead").length };
   });
-  check("compass: the quest mark is on the right side when the target is to your right, with its distance", cmp && cmp.x > 20 && /\d+ m/.test(cmp.text) && cmp.heads === 8, cmp);
+  check(
+    "compass: the quest mark is on the right side when the target is to your right, with its distance",
+    cmp && cmp.x > 20 && /\d+ m/.test(cmp.text) && cmp.heads === 8,
+    cmp,
+  );
   // the suit menu: opens on I, freezes play, every tab draws, a skill changes a stat, Esc closes
   await pg.waitForTimeout(100);
   await pg.keyboard.press("KeyI");
@@ -2924,25 +2928,44 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     SAVERS.skills.load(sv);
     r.saved = rankOf("body") === sv.stat.body && SK.lv === 20 && !SK.free;
-    // the screen: one tree at a time growing up from its root, a stained-glass window behind it, the five stats in a
-    // row underneath; arrows flip to the next tree; a stat shows its own tree
+    // the screen: the trees in a ring drawn in voxels (15d), the chosen one up close with a button per perk, the five
+    // stats in a row underneath; arrows flip to the next tree; a stat shows its own tree
     SKILL_GROUP = "body";
     SK_ZOOM = true;
     openSuit(2);
-    r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree:not(.ghost) .tNode").length === TREE_BY.body.k.length;
-    r.lines = $("menu").querySelectorAll(".sSkTree:not(.ghost) path.trace").length === TREE_BY.body.k.length - 1;
-    r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tLab.own u.lit");
-    r.cam = $("menu").querySelectorAll(".skPlot.near").length === 4 && !$("menu").querySelector(".skPlot:not(.sel) [data-k^='i:']"); // the trees in a ring round you
+    r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree .tNode").length === TREE_BY.body.k.length;
+    r.lines = VSCENE.objs.filter(o => o.ti === 0).length === TREE_BY.body.k.length; // a voxel dish for each perk
+    r.pulse =
+      VSCENE.wires.filter(w => w.ti === 0).length === TREE_BY.body.k.filter(k => k.up && rankOf(k.up)).length &&
+      !!$("menu").querySelector(".tLab.own u.lit");
+    r.cam =
+      (c =>
+        c.width > 50 &&
+        c
+          .getContext("2d")
+          .getImageData(0, 0, c.width, c.height)
+          .data.some((v, j) => j % 4 === 0 && v > 120))($("menu").querySelector(".skVox")) && !$("menu").querySelector(".skName"); // the voxel scene is drawn; zoomed in, no tree names
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
-    r.step = (() => { SUIT_SEL[SUIT_TAB] = "charge"; renderSuit(); const up = skillsTab.nav(0, -1), dn = skillsTab.nav(0, 1); return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat"); })(); // the d-pad follows the tree's lines
-    r.branches = $("menu").querySelectorAll(".sSkTree:not(.ghost) .tBranch").length === 3 && !!$("menu").querySelector(".sSkTree .floor");
+    r.step = (() => {
+      SUIT_SEL[SUIT_TAB] = "charge";
+      renderSuit();
+      const up = skillsTab.nav(0, -1),
+        dn = skillsTab.nav(0, 1);
+      return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat");
+    })(); // the d-pad follows the tree's lines
+    r.branches = new Set(VSCENE.objs.map(o => o.ti)).size === 5; // the chosen tree and two either side
     r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");
     const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,
       leafY = $("menu").querySelector('[data-k="i:rampage"]').offsetTop;
     r.upward = rootY > leafY;
     // the overview: every tree from far up, A goes into the chosen one, B comes back out to it
     suitBack();
-    r.over = SUIT_TAB === 2 && !SK_ZOOM && !!$("menu").querySelector(".skWorld.over") && suitActs()[0].dataset.k === "zoomIn";
+    r.over =
+      SUIT_TAB === 2 &&
+      !SK_ZOOM &&
+      !!$("menu").querySelector(".skWorld.over") &&
+      $("menu").querySelectorAll(".skName").length === 5 &&
+      suitActs()[0].dataset.k === "zoomIn";
     suitActs()[0].click();
     r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");
     const stageH = $("menu").querySelector(".skStage").offsetHeight;
