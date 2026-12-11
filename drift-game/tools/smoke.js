@@ -2932,7 +2932,7 @@ const SHOTS = process.argv.includes("--shots");
     r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree:not(.ghost) .tNode").length === TREE_BY.body.k.length;
     r.lines = $("menu").querySelectorAll(".sSkTree:not(.ghost) path.trace").length === TREE_BY.body.k.length - 1;
     r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tLab.own u.lit");
-    r.cam = $("menu").querySelectorAll(".skPlot.under").length === 3 && !!$("menu").querySelector(".skPlot.out") && !$("menu").querySelector(".skPlot:not(.sel) [data-k]"); // windows stacked behind the shown tree
+    r.cam = $("menu").querySelectorAll(".skPlot.near").length === 4 && !$("menu").querySelector(".skPlot:not(.sel) [data-k^='i:']"); // the trees in a ring round you
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
     r.step = (() => { SUIT_SEL[SUIT_TAB] = "charge"; renderSuit(); const up = skillsTab.nav(0, -1), dn = skillsTab.nav(0, 1); return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat"); })(); // the d-pad follows the tree's lines
     r.branches = $("menu").querySelectorAll(".sSkTree:not(.ghost) .tBranch").length === 3 && !!$("menu").querySelector(".sSkTree .floor");

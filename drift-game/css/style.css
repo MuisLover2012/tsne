@@ -1345,48 +1345,37 @@ body.cut #compass { display: none !important; }
 /* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
    stands up out of it facing you; the camera holds still on a tree and slides to the next when you flip (15b panTree) */
 .skStage .skTreeWrap { position: relative; overflow: visible; perspective: 900px; perspective-origin: 50% 20%; height: 396px; overflow-x: visible; overflow-y: clip; }
-@property --zoom { syntax: "<number>"; inherits: false; initial-value: 1.25; }
-@property --tilt { syntax: "<angle>"; inherits: true; initial-value: 56deg; }
-@property --lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fx { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --cam { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .skStage .skWorld {
-  position: absolute; left: 50%; bottom: 0; transform-style: preserve-3d; transform-origin: 50% 100%;
-  transform: translateX(-50%) translateY(var(--lift)) scale(var(--zoom)) rotateX(var(--tilt)) translate(var(--fx), var(--fy));
-  transition: --zoom 0.7s cubic-bezier(0.22, 1, 0.36, 1), --tilt 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    --lift 0.7s cubic-bezier(0.22, 1, 0.36, 1), --fx 0.7s cubic-bezier(0.22, 1, 0.36, 1), --fy 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d;
+  transform: translate(var(--fx), var(--fy)) translateZ(var(--cam)) rotateY(var(--spin));
+  transition: --spin 0.9s cubic-bezier(0.22, 1, 0.36, 1), --cam 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    --fx 0.7s cubic-bezier(0.22, 1, 0.36, 1), --fy 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  --tilt: 0deg;
 }
-.skStage .skWorld.over { --zoom: 0.48; --tilt: 26deg; --lift: -30px; --fx: -120px; }
-.skStage .skWorld.zoom { --zoom: 1.2; --tilt: 44deg; --lift: 10px; }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
-/* the windows: the front one holds the tree, the ones behind step up, right and back; transforms and opacity only, so
-   the motion stays smooth */
+.skStage .skWorld .tNode { transform: none; }
+/* a tree in the ring: turned to its place and pushed out to face the middle; fainter the further round it stands */
 .skStage .skPlot {
-  position: absolute; transform-style: preserve-3d; will-change: transform, opacity;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
-  transform: translate3d(calc(var(--k) * 120px), calc(var(--k) * -90px), calc(var(--k) * -60px));
+  position: absolute; transform-style: preserve-3d; backface-visibility: hidden;
+  transform: rotateY(var(--a)) translateZ(calc(-1 * var(--R)));
+  opacity: calc(1 - var(--k) * 0.34); transition: opacity 0.6s ease;
 }
-.skStage .skPlot.under { opacity: calc(1 - var(--k) * 0.22); }
-.skStage .skWorld.zoom .skPlot.under { opacity: calc(0.45 - var(--k) * 0.12); pointer-events: none; }
-.skStage .skPlot.deep { opacity: 0; pointer-events: none; }
-.skStage .skPlot.out { transform: translate3d(-160px, 200px, 120px); opacity: 0; pointer-events: none; }
-/* the window itself: a dark slab, no outlines */
-.skStage .skPlot::before {
-  content: ""; position: absolute; inset: -20px -24px -40px; border-radius: 14px; transform: translateZ(-1px);
-  background: linear-gradient(180deg, rgb(26 26 32 / 0.96), rgb(12 12 16 / 0.96)); box-shadow: 0 30px 60px rgb(0 0 0 / 0.5);
-  transition: background 0.5s;
-}
-.skStage .skWorld.zoom .skPlot.sel::before { background: linear-gradient(180deg, rgb(20 20 26 / 0.55), rgb(10 10 14 / 0.2)); box-shadow: none; }
-/* its title bar, in the tree's own shade, with the tree's name */
+.skStage .skPlot.far { opacity: 0; pointer-events: none; }
+.skStage .skWorld.zoom .skPlot:not(.sel) { opacity: 0; pointer-events: none; }
+/* its name and level along the bottom, like a horizon */
 .skStage .skPlot > b {
-  position: absolute; left: -24px; right: -24px; top: -64px; height: 46px; border-radius: 14px 14px 0 0; padding: 0 22px;
-  display: flex; align-items: center; font: 500 24px var(--sBody); letter-spacing: 0.04em; color: rgb(20 10 4);
-  background: rgb(var(--tube)); filter: hue-rotate(var(--hue, 0deg)); transition: opacity 0.5s, background 0.5s;
+  position: absolute; left: -100px; right: -100px; top: calc(100% + 40px); text-align: center;
+  font: 300 64px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--ink) / 0.7);
+  transition: opacity 0.5s, color 0.5s;
 }
-.skStage .skPlot.under > b { background: rgb(var(--tube) / 0.55); color: rgb(20 10 4 / 0.8); }
-.skStage .skPlot.deep > b, .skStage .skPlot.out > b { opacity: 0; }
-.skStage .skWorld.zoom .skPlot.sel > b { opacity: 0; }
-.skStage .skPick { position: absolute; inset: -64px -24px -40px; background: none; border: 0; cursor: pointer; }
+.skStage .skPlot > b small { display: block; margin-top: 6px; font: 400 30px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
+.skStage .skPlot.sel > b { color: rgb(var(--tubeHot)); text-shadow: 0 0 30px rgb(var(--tube) / 0.6); }
+.skStage .skWorld.zoom .skPlot > b { opacity: 0; }
+.skStage .skPick { position: absolute; inset: -40px -40px -200px; background: none; border: 0; cursor: pointer; }
 /* the tube stands up out of the floor, leaning back a little so you look down on it; its name and ranks lie flat on
    the floor beside it, written on the surface */
 .skStage .sSkTree .tNode { transform-origin: 50% 40px; transform: rotateX(calc(-1 * var(--tilt) + 24deg)); }
@@ -1425,6 +1414,6 @@ body.cut #compass { display: none !important; }
 .skStage .skBody { height: 396px; }
 .skStage .skCard { height: 380px; overflow-y: auto; box-sizing: border-box; }
 /* the tree fades and frosts the further it reaches from the side with the text: sharp near the card, misty at the far edge */
-.skStage .skTreeWrap { -webkit-mask: linear-gradient(90deg, transparent, #000 18%); mask: linear-gradient(90deg, transparent, #000 18%); }
+.skStage .skTreeWrap { -webkit-mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
 /* minimal: no floor patterns or grid lines on the tree */
 .skStage .sSkTree svg .floor { display: none; }

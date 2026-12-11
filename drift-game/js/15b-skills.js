@@ -398,26 +398,31 @@ const tubeDigits = (r, max) =>
 // a tree's size on the floor
 const treeSize = L => ({ w: TREE_CELL.left + L.cols * TREE_CELL.w, h: TREE_CELL.top + L.rows * TREE_CELL.h });
 const TREE_GAP = 140; // floor between two trees
-// the trees as a stack of windows, like papers fanned on a desk: the chosen tree on the front window, the next ones
-// behind it, each a step up, right and back, showing only their title bars; the one before has slid off the front,
-// so flipping slides the front window away (or back) and the stack steps forward. Two views from the same angle: the overview (SK_ZOOM off) stands back to see the stack, the chosen
-// page lit; zoomed in comes close to the top page. Pages and camera glide (CSS transitions on --k, --zoom, --lift)
-let SK_ZOOM = false;
-const STACK_SHOWN = 3; // pages you can see stacked behind the top one
+// the trees stand in a ring around you, each facing in. The overview stands in the middle looking at the chosen
+// one, its neighbours curving away to the sides, the names along the bottom; turning (left/right, LB/RB) swings the
+// ring the short way round (SK_SPIN). Zoomed in (SK_ZOOM) the camera moves up close to the chosen tree, the rest
+// fade out. Everything glides by CSS transitions on --spin and --cam
+let SK_ZOOM = false,
+  SK_SPIN = 0;
 function treeWorldHtml(T, pick) {
-  const sizes = TREES.map(N => treeSize(treeLayout(N))),
+  const n = TREES.length,
+    sel = TREES.indexOf(T),
+    step = 360 / n,
+    sizes = TREES.map(N => treeSize(treeLayout(N))),
     W = Math.max(...sizes.map(z => z.w)),
     H = Math.max(...sizes.map(z => z.h)),
-    sel = TREES.indexOf(T),
-    n = TREES.length;
+    R = Math.round((W + 220) / (2 * Math.sin(Math.PI / n)));
+  SK_SPIN += ((((sel * step - SK_SPIN) % 360) + 540) % 360) - 180; // the short way round
   const plots = TREES.map((N, i) => {
     const z = sizes[i],
-      k = (i - sel + n) % n, // pages after this one stack behind it; the one before has slid off the front
-      at = k === n - 1 ? "out" : k > STACK_SHOWN ? "deep" : k ? "under" : "sel";
+      d = ((i - sel + n + Math.floor(n / 2)) % n) - Math.floor(n / 2),
+      k = Math.abs(d),
+      at = k ? (k <= 2 ? "near" : "far") : "sel",
+      held = N.k.reduce((m, q) => m + rankOf(q.id), 0);
     return (
-      `<div class="skPlot ${at}" style="left:${(W - z.w) / 2}px;top:${H - z.h}px;width:${z.w}px;height:${z.h}px;--k:${Math.min(k, STACK_SHOWN + 1)};--hue:${N.look ? N.look.hue : 0}deg">` +
-      (k ? "" : treeHtml(N, pick, !SK_ZOOM)) +
-      `<b>${N.n}</b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`
+      `<div class="skPlot ${at}" style="left:${-z.w / 2}px;top:${H / 2 - z.h}px;width:${z.w}px;height:${z.h}px;--a:${-i * step}deg;--k:${k}">` +
+      (k <= 2 ? treeHtml(N, k ? null : pick, !(k === 0 && SK_ZOOM)) : "") +
+      `<b>${N.n}<small>${lvlText(N)} · ${held}</small></b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`
     );
   });
   // zoomed in, the camera leans a little toward the picked perk, so it drifts as you move round the tree
@@ -425,8 +430,11 @@ function treeWorldHtml(T, pick) {
     { w, h } = sizes[sel],
     p = L.at[pick],
     fx = p && SK_ZOOM ? Math.round((w / 2 - TREE_CELL.left - p.x * TREE_CELL.w - TREE_CELL.w / 2) * 0.35) : 0,
-    fy = p && SK_ZOOM ? Math.round((h - TREE_CELL.top - (L.rows - 1 - p.y) * TREE_CELL.h - 110) * 0.3) : 0;
-  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="width:${W}px;height:${H}px;--fx:${fx}px;--fy:${fy}px">${plots.join("")}</div>`;
+    fy = p && SK_ZOOM ? Math.round((h / 2 - TREE_CELL.top - (L.rows - 1 - p.y) * TREE_CELL.h) * 0.35) : 0;
+  return (
+    `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="--spin:${SK_SPIN}deg;--R:${R}px;--cam:${SK_ZOOM ? R - 260 : R - 1250}px;` +
+    `--fx:${fx}px;--fy:${fy}px">${plots.join("")}</div>`
+  );
 }
 // the right-hand card in the overview: the chosen tree, what you hold in it, and the way in
 function treeOverviewHtml(T) {
