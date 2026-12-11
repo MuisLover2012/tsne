@@ -135,7 +135,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
   from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
   it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
-  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the right side names the trees before and after this one, the next one
+  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the left side names the trees before and after this one, the next one
   above (the way you fly; `.skRail`, each name a click away). RB / LB (Q / E) fly the camera forward over the top of this tree
   and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
   picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead, they go by one every

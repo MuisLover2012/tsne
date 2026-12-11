@@ -1286,22 +1286,22 @@ body.cut #compass { display: none !important; }
 }
 .skStage .skTile b small { display: block; margin-top: 2px; font: 400 10px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
 .skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); }
-/* the rail: the trees before and after this one up the right side, the next one above (the way RB flies); it lights
+/* the rail: the trees before and after this one up the left side, the next one above (the way RB flies); it lights
    up while the quick picker runs (hold LB / RB) */
-.skStage .skRail { position: absolute; right: 44px; top: 0; bottom: 0; width: 170px; pointer-events: none; opacity: 0.6; transition: opacity 0.25s; }
+.skStage .skRail { position: absolute; left: 44px; top: 0; bottom: 0; width: 170px; pointer-events: none; opacity: 0.6; transition: opacity 0.25s; }
 .skStage .skRail.on { opacity: 1; }
 .skStage .skRail::before {
-  content: ""; position: absolute; right: -6px; top: 12%; bottom: 12%; width: 1px;
+  content: ""; position: absolute; left: -6px; top: 12%; bottom: 12%; width: 1px;
   background: linear-gradient(transparent, rgb(var(--ink) / 0.3), transparent);
 }
 .suit .skStage .skRailT {
-  position: absolute; right: 0; bottom: calc(50% + var(--d) * 34px); transform: translateY(50%); padding: 2px 0; border: 0; background: none;
-  box-shadow: none; pointer-events: auto; text-align: right; white-space: nowrap; font: 300 12px var(--sHead); letter-spacing: 0.08em;
+  position: absolute; left: 0; bottom: calc(50% + var(--d) * 34px); transform: translateY(50%); padding: 2px 0; border: 0; background: none;
+  box-shadow: none; pointer-events: auto; text-align: left; white-space: nowrap; font: 300 12px var(--sHead); letter-spacing: 0.08em;
   text-transform: uppercase; color: rgb(var(--ink) / 0.6); opacity: calc(1 - var(--k) * 0.24); text-shadow: 0 1px 6px #000;
 }
 .suit .skStage .skRailT:hover { color: rgb(var(--tubeHot)); background: none; box-shadow: none; }
 .suit .skStage .skRailT.on { font-size: 17px; color: rgb(var(--tubeHot)); text-shadow: 0 0 14px rgb(var(--tube) / 0.6), 0 1px 6px #000; }
-.suit .skStage .skRailT.on::after { content: ""; position: absolute; right: -9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: rgb(var(--tubeHot)); box-shadow: 0 0 8px rgb(var(--tube)); }
+.suit .skStage .skRailT.on::after { content: ""; position: absolute; left: -9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: rgb(var(--tubeHot)); box-shadow: 0 0 8px rgb(var(--tube)); }
 .skStage .skFlip { justify-content: flex-end; min-height: 34px; }
 /* a perk: an invisible button over its tube, its name and ranks under it */
 .suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }

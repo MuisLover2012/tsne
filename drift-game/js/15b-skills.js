@@ -259,7 +259,7 @@ function treeWorldHtml(T, pick) {
       lvl = treeLevel(T);
     for (let y = 0; y < L.rows; y++) {
       const need = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
-      html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},-0.45,${y},0">${need ? "≥ " + need : "root"}</span>`;
+      html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},${L.cols - 0.55},${y},0">${need ? "≥ " + need : "root"}</span>`;
     }
     for (const k of T.k) {
       const p = L.at[k.id],
@@ -269,7 +269,7 @@ function treeWorldHtml(T, pick) {
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},2">` +
         `<span class="tLab${state}">${k.n}<q>${tubeDigits(r, k.max)}</q></span></button>`;
     }
-    // the rail: the trees before and after this one up the side, the next one above (the way RB flies), each a
+    // the rail: the trees before and after this one up the left side, the next one above (the way RB flies), each a
     // click away; it lights up while the quick picker runs (15d voxPickTick)
     let rail = "";
     for (let d = -3; d <= 3; d++) {
