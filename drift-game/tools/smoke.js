@@ -2930,7 +2930,7 @@ const SHOTS = process.argv.includes("--shots");
     openSuit(2);
     r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
     r.lines = $("menu").querySelectorAll(".sSkTree path.trace").length === TREE_BY.body.k.length - 1;
-    r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tNode.own u.lit");
+    r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tLab.own u.lit");
     r.cam = /--camX0:.*--camY:/.test($("menu").querySelector(".sSkTree").getAttribute("style"));
     r.branches = $("menu").querySelectorAll(".tBranch").length === 3;
     r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");

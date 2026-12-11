@@ -275,20 +275,23 @@ function treeHtml(T, pick) {
       return (
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" ` +
         `style="left:${cx(p) - C.w / 2}px;top:${top(p)}px;width:${C.w}px">` +
-        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max};--n:${k.max}"><b><s></s>${tubeDigits(r, k.max)}</b></i><span>${k.n}</span></button>`
+        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max};--n:${k.max}"><b><s></s></b></i></button>` +
+        // its name and ranks, lying flat on the floor in front of the pad, right of the wire
+        `<button class="tLab${state}" data-k="i:${k.id}" style="left:${cx(p) + 14}px;top:${top(p) + C.th - 2}px">${k.n} <q>${tubeDigits(r, k.max)}</q></button>`
       );
     })
     .join("");
   return `<div class="sSkTree" style="width:${w}px;height:${h}px;${treeCam(T, pick, cx(L.at[pick] || L.at[T.k[0].id]), top(L.at[pick] || L.at[T.k[0].id]), w, h)}"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
 }
-// the numbers inside a perk's tube: one per rank, 1 to max, the ranks you hold lit
-const tubeDigits = (r, max) => Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}">${n + 1}</u>`).join("");
+// the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
+const tubeDigits = (r, max) =>
+  Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
 // the tree lies like a floor seen from above, far rows smaller; the camera glides to bring the picked perk near and
 // centred (CSS skCam runs from the last aim, SK_CAM, to the new one)
 let SK_CAM = null;
 function treeCam(T, pick, px, py, w, h) {
   const x = Math.round((w / 2 - px) * 0.7),
-    y = Math.round(Math.max(0, h - 90 - py) * 0.4),
+    y = Math.round(Math.max(0, h - 90 - py) * 0.4) - 15,
     from = SK_CAM || { x, y: y + 60 };
   SK_CAM = { x, y };
   return `--camX0:${from.x}px;--camY0:${from.y}px;--camX:${x}px;--camY:${y}px`;

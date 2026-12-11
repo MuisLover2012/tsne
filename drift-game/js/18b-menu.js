@@ -546,7 +546,7 @@ function suitActs() {
 }
 // one step round a screen's list (arrows or pad): up and down along it, left and right to the next category or column
 // what the d-pad and arrows move between on a screen: its entries (a list's items, a tree's boxes)
-const SUIT_PICKS = '.sBody .sItem, .sBody [data-k^="i:"]';
+const SUIT_PICKS = '.sBody .sItem, .sBody [data-k^="i:"]:not(.tLab)'; // a perk's floor label picks it by mouse only
 function suitNav(dx, dy) {
   if (!dx && !dy) return;
   const T = SUIT_TABS[SUIT_TAB];
