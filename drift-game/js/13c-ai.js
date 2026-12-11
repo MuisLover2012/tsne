@@ -313,7 +313,8 @@ function aimsGun(e) {
 // what this guard can see of you while it knows you're about: a wide cone, all round up close
 function aiSees(e, d, CH) {
   // in the dark they lose you sooner (but not up close, and not right after you fire)
-  if (d > Math.max(AI.near * 1.5, AI.sight * (0.35 + 0.65 * Math.min(1, P.vis)))) return false;
+  if (d > Math.max(AI.near * 1.5, AI.sight * (0.35 + 0.65 * Math.min(1, seenVis())))) return false;
+  if (hiddenFrom(e, d)) return false; // invisible, or in smoke (13b)
   const da = Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x)));
   if (da > 1.4 && d > AI.near) return false;
   return los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);

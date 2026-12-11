@@ -30,8 +30,8 @@ function updHud(dt) {
   put(
     "ammo",
     S.armed
-      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}</small>`
-      : `<small>NOISE-MAKERS ${S.decoys}</small>`,
+      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`
+      : `<small>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`,
     1,
   );
   put("cr", `<small>${S.cr} CR</small>`, 1);

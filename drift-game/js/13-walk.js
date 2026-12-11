@@ -865,11 +865,12 @@ function playerBody() {
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  const mode = P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : null,
-    bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.slide > 0 ? 0 : P.cr, mode),
+  const mode = P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : P.crun ? "crun" : null,
+    // a body on your shoulder (15f): the plain set, both arms holding it
+    bp = bodyPose(g && !P.carry ? PVOX.armed : PVOX.plain, P.step, mv, aim && !P.carry, P.slide > 0 ? 0 : P.cr, mode, P.carry && "carry"),
     F = [Math.cos(P.a), Math.sin(P.a)];
-  // lean into the run; lean back into a slide
-  const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : 0.04;
+  // lean into the run (well forward in a crouch run); lean back into a slide
+  const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : mode === "crun" ? 0.09 : 0.04;
   let lx = P.vx * lk,
     ly = P.vy * lk;
   if (P.rec > 0) {

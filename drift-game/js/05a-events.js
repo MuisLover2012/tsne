@@ -25,6 +25,8 @@
 //   bodyhidden { who }           you hid a body in a stash spot (13m)
 //   search    { who }            you search a body (13m prompt; 18e-loot opens it)
 //   netalert  { net, body }      a body was found: that radio net is on a long alert (13n-alert)
+//   takedown  { who, how }       a takedown from behind starts (13b): how "choke" or "quick"; a listener may change it
+//   bodyprompt { who, n, act }   you're by a body (13m): a listener may set the prompt's words and what E does
 const BUS = {};
 // listen for an event; returns a function that stops listening
 function on(ev, fn) {

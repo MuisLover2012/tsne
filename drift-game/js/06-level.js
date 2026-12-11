@@ -48,6 +48,8 @@ function mkFoe(o) {
     name: o.name || "Guard",
     // armour: a heavy has more to get through and plates that soak 40% of every round, head or body
     heavy: !!o.heavy,
+    elite: !!(o.elite || o.boss), // a takedown only opens them up (15f); no level has one yet
+    thermal: !!(o.thermal ?? o.heavy), // a thermal sight (a heavy's sensor helmet): smoke doesn't hide you from it (15f)
     hp: o.heavy ? 230 : 130, // four or five body shots for a trooper once it knows you, about eight for a heavy
     armB: o.heavy ? 0.4 : 0,
     armH: o.heavy ? 0.4 : 0.25, // helmets: a trooper's soaks a quarter of a headshot
