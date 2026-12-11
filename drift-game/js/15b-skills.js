@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 86, d: 36, th: 50, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 104, d: 30, th: 62, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -232,8 +232,8 @@ function treeLayout(T) {
   for (const k of T.k) if (!k.up) place(PERK_BY[k.id]);
   return { at, cols: leaf, rows: 1 + Math.max(...Object.values(at).map(p => p.y)) };
 }
-// a tree, drawn upward like a rack of valves: each perk a vacuum tube whose filament glows brighter with each rank
-// (--heat), the root at the bottom, each perk above the one it grows from, wires between them, the stat
+// a tree, drawn upward: each perk a hologram, a tube of light rising out of a pad, as tall as its rank (--heat),
+// the root at the bottom, each perk above the one it grows from, wires between them, the stat
 // each row needs on the left, each branch's name over its column
 function treeHtml(T, pick) {
   const L = treeLayout(T),
@@ -270,7 +270,7 @@ function treeHtml(T, pick) {
       return (
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" ` +
         `style="left:${cx(p) - C.w / 2}px;top:${top(p)}px;width:${C.w}px">` +
-        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max}">${r}/${k.max}</i><span>${k.n}</span></button>`
+        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max}"><b></b><em>${r}/${k.max}</em></i><span>${k.n}</span></button>`
       );
     })
     .join("");
