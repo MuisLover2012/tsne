@@ -575,6 +575,13 @@ const SUIT_PICKS = '.sBody .sItem, .sBody [data-k^="i:"]:not(.tLab)'; // a perk'
 function suitNav(dx, dy) {
   if (!dx && !dy) return;
   const T = SUIT_TABS[SUIT_TAB];
+  const b = T.nav && T.nav(dx, dy); // a screen that knows its own layout (the skill tree) says where each way goes
+  if (b) {
+    document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
+    b.classList.add("padfocus");
+    return ($("menu").onfocusmove(b), snd("blip"));
+  }
+  if (T.nav) return;
   if (dx && T.grid) return menuMove($("menu"), dx, 0, SUIT_PICKS) && snd("blip"); // a screen laid out in 2D (skill trees)
   if (dx && !T.side) return suitGroup(dx);
   if (dx) return T.side(dx) && (renderSuit(), snd("blip"));

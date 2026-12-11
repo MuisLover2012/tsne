@@ -1343,17 +1343,12 @@ body.cut #compass { display: none !important; }
 #menu .suit:has(.skStats) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stats bar instead of covering it */
 
 /* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
-   stands up out of it facing you; picking a perk glides the view to bring it near (15b treeCam: --camX/Y and where
-   they come from, --camX0/Y0) */
+   stands up out of it facing you; the camera holds still on a tree and slides to the next when you flip (15b panTree) */
 .skStage .skTreeWrap { position: relative; overflow: visible; perspective: 560px; perspective-origin: 50% 10%; height: 396px; overflow-x: visible; overflow-y: clip; }
-@property --camX { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --camY { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --pan { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --yaw { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .skStage .skWorld {
   position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: 50% 100%; --tilt: 56deg;
-  transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) rotateZ(var(--yaw)) translate(calc(var(--camX) + var(--pan)), var(--camY));
-  transition: --camX 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), --camY 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) translate(var(--pan), 9px);
 }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 /* each tree its own shade of orange (--hue, from TREES look) and its own floor pattern (15b treeFloor) */
@@ -1366,7 +1361,7 @@ body.cut #compass { display: none !important; }
 .skStage .skGhost { position: absolute; transform-style: preserve-3d; opacity: 0.13; pointer-events: none; }
 .skStage .skGhost .sSkTree { position: relative; }
 .skStage .skGhost > b {
-  position: absolute; left: 0; right: 0; bottom: -40px; text-align: center; font: 400 28px var(--sBody); letter-spacing: 0.04em;
+  position: absolute; left: 0; right: 0; bottom: -46px; text-align: center; font: 400 34px var(--sBody); letter-spacing: 0.04em;
   color: rgb(var(--ink));
 }
 /* the tube stands up out of the floor, leaning back a little so you look down on it; its name and ranks lie flat on

@@ -399,47 +399,57 @@ const tubeDigits = (r, max) =>
 const treeSize = L => ({ w: TREE_CELL.left + L.cols * TREE_CELL.w, h: TREE_CELL.top + L.rows * TREE_CELL.h });
 const TREE_GAP = 140; // floor between a tree and its faded neighbours
 // the floor seen from above: the shown tree with the trees before and after it faded at its sides, far rows smaller.
-// The camera aims at the picked perk (bringing it near and centred) and glides there (CSS transitions --camX/--camY);
-// flipping trees pans it across the floor from the old tree to the new one (skillsTab.after, panTree)
+// The camera stays still on a tree, framing all of it; flipping trees slides it across to the next (panTree)
 function treeWorldHtml(T, pick) {
   const i = TREES.indexOf(T),
     near = d => TREES[(i + d + TREES.length) % TREES.length],
-    L = treeLayout(T),
-    { w, h } = treeSize(L),
-    p = L.at[pick] || L.at[T.k[0].id],
-    px = TREE_CELL.left + p.x * TREE_CELL.w + TREE_CELL.w / 2,
-    py = TREE_CELL.top + (L.rows - 1 - p.y) * TREE_CELL.h,
-    camX = Math.round((w / 2 - px) * 0.7),
-    camY = Math.round(Math.max(0, h - 90 - py) * 0.4) - 15,
+    { w, h } = treeSize(treeLayout(T)),
     ghost = d => {
       const N = near(d),
         s = treeSize(treeLayout(N)),
         x = d < 0 ? -TREE_GAP - s.w : w + TREE_GAP;
-      return `<div class="skGhost" style="left:${x}px;top:${h - s.h}px">${treeHtml(N, null, true)}<b>${N.n}</b></div>`;
+      return `<div class="skGhost" style="left:${x}px;top:${h - s.h}px">${treeHtml(N, null, true)}<b>${d < 0 ? "◀ " + N.n : N.n + " ▶"}</b></div>`;
     };
-  return (
-    `<div class="skWorld" style="width:${w}px;height:${h}px;--camX:${camX}px;--camY:${camY}px">` +
-    `${ghost(-1)}${treeHtml(T, pick)}${ghost(1)}</div>`
-  );
+  return `<div class="skWorld" style="width:${w}px;height:${h}px">${ghost(-1)}${treeHtml(T, pick)}${ghost(1)}</div>`;
 }
 let SK_PAN = 0; // the way the last flip went, for the camera pan
-// pan the camera from the tree you left to the one you flipped to: the old tree is now the neighbour on the side
-// you came from, so start with it in the middle and glide across, the floor turning a little on the way
+// slide the camera from the tree you left to the one you flipped to: the old tree is now the faded neighbour on the
+// side you came from, so start with it in the middle, glide across, and cross-fade the two
 function panTree() {
   const d = SK_PAN,
     W = $("menu").querySelector(".skWorld"),
     g = W && W.querySelectorAll(".skGhost")[d > 0 ? 0 : 1];
   SK_PAN = 0;
   if (!g) return;
-  const off = W.offsetWidth / 2 - (g.offsetLeft + g.offsetWidth / 2);
-  W.animate(
-    [
-      { "--pan": off + "px", "--yaw": "0deg" },
-      { "--pan": off * 0.45 + "px", "--yaw": d * 5 + "deg", offset: 0.5 },
-      { "--pan": "0px", "--yaw": "0deg" },
-    ],
-    { duration: 750, easing: "cubic-bezier(.45,0,.2,1)" },
-  );
+  const off = W.offsetWidth / 2 - (g.offsetLeft + g.offsetWidth / 2),
+    how = { duration: 520, easing: "cubic-bezier(.4,0,.2,1)" };
+  W.animate([{ "--pan": off + "px" }, { "--pan": "0px" }], how);
+  g.animate([{ opacity: 1 }, { opacity: 0.13 }], how);
+  W.querySelector(":scope > .sSkTree").animate([{ opacity: 0.13 }, { opacity: 1 }], how);
+}
+// the d-pad and arrows on the tree: up to the perk that grows from this one, down to the one it grows from, left and
+// right along the row; down from the root reaches the stats, up from the stats the root. Returns the button to focus
+function treeStep(dx, dy) {
+  const id = pickedOf(skillIds()),
+    T = TREE_BY[SKILL_GROUP],
+    L = treeLayout(T),
+    k = PERK_BY[id],
+    p = L.at[id],
+    nearest = (row, x, way) =>
+      T.k
+        .filter(q => L.at[q.id].y === row && (!way || (L.at[q.id].x - x) * way > 0))
+        .sort((a, b) => Math.abs(L.at[a.id].x - x) - Math.abs(L.at[b.id].x - x))[0];
+  let to;
+  if (STAT_BY[id]) {
+    const i = STATS.findIndex(a => a.id === id);
+    to = dy < 0 ? T.k[0] : STATS[Math.max(0, Math.min(STATS.length - 1, i + dx))];
+  } else if (dy > 0) to = k.up ? PERK_BY[k.up] : STAT_BY[T.stats[0]];
+  else if (dy < 0)
+    to = k.kids.length
+      ? [...k.kids].sort((a, b) => Math.abs(L.at[a.id].x - p.x) - Math.abs(L.at[b.id].x - p.x))[0]
+      : nearest(p.y + 1, p.x);
+  else to = nearest(p.y, p.x, dx);
+  return to && $("menu").querySelector(`.sSkTree:not(.ghost) .tNode[data-k="i:${to.id}"], .skStat[data-k="i:${to.id}"]`);
 }
 // a trace from a lower point up to a higher one, its far turn cut at 45 degrees like a circuit board
 function tracePath(xa, ya, xb, yb) {
@@ -559,6 +569,7 @@ const skillsTab = {
     );
   },
   after: () => panTree(),
+  nav: treeStep,
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
   },
