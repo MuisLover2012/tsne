@@ -1082,7 +1082,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 .hArm.down { left: 50%; bottom: 0; --pos: translateX(-50%) translateZ(60px); animation-delay: 0.36s; }
 /* the log floats over the dial's centre as a card like the others, bobbing gently */
 .hArm.mid {
-  left: 50%; top: 54%;
+  left: 50%; top: 48%;
   --pos: translate(-50%, -50%) translateZ(70px);
   animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) 0.1s both, hBob 4s ease-in-out 1s infinite alternate;
 }
