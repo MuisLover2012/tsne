@@ -3269,8 +3269,14 @@ const SHOTS = process.argv.includes("--shots");
       say = mumblePlan("Are you lost.", V),
       corp = voiceFor({ name: "Vel", temper: "steady" }, "mid", true),
       quay = PEOPLE.find(p => p.id === "quay") || { role: "vendor", name: "Quay" };
+    // a crowd: only two are heard at once, chatter further off is silent, and talking to someone hushes the rest
+    VOICE_CAP.on = [];
+    const near = i => ({ x: P.x + 1 + i, y: P.y, name: "c" + i }),
+      heard = [0, 1, 2].map(i => !!liveVoice(near(i), "Anyone seen the shift lead?", V, 1)),
+      far = !!liveVoice({ x: P.x + 11, y: P.y, name: "far" }, "Quiet night.", V, 0);
     startTalk(quay);
-    const typed0 = $("dlgText").textContent.length;
+    const hushed = VOICE_CAP.on.length === 1 && VOICE_CAP.on[0].prio === 2,
+      typed0 = $("dlgText").textContent.length;
     talkSkip();
     const full = $("dlgText").textContent.length;
     endTalk();
@@ -3283,11 +3289,24 @@ const SHOTS = process.argv.includes("--shots");
       market: voiceFor(quay).accent,
       typed0,
       full,
+      heard: heard.join(),
+      far,
+      hushed,
     };
   });
   check(
-    "mumble speech: one sound per syllable, questions rise, commas pause, lines repeat, accents, typewriter",
-    mum.syl === 3 && mum.rises && mum.comma && mum.same && mum.corp && mum.market === "market" && mum.typed0 < 3 && mum.full > 10,
+    "mumble speech: one sound per syllable, questions rise, commas pause, lines repeat, accents, typewriter, two voices at most",
+    mum.syl === 3 &&
+      mum.rises &&
+      mum.comma &&
+      mum.same &&
+      mum.corp &&
+      mum.market === "market" &&
+      mum.typed0 < 3 &&
+      mum.full > 10 &&
+      mum.heard === "true,true,false" &&
+      !mum.far &&
+      mum.hushed,
     mum,
   );
 
