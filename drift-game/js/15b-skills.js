@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 150, d: 30, th: 66, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 150, d: 44, th: 66, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -249,8 +249,8 @@ function treeHtml(T, pick) {
     if (!k.up) continue;
     const a = L.at[k.up],
       b = L.at[k.id],
-      y0 = top(a) + C.th - 7, // out of the lower perk's pad
-      y1 = top(b) + C.th - 7, // into the middle of the upper perk's pad
+      y0 = top(a) + C.th - 11, // out of the lower perk's pad
+      y1 = top(b) + C.th - 11, // into the middle of the upper perk's pad
       d = tracePath(cx(a), y0, cx(b), y1),
       lit = rankOf(k.up) > 0 ? " lit" : "";
     // a circuit trace (an outer line with a dark core, so it reads as two rails); lit ones carry a pulse upward
