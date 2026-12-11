@@ -12,10 +12,10 @@
 // The market's people have tempers too: a hothead won't stand someone in its face for long, and takes the wrong word
 // badly. An unarmed one fights you with its fists (brawlTick); an armed one draws (and becomes a guard, 13j).
 const TEMPER = {
-  reckless: { role: "push", hurt: 25, lines: ["Come here! I'll do this myself!", "Charging! Stay out of my way!"] },
-  tactical: { role: "flank", hurt: 50, lines: ["Going round. Keep them busy.", "Moving to their side."] },
-  timid: { role: "hang", hurt: 95, lines: ["Staying back! I'll cover from here!", "Not going near that one!"] },
-  steady: { role: null, hurt: 50, lines: null },
+  reckless: { role: "push", hurt: 25, hes: 0.8, lines: ["Come here! I'll do this myself!", "Charging! Stay out of my way!"] },
+  tactical: { role: "flank", hurt: 50, hes: 2.5, lines: ["Going round. Keep them busy.", "Moving to their side."] },
+  timid: { role: "hang", hurt: 95, hes: 4, lines: ["Staying back! I'll cover from here!", "Not going near that one!"] },
+  steady: { role: null, hurt: 50, hes: 2.5, lines: null },
 };
 // how organised a squad is: below rabble they don't plan; at drilled and above the leader calls the jobs
 const DRILL = { rabble: 0.35, drilled: 0.7 };
@@ -28,6 +28,8 @@ const ROLE_LINES = {
 };
 // the average rank of a squad, 0..1
 const squadOrg = f => (f.length ? f.reduce((n, e) => n + (e.rank ?? 0.5), 0) / f.length : 0.5);
+// seconds a guard of this temper holds its fire with a colleague held as your shield in the way (TEMPER.hes)
+const hesitate = e => (TEMPER[e.temper] || TEMPER.steady).hes;
 // health below which a guard of this temper breaks for cover
 const hurtHp = e => (TEMPER[e.temper] || TEMPER.steady).hurt * (e.heavy ? 1.6 : 1);
 // how many may shoot at once: a rabble all blaze away together
@@ -221,7 +223,7 @@ function hotheadTalk(p, node) {
     opts: [
       ["Just looking around.", () => "look"],
       S.cr >= 5 && [
-        "Buy you a drink? (5 credits)",
+        "Buy you a drink? (5 power cells)",
         () => {
           S.cr -= 5;
           p.disp = Math.min(100, p.disp + 20);

@@ -54,7 +54,8 @@ function shout(e) {
     if (o.dead || o.aggro || o === e) continue;
     const d = Math.hypot(o.x - e.x, o.y - e.y);
     if (d > (los(o.x, o.y, e.x, e.y) ? SHOUT.r : SHOUT.r * SHOUT.wall)) continue;
-    if (los(o.x, o.y, P.ex, P.ey) && Math.hypot(o.x - P.x, o.y - P.y) < 12) {
+    const od = Math.hypot(o.x - P.x, o.y - P.y);
+    if (od < 12 && !hiddenFrom(o, od) && los(o.x, o.y, P.ex, P.ey)) {
       spotted(o);
       continue;
     }
@@ -174,7 +175,7 @@ function senseTick(e, d, dt, CH) {
     : 0;
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
   if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
-  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen) gain = Math.max(gain, 2.2);
+  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
@@ -241,7 +242,13 @@ function stealthAlert(msg, at) {
 // walls) raises the alarm at once: nobody needs to radio a gunshot in. A silenced one is seen by guards looking your
 // way, and otherwise is only a sound to check out
 function stealthNoise(x, y, r, quiet) {
-  if (HOSTILE) return;
+  // with the alarm up, a loud shot tells them where you are (heard by any guard in range)
+  if (HOSTILE)
+    return void (
+      !quiet &&
+      ENEMIES.some(e => !e.dead && Math.hypot(e.x - x, e.y - y) < r) &&
+      (ALERT = { x, y, vx: 0, vy: 0, t: TIME })
+    );
   if (!quiet)
     for (const e of ENEMIES) {
       const d = Math.hypot(e.x - x, e.y - y);
@@ -485,7 +492,7 @@ const CALLOUTS = {
   "Covering fire!": ["Covering fire!", "Suppressing!", "Keeping them down!", "I've got you covered!"],
   "Hanging back, covering!": ["Hanging back, covering!", "Holding back here!", "I'll stay back!"],
   "Taking fire!": ["Taking fire!", "I'm under fire!", "Shots on me!", "Whoa, incoming!"],
-  "Reloading!": ["Reloading!", "Changing cells!", "Dry! Reloading!", "Cover me, reloading!"],
+  "Reloading!": ["Reloading!", "Changing packs!", "Dry! Reloading!", "Cover me, reloading!"],
   "Covering!": ["Covering!", "Got you!", "Go, go!"],
   "Moving round!": ["Moving round!", "Flanking!", "Going wide!", "Working round the side!"],
   "In position!": ["In position!", "Set!", "I'm on their side!"],

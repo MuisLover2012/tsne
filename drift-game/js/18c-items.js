@@ -95,7 +95,7 @@ const ITEM_MODELS = {
       cyl(6, 6, 1.5, 18, 21, 13);
       box(6, 9, 5, 6, 20, 21, 13);
     }),
-  // power cells: three batteries with cyan bands
+  // charge packs (ammo): three batteries with cyan bands
   cells: () =>
     voxModel(22, 8, 16, ({ box }) => {
       for (const x of [1, 8, 15]) {
@@ -115,7 +115,7 @@ const MOD_NAMES = {
   spread: "Spread",
   gunNoise: "Gun noise",
   pellets: "Pellets",
-  ammo: "Spare cells",
+  ammo: "Spare packs",
   walk: "Walk speed",
   run: "Run speed",
   zoom: "Zoom",
@@ -249,7 +249,7 @@ function gearStats(id) {
     return [
       ["Armour", "none: clothes don't protect", null],
       ["Weight", g.wt + " kg", null],
-      ["Value", g.cr + " cr", null],
+      ["Value", g.cr + " PC", null],
     ];
   return [
     !suit && ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 32],
@@ -258,7 +258,7 @@ function gearStats(id) {
     suit && ["Takes first of each hit", Math.round(SUIT.share * 100) + "%", SUIT.share],
     suit && ["Repairs with", "Suit sealant only", null],
     ["Weight", g.wt + " kg", null],
-    ["Value", g.cr + " cr", null],
+    ["Value", g.cr + " PC", null],
   ].filter(Boolean);
 }
 // put on another chest piece from your locker: it keeps the share of durability the old one had (no free mend)
@@ -286,7 +286,7 @@ const chestItems = () =>
         ["Stops of a chest hit", Math.round(armorCut(a.ar) * 100) + "%", armorCut(a.ar)],
         ["Durability", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.dur, S.armor === k ? S.ap / a.dur : 1],
         ["Weight", ARMOR_WT[k] + " kg", null],
-        ["Value", a.cr + " cr", null],
+        ["Value", a.cr + " PC", null],
       ],
       mkey: "chest:" + k + JSON.stringify(GEAR_ST.worn),
       model: () => personModel({ ...GEAR_ST.worn, suit: null }, ARMOR_PLATE[k]),
@@ -352,7 +352,7 @@ const ITEM_CATS = [
       },
       {
         id: "cells",
-        n: "Power cells",
+        n: "Charge packs",
         q: S.mag + " + " + S.res,
         d: "What every gun on the deck fires. Every guard carries some (search the body), and the stall sells them by the dozen.",
         model: ITEM_MODELS.cells,

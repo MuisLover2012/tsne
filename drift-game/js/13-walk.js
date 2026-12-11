@@ -85,6 +85,7 @@ function goHostile(msg, at = [P.x, P.y]) {
   HOSTILE = true;
   for (const e of ENEMIES) {
     e.alT = TIME;
+    if (!e.dead && !(e.aggro && e.lost < 1)) alarmGuess(e, at); // only heard the call: where you are, roughly (13n)
     e.aggro = true;
     if (e.st !== "fight" && e.st !== "cover") {
       e.st = "chase";
@@ -383,7 +384,7 @@ function lootTick() {
         continue;
       }
       S.res += l.n;
-      toast("+" + l.n + " pistol cells", 1.2);
+      toast("+" + l.n + " pistol packs", 1.2);
     }
   }
 }
@@ -655,9 +656,8 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   P.hmk = e.hp <= 0;
   if (e.hp > 0) {
     if (head) hitStop(FEEL.stopHead);
-    shotReact(e);
+    shotReact(e); // an aware one may break for cover
     sfx(head ? "head" : "hitb");
-    if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
     return;
   }
   rumble(160, 0.5, 0.3);

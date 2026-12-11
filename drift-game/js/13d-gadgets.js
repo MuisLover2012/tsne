@@ -93,13 +93,13 @@ function heardThing(x, y, r, who) {
     const d = Math.hypot(e.x - x, e.y - y);
     if (d > (los(e.x, e.y, x, y) ? r : r * 0.6)) continue;
     if (!HOSTILE && !e.aggro) {
+      if ((e.sus || 0) < 0.3) sfx("sus", 0.6); // a guard that hadn't noticed anything yet
       e.sus = Math.max(e.sus || 0, 0.5);
       e.inv = [x, y];
       e.invT = 3 + Math.random();
       e.sweeps = 0;
       e.path = null;
       e.look = null;
-      if (e.sus < 0.3) sfx("sus", 0.6);
       bark(e, "Over there...?");
     } else if (e.lost > 1.5 && (e.st === "hunt" || e.st === "chase")) {
       e.lk = [x, y];

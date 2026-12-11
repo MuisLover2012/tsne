@@ -9,6 +9,69 @@
 const CLOCK = { m: 6 * 60, rate: 1 }; // station minutes since day 1 began; minutes a real second
 const NET_ALERT = { collect: 25, bag: 4, calm: 24 * 60, sweep: [8, 16], wait: 4 * 60 };
 const NETS = {}; // net name → { bodies, t (when found), clearAt (when it stands down) }
+// the alarm (HOSTILE): a guard that only heard the call knows where you are within blur cells (the further from the
+// spot, the rougher; exact if it is within exact cells and can see it). With nobody seeing or hearing you for calm
+// seconds the alarm stands down: they go back to their rounds, wary, guns out for wary seconds more.
+const ALARM = { exact: 3, blur: 5, rough: 0.3, calm: 45, wary: 120 };
+// where a guard that only heard the alarm thinks you are: near the spot it was called from, not on it
+function alarmGuess(e, at) {
+  const d = Math.hypot(at[0] - e.x, at[1] - e.y);
+  let g = at;
+  if (d > ALARM.exact || !los(e.x, e.y, at[0], at[1]))
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random() * 6.283,
+        r = Math.random() * Math.min(ALARM.blur, d * ALARM.rough),
+        x = at[0] + Math.cos(a) * r,
+        y = at[1] + Math.sin(a) * r;
+      if (navFree(x, y)) {
+        g = [x, y];
+        break;
+      }
+    }
+  e.lk = g.slice();
+  e.lkv = [0, 0];
+  e.lkT = TIME;
+  e.lost = Math.max(e.lost || 0, 1); // it hasn't seen you itself
+}
+// once a frame while the alarm is up: nobody has seen or heard you for a while, so it stands down
+function alarmTick() {
+  if (!HOSTILE || !ALERT || TIME - ALERT.t < ALARM.calm || GRAB.on) return;
+  if (ENEMIES.some(e => !e.dead && !e.held && e.lost < ALARM.calm)) return;
+  alarmOff();
+}
+// the alarm is over: every guard goes back to its rounds, wary and with its gun out for a while
+function alarmOff() {
+  HOSTILE = false;
+  ALERT = null;
+  GROUND.on = false;
+  FIGHT.t = 0;
+  const live = ENEMIES.filter(e => !e.dead);
+  for (const e of live)
+    Object.assign(
+      e,
+      { aggro: false, st: "patrol", role: null, flank: null, job: null, tx: null, ty: null, path: null },
+      {
+        inv: null,
+        lk: null,
+        sus: 0.4,
+        wary: true,
+        drawn: true,
+        burst: 0,
+        tell: 0,
+        waryT: TIME + ALARM.wary,
+      },
+    );
+  if (live[0]) bark(live[0], "All units, stand down. Stay sharp: they're still in here somewhere.", 1);
+  toast("The alarm is over. They're wary, guns out, for a while yet.", 2.4);
+}
+// guns away again once the wary spell after an alarm is over (unless their net is on a body alert)
+function warySettle() {
+  for (const e of ENEMIES)
+    if (e.waryT && TIME > e.waryT && !e.aggro) {
+      e.waryT = 0;
+      if (!NETS[e.net]) e.drawn = e.wary = false;
+    }
+}
 // day and time on the station clock, "DAY 1 · 06:00"
 function clockText(m = CLOCK.m) {
   const d = Math.floor(m / 1440) + 1,
@@ -41,6 +104,8 @@ function netAlert(e, body) {
 // once a frame: the clock runs; alerted nets sweep, send someone for the body, and stand down in time
 function alertTick(dt) {
   CLOCK.m += dt * CLOCK.rate;
+  alarmTick();
+  warySettle();
   for (const net in NETS) {
     const A = NETS[net],
       left = A.bodies.filter(b => !b.hidden),

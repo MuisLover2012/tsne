@@ -315,6 +315,7 @@ function aiSees(e, d, CH) {
   // in the dark they lose you sooner (but not up close, and not right after you fire)
   if (d > Math.max(AI.near * 1.5, AI.sight * (0.35 + 0.65 * Math.min(1, seenVis())))) return false;
   if (hiddenFrom(e, d)) return false; // invisible, or in smoke (13b)
+  if (!e.thermal && d > 0.9 && hazeSight(e.x, e.y, P.ex, P.ey) < 0.15) return false; // a thick cloud between you (05d-haze)
   const da = Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x)));
   if (da > 1.4 && d > AI.near) return false;
   return los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
@@ -338,7 +339,7 @@ function pickFightSpot(e, CH) {
       vis = los(x, y, P.x, P.y) && !coverBetween(x, y, P.x, P.y, CH);
     let sc = (vis ? 0 : 6) + Math.abs(d - (ROLE_KEEP[e.role] || AI.keep)) * 0.7 + (d < 2 ? 4 : 0);
     sc += Math.abs((Math.cos(a) * ax + Math.sin(a) * ay) / al) * 1.2; // sideways beats straight at you or away
-    sc += crowd(e, x, y);
+    sc += crowd(e, x, y) + (shieldInLine(x, y, P.x, P.y) ? 3 : 0); // an angle past the colleague you hold
     if (e.flank) sc -= Math.min(Math.abs(angDiff(P.a, Math.atan2(y - P.y, x - P.x))), 1.6) * 1.1;
     sc += Math.random() * 0.4;
     if (sc < bs) {
@@ -518,9 +519,7 @@ function fightTick(e, d, see, dt, CH) {
     e.lost = 0;
     if (HOSTILE) ALERT = { x: P.x, y: P.y, vx: P.vx, vy: P.vy, t: TIME };
   } else {
-    e.lost += dt;
-    // a guard who just had you in view keeps track of you for a moment: ducking out of sight doesn't shake them at once
-    if (e.lost < 1.2) e.lk = [P.x, P.y];
+    e.lost += dt; // out of sight: it goes by where it last saw you (and where you were heading, predictSpot)
     // the alarm is up: what one guard sees, they all know
     if (HOSTILE && ALERT && ALERT.t > (e.lkT || 0)) {
       e.lk = [ALERT.x, ALERT.y];
@@ -595,6 +594,7 @@ function fightTick(e, d, see, dt, CH) {
         e.hunted = 0;
         e.look = e.fa;
         e.chaseTo = null;
+        e.tx = e.ty = null; // look round here first, not walk back to the last fighting spot
       }
     } else if (e.st === "hunt") {
       // look round, then try spots near there
@@ -619,12 +619,12 @@ function fightTick(e, d, see, dt, CH) {
     }
   }
   if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
-  // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
+  // they need a moment to react when they spot you, and only a few (AI.shooters) may shoot at once (so moving and flanking pays off)
   // a moment to react when it (re)gains sight of you: longer the first time, short once it's in a fight
   if (see && !e.saw) e.cd = Math.max(e.cd, HOSTILE ? 0.2 + Math.random() * 0.25 : 0.5 + Math.random() * 0.45);
   e.saw = see;
   // shooting (13h-tactics): at you while it can see you, or, suppressing, at where you just were. A warning flare
-  // before each burst, only two shooting at once, a pause after each burst, a reload after a few
+  // before each burst, only AI.shooters at once, a pause after each burst, a reload after a few
   const supp =
     !see &&
     (e.job === "pin" || ((e.role === "suppress" || e.role === "hang") && e.lost < 2.5)) &&
@@ -642,6 +642,7 @@ function fightTick(e, d, see, dt, CH) {
     ty = col ? col.y : see ? P.ey : e.lk[1],
     ta = Math.atan2(ty - e.y, tx - e.x);
   if (supp || col) turnTo(e, ta, AI.turnFight, dt);
+  if (!col && holdFire(e, tx, ty, dt)) return;
   if (Math.abs(angDiff(e.fa, ta)) > 0.3) return;
   if (e.reload > 0 || e.under > 0 || e.cd > 0) return;
   if (e.burst <= 0) {
@@ -659,6 +660,35 @@ function fightTick(e, d, see, dt, CH) {
   if (!HOSTILE) fightNoise(e.x, e.y);
   if (--e.burst > 0) e.cd = 0.15;
   else afterBurst(e);
+}
+// the guard you hold up as a shield (15g) in the line of a shot from (x, y) to (tx, ty), or null
+function shieldInLine(x, y, tx, ty) {
+  const dx = tx - x,
+    dy = ty - y,
+    L2 = dx * dx + dy * dy || 1;
+  for (const o of ENEMIES) {
+    if (!o.shield || o.dead) continue;
+    const t = ((o.x - x) * dx + (o.y - y) * dy) / L2;
+    if (t > 0 && t < 1 && Math.hypot(x + dx * t - o.x, y + dy * t - o.y) < 0.45) return o;
+  }
+  return null;
+}
+// a colleague held as your shield is in the way: hold fire a moment (longer for the timid, hardly for the reckless),
+// say so, and move for a better angle; after that it fires anyway. True while it holds
+function holdFire(e, tx, ty, dt) {
+  const sh = shieldInLine(e.x, e.y, tx, ty);
+  if (!sh) {
+    e.hes = Math.max(0, (e.hes || 0) - dt * 0.3);
+    return false;
+  }
+  if ((e.hes = (e.hes || 0) + dt) > hesitate(e)) return false;
+  if (e.hesSaid !== sh) {
+    e.hesSaid = sh;
+    bark(e, e.temper === "reckless" ? "Move, " + sh.name + "!" : "Hold fire! They've got " + sh.name + "!", 1);
+  }
+  if (e.st === "fight" && e.atSpot) e.t2 = Math.min(e.t2, 0); // no shot from here: on to the next spot
+  e.cd = Math.max(e.cd, 0.2);
+  return true;
 }
 // where to look for you: where you were last seen, plus a second of where you were heading (if that's open floor)
 function predictSpot(e) {

@@ -1947,7 +1947,7 @@ const SHOTS = process.argv.includes("--shots");
       res0 = S.res;
     sim(1);
     const frozen = P.x === x0;
-    talkPick(TALK.opts.findIndex(o => o[0].startsWith("Cells")));
+    talkPick(TALK.opts.findIndex(o => o[0].startsWith("Charge packs")));
     return { can, cam, frozen, paid: cr0 - S.cr, cells: S.res - res0, who: TALK.p && TALK.p.id };
   });
   await shot("talk");
@@ -1956,7 +1956,7 @@ const SHOTS = process.argv.includes("--shots");
     tk.can && tk.cam.k === 1 && tk.cam.h < 0.75 && tk.cam.open && tk.frozen,
     tk,
   );
-  check("the vendor sells you cells", tk.paid === 10 && tk.cells === 12 && tk.who === "quay");
+  check("the vendor sells you charge packs", tk.paid === 10 && tk.cells === 12 && tk.who === "quay");
   const rx = await ev(() => {
     talkKey("Escape");
     resetRoom(0);
@@ -3683,7 +3683,7 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.05);
     r.prompt = $("prompt").textContent.includes("Supply chest");
     promptCB && promptCB();
-    r.open = MENUO && SUIT_TAB === CHEST_TAB && $("menu").textContent.includes("Power cells");
+    r.open = MENUO && SUIT_TAB === CHEST_TAB && $("menu").textContent.includes("Charge packs");
     const res0 = S.res,
       st0 = S.stims;
     SUIT_TABS[CHEST_TAB].all();
@@ -3855,6 +3855,83 @@ const SHOTS = process.argv.includes("--shots");
       /, (flank|cover|push|hold)/.test(tp.orders || "") &&
       tp.drilled,
     tp,
+  );
+  // ---- AI fixes: a drilled squad answers orders with the alarm up, hunting starts where you were lost, thick smoke
+  // hides you from guards already after you (not from a thermal sight), and a guard fighting you skips the roll call ----
+  const af = await ev(() => {
+    const r = {};
+    resetRoom(7); // elite
+    place(3, 7.5, 0);
+    goHostile("test", [20, 8]);
+    ROLE_CLOCK = 0;
+    roleTick(0.1);
+    sim(2.5, () => {
+      place(3, 7.5, 0);
+      r.copy = r.copy || ENEMIES.some(e => e.bark === "Copy.");
+    });
+    resetRoom(SETUP_START);
+    goHostile("test", [10, 6]);
+    const e = ENEMIES[0],
+      CH = EYE;
+    GROUND.on = false;
+    Object.assign(e, { st: "chase", chaseTo: [e.x, e.y], tx: e.x + 4, ty: e.y, lost: 3, job: null });
+    fightTick(e, 9, false, 1 / 60, CH);
+    r.hunt = e.st === "hunt" && e.tx == null;
+    // you in plain view, then a thick cloud between you
+    place(e.x + 4, e.y, Math.PI);
+    [P.ex, P.ey] = [P.x, P.y];
+    e.fa = 0;
+    e.thermal = false;
+    r.seen = aiSees(e, 4, CH);
+    for (let x = 1.2; x < 2.9; x += 0.25) for (let y = -0.5; y <= 0.5; y += 0.25) hazeAdd(e.x + x, e.y + y, 3); // a smoke bomb's cloud
+    r.smoke = !aiSees(e, 4, CH);
+    e.thermal = true;
+    r.thermal = aiSees(e, 4, CH);
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check(
+    "AI: squad orders answered in an alarm, hunt starts where you were lost, smoke hides you in a fight (not from thermal)",
+    af.copy && af.hunt && af.seen && af.smoke && af.thermal,
+    af,
+  );
+  // ---- sem's calls on the AI: the alarm is rough and wears off, roll call by net, a shield makes them hold fire, and
+  // a bribe in power cells costs more for rank and a bigger team ----
+  const sc = await ev(() => {
+    const r = {};
+    resetRoom(SETUP_START);
+    place(4.5, 5.5, 0);
+    goHostile("test", [30, 25]); // called in far from you
+    r.rough = ENEMIES.filter(e => Math.hypot(e.lk[0] - 30, e.lk[1] - 25) > 0.3).length >= ENEMIES.length - 2;
+    sim(ALARM.calm + 3, () => (INF.vanishT = 99)); // nobody sees you all that time
+    r.calm = !HOSTILE && ENEMIES.every(e => e.dead || (!e.aggro && e.drawn));
+    INF.vanishT = 0;
+    resetRoom(SETUP_START);
+    RADIO.t = 0;
+    const nets = new Set();
+    sim(10, () =>
+      ENEMIES.forEach(e => e.bark && / Clear| here| report| quiet| still| Bored| moving/.test(e.bark) && nets.add(e.net)),
+    );
+    r.nets = [...nets];
+    resetRoom(SETUP_START);
+    const [a, b] = ENEMIES;
+    Object.assign(a, { x: 10, y: 5.5, temper: "steady", st: "fight" });
+    Object.assign(b, { x: 11.5, y: 5.5, shield: true });
+    place(12.2, 5.5, Math.PI);
+    let held = 0;
+    for (let i = 0; i < 40; i++) held += holdFire(a, 12.2, 5.5, 0.1) ? 1 : 0;
+    r.held = held; // about 2.5 s of 4 s
+    b.shield = false;
+    const t = { rank: 0.2, net: "solo" },
+      big = { rank: 0.9, heavy: true, net: "hall" };
+    r.cost = [bribeCost(t), bribeCost(big)];
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check(
+    "alarm: rough guess, stands down when unseen; roll call one net; shield holds fire a while; bribe scales",
+    sc.rough && sc.calm && sc.nets.length === 1 && sc.held > 15 && sc.held < 35 && sc.cost[1] > sc.cost[0] * 2,
+    sc,
   );
   // ---- hotheads (13o): stand in Grell's face and he swings; Saro draws; the wrong word starts it too ----
   const hh = await ev(() => {

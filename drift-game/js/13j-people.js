@@ -22,7 +22,7 @@ const SEV = { brawl: 1, shot: 1, aimed: 1.5, near: 2, scream: 2, body: 2.5, rob:
 // what they say to each other on paired tasks, a pair at a time, by who does the task
 const PAIR_LINES = {
   "pell-quay": [
-    ["One ration brick, Mother.", "Two credits. Don't drop it this time."],
+    ["One ration brick, Mother.", "Two power cells. Don't drop it this time."],
     ["Any fruit come down from the farm decks?", "Fruit? On this deck? Dream on, child."],
   ],
   "dace-pell": [
@@ -32,7 +32,7 @@ const PAIR_LINES = {
   ],
 };
 const CALLS = {
-  vendor: ["Cells! Noise-makers! Stims!", "Fresh stock, fair prices!", "Credits first, questions after!"],
+  vendor: ["Charge packs! Noise-makers! Stims!", "Fresh stock, fair prices!", "Power cells first, questions after!"],
   guard: ["Keep it civil.", "Market's under watch.", "Move along, nothing to see."],
   citizen: ["...three more shifts.", "Ration bricks again.", "Wonder what the farm decks smell like."],
 };
@@ -419,7 +419,7 @@ function robTill(p) {
   p.disp = 0;
   p.quiet = 0;
   sfx("tink");
-  toast("+" + PPL.till + " credits, +12 cells", 1.6);
+  toast("+" + PPL.till + " power cells, +12 charge packs", 1.6);
   bark(p, "Take it... take it and go.", 1);
   peopleEvent("rob", p.x, p.y, p);
 }
