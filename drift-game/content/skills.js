@@ -349,6 +349,7 @@ const TREES = [
   },
   {
     id: "nrv",
+    icon: "content/icons/speech.svg", // speech, after sem's drawing
     n: "Nerve",
     stats: ["nrv"],
     d: "Staying cool: sneaking unseen, disguises and talking your way out.",
