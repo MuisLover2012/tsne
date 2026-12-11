@@ -178,18 +178,30 @@ function propHit(x, y, z) {
 // gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour (less with armour
 // piercing). A silenced sneak shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head
 // drops it; a heavy's plates hold against both. Now and then a round is a critical hit (critCh, Focus): crit times
-// harder, and the hit marker shows it (P.crit)
+// harder, and the hit marker shows it (P.crit). Crit chances never add up: the highest one that applies wins (statBest,
+// and perks through the "shotroll" event). loc: where it hit ("head", "back", "chest", "legs")
 const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2, crit: 1.5 };
-function shotDamage(e, head, unaware) {
-  const crit = Math.random() < stat("critCh", 0),
+function shotDamage(e, head, unaware, loc = head ? "head" : "chest") {
+  const R = { who: e, loc, ch: statBest("critCh", 0), mul: stat("critMul", SHOT.crit), kill: 0, dmg: 1, crit: false };
+  emit("shotroll", R);
+  const crit = (R.crit = Math.random() < R.ch),
     base =
       (head ? stat("headMul", 1) : 1) *
       (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
       (S.supp ? SHOT.supp : 1) *
       (unaware ? stat("sneak", SHOT.sneak) : 1) *
-      (crit ? stat("critMul", SHOT.crit) : 1);
+      (crit ? R.mul : 1) *
+      R.dmg;
   if (crit) P.crit = 0.6;
-  return base * (1 - (head ? e.armH || 0 : e.armB || 0) * Math.max(0, 1 - stat("armorPierce", 0)));
+  const dmg = base * (1 - (head ? e.armH || 0 : e.armB || 0) * Math.max(0, 1 - stat("armorPierce", 0)));
+  return crit && Math.random() < R.kill ? Math.max(dmg, (e.hp || 0) + 1) : dmg;
+}
+// where a round struck a guard: the head, the back (from behind, at chest height), the chest or the legs
+function guardLoc(e, iz, dx, dy) {
+  const k = e.crouch ? 0.73 : 1;
+  if (iz > NECK_Z * k) return "head";
+  if (iz < NECK_Z * k * 0.45) return "legs";
+  return dx * Math.cos(e.fa ?? 0) + dy * Math.sin(e.fa ?? 0) > 0.35 ? "back" : "chest";
 }
 // a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
 // can actually see you spots you. Those close enough to hear the yell come too
@@ -553,7 +565,7 @@ function fireKick() {
 function traceShot(dx, dy, rv) {
   const den = H / 2 - HZ + rv * FV,
     zAt = t => CHt - (den * t) / FV;
-  const h = { kind: "wall", who: null, t: rayWall(CX, CY, dx, dy), zAt };
+  const h = { kind: "wall", who: null, t: rayWall(CX, CY, dx, dy), zAt, dx, dy };
   const surf = den > 0 ? ["floor", (CHt * FV) / den] : den < 0 ? ["ceil", ((CHt - (CUR.ceil || 1)) * FV) / den] : null;
   if (surf && surf[1] < h.t) [h.kind, h.t] = surf;
   // bodies: an upright cylinder, lower when crouched (or cowering, or sitting to eat)
@@ -576,6 +588,8 @@ function traceShot(dx, dy, rv) {
       break;
     }
   }
+  h.body = body;
+  emit("trace", h);
   return h;
 }
 // a round into one of the market's people: the same as a guard (headshots, the sneak multiplier on someone going
@@ -605,7 +619,7 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   e.fdx = dx * (head ? 1 : 0.6);
   e.fdy = dy * (head ? 1 : 0.6);
   const sneak = !HOSTILE && !e.aggro,
-    dmg = shotDamage(e, head, sneak);
+    dmg = shotDamage(e, head, sneak, guardLoc(e, iz, dx, dy));
   e.hp -= dmg;
   emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how: "shot" });
   if (sneak) {
@@ -754,6 +768,7 @@ function renderWalk() {
   if (CUT.on) cutOverlay();
   else talkBars(cam.tk);
   if (P.down > 0 || cam.tk > 0) return;
+  emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
 }

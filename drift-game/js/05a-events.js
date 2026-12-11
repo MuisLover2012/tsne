@@ -25,6 +25,13 @@
 //   bodyhidden { who }           you hid a body in a stash spot (13m)
 //   search    { who }            you search a body (13m prompt; 18e-loot opens it)
 //   netalert  { net, body }      a body was found: that radio net is on a long alert (13n-alert)
+//   trace     { kind, who, t, zAt, dx, dy, body }  a round's path was followed (13-walk traceShot); listeners may change what it
+//                                hits (body(kind, o, low) tests one more body against h.t)
+//   shotroll  { who, loc, ch, mul, kill, dmg }  a round hit someone (13-walk shotDamage): listeners may raise the crit
+//                                chance (ch: the highest chance wins, chances never add up), a crit's weight (mul), the
+//                                chance a crit kills outright (kill) or the damage (dmg); crit is set after the roll
+//   draw      {}                 the world is drawn, before your gun and sights (13-walk renderWalk): overlays
+//   tagkey    {}                 the tag button was pressed (B, or a tap of the pad's d-pad right)
 const BUS = {};
 // listen for an event; returns a function that stops listening
 function on(ev, fn) {
