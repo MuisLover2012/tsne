@@ -3232,6 +3232,107 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(tough).every(Boolean),
     tough,
   );
+  // ---- sharp eye (15h): tag, see bullet drop, tag the room, sight lines, weak spots, shoot through
+  const eye = await ev(() => {
+    const r = {};
+    resetRoom(2);
+    resetSkills();
+    const live = ENEMIES.filter(o => !o.dead && !o.hidden),
+      e = live[0];
+    // stand where you can see the guard, looking at it
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]]) {
+      if (solid(e.x + ox, e.y + oy)) continue;
+      place(e.x + ox, e.y + oy, Math.atan2(-oy, -ox));
+      sim(0.02);
+      if (los(P.ex, P.ey, e.x, e.y)) break;
+    }
+    P.a = Math.atan2(e.y - P.y, e.x - P.x);
+    const red = () => {
+      renderWalk();
+      let n = 0;
+      for (let i = 0; i < FB.length; i++) n += FB[i] === 2 || FB[i] === 3 || FB[i] === 4;
+      return n;
+    };
+    // Tag: nothing without the perk; with it the guard you aim at is tagged and glows
+    emit("tagkey", {});
+    r.needsPerk = !SE.tags.size;
+    const n0 = red();
+    SK.perk.tag = 1;
+    applySkills();
+    emit("tagkey", {});
+    r.tag = SE.tags.has(e) && red() > n0;
+    // See bullet drop: aiming shows where the round lands, and how far
+    SK.perk.bulletdrop = 1;
+    applySkills();
+    Object.assign(P, { ads: 1, gun: 1, rel: 0 });
+    S.armed = true;
+    SE.mark = null;
+    renderWalk();
+    r.drop = !!SE.mark && SE.mark.t > 0.2 && SE.mark.t < 14;
+    P.ads = 0;
+    // Sight lines: a tagged guard's view cone is drawn
+    const n1 = red();
+    SK.perk.roomtag = 1;
+    SK.perk.sightlines = 1;
+    applySkills();
+    r.sight = red() > n1 + 20 && e.cone > 0;
+    // Tag the room: two taps tag everyone in the room; then it recharges; rank 2 reaches the whole place
+    SE.tags.clear();
+    SE.tapT = -9;
+    emit("tagkey", {});
+    emit("tagkey", {});
+    const cells = roomCells(P.x, P.y),
+      inRoom = live.filter(o => cells.has((o.y | 0) * MW + (o.x | 0)));
+    r.room = inRoom.length > 0 && inRoom.every(o => SE.tags.has(o)) && !!SE.pulse && AB.cd.roomtag > TIME;
+    SE.tapT = -9;
+    emit("tagkey", {});
+    r.cooldown = !roomPulse();
+    SK.perk.roomtag = 2;
+    AB.cd.roomtag = 0;
+    r.place = roomPulse() && live.every(o => SE.tags.has(o));
+    // Weak spots: a head hit is a crit half the time; chances never add up (Focus 30% and a 25% perk: still 30%)
+    SK.stat.foc = 10;
+    applySkills();
+    addMod("test", "critCh", { add: 0.25 });
+    r.highest = Math.abs(statBest("critCh", 0) - 0.3) < 1e-9;
+    dropMods("test");
+    const roll = loc => {
+      const R = { who: e, loc, ch: statBest("critCh", 0), mul: 1.5, kill: 0, dmg: 1, crit: false };
+      emit("shotroll", R);
+      return R;
+    };
+    r.noWeak = roll("head").ch === 0.3;
+    SK.perk.weakspot = 1;
+    applySkills();
+    r.weak = roll("head").ch === 0.5 && roll("back").ch === 0.5 && roll("chest").ch === 0.3 && roll("head").mul === 1.5;
+    SK.perk.deadly = 1;
+    applySkills();
+    const d = roll("head");
+    r.deadly = d.mul === 3 && d.kill > 0 && roll("legs").kill === 0;
+    // Shoot through: a round stopped by a wall carries on to a tagged guard behind it, a little weaker
+    const thru = () => {
+      const h = { kind: "wall", who: null, t: 0.5, zAt: () => 1, dx: 1, dy: 0 };
+      h.body = (kind, o) => o === e && 1.2 < h.t && ([h.kind, h.who, h.t] = [kind, o, 1.2]);
+      emit("trace", h);
+      return h;
+    };
+    r.noThru = thru().kind === "wall";
+    SK.perk.through = 1;
+    applySkills();
+    r.thru = thru().who === e && roll("chest").dmg === 0.75;
+    SE.tags.delete(e);
+    r.untagged = thru().kind === "wall";
+    SK.stat.foc = 0;
+    resetSkills();
+    resetRoom(2);
+    r.cleared = !SE.tags.size;
+    return r;
+  });
+  check(
+    "sharp eye: tag through walls, bullet drop marker, tag the room (cooldown, rank 2), sight lines, weak spots (highest crit wins), deadly, shoot through",
+    Object.values(eye).every(Boolean),
+    eye,
+  );
 
   // ---- chests (18g): open one by E, take what's in it, store what you carry ----
   const chest = await ev(() => {

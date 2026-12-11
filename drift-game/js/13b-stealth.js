@@ -142,6 +142,7 @@ function senseTick(e, d, dt, CH) {
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
     rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo,
     hz = hazeSight(e.x, e.y, P.ex, P.ey); // smoke or steam hanging between you hides you (05d-haze)
+  e.cone = cone; // kept for the sight lines perk (15h)
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)

@@ -257,7 +257,9 @@ function pollPad(dt) {
   if (pressed(14)) PAD.dlT = TIME;
   if (!PAD.b[14] && PAD.pb[14] && PAD.dlT != null && TIME - PAD.dlT < 0.25) toggleView();
   PAD.leanL = !!PAD.b[14] && TIME - (PAD.dlT ?? TIME) >= 0.25;
-  PAD.leanR = !!PAD.b[15];
+  if (pressed(15)) PAD.drT = TIME; // d-pad right: tap to tag (15h), hold to lean right
+  if (!PAD.b[15] && PAD.pb[15] && PAD.drT != null && TIME - PAD.drT < 0.25) emit("tagkey", {});
+  PAD.leanR = !!PAD.b[15] && TIME - (PAD.drT ?? TIME) >= 0.25;
   if (pressed(0)) promptCB ? promptCB() : tryJump(); // A: jump or vault (or talk and use, where a prompt shows)
   // B: punch (hold it close behind someone unaware for a takedown, 13b)
   if (pressed(1)) melee();
