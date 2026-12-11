@@ -121,6 +121,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
   Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
+  Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
+  warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember.
   The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
   round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
@@ -156,7 +158,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
     then one big frosted pane showing one tree at a time, growing up from its root at the bottom (round dots with the
     rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
     A tree may have its own icon (`icon` in the data, an image path in `content/icons/`), shown faint behind it
-    (`treeIconHtml`); Nerve has the speech face, drawn after sem's sketch. Arrows on the pane's foot (and
+    (`treeIconHtml`). Arrows on the pane's foot (and
     LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
     what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
     details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and

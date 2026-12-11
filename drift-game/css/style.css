@@ -1221,4 +1221,44 @@ body.cut #compass { display: none !important; }
 .skHead p { font-size: 13px; line-height: 1.45; }
 .skHead h3 { font-size: 30px; }
 .sTop { margin-bottom: 14px; }
-.skStats { margin-top: 12px; }
+.skStats { margin-top: 12px; }/* ===== the valve glow: anything you can pick warms up like a vacuum tube when you point at it (mouse, keys or pad):
+   an amber light rises from below, the type and edges glow warm, and it cools off slowly when you move away. The
+   picked entry keeps a faint ember. The glow's colour is --tube; the warm-up and cool-down times are --tubeOn/--tubeOff */
+:root {
+  --tube: 255 146 54;
+  --tubeHot: 255 214 166;
+  --tubeOn: 0.35s;
+  --tubeOff: 1.1s;
+  --tubeText: 0 0 4px rgb(var(--tube) / 0.9), 0 0 14px rgb(var(--tube) / 0.55), 0 0 30px rgb(var(--tube) / 0.25);
+  --tubeBox: 0 0 22px rgb(var(--tube) / 0.28), inset 0 0 18px rgb(var(--tube) / 0.22), inset 0 -10px 24px rgb(var(--tube) / 0.18);
+  --tubeFill: radial-gradient(120% 90% at 50% 115%, rgb(var(--tube) / 0.32), rgb(var(--tube) / 0.08) 55%, transparent 80%);
+}
+.btn, .suit button, #builds .bld, #weapons .bld, #dlgOpts li, #armoury .card, .suit .tNode i {
+  transition: color var(--tubeOff) ease-out, text-shadow var(--tubeOff) ease-out, box-shadow var(--tubeOff) ease-out,
+    background var(--tubeOff) ease-out, border-color var(--tubeOff) ease-out, transform 0.3s;
+}
+/* hot: pointed at */
+.btn:hover, .btn.padfocus, .suit button:hover, .suit button.padfocus, #builds .bld:hover, #weapons .bld:hover,
+#dlgOpts li:hover, #dlgOpts li.on, #armoury .card:hover, .pbox .btn:hover, .pbox .btn.padfocus,
+.suit .tNode:hover i, .suit .tNode.padfocus i, .hArm:hover, .hArm.padfocus {
+  color: rgb(var(--tubeHot));
+  text-shadow: var(--tubeText);
+  border-color: rgb(var(--tube) / 0.75);
+  box-shadow: var(--tubeBox);
+  background: var(--tubeFill);
+  transition-duration: var(--tubeOn);
+  transition-timing-function: ease-in;
+}
+.suit button:hover span, .suit button.padfocus span, .suit button:hover em, .suit button.padfocus em, .hArm:hover span, .hArm.padfocus span,
+.suit .tNode:hover span, .suit .tNode.padfocus span, .suit .sItem:hover span {
+  color: rgb(var(--tubeHot)); text-shadow: var(--tubeText); transition: color var(--tubeOn) ease-in, text-shadow var(--tubeOn) ease-in;
+}
+.suit .tNode:hover, .suit .tNode.padfocus { background: none; box-shadow: none; text-shadow: none; }
+.suit .tNode:hover i, .suit .tNode.padfocus i { background: radial-gradient(circle at 50% 75%, rgb(var(--tube) / 0.45), rgb(var(--tube) / 0.08) 70%); }
+/* an ember: the picked entry stays faintly warm */
+.suit .sItem.on, .suit .tNode.on i, .suit .skStat.on, .suit .sTab.on, #builds .bld.on, #weapons .bld.on {
+  text-shadow: 0 0 10px rgb(var(--tube) / 0.35);
+  box-shadow: inset 0 -8px 18px rgb(var(--tube) / 0.1);
+}
+.suit .tNode.on i { box-shadow: 0 0 0 4px rgb(var(--tube) / 0.18), 0 0 14px rgb(var(--tube) / 0.3); border-color: rgb(var(--tube) / 0.8); }
+@media (prefers-reduced-motion: reduce) { :root { --tubeOn: 0s; --tubeOff: 0s; } }
