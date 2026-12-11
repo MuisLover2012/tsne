@@ -1360,7 +1360,9 @@ body.cut #compass { display: none !important; }
 .skStage .sSkTree .tNode i::before, .skStage .sSkTree .tNode i::after { display: none; }
 /* the tube (15b tubeSvg): pad rings, glass body, rings round it, a bright front rim and edges, a lit top and a glint */
 .skStage .tube { display: block; overflow: visible; --col: 236 232 225; transition: filter var(--tubeOff); }
+.skStage .tube, .skStage .tube *, .sSkTree svg defs * { stroke: none; } /* not the wires' stroke */
 .skStage .tNode.own .tube { --col: var(--tube); }
+.skStage .tube .backRim { fill: none; stroke: rgb(var(--col) / 0.4); stroke-width: 0.8; }
 .skStage .tube .padRing { fill: none; stroke: rgb(var(--col) / 0.3); stroke-width: 0.7; }
 .skStage .tube .spec { fill: rgb(255 255 255 / 0.55); filter: blur(1.2px); }
 .skStage .tube .spec.dim { fill: rgb(255 255 255 / 0.22); }

@@ -291,16 +291,17 @@ function tubeSvg(t) {
   return (
     `<svg class="tube" width="64" height="60" viewBox="0 0 64 60">` +
     `<ellipse class="pad" fill="url(#tp${t})" cx="32" cy="40" rx="31" ry="13.5"/><ellipse class="padRing" cx="32" cy="40" rx="27" ry="11.6"/>` +
-    `<path style="fill:url(#tb${t})" d="${body}"/><path style="fill:url(#tsh)" d="${body}"/>` +
+    `<path class="backRim" d="M10 40A22 10 0 0 1 54 40"/>` +
+    `<path style="fill:url(#tb${t})" d="${body}"/><path style="fill:url(#tsh)" d="${body}"/><path style="fill:url(#tscan)" d="${body}"/>` +
     `<rect class="spec" x="16" y="17" width="4" height="21" rx="2"/><rect class="spec dim" x="45" y="18" width="3" height="19" rx="1.5"/>` +
     `<path class="rimLight" d="M10 40A22 10 0 0 0 54 40"/>` +
     `<ellipse class="top" fill="url(#tt${t})" cx="32" cy="14" rx="22" ry="10"/><ellipse class="glint" cx="25" cy="10.6" rx="9" ry="2.6"/></svg>`
   );
 }
-// a gradient from [offset, "r g b"] stops
+// a gradient from [offset, "r g b", opacity] stops
 const grad = (tag, id, stops, at = "") =>
-  `<${tag} id="${id}"${at}>${stops.map(([o, c]) => `<stop offset="${o}" stop-color="rgb(${c})"/>`).join("")}</${tag}>`;
-// the shading the tubes share, like rendered glossy glass: bands of reflection round the body, a hot top seen from
+  `<${tag} id="${id}"${at}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="rgb(${c})" stop-opacity="${a}"/>`).join("")}</${tag}>`;
+// the shading the tubes share, like rendered glossy glass turned to light (see-through, with scan lines): bands of reflection round the body, a hot top seen from
 // above, a soft glow on the pad, light from above; warm (owned) and smoky cold
 const TUBE_SHADES = {
   W: {
@@ -336,19 +337,21 @@ const TUBE_SHADES = {
     pad: "236 232 225",
   },
 };
-const BODY_AT = [0, 0.07, 0.2, 0.28, 0.36, 0.52, 0.68, 0.82, 0.93, 1];
+// where the body's bands sit, and how see-through each is: solid light at the edges, nearly clear in the middle
+const BODY_AT = [0, 0.07, 0.2, 0.28, 0.36, 0.52, 0.68, 0.82, 0.93, 1],
+  BODY_A = [0.85, 0.55, 0.3, 0.5, 0.2, 0.04, 0.12, 0.35, 0.55, 0.85];
 const tubeGrad = t => {
   const S = TUBE_SHADES[t];
   return (
     grad(
       "linearGradient",
       "tb" + t,
-      S.body.map((c, i) => [BODY_AT[i], c]),
+      S.body.map((c, i) => [BODY_AT[i], c, BODY_A[i]]),
     ) +
     grad(
       "radialGradient",
       "tt" + t,
-      S.top.map((c, i) => [[0, 0.3, 0.75, 1][i], c]),
+      S.top.map((c, i) => [[0, 0.3, 0.75, 1][i], c, [0.8, 0.45, 0.22, 0.5][i]]),
       ' fx=".38" fy=".3"',
     ) +
     `<radialGradient id="tp${t}"><stop offset="0" stop-color="rgb(${S.pad})" stop-opacity=".4"/><stop offset="1" stop-color="rgb(${S.pad})" stop-opacity="0"/></radialGradient>`
@@ -356,7 +359,8 @@ const tubeGrad = t => {
 };
 const TUBE_DEFS =
   `<defs>${tubeGrad("W")}${tubeGrad("C")}<linearGradient id="tsh" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/>` +
-  `<stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs>`;
+  `<stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>` +
+  `<pattern id="tscan" width="4" height="2.5" patternUnits="userSpaceOnUse"><rect width="4" height=".8" fill="#fff" fill-opacity=".09"/></pattern></defs>`;
 // the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
