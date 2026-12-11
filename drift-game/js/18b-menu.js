@@ -48,7 +48,7 @@ function hubHtml() {
     `<div class="sHub"><div class="hWheel">${hubRing()}` +
     HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
     `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}` +
-    `<div class="hBar"><span>Armor rating</span><em>${armorScore()}</em><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
+    `<div class="hBar"><span>Armor rating</span><em>${armorScore()}</em><span>Stims</span><em>${S.stims}</em><span>Power cells</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
       padOn()
         ? padGlyphs([
@@ -232,8 +232,8 @@ const SUIT_TABS = [
         row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
         ARMOR_ROWS.map(([l, loc]) => row(l, Math.round(armorCut(armorAt(loc)) * 100) + "% stopped")).join("") +
         row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
-        row("Credits", S.cr + " cr") +
-        row("Cells", S.mag + " + " + S.res) +
+        row("Power cells", String(S.cr)) +
+        row("Ammo", S.mag + " + " + S.res) +
         row("Skill points", SK.free ? "test mode: no limit" : skillPtsFree() + " free") +
         `</table></div><div class="sDet"><h3>Stats</h3><table class="sTable">` +
         SUIT_STATS.map(

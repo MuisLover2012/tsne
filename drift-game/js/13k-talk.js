@@ -5,7 +5,7 @@
 // happened: a robbed vendor won't trade, the warden comes to settle a robbery, a scared citizen won't talk.
 const TALK = { p: null, k: 0, node: null, sel: 0 };
 const SHOP = [
-  { n: "Cells ×12", cr: 10, buy: () => (S.res += 12) },
+  { n: "Charge packs ×12", cr: 10, buy: () => (S.res += 12) },
   { n: "Noise-maker", cr: 15, buy: () => S.decoys++ },
   { n: "Stim (heals 40, F to use)", cr: 12, buy: () => S.stims++ },
 ];
@@ -39,7 +39,7 @@ function talkNode(p, node) {
         text: "You've got some nerve, coming back here.",
         opts: [
           S.cr >= p.robbed && [
-            "Here. Your credits back.",
+            "Here. Your power cells back.",
             () => {
               returnTill(p);
               return "returned";
@@ -58,16 +58,16 @@ function talkNode(p, node) {
       };
     return {
       text:
-        (node === "sold" ? "Pleasure. Anything else? " : "Mother Quay's stall. Cells, noise-makers, stims. ") +
+        (node === "sold" ? "Pleasure. Anything else? " : "Mother Quay's stall. Charge packs, noise-makers, stims. ") +
         "You have " +
         S.cr +
-        " cr.",
+        " PC.",
       opts: [
         ...SHOP.map(it => [
-          it.n + " — " + priceOf(it) + " cr",
+          it.n + " — " + priceOf(it) + " PC",
           () => {
             const cr = priceOf(it),
-              no = S.cr < cr ? "Not enough credits" : it.ok && !it.ok() ? "You don't need that" : null;
+              no = S.cr < cr ? "Not enough power cells" : it.ok && !it.ok() ? "You don't need that" : null;
             if (no) {
               toast(no, 1.4);
               return "hello";
@@ -89,7 +89,7 @@ function talkNode(p, node) {
     const q = PEOPLE.find(o => o.role === "vendor");
     if (node === "confront")
       return {
-        text: "Mother Quay says you emptied her till. " + (q ? q.robbed : 0) + " credits. Hand it back. Now.",
+        text: "Mother Quay says you emptied her till. " + (q ? q.robbed : 0) + " power cells. Hand it back. Now.",
         opts: [
           S.cr >= (q ? q.robbed : 0) && [
             "Fine. Here.",
@@ -143,7 +143,7 @@ function talkNode(p, node) {
         (p.gift ? "Thanks to you, maybe two." : "Somewhere with a sky."),
       opts: [
         S.cr >= 10 && [
-          "Here, 10 credits for the berth.",
+          "Here, 10 power cells for the berth.",
           () => {
             S.cr -= 10;
             p.gift = (p.gift || 0) + 10;

@@ -223,7 +223,7 @@ function hotheadTalk(p, node) {
     opts: [
       ["Just looking around.", () => "look"],
       S.cr >= 5 && [
-        "Buy you a drink? (5 credits)",
+        "Buy you a drink? (5 power cells)",
         () => {
           S.cr -= 5;
           p.disp = Math.min(100, p.disp + 20);

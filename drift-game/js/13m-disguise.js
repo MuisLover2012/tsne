@@ -21,7 +21,7 @@ const DISGUISE = {
   ask: 0.3, // half-sure: walk up and question you
   cleared: 50, // seconds a guard who let you go keeps an easier eye on you
 };
-// a bribe is paid in power cells (S.res, what every gun fires): base for a green trooper alone, more for rank, a heavy
+// a bribe is paid in power cells (S.cr, the station's money): base for a green trooper alone, more for rank, a heavy
 // or an elite, each other guard on its net (more to share it with, more to lose) and on alert after a body
 const BRIBE = { base: 3, rank: 1.5, heavy: 1.5, elite: 2, team: 0.25, alert: 1.5 };
 // how many power cells this guard wants to look the other way
@@ -208,7 +208,7 @@ function disguiseTalk(e, node) {
       opts: [["...", () => (endAsk(e), spotted(e), null)]],
     };
   const tryIt = (k, cost) => () => {
-    if (cost) S.res -= cost; // power cells, paid whether it works or not
+    if (cost) S.cr -= cost; // power cells (the money), paid whether it works or not
     if (Math.random() < k) {
       e.sus = 0;
       e.cleared = TIME + DISGUISE.cleared;
@@ -224,7 +224,7 @@ function disguiseTalk(e, node) {
     opts: [
       ['Bluff: "' + who + '. Transferred up from the lower decks." (' + oddsText(o.bluff) + ")", tryIt(o.bluff)],
       ['Pull rank: "Back to your post, trooper. That\'s an order." (' + oddsText(o.rank) + ")", tryIt(o.rank)],
-      S.res >= bribeCost(e) && [
+      S.cr >= bribeCost(e) && [
         'Pay them off: "' + bribeCost(e) + ' power cells says you never saw me." (' + oddsText(o.bribe) + ")",
         tryIt(o.bribe, bribeCost(e)),
       ],

@@ -3,7 +3,7 @@
 // (its boxes join EVA_BOXES, so you can bump into it and grab it), and every breach a fight left on it glows and
 // sparks. Float up to one, press E (B on a pad) and hold still while you weld it: the bigger the breach, the longer
 // (REPAIR.perDmg seconds a point). Drifting off stops the weld, and raiders don't wait for you to finish.
-// Or pay the crew at the helm to do it all (REPAIR.cr credits a point of damage), and restock seekers and chaff.
+// Or pay the crew at the helm to do it all (REPAIR.cr power cells a point of damage), and restock seekers and chaff.
 const REPAIR = { reach: 1.3, perDmg: 0.12, min: 1.5, cr: 0.25, seekerCr: 30, chaffCr: 8 };
 const RW = { spot: null, t: 0, need: 0 }; // the weld under way
 // where the docked runner sits, and its frame
@@ -101,7 +101,7 @@ function crewRepair() {
   if (!SHIP_ST.spots.length) return void toast("The runner needs nothing.", 1.4);
   if (S.cr < crewCost())
     return void toast(
-      "The crew wants " + crewCost() + " cr. You have " + S.cr + ".<br><small>Or suit up and weld it yourself</small>",
+      "The crew wants " + crewCost() + " PC. You have " + S.cr + ".<br><small>Or suit up and weld it yourself</small>",
       2.5,
     );
   S.cr -= crewCost();
@@ -119,7 +119,7 @@ on("built", () => {
     n: "Dock crew",
     a: () =>
       SHIP_ST.spots.length
-        ? "patch the runner's " + SHIP_ST.spots.length + " breaches for " + crewCost() + " cr"
+        ? "patch the runner's " + SHIP_ST.spots.length + " breaches for " + crewCost() + " PC"
         : "the runner is whole",
     f: crewRepair,
   });

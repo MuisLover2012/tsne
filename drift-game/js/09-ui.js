@@ -34,7 +34,7 @@ function updHud(dt) {
       : `<small>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`,
     1,
   );
-  put("cr", `<small>${S.cr} CR</small>`, 1);
+  put("cr", `<small>${S.cr} PC</small>`, 1);
   fadeUi(dt);
   document.body.classList.toggle("aiming", P.ads > 0.5); // keep the interact prompt off the gun while aiming
 }

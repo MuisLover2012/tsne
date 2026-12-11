@@ -106,7 +106,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
   straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
-  credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
+  power cells below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
   pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
@@ -123,7 +123,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
   Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
   Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
-  (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
+  (health, ammo, power cells, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
   Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
   warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
   is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees lie one behind another along a track that
@@ -159,7 +159,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
-    armour, protection, credits, cells, and the main stats in three short groups (Shooting, Sneaking, Moving) read live
+    armour, protection, power cells (money), charge packs (ammo), and the main stats in three short groups (Shooting, Sneaking, Moving) read live
     through `stat()` (marked when something changed them).
   - **Inventory** (`js/18c-items.js`): four groups along the top (`EQ_GROUPS`): **Armory** (weapons, chest armour,
     helmet, arms, legs, space suit, picked with left and right), **Apparel** (outfits, and uniforms taken from bodies),
@@ -341,7 +341,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
   shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
-  helm to patch it all (a quarter credit a point). The stall restocks seekers (30 cr) and chaff (8 cr).
+  helm to patch it all (a quarter power cell a point). The stall restocks seekers (30 PC) and chaff (8 PC).
 
 ## Boarding (17e-board, `content/levels/raider-cutter.js`)
 - The cutters' leader isn't blown apart when its hull runs out: its engines die and it drifts, smoking. Once the
@@ -350,7 +350,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   hold of stolen cargo to fight round, a spine corridor with the bunks off one side and the dead engine room off the
   other, and the cockpit at the bow. Low ceilings, red emergency lamps. Four of the crew are aboard (one heavy in the
   cockpit), with the same AI and stealth as the deck's guards: sneak or fight.
-- The strongbox in the cockpit holds their take (60 cr, 2 seekers, a can of sealant), once. The lock takes you back
+- The strongbox in the cockpit holds their take (60 PC, 2 seekers, a can of sealant), once. The lock takes you back
   to your runner, beside the hulk, with the fight won; fly home and dock. Going down inside starts the boarding over.
 - A ship in a fight's data with `board: "<level id>"` can be boarded; the level gives `boardExit` and `strongbox`.
 
@@ -576,6 +576,8 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   Thick smoke between you hides you from them too (not from a heavy's thermal sight).
 - **Groups:** only three shoot at once (`AI.shooters`; a rabble all fire); spots near another guard, or in line with one from you, score worse, so they
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
+- **Money and ammo:** the station's money is **power cells** (`S.cr`, "PC" on the HUD); what guns fire is **charge
+  packs** (`S.res`, loot id `cells`).
 - **The alarm** (`ALARM` in 13n-alert): a guard that only heard the call knows roughly where you are (within a few
   cells, rougher the further off it was), and out of sight they go by where you were last seen or heard (a loud shot
   tells them), not where you really are. Nobody sees or hears you for 45 s and the alarm stands down: back to their
@@ -671,7 +673,7 @@ are. Then they make a plan instead of just waiting for you:
   wary guards (after a body) look about twice as hard, and a guard who knew the one you took it from (they share a
   talk spot) knows the face better. Walking past at a few metres is fine; standing next to one isn't.
 - **Questioned:** half-sure, a guard walks up ("Hey. You. Hold up.") and the talk opens. Answers show their odds:
-  bluff, pull rank (better in a heavy's uniform), pay them off in power cells (works on the badly drilled; 3 cells for a green trooper alone, more for rank, a
+  bluff, pull rank (better in a heavy's uniform), pay them off in power cells (works on the badly drilled; 3 power cells for a green trooper alone, more for rank, a
   heavy or an elite, each other guard on its net and on alert after a body: `BRIBE`, paid even if it fails) or walk away (it watches
   you after). Walking out of the talk or running off while it's asking counts against you. A guard that let you go
   is easy on you for a while. Fail and it's a fight, and the disguise is **blown** for the rest of the room: the
@@ -787,9 +789,9 @@ needs Quay at the stall), and the two trade lines while they do it. Now and then
 
 **Talking.** Press E on a calm person. The world holds still, the camera glides from your eye to a close-up over
 their shoulder, and black bars slide in. Their words show in a panel with numbered answers (number keys, click, or
-pad d-pad and A; Esc or B leaves). Quay sells cells, noise-makers and stims for credits (you start with 40; shown
+pad d-pad and A; Esc or B leaves). Quay sells charge packs, noise-makers and stims for power cells (you start with 40; shown
 bottom right). Dace tells you about the market and the Unvoted. Pell talks about the berth they're saving for, and you
-can give them credits, which the others notice. What anyone says depends on how they feel about you.
+can give them power cells, which the others notice. What anyone says depends on how they feel about you.
 
 **What they notice.** Gunshots (a silenced one only within 3 m), your gun pointed at them while you aim, rounds passing
 close, and anyone being hurt or killed (seen, or heard screaming; a silent takedown only right beside them). They also
@@ -800,8 +802,8 @@ find bodies, guards' or their own, as they go about their day. Each person keeps
 - **Pell** runs for the corner furthest from you, cowers there and screams for the warden, who comes running.
   Afterwards Pell backs away from you and won't talk while scared.
 - **Quay** ducks when trouble starts. With you close and armed, or your gun on her, she puts her hands up and you can
-  rob the till (60 credits and some cells). Once you step away she runs to tell Dace. While robbed or scared she
-  won't trade; give the credits back and she'll calm down.
+  rob the till (60 power cells and some charge packs). Once you step away she runs to tell Dace. While robbed or scared she
+  won't trade; give the power cells back and she'll calm down.
 - **Dace** draws and checks out trouble. Keep a gun on her and she warns you once, then fights. She fights straight
   away if you hurt or kill anyone. After a robbery she walks up to settle it: give the till back, lie (it works as
   often as she trusted you), or refuse and fight. Fighting, she becomes a full guard with the whole combat AI, but

@@ -384,7 +384,7 @@ function lootTick() {
         continue;
       }
       S.res += l.n;
-      toast("+" + l.n + " pistol cells", 1.2);
+      toast("+" + l.n + " pistol packs", 1.2);
     }
   }
 }

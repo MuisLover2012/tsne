@@ -78,7 +78,7 @@ function openStrongbox() {
   SHIP_ST.seekers += b.seekers || 0;
   GEAR_ST.seal += b.seal || 0;
   sfx("tink");
-  toast("The crew's take: " + (b.cr || 0) + " cr, " + (b.seekers || 0) + " seekers, " + (b.seal || 0) + " sealant", 3);
+  toast("The crew's take: " + (b.cr || 0) + " PC, " + (b.seekers || 0) + " seekers, " + (b.seal || 0) + " sealant", 3);
 }
 // a boarding level's lock back to the runner and its strongbox, as things to use
 on("built", () => {

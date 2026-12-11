@@ -492,7 +492,7 @@ const CALLOUTS = {
   "Covering fire!": ["Covering fire!", "Suppressing!", "Keeping them down!", "I've got you covered!"],
   "Hanging back, covering!": ["Hanging back, covering!", "Holding back here!", "I'll stay back!"],
   "Taking fire!": ["Taking fire!", "I'm under fire!", "Shots on me!", "Whoa, incoming!"],
-  "Reloading!": ["Reloading!", "Changing cells!", "Dry! Reloading!", "Cover me, reloading!"],
+  "Reloading!": ["Reloading!", "Changing packs!", "Dry! Reloading!", "Cover me, reloading!"],
   "Covering!": ["Covering!", "Got you!", "Go, go!"],
   "Moving round!": ["Moving round!", "Flanking!", "Going wide!", "Working round the side!"],
   "In position!": ["In position!", "Set!", "I'm on their side!"],

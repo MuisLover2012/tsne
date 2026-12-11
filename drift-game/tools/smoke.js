@@ -1947,7 +1947,7 @@ const SHOTS = process.argv.includes("--shots");
       res0 = S.res;
     sim(1);
     const frozen = P.x === x0;
-    talkPick(TALK.opts.findIndex(o => o[0].startsWith("Cells")));
+    talkPick(TALK.opts.findIndex(o => o[0].startsWith("Charge packs")));
     return { can, cam, frozen, paid: cr0 - S.cr, cells: S.res - res0, who: TALK.p && TALK.p.id };
   });
   await shot("talk");
@@ -1956,7 +1956,7 @@ const SHOTS = process.argv.includes("--shots");
     tk.can && tk.cam.k === 1 && tk.cam.h < 0.75 && tk.cam.open && tk.frozen,
     tk,
   );
-  check("the vendor sells you cells", tk.paid === 10 && tk.cells === 12 && tk.who === "quay");
+  check("the vendor sells you charge packs", tk.paid === 10 && tk.cells === 12 && tk.who === "quay");
   const rx = await ev(() => {
     talkKey("Escape");
     resetRoom(0);
@@ -3683,7 +3683,7 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.05);
     r.prompt = $("prompt").textContent.includes("Supply chest");
     promptCB && promptCB();
-    r.open = MENUO && SUIT_TAB === CHEST_TAB && $("menu").textContent.includes("Power cells");
+    r.open = MENUO && SUIT_TAB === CHEST_TAB && $("menu").textContent.includes("Charge packs");
     const res0 = S.res,
       st0 = S.stims;
     SUIT_TABS[CHEST_TAB].all();

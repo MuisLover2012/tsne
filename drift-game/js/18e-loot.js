@@ -1,5 +1,5 @@
 // ===== searching bodies: what a downed guard carries, and taking it =====
-// A guard you drop keeps what it carried: its power cells, now and then a stim (14b) or suit sealant (18a), and its
+// A guard you drop keeps what it carried: its charge packs (ammo), now and then a stim (14b) or suit sealant (18a), and its
 // uniform. E (A) by the body searches it ("search", from the prompt in 13m): the Search screen of the suit menu lists
 // what's on it, with the same turning render as the Inventory. Take one thing (Enter / A) or everything (X); what you
 // take is gone from the body. A uniform goes into your Apparel (18c) and the body is left in its undersuit: put the
@@ -12,7 +12,7 @@ const SEARCH = { b: null }; // the body being searched
 // does (a negative n puts it away) and how many you carry
 const LOOT_KINDS = {
   cells: {
-    n: "Power cells",
+    n: "Charge packs",
     d: "What every gun on the deck fires.",
     model: ITEM_MODELS.cells,
     take: n => (S.res += n),

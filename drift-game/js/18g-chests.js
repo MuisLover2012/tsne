@@ -2,7 +2,7 @@
 // A level lists its chests (`chests` in the level file: where, a name, and what's in them at first). E (A) by one opens
 // the Chest screen of the suit menu: what's in it and what you carry, side by side, with the same turning render as
 // the Inventory. Take a thing (Enter / A), store a thing of yours (the same button on your side), or take everything
-// (X). Left and right switch sides. What can go in: power cells, stims, suit sealant (LOOT_KINDS, 18e) and uniforms
+// (X). Left and right switch sides. What can go in: charge packs, stims, suit sealant (LOOT_KINDS, 18e) and uniforms
 // you took (BAG, 18e) while you don't wear them. A chest keeps what's in it through resets of the room, and it's saved.
 const CHESTS = {}; // what's in each chest: level id -> one list per chest, of { k, n } or { k: "uniform", u }
 const CHEST = { i: -1 }; // the chest that's open (its index in the level's list)
