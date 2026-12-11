@@ -107,6 +107,52 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
   start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  Over that sits a hollow layer (the last block of `css/style.css`): frames are hairline outlines with bright corner
+  ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
+  white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
+  picked area filled. The suit menu itself has no frame: it fills the screen.
+  On top of that is frosted glass in 3D (the very last block): every pane (HUD, messages, menus, cards) is frosted
+  glass with a bright top rim and round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`).
+  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene that turns a little toward
+  the mouse (`suitTilt` sets `--rx`/`--ry` on `#menu`); its columns stand at angles. The wheel (`hubRing`) is a dial
+  lying back, built from layers at different heights, with a light wedge that swings to the screen you point at
+  (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
+  forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
+  Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
+  Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
+  (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
+  Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
+  warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
+  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees lie one behind another along a track that
+  runs on for ever both ways (slot m holds tree m mod 10, `voxLen`), floating over the
+  frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel tube of
+  light on a pad, one segment per rank (held ones lit and glowing, the rest clear glass; the pad warmer per rank), wires of
+  small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones; each wire turns across near the lower perk (`VOX.turn`), leaving room for the names. It is seen
+  from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near tube is big and the far
+  rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
+  (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is
+  plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
+  camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
+  from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
+  it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
+  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the left side names the trees before and after this one, the next one
+  above (the way you fly; `.skRail`, each name a click away). RB / LB (Q / E) fly the camera forward over the top of this tree
+  and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
+  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead and the rail lights up;
+  up and down choose a tree (nothing moves by itself), and letting go dives into the one you're on. A click on a
+  perk picks it, a second click on it learns a rank (the tab's `click` hook, which 18b now asks first); the card's
+  buttons keep their places (a greyed-out first button at the top rank), so a double click never gives points back. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
+  follows how far it still has to fly. Perks you can learn now breathe a soft glow, the one under the mouse lights up,
+  and the key line under the screen says what each key does here (a tab's `hints` hook in 18b). Zoomed in, the camera follows the picked perk up the tree, and the
+  picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
+  size whatever the tree (fixed heights, last CSS block). The
+  d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
+  down to its parent, left and right along the row, down from the root to the stats.
+  Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
+  The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
+  the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
+  round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
+  areas and traders.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
@@ -123,11 +169,10 @@ elbow bends to fit (`armReach`). Optional gear, all data:
 - **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
   - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your locker from the start, like every helmet, arm and leg piece, chest armour and suit: pick one and A wears it, on your body in play at once; what's scarce is mending, not getting): looks only (colours, coats,
     hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
-  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
-    of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
-    piece has an armour rating and durability (`GEAR_STATS`): ratings add up and stop rating / (rating + 150) of what
-    gets past the chest armour; every hit wears 1 durability off each worn piece, and a dented piece protects less. The
-    stall mends armour for credits.
+  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (14-armor).
+    Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each piece has an
+    armour rating and durability (`GEAR_STATS`); a piece guards only its own place (see "Health, armour and
+    takedowns"), and each hit there wears 1 durability off it, so a dented piece protects less. The stall mends armour.
   - **A space suit** over everything (it hides the rest). It is the outer layer: it takes 50% of every hit first, out of
     its integrity, which never charges back. Only **suit sealant** mends it (35 a can), and sealant is scarce: you start
     with one, the stall has two in all, a dropped guard carries one 6% of the time. Integrity and sealant are saved and
@@ -135,9 +180,15 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   You start in deckhand coveralls with a worn Hullrunner suit; every other piece is in your locker too, worn from the
   Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
-  - **Skills** (`js/15b-skills.js`, data in `content/skills.js`): your level and XP, then along the top (LB / RB)
-    Attributes, eight perk trees and Test. A raises the picked attribute or perk, X gives back all points. See
-    "Skills and levelling" below. Saved.
+  - **Skills** (`js/15b-skills.js`, data in `content/skills.js`), laid out after sem's sketch: your level and XP,
+    then one big frosted pane showing one tree at a time, growing up from its root at the bottom (round dots with the
+    rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
+    A tree may have its own icon (`icon` in the data, an image path in `content/icons/`), shown faint behind it
+    (`treeIconHtml`). Arrows on the pane's foot (and
+    LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
+    what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
+    details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and
+    levelling" below. Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
     market stall. Story quests come later.
@@ -305,11 +356,18 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Stims** (`js/14b-heal.js`): F or d-pad down uses one; it heals 40 over 1.5 s. You start with 2 (`stat("stims")`),
   a guard you drop leaves one 35 % of the time (a red and green pickup), and the stall sells them. The HUD shows how
   many you carry.
-- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a blue bar above health: a layer that takes its share of each
-  hit, with health taking the rest. A few seconds without a hit and it charges back up. Scrap wrap 30 points / 80 %,
-  back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
-  Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
-  wear. It hooks in through the `youhurt` and `tick` events.
+- **Armour** (`js/14-armor.js`, chest pieces in `ARMORS`, the rest in 18a-gear) is not a pool of points: each piece
+  has an armour rating, and a hit is cut by the rating where it lands: rating / (rating + 100) (`ARMOR.k`), so 20
+  stops about 17%, 50 a third, 100 half. Where a hit lands is rolled (`ARMOR.at`: head 15%, chest 50%, arms 15%, legs
+  20%); a blast hits everywhere and uses the average (`armorProt`). The helmet guards the head, chest armour the chest
+  (Scrap wrap 15, Weave vest 30, Bulwark plate 60; heavier is slower), arm and leg plates the limbs. A hit with armour
+  piercing (`h.pierce`) counts the rating lower. The hit wears a point of durability off that piece (`S.ap` is the
+  chest piece's durability). Then Endurance and perks cut it further (`dmgTaken`). The Character screen shows how much
+  each place stops. Your rounds have armour piercing too: the long rifle (50%) and hand cannon (30%) get partly past a
+  guard's helmet and plates (`armorPierce`, `shotDamage`).
+- **Stamina** (`staminaTick` in 13a-move, `MOVE.sprint`): a full stamina is 8 s of sprinting (Endurance stretches it,
+  `stamina`); run dry and you're winded (no sprint) until it's back to 30%. It fills in 4 s once you stop. A bar shows
+  over health while it isn't full.
 - **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
   0.85), changing pace slowly, then stand and fight at each spot for 0.8-1.8 s (`AI.hold`). They don't stand in your sights: with your aim
   resting on one for half a second, when one is hit, or when you charge one, it side-steps about a metre out of the
@@ -350,30 +408,42 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
 - **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
 
-- **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): both numbers and skills.
-  - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); levels up to
-    20 (`LEVELUP`). You start with 3 attribute points and 1 perk point; each level adds 2 and 1. At level 20 that is
-    41 of the 70 attribute ranks and 20 perk ranks, so a build has to choose.
-  - **Attributes** (`ATTRS`, ranks 0 to 10, small steady gains): Vitality (health), Speed (walk and sprint), Strength
-    (punches, takedowns, struggle grip), Focus (slow motion lasts longer, tighter aim), Astronautics (dodge distance and
-    cooldown, air control, extra wall jumps and air dodges), Endurance (less damage taken, armour recharge, extra stims)
-    and Speech (prices, how long a disguise holds, lies landing, `speech`).
-  - **Perks** (`PERKS`, 1 to 3 ranks, each needs attribute ranks, 2 more per rank): eight trees, one per way of
-    playing: Reflex (bullet dodge, Predator time, slide focus, deadeye, wall dancer), Momentum (killcam frenzy,
-    adrenaline, hot swap, on the edge), Run and gun (one-handed guns), Heavy (heavy gun and rifle), Marksman, Close
-    quarters (scatter gun), Shadow (stealth, takedowns, punches) and Voice (prices, cover story, silver tongue, menace).
-    A perk with `guns` only works with those gun types in hand; one with `when` only in a moment (still, firing, in slow
-    motion, low on health, mid-dodge or slide). `skillLive` switches those on and off as you play.
-  - **Special perks** (by events): Bullet dodge (`dodged`: slow motion, longer and deeper each rank; a build's
-    `bulletTime` counts as rank 1), Predator time (stat `focusSelf`: in a skill's slow motion you move,
-    aim and reload faster than the world, `youTime` in 13g), Slide focus (`slide` event), Killcam frenzy (`killcam`:
-    +15% damage a stack for 10 s, kills keep it going), Adrenaline (heal on a kill), Hot swap (rounds on a kill).
+- **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): five stats and their skill trees.
+  - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); each level
+    gives one stat point and one perk point (`LEVELUP`). For now `LEVELUP.free` is on: you start at zero in every stat
+    with points that never run out, to test with (`SK.free`, saved).
+  - **Stats** (`STATS`, 0 to 10): Body (health, less kick, punches, takedowns), Endurance (less damage on top of armour,
+    stamina, air on a spacewalk, stims), Reflex (aim speed, movement, reloads, dodges), Nerve (stealth, disguises,
+    bluffs, takedown speed) and Focus (critical hits, spread, quieter shots, slow motion). Critical hits: `critCh`
+    chance a round hits `critMul` (1.5×) harder (`shotDamage`).
+  - **Trees** (`TREES`): real trees, one root at the top and branches that split and never join. A perk needs a rank of
+    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Five stat trees:
+    Body (machine guns, melee and takedowns, carrying), Endurance (shotguns and hand cannon, stamina), Reflex (SMGs,
+    agility, handling), Nerve (sneaking, disguises and talk), Focus (snipers, crits, silent kills). Five bridge trees
+    sit between neighbours on the ring Body – Reflex – Nerve – Focus – Endurance – Body and go by the average of their
+    two stats: Assault rifles, Infiltration, Handguns, Zero-G, Heavy armour. Smart guns are in no tree yet. All perks
+    are placeholders to rework. A perk with `guns` only works with those gun types in hand; one with `when` only in a
+    moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
+  - **Perks are abilities, not bigger numbers** (sem's rule): a perk mostly lets you do something new, and its ranks
+    are stages (`per` as a list: each rank adds its own stage; `stages` says it in words, shown in the Skills screen).
+    A perk's `per` multiplies by its factor a rank (`mul: 0.6` = down to 60%), unlike a stat's per-point deltas.
+    Plain % perks are kept for roots and a few rare cases.
+  - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
+    killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
+    little), shoulder charge, knockdown punches, pinning rifle fire, last stand, second wind, time slip (a dodge in a
+    fight slows the world), dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
+    quiet kill. Also by id in 15b: Bullet dodge in three stages (a bolt through your dodge slows the world; then
+    longer dodges; then the world slows by half while you keep 80% of your speed), Slide focus, Adrenaline, Hot swap.
+    Machine-gun and sniper kills earn more killcams (`killcamChance`).
+  - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
+    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
+    that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
   - **For other systems to read**: `stat("price", 1)` (shop prices, `priceOf` in 13k), `stat("disguise", 1)` (how long a
     disguise holds), `stat("persuade", 0)` (added to the chance a lie lands), `stat("intimidate", 0)`,
     `stat("speech", 0)`, `stat("dmgTaken", 1)`.
-  - **Test**: the Skills screen's Test group sets level 1, 5, 10, 15 or 20 and spends the points the way your current
-    build would (`PLANS`, `testLevel`), then resets the room. `node tools/rush.js 8 build=runGun level=20 setup=3`
-    charges five guards with that build and level.
+  - **Test levels**: `testLevel(lv)` counts points again and spends them the way your build would (`PLANS`: stats in
+    turn, then its trees top down). `node tools/rush.js 8 build=runGun level=20 setup=3` charges five guards with that
+    build and level.
 - **Builds** (`js/15-builds.js`, `BUILDS`): until gear and skill trees exist, a build stands in for a character built
   around one way of fighting: one source of stat modifiers plus a starting kit (armour, health, rounds, noise-makers).
   Pick one on the start screen (or cycle with the pause menu's Build button); picking resets the room. Saved. Ten, plus
@@ -719,7 +789,7 @@ you, more so if they were close.
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
-| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, charging back up, the stall's armour and patching |
+| 14-armor | armour: chest pieces (`ARMORS`), cutting each hit by the rating where it lands (`armorAt`, `hitLoc`, `armorCut`), the stall's chest armour and patching |
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
@@ -731,9 +801,12 @@ you, more so if they were close.
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
-| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), attributes and perks as stat modifiers (`applySkills`, `skillLive`), bullet dodge, slide focus, killcam frenzy, the Skills screen (`skillsTab`), test levels per build (`testLevel`) |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
+| 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
+| 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |

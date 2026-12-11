@@ -414,7 +414,7 @@ function evaYouHit(dmg) {
   ES.shake = 0.25;
   rumble(140, 0.6, 0.4);
   if (!id || EF.breachT > 0) return;
-  const left = suitAp(id) - dmg * (1 - gearProt());
+  const left = suitAp(id) - dmg * (1 - armorProt());
   GEAR_ST.ap[id] = Math.max(0, left);
   if (left <= 0) suitBreached();
 }

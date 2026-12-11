@@ -175,17 +175,21 @@ function propHit(x, y, z) {
   for (const p of PROPS) if (!p.gone && z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return p;
   return null;
 }
-// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour. A silenced sneak
-// shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head drops it; a heavy's plates
-// hold against both
-const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
+// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour (less with armour
+// piercing). A silenced sneak shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head
+// drops it; a heavy's plates hold against both. Now and then a round is a critical hit (critCh, Focus): crit times
+// harder, and the hit marker shows it (P.crit)
+const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2, crit: 1.5 };
 function shotDamage(e, head, unaware) {
-  const base =
-    (head ? stat("headMul", 1) : 1) *
-    (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
-    (S.supp ? SHOT.supp : 1) *
-    (unaware ? SHOT.sneak : 1);
-  return base * (1 - (head ? e.armH || 0 : e.armB || 0));
+  const crit = Math.random() < stat("critCh", 0),
+    base =
+      (head ? stat("headMul", 1) : 1) *
+      (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
+      (S.supp ? SHOT.supp : 1) *
+      (unaware ? stat("sneak", SHOT.sneak) : 1) *
+      (crit ? stat("critMul", SHOT.crit) : 1);
+  if (crit) P.crit = 0.6;
+  return base * (1 - (head ? e.armH || 0 : e.armB || 0) * Math.max(0, 1 - stat("armorPierce", 0)));
 }
 // a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
 // can actually see you spots you. Those close enough to hear the yell come too
@@ -521,7 +525,7 @@ const KICK0 = { up: 3.8, ramp: 0, drift: 0, wave: 0, jitter: 0.012, recover: 7, 
 const kick = k => stat("kick_" + k, KICK0[k]);
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
-  S.mag--;
+  if (!(stat("freeShot", 0) > 0 && Math.random() < stat("freeShot", 0))) S.mag--; // a rage (15c) can keep the magazine full
   // a loud shot carries at least 10 cells whatever quietens it; a suppressed one a few cells, and anyone who sees
   // you fire it notices (stealthNoise)
   stealthNoise(P.x, P.y, S.supp ? 4 * stat("gunNoise", 1) + 1 : Math.max(10, FIGHT.gun * stat("gunNoise", 1)), !!S.supp);

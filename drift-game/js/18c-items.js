@@ -127,7 +127,8 @@ const MOD_NAMES = {
   semi: "One shot per pull",
   stealth: "Stealth",
   melee: "Punch damage",
-  armorWait: "Wait before armour charges",
+  armorPierce: "Armour piercing",
+  stamina: "Stamina",
   dodgeCd: "Dodge cooldown",
   stimHeal: "Stim healing",
 };
@@ -251,7 +252,8 @@ function gearStats(id) {
       ["Value", g.cr + " cr", null],
     ];
   return [
-    !suit && ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 16],
+    !suit && ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 32],
+    !suit && ["Stops of a hit there", Math.round(armorCut(gearAr(id)) * 100) + "%", armorCut(gearAr(id))],
     [suit ? "Integrity" : "Durability", Math.ceil(d) + " / " + g.dur, d / g.dur],
     suit && ["Takes first of each hit", Math.round(SUIT.share * 100) + "%", SUIT.share],
     suit && ["Repairs with", "Suit sealant only", null],
@@ -259,11 +261,11 @@ function gearStats(id) {
     ["Value", g.cr + " cr", null],
   ].filter(Boolean);
 }
-// put on another chest piece from your locker: it keeps the share of armour the old one had (no free refill)
+// put on another chest piece from your locker: it keeps the share of durability the old one had (no free mend)
 function swapArmor(k) {
-  const share = armorNow().ap ? S.ap / armorNow().ap : 1;
+  const share = armorNow().dur ? S.ap / armorNow().dur : 1;
   wearArmor(k);
-  S.ap = ARMORS[k].ap * share;
+  S.ap = ARMORS[k].dur * share;
   if (P) buildPlayer();
   snd("draw");
 }
@@ -274,16 +276,15 @@ const chestItems = () =>
     return {
       id: k,
       n: a.n,
-      q: a.ap + " armour",
+      q: "rating " + a.ar,
       d:
-        `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
-        (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ""),
+        `A hit to the chest does ${Math.round(armorCut(a.ar) * 100)}% less damage while it's whole; it stops less as it wears.` +
+        (S.armor === k ? ` Durability ${Math.ceil(S.ap)} of ${a.dur}.` : ""),
       mods: a.mods,
       stats: [
-        ["Armour", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.ap, a.ap / 120],
-        ["Takes of each hit", Math.round(a.soak * 100) + "%", a.soak],
-        ["Charges back", a.rech + " a second", a.rech / 15],
-        ["Starts charging after", a.wait + " s", null],
+        ["Armour rating", a.ar, a.ar / 60],
+        ["Stops of a chest hit", Math.round(armorCut(a.ar) * 100) + "%", armorCut(a.ar)],
+        ["Durability", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.dur, S.armor === k ? S.ap / a.dur : 1],
         ["Weight", ARMOR_WT[k] + " kg", null],
         ["Value", a.cr + " cr", null],
       ],

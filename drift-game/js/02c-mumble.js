@@ -256,7 +256,7 @@ function mumble(C, text, V, at, out, o = {}) {
   env.gain.value = 0;
   lp.type = "lowpass";
   lp.frequency.value = V.lp;
-  master.gain.value = 0.55 * V.amp * (o.amp ?? 1);
+  master.gain.value = 0.45 * V.amp * (o.amp ?? 1);
   // buzz and breath go through the three bands together, then the voice's loudness envelope, then its muffling
   bands.forEach((b, j) => {
     b.type = "bandpass";
@@ -366,6 +366,7 @@ function mumble(C, text, V, at, out, o = {}) {
     end,
     // cut the voice off now (the line was skipped)
     stop() {
+      this.end = 0;
       try {
         const n = C.currentTime;
         master.gain.cancelScheduledValues(n);

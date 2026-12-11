@@ -1,68 +1,80 @@
-// ===== armour: what you wear over your health =====
-// Health is always 100. Armour is a layer on top of it (its bar sits above health): while it has points it takes its
-// share (soak) of every hit, and once it's empty hits go straight to health. Out of harm's way for a few seconds
-// (wait) it charges back up (rech points a second). Heavier pieces hold more but are slower (through stat(), 05b).
-// Listens to "youhurt" (13-walk), "tick", "reset" and "load".
-// Pieces, as data. ap: armour points when whole; soak: share of each hit it takes; rech: points back a second;
-// wait: seconds without a hit before it charges; mods: what wearing it changes; cr: price
+// ===== armour: each piece you wear cuts the damage of a hit where it lands =====
+// Armour is not a pool of points on top of health any more. Every piece has an armour rating, and a hit is cut by the
+// rating of the piece where it lands: reduction = rating / (rating + ARMOR.k), so 20 stops about 17%, 50 a third, 100
+// half, and more never stops it all. Where a hit lands is rolled (ARMOR.at: head, chest, arms, legs) unless the hit says
+// (h.loc); a blast hits all of you, so it uses the average. The helmet guards the head (18a-gear), chest armour (here,
+// ARMORS) the chest, arm and leg plates the limbs. A hit with armour piercing (h.pierce, 0 to 1) counts the rating that
+// much lower. Each hit wears a point of durability off the piece it lands on, and a worn piece stops less; the stall
+// mends them. Skills: armorRating (all pieces), armorHead (the helmet) raise the rating; Endurance's dmgTaken comes after.
+// Heavier chest pieces slow you (stat modifiers, 05b). Listens to "youhurt" (13-walk), "reset" and "load".
+const ARMOR = { k: 100, at: { head: 0.15, chest: 0.5, arms: 0.15, legs: 0.2 }, light: 30 };
+// chest pieces, as data. ar: armour rating; dur: durability when whole; mods: what wearing it changes; cr: price
 const ARMORS = {
-  none: { n: "No armour", ap: 0, soak: 0, mods: {}, cr: 0 },
-  wrap: { n: "Scrap wrap", ap: 30, soak: 0.8, rech: 15, wait: 3, mods: {}, cr: 20 },
-  vest: { n: "Weave vest", ap: 60, soak: 0.8, rech: 12, wait: 4, mods: { run: { mul: 0.97 } }, cr: 45 },
-  plate: { n: "Bulwark plate", ap: 120, soak: 1, rech: 9, wait: 5.5, mods: { walk: { mul: 0.9 }, run: { mul: 0.88 } }, cr: 90 },
+  none: { n: "No armour", ar: 0, dur: 0, mods: {}, cr: 0 },
+  wrap: { n: "Scrap wrap", ar: 15, dur: 60, mods: {}, cr: 20 },
+  vest: { n: "Weave vest", ar: 30, dur: 90, mods: { run: { mul: 0.97 } }, cr: 45 },
+  plate: { n: "Bulwark plate", ar: 60, dur: 140, mods: { walk: { mul: 0.9 }, run: { mul: 0.88 } }, cr: 90 },
 };
 const START_ARMOR = "vest"; // what a new game starts in
-// the piece you have on
+// the chest piece you have on
 const armorNow = () => ARMORS[S.armor] || ARMORS.none;
+// in no chest armour or a light one (Infiltration's light-armour perks)
+const armorLight = () => armorNow().ar <= ARMOR.light;
+// the chest piece's rating now: less as it wears down
+const chestAr = () => (armorNow().dur ? armorNow().ar * Math.min(1, S.ap / armorNow().dur) : 0);
+// the rating guarding one place (head, chest, arms, legs), with skills
+function armorAt(loc) {
+  const r = loc === "chest" ? chestAr() : gearArAt(loc);
+  return r * stat("armorRating", 1) * (loc === "head" ? stat("armorHead", 1) : 1);
+}
+// the share of a hit a rating stops
+const armorCut = r => r / (r + ARMOR.k);
+// the share an average hit loses to everything you wear (the Character screen, spacewalk fights)
+const armorProt = () => Object.entries(ARMOR.at).reduce((n, [loc, w]) => n + w * armorCut(armorAt(loc)), 0);
+// where a hit lands, by the shares in ARMOR.at
+function hitLoc() {
+  let r = Math.random();
+  for (const [loc, w] of Object.entries(ARMOR.at)) if ((r -= w) < 0) return loc;
+  return "chest";
+}
 // put the worn piece's speed changes in place (after a swap, a reset or a load)
 function applyArmorMods() {
   dropMods("armor");
   for (const [k, m] of Object.entries(armorNow().mods)) addMod("armor", k, m);
 }
-// swap to another piece; it comes whole
+// swap to another chest piece; it comes whole
 function wearArmor(k) {
   S.armor = k;
-  S.ap = ARMORS[k].ap;
+  S.ap = ARMORS[k].dur;
   applyArmorMods();
 }
-// a hit: the armour takes its share while it has points, health gets the rest
+// a hit: cut by the rating where it lands (less with armour piercing), and that piece wears a little
 on("youhurt", h => {
-  const a = armorNow();
-  if (S.ap <= 0 || !a.soak) return;
-  const take = Math.min(S.ap, h.dmg * a.soak);
-  S.ap = Math.max(0, S.ap - take);
-  h.dmg -= take;
-  ARMOR_T = 0;
-  if (S.ap <= 0) toast(a.n + " is broken", 1.4);
-});
-// seconds since your last hit: armour charges once it passes the piece's wait
-let ARMOR_T = 0;
-on("youhurt", () => (ARMOR_T = 0));
-// charging back up, with a hum when it starts
-on("tick", ({ dt }) => {
-  const a = armorNow();
-  ARMOR_T += dt;
-  if (!a.rech || S.ap >= a.ap || ARMOR_T < a.wait * stat("armorWait", 1) || S.hp <= 0) return;
-  if (ARMOR_T - dt < a.wait * stat("armorWait", 1)) sfx("tink", 0.5);
-  S.ap = Math.min(a.ap, S.ap + a.rech * stat("armorRech", 1) * dt);
+  if (h.dmg <= 0) return;
+  const loc = h.loc || (h.how === "blast" ? "all" : hitLoc()),
+    keep = 1 - (h.pierce || 0);
+  h.loc = loc;
+  h.dmg *= 1 - (loc === "all" ? armorProt() : armorCut(armorAt(loc) * keep));
+  if (loc === "chest" || loc === "all") S.ap = Math.max(0, S.ap - 1);
+  if (loc !== "chest") wearGearAt(loc);
 });
 on("reset", applyArmorMods);
 on("load", applyArmorMods);
-// the stall sells every piece and patches the one you wear (a credit for every 3 points)
-const patchCost = () => Math.max(1, Math.ceil((armorNow().ap - S.ap) / 3));
+// the stall sells every chest piece and patches the one you wear (a credit for every 3 points of durability)
+const patchCost = () => Math.max(1, Math.ceil((armorNow().dur - S.ap) / 3));
 SHOP.push(
   ...["wrap", "vest", "plate"].map(k => ({
-    n: ARMORS[k].n + " (" + ARMORS[k].ap + " armour)",
+    n: ARMORS[k].n + " (rating " + ARMORS[k].ar + ")",
     cr: ARMORS[k].cr,
     buy: () => wearArmor(k),
     ok: () => S.armor !== k,
   })),
   {
-    n: "Patch your armour",
+    n: "Patch your chest armour",
     get cr() {
       return patchCost();
     },
-    buy: () => (S.ap = armorNow().ap),
-    ok: () => S.ap < armorNow().ap,
+    buy: () => (S.ap = armorNow().dur),
+    ok: () => S.ap < armorNow().dur,
   },
 );
