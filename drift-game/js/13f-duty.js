@@ -120,7 +120,7 @@ function bodyFound(e, body) {
 }
 // the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
 // (every: seconds between roll calls; first: seconds to the first one after a reset. Rare, so it reads as routine)
-const RADIO = { t: 60, q: [], every: [100, 160], first: 60 };
+const RADIO = { t: 60, q: [], every: [100, 160], first: 60, n: 0 }; // n: whose net's turn it is
 // what the lead asks and how each answers, a different line each time
 const ROLL_ASK = ["Roll call. Sound off.", "Radio check. Everyone.", "Check in, people.", "Status. Go."];
 const ROLL_ANSWER = [
@@ -143,12 +143,15 @@ function radioTick(dt) {
     }
   if (HOSTILE || (RADIO.t -= dt) > 0) return;
   RADIO.t = RADIO.every[0] + Math.random() * (RADIO.every[1] - RADIO.every[0]);
-  const live = ENEMIES.filter(o => !o.dead && !o.aggro),
-    lead = live[0];
-  if (!lead || ENEMIES.length < 2) return;
+  // one radio net at a time, in turn: only the guards on it hear the call and answer (as with a body found, 13n)
+  const nets = [...new Set(ENEMIES.filter(o => !o.dead && !o.aggro && o.net).map(o => o.net))],
+    net = nets[RADIO.n++ % Math.max(1, nets.length)],
+    on = ENEMIES.filter(o => o.net === net),
+    lead = on.find(o => !o.dead && !o.aggro);
+  if (!lead || on.length < 2) return;
   bark(lead, pickLine(ROLL_ASK), 1);
   let t = 1.4;
-  for (const o of ENEMIES) {
+  for (const o of on) {
     if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
     if (!o.dead && (o.aggro || o.held)) continue; // busy fighting you, or in your grip: no "all quiet" from them
     const at = t;
@@ -162,9 +165,9 @@ function radioTick(dt) {
           if (o.reported) return;
           // the guard nearest to where the silent one should be goes to look
           const [px, py] = postOf(o),
-            who = ENEMIES.filter(g => !g.dead && !g.aggro).sort(
-              (a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py),
-            )[0];
+            who = on
+              .filter(g => !g.dead && !g.aggro)
+              .sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
           if (who) checkOn(who, o, "No answer from " + o.name + ". Going to look.");
         },
       });

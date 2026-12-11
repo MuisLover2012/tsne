@@ -3895,6 +3895,44 @@ const SHOTS = process.argv.includes("--shots");
     af.copy && af.hunt && af.seen && af.smoke && af.thermal,
     af,
   );
+  // ---- sem's calls on the AI: the alarm is rough and wears off, roll call by net, a shield makes them hold fire, and
+  // a bribe in power cells costs more for rank and a bigger team ----
+  const sc = await ev(() => {
+    const r = {};
+    resetRoom(SETUP_START);
+    place(4.5, 5.5, 0);
+    goHostile("test", [30, 25]); // called in far from you
+    r.rough = ENEMIES.filter(e => Math.hypot(e.lk[0] - 30, e.lk[1] - 25) > 0.3).length >= ENEMIES.length - 2;
+    sim(ALARM.calm + 3, () => (INF.vanishT = 99)); // nobody sees you all that time
+    r.calm = !HOSTILE && ENEMIES.every(e => e.dead || (!e.aggro && e.drawn));
+    INF.vanishT = 0;
+    resetRoom(SETUP_START);
+    RADIO.t = 0;
+    const nets = new Set();
+    sim(10, () =>
+      ENEMIES.forEach(e => e.bark && / Clear| here| report| quiet| still| Bored| moving/.test(e.bark) && nets.add(e.net)),
+    );
+    r.nets = [...nets];
+    resetRoom(SETUP_START);
+    const [a, b] = ENEMIES;
+    Object.assign(a, { x: 10, y: 5.5, temper: "steady", st: "fight" });
+    Object.assign(b, { x: 11.5, y: 5.5, shield: true });
+    place(12.2, 5.5, Math.PI);
+    let held = 0;
+    for (let i = 0; i < 40; i++) held += holdFire(a, 12.2, 5.5, 0.1) ? 1 : 0;
+    r.held = held; // about 2.5 s of 4 s
+    b.shield = false;
+    const t = { rank: 0.2, net: "solo" },
+      big = { rank: 0.9, heavy: true, net: "hall" };
+    r.cost = [bribeCost(t), bribeCost(big)];
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check(
+    "alarm: rough guess, stands down when unseen; roll call one net; shield holds fire a while; bribe scales",
+    sc.rough && sc.calm && sc.nets.length === 1 && sc.held > 15 && sc.held < 35 && sc.cost[1] > sc.cost[0] * 2,
+    sc,
+  );
   // ---- hotheads (13o): stand in Grell's face and he swings; Saro draws; the wrong word starts it too ----
   const hh = await ev(() => {
     const r = {};

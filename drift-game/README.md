@@ -576,6 +576,13 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   Thick smoke between you hides you from them too (not from a heavy's thermal sight).
 - **Groups:** only three shoot at once (`AI.shooters`; a rabble all fire); spots near another guard, or in line with one from you, score worse, so they
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
+- **The alarm** (`ALARM` in 13n-alert): a guard that only heard the call knows roughly where you are (within a few
+  cells, rougher the further off it was), and out of sight they go by where you were last seen or heard (a loud shot
+  tells them), not where you really are. Nobody sees or hears you for 45 s and the alarm stands down: back to their
+  rounds, wary and guns out for two more minutes.
+- **A human shield** (15g) in the way: a guard holds its fire for a moment ("Hold fire! They've got Rook!") and looks
+  for an angle past it; the timid hold out 4 s, the steady and tactical 2.5 s, the reckless barely (`TEMPER.hes`),
+  then they fire anyway.
 
 ## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
 - **Dramatic lighting:** the deck uses a high base darkness (`AMB`) and a strong light gain (`LGAIN`), both set in
@@ -613,8 +620,8 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
 - **Busy guards notice less** (`FOCUS`): at a console (head down, narrow view) or resting, a guard sees about half as
   far and its meter fills about half as fast; on watch it sweeps wide and sees 15% further. After a body is found
   everyone left is wary (20% further, wider view).
-- **They keep track of each other:** a minute in, then every 100–160 s, the first guard calls a roll call over the
-  radio and each answers in its own words ("Rook here. Quiet."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
+- **They keep track of each other:** a minute in, then every 100–160 s, a guard calls a roll call over its radio
+  net (one net at a time, in turn, as with a body found) and each on that net answers in its own words ("Rook here. Quiet."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
   searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
   calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
 - **Sneak shots:** a round into a guard who hasn't spotted you does double damage (`SHOT` in `13-walk.js`). Silenced:
@@ -664,7 +671,8 @@ are. Then they make a plan instead of just waiting for you:
   wary guards (after a body) look about twice as hard, and a guard who knew the one you took it from (they share a
   talk spot) knows the face better. Walking past at a few metres is fine; standing next to one isn't.
 - **Questioned:** half-sure, a guard walks up ("Hey. You. Hold up.") and the talk opens. Answers show their odds:
-  bluff, pull rank (better in a heavy's uniform), pay 20 credits (works on the badly drilled) or walk away (it watches
+  bluff, pull rank (better in a heavy's uniform), pay them off in power cells (works on the badly drilled; 3 cells for a green trooper alone, more for rank, a
+  heavy or an elite, each other guard on its net and on alert after a body: `BRIBE`, paid even if it fails) or walk away (it watches
   you after). Walking out of the talk or running off while it's asking counts against you. A guard that let you go
   is easy on you for a while. Fail and it's a fight, and the disguise is **blown** for the rest of the room: the
   others hear it over the radio. A reset takes the uniform off.

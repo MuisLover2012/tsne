@@ -104,13 +104,15 @@ function campTick(dt) {
     return;
   }
   if ((CAMP.t += dt) < TAC.campT) return;
+  // they only know you're dug in if one of them has seen you there lately
+  if (!ALERT || TIME - ALERT.t > TAC.campT || Math.hypot(ALERT.x - CAMP.x, ALERT.y - CAMP.y) > TAC.campR * 2) return;
   CAMP.t = -4; // a breather before the next push
   const live = ENEMIES.filter(e => !e.dead);
   const e =
     live.find(o => o.role === "push") ||
     live.sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
   if (!e) return;
-  e.lk = [P.x, P.y];
+  e.lk = [ALERT.x, ALERT.y];
   e.lkv = [0, 0];
   e.lkT = TIME;
   e.st = "chase";

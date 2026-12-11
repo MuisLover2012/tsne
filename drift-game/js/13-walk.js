@@ -85,6 +85,7 @@ function goHostile(msg, at = [P.x, P.y]) {
   HOSTILE = true;
   for (const e of ENEMIES) {
     e.alT = TIME;
+    if (!e.dead && !(e.aggro && e.lost < 1)) alarmGuess(e, at); // only heard the call: where you are, roughly (13n)
     e.aggro = true;
     if (e.st !== "fight" && e.st !== "cover") {
       e.st = "chase";

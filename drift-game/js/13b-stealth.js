@@ -242,7 +242,13 @@ function stealthAlert(msg, at) {
 // walls) raises the alarm at once: nobody needs to radio a gunshot in. A silenced one is seen by guards looking your
 // way, and otherwise is only a sound to check out
 function stealthNoise(x, y, r, quiet) {
-  if (HOSTILE) return;
+  // with the alarm up, a loud shot tells them where you are (heard by any guard in range)
+  if (HOSTILE)
+    return void (
+      !quiet &&
+      ENEMIES.some(e => !e.dead && Math.hypot(e.x - x, e.y - y) < r) &&
+      (ALERT = { x, y, vx: 0, vy: 0, t: TIME })
+    );
   if (!quiet)
     for (const e of ENEMIES) {
       const d = Math.hypot(e.x - x, e.y - y);
