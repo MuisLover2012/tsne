@@ -293,6 +293,7 @@ function treeOverviewHtml(T) {
 // the d-pad and arrows on the tree: up to the perk that grows from this one, down to the one it grows from, left and
 // right along the row; down from the root reaches the stats, up from the stats the root. Returns the button to focus
 function treeStep(dx, dy) {
+  if (SK_ZOOM && VPICK.on) return (dy && (flipTree(-dy), renderSuit()), null); // holding LB / RB: up and down choose a tree
   if (!SK_ZOOM) {
     // the overview's list, two to a row: left and right step one tree, up and down a row; down off the end, its stat
     const j = TREES.findIndex(T => T.id === SKILL_GROUP) + (dx || dy * 2);
@@ -366,9 +367,14 @@ function skillDetailHtml(id) {
     (!A && k.tier
       ? `<p class="sNote">Tier ${k.tier}: needs ${treeStatName(T)} ${tierNeed(k)}${k.up ? " and " + PERK_BY[k.up].n : ""}.</p>`
       : "") +
-    (why ? `<p class="sNote">${why}</p>` : sBtn("act", A ? "Raise it" : r ? "Next rank" : "Learn it", "btn alt")) +
+    // the buttons keep their places whatever you can do now, so a second click never lands on a different one: the
+    // first is greyed out when it can't be used, and why is said under them
+    (why
+      ? `<button class="btn alt" disabled>${r >= (A ? 10 : k.max) ? "At the top" : "Not yet"}</button>`
+      : sBtn("act", A ? "Raise it" : r ? "Next rank" : "Learn it", "btn alt")) +
     (r && !unlearnBlock(id) ? sBtn("back", "Give one back", "btn") : "") +
     (A ? sBtn("open", "Show the " + A.n + " tree", "btn") : "") +
+    (why ? `<p class="sNote">${why}</p>` : "") +
     (spentOn(SK.stat) + spentOn(SK.perk) ? sBtn("reset", "Give back all points", "btn") : "")
   );
 }
@@ -422,8 +428,11 @@ const skillsTab = {
     SK_ZOOM = false;
     snd("blip");
   },
-  // clicking a tree in the overview: the first click chooses it, a click on the chosen one goes in
+  // clicking a tree in the overview: the first click chooses it, a click on the chosen one goes in. In a tree, a
+  // click on the perk you've already picked learns a rank of it
   click(k) {
+    const id = k.slice(2);
+    if (k.startsWith("i:") && SK_ZOOM && PERK_BY[id] && pickedOf(skillIds()) === id) return (learnSkill(id) && snd("blip"), true);
     if (!k.startsWith("zoom:")) return false;
     if (SKILL_GROUP === k.slice(5)) SK_ZOOM = true;
     SKILL_GROUP = k.slice(5);
@@ -443,15 +452,15 @@ const skillsTab = {
   },
   nav: treeStep,
   after: () => skVoxShow(), // the voxel scene (15d) follows each redraw
-  hold: d => voxHold(d), // LB / RB held: the quick picker (15d)
+  hold: () => voxHold(), // LB / RB held: the quick picker (15d)
   // the key line under the screen: what each key does here, in or out of a tree
   hints: () =>
     SK_ZOOM
       ? {
-          keys: "arrows move along the tree · Enter learn · Q / E next tree (hold to browse) · Esc all trees · or use the mouse",
+          keys: "arrows move along the tree · Enter learn · Q / E next tree · click a perk, click again to learn · Esc all trees",
           pad: [
             ["✚", "move"],
-            ["LB RB", "next tree · hold to browse"],
+            ["LB RB", "next tree · hold + ▲▼ jump"],
             ["B", "all trees"],
           ],
         }
