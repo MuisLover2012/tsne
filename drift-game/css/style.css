@@ -1189,9 +1189,6 @@ body.cut #compass { display: none !important; }
 .skFlip { position: relative; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--sLine); }
 .suit .skArrow { font: 400 13px var(--sBody); color: var(--sDim); padding: 8px 16px; border-radius: 999px; background: rgb(255 255 255 / 0.05); }
 .suit .skArrow:hover, .suit .skArrow.padfocus { color: var(--sInk); background: rgb(255 255 255 / 0.12); }
-.skDots { display: flex; gap: 8px; }
-.skDots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--ink) / 0.25); }
-.skDots i.on { background: var(--sInk); transform: scale(1.4); }
 /* the five stats under the pane */
 .skStats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; padding: 12px; border-radius: 22px;
   background: linear-gradient(150deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
@@ -1289,17 +1286,23 @@ body.cut #compass { display: none !important; }
 }
 .skStage .skTile b small { display: block; margin-top: 2px; font: 400 10px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
 .skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); }
-/* the quick picker (hold LB / RB): the trees' names in a strip along the bottom, the one you're on in the middle */
-.skStage .skStrip {
-  position: absolute; left: 50%; bottom: 18px; display: flex; pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  transform: translateX(calc(var(--i) * -130px - 65px));
+/* the rail: the trees before and after this one up the right side, the next one above (the way RB flies); it lights
+   up while the quick picker runs (hold LB / RB) */
+.skStage .skRail { position: absolute; right: 44px; top: 0; bottom: 0; width: 170px; pointer-events: none; opacity: 0.6; transition: opacity 0.25s; }
+.skStage .skRail.on { opacity: 1; }
+.skStage .skRail::before {
+  content: ""; position: absolute; right: -6px; top: 12%; bottom: 12%; width: 1px;
+  background: linear-gradient(transparent, rgb(var(--ink) / 0.3), transparent);
 }
-.skStage .skStrip.on { opacity: 1; }
-.skStage .skStrip span {
-  width: 130px; flex: none; text-align: center; font: 300 14px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase;
-  color: rgb(var(--ink) / 0.45); text-shadow: 0 1px 6px #000; transition: color 0.2s, font-size 0.2s;
+.suit .skStage .skRailT {
+  position: absolute; right: 0; bottom: calc(50% + var(--d) * 34px); transform: translateY(50%); padding: 2px 0; border: 0; background: none;
+  box-shadow: none; pointer-events: auto; text-align: right; white-space: nowrap; font: 300 12px var(--sHead); letter-spacing: 0.08em;
+  text-transform: uppercase; color: rgb(var(--ink) / 0.6); opacity: calc(1 - var(--k) * 0.24); text-shadow: 0 1px 6px #000;
 }
-.skStage .skStrip span.on { color: rgb(var(--tubeHot)); font-size: 20px; text-shadow: 0 0 14px rgb(var(--tube) / 0.6), 0 1px 6px #000; }
+.suit .skStage .skRailT:hover { color: rgb(var(--tubeHot)); background: none; box-shadow: none; }
+.suit .skStage .skRailT.on { font-size: 17px; color: rgb(var(--tubeHot)); text-shadow: 0 0 14px rgb(var(--tube) / 0.6), 0 1px 6px #000; }
+.suit .skStage .skRailT.on::after { content: ""; position: absolute; right: -9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: rgb(var(--tubeHot)); box-shadow: 0 0 8px rgb(var(--tube)); }
+.skStage .skFlip { justify-content: flex-end; min-height: 34px; }
 /* a perk: an invisible button over its tube, its name and ranks under it */
 .suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
 .suit .skStage .tNode:hover, .suit .skStage .tNode.padfocus { background: none; box-shadow: none; outline: none !important; }

@@ -269,9 +269,14 @@ function treeWorldHtml(T, pick) {
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},2">` +
         `<span class="tLab${state}">${k.n}<q>${tubeDigits(r, k.max)}</q></span></button>`;
     }
-    // the quick picker's strip: every tree's name, sliding to keep the one you're on in the middle (15d voxPickTick)
-    const strip = TREES.map((N, i) => `<span class="${i === sel ? "on" : ""}">${N.n}</span>`).join("");
-    html = `<div class="sSkTree">${html}</div><div class="skStrip${VPICK.on ? " on" : ""}" style="--i:${sel}">${strip}</div>`;
+    // the rail: the trees before and after this one up the side, the next one above (the way RB flies), each a
+    // click away; it lights up while the quick picker runs (15d voxPickTick)
+    let rail = "";
+    for (let d = -3; d <= 3; d++) {
+      const N = TREES[(sel + d + n) % n];
+      rail += `<button class="skRailT${d ? "" : " on"}" data-k="g:${N.id}" style="--d:${d};--k:${Math.abs(d)}">${N.n}</button>`;
+    }
+    html = `<div class="sSkTree">${html}</div><div class="skRail${VPICK.on ? " on" : ""}">${rail}</div>`;
   }
   return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}">${SK_ZOOM ? '<canvas class="skVox"></canvas>' : ""}${html}</div>`;
 }
@@ -386,16 +391,8 @@ function statBarHtml(pick) {
     `</div>`
   );
 }
-// the foot of the pane: the trees before and after this one, and a dot for each tree
-function treeFlipHtml() {
-  const i = TREES.findIndex(T => T.id === SKILL_GROUP),
-    at = d => TREES[(i + d + TREES.length) % TREES.length];
-  return (
-    `<div class="skFlip">${sBtn("prevTree", "← " + at(-1).n, "skArrow")}<span class="skDots">` +
-    TREES.map((T, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("") +
-    `</span>${sBtn("nextTree", at(1).n + " →", "skArrow")}${SK_ZOOM ? sBtn("zoomOut", "All trees", "skArrow skOut") : ""}</div>`
-  );
-}
+// the foot of the pane: zoomed in, the way back out to all the trees (the trees either side are on the rail)
+const treeFlipHtml = () => `<div class="skFlip">${SK_ZOOM ? sBtn("zoomOut", "All trees", "skArrow skOut") : ""}</div>`;
 // step to the tree d places on (wrapping round)
 function flipTree(d) {
   const i = TREES.findIndex(T => T.id === SKILL_GROUP);

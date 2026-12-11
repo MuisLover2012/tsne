@@ -368,7 +368,7 @@ function voxHold(way) {
   VPICK.last = performance.now() / 1000;
 }
 // the quick picker: held a moment, the camera rises and the trees go by one every VOX.pick.step, their names in a
-// strip along the bottom; letting go dives into the one you're on
+// rail up the side (15b); letting go dives into the one you're on
 function voxPickTick(dt) {
   const now = performance.now() / 1000,
     held = SK_ZOOM && now - VPICK.last < 0.15;
