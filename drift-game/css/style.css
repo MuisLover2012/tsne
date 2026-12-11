@@ -1091,13 +1091,9 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
   --lift: 46px;
   --grow: 1.08;
   z-index: 2;
-  border-color: rgb(var(--on) / 0.55) !important;
-  background: linear-gradient(140deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.1) 45%, rgb(255 255 255 / 0.16)) !important;
-  box-shadow: 0 0 0 1px rgb(var(--on) / 0.3), 0 0 30px rgb(var(--on) / 0.35), 0 24px 50px rgb(0 0 0 / 0.45) !important;
 }
 .hArm small { font-size: 13px; color: rgb(var(--ink) / 0.62); transition: color 0.25s; }
 .hArm:hover small, .hArm.padfocus small { color: rgb(var(--ink) / 0.95); }
-.hArm:hover i, .hArm.padfocus i { color: rgb(var(--on)); }
 .hArm.mid:hover, .hArm.mid.padfocus { --lift: 24px; }
 .hArm:hover span, .hArm.padfocus span { color: rgb(var(--hot)); text-shadow: 0 0 14px rgb(255 255 255 / 0.45); }
 @keyframes hFly { from { opacity: 0; translate: 0 40px -320px; } }
@@ -1153,3 +1149,33 @@ body.cut #compass { display: none !important; }
 #ammo, #cr { text-align: right; }
 /* the stealth readout sits at the bottom middle, under the crosshair */
 #stealth { top: auto; bottom: 18px; transform: translateX(-50%); }
+/* the hub's cards are holograms: a thin pale light with faint scan lines and a glowing edge, no frost behind them,
+   and they shimmer softly. The one you point at burns brighter and its edge turns red. The Log in the middle is bare
+   glowing text over the dial, with no card at all */
+.hArm {
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(200 225 255 / 0.1), rgb(200 225 255 / 0.03) 60%, rgb(200 225 255 / 0.08));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid rgb(210 230 255 / 0.28);
+  box-shadow: 0 0 18px rgb(190 220 255 / 0.12), inset 0 0 16px rgb(190 220 255 / 0.1);
+}
+.hArm span, .hArm small { text-shadow: 0 0 10px rgb(200 225 255 / 0.4); }
+.hArm:not(.mid) { animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) both, hShimmer 3.2s ease-in-out 1s infinite alternate; }
+.hArm.up { animation-delay: 0.18s, 1s; }
+.hArm.left { animation-delay: 0.26s, 1.4s; }
+.hArm.right { animation-delay: 0.3s, 1.8s; }
+.hArm.down { animation-delay: 0.36s, 2.2s; }
+@keyframes hShimmer { 0%, 70% { opacity: 1; } 85% { opacity: 0.86; } 100% { opacity: 0.97; } }
+.hArm:hover, .hArm.padfocus {
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(255 235 230 / 0.2), rgb(255 235 230 / 0.07) 60%, rgb(255 235 230 / 0.15));
+  border-color: rgb(var(--on) / 0.7);
+  box-shadow: 0 0 30px rgb(var(--on) / 0.4), inset 0 0 22px rgb(var(--on) / 0.18);
+}
+.hArm:hover span, .hArm.padfocus span { text-shadow: 0 0 16px rgb(255 255 255 / 0.6); }
+.hArm.mid, .hArm.mid:hover, .hArm.mid.padfocus { background: none; border: 0; box-shadow: none; }
+.hArm.mid span { font-size: 34px; text-shadow: 0 0 14px rgb(200 225 255 / 0.5), 0 1px 3px #000; }
+.hArm.mid:hover span, .hArm.mid.padfocus span { text-shadow: 0 0 18px rgb(var(--on) / 0.8), 0 0 6px rgb(255 255 255 / 0.6), 0 1px 3px #000; }
+@media (prefers-reduced-motion: reduce) { .hArm:not(.mid) { animation: none; } }
