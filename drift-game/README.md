@@ -126,7 +126,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   hologram: a tube of light rising out of a lit pad, its ranks 1 to max stacked inside from the bottom (`tubeDigits`),
   the ranks you hold glowing, the rest faint outlines; glass streaks, a back rim, a haze from the pad and a ring of light
   sweeping up owned tubes give it depth. The name sits beside the pad, so the wires (circuit traces, `tracePath`) run
-  unbroken from a tube's cap into the next pad; lit ones carry a pulse upward. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
+  unbroken from pad to pad; lit ones carry a pulse upward. The tree lies like a floor seen from above in forced
+  perspective (far rows smaller, the perks standing up out of it), and picking a perk glides the view to bring it
+  near (`treeCam`, `SK_CAM`, CSS `skCam`). The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
   The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
   round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's

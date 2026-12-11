@@ -1341,3 +1341,23 @@ body.cut #compass { display: none !important; }
 /* the perk's name sits beside its pad, so the traces run straight into the pads */
 .suit .sSkTree .tNode span { position: absolute; left: calc(50% + 24px); bottom: 0; width: 64px; text-align: left; font-size: 11px; line-height: 1.15; }
 #menu .suit:has(.skStats) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stats bar instead of covering it */
+
+/* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
+   stands up out of it facing you; picking a perk glides the view to bring it near (15b treeCam: --camX/Y and where
+   they come from, --camX0/Y0) */
+.skStage .skTreeWrap { position: relative; overflow: visible; perspective: 560px; perspective-origin: 50% 10%; height: 396px; overflow: hidden;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 10%, #000 86%, transparent); mask: linear-gradient(180deg, transparent, #000 10%, #000 86%, transparent); }
+.skStage .sSkTree {
+  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: 50% 100%;
+  transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) translate(var(--camX), var(--camY)); --tilt: 56deg;
+  animation: skCam 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes skCam { from { transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) translate(var(--camX0), var(--camY0)); } }
+.skStage .sSkTree .tNode { transform-origin: 50% calc(var(--th, 66px) - 7px); transform: rotateX(calc(-1 * var(--tilt))); }
+.skStage .sSkTree .tBranch, .skStage .sSkTree .tNeed { transform: rotateX(calc(-1 * var(--tilt))); transform-origin: 50% 100%; }
+.skStage .sSkTree .tNode i::after { transform: none; }
+/* seen from above, the tubes' rims open up wider */
+.skStage .sSkTree .tNode i b::before, .skStage .sSkTree .tNode i b s { height: 12px; top: -6px; }
+.skStage .sSkTree .tNode i b s { top: auto; margin-bottom: -6px; }
+.skStage .sSkTree .tNode i b::after { height: 12px; bottom: -6px; }
+.skStage .sSkTree .tNode i::after { height: 20px; bottom: -3px; left: -9px; right: -9px; }

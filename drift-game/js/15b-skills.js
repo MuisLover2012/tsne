@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 92, d: 30, th: 66, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 150, d: 30, th: 66, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -249,7 +249,7 @@ function treeHtml(T, pick) {
     if (!k.up) continue;
     const a = L.at[k.up],
       b = L.at[k.id],
-      y0 = top(a) + C.th - 19 - 16 * PERK_BY[k.up].max, // the cap of the lower perk's tube (CSS --tall)
+      y0 = top(a) + C.th - 7, // out of the lower perk's pad
       y1 = top(b) + C.th - 7, // into the middle of the upper perk's pad
       d = tracePath(cx(a), y0, cx(b), y1),
       lit = rankOf(k.up) > 0 ? " lit" : "";
@@ -279,10 +279,20 @@ function treeHtml(T, pick) {
       );
     })
     .join("");
-  return `<div class="sSkTree" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
+  return `<div class="sSkTree" style="width:${w}px;height:${h}px;${treeCam(T, pick, cx(L.at[pick] || L.at[T.k[0].id]), top(L.at[pick] || L.at[T.k[0].id]), w, h)}"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
 }
 // the numbers inside a perk's tube: one per rank, 1 to max, the ranks you hold lit
 const tubeDigits = (r, max) => Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}">${n + 1}</u>`).join("");
+// the tree lies like a floor seen from above, far rows smaller; the camera glides to bring the picked perk near and
+// centred (CSS skCam runs from the last aim, SK_CAM, to the new one)
+let SK_CAM = null;
+function treeCam(T, pick, px, py, w, h) {
+  const x = Math.round((w / 2 - px) * 0.7),
+    y = Math.round(Math.max(0, h - 90 - py) * 0.4),
+    from = SK_CAM || { x, y: y + 60 };
+  SK_CAM = { x, y };
+  return `--camX0:${from.x}px;--camY0:${from.y}px;--camX:${x}px;--camY:${y}px`;
+}
 // a trace from a lower point up to a higher one, its far turn cut at 45 degrees like a circuit board
 function tracePath(xa, ya, xb, yb) {
   const my = Math.round((ya + yb) / 2),
