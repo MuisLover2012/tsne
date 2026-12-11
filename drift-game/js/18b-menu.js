@@ -465,6 +465,8 @@ function closeSuit() {
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
   if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes
+  const T = SUIT_TABS[SUIT_TAB];
+  if (T.leave && T.leave()) return (renderSuit(), snd("blip")); // a screen with a view inside it (a skill tree) steps out of that first
   SUIT_TAB = -1;
   renderSuit();
   snd("blip");

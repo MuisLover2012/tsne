@@ -1345,25 +1345,38 @@ body.cut #compass { display: none !important; }
 /* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
    stands up out of it facing you; the camera holds still on a tree and slides to the next when you flip (15b panTree) */
 .skStage .skTreeWrap { position: relative; overflow: visible; perspective: 560px; perspective-origin: 50% 10%; height: 396px; overflow-x: visible; overflow-y: clip; }
-@property --pan { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --cx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --zoom { syntax: "<number>"; inherits: false; initial-value: 1.25; }
+@property --tilt { syntax: "<angle>"; inherits: true; initial-value: 56deg; }
+@property --lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .skStage .skWorld {
-  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: 50% 100%; --tilt: 56deg;
-  transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) translate(var(--pan), 9px);
+  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: var(--cx) 100%;
+  transform: translateX(calc(-1 * var(--cx))) translateY(var(--lift)) scale(var(--zoom)) rotateX(var(--tilt)) translateY(9px);
+  transition: --cx 0.55s cubic-bezier(0.4, 0, 0.2, 1), --zoom 0.55s cubic-bezier(0.4, 0, 0.2, 1), --tilt 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+    --lift 0.55s cubic-bezier(0.4, 0, 0.2, 1);
 }
+.skStage .skWorld.zoom { --zoom: 1.25; --tilt: 56deg; }
+.skStage .skWorld.over { --zoom: 0.46; --tilt: 34deg; --lift: -120px; }
+.skStage .skTreeWrap { transition: perspective-origin 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
+.skStage .skTreeWrap:has(.skWorld.over) { perspective-origin: 50% 45%; }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
-/* each tree its own shade of orange (--hue, from TREES look) and its own floor pattern (15b treeFloor) */
-.skStage .sSkTree > svg { filter: hue-rotate(var(--hue, 0deg)); overflow: visible; }
-.skStage .sSkTree .tube { filter: hue-rotate(var(--hue, 0deg)); }
-.sSkTree svg .floor { opacity: 0.22; }
-.sSkTree svg .floor path, .sSkTree svg .floor circle { fill: none; stroke: rgb(var(--tube)); stroke-width: 1; }
-.sSkTree svg .floor rect { stroke: none; filter: sepia(1) saturate(4) hue-rotate(-12deg); }
-/* the trees before and after this one, faded at the sides: almost not there */
-.skStage .skGhost { position: absolute; transform-style: preserve-3d; opacity: 0.13; pointer-events: none; }
-.skStage .skGhost .sSkTree { position: relative; }
-.skStage .skGhost > b {
-  position: absolute; left: 0; right: 0; bottom: -46px; text-align: center; font: 400 34px var(--sBody); letter-spacing: 0.04em;
-  color: rgb(var(--ink));
+/* each tree's plot of floor: in a tree, the others are almost gone; in the overview all show, the chosen one lit */
+.skStage .skPlot { position: absolute; transform-style: preserve-3d; opacity: 0.12; transition: opacity 0.45s; }
+.skStage .skPlot.sel, .skStage .skWorld.over .skPlot.sel { opacity: 1; }
+.skStage .skWorld.over .skPlot { opacity: 0.55; }
+.skStage .skWorld.zoom .skPlot:not(.sel) { pointer-events: none; }
+.skStage .skPlot > b {
+  position: absolute; left: 0; right: 0; bottom: -64px; text-align: center; font: 400 44px var(--sBody); letter-spacing: 0.04em;
+  color: rgb(var(--ink)); transition: opacity 0.45s;
 }
+.skStage .skWorld.zoom .skPlot.sel > b { opacity: 0; }
+.skStage .skWorld.over .skPlot.sel > b { color: rgb(var(--tubeHot)); text-shadow: 0 0 24px rgb(var(--tube) / 0.8); }
+/* the chosen tree in the overview: a lit frame on the floor round it */
+.skStage .skWorld.over .skPlot.sel::before {
+  content: ""; position: absolute; inset: -30px -30px -90px; border: 3px solid rgb(var(--tube) / 0.7); border-radius: 24px;
+  box-shadow: 0 0 40px rgb(var(--tube) / 0.35), inset 0 0 40px rgb(var(--tube) / 0.15);
+}
+.skStage .skPick { position: absolute; inset: -30px -30px -90px; background: none; border: 0; cursor: pointer; }
 /* the tube stands up out of the floor, leaning back a little so you look down on it; its name and ranks lie flat on
    the floor beside it, written on the surface */
 .skStage .sSkTree .tNode { transform-origin: 50% 40px; transform: rotateX(calc(-1 * var(--tilt) + 24deg)); }

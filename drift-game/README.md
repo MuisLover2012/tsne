@@ -129,10 +129,12 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   unbroken from pad to pad; lit ones carry a pulse upward. The tree lies like a floor seen from above in forced
   perspective (far rows smaller, the perks short cylinders seen from above, each one SVG in true perspective shaded like glossy glass turned to see-through light with scan lines (`tubeSvg`, `TUBE_SHADES`), glowing stronger per rank; each perk's name and
   ranks lie flat on the floor in front of it, `.tLab`, the rank you're at brightest), and picking a perk glides the view to bring it
-  framed whole: the camera holds still on a tree (`treeWorldHtml`). The trees before and after lie faded at the
-  sides (`.skGhost`, named with arrows), and flipping slides the camera across to the next one while the two
-  cross-fade (`panTree`). The d-pad and arrows follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk
-  that grows from this one, down to its parent, left and right along the row, down from the root to the stats. Each tree has its own shade of orange and floor pattern (`look` in `content/skills.js`, `treeFloor`).
+  all ten trees laid in a row on it (`treeWorldHtml`). The screen opens on an overview from far up, the chosen
+  tree framed and lit; left and right choose a tree, A ("Open the tree") zooms in, B or Esc zooms back out
+  (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera holds still on the tree, its neighbours almost gone at the
+  sides; LB/RB glide to the next tree (CSS transitions on the registered `--cx`, `--zoom`, `--tilt`, `--lift`). The
+  d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
+  down to its parent, left and right along the row, down from the root to the stats. Each tree has its own shade of orange and floor pattern (`look` in `content/skills.js`, `treeFloor`).
   Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
   The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band

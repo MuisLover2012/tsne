@@ -2927,11 +2927,12 @@ const SHOTS = process.argv.includes("--shots");
     // the screen: one tree at a time growing up from its root, a stained-glass window behind it, the five stats in a
     // row underneath; arrows flip to the next tree; a stat shows its own tree
     SKILL_GROUP = "body";
+    SK_ZOOM = true;
     openSuit(2);
     r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree:not(.ghost) .tNode").length === TREE_BY.body.k.length;
     r.lines = $("menu").querySelectorAll(".sSkTree:not(.ghost) path.trace").length === TREE_BY.body.k.length - 1;
     r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tLab.own u.lit");
-    r.cam = $("menu").querySelectorAll(".skGhost .sSkTree.ghost").length === 2 && !$("menu").querySelector(".skGhost [data-k]");
+    r.cam = $("menu").querySelectorAll(".skPlot:not(.sel) .sSkTree.ghost").length === 9 && !$("menu").querySelector(".skPlot:not(.sel) [data-k]");
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
     r.step = (() => { SUIT_SEL[SUIT_TAB] = "charge"; renderSuit(); const up = skillsTab.nav(0, -1), dn = skillsTab.nav(0, 1); return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat"); })(); // the d-pad follows the tree's lines
     r.branches = $("menu").querySelectorAll(".sSkTree:not(.ghost) .tBranch").length === 3 && !!$("menu").querySelector(".sSkTree .floor");
@@ -2939,6 +2940,11 @@ const SHOTS = process.argv.includes("--shots");
     const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,
       leafY = $("menu").querySelector('[data-k="i:rampage"]').offsetTop;
     r.upward = rootY > leafY;
+    // the overview: every tree from far up, A goes into the chosen one, B comes back out to it
+    suitBack();
+    r.over = SUIT_TAB === 2 && !SK_ZOOM && !!$("menu").querySelector(".skWorld.over") && suitActs()[0].dataset.k === "zoomIn";
+    suitActs()[0].click();
+    r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");
     skillsTab.nextTree();
     r.flips = SKILL_GROUP === "end";
     SUIT_SEL[2] = "foc";

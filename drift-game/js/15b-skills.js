@@ -397,39 +397,43 @@ const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
 // a tree's size on the floor
 const treeSize = L => ({ w: TREE_CELL.left + L.cols * TREE_CELL.w, h: TREE_CELL.top + L.rows * TREE_CELL.h });
-const TREE_GAP = 140; // floor between a tree and its faded neighbours
-// the floor seen from above: the shown tree with the trees before and after it faded at its sides, far rows smaller.
-// The camera stays still on a tree, framing all of it; flipping trees slides it across to the next (panTree)
+const TREE_GAP = 140; // floor between two trees
+// the floor seen from above with every tree laid out on it in a row. Two views: the overview (SK_ZOOM off) shows them
+// all from far up, the chosen one lit; zoomed in shows the chosen tree's perks up close, its neighbours faded at the
+// sides. The camera glides between trees and views (CSS transitions --cx, the chosen tree's middle, and --zoom)
+let SK_ZOOM = false;
 function treeWorldHtml(T, pick) {
-  const i = TREES.indexOf(T),
-    near = d => TREES[(i + d + TREES.length) % TREES.length],
-    { w, h } = treeSize(treeLayout(T)),
-    ghost = d => {
-      const N = near(d),
-        s = treeSize(treeLayout(N)),
-        x = d < 0 ? -TREE_GAP - s.w : w + TREE_GAP;
-      return `<div class="skGhost" style="left:${x}px;top:${h - s.h}px">${treeHtml(N, null, true)}<b>${d < 0 ? "◀ " + N.n : N.n + " ▶"}</b></div>`;
-    };
-  return `<div class="skWorld" style="width:${w}px;height:${h}px">${ghost(-1)}${treeHtml(T, pick)}${ghost(1)}</div>`;
+  const sizes = TREES.map(N => treeSize(treeLayout(N))),
+    H = Math.max(...sizes.map(z => z.h));
+  let x = 0,
+    cx = 0,
+    plots = "";
+  TREES.forEach((N, i) => {
+    const z = sizes[i],
+      on = N === T;
+    if (on) cx = x + z.w / 2;
+    plots +=
+      `<div class="skPlot${on ? " sel" : ""}" style="left:${x}px;top:${H - z.h}px;width:${z.w}px;height:${z.h}px">` +
+      treeHtml(N, on ? pick : null, !(on && SK_ZOOM)) +
+      `<b>${N.n}</b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`;
+    x += z.w + TREE_GAP;
+  });
+  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="width:${x - TREE_GAP}px;height:${H}px;--cx:${cx}px">${plots}</div>`;
 }
-let SK_PAN = 0; // the way the last flip went, for the camera pan
-// slide the camera from the tree you left to the one you flipped to: the old tree is now the faded neighbour on the
-// side you came from, so start with it in the middle, glide across, and cross-fade the two
-function panTree() {
-  const d = SK_PAN,
-    W = $("menu").querySelector(".skWorld"),
-    g = W && W.querySelectorAll(".skGhost")[d > 0 ? 0 : 1];
-  SK_PAN = 0;
-  if (!g) return;
-  const off = W.offsetWidth / 2 - (g.offsetLeft + g.offsetWidth / 2),
-    how = { duration: 520, easing: "cubic-bezier(.4,0,.2,1)" };
-  W.animate([{ "--pan": off + "px" }, { "--pan": "0px" }], how);
-  g.animate([{ opacity: 1 }, { opacity: 0.13 }], how);
-  W.querySelector(":scope > .sSkTree").animate([{ opacity: 0.13 }, { opacity: 1 }], how);
+// the right-hand card in the overview: the chosen tree, what you hold in it, and the way in
+function treeOverviewHtml(T) {
+  const held = T.k.reduce((n, k) => n + rankOf(k.id), 0),
+    all = T.k.reduce((n, k) => n + k.max, 0);
+  return (
+    `<h3>${T.n}</h3><p class="sTags">${treeStatName(T)} ${lvlText(T)} · ${held} of ${all} ranks</p><p>${T.d}</p>` +
+    sBtn("zoomIn", "Open the tree", "btn alt")
+  );
 }
 // the d-pad and arrows on the tree: up to the perk that grows from this one, down to the one it grows from, left and
 // right along the row; down from the root reaches the stats, up from the stats the root. Returns the button to focus
 function treeStep(dx, dy) {
+  if (!SK_ZOOM && dx) return (flipTree(dx), renderSuit(), null); // the overview: left and right choose a tree
+  if (!SK_ZOOM) return dy > 0 && $("menu").querySelector(`.skStat[data-k="i:${TREE_BY[SKILL_GROUP].stats[0]}"]`); // down: its stat
   const id = pickedOf(skillIds()),
     T = TREE_BY[SKILL_GROUP],
     L = treeLayout(T),
@@ -538,14 +542,13 @@ function treeFlipHtml() {
   return (
     `<div class="skFlip">${sBtn("prevTree", "← " + at(-1).n, "skArrow")}<span class="skDots">` +
     TREES.map((T, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("") +
-    `</span>${sBtn("nextTree", at(1).n + " →", "skArrow")}</div>`
+    `</span>${sBtn("nextTree", at(1).n + " →", "skArrow")}${SK_ZOOM ? sBtn("zoomOut", "All trees", "skArrow skOut") : ""}</div>`
   );
 }
 // step to the tree d places on (wrapping round)
 function flipTree(d) {
   const i = TREES.findIndex(T => T.id === SKILL_GROUP);
   SKILL_GROUP = TREES[(i + d + TREES.length) % TREES.length].id;
-  SK_PAN = d;
   snd("blip");
 }
 const skillsTab = {
@@ -554,8 +557,29 @@ const skillsTab = {
   groups: () => SKILL_GROUPS,
   group: () => SKILL_GROUP,
   setGroup(id) {
-    SK_PAN = Math.sign(TREES.indexOf(TREE_BY[id]) - TREES.indexOf(TREE_BY[SKILL_GROUP]));
     SKILL_GROUP = id;
+  },
+  // B, Esc: from a tree back out to the overview (from the overview, out of the screen)
+  leave() {
+    if (!SK_ZOOM) return false;
+    SK_ZOOM = false;
+    return true;
+  },
+  zoomIn() {
+    SK_ZOOM = true;
+    snd("blip");
+  },
+  zoomOut() {
+    SK_ZOOM = false;
+    snd("blip");
+  },
+  // clicking a tree in the overview: the first click chooses it, a click on the chosen one goes in
+  click(k) {
+    if (!k.startsWith("zoom:")) return false;
+    if (SKILL_GROUP === k.slice(5)) SK_ZOOM = true;
+    SKILL_GROUP = k.slice(5);
+    snd("blip");
+    return true;
   },
   draw() {
     const id = pickedOf(skillIds()),
@@ -564,11 +588,10 @@ const skillsTab = {
       skillTopHtml() +
       `<div class="skStage">${treeIconHtml(T)}<div class="skHead"><h3>${T.n}</h3><small>${treeStatName(T)} ${lvlText(T)}</small>` +
       `<p>${T.d} <span>${treeLinks(T)}</span></p></div><div class="skBody"><div class="skTreeWrap">${treeWorldHtml(T, id)}</div>` +
-      `<div class="sDet skCard">${skillDetailHtml(id)}</div></div>${treeFlipHtml()}</div>` +
+      `<div class="sDet skCard">${SK_ZOOM ? skillDetailHtml(id) : treeOverviewHtml(T)}</div></div>${treeFlipHtml()}</div>` +
       statBarHtml(id)
     );
   },
-  after: () => panTree(),
   nav: treeStep,
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
@@ -579,7 +602,7 @@ const skillsTab = {
   // show the picked stat's own tree
   open() {
     const id = pickedOf(skillIds());
-    if (STAT_BY[id]) SKILL_GROUP = id;
+    if (STAT_BY[id]) ((SKILL_GROUP = id), (SK_ZOOM = true));
     snd("blip");
   },
   prevTree: () => flipTree(-1),
