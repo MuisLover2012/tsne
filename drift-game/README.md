@@ -433,11 +433,17 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     Plain % perks are kept for roots and a few rare cases.
   - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
     killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
-    little), shoulder charge, knockdown punches, pinning rifle fire, last stand, second wind, time slip (a dodge in a
-    fight slows the world), dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
-    quiet kill. Also by id in 15b: Bullet dodge in three stages (a bolt through your dodge slows the world; then
-    longer dodges; then the world slows by half while you keep 80% of your speed), Slide focus, Adrenaline, Hot swap.
+    little), shoulder charge, knockdown punches, pinning rifle fire, last stand, second wind, dodge or slide to finish a
+    reload, hold your breath on a sniper's scope, vanish after a quiet kill. Also by id in 15b: Hot swap.
     Machine-gun and sniper kills earn more killcams (`killcamChance`).
+  - **Acrobatics** (Reflex, `js/15e-acrobatics.js`, numbers in `ACRO`): Dodge (double-tap; i-frames enough to rush a
+    room, a hefty cooldown, never slows time), Slide, Slide shot (stat `slideAim`: a slide neither lowers the gun nor
+    spreads rounds), Dodge reload (15c), Wall jump (two kicks and an air dodge), Wall grab (jump at a wall pushing into
+    it: hang still for 2.5 s, then slip down; Space kicks off, crouch or back drops; a hanging pose, the gun lowered),
+    Wall run (sprint along a wall in mid-air: run on it for up to 0.9 s with the view tipped away from it; a wall-run
+    pose; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
+    to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). A build's `bulletTime` now
+    counts as having Perfect dodge. Reflex also speeds gun swaps and drawing (`swap`, base 0.33 s).
   - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
     `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
     that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
@@ -809,7 +815,8 @@ you, more so if they were close.
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
-| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, dodge reloads, scope slow motion, vanish |
+| 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`, poses in 03), Perfect dodge slow motion on a bolt through your i-frames |
 | 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18g-chests | chests in a level to take from and store in (`CHESTS`, `levelChests`, `chestMove`), the Chest screen (`CHEST_TAB`); level data `chests` |

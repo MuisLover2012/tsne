@@ -170,12 +170,6 @@ on("kill", h => {
   if (rankOf("hotswap")) S.mag = Math.min(MAGN(), S.mag + Math.ceil(MAGN() / 3));
 });
 on("killcam", () => gainXp(XP_FOR.killcam));
-// bullet dodge: a bolt through your dodge slows the world, longer each stage (a build's bullet time counts as rank 1);
-// at stage 3 the world slows by half and Predator-style you keep most of your own speed (focusSelf)
-on("dodged", () => {
-  const r = Math.round(stat("bulletTime", 0));
-  if (r > 0) focusSlow(0.6 + 0.4 * r, r >= 3 ? 0.5 : 0.3);
-});
 on("shot", () => (SK.lastShot = TIME));
 // Endurance and some perks: you take less damage
 on("youhurt", h => (h.dmg *= stat("dmgTaken", 1)));

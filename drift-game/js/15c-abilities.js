@@ -8,7 +8,7 @@
 //   pin         your rounds make a guard flinch and hold its fire
 //   laststand   once a room a hit that would drop you leaves you on 1 health, in slow motion
 //   secondwind  run dry and your stamina comes straight back (a cooldown)
-//   timeslip    a dodge in a fight slows the world (a cooldown)
+// (Perfect dodge, the old "timeslip", lives with the rest of Acrobatics in 15e-acrobatics.)
 //   dodgereload a dodge (or slide) while reloading finishes the reload
 //   scopeslow   hold still on a sniper's scope and the world slows around the shot (a cooldown)
 //   vanish      after a quiet kill you are very hard to see for a moment
@@ -19,7 +19,6 @@ const ABILITY = {
   pin: { hold: [0, 0.5, 1] },
   laststand: { slow: [0, 1, 2], heal: [0, 0, 25] },
   secondwind: { cd: [0, 30, 15] },
-  timeslip: { cd: [0, 8, 4], len: [0, 0.6, 1] },
   scopeslow: { hold: 0.5, cd: [0, 10, 5], len: [0, 1.5, 2.5] },
   vanish: { len: [0, 3, 6], stealth: 4 },
 };
@@ -122,14 +121,12 @@ on("tick", ({ dt }) => {
   vanishTick(dt);
 });
 on("killcam", modeStart);
-// a dodge: finish a reload, and in a fight perhaps slow the world
+// a dodge or a slide while reloading: the reload is done
 function abilityDodge() {
   if (P.rel > 0 && abilityRank("dodgereload")) P.rel = Math.min(P.rel, 0.02);
-  const r = abilityRank("timeslip");
-  if (r && inFight() && abilityReady("timeslip", ABILITY.timeslip.cd[r])) focusSlow(ABILITY.timeslip.len[r], 0.35);
 }
 on("dodge", abilityDodge);
-on("slide", () => P.rel > 0 && abilityRank("dodgereload") && (P.rel = Math.min(P.rel, 0.02)));
+on("slide", abilityDodge);
 // a guard you hurt: punches floor it (knockdown), rounds pin it (pin)
 on("hurt", ({ who: e, how }) => {
   if (!e || !ENEMIES.includes(e)) return;

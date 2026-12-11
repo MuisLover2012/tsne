@@ -6,12 +6,12 @@
 // Stat keys builds use (base in brackets): moving: walk, run, dodge, dodgeCd, dodgeIfr, airDodges [1], jumpV, wallJumps,
 // wallKick, airAccel; the gun: damage [1], fireCd [0.26 s], semi [0], pellets [1], spread [1], recoil [1], zoom [0.6],
 // mag [12], reload [1.25 s], gunNoise [1]; close in: melee [28], meleeCd [0.55 s], takedown [150], takedownHold [0.6 s];
-// you: stealth [4 of 10], maxHp [100], regen [0 per s], ammo [60 spare], decoys [3], bulletTime [0]
+// you: stealth [4 of 10], maxHp [100], regen [0 per s], ammo [60 spare], decoys [3], bulletTime [0] (1 or more: Perfect dodge as if you had the perk, 15e)
 const BUILDS = {
   none: { n: "Base", d: "The plain pistol and base moves.", mods: {} },
   runGun: {
     n: "Run and gun",
-    d: "Never stop moving: a fast-firing compact gun, long fast dodges, two air dodges, six wall jumps, and bullet time when a bolt goes through your dodge.",
+    d: "Never stop moving: a fast-firing compact gun, long fast dodges, two air dodges, six wall jumps, and Perfect dodge: a bolt that meets your dodge, slide or wall run slows time (a cooldown).",
     gun: "smg",
     mods: {
       run: { mul: 1.25 },
@@ -105,7 +105,7 @@ const BUILDS = {
   implant: {
     n: "Augment",
     gun: "smart",
-    d: "Cyber implants: a smart gun, a short-cooldown dash, high jumps, healing that never stops, and bullet time on every close dodge.",
+    d: "Cyber implants: a smart gun, a short-cooldown dash, high jumps, healing that never stops, and Perfect dodge: a bolt that meets your dodge slows time (a cooldown).",
     mods: {
       dodge: { mul: 1.7 },
       dodgeCd: { mul: 0.3 },

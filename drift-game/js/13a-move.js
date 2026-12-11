@@ -444,22 +444,9 @@ function tryJump() {
 // MOVE.wallJumps before you land. Returns true if you kicked
 function wallJump() {
   if ((P.wallN || 0) >= Math.round(stat("wallJumps", MOVE.wallJumps))) return false;
-  // which way is the wall: add up the directions round you that are blocked close by
-  let nx = 0,
-    ny = 0;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2,
-      c = Math.cos(a),
-      s = Math.sin(a);
-    if (solid(P.x + c * (MOVE.r + MOVE.wallReach), P.y + s * (MOVE.r + MOVE.wallReach))) {
-      nx -= c;
-      ny -= s;
-    }
-  }
-  const l = Math.hypot(nx, ny);
-  if (l < 0.5) return false;
-  nx /= l;
-  ny /= l;
+  const wn = wallNormal();
+  if (!wn) return false;
+  const [nx, ny] = wn;
   if (P.wallLast && nx * P.wallLast[0] + ny * P.wallLast[1] > 0.7) return false;
   // keep your speed along the wall, replace the part into it with a kick away
   const along = P.vx * -ny + P.vy * nx;
@@ -475,6 +462,22 @@ function wallJump() {
   sfx(footKey("R", P.x, P.y), 1);
   sfx("dash", 0.6);
   return true;
+}
+// the way out of the wall next to you ([x, y], length 1), or null: the directions round you blocked close by, added up
+function wallNormal() {
+  let nx = 0,
+    ny = 0;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    if (solid(P.x + c * (MOVE.r + MOVE.wallReach), P.y + s * (MOVE.r + MOVE.wallReach))) {
+      nx -= c;
+      ny -= s;
+    }
+  }
+  const l = Math.hypot(nx, ny);
+  return l < 0.5 ? null : [nx / l, ny / l];
 }
 // rise and fall; true while you're off the deck. Landing dips the view by how hard you came down, and thuds
 function jumpTick(dt) {

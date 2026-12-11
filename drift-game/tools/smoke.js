@@ -918,21 +918,14 @@ const SHOTS = process.argv.includes("--shots");
     BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
     sim(0.1);
     const hurt = hp0 - S.hp;
-    // Dodge and Wall jump: more air moves (Perfect dodge's slow motion has its own check)
+    // Dodge and Wall jump: more air moves (Perfect dodge's slow motion has its own check, "acrobatics:")
     SK.stat.ref = 4; // deep enough in Reflex for Wall jump
     learnSkill("bullet");
-    learnSkill("timeslip");
     learnSkill("dancer");
     const build = {
       walls: stat("wallJumps", MOVE.wallJumps),
       air: stat("airDodges", 1),
     };
-    SLOWMO.t = 0;
-    P.ifr = 1;
-    BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
-    sim(0.05);
-    build.slow = SLOWMO.t > 0 && timeScale(0.2) < 0.9; // a fifth of a second in, the world is slow
-    SLOWMO.t = 0;
     resetSkills();
     return { kick, again, air1, air2, landed, hurt, build, peak: +peak.toFixed(2), ceil: CUR.ceil };
   });
@@ -3129,6 +3122,118 @@ const SHOTS = process.argv.includes("--shots");
     "abilities: battering ram, knockdown punches, dodge reloads, last stand, vanish, more killcams",
     Object.values(ab).every(Boolean),
     ab,
+  );
+  // ---- acrobatics (15e): dodge, slide shot, dodge reload, wall jump, wall grab, wall run, perfect dodge, gun swap
+  const acro = await ev(() => {
+    const r = {};
+    resetRoom(0);
+    ENEMIES = [];
+    resetSkills();
+    // a bolt that flies through where you stand
+    const bolt = () => BOLTS.push({ x: P.x - 0.5, y: P.y, z: EYE - 0.2, vx: 12, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
+    // Dodge: a hefty cooldown, and a bolt through a normal dodge does not slow time
+    SK.perk.bullet = 1;
+    applySkills();
+    r.dodgeCd = stat("dodgeCd", MOVE.dodgeCd) > 1.5;
+    place(5, 5, 0);
+    SLOWMO.t = 0;
+    P.ifr = 0.3;
+    const hp0 = S.hp;
+    bolt();
+    sim(0.1);
+    r.noSlow = SLOWMO.t <= 0 && S.hp === hp0;
+    // Slide shot: a slide no longer lowers the gun or spreads your rounds
+    const slideSpread = () => {
+      place(5, 5, 0);
+      P.vx = 4;
+      P.slide = 0.6;
+      sim(0.15);
+      return { sp: P.sp, low: P.low };
+    };
+    const plain = slideSpread();
+    SK.perk.slide = SK.perk.slideshot = 1;
+    applySkills();
+    const shot = slideSpread();
+    r.slideShot = shot.sp < plain.sp * 0.5 && shot.low < 0.35 && plain.low > 0.35;
+    // Dodge reload: a slide while reloading finishes it
+    SK.perk.quickhands = 1;
+    applySkills();
+    P.rel = 1;
+    emit("slide", {});
+    r.slideReload = P.rel < 0.05;
+    // Wall jump: two wall jumps and an air dodge
+    const walls0 = stat("wallJumps", MOVE.wallJumps),
+      air0 = stat("airDodges", 1);
+    SK.perk.dancer = 1;
+    applySkills();
+    r.dancer = stat("wallJumps", MOVE.wallJumps) === walls0 + 2 && stat("airDodges", 1) === air0 + 1;
+    // Wall grab: jump at the wall pushing into it, hang, slip down after a while, kick off
+    SK.perk.wallgrab = 1;
+    applySkills();
+    place(1.35, 5.5, Math.PI);
+    P.jz = 0.35;
+    P.jv = 0;
+    sim(0.1, () => void (keys.KeyW = true));
+    keys.KeyW = false;
+    r.hang = !!P.wall && P.wall.kind === "hang";
+    const z0 = P.jz;
+    sim(2);
+    r.held = !!P.wall && Math.abs(P.jz - z0) < 0.01;
+    sim(0.8);
+    r.slipped = !!P.wall && P.jz < z0 - 0.08;
+    tryJump();
+    sim(1 / 60);
+    r.kickOff = !P.wall && P.vx > 2;
+    r.hangPose = bodyPose(PVOX.armed, 0, false, false, 0, "hang").m === PVOX.armed.hang;
+    sim(1.5);
+    // Wall run: sprinting along the wall in mid-air runs on it, the view tipped, for a moment
+    SK.perk.wallrun = 1;
+    applySkills();
+    place(3, 9.65, 0); // along the south wall
+    P.vx = 3.7;
+    P.jz = 0.2;
+    P.jv = 1;
+    sim(0.3, () => void (keys.ShiftLeft = keys.KeyW = true));
+    r.wallRun = !!P.wall && P.wall.kind === "wallrun" && Math.abs(P.wallTilt) > 1 && P.jz > 0.1 && P.x > 3.8;
+    r.runPose = bodyPose(PVOX.armed, 0, true, false, 0, "wallrun").m === PVOX.armed.wallrun;
+    sim(1, () => void (keys.ShiftLeft = keys.KeyW = true));
+    keys.ShiftLeft = keys.KeyW = false;
+    r.runEnds = !P.wall;
+    sim(1);
+    // Perfect dodge: a slide gives i-frames; a bolt inside them slows time, a little less for you; then a cooldown
+    SK.perk.timeslip = 1;
+    applySkills();
+    place(5, 5, 0);
+    P.ifr = 0;
+    emit("slide", {});
+    r.slideIfr = P.ifr > 0.1;
+    bolt();
+    sim(0.1);
+    r.slow = SLOWMO.t > 0 && SLOWMO.src === "focus" && timeScale(0.3) < 0.6 && youTime() > 1.2;
+    SLOWMO.t = 0;
+    timeScale(0);
+    sim(0.05);
+    r.selfBack = stat("focusSelf", 0) === 0;
+    P.ifr = 0.3;
+    bolt();
+    sim(0.1);
+    r.cooldown = SLOWMO.t <= 0;
+    // Reflex: guns come up quicker
+    place(5, 5, 0);
+    SK.stat.ref = 10;
+    applySkills();
+    P.gun = 0.35;
+    S.armed = true;
+    sim(0.1);
+    r.swap = stat("swap", 0.33) < 0.2 && P.gun > 0.85;
+    resetSkills();
+    resetRoom(0);
+    return r;
+  });
+  check(
+    "acrobatics: dodge cooldown and no slow, slide shot, slide reload, wall jumps, wall grab, wall run, perfect dodge, quick swap",
+    Object.values(acro).every(Boolean),
+    acro,
   );
 
   // ---- chests (18g): open one by E, take what's in it, store what you carry ----

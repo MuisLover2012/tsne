@@ -42,7 +42,9 @@ const myLook = () => ({
 // build your voxel body (plain and armed) and the gun in your hands
 function buildPlayer() {
   const o = { ...myLook(), belt: 15, cy: {} };
-  PVOX = { plain: personSet(o), armed: personSet({ ...o, gun: 1 }) };
+  // with the poses only you strike: hanging on a wall and running along one (15e)
+  const mine = l => ({ ...personSet(l), hang: voxPerson(l, "hang"), wallrun: voxPerson(l, "wallrun") });
+  PVOX = { plain: mine(o), armed: mine({ ...o, gun: 1 }) };
   wearWeapon(); // the gun in your hands, as the variant you carry (15a)
 }
 // V (L3, clicking the left stick, on a pad): first or third person, to watch your own body move
