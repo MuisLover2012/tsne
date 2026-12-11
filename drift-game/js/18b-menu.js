@@ -607,8 +607,8 @@ $("menu").onclick = e => {
   if (k === "hub") SUIT_TAB = -1;
   else if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
   else if (k.startsWith("g:")) T.setGroup(k.slice(2));
+  else if (T && T.click && T.click(k)); // a screen's own clicks first (the skills: a click on the picked perk learns it)
   else if (k.startsWith("i:")) SUIT_SEL[SUIT_TAB] = k.slice(2);
-  else if (T && T.click && T.click(k));
   else if (T[k]) T[k]();
   document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
   b.classList.add("padfocus");

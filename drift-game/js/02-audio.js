@@ -176,6 +176,9 @@ for (const m of "WRSL") SFX["clank" + m] = SFX.clank; // clankW walk, clankR run
 // sounds out in the world (not UI cues): they take the room's tone and ring in its echo
 const WORLD =
   /^(clank|grate|dirt|wood|mat|deck|gun|sgun|egun|hitb|kill|ric|impact|imp_|glass|clatter|takedown|vault|throw|dash|slide|reload|empty|knock|hatch|rustle|gear|whiz|zip|snap|splinter|crunch|vent|blast)/;
+// footsteps lose their lowest rumble (two high-pass filters at this many Hz): the boot thud repeating every step, plus
+// its echoes, made a constant low drone that hurt on headphones. The knock and scuff above it are left as they were
+const STEP_HP = 130;
 // o (optional): for cutscenes (18o) { ctx: another audio context, at: when, out: where it goes, room: an echo to send it
 // to (wet sounds), pan: -1 left to 1 right }; or, live, { pos: [x, y] } for a sound that happens somewhere in the room:
 // it's placed by where it is from you, quieter further off, and muffled behind walls (02b-acoustics: soundPlace)
@@ -205,6 +208,7 @@ function sfx(k, v = 1, o) {
       v *= pl.v;
       [out, rev] = placeChain(C, out, rev, pl);
     }
+    if (/^(clank|grate|dirt|wood|mat)/.test(k)) [out, rev] = [highCut(C, out), rev && highCut(C, rev)];
     if (!NOISE) {
       NOISE = AC.createBuffer(1, (AC.sampleRate * 0.7) | 0, AC.sampleRate);
       const d = NOISE.getChannelData(0);
@@ -247,6 +251,19 @@ function sfx(k, v = 1, o) {
     SFX[k]?.(nz, tone, k, taps);
     if (bus && /^(gun|sgun|egun)/.test(k)) gunReport(nz, tone, bus.R, k); // the shot ringing round the room (02b)
   } catch (e) {}
+}
+// a pair of high-pass filters at STEP_HP leading into dest: returns what to connect a sound to
+function highCut(C, dest) {
+  let to = dest;
+  for (let i = 0; i < 2; i++) {
+    const hp = C.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = STEP_HP;
+    hp.Q.value = 0.6;
+    hp.connect(to);
+    to = hp;
+  }
+  return to;
 }
 const SND = {
   laser: ["sawtooth", 1100, 240, 0.14, 0.04],
