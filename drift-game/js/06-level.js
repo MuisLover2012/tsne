@@ -52,6 +52,7 @@ function mkFoe(o) {
     armB: o.heavy ? 0.4 : 0,
     armH: o.heavy ? 0.4 : 0.25, // helmets: a trooper's soaks a quarter of a headshot
     vox: o.wear ? foeLook(o) : o.heavy ? EVH : EV,
+    wear: o.wear, // its own gear, for poses built later (15g human shield)
     // who it is (13o-temper): how it fights (temper), how well drilled it is (rank, 0 to 1) and which radio net it's on
     temper: o.temper || "steady",
     voice: o.voice, // how it sounds (02c-mumble: a name in VOICES, or { of: name, ...changes }); else worked out from who it is

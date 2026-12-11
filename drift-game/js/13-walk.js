@@ -156,8 +156,14 @@ function enemyBody(e) {
     lx -= F[0] * 0.12 * k;
     ly -= F[1] * 0.12 * k;
   } // kick back on firing
-  const flash = e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75);
-  return { m: bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0), lean: [lx, ly] }; // lift: held up in a grip (13l)
+  const flash = e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75),
+    tp = e.tip; // knocked over: tipped [x, y] and raised off the deck (15g battering ram)
+  if (tp) {
+    lx += tp[0];
+    ly += tp[1];
+  }
+  // lift: held up in a grip (13l); holdM: the pose someone holding them forces (15g human shield)
+  return { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
 }
 function coverBetween(ax, ay, bx, by, h) {
   const d = Math.hypot(bx - ax, by - ay),
@@ -579,7 +585,7 @@ function traceShot(dx, dy, rv) {
       z = zAt(t);
     if (t > 0 && t < h.t && z > 0 && z < TOP_Z * (low ? 0.73 : 1)) [h.kind, h.who, h.t] = [kind, o, t];
   };
-  for (const e of ENEMIES) if (!e.dead) body("enemy", e, e.crouch);
+  for (const e of ENEMIES) if (!e.dead && !e.held) body("enemy", e, e.crouch); // not someone you're holding
   for (const p of PEOPLE) if (!p.dead && !p.enemy) body("npc", p, p.act === "cower" || p.act === "eat");
   for (let t = 0.2; t < h.t; t += 0.03) {
     const pr = propHit(CX + dx * t, CY + dy * t, zAt(t));
@@ -896,7 +902,7 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: P.bodyM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // bodyM: a held pose (bandaging, 15i)
+  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body

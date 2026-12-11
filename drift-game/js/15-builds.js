@@ -148,9 +148,10 @@ function pickBuild(k) {
 function buildKit() {
   S.maxHp = S.hp = Math.round(stat("maxHp", 100));
   S.mag = MAGN();
-  S.res = Math.round(stat("ammo", 60));
-  S.decoys = Math.round(stat("decoys", 3));
-  S.stims = Math.round(stat("stims", 2));
+  // Body's carry: more spare rounds, noise-makers and stims in your kit
+  S.res = Math.round(stat("ammo", 60) * stat("carry", 1));
+  S.decoys = Math.round(stat("decoys", 3) * stat("carry", 1));
+  S.stims = Math.round(stat("stims", 2) * stat("carry", 1));
   S.supp = weaponNow().v.supp ? 1 : 0; // only suppressed guns are quiet
   if (BUILDS[BUILD].fists) {
     S.armed = false; // a brawler starts with the gun put away

@@ -117,7 +117,7 @@ function pushOut(o, r) {
   // other bodies: each one only pushes itself out, so two that meet both step aside
   const bodies = o === P ? [...ENEMIES, ...PEOPLE] : [P, ...ENEMIES, ...PEOPLE];
   for (const b of bodies) {
-    if (b === o || b.dead || b.enemy || !b) continue;
+    if (b === o || b.dead || b.enemy || b.held || !b) continue; // someone held (13l, 15g) moves with you
     const dx = o.x - b.x,
       dy = o.y - b.y,
       d = Math.hypot(dx, dy),
@@ -146,7 +146,7 @@ function dodgeDir() {
 }
 // look: the mouse turns you directly; the stick and the arrow keys turn you at a rate
 function lookTick(dt) {
-  const k = 1 - 0.4 * P.ads,
+  const k = (1 - 0.4 * P.ads) * stat("turn", 1), // turn: a heavy gun swings slower (15g)
     a0 = P.a,
     p0 = P.pitch,
     as = aimAssist(dt); // pad aim assist: slower over a target
@@ -330,8 +330,14 @@ function updWalk(dt) {
     bodyPrompt(dg); // search it, drag it or hide it (13m)
   else if (vs) setPrompt("Vault <small>(or Space)</small>", () => startVault(vs));
   else if (tk) setPrompt("Hold: silent takedown", null, holdKey());
-  else setPrompt(null);
+  else {
+    PROMPT_ASK.t = PROMPT_ASK.cb = null; // nothing here: a system may offer something ("prompt": 15g's human shield)
+    emit("prompt", PROMPT_ASK);
+    setPrompt(PROMPT_ASK.t, PROMPT_ASK.cb);
+  }
 }
+// what a system offers to do on E when nothing else is near ({ t: the words, cb: what E does }), filled by "prompt"
+const PROMPT_ASK = { t: null, cb: null };
 // lean: hold Z or X (d-pad left or right) to put your head round a corner or past cover while your body stays put.
 // Your eye (P.ex, P.ey) moves out as far as there is room; guards see and shoot at your eye, so leaning shows less of you
 function leanTick(dt) {
