@@ -1357,13 +1357,13 @@ body.cut #compass { display: none !important; }
 .skStage .sSkTree .tBranch, .skStage .sSkTree .tNeed { transform: rotateX(calc(-1 * var(--tilt))); transform-origin: 50% 100%; }
 .skStage .sSkTree .tNode i::after { transform: none; }
 /* seen from above, the tubes' rims open up wider */
-.skStage .sSkTree .tNode i { --tall: 26px; }
+.skStage .sSkTree .tNode i { --tall: 40px; }
 .skStage .sSkTree .tNode i b { bottom: 11px; border-radius: 0 0 50% 50% / 0 0 11px 11px; }
 .skStage .sSkTree .tNode i b::before, .skStage .sSkTree .tNode i b s { height: 22px; top: -11px; }
 .skStage .sSkTree .tNode i b::before { background: radial-gradient(closest-side, rgb(var(--col) / calc(0.1 + 0.3 * var(--heat, 0))), rgb(var(--col) / 0.06)); }
 .skStage .sSkTree .tNode i b s { top: auto; margin-bottom: -11px; }
 .skStage .sSkTree .tNode i b::after { height: 22px; bottom: -11px; }
 .skStage .sSkTree .tNode i::after { height: 34px; bottom: -6px; left: -10px; right: -10px; }
-/* seen from above, the ranks sit in a row on the tube's top face */
-.skStage .sSkTree .tNode i b { flex-direction: row; align-items: flex-start; justify-content: center; gap: 3px; padding: 0; }
-.skStage .sSkTree .tNode i u { position: relative; top: -6px; z-index: 2; font-size: 11px; }
+/* seen from above, the ranks sit in a row inside the glass, below the top rim */
+.skStage .sSkTree .tNode i b { flex-direction: row; align-items: center; justify-content: center; gap: 3px; padding: 0; background-color: rgb(10 10 12 / 0.6); }
+.skStage .sSkTree .tNode i u { position: relative; z-index: 2; font-size: 12px; }
