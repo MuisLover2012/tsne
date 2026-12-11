@@ -8,25 +8,29 @@
 const BODY_LOOT = { cells: 6 }; // the cells every guard carries
 const BAG = { uniforms: [] }; // uniforms taken from bodies (uniformOf, 13m)
 const SEARCH = { b: null }; // the body being searched
-// what can be on a body: its name, a short line, what it does, its model and what taking n of it does
+// what can be on a body (or in a chest, 18g): its name, a short line, what it does, its model, what taking n of it
+// does (a negative n puts it away) and how many you carry
 const LOOT_KINDS = {
   cells: {
     n: "Power cells",
     d: "What every gun on the deck fires.",
     model: ITEM_MODELS.cells,
     take: n => (S.res += n),
+    has: () => S.res,
   },
   stim: {
     n: "Stim",
     d: `Heals ${STIM.heal} over ${STIM.time} s. Goes to your Med pocket.`,
     model: ITEM_MODELS.stim,
     take: n => (S.stims += n),
+    has: () => S.stims,
   },
   seal: {
     n: "Suit sealant",
     d: `Mends ${SUIT.seal} integrity of a space suit. Scarce.`,
     model: ITEM_MODELS.seal,
     take: n => (GEAR_ST.seal += n),
+    has: () => GEAR_ST.seal,
   },
 };
 // put something on a body, to be found when it's searched

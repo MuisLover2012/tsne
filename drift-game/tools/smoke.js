@@ -2228,7 +2228,7 @@ const SHOTS = process.argv.includes("--shots");
       smHub &&
       smx === sm.x &&
       sm.tabs.every(Boolean) &&
-      sm.tabs.length === 6 && // the five screens and Search (18e)
+      sm.tabs.length === 7 && // the five screens, Search (18e) and Chest (18g)
       sm.skill &&
       sm.back &&
       smTab === "4:done" &&
@@ -3064,6 +3064,35 @@ const SHOTS = process.argv.includes("--shots");
     "abilities: shoulder charge, knockdown punches, dodge reloads, last stand, vanish, second wind, more killcams",
     Object.values(ab).every(Boolean),
     ab,
+  );
+
+  // ---- chests (18g): open one by E, take what's in it, store what you carry ----
+  const chest = await ev(() => {
+    const r = {};
+    resetRoom(0);
+    place(32, 29.4, Math.PI / 2);
+    sim(0.05);
+    r.prompt = $("prompt").textContent.includes("Supply chest");
+    promptCB && promptCB();
+    r.open = MENUO && SUIT_TAB === CHEST_TAB && $("menu").textContent.includes("Power cells");
+    const res0 = S.res,
+      st0 = S.stims;
+    SUIT_TABS[CHEST_TAB].all();
+    renderSuit();
+    r.took = S.res === res0 + 24 && S.stims === st0 + 1 && !levelChests()[1].length && $("menu").textContent.includes("Empty");
+    SUIT_SEL[CHEST_TAB] = "y:stim";
+    SUIT_TABS[CHEST_TAB].move();
+    r.stored = S.stims === 0 && levelChests()[1].some(x => x.k === "stim" && x.n === st0 + 1);
+    closeSuit();
+    resetRoom(0);
+    r.kept = levelChests()[1].length === 1; // a reset of the room leaves the chest as it was
+    r.saved = JSON.parse(JSON.stringify(saveData())).parts.chests[LEVEL.id][1][0].n === st0 + 1;
+    return r;
+  });
+  check(
+    "chests: E opens one, take everything, store a stim, it stays through a reset and saves",
+    Object.values(chest).every(Boolean),
+    chest,
   );
 
   // ---- disguises (13m): take a uniform, hide a body, get questioned, get seen through ----

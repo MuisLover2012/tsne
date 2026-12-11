@@ -34,7 +34,17 @@
       fa: PI,
       duties: ["hallConsole", "barrels", "talk:hall:1", "w:26,12"],
     },
-    SABLE = { ...HALL, temper: "timid", rank: 0.45, name: "Sable", voice: "woman", x: 27.5, y: 15.5, fa: -2.4, duties: ["corner", "hallWatch"] },
+    SABLE = {
+      ...HALL,
+      temper: "timid",
+      rank: 0.45,
+      name: "Sable",
+      voice: "woman",
+      x: 27.5,
+      y: 15.5,
+      fa: -2.4,
+      duties: ["corner", "hallWatch"],
+    },
     TEO = {
       ...HALL,
       temper: "tactical",
@@ -115,6 +125,8 @@
     ["barrel", 26.5, 8.2, 0],
     ["barrel", 26.9, 8.8, 0],
     ["crateM", 20, 8.5, 0],
+    ["chest", 5.5, 1.35, PI / 2], // chests to take from and store in (18g)
+    ["chest", 32, 30.6, -PI / 2],
     ["crateM", 14, 1.7, 0], // cargo bins: stash spots for bodies
     ["crateM", 13.7, 15.3, 0],
     ["crateM", 43.4, 29.3, 0],
@@ -317,6 +329,11 @@
       { x: 14, y: 1.7, n: "cargo bin" },
       { x: 13.7, y: 15.3, n: "cargo bin" },
       { x: 43.4, y: 29.3, n: "cargo bin" },
+    ],
+    // chests: E opens one to take what's in it and store what you carry (18g)
+    chests: [
+      { x: 5.5, y: 1.35, n: "Your footlocker" },
+      { x: 32, y: 30.6, n: "Supply chest", items: { cells: 24, stim: 1, seal: 1 } },
     ],
     // a bench to wait on: the station clock moves on a few hours (13n)
     wait: { x: 1.9, y: 27.6, n: "Bench" },

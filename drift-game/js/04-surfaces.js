@@ -922,6 +922,16 @@ const PROP_M = {
     k.box(13, 15, 11, 11, 9, 11, 2);
     k.box(24, 26, 11, 11, 9, 9, 4);
   }),
+  // a low footlocker with a hinged lid, two straps and a lit latch: a chest to store things in (18g)
+  chest: model(28, 14, 12, k => {
+    k.bev(0, 27, 0, 13, 0, 8, 14, 1);
+    k.bev(0, 27, 0, 13, 9, 11, 15, 1); // the lid
+    k.box(1, 26, 1, 12, 8, 8, 0); // the seam under it
+    for (const x of [4, 22]) k.box(x, x + 1, 0, 13, 0, 11, 13); // straps
+    k.box(12, 15, 13, 13, 5, 9, 13); // the latch, its light on
+    k.box(13, 14, 13, 13, 7, 7, 4);
+    for (const x of [0, 27]) k.box(x, x, 5, 8, 6, 7, 12); // handles at the ends
+  }),
   console: model(28, 14, 24, k => {
     k.bev(0, 27, 1, 13, 1, 13, 15, 1);
     k.box(1, 26, 2, 12, 0, 0, 0);

@@ -46,7 +46,7 @@ Each layer only uses the ones below it.
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
   Done so far: the Inventory screen in four groups (Armory, Apparel, Med, Misc), and searching bodies for what they
-  carry (18e-loot); uniforms come from bodies and are worn from Apparel. Still open: a weight limit, junk to sell.
+  carry (18e-loot); uniforms come from bodies and are worn from Apparel; chests to take from and store in (18g-chests). Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
 - [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,
