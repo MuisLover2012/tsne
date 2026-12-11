@@ -12,9 +12,9 @@ const VOX = {
   turn: 0.3, // where a wire turns across, from the lower perk (0) to the upper (1)
   root: 7, // from the start of a tree's slot to its root
   gap: 40, // open space between one tree's top and the next one's root
-  hop: 0.35, // flying between trees, the camera rises this much per unit still to go (up to 70)
+  hop: 60, // flying between trees, the camera rises up to this much over the top
   pick: { hold: 0.4, step: 0.28, up: 90, back: -30, look: 90, far: 520 }, // the quick picker: hold time, time per tree, camera lift
-  ease: 6, // how fast the camera glides (per second)
+  ease: 6, // how fast the camera glides: a spring that starts and stops softly (per second)
   fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the overview: each tree from high above its root, whole
   mini: { back: -14, up: 100, look: 55, aim: 0.5, lens: 0.62, fog: [400, 900] },
@@ -29,7 +29,7 @@ const VOX = {
   hot: [255, 206, 150],
 };
 // the camera now (cam) and where it's going (to): along the track, height, aim, sideways
-const VCAM = { cam: null, to: null, m: 0 }; // m: the slot you're at
+const VCAM = { cam: null, to: null, vel: {}, m: 0, hover: null }; // m: the slot you're at; vel: the spring's speeds
 const VPICK = { on: false, way: 0, last: -9, start: 0, next: 0 }; // the quick picker: held which way, since when
 let VSCENE = null, // the zoomed-in scene; the overview's trees each have their own (VMINI: [canvas, scene] pairs)
   VMINI = [];
@@ -100,8 +100,9 @@ function voxWire(a, b, c) {
 
 // the length of one slot on the track: the deepest tree and the gap after it
 const voxLen = () => VOX.root + Math.max(...TREES.map(T => treeLayout(T).rows)) * VOX.rowD + VOX.gap;
-// build a scene from the ranks you hold: the trees in slots at+from to at+to (the chosen one at slot at)
-function voxBuild(at, pick, from, to) {
+// build a scene from the ranks you hold: the trees in slots at+from to at+to (the chosen one at slot at); the perk
+// under the mouse (hover) lights up, and perks you can learn now breathe a soft glow
+function voxBuild(at, pick, from, to, hover) {
   const n = TREES.length,
     S = { flat: [], objs: [], glows: [], wires: [] };
   for (let m = at + from; m <= at + to; m++) {
@@ -118,7 +119,9 @@ function voxBuild(at, pick, from, to) {
         heat = r / k.max,
         open = !skillBlock(k.id),
         on = k.id === pick && d === 0,
-        pad = on ? hot : r ? mixRgb(VOX.open, ember, 0.5 + 0.5 * heat) : open ? VOX.open : VOX.locked,
+        lit = on || (k.id === hover && d === 0),
+        base = r ? mixRgb(VOX.open, ember, 0.5 + 0.5 * heat) : open ? VOX.open : VOX.locked,
+        pad = on ? hot : lit ? mixRgb(base, [255, 255, 255], 0.4) : base,
         s = 1.15,
         boxes = voxDisc(u, v, 2.2, 0, 0.35, s, pad);
       // the tube: one segment of light per rank stacked up from the pad, those you hold lit and glowing, the rest
@@ -133,7 +136,8 @@ function voxBuild(at, pick, from, to) {
         );
         if (q < r) S.glows.push({ m, u, v, z: z0 + VOX.seg / 2, r: 2.6 + 1.5 * heat, a: 0.35 + 0.25 * heat });
       }
-      if (on) S.glows.push({ m, u, v, z: 3.6, r: 6, a: 0.3, beat: 1 });
+      if (lit) S.glows.push({ m, u, v, z: 3.6, r: 6, a: on ? 0.3 : 0.18, beat: 1 });
+      else if (open && r < k.max && d === 0) S.glows.push({ m, u, v, z: 0.5, r: 4, a: 0.16, beat: 1 });
       S.objs.push({ m, u, v, boxes, bob: on });
       if (k.up) {
         const q = L.at[k.up],
@@ -184,8 +188,15 @@ function skVoxShow() {
   if (on) on.scrollIntoView({ block: "nearest" }); // the list keeps the chosen tree in view
   if (cv) {
     VCAM.to = voxAim(sel, pick);
-    VSCENE = voxBuild(VCAM.m, pick, -1, 3);
-    if (!cv.voxSeen || !VCAM.cam) VCAM.cam = { ...VCAM.to, up: VCAM.to.up + 70, back: VCAM.to.back - 40 };
+    VSCENE = voxBuild(VCAM.m, pick, -1, 3, VCAM.hover);
+    if (!cv.voxSeen || !VCAM.cam)
+      ((VCAM.cam = { ...VCAM.to, up: VCAM.to.up + 70, back: VCAM.to.back - 40, hop: 0 }), (VCAM.vel = {}));
+    // the mouse over a perk lights its tube
+    root.onmouseover = e => {
+      const b = e.target.closest(".tNode"),
+        id = b ? b.dataset.k.slice(2) : null;
+      if (id !== VCAM.hover) ((VCAM.hover = id), (VSCENE = voxBuild(VCAM.m, pick, -1, 3, id)));
+    };
     cv.voxSeen = true;
   }
   voxFrame(root, 0);
@@ -230,10 +241,15 @@ function voxCamera(c) {
 // the zoomed-in scene: glide the camera, draw, and pin the text over it, bigger near you, fading out with distance
 function voxDraw(cv, dt) {
   const c = VCAM.cam,
-    k = 1 - Math.exp(-VOX.ease * dt);
-  for (const key in c) c[key] += (VCAM.to[key] - c[key]) * k;
-  const hop = Math.min(70, Math.abs(VCAM.to.at - c.at) * VOX.hop), // flying to another tree: up over the top
-    [proj, fogAt] = voxPaint(cv, VSCENE, { ...c, up: c.up + hop });
+    to = { ...VCAM.to, hop: VOX.hop * Math.min(1, Math.abs(VCAM.to.at - c.at) / voxLen()) }, // flying: up over the top
+    w = VOX.ease;
+  // a critically damped spring on each number: it speeds up softly, never overshoots, and settles
+  for (const key in to) {
+    const vel = VCAM.vel[key] || 0;
+    VCAM.vel[key] = vel + (w * w * (to[key] - c[key]) - 2 * w * vel) * dt;
+    c[key] += VCAM.vel[key] * dt;
+  }
+  const [proj, fogAt] = voxPaint(cv, VSCENE, { ...c, up: c.up + c.hop });
   for (const el of cv.parentNode.querySelectorAll("[data-at]")) {
     const [ti, x, y, z] = el.dataset.at.split(",").map(Number),
       L = treeLayout(TREES[ti]),

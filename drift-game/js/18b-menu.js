@@ -430,15 +430,18 @@ function renderSuit() {
 function suitHint(T) {
   const el = $("menu"),
     h = el.querySelector(".sHint");
-  if (!padOn()) return (h.textContent = "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
+  const own = T.hints && T.hints(); // a screen's own words for its keys: { keys: "...", pad: [[button, what], ...] }
+  if (!padOn()) return (h.textContent = own ? own.keys : "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
   const acts = suitActs(),
     keys = ["A", "X", "Y"];
   acts.forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<i class="pg">${keys[i]}</i>`));
   const side = T.side && el.querySelector(".eqCats") ? [["◀ ▶", T.sideName]] : [];
+  const actHints = acts.map((b, i) => [keys[i], b.textContent.slice(1)]);
+  if (own) return (h.innerHTML = padGlyphs([own.pad[0], ...actHints, ...own.pad.slice(1)]));
   h.innerHTML = padGlyphs([
     ...(el.querySelector(".sBody .sItem") ? [["▲ ▼", "choose"]] : []),
     ...side,
-    ...acts.map((b, i) => [keys[i], b.textContent.slice(1)]),
+    ...actHints,
     ...(T.groups ? [["LB RB", T.groups()[0].n === "Active" ? "active / done" : "group"]] : []),
     ["B", "back"],
   ]);

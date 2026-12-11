@@ -139,7 +139,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
   picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead, they go by one every
   `VOX.pick.step` with their names sliding along a strip at the bottom (`.skStrip`), and letting go dives into the one
-  you're on. Zoomed in, the camera follows the picked perk up the tree, and the
+  you're on. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
+  follows how far it still has to fly. Perks you can learn now breathe a soft glow, the one under the mouse lights up,
+  and the key line under the screen says what each key does here (a tab's `hints` hook in 18b). Zoomed in, the camera follows the picked perk up the tree, and the
   picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
   size whatever the tree (fixed heights, last CSS block). The
   d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,

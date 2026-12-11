@@ -259,7 +259,7 @@ function treeWorldHtml(T, pick) {
       lvl = treeLevel(T);
     for (let y = 0; y < L.rows; y++) {
       const need = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
-      html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},-0.75,${y},0">${need ? "≥ " + need : "root"}</span>`;
+      html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},-0.45,${y},0">${need ? "≥ " + need : "root"}</span>`;
     }
     for (const k of T.k) {
       const p = L.at[k.id],
@@ -446,6 +446,24 @@ const skillsTab = {
   nav: treeStep,
   after: () => skVoxShow(), // the voxel scene (15d) follows each redraw
   hold: d => voxHold(d), // LB / RB held: the quick picker (15d)
+  // the key line under the screen: what each key does here, in or out of a tree
+  hints: () =>
+    SK_ZOOM
+      ? {
+          keys: "arrows move along the tree · Enter learn · Q / E next tree (hold to browse) · Esc all trees · or use the mouse",
+          pad: [
+            ["✚", "move"],
+            ["LB RB", "next tree · hold to browse"],
+            ["B", "all trees"],
+          ],
+        }
+      : {
+          keys: "arrows choose a tree · Enter open it · Esc back · or click a tree",
+          pad: [
+            ["✚", "choose"],
+            ["B", "back"],
+          ],
+        },
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
   },
