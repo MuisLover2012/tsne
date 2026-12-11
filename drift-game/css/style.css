@@ -1155,7 +1155,8 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #compass .cMark small { font-size: 8px; color: rgb(var(--ink) / 0.6); }
 body.cut #compass { display: none !important; }
 /* the HUD's corners lean in 3D: the left set turned to face you from the left edge (its outer side near), the right set mirrored */
-#hud { transform: perspective(420px) rotateY(-40deg); transform-origin: left bottom; }
-#ammo, #cr { transform: perspective(420px) rotateY(40deg); transform-origin: right bottom; }
+#hud { transform: perspective(600px) rotateY(-34deg) skewY(-5deg); transform-origin: 50% 50%; }
+#ammo, #cr { transform: perspective(600px) rotateY(34deg) skewY(5deg); transform-origin: 50% 50%; }
+#ammo, #cr { text-align: right; }
 /* the stealth readout moves from the top to the bottom middle, under the crosshair, leaning back */
 #stealth { top: auto; bottom: 18px; transform: translateX(-50%) perspective(400px) rotateX(24deg); transform-origin: 50% 100%; }
