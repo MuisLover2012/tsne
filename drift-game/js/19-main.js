@@ -13,11 +13,6 @@ addEventListener("keydown", e => {
   }
   if (MENUO) return void (suitKey(e) && e.preventDefault()); // the suit menu takes the keys while open (18b-menu)
   keys[e.code] = true;
-  if (e.code === "Escape" && $("armoury").style.display === "flex") {
-    $("armoury").style.display = "none"; // close the armoury first
-    keys[e.code] = false;
-    return;
-  }
   if (PAUSEO) {
     if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
     keys[e.code] = false;
@@ -127,10 +122,9 @@ function goFull() {
 let last = performance.now(),
   slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
   slowSaid = false;
-// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Screens faster than 60 Hz skip
-// every other refresh, so a 120 or 144 Hz screen doesn't draw twice the frames for nothing
+// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Every refresh of the screen is
+// drawn, so a fast screen (90, 120, 144 Hz) gets as many frames as the computer can make
 function frame(t) {
-  if (t - last < 13) return void requestAnimationFrame(frame);
   const dt = clamp((t - last) / 1000, 0, 0.05),
     t0 = performance.now();
   last = t;
@@ -190,8 +184,8 @@ useLevel("training");
 resetRoom(SETUP_START);
 // back from changing the picture detail: pick up where you were
 if (localStorage.getItem("drift.resume")) {
+  loadGame(localStorage.getItem("drift.resume") === "1" ? SAVE_KEY : "drift.resume"); // "1": kept by an older version in your own save
   localStorage.removeItem("drift.resume");
-  loadGame();
 }
 if (location.hash === "#ship") startFlight(); // straight out in the runner, to try flying and ship fights
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own

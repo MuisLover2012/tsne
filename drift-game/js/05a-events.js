@@ -19,6 +19,7 @@
 //   broke     { prop, by }       a prop fell apart (13p-break); by: "you" or the guard whose shot or charge did it
 //   blast     { x, y, r, by }    a pillar blew (13p-break)
 //   reset     {}                 the room was put back (after you go down, or a new setup)
+//   newgame   {}                 Start over: a fresh game (after its reset)
 //   save / load { data }         a save was written or read (20-save)
 //   cutscene  { name }           a cutscene started (18m-cutscene)
 //   cutend    { name, skipped }  it ended, or was skipped

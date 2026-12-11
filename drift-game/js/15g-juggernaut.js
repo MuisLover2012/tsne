@@ -193,7 +193,7 @@ function shieldTarget() {
 const oneHanded = t => t === "pistol" || t === "cannon";
 // grab a guard and hold it up in front of you; a two-handed gun swaps for your pistol
 function shieldGrab(e) {
-  const main = BUILDS[BUILD].gun || "pistol",
+  const main = mainGunType(),
     other = SLOT ? main : sidearmOf(main),
     swap = !BUILDS[BUILD].fists && !oneHanded(gunKind()) && oneHanded(other);
   if (swap) swapWeapon(1 - SLOT);

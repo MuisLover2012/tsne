@@ -142,6 +142,7 @@ function startOver() {
   Object.assign(SK, { lv: 1, xp: 0, free: true });
   resetSkills();
   resetRoom();
+  emit("newgame", {}); // systems with things kept through resets start fresh too (your runner's hull, 17c)
 }
 // earn XP; each level reached says so
 function gainXp(n) {

@@ -596,11 +596,16 @@ function stealthHud() {
     el.style.display = "none";
     return;
   }
-  el.style.display = "block";
-  const live = ENEMIES.filter(e => !e.dead),
-    caller = live.find(e => e.aggro && !e.deck),
-    warden = live.find(e => e.deck),
-    m = HOSTILE ? 1 : Math.max(0, ...live.map(e => (e.deck ? 0 : e.sus || 0)));
+  if (el.style.display !== "block") el.style.display = "block";
+  let caller = null,
+    warden = null,
+    m = HOSTILE ? 1 : 0;
+  for (const e of ENEMIES) {
+    if (e.dead) continue;
+    if (!caller && e.aggro && !e.deck) caller = e;
+    if (!warden && e.deck) warden = e;
+    if (!HOSTILE && !e.deck && e.sus > m) m = e.sus;
+  }
   const [t, c] = HOSTILE
     ? ["ALARM · THE ROOM KNOWS YOU'RE HERE", "#ef7d57"]
     : caller
@@ -614,23 +619,26 @@ function stealthHud() {
             : m > 0.03
               ? ["SOMETHING NOTICED YOU", "#ffcd75"]
               : [P.cr > 0.5 ? "HIDDEN · CROUCHING" : "HIDDEN", "#a7f070"];
-  el.style.color = c;
-  el.innerHTML =
+  if (el._c !== c) el.style.color = el._c = c;
+  put(
+    "stealth",
     '<span class="eye">' +
-    (m > 0.6 || caller || HOSTILE ? "◉" : m > 0.03 ? "◎" : "○") +
-    "</span> " +
-    t +
-    '<i><b style="width:' +
-    Math.round(m * 100) +
-    "%;background:" +
-    c +
-    '"></b></i><small>' +
-    (P.flashT > 0 ? "MUZZLE FLASH" : P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
-    ' <span class="lit">' +
-    "▮".repeat(1 + Math.round(Math.min(1, P.vis) * 4)) +
-    "▯".repeat(4 - Math.round(Math.min(1, P.vis) * 4)) +
-    "</span></small>" +
-    alertHud(); // disguise, the guards' net alert and the station clock (13n)
+      (m > 0.6 || caller || HOSTILE ? "◉" : m > 0.03 ? "◎" : "○") +
+      "</span> " +
+      t +
+      '<i><b style="width:' +
+      Math.round(m * 100) +
+      "%;background:" +
+      c +
+      '"></b></i><small>' +
+      (P.flashT > 0 ? "MUZZLE FLASH" : P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
+      ' <span class="lit">' +
+      "▮".repeat(1 + Math.round(Math.min(1, P.vis) * 4)) +
+      "▯".repeat(4 - Math.round(Math.min(1, P.vis) * 4)) +
+      "</span></small>" +
+      alertHud(), // disguise, the guards' net alert and the station clock (13n)
+    1,
+  ); // written only when the words or the bar change, not every frame
 }
 // bodies: E by a downed guard grabs it by the collar and drags it behind you (slowly, gun lowered); E again lets go.
 // Hide it out of sight: a guard who sees a body is alarmed and comes to look

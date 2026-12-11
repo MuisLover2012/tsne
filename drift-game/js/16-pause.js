@@ -10,15 +10,24 @@ function togglePause(open = !PAUSEO) {
   }
   snd("blip");
 }
+// the mouse let go mid-play (in full screen the browser takes Esc for itself, so the key never reaches the game; or
+// the window lost focus): pause, so the fight doesn't go on without you
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement) return;
+  if (MOUSE_FREED) return void (MOUSE_FREED = false);
+  if (!PAUSEO && !MENUO && !TALK.p && !CUT.on) togglePause(true);
+});
 $("bResume").onclick = () => togglePause(false);
 const QNAMES = { 1: "Low (320x180, fastest)", 1.5: "Medium (480x270)", 2: "High (640x360, needs a fast computer)" };
 $("bQual").textContent = "Detail: " + QNAMES[QUALITY];
-// the next picture detail: saves the game and reloads at the new size (the frame buffers are made once, at load)
+// the next picture detail: keeps where you are in a slot of its own (your own save stays as it was) and reloads at the
+// new size (the frame buffers are made once, at load)
 $("bQual").onclick = () => {
   const q = QUALITY === 1 ? 1.5 : QUALITY === 1.5 ? 2 : 1;
-  saveGame();
+  try {
+    localStorage.setItem("drift.resume", JSON.stringify(saveData()));
+  } catch (e) {}
   localStorage.setItem("drift.quality", q);
-  localStorage.setItem("drift.resume", "1");
   location.reload();
 };
 $("bSave").onclick = () => {

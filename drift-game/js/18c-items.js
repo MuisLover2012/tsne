@@ -143,7 +143,7 @@ const modsText = mods =>
     .join(" · ");
 // the two gun types you carry: your build's, and its sidearm
 const carriedGunTypes = () => {
-  const t = BUILDS[BUILD].gun || "pistol";
+  const t = mainGunType();
   return [t, sidearmOf(t)];
 };
 // carry a variant of one of your gun types; it comes with a full magazine if it's the one in your hands
@@ -494,7 +494,7 @@ function previewLoop(now) {
   const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
   PREV_T = now;
   PREV_A += (PAD.rx || 0) * 3 * dt;
-  drawVoxTurn(PREV.cv, PREV.m, PREV_A);
+  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A)); // drawn again only when it turns
   requestAnimationFrame(previewLoop);
 }
 // drag a preview with the mouse to turn it

@@ -8,8 +8,11 @@ function toast(t, d = 3) {
 function hurtFlash() {
   $("hit").style.opacity = 0.35;
 }
+let MOUSE_FREED = false; // the game let the mouse go itself (a menu, a talk), so losing it isn't a reason to pause (16)
 function freeMouse() {
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (!document.pointerLockElement) return;
+  MOUSE_FREED = true;
+  document.exitPointerLock();
 }
 // a bar that drains (health, armour), red and pulsing when low, with the number beside it
 function hpBar(v, max, low, label = "HEALTH", cls = "") {
@@ -116,10 +119,10 @@ function padKey(k, v) {
   }
 }
 const pressed = i => PAD.b[i] && !PAD.pb[i];
-// the menu on screen, if any: the armoury, the pause menu, or the suit menu (they take the pad instead
+// the menu on screen, if any: the pause menu or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["armoury", "pause", "menu"]) {
+  for (const id of ["pause", "menu"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
@@ -181,8 +184,7 @@ function padMenu(el, mx, ly, dt) {
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
   if (pressed(0)) cur.click();
   else if (pressed(1) || pressed(9)) {
-    if (el.id === "armoury") el.style.display = "none";
-    else if (el.id === "pause") togglePause(false);
+    if (el.id === "pause") togglePause(false);
     else if (pressed(9)) {
       el.style.display = "none"; // the start card: Menu starts play, full screen
       goFull();

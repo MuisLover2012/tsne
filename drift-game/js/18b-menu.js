@@ -475,7 +475,7 @@ function suitBack() {
 // the next or previous group along the top of a screen (Inventory: Armory, Apparel, Med, Misc; Skills: the trees)
 function suitGroup(d) {
   const T = SUIT_TABS[SUIT_TAB];
-  if (!T.groups) return;
+  if (!T || !T.groups) return; // the wheel has no groups
   const gs = T.groups(),
     i = gs.findIndex(g => g.id === T.group());
   T.setGroup(gs[(i + d + gs.length) % gs.length].id);
@@ -635,7 +635,9 @@ saveable(
   "suit", // areas you've seen, what the quests watch for (skills save their own part, 15b)
   () => ({ seen: [...SEEN], qf: { ...QF } }),
   d => {
+    SEEN.clear(); // what you'd seen and done after the save is forgotten with the rest of it
     for (const n of d.seen || []) SEEN.add(n);
+    for (const k in QF) delete QF[k];
     Object.assign(QF, d.qf || {});
   },
 );

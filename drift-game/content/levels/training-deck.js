@@ -332,7 +332,7 @@
     ],
     // chests: E opens one to take what's in it and store what you carry (18g)
     chests: [
-      { x: 5.5, y: 1.35, n: "Your footlocker" },
+      { x: 5.5, y: 1.35, n: "Your footlocker", guns: true }, // every gun: take one as your main gun
       { x: 32, y: 30.6, n: "Supply chest", items: { cells: 24, stim: 1, seal: 1 } },
     ],
     // a bench to wait on: the station clock moves on a few hours (13n)

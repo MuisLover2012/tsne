@@ -1121,12 +1121,8 @@ const SHOTS = process.argv.includes("--shots");
     orb.turned && orb.centred && orb.faces && orb.cross,
     JSON.stringify(orb),
   );
-  // the armoury: five cards for your gun type, and the five models really differ in shape
+  // all 40 gun models really differ in shape
   const ar = await ev(() => {
-    openArmoury();
-    const cards = document.querySelectorAll("#armoury .card").length,
-      open = $("armoury").style.display === "flex";
-    $("armoury").style.display = "none";
     const shapes = new Set();
     for (const t of Object.keys(WVARS))
       for (let i = 0; i < 5; i++) {
@@ -1135,13 +1131,9 @@ const SHOTS = process.argv.includes("--shots");
         for (const v of m.g) if (v !== 255) n++;
         shapes.add(t + ":" + n);
       }
-    return { cards, open, shapes: shapes.size };
+    return { shapes: shapes.size };
   });
-  check(
-    "the armoury opens with five gun cards; all 40 gun models have their own shape",
-    ar.cards === 5 && ar.open && ar.shapes === 40,
-    ar,
-  );
+  check("all 40 gun models have their own shape", ar.shapes === 40, ar);
   // a gunshot turns the whole room; armour charges back; stims heal over time; guards can drop stims
   const hl = await ev(() => {
     resetRoom(SETUP_START);
@@ -4096,6 +4088,100 @@ const SHOTS = process.argv.includes("--shots");
     "suit menu: armor rating number on the wheel; models stay still until the right stick turns them",
     mp.hub && mp.still && mp.turned,
     mp,
+  );
+
+  const sv = await ev(() => {
+    // the wheel has no groups: Q and E there do nothing (they used to throw)
+    openSuit();
+    let wheel = true;
+    try {
+      suitKey({ code: "KeyE" });
+      suitKey({ code: "KeyQ" });
+    } catch (e) {
+      wheel = false;
+    }
+    closeSuit();
+    // a save made in your runner's cabin loads you back into the cabin, not onto another deck at its spot
+    startFlight();
+    SH.vx = SH.vy = SH.vz = 0;
+    standUp();
+    const cx = P.x,
+      cy = P.y;
+    saveGame();
+    sitDown();
+    endFlight();
+    useLevel("training");
+    resetRoom(0);
+    loadGame();
+    const cabin = LEVEL.id === "runner" && Math.abs(P.x - cx) < 0.01 && Math.abs(P.y - cy) < 0.01 && CB.from === "training";
+    sitDown();
+    endFlight();
+    useLevel("training");
+    resetRoom(0);
+    // a chest first emptied after the save is full again when the save loads; quest flags from after it are gone
+    delete CHESTS[LEVEL.id];
+    saveGame();
+    const had = levelChests()[1].length;
+    levelChests()[1].length = 0;
+    QF.later = 1;
+    loadGame();
+    const chest = had > 0 && levelChests()[1].length === had && !QF.later;
+    // changing the detail keeps where you are in its own slot, not over your save
+    const mine = localStorage.getItem(SAVE_KEY);
+    P.x += 0.5;
+    localStorage.setItem("drift.resume", JSON.stringify(saveData()));
+    const own = localStorage.getItem(SAVE_KEY) === mine;
+    localStorage.removeItem("drift.resume");
+    return { wheel, cabin, chest, had, own };
+  });
+  check(
+    "saving: the wheel's Q/E, a save in the cabin loads in the cabin, chests and quests as saved, detail keeps your save",
+    sv.wheel && sv.cabin && sv.chest && sv.own,
+    sv,
+  );
+
+  const gc = await ev(() => {
+    // your footlocker holds every gun you don't carry: take one and it's your main gun, the old one goes back
+    useLevel("training");
+    resetRoom(0);
+    const fl = LEVEL.chests.findIndex(c => c.guns),
+      was = mainGunType();
+    openChest(fl);
+    const listed = chestSides()
+        .c.filter(x => x.gun)
+        .map(x => x.gun),
+      pick = listed.find(t => t !== "pistol" && t !== "smg") || listed[0];
+    chestMove("c:gun:" + pick);
+    const now = mainGunType() === pick && gunKind() === pick && S.mag === MAGN(),
+      back = chestSides().c.some(x => x.gun === was) && !chestSides().c.some(x => x.gun === pick);
+    closeSuit();
+    saveGame();
+    WMAIN.t = null;
+    wearWeapon();
+    loadGame();
+    const kept = mainGunType() === pick;
+    // the old armoury is gone; Start over gives your build's gun back and mends your runner
+    SHIP_ST.spots.push({ v: [0, 0, 0], dmg: 10 });
+    startOver();
+    const fresh = mainGunType() === (BUILDS[BUILD].gun || "pistol") && !SHIP_ST.spots.length;
+    // a reset while flying brings you and your runner home: in the dock, the fight over
+    startFlight();
+    resetRoom();
+    const home = MODE === "walk" && !SF.foes.length && !SF.on;
+    return {
+      types: listed.length,
+      now,
+      back,
+      kept,
+      fresh,
+      home,
+      armoury: !document.getElementById("armoury") && typeof openArmoury === "undefined",
+    };
+  });
+  check(
+    "gun chest: every gun in your footlocker, take one as your main gun, saved; no armoury; Start over and resets bring the runner home",
+    gc.types && gc.now && gc.back && gc.kept && gc.fresh && gc.home && gc.armoury,
+    gc,
   );
 
   const ms = await ev(() => {
