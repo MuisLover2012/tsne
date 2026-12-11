@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 150, d: 44, th: 66, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 150, d: 64, th: 60, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -249,8 +249,8 @@ function treeHtml(T, pick) {
     if (!k.up) continue;
     const a = L.at[k.up],
       b = L.at[k.id],
-      y0 = top(a) + C.th - 11, // out of the lower perk's pad
-      y1 = top(b) + C.th - 11, // into the middle of the upper perk's pad
+      y0 = top(a) + TUBE.pad - 12, // out of the back of the lower perk's pad
+      y1 = top(b) + TUBE.pad + 14, // up to the front edge of the upper perk's pad
       d = tracePath(cx(a), y0, cx(b), y1),
       lit = rankOf(k.up) > 0 ? " lit" : "";
     // a circuit trace (an outer line with a dark core, so it reads as two rails); lit ones carry a pulse upward
@@ -275,14 +275,35 @@ function treeHtml(T, pick) {
       return (
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" ` +
         `style="left:${cx(p) - C.w / 2}px;top:${top(p)}px;width:${C.w}px">` +
-        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max};--n:${k.max}"><b><s></s></b></i></button>` +
+        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max}">${tubeSvg(r ? "W" : "C")}</i></button>` +
         // its name and ranks, lying flat on the floor in front of the pad, right of the wire
-        `<button class="tLab${state}" data-k="i:${k.id}" style="left:${cx(p) + 14}px;top:${top(p) + C.th - 2}px">${k.n} <q>${tubeDigits(r, k.max)}</q></button>`
+        `<button class="tLab${state}" data-k="i:${k.id}" style="left:${cx(p) + 14}px;top:${top(p) + C.th}px">${k.n} <q>${tubeDigits(r, k.max)}</q></button>`
       );
     })
     .join("");
-  return `<div class="sSkTree" style="width:${w}px;height:${h}px;${treeCam(T, pick, cx(L.at[pick] || L.at[T.k[0].id]), top(L.at[pick] || L.at[T.k[0].id]), w, h)}"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
+  return `<div class="sSkTree" style="width:${w}px;height:${h}px;${treeCam(T, pick, cx(L.at[pick] || L.at[T.k[0].id]), top(L.at[pick] || L.at[T.k[0].id]), w, h)}"><svg width="${w}" height="${h}">${TUBE_DEFS}${lines}</svg>${rows}${nodes}${heads}</div>`;
 }
+// a perk's tube: one cylinder of light drawn in true perspective (its top and bottom rims the same ellipse), standing on
+// a projector pad; W is warm (owned), C cold. TUBE.pad is the pad's middle, where the tube meets the floor
+const TUBE = { pad: 40 };
+function tubeSvg(t) {
+  const rim = y => `M10 ${y}A22 10 0 0 0 54 ${y}`, // the front half of a ring round the tube at height y
+    body = "M10 14V40A22 10 0 0 0 54 40V14A22 10 0 0 0 10 14Z";
+  return (
+    `<svg class="tube" width="64" height="60" viewBox="0 0 64 60">` +
+    `<ellipse class="pad" cx="32" cy="40" rx="30" ry="13"/><ellipse class="padIn" cx="32" cy="40" rx="25" ry="10.8"/>` +
+    `<path class="glass" d="${body}"/><path class="body" fill="url(#tb${t})" d="${body}"/><rect class="core" x="22" y="14" width="20" height="28" rx="10"/>` +
+    `<path class="ring" d="${rim(22)}${rim(30)}"/><path class="rim" d="${rim(40)}M10 14V40M54 14V40"/>` +
+    `<ellipse class="top" fill="url(#tt${t})" cx="32" cy="14" rx="22" ry="10"/><ellipse class="shine" cx="27" cy="11" rx="11" ry="3.4"/></svg>`
+  );
+}
+// the shading the tubes share: glass bright at its edges and dim in the middle, a glowing top; warm and cold
+const tubeGrad = (t, c) =>
+  `<linearGradient id="tb${t}"><stop offset="0" stop-color="rgb(${c})" stop-opacity=".6"/><stop offset=".14" stop-color="rgb(${c})" stop-opacity=".2"/>` +
+  `<stop offset=".5" stop-color="rgb(${c})" stop-opacity=".06"/><stop offset=".86" stop-color="rgb(${c})" stop-opacity=".2"/>` +
+  `<stop offset="1" stop-color="rgb(${c})" stop-opacity=".6"/></linearGradient>` +
+  `<radialGradient id="tt${t}"><stop offset="0" stop-color="rgb(${c})" stop-opacity=".55"/><stop offset="1" stop-color="rgb(${c})" stop-opacity=".12"/></radialGradient>`;
+const TUBE_DEFS = `<defs>${tubeGrad("W", "255 146 54")}${tubeGrad("C", "236 232 225")}</defs>`;
 // the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
