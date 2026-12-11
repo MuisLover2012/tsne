@@ -269,7 +269,9 @@ function treeWorldHtml(T, pick) {
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},2">` +
         `<span class="tLab${state}">${k.n}<q>${tubeDigits(r, k.max)}</q></span></button>`;
     }
-    html = `<div class="sSkTree">${html}</div>`;
+    // the quick picker's strip: every tree's name, sliding to keep the one you're on in the middle (15d voxPickTick)
+    const strip = TREES.map((N, i) => `<span class="${i === sel ? "on" : ""}">${N.n}</span>`).join("");
+    html = `<div class="sSkTree">${html}</div><div class="skStrip${VPICK.on ? " on" : ""}" style="--i:${sel}">${strip}</div>`;
   }
   return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}">${SK_ZOOM ? '<canvas class="skVox"></canvas>' : ""}${html}</div>`;
 }
@@ -443,6 +445,7 @@ const skillsTab = {
   },
   nav: treeStep,
   after: () => skVoxShow(), // the voxel scene (15d) follows each redraw
+  hold: d => voxHold(d), // LB / RB held: the quick picker (15d)
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
   },

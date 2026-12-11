@@ -503,8 +503,10 @@ function suitKey(e) {
     }[c];
   if (c === "Escape" || c === "Backspace") suitBack();
   else if (SUIT_KEYS[c] != null && !e.repeat) openSuit(SUIT_KEYS[c]);
-  else if (c === "KeyQ" || c === "KeyE") suitGroup(c === "KeyE" ? 1 : -1);
-  else if (/^Digit[1-5]$/.test(c)) {
+  else if (c === "KeyQ" || c === "KeyE") {
+    const T = SUIT_TABS[SUIT_TAB]; // a key held down: a screen with a hold hook (the skills' quick picker) takes it
+    e.repeat && T && T.hold ? T.hold(c === "KeyE" ? 1 : -1) : suitGroup(c === "KeyE" ? 1 : -1);
+  } else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
   } else if (dir) SUIT_TAB < 0 ? menuMove($("menu"), ...dir) : suitNav(...dir);
   else if (c === "Enter" || c === "Space") {
@@ -560,7 +562,10 @@ function suitPad(dx, dy, ly, dt) {
     if (sc) sc.scrollTop += ly * 700 * dt;
   }
   const acts = suitActs();
+  const T = SUIT_TABS[SUIT_TAB];
   if (pressed(4) || pressed(5)) suitGroup(pressed(5) ? 1 : -1);
+  else if (T.hold && (PAD.b[4] || PAD.b[5]))
+    T.hold(PAD.b[5] ? 1 : -1); // LB / RB held: the screen's hold hook
   else if (pressed(0) && acts[0]) acts[0].click();
   else if (pressed(2) && acts[1]) acts[1].click();
   else if (pressed(3) && acts[2]) acts[2].click();

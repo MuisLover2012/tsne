@@ -2934,9 +2934,9 @@ const SHOTS = process.argv.includes("--shots");
     SK_ZOOM = true;
     openSuit(2);
     r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree .tNode").length === TREE_BY.body.k.length;
-    r.lines = VSCENE.objs.filter(o => o.ti === 0).length === TREE_BY.body.k.length; // a voxel dish for each perk
+    r.lines = VSCENE.objs.filter(o => o.m === VCAM.m).length === TREE_BY.body.k.length; // a voxel tube for each perk
     r.pulse =
-      VSCENE.wires.filter(w => w.ti === 0).length === TREE_BY.body.k.filter(k => k.up && rankOf(k.up)).length &&
+      VSCENE.wires.filter(w => w.m === VCAM.m).length === TREE_BY.body.k.filter(k => k.up && rankOf(k.up)).length &&
       !!$("menu").querySelector(".tLab.own u.lit");
     r.cam =
       (c =>
@@ -2953,7 +2953,7 @@ const SHOTS = process.argv.includes("--shots");
         dn = skillsTab.nav(0, 1);
       return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat");
     })(); // the d-pad follows the tree's lines
-    r.branches = new Set(VSCENE.objs.map(o => o.ti)).size === 5; // the chosen tree and two either side
+    r.branches = new Set(VSCENE.objs.map(o => o.m)).size === 5; // the chosen tree, one behind and three ahead on the track
     r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");
     const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,
       leafY = $("menu").querySelector('[data-k="i:rampage"]').offsetTop;
@@ -2972,6 +2972,16 @@ const SHOTS = process.argv.includes("--shots");
     const stageH = $("menu").querySelector(".skStage").offsetHeight;
     skillsTab.nextTree();
     r.flips = SKILL_GROUP === "end" && $("menu").querySelector(".skStage").offsetHeight === stageH; // the window keeps its size
+    // RB flew one tree on along the track; holding it opens the quick picker, letting go closes it
+    renderSuit();
+    r.fly = VCAM.to.at === VCAM.m * voxLen() && TREES[((VCAM.m % 10) + 10) % 10].id === "end";
+    skillsTab.hold(1);
+    VPICK.start = -9;
+    voxPickTick(0.01);
+    r.picker = VPICK.on && !!$("menu").querySelector(".skStrip.on span.on");
+    VPICK.last = -9;
+    voxPickTick(0.01);
+    r.picker = r.picker && !VPICK.on && !$("menu").querySelector(".skStrip.on");
     SUIT_SEL[2] = "foc";
     skillsTab.open();
     r.opens = SKILL_GROUP === "foc";

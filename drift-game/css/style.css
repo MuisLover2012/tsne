@@ -1289,6 +1289,17 @@ body.cut #compass { display: none !important; }
 }
 .skStage .skTile b small { display: block; margin-top: 2px; font: 400 10px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
 .skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); }
+/* the quick picker (hold LB / RB): the trees' names in a strip along the bottom, the one you're on in the middle */
+.skStage .skStrip {
+  position: absolute; left: 50%; bottom: 18px; display: flex; pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateX(calc(var(--i) * -130px - 65px));
+}
+.skStage .skStrip.on { opacity: 1; }
+.skStage .skStrip span {
+  width: 130px; flex: none; text-align: center; font: 300 14px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase;
+  color: rgb(var(--ink) / 0.45); text-shadow: 0 1px 6px #000; transition: color 0.2s, font-size 0.2s;
+}
+.skStage .skStrip span.on { color: rgb(var(--tubeHot)); font-size: 20px; text-shadow: 0 0 14px rgb(var(--tube) / 0.6), 0 1px 6px #000; }
 /* a perk: an invisible button over its tube, its name and ranks under it */
 .suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
 .suit .skStage .tNode:hover, .suit .skStage .tNode.padfocus { background: none; box-shadow: none; outline: none !important; }

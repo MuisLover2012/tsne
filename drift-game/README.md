@@ -123,7 +123,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
   Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
   warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
-  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees stand in a ring round you, floating over the
+  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees lie one behind another along a track that
+  runs on for ever both ways (slot m holds tree m mod 10, `voxLen`), floating over the
   frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel tube of
   light on a pad, one segment per rank (held ones lit and glowing, the rest clear glass; the pad warmer per rank), wires of
   small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones; each wire turns across near the lower perk (`VOX.turn`), leaving room for the names. It is seen
@@ -134,7 +135,11 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
   from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
   it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
-  goes back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera follows the picked perk up the tree, and the
+  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, RB / LB (Q / E) fly the camera forward over the top of this tree
+  and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
+  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead, they go by one every
+  `VOX.pick.step` with their names sliding along a strip at the bottom (`.skStrip`), and letting go dives into the one
+  you're on. Zoomed in, the camera follows the picked perk up the tree, and the
   picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
   size whatever the tree (fixed heights, last CSS block). The
   d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
