@@ -2913,21 +2913,24 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     SAVERS.skills.load(sv);
     r.saved = rankOf("body") === sv.stat.body && SK.lv === 20 && !SK.free;
-    // the screen: Stats and ten trees along the top; a tree is drawn as boxes with lines between them
+    // the screen: one tree at a time growing up from its root, a stained-glass window behind it, the five stats in a
+    // row underneath; arrows flip to the next tree; a stat shows its own tree
     SKILL_GROUP = "body";
     openSuit(2);
-    r.screen = skillsTab.groups().length === 11 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
+    r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
     r.lines = $("menu").querySelectorAll(".sSkTree path").length === TREE_BY.body.k.length - 1;
     r.branches = $("menu").querySelectorAll(".tBranch").length === 3;
-    // the Overview: five stats in a ring with the five bridge trees between them; a bridge opens its tree
-    SKILL_GROUP = "Overview";
-    SUIT_SEL[2] = "tree:rifles";
-    renderSuit();
-    r.ring = $("menu").querySelectorAll(".rStat").length === 5 && $("menu").querySelectorAll(".rBridge").length === 5;
+    r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !!$("menu").querySelector(".skGlass .sign");
+    const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,
+      leafY = $("menu").querySelector('[data-k="i:rampage"]').offsetTop;
+    r.upward = rootY > leafY;
+    skillsTab.nextTree();
+    r.flips = SKILL_GROUP === "end";
+    SUIT_SEL[2] = "foc";
     skillsTab.open();
-    r.opens = SKILL_GROUP === "rifles";
+    r.opens = SKILL_GROUP === "foc";
     closeSuit();
-    SKILL_GROUP = "Overview";
+    SKILL_GROUP = "body";
     SK.free = LEVELUP.free;
     resetSkills();
     SK.lv = 1;

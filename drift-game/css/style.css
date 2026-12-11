@@ -658,34 +658,12 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTable tr.changed td:last-child::before { content: "● "; color: var(--sOn); font-size: 8px; vertical-align: 2px; }
 .sTable tr.sGroup th { text-align: left; padding: 16px 0 4px; font: 600 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); border-bottom: 1px solid var(--sLine); }
 /* the Skills screen's trees (15b treeHtml): perks as boxes, lines from each to the ones under it */
-.sTreeCols { grid-template-columns: auto minmax(260px, 1fr); gap: 48px; }
-.tHead { margin: 0 0 18px; font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); }
 .sSkTree { position: relative; }
 .sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: rgb(var(--ink) / 0.20); stroke-width: 1; }
 .sSkTree svg .lit { stroke: rgb(var(--ink) / 0.53); }
 .tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(var(--dim) / 0.53); }
 .tNeed.ok { color: var(--sDim); }
-.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; text-align: center; border: 1px dashed rgb(var(--ink) / 0.20); background: transparent; font-size: 13px; line-height: 1.2; }
-.suit .tNode em { font: normal 400 10px var(--sMono); color: var(--sDim); letter-spacing: 0.1em; }
-.suit .tNode.locked span { color: rgb(var(--dim) / 0.60); }
-.suit .tNode.open { border: 1px solid rgb(var(--ink) / 0.40); }
-.suit .tNode.own { border: 1px solid var(--sInk); }
-.suit .tNode.own em { color: var(--sInk); }
-.suit .tNode.full { outline: 1px solid rgb(var(--ink) / 0.40); outline-offset: 3px; }
-.suit .tNode.on { border-color: var(--sOn); border-style: solid; }
-.suit .tNode:hover span { color: rgb(var(--hot)); }
-.tAbout { margin: -8px 0 22px; max-width: 62ch; color: rgb(var(--ink) / 0.80); font-size: 14px; }
-.tAbout span { color: var(--sDim); font-size: 13px; }
 .tBranch { position: absolute; text-align: center; font: 400 10px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sOn); }
-.sRing { position: relative; }
-.sRing svg { position: absolute; left: 0; top: 0; fill: none; stroke: rgb(var(--ink) / 0.30); stroke-width: 1; }
-.suit .rStat, .suit .rBridge { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: center; border: 1px solid rgb(var(--ink) / 0.33); background: transparent; line-height: 1.2; }
-.suit .rStat span { font: 300 20px var(--sHead); }
-.suit .rStat em { font: normal 400 11px var(--sMono); color: var(--sDim); }
-.suit .rStat.own { border-color: var(--sInk); }
-.suit .rStat.own em { color: var(--sInk); }
-.suit .rBridge { border-style: dashed; border-color: rgb(var(--ink) / 0.40); font-size: 12px; color: rgb(var(--ink) / 0.80); border-radius: 20px; }
-.suit .rStat.on, .suit .rBridge.on { border-color: var(--sOn); border-style: solid; }
 .sStages { margin: 0 0 16px; padding-left: 22px; color: var(--sDim); }
 .sStages li { margin: 4px 0; }
 .sStages li.done { color: var(--sInk); }
@@ -1160,3 +1138,74 @@ body.cut #compass { display: none !important; }
 #ammo, #cr { text-align: right; }
 /* the stealth readout moves from the top to the bottom middle, under the crosshair, leaning back */
 #stealth { top: auto; bottom: 18px; transform: translateX(-50%) perspective(400px) rotateX(24deg); transform-origin: 50% 100%; }
+
+/* ===== the Skills screen (15b), after sem's sketch: one big frosted pane holding a tree that grows up from its root,
+   a stained-glass window of the tree glowing behind it, arrows along the foot to flip trees; the five stats in a row
+   underneath, each showing what it does when you hover it */
+.skStage { position: relative; overflow: hidden; border-radius: 26px; padding: 18px 24px 12px;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 50%, rgb(255 255 255 / 0.06));
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 20px 50px rgb(0 0 0 / 0.35); }
+.skGlass { position: absolute; left: 36%; top: 55%; width: 470px; height: 470px; transform: translate(-50%, -50%); pointer-events: none;
+  opacity: 0.3; filter: saturate(1.1) blur(0.4px); }
+.skGlass path, .skGlass circle, .skGlass ellipse { stroke: #07070a; stroke-width: 2.2; stroke-linejoin: round; }
+.skGlass .panes path { opacity: 0.85; }
+.skGlass .sign > * { fill: var(--sg); fill-opacity: 0.75; stroke-width: 2.6; }
+.skGlass .sign .hi { fill: #fff; fill-opacity: 0.55; }
+.skGlass .sign .ring { fill: none; stroke: var(--sg); stroke-width: 7; }
+.skGlass .rim { fill: none; stroke: #07070a; stroke-width: 4; }
+.skHead { position: relative; max-width: 62ch; }
+.skHead h3 { font: 300 36px/1.05 var(--sHead); letter-spacing: -0.02em; margin: 0; display: inline-block; }
+.skHead small { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); margin-left: 14px; }
+.skHead p { margin: 6px 0 0; font-size: 14px; color: rgb(var(--ink) / 0.85); }
+.skHead p span { color: var(--sDim); font-size: 13px; }
+.skBody { position: relative; display: flex; gap: 24px; align-items: flex-start; margin-top: 14px; }
+.skTreeWrap { flex: 1; display: flex; justify-content: center; overflow-x: auto; }
+.skCard { width: 290px; flex: none; padding: 18px 20px; border-radius: 18px; background: rgb(8 8 10 / 0.45);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.skCard h3 { font-size: 28px; margin-bottom: 8px; }
+/* the tree: round dots with the rank inside, the name under each, lines from the root upward */
+.sSkTree svg { stroke: rgb(var(--ink) / 0.25); }
+.sSkTree svg .lit { stroke: rgb(var(--ink) / 0.7); }
+.suit .tNode { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; }
+.suit .tNode i { display: grid; place-items: center; border-radius: 50%; font: normal 500 11px var(--sMono); color: var(--sDim);
+  background: rgb(10 10 12 / 0.55); border: 1px dashed rgb(var(--ink) / 0.3); transition: transform 0.25s cubic-bezier(0.2, 1.3, 0.35, 1), box-shadow 0.2s; }
+.suit .tNode span { font: 400 12px/1.2 var(--sBody); color: rgb(var(--ink) / 0.85); max-width: 110px; }
+.suit .tNode.open i { border: 1px solid rgb(var(--ink) / 0.55); color: rgb(var(--ink) / 0.85); }
+.suit .tNode.own i { border: 1px solid var(--sInk); background: rgb(var(--ink) / 0.16); color: var(--sInk); }
+.suit .tNode.full i { background: var(--sInk); color: #0b0b0c; box-shadow: 0 0 18px rgb(255 255 255 / 0.35); }
+.suit .tNode.locked span { color: rgb(var(--dim) / 0.7); }
+.suit .tNode:hover i, .suit .tNode.padfocus i { transform: scale(1.12); }
+.suit .tNode.on i { border-color: var(--sOn); border-style: solid; box-shadow: 0 0 0 4px rgb(var(--on) / 0.25); }
+.suit .tNode.padfocus { box-shadow: none; outline: none !important; }
+.tBranch { color: var(--sDim); }
+/* the foot of the pane: the trees either side, and a dot for each */
+.skFlip { position: relative; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--sLine); }
+.suit .skArrow { font: 400 13px var(--sBody); color: var(--sDim); padding: 8px 16px; border-radius: 999px; background: rgb(255 255 255 / 0.05); }
+.suit .skArrow:hover, .suit .skArrow.padfocus { color: var(--sInk); background: rgb(255 255 255 / 0.12); }
+.skDots { display: flex; gap: 8px; }
+.skDots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--ink) / 0.25); }
+.skDots i.on { background: var(--sInk); transform: scale(1.4); }
+/* the five stats under the pane */
+.skStats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; padding: 12px; border-radius: 22px;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.suit .skStat { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 10px 14px; border-radius: 14px; text-align: left; }
+.suit .skStat:hover, .suit .skStat.padfocus { background: rgb(255 255 255 / 0.08); outline: none !important; }
+.suit .skStat.on { background: rgb(255 255 255 / 0.12); }
+.skStat small { font: 400 10px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); }
+.skStat.feeds small { color: var(--sInk); }
+.skStat > b { font: 300 24px var(--sHead); color: var(--sInk); }
+.skStat > b em { font: normal 400 11px var(--sMono); color: var(--sDim); margin-left: 2px; }
+.skStat > i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.skStat > i u { display: block; height: 100%; background: var(--sInk); }
+.skStat .tip { position: absolute; left: 50%; bottom: calc(100% + 12px); width: 260px; transform: translateX(-50%) translateY(6px); padding: 12px 14px;
+  border-radius: 14px; background: rgb(12 12 14 / 0.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  font: 400 12px/1.5 var(--sBody); color: rgb(var(--ink) / 0.9); opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.2s; z-index: 3; }
+.skStat .tip b { display: block; font: 400 15px var(--sHead); margin-bottom: 4px; color: var(--sInk); }
+.skStat .tip em { color: var(--sDim); font-style: normal; }
+.skStat:hover .tip, .skStat.padfocus .tip { opacity: 1; transform: translateX(-50%); }
+.skStage .tBranch { font-size: 9px; line-height: 1.3; white-space: normal; text-shadow: 0 1px 3px #000; }
+.suit .tNode span, .tNeed { text-shadow: 0 1px 3px #000, 0 0 8px rgb(0 0 0 / 0.6); }
+.skHead p { font-size: 13px; line-height: 1.45; }
+.skHead h3 { font-size: 30px; }
+.sTop { margin-bottom: 14px; }
+.skStats { margin-top: 12px; }

@@ -77,6 +77,7 @@ const TREES = [
   // ---- the five stat trees
   {
     id: "body",
+    glass: { hue: 8, motif: "mountain" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Body",
     stats: ["body"],
     d: "Raw strength: heavy machine guns, fists and takedowns, and carrying more.",
@@ -184,6 +185,7 @@ const TREES = [
   },
   {
     id: "end",
+    glass: { hue: 350, motif: "shield" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Endurance",
     stats: ["end"],
     d: "Lasting longer: shotguns and the hand cannon, stamina, and staying on your feet.",
@@ -263,6 +265,7 @@ const TREES = [
   },
   {
     id: "ref",
+    glass: { hue: 200, motif: "bolt" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Reflex",
     stats: ["ref"],
     d: "Speed: dodging and slow motion, SMGs, and quick hands.",
@@ -348,6 +351,7 @@ const TREES = [
   },
   {
     id: "nrv",
+    glass: { hue: 265, motif: "eye" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Nerve",
     stats: ["nrv"],
     d: "Staying cool: sneaking unseen, disguises and talking your way out.",
@@ -403,6 +407,7 @@ const TREES = [
   },
   {
     id: "foc",
+    glass: { hue: 40, motif: "sight" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Focus",
     stats: ["foc"],
     d: "A calm eye: sniper rifles, critical hits and flow, and silent kills.",
@@ -491,6 +496,7 @@ const TREES = [
   // ---- the five bridge trees: each sits between two neighbouring stats, and its perks lean one way or the other
   {
     id: "rifles",
+    glass: { hue: 25, motif: "cross" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Assault rifles",
     stats: ["body", "ref"],
     d: "Assault rifles: the Body side holds them steady, the Reflex side fires on the move.",
@@ -550,6 +556,7 @@ const TREES = [
   },
   {
     id: "infil",
+    glass: { hue: 225, motif: "moon" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Infiltration",
     stats: ["ref", "nrv"],
     d: "Getting in unseen and fast: the Reflex side slides and vaults, the Nerve side moves light and quiet.",
@@ -595,6 +602,7 @@ const TREES = [
   },
   {
     id: "handguns",
+    glass: { hue: 300, motif: "cylinder" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Handguns",
     stats: ["nrv", "foc"],
     d: "Pistols: the Nerve side kills quietly up close, the Focus side fires fast and true.",
@@ -650,6 +658,7 @@ const TREES = [
   },
   {
     id: "eva",
+    glass: { hue: 185, motif: "planet" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Zero-G",
     stats: ["foc", "end"],
     d: "Zero gravity and moving in the air: the Focus side steers and aims mid-air, the Endurance side kicks off walls.",
@@ -692,6 +701,7 @@ const TREES = [
   },
   {
     id: "heavyarm",
+    glass: { hue: 120, motif: "helm" }, // the stained-glass emblem behind the tree (15b glassSvg)
     n: "Heavy armour",
     stats: ["end", "body"],
     d: "Wearing heavy armour: the Endurance side soaks hits, the Body side moves and rams in it.",
