@@ -25,6 +25,7 @@ const KC = {
 on("kill", d => {
   const e = d.who;
   if (KC.off || KC.on || CUT.on || MODE !== "walk" || P.down > 0 || !e || !ENEMIES.includes(e)) return;
+  if (!e.wrestled && stat("killcamChance", 0) <= 0) return; // no killcams until a perk gives them
   const quiet = d.how === "takedown" || (d.how === "shot" && !HOSTILE && !e.aggro);
   if (!quiet) KC.downs++;
   const last = KC.downs >= KILLCAM.group && !ENEMIES.some(o => o !== e && !o.dead && o.aggro);

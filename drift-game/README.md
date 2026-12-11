@@ -402,6 +402,8 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
 
 ## Run and gun (`js/13a-move.js`, numbers in `MOVE`)
+You start from zero (`START` in `content/skills.js`): the dodge (`dodges`), slide (`slides`), wall jumps and air dodge
+are locked until a perk gives them, and killcams only roll with a killcam-chance perk. The moves below are with them.
 - **Wall jumps:** jump while in the air next to a wall to kick off it, away and up (you keep your speed along the wall).
   Not off the same wall twice in a row, and at most three before you land.
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
