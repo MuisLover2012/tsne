@@ -834,8 +834,12 @@ function walkCamera() {
     zm = cam.zm;
   }
   FV = H * zm;
-  // head bob: one dip per step, deeper when you run; a dip when a slide or a dodge ends; shake when hit or firing
-  const bobA = Math.min(1, (P.spd || 0) / 2) * (P.run ? 4.5 : 2.6) * (1 - 0.5 * P.cr) * (1 - 0.7 * P.ads);
+  // head bob: one dip per step, deeper when you run (on a wall too, 15e); a dip when a slide or a dodge ends; shake when hit or firing
+  const bobA =
+    Math.min(1, (P.spd || 0) / 2) *
+    (P.run || (P.wall && P.wall.kind === "wallrun") ? 4.5 : 2.6) *
+    (1 - 0.5 * P.cr) *
+    (1 - 0.7 * P.ads);
   HZ =
     (H >> 1) +
     ((RS *
@@ -893,27 +897,55 @@ function playerBody() {
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  const mode = P.wall ? P.wall.kind : P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : P.crun ? "crun" : null,
+  let fa = P.bodyA ?? P.a;
+  // a dodge: a wide lunge the way you throw yourself (a side-step, a step back or a stride), leaning hard into it
+  const F = [Math.cos(P.a), Math.sin(P.a)],
+    dg = P.dodgeT > 0 && !P.wall && P.slide <= 0 && Math.hypot(P.vx, P.vy) > 0.5,
+    dSide = dg ? -P.vx * Math.sin(fa) + P.vy * Math.cos(fa) : 0,
+    dFwd = dg ? P.vx * Math.cos(fa) + P.vy * Math.sin(fa) : 0,
+    lunge = !dg ? null : Math.abs(dSide) > Math.abs(dFwd) ? (dSide > 0 ? "right" : "left") : dFwd < 0 ? "back" : "run";
+  const mode = P.wall
+      ? P.wall.kind
+      : P.slide > 0
+        ? "slide"
+        : P.jz > 0.06
+          ? "jump"
+          : lunge || (P.run ? "run" : P.crun ? "crun" : null),
     // a body on your shoulder (15f): the plain set, both arms holding it
     bp = bodyPose(
       g && !P.carry ? PVOX.armed : PVOX.plain,
-      P.step,
-      mv,
+      lunge ? DODGE_BODY.frame : P.step,
+      mv || !!lunge,
       aim && !P.carry,
       P.slide > 0 ? 0 : P.cr,
       mode,
       P.carry && "carry",
-    ),
-    F = [Math.cos(P.a), Math.sin(P.a)];
-  // lean into the run (well forward in a crouch run); lean back into a slide
-  const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : mode === "crun" ? 0.09 : 0.04;
+    );
+  // lean into the run (well forward in a crouch run); lean back into a slide; throw your weight into a dodge
+  const lk = dg
+    ? DODGE_BODY.lean / Math.hypot(P.vx, P.vy)
+    : mode === "slide"
+      ? -0.05
+      : mode === "run"
+        ? 0.06
+        : mode === "crun"
+          ? 0.09
+          : 0.04;
   let lx = P.vx * lk,
-    ly = P.vy * lk;
+    ly = P.vy * lk,
+    x = P.x,
+    y = P.y;
   if (P.wall) {
-    // on a wall (15e): hang facing it, or run along it leaning in
-    const k = mode === "wallrun" ? 0.28 : 0;
-    lx = -P.wall.nx * k;
-    ly = -P.wall.ny * k;
+    // on a wall (15e): the feet (or hands and toes) set on its face, the body out from it, never through it
+    const { nx, ny } = P.wall,
+      B = WALLBODY[mode],
+      d = wallGap(nx, ny) - B.gap,
+      way = Math.sign(-P.vx * ny + P.vy * nx) || 1; // which way along the wall you run
+    x -= nx * d;
+    y -= ny * d;
+    lx = nx * B.tilt + -ny * way * B.fwd;
+    ly = ny * B.tilt + nx * way * B.fwd;
+    fa = mode === "hang" ? Math.atan2(-ny, -nx) : Math.atan2(nx * way, -ny * way);
   }
   if (P.rec > 0) {
     lx -= F[0] * 0.1 * P.rec;
@@ -924,9 +956,18 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  const fa =
-    mode === "hang" ? Math.atan2(-P.wall.ny, -P.wall.nx) : mode === "wallrun" ? Math.atan2(P.vy, P.vx) : (P.bodyA ?? P.a);
-  return { x: P.x, y: P.y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
+  return { x, y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
+}
+// your body in a dodge: which moment of the step cycle it holds (the widest), and how far it leans (radians)
+const DODGE_BODY = { frame: 0.6, lean: 0.3 };
+// your body on a wall: how far its feet stand from the wall's face (gap), how far it tips out from the wall (tilt,
+// radians) and into the run (fwd)
+const WALLBODY = { wallrun: { gap: 0.06, tilt: 0.36, fwd: 0.1 }, hang: { gap: 0.125, tilt: 0, fwd: 0 } };
+// how far you are from the wall whose way out is (nx, ny)
+function wallGap(nx, ny) {
+  let d = 0;
+  while (d < 0.8 && !solid(P.x - nx * (d + 0.02), P.y - ny * (d + 0.02))) d += 0.02;
+  return d;
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
