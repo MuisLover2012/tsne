@@ -223,6 +223,7 @@ function pollPad(dt) {
     PAD.sprint = false;
   }
   if (mode === "menu") return padMenu(menu, mx, ly, dt);
+  if ((mode === "eva" || mode === "ship") && pressed(8)) return openSuit(); // View: the suit menu on a spacewalk or at the helm too
   if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
   if (mode === "ship") return shipPad(mx, my, lx, ly); // at the runner's helm (17c)
   if (mode === "talk") return talkPad();

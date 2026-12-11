@@ -1427,13 +1427,27 @@ const SHOTS = process.argv.includes("--shots");
     btn[1] = false;
     const back = MENUO && SUIT_TAB === -1;
     closeSuit();
+    // View opens it on a spacewalk and at the helm too
+    const space = ["eva", "ship"].every(m => {
+      const m0 = MODE;
+      MODE = m;
+      pollPad(0.016);
+      btn[8] = true;
+      pollPad(0.016);
+      btn[8] = false;
+      const ok = MENUO;
+      closeSuit();
+      pollPad(0.016);
+      MODE = m0;
+      return ok;
+    });
     navigator.getGamepads = real;
     if (TPV !== tp0) toggleView();
     PAD.b = PAD.pb = [];
-    return { third, sprint, stop, noAuto, suit, rest, up, opened, list, back };
+    return { third, sprint, stop, noAuto, suit, rest, up, opened, list, back, space };
   });
   check(
-    "pad: d-pad left is third person, left stick click sprints, View opens the suit menu; the wheel follows the stick, A opens, d-pad walks the list, B back",
+    "pad: d-pad left is third person, left stick click sprints, View opens the suit menu (walking, spacewalk, helm); the wheel follows the stick, A opens, d-pad walks the list, B back",
     Object.values(pv).every(Boolean),
     pv,
   );
