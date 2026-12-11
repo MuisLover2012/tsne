@@ -2928,11 +2928,12 @@ const SHOTS = process.argv.includes("--shots");
     // row underneath; arrows flip to the next tree; a stat shows its own tree
     SKILL_GROUP = "body";
     openSuit(2);
-    r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".tNode").length === TREE_BY.body.k.length;
-    r.lines = $("menu").querySelectorAll(".sSkTree path.trace").length === TREE_BY.body.k.length - 1;
+    r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree:not(.ghost) .tNode").length === TREE_BY.body.k.length;
+    r.lines = $("menu").querySelectorAll(".sSkTree:not(.ghost) path.trace").length === TREE_BY.body.k.length - 1;
     r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tLab.own u.lit");
-    r.cam = /--camX0:.*--camY:/.test($("menu").querySelector(".sSkTree").getAttribute("style"));
-    r.branches = $("menu").querySelectorAll(".tBranch").length === 3;
+    r.cam = /--camX:.*--camY:/.test($("menu").querySelector(".skWorld").getAttribute("style")) && $("menu").querySelectorAll(".skGhost .sSkTree.ghost").length === 2 && !$("menu").querySelector(".skGhost [data-k]");
+    r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
+    r.branches = $("menu").querySelectorAll(".sSkTree:not(.ghost) .tBranch").length === 3 && !!$("menu").querySelector(".sSkTree .floor");
     r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");
     const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,
       leafY = $("menu").querySelector('[data-k="i:rampage"]').offsetTop;

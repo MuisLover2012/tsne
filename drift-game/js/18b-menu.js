@@ -371,6 +371,29 @@ function drawSuitMap(c, pick) {
   g.fill();
   g.restore();
 }
+// put new HTML into an element by changing only what differs from what is there, so nothing on screen is rebuilt:
+// no flash, and transitions (the skill tree's camera) glide from where they were
+function morphInto(el, html) {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  morphKids(el, t.content);
+}
+// make a's children match b's, pair by pair
+function morphKids(a, b) {
+  const nb = [...b.childNodes];
+  nb.forEach((n, i) => {
+    const o = a.childNodes[i];
+    if (!o) a.appendChild(n);
+    else if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) a.replaceChild(n, o);
+    else if (n.nodeType !== 1) o.nodeValue !== n.nodeValue && (o.nodeValue = n.nodeValue);
+    else {
+      for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+      for (const at of [...n.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+      morphKids(o, n);
+    }
+  });
+  while (a.childNodes.length > nb.length) a.lastChild.remove();
+}
 // draw the open tab, keeping the focus on the same button
 function renderSuit() {
   const el = $("menu"),
@@ -382,16 +405,18 @@ function renderSuit() {
     el.innerHTML = hubHtml();
     return el.querySelector(".hArm.mid").classList.add("padfocus"); // from the centre, any direction picks a screen
   }
-  el.innerHTML =
+  morphInto(
+    el,
     `<div class="panel suit"><nav class="sTabs${T.groups && T.groups().length > 6 ? " many" : ""}">` +
-    sBtn("hub", "‹ " + T.n, "sTab sBack") +
-    (T.groups
-      ? T.groups()
-          .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
-          .join("")
-      : "") +
-    `</nav><div class="sBody">${T.draw()}</div>` +
-    `<p class="sHint"></p></div>`;
+      sBtn("hub", "‹ " + T.n, "sTab sBack") +
+      (T.groups
+        ? T.groups()
+            .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
+            .join("")
+        : "") +
+      `</nav><div class="sBody">${T.draw()}</div>` +
+      `<p class="sHint"></p></div>`,
+  );
   if (T.after) T.after();
   const back =
     (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) ||

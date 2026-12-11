@@ -235,13 +235,12 @@ function treeLayout(T) {
 // a tree, drawn upward: each perk a hologram: a tube of light rising out of a pad, its ranks 1 to max stacked inside, those you hold glowing,
 // the root at the bottom, each perk above the one it grows from, wires between them, the stat
 // each row needs on the left, each branch's name over its column
-function treeHtml(T, pick) {
+function treeHtml(T, pick, ghost) {
   const L = treeLayout(T),
     C = TREE_CELL,
     cx = p => C.left + p.x * C.w + C.w / 2,
     top = p => C.top + (L.rows - 1 - p.y) * C.h, // the top of a perk's dot
-    w = C.left + L.cols * C.w,
-    h = C.top + L.rows * C.h,
+    { w, h } = treeSize(L),
     lvl = treeLevel(T);
   let traces = "",
     cores = "";
@@ -281,8 +280,40 @@ function treeHtml(T, pick) {
       );
     })
     .join("");
-  return `<div class="sSkTree" style="width:${w}px;height:${h}px;${treeCam(T, pick, cx(L.at[pick] || L.at[T.k[0].id]), top(L.at[pick] || L.at[T.k[0].id]), w, h)}"><svg width="${w}" height="${h}">${TUBE_DEFS}${lines}</svg>${rows}${nodes}${heads}</div>`;
+  const html = `<div class="sSkTree${ghost ? " ghost" : ""}" style="width:${w}px;height:${h}px;--hue:${T.look ? T.look.hue : 0}deg"><svg width="${w}" height="${h}">${ghost ? "" : TUBE_DEFS}${treeFloor(T, cx(L.at[T.k[0].id]), top(L.at[T.k[0].id]) + TUBE.pad, w, h)}${lines}</svg>${rows}${nodes}${heads}</div>`;
+  return ghost ? html.replace(/ data-k="[^"]*"/g, "") : html; // a faded neighbour can't be picked
 }
+// the patterns a tree's floor can carry (TREES look.floor): tiles, or rings and spokes round the root at (x, y)
+const FLOOR_TILE = {
+  hex: [28, 48, "M14 0L28 8V24L14 32L0 24V8ZM14 32V48"],
+  lines: [16, 16, "M0 16L16 0"],
+  dots: [18, 18, "M8 9h2"],
+  grid: [40, 40, "M40 0H0V40"],
+  diamond: [30, 30, "M15 0L30 15L15 30L0 15Z"],
+};
+const floorRings = (x, y) => [90, 170, 250, 330].map(r => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
+const TREE_FLOORS = {
+  rings: floorRings,
+  radial: (x, y) =>
+    floorRings(x, y) +
+    [...Array(12)].map((_, i) => `<path d="M${x} ${y}l${Math.cos(i * 0.5236) * 360} ${Math.sin(i * 0.5236) * 360}"/>`).join(""),
+};
+// a tree's floor: its pattern faint on the ground, fading out from the middle
+function treeFloor(T, x, y, w, h) {
+  const f = (T.look && T.look.floor) || "grid",
+    art = TREE_FLOORS[f] ? TREE_FLOORS[f](x, y) : `<rect width="${w}" height="${h}" style="fill:url(#fl-${f})"/>`;
+  return `<g class="floor" mask="url(#flMask)">${art}</g>`;
+}
+// the floor tiles and the fade, shared by the trees' floors
+const FLOOR_DEFS =
+  Object.entries(FLOOR_TILE)
+    .map(
+      ([k, [tw, th, d]]) =>
+        `<pattern id="fl-${k}" width="${tw}" height="${th}" patternUnits="userSpaceOnUse"><path d="${d}" style="fill:none;stroke:#fff;stroke-width:1"/></pattern>`,
+    )
+    .join("") +
+  `<radialGradient id="flFade"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>` +
+  `<mask id="flMask" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#flFade)"/></mask>`;
 // a perk's tube: one cylinder of light drawn in true perspective (its top and bottom rims the same ellipse), standing on
 // a projector pad; W is warm (owned), C cold. TUBE.pad is the pad's middle, where the tube meets the floor
 const TUBE = { pad: 40 };
@@ -358,21 +389,57 @@ const tubeGrad = t => {
   );
 };
 const TUBE_DEFS =
-  `<defs>${tubeGrad("W")}${tubeGrad("C")}<linearGradient id="tsh" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/>` +
+  `<defs>${FLOOR_DEFS}${tubeGrad("W")}${tubeGrad("C")}<linearGradient id="tsh" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/>` +
   `<stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>` +
   `<pattern id="tscan" width="4" height="2.5" patternUnits="userSpaceOnUse"><rect width="4" height=".8" fill="#fff" fill-opacity=".09"/></pattern></defs>`;
 // the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
-// the tree lies like a floor seen from above, far rows smaller; the camera glides to bring the picked perk near and
-// centred (CSS skCam runs from the last aim, SK_CAM, to the new one)
-let SK_CAM = null;
-function treeCam(T, pick, px, py, w, h) {
-  const x = Math.round((w / 2 - px) * 0.7),
-    y = Math.round(Math.max(0, h - 90 - py) * 0.4) - 15,
-    from = SK_CAM || { x, y: y + 60 };
-  SK_CAM = { x, y };
-  return `--camX0:${from.x}px;--camY0:${from.y}px;--camX:${x}px;--camY:${y}px`;
+// a tree's size on the floor
+const treeSize = L => ({ w: TREE_CELL.left + L.cols * TREE_CELL.w, h: TREE_CELL.top + L.rows * TREE_CELL.h });
+const TREE_GAP = 140; // floor between a tree and its faded neighbours
+// the floor seen from above: the shown tree with the trees before and after it faded at its sides, far rows smaller.
+// The camera aims at the picked perk (bringing it near and centred) and glides there (CSS transitions --camX/--camY);
+// flipping trees pans it across the floor from the old tree to the new one (skillsTab.after, panTree)
+function treeWorldHtml(T, pick) {
+  const i = TREES.indexOf(T),
+    near = d => TREES[(i + d + TREES.length) % TREES.length],
+    L = treeLayout(T),
+    { w, h } = treeSize(L),
+    p = L.at[pick] || L.at[T.k[0].id],
+    px = TREE_CELL.left + p.x * TREE_CELL.w + TREE_CELL.w / 2,
+    py = TREE_CELL.top + (L.rows - 1 - p.y) * TREE_CELL.h,
+    camX = Math.round((w / 2 - px) * 0.7),
+    camY = Math.round(Math.max(0, h - 90 - py) * 0.4) - 15,
+    ghost = d => {
+      const N = near(d),
+        s = treeSize(treeLayout(N)),
+        x = d < 0 ? -TREE_GAP - s.w : w + TREE_GAP;
+      return `<div class="skGhost" style="left:${x}px;top:${h - s.h}px">${treeHtml(N, null, true)}<b>${N.n}</b></div>`;
+    };
+  return (
+    `<div class="skWorld" style="width:${w}px;height:${h}px;--camX:${camX}px;--camY:${camY}px">` +
+    `${ghost(-1)}${treeHtml(T, pick)}${ghost(1)}</div>`
+  );
+}
+let SK_PAN = 0; // the way the last flip went, for the camera pan
+// pan the camera from the tree you left to the one you flipped to: the old tree is now the neighbour on the side
+// you came from, so start with it in the middle and glide across, the floor turning a little on the way
+function panTree() {
+  const d = SK_PAN,
+    W = $("menu").querySelector(".skWorld"),
+    g = W && W.querySelectorAll(".skGhost")[d > 0 ? 0 : 1];
+  SK_PAN = 0;
+  if (!g) return;
+  const off = W.offsetWidth / 2 - (g.offsetLeft + g.offsetWidth / 2);
+  W.animate(
+    [
+      { "--pan": off + "px", "--yaw": "0deg" },
+      { "--pan": off * 0.45 + "px", "--yaw": d * 5 + "deg", offset: 0.5 },
+      { "--pan": "0px", "--yaw": "0deg" },
+    ],
+    { duration: 750, easing: "cubic-bezier(.45,0,.2,1)" },
+  );
 }
 // a trace from a lower point up to a higher one, its far turn cut at 45 degrees like a circuit board
 function tracePath(xa, ya, xb, yb) {
@@ -468,6 +535,7 @@ function treeFlipHtml() {
 function flipTree(d) {
   const i = TREES.findIndex(T => T.id === SKILL_GROUP);
   SKILL_GROUP = TREES[(i + d + TREES.length) % TREES.length].id;
+  SK_PAN = d;
   snd("blip");
 }
 const skillsTab = {
@@ -476,6 +544,7 @@ const skillsTab = {
   groups: () => SKILL_GROUPS,
   group: () => SKILL_GROUP,
   setGroup(id) {
+    SK_PAN = Math.sign(TREES.indexOf(TREE_BY[id]) - TREES.indexOf(TREE_BY[SKILL_GROUP]));
     SKILL_GROUP = id;
   },
   draw() {
@@ -484,11 +553,12 @@ const skillsTab = {
     return (
       skillTopHtml() +
       `<div class="skStage">${treeIconHtml(T)}<div class="skHead"><h3>${T.n}</h3><small>${treeStatName(T)} ${lvlText(T)}</small>` +
-      `<p>${T.d} <span>${treeLinks(T)}</span></p></div><div class="skBody"><div class="skTreeWrap">${treeHtml(T, id)}</div>` +
+      `<p>${T.d} <span>${treeLinks(T)}</span></p></div><div class="skBody"><div class="skTreeWrap">${treeWorldHtml(T, id)}</div>` +
       `<div class="sDet skCard">${skillDetailHtml(id)}</div></div>${treeFlipHtml()}</div>` +
       statBarHtml(id)
     );
   },
+  after: () => panTree(),
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
   },

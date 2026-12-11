@@ -129,7 +129,10 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   unbroken from pad to pad; lit ones carry a pulse upward. The tree lies like a floor seen from above in forced
   perspective (far rows smaller, the perks short cylinders seen from above, each one SVG in true perspective shaded like glossy glass turned to see-through light with scan lines (`tubeSvg`, `TUBE_SHADES`), glowing stronger per rank; each perk's name and
   ranks lie flat on the floor in front of it, `.tLab`, the rank you're at brightest), and picking a perk glides the view to bring it
-  near (`treeCam`, `SK_CAM`, CSS `skCam`). The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
+  near (`treeWorldHtml`; registered CSS properties `--camX/--camY` glide). The trees before and after lie faded at
+  the sides (`.skGhost`), and flipping pans the camera across the floor to the next one, turning a little on the way
+  (`panTree`). Each tree has its own shade of orange and floor pattern (`look` in `content/skills.js`, `treeFloor`).
+  Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
   The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
   round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's

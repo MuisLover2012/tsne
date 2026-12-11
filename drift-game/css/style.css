@@ -1345,14 +1345,30 @@ body.cut #compass { display: none !important; }
 /* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
    stands up out of it facing you; picking a perk glides the view to bring it near (15b treeCam: --camX/Y and where
    they come from, --camX0/Y0) */
-.skStage .skTreeWrap { position: relative; overflow: visible; perspective: 560px; perspective-origin: 50% 10%; height: 396px; overflow: hidden;
-  -webkit-mask: linear-gradient(180deg, transparent, #000 10%, #000 93%, transparent); mask: linear-gradient(180deg, transparent, #000 10%, #000 93%, transparent); }
-.skStage .sSkTree {
-  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: 50% 100%;
-  transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) translate(var(--camX), var(--camY)); --tilt: 56deg;
-  animation: skCam 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+.skStage .skTreeWrap { position: relative; overflow: visible; perspective: 560px; perspective-origin: 50% 10%; height: 396px; overflow-x: visible; overflow-y: clip; }
+@property --camX { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --camY { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --pan { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --yaw { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.skStage .skWorld {
+  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: 50% 100%; --tilt: 56deg;
+  transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) rotateZ(var(--yaw)) translate(calc(var(--camX) + var(--pan)), var(--camY));
+  transition: --camX 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), --camY 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@keyframes skCam { from { transform: translateX(-50%) scale(1.25) rotateX(var(--tilt)) translate(var(--camX0), var(--camY0)); } }
+.skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+/* each tree its own shade of orange (--hue, from TREES look) and its own floor pattern (15b treeFloor) */
+.skStage .sSkTree > svg { filter: hue-rotate(var(--hue, 0deg)); overflow: visible; }
+.skStage .sSkTree .tube { filter: hue-rotate(var(--hue, 0deg)); }
+.sSkTree svg .floor { opacity: 0.22; }
+.sSkTree svg .floor path, .sSkTree svg .floor circle { fill: none; stroke: rgb(var(--tube)); stroke-width: 1; }
+.sSkTree svg .floor rect { stroke: none; filter: sepia(1) saturate(4) hue-rotate(-12deg); }
+/* the trees before and after this one, faded at the sides: almost not there */
+.skStage .skGhost { position: absolute; transform-style: preserve-3d; opacity: 0.13; pointer-events: none; }
+.skStage .skGhost .sSkTree { position: relative; }
+.skStage .skGhost > b {
+  position: absolute; left: 0; right: 0; bottom: -40px; text-align: center; font: 400 28px var(--sBody); letter-spacing: 0.04em;
+  color: rgb(var(--ink));
+}
 /* the tube stands up out of the floor, leaning back a little so you look down on it; its name and ranks lie flat on
    the floor beside it, written on the surface */
 .skStage .sSkTree .tNode { transform-origin: 50% 40px; transform: rotateX(calc(-1 * var(--tilt) + 24deg)); }
@@ -1372,9 +1388,9 @@ body.cut #compass { display: none !important; }
 .skStage .tNode.locked .tube { opacity: 0.4; }
 .skStage .tNode.open .tube .pad { animation: hFlicker 2.6s steps(1) infinite; }
 /* the glow grows with each rank: a faint warmth at the first, blazing when full */
-.skStage .tNode.own .tube { filter: drop-shadow(0 0 calc(3px + 12px * var(--heat)) rgb(var(--tube) / calc(0.2 + 0.7 * var(--heat)))) brightness(calc(0.85 + 0.5 * var(--heat))); }
+.skStage .tNode.own .tube { filter: hue-rotate(var(--hue, 0deg)) drop-shadow(0 0 calc(3px + 12px * var(--heat)) rgb(var(--tube) / calc(0.2 + 0.7 * var(--heat)))) brightness(calc(0.85 + 0.5 * var(--heat))); }
 .skStage .tNode.on .tube .padRing { stroke: rgb(var(--tubeHot)); stroke-width: 1.4; stroke-opacity: 1; }
-.skStage .tNode:hover .tube, .skStage .tNode.padfocus .tube { filter: drop-shadow(0 0 10px rgb(var(--tube) / 0.6)) brightness(1.2); }
+.skStage .tNode:hover .tube, .skStage .tNode.padfocus .tube { filter: hue-rotate(var(--hue, 0deg)) drop-shadow(0 0 10px rgb(var(--tube) / 0.6)) brightness(1.2); }
 .skStage .sSkTree .tLab {
   position: absolute; padding: 0; border: 0; background: none; white-space: nowrap; text-align: left; line-height: 1.2; cursor: pointer;
   font: 400 13px var(--sBody); letter-spacing: 0.02em; color: rgb(var(--ink) / 0.85); text-shadow: 0 0 6px rgb(0 0 0 / 0.8);
