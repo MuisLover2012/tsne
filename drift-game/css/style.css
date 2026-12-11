@@ -1344,45 +1344,35 @@ body.cut #compass { display: none !important; }
 
 /* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
    stands up out of it facing you; the camera holds still on a tree and slides to the next when you flip (15b panTree) */
-.skStage .skTreeWrap { position: relative; overflow: visible; perspective: 900px; perspective-origin: 50% 20%; height: 396px; overflow-x: visible; overflow-y: clip; }
+.skStage .skTreeWrap { position: relative; overflow: visible; perspective: 900px; perspective-origin: 50% 0%; height: 396px; overflow-x: visible; overflow-y: clip; }
 @property --fx { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @property --cam { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --drop { syntax: "<length>"; inherits: false; initial-value: 130px; }
 .skStage .skWorld {
   position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d;
-  transform: translate(var(--fx), var(--fy)) translateZ(var(--cam)) rotateY(var(--spin));
-  transition: --spin 0.9s cubic-bezier(0.22, 1, 0.36, 1), --cam 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translate(var(--fx), calc(var(--fy) + var(--drop))) translateZ(var(--cam)) rotateY(var(--spin));
+  transition: --spin 0.9s cubic-bezier(0.22, 1, 0.36, 1), --cam 0.9s cubic-bezier(0.22, 1, 0.36, 1), --drop 0.9s cubic-bezier(0.22, 1, 0.36, 1),
     --fx 0.7s cubic-bezier(0.22, 1, 0.36, 1), --fy 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  --tilt: 0deg;
+  --tilt: 0deg; --lean: 50deg; --drop: 130px;
 }
+.skStage .skWorld.zoom { --drop: -10px; }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
-.skStage .skWorld .tNode { transform: none; }
+/* each tree leans back like a floor from its root row, narrowing toward the top; its tubes, names and labels stand up
+   again to face you */
+.skStage .skWorld .tNode { transform-origin: 50% 40px; transform: rotateX(calc(-1 * var(--lean) + 22deg)); }
+.skStage .skWorld .tBranch, .skStage .skWorld .tNeed { transform: rotateX(calc(-1 * var(--lean))); transform-origin: 50% 100%; }
+.skStage .skPlot > b { transform: rotateX(calc(-1 * var(--lean))); transform-origin: 50% 0; }
 /* a tree in the ring: turned to its place and pushed out to face the middle; fainter the further round it stands */
 .skStage .skPlot {
   position: absolute; transform-style: preserve-3d; backface-visibility: hidden;
-  transform: rotateY(var(--a)) translateZ(calc(-1 * var(--R)));
+  transform: rotateY(var(--a)) translateZ(calc(-1 * var(--R))) rotateX(var(--lean)); transform-origin: 50% var(--rootY);
 }
 .skStage .skPlot > .sSkTree, .skStage .skPlot > b { opacity: calc(1 - var(--k) * 0.34); transition: opacity 0.6s ease; }
 .skStage .skPlot.far > b { opacity: 0; }
 .skStage .skPlot.far, .skStage .skWorld.zoom .skPlot:not(.sel) { pointer-events: none; }
 .skStage .skWorld.zoom .skPlot:not(.sel) > .sSkTree, .skStage .skWorld.zoom .skPlot:not(.sel) > b { opacity: 0; }
-/* the circuit round the ring: a two-rail trace through every tree's root; warm where you hold ranks, a pulse of
-   light running round it */
-.skStage .skLink {
-  position: absolute; height: 4px; margin-top: -2px; transform: translateZ(-1px); border-radius: 2px;
-  background: rgb(var(--ink) / 0.22); box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.1);
-}
-.skStage .skLink.high { height: 2px; margin-top: -1px; background: rgb(var(--ink) / 0.12); box-shadow: none; }
-.skStage .skLink.high::after { animation-duration: 5s; opacity: 0.5; }
-.skStage .skLink:not(.high) { background: rgb(var(--ink) / 0.32); }
-.skStage .skLink.lit { background: rgb(var(--tube) / 0.75); box-shadow: 0 0 10px rgb(var(--tube) / 0.6); }
-.skStage .skLink::after {
-  content: ""; position: absolute; inset: -1px 0; border-radius: 2px;
-  background: linear-gradient(90deg, transparent 40%, rgb(var(--tubeHot)) 50%, transparent 60%) no-repeat;
-  background-size: 50% 100%; animation: linkPulse 3s linear infinite;
-}
-@keyframes linkPulse { from { background-position: -100% 0; } to { background-position: 200% 0; } }
 /* its name and level along the bottom, like a horizon */
 .skStage .skPlot > b {
   position: absolute; left: -100px; right: -100px; top: calc(100% + 40px); text-align: center;

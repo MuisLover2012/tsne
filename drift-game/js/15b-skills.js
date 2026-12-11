@@ -411,8 +411,7 @@ function treeWorldHtml(T, pick) {
     sizes = TREES.map(N => treeSize(treeLayout(N))),
     W = Math.max(...sizes.map(z => z.w)),
     H = Math.max(...sizes.map(z => z.h)),
-    R = Math.round((W + 220) / (2 * Math.sin(Math.PI / n))),
-    half = R * Math.tan(Math.PI / n); // half a side of the ring, so the stretches meet corner to corner
+    R = Math.round((W + 220) / (2 * Math.sin(Math.PI / n)));
   SK_SPIN += ((((sel * step - SK_SPIN) % 360) + 540) % 360) - 180; // the short way round
   const plots = TREES.map((N, i) => {
     const z = sizes[i],
@@ -421,11 +420,8 @@ function treeWorldHtml(T, pick) {
       at = k ? (k <= 2 ? "near" : "far") : "sel",
       held = N.k.reduce((m, q) => m + rankOf(q.id), 0);
     return (
-      `<div class="skPlot ${at}" style="left:${-z.w / 2}px;top:${H / 2 - z.h}px;width:${z.w}px;height:${z.h}px;--a:${-i * step}deg;--k:${k}">` +
+      `<div class="skPlot ${at}" style="left:${-z.w / 2}px;top:${H / 2 - z.h}px;width:${z.w}px;height:${z.h}px;--a:${-i * step}deg;--k:${k};--rootY:${z.h - TREE_CELL.h + 40}px">` +
       (k <= 2 ? treeHtml(N, k ? null : pick, !(k === 0 && SK_ZOOM)) : "") +
-      // its stretch of the circuit that runs round the ring through every root, joining the trees into one web
-      `<i class="skLink${held ? " lit" : ""}" style="left:${z.w / 2 - half}px;top:${z.h - TREE_CELL.h + 40}px;width:${2 * half}px"></i>` +
-      `<i class="skLink high" style="left:${z.w / 2 - half}px;top:${z.h - H + 8}px;width:${2 * half}px"></i>` +
       `<b>${N.n}<small>${lvlText(N)} · ${held}</small></b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`
     );
   });
@@ -436,7 +432,7 @@ function treeWorldHtml(T, pick) {
     fx = p && SK_ZOOM ? Math.round((w / 2 - TREE_CELL.left - p.x * TREE_CELL.w - TREE_CELL.w / 2) * 0.35) : 0,
     fy = p && SK_ZOOM ? Math.round((h / 2 - TREE_CELL.top - (L.rows - 1 - p.y) * TREE_CELL.h) * 0.35) : 0;
   return (
-    `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="--spin:${SK_SPIN}deg;--R:${R}px;--cam:${SK_ZOOM ? R - 260 : R - 1250}px;` +
+    `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="--spin:${SK_SPIN}deg;--R:${R}px;--cam:${SK_ZOOM ? R - 200 : R - 1050}px;` +
     `--fx:${fx}px;--fy:${fy}px">${plots.join("")}</div>`
   );
 }
