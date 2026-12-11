@@ -112,11 +112,14 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
   picked area filled. The suit menu itself has no frame: it fills the screen.
   On top of that is frosted glass (the very last block): every pane (HUD, messages, menus, cards) is frosted
-  glass with round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`). Everything is flat
-  and straight: no pane, card or HUD corner is tilted, skewed or turned in 3D, so all text reads square on.
-  The hub is five same-size glass cards in a cross (Skills above, Inventory and Character at the sides, Map below,
-  the Log in the middle). The card under the mouse (or picked with arrows or a pad, `hubAim` sets `.padfocus`)
-  lights up: it grows a little, its frost brightens, it glows red and its text turns full white.
+  glass with round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`). Everything but the
+  hub is flat and straight: no pane, list or HUD corner is tilted, skewed or turned in 3D, so all text reads square on.
+  The one 3D place is the hub (the wheel): a dial lying back (`hubRing`), built from rings at different heights,
+  with a light wedge that swings to the screen you point at (`--aim`, set by `hubAim`). Glass cards stand round it at
+  different depths but all face you square on, so their text reads; the Log floats as a glass puck over the centre.
+  The card under the mouse (or picked with arrows or a pad, `hubAim` sets `.padfocus`) slides forward, grows a
+  little, brightens and glows red. Only the cards take the mouse (`.sHub` has no pointer events), since the far
+  cards sit behind the page's own plane. On opening the rings unfold and the cards fly in.
   Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
   Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.

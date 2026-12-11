@@ -22,12 +22,30 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
+// the dial under the wheel: a 3D device lying back, built from stacked layers at different heights (a glass base, a
+// ring of ticks, a turning dashed ring, the inner ring), and a light wedge that swings to the screen you point at
+// (--aim, set by hubAim)
+function hubRing() {
+  const c = 170,
+    m = (x, y) => `M${c + x} ${c + y}`,
+    ring = (cls, inner) => `<svg class="hL ${cls}" viewBox="0 0 340 340" fill="none">${inner}</svg>`;
+  return (
+    `<div class="hRing"><i class="hBase"></i><i class="hWedge"></i>` +
+    ring("hL1", `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="150" class="r1"/>`) +
+    ring(
+      "hL2",
+      `<circle cx="${c}" cy="${c}" r="126" class="r4"/><path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>`,
+    ) +
+    ring("hL3", `<circle cx="${c}" cy="${c}" r="104" class="r2"/>`) +
+    `</div>`
+  );
+}
 // the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
 function hubHtml() {
   const bar = (l, v, max, c) =>
     `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
   return (
-    `<div class="sHub"><div class="hWheel">` +
+    `<div class="sHub"><div class="hWheel">${hubRing()}` +
     HUB.map(h =>
       sBtn("tab:" + h.tab, `<i>0${h.tab + 1}</i><span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
     ).join("") +
@@ -482,10 +500,14 @@ function hubPad(x, y) {
   if (pressed(0) && arm) arm.click();
   else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
 }
-// light up the card at one point of the hub (it grows and glows, see .hArm.padfocus in the CSS)
+// light up the card at one point of the wheel (it slides forward, grows and glows, see .hArm.padfocus in the CSS)
+// and swing the light wedge on the dial to it
 function hubAim(at) {
   const el = $("menu"),
-    arm = el.querySelector(".hArm." + at);
+    arm = el.querySelector(".hArm." + at),
+    ring = el.querySelector(".hRing");
+  if (ring && at !== "mid") ring.style.setProperty("--aim", { up: 0, right: 90, down: 180, left: 270 }[at] + "deg");
+  if (ring) ring.classList.toggle("aimed", at !== "mid");
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
     arm.classList.add("padfocus");
