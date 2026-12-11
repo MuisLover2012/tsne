@@ -1357,7 +1357,7 @@ body.cut #compass { display: none !important; }
     --lift 0.55s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .skStage .skWorld.zoom { --zoom: 1.25; --tilt: 50deg; }
-.skStage .skWorld.over { --zoom: 0.5; --tilt: 46deg; --lift: -125px; }
+.skStage .skWorld.over { --zoom: 0.5; --tilt: 46deg; --lift: -115px; }
 .skStage .skTreeWrap { transition: perspective-origin 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
 .skStage .skTreeWrap:has(.skWorld.over) { perspective-origin: 50% 45%; }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
@@ -1365,18 +1365,18 @@ body.cut #compass { display: none !important; }
 /* the pages: the top one (sel), the ones under it stepping down and back (--k), the one before slid out in front */
 .skStage .skPlot {
   position: absolute; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s;
-  transform: translate3d(0, calc(var(--k) * -230px), calc(var(--k) * -10px)) scale(calc(1 - var(--k) * 0.04)); opacity: calc(0.9 - var(--k) * 0.16);
+  transform: translate3d(calc(var(--d) * 560px), calc(var(--k) * -90px), calc(var(--k) * -10px)) scale(calc(1 - var(--k) * 0.08));
+  opacity: calc(0.75 - var(--k) * 0.25); filter: blur(calc(var(--k) * 2.5px));
 }
-.skStage .skPlot.sel { opacity: 1; }
-.skStage .skPlot.out { transform: translate3d(0, 320px, 90px); opacity: 0; pointer-events: none; }
+.skStage .skPlot.sel { opacity: 1; filter: none; }
 .skStage .skPlot.deep { opacity: 0; pointer-events: none; }
-.skStage .skWorld.zoom .skPlot.under { opacity: calc(0.16 - var(--k) * 0.03); pointer-events: none; }
+.skStage .skWorld.zoom .skPlot.under { opacity: calc(0.28 - var(--k) * 0.1); pointer-events: none; }
 .skStage .skPlot > b {
   position: absolute; left: 0; right: 0; bottom: -64px; text-align: center; font: 400 44px var(--sBody); letter-spacing: 0.04em;
   color: rgb(var(--ink)); transition: opacity 0.45s;
 }
-.skStage .skPlot.out > b, .skStage .skPlot.deep > b, .skStage .skWorld.zoom .skPlot > b { opacity: 0; }
-.skStage .skPlot.under > b { top: -96px; bottom: auto; font-size: 40px; color: rgb(var(--ink) / 0.8); }
+.skStage .skPlot.deep > b, .skStage .skWorld.zoom .skPlot > b { opacity: 0; }
+.skStage .skPlot.under > b { color: rgb(var(--ink) / 0.8); }
 .skStage .skWorld.over .skPlot.sel > b { color: rgb(var(--tubeHot)); text-shadow: 0 0 24px rgb(var(--tube) / 0.8); }
 /* the chosen tree in the overview: a lit frame on the floor round it */
 .skStage .skPlot::before {
@@ -1426,3 +1426,5 @@ body.cut #compass { display: none !important; }
 .skStage .skBody { height: 396px; }
 .skStage .skCard { height: 380px; overflow-y: auto; box-sizing: border-box; }
 .skStage .skPlot.under::before { border-color: rgb(var(--ink) / 0.4); background: rgb(20 20 26 / 0.85); }
+/* the tree fades and frosts the further it reaches from the side with the text: sharp near the card, misty at the far edge */
+.skStage .skTreeWrap { -webkit-mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 22%, #000 55%); mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 22%, #000 55%); }
