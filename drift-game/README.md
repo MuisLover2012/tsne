@@ -116,7 +116,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   hub is flat and straight: no pane, list or HUD corner is tilted, skewed or turned in 3D, so all text reads square on.
   The one 3D place is the hub (the wheel): a dial lying back (`hubRing`), built from rings at different heights,
   with a light wedge that swings to the screen you point at (`--aim`, set by `hubAim`). Glass cards stand round it at
-  different depths but all face you square on, so their text reads; the Log floats as a glass puck over the centre.
+  different depths but all face you square on, so their text reads; the Log floats as a card like the others over the centre.
   The card under the mouse (or picked with arrows or a pad, `hubAim` sets `.padfocus`) slides forward, grows a
   little, brightens and glows red. Only the cards take the mouse (`.sHub` has no pointer events), since the far
   cards sit behind the page's own plane. On opening the rings unfold and the cards fly in.

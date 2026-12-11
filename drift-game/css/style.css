@@ -1080,13 +1080,12 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 .hArm.left { left: 6%; top: 44%; --pos: translateY(-50%) translateZ(-30px); animation-delay: 0.26s; }
 .hArm.right { right: 6%; top: 44%; --pos: translateY(-50%) translateZ(-30px); animation-delay: 0.3s; }
 .hArm.down { left: 50%; bottom: 0; --pos: translateX(-50%) translateZ(60px); animation-delay: 0.36s; }
-/* the log floats over the dial's centre as a round glass puck, bobbing gently */
+/* the log floats over the dial's centre as a card like the others, bobbing gently */
 .hArm.mid {
-  left: 50%; top: 54%; min-width: 0; width: 118px; height: 118px; padding: 0; border-radius: 50%; align-content: center;
+  left: 50%; top: 54%;
   --pos: translate(-50%, -50%) translateZ(70px);
   animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) 0.1s both, hBob 4s ease-in-out 1s infinite alternate;
 }
-.hArm.mid span { font-size: 24px; }
 .hArm.up, .hArm.left, .hArm.right, .hArm.down, .hArm.mid { transform: var(--pos) translateZ(var(--lift)) scale(var(--grow, 1)); }
 .hArm:hover, .hArm.padfocus {
   --lift: 46px;
