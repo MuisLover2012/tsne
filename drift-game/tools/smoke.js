@@ -2964,8 +2964,8 @@ const SHOTS = process.argv.includes("--shots");
       SUIT_TAB === 2 &&
       !SK_ZOOM &&
       !!$("menu").querySelector(".skWorld.over") &&
-      $("menu").querySelectorAll(".skTile:not(.far)").length === 5 &&
-      VMINI.length === 5 &&
+      $("menu").querySelectorAll(".skTile").length === 10 &&
+      VMINI.length === 11 &&
       suitActs()[0].dataset.k === "zoomIn";
     suitActs()[0].click();
     r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");

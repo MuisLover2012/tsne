@@ -131,9 +131,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
   (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is
   plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
-  camera every frame. The overview (B) fans the trees out side by side, each in its own small canvas seen from high
-  above with its name under it (`.skTile`, `voxMiniCam`): the chosen one in front, the rest stepping back and fading
-  to the sides; left/right (LB/RB) slides the fan, clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
+  camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
+  from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
+  it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
   goes back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera follows the picked perk up the tree, and the
   picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
   size whatever the tree (fixed heights, last CSS block). The

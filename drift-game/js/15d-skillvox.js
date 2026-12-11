@@ -14,7 +14,7 @@ const VOX = {
   ease: 6, // how fast the camera glides (per second)
   fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the overview: each tree from high above its root, whole
-  mini: { back: -12, up: 95, look: 50, aim: 0.5, lens: 0.62, fog: [400, 900] },
+  mini: { back: -14, up: 100, look: 55, aim: 0.5, lens: 0.62, fog: [400, 900] },
   // zoomed in: just behind and above the root, looking steeply down along the tree; follow moves it up the tree
   // with the picked perk. lens: the focal length as a share of the canvas width, small is a wide lens and a hard perspective
   zoom: { back: -2, up: 40, look: 36, aim: 0.56, follow: 0.4, side: 0.5, lens: 0.32 },
@@ -164,14 +164,16 @@ function voxAim(sel, pick) {
 }
 
 // show the scenes for the screen as it is now (after each redraw of the skills screen); keeps drawing while it's open.
-// Zoomed in: one big scene; a fresh one flies down into place. The overview: each tree on show in its own canvas
+// Zoomed in: one big scene; a fresh one flies down into place. The overview: each tree in its own canvas
 function skVoxShow() {
   const root = $("menu").querySelector(".skWorld");
   if (!root) return;
   const cv = root.querySelector(".skVox"),
     sel = TREES.findIndex(T => T.id === SKILL_GROUP),
     pick = pickedOf(skillIds());
-  VMINI = [...root.querySelectorAll(".skTile:not(.far) .skMini")].map(c => [c, voxBuild(+c.dataset.t, null, 0)]);
+  VMINI = [...root.querySelectorAll(".skMini")].map(c => [c, voxBuild(+c.dataset.t, null, 0)]);
+  const on = root.querySelector(".skTile.sel");
+  if (on) on.scrollIntoView({ block: "nearest" }); // the list keeps the chosen tree in view
   if (cv) {
     VSCENE = voxBuild(sel, pick, 2);
     VCAM.to = voxAim(sel, pick);

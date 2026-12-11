@@ -235,7 +235,7 @@ function treeLayout(T) {
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
 // the skill screen's voxel canvases (15d-skillvox draws them) and the text and buttons. The overview: a canvas per
-// tree with its name under it, fanned out. Zoomed in: one big scene of the chosen tree, a button over each perk's
+// tree with its name under it, in a list. Zoomed in: one big scene of the chosen tree, a button over each perk's
 // tube with its name and ranks, and each row the level it needs, each pinned to a spot in the scene (data-at="tree,
 // column,row,height" in the tree's own layout) that 15d moves with the camera every frame
 let SK_ZOOM = false;
@@ -243,17 +243,18 @@ function treeWorldHtml(T, pick) {
   const n = TREES.length,
     sel = TREES.indexOf(T);
   let html = "";
-  if (!SK_ZOOM)
-    // the overview: every tree side by side, the chosen one in front, the rest stepping back and fading to the sides
-    TREES.forEach((N, i) => {
-      const d = ((i - sel + n + Math.floor(n / 2)) % n) - Math.floor(n / 2),
-        k = Math.abs(d),
-        held = N.k.reduce((m, q) => m + rankOf(q.id), 0);
-      html +=
-        `<button class="skTile${d ? "" : " sel"}${k > 2 ? " far" : ""}" data-k="zoom:${N.id}" style="--d:${d};--k:${k}">` +
-        `<canvas class="skMini" data-t="${i}"></canvas><b>${N.n}<small>${lvlText(N)} · ${held}</small></b></button>`;
-    });
-  else {
+  if (!SK_ZOOM) {
+    // the overview: a list of every tree in two columns, each small with its name under it, and the chosen one big
+    // beside it
+    html = TREES.map((N, i) => {
+      const held = N.k.reduce((m, q) => m + rankOf(q.id), 0);
+      return (
+        `<button class="skTile${i === sel ? " sel" : ""}" data-k="zoom:${N.id}"><canvas class="skMini" data-t="${i}"></canvas>` +
+        `<b>${N.n}<small>${lvlText(N)} · ${held}</small></b></button>`
+      );
+    }).join("");
+    html = `<div class="skGrid">${html}</div><canvas class="skMini skBig" data-t="${sel}"></canvas>`;
+  } else {
     const L = treeLayout(T),
       lvl = treeLevel(T);
     for (let y = 0; y < L.rows; y++) {
@@ -284,8 +285,12 @@ function treeOverviewHtml(T) {
 // the d-pad and arrows on the tree: up to the perk that grows from this one, down to the one it grows from, left and
 // right along the row; down from the root reaches the stats, up from the stats the root. Returns the button to focus
 function treeStep(dx, dy) {
-  if (!SK_ZOOM && dx) return (flipTree(dx), renderSuit(), null); // the overview: left and right choose a tree
-  if (!SK_ZOOM) return dy > 0 && $("menu").querySelector(`.skStat[data-k="i:${TREE_BY[SKILL_GROUP].stats[0]}"]`); // down: its stat
+  if (!SK_ZOOM) {
+    // the overview's list, two to a row: left and right step one tree, up and down a row; down off the end, its stat
+    const j = TREES.findIndex(T => T.id === SKILL_GROUP) + (dx || dy * 2);
+    if (j >= 0 && j < TREES.length) return (flipTree(dx || dy * 2), renderSuit(), null);
+    return dy > 0 && $("menu").querySelector(`.skStat[data-k="i:${TREE_BY[SKILL_GROUP].stats[0]}"]`);
+  }
   const id = pickedOf(skillIds()),
     T = TREE_BY[SKILL_GROUP],
     L = treeLayout(T),

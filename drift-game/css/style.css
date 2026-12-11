@@ -1269,21 +1269,26 @@ body.cut #compass { display: none !important; }
 .skStage .skVox { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .skStage .skWorld [data-at] { position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1)); white-space: nowrap; }
 .skStage .skWorld .sSkTree { position: absolute; inset: 0; }
+/* the overview: a list of the trees, two to a row, scrolling; the chosen one big beside it */
+.skStage .skTreeWrap:has(.skWorld.over) { -webkit-mask: none; mask: none; }
+.skStage .skWorld.over { display: flex; gap: 18px; }
+.skStage .skGrid {
+  width: 300px; flex: none; height: 100%; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  align-content: start; padding: 2px 8px 2px 2px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.25) transparent;
+}
 .suit .skStage .skTile {
-  position: absolute; left: 50%; top: 0; width: 320px; height: 396px; margin-left: -160px; padding: 0; border: 0; background: none; box-shadow: none;
-  z-index: calc(10 - var(--k)); opacity: calc(1 - var(--k) * 0.32); transform-origin: 50% 40%;
-  transform: translateX(calc(var(--d) * 150px)) translateY(calc(var(--k) * 14px)) scale(calc(1 - var(--k) * 0.16));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+  padding: 4px 4px 10px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 0.04); box-shadow: none;
+  transition: background 0.3s, box-shadow 0.3s;
 }
-.suit .skStage .skTile.far { opacity: 0; pointer-events: none; }
-.suit .skStage .skTile:hover, .suit .skStage .skTile.padfocus { background: none; box-shadow: none; outline: none !important; }
-.skStage .skMini { display: block; width: 100%; height: 290px; image-rendering: pixelated; }
+.suit .skStage .skTile:hover, .suit .skStage .skTile.padfocus { background: rgb(255 255 255 / 0.09); box-shadow: none; outline: none !important; }
+.suit .skStage .skTile.sel { background: rgb(var(--tube) / 0.1); box-shadow: inset 0 0 0 1px rgb(var(--tube) / 0.45), 0 0 18px rgb(var(--tube) / 0.15); }
+.skStage .skMini { display: block; width: 100%; height: 120px; image-rendering: pixelated; }
+.skStage .skMini.skBig { flex: 1; width: auto; height: 100%; min-width: 0; }
 .skStage .skTile b {
-  display: block; font: 300 24px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--ink) / 0.6);
-  text-shadow: 0 2px 8px #000; transition: color 0.4s;
+  display: block; font: 400 12px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--ink) / 0.7); white-space: nowrap;
 }
-.skStage .skTile b small { display: block; font: 400 12px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
-.skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); text-shadow: 0 0 18px rgb(var(--tube) / 0.6), 0 2px 8px #000; }
+.skStage .skTile b small { display: block; margin-top: 2px; font: 400 10px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
+.skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); }
 /* a perk: an invisible button over its tube, its name and ranks under it */
 .suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
 .suit .skStage .tNode:hover, .suit .skStage .tNode.padfocus { background: none; box-shadow: none; outline: none !important; }
