@@ -426,14 +426,32 @@ for (const f of ["grate", "dirt", "wood", "mat"]) for (const m of "WRSL") SFX[f 
 
 // ---- voices in the walk: what a guard or a passer-by says is heard as mumble speech (02c-mumble), from where they
 // stand: panned to their side of you, quieter further off, muffled behind a wall, and ringing in the room you're in.
-// V: their voice (voiceFor). Returns the mumble's handle (its plan's typewriter times, stop), or null if out of earshot
-function liveVoice(who, text, V) {
+// So a busy room doesn't turn into a wall of babble, only a few are heard at once (VOICE_CAP): whoever is talking to you
+// silences everyone else, a callout beats chatter, and nearer beats further. The words still show; only the sound waits.
+// V: their voice (voiceFor); prio: 0 background chatter, 1 a callout, 2 talking to you. Returns the mumble's handle (its
+// plan's typewriter times, stop), or null if it isn't heard
+const VOICE_CAP = { max: 2, range: 12, chatter: 7, second: 0.5, vol: 0.75, on: [] };
+function liveVoice(who, text, V, prio = 1) {
   try {
     if (typeof MODE === "undefined" || MODE !== "walk" || !P) return null;
     const dx = who.x - P.x,
       dy = who.y - P.y,
-      d = Math.hypot(dx, dy);
-    if (d > 16) return null;
+      d = Math.hypot(dx, dy),
+      Q = VOICE_CAP;
+    if (d > (prio ? Q.range : Q.chatter)) return null;
+    AC = AC || new AudioContext();
+    // who's still talking; the one talking to you shuts the rest up, and nobody starts over them
+    Q.on = Q.on.filter(o => o.h.end > AC.currentTime && o.who !== who);
+    if (Q.on.some(o => o.prio === 2)) return null;
+    if (prio === 2) (Q.on.forEach(o => o.h.stop()), (Q.on = []));
+    // full: a more important or nearer voice takes the place of the least one, otherwise this one stays quiet
+    const rank = (p, dd) => p * 100 - dd;
+    if (Q.on.length >= Q.max) {
+      const least = Q.on.reduce((a, b) => (rank(a.prio, a.d) < rank(b.prio, b.d) ? a : b));
+      if (rank(least.prio, least.d) >= rank(prio, d)) return null;
+      least.h.stop();
+      Q.on.splice(Q.on.indexOf(least), 1);
+    }
     AC = AC || new AudioContext();
     const C = AC,
       bus = roomBus(C, roomNow()),
@@ -446,12 +464,20 @@ function liveVoice(who, text, V) {
     pan.pan.value = clamp(side * 0.8, -0.8, 0.8);
     lp.type = "lowpass";
     lp.frequency.value = seen ? 20000 : 650;
-    out.gain.value = clamp(1.15 - d / 14, 0.08, 1) * (seen ? 1 : 0.55);
+    // fades quickly with distance; chatter is quieter than a callout, and a second voice sits under the first
+    out.gain.value =
+      Q.vol *
+      clamp(1 - d / (prio ? Q.range : Q.chatter), 0, 1) ** 1.6 *
+      (seen ? 1 : 0.5) *
+      (prio ? 1 : 0.6) *
+      (Q.on.length ? Q.second : 1);
     lp.connect(out);
     out.connect(pan);
     pan.connect(bus.in);
     out.connect(bus.rev);
-    return mumble(C, text, V, C.currentTime + 0.08, lp);
+    const h = mumble(C, text, V, C.currentTime + 0.08, lp);
+    Q.on.push({ who, h, prio, d });
+    return h;
   } catch (e) {
     return null;
   }

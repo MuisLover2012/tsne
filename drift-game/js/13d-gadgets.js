@@ -106,18 +106,55 @@ function heardThing(x, y, r, who) {
     }
   }
 }
-// did a shot hitting the ceiling at (x, y) break a lamp? Then it goes dark
+// Every light can be shot: the baked lamps and the room lights (searchlights, power-cycle lamps, alarm beacons). The
+// first hit cracks it (it dims and flickers), the second kills it. A blast puts out every light close by.
+const LIGHT_HIT = { dim: 0.45, reach: 0.75, heard: 5 };
+// the light a shot hitting the ceiling at (x, y) strikes: a lamp in that cell, or a searchlight passing over it
+function lampStruck(x, y) {
+  const cell = l => (l.x | 0) === (x | 0) && (l.y | 0) === (y | 0);
+  return (
+    LAMPS.find(l => !l.off && cell(l)) ||
+    DLIGHTS.find(l => !l.dead && l.k !== "flash" && (l.k === "sweep" ? Math.hypot(l.x - x, l.y - y) < LIGHT_HIT.reach : cell(l)))
+  );
+}
+// one hit on a light: cracked the first time (dimmer, flickering), dark for good the second; true if it went out
+function hitLight(l) {
+  const baked = LAMPS.includes(l),
+    out = !!l.cracked;
+  if (out) {
+    if (baked) l.off = true;
+    else l.dead = true;
+    if (l.k !== "sweep") CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
+  } else {
+    l.cracked = true;
+    if (baked) {
+      l.i *= LIGHT_HIT.dim;
+      l.fl = 1;
+    }
+  }
+  burst(l.x, l.y, 0.95, out ? 14 : 6, [12, 4, 13, 15]);
+  return out;
+}
+// did a shot hitting the ceiling at (x, y) strike a light? It cracks or goes dark, and guards near it come to look
 function shootLamp(x, y) {
-  const l = LAMPS.find(l => !l.off && (l.x | 0) === (x | 0) && (l.y | 0) === (y | 0));
+  const l = lampStruck(x, y);
   if (!l) return false;
-  l.off = true;
-  CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
-  bakeLight();
-  LM[0] = -9;
-  burst(x, y, 0.95, 14, [12, 4, 13, 15]);
-  sfx("glass", 1.2, { pos: [x, y] });
-  heardThing(l.x, l.y, 5);
+  const out = hitLight(l);
+  if (LAMPS.includes(l)) {
+    bakeLight();
+    LM[0] = -9;
+  }
+  sfx("glass", out ? 1.2 : 0.7, { pos: [l.x, l.y] });
+  heardThing(l.x, l.y, LIGHT_HIT.heard);
   return true;
+}
+// a blast at (x, y): every light within r goes dark at once (the light map is baked again a moment later, 13p)
+function lightsOut(x, y, r) {
+  for (const l of [...LAMPS, ...DLIGHTS])
+    if (!l.off && !l.dead && l.k !== "flash" && Math.hypot(l.x - x, l.y - y) < r) {
+      l.cracked = true;
+      if (hitLight(l) && LAMPS.includes(l)) RELIGHT.t = RELIGHT.t || 0.05;
+    }
 }
 // the canisters in the air or on the floor, as small sprites for the renderer's list
 function thrownSprites(list) {

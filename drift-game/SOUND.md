@@ -77,4 +77,8 @@ keeps it human, and the punctuation gives the tune.
   out), `hull` (low, creaking). Each also swaps a few vowels for the station's own (ue, oe, ae).
 - **Helmets**: a guard's voice comes through a gritty suit speaker that keys on with a click and drops off with a hiss.
 - **Where it's heard**: live voices go through `liveVoice`, so they're placed, muffled by walls and ring in the room.
+- **Not too much at once** (`VOICE_CAP` in 02b-acoustics): at most two voices are heard together, the second at half
+  volume. Whoever is talking to you silences everyone else; a callout (once something's up) beats idle chatter, and
+  nearer beats further. Chatter is quieter and only carries about 7 cells, callouts about 12, fading fast with distance.
+  Lines that aren't heard still show as text.
 - **Hear it**: `node drift-game/tools/mumble.js` renders demo clips (or `--say "line" --voice deep --room bay`).

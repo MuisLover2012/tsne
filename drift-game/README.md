@@ -46,7 +46,7 @@ Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`
   holes, metal sparks and takes smaller ones. Everything wears in stages, tearing a few more gouges each time a quarter of it is gone.
 - **Heavy cover** (`barrier`: one by the start, one in the hall, two in the yard): waist-high armoured blocks that take
   about two whole rifle magazines (45 rounds) to break, chipping slowly, so you can lean on them for a while. Your cover wears away, and so does theirs. Guard bolts and pulse charges
-  break things too (one charge splinters a crate, two break it). Shooting a lamp puts it out.
+  break things too (one charge splinters a crate, two break it). Shooting a light cracks it, a second shot puts it out.
 - **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
   round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines). Every round leaves a scar right where it hit: a chip,
   then (more rounds into the same spot) a crater with cracks and soot round it, then a hole torn through onto the pipes
@@ -517,8 +517,10 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   2.5 cells instead of 7.5) and its meter fills more slowly. Guards fighting you lose you sooner in the dark (but never
   within about 3 cells), and their shots spread wider. Firing lights you up for a moment (0.5 s, 0.25 s suppressed).
   The stealth meter shows it: IN LIGHT, DIM, IN SHADOW or MUZZLE FLASH, with a bar.
-- **Shoot out lamps:** a shot into a ceiling lamp breaks it; that pool of light goes dark (the light map is re-baked)
-  and guards near it come to look. The console brings the lamps back.
+- **Shoot out lights:** every light breaks: the baked lamps and the room lights (searchlight, power-cycle lamps, alarm
+  beacons). The first hit cracks it (dimmer, flickering), the second puts it out (`hitLight`, `LIGHT_HIT`); the
+  searchlight is hit where it passes over. A pillar blast or a pulse charge puts out every light close by
+  (`lightsOut`). Guards near a shot light come to look. The console brings the lights back.
 - **Noise-maker** (G, LB): a canister you throw; it arcs, bounces off walls and cover and clatters when it lands.
   Guards who hear it come to where it landed (not to you), so you can lure them away. Three per reset.
 - **Bodies:** a guard who sees a body is alarmed. E by a downed guard drags it behind you (slowly, gun lowered);
@@ -748,7 +750,7 @@ you, more so if they were close.
 | 13a-move | your movement, collision, look, vault, lean, going down |
 | 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
-| 13d-gadgets | the noise-maker, shooting out lamps |
+| 13d-gadgets | the noise-maker, shooting out lights (crack, then out) |
 | 13f-duty | guard duties (work spots, talking pairs), focus, the radio roll call, checking on the missing, bodies found |
 | 13g-feel | input buffering, field of view and tilt, gun spring, hit-stop, pad aim assist |
 | 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |

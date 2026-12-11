@@ -504,13 +504,7 @@ function pillarBlast(q) {
   for (const p of PEOPLE)
     if (!p.dead && !p.enemy)
       fall(p, Math.hypot(p.x - x, p.y - y), (close, dx, dy) => hurtPerson(p, close ? PILLAR.foe1 : PILLAR.foe2, dx, dy));
-  // lamps close by go dark; the light is baked once, after
-  for (const l of LAMPS)
-    if (!l.off && Math.hypot(l.x - x, l.y - y) < PILLAR.lamps) {
-      l.off = true;
-      CCL[(l.y | 0) * MW + (l.x | 0)] = CEILS[0];
-      burst(l.x, l.y, 0.95, 10, [12, 4, 13]);
-    }
+  lightsOut(x, y, PILLAR.lamps); // lights close by go dark (13d); the light is baked once, after
   shatter(ghost, x, y, 0.6, 0, 0, by, PILLAR.bits, 1.3, 300);
   blastProps(x, y, PILLAR.r2, PILLAR.props, by, PILLAR.r1);
   heardThing(x, y, PILLAR.heard, by && by !== "you" ? by : null);
