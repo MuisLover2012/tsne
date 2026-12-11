@@ -131,8 +131,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   ranks lie flat on the floor in front of it, `.tLab`, the rank you're at brightest), and picking a perk glides the view to bring it
   all ten trees laid in a row on it (`treeWorldHtml`). The screen opens on an overview from far up, the chosen
   tree framed and lit; left and right choose a tree, A ("Open the tree") zooms in, B or Esc zooms back out
-  (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera holds still on the tree, its neighbours almost gone at the
-  sides; LB/RB glide to the next tree (CSS transitions on the registered `--cx`, `--zoom`, `--tilt`, `--lift`). The
+  (`SK_ZOOM`, the tab's `leave`). The overview lies nearly flat, facing you. Zoomed in, the camera leans gently toward the picked perk as you
+  move (`--fx`, `--fy`), the neighbours almost gone at the sides; LB/RB glide to the next tree (CSS transitions on the registered `--cx`, `--zoom`, `--tilt`, `--lift`). The
   d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
   down to its parent, left and right along the row, down from the root to the stats. Each tree has its own shade of orange and floor pattern (`look` in `content/skills.js`, `treeFloor`).
   Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).

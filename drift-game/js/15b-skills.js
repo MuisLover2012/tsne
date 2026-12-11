@@ -418,7 +418,13 @@ function treeWorldHtml(T, pick) {
       `<b>${N.n}</b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`;
     x += z.w + TREE_GAP;
   });
-  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="width:${x - TREE_GAP}px;height:${H}px;--cx:${cx}px">${plots}</div>`;
+  // zoomed in, the camera leans a little toward the picked perk, so it drifts as you move round the tree
+  const L = treeLayout(T),
+    { w, h } = treeSize(L),
+    p = L.at[pick],
+    fx = p && SK_ZOOM ? Math.round((w / 2 - TREE_CELL.left - p.x * TREE_CELL.w - TREE_CELL.w / 2) * 0.35) : 0,
+    fy = p && SK_ZOOM ? Math.round((h - TREE_CELL.top - (L.rows - 1 - p.y) * TREE_CELL.h - 110) * 0.3) : 0;
+  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="width:${x - TREE_GAP}px;height:${H}px;--cx:${cx}px;--fx:${fx}px;--fy:${fy}px">${plots}</div>`;
 }
 // the right-hand card in the overview: the chosen tree, what you hold in it, and the way in
 function treeOverviewHtml(T) {

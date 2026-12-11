@@ -1349,14 +1349,16 @@ body.cut #compass { display: none !important; }
 @property --zoom { syntax: "<number>"; inherits: false; initial-value: 1.25; }
 @property --tilt { syntax: "<angle>"; inherits: true; initial-value: 56deg; }
 @property --lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .skStage .skWorld {
   position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: var(--cx) 100%;
-  transform: translateX(calc(-1 * var(--cx))) translateY(var(--lift)) scale(var(--zoom)) rotateX(var(--tilt)) translateY(9px);
-  transition: --cx 0.55s cubic-bezier(0.4, 0, 0.2, 1), --zoom 0.55s cubic-bezier(0.4, 0, 0.2, 1), --tilt 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+  transform: translateX(calc(-1 * var(--cx))) translateY(var(--lift)) scale(var(--zoom)) rotateX(var(--tilt)) translate(var(--fx), calc(9px + var(--fy)));
+  transition: --fx 0.7s cubic-bezier(0.25, 0.8, 0.25, 1), --fy 0.7s cubic-bezier(0.25, 0.8, 0.25, 1), --cx 0.55s cubic-bezier(0.4, 0, 0.2, 1), --zoom 0.55s cubic-bezier(0.4, 0, 0.2, 1), --tilt 0.55s cubic-bezier(0.4, 0, 0.2, 1),
     --lift 0.55s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .skStage .skWorld.zoom { --zoom: 1.25; --tilt: 56deg; }
-.skStage .skWorld.over { --zoom: 0.46; --tilt: 34deg; --lift: -120px; }
+.skStage .skWorld.over { --zoom: 0.4; --tilt: 14deg; --lift: -150px; }
 .skStage .skTreeWrap { transition: perspective-origin 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
 .skStage .skTreeWrap:has(.skWorld.over) { perspective-origin: 50% 45%; }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
