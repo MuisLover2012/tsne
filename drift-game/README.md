@@ -123,12 +123,12 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
   Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
   warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
-  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees stand in a ring round you on dark tiled
-  ground (each tree's own tile pattern and shade of orange, `look` in `content/skills.js`), each perk a voxel dish on
+  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees stand in a ring round you, floating over the
+  frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel dish on
   a stem with its ranks as a row of blocks on top (held ones lit and glowing, the dish warmer per rank), wires of
   small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones. It is seen
   from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near dish is big and the far
-  rows small. Boxes are sorted back to front on a low-resolution canvas shown with crisp pixels; the text over it
+  rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
   (tree names, a button per perk with its name and ranks under its dish, `tubeDigits`, the level each row needs) is
   plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
   camera every frame. The overview looks at the chosen tree with its neighbours to the sides; left/right (LB/RB)

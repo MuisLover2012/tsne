@@ -74,18 +74,18 @@ const TOUGH = ["scatter", "cannon"]; // shotguns and the hand cannon: Endurance'
 // dodgereload (a dodge finishes your reload), scopeslow (hold still on the scope and the world slows), vanish (after
 // a quiet kill you're hard to see for a moment). Plain % bonuses are kept for roots and a few rare cases.
 // a tree may take icon: "path/to/image" for an icon shown faint behind it on the Skills screen (15b treeIconHtml)
-// look: each tree's own shade of the orange (hue: degrees to turn it) and the pattern on its floor (15b TREE_FLOORS)
+// look: each tree's own shade of the orange (hue: degrees to turn it; 15d-skillvox)
 const TREES = [
   // ---- the five stat trees
   {
     id: "body",
     n: "Body",
     stats: ["body"],
-    look: { hue: 26, floor: "radial" },
-    look: { hue: 8, floor: "dots" },
-    look: { hue: 18, floor: "lines" },
-    look: { hue: -14, floor: "rings" },
-    look: { hue: 0, floor: "hex" },
+    look: { hue: 26 },
+    look: { hue: 8 },
+    look: { hue: 18 },
+    look: { hue: -14 },
+    look: { hue: 0 },
     d: "Raw strength: heavy machine guns, fists and takedowns, and carrying more.",
     k: [
       {
@@ -500,7 +500,7 @@ const TREES = [
     id: "rifles",
     n: "Assault rifles",
     stats: ["body", "ref"],
-    look: { hue: 6, floor: "grid" },
+    look: { hue: 6 },
     d: "Assault rifles: the Body side holds them steady, the Reflex side fires on the move.",
     k: [
       {
@@ -560,7 +560,7 @@ const TREES = [
     id: "infil",
     n: "Infiltration",
     stats: ["ref", "nrv"],
-    look: { hue: 12, floor: "lines" },
+    look: { hue: 12 },
     d: "Getting in unseen and fast: the Reflex side slides and vaults, the Nerve side moves light and quiet.",
     k: [
       { id: "lightfoot", n: "Quiet sprint", max: 1, per: { stepNoise: { mul: 0.5 } }, d: "Your sprinting is heard half as far." },
@@ -606,7 +606,7 @@ const TREES = [
     id: "handguns",
     n: "Handguns",
     stats: ["nrv", "foc"],
-    look: { hue: 20, floor: "diamond" },
+    look: { hue: 20 },
     d: "Pistols: the Nerve side kills quietly up close, the Focus side fires fast and true.",
     k: [
       {
@@ -662,7 +662,7 @@ const TREES = [
     id: "eva",
     n: "Zero-G",
     stats: ["foc", "end"],
-    look: { hue: -8, floor: "rings" },
+    look: { hue: -8 },
     d: "Zero gravity and moving in the air: the Focus side steers and aims mid-air, the Endurance side kicks off walls.",
     k: [
       {
@@ -705,7 +705,7 @@ const TREES = [
     id: "heavyarm",
     n: "Heavy armour",
     stats: ["end", "body"],
-    look: { hue: -18, floor: "grid" },
+    look: { hue: -18 },
     d: "Wearing heavy armour: the Endurance side soaks hits, the Body side moves and rams in it.",
     k: [
       {

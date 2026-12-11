@@ -1,5 +1,5 @@
 // ===== the skill screen's scene in voxels (15b draws the text and buttons over it). The ten trees stand in a ring
-// round you on dark tiled ground, each perk a voxel dish on a stem with its ranks as blocks on top, wires of small
+// round you, floating over the screen's frosted pane (no backdrop or floor), each perk a voxel dish on a stem with its ranks as blocks on top, wires of small
 // blocks along the ground from each perk to the ones that grow from it. Seen from above in hard forced perspective, as
 // in sem's sketch: the dish near you big, the far rows small. Drawn on a low-resolution canvas shown with crisp pixels,
 // boxes sorted back to front; the camera glides between spots every frame =====
@@ -11,16 +11,15 @@ const VOX = {
   root: 7, // from the ring's edge to a tree's root
   gap: 4, // ground between two trees in the ring
   ease: 6, // how fast the camera glides (per second)
-  fog: [40, 190], // where the fog starts and where it is whole
-  bg: [9, 9, 12],
+  fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the overview: from near the ring's middle, high, looking down at the middle of the chosen tree
-  over: { back: -16, up: 36, look: 34, aim: 0.5, lens: 0.3 },
+  over: { back: -12, up: 34, look: 34, aim: 0.5, lens: 0.34 },
   // zoomed in: just behind and above the root, looking steeply down along the tree; follow moves it up the tree
   // with the picked perk. lens: the focal length as a share of the canvas width, small is a wide lens and a hard perspective
   zoom: { back: 0, up: 21, look: 25, aim: 0.56, follow: 0.5, side: 0.5, lens: 0.3 },
-  locked: [42, 42, 48],
+  locked: [84, 84, 92],
   open: [128, 126, 124],
-  dark: [26, 26, 30], // a rank you don't hold
+  dark: [50, 50, 56], // a rank you don't hold
   ember: [255, 146, 54], // the orange (turned per tree by its look.hue)
   hot: [255, 206, 150],
 };
@@ -49,16 +48,6 @@ function hueTurn(c, deg) {
 const mixRgb = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // a perk's spot on its tree's ground: across (u) from the middle column, along (v) out from the ring's edge
 const voxSpot = (L, x, y) => [(x - (L.cols - 1) / 2) * VOX.colW, VOX.root + y * VOX.rowD];
-// the tile pattern under each tree (TREES look.floor): which tiles of the ground are lighter
-const VOX_FLOORS = {
-  hex: (i, j) => (i + j) % 2 === 0,
-  lines: (i, j) => (i + j) % 4 === 0,
-  dots: (i, j) => i % 3 === 0 && j % 3 === 0,
-  grid: (i, j) => i % 4 === 0 || j % 4 === 0,
-  diamond: (i, j) => (Math.abs(i) + j) % 4 === 0,
-  rings: (i, j) => Math.round(Math.hypot(i, j)) % 3 === 0,
-  radial: (i, j) => Math.round(Math.hypot(i, j)) % 4 === 0 || Math.abs(Math.atan2(i, j + 0.01) * 2.5) % 1 < 0.15,
-};
 
 // a disc of voxels (cells of size s) at radius r, height z0..z1, as one box per row
 function voxDisc(u, v, r, z0, z1, s, c) {
@@ -115,27 +104,7 @@ function voxBuild(sel, pick) {
       L = treeLayout(T),
       hue = T.look ? T.look.hue : 0,
       ember = hueTurn(VOX.ember, hue),
-      hot = hueTurn(VOX.hot, hue),
-      lit = T.look && VOX_FLOORS[T.look.floor];
-    // the ground: tiles with gaps, some lighter in the tree's own pattern
-    const half = (L.cols * VOX.colW) / 2 + 4,
-      far = VOX.root + L.rows * VOX.rowD + 2,
-      tile = 3;
-    for (let j = Math.floor((VOX.root - 6) / tile); j * tile < far; j++)
-      for (let i = -Math.ceil(half / tile); i * tile < half; i++) {
-        const on = lit && lit(i, j);
-        S.flat.push({
-          ti,
-          u0: i * tile + 0.25,
-          u1: (i + 1) * tile - 0.25,
-          v0: j * tile + 0.25,
-          v1: (j + 1) * tile - 0.25,
-          z0: 0,
-          z1: 0,
-          c: on ? [30, 29, 33] : [19, 19, 23],
-          top: 1,
-        });
-      }
+      hot = hueTurn(VOX.hot, hue);
     for (const k of T.k) {
       const p = L.at[k.id],
         [u, v] = voxSpot(L, p.x, p.y),
@@ -170,7 +139,7 @@ function voxBuild(sel, pick) {
       if (k.up) {
         const q = L.at[k.up],
           on = rankOf(k.up) > 0,
-          w = voxWire(voxSpot(L, q.x, q.y), [u, v], on ? ember.map(x => x * 0.8) : [50, 50, 56]);
+          w = voxWire(voxSpot(L, q.x, q.y), [u, v], on ? ember.map(x => x * 0.8) : [88, 88, 96]);
         for (const b of w.boxes) S.flat.push({ ti, ...b });
         if (on) S.wires.push({ ti, pts: w.pts, c: hot });
       }
@@ -274,8 +243,8 @@ function voxDraw(cv, dt) {
     return [cx + ((X * cam.Rt[0] + Y * cam.Rt[1]) * f) / d, cy - ((X * cam.Up[0] + Y * cam.Up[1] + Z * cam.Up[2]) * f) / d, d];
   };
   const fogAt = d => Math.max(0, Math.min(1, (d - VOX.fog[0]) / (VOX.fog[1] - VOX.fog[0]))),
-    paint = (col, sh, fog) => `rgb(${col.map((x, i) => (x * sh * (1 - fog) + VOX.bg[i] * fog) | 0).join(",")})`;
-  // a box: its top and the sides that face you, lit from the upper left, faded into the fog
+    paint = (col, sh) => `rgb(${col.map(x => (x * sh) | 0).join(",")})`;
+  // a box: its top and the sides that face you, lit from the upper left, fading out with distance
   const box = (ti, b, lift) => {
     const P = [];
     for (let i = 0; i < 8; i++) {
@@ -285,12 +254,13 @@ function voxDraw(cv, dt) {
     }
     const fog = fogAt((P[0][2] + P[7][2]) / 2);
     if (fog >= 1) return;
+    g.globalAlpha = 1 - fog;
     const [fx, fy] = frames[ti],
       side = (nx, ny, px, py) => nx * (px - cam.px) + ny * (py - cam.py) < 0,
       wx = (u, v) => fx * (S.R + v) + fy * u,
       wy = (u, v) => fy * (S.R + v) - fx * u,
       face = (ids, sh) => {
-        g.fillStyle = g.strokeStyle = paint(b.c, sh, fog);
+        g.fillStyle = g.strokeStyle = paint(b.c, sh);
         g.beginPath();
         g.moveTo(P[ids[0]][0], P[ids[0]][1]);
         for (let i = 1; i < 4; i++) g.lineTo(P[ids[i]][0], P[ids[i]][1]);
@@ -306,19 +276,16 @@ function voxDraw(cv, dt) {
       if (side(fx, fy, wx(b.u0, b.v1), wy(b.u0, b.v1))) face([2, 3, 7, 6], 0.6);
     }
     if (cam.pz > b.z1 + lift) face([4, 5, 7, 6], 1);
+    g.globalAlpha = 1;
   };
-  const sky = g.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "rgb(5,5,7)");
-  sky.addColorStop(1, `rgb(${VOX.bg.join(",")})`);
-  g.fillStyle = sky;
-  g.fillRect(0, 0, w, h);
+  g.clearRect(0, 0, w, h); // see-through: the pane shows behind
   g.lineWidth = 0.6;
   g.lineJoin = "round";
   const dist = (ti, u, v) => {
     const [fx, fy] = frames[ti];
     return Math.hypot(fx * (S.R + v) + fy * u - cam.px, fy * (S.R + v) - fx * u - cam.py);
   };
-  // the ground and the wires lie flat: far first; then the dishes, far first, each from the bottom up
+  // the wires lie flat: far first; then the dishes, far first, each from the bottom up
   for (const b of S.flat.map(b => [dist(b.ti, (b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2), b]).sort((a, b) => b[0] - a[0]))
     box(b[1].ti, b[1], 0);
   // a pulse running up each lit wire
@@ -353,7 +320,7 @@ function voxDraw(cv, dt) {
   }
   g.globalCompositeOperation = "source-over";
   S.glows = S.glows.filter(gl => !gl.once);
-  // the text: each label to its spot, bigger near you, fading into the fog
+  // the text: each label to its spot, bigger near you, fading out with distance
   for (const el of cv.parentNode.querySelectorAll("[data-at]")) {
     const [ti, x, y, z] = el.dataset.at.split(",").map(Number),
       L = treeLayout(TREES[ti]),
