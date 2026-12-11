@@ -1,13 +1,11 @@
 // ===== abilities: what skill-tree perks let you do, beyond bigger numbers (the perks are data in content/skills.js) =====
 // A perk with "act" names one of the abilities below; its rank is the ability's stage. Each listens to the events
-// core play emits (kill, killcam, dodge, hurt, youhurt, tick, reset) and works through stats (05b) where it can:
+// core play emits (kill, killcam, dodge, hurt, tick, reset) and works through stats (05b) where it can:
 //   mode        after a killcam you go into the perk's mode (Rage, Flow) for a while: its mods apply, a "slow" one
 //               slows the world a little; every killcam inside it adds time and a stack (up to mode.stack)
 //   charge      sprint into a guard and it goes down (stagger and knockback)
 //   knockdown   your punches floor guards
 //   pin         your rounds make a guard flinch and hold its fire
-//   laststand   once a room a hit that would drop you leaves you on 1 health, in slow motion
-//   secondwind  run dry and your stamina comes straight back (a cooldown)
 //   timeslip    a dodge in a fight slows the world (a cooldown)
 //   dodgereload a dodge (or slide) while reloading finishes the reload
 //   scopeslow   hold still on a sniper's scope and the world slows around the shot (a cooldown)
@@ -17,13 +15,11 @@ const ABILITY = {
   charge: { reach: 0.6, cd: 1, dmg: [0, 8, 20], stag: [0, 1.2, 2.2], kb: [0, 3, 5] },
   knockdown: { stag: [0, 1, 2], kb: [0, 2, 4] },
   pin: { hold: [0, 0.5, 1] },
-  laststand: { slow: [0, 1, 2], heal: [0, 0, 25] },
-  secondwind: { cd: [0, 30, 15] },
   timeslip: { cd: [0, 8, 4], len: [0, 0.6, 1] },
   scopeslow: { hold: 0.5, cd: [0, 10, 5], len: [0, 1.5, 2.5] },
   vanish: { len: [0, 3, 6], stealth: 4 },
 };
-const AB = { cd: {}, modes: {}, stood: false, still: 0, vanishT: 0 };
+const AB = { cd: {}, modes: {}, still: 0, vanishT: 0 };
 // the rank of the strongest perk with this ability that works right now (0 if none)
 function abilityRank(act) {
   let r = 0;
@@ -102,14 +98,6 @@ function scopeTick(dt) {
   AB.still = -99; // once per time on the scope
   focusSlow(ABILITY.scopeslow.len[r], 0.3);
 }
-// run dry: a second wind
-function windTick() {
-  const r = abilityRank("secondwind");
-  if (!r || !P.winded || !abilityReady("secondwind", ABILITY.secondwind.cd[r])) return;
-  P.stam = 1;
-  P.winded = false;
-  toast("Second wind", 0.8);
-}
 // a moment of being hard to see after a quiet kill, then back to normal
 function vanishTick(dt) {
   if (AB.vanishT > 0 && (AB.vanishT -= dt) <= 0) dropMods("vanish");
@@ -118,7 +106,6 @@ on("tick", ({ dt }) => {
   modeTick(dt);
   shoulderTick();
   scopeTick(dt);
-  windTick();
   vanishTick(dt);
 });
 on("killcam", modeStart);
@@ -151,18 +138,8 @@ on("kill", ({ who: e, how }) => {
   addMod("vanish", "stealth", { add: ABILITY.vanish.stealth });
   AB.vanishT = ABILITY.vanish.len[r];
 });
-// last stand: the last of the youhurt listeners (after armour and Endurance), so it sees the hit that lands
-on("youhurt", h => {
-  const r = abilityRank("laststand");
-  if (!r || AB.stood || S.hp - h.dmg >= 1) return;
-  AB.stood = true;
-  h.dmg = Math.max(0, S.hp - 1);
-  P.healLeft = (P.healLeft || 0) + ABILITY.laststand.heal[r];
-  focusSlow(ABILITY.laststand.slow[r], 0.3);
-  toast("Last stand", 1.2);
-});
 on("reset", () => {
   for (const id in AB.modes) dropMods("mode:" + id);
-  Object.assign(AB, { cd: {}, modes: {}, stood: false, still: 0, vanishT: 0 });
+  Object.assign(AB, { cd: {}, modes: {}, still: 0, vanishT: 0 });
   dropMods("vanish");
 });

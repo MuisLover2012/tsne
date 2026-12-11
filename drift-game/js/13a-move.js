@@ -178,7 +178,8 @@ function moveTick(dt) {
   P.slide -= dt;
   P.slideCd -= dt;
   const air = jumpTick(dt),
-    run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag && !P.winded;
+    dry = P.winded && !stat("reserveRun", 0), // winded: no sprint, unless On reserve (15i) lets you run on health
+    run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag && !dry;
   // crouch while sprinting: slide
   if (ck && !P.ck) bufferPress("slide"); // crouch a moment before you reach slide speed still slides
   if (P.buf.slide > 0 && P.run && !air && P.spd > 2.6 && P.slideCd <= 0 && stat("slides", 1) >= 1) {

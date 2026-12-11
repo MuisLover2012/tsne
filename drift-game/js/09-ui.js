@@ -272,7 +272,14 @@ function pollPad(dt) {
   if (!PAD.b[3]) PAD.yT = null;
   if (pressed(8)) openSuit(); // View: the suit menu (18b-menu)
   if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun
-  if (pressed(13)) useStim(); // d-pad down: a stim
+  // d-pad down: tap for a stim, hold to bandage (Patch up, 15i)
+  if (pressed(13)) PAD.ddT = TIME;
+  if (PAD.b[13] && PAD.ddT != null && TIME - PAD.ddT > 0.4) {
+    PAD.ddT = null;
+    emit("bandage", {});
+  }
+  if (!PAD.b[13] && PAD.pb[13] && PAD.ddT != null) useStim();
+  if (!PAD.b[13]) PAD.ddT = null;
   if (pressed(9)) togglePause(true);
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;

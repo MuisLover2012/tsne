@@ -3095,17 +3095,6 @@ const SHOTS = process.argv.includes("--shots");
     P.rel = 1;
     emit("dodge", {});
     r.reload = P.rel < 0.05;
-    // last stand: a hit that would drop you leaves you on 1 health, once a room
-    SK.perk.laststand = 1;
-    applySkills();
-    S.hp = 10;
-    const h = { dmg: 50, how: "bolt", loc: "chest" };
-    emit("youhurt", h);
-    const h2 = { dmg: 50, how: "bolt", loc: "chest" };
-    emit("youhurt", h2);
-    r.stand = S.hp - h.dmg === 1 && SLOWMO.t > 0 && h2.dmg > 10;
-    SLOWMO.t = 0;
-    timeScale(0);
     // vanish: after a takedown you're very hard to see for a moment
     SK.perk.vanish = 1;
     applySkills();
@@ -3126,9 +3115,122 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "abilities: battering ram, knockdown punches, dodge reloads, last stand, vanish, more killcams",
+    "abilities: battering ram, knockdown punches, dodge reloads, vanish, more killcams",
     Object.values(ab).every(Boolean),
     ab,
+  );
+  // ---- the Tough tree (15i): bandage, sprint on reserve, ignore pain, close kills, adrenaline, last breath
+  const tough = await ev(() => {
+    const r = {},
+      hit = d => {
+        const h = { dmg: d, how: "bolt" };
+        emit("youhurt", h);
+        S.hp = Math.max(0, S.hp - Math.round(h.dmg));
+        return h.dmg;
+      },
+      tick = (n, dt = 1 / 60) => {
+        for (let i = 0; i < n; i++) emit("tick", { dt });
+      };
+    resetRoom(2);
+    resetSkills();
+    const max = S.maxHp,
+      e = ENEMIES.find(o => !o.dead);
+    // Patch up: B bandages a little (hands busy, gun down), never past 60%, then not again for a minute
+    SK.perk.patch = 1;
+    applySkills();
+    S.hp = Math.round(max * 0.3);
+    emit("bandage", {});
+    tick(1);
+    r.busy = P.busy > 1 && !!P.bodyM;
+    tick(89);
+    r.patch = Math.abs(S.hp - max * 0.4) < 1 && !(P.busy > 0) && !P.bodyM;
+    emit("bandage", {});
+    r.cooldown = !(TG.patchT > 0);
+    AB.cd.patchup = 0;
+    S.hp = Math.round(max * 0.55);
+    emit("bandage", {});
+    tick(90);
+    r.cap = Math.abs(S.hp - max * 0.6) < 1;
+    // stims work for everyone, also while sprinting
+    S.hp = 30;
+    S.stims = 1;
+    P.healLeft = 0;
+    P.run = true;
+    useStim();
+    r.stimRun = P.healLeft > 0 && S.stims === 0;
+    P.healLeft = 0;
+    // On reserve: winded, you may still sprint, and it costs health
+    SK.perk.reserve = 1;
+    applySkills();
+    S.hp = max;
+    P.winded = true;
+    tick(60);
+    r.reserve = stat("reserveRun", 0) > 0 && S.hp < max && S.hp > max - 6;
+    P.run = false;
+    P.winded = false;
+    // Long breath: twice the seconds of sprint, so half the drain
+    const st0 = stat("stamina", 8);
+    SK.perk.longbreath = 1;
+    applySkills();
+    r.longbreath = Math.abs(stat("stamina", 8) - 2 * st0) < 1e-6;
+    // Ignore pain: after 8 s unhurt, the first 3 s of hits do nothing
+    SK.perk.ignorepain = 1;
+    applySkills();
+    S.hp = max;
+    TG.lastHit = -99;
+    const n1 = hit(10);
+    tick(60);
+    const n2 = hit(10);
+    tick(150);
+    r.ignorepain = n1 === 0 && n2 === 0 && hit(10) > 0;
+    // Take a life and Blood scent: a close kill heals you, and for 3 s hits land softer and you run faster
+    SK.perk.takelife = SK.perk.bloodscent = 1;
+    applySkills();
+    S.hp = 40;
+    const run0 = stat("run", 1);
+    place(e.x - 1, e.y, 0);
+    emit("kill", { who: e, how: "shot" });
+    r.takelife = S.hp > 40;
+    r.bloodscent = stat("dmgTaken", 1) < 0.8 && stat("run", 1) > run0;
+    tick(4, 1);
+    r.scentFades = stat("run", 1) === run0;
+    // Adrenaline: a hit under half health puts you at 70%, with half damage and quicker moves and reloads for 10 s
+    SK.perk.adrenaline = 1;
+    applySkills();
+    TG.lastHit = TIME;
+    const rel0 = stat("reload", 1);
+    S.hp = Math.round(max * 0.6);
+    hit(30);
+    r.adrenaline = S.hp === Math.round(max * 0.7) && stat("dmgTaken", 1) <= 0.5 && stat("reload", 1) < rel0;
+    tick(11, 1);
+    r.adrenFades = stat("reload", 1) === rel0;
+    // Last breath: 0 health keeps you fighting a few seconds; a kill brings you back to half, otherwise you go down
+    SK.perk.laststand = 1;
+    applySkills();
+    TG.lastHit = TIME;
+    S.hp = 10;
+    hit(80);
+    r.lastbreath = S.hp === 1 && TG.dyingT > 0 && document.body.classList.contains("lastbreath") && hit(50) === 0;
+    emit("kill", { who: e, how: "shot" });
+    r.saved = S.hp >= max / 2 && !document.body.classList.contains("lastbreath");
+    S.hp = 10;
+    hit(80);
+    r.ready = S.hp === 0 && !(TG.dyingT > 0); // not again for 2 minutes: that hit drops you
+    AB.cd.laststand = 0;
+    S.hp = 10;
+    hit(80);
+    tick(5, 1);
+    r.down = P.down > 0;
+    SLOWMO.t = 0;
+    timeScale(0);
+    resetSkills();
+    resetRoom(2);
+    return r;
+  });
+  check(
+    "tough: patch up (busy hands, 60% cap, cooldown), stims while running, on reserve, long breath, ignore pain, take a life, blood scent, adrenaline, last breath",
+    Object.values(tough).every(Boolean),
+    tough,
   );
 
   // ---- chests (18g): open one by E, take what's in it, store what you carry ----

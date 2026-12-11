@@ -376,7 +376,7 @@ function startReload() {
 // the gun: drawing and holstering take a moment; aiming, recoil, spread, reloading, the trigger
 function gunTick(dt) {
   P.gun = clamp(P.gun + (S.armed ? 3 : -3) * dt, 0, 1);
-  P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag ? 1 : 0) - P.low) * Math.min(1, dt * 9);
+  P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag || P.busy > 0 ? 1 : 0) - P.low) * Math.min(1, dt * 9);
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
@@ -415,7 +415,7 @@ function gunTick(dt) {
     shootWalk();
     P.cd = P.burstLeft > 0 ? 0.06 : stat("fireCd", 0.26);
   }
-  const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag;
+  const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag && !(P.busy > 0); // busy: bandaging (15i)
   if (trig) {
     if (!S.armed) {
       if (!P.trig) toggleGun();
@@ -881,7 +881,7 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
+  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: P.bodyM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // bodyM: a held pose (bandaging, 15i)
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
@@ -1423,6 +1423,7 @@ function drawViewmodel(ca) {
   }
   HZ = HZ_VIEW; // (put back after the gun)
   if (!TPV && P.mel > 0 && P.gun < 0.5) drawPunch(P.mel / 0.32);
+  emit("viewmodel"); // systems draw what your hands do over the gun (bandaging, 15i)
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,
       hy = P.y + Math.sin(P.a) * 0.28 + Math.cos(P.a) * 0.03,

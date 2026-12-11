@@ -124,6 +124,14 @@ body.aiming #prompt {
 body.lowhp #lowv {
   display: block;
 }
+/* Last breath (15i-tough): the world drains of colour and the edges throb */
+body.lastbreath #c {
+  filter: saturate(0.25) contrast(1.15);
+}
+body.lastbreath #lowv {
+  display: block;
+  animation-duration: 0.55s;
+}
 #hud b.lo {
   color: #ef7d57;
 }

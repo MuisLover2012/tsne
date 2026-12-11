@@ -92,11 +92,11 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
-- Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
+- Keys added since: F stim · B bandage (Patch up) · 1/2 or Tab swap main gun and sidearm · T next variant.
 - Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
-  d-pad up next variant · d-pad down stim · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
+  d-pad up next variant · d-pad down: tap a stim, hold to bandage · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
 - **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
   play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
@@ -433,11 +433,22 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     Plain % perks are kept for roots and a few rare cases.
   - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
     killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
-    little), shoulder charge, knockdown punches, pinning rifle fire, last stand, second wind, time slip (a dodge in a
+    little), shoulder charge, knockdown punches, pinning rifle fire, time slip (a dodge in a
     fight slows the world), dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
     quiet kill. Also by id in 15b: Bullet dodge in three stages (a bolt through your dodge slows the world; then
-    longer dodges; then the world slows by half while you keep 80% of your speed), Slide focus, Adrenaline, Hot swap.
+    longer dodges; then the world slows by half while you keep 80% of your speed), Slide focus, Hot swap.
     Machine-gun and sniper kills earn more killcams (`killcamChance`).
+  - **Tough** (Endurance, `js/15i-tough.js`, numbers in `HARDY`): **Patch up** (root): B, or hold d-pad down (a tap is
+    still a stim), bandages you once a minute, even mid-fight: 10% of max health at the end of a 1.3 s bandage, never
+    past 60%. Your hands are busy (gun lowered, no firing, `P.busy`); first person shows the left forearm wound in white
+    cloth, third person the `bandage` arm poses (`P.bodyM`), with a cloth-tearing sound. Stims stay for everyone, also
+    while sprinting. **On reserve**: winded, you can still sprint (stat `reserveRun`), at 4 health a second, down to a
+    fifth of your health. **Long breath**: stamina × 2 (sprint drains half as fast). **Ignore pain**: after 8 s unhurt,
+    hits in the first 3 s of being hit again do nothing. **Take a life**: a kill within 2.5 cells heals 15%. **Blood
+    scent**: a close kill gives 3 s of 30% less damage and 10% more speed. **Adrenaline**: a hit that takes you under
+    half puts you at 70%, then 10 s of half damage, 20% faster moving and 30% faster reloads; every 2 minutes.
+    **Last breath** (signature): at 0 health you fight on for 4 s on 1 health (grey screen, throbbing edges, a fast
+    heartbeat, hits do nothing); a kill brings you back to half health, else you go down; every 2 minutes.
   - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
     `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
     that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
@@ -809,7 +820,8 @@ you, more so if they were close.
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
-| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, time slip, dodge reloads, scope slow motion, vanish |
+| 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18g-chests | chests in a level to take from and store in (`CHESTS`, `levelChests`, `chestMove`), the Chest screen (`CHEST_TAB`); level data `chests` |
