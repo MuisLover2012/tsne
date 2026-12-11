@@ -92,7 +92,7 @@ const SHOTS = process.argv.includes("--shots");
   check("sprint is faster", mv.run > 3.3);
   check("stops quickly when you let go", mv.stop < 0.3);
   check("crouch is slower and lower", mv.crouch < 1.2 && mv.eye > 0.9 && mv.stand < 0.1);
-  // you start from zero: half health, no dodge, slide, wall jumps or killcams, clumsy hands; perks give them back
+  // you start from zero: full health, no dodge, slide, wall jumps or killcams, clumsy hands; perks give them back
   const zero = await ev(() => {
     resetRoom();
     const hp = S.maxHp;
@@ -111,6 +111,7 @@ const SHOTS = process.argv.includes("--shots");
     sim(1);
     const locked = stat("wallJumps", MOVE.wallJumps) === 0 && stat("airDodges", 1) === 0 && stat("killcamChance", 0) === 0;
     const clumsy = stat("aimSpeed", 10) < 10 && stat("recoil", 1) > 1 && stat("reload", 1.25) > 1.25;
+    learnSkill("ref"); // the root needs a point in its stat
     learnSkill("bullet");
     const dodgeBack = stat("dodges", 1) >= 1;
     resetSkills();
@@ -119,8 +120,8 @@ const SHOTS = process.argv.includes("--shots");
     return { hp, noDodge, noSlide, locked, clumsy, dodgeBack, hpAfter: S.maxHp };
   });
   check(
-    "you start from zero: 50 health, no dodge, slide, wall jumps or killcams, clumsy hands; Bullet dodge gives the dodge",
-    zero.hp === 50 && zero.noDodge && zero.noSlide && zero.locked && zero.clumsy && zero.dodgeBack && zero.hpAfter === 100,
+    "you start from zero: 100 health, no dodge, slide, wall jumps or killcams, clumsy hands; Dodge gives the dodge",
+    zero.hp === 100 && zero.noDodge && zero.noSlide && zero.locked && zero.clumsy && zero.dodgeBack && zero.hpAfter === 100,
     zero,
   );
   const sl = await ev(() => {
@@ -917,8 +918,8 @@ const SHOTS = process.argv.includes("--shots");
     BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
     sim(0.1);
     const hurt = hp0 - S.hp;
-    // Bullet dodge and Wall dancer: more air moves, and a dodged bolt slows the world
-    SK.stat.ref = 4; // deep enough in Reflex for Wall dancer
+    // Dodge and Wall jump: more air moves (Perfect dodge's slow motion has its own check)
+    SK.stat.ref = 4; // deep enough in Reflex for Wall jump
     learnSkill("bullet");
     learnSkill("timeslip");
     learnSkill("dancer");
@@ -948,8 +949,7 @@ const SHOTS = process.argv.includes("--shots");
       rg.peak < rg.ceil - 0.1 &&
       rg.build.walls === 5 &&
       rg.build.air === 2 &&
-      rg.build.slow,
-    rg,
+      rg,
   );
   // ---- builds: every playstyle starts with its own kit and gun ----
   const bds = await ev(() => {
@@ -2247,11 +2247,11 @@ const SHOTS = process.argv.includes("--shots");
     EQ_CAT = "weapons";
     SUIT_TAB = 4;
     renderSuit();
-    const s0 = stat("spread", 1);
+    const s0 = stat("critCh", 0);
     learnSkill("foc");
-    r.skill = stat("spread", 1) < s0; // Focus: a calmer aim
+    r.skill = stat("critCh", 0) > s0; // Focus: more crits
     resetSkills();
-    r.back = stat("spread", 1) === s0;
+    r.back = stat("critCh", 0) === s0;
     return r;
   });
   await pg.waitForTimeout(150);
@@ -2900,17 +2900,25 @@ const SHOTS = process.argv.includes("--shots");
     // test mode: every stat starts at zero and points never run out
     r.zero = STATS.every(A => rankOf(A.id) === 0) && SK.free && statPtsFree() === Infinity;
     const hp0 = S.maxHp;
-    r.body = learnSkill("body") && S.maxHp === Math.round(hp0 * 1.05);
-    // a real tree: a perk needs the one above it, and a deeper tier needs the stat (a bridge: the average of two)
-    r.root = learnSkill("charge") && !learnSkill("grip") && !!skillBlock("grip");
-    r.tier = !learnSkill("knock"); // tier 1 needs Body 2: refused at 1
+    r.body = learnSkill("body") && S.maxHp === Math.round(hp0 * 1.1);
+    // a real tree: a perk needs the one above it, and a deeper tier needs the stat; a signature perk needs the top tier
+    r.root = learnSkill("lean") && !learnSkill("shield") && !!skillBlock("shield");
+    r.tier = !learnSkill("ram"); // tier 1 needs Body 3: refused at 1
     learnSkill("body");
-    r.tier = r.tier && learnSkill("knock");
-    r.bridge = learnSkill("rifledrill") && !learnSkill("suppress"); // Body 2 + Reflex 0: average 1, tier 1 needs 2
-    learnSkill("ref");
-    learnSkill("ref");
-    r.bridge = r.bridge && learnSkill("suppress");
-    r.giveBack = !unlearnSkill("charge") && !!unlearnBlock("charge") && unlearnSkill("knock") && unlearnSkill("charge");
+    learnSkill("body");
+    r.tier = r.tier && learnSkill("ram");
+    for (let i = 0; i < 4; i++) learnSkill("body"); // Body 7: deep enough for tier 3, not for a signature perk
+    r.sig = learnSkill("killcam") && learnSkill("intimidate") && !learnSkill("killchain");
+    for (let i = 0; i < 3; i++) learnSkill("body");
+    r.sig = r.sig && learnSkill("killchain");
+    r.giveBack =
+      !unlearnSkill("lean") &&
+      !!unlearnBlock("lean") &&
+      unlearnSkill("killchain") &&
+      unlearnSkill("intimidate") &&
+      unlearnSkill("killcam") &&
+      unlearnSkill("ram") &&
+      unlearnSkill("lean");
     // a perk's ranks are stages: Heavy handling's second stage adds faster reloads to the first stage's kick
     wearBuild("juggernaut"); // a machine gun in hand
     const k0 = [stat("recoil", 1), stat("reload", 1), stat("spinUp", 1)];
@@ -2921,19 +2929,22 @@ const SHOTS = process.argv.includes("--shots");
     delete SK.perk.hvdrill;
     applySkills();
     wearBuild("none");
-    r.trees = TREES.length === 10 && TREES.every(T => T.k.filter(k => !k.up).length === 1 && T.k.length >= 4);
+    r.trees =
+      TREES.every(T => T.k.filter(k => !k.up).length === 1) &&
+      STATS.every(A => TREES.filter(T => T.main && T.stats[0] === A.id).length === 2) &&
+      TREES.every(T => T.stats.length === 1);
     r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
     // Focus: critical hits now and then; Endurance: less damage and more stamina
     resetSkills();
     for (let i = 0; i < 10; i++) learnSkill("foc");
     for (let i = 0; i < 10; i++) learnSkill("end");
-    r.focus = Math.abs(stat("critCh", 0) - 0.1) < 1e-9 && stat("critMul", SHOT.crit) > SHOT.crit;
+    r.focus = Math.abs(stat("critCh", 0) - 0.3) < 1e-9 && stat("critMul", SHOT.crit) > SHOT.crit;
     const h0 = { dmg: 10, how: "bolt", loc: "legs" },
       suit0 = GEAR_ST.worn.suit;
     GEAR_ST.worn.suit = null; // no suit taking its share first
     emit("youhurt", h0);
     GEAR_ST.worn.suit = suit0;
-    r.endurance = Math.abs(h0.dmg - 8) < 1e-6 && stat("stamina", MOVE.sprint) === MOVE.sprint * 2;
+    r.endurance = Math.abs(h0.dmg - 7) < 1e-6 && stat("stamina", MOVE.sprint) === MOVE.sprint * 2;
     resetSkills();
     emit("kill", { who: ENEMIES[0], how: "shot" });
     r.xp = SK.xp === XP_FOR.shot;
@@ -2944,10 +2955,10 @@ const SHOTS = process.argv.includes("--shots");
     // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
     wearBuild("runGun");
     testLevel(20);
-    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("kata") > 0 && skillPtsFree() === 0;
+    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("tag") > 0 && skillPtsFree() === 0;
     // Rampage: a killcam sends you into a rage (the magazine never empties); another one inside it stacks it
     wearBuild("none");
-    SK.perk = { rampage: 1, bullet: 3 }; // deep perks
+    SK.perk = { rampage: 1 }; // a deep perk
     applySkills();
     emit("killcam", { who: ENEMIES[0], how: "shot" });
     emit("killcam", { who: ENEMIES[0], how: "shot" });
@@ -2956,12 +2967,6 @@ const SHOTS = process.argv.includes("--shots");
     r.rage = AB.modes.rampage.stack === 2 && AB.modes.rampage.t > 11 && S.mag === m0;
     emit("tick", { dt: 13 });
     r.fades = !AB.modes.rampage && stat("freeShot", 0) === 0;
-    // Bullet dodge's third stage: inside its slow motion you keep most of your own speed
-    slowMo(1, 0.5, "focus");
-    timeScale(0.5);
-    r.predator = Math.abs(youTime() * SLOWMO.now - 0.8) < 0.01;
-    SLOWMO.t = 0;
-    timeScale(0);
     // a level-20 saboteur pays less in the market and holds a disguise longer; a level-20 juggernaut takes less damage
     wearBuild("saboteur");
     testLevel(20);
@@ -2978,13 +2983,15 @@ const SHOTS = process.argv.includes("--shots");
     r.saved = rankOf("body") === sv.stat.body && SK.lv === 20 && !SK.free;
     // the screen: the trees in a ring drawn in voxels (15d), the chosen one up close with a button per perk, the five
     // stats in a row underneath; arrows flip to the next tree; a stat shows its own tree
-    SKILL_GROUP = "body";
+    SKILL_GROUP = "jugg";
     SK_ZOOM = true;
     openSuit(2);
-    r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree .tNode").length === TREE_BY.body.k.length;
-    r.lines = VSCENE.objs.filter(o => o.m === VCAM.m).length === TREE_BY.body.k.length; // a voxel tube for each perk
+    r.screen =
+      skillsTab.groups().length === TREES.length &&
+      $("menu").querySelectorAll(".sSkTree .tNode").length === TREE_BY.jugg.k.length;
+    r.lines = VSCENE.objs.filter(o => o.m === VCAM.m).length === TREE_BY.jugg.k.length; // a voxel tube for each perk
     r.pulse =
-      VSCENE.wires.filter(w => w.m === VCAM.m).length === TREE_BY.body.k.filter(k => k.up && rankOf(k.up)).length &&
+      VSCENE.wires.filter(w => w.m === VCAM.m).length === TREE_BY.jugg.k.filter(k => k.up && rankOf(k.up)).length &&
       !!$("menu").querySelector(".tLab.own u.lit");
     r.cam =
       (c =>
@@ -2995,16 +3002,16 @@ const SHOTS = process.argv.includes("--shots");
           .data.some((v, j) => j % 4 === 0 && v > 120))($("menu").querySelector(".skVox")) && !$("menu").querySelector(".skTile"); // the voxel scene is drawn; zoomed in, no overview
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
     r.step = (() => {
-      SUIT_SEL[SUIT_TAB] = "charge";
+      SUIT_SEL[SUIT_TAB] = "lean";
       renderSuit();
       const up = skillsTab.nav(0, -1),
         dn = skillsTab.nav(0, 1);
-      return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat");
+      return !!up && /i:(killcam|ram|heavyfast)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat");
     })(); // the d-pad follows the tree's lines
     r.branches = new Set(VSCENE.objs.map(o => o.m)).size === 5; // the chosen tree, one behind and three ahead on the track
     r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");
-    const rootY = $("menu").querySelector('[data-k="i:charge"]').offsetTop,
-      leafY = $("menu").querySelector('[data-k="i:rampage"]').offsetTop;
+    const rootY = $("menu").querySelector('[data-k="i:lean"]').offsetTop,
+      leafY = $("menu").querySelector('[data-k="i:killchain"]').offsetTop;
     r.upward = rootY > leafY;
     // the overview: every tree from far up, A goes into the chosen one, B comes back out to it
     suitBack();
@@ -3012,17 +3019,17 @@ const SHOTS = process.argv.includes("--shots");
       SUIT_TAB === 2 &&
       !SK_ZOOM &&
       !!$("menu").querySelector(".skWorld.over") &&
-      $("menu").querySelectorAll(".skTile").length === 10 &&
-      VMINI.length === 11 &&
+      $("menu").querySelectorAll(".skTile").length === TREES.length &&
+      VMINI.length === TREES.length + 1 &&
       suitActs()[0].dataset.k === "zoomIn";
     suitActs()[0].click();
     r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");
     const stageH = $("menu").querySelector(".skStage").offsetHeight;
     skillsTab.nextTree();
-    r.flips = SKILL_GROUP === "end" && $("menu").querySelector(".skStage").offsetHeight === stageH; // the window keeps its size
+    r.flips = SKILL_GROUP === "heavy" && $("menu").querySelector(".skStage").offsetHeight === stageH; // the window keeps its size
     // RB flew one tree on along the track; holding it opens the quick picker, letting go closes it
     renderSuit();
-    r.fly = VCAM.to.at === VCAM.m * voxLen() && TREES[((VCAM.m % 10) + 10) % 10].id === "end";
+    r.fly = VCAM.to.at === VCAM.m * voxLen() && TREES[((VCAM.m % TREES.length) + TREES.length) % TREES.length].id === "heavy";
     skillsTab.hold(1);
     VPICK.start = -9;
     voxPickTick();
@@ -3033,24 +3040,24 @@ const SHOTS = process.argv.includes("--shots");
     voxPickTick();
     r.picker = r.picker && !VPICK.on && !$("menu").querySelector(".skRail.on");
     // a click picks a perk, a second click on it learns a rank; at the top rank the first button stays, greyed out
-    SKILL_GROUP = "body";
+    SKILL_GROUP = "jugg";
     SK.free = true;
-    unlearnSkill("charge");
+    unlearnSkill("lean");
     SUIT_SEL[2] = "body";
     renderSuit();
-    const tap = () => $("menu").querySelector('.tNode[data-k="i:charge"]').click(),
-      c0 = rankOf("charge");
+    const tap = () => $("menu").querySelector('.tNode[data-k="i:lean"]').click(),
+      c0 = rankOf("lean");
     tap();
     tap();
-    r.clickLearn = rankOf("charge") === Math.min(c0 + 1, PERK_BY.charge.max);
-    while (learnSkill("charge"));
+    r.clickLearn = rankOf("lean") === Math.min(c0 + 1, PERK_BY.lean.max);
+    while (learnSkill("lean"));
     renderSuit();
     r.clickLearn = r.clickLearn && !!$("menu").querySelector(".skCard .btn[disabled]") && suitActs()[0].dataset.k !== "reset";
     SUIT_SEL[2] = "foc";
     skillsTab.open();
-    r.opens = SKILL_GROUP === "foc";
+    r.opens = SKILL_GROUP === "eye";
     closeSuit();
-    SKILL_GROUP = "body";
+    SKILL_GROUP = "jugg";
     SK.free = LEVELUP.free;
     resetSkills();
     SK.lv = 1;
@@ -3069,7 +3076,7 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     const e = ENEMIES.find(o => !o.dead);
     // a shoulder charge: sprint into a guard and it goes down
-    SK.perk.charge = 2;
+    SK.perk.ram = 2;
     applySkills();
     place(e.x - 0.4, e.y, 0);
     P.run = true;
@@ -3107,12 +3114,6 @@ const SHOTS = process.argv.includes("--shots");
     const hid = stat("stealth", 4) > st0 + 3;
     emit("tick", { dt: 4 });
     r.vanish = hid && stat("stealth", 4) === st0;
-    // second wind: run dry and stamina comes straight back
-    SK.perk.secondwind = 1;
-    applySkills();
-    Object.assign(P, { stam: 0, winded: true });
-    emit("tick", { dt: 1 / 60 });
-    r.wind = P.stam === 1 && !P.winded;
     // Showstopper: machine-gun kills earn killcams more often
     SK.perk.showstop = 2;
     applySkills();
@@ -3125,7 +3126,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "abilities: shoulder charge, knockdown punches, dodge reloads, last stand, vanish, second wind, more killcams",
+    "abilities: battering ram, knockdown punches, dodge reloads, last stand, vanish, more killcams",
     Object.values(ab).every(Boolean),
     ab,
   );

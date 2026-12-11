@@ -2,11 +2,10 @@
 // You earn XP from kills (the "kill" and "killcam" events); each level gives a stat point and a perk point (LEVELUP);
 // while testing (LEVELUP.free, or SK.free) points never run out. The five stats (Body, Endurance, Reflex, Nerve, Focus)
 // go from 0 to 10 and each point adds a little to some game stats. Perks sit in trees (TREES): one root, branching
-// down; a perk needs a rank of the perk above it, and its tier (depth) needs the tree's stat at TIER_NEED (a bridge
-// tree between two stats goes by their average). Everything works through stat modifiers (05b); perks tied to a gun
+// down; a perk needs a rank of the perk above it, and its tier (depth) needs the tree's stat at TIER_NEED (a signature
+// perk always needs the top tier). Each stat has two main trees and a few side trees. Everything works through stat modifiers (05b); perks tied to a gun
 // type or a moment ("when") are switched on and off as that changes (skillLive). A few perks do something the stats
-// can't, through events: bullet dodge and slide focus (slow motion), adrenaline (heal on a kill), hot swap (rounds on
-// a kill); the abilities ("act") live in 15c-abilities. The Skills screen (skillsTab, used by 18b-menu) draws each tree as a tree.
+// can't, through events: hot swap (rounds on a kill); the abilities ("act") live in 15c-abilities. The Skills screen (skillsTab, used by 18b-menu) draws each tree as a tree.
 // testLevel spends a level's points the way a build would (for the difficulty bots). Saved.
 const SK = { lv: 1, xp: 0, stat: {}, perk: {}, free: LEVELUP.free, lastShot: -9, live: "" };
 const PERK_BY = {};
@@ -18,7 +17,7 @@ for (const k of Object.values(PERK_BY)) {
   k.kids = Object.values(PERK_BY).filter(c => c.up === k.id);
   for (let p = k, d = 0; ; p = PERK_BY[p.up], d++)
     if (!p.up) {
-      k.tier = d;
+      k.tier = k.sig ? TIER_NEED.length - 1 : d; // a signature perk always needs the top tier
       break;
     }
 }
@@ -29,7 +28,7 @@ const statPtsFree = () => (SK.free ? Infinity : LEVELUP.statStart + LEVELUP.stat
 const perkPtsFree = () => (SK.free ? Infinity : LEVELUP.perkStart + LEVELUP.perkPer * (SK.lv - 1) - spentOn(SK.perk));
 // all unspent points (the suit menu's wheel shows it)
 const skillPtsFree = () => statPtsFree() + perkPtsFree();
-// a tree's level: its stat, or the average of a bridge's two stats
+// a tree's level: its stat (the average if a tree ever has two)
 const treeLevel = T => T.stats.reduce((n, s) => n + rankOf(s), 0) / T.stats.length;
 // what a tree's level must reach for a perk at this tier
 const tierNeed = k => TIER_NEED[Math.min(k.tier, TIER_NEED.length - 1)];
@@ -168,8 +167,6 @@ function focusSlow(len, k) {
 on("kill", h => {
   if (!ENEMIES.includes(h.who)) return; // only guards count, not the market's people
   gainXp(XP_FOR[h.how] || 20);
-  const ad = rankOf("adrenaline");
-  if (ad && S.hp > 0) S.hp = Math.min(S.maxHp, S.hp + 6 * ad);
   if (rankOf("hotswap")) S.mag = Math.min(MAGN(), S.mag + Math.ceil(MAGN() / 3));
 });
 on("killcam", () => gainXp(XP_FOR.killcam));
@@ -178,11 +175,6 @@ on("killcam", () => gainXp(XP_FOR.killcam));
 on("dodged", () => {
   const r = Math.round(stat("bulletTime", 0));
   if (r > 0) focusSlow(0.6 + 0.4 * r, r >= 3 ? 0.5 : 0.3);
-});
-// slide focus: a slide while guards are after you
-on("slide", () => {
-  const r = rankOf("slide");
-  if (r && ENEMIES.some(e => !e.dead && (e.aggro || HOSTILE))) focusSlow(0.5 + 0.35 * r, 0.35);
 });
 on("shot", () => (SK.lastShot = TIME));
 // Endurance and some perks: you take less damage
@@ -212,7 +204,6 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
 // pips for a rank out of max
@@ -323,18 +314,15 @@ function treeStep(dx, dy) {
 }
 // a tree's own icon, faint behind it on the frosted pane, when the data gives one (icon: an image path in TREES)
 const treeIconHtml = T => (T.icon ? `<img class="skIcon" src="${T.icon}" alt="">` : "");
-// a tree's level, written short (a bridge's average can be a half)
+// a tree's level, written short
 const lvlText = T => (Number.isInteger(treeLevel(T)) ? treeLevel(T) : treeLevel(T).toFixed(1));
 // what a tree is and how it hangs together: what it's for, which stat opens its rows, and what it connects to
 function treeLinks(T) {
-  if (T.stats.length > 1)
-    return `A bridge between ${T.stats.map(s => STAT_BY[s].n).join(" and ")}: its rows open by their average (now ${lvlText(T)}).`;
-  const br = BRIDGES.filter(B => B.stats.includes(T.stats[0])).map(
-    B => `${B.n} (with ${STAT_BY[B.stats.find(s => s !== T.stats[0])].n})`,
-  );
-  return `Its rows open as ${STAT_BY[T.stats[0]].n} rises (now ${lvlText(T)}). ${STAT_BY[T.stats[0]].n} also opens the bridges ${br.join(" and ")}.`;
+  const st = STAT_BY[T.stats[0]].n,
+    kind = T.main ? `One of ${st}'s two main trees` : `A side tree of ${st}`;
+  return `${kind}: its rows open as ${st} rises (now ${lvlText(T)}).`;
 }
-// the trees a stat feeds: its own and the two bridges it is part of
+// the trees a stat feeds
 const treesOf = s => TREES.filter(T => T.stats.includes(s)).map(T => T.n);
 // the right-hand side: what the picked stat or perk does and the buttons for it
 function skillDetailHtml(id) {
@@ -477,10 +465,10 @@ const skillsTab = {
   back() {
     if (unlearnSkill(pickedOf(skillIds()))) snd("blip");
   },
-  // show the picked stat's own tree
+  // show the picked stat's first main tree
   open() {
     const id = pickedOf(skillIds());
-    if (STAT_BY[id]) ((SKILL_GROUP = id), (SK_ZOOM = true));
+    if (STAT_BY[id]) ((SKILL_GROUP = TREES.find(T => T.stats[0] === id).id), (SK_ZOOM = true));
     snd("blip");
   },
   prevTree: () => flipTree(-1),
