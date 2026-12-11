@@ -503,53 +503,6 @@ h2 {
   background: #000;
   z-index: 3;
 }
-/* the start screen's build picker */
-#builds,
-#weapons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  margin: 10px 0 4px;
-}
-#builds .bld,
-#weapons .bld {
-  font-family: Silkscreen;
-  font-size: 11px;
-  color: #c8d4e0;
-  background: #1a1c2c;
-  border: 2px solid #566c86;
-  padding: 4px 8px;
-  cursor: pointer;
-}
-#builds .bld:hover,
-#weapons .bld:hover {
-  border-color: #94b0c2;
-}
-#builds .bld.on {
-  color: #1a1c2c;
-  background: #ffcd75;
-  border-color: #ffcd75;
-}
-#buildD {
-  min-height: 2.6em;
-  color: #ffcd75;
-}
-#weapons .wt {
-  font-family: Silkscreen;
-  font-size: 11px;
-  color: #94b0c2;
-  align-self: center;
-}
-#weapons .bld.on {
-  color: #1a1c2c;
-  background: #73eff7;
-  border-color: #73eff7;
-}
-#weaponD {
-  min-height: 1.4em;
-  color: #73eff7;
-}
 
 /* the armoury: every variant of your gun, large */
 #armoury {
@@ -573,7 +526,6 @@ h2 {
 #armoury .card b { font-size: 15px; margin-top: 4px; }
 #armoury .card small { opacity: 0.8; }
 #armoury .card i { font-style: normal; font-size: 12px; color: #a7f070; margin-top: 3px; }
-#weapons .bld.arm { border-color: #ffcd75; }
 #hud .stims { font-size: 11px; color: #a7f070; letter-spacing: 1px; }
 #hud .stims small { opacity: 0.6; }
 
@@ -711,7 +663,6 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .hBar i { display: block; width: 120px; height: 1px; background: var(--sLine); align-self: center; }
 .hBar b { display: block; height: 100%; }
 .hBar b.hp { background: var(--sOn); }
-.hBar b.ap { background: var(--sInk); }
 .sHub .sHint { margin: 0; }
 
 /* ===== the look for everything else on screen, matching the suit menu: bone-white type on near black, hairlines,
@@ -792,12 +743,6 @@ h2 { font-size: 28px; }
 .pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
 .pbox .btn:hover, .pbox .btn.padfocus { background: none; color: rgb(var(--hot)); padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
 .pbox .btn { transition: padding 0.15s, color 0.15s; }
-#builds, #weapons { justify-content: flex-start; gap: 8px; }
-#builds .bld, #weapons .bld { font: 400 13px var(--uSans); color: rgb(var(--ink) / 0.70); background: none; border: 1px solid var(--uLine); border-radius: 999px; padding: 7px 14px; }
-#builds .bld:hover, #weapons .bld:hover { border-color: rgb(var(--ink) / 0.40); color: var(--uInk); }
-#builds .bld.on, #weapons .bld.on { background: var(--uInk); color: rgb(var(--bg)); border-color: var(--uInk); }
-#weapons .bld.arm { border-color: rgb(var(--ink) / 0.40); }
-#weapons .wt { font: 400 10px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--uDim); }
 #buildD, #weaponD { color: var(--uInk); }
 
 /* the armoury */
@@ -898,8 +843,6 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 .pbox .btn, .pbox .btn:hover { border: 0; border-top: 1px solid var(--uLine); box-shadow: none; }
 .pbox .btn:hover, .pbox .btn.padfocus { box-shadow: inset 2px 0 0 var(--uOn); }
 /* chips on the start card: the picked one is outlined in white with a red dot in front */
-#builds .bld.on, #weapons .bld.on { background: none; color: rgb(var(--hot)); border-color: rgb(var(--hot)); }
-#builds .bld.on::before, #weapons .bld.on::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--uOn); margin-right: 8px; vertical-align: 2px; }
 /* messages over the game: frames, not slabs; a shadow under the type keeps it readable on bright rooms */
 #toast { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(4px); text-shadow: 0 1px 3px #000; }
 #prompt { background: var(--uGlass); border-color: rgb(var(--ink) / 0.30); backdrop-filter: blur(4px); }
@@ -1395,3 +1338,14 @@ body #dlg > small {
   color: rgb(var(--ink) / 0.6);
   white-space: nowrap;
 }
+/* the suit menu's screens run the full height of the screen, so a long page (Character, Inventory) scrolls out at the
+   screen's own edges instead of being cut off by a hard line; the top fades softly as it scrolls away, and the bottom
+   sinks under the key hint's dark fade. Picks and highlights in the menu are orange, not red */
+#menu .panel.suit {
+  max-height: 100vh;
+  box-sizing: border-box;
+  padding-top: 40px;
+  -webkit-mask-image: linear-gradient(transparent, #000 36px);
+  mask-image: linear-gradient(transparent, #000 36px);
+}
+#menu { --on: 255 150 60; --sOn: rgb(var(--on)); --sBad: rgb(var(--on)); }

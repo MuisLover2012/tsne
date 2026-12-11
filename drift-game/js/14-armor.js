@@ -31,6 +31,8 @@ function armorAt(loc) {
 const armorCut = r => r / (r + ARMOR.k);
 // the share an average hit loses to everything you wear (the Character screen, spacewalk fights)
 const armorProt = () => Object.entries(ARMOR.at).reduce((n, [loc, w]) => n + w * armorCut(armorAt(loc)), 0);
+// your armour rating overall: each place's rating by how often hits land there (the suit menu's wheel); higher is better
+const armorScore = () => Math.round(Object.entries(ARMOR.at).reduce((n, [loc, w]) => n + w * armorAt(loc), 0));
 // where a hit lands, by the shares in ARMOR.at
 function hitLoc() {
   let r = Math.random();

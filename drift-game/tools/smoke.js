@@ -925,15 +925,15 @@ const SHOTS = process.argv.includes("--shots");
       pickBuild(k);
       out[k] = [S.maxHp, MAGN(), S.res, S.armor, +stat("fireCd", 0.26).toFixed(2), Math.round(stat("pellets", 1))];
     }
-    const btns = document.querySelectorAll("#builds .bld").length,
+    const btns = document.querySelectorAll("#builds .bld, #bBuild").length,
       guns = new Set(Object.keys(BUILDS).map(k => BUILDS[k].gun || "pistol")).size;
     pickBuild("none");
     return { out, btns, guns };
   });
   check(
-    "ten builds plus base, each with its own kit; the start screen lists them all",
+    "ten builds plus base, each with its own kit; no build picker on the start screen or pause menu",
     Object.keys(bds.out).length === 11 &&
-      bds.btns === 11 &&
+      bds.btns === 0 &&
       bds.guns === 8 &&
       bds.out.juggernaut[0] === 200 &&
       bds.out.juggernaut[3] === "plate" &&
@@ -3360,6 +3360,28 @@ const SHOTS = process.argv.includes("--shots");
     );
     await gc.close();
   }
+
+  // ---- suit menu polish: armour as one rating on the wheel, models turn only with the right stick ----
+  const mp = await ev(() => {
+    openSuit(-1);
+    const hub = $("menu").textContent.includes("Armor rating") && !$("menu").querySelector(".hBar b.ap");
+    openSuit(1);
+    previewLoop(1000);
+    const a0 = PREV_A;
+    previewLoop(1500);
+    const still = PREV_A === a0;
+    PAD.rx = 1;
+    previewLoop(1600);
+    const turned = PREV_A > a0;
+    PAD.rx = 0;
+    closeSuit();
+    return { hub, still, turned };
+  });
+  check(
+    "suit menu: armor rating number on the wheel; models stay still until the right stick turns them",
+    mp.hub && mp.still && mp.turned,
+    mp,
+  );
 
   const ms = await ev(() => {
     resetRoom(2);

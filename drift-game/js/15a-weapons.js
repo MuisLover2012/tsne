@@ -578,7 +578,6 @@ function pickWeapon(i) {
   resetRoom();
   const v = WVARS[t][WPICK[t]];
   toast(v.n + " · " + WTYPES[t].n + "<br><small>" + v.d + "</small>", 3);
-  buildList();
 }
 // switch to the next variant in play (T, or d-pad up): a fresh magazine of it, the room stays as it is
 function cycleWeapon() {
@@ -591,7 +590,6 @@ function cycleWeapon() {
   snd("draw");
   const v = WVARS[t][WPICK[t]];
   toast(v.n + "<br><small>" + v.d + "</small>", 2.2);
-  buildList();
 }
 // leech guns heal you for a share of the damage your rounds do
 on("hurt", d => d.how === "shot" && healLeech(d.dmg));

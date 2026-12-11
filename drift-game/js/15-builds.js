@@ -138,20 +138,12 @@ function wearBuild(k) {
   dropMods("build");
   for (const [key, m] of Object.entries(BUILDS[k].mods)) addMod("build", key, m);
   wearWeapon(); // its gun (15a), with the variant you picked for that type
-  const b = $("bBuild");
-  if (b) b.textContent = "Build: " + BUILDS[k].n;
-  buildList();
 }
 // pick a build and start over in it: the room resets so you get its kit
 function pickBuild(k) {
   wearBuild(k);
   resetRoom();
   toast(BUILDS[k].n + "<br><small>" + BUILDS[k].d + "</small>", 3.5);
-}
-// the next build in the list (the pause menu's button)
-function cycleBuild() {
-  const ks = Object.keys(BUILDS);
-  pickBuild(ks[(ks.indexOf(BUILD) + 1) % ks.length]);
 }
 // the build's starting kit, after a fresh you (05 newState) on every reset: health, armour, rounds, noise-makers
 function buildKit() {
@@ -168,35 +160,5 @@ function buildKit() {
   const a = BUILDS[BUILD].armor;
   if (a && a !== S.armor) wearArmor(a);
 }
-// the start screen's list of builds: one button each, the picked one lit
-function buildList() {
-  const el = $("builds");
-  if (!el) return;
-  el.innerHTML = Object.entries(BUILDS)
-    .map(([k, b]) => `<button class="bld${k === BUILD ? " on" : ""}" data-k="${k}" title="${b.d}">${b.n}</button>`)
-    .join("");
-  $("buildD").textContent = BUILDS[BUILD].d;
-  // the five variants of this build's gun
-  const { t, i } = weaponNow();
-  $("weapons").innerHTML =
-    `<span class="wt">${WTYPES[t].n}:</span>` +
-    WVARS[t]
-      .map((v, j) => `<button class="bld wpn${j === i ? " on" : ""}" data-w="${j}" title="${v.d}">${v.n}</button>`)
-      .join("") +
-    `<button class="bld arm" data-a="1" title="See every ${WTYPES[t].n} large, side by side">Armoury</button>`;
-  $("weaponD").textContent = WVARS[t][i].d;
-}
-$("weapons").onclick = e => {
-  e.stopPropagation();
-  const d = e.target.dataset || {};
-  if (d.a) openArmoury();
-  else if (d.w != null) pickWeapon(+d.w);
-};
-$("builds").onclick = e => {
-  e.stopPropagation(); // picking a build doesn't also start play
-  const k = e.target.dataset && e.target.dataset.k;
-  if (k) pickBuild(k);
-};
 on("reset", buildKit);
-$("bBuild").onclick = cycleBuild;
 wearBuild(BUILD);

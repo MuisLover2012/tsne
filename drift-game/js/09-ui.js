@@ -198,7 +198,7 @@ function pollPad(dt) {
       g = x;
       break;
     }
-  if (!g) return;
+  if (!g) return void (PAD.rx = 0);
   PAD.pb = PAD.b;
   PAD.b = g.buttons.map(b => b.pressed || b.value > 0.5);
   // a pad without the browser's standard layout (some Xbox pads on Linux or in Firefox) puts the triggers on axes 2 and 5
@@ -208,6 +208,7 @@ function pollPad(dt) {
   PAD.my0 = g.axes[1] || 0;
   const [mx, my] = stick(g.axes[0] || 0, g.axes[1] || 0, PAD.dzMove),
     [lx, ly, lk] = stick(g.axes[odd ? 3 : 2] || 0, g.axes[odd ? 4 : 3] || 0, PAD.dzLook);
+  PAD.rx = lx; // the right stick across: turns a model in the menus (18c)
   PAD.lt = odd ? (g.axes[2] + 1) / 2 : g.buttons[6] ? g.buttons[6].value : 0;
   PAD.rt = odd ? (g.axes[5] + 1) / 2 : g.buttons[7] ? g.buttons[7].value : 0;
   if (PAD.b.some(Boolean) || mx || my || lk) {

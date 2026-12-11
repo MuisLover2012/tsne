@@ -47,8 +47,8 @@ function hubHtml() {
   return (
     `<div class="sHub"><div class="hWheel">${hubRing()}` +
     HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
-    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", armorProt() * 100, 100, "ap")}` +
-    `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
+    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}` +
+    `<div class="hBar"><span>Armor rating</span><em>${armorScore()}</em><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
       padOn()
         ? padGlyphs([

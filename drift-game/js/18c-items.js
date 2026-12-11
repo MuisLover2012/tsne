@@ -485,13 +485,22 @@ function drawVoxTurn(cv, m, a) {
     c.fillRect(Math.floor(p[2] - k / 2), Math.floor(p[3] - k / 2), s, s);
   }
 }
-// the large preview keeps turning while it's on screen
-let PREV = null;
-function previewLoop() {
+// the large preview stays still until you turn it: the right stick left and right, or dragging it with the mouse
+let PREV = null,
+  PREV_A = 0.6, // the angle it's turned to, kept when you pick something else
+  PREV_T = 0;
+function previewLoop(now) {
   if (!PREV || !PREV.cv.isConnected) return void (PREV = null);
-  drawVoxTurn(PREV.cv, PREV.m, performance.now() / 2400 + 0.6);
+  const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
+  PREV_T = now;
+  PREV_A += (PAD.rx || 0) * 3 * dt;
+  drawVoxTurn(PREV.cv, PREV.m, PREV_A);
   requestAnimationFrame(previewLoop);
 }
+// drag a preview with the mouse to turn it
+addEventListener("mousemove", e => {
+  if (PREV && e.buttons & 1 && e.target === PREV.cv) PREV_A += e.movementX * 0.012;
+});
 // start turning an item's model in a canvas (models are built once per item and kept)
 const MODEL_CACHE = {};
 function itemModel(it) {
