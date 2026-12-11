@@ -398,12 +398,12 @@ const tubeDigits = (r, max) =>
 // a tree's size on the floor
 const treeSize = L => ({ w: TREE_CELL.left + L.cols * TREE_CELL.w, h: TREE_CELL.top + L.rows * TREE_CELL.h });
 const TREE_GAP = 140; // floor between two trees
-// the floor seen from above with every tree on it, fanned out like pages: the chosen tree in the middle, the ones
-// before to its left and after to its right, each a step further back, more frosted and faded; flipping slides the
-// fan along. Two views from the same angle: the overview (SK_ZOOM off) stands back to see the stack, the chosen
+// the trees as a stack of windows, like papers fanned on a desk: the chosen tree on the front window, the next ones
+// behind it, each a step up, right and back, showing only their title bars; the one before has slid off the front,
+// so flipping slides the front window away (or back) and the stack steps forward. Two views from the same angle: the overview (SK_ZOOM off) stands back to see the stack, the chosen
 // page lit; zoomed in comes close to the top page. Pages and camera glide (CSS transitions on --k, --zoom, --lift)
 let SK_ZOOM = false;
-const STACK_SHOWN = 2; // pages you can see on each side of the top one
+const STACK_SHOWN = 3; // pages you can see stacked behind the top one
 function treeWorldHtml(T, pick) {
   const sizes = TREES.map(N => treeSize(treeLayout(N))),
     W = Math.max(...sizes.map(z => z.w)),
@@ -412,12 +412,11 @@ function treeWorldHtml(T, pick) {
     n = TREES.length;
   const plots = TREES.map((N, i) => {
     const z = sizes[i],
-      d = ((i - sel + n + Math.floor(n / 2)) % n) - Math.floor(n / 2), // pages before to the left, after to the right
-      k = Math.abs(d),
-      at = k > STACK_SHOWN ? "deep" : k ? "under" : "sel";
+      k = (i - sel + n) % n, // pages after this one stack behind it; the one before has slid off the front
+      at = k === n - 1 ? "out" : k > STACK_SHOWN ? "deep" : k ? "under" : "sel";
     return (
-      `<div class="skPlot ${at}" style="left:${(W - z.w) / 2}px;top:${H - z.h}px;width:${z.w}px;height:${z.h}px;--k:${Math.min(k, STACK_SHOWN + 1)};--d:${Math.max(-STACK_SHOWN - 1, Math.min(STACK_SHOWN + 1, d))}">` +
-      treeHtml(N, k ? null : pick, !(k === 0 && SK_ZOOM)) +
+      `<div class="skPlot ${at}" style="left:${(W - z.w) / 2}px;top:${H - z.h}px;width:${z.w}px;height:${z.h}px;--k:${Math.min(k, STACK_SHOWN + 1)};--hue:${N.look ? N.look.hue : 0}deg">` +
+      (k ? "" : treeHtml(N, pick, !SK_ZOOM)) +
       `<b>${N.n}</b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`
     );
   });

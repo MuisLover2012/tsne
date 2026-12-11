@@ -129,9 +129,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   unbroken from pad to pad; lit ones carry a pulse upward. The tree lies like a floor seen from above in forced
   perspective (far rows smaller, the perks short cylinders seen from above, each one SVG in true perspective shaded like glossy glass turned to see-through light with scan lines (`tubeSvg`, `TUBE_SHADES`), glowing stronger per rank; each perk's name and
   ranks lie flat on the floor in front of it, `.tLab`, the rank you're at brightest), and picking a perk glides the view to bring it
-  all ten trees fanned out on it like pages (`treeWorldHtml`): the chosen one in the middle, the two before on its
-  left and the two after on its right, each further back, more frosted (blurred) and faded; the tree also fades
-  toward the far side from the text. The screen opens on an overview standing back from
+  all ten trees as a stack of windows (`treeWorldHtml`): the chosen tree on the front window, the next three behind
+  it stepping up, right and back with only their title bars (in each tree's shade) showing; the one before has slid
+  off the front. No floor lines; motion is transforms and opacity only, so it stays smooth. The screen opens on an overview standing back from
   the stack, the top page framed and lit; left and right flip pages, A ("Open the tree") zooms in, B or Esc zooms
   back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera leans gently toward the picked perk as you move
   (`--fx`, `--fy`), the pages under it almost gone; LB/RB flip pages (CSS transitions on each page's transform and the
