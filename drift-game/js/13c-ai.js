@@ -774,6 +774,11 @@ function updEnemies(dt) {
   }
   return updBolts(dt, CH);
 }
+// a guard held up as a shield (15g) in the way of a round at this spot, or null: the round hits it instead of you
+function shieldAt(x, y, z) {
+  for (const e of ENEMIES) if (e.shield && !e.dead && z < TOP_Z && Math.hypot(x - e.x, y - e.y) < 0.3) return e;
+  return null;
+}
 // bolts in flight: sparks on walls and cover, a hurt flash and a hit direction on you. True if that put you down.
 function updBolts(dt, CH) {
   for (let i = BOLTS.length - 1; i >= 0; i--) {
@@ -803,6 +808,13 @@ function updBolts(dt, CH) {
         );
       }
       BOLTS.splice(i, 1);
+      continue;
+    }
+    const sh = shieldAt(b.x, b.y, b.z);
+    if (sh) {
+      BOLTS.splice(i, 1);
+      burst(b.x, b.y, b.z, 6, [2, 3, 12]);
+      emit("shieldhit", { who: sh, bolt: b });
       continue;
     }
     const dd = Math.min(Math.hypot(b.x - P.x, b.y - P.y), Math.hypot(b.x - P.ex, b.y - P.ey) + 0.1);

@@ -540,6 +540,10 @@ const ARM_POSES = {
   windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
+  // a human shield (15g): the left hand fists the collar of the guard held in front, the right pushes a pistol out
+  // past their shoulder; the held guard claws at the grip with both hands
+  shield: [[-8.6, 1.5, 38], [-4.6, 8.5, 43.5], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
+  clutch: [[-6.6, 3.5, 36.5], [-2.6, 4.6, 43], [6.6, 3.5, 36.5], [2.6, 4.6, 43]],
 };
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];
@@ -615,7 +619,11 @@ function voxArms(q) {
     const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])],
       hangs = (e, h) => e[2] - h[2] > 5 && Math.hypot(e[0] - h[0], e[1] - h[1]) < 1.5; // a loose arm: it just gets longer
     arm(sL, at(ap[0]), at(ap[1]), false, !hangs(ap[0], ap[1]));
-    arm(sR, at(ap[2]), at(ap[3]), pose === "choke", !hangs(ap[2], ap[3]));
+    const hR = arm(sR, at(ap[2]), at(ap[3]), pose === "choke", !hangs(ap[2], ap[3]));
+    if (pose === "shield") {
+      cap([hR[0], hR[1] + 0.4, hR[2] + 1.1], [hR[0], hR[1] + 3.2, hR[2] + 1.1], 0.8, 0.8, 15); // the pistol's slide
+      cap([hR[0], hR[1] + 0.6, hR[2] + 0.6], [hR[0], hR[1] + 0.2, hR[2] - 1], 0.7, 0.7, 0); // its grip in the fist
+    }
     if (pose === "parcel") {
       set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
       set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);

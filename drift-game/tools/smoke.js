@@ -3131,6 +3131,144 @@ const SHOTS = process.argv.includes("--shots");
     ab,
   );
 
+  // ---- Juggernaut (15g): lean brace, killcam streaks, battering ram, human shield, heavy guns, intimidation, carry
+  const jg = await ev(() => {
+    const r = {};
+    resetRoom(2);
+    resetSkills();
+    const foes = () => ENEMIES.filter(o => !o.dead && !o.heavy);
+    // Lean: leaning out beside a wall braces you (more armour, less damage)
+    SK.perk.lean = 1;
+    applySkills();
+    const free = [P.x, P.y, P.a];
+    let wx = 1.5;
+    while (!solid(wx - 1, 3.5) && wx < MW - 1) wx++; // stand by a wall
+    place(wx - 0.6, 3.5, 0);
+    const ar0 = stat("armorRating", 1);
+    P.lean = 1;
+    emit("tick", { dt: 1 / 60 });
+    r.lean = stat("armorRating", 1) > ar0 && stat("dmgTaken", 1) < 1;
+    P.lean = 0;
+    emit("tick", { dt: 1 / 60 });
+    r.leanOff = stat("armorRating", 1) === ar0;
+    place(...free);
+    // Battering ram: a charged guard goes over and gets up again; a heavy only staggers
+    SK.perk.ram = 1;
+    applySkills();
+    const e = foes()[0];
+    place(e.x - 0.4, e.y, 0);
+    P.run = true;
+    emit("tick", { dt: 1 / 60 });
+    P.run = false;
+    emit("tick", { dt: 0.3 });
+    r.ramDown = !!e.tip && Math.abs(e.tip[0]) > 1.2;
+    for (let i = 0; i < 20; i++) emit("tick", { dt: 0.1 });
+    r.ramUp = !e.tip;
+    const h = ENEMIES.find(o => o.heavy && !o.dead);
+    if (h) {
+      AB.cd.charge = 0;
+      place(h.x - 0.4, h.y, 0);
+      P.run = true;
+      emit("tick", { dt: 1 / 60 });
+      P.run = false;
+      r.heavyStays = !h.tip && h.stag > 0;
+    }
+    // ... and sprinting it bursts through a crate (never a pillar or anything explosive)
+    const c = PROPS.find(p => !p.gone && p.m === "crate");
+    place(c.x - c.hx - 0.5, c.y, 0);
+    P.run = true;
+    P.spd = 3;
+    P.vx = 3;
+    emit("tick", { dt: 1 / 60 });
+    r.ramCrate = c.gone;
+    P.run = false;
+    P.spd = P.vx = 0;
+    // Human shield: E by a guard in a fight grabs it; a bolt hits it, not you; E shoves it onto the deck
+    resetRoom(2);
+    SK.perk.ram = 1;
+    SK.perk.shield = 1;
+    applySkills();
+    const g = foes()[0];
+    goHostile();
+    g.aggro = true;
+    place(g.x - 0.7, g.y, 0);
+    sim(0.05);
+    promptCB && promptCB();
+    sim(0.2);
+    const hp0 = g.hp,
+      me0 = S.hp;
+    BOLTS.push({ x: g.x + 1.5, y: g.y, z: 0.45, vx: -14, vy: 0, vz: 0, sx: g.x + 3, sy: g.y });
+    sim(0.25);
+    r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < 1;
+    promptCB && promptCB();
+    r.dbgS = [g.held, !!g.tip, !!P.poseM, stat("walk", 1), $("prompt").innerText];
+    r.shove = !g.held && !!g.tip && !P.poseM && stat("walk", 1) === 1;
+    // Killcam: six kills inside a minute earn one, and rounds pass through you after it; Killcam chain: every two
+    resetRoom(2);
+    resetSkills();
+    SK.perk.lean = SK.perk.killcam = 1;
+    applySkills();
+    KC.off = false;
+    const kill = o => (o.dead = true) && emit("kill", { who: o, how: "shot" }) === undefined && (o.dead = false); // counted, then up again
+    for (let i = 0; i < 5; i++) kill(ENEMIES[0]);
+    const five = KC.on;
+    kill(ENEMIES[0]);
+    r.killcam = !five && KC.on;
+    killCamEnd();
+    emit("tick", { dt: 1 / 60 });
+    r.untouch = P.ifr > 0.5;
+    resetRoom(2);
+    SK.perk.intimidate = SK.perk.killchain = 1;
+    applySkills();
+    kill(ENEMIES[0]);
+    const one = KC.on;
+    kill(ENEMIES[0]);
+    r.chain = !one && KC.on;
+    killCamEnd();
+    KC.off = true;
+    // Intimidation: three quick kills in a fight and the guards near you panic (timid, hanging back, wild shots)
+    resetRoom(2);
+    goHostile();
+    const near = foes().sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
+    place(near[0].x - 1, near[0].y, 0);
+    for (let i = 0; i < 3; i++) kill(near[0]);
+    const left = near.slice(1).filter(o => Math.hypot(o.x - P.x, o.y - P.y) < JUGG.scare.r);
+    emit("tick", { dt: 1 / 60 });
+    r.scare = left.length > 0 && left.every(o => o.panicT > TIME && o.temper === "timid" && o.aimT === 0);
+    // Heavy but quick, Walking reload: a machine gun slows you and your turn, and its reload slows you more
+    resetRoom(2);
+    resetSkills();
+    wearBuild("juggernaut");
+    const slow = () => (emit("tick", { dt: 1 / 60 }), [stat("walk", 1), stat("turn", 1)]);
+    const [w0, t0] = slow();
+    P.rel = 1;
+    const [w1] = slow();
+    SK.perk.lean = SK.perk.heavyfast = SK.perk.walkload = 1;
+    applySkills();
+    skillLive();
+    const [w2, t2] = slow();
+    P.rel = 0;
+    r.dbgH = [w0, t0, w1, w2, t2, weaponNow().t];
+    r.heavy = w0 < 1 && t0 < 1 && w1 < w0 && w2 >= 1 && t2 === 1;
+    // Body's carry: more spare rounds and stims in the kit
+    wearBuild("none");
+    resetSkills();
+    resetRoom(2);
+    const res0 = S.res;
+    SK.stat.body = 10;
+    applySkills();
+    resetRoom(2);
+    r.carry = S.res > res0 * 1.9;
+    resetSkills();
+    resetRoom(2);
+    return r;
+  });
+  check(
+    "juggernaut: lean brace, battering ram knocks guards over and bursts crates, human shield, killcam streak and chain, intimidation, heavy guns, carry",
+    Object.values(jg).every(Boolean),
+    jg,
+  );
+
   // ---- chests (18g): open one by E, take what's in it, store what you carry ----
   const chest = await ev(() => {
     const r = {};

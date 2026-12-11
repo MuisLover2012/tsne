@@ -87,6 +87,7 @@ function shoulderTick() {
     if (e.dead || d > C.reach || (dx * c + dy * s) / (d || 1) < 0.6) continue;
     AB.cd.charge = TIME + C.cd;
     hurtFoe(e, C.dmg[r], dx / (d || 1), dy / (d || 1), C.kb[r], C.stag[r]);
+    emit("rammed", { who: e, r }); // it may go over (15g)
     sfx("hitb");
     P.shake = Math.max(P.shake, 0.12);
     hitStop(FEEL.stopHead);

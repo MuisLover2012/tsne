@@ -25,6 +25,9 @@
 //   bodyhidden { who }           you hid a body in a stash spot (13m)
 //   search    { who }            you search a body (13m prompt; 18e-loot opens it)
 //   netalert  { net, body }      a body was found: that radio net is on a long alert (13n-alert)
+//   rammed    { who, r }         your shoulder charge hit a guard (15c; r: the perk's rank)
+//   shieldhit { who, bolt }      a guard's bolt hit the guard you hold up as a shield (13c; 15g takes it)
+//   prompt    { t, cb }          nothing else is on E: a system may fill in words and what E does (13a)
 const BUS = {};
 // listen for an event; returns a function that stops listening
 function on(ev, fn) {
