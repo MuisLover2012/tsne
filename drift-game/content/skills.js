@@ -73,11 +73,11 @@ const TOUGH = ["scatter", "cannon"]; // shotguns and the hand cannon: Endurance'
 // secondwind (run dry and get your stamina back at once), timeslip (a dodge in a fight slows the world),
 // dodgereload (a dodge finishes your reload), scopeslow (hold still on the scope and the world slows), vanish (after
 // a quiet kill you're hard to see for a moment). Plain % bonuses are kept for roots and a few rare cases.
+// a tree may take icon: "path/to/image" for an icon shown faint behind it on the Skills screen (15b treeIconHtml)
 const TREES = [
   // ---- the five stat trees
   {
     id: "body",
-    glass: { hue: 8 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Body",
     stats: ["body"],
     d: "Raw strength: heavy machine guns, fists and takedowns, and carrying more.",
@@ -185,7 +185,6 @@ const TREES = [
   },
   {
     id: "end",
-    glass: { hue: 350 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Endurance",
     stats: ["end"],
     d: "Lasting longer: shotguns and the hand cannon, stamina, and staying on your feet.",
@@ -265,7 +264,6 @@ const TREES = [
   },
   {
     id: "ref",
-    glass: { hue: 200 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Reflex",
     stats: ["ref"],
     d: "Speed: dodging and slow motion, SMGs, and quick hands.",
@@ -351,7 +349,6 @@ const TREES = [
   },
   {
     id: "nrv",
-    glass: { hue: 265 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Nerve",
     stats: ["nrv"],
     d: "Staying cool: sneaking unseen, disguises and talking your way out.",
@@ -407,7 +404,6 @@ const TREES = [
   },
   {
     id: "foc",
-    glass: { hue: 40 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Focus",
     stats: ["foc"],
     d: "A calm eye: sniper rifles, critical hits and flow, and silent kills.",
@@ -496,7 +492,6 @@ const TREES = [
   // ---- the five bridge trees: each sits between two neighbouring stats, and its perks lean one way or the other
   {
     id: "rifles",
-    glass: { hue: 25 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Assault rifles",
     stats: ["body", "ref"],
     d: "Assault rifles: the Body side holds them steady, the Reflex side fires on the move.",
@@ -556,7 +551,6 @@ const TREES = [
   },
   {
     id: "infil",
-    glass: { hue: 225 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Infiltration",
     stats: ["ref", "nrv"],
     d: "Getting in unseen and fast: the Reflex side slides and vaults, the Nerve side moves light and quiet.",
@@ -602,7 +596,6 @@ const TREES = [
   },
   {
     id: "handguns",
-    glass: { hue: 300 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Handguns",
     stats: ["nrv", "foc"],
     d: "Pistols: the Nerve side kills quietly up close, the Focus side fires fast and true.",
@@ -658,7 +651,6 @@ const TREES = [
   },
   {
     id: "eva",
-    glass: { hue: 185 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Zero-G",
     stats: ["foc", "end"],
     d: "Zero gravity and moving in the air: the Focus side steers and aims mid-air, the Endurance side kicks off walls.",
@@ -701,7 +693,6 @@ const TREES = [
   },
   {
     id: "heavyarm",
-    glass: { hue: 120 }, // the stained-glass window behind the tree (15b glassSvg); add icon: "path" for its own icon
     n: "Heavy armour",
     stats: ["end", "body"],
     d: "Wearing heavy armour: the Endurance side soaks hits, the Body side moves and rams in it.",

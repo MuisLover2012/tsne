@@ -206,7 +206,7 @@ saveable(
 );
 
 // ---- the Skills screen (a tab of the suit menu, 18b), laid out like sem's sketch: one tree at a time on a big pane,
-// growing up from its root at the bottom, a stained-glass emblem of the tree glowing behind it, arrows along the
+// growing up from its root at the bottom (its own icon faint behind it, once it has one), arrows along the
 // pane's foot to flip to the next tree; under the pane, the five stats in a row (hover one to read what it does).
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
@@ -275,40 +275,8 @@ function treeHtml(T, pick) {
     .join("");
   return `<div class="sSkTree" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
 }
-// ---- the stained-glass window behind a tree: rings of coloured panes held in dark lead round a plain disc. Its colour
-// is data (glass.hue in TREES); a tree's own icon goes in the middle when it has one (glass.icon: an image path, sem's
-// own designs to come). The panes' shades come from a seeded random, so each tree's window is always the same
-// a pane between two radii and two angles (an annular sector)
-function glassPane(r0, r1, a0, a1) {
-  const p = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
-  return `M${p(r0, a0)}L${p(r1, a0)}A${r1} ${r1} 0 0 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 0 0 ${p(r0, a0)}Z`;
-}
-// the window for one tree, as SVG
-function glassSvg(T) {
-  const G = T.glass || { hue: 0 };
-  let seed = [...T.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
-  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296,
-    tint = (l0, l1) =>
-      `hsl(${(G.hue + (rnd() - 0.5) * 36).toFixed(0)} ${(42 + rnd() * 26).toFixed(0)}% ${(l0 + rnd() * (l1 - l0)).toFixed(0)}%)`;
-  let panes = "";
-  const ring = (r0, r1, n, off) => {
-    for (let i = 0; i < n; i++) {
-      const a0 = ((i + off) / n) * 2 * Math.PI,
-        a1 = ((i + 1 + off) / n) * 2 * Math.PI;
-      panes += `<path d="${glassPane(r0, r1, a0, a1)}" fill="${tint(22, 44)}"/>`;
-    }
-  };
-  ring(78, 97, 18, 0);
-  ring(58, 78, 10, 0.5);
-  ring(0.01, 58, 8, 0.25);
-  return (
-    `<svg viewBox="-100 -100 200 200" class="skGlass"><defs><radialGradient id="gl_${T.id}" cx="38%" cy="32%" r="75%">` +
-    `<stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
-    `<g class="panes">${panes}</g>` +
-    (G.icon ? `<image class="sign" href="${G.icon}" x="-46" y="-46" width="92" height="92"/>` : "") +
-    `<circle r="97" fill="url(#gl_${T.id})" stroke="none"/><circle r="98" class="rim"/></svg>`
-  );
-}
+// a tree's own icon, faint behind it on the frosted pane, when the data gives one (icon: an image path in TREES)
+const treeIconHtml = T => (T.icon ? `<img class="skIcon" src="${T.icon}" alt="">` : "");
 // a tree's level, written short (a bridge's average can be a half)
 const lvlText = T => (Number.isInteger(treeLevel(T)) ? treeLevel(T) : treeLevel(T).toFixed(1));
 // what a tree is and how it hangs together: what it's for, which stat opens its rows, and what it connects to
@@ -408,7 +376,7 @@ const skillsTab = {
       T = TREE_BY[SKILL_GROUP];
     return (
       skillTopHtml() +
-      `<div class="skStage">${glassSvg(T)}<div class="skHead"><h3>${T.n}</h3><small>${treeStatName(T)} ${lvlText(T)}</small>` +
+      `<div class="skStage">${treeIconHtml(T)}<div class="skHead"><h3>${T.n}</h3><small>${treeStatName(T)} ${lvlText(T)}</small>` +
       `<p>${T.d} <span>${treeLinks(T)}</span></p></div><div class="skBody"><div class="skTreeWrap">${treeHtml(T, id)}</div>` +
       `<div class="sDet skCard">${skillDetailHtml(id)}</div></div>${treeFlipHtml()}</div>` +
       statBarHtml(id)

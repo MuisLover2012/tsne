@@ -155,8 +155,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   - **Skills** (`js/15b-skills.js`, data in `content/skills.js`), laid out after sem's sketch: your level and XP,
     then one big frosted pane showing one tree at a time, growing up from its root at the bottom (round dots with the
     rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
-    Behind it glows a stained-glass window of that tree (`glassSvg`: rings of panes in lead round a plain disc; its
-    colour is `glass: {hue}` in the data, and `glass.icon`, an image path, puts the tree's own icon in the middle). Arrows on the pane's foot (and
+    A tree may have its own icon (`icon` in the data, an image path), shown faint behind it (`treeIconHtml`). Arrows on the pane's foot (and
     LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
     what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
     details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and
@@ -773,7 +772,7 @@ you, more so if they were close.
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
-| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward over its stained-glass window, the stats in a row under it (`skillsTab`, `treeHtml`, `glassSvg`, `statBarHtml`), test levels per build (`testLevel`) |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
