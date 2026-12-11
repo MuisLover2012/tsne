@@ -126,7 +126,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees stand in a ring round you, floating over the
   frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel tube of
   light on a pad, one segment per rank (held ones lit and glowing, the rest clear glass; the pad warmer per rank), wires of
-  small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones. It is seen
+  small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones; each wire turns across near the lower perk (`VOX.turn`), leaving room for the names. It is seen
   from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near tube is big and the far
   rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
   (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is

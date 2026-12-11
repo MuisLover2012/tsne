@@ -6,17 +6,18 @@
 
 const VOX = {
   res: 2, // CSS pixels per canvas pixel
-  colW: 20, // world units between two columns of a tree
-  rowD: 17, // and between two rows
+  colW: 30, // world units between two columns of a tree
+  rowD: 30, // and between two rows
+  turn: 0.3, // where a wire turns across, from the lower perk (0) to the upper (1)
   root: 7, // from the ring's edge to a tree's root
   gap: 4, // ground between two trees in the ring
   ease: 6, // how fast the camera glides (per second)
   fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the overview: from near the ring's middle, high, looking down at the middle of the chosen tree
-  over: { back: -8, up: 46, look: 42, aim: 0.5, lens: 0.34 },
+  over: { back: -8, up: 60, look: 62, aim: 0.5, lens: 0.3 },
   // zoomed in: just behind and above the root, looking steeply down along the tree; follow moves it up the tree
   // with the picked perk. lens: the focal length as a share of the canvas width, small is a wide lens and a hard perspective
-  zoom: { back: 2, up: 34, look: 26, aim: 0.56, follow: 0.6, side: 0.5, lens: 0.32 },
+  zoom: { back: -2, up: 40, look: 36, aim: 0.56, follow: 0.4, side: 0.5, lens: 0.32 },
   locked: [84, 84, 92],
   open: [128, 126, 124],
   glass: [215, 222, 235], // a rank you don't hold: see-through
@@ -68,9 +69,10 @@ function voxDisc(u, v, r, z0, z1, s, c) {
   }
   return out;
 }
-// a wire of small blocks along the ground from one spot to another: out along the tree, across, then on
+// a wire of small blocks along the ground from one spot to another: out along the tree, across, then on. It turns
+// near the lower perk (VOX.turn), leaving open ground under the upper one for its name and ranks
 function voxWire(a, b, c) {
-  const mid = (a[1] + b[1]) / 2,
+  const mid = a[1] + (b[1] - a[1]) * VOX.turn,
     w = 0.45,
     pts = [a, [a[0], mid], [b[0], mid], b],
     boxes = [];
@@ -221,7 +223,7 @@ function voxDraw(cv, dt) {
     g = cv.getContext("2d"),
     f = c.lens * w,
     cx = w / 2,
-    cy = h * 0.5,
+    cy = h * 0.4,
     n = TREES.length,
     frames = TREES.map((_, i) => {
       const a = (i * 2 * Math.PI) / n;
@@ -323,9 +325,9 @@ function voxDraw(cv, dt) {
       fog = fogAt(q[2]);
     el.style.left = Math.round(q[0] * VOX.res) + "px";
     el.style.top = Math.round(q[1] * VOX.res) + "px";
-    const sc = Math.min(1.5, 40 / q[2]); // far labels shrink, then fade out (the picked perk and the trees' names stay)
-    el.style.setProperty("--s", Math.max(0.65, sc).toFixed(3));
+    const sc = Math.min(1.4, 60 / q[2]); // far labels shrink, then fade out (the picked perk and the trees' names stay)
+    el.style.setProperty("--s", Math.max(0.85, sc).toFixed(3));
     el.style.opacity =
-      q[2] < 0.5 ? 0 : ((1 - fog) * (el.matches(".on, .skName") ? 1 : Math.max(0, Math.min(1, (sc - 0.5) / 0.2)))).toFixed(2);
+      q[2] < 0.5 ? 0 : ((1 - fog) * (el.matches(".on, .skName") ? 1 : Math.max(0, Math.min(1, (sc - 0.55) / 0.2)))).toFixed(2);
   }
 }
