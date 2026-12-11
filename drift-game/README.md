@@ -101,7 +101,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
   play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
-  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
+  straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the card it points at lights up (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
   credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
@@ -111,19 +111,16 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
   white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
   picked area filled. The suit menu itself has no frame: it fills the screen.
-  On top of that is frosted glass in 3D (the very last block): every pane (HUD, messages, menus, cards) is frosted
-  glass with a bright top rim and round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`).
-  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene that turns a little toward
-  the mouse (`suitTilt` sets `--rx`/`--ry` on `#menu`); its columns stand at angles. The wheel (`hubRing`) is a dial
-  lying back, built from layers at different heights, with a light wedge that swings to the screen you point at
-  (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
-  forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
+  On top of that is frosted glass (the very last block): every pane (HUD, messages, menus, cards) is frosted
+  glass with round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`). Everything is flat
+  and straight: no pane, card or HUD corner is tilted, skewed or turned in 3D, so all text reads square on.
+  The hub is five same-size glass cards in a cross (Skills above, Inventory and Character at the sides, Map below,
+  the Log in the middle). The card under the mouse (or picked with arrows or a pad, `hubAim` sets `.padfocus`)
+  lights up: it grows a little, its frost brightens, it glows red and its text turns full white.
   Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
   Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
-  The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
-  the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
-  round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
+  The stealth readout sits at the bottom middle. A compass strip runs along the top (`js/18f-compass.js`): it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
   areas and traders.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:

@@ -22,30 +22,12 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
-// the dial under the wheel: a 3D device lying back, built from stacked layers at different heights (a glass base, a
-// ring of ticks, a turning dashed ring, the inner ring with the disc the stick moves (hubAim)), and a light wedge
-// that swings to the screen you point at (--aim)
-function hubRing() {
-  const c = 170,
-    m = (x, y) => `M${c + x} ${c + y}`,
-    ring = (cls, inner) => `<svg class="hL ${cls}" viewBox="0 0 340 340" fill="none">${inner}</svg>`;
-  return (
-    `<div class="hRing"><i class="hBase"></i><i class="hWedge"></i>` +
-    ring("hL1", `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="150" class="r1"/>`) +
-    ring(
-      "hL2",
-      `<circle cx="${c}" cy="${c}" r="126" class="r4"/><path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>`,
-    ) +
-    ring("hL3", `<circle cx="${c}" cy="${c}" r="104" class="r2"/><circle cx="${c}" cy="${c}" r="44" class="stk"/>`) +
-    `</div>`
-  );
-}
 // the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
 function hubHtml() {
   const bar = (l, v, max, c) =>
     `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
   return (
-    `<div class="sHub"><div class="hWheel">${hubRing()}` +
+    `<div class="sHub"><div class="hWheel">` +
     HUB.map(h =>
       sBtn("tab:" + h.tab, `<i>0${h.tab + 1}</i><span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
     ).join("") +
@@ -439,14 +421,6 @@ function closeSuit() {
   if (!padOn()) $("clickplay").style.display = ""; // click to take the mouse again
   snd("blip");
 }
-// turn the open menu a little toward the mouse, so it reads as an object in front of you, not a flat overlay
-function suitTilt(e) {
-  if (!MENUO) return;
-  const m = $("menu").style;
-  m.setProperty("--ry", ((e.clientX / innerWidth - 0.5) * -14).toFixed(2) + "deg");
-  m.setProperty("--rx", (4 + (e.clientY / innerHeight - 0.5) * 10).toFixed(2) + "deg");
-}
-document.addEventListener("mousemove", suitTilt);
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
   if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes
@@ -496,34 +470,22 @@ function suitKey(e) {
   } else return c === "Tab";
   return true;
 }
-// the wheel with a pad: the disc in the middle follows the left stick (or the d-pad), the screen it points at lights
+// the hub with a pad: the card the left stick (or the d-pad) points at lights
 // up (the log when the stick rests), A opens it, B closes the menu. Nothing opens until you press A
 function hubPad(x, y) {
   const d = PAD.b;
   if (d[12] || d[13] || d[14] || d[15]) [x, y] = [d[15] ? 1 : d[14] ? -1 : 0, d[13] ? 1 : d[12] ? -1 : 0];
   const r = Math.hypot(x, y),
     at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
-  hubAim(at, x, y);
+  hubAim(at);
   const arm = $("menu").querySelector(".hArm." + at);
   if (pressed(0) && arm) arm.click();
   else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
 }
-// light up the screen at one point of the wheel and move the disc towards it (x, y: the stick, or that point)
-function hubAim(at, x, y) {
+// light up the card at one point of the hub (it grows and glows, see .hArm.padfocus in the CSS)
+function hubAim(at) {
   const el = $("menu"),
-    arm = el.querySelector(".hArm." + at),
-    disc = el.querySelector(".stk");
-  if (x == null) [x, y] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], mid: [0, 0] }[at];
-  const r = Math.hypot(x, y),
-    k = Math.min(1, r) * 58;
-  if (disc) {
-    disc.setAttribute("cx", (170 + (x / (r || 1)) * k).toFixed(1));
-    disc.setAttribute("cy", (170 + (y / (r || 1)) * k).toFixed(1));
-    disc.classList.toggle("lit", at !== "mid");
-  }
-  const ring = el.querySelector(".hRing");
-  if (ring && at !== "mid") ring.style.setProperty("--aim", { up: 0, right: 90, down: 180, left: 270 }[at] + "deg");
-  ring && ring.classList.toggle("aimed", at !== "mid");
+    arm = el.querySelector(".hArm." + at);
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
     arm.classList.add("padfocus");
@@ -594,7 +556,7 @@ $("menu").onfocusmove = b => {
     renderSuit();
   }
 };
-// the mouse over a point of the wheel moves the disc there
+// the mouse over a card of the hub lights it up
 $("menu").onmouseover = e => {
   const a = SUIT_TAB < 0 && e.target.closest(".hArm");
   if (a) hubAim(["up", "down", "left", "right", "mid"].find(c => a.classList.contains(c)));
