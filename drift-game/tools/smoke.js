@@ -3273,7 +3273,7 @@ const SHOTS = process.argv.includes("--shots");
     VOICE_CAP.on = [];
     const near = i => ({ x: P.x + 1 + i, y: P.y, name: "c" + i }),
       heard = [0, 1, 2].map(i => !!liveVoice(near(i), "Anyone seen the shift lead?", V, 1)),
-      far = !!liveVoice({ x: P.x + 9, y: P.y, name: "far" }, "Quiet night.", V, 0);
+      far = !!liveVoice({ x: P.x + 11, y: P.y, name: "far" }, "Quiet night.", V, 0);
     startTalk(quay);
     const hushed = VOICE_CAP.on.length === 1 && VOICE_CAP.on[0].prio === 2,
       typed0 = $("dlgText").textContent.length;

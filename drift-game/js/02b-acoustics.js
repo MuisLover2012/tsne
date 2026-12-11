@@ -430,7 +430,8 @@ for (const f of ["grate", "dirt", "wood", "mat"]) for (const m of "WRSL") SFX[f 
 // silences everyone else, a callout beats chatter, and nearer beats further. The words still show; only the sound waits.
 // V: their voice (voiceFor); prio: 0 background chatter, 1 a callout, 2 talking to you. Returns the mumble's handle (its
 // plan's typewriter times, stop), or null if it isn't heard
-const VOICE_CAP = { max: 2, range: 12, chatter: 7, second: 0.5, vol: 0.75, on: [] };
+// near/nearVol: the close-by voice that's clearly louder; farVol: the quiet bed everyone further off sits in
+const VOICE_CAP = { max: 2, range: 12, chatter: 10, second: 0.5, near: 3.5, nearVol: 0.8, farVol: 0.25, on: [] };
 function liveVoice(who, text, V, prio = 1) {
   try {
     if (typeof MODE === "undefined" || MODE !== "walk" || !P) return null;
@@ -464,13 +465,11 @@ function liveVoice(who, text, V, prio = 1) {
     pan.pan.value = clamp(side * 0.8, -0.8, 0.8);
     lp.type = "lowpass";
     lp.frequency.value = seen ? 20000 : 650;
-    // fades quickly with distance; chatter is quieter than a callout, and a second voice sits under the first
-    out.gain.value =
-      Q.vol *
-      clamp(1 - d / (prio ? Q.range : Q.chatter), 0, 1) ** 1.6 *
-      (seen ? 1 : 0.5) *
-      (prio ? 1 : 0.6) *
-      (Q.on.length ? Q.second : 1);
+    // quiet with distance, but someone right by you is clearly louder; chatter is a little softer than a callout, and a
+    // second voice sits under the first
+    const near = clamp(1 - d / Q.near, 0, 1) ** 1.5,
+      far = clamp(1 - d / (prio ? Q.range : Q.chatter), 0, 1) ** 1.3;
+    out.gain.value = (Q.nearVol * near + Q.farVol * far) * (seen ? 1 : 0.5) * (prio ? 1 : 0.85) * (Q.on.length ? Q.second : 1);
     lp.connect(out);
     out.connect(pan);
     pan.connect(bus.in);

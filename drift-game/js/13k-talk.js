@@ -245,7 +245,10 @@ function talkPick(i) {
 function talkSel(i) {
   const n = TALK.opts.length;
   TALK.sel = (i + n) % n;
-  [...$("dlgOpts").children].forEach((li, k) => li.classList.toggle("on", k === TALK.sel));
+  [...$("dlgOpts").children].forEach((li, k) => {
+    li.classList.toggle("on", k === TALK.sel);
+    if (k === TALK.sel) li.scrollIntoView({ block: "nearest" }); // a long list (a shop) scrolls to keep it in view
+  });
 }
 function endTalk() {
   talkSkip();
