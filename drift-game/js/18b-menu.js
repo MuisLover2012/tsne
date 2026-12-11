@@ -30,7 +30,7 @@ function hubRing() {
     m = (x, y) => `M${c + x} ${c + y}`,
     ring = (cls, inner) => `<svg class="hL ${cls}" viewBox="0 0 340 340" fill="none">${inner}</svg>`;
   return (
-    `<div class="hRing"><i class="hBase"></i><i class="hWedge"></i>` +
+    `<div class="hRing" style="--aim:${HUB_AIM}deg"><i class="hBase"></i><i class="hWedge"></i>` +
     ring("hL1", `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="150" class="r1"/>`) +
     ring(
       "hL2",
@@ -46,9 +46,7 @@ function hubHtml() {
     `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
   return (
     `<div class="sHub"><div class="hWheel">${hubRing()}` +
-    HUB.map(h =>
-      sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
-    ).join("") +
+    HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
     `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", armorProt() * 100, 100, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
@@ -495,18 +493,24 @@ function hubPad(x, y) {
   if (d[12] || d[13] || d[14] || d[15]) [x, y] = [d[15] ? 1 : d[14] ? -1 : 0, d[13] ? 1 : d[12] ? -1 : 0];
   const r = Math.hypot(x, y),
     at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
-  hubAim(at);
+  hubAim(at, r < 0.5 ? null : (Math.atan2(x, -y) * 180) / Math.PI); // the light follows the stick itself
   const arm = $("menu").querySelector(".hArm." + at);
   if (pressed(0) && arm) arm.click();
   else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
 }
 // light up the card at one point of the wheel (it slides forward, grows and glows, see .hArm.padfocus in the CSS)
-// and swing the light wedge on the dial to it
-function hubAim(at) {
+// and swing the light wedge on the dial: to the stick's own angle (deg, 0 up, clockwise) when given, else to the card;
+// always the short way round, so going from Inventory to Skills is a quarter turn, not three
+let HUB_AIM = 0;
+function hubAim(at, deg) {
   const el = $("menu"),
     arm = el.querySelector(".hArm." + at),
     ring = el.querySelector(".hRing");
-  if (ring && at !== "mid") ring.style.setProperty("--aim", { up: 0, right: 90, down: 180, left: 270 }[at] + "deg");
+  if (at !== "mid") {
+    const to = deg ?? { up: 0, right: 90, down: 180, left: 270 }[at];
+    HUB_AIM += ((((to - HUB_AIM) % 360) + 540) % 360) - 180;
+    if (ring) ring.style.setProperty("--aim", HUB_AIM.toFixed(1) + "deg");
+  }
   if (ring) ring.classList.toggle("aimed", at !== "mid");
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");

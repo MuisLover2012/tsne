@@ -2096,6 +2096,17 @@ const SHOTS = process.argv.includes("--shots");
   await pg.waitForTimeout(200);
   check("paused means frozen", (await ev(() => P.x)) === x0);
   await pg.keyboard.press("KeyP");
+  // the wheel's light swings the short way round: from Inventory (left) to Skills (up) is a quarter turn
+  const wedge = await ev(() => {
+    openSuit(-1);
+    hubAim("left");
+    const a = HUB_AIM;
+    hubAim("up");
+    const turn = HUB_AIM - a;
+    closeSuit();
+    return turn;
+  });
+  check("the wheel's light turns the short way (left to up is +90°)", wedge === 90, wedge);
   // the compass: the quest step's mark sits right of the middle when its target is to your right, and shows how far
   const cmp = await ev(() => {
     const st = trackedStep(),

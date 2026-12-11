@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 88, d: 42, lab: 26, left: 64, top: 34 }; // a perk's cell, its dot, its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 86, d: 36, th: 50, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -232,7 +232,8 @@ function treeLayout(T) {
   for (const k of T.k) if (!k.up) place(PERK_BY[k.id]);
   return { at, cols: leaf, rows: 1 + Math.max(...Object.values(at).map(p => p.y)) };
 }
-// a tree, drawn upward: the root at the bottom, each perk above the one it grows from, lines between them, the stat
+// a tree, drawn upward like a rack of valves: each perk a vacuum tube whose filament glows brighter with each rank
+// (--heat), the root at the bottom, each perk above the one it grows from, wires between them, the stat
 // each row needs on the left, each branch's name over its column
 function treeHtml(T, pick) {
   const L = treeLayout(T),
@@ -248,14 +249,14 @@ function treeHtml(T, pick) {
     const a = L.at[k.up],
       b = L.at[k.id],
       y0 = top(a) - 4, // just over the lower perk's dot
-      y1 = top(b) + C.d + C.lab, // just under the upper perk's name
+      y1 = top(b) + C.th + C.lab, // just under the upper perk's name
       my = (y0 + y1) / 2;
     lines += `<path class="${rankOf(k.up) ? "lit" : ""}" d="M${cx(a)} ${y0}V${my}H${cx(b)}V${y1}"/>`;
   }
   let rows = "";
   for (let y = 0; y < L.rows; y++) {
     const n = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
-    rows += `<span class="tNeed${lvl >= n ? " ok" : ""}" style="top:${top({ y }) + C.d / 2 - 8}px">${n ? "≥ " + n : "root"}</span>`;
+    rows += `<span class="tNeed${lvl >= n ? " ok" : ""}" style="top:${top({ y }) + C.th / 2 - 8}px">${n ? "≥ " + n : "root"}</span>`;
   }
   const heads = T.k
     .filter(k => k.branch)
@@ -269,7 +270,7 @@ function treeHtml(T, pick) {
       return (
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" ` +
         `style="left:${cx(p) - C.w / 2}px;top:${top(p)}px;width:${C.w}px">` +
-        `<i style="width:${C.d}px;height:${C.d}px">${r}/${k.max}</i><span>${k.n}</span></button>`
+        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max}">${r}/${k.max}</i><span>${k.n}</span></button>`
       );
     })
     .join("");

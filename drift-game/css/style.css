@@ -1028,15 +1028,11 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
   -webkit-mask: radial-gradient(circle, transparent 30%, #000 31%, #000 70%, transparent 71%);
   mask: radial-gradient(circle, transparent 30%, #000 31%, #000 70%, transparent 71%);
   transform: translateZ(4px) rotate(var(--aim, 0deg));
-  transition: transform 0.55s cubic-bezier(0.25, 1.4, 0.4, 1), opacity 0.3s;
+  transition: transform 0.28s ease-out, opacity 0.3s;
   opacity: 0;
 }
 .hRing.aimed .hWedge,
 .hWheel:has(.hArm:not(.mid):hover) .hWedge { opacity: 1; }
-.hWheel:has(.hArm.up:hover) .hRing { --aim: 0deg; }
-.hWheel:has(.hArm.right:hover) .hRing { --aim: 90deg; }
-.hWheel:has(.hArm.down:hover) .hRing { --aim: 180deg; }
-.hWheel:has(.hArm.left:hover) .hRing { --aim: 270deg; }
 .hL1 { transform: translateZ(12px); animation-delay: 0.05s !important; }
 .hL2 { transform: translateZ(26px); animation-delay: 0.12s !important; }
 .hL3 { transform: translateZ(40px); animation-delay: 0.19s !important; }
@@ -1262,3 +1258,40 @@ body.cut #compass { display: none !important; }
 }
 .suit .tNode.on i { box-shadow: 0 0 0 4px rgb(var(--tube) / 0.18), 0 0 14px rgb(var(--tube) / 0.3); border-color: rgb(var(--tube) / 0.8); }
 @media (prefers-reduced-motion: reduce) { :root { --tubeOn: 0s; --tubeOff: 0s; } }
+/* the skill tree as a rack of vacuum tubes: each perk is a glass valve on a dark socket. A locked one is cold dark
+   glass; one you can learn has a faint red filament; owned ones glow amber, brighter with each rank (--heat, 0..1,
+   set by treeHtml), and a full one burns hot. The wires between them glow where they lead from a lit tube */
+.suit .tNode i {
+  position: relative; border-radius: 48% 48% 16% 16% / 34% 34% 10% 10%; border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(90deg, transparent 18%, rgb(255 255 255 / 0.14) 26%, transparent 36%, transparent 70%, rgb(255 255 255 / 0.05) 80%, transparent 88%),
+    linear-gradient(180deg, rgb(30 28 26 / 0.7), rgb(12 11 10 / 0.85));
+  color: rgb(var(--ink) / 0.5); font-size: 10px; padding-top: 8px; overflow: visible;
+}
+/* the filament: a glow low in the glass, as strong as the rank */
+.suit .tNode i::before {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 22%; bottom: 18%; border-radius: 40% 40% 20% 20%; pointer-events: none;
+  background: radial-gradient(60% 55% at 50% 70%, rgb(255 190 110 / calc(0.25 + var(--heat, 0) * 0.75)), rgb(var(--tube) / calc(var(--heat, 0) * 0.6)) 45%, transparent 75%);
+  filter: blur(2px); opacity: calc(var(--heat, 0) * 1); transition: opacity var(--tubeOff) ease-out;
+}
+/* the socket under the glass, with its pins */
+.suit .tNode i::after {
+  content: ""; position: absolute; left: -3px; right: -3px; bottom: -7px; height: 8px; border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(180deg, #2b2825, #141210), repeating-linear-gradient(90deg, transparent 0 5px, #6b5a44 5px 7px);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.6);
+}
+.suit .tNode.locked i { border-style: solid; border-color: rgb(255 255 255 / 0.08); color: rgb(var(--ink) / 0.3); }
+.suit .tNode.open i { border-color: rgb(255 255 255 / 0.26); color: rgb(var(--ink) / 0.7);
+  box-shadow: inset 0 -12px 14px -8px rgb(200 70 30 / 0.45); }
+.suit .tNode.own i { border-color: rgb(var(--tube) / 0.55); color: rgb(var(--tubeHot)); background-color: transparent;
+  box-shadow: 0 0 calc(8px + var(--heat) * 18px) rgb(var(--tube) / calc(0.15 + var(--heat) * 0.35)), inset 0 -10px 18px rgb(var(--tube) / calc(var(--heat) * 0.35));
+  text-shadow: 0 0 6px rgb(var(--tube) / 0.9); }
+.suit .tNode.full i { background: linear-gradient(90deg, transparent 18%, rgb(255 255 255 / 0.2) 26%, transparent 36%), radial-gradient(70% 60% at 50% 70%, rgb(255 210 150 / 0.55), rgb(var(--tube) / 0.25) 60%, rgb(20 14 8 / 0.8));
+  color: #fff4e4; box-shadow: 0 0 30px rgb(var(--tube) / 0.55), 0 0 60px rgb(var(--tube) / 0.2); }
+.suit .tNode.own span { color: rgb(var(--tubeHot) / 0.95); }
+.suit .tNode.on i { outline: 1px solid rgb(var(--tube) / 0.8); outline-offset: 4px; }
+.suit .tNode:hover i, .suit .tNode.padfocus i { transform: translateY(-2px); }
+.suit .tNode:hover i::before, .suit .tNode.padfocus i::before { opacity: 1; transition-duration: var(--tubeOn); }
+.suit .tNode:hover i, .suit .tNode.padfocus i { background-color: transparent; }
+/* the wires: dark copper, glowing warm where they leave a lit tube */
+.sSkTree svg { stroke: rgb(150 110 70 / 0.35); stroke-width: 1.5; }
+.sSkTree svg .lit { stroke: rgb(var(--tube) / 0.85); filter: drop-shadow(0 0 3px rgb(var(--tube) / 0.8)); }
