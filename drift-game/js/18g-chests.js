@@ -2,7 +2,8 @@
 // A level lists its chests (`chests` in the level file: where, a name, and what's in them at first). E (A) by one opens
 // the Chest screen of the suit menu: what's in it and what you carry, side by side, with the same turning render as
 // the Inventory. Take a thing (Enter / A), store a thing of yours (the same button on your side), or take everything
-// (X). Left and right switch sides. What can go in: charge packs, stims, suit sealant (LOOT_KINDS, 18e) and uniforms
+// (X). Left and right switch sides. A chest marked guns: true (your footlocker) also holds every gun type you don't
+// carry as your main gun: take one and it's in your hands, and the one you had goes back (takeGun). What can go in: charge packs, stims, suit sealant (LOOT_KINDS, 18e) and uniforms
 // you took (BAG, 18e) while you don't wear them. A chest keeps what's in it through resets of the room, and it's saved.
 const CHESTS = {}; // what's in each chest: level id -> one list per chest, of { k, n } or { k: "uniform", u }
 const CHEST = { i: -1 }; // the chest that's open (its index in the level's list)
@@ -33,10 +34,37 @@ const carriedForChest = () => [
     .map(k => chestItem("y", { k, n: LOOT_KINDS[k].has() })),
   ...BAG.uniforms.filter(u => !P || P.disguise !== u).map(u => chestItem("y", { k: "uniform", u })),
 ];
-// the two sides of the open chest: what's in it, and what you carry
+// a gun type in a gun chest (a level chest with guns: true), in the variant you last picked of it
+function chestGun(t) {
+  const i = WPICK[t] || 0,
+    v = WVARS[t][i];
+  return {
+    id: "c:gun:" + t,
+    n: WTYPES[t].n,
+    q: v.n + " · take it as your main gun",
+    d: v.d + " The gun you carry now goes back in the chest. Its other variants are in your Inventory, or T in play.",
+    mkey: "gun:" + t + ":" + i,
+    model: () => gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i)),
+    gun: t,
+  };
+}
+// the two sides of the open chest: what's in it (a gun chest also holds every gun you don't carry), and what you carry
 function chestSides() {
-  const box = levelChests()[CHEST.i] || [];
-  return { c: box.map(x => chestItem("c", x)), y: carriedForChest() };
+  const box = levelChests()[CHEST.i] || [],
+    c = (LEVEL.chests || [])[CHEST.i],
+    guns = c && c.guns ? Object.keys(WTYPES).filter(t => t !== mainGunType()) : [];
+  return { c: [...guns.map(chestGun), ...box.map(x => chestItem("c", x))], y: carriedForChest() };
+}
+// take a gun from a gun chest as your main gun: a full magazine of it in your hands, the old one back in the chest
+function takeGun(t) {
+  WMAIN.t = t === BUILDS[BUILD].gun ? null : t;
+  if (SLOT) swapWeapon(0);
+  wearWeapon();
+  S.mag = MAGN();
+  S.supp = weaponNow().v.supp ? 1 : 0;
+  P.rel = P.burstLeft = 0;
+  snd("draw");
+  toast(WTYPES[t].n + " in your hands", 1.2);
 }
 // move one thing between the open chest and you (its id from chestSides): a whole stack at a time
 function chestMove(id) {
@@ -44,6 +72,7 @@ function chestMove(id) {
     s = chestSides(),
     it = [...s.c, ...s.y].find(x => x.id === id);
   if (!box || !it) return;
+  if (it.gun) return takeGun(it.gun);
   const { x } = it;
   if (id[0] === "c") {
     box.splice(box.indexOf(x), 1);
@@ -91,7 +120,7 @@ const CHEST_TAB =
         (it
           ? `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
             sBtn("move", take ? "Take it" : "Store it", "btn alt") +
-            (s.c.length ? sBtn("all", "Take everything", "btn") : "") +
+            (s.c.some(x => !x.gun) ? sBtn("all", "Take everything", "btn") : "") +
             `</div>`
           : "") +
         `</div></div>`
@@ -113,7 +142,7 @@ const CHEST_TAB =
       if (it) chestMove(it.id);
     },
     all() {
-      for (const x of chestSides().c) chestMove(x.id);
+      for (const x of chestSides().c) if (!x.gun) chestMove(x.id); // the guns stay: you carry one main gun
     },
   }) - 1;
 // open a chest: the Chest screen opens on it
@@ -129,10 +158,23 @@ on("built", () =>
       x: c.x,
       y: c.y,
       n: c.n,
-      a: () => (levelChests()[i].length ? "open" : "open (empty)"),
+      a: () => (c.guns || levelChests()[i].length ? "open" : "open (empty)"),
       f: () => openChest(i),
     }),
   ),
+);
+// a new game: back to your build's own gun
+on("newgame", () => {
+  WMAIN.t = null;
+  wearWeapon();
+});
+saveable(
+  "maingun", // the gun you took from a gun chest (after the build part, which puts your build's gun in your hands)
+  () => WMAIN.t,
+  t => {
+    WMAIN.t = WTYPES[t] ? t : null;
+    wearWeapon();
+  },
 );
 saveable(
   "chests",

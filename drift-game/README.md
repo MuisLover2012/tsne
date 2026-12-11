@@ -105,7 +105,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   mouse. The controls list sits in the pause menu. The pause menu's **Start over** (`startOver`, 15b) puts you back at
   level 1 with every point given back and unlimited points (test mode), in a fresh room. The game starts in test mode
   too, and the Skills screen then shows **Learn everything** (`learnAll`): every stat to 10, every perk to its top rank.
-- **Menus with a pad** (`openMenu`, `padMenu`): the pause menu and armoury take the pad. D-pad or left stick
+- **Menus with a pad** (`openMenu`, `padMenu`): the pause menu takes the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
   straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
@@ -113,7 +113,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   power cells below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
-  pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  pause menu) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
   Over that sits a hollow layer (the last block of `css/style.css`): frames are hairline outlines with bright corner
   ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
   white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
@@ -261,8 +261,8 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   check compares them pixel by pixel) and takes the finish from about 9.5 ms to about 2.5 ms of CPU a frame at Medium.
   Browsers without WebGL2, or with only a software one (headless tools), use the CPU loop. `localStorage` `drift.gpu` =
   `"0"` forces the CPU, `"1"` the card. **Any change to the look in `present()` must also go into `GPU_FS`.**
-- **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
-  for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
+- **Frame rate**: the loop draws every refresh of the screen, so a 90, 120 or 144 Hz screen gets as many frames as the
+  computer can make; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
 - **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
   (Medium, the default) or 640x360 (High). Changing it keeps where you are in a slot of its own (`drift.resume`, so your own F5 save stays as it was), reloads
   and puts you back. Anything sized
@@ -307,6 +307,8 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
 
 ## Flying and ship fights (17c-flight, 17d-repair, data in `content/space/`)
+- **Home on a reset** (`shipHome`, 17c): any reset of the room (going down, a load, Start over) puts your runner back in
+  its dock and ends any fight out there; Start over also mends its hull and restocks seekers and chaff (event `newgame`).
 - **The helm** is the console by the airlock in the west room (E, or A on a pad): your runner leaves the dock. Open
   `index.html#ship` to start out there.
 - **Flying** (numbers from drift-fp's flight): thrust pulls you to full speed along the nose; let go and you coast,
@@ -531,8 +533,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
 - **Tech effects**: `beam` (a lingering line, `addTrail` in 13-walk), `pierce` (Rail lance: through up to two guards in a
   line) and `arc` (Arc burst: a hit jumps to the next guard within 4.5 cells for half damage), all in 15a on "shot".
 - **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,
-  drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The Armoury (no longer on the
-  start screen; `openArmoury` from a script) draws all five of your type large, without arms, with damage, fire rate and magazine (`openArmoury`).
+  drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The old armoury screen is gone: your footlocker on the training deck holds every gun type (18g, `takeGun`): take one and it's your main gun, saved; the variants of the guns you carry are in the Inventory, or T in play.
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
@@ -851,7 +852,7 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
-| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
+| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), your main gun's type (`WMAIN`, `mainGunType`: from a gun chest, else the build's) |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
 | 14-armor | armour: chest pieces (`ARMORS`), cutting each hit by the rating where it lands (`armorAt`, `hitLoc`, `armorCut`), the stall's chest armour and patching |
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |

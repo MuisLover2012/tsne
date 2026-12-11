@@ -1093,7 +1093,16 @@ on("built", () => {
   if (!h) return;
   CUR.things.push({ x: h.x, y: h.y, n: "Runner's helm", a: () => "take the runner out", f: startFlight });
 });
-on("reset", () => (SF.done = {}));
+// a reset of the room (going down, a load, Start over) brings your runner home too: back in the dock, any fight out there over
+function shipHome() {
+  SF.done = {};
+  if (BD.hulk || CB.from) return; // aboard a cutter you boarded, or standing in your runner's cabin: it stays out there
+  Object.assign(SF, { foes: [], seekers: [], chaff: [], booms: [], on: null, came: false, cam: null, dead: 0 });
+  if (EVA_BOXES.length) dockRunner(); // the station is built: the runner sits in its dock again (17d)
+}
+on("reset", shipHome);
+// a new game: the runner is as good as new, its breaches mended and its seekers and chaff restocked
+on("newgame", () => Object.assign(SHIP_ST, { spots: [], seekers: SHIP.seekers, chaff: SHIP.chaff }));
 // your runner's breaches, seekers and chaff are saved (registered once the game has loaded: saving is a later file)
 const offShipSave = on("built", () => {
   offShipSave();

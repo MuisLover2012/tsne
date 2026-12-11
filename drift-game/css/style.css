@@ -500,8 +500,6 @@ h2 {
   z-index: 3;
 }
 
-/* the armoury: every variant of your gun, large */
-#armoury {
   display: none;
   position: fixed;
   inset: 0;
@@ -513,15 +511,6 @@ h2 {
   color: #f4f4f4;
   overflow: auto;
 }
-#armoury h2 { margin: 6px 0; letter-spacing: 4px; }
-#armoury .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: min(1400px, 97vw); }
-#armoury .card { background: #1a1c2c; border: 2px solid #333c57; padding: 6px; cursor: pointer; display: flex; flex-direction: column; }
-#armoury .card:hover { border-color: #73eff7; }
-#armoury .card.on { border-color: #ffcd75; }
-#armoury canvas { width: 100%; image-rendering: pixelated; background: radial-gradient(#3a4466, #1a1c2c); }
-#armoury .card b { font-size: 15px; margin-top: 4px; }
-#armoury .card small { opacity: 0.8; }
-#armoury .card i { font-style: normal; font-size: 12px; color: #a7f070; margin-top: 3px; }
 #hud .stims { font-size: 11px; color: #a7f070; letter-spacing: 1px; }
 #hud .stims small { opacity: 0.6; }
 
@@ -740,16 +729,6 @@ h2 { font-size: 28px; }
 .pbox .btn { transition: padding 0.15s, color 0.15s; }
 #buildD, #weaponD { color: var(--uInk); }
 
-/* the armoury */
-#armoury { background: rgb(var(--bg) / 0.95); color: var(--uInk); font-family: var(--uSans); }
-#armoury h2 { font: 300 32px var(--uSans); letter-spacing: -0.02em; margin: 6px 0 18px; text-transform: none; }
-#armoury .card { background: none; border: 0; border-top: 1px solid var(--uLine); padding: 10px 2px; }
-#armoury .card:hover { border-color: var(--uInk); }
-#armoury .card.on { border-color: var(--uOn); }
-#armoury canvas { background: radial-gradient(rgb(var(--ink) / 0.15), rgb(var(--bg)) 70%); }
-#armoury .card b { font: 400 17px var(--uSans); margin-top: 8px; }
-#armoury .card small { color: var(--uDim); opacity: 1; }
-#armoury .card i { font: normal 400 11px/1.7 var(--uMono); color: var(--uDim); margin-top: 6px; }
 .panel p[style] { color: var(--uDim) !important; font-size: 13px; }
 
 /* the Equipment screen (18c-items): categories over a scrollable list, the picked item turning large beside it,
@@ -858,9 +837,6 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 .eqStats i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
 .hBar i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
 #eqPrev, .sPortrait { background: var(--uFrame) !important; }
-#armoury .card { border: 1px solid var(--uLine); padding: 10px; }
-#armoury .card:hover { border-color: var(--uInk); background: var(--uFrame); }
-#armoury canvas { background: none; }
 /* the suit menu fills the screen, so it wears no frame of its own */
 #menu .panel.suit { background: none; border: 0; backdrop-filter: none; }
 
@@ -1160,13 +1136,13 @@ body.cut #compass { display: none !important; }
   --tubeBox: 0 0 22px rgb(var(--tube) / 0.28), inset 0 0 18px rgb(var(--tube) / 0.22), inset 0 -10px 24px rgb(var(--tube) / 0.18);
   --tubeFill: radial-gradient(120% 90% at 50% 115%, rgb(var(--tube) / 0.32), rgb(var(--tube) / 0.08) 55%, transparent 80%);
 }
-.btn, .suit button, #builds .bld, #weapons .bld, #dlgOpts li, #armoury .card, .suit .tNode i {
+.btn, .suit button, #builds .bld, #weapons .bld, #dlgOpts li, .suit .tNode i {
   transition: color var(--tubeOff) ease-out, text-shadow var(--tubeOff) ease-out, box-shadow var(--tubeOff) ease-out,
     background var(--tubeOff) ease-out, border-color var(--tubeOff) ease-out, transform 0.3s;
 }
 /* hot: pointed at */
 .btn:hover, .btn.padfocus, .suit button:hover, .suit button.padfocus, #builds .bld:hover, #weapons .bld:hover,
-#dlgOpts li:hover, #dlgOpts li.on, #armoury .card:hover, .pbox .btn:hover, .pbox .btn.padfocus,
+#dlgOpts li:hover, #dlgOpts li.on, .pbox .btn:hover, .pbox .btn.padfocus,
 .suit .tNode:hover i, .suit .tNode.padfocus i, .hArm:hover, .hArm.padfocus {
   color: rgb(var(--tubeHot));
   text-shadow: var(--tubeText);

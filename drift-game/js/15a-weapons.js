@@ -547,6 +547,9 @@ const WBODY = {
 // how variant i of type t looks: its parts and paint, and who built it
 const gunLook = (t, i) => ({ ...WLOOKS[t][i], maker: WMAKERS[t][i], body: WBODY[t][i] });
 const WPICK = {}; // which variant of each type you chose (0 to 4)
+const WMAIN = { t: null }; // the gun type you took from a chest as your main gun (18g); null: your build's own
+// the type of your main gun: the one you took from a chest, else your build's
+const mainGunType = () => WMAIN.t || BUILDS[BUILD].gun || "pistol";
 // the type and variant you carry now
 const weaponNow = () => {
   const t = gunKind();
@@ -570,7 +573,7 @@ function wearWeapon() {
   GUNM = gunModel(myLook(), v.supp ? 1 : 0, t, v.glow, gunLook(t, WPICK[t] || 0));
   GUNM.s *= f.size || 1; // bigger or smaller in your hands
 }
-// pick a variant of the type you carry; the room resets so you start with a full magazine of it
+// pick a variant of the type you carry; the room resets so you start with a full magazine of it (tests use it)
 function pickWeapon(i) {
   const t = gunKind();
   WPICK[t] = (i + 5) % 5;
@@ -597,90 +600,6 @@ on("kill", d => d.how === "shot" && healLeech(d.dmg || 30));
 function healLeech(dmg) {
   const l = stat("leech", 0);
   if (l > 0 && S.hp > 0) S.hp = Math.min(S.maxHp, S.hp + dmg * l);
-}
-// ===== the armoury: every variant of your gun type, drawn large and lit, side by side with its numbers =====
-// Opened from the start screen (or the pause menu). Each gun is its voxels in an oblique view: depth runs up and to the
-// right, lit from the top left, so the shape and add-on parts read clearly
-function drawGunCard(cv, m) {
-  const c = cv.getContext("2d"),
-    { X, Y, Z, g } = m,
-    rgb = i => {
-      const h = PAL[i & 15];
-      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-    };
-  // the gun's extent, so it fills the card
-  let y0 = Y,
-    y1 = 0,
-    z0 = Z,
-    z1 = 0;
-  for (let i = 0; i < g.length; i++)
-    if (g[i] !== 255) {
-      const y = ((i / X) | 0) % Y,
-        z = (i / (X * Y)) | 0;
-      ((y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)), (z0 = Math.min(z0, z)), (z1 = Math.max(z1, z)));
-    }
-  const k = Math.min((cv.width - 70) / (y1 - y0 + 1), (cv.height - 50) / (z1 - z0 + 1)), // pixels per voxel
-    ox = 14 - y0 * k,
-    oy = cv.height - 16 + z0 * k;
-  c.clearRect(0, 0, cv.width, cv.height);
-  // far side first, bottom to top, so nearer voxels paint over; depth runs up and to the right
-  for (let x = X - 1; x >= 0; x--)
-    for (let z = 0; z < Z; z++)
-      for (let y = 0; y < Y; y++) {
-        const v = g[(z * Y + y) * X + x];
-        if (v === 255) continue;
-        const up = z + 1 >= Z || g[((z + 1) * Y + y) * X + x] === 255,
-          [r, gg, b] = rgb(v),
-          lit = v >= 16 ? 1.4 : up ? 1.25 : 0.75 + (x / X) * 0.25;
-        c.fillStyle = `rgb(${Math.min(255, r * lit)},${Math.min(255, gg * lit)},${Math.min(255, b * lit)})`;
-        c.fillRect(Math.floor(ox + y * k + x * 0.9), Math.floor(oy - z * k - x * 0.6), Math.ceil(k) + 1, Math.ceil(k) + 1);
-      }
-}
-// the numbers worth showing for a variant, worked out from the stats as if you held it
-function gunCardStats() {
-  const f = (v, d = 0) => (+v).toFixed(d);
-  return [
-    "dmg " +
-      f(SHOT.body * stat("damage", 1)) +
-      (stat("pellets", 1) > 1 ? " (" + Math.round(stat("pellets", 1)) + " pellets)" : ""),
-    f(60 / stat("fireCd", 0.26)) +
-      " rpm" +
-      (stat("burst", 1) > 1 ? " · burst " + Math.round(stat("burst", 1)) : "") +
-      (stat("semi", 0) ? " · one per pull" : ""),
-    "mag " + MAGN() + " · reload " + f(relTime(), 1) + " s",
-  ].join("<br>");
-}
-// open the armoury for the type you carry: a card per variant
-function openArmoury() {
-  const { t } = weaponNow(),
-    el = $("armoury"),
-    keep = WPICK[t] || 0;
-  el.innerHTML = `<h2>${WTYPES[t].n.toUpperCase()}S</h2><div class="cards"></div><p class="small">Click a gun to carry it · Esc or click outside to close</p>`;
-  WVARS[t].forEach((v, i) => {
-    WPICK[t] = i;
-    wearWeapon();
-    const card = document.createElement("div"),
-      cv = document.createElement("canvas");
-    card.className = "card" + (i === keep ? " on" : "");
-    cv.width = 640;
-    cv.height = 230;
-    drawGunCard(cv, gunModel(null, v.supp ? 1 : 0, t, v.glow, gunLook(t, i))); // the gun alone, no arms
-    card.appendChild(cv);
-    card.insertAdjacentHTML("beforeend", `<b>${v.n}</b><small>${v.d}</small><i>${gunCardStats()}</i>`);
-    card.onclick = e => {
-      e.stopPropagation();
-      el.style.display = "none";
-      pickWeapon(i);
-    };
-    el.querySelector(".cards").appendChild(card);
-  });
-  WPICK[t] = keep;
-  wearWeapon();
-  el.style.display = "flex";
-  el.onclick = e => {
-    e.stopPropagation();
-    if (e.target === el) el.style.display = "none";
-  };
 }
 // rounds that go through: a hit guard doesn't stop the round, it carries on into up to "pierce" more behind
 on("shot", d => {

@@ -50,9 +50,9 @@ saveable(
   () => ({ setup: BD.hulk ? null : SETUP, level: saveHome(), cabin: CB.from }),
   d => {
     if (d.level && LEVELS[d.level] && d.level !== LEVEL.id) useLevel(d.level); // saved on another deck (your runner's cabin, 17f)
-    resetRoom(d.setup ?? SETUP_START);
     CB.from = d.cabin || null; // standing in your runner: the helm still takes you back to where you came from
     BD.hulk = null;
+    resetRoom(d.setup ?? SETUP_START);
   },
 );
 saveable(

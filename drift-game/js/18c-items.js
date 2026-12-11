@@ -143,7 +143,7 @@ const modsText = mods =>
     .join(" · ");
 // the two gun types you carry: your build's, and its sidearm
 const carriedGunTypes = () => {
-  const t = BUILDS[BUILD].gun || "pistol";
+  const t = mainGunType();
   return [t, sidearmOf(t)];
 };
 // carry a variant of one of your gun types; it comes with a full magazine if it's the one in your hands
