@@ -179,7 +179,10 @@ function moveTick(dt) {
   P.slideCd -= dt;
   const air = jumpTick(dt),
     dry = P.winded && !stat("reserveRun", 0), // winded: no sprint, unless On reserve (15i) lets you run on health
-    run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag && !dry;
+    sprint = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !dry,
+    // sprint while crouched with Infiltration's Crouch run: fast, low and quiet, even with a body on your shoulder
+    crun = sprint && ck && stat("crouchRun", 0) > 0 && (!P.drag || P.carry),
+    run = sprint && !P.drag && !crun;
   // crouch while sprinting: slide
   if (ck && !P.ck) bufferPress("slide"); // crouch a moment before you reach slide speed still slides
   if (P.buf.slide > 0 && P.run && !air && P.spd > 2.6 && P.slideCd <= 0 && stat("slides", 1) >= 1) {
@@ -224,7 +227,7 @@ function moveTick(dt) {
     }
   }
   // the speed you want, in your own frame: forward, back and sideways differ; diagonals are no faster
-  const base = run ? stat("run", MOVE.run) : stat("walk", MOVE.walk);
+  const base = run || crun ? stat("run", MOVE.run) : stat("walk", MOVE.walk);
   let wf = f > 0 ? f * base : f * MOVE.back,
     ws = s * MOVE.strafe;
   const cap = f > 0.3 ? base : Math.max(MOVE.back, MOVE.strafe),
@@ -234,10 +237,10 @@ function moveTick(dt) {
     ws *= cap / L;
   }
   const mul =
-    (1 - (1 - MOVE.crouch) * P.cr) *
+    (crun ? stat("crouchRun", 0) : 1 - (1 - MOVE.crouch) * P.cr) *
     (1 - (1 - MOVE.ads) * P.ads) *
     (1 - 0.5 * Math.abs(P.lean)) *
-    (P.drag ? stat("dragSpeed", 0.45) : 1); // hauling a body slows you (Pack mule less)
+    (P.drag ? stat(P.carry ? "carrySpeed" : "dragSpeed", P.carry ? 0.85 : 0.45) : 1); // hauling a body slows you (Pack mule less)
   const c = Math.cos(P.a),
     sn = Math.sin(P.a),
     wx = (c * wf - sn * ws) * mul,
@@ -262,7 +265,7 @@ function moveTick(dt) {
     const want = Math.hypot(wx, wy) > 0.01,
       turnBack = P.vx * wx + P.vy * wy < 0;
     const a =
-      (!want ? MOVE.stop : (run ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) *
+      (!want ? MOVE.stop : (run || crun ? MOVE.runAccel : MOVE.accel) * (turnBack ? 1.3 : 1)) *
       (air ? stat("airAccel", MOVE.airAccel) : 1);
     accelBody(P, wx, wy, a, dt);
   }
@@ -271,6 +274,7 @@ function moveTick(dt) {
     ps = P.step;
   P.spd = spd;
   P.run = run && spd > 1 && !air;
+  P.crun = crun && spd > 1 && !air;
   staminaTick(dt);
   // steps: the head bobs once per step and each step makes a sound (soft when crouched); none in the air
   if (P.slide <= 0 && P.dodgeT <= 0 && !air) {

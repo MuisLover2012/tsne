@@ -4,14 +4,16 @@
 // reset. Shooting a lamp breaks it: its pool of light goes out (the room is lit again from what's left), and guards
 // near it come to see what happened.
 const THROWN = [];
-const DECOY = { n: 3, speed: 6.2, grav: 9, heard: 6.5, life: 7 };
-// throw one, from your eye, the way you look (higher when you look up), carrying your own speed
-function throwDecoy() {
-  if (MODE !== "walk" || !P || P.vault || (S.decoys ?? DECOY.n) <= 0 || (P.thrCd || 0) > 0) {
-    if ((S.decoys ?? DECOY.n) <= 0) toast("No noise-makers left. The console resets them.", 1.5);
-    return;
+const DECOY = { n: 3, speed: 6.2, grav: 9, heard: 6.5, life: 7, key: "decoys", loud: 2, none: "No noise-makers left." };
+// throw one, from your eye, the way you look (higher when you look up), carrying your own speed. can: what you throw
+// (DECOY, or another canister with the same fields: a smoke bomb, 15f); S[can.key] counts what's left
+function throwDecoy(can = DECOY) {
+  const left = S[can.key] ?? can.n;
+  if (MODE !== "walk" || !P || P.vault || left <= 0 || (P.thrCd || 0) > 0) {
+    if (left <= 0) toast(can.none + " The console resets them.", 1.5);
+    return false;
   }
-  S.decoys = (S.decoys ?? DECOY.n) - 1;
+  S[can.key] = left - 1;
   P.thrCd = 0.6;
   P.thr = 0.35; // the throwing arm, for the viewmodel
   const c = Math.cos(P.a),
@@ -24,10 +26,12 @@ function throwDecoy() {
     vx: c * DECOY.speed * (1 - 0.3 * Math.max(0, up)) + P.vx,
     vy: s * DECOY.speed * (1 - 0.3 * Math.max(0, up)) + P.vy,
     vz: 1.6 + up * 4,
-    life: DECOY.life,
-    loud: 2, // clatters it can still make
+    life: can.life,
+    loud: can.loud, // clatters it can still make
+    can,
   });
   sfx("throw");
+  return true;
 }
 // fly, bounce and clatter: the first hard landings are what the guards hear
 function updThrown(dt) {

@@ -1,7 +1,7 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
-// sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker · Q or middle-click
-// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log) · F stim · B bandage (Patch up)
+// sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker (N a smoke bomb) · Q or middle-click
+// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log) · F stim · B bandage (Patch up) · Y tag
 // · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
@@ -46,6 +46,7 @@ addEventListener("keydown", e => {
   }
   if (e.code === "KeyH") toggleGun();
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
+  if (e.code === "KeyN" && !e.repeat) throwSmoke(); // a smoke bomb (15f)
   if (e.code === "KeyF" && !e.repeat) useStim();
   if (e.code === "KeyB" && !e.repeat) emit("bandage", {});
   if (!e.repeat && !TALK.p && (e.code === "Digit1" || e.code === "Digit2")) swapWeapon(e.code === "Digit1" ? 0 : 1);
@@ -55,7 +56,7 @@ addEventListener("keydown", e => {
   }
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
-  if (e.code === "KeyB" && !e.repeat) emit("tagkey", {});
+  if (e.code === "KeyY" && !e.repeat) emit("tagkey", {});
   if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
   if (e.code === "BracketLeft" || e.code === "BracketRight") {
     BRIGHT = clamp(BRIGHT + (e.code === "BracketRight" ? 0.1 : -0.1), -0.2, 0.9);

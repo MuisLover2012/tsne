@@ -38,6 +38,9 @@ function bodyPrompt(b) {
   const st = P.drag && stashNear();
   if (st) return setPrompt("Hide the body in the " + st.n, () => stashBody(P.drag, st));
   if (P.drag) return setPrompt("Let go of the body", () => toggleDrag(b));
+  const q = { who: b, n: null, act: null };
+  emit("bodyprompt", q); // a system may offer something else (15f: grab it on the run)
+  if (q.act) return setPrompt(q.n, q.act);
   setPrompt("Search the body", () => emit("search", { who: b }));
 }
 // take a downed guard's uniform off it: the body is left in its undersuit, the uniform is yours to wear (wearUniform)

@@ -6,6 +6,12 @@
 // Gunfire draws those who hear it. From behind, Q takes one down silently.
 // how good you are at going unseen, 1 to 10 (a fixed 4 here; the full game raises it with skills)
 const stealthStat = () => stat("stealth", 4);
+// how well you show up to a guard's eyes (P.vis, 13a), with Nerve's darkSpot: the darker the spot, the more it hides you
+// (not a muzzle flash)
+const seenVis = () => (P.flashT > 0 ? P.vis : P.vis * (1 - (1 - stat("darkSpot", 1)) * (1 - P.lit)));
+// guards can't see you at all: invisible (P.unseen 2, Vanish) or crouched in smoke (1, Smoke screen) to a guard without a
+// thermal sight; a guard right on top of you still bumps into you (both set by 15f-infiltration)
+const hiddenFrom = (e, d) => d > 0.9 && (P.unseen > 1 || (P.unseen === 1 && !e.thermal));
 // what a guard shouts when it sees you for certain
 const SPOT_BARKS = [
   "Contact! Calling it in!",
@@ -134,7 +140,7 @@ const PERIPH = { ang: 2.1, rng: 0.5, gain: 0.55 };
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
   // darkness hides you: in deep shadow a guard sees you at about a third of the range, and makes you out more slowly
-  const vis = P.vis,
+  const vis = seenVis(),
     st = stealthStat(),
     // what it's busy with: head down at a console or resting it notices less (and in a narrower cone), on watch more;
     // after a body has been found everyone is wary
@@ -153,6 +159,7 @@ function senseTick(e, d, dt, CH) {
     d < rng * lean &&
     (Math.abs(da) < cone || side) &&
     hz > 0.15 &&
+    !hiddenFrom(e, d) &&
     los(e.x, e.y, P.ex, P.ey) &&
     !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
@@ -167,12 +174,13 @@ function senseTick(e, d, dt, CH) {
     : 0;
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
   if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
-  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
+  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
-  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
   const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
   const far = carry * stat("stepNoise", 1); // Infiltration perks: your sprint is heard less far
+  // a crouch run (Infiltration) is only heard close by
+  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0 || (P.crun && d < 2 * far);
   if (loud && d < 7 * far && (d < 3 * far || los(e.x, e.y, P.x, P.y))) {
     gain = Math.max(gain, d < 4 ? 2.4 : 1.2); // boots pounding close by: they know someone is there in a moment
     turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
@@ -281,12 +289,26 @@ function stealthNoise(x, y, r, quiet) {
 // not looking your way
 function takedownTarget() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.enemy || !unaware(e)) continue;
+    if (e.dead || e.enemy || !unaware(e) || !takedownOk(e)) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 1.3 || ((e.x - P.x) * Math.cos(P.a) + (e.y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
     return e;
   }
   return null;
+}
+// can you take this one down? You start with no takedowns: Infiltration's Takedowns gives a choke (stat "takedowns" 1),
+// Quick takedown makes it land at once and on heavies too (2)
+const takedownOk = e => stat("takedowns", 1) >= (e.heavy ? 2 : 1);
+// a takedown from behind starts: a choke that takes a few seconds of struggle (13l) so others can see you, or with Quick
+// takedown (or on one of the market's people) it lands at once. Listeners (15f) may change how ("opener": only breaks
+// an elite's guard)
+function takedownStart(e) {
+  const t = { who: e, how: e.role || stat("takedowns", 1) >= 2 ? "quick" : "choke" };
+  emit("takedown", t);
+  if (t.how === "choke") return struggleStart(e, true);
+  if (t.how !== "quick") return;
+  e.hp = Math.min(e.hp, takedownDmg()); // a quick one drops anyone, heavies too
+  takedown(e);
 }
 // how hard a takedown hits: enough for a trooper or a citizen; sturdier people (heavies) live through it, badly hurt.
 // A strength stat (character creation, skills) will add to "takedown" later
@@ -333,12 +355,13 @@ function takedownSurvived(e, dx, dy) {
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 40;
 function unaware(e) {
+  if (P.unseen > 1 && !e.role) return true; // invisible (Vanish, 15f): a guard can't know you're there
   if (e.role ? e.state !== "calm" : HOSTILE || e.aggro) return false; // a market person only needs to be going about their day
   let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
   da = Math.atan2(Math.sin(da), Math.cos(da));
   return Math.abs(da) > 1.7 || ((e.sus || 0) < 0.25 && Math.abs(da) > 1.1);
 }
-const canFinish = e => unaware(e) || e.hp <= finishHP() || (e.stag || 0) > 0.6;
+const canFinish = e => (unaware(e) && takedownOk(e)) || e.hp <= finishHP() || (e.stag || 0) > 0.6;
 function meleeTarget(r) {
   const c = Math.cos(P.a),
     s = Math.sin(P.a);
@@ -369,7 +392,7 @@ function takedownHold(dt, tk) {
   if (P.tdHold < stat("takedownHold", TAKEDOWN_HOLD)) return;
   P.tdHold = 0;
   P.tdUsed = true; // the release that follows is not a strike
-  takedown(tk);
+  takedownStart(tk);
 }
 function melee() {
   if (MODE !== "walk" || !P || (P.melCd || 0) > 0 || GRAB.on) return;
@@ -389,11 +412,7 @@ function melee() {
     P.vx += c * 4;
     P.vy += s * 4;
   } // lunge the last step
-  if (canFinish(e)) {
-    const quiet = unaware(e);
-    takedown(e, !quiet);
-    return;
-  }
+  if (canFinish(e)) return unaware(e) && takedownOk(e) ? takedownStart(e) : takedown(e, true);
   if (e.role) return strikePerson(e, c, s, stat("melee", 28));
   rumble(140, 0.8, 0.3);
   P.shake = Math.max(P.shake, 0.12);
@@ -628,7 +647,7 @@ function toggleDrag(e) {
 // the body follows a step behind you, its feet toward you, and slides along walls like everything else
 function dragTick(dt) {
   const e = P.drag;
-  if (!e) return;
+  if (!e || P.carry) return; // carried over the shoulder instead (15f)
   const tx = P.x - Math.cos(P.a) * 0.62,
     ty = P.y - Math.sin(P.a) * 0.62,
     k = Math.min(1, dt * 8);

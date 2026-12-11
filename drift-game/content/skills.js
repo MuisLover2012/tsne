@@ -445,8 +445,8 @@ const TREES = [
         up: "takedown",
         act: "crouchrun",
         max: 1,
-        per: {},
-        d: "Move fast while staying crouched and quiet.",
+        per: { crouchRun: { add: 0.65 } }, // a crouch run's speed, as a share of a full sprint
+        d: "Sprint while crouched: faster than a crouch walk, and only heard close by.",
       },
       {
         id: "rungrab",
@@ -455,7 +455,7 @@ const TREES = [
         act: "rungrab",
         max: 1,
         per: {},
-        d: "While crouch running, pick up a body and carry it off without stopping.",
+        d: "While crouch running, E throws a body over your shoulder and you carry it off without stopping.",
       },
       {
         id: "unseen",
@@ -473,7 +473,7 @@ const TREES = [
         act: "smoke",
         max: 1,
         per: {},
-        d: "Crouched in smoke, guards may lose you. Only if nobody sees you go in, and you must leave crouched and out of sight. Thermal sights and helmets aren't fooled.",
+        d: "Crouched in smoke (B throws a smoke bomb; broken barrels pour it), guards may lose you. Only if nobody sees you go in, and you must leave crouched and out of sight. Thermal sights and helmets aren't fooled.",
       },
       {
         id: "quicktake",
@@ -481,7 +481,7 @@ const TREES = [
         up: "rungrab",
         act: "quicktake",
         max: 1,
-        per: {},
+        per: { takedowns: { add: 1 } },
         d: "Takedowns land at once, silently, with no struggle, and work on heavies too.",
       },
       {

@@ -19,6 +19,8 @@ const STRUGGLE = {
   dist: 1.7, // how far you're thrown
   dmg: 12, // what hitting the deck costs you
   noise: 3.5, // how far the scuffle carries
+  choke: 0.3, // a choke (a takedown on a trooper, 13b): the grip a second it closes by itself; they can't break it
+  chokeNoise: 2, // and how far its scuffle carries
 };
 const GRAB = { on: false, e: null, ph: "", t: 0, grip: 0, held: false, poses: {} };
 
@@ -140,10 +142,11 @@ function keepApart(e, me) {
   return s;
 }
 
-// a takedown that won't drop them: start the struggle (guards only; the market's people just stagger)
-function struggleStart(e) {
+// a takedown that won't drop them: start the struggle (guards only; the market's people just stagger). choke: a
+// takedown's choke, which closes by itself over a few seconds
+function struggleStart(e, choke = false) {
   const a = Math.atan2(e.y - P.y, e.x - P.x);
-  Object.assign(GRAB, { on: true, e, ph: "hold", t: 0, pt: 0, grip: STRUGGLE.start, held: true, a, ax: P.x, ay: P.y });
+  Object.assign(GRAB, { on: true, e, ph: "hold", t: 0, pt: 0, grip: STRUGGLE.start, held: true, a, ax: P.x, ay: P.y, choke });
   Object.assign(GRAB, { side: Math.random() < 0.5 ? -1 : 1, noiseT: 0 });
   e.held = true; // the AI leaves them alone while you hold on (13c)
   DLIGHTS = DLIGHTS.filter(l => l.k !== "grab");
@@ -153,7 +156,7 @@ function struggleStart(e) {
   P.tdUsed = true;
   sfx("takedown");
   rumble(200, 0.7, 0.4);
-  toast("Too strong to drop. Hold on!", 1.4);
+  toast(choke ? "Choking him out…" : "Too strong to drop. Hold on!", 1.4);
 }
 
 // a frame of the struggle, in place of normal play: the room goes on, you don't
@@ -173,7 +176,7 @@ function struggleTick(dt) {
   if (g.ph === "win" && g.pt >= STRUGGLE.win) {
     struggleEnd();
     e.hp = Math.min(e.hp, 1);
-    e.wrestled = true; // earned: the killcam (18q) always shows this one
+    e.wrestled = !g.choke; // earned: the killcam (18q) always shows a won struggle
     return takedown(e);
   }
   if (g.ph === "fly") return struggleFly();
@@ -192,12 +195,12 @@ function struggleHold(dt) {
   }
   g.held = press;
   const hurt = clamp(e.hp / (e.heavy ? 230 : 130), 0, 1),
-    fight = STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
+    fight = g.choke ? -STRUGGLE.choke : STRUGGLE.fight * (STRUGGLE.hurt + (1 - STRUGGLE.hurt) * hurt);
   g.grip = Math.min(1, g.grip - fight * dt);
   g.noiseT -= dt;
   if (g.noiseT <= 0) {
     g.noiseT = 0.8;
-    heardThing(e.x, e.y, STRUGGLE.noise, e);
+    heardThing(e.x, e.y, g.choke ? STRUGGLE.chokeNoise : STRUGGLE.noise, e);
     sfx("hitb", 0.25);
   }
   // pulled back against you, thrashing harder as they get loose
@@ -205,7 +208,7 @@ function struggleHold(dt) {
   gripPlace(e, struggleBody());
   P.x = g.ax;
   P.y = g.ay;
-  setPrompt("Hold on: " + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
+  setPrompt((g.choke ? "Choke: " : "Hold on: ") + Math.round(g.grip * 100) + "%", null, padOn() ? "B ×" : "Q ×");
   if (g.grip >= 1) return (struggleNext("win"), keepApart(e, struggleBody()));
   if (g.grip <= 0 || g.t >= STRUGGLE.len) struggleThrow();
 }

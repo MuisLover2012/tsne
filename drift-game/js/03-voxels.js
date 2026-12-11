@@ -241,8 +241,9 @@ const PS = 1.27,
 const NECK_Z = 42 * PS * VS,
   TOP_Z = 51 * PS * VS;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
-function voxPerson(o, pose) {
-  const g = new Uint8Array(VX * VY * VZ).fill(255);
+function voxPerson(o, name) {
+  const [pose, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
+    g = new Uint8Array(VX * VY * VZ).fill(255);
   const put = (x, y, z, c) => {
     if (x >= 0 && y >= 0 && z >= 0 && x < VX && y < VY && z < VZ) g[vi(x, y, z)] = c;
   };
@@ -292,7 +293,7 @@ function voxPerson(o, pose) {
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
     stride = POSE_STRIDE[pose] || 0,
     spread = POSE_SIDE[pose],
-    run = pose[0] === "r",
+    run = pose[0] === "r" || pose.startsWith("crouchR"),
     jump = pose === "jump",
     slide = pose === "slide";
   const cx = 11.5,
@@ -304,7 +305,7 @@ function voxPerson(o, pose) {
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
   const body = planTools(put, ell, cap, paint),
-    base = { g, pose, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, sk, mix, BW };
+    base = { g, pose, hold, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, sk, mix, BW };
   const q = { ...base, ...body, T };
   voxLegs(q);
   voxTorso(q);
@@ -554,6 +555,8 @@ const ARM_POSES = {
   clutch: [[-6.6, 3.5, 36.5], [-2.6, 4.6, 43], [6.6, 3.5, 36.5], [2.6, 4.6, 43]],
   // hanging on a wall (Wall grab, 15e): both hands up over the head, gripping the wall in front
   hang: [[-6.6, 3, 46.5], [-4.6, 7, 51.5], [6.6, 3, 46.5], [4.6, 7, 51.5]],
+  // a body across your shoulders (Infiltration's running grab): each hand up by a shoulder, holding an arm and a leg
+  carry: [[-8.6, 1.5, 38.5], [-7.4, 1, 47], [8.6, 1.5, 38.5], [7.4, 1, 47]],
 };
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];
@@ -594,7 +597,7 @@ function armPose(pose) {
 }
 // the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
 function voxArms(q) {
-  const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
+  const { put, set, ell, cap, pose, hold, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
   // arms: shoulder, elbow, hand
   const sL = [cx - 5.5 * BW, cy, T(40)],
     sR = [cx + 5.5 * BW, cy, T(40)];
@@ -622,7 +625,7 @@ function voxArms(q) {
     }
     return ha;
   };
-  const ap = armPose(pose);
+  const ap = armPose(hold || pose);
   if (ap) {
     // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
     // people hold their arms wider and further out, so the arms clear the chest
@@ -982,6 +985,10 @@ const POSE_STRIDE = {
   rb: -1.7,
   rqa: 0.85,
   rqb: -0.85,
+  crouchRA: 1.5,
+  crouchRB: -1.5,
+  crouchRQa: 0.75,
+  crouchRQb: -0.75,
   crouchA: 1,
   crouchB: -1,
   crouchQa: 0.5,
@@ -999,28 +1006,41 @@ const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"],
   CROUCH8 = ["crouchA", "crouchQa", "crouchP", "crouchQb", "crouchB", "crouchQb", "crouchP", "crouchQa"],
   CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim")),
+  CRUN8 = ["crouchRA", "crouchRQa", "crouchRP", "crouchRQb", "crouchRB", "crouchRQb", "crouchRP", "crouchRQa"], // the crouch run (15f)
   SIDE8 = ["aimSn", "aimSl", "aimSw", "aimSr", "aimSn", "aimSl", "aimSw", "aimSr"]; // stepping to their left; backwards to go right
-// the body for this moment: crouched, sliding, in the air, or a frame of the walk, run or side-step cycle
-// (mode "run"/"jump"/"slide", "hang"/"wallrun" on a wall (only your own body has those), "left"/"right" for a side-step while aiming, "back" to walk backwards)
-function bodyPose(v, ph, moving, aim, crouch, mode) {
-  if (mode === "slide" || mode === "jump" || mode === "hang" || mode === "wallrun") return { m: v[mode], oz: 0 };
+// the body for this moment: crouched, sliding, in the air, or a frame of the walk, run, crouch run or side-step cycle
+// (mode "run"/"jump"/"slide"/"crun", "hang"/"wallrun" on a wall (your own body only), "left"/"right" for a side-step while aiming, "back" to walk backwards); hold: a held
+// arm pose over the legs ("carry")
+function bodyPose(v, ph, moving, aim, crouch, mode, hold) {
+  const [n, oz] = poseName(ph, moving, aim, crouch, mode);
+  return { m: poseModel(v, hold ? n + "+" + hold : n), oz };
+}
+// a set's model for a pose, built the first time it's needed (your own crouch run and carrying frames)
+const poseModel = (v, n) => v[n] || (v[n] = voxPerson(v.look, n));
+// the name of the pose for this moment (bodyPose) and how high the step lifts the body
+function poseName(ph, moving, aim, crouch, mode) {
+  if (mode === "slide") return ["slide", 0];
+  if (mode === "jump") return ["jump", 0];
+  if (mode === "hang" || mode === "wallrun") return [mode, 0]; // on a wall (15e)
   const c = ((ph % 2) + 2) % 2,
     f = Math.floor(c * 4) & 7;
+  if (mode === "crun") return [CRUN8[f], 0.014 * Math.sin(c * Math.PI * 2) ** 2]; // low and quick, bobbing on each push
   // moving while crouched (or halfway down): the crouch walk, with a small dip on each step
-  if (crouch > 0.25 && moving) return { m: v[(aim ? CROUCHAIM8 : CROUCH8)[f]], oz: 0.008 * Math.sin(c * Math.PI * 2) ** 2 };
-  if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
-  if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
-  if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
+  if (crouch > 0.25 && moving) return [(aim ? CROUCHAIM8 : CROUCH8)[f], 0.008 * Math.sin(c * Math.PI * 2) ** 2];
+  if (crouch > 0.75) return [aim ? "crouchAim" : "crouch", 0];
+  if (crouch > 0.25) return [aim ? "halfAim" : "half", 0];
+  if (!moving) return [aim ? "aim" : "idle", 0];
   if (mode === "left" || mode === "right") {
     const k = mode === "left" ? f : 7 - f; // a side-step: the cycle runs backwards the other way
-    return { m: v[SIDE8[k]], oz: 0.006 * Math.sin(c * Math.PI * 2) ** 2 };
+    return [SIDE8[k], 0.006 * Math.sin(c * Math.PI * 2) ** 2];
   }
-  if (mode === "back") return { m: v[(aim ? AIM8 : WALK8)[7 - f]], oz: 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2 }; // the cycle run backwards
+  if (mode === "back") return [(aim ? AIM8 : WALK8)[7 - f], 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2]; // the cycle run backwards
   const run = mode === "run" && !aim,
     bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
-  return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };
+  return [(aim ? AIM8 : run ? RUN8 : WALK8)[f], bob];
 }
 const personSet = o => ({
+  look: o, // to build any other pose later (poseModel)
   idle: voxPerson(o, "idle"),
   a: voxPerson(o, "a"),
   b: voxPerson(o, "b"),
