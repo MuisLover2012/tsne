@@ -432,7 +432,15 @@ function voxLegs(q) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
       ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
     } // kneeling on the right knee
-    else if (jump) {
+    else if (pose === "hang") {
+      // hanging from the hands: legs loose, knees a little bent, toes against the wall
+      knee = [hx, cy + 1.6, 12.5];
+      ank = [hx + side * 0.4, cy + 2.2, 3];
+    } else if (pose === "wallrun") {
+      // a long running stride along a wall: the left knee driven high, the right leg pushing off far behind
+      knee = side < 0 ? [hx, cy + 6, 18] : [hx, cy - 3.5, 12.5];
+      ank = side < 0 ? [hx, cy + 5, 9.5] : [hx, cy - 8.5, 7];
+    } else if (jump) {
       // knees tucked up, feet hanging back
       knee = [hx, cy + 3.5, 14.5];
       ank = [hx, cy - 0.5 + side, 7.5];
@@ -544,6 +552,8 @@ const ARM_POSES = {
   // past their shoulder; the held guard claws at the grip with both hands
   shield: [[-8.6, 1.5, 38], [-4.6, 8.5, 43.5], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
   clutch: [[-6.6, 3.5, 36.5], [-2.6, 4.6, 43], [6.6, 3.5, 36.5], [2.6, 4.6, 43]],
+  // hanging on a wall (Wall grab, 15e): both hands up over the head, gripping the wall in front
+  hang: [[-6.6, 3, 46.5], [-4.6, 7, 51.5], [6.6, 3, 46.5], [4.6, 7, 51.5]],
 };
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];
@@ -643,6 +653,10 @@ function voxArms(q) {
     if (jump) {
       arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
       hR = arm(sR, [cx + 7.4, cy + 1, T(36)], [cx + 7.8, cy + 2.5, T(31.5)]);
+    } else if (pose === "wallrun") {
+      // the left arm flung out for balance, the right (the gun hand) forward and low
+      arm(sL, [cx - 8.4, cy - 1, T(37)], [cx - 11, cy - 2.5, T(33)]);
+      hR = arm(sR, [cx + 6.6, cy + 3, T(34)], [cx + 5.2, cy + 7, T(33)]);
     } else if (slide) {
       arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
       hR = arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], [cx + 7, cy + 3.5, T(28)]);
@@ -987,10 +1001,9 @@ const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim")),
   SIDE8 = ["aimSn", "aimSl", "aimSw", "aimSr", "aimSn", "aimSl", "aimSw", "aimSr"]; // stepping to their left; backwards to go right
 // the body for this moment: crouched, sliding, in the air, or a frame of the walk, run or side-step cycle
-// (mode "run"/"jump"/"slide", "left"/"right" for a side-step while aiming, "back" to walk backwards)
+// (mode "run"/"jump"/"slide", "hang"/"wallrun" on a wall (only your own body has those), "left"/"right" for a side-step while aiming, "back" to walk backwards)
 function bodyPose(v, ph, moving, aim, crouch, mode) {
-  if (mode === "slide") return { m: v.slide, oz: 0 };
-  if (mode === "jump") return { m: v.jump, oz: 0 };
+  if (mode === "slide" || mode === "jump" || mode === "hang" || mode === "wallrun") return { m: v[mode], oz: 0 };
   const c = ((ph % 2) + 2) % 2,
     f = Math.floor(c * 4) & 7;
   // moving while crouched (or halfway down): the crouch walk, with a small dip on each step

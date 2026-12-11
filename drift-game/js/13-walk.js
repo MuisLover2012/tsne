@@ -393,8 +393,12 @@ function startReload() {
 }
 // the gun: drawing and holstering take a moment; aiming, recoil, spread, reloading, the trigger
 function gunTick(dt) {
-  P.gun = clamp(P.gun + (S.armed ? 3 : -3) * dt, 0, 1);
-  P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag || P.busy > 0 ? 1 : 0) - P.low) * Math.min(1, dt * 9);
+  P.gun = clamp(P.gun + (S.armed ? 1 / stat("swap", 0.33) : -3) * dt, 0, 1); // a gun comes up in "swap" seconds (Reflex: quicker)
+  const slideAim = P.slide > 0 && stat("slideAim", 0) > 0; // Slide shot (15e): a slide doesn't spoil your aim
+  P.low +=
+    ((P.run || (P.slide > 0 && !slideAim) || (P.wall && P.wall.kind === "hang") || P.vault || P.thr > 0 || P.drag || P.busy > 0 ? 1 : 0) -
+      P.low) *
+    Math.min(1, dt * 9);
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
@@ -404,7 +408,9 @@ function gunTick(dt) {
   P.bloom = Math.max(0, P.bloom - dt * 0.09);
   P.sp =
     stat("spread", 1) *
-    (0.004 + P.bloom + Math.min(1, P.spd / 2) * 0.045 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0)) *
+    (0.004 +
+      P.bloom +
+      (slideAim ? 0 : Math.min(1, P.spd / 2) * 0.045 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0))) *
     (1 - 0.75 * P.ads) *
     (1 - 0.3 * P.cr);
   if (P.rel > 0) {
@@ -886,13 +892,19 @@ function playerBody() {
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  const mode = P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : null,
+  const mode = P.wall ? P.wall.kind : P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : null,
     bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.slide > 0 ? 0 : P.cr, mode),
     F = [Math.cos(P.a), Math.sin(P.a)];
   // lean into the run; lean back into a slide
   const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : 0.04;
   let lx = P.vx * lk,
     ly = P.vy * lk;
+  if (P.wall) {
+    // on a wall (15e): hang facing it, or run along it leaning in
+    const k = mode === "wallrun" ? 0.28 : 0;
+    lx = -P.wall.nx * k;
+    ly = -P.wall.ny * k;
+  }
   if (P.rec > 0) {
     lx -= F[0] * 0.1 * P.rec;
     ly -= F[1] * 0.1 * P.rec;
@@ -902,7 +914,9 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
+  const fa =
+    mode === "hang" ? Math.atan2(-P.wall.ny, -P.wall.nx) : mode === "wallrun" ? Math.atan2(P.vy, P.vx) : (P.bodyA ?? P.a);
+  return { x: P.x, y: P.y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
