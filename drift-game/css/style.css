@@ -1258,55 +1258,62 @@ body.cut #compass { display: none !important; }
 }
 .suit .tNode.on i { box-shadow: 0 0 0 4px rgb(var(--tube) / 0.18), 0 0 14px rgb(var(--tube) / 0.3); border-color: rgb(var(--tube) / 0.8); }
 @media (prefers-reduced-motion: reduce) { :root { --tubeOn: 0s; --tubeOff: 0s; } }
-/* the skill tree as holograms: each perk is a projector pad on the pane (a lit ring seen at an angle) with a tube of
-   light rising out of it, as tall as the rank you hold (--heat, 0..1, set by treeHtml). The tube is see-through light:
-   bright at its edges, faint in its middle, fading as it rises, with fine scan lines and an elliptical cap. Locked
-   perks are a dim pad, ones you can learn a pad with a short flicker of light, owned ones a warm column, a full one
-   a tall bright column. The wires glow where they leave a lit perk */
+/* the skill tree as nixie tubes: each perk is a glass capsule lying on its side, a fine mesh inside, the unlit
+   cathode (a faint 8) behind its number, and the rank glowing orange in the glass, brighter per rank (--heat, set by
+   treeHtml). Locked perks are cold glass, ones you can learn a flickering ember, owned ones lit, a full one blazing
+   with a halo. The wires are filaments: faint dotted when cold, lit ones carry a pulse of light upward */
 .suit .tNode i {
-  position: relative; display: block; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
-  --col: var(--tube); --tall: calc(12px + var(--heat, 0) * 40px);
+  position: relative; display: block; overflow: hidden; border-radius: 17px / 50%; color: inherit;
+  --col: var(--tube); --lum: calc(0.35 + var(--heat, 0) * 0.65);
+  border: 1px solid rgb(var(--ink) / 0.22);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.02) 38%, rgb(0 0 0 / 0.25) 80%, rgb(255 255 255 / 0.08)),
+    repeating-linear-gradient(60deg, rgb(var(--ink) / 0.07) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-60deg, rgb(var(--ink) / 0.07) 0 1px, transparent 1px 4px),
+    rgb(12 12 14 / 0.55);
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.25), inset 0 -6px 10px rgb(0 0 0 / 0.35), 0 4px 10px rgb(0 0 0 / 0.35);
+  transition: box-shadow var(--tubeOff), border-color var(--tubeOff);
 }
-/* no box in any state: the older ring rules above set borders and fills */
-.suit .tNode:is(.locked, .open, .own, .full, .on) i { border: 0; background: none; box-shadow: none; color: inherit; }
-/* the pad: a ring lying on the pane */
+/* the glass: a bright streak along the top and the metal end caps */
+.suit .tNode i::before {
+  content: ""; position: absolute; left: 9px; right: 9px; top: 3px; height: 5px; border-radius: 4px; z-index: 3;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0));
+}
 .suit .tNode i::after {
-  content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: 14px; border-radius: 50%;
-  border: 1px solid rgb(var(--col) / 0.35); background: radial-gradient(closest-side, rgb(var(--col) / 0.18), rgb(var(--col) / 0.04) 70%, transparent);
-  box-shadow: 0 0 10px rgb(var(--col) / 0.12);
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg, rgb(var(--ink) / 0.3) 0 3px, transparent 3px calc(100% - 3px), rgb(var(--ink) / 0.3) calc(100% - 3px));
 }
-/* the tube of light */
-.suit .tNode i b {
-  position: absolute; left: 3px; right: 3px; bottom: 7px; height: var(--tall); border-radius: 0 0 50% 50% / 0 0 5px 5px;
-  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 3px),
-    linear-gradient(90deg, rgb(var(--col) / 0.85) 0 1px, rgb(var(--col) / 0.3) 2px, rgb(var(--col) / 0.08) 35%, rgb(var(--col) / 0.04) 50%, rgb(var(--col) / 0.08) 65%, rgb(var(--col) / 0.3) calc(100% - 2px), rgb(var(--col) / 0.85) calc(100% - 1px));
-  -webkit-mask: linear-gradient(0deg, #000 40%, rgb(0 0 0 / 0.55)); mask: linear-gradient(0deg, #000 40%, rgb(0 0 0 / 0.55));
-  transition: height 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+/* the ranks 1 to max: unlit ones a faint outline in the glass, held ones glowing */
+.suit .tNode i { display: flex; justify-content: center; align-items: center; gap: 5px; }
+.suit .tNode i b { position: relative; z-index: 2; font: normal 600 20px/1 var(--sMono); color: transparent; -webkit-text-stroke: 0.6px rgb(var(--ink) / 0.22); }
+.suit .tNode.locked i { opacity: 0.5; }
+.suit .tNode.locked i b { -webkit-text-stroke-color: rgb(var(--ink) / 0.18); }
+.suit .tNode.open i b:first-child { -webkit-text-stroke-color: rgb(var(--col) / 0.7); text-shadow: 0 0 6px rgb(var(--col) / 0.5); animation: hFlicker 2.6s steps(1) infinite; }
+@keyframes hFlicker { 0%, 100% { opacity: 0.9; } 47% { opacity: 0.45; } 49% { opacity: 0.95; } 73% { opacity: 0.7; } }
+.suit .tNode.own i {
+  border-color: rgb(var(--col) / 0.5); background-color: rgb(20 9 3 / 0.85);
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.2), inset 0 0 calc(18px * var(--lum)) rgb(var(--col) / calc(0.55 * var(--lum))),
+    0 0 calc(14px * var(--lum)) rgb(var(--col) / calc(0.35 * var(--lum)));
 }
-/* its cap: an ellipse of light on top */
-.suit .tNode i b::before {
-  content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 8px; border-radius: 50%;
-  border: 1px solid rgb(var(--col)); background: rgb(var(--col) / 0.18); box-shadow: 0 0 6px rgb(var(--col) / 0.6);
+.suit .tNode i b.lit {
+  color: rgb(255 178 92); -webkit-text-stroke: 0;
+  text-shadow: 0 0 2px rgb(var(--tubeHot)), 0 0 6px rgb(var(--col)), 0 0 14px rgb(var(--col) / 0.9), 0 0 24px rgb(var(--col) / 0.6);
 }
-.suit .tNode i em {
-  position: absolute; left: -10px; right: -10px; bottom: calc(var(--tall) + 14px); text-align: center;
-  font: normal 500 10px var(--sMono); letter-spacing: 0.06em; color: rgb(var(--ink) / 0.55); transition: bottom 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.suit .tNode.locked i { --col: 236 232 225; --tall: 0px; opacity: 0.45; }
-.suit .tNode.locked i b { display: none; }
-.suit .tNode.open i { --col: 236 232 225; --tall: 6px; }
-.suit .tNode.open i b { animation: hFlicker 2.6s steps(1) infinite; }
-@keyframes hFlicker { 0%, 100% { opacity: 0.9; } 47% { opacity: 0.5; } 49% { opacity: 0.95; } 73% { opacity: 0.7; } }
-.suit .tNode.own i em, .suit .tNode.full i em { color: rgb(var(--tubeHot)); text-shadow: 0 0 6px rgb(var(--tube) / 0.8); }
-.suit .tNode.own i b { filter: drop-shadow(0 0 6px rgb(var(--tube) / 0.55)); }
-.suit .tNode.own i::after { border-color: rgb(var(--tube) / 0.8); box-shadow: 0 0 14px rgb(var(--tube) / 0.4), inset 0 0 6px rgb(var(--tube) / 0.4); }
-.suit .tNode.full i b { filter: drop-shadow(0 0 10px rgb(var(--tube) / 0.8)) brightness(1.25); }
-.suit .tNode.on i::after { border-color: rgb(var(--tubeHot)); box-shadow: 0 0 0 3px rgb(var(--tube) / 0.2), 0 0 16px rgb(var(--tube) / 0.5); }
-.suit .tNode:hover i, .suit .tNode.padfocus i { background: none; box-shadow: none; transform: none; --tall: calc(14px + var(--heat, 0) * 34px); }
-.suit .tNode.locked:hover i { --tall: 0px; }
-.suit .tNode:hover i::after, .suit .tNode.padfocus i::after { border-color: rgb(var(--tubeHot)); box-shadow: 0 0 18px rgb(var(--tube) / 0.55); }
+.suit .tNode.full i { box-shadow: inset 0 0 22px rgb(var(--col) / 0.7), 0 0 22px rgb(var(--col) / 0.55), 0 0 44px rgb(var(--col) / 0.2); }
+.suit .tNode.on i { border-color: rgb(var(--tubeHot)); }
+.suit .tNode:is(.locked, .open, .own, .full, .on) i { transform: none; }
+.suit .tNode:hover i, .suit .tNode.padfocus i { transform: none; border-color: rgb(var(--tubeHot) / 0.9); }
+.suit .tNode:hover i b, .suit .tNode.padfocus i b { -webkit-text-stroke-color: rgb(var(--tubeHot) / 0.6); }
+.suit .tNode:hover i b.lit, .suit .tNode.padfocus i b.lit { -webkit-text-stroke: 0; }
 .suit .tNode.own span { color: rgb(var(--tubeHot) / 0.95); }
-/* the wires */
-.sSkTree svg { stroke: rgb(var(--ink) / 0.18); stroke-width: 1; }
-.sSkTree svg .lit { stroke: rgb(var(--tube) / 0.8); filter: drop-shadow(0 0 3px rgb(var(--tube) / 0.7)); }
+/* the wires: filaments */
+.sSkTree svg { stroke: rgb(var(--ink) / 0.22); stroke-width: 1; stroke-dasharray: 1 3; }
+.sSkTree svg circle { fill: rgb(var(--ink) / 0.3); stroke: none; }
+.sSkTree svg .lit { stroke: rgb(var(--tube) / 0.75); stroke-width: 1.5; stroke-dasharray: none; filter: drop-shadow(0 0 3px rgb(var(--tube) / 0.8)); }
+.sSkTree svg circle.lit { fill: rgb(var(--tubeHot)); stroke: none; }
+.sSkTree svg .pulse {
+  stroke: rgb(var(--tubeHot)); stroke-width: 2; stroke-dasharray: 10 300; stroke-linecap: round; filter: drop-shadow(0 0 4px rgb(var(--tube)));
+  animation: wirePulse 2.4s linear infinite;
+}
+@keyframes wirePulse { from { stroke-dashoffset: 310; } to { stroke-dashoffset: 0; } }
 #menu .suit:has(.skStats) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stats bar instead of covering it */

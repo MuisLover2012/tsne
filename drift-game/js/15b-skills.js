@@ -211,7 +211,7 @@ saveable(
 // Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
 const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
 let SKILL_GROUP = TREES[0].id;
-const TREE_CELL = { w: 118, h: 104, d: 30, th: 62, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
+const TREE_CELL = { w: 118, h: 92, d: 64, th: 34, lab: 26, left: 64, top: 34 }; // a perk's cell, its tube (width, height), its name, the need column, the branch names
 const BRIDGES = TREES.filter(T => T.stats.length > 1);
 // the ids you can pick: the shown tree's perks, then the five stats under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
@@ -232,7 +232,7 @@ function treeLayout(T) {
   for (const k of T.k) if (!k.up) place(PERK_BY[k.id]);
   return { at, cols: leaf, rows: 1 + Math.max(...Object.values(at).map(p => p.y)) };
 }
-// a tree, drawn upward: each perk a hologram, a tube of light rising out of a pad, as tall as its rank (--heat),
+// a tree, drawn upward: each perk a glass number tube (a nixie) holding its ranks 1 to max, those you hold glowing,
 // the root at the bottom, each perk above the one it grows from, wires between them, the stat
 // each row needs on the left, each branch's name over its column
 function treeHtml(T, pick) {
@@ -251,7 +251,13 @@ function treeHtml(T, pick) {
       y0 = top(a) - 4, // just over the lower perk's dot
       y1 = top(b) + C.th + C.lab, // just under the upper perk's name
       my = (y0 + y1) / 2;
-    lines += `<path class="${rankOf(k.up) ? "lit" : ""}" d="M${cx(a)} ${y0}V${my}H${cx(b)}V${y1}"/>`;
+    const d = `M${cx(a)} ${y0}V${my}H${cx(b)}V${y1}`,
+      lit = rankOf(k.up) > 0;
+    // a filament: lit ones carry a pulse of light up toward the next perk; solder dots where it meets a tube
+    lines +=
+      `<path class="${lit ? "lit" : ""}" d="${d}"/>` +
+      (lit ? `<path class="pulse" d="${d}"/>` : "") +
+      `<circle class="${lit ? "lit" : ""}" cx="${cx(a)}" cy="${y0}" r="2"/><circle class="${lit ? "lit" : ""}" cx="${cx(b)}" cy="${y1}" r="2"/>`;
   }
   let rows = "";
   for (let y = 0; y < L.rows; y++) {
@@ -270,12 +276,14 @@ function treeHtml(T, pick) {
       return (
         `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" ` +
         `style="left:${cx(p) - C.w / 2}px;top:${top(p)}px;width:${C.w}px">` +
-        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max}"><b></b><em>${r}/${k.max}</em></i><span>${k.n}</span></button>`
+        `<i style="width:${C.d}px;height:${C.th}px;--heat:${r / k.max}">${tubeDigits(r, k.max)}</i><span>${k.n}</span></button>`
       );
     })
     .join("");
   return `<div class="sSkTree" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
 }
+// the numbers inside a perk's tube: one per rank, 1 to max, the ranks you hold lit
+const tubeDigits = (r, max) => Array.from({ length: max }, (_, n) => `<b class="${n < r ? "lit" : ""}">${n + 1}</b>`).join("");
 // a tree's own icon, faint behind it on the frosted pane, when the data gives one (icon: an image path in TREES)
 const treeIconHtml = T => (T.icon ? `<img class="skIcon" src="${T.icon}" alt="">` : "");
 // a tree's level, written short (a bridge's average can be a half)

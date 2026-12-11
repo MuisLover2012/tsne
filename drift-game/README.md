@@ -123,8 +123,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
   Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
   warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. Each perk on a skill tree is a
-  hologram: a lit pad with a see-through tube of light rising out of it, taller per rank (`--heat`); wires glow where
-  they leave a lit perk. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
+  nixie tube: a glass capsule with a fine mesh holding its ranks 1 to max (`tubeDigits`), the ranks you hold glowing
+  orange, the rest faint outlines. Wires are filaments: dotted when cold, lit ones carry a pulse of light upward. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
   The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
   the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
   round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
