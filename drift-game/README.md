@@ -132,7 +132,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   all ten trees standing in a ring around you, each facing in (`treeWorldHtml`). The overview stands in the middle
   looking at the chosen tree, its neighbours curving away to the sides with the names and levels along the bottom;
   left/right (LB/RB) swings the ring the short way round (`SK_SPIN`, CSS `--spin`). A moves the camera up close
-  (`--cam`) and the others fade; B steps back out. The screen opens on an overview standing back from
+  (`--cam`) and the others fade; B steps back out. A circuit runs round the whole ring through every tree's root,
+  warm where you hold ranks, with a pulse running along it, and a faint ring along the tops (`.skLink`): one web. The screen opens on an overview standing back from
   the stack, the top page framed and lit; left and right flip pages, A ("Open the tree") zooms in, B or Esc zooms
   back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera leans gently toward the picked perk as you move
   (`--fx`, `--fy`), the pages under it almost gone; LB/RB flip pages (CSS transitions on each page's transform and the
