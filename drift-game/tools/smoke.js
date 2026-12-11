@@ -54,6 +54,7 @@ const SHOTS = process.argv.includes("--shots");
     "starts in the training room",
     await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
+  check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
   check(
     "levels are data: the deck is built from its file in content/levels",
@@ -2977,11 +2978,27 @@ const SHOTS = process.argv.includes("--shots");
     r.fly = VCAM.to.at === VCAM.m * voxLen() && TREES[((VCAM.m % 10) + 10) % 10].id === "end";
     skillsTab.hold(1);
     VPICK.start = -9;
-    voxPickTick(0.01);
-    r.picker = VPICK.on && !!$("menu").querySelector(".skRail.on .skRailT.on");
+    voxPickTick();
+    const g0 = SKILL_GROUP;
+    skillsTab.nav(0, -1); // held: up chooses the next tree, nothing moves by itself
+    r.picker = VPICK.on && !!$("menu").querySelector(".skRail.on .skRailT.on") && SKILL_GROUP !== g0;
     VPICK.last = -9;
-    voxPickTick(0.01);
+    voxPickTick();
     r.picker = r.picker && !VPICK.on && !$("menu").querySelector(".skRail.on");
+    // a click picks a perk, a second click on it learns a rank; at the top rank the first button stays, greyed out
+    SKILL_GROUP = "body";
+    SK.free = true;
+    unlearnSkill("charge");
+    SUIT_SEL[2] = "body";
+    renderSuit();
+    const tap = () => $("menu").querySelector('.tNode[data-k="i:charge"]').click(),
+      c0 = rankOf("charge");
+    tap();
+    tap();
+    r.clickLearn = rankOf("charge") === Math.min(c0 + 1, PERK_BY.charge.max);
+    while (learnSkill("charge"));
+    renderSuit();
+    r.clickLearn = r.clickLearn && !!$("menu").querySelector(".skCard .btn[disabled]") && suitActs()[0].dataset.k !== "reset";
     SUIT_SEL[2] = "foc";
     skillsTab.open();
     r.opens = SKILL_GROUP === "foc";

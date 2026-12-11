@@ -13,7 +13,7 @@ const VOX = {
   root: 7, // from the start of a tree's slot to its root
   gap: 40, // open space between one tree's top and the next one's root
   hop: 60, // flying between trees, the camera rises up to this much over the top
-  pick: { hold: 0.4, step: 0.28, up: 90, back: -30, look: 90, far: 520 }, // the quick picker: hold time, time per tree, camera lift
+  pick: { hold: 0.35, up: 90, back: -30, look: 90, far: 520 }, // the quick picker: hold time, camera lift
   ease: 6, // how fast the camera glides: a spring that starts and stops softly (per second)
   fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the overview: each tree from high above its root, whole
@@ -30,7 +30,7 @@ const VOX = {
 };
 // the camera now (cam) and where it's going (to): along the track, height, aim, sideways
 const VCAM = { cam: null, to: null, vel: {}, m: 0, hover: null }; // m: the slot you're at; vel: the spring's speeds
-const VPICK = { on: false, way: 0, last: -9, start: 0, next: 0 }; // the quick picker: held which way, since when
+const VPICK = { on: false, last: -9, start: 0 }; // the quick picker: held since when, last seen held
 let VSCENE = null, // the zoomed-in scene; the overview's trees each have their own (VMINI: [canvas, scene] pairs)
   VMINI = [];
 const VCLOCK = { t: 0, run: 0, last: 0 }; // time for the pulses, and the frame loop
@@ -206,7 +206,7 @@ function skVoxShow() {
 function voxFrame(root, dt) {
   VCLOCK.t += dt;
   const cv = root.querySelector(".skVox");
-  if (cv) (voxPickTick(dt), voxDraw(cv, dt));
+  if (cv) (voxPickTick(), voxDraw(cv, dt));
   for (const [c, S] of VMINI) voxPaint(c, S, voxMiniCam(+c.dataset.t));
 }
 // the frame loop: stops once the screen is gone
@@ -361,22 +361,16 @@ function voxPaint(cv, S, c) {
   return [proj, fogAt];
 }
 
-// a tab's hold hook: LB / RB (or Q / E) still held, which way
-function voxHold(way) {
+// a tab's hold hook: LB / RB (or Q / E) still held
+function voxHold() {
   if (performance.now() / 1000 - VPICK.last > 0.15) VPICK.start = performance.now() / 1000;
-  VPICK.way = way;
   VPICK.last = performance.now() / 1000;
 }
-// the quick picker: held a moment, the camera rises and the trees go by one every VOX.pick.step, their names in a
-// rail up the side (15b); letting go dives into the one you're on
-function voxPickTick(dt) {
+// the quick picker: held a moment, the camera rises to show the trees ahead and the rail lights up; up and down
+// (15b treeStep) choose a tree, nothing moves by itself; letting go dives into the one you're on
+function voxPickTick() {
   const now = performance.now() / 1000,
     held = SK_ZOOM && now - VPICK.last < 0.15;
   if (!held) return VPICK.on && ((VPICK.on = false), renderSuit());
-  if (!VPICK.on && now - VPICK.start < VOX.pick.hold) return;
-  if (!VPICK.on) return ((VPICK.on = true), (VPICK.next = VOX.pick.step), renderSuit());
-  if ((VPICK.next -= dt) > 0) return;
-  VPICK.next = VOX.pick.step;
-  flipTree(VPICK.way);
-  renderSuit();
+  if (!VPICK.on && now - VPICK.start >= VOX.pick.hold) ((VPICK.on = true), renderSuit());
 }
