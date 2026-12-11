@@ -29,7 +29,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `w`, `h` | size in cells (one cell is one wall block) |
 | `rects` | open floor: `[x0, y0, x1, y1]` boxes of cells; everything else is wall |
 | `doors`, `pillars` | `[x, y]` cells: sliding doors, and solid cells inside open floor. Pillars are machinery: shot enough they blow apart (`js/13p-break.js`) |
-| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, counter, shelf, vending, bench, table, planter, barrier (heavy cover). Which ones break, and how much they take, is the `BREAK` table in `js/13p-break.js` |
+| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, chest, counter, shelf, vending, bench, table, planter, barrier (heavy cover). Which ones break, and how much they take, is the `BREAK` table in `js/13p-break.js` |
 | `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker }` |
 | `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
 | `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
@@ -37,6 +37,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `setups`, `setupStart` | guard setups: `{ name, foes: [guard, ...] }`; a guard is `{ name, x, y, fa, duties: [...] }` or `patrol: [[x, y], ...]`, `heavy: true` for armour, `temper` (reckless, tactical, timid, steady), `rank` (0 untrained .. 1 drilled, default 0.5), `net` (its radio net, default "unvoted"; js/13n-alert.js), `wear` (changes to the guards' look, `EO`). `voice`: how it sounds (a name in `VOICES` in js/02c-mumble.js: mid, low, deep, high, woman, child, old, oldwoman, muffled, radio; or `{ of: name, f, tract, mouth, ... }`); left out, it's worked out from heavy, temper, rank and name. Duties: a work spot's name, `"w:x,y"` to walk to a point, `"talk:<pair>:<0 or 1>"` |
 | `market`, `people` | friendly people (`js/13j-people.js`): named spots, `hide` corners to run to, and each person's look (`wear`), loop of `tasks` and `bonds` |
 | `stash` | spots that hide a body for good: `[{ x, y, n: "cargo bin" }]` (js/13m-disguise.js); put a prop there too |
+| `chests` | chests to take from and store in: `[{ x, y, n: "Supply chest", items: { cells: 24, stim: 1, seal: 1 } }]` (js/18g-chests.js); put a `chest` prop there too |
 | `wait` | a bench to wait a few hours on: `{ x, y, n }` (js/13n-alert.js) |
 | `pairLines` | lines two people trade on a paired task: `{ "a-b": [[a's line, b's line], ...] }`, ids in order. A person may also have `voice` (as for guards), `temper: "hothead"`, `armed: true`, `goal` (what it tells you it's after) and its own `calls` |
 | `spawn` | where you start: `[x, y, facing]` |

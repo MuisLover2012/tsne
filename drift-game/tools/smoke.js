@@ -92,6 +92,37 @@ const SHOTS = process.argv.includes("--shots");
   check("sprint is faster", mv.run > 3.3);
   check("stops quickly when you let go", mv.stop < 0.3);
   check("crouch is slower and lower", mv.crouch < 1.2 && mv.eye > 0.9 && mv.stand < 0.1);
+  // you start from zero: half health, no dodge, slide, wall jumps or killcams, clumsy hands; perks give them back
+  const zero = await ev(() => {
+    resetRoom();
+    const hp = S.maxHp;
+    place(4.5, 5.5, 0);
+    sim(0.3);
+    P.dodgeReq = [0, 1];
+    sim(0.25);
+    const noDodge = Math.abs(P.y - 5.5) < 0.05;
+    place(1.6, 5.5, 0);
+    keys.KeyW = keys.ShiftLeft = true;
+    sim(0.7);
+    keys.KeyC = true;
+    sim(1 / 60);
+    const noSlide = !(P.slide > 0);
+    keys.KeyW = keys.ShiftLeft = keys.KeyC = false;
+    sim(1);
+    const locked = stat("wallJumps", MOVE.wallJumps) === 0 && stat("airDodges", 1) === 0 && stat("killcamChance", 0) === 0;
+    const clumsy = stat("aimSpeed", 10) < 10 && stat("recoil", 1) > 1 && stat("reload", 1.25) > 1.25;
+    learnSkill("bullet");
+    const dodgeBack = stat("dodges", 1) >= 1;
+    resetSkills();
+    dropMods("start"); // the checks below try every move: they play a seasoned drifter
+    resetRoom();
+    return { hp, noDodge, noSlide, locked, clumsy, dodgeBack, hpAfter: S.maxHp };
+  });
+  check(
+    "you start from zero: 50 health, no dodge, slide, wall jumps or killcams, clumsy hands; Bullet dodge gives the dodge",
+    zero.hp === 50 && zero.noDodge && zero.noSlide && zero.locked && zero.clumsy && zero.dodgeBack && zero.hpAfter === 100,
+    zero,
+  );
   const sl = await ev(() => {
     place(1.6, 5.5, 0);
     keys.KeyW = keys.ShiftLeft = true;
@@ -886,10 +917,12 @@ const SHOTS = process.argv.includes("--shots");
     BOLTS.push({ x: P.x - 0.6, y: P.y, z: EYE - 0.2, vx: 30, vy: 0, vz: 0, sx: P.x - 3, sy: P.y });
     sim(0.1);
     const hurt = hp0 - S.hp;
-    // the maxed run-and-gun build: faster, more air moves, and a dodged bolt slows the world
-    wearBuild("runGun");
+    // Bullet dodge and Wall dancer: more air moves, and a dodged bolt slows the world
+    SK.stat.ref = 4; // deep enough in Reflex for Wall dancer
+    learnSkill("bullet");
+    learnSkill("timeslip");
+    learnSkill("dancer");
     const build = {
-      run: stat("run", MOVE.run) > MOVE.run,
       walls: stat("wallJumps", MOVE.wallJumps),
       air: stat("airDodges", 1),
     };
@@ -899,7 +932,7 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.05);
     build.slow = SLOWMO.t > 0 && timeScale(0.2) < 0.9; // a fifth of a second in, the world is slow
     SLOWMO.t = 0;
-    wearBuild("none");
+    resetSkills();
     return { kick, again, air1, air2, landed, hurt, build, peak: +peak.toFixed(2), ceil: CUR.ceil };
   });
   check(
@@ -913,8 +946,7 @@ const SHOTS = process.argv.includes("--shots");
       rg.landed &&
       rg.hurt === 0 &&
       rg.peak < rg.ceil - 0.1 &&
-      rg.build.run &&
-      rg.build.walls === 6 &&
+      rg.build.walls === 5 &&
       rg.build.air === 2 &&
       rg.build.slow,
     rg,
@@ -936,7 +968,6 @@ const SHOTS = process.argv.includes("--shots");
     Object.keys(bds.out).length === 11 &&
       bds.btns === 0 &&
       bds.guns === 8 &&
-      bds.out.juggernaut[0] === 200 &&
       bds.out.juggernaut[3] === "plate" &&
       bds.out.breacher[5] === 8 &&
       bds.out.rifleman[1] === 30 &&
@@ -2229,7 +2260,7 @@ const SHOTS = process.argv.includes("--shots");
       smHub &&
       smx === sm.x &&
       sm.tabs.every(Boolean) &&
-      sm.tabs.length === 6 && // the five screens and Search (18e)
+      sm.tabs.length === 7 && // the five screens, Search (18e) and Chest (18g)
       sm.skill &&
       sm.back &&
       smTab === "4:done" &&
@@ -2638,6 +2669,7 @@ const SHOTS = process.argv.includes("--shots");
   const kc = await ev(() => {
     resetRoom(SETUP_START);
     KC.off = false;
+    addMod("test", "killcamChance", { add: 1e-9 }); // killcams come with a perk now; this one never rolls one itself
     const a = ENEMIES[0],
       r = {};
     HOSTILE = true;
@@ -2687,6 +2719,7 @@ const SHOTS = process.argv.includes("--shots");
     }
     r.loud = loud;
     KC.off = true;
+    dropMods("test");
     return r;
   });
   check(
@@ -2923,7 +2956,7 @@ const SHOTS = process.argv.includes("--shots");
     testLevel(20);
     const h = { dmg: 10, how: "bolt", loc: "legs" };
     emit("youhurt", h);
-    r.tough = h.dmg < 9 && S.maxHp > 150;
+    r.tough = h.dmg < 9 && S.maxHp > 100;
     // saves and loads
     const sv = saveData().parts.skills;
     resetSkills();
@@ -3081,6 +3114,35 @@ const SHOTS = process.argv.includes("--shots");
     "abilities: shoulder charge, knockdown punches, dodge reloads, last stand, vanish, second wind, more killcams",
     Object.values(ab).every(Boolean),
     ab,
+  );
+
+  // ---- chests (18g): open one by E, take what's in it, store what you carry ----
+  const chest = await ev(() => {
+    const r = {};
+    resetRoom(0);
+    place(32, 29.4, Math.PI / 2);
+    sim(0.05);
+    r.prompt = $("prompt").textContent.includes("Supply chest");
+    promptCB && promptCB();
+    r.open = MENUO && SUIT_TAB === CHEST_TAB && $("menu").textContent.includes("Power cells");
+    const res0 = S.res,
+      st0 = S.stims;
+    SUIT_TABS[CHEST_TAB].all();
+    renderSuit();
+    r.took = S.res === res0 + 24 && S.stims === st0 + 1 && !levelChests()[1].length && $("menu").textContent.includes("Empty");
+    SUIT_SEL[CHEST_TAB] = "y:stim";
+    SUIT_TABS[CHEST_TAB].move();
+    r.stored = S.stims === 0 && levelChests()[1].some(x => x.k === "stim" && x.n === st0 + 1);
+    closeSuit();
+    resetRoom(0);
+    r.kept = levelChests()[1].length === 1; // a reset of the room leaves the chest as it was
+    r.saved = JSON.parse(JSON.stringify(saveData())).parts.chests[LEVEL.id][1][0].n === st0 + 1;
+    return r;
+  });
+  check(
+    "chests: E opens one, take everything, store a stim, it stays through a reset and saves",
+    Object.values(chest).every(Boolean),
+    chest,
   );
 
   // ---- disguises (13m): take a uniform, hide a body, get questioned, get seen through ----

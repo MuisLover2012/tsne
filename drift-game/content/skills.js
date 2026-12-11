@@ -13,6 +13,20 @@
 // bullet, slide, adrenaline, hotswap. Smart guns sit in no tree yet: they will get their own approach.
 // Points: one stat point and one perk point a level (LEVELUP). While testing (LEVELUP.free) points never run out.
 const LEVELUP = { statStart: 0, perkStart: 0, statPer: 1, perkPer: 1, max: 30, free: true, xp: lv => 100 + 60 * (lv - 1) };
+// you start from zero: a raw recruit. These mods always apply (source "start"); perks and stat points earn them back.
+// Moves: no dodge, no slide, no wall jumps, no air dodge (perks below add them); killcams only come with a perk that
+// gives a killcam chance. Handling: slow to aim, more kick and spread, slow reloads. Half the health (50).
+const START = {
+  maxHp: { add: -50 }, // 100 → 50
+  dodges: { add: -1 }, // dodge locked: Bullet dodge gives it
+  slides: { add: -1 }, // slide locked: Slide focus gives it
+  wallJumps: { add: -3 }, // 3 → 0: Wall dancer (+2), Hull kicker (+1)
+  airDodges: { add: -1 }, // 1 → 0: Wall dancer, Light touch
+  aimSpeed: { mul: 0.55 }, // raising the sights takes almost twice as long
+  recoil: { mul: 1.5 }, // half again the kick
+  spread: { mul: 1.4 }, // shots wander more
+  reload: { mul: 1.4 }, // reloads take 40% longer
+};
 // what each kind of kill is worth
 const XP_FOR = { shot: 25, strike: 30, takedown: 40, killcam: 10 };
 // the stat (or average of the two stats, for a bridge) each tier needs: the root needs nothing
@@ -279,13 +293,13 @@ const TREES = [
         n: "Bullet dodge",
         max: 3,
         per: [
-          { bulletTime: { add: 1 } },
+          { bulletTime: { add: 1 }, dodges: { add: 1 } },
           { bulletTime: { add: 1 }, dodge: { mul: 1.25 } },
           { bulletTime: { add: 1 }, focusSelf: { add: 0.6 } },
         ],
-        d: "A bolt that goes through your dodge slows the world.",
+        d: "You can dodge (double-tap a direction), and a bolt that goes through your dodge slows the world.",
         stages: [
-          "A short, deep slow motion.",
+          "You can dodge. A short, deep slow motion.",
           "Dodges cover a quarter more ground, and the slow lasts longer.",
           "Inside it the world slows by half but you only by a fifth.",
         ],
@@ -570,9 +584,9 @@ const TREES = [
         n: "Slide focus",
         up: "lightfoot",
         max: 2,
-        per: {},
-        d: "A slide while guards are hunting you starts a short slow motion. (Reflex)",
-        stages: ["Short.", "Longer."],
+        per: { slides: { add: 1 } },
+        d: "You can slide (crouch while sprinting), and a slide while guards are hunting you starts a short slow motion. (Reflex)",
+        stages: ["You can slide. Short slow motion.", "Longer."],
       },
       {
         id: "vaulter",

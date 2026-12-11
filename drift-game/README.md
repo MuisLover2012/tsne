@@ -404,6 +404,8 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
 
 ## Run and gun (`js/13a-move.js`, numbers in `MOVE`)
+You start from zero (`START` in `content/skills.js`): the dodge (`dodges`), slide (`slides`), wall jumps and air dodge
+are locked until a perk gives them, and killcams only roll with a killcam-chance perk. The moves below are with them.
 - **Wall jumps:** jump while in the air next to a wall to kick off it, away and up (you keep your speed along the wall).
   Not off the same wall twice in a row, and at most three before you land.
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
@@ -607,6 +609,10 @@ are. Then they make a plan instead of just waiting for you:
   now and then a stim or suit sealant, and its uniform), with the same turning render as the Inventory. Take one thing,
   or everything; what you take is gone from the body. Guards no longer drop cells or stims on the floor.
   "Drag the body" is on the same screen.
+- **Chests** (`js/18g-chests.js`): E / A by a chest (a footlocker prop; `chests` in the level file) opens the Chest
+  screen: what's in it on top, what you carry below. Take a thing, store one of yours (cells, stims, sealant, uniforms
+  you don't wear), or take everything; left and right jump between the two lists. A chest keeps what's in it through
+  room resets and is saved. The deck has two: your empty footlocker in the start room and a supply chest in the yard.
 - **Take the uniform:** take it from the body (it's left in its undersuit) and it goes into **Apparel**. Wear it from
   there (in third person too); your own clothes from Apparel take it off. Uniforms stay in your bag (saved); a reset
   takes the one you wear off and forgets who saw through which. The stealth readout says whose uniform you're in.
@@ -806,6 +812,7 @@ you, more so if they were close.
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
 | 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
+| 18g-chests | chests in a level to take from and store in (`CHESTS`, `levelChests`, `chestMove`), the Chest screen (`CHEST_TAB`); level data `chests` |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
 | 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the preview, still until the right stick or a mouse drag turns it (`drawVoxTurn`, `PREV_A`) |

@@ -181,7 +181,7 @@ function moveTick(dt) {
     run = (keys.ShiftLeft || keys.ShiftRight) && f > 0.5 && P.noRun <= 0 && P.ads < 0.3 && P.slide <= 0 && !P.drag && !P.winded;
   // crouch while sprinting: slide
   if (ck && !P.ck) bufferPress("slide"); // crouch a moment before you reach slide speed still slides
-  if (P.buf.slide > 0 && P.run && !air && P.spd > 2.6 && P.slideCd <= 0) {
+  if (P.buf.slide > 0 && P.run && !air && P.spd > 2.6 && P.slideCd <= 0 && stat("slides", 1) >= 1) {
     P.buf.slide = 0;
     P.slide = MOVE.slideT;
     P.slideCd = MOVE.slideT + MOVE.slideCd;
@@ -196,6 +196,7 @@ function moveTick(dt) {
   P.ck = ck;
   const crouching = (ck && !(run && P.slide <= 0)) || P.slide > 0;
   P.cr += ((crouching ? 1 : 0) - P.cr) * Math.min(1, dt * 9);
+  if (P.dodgeReq && stat("dodges", 1) < 1) P.dodgeReq = null; // no dodge until a perk gives it
   if (P.dodgeReq) {
     const [a, b] = P.dodgeReq;
     // a dodge pressed while the last one cools down waits a moment for it

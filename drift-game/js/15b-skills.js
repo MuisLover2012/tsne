@@ -10,6 +10,7 @@
 // testLevel spends a level's points the way a build would (for the difficulty bots). Saved.
 const SK = { lv: 1, xp: 0, stat: {}, perk: {}, free: LEVELUP.free, lastShot: -9, live: "" };
 const PERK_BY = {};
+for (const [key, m] of Object.entries(START)) addMod("start", key, m); // you start from zero (content/skills.js)
 const TREE_BY = Object.fromEntries(TREES.map(T => [T.id, T]));
 for (const T of TREES) for (const k of T.k) PERK_BY[k.id] = { ...k, tree: T.id };
 // how deep each perk sits (the root is 0) and the perks right under it

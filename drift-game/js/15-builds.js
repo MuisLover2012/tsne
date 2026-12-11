@@ -135,8 +135,7 @@ const gunKind = () => (SLOT ? sidearmOf(BUILDS[BUILD].gun || "pistol") : BUILDS[
 // put a build's modifiers in place of the last one's
 function wearBuild(k) {
   BUILD = k;
-  dropMods("build");
-  for (const [key, m] of Object.entries(BUILDS[k].mods)) addMod("build", key, m);
+  dropMods("build"); // a build is only its gun and kit now: its moves come from the skill trees (you start from zero)
   wearWeapon(); // its gun (15a), with the variant you picked for that type
 }
 // pick a build and start over in it: the room resets so you get its kit

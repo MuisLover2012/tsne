@@ -46,7 +46,7 @@ Each layer only uses the ones below it.
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
   Done so far: the Inventory screen in four groups (Armory, Apparel, Med, Misc), and searching bodies for what they
-  carry (18e-loot); uniforms come from bodies and are worn from Apparel. Still open: a weight limit, junk to sell.
+  carry (18e-loot); uniforms come from bodies and are worn from Apparel; chests to take from and store in (18g-chests). Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
 - [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,
@@ -55,6 +55,10 @@ Each layer only uses the ones below it.
   stamina. Data in `content/skills.js`, system in `15b-skills`. Next: sem fleshes out the perks; smart guns get their
   own approach; points stop being free once testing is done (`LEVELUP.free`). Perks are abilities with stages
   (`15c-abilities`), not % bonuses.
+- [x] **Start from zero.** You begin as a raw recruit (`START` in `content/skills.js`, always on as the "start" mods):
+  50 health, no dodge, slide, wall jumps, air dodge or killcams, slow aim, more kick and spread, slow reloads. Perks
+  give them back (Bullet dodge: dodge; Slide focus: slide; Wall dancer / Hull kicker: wall jumps; killcam-chance perks:
+  killcams). Builds no longer add moves, only their gun and kit. Next: sem places the rest in the trees.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
 - [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in
