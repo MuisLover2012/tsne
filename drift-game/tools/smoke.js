@@ -2932,7 +2932,7 @@ const SHOTS = process.argv.includes("--shots");
     r.screen = skillsTab.groups().length === 10 && $("menu").querySelectorAll(".sSkTree:not(.ghost) .tNode").length === TREE_BY.body.k.length;
     r.lines = $("menu").querySelectorAll(".sSkTree:not(.ghost) path.trace").length === TREE_BY.body.k.length - 1;
     r.pulse = $("menu").querySelectorAll(".sSkTree path.pulse").length === $("menu").querySelectorAll(".sSkTree path.trace.lit").length && !!$("menu").querySelector(".tLab.own u.lit");
-    r.cam = $("menu").querySelectorAll(".skPlot:not(.sel) .sSkTree.ghost").length === 9 && !$("menu").querySelector(".skPlot:not(.sel) [data-k]");
+    r.cam = $("menu").querySelectorAll(".skPlot.under").length === 4 && !!$("menu").querySelector(".skPlot.out") && !$("menu").querySelector(".skPlot:not(.sel) [data-k]"); // pages stacked under the shown tree
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
     r.step = (() => { SUIT_SEL[SUIT_TAB] = "charge"; renderSuit(); const up = skillsTab.nav(0, -1), dn = skillsTab.nav(0, 1); return !!up && /i:(hvdrill|knock|mule)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat"); })(); // the d-pad follows the tree's lines
     r.branches = $("menu").querySelectorAll(".sSkTree:not(.ghost) .tBranch").length === 3 && !!$("menu").querySelector(".sSkTree .floor");
@@ -2945,8 +2945,9 @@ const SHOTS = process.argv.includes("--shots");
     r.over = SUIT_TAB === 2 && !SK_ZOOM && !!$("menu").querySelector(".skWorld.over") && suitActs()[0].dataset.k === "zoomIn";
     suitActs()[0].click();
     r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");
+    const stageH = $("menu").querySelector(".skStage").offsetHeight;
     skillsTab.nextTree();
-    r.flips = SKILL_GROUP === "end";
+    r.flips = SKILL_GROUP === "end" && $("menu").querySelector(".skStage").offsetHeight === stageH; // the window keeps its size
     SUIT_SEL[2] = "foc";
     skillsTab.open();
     r.opens = SKILL_GROUP === "foc";

@@ -398,33 +398,35 @@ const tubeDigits = (r, max) =>
 // a tree's size on the floor
 const treeSize = L => ({ w: TREE_CELL.left + L.cols * TREE_CELL.w, h: TREE_CELL.top + L.rows * TREE_CELL.h });
 const TREE_GAP = 140; // floor between two trees
-// the floor seen from above with every tree laid out on it in a row. Two views: the overview (SK_ZOOM off) shows them
-// all from far up, the chosen one lit; zoomed in shows the chosen tree's perks up close, its neighbours faded at the
-// sides. The camera glides between trees and views (CSS transitions --cx, the chosen tree's middle, and --zoom)
+// the floor seen from above with every tree on it, stacked like pages: the chosen tree on top, the next ones under
+// it, each a step further down and back; the one before lies out of sight in front, so flipping slides the top page
+// away (or back). Two views from the same angle: the overview (SK_ZOOM off) stands back to see the stack, the chosen
+// page lit; zoomed in comes close to the top page. Pages and camera glide (CSS transitions on --k, --zoom, --lift)
 let SK_ZOOM = false;
+const STACK_SHOWN = 4; // pages you can see under the top one
 function treeWorldHtml(T, pick) {
   const sizes = TREES.map(N => treeSize(treeLayout(N))),
-    H = Math.max(...sizes.map(z => z.h));
-  let x = 0,
-    cx = 0,
-    plots = "";
-  TREES.forEach((N, i) => {
+    W = Math.max(...sizes.map(z => z.w)),
+    H = Math.max(...sizes.map(z => z.h)),
+    sel = TREES.indexOf(T),
+    n = TREES.length;
+  const plots = TREES.map((N, i) => {
     const z = sizes[i],
-      on = N === T;
-    if (on) cx = x + z.w / 2;
-    plots +=
-      `<div class="skPlot${on ? " sel" : ""}" style="left:${x}px;top:${H - z.h}px;width:${z.w}px;height:${z.h}px">` +
-      treeHtml(N, on ? pick : null, !(on && SK_ZOOM)) +
-      `<b>${N.n}</b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`;
-    x += z.w + TREE_GAP;
+      k = (i - sel + n) % n,
+      at = k === n - 1 ? "out" : k > STACK_SHOWN ? "deep" : k ? "under" : "sel";
+    return (
+      `<div class="skPlot ${at}" style="left:${(W - z.w) / 2}px;top:${H - z.h}px;width:${z.w}px;height:${z.h}px;--k:${Math.min(k, STACK_SHOWN + 1)}">` +
+      treeHtml(N, k ? null : pick, !(k === 0 && SK_ZOOM)) +
+      `<b>${N.n}</b>${SK_ZOOM ? "" : sBtn("zoom:" + N.id, "", "skPick")}</div>`
+    );
   });
   // zoomed in, the camera leans a little toward the picked perk, so it drifts as you move round the tree
   const L = treeLayout(T),
-    { w, h } = treeSize(L),
+    { w, h } = sizes[sel],
     p = L.at[pick],
     fx = p && SK_ZOOM ? Math.round((w / 2 - TREE_CELL.left - p.x * TREE_CELL.w - TREE_CELL.w / 2) * 0.35) : 0,
     fy = p && SK_ZOOM ? Math.round((h - TREE_CELL.top - (L.rows - 1 - p.y) * TREE_CELL.h - 110) * 0.3) : 0;
-  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="width:${x - TREE_GAP}px;height:${H}px;--cx:${cx}px;--fx:${fx}px;--fy:${fy}px">${plots}</div>`;
+  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}" style="width:${W}px;height:${H}px;--fx:${fx}px;--fy:${fy}px">${plots.join("")}</div>`;
 }
 // the right-hand card in the overview: the chosen tree, what you hold in it, and the way in
 function treeOverviewHtml(T) {

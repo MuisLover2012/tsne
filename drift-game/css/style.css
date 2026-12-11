@@ -1345,39 +1345,48 @@ body.cut #compass { display: none !important; }
 /* the skill tree in forced perspective: the tree lies like a floor seen from above, the far rows smaller; each perk
    stands up out of it facing you; the camera holds still on a tree and slides to the next when you flip (15b panTree) */
 .skStage .skTreeWrap { position: relative; overflow: visible; perspective: 560px; perspective-origin: 50% 10%; height: 396px; overflow-x: visible; overflow-y: clip; }
-@property --cx { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --zoom { syntax: "<number>"; inherits: false; initial-value: 1.25; }
 @property --tilt { syntax: "<angle>"; inherits: true; initial-value: 56deg; }
 @property --lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fx { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fy { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .skStage .skWorld {
-  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: var(--cx) 100%;
-  transform: translateX(calc(-1 * var(--cx))) translateY(var(--lift)) scale(var(--zoom)) rotateX(var(--tilt)) translate(var(--fx), calc(9px + var(--fy)));
-  transition: --fx 0.7s cubic-bezier(0.25, 0.8, 0.25, 1), --fy 0.7s cubic-bezier(0.25, 0.8, 0.25, 1), --cx 0.55s cubic-bezier(0.4, 0, 0.2, 1), --zoom 0.55s cubic-bezier(0.4, 0, 0.2, 1), --tilt 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+  position: absolute; left: 50%; bottom: -24px; transform-style: preserve-3d; transform-origin: 50% 100%;
+  transform: translateX(-50%) translateY(var(--lift)) scale(var(--zoom)) rotateX(var(--tilt)) translate(var(--fx), calc(9px + var(--fy)));
+  transition: --fx 0.7s cubic-bezier(0.25, 0.8, 0.25, 1), --fy 0.7s cubic-bezier(0.25, 0.8, 0.25, 1), --zoom 0.55s cubic-bezier(0.4, 0, 0.2, 1), --tilt 0.55s cubic-bezier(0.4, 0, 0.2, 1),
     --lift 0.55s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.skStage .skWorld.zoom { --zoom: 1.25; --tilt: 56deg; }
-.skStage .skWorld.over { --zoom: 0.4; --tilt: 14deg; --lift: -150px; }
+.skStage .skWorld.zoom { --zoom: 1.25; --tilt: 50deg; }
+.skStage .skWorld.over { --zoom: 0.5; --tilt: 46deg; --lift: -125px; }
 .skStage .skTreeWrap { transition: perspective-origin 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
 .skStage .skTreeWrap:has(.skWorld.over) { perspective-origin: 50% 45%; }
 .skStage .skWorld .sSkTree { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 /* each tree's plot of floor: in a tree, the others are almost gone; in the overview all show, the chosen one lit */
-.skStage .skPlot { position: absolute; transform-style: preserve-3d; opacity: 0.12; transition: opacity 0.45s; }
-.skStage .skPlot.sel, .skStage .skWorld.over .skPlot.sel { opacity: 1; }
-.skStage .skWorld.over .skPlot { opacity: 0.55; }
-.skStage .skWorld.zoom .skPlot:not(.sel) { pointer-events: none; }
+/* the pages: the top one (sel), the ones under it stepping down and back (--k), the one before slid out in front */
+.skStage .skPlot {
+  position: absolute; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s;
+  transform: translate3d(0, calc(var(--k) * -230px), calc(var(--k) * -10px)) scale(calc(1 - var(--k) * 0.04)); opacity: calc(0.9 - var(--k) * 0.16);
+}
+.skStage .skPlot.sel { opacity: 1; }
+.skStage .skPlot.out { transform: translate3d(0, 320px, 90px); opacity: 0; pointer-events: none; }
+.skStage .skPlot.deep { opacity: 0; pointer-events: none; }
+.skStage .skWorld.zoom .skPlot.under { opacity: calc(0.16 - var(--k) * 0.03); pointer-events: none; }
 .skStage .skPlot > b {
   position: absolute; left: 0; right: 0; bottom: -64px; text-align: center; font: 400 44px var(--sBody); letter-spacing: 0.04em;
   color: rgb(var(--ink)); transition: opacity 0.45s;
 }
-.skStage .skWorld.zoom .skPlot.sel > b { opacity: 0; }
+.skStage .skPlot.out > b, .skStage .skPlot.deep > b, .skStage .skWorld.zoom .skPlot > b { opacity: 0; }
+.skStage .skPlot.under > b { top: -96px; bottom: auto; font-size: 40px; color: rgb(var(--ink) / 0.8); }
 .skStage .skWorld.over .skPlot.sel > b { color: rgb(var(--tubeHot)); text-shadow: 0 0 24px rgb(var(--tube) / 0.8); }
 /* the chosen tree in the overview: a lit frame on the floor round it */
-.skStage .skWorld.over .skPlot.sel::before {
-  content: ""; position: absolute; inset: -30px -30px -90px; border: 3px solid rgb(var(--tube) / 0.7); border-radius: 24px;
-  box-shadow: 0 0 40px rgb(var(--tube) / 0.35), inset 0 0 40px rgb(var(--tube) / 0.15);
+.skStage .skPlot::before {
+  content: ""; position: absolute; inset: -30px -30px -90px; border-radius: 24px; transform: translateZ(-2px);
+  background: rgb(14 14 18 / 0.72); border: 2px solid rgb(var(--ink) / 0.14); transition: border-color 0.4s, box-shadow 0.4s;
 }
+.skStage .skWorld.over .skPlot.sel::before {
+  border: 3px solid rgb(var(--tube) / 0.7); box-shadow: 0 0 40px rgb(var(--tube) / 0.35), inset 0 0 40px rgb(var(--tube) / 0.15);
+}
+.skStage .skWorld.zoom .skPlot.sel::before { background: rgb(14 14 18 / 0.35); border-color: rgb(var(--ink) / 0.08); }
 .skStage .skPick { position: absolute; inset: -30px -30px -90px; background: none; border: 0; cursor: pointer; }
 /* the tube stands up out of the floor, leaning back a little so you look down on it; its name and ranks lie flat on
    the floor beside it, written on the surface */
@@ -1411,3 +1420,9 @@ body.cut #compass { display: none !important; }
 .skStage .sSkTree .tLab u { text-decoration: none; color: rgb(var(--ink) / 0.3); }
 .skStage .sSkTree .tLab u.lit { color: rgb(var(--tube) / 0.85); text-shadow: 0 0 6px rgb(var(--tube) / 0.6); }
 .skStage .sSkTree .tLab u.now { color: rgb(255 226 190); text-shadow: 0 0 3px rgb(var(--tubeHot)), 0 0 10px rgb(var(--tube)), 0 0 18px rgb(var(--tube) / 0.7); }
+
+/* the skills window keeps one size whatever the tree: the heading and the card have fixed heights */
+.skStage .skHead { height: 108px; overflow: hidden; }
+.skStage .skBody { height: 396px; }
+.skStage .skCard { height: 380px; overflow-y: auto; box-sizing: border-box; }
+.skStage .skPlot.under::before { border-color: rgb(var(--ink) / 0.4); background: rgb(20 20 26 / 0.85); }
