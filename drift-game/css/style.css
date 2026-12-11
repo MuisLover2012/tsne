@@ -1168,9 +1168,7 @@ body.cut #compass { display: none !important; }
   opacity: 0.3; filter: saturate(1.1) blur(0.4px); }
 .skGlass path, .skGlass circle, .skGlass ellipse { stroke: #07070a; stroke-width: 2.2; stroke-linejoin: round; }
 .skGlass .panes path { opacity: 0.85; }
-.skGlass .sign > * { fill: var(--sg); fill-opacity: 0.75; stroke-width: 2.6; }
-.skGlass .sign .hi { fill: #fff; fill-opacity: 0.55; }
-.skGlass .sign .ring { fill: none; stroke: var(--sg); stroke-width: 7; }
+.skGlass .sign { opacity: 0.85; }
 .skGlass .rim { fill: none; stroke: #07070a; stroke-width: 4; }
 .skHead { position: relative; max-width: 62ch; }
 .skHead h3 { font: 300 36px/1.05 var(--sHead); letter-spacing: -0.02em; margin: 0; display: inline-block; }

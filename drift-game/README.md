@@ -155,8 +155,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   - **Skills** (`js/15b-skills.js`, data in `content/skills.js`), laid out after sem's sketch: your level and XP,
     then one big frosted pane showing one tree at a time, growing up from its root at the bottom (round dots with the
     rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
-    Behind it glows a stained-glass window of that tree (`glassSvg`: rings of panes in lead round the tree's sign;
-    colour and sign are `glass: {hue, motif}` in the data, signs in `GLASS_SIGNS`). Arrows on the pane's foot (and
+    Behind it glows a stained-glass window of that tree (`glassSvg`: rings of panes in lead round a plain disc; its
+    colour is `glass: {hue}` in the data, and `glass.icon`, an image path, puts the tree's own icon in the middle). Arrows on the pane's foot (and
     LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
     what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
     details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and

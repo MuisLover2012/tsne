@@ -275,28 +275,9 @@ function treeHtml(T, pick) {
     .join("");
   return `<div class="sSkTree" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}">${lines}</svg>${rows}${nodes}${heads}</div>`;
 }
-// ---- the stained-glass emblem behind a tree: a round window of coloured panes held in dark lead, three rings round
-// a disc, and the tree's sign in the middle in brighter glass. Its colour and sign are data (glass in TREES); the panes'
-// shades come from a seeded random, so each tree's window is always the same
-const GLASS_SIGNS = {
-  mountain: '<path d="M-46 32L-12 -30L14 14L24 -4L48 32Z"/><path d="M-12 -30L-2 -12L-12 -6L-22 -12Z" class="hi"/>',
-  shield: '<path d="M0 -46L-38 -30V4Q-34 30 0 46Z"/><path d="M0 -46L38 -30V4Q34 30 0 46Z" class="hi"/>',
-  bolt: '<path d="M12 -48L-30 6H-4L-14 48L30 -8H4Z"/>',
-  eye: '<path d="M-48 0Q0 -44 48 0Q0 44 -48 0Z"/><circle r="15" class="hi"/><circle r="6"/>',
-  sight: '<circle r="40"/><circle r="22" class="hi"/><path d="M-3 -46H3V46H-3Z M-46 -3H46V3H-46Z"/>',
-  cross: '<path d="M-44 -34L-34 -44L44 34L34 44Z"/><path d="M34 -44L44 -34L-34 44L-44 34Z" class="hi"/>',
-  moon: '<path d="M8 -42A42 42 0 1 0 8 42A33 33 0 1 1 8 -42Z"/>',
-  cylinder:
-    '<circle r="42"/>' +
-    [0, 1, 2, 3, 4, 5]
-      .map(
-        i =>
-          `<circle cx="${(24 * Math.cos(i * 1.047)).toFixed(1)}" cy="${(24 * Math.sin(i * 1.047)).toFixed(1)}" r="9" class="hi"/>`,
-      )
-      .join(""),
-  planet: '<circle r="25" class="hi"/><ellipse rx="48" ry="12" transform="rotate(-18)" class="ring"/>',
-  helm: '<path d="M-36 40V-6L-24 -32L0 -44L24 -32L36 -6V40H14V8H-14V40Z"/><path d="M-14 8H14V40H-14Z" class="hi"/>',
-};
+// ---- the stained-glass window behind a tree: rings of coloured panes held in dark lead round a plain disc. Its colour
+// is data (glass.hue in TREES); a tree's own icon goes in the middle when it has one (glass.icon: an image path, sem's
+// own designs to come). The panes' shades come from a seeded random, so each tree's window is always the same
 // a pane between two radii and two angles (an annular sector)
 function glassPane(r0, r1, a0, a1) {
   const p = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
@@ -304,7 +285,7 @@ function glassPane(r0, r1, a0, a1) {
 }
 // the window for one tree, as SVG
 function glassSvg(T) {
-  const G = T.glass || { hue: 0, motif: "sight" };
+  const G = T.glass || { hue: 0 };
   let seed = [...T.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296,
     tint = (l0, l1) =>
@@ -323,7 +304,8 @@ function glassSvg(T) {
   return (
     `<svg viewBox="-100 -100 200 200" class="skGlass"><defs><radialGradient id="gl_${T.id}" cx="38%" cy="32%" r="75%">` +
     `<stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
-    `<g class="panes">${panes}</g><g class="sign" style="--sg:hsl(${G.hue} 70% 62%)">${GLASS_SIGNS[G.motif]}</g>` +
+    `<g class="panes">${panes}</g>` +
+    (G.icon ? `<image class="sign" href="${G.icon}" x="-46" y="-46" width="92" height="92"/>` : "") +
     `<circle r="97" fill="url(#gl_${T.id})" stroke="none"/><circle r="98" class="rim"/></svg>`
   );
 }
