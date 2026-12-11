@@ -99,7 +99,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   d-pad up next variant · d-pad down: tap a stim, hold to bandage · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
 - **No start card**: the game opens straight on the training deck; the first click goes full screen and takes the
   mouse. The controls list sits in the pause menu. The pause menu's **Start over** (`startOver`, 15b) puts you back at
-  level 1 with every point given back and unlimited points (test mode), in a fresh room.
+  level 1 with every point given back and unlimited points (test mode), in a fresh room. The game starts in test mode
+  too, and the Skills screen then shows **Learn everything** (`learnAll`): every stat to 10, every perk to its top rank.
 - **Menus with a pad** (`openMenu`, `padMenu`): the pause menu and armoury take the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go

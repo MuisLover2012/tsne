@@ -56,13 +56,17 @@ const SHOTS = process.argv.includes("--shots");
   );
   check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
   check(
-    "no start card; Start over puts you back at level 1 with unlimited points",
+    "no start card; Start over puts you back at level 1 with unlimited points; Learn everything learns it all",
     await ev(() => {
       SK.lv = 5;
       SK.free = false;
       learnSkill("ref");
       startOver();
-      return !document.getElementById("clickplay") && SK.lv === 1 && SK.free && !Object.keys(SK.stat).length;
+      const fresh = !document.getElementById("clickplay") && SK.lv === 1 && SK.free && !Object.keys(SK.stat).length;
+      learnAll(); // test mode's "Learn everything": every stat at 10, every perk at its top
+      const all = STATS.every(s => SK.stat[s.id] === 10) && TREES.every(T => T.k.every(k => rankOf(k.id) === k.max));
+      resetSkills();
+      return fresh && all;
     }),
   );
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));

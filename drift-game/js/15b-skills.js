@@ -129,6 +129,14 @@ function resetSkills() {
   SK.perk = {};
   applySkills();
 }
+// test mode: every stat to 10 and every perk to its top rank, to try it all at once (the Skills screen's button)
+function learnAll() {
+  for (const st of STATS) while (learnSkill(st.id));
+  for (let more = true; more; ) {
+    more = false;
+    for (const T of TREES) for (const k of T.k) while (learnSkill(k.id)) more = true;
+  }
+}
 // start over for testing: level 1, no XP, every point given back, points never run out, a fresh room (pause menu)
 function startOver() {
   Object.assign(SK, { lv: 1, xp: 0, free: true });
@@ -369,7 +377,7 @@ function skillDetailHtml(id) {
 // the line along the top: level, XP and points
 function skillTopHtml() {
   const pts = SK.free
-    ? "test mode: points never run out"
+    ? "test mode: points never run out " + sBtn("all", "Learn everything", "btn alt")
     : `<b>${statPtsFree()}</b> stat and <b>${perkPtsFree()}</b> perk points free`;
   return `<p class="sTop">Level ${SK.lv} · ${SK.lv < LEVELUP.max ? SK.xp + " / " + LEVELUP.xp(SK.lv) + " XP" : "top level"} · ${pts}</p>`;
 }
@@ -474,4 +482,5 @@ const skillsTab = {
   prevTree: () => flipTree(-1),
   nextTree: () => flipTree(1),
   reset: resetSkills,
+  all: learnAll,
 };
