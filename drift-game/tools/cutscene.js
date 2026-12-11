@@ -49,7 +49,6 @@ const [VW, VH] = opt("size", "640x360").split("x").map(Number);
   }
   // the room as a new game has it, the HUD and start card gone
   await pg.evaluate(() => {
-    $("clickplay").style.display = "none";
     resetRoom(SETUP_START);
   });
   const warns = await pg.evaluate(n => cutCheck(n), name);

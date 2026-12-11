@@ -31,5 +31,5 @@ $("bLoad").onclick = () => {
 };
 $("bReset").onclick = () => {
   togglePause(false);
-  resetRoom();
+  startOver();
 };

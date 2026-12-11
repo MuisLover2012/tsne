@@ -113,7 +113,7 @@ const CFG = {
 const SETUP = C => {
   window.__s = C.seed * 7919;
   Math.random = () => (window.__s = (window.__s * 1664525 + 1013904223) >>> 0) / 4294967296;
-  $("clickplay").style.display = "none";
+
   KC.off = true; // no killcams: they slow time and move the camera
   if (LEVEL !== LEVELS[C.level]) useLevel(C.level);
   let k = +C.setup;

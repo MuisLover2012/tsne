@@ -730,7 +730,6 @@ function playScene(name, opts = {}) {
   mouseDown = rDown = false;
   setPrompt(null);
   document.body.classList.add("cut");
-  $("clickplay").style.display = "none";
   cutSoundStart();
   emit("cutscene", { name });
 }
@@ -777,7 +776,6 @@ function cutEnd(skipped) {
   for (const id of ["cutFade", "cutSub", "cutTitle", "cutSkip"]) $(id).style.display = "none";
   talkBars(0);
   mouseDown = rDown = false;
-  if (document.pointerLockElement !== cv) $("clickplay").style.display = "";
   emit("cutend", { name: sc.name, skipped });
   CUT.opts && CUT.opts.done && CUT.opts.done(skipped);
 }

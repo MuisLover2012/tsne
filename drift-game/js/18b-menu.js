@@ -455,14 +455,12 @@ function openSuit(tab = -1) {
   for (const k in keys) keys[k] = false;
   mouseDown = rDown = false;
   $("menu").style.display = "flex";
-  $("clickplay").style.display = "none";
   renderSuit();
   snd("blip");
 }
 function closeSuit() {
   MENUO = false;
   $("menu").style.display = "none";
-  if (!padOn()) $("clickplay").style.display = ""; // click to take the mouse again
   snd("blip");
 }
 // back: from a screen to the wheel, from the wheel out of the menu

@@ -46,7 +46,7 @@ const SHOTS = process.argv.includes("--shots");
       P.a = a;
       P.vx = P.vy = 0;
     };
-    $("clickplay").style.display = "none";
+
     wearBuild("none"); // checks use the base numbers; the build has its own check
     KC.off = true; // no killcams slowing other checks down; the killcam has its own check
   });
@@ -55,6 +55,16 @@ const SHOTS = process.argv.includes("--shots");
     await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
   check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
+  check(
+    "no start card; Start over puts you back at level 1 with unlimited points",
+    await ev(() => {
+      SK.lv = 5;
+      SK.free = false;
+      learnSkill("ref");
+      startOver();
+      return !document.getElementById("clickplay") && SK.lv === 1 && SK.free && !Object.keys(SK.stat).length;
+    }),
+  );
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
   check(
     "levels are data: the deck is built from its file in content/levels",

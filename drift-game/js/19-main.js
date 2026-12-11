@@ -102,6 +102,7 @@ cv.addEventListener("mousedown", e => {
     AC.resume();
   } catch (err) {}
   if (document.pointerLockElement !== cv) {
+    goFull(); // the first click goes full screen and takes the mouse (there is no start card)
     if (cv.requestPointerLock) cv.requestPointerLock();
     return;
   }
@@ -118,23 +119,11 @@ addEventListener("mouseup", e => {
   else if (e.button === 1) P && (P.midDown = false);
   else mouseDown = false;
 });
-// the "click to play" card shows while the mouse is free (and no pad is in use)
-document.addEventListener("pointerlockchange", () => {
-  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p || MENUO || CUT.on ? "none" : "";
-});
 // go full screen (the page fills the monitor); quietly does nothing where the browser won't allow it
 function goFull() {
   const d = document.documentElement;
   if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
 }
-$("clickplay").onclick = () => {
-  goFull();
-  if (cv.requestPointerLock) cv.requestPointerLock();
-  try {
-    AC = AC || new AudioContext();
-    AC.resume();
-  } catch (err) {}
-};
 let last = performance.now(),
   slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
   slowSaid = false;

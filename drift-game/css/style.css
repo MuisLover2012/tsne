@@ -417,18 +417,6 @@ h2 {
   color: #94b0c2;
   margin-top: 2px;
 }
-#clickplay {
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #1a1c2c99;
-  z-index: 7;
-  cursor: pointer;
-}
-#clickplay .panel {
-  position: relative;
-}
 /* a guard's callout over its head */
 #bark {
   display: none;
@@ -539,7 +527,7 @@ h2 {
 
 /* menus with a pad: the focused button, and panels that scroll */
 .padfocus { outline: 2px solid #73eff7 !important; outline-offset: 2px; }
-#clickplay .panel, .pbox { max-height: 92vh; overflow-y: auto; }
+.pbox { max-height: 92vh; overflow-y: auto; }
 /* the suit menu (18b-menu): quiet and exact. Bone-white type on near black, hairlines instead of boxes, one red
    mark for where you are and what you pick. No glow. Colours, fonts and sizes are the variables below */
 #menu {
@@ -745,8 +733,7 @@ h2 { font-size: 28px; }
 #dlg > small { font: 400 10px var(--uMono); letter-spacing: 0.12em; color: var(--uDim); text-transform: uppercase; }
 
 /* the start card and the pause menu */
-#clickplay, #pause { background: rgb(var(--bg) / 0.70); backdrop-filter: blur(6px) grayscale(0.5); }
-#clickplay .panel { width: min(92vw, 760px); }
+#pause { background: rgb(var(--bg) / 0.70); backdrop-filter: blur(6px) grayscale(0.5); }
 .pbox { width: min(92vw, 460px); text-align: left; }
 .pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
 .pbox .btn:hover, .pbox .btn.padfocus { background: none; color: rgb(var(--hot)); padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
@@ -842,8 +829,8 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
     linear-gradient(var(--uTick), var(--uTick)) right bottom / 1px 14px no-repeat;
   --uGlass: rgb(var(--bg) / 0.35);
 }
-.panel, #clickplay .panel, .pbox { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(10px); }
-#clickplay, #pause { background: rgb(var(--bg) / 0.55); }
+.panel, .pbox { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(10px); }
+#pause { background: rgb(var(--bg) / 0.55); }
 /* buttons: outlines; the main one a brighter outline */
 .btn, .btn.alt, .suit .btn, .suit .btn:not(.alt) { background: none; color: var(--uInk); border: 1px solid var(--uLine); }
 .btn, .suit .btn { border-color: rgb(var(--ink) / 0.70); }
@@ -902,7 +889,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #hud b.lo, #ammo .lo { color: rgb(var(--bad)); }
 #hud .bar.arm .bt i { background: rgb(var(--ink)); }
 /* one glass for every pane */
-.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt, #bark, #fin, #hud, #ammo, #cr, #stealth,
+.panel, .pbox, #toast, #dlg, #prompt, #bark, #fin, #hud, #ammo, #cr, #stealth,
 .sCols > div, .eqWrap > div, .hArm {
   background: var(--gFill);
   -webkit-backdrop-filter: var(--gBlur);
@@ -918,8 +905,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #bark { border-left: 2px solid rgb(var(--on)); }
 #fin { border-color: rgb(var(--on) / 0.7); }
 /* the start card and pause menu */
-#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.1), rgb(var(--bg) / 0.5)); }
-#clickplay .panel { border-radius: 22px; }
+#pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.1), rgb(var(--bg) / 0.5)); }
 .pbox { border-radius: 22px; }
 .pbox .btn, .pbox .btn:hover { border-top-color: var(--gLine); }
 /* the HUD: small panes tucked into the corners, flat like every other panel */
@@ -1033,7 +1019,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 /* no outlines: panes are told apart by their frost alone (no border, no rim line, no corner ticks), and the always-on
    HUD (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars over the game, with
    a soft shadow to keep them readable */
-.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt, #bark, .sCols > div, .eqWrap > div, .hArm {
+.panel, .pbox, #toast, #dlg, #prompt, #bark, .sCols > div, .eqWrap > div, .hArm {
   border-color: transparent;
   background: linear-gradient(140deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04) 45%, rgb(255 255 255 / 0.06));
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);

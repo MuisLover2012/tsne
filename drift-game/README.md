@@ -97,16 +97,18 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
   d-pad up next variant · d-pad down: tap a stim, hold to bandage · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
-- **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
-  jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
-  play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
+- **No start card**: the game opens straight on the training deck; the first click goes full screen and takes the
+  mouse. The controls list sits in the pause menu. The pause menu's **Start over** (`startOver`, 15b) puts you back at
+  level 1 with every point given back and unlimited points (test mode), in a fresh room.
+- **Menus with a pad** (`openMenu`, `padMenu`): the pause menu and armoury take the pad. D-pad or left stick
+  jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
   straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
   credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
-  start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
   Over that sits a hollow layer (the last block of `css/style.css`): frames are hairline outlines with bright corner
   ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
   white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the

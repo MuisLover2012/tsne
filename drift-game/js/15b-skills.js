@@ -129,6 +129,12 @@ function resetSkills() {
   SK.perk = {};
   applySkills();
 }
+// start over for testing: level 1, no XP, every point given back, points never run out, a fresh room (pause menu)
+function startOver() {
+  Object.assign(SK, { lv: 1, xp: 0, free: true });
+  resetSkills();
+  resetRoom();
+}
 // earn XP; each level reached says so
 function gainXp(n) {
   if (SK.lv >= LEVELUP.max) return;

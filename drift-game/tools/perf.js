@@ -41,7 +41,6 @@ const SCENES = {
   await pg.goto(URL);
   await pg.waitForTimeout(800);
   await pg.evaluate(() => {
-    $("clickplay").style.display = "none";
     window.place = (x, y, a) => Object.assign(P, { x, y, a, vx: 0, vy: 0 });
     KC.off = true;
     // one frame like 19-main's frame(), timing each part; you can't die and the warm-up queue is drained first

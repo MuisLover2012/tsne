@@ -42,7 +42,6 @@ fs.mkdirSync(OUT, { recursive: true });
   await pg.waitForTimeout(500);
   await pg.evaluate(
     ([deck, cam]) => {
-      $("clickplay").style.display = "none";
       if (deck) {
         // the training deck's east hall, nobody about: you a few steps from a pillar, looking at it
         resetRoom(0);

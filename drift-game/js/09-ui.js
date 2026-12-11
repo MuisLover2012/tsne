@@ -116,10 +116,10 @@ function padKey(k, v) {
   }
 }
 const pressed = i => PAD.b[i] && !PAD.pb[i];
-// the menu on screen, if any: the armoury, the pause menu, the suit menu or the start card (they take the pad instead
+// the menu on screen, if any: the armoury, the pause menu, or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["armoury", "pause", "menu", "clickplay"]) {
+  for (const id of ["armoury", "pause", "menu"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
