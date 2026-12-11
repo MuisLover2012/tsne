@@ -92,7 +92,7 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
   P or Esc pause · [ ] brightness. Click the screen to take the mouse.
-- Keys added since: F stim · B bandage (Patch up) · 1/2 or Tab swap main gun and sidearm · T next variant.
+- Keys added since: F stim · B bandage (Patch up) · Y tag (Sharp eye) · N smoke bomb (Smoke screen) · 1/2 or Tab swap main gun and sidearm · T next variant.
 - Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
@@ -455,6 +455,23 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     pose; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
     to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). A build's `bulletTime` now
     counts as having Perfect dodge. Reflex also speeds gun swaps and drawing (`swap`, base 0.33 s).
+  - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
+    behind with a few seconds of struggle; heavies can't be taken; elites only lose their armour and reel. **Crouch run**
+    (sprint while crouched, low and quiet), **Running grab** (E by a body while crouch running throws it over your
+    shoulder), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
+    nobody saw you enter, guards can't see you; leave low and unseen and they lose you; thermal sights aren't fooled;
+    smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
+    too), **Vanish** (signature: a takedown makes you invisible for 5 s).
+  - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour), **Killcam** (6
+    kills in a minute; i-frames after), **Battering ram** (sprint into guards and through crates and cover, not
+    explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes the bolts;
+    E shoves it down), **Heavy but quick**, **Walking reload**, **Intimidation** (3 quick kills: nearby guards panic),
+    **Killcam chain** (signature: a killcam every 2 kills). Body's `carry` raises the spare rounds and stims you hold.
+  - **Sharp eye** (Focus, `js/15h-sharpeye.js`): **Tag** (root: Y, or a tap of d-pad right; tagged guards show through
+    walls), **See bullet drop** (an impact marker with the distance while aiming), **Tag the room** (rank 2: the whole
+    building), **Sight lines** (tagged guards' view cones), **Weak spots** (head and back glow; 50% crit there; crit
+    chances never add up, the highest wins), **Deadly weak spots** (×2 crits, a chance to kill outright), **Shoot
+    through** (signature: rounds pass walls up to 1.2 thick, at 75% damage).
   - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
     `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
     that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
@@ -829,6 +846,9 @@ you, more so if they were close.
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, dodge reloads, scope slow motion, vanish |
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`, poses in 03), Perfect dodge slow motion on a bolt through your i-frames |
+| 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |
+| 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (6 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
+| 15h-sharpeye | the Sharp eye tree (`SHARP`, state in `SE`): Y tags a guard (seen through walls), bullet-drop impact marker, tag the room / building pulse, sight lines, glowing weak spots (crit chances never add up: the highest wins, event `shotroll`), Deadly weak spots, Shoot through (event `trace`) |
 | 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18g-chests | chests in a level to take from and store in (`CHESTS`, `levelChests`, `chestMove`), the Chest screen (`CHEST_TAB`); level data `chests` |

@@ -396,7 +396,9 @@ function gunTick(dt) {
   P.gun = clamp(P.gun + (S.armed ? 1 / stat("swap", 0.33) : -3) * dt, 0, 1); // a gun comes up in "swap" seconds (Reflex: quicker)
   const slideAim = P.slide > 0 && stat("slideAim", 0) > 0; // Slide shot (15e): a slide doesn't spoil your aim
   P.low +=
-    ((P.run || (P.slide > 0 && !slideAim) || (P.wall && P.wall.kind === "hang") || P.vault || P.thr > 0 || P.drag || P.busy > 0 ? 1 : 0) -
+    ((P.run || (P.slide > 0 && !slideAim) || (P.wall && P.wall.kind === "hang") || P.vault || P.thr > 0 || P.drag || P.busy > 0
+      ? 1
+      : 0) -
       P.low) *
     Math.min(1, dt * 9);
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
@@ -894,7 +896,15 @@ function playerBody() {
     aim = g && !P.run && P.rel <= 0;
   const mode = P.wall ? P.wall.kind : P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : P.crun ? "crun" : null,
     // a body on your shoulder (15f): the plain set, both arms holding it
-    bp = bodyPose(g && !P.carry ? PVOX.armed : PVOX.plain, P.step, mv, aim && !P.carry, P.slide > 0 ? 0 : P.cr, mode, P.carry && "carry"),
+    bp = bodyPose(
+      g && !P.carry ? PVOX.armed : PVOX.plain,
+      P.step,
+      mv,
+      aim && !P.carry,
+      P.slide > 0 ? 0 : P.cr,
+      mode,
+      P.carry && "carry",
+    ),
     F = [Math.cos(P.a), Math.sin(P.a)];
   // lean into the run (well forward in a crouch run); lean back into a slide
   const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : mode === "crun" ? 0.09 : 0.04;

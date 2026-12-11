@@ -111,7 +111,14 @@ function handBlob(x, y, r, col, lvl, z) {
     pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, z]);
   }
   fillPoly(pts, col, lvl);
-  fillPoly(pts.slice(3, 7).map(p => [p[0], p[1] - 0, z + 0.001]).concat([[x, y - r * 0.15, z + 0.001]]), col, lvl + 0.3);
+  fillPoly(
+    pts
+      .slice(3, 7)
+      .map(p => [p[0], p[1] - 0, z + 0.001])
+      .concat([[x, y - r * 0.15, z + 0.001]]),
+    col,
+    lvl + 0.3,
+  );
 }
 // the bandage in first person: the left forearm comes up across the view, the right hand winds white cloth round it
 function drawBandage() {

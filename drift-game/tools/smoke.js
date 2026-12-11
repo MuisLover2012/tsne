@@ -789,12 +789,14 @@ const SHOTS = process.argv.includes("--shots");
     e.fa = e.fa0 = 0;
     place(20.6, 6, 0);
     sim(0.1);
+    addMod("test", "takedowns", { add: 1 }); // Quick takedown (15f): it lands at once
     const t = takedownTarget() === e;
     melee(); // a tap does nothing: takedowns need a hold
     const tap = e.dead;
     keys.KeyQ = true;
     sim(TAKEDOWN_HOLD + 0.1);
     keys.KeyQ = false;
+    dropMods("test");
     return { t, tap, dead: e.dead, hostile: HOSTILE };
   });
   check("takedown from behind: a tap does nothing, holding strike does it", td.t && !td.tap && td.dead && !td.hostile, td);
@@ -813,7 +815,8 @@ const SHOTS = process.argv.includes("--shots");
     keys.KeyQ = true;
     sim(TAKEDOWN_HOLD + 0.1);
     keys.KeyQ = false;
-    const heavy = { dead: e.dead, struggle: GRAB.on && e.held }; // a heavy fights it: a struggle (13l, its own check)
+    // a plain takedown can't take a heavy at all (only Quick takedown can, 15f)
+    const heavy = { dead: e.dead, struggle: !!(GRAB.on && e.held), target: !!takedownTarget() };
     struggleEnd();
     resetRoom(0);
     // armour cuts a hit where it lands by rating / (rating + 100), wears a point, and armour piercing gets past it
@@ -839,9 +842,10 @@ const SHOTS = process.argv.includes("--shots");
     return { heavy, vest, worn, pierced, bareHead, plate, slow, bare, hurt: hp0 - S.hp };
   });
   check(
-    "a heavy fights a takedown off into a struggle; armour cuts hits where they land, piercing gets past, plate slows you",
+    "a plain takedown can't take a heavy; armour cuts hits where they land, piercing gets past, plate slows you",
     !tdh.heavy.dead &&
-      tdh.heavy.struggle &&
+      !tdh.heavy.struggle &&
+      !tdh.heavy.target &&
       Math.abs(tdh.vest - 20 * (100 / 130)) < 0.05 &&
       tdh.worn === 1 &&
       tdh.pierced > tdh.vest &&
@@ -1454,9 +1458,11 @@ const SHOTS = process.argv.includes("--shots");
     e.fa = e.fa0 = 0;
     place(20.6, 6, 0);
     sim(0.05);
+    addMod("test", "takedowns", { add: 1 }); // Quick takedown (15f): it lands at once
     keys.KeyQ = true; // takedown from behind
     sim(TAKEDOWN_HOLD + 0.1);
     keys.KeyQ = false;
+    dropMods("test");
     sim(1); // the body settles
     place(e.x - 0.7, e.y, 0);
     sim(0.05);
@@ -3233,7 +3239,16 @@ const SHOTS = process.argv.includes("--shots");
     const live = ENEMIES.filter(o => !o.dead && !o.hidden),
       e = live[0];
     // stand where you can see the guard, looking at it
-    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]]) {
+    for (const [ox, oy] of [
+      [-2, 0],
+      [2, 0],
+      [0, -2],
+      [0, 2],
+      [-1.2, 0],
+      [1.2, 0],
+      [0, -1.2],
+      [0, 1.2],
+    ]) {
       if (solid(e.x + ox, e.y + oy)) continue;
       place(e.x + ox, e.y + oy, Math.atan2(-oy, -ox));
       sim(0.02);
@@ -3389,16 +3404,16 @@ const SHOTS = process.argv.includes("--shots");
     g.aggro = true;
     place(g.x - 0.7, g.y, 0);
     sim(0.05);
+    const walk0 = stat("walk", 1); // your pace before (armour may already slow it)
     promptCB && promptCB();
     sim(0.2);
     const hp0 = g.hp,
       me0 = S.hp;
     BOLTS.push({ x: g.x + 1.5, y: g.y, z: 0.45, vx: -14, vy: 0, vz: 0, sx: g.x + 3, sy: g.y });
     sim(0.25);
-    r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < 1;
+    r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < walk0;
     promptCB && promptCB();
-    r.dbgS = [g.held, !!g.tip, !!P.poseM, stat("walk", 1), $("prompt").innerText];
-    r.shove = !g.held && !!g.tip && !P.poseM && stat("walk", 1) === 1;
+    r.shove = !g.held && !!g.tip && !P.poseM && stat("walk", 1) === walk0;
     // Killcam: six kills inside a minute earn one, and rounds pass through you after it; Killcam chain: every two
     resetRoom(2);
     resetSkills();
@@ -3444,8 +3459,7 @@ const SHOTS = process.argv.includes("--shots");
     skillLive();
     const [w2, t2] = slow();
     P.rel = 0;
-    r.dbgH = [w0, t0, w1, w2, t2, weaponNow().t];
-    r.heavy = w0 < 1 && t0 < 1 && w1 < w0 && w2 >= 1 && t2 === 1;
+    r.heavy = w0 < 1 && t0 < 1 && w1 < w0 && w2 >= w0 / JUGG.heavy.walk - 1e-6 && t2 === 1; // the gun's weight is lifted
     // Body's carry: more spare rounds and stims in the kit
     wearBuild("none");
     resetSkills();
@@ -3464,6 +3478,42 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(jg).every(Boolean),
     jg,
   );
+  // ---- infiltration (15f): crouch run, running grab, smoke screen, vanish, smoke bombs
+  const inf = await ev(() => {
+    const r = {};
+    resetRoom(2);
+    resetSkills();
+    const e = ENEMIES.find(o => !o.dead);
+    // Crouch run: sprint while crouched to move fast and low
+    r.noCrun = !(stat("crouchRun", 0) > 0);
+    SK.perk.takedown = SK.perk.crouchrun = SK.perk.rungrab = SK.perk.smoke = SK.perk.vanish = 1;
+    applySkills();
+    r.crun = stat("crouchRun", 0) > 0;
+    // Running grab: by a body while crouch running, E throws it over your shoulder
+    P.crun = true;
+    const q = { who: e, n: "", act: null };
+    emit("bodyprompt", q);
+    r.grab = !!q.act;
+    q.act && q.act();
+    emit("tick", { dt: 1 / 60 });
+    r.carry = P.carry && P.drag === e && e.lift > 0;
+    carryDrop(e);
+    P.crun = false;
+    // Smoke bombs: you carry a couple, and throwing one uses it
+    const n0 = S.smokes;
+    throwSmoke();
+    r.bomb = n0 > 0 && S.smokes === n0 - 1;
+    // Vanish: a takedown and you're invisible for a few seconds
+    emit("kill", { who: e, how: "takedown" });
+    emit("tick", { dt: 1 / 60 });
+    r.vanish = P.unseen === 2;
+    emit("tick", { dt: INFIL.vanish.len + 0.1 });
+    r.back = P.unseen === 0;
+    resetSkills();
+    resetRoom(2);
+    return r;
+  });
+  check("infiltration: crouch run, running grab, smoke bombs, vanish after a takedown", Object.values(inf).every(Boolean), inf);
   // ---- acrobatics (15e): dodge, slide shot, dodge reload, wall jump, wall grab, wall run, perfect dodge, gun swap
   const acro = await ev(() => {
     const r = {};

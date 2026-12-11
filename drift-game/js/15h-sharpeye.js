@@ -176,7 +176,8 @@ function worldDot(x, y, z, c) {
 }
 // a round glowing dot on the screen, radius r: a white-hot middle
 function glowDot(x, y, r, c) {
-  for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (u * u + v * v <= r * r) px(x + u, y + v, u * u + v * v < (r * r) / 4 ? 12 : c);
+  for (let v = -r; v <= r; v++)
+    for (let u = -r; u <= r; u++) if (u * u + v * v <= r * r) px(x + u, y + v, u * u + v * v < (r * r) / 4 ? 12 : c);
 }
 // the tagged guards drawn alone into a cleared frame, to learn which of their pixels the world hides; then the frame
 // comes back and those get a glowing outline and a faint fill (visible ones just the outline)

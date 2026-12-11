@@ -25,10 +25,16 @@ const INFIL = {
   carry: { up: 0.5, low: 0.12, side: 0.4, back: 0.02 }, // carrying: how high the body sits (lower crouched), its feet out right and back
 };
 // a smoke bomb: thrown like a noise-maker (13d throwDecoy), silent when it lands
-const SMOKEBOMB = { n: INFIL.bomb.n, life: INFIL.bomb.wait + INFIL.bomb.len + 1, key: "smokes", loud: 0, none: "No smoke bombs left." };
+const SMOKEBOMB = {
+  n: INFIL.bomb.n,
+  life: INFIL.bomb.wait + INFIL.bomb.len + 1,
+  key: "smokes",
+  loud: 0,
+  none: "No smoke bombs left.",
+};
 const INF = { smoke: 0, vanishT: 0, trace: null, vents: [], carried: null };
 
-// B: throw a smoke bomb
+// N: throw a smoke bomb
 const throwSmoke = () => throwDecoy(SMOKEBOMB);
 // one frame of smoke pouring out of a source (a smoke bomb on the deck, a broken barrel): puffs to see, haze to hide in
 function smokePour(s, dt) {
