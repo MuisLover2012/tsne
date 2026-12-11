@@ -498,6 +498,7 @@ function drawSky() {
     rho2 = Math.sin(PLANET_R) ** 2,
     { f, r, u, fv } = EC,
     T = PTEX,
+    sr = 1 / Math.sqrt(rho2),
     seen = f[0] * C[0] + f[1] * C[1] + f[2] * C[2] > Math.cos(PLANET_R + Math.atan(Math.hypot(W, H) / 2 / fv));
   for (let y = 0; seen && y < H; y++) {
     const vy = -(y + 0.5 - H / 2) / fv;
@@ -506,7 +507,7 @@ function drawSky() {
       let dx = f[0] + r[0] * vx + u[0] * vy,
         dy = f[1] + r[1] * vx + u[1] * vy,
         dz = f[2] + r[2] * vx + u[2] * vy;
-      const l = 1 / Math.hypot(dx, dy, dz);
+      const l = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz); // (sqrt: much faster than hypot in this per-pixel loop)
       dx *= l;
       dy *= l;
       dz *= l;
@@ -517,9 +518,9 @@ function drawSky() {
         continue;
       }
       const t = dc - Math.sqrt(Math.max(0, rho2 - (1 - dc * dc))),
-        nx = (dx * t - C[0]) / Math.sqrt(rho2),
-        ny = (dy * t - C[1]) / Math.sqrt(rho2),
-        nz = (dz * t - C[2]) / Math.sqrt(rho2),
+        nx = (dx * t - C[0]) * sr,
+        ny = (dy * t - C[1]) * sr,
+        nz = (dz * t - C[2]) * sr,
         lit = nx * SUN[0] + ny * SUN[1] + nz * SUN[2],
         tu = clamp(((nx * 0.5 + 0.5) * T.w) | 0, 0, T.w - 1),
         tv = clamp(((ny * 0.5 + 0.5) * T.h) | 0, 0, T.h - 1),

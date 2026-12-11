@@ -33,23 +33,34 @@ function saveGame() {
   emit("save", { data: d });
   toast("Saved", 1.2);
 }
-function loadGame() {
+// load the save in a slot of the browser's storage (the player's save, or the one kept over a change of detail)
+function loadGame(key = SAVE_KEY) {
   let d = null;
   try {
-    d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    d = JSON.parse(localStorage.getItem(key));
   } catch (e) {}
   toast(applySave(d) ? "Loaded" : "No save yet", 1.2);
 }
 // the parts the core game owns: your kit and where you are, the setup, and how the market's people feel about you
 // (the room itself starts fresh: guards back at work, bodies gone)
+// the level a save puts you back in: aboard a cutter you boarded (17e), that's your own deck, by its helm
+const saveHome = () => (BD.hulk ? BD.from : LEVEL.id);
 saveable(
-  "room", // first: the room starts fresh in the saved setup, then the other parts go into it
-  () => ({ setup: SETUP }),
-  d => resetRoom(d.setup),
+  "room", // first: the level and the room start fresh in the saved setup, then the other parts go into it
+  () => ({ setup: BD.hulk ? null : SETUP, level: saveHome(), cabin: CB.from }),
+  d => {
+    if (d.level && LEVELS[d.level] && d.level !== LEVEL.id) useLevel(d.level); // saved on another deck (your runner's cabin, 17f)
+    resetRoom(d.setup ?? SETUP_START);
+    CB.from = d.cabin || null; // standing in your runner: the helm still takes you back to where you came from
+    BD.hulk = null;
+  },
 );
 saveable(
   "you",
-  () => ({ S: { ...S }, x: P.x, y: P.y, a: P.a }),
+  () => {
+    const h = BD.hulk && (LEVELS[BD.from].helm || { x: 4.5, y: 2.5 }); // aboard a cutter: saved standing by your own helm
+    return { S: { ...S }, x: h ? h.x : P.x, y: h ? h.y + 0.6 : P.y, a: P.a };
+  },
   d => {
     Object.assign(S, d.S);
     P.x = d.x;

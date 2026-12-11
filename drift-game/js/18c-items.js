@@ -494,7 +494,7 @@ function previewLoop(now) {
   const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
   PREV_T = now;
   PREV_A += (PAD.rx || 0) * 3 * dt;
-  drawVoxTurn(PREV.cv, PREV.m, PREV_A);
+  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A)); // drawn again only when it turns
   requestAnimationFrame(previewLoop);
 }
 // drag a preview with the mouse to turn it

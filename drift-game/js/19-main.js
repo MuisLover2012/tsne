@@ -190,8 +190,8 @@ useLevel("training");
 resetRoom(SETUP_START);
 // back from changing the picture detail: pick up where you were
 if (localStorage.getItem("drift.resume")) {
+  loadGame(localStorage.getItem("drift.resume") === "1" ? SAVE_KEY : "drift.resume"); // "1": kept by an older version in your own save
   localStorage.removeItem("drift.resume");
-  loadGame();
 }
 if (location.hash === "#ship") startFlight(); // straight out in the runner, to try flying and ship fights
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own

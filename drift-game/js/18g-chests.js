@@ -137,5 +137,8 @@ on("built", () =>
 saveable(
   "chests",
   () => JSON.parse(JSON.stringify(CHESTS)),
-  d => Object.assign(CHESTS, d),
+  d => {
+    for (const k in CHESTS) delete CHESTS[k]; // a chest first opened after the save is full again
+    Object.assign(CHESTS, d);
+  },
 );

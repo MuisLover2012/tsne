@@ -8,8 +8,11 @@ function toast(t, d = 3) {
 function hurtFlash() {
   $("hit").style.opacity = 0.35;
 }
+let MOUSE_FREED = false; // the game let the mouse go itself (a menu, a talk), so losing it isn't a reason to pause (16)
 function freeMouse() {
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (!document.pointerLockElement) return;
+  MOUSE_FREED = true;
+  document.exitPointerLock();
 }
 // a bar that drains (health, armour), red and pulsing when low, with the number beside it
 function hpBar(v, max, low, label = "HEALTH", cls = "") {

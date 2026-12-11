@@ -21,7 +21,10 @@ saves) and content (data). Three small pieces keep the systems apart:
   tuning tables (`MOVE`, `SHOT`, ...).
 - **Saving.** Each system registers its own part with `saveable(name, save, load)`; a save is one JSON object in the
   browser's storage. Parts missing from an older save are skipped, so new systems never break old saves. Saved now:
-  the setup, your kit and place, and how the market's people feel about you (the room itself starts fresh).
+  the deck you're on and its setup (a save in your runner's cabin loads back in the cabin; one made aboard a cutter you
+  boarded puts you by your own helm), your kit and place, and how the market's people feel about you (the room itself
+  starts fresh). Chests, quest flags and the areas you've seen are put back exactly as saved, so a chest first emptied
+  after the save is full again.
 
 ## The training deck
 Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`; every level is a file like it.
@@ -91,7 +94,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
-  P or Esc pause · [ ] brightness. Click the screen to take the mouse.
+  P or Esc pause · [ ] brightness. Click the screen to take the mouse. In full screen the browser keeps Esc for itself,
+  so losing the mouse mid-play (Esc, or switching windows) pauses the game (16-pause).
 - Keys added since: F stim · B bandage (Patch up) · Y tag (Sharp eye) · N smoke bomb (Smoke screen) · 1/2 or Tab swap main gun and sidearm · T next variant.
 - Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
@@ -260,7 +264,8 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
   for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
 - **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
-  (Medium, the default) or 640x360 (High). Changing it saves, reloads and loads you back where you were. Anything sized
+  (Medium, the default) or 640x360 (High). Changing it keeps where you are in a slot of its own (`drift.resume`, so your own F5 save stays as it was), reloads
+  and puts you back. Anything sized
   in pixels of the old frame (the horizon's tip, bob and kick, the gun's place, the fist, crosshair, sparks, lamp glows,
   bloom) is scaled by `RS`, so the game looks and aims the same at any detail, only finer.
 - **Sights and the muzzle** (`SIGHTS`, `adsModel`, `muzzleEnd` in 04c-guns): every gun has a sight (iron notch and a

@@ -4021,6 +4021,56 @@ const SHOTS = process.argv.includes("--shots");
     mp,
   );
 
+  const sv = await ev(() => {
+    // the wheel has no groups: Q and E there do nothing (they used to throw)
+    openSuit();
+    let wheel = true;
+    try {
+      suitKey({ code: "KeyE" });
+      suitKey({ code: "KeyQ" });
+    } catch (e) {
+      wheel = false;
+    }
+    closeSuit();
+    // a save made in your runner's cabin loads you back into the cabin, not onto another deck at its spot
+    startFlight();
+    SH.vx = SH.vy = SH.vz = 0;
+    standUp();
+    const cx = P.x,
+      cy = P.y;
+    saveGame();
+    sitDown();
+    endFlight();
+    useLevel("training");
+    resetRoom(0);
+    loadGame();
+    const cabin = LEVEL.id === "runner" && Math.abs(P.x - cx) < 0.01 && Math.abs(P.y - cy) < 0.01 && CB.from === "training";
+    sitDown();
+    endFlight();
+    useLevel("training");
+    resetRoom(0);
+    // a chest first emptied after the save is full again when the save loads; quest flags from after it are gone
+    delete CHESTS[LEVEL.id];
+    saveGame();
+    const had = levelChests()[1].length;
+    levelChests()[1].length = 0;
+    QF.later = 1;
+    loadGame();
+    const chest = had > 0 && levelChests()[1].length === had && !QF.later;
+    // changing the detail keeps where you are in its own slot, not over your save
+    const mine = localStorage.getItem(SAVE_KEY);
+    P.x += 0.5;
+    localStorage.setItem("drift.resume", JSON.stringify(saveData()));
+    const own = localStorage.getItem(SAVE_KEY) === mine;
+    localStorage.removeItem("drift.resume");
+    return { wheel, cabin, chest, had, own };
+  });
+  check(
+    "saving: the wheel's Q/E, a save in the cabin loads in the cabin, chests and quests as saved, detail keeps your save",
+    sv.wheel && sv.cabin && sv.chest && sv.own,
+    sv,
+  );
+
   const ms = await ev(() => {
     resetRoom(2);
     place(15, 8, 0);
