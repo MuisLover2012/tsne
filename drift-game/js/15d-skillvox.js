@@ -1,25 +1,26 @@
 // ===== the skill screen's scene in voxels (15b draws the text and buttons over it). The ten trees stand in a ring
-// round you, floating over the screen's frosted pane (no backdrop or floor), each perk a voxel dish on a stem with its ranks as blocks on top, wires of small
+// round you, floating over the screen's frosted pane (no backdrop or floor), each perk a voxel tube of light on a pad, one segment per rank (lit when held), wires of small
 // blocks along the ground from each perk to the ones that grow from it. Seen from above in hard forced perspective, as
-// in sem's sketch: the dish near you big, the far rows small. Drawn on a low-resolution canvas shown with crisp pixels,
+// in sem's sketch: the tube near you big, the far rows small. Drawn on a low-resolution canvas shown with crisp pixels,
 // boxes sorted back to front; the camera glides between spots every frame =====
 
 const VOX = {
   res: 2, // CSS pixels per canvas pixel
-  colW: 13, // world units between two columns of a tree
-  rowD: 12, // and between two rows
+  colW: 20, // world units between two columns of a tree
+  rowD: 17, // and between two rows
   root: 7, // from the ring's edge to a tree's root
   gap: 4, // ground between two trees in the ring
   ease: 6, // how fast the camera glides (per second)
   fog: [40, 190], // where things start to fade out with distance and where they're gone
   // the overview: from near the ring's middle, high, looking down at the middle of the chosen tree
-  over: { back: -12, up: 34, look: 34, aim: 0.5, lens: 0.34 },
+  over: { back: -8, up: 46, look: 42, aim: 0.5, lens: 0.34 },
   // zoomed in: just behind and above the root, looking steeply down along the tree; follow moves it up the tree
   // with the picked perk. lens: the focal length as a share of the canvas width, small is a wide lens and a hard perspective
-  zoom: { back: 0, up: 21, look: 25, aim: 0.56, follow: 0.5, side: 0.5, lens: 0.3 },
+  zoom: { back: 2, up: 34, look: 26, aim: 0.56, follow: 0.6, side: 0.5, lens: 0.32 },
   locked: [84, 84, 92],
   open: [128, 126, 124],
-  dark: [50, 50, 56], // a rank you don't hold
+  glass: [215, 222, 235], // a rank you don't hold: see-through
+  seg: 2.1, // a rank's segment of the tube, high
   ember: [255, 146, 54], // the orange (turned per tree by its look.hue)
   hot: [255, 206, 150],
 };
@@ -110,30 +111,23 @@ function voxBuild(sel, pick) {
         [u, v] = voxSpot(L, p.x, p.y),
         r = rankOf(k.id),
         heat = r / k.max,
-        base = r ? mixRgb(VOX.open, ember, 0.55 + 0.45 * heat) : skillBlock(k.id) ? VOX.locked : VOX.open,
+        open = !skillBlock(k.id),
         on = k.id === pick && d === 0,
-        rim = on ? hot : base,
-        s = 0.8,
-        boxes = [{ u0: u - s / 2, u1: u + s / 2, v0: v - s / 2, v1: v + s / 2, z0: 0, z1: 2.2, c: base.map(x => x * 0.45) }]
-          .concat(
-            voxDisc(
-              u,
-              v,
-              1.6,
-              2.2,
-              3,
-              s,
-              base.map(x => x * 0.75),
-            ),
-          )
-          .concat(voxDisc(u, v, 2.7, 3, 3.6, s, rim));
-      // its ranks: a row of blocks across the dish, those you hold lit
+        pad = on ? hot : r ? mixRgb(VOX.open, ember, 0.5 + 0.5 * heat) : open ? VOX.open : VOX.locked,
+        s = 1.15,
+        boxes = voxDisc(u, v, 2.2, 0, 0.35, s, pad);
+      // the tube: one segment of light per rank stacked up from the pad, those you hold lit and glowing, the rest
+      // clear glass
       for (let q = 0; q < k.max; q++) {
-        const x = u + (q - (k.max - 1) / 2) * 1.05;
-        boxes.push({ u0: x - 0.38, u1: x + 0.38, v0: v - 0.38, v1: v + 0.38, z0: 3.6, z1: 4.4, c: q < r ? hot : VOX.dark });
-        if (q < r) S.glows.push({ ti, u: x, v, z: 4.4, r: 1.6, a: 0.5 });
+        const z0 = 0.5 + q * VOX.seg;
+        boxes.push(
+          ...voxDisc(u, v, 1.3, z0, z0 + VOX.seg - 0.3, s, q < r ? hot : VOX.glass).map(b => ({
+            ...b,
+            a: q < r ? 1 : open ? 0.22 : 0.1,
+          })),
+        );
+        if (q < r) S.glows.push({ ti, u, v, z: z0 + VOX.seg / 2, r: 2.6 + 1.5 * heat, a: 0.35 + 0.25 * heat });
       }
-      if (r) S.glows.push({ ti, u, v, z: 3.6, r: 3 + 5 * heat, a: 0.25 + 0.35 * heat });
       if (on) S.glows.push({ ti, u, v, z: 3.6, r: 6, a: 0.3, beat: 1 });
       S.objs.push({ ti, u, v, boxes, bob: on });
       if (k.up) {
@@ -254,7 +248,7 @@ function voxDraw(cv, dt) {
     }
     const fog = fogAt((P[0][2] + P[7][2]) / 2);
     if (fog >= 1) return;
-    g.globalAlpha = 1 - fog;
+    g.globalAlpha = (1 - fog) * (b.a || 1);
     const [fx, fy] = frames[ti],
       side = (nx, ny, px, py) => nx * (px - cam.px) + ny * (py - cam.py) < 0,
       wx = (u, v) => fx * (S.R + v) + fy * u,
@@ -285,7 +279,7 @@ function voxDraw(cv, dt) {
     const [fx, fy] = frames[ti];
     return Math.hypot(fx * (S.R + v) + fy * u - cam.px, fy * (S.R + v) - fx * u - cam.py);
   };
-  // the wires lie flat: far first; then the dishes, far first, each from the bottom up
+  // the wires lie flat: far first; then the tubes, far first, each from the bottom up
   for (const b of S.flat.map(b => [dist(b.ti, (b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2), b]).sort((a, b) => b[0] - a[0]))
     box(b[1].ti, b[1], 0);
   // a pulse running up each lit wire
@@ -329,9 +323,9 @@ function voxDraw(cv, dt) {
       fog = fogAt(q[2]);
     el.style.left = Math.round(q[0] * VOX.res) + "px";
     el.style.top = Math.round(q[1] * VOX.res) + "px";
-    const sc = Math.min(1.5, 30 / q[2]); // far labels shrink, then fade out (the picked perk and the trees' names stay)
-    el.style.setProperty("--s", Math.max(0.5, sc).toFixed(3));
+    const sc = Math.min(1.5, 40 / q[2]); // far labels shrink, then fade out (the picked perk and the trees' names stay)
+    el.style.setProperty("--s", Math.max(0.65, sc).toFixed(3));
     el.style.opacity =
-      q[2] < 0.5 ? 0 : ((1 - fog) * (el.matches(".on, .skName") ? 1 : Math.max(0, Math.min(1, (sc - 0.45) / 0.2)))).toFixed(2);
+      q[2] < 0.5 ? 0 : ((1 - fog) * (el.matches(".on, .skName") ? 1 : Math.max(0, Math.min(1, (sc - 0.5) / 0.2)))).toFixed(2);
   }
 }

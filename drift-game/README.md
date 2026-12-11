@@ -124,17 +124,17 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
   warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
   is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees stand in a ring round you, floating over the
-  frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel dish on
-  a stem with its ranks as a row of blocks on top (held ones lit and glowing, the dish warmer per rank), wires of
+  frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel tube of
+  light on a pad, one segment per rank (held ones lit and glowing, the rest clear glass; the pad warmer per rank), wires of
   small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones. It is seen
-  from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near dish is big and the far
+  from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near tube is big and the far
   rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
-  (tree names, a button per perk with its name and ranks under its dish, `tubeDigits`, the level each row needs) is
+  (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is
   plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
   camera every frame. The overview looks at the chosen tree with its neighbours to the sides; left/right (LB/RB)
   turns the ring the short way round; A ("Open the tree") brings the camera down close behind the root, B or Esc
   goes back out (`SK_ZOOM`, the tab's `leave`). Zoomed in, the camera follows the picked perk up the tree, and the
-  picked dish lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
+  picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
   size whatever the tree (fixed heights, last CSS block). The
   d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
   down to its parent, left and right along the row, down from the root to the stats.
@@ -793,7 +793,7 @@ you, more so if they were close.
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
-| 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as dishes with rank blocks, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
+| 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
 | 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |

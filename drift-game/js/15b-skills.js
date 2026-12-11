@@ -237,7 +237,7 @@ const tubeDigits = (r, max) =>
 // the skill screen's text and buttons, over the voxel scene (15d-skillvox draws the scene). Each is pinned to a spot
 // in it, data-at="tree,column,row,height" in the tree's own layout, and 15d moves it with the camera every frame. The
 // overview names the chosen tree and its neighbours past their far ends; zoomed in, each perk of the chosen tree has a button over its
-// dish with its name and ranks, and each row the level it needs
+// tube with its name and ranks, and each row the level it needs
 let SK_ZOOM = false;
 function treeWorldHtml(T, pick) {
   const n = TREES.length,
@@ -265,7 +265,7 @@ function treeWorldHtml(T, pick) {
         r = rankOf(k.id),
         state = r ? (r >= k.max ? " own full" : " own") : skillBlock(k.id) ? " locked" : " open";
       html +=
-        `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},3.4">` +
+        `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},2">` +
         `<span class="tLab${state}">${k.n}<q>${tubeDigits(r, k.max)}</q></span></button>`;
     }
     html = `<div class="sSkTree">${html}</div>`;

@@ -1276,7 +1276,7 @@ body.cut #compass { display: none !important; }
 .skStage .skName small { display: block; font: 400 12px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
 .suit .skStage .skName.sel { color: rgb(var(--tubeHot)); text-shadow: 0 0 18px rgb(var(--tube) / 0.6), 0 2px 8px #000; }
 .suit .skStage .skName:hover, .suit .skStage .skName.padfocus { color: rgb(var(--tubeHot)); background: none; box-shadow: none; }
-/* a perk: an invisible button over its dish, its name and ranks under it */
+/* a perk: an invisible button over its tube, its name and ranks under it */
 .suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
 .suit .skStage .tNode:hover, .suit .skStage .tNode.padfocus { background: none; box-shadow: none; outline: none !important; }
 .skStage .tLab {
