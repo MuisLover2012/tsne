@@ -2944,7 +2944,7 @@ const SHOTS = process.argv.includes("--shots");
         c
           .getContext("2d")
           .getImageData(0, 0, c.width, c.height)
-          .data.some((v, j) => j % 4 === 0 && v > 120))($("menu").querySelector(".skVox")) && !$("menu").querySelector(".skName"); // the voxel scene is drawn; zoomed in, no tree names
+          .data.some((v, j) => j % 4 === 0 && v > 120))($("menu").querySelector(".skVox")) && !$("menu").querySelector(".skTile"); // the voxel scene is drawn; zoomed in, no overview
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
     r.step = (() => {
       SUIT_SEL[SUIT_TAB] = "charge";
@@ -2964,7 +2964,8 @@ const SHOTS = process.argv.includes("--shots");
       SUIT_TAB === 2 &&
       !SK_ZOOM &&
       !!$("menu").querySelector(".skWorld.over") &&
-      $("menu").querySelectorAll(".skName").length === 5 &&
+      $("menu").querySelectorAll(".skTile:not(.far)").length === 5 &&
+      VMINI.length === 5 &&
       suitActs()[0].dataset.k === "zoomIn";
     suitActs()[0].click();
     r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");

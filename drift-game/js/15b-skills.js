@@ -234,25 +234,25 @@ function treeLayout(T) {
 // the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
-// the skill screen's text and buttons, over the voxel scene (15d-skillvox draws the scene). Each is pinned to a spot
-// in it, data-at="tree,column,row,height" in the tree's own layout, and 15d moves it with the camera every frame. The
-// overview names the chosen tree and its neighbours past their far ends; zoomed in, each perk of the chosen tree has a button over its
-// tube with its name and ranks, and each row the level it needs
+// the skill screen's voxel canvases (15d-skillvox draws them) and the text and buttons. The overview: a canvas per
+// tree with its name under it, fanned out. Zoomed in: one big scene of the chosen tree, a button over each perk's
+// tube with its name and ranks, and each row the level it needs, each pinned to a spot in the scene (data-at="tree,
+// column,row,height" in the tree's own layout) that 15d moves with the camera every frame
 let SK_ZOOM = false;
 function treeWorldHtml(T, pick) {
   const n = TREES.length,
     sel = TREES.indexOf(T);
   let html = "";
   if (!SK_ZOOM)
-    for (let d = -2; d <= 2; d++) {
-      const i = (sel + d + n) % n,
-        N = TREES[i],
-        held = N.k.reduce((m, q) => m + rankOf(q.id), 0),
-        root = treeLayout(N).at[N.k[0].id];
+    // the overview: every tree side by side, the chosen one in front, the rest stepping back and fading to the sides
+    TREES.forEach((N, i) => {
+      const d = ((i - sel + n + Math.floor(n / 2)) % n) - Math.floor(n / 2),
+        k = Math.abs(d),
+        held = N.k.reduce((m, q) => m + rankOf(q.id), 0);
       html +=
-        `<button class="skName${d ? "" : " sel"}" data-k="zoom:${N.id}" data-at="${i},${root.x},${treeLayout(N).rows - 0.2},0">` +
-        `${N.n}<small>${lvlText(N)} · ${held}</small></button>`;
-    }
+        `<button class="skTile${d ? "" : " sel"}${k > 2 ? " far" : ""}" data-k="zoom:${N.id}" style="--d:${d};--k:${k}">` +
+        `<canvas class="skMini" data-t="${i}"></canvas><b>${N.n}<small>${lvlText(N)} · ${held}</small></b></button>`;
+    });
   else {
     const L = treeLayout(T),
       lvl = treeLevel(T);
@@ -270,7 +270,7 @@ function treeWorldHtml(T, pick) {
     }
     html = `<div class="sSkTree">${html}</div>`;
   }
-  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}"><canvas class="skVox"></canvas>${html}</div>`;
+  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}">${SK_ZOOM ? '<canvas class="skVox"></canvas>' : ""}${html}</div>`;
 }
 // the right-hand card in the overview: the chosen tree, what you hold in it, and the way in
 function treeOverviewHtml(T) {

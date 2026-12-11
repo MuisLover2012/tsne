@@ -13,8 +13,8 @@ const VOX = {
   gap: 4, // ground between two trees in the ring
   ease: 6, // how fast the camera glides (per second)
   fog: [40, 190], // where things start to fade out with distance and where they're gone
-  // the overview: from near the ring's middle, high, looking down at the middle of the chosen tree
-  over: { back: -8, up: 60, look: 62, aim: 0.5, lens: 0.3 },
+  // the overview: each tree from high above its root, whole
+  mini: { back: -12, up: 95, look: 50, aim: 0.5, lens: 0.62, fog: [400, 900] },
   // zoomed in: just behind and above the root, looking steeply down along the tree; follow moves it up the tree
   // with the picked perk. lens: the focal length as a share of the canvas width, small is a wide lens and a hard perspective
   zoom: { back: -2, up: 40, look: 36, aim: 0.56, follow: 0.4, side: 0.5, lens: 0.32 },
@@ -27,7 +27,9 @@ const VOX = {
 };
 // the camera now (cam) and where it's going (to): turn (degrees, any number of turns), along, height, aim, sideways
 const VCAM = { cam: null, to: null, spin: 0 };
-const VSCENE = { flat: [], objs: [], glows: [], wires: [], R: 0, t: 0, run: 0, last: 0 };
+let VSCENE = null, // the zoomed-in scene; the overview's trees each have their own (VMINI: [canvas, scene] pairs)
+  VMINI = [];
+const VCLOCK = { t: 0, run: 0, last: 0 }; // time for the pulses, and the frame loop
 
 // an rgb colour turned round the colour wheel by deg
 function hueTurn(c, deg) {
@@ -92,16 +94,12 @@ function voxWire(a, b, c) {
   return { boxes, pts };
 }
 
-// build the scene from the ranks you hold: the chosen tree and the two either side of it
-function voxBuild(sel, pick) {
+// build a scene from the ranks you hold: the chosen tree and span trees either side of it
+function voxBuild(sel, pick, span) {
   const n = TREES.length,
-    S = VSCENE;
-  S.flat = [];
-  S.objs = [];
-  S.glows = [];
-  S.wires = [];
+    S = { flat: [], objs: [], glows: [], wires: [], R: 0 };
   S.R = Math.max(...TREES.map(T => treeLayout(T).cols * VOX.colW + VOX.gap)) * (n / (2 * Math.PI));
-  for (let d = -2; d <= 2; d++) {
+  for (let d = -span; d <= span; d++) {
     const ti = (sel + d + n) % n,
       T = TREES[ti],
       L = treeLayout(T),
@@ -141,51 +139,66 @@ function voxBuild(sel, pick) {
       }
     }
   }
+  return S;
 }
 
-// where the camera should be: turned to the chosen tree, close in on the picked perk when zoomed
+// where the zoomed-in camera should be: turned to the chosen tree, close in on the picked perk
 function voxAim(sel, pick) {
   const T = TREES[sel],
     L = treeLayout(T),
     p = L.at[pick] || L.at[T.k[0].id],
     [u, v] = voxSpot(L, p.x, p.y),
-    C = SK_ZOOM ? VOX.zoom : VOX.over,
+    C = VOX.zoom,
     step = 360 / TREES.length;
   VCAM.spin += ((((sel * step - VCAM.spin) % 360) + 540) % 360) - 180; // the short way round
-  const go = SK_ZOOM ? (v - VOX.root) * C.follow : 0;
+  const go = (v - VOX.root) * C.follow;
   return {
     yaw: VCAM.spin,
     back: C.back + go,
     up: C.up,
     look: C.look + go,
     aim: C.aim,
-    side: SK_ZOOM ? u * C.side : 0,
+    side: u * C.side,
     lens: C.lens,
   };
 }
 
-// show the scene for the screen as it is now (after each redraw of the skills screen); keeps drawing while it's open
+// show the scenes for the screen as it is now (after each redraw of the skills screen); keeps drawing while it's open.
+// Zoomed in: one big scene; a fresh one flies down into place. The overview: each tree on show in its own canvas
 function skVoxShow() {
-  const cv = $("menu").querySelector(".skVox");
-  if (!cv) return;
-  const sel = TREES.findIndex(T => T.id === SKILL_GROUP),
+  const root = $("menu").querySelector(".skWorld");
+  if (!root) return;
+  const cv = root.querySelector(".skVox"),
+    sel = TREES.findIndex(T => T.id === SKILL_GROUP),
     pick = pickedOf(skillIds());
-  voxBuild(sel, pick);
-  VCAM.to = voxAim(sel, pick);
-  if (!cv.voxSeen || !VCAM.cam) VCAM.cam = { ...VCAM.to }; // a fresh screen starts in place
-  cv.voxSeen = true;
-  voxDraw(cv, 0);
-  if (!VSCENE.run) VSCENE.run = requestAnimationFrame(voxTick);
+  VMINI = [...root.querySelectorAll(".skTile:not(.far) .skMini")].map(c => [c, voxBuild(+c.dataset.t, null, 0)]);
+  if (cv) {
+    VSCENE = voxBuild(sel, pick, 2);
+    VCAM.to = voxAim(sel, pick);
+    if (!cv.voxSeen || !VCAM.cam) VCAM.cam = { ...VCAM.to, up: VCAM.to.up + 70, back: VCAM.to.back - 40 };
+    cv.voxSeen = true;
+  }
+  voxFrame(root, 0);
+  if (!VCLOCK.run) VCLOCK.run = requestAnimationFrame(voxTick);
 }
-// one frame: glide the camera and draw; stops once the screen is gone
+// one frame of every canvas on the screen
+function voxFrame(root, dt) {
+  VCLOCK.t += dt;
+  const cv = root.querySelector(".skVox");
+  if (cv) voxDraw(cv, dt);
+  for (const [c, S] of VMINI) voxPaint(c, S, voxMiniCam(+c.dataset.t));
+}
+// the frame loop: stops once the screen is gone
 function voxTick(now) {
-  const cv = $("menu").querySelector(".skVox");
-  if (!cv) return (VSCENE.run = 0);
-  const dt = Math.min(0.1, (now - (VSCENE.last || now)) / 1000);
-  VSCENE.last = now;
-  voxDraw(cv, dt);
-  VSCENE.run = requestAnimationFrame(voxTick);
+  const root = $("menu").querySelector(".skWorld");
+  if (!root) return (VCLOCK.run = VCLOCK.last = 0);
+  const dt = Math.min(0.1, (now - (VCLOCK.last || now)) / 1000);
+  VCLOCK.last = now;
+  voxFrame(root, dt);
+  VCLOCK.run = requestAnimationFrame(voxTick);
 }
+// the overview's camera for one tree: above its root, the whole tree in view
+const voxMiniCam = ti => ({ yaw: (ti * 360) / TREES.length, side: 0, ...VOX.mini });
 
 // the camera's frame: position, and its forward, right and up directions in the world
 function voxCamera(c, R) {
@@ -209,17 +222,33 @@ function voxCamera(c, R) {
   return { px, py, pz: c.up, F: [dx, dy, dz], Rt: [Rx, Ry, 0], Up: [Ry * dz, -Rx * dz, Rx * dy - Ry * dx] };
 }
 
-// draw the scene into the canvas and pin the text over it
+// the zoomed-in scene: glide the camera, draw, and pin the text over it, bigger near you, fading out with distance
 function voxDraw(cv, dt) {
-  const S = VSCENE,
-    w = Math.max(1, Math.round(cv.clientWidth / VOX.res)),
-    h = Math.max(1, Math.round(cv.clientHeight / VOX.res));
-  if (cv.width !== w || cv.height !== h) ((cv.width = w), (cv.height = h));
-  S.t += dt;
   const c = VCAM.cam,
     k = 1 - Math.exp(-VOX.ease * dt);
   for (const key in c) c[key] += (VCAM.to[key] - c[key]) * k;
-  const cam = voxCamera(c, S.R),
+  const [proj, fogAt] = voxPaint(cv, VSCENE, c);
+  for (const el of cv.parentNode.querySelectorAll("[data-at]")) {
+    const [ti, x, y, z] = el.dataset.at.split(",").map(Number),
+      L = treeLayout(TREES[ti]),
+      [u, v] = voxSpot(L, x, y),
+      q = proj(ti, u, v, z),
+      fog = fogAt(q[2]);
+    el.style.left = Math.round(q[0] * VOX.res) + "px";
+    el.style.top = Math.round(q[1] * VOX.res) + "px";
+    const sc = Math.min(1.4, 60 / q[2]); // far labels shrink, then fade out (the picked perk stays)
+    el.style.setProperty("--s", Math.max(0.85, sc).toFixed(3));
+    el.style.opacity =
+      q[2] < 0.5 ? 0 : ((1 - fog) * (el.matches(".on") ? 1 : Math.max(0, Math.min(1, (sc - 0.55) / 0.2)))).toFixed(2);
+  }
+}
+// draw a scene into a canvas from camera spot c; returns the projection and the fade with distance, for the text
+function voxPaint(cv, S, c) {
+  const w = Math.max(1, Math.round(cv.clientWidth / VOX.res)),
+    h = Math.max(1, Math.round(cv.clientHeight / VOX.res));
+  if (cv.width !== w || cv.height !== h) ((cv.width = w), (cv.height = h));
+  const fogD = c.fog || VOX.fog,
+    cam = voxCamera(c, S.R),
     g = cv.getContext("2d"),
     f = c.lens * w,
     cx = w / 2,
@@ -238,7 +267,7 @@ function voxDraw(cv, dt) {
       d = X * cam.F[0] + Y * cam.F[1] + Z * cam.F[2];
     return [cx + ((X * cam.Rt[0] + Y * cam.Rt[1]) * f) / d, cy - ((X * cam.Up[0] + Y * cam.Up[1] + Z * cam.Up[2]) * f) / d, d];
   };
-  const fogAt = d => Math.max(0, Math.min(1, (d - VOX.fog[0]) / (VOX.fog[1] - VOX.fog[0]))),
+  const fogAt = d => Math.max(0, Math.min(1, (d - fogD[0]) / (fogD[1] - fogD[0]))),
     paint = (col, sh) => `rgb(${col.map(x => (x * sh) | 0).join(",")})`;
   // a box: its top and the sides that face you, lit from the upper left, fading out with distance
   const box = (ti, b, lift) => {
@@ -288,7 +317,7 @@ function voxDraw(cv, dt) {
   for (const wr of S.wires) {
     const segs = [0, 1, 2].map(i => Math.abs(wr.pts[i + 1][0] - wr.pts[i][0]) + Math.abs(wr.pts[i + 1][1] - wr.pts[i][1])),
       len = segs[0] + segs[1] + segs[2];
-    let at = ((S.t * 9 + wr.pts[0][0] * 3) % (len + 14)) - 7,
+    let at = ((VCLOCK.t * 9 + wr.pts[0][0] * 3) % (len + 14)) - 7,
       i = 0;
     if (at < 0 || at > len) continue;
     while (at > segs[i] && i < 2) at -= segs[i++];
@@ -300,14 +329,14 @@ function voxDraw(cv, dt) {
     S.glows.push({ ti: wr.ti, u, v, z: 0.7, r: 2.2, a: 0.6, once: 1 });
   }
   for (const o of S.objs.map(o => [dist(o.ti, o.u, o.v), o]).sort((a, b) => b[0] - a[0]))
-    for (const b of o[1].boxes) box(o[1].ti, b, o[1].bob ? 0.35 + 0.35 * Math.sin(S.t * 3) : 0);
+    for (const b of o[1].boxes) box(o[1].ti, b, o[1].bob ? 0.35 + 0.35 * Math.sin(VCLOCK.t * 3) : 0);
   // glow: soft warm light over what's lit, added on top
   g.globalCompositeOperation = "lighter";
   for (const gl of S.glows) {
     const q = proj(gl.ti, gl.u, gl.v, gl.z);
     if (q[2] < 0.5) continue;
     const r = (gl.r * f) / q[2],
-      a = gl.a * (1 - fogAt(q[2])) * (gl.beat ? 0.7 + 0.3 * Math.sin(S.t * 3) : 1),
+      a = gl.a * (1 - fogAt(q[2])) * (gl.beat ? 0.7 + 0.3 * Math.sin(VCLOCK.t * 3) : 1),
       grd = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
     grd.addColorStop(0, `rgba(255,150,60,${a})`);
     grd.addColorStop(1, "rgba(255,120,40,0)");
@@ -316,18 +345,5 @@ function voxDraw(cv, dt) {
   }
   g.globalCompositeOperation = "source-over";
   S.glows = S.glows.filter(gl => !gl.once);
-  // the text: each label to its spot, bigger near you, fading out with distance
-  for (const el of cv.parentNode.querySelectorAll("[data-at]")) {
-    const [ti, x, y, z] = el.dataset.at.split(",").map(Number),
-      L = treeLayout(TREES[ti]),
-      [u, v] = voxSpot(L, x, y),
-      q = proj(ti, u, v, z),
-      fog = fogAt(q[2]);
-    el.style.left = Math.round(q[0] * VOX.res) + "px";
-    el.style.top = Math.round(q[1] * VOX.res) + "px";
-    const sc = Math.min(1.4, 60 / q[2]); // far labels shrink, then fade out (the picked perk and the trees' names stay)
-    el.style.setProperty("--s", Math.max(0.85, sc).toFixed(3));
-    el.style.opacity =
-      q[2] < 0.5 ? 0 : ((1 - fog) * (el.matches(".on, .skName") ? 1 : Math.max(0, Math.min(1, (sc - 0.55) / 0.2)))).toFixed(2);
-  }
+  return [proj, fogAt];
 }
