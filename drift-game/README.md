@@ -138,9 +138,10 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the left side names the trees before and after this one, the next one
   above (the way you fly; `.skRail`, each name a click away). RB / LB (Q / E) fly the camera forward over the top of this tree
   and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
-  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead, they go by one every
-  `VOX.pick.step` with their names on the rail lighting up, and letting go dives into the one
-  you're on. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
+  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead and the rail lights up;
+  up and down choose a tree (nothing moves by itself), and letting go dives into the one you're on. A click on a
+  perk picks it, a second click on it learns a rank (the tab's `click` hook, which 18b now asks first); the card's
+  buttons keep their places (a greyed-out first button at the top rank), so a double click never gives points back. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
   follows how far it still has to fly. Perks you can learn now breathe a soft glow, the one under the mouse lights up,
   and the key line under the screen says what each key does here (a tab's `hints` hook in 18b). Zoomed in, the camera follows the picked perk up the tree, and the
   picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
