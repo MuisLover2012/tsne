@@ -231,7 +231,8 @@ out from the walls' material and the room's size, from the level's rects) and wh
 whether a wall is in the way). A level lists its areas under `acoustics.zones` (the training deck: steel hull, grating in
 the south corridor, a padded gallery on matting, a booming cargo bay in the yard, a wood-panelled shop and a dirt garden).
 Floors that sound different get their own look (`FLOOR_TEX` in 04-surfaces). Out on a spacewalk there's no air: shots
-are silent and only strikes on the hull close by are felt as a dull knock.
+are silent and only strikes on the hull close by are felt as a dull knock. Footsteps (yours and guards') go through two
+high-pass filters at `STEP_HP` (130 Hz, 02-audio) so the boot thud and its echoes don't build into a low drone on headphones.
 
 ## How people talk (`js/02c-mumble.js`, how to use it in `SOUND.md`)
 Nobody's voice is recorded. Each line is turned into mumble speech as it types out: a buzz through three vowel bands,

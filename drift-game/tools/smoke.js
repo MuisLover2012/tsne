@@ -54,6 +54,7 @@ const SHOTS = process.argv.includes("--shots");
     "starts in the training room",
     await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
   );
+  check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
   check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
   check(
     "levels are data: the deck is built from its file in content/levels",
