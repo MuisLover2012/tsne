@@ -53,7 +53,8 @@ Each layer only uses the ones below it.
   Reflex, Nerve, Focus, 0–10) and a perk point. Ten real trees (one per stat, one bridge between each two neighbouring
   stats), deeper tiers opened by the stat. Armour is a rating per piece that cuts hits where they land; Endurance adds
   stamina. Data in `content/skills.js`, system in `15b-skills`. Next: sem fleshes out the perks; smart guns get their
-  own approach; points stop being free once testing is done (`LEVELUP.free`).
+  own approach; points stop being free once testing is done (`LEVELUP.free`). Perks are abilities with stages
+  (`15c-abilities`), not % bonuses.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
 - [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in

@@ -107,6 +107,51 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
   start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  Over that sits a hollow layer (the last block of `css/style.css`): frames are hairline outlines with bright corner
+  ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
+  white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
+  picked area filled. The suit menu itself has no frame: it fills the screen.
+  On top of that is frosted glass in 3D (the very last block): every pane (HUD, messages, menus, cards) is frosted
+  glass with a bright top rim and round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`).
+  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene that turns a little toward
+  the mouse (`suitTilt` sets `--rx`/`--ry` on `#menu`); its columns stand at angles. The wheel (`hubRing`) is a dial
+  lying back, built from layers at different heights, with a light wedge that swings to the screen you point at
+  (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
+  forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
+  Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
+  Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
+  (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
+  Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
+  warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
+  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees lie one behind another along a track that
+  runs on for ever both ways (slot m holds tree m mod 10, `voxLen`), floating over the
+  frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel tube of
+  light on a pad, one segment per rank (held ones lit and glowing, the rest clear glass; the pad warmer per rank), wires of
+  small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones; each wire turns across near the lower perk (`VOX.turn`), leaving room for the names. It is seen
+  from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near tube is big and the far
+  rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
+  (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is
+  plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
+  camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
+  from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
+  it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
+  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the right side names the trees before and after this one, the next one
+  above (the way you fly; `.skRail`, each name a click away). RB / LB (Q / E) fly the camera forward over the top of this tree
+  and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
+  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead, they go by one every
+  `VOX.pick.step` with their names on the rail lighting up, and letting go dives into the one
+  you're on. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
+  follows how far it still has to fly. Perks you can learn now breathe a soft glow, the one under the mouse lights up,
+  and the key line under the screen says what each key does here (a tab's `hints` hook in 18b). Zoomed in, the camera follows the picked perk up the tree, and the
+  picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
+  size whatever the tree (fixed heights, last CSS block). The
+  d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
+  down to its parent, left and right along the row, down from the root to the stats.
+  Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
+  The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
+  the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
+  round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
+  areas and traders.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
@@ -134,9 +179,15 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   You start in deckhand coveralls with a worn Hullrunner suit; every other piece is in your locker too, worn from the
   Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
-  - **Skills** (`js/15b-skills.js`, data in `content/skills.js`): your level and XP, then along the top (LB / RB)
-    Stats and the ten skill trees, each drawn as a tree. A raises the picked stat or perk; "Give one back" takes a rank
-    back. See "Skills and levelling" below. Saved.
+  - **Skills** (`js/15b-skills.js`, data in `content/skills.js`), laid out after sem's sketch: your level and XP,
+    then one big frosted pane showing one tree at a time, growing up from its root at the bottom (round dots with the
+    rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
+    A tree may have its own icon (`icon` in the data, an image path in `content/icons/`), shown faint behind it
+    (`treeIconHtml`). Arrows on the pane's foot (and
+    LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
+    what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
+    details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and
+    levelling" below. Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
     market stall. Story quests come later.
@@ -372,12 +423,20 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
     two stats: Assault rifles, Infiltration, Handguns, Zero-G, Heavy armour. Smart guns are in no tree yet. All perks
     are placeholders to rework. A perk with `guns` only works with those gun types in hand; one with `when` only in a
     moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
-  - **Special perks** (by events): Bullet dodge (`dodged`: slow motion, longer and deeper each rank; a build's
-    `bulletTime` counts as rank 1), Predator time (stat `focusSelf`: in a skill's slow motion you move,
-    aim and reload faster than the world, `youTime` in 13g), Slide focus (`slide` event), Killcam frenzy (`killcam`:
-    +15% damage a stack for 10 s, kills keep it going), Adrenaline (heal on a kill), Hot swap (rounds on a kill).
+  - **Perks are abilities, not bigger numbers** (sem's rule): a perk mostly lets you do something new, and its ranks
+    are stages (`per` as a list: each rank adds its own stage; `stages` says it in words, shown in the Skills screen).
+    A perk's `per` multiplies by its factor a rank (`mul: 0.6` = down to 60%), unlike a stat's per-point deltas.
+    Plain % perks are kept for roots and a few rare cases.
+  - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
+    killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
+    little), shoulder charge, knockdown punches, pinning rifle fire, last stand, second wind, time slip (a dodge in a
+    fight slows the world), dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
+    quiet kill. Also by id in 15b: Bullet dodge in three stages (a bolt through your dodge slows the world; then
+    longer dodges; then the world slows by half while you keep 80% of your speed), Slide focus, Adrenaline, Hot swap.
+    Machine-gun and sniper kills earn more killcams (`killcamChance`).
   - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
-    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`.
+    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
+    that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
   - **For other systems to read**: `stat("price", 1)` (shop prices, `priceOf` in 13k), `stat("disguise", 1)` (how long a
     disguise holds), `stat("persuade", 0)` (added to the chance a lie lands), `stat("intimidate", 0)`,
     `stat("speech", 0)`, `stat("dmgTaken", 1)`.
@@ -741,9 +800,12 @@ you, more so if they were close.
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
-| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen with each tree drawn as a tree (`skillsTab`, `treeHtml`), test levels per build (`testLevel`) |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, last stand, second wind, time slip, dodge reloads, scope slow motion, vanish |
+| 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
+| 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |

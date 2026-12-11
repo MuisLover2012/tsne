@@ -583,13 +583,13 @@ h2 {
 /* the suit menu (18b-menu): quiet and exact. Bone-white type on near black, hairlines instead of boxes, one red
    mark for where you are and what you pick. No glow. Colours, fonts and sizes are the variables below */
 #menu {
-  --sBg: #0b0b0cf2;
-  --sLine: #ece8e11f;
-  --sInk: #ece8e1;
-  --sDim: #8a857c;
-  --sOn: #e8573a;
-  --sGood: #ece8e1;
-  --sBad: #e8573a;
+  --sBg: rgb(var(--bg) / 0.95);
+  --sLine: rgb(var(--ink) / 0.12);
+  --sInk: rgb(var(--ink));
+  --sDim: rgb(var(--dim));
+  --sOn: rgb(var(--on));
+  --sGood: rgb(var(--ink));
+  --sBad: rgb(var(--on));
   --sHead: "Manrope", "Helvetica Neue", sans-serif;
   --sBody: "Manrope", "Helvetica Neue", sans-serif;
   --sMono: "JetBrains Mono", monospace;
@@ -597,7 +597,7 @@ h2 {
   display: none;
   align-items: center;
   justify-content: center;
-  background: #0b0b0ce6;
+  background: rgb(var(--bg) / 0.90);
   backdrop-filter: blur(14px) grayscale(0.7);
   z-index: 9;
   text-shadow: none;
@@ -638,10 +638,10 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .suit .sItem.on::before { opacity: 1; }
 .suit .sItem:hover span { color: var(--sInk); }
 .sItem small { color: var(--sDim); width: 84px; flex: none; font: 400 11px var(--sMono); letter-spacing: 0.08em; text-transform: uppercase; }
-.sItem span { flex: 1; color: #ece8e1cc; }
+.sItem span { flex: 1; color: rgb(var(--ink) / 0.80); }
 .sItem.on span { color: var(--sInk); }
 .sItem em { font: normal 400 12px var(--sMono); color: var(--sDim); }
-.sItem.empty span { color: #8a857c99; }
+.sItem.empty span { color: rgb(var(--dim) / 0.60); }
 .sItem.own em { color: var(--sInk); }
 .sDet { padding: 0; }
 .sDet p { margin: 0 0 14px; max-width: 60ch; }
@@ -653,26 +653,20 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTable { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
 .sTable td { padding: 9px 0; border-bottom: 1px solid var(--sLine); }
 .sTable td:first-child { color: var(--sDim); }
-.sTable td:last-child { text-align: right; font: 400 13px var(--sMono); color: #ece8e1aa; }
+.sTable td:last-child { text-align: right; font: 400 13px var(--sMono); color: rgb(var(--ink) / 0.67); }
 .sTable tr.changed td:last-child { color: var(--sInk); }
 .sTable tr.changed td:last-child::before { content: "● "; color: var(--sOn); font-size: 8px; vertical-align: 2px; }
 .sTable tr.sGroup th { text-align: left; padding: 16px 0 4px; font: 600 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); border-bottom: 1px solid var(--sLine); }
 /* the Skills screen's trees (15b treeHtml): perks as boxes, lines from each to the ones under it */
-.sTreeCols { grid-template-columns: auto minmax(260px, 1fr); gap: 48px; }
-.tHead { margin: 0 0 18px; font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); }
 .sSkTree { position: relative; }
-.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: var(--sLine); stroke-width: 1.5; }
-.sSkTree svg .lit { stroke: #ece8e188; }
-.tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: #8a857c88; }
+.sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: rgb(var(--ink) / 0.20); stroke-width: 1; }
+.sSkTree svg .lit { stroke: rgb(var(--ink) / 0.53); }
+.tNeed { position: absolute; left: 0; font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(var(--dim) / 0.53); }
 .tNeed.ok { color: var(--sDim); }
-.suit .tNode { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 8px; text-align: center; border: 1px solid var(--sLine); background: #0b0b0c; font-size: 13px; line-height: 1.2; }
-.suit .tNode em { font: normal 400 10px var(--sMono); color: var(--sDim); letter-spacing: 0.1em; }
-.suit .tNode.locked span { color: #8a857c99; }
-.suit .tNode.open { border-color: #ece8e155; }
-.suit .tNode.own { border-color: var(--sInk); }
-.suit .tNode.own em { color: var(--sInk); }
-.suit .tNode.full { background: #ece8e114; }
-.suit .tNode.on { border-color: var(--sOn); box-shadow: 0 0 0 1px var(--sOn); }
+.sStages { margin: 0 0 16px; padding-left: 22px; color: var(--sDim); }
+.sStages li { margin: 4px 0; }
+.sStages li.done { color: var(--sInk); }
+.sStages li.done::marker { color: var(--sOn); }
 .sPortrait { width: 120px; height: 150px; float: right; margin: 0 0 16px 24px; display: flex; align-items: flex-end; padding: 8px; color: var(--sDim); font: 400 10px var(--sMono); letter-spacing: 0.1em; text-transform: uppercase; background: linear-gradient(160deg, #1c1c1d, #111112); }
 .sSteps { margin: 0; padding: 0; list-style: none; }
 .sSteps li { padding: 11px 0 11px 28px; position: relative; border-top: 1px solid var(--sLine); }
@@ -682,25 +676,25 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sSteps li.done::before { background: var(--sDim); }
 #sMap { width: 100%; margin-bottom: 10px; }
 .sHint { color: var(--sDim); font: 400 10px var(--sMono); margin: 40px 0 0; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; }
-.suit .btn { font: 500 12px var(--sBody); letter-spacing: 0.04em; margin: 8px 16px 0 0; padding: 12px 22px; box-shadow: none; background: var(--sInk); color: #0b0b0c; border-radius: 999px; }
-.suit .btn:hover { background: #fff; }
+.suit .btn { font: 500 12px var(--sBody); letter-spacing: 0.04em; margin: 8px 16px 0 0; padding: 12px 22px; box-shadow: none; background: var(--sInk); color: rgb(var(--bg)); border-radius: 999px; }
+.suit .btn:hover { background: rgb(var(--hot)); }
 .suit .btn:not(.alt) { background: none; color: var(--sDim); border: 1px solid var(--sLine); }
-.suit .padfocus { outline: 1px solid #ece8e166 !important; outline-offset: 4px; }
+.suit .padfocus { outline: 1px solid rgb(var(--ink) / 0.40) !important; outline-offset: 4px; }
 .suit .sItem.padfocus, .suit .sTab.padfocus { outline: none !important; }
-.suit .sItem.padfocus span, .suit .sTab.padfocus { color: #fff; }
+.suit .sItem.padfocus span, .suit .sTab.padfocus { color: rgb(var(--hot)); }
 .suit .sItem.padfocus::before { opacity: 1; }
 
 /* the wheel the suit menu opens on: a fine ring, a screen at each point, the log in the centre */
 .sHub { display: flex; flex-direction: column; align-items: center; gap: 44px; font-family: var(--sBody); color: var(--sInk); }
 .hWheel { position: relative; width: min(94vw, 860px); height: 480px; }
 .hRing { position: absolute; left: 50%; top: 50%; width: 340px; height: 340px; transform: translate(-50%, -50%); overflow: visible; }
-.hRing .r1 { stroke: #ece8e14d; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.hRing .r2 { stroke: #ece8e11a; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hRing .r1 { stroke: rgb(var(--ink) / 0.30); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hRing .r2 { stroke: rgb(var(--ink) / 0.10); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .hArm { position: absolute; display: grid; justify-items: center; gap: 4px; background: none; border: 0; color: var(--sInk); cursor: pointer; padding: 10px 16px; transition: opacity 0.2s; }
 .hArm i { font: normal 400 10px var(--sMono); letter-spacing: 0.14em; color: var(--sDim); }
-.hArm span { font: 300 38px/1.05 var(--sHead); letter-spacing: -0.02em; color: #ece8e1b3; transition: color 0.2s; }
+.hArm span { font: 300 38px/1.05 var(--sHead); letter-spacing: -0.02em; color: rgb(var(--ink) / 0.70); transition: color 0.2s; }
 .hArm small { font: 400 12px var(--sBody); color: var(--sDim); }
-.hArm:hover span { color: #fff; }
+.hArm:hover span { color: rgb(var(--hot)); }
 .hArm.padfocus span { color: var(--sOn); }
 .hArm.padfocus i, .hArm:hover i { color: var(--sOn); }
 .hArm.padfocus { outline: none !important; }
@@ -724,11 +718,11 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
    one red accent, no pixel outlines or glow. Later rules, same selectors: they override the older pixel look above.
    Colours and fonts are the variables on :root */
 :root {
-  --uBg: #0b0b0ce6;
-  --uLine: #ece8e124;
-  --uInk: #ece8e1;
-  --uDim: #8a857c;
-  --uOn: #e8573a;
+  --uBg: rgb(var(--bg) / 0.90);
+  --uLine: rgb(var(--ink) / 0.14);
+  --uInk: rgb(var(--ink));
+  --uDim: rgb(var(--dim));
+  --uOn: rgb(var(--on));
   --uSans: "Manrope", "Helvetica Neue", sans-serif;
   --uMono: "JetBrains Mono", monospace;
 }
@@ -745,9 +739,9 @@ h2 { font-size: 28px; }
   background: none; color: var(--uInk); border: 1px solid var(--uLine); border-radius: 999px; box-shadow: none;
   transition: background 0.15s, color 0.15s;
 }
-.btn { background: var(--uInk); color: #0b0b0c; border-color: var(--uInk); }
-.btn:hover, .btn.alt:hover { background: #fff; color: #0b0b0c; }
-.padfocus { outline: 1px solid #ece8e199 !important; outline-offset: 4px; }
+.btn { background: var(--uInk); color: rgb(var(--bg)); border-color: var(--uInk); }
+.btn:hover, .btn.alt:hover { background: rgb(var(--hot)); color: rgb(var(--bg)); }
+.padfocus { outline: 1px solid rgb(var(--ink) / 0.60) !important; outline-offset: 4px; }
 
 /* the HUD: thin lines and quiet numbers in the corners */
 #hud { font: 400 11px/2 var(--uMono); color: var(--uDim); letter-spacing: 0.1em; left: 28px; bottom: 32px; }
@@ -770,7 +764,7 @@ h2 { font-size: 28px; }
 #toast { font: 300 20px/1.4 var(--uSans); color: var(--uInk); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); border-bottom: 1px solid var(--uLine); padding: 14px 24px; backdrop-filter: blur(8px); text-shadow: none; }
 #toast small { font: 400 13px var(--uSans); color: var(--uDim); }
 #prompt { font: 400 14px var(--uSans); color: var(--uInk); background: var(--uBg); border: 1px solid var(--uLine); border-radius: 999px; padding: 9px 18px 9px 9px; text-shadow: none; }
-#prompt i { display: inline-block; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--uInk); color: #0b0b0c; font: 500 12px var(--uMono); margin-right: 8px; }
+#prompt i { display: inline-block; min-width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--uInk); color: rgb(var(--bg)); font: 500 12px var(--uMono); margin-right: 8px; }
 #stealth { font: 400 10px var(--uMono); letter-spacing: 0.16em; color: var(--uInk) !important; background: none; padding: 0; top: 36px; }
 #stealth i { height: 1px; margin-top: 8px; background: var(--uLine); }
 #stealth i b { height: 1px; }
@@ -779,40 +773,40 @@ h2 { font-size: 28px; }
 #fin { font: 400 11px var(--uMono); letter-spacing: 0.16em; color: var(--uOn); background: var(--uBg); padding: 6px 14px; }
 #bark { font: 400 14px var(--uSans); color: var(--uInk); background: var(--uBg); border: 0; border-left: 2px solid var(--uOn); padding: 4px 10px; }
 #hit { background: var(--uOn); }
-#lowv { background: radial-gradient(ellipse at center, #0000 55%, #e8573a66 100%); }
+#lowv { background: radial-gradient(ellipse at center, #0000 55%, rgb(var(--on) / 0.40) 100%); }
 
 /* talking */
 #dlg { font-family: var(--uSans); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); padding: 22px 28px; backdrop-filter: blur(10px); text-shadow: none; width: min(720px, 92vw); }
 #dlgName { font: 400 10px var(--uMono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--uOn); margin-bottom: 8px; }
 #dlgText { font: 300 20px/1.45 var(--uSans); color: var(--uInk); margin-bottom: 14px; }
-#dlgOpts li { font: 400 15px var(--uSans); padding: 8px 10px; color: #ece8e1b3; border-top: 1px solid var(--uLine); }
+#dlgOpts li { font: 400 15px var(--uSans); padding: 8px 10px; color: rgb(var(--ink) / 0.70); border-top: 1px solid var(--uLine); }
 #dlgOpts li b { font: 400 11px var(--uMono); color: var(--uDim); margin-right: 12px; }
-#dlgOpts li.on, #dlgOpts li:hover { background: #ece8e10d; color: #fff; }
+#dlgOpts li.on, #dlgOpts li:hover { background: rgb(var(--ink) / 0.05); color: rgb(var(--hot)); }
 #dlgOpts li.on b { color: var(--uOn); }
 #dlg > small { font: 400 10px var(--uMono); letter-spacing: 0.12em; color: var(--uDim); text-transform: uppercase; }
 
 /* the start card and the pause menu */
-#clickplay, #pause { background: #0b0b0cb3; backdrop-filter: blur(6px) grayscale(0.5); }
+#clickplay, #pause { background: rgb(var(--bg) / 0.70); backdrop-filter: blur(6px) grayscale(0.5); }
 #clickplay .panel { width: min(92vw, 760px); }
 .pbox { width: min(92vw, 460px); text-align: left; }
 .pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
-.pbox .btn:hover, .pbox .btn.padfocus { background: none; color: #fff; padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
+.pbox .btn:hover, .pbox .btn.padfocus { background: none; color: rgb(var(--hot)); padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
 .pbox .btn { transition: padding 0.15s, color 0.15s; }
 #builds, #weapons { justify-content: flex-start; gap: 8px; }
-#builds .bld, #weapons .bld { font: 400 13px var(--uSans); color: #ece8e1b3; background: none; border: 1px solid var(--uLine); border-radius: 999px; padding: 7px 14px; }
-#builds .bld:hover, #weapons .bld:hover { border-color: #ece8e166; color: var(--uInk); }
-#builds .bld.on, #weapons .bld.on { background: var(--uInk); color: #0b0b0c; border-color: var(--uInk); }
-#weapons .bld.arm { border-color: #ece8e166; }
+#builds .bld, #weapons .bld { font: 400 13px var(--uSans); color: rgb(var(--ink) / 0.70); background: none; border: 1px solid var(--uLine); border-radius: 999px; padding: 7px 14px; }
+#builds .bld:hover, #weapons .bld:hover { border-color: rgb(var(--ink) / 0.40); color: var(--uInk); }
+#builds .bld.on, #weapons .bld.on { background: var(--uInk); color: rgb(var(--bg)); border-color: var(--uInk); }
+#weapons .bld.arm { border-color: rgb(var(--ink) / 0.40); }
 #weapons .wt { font: 400 10px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--uDim); }
 #buildD, #weaponD { color: var(--uInk); }
 
 /* the armoury */
-#armoury { background: #0b0b0cf2; color: var(--uInk); font-family: var(--uSans); }
+#armoury { background: rgb(var(--bg) / 0.95); color: var(--uInk); font-family: var(--uSans); }
 #armoury h2 { font: 300 32px var(--uSans); letter-spacing: -0.02em; margin: 6px 0 18px; text-transform: none; }
 #armoury .card { background: none; border: 0; border-top: 1px solid var(--uLine); padding: 10px 2px; }
 #armoury .card:hover { border-color: var(--uInk); }
 #armoury .card.on { border-color: var(--uOn); }
-#armoury canvas { background: radial-gradient(#26252399, #0b0b0c 70%); }
+#armoury canvas { background: radial-gradient(rgb(var(--ink) / 0.15), rgb(var(--bg)) 70%); }
 #armoury .card b { font: 400 17px var(--uSans); margin-top: 8px; }
 #armoury .card small { color: var(--uDim); opacity: 1; }
 #armoury .card i { font: normal 400 11px/1.7 var(--uMono); color: var(--uDim); margin-top: 6px; }
@@ -824,16 +818,16 @@ h2 { font-size: 28px; }
 .eqCats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 14px; }
 .suit .eqCat { font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); padding: 6px 0; border-bottom: 1px solid transparent; }
 .suit .eqCat.on { color: var(--sInk); border-bottom-color: var(--sOn); }
-.suit .eqCat.padfocus { outline: none !important; color: #fff; }
-.eqList { display: flex; flex-direction: column; max-height: min(46vh, 420px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ece8e133 transparent; padding-right: 6px; }
+.suit .eqCat.padfocus { outline: none !important; color: rgb(var(--hot)); }
+.eqList { display: flex; flex-direction: column; max-height: min(46vh, 420px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.20) transparent; padding-right: 6px; }
 .eqList .sItem { flex-wrap: wrap; }
 .eqList .sItem small { order: 3; width: 100%; padding-left: 0; text-transform: none; letter-spacing: 0; font: 400 12px var(--sBody); }
 .eqList .sItem:last-child { border-bottom: 1px solid var(--sLine); }
 .eqRight { display: grid; grid-template-rows: auto 1fr; }
-#eqPrev { width: 100%; aspect-ratio: 760 / 420; background: radial-gradient(ellipse at 50% 62%, #26252366 0, transparent 62%); image-rendering: pixelated; }
+#eqPrev { width: 100%; aspect-ratio: 760 / 420; background: radial-gradient(ellipse at 50% 62%, rgb(var(--ink) / 0.15) 0, transparent 62%); image-rendering: pixelated; }
 .eqInfo h3 { font: 300 36px/1.1 var(--sHead); letter-spacing: -0.02em; color: var(--sInk); margin: 0 0 4px; }
 .eqInfo > small { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); }
-.eqInfo p { margin: 12px 0 0; max-width: 62ch; color: #ece8e1cc; }
+.eqInfo p { margin: 12px 0 0; max-width: 62ch; color: rgb(var(--ink) / 0.80); }
 .eqInfo .eqMods { font: 400 12px/1.8 var(--sMono); color: var(--sDim); }
 .eqWorn { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--sLine); }
 .suit .eqSlot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; }
@@ -843,7 +837,7 @@ h2 { font-size: 28px; }
 .suit .eqSlot:hover small, .suit .eqSlot.padfocus small { color: var(--sInk); }
 .suit .eqSlot.padfocus { outline: none !important; box-shadow: inset 0 -1px 0 var(--sOn); }
 .eqList .sItem::before { top: 22px; }
-.sPortrait { background: radial-gradient(ellipse at 50% 60%, #26252366, transparent 65%) !important; padding: 0 !important; }
+.sPortrait { background: radial-gradient(ellipse at 50% 60%, rgb(var(--ink) / 0.15), transparent 65%) !important; padding: 0 !important; }
 /* the stats panel under an item */
 .eqStats { width: 100%; max-width: 560px; border-collapse: collapse; margin-top: 14px; }
 .eqStats td { padding: 5px 0; border-bottom: 1px solid var(--sLine); font-size: 14px; }
@@ -855,18 +849,18 @@ h2 { font-size: 28px; }
 .eqRight { align-content: start; }
 #eqPrev { max-height: 38vh; object-fit: contain; }
 /* pad keys drawn as small keycaps: on action buttons and in the hint line */
-.pg { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 8px; border: 1px solid #ece8e166; border-radius: 9px;
-  font: normal 500 10px/14px var(--sMono, monospace); letter-spacing: 0; text-align: center; color: var(--sInk, #ece8e1); text-transform: none; }
+.pg { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 8px; border: 1px solid rgb(var(--ink) / 0.40); border-radius: 9px;
+  font: normal 500 10px/14px var(--sMono, monospace); letter-spacing: 0; text-align: center; color: var(--sInk, rgb(var(--ink))); text-transform: none; }
 .pgw { display: inline-flex; align-items: center; margin-right: 22px; white-space: nowrap; }
 .sHint .pgw { opacity: 0.95; }
 /* the wheel's centre disc: dark, it follows the stick and lights the screen it points at */
-.hRing .stk { fill: #0b0b0c; stroke: #ece8e14d; stroke-width: 1; vector-effect: non-scaling-stroke; transition: cx 0.08s, cy 0.08s; }
-.hRing .stk.lit { stroke: var(--sOn); fill: #141012; }
+.hRing .stk { fill: rgb(var(--bg)); stroke: rgb(var(--ink) / 0.30); stroke-width: 1; vector-effect: non-scaling-stroke; transition: cx 0.08s, cy 0.08s; }
+.hRing .stk.lit { stroke: var(--sOn); fill: rgb(var(--bg) / 0.80); }
 /* the entry the pad or arrows are on: a clear band, not just a dot */
-.suit .sItem.padfocus { background: #ece8e10f; box-shadow: inset 2px 0 0 var(--sOn); }
+.suit .sItem.padfocus { background: rgb(var(--ink) / 0.06); box-shadow: inset 2px 0 0 var(--sOn); }
 /* the hint line stays at the bottom of the screen while the page scrolls */
 #menu .suit > .sHint { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 26px 0 16px; text-align: center; opacity: 1;
-  background: linear-gradient(#0b0b0c00, #0b0b0cf2 45%); z-index: 2; }
+  background: linear-gradient(rgb(var(--bg) / 0.00), rgb(var(--bg) / 0.95) 45%); z-index: 2; }
 #menu .panel.suit { padding-bottom: 72px; }
 /* cutscenes (18m-cutscene): the HUD goes while one plays; a fade, a title card, subtitles and the skip hint go over the
    picture in the same quiet look as the rest of the screen */
@@ -880,3 +874,447 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #cutSub b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 4px; }
 #cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--uDim); z-index: 6; }
+/* ===== the hollow look, over everything above: frames are thin outlines with bright corner ticks, never filled boxes;
+   buttons and chips are outlines too, and a picked one gets a white line and a red dot, not a white fill.
+   --uFrame draws the four corner ticks as backgrounds, so any box can wear it without extra markup */
+:root {
+  --uTick: rgb(var(--ink) / 0.70);
+  --uFrame: linear-gradient(var(--uTick), var(--uTick)) left top / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) left top / 1px 14px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right top / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right top / 1px 14px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) left bottom / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) left bottom / 1px 14px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right bottom / 14px 1px no-repeat,
+    linear-gradient(var(--uTick), var(--uTick)) right bottom / 1px 14px no-repeat;
+  --uGlass: rgb(var(--bg) / 0.35);
+}
+.panel, #clickplay .panel, .pbox { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(10px); }
+#clickplay, #pause { background: rgb(var(--bg) / 0.55); }
+/* buttons: outlines; the main one a brighter outline */
+.btn, .btn.alt, .suit .btn, .suit .btn:not(.alt) { background: none; color: var(--uInk); border: 1px solid var(--uLine); }
+.btn, .suit .btn { border-color: rgb(var(--ink) / 0.70); }
+.btn:hover, .btn.alt:hover, .suit .btn:hover, .btn.padfocus { background: none; color: rgb(var(--hot)); border-color: rgb(var(--hot)); box-shadow: inset 0 0 0 1px #fff3; }
+.pbox .btn, .pbox .btn:hover { border: 0; border-top: 1px solid var(--uLine); box-shadow: none; }
+.pbox .btn:hover, .pbox .btn.padfocus { box-shadow: inset 2px 0 0 var(--uOn); }
+/* chips on the start card: the picked one is outlined in white with a red dot in front */
+#builds .bld.on, #weapons .bld.on { background: none; color: rgb(var(--hot)); border-color: rgb(var(--hot)); }
+#builds .bld.on::before, #weapons .bld.on::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--uOn); margin-right: 8px; vertical-align: 2px; }
+/* messages over the game: frames, not slabs; a shadow under the type keeps it readable on bright rooms */
+#toast { background: var(--uFrame), var(--uGlass); border: 1px solid var(--uLine); backdrop-filter: blur(4px); text-shadow: 0 1px 3px #000; }
+#prompt { background: var(--uGlass); border-color: rgb(var(--ink) / 0.30); backdrop-filter: blur(4px); }
+#prompt i { background: none; color: var(--uInk); border: 1px solid var(--uInk); line-height: 22px; height: 22px; min-width: 22px; }
+#fin { background: none; border: 1px solid var(--uOn); }
+#bark { background: var(--uGlass); }
+#dlg { background: var(--uFrame), rgb(var(--bg) / 0.55); border: 1px solid var(--uLine); }
+#dlgOpts li.on, #dlgOpts li:hover { background: none; box-shadow: inset 2px 0 0 var(--uOn); }
+/* HUD bars: an empty outlined track that fills with a line */
+#hud .bt { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.25); box-sizing: border-box; }
+#hud .bt i { height: 100%; }
+/* the suit menu: list markers and the wheel's centre are rings, picked rows get a line not a band */
+.suit .sItem::before { background: none; border: 1px solid var(--sOn); width: 4px; height: 4px; }
+.suit .sItem.on::before { background: var(--sOn); }
+.suit .sItem.padfocus { background: none; box-shadow: inset 2px 0 0 var(--sOn), inset 0 0 0 1px rgb(var(--ink) / 0.12); }
+.hRing .stk { fill: none; }
+.hRing .stk.lit { fill: none; }
+.eqStats i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
+.hBar i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
+#eqPrev, .sPortrait { background: var(--uFrame) !important; }
+#armoury .card { border: 1px solid var(--uLine); padding: 10px; }
+#armoury .card:hover { border-color: var(--uInk); background: var(--uFrame); }
+#armoury canvas { background: none; }
+/* the suit menu fills the screen, so it wears no frame of its own */
+#menu .panel.suit { background: none; border: 0; backdrop-filter: none; }
+
+/* ===== frosted glass in 3D. Everything on screen is a pane of frosted glass: you see a blurred, distorted shape of the
+   game through it, a bright rim along its top edge, soft round corners. The HUD stays small in the corners. The suit
+   menu is a 3D scene that turns a little toward the mouse (suitTilt sets --rx / --ry); the wheel is a dial lying back
+   with layers at different heights and glass cards standing round it. Colours are RGB triples: --ink (type and lines),
+   --dim, --on (what you pick), --bad (danger), --bg (shadow) */
+:root {
+  --ink: 236 232 225;
+  --dim: 150 146 140;
+  --on: 232 87 58;
+  --hot: 255 255 255;
+  --bad: 232 87 58;
+  --bg: 8 8 10;
+  --hGlow: 0 1px 3px rgb(0 0 0 / 0.55);
+  --uTick: rgb(255 255 255 / 0.6);
+  --gFill: linear-gradient(140deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05) 38%, rgb(255 255 255 / 0.03) 60%, rgb(255 255 255 / 0.09));
+  --gBlur: blur(16px) saturate(1.5) brightness(0.82);
+  --gRim: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.06), inset 1px 0 0 rgb(255 255 255 / 0.08);
+  --gLift: 0 12px 32px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.2);
+  --gLine: rgb(255 255 255 / 0.16);
+}
+.ui, #menu { text-shadow: var(--hGlow); }
+#hud .bt i, #hud .bar.lo .bt i, .hBar b.hp { background: rgb(var(--bad)); }
+#hud b.lo, #ammo .lo { color: rgb(var(--bad)); }
+#hud .bar.arm .bt i { background: rgb(var(--ink)); }
+/* one glass for every pane */
+.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt, #bark, #fin, #hud, #ammo, #cr, #stealth,
+.sCols > div, .eqWrap > div, .hArm {
+  background: var(--gFill);
+  -webkit-backdrop-filter: var(--gBlur);
+  backdrop-filter: var(--gBlur);
+  border: 1px solid var(--gLine);
+  border-radius: 14px;
+  box-shadow: var(--gRim), var(--gLift);
+  clip-path: none;
+}
+#prompt { border-radius: 999px; }
+#prompt i { border-color: rgb(var(--ink) / 0.7); }
+#toast, #dlg { border-radius: 16px; }
+#bark { border-left: 2px solid rgb(var(--on)); }
+#fin { border-color: rgb(var(--on) / 0.7); }
+/* the start card and pause menu */
+#clickplay, #pause { background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.1), rgb(var(--bg) / 0.5)); }
+#clickplay .panel { border-radius: 22px; }
+.pbox { border-radius: 22px; }
+.pbox .btn, .pbox .btn:hover { border-top-color: var(--gLine); }
+/* the HUD: small panes tucked into the corners, flat like every other panel */
+#hud { left: 16px; bottom: 16px; padding: 6px 12px; font-size: 9px; line-height: 1.8; }
+#hud b { font-size: 14px; }
+#hud .bl { font-size: 8px; width: 46px; }
+#hud .bt { width: 104px; height: 3px; border: 0; background: rgb(255 255 255 / 0.14); border-radius: 2px; overflow: hidden; }
+#hud .bt i { border-radius: 2px; }
+#hud .stims { font-size: 8px; }
+#ammo { right: 16px; bottom: 46px; padding: 6px 14px; font-size: 30px; }
+#ammo small { font-size: 9px; }
+#cr { right: 16px; bottom: 16px; padding: 3px 12px; font-size: 11px; }
+#cr small { font-size: 9px; }
+#hud:empty { display: none; }
+#stealth { top: 14px; padding: 5px 14px 6px; transform: translateX(-50%); border-radius: 12px; font-size: 9px; }
+#toast { font-size: 17px; padding: 10px 20px; }
+/* the suit menu: the game stays in view behind, softly blurred; the menu sits flat in front of it */
+#menu {
+  background: radial-gradient(ellipse at center, rgb(var(--bg) / 0.12) 30%, rgb(var(--bg) / 0.55) 100%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+#menu .panel.suit {
+  background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: 18px 26px 0;
+}
+#menu .suit > .sHint { position: sticky; bottom: 0; background: none; text-shadow: 0 1px 4px #000; }
+.sTabs { border-bottom-color: var(--gLine); }
+.sCols { gap: 36px; }
+.sCols > div, .eqWrap > div { padding: 20px 22px; border-radius: 18px; }
+.suit .sItem, .sTable td, .eqStats td, .sTable tr.sGroup th { border-color: var(--gLine) !important; }
+#menu { --sLine: rgb(255 255 255 / 0.13); --sDim: rgb(var(--dim)); }
+
+/* ---- the wheel as a 3D scene ----
+   The dial lies back (rotateX) and is built from layers at different heights, so it has real depth as it turns with
+   the mouse. Four glass cards stand round it at different depths (Skills further back, Map nearer), but every card
+   faces you square on so its text reads. The card you point at (mouse, keys or pad) slides forward with a little
+   overshoot, grows, brightens and glows red, and the light wedge on the dial swings to it. On opening the rings unfold one after another and the cards fly in. */
+.sHub { transform-style: preserve-3d; gap: 30px; }
+.hWheel { height: 500px; margin-bottom: 40px; transform-style: preserve-3d; perspective: 1000px; perspective-origin: 50% 30%; }
+/* the cards sit behind the wheel's own plane, so only the cards take the mouse (else the far ones can't be pointed at) */
+.sHub, .hWheel, .hRing { pointer-events: none; }
+.hArm { pointer-events: auto; }
+.hRing {
+  position: absolute; left: 50%; top: 54%; width: 340px; height: 340px; margin: -170px 0 0 -170px; overflow: visible;
+  transform: rotateX(62deg); transform-style: preserve-3d; filter: none;
+}
+.hRing > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; animation: hUnfold 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.hBase {
+  background: radial-gradient(circle, rgb(255 255 255 / 0.1) 0 30%, rgb(255 255 255 / 0.04) 55%, transparent 70%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 80px rgb(0 0 0 / 0.5);
+  transform: translateZ(0);
+}
+.hWedge {
+  background: conic-gradient(from -30deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0) 60deg, transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 31%, #000 70%, transparent 71%);
+  mask: radial-gradient(circle, transparent 30%, #000 31%, #000 70%, transparent 71%);
+  transform: translateZ(4px) rotate(var(--aim, 0deg));
+  transition: transform 0.28s ease-out, opacity 0.3s;
+  opacity: 0;
+}
+.hRing.aimed .hWedge,
+.hWheel:has(.hArm:not(.mid):hover) .hWedge { opacity: 1; }
+.hL1 { transform: translateZ(12px); animation-delay: 0.05s !important; }
+.hL2 { transform: translateZ(26px); animation-delay: 0.12s !important; }
+.hL3 { transform: translateZ(40px); animation-delay: 0.19s !important; }
+.hRing .r1 { stroke: rgb(255 255 255 / 0.55); stroke-width: 1; }
+.hRing .r2 { stroke: rgb(255 255 255 / 0.3); stroke-width: 1; }
+.hRing .r3 { stroke: rgb(255 255 255 / 0.4); stroke-width: 6; stroke-dasharray: 2 7; transform-origin: 170px 170px; animation: hSpin 40s linear infinite; }
+.hRing .r4 { stroke: rgb(255 255 255 / 0.85); stroke-width: 2; stroke-dasharray: 60 40 10 40 120 200; transform-origin: 170px 170px; animation: hSpin 16s linear infinite reverse; }
+@keyframes hSpin { to { transform: rotate(360deg); } }
+@keyframes hUnfold { from { opacity: 0; scale: 0.6; } }
+/* the cards: each one's place in 3D is --pos; --lift brings it forward when picked */
+.hArm {
+  --lift: 0px;
+  padding: 12px 22px 14px; border-radius: 16px; min-width: 150px;
+  transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.35, 1), border-color 0.25s, box-shadow 0.25s, background 0.25s;
+  animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) both;
+}
+.hArm span { font-size: 30px; color: rgb(var(--ink) / 0.85); }
+.hArm.up { left: 50%; top: 0; --pos: translateX(-50%) translateZ(-90px); animation-delay: 0.18s; }
+.hArm.left { left: 6%; top: 44%; --pos: translateY(-50%) translateZ(-30px); animation-delay: 0.26s; }
+.hArm.right { right: 6%; top: 44%; --pos: translateY(-50%) translateZ(-30px); animation-delay: 0.3s; }
+.hArm.down { left: 50%; bottom: 0; --pos: translateX(-50%) translateZ(60px); animation-delay: 0.36s; }
+/* the log floats over the dial's centre as a card like the others, bobbing gently */
+.hArm.mid {
+  left: 50%; top: 48%;
+  --pos: translate(-50%, -50%) translateZ(70px);
+  animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) 0.1s both, hBob 4s ease-in-out 1s infinite alternate;
+}
+.hArm.up, .hArm.left, .hArm.right, .hArm.down, .hArm.mid { transform: var(--pos) translateZ(var(--lift)) scale(var(--grow, 1)); }
+.hArm:hover, .hArm.padfocus {
+  --lift: 46px;
+  --grow: 1.08;
+  z-index: 2;
+}
+.hArm small { font-size: 13px; color: rgb(var(--ink) / 0.62); transition: color 0.25s; }
+.hArm:hover small, .hArm.padfocus small { color: rgb(var(--ink) / 0.95); }
+.hArm.mid:hover, .hArm.mid.padfocus { --lift: 24px; }
+.hArm:hover span, .hArm.padfocus span { color: rgb(var(--hot)); text-shadow: 0 0 14px rgb(255 255 255 / 0.45); }
+@keyframes hFly { from { opacity: 0; translate: 0 40px -320px; } }
+@keyframes hBob { to { translate: 0 -6px 0; } }
+.hBars { border-top-color: var(--gLine); }
+@media (prefers-reduced-motion: reduce) {
+  #menu .panel.suit, .hArm, .hWedge { transition: none; }
+  .hRing > *, .hRing .r3, .hRing .r4, .hArm, .hArm.mid { animation: none; }
+}
+/* panels flicker on as they appear */
+@keyframes hOn { 0% { opacity: 0; } 30% { opacity: 0.8; } 40% { opacity: 0.3; } 60%, 100% { opacity: 1; } }
+#toast, #dlg, .pbox { animation: hOn 0.35s steps(6) both; }
+/* no outlines: panes are told apart by their frost alone (no border, no rim line, no corner ticks), and the always-on
+   HUD (health, ammo, credits, stealth, the use prompt) has no pane at all: bare type and thin bars over the game, with
+   a soft shadow to keep them readable */
+.panel, #clickplay .panel, .pbox, #toast, #dlg, #prompt, #bark, .sCols > div, .eqWrap > div, .hArm {
+  border-color: transparent;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04) 45%, rgb(255 255 255 / 0.06));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+}
+#hud, #ammo, #cr, #stealth, #prompt, #fin {
+  background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 10px rgb(0 0 0 / 0.6);
+}
+#hud { transform: none; padding: 0; left: 20px; bottom: 18px; }
+#ammo, #cr { transform: none; padding: 0; right: 20px; }
+#ammo { bottom: 40px; }
+#cr { bottom: 18px; }
+#stealth { top: 12px; padding: 0; }
+#prompt i { border-color: rgb(var(--ink) / 0.8); }
+#eqPrev, .sPortrait { background: none !important; }
+.eqSlot i { border-color: rgb(255 255 255 / 0.12); }
+/* the compass (18f-compass): a thin line along the top, tilted back in 3D like a band round your helmet; ticks and
+   marks slide along it as you turn. The quest step is the red diamond with its distance */
+#compass { top: 14px; left: 50%; width: 560px; height: 48px; margin-left: -280px; pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  font: 400 9px var(--uMono); letter-spacing: 0.12em; color: rgb(var(--ink) / 0.8); text-shadow: 0 1px 2px #000; }
+#compass > * { position: absolute; left: 50%; top: 0; }
+#compass .cLine { left: 0; right: 0; top: 10px; height: 1px; background: rgb(var(--ink) / 0.35); }
+#compass .cMid { top: 4px; width: 1px; height: 13px; margin-left: -0.5px; background: rgb(var(--ink)); }
+#compass .cTick { width: 1px; height: 6px; top: 7px; margin-left: -0.5px; background: rgb(var(--ink) / 0.5); }
+#compass .cHead { height: 9px; top: 5px; background: rgb(var(--ink) / 0.8); }
+#compass .cHead { font-weight: 600; text-indent: -4px; line-height: 44px; color: rgb(var(--ink)); white-space: nowrap; }
+#compass .cMark { top: 6px; width: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+#compass .cMark::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: rgb(var(--ink) / 0.55); }
+#compass .cMark.trade::before { background: rgb(var(--ink) / 0.9); border-radius: 1px; }
+#compass .cMark.quest::before { width: 8px; height: 8px; border-radius: 1px; transform: rotate(45deg); background: rgb(var(--on)); box-shadow: 0 0 6px rgb(var(--on) / 0.8); margin-top: -1px; }
+#compass .cMark em { font: normal 400 10px var(--uSans); letter-spacing: 0.02em; margin-top: 8px; color: rgb(var(--ink) / 0.9); }
+#compass .cMark.quest em { color: rgb(var(--ink)); }
+#compass .cMark small { font-size: 8px; color: rgb(var(--ink) / 0.6); }
+body.cut #compass { display: none !important; }
+#ammo, #cr { text-align: right; }
+/* the stealth readout sits at the bottom middle, under the crosshair */
+#stealth { top: auto; bottom: 18px; transform: translateX(-50%); }
+/* the hub's cards are holograms: a thin pale light with faint scan lines and a glowing edge, no frost behind them,
+   and they shimmer softly. The one you point at burns brighter and its edge turns red. The Log in the middle is bare
+   glowing text over the dial, with no card at all */
+.hArm {
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(200 225 255 / 0.1), rgb(200 225 255 / 0.03) 60%, rgb(200 225 255 / 0.08));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid rgb(210 230 255 / 0.28);
+  box-shadow: 0 0 18px rgb(190 220 255 / 0.12), inset 0 0 16px rgb(190 220 255 / 0.1);
+}
+.hArm span, .hArm small { text-shadow: 0 0 10px rgb(200 225 255 / 0.4); }
+.hArm:not(.mid) { animation: hFly 0.75s cubic-bezier(0.15, 0.9, 0.25, 1) both, hShimmer 3.2s ease-in-out 1s infinite alternate; }
+.hArm.up { animation-delay: 0.18s, 1s; }
+.hArm.left { animation-delay: 0.26s, 1.4s; }
+.hArm.right { animation-delay: 0.3s, 1.8s; }
+.hArm.down { animation-delay: 0.36s, 2.2s; }
+@keyframes hShimmer { 0%, 70% { opacity: 1; } 85% { opacity: 0.86; } 100% { opacity: 0.97; } }
+.hArm:hover, .hArm.padfocus {
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(255 235 230 / 0.2), rgb(255 235 230 / 0.07) 60%, rgb(255 235 230 / 0.15));
+  border-color: rgb(var(--on) / 0.7);
+  box-shadow: 0 0 30px rgb(var(--on) / 0.4), inset 0 0 22px rgb(var(--on) / 0.18);
+}
+.hArm:hover span, .hArm.padfocus span { text-shadow: 0 0 16px rgb(255 255 255 / 0.6); }
+.hArm.mid, .hArm.mid:hover, .hArm.mid.padfocus { background: none; border: 0; box-shadow: none; }
+.hArm.mid span { font-size: 34px; text-shadow: 0 0 14px rgb(200 225 255 / 0.5), 0 1px 3px #000; }
+.hArm.mid:hover span, .hArm.mid.padfocus span { text-shadow: 0 0 18px rgb(var(--on) / 0.8), 0 0 6px rgb(255 255 255 / 0.6), 0 1px 3px #000; }
+@media (prefers-reduced-motion: reduce) { .hArm:not(.mid) { animation: none; } }
+
+/* ===== the Skills screen (15b), after sem's sketch: one big frosted pane holding a tree that grows up from its root,
+   its own icon faint behind it once it has one, arrows along the foot to flip trees; the five stats in a row
+   underneath, each showing what it does when you hover it */
+.skStage { position: relative; overflow: hidden; border-radius: 26px; padding: 18px 24px 12px;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 50%, rgb(255 255 255 / 0.06));
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 20px 50px rgb(0 0 0 / 0.35); }
+.skIcon { position: absolute; left: 36%; top: 55%; width: 360px; height: 360px; object-fit: contain; transform: translate(-50%, -50%);
+  opacity: 0.16; pointer-events: none; }
+.skHead { position: relative; max-width: 62ch; }
+.skHead h3 { font: 300 36px/1.05 var(--sHead); letter-spacing: -0.02em; margin: 0; display: inline-block; }
+.skHead small { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); margin-left: 14px; }
+.skHead p { margin: 6px 0 0; font-size: 14px; color: rgb(var(--ink) / 0.85); }
+.skHead p span { color: var(--sDim); font-size: 13px; }
+.skBody { position: relative; display: flex; gap: 24px; align-items: flex-start; margin-top: 14px; }
+.skTreeWrap { flex: 1; display: flex; justify-content: center; overflow-x: auto; }
+.skCard { width: 290px; flex: none; padding: 18px 20px; border-radius: 18px; background: rgb(8 8 10 / 0.45);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.skCard h3 { font-size: 28px; margin-bottom: 8px; }
+/* the tree: round dots with the rank inside, the name under each, lines from the root upward */
+.sSkTree svg { stroke: rgb(var(--ink) / 0.25); }
+.sSkTree svg .lit { stroke: rgb(var(--ink) / 0.7); }
+.suit .tNode { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; background: none; border: 0; }
+.suit .tNode i { display: grid; place-items: center; border-radius: 50%; font: normal 500 11px var(--sMono); color: var(--sDim);
+  background: rgb(10 10 12 / 0.55); border: 1px dashed rgb(var(--ink) / 0.3); transition: transform 0.25s cubic-bezier(0.2, 1.3, 0.35, 1), box-shadow 0.2s; }
+.suit .tNode span { font: 400 12px/1.2 var(--sBody); color: rgb(var(--ink) / 0.85); max-width: 110px; }
+.suit .tNode.open i { border: 1px solid rgb(var(--ink) / 0.55); color: rgb(var(--ink) / 0.85); }
+.suit .tNode.own i { border: 1px solid var(--sInk); background: rgb(var(--ink) / 0.16); color: var(--sInk); }
+.suit .tNode.full i { background: var(--sInk); color: #0b0b0c; box-shadow: 0 0 18px rgb(255 255 255 / 0.35); }
+.suit .tNode.locked span { color: rgb(var(--dim) / 0.7); }
+.suit .tNode:hover i, .suit .tNode.padfocus i { transform: scale(1.12); }
+.suit .tNode.on i { border-color: var(--sOn); border-style: solid; box-shadow: 0 0 0 4px rgb(var(--on) / 0.25); }
+.suit .tNode.padfocus { box-shadow: none; outline: none !important; }
+/* the foot of the pane: the trees either side, and a dot for each */
+.skFlip { position: relative; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--sLine); }
+.suit .skArrow { font: 400 13px var(--sBody); color: var(--sDim); padding: 8px 16px; border-radius: 999px; background: rgb(255 255 255 / 0.05); }
+.suit .skArrow:hover, .suit .skArrow.padfocus { color: var(--sInk); background: rgb(255 255 255 / 0.12); }
+/* the five stats under the pane */
+.skStats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; padding: 12px; border-radius: 22px;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.suit .skStat { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 10px 14px; border-radius: 14px; text-align: left; }
+.suit .skStat:hover, .suit .skStat.padfocus { background: rgb(255 255 255 / 0.08); outline: none !important; }
+.suit .skStat.on { background: rgb(255 255 255 / 0.12); }
+.skStat small { font: 400 10px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); }
+.skStat.feeds small { color: var(--sInk); }
+.skStat > b { font: 300 24px var(--sHead); color: var(--sInk); }
+.skStat > b em { font: normal 400 11px var(--sMono); color: var(--sDim); margin-left: 2px; }
+.skStat > i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.skStat > i u { display: block; height: 100%; background: var(--sInk); }
+.skStat .tip { position: absolute; left: 50%; bottom: calc(100% + 12px); width: 260px; transform: translateX(-50%) translateY(6px); padding: 12px 14px;
+  border-radius: 14px; background: rgb(12 12 14 / 0.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  font: 400 12px/1.5 var(--sBody); color: rgb(var(--ink) / 0.9); opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.2s; z-index: 3; }
+.skStat .tip b { display: block; font: 400 15px var(--sHead); margin-bottom: 4px; color: var(--sInk); }
+.skStat .tip em { color: var(--sDim); font-style: normal; }
+.skStat:hover .tip, .skStat.padfocus .tip { opacity: 1; transform: translateX(-50%); }
+.suit .tNode span, .tNeed { text-shadow: 0 1px 3px #000, 0 0 8px rgb(0 0 0 / 0.6); }
+.skHead p { font-size: 13px; line-height: 1.45; }
+.skHead h3 { font-size: 30px; }
+.sTop { margin-bottom: 14px; }
+.skStats { margin-top: 12px; }/* ===== the valve glow: anything you can pick warms up like a vacuum tube when you point at it (mouse, keys or pad):
+   an amber light rises from below, the type and edges glow warm, and it cools off slowly when you move away. The
+   picked entry keeps a faint ember. The glow's colour is --tube; the warm-up and cool-down times are --tubeOn/--tubeOff */
+:root {
+  --tube: 255 146 54;
+  --tubeHot: 255 214 166;
+  --tubeOn: 0.35s;
+  --tubeOff: 1.1s;
+  --tubeText: 0 0 4px rgb(var(--tube) / 0.9), 0 0 14px rgb(var(--tube) / 0.55), 0 0 30px rgb(var(--tube) / 0.25);
+  --tubeBox: 0 0 22px rgb(var(--tube) / 0.28), inset 0 0 18px rgb(var(--tube) / 0.22), inset 0 -10px 24px rgb(var(--tube) / 0.18);
+  --tubeFill: radial-gradient(120% 90% at 50% 115%, rgb(var(--tube) / 0.32), rgb(var(--tube) / 0.08) 55%, transparent 80%);
+}
+.btn, .suit button, #builds .bld, #weapons .bld, #dlgOpts li, #armoury .card, .suit .tNode i {
+  transition: color var(--tubeOff) ease-out, text-shadow var(--tubeOff) ease-out, box-shadow var(--tubeOff) ease-out,
+    background var(--tubeOff) ease-out, border-color var(--tubeOff) ease-out, transform 0.3s;
+}
+/* hot: pointed at */
+.btn:hover, .btn.padfocus, .suit button:hover, .suit button.padfocus, #builds .bld:hover, #weapons .bld:hover,
+#dlgOpts li:hover, #dlgOpts li.on, #armoury .card:hover, .pbox .btn:hover, .pbox .btn.padfocus,
+.suit .tNode:hover i, .suit .tNode.padfocus i, .hArm:hover, .hArm.padfocus {
+  color: rgb(var(--tubeHot));
+  text-shadow: var(--tubeText);
+  border-color: rgb(var(--tube) / 0.75);
+  box-shadow: var(--tubeBox);
+  background: var(--tubeFill);
+  transition-duration: var(--tubeOn);
+  transition-timing-function: ease-in;
+}
+.suit button:hover span, .suit button.padfocus span, .suit button:hover em, .suit button.padfocus em, .hArm:hover span, .hArm.padfocus span,
+.suit .tNode:hover span, .suit .tNode.padfocus span, .suit .sItem:hover span {
+  color: rgb(var(--tubeHot)); text-shadow: var(--tubeText); transition: color var(--tubeOn) ease-in, text-shadow var(--tubeOn) ease-in;
+}
+.suit .tNode:hover, .suit .tNode.padfocus { background: none; box-shadow: none; text-shadow: none; }
+.suit .tNode:hover i, .suit .tNode.padfocus i { background: radial-gradient(circle at 50% 75%, rgb(var(--tube) / 0.45), rgb(var(--tube) / 0.08) 70%); }
+/* an ember: the picked entry stays faintly warm */
+.suit .sItem.on, .suit .tNode.on i, .suit .skStat.on, .suit .sTab.on, #builds .bld.on, #weapons .bld.on {
+  text-shadow: 0 0 10px rgb(var(--tube) / 0.35);
+  box-shadow: inset 0 -8px 18px rgb(var(--tube) / 0.1);
+}
+.suit .tNode.on i { box-shadow: 0 0 0 4px rgb(var(--tube) / 0.18), 0 0 14px rgb(var(--tube) / 0.3); border-color: rgb(var(--tube) / 0.8); }
+@media (prefers-reduced-motion: reduce) { :root { --tubeOn: 0s; --tubeOff: 0s; } }
+#menu .suit:has(.skStats) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stats bar instead of covering it */
+/* the skills window keeps one size whatever the tree: the heading and the card have fixed heights */
+.skStage .skHead { height: 108px; overflow: hidden; }
+.skStage .skBody { height: 396px; }
+.skStage .skCard { height: 380px; overflow-y: auto; box-sizing: border-box; }
+/* the tree fades and frosts the further it reaches from the side with the text: sharp near the card, misty at the far edge */
+.skStage .skTreeWrap { -webkit-mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+/* the skill scene in voxels (15d): a crisp-pixel canvas filling the stage; the names, perks and labels over it are
+   pinned to spots in the scene each frame (left, top, and --s: bigger near you) */
+.skStage .skTreeWrap { position: relative; height: 396px; overflow: hidden; border-radius: 18px; }
+.skStage .skWorld { position: absolute; inset: 0; }
+.skStage .skVox { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.skStage .skWorld [data-at] { position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1)); white-space: nowrap; }
+.skStage .skWorld .sSkTree { position: absolute; inset: 0; }
+/* the overview: a list of the trees, two to a row, scrolling; the chosen one big beside it */
+.skStage .skTreeWrap:has(.skWorld.over) { -webkit-mask: none; mask: none; }
+.skStage .skWorld.over { display: flex; gap: 18px; }
+.skStage .skGrid {
+  width: 300px; flex: none; height: 100%; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  align-content: start; padding: 2px 8px 2px 2px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.25) transparent;
+}
+.suit .skStage .skTile {
+  padding: 4px 4px 10px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 0.04); box-shadow: none;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.suit .skStage .skTile:hover, .suit .skStage .skTile.padfocus { background: rgb(255 255 255 / 0.09); box-shadow: none; outline: none !important; }
+.suit .skStage .skTile.sel { background: rgb(var(--tube) / 0.1); box-shadow: inset 0 0 0 1px rgb(var(--tube) / 0.45), 0 0 18px rgb(var(--tube) / 0.15); }
+.skStage .skMini { display: block; width: 100%; height: 120px; image-rendering: pixelated; }
+.skStage .skMini.skBig { flex: 1; width: auto; height: 100%; min-width: 0; }
+.skStage .skTile b {
+  display: block; font: 400 12px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--ink) / 0.7); white-space: nowrap;
+}
+.skStage .skTile b small { display: block; margin-top: 2px; font: 400 10px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
+.skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); }
+/* the rail: the trees before and after this one up the right side, the next one above (the way RB flies); it lights
+   up while the quick picker runs (hold LB / RB) */
+.skStage .skRail { position: absolute; right: 44px; top: 0; bottom: 0; width: 170px; pointer-events: none; opacity: 0.6; transition: opacity 0.25s; }
+.skStage .skRail.on { opacity: 1; }
+.skStage .skRail::before {
+  content: ""; position: absolute; right: -6px; top: 12%; bottom: 12%; width: 1px;
+  background: linear-gradient(transparent, rgb(var(--ink) / 0.3), transparent);
+}
+.suit .skStage .skRailT {
+  position: absolute; right: 0; bottom: calc(50% + var(--d) * 34px); transform: translateY(50%); padding: 2px 0; border: 0; background: none;
+  box-shadow: none; pointer-events: auto; text-align: right; white-space: nowrap; font: 300 12px var(--sHead); letter-spacing: 0.08em;
+  text-transform: uppercase; color: rgb(var(--ink) / 0.6); opacity: calc(1 - var(--k) * 0.24); text-shadow: 0 1px 6px #000;
+}
+.suit .skStage .skRailT:hover { color: rgb(var(--tubeHot)); background: none; box-shadow: none; }
+.suit .skStage .skRailT.on { font-size: 17px; color: rgb(var(--tubeHot)); text-shadow: 0 0 14px rgb(var(--tube) / 0.6), 0 1px 6px #000; }
+.suit .skStage .skRailT.on::after { content: ""; position: absolute; right: -9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: rgb(var(--tubeHot)); box-shadow: 0 0 8px rgb(var(--tube)); }
+.skStage .skFlip { justify-content: flex-end; min-height: 34px; }
+/* a perk: an invisible button over its tube, its name and ranks under it */
+.suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
+.suit .skStage .tNode:hover, .suit .skStage .tNode.padfocus { background: none; box-shadow: none; outline: none !important; }
+.skStage .tLab {
+  position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); width: 104px; white-space: normal; text-align: center; line-height: 1.1;
+  font: 400 13px var(--sBody); color: rgb(var(--ink) / 0.85); text-shadow: 0 1px 3px #000, 0 0 8px #000;
+}
+.skStage .tLab.locked { color: rgb(var(--dim) / 0.7); }
+.skStage .tLab.own { color: rgb(var(--tubeHot) / 0.95); }
+.skStage .tNode.on .tLab, .skStage .tNode:hover .tLab, .skStage .tNode.padfocus .tLab { color: rgb(var(--tubeHot)); text-shadow: var(--tubeText); }
+.skStage .tLab q { quotes: none; display: block; margin-top: 2px; font: 600 11px var(--sMono); letter-spacing: 0.12em; }
+.skStage .tLab u { text-decoration: none; color: rgb(var(--ink) / 0.3); margin-right: 3px; }
+.skStage .tLab u.lit { color: rgb(var(--tube) / 0.9); }
+.skStage .tLab u.now { color: rgb(255 226 190); text-shadow: 0 0 3px rgb(var(--tubeHot)), 0 0 10px rgb(var(--tube)); }
+.skStage .skWorld .tNeed { left: 0; font-size: 10px; text-shadow: 0 1px 3px #000; }

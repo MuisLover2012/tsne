@@ -30,7 +30,12 @@ on("kill", d => {
   const last = KC.downs >= KILLCAM.group && !ENEMIES.some(o => o !== e && !o.dead && o.aggro);
   if (e.wrestled)
     killCamStart(e, d.how, true); // won a struggle (13l): straight on into the blow
-  else if (last || killCamDue(quiet ? "quiet" : "loud")) killCamStart(e, d.how);
+  else if (
+    last ||
+    killCamDue(quiet ? "quiet" : "loud") ||
+    (stat("killcamChance", 0) > 0 && Math.random() < stat("killcamChance", 0))
+  )
+    killCamStart(e, d.how); // perks: more often
   if (last) KC.downs = KC.count.loud = 0;
 });
 on("reset", () => {

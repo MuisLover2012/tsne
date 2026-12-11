@@ -22,17 +22,22 @@ const HUB = [
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
-// the ring in the middle of the wheel (SVG): two fine circles, a mark at each point, and the dark disc in the centre
-// that the stick moves (hubAim)
+// the dial under the wheel: a 3D device lying back, built from stacked layers at different heights (a glass base, a
+// ring of ticks, a turning dashed ring, the inner ring), and a light wedge that swings to the screen you point at
+// (--aim, set by hubAim)
 function hubRing() {
   const c = 170,
-    m = (x, y) => `M${c + x} ${c + y}`;
+    m = (x, y) => `M${c + x} ${c + y}`,
+    ring = (cls, inner) => `<svg class="hL ${cls}" viewBox="0 0 340 340" fill="none">${inner}</svg>`;
   return (
-    `<svg class="hRing" viewBox="0 0 340 340" fill="none">` +
-    `<circle cx="${c}" cy="${c}" r="150" class="r1"/><circle cx="${c}" cy="${c}" r="104" class="r2"/>` +
-    `<path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>` +
-    `<circle cx="${c}" cy="${c}" r="44" class="stk"/>` +
-    `</svg>`
+    `<div class="hRing" style="--aim:${HUB_AIM}deg"><i class="hBase"></i><i class="hWedge"></i>` +
+    ring("hL1", `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="150" class="r1"/>`) +
+    ring(
+      "hL2",
+      `<circle cx="${c}" cy="${c}" r="126" class="r4"/><path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>`,
+    ) +
+    ring("hL3", `<circle cx="${c}" cy="${c}" r="104" class="r2"/>`) +
+    `</div>`
   );
 }
 // the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
@@ -41,9 +46,7 @@ function hubHtml() {
     `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
   return (
     `<div class="sHub"><div class="hWheel">${hubRing()}` +
-    HUB.map(h =>
-      sBtn("tab:" + h.tab, `<i>0${h.tab + 1}</i><span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
-    ).join("") +
+    HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
     `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", armorProt() * 100, 100, "ap")}` +
     `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
@@ -102,6 +105,8 @@ function areaAt(x, y) {
   for (const a of MAP_AREAS) for (const [x0, y0, x1, y1] of a.r) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return a;
   return null;
 }
+// the middle of an area's first rectangle, for the compass
+const areaMid = a => ({ x: (a.r[0][0] + a.r[0][2] + 1) / 2, y: (a.r[0][1] + a.r[0][3] + 1) / 2 });
 on("tick", () => {
   const a = P && areaAt(P.x, P.y);
   if (a) SEEN.add(a.n);
@@ -119,7 +124,7 @@ const QUEST_LOG = [
     n: "Walk the deck",
     main: true,
     d: "The training deck is yours to learn before you fight on it. Go round every part of it.",
-    steps: MAP_AREAS.map(a => ({ t: "See the " + a.n.toLowerCase(), done: () => SEEN.has(a.n) })),
+    steps: MAP_AREAS.map(a => ({ t: "See the " + a.n.toLowerCase(), done: () => SEEN.has(a.n), where: () => areaMid(a) })),
   },
   {
     id: "quiet",
@@ -137,8 +142,8 @@ const QUEST_LOG = [
     n: "Mother Quay's stall",
     d: "An old trader keeps a stall in the market off the south corridor. She sells what the deck runs short of.",
     steps: [
-      { t: "Talk to Mother Quay", done: () => !!QF.talk_quay },
-      { t: "Buy something at her stall", done: () => !!QF.bought },
+      { t: "Talk to Mother Quay", done: () => !!QF.talk_quay, where: () => personById("quay") },
+      { t: "Buy something at her stall", done: () => !!QF.bought, where: () => personById("quay") },
     ],
   },
 ];
@@ -279,7 +284,7 @@ const SUIT_TABS = [
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. Dark: not seen yet. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
       );
     },
     after() {
@@ -327,19 +332,20 @@ function drawSuitMap(c, pick) {
   c.width = w * cs;
   c.height = h * cs;
   const g = c.getContext("2d");
-  g.fillStyle = "#0b0b0c";
-  g.fillRect(0, 0, c.width, c.height);
+  g.clearRect(0, 0, c.width, c.height);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const m = MAP[y][x];
       if (m === "#") continue;
       const a = areaAt(x, y),
         seen = !a || SEEN.has(a.n);
-      g.fillStyle = m === "D" ? "#e8573a" : !seen ? "#111112" : a && a.n === pick ? "#2c2b29" : "#1c1c1c";
+      // hollow: only doors and the picked area are filled; the rest is the outline drawn below
+      if (m !== "D" && !(seen && a && a.n === pick)) continue;
+      g.fillStyle = m === "D" ? "#e8573a" : "#ece8e126";
       g.fillRect(x * cs, y * cs, cs, cs);
     }
   // a faint outline round the floor
-  g.strokeStyle = "#ece8e166";
+  g.strokeStyle = "#ece8e199";
   g.lineWidth = 1;
   g.beginPath();
   for (let y = 0; y < h; y++)
@@ -365,6 +371,29 @@ function drawSuitMap(c, pick) {
   g.fill();
   g.restore();
 }
+// put new HTML into an element by changing only what differs from what is there, so nothing on screen is rebuilt:
+// no flash, and transitions (the skill tree's camera) glide from where they were
+function morphInto(el, html) {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  morphKids(el, t.content);
+}
+// make a's children match b's, pair by pair
+function morphKids(a, b) {
+  const nb = [...b.childNodes];
+  nb.forEach((n, i) => {
+    const o = a.childNodes[i];
+    if (!o) a.appendChild(n);
+    else if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) a.replaceChild(n, o);
+    else if (n.nodeType !== 1) o.nodeValue !== n.nodeValue && (o.nodeValue = n.nodeValue);
+    else {
+      for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+      for (const at of [...n.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+      morphKids(o, n);
+    }
+  });
+  while (a.childNodes.length > nb.length) a.lastChild.remove();
+}
 // draw the open tab, keeping the focus on the same button
 function renderSuit() {
   const el = $("menu"),
@@ -376,19 +405,23 @@ function renderSuit() {
     el.innerHTML = hubHtml();
     return el.querySelector(".hArm.mid").classList.add("padfocus"); // from the centre, any direction picks a screen
   }
-  el.innerHTML =
+  morphInto(
+    el,
     `<div class="panel suit"><nav class="sTabs${T.groups && T.groups().length > 6 ? " many" : ""}">` +
-    sBtn("hub", "‹ " + T.n, "sTab sBack") +
-    (T.groups
-      ? T.groups()
-          .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
-          .join("")
-      : "") +
-    `</nav><div class="sBody">${T.draw()}</div>` +
-    `<p class="sHint"></p></div>`;
+      sBtn("hub", "‹ " + T.n, "sTab sBack") +
+      (T.groups
+        ? T.groups()
+            .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
+            .join("")
+        : "") +
+      `</nav><div class="sBody">${T.draw()}</div>` +
+      `<p class="sHint"></p></div>`,
+  );
   if (T.after) T.after();
   const back =
-    (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) || el.querySelector(".sItem.on") || el.querySelector("button");
+    (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) ||
+    el.querySelector(".sBody [data-k^='i:'].on") ||
+    el.querySelector("button");
   if (back) back.classList.add("padfocus");
   suitHint(T);
 }
@@ -397,15 +430,18 @@ function renderSuit() {
 function suitHint(T) {
   const el = $("menu"),
     h = el.querySelector(".sHint");
-  if (!padOn()) return (h.textContent = "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
+  const own = T.hints && T.hints(); // a screen's own words for its keys: { keys: "...", pad: [[button, what], ...] }
+  if (!padOn()) return (h.textContent = own ? own.keys : "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
   const acts = suitActs(),
     keys = ["A", "X", "Y"];
   acts.forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<i class="pg">${keys[i]}</i>`));
   const side = T.side && el.querySelector(".eqCats") ? [["◀ ▶", T.sideName]] : [];
+  const actHints = acts.map((b, i) => [keys[i], b.textContent.slice(1)]);
+  if (own) return (h.innerHTML = padGlyphs([own.pad[0], ...actHints, ...own.pad.slice(1)]));
   h.innerHTML = padGlyphs([
     ...(el.querySelector(".sBody .sItem") ? [["▲ ▼", "choose"]] : []),
     ...side,
-    ...acts.map((b, i) => [keys[i], b.textContent.slice(1)]),
+    ...actHints,
     ...(T.groups ? [["LB RB", T.groups()[0].n === "Active" ? "active / done" : "group"]] : []),
     ["B", "back"],
   ]);
@@ -432,6 +468,8 @@ function closeSuit() {
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
   if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes
+  const T = SUIT_TABS[SUIT_TAB];
+  if (T.leave && T.leave()) return (renderSuit(), snd("blip")); // a screen with a view inside it (a skill tree) steps out of that first
   SUIT_TAB = -1;
   renderSuit();
   snd("blip");
@@ -468,8 +506,10 @@ function suitKey(e) {
     }[c];
   if (c === "Escape" || c === "Backspace") suitBack();
   else if (SUIT_KEYS[c] != null && !e.repeat) openSuit(SUIT_KEYS[c]);
-  else if (c === "KeyQ" || c === "KeyE") suitGroup(c === "KeyE" ? 1 : -1);
-  else if (/^Digit[1-5]$/.test(c)) {
+  else if (c === "KeyQ" || c === "KeyE") {
+    const T = SUIT_TABS[SUIT_TAB]; // a key held down: a screen with a hold hook (the skills' quick picker) takes it
+    e.repeat && T && T.hold ? T.hold(c === "KeyE" ? 1 : -1) : suitGroup(c === "KeyE" ? 1 : -1);
+  } else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
   } else if (dir) SUIT_TAB < 0 ? menuMove($("menu"), ...dir) : suitNav(...dir);
   else if (c === "Enter" || c === "Space") {
@@ -478,31 +518,32 @@ function suitKey(e) {
   } else return c === "Tab";
   return true;
 }
-// the wheel with a pad: the disc in the middle follows the left stick (or the d-pad), the screen it points at lights
+// the hub with a pad: the card the left stick (or the d-pad) points at lights
 // up (the log when the stick rests), A opens it, B closes the menu. Nothing opens until you press A
 function hubPad(x, y) {
   const d = PAD.b;
   if (d[12] || d[13] || d[14] || d[15]) [x, y] = [d[15] ? 1 : d[14] ? -1 : 0, d[13] ? 1 : d[12] ? -1 : 0];
   const r = Math.hypot(x, y),
     at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
-  hubAim(at, x, y);
+  hubAim(at, r < 0.5 ? null : (Math.atan2(x, -y) * 180) / Math.PI); // the light follows the stick itself
   const arm = $("menu").querySelector(".hArm." + at);
   if (pressed(0) && arm) arm.click();
   else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
 }
-// light up the screen at one point of the wheel and move the disc towards it (x, y: the stick, or that point)
-function hubAim(at, x, y) {
+// light up the card at one point of the wheel (it slides forward, grows and glows, see .hArm.padfocus in the CSS)
+// and swing the light wedge on the dial: to the stick's own angle (deg, 0 up, clockwise) when given, else to the card;
+// always the short way round, so going from Inventory to Skills is a quarter turn, not three
+let HUB_AIM = 0;
+function hubAim(at, deg) {
   const el = $("menu"),
     arm = el.querySelector(".hArm." + at),
-    disc = el.querySelector(".stk");
-  if (x == null) [x, y] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], mid: [0, 0] }[at];
-  const r = Math.hypot(x, y),
-    k = Math.min(1, r) * 58;
-  if (disc) {
-    disc.setAttribute("cx", (170 + (x / (r || 1)) * k).toFixed(1));
-    disc.setAttribute("cy", (170 + (y / (r || 1)) * k).toFixed(1));
-    disc.classList.toggle("lit", at !== "mid");
+    ring = el.querySelector(".hRing");
+  if (at !== "mid") {
+    const to = deg ?? { up: 0, right: 90, down: 180, left: 270 }[at];
+    HUB_AIM += ((((to - HUB_AIM) % 360) + 540) % 360) - 180;
+    if (ring) ring.style.setProperty("--aim", HUB_AIM.toFixed(1) + "deg");
   }
+  if (ring) ring.classList.toggle("aimed", at !== "mid");
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
     arm.classList.add("padfocus");
@@ -524,7 +565,10 @@ function suitPad(dx, dy, ly, dt) {
     if (sc) sc.scrollTop += ly * 700 * dt;
   }
   const acts = suitActs();
+  const T = SUIT_TABS[SUIT_TAB];
   if (pressed(4) || pressed(5)) suitGroup(pressed(5) ? 1 : -1);
+  else if (T.hold && (PAD.b[4] || PAD.b[5]))
+    T.hold(PAD.b[5] ? 1 : -1); // LB / RB held: the screen's hold hook
   else if (pressed(0) && acts[0]) acts[0].click();
   else if (pressed(2) && acts[1]) acts[1].click();
   else if (pressed(3) && acts[2]) acts[2].click();
@@ -536,12 +580,22 @@ function suitActs() {
   return [...$("menu").querySelectorAll(".sBody .btn")].filter(b => b.offsetParent).slice(0, 3);
 }
 // one step round a screen's list (arrows or pad): up and down along it, left and right to the next category or column
+// what the d-pad and arrows move between on a screen: its entries (a list's items, a tree's boxes)
+const SUIT_PICKS = '.sBody .sItem, .sBody [data-k^="i:"]:not(.tLab)'; // a perk's floor label picks it by mouse only
 function suitNav(dx, dy) {
   if (!dx && !dy) return;
   const T = SUIT_TABS[SUIT_TAB];
+  const b = T.nav && T.nav(dx, dy); // a screen that knows its own layout (the skill tree) says where each way goes
+  if (b) {
+    document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
+    b.classList.add("padfocus");
+    return ($("menu").onfocusmove(b), snd("blip"));
+  }
+  if (T.nav) return;
+  if (dx && T.grid) return menuMove($("menu"), dx, 0, SUIT_PICKS) && snd("blip"); // a screen laid out in 2D (skill trees)
   if (dx && !T.side) return suitGroup(dx);
   if (dx) return T.side(dx) && (renderSuit(), snd("blip"));
-  if (menuMove($("menu"), dx, dy, ".sBody .sItem")) snd("blip");
+  if (menuMove($("menu"), dx, dy, SUIT_PICKS)) snd("blip");
 }
 // clicks: a tab, an entry in the list (picks it), or a button in the details
 $("menu").onclick = e => {
@@ -570,7 +624,7 @@ $("menu").onfocusmove = b => {
     renderSuit();
   }
 };
-// the mouse over a point of the wheel moves the disc there
+// the mouse over a card of the hub lights it up
 $("menu").onmouseover = e => {
   const a = SUIT_TAB < 0 && e.target.closest(".hArm");
   if (a) hubAim(["up", "down", "left", "right", "mid"].find(c => a.classList.contains(c)));
