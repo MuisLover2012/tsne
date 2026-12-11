@@ -54,7 +54,8 @@ function shout(e) {
     if (o.dead || o.aggro || o === e) continue;
     const d = Math.hypot(o.x - e.x, o.y - e.y);
     if (d > (los(o.x, o.y, e.x, e.y) ? SHOUT.r : SHOUT.r * SHOUT.wall)) continue;
-    if (los(o.x, o.y, P.ex, P.ey) && Math.hypot(o.x - P.x, o.y - P.y) < 12) {
+    const od = Math.hypot(o.x - P.x, o.y - P.y);
+    if (od < 12 && !hiddenFrom(o, od) && los(o.x, o.y, P.ex, P.ey)) {
       spotted(o);
       continue;
     }
@@ -174,7 +175,7 @@ function senseTick(e, d, dt, CH) {
     : 0;
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
   if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
-  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen) gain = Math.max(gain, 2.2);
+  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)

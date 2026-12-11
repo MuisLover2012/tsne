@@ -655,9 +655,8 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   P.hmk = e.hp <= 0;
   if (e.hp > 0) {
     if (head) hitStop(FEEL.stopHead);
-    shotReact(e);
+    shotReact(e); // an aware one may break for cover
     sfx(head ? "head" : "hitb");
-    if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
     return;
   }
   rumble(160, 0.5, 0.3);

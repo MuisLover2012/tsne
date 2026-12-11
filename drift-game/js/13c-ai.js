@@ -315,6 +315,7 @@ function aiSees(e, d, CH) {
   // in the dark they lose you sooner (but not up close, and not right after you fire)
   if (d > Math.max(AI.near * 1.5, AI.sight * (0.35 + 0.65 * Math.min(1, seenVis())))) return false;
   if (hiddenFrom(e, d)) return false; // invisible, or in smoke (13b)
+  if (!e.thermal && d > 0.9 && hazeSight(e.x, e.y, P.ex, P.ey) < 0.15) return false; // a thick cloud between you (05d-haze)
   const da = Math.abs(angDiff(e.fa, Math.atan2(P.y - e.y, P.x - e.x)));
   if (da > 1.4 && d > AI.near) return false;
   return los(e.x, e.y, P.ex, P.ey) && !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
@@ -595,6 +596,7 @@ function fightTick(e, d, see, dt, CH) {
         e.hunted = 0;
         e.look = e.fa;
         e.chaseTo = null;
+        e.tx = e.ty = null; // look round here first, not walk back to the last fighting spot
       }
     } else if (e.st === "hunt") {
       // look round, then try spots near there
@@ -619,12 +621,12 @@ function fightTick(e, d, see, dt, CH) {
     }
   }
   if (see) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), AI.turnFight, dt);
-  // they need a moment to react when they spot you, and only two may shoot at once (so moving and flanking pays off)
+  // they need a moment to react when they spot you, and only a few (AI.shooters) may shoot at once (so moving and flanking pays off)
   // a moment to react when it (re)gains sight of you: longer the first time, short once it's in a fight
   if (see && !e.saw) e.cd = Math.max(e.cd, HOSTILE ? 0.2 + Math.random() * 0.25 : 0.5 + Math.random() * 0.45);
   e.saw = see;
   // shooting (13h-tactics): at you while it can see you, or, suppressing, at where you just were. A warning flare
-  // before each burst, only two shooting at once, a pause after each burst, a reload after a few
+  // before each burst, only AI.shooters at once, a pause after each burst, a reload after a few
   const supp =
     !see &&
     (e.job === "pin" || ((e.role === "suppress" || e.role === "hang") && e.lost < 2.5)) &&

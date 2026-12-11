@@ -569,7 +569,8 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   something and a few spots round it, then go back to the route. Aware guards *fight* (strafe sideways to a spot with
   a line on you at a good range, shooting in bursts; flankers go wide), take *cover* (break line of sight and crouch,
   then peek out), *chase* to where they last saw you (a little ahead of where you were going), and *hunt* round there.
-- **Groups:** only two shoot at once; spots near another guard, or in line with one from you, score worse, so they
+  Thick smoke between you hides you from them too (not from a heavy's thermal sight).
+- **Groups:** only three shoot at once (`AI.shooters`; a rabble all fire); spots near another guard, or in line with one from you, score worse, so they
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
 
 ## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
@@ -628,7 +629,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
 You've gone to ground when every guard fighting you has lost sight of you for a second but they know roughly where you
 are. Then they make a plan instead of just waiting for you:
 - **A team** hands out jobs. One with a clear line to your spot **pins** you: it fires bursts at your cover to keep
-  your head down ("Pinning them!"). The one best placed **flanks**, working round at a careful pace to a spot that can
+  your head down ("Pinning them!"); one without a line moves up to the nearest spot that has one first. The one best placed **flanks**, working round at a careful pace to a spot that can
   see behind your cover ("Moving round!" ... "In position!"). A heavy, or the nearest other, **pushes** in once the
   flanker is set or after 6 s ("Going in!"). And whoever has a clear throw lobs a **pulse charge**.
 - **Alone**, a guard **holds the angle**: it stays put with its gun on where you'll peek, quick to fire ("I know

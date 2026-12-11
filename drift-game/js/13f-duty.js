@@ -62,6 +62,7 @@ function talkTick(e, d, dt) {
   const mate = ENEMIES.find(o => o !== e && o.duties && o.duties[o.di].talk === d.talk && o.duties[o.di].side !== d.side);
   const here = mate && !mate.dead && mate.task === "talk";
   if (here) {
+    e.waitT = 0; // they came: the next wait starts afresh
     turnTo(e, Math.atan2(mate.y - e.y, mate.x - e.x), 2, dt);
     e.talkT = (e.talkT || 0) + dt;
     // side 0 starts each exchange, side 1 answers a moment later
@@ -114,7 +115,7 @@ function bodyFound(e, body) {
     near.inv = [body.x, body.y];
     near.invT = 4;
     near.path = null;
-    RADIO.q.push({ t: 1.2, f: () => bark(near, "Copy, " + e.name + ". On my way.", 1) });
+    RADIO.q.push({ t: 1.2, f: () => !near.dead && bark(near, "Copy, " + e.name + ". On my way.", 1) });
   }
 }
 // the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
@@ -133,13 +134,14 @@ const ROLL_ANSWER = [
 ];
 const pickLine = a => a[(Math.random() * a.length) | 0];
 function radioTick(dt) {
-  if (HOSTILE) return (RADIO.q.length = 0);
   for (let i = RADIO.q.length - 1; i >= 0; i--)
-    if ((RADIO.q[i].t -= dt) <= 0) {
+    if (HOSTILE && RADIO.q[i].roll)
+      RADIO.q.splice(i, 1); // the alarm is up: no more roll call (squad orders still answered)
+    else if ((RADIO.q[i].t -= dt) <= 0) {
       RADIO.q[i].f();
       RADIO.q.splice(i, 1);
     }
-  if ((RADIO.t -= dt) > 0) return;
+  if (HOSTILE || (RADIO.t -= dt) > 0) return;
   RADIO.t = RADIO.every[0] + Math.random() * (RADIO.every[1] - RADIO.every[0]);
   const live = ENEMIES.filter(o => !o.dead && !o.aggro),
     lead = live[0];
@@ -148,12 +150,14 @@ function radioTick(dt) {
   let t = 1.4;
   for (const o of ENEMIES) {
     if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
+    if (!o.dead && (o.aggro || o.held)) continue; // busy fighting you, or in your grip: no "all quiet" from them
     const at = t;
-    if (!o.dead) RADIO.q.push({ t: at, f: () => !o.dead && bark(o, o.name + pickLine(ROLL_ANSWER), 1) });
+    if (!o.dead) RADIO.q.push({ t: at, roll: 1, f: () => !o.dead && bark(o, o.name + pickLine(ROLL_ANSWER), 1) });
     else {
-      RADIO.q.push({ t: at, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
+      RADIO.q.push({ t: at, roll: 1, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
       RADIO.q.push({
         t: at + 2.2,
+        roll: 1,
         f: () => {
           if (o.reported) return;
           // the guard nearest to where the silent one should be goes to look

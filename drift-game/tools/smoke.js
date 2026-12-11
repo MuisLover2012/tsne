@@ -3822,6 +3822,45 @@ const SHOTS = process.argv.includes("--shots");
       tp.drilled,
     tp,
   );
+  // ---- AI fixes: a drilled squad answers orders with the alarm up, hunting starts where you were lost, thick smoke
+  // hides you from guards already after you (not from a thermal sight), and a guard fighting you skips the roll call ----
+  const af = await ev(() => {
+    const r = {};
+    resetRoom(7); // elite
+    place(3, 7.5, 0);
+    goHostile("test", [20, 8]);
+    ROLE_CLOCK = 0;
+    roleTick(0.1);
+    sim(2.5, () => {
+      place(3, 7.5, 0);
+      r.copy = r.copy || ENEMIES.some(e => e.bark === "Copy.");
+    });
+    resetRoom(SETUP_START);
+    goHostile("test", [10, 6]);
+    const e = ENEMIES[0],
+      CH = EYE;
+    GROUND.on = false;
+    Object.assign(e, { st: "chase", chaseTo: [e.x, e.y], tx: e.x + 4, ty: e.y, lost: 3, job: null });
+    fightTick(e, 9, false, 1 / 60, CH);
+    r.hunt = e.st === "hunt" && e.tx == null;
+    // you in plain view, then a thick cloud between you
+    place(e.x + 4, e.y, Math.PI);
+    [P.ex, P.ey] = [P.x, P.y];
+    e.fa = 0;
+    e.thermal = false;
+    r.seen = aiSees(e, 4, CH);
+    for (let x = 1.2; x < 2.9; x += 0.25) for (let y = -0.5; y <= 0.5; y += 0.25) hazeAdd(e.x + x, e.y + y, 3); // a smoke bomb's cloud
+    r.smoke = !aiSees(e, 4, CH);
+    e.thermal = true;
+    r.thermal = aiSees(e, 4, CH);
+    resetRoom(SETUP_START);
+    return r;
+  });
+  check(
+    "AI: squad orders answered in an alarm, hunt starts where you were lost, smoke hides you in a fight (not from thermal)",
+    af.copy && af.hunt && af.seen && af.smoke && af.thermal,
+    af,
+  );
   // ---- hotheads (13o): stand in Grell's face and he swings; Saro draws; the wrong word starts it too ----
   const hh = await ev(() => {
     const r = {};
