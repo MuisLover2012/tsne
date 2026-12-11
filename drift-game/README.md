@@ -454,10 +454,14 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     room, a hefty cooldown, never slows time), Slide, Slide shot (stat `slideAim`: a slide neither lowers the gun nor
     spreads rounds), Dodge reload (15c), Wall jump (two kicks and an air dodge), Wall grab (jump at a wall pushing into
     it: hang still for 2.5 s, then slip down; Space kicks off, crouch or back drops; a hanging pose, the gun lowered),
-    Wall run (sprint along a wall in mid-air: run on it for up to 0.9 s with the view tipped away from it; a wall-run
-    pose; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
+    Wall run (sprint along a wall in mid-air: run on it for up to 0.9 s with the view tipped away from it; you
+    really stride on it: the step count runs on, so the head bobs, each footfall sounds and your body plays the run
+    cycle with its feet on the wall's face, tipped out from the wall (`WALLBODY` in 13-walk); the run keeps to the wall
+    it started on and steps off at a post, a corner or a doorway; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
     to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). A build's `bulletTime` now
-    counts as having Perfect dodge. Reflex also speeds gun swaps and drawing (`swap`, base 0.33 s).
+    counts as having Perfect dodge. In third person a dodge throws your body into a wide lunge leaning the way you
+    go (`DODGE_BODY`), and any leaning body (yours or a guard's) is lifted so its leading foot never sinks into the
+    deck (`voxAxes`, `lowOf` in 03). Reflex also speeds gun swaps and drawing (`swap`, base 0.33 s).
   - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
     behind with a few seconds of struggle; heavies can't be taken; elites only lose their armour and reel. **Crouch run**
     (sprint while crouched, low and quiet), **Running grab** (E by a body while crouch running throws it over your
@@ -848,7 +852,7 @@ you, more so if they were close.
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, dodge reloads, scope slow motion, vanish |
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
-| 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`, poses in 03), Perfect dodge slow motion on a bolt through your i-frames |
+| 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
 | 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |
 | 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (6 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
 | 15h-sharpeye | the Sharp eye tree (`SHARP`, state in `SE`): Y tags a guard (seen through walls), bullet-drop impact marker, tag the room / building pulse, sight lines, glowing weak spots (crit chances never add up: the highest wins, event `shotroll`), Deadly weak spots, Shoot through (event `trace`) |
@@ -914,6 +918,11 @@ you, more so if they were close.
   contact sheet, a log of state changes and shouts, and with `--mp4` a clip, in /tmp/drift-scene. `--setup Squad --alert
   --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
   at the top of the file.
+- `node drift-game/tools/poses.js [move ...]` (a few seconds a move): your own body in third person through wallrun,
+  hang, slide, run, crun, carry, carryrun, shield, bandage, dodge and jump, frame by frame from three camera angles
+  into /tmp/poses/MOVE.png, and for each frame how much of the body is inside a wall or under the deck and the gap
+  left to the wall (`tools/clip.js`, also used by smoke). Animation rules it checks: nothing through walls or the
+  deck; on a wall the feet or hands touch it (gap under about 5 cm).
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
   and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
   blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.

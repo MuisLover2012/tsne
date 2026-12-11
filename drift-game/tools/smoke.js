@@ -4,6 +4,7 @@
 // Screenshots: pass --shots to save them in /tmp (core-*.png).
 const { chromium } = require("playwright");
 const path = require("path");
+const { clipOf } = require("./clip.js");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
 const SHOTS = process.argv.includes("--shots");
 (async () => {
@@ -29,6 +30,7 @@ const SHOTS = process.argv.includes("--shots");
   };
   await pg.goto(URL);
   await pg.waitForTimeout(800);
+  await pg.evaluate(`window.clipOf = ${clipOf}`);
   // helpers inside the page: sim(seconds, fn) steps the game at 60 fps, calling fn(t) first each step (to hold keys)
   await ev(() => {
     window.sim = (sec, fn) => {
@@ -3581,6 +3583,11 @@ const SHOTS = process.argv.includes("--shots");
     sim(0.1, () => void (keys.KeyW = true));
     keys.KeyW = false;
     r.hang = !!P.wall && P.wall.kind === "hang";
+    // your body (third person) while you hang: its hands on the wall, nothing through it
+    TPV = true;
+    P.tpd = 1;
+    const hc = clipOf();
+    r.hangFits = hc.inWall === 0 && hc.gap < 0.04;
     const z0 = P.jz;
     sim(2);
     r.held = !!P.wall && Math.abs(P.jz - z0) < 0.01;
@@ -3598,13 +3605,40 @@ const SHOTS = process.argv.includes("--shots");
     P.vx = 3.7;
     P.jz = 0.2;
     P.jv = 1;
-    sim(0.3, () => void (keys.ShiftLeft = keys.KeyW = true));
+    // the body really runs on the wall: stride frames change, the feet stay on the wall's face, nothing goes
+    // through the wall, and it tips out from the wall (not into it)
+    const strides = new Set(),
+      step0 = P.step;
+    let runClip = 0,
+      runGap = 0;
+    sim(0.3, () => {
+      keys.ShiftLeft = keys.KeyW = true;
+      if (!P.wall) return;
+      P.tpd = 1;
+      const c = clipOf();
+      strides.add(playerBody().m);
+      runClip += c.inWall + c.under;
+      runGap = Math.max(runGap, c.gap);
+    });
     r.wallRun = !!P.wall && P.wall.kind === "wallrun" && Math.abs(P.wallTilt) > 1 && P.jz > 0.1 && P.x > 3.8;
-    r.runPose = bodyPose(PVOX.armed, 0, true, false, 0, "wallrun").m === PVOX.armed.wallrun;
+    const rb = playerBody();
+    r.runPose = strides.size >= 3 && P.step - step0 > 1 && runClip === 0 && runGap < 0.07 && rb.lean[1] < -0.2;
+    r.runDbg = [strides.size, +(P.step - step0).toFixed(2), runClip, runGap, +rb.lean[1].toFixed(2)];
     sim(1, () => void (keys.ShiftLeft = keys.KeyW = true));
     keys.ShiftLeft = keys.KeyW = false;
     r.runEnds = !P.wall;
     sim(1);
+    // a dodge throws the body into it: a lunge frame leaning that way, and a leaning body's feet stay on the deck
+    place(5, 5, 0);
+    P.dodgeT = MOVE.dodgeT;
+    P.vy = 5;
+    P.tpd = 1;
+    const db = playerBody(),
+      dc = clipOf();
+    r.dodgePose = db.lean[1] > 0.25 && dc.under === 0 && dc.sink < 0.004;
+    P.dodgeT = 0;
+    TPV = false;
+    sim(0.5);
     // Perfect dodge: a slide gives i-frames; a bolt inside them slows time, a little less for you; then a cooldown
     SK.perk.timeslip = 1;
     applySkills();

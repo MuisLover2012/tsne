@@ -43,7 +43,7 @@ const myLook = () => ({
 function buildPlayer() {
   const o = { ...myLook(), belt: 15, cy: {} };
   // with the poses only you strike: hanging on a wall and running along one (15e)
-  const mine = l => ({ ...personSet(l), hang: voxPerson(l, "hang"), wallrun: voxPerson(l, "wallrun") });
+  const mine = l => ({ ...personSet(l), hang: voxPerson(l, "hang") });
   PVOX = { plain: mine(o), armed: mine({ ...o, gun: 1 }) };
   wearWeapon(); // the gun in your hands, as the variant you carry (15a)
 }

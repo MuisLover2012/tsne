@@ -437,10 +437,6 @@ function voxLegs(q) {
       // hanging from the hands: legs loose, knees a little bent, toes against the wall
       knee = [hx, cy + 1.6, 12.5];
       ank = [hx + side * 0.4, cy + 2.2, 3];
-    } else if (pose === "wallrun") {
-      // a long running stride along a wall: the left knee driven high, the right leg pushing off far behind
-      knee = side < 0 ? [hx, cy + 6, 18] : [hx, cy - 3.5, 12.5];
-      ank = side < 0 ? [hx, cy + 5, 9.5] : [hx, cy - 8.5, 7];
     } else if (jump) {
       // knees tucked up, feet hanging back
       knee = [hx, cy + 3.5, 14.5];
@@ -656,10 +652,6 @@ function voxArms(q) {
     if (jump) {
       arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
       hR = arm(sR, [cx + 7.4, cy + 1, T(36)], [cx + 7.8, cy + 2.5, T(31.5)]);
-    } else if (pose === "wallrun") {
-      // the left arm flung out for balance, the right (the gun hand) forward and low
-      arm(sL, [cx - 8.4, cy - 1, T(37)], [cx - 11, cy - 2.5, T(33)]);
-      hR = arm(sR, [cx + 6.6, cy + 3, T(34)], [cx + 5.2, cy + 7, T(33)]);
     } else if (slide) {
       arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
       hR = arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], [cx + 7, cy + 3.5, T(28)]);
@@ -1009,7 +1001,7 @@ const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   CRUN8 = ["crouchRA", "crouchRQa", "crouchRP", "crouchRQb", "crouchRB", "crouchRQb", "crouchRP", "crouchRQa"], // the crouch run (15f)
   SIDE8 = ["aimSn", "aimSl", "aimSw", "aimSr", "aimSn", "aimSl", "aimSw", "aimSr"]; // stepping to their left; backwards to go right
 // the body for this moment: crouched, sliding, in the air, or a frame of the walk, run, crouch run or side-step cycle
-// (mode "run"/"jump"/"slide"/"crun", "hang"/"wallrun" on a wall (your own body only), "left"/"right" for a side-step while aiming, "back" to walk backwards); hold: a held
+// (mode "run"/"jump"/"slide"/"crun", "hang" from a wall (your own body only), "wallrun" (the run cycle, set on the wall by playerBody), "left"/"right" for a side-step while aiming, "back" to walk backwards); hold: a held
 // arm pose over the legs ("carry")
 function bodyPose(v, ph, moving, aim, crouch, mode, hold) {
   const [n, oz] = poseName(ph, moving, aim, crouch, mode);
@@ -1021,9 +1013,10 @@ const poseModel = (v, n) => v[n] || (v[n] = voxPerson(v.look, n));
 function poseName(ph, moving, aim, crouch, mode) {
   if (mode === "slide") return ["slide", 0];
   if (mode === "jump") return ["jump", 0];
-  if (mode === "hang" || mode === "wallrun") return [mode, 0]; // on a wall (15e)
+  if (mode === "hang") return [mode, 0]; // holding on to a wall (15e)
   const c = ((ph % 2) + 2) % 2,
     f = Math.floor(c * 4) & 7;
+  if (mode === "wallrun") return [RUN8[f], 0.03 * Math.sin((c - 0.25) * Math.PI) ** 2]; // the run, on a wall (15e)
   if (mode === "crun") return [CRUN8[f], 0.014 * Math.sin(c * Math.PI * 2) ** 2]; // low and quick, bobbing on each push
   // moving while crouched (or halfway down): the crouch walk, with a small dip on each step
   if (crouch > 0.25 && moving) return [(aim ? CROUCHAIM8 : CROUCH8)[f], 0.008 * Math.sin(c * Math.PI * 2) ** 2];
@@ -1113,7 +1106,29 @@ function voxAxes(m, cx, cy, fa, oz, tilt) {
     cy - (ax[1] * X) / 2 - (ay[1] * Y) / 2,
     (oz || 0) - (ax[2] * X) / 2 - (ay[2] * Y) / 2,
   ];
+  // a leaning body pivots between its feet, which would push the leading foot under the deck: lift it so its
+  // lowest point stays on the ground (not for a body going down, which tips much further)
+  if (th > 1e-4 && th < LEAN_MAX) {
+    const L = m.low || lowOf(m);
+    let dip = 0;
+    for (let q = 0; q < L.length; q += 3)
+      dip = Math.min(dip, o[2] + ax[2] * L[q] + ay[2] * L[q + 1] + az[2] * L[q + 2] - (oz || 0));
+    o[2] -= dip;
+  }
   return { ax, ay, az, o };
+}
+const LEAN_MAX = 0.8; // radians: past this a body is falling or lying, not leaning
+// the lattice points in the lowest fifth of a model (its feet, or all of a body lying low), as x, y, z triples
+function lowOf(m) {
+  const LX1 = m.X + 1,
+    LY1 = m.Y + 1,
+    out = [];
+  for (const i of m.used || usedOf(m)) {
+    const rr = (i / LX1) | 0,
+      z = (rr / LY1) | 0;
+    if (z <= m.Z * 0.2) out.push(i % LX1, rr % LY1, z);
+  }
+  return (m.low = Int16Array.from(out));
 }
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
 function usedOf(m) {

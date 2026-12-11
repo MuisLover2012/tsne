@@ -97,27 +97,30 @@ function hangTick(dt) {
     wallEnd();
   }
 }
-// running along the wall: along it at a run, hugging it, falling slowly; footsteps on the wall and the view tipped
+// running along the wall: along it at a run, hugging it, falling slowly; striding on the wall, the view tipped
 function runTick(dt) {
   const w = P.wall,
     R = ACRO.run,
-    n = wallNormal();
+    n = [w.nx, w.ny], // the wall you started on: a post or corner coming up never swings you off line
+    reach = MOVE.r + MOVE.wallReach;
   w.t += dt;
-  if (!n || w.t > R.len || !sprintHeld()) return wallEnd();
-  [w.nx, w.ny] = n;
+  if (!solid(P.x - n[0] * reach, P.y - n[1] * reach) || w.t > R.len || !sprintHeld()) return wallEnd();
   const tx = -n[1],
     ty = n[0],
     along = P.vx * tx + P.vy * ty,
-    v = Math.sign(along || 1) * Math.max(Math.abs(along), stat("run", MOVE.run));
-  if (Math.abs(along) < R.min * 0.6) return wallEnd();
+    way = Math.sign(along || 1),
+    v = way * Math.max(Math.abs(along), stat("run", MOVE.run));
+  // too slow, or something in the way ahead: step off
+  if (Math.abs(along) < R.min * 0.6 || solid(P.x + tx * way * reach, P.y + ty * way * reach)) return wallEnd();
   P.vx = tx * v - n[0] * R.hug;
   P.vy = ty * v - n[1] * R.hug;
   P.jv += MOVE.grav * (1 - R.grav) * dt; // most of the fall held back
   P.wallTilt = (Math.sin(P.a) * n[0] - Math.cos(P.a) * n[1]) * -R.tilt; // wall on your right: the view tips left
-  if ((w.step += dt) > R.step) {
-    w.step = 0;
-    sfx(footKey("R", P.x, P.y), 0.8);
-  }
+  // real strides on the wall: the same step count the deck uses, so the head bobs, the gun sways and your body's
+  // legs run (13-walk), and each footfall sounds as the foot lands
+  const ps = P.step;
+  P.step += dt / R.step;
+  if (Math.floor(P.step) !== Math.floor(ps)) sfx(footKey("R", P.x, P.y), 0.8);
 }
 // once a frame: grab or run on a wall, hold on, or let go
 function acroTick(dt) {
