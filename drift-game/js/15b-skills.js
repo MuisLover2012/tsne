@@ -287,23 +287,76 @@ function treeHtml(T, pick) {
 // a projector pad; W is warm (owned), C cold. TUBE.pad is the pad's middle, where the tube meets the floor
 const TUBE = { pad: 40 };
 function tubeSvg(t) {
-  const rim = y => `M10 ${y}A22 10 0 0 0 54 ${y}`, // the front half of a ring round the tube at height y
-    body = "M10 14V40A22 10 0 0 0 54 40V14A22 10 0 0 0 10 14Z";
+  const body = "M10 14V40A22 10 0 0 0 54 40V14A22 10 0 0 0 10 14Z";
   return (
     `<svg class="tube" width="64" height="60" viewBox="0 0 64 60">` +
-    `<ellipse class="pad" cx="32" cy="40" rx="30" ry="13"/><ellipse class="padIn" cx="32" cy="40" rx="25" ry="10.8"/>` +
-    `<path class="glass" d="${body}"/><path class="body" fill="url(#tb${t})" d="${body}"/><rect class="core" x="22" y="14" width="20" height="28" rx="10"/>` +
-    `<path class="ring" d="${rim(22)}${rim(30)}"/><path class="rim" d="${rim(40)}M10 14V40M54 14V40"/>` +
-    `<ellipse class="top" fill="url(#tt${t})" cx="32" cy="14" rx="22" ry="10"/><ellipse class="shine" cx="27" cy="11" rx="11" ry="3.4"/></svg>`
+    `<ellipse class="pad" fill="url(#tp${t})" cx="32" cy="40" rx="31" ry="13.5"/><ellipse class="padRing" cx="32" cy="40" rx="27" ry="11.6"/>` +
+    `<path style="fill:url(#tb${t})" d="${body}"/><path style="fill:url(#tsh)" d="${body}"/>` +
+    `<rect class="spec" x="16" y="17" width="4" height="21" rx="2"/><rect class="spec dim" x="45" y="18" width="3" height="19" rx="1.5"/>` +
+    `<path class="rimLight" d="M10 40A22 10 0 0 0 54 40"/>` +
+    `<ellipse class="top" fill="url(#tt${t})" cx="32" cy="14" rx="22" ry="10"/><ellipse class="glint" cx="25" cy="10.6" rx="9" ry="2.6"/></svg>`
   );
 }
-// the shading the tubes share: glass bright at its edges and dim in the middle, a glowing top; warm and cold
-const tubeGrad = (t, c) =>
-  `<linearGradient id="tb${t}"><stop offset="0" stop-color="rgb(${c})" stop-opacity=".6"/><stop offset=".14" stop-color="rgb(${c})" stop-opacity=".2"/>` +
-  `<stop offset=".5" stop-color="rgb(${c})" stop-opacity=".06"/><stop offset=".86" stop-color="rgb(${c})" stop-opacity=".2"/>` +
-  `<stop offset="1" stop-color="rgb(${c})" stop-opacity=".6"/></linearGradient>` +
-  `<radialGradient id="tt${t}"><stop offset="0" stop-color="rgb(${c})" stop-opacity=".55"/><stop offset="1" stop-color="rgb(${c})" stop-opacity=".12"/></radialGradient>`;
-const TUBE_DEFS = `<defs>${tubeGrad("W", "255 146 54")}${tubeGrad("C", "236 232 225")}</defs>`;
+// a gradient from [offset, "r g b"] stops
+const grad = (tag, id, stops, at = "") =>
+  `<${tag} id="${id}"${at}>${stops.map(([o, c]) => `<stop offset="${o}" stop-color="rgb(${c})"/>`).join("")}</${tag}>`;
+// the shading the tubes share, like rendered glossy glass: bands of reflection round the body, a hot top seen from
+// above, a soft glow on the pad, light from above; warm (owned) and smoky cold
+const TUBE_SHADES = {
+  W: {
+    body: [
+      "50 10 3",
+      "170 45 12",
+      "255 150 60",
+      "255 228 190",
+      "255 130 40",
+      "110 24 8",
+      "230 80 25",
+      "255 190 110",
+      "200 70 20",
+      "50 10 3",
+    ],
+    top: ["255 244 220", "255 170 70", "210 70 20", "120 30 8"],
+    pad: "255 146 54",
+  },
+  C: {
+    body: [
+      "16 16 19",
+      "55 55 62",
+      "130 130 140",
+      "200 200 208",
+      "105 105 114",
+      "28 28 33",
+      "75 75 84",
+      "150 150 160",
+      "65 65 72",
+      "16 16 19",
+    ],
+    top: ["225 225 232", "140 140 150", "62 62 70", "30 30 35"],
+    pad: "236 232 225",
+  },
+};
+const BODY_AT = [0, 0.07, 0.2, 0.28, 0.36, 0.52, 0.68, 0.82, 0.93, 1];
+const tubeGrad = t => {
+  const S = TUBE_SHADES[t];
+  return (
+    grad(
+      "linearGradient",
+      "tb" + t,
+      S.body.map((c, i) => [BODY_AT[i], c]),
+    ) +
+    grad(
+      "radialGradient",
+      "tt" + t,
+      S.top.map((c, i) => [[0, 0.3, 0.75, 1][i], c]),
+      ' fx=".38" fy=".3"',
+    ) +
+    `<radialGradient id="tp${t}"><stop offset="0" stop-color="rgb(${S.pad})" stop-opacity=".4"/><stop offset="1" stop-color="rgb(${S.pad})" stop-opacity="0"/></radialGradient>`
+  );
+};
+const TUBE_DEFS =
+  `<defs>${tubeGrad("W")}${tubeGrad("C")}<linearGradient id="tsh" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/>` +
+  `<stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs>`;
 // the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
