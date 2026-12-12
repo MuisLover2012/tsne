@@ -430,20 +430,16 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     bluffs, takedown speed) and Focus (critical hits, spread, quieter shots, slow motion). Critical hits: `critCh`
     chance a round hits `critMul` (1.5×) harder (`shotDamage`).
   - **Trees** (`TREES`): real trees, one root at the top and branches that split and never join. A perk needs a rank of
-    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Each stat has two main
-    trees, the large ones (`main: true`), and no side trees for now (they were cut to be redone later): Body (Juggernaut,
-    Heavy weapons), Reflex (Acrobatics, Assault rifles), Nerve (Infiltration, Handguns), Focus (Sharp eye, Snipers and
-    scopes), Endurance (Tough, Shotguns). The older weapon trees (rifles, handguns, heavy, sniper, shotguns) still hold
-    the earlier perks, to be redone. A perk with `guns` only works with those gun types in hand; one with `when` only in a
+    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Each stat has one main
+    tree (`main: true`): Body (Juggernaut), Reflex (Acrobatics), Nerve (Infiltration), Focus (Sharp eye), Endurance
+    (Tough). There are no side trees and no weapon trees for now; they were cut to be redone later. A perk with `guns` only works with those gun types in hand; one with `when` only in a
     moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
   - **Perks are abilities, not bigger numbers** (sem's rule): a perk mostly lets you do something new, and its ranks
     are stages (`per` as a list: each rank adds its own stage; `stages` says it in words, shown in the Skills screen).
     A perk's `per` multiplies by its factor a rank (`mul: 0.6` = down to 60%), unlike a stat's per-point deltas.
     Plain % perks are kept for roots and a few rare cases.
-  - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
-    killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
-    little), shoulder charge, pinning rifle fire, dodge or slide to finish a reload, hold your breath on a sniper's scope,
-    vanish after a quiet kill.
+  - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): shoulder charge (Battering ram), dodge or
+    slide to finish a reload, vanish after a quiet kill.
     Machine-gun and sniper kills earn more killcams (`killcamChance`).
   - **Tough** (Endurance, `js/15i-tough.js`, numbers in `HARDY`): **Patch up** (root): B, or hold d-pad down (a tap is
     still a stim), bandages you once a minute, even mid-fight: 10% of max health at the end of a 1.3 s bandage, never
@@ -875,7 +871,7 @@ you, more so if they were close.
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
-| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, dodge reloads, scope slow motion, vanish |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): shoulder charge, dodge reloads, vanish motion, vanish |
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
 | 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |

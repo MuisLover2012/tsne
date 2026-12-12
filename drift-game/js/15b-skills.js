@@ -3,7 +3,7 @@
 // while testing (LEVELUP.free, or SK.free) points never run out. The five stats (Body, Endurance, Reflex, Nerve, Focus)
 // go from 0 to 10 and each point adds a little to some game stats. Perks sit in trees (TREES): one root, branching
 // down; a perk needs a rank of the perk above it, and its tier (depth) needs the tree's stat at TIER_NEED (a signature
-// perk always needs the top tier). Each stat has two main trees and a few side trees. Everything works through stat modifiers (05b); perks tied to a gun
+// perk always needs the top tier). Each stat has one main tree. Everything works through stat modifiers (05b); perks tied to a gun
 // type or a moment ("when") are switched on and off as that changes (skillLive). A few perks do something the stats
 // can't, through events: hot swap (rounds on a kill); the abilities ("act") live in 15c-abilities. The Skills screen (skillsTab, used by 18b-menu) draws each tree as a tree.
 // testLevel spends a level's points the way a build would (for the difficulty bots). Saved.
@@ -326,9 +326,8 @@ const treeIconHtml = T => (T.icon ? `<img class="skIcon" src="${T.icon}" alt="">
 const lvlText = T => (Number.isInteger(treeLevel(T)) ? treeLevel(T) : treeLevel(T).toFixed(1));
 // what a tree is and how it hangs together: what it's for, which stat opens its rows, and what it connects to
 function treeLinks(T) {
-  const st = STAT_BY[T.stats[0]].n,
-    kind = T.main ? `One of ${st}'s two main trees` : `A side tree of ${st}`;
-  return `${kind}: its rows open as ${st} rises (now ${lvlText(T)}).`;
+  const st = STAT_BY[T.stats[0]].n;
+  return `${st}'s main tree: its rows open as ${st} rises (now ${lvlText(T)}).`;
 }
 // the trees a stat feeds
 const treesOf = s => TREES.filter(T => T.stats.includes(s)).map(T => T.n);
