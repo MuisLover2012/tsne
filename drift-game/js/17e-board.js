@@ -38,7 +38,7 @@ function boardPrompt(sp, key) {
   const h = SF.foes.find(e => e.hulk && !e.boarded && Math.hypot(e.x - SH.x, e.y - SH.y, e.z - SH.z) < BOARD.reach);
   if (!h) return false;
   if (sp > BOARD.slow) setPrompt("Slow down to board the cutter", null, key);
-  else setPrompt("Board the cutter", () => startBoarding(h), key);
+  else setPrompt("Board the cutter", () => dockStart("hulk", h, () => startBoarding(h)), key); // dock alongside first (17m)
   return true;
 }
 // across to the hulk: its level, its crew, you as you were

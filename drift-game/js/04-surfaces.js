@@ -1262,6 +1262,146 @@ const PROP_M = {
   closet: closetModel(true, true),
   closetOpen: closetModel(true, false),
   closetDoor: closetModel(false, true),
+  // the runner's helm seat: a pedestal, a padded seat and a high back with a headrest, an orange harness, a flight
+  // stick on the right arm and a throttle on the left, their buttons lit (the pilot faces the front, y = Y-1)
+  pilotseat: model(20, 22, 32, k => {
+    k.cyl(10, 9, 5, 0, 1, 15);
+    k.cyl(10, 9, 2.4, 2, 8, 14);
+    k.ring(10, 9, 2.4, 3.4, 5, 5, 13);
+    k.bev(3, 16, 3, 19, 8, 11, 8, 2); // the seat
+    k.paint(4, 15, 4, 18, 11, 11, 9);
+    k.bev(3, 16, 0, 4, 11, 27, 8, 2); // the back
+    for (const z of [14, 18, 22]) k.paint(4, 15, 4, 4, z, z, 9);
+    k.bev(5, 14, 0, 3, 27, 31, 15, 1); // the headrest
+    k.paint(6, 13, 3, 3, 28, 30, 14);
+    for (const x of [6, 13]) k.box(x, x, 4, 4, 12, 26, 3); // the harness straps
+    k.box(6, 13, 4, 4, 17, 17, 3);
+    k.box(9, 10, 4, 4, 16, 18, 13); // its buckle
+    for (const x of [0, 17]) k.bev(x, x + 2, 3, 19, 12, 14, 14, 1); // the arms
+    k.cyl(18.5, 16, 1, 15, 19, 15); // the stick, its trigger lit
+    k.box(18, 19, 15, 15, 19, 20, 13);
+    k.box(18, 18, 17, 17, 18, 18, 18);
+    k.box(19, 19, 15, 15, 20, 20, 20);
+    k.box(0, 2, 13, 17, 15, 16, 15); // the throttle in its slot
+    k.box(1, 1, 14, 14, 16, 19, 14);
+    k.box(0, 2, 14, 14, 19, 20, 13);
+    k.box(0, 0, 16, 16, 15, 15, 27);
+  }),
+  // the flight console under the runner's glass: a slanted desk of screens (a scanner in the middle, systems either
+  // side), rows of keys, a throttle quadrant and switch banks, a lip along the front; the pilot sits at the front
+  flightdash: model(64, 18, 22, k => {
+    k.bev(0, 63, 4, 17, 0, 11, 15, 1);
+    k.box(1, 62, 5, 16, 0, 0, 0);
+    for (let x = 3; x <= 60; x += 3) k.box(x, x, 17, 17, 2, 9, 0); // vents along the base
+    k.bev(0, 63, 6, 17, 11, 12, 14, 1);
+    k.box(0, 63, 17, 17, 12, 13, 13); // the lip
+    // the slanted face rising toward the glass, with its screens
+    for (let z = 13; z <= 21; z++) {
+      const y0 = 15 - Math.round((z - 13) * 1.4);
+      k.box(1, 62, Math.max(0, y0 - 2), y0, z, z, 15);
+      if (z >= 14 && z <= 20) {
+        const scan = (x, c) => k.box(x, x, y0 + 1, y0 + 1, z, z, c);
+        for (let x = 24; x <= 39; x++) {
+          const d = Math.hypot(x - 31.5, (z - 17) * 2.2);
+          scan(x, d < 1.2 ? 28 : Math.abs(d - 5) < 0.5 || Math.abs(d - 2.7) < 0.4 ? 27 : (x + z) % 7 === 0 ? 26 : 23);
+        }
+        for (let x = 6; x <= 19; x++) scan(x, z === 15 || z === 18 ? 27 : x < 6 + ((z * 5) % 13) ? 26 : 24);
+        for (let x = 44; x <= 57; x++) scan(x, (x * 3 + z * 5) % 11 < 2 ? 20 : z % 2 ? 24 : 23);
+      }
+    }
+    for (const [a, b] of [
+      [5, 20],
+      [23, 40],
+      [43, 58],
+    ]) {
+      k.box(a, b, 4, 4, 14, 21, 14); // the screens' bezels
+      k.box(a, b, 4, 4, 21, 21, 13);
+    }
+    for (let x = 4; x <= 59; x += 2)
+      for (let y = 9; y <= 13; y += 2) if (x < 22 || x > 41) k.box(x, x, y, y, 13, 13, (x * 7 + y) % 9 === 0 ? 20 : 13); // keys
+    // the throttle quadrant in the middle, two levers forward
+    k.bev(26, 37, 9, 15, 13, 14, 14, 1);
+    for (const x of [29, 34]) {
+      k.box(x, x, 10, 10, 14, 18, 15);
+      k.box(x - 1, x + 1, 10, 11, 18, 19, 3);
+    }
+    for (let x = 27; x <= 36; x += 3) k.box(x, x, 14, 14, 14, 14, x % 2 ? 18 : 22); // its warning lamps
+  }),
+  // a galley along a bulkhead: cupboards under a steel worktop, a cooker with two rings glowing, a kettle and cups, a
+  // rack of tins, wall cupboards over it and a light strip under them
+  galley: model(60, 14, 36, k => {
+    k.bev(0, 59, 0, 11, 0, 14, 14, 1);
+    k.box(1, 58, 1, 11, 0, 0, 0);
+    for (let x = 2; x < 56; x += 11) {
+      k.box(x, x + 9, 12, 12, 2, 13, 15); // doors with a handle each
+      k.box(x + 1, x + 8, 12, 12, 3, 12, 14);
+      k.box(x + 7, x + 7, 13, 13, 9, 11, 13);
+    }
+    k.box(0, 59, 0, 13, 15, 16, 13); // the worktop
+    k.box(3, 17, 2, 11, 17, 17, 15); // the cooker, its rings hot
+    for (const x of [7, 14]) {
+      k.ring(x, 7, 1.6, 2.8, 17, 17, 19);
+      k.box(x, x, 7, 7, 17, 17, 18);
+    }
+    k.box(4, 16, 12, 12, 13, 14, 15);
+    for (const x of [5, 9, 13]) k.box(x, x, 13, 13, 14, 14, 20);
+    k.cyl(27, 6, 2.6, 17, 22, 13); // the kettle
+    k.cyl(27, 6, 1.2, 23, 23, 15);
+    k.box(30, 30, 5, 7, 18, 21, 15);
+    k.box(24, 24, 6, 6, 20, 21, 15);
+    for (const x of [35, 39]) k.cyl(x, 9, 1.3, 17, 19, x === 35 ? 7 : 3); // cups
+    k.bev(44, 57, 1, 6, 17, 20, 15, 1); // a rack of tins
+    for (let x = 45; x <= 56; x += 3) k.cyl(x + 1, 4, 1.2, 21, 23, [3, 13, 6, 4][(x >> 1) % 4]);
+    k.box(0, 59, 0, 1, 17, 26, 15); // the splashback
+    k.bev(0, 59, 0, 8, 27, 35, 14, 1); // wall cupboards
+    for (let x = 2; x < 56; x += 11) {
+      k.box(x, x + 9, 9, 9, 28, 34, 15);
+      k.box(x + 1, x + 8, 9, 9, 29, 33, 14);
+      k.box(x + 7, x + 7, 10, 10, 29, 30, 13);
+    }
+    k.box(2, 57, 7, 7, 26, 26, 28); // the light strip under them
+  }),
+  // the mess table bolted to the deck: a steel top with a raised rim on one heavy leg, two trays, cups, a tin and a
+  // hand lamp, a deck of worn cards
+  messtable: model(48, 24, 16, k => {
+    k.bev(18, 29, 8, 15, 0, 1, 15, 1);
+    k.box(21, 26, 10, 13, 2, 11, 14);
+    k.bev(0, 47, 0, 23, 12, 13, 14, 2); // the top
+    k.paint(2, 45, 2, 21, 13, 13, 13);
+    for (const [x, y] of [
+      [6, 4],
+      [30, 14],
+    ]) {
+      k.box(x, x + 9, y, y + 5, 14, 14, 15); // a tray with food on it
+      k.box(x + 1, x + 4, y + 1, y + 4, 15, 15, 3);
+      k.box(x + 6, x + 8, y + 1, y + 3, 15, 15, 6);
+    }
+    k.cyl(20, 6, 1.4, 14, 16, 7); // cups
+    k.cyl(42, 18, 1.4, 14, 16, 13);
+    k.cyl(26, 17, 1.8, 14, 15, 4); // a tin
+    k.box(36, 39, 4, 6, 14, 15, 15); // the hand lamp, on
+    k.box(39, 39, 5, 5, 14, 14, 20);
+    for (let i = 0; i < 4; i++) k.box(12 + i, 15 + i, 15 + i, 17 + i, 14, 14, i & 1 ? 12 : 13); // cards
+  }),
+  // two bunks stacked in a steel frame: mattresses, rumpled blankets and pillows, a ladder at the foot, a privacy
+  // curtain half drawn on the top one, a warm reading lamp on each
+  bunks: model(44, 20, 42, k => {
+    for (const x of [0, 42]) for (const y of [0, 17]) k.box(x, x + 1, y, y + 2, 0, 41, 15); // the posts
+    for (const z of [5, 22]) {
+      k.bev(0, 43, 0, 19, z, z + 2, 14, 1); // the frame
+      k.bev(2, 41, 1, 18, z + 3, z + 5, 13, 1); // the mattress
+      k.bev(12, 41, 1, 18, z + 5, z + 7, z === 5 ? 9 : 7, 1); // the blanket, rumpled
+      for (let x = 14; x < 40; x += 5) k.box(x, x + 1, 2, 17, z + 7, z + 7, z === 5 ? 8 : 6);
+      k.ball(6, 9, z + 7, 4.5, 6.5, 2, 12); // the pillow
+      k.box(1, 3, 0, 0, z + 9, z + 11, 15); // the reading lamp
+      k.box(2, 2, 1, 1, z + 9, z + 10, 20);
+    }
+    k.box(0, 43, 0, 0, 0, 41, 15); // the back panel
+    k.box(0, 43, 0, 43, 39, 41, 14); // the top
+    for (let z = 3; z <= 26; z += 5) k.box(38, 41, 19, 19, z, z, 15); // the ladder's rungs
+    for (const x of [37, 42]) k.box(x, x, 19, 19, 0, 30, 15);
+    for (let x = 2; x <= 20; x++) k.box(x, x, 19, 19, 25, 38, x % 3 ? 15 : 0); // the curtain, half drawn
+  }),
   spool: model(18, 18, 12, k => {
     for (const z of [0, 11]) k.cyl(9, 9, 9, z, z, 14);
     k.cyl(9, 9, 7.4, 1, 10, 3);

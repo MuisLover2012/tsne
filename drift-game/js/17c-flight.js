@@ -324,6 +324,7 @@ function tapDodge(code, side) {
 // steer, thrust and coast, guns, lock, seekers; the cutters; rounds; the dock
 function updFlight(dt) {
   if (SF.dead > 0) return flightDeadTick(dt);
+  if (DKS.on) return dockTick(dt); // the autopilot is docking (17m)
   const pd = PAD.ship || { mx: 0, my: 0, lx: 0, ly: 0 },
     B = SH.B;
   emit("shiptick", { dt });
@@ -426,7 +427,8 @@ function updFlight(dt) {
     sp = Math.hypot(SH.vx, SH.vy, SH.vz),
     fight = SF.foes.some(e => !e.dead);
   if (boardPrompt(sp, padOn() ? "B" : "E")); // a crippled ship close by (17e)
-  else if (dd < SHIP.dockR && sp < 14 && !fight) setPrompt("Dock", endFlight, padOn() ? "B" : "E");
+  else if (dd < SHIP.dockR && sp < 14 && !fight)
+    setPrompt("Dock", () => dockStart("station", null, endFlight), padOn() ? "B" : "E");
   else if (standPrompt(sp, padOn() ? "B" : "E")); // slow, out in the open: walk your deck (17f)
   else setPrompt(null);
   flightHud(sp, dd);
@@ -922,6 +924,7 @@ function breachSmoke(dt) {
 // ---- drawing ----
 // the camera: chasing behind and above the runner (easing after its turns), or in its cockpit
 function flightCamera() {
+  if (DKS.on) return dockCamera(); // the shot from outside while docking (17m)
   const B = SH.B,
     sh = SH.shake > 0 ? SH.shake : 0;
   SH.shake = Math.max(0, (SH.shake || 0) - FDT);
@@ -1034,23 +1037,10 @@ function renderFlight() {
     for (let i = 0; i < FB.length; i++) if (Math.random() < k * k) FB[i] = shade(0, 2.5, 0, 0);
     return;
   }
-  if (SH.view === "cockpit") cockpitFrame();
+  if (DKS.on) return void halos.push(...drawDock()); // the collar, its lamps, the fade (17m)
+  if (SH.view === "cockpit") cockpitDraw(); // the cockpit round you (17l)
   flightMarks();
   lockArcs();
-}
-// the cockpit's frame round the view: struts and a dash, lit faintly
-function cockpitFrame() {
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const u = x / W,
-        v = y / H,
-        strut =
-          Math.abs(u - 0.5 + (v - 0.5) * 0.35) > 0.47 ||
-          Math.abs(u - 0.18 - v * 0.08) < 0.012 ||
-          Math.abs(u - 0.82 + v * 0.08) < 0.012,
-        dash = v > 0.86 - Math.abs(u - 0.5) * 0.12;
-      if (strut || dash) FB[y * W + x] = shade(15, 1.6 + v * 0.6, x, y);
-    }
 }
 // targeting: your nose's reticle, a box on the target with its hull, the lock ring closing, the lead pip, an arrow at
 // the edge when it's behind you, and red marks on cutters locking you

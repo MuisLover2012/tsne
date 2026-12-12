@@ -20,9 +20,26 @@ const EVA = {
   reach: 1.1, // how close the hull must be to grab it
   bounce: 0.3, // how much speed into a surface comes back out
   hurtAt: 3.5, // speed into the hull that starts to hurt
-  hatch: [4.5, -0.75, 0.6], // just outside the outer door
+  hatch: [4.5, -0.75, 0.6], // just outside the station's outer door
+  shipHatch: [-1.7, -0.85, 0.05], // just outside your runner's side hatch, in the runner's frame (x forward, y right, z up)
 };
-const ES = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, air: 0, fuel: 0, grab: null, puffT: 0, hitT: 0 };
+const ES = {
+  hatch: EVA.hatch,
+  ship: false,
+  x: 0,
+  y: 0,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  yaw: 0,
+  pitch: 0,
+  air: 0,
+  fuel: 0,
+  grab: null,
+  puffT: 0,
+  hitT: 0,
+};
 // the sun and the stars, as directions (open space all round: no planet below)
 const SUN = norm3([0.55, -0.45, 0.5]),
   STARS = Array.from({ length: 420 }, (_, i) => {
@@ -150,13 +167,18 @@ function boxFaces(b, tile = 2.5) {
   face([x1, y0, z0], [0, y1 - y0, 0], [0, 0, z1 - z0], [1, 0, 0]);
   return out;
 }
-// out through the airlock: you float just outside its door, facing away from the hull, with full air and fuel
+// out through the airlock: you float just outside its door, facing away from the hull, with full air and fuel. From
+// your own runner's lock (a level airlock with ship: true, while it holds station out in the open) the spacewalk is
+// round the runner itself, where it hangs, its breaches there to weld
 function startEVA() {
   if (!suitUp()) return;
   if (!EVA_BOXES.length) buildStation();
-  dockRunner(); // your runner in the dock, with its breaches to weld (17d)
+  ES.ship = !!(LEVEL.airlock && LEVEL.airlock.ship && CB.from);
+  RW.at = ES.ship ? [SH.x, SH.y, SH.z] : null;
+  ES.hatch = ES.ship ? RW.at.map((v, i) => v + EVA.shipHatch[i]) : EVA.hatch;
+  dockRunner(); // your runner in the dock or out where it holds station, with its breaches to weld (17d)
   Object.assign(ES, { vx: 0, vy: -0.25, vz: 0, yaw: -PI / 2, pitch: 0, air: EVA.air, fuel: EVA.fuel, grab: null });
-  [ES.x, ES.y, ES.z] = [EVA.hatch[0], EVA.hatch[1] - 0.3, EVA.hatch[2]];
+  [ES.x, ES.y, ES.z] = [ES.hatch[0], ES.hatch[1] - 0.3, ES.hatch[2]];
   fxClear();
   MODE = "eva";
   setPrompt(null);
@@ -180,14 +202,16 @@ function suitUp() {
   toast("You seal yourself into the " + GEAR[ok[0]].n + ".", 2);
   return true;
 }
-// back in through the airlock: inside the west room, facing into it, air and fuel topped up
+// back in through the airlock: inside, by the lock's inner door (the west room's, or your runner's), air and fuel topped up
 function endEVA() {
   MODE = "walk";
   setPrompt(null);
   $("stealth").style.display = "";
-  P.x = 4.5;
-  P.y = 1.6;
-  P.a = PI / 2;
+  const al = ES.ship && LEVEL.airlock;
+  if (ES.ship) undockRunner(); // the runner's boxes off again: it flies on from here
+  P.x = al ? al.x + 0.4 : 4.5;
+  P.y = al ? al.y : 1.6;
+  P.a = al ? 0 : PI / 2;
   P.vx = P.vy = 0;
   P.pitch = 0;
   sfx("hiss");
@@ -326,7 +350,7 @@ function updEVA(dt) {
   }
   // what E does here: go inside at the hatch, grab the hull close by, or let go
   const near = evaNearest(ES.x, ES.y, ES.z),
-    dh = Math.hypot(ES.x - EVA.hatch[0], ES.y - EVA.hatch[1], ES.z - EVA.hatch[2]),
+    dh = Math.hypot(ES.x - ES.hatch[0], ES.y - ES.hatch[1], ES.z - ES.hatch[2]),
     key = padOn() ? "B" : "E";
   repairTick(dt); // welding a breach on the runner (17d)
   if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
@@ -398,7 +422,7 @@ function evaPuff(dx, dy, dz, boost) {
 // air, fuel, speed and the way back, where the health bars usually are
 function evaHud(near) {
   const sp = Math.hypot(ES.vx, ES.vy, ES.vz),
-    dh = Math.hypot(ES.x - EVA.hatch[0], ES.y - EVA.hatch[1], ES.z - EVA.hatch[2]);
+    dh = Math.hypot(ES.x - ES.hatch[0], ES.y - ES.hatch[1], ES.z - ES.hatch[2]);
   put(
     "hud",
     evaFightHud() +
@@ -514,7 +538,7 @@ function renderEVA() {
   const fight = [...drawField(FDT), ...drawBreaches(), ...drawEvaFight()];
   drawGloves();
   // a marker on the airlock lamp, so you can find your way back
-  const hq = evaProj(EVA.hatch[0], EVA.hatch[1], EVA.hatch[2] + 1.1);
+  const hq = evaProj(ES.hatch[0], ES.hatch[1], ES.hatch[2] + (ES.ship ? 0.6 : 1.1));
   if (hq && Math.sin(TIME * 4) > -0.3)
     for (let k = -3; k <= 3; k++) {
       px(hq[0] + k, hq[1] - 6 * RS + Math.abs(k), shade(21, 0, 0, 0));
