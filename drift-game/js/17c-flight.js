@@ -39,7 +39,7 @@ const SHIP = {
   autoCone: 0.45, // a cutter this close to your nose becomes the target by itself
   bolt: 110, // cutters' bolts: slow enough to see and dodge
   boltLife: 2.5,
-  hitDmg: 17, // a cutter's bolt on your hull
+  hitDmg: 8, // a cutter's bolt on your hull
   lockCone: 0.3, // radians off your nose a target must stay in while you lock it
   lockT: 1.8, // seconds of holding it there (longer on a ship running cold, shorter from behind it)
   lockRange: 220,
@@ -781,7 +781,7 @@ function cutterTick(e, dt) {
   e.cd -= dt;
   if (off < SHIP.enemyCone && d < SHIP.enemyRange && e.cd <= 0 && !e.cold) {
     const locked = e.lockOn >= 1;
-    e.cd = e.burst > 0 ? 0.12 : locked ? 0.6 + Math.random() * 0.4 : 1.2 + Math.random() * 0.8;
+    e.cd = e.burst > 0 ? 0.1 : locked ? 0.45 + Math.random() * 0.3 : 0.8 + Math.random() * 0.5;
     e.burst = e.burst > 0 ? e.burst - 1 : locked ? 3 : 0;
     cutterShot(e, d);
   }
@@ -791,7 +791,8 @@ function cutterTick(e, dt) {
     e.turCd = e.lockOn >= 1 ? 0.5 : 1.4;
     cutterShot(e, d, toWorld([e.x, e.y, e.z], e.B, [0.8 + Math.cos(e.turA || 0) * 2.6, Math.sin(e.turA || 0) * 2.6, 0.9]));
   }
-  ringTick(e, dt, d); // a gunship's ring of slow bolts (17k)
+  ringTick(e, dt, d); // a gunship's rings of slow bolts (17k)
+  sweepTick(e, dt, d); // a cutter's stream across your path (17k)
   if (e.seekers > 0 && e.lockOn >= 1 && (e.seekT || 0) < TIME) {
     e.seekT = TIME + 7;
     e.seekers--;
@@ -830,7 +831,7 @@ function cutterShot(e, d, from) {
       SH.y + SH.vy * t * 0.95 - m[1] + (Math.random() - 0.5) * d * miss,
       SH.z + SH.vz * t * 0.95 - m[2] + (Math.random() - 0.5) * d * miss,
     ]);
-  volleyFan(e, m, aim, e.lockOn >= 1 ? VOLLEY.fan : 1); // locked: a fan to weave through (17k)
+  volleyFan(e, m, aim, VOLLEY.fan[e.lockOn >= 1 ? 1 : 0]); // a fan to weave through, wider once locked (17k)
   e.flash = Math.max(e.flash, 0.04);
   if (d < 90) sfx("egun", 0.2);
 }

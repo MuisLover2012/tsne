@@ -40,20 +40,22 @@ const RAIDER_LOOKS = {
       head: { p: [0, 0, 0.29], ax: [0, 0, 1], key: "look" },
     },
     boxes: [
-      [-0.08, 0.08, -0.13, -0.02, -0.48, -0.06, 13, "legL"],
+      [-0.08, 0.08, -0.13, -0.02, -0.48, -0.06, 3, "legL"],
+      [0.08, 0.085, -0.12, -0.03, -0.3, -0.26, 19, "legL"],
       [-0.09, 0.11, -0.14, -0.01, -0.52, -0.46, 15, "legL"],
-      [-0.08, 0.08, 0.02, 0.13, -0.48, -0.06, 13, "legR"],
+      [-0.08, 0.08, 0.02, 0.13, -0.48, -0.06, 3, "legR"],
+      [0.08, 0.085, 0.03, 0.12, -0.3, -0.26, 19, "legR"],
       [-0.09, 0.11, 0.01, 0.14, -0.52, -0.46, 15, "legR"],
-      [-0.1, 0.1, -0.16, 0.16, -0.06, 0.28, 2],
-      [-0.11, 0.105, -0.165, 0.165, 0.08, 0.13, 4],
+      [-0.1, 0.1, -0.16, 0.16, -0.06, 0.28, 3],
+      [-0.11, 0.105, -0.165, 0.165, 0.08, 0.13, 20],
       [-0.24, -0.1, -0.12, 0.12, -0.02, 0.27, 15],
       [-0.26, -0.24, -0.08, -0.02, 0, 0.06, 27, "jet"],
       [-0.26, -0.24, 0.02, 0.08, 0, 0.06, 27, "jet"],
       [-0.09, 0.09, -0.09, 0.09, 0.29, 0.47, 13, "head"],
       [0.09, 0.1, -0.07, 0.07, 0.34, 0.43, 18, "head"],
       [-0.02, 0.02, 0.06, 0.08, 0.44, 0.56, 15, "head"],
-      [0, 0.22, 0.1, 0.18, 0.12, 0.2, 2, "arms"],
-      [0, 0.22, -0.18, -0.1, 0.12, 0.2, 2, "arms"],
+      [0, 0.22, 0.1, 0.18, 0.12, 0.2, 3, "arms"],
+      [0, 0.22, -0.18, -0.1, 0.12, 0.2, 3, "arms"],
       [0.12, 0.46, -0.03, 0.03, 0.15, 0.22, 15, "arms"],
       [0.18, 0.26, -0.025, 0.025, 0.06, 0.15, 15, "arms"],
     ],
@@ -66,19 +68,21 @@ const RAIDER_LOOKS = {
       head: { p: [0, 0, 0.3], ax: [0, 0, 1], key: "look" },
     },
     boxes: [
-      [-0.1, 0.1, -0.15, -0.02, -0.5, -0.06, 15, "legL"],
+      [-0.1, 0.1, -0.15, -0.02, -0.5, -0.06, 4, "legL"],
+      [0.1, 0.105, -0.14, -0.03, -0.32, -0.28, 18, "legL"],
       [-0.11, 0.13, -0.16, -0.01, -0.55, -0.48, 14, "legL"],
-      [-0.1, 0.1, 0.02, 0.15, -0.5, -0.06, 15, "legR"],
+      [-0.1, 0.1, 0.02, 0.15, -0.5, -0.06, 4, "legR"],
+      [0.1, 0.105, 0.03, 0.14, -0.32, -0.28, 18, "legR"],
       [-0.11, 0.13, 0.01, 0.16, -0.55, -0.48, 14, "legR"],
-      [-0.13, 0.13, -0.2, 0.2, -0.08, 0.3, 14],
-      [-0.14, 0.135, -0.205, 0.205, 0.14, 0.2, 3],
+      [-0.13, 0.13, -0.2, 0.2, -0.08, 0.3, 4],
+      [-0.14, 0.135, -0.205, 0.205, 0.14, 0.2, 18],
       [-0.3, -0.13, -0.15, 0.15, -0.04, 0.3, 15],
       [-0.32, -0.3, -0.1, -0.03, 0, 0.07, 27, "jet"],
       [-0.32, -0.3, 0.03, 0.1, 0, 0.07, 27, "jet"],
       [-0.1, 0.1, -0.1, 0.1, 0.3, 0.5, 14, "head"],
       [0.1, 0.11, -0.08, 0.08, 0.36, 0.45, 19, "head"],
-      [0, 0.24, 0.12, 0.22, 0.12, 0.22, 14, "arms"],
-      [0, 0.24, -0.22, -0.12, 0.12, 0.22, 14, "arms"],
+      [0, 0.24, 0.12, 0.22, 0.12, 0.22, 4, "arms"],
+      [0, 0.24, -0.22, -0.12, 0.12, 0.22, 4, "arms"],
       [0.12, 0.55, -0.04, 0.04, 0.14, 0.24, 15, "arms"],
       [0.2, 0.3, -0.03, 0.03, 0.04, 0.14, 15, "arms"],
     ],
@@ -532,6 +536,7 @@ function drawEvaFight() {
       p = [e.x, e.y, e.z];
     drawModel(e.look, p, B, {
       glow: e.dead ? 3 : e.tell > 0 ? -0.6 : 0,
+      dark: e.dead ? 0 : -1.2, // lit up against the dark: raiders must read at a glance
       tint: e.flash > 0 ? 12 : null,
       pose: raiderPose(e), // limbs (17j)
       skip: pt => pt.k === "jet" && !(e.thr > 0.3) && !e.dead,
@@ -558,8 +563,8 @@ function drawEvaFight() {
   halos.push(...drawSlugs());
   return halos;
 }
-// a raider marked so it reads at any range: its suit lamp glows, a red chevron sits over it (bigger the farther it is,
-// brighter once it's on you), and one out of view shows as an arrow at the screen's edge pointing to it
+// a raider marked so it reads at any range (its suit is bright orange or yellow with glowing bands): its suit lamp glows, a red chevron sits over it (bigger the farther it is,
+// red once it's on you), and one out of view shows as an arrow at the screen's edge pointing to it
 const MARK = { lamp: [255, 120, 70], far: 18, edge: 10 };
 function foeMark(e, halos) {
   const dx = e.x - EC.x,
@@ -568,7 +573,7 @@ function foeMark(e, halos) {
     cz = dx * EC.f[0] + dy * EC.f[1] + dz * EC.f[2],
     sx = dx * EC.r[0] + dy * EC.r[1] + dz * EC.r[2],
     sy = dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2],
-    c = e.seen > 0 ? 18 : 15,
+    c = e.seen > 0 ? 18 : 19, // glowing red once it has seen you, glowing orange before
     q = cz > 0.05 ? [W / 2 + (sx * EC.fv) / cz, H / 2 - (sy * EC.fv) / cz] : null;
   if (q && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) {
     halos.push({ x: q[0], y: q[1] + 2 * RS, z: 0, r: 4 * RS, i: 0.9, c: MARK.lamp });

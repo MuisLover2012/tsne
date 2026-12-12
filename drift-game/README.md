@@ -305,7 +305,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   the docking module (two scavs, 80 integrity, one heavy, 150). They hang 6-11 cells off you where they have a line
   on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (14 each),
   led to where you're drifting. Before each burst the visor flares red and a tone sounds. Their aim settles the
-  longer they watch you. A red chevron marks each one (twice as big past 18 m), its suit lamp glows, and one out of view shows as a red arrow at the screen's edge. Their suits breach like yours: a round through the visor does
+  longer they watch you. Their suits are bright orange (scavs) or yellow (the heavy) with glowing bands, lit up against the dark. A glowing chevron marks each one (twice as big past 18 m), its suit lamp glows, and one out of view shows as a red arrow at the screen's edge. Their suits breach like yours: a round through the visor does
   double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
 - **Moving in a suit** (17j-evamotion, numbers in `EVAM`): the view leans into your side jets and nods with your
@@ -340,8 +340,9 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
   (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
   thrust and coast cold.
-- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): a cutter locked on you fires each round as a fan of three
-  bolts; the reaver charges (sparks, a tone) and fires a ring of ten slow bolts round one at you. A bolt that goes
+- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): every cutter round is a fan (3 bolts, 5 once locked on
+  you), each bolt only 8 damage, and every few seconds a cutter sweeps a stream of 16 bolts across your path; the
+  reaver charges (sparks, a tone) and fires two rings of slow bolts (14 and 20) round one at you. A bolt that goes
   through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
   again. With the Perfect dodge perk (Acrobatics) time slows for 2.2 s, you turn at nearly full speed, and your cannon
   fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,

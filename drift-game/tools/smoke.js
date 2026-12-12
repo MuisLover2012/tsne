@@ -2697,7 +2697,7 @@ const SHOTS = process.argv.includes("--shots");
     };
     const n0 = SLUGS.length;
     for (let i = 0; i < 60; i++) ringTick(e, 1 / 60, 80);
-    const ring = SLUGS.length - n0 >= VOLLEY.ring.n + 1;
+    const ring = SLUGS.length - n0 >= VOLLEY.ring.n[0] + VOLLEY.ring.n[1] + 1;
     endFlight();
     return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring };
   });
