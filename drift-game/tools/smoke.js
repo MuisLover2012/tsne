@@ -3608,19 +3608,21 @@ const SHOTS = process.argv.includes("--shots");
     const hp0 = g.hp,
       me0 = S.hp,
       tpv0 = TPV;
-    TPV = true; // your arm is really round their neck: the hand on their throat
+    TPV = true; // your arm is really round them: the hand on their chest
     P.tpd = 1.45;
+    sim(0.05);
     r.shieldGrip = handGaps(g)[0] <= 0.02;
     TPV = tpv0;
     BOLTS.push({ x: g.x + 1.5, y: g.y, z: 0.45, vx: -14, vy: 0, vz: 0, sx: g.x + 3, sy: g.y });
     sim(0.25);
     r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < walk0;
-    // held in front of you, pressed against you but not through you (only the arm round their neck presses in)
+    // held against you but not through you (only your forearm and their hands on it touch)
     const tpv = TPV;
     TPV = true;
     P.tpd = 1.45;
+    sim(0.05);
     r.inYou = heldOverlap(g);
-    r.shieldFit = r.inYou < 150;
+    r.shieldFit = r.inYou < 60;
     r.inYou = String(r.inYou);
     TPV = tpv;
     promptCB && promptCB();
@@ -3717,6 +3719,11 @@ const SHOTS = process.argv.includes("--shots");
     r.inYou = heldOverlap(e);
     r.onShoulders = r.inYou !== null && r.inYou < 30;
     r.armRound = handGaps(e)[1] <= 0.02; // your right hand is on its legs
+    keys.KeyC = true; // crouched, the body comes down with your shoulder and the hand stays on it
+    sim(0.6);
+    r.carryLow = P.cr > 0.9 && handGaps(e)[1] <= 0.02 && heldOverlap(e) < 30;
+    keys.KeyC = false;
+    sim(0.6);
     // dragging instead: a hand on each ankle, its shoulders on the deck
     carryDrop(e);
     P.crun = false;
@@ -3727,6 +3734,12 @@ const SHOTS = process.argv.includes("--shots");
     let low = 9;
     for (let i = 2; i < pts.length; i += 3) low = Math.min(low, pts[i]);
     r.dragGrip = dg[0] <= 0.02 && dg[1] <= 0.02 && Math.abs(low) < 0.03;
+    keys.KeyC = true; // crouched: the same grip, lower
+    sim(0.6);
+    const dc = handGaps(e);
+    r.dragLow = P.cr > 0.9 && dc[0] <= 0.02 && dc[1] <= 0.02;
+    keys.KeyC = false;
+    sim(0.6);
     toggleDrag(e);
     sim(0.05);
     r.laidDown = !e.drape && !e.lift;

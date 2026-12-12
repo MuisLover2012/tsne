@@ -796,7 +796,10 @@ drawn body; `handGaps` in `tools/clip.js` measures hand to body, and smoke keeps
 folded over your right shoulder, hips on the shoulder, your arm hooked over the back of its knees, its trunk and arms
 hanging down your back (`carryTick`, `drapePose`, `INFIL.carry`). A dragged body is hauled by the ankles, a hand on
 each, its shoulders trailing on the deck behind you and swinging round as you turn (`dragTick`, `dragTilt`, `DRAG`).
-A human shield has your left arm round its neck from behind (`JUGG.shield.fit`). When they are let go or thrown,
+A human shield is pulled in close at your left: your arm goes round the outside of its shoulder, the forearm lies
+across its chest under the helmet's rim and its hands pull at that forearm (`JUGG.shield.fit` and `side`; through
+your own eyes it is held further out, `eye`, so you still see it). Carry and drag work crouched too: the pose is
+the crouch legs with the same arms (`crouch+carry`, `c0+drag`), and the body follows your hands down. When they are let go or thrown,
 `keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
 
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
@@ -1016,7 +1019,7 @@ you, more so if they were close.
   --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
   at the top of the file.
 - `node drift-game/tools/poses.js [move ...]` (a few seconds a move): your own body in third person through wallrun,
-  hang, slide, run, crun, carry, carryrun, shield, drag, choke, bandage, dodge and jump, frame by frame from three camera angles
+  hang, slide, run, crun, carry, carryrun, carrycrouch, shield, drag, dragcrouch, choke, bandage, dodge and jump, frame by frame from three camera angles
   (a fixed orbit round your body, so a drawn gun or a held guard doesn't turn the camera with you)
   into /tmp/poses/MOVE.png, and for each frame how much of the body is inside a wall or under the deck and the gap
   left to the wall (`tools/clip.js`, also used by smoke; its `heldOverlap` counts how much of a carried body or a human shield sits inside yours, which smoke keeps near zero; `handGaps` gives how far each hand is from the held body). Animation rules it checks: nothing through walls or the

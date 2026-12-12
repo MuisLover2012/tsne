@@ -27,9 +27,10 @@ const JUGG = {
     fall: 0.3,
     rise: 0.45,
   },
-  // shield: reach to grab; the fit (voxels in front) and step to your left; how long they hold still; your pace;
-  // one-handed spread; the shove and how long they lie after it
-  shield: { reach: 1.1, fit: 14, side: 0.16, hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
+  // shield: reach to grab; the fit (voxels in front) and step to your left when your body is drawn (pulled in close,
+  // your arm round them) and through your own eyes (eye: further out, so you see them); how long they hold still;
+  // your pace; one-handed spread; the shove and how long they lie after it
+  shield: { reach: 1.1, fit: 7.3, side: 0.2, eye: [14, 0.16], hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
   scare: { kills: 3, win: 8, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
 };
@@ -240,8 +241,9 @@ function shieldTick(dt) {
   const x0 = e.x,
     y0 = e.y,
     k = Math.min(1, sh.t / 0.15),
-    side = JUGG.shield.side * k;
-  gripPlace(e, { x: P.x, y: P.y, fa: P.a, oz: 0, lean: [0, 0] }, k, JUGG.shield.fit); // as a grip holds them (13l)
+    [fit, off] = playerBody() ? [JUGG.shield.fit, JUGG.shield.side] : JUGG.shield.eye,
+    side = off * k;
+  gripPlace(e, { x: P.x, y: P.y, fa: P.a, oz: 0, lean: [0, 0] }, k, fit); // as a grip holds them (13l)
   e.x += Math.sin(P.a) * side;
   e.y -= Math.cos(P.a) * side;
   if (solid(e.x, e.y)) [e.x, e.y] = [x0, y0]; // never into a wall
