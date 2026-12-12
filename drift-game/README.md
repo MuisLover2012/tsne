@@ -440,7 +440,6 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     Plain % perks are kept for roots and a few rare cases.
   - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): shoulder charge (Battering ram), dodge or
     slide to finish a reload, vanish after a quiet kill.
-    Machine-gun and sniper kills earn more killcams (`killcamChance`).
   - **Tough** (Endurance, `js/15i-tough.js`, numbers in `HARDY`): **Patch up** (root): B, or hold d-pad down (a tap is
     still a stim), bandages you once a minute, even mid-fight: 10% of max health at the end of a 1.3 s bandage, never
     past 60%. Your hands are busy (gun lowered, no firing, `P.busy`); first person shows the left forearm wound in white
