@@ -21,11 +21,9 @@
 <div class="ui" id="menu" style="pointer-events:auto"></div>
 <div class="ui" id="pause" style="pointer-events:auto"><div class="panel box pbox">
   <h2>Paused</h2>
-  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Start over (level 1, unlimited points)</button><button class="btn alt" id="bAll">Learn every skill (test)</button><button class="btn alt" id="bSuit">Suit menu (I)</button><button class="btn alt" id="bQual">Detail</button>
-  <p class="small ctl">WASD move &middot; mouse look &middot; click fire &middot; right-click aim &middot; R reload &middot; Shift sprint &middot; C crouch (slide while sprinting) &middot; double-tap A/D/S or Alt dodge (works in the air) &middot; Space jump (again by a wall: wall jump; or vault over low cover) &middot; Z/X lean &middot; G throw a noise-maker &middot; F use a stim &middot; B bandage (Patch up) &middot; Y tag what you aim at &middot; N smoke bomb &middot; 1/2 or Tab swap to your sidearm &middot; T next weapon variant &middot; Q punch (hold behind someone: takedown) &middot; E talk / use (by a body: search it) &middot; H holster &middot; V third person &middot; I suit menu (K skills, M map, L log) &middot; P or Esc pause</p>
-  <p class="small ctl">Controller: LS move (click: sprint) &middot; RS look (click: crouch, slide while sprinting) &middot; RT fire (punch with the gun away) &middot; LT aim &middot; A jump, vault, talk or use (by a body: search it) &middot; B punch (hold behind someone: takedown) &middot; X reload &middot; Y swap to your sidearm (hold: put the gun away) &middot; RB dodge &middot; LB throw a noise-maker (hold: a smoke bomb) &middot; d-pad up next weapon variant &middot; d-pad down stim (hold: bandage) &middot; d-pad left third person (hold: lean left) &middot; d-pad right tag (hold: lean right; aiming against cover leans by itself) &middot; View suit menu &middot; Menu pause. In menus: d-pad or LS to move, A to pick, B back, RS scrolls; suit menu: up/down list, left/right category, A/X/Y the buttons shown, LB/RB screen, Menu starts</p>
+  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Start over (level 1, unlimited points)</button><button class="btn alt" id="bAll">Learn every skill (test)</button><button class="btn alt" id="bCtl">Controls</button><button class="btn alt" id="bSuit">Suit menu (I)</button><button class="btn alt" id="bQual">Detail</button>
   <p class="small" style="color:#566c86;margin-top:14px">P or Esc pauses &middot; on a pad: Menu pauses, d-pad moves, A picks, B resumes</p>
-</div></div>
+</div><div class="panel box cbox" id="ctlBox" style="display:none"></div></div>
 <script src="js/01-core.js"></script>
 <script src="js/01b-gpu.js"></script>
 <script src="js/02-audio.js"></script>
@@ -70,6 +68,7 @@
 <script src="js/15a-weapons.js"></script>
 <script src="js/15-builds.js"></script>
 <script src="js/16-pause.js"></script>
+<script src="js/16a-controls.js"></script>
 <script src="js/17-eva.js"></script>
 <script src="js/17a-space.js"></script>
 <script src="js/17b-evafight.js"></script>

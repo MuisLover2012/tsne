@@ -4239,6 +4239,32 @@ const SHOTS = process.argv.includes("--shots");
   });
   check("frame time", ms < 30, { msPerFrame: +ms.toFixed(1) });
   await shot("hall");
+  // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
+  const ctl = await ev(() => {
+    const r = {};
+    togglePause(true);
+    $("bCtl").click();
+    CTL.tab = "pad";
+    drawControls();
+    const n = PAD_SCHEME.left.length + PAD_SCHEME.right.length;
+    r.pad =
+      n === 16 &&
+      $("ctlBox").querySelectorAll(".ctlCol p").length === n &&
+      $("ctlBox").querySelectorAll(".lead path").length === n;
+    r.list = $("ctlBox").offsetParent !== null && $("bResume").offsetParent === null;
+    $("ctlBox").querySelector('[data-tab="keys"]').click();
+    r.keys = $("ctlBox").querySelectorAll(".ctlKeys p").length === KEY_SCHEME.length;
+    pauseBack(); // back leaves the controls first, then the pause menu
+    r.back = PAUSEO && $("ctlBox").offsetParent === null && $("bResume").offsetParent !== null;
+    pauseBack();
+    r.closed = !PAUSEO;
+    return r;
+  });
+  check(
+    "controls screen: every pad button labelled on the drawing, the keys listed, back steps out",
+    Object.values(ctl).every(Boolean),
+    ctl,
+  );
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();

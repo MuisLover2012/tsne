@@ -1275,3 +1275,27 @@ body #dlg > small {
   mask-image: linear-gradient(transparent, #000 36px);
 }
 #menu { --on: 255 150 60; --sOn: rgb(var(--on)); --sBad: rgb(var(--on)); }
+
+/* ===== the controls screen (16a): a drawn controller with a label for every button, or the list of keys ===== */
+.cbox { width: min(96vw, 860px); max-height: 94vh; overflow-y: auto; text-align: left; padding: 28px 34px; }
+.ctlTabs { display: flex; gap: 8px; margin: 0 0 16px; }
+.ctlTabs .btn { margin: 0; padding: 8px 16px; font-size: 14px; border-radius: 999px; border: 1px solid var(--uLine); background: none; color: var(--uInk); }
+.ctlTabs .btn.on { background: rgb(var(--hot) / 0.16); border-color: rgb(var(--hot) / 0.6); }
+.ctlTabs .btn:hover, .ctlTabs .btn.padfocus { color: rgb(var(--hot)); outline: none !important; box-shadow: 0 0 0 2px rgb(var(--hot) / 0.5); }
+.ctlStage { position: relative; width: 760px; height: 352px; margin: 0 auto; }
+.ctlPad { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ctlPad .body { fill: rgb(255 255 255 / 0.05); stroke: var(--uInk); stroke-width: 1.5; }
+.ctlPad .pb { fill: rgb(255 255 255 / 0.1); stroke: var(--uInk); stroke-width: 1.2; }
+.ctlPad text { font: 400 10px var(--uMono, monospace); fill: var(--uInk); text-anchor: middle; }
+.ctlPad .lead path { stroke: rgb(var(--hot) / 0.55); stroke-width: 1; fill: none; }
+.ctlPad .lead circle { fill: rgb(var(--hot)); }
+.ctlPad .lead circle { r: 2; }
+.ctlCol { position: absolute; top: 0; width: 218px; }
+.ctlCol.l { left: 0; text-align: right; }
+.ctlCol.r { right: 0; }
+.ctlCol p { height: 44px; margin: 0; display: flex; flex-direction: column; justify-content: center; font-size: 13px; line-height: 1.2; color: var(--uInk); }
+.ctlCol b { font: 400 10px var(--uMono, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: rgb(var(--hot)); }
+.ctlCol small { font-size: 10.5px; color: var(--uDim); }
+.ctlKeys { columns: 2; column-gap: 34px; }
+.ctlKeys p { margin: 0 0 7px; display: flex; gap: 12px; font-size: 13px; line-height: 1.3; color: var(--uInk); break-inside: avoid; }
+.ctlKeys b { flex: none; width: 150px; font: 400 11px var(--uMono, monospace); color: rgb(var(--hot)); }

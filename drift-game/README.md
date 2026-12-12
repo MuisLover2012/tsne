@@ -102,7 +102,9 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
   d-pad up next variant · d-pad down: tap a stim, hold to bandage · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
 - **No start card**: the game opens straight on the training deck; the first click goes full screen and takes the
-  mouse. The controls list sits in the pause menu. The pause menu's **Start over** (`startOver`, 15b) puts you back at
+  mouse. The pause menu's **Controls** opens the controls screen (`js/16a-controls.js`): a drawn controller with a
+  line from every button to what it does (a tap, and what holding it does; table `PAD_SCHEME`), and a tab with the
+  keys (`KEY_SCHEME`). It opens on the controller's tab when you hold one; B or Esc steps back (`pauseBack`). The pause menu's **Start over** (`startOver`, 15b) puts you back at
   level 1 with every point given back and unlimited points (test mode), in a fresh room. The game starts in test mode
   too, and the pause menu then has **Learn every skill** (`learnAll`): every stat to 10, every perk to its top rank
   (kept out of the Skills screen, where a pad's A used to press it by accident).
@@ -863,6 +865,7 @@ you, more so if they were close.
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
+| 16a-controls | the controls screen in the pause menu: the pad's buttons on a drawing (`PAD_SCHEME`, `padDrawing`) and the keys (`KEY_SCHEME`) |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
 | 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |

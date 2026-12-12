@@ -184,7 +184,7 @@ function padMenu(el, mx, ly, dt) {
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
   if (pressed(0)) cur.click();
   else if (pressed(1) || pressed(9)) {
-    if (el.id === "pause") togglePause(false);
+    if (el.id === "pause") pauseBack();
     else if (pressed(9)) {
       el.style.display = "none"; // the start card: Menu starts play, full screen
       goFull();
