@@ -305,6 +305,13 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   longer they watch you. A red chevron marks each one. Their suits breach like yours: a round through the visor does
   double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
+- **Moving in a suit** (17j-evamotion, numbers in `EVAM`): the view leans into your side jets and nods with your
+  thrust, swings a touch behind every change of speed and springs back, and rises and falls with your breathing.
+  Grab the hull and your gloved hand comes up and closes on it; push off and both hands shove. Each breath out fogs
+  the bottom of the visor, quicker and thicker on hard boosts or short of air. Raiders move in theirs: the body only
+  half follows the aim while arms and gun do the rest (lowered until they've seen you), they lean and bank into their
+  thrust, their legs kick while the jets burn (lit blue) and drift loose while they hang, heads turn while they
+  search, and a dead one's limbs flail as it tumbles. Hits flash white and knock bits of suit off; a kill bursts.
 
 ## Flying and ship fights (17c-flight, 17d-repair, data in `content/space/`)
 - **Home on a reset** (`shipHome`, 17c): any reset of the room (going down, a load, Start over) puts your runner back in
@@ -901,6 +908,7 @@ you, more so if they were close.
 | 17g-spacefx | how space fights look: ships breaking into pieces (`breakUp`, `wreckTick`, `drawWrecks`), muzzle flashes, hit flashes, dust streaking past (`drawMotes`), posing models' moving parts (`poseShips`) |
 | 17h-field | the space round the station: the rock field, the wreck, traffic and buoys (`buildField`, `drawField`), and what's solid (`fieldHit`, `fieldBlocks`, `shipBumpField`, `steerClear`) |
 | 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
+| 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, dodge reloads, scope slow motion, vanish |

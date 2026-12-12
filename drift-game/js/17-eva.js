@@ -277,6 +277,7 @@ function updEVA(dt) {
       ES.vy = d[1] * EVA.shove;
       ES.vz = d[2] * EVA.shove;
       ES.grab = null;
+      ES.pushT = EVAM.push; // both hands shove (17j)
       sfx("clank", 0.5);
     }
   } else {
@@ -306,6 +307,8 @@ function updEVA(dt) {
     }
   }
   ES.held = !!(keys.Space || PAD.b[0]);
+  ES.inp = ES.grab ? { fw: 0, st: 0, up: 0, boost: false } : { fw, st, up, boost };
+  evaMotionTick(dt); // how your body moves in the suit (17j)
   // drift: nothing slows you down out here
   ES.x += ES.vx * dt;
   ES.y += ES.vy * dt;
@@ -500,14 +503,16 @@ function renderEVA() {
   const { f, r, u } = evaAxes(),
     sh = ES.shake > 0 ? ES.shake : 0;
   ES.shake = Math.max(0, (ES.shake || 0) - FDT);
-  Object.assign(EC, { x: ES.x, y: ES.y, z: ES.z, f, r, u, fv: H * 1.05 });
+  Object.assign(EC, evaView(f, r, u), { fv: H * 1.05 }); // leaning, lagging and breathing (17j)
   if (sh) {
     EC.x += (Math.random() - 0.5) * sh * 0.1;
     EC.z += (Math.random() - 0.5) * sh * 0.1;
   }
   const sp = drawSky();
   drawHull();
-  const fight = [...drawField(FDT), ...drawBreaches(), ...drawEvaFight()]; // the rock field and traffic (17h) // the runner's breaches (17d); raiders, rounds and sparks (17b)
+  // the rock field and traffic (17h); the runner's breaches (17d); raiders, rounds and sparks (17b); your hands (17j)
+  const fight = [...drawField(FDT), ...drawBreaches(), ...drawEvaFight()];
+  drawGloves();
   // a marker on the airlock lamp, so you can find your way back
   const hq = evaProj(EVA.hatch[0], EVA.hatch[1], EVA.hatch[2] + 1.1);
   if (hq && Math.sin(TIME * 4) > -0.3)
@@ -520,6 +525,7 @@ function renderEVA() {
   POST.tint = null;
   POST.halos = [...(sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...fight];
   evaOverlay(); // your gun, the crosshair, a breach (17b)
+  visorBreath(); // (17j)
 }
 // the inner door of the airlock, on the west room's north wall: a heavy door in a striped frame, a wheel, a green lamp
 const HATCH_TEX = mk((x, y) => {

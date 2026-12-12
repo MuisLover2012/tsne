@@ -2646,6 +2646,40 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(hard).every(Boolean),
     hard,
   );
+  // moving in a suit (17j): a side jet leans the view, a grab brings your hand up, a raider's legs and aim move
+  const suitMove = await ev(() => {
+    resetRoom();
+    startEVA();
+    for (let i = 0; i < 60; i++) {
+      TIME += 1 / 60;
+      FDT = 1 / 60;
+      keys.KeyD = true;
+      updEVA(1 / 60);
+    }
+    keys.KeyD = false;
+    const leans = Math.abs(ES.rollV) > 0.05;
+    const nb = evaNearest(ES.x, ES.y, ES.z);
+    evaGrab(nb);
+    for (let i = 0; i < 40; i++) {
+      TIME += 1 / 60;
+      FDT = 1 / 60;
+      updEVA(1 / 60);
+    }
+    const hand = ES.reachV > 0.8;
+    renderEVA();
+    const e = { look: RAIDER_LOOKS.scav, pitch: 0.3, thr: 1, lean: 0.2, seen: 1, tell: 0, dead: false },
+      a = raiderPose(e);
+    TIME += 0.2;
+    const b = raiderPose(e),
+      limbs = a.legL !== b.legL && Math.abs(a.aim) > 0.1;
+    endEVA();
+    return { leans, hand, limbs };
+  });
+  check(
+    "moving in a suit: side jets lean the view, a grab brings your hand up, raiders' limbs move",
+    Object.values(suitMove).every(Boolean),
+    suitMove,
+  );
   // your runner's deck: out in the open, slow, no fight: stand up and walk it; bunk, lockers, back to the helm
   const cab = await ev(() => {
     const step = (sec, fn) => {
