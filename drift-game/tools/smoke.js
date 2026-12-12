@@ -3605,8 +3605,7 @@ const SHOTS = process.argv.includes("--shots");
     const walk0 = stat("walk", 1); // your pace before (armour may already slow it)
     promptCB && promptCB();
     sim(0.2);
-    const hp0 = g.hp,
-      me0 = S.hp,
+    const me0 = S.hp,
       tpv0 = TPV;
     TPV = true; // your arm is really round them: the hand on their chest
     P.tpd = 1.45;
@@ -3615,7 +3614,7 @@ const SHOTS = process.argv.includes("--shots");
     TPV = tpv0;
     BOLTS.push({ x: g.x + 1.5, y: g.y, z: 0.45, vx: -14, vy: 0, vz: 0, sx: g.x + 3, sy: g.y });
     sim(0.25);
-    r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < walk0;
+    r.shield = g.held && S.hp < me0 && S.hp > me0 - BOLT_DMG && !!P.poseM && stat("walk", 1) < walk0; // half gets through
     // held against you but not through you (only your forearm and their hands on it touch)
     const tpv = TPV;
     TPV = true;
@@ -3627,6 +3626,16 @@ const SHOTS = process.argv.includes("--shots");
     TPV = tpv;
     promptCB && promptCB();
     r.shove = !g.held && !!g.tip && !P.poseM && stat("walk", 1) === walk0;
+    // after five rounds the shield bursts into pieces and nothing is left of it
+    const g2 = foes()[1],
+      bit0 = DEBRIS[DEBRIS.length - 1];
+    S.hp = S.maxHp;
+    shieldGrab(g2);
+    sim(0.2);
+    for (let i = 0; i < JUGG.shield.hits; i++)
+      emit("shieldhit", { who: g2, bolt: { x: g2.x + 0.2, y: g2.y, z: 0.45, vx: -14, vy: 0 } });
+    sim(0.1);
+    r.shieldBreak = g2.dead && g2.hidden && !JG.shield && DEBRIS[DEBRIS.length - 1] !== bit0 && S.hp > 0;
     // Killcam: four kills inside a minute earn one, and rounds pass through you after it; Killcam chain: every two
     resetRoom(2);
     resetSkills();

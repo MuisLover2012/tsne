@@ -537,7 +537,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     crit, not every round.
   - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour; with a pad, aiming while pressed up against a wall or tall cover leans you round its open side by itself, `autoLean` in 13a), **Killcam** (4
     kills in a minute; i-frames after), **Battering ram** (sprint into guards and through crates and cover, not
-    explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes the bolts;
+    explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes half of each bolt and bursts apart after five;
     E shoves it down), **Heavy but quick**, **Walking reload**, **Intimidation** (3 quick kills: nearby guards panic),
     **Killcam chain** (signature: a killcam every 2 kills). Body's `carry` raises the spare rounds and stims you hold.
   - **Sharp eye** (Focus, `js/15h-sharpeye.js`): **Tag** (root: Y, or a tap of d-pad right; tagged guards show through
@@ -796,9 +796,11 @@ drawn body; `handGaps` in `tools/clip.js` measures hand to body, and smoke keeps
 folded over your right shoulder, hips on the shoulder, your arm hooked over the back of its knees, its trunk and arms
 hanging down your back (`carryTick`, `drapePose`, `INFIL.carry`). A dragged body is hauled by the ankles, a hand on
 each, its shoulders trailing on the deck behind you and swinging round as you turn (`dragTick`, `dragTilt`, `DRAG`).
-A human shield is pulled in close at your left: your arm goes round the outside of its shoulder, the forearm lies
-across its chest under the helmet's rim and its hands pull at that forearm (`JUGG.shield.fit` and `side`; through
-your own eyes it is held further out, `eye`, so you still see it). Carry and drag work crouched too: the pose is
+A human shield stands right in front of you, its back to your chest: your left arm goes over its shoulder beside
+the helmet, the hand hooks down over the front of that shoulder and its hands pull at yours (`JUGG.shield.fit` and
+`side`; through your own eyes it is held off to the left, `eye`, so you see past it). It stops half of each round
+(`soak`, stat `shieldSoak`; the rest goes through to you) and after five rounds (`hits`) it bursts into voxel pieces
+like a broken crate (`shieldBreak`, using 13p's `scatter`, which `shatter` also uses for props), leaving no body. Carry and drag work crouched too: the pose is
 the crouch legs with the same arms (`crouch+carry`, `c0+drag`), and the body follows your hands down. When they are let go or thrown,
 `keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
 

@@ -143,7 +143,7 @@ const TREES = [
         act: "humanshield",
         max: 1,
         per: {},
-        d: "Grab a guard in a fight and hold it in front of you as a shield.",
+        d: "Grab a guard in a fight and hold it in front of you as a shield. It stops half of each round, and bursts apart after five.",
       },
       {
         id: "heavyfast",

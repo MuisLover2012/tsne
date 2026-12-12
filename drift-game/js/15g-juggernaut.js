@@ -8,7 +8,7 @@
 //               only stagger), and sprinting you burst straight through crates and cover (13p hitProp), never
 //               through explosive or big things (pillars are walls)
 //   humanshield in a fight, E by a guard grabs it and holds it in front of you: guards' bolts hit it ("shieldhit",
-//               13c), you fire one-handed (a pistol if you carry one), walk slowly; E shoves it away onto the deck
+//               13c): it soaks up half of each round and bursts apart after five; you fire one-handed (a pistol if you carry one), walk slowly; E shoves it away onto the deck
 //   heavyfast   heavy guns stop slowing you; walkload: their long belt change no longer slows you to a shuffle.
 //               Heavy guns are heavy for everyone else: slower to walk and to turn (stat "turn", 13a lookTick)
 //   intimidate  drop a few guards quickly and those near you panic: they pull back, hang back and shoot wild
@@ -27,10 +27,23 @@ const JUGG = {
     fall: 0.3,
     rise: 0.45,
   },
-  // shield: reach to grab; the fit (voxels in front) and step to your left when your body is drawn (pulled in close,
-  // your arm round them) and through your own eyes (eye: further out, so you see them); how long they hold still;
-  // your pace; one-handed spread; the shove and how long they lie after it
-  shield: { reach: 1.1, fit: 7.3, side: 0.2, eye: [14, 0.16], hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
+  // shield: reach to grab; the fit (voxels in front) and step to your left when your body is drawn (right in front,
+  // your arm over their shoulder) and through your own eyes (eye: off to the side, so you see past them); how long
+  // they hold still; your pace; one-handed spread; the shove and how long they lie after it; the share of a round
+  // the shield soaks up (the rest goes through to you); how many rounds it takes before it bursts apart
+  shield: {
+    reach: 1.1,
+    fit: 15,
+    side: 0.041,
+    eye: [14, 0.16],
+    hold: 8,
+    walk: 0.6,
+    spread: 1.5,
+    shove: 4,
+    down: 1.4,
+    soak: 0.5,
+    hits: 5,
+  },
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
   scare: { kills: 3, win: 8, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
 };
@@ -198,7 +211,7 @@ function shieldGrab(e) {
     other = SLOT ? main : sidearmOf(main),
     swap = !BUILDS[BUILD].fists && !oneHanded(gunKind()) && oneHanded(other);
   if (swap) swapWeapon(1 - SLOT);
-  JG.shield = { e, t: 0, swap };
+  JG.shield = { e, t: 0, swap, hits: 0 };
   Object.assign(e, { held: true, shield: true, holdM: clutchPose(e), tip: null, stag: 0, kvx: 0, kvy: 0, vx: 0, vy: 0 });
   P.poseM = shieldPose();
   addMod("shield", "walk", { mul: JUGG.shield.walk });
@@ -250,15 +263,34 @@ function shieldTick(dt) {
   e.flash -= dt;
   e.fl -= dt;
 }
-// a guard's bolt hit the guard you hold: it takes the round, and drops if that was its last
+// a guard's bolt hit the guard you hold: the shield soaks up part of the round and the rest goes through to you
+// (stat "shieldSoak"); after enough rounds it bursts apart
 function shieldHit({ who: e, bolt: b }) {
-  const v = Math.hypot(b.vx, b.vy) || 1;
-  e.hp -= BOLT_DMG;
+  const sh = JG.shield,
+    down = hurtYou(BOLT_DMG * (1 - clamp(stat("shieldSoak", JUGG.shield.soak), 0, 1)), "bolt");
   // they double over the hit, away from you (a jerk back would drive them through your chest)
   Object.assign(e, { flash: 0.08, fl: 0.25, fdx: Math.cos(P.a) * 0.6, fdy: Math.sin(P.a) * 0.6 });
   impactAt("flesh", e.x, e.y, 0.8);
-  if (e.hp > 0) return void bark(e, "Hold your fire! It's me!");
-  Object.assign(e, { dead: true, dieT: 0, ddx: b.vx / v, ddy: b.vy / v });
+  if (sh && sh.e === e && ++sh.hits >= JUGG.shield.hits) shieldBreak(e, b);
+  else bark(e, "Hold your fire! It's me!");
+  if (down) playerDown();
+}
+// the shield has taken all it can: the body bursts into voxel pieces (13p) flung along the round, and is gone
+function shieldBreak(e, b) {
+  const m = e.holdM || (e.vox || EV).idle,
+    v = Math.hypot(b.vx, b.vy) || 1;
+  scatter(
+    { x: e.x, y: e.y, fa: e.fa, h: 0.8, mm: { grid: { ...m.raw, s: VS } } },
+    b.x,
+    b.y,
+    b.z,
+    b.vx / v,
+    b.vy / v,
+    12,
+    1.2,
+    450,
+  );
+  Object.assign(e, { dead: true, dieT: 1, hp: 0, hidden: true }); // nothing left to find
   sfx("kill");
   manDown(e);
 }
