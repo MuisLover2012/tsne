@@ -74,6 +74,7 @@ const KEY_SCHEME = [
   ["I", "Suit menu (K skills, M map, L log)"],
   ["P or Esc", "Pause"],
   ["F5 / F9", "Save / load"],
+  ["O", "Back to the level editor (in a play-test)"],
 ];
 const CTL = { tab: "pad", rowH: 44, w: 760, colW: 218 }; // the tab on show; a label row's height; the drawing's size
 // the controller, drawn: its body, triggers, bumpers, sticks, d-pad and buttons, and a line from each to its label

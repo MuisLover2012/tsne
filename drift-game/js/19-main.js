@@ -1,11 +1,12 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
-// sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker (N a smoke bomb) · Q or middle-click
+// sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · O back to the editor (in a play-test) · G throw a noise-maker (N a smoke bomb) · Q or middle-click
 // strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log) · F stim · B bandage (Patch up) · Y tag
 // · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
   if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
+  if (e.code === "KeyO" && PLAYTEST) return void backToEditor(); // out of a play-test, back to the editor
   if (e.code === "F5" || e.code === "F9") {
     e.preventDefault();
     if (!e.repeat) e.code === "F5" ? saveGame() : loadGame();
@@ -188,6 +189,26 @@ if (localStorage.getItem("drift.resume")) {
   loadGame(localStorage.getItem("drift.resume") === "1" ? SAVE_KEY : "drift.resume"); // "1": kept by an older version in your own save
   localStorage.removeItem("drift.resume");
 }
+// index.html#play=editor: the level the editor saved under "drift.editor.play", on the guard setup picked there (it may have none)
+if (location.hash === "#play=editor") {
+  try {
+    PLAYTEST = JSON.parse(localStorage.getItem("drift.editor.play"));
+    const lv = PLAYTEST.level;
+    if (lv.setups && !lv.setups.length) delete lv.setups;
+    addLevel(lv);
+    useLevel(lv.id);
+    resetRoom(PLAYTEST.setup || 0); // puts you at the level's spawn
+    $("playtest").style.display = "block";
+  } catch (e) {
+    PLAYTEST = null;
+    toast("No level from the editor to play-test", 3);
+  }
+}
+// leave a play-test for the editor, on the level that was being tried
+function backToEditor() {
+  location.href = "editor.html#level=" + encodeURIComponent(PLAYTEST.slot || PLAYTEST.level.id);
+}
+$("playtest").onclick = backToEditor;
 // straight out in the runner, to try flying and ship fights (#ship=ID: that fight, from content/space/)
 if (location.hash.startsWith("#ship")) {
   SF.try = location.hash.split("=")[1] || null;

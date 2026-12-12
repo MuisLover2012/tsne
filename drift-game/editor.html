@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drift level editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editor/editor.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">DRIFT <span>level editor</span></div>
+  <label class="pick">Level <select id="slot"></select></label>
+  <span id="draftTag" class="tag"></span>
+  <button id="newLevel" title="Start an empty level">New level</button>
+  <button id="delLevel" hidden>Delete level</button>
+  <button id="revert" title="Drop the saved draft and go back to the level file">Revert to file</button>
+  <span class="sep"></span>
+  <button id="undo" title="Cmd/Ctrl+Z">Undo</button><button id="redo" title="Cmd/Ctrl+Shift+Z">Redo</button>
+  <button id="fit" title="0">Fit</button>
+  <span class="grow"></span>
+  <button id="playtest" title="Open the game on this level and the guard setup picked here (O in the game brings you back)">Play-test</button>
+  <button id="exportAll">Export all drafts</button>
+  <button id="export" class="primary">Export</button>
+</header>
+<main>
+  <aside id="left">
+    <div id="tools"></div>
+    <div class="palhead"><input id="palFilter" placeholder="Filter props" spellcheck="false"></div>
+    <div id="palette"></div>
+  </aside>
+  <section id="stage">
+    <div id="optwrap"><div id="optbar"></div><div id="setupBar">
+  <label class="pick">Guards <select id="setup"></select></label>
+    <button id="setupAdd" title="New empty setup">+</button><button id="setupCopy" title="Copy this setup">Copy</button><button id="setupRename">Rename</button><button id="setupDelete">Delete</button>
+</div></div>
+    <canvas id="map"></canvas>
+    <div id="tip" hidden></div>
+    <div id="toast"></div>
+    <div id="status"></div>
+  </section>
+  <aside id="right">
+    <nav class="tabs">
+      <button class="on" data-tab="tabInspect">Inspect</button><button data-tab="tabThings">Things <small id="thingCount"></small></button><button data-tab="tabLevel">Level</button><button data-tab="tabLayers">Layers</button>
+    </nav>
+    <div class="tab on" id="tabInspect"><div id="inspector"></div></div>
+    <div class="tab" id="tabThings"><input id="thingFilter" placeholder="Filter things" spellcheck="false"><div id="things"></div></div>
+    <div class="tab" id="tabLevel"><div id="level"></div></div>
+    <div class="tab" id="tabLayers"><div id="layers"></div>
+      <p class="keys">Pan: middle or right drag, or Space and drag. Zoom: wheel. Turn: R, Q, E. Delete. Cmd/Ctrl+D copy, Z undo. Alt: no snapping. Arrows nudge (Shift: a cell). 0 fits the view.</p></div>
+  </aside>
+</main>
+<datalist id="nets"></datalist>
+<dialog id="exportDlg">
+  <h3 id="exportTitle"></h3>
+  <textarea id="exportText" readonly spellcheck="false"></textarea>
+  <div class="btns"><button id="exportCopy" class="primary">Copy</button><button id="exportDownload"></button><button id="exportClose">Close</button></div>
+</dialog>
+
+<!-- what the level files expect to find: addLevel, PI. They fill LEVELS the way js/06-level.js does. -->
+<script>
+const PI = Math.PI,
+  LEVELS = {};
+function addLevel(def) {
+  LEVELS[def.id] = def;
+}
+</script>
+<!-- the game's own engine files, for PROP_M (model sizes) and fitProp (footprints); the canvas is only here so they load -->
+<canvas id="c" hidden></canvas>
+<script src="js/01-core.js"></script>
+<script src="js/01b-gpu.js"></script>
+<script src="js/02-audio.js"></script>
+<script src="js/02b-acoustics.js"></script>
+<script src="js/02c-mumble.js"></script>
+<script src="js/03a-raster.js"></script>
+<script src="js/03-voxels.js"></script>
+<script src="js/04-surfaces.js"></script>
+<script src="js/05a-events.js"></script>
+<script src="js/13p-break.js"></script>
+<!-- the real level files -->
+<script src="content/levels/training-deck.js"></script>
+<script src="content/levels/raider-cutter.js"></script>
+<script src="content/levels/runner.js"></script>
+<script src="content/levels/runners-deck.js"></script>
+<script src="editor/format.js"></script>
+<script src="editor/model.js"></script>
+<script src="editor/draw.js"></script>
+<script src="editor/ui.js"></script>
+<script src="editor/editor.js"></script>
+</body>
+</html>

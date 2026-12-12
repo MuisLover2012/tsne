@@ -2739,9 +2739,10 @@ const SHOTS = process.argv.includes("--shots");
     const wg = gun("cutter", "wall"),
       wall = count(() => PATTERNS.wall.fire(e, wg, m)) === wg.n ** 2 - wg.hole ** 2;
     const sg = gun("reaver", "spiral"),
-      spiral = count(() => {
-        for (let u = 0; u <= 1; u += 0.02) PATTERNS.spiral.run(e, sg, m, u, u - 0.02);
-      }) > 20;
+      spiral =
+        count(() => {
+          for (let u = 0; u <= 1; u += 0.02) PATTERNS.spiral.run(e, sg, m, u, u - 0.02);
+        }) > 20;
     endFlight();
     return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring, wall, spiral };
   });
@@ -2761,7 +2762,20 @@ const SHOTS = process.argv.includes("--shots");
     const first = SF.on && SF.on.tier === 1;
     const fired = {};
     for (const T of Object.values(SHIP_TYPES)) {
-      const e = { M: SHIPS[T.model], x: SH.x + 60, y: SH.y, z: SH.z, vx: 0, vy: 0, vz: 0, B: basis3(0, 0), flash: 0, lockOn: 1, skill: 0.5, turA: 0 };
+      const e = {
+        M: SHIPS[T.model],
+        x: SH.x + 60,
+        y: SH.y,
+        z: SH.z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        B: basis3(0, 0),
+        flash: 0,
+        lockOn: 1,
+        skill: 0.5,
+        turA: 0,
+      };
       const n0 = SLUGS.length;
       for (const g of T.guns) {
         const P = PATTERNS[g.p];
@@ -2974,7 +2988,15 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "a space fight in a cutscene: bolts hit, a blast kills a drive and tears it loose, the ship goes dead, the fleet draws",
-    sf.warns === 0 && sf.hits > 5 && sf.flak > 5 && sf.before === 1 && sf.after === 0 && sf.loose && sf.roll > 0.3 && sf.fx > 100 && sf.world,
+    sf.warns === 0 &&
+      sf.hits > 5 &&
+      sf.flak > 5 &&
+      sf.before === 1 &&
+      sf.after === 0 &&
+      sf.loose &&
+      sf.roll > 0.3 &&
+      sf.fx > 100 &&
+      sf.world,
     sf,
   );
   // cutscene staging (18r): the boarding reads clean; the hit turns the light red, the breached door holds shut until
@@ -4705,6 +4727,48 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(ctl).every(Boolean),
     ctl,
   );
+  // the editor's Play-test (19-main): index.html#play=editor plays the level kept in localStorage, and never touches the real save
+  {
+    const lc = await b.newContext({ viewport: { width: 640, height: 360 } });
+    await lc.addInitScript(() => {
+      if (location.hash !== "#play=editor") return;
+      const level = {
+        id: "smoke-edit",
+        name: "Smoke edit",
+        w: 12,
+        h: 8,
+        rects: [[1, 1, 10, 6]],
+        spawn: [2.5, 3.5, 0],
+        air: { fog: 0.2, dens: 0.08, fc: [16, 20, 34], hi: 0.3, lc: [255, 196, 140] },
+        amb: 2,
+        gain: 2,
+        props: [["crate", 6.5, 3.5, 0]],
+      };
+      localStorage.setItem("drift.editor.play", JSON.stringify({ level, setup: 0, slot: "smoke-edit" }));
+    });
+    const lp = await lc.newPage();
+    const lerrs = [];
+    lp.on("pageerror", e => lerrs.push(e.message));
+    await lp.goto(URL + "#play=editor");
+    await lp.waitForTimeout(600);
+    const pt = await lp.evaluate(() => {
+      const before = localStorage.getItem(SAVE_KEY);
+      saveGame();
+      return {
+        level: CUR.id === "smoke-edit" && LEVEL.id === "smoke-edit",
+        spawn: Math.abs(P.x - 2.5) < 0.1 && Math.abs(P.y - 3.5) < 0.1,
+        prop: PROPS.length === 1 && ENEMIES.length === 0,
+        hint: getComputedStyle($("playtest")).display !== "none",
+        saveKept: localStorage.getItem(SAVE_KEY) === before,
+      };
+    });
+    check(
+      "play-test: the editor's level is the one in play, you at its spawn, no guards, saving is blocked",
+      Object.values(pt).every(Boolean) && !lerrs.length,
+      { ...pt, lerrs },
+    );
+    await lc.close();
+  }
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();
