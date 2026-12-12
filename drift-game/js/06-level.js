@@ -102,6 +102,7 @@ function buildRoom() {
   for (const [x0, y0, x1, y1] of L.rects) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) map[y][x] = ".";
   for (const [x, y] of L.pillars || []) map[y][x] = "#";
   for (const [x, y] of L.doors || []) map[y][x] = "D";
+  for (const [x, y] of L.glass || []) map[y][x] = "G"; // window panes, looking out on the level's view (13q-window)
   const props = (L.props || []).map(([m, x, y, fa]) => ({ m, x, y, fa }));
   seed = L.seed || 1;
   dressWalls(map, props, W, H, L.dress || 0);
@@ -115,7 +116,7 @@ function buildRoom() {
       cl.push(CEILS[(hsh(x, y, 61) * CEILS.length) | 0]);
     }
   const lamps = (L.lamps || []).map(l => ({ fl: 0, ...l }));
-  for (const l of lamps) cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP;
+  for (const l of lamps) if (!l.hang) cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP; // a hanging lamp is a prop of its own
   DLIGHTS = (L.lights || []).map(l => ({ lv: 0, ...l }));
   for (const l of DLIGHTS) if (l.k !== "sweep") cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP;
   MAP = map;

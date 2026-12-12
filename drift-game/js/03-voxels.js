@@ -238,6 +238,7 @@ const PS = 1.27,
   PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
   PCY = 19;
 // how high a standing person's neck (where the head starts) and the top of their head are, in the world
+const PERCH_DROP = 2; // how far a body up on a bar stool sits below standing, in plan voxels (its seat is 0.28 high)
 const NECK_Z = 42 * PS * VS,
   TOP_Z = 51 * PS * VS;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
@@ -301,7 +302,7 @@ function voxPerson(o, name, arms) {
   const cx = 11.5,
     cy = 11,
     sit = pose === "sit",
-    U0 = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0),
+    U0 = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0) - (pose === "perch" ? PERCH_DROP : 0),
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
@@ -460,6 +461,10 @@ function legTargets(q) {
       // sitting on a bench: thighs level, shins down to the deck
       knee = [hx, cy + 6, 15.5];
       ank = [hx, cy + 10, 2.6];
+    } else if (pose === "perch") {
+      // up on a bar stool: thighs forward and a little down, boots hooked on the stool's ring
+      knee = [hx + side * 0.6, cy + 10, T(22)];
+      ank = [hx + side * 0.9, cy + 4.5, 9.4];
     } else if (pose === "drape") {
       // limp over a shoulder: bent at the hips, the legs hanging a little bent
       knee = [hx, cy + 9, T(20)];
@@ -599,6 +604,21 @@ const ARM_POSES = {
   explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
   think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
   sit: [[-6.6, 1.5, 32], [-4.2, 5.5, 26.5], [6.6, 1.5, 32], [4.2, 5.5, 26.5]],
+  // at the bar (18n opening1), the heights for someone up on a stool (perch: the bar top is at 34 in their frame):
+  // perch, hands resting on the thighs; bar, both forearms on the bar; slump, chin propped on the right hand, bored;
+  // reachBar, both hands out to something on the bar; deal, the right hand out to shake on a deal
+  perch: [[-6.4, 2.5, 32.5], [-4, 8, 28.5], [6.4, 2.5, 32.5], [4, 8, 28.5]],
+  bar: [[-6.6, 8, 34.6], [-2.6, 13, 35.2], [6.6, 8, 34.6], [2.2, 12.6, 35.2]],
+  slump: [[-6.6, 8, 34.6], [-1.8, 12.4, 35.2], [4.6, 9.5, 34.8], [0.8, 4.6, 41.6]],
+  reachBar: [[-7.6, 6, 35], [-8.4, 13, 39.2], [7.6, 6, 35], [8.4, 13, 39.2]],
+  deal: [[-6.6, 2.5, 32.5], [-4.2, 8, 28.8], [7.2, 6, 34], [1.4, 13.4, 37]],
+  // package, carrying something in both hands (18m carries a prop between the hands); hug, holding it up close to the
+  // chest (sitting); reachLow, hands down on a bar, standing; nudge, the right hand flat on top of something on the
+  // bar, sliding it along
+  package: [[-7.2, 3.5, 32.5], [-8.4, 9, 33.5], [7.2, 3.5, 32.5], [8.4, 9, 33.5]],
+  hug: [[-7.2, 3, 33.5], [-8.4, 7, 37], [7.2, 3, 33.5], [8.4, 7, 37]],
+  reachLow: [[-7.6, 6, 34], [-8.4, 12.6, 36.4], [7.6, 6, 34], [8.4, 12.6, 36.4]],
+  nudge: [[-6.8, 0.5, 33.5], [-7, 1.5, 27.5], [7.6, 6, 37], [6.2, 13.4, 41.6]],
   // arms hanging still, and the hand movements people make while they talk (18m blends between them)
   down: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 0, 33.5], [7, 0, 27]],
   talkA: [[-6.8, 0.5, 33.5], [-7, 1, 27.5], [7, 2, 33.5], [5.4, 7, 34]],
@@ -978,7 +998,37 @@ function headGear(o, h) {
     shell = (x, y, z) =>
       !inHead(x, y, z) &&
       (inHead(x + 1, y, z) || inHead(x - 1, y, z) || inHead(x, y + 1, z) || inHead(x, y - 1, z) || inHead(x, y, z - 1));
-  if (o.hood !== undefined) {
+  if (o.cowl !== undefined) {
+    // a deep cowl: a thick shell standing well off the head, peaked at the crown and reaching past the face, so the
+    // face sits far back in it, in shadow (painted dark, one eye catching the light); it falls in folds to the shoulders
+    const mx = (x0 + x1) / 2,
+      my = (y0 + y1) / 2 + 1.2,
+      mz = zc + HH / 2 + 0.6,
+      rx = (x1 - x0) / 2 + 2.7,
+      ry = (y1 - y0) / 2 + 3.6,
+      rz = HH / 2 + 2.6;
+    for (let z = zc - 4; z <= zc + HH + 4; z++)
+      for (let y = y0 - 4; y <= y1 + 4; y++)
+        for (let x = x0 - 4; x <= x1 + 4; x++) {
+          const dx = (x + 0.5 - mx) / rx,
+            dy = (y + 0.5 - my) / ry,
+            dz = (z + 0.5 - mz) / (z > mz ? rz + (1 - Math.abs(dx)) * 1.6 : rz + 1.5),
+            d = dx * dx + dy * dy + dz * dz,
+            gap = (w, top) => y > y1 - 2 && Math.abs(x + 0.5 - mx) < w - Math.max(0, z - top) && z > zc - 3 && z < top + 3,
+            open = gap((x1 - x0) / 2 + 0.6, zc + HH - 3),
+            rim = gap((x1 - x0) / 2 + 1.8, zc + HH - 2); // the opening's edge, where the cloth catches the light
+          if (d <= 1 && d > 0.6 && !open && !inHead(x, y, z))
+            put(x, y, z, rim && y > y1 ? 14 : (x + y + z) % 4 === 0 && z < zc + 1 ? GRIME[o.cowl] : o.cowl);
+        }
+    for (let z = zc; z <= zc + HH; z++)
+      for (let x = x0 - 1; x <= x1 + 1; x++) {
+        if (inHead(x, y1, z)) put(x, y1, z, 0);
+        put(x, y1 + 1, z, 255);
+        put(x, y1 + 2, z, 255);
+      }
+    put(ex[1], y1, zc + eK, 12); // one eye in the dark, catching the light
+    if (o.clasp !== undefined) for (const x of [11, 12]) put(x, y1 + 2, zc - 3, o.clasp); // a clasp at the throat: someone of standing
+  } else if (o.hood !== undefined) {
     for (let z = zc + 2; z <= zc + HH + 1; z++)
       for (let y = y0 - 1; y <= y1; y++)
         for (let x = x0 - 1; x <= x1 + 1; x++) if (shell(x, y, z) && (y < y1 - 1 || z >= zc + HH)) put(x, y, z, o.hood);
@@ -1300,8 +1350,8 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
       return nz > 0.5 ? -0.3 : nz < -0.5 ? 1.25 : 0.32 - ((n[0] * KL[0] + n[1] * KL[1]) / l) * 0.62;
     });
   const f = m.faces,
-    // your own gun and hands never sink below a faint suit light, however dark it gets
-    light = Math.min(m === GUNM ? 1.15 : 99, lightAt(cx, cy, ctY)) - MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
+    // your own gun and hands never sink below a faint suit light, however dark it gets; dk: a model that sits darker
+    light = Math.min(m === GUNM ? 1.15 : 99, lightAt(cx, cy, ctY)) + (m.dk || 0) - MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
     pts = [
       [0, 0, 0],
       [0, 0, 0],

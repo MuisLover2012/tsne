@@ -1216,6 +1216,7 @@ function drawWalls(CE, FK, TALL, HG) {
     BT = TALL ? CUR.BRT : null;
   GLOSS = CUR.gloss ?? (TALL ? 0.2 : 0.3);
   COVER.fill(0);
+  if (CUR.view) viewFrame();
   for (let x = 0; x < W; x++) {
     const cam = (2 * x) / W - 1,
       rdx = DX + PX * cam,
@@ -1286,6 +1287,7 @@ function drawWalls(CE, FK, TALL, HG) {
             : t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : WTEX[t] || WTEX["#"];
+          if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
           const wr = WEAR[my * MW + mx];
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + (z0 | 0));
         }
@@ -1307,7 +1309,7 @@ function drawWalls(CE, FK, TALL, HG) {
         const c = tc[ti];
         ZBUF[y * W + x] = iz;
         if (c === 255) {
-          FB[y * W + x] = 0;
+          FB[y * W + x] = CUR.view ? viewPixel(x, y, rdx, rdy) : 0; // clear glass shows the level's view (13q-window)
           continue;
         }
         const ao = zf < 0.14 ? (0.14 - zf) * 7 : z1 - zf < 0.08 ? (0.08 - (z1 - zf)) * 6 : 0;
@@ -1639,6 +1641,7 @@ function walkPost() {
     }
     hs.push(h);
   }
+  if (CUR.view) viewGlow(hs);
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
 }

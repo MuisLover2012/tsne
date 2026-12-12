@@ -69,6 +69,7 @@ hide guards
 |---|---|
 | `scene NAME "Title"` | the scene's name (used by `playScene`) and a title for the timeline |
 | `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
+| `cast ID = prop KIND [at X Y Z] [hidden]` | a thing in the scene, not a person: KIND is a model in `PROP_M` (`js/04-surfaces.js`), e.g. `package` (a brown wrapped package, tied with cord). It can be carried, put down and slid (below) |
 | `mark NAME X Y` | a named place to walk to or point the camera at |
 | `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
 | `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |
@@ -122,16 +123,34 @@ moves with it. Write cues in time order.
 | `ID face DIR [over D]` | turn (0.35 s unless `over`) |
 | `ID pose POSE [for D]` | hold a pose; with `for` they go back to the pose before afterwards. Walking puts them back to `idle`. |
 | `ID hide` / `ID show` | take them out of the picture, or bring them in |
+| `ID nod [for D]` / `ID tilt [right] [for D]` | a nod (yes), or the head tipped to one side (puzzled) |
+| `ID walk to ... hold POSE` | walk with the arms held in a pose instead of swinging (`hold package` carries something in both hands) |
+
+**Things** (a `prop` in the cast):
+
+| cue | what it does |
+|---|---|
+| `PROP with ID` | ID carries it: it stays between their hands, wherever they walk or turn (pose their arms to fit: `package`, `hug`) |
+| `PROP down` | let go of it where it is now |
+| `PROP slide to X Y Z [over D]` | it moves there, easing (set on a counter, pushed across a table). Z is its height: the bar top on the runners' deck is at about .47 |
+| `PROP at X Y Z` / `show` / `hide` | put it somewhere at once, bring it in, take it out |
 
 **Poses**: `idle`, `sit`, `crouch`, `half` (half crouch), `aim`, `crouchAim`, `halfAim`, `jump`, `slide`, and the
 gestures `wave` (the hand goes to and fro), `point`, `cross` (arms folded), `give` (hands out), `parcel` (holding a
 sealed parcel out), `hips` (hands on hips), `shrug`, `explain` (one hand out, palm up), `think` (hand to the chin),
-`hands` (hands up), `work` (hands busy at chest height). Gestures are arm positions in `ARM_POSES` in
+`hands` (hands up), `work` (hands busy at chest height), `bar` (forearms on a counter), `slump` (chin on a hand, elbow
+on the counter), `reachBar` / `reachLow` (both hands out to something on a counter, or low), `package` (carrying a
+box in both hands), `hug` (holding it to the chest), `nudge` (setting something down with one hand), `deal` (a handshake
+across a bar: the right hand out). Gestures are arm positions in `ARM_POSES` in
 `js/03-voxels.js`: a new one is one row there (left elbow, left hand, right elbow, right hand, each
 `[across, forward, height]` in body voxels; the body is 54 voxels tall, the shoulders at 40, the hips at 24).
 
 Pose changes ease over 0.3 s through in-between arm positions (`armPose` reads `"a~b~0.33"` as a third of the way
 from a to b), so arms move instead of snapping. Sitting changes at once.
+
+**Legs and arms apart**: `LEGS+ARMS` sets both, e.g. `perch+slump` (sitting on a bar stool, chin on hand). Legs are
+`idle`, `sit` (on a bench or chair), `perch` (on a high stool: thighs level, feet on the rail), `crouch`, `half`. When
+only the arms change (`perch+bar` to `perch+deal`) they ease; the seat stays put.
 
 ## Talking
 

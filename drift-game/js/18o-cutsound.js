@@ -136,6 +136,13 @@ function cutSound(sc, C, base, from = 0) {
       armour = !!(a.look.helmet !== undefined || a.look.plates || a.look.gun);
     for (const c of a.cues) {
       if (c.pts && a.ship) continue; // ships have their engines (cutEngine), not feet
+      if (a.prop) {
+        // a thing: its wrapping crinkles when it's taken up, set down or slid, and it knocks down on what it's set on
+        const s = actorAt(sc, id, c.t0);
+        if (c.pts || c.with || c.drop) play("parcel", c.t0, s.x, s.y, 0.7);
+        if (c.drop) play("knock", c.t0 + 0.02, s.x, s.y, 0.25);
+        continue;
+      }
       if (c.pts) {
         const v = c.len / (c.t1 - c.t0),
           n = Math.floor(c.len * CUT_STEP),

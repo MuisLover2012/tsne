@@ -89,7 +89,7 @@ ankle targets (`legTargets`), the leg is fitted to them at its true length (`leg
 whatever a bent leg loses (`hipDrop`), so no pose stretches or shrinks a limb (smoke checks all of them). A pose can
 also be built with its own arm table (`voxPerson(o, name, arms)`), which is how holds reach a real neck. Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
-`goggleGlow` for lit lenses), `strap` (a strap across the chest), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
+`goggleGlow` for lit lenses), `strap` (a strap across the chest), `cowl` (colour: a deep hood that peaks over the head and leaves the face in shadow, one eye catching the light; `clasp` colours a clasp at the throat), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
 (`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
 
@@ -980,6 +980,7 @@ you, more so if they were close.
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
 | 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
 | 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); the level's pillars (`PILLARS`, `PILLAR`) chip, vent, then blow apart into chunks of their own plating and burn (`hitPillar`, `pillarBlast`, `pillarModel`, `blastProps`); guards shooting a pillar you stand by (`pillarShot`) |
+| 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax, `viewGlow` the Concord's halo. Nothing runs on levels without a view |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
 | 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |

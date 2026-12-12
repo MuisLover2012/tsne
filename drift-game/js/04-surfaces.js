@@ -360,6 +360,28 @@ const WTEX = {
 };
 WTEX["#"] = wall(plates, { rv: 1, streak: 1 });
 WTEX["V"] = WTEX["W"];
+// window glass (a level's `glass` cells, 06-level): a tall pane between steel mullions over a riveted sill, and above
+// the first storey the pane goes on to a heavy transom and a header under the ceiling. The clear texels (255) show the
+// level's view (13q-window)
+{
+  const mull = x => (x <= 1 || x >= 30 ? [x === 0 || x === 31 ? 0 : 15, x === 1 || x === 30 ? -0.15 : 0.2] : null);
+  WTEX.G = mk(
+    (x, y) => {
+      if (y >= 22)
+        return [y === 22 ? 13 : y === 23 ? 14 : 15, y === 22 ? -0.2 : x % 15 === 3 && y % 4 === 0 ? -0.3 : 0.1 + (y - 23) * 0.03];
+      if (y >= 20) return [y === 20 ? 0 : 15, 0.25];
+      return mull(x) || 255;
+    },
+    { wear: 0 },
+  );
+  WTEX.G.up = mk(
+    (x, y) => {
+      if (y <= 13) return [y === 13 ? 0 : 15, y === 12 ? -0.1 : 0.2];
+      return mull(x) || 255;
+    },
+    { wear: 0 },
+  );
+}
 // wall faces pick a panel type by room, so the same box never repeats down a corridor
 const WV = {
   hangar: [
@@ -878,6 +900,51 @@ function dressWalls(map, props, W, H, prob, skip) {
       });
     }
 }
+// a stretch of the runners' bar: a cabinet of old hull plate, a worn top that overhangs the customers' side (knees go
+// under it) with an elbow-polished front edge, a foot rail, and what's left on it (k: 0 a glass, 1 a cup and a ration
+// tin, 2 the cell reader, 3 nothing but rings). 32 wide, the customers at the front (y = 19)
+function barCounter(k, items) {
+  k.bev(0, 31, 0, 12, 0, 12, 15, 1);
+  k.box(1, 30, 1, 12, 0, 1, 0); // kick plate
+  for (const [a, b] of [
+    [1, 14],
+    [17, 30],
+  ]) {
+    k.box(a, b, 12, 12, 2, 11, 14);
+    k.box(a + 1, b - 1, 12, 12, 3, 10, 15); // inset plates
+    for (const [x, z] of [
+      [a + 1, 3],
+      [b - 1, 3],
+      [a + 1, 10],
+      [b - 1, 10],
+    ])
+      k.box(x, x, 12, 12, z, z, 13); // rivets
+  }
+  k.box(15, 16, 12, 12, 1, 12, 0); // the seam between plates
+  if (items === 1) k.bev(4, 9, 12, 13, 4, 8, 15, 1); // a welded patch
+  k.cylX(15.5, 3.5, 0.9, 0, 31, 13); // the foot rail
+  for (const x of [5, 26]) k.box(x, x, 12, 15, 3, 3, 15);
+  for (const x of [3, 28]) k.box(x, x, 13, 18, 11, 12, 15); // brackets under the overhang
+  k.box(0, 31, 0, 19, 13, 14, 15); // the top: old dark plate
+  k.paint(0, 31, 0, 19, 14, 14, (x, y) => (x === 10 || x === 22 ? 0 : hsh(x >> 1, y >> 1, 91 + items) < 0.12 ? 14 : undefined)); // seams and wear
+  k.box(0, 31, 19, 19, 13, 14, 13); // the front edge, polished by elbows
+  k.box(0, 31, 0, 0, 15, 15, 15); // a lip on the far side
+  k.ring(items === 3 ? 9 : 24, 13, 1.4, 2.1, 14, 14, 15); // rings left by cups
+  if (items === 0) {
+    k.cyl(9, 14, 1.6, 15, 18, 13); // a squat glass, dregs in it
+    k.cyl(9, 14, 1.1, 18, 18, 0);
+    k.cyl(9, 14, 1.1, 15, 15, 3);
+  } else if (items === 1) {
+    k.cyl(6, 13, 1.5, 15, 17, 14);
+    k.box(7, 7, 13, 13, 16, 16, 15); // a tin cup
+    k.bev(18, 21, 11, 14, 15, 16, 14, 1); // a ration tin
+    k.box(18, 21, 12, 12, 16, 16, 13);
+  } else if (items === 2) {
+    k.bev(20, 25, 6, 9, 15, 17, 15, 1); // the cell reader, for paying
+    k.box(21, 24, 9, 9, 16, 16, 26);
+    k.box(22, 23, 7, 8, 17, 17, 13);
+  }
+}
 const PROP_M = {
   ...WALLDRESS,
   tram: model(80, 26, 24, k => {
@@ -1275,6 +1342,84 @@ const PROP_M = {
       k.cyl(x, y, 1, 36, 39, 14);
     k.cyl(10, 10, 1.5, 36, 38, 21);
   }),
+  barA: model(32, 20, 19, k => barCounter(k, 0)),
+  barB: model(32, 20, 19, k => barCounter(k, 1)),
+  barC: model(32, 20, 19, k => barCounter(k, 2)),
+  barD: model(32, 20, 19, k => barCounter(k, 3)),
+  // a bar stool: a weighted foot, a post, a ring to rest your boots on, a round seat patched with tape (top at 9/32)
+  stool: model(12, 12, 9, k => {
+    k.cyl(6, 6, 4.4, 0, 0, 15);
+    k.cyl(6, 6, 3.4, 1, 1, 14);
+    k.cyl(6, 6, 1, 1, 7, 14);
+    k.ring(6, 6, 3.4, 4.3, 3, 3, 13);
+    for (const [x, y] of [
+      [6, 2],
+      [6, 9],
+      [2, 6],
+      [9, 6],
+    ])
+      k.box(Math.min(x, 6), Math.max(x, 6), Math.min(y, 6), Math.max(y, 6), 3, 3, 15);
+    k.cyl(6, 6, 4.6, 7, 8, 8);
+    k.ring(6, 6, 4, 4.7, 7, 7, 15);
+    k.box(3, 8, 5, 6, 8, 8, 13); // tape over a split
+  }),
+  // a pendant lamp hung on its cord from a 1.6-high ceiling: a cut-down canister for a shade, a cage under it, the
+  // bulb glowing amber inside (the bar's one warm light; its glow and pool are the level's lamp at z 1.0)
+  pendant: model(10, 10, 52, k => {
+    k.box(5, 5, 5, 5, 37, 51, 0);
+    k.cyl(5, 5, 1.6, 36, 37, 15);
+    for (let z = 31; z <= 35; z++) k.ring(5, 5, 1 + (35 - z) * 0.45, 2 + (35 - z) * 0.45, z, z, z === 31 ? 14 : 15);
+    k.cyl(5, 5, 1.3, 31, 33, 20);
+    for (const [x, y] of [
+      [2, 5],
+      [8, 5],
+      [5, 2],
+      [5, 8],
+    ])
+      k.box(x, x, y, y, 28, 30, 0);
+    k.ring(5, 5, 2.5, 3.4, 28, 28, 0);
+  }),
+  // behind the bar under the window: a low cabinet as high as the sill, its top crowded with flasks, tins and a still
+  backbar: model(32, 12, 20, k => {
+    k.bev(0, 31, 0, 11, 0, 10, 15, 1);
+    for (const x of [1, 11, 21]) {
+      k.box(x, x + 9, 11, 11, 2, 9, 14);
+      k.box(x + 4, x + 5, 11, 11, 6, 6, 13);
+    }
+    k.box(0, 31, 0, 11, 10, 10, 14);
+    seed = 23;
+    for (let x = 2; x < 17; x += 2 + ((rnd() * 2) | 0)) {
+      const h = 3 + ((rnd() * 5) | 0),
+        c = [7, 6, 9, 13, 15, 4, 2][(rnd() * 7) | 0],
+        y = 3 + ((rnd() * 6) | 0);
+      k.cyl(x, y, 1 + rnd() * 0.6, 11, 10 + h, c);
+      k.cyl(x, y, 0.6, 11 + h, 11 + h, 15);
+    }
+    k.cyl(24, 6, 3, 11, 17, 14); // the still: a pot, a coil, a gauge
+    k.cyl(24, 6, 1.8, 18, 18, 15);
+    k.box(27, 30, 6, 6, 16, 16, 13);
+    for (let z = 11; z <= 15; z += 2) k.ring(29, 6, 1, 1.8, z, z, 13);
+    k.box(22, 23, 9, 9, 13, 14, 19);
+  }),
+  // the stranger's package (18n opening1): a box wrapped in brown cloth, gathered and knotted on top, tied both ways
+  // with pale cord, a red seal pressed on one corner. It sits a step darker than the light (dk, drawVox): the tan would
+  // glare yellow under a lamp
+  package: model(
+    13,
+    10,
+    9,
+    k => {
+      k.box(0, 12, 0, 9, 0, 5, 4);
+      k.box(1, 11, 1, 8, 6, 6, 4); // the cloth rounding over the top
+      k.box(4, 8, 3, 6, 7, 7, 4); // gathered up to the knot
+      k.box(0, 12, 4, 5, 0, 7, 13); // the cord, both ways round
+      k.box(6, 6, 0, 9, 0, 7, 13);
+      k.box(5, 7, 4, 5, 8, 8, 13); // the knot and a loose end
+      k.box(8, 9, 6, 6, 7, 7, 13);
+      k.box(9, 10, 7, 8, 6, 6, 2); // the seal
+    },
+    64,
+  ),
   generator: model(36, 20, 26, k => {
     k.box(0, 35, 0, 19, 0, 1, 15);
     k.paint(0, 35, 18, 19, 0, 1, stripes(4, 0));
@@ -1298,6 +1443,10 @@ const PROP_M = {
     k.box(30, 32, 18, 18, 18, 19, 18);
   }),
 };
+// things that leave no dark patch on the deck under them (bakeLight): a lamp hanging overhead, a slim stool, the bar
+// (its top overhangs where people sit, and they would take the dark patch for their own light)
+for (const m of ["pendant", "stool", "barA", "barB", "barC", "barD"]) PROP_M[m].noShadow = true;
+PROP_M.package.dk = 1;
 function propAt(x, y, r) {
   for (const p of PROPS) if (!p.gone && Math.abs(x - p.x) < p.hx + r && Math.abs(y - p.y) < p.hy + r) return true;
   return false;
@@ -1358,7 +1507,7 @@ function bakeLight() {
       }
   };
   for (const p of PROPS)
-    if (!p.gone)
+    if (!p.gone && !p.mm.noShadow)
       box(p.x - p.hx - 0.1, p.y - p.hy - 0.1, p.x + p.hx + 0.1, p.y + p.hy + 0.1, k => {
         LMS[k] -= 0.45;
       });

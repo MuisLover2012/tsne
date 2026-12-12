@@ -11,7 +11,8 @@ const CUT = { on: false, sc: null, t: 0, skipT: 0, opts: null, prevBar: 0 };
 const CUT_SPEED = { walk: 0.9, run: 2.5, sneak: 0.55, fly: 6 },
   CUT_STEP = 2.4;
 // poses an actor can hold: the standing ones every person has, and the gestures in ARM_POSES (03-voxels)
-const CUT_POSES = ["idle", "aim", "crouch", "crouchAim", "half", "halfAim", "jump", "slide"];
+const CUT_POSES = ["idle", "aim", "crouch", "crouchAim", "half", "halfAim", "jump", "slide"],
+  CUT_LEGS = [...CUT_POSES, "sit", "perch"]; // what the legs can do under an arm pose (LEGS+ARMS: perch+slump)
 const COMPASS = { E: 0, SE: 45, S: 90, SW: 135, W: 180, NW: 225, N: 270, NE: 315 };
 
 // add a scene from its script text; it is checked when it is first played
@@ -51,7 +52,7 @@ function parseScene(src) {
     }
     if (k === "cast") {
       if (w[2] !== "=") bad('write it as: cast NAME = WHO [at PLACE] [face DIR] [name "Shown name"]');
-      const ship = w[3] === "ship",
+      const ship = w[3] === "ship" || w[3] === "prop", // a ship (18p) or a thing (a model from PROP_M): its kind follows
         a = { id: w[1], src: w[3], ln, opts: optsOf(w.slice(ship ? 5 : 4), bad) };
       if (ship) a.opts.kind = w[4];
       if (typeof a.src === "object") bad("WHO is you, guard, heavy, a person's id (pell, quay, dace) or look");
@@ -125,7 +126,7 @@ function optsOf(w, bad) {
       if (isNaN(+w[i + 1])) bad(`'${k}' needs a number after it`);
       o[k] = +w[++i];
     } else if (k === "name") o.name = w[++i].q;
-    else if (k === "ease" || k === "pose" || k === "voice") o[k] = w[++i];
+    else if (k === "ease" || k === "pose" || k === "voice" || k === "hold") o[k] = w[++i];
     else if (k === "at" || k === "look" || k === "face" || k === "from" || k === "to") {
       const r = posWords(w, i + 1, k === "face" || k === "from");
       if (!r) bad(`'${k}' needs a place: X Y, a mark, a market spot or someone in the cast`);
@@ -226,6 +227,11 @@ function castActor(sc, c) {
     look = SHIPS[c.opts.kind || ""] || null;
     if (!look) bad(`ship needs a kind: cast ${c.id} = ship KIND (kinds: ${Object.keys(SHIPS).join(", ")})`);
     name = look.name;
+  } else if (c.src === "prop") {
+    // a thing: a model from PROP_M (04-surfaces), e.g. cast pkg = prop package at 4.4 3.5 0.47; someone can carry it
+    look = PROP_M[c.opts.kind || ""] || null;
+    if (!look) bad(`prop needs a kind from PROP_M: cast ${c.id} = prop KIND (e.g. package, crate, chest)`);
+    name = c.id;
   } else if (c.src === "look") {
     look = { ...LOOK, belt: 15, cy: {}, ...c.wear };
     set = null;
@@ -246,6 +252,7 @@ function castActor(sc, c) {
   const voice = o.voice || VOICE_OF[person || c.src] || "mid";
   if (!VOICES[voice]) bad(`no voice '${voice}' (voices: ${Object.keys(VOICES).join(" ")})`);
   const a = { id: c.id, look, set, poses: {}, person, voice, name: o.name || name, cues: [], init: null, ship: c.src === "ship" };
+  a.prop = c.src === "prop";
   if (o.at) {
     const p = placeOf(sc, o.at, 0, bad);
     x = p.x;
@@ -255,7 +262,7 @@ function castActor(sc, c) {
   if (x === undefined) bad(`say where ${c.id} starts: cast ${c.id} = ${c.src} at X Y`);
   if (o.face) fa = dirOf(sc, o.face, { x, y }, 0, bad);
   a.init = { x, y, fa: fa || 0, pose: o.pose || "idle", vis: !o.hidden, ph: 0, mv: false, mode: null, ck: 0, talk: 0 };
-  if (a.ship) a.init.z = (o.at && placeOf(sc, o.at, 0, bad).z) || 0;
+  if (a.ship || a.prop) a.init.z = (o.at && placeOf(sc, o.at, 0, bad).z) || 0;
   return a;
 }
 // where a place is at time t: { x, y } plus a facing for market spots
@@ -325,7 +332,29 @@ function actorCue(sc, a, c) {
     o = optsOf(w.slice(2), bad),
     s = actorAt(sc, a.id, t0),
     cue = { t0, t1: t0, v, ln: c.ln };
-  if (v === "at") {
+  if (a.prop && !["at", "show", "hide", "with", "down", "slide"].includes(v))
+    bad(`${a.id} is a thing: at, with SOMEONE (carried in their hands), down (let go where it is), slide to X Y Z, show, hide`);
+  if (v === "with") {
+    if (!sc.actors[w[2]] || sc.actors[w[2]].prop || sc.actors[w[2]].ship) bad(`${a.id} with needs someone from the cast`);
+    cue.with = w[2];
+  } else if (v === "down") {
+    if (!s.with) bad(`${a.id} isn't being carried`);
+    Object.assign(cue, heldAt(sc, a, s.with, t0), { v: "at", drop: true });
+  } else if (v === "slide") {
+    if (!o.to || o.to.path) bad(`${a.id} slide to X Y Z [over D]`);
+    const p = placeOf(sc, o.to, t0, bad);
+    cue.pts = [
+      { x: s.x, y: s.y, z: s.z },
+      { x: p.x, y: p.y, z: p.z ?? s.z },
+    ];
+    cue.len = segLen(cue.pts[0], cue.pts[1]);
+    cue.ease = o.ease || "out";
+    cue.t1 = t0 + (o.over ?? 0.6);
+  } else if (v === "nod" || v === "tilt") {
+    // a nod (two dips of the head and shoulders) or a tilt of the head to one side, held, as a lean (drawCast)
+    cue.t1 = t0 + (o.for ?? (v === "nod" ? 0.9 : 1.6));
+    cue.side = o.right ? -1 : 1;
+  } else if (v === "at") {
     const r = posWords(w, 2);
     if (!r) bad("at needs a place");
     const p = placeOf(sc, r.p, t0, bad),
@@ -338,6 +367,8 @@ function actorCue(sc, a, c) {
     if (!o.to) bad(`${v} needs a place: ${a.id} ${v} to X Y${v === "fly" ? " Z" : ""}`);
     if ((v === "fly") !== !!a.ship) bad(a.ship ? `a ship flies: ${a.id} fly to X Y Z` : `only ships fly`);
     if (o.ease && !EASE[o.ease]) bad("ease is linear, in, out or inout");
+    if (o.hold && !ARM_POSES[o.hold]) bad(`hold takes an arm pose (${Object.keys(ARM_POSES).join(" ")})`);
+    cue.hold = o.hold; // arms held in a pose the whole way (carrying something)
     const pts = [{ x: s.x, y: s.y, z: s.z }];
     for (const q of o.to.path || [o.to]) {
       const p = placeOf(sc, q, t0, bad);
@@ -366,13 +397,14 @@ function actorCue(sc, a, c) {
     cue.t1 = t0 + (optsOf(w.slice(r.i), bad).over ?? 0.35);
     cue.from = s.fa;
   } else if (v === "pose") {
-    if (!CUT_POSES.includes(w[2]) && !ARM_POSES[w[2]] && w[2] !== "sit")
-      bad(`no pose '${w[2]}' (poses: ${[...CUT_POSES, ...Object.keys(ARM_POSES), "sit"].join(" ")})`);
+    const [legs, arms] = w[2].split("+");
+    if (arms ? !CUT_LEGS.includes(legs) || !ARM_POSES[arms] : !CUT_LEGS.includes(w[2]) && !ARM_POSES[w[2]])
+      bad(`no pose '${w[2]}' (poses: ${[...CUT_LEGS, ...Object.keys(ARM_POSES)].join(" ")}, or LEGS+ARMS like perch+slump)`);
     cue.pose = w[2];
     cue.t1 = t0 + (optsOf(w.slice(3), bad).for || 0);
     cue.back = optsOf(w.slice(3), bad).for ? s.pose : null;
   } else if (v === "hide" || v === "show") cue.vis = v === "show";
-  else bad(`${a.id} can: at, walk, run, sneak, fly (ships), face, pose, hide, show`);
+  else bad(`${a.id} can: at, walk, run, sneak, fly (ships), face, pose, nod, tilt, hide, show`);
   c.t1 = cue.t1;
   a.cues.push(cue);
   a.cues.sort((p, q) => p.t0 - q.t0);
@@ -391,6 +423,17 @@ function actorAt(sc, id, t) {
       s.y = c.y;
       if (c.z !== undefined) s.z = c.z;
       s.fa = c.fa;
+      s.with = null;
+    } else if (c.with) s.with = c.with;
+    else if (c.side) {
+      // nod: two dips, the second smaller; tilt: eases over, holds, eases back
+      if (c.v === "nod") s.nod = 0.075 * Math.sin(k * Math.PI * 2) ** 2 * (1 - k * 0.45);
+      else s.tilt = 0.07 * c.side * Math.min(1, (k * (c.t1 - c.t0)) / 0.35, ((1 - k) * (c.t1 - c.t0)) / 0.35);
+    } else if (c.pts && a.prop) {
+      const ke = EASE[c.ease](k);
+      s.x = c.pts[0].x + (c.pts[1].x - c.pts[0].x) * ke;
+      s.y = c.pts[0].y + (c.pts[1].y - c.pts[0].y) * ke;
+      s.z = c.pts[0].z + (c.pts[1].z - c.pts[0].z) * ke;
     } else if (c.pts) {
       // along the path at an even pace (or eased, for ships), facing where they go; the walk cycle turns with the
       // distance covered
@@ -416,7 +459,8 @@ function actorAt(sc, id, t) {
       s.ph = c.len * k * CUT_STEP;
       s.mv = k < 1;
       s.mode = c.mode;
-      s.pose = "idle";
+      s.pose = c.hold || "idle";
+      s.hold = c.hold;
       s.from = null;
       if (!s.mv && c.endFa !== null) s.fa = c.endFa;
     } else if (c.d) {
@@ -480,7 +524,12 @@ function camCue(sc, c) {
 }
 // eye height of someone (lower when they sit or crouch)
 const headZ = s =>
-  s.z !== undefined ? s.z : NECK_Z + 0.06 - (s.pose === "sit" || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0);
+  s.z !== undefined
+    ? s.z
+    : NECK_Z +
+      0.06 -
+      (s.pose.startsWith("sit") || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0) -
+      (s.pose.startsWith("perch") ? PERCH_DROP * PS * VS : 0);
 // the camera at time t: { x, y, h, a, sl (how far it looks up or down, as a slope), zm }
 function camAt(sc, t) {
   let i = -1;
@@ -594,8 +643,8 @@ function rigPose(sc, q, t) {
     x += dx * k;
     y += dy * k;
   }
-  // never inside a wall or a prop: come in toward the subject until clear
-  for (let n = 0; n < 20 && !sc.space && (solid(x, y) || propAt(x, y, 0.05)); n++) {
+  // never inside a wall or a prop: come in toward the subject until clear (over a low prop, a stool, is clear)
+  for (let n = 0; n < 20 && !sc.space && (solid(x, y) || propHit(x, y, h + 0.05)); n++) {
     x += (look.x - x) * 0.1;
     y += (look.y - y) * 0.1;
   }
@@ -631,18 +680,27 @@ const cutWall = (x, y) => solid(x, y) && MAP[y | 0] && MAP[y | 0][x | 0] !== "D"
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
-  if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null);
+  if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null, s.hold);
   const pose = shownPose(s);
   if (a.set && a.set[pose] && !ARM_POSES[pose]) return { m: a.set[pose], oz: 0 };
   return { m: (a.poses[pose] = a.poses[pose] || voxPerson(a.look, pose)), oz: 0 };
 }
-// arm poses that can ease into each other (sitting moves the legs too, so it just changes)
-const blendable = p => !!ARM_POSES[p] && p !== "sit";
+// a pose as [legs, arms]: "perch+slump", "sit" and "perch" (legs and their own resting arms), a standing gesture,
+// or a pose that moves the legs only (crouch...: arms null, so it doesn't ease)
+function poseParts(p) {
+  if (p.includes("+")) return p.split("+");
+  if (p === "sit" || p === "perch") return [p, p];
+  return ["idle", ARM_POSES[p] ? p : null];
+}
 const armName = p => (p === "idle" ? "down" : p);
-// a pose partway from a to b, in thirds (each third is its own model): the name voxPerson understands
+// a pose partway from a to b, in thirds (each third is its own model): the name voxPerson understands. Only the arms
+// ease, so both must have the same legs (sitting down or getting up just changes)
 function blendPose(a, b, k) {
-  if (k >= 1 || a === b || !blendable(a) || !blendable(b)) return b;
-  return `${a}~${b}~${k < 0.34 ? 0.33 : 0.67}`;
+  const [la, A] = poseParts(a),
+    [lb, B] = poseParts(b);
+  if (k >= 1 || a === b || la !== lb || !A || !B) return b;
+  const arms = `${A}~${B}~${k < 0.34 ? 0.33 : 0.67}`;
+  return la === "idle" ? arms : `${la}+${arms}`;
 }
 // the hand movements while talking: a new one about every 0.9 s, easing in, and back to rest at the end of the line
 const TALK_MOVES = ["talkA", "talkB", "talkC", "talkD"];
@@ -668,12 +726,46 @@ function drawCast() {
     const a = sc.actors[id],
       s = actorAt(sc, id, CUT.t);
     if (!s.vis || a.ship) continue;
+    if (a.prop) {
+      const p = s.with ? heldAt(sc, a, s.with, CUT.t) : s;
+      drawVox(a.look, p.x, p.y, p.fa, false, p.z);
+      continue;
+    }
     if (!a.set) a.set = personSet(a.look);
-    const bp = actorModel(a, s),
-      lean = s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0;
+    const bp = actorModel(a, s);
     floorShadow(s.x, s.y, 0.2);
-    drawVox(bp.m, s.x, s.y, s.fa, false, bp.oz, [Math.cos(s.fa) * lean, Math.sin(s.fa) * lean]);
+    drawVox(bp.m, s.x, s.y, s.fa, false, bp.oz, castLean(s));
   }
+}
+// how far someone leans this moment, as drawVox's tilt: into a walk, forward in a nod, to their left (or right) in a tilt
+function castLean(s) {
+  const f = (s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0) + (s.nod || 0),
+    sd = s.tilt || 0,
+    c = Math.cos(s.fa),
+    sn = Math.sin(s.fa);
+  return [c * f + sn * sd, sn * f - c * sd];
+}
+// where a thing carried by someone is at time t: between their hands (drawn from their pose), turned with them
+function heldAt(sc, a, id, t) {
+  const B = sc.actors[id],
+    s = actorAt(sc, id, t);
+  if (!B.set) B.set = personSet(B.look);
+  const bp = actorModel(B, s),
+    m = bp.m,
+    L = m.limbs || { arms: [], U: 0 },
+    h =
+      L.arms.length >= 2
+        ? L.arms.slice(-2).map(r => r[2])
+        : [
+            [11.5, 19, 33 + L.U],
+            [11.5, 19, 33 + L.U],
+          ],
+    p = planPoint({ m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz, lean: castLean(s) }, [
+      (h[0][0] + h[1][0]) / 2 - 11.5,
+      (h[0][1] + h[1][1]) / 2 - 11,
+      (h[0][2] + h[1][2]) / 2 - L.U,
+    ]);
+  return { x: p[0], y: p[1], z: p[2] - (a.look.Z * a.look.s) / 2, fa: s.fa };
 }
 // people and guards that stay out of the picture while a scene plays: anyone in the cast, plus whoever "hide" names
 const cutHides = p =>
@@ -747,7 +839,7 @@ function playScene(name, opts = {}) {
   // build every pose the scene needs now, so nothing stalls mid-scene
   for (const id of sc.order) {
     const a = sc.actors[id];
-    if (a.ship) continue;
+    if (a.ship || a.prop) continue;
     if (!a.set) a.set = personSet(a.look);
     for (const c of a.cues) if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) actorModel(a, { pose: c.pose });
     if (a.init.pose !== "idle") actorModel(a, a.init);
@@ -837,7 +929,7 @@ function cutCheck(name) {
     warn = (ln, m) => out.length < 40 && !out.some(o => o.m === m) && out.push({ ln, m: `line ${ln}: ${m}` });
   for (const id of sc.order)
     for (const c of sc.actors[id].cues)
-      if (c.pts && !sc.space)
+      if (c.pts && !sc.space && !sc.actors[id].prop)
         for (let i = 1; i < c.pts.length; i++) {
           const p = c.pts[i - 1],
             q = c.pts[i],
@@ -855,7 +947,7 @@ function cutCheck(name) {
     const c = camAt(sc, t),
       q = [...sc.cam].reverse().find(r => r.t0 <= t);
     if (!sc.space && solid(c.x, c.y)) warn(q ? q.ln : 0, `the camera is inside a wall at ${t.toFixed(2)} s`);
-    const vis = sc.order.filter(id => actorAt(sc, id, t).vis);
+    const vis = sc.order.filter(id => !sc.actors[id].prop && actorAt(sc, id, t).vis);
     for (let i = 0; i < vis.length; i++)
       for (let j = i + 1; j < vis.length; j++) {
         const a = actorAt(sc, vis[i], t),

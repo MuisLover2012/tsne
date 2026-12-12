@@ -73,3 +73,87 @@ mark eye 23 40 40
 13.5  fade out 1.8
 >     end
 `);
+
+// the opening, scene 1: a runner slumped at the bar on the runners' deck takes a hooded stranger's package for the Concord
+addScene(`
+scene opening1 "Drift: the bar on the runners' deck"
+level runners-deck
+grade cold .7
+then opening2
+hide guards
+ambience market
+cast you  = you at 5 3.62 face N pose perch+slump name "Runner"
+cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 0.4 6.5 face E hidden name "Stranger" voice muffled
+cast pkg  = prop package at 0.4 6.5 0.4 hidden
+mark stand 4.45 3.7
+mark spot 4.876 3.487
+mark deal 4.62 3.74
+cast keep = look "{'suit':9,'dark':15,'acc':13,'skin':3,'hair':0,'style':'buzz','belt':14}" at 7.9 2.62 face S pose work name "Barkeep"
+cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true}" at 9.6 3.62 face N pose perch+bar
+cast p2   = look "{'suit':7,'dark':15,'acc':13,'skin':4,'hair':0,'style':'bald','collar':'high'}" at 10.6 3.62 face NW pose perch
+cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14}" at 6.6 9.9 face N pose cross
+
+0     fade in 3
+0     bars on 0
+0     cam at 7.6 4.9 h .9 look 8.6 1 1.0 push .05
+0.5   title "Drift" for 5.5
+
+# panel 1: over the seated runner, out at the fleet and the Concord
+7     cam at 5.25 4.4 h .78 look 5.51 1.4 .9 push .03
+8     keep pose idle
+9.5   keep walk to 7.2 2.62 speed .5 face S
+11.5  keep pose work
+
+# panel 2: bored at the bar; the stranger comes in
+13    cam at 5.5 2.68 h .8 look 4.5 4.4 .55
+13.6  you pose perch+bar
+15.2  you pose perch+slump
+14    hood show
+14    pkg with hood
+14    pkg show
+14    hood walk to 2.3 6.5, 3.5 4.9, stand speed .8 hold package
+20.1  you face stand over .9
+20.8  hood face you over .5
+
+# over the runner's shoulder onto the hood
+20.2  cam at 5.3 4.25 h .84 look hood zoom 1.5
+21    say hood "You're a runner, yeah?" for 2.6
+23.8  cam over hood you dist .7
+24.3  you nod
+
+# the package on the bar
+26    hood face N over .5
+26    cam at 4.85 4.08 h .68 look 4.62 3.46 .5 zoom 1.3
+26.3  hood pose reachLow
+27.1  pkg down
+27.2  hood pose nudge
+27.3  pkg slide to 4.876 3.487 .468 over 1
+27.2  say hood "I need to get this to the Concord..." for 3.6
+28.6  hood pose idle
+28.4  hood face you over .5
+28.7  cam at 4.95 4.35 h .72 look hood zoom 1.4
+# panel 3: the runner doesn't know what to make of it
+31.4  cam at 4.5 3.98 h .62 look you zoom 1.3
+31.9  you tilt for 2.2
+34.6  cam at 5.2 4.1 h .76 look hood zoom 1.5
+34.8  say hood "I'll pay 1000 cells..." for 2.8
+37.9  cam over hood you dist .7
+# panel 5: the deal
+39.6  hood walk to deal speed .5 face you
+40    cam at 5.5 4.1 h .66 look 4.8 3.62 .5
+40.4  you pose perch+deal
+40.5  hood pose deal
+43    you pose perch
+43    hood pose idle
+# the runner takes it up
+43.6  you face spot over .6
+44    cam at 5.55 3.98 h .7 look 4.9 3.5 .5 zoom 1.2
+44.4  you pose perch+reachBar
+45.1  pkg with you
+45.2  you pose perch+hug
+45.4  you face hood over 1
+46.4  cam at 4.6 5 h .8 look 5.3 1.5 .85 push -.06
+47    hood face spot over .6
+48.6  fade out 3.4
+>     end
+`);

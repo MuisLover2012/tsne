@@ -2928,6 +2928,23 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
+  // the opening's bar (13q, runners-deck): the scene reads clean, the big window shows the fleet and the Concord, the
+  // stranger's package ends up in the runner's hands, and a level with no glass builds no view
+  const ob = await ev(() => {
+    resetRoom(SETUP_START);
+    const r = { plain: !CUR.view };
+    r.warns = cutCheck("opening1").length;
+    playScene("opening1");
+    CUT.t = 9;
+    renderWalk();
+    r.view = !!CUR.view && CUR.view.seen > 50;
+    r.held = actorAt(CUT.sc, "pkg", 47).with === "you";
+    cutEnd();
+    resetRoom(SETUP_START);
+    r.after = !CUR.view;
+    return r;
+  });
+  check("the opening bar shows the fleet through its window", ob.warns === 0 && ob.plain && ob.view && ob.held && ob.after, ob);
   // killcams (18q): the last kill of a big fight plays slow with its own camera, stealth kills only every few times
   const kc = await ev(() => {
     resetRoom(SETUP_START);
