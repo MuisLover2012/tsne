@@ -430,12 +430,11 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     bluffs, takedown speed) and Focus (critical hits, spread, quieter shots, slow motion). Critical hits: `critCh`
     chance a round hits `critMul` (1.5×) harder (`shotDamage`).
   - **Trees** (`TREES`): real trees, one root at the top and branches that split and never join. A perk needs a rank of
-    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Five stat trees:
-    Body (machine guns, melee and takedowns, carrying), Endurance (shotguns and hand cannon, stamina), Reflex (SMGs,
-    agility, handling), Nerve (sneaking, disguises and talk), Focus (snipers, crits, silent kills). Five bridge trees
-    sit between neighbours on the ring Body – Reflex – Nerve – Focus – Endurance – Body and go by the average of their
-    two stats: Assault rifles, Infiltration, Handguns, Zero-G, Heavy armour. Smart guns are in no tree yet. All perks
-    are placeholders to rework. A perk with `guns` only works with those gun types in hand; one with `when` only in a
+    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Each stat has two main
+    trees, the large ones (`main: true`), and no side trees for now (they were cut to be redone later): Body (Juggernaut,
+    Heavy weapons), Reflex (Acrobatics, Assault rifles), Nerve (Infiltration, Handguns), Focus (Sharp eye, Snipers and
+    scopes), Endurance (Tough, Shotguns). The older weapon trees (rifles, handguns, heavy, sniper, shotguns) still hold
+    the earlier perks, to be redone. A perk with `guns` only works with those gun types in hand; one with `when` only in a
     moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
   - **Perks are abilities, not bigger numbers** (sem's rule): a perk mostly lets you do something new, and its ranks
     are stages (`per` as a list: each rank adds its own stage; `stages` says it in words, shown in the Skills screen).
@@ -443,8 +442,8 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     Plain % perks are kept for roots and a few rare cases.
   - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
     killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
-    little), shoulder charge, knockdown punches, pinning rifle fire,  dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
-    quiet kill. Also by id in 15b: Hot swap.
+    little), shoulder charge, pinning rifle fire, dodge or slide to finish a reload, hold your breath on a sniper's scope,
+    vanish after a quiet kill.
     Machine-gun and sniper kills earn more killcams (`killcamChance`).
   - **Tough** (Endurance, `js/15i-tough.js`, numbers in `HARDY`): **Patch up** (root): B, or hold d-pad down (a tap is
     still a stim), bandages you once a minute, even mid-fight: 10% of max health at the end of a 1.3 s bandage, never

@@ -182,7 +182,6 @@ function focusSlow(len, k) {
 on("kill", h => {
   if (!ENEMIES.includes(h.who)) return; // only guards count, not the market's people
   gainXp(XP_FOR[h.how] || 20);
-  if (rankOf("hotswap")) S.mag = Math.min(MAGN(), S.mag + Math.ceil(MAGN() / 3));
 });
 on("killcam", () => gainXp(XP_FOR.killcam));
 on("shot", () => (SK.lastShot = TIME));

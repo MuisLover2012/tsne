@@ -2974,10 +2974,10 @@ const SHOTS = process.argv.includes("--shots");
     r.rage = AB.modes.rampage.stack === 2 && AB.modes.rampage.t > 11 && S.mag === m0;
     emit("tick", { dt: 13 });
     r.fades = !AB.modes.rampage && stat("freeShot", 0) === 0;
-    // a level-20 saboteur pays less in the market and holds a disguise longer; a level-20 juggernaut takes less damage
+    // a level-20 saboteur talks better (Nerve); a level-20 juggernaut takes less damage
     wearBuild("saboteur");
     testLevel(20);
-    r.price = priceOf(SHOP[0]) < SHOP[0].cr && stat("persuade", 0) > 0 && stat("disguise", 1) < 0.6;
+    r.persuade = stat("persuade", 0) > 0;
     wearBuild("juggernaut");
     testLevel(20);
     const h = { dmg: 10, how: "bolt", loc: "legs" };
@@ -3090,12 +3090,6 @@ const SHOTS = process.argv.includes("--shots");
     emit("tick", { dt: 1 / 60 });
     r.charge = e.stag > 2 && Math.hypot(e.kvx, e.kvy) > 3;
     P.run = false;
-    // a punch that knocks a guard down
-    SK.perk.knock = 2;
-    applySkills();
-    e.stag = 0;
-    hurtFoe(e, 1, 1, 0, 0, 0);
-    r.knock = e.stag >= 2;
     // a dodge while reloading finishes the reload
     SK.perk.quickhands = 1;
     applySkills();
@@ -3121,11 +3115,7 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(2);
     return r;
   });
-  check(
-    "abilities: battering ram, knockdown punches, dodge reloads, vanish, more killcams",
-    Object.values(ab).every(Boolean),
-    ab,
-  );
+  check("abilities: battering ram, dodge reloads, vanish, more killcams", Object.values(ab).every(Boolean), ab);
   // ---- the Tough tree (15i): bandage, sprint on reserve, ignore pain, close kills, adrenaline, last breath
   const tough = await ev(() => {
     const r = {},
@@ -3190,8 +3180,7 @@ const SHOTS = process.argv.includes("--shots");
     const n2 = hit(10);
     tick(150);
     const n3 = hit(10); // the window is over: full damage, and no new window until a minute unhurt
-    // (other rules can soften a later hit too, so only the first is measured exactly)
-    r.ignorepain = n1 === 5 && n2 > 0 && n2 <= 5 && n3 > n2 && HARDY.ignorepain.calm === 60;
+    r.ignorepain = n1 > 0 && Math.abs(n1 - n3 / 2) < 0.05 * n3 && Math.abs(n2 - n1) < 0.05 * n1 && HARDY.ignorepain.calm === 60;
     // Take a life and Blood scent: a close kill heals you, and for 3 s hits land softer and you run faster
     SK.perk.takelife = SK.perk.bloodscent = 1;
     applySkills();

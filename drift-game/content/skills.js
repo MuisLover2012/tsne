@@ -2,8 +2,7 @@
 // Design: the "Drift skill trees" doc. STATS are five numbers from 0 to 10 (Body, Endurance, Reflex, Nerve, Focus); each
 // point gives a passive buff through stat modifiers (05b): { key: { add } } adds add × points, { key: { mul } } multiplies
 // by 1 + mul × points (a negative mul lowers it); "every: n" only counts every nth point.
-// TREES: each stat has two main trees (main: true, 6–8 perks, a signature perk at the top) and a few small side trees
-// (2–3 perks). A tree is a real tree, like an upside-down family tree: one root perk at the top (the starting perk), and
+// TREES: each stat has two main trees (main: true, 6–8 perks, a signature perk at the top). A tree is a real tree, like an upside-down family tree: one root perk at the top (the starting perk), and
 // each perk names the perk above it (up). How deep a perk sits (its tier: the root is tier 0) decides how high the
 // tree's stat must be to learn it (TIER_NEED); a signature perk (sig: true) always needs the top tier. There are no
 // bridge trees any more. A tree has d (what it is for, in words). A perk: id, n (name), d (what one rank does), max
@@ -215,55 +214,6 @@ const TREES = [
     ],
   },
   {
-    id: "melee",
-    n: "Melee",
-    stats: ["body"],
-    look: { hue: 18 },
-    d: "Fists and grips.",
-    k: [
-      {
-        id: "knock",
-        n: "Bone breaker",
-        act: "knockdown",
-        max: 2,
-        per: {},
-        d: "Your punches knock guards off their feet.",
-        stages: ["Down for a second.", "Down for two, flung back."],
-      },
-      {
-        id: "grip",
-        n: "Iron grip",
-        max: 2,
-        per: [{ takedownHold: { mul: 0.6 } }, { grip: { mul: 1.6 } }],
-        d: "Takedowns that land fast, and struggles you win.",
-        stages: ["Takedowns take less than half the time.", "Heavies can barely fight your grip."],
-        up: "knock",
-      },
-    ],
-  },
-  {
-    id: "carry",
-    n: "Carrying",
-    stats: ["body"],
-    look: { hue: 0 },
-    d: "Hauling bodies and gear.",
-    k: [
-      { id: "mule", n: "Pack mule", max: 1, per: { dragSpeed: { mul: 2 } }, d: "Carry a body at nearly full walking speed." },
-      {
-        id: "pockets",
-        n: "Deep pockets",
-        max: 2,
-        per: [
-          { stims: { add: 1 }, ammo: { add: 30 } },
-          { stims: { add: 1 }, decoys: { add: 2 } },
-        ],
-        d: "Room for more.",
-        stages: ["One more stim and 30 more rounds.", "Another stim and two more noise-makers."],
-        up: "mule",
-      },
-    ],
-  },
-  {
     id: "acro",
     n: "Acrobatics",
     stats: ["ref"],
@@ -402,42 +352,6 @@ const TREES = [
     ],
   },
   {
-    id: "smg",
-    n: "SMGs",
-    stats: ["ref"],
-    look: { hue: -14 },
-    d: "Small guns on the move.",
-    k: [
-      {
-        id: "kata",
-        n: "Gun kata",
-        guns: ["smg"],
-        when: "moving",
-        max: 2,
-        per: [{ spread: { mul: 0.4 } }, { critCh: { add: 0.5 } }],
-        d: "SMGs come alive while you dodge, slide or jump.",
-        stages: ["Your spread tightens right up.", "Every other round is a critical hit."],
-      },
-      {
-        id: "trigger",
-        n: "Hair trigger",
-        guns: ["smg"],
-        max: 1,
-        per: { fireCd: { mul: 0.75 } },
-        d: "SMGs fire a quarter faster.",
-        up: "kata",
-      },
-    ],
-  },
-  {
-    id: "hands",
-    n: "Quick hands",
-    stats: ["ref"],
-    look: { hue: 20 },
-    d: "Reloads and ammo.",
-    k: [{ id: "hotswap", n: "Hot swap", max: 1, per: {}, d: "A kill puts a third of a magazine back in your gun." }],
-  },
-  {
     id: "infil",
     n: "Infiltration",
     stats: ["nrv"],
@@ -562,54 +476,6 @@ const TREES = [
         per: { critCh: { add: 0.25 } },
         d: "One pistol round in four is a critical hit. (Focus)",
         up: "fan",
-      },
-    ],
-  },
-  {
-    id: "talk",
-    n: "Talking",
-    stats: ["nrv"],
-    look: { hue: -18 },
-    d: "Bluffing and bargaining.",
-    k: [
-      {
-        id: "tongue",
-        n: "Bluff",
-        max: 1,
-        per: { persuade: { add: 30 } },
-        d: "Caught where you shouldn't be, or in someone's stolen outfit, you can talk your way out: a chance they believe you and let you go.",
-      },
-      {
-        id: "haggle",
-        n: "Haggler",
-        max: 1,
-        per: { price: { mul: 0.8 } },
-        d: "The market sells to you for a fifth less.",
-        up: "tongue",
-      },
-      {
-        id: "menace",
-        n: "Menace",
-        max: 1,
-        per: { intimidate: { add: 1 } },
-        d: "Threats work: talk people down, or scare them off, where words alone wouldn't.",
-        up: "tongue",
-      },
-    ],
-  },
-  {
-    id: "disguise",
-    n: "Disguise",
-    stats: ["nrv"],
-    look: { hue: -4 },
-    d: "Wearing their uniform.",
-    k: [
-      {
-        id: "cover",
-        n: "Cover story",
-        max: 2,
-        per: { disguise: { mul: 0.6 } },
-        d: "In a disguise, guards take much longer to see through you.",
       },
     ],
   },
@@ -838,60 +704,19 @@ const TREES = [
       },
     ],
   },
-  {
-    id: "eva",
-    n: "EVA and zero-G",
-    stats: ["end"],
-    look: { hue: -8 },
-    d: "Spacewalks.",
-    k: [
-      {
-        id: "spacer",
-        n: "Spacer",
-        max: 1,
-        per: { breath: { mul: 1.5 } },
-        d: "Your air lasts half as long again on a spacewalk.",
-      },
-      {
-        id: "airsteer",
-        n: "Light touch",
-        max: 2,
-        per: { airAccel: { mul: 1.5 }, airDodges: { add: 1 } },
-        d: "Steer in the air, with one more dodge in the air a rank. (Focus)",
-        up: "spacer",
-      },
-      {
-        id: "floataim",
-        n: "Floating aim",
-        when: "moving",
-        max: 1,
-        per: { critCh: { add: 0.3 } },
-        d: "Mid-dodge, slide or jump, one round in three is a critical hit. (Focus)",
-        up: "airsteer",
-      },
-      {
-        id: "hullkick",
-        n: "Hull kicker",
-        max: 2,
-        per: { wallKick: { mul: 1.2 }, wallJumps: { add: 1 } },
-        d: "Harder wall kicks and one more wall jump a rank. (Endurance)",
-        up: "spacer",
-      },
-    ],
-  },
 ];
 
 // test characters (testLevel, 15b): which stats to raise in turn and which trees to learn from
 const PLANS = {
   none: { stats: ["body", "end", "ref", "nrv", "foc"], trees: ["jugg", "tough"] },
-  runGun: { stats: ["ref", "foc", "end"], trees: ["acro", "eye", "smg", "hands", "rifles"] },
+  runGun: { stats: ["ref", "foc", "end"], trees: ["acro", "eye", "rifles"] },
   ghost: { stats: ["nrv", "foc", "ref"], trees: ["infil", "eye"] },
   gunslinger: { stats: ["nrv", "foc", "ref"], trees: ["handguns", "acro"] },
   marksman: { stats: ["foc", "nrv"], trees: ["eye", "sniper"] },
   rifleman: { stats: ["ref", "body", "end"], trees: ["rifles", "jugg"] },
-  brawler: { stats: ["body", "end"], trees: ["jugg", "melee", "tough"] },
+  brawler: { stats: ["body", "end"], trees: ["jugg", "tough"] },
   breacher: { stats: ["end", "body"], trees: ["shotguns", "tough"] },
   juggernaut: { stats: ["body", "end"], trees: ["jugg", "heavy", "tough"] },
-  implant: { stats: ["ref", "foc"], trees: ["acro", "eva"] },
-  saboteur: { stats: ["nrv", "ref"], trees: ["infil", "talk", "disguise"] },
+  implant: { stats: ["ref", "foc"], trees: ["acro", "eye"] },
+  saboteur: { stats: ["nrv", "ref"], trees: ["infil", "handguns"] },
 };
