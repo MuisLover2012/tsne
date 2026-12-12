@@ -32,32 +32,59 @@ function addEvaFight(d) {
 // raiders: what they look like, boxes in their own frame (x forward, y right, z up; origin at the chest)
 const RAIDER_LOOKS = {
   scav: {
+    // legs swing from the hips, the arms and gun pitch together from the shoulders, the head (and visor) turns
+    anim: {
+      legL: { p: [0, 0.075, -0.06], ax: [0, 1, 0], key: "legL" },
+      legR: { p: [0, -0.075, -0.06], ax: [0, 1, 0], key: "legR" },
+      arms: { p: [0, 0, 0.17], ax: [0, 1, 0], key: "aim" },
+      head: { p: [0, 0, 0.29], ax: [0, 0, 1], key: "look" },
+    },
     boxes: [
-      [-0.08, 0.08, -0.13, -0.02, -0.48, -0.06, 13, "body"],
-      [-0.08, 0.08, 0.02, 0.13, -0.48, -0.06, 13, "body"],
-      [-0.1, 0.1, -0.16, 0.16, -0.06, 0.28, 2, "body"],
-      [-0.11, 0.105, -0.165, 0.165, 0.08, 0.13, 4, "body"],
-      [-0.24, -0.1, -0.12, 0.12, -0.02, 0.27, 15, "body"],
+      [-0.08, 0.08, -0.13, -0.02, -0.48, -0.06, 3, "legL"],
+      [0.08, 0.085, -0.12, -0.03, -0.3, -0.26, 19, "legL"],
+      [-0.09, 0.11, -0.14, -0.01, -0.52, -0.46, 15, "legL"],
+      [-0.08, 0.08, 0.02, 0.13, -0.48, -0.06, 3, "legR"],
+      [0.08, 0.085, 0.03, 0.12, -0.3, -0.26, 19, "legR"],
+      [-0.09, 0.11, 0.01, 0.14, -0.52, -0.46, 15, "legR"],
+      [-0.1, 0.1, -0.16, 0.16, -0.06, 0.28, 3],
+      [-0.11, 0.105, -0.165, 0.165, 0.08, 0.13, 20],
+      [-0.24, -0.1, -0.12, 0.12, -0.02, 0.27, 15],
+      [-0.26, -0.24, -0.08, -0.02, 0, 0.06, 27, "jet"],
+      [-0.26, -0.24, 0.02, 0.08, 0, 0.06, 27, "jet"],
       [-0.09, 0.09, -0.09, 0.09, 0.29, 0.47, 13, "head"],
-      [0.09, 0.1, -0.07, 0.07, 0.34, 0.43, 18, "visor"],
-      [0, 0.22, 0.1, 0.18, 0.12, 0.2, 2, "body"],
-      [0, 0.22, -0.18, -0.1, 0.12, 0.2, 2, "body"],
-      [0.12, 0.46, -0.03, 0.03, 0.15, 0.22, 15, "gun"],
-      [0.18, 0.26, -0.025, 0.025, 0.06, 0.15, 15, "gun"],
+      [0.09, 0.1, -0.07, 0.07, 0.34, 0.43, 18, "head"],
+      [-0.02, 0.02, 0.06, 0.08, 0.44, 0.56, 15, "head"],
+      [0, 0.22, 0.1, 0.18, 0.12, 0.2, 3, "arms"],
+      [0, 0.22, -0.18, -0.1, 0.12, 0.2, 3, "arms"],
+      [0.12, 0.46, -0.03, 0.03, 0.15, 0.22, 15, "arms"],
+      [0.18, 0.26, -0.025, 0.025, 0.06, 0.15, 15, "arms"],
     ],
   },
   heavy: {
+    anim: {
+      legL: { p: [0, 0.085, -0.08], ax: [0, 1, 0], key: "legL" },
+      legR: { p: [0, -0.085, -0.08], ax: [0, 1, 0], key: "legR" },
+      arms: { p: [0, 0, 0.17], ax: [0, 1, 0], key: "aim" },
+      head: { p: [0, 0, 0.3], ax: [0, 0, 1], key: "look" },
+    },
     boxes: [
-      [-0.1, 0.1, -0.15, -0.02, -0.5, -0.06, 15, "body"],
-      [-0.1, 0.1, 0.02, 0.15, -0.5, -0.06, 15, "body"],
-      [-0.13, 0.13, -0.2, 0.2, -0.08, 0.3, 14, "body"],
-      [-0.14, 0.135, -0.205, 0.205, 0.14, 0.2, 3, "body"],
-      [-0.3, -0.13, -0.15, 0.15, -0.04, 0.3, 15, "body"],
+      [-0.1, 0.1, -0.15, -0.02, -0.5, -0.06, 4, "legL"],
+      [0.1, 0.105, -0.14, -0.03, -0.32, -0.28, 18, "legL"],
+      [-0.11, 0.13, -0.16, -0.01, -0.55, -0.48, 14, "legL"],
+      [-0.1, 0.1, 0.02, 0.15, -0.5, -0.06, 4, "legR"],
+      [0.1, 0.105, 0.03, 0.14, -0.32, -0.28, 18, "legR"],
+      [-0.11, 0.13, 0.01, 0.16, -0.55, -0.48, 14, "legR"],
+      [-0.13, 0.13, -0.2, 0.2, -0.08, 0.3, 4],
+      [-0.14, 0.135, -0.205, 0.205, 0.14, 0.2, 18],
+      [-0.3, -0.13, -0.15, 0.15, -0.04, 0.3, 15],
+      [-0.32, -0.3, -0.1, -0.03, 0, 0.07, 27, "jet"],
+      [-0.32, -0.3, 0.03, 0.1, 0, 0.07, 27, "jet"],
       [-0.1, 0.1, -0.1, 0.1, 0.3, 0.5, 14, "head"],
-      [0.1, 0.11, -0.08, 0.08, 0.36, 0.45, 19, "visor"],
-      [0, 0.24, 0.12, 0.22, 0.12, 0.22, 14, "body"],
-      [0, 0.24, -0.22, -0.12, 0.12, 0.22, 14, "body"],
-      [0.12, 0.55, -0.04, 0.04, 0.14, 0.24, 15, "gun"],
+      [0.1, 0.11, -0.08, 0.08, 0.36, 0.45, 19, "head"],
+      [0, 0.24, 0.12, 0.22, 0.12, 0.22, 4, "arms"],
+      [0, 0.24, -0.22, -0.12, 0.12, 0.22, 4, "arms"],
+      [0.12, 0.55, -0.04, 0.04, 0.14, 0.24, 15, "arms"],
+      [0.2, 0.3, -0.03, 0.03, 0.04, 0.14, 15, "arms"],
     ],
   },
 };
@@ -108,7 +135,8 @@ function evaFightArrive() {
 }
 // a raider's chest and visor in the world
 function foeBasis(e) {
-  return e.dead ? basis3(e.yaw, e.pitch, e.roll || 0) : basis3(e.yaw, e.pitch);
+  // alive, the body only half follows its aim (the arms do the rest, 17j) and leans into its thrust
+  return e.dead ? basis3(e.yaw, e.pitch, e.roll || 0) : basis3(e.yaw, e.pitch * 0.35 + (e.lean || 0), e.bank || 0);
 }
 function foeSpheres(e) {
   const B = foeBasis(e),
@@ -209,6 +237,9 @@ function hitFoe(e, dmg, d, at, visor) {
   e.seen = Math.max(e.seen, 2); // shot at: it knows where you are, and often jinks out of the line
   if (Math.random() < 0.6) foeJink(e, d);
   sparkAt(...at, visor ? 10 : 6, visor ? 28 : 12, 2.2, 0.5);
+  // a white flash where it struck, and bits of suit plate knocked off along the round's way (05c-fx)
+  fxEmit("flash", ...at, e.vx, e.vy, e.vz, 0.07, visor ? 0.8 : 0.5, 1);
+  fxBurst(chipKind(visor ? 11 : 14), ...at, visor ? 5 : 3, 2.5, 1.5, { base: [e.vx, e.vy, e.vz], dir: d, spread: 0.7 });
   P.hm = 0.18;
   P.hmh = visor;
   P.hmk = e.suit <= 0;
@@ -218,6 +249,10 @@ function hitFoe(e, dmg, d, at, visor) {
     return;
   }
   e.dead = true;
+  // the suit gives: a burst of frozen air and a flash
+  fxBurst("coldgas", ...at, 14, 3, 1.2, { base: [e.vx, e.vy, e.vz] });
+  fxEmit("flash", ...at, e.vx, e.vy, e.vz, 0.15, 1.4, 1);
+  ES.shake = Math.max(ES.shake || 0, 0.12);
   e.ventT = 2.5;
   e.vent = norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
   e.spin = [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 6];
@@ -264,6 +299,7 @@ function foeTick(e, dt) {
     k = wl > 3.2 ? 3.2 / wl : 1,
     acc = [want[0] * k - e.vx, want[1] * k - e.vy, want[2] * k - e.vz],
     al = Math.hypot(...acc);
+  raiderLean(e, acc, al, dt); // how it hangs in its jets (17j)
   if (al > 0.15) {
     const s = Math.min(al, EVAF.push * dt) / al;
     e.vx += acc[0] * s;
@@ -498,8 +534,14 @@ function drawEvaFight() {
   for (const e of EF.foes) {
     const B = foeBasis(e),
       p = [e.x, e.y, e.z];
-    drawModel(e.look, p, B, { glow: e.dead ? 3 : e.tell > 0 ? -0.6 : 0, tint: e.flash > 0 ? 12 : null });
-    if (!e.dead) foeMark(e);
+    drawModel(e.look, p, B, {
+      glow: e.dead ? 3 : e.tell > 0 ? -0.6 : 0,
+      dark: e.dead ? 0 : -1.2, // lit up against the dark: raiders must read at a glance
+      tint: e.flash > 0 ? 12 : null,
+      pose: raiderPose(e), // limbs (17j)
+      skip: pt => pt.k === "jet" && !(e.thr > 0.3) && !e.dead,
+    });
+    if (!e.dead) foeMark(e, halos);
     if (!e.dead && (e.tell > 0 || e.flash > 0)) {
       const q = evaProj(...toWorld(p, B, e.tell > 0 ? [0.1, 0, 0.39] : [0.5, 0, 0.18]));
       if (q)
@@ -521,15 +563,32 @@ function drawEvaFight() {
   halos.push(...drawSlugs());
   return halos;
 }
-// a small red chevron over a raider, so a far figure against the hull can be read (brighter once it's on you)
-function foeMark(e) {
-  const q = evaProj(e.x, e.y, e.z + 0.7);
-  if (!q || q[2] > 45) return;
-  const c = e.seen > 0 ? 18 : 15;
-  for (let k = -2; k <= 2; k++) {
-    px(q[0] + k * RS, q[1] - 3 * RS + Math.abs(k) * RS, shade(c, 0.2, 0, 0));
-    px(q[0] + k * RS, q[1] - 2 * RS + Math.abs(k) * RS, shade(c, 0.2, 0, 0));
+// a raider marked so it reads at any range (its suit is bright orange or yellow with glowing bands): its suit lamp glows, a red chevron sits over it (bigger the farther it is,
+// red once it's on you), and one out of view shows as an arrow at the screen's edge pointing to it
+const MARK = { lamp: [255, 120, 70], far: 18, edge: 10 };
+function foeMark(e, halos) {
+  const dx = e.x - EC.x,
+    dy = e.y - EC.y,
+    dz = e.z + 0.7 - EC.z,
+    cz = dx * EC.f[0] + dy * EC.f[1] + dz * EC.f[2],
+    sx = dx * EC.r[0] + dy * EC.r[1] + dz * EC.r[2],
+    sy = dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2],
+    c = e.seen > 0 ? 18 : 19, // glowing red once it has seen you, glowing orange before
+    q = cz > 0.05 ? [W / 2 + (sx * EC.fv) / cz, H / 2 - (sy * EC.fv) / cz] : null;
+  if (q && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) {
+    halos.push({ x: q[0], y: q[1] + 2 * RS, z: 0, r: 4 * RS, i: 0.9, c: MARK.lamp });
+    const big = cz > MARK.far ? 2 : 1;
+    for (let k = -2 * big; k <= 2 * big; k++)
+      for (let t = 0; t < 2 * big; t++) px(q[0] + k * RS, q[1] - (3 * big - t) * RS + Math.abs(k) * RS, shade(c, 0.2, 0, 0));
+    return;
   }
+  // off screen (or behind you): an arrow on the edge, the way to turn
+  const a = Math.atan2(-sy, cz > 0 ? sx : sx || 1),
+    ex = clamp(W / 2 + Math.cos(a) * W, MARK.edge * RS, W - MARK.edge * RS),
+    ey = clamp(H / 2 + Math.sin(a) * W, MARK.edge * RS, H - MARK.edge * RS);
+  for (let k = 0; k < 6; k += 0.5)
+    for (let w = -k * 0.7; w <= k * 0.7; w += 0.5)
+      px(ex - Math.cos(a) * k * RS - Math.sin(a) * w * RS, ey - Math.sin(a) * k * RS + Math.cos(a) * w * RS, shade(c, 0.2, 0, 0));
 }
 // over the view: your gun (the deck's own, drawn level), the crosshair, a red rim and frost while breached, the fade
 function evaOverlay() {
@@ -542,6 +601,12 @@ function evaOverlay() {
     pi = P.pitch;
   HZ = H / 2;
   P.pitch = 0;
+  ZBV.fill(1e9); // no deck walls out here: the gun must not hide behind the last room's
+  DX = Math.cos(P.a); // the deck camera, facing the way your hands point (unset if you start outside)
+  DY = Math.sin(P.a);
+  PX = -DY * 0.66;
+  PY = DX * 0.66;
+  INV = 1 / (PX * DY - DX * PY);
   drawViewmodel(P.a);
   HZ = hz;
   P.pitch = pi;

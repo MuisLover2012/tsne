@@ -1,0 +1,105 @@
+// Enemy ship types: how each flies and what it fires. A ship fight (cutter-raid.js and the rest) names a type for each
+// ship and may change any number for that one ship. Read by js/17c-flight.js (shipFightArrive) and js/17k-volleys.js.
+// model: a model in SHIPS (js/18p-cutspace.js) · hull · speed / turn: times a cutter's · stag: how much stagger fills
+// it · boom: how big it breaks up · temper: its job in a wing (push, flank, hang: js/13o-temper.js) · skill 0..1 ·
+// chaff, seekers, salvo · guns: a list of patterns (js/17k-volleys.js PATTERNS), each with cd: [shortest, longest]
+// seconds between shots and its own numbers; nose: only while you're in its nose cone; turret: fires from its turret;
+// charge: seconds of glowing first; burst: shots a beat apart; locked: fires faster once it has a lock on you; dmg.
+// fan n (n2 locked) gap speed · sweep n len arc · wall n hole gap speed · ring n:[..] r:[..] speed · spiral len rate
+// arms:[..] r:[..] spin:[..] speed · lance n len speed · mines n spread speed life · flak n pop bits speed · homing n
+// speed turn life
+addShipType({
+  id: "dart",
+  model: "dart",
+  hull: 45,
+  speed: 1.1,
+  turn: 1.4,
+  stag: 50,
+  boom: 0.6,
+  temper: "reckless",
+  skill: 0.4,
+  chaff: 0,
+  guns: [{ p: "fan", nose: true, n: 1, n2: 3, gap: 0.05, cd: [1.2, 2], burst: 3, locked: true }],
+});
+addShipType({
+  id: "cutter",
+  model: "cutter",
+  hull: 190,
+  temper: "steady",
+  skill: 0.6,
+  chaff: 1,
+  guns: [
+    { p: "fan", nose: true, n: 5, n2: 7, gap: 0.04, cd: [0.8, 1.3], burst: 3, locked: true },
+    { p: "sweep", nose: true, n: 22, len: 0.9, arc: 0.32, cd: [5, 8], range: 160 },
+    { p: "wall", nose: true, n: 7, hole: 2, gap: 0.032, speed: 50, cd: [7, 11], range: 160 },
+  ],
+});
+addShipType({
+  id: "lancer",
+  model: "lancer",
+  hull: 150,
+  speed: 0.8,
+  turn: 0.8,
+  stag: 80,
+  temper: "timid", // hangs back and snipes
+  skill: 0.7,
+  chaff: 1,
+  guns: [
+    { p: "lance", nose: true, n: 12, len: 0.35, speed: 170, charge: 1.1, cd: [3.5, 5], range: 260, dmg: 16 },
+    { p: "fan", nose: true, n: 3, gap: 0.03, cd: [2, 3], range: 120 },
+  ],
+});
+addShipType({
+  id: "hornet",
+  model: "hornet",
+  hull: 240,
+  speed: 0.9,
+  turn: 0.9,
+  stag: 140,
+  boom: 1.2,
+  temper: "steady",
+  skill: 0.5,
+  chaff: 2,
+  guns: [
+    { p: "mines", n: 10, spread: 0.5, speed: 22, life: 10, cd: [5, 7], range: 170, dmg: 14 },
+    { p: "flak", n: 3, pop: 1.4, bits: 10, speed: 55, cd: [3, 4.5], range: 180 },
+  ],
+});
+addShipType({
+  id: "reaver",
+  model: "reaver",
+  hull: 320,
+  stag: 170,
+  boom: 1.4,
+  temper: "steady",
+  skill: 0.8,
+  chaff: 3,
+  seekers: 2,
+  salvo: 3,
+  guns: [
+    { p: "fan", turret: true, n: 3, n2: 5, gap: 0.04, cd: [0.6, 1.4], locked: true },
+    { p: "ring", turret: true, n: [16, 24], r: [0.07, 0.14], speed: 55, charge: 0.6, cd: [5, 7], range: 200 },
+    { p: "spiral", turret: true, len: 2.2, rate: 14, arms: [3, 4], r: [0.06, 0.16], spin: [3.2, -2.4], speed: 50, cd: [6, 9] },
+  ],
+});
+addShipType({
+  id: "warden",
+  model: "warden",
+  hull: 900,
+  speed: 0.55,
+  turn: 0.5,
+  stag: 400,
+  boom: 2.6,
+  temper: "steady",
+  skill: 0.9,
+  chaff: 4,
+  seekers: 3,
+  salvo: 4,
+  guns: [
+    { p: "fan", turret: true, n: 5, n2: 7, gap: 0.035, cd: [1, 1.6], burst: 2, locked: true },
+    { p: "spiral", turret: true, len: 3, rate: 12, arms: [4, 4], r: [0.09, 0.2], spin: [1.4, -1], speed: 45, cd: [7, 10] },
+    { p: "ring", turret: true, n: [20, 28, 36], r: [0.06, 0.12, 0.18], speed: 50, charge: 0.8, cd: [6, 9], range: 220 },
+    { p: "homing", n: 4, speed: 28, turn: 1.1, life: 7, cd: [6, 8], range: 200, dmg: 14 },
+    { p: "flak", n: 4, pop: 1.2, bits: 12, speed: 55, cd: [4, 6], range: 200 },
+  ],
+});

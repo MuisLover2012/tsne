@@ -232,8 +232,8 @@ a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the
 - **Air** lasts three minutes (faster boosting). Out of air you black out and wake in the airlock, hurt. Back at the
   hatch, E takes you in and refills both.
 - **Outside**: the deck you walked through as a hull of plates, a bridge block with lit windows, a mast and dish, a
-  truss with solar wings, a docking module, tanks underneath, roof clutter, handrails and blinking nav lights; a
-  grey, scarred planet below with city lights on its night side, and stars. Drawn in full 3D with the polygon filler
+  truss with solar wings, a docking module, tanks underneath, roof clutter, handrails and blinking nav lights;
+  open space and stars all round (no planet), and the rock field and traffic further out (17h). Drawn in full 3D with the polygon filler
   (no shear), lit by the sun, through the same finishing pass.
 
 ## How places sound (`js/02b-acoustics.js`, how to use it in `SOUND.md`)
@@ -305,9 +305,16 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   the docking module (two scavs, 80 integrity, one heavy, 150). They hang 6-11 cells off you where they have a line
   on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (14 each),
   led to where you're drifting. Before each burst the visor flares red and a tone sounds. Their aim settles the
-  longer they watch you. A red chevron marks each one. Their suits breach like yours: a round through the visor does
+  longer they watch you. Their suits are bright orange (scavs) or yellow (the heavy) with glowing bands, lit up against the dark. A glowing chevron marks each one (twice as big past 18 m), its suit lamp glows, and one out of view shows as a red arrow at the screen's edge. Their suits breach like yours: a round through the visor does
   double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
+- **Moving in a suit** (17j-evamotion, numbers in `EVAM`): the view leans into your side jets and nods with your
+  thrust, swings a touch behind every change of speed and springs back, and rises and falls with your breathing.
+  Grab the hull and your gloved hand comes up and closes on it; push off and both hands shove. Each breath out fogs
+  the bottom of the visor, quicker and thicker on hard boosts or short of air. Raiders move in theirs: the body only
+  half follows the aim while arms and gun do the rest (lowered until they've seen you), they lean and bank into their
+  thrust, their legs kick while the jets burn (lit blue) and drift loose while they hang, heads turn while they
+  search, and a dead one's limbs flail as it tumbles. Hits flash white and knock bits of suit off; a kill bursts.
 
 ## Flying and ship fights (17c-flight, 17d-repair, data in `content/space/`)
 - **Home on a reset** (`shipHome`, 17c): any reset of the room (going down, a load, Start over) puts your runner back in
@@ -333,13 +340,62 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
   (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
   thrust and coast cold.
-- **Guns** (RT / click): a kinetic cannon, no lasers. Rounds take time to get there, so the target shows a lead pip
+- **The Pilot tree** (15j-pilot, tree "pilot" in `content/skills.js`, its own page "Ship · Pilot" in the Skills screen,
+  rows opening on the Reflex + Focus average): you start a pilot with only guns, thrust, boost and turning. Burner
+  discipline (boost burns 30% less EN) is the root; under it Target lock (then Seekers, Jammer: locks on you 30% slower)
+  and Quick boost (then Chaff, and Perfect boost, then the signature Counter). Without a perk its button says where to
+  learn it. Ship kills give 60 XP, raider kills on a spacewalk 30.
+- **Enemy ship types** (`content/space/ship-types.js`, `addShipType`): each type says its model, hull, speed, turn,
+  stagger, temper and guns. Dart (small, fast, swarms), cutter (fans, sweeps, walls), lancer (hangs back; charges a
+  rail shot: a fast line of bolts), hornet (mine clouds that drift and stay, flak that bursts into rings), reaver
+  (turret fans, rings, spirals, seekers), warden (a frigate boss: fans, a wheeling cross, triple rings, homing orbs,
+  flak). A fight names a type per ship and may change any number for that ship. Models in 18p (`SHIPS`).
+- **The ladder** (`content/space/ladder.js`): the training deck's helm flies fight "ladder": dart pack (1), cutter
+  raid (2), lancer line (3), hornet nest (4), reaver hunt (5), the Warden (6), in order (`SHIP_ST.ladder`, saved).
+  Past the top the last two come round by turns, denser each time (danger +0.25: more bolts, shorter waits).
+  `index.html#ship=ID` flies one fight to try it.
+- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): bolts are slow (80) and glow as orbs you can read from
+  far off, each pattern its own colour. Every cutter round is a fan (5 bolts, 7 once locked on you); every few seconds
+  a cutter sweeps a stream of 22 bolts across your path, or throws a wall: a 7 by 7 block with one hole to fly through.
+  The reaver charges (sparks, a tone), fires two rings (16 and 24) round one at you, then spins out a spiral for 2 s.
+  A bolt does 12; after one hits, the next pass through you for 0.25 s (`SHIP.mercy`), so a pattern costs a hit or
+  two, not all of it. With Perfect boost, a bolt that goes
+  through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
+  again, and 0.5 s more of bolts passing through you (`STRAIN.perfectIfr`). With Counter (Pilot) time slows for 2.2 s, you turn at nearly full speed, and your cannon
+  fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,
+  X chaff). The pause menu's Controls screen has a Flying tab.
+- **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
+  second, each dodge (LB left / RB right, a quick boost: 0.3 s apart) costs 26; it comes back 42 a second 0.7 s after you stop.
+  Run it dry and the engines choke (EN OUT) until it's back to 34. Every hit also builds stagger, on you and on them;
+  it drains once the hits stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it
+  drifts and tumbles, can't steer or shoot, a lock on it builds three times as fast and it takes 1.8× damage. Fill
+  yours (their hits count 1.8 a point) and you're staggered for 1.1 s: no thrust, slack controls, 1.8× damage. A
+  yellow bar under the target's hull bar shows its stagger; yours and your EN sit under your hull.
+- **Guns** (RT / click): a kinetic cannon, no lasers. The barrels flash and kick the view; a hit flashes white and
+  knocks chips off; a kill breaks the ship into its own pieces, spinning off, the big ones burning, with a ring of
+  fire and more blasts after (17g-spacefx). Rounds take time to get there, so the target shows a lead pip
   (a small circle). Cutters jink out of long strings of rounds passing close.
-- **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, a leader joins 35 s later. They
-  hunt for your tail, break off past you and come round again. Their bolts are slow and bright, so you can see them
-  and dodge.
-- **Ships take many hits**: a cutter has 160 hull (the leader 240), 20 rounds from your cannon. Your runner has
-  400, and a cutter's bolt takes 9. A hurt cutter smokes, then burns.
+- **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, and a reaver gunship leads them in
+  35 s later. They're fast (34, 44 running), quick-boost sideways across your line every second or two inside 90 m,
+  hunt for your tail, break off past you and come round again. Shaking your lock, half the time they strafe instead
+  of turning away: guns on you, sliding sideways. Locked on you they fire bursts of four, led right onto your path, so flying straight
+  gets you shredded. Their bolts (17, fast at 110) are bright, so you can see them and dodge, or power through by
+  staggering them first. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
+  it points, and lets go of seekers in salvos of three (28 each).
+- **Ship models** (`SHIPS` in 18p-cutspace): your runner steps down to a needle nose, with a blue canopy, swept
+  wings with gun pods, two engine pods on pylons that swing with the stick and forward when you brake, a tail engine
+  and a dorsal fin. Cutters are dark spines under red armour with mandible guns and forward-swept blade wings that
+  fold up when they run. The reaver is half again a cutter's size, plated red, with side sponsons, a turret and a
+  radar dish that never stops turning. Moving parts are tagged boxes (`anim` in a model; 17a `drawModel` poses them).
+- **The space round you** (17h-field, numbers in `FIELD`): open space (the planet is gone) with a field of 46 slowly
+  turning rocks east of the station, a fifth of them veined with glowing blue fuel crystal; a hauler broken in
+  three, tumbling, dark but for blinking lights and spitting sparks; haulers crossing far off on their lanes; nav
+  buoys blinking along the way out from the dock. Rocks and the wreck are solid: rounds and bolts spark off them,
+  seekers burst on them, hitting one bounces you off (over 6 m/s it hurts), cutters steer round them, and they block
+  locks both ways: put a rock between you and a cutter to break its lock. Dust motes streak past by your speed, and
+  boosting widens the view and drops the camera back.
+- **Ships take many hits**: a cutter has 190 hull (the reaver 320), 24 rounds from your cannon. Your runner has
+  400, and a cutter's bolt takes 17; they lock you in 1.8 s. A hurt cutter smokes, then burns.
 - **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
   what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
@@ -873,11 +929,17 @@ you, more so if they were close.
 | 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
+| 17g-spacefx | how space fights look: ships breaking into pieces (`breakUp`, `wreckTick`, `drawWrecks`), muzzle flashes, hit flashes, dust streaking past (`drawMotes`), posing models' moving parts (`poseShips`) |
+| 17h-field | the space round the station: the rock field, the wreck, traffic and buoys (`buildField`, `drawField`), and what's solid (`fieldHit`, `fieldBlocks`, `shipBumpField`, `steerClear`) |
+| 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
+| 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
+| 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): shoulder charge, dodge reloads, vanish motion, vanish |
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
+| 15j-pilot | the Pilot tree's Counter (a perfect boost slows time; cannon twice as fast, double stagger), XP for kills outside |
 | 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |
 | 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (4 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
 | 15h-sharpeye | the Sharp eye tree (`SHARP`, state in `SE`): Y tags a guard (seen through walls), bullet-drop impact marker, tag the room / building pulse, sight lines, glowing weak spots (crit chances never add up: the highest wins, event `shotroll`), Deadly weak spots, Shoot through (event `trace`) |

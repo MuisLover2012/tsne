@@ -492,6 +492,6 @@
     // the airlock out to the hull (17-eva): where you use it, and the wall cell its door is drawn on
     airlock: { x: 4.5, y: 1.15, wall: [4, 0], fight: "hull-raid" },
     // the helm of your runner, docked outside (js/17c-flight.js): fly it, and the fight that finds you out there
-    helm: { x: 7.6, y: 2, fight: "cutter-raid" },
+    helm: { x: 7.6, y: 2, fight: "ladder" },
   });
 })();

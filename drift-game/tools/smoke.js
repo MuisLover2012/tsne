@@ -2410,6 +2410,33 @@ const SHOTS = process.argv.includes("--shots");
     GEAR_ST.ap = {};
     S.hp = 100;
   });
+  // the Pilot tree (15j): with no perks you can't lock, quick boost, fire seekers or drop chaff; then the ship checks
+  // below fly with every Pilot move (a test source, dropped after them)
+  const pilot0 = await ev(() => {
+    resetRoom();
+    resetSkills();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    for (let i = 0; i < 30; i++) updFlight(1 / 60);
+    SH.en = STRAIN.en;
+    SH.evCd = 0;
+    const v = SH.vx;
+    dodgeShip(1);
+    const noDodge = SH.vx === v && !(SH.evT > 0);
+    SH.tgt = { x: SH.x + SH.B.f[0] * 50, y: SH.y + SH.B.f[1] * 50, z: SH.z + SH.B.f[2] * 50, B: SH.B, vx: 0, vy: 0, vz: 0 };
+    rDown = true;
+    for (let i = 0; i < 200; i++) lockTick(1 / 60);
+    rDown = false;
+    const noLock = SH.lock === 0,
+      ch = SHIP_ST.chaff;
+    dropChaff(SH, true);
+    const noChaff = SHIP_ST.chaff === ch,
+      inTree = TREE_BY.pilot.k.length >= 6;
+    endFlight();
+    SHIP_ST.ladder = 0;
+    for (const k of ["shipLock", "shipDodge", "shipSeekers", "shipChaff", "shipPerfect"]) addMod("smoke-pilot", k, { add: 1 });
+    return { noDodge, noLock, noChaff, inTree };
+  });
+  check("Pilot tree: no lock, quick boost or chaff until learned", Object.values(pilot0).every(Boolean), pilot0);
   // flying the runner: out from the helm, cutters come, your rounds hit one in front, theirs leave breaches that
   // stay through a save, a seeker needs a lock, the dock takes you back; then weld a breach on a spacewalk and pay
   // the crew for the rest
@@ -2417,7 +2444,10 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom();
     SHIP_ST.spots = [];
     SHIP_ST.seekers = SHIP.seekers;
+    SF.try = "cutter-raid";
+    delete SF.done["cutter-raid"];
     CUR.things.find(t => t.n === "Runner's helm").f();
+    SF.try = null;
     const out = MODE === "ship";
     const run = (sec, fn) => {
       for (let i = 0; i < sec * 60 && MODE === "ship"; i++) {
@@ -2454,6 +2484,7 @@ const SHOTS = process.argv.includes("--shots");
     SH.lock = 0;
     fireSeeker();
     const noLock = SHIP_ST.seekers === sk0;
+    SHIP_ST.spots = []; // only these two hits (the fight's own bolts may have landed already)
     shipHit([0.5, 0.5, 0.4], 12);
     shipHit([0.6, 0.5, 0.4], 6);
     const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 18;
@@ -2552,11 +2583,13 @@ const SHOTS = process.argv.includes("--shots");
     };
     let peak = 0;
     keys.KeyW = true; // engines lit: a cold runner is slower to lock
-    for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (peak = Math.max(peak, e.lockOn))));
+    for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (e.cd = 9), (peak = Math.max(peak, e.lockOn)))); // guns quiet: only the lock
     keys.KeyW = false;
     const enemyLocks = peak >= 1;
     e.lockOn = 1;
     SH.evCd = 0;
+    SH.en = STRAIN.en; // fresh: its bolts may have staggered you while it locked on
+    SH.stagT = 0;
     dodgeShip(1);
     const dodged = e.lockOn <= 1 - SHIP.dodgeBreak + 0.01 && SH.evT > 0;
     e.lockOn = 1;
@@ -2575,7 +2608,7 @@ const SHOTS = process.argv.includes("--shots");
     let shook = false;
     step(4, () => {
       SH.vx = SH.vy = SH.vz = 0;
-      if (e.mode === "shake" || e.chaff < 3) shook = true;
+      if (e.mode === "shake" || e.mode === "strafe" || e.chaff < 3) shook = true;
     });
     rDown = false;
     endFlight();
@@ -2585,6 +2618,215 @@ const SHOTS = process.argv.includes("--shots");
     "locks: a cutter locks you, a dodge knocks it back, chaff wipes it, you lock it, it fights your lock",
     Object.values(lks).every(Boolean),
     lks,
+  );
+  // hard fights (17i) and the space round you (17g, 17h): boosting burns energy and running dry chokes it; dodges cost
+  // energy; enough hits stagger a cutter, which then takes more damage; a rock between you blocks a lock; a kill
+  // breaks the ship into pieces; the planet is gone
+  const hard = await ev(() => {
+    resetRoom();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    SH.en = STRAIN.en;
+    for (let i = 0; i < 400; i++) {
+      TIME += 1 / 60;
+      FDT = 1 / 60;
+      keys.ShiftLeft = true;
+      updFlight(1 / 60);
+    }
+    keys.ShiftLeft = false;
+    const dry = SH.enOut && !SH.boost;
+    SH.evCd = 0;
+    const before = SH.vx;
+    dodgeShip(1);
+    const noDodge = SH.vx === before;
+    const e = {
+      M: SHIPS.cutter,
+      x: SH.x + 30,
+      y: SH.y,
+      z: SH.z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      B: basis3(0, 0),
+      hull: 500,
+      max: 500,
+      skill: 0,
+      wait: 0,
+      mode: "attack",
+      jx: [0, 0, 0],
+      lockOn: 0,
+      flash: 0,
+      chaff: 0,
+      seekers: 0,
+    };
+    SF.foes = [e];
+    for (let i = 0; i < 12; i++) hurtCutter(e, 8, [e.x, e.y, e.z]);
+    const staggered = e.stagT > 0,
+      h = e.hull;
+    hurtCutter(e, 10, [e.x, e.y, e.z]);
+    const worse = Math.abs(h - e.hull - 10 * STRAIN.mul) < 0.01;
+    const rock = FD.rocks.find(r => r.r > 4),
+      blocked = !clearLine([rock.p[0] - rock.r - 5, rock.p[1], rock.p[2]], [rock.p[0] + rock.r + 5, rock.p[1], rock.p[2]]);
+    e.hull = 1;
+    e.stagT = 0;
+    hurtCutter(e, 50, [e.x, e.y, e.z]);
+    const pieces = WRECKS.length >= SHIPS.cutter.boxes.length;
+    const noPlanet = typeof PLANET === "undefined";
+    endFlight();
+    return { dry, noDodge, staggered, worse, blocked, pieces, noPlanet };
+  });
+  check(
+    "hard fights: boost runs dry, dodges need energy, hits stagger a cutter, rocks block locks, kills leave pieces, no planet",
+    Object.values(hard).every(Boolean),
+    hard,
+  );
+  // dodging at the helm (17c, 17i, 15e, 17k): LB / RB dodge, a left-stick click boosts, a bolt through a dodge is a
+  // perfect dodge (EN back), with Perfect dodge time slows and the cannon fires faster until the slow ends; a gunship
+  // charges and fires a ring of bolts
+  const perfect = await ev(() => {
+    resetRoom();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    for (let i = 0; i < 30; i++) updFlight(1 / 60);
+    SH.en = STRAIN.en;
+    SH.evCd = 0;
+    const mode = MODE,
+      v0 = [SH.vx, SH.vy, SH.vz],
+      press = b => {
+        PAD.pb = [];
+        PAD.b = [];
+        PAD.b[b] = 1;
+        shipPad(0, 0, 0, 0);
+        PAD.b = [];
+      };
+    press(4);
+    const r = SH.B.r,
+      left = (SH.vx - v0[0]) * r[0] + (SH.vy - v0[1]) * r[1] + (SH.vz - v0[2]) * r[2] < -10;
+    press(10);
+    const boostOn = SH.boostOn === true;
+    SH.boostOn = false;
+    SK.perk.counter = 1; // Counter (Pilot tree)
+    AB.cd = {};
+    SH.en = 50;
+    const f = SH.B.f;
+    slugHitsYou({ x: SH.x + r[0] * 3, y: SH.y + r[1] * 3, z: SH.z + r[2] * 3 }, [-r[0], -r[1], -r[2]], 6);
+    const perfectOne = SH.perfect && SH.en > 50 && SH.evT >= STRAIN.perfectIfr,
+      slow = SLOWMO.t > 0 && stat("shipFireCd", 1) < 1;
+    SLOWMO.t = 0;
+    emit("shiptick", { dt: 1 / 60 });
+    const over = stat("shipFireCd", 1) === 1;
+    delete SK.perk.counter;
+    const e = {
+      M: SHIPS.reaver,
+      x: SH.x + f[0] * 80,
+      y: SH.y + f[1] * 80,
+      z: SH.z + f[2] * 80,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      B: basis3(0, 0),
+      flash: 0,
+      lockOn: 0,
+      skill: 0.5,
+    };
+    const m = [e.x, e.y, e.z],
+      gun = (t, p) => SHIP_TYPES[t].guns.find(g => g.p === p),
+      count = fn => {
+        const n0 = SLUGS.length;
+        fn();
+        return SLUGS.length - n0;
+      };
+    const rg = gun("reaver", "ring"),
+      ring = count(() => PATTERNS.ring.fire(e, rg, m)) === 1 + rg.n[0] + rg.n[1];
+    const wg = gun("cutter", "wall"),
+      wall = count(() => PATTERNS.wall.fire(e, wg, m)) === wg.n ** 2 - wg.hole ** 2;
+    const sg = gun("reaver", "spiral"),
+      spiral = count(() => {
+        for (let u = 0; u <= 1; u += 0.02) PATTERNS.spiral.run(e, sg, m, u, u - 0.02);
+      }) > 20;
+    endFlight();
+    return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring, wall, spiral };
+  });
+  check(
+    "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Counter slows time, gunship rings and spirals, walls with a hole",
+    Object.values(perfect).every(Boolean),
+    perfect,
+  );
+  // enemy variety (content/space/ship-types.js, ladder.js, 17k): every type's guns put bolts out, homing orbs turn,
+  // flak bursts, mines slow down; the ladder starts at its lowest tier, climbs when you win, and past the top comes round
+  // denser
+  const variety = await ev(() => {
+    resetRoom();
+    SHIP_ST.ladder = 0;
+    SF.done = {};
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    const first = SF.on && SF.on.tier === 1;
+    const fired = {};
+    for (const T of Object.values(SHIP_TYPES)) {
+      const e = { M: SHIPS[T.model], x: SH.x + 60, y: SH.y, z: SH.z, vx: 0, vy: 0, vz: 0, B: basis3(0, 0), flash: 0, lockOn: 1, skill: 0.5, turA: 0 };
+      const n0 = SLUGS.length;
+      for (const g of T.guns) {
+        const P = PATTERNS[g.p];
+        if (P.fire) P.fire(e, g, gunMuzzle(e, g));
+        else for (let u = 0.02; u <= 1; u += 0.02) P.run(e, g, gunMuzzle(e, g), u, u - 0.02);
+      }
+      fired[T.id] = SLUGS.length - n0;
+    }
+    const all = Object.values(fired).every(n => n > 0),
+      mine = SLUGS.find(s => s.tick === mineTick),
+      flak = SLUGS.find(s => s.tick === flakTick),
+      v0 = Math.hypot(mine.vx, mine.vy, mine.vz);
+    for (let i = 0; i < 120; i++) updSlugs(1 / 60);
+    const slows = !SLUGS.includes(mine) || Math.hypot(mine.vx, mine.vy, mine.vz) < v0 * 0.5,
+      bursts = !SLUGS.includes(flak);
+    endFlight();
+    const L = Object.values(SHIP_FIGHTS).filter(f => f.tier).length;
+    SHIP_ST.ladder = 1;
+    const second = ladderFight() === "cutter-raid";
+    SHIP_ST.ladder = L + 1;
+    const top = ladderFight(),
+      denser = SF.danger > 1;
+    SHIP_ST.ladder = 0;
+    SF.danger = 1;
+    return { first, all, slows, bursts, second, top: !!SHIP_FIGHTS[top], denser, types: Object.keys(fired).length >= 6, fired };
+  });
+  check(
+    "enemy variety: six ship types each fire their patterns, mines drift, flak bursts; the ladder climbs and comes round denser",
+    Object.entries(variety).every(([k, v]) => k === "fired" || v),
+    variety,
+  );
+  await ev(() => dropMods("smoke-pilot"));
+  // moving in a suit (17j): a side jet leans the view, a grab brings your hand up, a raider's legs and aim move
+  const suitMove = await ev(() => {
+    resetRoom();
+    startEVA();
+    for (let i = 0; i < 60; i++) {
+      TIME += 1 / 60;
+      FDT = 1 / 60;
+      keys.KeyD = true;
+      updEVA(1 / 60);
+    }
+    keys.KeyD = false;
+    const leans = Math.abs(ES.rollV) > 0.05;
+    const nb = evaNearest(ES.x, ES.y, ES.z);
+    evaGrab(nb);
+    for (let i = 0; i < 40; i++) {
+      TIME += 1 / 60;
+      FDT = 1 / 60;
+      updEVA(1 / 60);
+    }
+    const hand = ES.reachV > 0.8;
+    renderEVA();
+    const e = { look: RAIDER_LOOKS.scav, pitch: 0.3, thr: 1, lean: 0.2, seen: 1, tell: 0, dead: false },
+      a = raiderPose(e);
+    TIME += 0.2;
+    const b = raiderPose(e),
+      limbs = a.legL !== b.legL && Math.abs(a.aim) > 0.1;
+    endEVA();
+    return { leans, hand, limbs };
+  });
+  check(
+    "moving in a suit: side jets lean the view, a grab brings your hand up, raiders' limbs move",
+    Object.values(suitMove).every(Boolean),
+    suitMove,
   );
   // your runner's deck: out in the open, slow, no fight: stand up and walk it; bunk, lockers, back to the helm
   const cab = await ev(() => {
@@ -2597,7 +2839,7 @@ const SHOTS = process.argv.includes("--shots");
       }
     };
     resetRoom();
-    SF.done["cutter-raid"] = true;
+    SF.try = "none"; // no fight
     CUR.things.find(t => t.n === "Runner's helm").f();
     step(3, () => (keys.KeyW = true));
     keys.KeyW = false;
@@ -2615,7 +2857,7 @@ const SHOTS = process.argv.includes("--shots");
     CUR.things.find(t => t.n === "Helm").f();
     const back = MODE === "ship" && LEVEL.id === "training" && Math.hypot(SH.x - at[0], SH.y - at[1], SH.z - at[2]) < 1;
     endFlight();
-    delete SF.done["cutter-raid"];
+    SF.try = null;
     return { offered, onDeck, kit, back };
   });
   check(
@@ -2930,7 +3172,7 @@ const SHOTS = process.argv.includes("--shots");
     r.trees =
       TREES.every(T => T.k.filter(k => !k.up).length === 1) &&
       STATS.every(A => TREES.filter(T => T.main && T.stats[0] === A.id).length === 1) &&
-      TREES.every(T => T.stats.length === 1);
+      TREES.every(T => T.stats.length === 1 || T.ship); // the Pilot tree (flying) sits on two stats
     r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
     // Focus: critical hits now and then; Endurance: less damage and more stamina
     resetSkills();
