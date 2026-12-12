@@ -3325,6 +3325,13 @@ const SHOTS = process.argv.includes("--shots");
     applySkills();
     const d = roll("head");
     r.deadly = d.mul === 3 && d.kill > 0 && roll("legs").kill === 0;
+    // fair: a tough enemy is never killed outright, and a weak spot only counts on someone you tagged
+    e.heavy = true;
+    r.noOneShot = roll("head").kill === 0 && roll("head").mul === 3;
+    e.heavy = false;
+    SE.tags.delete(e);
+    r.needsTag = roll("head").ch === 0.3;
+    SE.tags.add(e);
     // Shoot through: a round stopped by a wall carries on to a tagged guard behind it, a little weaker
     const thru = () => {
       const h = { kind: "wall", who: null, t: 0.5, zAt: () => 1, dx: 1, dy: 0 };
@@ -3661,6 +3668,42 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(0);
     return r;
   });
+  // ---- stats scale their own tree's moves (content/skills.js STATS): Reflex the dodge and the wall, Body the shield
+  // and the ram, Endurance the bandage and the reserve, Nerve the false trail, Focus the room tag
+  const scale = await ev(() => {
+    const read = () => ({
+      dodge: stat("dodgeCd", 1),
+      run: stat("wallRunLen", 1),
+      hang: stat("wallHold", 1),
+      shield: stat("shieldHold", 1),
+      ram: stat("ramDown", 1),
+      patch: stat("patchHeal", 1),
+      reserve: stat("reserveCost", 1),
+      trace: stat("traceLen", 1),
+      tag: stat("tagCd", 1),
+    });
+    resetSkills();
+    const a = read();
+    for (const st of STATS) while (learnSkill(st.id));
+    const b = read(),
+      near = (x, y) => Math.abs(x - y) < 1e-6;
+    resetSkills();
+    return {
+      ok:
+        near(b.dodge / a.dodge, 0.5) &&
+        near(b.run, 1.5) &&
+        near(b.hang, 1.5) &&
+        near(b.shield, 1.5) &&
+        near(b.ram, 1.5) &&
+        near(b.patch, 1.5) &&
+        near(b.reserve, 0.5) &&
+        near(b.trace, 1.8) &&
+        near(b.tag, 0.6),
+      a,
+      b,
+    };
+  });
+  check("stats scale their moves: dodge cooldown halves at Reflex 10, wall run, shield, bandage, room tag", scale.ok, scale);
   check(
     "acrobatics: dodge cooldown and no slow, slide shot, slide reload, wall jumps, wall grab, wall run, perfect dodge, quick swap",
     Object.values(acro).every(Boolean),

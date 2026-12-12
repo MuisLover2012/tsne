@@ -142,7 +142,7 @@ function tipTick(e, dt) {
 // a charge landed: an ordinary guard goes over (a heavy or an elite only staggers, 15c)
 function rammed({ who: e, r }) {
   if (e.dead || specialFoe(e)) return;
-  knockOver(e, e.x - P.x, e.y - P.y, JUGG.ram.down[r]);
+  knockOver(e, e.x - P.x, e.y - P.y, stat("ramDown", JUGG.ram.down[r])); // Body keeps them down longer
   bark(e, "Agh! I'm down!", 1);
 }
 // can a charge go straight through this prop: crates and cover, never explosive or big things
@@ -235,7 +235,8 @@ function shieldTick(dt) {
   const sh = JG.shield;
   if (!sh) return;
   const e = sh.e;
-  if (e.dead || P.down > 0 || GRAB.on || (sh.t += dt) > JUGG.shield.hold) return shieldDrop(e.dead ? null : "free");
+  if (e.dead || P.down > 0 || GRAB.on || (sh.t += dt) > stat("shieldHold", JUGG.shield.hold))
+    return shieldDrop(e.dead ? null : "free");
   const x0 = e.x,
     y0 = e.y,
     k = Math.min(1, sh.t / 0.15),

@@ -101,7 +101,7 @@ function roomCells(x, y) {
 // a pulse: tag every guard in the room (rank 2: everywhere). False while it recharges
 function roomPulse() {
   const r = abilityRank("roomtag");
-  if (!abilityReady("roomtag", SHARP.roomCd[r])) {
+  if (!abilityReady("roomtag", stat("tagCd", SHARP.roomCd[r]))) {
     toast("Tag the room · " + Math.ceil(AB.cd.roomtag - TIME) + " s", 0.8);
     return false;
   }
@@ -123,11 +123,11 @@ function roomPulse() {
 function sharpRoll(R) {
   SE.roll = R;
   if (R.who === SE.thru) R.dmg *= SHARP.thruDmg;
-  if (!WEAK[R.loc] || !abilityRank("weakspot")) return;
+  if (!WEAK[R.loc] || !abilityRank("weakspot") || !SE.tags.has(R.who)) return; // only on someone you tagged
   R.ch = Math.max(R.ch, SHARP.weakCh);
   if (rankOf("deadly")) {
     R.mul *= SHARP.deadlyMul;
-    R.kill = Math.max(R.kill, SHARP.deadlyKill);
+    if (!R.who.heavy && !R.who.elite) R.kill = Math.max(R.kill, SHARP.deadlyKill); // tough enemies are never one-shot
   }
 }
 on("shotroll", sharpRoll);

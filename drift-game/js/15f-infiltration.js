@@ -127,7 +127,7 @@ function falseSpot(bx, by, ax, ay) {
 // a long shot: for a moment, wherever the guards think you are is moved to a false spot
 on("shot", d => {
   if (!abilityRank("unseen") || Math.hypot(d.bx - d.ax, d.by - d.ay) < INFIL.unseen.range) return;
-  INF.trace = { at: falseSpot(d.bx, d.by, d.ax, d.ay), x: d.ax, y: d.ay, t: TIME + INFIL.unseen.len };
+  INF.trace = { at: falseSpot(d.bx, d.by, d.ax, d.ay), x: d.ax, y: d.ay, t: TIME + stat("traceLen", INFIL.unseen.len) };
 });
 // while the shot is fresh: an alarm, a guard's last sight or the spot it goes to check, if it's on you, is moved
 function traceTick() {

@@ -67,7 +67,7 @@ function patchTick(dt) {
   if (TG.patchT > 0) return;
   const P0 = HARDY.patch,
     cap = S.maxHp * P0.cap;
-  if (S.hp < cap) S.hp = Math.min(cap, S.hp + S.maxHp * P0.heal);
+  if (S.hp < cap) S.hp = Math.min(cap, S.hp + S.maxHp * stat("patchHeal", P0.heal));
   sfx("tink");
 }
 // your body in third person while bandaging: the right hand winds round the left forearm (models made once a room)
@@ -165,7 +165,7 @@ function reserveTick(dt) {
     if (want) addMod("reserve", "reserveRun", { add: 1 });
     else dropMods("reserve");
   }
-  if (want && P.run && P.winded) S.hp = Math.max(S.maxHp * R.floor, S.hp - R.hp * dt);
+  if (want && P.run && P.winded) S.hp = Math.max(S.maxHp * R.floor, S.hp - stat("reserveCost", R.hp) * dt);
 }
 
 // ---- hits on you: Ignore pain, then Adrenaline, then Last breath (the last youhurt listener: after armour and Endurance)

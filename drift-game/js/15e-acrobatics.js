@@ -83,7 +83,7 @@ function hangTick(dt) {
     P.jv = -0.5;
     return wallEnd();
   }
-  if (w.t > G.hold) {
+  if (w.t > stat("wallHold", G.hold)) {
     w.z -= G.slip * dt;
     if ((w.step += dt) > 0.3) {
       w.step = 0;
@@ -104,7 +104,7 @@ function runTick(dt) {
     n = [w.nx, w.ny], // the wall you started on: a post or corner coming up never swings you off line
     reach = MOVE.r + MOVE.wallReach;
   w.t += dt;
-  if (!solid(P.x - n[0] * reach, P.y - n[1] * reach) || w.t > R.len || !sprintHeld()) return wallEnd();
+  if (!solid(P.x - n[0] * reach, P.y - n[1] * reach) || w.t > stat("wallRunLen", R.len) || !sprintHeld()) return wallEnd();
   const tx = -n[1],
     ty = n[0],
     along = P.vx * tx + P.vy * ty,

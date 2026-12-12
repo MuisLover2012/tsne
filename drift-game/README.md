@@ -476,6 +476,14 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     nobody saw you enter, guards can't see you; leave low and unseen and they lose you; thermal sights aren't fooled;
     smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
     too), **Vanish** (signature: a takedown makes you invisible for 5 s).
+  - **Stats scale their own moves** (the `per` of each stat in `content/skills.js`, read with `stat` in the tree
+    files): a point of Reflex makes the dodge ready 5% sooner (`dodgeCd`: 1.75 s with the perk, 0.88 s at Reflex 10)
+    and a wall run and wall grab last 5% longer (`wallRunLen`, `wallHold`); Body holds a human shield and keeps
+    rammed guards down 5% longer (`shieldHold`, `ramDown`); Endurance makes a bandage heal 5% more and the reserve
+    sprint cost 5% less health (`patchHeal`, `reserveCost`); Nerve makes a false trail last 8% longer (`traceLen`);
+    Focus readies the room tag 4% sooner (`tagCd`). Fairness rules: a weak spot only counts on a guard you tagged,
+    Deadly weak spots never kills a heavy or an elite outright, and Gun kata's second rank is every other round a
+    crit, not every round.
   - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour), **Killcam** (6
     kills in a minute; i-frames after), **Battering ram** (sprint into guards and through crates and cover, not
     explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes the bolts;
