@@ -280,9 +280,12 @@ function walkStep(e, dt) {
   if (Math.abs(e.vx) + Math.abs(e.vy) > 0.01) bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
   const moved = Math.hypot(e.x - ox, e.y - oy);
   e.mv = moved > 0.002;
-  e.ph += moved * 2.4;
+  e.ph += moved * stepsPerMetre(moved / dt);
   return moved;
 }
+// how many steps a guard (or anyone walking) takes per metre at speed v: quicker steps as they speed up, but each
+// step longer too, so a walk is about 3 steps a second and a flat-out run about 6
+const stepsPerMetre = v => Math.min(6, 1.8 + 1.3 * v) / Math.max(v, 0.3);
 // a guard sprinting the last stretch to cover drops into a slide when the way is straight and clear (AI.slide)
 function slideStart(e) {
   const sp = Math.hypot(e.vx, e.vy),
@@ -797,9 +800,9 @@ function updEnemies(dt) {
       }
       fightTick(e, d, aiSees(e, d, CH), dt, CH);
     }
-    // their footsteps: you can hear them coming
-    if (Math.floor(e.ph / 2.4) !== Math.floor(ph / 2.4) && d < 9)
-      sfx(footKey(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "R" : "W", e.x, e.y), clamp(1.2 - d / 9, 0, 1) * 0.5, {
+    // their footsteps, one for each foot that lands: you can hear them coming
+    if (Math.floor(e.ph) !== Math.floor(ph) && d < 9)
+      sfx(footKey(e.mv && Math.hypot(e.vx, e.vy) > 1.8 ? "R" : "W", e.x, e.y), clamp(1.2 - d / 9, 0, 1) * 0.4, {
         pos: [e.x, e.y],
       });
   }

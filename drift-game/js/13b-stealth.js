@@ -296,7 +296,7 @@ function stealthNoise(x, y, r, quiet) {
 // not looking your way
 function takedownTarget() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.enemy || !unaware(e) || !takedownOk(e)) continue;
+    if (e.dead || e.held || e.enemy || !unaware(e) || !takedownOk(e)) continue; // not one already in your hands
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 1.3 || ((e.x - P.x) * Math.cos(P.a) + (e.y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
     return e;

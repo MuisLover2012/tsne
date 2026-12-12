@@ -44,16 +44,23 @@ const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
         mdx = mdy = 0;
       }
     };
-    // draw the moment from a camera turned by `turn` around you (the gun put away, so the camera orbits freely)
-    window.shot = (turn, move) => {
-      const a = P.a;
-      P.a = a + turn;
-      P.tpd = undefined;
+    // draw the moment from a camera turned by `turn` around your body (a fixed orbit, so a drawn gun or a held guard
+    // doesn't turn the camera with you); it stands in for the talk camera, which the game lets take over the view
+    const talk = talkCam;
+    window.talkCam = cam => {
+      const b = playerBody(),
+        a = (b ? b.fa : P.a) + Math.PI + turnNow;
+      Object.assign(cam, { x: P.x + Math.cos(a) * 1.9, y: P.y + Math.sin(a) * 1.9, a: a + Math.PI, h: 0.85, zm: 1 });
+      return 1;
+    };
+    let turnNow = 0;
+    window.shot = turn => {
+      turnNow = turn;
       DARK = -4; // well lit, to see the body clearly
       for (let i = 0; i < 3; i++) renderWalk();
       present();
-      P.a = a;
     };
+    window.talkCamOff = () => (window.talkCam = talk);
     window.begin = (M, armed) => {
       resetRoom();
       for (const e of ENEMIES) e.dead = true;

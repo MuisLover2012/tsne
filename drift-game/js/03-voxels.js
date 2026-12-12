@@ -416,6 +416,9 @@ function armourShell(q, plates) {
       }
   for (const [x, y, z, c] of add) g[vi(x, y, z)] = c;
 }
+// how far a foot reaches forward and back from the hip at full stride, in plan voxels: long enough that a planted foot
+// keeps up with the deck going by (feet slide much less), short enough to stay a walk and not a lunge
+const GAIT = { walk: 6.5, run: 6 };
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
   const { put, ell, cap, o, ck, stride, spread, run, jump, slide, sit, cx, cy, T, mix, pose } = q;
@@ -458,11 +461,11 @@ function voxLegs(q) {
       // the front knee lifts, the back heel kicks up
       const f = Math.max(0, s),
         k = Math.max(0, -s);
-      knee = [hx, cy + s * 2.6 + 0.8, 13 + f * 1.6];
-      ank = [hx, cy + s * 3.2 - k * 0.5, 2.6 + k * 2.8 + f * 0.5];
+      knee = [hx, cy + s * GAIT.run * 0.8 + 0.8, 13 + f * 1.6];
+      ank = [hx, cy + s * GAIT.run - k * 0.5, 2.6 + k * 2.8 + f * 0.5];
     } else {
-      knee = [hx, cy + s * 2.4 + 0.5, 13];
-      ank = [hx, cy + s * 4, 2.6];
+      knee = [hx, cy + s * GAIT.walk * 0.6 + 0.5, 13];
+      ank = [hx, cy + s * GAIT.walk, 2.6];
     }
     cap(hip, knee, 2.4, 1.9, o.dark);
     cap(knee, ank, 1.9, 1.4, o.cy && o.cy.legs ? 14 : o.dark);

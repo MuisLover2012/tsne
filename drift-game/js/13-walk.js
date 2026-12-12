@@ -109,25 +109,33 @@ function drawEnemy(e) {
   const b = enemyBody(e);
   return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean);
 }
+// someone going down (a guard or one of the market's people): they topple away from the shot (ddx, ddy), faster as
+// they fall, and come to rest lying with their lowest point on the deck. Returns the lean and the lift for drawVox
+function topple(o, m, fa) {
+  const k = Math.min(1, (o.dieT ?? 1) / 0.45),
+    th = (k * k * Math.PI) / 2,
+    dx = o.ddx ?? -Math.cos(fa),
+    dy = o.ddy ?? -Math.sin(fa),
+    dl = Math.hypot(dx, dy) || 1,
+    rel = fa - Math.atan2(dy, dx); // which way they fall, seen from the body
+  if (o.restM !== m || o.restA === undefined || Math.abs(angDiff(o.restA, rel)) > 0.02) {
+    o.restM = m; // how far to lift the body once it lies flat, so its lowest point rests on the deck (once per fall)
+    o.restA = rel;
+    o.restZ = -voxLowest(m, fa, [(dx / dl) * (Math.PI / 2), (dy / dl) * (Math.PI / 2)]);
+  }
+  return { lean: [(dx / dl) * th, (dy / dl) * th], oz: Math.sin(th) * o.restZ };
+}
 // how a guard is drawn this frame: the model and where it stands, faces and leans (also the grip's contact check, 13l)
 function enemyBody(e) {
   const fa = e.fa ?? Math.PI / 2,
     F = [Math.cos(fa), Math.sin(fa)];
   // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
   if (e.dead) {
-    const k = Math.min(1, (e.dieT ?? 1) / 0.45),
-      th = (k * k * Math.PI) / 2,
-      dx = e.ddx ?? -F[0],
-      dy = e.ddy ?? -F[1],
-      dl = Math.hypot(dx, dy) || 1;
-    const fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
-    const lean = [(dx / dl) * th + (e.fdx || 0) * fl, (dy / dl) * th + (e.fdy || 0) * fl];
-    const m = (e.vox || EV).idle;
-    if (e.restM !== m) {
-      e.restM = m; // how far to lift the body once it lies flat, so its lowest point rests on the deck (once per model)
-      e.restZ = -voxLowest(m, fa, [(dx / dl) * (PI / 2), (dy / dl) * (PI / 2)]);
-    }
-    return { m, x: e.x, y: e.y, fa, flash: false, oz: Math.sin(th) * e.restZ + (e.lift || 0), lean };
+    const m = (e.vox || EV).idle,
+      t = topple(e, m, fa),
+      fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
+    const lean = [t.lean[0] + (e.fdx || 0) * fl, t.lean[1] + (e.fdy || 0) * fl];
+    return { m, x: e.x, y: e.y, fa, flash: false, oz: t.oz + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
     aim = aimsGun(e), // gun up whenever it may shoot (13c)

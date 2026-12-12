@@ -438,7 +438,9 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
   lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
   Three rules hold for every guard: its feet always keep up with its body (`walkStep` advances the step cycle by the
-  ground covered, and backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
+  ground covered, about 3 steps a second at a walk and 5 to 6 flat out (`stepsPerMetre`), with strides long enough
+  (`GAIT` in 03-voxels) that a planted foot slides about half as far as it used to, and a footstep sound on every foot
+  that lands; backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
   fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
   up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
   A guard sprinting the last stretch to cover may drop into a slide (`slideStart`, `slideTick`, numbers in
@@ -517,7 +519,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
     behind with a few seconds of struggle; heavies can't be taken; elites only lose their armour and reel. **Crouch run**
     (sprint while crouched, low and quiet), **Running grab** (E by a body while crouch running throws it over your
-    shoulder), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
+    shoulder, where it rides across your shoulders behind your head, leaning and bobbing with you, never through you), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
     nobody saw you enter, guards can't see you; leave low and unseen and they lose you; thermal sights aren't fooled;
     smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
     too), **Vanish** (signature: a takedown makes you invisible for 5 s).
@@ -998,8 +1000,9 @@ you, more so if they were close.
   at the top of the file.
 - `node drift-game/tools/poses.js [move ...]` (a few seconds a move): your own body in third person through wallrun,
   hang, slide, run, crun, carry, carryrun, shield, bandage, dodge and jump, frame by frame from three camera angles
+  (a fixed orbit round your body, so a drawn gun or a held guard doesn't turn the camera with you)
   into /tmp/poses/MOVE.png, and for each frame how much of the body is inside a wall or under the deck and the gap
-  left to the wall (`tools/clip.js`, also used by smoke). Animation rules it checks: nothing through walls or the
+  left to the wall (`tools/clip.js`, also used by smoke; its `heldOverlap` counts how much of a carried body or a human shield sits inside yours, which smoke keeps near zero). Animation rules it checks: nothing through walls or the
   deck; on a wall the feet or hands touch it (gap under about 5 cm).
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
   and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
