@@ -22,6 +22,8 @@ Each layer only uses the ones below it.
 - [x] **Cutscenes.** Scenes as text scripts (`18m-cutscene`, `CUTSCENES.md`), with a tool that draws and checks them
   without playing (`tools/cutscene.js`). One demo scene, `parcel`.
 - [x] **Space cutscenes.** `place space`, ships that `fly` along 3D paths, engine sound with doppler (`18p-cutspace`). Demo: `flyby`.
+- [x] **Fleet and fights in space cutscenes.** `fleet` and `concord` backdrops (`18r-cutfleet`), `fire`, `blast`, `dead`
+  cues (`18s-cutfight`), the deck ship, the spacers' wedge, Unchained raiders. Scene: `opening2` (the ambush).
 - [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
   camera (`18q-killcam`).
 - [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies

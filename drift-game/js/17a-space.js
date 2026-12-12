@@ -27,10 +27,12 @@ const toWorld = (p, B, v) => [
   p[1] + B.f[1] * v[0] + B.r[1] * v[1] + B.u[1] * v[2],
   p[2] + B.f[2] * v[0] + B.r[2] * v[1] + B.u[2] * v[2],
 ];
-// a model's faces, worked out once from its boxes ([x0, x1, y0, y1, z0, z1, colour]; colours from 16 up glow)
+// a model's faces, worked out once from its boxes ([x0, x1, y0, y1, z0, z1, colour]; colours from 16 up glow); M.tile:
+// how big its plates are (2.5 cells unless a huge model says otherwise)
 function modelParts(M) {
   return (M.parts =
-    M.parts || M.boxes.map(b => ({ c: b[6], k: b[7], faces: boxFaces({ a: [b[0], b[2], b[4]], b: [b[1], b[3], b[5]] }) })));
+    M.parts ||
+    M.boxes.map(b => ({ c: b[6], k: b[7], faces: boxFaces({ a: [b[0], b[2], b[4]], b: [b[1], b[3], b[5]] }, M.tile) })));
 }
 // a point (or, with p null, a direction) turned about an axis through p by the angle whose cos and sin are c, s
 function turnAbout(v, p, ax, c, s) {
@@ -49,18 +51,27 @@ function turnAbout(v, p, ax, c, s) {
 function partTurn(M, pt, o) {
   const a = pt.k && M.anim && M.anim[pt.k];
   if (!a) return null;
-  const ang = a.spin ? TIME * a.spin + (o.phase || 0) : ((o.pose && o.pose[a.key || pt.k]) || 0) * (a.mul || 1);
+  const ang = a.spin ? (o.time ?? TIME) * a.spin + (o.phase || 0) : ((o.pose && o.pose[a.key || pt.k]) || 0) * (a.mul || 1);
   return ang ? { p: a.p, ax: a.ax, c: Math.cos(ang), s: Math.sin(ang) } : null;
 }
 // draw a model at p with basis B, lit by the sun. glow: a level for its glowing parts (a flare), tint: a colour
 // every plate is drawn in instead (a hit flash), skip(part): leave a part out, pose: angles for its moving parts
-// (M.anim), phase: where its self-turning parts start, blink: its glow parts tagged "blink" flash
+// (M.anim), phase: where its self-turning parts start, blink: its glow parts tagged "blink" flash. light: where the
+// light comes from instead of the sun, time: the clock for blinking and spinning (a cutscene's), hurt(part): how
+// burnt a part is (darker plates, its lights out)
 function drawModel(M, p, B, o = {}) {
+  const L = o.light || SUN,
+    tm = o.time ?? TIME,
+    e = [EC.x - p[0], EC.y - p[1], EC.z - p[2]],
+    eye = [dot3(e, B.f), dot3(e, B.r), dot3(e, B.u)]; // the camera in the model's own frame, to skip faces turned away
   for (const pt of modelParts(M)) {
     if (o.skip && o.skip(pt)) continue;
     const T = partTurn(M, pt, o),
-      off = pt.k === "blink" && Math.sin(TIME * 4 + (o.phase || 0)) < 0.2;
+      burnt = o.hurt ? o.hurt(pt) : 0,
+      off = burnt > 0 || (pt.k === "blink" && Math.sin(tm * 4 + (o.phase || 0)) < 0.2);
     for (const fc of pt.faces) {
+      const v0 = fc.q[0];
+      if (!T && (eye[0] - v0[0]) * fc.n[0] + (eye[1] - v0[1]) * fc.n[1] + (eye[2] - v0[2]) * fc.n[2] <= 0) continue;
       const fn = T ? turnAbout(fc.n, null, T.ax, T.c, T.s) : fc.n,
         n = [
           B.f[0] * fn[0] + B.r[0] * fn[1] + B.u[0] * fn[2],
@@ -74,9 +85,9 @@ function drawModel(M, p, B, o = {}) {
         evaPoly(q, pt.c, o.glow ?? 0);
         continue;
       }
-      const lit = Math.max(0, dot3(n, SUN)),
+      const lit = Math.max(0, dot3(n, L)),
         c = off ? 15 : pt.c;
-      evaPoly(q, o.tint ?? c, o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0));
+      evaPoly(q, o.tint ?? c, o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0) + burnt);
     }
   }
 }

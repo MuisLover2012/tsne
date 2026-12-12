@@ -2928,6 +2928,37 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
+  // space fights in cutscenes (18s): the opening's ambush reads clean; bolts fly and hit; a blast takes the left drive
+  // out (its engine dies, the pod comes loose); the runner goes dead and turns; the fleet and the Concord draw, no sun
+  const sf = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("opening2").length;
+    playScene("opening2");
+    const sc = CUT.sc,
+      bolts = fightBolts(sc),
+      looks = shipLooks(sc, "runner", 34);
+    CUT.t = 34;
+    renderWalk();
+    const r = {
+      warns,
+      bolts: bolts.length,
+      hits: bolts.filter(b => b.mode === "hit").length,
+      flak: bolts.filter(b => b.mode === "flak").length,
+      before: enginePower(sc, "runner", 1, 33),
+      after: enginePower(sc, "runner", 1, 34.5),
+      loose: !!looks.skip,
+      roll: shipAt(sc, "runner", 40).roll || 0,
+      fx: FXC,
+      world: !!(sc.fleet && sc.concord),
+    };
+    cutEnd(true);
+    return r;
+  });
+  check(
+    "a space fight in a cutscene: bolts hit, a blast kills a drive and tears it loose, the ship goes dead, the fleet draws",
+    sf.warns === 0 && sf.hits > 5 && sf.flak > 5 && sf.before === 1 && sf.after === 0 && sf.loose && sf.roll > 0.3 && sf.fx > 100 && sf.world,
+    sf,
+  );
   // killcams (18q): the last kill of a big fight plays slow with its own camera, stealth kills only every few times
   const kc = await ev(() => {
     resetRoom(SETUP_START);

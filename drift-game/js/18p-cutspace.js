@@ -12,6 +12,84 @@
 // a box and its mirror across the ship's middle (y to -y); a tag ending in L becomes R on the mirror
 const mirror = bs =>
   bs.flatMap(b => [b, [b[0], b[1], -b[3], -b[2], b[4], b[5], b[6], b[7] && b[7].endsWith("L") ? b[7].slice(0, -1) + "R" : b[7]]]);
+// an Unchained raider (v 0 or 1: no two match): a small arrowhead of scavenged plate, a red-lit canopy slit, stepped
+// delta wings, one engine block, red marks daubed on; the second has a mismatched pale wing, a tank strapped under
+// the other, twin engines and guns on the wing tips
+const arrowhead = v => ({
+  name: "Raider",
+  glow: [255, 96, 70],
+  eng: v
+    ? [
+        [-2.2, 0.22, 0],
+        [-2.2, -0.22, 0],
+      ]
+    : [[-2.2, 0, 0]],
+  guns: v
+    ? [
+        [1.15, 2.05, -0.1],
+        [1.15, -2.05, -0.1],
+      ]
+    : [[2.5, 0, -0.28]],
+  tips: [
+    [-2.2, 2.5, 0],
+    [-2.2, -2.5, 0],
+  ],
+  boxes: [
+    [0.8, 2.3, -0.24, 0.24, -0.14, 0.16, 14],
+    [2.3, 2.9, -0.1, 0.1, -0.08, 0.06, 15],
+    [-1.7, 0.8, -0.5, 0.5, -0.24, 0.3, 15],
+    [-1.5, 0.1, -0.2, 0.2, 0.3, 0.42, 14],
+    [0.1, 0.8, -0.2, 0.2, 0.3, 0.44, 18],
+    [-2.1, -1.6, -0.38, 0.38, -0.2, 0.22, 14],
+    [-2.15, -2.1, -0.24, 0.24, -0.12, 0.14, 18],
+    [1.4, 1.6, -0.25, 0.25, -0.15, 0.17, 2],
+    ...mirror([
+      [-1.8, -0.1, 0.5, 1.3, -0.07, 0.06, 14],
+      [-0.4, 0.4, 0.5, 0.9, -0.05, 0.05, 14],
+      [-2.0, -0.8, 1.3, 2.1, -0.06, 0.05, 15],
+      [-2.2, -1.6, 2.1, 2.5, -0.05, 0.04, 14],
+    ]),
+    ...(v
+      ? [
+          [-1.9, -0.9, -2.0, -1.3, -0.08, 0.07, 13],
+          [-1.2, 0.2, 0.85, 1.15, -0.3, -0.08, 8],
+          [0, 1.15, 1.95, 2.15, -0.14, -0.06, 15],
+          [0, 1.15, -2.15, -1.95, -0.14, -0.06, 15],
+          [-1.2, -0.9, -0.52, 0.52, 0.3, 0.33, 2],
+          [-2.2, -1.9, -2.5, -2.3, 0.04, 0.07, 2],
+        ]
+      : [
+          [-1.5, -0.7, 0.7, 1.6, 0.06, 0.09, 2],
+          [-2.2, -1.9, 2.3, 2.5, 0.04, 0.07, 2],
+          [0.6, 2.5, -0.06, 0.06, -0.34, -0.22, 15],
+        ]),
+  ],
+});
+// the spacers' big ship, one step of its wedge: back (i 0) to nose (5), each 12 long, narrower and lower toward the
+// nose; the back three are cut down to an open deck walled by bulwarks
+const WEDGE = [
+  [22, 5, -5],
+  [19.5, 5, -4.6],
+  [16.5, 4.5, -4],
+  [13, 3.6, -3.2],
+  [9, 2.6, -2.4],
+  [5, 1.6, -1.4],
+];
+const wedgeSteps = () =>
+  WEDGE.flatMap(([hw, top, bot], i) => {
+    const x0 = -36 + i * 12,
+      x1 = x0 + 12;
+    if (i > 2) return [[x0, x1, -hw, hw, bot, top, 15]];
+    return [
+      [x0, x1, -hw, hw, bot, 1.5, 15],
+      [x0, x1, 2.5 - hw, hw - 2.5, 1.5, 1.6, 14],
+      ...mirror([
+        [x0, x1, hw - 2.5, hw, 1.5, top + 0.8, 14],
+        [x0 + 2, x0 + 2.8, hw - 2.7, hw - 2.5, 2.9, 3.5, 20],
+        [x0 + 8, x0 + 8.8, hw - 2.7, hw - 2.5, 2.9, 3.5, 20],
+      ]),
+    ];
+  });
 const SHIPS = {
   runner: {
     name: "Runner",
@@ -23,6 +101,23 @@ const SHIPS = {
     ],
     // the engine pods swing on their pylons: down when you pull up, forward when you brake
     anim: { pod: { p: [-1.7, 0, -0.08], ax: [0, 1, 0], key: "pod" } },
+    // for cutscene fights (18s): its guns' muzzles, the wing tips that streak at speed, and the parts a shot can take
+    // out (the boxes near "at", with that tag if one is given, and the engines they carry)
+    guns: [
+      [1.85, 1.075, -0.165],
+      [1.85, -1.075, -0.165],
+    ],
+    tips: [
+      [-1.1, 2.6, -0.02],
+      [-1.1, -2.6, -0.02],
+    ],
+    spots: {
+      engineL: { at: [-1.9, 1.2, -0.08], r: 1.4, tag: "pod", eng: [1] },
+      engineR: { at: [-1.9, -1.2, -0.08], r: 1.4, tag: "pod", eng: [0] },
+      engineT: { at: [-2.7, 0, -0.04], r: 0.3, eng: [2] },
+      gunL: { at: [0.6, 1.08, -0.16], r: 1.25 },
+      gunR: { at: [0.6, -1.08, -0.16], r: 1.25 },
+    },
     // a courier's runner: a slim grey hull stepping down to a needle nose, an orange band, a blue-lit canopy, swept
     // wings with gun pods under them, two engine pods on pylons and a third engine in the tail, a tall dorsal fin
     boxes: [
@@ -261,52 +356,163 @@ const SHIPS = {
       ]),
     ],
   },
+  raider: arrowhead(0),
+  raider2: arrowhead(1),
+  spacer: {
+    name: "Spacer ship",
+    glow: [255, 110, 60],
+    plume: 4,
+    eng: [
+      [-38.8, 0, 0],
+      [-38.4, 13, 0],
+      [-38.4, -13, 0],
+    ],
+    guns: [
+      [11, 9, 4.2],
+      [11, -9, 4.2],
+    ],
+    // lit ports down both flanks (most dark, in runs) and pins at its ends, drawn like a hull's (18r drawLights)
+    lights: WEDGE.flatMap(([hw, top, bot], i) =>
+      [-1, 1].flatMap(sg =>
+        Array.from({ length: 10 }, (_, k) => [
+          -35 + i * 12 + k * 1.2,
+          sg * (hw + 0.05),
+          (top + bot) * 0.3,
+          (i * 7 + k) % 5 < 2 ? 19 : 0,
+        ]),
+      ),
+    ).filter(l => l[3]),
+    nav: [
+      [41.2, 0, 0, 18, 0.1],
+      [-30, 22.4, 0.3, 18, 0.5],
+      [-30, -22.4, 0.3, 18, 0.9],
+    ],
+    // the spacers' big ship: a heavy, dark wedge of old plate seventy cells long, stepping down to its nose; its back
+    // half is a great open deck between bulwarks lit by amber lamps, with crates, a crane and red deck stripes, under a
+    // bridge tower with a red window slit; flak turrets forward, three dull engines, red Unchained slashes on the flanks
+    boxes: [
+      ...wedgeSteps(),
+      [36, 41, -2, 2, -0.8, 0.8, 15],
+      [40.6, 41.1, -0.2, 0.2, -0.2, 0.2, 18, "blink"],
+      [-34, 10, -2, 2, -5.6, -3, 0],
+      [-36, -29, -9, 9, 1.5, 11, 15],
+      [-35, -30, -6, 6, 11, 12.5, 14],
+      [-29.1, -28.9, -7, 7, 8, 9, 18],
+      [-33, -32.4, -0.3, 0.3, 12.5, 17, 14],
+      [-32.9, -32.5, -0.25, 0.25, 17, 17.5, 18, "blink"],
+      [-26, -25.5, -12, 12, 1.6, 1.66, 2],
+      [-14, -13.5, -10, 10, 1.6, 1.66, 2],
+      [-20, -16, -6, -2, 1.6, 4, 13],
+      [-12, -9, 3, 8, 1.6, 3.5, 14],
+      [-24, -21, 4, 7, 1.6, 3, 8],
+      [-6, -5, 10, 11, 1.6, 9, 14],
+      [-14, -5, 10.2, 10.8, 8.4, 9, 14],
+      [-13.6, -13.2, 10.35, 10.65, 5, 8.4, 15],
+      [-11, -3, 16.5, 16.62, -0.5, 1.2, 2],
+      [4, 11, -13.12, -13, -1.5, 0.6, 2],
+      [-30, -22, -20, -12, -5.1, -5, 8],
+      [14, 20, -6, 2, 2.6, 2.7, 14],
+      [2, 9, 4, 10, 3.6, 3.7, 0],
+      [-38.5, -36, -4, 4, -3, 3, 15],
+      [-38.7, -38.5, -3, 3, -2, 2, 19],
+      ...[-28, -22, -16, -10].map(x => [x, x + 1, -0.5, 0.5, -5.7, -5.6, 19]),
+      ...mirror([
+        [-38, -36, 10, 16, -2.5, 2.5, 15],
+        [-38.2, -38, 11, 15, -1.6, 1.6, 19],
+        [-31, -29, 21.8, 22.2, 0, 0.6, 18, "blink"],
+        [4, 7, 8, 10, 3.6, 4.8, 14],
+        [7, 11, 8.8, 9.2, 4, 4.4, 15],
+      ]),
+    ],
+  },
+  deckship: {
+    name: "Runners' deck",
+    glow: [255, 180, 110],
+    eng: [],
+    tile: 5, // plates twice a runner's size: it's huge
+    // the runners' deck: the bow of a huge old hull, its dock mouth a lit bay you can fly a runner out of, guide lamps
+    // down the bay floor, hazard stripes round the mouth, the long window of the runners' bar above it, ribs, patches,
+    // radiator fins and masts with blinking tips
+    boxes: [
+      [-170, -36, -34, 34, -18, 18, 15],
+      [-36, 0, -34, 34, 6, 18, 15],
+      [-36, 0, -34, 34, -18, -6, 15],
+      [-60, -2, -26, 26, 18, 24, 14],
+      [-2.1, -2, -20, 20, 20, 22.5, 20],
+      [-36.1, -35.9, -6, -5, -5, 3, 19],
+      [-36.1, -35.9, 5, 6, -5, 3, 19],
+      [-36.1, -35.9, -6, 6, 3, 3.6, 19],
+      [-30, -20, 5, 9, -6, -3, 13],
+      [-25, -24, 8.9, 9.05, -5.2, -4.4, 20],
+      [-150, -110, -0.6, 0.6, 18, 52, 15],
+      [-90, -89, -0.5, 0.5, 24, 44, 14],
+      [-89.9, -89.1, -0.4, 0.4, 44, 44.8, 18, "blink"],
+      [-120, -80, -36, -30, -20, -18, 8],
+      [-70, -50, 20, 34, 18, 18.2, 13],
+      ...Array.from({ length: 9 }, (_, i) => [-160 + i * 14, -158.6 + i * 14, -34.5, 34.5, -18.5, 18.5, 14]),
+      ...Array.from({ length: 9 }, (_, i) => [-34 + i * 4, -33.4 + i * 4, -0.4, 0.4, 5.6, 6, 20]),
+      ...Array.from({ length: 10 }, (_, i) => [0, 0.3, -10 + i * 2, -9 + i * 2, 6, 6.6, i % 2 ? 15 : 3]),
+      ...Array.from({ length: 10 }, (_, i) => [0, 0.3, -10 + i * 2, -9 + i * 2, -6.6, -6, i % 2 ? 3 : 15]),
+      ...Array.from({ length: 5 }, (_, i) => [-31 + i * 7, -30.4 + i * 7, -0.35, 0.35, 3, 6, 14]),
+      ...mirror([
+        ...Array.from({ length: 9 }, (_, i) => [-34 + i * 4, -33.5 + i * 4, 6.4, 7, -6, -5.85, 20, "blink"]),
+        ...Array.from({ length: 14 }, (_, i) => [-150 + i * 9, -148.6 + i * 9, 34, 34.1, 8, 8.8, i % 3 ? 19 : 15]),
+        ...Array.from({ length: 11 }, (_, i) => [-140 + i * 10, -139 + i * 10, 34, 34.1, -4, -3.3, i % 4 ? 20 : 15]),
+        [0, 0.3, 9.4, 10, -6.6, 6.6, 3],
+        [0.3, 0.4, 9.5, 9.9, 5.4, 5.9, 18, "blink"],
+        [-140, -100, 34, 80, -0.6, 0.6, 15],
+        [-139, -101, 79.8, 80.2, -0.2, 0.2, 18, "blink"],
+        [-6, -2, 26, 34, 18, 30, 14],
+      ]),
+    ],
+  },
 };
+// how a ship sits (its heading, the tip of its nose up or down, its roll) as a basis (17a)
+const shipBasis = s => basis3(s.fa, s.pitch || 0, s.roll || 0);
 // a point of a ship's frame (or a direction, with move false) in the world, for the ship as it is now (s)
 function shipPoint(s, v, move = true) {
-  const ca = Math.cos(s.fa),
-    sa = Math.sin(s.fa),
-    cp = Math.cos(s.pitch || 0),
-    sp = Math.sin(s.pitch || 0),
-    x = v[0] * cp - v[2] * sp,
-    z = v[0] * sp + v[2] * cp;
-  return [(move ? s.x : 0) + x * ca - v[1] * sa, (move ? s.y : 0) + x * sa + v[1] * ca, (move ? s.z : 0) + z];
+  return toWorld(move ? [s.x, s.y, s.z || 0] : [0, 0, 0], shipBasis(s), v);
 }
-// draw one ship: its plates lit by the sun like the hull, glowing parts bright, and a fading trail from each engine
+// draw one ship: its plates lit like the hull (or by the Concord's glow), shot-out parts burnt or gone and its lights
+// dying once it's dead (18s), a hull's windows and pin lights (18r), and a fading trail from each engine still burning
 function drawShip(sc, a, s) {
-  const M = a.look;
-  modelParts(M);
-  for (const b of M.parts)
-    for (const fc of b.faces) {
-      const n = shipPoint(s, fc.n, false),
-        q = fc.q.map(p => shipPoint(s, p)),
-        q0 = q[0];
-      if ((EC.x - q0[0]) * n[0] + (EC.y - q0[1]) * n[1] + (EC.z - q0[2]) * n[2] <= 0) continue;
-      if (b.c >= 16) {
-        evaPoly(q, b.c, 0);
-        continue;
-      }
-      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
-      evaPoly(q, b.c, 2.35 - lit * 2.2 + fc.v);
-    }
+  const M = a.look,
+    t = CUT.t,
+    p = [s.x, s.y, s.z || 0],
+    B = shipBasis(s),
+    halos = [];
+  M.rad = M.rad || Math.max(...M.boxes.flatMap(b => [b[0], b[1], b[2], b[3], b[4], b[5]].map(Math.abs))) * 1.8;
+  if (inView(p, M.rad)) {
+    drawModel(M, p, B, { light: cutLight(sc), time: t, phase: a.id.length * 1.7, ...shipLooks(sc, a.id, t) });
+    drawLights(M, p, B, Math.hypot(p[0] - EC.x, p[1] - EC.y, p[2] - EC.z), t, halos);
+  }
+  speedTrails(sc, a, t);
   // the exhaust (17a plumeLook, 05c-fx): a cutscene is drawn from its clock, so the plume is rebuilt each frame from
   // where the ship was: gas that left each nozzle at an earlier moment, at the ship's speed then plus the exhaust's
   // own, aged by how long ago it left. Moments sit on a fixed grid of times, each with its own fixed luck, so it stays still
-  const halos = [],
-    K = jetKind(M.glow),
+  const K = jetKind(M.glow),
     o = plumeLook(M, CUT_PLUME.burn, CUT_PLUME.share),
     step = 1 / o.rate,
-    t0 = Math.floor(CUT.t / step);
-  for (const e of M.eng) {
-    const now = evaProj(...shipPoint(s, e));
-    if (now) halos.push({ x: now[0], y: now[1], z: 0, r: Math.min(40, (2.2 * RS * EC.fv) / H / now[2]) * 6, i: 1.2, c: M.glow });
-  }
+    t0 = Math.floor(t / step);
+  M.eng.forEach((e, j) => {
+    const now = evaProj(...shipPoint(s, e)),
+      pw = enginePower(sc, a.id, j, t);
+    if (now && pw > 0.02)
+      halos.push({
+        x: now[0],
+        y: now[1],
+        z: 0,
+        r: Math.min(40, (2.2 * RS * EC.fv) / H / now[2]) * 6 * (0.5 + pw / 2),
+        i: 1.2 * pw,
+        c: M.glow,
+      });
+  });
   for (let k = 0; k * step < o.life * 1.25; k++) {
     const tk = (t0 - k) * step,
-      age = CUT.t - tk;
+      age = t - tk;
     if (tk < 0) break;
-    const st = actorAt(sc, a.id, tk),
-      pr = actorAt(sc, a.id, Math.max(0, tk - 0.02)),
+    const st = shipAt(sc, a.id, tk),
+      pr = shipAt(sc, a.id, Math.max(0, tk - 0.02)),
       v = [(st.x - pr.x) / 0.02, (st.y - pr.y) / 0.02, ((st.z || 0) - (pr.z || 0)) / 0.02],
       back = shipPoint(st, [-1, 0, 0], false);
     M.eng.forEach((e, j) => {
@@ -314,18 +520,38 @@ function drawShip(sc, a, s) {
           const x = Math.sin((t0 - k) * 12.9898 + j * 78.233 + i * 37.719) * 43758.5453;
           return x - Math.floor(x);
         },
-        life = o.life * (0.75 + luck(0) * 0.5);
-      if (age >= life) return;
-      const sp = o.speed * (0.85 + luck(1) * 0.3),
+        life = o.life * (0.75 + luck(0) * 0.5),
+        pw = enginePower(sc, a.id, j, tk);
+      if (age >= life || pw <= 0.02) return;
+      const sp = o.speed * (0.85 + luck(1) * 0.3) * (0.4 + 0.6 * pw),
         d = [0, 1, 2].map(i => (back[i] + (luck(i + 2) * 2 - 1) * o.spread) * sp + v[i]),
-        p = shipPoint(st, e);
-      fxAt(K, p[0] + d[0] * age, p[1] + d[1] * age, p[2] + d[2] * age, age, life, o.size, o.bright);
+        q = shipPoint(st, e);
+      fxAt(K, q[0] + d[0] * age, q[1] + d[1] * age, q[2] + d[2] * age, age, life, o.size, o.bright * pw);
     });
   }
   return halos;
 }
+// thin lines streaming off a fast ship's wing tips (its tips in SHIPS), fading along the way it came: the storyboard's
+// speed lines
+function speedTrails(sc, a, t) {
+  const M = a.look;
+  if (!M.tips) return;
+  const v = shipVel(sc, a.id, t),
+    sp = Math.hypot(...v);
+  if (sp < CUT_PLUME.trail) return;
+  const al = Math.min(1, (sp - CUT_PLUME.trail) / 20) * 0.5;
+  for (const tip of M.tips) {
+    let last = null;
+    for (let k = 0; k <= 10; k++) {
+      const u = t - k * 0.035,
+        q = u >= 0 ? evaProj(...shipPoint(shipAt(sc, a.id, u), tip)) : null;
+      if (q && last) fxLine(last[0], last[1], q[0], q[1], q[2], 200, 220, 240, al * (1 - k / 10));
+      last = q;
+    }
+  }
+}
 // how hard ships burn in cutscenes (0..1, as 17a PLUME), and the share of a live plume's particles they're built from
-const CUT_PLUME = { burn: 0.75, share: 0.35 };
+const CUT_PLUME = { burn: 0.75, share: 0.35, trail: 24 }; // trail: how fast a ship flies before its tips streak
 // the frame of a scene in space: the camera from the script, the sky, the station, the ships, the bloom
 function cutRenderSpace() {
   const sc = CUT.sc,
@@ -345,16 +571,22 @@ function cutRenderSpace() {
     u: [-sp * cy, -sp * sy, cp],
     fv: H * 1.05 * c.zm,
   });
-  const sun = drawSky();
-  if (!sc.hide.station) drawHull();
-  const halos = [];
-  fxClear(); // the ships' plumes are built fresh for this moment
+  const t = CUT.t,
+    world = sc.fleet || sc.concord,
+    sun = world ? null : drawSky();
+  fxClear(); // the ships' plumes and the fight's sparks and smoke are built fresh for this moment
+  const halos = world ? drawFleet(sc, t) : [];
+  if (!sc.hide.station && !world) drawHull();
   for (const id of sc.order) {
     const a = sc.actors[id],
-      s = actorAt(sc, id, CUT.t);
+      s = shipAt(sc, id, t);
     if (a.ship && s.vis) halos.push(...drawShip(sc, a, s));
   }
+  halos.push(...drawFight(sc, t));
   fxDraw(evaProj, EC.fv);
+  drawFightLines(sc, t);
+  halos.push(...drawBolts(sc, t));
+  if (sc.fleet) cutMotes(sc, t);
   POST.fog = 0;
   POST.refl = false;
   POST.bloom = 1.3;
@@ -405,7 +637,7 @@ function cutEngine(sc, C, id, master, room, base, from) {
   src.stop(end);
   g.gain.setValueAtTime(0.0001, base + t0);
   const where = t => {
-    const s = actorAt(sc, id, t),
+    const s = shipAt(sc, id, t),
       c = camAt(sc, t);
     return { s, d: Math.hypot(s.x - c.x, s.y - c.y, s.z - c.h), p: cutPlace(sc, t, s.x, s.y, s.z) };
   };
@@ -414,7 +646,7 @@ function cutEngine(sc, C, id, master, room, base, from) {
       w2 = where(t + 0.05),
       vr = (w2.d - w.d) / 0.05, // cells a second away from the camera
       shift = 1 - clamp(vr * 0.012, -0.25, 0.25),
-      v = w.s.vis ? clamp(8 / (w.d + 4), 0, 1) ** 1.6 * 0.5 : 0,
+      v = w.s.vis ? clamp(8 / (w.d + 4), 0, 1) ** 1.6 * 0.5 * shipPower(sc, id, t) : 0,
       at = base + t;
     g.gain.linearRampToValueAtTime(Math.max(0.0001, v), at);
     pan.pan.linearRampToValueAtTime(w.p.pan, at);

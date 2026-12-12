@@ -41,6 +41,44 @@ Object.assign(SFX, {
     tone("sine", 82, 77, 2.6, 0.05, 0.1);
     nz(2.4, 380, 120, 0.05, "lowpass", 0.7, 0.2);
   },
+  // a ship's gun in space: a hard electric crack dropping in pitch, and a hiss
+  shipfire: (nz, tone) => {
+    const r = 0.9 + Math.random() * 0.2;
+    tone("square", 1400 * r, 180 * r, 0.12, 0.05);
+    tone("sawtooth", 620 * r, 90, 0.16, 0.04);
+    nz(0.08, 5000, 1500, 0.06, "bandpass", 1.2);
+  },
+  // a bolt striking plate: a bright clang, a crackle of sparks
+  shiphit: (nz, tone) => {
+    const r = 0.9 + Math.random() * 0.2;
+    tone("triangle", 980 * r, 900 * r, 0.25, 0.05);
+    tone("triangle", 1530 * r, 1490 * r, 0.18, 0.03, 0.01);
+    tone("sine", 140, 70, 0.2, 0.12);
+    for (let i = 0; i < 5; i++) nz(0.03, 7000, 4000, 0.04, "highpass", 0.8, 0.03 + i * 0.04 + Math.random() * 0.03);
+  },
+  // flak bursting near: a sharp crack and a short boom
+  flak: (nz, tone) => {
+    nz(0.05, 3000, 900, 0.12, "bandpass", 0.8);
+    tone("sine", 90, 38, 0.5, 0.22);
+    nz(0.5, 600, 120, 0.1, "lowpass", 0.7, 0.02);
+  },
+  // a ship's part blowing out: a crack, a deep boom that rolls on, the fire's roar, pieces rattling off
+  shipblast: (nz, tone) => {
+    nz(0.06, 6000, 1200, 0.2, "bandpass", 0.7);
+    tone("sine", 70, 24, 1.6, 0.6);
+    tone("sine", 46, 22, 2, 0.35, 0.05);
+    nz(0.65, 900, 90, 0.42, "lowpass", 0.8, 0.01);
+    nz(0.65, 420, 70, 0.2, "lowpass", 0.8, 0.5);
+    nz(0.6, 2200, 600, 0.05, "bandpass", 0.6, 0.15);
+    for (let i = 0; i < 6; i++) tone("triangle", 1800 + Math.random() * 1600, 1500, 0.12, 0.012, 0.25 + Math.random() * 0.9);
+  },
+  // a ship going dead: its engines' whine falling away, a last clunk, then nothing
+  powerdown: (nz, tone) => {
+    tone("sawtooth", 240, 30, 2.2, 0.07);
+    tone("sine", 480, 55, 1.8, 0.04);
+    tone("sine", 60, 30, 0.4, 0.2, 1.6);
+    nz(0.4, 500, 120, 0.06, "lowpass", 2, 1.6);
+  },
   // far away in the hull: a heavy knock, and the machine-hall boom it starts
   knock: (nz, tone) => {
     const r = 0.8 + Math.random() * 0.4;
@@ -160,7 +198,21 @@ function cutSound(sc, C, base, from = 0) {
       }
     }
   }
-  for (const id of sc.order) if (sc.actors[id].ship) cutEngine(sc, C, id, master, room, base, from);
+  for (const id of sc.order)
+    if (sc.actors[id].ship && sc.actors[id].look.eng.length) cutEngine(sc, C, id, master, room, base, from);
+  // a fight out in space (18s): far off still heard, as games have it
+  cutFightSound(sc, (k, t, x, y, z, v) => {
+    if (!when(t)) return;
+    const c = camAt(sc, t),
+      p = cutPlace(sc, t, x, y, z);
+    sfx(k, v * clamp(14 / (Math.hypot(x - c.x, y - c.y, z - c.h) + 8), 0.12, 1), {
+      ctx: C,
+      at: at(t),
+      out: master,
+      room: room.in,
+      pan: p.pan,
+    });
+  });
   // voices
   for (const q of sc.says) cutVoice(sc, C, q, master, room, base, from);
   // doors that open during the scene
