@@ -1427,22 +1427,17 @@ const PROP_M = {
     for (let z = 11; z <= 15; z += 2) k.ring(29, 6, 1, 1.8, z, z, 13);
     k.box(22, 23, 9, 9, 13, 14, 19);
   }),
-  // the stranger's package (18n opening1): a box wrapped in brown cloth, gathered and knotted on top, tied both ways
-  // with pale cord, a red seal pressed on one corner. It sits a step darker than the light (dk, drawVox): the tan would
-  // glare yellow under a lamp
+  // the stranger's package (the opening, 18n): a small parcel about a forearm long, wrapped in dark brown cloth with
+  // one strap of pale cord round it and a red seal on the strap. Drawn a step darker (dk, drawVox) so it stays brown
   package: model(
-    13,
-    10,
     9,
+    6,
+    4,
     k => {
-      k.box(0, 12, 0, 9, 0, 5, 4);
-      k.box(1, 11, 1, 8, 6, 6, 4); // the cloth rounding over the top
-      k.box(4, 8, 3, 6, 7, 7, 4); // gathered up to the knot
-      k.box(0, 12, 4, 5, 0, 7, 13); // the cord, both ways round
-      k.box(6, 6, 0, 9, 0, 7, 13);
-      k.box(5, 7, 4, 5, 8, 8, 13); // the knot and a loose end
-      k.box(8, 9, 6, 6, 7, 7, 13);
-      k.box(9, 10, 7, 8, 6, 6, 2); // the seal
+      k.bev(0, 8, 0, 5, 0, 3, 3, 1);
+      k.box(0, 8, 0, 5, 0, 0, 15); // the cloth folded under
+      k.box(5, 5, 0, 5, 0, 4, 13); // the strap
+      k.box(5, 5, 2, 3, 4, 4, 2); // the seal
     },
     64,
   ),
@@ -1472,7 +1467,7 @@ const PROP_M = {
 // things that leave no dark patch on the deck under them (bakeLight): a lamp hanging overhead, a slim stool, the bar
 // (its top overhangs where people sit, and they would take the dark patch for their own light)
 for (const m of ["pendant", "stool", "barA", "barB", "barC", "barD"]) PROP_M[m].noShadow = true;
-PROP_M.package.dk = 1;
+PROP_M.package.dk = 2.5;
 function propAt(x, y, r) {
   for (const p of PROPS) if (!p.gone && Math.abs(x - p.x) < p.hx + r && Math.abs(y - p.y) < p.hy + r) return true;
   return false;

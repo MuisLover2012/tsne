@@ -2939,6 +2939,7 @@ const SHOTS = process.argv.includes("--shots");
     renderWalk();
     r.view = !!CUR.view && CUR.view.seen > 50;
     r.held = actorAt(CUT.sc, "pkg", 47).with === "you";
+    CUT.stop = true; // end here, not on into opening2
     cutEnd();
     resetRoom(SETUP_START);
     r.after = !CUR.view;

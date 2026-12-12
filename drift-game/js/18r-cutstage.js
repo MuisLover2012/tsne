@@ -29,21 +29,7 @@ const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp"],
   STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch"];
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
-  // the courier's package: brown cloth wrapped round a box, tied across both ways, a knot on top and a small seal
-  package: model(
-    10,
-    8,
-    6,
-    k => {
-      k.bev(0, 9, 0, 7, 0, 4, 3, 1);
-      k.paint(0, 9, 0, 7, 0, 0, DK[1][3]);
-      k.box(4, 5, 0, 7, 0, 5, 13);
-      k.box(0, 9, 3, 4, 0, 5, 13);
-      k.box(4, 5, 3, 4, 5, 5, 4);
-      k.box(7, 8, 7, 7, 1, 2, 2);
-    },
-    64,
-  ),
+  package: PROP_M.package, // the stranger's package, the same one as at the bar (04-surfaces)
 };
 // particle kinds of its own (05c): molten metal cooling along a cut, and the dust lit up in a torch beam
 fxBake("slag", {
