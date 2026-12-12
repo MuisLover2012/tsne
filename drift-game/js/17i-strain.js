@@ -27,7 +27,7 @@ function enTick(dt, wantBoost) {
   if (SH.enOut && SH.en >= STRAIN.outAt) SH.enOut = false;
   const burn = wantBoost && !SH.enOut && SH.en > 0 && !(SH.stagT > 0);
   if (burn) {
-    SH.en = Math.max(0, SH.en - STRAIN.boost * dt);
+    SH.en = Math.max(0, SH.en - STRAIN.boost * stat("boostEn", 1) * dt); // Burner discipline (Pilot tree) lowers it
     SH.enWait = STRAIN.wait;
     if (SH.en <= 0) enDry();
   } else if (SH.enWait <= 0) SH.en = Math.min(STRAIN.en, SH.en + STRAIN.regen * dt);
@@ -71,8 +71,10 @@ function stagHit(t, n) {
     toast("<b>TARGET STAGGERED</b><br><small>Hit it now</small>", 1);
   }
 }
-// a perfect dodge: the dodge's EN back, your stagger cleared, the dodge ready again (Perfect dodge, 15e, slows time)
+// a perfect boost (with the Pilot perk): the dodge's EN back, your stagger cleared, the dodge ready again (Counter, 15j,
+// also slows time)
 on("shipdodged", ({ at }) => {
+  if (!stat("shipPerfect", 0)) return;
   SH.en = Math.min(STRAIN.en, (SH.en || 0) + STRAIN.perfect);
   SH.stag = 0;
   SH.evCd = 0;

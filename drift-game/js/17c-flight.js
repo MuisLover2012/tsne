@@ -13,6 +13,8 @@
 //   their bolts go wide; locked, they come in tight, and the leader fires seekers. Turn out of their nose, dodge
 //   (knocks their locks back), throw chaff (wipes them) or coast cold (engines quiet: locks build at half speed).
 // - Cutters' bolts are slow and bright, so you can see them coming and dodge.
+// You start with guns, thrust, boost and turning: locking on, quick boosts, seekers and chaff are Pilot perks (stats
+// shipLock, shipDodge, shipSeekers, shipChaff; content/skills.js tree "pilot", 15j-pilot).
 // Pad: RS turn · LS up thrust, down brake/reverse, sideways slide, click boost · RT guns · LT hold to lock · Y seeker ·
 // LB / RB dodge left / right · X chaff · A next target · d-pad left/right roll · d-pad up view ·
 // B use (dock, board, stand up). Keys: mouse turn · W/S thrust and brake · A/D slide (double-tap: dodge) · Q/E roll ·
@@ -256,8 +258,15 @@ function toggleShipView() {
 }
 // the stick curve: fine near the middle, fast at the edge
 const stickCurve = v => Math.sign(v) * v * v * 0.65 + v * 0.35;
+// do you have this Pilot perk's move (its stat above 0)? If not, a note on where it's learned
+function hasPilot(key) {
+  if (stat(key, 0) > 0) return true;
+  toast("Not learned yet<br><small>Pilot tree, in the Skills screen</small>", 1);
+  return false;
+}
 // a dodge: a hard kick sideways (side -1 left, 1 right) and a moment where nothing hits you
 function dodgeShip(side) {
+  if (MODE === "ship" && !hasPilot("shipDodge")) return;
   if (MODE !== "ship" || (SH.evCd || 0) > 0 || SF.dead > 0 || SH.stagT > 0 || !enSpend(STRAIN.dodge)) return;
   SH.evCd = SHIP.dodge[2];
   SH.evT = SHIP.dodge[1];
@@ -306,7 +315,7 @@ function updFlight(dt) {
   SH.wy = (SH.wy || 0) + (clamp(wy, -1, 1) * SHIP.turn[0] * slack - (SH.wy || 0)) * ek;
   SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] * slack - (SH.wp || 0)) * ek;
   SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] * slack - (SH.wr || 0)) * ek;
-  const yt = youTime(), // in a Perfect dodge's slow you turn at nearly full speed (15e)
+  const yt = youTime(), // in a Counter slow you turn at nearly full speed (15j)
     yaw = SH.wy * dt * yt + mdx * SHIP.mouse,
     pitch = SH.wp * dt * yt - mdy * SHIP.mouse;
   SH.yr = clamp(yaw / Math.max(dt, 0.001), -3, 3); // how hard you're turning, for the bank
@@ -535,7 +544,7 @@ function lockRate(target, tB, from) {
 function lockTick(dt) {
   autoTarget(dt);
   const t = SH.tgt;
-  if (!t || t.dead) return void (SH.lock = 0);
+  if (!t || t.dead || !stat("shipLock", 0)) return void (SH.lock = 0); // no lock until you learn it (Pilot tree)
   const me = [SH.x, SH.y, SH.z],
     { off, d } = offNose(me, SH.B, [t.x, t.y, t.z]),
     inCone = off < SHIP.lockCone && d < SHIP.lockRange && clearLine(me, [t.x, t.y, t.z]),
@@ -579,14 +588,16 @@ function enemyLockTick(e, dt) {
   if (inCone)
     e.lockOn = Math.min(
       1,
-      e.lockOn + (dt / SHIP.enemyLockT) * lockRate(SH, SH.B, [e.x, e.y, e.z]) * (0.7 + e.skill * 0.5) * wing,
+      e.lockOn +
+        (dt / SHIP.enemyLockT) * lockRate(SH, SH.B, [e.x, e.y, e.z]) * (0.7 + e.skill * 0.5) * wing * stat("lockedOnRate", 1),
     );
   else e.lockOn = Math.max(0, e.lockOn - dt * 0.8);
   if (e.lockOn >= 1 && was < 1) {
     toast(
       "<b>LOCKED BY A CUTTER</b><br><small>Turn out of its nose · " +
-        (padOn() ? "LB/RB dodge · X chaff" : "double-tap A/D · C chaff") +
-        " · coast cold</small>",
+        (stat("shipDodge", 0) ? (padOn() ? "LB/RB quick boost · " : "double-tap A/D · ") : "") +
+        (stat("shipChaff", 0) ? (padOn() ? "X chaff · " : "C chaff · ") : "") +
+        "coast cold</small>",
       1.6,
     );
     sfx("alert", 0.6);
@@ -598,7 +609,7 @@ function breakLocksOnYou(by) {
 }
 // LB / Q: a seeker at the locked target
 function fireSeeker() {
-  if (MODE !== "ship" || SF.dead > 0) return;
+  if (MODE !== "ship" || SF.dead > 0 || !hasPilot("shipSeekers")) return;
   if (SH.lock < 1 || !SH.tgt)
     return void toast("No lock" + (SH.tgt ? "<br><small>Hold LT with the target in your sights</small>" : ""), 1);
   if (SHIP_ST.seekers <= 0) return void toast("No seekers left", 1);
@@ -659,6 +670,7 @@ function seekerTick(dt) {
 function dropChaff(ship, mine) {
   if (MODE !== "ship" || SF.dead > 0) return;
   if (mine) {
+    if (!hasPilot("shipChaff")) return;
     if (SHIP_ST.chaff <= 0) return void toast("No chaff left", 1);
     SHIP_ST.chaff--;
     sfx("clatter", 0.6);
