@@ -789,7 +789,8 @@ function renderWalk() {
   walkPost();
   hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
   if (KC.on) killPost(cam.tk);
-  if (CUT.on) cutOverlay();
+  if (CUT.on)
+    (stageFront(), cutOverlay()); // a scene's red light, flash and closet louvres (18r), then its bars and words
   else talkBars(cam.tk);
   if (P.down > 0 || cam.tk > 0) return;
   emit("draw", {});

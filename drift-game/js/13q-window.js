@@ -34,7 +34,7 @@ function viewLayer(d) {
 // and radiator vanes), hab (a long drum turning a ring on spokes), hauler (a keel stacked with containers), needle
 // (long and stepped, a big dish), shuttle (a small boxy hopper). Every big box is crusted with smaller ones
 // (old add-ons, patches, tanks), so the hulls read as built on for two thousand years
-function fleetHull(kind, rnd) {
+function windowHull(kind, rnd) {
   const B = [],
     Lt = [],
     hull = () => (rnd() < 0.55 ? 14 : rnd() < 0.75 ? 15 : rnd() < 0.9 ? 13 : 3), // plating, now and then a rusty patch
@@ -435,7 +435,7 @@ function viewBuild(V) {
       ]);
     ships.sort((a, b) => a[2] - b[2]);
     for (const [u, v, size, kind, yaw] of ships)
-      viewHull(L, fleetHull(kind, rnd), u, v, size, yaw ?? heading + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5, def.dim || 0, rnd);
+      viewHull(L, windowHull(kind, rnd), u, v, size, yaw ?? heading + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5, def.dim || 0, rnd);
   }
   // shuttles: a hull of their own, sliding along their layer
   for (const s of V.shuttles || []) {
@@ -444,7 +444,7 @@ function viewBuild(V) {
       h = Math.ceil(w * 0.7);
     viewHull(
       L,
-      fleetHull("shuttle", rnd),
+      windowHull("shuttle", rnd),
       L.u0 + w / 2 / L.su,
       L.v0 - h / 2 / L.sv,
       s.size,

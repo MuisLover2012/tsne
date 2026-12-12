@@ -52,7 +52,7 @@ function parseScene(src) {
     }
     if (k === "cast") {
       if (w[2] !== "=") bad('write it as: cast NAME = WHO [at PLACE] [face DIR] [name "Shown name"]');
-      const ship = w[3] === "ship" || w[3] === "prop", // a ship (18p) or a thing (a model from PROP_M): its kind follows
+      const ship = w[3] === "ship" || w[3] === "prop" || w[3] === "item", // a ship (18p), a thing from PROP_M or a thing to hold (18r): its kind follows
         a = { id: w[1], src: w[3], ln, opts: optsOf(w.slice(ship ? 5 : 4), bad) };
       if (ship) a.opts.kind = w[4];
       if (typeof a.src === "object") bad("WHO is you, guard, heavy, a person's id (pell, quay, dace) or look");
@@ -108,7 +108,7 @@ function parseScene(src) {
       t0 = k[0] === "+" ? prev.t0 + +k.slice(1) : k[0] === ">" ? prev.t1 + (+k.slice(1) || 0) : +k;
       i = 1;
     }
-    const c = { ln, t0, words: w.slice(i), raw: raw.trim(), bad };
+    const c = { ln, t0, tk: i ? k : null, words: w.slice(i), raw: raw.trim(), bad };
     if (!c.words.length) bad("a time with nothing after it");
     sc.cues.push(c);
     prev = c;
@@ -137,6 +137,7 @@ function optsOf(w, bad) {
     "size",
     "rate",
     "tumble",
+    "power",
   ];
   for (let i = 0; i < w.length; i++) {
     const k = w[i];
@@ -218,12 +219,26 @@ function compileScene(name) {
   sc.shakes = [];
   sc.fight = [];
   sc.end = null;
+  stageInit(sc);
   for (const id of sc.order) sc.actors[id] = castActor(sc, sc.cast[id]);
-  for (const c of sc.cues) compileCue(sc, c);
+  let prev = null;
+  for (const c of sc.cues) {
+    if (prev) c.t0 = cueStart(c, prev); // now the line above's real end is known (a walk's, measured)
+    compileCue(sc, c);
+    prev = c;
+  }
   const last = Math.max(0, ...sc.cues.map(c => c.t1));
   sc.dur = sc.end ?? last + 0.5;
   for (const a of Object.values(sc.actors)) a.cues.sort((p, q) => p.t0 - q.t0);
   return sc;
+}
+// when a cue starts, from its time word and the line above (compiled): 12.5, +1.5, >, >0.3 or none
+function cueStart(c, prev) {
+  const k = c.tk;
+  if (k === null) return prev.t0;
+  if (k[0] === "+") return prev.t0 + +k.slice(1);
+  if (k[0] === ">") return prev.t1 + (+k.slice(1) || 0);
+  return +k;
 }
 // one person in the scene: who they look like, where they start, and their poses
 function castActor(sc, c) {
@@ -253,8 +268,13 @@ function castActor(sc, c) {
     look = PROP_M[c.opts.kind || ""] || null;
     if (!look) bad(`prop needs a kind from PROP_M: cast ${c.id} = prop KIND (e.g. package, crate, chest)`);
     name = c.id;
+  } else if (c.src === "item") {
+    // a thing someone can hold, drop and pick up (18r STAGE_ITEMS)
+    look = STAGE_ITEMS[c.opts.kind || ""] || null;
+    if (!look) bad(`item needs a kind: cast ${c.id} = item KIND (kinds: ${Object.keys(STAGE_ITEMS).join(", ")})`);
+    name = c.opts.kind;
   } else if (c.src === "look") {
-    look = { ...LOOK, belt: 15, cy: {}, ...c.wear };
+    look = { ...LOOK, belt: 15, cy: {}, ...c.wear, ...(o.armed ? { gun: 1 } : {}) };
     set = null;
     name = c.id;
   } else {
@@ -272,8 +292,20 @@ function castActor(sc, c) {
   }
   const voice = o.voice || VOICE_OF[person || c.src] || "mid";
   if (!VOICES[voice]) bad(`no voice '${voice}' (voices: ${Object.keys(VOICES).join(" ")})`);
-  const a = { id: c.id, look, set, poses: {}, person, voice, name: o.name || name, cues: [], init: null, ship: c.src === "ship" };
-  a.prop = c.src === "prop";
+  const a = {
+    id: c.id,
+    look,
+    set,
+    poses: {},
+    person,
+    voice,
+    name: o.name || name,
+    cues: [],
+    init: null,
+    ship: c.src === "ship",
+    prop: c.src === "prop",
+    item: c.src === "item",
+  };
   if (o.at) {
     const p = placeOf(sc, o.at, 0, bad);
     x = p.x;
@@ -283,7 +315,8 @@ function castActor(sc, c) {
   if (x === undefined) bad(`say where ${c.id} starts: cast ${c.id} = ${c.src} at X Y`);
   if (o.face) fa = dirOf(sc, o.face, { x, y }, 0, bad);
   a.init = { x, y, fa: fa || 0, pose: o.pose || "idle", vis: !o.hidden, ph: 0, mv: false, mode: null, ck: 0, talk: 0 };
-  if (a.ship || a.prop) a.init.z = (o.at && placeOf(sc, o.at, 0, bad).z) || 0;
+  if (a.ship || a.prop || a.item) a.init.z = (o.at && placeOf(sc, o.at, 0, bad).z) || 0;
+  if (o.torch) a.init.torch = "on"; // a torch on the gun (18r)
   return a;
 }
 // where a place is at time t: { x, y } plus a facing for market spots
@@ -318,7 +351,7 @@ function compileCue(sc, c) {
     const o = optsOf(w.slice(2), bad);
     if (o.text === undefined) bad('say needs the words in quotes: say pell "Hello."');
     c.t1 = c.t0 + (o.for ?? sayDur(o.text));
-    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln });
+    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln, off: !!o.off }); // off: heard, not seen (a radio)
   }
   if (k === "fade" || k === "bars") {
     const on = k === "fade" ? w[1] === "out" : w[1] === "on";
@@ -340,6 +373,7 @@ function compileCue(sc, c) {
   if (k === "emit") return sc.fire.push({ t: c.t0, emit: w[1] });
   if (k === "wait") return void (c.t1 = c.t0 + (+w[1] || 0));
   if (k === "end") return void (sc.end = c.t0);
+  if (STAGE_CUES.includes(k)) return stageCue(sc, c); // what happens to the deck: hits, lights, sparks, breaches, doors (18r)
   const a = sc.actors[k];
   if (!a) bad(`'${k}' is not a command (cam, say, fade, bars, title, sfx, emit, wait, end) or in the cast`);
   actorCue(sc, a, c);
@@ -426,7 +460,12 @@ function actorCue(sc, a, c) {
     cue.t1 = t0 + (optsOf(w.slice(3), bad).for || 0);
     cue.back = optsOf(w.slice(3), bad).for ? s.pose : null;
   } else if (v === "hide" || v === "show") cue.vis = v === "show";
-  else bad(`${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, nod, tilt, hide, show`);
+  else if (STAGE_VERBS.includes(v))
+    stageActorCue(sc, a, c, cue); // knocked out, carrying, holding, torches (18r)
+  else
+    bad(
+      `${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, nod, tilt, hide, show, ${STAGE_VERBS.join(", ")}`,
+    );
   c.t1 = cue.t1;
   a.cues.push(cue);
   a.cues.sort((p, q) => p.t0 - q.t0);
@@ -440,7 +479,8 @@ function actorAt(sc, id, t) {
   for (const c of a.cues) {
     if (c.t0 > t) break;
     const k = c.t1 > c.t0 ? clamp((t - c.t0) / (c.t1 - c.t0), 0, 1) : 1;
-    if (c.v === "at") {
+    if (c.stage) stageState(sc, s, c, t, k);
+    else if (c.v === "at") {
       s.x = c.x;
       s.y = c.y;
       if (c.z !== undefined) s.z = c.z;
@@ -503,6 +543,7 @@ function actorAt(sc, id, t) {
       s.left = q.t1 - t;
       s.seed = q.ln;
     }
+  stageResolve(sc, id, s, t);
   return s;
 }
 
@@ -561,7 +602,12 @@ function camAt(sc, t) {
   for (const s of sc.shakes)
     if (t >= s.t0 && t < s.t1) {
       const k = (1 - (t - s.t0) / (s.t1 - s.t0)) * s.amt;
-      c = { ...c, a: c.a + Math.sin(t * 53) * 0.012 * k, sl: c.sl + Math.sin(t * 41 + 1) * 0.02 * k };
+      c = {
+        ...c,
+        a: c.a + Math.sin(t * 53) * 0.012 * k,
+        sl: c.sl + Math.sin(t * 41 + 1) * 0.02 * k,
+        h: c.h + Math.sin(t * 67 + 2) * 0.006 * k,
+      };
     }
   return c;
 }
@@ -665,8 +711,10 @@ function rigPose(sc, q, t) {
     x += dx * k;
     y += dy * k;
   }
-  // never inside a wall or a prop: come in toward the subject until clear (over a low prop, a stool, is clear)
-  for (let n = 0; n < 20 && !sc.space && (solid(x, y) || propHit(x, y, h + 0.05)); n++) {
+  // hidden behind a closet's louvres (18r): the camera breathes with whoever hides there
+  if (o.slats) h += Math.sin(t * 1.6) * 0.004;
+  // never inside a wall or a prop (unless hidden in one; over a low prop, a stool, is clear): come in toward the subject
+  for (let n = 0; n < 20 && !sc.space && (solid(x, y) || (!o.slats && propHit(x, y, h + 0.05))); n++) {
     x += (look.x - x) * 0.1;
     y += (look.y - y) * 0.1;
   }
@@ -676,6 +724,7 @@ function rigPose(sc, q, t) {
 // the camera hook for walkCamera (13-walk): fill in this frame's camera from the scene
 function cutCam(cam) {
   cutDoors(CUT.sc, CUT.t);
+  cutStage(CUT.sc, CUT.t); // the room's light, sparks and smoke at this moment (18r)
   const c = camAt(CUT.sc, CUT.t);
   cam.x = c.x;
   cam.y = c.y;
@@ -695,14 +744,21 @@ function cutDoors(sc, t) {
       near = Math.min(9, ...at.map(s => Math.hypot(s.x - d.x - 0.5, s.y - d.y - 0.5)));
     d.open = clamp((1.9 - near) / 0.5, 0, 1);
   }
+  stageDoors(sc, t); // doors the script holds shut or forces (18r)
 }
 // a wall for the scene's people: doors don't count, they open for them
 const cutWall = (x, y) => solid(x, y) && MAP[y | 0] && MAP[y | 0][x | 0] !== "D";
+// a prop in a scene person's way: a closet (one with a door, 18r) doesn't count, someone can step into it
+const cutProp = (x, y) =>
+  PROPS.some(p => !p.gone && !PROP_M[p.m + "Door"] && Math.abs(x - p.x) < p.hx + 0.12 && Math.abs(y - p.y) < p.hy + 0.12);
 
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
   if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null, s.hold);
+  // holding something or someone (18r), stooping to lift it
+  if (s.hold || s.stoop > 0.3 || s.lift < 0.6)
+    return bodyPose(a.set, 0, false, false, s.stoop > 0.3 || s.lift < 0.6 ? 0.5 : 0, null, s.hold);
   const pose = shownPose(s);
   if (a.set && a.set[pose] && !ARM_POSES[pose]) return { m: a.set[pose], oz: 0 };
   return { m: (a.poses[pose] = a.poses[pose] || voxPerson(a.look, pose)), oz: 0 };
@@ -753,11 +809,27 @@ function drawCast() {
       drawVox(a.look, p.x, p.y, p.fa, false, p.z);
       continue;
     }
-    if (!a.set) a.set = personSet(a.look);
-    const bp = actorModel(a, s);
-    floorShadow(s.x, s.y, 0.2);
-    drawVox(bp.m, s.x, s.y, s.fa, false, bp.oz, castLean(s));
+    const b = castBody(sc, id, s, CUT.t);
+    if (!s.down) floorShadow(b.x, b.y, 0.2);
+    VMARK = 2; // marked as the cast's pixels, for the rim light (18r)
+    drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean);
+    VMARK = true;
   }
+  stageDraw(sc); // closet doors swinging (18r)
+}
+// how someone in the scene is drawn at time t (s: actorAt then): model, place, facing, lift and lean
+function castBody(sc, id, s, t) {
+  const a = sc.actors[id];
+  if (!a.set && !a.item) a.set = personSet(a.look);
+  const bp = a.item ? { m: a.look, oz: 0 } : actorModel(a, s),
+    lean = s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0;
+  return stageBody(
+    sc,
+    a,
+    s,
+    { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz, lean: [Math.cos(s.fa) * lean, Math.sin(s.fa) * lean] },
+    t,
+  );
 }
 // how far someone leans this moment, as drawVox's tilt: into a walk, forward in a nod, to their left (or right) in a tilt
 function castLean(s) {
@@ -861,7 +933,7 @@ function playScene(name, opts = {}) {
   // build every pose the scene needs now, so nothing stalls mid-scene
   for (const id of sc.order) {
     const a = sc.actors[id];
-    if (a.ship || a.prop) continue;
+    if (a.ship || a.prop || a.item) continue;
     if (!a.set) a.set = personSet(a.look);
     for (const c of a.cues) if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) actorModel(a, { pose: c.pose });
     if (a.init.pose !== "idle") actorModel(a, a.init);
@@ -914,6 +986,7 @@ function cutEnd(skipped) {
   }
   CUT.on = false;
   GRADE = 0;
+  stageEnd(); // the deck's own light back, the scene's lights and particles gone (18r)
   cutSoundStop();
   document.body.classList.remove("cut");
   for (const id of ["cutFade", "cutSub", "cutTitle", "cutSkip"]) $(id).style.display = "none";
@@ -959,7 +1032,8 @@ function cutCheck(name) {
           for (let d = 0; d <= L; d += 0.1) {
             const x = p.x + ((q.x - p.x) * d) / (L || 1),
               y = p.y + ((q.y - p.y) * d) / (L || 1);
-            if (cutWall(x, y) || propAt(x, y, 0.12)) {
+            if (i === 1 && d < 0.35 && cutProp(p.x, p.y)) continue; // getting up out of a seat
+            if (cutWall(x, y) || cutProp(x, y)) {
               warn(c.ln, `${id} walks through a ${cutWall(x, y) ? "wall" : "prop"} near ${x.toFixed(1)} ${y.toFixed(1)}`);
               break;
             }
@@ -969,7 +1043,7 @@ function cutCheck(name) {
     const c = camAt(sc, t),
       q = [...sc.cam].reverse().find(r => r.t0 <= t);
     if (!sc.space && solid(c.x, c.y)) warn(q ? q.ln : 0, `the camera is inside a wall at ${t.toFixed(2)} s`);
-    const vis = sc.order.filter(id => !sc.actors[id].prop && actorAt(sc, id, t).vis);
+    const vis = sc.order.filter(id => !sc.actors[id].prop && actorAt(sc, id, t).vis && !actorAt(sc, id, t).down); // not things, nor those lying or carried
     for (let i = 0; i < vis.length; i++)
       for (let j = i + 1; j < vis.length; j++) {
         const a = actorAt(sc, vis[i], t),
@@ -985,6 +1059,8 @@ function cutCheck(name) {
       a = actorAt(sc, s.who, t),
       off = Math.abs(angDiff(c.a, Math.atan2(a.y - c.y, a.x - c.x))),
       half = Math.atan(0.66 / c.zm);
+    if (s.off) continue; // a voice over a radio: heard, not seen
+    cutDoors(sc, t); // the doors as they stand then
     if (!a.vis || off > half * 0.95) warn(s.ln, `${s.who} speaks off screen at ${t.toFixed(2)} s`);
     else if (!sc.space && wallBetween(c.x, c.y, a.x, a.y)) warn(s.ln, `${s.who} speaks behind a wall at ${t.toFixed(2)} s`);
   }

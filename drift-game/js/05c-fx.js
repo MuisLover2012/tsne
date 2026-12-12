@@ -320,9 +320,10 @@ function fxEmit(k, x, y, z, vx, vy, vz, life, size = 1, bright = 1) {
   FXF[i] = 0;
   return i;
 }
-// a particle that is already age seconds old, standing still (a frame built from a clock, like a cutscene's trails)
-function fxAt(k, x, y, z, age, life, size = 1, bright = 1) {
-  const i = fxEmit(k, x, y, z, 0, 0, 0, life, size, bright);
+// a particle that is already age seconds old, standing still (a frame built from a clock, like a cutscene's trails);
+// v: the way it's moving, for a streak's tail
+function fxAt(k, x, y, z, age, life, size = 1, bright = 1, v = null) {
+  const i = fxEmit(k, x, y, z, v ? v[0] : 0, v ? v[1] : 0, v ? v[2] : 0, life, size, bright);
   if (i >= 0) FXA[i * 4] = age;
 }
 // a spray of n: out in every direction (or within a cone of half-angle spread round dir), each at up to speed on top of

@@ -27,7 +27,8 @@
       ["tanks", 5, 2.4, 0],
       ["generator", 6.4, 4.7, 0],
       ["bunk", 10, 2.4, 0],
-      ["lockers", 11.6, 4.75, PI],
+      ["lockers", 10.7, 5.79, -PI / 2],
+      ["closet", 12.76, 5.0, PI], // a tall gear closet against the bow bulkhead, deep enough to stand in
       ["crate", 9.4, 4.6, 0.2],
       ["seat", 15.2, 3.5, 0],
       ["console", 16.4, 3.5, PI / 2],
@@ -49,6 +50,6 @@
     seed: 417,
     dress: 0.5,
     // the helm, the bunk and the lockers (js/17f-cabin.js)
-    cabin: { helm: { x: 15.2, y: 3.5 }, bunk: { x: 10, y: 3 }, locker: { x: 11.6, y: 4.3 } },
+    cabin: { helm: { x: 15.2, y: 3.5 }, bunk: { x: 10, y: 3 }, locker: { x: 10.7, y: 5.3 } },
   });
 })();

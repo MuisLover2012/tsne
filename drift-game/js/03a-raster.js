@@ -3,7 +3,7 @@ const ZBUF = new Float32Array(W * H),
   MASK = new Uint8Array(W * H),
   MB = [0, 0, 0, 0],
   FB_BOX = [W, H, -1, -1]; // every polygon's bounding box since rasterBox() last cleared it (x0, y0, x1, y1)
-let VMARK = false; // MASK: pixels voxels drew this frame, MB: their bounding box
+let VMARK = false; // MASK: pixels voxels drew this frame (VMARK's value: 2 marks a cutscene's cast, 18r), MB: their bounding box
 // start a fresh FB_BOX: what's drawn from here on (your gun) widens it
 function rasterBox() {
   FB_BOX[0] = W;
@@ -90,7 +90,7 @@ function fillPoly(pts, col, lvl) {
       const iz = zl + (x + 0.5 - xl) * dz;
       if (iz <= ZBUF[row + x]) continue;
       ZBUF[row + x] = iz;
-      if (VMARK) MASK[row + x] = 1;
+      if (VMARK) MASK[row + x] = VMARK;
       let l = (lvl * 8 + BAY[bo | (x & 3)]) | 0;
       if (l > 40) l = 40;
       else if (l < 0) l = 0;

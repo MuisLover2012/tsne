@@ -2976,6 +2976,60 @@ const SHOTS = process.argv.includes("--shots");
     sf.warns === 0 && sf.hits > 5 && sf.flak > 5 && sf.before === 1 && sf.after === 0 && sf.loose && sf.roll > 0.3 && sf.fx > 100 && sf.world,
     sf,
   );
+  // cutscene staging (18r): the boarding reads clean; the hit turns the light red, the breached door holds shut until
+  // it's forced, the stranger lies limp and is then carried between two, the package ends up in a spacer's hands, the
+  // louvres cover the closet shot; afterwards the deck's own light is back
+  const bo = await ev(() => {
+    resetRoom(SETUP_START);
+    const warns = cutCheck("opening3").length,
+      r = { warns };
+    playScene("opening3");
+    const sc = CUT.sc,
+      at = (id, t) => actorAt(sc, id, t),
+      door = DOORS[3 * MW + 3];
+    cutSeek(2);
+    renderWalk();
+    r.lamp0 = sc.lamp;
+    cutSeek(9);
+    renderWalk();
+    r.red = sc.red;
+    cutSeek(15);
+    renderWalk();
+    r.shut = door.open;
+    cutSeek(21);
+    renderWalk();
+    r.forced = door.open;
+    r.down = !!at("stranger", 20).down;
+    const lead = at("sp2", 38),
+      body = at("stranger", 38);
+    r.carried = Math.hypot(body.x - lead.x, body.y - lead.y) < 1 && body.x < 11;
+    const pk = at("pkg", 34),
+      sp4 = at("sp4", 34);
+    r.held = Math.hypot(pk.x - sp4.x, pk.y - sp4.y) < 0.3 && pk.z > 0.3;
+    cutSeek(27);
+    renderWalk();
+    let cov = 0;
+    for (let y = 0; y < H; y++) cov += FXL.smoke[(y * W + (W >> 1)) * 4 + 3] > 0.9 ? 1 : 0;
+    r.slats = cov / H; // the share of the frame's middle column behind a slat
+    cutEnd(true);
+    r.after = !CUT.lmBack && !DLIGHTS.some(l => l.k === "scene") && LEVEL.id !== "runner";
+    return r;
+  });
+  check(
+    "a cutscene stages a hit, a breach, a carry and a hiding place",
+    bo.warns === 0 &&
+      bo.lamp0 > 0.9 &&
+      bo.red > 0.6 &&
+      bo.shut === 0 &&
+      bo.forced === 1 &&
+      bo.down &&
+      bo.carried &&
+      bo.held &&
+      bo.slats > 0.3 &&
+      bo.slats < 0.7 &&
+      bo.after,
+    bo,
+  );
   // killcams (18q): the last kill of a big fight plays slow with its own camera, stealth kills only every few times
   const kc = await ev(() => {
     resetRoom(SETUP_START);
