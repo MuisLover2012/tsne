@@ -217,7 +217,16 @@ function drawSlugs() {
       L = s.len || 0.5;
     streak3([s.x, s.y, s.z], [s.x - (s.vx / sp) * L, s.y - (s.vy / sp) * L, s.z - (s.vz / sp) * L], s.c);
     const q = evaProj(s.x, s.y, s.z);
-    if (q && q[2] < 30) halos.push({ x: q[0], y: q[1], z: 0, r: 3 * RS, i: 0.8, c: s.rgb || [255, 90, 70] });
+    if (q && (q[2] < 30 || (s.orb && q[2] < VOLLEY.far)))
+      // an enemy bolt glows as an orb at any range, so a pattern reads from afar (17k)
+      halos.push({
+        x: q[0],
+        y: q[1],
+        z: 0,
+        r: (s.orb ? Math.max(2.5, 60 / q[2]) : 3) * RS,
+        i: s.orb ? 1 : 0.8,
+        c: s.rgb || [255, 90, 70],
+      });
   }
   return halos;
 }

@@ -37,9 +37,10 @@ const SHIP = {
   spread: 0.006,
   gimbal: [0.1, 0.2, 0.4], // how far (radians) the cannon's mount swings off the nose onto the lead pip: no lock, half, full
   autoCone: 0.45, // a cutter this close to your nose becomes the target by itself
-  bolt: 110, // cutters' bolts: slow enough to see and dodge
-  boltLife: 2.5,
-  hitDmg: 8, // a cutter's bolt on your hull
+  bolt: 80, // cutters' bolts: slow enough to see and dodge
+  boltLife: 3.5,
+  hitDmg: 12, // a cutter's bolt on your hull
+  mercy: 0.25, // seconds after a bolt hits you when the next ones pass through: a pattern costs a hit, not all of it
   lockCone: 0.3, // radians off your nose a target must stay in while you lock it
   lockT: 1.8, // seconds of holding it there (longer on a ship running cold, shorter from behind it)
   lockRange: 220,
@@ -846,8 +847,10 @@ function slugHitsYou(s, d, step) {
     SH.perfect = true;
     return false; // it flies on past you
   }
+  if (h && TIME < (SH.mercyT || 0)) return false; // just hit: a moment where bolts pass through (SHIP.mercy)
   if (h) {
     shipHit(h.at, s.dmg || SHIP.hitDmg);
+    SH.mercyT = TIME + SHIP.mercy;
     return true;
   }
   if (dd < 6 && !s.whiz) {

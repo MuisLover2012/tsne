@@ -340,9 +340,12 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
   (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
   thrust and coast cold.
-- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): every cutter round is a fan (3 bolts, 5 once locked on
-  you), each bolt only 8 damage, and every few seconds a cutter sweeps a stream of 16 bolts across your path; the
-  reaver charges (sparks, a tone) and fires two rings of slow bolts (14 and 20) round one at you. A bolt that goes
+- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): bolts are slow (80) and glow as orbs you can read from
+  far off, each pattern its own colour. Every cutter round is a fan (5 bolts, 7 once locked on you); every few seconds
+  a cutter sweeps a stream of 22 bolts across your path, or throws a wall: a 7 by 7 block with one hole to fly through.
+  The reaver charges (sparks, a tone), fires two rings (16 and 24) round one at you, then spins out a spiral for 2 s.
+  A bolt does 12; after one hits, the next pass through you for 0.25 s (`SHIP.mercy`), so a pattern costs a hit or
+  two, not all of it. A bolt that goes
   through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
   again. With the Perfect dodge perk (Acrobatics) time slows for 2.2 s, you turn at nearly full speed, and your cannon
   fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,

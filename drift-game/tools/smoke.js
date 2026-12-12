@@ -2698,11 +2698,15 @@ const SHOTS = process.argv.includes("--shots");
     const n0 = SLUGS.length;
     for (let i = 0; i < 60; i++) ringTick(e, 1 / 60, 80);
     const ring = SLUGS.length - n0 >= VOLLEY.ring.n[0] + VOLLEY.ring.n[1] + 1;
+    const n1 = SLUGS.length;
+    wallFire(e);
+    const wall = SLUGS.length - n1 === VOLLEY.wall.n ** 2 - VOLLEY.wall.hole ** 2,
+      spiral = e.spiT > 0;
     endFlight();
-    return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring };
+    return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring, wall, spiral };
   });
   check(
-    "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Perfect dodge slows time to counter, gunship rings",
+    "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Perfect dodge slows time to counter, gunship rings and spirals, walls with a hole",
     Object.values(perfect).every(Boolean),
     perfect,
   );
