@@ -2557,6 +2557,8 @@ const SHOTS = process.argv.includes("--shots");
     const enemyLocks = peak >= 1;
     e.lockOn = 1;
     SH.evCd = 0;
+    SH.en = STRAIN.en; // fresh: its bolts may have staggered you while it locked on
+    SH.stagT = 0;
     dodgeShip(1);
     const dodged = e.lockOn <= 1 - SHIP.dodgeBreak + 0.01 && SH.evT > 0;
     e.lockOn = 1;

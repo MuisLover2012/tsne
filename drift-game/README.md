@@ -351,8 +351,9 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, and a reaver gunship leads them in
   35 s later. They're fast (34, 44 running), quick-boost sideways across your line every second or two inside 90 m,
   hunt for your tail, break off past you and come round again. Shaking your lock, half the time they strafe instead
-  of turning away: guns on you, sliding sideways. Locked on you they fire bursts of three. Their bolts (11) are bright,
-  so you can see them and dodge. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
+  of turning away: guns on you, sliding sideways. Locked on you they fire bursts of four, led right onto your path, so flying straight
+  gets you shredded. Their bolts (17, fast at 110) are bright, so you can see them and dodge, or power through by
+  staggering them first. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
   it points, and lets go of seekers in salvos of three (28 each).
 - **Ship models** (`SHIPS` in 18p-cutspace): your runner steps down to a needle nose, with a blue canopy, swept
   wings with gun pods, two engine pods on pylons that swing with the stick and forward when you brake, a tail engine
@@ -366,8 +367,8 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   seekers burst on them, hitting one bounces you off (over 6 m/s it hurts), cutters steer round them, and they block
   locks both ways: put a rock between you and a cutter to break its lock. Dust motes streak past by your speed, and
   boosting widens the view and drops the camera back.
-- **Ships take many hits**: a cutter has 160 hull (the leader 240), 20 rounds from your cannon. Your runner has
-  400, and a cutter's bolt takes 9. A hurt cutter smokes, then burns.
+- **Ships take many hits**: a cutter has 190 hull (the reaver 320), 24 rounds from your cannon. Your runner has
+  400, and a cutter's bolt takes 17; they lock you in 1.8 s. A hurt cutter smokes, then burns.
 - **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
   what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed

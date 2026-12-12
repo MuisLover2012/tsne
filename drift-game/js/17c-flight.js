@@ -37,15 +37,15 @@ const SHIP = {
   spread: 0.006,
   gimbal: [0.1, 0.2, 0.4], // how far (radians) the cannon's mount swings off the nose onto the lead pip: no lock, half, full
   autoCone: 0.45, // a cutter this close to your nose becomes the target by itself
-  bolt: 95, // cutters' bolts: slow enough to see and dodge
+  bolt: 110, // cutters' bolts: slow enough to see and dodge
   boltLife: 2.5,
-  hitDmg: 11, // a cutter's bolt on your hull
+  hitDmg: 17, // a cutter's bolt on your hull
   lockCone: 0.3, // radians off your nose a target must stay in while you lock it
   lockT: 1.8, // seconds of holding it there (longer on a ship running cold, shorter from behind it)
   lockRange: 220,
   lockLoss: 1.1, // how fast a lock slips once the target is out of the cone (a second's worth a second)
   enemyCone: 0.38, // a cutter locks you while you're this close to its nose
-  enemyLockT: 2.2,
+  enemyLockT: 1.8,
   wingMul: 0.6, // only one cutter at a time hunts you properly; the others lock this much slower
   enemyRange: 190,
   dodgeBreak: 0.45, // a dodge knocks this much off every lock on you
@@ -775,8 +775,8 @@ function cutterTick(e, dt) {
   e.cd -= dt;
   if (off < SHIP.enemyCone && d < SHIP.enemyRange && e.cd <= 0 && !e.cold) {
     const locked = e.lockOn >= 1;
-    e.cd = e.burst > 0 ? 0.12 : locked ? 0.8 + Math.random() * 0.5 : 1.8 + Math.random();
-    e.burst = e.burst > 0 ? e.burst - 1 : locked ? 2 : 0;
+    e.cd = e.burst > 0 ? 0.12 : locked ? 0.6 + Math.random() * 0.4 : 1.2 + Math.random() * 0.8;
+    e.burst = e.burst > 0 ? e.burst - 1 : locked ? 3 : 0;
     cutterShot(e, d);
   }
   // a turret (a reaver's) fires whichever way the ship points, while it can see you
@@ -817,11 +817,11 @@ function jink(e, d, k) {
 function cutterShot(e, d, from) {
   const m = from || toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
     t = d / SHIP.bolt,
-    miss = (0.02 + (1 - e.lockOn) * 0.16) * (1.2 - e.skill * 0.4),
+    miss = (0.015 + (1 - e.lockOn) * 0.12) * (1.2 - e.skill * 0.4),
     aim = norm3([
-      SH.x + SH.vx * t * 0.8 - m[0] + (Math.random() - 0.5) * d * miss,
-      SH.y + SH.vy * t * 0.8 - m[1] + (Math.random() - 0.5) * d * miss,
-      SH.z + SH.vz * t * 0.8 - m[2] + (Math.random() - 0.5) * d * miss,
+      SH.x + SH.vx * t * 0.95 - m[0] + (Math.random() - 0.5) * d * miss,
+      SH.y + SH.vy * t * 0.95 - m[1] + (Math.random() - 0.5) * d * miss,
+      SH.z + SH.vz * t * 0.95 - m[2] + (Math.random() - 0.5) * d * miss,
     ]);
   SLUGS.push({
     x: m[0],
