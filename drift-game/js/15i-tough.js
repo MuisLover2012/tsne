@@ -2,7 +2,7 @@
 // Abilities of the Tough tree's perks (their "act"), on top of the shared helpers in 15c-abilities:
 //   patchup     B (or hold d-pad down): bandage yourself once a minute, even mid-fight; a little health, never past 60%
 //   reserve     out of stamina you can still sprint: it costs a little health instead (stat "reserveRun", 13a-move)
-//   ignorepain  after a while without being hit, the hits in the first seconds of being hit again do nothing
+//   ignorepain  after a minute without being hit, the hits in the first seconds of being hit again do half damage
 //   takelife    a close kill gives you some health back
 //   bloodscent  after a close kill you take less damage and run a little faster for a moment
 //   adrenaline  a hit that takes you under half health: you jump back up and move, reload and shrug hits off (cooldown)
@@ -12,7 +12,7 @@
 const HARDY = {
   patch: { cd: 60, heal: 0.1, cap: 0.6, time: 1.3 },
   reserve: { hp: 4, floor: 0.2 }, // health a second while sprinting dry; not below a fifth of your health
-  ignorepain: { calm: 8, len: 3 },
+  ignorepain: { calm: 60, len: 3, dmg: 0.5 }, // a minute unhurt; then hits land at half for this long
   close: 2.5, // a kill this near (cells) is a close kill
   takelife: { heal: 0.15 },
   bloodscent: { len: 3, mods: { dmgTaken: { mul: 0.7 }, run: { mul: 1.1 }, walk: { mul: 1.1 } } },
@@ -178,7 +178,7 @@ function toughHit(h) {
       TG.numbT = HARDY.ignorepain.len;
       toast("Ignore pain", 0.8);
     }
-    if (TG.numbT > 0) return void (h.dmg = 0);
+    if (TG.numbT > 0) h.dmg *= HARDY.ignorepain.dmg;
   }
   const A = HARDY.adrenaline;
   if (S.hp - h.dmg < S.maxHp * A.under && abilityRank("adrenaline") && abilityReady("adrenaline", A.cd)) {

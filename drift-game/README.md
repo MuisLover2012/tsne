@@ -451,8 +451,8 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     past 60%. Your hands are busy (gun lowered, no firing, `P.busy`); first person shows the left forearm wound in white
     cloth, third person the `bandage` arm poses (`P.bodyM`), with a cloth-tearing sound. Stims stay for everyone, also
     while sprinting. **On reserve**: winded, you can still sprint (stat `reserveRun`), at 4 health a second, down to a
-    fifth of your health. **Long breath**: stamina × 2 (sprint drains half as fast). **Ignore pain**: after 8 s unhurt,
-    hits in the first 3 s of being hit again do nothing. **Take a life**: a kill within 2.5 cells heals 15%. **Blood
+    fifth of your health. **Long breath**: stamina × 2 (sprint drains half as fast). **Ignore pain**: after a minute unhurt,
+    hits in the first 3 s of being hit again do half damage. **Take a life**: a kill within 2.5 cells heals 15%. **Blood
     scent**: a close kill gives 3 s of 30% less damage and 10% more speed. **Adrenaline**: a hit that takes you under
     half puts you at 70%, then 10 s of half damage, 20% faster moving and 30% faster reloads; every 2 minutes.
     **Last breath** (signature): at 0 health you fight on for 4 s on 1 health (grey screen, throbbing edges, a fast

@@ -3180,7 +3180,7 @@ const SHOTS = process.argv.includes("--shots");
     SK.perk.longbreath = 1;
     applySkills();
     r.longbreath = Math.abs(stat("stamina", 8) - 2 * st0) < 1e-6;
-    // Ignore pain: after 8 s unhurt, the first 3 s of hits do nothing
+    // Ignore pain: after a minute unhurt, the first 3 s of hits do half damage
     SK.perk.ignorepain = 1;
     applySkills();
     S.hp = max;
@@ -3189,7 +3189,8 @@ const SHOTS = process.argv.includes("--shots");
     tick(60);
     const n2 = hit(10);
     tick(150);
-    r.ignorepain = n1 === 0 && n2 === 0 && hit(10) > 0;
+    const n3 = hit(10); // the window is over: full damage, and no new window until a minute unhurt
+    r.ignorepain = n1 > 0 && n2 === n1 && Math.abs(n3 - 2 * n1) < 0.01 && HARDY.ignorepain.calm === 60;
     // Take a life and Blood scent: a close kill heals you, and for 3 s hits land softer and you run faster
     SK.perk.takelife = SK.perk.bloodscent = 1;
     applySkills();

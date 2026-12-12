@@ -758,7 +758,7 @@ const TREES = [
         act: "ignorepain",
         max: 1,
         per: {},
-        d: "After a while without being hit, hits do nothing for the first 3 seconds.",
+        d: "After a minute without being hit, hits do half damage for the first 3 seconds.",
       },
       {
         id: "takelife",
