@@ -222,6 +222,12 @@ market and Pell hands you a sealed parcel for the Loading Bay. Open `index.html#
 Scenes can also play in space (`place space`, drawn by `18p-cutspace` with the spacewalk's sky and station): ships
 (`runner`, `hauler`, `cutter`) fly along 3D paths with glowing engines and trails, and their engines roar and pass with
 a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the station and goes by the camera.
+Scenes stage things on the deck too (`18r-cutstage`, "On the deck" in CUTSCENES.md): a hit that shakes the ship and
+throws everyone, the lamps dying to red emergency light, broken panels spitting sparks and smoke, a door breached with
+a cutter and forced, doors and a closet door held or swung, torches sweeping, someone knocked out and carried off by
+one or two others, a package dropped and picked up, a rim light on the cast, and a camera hidden behind a closet's
+louvres. `opening3` (`index.html#cut=opening3`) is the opening's last part: the boarding of your runner, seen from the
+gear closet (a `closet` prop in the runner's cabin).
 
 ## The spacewalk (17-eva)
 - **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you
@@ -975,6 +981,7 @@ you, more so if they were close.
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the preview, still until the right stick or a mouse drag turns it (`drawVoxTurn`, `PREV_A`) |
 | 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
+| 18r-cutstage | cutscene staging on a deck: hits, the red emergency light (`lightLevels`, `stageLamps`, `redWash`), scene lamps, sparking panels, breaches (`breachCut`), doors and closet doors (`stageDoors`), torches (`torchBeam`), knocked-out, carried and held people and things (`stageState`, `stageResolve`, `carriedBody`), the rim light and closet louvres (`rimLight`, `slatMask`), their sounds (`stageSound`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
 | 13m-disguise | disguises: the body prompt (`bodyPrompt`), stripping and wearing a uniform (`stripUniform`, `uniformOf`, `wearUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |

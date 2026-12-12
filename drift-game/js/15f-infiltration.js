@@ -201,20 +201,33 @@ function carryTick() {
   const b = INF.carried;
   if (!b) return;
   if (P.drag !== b || b.hidden) return carryDrop(b);
-  const C = INFIL.carry,
-    me = playerBody() || { m: PVOX.plain.idle, x: P.x, y: P.y, fa: P.a, lean: [0, 0], oz: P.jz - C.low * P.cr },
-    F = [Math.cos(me.fa), Math.sin(me.fa)],
-    th = C.tilt - (me.lean[0] * F[0] + me.lean[1] * F[1]), // tipped over backwards from you, less as you lean forward
-    s = planPoint(me, C.at), // where its hips rest
-    h = C.hip * PS * VS; // its hips above its feet
-  b.drape = { m: drapePose(b), lean: [-F[0] * th, -F[1] * th] };
-  b.x = s[0] + F[0] * h * Math.sin(th);
-  b.y = s[1] + F[1] * h * Math.sin(th);
-  b.lift = s[2] - h * Math.cos(th);
-  b.fa = me.fa + Math.PI; // facing behind you, face down your back
+  const me = playerBody() || { m: PVOX.plain.idle, x: P.x, y: P.y, fa: P.a, lean: [0, 0], oz: P.jz - INFIL.carry.low * P.cr },
+    q = slungAt(me);
+  b.drape = { m: drapePose(b), lean: q.lean };
+  b.x = q.x;
+  b.y = q.y;
+  b.lift = q.oz;
+  b.fa = q.fa;
   b.dieT = Math.max(b.dieT ?? 1, 1);
   b.fl = 0;
   b.vx = b.vy = 0;
+}
+// where a body slung over the right shoulder of a carrier drawn as me lies: { x, y, oz, fa, lean } (also a cutscene's
+// carry, 18r)
+function slungAt(me) {
+  const C = INFIL.carry,
+    F = [Math.cos(me.fa), Math.sin(me.fa)],
+    th = C.tilt - (me.lean[0] * F[0] + me.lean[1] * F[1]), // tipped over backwards from them, less as they lean forward
+    s = planPoint(me, C.at), // where its hips rest
+    h = C.hip * PS * VS; // its hips above its feet
+  // facing behind the carrier, face down their back
+  return {
+    x: s[0] + F[0] * h * Math.sin(th),
+    y: s[1] + F[1] * h * Math.sin(th),
+    oz: s[2] - h * Math.cos(th),
+    fa: me.fa + Math.PI,
+    lean: [-F[0] * th, -F[1] * th],
+  };
 }
 // a guard's limp body for carrying, built once per kind of gear
 function drapePose(e) {

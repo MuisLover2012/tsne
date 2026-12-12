@@ -126,7 +126,7 @@ moves with it. Write cues in time order.
 **Poses**: `idle`, `sit`, `crouch`, `half` (half crouch), `aim`, `crouchAim`, `halfAim`, `jump`, `slide`, and the
 gestures `wave` (the hand goes to and fro), `point`, `cross` (arms folded), `give` (hands out), `parcel` (holding a
 sealed parcel out), `hips` (hands on hips), `shrug`, `explain` (one hand out, palm up), `think` (hand to the chin),
-`hands` (hands up), `work` (hands busy at chest height). Gestures are arm positions in `ARM_POSES` in
+`hands` (hands up), `work` (hands busy at chest height), `hold` (something small held in both hands), `lift` (both hands out low, carrying). Gestures are arm positions in `ARM_POSES` in
 `js/03-voxels.js`: a new one is one row there (left elbow, left hand, right elbow, right hand, each
 `[across, forward, height]` in body voxels; the body is 54 voxels tall, the shoulders at 40, the hips at 24).
 
@@ -202,6 +202,50 @@ A scene's sound is worked out from its script (`js/18o-cutsound.js`), so you rar
 
 Anything else: `sfx NAME` at a time. New sounds are recipes in the `SFX` table (`02-audio`, the scene ones at the
 top of `18o-cutsound`). Check levels with `--wav`.
+
+## On the deck: hits, light, breaches, carries, hiding places
+
+What a scene can do to the deck and its people beyond walking and talking (`js/18r-cutstage.js`). Like everything
+else it is worked out from the clock, so any moment draws on its own. Demo: `opening3` (`index.html#cut=opening3`).
+
+| cue | what it does |
+|---|---|
+| `hit [AMOUNT] [from DIR]` | a hit on the ship: a hard shake, a flash, and everyone standing is thrown away from DIR (a lurch that springs back). 1 is a heavy hit. Lasts 1.6 s for `>` |
+| `lights red [over D]` | the deck's lamps stutter and die over D (1.6), and the red emergency light catches at their fittings, breathing slowly; the haze turns red and lit surfaces take the red light while deep shadow stays cold. `lights off` (no red), `lights on` (back to normal) |
+| `lamp X Y [Z] [radius R] [power I] [warm\|cold\|red] [keep] [unseen] [for D]` | a light of the scene's own: a practical you can see, or (`unseen`) a key light that only lights things, for a dark figure on a dark set. It dies with the deck's lamps unless `keep`; a `red` one comes up with the emergency light |
+| `sparks X Y [Z] [for D]` | a broken panel in the wall at X Y: bursts of sparks laid out by the clock (a big first one, then a tiring sputter), smoke curling up, warm light flickering with each burst, a crackle |
+| `breach X Y [for D] [from DIR]` | cutters on the far side (DIR: where they are; west or north unless told) run a white-hot point round the door at cell X Y for D seconds (5): sparks spray into the room, the cut glows and cools behind it. The door is held shut until then, and bursts open with a bang and rolling smoke |
+| `door X Y open\|shut\|auto [over D]` | holds a deck door open or shut (or moves it), whoever stands near; `auto` gives it back to the people |
+| `door closet open\|shut [over D]` | a closet's louvred door (a prop with a door, like `closet` in `PROP_M`) swings open on its hinge, or shut. People can step into a closet |
+
+People and things:
+
+| cue | what they do |
+|---|---|
+| `ID knock [toward DIR]` | knocked out: they topple (the guards' fall), toward DIR (backwards unless told), and lie limp |
+| `ID carry B [with C] [over D]` | B is lifted over D (0.9) from where they lie and carried: over ID's shoulder (the body-carry pose), or with C between them, B's ankles in ID's hands and C at B's head, walking in ID's steps. Walk ID; B and C follow (and hide when ID hides) |
+| `cast pkg = item package at X Y [Z]` | a thing to hold (kinds in `STAGE_ITEMS`: `package`, brown, wrapped and tied) |
+| `ID hold ITEM` / `ID take ITEM [over D]` | it is in their hands now / they stoop, pick it up and stand holding it (1.2 s) |
+| `ID drop ITEM [to PLACE] [over D]` | it leaves their hands and lands there, tumbling (thrown, if the hit throws them) |
+| `ID torch on\|sweep\|off` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search. `torch` on the cast line starts it on |
+
+`armed` on a `look` cast line gives them a gun. Lines can be heard and not seen: `say radio "..." off` (a radio or a
+voice off screen) is not checked for being in the frame.
+
+**Hiding places.** `slats` on any shot puts the camera behind a closet's louvres: dark slats across the frame, softly out
+of focus, with gaps to look out through (one level with the eyes), their lips catching the room's light, and the
+camera breathing with whoever hides there. Put the camera inside the closet (it may be inside the prop) and `hide` the
+one hiding, who is the camera now:
+```
+16.3  door closet open over .45
+16.4  you run to 12.35 4.65, 12.78 5.0 speed 1.2
+>     you face W over .45
+>     door closet shut over .8
+>     you hide
+17.8  cam at 12.86 5.0 h .6 look 10.86 3.0 slats
+```
+The cast are lit with a thin rim of light where they stand against something further off (cold, or red under the
+emergency light), so dark clothes read on a dark set.
 
 ## Comments
 

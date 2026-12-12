@@ -627,6 +627,10 @@ const ARM_POSES = {
   // dragging a body (13b): both arms back and down, a hand round each ankle
   drag: [[-6, -4, 32], [-3, -12.5, 28.5], [6, -4, 32], [3, -12.5, 28.5]],
   drape: [[-8.5, 5, 43], [-6, 11, 49.5], [8.5, 5, 43], [6, 11, 49.5]],
+  // carrying a body between two (18r): the one at its head lifts it under the arms, both hands out in front, low
+  lift: [[-6.5, 3, 31], [-4.5, 9.5, 28.5], [6.5, 3, 31], [4.5, 9.5, 28.5]],
+  // holding something small in both hands in front of the chest (the package, 18r)
+  hold: [[-6, 2.5, 32], [-2.4, 7.6, 32.5], [6, 2.5, 32], [2.4, 7.6, 32.5]],
 };
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];

@@ -746,6 +746,27 @@ function model(X, Y, Z, fn, res, flat) {
   return vmodel(g, X, Y, Z, 1 / (res || 32), { grid: { g, X, Y, Z, s: 1 / (res || 32), up } }, up); // the grid: for breaking (13p)
 }
 const stripes = (a, b) => (x, y, z) => (((x + z) >> 1) & 1 ? a : b); // hazard paint
+// the gear closet (16 across, 14 deep, 31 tall): its hollow body, and/or its louvred door across the front (y = 13)
+function closetModel(body, door) {
+  return model(16, 14, 31, k => {
+    if (body) {
+      k.bev(0, 15, 0, 12, 0, 30, 15, 1);
+      k.box(1, 14, 1, 12, 1, 29, k.E); // hollow: room to stand in
+      k.paint(1, 14, 0, 0, 1, 29, 0); // the dark back
+      k.box(1, 14, 3, 3, 26, 26, 13); // a hanging rail
+      k.box(0, 15, 0, 13, 30, 30, 14);
+      k.box(0, 15, 12, 13, 0, 1, 14); // the sill
+      k.paint(0, 15, 12, 12, 0, 1, stripes(2, 15));
+    }
+    if (door) {
+      k.box(1, 14, 13, 13, 2, 29, 14);
+      for (let z = 6; z <= 25; z += 3) k.box(3, 12, 13, 13, z, z, k.E); // the louvres: gaps to see out through
+      k.box(1, 14, 13, 13, 17, 17, 15);
+      k.box(12, 13, 13, 13, 14, 16, 13); // the handle
+      k.box(3, 6, 13, 13, 27, 28, 12); // a stencilled number plate
+    }
+  });
+}
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side
 // a crate with real relief: a frame of beams on every edge, raised planks with dark gaps between them, diagonal braces
 // on two sides, a planked lid, steel corner caps and a stencilled mark
@@ -1091,6 +1112,11 @@ const PROP_M = {
     k.box(0, 1, 0, 18, 8, 16, 15);
     k.box(0, 1, 0, 18, 16, 16, 14);
   }),
+  // a tall gear closet with a louvred door, deep enough to stand in (a cutscene hides someone in it: 18r); its open
+  // body and its door on their own, for a door swinging open
+  closet: closetModel(true, true),
+  closetOpen: closetModel(true, false),
+  closetDoor: closetModel(false, true),
   spool: model(18, 18, 12, k => {
     for (const z of [0, 11]) k.cyl(9, 9, 9, z, z, 14);
     k.cyl(9, 9, 7.4, 1, 10, 3);

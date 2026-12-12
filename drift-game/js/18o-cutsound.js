@@ -176,6 +176,7 @@ function cutSound(sc, C, base, from = 0) {
   // title cards swell; the script's own sounds
   for (const ti of sc.titles) play("swell", ti.t0, undefined, undefined, 0.5);
   for (const f of sc.fire) if (f.sfx && SFX[f.sfx]) play(f.sfx, f.t, undefined, undefined, f.vol);
+  stageSound(sc, play); // hits, sparks, breaches, falls (18r)
   return master;
 }
 // one line of speech as mumble speech (02c-mumble), fitted into the time the subtitle shows and placed where the
