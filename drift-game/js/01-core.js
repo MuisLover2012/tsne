@@ -152,6 +152,8 @@ for (let k = 0; k < 260; k++) EXQ[k] = Math.exp(-k / 32);
 // the mood grade: a darkening toward the screen's edges, a tone curve that sinks the shadows but keeps mid-tones readable,
 // and a fine moving film grain, strongest in the dark (MOOD 0 turns it off)
 let MOOD = 1;
+// a scene's colour grade (18m 'grade noir K'): teal pushed into the shadows and amber into the highlights, K strong
+let GRADE = 0;
 const VIG = new Float32Array(W * H),
   CRV = new Uint8Array(512),
   GRN = new Int8Array(65536);
@@ -423,6 +425,14 @@ function present() {
         r += (L - r) * 0.12;
         g += (L - g) * 0.12;
         b += (L - b) * 0.12;
+        if (GRADE) {
+          const t = Math.min(1, L / 255),
+            sh = (1 - t) * (1 - t) * GRADE * 22,
+            hi = t * t * GRADE * 60;
+          r += hi - sh * 0.6;
+          g += hi * 0.45 + sh * 0.25;
+          b += sh * 0.55 - hi * 0.6;
+        }
         r = crv[Math.min(511, (r * vg) | 0)] + n;
         g = crv[Math.min(511, (g * vg) | 0)] + n;
         b = crv[Math.min(511, (b * vg) | 0)] + n + (L < 50 ? (50 - L) * 0.1 : 0); // a cold cast in the deep shadow

@@ -16,6 +16,7 @@ precision highp usampler2D;
 uniform highp usampler2D uFB, uRef, uDlut;
 uniform sampler2D uPal, uRefA, uSmoke, uGlow, uDep, uLut, uGlw, uBlm, uVig, uGrn, uDpr;
 uniform int uUpk, uW, uH, uBW, uBH, uRefl, uFx, uHal, uMood, uGo, uTn;
+uniform float uGrade;
 uniform float uBk, uFog, uGk, uDith;
 uniform vec3 uFc, uTint;
 uniform float uDofs[16];
@@ -57,6 +58,7 @@ void main() {
     int gi = (i + uGo) & 65535;
     float n = texelFetch(uGrn, ivec2(gi & 255, gi >> 8), 0).r * (L < 24.0 ? L * 0.03 : L < 90.0 ? 0.72 : 0.72 - (L - 90.0) * 0.003) * uGk;
     c += (L - c) * 0.12;
+    { float t = clamp(L / 255.0, 0.0, 1.0), sh = (1.0 - t) * (1.0 - t) * uGrade * 22.0, hi = t * t * uGrade * 60.0; c += vec3(hi - sh * 0.6, hi * 0.45 + sh * 0.25, sh * 0.55 - hi * 0.6); } // a scene's grade (GRADE in 01-core)
     ivec3 ci = min(ivec3(c * vg), ivec3(511));
     c = vec3(texelFetch(uLut, ivec2(ci.r, 1), 0).r, texelFetch(uLut, ivec2(ci.g, 1), 0).r, texelFetch(uLut, ivec2(ci.b, 1), 0).r) + n;
     c.b += L < 50.0 ? (50.0 - L) * 0.1 : 0.0;
@@ -149,7 +151,7 @@ function gpuBuild(gl) {
   tex("uDlut", 1024, 32, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, DLUT);
   tex("uDpr", DPR.length / 3, 1, gl.RGB32F, gl.RGB, F, DPR);
   const g = { gl, T, U: {}, glw: [0, H - 1] }; // glw: the rows of the halo texture that may hold glow
-  for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uBk uFog uGk uDith uFc uTint uDofs".split(" ")) g.U[n] = U(n);
+  for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uGrade uBk uFog uGk uDith uFc uTint uDofs".split(" ")) g.U[n] = U(n);
   gl.uniform1i(g.U.uW, W);
   gl.uniform1i(g.U.uH, H);
   gl.uniform1i(g.U.uBW, BW);
@@ -207,6 +209,7 @@ function gpuPresent(go, gk, tn) {
   gl.uniform1i(U.uFx, FXL.on ? 1 : 0);
   gl.uniform1i(U.uHal, hal ? 1 : 0);
   gl.uniform1i(U.uMood, mood ? 1 : 0);
+  gl.uniform1f(U.uGrade, GRADE);
   gl.uniform1i(U.uGo, go);
   gl.uniform1i(U.uTn, tn ? 1 : 0);
   gl.uniform1f(U.uBk, P2.bloom * 1.15);

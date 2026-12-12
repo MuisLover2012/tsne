@@ -79,6 +79,10 @@ function parseScene(src) {
       sc.level = w[1]; // played on another deck (content/levels): it is built before the scene starts
       return;
     }
+    if (k === "grade") {
+      sc.grade = +w[2] || 1; // a colour grade while it plays: grade noir K (teal shadows, amber highlights; 01-core GRADE)
+      return;
+    }
     if (k === "then") {
       sc.then = w[1]; // the scene that plays straight after this one (a sequence of scenes, one story)
       return;
@@ -773,6 +777,7 @@ function cutTick(dt) {
 // jump to time t without playing the sounds on the way (for the tools, and to start part way in)
 function cutSeek(t) {
   CUT.t = t;
+  GRADE = CUT.sc.grade || 0;
   cutOverlay();
 }
 // end the scene: you and the market's people stay where the scene left them
@@ -794,6 +799,7 @@ function cutEnd(skipped) {
     }
   }
   CUT.on = false;
+  GRADE = 0;
   cutSoundStop();
   document.body.classList.remove("cut");
   for (const id of ["cutFade", "cutSub", "cutTitle", "cutSkip"]) $(id).style.display = "none";

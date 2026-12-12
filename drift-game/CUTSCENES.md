@@ -72,6 +72,7 @@ hide guards
 | `mark NAME X Y` | a named place to walk to or point the camera at |
 | `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
 | `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |
+| `grade noir K` | a colour grade while the scene plays: teal pushed into the shadows, amber into the highlights (K about 1 to 2) |
 | `then NAME` | scene NAME plays straight after this one, so several scenes make one story. Skipping skips only the scene playing |
 | `hide guards` / `hide people` / `hide all` | keep the deck's guards, or the market's people, out of the picture. People in the cast are always hidden from their normal life while the scene plays. |
 
