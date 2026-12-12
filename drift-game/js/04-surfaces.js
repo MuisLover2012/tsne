@@ -418,6 +418,12 @@ const WV = {
     wall(plates, { k: 18, dirt: 1.4, rv: 1, streak: 1 }),
     wall(hazard, { k: 19, dirt: 1.4 }),
   ],
+  // a club: old dark boards up to a rail, worn plate above, the odd vent
+  club: [
+    wall(wains, { k: 34, trim: 3, dirt: 0.5 }),
+    wall(wains, { k: 35, trim: 3, dirt: 0.5 }),
+    wall(vent, { k: 36, dirt: 0.5 }),
+  ],
 };
 const WCACHE = [];
 // tall levels: a level can dress each storey of a wall itself (tower facades, lit windows); otherwise the ground storey keeps its tile and the rest is plain wall
@@ -966,6 +972,78 @@ function barCounter(k, items) {
     k.box(22, 23, 7, 8, 17, 17, 13);
   }
 }
+// a made-up cursive word for a neon sign (no real script): pen strokes from a small invented alphabet, joined along a
+// baseline and run through smooth curves, laid as glowing tube (colour c) on the front of a model (y), from x0 along
+// width w, baseline z0, letters h high; a swash under it. seed picks the letters
+const NEON_GLYPHS = [
+  "0,.2 .15,1.15 .45,1.3 .42,.6 .2,0 .5,.3 .8,.62 1,.1", // the big first letter
+  "0,0 .1,.45 .35,.55 .6,.4 .7,0 1,.05",
+  "0,.5 .1,.1 .4,0 .8,.15 .9,.5 .95,.05 1,0",
+  "0,0 .4,.6 .55,1 .35,1.05 .3,.6 .4,.05 1,.1",
+  "0,.3 .3,.5 .7,.45 .8,.15 .5,0 .25,.2 .5,.45 1,.4",
+  "0,.45 .3,.1 .5,-.4 .35,-.55 .2,-.3 .6,.05 1,.15",
+].map(g => g.split(" ").map(p => p.split(",").map(Number)));
+function neonScript(k, seed0, x0, w, z0, h, y, c) {
+  seed = seed0;
+  const word = [NEON_GLYPHS[0]];
+  for (let i = 0, n = 4 + ((rnd() * 2) | 0); i < n; i++) word.push(NEON_GLYPHS[1 + ((rnd() * (NEON_GLYPHS.length - 1)) | 0)]);
+  const gw = w / (word.length + 0.6),
+    pts = [];
+  word.forEach((g, i) => {
+    const wide = i ? gw : gw * 1.6,
+      at = i ? gw * (i + 0.6) : 0;
+    for (const [u, v] of g) pts.push([x0 + at + u * wide, z0 + v * h]);
+  });
+  pts.push([x0 + w * 0.98, z0 - h * 0.2], [x0 + w * 0.5, z0 - h * 0.32], [x0 + w * 0.1, z0 - h * 0.18]); // the swash back under it
+  neonTube(k, pts, y, c);
+}
+// a glowing tube along points (x, z), smoothed through them (Catmull-Rom), two voxels wide
+function neonTube(k, pts, y, c) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)],
+      p1 = pts[i],
+      p2 = pts[i + 1],
+      p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let t = 0; t < 1; t += 0.05) {
+      const f = (a, b, c2, d) =>
+          0.5 * (2 * b + (c2 - a) * t + (2 * a - 5 * b + 4 * c2 - d) * t * t + (3 * b - a - 3 * c2 + d) * t * t * t),
+        x = Math.round(f(p0[0], p1[0], p2[0], p3[0])),
+        z = Math.round(f(p0[1], p1[1], p2[1], p3[1]));
+      k.box(x, x + 1, y, y, z, z, c);
+    }
+  }
+}
+// a round club table on one foot (top at 10/32, sitting height), what's left on it: items 0 a little shaded lamp and
+// two glasses, 1 a bottle, a glass and an ashtray with a cigarette smouldering
+function clubTable(k, items) {
+  k.cyl(10, 10, 4, 0, 0, 15);
+  k.cyl(10, 10, 1.2, 1, 8, 14);
+  k.cyl(10, 10, 9.6, 9, 9, 15);
+  k.cyl(10, 10, 9.2, 10, 10, 14);
+  k.ring(10, 10, 8.6, 9.6, 10, 10, 15);
+  if (items === 0) {
+    k.cyl(8, 9, 1.4, 11, 11, 15); // the lamp: a foot, a stem and a low shade glowing through
+    k.cyl(8, 9, 0.6, 12, 14, 0);
+    k.cyl(8, 9, 2.6, 15, 16, 2);
+    k.cyl(8, 9, 2, 14, 14, 20);
+    for (const [x, y] of [
+      [13, 12],
+      [6, 14],
+    ]) {
+      k.cyl(x, y, 1.1, 11, 13, 13);
+      k.cyl(x, y, 0.8, 11, 12, 3);
+    }
+  } else {
+    k.cyl(12, 7, 1.5, 11, 16, 7); // a bottle, its neck, a cap
+    k.cyl(12, 7, 0.7, 17, 18, 7);
+    k.cyl(12, 7, 0.7, 19, 19, 2);
+    k.cyl(7, 12, 1.1, 11, 13, 13);
+    k.cyl(7, 12, 0.8, 11, 12, 3);
+    k.ring(13, 13, 1, 2, 11, 11, 15); // the ashtray
+    k.box(14, 15, 13, 13, 11, 11, 12);
+    k.box(15, 15, 13, 13, 11, 11, 19);
+  }
+}
 const PROP_M = {
   ...WALLDRESS,
   tram: model(80, 26, 24, k => {
@@ -1441,6 +1519,180 @@ const PROP_M = {
     },
     64,
   ),
+  // the club (runners' deck): a low stage of old boards, a heavy drape behind the band, booths, round tables and chairs,
+  // the band's keyboard, upright bass, drums and amp, a mic stand, the lamps rigged over the stage and the neon signs.
+  // The stage: boards on a dark skirt, a worn brass lip along the front (4/32 high: the band stand up on it, cast up)
+  riser: model(120, 64, 4, k => {
+    k.box(0, 119, 0, 63, 0, 3, 15);
+    k.paint(0, 119, 0, 63, 3, 3, (x, y) => (x % 10 === 0 ? 0 : hsh((x / 10) | 0, y >> 3, 7) < 0.25 ? 1 : 14)); // the boards
+    k.box(0, 119, 63, 63, 0, 2, 0);
+    k.box(0, 119, 63, 63, 3, 3, 4);
+  }),
+  // a long drape hung behind the band: deep folds of dark red cloth from a rail
+  drape: model(72, 4, 50, k => {
+    for (let x = 0; x < 72; x++) {
+      const f = Math.sin(x * 0.55) + 0.4 * Math.sin(x * 1.7),
+        d = f > 0.3 ? 1 : f > -0.4 ? 2 : 3;
+      k.box(x, x, 0, d, 0, 47, f > 0.9 ? 2 : f > -0.2 ? 1 : 0);
+    }
+    k.box(0, 71, 0, 3, 48, 49, 15);
+  }),
+  // a booth: a high padded back and a long seat in worn dark-red cloth, buttoned, on a dark frame (seat at 7/32)
+  booth: model(44, 16, 26, k => {
+    k.box(0, 43, 0, 15, 0, 5, 15);
+    k.box(1, 42, 2, 15, 6, 7, 1);
+    k.box(1, 42, 15, 15, 6, 6, 2);
+    k.box(0, 43, 0, 3, 6, 25, 15);
+    k.box(1, 42, 3, 4, 8, 24, 1);
+    k.paint(1, 42, 4, 4, 8, 24, (x, y, z) => (x % 6 === 3 && z % 6 === 2 ? 0 : (x + z) % 7 === 0 ? 2 : undefined)); // buttons, wear
+    k.box(0, 43, 0, 4, 25, 25, 14);
+    for (const x of [0, 43]) k.box(x, x, 0, 15, 0, 25, 15);
+  }),
+  rtableA: model(20, 20, 17, k => clubTable(k, 0)),
+  rtableB: model(20, 20, 20, k => clubTable(k, 1)),
+  // a small chair: thin legs, a round seat, a low bent back (the front, y 9, faces the table)
+  chair: model(10, 10, 16, k => {
+    for (const [x, y] of [
+      [2, 2],
+      [7, 2],
+      [2, 7],
+      [7, 7],
+    ])
+      k.box(x, x, y, y, 0, 6, 15);
+    k.cyl(5, 5, 4.6, 6, 7, 14);
+    k.box(2, 7, 0, 0, 8, 15, 15);
+    k.box(1, 8, 0, 1, 13, 15, 14);
+  }),
+  // an old electric keyboard on a cross stand, the keys along its front, a dial or two lit
+  keys: model(34, 12, 13, k => {
+    k.box(4, 5, 4, 7, 0, 8, 15);
+    k.box(28, 29, 4, 7, 0, 8, 15);
+    k.box(4, 29, 5, 6, 3, 3, 14);
+    k.bev(0, 33, 0, 11, 9, 11, 15, 1);
+    k.box(1, 32, 7, 11, 11, 11, 12);
+    for (let x = 2; x < 32; x += 2) if (x % 14 !== 6) k.box(x, x, 7, 9, 12, 12, 0); // the black keys
+    k.box(1, 32, 0, 5, 12, 12, 14);
+    k.box(3, 4, 2, 2, 12, 12, 20);
+    k.box(8, 8, 2, 2, 12, 12, 18);
+    k.box(26, 30, 0, 2, 12, 12, 0);
+    k.box(1, 32, 0, 1, 12, 17, 15); // the back panel, a slot of vents in it
+    for (let x = 5; x < 29; x += 3) k.box(x, x, 0, 0, 14, 15, 0);
+  }),
+  // an upright bass, nearly as tall as its player, stood on its pin (fine scale)
+  bass: model(
+    18,
+    10,
+    50,
+    k => {
+      k.cyl(9, 5, 0.6, 0, 3, 13);
+      k.ell(9, 5, z => (z < 18 ? 7 - Math.abs(z - 11) * 0.12 : z < 22 ? 5.6 : 5.8 - Math.abs(z - 27) * 0.18), 0.5, 4, 32, 3);
+      k.paint(0, 17, 0, 9, 4, 32, (x, y, z) =>
+        y >= 8
+          ? (z === 19 || z === 20) && Math.abs(x - 9) > 2
+            ? 0
+            : x === 6 || x === 12
+              ? z > 14 && z < 25
+                ? 0
+                : 3
+              : 3
+          : y < 2
+            ? 1
+            : undefined,
+      );
+      k.box(8, 9, 8, 9, 32, 46, 0);
+      k.ball(9, 8, 47, 1.6, 1.6, 1.8, 3);
+      for (const x of [8, 9]) k.box(x, x, 9, 9, 8, 44, 13);
+      k.box(7, 10, 9, 9, 10, 11, 0);
+    },
+    64,
+  ),
+  // a small drum kit: the kick drum lying on its side facing out, a snare, a floor tom, a hi-hat and a ride cymbal
+  drums: model(30, 22, 20, k => {
+    k.cylY(15, 6, 6, 12, 21, 2);
+    k.cylY(15, 6, 5.2, 21, 21, 13);
+    k.cylY(15, 6, 1.4, 21, 21, 15);
+    k.cyl(7, 15, 3.4, 8, 10, 13);
+    k.cyl(7, 15, 3.4, 11, 11, 12);
+    k.box(7, 7, 15, 15, 0, 7, 15);
+    k.cyl(23, 14, 3.8, 0, 9, 2);
+    k.cyl(23, 14, 3.8, 10, 10, 12);
+    k.box(2, 2, 8, 8, 0, 14, 15);
+    k.cyl(2, 8, 3.4, 14, 14, 4);
+    k.cyl(2, 8, 3.4, 15, 15, 3);
+    k.box(27, 27, 8, 8, 0, 17, 15);
+    k.cyl(27, 8, 4.4, 18, 18, 4);
+    k.cyl(15, 12, 2.6, 13, 15, 2); // a rack tom on the kick
+  }),
+  // an amp: a grille cloth front, a dial lit red
+  amp: model(16, 10, 18, k => {
+    k.bev(0, 15, 0, 9, 0, 17, 15, 1);
+    k.box(2, 13, 9, 9, 2, 13, 0);
+    k.paint(2, 13, 9, 9, 2, 13, (x, y, z) => ((x + z) % 3 ? undefined : 15));
+    k.box(2, 13, 9, 9, 15, 16, 14);
+    k.box(12, 12, 9, 9, 15, 15, 18);
+  }),
+  // a mic stand: a heavy round foot, a thin pole, the mic on its clip
+  mic: model(8, 8, 26, k => {
+    k.cyl(4, 4, 3, 0, 0, 15);
+    k.box(4, 4, 4, 4, 1, 21, 13);
+    k.box(4, 4, 4, 6, 21, 21, 13);
+    k.cyl(4, 6.5, 1, 21, 24, 0);
+    k.ring(4, 6.5, 0.6, 1.2, 23, 23, 13);
+  }),
+  // lamps rigged over the stage on a bar hung from the ceiling: three cans pointing down, their lenses lit
+  rig: model(72, 8, 52, k => {
+    k.box(0, 71, 3, 4, 48, 49, 15);
+    for (const x of [8, 63]) k.box(x, x, 4, 4, 49, 51, 0);
+    for (const x of [14, 36, 58]) {
+      k.box(x, x, 4, 4, 45, 47, 14);
+      k.cyl(x, 4, 2.6, 39, 44, 0);
+      k.ring(x, 4, 2, 2.8, 39, 39, 15);
+      k.cyl(x, 4, 1.8, 38, 38, 20);
+    }
+  }),
+  // a neon sign on a wall: a word in a made-up script in glowing tube, on a dark rail, high up (seed 3)
+  neon: model(60, 3, 46, k => {
+    k.box(2, 57, 0, 0, 33, 34, 0);
+    for (const x of [8, 50]) k.box(x, x, 0, 1, 32, 44, 0);
+    neonScript(k, 3, 4, 50, 34, 9, 2, 18);
+  }),
+  // a small neon sign: a made-up mark, a cup tipped under a crescent, in warm tube
+  neonB: model(20, 3, 44, k => {
+    k.box(9, 10, 0, 0, 30, 43, 0);
+    neonTube(
+      k,
+      [
+        [3, 38],
+        [5, 33],
+        [10, 31],
+        [15, 33],
+        [17, 38],
+      ],
+      2,
+      19,
+    );
+    neonTube(
+      k,
+      [
+        [5, 38],
+        [15, 38],
+      ],
+      2,
+      19,
+    );
+    neonTube(
+      k,
+      [
+        [7, 41],
+        [10, 43],
+        [14, 42],
+        [11, 41],
+        [9, 40],
+      ],
+      2,
+      20,
+    );
+  }),
   generator: model(36, 20, 26, k => {
     k.box(0, 35, 0, 19, 0, 1, 15);
     k.paint(0, 35, 18, 19, 0, 1, stripes(4, 0));
@@ -1465,8 +1717,10 @@ const PROP_M = {
   }),
 };
 // things that leave no dark patch on the deck under them (bakeLight): a lamp hanging overhead, a slim stool, the bar
-// (its top overhangs where people sit, and they would take the dark patch for their own light)
-for (const m of ["pendant", "stool", "barA", "barB", "barC", "barD"]) PROP_M[m].noShadow = true;
+// (its top overhangs where people sit, and they would take the dark patch for their own light), the stage and what
+// hangs over it or on a wall, thin stands and chairs
+for (const m of ["pendant", "stool", "barA", "barB", "barC", "barD", "riser", "rig", "neon", "neonB", "mic", "chair", "drape"])
+  PROP_M[m].noShadow = true;
 PROP_M.package.dk = 2.5;
 function propAt(x, y, r) {
   for (const p of PROPS) if (!p.gone && Math.abs(x - p.x) < p.hx + r && Math.abs(y - p.y) < p.hy + r) return true;

@@ -2938,7 +2938,12 @@ const SHOTS = process.argv.includes("--shots");
     CUT.t = 9;
     renderWalk();
     r.view = !!CUR.view && CUR.view.seen > 50;
-    r.held = actorAt(CUT.sc, "pkg", 47).with === "you";
+    r.held = actorAt(CUT.sc, "pkg", 48.5).with === "you";
+    // the club's life (18m loop, 18r smoke): the horn player steps through his playing poses, smoke rises off a cigarette
+    r.plays = new Set([0.1, 0.55, 1, 1.45].map(t => shownPose(actorAt(CUT.sc, "horn", t)))).size > 1;
+    cutSeek(14);
+    renderWalk();
+    r.smoke = [...Array(FXC).keys()].some(i => FXLIST[FXT[i]] === FXK.wisp);
     CUT.stop = true; // end here, not on into opening2
     cutEnd();
     resetRoom(SETUP_START);
@@ -2946,6 +2951,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check("the opening bar shows the fleet through its window", ob.warns === 0 && ob.plain && ob.view && ob.held && ob.after, ob);
+  check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
   // space fights in cutscenes (18s): the opening's ambush reads clean; bolts fly and hit; a blast takes the left drive
   // out (its engine dies, the pod comes loose); the runner goes dead and turns; the fleet and the Concord draw, no sun
   const sf = await ev(() => {

@@ -319,6 +319,7 @@ function voxPerson(o, name, arms) {
   voxLegs(q);
   voxTorso(q);
   voxArms(q);
+  if (o.hand) HAND_THINGS[o.hand](q, ...limbs.arms.slice(-2).map(a => a[2])); // a glass, a cigarette, a horn
   // the head at full detail, sat on the finer body's neck (its heights count from there, in grid voxels)
   const zc0 = Math.round(T(42) * PS),
     hx = PCX - cx,
@@ -651,6 +652,69 @@ const ARM_POSES = {
   lift: [[-6.5, 3, 31], [-4.5, 9.5, 28.5], [6.5, 3, 31], [4.5, 9.5, 28.5]],
   // holding something small in both hands in front of the chest (the package, 18r)
   hold: [[-6, 2.5, 32], [-2.4, 7.6, 32.5], [6, 2.5, 32], [2.4, 7.6, 32.5]],
+  // in a club (18n opening1; a loop in 18m steps between them): drink, the left forearm on the bar and the right hand's
+  // glass at the mouth; table, both forearms on a low table, sitting; lips, sitting, the right hand at the lips (a
+  // cigarette or a glass, the look's hand), rest, that hand resting out on the table; polishA/B, a glass turned in a rag
+  // at the chest (the bartender)
+  drink: [[-6.6, 8, 34.6], [-2.6, 13, 35.2], [6.4, 4.5, 37], [2.2, 5.6, 44.5]],
+  table: [[-6.6, 5, 31], [-2.8, 10.5, 30.5], [6.6, 5, 31], [2.6, 10.5, 30.5]],
+  lips: [[-6.6, 5, 31], [-2.8, 10.5, 30.5], [7, 4, 34], [2.4, 5.4, 44]],
+  rest: [[-6.6, 5, 31], [-2.8, 10.5, 30.5], [7.2, 5, 31.5], [5.6, 11.2, 32]],
+  polishA: [[-6.4, 3.5, 32.5], [-1.6, 8, 35.5], [6.4, 3.5, 32.5], [1.4, 8.6, 37.6]],
+  polishB: [[-6.4, 3.5, 32.5], [-1.4, 8.2, 36], [6.4, 3.5, 32.5], [2.8, 7.6, 35.4]],
+  // the band: keysA/B, hands on a keyboard, sitting (chords, then the left hand down the low end); hornA/B, both hands
+  // on the horn (its mouthpiece at the lips, drawn with the body: hand "horn"); bassA/B, the left hand up the neck of an
+  // upright bass at their left, the right plucking; drumA/B, brushes on the drums, sitting
+  keysA: [[-6.6, 4, 32], [-4, 11.5, 31.5], [6.6, 4, 32], [4.4, 11.5, 31.5]],
+  keysB: [[-7.4, 3.5, 32], [-7.6, 11, 31], [6.4, 4, 32.5], [2.6, 11.8, 32.5]],
+  hornA: [[-6, 4.5, 33.5], [1.2, 7.4, 38], [7.2, 3.5, 31], [2.4, 7.8, 32]],
+  hornB: [[-6, 4.5, 34], [1, 7.4, 38.8], [7.2, 3.5, 31.5], [2.6, 7.8, 32.8]],
+  bassA: [[-8.6, 3, 37], [-7.4, 6.5, 45], [6.6, 3.5, 31], [0.2, 7.5, 30]],
+  bassB: [[-8.6, 3, 36.5], [-7.4, 6.5, 43], [6.6, 3.5, 31.5], [-0.8, 7.6, 31.2]],
+  drumA: [[-6.6, 3.5, 31.5], [-4, 10.5, 30.5], [6.6, 3.5, 32], [4.8, 9.5, 34]],
+  drumB: [[-6.6, 3.5, 32], [-4.8, 9.5, 34], [6.6, 3.5, 31.5], [4, 10.5, 30.5]],
+};
+// small things a person holds whatever their pose (their look's hand): drawn with plan tools q at the hands l and r
+// (plan points), or, for an instrument, against the body
+const HAND_THINGS = {
+  // a squat glass, a finger of something amber in it
+  glass: (q, l, r) => {
+    q.cap([r[0], r[1] + 1.1, r[2] - 1], [r[0], r[1] + 1.1, r[2] + 1.6], 1.1, 1.1, 13);
+    q.cap([r[0], r[1] + 1.1, r[2] - 0.6], [r[0], r[1] + 1.1, r[2] + 0.2], 0.8, 0.8, 3);
+  },
+  // a cigarette between two fingers, its tip burning
+  cig: (q, l, r) => {
+    q.cap([r[0], r[1] + 0.8, r[2] + 0.4], [r[0] + 0.3, r[1] + 2.6, r[2] + 0.9], 0.35, 0.35, 12);
+    q.put(Math.round(r[0] + 0.3), Math.round(r[1] + 2.9), Math.round(r[2] + 1), 19);
+  },
+  // the bartender's glass in the left hand and a rag in the right
+  rag: (q, l, r) => {
+    HAND_THINGS.glass(q, r, l);
+    q.ell(r[0], r[1] + 0.6, r[2] + 0.4, 1.6, 1.2, 1.8, 12);
+  },
+  // brushes for the drums, one in each hand
+  brushes: (q, l, r) => {
+    for (const h of [l, r]) q.cap([h[0], h[1] + 0.6, h[2]], [h[0], h[1] + 6, h[2] - 2.4], 0.35, 0.6, 13);
+  },
+  // a horn played at the lips: the mouthpiece at the mouth, the neck bending down into a long body, a U at the bottom
+  // and the bell flaring up and out
+  horn: q => {
+    const { cx, cy, T } = q,
+      P = (x, y, z) => [cx + x, cy + y, T(z)],
+      pts = [
+        P(0.3, 4.6, 44.6),
+        P(0.8, 7, 42.6),
+        P(1.6, 8, 38),
+        P(2.2, 8.2, 31),
+        P(2.8, 7.4, 27.6),
+        P(3.4, 5.8, 29),
+        P(3.8, 5.6, 33),
+      ],
+      rad = [0.45, 0.7, 1, 1.2, 1.5, 1.6, 2.6];
+    for (let i = 1; i < pts.length; i++) q.cap(pts[i - 1], pts[i], rad[i - 1], rad[i], i < 2 ? 15 : 4);
+    for (const z of [36, 34, 32]) q.ell(cx + 1.6, cy + 9.2, T(z), 0.6, 0.6, 0.5, 3); // the keys down its front
+    q.ell(cx + 3.8, cy + 5.6, T(33.6), 1.9, 1.9, 0.5, 0); // the dark mouth of the bell
+  },
 };
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];

@@ -15,6 +15,11 @@ const STAGE = {
   // the red emergency light: its colour, strength, the wash over the frame (grade: how far each pixel's colour turns
   // to red light, its brightness kept; hue: red light's share of each channel), the haze it reddens
   red: { c: [255, 46, 38], i: 0.8, tint: [10, 1, 1], grade: 0.8, hue: [2.1, 0.32, 0.4], fog: [40, 10, 13], dens: 1.5 },
+  // a lamp-lit room's warm light (grade warm K): lit surfaces turn this hue (as red's), rose and amber; dark stays cold
+  warm: { hue: [1.75, 0.74, 0.68] },
+  // smoke cue: a cigarette's wisp (puffs a second, life, how fast it rises, how far it wavers) and a room's slow haze
+  wisp: { rate: 12, life: 4, rise: 0.2, curl: 0.05 },
+  haze: { n: 7, life: 14, size: 0.55, reach: 0.9 },
   // the scene's own lamps (lamp cue): their colours
   lamps: { warm: [255, 168, 92], cold: [150, 196, 235], red: [255, 46, 38] },
   spark: { c: [255, 168, 92], r: 2.4, i: 0.9, speed: 2.2 },
@@ -25,7 +30,7 @@ const STAGE = {
   lift: 0.9,
 };
 // the cues it reads: commands of their own, and things a person does
-const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp"],
+const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke"],
   STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch"];
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
@@ -45,6 +50,36 @@ fxBake("slag", {
   drag: 0,
   g: 0,
   soft: 0,
+});
+// a cigarette's smoke (a pale thread that wavers and spreads) and the slow haze that hangs in a smoky room, both shown
+// as bright as the light where they are (cutStage)
+fxBake("wisp", {
+  draw: "smoke",
+  ramp: [
+    [0, 196, 184, 190, 0],
+    [0.05, 200, 186, 192, 0.5],
+    [0.45, 176, 162, 170, 0.22],
+    [1, 150, 140, 152, 0],
+  ],
+  s0: 0.006,
+  s1: 0.07,
+  drag: 0,
+  g: 0,
+  soft: 0.2,
+});
+fxBake("haze", {
+  draw: "smoke",
+  ramp: [
+    [0, 150, 128, 132, 0],
+    [0.3, 150, 128, 132, 0.07],
+    [0.7, 140, 120, 128, 0.06],
+    [1, 130, 116, 126, 0],
+  ],
+  s0: 0.3,
+  s1: 0.7,
+  drag: 0,
+  g: 0,
+  soft: 0.5,
 });
 fxBake("beam", {
   draw: "glow",
@@ -69,7 +104,7 @@ const ramp01 = (t, t0, d) => (d > 0 ? EASE.inout(clamp((t - t0) / d, 0, 1)) : t 
 // ---- compiling ----
 // a fresh scene's staging lists
 function stageInit(sc) {
-  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [] };
+  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [], smokes: [] };
 }
 // a staging command: hit, lights, sparks, breach, door
 function stageCue(sc, c) {
@@ -112,6 +147,26 @@ function stageCue(sc, c) {
       keep: !!o.keep,
       unseen: !!o.unseen,
     });
+  } else if (k === "smoke") {
+    // smoke X Y [Z] [for D] [haze], or smoke ID: a cigarette's wisp curling up (off ID's right hand, following it), or
+    // a slow haze drifting round the place, catching the light
+    const r = posWords(w, 1);
+    if (!r) bad("smoke needs a place or someone: smoke X Y [Z], smoke ID");
+    const who = r.p.name && sc.actors[r.p.name] ? r.p.name : null,
+      p = who ? null : placeOf(sc, r.p, t0, bad),
+      o = optsOf(w.slice(r.i), bad);
+    st.smokes.push({
+      t0,
+      t1: t0 + (o.for ?? 1e9),
+      who,
+      x: p && p.x,
+      y: p && p.y,
+      z: (p && p.z) ?? 0.45,
+      haze: !!o.haze,
+      ln: c.ln,
+      at: {},
+    });
+    c.t1 = t0 + (o.for ?? 0);
   } else if (k === "sparks") {
     // sparks X Y [Z] [for D]: a broken panel spitting sparks and smoke, flickering warm light round it
     const r = posWords(w, 1);
@@ -315,7 +370,7 @@ function stageResolve(sc, id, s, t) {
 const stageHeldAt = s => ({
   x: s.x + Math.cos(s.fa) * 0.17,
   y: s.y + Math.sin(s.fa) * 0.17,
-  z: s.stoop ? 0.45 - s.stoop * 0.3 : 0.45,
+  z: (s.stoop ? 0.45 - s.stoop * 0.3 : 0.45) + (s.up || 0),
 });
 // where someone walking in another's steps is: gap behind the lead along the path the lead has walked since the carry
 // began (and before that, the straight line back to where they stood), facing along it
@@ -375,6 +430,7 @@ function cutStage(sc, t) {
   fxClear(); // the scene's particles are built fresh for this moment
   for (const sp of sc.stage.sparks) if (t >= sp.t0 && t < sp.t1) sparkPanel(sp, t, lights);
   for (const b of sc.stage.breaches) if (t >= b.t0) breachCut(b, t, lights);
+  for (const sm of sc.stage.smokes) if (t >= sm.t0 && t < sm.t1) (sm.haze ? hazeDrift : smokeWisp)(sc, sm, t);
   for (const id of sc.order) {
     const s = actorAt(sc, id, t);
     if (s.torch && s.vis && !s.down) torchBeam(s, t, id, lights);
@@ -697,6 +753,51 @@ function carriedBody(sc, a, s, t) {
     lean: [Math.cos(la) * lm, Math.sin(la) * lm],
   };
 }
+// a cigarette's smoke: puffs born through the clock rise from where the hand was when each left it, wavering more as
+// they go and spreading into nothing; each shows as much as the light where it is
+function smokeWisp(sc, sm, t) {
+  const S = STAGE.wisp;
+  for (let j = 0; j < S.rate * S.life; j++) {
+    const n = Math.floor(t * S.rate) - j,
+      born = n / S.rate,
+      u = t - born;
+    if (born < sm.t0) break;
+    const src = smokeFrom(sc, sm, n, born),
+      sway = Math.sin(born * 1.7 + u * 2.3) * S.curl * u + Math.sin(u * 5.1 + n * 0.3) * 0.012 * u,
+      x = src.x + sway,
+      y = src.y + Math.cos(born * 1.3 + u * 1.9) * S.curl * 0.6 * u,
+      z = Math.min(CUR.ceil - 0.05, src.z + S.rise * u * (1.2 - u / S.life / 2));
+    fxAt("wisp", x, y, z, u, S.life, 1, smokeLit(x, y));
+  }
+  for (const k in sm.at) if (k < Math.floor(t * S.rate) - S.rate * S.life - 2) delete sm.at[k];
+}
+// where puff n of a wisp left from: the place, or the smoker's right hand at the moment it was born (kept, by number)
+function smokeFrom(sc, sm, n, born) {
+  if (!sm.who) return sm;
+  if (!sm.at[n]) {
+    const h = castHands(sc, sm.who, born);
+    sm.at[n] = h ? { ...h[1], z: h[1].z + 0.02 } : { ...actorAt(sc, sm.who, born), z: 0.45 };
+  }
+  return sm.at[n];
+}
+// a room's haze: big soft swathes drifting slowly round a place, coming and going, lit where the lamps are
+function hazeDrift(sc, sm, t) {
+  const S = STAGE.haze;
+  for (let j = 0; j < S.n; j++) {
+    const ph = luck(sm.ln, j) * S.life,
+      u = (((t + ph) % S.life) + S.life) % S.life,
+      born = t - u,
+      r = q => luck(Math.floor((t + ph) / S.life) * 7 + j, q),
+      a = r(1) * 2 * PI,
+      d = r(2) * S.reach,
+      x = sm.x + Math.cos(a) * d + Math.sin(born * 0.3 + j) * 0.04 * u,
+      y = sm.y + Math.sin(a) * d + Math.cos(born * 0.2 + j) * 0.03 * u,
+      z = sm.z + (r(3) - 0.5) * 0.3 + u * 0.012;
+    if (!solid(x, y)) fxAt("haze", x, y, z, u, S.life, 0.7 + r(4) * 0.6, smokeLit(x, y));
+  }
+}
+// how much a puff of smoke shows at (x, y): as much as the light falling there (smoke in the dark is lost in it)
+const smokeLit = (x, y) => clamp(0.3 + lmAt(x, y) * 1.4, 0.3, 1);
 // the closet doors swinging on their hinges, drawn with the cast (each closet's body is drawn open meanwhile)
 function stageDraw(sc) {
   const slats = shotNow(sc) && shotNow(sc).o.slats;
@@ -735,8 +836,8 @@ function stageFront() {
   if (red > 0.02) {
     POST.fc = POST.fc.map((v, i) => v + (R.fog[i] - v) * red * 0.8);
     POST.dens *= 1 + (R.dens - 1) * red;
-    redWash(red * R.grade);
-  }
+    washLight(red * R.grade, R.hue);
+  } else if (sc.warm) washLight(sc.warm * (sc.lamp ?? 1), STAGE.warm.hue);
   rimLight(red);
   const q = shotNow(sc);
   if (q && q.o.slats) slatMask(sc, t, red);
@@ -767,17 +868,18 @@ function rimLight(red) {
     }
   if (any) FXL.on = true;
 }
-// red light over everything: each pixel's colour turned part of the way (k, more on lit surfaces) to red light of the
-// same brightness, added
-// through the glow layer (05c FXL) so the frame's own colours stay untouched underneath
-function redWash(k) {
-  const hu = STAGE.red.hue,
-    gl = FXL.glow;
+// coloured light over everything (the red emergency light, a room's warm lamplight): each pixel's colour turned part of
+// the way (k, more on lit surfaces) to light of hue hu at the same brightness, added through the glow layer (05c FXL) so
+// the frame's own colours stay untouched underneath. What a window shows (13q VIEWZ) stays as it is: outside is cold
+function washLight(k, hu) {
+  const gl = FXL.glow,
+    vz = CUR.view ? VIEWZ : null;
   for (let y = 0; y < H; y++) {
     FXL.x0[y] = 0;
     FXL.x1[y] = W - 1;
   }
   for (let i = 0, n = W * H; i < n; i++) {
+    if (vz && vz[i] && vz[i] === ZBUF[i]) continue;
     const v = FB[i] * 3,
       r = XRGB[v],
       g = XRGB[v + 1],

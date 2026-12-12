@@ -103,7 +103,7 @@ function buildRoom() {
   for (const [x, y] of L.pillars || []) map[y][x] = "#";
   for (const [x, y] of L.doors || []) map[y][x] = "D";
   for (const [x, y] of L.glass || []) map[y][x] = "G"; // window panes, looking out on the level's view (13q-window)
-  const props = (L.props || []).map(([m, x, y, fa]) => ({ m, x, y, fa }));
+  const props = (L.props || []).map(([m, x, y, fa, z]) => ({ m, x, y, fa, z })); // z: standing on something (a stage)
   seed = L.seed || 1;
   dressWalls(map, props, W, H, L.dress || 0);
   const fl = [],

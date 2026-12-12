@@ -168,6 +168,7 @@ function cutSound(sc, C, base, from = 0) {
     sfx(k, v * p.v, { ctx: C, at: at(t), out: master, room: room.in, pan: p.pan });
   };
   cutAmbience(sc, C, master, room, base, from, end);
+  if (sc.music) cutMusic(sc, C, master, room, base, from, end);
   // footsteps: one per step of the walk cycle, on metal; a turn scuffs; a pose change rustles (and clinks, in armour)
   for (const id of sc.order) {
     const a = sc.actors[id],
@@ -265,7 +266,7 @@ function cutAmbience(sc, C, master, room, base, from, end) {
   const s0 = base + from,
     bed = C.createGain();
   bed.gain.setValueAtTime(0.0001, s0);
-  bed.gain.exponentialRampToValueAtTime(0.32, s0 + 1.2);
+  bed.gain.exponentialRampToValueAtTime(kind === "club" ? 0.16 : 0.32, s0 + 1.2); // a club's music covers the hum
   bed.connect(master);
   const osc = (type, f, g, lp) => {
     const o = C.createOscillator(),
@@ -323,7 +324,7 @@ function cutAmbience(sc, C, master, room, base, from, end) {
   const dist = { ctx: C, out: far, room: room.in };
   for (let t = 1.5 + rnd01(3) * 2, i = 0; t < sc.dur; t += 3 + rnd01(i++) * 4)
     if (t >= from) sfx(i % 3 === 1 ? "clankL" : "knock", 0.5, { ...dist, at: base + t, pan: rnd01(i + 50) * 1.4 - 0.7 });
-  if (kind !== "market") return;
+  if (kind !== "market" && kind !== "club") return;
   // the crowd: blips of far-off talk behind a low filter, now and then a clink from a stall
   const crowd = C.createBiquadFilter(),
     cg = C.createGain();
@@ -357,6 +358,188 @@ function cutAmbience(sc, C, master, room, base, from, end) {
   }
   for (let t = 2 + rnd01(9) * 3, i = 0; t < sc.dur; t += 2.5 + rnd01(i++ + 90) * 4)
     if (t >= from) sfx(i % 2 ? "tink" : "gear", 0.18, { ...dist, at: base + t, pan: rnd01(i + 70) * 1.2 - 0.6 });
+}
+
+// tunes a band can play in a scene (music NAME at X Y): its tempo, a loop of bars (each a chord for the keys and a
+// walking bass line, as note numbers, 69 is A 440) and the horn's phrases (note:beats, 0 a rest; | between bars), looping too
+const TUNES = {
+  // slow and smoky, in a minor key: keys comping soft chords, a walking bass, brushes, a horn taking its time
+  smoky: {
+    bpm: 66,
+    bars: [
+      { keys: [53, 57, 60, 64], bass: [38, 41, 45, 44] },
+      { keys: [53, 59, 64, 69], bass: [43, 47, 45, 44] },
+      { keys: [52, 55, 59, 62], bass: [36, 40, 43, 45] },
+      { keys: [55, 61, 65, 70], bass: [45, 43, 41, 39] },
+    ],
+    horn: "0:1 69:1 72:1 74:1 | 77:2.5 76:.5 74:1 | 76:3 0:1 | 0:1 73:1 74:.5 76:.5 70:1 | 69:4 | 0:2 71:1 74:1 | 79:2 77:1 76:1 | 73:2 69:2",
+  },
+};
+// the band in a scene playing its tune from where it stands: keys, bass, brushes and horn, placed for the camera (a
+// little quieter while someone talks)
+function cutMusic(sc, C, master, room, base, from, end) {
+  const T = TUNES[sc.music.tune],
+    beat = 60 / T.bpm,
+    band = C.createGain(),
+    pan = C.createStereoPanner(),
+    s0 = base + from;
+  band.connect(pan);
+  pan.connect(master);
+  band.connect(room.in);
+  for (let t = from; t <= sc.dur; t += 0.25) {
+    const p = cutPlace(sc, t, sc.music.x, sc.music.y),
+      talk = sc.says.some(q => t >= q.t0 - 0.2 && t < q.t1 + 0.2) ? 0.6 : 1;
+    band.gain.setValueAtTime(0.9 * p.v * talk, base + t);
+    pan.pan.setValueAtTime(p.pan * 0.7, base + t);
+  }
+  const hz = m => 440 * 2 ** ((m - 69) / 12),
+    noise = C.createBuffer(1, C.sampleRate, C.sampleRate);
+  noise.getChannelData(0).forEach((v, i, d) => (d[i] = Math.random() * 2 - 1));
+  // one voice: an oscillator (or noise) through a filter and a gain shaped by env [[time, level], ...] from t
+  const voice = (type, f, t, env, g, lp, q = 0.7) => {
+    const at = base + t;
+    if (at < s0 || t > sc.dur) return null;
+    const src = type === "noise" ? C.createBufferSource() : C.createOscillator(),
+      fl = C.createBiquadFilter(),
+      gn = C.createGain();
+    if (type === "noise") src.buffer = noise;
+    else ((src.type = type), (src.frequency.value = f));
+    fl.type = type === "noise" ? "bandpass" : "lowpass";
+    fl.frequency.value = lp;
+    fl.Q.value = q;
+    gn.gain.setValueAtTime(0.0001, at);
+    for (const [u, v] of env) gn.gain.exponentialRampToValueAtTime(Math.max(0.0001, v * g), at + u);
+    src.connect(fl);
+    fl.connect(gn);
+    gn.connect(band);
+    src.start(at);
+    src.stop(Math.min(end, at + env[env.length - 1][0] + 0.05));
+    return src;
+  };
+  const barLen = beat * 4;
+  for (let b = 0, t0 = 0; t0 < sc.dur; b++, t0 += barLen) {
+    const bar = T.bars[b % T.bars.length];
+    // the keys: the chord on one, again softer on the and of two, like an old electric piano (a tine over a sine)
+    for (const [k, v] of [
+      [0, 1],
+      [2.5, 0.55],
+    ])
+      bar.keys.forEach((m, i) => {
+        const t = t0 + k * beat + i * 0.012;
+        voice(
+          "sine",
+          hz(m),
+          t,
+          [
+            [0.01, 1],
+            [0.4, 0.45],
+            [2.2, 0.001],
+          ],
+          0.038 * v,
+          3000,
+        );
+        voice(
+          "sine",
+          hz(m) * 2.002,
+          t,
+          [
+            [0.005, 1],
+            [0.25, 0.1],
+            [0.9, 0.001],
+          ],
+          0.008 * v,
+          4000,
+        );
+      });
+    // the bass walks a note a beat, plucked
+    bar.bass.forEach((m, i) => {
+      const t = t0 + i * beat;
+      voice(
+        "triangle",
+        hz(m),
+        t,
+        [
+          [0.012, 1],
+          [0.25, 0.4],
+          [beat * 0.95, 0.001],
+        ],
+        0.13,
+        650,
+      );
+      voice(
+        "sine",
+        hz(m),
+        t,
+        [
+          [0.012, 1],
+          [beat * 0.9, 0.001],
+        ],
+        0.1,
+        400,
+      );
+    });
+    // brushes: a swish round each beat, a light slap on two and four
+    for (let i = 0; i < 4; i++) {
+      voice(
+        "noise",
+        0,
+        t0 + i * beat - 0.06,
+        [
+          [0.08, 1],
+          [0.32, 0.001],
+        ],
+        0.022,
+        4200,
+        0.6,
+      );
+      if (i % 2)
+        voice(
+          "noise",
+          0,
+          t0 + i * beat,
+          [
+            [0.004, 1],
+            [0.1, 0.001],
+          ],
+          0.03,
+          2600,
+          1,
+        );
+    }
+  }
+  // the horn: a breathy reed through a soft filter, swelling in, a slow vibrato once the note settles
+  const horn = T.horn.split(/[\s|]+/).map(w => w.split(":").map(Number)),
+    loop = horn.reduce((n, h) => n + h[1], 0) * beat;
+  for (let t1 = barLen; t1 < sc.dur; t1 += loop) {
+    let t = t1;
+    for (const [m, n] of horn) {
+      const d = n * beat;
+      if (m) {
+        const env = [
+          [0.08, 0.8],
+          [0.25, 1],
+          [Math.max(0.3, d - 0.12), 0.8],
+          [d + 0.1, 0.001],
+        ];
+        for (const det of [1, 1.004]) {
+          const o = voice("sawtooth", hz(m) * det, t, env, 0.03, 1300, 1.2);
+          if (o && d > 0.6) {
+            const lfo = C.createOscillator(),
+              lg = C.createGain();
+            lfo.frequency.value = 5.2;
+            lg.gain.setValueAtTime(0, base + t);
+            lg.gain.linearRampToValueAtTime(hz(m) * 0.008, base + t + Math.min(0.5, d * 0.6));
+            lfo.connect(lg);
+            lg.connect(o.frequency);
+            lfo.start(base + t);
+            lfo.stop(Math.min(end, base + t + d + 0.2));
+          }
+        }
+        voice("noise", 0, t, env, 0.012, 1600, 1.5); // breath in the reed
+      }
+      t += d;
+    }
+  }
 }
 
 // live: start the scene's sound from where its clock is now

@@ -994,7 +994,7 @@ function drawBodies() {
   VMARK = true;
   MB[0] = MB[1] = 1e9;
   MB[2] = MB[3] = -1;
-  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
+  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa, false, p.z);
   drawDebris(); // pieces of broken props (13p)
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
@@ -1311,6 +1311,7 @@ function drawWalls(CE, FK, TALL, HG) {
         ZBUF[y * W + x] = iz;
         if (c === 255) {
           FB[y * W + x] = CUR.view ? viewPixel(x, y, rdx, rdy) : 0; // clear glass shows the level's view (13q-window)
+          if (CUR.view) VIEWZ[y * W + x] = iz;
           continue;
         }
         const ao = zf < 0.14 ? (0.14 - zf) * 7 : z1 - zf < 0.08 ? (0.08 - (z1 - zf)) * 6 : 0;

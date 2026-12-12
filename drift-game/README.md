@@ -89,7 +89,7 @@ ankle targets (`legTargets`), the leg is fitted to them at its true length (`leg
 whatever a bent leg loses (`hipDrop`), so no pose stretches or shrinks a limb (smoke checks all of them). A pose can
 also be built with its own arm table (`voxPerson(o, name, arms)`), which is how holds reach a real neck. Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
-`goggleGlow` for lit lenses), `strap` (a strap across the chest), `cowl` (colour: a deep hood that peaks over the head and leaves the face in shadow, one eye catching the light; `clasp` colours a clasp at the throat), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
+`goggleGlow` for lit lenses), `strap` (a strap across the chest), `cowl` (colour: a deep hood that peaks over the head and leaves the face in shadow, one eye catching the light; `clasp` colours a clasp at the throat), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands), and `hand`: something held whatever the pose (`glass`, `cig`, `rag`, `brushes`, or a `horn` at the lips; `HAND_THINGS`).
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
 (`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
 
@@ -232,6 +232,10 @@ a cutter and forced, doors and a closet door held or swung, torches sweeping, so
 one or two others, a package dropped and picked up, a rim light on the cast, and a camera hidden behind a closet's
 louvres. `opening3` (`index.html#cut=opening3`) is the opening's last part: the boarding of your runner, seen from the
 gear closet (a `closet` prop in the runner's cabin).
+The opening's first part, `opening1`, plays in a small smoky club on the runners' deck (`content/levels/runners-deck.js`):
+a band on a low stage looping its playing poses (`loop`), patrons drinking, smoking and nodding along, cigarette smoke
+and haze (`smoke`), the room's warm lamplight (`grade warm`, which leaves the cold fleet through the window alone) and a
+slow horn-and-keys tune from the stage (`music`, `TUNES` in `18o-cutsound`).
 
 ## The spacewalk (17-eva)
 - **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you

@@ -478,8 +478,12 @@ function viewBuild(V) {
 on("built", c => (c.view = LEVEL.view ? viewBuild(LEVEL.view) : null));
 
 // ---- looking out: once a frame, then per clear pixel ----
+// the depth of each screen pixel where a clear pane showed the view this frame (0 elsewhere), so the scene's warm light
+// leaves what is outside alone (18r washLight)
+const VIEWZ = new Float32Array(W * H);
 // where the camera stands against the window this frame: each layer's slide (parallax), the shuttles' places
 function viewFrame() {
+  VIEWZ.fill(0);
   const V = CUR.view,
     t = viewTime(),
     ex = CX - V.at[0],

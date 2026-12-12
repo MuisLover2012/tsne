@@ -9,7 +9,7 @@ content/
   levels/
     training-deck.js   the training deck (the place the game starts in)
     raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
-    runners-deck.js    the bar on the runners' deck, with a big window onto the fleet (the opening cutscene)
+    runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
   space/
     hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
     cutter-raid.js     raider cutters: a ship fight (addShipFight, js/17c-flight.js)
@@ -30,7 +30,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `w`, `h` | size in cells (one cell is one wall block) |
 | `rects` | open floor: `[x0, y0, x1, y1]` boxes of cells; everything else is wall |
 | `doors`, `pillars` | `[x, y]` cells: sliding doors, and solid cells inside open floor. Pillars are machinery: shot enough they blow apart (`js/13p-break.js`) |
-| `props` | cover and furniture: `[model, x, y, facing]`. Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, chest, counter, shelf, vending, bench, table, planter, barrier (heavy cover), closet (a tall louvred gear closet someone can hide in, in a cutscene). Which ones break, and how much they take, is the `BREAK` table in `js/13p-break.js` |
+| `props` | cover and furniture: `[model, x, y, facing]`, or `[model, x, y, facing, z]` for something standing up on something else (gear on a stage). Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, chest, counter, shelf, vending, bench, table, planter, barrier (heavy cover), closet (a tall louvred gear closet someone can hide in, in a cutscene); for a club: riser (a low stage, 4/32 high), drape, booth, rtableA / rtableB (round tables, with a shaded lamp or a bottle), chair, keys, bass, drums, amp, mic, rig (lamps over a stage), neon / neonB (signs in a made-up script). Which ones break, and how much they take, is the `BREAK` table in `js/13p-break.js` |
 | `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker, z: height, hang: true }` (`hang`: a pendant lamp prop is the fitting, so no ceiling lamp is drawn) |
 | `glass`, `view` | `glass`: `[x, y]` wall cells that are big windows (see-through panes in a frame, `WTEX.G`). `view`: what you see through them (`js/13q-window.js`), drawn only on levels that have one: `{ face, at: [x, y], seed, heading, stars, far, band, concord: { u, v, r }, layers: [{ d, n, size: [a, b], v: [a, b], dim, ships: [[u, v, size, kind, yaw]] }], shuttles: [{ d, v, from, to, time, size, phase }] }`. `face` is the way the window looks out, `at` its middle; u and v are tangents left/right and up/down of that line; each layer is a distance (farther moves less as you walk: parallax), with `n` random old ships plus any listed (`kind`: ark, spine, hab, hauler, needle); `concord` places the Concord (two rings round its reactor sphere, the dock below) |
 | `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
@@ -43,7 +43,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `wait` | a bench to wait a few hours on: `{ x, y, n }` (js/13n-alert.js) |
 | `pairLines` | lines two people trade on a paired task: `{ "a-b": [[a's line, b's line], ...] }`, ids in order. A person may also have `voice` (as for guards), `temper: "hothead"`, `armed: true`, `goal` (what it tells you it's after) and its own `calls` |
 | `spawn` | where you start: `[x, y, facing]` |
-| `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
+| `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`: ship, hangar, walk, council, south, club), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
 | `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
 | `console` | optional: the console that cycles the guard setups (`{ x, y, n, hint }`) |
 | `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |

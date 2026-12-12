@@ -74,87 +74,131 @@ mark eye 23 40 40
 >     end
 `);
 
-// the opening, scene 1: a runner slumped at the bar on the runners' deck takes a hooded stranger's package for the Concord
+// the opening, scene 1: a small, smoky club on the runners' deck, a band playing under the lamps on its low stage; a
+// runner slumped at the bar takes a hooded stranger's package for the Concord
 addScene(`
-scene opening1 "Drift: the bar on the runners' deck"
+scene opening1 "Drift: the club on the runners' deck"
 level runners-deck
-grade cold .7
+grade cold .4
+grade warm .75
 then opening2
 hide guards
-ambience market
+ambience club
+music smoky at 11.8 6.1
 cast you  = you at 5 3.62 face N pose perch+slump name "Runner"
 cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 0.4 6.5 face E hidden name "Stranger" voice muffled
 cast pkg  = prop package at 0.4 6.5 0.4 hidden
 mark stand 4.45 3.7
 mark spot 4.876 3.487
 mark deal 4.62 3.74
-cast keep = look "{'suit':9,'dark':15,'acc':13,'skin':3,'hair':0,'style':'buzz','belt':14}" at 7.9 2.62 face S pose work name "Barkeep"
-cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true}" at 9.6 3.62 face N pose perch+bar
-cast p2   = look "{'suit':7,'dark':15,'acc':13,'skin':4,'hair':0,'style':'bald','collar':'high'}" at 10.6 3.62 face NW pose perch
-cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14}" at 6.6 9.9 face N pose cross
+# behind the bar
+cast keep = look "{'suit':9,'dark':15,'acc':13,'skin':3,'hair':0,'style':'buzz','belt':14,'hand':'rag'}" at 6.35 2.62 face S name "Barkeep"
+# the band, up on the stage under the lamps
+cast keyp = look "{'suit':1,'dark':0,'acc':4,'skin':3,'hair':0,'style':'bald','collar':'high'}" at 12.3 4.8 face 190 pose sit up .125
+cast horn = look "{'suit':15,'dark':0,'acc':2,'skin':12,'hair':0,'style':'buzz','hand':'horn','coat':true}" at 11.5 6.15 face W up .125
+cast bassp = look "{'suit':0,'dark':15,'acc':3,'skin':4,'hair':15,'style':'long'}" at 12.35 7.3 face W up .125
+cast drum = look "{'suit':14,'dark':0,'acc':13,'skin':4,'hair':0,'style':'ponytail','hand':'brushes'}" at 12.75 6.3 face W pose sit up .125
+# the room: at the bar, at the tables, in the booths, by the stage
+cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true,'hand':'glass'}" at 8.5 3.62 face N pose perch+bar
+cast p2   = look "{'suit':7,'dark':15,'acc':13,'skin':4,'hair':0,'style':'bald','collar':'high'}" at 9.45 3.62 face NW pose perch+bar
+cast smk  = look "{'suit':2,'dark':0,'acc':13,'skin':12,'hair':0,'style':'bun','hand':'cig'}" at 7.5 5.5 face W pose sit
+cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14,'hand':'glass'}" at 3.75 5.65 face E pose sit
+cast p4   = look "{'suit':8,'dark':0,'acc':14,'skin':3,'hair':0,'style':'crest','strap':0}" at 9.45 5.8 face W pose sit+table
+cast b1   = look "{'suit':3,'dark':0,'acc':15,'skin':4,'hair':0,'style':'long','hand':'cig'}" at 3.45 8.45 face N pose sit
+cast b2   = look "{'suit':14,'dark':15,'acc':1,'skin':12,'hair':15,'style':'buzz'}" at 3.95 8.45 face N pose sit+table
+cast b3   = look "{'suit':0,'dark':14,'acc':7,'skin':13,'hair':0,'style':'bald','coat':true,'hand':'glass'}" at 8.5 8.45 face N pose sit
+cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','coat':true,'collar':'high'}" at 10.35 7.55 face NE pose cross
+
+# everyone's life, from the start: the band playing, heads going with it, glasses and cigarettes
+0     keyp loop sit+keysA sit+keysB sit+keysA sit+keysA every .55 bob .015
+0     horn loop hornA hornB hornA hornB every .44 bob .045
+0     bassp loop bassA bassB every .55 bob .02
+0     drum loop sit+drumA sit+drumB every .275 bob .02
+0     keep loop polishA polishB every .5
+0     p1 loop perch+bar perch+bar perch+drink perch+bar every 1.9
+0     p2 loop perch+bar perch+bar every 1.1 bob .02
+0     smk loop sit+rest sit+lips sit+rest sit+rest sit+rest every 1.6
+0     p3 loop sit+table sit+lips sit+table sit+table every 2.3
+0     p4 loop sit+table sit+table every .55 bob .03
+0     b1 loop sit+rest sit+rest sit+lips sit+rest every 1.4
+0     b2 loop sit+table sit+table every 1.1 bob .02
+0     b3 loop sit+table sit+lips sit+table sit+table sit+table every 2
+0     lean loop cross cross every .55 bob .025
+0     lamp 4.75 4.3 0.95 radius 1.5 power .45 unseen keep
+0     lamp 6.3 2.95 0.95 radius 1.3 power .35 unseen keep
+0     smoke smk
+0     smoke b1
+0     smoke 11.5 6.1 1.05 haze
+0     smoke 6.6 5.4 1.1 haze
+0     smoke 6 3.4 1.1 haze
+0     smoke 3.8 8.1 0.95 haze
 
 0     fade in 3
 0     bars on 0
-0     cam at 7.6 4.9 h .9 look 8.6 1 1.0 push .05
-0.5   title "Drift" for 5.5
+0     cam at 3.6 6.8 h .5 look 10 2.6 .7 push .04
+0.5   title "Drift" for 4.4
+# the band under the lamps
+4.8   cam at 8.3 7.2 h .45 look 11.5 5.6 .6 push .05
 
-# panel 1: over the seated runner, out at the fleet and the Concord
-7     cam at 5.25 4.4 h .78 look 5.51 1.4 .9 push .03
-8     keep pose idle
-9.5   keep walk to 7.2 2.62 speed .5 face S
-11.5  keep pose work
+# panel 1: over the slumped runner, out at the fleet and the Concord
+8.4   cam at 5.25 4.4 h .78 look 5.51 1.4 .9 push .03
+# smoke curling up off a cigarette at a table, the band beyond
+12.8  cam at 6.55 4.7 h .55 look 7.5 5.6 .48 zoom 1.25 push .03
 
-# panel 2: bored at the bar; the stranger comes in
-13    cam at 5.5 2.68 h .8 look 4.5 4.4 .55
-13.6  you pose perch+bar
-15.2  you pose perch+slump
-14    hood show
-14    pkg with hood
-14    pkg show
-14    hood walk to 2.3 6.5, 3.5 4.9, stand speed .8 hold package
-20.1  you face stand over .9
-20.8  hood face you over .5
+# panel 2: bored at the bar; the stranger comes in past the tables
+16    cam at 5.5 2.68 h .74 look 4.7 4.6 .5 zoom 1.2 push .03
+16.6  you pose perch+bar
+18.2  you pose perch+slump
+# through the door and past the tables
+19.3  cam at 4.9 7.5 h .5 look hood zoom 1.1
+16.5  hood show
+16.5  pkg with hood
+16.5  pkg show
+16.5  hood walk to 2.3 6.5, 3.3 4.6, stand speed .8 hold package
+22.6  you face stand over .9
+23.3  hood face you over .5
 
 # over the runner's shoulder onto the hood
-20.2  cam at 5.3 4.25 h .84 look hood zoom 1.5
-21    say hood "You're a runner, yeah?" for 2.6
-23.8  cam over hood you dist .7
-24.3  you nod
+22.7  cam at 5.3 4.25 h .84 look hood zoom 1.5
+23.5  say hood "You're a runner, yeah?" for 2.6
+26.3  cam over hood you dist .7
+26.8  you nod
 
 # the package on the bar
-26    hood face N over .5
-26    cam at 4.85 4.08 h .68 look 4.62 3.46 .5 zoom 1.3
-26.3  hood pose reachLow
-27.1  pkg down
-27.2  hood pose nudge
-27.3  pkg slide to 4.876 3.487 .468 over 1
-27.2  say hood "I need to get this to the Concord..." for 3.6
-28.6  hood pose idle
-28.4  hood face you over .5
-28.7  cam at 4.95 4.35 h .72 look hood zoom 1.4
+28.5  hood face N over .5
+28.5  cam at 5.15 4.5 h .74 look 4.68 3.42 .5 zoom 1.05
+28.8  hood pose reachLow
+29.6  pkg down
+29.7  hood pose nudge
+29.8  pkg slide to 4.876 3.487 .468 over 1
+29.7  say hood "I need to get this to the Concord..." for 3.6
+31.1  hood pose idle
+30.9  hood face you over .5
+31.2  cam at 4.95 4.35 h .72 look hood zoom 1.4
 # panel 3: the runner doesn't know what to make of it
-31.4  cam at 4.5 3.98 h .62 look you zoom 1.3
-31.9  you tilt for 2.2
-34.6  cam at 5.2 4.1 h .76 look hood zoom 1.5
-34.8  say hood "I'll pay 1000 cells..." for 2.8
-37.9  cam over hood you dist .7
+33.9  cam at 4.5 3.98 h .62 look you zoom 1.3
+34.4  you tilt for 2.2
+37.1  cam at 5.2 4.1 h .76 look hood zoom 1.5
+37.3  say hood "I'll pay 1000 cells..." for 2.8
+40.4  cam over hood you dist .7
 # panel 5: the deal
-39.6  hood walk to deal speed .5 face you
-40    cam at 5.5 4.1 h .66 look 4.8 3.62 .5
-40.4  you pose perch+deal
-40.5  hood pose deal
-43    you pose perch
-43    hood pose idle
+42.1  hood walk to deal speed .5 face you
+42.5  cam at 5.5 4.1 h .66 look 4.8 3.62 .5
+42.9  you pose perch+deal
+43    hood pose deal
+45.5  you pose perch
+45.5  hood pose idle
 # the runner takes it up
-43.6  you face spot over .6
-44    cam at 5.55 3.98 h .7 look 4.9 3.5 .5 zoom 1.2
-44.4  you pose perch+reachBar
-45.1  pkg with you
-45.2  you pose perch+hug
-45.4  you face hood over 1
-46.4  cam at 4.6 5 h .8 look 5.3 1.5 .85 push -.06
-47    hood face spot over .6
-48.6  fade out 3.4
+46.1  you face spot over .6
+46.5  cam at 5.55 3.98 h .7 look 4.9 3.5 .5 zoom 1.2
+46.9  you pose perch+reachBar
+47.6  pkg with you
+47.7  you pose perch+hug
+47.9  you face hood over 1
+# the club goes on playing round them
+48.9  cam at 12.15 6.25 h .86 look 5 3.1 .45 push .05
+49.5  hood face spot over .6
+52.6  fade out 3.4
 >     end
 `);
 

@@ -85,11 +85,22 @@ function parseScene(src) {
       return;
     }
     if (k === "grade") {
-      sc.grade = +w[2] || 1; // the cold grade while it plays: grade cold K (0..1; 01-core GRADE)
+      // the cold grade while it plays: grade cold K (0..1; 01-core GRADE); grade warm K: lit things take the room's warm
+      // lamplight (18r washLight), the shadows and what the window shows stay cold
+      if (w[1] === "warm") sc.warm = +w[2] || 1;
+      else sc.grade = +w[2] || 1;
       return;
     }
     if (k === "then") {
       sc.then = w[1]; // the scene that plays straight after this one (a sequence of scenes, one story)
+      return;
+    }
+    if (k === "music") {
+      // music TUNE at X Y: a band playing a tune (18o TUNES) from there
+      const o = optsOf(w.slice(2), bad);
+      if (!o.at || o.at.x === undefined) bad("write it as: music TUNE at X Y");
+      if (!TUNES[w[1]]) bad(`no tune '${w[1]}' (tunes: ${Object.keys(TUNES).join(", ")})`);
+      sc.music = { tune: w[1], x: o.at.x, y: o.at.y };
       return;
     }
     if (k === "ambience") {
@@ -138,6 +149,8 @@ function optsOf(w, bad) {
     "rate",
     "tumble",
     "power",
+    "every",
+    "bob",
   ];
   for (let i = 0; i < w.length; i++) {
     const k = w[i];
@@ -316,6 +329,7 @@ function castActor(sc, c) {
   if (o.face) fa = dirOf(sc, o.face, { x, y }, 0, bad);
   a.init = { x, y, fa: fa || 0, pose: o.pose || "idle", vis: !o.hidden, ph: 0, mv: false, mode: null, ck: 0, talk: 0 };
   if (a.ship || a.prop || a.item) a.init.z = (o.at && placeOf(sc, o.at, 0, bad).z) || 0;
+  else if (o.up) a.init.up = o.up; // standing up on something (a stage): raised this far
   if (o.torch) a.init.torch = "on"; // a torch on the gun (18r)
   return a;
 }
@@ -459,12 +473,24 @@ function actorCue(sc, a, c) {
     cue.pose = w[2];
     cue.t1 = t0 + (optsOf(w.slice(3), bad).for || 0);
     cue.back = optsOf(w.slice(3), bad).for ? s.pose : null;
+  } else if (v === "loop") {
+    // loop POSE POSE [...] [every S] [bob B]: round and round the poses, a step every S seconds (playing an
+    // instrument, a glass lifted now and then), the head bobbing B to the beat; any pose or walk ends it
+    const poses = [];
+    for (let i = 2; typeof w[i] === "string" && w[i] !== "every" && w[i] !== "bob"; i++) {
+      const [legs, arms] = w[i].split("+");
+      if (arms ? !CUT_LEGS.includes(legs) || !ARM_POSES[arms] : !ARM_POSES[w[i]]) bad(`no pose '${w[i]}' to loop`);
+      poses.push(w[i]);
+    }
+    if (poses.length < 2) bad("loop needs two poses or more: loop POSE POSE [every S] [bob B]");
+    const oo = optsOf(w.slice(2 + poses.length), bad);
+    cue.loop = { poses, every: oo.every ?? 0.6, bob: oo.bob || 0, from: s.pose, t0 };
   } else if (v === "hide" || v === "show") cue.vis = v === "show";
   else if (STAGE_VERBS.includes(v))
     stageActorCue(sc, a, c, cue); // knocked out, carrying, holding, torches (18r)
   else
     bad(
-      `${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, nod, tilt, hide, show, ${STAGE_VERBS.join(", ")}`,
+      `${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, loop, nod, tilt, hide, show, ${STAGE_VERBS.join(", ")}`,
     );
   c.t1 = cue.t1;
   a.cues.push(cue);
@@ -524,6 +550,7 @@ function actorAt(sc, id, t) {
       s.pose = c.hold || "idle";
       s.hold = c.hold;
       s.from = null;
+      s.loop = null;
       if (!s.mv && c.endFa !== null) s.fa = c.endFa;
     } else if (c.d) {
       const to = dirOf(sc, c.d, s, c.t0, () => {});
@@ -535,7 +562,13 @@ function actorAt(sc, id, t) {
       s.pose = back ? c.back : c.pose;
       s.from = back ? c.pose : was;
       s.pt = back ? t - c.t1 : t - c.t0;
-    } else if (c.vis !== undefined) s.vis = c.vis;
+      s.loop = null;
+    } else if (c.loop) s.loop = c.loop;
+    else if (c.vis !== undefined) s.vis = c.vis;
+  }
+  if (s.loop) {
+    s.lt = t - s.loop.t0; // how long the loop has run, for shownPose
+    if (s.loop.bob) s.nod = (s.nod || 0) + s.loop.bob * Math.sin((s.lt / s.loop.every) * PI) ** 2; // the head dips on each step
   }
   for (const q of sc.says)
     if (q.who === id && t >= q.t0 && t < q.t1) {
@@ -589,7 +622,8 @@ function camCue(sc, c) {
 const headZ = s =>
   s.z !== undefined
     ? s.z
-    : NECK_Z +
+    : (s.up || 0) +
+      NECK_Z +
       0.06 -
       (s.pose.startsWith("sit") || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0) -
       (s.pose.startsWith("perch") ? PERCH_DROP * PS * VS : 0);
@@ -795,7 +829,16 @@ function shownPose(s) {
   let p = s.pose === "wave" && Math.floor(CUT.t * 5) % 2 ? "wave2" : s.pose;
   if (s.from && s.pt < 0.3) return blendPose(armName(s.from), armName(p), s.pt / 0.3).replace(/^down$/, "idle");
   if (s.talk && p === "idle") return talkMove(s);
+  if (s.loop) return loopMove(s);
   return p;
+}
+// the pose a loop shows now: each step eases in from the one before over a moment (the first from the pose it began in)
+function loopMove(s) {
+  const L = s.loop,
+    n = L.poses.length,
+    i = Math.floor(s.lt / L.every),
+    f = s.lt - i * L.every;
+  return blendPose(i ? L.poses[(i - 1) % n] : L.from, L.poses[i % n], f / Math.min(0.3, L.every * 0.5));
 }
 // draw everyone in the scene (called from drawBodies in 13-walk), leaning a little into a walk
 function drawCast() {
@@ -821,15 +864,8 @@ function drawCast() {
 function castBody(sc, id, s, t) {
   const a = sc.actors[id];
   if (!a.set && !a.item) a.set = personSet(a.look);
-  const bp = a.item ? { m: a.look, oz: 0 } : actorModel(a, s),
-    lean = s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0;
-  return stageBody(
-    sc,
-    a,
-    s,
-    { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz, lean: [Math.cos(s.fa) * lean, Math.sin(s.fa) * lean] },
-    t,
-  );
+  const bp = a.item ? { m: a.look, oz: 0 } : actorModel(a, s);
+  return stageBody(sc, a, s, { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s) }, t);
 }
 // how far someone leans this moment, as drawVox's tilt: into a walk, forward in a nod, to their left (or right) in a tilt
 function castLean(s) {
@@ -841,25 +877,23 @@ function castLean(s) {
 }
 // where a thing carried by someone is at time t: between their hands (drawn from their pose), turned with them
 function heldAt(sc, a, id, t) {
+  const [l, r] = castHands(sc, id, t);
+  return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 - (a.look.Z * a.look.s) / 2, fa: actorAt(sc, id, t).fa };
+}
+// where someone's hands are in the world at time t (left, right), from the pose they're drawn in
+function castHands(sc, id, t) {
   const B = sc.actors[id],
     s = actorAt(sc, id, t);
   if (!B.set) B.set = personSet(B.look);
   const bp = actorModel(B, s),
     m = bp.m,
     L = m.limbs || { arms: [], U: 0 },
-    h =
-      L.arms.length >= 2
-        ? L.arms.slice(-2).map(r => r[2])
-        : [
-            [11.5, 19, 33 + L.U],
-            [11.5, 19, 33 + L.U],
-          ],
-    p = planPoint({ m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz, lean: castLean(s) }, [
-      (h[0][0] + h[1][0]) / 2 - 11.5,
-      (h[0][1] + h[1][1]) / 2 - 11,
-      (h[0][2] + h[1][2]) / 2 - L.U,
-    ]);
-  return { x: p[0], y: p[1], z: p[2] - (a.look.Z * a.look.s) / 2, fa: s.fa };
+    h = L.arms.length >= 2 ? L.arms.slice(-2).map(r => r[2]) : [0, 1].map(() => [11.5, 19, 33 + L.U]),
+    b = { m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s) };
+  return h.map(q => {
+    const p = planPoint(b, [q[0] - 11.5, q[1] - 11, q[2] - L.U]);
+    return { x: p[0], y: p[1], z: p[2] };
+  });
 }
 // people and guards that stay out of the picture while a scene plays: anyone in the cast, plus whoever "hide" names
 const cutHides = p =>

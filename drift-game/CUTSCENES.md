@@ -68,12 +68,14 @@ hide guards
 | line | what it does |
 |---|---|
 | `scene NAME "Title"` | the scene's name (used by `playScene`) and a title for the timeline |
-| `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
+| `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed] [up H]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
 | `cast ID = prop KIND [at X Y Z] [hidden]` | a thing in the scene, not a person: KIND is a model in `PROP_M` (`js/04-surfaces.js`), e.g. `package` (a brown wrapped package, tied with cord). It can be carried, put down and slid (below) |
 | `mark NAME X Y [Z]` | a named place to walk to or point the camera at (Z: a height, in space) |
 | `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
 | `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |
 | `grade cold K` | the cold grade while the scene plays (K 0 to 1): steel grey-blue everywhere, but warm bright things (lamps, engine fire, bolts) keep their colour |
+| `grade warm K` | a lamp-lit room's warm light (K 0 to 1, with or without `grade cold`): lit surfaces turn rose and amber, the deep shadows stay cold, and what a window shows stays as it is. It dies with the deck's lamps (`lights off`) |
+| `music TUNE at X Y` | a band playing a tune from there (`TUNES` in `18o-cutsound`: `smoky`, a slow horn, keys, walking bass and brushes), placed and panned for the camera, a little quieter under speech. `ambience club` is a quieter deck hum with a crowd murmuring |
 | `then NAME` | scene NAME plays straight after this one, so several scenes make one story. Skipping skips only the scene playing |
 | `hide guards` / `hide people` / `hide all` | keep the deck's guards, or the market's people, out of the picture. People in the cast are always hidden from their normal life while the scene plays. |
 
@@ -149,6 +151,7 @@ moves with it. Write cues in time order.
 | `ID pose POSE [for D]` | hold a pose; with `for` they go back to the pose before afterwards. Walking puts them back to `idle`. |
 | `ID hide` / `ID show` | take them out of the picture, or bring them in |
 | `ID nod [for D]` / `ID tilt [right] [for D]` | a nod (yes), or the head tipped to one side (puzzled) |
+| `ID loop POSE POSE [...] [every S] [bob B]` | round and round the poses, a step every S seconds (0.6), each easing in: playing an instrument (`hornA hornB`), a glass lifted now and then (`perch+bar perch+bar perch+drink perch+bar`). `bob` dips the head on every step, as if to the music. A `pose` or a walk ends it |
 | `ID walk to ... hold POSE` | walk with the arms held in a pose instead of swinging (`hold package` carries something in both hands) |
 
 **Things** (a `prop` in the cast):
@@ -160,13 +163,19 @@ moves with it. Write cues in time order.
 | `PROP slide to X Y Z [over D]` | it moves there, easing (set on a counter, pushed across a table). Z is its height: the bar top on the runners' deck is at about .47 |
 | `PROP at X Y Z` / `show` / `hide` | put it somewhere at once, bring it in, take it out |
 
+`up H` on the cast line stands someone H cells up, on a stage (a `riser` is 0.125 high). A look's `hand` gives them
+something to hold whatever their pose: `glass`, `cig` (its tip burning; `smoke ID` curls smoke off it), `rag` (a glass
+and a rag, for a barkeep), `brushes` (for drums) or `horn` (played at the lips, with the `hornA`/`hornB` arms).
+
 **Poses**: `idle`, `sit`, `crouch`, `half` (half crouch), `aim`, `crouchAim`, `halfAim`, `jump`, `slide`, and the
 gestures `wave` (the hand goes to and fro), `point`, `cross` (arms folded), `give` (hands out), `parcel` (holding a
 sealed parcel out), `hips` (hands on hips), `shrug`, `explain` (one hand out, palm up), `think` (hand to the chin),
 `hands` (hands up), `work` (hands busy at chest height), `hold` (something small held in both hands), `lift` (both hands out low, carrying), `bar` (forearms on a counter), `slump` (chin on a hand, elbow
 on the counter), `reachBar` / `reachLow` (both hands out to something on a counter, or low), `package` (carrying a
 box in both hands), `hug` (holding it to the chest), `nudge` (setting something down with one hand), `deal` (a handshake
-across a bar: the right hand out). Gestures are arm positions in `ARM_POSES` in
+across a bar: the right hand out). In a club: `drink` (on a stool, the glass at the lips), `table` (sitting, forearms on a low table), `lips`
+/ `rest` (sitting, the hand at the lips or resting on the table), `polishA`/`polishB` (polishing a glass), and the
+band's `keysA`/`keysB`, `hornA`/`hornB`, `bassA`/`bassB`, `drumA`/`drumB`, made to be looped. Gestures are arm positions in `ARM_POSES` in
 `js/03-voxels.js`: a new one is one row there (left elbow, left hand, right elbow, right hand, each
 `[across, forward, height]` in body voxels; the body is 54 voxels tall, the shoulders at 40, the hips at 24).
 
@@ -261,6 +270,7 @@ else it is worked out from the clock, so any moment draws on its own. Demo: `ope
 | `breach X Y [for D] [from DIR]` | cutters on the far side (DIR: where they are; west or north unless told) run a white-hot point round the door at cell X Y for D seconds (5): sparks spray into the room, the cut glows and cools behind it. The door is held shut until then, and bursts open with a bang and rolling smoke |
 | `door X Y open\|shut\|auto [over D]` | holds a deck door open or shut (or moves it), whoever stands near; `auto` gives it back to the people |
 | `door closet open\|shut [over D]` | a closet's louvred door (a prop with a door, like `closet` in `PROP_M`) swings open on its hinge, or shut. People can step into a closet |
+| `smoke X Y [Z] [for D] [haze]` / `smoke ID` | smoke rising: a thin wisp off ID's cigarette (it follows the hand), or at a place, or with `haze` the slow swathes that hang in a smoky room. It shows as much as the light where it is |
 
 People and things:
 

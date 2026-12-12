@@ -1,23 +1,48 @@
-// ===== Level: the bar on the runners' deck, where runners sit between jobs and wait for the next one =====
-// Old and patched: a long bar of hull plate under three pendant lamps (the only warm light, rationed), stools worn
-// down to the tape, flasks and a still behind the counter, lockers along the back, and the whole north wall one long
-// window of tall panes onto the fleet hanging in the black, with the Concord far off. The first cutscene of the
-// story plays here (js/18n-scenes.js, opening1). Only data lives here; the format is in content/README.md.
+// ===== Level: the club on the runners' deck, where runners sit between jobs and wait for the next one =====
+// A small dark club, smoky and warm: a long bar of old hull plate under the window, a low stage of worn boards at the
+// far end with a heavy drape behind the band and three lamps rigged over it, booths along the back wall with little
+// shaded lamps on their tables, round tables and chairs between, a neon word in a script nobody can read glowing over
+// the corner of the stage and a small neon mark by the door. The whole north wall is one long window of tall panes
+// onto the cold fleet hanging in the black, with the Concord far off. The first cutscene of the story plays here
+// (js/18n-scenes.js, opening1). Only data lives here; the format is in content/README.md.
 (() => {
   const AMBER = [255, 168, 92],
-    STEEL = [120, 150, 190];
+    ROSE = [255, 92, 120],
+    SPOT = [255, 196, 140],
+    NEON = [255, 64, 170],
+    STEEL = [120, 150, 190],
+    STAGE_Z = 4 / 32; // the stage's height: the band and their gear stand on it
   const glass = [];
-  for (let x = 2; x <= 13; x++) glass.push([x, 1]);
-  const bar = ["barD", "barB", "barA", "barD", "barC", "barD", "barB", "barD"].map((m, i) => [m, 3.5 + i, 3.2, PI / 2]);
-  const stools = [3.35, 5, 6.25, 7.35, 8.5, 9.6, 10.6].map(x => ["stool", x, 3.62, 0]);
-  const hung = [4.5, 7, 9.5].map(x => ["pendant", x, 3.2, 0]);
+  for (let x = 2; x <= 12; x++) glass.push([x, 1]);
+  const bar = ["barD", "barB", "barA", "barD", "barC", "barD", "barB"].map((m, i) => [m, 3.5 + i, 3.2, PI / 2]);
+  const stools = [3.4, 5, 6.25, 7.35, 8.5, 9.45].map(x => ["stool", x, 3.62, 0]);
+  const hung = [4.1, 6.5, 8.9].map(x => ["pendant", x, 3.2, 0]);
+  // booths along the back wall, each with its table; round tables on the floor with their chairs (x, y, facing)
+  const booths = [3.7, 6.1, 8.5].flatMap((x, i) => [
+    ["booth", x, 8.72, -PI / 2],
+    [i === 1 ? "rtableB" : "rtableA", x, 8.02, 0.4 * i],
+  ]);
+  const tables = [
+    ["rtableA", 4.3, 5.7, 0.3],
+    ["rtableA", 6.9, 5.4, 1.1],
+    ["rtableB", 8.9, 6.0, 2],
+  ];
+  const chairs = [
+    [3.75, 5.65, 0],
+    [4.8, 6.15, -2.3],
+    [7.5, 5.5, PI],
+    [6.5, 4.9, 0.9],
+    [9.45, 5.8, PI],
+    [8.6, 6.55, -1.3],
+  ].map(([x, y, fa]) => ["chair", x, y, fa + PI / 2]);
+  const spots = [4.9, 6.1, 7.3];
   addLevel({
     id: "runners-deck",
-    name: "Runners' deck, the bar",
-    w: 16,
+    name: "Runners' deck, the club",
+    w: 15,
     h: 12,
     rects: [
-      [2, 2, 14, 10], // the bar room
+      [2, 2, 12, 8], // the club
       [0, 6, 0, 6], // the way in from the deck
     ],
     doors: [[1, 6]],
@@ -29,19 +54,36 @@
       ["backbar", 4.5, 2.19, PI / 2],
       ["backbar", 7.5, 2.19, PI / 2],
       ["backbar", 10.5, 2.19, PI / 2],
-      ["lockers", 6, 10.6, -PI / 2],
-      ["lockers", 7.1, 10.6, -PI / 2],
-      ["bench", 10, 10.62, -PI / 2],
-      ["vending", 14.6, 7, PI],
-      ["stack", 13.9, 9.9, 0.3],
-      ["crate", 2.7, 9.8, 0.1],
-      ["crateM", 3.6, 10.1, 0.2],
+      ...booths,
+      ...tables,
+      ...chairs,
+      // the stage and the band's things on it
+      ["riser", 11.95, 6.12, PI],
+      ["drape", 12.93, 5.0, PI],
+      ["drape", 12.93, 7.2, PI],
+      ["rig", 11.75, 6.1, PI],
+      ["keys", 11.75, 4.75, 0.25, STAGE_Z],
+      ["stool", 12.3, 4.8, 0, STAGE_Z],
+      ["mic", 11.1, 6.1, 0, STAGE_Z],
+      ["bass", 12.2, 7.44, PI - 0.4, STAGE_Z],
+      ["amp", 12.7, 7.85, PI - 0.3, STAGE_Z],
+      ["drums", 12.45, 6.3, PI, STAGE_Z],
+      ["stool", 12.75, 6.3, 0, STAGE_Z],
+      ["neon", 11.2, 8.93, -PI / 2],
+      ["neonB", 2.07, 4.4, 0],
+      ["vending", 2.4, 7.7, 0],
     ],
     lamps: [
-      ...hung.map(([, x, y]) => ({ x, y, r: 2.1, i: 1.35, z: 0.97, c: AMBER, hang: true })),
-      { x: 7.5, y: 2.3, r: 4, i: 0.22, c: STEEL }, // the cold light off the window
-      { x: 10, y: 9.3, r: 2.2, i: 0.18, c: STEEL },
-      { x: 2.4, y: 6.4, r: 1.6, i: 0.2, c: STEEL, fl: 1 }, // by the door
+      ...hung.map(([, x, y]) => ({ x, y, r: 1.8, i: 1.15, z: 0.97, c: AMBER, hang: true })),
+      ...spots.map((y, i) => ({ x: 11.75, y, z: 1.19, r: 1.8, i: i === 1 ? 1.6 : 1.2, c: i === 1 ? SPOT : ROSE, hang: true })), // the stage lamps on the rig
+      ...[3.7, 8.5].map(x => ({ x, y: 8.0, z: 0.47, r: 1.2, i: 0.7, c: AMBER, hang: true, cone: false })), // shaded lamps on the booth tables
+      ...[
+        [6.9, 5.4],
+        [4.3, 5.7],
+      ].map(([x, y]) => ({ x, y, z: 0.47, r: 1.3, i: 0.75, c: AMBER, hang: true, cone: false })), // and on the floor tables
+      { x: 11.2, y: 8.7, z: 1.15, r: 2.2, i: 1, c: NEON, hang: true, cone: false, fl: 1 }, // the neon word
+      { x: 2.2, y: 4.4, z: 1.2, r: 1.2, i: 0.45, c: AMBER, hang: true, cone: false }, // the neon mark by the door
+      { x: 7, y: 2.3, r: 3.6, i: 0.2, c: STEEL }, // the cold light off the window
     ],
     // out of the window (js/13q-window.js): face is the way the glass looks out, at a point on the window's line
     view: {
@@ -68,15 +110,15 @@
       ],
       shuttles: [{ d: 90, v: 0.04, from: -1.6, to: 1.6, time: 75, size: 0.05, phase: 22 }],
     },
-    setups: [{ name: "The bar", foes: [] }],
-    spawn: [5, 5.5, -PI / 2],
-    walls: "ship",
+    setups: [{ name: "The club", foes: [] }],
+    spawn: [5, 5.2, -PI / 2],
+    walls: "club",
     ceil: 1.6,
-    air: { fog: 0.22, dens: 0.07, fc: [24, 30, 40], hi: 0.24, hr: 0.28, lc: AMBER },
-    amb: 1.7,
-    gain: 1.6,
+    air: { fog: 0.3, dens: 0.11, fc: [34, 22, 30], hi: 0.3, hr: 0.3, lc: AMBER },
+    amb: 1.0,
+    gain: 1.9,
     seed: 913,
-    dress: 0.35,
-    dust: 320,
+    dress: 0,
+    dust: 360,
   });
 })();
