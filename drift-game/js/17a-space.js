@@ -138,6 +138,7 @@ function updSlugs(dt) {
       d = [s.vx / sp, s.vy / sp, s.vz / sp],
       step = sp * dt;
     if (s.hit(s, d, step) || fieldHit(s, d, step)) s.life = 0; // what it's for, then the rocks (17h)
+    if (s.tick) s.tick(s, dt); // a bolt with a mind of its own: homing, flak, mines (17k)
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.z += s.vz * dt;

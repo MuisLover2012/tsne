@@ -188,7 +188,11 @@ if (localStorage.getItem("drift.resume")) {
   loadGame(localStorage.getItem("drift.resume") === "1" ? SAVE_KEY : "drift.resume"); // "1": kept by an older version in your own save
   localStorage.removeItem("drift.resume");
 }
-if (location.hash === "#ship") startFlight(); // straight out in the runner, to try flying and ship fights
+// straight out in the runner, to try flying and ship fights (#ship=ID: that fight, from content/space/)
+if (location.hash.startsWith("#ship")) {
+  SF.try = location.hash.split("=")[1] || null;
+  startFlight();
+}
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
 const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);

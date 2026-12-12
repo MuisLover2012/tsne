@@ -12,7 +12,7 @@ const STRAIN = {
   regen: 42, // EN a second coming back
   wait: 0.7, // seconds after boosting or a dodge before it comes back
   outAt: 34, // after running dry, back to this before you can use it again
-  stag: { you: 100, cutter: 100, reaver: 170 }, // how much stagger fills each
+  stag: { you: 100, cutter: 100 }, // how much stagger fills you, and a ship whose type doesn't say (content/space/ship-types.js)
   build: [1.3, 1.8], // stagger per point of damage: your hits on them, their hits on you
   drain: 22, // stagger draining a second, once no hit has landed for quiet seconds
   quiet: 1.4,
@@ -55,7 +55,7 @@ function enDry() {
 // a hit's stagger on t (your runner SH, or a cutter): it fills, and when full t is staggered
 function stagHit(t, n) {
   if (t.stagT > 0) return;
-  const max = t === SH ? STRAIN.stag.you : t.M === SHIPS.reaver ? STRAIN.stag.reaver : STRAIN.stag.cutter;
+  const max = t === SH ? STRAIN.stag.you : t.stagMax || STRAIN.stag.cutter;
   t.stag = (t.stag || 0) + n;
   t.quiet = 0;
   if (t.stag < max) return;
@@ -94,5 +94,4 @@ function stagTick(t, dt) {
 // damage on a ship, made worse while it's staggered
 const stagMul = t => (t.stagT > 0 ? STRAIN.mul : 1);
 // the share of its stagger bar a ship has filled (0..1)
-const stagShare = t =>
-  (t.stag || 0) / (t === SH ? STRAIN.stag.you : t.M === SHIPS.reaver ? STRAIN.stag.reaver : STRAIN.stag.cutter);
+const stagShare = t => (t.stag || 0) / (t === SH ? STRAIN.stag.you : t.stagMax || STRAIN.stag.cutter);

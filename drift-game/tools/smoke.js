@@ -2432,6 +2432,7 @@ const SHOTS = process.argv.includes("--shots");
     const noChaff = SHIP_ST.chaff === ch,
       inTree = TREE_BY.pilot.k.length >= 6;
     endFlight();
+    SHIP_ST.ladder = 0;
     for (const k of ["shipLock", "shipDodge", "shipSeekers", "shipChaff", "shipPerfect"]) addMod("smoke-pilot", k, { add: 1 });
     return { noDodge, noLock, noChaff, inTree };
   });
@@ -2443,7 +2444,10 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom();
     SHIP_ST.spots = [];
     SHIP_ST.seekers = SHIP.seekers;
+    SF.try = "cutter-raid";
+    delete SF.done["cutter-raid"];
     CUR.things.find(t => t.n === "Runner's helm").f();
+    SF.try = null;
     const out = MODE === "ship";
     const run = (sec, fn) => {
       for (let i = 0; i < sec * 60 && MODE === "ship"; i++) {
@@ -2480,6 +2484,7 @@ const SHOTS = process.argv.includes("--shots");
     SH.lock = 0;
     fireSeeker();
     const noLock = SHIP_ST.seekers === sk0;
+    SHIP_ST.spots = []; // only these two hits (the fight's own bolts may have landed already)
     shipHit([0.5, 0.5, 0.4], 12);
     shipHit([0.6, 0.5, 0.4], 6);
     const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 18;
@@ -2719,15 +2724,24 @@ const SHOTS = process.argv.includes("--shots");
       vz: 0,
       B: basis3(0, 0),
       flash: 0,
-      ringCd: 0,
+      lockOn: 0,
+      skill: 0.5,
     };
-    const n0 = SLUGS.length;
-    for (let i = 0; i < 60; i++) ringTick(e, 1 / 60, 80);
-    const ring = SLUGS.length - n0 >= VOLLEY.ring.n[0] + VOLLEY.ring.n[1] + 1;
-    const n1 = SLUGS.length;
-    wallFire(e);
-    const wall = SLUGS.length - n1 === VOLLEY.wall.n ** 2 - VOLLEY.wall.hole ** 2,
-      spiral = e.spiT > 0;
+    const m = [e.x, e.y, e.z],
+      gun = (t, p) => SHIP_TYPES[t].guns.find(g => g.p === p),
+      count = fn => {
+        const n0 = SLUGS.length;
+        fn();
+        return SLUGS.length - n0;
+      };
+    const rg = gun("reaver", "ring"),
+      ring = count(() => PATTERNS.ring.fire(e, rg, m)) === 1 + rg.n[0] + rg.n[1];
+    const wg = gun("cutter", "wall"),
+      wall = count(() => PATTERNS.wall.fire(e, wg, m)) === wg.n ** 2 - wg.hole ** 2;
+    const sg = gun("reaver", "spiral"),
+      spiral = count(() => {
+        for (let u = 0; u <= 1; u += 0.02) PATTERNS.spiral.run(e, sg, m, u, u - 0.02);
+      }) > 20;
     endFlight();
     return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring, wall, spiral };
   });
@@ -2735,6 +2749,49 @@ const SHOTS = process.argv.includes("--shots");
     "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Counter slows time, gunship rings and spirals, walls with a hole",
     Object.values(perfect).every(Boolean),
     perfect,
+  );
+  // enemy variety (content/space/ship-types.js, ladder.js, 17k): every type's guns put bolts out, homing orbs turn,
+  // flak bursts, mines slow down; the ladder starts at its lowest tier, climbs when you win, and past the top comes round
+  // denser
+  const variety = await ev(() => {
+    resetRoom();
+    SHIP_ST.ladder = 0;
+    SF.done = {};
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    const first = SF.on && SF.on.tier === 1;
+    const fired = {};
+    for (const T of Object.values(SHIP_TYPES)) {
+      const e = { M: SHIPS[T.model], x: SH.x + 60, y: SH.y, z: SH.z, vx: 0, vy: 0, vz: 0, B: basis3(0, 0), flash: 0, lockOn: 1, skill: 0.5, turA: 0 };
+      const n0 = SLUGS.length;
+      for (const g of T.guns) {
+        const P = PATTERNS[g.p];
+        if (P.fire) P.fire(e, g, gunMuzzle(e, g));
+        else for (let u = 0.02; u <= 1; u += 0.02) P.run(e, g, gunMuzzle(e, g), u, u - 0.02);
+      }
+      fired[T.id] = SLUGS.length - n0;
+    }
+    const all = Object.values(fired).every(n => n > 0),
+      mine = SLUGS.find(s => s.tick === mineTick),
+      flak = SLUGS.find(s => s.tick === flakTick),
+      v0 = Math.hypot(mine.vx, mine.vy, mine.vz);
+    for (let i = 0; i < 120; i++) updSlugs(1 / 60);
+    const slows = !SLUGS.includes(mine) || Math.hypot(mine.vx, mine.vy, mine.vz) < v0 * 0.5,
+      bursts = !SLUGS.includes(flak);
+    endFlight();
+    const L = Object.values(SHIP_FIGHTS).filter(f => f.tier).length;
+    SHIP_ST.ladder = 1;
+    const second = ladderFight() === "cutter-raid";
+    SHIP_ST.ladder = L + 1;
+    const top = ladderFight(),
+      denser = SF.danger > 1;
+    SHIP_ST.ladder = 0;
+    SF.danger = 1;
+    return { first, all, slows, bursts, second, top: !!SHIP_FIGHTS[top], denser, types: Object.keys(fired).length >= 6, fired };
+  });
+  check(
+    "enemy variety: six ship types each fire their patterns, mines drift, flak bursts; the ladder climbs and comes round denser",
+    Object.entries(variety).every(([k, v]) => k === "fired" || v),
+    variety,
   );
   await ev(() => dropMods("smoke-pilot"));
   // moving in a suit (17j): a side jet leans the view, a grab brings your hand up, a raider's legs and aim move
@@ -2782,7 +2839,7 @@ const SHOTS = process.argv.includes("--shots");
       }
     };
     resetRoom();
-    SF.done["cutter-raid"] = true;
+    SF.try = "none"; // no fight
     CUR.things.find(t => t.n === "Runner's helm").f();
     step(3, () => (keys.KeyW = true));
     keys.KeyW = false;
@@ -2800,7 +2857,7 @@ const SHOTS = process.argv.includes("--shots");
     CUR.things.find(t => t.n === "Helm").f();
     const back = MODE === "ship" && LEVEL.id === "training" && Math.hypot(SH.x - at[0], SH.y - at[1], SH.z - at[2]) < 1;
     endFlight();
-    delete SF.done["cutter-raid"];
+    SF.try = null;
     return { offered, onDeck, kit, back };
   });
   check(

@@ -64,13 +64,18 @@ const SHIP = {
   r: 2.6, // a rough sphere round the runner, before the boxes are tried
 };
 const SHIP_FIGHTS = {}; // data: content/space/*.js
+const SHIP_TYPES = {}; // enemy ship types: how each flies and what it fires (content/space/ship-types.js)
+// add an enemy ship type (format at the top of content/space/ship-types.js)
+function addShipType(d) {
+  SHIP_TYPES[d.id] = d;
+}
 // a ship fight, as data: { id, name, delay, say, ships: [{ model, at: [x,y,z], hull, skill, seekers, chaff }] }
 function addShipFight(d) {
   SHIP_FIGHTS[d.id] = d;
 }
 // your runner between flights: its breaches (where on the hull, in its own frame, and how much each took), seekers
 // and chaff left. Saved, and kept through a reset of the deck
-const SHIP_ST = { spots: [], seekers: SHIP.seekers, chaff: SHIP.chaff };
+const SHIP_ST = { spots: [], seekers: SHIP.seekers, chaff: SHIP.chaff, ladder: 0 }; // ladder: ship fights won on the ladder
 const shipHull = () => Math.max(0, SHIP.max - SHIP_ST.spots.reduce((n, s) => n + s.dmg, 0));
 // the runner in flight, the ships against it, and what flies between them
 const SH = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, B: basis3(0, 0), thr: 0, cd: 0, lock: 0, tgt: null, view: "chase" };
@@ -160,7 +165,9 @@ function startFlight() {
   FLASH3 = [];
   if (!EVA_BOXES.length) buildStation();
   undockRunner(); // it's out here now, not in the dock (17d)
-  const id = (LEVEL.helm && LEVEL.helm.fight) || null;
+  let id = SF.try || (LEVEL.helm && LEVEL.helm.fight) || null; // SF.try: a fight picked to try it (index.html#ship=ID)
+  SF.danger = 1;
+  if (id === "ladder") id = ladderFight();
   SF.on = id && !SF.done[id] && SHIP_FIGHTS[id] ? SHIP_FIGHTS[id] : null;
   SF.startT = TIME + (SF.on ? SF.on.delay || 0 : 0);
   SF.came = false;
@@ -193,15 +200,31 @@ function endFlight() {
     3,
   );
 }
+// the next fight on the ladder (content/space/ladder.js): the lowest tier not yet beaten; past the top, the top two
+// tiers by turns, each time round with denser fire (SF.danger)
+function ladderFight() {
+  const L = Object.values(SHIP_FIGHTS)
+      .filter(f => f.tier)
+      .sort((a, b) => a.tier - b.tier),
+    n = SHIP_ST.ladder || 0;
+  if (n < L.length) return L[n].id;
+  const over = n - L.length + 1;
+  SF.danger = 1 + over * 0.25;
+  const f = L[L.length - 1 - (over % 2)];
+  delete SF.done[f.id]; // it comes again
+  return f.id;
+}
 // the cutters come
 function shipFightArrive() {
   SF.came = true;
-  SF.foes = SF.on.ships.map(d => {
-    const M = SHIPS[d.model || "cutter"],
+  SF.foes = SF.on.ships.map(d0 => {
+    const d = { ...SHIP_TYPES[d0.type || "cutter"], ...d0 }, // the ship's type, with this fight's changes over it
+      M = SHIPS[d.model || "cutter"],
       to = norm3([SH.x - d.at[0], SH.y - d.at[1], SH.z - d.at[2]]),
       B = squareUp({ f: to, u: [0, 0, 1], r: [0, 0, 0] });
     return {
       M,
+      type: d.type || "cutter",
       x: d.at[0],
       y: d.at[1],
       z: d.at[2],
@@ -217,12 +240,16 @@ function shipFightArrive() {
       seekers: d.seekers || 0,
       salvo: d.salvo || 1, // seekers it lets go at once
       chaff: d.chaff ?? 2,
+      guns: d.guns || [], // what it fires (17k)
+      speedK: d.speed || 1, // times a cutter's speed and turn
+      turnK: d.turn || 1,
+      stagMax: d.stag || STRAIN.stag.cutter, // how much stagger fills it (17i)
+      boom: d.boom || 1, // how big it breaks up (17g)
+      danger: SF.danger || 1, // later fights: denser fire (17k)
       mode: "attack",
       modeT: 0,
       wait: d.after || 0, // seconds before it joins in
       board: d.board || null, // a level: crippled at zero hull instead of destroyed, so you can board it (17e)
-      cd: 1,
-      burst: 0,
       jx: [0, 0, 0],
       jinkCd: 0,
       lockOn: 0,
@@ -387,6 +414,7 @@ function updFlight(dt) {
   breachSmoke(dt);
   if (SF.on && SF.came && !SF.done[SF.on.id] && SF.foes.every(e => e.dead)) {
     SF.done[SF.on.id] = true;
+    if (SF.on.tier) SHIP_ST.ladder = (SHIP_ST.ladder || 0) + 1; // one rung up (ladderFight)
     const n = SHIP_ST.spots.length;
     toast(
       "Contacts gone." + (n ? "<br><small>Hull " + hullPct(shipHull()) + ", " + n + " breaches: dock and fix them</small>" : ""),
@@ -501,7 +529,7 @@ function hurtCutter(e, dmg, at) {
   else {
     e.dead = true;
     shipBoom(e.x, e.y, e.z, [e.vx, e.vy, e.vz], 1);
-    breakUp(e, e.M === SHIPS.reaver ? 1.4 : 1); // in pieces (17g)
+    breakUp(e, e.boom || 1); // in pieces (17g), as big as its type says
     toast("Cutter down", 1.2);
   }
   emit("spacekill", { who: e, dmg, how: "ship" });
@@ -752,9 +780,11 @@ function cutterTick(e, dt) {
   }
   e.cold = e.coldT > 0;
   const want = steerClear(e, e.mode === "attack" ? shipWant(e, lead, me, d, to) : e.mode === "strafe" ? lead : e.away), // round rocks (17h)
-    off = turnToward(e.B, want, HUNT.turn * dt),
+    off = turnToward(e.B, want, HUNT.turn * (e.turnK || 1) * dt),
     fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2],
-    speed = e.cold ? fwd * 0.99 : e.mode === "attack" ? HUNT.cruise : e.mode === "strafe" ? HUNT.cruise * 0.5 : HUNT.run;
+    speed =
+      (e.speedK || 1) *
+      (e.cold ? fwd * 0.99 : e.mode === "attack" ? HUNT.cruise : e.mode === "strafe" ? HUNT.cruise * 0.5 : HUNT.run);
   // a jink out of your rounds, when a string of them comes close
   if (e.jinkCd <= 0) {
     for (const s of SLUGS) {
@@ -789,23 +819,9 @@ function cutterTick(e, dt) {
     Math.random() < dt * 3 * e.skill
   )
     dropChaff(e, false);
-  // its lock on you, and its guns: wide bolts now and then without a lock, tight ones in pairs with it
+  // its lock on you, and its guns
   enemyLockTick(e, dt);
-  e.cd -= dt;
-  if (off < SHIP.enemyCone && d < SHIP.enemyRange && e.cd <= 0 && !e.cold) {
-    const locked = e.lockOn >= 1;
-    e.cd = e.burst > 0 ? 0.1 : locked ? 0.45 + Math.random() * 0.3 : 0.8 + Math.random() * 0.5;
-    e.burst = e.burst > 0 ? e.burst - 1 : locked ? 3 : 0;
-    cutterShot(e, d);
-  }
-  // a turret (a reaver's) fires whichever way the ship points, while it can see you
-  e.turCd = (e.turCd ?? 2) - dt;
-  if (e.M.anim && e.M.anim.turret && e.turCd <= 0 && d < SHIP.enemyRange && clearLine([e.x, e.y, e.z], me)) {
-    e.turCd = e.lockOn >= 1 ? 0.5 : 1.4;
-    cutterShot(e, d, toWorld([e.x, e.y, e.z], e.B, [0.8 + Math.cos(e.turA || 0) * 2.6, Math.sin(e.turA || 0) * 2.6, 0.9]));
-  }
-  ringTick(e, dt, d); // a gunship's rings of slow bolts (17k)
-  sweepTick(e, dt, d); // a cutter's stream across your path (17k)
+  gunsTick(e, dt, d, off); // its guns, by its type (17k)
   if (e.seekers > 0 && e.lockOn >= 1 && (e.seekT || 0) < TIME) {
     e.seekT = TIME + 7;
     e.seekers--;
@@ -833,20 +849,6 @@ function jink(e, d, k) {
   e.jx = side.map(v => v * k);
   e.jinkCd = 1.3 - e.skill * 0.5;
   fxBurst("coldgas", e.x, e.y, e.z, 5, 4, 0.4, { base: [e.vx, e.vy, e.vz], dir: side.map(v => -v), spread: 0.5 });
-}
-// a cutter's bolt: slow and bright, from its nose (or from its turret) at where you'll be; tight with a lock on you, wide without
-function cutterShot(e, d, from) {
-  const m = from || toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
-    t = d / SHIP.bolt,
-    miss = (0.015 + (1 - e.lockOn) * 0.12) * (1.2 - e.skill * 0.4),
-    aim = norm3([
-      SH.x + SH.vx * t * 0.95 - m[0] + (Math.random() - 0.5) * d * miss,
-      SH.y + SH.vy * t * 0.95 - m[1] + (Math.random() - 0.5) * d * miss,
-      SH.z + SH.vz * t * 0.95 - m[2] + (Math.random() - 0.5) * d * miss,
-    ]);
-  volleyFan(e, m, aim, VOLLEY.fan[e.lockOn >= 1 ? 1 : 0]); // a fan to weave through, wider once locked (17k)
-  e.flash = Math.max(e.flash, 0.04);
-  if (d < 90) sfx("egun", 0.2);
 }
 // a cutter's round's step: into your runner's boxes. A near miss cracks past
 function slugHitsYou(s, d, step) {
@@ -1199,7 +1201,7 @@ function shipHome() {
 }
 on("reset", shipHome);
 // a new game: the runner is as good as new, its breaches mended and its seekers and chaff restocked
-on("newgame", () => Object.assign(SHIP_ST, { spots: [], seekers: SHIP.seekers, chaff: SHIP.chaff }));
+on("newgame", () => Object.assign(SHIP_ST, { spots: [], seekers: SHIP.seekers, chaff: SHIP.chaff, ladder: 0 }));
 // your runner's breaches, seekers and chaff are saved (registered once the game has loaded: saving is a later file)
 const offShipSave = on("built", () => {
   offShipSave();

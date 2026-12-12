@@ -345,6 +345,15 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   discipline (boost burns 30% less EN) is the root; under it Target lock (then Seekers, Jammer: locks on you 30% slower)
   and Quick boost (then Chaff, and Perfect boost, then the signature Counter). Without a perk its button says where to
   learn it. Ship kills give 60 XP, raider kills on a spacewalk 30.
+- **Enemy ship types** (`content/space/ship-types.js`, `addShipType`): each type says its model, hull, speed, turn,
+  stagger, temper and guns. Dart (small, fast, swarms), cutter (fans, sweeps, walls), lancer (hangs back; charges a
+  rail shot: a fast line of bolts), hornet (mine clouds that drift and stay, flak that bursts into rings), reaver
+  (turret fans, rings, spirals, seekers), warden (a frigate boss: fans, a wheeling cross, triple rings, homing orbs,
+  flak). A fight names a type per ship and may change any number for that ship. Models in 18p (`SHIPS`).
+- **The ladder** (`content/space/ladder.js`): the training deck's helm flies fight "ladder": dart pack (1), cutter
+  raid (2), lancer line (3), hornet nest (4), reaver hunt (5), the Warden (6), in order (`SHIP_ST.ladder`, saved).
+  Past the top the last two come round by turns, denser each time (danger +0.25: more bolts, shorter waits).
+  `index.html#ship=ID` flies one fight to try it.
 - **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): bolts are slow (80) and glow as orbs you can read from
   far off, each pattern its own colour. Every cutter round is a fan (5 bolts, 7 once locked on you); every few seconds
   a cutter sweeps a stream of 22 bolts across your path, or throws a wall: a 7 by 7 block with one hole to fly through.
@@ -924,7 +933,7 @@ you, more so if they were close.
 | 17h-field | the space round the station: the rock field, the wreck, traffic and buoys (`buildField`, `drawField`), and what's solid (`fieldHit`, `fieldBlocks`, `shipBumpField`, `steerClear`) |
 | 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
 | 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
-| 17k-volleys | enemy fire patterns at the helm: locked cutters' fans (`volleyFan`), the gunship's charged ring (`ringTick`, `ringFire`), `boltFrom` |
+| 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): shoulder charge, dodge reloads, vanish motion, vanish |

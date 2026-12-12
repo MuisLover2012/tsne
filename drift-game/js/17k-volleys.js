@@ -1,149 +1,301 @@
-// ===== enemy fire patterns at the helm: a bullet hell of fans, rings, sweeps, spirals and walls to weave through =====
-// Every cutter round is a fan (VOLLEY.fan bolts side by side, more once it's locked on you), so sliding a little isn't
-// enough: dodge clean through or get out of its nose. Now and then a cutter sweeps a stream of bolts across your path
-// (sweepTick). A gunship (a model with a turret, the reaver) charges for a moment, glowing, then lets go two rings of
-// slow bolts round one at your middle, then spins out a spiral of bolts for a few seconds (spiralTick). A cutter may
-// instead throw a wall: a block of slow bolts with one hole in it to fly through (wallFire). Bolts glow as orbs you can
-// read at any range, each pattern its own colour (VOLLEY.rgb). Each bolt hurts little (SHIP.hitDmg); it's the number of them. A dodge timed into
-// any of it is a perfect dodge (17i, 15e). Bolts are SLUGS (17a).
+// ===== enemy guns at the helm: a bullet hell of patterns, one list per ship type (content/space/ship-types.js) =====
+// Each enemy ship carries guns (e.guns, from its type): each gun is a pattern (PATTERNS) with its own numbers and its
+// own cooldown. A gun fires while you're in range and in sight; "nose" guns only while you're in the ship's nose cone,
+// the rest (turrets, pods) any way it points. "charge" guns glow and hum for a moment first, so you can read them.
+// A fight's danger (e.danger: 1, more on later fights) adds bolts and shortens the waits. Bolts are SLUGS (17a): they
+// glow as orbs you can read at any range, each pattern its own colour; a few have a tick of their own (homing, flak
+// that bursts, mines that drift). Each bolt hurts little (SHIP.hitDmg, or the gun's dmg); after a hit the next ones
+// pass through you for a moment (SHIP.mercy). A quick boost timed into any of it is a perfect boost (17i, 15j).
 const VOLLEY = {
-  fan: [5, 7], // bolts in a cutter's fan: unlocked, locked
-  gap: 0.04, // radians between them
-  ring: { n: [16, 24], r: [0.07, 0.14], speed: 55, cd: [3, 4.5], charge: 0.6, range: 200, dmg: 12 },
-  sweep: { n: 22, len: 0.9, arc: 0.32, cd: [3, 5], range: 160 }, // bolts, seconds, radians either side, gap between sweeps
-  spiral: { len: 2.2, rate: 14, arms: [3, 4], r: [0.06, 0.16], spin: [3.2, -2.4], speed: 50 }, // after each ring
-  wall: { n: 7, gap: 0.032, hole: 2, speed: 50, odds: 0.45 }, // a sweep's chance of being a wall instead
   far: 260, // orbs drawn out to here
-  rgb: { fan: [255, 80, 70], ring: [255, 70, 190], spiral: [255, 170, 60], wall: [120, 220, 255] },
+  range: 190, // a gun's reach unless it says
+  rgb: {
+    fan: [255, 80, 70],
+    ring: [255, 70, 190],
+    spiral: [255, 170, 60],
+    wall: [120, 220, 255],
+    lance: [200, 255, 255],
+    mine: [150, 255, 120],
+    flak: [255, 230, 90],
+    homing: [210, 120, 255],
+  },
 };
-// one bolt from a ship at m along dir at speed (dmg: its own damage, or the cutters' usual)
-function boltFrom(e, m, dir, speed, dmg, rgb = VOLLEY.rgb.fan) {
-  SLUGS.push({
+// one bolt from a ship at m along dir at speed; o: what else it carries (dmg, rgb, life, tick)
+function boltFrom(e, m, dir, speed, o = {}) {
+  const s = {
     x: m[0],
     y: m[1],
     z: m[2],
     vx: e.vx + dir[0] * speed,
     vy: e.vy + dir[1] * speed,
     vz: e.vz + dir[2] * speed,
-    life: SHIP.boltLife * (SHIP.bolt / speed),
+    life: o.life || Math.min(9, SHIP.boltLife * (SHIP.bolt / speed)),
     c: 18,
     len: 1.6,
     big: true,
-    dmg,
-    rgb,
+    dmg: o.dmg,
+    rgb: o.rgb || VOLLEY.rgb.fan,
     orb: true,
     hit: slugHitsYou,
-  });
+  };
+  if (o.tick) s.tick = o.tick;
+  SLUGS.push(s);
+  return s;
 }
-// n bolts side by side across aim (one when n is 1), spread along the ship's wings
-function volleyFan(e, m, aim, n) {
-  const side = norm3(cross3(aim, e.B.u));
-  for (let i = 0; i < n; i++) {
-    const o = (i - (n - 1) / 2) * VOLLEY.gap;
-    boltFrom(e, m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), SHIP.bolt);
-  }
-}
-// a gunship's ring: it charges (sparks gather, a rising tone), then fires a ring of slow bolts round one at you
-function ringTick(e, dt, d) {
-  const R = VOLLEY.ring;
-  if (!(e.M.anim && e.M.anim.turret) || e.stagT > 0) return void (e.ringT = 0);
-  e.ringCd = (e.ringCd ?? R.cd[0]) - dt;
-  if (e.spiT > 0) spiralTick(e, dt, d);
-  if (e.ringT > 0) {
-    e.ringT -= dt;
-    e.flash = Math.max(e.flash, 0.06);
-    if (Math.random() < dt * 30) sparkAt(e.x, e.y, e.z, 1, 27, 3, 0.3, [e.vx, e.vy, e.vz]);
-    if (e.ringT <= 0) ringFire(e, d);
-    return;
-  }
-  if (e.ringCd > 0 || d > R.range || !clearLine([e.x, e.y, e.z], [SH.x, SH.y, SH.z])) return;
-  e.ringCd = R.cd[0] + Math.random() * (R.cd[1] - R.cd[0]);
-  e.ringT = R.charge;
-  if (d < 140) sfx("alert", 0.35);
-}
-// the ring itself, aimed where you'll be
-function ringFire(e, d) {
-  const R = VOLLEY.ring,
-    m = toWorld([e.x, e.y, e.z], e.B, [3.2, 0, 0.4]),
-    [aim, a, b] = aimFrame(m);
-  boltFrom(e, m, aim, R.speed, R.dmg, VOLLEY.rgb.ring);
-  for (let k = 0; k < R.n.length; k++)
-    for (let i = 0; i < R.n[k]; i++) {
-      const th = ((i + k * 0.5) / R.n[k]) * Math.PI * 2, // the outer ring sits half a step round from the inner
-        c = Math.cos(th) * R.r[k],
-        s = Math.sin(th) * R.r[k];
-      boltFrom(e, m, offAim(aim, a, b, c, s), R.speed, R.dmg);
-    }
-  e.spiT = VOLLEY.spiral.len; // then the spiral
-  sfx("egun", 0.6);
-}
-// a cutter's sweep: now and then, nose on you, it hoses a stream of bolts across your path from one side to the other
-function sweepTick(e, dt, d) {
-  const W2 = VOLLEY.sweep;
-  if ((e.M.anim && e.M.anim.turret) || e.stagT > 0 || e.cold) return void (e.sweepT = 0);
-  e.sweepCd = (e.sweepCd ?? W2.cd[0] + Math.random() * 3) - dt;
-  if (e.sweepT > 0) {
-    const was = e.sweepT;
-    e.sweepT -= dt;
-    const step = W2.len / W2.n;
-    if (Math.floor(was / step) !== Math.floor(Math.max(0, e.sweepT) / step)) {
-      const u = 1 - e.sweepT / W2.len, // 0 to 1 across the sweep
-        m = toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
-        aim = norm3([SH.x - m[0], SH.y - m[1], SH.z - m[2]]),
-        side = norm3(cross3(aim, e.B.u)),
-        o = (u * 2 - 1) * W2.arc * e.sweepS;
-      boltFrom(e, m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), SHIP.bolt);
-      if (d < 90) sfx("egun", 0.12);
-    }
-    return;
-  }
-  if (e.sweepCd > 0 || d > W2.range) return;
-  e.sweepCd = W2.cd[0] + Math.random() * (W2.cd[1] - W2.cd[0]);
-  if (Math.random() < VOLLEY.wall.odds) return wallFire(e);
-  e.sweepT = W2.len;
-  e.sweepS = Math.random() < 0.5 ? -1 : 1;
-}
-// a gunship's spiral: arms of bolts wheeling round the line to you, inner and outer turning opposite ways
-function spiralTick(e, dt, d) {
-  const P2 = VOLLEY.spiral,
-    was = e.spiT;
-  e.spiT -= dt;
-  if (Math.floor(was * P2.rate) === Math.floor(Math.max(0, e.spiT) * P2.rate)) return;
-  const m = toWorld([e.x, e.y, e.z], e.B, [3.2, 0, 0.4]),
-    [aim, a, b] = aimFrame(m),
-    t = P2.len - e.spiT;
-  for (let k = 0; k < P2.arms.length; k++)
-    for (let i = 0; i < P2.arms[k]; i++) {
-      const th = t * P2.spin[k] + (i / P2.arms[k]) * Math.PI * 2,
-        c = Math.cos(th) * P2.r[k],
-        s = Math.sin(th) * P2.r[k];
-      boltFrom(e, m, offAim(aim, a, b, c, s), P2.speed, VOLLEY.ring.dmg, VOLLEY.rgb.spiral);
-    }
-  if (d < 120) sfx("egun", 0.1);
-}
-// a cutter's wall: a square block of slow bolts across your path, with one hole in it
-function wallFire(e) {
-  const Wl = VOLLEY.wall,
-    m = toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
-    [aim, a, b] = aimFrame(m),
-    hx = (Math.random() * (Wl.n - Wl.hole)) | 0,
-    hy = (Math.random() * (Wl.n - Wl.hole)) | 0;
-  for (let i = 0; i < Wl.n; i++)
-    for (let j = 0; j < Wl.n; j++) {
-      if (i >= hx && i < hx + Wl.hole && j >= hy && j < hy + Wl.hole) continue;
-      const c = (i - (Wl.n - 1) / 2) * Wl.gap,
-        s = (j - (Wl.n - 1) / 2) * Wl.gap;
-      boltFrom(e, m, offAim(aim, a, b, c, s), Wl.speed, undefined, VOLLEY.rgb.wall);
-    }
-  sfx("egun", 0.5);
+// the line from m to you (led by lead: 0 straight at you, 1 where you'll be at speed) and two directions square to it
+function aimFrame(m, speed, lead = 0.9) {
+  const t = Math.hypot(SH.x - m[0], SH.y - m[1], SH.z - m[2]) / speed,
+    aim = norm3([SH.x + SH.vx * t * lead - m[0], SH.y + SH.vy * t * lead - m[1], SH.z + SH.vz * t * lead - m[2]]),
+    a = norm3(cross3(aim, Math.abs(aim[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  return [aim, a, cross3(aim, a)];
 }
 // a direction c and s radians off aim, along a and b
 const offAim = (aim, a, b, c, s) =>
   norm3([aim[0] + a[0] * c + b[0] * s, aim[1] + a[1] * c + b[1] * s, aim[2] + a[2] * c + b[2] * s]);
-// the line from m to you (led a little) and two directions square to it
-function aimFrame(m) {
-  const t = Math.hypot(SH.x - m[0], SH.y - m[1], SH.z - m[2]) / VOLLEY.ring.speed,
-    aim = norm3([SH.x + SH.vx * t * 0.9 - m[0], SH.y + SH.vy * t * 0.9 - m[1], SH.z + SH.vz * t * 0.9 - m[2]]),
-    a = norm3(cross3(aim, Math.abs(aim[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
-  return [aim, a, cross3(aim, a)];
+// how many bolts at this danger
+const dense = (e, n) => Math.max(1, Math.round(n * (1 + ((e.danger || 1) - 1) * 0.6)));
+// where a gun fires from: its turret (swung by 17g poseShips), else the nose
+function gunMuzzle(e, g) {
+  if (g.turret && e.M.anim && e.M.anim.turret) {
+    const p = e.M.anim.turret.p;
+    return toWorld([e.x, e.y, e.z], e.B, [p[0] + Math.cos(e.turA || 0) * 2.6, p[1] + Math.sin(e.turA || 0) * 2.6, p[2] + 0.1]);
+  }
+  return toWorld([e.x, e.y, e.z], e.B, [g.at ?? 3, 0, 0]);
+}
+
+// the patterns: each fires once (fire), or runs a while after it starts (run: called every frame until it's done)
+const PATTERNS = {
+  // n bolts side by side across your path, wider once it's locked on you (n2); a burst fires it several times
+  fan: {
+    fire(e, g, m) {
+      const n = dense(e, e.lockOn >= 1 && g.n2 ? g.n2 : g.n),
+        sp = g.speed || SHIP.bolt,
+        [aim0] = aimFrame(m, sp, 0.95),
+        miss = (0.015 + (1 - e.lockOn) * 0.1) * (1.2 - e.skill * 0.4),
+        aim = norm3(aim0.map(v => v + (Math.random() - 0.5) * miss)),
+        side = norm3(cross3(aim, e.B.u));
+      for (let i = 0; i < n; i++) {
+        const o = (i - (n - 1) / 2) * (g.gap || 0.04);
+        boltFrom(e, m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), sp, { dmg: g.dmg });
+      }
+      e.flash = Math.max(e.flash, 0.04);
+    },
+  },
+  // a stream hosed across your path, from one side to the other
+  sweep: {
+    run(e, g, m, u, k) {
+      const n = dense(e, g.n);
+      if (Math.floor(u * n) === Math.floor(k * n) && u > 0) return;
+      const [aim] = aimFrame(m, SHIP.bolt, 0),
+        side = norm3(cross3(aim, e.B.u)),
+        o = (u * 2 - 1) * (g.arc || 0.3) * (e.gunS || 1);
+      boltFrom(e, m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), SHIP.bolt, { dmg: g.dmg });
+    },
+  },
+  // a square block of slow bolts with one hole in it to fly through
+  wall: {
+    fire(e, g, m) {
+      const n = dense(e, g.n),
+        sp = g.speed || 50,
+        [aim, a, b] = aimFrame(m, sp),
+        h = g.hole || 2,
+        hx = (Math.random() * (n - h)) | 0,
+        hy = (Math.random() * (n - h)) | 0;
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++)
+          if (!(i >= hx && i < hx + h && j >= hy && j < hy + h))
+            boltFrom(e, m, offAim(aim, a, b, (i - (n - 1) / 2) * g.gap, (j - (n - 1) / 2) * g.gap), sp, {
+              dmg: g.dmg,
+              rgb: VOLLEY.rgb.wall,
+            });
+    },
+  },
+  // rings of slow bolts round one at your middle (each ring half a step round from the last)
+  ring: {
+    fire(e, g, m) {
+      const sp = g.speed || 55,
+        [aim, a, b] = aimFrame(m, sp),
+        o = { dmg: g.dmg, rgb: VOLLEY.rgb.ring };
+      boltFrom(e, m, aim, sp, o);
+      g.n.forEach((n0, k) => {
+        const n = dense(e, n0);
+        for (let i = 0; i < n; i++) {
+          const th = ((i + k * 0.5) / n) * Math.PI * 2;
+          boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * g.r[k], Math.sin(th) * g.r[k]), sp, o);
+        }
+      });
+    },
+  },
+  // arms of bolts wheeling round the line to you, each set of arms turning its own way (a cross is 4 arms, r 0)
+  spiral: {
+    run(e, g, m, u, k) {
+      const rate = g.rate * (e.danger || 1),
+        t = u * g.len;
+      if (Math.floor(t * rate) === Math.floor(k * g.len * rate) && u > 0) return;
+      const [aim, a, b] = aimFrame(m, g.speed),
+        o = { dmg: g.dmg, rgb: VOLLEY.rgb.spiral };
+      g.arms.forEach((n, j) => {
+        for (let i = 0; i < n; i++) {
+          const th = t * g.spin[j] + (i / n) * Math.PI * 2;
+          boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * g.r[j], Math.sin(th) * g.r[j]), g.speed, o);
+        }
+      });
+    },
+  },
+  // a rail shot: after its charge, a fast line of bolts straight down where you were (dodge sideways as it fires)
+  lance: {
+    run(e, g, m, u, k) {
+      const n = g.n;
+      if (Math.floor(u * n) === Math.floor(k * n) && u > 0) return;
+      if (!e.lanceAim) e.lanceAim = aimFrame(m, g.speed, 0.3)[0];
+      boltFrom(e, m, e.lanceAim, g.speed, { dmg: g.dmg, rgb: VOLLEY.rgb.lance });
+      if (u >= 1 - 1 / n) e.lanceAim = null;
+    },
+  },
+  // slow mines thrown out in a cloud between you: they drift, slowing, and sit there a long while
+  mines: {
+    fire(e, g, m) {
+      const n = dense(e, g.n),
+        [aim, a, b] = aimFrame(m, g.speed, 0.6);
+      for (let i = 0; i < n; i++) {
+        const th = Math.random() * Math.PI * 2,
+          r = Math.random() * g.spread;
+        boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * r, Math.sin(th) * r), g.speed * (0.6 + Math.random() * 0.8), {
+          dmg: g.dmg,
+          rgb: VOLLEY.rgb.mine,
+          life: g.life,
+          tick: mineTick,
+        });
+      }
+    },
+  },
+  // flak shells: slow, and each bursts into a ring of bolts after a moment or once it's near you
+  flak: {
+    fire(e, g, m) {
+      const n = dense(e, g.n),
+        [aim, a, b] = aimFrame(m, g.speed, 0.8);
+      for (let i = 0; i < n; i++) {
+        const s = boltFrom(e, m, offAim(aim, a, b, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.15), g.speed, {
+          dmg: g.dmg,
+          rgb: VOLLEY.rgb.flak,
+          tick: flakTick,
+        });
+        Object.assign(s, { pop: g.pop * (0.8 + Math.random() * 0.4), bits: dense(e, g.bits), from: e, len: 3 });
+      }
+    },
+  },
+  // slow orbs that turn after you for a few seconds
+  homing: {
+    fire(e, g, m) {
+      const n = dense(e, g.n),
+        [aim, a, b] = aimFrame(m, g.speed, 0);
+      for (let i = 0; i < n; i++) {
+        const th = (i / n) * Math.PI * 2,
+          s = boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * 0.3, Math.sin(th) * 0.3), g.speed, {
+            dmg: g.dmg,
+            rgb: VOLLEY.rgb.homing,
+            life: g.life,
+            tick: homeTick,
+          });
+        s.turn = g.turn;
+      }
+    },
+  },
+};
+// a mine slowing to a drift
+function mineTick(s, dt) {
+  const k = 1 - Math.min(1, dt * 0.8);
+  s.vx *= k;
+  s.vy *= k;
+  s.vz *= k;
+}
+// a flak shell: bursts into a ring once its fuse runs out or it's close to you
+function flakTick(s, dt) {
+  s.pop -= dt;
+  if (s.pop > 0 && Math.hypot(SH.x - s.x, SH.y - s.y, SH.z - s.z) > 14) return;
+  s.life = 0;
+  const v = norm3([s.vx, s.vy, s.vz]),
+    a = norm3(cross3(v, Math.abs(v[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])),
+    b = cross3(v, a),
+    still = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0 };
+  for (let i = 0; i < s.bits; i++) {
+    const th = (i / s.bits) * Math.PI * 2,
+      d = [
+        a[0] * Math.cos(th) + b[0] * Math.sin(th),
+        a[1] * Math.cos(th) + b[1] * Math.sin(th),
+        a[2] * Math.cos(th) + b[2] * Math.sin(th),
+      ];
+    boltFrom(still, [s.x, s.y, s.z], d, 26, { dmg: s.dmg, rgb: VOLLEY.rgb.flak, life: 1.6 });
+  }
+  sparkAt(s.x, s.y, s.z, 8, 20, 6, 0.3);
+  if (Math.hypot(SH.x - s.x, SH.y - s.y, SH.z - s.z) < 90) sfx("hitb", 0.3);
+}
+// a homing orb turning toward you (its speed kept)
+function homeTick(s, dt) {
+  const sp = Math.hypot(s.vx, s.vy, s.vz),
+    to = norm3([SH.x - s.x, SH.y - s.y, SH.z - s.z]),
+    k = Math.min(1, dt * s.turn),
+    v = norm3([s.vx / sp + (to[0] - s.vx / sp) * k, s.vy / sp + (to[1] - s.vy / sp) * k, s.vz / sp + (to[2] - s.vz / sp) * k]);
+  s.vx = v[0] * sp;
+  s.vy = v[1] * sp;
+  s.vz = v[2] * sp;
+}
+
+// one frame of a ship's guns: each counts down; when one's ready and you're in reach, it charges (if it does) and fires
+function gunsTick(e, dt, d, off) {
+  if (e.stagT > 0 || e.cold) return void (e.gunRun = null);
+  const me = [SH.x, SH.y, SH.z];
+  // a pattern running (a sweep, spiral or lance) or charging holds the ship's other guns
+  if (e.gunRun) {
+    const r = e.gunRun,
+      g = e.guns[r.i],
+      P = PATTERNS[g.p];
+    if (r.charge > 0) {
+      r.charge -= dt;
+      e.flash = Math.max(e.flash, 0.06);
+      if (Math.random() < dt * 30) sparkAt(...gunMuzzle(e, g), 1, 27, 3, 0.3, [e.vx, e.vy, e.vz]);
+      if (r.charge <= 0 && P.fire) {
+        P.fire(e, g, gunMuzzle(e, g));
+        gunSound(g, d);
+        e.gunRun = null;
+      }
+      return;
+    }
+    const k = r.t / (g.len || 0.8);
+    r.t += dt;
+    const u = Math.min(1, r.t / (g.len || 0.8));
+    P.run(e, g, gunMuzzle(e, g), u, k);
+    if (u >= 1) e.gunRun = null;
+    return;
+  }
+  e.gt = e.gt || e.guns.map(g => g.cd[0] * (0.5 + Math.random()));
+  const seen = clearLine([e.x, e.y, e.z], me);
+  for (let i = 0; i < e.guns.length; i++) {
+    const g = e.guns[i];
+    e.gt[i] -= dt * (e.danger || 1) * (g.locked && e.lockOn >= 1 ? 1.6 : 1);
+    if (e.gt[i] > 0 || d > (g.range || VOLLEY.range) || !seen || (g.nose && off > SHIP.enemyCone)) continue;
+    e.gt[i] = g.cd[0] + Math.random() * (g.cd[1] - g.cd[0]);
+    const P = PATTERNS[g.p];
+    if (g.charge || P.run) {
+      e.gunRun = { i, t: 0, charge: g.charge || 0 };
+      e.gunS = Math.random() < 0.5 ? -1 : 1;
+      if (g.charge && d < 150) sfx("alert", 0.3);
+      if (!g.charge) gunSound(g, d);
+      return;
+    }
+    for (let b = 0; b < (g.burst || 1); b++) e.burstQ = (e.burstQ || []).concat({ i, t: b * 0.1 });
+  }
+  // bursts: the same gun again a beat later
+  if (e.burstQ && e.burstQ.length) {
+    for (const q of e.burstQ) q.t -= dt;
+    for (const q of e.burstQ.filter(q => q.t <= 0)) {
+      PATTERNS[e.guns[q.i].p].fire(e, e.guns[q.i], gunMuzzle(e, e.guns[q.i]));
+      gunSound(e.guns[q.i], d);
+    }
+    e.burstQ = e.burstQ.filter(q => q.t > 0);
+  }
+}
+// a gun's report, close enough to hear
+function gunSound(g, d) {
+  if (d < 120) sfx("egun", g.p === "fan" ? 0.2 : 0.45);
 }
