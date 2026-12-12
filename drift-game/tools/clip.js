@@ -1,4 +1,4 @@
-// Shared by poses.js and smoke.js: runs inside the game's page (it is sent over as text).
+// Shared by poses.js and smoke.js: runs inside the game's page (they are sent over as text).
 // How your third-person body sits in the world this moment: lattice points inside a wall (inWall) or under the deck
 // (under, deepest: sink), how deep the worst one is in the wall (deep), and on a wall the gap left between the body
 // and the wall's face (gap: near zero means the feet or hands really touch it).
@@ -48,4 +48,19 @@ function clipOf() {
     pose: P.wall ? P.wall.kind : "",
   };
 }
-module.exports = { clipOf };
+// How far a body you hold (carried over your shoulders, a human shield) sits inside your own this moment: the number
+// of its voxels that share a 1.6 cm cell with one of yours (a few is a hand on them; hundreds is a body through yours)
+function heldOverlap(e) {
+  const me = playerBody();
+  if (!me || !e) return null;
+  const q = 0.016,
+    A = bodyPoints(me),
+    B = bodyPoints(enemyBody(e)),
+    cells = new Set(),
+    key = (x, y, z) => (Math.round(x / q) + 2048) * 16777216 + (Math.round(y / q) + 2048) * 4096 + Math.round(z / q) + 64;
+  for (let i = 0; i < A.length; i += 3) cells.add(key(A[i], A[i + 1], A[i + 2]));
+  let n = 0;
+  for (let i = 0; i < B.length; i += 3) if (cells.has(key(B[i], B[i + 1], B[i + 2]))) n++;
+  return n;
+}
+module.exports = { clipOf, heldOverlap };

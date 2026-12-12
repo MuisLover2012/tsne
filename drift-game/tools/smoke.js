@@ -4,7 +4,7 @@
 // Screenshots: pass --shots to save them in /tmp (core-*.png).
 const { chromium } = require("playwright");
 const path = require("path");
-const { clipOf } = require("./clip.js");
+const { clipOf, heldOverlap } = require("./clip.js");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
 const SHOTS = process.argv.includes("--shots");
 (async () => {
@@ -30,7 +30,7 @@ const SHOTS = process.argv.includes("--shots");
   };
   await pg.goto(URL);
   await pg.waitForTimeout(800);
-  await pg.evaluate(`window.clipOf = ${clipOf}`);
+  await pg.evaluate(`window.clipOf = ${clipOf}; window.heldOverlap = ${heldOverlap}`);
   // helpers inside the page: sim(seconds, fn) steps the game at 60 fps, calling fn(t) first each step (to hold keys)
   await ev(() => {
     window.sim = (sec, fn) => {
@@ -3578,6 +3578,14 @@ const SHOTS = process.argv.includes("--shots");
     BOLTS.push({ x: g.x + 1.5, y: g.y, z: 0.45, vx: -14, vy: 0, vz: 0, sx: g.x + 3, sy: g.y });
     sim(0.25);
     r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < walk0;
+    // held in front of you, pressed against you but not through you (a fist on the collar at most)
+    const tpv = TPV;
+    TPV = true;
+    P.tpd = 1.45;
+    r.inYou = heldOverlap(g);
+    r.shieldFit = r.inYou < 40;
+    r.inYou = String(r.inYou);
+    TPV = tpv;
     promptCB && promptCB();
     r.shove = !g.held && !!g.tip && !P.poseM && stat("walk", 1) === walk0;
     // Killcam: four kills inside a minute earn one, and rounds pass through you after it; Killcam chain: every two
@@ -3663,6 +3671,15 @@ const SHOTS = process.argv.includes("--shots");
     q.act && q.act();
     emit("tick", { dt: 1 / 60 });
     r.carry = P.carry && P.drag === e && e.lift > 0;
+    // seen from behind, the body lies across your shoulders, not through your chest (a hand's worth of contact at most)
+    const tpv = TPV;
+    TPV = true;
+    P.tpd = 1.5;
+    emit("tick", { dt: 1 / 60 });
+    r.inYou = heldOverlap(e);
+    r.onShoulders = r.inYou !== null && r.inYou < 30;
+    r.inYou = String(r.inYou);
+    TPV = tpv;
     carryDrop(e);
     P.crun = false;
     // Smoke bombs: you carry a couple, and throwing one uses it
@@ -3679,7 +3696,11 @@ const SHOTS = process.argv.includes("--shots");
     resetRoom(2);
     return r;
   });
-  check("infiltration: crouch run, running grab, smoke bombs, vanish after a takedown", Object.values(inf).every(Boolean), inf);
+  check(
+    "infiltration: crouch run, running grab (the body on your shoulders, not through you), smoke bombs, vanish after a takedown",
+    Object.values(inf).every(Boolean),
+    inf,
+  );
   // ---- acrobatics (15e): dodge, slide shot, dodge reload, wall jump, wall grab, wall run, perfect dodge, gun swap
   const acro = await ev(() => {
     const r = {};

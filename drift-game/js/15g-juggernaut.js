@@ -29,7 +29,7 @@ const JUGG = {
   },
   // shield: reach to grab; the fit (voxels in front) and step to your left; how long they hold still; your pace;
   // one-handed spread; the shove and how long they lie after it
-  shield: { reach: 1.1, fit: 12, side: 0.16, hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
+  shield: { reach: 1.1, fit: 16, side: 0.16, hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
   scare: { kills: 3, win: 8, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
 };
@@ -252,7 +252,8 @@ function shieldTick(dt) {
 function shieldHit({ who: e, bolt: b }) {
   const v = Math.hypot(b.vx, b.vy) || 1;
   e.hp -= BOLT_DMG;
-  Object.assign(e, { flash: 0.08, fl: 0.25, fdx: b.vx / v, fdy: b.vy / v });
+  // they double over the hit, away from you (a jerk back would drive them through your chest)
+  Object.assign(e, { flash: 0.08, fl: 0.25, fdx: Math.cos(P.a) * 0.6, fdy: Math.sin(P.a) * 0.6 });
   impactAt("flesh", e.x, e.y, 0.8);
   if (e.hp > 0) return void bark(e, "Hold your fire! It's me!");
   Object.assign(e, { dead: true, dieT: 0, ddx: b.vx / v, ddy: b.vy / v });

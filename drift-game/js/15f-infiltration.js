@@ -22,7 +22,7 @@ const INFIL = {
   pour: { haze: 1.6, ring: 0.7, soot: 0.35, puffs: 18 }, // a second: haze at the source and round it, puffs of smoke
   vanish: { len: 5 },
   opener: { dmg: 45, stag: 2.6, kb: 1.5 },
-  carry: { up: 0.5, low: 0.12, side: 0.4, back: 0.02 }, // carrying: how high the body sits (lower crouched), its feet out right and back
+  carry: { up: 0.56, low: 0.12, side: 0.4, back: 0.16 }, // carrying: how high the body sits (lower crouched), its feet out right and back
 };
 // a smoke bomb: thrown like a noise-maker (13d throwDecoy), silent when it lands
 const SMOKEBOMB = {
@@ -197,13 +197,17 @@ function carryTick() {
   const b = INF.carried;
   if (!b) return;
   if (P.drag !== b || b.hidden) return carryDrop(b);
-  const C = INFIL.carry,
-    fa = TPV ? (P.bodyA ?? P.a) : P.a, // where your body faces (third person turns it to where you walk)
+  // where your body is this frame (third person): it rides your shoulders as they lean into a run and bob with each step
+  const me = playerBody() || { fa: P.a, lean: [0, 0], oz: P.jz },
+    C = INFIL.carry,
+    fa = me.fa,
     c = Math.cos(fa),
-    s = Math.sin(fa);
-  b.x = P.x - s * C.side - c * C.back; // its feet off your right shoulder, lying across to the left
-  b.y = P.y + c * C.side - s * C.back;
-  b.lift = C.up - C.low * P.cr + P.jz;
+    s = Math.sin(fa),
+    h = C.up - C.low * P.cr,
+    th = Math.hypot(me.lean[0], me.lean[1]);
+  b.x = P.x - s * C.side - c * C.back + me.lean[0] * h; // its feet off your right shoulder, lying across to the left
+  b.y = P.y + c * C.side - s * C.back + me.lean[1] * h;
+  b.lift = h * Math.cos(th) + me.oz;
   b.fa = fa - Math.PI / 2; // facing your left, tipped that way: face down
   [b.ddx, b.ddy] = [s, -c];
   b.dieT = Math.max(b.dieT ?? 1, 1);
