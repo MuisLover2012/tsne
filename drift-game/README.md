@@ -21,9 +21,13 @@ saves) and content (data). Three small pieces keep the systems apart:
   tuning tables (`MOVE`, `SHOT`, ...).
 - **Saving.** Each system registers its own part with `saveable(name, save, load)`; a save is one JSON object in the
   browser's storage. Parts missing from an older save are skipped, so new systems never break old saves. Saved now:
-  the setup, your kit and place, and how the market's people feel about you (the room itself starts fresh).
+  the deck you're on and its setup (a save in your runner's cabin loads back in the cabin; one made aboard a cutter you
+  boarded puts you by your own helm), your kit and place, and how the market's people feel about you (the room itself
+  starts fresh). Chests, quest flags and the areas you've seen are put back exactly as saved, so a chest first emptied
+  after the save is full again.
 
 ## The training deck
+Its data (layout, lamps, guards, people) is in `content/levels/training-deck.js`; every level is a file like it.
 - **West room:** where you start, by the training console. Bare, with a pillar and a crate, for trying out movement.
 - **Two ways east:** a short hall through the north door, or a long narrow corridor through the south door, which
   also runs on down to the yard (guards use every route, so you can be flanked).
@@ -38,14 +42,49 @@ saves) and content (data). Three small pieces keep the systems apart:
   worker, is saving up to leave. The Unvoted guards never come in, and the market's people aren't on their radio.
 - **Alarm beacons** in the hall, the gallery and the yard flash red once the alarm is up, washing the screen red
   when you're near one.
+- **Things break** (`js/13p-break.js`): every object made of voxels takes a hole where each round hits it and falls
+  apart into tumbling voxel chunks once it has taken enough. Each has its own hardness (`BREAK`): wood goes quickly (a crate
+  takes three rifle rounds, a stack of crates seven, a bench four), metal lasts much longer (a barrel eight, lockers
+  eighteen, a console or vending machine about a magazine, the generator over forty). Wood splinters and takes big
+  holes, metal sparks and takes smaller ones. Everything wears in stages, tearing a few more gouges each time a quarter of it is gone.
+- **Heavy cover** (`barrier`: one by the start, one in the hall, two in the yard): waist-high armoured blocks that take
+  about two whole rifle magazines (45 rounds) to break, chipping slowly, so you can lean on them for a while. Your cover wears away, and so does theirs. Guard bolts and pulse charges
+  break things too (one charge splinters a crate, two break it). Shooting a lamp puts it out.
+- **Pillars blow** (the solid pillars in the hall, the yard and by the start). They're machinery under pressure. Each
+  round chips one, and it takes more than heavy cover (53 rifle rounds, over two magazines). Every round leaves a scar right where it hit: a chip,
+  then (more rounds into the same spot) a crater with cracks and soot round it, then a hole torn through onto the pipes
+  and glowing works inside, which glow hot while it vents (`pillarScar`, `WEAR`; drawn by `wornTex` in 04-surfaces).
+  Scars that took a few rounds leak steam, a thin wisp at first, then jets with sparks (`SCAR`, `pillarLeak`). Hurt by half it leaks sparks; at zero it vents for about a second
+  (sparks pouring off it, a red glow blinking faster, a hiss), then blows: the whole pillar is torn into big chunks of
+  its own plating that fly across the room and settle as rubble, and the wreck burns and smokes for a while, lighting
+  the room orange. Close in it drops a trooper and hurts you badly (70); further out it still hurts (24 to you, half if
+  you're crouched behind low cover); walls stop it. Anything right by it (a console, lockers, crates)
+  is torn apart, heavy cover loses most of its strength, and further out props take a beating. It puts out a lamp right above it and sets
+  off pillars close by. Where it stood is open floor, so cover and sight lines change. Guards use them too: a guard
+  fighting you who sees a pillar right by you, with none of its own people near it, shoots the pillar instead ("Hit the
+  pillar by them!"); drilled guards think of it more often than a rabble, reckless ones hardly ever. Don't hide behind
+  one in a fight for long. A bin with a body hidden in it lets the body fall out when it breaks.
 - **The console** (E) cycles the setups and resets the deck: one guard, two, three (all in the hall), a squad of
-  five (one more in the gallery and one in the yard), or the whole deck with eight. Going down or the pause menu
+  five (one more in the gallery and one in the yard), the whole deck with eight, seven, then a scavenger crew and
+  an elite squad (five each, in the hall, to compare). Going down or the pause menu
   resets too.
 
 ## How people look
-Everyone is built from voxels by `voxPerson` from a small table of what they wear (`PEOPLE_DEF` in `06-room.js`,
+Everyone is built from voxels by `voxPerson` from a small table of what they wear (each person's `wear` in the level file, `content/levels/`,
 `EO` for the guards, `LOOK` for you). To fit the worn-down decks, nobody looks freshly made: every outfit gets
-scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). Optional gear, all data:
+scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns it off). People have real proportions, about seven heads tall: the
+body is designed on a 24 x 22 x 54 plan and drawn into a 34 x 38 x 69 grid (deep enough for a shouldered rifle out front) 1.27 times finer upward and about 1.2 across and front to back, for a solid, compact build with a straight (not pinched) waist (`PS`, `PSX`, `PSY`, `planTools`), while
+the head keeps one grid voxel per plan voxel, so it is smaller against the body but keeps its face detail. Shoulders
+sit at about four fifths of the height, the legs are half of it. A standing person is about 0.75 tall; `NECK_Z` and `TOP_Z`
+Guards (`rifle` in their look) aim a shouldered rifle (`voxRifleAim`): stock in the right shoulder, the right elbow
+winged out, the left arm under the handguard, the barrel out to `RIFLE_MUZZLE`, where `guardMuzzle` starts their shots. You aim a pistol pushed out in both hands, arms nearly straight, the gun
+in front of your face.
+(where the helmet starts and the top of the head) come from the grid and set head hits, the body's hit height, your eye
+(`EYE`, just under a guard's helmet) and cutscene eye lines, so they follow any change to `PS`. Your chest tapers to the waist with rounded shoulders; guards
+(`bulk` in their look, `EO`) keep a straighter, square-shouldered trunk in their padded fatigues. Every arm has the same length
+(`ARM_LEN`: upper arm 9.2, forearm 8.6 plan voxels, so a hanging hand reaches the upper thigh). A pose only says which way the
+parts point (`armSwing`), or, when the hand holds something (a gun, a parcel, a neck), where the hand goes, and the
+elbow bends to fit (`armReach`). Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
 `goggleGlow` for lit lenses), `strap` (a strap across the chest), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
@@ -54,29 +93,81 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 ## Controls
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
-  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, vault; never a takedown) · H holster · V third person ·
-  P or Esc pause · [ ] brightness. Click the screen to take the mouse.
-- Keys added since: F stim · 1/2 or Tab swap main gun and sidearm · T next variant.
+  Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
+  P or Esc pause · [ ] brightness. Click the screen to take the mouse. In full screen the browser keeps Esc for itself,
+  so losing the mouse mid-play (Esc, or switching windows) pauses the game (16-pause).
+- Keys added since: F stim · B bandage (Patch up) · Y tag (Sharp eye) · N smoke bomb (Smoke screen) · 1/2 or Tab swap main gun and sidearm · T next variant.
 - Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
-  d-pad up next variant · d-pad down stim · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
-- **Menus with a pad** (`openMenu`, `padMenu`): the start card, pause menu and armoury take the pad. D-pad or left stick
-  jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls, Menu starts
-  play from the start card. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
+  d-pad up next variant · d-pad down: tap a stim, hold to bandage · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
+- **No start card**: the game opens straight on the training deck; the first click goes full screen and takes the
+  mouse. The controls list sits in the pause menu. The pause menu's **Start over** (`startOver`, 15b) puts you back at
+  level 1 with every point given back and unlimited points (test mode), in a fresh room. The game starts in test mode
+  too, and the Skills screen then shows **Learn everything** (`learnAll`): every stat to 10, every perk to its top rank.
+- **Menus with a pad** (`openMenu`, `padMenu`): the pause menu takes the pad. D-pad or left stick
+  jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
   straight to a tab; the same key closes it), or View on a pad, or the pause menu's button. With a pad the wheel follows the left stick or d-pad (`hubPad`, `hubAim`): the dark disc in the middle moves with it, the screen it points at lights red (the Log when the stick rests), A opens it, B closes; nothing opens until you press A. On a screen the pad layout is fixed (`suitPad`, `suitNav`): up/down walk the list (the entry you're on is picked), LB/RB change the group along the top of the screen (`groups`/`setGroup` on a tab: Equipment's Outfits, Armour, Weapons, Space suits, Supplies in `EQ_GROUPS`; the Skills trees; the Log's active and done), left/right change slot inside a group (Armour: helmet, chest, arms, legs) or the group where there are no slots, A/X/Y press the buttons under the entry (their key is drawn on them), B goes back to the wheel (screens only change there), the right stick scrolls; the hint line at the bottom names each key. It opens on a wheel
   (`HUB`): Skills up, Character right, Map down, Equipment left, the Log in the centre, your health, armour, stims and
-  credits below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
+  power cells below. Push a direction (arrows, WASD, d-pad or stick) to open that screen; Enter / A opens the log. In a
   screen, Q / E or LB / RB change the group along its top, 1 to 5 jump to a screen, Enter / A picks, Esc / B goes back to the wheel, and from the
   wheel closes. Play stands still while it's open. A quiet, minimal look: bone-white type on near black, hairlines instead of boxes, one red mark for where you are and what you pick, fonts Manrope and JetBrains Mono. The rest of the screen (HUD, prompts, messages, stealth readout, talking, the
-  start card, pause menu and armoury) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  pause menu) uses the same look: the block at the end of `css/style.css`, variables on `:root`.
+  Over that sits a hollow layer (the last block of `css/style.css`): frames are hairline outlines with bright corner
+  ticks (`--uFrame`, any box can wear it), buttons and chips are outlines (the picked one white with a red dot, never a
+  white fill), bars are empty tracks that fill with a line, and the map draws rooms as outlines with only doors and the
+  picked area filled. The suit menu itself has no frame: it fills the screen.
+  On top of that is frosted glass in 3D (the very last block): every pane (HUD, messages, menus, cards) is frosted
+  glass with a bright top rim and round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`).
+  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene that turns a little toward
+  the mouse (`suitTilt` sets `--rx`/`--ry` on `#menu`); its columns stand at angles. The wheel (`hubRing`) is a dial
+  lying back, built from layers at different heights, with a light wedge that swings to the screen you point at
+  (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
+  forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
+  Colours are RGB triples on `:root` (`--ink`, `--dim`, `--on` for picks, `--bad` for danger, `--bg`).
+  Panes have no outlines (no border, rim line or corner ticks): frost alone sets them apart. The always-on HUD
+  (health, ammo, power cells, stealth, the use prompt) has no pane at all: bare type and thin bars with a soft shadow.
+  Anything you can pick warms up like a vacuum tube when pointed at (the valve glow, last block of the CSS: `--tube`,
+  warm-up `--tubeOn`, slow cool-down `--tubeOff`); the picked entry keeps a faint ember. The Skills screen's scene
+  is drawn in voxels (`js/15d-skillvox.js`, numbers in `VOX`): the ten trees lie one behind another along a track that
+  runs on for ever both ways (slot m holds tree m mod 10, `voxLen`), floating over the
+  frosted pane with no backdrop or floor (each tree its own shade of orange, `look` in `content/skills.js`), each perk a voxel tube of
+  light on a pad, one segment per rank (held ones lit and glowing, the rest clear glass; the pad warmer per rank), wires of
+  small blocks along the ground from each perk to the ones that grow from it, a pulse running up lit ones; each wire turns across near the lower perk (`VOX.turn`), leaving room for the names. It is seen
+  from above in hard forced perspective, after sem's sketch: a wide lens close in, so the near tube is big and the far
+  rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
+  (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is
+  plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
+  camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
+  from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
+  it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
+  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the left side names the trees before and after this one, the next one
+  above (the way you fly; `.skRail`, each name a click away). RB / LB (Q / E) fly the camera forward over the top of this tree
+  and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
+  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead and the rail lights up;
+  up and down choose a tree (nothing moves by itself), and letting go dives into the one you're on. A click on a
+  perk picks it, a second click on it learns a rank (the tab's `click` hook, which 18b now asks first); the card's
+  buttons keep their places (a greyed-out first button at the top rank), so a double click never gives points back. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
+  follows how far it still has to fly. Perks you can learn now breathe a soft glow, the one under the mouse lights up,
+  and the key line under the screen says what each key does here (a tab's `hints` hook in 18b). Zoomed in, the camera follows the picked perk up the tree, and the
+  picked tube lifts and glows. The camera glides between spots every frame (`VCAM`, `voxAim`). The window keeps one
+  size whatever the tree (fixed heights, last CSS block). The
+  d-pad and stick follow the tree's own lines (`treeStep`, a tab's `nav`): up to the perk that grows from this one,
+  down to its parent, left and right along the row, down from the root to the stats.
+  Menus redraw by changing only what differs (`morphInto` in 18b), so moving around never flashes the screen. The wheel's light follows the stick's own angle and always turns the short way (`HUB_AIM`).
+  The HUD corners lean in 3D (outer sides near, like a visor curving round you); the stealth readout sits at
+  the bottom middle, leaning back. A compass strip runs along the top (`js/18f-compass.js`), tilted back like a band
+  round your helmet: it shows headings, the quest step you're on as a red diamond with its distance, and the deck's
+  areas and traders.
   Every colour and font
   is a CSS variable on `#menu`. Five screens:
   - **Character**: name and portrait (placeholders until character creation), your build as background, health,
-    armour, credits, cells, and the main stats read live through `stat()` (green when something changed them).
-  - **Equipment** (`js/18c-items.js`): categories (Outfits, Head, Arms, Legs, Weapons, Body armour, Space suits, Aid,
-    Gadgets, Ammo, in `ITEM_CATS`) over a
+    armour, protection, power cells (money), charge packs (ammo), and the main stats in three short groups (Shooting, Sneaking, Moving) read live
+    through `stat()` (marked when something changed them).
+  - **Inventory** (`js/18c-items.js`): four groups along the top (`EQ_GROUPS`): **Armory** (weapons, chest armour,
+    helmet, arms, legs, space suit, picked with left and right), **Apparel** (outfits, and uniforms taken from bodies),
+    **Med** (stims) and **Misc** (noise-makers, cells, suit sealant); each over a
     scrollable list; the picked item turns slowly as a large voxel render (`drawVoxTurn`), with what it does, its stat
     changes and a button to carry or use it. Guns use their real models; armour, stims, noise-makers and cells have small
     models in `ITEM_MODELS`. A strip along the bottom shows everything you wear, each with a small render; picking one
@@ -85,11 +176,10 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Gear** (`js/18a-gear.js`, data in `GEAR`), in three layers:
   - **Clothes** (24 outfits from around the station, short rows in `outfits({...})`, all in your locker from the start, like every helmet, arm and leg piece, chest armour and suit: pick one and A wears it, on your body in play at once; what's scarce is mending, not getting): looks only (colours, coats,
     hoods, face wraps, goggles, straps, packs), sometimes a small stat change. They don't protect.
-  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (the body armour
-    of 14-armor). Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each
-    piece has an armour rating and durability (`GEAR_STATS`): ratings add up and stop rating / (rating + 150) of what
-    gets past the chest armour; every hit wears 1 durability off each worn piece, and a dented piece protects less. The
-    stall mends armour for credits.
+  - **Armour** over the clothes: a helmet, arm plates and leg plates (three of each), and chest armour (14-armor).
+    Plates are drawn as a shell over the outfit (`armourShell` in 03-voxels, `plates` in the look). Each piece has an
+    armour rating and durability (`GEAR_STATS`); a piece guards only its own place (see "Health, armour and
+    takedowns"), and each hit there wears 1 durability off it, so a dented piece protects less. The stall mends armour.
   - **A space suit** over everything (it hides the rest). It is the outer layer: it takes 50% of every hit first, out of
     its integrity, which never charges back. Only **suit sealant** mends it (35 a can), and sealant is scarce: you start
     with one, the stall has two in all, a dropped guard carries one 6% of the time. Integrity and sealant are saved and
@@ -97,13 +187,35 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   You start in deckhand coveralls with a worn Hullrunner suit; every other piece is in your locker too, worn from the
   Equipment screen (chest armour swaps keep the share of armour you had, `swapArmor`). The Equipment screen shows a stats panel with bars for every item: guns (damage, fire rate,
   damage a second, magazine, reload, accuracy, noise, weight, compared across all guns), armour, clothes and suits.
-  - **Skills**: three small trees (Body, Gun, Shadow) as data in `SKILLS`; each skill adds stat modifiers. Points are a
-    fixed 4 for now, until levelling decides where they come from (PLAN step 3). Saved.
+  - **Skills** (`js/15b-skills.js`, data in `content/skills.js`), laid out after sem's sketch: your level and XP,
+    then one big frosted pane showing one tree at a time, growing up from its root at the bottom (round dots with the
+    rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
+    A tree may have its own icon (`icon` in the data, an image path in `content/icons/`), shown faint behind it
+    (`treeIconHtml`). Arrows on the pane's foot (and
+    LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
+    what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
+    details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and
+    levelling" below. Saved.
   - **Map**: the level drawn from its own grid, areas named in `MAP_AREAS`, areas you haven't been to stay dark. Saved.
   - **Log**: quests as data in `QUEST_LOG` (steps with a `done()` check): walk the deck, drop every guard, visit the
     market stall. Story quests come later.
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
+
+## Cutscenes (`js/18m-cutscene.js`, scenes in `js/18n-scenes.js`, how to write one in `CUTSCENES.md`)
+A scene is a short text script: who is in it and where they start, then timed lines for walking, turning, poses and
+gestures (`ARM_POSES` in 03-voxels: wave, point, folded arms, holding out a parcel, sitting, ...), lines of speech
+shown as subtitles, camera shots (close-up, over the shoulder, two-shot, follow, orbit, fixed, shake), fades, letterbox
+bars, title cards and sounds. People move their hands while they talk, and poses ease into each other. The sound is
+worked out from the script (`18o-cutsound`): boots ringing on the plates, babbled old-school voices, rustling gear,
+doors, the deck's hum and vents, all in a metal-room echo. The world holds still while one plays and the HUD goes; any key twice (A, B or Menu twice
+on a pad) skips it, and you are left where the scene put you. Everything on screen is worked out from the scene's
+clock alone, so `tools/cutscene.js` can draw any moment and check a scene (walking through walls, the camera in a
+wall, someone speaking off screen, lines too fast to read) without playing it. The demo, `parcel`: you walk into the
+market and Pell hands you a sealed parcel for the Loading Bay. Open `index.html#cut=parcel` to watch it.
+Scenes can also play in space (`place space`, drawn by `18p-cutspace` with the spacewalk's sky and station): ships
+(`runner`, `hauler`, `cutter`) fly along 3D paths with glowing engines and trails, and their engines roar and pass with
+a doppler shift. The demo, `flyby` (`index.html#cut=flyby`): a runner leaves the station and goes by the camera.
 
 ## The spacewalk (17-eva)
 - **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you
@@ -117,18 +229,43 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Air** lasts three minutes (faster boosting). Out of air you black out and wake in the airlock, hurt. Back at the
   hatch, E takes you in and refills both.
 - **Outside**: the deck you walked through as a hull of plates, a bridge block with lit windows, a mast and dish, a
-  truss with solar wings, a docking module, tanks underneath, roof clutter, handrails and blinking nav lights; a
-  grey, scarred planet below with city lights on its night side, and stars. Drawn in full 3D with the polygon filler
+  truss with solar wings, a docking module, tanks underneath, roof clutter, handrails and blinking nav lights;
+  open space and stars all round (no planet), and the rock field and traffic further out (17h). Drawn in full 3D with the polygon filler
   (no shear), lit by the sun, through the same finishing pass.
+
+## How places sound (`js/02b-acoustics.js`, how to use it in `SOUND.md`)
+Nothing is tuned per room. Every sound in the world is put together from what made it, the place it's heard in (worked
+out from the walls' material and the room's size, from the level's rects) and where it happened (distance, side, and
+whether a wall is in the way). A level lists its areas under `acoustics.zones` (the training deck: steel hull, grating in
+the south corridor, a padded gallery on matting, a booming cargo bay in the yard, a wood-panelled shop and a dirt garden).
+Floors that sound different get their own look (`FLOOR_TEX` in 04-surfaces). Out on a spacewalk there's no air: shots
+are silent and only strikes on the hull close by are felt as a dull knock. Footsteps (yours and guards') go through two
+high-pass filters at `STEP_HP` (130 Hz, 02-audio) so the boot thud and its echoes don't build into a low drone on headphones.
+
+## How people talk (`js/02c-mumble.js`, how to use it in `SOUND.md`)
+Nobody's voice is recorded. Each line is turned into mumble speech as it types out: a buzz through three vowel bands,
+one sound per group of vowels, the rhythm from the typewriter (commas and stops pause) and the tune from the punctuation
+(a question rises, "!" starts high, "..." trails off, CAPITALS shout). Each part of the station has its own tongue: the
+corp guards' clipped, flat drill-speak through gritty helmet speakers that click on and hiss off, the market's sing-song
+drawl, the dockhands' low creaking grumble. Who someone is shifts their voice: size, age, temper (the reckless fast and
+loud, the timid high and breathy) and drill (drilled guards speak flat). Barks type out over heads in step; in the talk
+box, Enter/E/Space shows the whole line at once and the voice stops.
 
 ## Screen, camera and sound
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
   to play goes full screen.
-- **Frame rate**: the loop draws at most about 75 frames a second, so 120 and 144 Hz screens don't draw twice the frames
-  for nothing; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
+- **Finishing pass on the graphics card** (`js/01b-gpu.js`): the game draws each frame on the CPU into small buffers,
+  then one WebGL2 shader does the whole finish (palette, reflections, particle smoke and glow, fog, halos, bloom, mood
+  grade, dither) and blows it up to the screen. It draws exactly the same picture as the CPU loop in `present()` (a smoke
+  check compares them pixel by pixel) and takes the finish from about 9.5 ms to about 2.5 ms of CPU a frame at Medium.
+  Browsers without WebGL2, or with only a software one (headless tools), use the CPU loop. `localStorage` `drift.gpu` =
+  `"0"` forces the CPU, `"1"` the card. **Any change to the look in `present()` must also go into `GPU_FS`.**
+- **Frame rate**: the loop draws every refresh of the screen, so a 90, 120 or 144 Hz screen gets as many frames as the
+  computer can make; if frames take over 20 ms for 4 seconds at Medium or High detail, a note says where to lower it once.
 - **Picture detail** (`QUALITY` in 01-core, the Detail button in the pause menu): the frame is 320x180 (Low), 480x270
-  (Medium, the default) or 640x360 (High). Changing it saves, reloads and loads you back where you were. Anything sized
+  (Medium, the default) or 640x360 (High). Changing it keeps where you are in a slot of its own (`drift.resume`, so your own F5 save stays as it was), reloads
+  and puts you back. Anything sized
   in pixels of the old frame (the horizon's tip, bob and kick, the gun's place, the fist, crosshair, sparks, lamp glows,
   bloom) is scaled by `RS`, so the game looks and aims the same at any detail, only finer.
 - **Sights and the muzzle** (`SIGHTS`, `adsModel`, `muzzleEnd` in 04c-guns): every gun has a sight (iron notch and a
@@ -145,9 +282,116 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   gliding in the kneel. With empty hands the camera sits centred, further back and higher, and orbits freely: your
   body turns to face where you walk (`P.bodyA`). With a gun drawn it goes over the shoulder, your body faces where you
   aim, and a reticle with a dark rim and a centre dot (`tpReticle`) marks the screen centre, where shots land.
-- **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, a heel thud and the plate
-  ringing, a rattle when running, soft when crouched, a heavy clang on landing; guards' steps too. Steps and shots
-  ring in a short room echo (`reverb`).
+- **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, dull rather than sharp: a heel thud and the plate
+  ringing low and short, a muffled scuff, then the steel hall's echo (`STEP_ECHO`: three ever duller repeats), a rattle when running, soft when crouched, a heavier clang on landing; guards' steps too. Kept
+  soft, and every step is pitched apart from the last (`stepPitch`: 0.84 to 1.16, never within 0.06 of the step
+  before). Steps and shots ring in a short room echo (`reverb`).
+
+## Fighting on a spacewalk (17b-evafight, data in `content/space/`)
+- **Your gun works outside**: the same trigger, magazine, aim and reload as on the deck (pad: RT fire, LT aim, **Y
+  reloads** out here, since X brakes). There's no air to carry sound, so shots are muffled. Every round pushes you
+  back a little, and nothing slows you down after, so a long burst sets you drifting.
+- **Your suit is all you have**: everything that hits you outside hits the space suit. The armour plates you wear
+  under it cut each hit by their rating, then the suit's integrity takes the rest. Health isn't touched while it holds.
+  The HUD shows SUIT above air and fuel.
+- **A breach kills**: at zero integrity the suit tears open and the air goes. You have 6 seconds to seal it (F or
+  d-pad down: one suit sealant, 1.2 s of work); otherwise you die out there, the screen frosts over and the deck
+  starts again. Your suit stays as torn as it was, so you can't go out in a breached suit until you seal it; with no
+  suit on, the airlock seals you into the best whole one you own.
+- **Raiders** (`content/space/hull-raid.js`, `addEvaFight`): 8 s after you go out, three boarders in suits come round
+  the docking module (two scavs, 80 integrity, one heavy, 150). They hang 6-11 cells off you where they have a line
+  on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (14 each),
+  led to where you're drifting. Before each burst the visor flares red and a tone sounds. Their aim settles the
+  longer they watch you. A red chevron marks each one. Their suits breach like yours: a round through the visor does
+  double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
+  Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
+- **Moving in a suit** (17j-evamotion, numbers in `EVAM`): the view leans into your side jets and nods with your
+  thrust, swings a touch behind every change of speed and springs back, and rises and falls with your breathing.
+  Grab the hull and your gloved hand comes up and closes on it; push off and both hands shove. Each breath out fogs
+  the bottom of the visor, quicker and thicker on hard boosts or short of air. Raiders move in theirs: the body only
+  half follows the aim while arms and gun do the rest (lowered until they've seen you), they lean and bank into their
+  thrust, their legs kick while the jets burn (lit blue) and drift loose while they hang, heads turn while they
+  search, and a dead one's limbs flail as it tumbles. Hits flash white and knock bits of suit off; a kill bursts.
+
+## Flying and ship fights (17c-flight, 17d-repair, data in `content/space/`)
+- **Home on a reset** (`shipHome`, 17c): any reset of the room (going down, a load, Start over) puts your runner back in
+  its dock and ends any fight out there; Start over also mends its hull and restocks seekers and chaff (event `newgame`).
+- **The helm** is the console by the airlock in the west room (E, or A on a pad): your runner leaves the dock. Open
+  `index.html#ship` to start out there.
+- **Flying** (numbers from drift-fp's flight): thrust pulls you to full speed along the nose; let go and you coast,
+  your momentum swinging round with the nose so turns never skid. Brake holds you at a stop; press again to back off
+  slowly. Turning eases in and out, and the sticks follow a curve (fine near the middle, fast at the edge). The chase
+  view hangs back and swings round late, and the runner banks into turns. Pad: right stick turns, left stick
+  up/down thrust and brake, sideways slides, A boost, X dodge (a hard kick sideways and half a second nothing hits
+  you), d-pad left/right roll, d-pad up chase or cockpit view. Keys: mouse turns, W/S, A/D slide (double-tap: dodge),
+  Q/E roll, Shift boost, V view.
+- **Locks are the fight, both ways.** RB (Tab) picks a target; it also picks itself, the cutter nearest your nose.
+  Hold LT (right mouse) with it in your cone (about 17°, under 220 m, in sight) and a ring closes over 1.8 s; red
+  means locked. Faster from behind it, half as fast if it's coasting cold. Your guns always swing about 6° onto the lead pip;
+  at half a lock about 11°, at a full lock about 23°, and Y (F) fires a seeker
+  (6 a fit-out, 70 damage). The cutter fights your lock: past a third it breaks hard across your nose and may go cold,
+  near a full lock it dodges sideways (knocks your lock back), and once you have it, it throws chaff (wipes it).
+- **They lock you the same way.** A cutter with you in its nose cone builds a lock (2.8 s, half speed while you coast
+  cold). Only one hunts you at a time: the others lock at 0.4× speed. Red arcs round the middle of the screen point at each cutter locking you and grow with its lock; a beep
+  quickens with the strongest one; LOCKED BY N on the HUD. Unlocked, a cutter's bolts go wide and rare; locked, they
+  come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
+  (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
+  thrust and coast cold.
+- **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
+  second, each dodge (X, now a quick boost: 0.3 s apart) costs 26; it comes back 42 a second 0.7 s after you stop.
+  Run it dry and the engines choke (EN OUT) until it's back to 34. Every hit also builds stagger, on you and on them;
+  it drains once the hits stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it
+  drifts and tumbles, can't steer or shoot, a lock on it builds three times as fast and it takes 1.8× damage. Fill
+  yours (their hits count 1.8 a point) and you're staggered for 1.1 s: no thrust, slack controls, 1.8× damage. A
+  yellow bar under the target's hull bar shows its stagger; yours and your EN sit under your hull.
+- **Guns** (RT / click): a kinetic cannon, no lasers. The barrels flash and kick the view; a hit flashes white and
+  knocks chips off; a kill breaks the ship into its own pieces, spinning off, the big ones burning, with a ring of
+  fire and more blasts after (17g-spacefx). Rounds take time to get there, so the target shows a lead pip
+  (a small circle). Cutters jink out of long strings of rounds passing close.
+- **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, and a reaver gunship leads them in
+  35 s later. They're fast (34, 44 running), quick-boost sideways across your line every second or two inside 90 m,
+  hunt for your tail, break off past you and come round again. Shaking your lock, half the time they strafe instead
+  of turning away: guns on you, sliding sideways. Locked on you they fire bursts of four, led right onto your path, so flying straight
+  gets you shredded. Their bolts (17, fast at 110) are bright, so you can see them and dodge, or power through by
+  staggering them first. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
+  it points, and lets go of seekers in salvos of three (28 each).
+- **Ship models** (`SHIPS` in 18p-cutspace): your runner steps down to a needle nose, with a blue canopy, swept
+  wings with gun pods, two engine pods on pylons that swing with the stick and forward when you brake, a tail engine
+  and a dorsal fin. Cutters are dark spines under red armour with mandible guns and forward-swept blade wings that
+  fold up when they run. The reaver is half again a cutter's size, plated red, with side sponsons, a turret and a
+  radar dish that never stops turning. Moving parts are tagged boxes (`anim` in a model; 17a `drawModel` poses them).
+- **The space round you** (17h-field, numbers in `FIELD`): open space (the planet is gone) with a field of 46 slowly
+  turning rocks east of the station, a fifth of them veined with glowing blue fuel crystal; a hauler broken in
+  three, tumbling, dark but for blinking lights and spitting sparks; haulers crossing far off on their lanes; nav
+  buoys blinking along the way out from the dock. Rocks and the wreck are solid: rounds and bolts spark off them,
+  seekers burst on them, hitting one bounces you off (over 6 m/s it hurts), cutters steer round them, and they block
+  locks both ways: put a rock between you and a cutter to break its lock. Dust motes streak past by your speed, and
+  boosting widens the view and drops the camera back.
+- **Ships take many hits**: a cutter has 190 hull (the reaver 320), 24 rounds from your cannon. Your runner has
+  400, and a cutter's bolt takes 17; they lock you in 1.8 s. A hurt cutter smokes, then burns.
+- **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
+  what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
+  Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
+  it in at a third of its hull, breaches and all.
+- **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
+  6 m/s, B (E) stands you up. The autopilot holds the runner where it is and you walk its deck: the lock at the stern,
+  the engine bay, a cabin with the bunk (sleep: full health) and lockers (rounds back to 90, stims to 3), and the
+  cockpit. The helm puts you back in the seat where you left off.
+- **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
+  breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
+  shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
+  helm to patch it all (a quarter power cell a point). The stall restocks seekers (30 PC) and chaff (8 PC).
+
+## Boarding (17e-board, `content/levels/raider-cutter.js`)
+- The cutters' leader isn't blown apart when its hull runs out: its engines die and it drifts, smoking. Once the
+  other cutters are gone, come alongside it (within 16 cells) under 10 m/s and B (E) boards it.
+- Inside is a level like the deck, played on foot with your own health, rounds and kit: the lock you cut in by, a
+  hold of stolen cargo to fight round, a spine corridor with the bunks off one side and the dead engine room off the
+  other, and the cockpit at the bow. Low ceilings, red emergency lamps. Four of the crew are aboard (one heavy in the
+  cockpit), with the same AI and stealth as the deck's guards: sneak or fight.
+- The strongbox in the cockpit holds their take (60 PC, 2 seekers, a can of sealant), once. The lock takes you back
+  to your runner, beside the hulk, with the fight won; fly home and dock. Going down inside starts the boarding over.
+- A ship in a fight's data with `board: "<level id>"` can be boarded; the level gives `boardExit` and `strongbox`.
 
 ## Health, armour and takedowns
 - **Health** is 100. A guard's bolt takes 14 (about seven drop you with no armour), a pulse charge 50 close or 17
@@ -155,14 +399,32 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Stims** (`js/14b-heal.js`): F or d-pad down uses one; it heals 40 over 1.5 s. You start with 2 (`stat("stims")`),
   a guard you drop leaves one 35 % of the time (a red and green pickup), and the stall sells them. The HUD shows how
   many you carry.
-- **Armour** (`js/14-armor.js`, pieces in `ARMORS`) is a blue bar above health: a layer that takes its share of each
-  hit, with health taking the rest. A few seconds without a hit and it charges back up. Scrap wrap 30 points / 80 %,
-  back after 3 s at 15 a second; Weave vest (you start in it) 60 / 90 %, 4 s, 12 a second, a little slower sprinting;
-  Bulwark plate 120 / 100 %, 5.5 s, 9 a second, about 10 % slower. The stall sells each piece and patches the one you
-  wear. It hooks in through the `youhurt` and `tick` events.
+- **Armour** (`js/14-armor.js`, chest pieces in `ARMORS`, the rest in 18a-gear) is not a pool of points: each piece
+  has an armour rating, and a hit is cut by the rating where it lands: rating / (rating + 100) (`ARMOR.k`), so 20
+  stops about 17%, 50 a third, 100 half. Where a hit lands is rolled (`ARMOR.at`: head 15%, chest 50%, arms 15%, legs
+  20%); a blast hits everywhere and uses the average (`armorProt`). The helmet guards the head, chest armour the chest
+  (Scrap wrap 15, Weave vest 30, Bulwark plate 60; heavier is slower), arm and leg plates the limbs. A hit with armour
+  piercing (`h.pierce`) counts the rating lower. The hit wears a point of durability off that piece (`S.ap` is the
+  chest piece's durability). Then Endurance and perks cut it further (`dmgTaken`). The Character screen shows how much
+  each place stops. Your rounds have armour piercing too: the long rifle (50%) and hand cannon (30%) get partly past a
+  guard's helmet and plates (`armorPierce`, `shotDamage`).
+- **Stamina** (`staminaTick` in 13a-move, `MOVE.sprint`): a full stamina is 8 s of sprinting (Endurance stretches it,
+  `stamina`); run dry and you're winded (no sprint) until it's back to 30%. It fills in 4 s once you stop. A bar shows
+  over health while it isn't full.
 - **How guards move in a fight** (`AI` in `js/13c-ai.js`): while aiming at you they side-step at a walk (`AI.strafe`
-  0.85), changing pace slowly, then stand and fight at each spot for 1.2-2.4 s (`AI.hold`). Falling back to cover in
+  0.85), changing pace slowly, then stand and fight at each spot for 0.8-1.8 s (`AI.hold`). They don't stand in your sights: with your aim
+  resting on one for half a second, when one is hit, or when you charge one, it side-steps about a metre out of the
+  line, still facing you, then waits 2-3 s before it can do so again (`evade`, `dodge`, `AI.dodge`). A guard you are
+  rushing (closer than `TAC.close`, 4 m) barely pauses between bursts. Falling back to cover in
   sight of you, they jog backwards (`AI.backoff` 1.3) still facing you and shooting; out of sight they run. Being nudged apart never speeds a side-step up.
+  A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
+  lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
+  Three rules hold for every guard: its feet always keep up with its body (`walkStep` advances the step cycle by the
+  ground covered, and backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
+  fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
+  up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
+  A guard sprinting the last stretch to cover may drop into a slide (`slideStart`, `slideTick`, numbers in
+  `AI.slide`): feet first in the slide pose, leaning back, gun down, slowing to a stop about a metre on.
 - **Guards talk to each other** (`SHOUT` in `js/13b-stealth.js`): a guard that spots you shouts. Guards within 10 cells
   (7 through walls) that can see you join the fight and shout in turn; the rest are nearly sure and come to where you
   were seen. A guard that starts to wonder ("Who's there?") makes a partner within 5 cells a little wary too.
@@ -184,14 +446,99 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - The room starts on **seven guards** (two heavies) for testing; the console still cycles the setups.
 
 ## Run and gun (`js/13a-move.js`, numbers in `MOVE`)
+You start from zero (`START` in `content/skills.js`): the dodge (`dodges`), slide (`slides`), wall jumps and air dodge
+are locked until a perk gives them, and killcams only roll with a killcam-chance perk. The moves below are with them.
 - **Wall jumps:** jump while in the air next to a wall to kick off it, away and up (you keep your speed along the wall).
   Not off the same wall twice in a row, and at most three before you land.
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
 - **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
 
+- **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): five stats and their skill trees.
+  - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); each level
+    gives one stat point and one perk point (`LEVELUP`). For now `LEVELUP.free` is on: you start at zero in every stat
+    with points that never run out, to test with (`SK.free`, saved).
+  - **Stats** (`STATS`, 0 to 10): Body (health, less kick, punches, takedowns), Endurance (less damage on top of armour,
+    stamina, air on a spacewalk, stims), Reflex (aim speed, movement, reloads, dodges), Nerve (stealth, disguises,
+    bluffs, takedown speed) and Focus (critical hits, spread, quieter shots, slow motion). Critical hits: `critCh`
+    chance a round hits `critMul` (1.5×) harder (`shotDamage`).
+  - **Trees** (`TREES`): real trees, one root at the top and branches that split and never join. A perk needs a rank of
+    the one above it (`up`), and its depth (tier) needs the tree's stat at 0, 2, 4, 6, 8 (`TIER_NEED`). Five stat trees:
+    Body (machine guns, melee and takedowns, carrying), Endurance (shotguns and hand cannon, stamina), Reflex (SMGs,
+    agility, handling), Nerve (sneaking, disguises and talk), Focus (snipers, crits, silent kills). Five bridge trees
+    sit between neighbours on the ring Body – Reflex – Nerve – Focus – Endurance – Body and go by the average of their
+    two stats: Assault rifles, Infiltration, Handguns, Zero-G, Heavy armour. Smart guns are in no tree yet. All perks
+    are placeholders to rework. A perk with `guns` only works with those gun types in hand; one with `when` only in a
+    moment (still, firing, slow motion, low health, mid-dodge or slide, light armour); `skillLive` switches them.
+  - **Perks are abilities, not bigger numbers** (sem's rule): a perk mostly lets you do something new, and its ranks
+    are stages (`per` as a list: each rank adds its own stage; `stages` says it in words, shown in the Skills screen).
+    A perk's `per` multiplies by its factor a rank (`mul: 0.6` = down to 60%), unlike a stat's per-point deltas.
+    Plain % perks are kept for roots and a few rare cases.
+  - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): Rage and Flow modes (after a
+    killcam; another killcam inside keeps it going and stacks it; Rage keeps your magazine full, Flow slows the world a
+    little), shoulder charge, knockdown punches, pinning rifle fire,  dodge or slide to finish a reload, hold your breath on a sniper's scope, vanish after a
+    quiet kill. Also by id in 15b: Hot swap.
+    Machine-gun and sniper kills earn more killcams (`killcamChance`).
+  - **Tough** (Endurance, `js/15i-tough.js`, numbers in `HARDY`): **Patch up** (root): B, or hold d-pad down (a tap is
+    still a stim), bandages you once a minute, even mid-fight: 10% of max health at the end of a 1.3 s bandage, never
+    past 60%. Your hands are busy (gun lowered, no firing, `P.busy`); first person shows the left forearm wound in white
+    cloth, third person the `bandage` arm poses (`P.bodyM`), with a cloth-tearing sound. Stims stay for everyone, also
+    while sprinting. **On reserve**: winded, you can still sprint (stat `reserveRun`), at 4 health a second, down to a
+    fifth of your health. **Long breath**: stamina × 2 (sprint drains half as fast). **Ignore pain**: after a minute unhurt,
+    hits in the first 3 s of being hit again do half damage. **Take a life**: a kill within 2.5 cells heals 15%. **Blood
+    scent**: a close kill gives 3 s of 30% less damage and 10% more speed. **Adrenaline**: a hit that takes you under
+    half puts you at 70%, then 10 s of half damage, 20% faster moving and 30% faster reloads; every 2 minutes.
+    **Last breath** (signature): at 0 health you fight on for 4 s on 1 health (grey screen, throbbing edges, a fast
+    heartbeat, hits do nothing); a kill brings you back to half health, else you go down; every 2 minutes.
+  - **Acrobatics** (Reflex, `js/15e-acrobatics.js`, numbers in `ACRO`): Dodge (double-tap; i-frames enough to rush a
+    room, a hefty cooldown, never slows time), Slide, Slide shot (stat `slideAim`: a slide neither lowers the gun nor
+    spreads rounds), Dodge reload (15c), Wall jump (two kicks and an air dodge), Wall grab (jump at a wall pushing into
+    it: hang still for 2.5 s, then slip down; Space kicks off, crouch or back drops; a hanging pose, the gun lowered),
+    Wall run (sprint along a wall in mid-air: run on it for up to 0.9 s with the view tipped away from it; you
+    really stride on it: the step count runs on, so the head bobs, each footfall sounds and your body plays the run
+    cycle with its feet on the wall's face, tipped out from the wall (`WALLBODY` in 13-walk); the run keeps to the wall
+    it started on and steps off at a post, a corner or a doorway; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
+    to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). Perfect dodge also chains the moves (`chainMove`): a slide or a wall
+    run makes the dodge ready at once, and a dodge readies the slide and the wall run again, to weave through gunfire.
+    A build's `bulletTime` now counts as having Perfect dodge. In third person a dodge throws your body into a wide lunge leaning the way you
+    go (`DODGE_BODY`), and any leaning body (yours or a guard's) is lifted so its leading foot never sinks into the
+    deck (`voxAxes`, `lowOf` in 03). Reflex also speeds gun swaps and drawing (`swap`, base 0.33 s).
+  - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
+    behind with a few seconds of struggle; heavies can't be taken; elites only lose their armour and reel. **Crouch run**
+    (sprint while crouched, low and quiet), **Running grab** (E by a body while crouch running throws it over your
+    shoulder), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
+    nobody saw you enter, guards can't see you; leave low and unseen and they lose you; thermal sights aren't fooled;
+    smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
+    too), **Vanish** (signature: a takedown makes you invisible for 5 s).
+  - **Stats scale their own moves** (the `per` of each stat in `content/skills.js`, read with `stat` in the tree
+    files): a point of Reflex makes the dodge ready 6% sooner (`dodgeCd`: 1.4 s with the perk, 0.56 s at Reflex 10)
+    and a wall run and wall grab last 5% longer (`wallRunLen`, `wallHold`); Body holds a human shield and keeps
+    rammed guards down 5% longer (`shieldHold`, `ramDown`); Endurance makes a bandage heal 5% more and the reserve
+    sprint cost 5% less health (`patchHeal`, `reserveCost`); Nerve makes a false trail last 8% longer (`traceLen`);
+    Focus readies the room tag 4% sooner (`tagCd`). Fairness rules: a weak spot only counts on a guard you tagged,
+    Deadly weak spots never kills a heavy or an elite outright, and Gun kata's second rank is every other round a
+    crit, not every round.
+  - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour), **Killcam** (6
+    kills in a minute; i-frames after), **Battering ram** (sprint into guards and through crates and cover, not
+    explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes the bolts;
+    E shoves it down), **Heavy but quick**, **Walking reload**, **Intimidation** (3 quick kills: nearby guards panic),
+    **Killcam chain** (signature: a killcam every 2 kills). Body's `carry` raises the spare rounds and stims you hold.
+  - **Sharp eye** (Focus, `js/15h-sharpeye.js`): **Tag** (root: Y, or a tap of d-pad right; tagged guards show through
+    walls), **See bullet drop** (an impact marker with the distance while aiming), **Tag the room** (rank 2: the whole
+    building), **Sight lines** (tagged guards' view cones), **Weak spots** (head and back glow; 50% crit there; crit
+    chances never add up, the highest wins), **Deadly weak spots** (×2 crits, a chance to kill outright), **Shoot
+    through** (signature: rounds pass walls up to 1.2 thick, at 75% damage).
+  - **New stats perks read**: `stamina`, `breath` (17-eva air), `stepNoise` (how far your sprint is heard, 13b),
+    `vaultT`, `sneak` (sneak-shot multiplier), `critCh`, `critMul`, `armorRating`, `armorHead`, `freeShot` (a shot
+    that doesn't use a round), `flinch` (how far a hit knocks your aim), `dragSpeed`, `killcamChance`.
+  - **For other systems to read**: `stat("price", 1)` (shop prices, `priceOf` in 13k), `stat("disguise", 1)` (how long a
+    disguise holds), `stat("persuade", 0)` (added to the chance a lie lands), `stat("intimidate", 0)`,
+    `stat("speech", 0)`, `stat("dmgTaken", 1)`.
+  - **Test levels**: `testLevel(lv)` counts points again and spends them the way your build would (`PLANS`: stats in
+    turn, then its trees top down). `node tools/rush.js 8 build=runGun level=20 setup=3` charges five guards with that
+    build and level.
 - **Builds** (`js/15-builds.js`, `BUILDS`): until gear and skill trees exist, a build stands in for a character built
   around one way of fighting: one source of stat modifiers plus a starting kit (armour, health, rounds, noise-makers).
-  Pick one on the start screen (or cycle with the pause menu's Build button); picking resets the room. Saved. Ten, plus
+  The start screen and pause menu no longer pick one (tests call `pickBuild`); picking resets the room. Saved. Ten, plus
   Base: Run and gun (the default), Ghost (stealth), Gunslinger (pistol), Marksman (scoped, one shot per pull),
   Rifleman (full auto), Brawler (fists and takedowns), Breacher (8-pellet scatter gun, plate), Juggernaut (200 health,
   plate, a big fast gun, slow), Augment (implants: dash, high jumps, regeneration, bullet time) and Saboteur
@@ -203,7 +550,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 
 - **Weapons** (`js/15a-weapons.js`): eight types (`WTYPES`: sidearm, hand cannon, compact gun, assault rifle, long
   rifle, scatter gun, machine gun, smart gun), each with five variants (`WVARS`: name, line, glow colour, changes,
-  suppressor). A build says which type it carries; the start screen lists the five variants under the builds, and T
+  suppressor). A build says which type it carries; T
   (pad: d-pad up) switches in play. Their numbers are stat modifiers from the source "weapon". Features read by the
   shooting code (`js/13-walk.js`): `burst` (rounds per pull), `spinUp` (seconds to full speed, up to 2.5x),
   `splash` (exploding rounds, `splashAt`), `headMul`, `stagger`, `leech` (heals a share of damage), `selfLoad`
@@ -227,8 +574,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 - **Tech effects**: `beam` (a lingering line, `addTrail` in 13-walk), `pierce` (Rail lance: through up to two guards in a
   line) and `arc` (Arc burst: a hit jumps to the next guard within 4.5 cells for half damage), all in 15a on "shot".
 - **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,
-  drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The **Armoury** button on the
-  start screen draws all five of your type large, without arms, with damage, fire rate and magazine (`openArmoury`).
+  drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The old armoury screen is gone: your footlocker on the training deck holds every gun type (18g, `takeGun`): take one and it's your main gun, saved; the variants of the guns you carry are in the Inventory, or T in play.
 
 ## How moving works (`js/13a-move.js`)
 - Speeds are in cells per second (a cell is about two metres): walk 2.1, back 1.45, sideways 1.8, sprint 3.7.
@@ -274,8 +620,18 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   something and a few spots round it, then go back to the route. Aware guards *fight* (strafe sideways to a spot with
   a line on you at a good range, shooting in bursts; flankers go wide), take *cover* (break line of sight and crouch,
   then peek out), *chase* to where they last saw you (a little ahead of where you were going), and *hunt* round there.
-- **Groups:** only two shoot at once; spots near another guard, or in line with one from you, score worse, so they
+  Thick smoke between you hides you from them too (not from a heavy's thermal sight).
+- **Groups:** only three shoot at once (`AI.shooters`; a rabble all fire); spots near another guard, or in line with one from you, score worse, so they
   spread out. Once the alarm is up they share what any of them sees; until then each knows only what it saw itself.
+- **Money and ammo:** the station's money is **power cells** (`S.cr`, "PC" on the HUD); what guns fire is **charge
+  packs** (`S.res`, loot id `cells`).
+- **The alarm** (`ALARM` in 13n-alert): a guard that only heard the call knows roughly where you are (within a few
+  cells, rougher the further off it was), and out of sight they go by where you were last seen or heard (a loud shot
+  tells them), not where you really are. Nobody sees or hears you for 45 s and the alarm stands down: back to their
+  rounds, wary and guns out for two more minutes.
+- **A human shield** (15g) in the way: a guard holds its fire for a moment ("Hold fire! They've got Rook!") and looks
+  for an angle past it; the timid hold out 4 s, the steady and tactical 2.5 s, the reckless barely (`TEMPER.hes`),
+  then they fire anyway.
 
 ## Staying unseen, and readable guards (`js/13d-gadgets.js`, `js/13b-stealth.js`)
 - **Dramatic lighting:** the deck uses a high base darkness (`AMB`) and a strong light gain (`LGAIN`), both set in
@@ -300,19 +656,21 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
   Guards who hear it come to where it landed (not to you), so you can lure them away. Three per reset.
 - **Bodies:** a guard who sees a body is alarmed. E by a downed guard drags it behind you (slowly, gun lowered);
   E again lets go.
-- **Callouts:** guards say what they're doing over their heads ("What was that?", "Contact! Calling it in!",
+- **Callouts:** guards say what they're doing over their heads, each call picked from a few ways of saying it (`CALLOUTS`
+  in 13b). Nobody repeats a call someone just made, a guard waits a few seconds between its own lines, and only one
+  starts talking at a time (`CHATTER`), so a squad doesn't echo itself; ("What was that?", "Contact! Calling it in!",
   "Where'd they go?", "Must be the vents."), so you can read the AI while you play.
 - **Going down:** the view sinks to the deck and tips, then the room resets on the same setup.
 
 ## Guards at work, and the ranged stealth build (`js/13f-duty.js`, shooting in `js/13-walk.js`)
 - **Named guards with duties:** each guard (Vel, Rook, Sable, Teo, Brask, Mara, Quill, Ivo) loops through tasks
-  set in `06-room.js`: walk to a point, work a console, stand watch, rest by the barrels, check the crates, or meet
+  set in the level file (`content/levels/`): walk to a point, work a console, stand watch, rest by the barrels, check the crates, or meet
   another guard and talk (they trade lines you can overhear). The one-guard setup keeps a plain patrol.
 - **Busy guards notice less** (`FOCUS`): at a console (head down, narrow view) or resting, a guard sees about half as
   far and its meter fills about half as fast; on watch it sweeps wide and sees 15% further. After a body is found
   everyone left is wary (20% further, wider view).
-- **They keep track of each other:** every 26–34 s the first guard calls a roll call and each answers ("Rook.
-  Clear."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
+- **They keep track of each other:** a minute in, then every 100–160 s, a guard calls a roll call over its radio
+  net (one net at a time, in turn, as with a body found) and each on that net answers in its own words ("Rook here. Quiet."). One that doesn't answer is called again, then the guard nearest to where it should be goes to look,
   searching round its post. A talking partner who never shows up is checked on the same way. Whoever finds a body
   calls it in and the nearest other guard comes to help search. Hide bodies away from their posts.
 - **Sneak shots:** a round into a guard who hasn't spotted you does double damage (`SHOT` in `13-walk.js`). Silenced:
@@ -331,7 +689,7 @@ scuffs and dirt, heavier towards the boots (`wearAndTear`; `clean: true` turns i
 You've gone to ground when every guard fighting you has lost sight of you for a second but they know roughly where you
 are. Then they make a plan instead of just waiting for you:
 - **A team** hands out jobs. One with a clear line to your spot **pins** you: it fires bursts at your cover to keep
-  your head down ("Pinning them!"). The one best placed **flanks**, working round at a careful pace to a spot that can
+  your head down ("Pinning them!"); one without a line moves up to the nearest spot that has one first. The one best placed **flanks**, working round at a careful pace to a spot that can
   see behind your cover ("Moving round!" ... "In position!"). A heavy, or the nearest other, **pushes** in once the
   flanker is set or after 6 s ("Going in!"). And whoever has a clear throw lobs a **pulse charge**.
 - **Alone**, a guard **holds the angle**: it stays put with its gun on where you'll peek, quick to fire ("I know
@@ -341,6 +699,83 @@ are. Then they make a plan instead of just waiting for you:
   wall, half if you're crouched behind low cover, and a shove. Guards get hurt by them too. One each (two for heavies).
 - The plan ends when one of them sees you (back to the normal fight) or after 16 s (they go hunting). They dig at
   where they last saw you, not where you really are: slip away unseen and they flank an empty corner.
+
+## Disguises, hidden bodies and the long alert (`js/13m-disguise.js`, `js/13n-alert.js`)
+- **Hide a body:** drag it (E / A) to a cargo bin (`stash` in the level file; three on the deck: the hall's two west
+  corners and the yard's far corner) and E hides it for good. Nobody stumbles on a hidden body.
+- **Search a body** (`js/18e-loot.js`): E / A by a downed guard opens the Search screen: what it carries (its cells,
+  now and then a stim or suit sealant, and its uniform), with the same turning render as the Inventory. Take one thing,
+  or everything; what you take is gone from the body. Guards no longer drop cells or stims on the floor.
+  "Drag the body" is on the same screen.
+- **Chests** (`js/18g-chests.js`): E / A by a chest (a footlocker prop; `chests` in the level file) opens the Chest
+  screen: what's in it on top, what you carry below. Take a thing, store one of yours (cells, stims, sealant, uniforms
+  you don't wear), or take everything; left and right jump between the two lists. A chest keeps what's in it through
+  room resets and is saved. The deck has two: your empty footlocker in the start room and a supply chest in the yard.
+- **Take the uniform:** take it from the body (it's left in its undersuit) and it goes into **Apparel**. Wear it from
+  there (in third person too); your own clothes from Apparel take it off. Uniforms stay in your bag (saved); a reset
+  takes the one you wear off and forgets who saw through which. The stealth readout says whose uniform you're in.
+- **In a uniform** the guards don't see a stranger, so the usual sight check stops. What gives you away
+  (`disguiseGain`, numbers in `DISGUISE`): standing close (in their face), hanging about near them, running or crouching
+  near them, your gun aimed at them, and being seen dragging or stripping a body (that's at once). Darkness helps,
+  wary guards (after a body) look about twice as hard, and a guard who knew the one you took it from (they share a
+  talk spot) knows the face better. Walking past at a few metres is fine; standing next to one isn't.
+- **Questioned:** half-sure, a guard walks up ("Hey. You. Hold up.") and the talk opens. Answers show their odds:
+  bluff, pull rank (better in a heavy's uniform), pay them off in power cells (works on the badly drilled; 3 power cells for a green trooper alone, more for rank, a
+  heavy or an elite, each other guard on its net and on alert after a body: `BRIBE`, paid even if it fails) or walk away (it watches
+  you after). Walking out of the talk or running off while it's asking counts against you. A guard that let you go
+  is easy on you for a while. Fail and it's a fight, and the disguise is **blown** for the rest of the room: the
+  others hear it over the radio. A reset takes the uniform off.
+- **The station clock** (`CLOCK`): one real second is one station minute, a day is 24 real minutes; the time shows under
+  the stealth readout. The bench in the market lets you wait four hours.
+- **Radio nets** (`net` per guard in the level file): the hall and gallery guards are one net, the yard another. A body
+  found puts the finder's whole net on alert at once over the radio: every one of them draws, looks harder and now
+  and then breaks off its rounds to sweep round the body or its own post. After about 25 station minutes one goes
+  over, kneels and bags the body ("Bagged. Taking it to the lock."). They stand down only a full station day after the
+  last body is gone (bagged, or hidden by you). The other net carries on as normal.
+
+## Tempers and rank (`js/13o-temper.js`, numbers in `TEMPER`, `DRILL`)
+- Every guard has a **temper** and a **rank** (0 untrained to 1 drilled), in the level file. Reckless ones push in and
+  keep coming, only ducking out when nearly dead; tactical ones flank; timid ones hang back about 8 cells off, shoot
+  from there (worse aim, a little) and break for cover at the first hurt; steady ones fill the job the squad lacks.
+  On the deck: Rook and Brask are reckless, Teo and Ivo tactical, Sable and Mara timid, Vel and Quill steady.
+- **Organisation** is the squad's average rank. A rabble (under 0.35) shouts over each other, all fire at once but
+  badly, and never makes a plan to dig you out of cover (the reckless just charge). A drilled squad (0.7 and up) aims
+  truer, and its leader gives each one its job by name ("Kade, push in! Sorrel, hold back! Lisk, flank left!"), each
+  answering "Copy.". Two setups on the console to feel it: **Scavenger crew** (five, untrained, rusty orange) and
+  **Elite guard** (five, drilled, dark plate, led by Captain Oru).
+- **Ship wings** get the same jobs (`wingRoles`, `shipWant`): a reckless cutter comes head-on and breaks off late, a
+  tactical one works round to your tail, a timid one stands off at the edge of its guns' reach. A ship in a fight's
+  data takes `temper` and `rank` (rank defaults to its skill); the comms line at the start says how drilled they are.
+- **The market's people** have tempers too. Two new regulars sit at the table: **Grell**, a dockhand with a short fuse
+  (fists), and **Saro**, a smuggler who carries a sidearm. Stand in a hothead's face and it warns you, then fights;
+  anyone else just asks you to back off. Say the wrong thing ("What's your problem?", then "Back down") and it fights
+  too. Grell comes at you with his fists (about 9 a punch) and gives up when beaten down or when you run off; the
+  warden comes to break it up but a fistfight he started doesn't turn her on you. Saro draws and fights like a guard.
+  Hurt one's friend and a hothead comes at you instead of running. Ask either what they're after and they tell you.
+
+## Struggles (`js/13l-struggle.js`, numbers in `STRUGGLE`)
+A takedown on someone too strong to drop at once (heavies) turns into a struggle. You lock an arm round their neck
+and the camera pulls out to the side. Mash the strike key (Q, B or middle mouse) to fill your grip while they fight
+it down; the more hurt they are, the weaker they fight, and a heavy thrashes slower and gives less than a trooper
+(`gripReact`). Fill it and you wrench them down into the killcam's strike. Run out of time or lose the grip and they
+throw you over their shoulder: you fly back, hit the deck (a little damage), lie dazed for a moment and get up with
+them already on you. Guards close by hear the scuffle, and the rest of the room keeps moving while you're locked in.
+The two of you sway as one body. How close the guard stands is worked out once per pair of models: the voxel grids
+are lined up and stepped apart until the bodies touch without passing through (`gripFit`, cached on the model). Each
+frame the pair is placed as one rigid piece from that number, lean and lift included (`gripPlace`), so there is no
+gap and no overlap. Your choke arm is drawn in the guard's own grid, wrapped under the helmet round the neck
+(`chokeArm`, shape in `CHOKE_SHAPE`, placed one voxel per plan voxel like the head), and your own arm ends bare where it starts. When they are let go or thrown,
+`keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
+
+## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
+When you put down the last guard of a fight with at least three kills in it, the kill plays again in slow motion: the
+world runs at a fifth of its speed for about two seconds, black bars come in, a cold key light rides with the camera,
+and a low boom plays. For a shot, the camera sweeps from your gun down the line to the guard, then circles them as they
+fall. For a takedown, it swings round side-on: you spring in and grab the guard, rear back with the fist cocked high, then
+snap it down (`STRIKE` in 18q, arm poses `grab`, `windup`, `strike`, `follow`). The guard is thrown back off their feet
+only when the blow lands, with a white flash, a heavy hit and a jolt of the camera. Stealth kills (takedowns and sneak shots) get one
+every three to five times, and kills in a fight every four to six (`KILLCAM.every`, counted apart in `killCamDue`). Nothing can hurt you while it plays, nor for 0.7 s after
+the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` checks). You show up in third person during it. `KC.off` turns them off.
 
 ## Feel (`js/13g-feel.js`, numbers in `FEEL`)
 - **Input buffering:** a jump, dodge or slide pressed up to 0.15 s too early still happens the moment it can: jump
@@ -360,8 +795,10 @@ are. Then they make a plan instead of just waiting for you:
 ## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
-- `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in the last run, with the starting vest).
-- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (83% in the last run).
+- `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in an older run; now it
+  rarely dies, 1 in 12 (0 of 12 since tempers: timid Sable hangs back and aims a little worse), ending most runs on 20-45 health: the bot's aim tracks a dodging guard perfectly, so it
+  over-rates a charge. It was already this low before the dodges and the harder bolts, 16 damage, 80% vest soak).
+- `tools/tactical.js`, fighting from cover and aiming at helmets, wins about 85-90% (11 of 12 in the last run).
 So good aim alone doesn't carry a charge; cover, timing and picking your shots do. (The bots aim better than most
 people, so for a person both are harder.)
 - **Warning before every burst:** the guard's visor flares red and a tone sounds (sometimes a shout: "Got you!"),
@@ -392,16 +829,16 @@ people, so for a person both are harder.)
   out ("Rook's down!").
 
 ## The market's people (`js/13j-people.js`, talking in `js/13k-talk.js`)
-**Their day.** Each person loops through tasks at named spots (`MARKET`, `PEOPLE_DEF` in `js/06-room.js`). Quay minds
+**Their day.** Each person loops through tasks at named spots (`market`, `people` in `content/levels/training-deck.js`). Quay minds
 the stall, restocks and sweeps. Dace watches the door, walks the floor and stops to chat with Pell. Pell buys a ration
 brick, eats on the bench, chats with Dace and looks out the window. Paired tasks wait for the other person (a sale
 needs Quay at the stall), and the two trade lines while they do it. Now and then each calls out to the room.
 
 **Talking.** Press E on a calm person. The world holds still, the camera glides from your eye to a close-up over
 their shoulder, and black bars slide in. Their words show in a panel with numbered answers (number keys, click, or
-pad d-pad and A; Esc or B leaves). Quay sells cells, noise-makers and stims for credits (you start with 40; shown
+pad d-pad and A; Esc or B leaves). Quay sells charge packs, noise-makers and stims for power cells (you start with 40; shown
 bottom right). Dace tells you about the market and the Unvoted. Pell talks about the berth they're saving for, and you
-can give them credits, which the others notice. What anyone says depends on how they feel about you.
+can give them power cells, which the others notice. What anyone says depends on how they feel about you.
 
 **What they notice.** Gunshots (a silenced one only within 3 m), your gun pointed at them while you aim, rounds passing
 close, and anyone being hurt or killed (seen, or heard screaming; a silent takedown only right beside them). They also
@@ -412,8 +849,8 @@ find bodies, guards' or their own, as they go about their day. Each person keeps
 - **Pell** runs for the corner furthest from you, cowers there and screams for the warden, who comes running.
   Afterwards Pell backs away from you and won't talk while scared.
 - **Quay** ducks when trouble starts. With you close and armed, or your gun on her, she puts her hands up and you can
-  rob the till (60 credits and some cells). Once you step away she runs to tell Dace. While robbed or scared she
-  won't trade; give the credits back and she'll calm down.
+  rob the till (60 power cells and some charge packs). Once you step away she runs to tell Dace. While robbed or scared she
+  won't trade; give the power cells back and she'll calm down.
 - **Dace** draws and checks out trouble. Keep a gun on her and she warns you once, then fights. She fights straight
   away if you hurt or kill anyone. After a robbery she walks up to settle it: give the till back, lie (it works as
   often as she trusted you), or refuse and fight. Fighting, she becomes a full guard with the whole combat AI, but
@@ -428,16 +865,21 @@ you, more so if they were close.
 | file | what lives there |
 |---|---|
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
+| 01b-gpu | the same post pass as one WebGL2 shader (`GPU_FS`, `gpuPresent`), used when a real graphics card is there |
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
+| 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
+| 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
-| 04-surfaces | textures, props (`PROP_M`), lamps and light maps |
+| 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
-| 06-room | the training deck: layout, lamps and moving lights, cover, guard setups (`SETUPS`), the market (`MARKET`, `PEOPLE_DEF`), `resetRoom` |
+| 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
+| 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching one ray per 8×8 block through a softened grid (`hazeColours`, `hazeSoft`, `hazeDraw`), and guards see through it worse (`hazeSight`) |
+| 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
 | 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
@@ -451,24 +893,103 @@ you, more so if they were close.
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
 | 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
-| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), the armoury viewer |
-| 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`), bullet time on a dodged bolt |
-| 14-armor | armour: the pieces (`ARMORS`), what they soak and slow, charging back up, the stall's armour and patching |
+| 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), your main gun's type (`WMAIN`, `mainGunType`: from a gun chest, else the build's) |
+| 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
+| 14-armor | armour: chest pieces (`ARMORS`), cutting each hit by the rating where it lands (`armorAt`, `hitLoc`, `armorCut`), the stall's chest armour and patching |
 | 14b-heal | stims: using one (`useStim`, F), healing over time, guards dropping them |
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
+| 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
+| 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
+| 17c-flight | flying your runner and ship fights: the helm (`startFlight`, `endFlight`), flight with an assist (`updFlight`), guns with a gimballed mount (`shipGuns`, `gimbalAim`), lock and seekers (`lockTick`, `fireSeeker`, `seekerTick`), chaff, the cutters' AI (`cutterTick`), hits and breaches on your runner (`shipHit`, `SHIP_ST`), the view and targeting marks (`renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
+| 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
+| 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
+| 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
+| 17g-spacefx | how space fights look: ships breaking into pieces (`breakUp`, `wreckTick`, `drawWrecks`), muzzle flashes, hit flashes, dust streaking past (`drawMotes`), posing models' moving parts (`poseShips`) |
+| 17h-field | the space round the station: the rock field, the wreck, traffic and buoys (`buildField`, `drawField`), and what's solid (`fieldHit`, `fieldBlocks`, `shipBumpField`, `steerClear`) |
+| 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
+| 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
+| 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): Rage and Flow modes after a killcam, shoulder charge, knockdown, pin, dodge reloads, scope slow motion, vanish |
+| 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
+| 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
+| 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |
+| 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (6 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
+| 15h-sharpeye | the Sharp eye tree (`SHARP`, state in `SE`): Y tags a guard (seen through walls), bullet-drop impact marker, tag the room / building pulse, sight lines, glowing weak spots (crit chances never add up: the highest wins, event `shotroll`), Deadly weak spots, Shoot through (event `trace`) |
+| 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |
-| 18c-items | items by category for the Equipment screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the turning preview (`drawVoxTurn`) |
-| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); skill data (`SKILLS`), equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
+| 18g-chests | chests in a level to take from and store in (`CHESTS`, `levelChests`, `chestMove`), the Chest screen (`CHEST_TAB`); level data `chests` |
+| 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
+| 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |
+| 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the preview, still until the right stick or a mouse drag turns it (`drawVoxTurn`, `PREV_A`) |
+| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
+| 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
+| 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
+| 13m-disguise | disguises: the body prompt (`bodyPrompt`), stripping and wearing a uniform (`stripUniform`, `uniformOf`, `wearUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
+| 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
+| 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
+| 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); the level's pillars (`PILLARS`, `PILLAR`) chip, vent, then blow apart into chunks of their own plating and burn (`hitPillar`, `pillarBlast`, `pillarModel`, `blastProps`); guards shooting a pillar you stand by (`pillarShot`) |
+| 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
+| 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
+| 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
+| 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start |
+
+## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
+- One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
+  (drag, gravity, bouncing off the deck) and how it looks over its life (a colour and opacity ramp, a size that grows).
+  "glow" kinds add light (exhaust, sparks, flashes, embers); "smoke" kinds cover what's behind them (steam, smoke, gun
+  smoke). They're drawn as soft blobs (sparks as short streaks) into two layers laid over the frame, fading out where they
+  meet a wall rather than cutting off.
+- Ship exhaust (`shipPlume`, numbers in `PLUME`): each engine streams gas backwards at exhaust speed on top of the ship's
+  own velocity, white-hot at the nozzle, then the engine's colour, spreading and fading into a faint haze. Turn and the
+  plume bends behind you; boost and it grows long and bright; coast and it drops to a dim idle. Cutters burn red.
+- On the deck: hurt pillars hiss steady, sputtering jets of steam from their cracks and throw sparks once badly hurt; a
+  blown pillar throws a flash, sparks and smoke, then smoke and embers while it burns; rounds strike sparks and dust off
+  walls; guards' shots flash and leave a wisp of smoke, and so does your barrel.
+- Everything is on it now: blood and chips (`burst`, `chipKind`: hot colours fall as sparks, the rest as solid bits),
+  your casings (drawn over your gun, ringing when they land), suit and raider jets in space (cold gas puffs), smoke and
+  fire off hurt ships, seekers' motors, and cutscene ship plumes (rebuilt each frame from the scene clock, `CUT_PLUME`).
+  Smoke and sparks out in the room stay behind your gun (`fxUnder`).
+- Haze (`js/05d-haze.js`): smoke and steam leave some of themselves in the air along their way, and so do your rounds
+  and guards' bolts. It hangs as a fog that spreads through open cells (never through walls) and thins out over about
+  half a minute; a leaking pillar slowly fills the air round it, a burning wreck makes it dark. Guards see you through
+  it worse (`hazeSight` in the sight check), so a smoky room is a place to hide. Only a pillar mark that's taken three
+  rounds leaks steam (`SCAR.wisp` in 13p), so stray hits don't fill the room.
+- Cost: the haze is drawn as one ray per 8×8 pixel block (at best detail; each block starts its steps at a different
+  point of a 4×4 pattern, then blocks are blended with their neighbours, so the steps never line up into flat sheets)
+  through a grid softened with its neighbours,
+  each step blending the four samples round it, so it's even, with no cell edges or streaks; pixels blend the blocks
+  row by row (about 2.5 ms a frame in thick fog at best detail). It never covers more than `HAZE.cover`. Blobs are capped
+  at `FX_RMAX` pixels and big ones are drawn at half detail (`FX_COARSE`); clearing particles under your gun only
+  looks inside the box the gun was drawn in (`FB_BOX`, 03a). The pool is fixed typed arrays: no garbage per frame.
 
 ## Tools
 - `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
-  noise-maker, lamps, torches, the market's people, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
+  noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
+- `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
+  /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm, `--mp4 --size 1280x720` for a smooth .mp4 with sound, `--wav` for the sound. See `CUTSCENES.md`.
+- `node drift-game/tools/scene.js` (a few seconds): watch the AI. Sets up a guard setup, places you, steps the game and
+  saves frames of your view beside a top-down map (every guard's state, role or job, view cone, path and callouts), a
+  contact sheet, a log of state changes and shouts, and with `--mp4` a clip, in /tmp/drift-scene. `--setup Squad --alert
+  --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
+  at the top of the file.
+- `node drift-game/tools/poses.js [move ...]` (a few seconds a move): your own body in third person through wallrun,
+  hang, slide, run, crun, carry, carryrun, shield, bandage, dodge and jump, frame by frame from three camera angles
+  into /tmp/poses/MOVE.png, and for each frame how much of the body is inside a wall or under the deck and the gap
+  left to the wall (`tools/clip.js`, also used by smoke). Animation rules it checks: nothing through walls or the
+  deck; on a wall the feet or hands touch it (gap under about 5 cm).
+- `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
+  and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
+  blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.
+- `node drift-game/tools/perf.js` (about 40 s): frame times. Plays the calm deck, a fight with every guard, the market,
+  the spacewalk and flying, and prints per scene the average and 95th-percentile milliseconds split into update, drawing,
+  HUD and the finish, then the functions taking the most time. `--gpu` times the graphics-card finish (in a small window,
+  so the emulated card keeps up), `--only fight`, `--frames 240`, `--quality 2`.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.

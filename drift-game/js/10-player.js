@@ -33,11 +33,18 @@ let LOOK = {
   TPV = false;
 // how you look: the base LOOK with what you wear on top (outfit, head, arms, legs, space suit: 18a-gear, which loads
 // later: the gun is put in your hands once before it has)
-const myLook = () => ({ ...LOOK, ...(typeof gearLook === "function" ? gearLook() : {}) });
+// (and a guard's uniform over it all while you wear one as a disguise, 13m)
+const myLook = () => ({
+  ...LOOK,
+  ...(typeof gearLook === "function" ? gearLook() : {}),
+  ...(typeof P !== "undefined" && P && P.disguise ? P.disguise.look : {}),
+});
 // build your voxel body (plain and armed) and the gun in your hands
 function buildPlayer() {
   const o = { ...myLook(), belt: 15, cy: {} };
-  PVOX = { plain: personSet(o), armed: personSet({ ...o, gun: 1 }) };
+  // with the poses only you strike: hanging on a wall and running along one (15e)
+  const mine = l => ({ ...personSet(l), hang: voxPerson(l, "hang") });
+  PVOX = { plain: mine(o), armed: mine({ ...o, gun: 1 }) };
   wearWeapon(); // the gun in your hands, as the variant you carry (15a)
 }
 // V (L3, clicking the left stick, on a pad): first or third person, to watch your own body move

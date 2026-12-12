@@ -9,7 +9,7 @@
 // worn (in use now), owned (you have it), act: [label, fn] or null }. Guns use their real models (gunModel, 04c);
 // the rest have small models here (ITEM_MODELS). Until inventory exists (PLAN step 1), you own every variant of your two
 // gun types and the armour you wear; the other armour shows what the stall sells.
-let EQ_CAT = "outfit"; // the open category
+let EQ_CAT = "weapons"; // the open category
 
 // ---- small voxel models for things that aren't guns: x across, y front to back, z up; colours 16+ glow (like guns)
 function voxModel(X, Y, Z, fn) {
@@ -95,7 +95,7 @@ const ITEM_MODELS = {
       cyl(6, 6, 1.5, 18, 21, 13);
       box(6, 9, 5, 6, 20, 21, 13);
     }),
-  // power cells: three batteries with cyan bands
+  // charge packs (ammo): three batteries with cyan bands
   cells: () =>
     voxModel(22, 8, 16, ({ box }) => {
       for (const x of [1, 8, 15]) {
@@ -115,7 +115,7 @@ const MOD_NAMES = {
   spread: "Spread",
   gunNoise: "Gun noise",
   pellets: "Pellets",
-  ammo: "Spare cells",
+  ammo: "Spare packs",
   walk: "Walk speed",
   run: "Run speed",
   zoom: "Zoom",
@@ -127,7 +127,8 @@ const MOD_NAMES = {
   semi: "One shot per pull",
   stealth: "Stealth",
   melee: "Punch damage",
-  armorWait: "Wait before armour charges",
+  armorPierce: "Armour piercing",
+  stamina: "Stamina",
   dodgeCd: "Dodge cooldown",
   stimHeal: "Stim healing",
 };
@@ -142,7 +143,7 @@ const modsText = mods =>
     .join(" · ");
 // the two gun types you carry: your build's, and its sidearm
 const carriedGunTypes = () => {
-  const t = BUILDS[BUILD].gun || "pistol";
+  const t = mainGunType();
   return [t, sidearmOf(t)];
 };
 // carry a variant of one of your gun types; it comes with a full magazine if it's the one in your hands
@@ -167,7 +168,7 @@ const gearItems = slot => () =>
   Object.entries(GEAR)
     .filter(([, g]) => g.slot === slot)
     .map(([id, g]) => {
-      const worn = GEAR_ST.worn[slot] === id,
+      const worn = GEAR_ST.worn[slot] === id && !(slot === "outfit" && P && P.disguise), // a uniform over it (18e)
         set = { ...GEAR_ST.worn, [slot]: id, ...(slot !== "suit" ? { suit: null } : {}) },
         acts = [worn ? (slot === "outfit" ? null : ["Take it off", () => wearGear(id)]) : ["Wear it", () => wearGear(id)]].filter(
           Boolean,
@@ -248,22 +249,23 @@ function gearStats(id) {
     return [
       ["Armour", "none: clothes don't protect", null],
       ["Weight", g.wt + " kg", null],
-      ["Value", g.cr + " cr", null],
+      ["Value", g.cr + " PC", null],
     ];
   return [
-    !suit && ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 16],
+    !suit && ["Armour rating", Math.round(gearAr(id)) + (gearAr(id) < g.ar ? " of " + g.ar : ""), g.ar / 32],
+    !suit && ["Stops of a hit there", Math.round(armorCut(gearAr(id)) * 100) + "%", armorCut(gearAr(id))],
     [suit ? "Integrity" : "Durability", Math.ceil(d) + " / " + g.dur, d / g.dur],
     suit && ["Takes first of each hit", Math.round(SUIT.share * 100) + "%", SUIT.share],
     suit && ["Repairs with", "Suit sealant only", null],
     ["Weight", g.wt + " kg", null],
-    ["Value", g.cr + " cr", null],
+    ["Value", g.cr + " PC", null],
   ].filter(Boolean);
 }
-// put on another chest piece from your locker: it keeps the share of armour the old one had (no free refill)
+// put on another chest piece from your locker: it keeps the share of durability the old one had (no free mend)
 function swapArmor(k) {
-  const share = armorNow().ap ? S.ap / armorNow().ap : 1;
+  const share = armorNow().dur ? S.ap / armorNow().dur : 1;
   wearArmor(k);
-  S.ap = ARMORS[k].ap * share;
+  S.ap = ARMORS[k].dur * share;
   if (P) buildPlayer();
   snd("draw");
 }
@@ -274,18 +276,17 @@ const chestItems = () =>
     return {
       id: k,
       n: a.n,
-      q: a.ap + " armour",
+      q: "rating " + a.ar,
       d:
-        `Takes ${Math.round(a.soak * 100)}% of each hit while it holds, and charges back ${a.rech} points a second once you've been out of harm for ${a.wait} s.` +
-        (S.armor === k ? ` Now at ${Math.ceil(S.ap)} of ${a.ap}.` : ""),
+        `A hit to the chest does ${Math.round(armorCut(a.ar) * 100)}% less damage while it's whole; it stops less as it wears.` +
+        (S.armor === k ? ` Durability ${Math.ceil(S.ap)} of ${a.dur}.` : ""),
       mods: a.mods,
       stats: [
-        ["Armour", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.ap, a.ap / 120],
-        ["Takes of each hit", Math.round(a.soak * 100) + "%", a.soak],
-        ["Charges back", a.rech + " a second", a.rech / 15],
-        ["Starts charging after", a.wait + " s", null],
+        ["Armour rating", a.ar, a.ar / 60],
+        ["Stops of a chest hit", Math.round(armorCut(a.ar) * 100) + "%", armorCut(a.ar)],
+        ["Durability", (S.armor === k ? Math.ceil(S.ap) + " / " : "") + a.dur, S.armor === k ? S.ap / a.dur : 1],
         ["Weight", ARMOR_WT[k] + " kg", null],
-        ["Value", a.cr + " cr", null],
+        ["Value", a.cr + " PC", null],
       ],
       mkey: "chest:" + k + JSON.stringify(GEAR_ST.worn),
       model: () => personModel({ ...GEAR_ST.worn, suit: null }, ARMOR_PLATE[k]),
@@ -295,7 +296,7 @@ const chestItems = () =>
     };
   });
 const ITEM_CATS = [
-  { id: "outfit", n: "Outfits", items: gearItems("outfit") },
+  { id: "outfit", n: "Outfits", items: () => [...uniformItems(), ...gearItems("outfit")()] }, // uniforms you took: 18e
   { id: "head", n: "Helmets", items: gearItems("head") },
   { id: "armour", n: "Chest armour", items: () => chestItems() },
   { id: "arms", n: "Arm armour", items: gearItems("arms") },
@@ -322,7 +323,7 @@ const ITEM_CATS = [
   { id: "suit", n: "Space suits", items: gearItems("suit") },
   {
     id: "aid",
-    n: "Aid",
+    n: "Med",
     items: () => [
       {
         id: "stim",
@@ -333,6 +334,30 @@ const ITEM_CATS = [
         worn: S.stims > 0,
         owned: S.stims > 0,
         acts: S.stims > 0 && S.hp < S.maxHp ? [["Use one", useStim]] : [],
+      },
+    ],
+  },
+  {
+    id: "misc",
+    n: "Misc",
+    items: () => [
+      {
+        id: "decoy",
+        n: "Noise-maker",
+        q: "×" + S.decoys,
+        d: "Throw one (G, or LB) and guards go to look at the sound. The console resets them.",
+        model: ITEM_MODELS.decoy,
+        worn: S.decoys > 0,
+        owned: S.decoys > 0,
+      },
+      {
+        id: "cells",
+        n: "Charge packs",
+        q: S.mag + " + " + S.res,
+        d: "What every gun on the deck fires. Every guard carries some (search the body), and the stall sells them by the dozen.",
+        model: ITEM_MODELS.cells,
+        worn: true,
+        owned: S.res > 0,
       },
       {
         id: "seal",
@@ -346,36 +371,6 @@ const ITEM_CATS = [
       },
     ],
   },
-  {
-    id: "gadgets",
-    n: "Gadgets",
-    items: () => [
-      {
-        id: "decoy",
-        n: "Noise-maker",
-        q: "×" + S.decoys,
-        d: "Throw one (G, or LB) and guards go to look at the sound. The console resets them.",
-        model: ITEM_MODELS.decoy,
-        worn: S.decoys > 0,
-        owned: S.decoys > 0,
-      },
-    ],
-  },
-  {
-    id: "ammo",
-    n: "Ammo",
-    items: () => [
-      {
-        id: "cells",
-        n: "Power cells",
-        q: S.mag + " + " + S.res,
-        d: "What every gun on the deck fires. Guards drop them, and the stall sells them by the dozen.",
-        model: ITEM_MODELS.cells,
-        worn: true,
-        owned: S.res > 0,
-      },
-    ],
-  },
 ];
 const itemCat = id => ITEM_CATS.find(c => c.id === id) || ITEM_CATS[0];
 // what you wear now, slot by slot: [slot name, category, item id] (no id: empty)
@@ -383,7 +378,7 @@ function wornSlots() {
   const [t, s] = carriedGunTypes();
   const w = GEAR_ST.worn;
   return [
-    ["Outfit", "outfit", w.outfit],
+    ["Outfit", "outfit", P && P.disguise ? "uni:" + P.disguise.name : w.outfit],
     ["Helmet", "head", w.head],
     ["Chest", "armour", S.armor !== "none" ? S.armor : null],
     ["Arms", "arms", w.arms],
@@ -391,8 +386,8 @@ function wornSlots() {
     ["Suit", "suit", w.suit],
     ["Main gun", "weapons", t + ":" + (WPICK[t] || 0)],
     ["Sidearm", "weapons", s + ":" + (WPICK[s] || 0)],
-    ["Gadget", "gadgets", "decoy"],
-    ["Aid", "aid", "stim"],
+    ["Gadget", "misc", "decoy"],
+    ["Med", "aid", "stim"],
   ];
 }
 
@@ -490,13 +485,22 @@ function drawVoxTurn(cv, m, a) {
     c.fillRect(Math.floor(p[2] - k / 2), Math.floor(p[3] - k / 2), s, s);
   }
 }
-// the large preview keeps turning while it's on screen
-let PREV = null;
-function previewLoop() {
+// the large preview stays still until you turn it: the right stick left and right, or dragging it with the mouse
+let PREV = null,
+  PREV_A = 0.6, // the angle it's turned to, kept when you pick something else
+  PREV_T = 0;
+function previewLoop(now) {
   if (!PREV || !PREV.cv.isConnected) return void (PREV = null);
-  drawVoxTurn(PREV.cv, PREV.m, performance.now() / 2400 + 0.6);
+  const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
+  PREV_T = now;
+  PREV_A += (PAD.rx || 0) * 3 * dt;
+  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A)); // drawn again only when it turns
   requestAnimationFrame(previewLoop);
 }
+// drag a preview with the mouse to turn it
+addEventListener("mousemove", e => {
+  if (PREV && e.buttons & 1 && e.target === PREV.cv) PREV_A += e.movementX * 0.012;
+});
 // start turning an item's model in a canvas (models are built once per item and kept)
 const MODEL_CACHE = {};
 function itemModel(it) {
@@ -511,14 +515,15 @@ function showPreview(cv, it) {
 
 // ---- the Equipment screen (drawn by the menu, 18b)
 // the groups along its top, each with the categories inside it (picked with left and right, shown as short names)
+// Armory: what you fight in (guns, armour, the space suit); Apparel: what you wear to look the part (outfits and
+// uniforms taken from bodies, 18e); Med: what heals you; Misc: the rest
 const EQ_GROUPS = [
-  { id: "outfit", n: "Outfits", cats: ["outfit"] },
-  { id: "armour", n: "Armour", cats: ["head", "armour", "arms", "legs"] },
-  { id: "weapons", n: "Weapons", cats: ["weapons"] },
-  { id: "suit", n: "Space suits", cats: ["suit"] },
-  { id: "kit", n: "Supplies", cats: ["aid", "gadgets", "ammo"] },
+  { id: "armory", n: "Armory", cats: ["weapons", "armour", "head", "arms", "legs", "suit"] },
+  { id: "apparel", n: "Apparel", cats: ["outfit"] },
+  { id: "med", n: "Med", cats: ["aid"] },
+  { id: "misc", n: "Misc", cats: ["misc"] },
 ];
-const EQ_SHORT = { head: "Helmet", armour: "Chest", arms: "Arms", legs: "Legs", aid: "Aid", gadgets: "Gadgets", ammo: "Ammo" };
+const EQ_SHORT = { weapons: "Weapons", head: "Helmet", armour: "Chest", arms: "Arms", legs: "Legs", suit: "Suit" };
 // the group the open category sits in
 const eqGroup = () => EQ_GROUPS.find(g => g.cats.includes(EQ_CAT)) || EQ_GROUPS[0];
 function equipDraw() {

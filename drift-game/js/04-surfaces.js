@@ -96,15 +96,19 @@ function mk(fn, o = {}) {
           gx = h[y * 64 + ((x - 1) & 63)] - h[y * 64 + ((x + 1) & 63)];
         s[i] = Math.max(-127, Math.min(127, s[i] + (gy * 0.9 + gx * 0.4) * 0.05));
       }
+  return { c, s, h, ...shrink(c, s) };
+}
+// the 32 copy of a 64 texture, for far walls: every other colour, the relief averaged
+function shrink(c, s) {
   const c2 = new Uint8Array(1024),
     s2 = new Int8Array(1024);
   for (let y = 0; y < 32; y++)
     for (let x = 0; x < 32; x++) {
-      const i = y * 2 * 64 + x * 2;
+      const i = y * 128 + x * 2;
       c2[y * 32 + x] = c[i];
       s2[y * 32 + x] = Math.round((s[i] + s[i + 1] + s[i + 64] + s[i + 65]) / 4);
     }
-  return { c, s, c2, s2, h };
+  return { c2, s2 };
 }
 const PLUM = PAL.map(
   h => parseInt(h.slice(0, 2), 16) * 0.3 + parseInt(h.slice(2, 4), 16) * 0.55 + parseInt(h.slice(4, 6), 16) * 0.15,
@@ -413,6 +417,102 @@ function wallTex(mx, my, side, st) {
   const pool = CUR.pools[CUR.fcat[clamp(vy, 0, MH - 1) * MW + clamp(vx, 0, MW - 1)]] || CUR.pools.base;
   return (WCACHE[k] = pool[(hsh(mx, my, f + 77) * pool.length) | 0]);
 }
+// ----- worn walls: a damaged wall cell keeps its scars where they were made -----
+// WEAR[cell] = { marks, ver, hot }, filled by 13p-break: each mark is where rounds struck one face of the cell, in that
+// face's texture: { face, f (storey), u, v (texel), n (rounds there) }. A mark grows with every round put into it: a chip,
+// then a crater with cracks running off it and a scorched ring, then (from WORN.hole rounds) a hole torn through onto the
+// pipes and glowing works inside, glowing hot while the cell vents (hot)
+const WORN = { hole: 4, crack: 6 };
+// a face's texture with its scars on it (face: side * 2 + 1 for a ray going +x or +y, f: storey), rebuilt when they change
+function wornTex(t, wr, face, f) {
+  const k = face * 16 + (f & 15),
+    c = (wr.cache ||= [])[k];
+  if (c && c.base === t && c.ver === wr.ver) return c.tex;
+  const marks = wr.marks.filter(m => m.face === face && m.f === f);
+  const tex = marks.length ? wearMarks(t, marks, wr.hot) : t;
+  wr.cache[k] = { base: t, ver: wr.ver, tex };
+  return tex;
+}
+// paint scars onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls (c2, s2)
+function wearMarks(t, marks, hot) {
+  const c = t.c.slice(),
+    s = t.s.slice(),
+    h = t.h ? t.h.slice() : null;
+  // one texel: a colour (or keep it), how much lighter (+) or darker (-), a height (or keep it). In s a higher number is
+  // darker, so the change is taken off. Off the edge of the face is left alone
+  const put = (x, y, col, ds, ht) => {
+    x |= 0;
+    y |= 0;
+    if (x < 0 || y < 0 || x > 63 || y > 63) return;
+    const i = y * 64 + x;
+    if (col >= 0) c[i] = col;
+    s[i] = Math.max(-127, Math.min(127, s[i] - ds));
+    if (h && ht >= 0) h[i] = Math.min(h[i], ht);
+  };
+  const dark = (x, y) => {
+    const k = c[(y & 63) * 64 + (x & 63)];
+    return k < 16 ? NEXT[k] : k;
+  };
+  for (const m of marks) scorchMark(m, put);
+  for (const m of marks) crackMark(m, put);
+  for (const m of marks) holeMark(m, put, dark, hot);
+  return { ...t, c, s, h, ...shrink(c, s) };
+}
+// a soot ring round a mark that's taken a few rounds
+function scorchMark(m, put) {
+  if (m.n < 2) return;
+  const r = Math.min(3 + m.n * 1.6, 14);
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y) / r;
+      if (d < 1 && hsh(x + 99, y, m.seed) > d * 0.85) put(m.u + x, m.v + y, -1, -(1 - d) * 34, -1);
+    }
+}
+// cracks running out from a mark, more and longer with every round, with a lit edge under each
+function crackMark(m, put) {
+  const n = Math.min(m.n, WORN.crack);
+  for (let j = 0; j < n; j++) {
+    let x = m.u,
+      y = m.v,
+      a = hsh(j, m.seed, 1) * Math.PI * 2;
+    const L = 3 + hsh(j, m.seed, 2) * 3 + m.n * 2.5;
+    for (let k = 0; k < Math.min(L, 26); k++) {
+      a += (hsh(k, j, m.seed + 50) - 0.5) * 0.9;
+      x += Math.cos(a);
+      y += Math.sin(a);
+      put(x, y, 0, -40, 10);
+      put(x, y + 1, -1, 26, -1);
+    }
+  }
+}
+// the mark itself: a chip knocked out, wider each round; from WORN.hole rounds the middle is torn through onto the works
+function holeMark(m, put, dark, hot) {
+  const r = Math.min(1.3 + m.n * 0.8, 10),
+    hole = m.n >= WORN.hole ? r * 0.75 : 0;
+  for (let y = -r - 1; y <= r + 1; y++)
+    for (let x = -r - 1; x <= r + 1; x++) {
+      const d = Math.hypot(x, y * 1.15) - (hsh(x, y, m.seed + 70) - 0.5) * 1.6,
+        X = m.u + x,
+        Y = m.v + y;
+      if (d > r) {
+        if (d < r + 1 && y > 0) put(X, Y, -1, 30, -1); // the lit lower lip
+        continue;
+      }
+      if (d > hole) {
+        put(X, Y, dark(X | 0, Y | 0), -30, 40); // the chipped floor
+        continue;
+      }
+      const py = ((Y + 64) % 6) | 0,
+        glow = hsh(x, y, m.seed + 80) < (hot ? 0.35 : 0.12);
+      if (py < 2)
+        put(X, Y, py ? 13 : 12, py ? 6 : 24, 60); // a pipe across the gap
+      else if (glow)
+        put(X, Y, hot ? 20 : 19, 0, 20); // the works glowing
+      else if (x === (m.seed % 5) - 2)
+        put(X, Y, 2, 0, 30); // a red wire hanging down
+      else put(X, Y, 0, -30, 6);
+    }
+}
 // floors: deck plates, gratings and hatches in grey; a patterned carpet in the council; oil-stained plates in the hangar
 const fbase = (x, y, k) => (vnz(x / 4, y / 4, k, 8) - 0.5) * 0.35;
 const tread = (x, y, b, v) => {
@@ -485,6 +585,41 @@ const FLT = [
     }),
   ],
 ];
+// floors that sound different get their own look (02b-acoustics: FLOORS). dirt: packed earth with grit, stones and a few
+// tufts; wood: worn boards; mat: ribbed rubber matting; grate: the open grating plate
+const FLOOR_TEX = {
+  dirt: [46, 47, 48].map(k =>
+    mk(
+      (x, y) => {
+        const n = vnz(x / 5, y / 5, k, 8),
+          sp = hsh(x, y, k + 9);
+        if (sp < 0.025) return [6, 0.1]; // a tuft
+        if (sp > 0.965) return [15, 0.2]; // a stone
+        if (n > 0.64) return [0, 0.25]; // a damp patch
+        return [1, -0.4 + (n - 0.5) * 0.5 + (hsh(x, y, k + 3) - 0.5) * 0.3];
+      },
+      { wear: 0, grain: 0.35, ht: { 1: 0.5, 2: 0.45, 6: 0.7, 15: 0.8 } },
+    ),
+  ),
+  wood: [53, 54].map(k =>
+    mk(
+      (x, y) => {
+        const row = y >> 3,
+          off = (row * 11 + k) % 32,
+          xb = (x + off) & 31;
+        if ((y & 7) === 0) return [0, 0.2]; // the gap between boards
+        if (xb === 0) return [1, 0]; // a board's end
+        const g = Math.sin((xb + row * 7) * 0.9 + (y & 7) * 0.3 + vnz(xb / 4, row, k, 8) * 4);
+        return [g > 0.9 ? 3 : 2, -0.3 + g * 0.08 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
+      },
+      { wear: 0.5, grain: 0.12 },
+    ),
+  ),
+  mat: [
+    mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 }),
+  ],
+  grate: [FLT[0][2]],
+};
 // ceilings: beams at the cell edges, with pipes or vents between them
 const beams = (x, y, f) => {
   if (x === 0 || y === 0) return [0, 0];
@@ -607,7 +742,8 @@ function model(X, Y, Z, fn, res, flat) {
             g[(z * Y + y) * X + x] = c;
   };
   fn({ X, Y, Z, box, paint, bev, ell, cyl, ring, cylX, cylY, ball, E });
-  return vmodel(g, X, Y, Z, 1 / (res || 32), null, !flat && UP && (res || 32) < 64);
+  const up = !flat && UP && (res || 32) < 64;
+  return vmodel(g, X, Y, Z, 1 / (res || 32), { grid: { g, X, Y, Z, s: 1 / (res || 32), up } }, up); // the grid: for breaking (13p)
 }
 const stripes = (a, b) => (x, y, z) => (((x + z) >> 1) & 1 ? a : b); // hazard paint
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side
@@ -785,6 +921,16 @@ const PROP_M = {
     }
     k.box(13, 15, 11, 11, 9, 11, 2);
     k.box(24, 26, 11, 11, 9, 9, 4);
+  }),
+  // a low footlocker with a hinged lid, two straps and a lit latch: a chest to store things in (18g)
+  chest: model(28, 14, 12, k => {
+    k.bev(0, 27, 0, 13, 0, 8, 14, 1);
+    k.bev(0, 27, 0, 13, 9, 11, 15, 1); // the lid
+    k.box(1, 26, 1, 12, 8, 8, 0); // the seam under it
+    for (const x of [4, 22]) k.box(x, x + 1, 0, 13, 0, 11, 13); // straps
+    k.box(12, 15, 13, 13, 5, 9, 13); // the latch, its light on
+    k.box(13, 14, 13, 13, 7, 7, 4);
+    for (const x of [0, 27]) k.box(x, x, 5, 8, 6, 7, 12); // handles at the ends
   }),
   console: model(28, 14, 24, k => {
     k.bev(0, 27, 1, 13, 1, 13, 15, 1);
@@ -1212,9 +1358,10 @@ function bakeLight() {
       }
   };
   for (const p of PROPS)
-    box(p.x - p.hx - 0.1, p.y - p.hy - 0.1, p.x + p.hx + 0.1, p.y + p.hy + 0.1, k => {
-      LMS[k] -= 0.45;
-    });
+    if (!p.gone)
+      box(p.x - p.hx - 0.1, p.y - p.hy - 0.1, p.x + p.hx + 0.1, p.y + p.hy + 0.1, k => {
+        LMS[k] -= 0.45;
+      });
   for (const l of LAMPS)
     if (!l.off)
       box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {

@@ -6,13 +6,14 @@ const QUALITY = [1, 1.5, 2].includes(+localStorage.getItem("drift.quality")) ? +
   RS = QUALITY; // screen pixels per pixel of the old 320x180 frame: pixel-sized looks and the horizon offsets scale by it
 // the frame is drawn at W x H into SRC, then blown up by a whole number (UPK, sharp square pixels) onto the screen
 // canvas, which sits at about one canvas pixel per screen pixel, so full screen stays crisp at any window size
+// The screen canvas gets its 2D context only when the CPU finishing pass first needs it (01b-gpu may take it for WebGL)
 const cv = document.getElementById("c"),
-  ctx = cv.getContext("2d"),
   SRC = document.createElement("canvas"),
   sctx = SRC.getContext("2d");
 SRC.width = cv.width = W;
 SRC.height = cv.height = H;
-let UPK = 1;
+let UPK = 1,
+  ctx = null;
 const IMG = sctx.createImageData(W, H),
   U32 = new Uint32Array(IMG.data.buffer),
   FB = new Uint16Array(W * H);
@@ -239,7 +240,7 @@ function blurBox(a, t, w, h, r) {
       }
     }
 }
-// bloom: the brightest quarter-res pixels, blurred (BLM), and which cells carry any glow at all (BNZ)
+// bloom: the brightest quarter-res pixels, blurred (BLM)
 function bloomPass() {
   BLM.fill(0);
   for (let by = 0; by < BH; by++)
@@ -264,6 +265,9 @@ function bloomPass() {
     }
   blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
   blurBox(BLM, BLT, BW, BH, Math.round(2 * RS));
+}
+// which bloom blocks have any glow near them (BNZ), so the CPU finish skips the rest (the graphics card checks itself)
+function bloomMask() {
   for (let by = 0; by < BH; by++)
     for (let bx = 0; bx < BW; bx++) {
       const o = (by * BW + bx) * 3,
@@ -303,7 +307,11 @@ function present() {
   if (fog > 0) for (let k = 0; k < FOGN; k++) FOGL[k] = fog * (1 - Math.exp(-(k / 8) * dens));
   const mood = MOOD && P2.on !== false,
     go = (Math.random() * 60000) | 0,
-    tn = P2.tint; // a coloured light washing over everything (the alarm beacons), added before the roll-off
+    tn = P2.tint, // a coloured light washing over everything (the alarm beacons), added before the roll-off
+    gk = DITH > 0 ? 0.3 : 1;
+  for (let k = 0; k < 16; k++) DOFS[k] = DOFF[k] * DSPR;
+  if (GPU) return void (gpuPresent(go, gk, tn), postReset()); // the same finish, done on the graphics card (01b-gpu)
+  if (P2.bloom > 0) bloomMask();
   // the per-pixel loop reads only locals: shared tables copied in once (much faster than reaching the globals each time)
   const src = FB,
     rgb = XRGB,
@@ -323,14 +331,19 @@ function present() {
     dpr = DPR,
     out = U32,
     dith = DITH,
-    gk = dith > 0 ? 0.3 : 1,
     tr = tn ? tn[0] : 0,
     tg = tn ? tn[1] : 0,
     tb = tn ? tn[2] : 0,
-    dofs = DOFS;
-  for (let k = 0; k < 16; k++) dofs[k] = DOFF[k] * DSPR;
+    dofs = DOFS,
+    fx = FXL.on, // particle effects (05c-fx): smoke laid over the frame, glow added to it, on each row's span fx0..fx1
+    fxs = FXL.smoke,
+    fxg = FXL.glow,
+    fxa = FXL.x0,
+    fxb = FXL.x1;
   for (let y = 0; y < H; y++) {
-    const byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
+    const fx0 = fx ? fxa[y] : W,
+      fx1 = fx ? fxb[y] : -1,
+      byf = Math.min(BH - 1.001, Math.max(0, (y + 0.5) / 4 - 0.5)),
       by0 = byf | 0,
       wy = byf - by0;
     for (let x = 0; x < W; x++) {
@@ -350,12 +363,29 @@ function present() {
           b = b * m + rgb[q + 2] * k * 0.95;
         }
       }
+      const fxr = x >= fx0 && x <= fx1;
+      if (fxr) {
+        const o = i * 4,
+          a = fxs[o + 3];
+        if (a > 0) {
+          const m = 1 - a;
+          r = r * m + fxs[o];
+          g = g * m + fxs[o + 1];
+          b = b * m + fxs[o + 2];
+        }
+      }
       if (fog > 0) {
         const k = (dep[i] * 8) | 0,
           f = fogL[k < FOGN ? k : FOGN - 1];
         r += (fr - r) * f;
         g += (fg - g) * f;
         b += (fb - b) * f;
+      }
+      if (fxr) {
+        const o = i * 3;
+        r += fxg[o];
+        g += fxg[o + 1];
+        b += fxg[o + 2];
       }
       if (hal) {
         const o = i * 3;
@@ -419,17 +449,27 @@ function present() {
     }
   }
   sctx.putImageData(IMG, 0, 0);
+  ctx = ctx || cv.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(SRC, 0, 0, W * UPK, H * UPK);
+  postReset();
+}
+// after a frame is shown: the next view sets its own finish
+function postReset() {
   POST.fog = 0;
   POST.refl = false;
   POST.halos = [];
   POST.bloom = 1;
   POST.tint = null;
+  FXL.on = false;
 }
+// the rows of GLW that hold any glow (first, last): only those need clearing, or sending to the graphics card
+const GLWR = [0, H - 1];
 // lamplight caught in the air: each light seen on screen leaves a soft glow, thinner where something stands between you and it
 function halos(list) {
-  GLW.fill(0);
+  if (GLWR[1] >= GLWR[0]) GLW.fill(0, GLWR[0] * W * 3, (GLWR[1] + 1) * W * 3);
+  GLWR[0] = H;
+  GLWR[1] = -1;
   for (const h of list) {
     const R0 = h.r,
       x0 = Math.max(0, (h.x - R0 * 2.7) | 0),
@@ -441,6 +481,7 @@ function halos(list) {
       c2 = h.c[2],
       inv = 1 / (R0 * R0),
       lz = h.z;
+    glwRows(y0, y1);
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const dx = x - h.x,
@@ -463,6 +504,7 @@ function halos(list) {
         yb = Math.min(H - 1, C.yb | 0),
         span = C.yb - h.y,
         k = h.i * 0.75;
+      glwRows(ya, yb);
       for (let y = ya; y <= yb; y++) {
         const t = (y - h.y) / span,
           cx = h.x + (C.xb - h.x) * t,
@@ -485,6 +527,12 @@ function halos(list) {
     }
   }
 }
+// widen GLWR to take in rows a..b
+function glwRows(a, b) {
+  if (b < a) return;
+  if (a < GLWR[0]) GLWR[0] = a;
+  if (b > GLWR[1]) GLWR[1] = b;
+}
 let SCALE = 1;
 const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches;
 // fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
@@ -497,8 +545,15 @@ function resize() {
   }
   cv.style.width = W * SCALE + "px";
   cv.style.height = H * SCALE + "px";
+  CVR = null;
 }
 addEventListener("resize", resize);
+// the screen canvas's place on the page, kept until the window changes: reading it fresh every frame, after the HUD
+// moved things, makes the browser lay the whole page out again in the middle of the frame
+let CVR = null;
+function cvRect() {
+  return CVR || (CVR = cv.getBoundingClientRect());
+}
 resize();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 let seed = 7;

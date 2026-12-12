@@ -12,33 +12,35 @@ function up2(g, X, Y, Z) {
     Y2 = Y * 2,
     h = new Uint8Array(X2 * Y2 * Z * 2).fill(255),
     E = 255;
-  const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? E : g[(z * Y + y) * X + x]);
+  // the grid padded by one empty voxel on every side, so neighbours need no bounds checks
+  const PX = X + 2,
+    PXY = PX * (Y + 2),
+    pg = new Uint8Array(PXY * (Z + 2)).fill(E);
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++) pg.set(g.subarray((z * Y + y) * X, (z * Y + y + 1) * X), (z + 1) * PXY + (y + 1) * PX + 1);
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) {
-        const c = at(x, y, z);
+        const p = (z + 1) * PXY + (y + 1) * PX + x + 1,
+          c = pg[p];
         for (let o = 0; o < 8; o++) {
-          const dx = o & 1 ? 1 : -1,
-            dy = o & 2 ? 1 : -1,
-            dz = o & 4 ? 1 : -1;
+          const sx = o & 1 ? 1 : -1,
+            sy = o & 2 ? PX : -PX,
+            sz = o & 4 ? PXY : -PXY;
           let v = c;
-          const tx = at(x + dx, y, z),
-            ty = at(x, y + dy, z),
-            tz = at(x, y, z + dz);
+          const tx = pg[p + sx],
+            ty = pg[p + sy],
+            tz = pg[p + sz];
           if (c !== E) {
-            const ex = tx === E && at(x - dx, y, z) !== E,
-              ey = ty === E && at(x, y - dy, z) !== E,
-              ez = tz === E && at(x, y, z - dz) !== E;
-            if (
-              (ex && ey && at(x + dx, y + dy, z) === E) ||
-              (ex && ez && at(x + dx, y, z + dz) === E) ||
-              (ey && ez && at(x, y + dy, z + dz) === E)
-            )
+            const ex = tx === E && pg[p - sx] !== E,
+              ey = ty === E && pg[p - sy] !== E,
+              ez = tz === E && pg[p - sz] !== E;
+            if ((ex && ey && pg[p + sx + sy] === E) || (ex && ez && pg[p + sx + sz] === E) || (ey && ez && pg[p + sy + sz] === E))
               v = E;
           } else {
-            if (tx !== E && ty !== E && at(x + dx, y + dy, z) !== E) v = tx;
-            else if (tx !== E && tz !== E && at(x + dx, y, z + dz) !== E) v = tz;
-            else if (ty !== E && tz !== E && at(x, y + dy, z + dz) !== E) v = ty;
+            if (tx !== E && ty !== E && pg[p + sx + sy] !== E) v = tx;
+            else if (tx !== E && tz !== E && pg[p + sx + sz] !== E) v = tz;
+            else if (ty !== E && tz !== E && pg[p + sy + sz] !== E) v = ty;
           }
           if (v !== E) h[((2 * z + ((o >> 2) & 1)) * Y2 + 2 * y + ((o >> 1) & 1)) * X2 + 2 * x + (o & 1)] = v;
         }
@@ -77,28 +79,32 @@ function warmModels(ms) {
   const t = performance.now();
   while (LAZY.length && performance.now() - t < ms) LAZY.pop().faces;
 }
+// greedy meshing in two steps: one pass over the voxels lists every open face (per direction: its slice, its cell in
+// that slice and its colour), then each slice merges its faces into rectangles. Only the faces are visited, not every
+// voxel six times over, so rebuilding a shot-up prop stays quick
 function greedy(g, X, Y, Z, smooth) {
   const faces = [],
     XY = X * Y,
-    li = (x, y, z) => (z * (Y + 1) + y) * (X + 1) + x;
+    LX = X + 1,
+    LXY = LX * (Y + 1);
   // occupancy padded by two voxels on every side, so neighbour and normal tests need no bounds checks
   const QX = X + 4,
     QXY = QX * (Y + 4),
-    occ = new Uint8Array(QXY * (Z + 4));
+    occ = new Uint8Array(QXY * (Z + 4)),
+    O0 = 2 * QXY + 2 * QX + 2;
   for (let z = 0; z < Z; z++)
-    for (let y = 0; y < Y; y++)
-      for (let x = 0; x < X; x++) if (g[z * XY + y * X + x] !== 255) occ[(z + 2) * QXY + (y + 2) * QX + x + 2] = 1;
-  const oi = (x, y, z) => (z + 2) * QXY + (y + 2) * QX + x + 2;
-  // smooth shading: a surface normal estimated from the occupancy around each voxel; faces where the real surface
-  // turns away from the face direction get darker, so rounded shapes shade like rounded shapes
-  const NC = smooth ? new Float32Array(X * Y * Z * 3).fill(9) : null;
-  const nrm = (x, y, z, i) => {
-    const k = i * 3;
-    if (NC[k] !== 9) return;
+    for (let y = 0; y < Y; y++) {
+      const gr = z * XY + y * X,
+        or = O0 + z * QXY + y * QX;
+      for (let x = 0; x < X; x++) if (g[gr + x] !== 255) occ[or + x] = 1;
+    }
+  // smooth shading: a surface normal (into NV3) estimated from the occupancy round a voxel (base: its padded index);
+  // faces where the real surface turns away from the face direction get darker, so rounded shapes shade round
+  const NV3 = new Float32Array(3);
+  const nrm = base => {
     let nx = 0,
       ny = 0,
       nz = 0;
-    const base = oi(x, y, z);
     for (let dz = -2; dz <= 2; dz++)
       for (let dy = -2; dy <= 2; dy++) {
         const row = base + dz * QXY + dy * QX;
@@ -110,56 +116,94 @@ function greedy(g, X, Y, Z, smooth) {
           }
       }
     const l = Math.hypot(nx, ny, nz) || 1;
-    NC[k] = nx / l;
-    NC[k + 1] = ny / l;
-    NC[k + 2] = nz / l;
+    NV3[0] = nx / l;
+    NV3[1] = ny / l;
+    NV3[2] = nz / l;
   };
-  const dims = [
-    [X, Y, Z],
-    [Y, X, Z],
-    [Z, X, Y],
+  // per axis: sizes along the slice axis a and the slice's u and v, the occupancy step along a, lattice strides of a, u, v
+  const AX = [
+    [X, Y, Z, 1, 1, LX, LXY],
+    [Y, X, Z, QX, LX, 1, LXY],
+    [Z, X, Y, QXY, LXY, 1, LX],
   ];
-  const mask = new Uint16Array(Math.max(Y * Z, X * Z, X * Y));
+  // every open face, per direction d: its slice a (FA), its cell v * NU + u in that slice (FC) and its colour (FV)
+  const FA = [[], [], [], [], [], []],
+    FC = [[], [], [], [], [], []],
+    FV = [[], [], [], [], [], []];
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const i = z * XY + y * X + x,
+          c = g[i];
+        if (c === 255) continue;
+        const oi = O0 + z * QXY + y * QX + x;
+        let done = false; // the normal is worked out once, for the first open face
+        for (let d = 0; d < 6; d++) {
+          const ax = d >> 1,
+            sg = d & 1 ? -1 : 1,
+            st = AX[ax][3];
+          if (occ[oi + sg * st]) continue;
+          let cls = 0;
+          if (smooth) {
+            if (!done) {
+              nrm(oi);
+              done = true;
+            }
+            const rim = 1 - NV3[ax] * sg;
+            cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
+          }
+          FA[d].push(ax === 0 ? x : ax === 1 ? y : z);
+          FC[d].push(ax === 0 ? z * Y + y : ax === 1 ? z * X + x : y * X + x);
+          FV[d].push(c | (cls << 6));
+        }
+      }
+  // one slice's faces at a time (65535 = none); merged cells are cleared again, so the mask is clean for the next slice
+  const mask = new Uint16Array(Math.max(Y * Z, X * Z, X * Y)).fill(65535);
   for (let d = 0; d < 6; d++) {
     const ax = d >> 1,
       sg = d & 1 ? -1 : 1,
-      [NA, NU, NV] = dims[ax],
-      step = ax === 0 ? sg : ax === 1 ? sg * QX : sg * QXY;
+      [NA, NU, NVV, , lA, lU, lV] = AX[ax],
+      fa = FA[d],
+      fc = FC[d],
+      fv = FV[d],
+      n = fa.length;
+    // sort the faces by slice, keeping their order inside a slice (counting sort)
+    const start = new Int32Array(NA + 1),
+      ord = new Int32Array(n);
+    for (let k = 0; k < n; k++) start[fa[k] + 1]++;
+    for (let a = 0; a < NA; a++) start[a + 1] += start[a];
+    const pos = start.slice(0, NA);
+    for (let k = 0; k < n; k++) ord[pos[fa[k]]++] = k;
     for (let a = 0; a < NA; a++) {
-      mask.fill(65535, 0, NU * NV);
-      for (let v = 0; v < NV; v++)
-        for (let u = 0; u < NU; u++) {
-          let x, y, z;
-          if (ax === 0) ((x = a), (y = u), (z = v));
-          else if (ax === 1) ((x = u), (y = a), (z = v));
-          else ((x = u), (y = v), (z = a));
-          const i = z * XY + y * X + x,
-            c = g[i];
-          if (c === 255 || occ[oi(x, y, z) + step]) continue;
-          let cls = 0;
-          if (smooth) {
-            nrm(x, y, z, i);
-            const rim = 1 - NC[i * 3 + ax] * sg;
-            cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
-          }
-          mask[v * NU + u] = c | (cls << 6);
+      const k0 = start[a],
+        k1 = start[a + 1];
+      if (k0 === k1) continue;
+      for (let k = k0; k < k1; k++) mask[fc[ord[k]]] = fv[ord[k]];
+      const lp = (sg > 0 ? a + 1 : a) * lA;
+      // grow each face into the widest, then tallest, rectangle of the same colour (in the order of a full scan)
+      for (let k = k0; k < k1; k++) {
+        const cell = fc[ord[k]],
+          c = mask[cell];
+        if (c === 65535) continue;
+        const v = (cell / NU) | 0,
+          u = cell - v * NU;
+        let w = 1;
+        while (u + w < NU && mask[cell + w] === c) w++;
+        let h = 1;
+        grow: while (v + h < NVV) {
+          for (let q = 0; q < w; q++) if (mask[cell + h * NU + q] !== c) break grow;
+          h++;
         }
-      const pl = sg > 0 ? a + 1 : a;
-      const L = (uu, vv) => (ax === 0 ? li(pl, uu, vv) : ax === 1 ? li(uu, pl, vv) : li(uu, vv, pl));
-      for (let v = 0; v < NV; v++)
-        for (let u = 0; u < NU; u++) {
-          const c = mask[v * NU + u];
-          if (c === 65535) continue;
-          let w = 1;
-          while (u + w < NU && mask[v * NU + u + w] === c) w++;
-          let h = 1;
-          grow: while (v + h < NV) {
-            for (let k = 0; k < w; k++) if (mask[(v + h) * NU + u + k] !== c) break grow;
-            h++;
-          }
-          for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) mask[(v + j) * NU + u + k] = 65535;
-          faces.push(L(u, v), L(u + w, v), L(u + w, v + h), L(u, v + h), d, c);
-        }
+        for (let j = 0; j < h; j++) mask.fill(65535, cell + j * NU, cell + j * NU + w);
+        faces.push(
+          lp + u * lU + v * lV,
+          lp + (u + w) * lU + v * lV,
+          lp + (u + w) * lU + (v + h) * lV,
+          lp + u * lU + (v + h) * lV,
+          d,
+          c,
+        );
+      }
     }
   }
   return new Int32Array(faces);
@@ -177,18 +221,29 @@ function prop(X, Y, Z, fn) {
       for (let x = 0; x < X; x++) if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) set(x, x, y, y, z0, z1, c);
   };
   fn(set, ell, g);
-  return { faces: greedy(g, X, Y, Z, true), X, Y, Z, s: 1 / 16, g }; // g: the raw voxels (the armoury draws them)
+  return { faces: greedy(g, X, Y, Z, true), X, Y, Z, s: 1 / 16, g }; // g: the raw voxels (the turning item previews draw them)
 }
 // ===== voxel people =====
 // a character is a 24 x 22 x 54 voxel grid (x across, y front-to-back with the face toward y=21, z up), sculpted from
 // rounded parts (ellipsoids and tapered capsules) and posed by its joints
-const VX = 24,
-  VY = 22,
-  VZ = 54,
-  VS = 0.8 / VZ;
+// a person's voxel grid. The body is designed on a 24 x 22 x 54 plan and drawn PS times finer, the head at one
+// voxel per plan voxel, so a person stands about seven heads tall (real proportions) with a detailed face
+const PS = 1.27,
+  PSX = 1.19, // a little narrower across and front to back than up: a solid, compact build
+  PSY = 1.21,
+  VX = 34,
+  VY = 38, // room out front for a rifle (and the same behind, so the body stays centred)
+  VZ = 69,
+  VS = 0.8 / VZ,
+  PCX = 16.5, // where the plan's middle (11.5, 11) lands in the grid; the head is moved by the same whole steps
+  PCY = 19;
+// how high a standing person's neck (where the head starts) and the top of their head are, in the world
+const NECK_Z = 42 * PS * VS,
+  TOP_Z = 51 * PS * VS;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
-function voxPerson(o, pose) {
-  const g = new Uint8Array(VX * VY * VZ).fill(255);
+function voxPerson(o, name) {
+  const [pose, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
+    g = new Uint8Array(VX * VY * VZ).fill(255);
   const put = (x, y, z, c) => {
     if (x >= 0 && y >= 0 && z >= 0 && x < VX && y < VY && z < VZ) g[vi(x, y, z)] = c;
   };
@@ -237,31 +292,48 @@ function voxPerson(o, pose) {
   const aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
     stride = POSE_STRIDE[pose] || 0,
-    run = pose[0] === "r",
+    spread = POSE_SIDE[pose],
+    run = pose[0] === "r" || pose.startsWith("crouchR"),
     jump = pose === "jump",
     slide = pose === "slide";
   const cx = 11.5,
     cy = 11,
-    U = -8 * ck - (slide ? 6 : 0),
+    sit = pose === "sit",
+    U = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0),
     T = z => z + U,
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
-  const q = { g, put, set, ell, cap, paint, pose, o, aim, ck, stride, run, jump, slide, cx, cy, U, T, sk, mix, BW };
+  const body = planTools(put, ell, cap, paint),
+    base = { g, pose, hold, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, sk, mix, BW };
+  const q = { ...base, ...body, T };
   voxLegs(q);
   voxTorso(q);
   voxArms(q);
-  voxHead(q);
+  // the head at full detail, sat on the finer body's neck (its heights count from there, in grid voxels)
+  const zc0 = Math.round(T(42) * PS),
+    hx = PCX - cx,
+    hy = PCY - cy,
+    hput = (x, y, z, c) => put(x + hx, y + hy, z, c);
+  voxHead({
+    ...base,
+    put: hput,
+    set: (x0, x1, y0, y1, z0, z1, c) => set(x0 + hx, x1 + hx, y0 + hy, y1 + hy, z0, z1, c),
+    ell: (x, y, z, rx, ry, rz, c, keep) => ell(x + hx, y + hy, z, rx, ry, rz, c, keep && ((a, b, d) => keep(a - hx, b - hy, d))),
+    cap: (a, b, r0, r1, c) => cap([a[0] + hx, a[1] + hy, a[2]], [b[0] + hx, b[1] + hy, b[2]], r0, r1, c),
+    paint: (x, z, c, d) => paint(x + hx, z, c, d),
+    T: z => zc0 + z - 42,
+  });
   if (o.plates) armourShell(q, o.plates);
-  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
+  if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) body.paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
   wearAndTear(g, o);
   // portrait: front view of the head
   const pd = new Uint8Array(144).fill(255);
   for (let r = 0; r < 12; r++)
     for (let x = 0; x < 12; x++) {
-      const z = 53 - r;
+      const z = zc0 + 11 - r;
       for (let y = VY - 1; y >= 0; y--) {
-        const c = g[vi(x + 6, y, z)];
+        const c = g[vi(x + 6 + hx, y, z)];
         if (c !== 255) {
           pd[r * 12 + x] = c;
           break;
@@ -270,14 +342,52 @@ function voxPerson(o, pose) {
     }
   return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g } }); // raw: for menu renders
 }
+// drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
+// them PS times finer into the grid: the body's shapes stay smooth at the finer size
+function planTools(put, ell, cap, paint) {
+  const X = x => PCX + (x - 11.5) * PSX,
+    Y = y => PCY + (y - 11) * PSY,
+    Z = z => z * PS,
+    P = a => [X(a[0]), Y(a[1]), Z(a[2])],
+    // the grid voxels a plan voxel's span [a, a+1) covers along one axis
+    span = (f, a, b) => [Math.round(f(a)), Math.max(Math.round(f(a)), Math.round(f(b + 1)) - 1)];
+  const set = (x0, x1, y0, y1, z0, z1, c) => {
+    const [ax, bx] = span(X, x0 - 0.5, x1 - 0.5),
+      [ay, by] = span(Y, y0 - 0.5, y1 - 0.5),
+      [az, bz] = span(Z, z0, z1);
+    for (let z = az; z <= bz; z++) for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) put(x, y, z, c);
+  };
+  return {
+    set,
+    put: (x, y, z, c) => set(x, x, y, y, z, z, c),
+    ell: (x, y, z, rx, ry, rz, c, keep) =>
+      ell(
+        X(x),
+        Y(y),
+        Z(z),
+        rx * PSX,
+        ry * PSY,
+        rz * PS,
+        c,
+        keep && ((a, b, d) => keep(11.5 + (a - PCX) / PSX, 11 + (b - PCY) / PSY, d / PS)),
+      ),
+    cap: (a, b, r0, r1, c) => cap(P(a), P(b), r0 * PSX, r1 * PSX, c), // limbs as slim as the body
+    paint: (x, z, c, d = 0) => {
+      const [ax, bx] = span(X, x - 0.5, x - 0.5),
+        [az, bz] = span(Z, z, z);
+      for (let gz = az; gz <= bz; gz++) for (let gx = ax; gx <= bx; gx++) paint(gx, gz, c, d);
+    },
+  };
+}
 // armour worn over the clothes: a one-voxel shell of plate grown out over the chest, the arms and the legs
 // (plates: { chest, arms, legs } colours, any of them left out). Plates have a darker rim where they end
 function armourShell(q, plates) {
-  const { g, put, cx, T } = q,
+  const { g, T } = q,
     at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= VX || y >= VY || z >= VZ ? 255 : g[vi(x, y, z)]),
     // which plate covers a body voxel here, if any
-    part = (x, z) => {
-      const ax = Math.abs(x + 0.5 - cx);
+    part = (x, gz) => {
+      const ax = Math.abs(x + 0.5 - PCX) / PSX,
+        z = Math.floor(gz / PS); // back to the plan's heights
       if (plates.legs !== undefined && z >= T(3) && z <= T(22)) return plates.legs;
       if (plates.chest !== undefined && z >= T(29) && z <= T(40) && ax <= 5.6) return plates.chest;
       if (plates.arms !== undefined && z >= T(30) && z <= T(41) && ax > 5.6) return plates.arms;
@@ -296,23 +406,24 @@ function armourShell(q, plates) {
           [0, 0, -1],
         ]) {
           if (at(x + dx, y + dy, z + dz) === 255) continue;
-          const c = part(x + dx, z + dz);
+          const c = part(x + dx, z + dz),
+            pz = Math.floor(z / PS);
           if (c !== undefined) {
-            add.push([x, y, z, z === T(3) || z === T(22) || z === T(29) || z === T(40) || z === T(41) ? DK[1][c & 15] : c]);
+            add.push([x, y, z, pz === T(3) || pz === T(22) || pz === T(29) || pz === T(40) || pz === T(41) ? DK[1][c & 15] : c]);
             break;
           }
         }
       }
-  for (const [x, y, z, c] of add) put(x, y, z, c);
+  for (const [x, y, z, c] of add) g[vi(x, y, z)] = c;
 }
 // a person's legs and boots, posed for the stride, crouch, run, jump or slide
 function voxLegs(q) {
-  const { put, ell, cap, o, ck, stride, run, jump, slide, cx, cy, T, mix, pose } = q;
+  const { put, ell, cap, o, ck, stride, spread, run, jump, slide, sit, cx, cy, T, mix, pose } = q;
   // legs and boots
   for (const side of [-1, 1]) {
     const hx = cx + side * 2.3,
-      s = side < 0 ? stride : -stride,
-      hip = [hx, cy, T(24)];
+      up = spread && spread[1] === side; // side-step: this foot is off the deck
+    ((s = side < 0 ? stride : -stride), (hip = [hx, cy, T(24)]));
     let knee, ank;
     if (ck && (stride || pose.endsWith("P"))) {
       // the crouch walk: hips low, knees bent forward, the back heel lifting as it pushes off
@@ -322,14 +433,27 @@ function voxLegs(q) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
       ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
     } // kneeling on the right knee
-    else if (jump) {
+    else if (pose === "hang") {
+      // hanging from the hands: legs loose, knees a little bent, toes against the wall
+      knee = [hx, cy + 1.6, 12.5];
+      ank = [hx + side * 0.4, cy + 2.2, 3];
+    } else if (jump) {
       // knees tucked up, feet hanging back
       knee = [hx, cy + 3.5, 14.5];
       ank = [hx, cy - 0.5 + side, 7.5];
+    } else if (sit) {
+      // sitting on a bench: thighs level, shins down to the deck
+      knee = [hx, cy + 6, 15.5];
+      ank = [hx, cy + 6.5, 2.6];
     } else if (slide) {
       // the left leg out in front, the right folded under
       knee = side < 0 ? [hx, cy + 5.5, 9] : [hx, cy + 3, 4.5];
       ank = side < 0 ? [hx, cy + 10, 3] : [hx, cy - 2.5, 2.6];
+    } else if (spread) {
+      // side-step: feet planted wide or close, the moving foot lifted with a bent knee
+      const fx = hx + side * spread[0];
+      knee = [hx + side * spread[0] * 0.6, cy + 0.5 + (up ? 1.6 : 0), 13 + (up ? 1.2 : 0)];
+      ank = [fx, cy + (up ? 0.6 : 0), 2.6 + (up ? 2.4 : 0)];
     } else if (run) {
       // the front knee lifts, the back heel kicks up
       const f = Math.max(0, s),
@@ -369,29 +493,119 @@ function voxTorso(q) {
     }
   // torso
   ell(cx, cy, T(25.5), 4.6, 3.3, 3.2, o.dark); // hips
-  ell(cx, cy, T(31), 4.3 * BW, 3.1, 4.6, o.suit); // waist
-  ell(cx, cy + 0.2, T(37), 5.4 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
-  ell(cx, cy, T(40.6), 6.6 * BW, 3.1, 2.2, o.suit); // shoulders
+  if (o.bulk) {
+    // a guard's padded fatigues: a straight, square-shouldered trunk
+    ell(cx, cy, T(31), 4.6 * BW, 3.3, 4.6, o.suit); // waist
+    ell(cx, cy + 0.2, T(37), 5.1 * BW, 3.6 * (BW > 1 ? 1.05 : 1), 5, o.suit); // chest
+    ell(cx, cy, T(40.6), 5.9 * BW, 3.1, 2.2, o.suit); // shoulders
+  } else {
+    ell(cx, cy, T(31), 4.4 * BW, 3.1, 4.6, o.suit); // waist
+    ell(cx, cy + 0.2, T(37.2), 4.8 * BW, 3.2 * (BW > 1 ? 1.05 : 1), 4.8, o.suit); // chest, tapering to the waist
+    ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
+    for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
+  }
   ell(cx, cy, T(27.4), 4.7, 3.4, 0.9, o.belt ?? 15); // belt
   paint(11, T(27), 13);
   paint(12, T(27), 13); // buckle
   if (o.pack) {
-    ell(cx, cy - 4.4, T(35), 3.6, 1.8, 5, o.pack);
+    if (o.bulk) ell(cx, cy - 4.4, T(35), 3.6, 1.8, 5, o.pack);
+    else ell(cx, cy - 3.9, T(35), 3, 1.5, 4.4, o.pack);
     ell(cx, cy - 5.6, T(33), 2.4, 1, 2, 15);
   }
   for (const x of [9, 10]) for (const z of [T(36), T(37)]) paint(x, z, o.acc); // emblem
 }
+// held arm poses (hands up, working, and the cutscene gestures in 18m-cutscene): left elbow, left hand, right elbow,
+// right hand, each [across, forward, height] from the body's centre. Arms not in the table swing with the stride
+// prettier-ignore
+const ARM_POSES = {
+  hands: [[-7.4, 0.5, 41], [-6.6, 1, 49], [7.4, 0.5, 41], [6.6, 1, 49]], // surrender
+  work: [[-6.6, 3.5, 34], [-3.5, 7.5, 33], [6.6, 3.5, 34], [3.5, 7.5, 33]],
+  wave: [[-6.8, 0, 33.5], [-7, 0, 27], [8, 0.5, 42], [8.8, 1.5, 49.5]],
+  wave2: [[-6.8, 0, 33.5], [-7, 0, 27], [8.6, 0.5, 42], [10.6, 1.5, 48.5]],
+  point: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 4.5, 39], [6.4, 9.8, 39.5]],
+  cross: [[-6.6, 3.2, 33], [3.2, 5.8, 35], [6.6, 3.2, 33.5], [-3.2, 6.1, 34.4]],
+  give: [[-6, 2.5, 32.5], [-2.2, 8.2, 34], [6, 2.5, 32.5], [2.2, 8.2, 34]],
+  parcel: [[-6, 2.5, 32.5], [-2.6, 7.6, 35], [6, 2.5, 32.5], [2.6, 7.6, 35]],
+  hips: [[-9, -0.5, 33], [-5.4, 0.5, 28.5], [9, -0.5, 33], [5.4, 0.5, 28.5]],
+  shrug: [[-7.6, 2, 33.5], [-9.6, 5, 36.5], [7.6, 2, 33.5], [9.6, 5, 36.5]],
+  explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
+  think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
+  sit: [[-6.6, 1.5, 32], [-4.2, 5.5, 26.5], [6.6, 1.5, 32], [4.2, 5.5, 26.5]],
+  // arms hanging still, and the hand movements people make while they talk (18m blends between them)
+  down: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 0, 33.5], [7, 0, 27]],
+  talkA: [[-6.8, 0.5, 33.5], [-7, 1, 27.5], [7, 2, 33.5], [5.4, 7, 34]],
+  talkB: [[-6.8, 2, 33], [-4.6, 6.8, 33], [6.8, 2, 33], [4.6, 6.8, 33]],
+  talkC: [[-7, 2, 33.5], [-5.4, 7, 34], [6.8, 0.5, 33.5], [7, 1, 27.5]],
+  talkD: [[-6.8, 0.5, 33.5], [-7, 0.5, 27.5], [6.8, 3, 35], [3.8, 7, 38.5]],
+  // a takedown in a killcam (18q): grab with the left, cock the right fist high, then drive it down
+  grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
+  // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
+  // on round the front; no hand of its own. The left hand pushes the back of their head
+  choke: [[-8.5, 0.5, 39], [-2.5, 6, 46.5], [8.5, 0.5, 39], [6.4, 9.5, 42.6]],
+  windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
+  strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
+  follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
+  // a human shield (15g): the left hand fists the collar of the guard held in front, the right pushes a pistol out
+  // past their shoulder; the held guard claws at the grip with both hands
+  shield: [[-8.6, 1.5, 38], [-4.6, 8.5, 43.5], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
+  clutch: [[-6.6, 3.5, 36.5], [-2.6, 4.6, 43], [6.6, 3.5, 36.5], [2.6, 4.6, 43]],
+  // hanging on a wall (Wall grab, 15e): both hands up over the head, gripping the wall in front
+  hang: [[-6.6, 3, 46.5], [-4.6, 7, 51.5], [6.6, 3, 46.5], [4.6, 7, 51.5]],
+  // a body across your shoulders (Infiltration's running grab): each hand up by a shoulder, holding an arm and a leg
+  carry: [[-8.6, 1.5, 38.5], [-7.4, 1, 47], [8.6, 1.5, 38.5], [7.4, 1, 47]],
+};
+// arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
+const ARM_LEN = [9.2, 8.6];
+// an arm that points where its pose says, at full length: the elbow along the upper arm's line, the hand along the
+// forearm's
+function armSwing(sh, e0, h0) {
+  const u = unit3(e0.map((v, i) => v - sh[i])),
+    f = unit3(h0.map((v, i) => v - e0[i])),
+    el = sh.map((v, i) => v + u[i] * ARM_LEN[0]);
+  return [el, el.map((v, i) => v + f[i] * ARM_LEN[1])];
+}
+// an arm whose hand must be at h0 (as far as it reaches): the elbow bends out toward the pose's elbow e0
+function armReach(sh, e0, h0) {
+  const [A, B] = ARM_LEN,
+    v = h0.map((x, i) => x - sh[i]),
+    d = Math.min(Math.hypot(...v), A + B - 0.01),
+    n = unit3(v),
+    ha = sh.map((x, i) => x + n[i] * d),
+    w = e0.map((x, i) => x - sh[i]),
+    k = w[0] * n[0] + w[1] * n[1] + w[2] * n[2],
+    bend = unit3(w.map((x, i) => x - n[i] * k)), // the elbow's side, square to the shoulder-hand line
+    a = (A * A - B * B + d * d) / (2 * d),
+    h = Math.sqrt(Math.max(0, A * A - a * a));
+  return [sh.map((x, i) => x + n[i] * a + bend[i] * h), ha];
+}
+// a 3D vector scaled to length 1 (zero stays zero)
+function unit3(v) {
+  const l = Math.hypot(...v) || 1;
+  return v.map(x => x / l);
+}
+// a held pose by name; "a~b~0.5" is halfway from pose a to pose b (for smooth changes between poses)
+function armPose(pose) {
+  if (ARM_POSES[pose]) return ARM_POSES[pose];
+  const [a, b, k] = pose.split("~"),
+    A = ARM_POSES[a],
+    B = ARM_POSES[b];
+  return A && B ? A.map((p, i) => p.map((v, j) => v + (B[i][j] - v) * +k)) : null;
+}
 // the arms for the pose (hands up, working, aiming, swinging, pumping), and the gun in the right hand
 function voxArms(q) {
-  const { put, set, ell, cap, pose, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
+  const { put, set, ell, cap, pose, hold, o, aim, stride, run, jump, slide, cx, cy, T, sk, BW } = q;
   // arms: shoulder, elbow, hand
-  const sL = [cx - 6.1 * BW, cy, T(40)],
-    sR = [cx + 6.1 * BW, cy, T(40)];
+  const sL = [cx - 5.5 * BW, cy, T(40)],
+    sR = [cx + 5.5 * BW, cy, T(40)];
   const CYB = o.cy || {},
     chromeArm = !!CYB.arms; // old gunmetal forearms with copper joints when there's an arm module
-  const arm = (sh, el, ha) => {
+  // every arm is ARM_LEN long whatever its pose: a pose's elbow and hand say which way each part points, or, when
+  // the hand holds something (a gun, a parcel, a neck), where the hand must be, and the elbow bends to fit
+  const arm = (sh, e0, h0, bare, hold) => {
+    const [el, ha] = hold ? armReach(sh, e0, h0) : armSwing(sh, e0, h0);
     cap(sh, el, 2, 1.7, o.suit);
     cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
+    if (bare) return; // the arm carries on in another model (the choke, 13l)
     if (!chromeArm)
       cap(
         [el[0] + (ha[0] - el[0]) * 0.82, el[1] + (ha[1] - el[1]) * 0.82, el[2] + (ha[2] - el[2]) * 0.82],
@@ -405,40 +619,52 @@ function voxArms(q) {
       put(Math.round(el[0]), Math.round(el[1] + 1.6), Math.round(el[2]), 20);
       put(Math.round((el[0] + ha[0]) / 2), Math.round((el[1] + ha[1]) / 2 + 1.4), Math.round((el[2] + ha[2]) / 2), 20);
     }
+    return ha;
   };
-  if (pose === "hands") {
-    // hands up: both arms raised beside the head, palms out (surrender)
-    arm(sL, [cx - 7.4, cy + 0.5, T(41)], [cx - 6.6, cy + 1, T(49)]);
-    arm(sR, [cx + 7.4, cy + 0.5, T(41)], [cx + 6.6, cy + 1, T(49)]);
-  } else if (pose === "work") {
-    arm(sL, [cx - 6.6, cy + 3.5, T(34)], [cx - 3.5, cy + 7.5, T(33)]);
-    arm(sR, [cx + 6.6, cy + 3.5, T(34)], [cx + 3.5, cy + 7.5, T(33)]);
-  } else if (aim) {
-    arm(sR, [cx + 5.2, cy + 4.5, T(36.5)], [cx + 1, cy + 9.2, T(38.2)]);
-    arm(sL, [cx - 5.6, cy + 4.2, T(35.5)], [cx - 0.2, cy + 9, T(37.6)]);
-    set(11, 12, 19, 21, T(38), T(39), 14);
-    set(11, 12, 21, 21, T(39), T(39), 0);
-    set(11, 12, 19, 19, T(36), T(37), 15);
-  } // pistol levelled in both hands
-  else {
+  const ap = armPose(hold || pose);
+  if (ap) {
+    // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
+    // people hold their arms wider and further out, so the arms clear the chest
+    const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])],
+      hangs = (e, h) => e[2] - h[2] > 5 && Math.hypot(e[0] - h[0], e[1] - h[1]) < 1.5; // a loose arm: it just gets longer
+    arm(sL, at(ap[0]), at(ap[1]), false, !hangs(ap[0], ap[1]));
+    const hR = arm(sR, at(ap[2]), at(ap[3]), pose === "choke", !hangs(ap[2], ap[3]));
+    if (pose === "shield") {
+      cap([hR[0], hR[1] + 0.4, hR[2] + 1.1], [hR[0], hR[1] + 3.2, hR[2] + 1.1], 0.8, 0.8, 15); // the pistol's slide
+      cap([hR[0], hR[1] + 0.6, hR[2] + 0.6], [hR[0], hR[1] + 0.2, hR[2] - 1], 0.7, 0.7, 0); // its grip in the fist
+    }
+    if (pose === "parcel") {
+      set(10, 13, cy + 7, cy + 9, T(34), T(36), 13); // a sealed parcel held out in both hands, with a red seal
+      set(11, 12, cy + 9, cy + 9, T(35), T(35), 2);
+    }
+  } else if (aim && o.rifle) voxRifleAim(q, arm, sL, sR);
+  else if (aim) {
+    // a pistol pushed out in both hands: arms nearly straight from the shoulders, meeting in front of the face,
+    // the left hand cupped under the right
+    const z = T(39.4);
+    arm(sR, [cx + 4.2, cy + 7.5, T(37.6)], [cx + 1.2, cy + 13.4, z - 0.4], false, true);
+    arm(sL, [cx - 4.4, cy + 7, T(37)], [cx - 0.6, cy + 13, z - 1.2], false, true);
+    cap([cx + 0.5, cy + 12.6, z + 1.1], [cx + 0.5, cy + 15.2, z + 1.1], 0.8, 0.8, 15); // slide
+    cap([cx + 0.5, cy + 13, z + 0.6], [cx + 0.5, cy + 12.6, z - 1], 0.7, 0.7, 0); // grip
+  } else {
     // each arm swings against its leg; running bends the elbows and pumps them
     let hR;
     if (jump) {
       arm(sL, [cx - 7.4, cy + 1, T(36)], [cx - 7.8, cy + 2.5, T(31.5)]);
-      arm(sR, [cx + 7.4, cy + 1, T(36)], (hR = [cx + 7.8, cy + 2.5, T(31.5)]));
+      hR = arm(sR, [cx + 7.4, cy + 1, T(36)], [cx + 7.8, cy + 2.5, T(31.5)]);
     } else if (slide) {
       arm(sL, [cx - 7, cy - 1.5, T(33)], [cx - 7.6, cy - 4.5, T(26)]);
-      arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], (hR = [cx + 7, cy + 3.5, T(28)]));
+      hR = arm(sR, [cx + 6.8, cy + 1.5, T(33.5)], [cx + 7, cy + 3.5, T(28)]);
     } else if (run) {
       const a = stride * 1.3;
       arm(sL, [cx - 6.8, cy - a - 0.5, T(34)], [cx - 6.3, cy - a + 3, T(31 + Math.max(0, a))]);
-      arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], (hR = [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]));
+      hR = arm(sR, [cx + 6.8, cy + a - 0.5, T(34)], [cx + 6.3, cy + a + 3, T(31 + Math.max(0, -a))]);
     } else {
       const a = stride * 1.6;
       arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
-      arm(sR, [cx + 6.8, cy + a, T(33.5)], (hR = [cx + 7, cy + a * 2, T(27)]));
+      hR = arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
     }
-    if (o.gun && pose !== "work" && pose !== "hands") {
+    if (o.gun) {
       const hx = Math.round(hR[0]),
         hy = Math.round(hR[1]),
         hz = Math.round(hR[2]);
@@ -446,6 +672,25 @@ function voxArms(q) {
       set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
     }
   }
+}
+// the tip of a guard's shouldered rifle: [across, forward, height] in the body plan (guardMuzzle, 13c, fires from it)
+const RIFLE_MUZZLE = [1.1, 15.5, 39.1];
+// a guard's rifle at the ready, shouldered: the stock in the right shoulder, the right hand on the grip with the elbow
+// winged out, the left arm reaching under the barrel to the handguard, the muzzle well out in front (guardMuzzle, 13c)
+function voxRifleAim(q, arm, sL, sR) {
+  const { cap, set, cx, cy, T } = q,
+    z = T(38.8),
+    rx = (a, b) => [cx + a, cy + b, z], // a point on the rifle's line: across, forward
+    muzzle = [cx + RIFLE_MUZZLE[0], cy + RIFLE_MUZZLE[1], T(RIFLE_MUZZLE[2])];
+  arm(sR, [cx + 9.2, cy + 0.6, T(36.6)], [cx + 3, cy + 4.4, T(37.2)], false, true);
+  arm(sL, [cx - 4.6, cy + 4.4, T(32.4)], [cx + 1.6, cy + 8.4, T(37.4)], false, true);
+  cap([cx + 2.8, cy + 0.6, z - 0.6], rx(2.3, 6), 1.5, 1.4, 15); // stock and receiver
+  cap(rx(2.3, 6), rx(1.8, 11.5), 1.3, 1.2, 14); // handguard
+  cap(rx(1.8, 11.5), muzzle, 0.9, 0.9, 0); // barrel
+  cap(rx(2.2, 5.8), [cx + 2.1, cy + 6.6, T(35.8)], 0.7, 0.7, 0); // magazine
+  cap([cx + 2.6, cy + 4, z - 0.4], [cx + 2.8, cy + 3.6, T(37)], 0.6, 0.6, 0); // grip
+  const sx = Math.round(cx + 2.2);
+  set(sx, sx, Math.round(cy + 3.6), Math.round(cy + 5), Math.round(z + 1.4), Math.round(z + 1.4), 0); // sight
 }
 // neck, head, face, hair, head gear and cybernetic modules
 function voxHead(q) {
@@ -732,6 +977,10 @@ const POSE_STRIDE = {
   rb: -1.7,
   rqa: 0.85,
   rqb: -0.85,
+  crouchRA: 1.5,
+  crouchRB: -1.5,
+  crouchRQa: 0.75,
+  crouchRQb: -0.75,
   crouchA: 1,
   crouchB: -1,
   crouchQa: 0.5,
@@ -741,28 +990,50 @@ const POSE_STRIDE = {
   crouchAimQa: 0.5,
   crouchAimQb: -0.5,
 };
+// side-steps while aiming: [how far each foot sits out from the hip, which foot is lifted (1 their left, at +x; -1 their right)]
+const POSE_SIDE = { aimSw: [1.7, 0], aimSn: [-0.6, 0], aimSl: [0.6, 1], aimSr: [0.6, -1] };
 // the cycles, eight frames each: stride, half, passing, half, the other stride, and back
 const WALK8 = ["a", "qa", "idle", "qb", "b", "qb", "idle", "qa"],
   AIM8 = ["aimA", "aimQa", "aim", "aimQb", "aimB", "aimQb", "aim", "aimQa"],
   RUN8 = ["ra", "rqa", "rp", "rqb", "rb", "rqb", "rp", "rqa"],
   CROUCH8 = ["crouchA", "crouchQa", "crouchP", "crouchQb", "crouchB", "crouchQb", "crouchP", "crouchQa"],
-  CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim"));
-// the body for this moment: crouched, sliding, in the air, or a frame of the walk or run cycle (mode "run"/"jump"/"slide")
-function bodyPose(v, ph, moving, aim, crouch, mode) {
-  if (mode === "slide") return { m: v.slide, oz: 0 };
-  if (mode === "jump") return { m: v.jump, oz: 0 };
+  CROUCHAIM8 = CROUCH8.map(n => n.replace("crouch", "crouchAim")),
+  CRUN8 = ["crouchRA", "crouchRQa", "crouchRP", "crouchRQb", "crouchRB", "crouchRQb", "crouchRP", "crouchRQa"], // the crouch run (15f)
+  SIDE8 = ["aimSn", "aimSl", "aimSw", "aimSr", "aimSn", "aimSl", "aimSw", "aimSr"]; // stepping to their left; backwards to go right
+// the body for this moment: crouched, sliding, in the air, or a frame of the walk, run, crouch run or side-step cycle
+// (mode "run"/"jump"/"slide"/"crun", "hang" from a wall (your own body only), "wallrun" (the run cycle, set on the wall by playerBody), "left"/"right" for a side-step while aiming, "back" to walk backwards); hold: a held
+// arm pose over the legs ("carry")
+function bodyPose(v, ph, moving, aim, crouch, mode, hold) {
+  const [n, oz] = poseName(ph, moving, aim, crouch, mode);
+  return { m: poseModel(v, hold ? n + "+" + hold : n), oz };
+}
+// a set's model for a pose, built the first time it's needed (your own crouch run and carrying frames)
+const poseModel = (v, n) => v[n] || (v[n] = voxPerson(v.look, n));
+// the name of the pose for this moment (bodyPose) and how high the step lifts the body
+function poseName(ph, moving, aim, crouch, mode) {
+  if (mode === "slide") return ["slide", 0];
+  if (mode === "jump") return ["jump", 0];
+  if (mode === "hang") return [mode, 0]; // holding on to a wall (15e)
   const c = ((ph % 2) + 2) % 2,
     f = Math.floor(c * 4) & 7;
+  if (mode === "wallrun") return [RUN8[f], 0.03 * Math.sin((c - 0.25) * Math.PI) ** 2]; // the run, on a wall (15e)
+  if (mode === "crun") return [CRUN8[f], 0.014 * Math.sin(c * Math.PI * 2) ** 2]; // low and quick, bobbing on each push
   // moving while crouched (or halfway down): the crouch walk, with a small dip on each step
-  if (crouch > 0.25 && moving) return { m: v[(aim ? CROUCHAIM8 : CROUCH8)[f]], oz: 0.008 * Math.sin(c * Math.PI * 2) ** 2 };
-  if (crouch > 0.75) return { m: aim ? v.crouchAim : v.crouch, oz: 0 };
-  if (crouch > 0.25) return { m: aim ? v.halfAim : v.half, oz: 0 };
-  if (!moving) return { m: aim ? v.aim : v.idle, oz: 0 };
+  if (crouch > 0.25 && moving) return [(aim ? CROUCHAIM8 : CROUCH8)[f], 0.008 * Math.sin(c * Math.PI * 2) ** 2];
+  if (crouch > 0.75) return [aim ? "crouchAim" : "crouch", 0];
+  if (crouch > 0.25) return [aim ? "halfAim" : "half", 0];
+  if (!moving) return [aim ? "aim" : "idle", 0];
+  if (mode === "left" || mode === "right") {
+    const k = mode === "left" ? f : 7 - f; // a side-step: the cycle runs backwards the other way
+    return [SIDE8[k], 0.006 * Math.sin(c * Math.PI * 2) ** 2];
+  }
+  if (mode === "back") return [(aim ? AIM8 : WALK8)[7 - f], 0.01 * Math.sin((c - 0.25) * Math.PI) ** 2]; // the cycle run backwards
   const run = mode === "run" && !aim,
     bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
-  return { m: v[(aim ? AIM8 : run ? RUN8 : WALK8)[f]], oz: bob };
+  return [(aim ? AIM8 : run ? RUN8 : WALK8)[f], bob];
 }
 const personSet = o => ({
+  look: o, // to build any other pose later (poseModel)
   idle: voxPerson(o, "idle"),
   a: voxPerson(o, "a"),
   b: voxPerson(o, "b"),
@@ -784,34 +1055,34 @@ const personSet = o => ({
   crouchAim: voxPerson(o, "crouchAim"),
   half: voxPerson(o, "half"),
   halfAim: voxPerson(o, "halfAim"),
-  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8])].map(n => [n, voxPerson(o, n)])),
+  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])].map(n => [n, voxPerson(o, n)])),
 });
-const LN2 = 450000,
+const LN2 = 780000, // lattice points of the finest person model: (2 VX + 1)(2 VY + 1)(2 VZ + 1)
   LSX = new Float32Array(LN2),
   LSY = new Float32Array(LN2),
   LIZ = new Float32Array(LN2),
   LWX = new Float32Array(LN2),
   LWY = new Float32Array(LN2),
   LWZ = new Float32Array(LN2);
-// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
-function usedOf(m) {
-  const st = new Set(),
-    f = m.faces;
-  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
-  return (m.used = Uint32Array.from(st));
-}
-// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
-function drawVox(m, cx, cy, fa, flash, oz, tilt) {
-  if (m.lo) {
-    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
-    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+// the height of a model's lowest point when drawn standing at height 0 with facing fa and tilt (to rest a body on the deck)
+function voxLowest(m, fa, tilt) {
+  const { ax, az, ay, o } = voxAxes(m, 0, 0, fa, 0, tilt),
+    LX1 = m.X + 1,
+    LY1 = m.Y + 1;
+  let lo = 1e9;
+  for (const i of m.used || usedOf(m)) {
+    const rr = (i / LX1) | 0;
+    lo = Math.min(lo, o[2] + ax[2] * (i % LX1) + ay[2] * (rr % LY1) + az[2] * ((rr / LY1) | 0));
   }
+  return lo;
+}
+// where a model's voxel grid sits in the world: its three axes (one voxel long each) and its corner, for a model
+// standing at (cx,cy) facing fa, raised oz and tipped over by tilt (radians, in the direction it points)
+function voxAxes(m, cx, cy, fa, oz, tilt) {
   const X = m.X,
     Y = m.Y,
     VSc = m.s,
-    LX1 = X + 1,
-    LY1 = Y + 1;
-  const R0 = -Math.sin(fa) * VSc,
+    R0 = -Math.sin(fa) * VSc,
     R1 = Math.cos(fa) * VSc;
   let ax = [R0, R1, 0],
     ay = [R1, -R0, 0],
@@ -835,6 +1106,49 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
     cy - (ax[1] * X) / 2 - (ay[1] * Y) / 2,
     (oz || 0) - (ax[2] * X) / 2 - (ay[2] * Y) / 2,
   ];
+  // a leaning body pivots between its feet, which would push the leading foot under the deck: lift it so its
+  // lowest point stays on the ground (not for a body going down, which tips much further)
+  if (th > 1e-4 && th < LEAN_MAX) {
+    const L = m.low || lowOf(m);
+    let dip = 0;
+    for (let q = 0; q < L.length; q += 3)
+      dip = Math.min(dip, o[2] + ax[2] * L[q] + ay[2] * L[q + 1] + az[2] * L[q + 2] - (oz || 0));
+    o[2] -= dip;
+  }
+  return { ax, ay, az, o };
+}
+const LEAN_MAX = 0.8; // radians: past this a body is falling or lying, not leaning
+// the lattice points in the lowest fifth of a model (its feet, or all of a body lying low), as x, y, z triples
+function lowOf(m) {
+  const LX1 = m.X + 1,
+    LY1 = m.Y + 1,
+    out = [];
+  for (const i of m.used || usedOf(m)) {
+    const rr = (i / LX1) | 0,
+      z = (rr / LY1) | 0;
+    if (z <= m.Z * 0.2) out.push(i % LX1, rr % LY1, z);
+  }
+  return (m.low = Int16Array.from(out));
+}
+// draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
+function usedOf(m) {
+  const st = new Set(),
+    f = m.faces;
+  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
+  return (m.used = Uint32Array.from(st));
+}
+// tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
+function drawVox(m, cx, cy, fa, flash, oz, tilt) {
+  if (m.lo) {
+    const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
+    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+  }
+  const X = m.X,
+    Y = m.Y,
+    VSc = m.s,
+    LX1 = X + 1,
+    LY1 = Y + 1;
+  const { ax, ay, az, o } = voxAxes(m, cx, cy, fa, oz, tilt);
   const ctY = INV * (-PY * (cx - CX) + PX * (cy - CY));
   if (ctY < 0.12) return null;
   // cheap reject before projecting anything: off screen, or entirely behind the walls

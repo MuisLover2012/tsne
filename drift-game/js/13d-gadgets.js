@@ -4,14 +4,16 @@
 // reset. Shooting a lamp breaks it: its pool of light goes out (the room is lit again from what's left), and guards
 // near it come to see what happened.
 const THROWN = [];
-const DECOY = { n: 3, speed: 6.2, grav: 9, heard: 6.5, life: 7 };
-// throw one, from your eye, the way you look (higher when you look up), carrying your own speed
-function throwDecoy() {
-  if (MODE !== "walk" || !P || P.vault || (S.decoys ?? DECOY.n) <= 0 || (P.thrCd || 0) > 0) {
-    if ((S.decoys ?? DECOY.n) <= 0) toast("No noise-makers left. The console resets them.", 1.5);
-    return;
+const DECOY = { n: 3, speed: 6.2, grav: 9, heard: 6.5, life: 7, key: "decoys", loud: 2, none: "No noise-makers left." };
+// throw one, from your eye, the way you look (higher when you look up), carrying your own speed. can: what you throw
+// (DECOY, or another canister with the same fields: a smoke bomb, 15f); S[can.key] counts what's left
+function throwDecoy(can = DECOY) {
+  const left = S[can.key] ?? can.n;
+  if (MODE !== "walk" || !P || P.vault || left <= 0 || (P.thrCd || 0) > 0) {
+    if (left <= 0) toast(can.none + " The console resets them.", 1.5);
+    return false;
   }
-  S.decoys = (S.decoys ?? DECOY.n) - 1;
+  S[can.key] = left - 1;
   P.thrCd = 0.6;
   P.thr = 0.35; // the throwing arm, for the viewmodel
   const c = Math.cos(P.a),
@@ -24,10 +26,12 @@ function throwDecoy() {
     vx: c * DECOY.speed * (1 - 0.3 * Math.max(0, up)) + P.vx,
     vy: s * DECOY.speed * (1 - 0.3 * Math.max(0, up)) + P.vy,
     vz: 1.6 + up * 4,
-    life: DECOY.life,
-    loud: 2, // clatters it can still make
+    life: can.life,
+    loud: can.loud, // clatters it can still make
+    can,
   });
   sfx("throw");
+  return true;
 }
 // fly, bounce and clatter: the first hard landings are what the guards hear
 function updThrown(dt) {
@@ -71,7 +75,8 @@ function updThrown(dt) {
     }
     if (hit > 1.4) {
       const dp = Math.hypot(t.x - P.x, t.y - P.y);
-      sfx(t.loud > 0 ? "clatter" : "tink", clamp(1.2 - dp / 10, 0.25, 1));
+      if (t.loud > 0) sfx("clatter", 1.1, { pos: [t.x, t.y] });
+      else impactAt(t.z < 0.05 ? floorAt(t.x, t.y) : "metal", t.x, t.y, 0.5); // a quiet bounce off what it hit
       if (t.loud > 0) {
         t.loud--;
         heardThing(t.x, t.y, DECOY.heard);
@@ -88,13 +93,13 @@ function heardThing(x, y, r, who) {
     const d = Math.hypot(e.x - x, e.y - y);
     if (d > (los(e.x, e.y, x, y) ? r : r * 0.6)) continue;
     if (!HOSTILE && !e.aggro) {
+      if ((e.sus || 0) < 0.3) sfx("sus", 0.6); // a guard that hadn't noticed anything yet
       e.sus = Math.max(e.sus || 0, 0.5);
       e.inv = [x, y];
       e.invT = 3 + Math.random();
       e.sweeps = 0;
       e.path = null;
       e.look = null;
-      if (e.sus < 0.3) sfx("sus", 0.6);
       bark(e, "Over there...?");
     } else if (e.lost > 1.5 && (e.st === "hunt" || e.st === "chase")) {
       e.lk = [x, y];
@@ -114,7 +119,7 @@ function shootLamp(x, y) {
   bakeLight();
   LM[0] = -9;
   burst(x, y, 0.95, 14, [12, 4, 13, 15]);
-  sfx("glass", clamp(1.2 - Math.hypot(x - P.x, y - P.y) / 12, 0.4, 1));
+  sfx("glass", 1.2, { pos: [x, y] });
   heardThing(l.x, l.y, 5);
   return true;
 }

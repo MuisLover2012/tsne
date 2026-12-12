@@ -35,7 +35,7 @@ function feelTick(dt, dA, dPitch) {
   const fovT = P.slide > 0 ? FEEL.fovSlide : P.dodgeT > 0 ? FEEL.fovDodge : P.run ? FEEL.fovRun : 1;
   P.fov += (fovT - P.fov) * Math.min(1, dt * 6);
   const lat = -Math.sin(P.a) * P.vx + Math.cos(P.a) * P.vy; // your speed to the right
-  const rollT = lat * FEEL.tiltStrafe + P.lean * FEEL.tiltLean + (P.slide > 0 ? FEEL.tiltSlide : 0);
+  const rollT = lat * FEEL.tiltStrafe + P.lean * FEEL.tiltLean + (P.slide > 0 ? FEEL.tiltSlide : 0) + (P.wallTilt || 0); // wallTilt: a wall run tips the view (15e)
   P.roll += (rollT - P.roll) * Math.min(1, dt * 7);
   P.rollKick *= Math.exp(-dt * 9);
   // gun inertia: a spring pulled by turning (sideways), looking up and down and jumping (up and down)
@@ -63,19 +63,27 @@ function applyTilt() {
 function hitStop(t) {
   P.stop = Math.max(P.stop, t);
 }
-// bullet time: for a moment the world runs slow (k of normal speed) while you stay sharp. t is in real seconds
-const SLOWMO = { t: 0, k: 1, len: 0 };
-function slowMo(t, k) {
+// bullet time: for a moment the world runs slow (k of normal speed) while you stay sharp. t is in real seconds.
+// src "focus" (a skill's slow motion, 15b) lets stat "focusSelf" (0..1) win back that share of your own speed
+const SLOWMO = { t: 0, k: 1, len: 0, now: 1, src: "" };
+function slowMo(t, k, src = "") {
   SLOWMO.t = SLOWMO.len = Math.max(SLOWMO.t, t);
   SLOWMO.k = k;
+  SLOWMO.src = src;
+}
+// how much faster than the world you run this frame (1 outside slow motion): Predator time's edge
+function youTime() {
+  const ts = SLOWMO.now;
+  if (ts >= 1 || SLOWMO.src !== "focus") return 1;
+  return (ts + (1 - ts) * Math.min(1, stat("focusSelf", 0))) / ts;
 }
 // how fast the world runs this frame: eases into the slow and back out of it
 function timeScale(dt) {
-  if (SLOWMO.t <= 0) return 1;
+  if (SLOWMO.t <= 0) return (SLOWMO.now = 1);
   SLOWMO.t -= dt;
   const u = 1 - SLOWMO.t / SLOWMO.len, // 0 to 1 over the slow
     e = u < 0.15 ? u / 0.15 : u > 0.7 ? (1 - u) / 0.3 : 1;
-  return 1 - (1 - SLOWMO.k) * clamp(e, 0, 1);
+  return (SLOWMO.now = 1 - (1 - SLOWMO.k) * clamp(e, 0, 1));
 }
 // pad aim assist: the guard nearest your crosshair that you can see, if close enough to it; returns how much to slow
 // the look stick (1 = not at all), and nudges your view along with it while you track it
