@@ -3068,20 +3068,20 @@ const SHOTS = process.argv.includes("--shots");
     cutSeek(9);
     renderWalk();
     r.red = sc.red;
-    cutSeek(15);
+    cutSeek(10);
     renderWalk();
     r.shut = door.open;
-    cutSeek(21);
+    cutSeek(14);
     renderWalk();
     r.forced = door.open;
-    r.down = !!at("stranger", 20).down;
-    const lead = at("sp2", 38),
-      body = at("stranger", 38);
-    r.carried = Math.hypot(body.x - lead.x, body.y - lead.y) < 1 && body.x < 13.6;
-    const pk = at("pkg", 34),
-      sp4 = at("sp4", 34);
+    r.down = !!at("stranger", 14).down;
+    const lead = at("sp2", 33),
+      body = at("stranger", 33);
+    r.carried = Math.hypot(body.x - lead.x, body.y - lead.y) < 1.3 && body.x < 13.6;
+    const pk = at("pkg", 29),
+      sp4 = at("sp4", 29);
     r.held = Math.hypot(pk.x - sp4.x, pk.y - sp4.y) < 0.3 && pk.z > 0.3;
-    cutSeek(27);
+    cutSeek(20);
     renderWalk();
     let cov = 0;
     for (let y = 0; y < H; y++) cov += FXL.smoke[(y * W + (W >> 1)) * 4 + 3] > 0.9 ? 1 : 0;
@@ -3100,8 +3100,8 @@ const SHOTS = process.argv.includes("--shots");
       bo.down &&
       bo.carried &&
       bo.held &&
-      bo.slats > 0.3 &&
-      bo.slats < 0.7 &&
+      bo.slats > 0.1 &&
+      bo.slats < 0.5 &&
       bo.after,
     bo,
   );

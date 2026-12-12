@@ -11,7 +11,7 @@
 // the numbers: how a hit throws people, the red emergency light, a broken panel's sparks and light, the torches, the
 // louvres, the closet door's swing, a carry's lift
 const STAGE = {
-  hit: { len: 1.6, lean: 0.3, shake: 2.2, flash: [120, 84, 56] },
+  hit: { len: 1.6, lean: 0.3, shake: 2.2, flash: [112, 94, 72], flashLen: 0.2 },
   // the red emergency light: its colour, strength, the wash over the frame (grade: how far each pixel's colour turns
   // to red light, its brightness kept; hue: red light's share of each channel), the haze it reddens
   red: { c: [255, 46, 38], i: 0.8, tint: [10, 1, 1], grade: 0.8, hue: [2.1, 0.32, 0.4], fog: [40, 10, 13], dens: 1.5 },
@@ -24,7 +24,7 @@ const STAGE = {
   lamps: { warm: [255, 168, 92], cold: [150, 196, 235], red: [255, 46, 38] },
   spark: { c: [255, 168, 92], r: 2.4, i: 0.9, speed: 2.2 },
   torch: { r: 4.6, i: 0.75, half: 0.3, c: [232, 226, 206], z: 0.5, sweep: 0.3, len: 3.2 },
-  slats: { n: 6, open: 0.6, body: [5, 6, 9], rim: [46, 54, 66], redRim: [86, 24, 26], edge: 0.13 },
+  slats: { n: 7, open: 0.8, body: [5, 6, 9], rim: [46, 54, 66], redRim: [110, 30, 30], edge: 0.08 },
   rim: { cold: [62, 78, 104], red: [150, 34, 30], k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
   swing: 1.5,
   lift: 0.9,
@@ -830,7 +830,8 @@ function stageFront() {
   let tint = red > 0.02 ? R.tint.map(v => v * red) : null;
   for (const h of sc.stage.hits) {
     const u = t - h.t0;
-    if (u >= 0 && u < 0.35) tint = STAGE.hit.flash.map((v, i) => v * h.amt * (1 - u / 0.35) ** 2 + (tint ? tint[i] : 0));
+    if (u >= 0 && u < STAGE.hit.flashLen)
+      tint = STAGE.hit.flash.map((v, i) => v * h.amt * (1 - u / STAGE.hit.flashLen) ** 2 + (tint ? tint[i] : 0));
   }
   if (tint) POST.tint = POST.tint ? POST.tint.map((v, i) => v + tint[i]) : tint;
   if (red > 0.02) {
