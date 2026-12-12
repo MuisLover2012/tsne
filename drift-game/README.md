@@ -340,14 +340,19 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
   (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
   thrust and coast cold.
+- **The Pilot tree** (15j-pilot, tree "pilot" in `content/skills.js`, its own page "Ship · Pilot" in the Skills screen,
+  rows opening on the Reflex + Focus average): you start a pilot with only guns, thrust, boost and turning. Burner
+  discipline (boost burns 30% less EN) is the root; under it Target lock (then Seekers, Jammer: locks on you 30% slower)
+  and Quick boost (then Chaff, and Perfect boost, then the signature Counter). Without a perk its button says where to
+  learn it. Ship kills give 60 XP, raider kills on a spacewalk 30.
 - **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): bolts are slow (80) and glow as orbs you can read from
   far off, each pattern its own colour. Every cutter round is a fan (5 bolts, 7 once locked on you); every few seconds
   a cutter sweeps a stream of 22 bolts across your path, or throws a wall: a 7 by 7 block with one hole to fly through.
   The reaver charges (sparks, a tone), fires two rings (16 and 24) round one at you, then spins out a spiral for 2 s.
   A bolt does 12; after one hits, the next pass through you for 0.25 s (`SHIP.mercy`), so a pattern costs a hit or
-  two, not all of it. A bolt that goes
+  two, not all of it. With Perfect boost, a bolt that goes
   through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
-  again. With the Perfect dodge perk (Acrobatics) time slows for 2.2 s, you turn at nearly full speed, and your cannon
+  again. With Counter (Pilot) time slows for 2.2 s, you turn at nearly full speed, and your cannon
   fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,
   X chaff). The pause menu's Controls screen has a Flying tab.
 - **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
@@ -925,6 +930,7 @@ you, more so if they were close.
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): shoulder charge, dodge reloads, vanish motion, vanish |
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
+| 15j-pilot | the Pilot tree's Counter (a perfect boost slows time; cannon twice as fast, double stagger), XP for kills outside |
 | 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |
 | 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (4 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
 | 15h-sharpeye | the Sharp eye tree (`SHARP`, state in `SE`): Y tags a guard (seen through walls), bullet-drop impact marker, tag the room / building pulse, sight lines, glowing weak spots (crit chances never add up: the highest wins, event `shotroll`), Deadly weak spots, Shoot through (event `trace`) |

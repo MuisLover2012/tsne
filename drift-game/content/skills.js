@@ -2,7 +2,7 @@
 // Design: the "Drift skill trees" doc. STATS are five numbers from 0 to 10 (Body, Endurance, Reflex, Nerve, Focus); each
 // point gives a passive buff through stat modifiers (05b): { key: { add } } adds add × points, { key: { mul } } multiplies
 // by 1 + mul × points (a negative mul lowers it); "every: n" only counts every nth point.
-// TREES: each stat has one main tree (main: true, 6–8 perks, a signature perk at the top). A tree is a real tree,
+// TREES: each stat has one main tree, and Pilot (flying your runner) sits on Reflex and Focus together (main: true, 6–8 perks, a signature perk at the top). A tree is a real tree,
 // like an upside-down family tree: one root perk at the top (the starting perk), and
 // each perk names the perk above it (up). How deep a perk sits (its tier: the root is tier 0) decides how high the
 // tree's stat must be to learn it (TIER_NEED); a signature perk (sig: true) always needs the top tier. There are no
@@ -29,7 +29,7 @@ const START = {
   reload: { mul: 1.4 }, // reloads take 40% longer
 };
 // what each kind of kill is worth
-const XP_FOR = { shot: 25, strike: 30, takedown: 40, killcam: 10 };
+const XP_FOR = { shot: 25, strike: 30, takedown: 40, killcam: 10, ship: 60, eva: 30 };
 // the stat each tier needs (layers 1 to 5 of a tree: 1, 3, 5, 7 and 10 points)
 const TIER_NEED = [1, 3, 5, 7, 10];
 
@@ -279,7 +279,7 @@ const TREES = [
       {
         id: "timeslip",
         how: {
-          auto: "Works by itself: dodge, slide or wall run just as a round reaches you. Slow motion is ready again after 4 seconds. In your ship: dodge (LB / RB) just as a bolt reaches you.",
+          auto: "Works by itself: dodge, slide or wall run just as a round reaches you. Slow motion is ready again after 4 seconds.",
         },
         n: "Perfect dodge",
         up: "wallrun",
@@ -287,7 +287,7 @@ const TREES = [
         act: "timeslip",
         max: 1,
         per: {},
-        d: "Dodges, slides and wall runs give you a few i-frames. Time one just as a round arrives and time slows: a little less for you than for them, enough for a few kills. Your moves also chain: a slide or a wall run makes the dodge ready at once, and a dodge readies the slide and the wall run again. In your ship, a dodge timed into a bolt slows time too, and while it lasts your cannon fires twice as fast and staggers twice as hard: the moment to counter.",
+        d: "Dodges, slides and wall runs give you a few i-frames. Time one just as a round arrives and time slows: a little less for you than for them, enough for a few kills. Your moves also chain: a slide or a wall run makes the dodge ready at once, and a dodge readies the slide and the wall run again.",
       },
     ],
   },
@@ -547,6 +547,94 @@ const TREES = [
         max: 1,
         per: {},
         d: "Hit 0 health and you fight on for a few seconds. A kill in that time brings you back to half health. Ready again after 90 seconds, sooner with Endurance.",
+      },
+    ],
+  },
+  {
+    // flying your runner: you start with guns, thrust, boost and turning; locking on, quick boosts, seekers and chaff are
+    // earned here (stats read by js/17c-flight.js; the counter slow is js/15j-pilot.js)
+    id: "pilot",
+    n: "Pilot",
+    stats: ["ref", "foc"],
+    ship: true, // not a stat's main tree: the one tree for flying
+    look: { hue: 190 },
+    d: "Flying your runner in a fight: locks, quick boosts, seekers, chaff, and the perfect boost.",
+    k: [
+      {
+        id: "burner",
+        how: { auto: "Works by itself whenever you boost." },
+        n: "Burner discipline",
+        max: 1,
+        per: { boostEn: { mul: 0.7 } },
+        d: "Your boost burns 30% less EN.",
+      },
+      {
+        id: "shiplock",
+        how: {
+          keys: "Hold the right mouse button with a ship in your sights.",
+          pad: "Hold LT with a ship in your sights.",
+        },
+        n: "Target lock",
+        up: "burner",
+        max: 1,
+        per: { shipLock: { add: 1 } },
+        d: "Lock on to a ship by holding it in your sights. The cannon swings onto the lead as the lock builds, so your rounds find it.",
+      },
+      {
+        id: "seekers",
+        how: { keys: "F with a full lock.", pad: "Y with a full lock." },
+        n: "Seekers",
+        up: "shiplock",
+        max: 1,
+        per: { shipSeekers: { add: 1 } },
+        d: "Fire seekers at a locked ship: heavy hits that chase it, unless it drops chaff.",
+      },
+      {
+        id: "jammer",
+        how: { auto: "Works by itself." },
+        n: "Jammer",
+        up: "shiplock",
+        max: 1,
+        per: { lockedOnRate: { mul: 0.7 } },
+        d: "Ships take 30% longer to lock on to you.",
+      },
+      {
+        id: "qboost",
+        how: { keys: "Double-tap A or D.", pad: "LB dodges left, RB dodges right." },
+        n: "Quick boost",
+        up: "burner",
+        max: 1,
+        per: { shipDodge: { add: 1 } },
+        d: "A hard sideways kick that costs EN. For a moment bolts pass through you, and it knocks back every lock on you.",
+      },
+      {
+        id: "chaff",
+        how: { keys: "C.", pad: "X." },
+        n: "Chaff",
+        up: "qboost",
+        max: 1,
+        per: { shipChaff: { add: 1 } },
+        d: "Drop chaff: it wipes every lock on you and pulls seekers off.",
+      },
+      {
+        id: "perfectboost",
+        how: { auto: "Works by itself: quick boost just as a bolt reaches you." },
+        n: "Perfect boost",
+        up: "qboost",
+        max: 1,
+        per: { shipPerfect: { add: 1 } },
+        d: "A quick boost timed into a bolt is perfect: its EN comes back, your stagger clears and the quick boost is ready again.",
+      },
+      {
+        id: "counter",
+        how: { auto: "Works by itself after a perfect boost. Ready again after 5 seconds." },
+        n: "Counter",
+        up: "perfectboost",
+        sig: true,
+        act: "shipcounter",
+        max: 1,
+        per: {},
+        d: "A perfect boost slows time. While it lasts you turn at nearly full speed, and your cannon fires twice as fast and staggers twice as hard.",
       },
     ],
   },

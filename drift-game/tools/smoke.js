@@ -2410,6 +2410,32 @@ const SHOTS = process.argv.includes("--shots");
     GEAR_ST.ap = {};
     S.hp = 100;
   });
+  // the Pilot tree (15j): with no perks you can't lock, quick boost, fire seekers or drop chaff; then the ship checks
+  // below fly with every Pilot move (a test source, dropped after them)
+  const pilot0 = await ev(() => {
+    resetRoom();
+    resetSkills();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    for (let i = 0; i < 30; i++) updFlight(1 / 60);
+    SH.en = STRAIN.en;
+    SH.evCd = 0;
+    const v = SH.vx;
+    dodgeShip(1);
+    const noDodge = SH.vx === v && !(SH.evT > 0);
+    SH.tgt = { x: SH.x + SH.B.f[0] * 50, y: SH.y + SH.B.f[1] * 50, z: SH.z + SH.B.f[2] * 50, B: SH.B, vx: 0, vy: 0, vz: 0 };
+    rDown = true;
+    for (let i = 0; i < 200; i++) lockTick(1 / 60);
+    rDown = false;
+    const noLock = SH.lock === 0,
+      ch = SHIP_ST.chaff;
+    dropChaff(SH, true);
+    const noChaff = SHIP_ST.chaff === ch,
+      inTree = TREE_BY.pilot.k.length >= 6;
+    endFlight();
+    for (const k of ["shipLock", "shipDodge", "shipSeekers", "shipChaff", "shipPerfect"]) addMod("smoke-pilot", k, { add: 1 });
+    return { noDodge, noLock, noChaff, inTree };
+  });
+  check("Pilot tree: no lock, quick boost or chaff until learned", Object.values(pilot0).every(Boolean), pilot0);
   // flying the runner: out from the helm, cutters come, your rounds hit one in front, theirs leave breaches that
   // stay through a save, a seeker needs a lock, the dock takes you back; then weld a breach on a spacewalk and pay
   // the crew for the rest
@@ -2672,7 +2698,7 @@ const SHOTS = process.argv.includes("--shots");
     press(10);
     const boostOn = SH.boostOn === true;
     SH.boostOn = false;
-    addMod("smoke", "bulletTime", { add: 1 });
+    SK.perk.counter = 1; // Counter (Pilot tree)
     AB.cd = {};
     SH.en = 50;
     const f = SH.B.f;
@@ -2682,7 +2708,7 @@ const SHOTS = process.argv.includes("--shots");
     SLOWMO.t = 0;
     emit("shiptick", { dt: 1 / 60 });
     const over = stat("shipFireCd", 1) === 1;
-    dropMods("smoke");
+    delete SK.perk.counter;
     const e = {
       M: SHIPS.reaver,
       x: SH.x + f[0] * 80,
@@ -2706,10 +2732,11 @@ const SHOTS = process.argv.includes("--shots");
     return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring, wall, spiral };
   });
   check(
-    "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Perfect dodge slows time to counter, gunship rings and spirals, walls with a hole",
+    "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Counter slows time, gunship rings and spirals, walls with a hole",
     Object.values(perfect).every(Boolean),
     perfect,
   );
+  await ev(() => dropMods("smoke-pilot"));
   // moving in a suit (17j): a side jet leans the view, a grab brings your hand up, a raider's legs and aim move
   const suitMove = await ev(() => {
     resetRoom();
@@ -3088,7 +3115,7 @@ const SHOTS = process.argv.includes("--shots");
     r.trees =
       TREES.every(T => T.k.filter(k => !k.up).length === 1) &&
       STATS.every(A => TREES.filter(T => T.main && T.stats[0] === A.id).length === 1) &&
-      TREES.every(T => T.stats.length === 1);
+      TREES.every(T => T.stats.length === 1 || T.ship); // the Pilot tree (flying) sits on two stats
     r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
     // Focus: critical hits now and then; Endurance: less damage and more stamina
     resetSkills();

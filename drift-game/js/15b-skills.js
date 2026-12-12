@@ -210,7 +210,7 @@ saveable(
 // pane, growing up from its root at the bottom, and under the pane the stat itself as one wide bar. Q / E (LB / RB)
 // or the tabs along the top turn the page. Every perk and the stat is a box you can pick; the picked one's details,
 // how to use it and its buttons sit on the pane's right
-const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: `${STAT_BY[T.stats[0]].n} · ${T.n}` }));
+const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: `${T.ship ? "Ship" : STAT_BY[T.stats[0]].n} · ${T.n}` }));
 let SKILL_GROUP = TREES[0].id;
 // the ids you can pick on the page: the tree's perks, then its stat under the pane
 const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), TREE_BY[SKILL_GROUP].stats[0]];

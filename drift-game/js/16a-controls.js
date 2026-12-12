@@ -27,8 +27,8 @@ const PAD_SCHEME = {
 // the same at the helm of your runner (17c shipPad); out on a spacewalk the buttons work as on foot
 const SHIP_SCHEME = {
   left: [
-    ["LT", 268, 44, "Hold to lock", "on the target nearest your nose"],
-    ["LB", 290, 78, "Dodge left", "time it into a bolt: perfect dodge"],
+    ["LT", 268, 44, "Hold to lock", "Pilot perk: Target lock"],
+    ["LB", 290, 78, "Quick boost left", "Pilot perk: Quick boost"],
     ["View", 354, 147, "Suit menu", ""],
     ["Left stick", 300, 150, "Thrust, brake, slide", "click: boost (uses EN)"],
     ["D-pad up", 340, 199, "Chase view or cockpit", ""],
@@ -38,11 +38,11 @@ const SHIP_SCHEME = {
   ],
   right: [
     ["RT", 492, 44, "Guns", ""],
-    ["RB", 470, 78, "Dodge right", "time it into a bolt: perfect dodge"],
-    ["Y", 468, 123, "Seeker", "needs a full lock"],
+    ["RB", 470, 78, "Quick boost right", "Pilot perk: Quick boost"],
+    ["Y", 468, 123, "Seeker", "Pilot perk: Seekers; needs a full lock"],
     ["B", 492, 150, "Use", "dock, board, stand up"],
     ["A", 468, 178, "Next target", ""],
-    ["X", 440, 160, "Chaff", "wipes locks on you"],
+    ["X", 440, 160, "Chaff", "Pilot perk: Chaff"],
     ["Menu", 406, 153, "Pause", ""],
     ["Right stick", 420, 215, "Turn", ""],
   ],
