@@ -2708,7 +2708,7 @@ const SHOTS = process.argv.includes("--shots");
     SH.en = 50;
     const f = SH.B.f;
     slugHitsYou({ x: SH.x + r[0] * 3, y: SH.y + r[1] * 3, z: SH.z + r[2] * 3 }, [-r[0], -r[1], -r[2]], 6);
-    const perfectOne = SH.perfect && SH.en > 50,
+    const perfectOne = SH.perfect && SH.en > 50 && SH.evT >= STRAIN.perfectIfr,
       slow = SLOWMO.t > 0 && stat("shipFireCd", 1) < 1;
     SLOWMO.t = 0;
     emit("shiptick", { dt: 1 / 60 });

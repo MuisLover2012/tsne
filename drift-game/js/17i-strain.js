@@ -18,6 +18,7 @@ const STRAIN = {
   quiet: 1.4,
   time: [2.4, 1.1], // seconds staggered: them, you
   mul: 1.8, // damage taken while staggered
+  perfectIfr: 0.5, // seconds of bolts passing through you after a perfect boost
   perfect: 26, // EN back from a perfect dodge (a bolt through you mid-dodge); it also clears your stagger
 };
 // one frame of your energy: drains while boosting, comes back a moment after; returns whether the boost may burn
@@ -76,6 +77,7 @@ function stagHit(t, n) {
 on("shipdodged", ({ at }) => {
   if (!stat("shipPerfect", 0)) return;
   SH.en = Math.min(STRAIN.en, (SH.en || 0) + STRAIN.perfect);
+  SH.evT = Math.max(SH.evT || 0, STRAIN.perfectIfr); // a moment more of bolts passing through, so a Counter starts safe
   SH.stag = 0;
   SH.evCd = 0;
   sparkAt(...at, 10, 27, 6, 0.4, [SH.vx, SH.vy, SH.vz]);

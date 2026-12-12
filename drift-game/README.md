@@ -361,7 +361,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   A bolt does 12; after one hits, the next pass through you for 0.25 s (`SHIP.mercy`), so a pattern costs a hit or
   two, not all of it. With Perfect boost, a bolt that goes
   through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
-  again. With Counter (Pilot) time slows for 2.2 s, you turn at nearly full speed, and your cannon
+  again, and 0.5 s more of bolts passing through you (`STRAIN.perfectIfr`). With Counter (Pilot) time slows for 2.2 s, you turn at nearly full speed, and your cannon
   fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,
   X chaff). The pause menu's Controls screen has a Flying tab.
 - **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
