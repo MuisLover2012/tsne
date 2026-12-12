@@ -27,20 +27,20 @@ function spotted(e) {
   if (e.dead || e.aggro || HOSTILE) return;
   e.aggro = true;
   e.sus = 1;
-  e.callT = 2.6 + Math.random() * 0.8;
+  e.callT = (2.6 + Math.random() * 0.8) * callTime(e); // by temper (13o): the reckless want you for themselves, the timid want help
   e.alT = TIME;
   e.inv = null;
   e.st = "fight";
   e.t = 2 + Math.random() * 2;
   e.t2 = 0;
-  e.cd = 0.6 + Math.random() * 0.5;
+  e.cd = firstShot(e); // a hothead fires almost at once, a nervous one takes a moment (13o)
   e.saw = true;
   sfx("alert");
   e.lk = [P.x, P.y];
   e.lost = 0;
   e.path = null;
   e.tx = null;
-  bark(e, (P.disguise && disguiseBlown(e)) || "Contact! Calling it in!", 1);
+  bark(e, (P.disguise && disguiseBlown(e)) || temperOf(e).seen || "Contact! Calling it in!", 1);
   toast("Spotted! Drop him before he calls it in.", 2);
   shout(e);
 }
@@ -213,7 +213,7 @@ function senseTick(e, d, dt, CH) {
     }
   if (gain > 0) {
     const was = e.sus;
-    e.sus += gain * dt;
+    e.sus += gain * dt * fuse(e); // the reckless jump to it, the timid need a longer look (13o)
     if (was < 0.3 && e.sus >= 0.3 && !disguiseAsk(e)) {
       sfx("sus");
       bark(e, see ? "Hm? Who's there?" : "What was that?");
@@ -659,20 +659,52 @@ function toggleDrag(e) {
   P.drag = P.drag ? null : e;
   sfx(P.drag ? "takedown" : "step", 0.5);
 }
-// the body follows a step behind you, its feet toward you, and slides along walls like everything else
+// dragging: how far behind you the body's head end trails, how fast it swings round after you, how far it can lag
+// before you lose your grip, and where your hands hold its ankles (your body plan: across, forward, height)
+const DRAG = { trail: 0.95, swing: 8, snag: 1.7, hands: [0, -12.5, 28.5], ankle: 3.5 };
+let DRAG_B = null; // the body in your hands last frame, to lay it flat when you let go
+// you haul the body by its ankles: its feet are in your hands behind you, its back and head slide over the deck after
+// you, swinging round as you turn and sliding along walls like everything else
 function dragTick(dt) {
-  const e = P.drag;
-  if (!e || P.carry) return; // carried over the shoulder instead (15f)
-  const tx = P.x - Math.cos(P.a) * 0.62,
-    ty = P.y - Math.sin(P.a) * 0.62,
-    k = Math.min(1, dt * 8);
+  const e = P.carry ? null : P.drag; // carried over the shoulder instead (15f)
+  if (DRAG_B && DRAG_B !== e) Object.assign(DRAG_B, { drape: null, lift: 0, tail: null });
+  DRAG_B = e;
+  if (!e) return;
+  const me = playerBody() || { m: PVOX.plain.idle, x: P.x, y: P.y, fa: P.a, lean: [0, 0], oz: P.jz - 0.12 * P.cr },
+    h = planPoint(me, DRAG.hands), // between your hands
+    t = (e.tail = e.tail || { x: e.x, y: e.y }),
+    k = Math.min(1, dt * DRAG.swing);
+  bodyMove(t, (P.x - Math.cos(me.fa) * DRAG.trail - t.x) * k, (P.y - Math.sin(me.fa) * DRAG.trail - t.y) * k, 0.12);
+  const dx = t.x - h[0],
+    dy = t.y - h[1],
+    l = Math.hypot(dx, dy) || 1,
+    m = (e.vox || EV).idle,
+    th = dragTilt(e, m, h[2]),
+    a = DRAG.ankle * PS * VS; // its ankles above its soles
   e.vx = e.vy = 0;
-  bodyMove(e, (tx - e.x) * k, (ty - e.y) * k, 0.18);
-  const dx = e.x - P.x,
-    dy = e.y - P.y,
-    l = Math.hypot(dx, dy) || 1;
   e.ddx = dx / l;
   e.ddy = dy / l;
   e.fa = Math.atan2(-dy, -dx);
-  if (l > 1.4) P.drag = null; // snagged: you let go
+  e.drape = { m, lean: [e.ddx * th, e.ddy * th] };
+  e.x = h[0] - e.ddx * a * Math.sin(th);
+  e.y = h[1] - e.ddy * a * Math.sin(th);
+  e.lift = h[2] - a * Math.cos(th);
+  if (Math.hypot(t.x - P.x, t.y - P.y) > DRAG.snag) P.drag = null; // snagged: you let go
+}
+// how far over a dragged body tips (radians from standing) so that with its ankles at height hz its shoulders rest
+// on the deck; worked out once per hand height (to the nearest centimetre)
+function dragTilt(e, m, hz) {
+  const key = Math.round(hz * 100);
+  if (e.dragKey === key && e.dragM === m) return e.dragTh;
+  const a = DRAG.ankle * PS * VS;
+  let lo = Math.PI / 2,
+    hi = Math.PI / 2 + 1;
+  for (let i = 0; i < 10; i++) {
+    const th = (lo + hi) / 2;
+    if (hz - a * Math.cos(th) + voxLowest(m, 0, [-th, 0]) > 0)
+      lo = th; // still clear of the deck: tip further
+    else hi = th;
+  }
+  Object.assign(e, { dragKey: key, dragM: m, dragTh: lo });
+  return lo;
 }

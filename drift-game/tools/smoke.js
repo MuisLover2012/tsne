@@ -4,7 +4,7 @@
 // Screenshots: pass --shots to save them in /tmp (core-*.png).
 const { chromium } = require("playwright");
 const path = require("path");
-const { clipOf, heldOverlap } = require("./clip.js");
+const { clipOf, heldOverlap, handGaps } = require("./clip.js");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
 const SHOTS = process.argv.includes("--shots");
 (async () => {
@@ -30,7 +30,7 @@ const SHOTS = process.argv.includes("--shots");
   };
   await pg.goto(URL);
   await pg.waitForTimeout(800);
-  await pg.evaluate(`window.clipOf = ${clipOf}; window.heldOverlap = ${heldOverlap}`);
+  await pg.evaluate(`window.clipOf = ${clipOf}; window.heldOverlap = ${heldOverlap}; window.handGaps = ${handGaps}`);
   // helpers inside the page: sim(seconds, fn) steps the game at 60 fps, calling fn(t) first each step (to hold keys)
   await ev(() => {
     window.sim = (sec, fn) => {
@@ -3059,21 +3059,26 @@ const SHOTS = process.argv.includes("--shots");
       takedown(e);
       const started = GRAB.on && e.held && !e.dead;
       sim(0.5);
-      const me = struggleBody(),
-        clip = pushApart(me, enemyBody(e), Math.cos(GRAB.a), Math.sin(GRAB.a)); // within a cell: touching, not through (one CONTACT.cell, 0.016: two touching voxels can share a cell; gripFit itself is exact)
+      // your arm is round their neck at its true length (the hand on their throat), and only that arm presses into
+      // them: chest to back they touch, not overlap
+      const inYou = heldOverlap(e),
+        grip = handGaps(e)[1],
+        arm = struggleBody().m.limbs.arms[1],
+        len = Math.hypot(...arm[1].map((v, i) => v - arm[0][i])) + Math.hypot(...arm[2].map((v, i) => v - arm[1][i]));
       sim(6, i => {
         keys.KeyQ = mash && Math.floor(i * 30) % 2 === 0;
       });
       keys.KeyQ = false;
-      return { started, clip, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
+      return { started, inYou, grip, len, dead: e.dead, aggro: !!e.aggro, free: !GRAB.on && !e.held };
     };
     return { win: run(true), lose: run(false) };
   });
   check(
     "a heavy fights a takedown: mash to win it, or get thrown off",
     st.win.started &&
-      Math.abs(st.win.clip) <= 0.016 &&
-      Math.abs(st.lose.clip) <= 0.016 &&
+      st.win.inYou < 150 &&
+      st.win.grip <= 0.02 &&
+      Math.abs(st.win.len - 17.8) < 0.1 &&
       st.win.dead &&
       st.win.free &&
       st.lose.started &&
@@ -3601,16 +3606,21 @@ const SHOTS = process.argv.includes("--shots");
     promptCB && promptCB();
     sim(0.2);
     const hp0 = g.hp,
-      me0 = S.hp;
+      me0 = S.hp,
+      tpv0 = TPV;
+    TPV = true; // your arm is really round their neck: the hand on their throat
+    P.tpd = 1.45;
+    r.shieldGrip = handGaps(g)[0] <= 0.02;
+    TPV = tpv0;
     BOLTS.push({ x: g.x + 1.5, y: g.y, z: 0.45, vx: -14, vy: 0, vz: 0, sx: g.x + 3, sy: g.y });
     sim(0.25);
     r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < walk0;
-    // held in front of you, pressed against you but not through you (a fist on the collar at most)
+    // held in front of you, pressed against you but not through you (only the arm round their neck presses in)
     const tpv = TPV;
     TPV = true;
     P.tpd = 1.45;
     r.inYou = heldOverlap(g);
-    r.shieldFit = r.inYou < 40;
+    r.shieldFit = r.inYou < 150;
     r.inYou = String(r.inYou);
     TPV = tpv;
     promptCB && promptCB();
@@ -3691,6 +3701,7 @@ const SHOTS = process.argv.includes("--shots");
     applySkills();
     r.crun = stat("crouchRun", 0) > 0;
     // Running grab: by a body while crouch running, E throws it over your shoulder
+    Object.assign(e, { dead: true, dieT: 1 });
     P.crun = true;
     const q = { who: e, n: "", act: null };
     emit("bodyprompt", q);
@@ -3705,6 +3716,21 @@ const SHOTS = process.argv.includes("--shots");
     emit("tick", { dt: 1 / 60 });
     r.inYou = heldOverlap(e);
     r.onShoulders = r.inYou !== null && r.inYou < 30;
+    r.armRound = handGaps(e)[1] <= 0.02; // your right hand is on its legs
+    // dragging instead: a hand on each ankle, its shoulders on the deck
+    carryDrop(e);
+    P.crun = false;
+    toggleDrag(e);
+    sim(0.3);
+    const dg = handGaps(e),
+      pts = bodyPoints(enemyBody(e));
+    let low = 9;
+    for (let i = 2; i < pts.length; i += 3) low = Math.min(low, pts[i]);
+    r.dragGrip = dg[0] <= 0.02 && dg[1] <= 0.02 && Math.abs(low) < 0.03;
+    toggleDrag(e);
+    sim(0.05);
+    r.laidDown = !e.drape && !e.lift;
+    runGrab(e);
     r.inYou = String(r.inYou);
     TPV = tpv;
     carryDrop(e);
@@ -3724,10 +3750,26 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "infiltration: crouch run, running grab (the body on your shoulders, not through you), smoke bombs, vanish after a takedown",
+    "infiltration: crouch run, running grab (the body over your shoulder, your arm round its legs), dragging by the ankles, smoke bombs, vanish after a takedown",
     Object.values(inf).every(Boolean),
     inf,
   );
+  // ---- limbs never stretch: arms and legs keep one length in every pose ----
+  const limb = await ev(() => {
+    const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+      poses = [...new Set([...Object.keys(POSE_STRIDE), ...Object.keys(POSE_SIDE), ...Object.keys(ARM_POSES)])],
+      more = ["idle", "aim", "rp", "jump", "slide", "crouch", "half", "crouchP", "crouchRP", "hang", "sit", "ra+carry", "a+drag"],
+      bad = [];
+    for (const p of [...poses, ...more]) {
+      const L = voxPerson(EO, p).limbs;
+      for (const a of L.arms)
+        if (Math.abs(d(a[0], a[1]) - ARM_LEN[0]) > 0.1 || Math.abs(d(a[1], a[2]) - ARM_LEN[1]) > 0.1) bad.push(p + " arm");
+      for (const a of L.legs)
+        if (Math.abs(d(a[0], a[1]) - LEG_LEN[0]) > 0.1 || Math.abs(d(a[1], a[2]) - LEG_LEN[1]) > 0.1) bad.push(p + " leg");
+    }
+    return { poses: poses.length + more.length, bad };
+  });
+  check("arms and legs keep their length in every pose", limb.poses > 60 && !limb.bad.length, limb);
   // ---- acrobatics (15e): dodge, slide shot, dodge reload, wall jump, wall grab, wall run, perfect dodge, gun swap
   const acro = await ev(() => {
     const r = {};

@@ -29,7 +29,7 @@ const JUGG = {
   },
   // shield: reach to grab; the fit (voxels in front) and step to your left; how long they hold still; your pace;
   // one-handed spread; the shove and how long they lie after it
-  shield: { reach: 1.1, fit: 16, side: 0.16, hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
+  shield: { reach: 1.1, fit: 14, side: 0.16, hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
   scare: { kills: 3, win: 8, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
 };

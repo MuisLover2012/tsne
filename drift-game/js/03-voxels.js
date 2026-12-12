@@ -241,7 +241,9 @@ const PS = 1.27,
 const NECK_Z = 42 * PS * VS,
   TOP_Z = 51 * PS * VS;
 const vi = (x, y, z) => (z * VY + y) * VX + x;
-function voxPerson(o, name) {
+// arms: an arm pose of its own ([left elbow, left hand, right elbow, right hand], as in ARM_POSES), for a hand that
+// must be exactly where the thing it holds is
+function voxPerson(o, name, arms) {
   const [pose, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
     g = new Uint8Array(VX * VY * VZ).fill(255);
   const put = (x, y, z, c) => {
@@ -299,13 +301,19 @@ function voxPerson(o, name) {
   const cx = 11.5,
     cy = 11,
     sit = pose === "sit",
-    U = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0),
-    T = z => z + U,
+    U0 = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0),
     sk = o.skin,
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck);
   const BW = [0.88, 1, 1.12][o.build ?? 1];
   const body = planTools(put, ell, cap, paint),
-    base = { g, pose, hold, o, aim, ck, stride, spread, run, jump, slide, sit, cx, cy, U, sk, mix, BW };
+    limbs = { arms: [], legs: [], U: 0 }, // each limb's joints in plan voxels, to check lengths and find the hands (tools/clip.js)
+    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix },
+    // legs never stretch, so the hips come down as far as it takes for a planted foot or knee to reach the deck: a
+    // little at full stride (the bob of a walk), more to kneel
+    U = U0 - hipDrop(legTargets({ ...pre, T: z => z + U0 })),
+    T = z => z + U,
+    base = { g, hold, o, aim, U, sk, BW, limbs, arms, ...pre };
+  limbs.U = U; // how far this pose sits below a standing body (planPoint)
   const q = { ...base, ...body, T };
   voxLegs(q);
   voxTorso(q);
@@ -340,7 +348,7 @@ function voxPerson(o, name) {
         }
       }
     }
-  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g } }); // raw: for menu renders
+  return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g }, limbs }); // raw: for menu renders
 }
 // drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
 // them PS times finer into the grid: the body's shapes stay smooth at the finer size
@@ -419,14 +427,18 @@ function armourShell(q, plates) {
 // how far a foot reaches forward and back from the hip at full stride, in plan voxels: long enough that a planted foot
 // keeps up with the deck going by (feet slide much less), short enough to stay a walk and not a lunge
 const GAIT = { walk: 6.5, run: 6 };
-// a person's legs and boots, posed for the stride, crouch, run, jump or slide
-function voxLegs(q) {
-  const { put, ell, cap, o, ck, stride, spread, run, jump, slide, sit, cx, cy, T, mix, pose } = q;
-  // legs and boots
-  for (const side of [-1, 1]) {
+// leg length in person voxels: thigh and shin. Like the arms (ARM_LEN), the same in every pose: a pose says where the
+// foot (or a kneeling knee) goes and which way the knee points, and the knee bends to fit
+const LEG_LEN = [11, 10.4];
+// where each leg wants to be in this pose: the hip, a knee and an ankle to aim for ([left, right], each
+// { hip, knee, ank, plant }); plant: "foot" on the deck, "knee" on the deck (kneeling), or null in the air
+function legTargets(q) {
+  const { ck, stride, spread, run, jump, slide, sit, cx, cy, T, mix, pose } = q;
+  return [-1, 1].map(side => {
     const hx = cx + side * 2.3,
-      up = spread && spread[1] === side; // side-step: this foot is off the deck
-    ((s = side < 0 ? stride : -stride), (hip = [hx, cy, T(24)]));
+      up = spread && spread[1] === side, // side-step: this foot is off the deck
+      s = side < 0 ? stride : -stride,
+      hip = [hx, cy, T(24)];
     let knee, ank;
     if (ck && (stride || pose.endsWith("P"))) {
       // the crouch walk: hips low, knees bent forward, the back heel lifting as it pushes off
@@ -434,8 +446,8 @@ function voxLegs(q) {
       ank = [hx, cy + s * 3.6, 2.6 + Math.max(0, -s) * 1.4 * ck];
     } else if (ck) {
       knee = mix([hx, cy + 0.5, 13], side < 0 ? [hx, cy + 5.5, 15] : [hx, cy + 1.5, 2.4]);
-      ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 4, 3]);
-    } // kneeling on the right knee
+      ank = mix([hx, cy, 2.6], side < 0 ? [hx, cy + 4.5, 2.6] : [hx, cy - 8.6, 2.8]);
+    } // kneeling on the right knee, the shin flat on the deck behind it
     else if (pose === "hang") {
       // hanging from the hands: legs loose, knees a little bent, toes against the wall
       knee = [hx, cy + 1.6, 12.5];
@@ -447,10 +459,14 @@ function voxLegs(q) {
     } else if (sit) {
       // sitting on a bench: thighs level, shins down to the deck
       knee = [hx, cy + 6, 15.5];
-      ank = [hx, cy + 6.5, 2.6];
+      ank = [hx, cy + 10, 2.6];
+    } else if (pose === "drape") {
+      // limp over a shoulder: bent at the hips, the legs hanging a little bent
+      knee = [hx, cy + 9, T(20)];
+      ank = [hx, cy + 12, T(11.5)];
     } else if (slide) {
       // the left leg out in front, the right folded under
-      knee = side < 0 ? [hx, cy + 5.5, 9] : [hx, cy + 3, 4.5];
+      knee = side < 0 ? [hx, cy + 5.5, 12] : [hx, cy + 3, 4.5];
       ank = side < 0 ? [hx, cy + 10, 3] : [hx, cy - 2.5, 2.6];
     } else if (spread) {
       // side-step: feet planted wide or close, the moving foot lifted with a bent knee
@@ -467,13 +483,62 @@ function voxLegs(q) {
       knee = [hx, cy + s * GAIT.walk * 0.6 + 0.5, 13];
       ank = [hx, cy + s * GAIT.walk, 2.6];
     }
+    return { hip, knee, ank, plant: knee[2] < 3.5 ? "knee" : ank[2] < 3.6 && !sit && pose !== "hang" ? "foot" : null };
+  });
+}
+// how far the hips must come down so every planted foot is within a leg's reach, or a kneeling knee exactly a thigh
+// away (it can be negative: a kneel sits as high as the thigh allows)
+function hipDrop(legs) {
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+    kneel = legs.find(l => l.plant === "knee");
+  if (kneel) return kneel.hip[2] - (kneel.knee[2] + Math.sqrt(Math.max(0, LEG_LEN[0] ** 2 - far(kneel.hip, kneel.knee) ** 2)));
+  let d = 0;
+  for (const l of legs)
+    if (l.plant === "foot") {
+      const L = LEG_LEN[0] + LEG_LEN[1] - 0.05;
+      d = Math.max(d, l.hip[2] - (l.ank[2] + Math.sqrt(Math.max(0, L * L - far(l.hip, l.ank) ** 2))));
+    }
+  return d;
+}
+// a leg at full length: the knee placed so thigh and shin keep their lengths, bending the way a knee does (out in
+// front of the line from hip to ankle); a kneeling leg puts its knee on the deck first and lays the shin from there
+function legReach({ hip, knee, ank, plant }) {
+  if (plant === "knee") {
+    const k = unit3(knee.map((v, i) => v - hip[i])).map((v, i) => hip[i] + v * LEG_LEN[0]);
+    return [k, unit3(ank.map((v, i) => v - k[i])).map((v, i) => k[i] + v * LEG_LEN[1])];
+  }
+  const n = unit3(ank.map((v, i) => v - hip[i])),
+    off = v => {
+      const k = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
+      return v.map((x, i) => x - n[i] * k); // the part of v square to the leg's line
+    },
+    fwd = off(Math.abs(n[1]) > 0.95 ? [0, 0, 1] : [0, 1, 0]),
+    want = off(knee.map((v, i) => v - hip[i])),
+    bend = want[0] * fwd[0] + want[1] * fwd[1] + want[2] * fwd[2] > 0.3 ? want : [want[0], fwd[1] * 4, fwd[2] * 4]; // never backwards
+  return limbReach(
+    hip,
+    hip.map((v, i) => v + n[i] * 5 + bend[i]),
+    ank,
+    LEG_LEN,
+  );
+}
+// a person's legs and boots, posed for the stride, crouch, run, jump or slide
+function voxLegs(q) {
+  const { put, ell, cap, o } = q;
+  for (const leg of legTargets(q)) {
+    const hip = leg.hip,
+      [knee, ank] = legReach(leg);
+    q.limbs.legs.push([hip, knee, ank]);
     cap(hip, knee, 2.4, 1.9, o.dark);
     cap(knee, ank, 1.9, 1.4, o.cy && o.cy.legs ? 14 : o.dark);
     if (o.cy && o.cy.legs) {
       ell(knee[0], knee[1] + 1.2, knee[2], 1.3, 1, 1.3, 3);
       put(Math.round(knee[0]), Math.round(knee[1] + 2.2), Math.round(knee[2]), 20);
     }
-    ell(ank[0], ank[1] + 1.2, ank[2] - 1.2, 1.9, 3.1, 1.5, 15);
+    // the boot: flat on the deck, or pointing the way the shin's end does when the foot is in the air or laid back
+    const flat = ank[2] < 4 && leg.plant !== "knee",
+      t = flat ? [0, 1, 0] : unit3([0, ank[1] - knee[1] + 3, ank[2] - knee[2] > -3 ? -2 : 0.5]);
+    ell(ank[0], ank[1] + 1.2 * t[1], ank[2] - 1.2 + 1.2 * t[2], 1.9, flat ? 3.1 : 2.6, flat ? 1.5 : 2, 15);
     cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, 15);
   }
 }
@@ -542,20 +607,26 @@ const ARM_POSES = {
   talkD: [[-6.8, 0.5, 33.5], [-7, 0.5, 27.5], [6.8, 3, 35], [3.8, 7, 38.5]],
   // a takedown in a killcam (18q): grab with the left, cock the right fist high, then drive it down
   grab: [[-5.4, 4.5, 38], [-2, 9.5, 41.5], [8.4, -2.5, 43], [6.8, -0.5, 49.5]],
-  // a rear choke (13l): the right arm reaches to the side of their neck, where the choke arm (drawn with them) carries
-  // on round the front; no hand of its own. The left hand pushes the back of their head
+  // a rear choke (13l): the right arm goes past the side of their neck and hooks across the front of their throat
+  // (chokeArms puts the hand there for how close they stand; this entry stops beside the neck, with no hand, and only
+  // measures the fit). The left hand pushes the back of their head
   choke: [[-8.5, 0.5, 39], [-2.5, 6, 46.5], [8.5, 0.5, 39], [6.4, 9.5, 42.6]],
   windup: [[-5.4, 4.5, 38], [-2, 9.8, 41.5], [9, -4.5, 46], [6, -4, 53.5]],
   strike: [[-5.6, 3.5, 36.5], [-3, 8, 38], [5.6, 6.5, 38.5], [1.8, 12, 34]],
   follow: [[-6.2, 2, 35], [-5, 5.5, 33], [3.5, 6.5, 35], [-2.5, 9, 29]],
-  // a human shield (15g): the left hand fists the collar of the guard held in front, the right pushes a pistol out
-  // past their shoulder; the held guard claws at the grip with both hands
-  shield: [[-8.6, 1.5, 38], [-4.6, 8.5, 43.5], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
+  // a human shield (15g): the left arm goes over the shoulder of the guard held in front and hooks across their
+  // throat (the hand is where their throat is for JUGG.shield's fit and side), the right pushes a pistol out past
+  // them; the held guard claws at that arm with both hands
+  shield: [[-2, 7, 43], [-9.1, 15.8, 43], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
   clutch: [[-6.6, 3.5, 36.5], [-2.6, 4.6, 43], [6.6, 3.5, 36.5], [2.6, 4.6, 43]],
   // hanging on a wall (Wall grab, 15e): both hands up over the head, gripping the wall in front
   hang: [[-6.6, 3, 46.5], [-4.6, 7, 51.5], [6.6, 3, 46.5], [4.6, 7, 51.5]],
-  // a body across your shoulders (Infiltration's running grab): each hand up by a shoulder, holding an arm and a leg
-  carry: [[-8.6, 1.5, 38.5], [-7.4, 1, 47], [8.6, 1.5, 38.5], [7.4, 1, 47]],
+  // a body over your right shoulder (Infiltration's running grab): the right arm hooked up under its knees, clamping
+  // its legs to your chest, the left hanging free; and the body itself, limp, its arms dangling past its head
+  carry: [[-6.8, 0, 33.5], [-7, 0, 27], [9, 2, 31], [10.5, 9, 36.3]],
+  // dragging a body (13b): both arms back and down, a hand round each ankle
+  drag: [[-6, -4, 32], [-3, -12.5, 28.5], [6, -4, 32], [3, -12.5, 28.5]],
+  drape: [[-8.5, 5, 43], [-6, 11, 49.5], [8.5, 5, 43], [6, 11, 49.5]],
 };
 // arm length in person voxels: upper arm and forearm. A hanging hand reaches the upper thigh
 const ARM_LEN = [9.2, 8.6];
@@ -567,16 +638,16 @@ function armSwing(sh, e0, h0) {
     el = sh.map((v, i) => v + u[i] * ARM_LEN[0]);
   return [el, el.map((v, i) => v + f[i] * ARM_LEN[1])];
 }
-// an arm whose hand must be at h0 (as far as it reaches): the elbow bends out toward the pose's elbow e0
-function armReach(sh, e0, h0) {
-  const [A, B] = ARM_LEN,
-    v = h0.map((x, i) => x - sh[i]),
+// a two-part limb (arm or leg, part lengths [A, B]) whose end must be at h0, as far as it reaches: the middle joint
+// bends out toward e0
+function limbReach(sh, e0, h0, [A, B]) {
+  const v = h0.map((x, i) => x - sh[i]),
     d = Math.min(Math.hypot(...v), A + B - 0.01),
     n = unit3(v),
     ha = sh.map((x, i) => x + n[i] * d),
     w = e0.map((x, i) => x - sh[i]),
     k = w[0] * n[0] + w[1] * n[1] + w[2] * n[2],
-    bend = unit3(w.map((x, i) => x - n[i] * k)), // the elbow's side, square to the shoulder-hand line
+    bend = unit3(w.map((x, i) => x - n[i] * k)), // the joint's side, square to the line from one end to the other
     a = (A * A - B * B + d * d) / (2 * d),
     h = Math.sqrt(Math.max(0, A * A - a * a));
   return [sh.map((x, i) => x + n[i] * a + bend[i] * h), ha];
@@ -605,7 +676,8 @@ function voxArms(q) {
   // every arm is ARM_LEN long whatever its pose: a pose's elbow and hand say which way each part points, or, when
   // the hand holds something (a gun, a parcel, a neck), where the hand must be, and the elbow bends to fit
   const arm = (sh, e0, h0, bare, hold) => {
-    const [el, ha] = hold ? armReach(sh, e0, h0) : armSwing(sh, e0, h0);
+    const [el, ha] = hold ? limbReach(sh, e0, h0, ARM_LEN) : armSwing(sh, e0, h0);
+    q.limbs.arms.push([sh, el, ha]);
     cap(sh, el, 2, 1.7, o.suit);
     cap(el, ha, 1.7, 1.4, chromeArm ? 14 : o.suit);
     if (bare) return; // the arm carries on in another model (the choke, 13l)
@@ -624,14 +696,14 @@ function voxArms(q) {
     }
     return ha;
   };
-  const ap = armPose(hold || pose);
+  const ap = q.arms || armPose(hold || pose);
   if (ap) {
     // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
     // people hold their arms wider and further out, so the arms clear the chest
     const at = v => [cx + v[0] * BW, cy + v[1] + (v[1] > 2 ? (BW - 1) * 4 : 0), T(v[2])],
       hangs = (e, h) => e[2] - h[2] > 5 && Math.hypot(e[0] - h[0], e[1] - h[1]) < 1.5; // a loose arm: it just gets longer
     arm(sL, at(ap[0]), at(ap[1]), false, !hangs(ap[0], ap[1]));
-    const hR = arm(sR, at(ap[2]), at(ap[3]), pose === "choke", !hangs(ap[2], ap[3]));
+    const hR = arm(sR, at(ap[2]), at(ap[3]), pose === "choke" && !q.arms, !hangs(ap[2], ap[3])); // the table's choke stops at their neck: only to measure the fit (13l)
     if (pose === "shield") {
       cap([hR[0], hR[1] + 0.4, hR[2] + 1.1], [hR[0], hR[1] + 3.2, hR[2] + 1.1], 0.8, 0.8, 15); // the pistol's slide
       cap([hR[0], hR[1] + 0.6, hR[2] + 0.6], [hR[0], hR[1] + 0.2, hR[2] - 1], 0.7, 0.7, 0); // its grip in the fist
@@ -1067,6 +1139,15 @@ const LN2 = 780000, // lattice points of the finest person model: (2 VX + 1)(2 V
   LWX = new Float32Array(LN2),
   LWY = new Float32Array(LN2),
   LWZ = new Float32Array(LN2);
+// where a point of a person's body plan ([across, forward, height] from the middle of the feet, as ARM_POSES counts,
+// heights as on a standing body) is in the world, for a body drawn as b ({ m, x, y, fa, oz, lean }): how one body
+// finds another's shoulder or hands to hold on to
+function planPoint(b, p) {
+  const { ax, ay, az, o } = voxAxes(b.m, b.x, b.y, b.fa, b.oz, b.lean),
+    K = b.m.X / VX,
+    g = [(PCX + p[0] * PSX) * K, (PCY + p[1] * PSY) * K, (p[2] + ((b.m.limbs || {}).U || 0)) * PS * K];
+  return [0, 1, 2].map(i => o[i] + ax[i] * g[0] + ay[i] * g[1] + az[i] * g[2]);
+}
 // the height of a model's lowest point when drawn standing at height 0 with facing fa and tilt (to rest a body on the deck)
 function voxLowest(m, fa, tilt) {
   const { ax, az, ay, o } = voxAxes(m, 0, 0, fa, 0, tilt),

@@ -12,11 +12,45 @@
 // The market's people have tempers too: a hothead won't stand someone in its face for long, and takes the wrong word
 // badly. An unarmed one fights you with its fists (brawlTick); an armed one draws (and becomes a guard, 13j).
 const TEMPER = {
-  reckless: { role: "push", hurt: 25, hes: 0.8, lines: ["Come here! I'll do this myself!", "Charging! Stay out of my way!"] },
-  tactical: { role: "flank", hurt: 50, hes: 2.5, lines: ["Going round. Keep them busy.", "Moving to their side."] },
-  timid: { role: "hang", hurt: 95, hes: 4, lines: ["Staying back! I'll cover from here!", "Not going near that one!"] },
-  steady: { role: null, hurt: 50, hes: 2.5, lines: null },
+  reckless: {
+    role: "push",
+    hurt: 25,
+    hes: 0.8,
+    fuse: 1.35,
+    first: 0.45,
+    call: 1.4,
+    seen: "There you are! You're mine!",
+    lines: ["Come here! I'll do this myself!", "Charging! Stay out of my way!"],
+  },
+  tactical: {
+    role: "flank",
+    hurt: 50,
+    hes: 2.5,
+    fuse: 0.9,
+    first: 1.05,
+    call: 0.9,
+    seen: "Contact. Calling it in, hold your posts.",
+    lines: ["Going round. Keep them busy.", "Moving to their side."],
+  },
+  timid: {
+    role: "hang",
+    hurt: 95,
+    hes: 4,
+    fuse: 0.7,
+    first: 1.5,
+    call: 0.65,
+    seen: "Intruder! Control, I need help here, now!",
+    lines: ["Staying back! I'll cover from here!", "Not going near that one!"],
+  },
+  steady: { role: null, hurt: 50, hes: 2.5, fuse: 1, first: 0.85, call: 1, seen: null, lines: null },
 };
+// how fast a guard of this temper turns on you. fuse: how quickly a glimpse becomes certainty (the meter fills that
+// much faster); first: seconds from "seen" to its first burst (give or take a quarter); call: how long its radio call
+// takes (longer for one who wants you for itself, short for one who wants help); seen: what it shouts
+const temperOf = e => TEMPER[e.temper] || TEMPER.steady;
+const fuse = e => temperOf(e).fuse;
+const firstShot = e => temperOf(e).first * (0.75 + Math.random() * 0.5);
+const callTime = e => temperOf(e).call;
 // how organised a squad is: below rabble they don't plan; at drilled and above the leader calls the jobs
 const DRILL = { rabble: 0.35, drilled: 0.7 };
 ROLE_KEEP.hang = 8.5; // the timid keep well back (13h)
@@ -29,9 +63,9 @@ const ROLE_LINES = {
 // the average rank of a squad, 0..1
 const squadOrg = f => (f.length ? f.reduce((n, e) => n + (e.rank ?? 0.5), 0) / f.length : 0.5);
 // seconds a guard of this temper holds its fire with a colleague held as your shield in the way (TEMPER.hes)
-const hesitate = e => (TEMPER[e.temper] || TEMPER.steady).hes;
+const hesitate = e => temperOf(e).hes;
 // health below which a guard of this temper breaks for cover
-const hurtHp = e => (TEMPER[e.temper] || TEMPER.steady).hurt * (e.heavy ? 1.6 : 1);
+const hurtHp = e => temperOf(e).hurt * (e.heavy ? 1.6 : 1);
 // how many may shoot at once: a rabble all blaze away together
 const squadShooters = () => (squadOrg(ENEMIES.filter(e => !e.dead && (HOSTILE || e.aggro))) < DRILL.rabble ? 6 : AI.shooters);
 // how true a guard's rounds go, by its rank (1 at rank 0.5) and temper (the timid shake)
@@ -44,7 +78,7 @@ function squadRoles(f) {
     has = {},
     want = new Map();
   for (const e of f) {
-    const r = (TEMPER[e.temper] || TEMPER.steady).role;
+    const r = temperOf(e).role;
     if (r) (want.set(e, r), (has[r] = 1));
   }
   for (const e of f)
@@ -70,7 +104,7 @@ function squadRoles(f) {
           "!",
       );
     else if (org >= DRILL.rabble || Math.random() < 0.5) {
-      const own = (TEMPER[e.temper] || TEMPER.steady).lines;
+      const own = temperOf(e).lines;
       bark(e, own && Math.random() < 0.5 ? own[(Math.random() * own.length) | 0] : line);
     }
   }
@@ -132,16 +166,29 @@ function shipWant(e, lead, me, d, to) {
 // how close a ship comes before it breaks off past you: the reckless leave it late
 const shipBreak = e => (e.srole === "push" && e.temper === "reckless" ? 9 : 18);
 // ---- the market's people: hotheads ----
-// standing in someone's face: a hothead warns you, then fights; anyone else just asks you to back off. True if busy
+// standing in someone's face (the market's people): how long, in seconds at an even temper, before the first warning,
+// the last one and the fight; how fast the heat drops again once you step back; and how much a hothead's own fuse
+// shortens all of it. Someone who likes you takes up to three times longer, someone who can't stand you half as long
+const HEAT = { near: 1.25, warn: 2, last: 4.2, fight: 6.2, cool: 0.6, hothead: 1.25 };
+// a hothead warns you twice, squaring up to you, then fights; anyone else just asks you to back off. True if busy
 function crowdCheck(p, dt, d) {
-  const close = d < 1.25 && !TALK.p;
-  p.heat = Math.max(0, (p.heat || 0) + (close ? dt * (1 + (60 - p.disp) / 60) : -dt * 0.4));
+  const close = d < HEAT.near && !TALK.p,
+    hot = p.temper === "hothead",
+    rate = clamp(1 + (60 - p.disp) / 60, 0.33, 2) * (hot ? HEAT.hothead : 1);
+  p.heat = Math.max(0, (p.heat || 0) + (close ? dt * rate : -dt * HEAT.cool));
+  if (p.heat < HEAT.warn * 0.5) p.warnedHeat = 0; // cooled off: the warnings start again
   if (!close) return false;
-  if (p.heat > 1.8 && !p.warnedHeat) {
-    p.warnedHeat = true;
-    bark(p, p.temper === "hothead" ? "Back off. I won't say it twice." : "Do you mind? You're in my space.", 1);
+  if (p.heat > HEAT.warn && !p.warnedHeat) {
+    p.warnedHeat = 1;
+    bark(p, hot ? "Back off. I won't say it twice." : "Do you mind? You're in my space.", 1);
   }
-  if (p.temper === "hothead" && p.heat > 4) {
+  if (hot && p.heat > HEAT.last && p.warnedHeat < 2) {
+    p.warnedHeat = 2;
+    turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 9, 0.2); // squares up to you
+    bark(p, "Last warning. Step. Back.", 1);
+    sfx("sus", 0.5);
+  }
+  if (hot && p.heat > HEAT.fight) {
     startBrawl(p, "That's it. You asked for this!");
     return true;
   }
@@ -150,7 +197,7 @@ function crowdCheck(p, dt, d) {
 // a hothead starts a fight: an armed one draws, an unarmed one comes at you with its fists
 function startBrawl(p, line) {
   p.heat = 0;
-  p.warnedHeat = false;
+  p.warnedHeat = 0;
   p.disp = Math.min(p.disp, 25);
   if (TALK.p === p) endTalk();
   if (p.armed) return turnHostile(p, line);

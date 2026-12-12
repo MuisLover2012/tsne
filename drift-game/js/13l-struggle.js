@@ -273,8 +273,7 @@ function struggleBody() {
     hold = g.ph === "hold" && g.sway,
     face = g.a + (hold ? g.sway.turn : 0); // you keep facing where they were; locked on, you turn as they do
   if (hold) {
-    const m = (g.poses.choke = g.poses.choke || voxPerson({ ...myLook(), belt: 15, cy: {} }, "choke"));
-    return { x: P.x, y: P.y, fa: face, m, oz: 0, lean: g.sway.lean };
+    return { x: P.x, y: P.y, fa: face, m: chokeBody(g.e), oz: 0, lean: g.sway.lean };
   }
   let lean = 0,
     oz = 0,
@@ -288,48 +287,30 @@ function struggleBody() {
     oz = Math.sin(u * Math.PI) * 0.55;
   } else if (g.ph === "daze") lean = -1.5;
   else lean = -1.5 * (1 - Math.min(1, k / STRUGGLE.rise));
-  const m = (g.poses[pose] = g.poses[pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, pose));
+  const m =
+    pose === "choke" ? chokeBody(g.e) : (g.poses[pose] = g.poses[pose] || voxPerson({ ...myLook(), belt: 15, cy: {} }, pose));
   return { x, y, fa: face, m, oz, lean: [Math.cos(face) * lean, Math.sin(face) * lean] };
 }
 // ---- the arm round their neck ----
-// a rear choke's forearm can't come from your own model (its grid ends 10 voxels in front of you), so it's built in
-// the held person's grid and drawn with them: up the side of their neck from where your arm ends, across under the
-// chin (resting on the front of the helmet, clear of the collar) and the hand closing on the far side. Your sleeve and
-// glove colours; one per look
-const CHOKE_ARMS = {};
-function chokeArm(look) {
-  const glove = look.glove ?? look.skin,
-    key = look.suit + "/" + glove;
-  if (CHOKE_ARMS[key]) return CHOKE_ARMS[key];
-  const g = new Uint8Array(VX * VY * VZ).fill(255),
-    at = p => [PCX + p[0], PCY + p[1], Math.round(42 * PS) + p[2] - 42], // round the neck: one voxel per plan voxel, like the head (voxPerson)
-    blob = (a, b, r, c) => {
-      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-        L2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2] || 1;
-      for (let z = 0; z < VZ; z++)
-        for (let y = 0; y < VY; y++)
-          for (let x = 0; x < VX; x++) {
-            const p = [x + 0.5 - a[0], y + 0.5 - a[1], z + 0.5 - a[2]],
-              t = clamp((p[0] * e[0] + p[1] * e[1] + p[2] * e[2]) / L2, 0, 1),
-              d = Math.hypot(p[0] - e[0] * t, p[1] - e[1] * t, p[2] - e[2] * t);
-            if (d <= r) g[vi(x, y, z)] = c;
-          }
-    };
-  for (const [a, b, r, c] of CHOKE_SHAPE) blob(at(a), at(b), r, c === "glove" ? glove : look.suit);
-  return (CHOKE_ARMS[key] = vmodel(g, VX, VY, VZ, VS, { raw: { X: VX, Y: VY, Z: VZ, g } }));
+// where the choking hand closes, in the held person's frame ([across, forward, height] from their middle, plan
+// voxels): the front of the throat, just past the middle, under the chin and over the collar
+const CHOKE_HAND = [2, 4.4, 42.8];
+// your arms for a choke on someone standing n voxels in front of you (gripFit): the right arm at its true length, its
+// elbow out past their neck and the forearm hooked across their throat
+function chokeArms(n) {
+  const A = ARM_POSES.choke;
+  return [A[0], A[1], [9, n / PSY - 3.5, 41], [CHOKE_HAND[0], n / PSY + CHOKE_HAND[1], CHOKE_HAND[2]]];
 }
-// the choke arm's pieces in the held person's frame ([across, forward, height] from their middle): side of the neck,
-// under the chin to the front of the throat, the hand there. Tight to the neck (their helmet runs 5 out at 43 high and up, the collar 2 out at 41):
-// the forearm presses just into the chin and collar, like a real squeeze, instead of wrapping the whole helmet
-const CHOKE_SHAPE = [
-  [[6.4, -0.5, 42.6], [4.6, 3.9, 42.3], 1.1, "suit"],
-  [[4.6, 3.9, 42.3], [2.6, 4.2, 42.3], 1.1, "suit"],
-  [[1.6, 4.3, 42.4], [1.6, 4.3, 42.4], 1.25, "glove"],
-];
-// the choke arm to draw this frame (drawBodies, 13-walk): with the held person, while you hold them
-function gripArm() {
-  if (!(GRAB.on && GRAB.ph === "hold")) return null;
-  return { ...enemyBody(GRAB.e), m: chokeArm(myLook()), flash: false };
+// your body in the choke, for this guard: fitted with the arm left out (so they stand against your chest), then built
+// with the arm closed round their neck. One per distance
+function chokeBody(e) {
+  const look = { ...myLook(), belt: 15, cy: {} },
+    bare = (GRAB.poses.choke = GRAB.poses.choke || voxPerson(look, "choke")),
+    n = gripFit(bare, (e.vox || EV).idle),
+    k = "choke" + n,
+    m = (GRAB.poses[k] = GRAB.poses[k] || voxPerson(look, "choke", chokeArms(n)));
+  (m.fits = m.fits || new Map()).set((e.vox || EV).idle, n); // the same fit for the body that is drawn
+  return m;
 }
 
 // the struggle camera: out to one side to watch you both, then down with you on the deck (tk 0 to 1, like talkCam)

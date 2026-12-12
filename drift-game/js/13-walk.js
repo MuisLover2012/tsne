@@ -131,6 +131,8 @@ function enemyBody(e) {
     F = [Math.cos(fa), Math.sin(fa)];
   // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
   if (e.dead) {
+    // slung over a shoulder (15f) or dragged by the ankles (13b): the pose and tilt whoever holds it gives it
+    if (e.drape) return { m: e.drape.m, x: e.x, y: e.y, fa, flash: false, oz: e.lift || 0, lean: e.drape.lean };
     const m = (e.vox || EV).idle,
       t = topple(e, m, fa),
       fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
@@ -920,15 +922,16 @@ function playerBody() {
         : P.jz > 0.06
           ? "jump"
           : lunge || (P.run ? "run" : P.crun ? "crun" : null),
-    // a body on your shoulder (15f): the plain set, both arms holding it
+    // a body on your shoulder (15f) or dragged by its ankles (13b): the plain set, your arms holding it
+    haul = P.carry ? "carry" : P.drag ? "drag" : null,
     bp = bodyPose(
-      g && !P.carry ? PVOX.armed : PVOX.plain,
+      g && !haul ? PVOX.armed : PVOX.plain,
       lunge ? DODGE_BODY.frame : P.step,
       mv || !!lunge,
-      aim && !P.carry,
+      aim && !haul,
       P.slide > 0 ? 0 : P.cr,
       mode,
-      P.carry && "carry",
+      haul,
     );
   // lean into the run (well forward in a crouch run); lean back into a slide; throw your weight into a dodge
   const lk = dg
@@ -994,8 +997,6 @@ function drawBodies() {
   drawDebris(); // pieces of broken props (13p)
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
-  const lock = gripArm(); // your arm round the neck of someone you're holding (13l)
-  if (lock) drawVox(lock.m, lock.x, lock.y, lock.fa, false, lock.oz, lock.lean);
   for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
   for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
   if (CUT.on) drawCast();

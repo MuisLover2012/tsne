@@ -51,7 +51,7 @@ function clipOf() {
 // How far a body you hold (carried over your shoulders, a human shield) sits inside your own this moment: the number
 // of its voxels that share a 1.6 cm cell with one of yours (a few is a hand on them; hundreds is a body through yours)
 function heldOverlap(e) {
-  const me = playerBody();
+  const me = GRAB.on ? struggleBody() : playerBody();
   if (!me || !e) return null;
   const q = 0.016,
     A = bodyPoints(me),
@@ -63,4 +63,18 @@ function heldOverlap(e) {
   for (let i = 0; i < B.length; i += 3) if (cells.has(key(B[i], B[i + 1], B[i + 2]))) n++;
   return n;
 }
-module.exports = { clipOf, heldOverlap };
+// How far each of your hands is from the body you hold (or from anything else: pts, a flat list of x, y, z), in
+// metres from the hand's surface: about 0 is a real grip, more is a hand hovering in the air. [left, right]
+function handGaps(e, pts) {
+  const me = GRAB.on ? struggleBody() : playerBody();
+  if (!me || !me.m.limbs) return null;
+  const B = pts || bodyPoints(enemyBody(e)),
+    U = me.m.limbs.U;
+  return me.m.limbs.arms.map(a => {
+    const h = planPoint(me, [a[2][0] - 11.5, a[2][1] - 11, a[2][2] - U]);
+    let d = 9;
+    for (let i = 0; i < B.length; i += 3) d = Math.min(d, Math.hypot(B[i] - h[0], B[i + 1] - h[1], B[i + 2] - h[2]));
+    return +Math.max(0, d - 0.028).toFixed(3); // less the hand's own size and half a voxel of theirs
+  });
+}
+module.exports = { clipOf, heldOverlap, handGaps };
