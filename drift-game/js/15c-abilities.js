@@ -1,24 +1,16 @@
 // ===== abilities: what skill-tree perks let you do, beyond bigger numbers (the perks are data in content/skills.js) =====
 // A perk with "act" names one of the abilities below; its rank is the ability's stage. Each listens to the events
 // core play emits (kill, killcam, dodge, hurt, tick, reset) and works through stats (05b) where it can:
-//   mode        after a killcam you go into the perk's mode (Rage, Flow) for a while: its mods apply, a "slow" one
-//               slows the world a little; every killcam inside it adds time and a stack (up to mode.stack)
-//   charge      sprint into a guard and it goes down (stagger and knockback)
-//   knockdown   your punches floor guards
-//   pin         your rounds make a guard flinch and hold its fire
-// (Perfect dodge, the old "timeslip", lives with the rest of Acrobatics in 15e-acrobatics.)
+//   charge      sprint into a guard and it goes down: Battering ram (15g)
 //   dodgereload a dodge (or slide) while reloading finishes the reload
-//   scopeslow   hold still on a sniper's scope and the world slows around the shot (a cooldown)
 //   vanish      after a quiet kill you are very hard to see for a moment
+// (Perfect dodge, the old "timeslip", lives with the rest of Acrobatics in 15e-acrobatics.)
 // Gun-bound perks only act while you hold that gun (perkOn, 15b). Timers live in AB and are reset with the room.
 const ABILITY = {
   charge: { reach: 0.6, cd: 1, dmg: [0, 8, 20], stag: [0, 1.2, 2.2], kb: [0, 3, 5] },
-  knockdown: { stag: [0, 1, 2], kb: [0, 2, 4] },
-  pin: { hold: [0, 0.5, 1] },
-  scopeslow: { hold: 0.5, cd: [0, 10, 5], len: [0, 1.5, 2.5] },
   vanish: { len: [0, 3, 6], stealth: 4 },
 };
-const AB = { cd: {}, modes: {}, still: 0, vanishT: 0 };
+const AB = { cd: {}, vanishT: 0 };
 // the rank of the strongest perk with this ability that works right now (0 if none)
 function abilityRank(act) {
   let r = 0;
@@ -36,37 +28,6 @@ function abilityReady(act, len) {
 }
 // any guard up and after you: a fight is on
 const inFight = () => HOSTILE || ENEMIES.some(e => !e.dead && e.aggro);
-
-// ---- modes (Rage, Flow): a killcam starts each mode you have, or keeps it going and stacks it
-function modeStart() {
-  for (const id in SK.perk) {
-    const k = PERK_BY[id],
-      M = k.mode;
-    if (k.act !== "mode") continue;
-    const len = M.len + M.lenPer * (SK.perk[id] - 1),
-      m = (AB.modes[id] = AB.modes[id] || { t: 0, stack: 0 });
-    m.t += len;
-    m.stack = Math.min(M.stack, m.stack + 1);
-    m.slowed = false; // a slow mode slows the world once the killcam is over (modeTick)
-    dropMods("mode:" + id);
-    for (let i = 0; i < m.stack; i++) for (const [key, x] of Object.entries(M.mods)) addMod("mode:" + id, key, x);
-    toast(`${M.n}${m.stack > 1 ? " ×" + m.stack : ""}<br><small>${Math.round(m.t)} s · a killcam keeps it going</small>`, 1.4);
-  }
-}
-// the modes running down (a slow one slows the world once the killcam is done); each ends with a word
-function modeTick(dt) {
-  for (const [id, m] of Object.entries(AB.modes)) {
-    const M = PERK_BY[id].mode;
-    if (M.slow && !m.slowed && !KC.on) {
-      m.slowed = true;
-      slowMo(m.t, M.slow, "focus");
-    }
-    if ((m.t -= dt) > 0) continue;
-    toast(M.n + " fades", 0.8);
-    delete AB.modes[id];
-    dropMods("mode:" + id);
-  }
-}
 
 // ---- moves: a shoulder charge into whoever is right in front of you while you sprint
 function shoulderTick() {
@@ -89,45 +50,20 @@ function shoulderTick() {
     return;
   }
 }
-// still on a sniper's scope for a moment: the world slows around your shot
-function scopeTick(dt) {
-  const r = abilityRank("scopeslow"),
-    still = P.ads > 0.9 && Math.hypot(P.vx || 0, P.vy || 0) < 0.3;
-  AB.still = r && still ? AB.still + dt : 0;
-  if (AB.still < ABILITY.scopeslow.hold || !abilityReady("scopeslow", ABILITY.scopeslow.cd[r])) return;
-  AB.still = -99; // once per time on the scope
-  focusSlow(ABILITY.scopeslow.len[r], 0.3);
-}
 // a moment of being hard to see after a quiet kill, then back to normal
 function vanishTick(dt) {
   if (AB.vanishT > 0 && (AB.vanishT -= dt) <= 0) dropMods("vanish");
 }
 on("tick", ({ dt }) => {
-  modeTick(dt);
   shoulderTick();
-  scopeTick(dt);
   vanishTick(dt);
 });
-on("killcam", modeStart);
 // a dodge or a slide while reloading: the reload is done
 function abilityDodge() {
   if (P.rel > 0 && abilityRank("dodgereload")) P.rel = Math.min(P.rel, 0.02);
 }
 on("dodge", abilityDodge);
 on("slide", abilityDodge);
-// a guard you hurt: punches floor it (knockdown), rounds pin it (pin)
-on("hurt", ({ who: e, how }) => {
-  if (!e || !ENEMIES.includes(e)) return;
-  const kr = how === "strike" && abilityRank("knockdown"),
-    pr = how === "shot" && abilityRank("pin");
-  if (kr) {
-    const d = Math.hypot(e.x - P.x, e.y - P.y) || 1;
-    e.stag = Math.max(e.stag || 0, ABILITY.knockdown.stag[kr]);
-    e.kvx = ((e.x - P.x) / d) * ABILITY.knockdown.kb[kr];
-    e.kvy = ((e.y - P.y) / d) * ABILITY.knockdown.kb[kr];
-  }
-  if (pr) e.tell = Math.max(e.tell || 0, ABILITY.pin.hold[pr]);
-});
 // a quiet kill (a takedown, or a shot nobody saw coming): vanish
 on("kill", ({ who: e, how }) => {
   const r = abilityRank("vanish");
@@ -137,7 +73,6 @@ on("kill", ({ who: e, how }) => {
   AB.vanishT = ABILITY.vanish.len[r];
 });
 on("reset", () => {
-  for (const id in AB.modes) dropMods("mode:" + id);
-  Object.assign(AB, { cd: {}, modes: {}, still: 0, vanishT: 0 });
+  Object.assign(AB, { cd: {}, vanishT: 0 });
   dropMods("vanish");
 });

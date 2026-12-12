@@ -3,7 +3,7 @@
 // while testing (LEVELUP.free, or SK.free) points never run out. The five stats (Body, Endurance, Reflex, Nerve, Focus)
 // go from 0 to 10 and each point adds a little to some game stats. Perks sit in trees (TREES): one root, branching
 // down; a perk needs a rank of the perk above it, and its tier (depth) needs the tree's stat at TIER_NEED (a signature
-// perk always needs the top tier). Each stat has two main trees and a few side trees. Everything works through stat modifiers (05b); perks tied to a gun
+// perk always needs the top tier). Each stat has one main tree. Everything works through stat modifiers (05b); perks tied to a gun
 // type or a moment ("when") are switched on and off as that changes (skillLive). A few perks do something the stats
 // can't, through events: hot swap (rounds on a kill); the abilities ("act") live in 15c-abilities. The Skills screen (skillsTab, used by 18b-menu) draws each tree as a tree.
 // testLevel spends a level's points the way a build would (for the difficulty bots). Saved.
@@ -182,7 +182,6 @@ function focusSlow(len, k) {
 on("kill", h => {
   if (!ENEMIES.includes(h.who)) return; // only guards count, not the market's people
   gainXp(XP_FOR[h.how] || 20);
-  if (rankOf("hotswap")) S.mag = Math.min(MAGN(), S.mag + Math.ceil(MAGN() / 3));
 });
 on("killcam", () => gainXp(XP_FOR.killcam));
 on("shot", () => (SK.lastShot = TIME));
@@ -207,16 +206,14 @@ saveable(
   },
 );
 
-// ---- the Skills screen (a tab of the suit menu, 18b), laid out like sem's sketch: one tree at a time on a big pane,
-// growing up from its root at the bottom (its own icon faint behind it, once it has one), arrows along the
-// pane's foot to flip to the next tree; under the pane, the five stats in a row (hover one to read what it does).
-// Every perk and stat is a box you can pick; the picked one's details sit on the pane's right
-const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: T.n }));
+// ---- the Skills screen (a tab of the suit menu, 18b): one page per stat. A page shows that stat's tree on a big
+// pane, growing up from its root at the bottom, and under the pane the stat itself as one wide bar. Q / E (LB / RB)
+// or the tabs along the top turn the page. Every perk and the stat is a box you can pick; the picked one's details,
+// how to use it and its buttons sit on the pane's right
+const SKILL_GROUPS = TREES.map(T => ({ id: T.id, n: `${STAT_BY[T.stats[0]].n} · ${T.n}` }));
 let SKILL_GROUP = TREES[0].id;
-// the ids you can pick: the shown tree's perks, then the five stats under the pane
-const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), ...STATS.map(a => a.id)];
-// pips for a rank out of max
-const pips = (r, max) => "●".repeat(r) + "○".repeat(max - r);
+// the ids you can pick on the page: the tree's perks, then its stat under the pane
+const skillIds = () => [...TREE_BY[SKILL_GROUP].k.map(k => k.id), TREE_BY[SKILL_GROUP].stats[0]];
 // where each perk of a tree sits: its row is its depth; its column is the middle of the leaves under it
 function treeLayout(T) {
   const at = {};
@@ -235,71 +232,33 @@ function treeLayout(T) {
 // the numbers beside a perk's name: one per rank, 1 to max, the ranks you hold lit and the one you're at brightest
 const tubeDigits = (r, max) =>
   Array.from({ length: max }, (_, n) => `<u class="${n < r ? "lit" : ""}${n === r - 1 ? " now" : ""}">${n + 1}</u>`).join("");
-// the skill screen's voxel canvases (15d-skillvox draws them) and the text and buttons. The overview: a canvas per
-// tree with its name under it, in a list. Zoomed in: one big scene of the chosen tree, a button over each perk's
-// tube with its name and ranks, and each row the level it needs, each pinned to a spot in the scene (data-at="tree,
+// the tree's voxel canvas (15d-skillvox draws it) and the text and buttons over it: a button over each perk's tube
+// with its name and ranks, and each row the stat level it needs, each pinned to a spot in the scene (data-at="tree,
 // column,row,height" in the tree's own layout) that 15d moves with the camera every frame
-let SK_ZOOM = false;
 function treeWorldHtml(T, pick) {
-  const n = TREES.length,
-    sel = TREES.indexOf(T);
+  const sel = TREES.indexOf(T),
+    L = treeLayout(T),
+    lvl = treeLevel(T),
+    st = treeStatName(T);
   let html = "";
-  if (!SK_ZOOM) {
-    // the overview: a list of every tree in two columns, each small with its name under it, and the chosen one big
-    // beside it
-    html = TREES.map((N, i) => {
-      const held = N.k.reduce((m, q) => m + rankOf(q.id), 0);
-      return (
-        `<button class="skTile${i === sel ? " sel" : ""}" data-k="zoom:${N.id}"><canvas class="skMini" data-t="${i}"></canvas>` +
-        `<b>${N.n}<small>${lvlText(N)} · ${held}</small></b></button>`
-      );
-    }).join("");
-    html = `<div class="skGrid">${html}</div><canvas class="skMini skBig" data-t="${sel}"></canvas>`;
-  } else {
-    const L = treeLayout(T),
-      lvl = treeLevel(T);
-    for (let y = 0; y < L.rows; y++) {
-      const need = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
-      html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},${L.cols - 0.55},${y},0">${need ? "≥ " + need : "root"}</span>`;
-    }
-    for (const k of T.k) {
-      const p = L.at[k.id],
-        r = rankOf(k.id),
-        state = r ? (r >= k.max ? " own full" : " own") : skillBlock(k.id) ? " locked" : " open";
-      html +=
-        `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},2">` +
-        `<span class="tLab${state}">${k.n}<q>${tubeDigits(r, k.max)}</q></span></button>`;
-    }
-    // the rail: the trees before and after this one up the left side, the next one above (the way RB flies), each a
-    // click away; it lights up while the quick picker runs (15d voxPickTick)
-    let rail = "";
-    for (let d = -3; d <= 3; d++) {
-      const N = TREES[(sel + d + n) % n];
-      rail += `<button class="skRailT${d ? "" : " on"}" data-k="g:${N.id}" style="--d:${d};--k:${Math.abs(d)}">${N.n}</button>`;
-    }
-    html = `<div class="sSkTree">${html}</div><div class="skRail${VPICK.on ? " on" : ""}">${rail}</div>`;
+  for (let y = 0; y < L.rows; y++) {
+    const need = TIER_NEED[Math.min(y, TIER_NEED.length - 1)];
+    html += `<span class="tNeed${lvl >= need ? " ok" : ""}" data-at="${sel},${L.cols - 0.55},${y},0">${need ? st + " " + need : "start"}</span>`;
   }
-  return `<div class="skWorld ${SK_ZOOM ? "zoom" : "over"}">${SK_ZOOM ? '<canvas class="skVox"></canvas>' : ""}${html}</div>`;
+  for (const k of T.k) {
+    const p = L.at[k.id],
+      r = rankOf(k.id),
+      state = r ? (r >= k.max ? " own full" : " own") : skillBlock(k.id) ? " locked" : " open";
+    html +=
+      `<button class="tNode${state}${k.id === pick ? " on" : ""}" data-k="i:${k.id}" data-at="${sel},${p.x},${p.y},2">` +
+      `<span class="tLab${state}">${k.n}<q>${tubeDigits(r, k.max)}</q></span></button>`;
+  }
+  return `<div class="skWorld zoom"><canvas class="skVox"></canvas><div class="sSkTree">${html}</div></div>`;
 }
-// the right-hand card in the overview: the chosen tree, what you hold in it, and the way in
-function treeOverviewHtml(T) {
-  const held = T.k.reduce((n, k) => n + rankOf(k.id), 0),
-    all = T.k.reduce((n, k) => n + k.max, 0);
-  return (
-    `<h3>${T.n}</h3><p class="sTags">${treeStatName(T)} ${lvlText(T)} · ${held} of ${all} ranks</p><p>${T.d}</p>` +
-    sBtn("zoomIn", "Open the tree", "btn alt")
-  );
-}
-// the d-pad and arrows on the tree: up to the perk that grows from this one, down to the one it grows from, left and
-// right along the row; down from the root reaches the stats, up from the stats the root. Returns the button to focus
+// the d-pad and arrows on the page: up to the perk that grows from this one, down to the one it grows from, left and
+// right along the row; down from the tree's first perk reaches the stat's bar, up from the bar goes back to it.
+// Returns the button to focus
 function treeStep(dx, dy) {
-  if (SK_ZOOM && VPICK.on) return (dy && (flipTree(-dy), renderSuit()), null); // holding LB / RB: up and down choose a tree
-  if (!SK_ZOOM) {
-    // the overview's list, two to a row: left and right step one tree, up and down a row; down off the end, its stat
-    const j = TREES.findIndex(T => T.id === SKILL_GROUP) + (dx || dy * 2);
-    if (j >= 0 && j < TREES.length) return (flipTree(dx || dy * 2), renderSuit(), null);
-    return dy > 0 && $("menu").querySelector(`.skStat[data-k="i:${TREE_BY[SKILL_GROUP].stats[0]}"]`);
-  }
   const id = pickedOf(skillIds()),
     T = TREE_BY[SKILL_GROUP],
     L = treeLayout(T),
@@ -310,10 +269,8 @@ function treeStep(dx, dy) {
         .filter(q => L.at[q.id].y === row && (!way || (L.at[q.id].x - x) * way > 0))
         .sort((a, b) => Math.abs(L.at[a.id].x - x) - Math.abs(L.at[b.id].x - x))[0];
   let to;
-  if (STAT_BY[id]) {
-    const i = STATS.findIndex(a => a.id === id);
-    to = dy < 0 ? T.k[0] : STATS[Math.max(0, Math.min(STATS.length - 1, i + dx))];
-  } else if (dy > 0) to = k.up ? PERK_BY[k.up] : STAT_BY[T.stats[0]];
+  if (STAT_BY[id]) to = dy < 0 && T.k[0];
+  else if (dy > 0) to = k.up ? PERK_BY[k.up] : STAT_BY[T.stats[0]];
   else if (dy < 0)
     to = k.kids.length
       ? [...k.kids].sort((a, b) => Math.abs(L.at[a.id].x - p.x) - Math.abs(L.at[b.id].x - p.x))[0]
@@ -325,15 +282,13 @@ function treeStep(dx, dy) {
 const treeIconHtml = T => (T.icon ? `<img class="skIcon" src="${T.icon}" alt="">` : "");
 // a tree's level, written short
 const lvlText = T => (Number.isInteger(treeLevel(T)) ? treeLevel(T) : treeLevel(T).toFixed(1));
-// what a tree is and how it hangs together: what it's for, which stat opens its rows, and what it connects to
-function treeLinks(T) {
-  const st = STAT_BY[T.stats[0]].n,
-    kind = T.main ? `One of ${st}'s two main trees` : `A side tree of ${st}`;
-  return `${kind}: its rows open as ${st} rises (now ${lvlText(T)}).`;
+// how to use a perk (its "how" in the data): by itself, or the keys or the controller's buttons, whichever you hold now
+function skillHowHtml(k) {
+  const h = k.how;
+  if (!h) return "";
+  return `<div class="sHow"><b>How to use${h.auto ? "" : padOn() ? " · controller" : " · keyboard"}</b><p>${h.auto || (padOn() ? h.pad : h.keys)}</p></div>`;
 }
-// the trees a stat feeds
-const treesOf = s => TREES.filter(T => T.stats.includes(s)).map(T => T.n);
-// the right-hand side: what the picked stat or perk does and the buttons for it
+// the right-hand side: what the picked stat or perk does, how to use it, and the buttons for it
 function skillDetailHtml(id) {
   const A = STAT_BY[id],
     k = A || PERK_BY[id],
@@ -341,147 +296,81 @@ function skillDetailHtml(id) {
     why = skillBlock(id),
     T = !A && TREE_BY[k.tree],
     tags = A
-      ? `Stat · ${r} of 10`
-      : `${T.n} · rank ${r} of ${k.max}` +
-        (k.guns ? " · " + k.guns.map(t => WTYPES[t].n).join(", ") : "") +
-        (k.when
-          ? " · only when " +
-            {
-              still: "still",
-              firing: "firing",
-              slow: "in slow motion",
-              low: "low on health",
-              moving: "dodging, sliding or jumping",
-              light: "in light armour",
-            }[k.when]
-          : "");
+      ? `Base stat · ${r} of 10`
+      : `Perk · ${T.n} tree · rank ${r} of ${k.max}` + (k.guns ? " · " + k.guns.map(t => WTYPES[t].n).join(", ") : "");
   return (
     `<h3>${k.n}</h3><p><small>${tags}</small></p><p>${k.d}</p>` +
     (!A && k.stages
       ? `<ol class="sStages">${k.stages.map((t, i) => `<li class="${i < r ? "done" : ""}">${t}</li>`).join("")}</ol>`
       : "") +
-    (A ? `<p class="sNote">Opens deeper rows in: ${treesOf(id).join(", ")}.</p>` : "") +
-    (!A && k.tier
-      ? `<p class="sNote">Tier ${k.tier}: needs ${treeStatName(T)} ${tierNeed(k)}${k.up ? " and " + PERK_BY[k.up].n : ""}.</p>`
+    (!A && k.tier && !why
+      ? `<p class="sNote">Needs ${treeStatName(T)} ${tierNeed(k)}${k.up ? " and " + PERK_BY[k.up].n : ""}.</p>`
       : "") +
     // the buttons keep their places whatever you can do now, so a second click never lands on a different one: the
     // first is greyed out when it can't be used, and why is said under them
     (why
       ? `<button class="btn alt" disabled>${r >= (A ? 10 : k.max) ? "At the top" : "Not yet"}</button>`
       : sBtn("act", A ? "Raise it" : r ? "Next rank" : "Learn it", "btn alt")) +
-    (r && !unlearnBlock(id) ? sBtn("back", "Give one back", "btn") : "") +
-    (A ? sBtn("open", "Show the " + A.n + " tree", "btn") : "") +
+    (r && !unlearnBlock(id) ? sBtn("back", "Give one back", "btn") : `<button class="btn" disabled>Give one back</button>`) +
     (why ? `<p class="sNote">${why}</p>` : "") +
-    (spentOn(SK.stat) + spentOn(SK.perk) ? sBtn("reset", "Give back all points", "btn") : "")
+    (A ? "" : skillHowHtml(k))
   );
 }
 // the line along the top: level, XP and points
 function skillTopHtml() {
   const pts = SK.free
-    ? "test mode: points never run out " + sBtn("all", "Learn everything", "btn alt")
+    ? "test mode: points never run out"
     : `<b>${statPtsFree()}</b> stat and <b>${perkPtsFree()}</b> perk points free`;
   return `<p class="sTop">Level ${SK.lv} · ${SK.lv < LEVELUP.max ? SK.xp + " / " + LEVELUP.xp(SK.lv) + " XP" : "top level"} · ${pts}</p>`;
 }
-// the five stats in a row under the pane: each shows its points; hovering one shows what a point does
-function statBarHtml(pick) {
+// the page's stat as one wide bar under the tree: its points, and what a point does
+function statBarHtml(T, pick) {
+  const a = STAT_BY[T.stats[0]];
   return (
-    `<div class="skStats">` +
-    STATS.map(
-      a =>
-        `<button class="skStat${a.id === pick ? " on" : ""}${STAT_BY[a.id] && TREE_BY[SKILL_GROUP].stats.includes(a.id) ? " feeds" : ""}" data-k="i:${a.id}">` +
-        `<small>${a.n}</small><b>${rankOf(a.id)}<em>/10</em></b><i><u style="width:${rankOf(a.id) * 10}%"></u></i>` +
-        `<span class="tip"><b>${a.n}</b>${a.d}<br><em>Opens: ${treesOf(a.id).join(", ")}</em></span></button>`,
-    ).join("") +
-    `</div>`
+    `<button class="skStat${a.id === pick ? " on" : ""}" data-k="i:${a.id}"><small>Base stat</small>` +
+    `<b>${a.n} ${rankOf(a.id)}<em>/10</em></b><i><u style="width:${rankOf(a.id) * 10}%"></u></i><span>${a.d}</span></button>`
   );
-}
-// the foot of the pane: zoomed in, the way back out to all the trees (the trees either side are on the rail)
-const treeFlipHtml = () => `<div class="skFlip">${SK_ZOOM ? sBtn("zoomOut", "All trees", "skArrow skOut") : ""}</div>`;
-// step to the tree d places on (wrapping round)
-function flipTree(d) {
-  const i = TREES.findIndex(T => T.id === SKILL_GROUP);
-  SKILL_GROUP = TREES[(i + d + TREES.length) % TREES.length].id;
-  snd("blip");
 }
 const skillsTab = {
   n: "Skills",
-  grid: true, // the tree is 2D: left and right move between boxes (Q / E, LB / RB flip trees)
+  grid: true, // the tree is 2D: left and right move between boxes (Q / E, LB / RB turn to the next stat's page)
   groups: () => SKILL_GROUPS,
   group: () => SKILL_GROUP,
   setGroup(id) {
     SKILL_GROUP = id;
   },
-  // B, Esc: from a tree back out to the overview (from the overview, out of the screen)
-  leave() {
-    if (!SK_ZOOM) return false;
-    SK_ZOOM = false;
-    return true;
-  },
-  zoomIn() {
-    SK_ZOOM = true;
-    snd("blip");
-  },
-  zoomOut() {
-    SK_ZOOM = false;
-    snd("blip");
-  },
-  // clicking a tree in the overview: the first click chooses it, a click on the chosen one goes in. In a tree, a
-  // click on the perk you've already picked learns a rank of it
+  // a click on the perk you've already picked learns a rank of it
   click(k) {
     const id = k.slice(2);
-    if (k.startsWith("i:") && SK_ZOOM && PERK_BY[id] && pickedOf(skillIds()) === id) return (learnSkill(id) && snd("blip"), true);
-    if (!k.startsWith("zoom:")) return false;
-    if (SKILL_GROUP === k.slice(5)) SK_ZOOM = true;
-    SKILL_GROUP = k.slice(5);
-    snd("blip");
-    return true;
+    return k.startsWith("i:") && !!PERK_BY[id] && pickedOf(skillIds()) === id && (learnSkill(id) && snd("blip"), true);
   },
   draw() {
     const id = pickedOf(skillIds()),
       T = TREE_BY[SKILL_GROUP];
     return (
       skillTopHtml() +
-      `<div class="skStage">${treeIconHtml(T)}<div class="skHead"><h3>${T.n}</h3><small>${treeStatName(T)} ${lvlText(T)}</small>` +
-      `<p>${T.d} <span>${treeLinks(T)}</span></p></div><div class="skBody"><div class="skTreeWrap">${treeWorldHtml(T, id)}</div>` +
-      `<div class="sDet skCard">${SK_ZOOM ? skillDetailHtml(id) : treeOverviewHtml(T)}</div></div>${treeFlipHtml()}</div>` +
-      statBarHtml(id)
+      `<div class="skStage">${treeIconHtml(T)}<div class="skHead"><small>Skill tree</small><h3>${T.n}</h3>` +
+      `<p>${T.d} <span>Its rows open as ${treeStatName(T)} rises (now ${lvlText(T)}).</span></p></div>` +
+      `<div class="skBody"><div class="skTreeWrap">${treeWorldHtml(T, id)}</div>` +
+      `<div class="sDet skCard">${skillDetailHtml(id)}</div></div></div>` +
+      statBarHtml(T, id)
     );
   },
   nav: treeStep,
   after: () => skVoxShow(), // the voxel scene (15d) follows each redraw
-  hold: () => voxHold(), // LB / RB held: the quick picker (15d)
-  // the key line under the screen: what each key does here, in or out of a tree
-  hints: () =>
-    SK_ZOOM
-      ? {
-          keys: "arrows move along the tree · Enter learn · Q / E next tree · click a perk, click again to learn · Esc all trees",
-          pad: [
-            ["✚", "move"],
-            ["LB RB", "next tree · hold + ▲▼ jump"],
-            ["B", "all trees"],
-          ],
-        }
-      : {
-          keys: "arrows choose a tree · Enter open it · Esc back · or click a tree",
-          pad: [
-            ["✚", "choose"],
-            ["B", "back"],
-          ],
-        },
+  // the key line under the screen: what each key does here
+  hints: () => ({
+    keys: "arrows move along the tree, down to the base stat · Enter learn · Q / E next stat · or click a perk, click again to learn · Esc back",
+    pad: [
+      ["✚", "move"],
+      ["LB RB", "next stat"],
+      ["B", "back"],
+    ],
+  }),
   act() {
     if (learnSkill(pickedOf(skillIds()))) snd("blip");
   },
   back() {
     if (unlearnSkill(pickedOf(skillIds()))) snd("blip");
   },
-  // show the picked stat's first main tree
-  open() {
-    const id = pickedOf(skillIds());
-    if (STAT_BY[id]) ((SKILL_GROUP = TREES.find(T => T.stats[0] === id).id), (SK_ZOOM = true));
-    snd("blip");
-  },
-  prevTree: () => flipTree(-1),
-  nextTree: () => flipTree(1),
-  reset: resetSkills,
-  all: learnAll,
 };

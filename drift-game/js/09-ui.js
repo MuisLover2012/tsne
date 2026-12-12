@@ -184,7 +184,7 @@ function padMenu(el, mx, ly, dt) {
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
   if (pressed(0)) cur.click();
   else if (pressed(1) || pressed(9)) {
-    if (el.id === "pause") togglePause(false);
+    if (el.id === "pause") pauseBack();
     else if (pressed(9)) {
       el.style.display = "none"; // the start card: Menu starts play, full screen
       goFull();
@@ -254,7 +254,14 @@ function pollPad(dt) {
   }
   if (pressed(11)) P.crT = !P.crT; // R3: crouch
   if (pressed(5)) P.dodgeReq = dodgeDir();
-  if (pressed(4)) throwDecoy();
+  // LB: tap to throw a noise-maker, hold for a smoke bomb (15f)
+  if (pressed(4)) PAD.lbT = TIME;
+  if (PAD.b[4] && PAD.lbT != null && TIME - PAD.lbT > 0.35) {
+    PAD.lbT = null;
+    throwSmoke();
+  }
+  if (!PAD.b[4] && PAD.pb[4] && PAD.lbT != null) throwDecoy();
+  if (!PAD.b[4]) PAD.lbT = null;
   // d-pad left: tap for first or third person, hold to lean left; d-pad right: lean right
   if (pressed(14)) PAD.dlT = TIME;
   if (!PAD.b[14] && PAD.pb[14] && PAD.dlT != null && TIME - PAD.dlT < 0.25) toggleView();

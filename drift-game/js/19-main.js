@@ -14,7 +14,8 @@ addEventListener("keydown", e => {
   if (MENUO) return void (suitKey(e) && e.preventDefault()); // the suit menu takes the keys while open (18b-menu)
   keys[e.code] = true;
   if (PAUSEO) {
-    if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
+    if (e.code === "Escape" || e.code === "KeyP") pauseBack();
+    else if (e.code === "Enter") togglePause(false);
     keys[e.code] = false;
     return;
   }

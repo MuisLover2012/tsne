@@ -466,8 +466,6 @@ function closeSuit() {
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
   if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes
-  const T = SUIT_TABS[SUIT_TAB];
-  if (T.leave && T.leave()) return (renderSuit(), snd("blip")); // a screen with a view inside it (a skill tree) steps out of that first
   SUIT_TAB = -1;
   renderSuit();
   snd("blip");
@@ -505,8 +503,7 @@ function suitKey(e) {
   if (c === "Escape" || c === "Backspace") suitBack();
   else if (SUIT_KEYS[c] != null && !e.repeat) openSuit(SUIT_KEYS[c]);
   else if (c === "KeyQ" || c === "KeyE") {
-    const T = SUIT_TABS[SUIT_TAB]; // a key held down: a screen with a hold hook (the skills' quick picker) takes it
-    e.repeat && T && T.hold ? T.hold(c === "KeyE" ? 1 : -1) : suitGroup(c === "KeyE" ? 1 : -1);
+    if (!e.repeat) suitGroup(c === "KeyE" ? 1 : -1);
   } else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
   } else if (dir) SUIT_TAB < 0 ? menuMove($("menu"), ...dir) : suitNav(...dir);
@@ -565,8 +562,6 @@ function suitPad(dx, dy, ly, dt) {
   const acts = suitActs();
   const T = SUIT_TABS[SUIT_TAB];
   if (pressed(4) || pressed(5)) suitGroup(pressed(5) ? 1 : -1);
-  else if (T.hold && (PAD.b[4] || PAD.b[5]))
-    T.hold(PAD.b[5] ? 1 : -1); // LB / RB held: the screen's hold hook
   else if (pressed(0) && acts[0]) acts[0].click();
   else if (pressed(2) && acts[1]) acts[1].click();
   else if (pressed(3) && acts[2]) acts[2].click();

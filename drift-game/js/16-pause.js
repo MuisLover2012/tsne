@@ -4,6 +4,7 @@ function togglePause(open = !PAUSEO) {
   PAUSEO = open;
   $("pause").style.display = open ? "flex" : "none";
   if (open) {
+    showControls(false); // always opens on its own list (16a)
     freeMouse();
     for (const k in keys) keys[k] = false;
     mouseDown = rDown = false;
@@ -17,6 +18,11 @@ document.addEventListener("pointerlockchange", () => {
   if (MOUSE_FREED) return void (MOUSE_FREED = false);
   if (!PAUSEO && !MENUO && !TALK.p && !CUT.on) togglePause(true);
 });
+// back (B, Esc, P): out of the controls screen first, then out of the pause menu
+function pauseBack() {
+  if ($("ctlBox").style.display !== "none") return (showControls(false), snd("blip"));
+  togglePause(false);
+}
 $("bResume").onclick = () => togglePause(false);
 const QNAMES = { 1: "Low (320x180, fastest)", 1.5: "Medium (480x270)", 2: "High (640x360, needs a fast computer)" };
 $("bQual").textContent = "Detail: " + QNAMES[QUALITY];
@@ -41,4 +47,10 @@ $("bLoad").onclick = () => {
 $("bReset").onclick = () => {
   togglePause(false);
   startOver();
+};
+// test help: every stat and perk at its top in one press (kept out of the Skills screen so it is never pressed by accident)
+$("bAll").onclick = () => {
+  togglePause(false);
+  learnAll();
+  toast("Every skill learned", 2);
 };

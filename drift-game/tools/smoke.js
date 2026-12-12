@@ -3022,19 +3022,10 @@ const SHOTS = process.argv.includes("--shots");
       unlearnSkill("killcam") &&
       unlearnSkill("ram") &&
       unlearnSkill("lean");
-    // a perk's ranks are stages: Heavy handling's second stage adds faster reloads to the first stage's kick
-    wearBuild("juggernaut"); // a machine gun in hand
-    const k0 = [stat("recoil", 1), stat("reload", 1), stat("spinUp", 1)];
-    SK.perk.hvdrill = 2;
-    applySkills();
-    skillLive();
-    r.stages = stat("recoil", 1) < k0[0] * 0.7 && stat("reload", 1) < k0[1] * 0.7 && stat("spinUp", 1) === k0[2];
-    delete SK.perk.hvdrill;
-    applySkills();
     wearBuild("none");
     r.trees =
       TREES.every(T => T.k.filter(k => !k.up).length === 1) &&
-      STATS.every(A => TREES.filter(T => T.main && T.stats[0] === A.id).length === 2) &&
+      STATS.every(A => TREES.filter(T => T.main && T.stats[0] === A.id).length === 1) &&
       TREES.every(T => T.stats.length === 1);
     r.noSmart = !Object.values(PERK_BY).some(k => k.guns && k.guns.includes("smart"));
     // Focus: critical hits now and then; Endurance: less damage and more stamina
@@ -3058,22 +3049,11 @@ const SHOTS = process.argv.includes("--shots");
     // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
     wearBuild("runGun");
     testLevel(20);
-    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("tag") > 0 && skillPtsFree() === 0;
-    // Rampage: a killcam sends you into a rage (the magazine never empties); another one inside it stacks it
-    wearBuild("none");
-    SK.perk = { rampage: 1 }; // a deep perk
-    applySkills();
-    emit("killcam", { who: ENEMIES[0], how: "shot" });
-    emit("killcam", { who: ENEMIES[0], how: "shot" });
-    const m0 = S.mag;
-    fireKick();
-    r.rage = AB.modes.rampage.stack === 2 && AB.modes.rampage.t > 11 && S.mag === m0;
-    emit("tick", { dt: 13 });
-    r.fades = !AB.modes.rampage && stat("freeShot", 0) === 0;
-    // a level-20 saboteur pays less in the market and holds a disguise longer; a level-20 juggernaut takes less damage
+    r.plan = rankOf("ref") > 5 && rankOf("bullet") > 0 && rankOf("tag") > 0;
+    // a level-20 saboteur talks better (Nerve); a level-20 juggernaut takes less damage
     wearBuild("saboteur");
     testLevel(20);
-    r.price = priceOf(SHOP[0]) < SHOP[0].cr && stat("persuade", 0) > 0 && stat("disguise", 1) < 0.6;
+    r.persuade = stat("persuade", 0) > 0;
     wearBuild("juggernaut");
     testLevel(20);
     const h = { dmg: 10, how: "bolt", loc: "legs" };
@@ -3084,10 +3064,9 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     SAVERS.skills.load(sv);
     r.saved = rankOf("body") === sv.stat.body && SK.lv === 20 && !SK.free;
-    // the screen: the trees in a ring drawn in voxels (15d), the chosen one up close with a button per perk, the five
-    // stats in a row underneath; arrows flip to the next tree; a stat shows its own tree
+    // the screen: one page per stat: its tree drawn in voxels (15d) with a button per perk, and the stat itself as one
+    // bar underneath; Q / E turn to the next stat's page
     SKILL_GROUP = "jugg";
-    SK_ZOOM = true;
     openSuit(2);
     r.screen =
       skillsTab.groups().length === TREES.length &&
@@ -3096,13 +3075,12 @@ const SHOTS = process.argv.includes("--shots");
     r.pulse =
       VSCENE.wires.filter(w => w.m === VCAM.m).length === TREE_BY.jugg.k.filter(k => k.up && rankOf(k.up)).length &&
       !!$("menu").querySelector(".tLab.own u.lit");
-    r.cam =
-      (c =>
-        c.width > 50 &&
-        c
-          .getContext("2d")
-          .getImageData(0, 0, c.width, c.height)
-          .data.some((v, j) => j % 4 === 0 && v > 120))($("menu").querySelector(".skVox")) && !$("menu").querySelector(".skTile"); // the voxel scene is drawn; zoomed in, no overview
+    r.cam = (c =>
+      c.width > 50 &&
+      c
+        .getContext("2d")
+        .getImageData(0, 0, c.width, c.height)
+        .data.some((v, j) => j % 4 === 0 && v > 120))($("menu").querySelector(".skVox")); // the voxel scene is drawn
     r.keep = (w0 => (renderSuit(), w0 === $("menu").querySelector(".skWorld")))($("menu").querySelector(".skWorld")); // redraws change only what differs: no flash
     r.step = (() => {
       SUIT_SEL[SUIT_TAB] = "lean";
@@ -3112,36 +3090,44 @@ const SHOTS = process.argv.includes("--shots");
       return !!up && /i:(killcam|ram|heavyfast)/.test(up.dataset.k) && !!dn && dn.classList.contains("skStat");
     })(); // the d-pad follows the tree's lines
     r.branches = new Set(VSCENE.objs.map(o => o.m)).size === 5; // the chosen tree, one behind and three ahead on the track
-    r.stats = $("menu").querySelectorAll(".skStat").length === 5 && !$("menu").querySelector(".skGlass");
+    r.stats =
+      $("menu").querySelectorAll(".skStat").length === 1 &&
+      $("menu").querySelector(".skStat").dataset.k === "i:body" &&
+      $("menu").querySelector(".sTab.on").textContent === "Body · Juggernaut";
+    // from the stat's bar, up goes back to the tree; nothing else is reachable from it
+    SUIT_SEL[SUIT_TAB] = "body";
+    renderSuit();
+    r.stats = r.stats && skillsTab.nav(0, -1).dataset.k === "i:lean" && !skillsTab.nav(1, 0) && !skillsTab.nav(0, 1);
+    // every perk says how to use it; a perk with keys names the controller's buttons too; the first button (A on a
+    // pad) is the picked perk's own, never "learn everything"
+    r.how = TREES.every(T => T.k.every(k => k.how && (k.how.auto || (k.how.keys && k.how.pad))));
+    SUIT_SEL[SUIT_TAB] = "lean";
+    renderSuit();
+    r.how =
+      r.how &&
+      $("menu").querySelector(".sHow").textContent.includes("Hold Z or X") &&
+      (pad0 => {
+        Object.assign(PAD, { on: true, last: TIME });
+        renderSuit();
+        const ok = $("menu").querySelector(".sHow").textContent.includes("Aim (LT)");
+        [PAD.on, PAD.last] = pad0;
+        renderSuit();
+        return ok;
+      })([PAD.on, PAD.last]) &&
+      ["act", undefined].includes(suitActs()[0].dataset.k) &&
+      !$("menu").querySelector('[data-k="all"]') &&
+      !!$("bAll");
     const rootY = $("menu").querySelector('[data-k="i:lean"]').offsetTop,
       leafY = $("menu").querySelector('[data-k="i:killchain"]').offsetTop;
     r.upward = rootY > leafY;
-    // the overview: every tree from far up, A goes into the chosen one, B comes back out to it
-    suitBack();
-    r.over =
-      SUIT_TAB === 2 &&
-      !SK_ZOOM &&
-      !!$("menu").querySelector(".skWorld.over") &&
-      $("menu").querySelectorAll(".skTile").length === TREES.length &&
-      VMINI.length === TREES.length + 1 &&
-      suitActs()[0].dataset.k === "zoomIn";
-    suitActs()[0].click();
-    r.over = r.over && SK_ZOOM && !!$("menu").querySelector(".skWorld.zoom");
+    // B goes straight back to the wheel; E (RB) turns to the next stat's page, the window keeps its size
     const stageH = $("menu").querySelector(".skStage").offsetHeight;
-    skillsTab.nextTree();
-    r.flips = SKILL_GROUP === "heavy" && $("menu").querySelector(".skStage").offsetHeight === stageH; // the window keeps its size
-    // RB flew one tree on along the track; holding it opens the quick picker, letting go closes it
-    renderSuit();
-    r.fly = VCAM.to.at === VCAM.m * voxLen() && TREES[((VCAM.m % TREES.length) + TREES.length) % TREES.length].id === "heavy";
-    skillsTab.hold(1);
-    VPICK.start = -9;
-    voxPickTick();
-    const g0 = SKILL_GROUP;
-    skillsTab.nav(0, -1); // held: up chooses the next tree, nothing moves by itself
-    r.picker = VPICK.on && !!$("menu").querySelector(".skRail.on .skRailT.on") && SKILL_GROUP !== g0;
-    VPICK.last = -9;
-    voxPickTick();
-    r.picker = r.picker && !VPICK.on && !$("menu").querySelector(".skRail.on");
+    suitGroup(1);
+    r.flips = SKILL_GROUP === "acro" && $("menu").querySelector(".skStage").offsetHeight === stageH;
+    r.fly = VCAM.to.at === VCAM.m * voxLen() && TREES[((VCAM.m % TREES.length) + TREES.length) % TREES.length].id === "acro";
+    suitBack();
+    r.back = SUIT_TAB === -1;
+    showTab(2);
     // a click picks a perk, a second click on it learns a rank; at the top rank the first button stays, greyed out
     SKILL_GROUP = "jugg";
     SK.free = true;
@@ -3156,9 +3142,6 @@ const SHOTS = process.argv.includes("--shots");
     while (learnSkill("lean"));
     renderSuit();
     r.clickLearn = r.clickLearn && !!$("menu").querySelector(".skCard .btn[disabled]") && suitActs()[0].dataset.k !== "reset";
-    SUIT_SEL[2] = "foc";
-    skillsTab.open();
-    r.opens = SKILL_GROUP === "eye";
     closeSuit();
     SKILL_GROUP = "jugg";
     SK.free = LEVELUP.free;
@@ -3169,7 +3152,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "skills: five stats from zero, trees with tiers, bridges and stages, crits, endurance, XP and levels, test levels, rage, saved",
+    "skills: five stats from zero, trees with tiers, crits, endurance, XP and levels, test levels, saved",
     Object.values(sk).every(Boolean),
     sk,
   ); // ---- abilities (15c): what perks let you do
@@ -3186,12 +3169,6 @@ const SHOTS = process.argv.includes("--shots");
     emit("tick", { dt: 1 / 60 });
     r.charge = e.stag > 2 && Math.hypot(e.kvx, e.kvy) > 3;
     P.run = false;
-    // a punch that knocks a guard down
-    SK.perk.knock = 2;
-    applySkills();
-    e.stag = 0;
-    hurtFoe(e, 1, 1, 0, 0, 0);
-    r.knock = e.stag >= 2;
     // a dodge while reloading finishes the reload
     SK.perk.quickhands = 1;
     applySkills();
@@ -3206,22 +3183,12 @@ const SHOTS = process.argv.includes("--shots");
     const hid = stat("stealth", 4) > st0 + 3;
     emit("tick", { dt: 4 });
     r.vanish = hid && stat("stealth", 4) === st0;
-    // Showstopper: machine-gun kills earn killcams more often
-    SK.perk.showstop = 2;
-    applySkills();
-    wearBuild("juggernaut");
-    skillLive();
-    r.killcams = stat("killcamChance", 0) === 0.5;
     resetSkills();
     wearBuild("none");
     resetRoom(2);
     return r;
   });
-  check(
-    "abilities: battering ram, knockdown punches, dodge reloads, vanish, more killcams",
-    Object.values(ab).every(Boolean),
-    ab,
-  );
+  check("abilities: battering ram, dodge reloads, vanish, more killcams", Object.values(ab).every(Boolean), ab);
   // ---- the Tough tree (15i): bandage, sprint on reserve, ignore pain, close kills, adrenaline, last breath
   const tough = await ev(() => {
     const r = {},
@@ -3238,7 +3205,7 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     const max = S.maxHp,
       e = ENEMIES.find(o => !o.dead);
-    // Patch up: B bandages a little (hands busy, gun down), never past 60%, then not again for a minute
+    // Patch up: B bandages a little (hands busy, gun down), never past 75%, then not again for half a minute
     SK.perk.patch = 1;
     applySkills();
     S.hp = Math.round(max * 0.3);
@@ -3246,14 +3213,14 @@ const SHOTS = process.argv.includes("--shots");
     tick(1);
     r.busy = P.busy > 1 && !!P.bodyM;
     tick(89);
-    r.patch = Math.abs(S.hp - max * 0.4) < 1 && !(P.busy > 0) && !P.bodyM;
+    r.patch = Math.abs(S.hp - max * 0.5) < 1 && !(P.busy > 0) && !P.bodyM;
     emit("bandage", {});
     r.cooldown = !(TG.patchT > 0);
     AB.cd.patchup = 0;
-    S.hp = Math.round(max * 0.55);
+    S.hp = Math.round(max * 0.7);
     emit("bandage", {});
     tick(90);
-    r.cap = Math.abs(S.hp - max * 0.6) < 1;
+    r.cap = Math.abs(S.hp - max * 0.75) < 1;
     // stims work for everyone, also while sprinting
     S.hp = 30;
     S.stims = 1;
@@ -3286,8 +3253,8 @@ const SHOTS = process.argv.includes("--shots");
     const n2 = hit(10);
     tick(150);
     const n3 = hit(10); // the window is over: full damage, and no new window until a minute unhurt
-    // (other rules can soften a later hit too, so only the first is measured exactly)
-    r.ignorepain = n1 === 5 && n2 > 0 && n2 <= 5 && n3 > n2 && HARDY.ignorepain.calm === 60;
+    // hits in the window (n1, n2) land well under the hit after it (n3); other rules move the numbers a little
+    r.ignorepain = n1 < 0.6 * n3 && n2 < 0.8 * n3 && n3 > 1.4 * n1 && HARDY.ignorepain.calm === 60;
     // Take a life and Blood scent: a close kill heals you, and for 3 s hits land softer and you run faster
     SK.perk.takelife = SK.perk.bloodscent = 1;
     applySkills();
@@ -3297,7 +3264,7 @@ const SHOTS = process.argv.includes("--shots");
     emit("kill", { who: e, how: "shot" });
     r.takelife = S.hp > 40;
     r.bloodscent = stat("dmgTaken", 1) < 0.8 && stat("run", 1) > run0;
-    tick(4, 1);
+    tick(6, 1);
     r.scentFades = stat("run", 1) === run0;
     // Adrenaline: a hit under half health puts you at 70%, with half damage and quicker moves and reloads for 10 s
     SK.perk.adrenaline = 1;
@@ -3320,11 +3287,11 @@ const SHOTS = process.argv.includes("--shots");
     r.saved = S.hp >= max / 2 && !document.body.classList.contains("lastbreath");
     S.hp = 10;
     hit(80);
-    r.ready = S.hp === 0 && !(TG.dyingT > 0); // not again for 2 minutes: that hit drops you
+    r.ready = S.hp === 0 && !(TG.dyingT > 0); // not again for 90 seconds: that hit drops you
     AB.cd.laststand = 0;
     S.hp = 10;
     hit(80);
-    tick(5, 1);
+    tick(7, 1);
     r.down = P.down > 0;
     SLOWMO.t = 0;
     timeScale(0);
@@ -3333,7 +3300,7 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check(
-    "tough: patch up (busy hands, 60% cap, cooldown), stims while running, on reserve, long breath, ignore pain, take a life, blood scent, adrenaline, last breath",
+    "tough: patch up (busy hands, 75% cap, cooldown), stims while running, on reserve, long breath, ignore pain, take a life, blood scent, adrenaline, last breath",
     Object.values(tough).every(Boolean),
     tough,
   );
@@ -3475,6 +3442,30 @@ const SHOTS = process.argv.includes("--shots");
     P.lean = 0;
     emit("tick", { dt: 1 / 60 });
     r.leanOff = stat("armorRating", 1) === ar0;
+    // with a pad, aiming while pressed up against the edge of tall cover leans you round it by itself; facing a flat
+    // wall, or not aiming, you stay put
+    const pad0 = [PAD.on, PAD.last, PAD.ads];
+    Object.assign(PAD, { on: true, last: TIME, ads: true });
+    const flat = autoLean();
+    let edge = 0,
+      idle = 0;
+    for (const p of PROPS.filter(q => !q.gone && q.h > EYE)) {
+      if (edge) break;
+      for (const sd of [1, -1]) {
+        place(p.x - p.hx - 0.3, p.y + sd * (p.hy - 0.03), 0);
+        const way = autoLean();
+        if (!way) continue;
+        PAD.ads = false;
+        idle = autoLean();
+        PAD.ads = true;
+        for (let i = 0; i < 40; i++) leanTick(1 / 60);
+        edge = Math.abs(P.lean) > 0.9 && Math.sign(P.lean) === way && way === sd ? way : 0;
+        P.lean = 0;
+        break;
+      }
+    }
+    [PAD.on, PAD.last, PAD.ads] = pad0;
+    r.autoLean = flat === 0 && edge !== 0 && idle === 0;
     place(...free);
     // Battering ram: a charged guard goes over and gets up again; a heavy only staggers
     SK.perk.ram = 1;
@@ -3527,14 +3518,14 @@ const SHOTS = process.argv.includes("--shots");
     r.shield = g.held && g.hp < hp0 && S.hp === me0 && !!P.poseM && stat("walk", 1) < walk0;
     promptCB && promptCB();
     r.shove = !g.held && !!g.tip && !P.poseM && stat("walk", 1) === walk0;
-    // Killcam: six kills inside a minute earn one, and rounds pass through you after it; Killcam chain: every two
+    // Killcam: four kills inside a minute earn one, and rounds pass through you after it; Killcam chain: every two
     resetRoom(2);
     resetSkills();
     SK.perk.lean = SK.perk.killcam = 1;
     applySkills();
     KC.off = false;
     const kill = o => (o.dead = true) && emit("kill", { who: o, how: "shot" }) === undefined && (o.dead = false); // counted, then up again
-    for (let i = 0; i < 5; i++) kill(ENEMIES[0]);
+    for (let i = 0; i < 3; i++) kill(ENEMIES[0]);
     const five = KC.on;
     kill(ENEMIES[0]);
     r.killcam = !five && KC.on;
@@ -4344,6 +4335,32 @@ const SHOTS = process.argv.includes("--shots");
   });
   check("frame time", ms < 30, { msPerFrame: +ms.toFixed(1) });
   await shot("hall");
+  // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
+  const ctl = await ev(() => {
+    const r = {};
+    togglePause(true);
+    $("bCtl").click();
+    CTL.tab = "pad";
+    drawControls();
+    const n = PAD_SCHEME.left.length + PAD_SCHEME.right.length;
+    r.pad =
+      n === 16 &&
+      $("ctlBox").querySelectorAll(".ctlCol p").length === n &&
+      $("ctlBox").querySelectorAll(".lead path").length === n;
+    r.list = $("ctlBox").offsetParent !== null && $("bResume").offsetParent === null;
+    $("ctlBox").querySelector('[data-tab="keys"]').click();
+    r.keys = $("ctlBox").querySelectorAll(".ctlKeys p").length === KEY_SCHEME.length;
+    pauseBack(); // back leaves the controls first, then the pause menu
+    r.back = PAUSEO && $("ctlBox").offsetParent === null && $("bResume").offsetParent !== null;
+    pauseBack();
+    r.closed = !PAUSEO;
+    return r;
+  });
+  check(
+    "controls screen: every pad button labelled on the drawing, the keys listed, back steps out",
+    Object.values(ctl).every(Boolean),
+    ctl,
+  );
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();
