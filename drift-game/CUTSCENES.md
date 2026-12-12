@@ -71,6 +71,8 @@ hide guards
 | `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
 | `mark NAME X Y` | a named place to walk to or point the camera at |
 | `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
+| `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |
+| `then NAME` | scene NAME plays straight after this one, so several scenes make one story. Skipping skips only the scene playing |
 | `hide guards` / `hide people` / `hide all` | keep the deck's guards, or the market's people, out of the picture. People in the cast are always hidden from their normal life while the scene plays. |
 
 When the scene ends, you and the market's people stay where the scene left them.

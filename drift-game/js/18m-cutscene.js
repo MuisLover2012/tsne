@@ -75,6 +75,14 @@ function parseScene(src) {
       sc.space = w[1] === "space"; // out in space (18p): drawn like the spacewalk, with ships
       return;
     }
+    if (k === "level") {
+      sc.level = w[1]; // played on another deck (content/levels): it is built before the scene starts
+      return;
+    }
+    if (k === "then") {
+      sc.then = w[1]; // the scene that plays straight after this one (a sequence of scenes, one story)
+      return;
+    }
     if (k === "ambience") {
       sc.ambience = w[1]; // deck, market or none (18o)
       return;
@@ -174,6 +182,7 @@ function compileScene(name) {
   const def = SCENES[name];
   if (!def) throw new Error("no scene called " + name + " (scenes: " + Object.keys(SCENES).join(", ") + ")");
   const sc = parseScene(def.src);
+  if (sc.level) cutDeck(sc.level);
   sc.actors = {};
   sc.cam = [];
   sc.says = [];
@@ -704,11 +713,25 @@ function cutOverlay() {
   $("cutSkip").style.display = CUT.skipT > 0 ? "block" : "none";
 }
 
+// build the deck a scene plays on (its walls are needed to place people and check shots); your state is kept
+function cutDeck(id) {
+  if (!LEVELS[id]) throw new Error("no level called " + id + " (levels: " + Object.keys(LEVELS).join(", ") + ")");
+  if (LEVEL.id === id) return;
+  const keep = { ...S };
+  if (!CUT.home) CUT.home = LEVEL.id;
+  useLevel(id);
+  resetRoom(0);
+  Object.assign(S, keep);
+}
+
 // ---- playing ----
 // play a scene: the world holds still, the HUD goes, and it ends by itself or when skipped.
 // opts: { at: start time, done: called at the end with true if skipped }
 function playScene(name, opts = {}) {
-  if (CUT.on) cutEnd(true);
+  if (CUT.on) {
+    CUT.stop = true; // a new scene cuts in: the old one's sequence stops
+    cutEnd(true);
+  }
   if (TALK.p) endTalk();
   const sc = compileScene(name);
   CUT.sc = sc;
@@ -777,6 +800,13 @@ function cutEnd(skipped) {
   talkBars(0);
   mouseDown = rDown = false;
   emit("cutend", { name: sc.name, skipped });
+  // a sequence goes on to its next scene (a skip skips just this one); at its end you're put back on your own deck
+  if (sc.then && SCENES[sc.then] && !CUT.stop) return playScene(sc.then, { done: CUT.opts && CUT.opts.done });
+  if (CUT.home) {
+    cutDeck(CUT.home);
+    CUT.home = null;
+  }
+  CUT.stop = false;
   CUT.opts && CUT.opts.done && CUT.opts.done(skipped);
 }
 // any key while a scene plays: the first press shows the skip hint, a second press within two seconds skips
