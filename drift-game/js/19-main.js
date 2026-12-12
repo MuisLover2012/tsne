@@ -206,7 +206,8 @@ if (location.hash === "#play=editor") {
 }
 // leave a play-test for the editor, on the level that was being tried
 function backToEditor() {
-  location.href = "editor.html#level=" + encodeURIComponent(PLAYTEST.slot || PLAYTEST.level.id);
+  const back = /^[\w.-]+\.html$/.test(PLAYTEST.back || "") ? PLAYTEST.back : "editor.html"; // the page the editor was on
+  location.href = back + "#level=" + encodeURIComponent(PLAYTEST.slot || PLAYTEST.level.id);
 }
 $("playtest").onclick = backToEditor;
 // straight out in the runner, to try flying and ship fights (#ship=ID: that fight, from content/space/)

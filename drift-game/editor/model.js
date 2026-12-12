@@ -105,6 +105,30 @@
     store.set("custom", JSON.stringify(st.custom));
     E.openSlot(id);
   };
+  // add a level made from data (a prompt's answer) as a new draft level with a unique id, and open it
+  E.addLevelFromData = def => {
+    let id = def.id,
+      n = 1;
+    while (st.slots.includes(id)) id = def.id + "-" + ++n;
+    st.slots.push(id);
+    st.custom.push(id);
+    st.files[id] = E.blankLevel(id);
+    store.set("custom", JSON.stringify(st.custom));
+    store.set("draft." + id, JSON.stringify({ ...def, id }));
+    E.openSlot(id);
+  };
+  // swap the open level's whole data for another (a prompt's change) in one undoable step; the id stays
+  E.replaceLevel = def => {
+    const id = st.level.id;
+    E.edit(l => {
+      for (const k of Object.keys(l)) delete l[k];
+      Object.assign(l, E.clone(def), { id });
+    });
+    st.setup = 0;
+    st.sel = [];
+    E.touch();
+    E.fitView?.();
+  };
   // drop a level made here (the ones from files can only be reverted)
   E.deleteCustom = slot => {
     st.custom = st.custom.filter(s => s !== slot);

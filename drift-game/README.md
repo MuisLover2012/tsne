@@ -225,7 +225,28 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
   that setup and puts you at the spawn; a "Play-test · O Back to editor" tag shows top left. **O** (or the pause menu's
   "Back to editor", or clicking the tag) returns to `editor.html#level=<id>` with that level open. F5 and F9 do nothing while
   play-testing (`PLAYTEST` in `js/18-save.js`), so your real save is never touched. A level without guard setups still runs.
-- Check: `node tools/editor.js`.
+  Play-test goes to the page named in `<meta name="drift-game">` of the editor page, and stores the editor's own page name
+  as `back` in the play-test data, so O returns to the page it left (default `editor.html`).
+- **Stand-alone editor** (its own claude.ai artifact, separate from the game): `node tools/editor-artifact.js [folder]`
+  (default `/home/user/editor-artifact/`) builds `index.html` and `editor.html` (the editor, its meta pointing at
+  `game.html`), `game.html` (the game's `index.html`) and copies of `js/`, `css/`, `content/` (with its README, which the
+  prompt reads) and `editor/`. Publish the whole folder. In the artifact's frame, Export saves with the artifact
+  `downloads` capability when there is one (else a download link); the text box with Copy is always there.
+- **Prompt tab** (`editor/prompt.js` builds and checks, `editor/promptui.js` is the tab; the top bar's Prompt button opens it).
+  It needs the artifact `sample` capability; without it the tab only says "Prompting works in the stand-alone editor on
+  claude.ai". Write a request, then **Make a new level** (a new draft level) or **Change this level** (sends the open level
+  and your words; the reply replaces it as one undoable step). Model: Fast / Balanced / Best. Stop cancels; Try again skips
+  the cache; the tab keeps the prompts of this session (click to reuse).
+  - The prompt (`EDITOR.promptText`, about 10 KB to make, up to ~30 KB with a big level to change) holds the job, the world,
+    the "The level format" table of `content/README.md` (fetched; a short built-in summary if that fails), every prop
+    model with its size in cells, the guard fields, the runner level and a slice of the training level as examples, and
+    the rules (one JSON object only, radians, everything on open floor, doors between open areas, a few lamps, a setup).
+  - `EDITOR.checkLevel` mends the answer and lists what it fixed: fills missing id, name, size, air, amb, gain; clamps w and h
+    (8 to 80); trims or drops floor rects outside the 1-cell border; drops doors that are not on a wall between open floor,
+    pillars off the floor and windows off walls; drops unknown prop models; moves props, lamps, guards, patrol points,
+    work and talk spots, chests and the spawn off walls to the nearest open cell; drops duties that name a missing work
+    spot or talk pair; drops unknown tempers and unknown top-level keys; adds lamps (at least 3) and an empty setup.
+- Check: `node tools/editor.js` (also builds the stand-alone folder and tries it over http, with a fake `window.claude`).
 
 ## Cutscenes (`js/18m-cutscene.js`, scenes in `js/18n-scenes.js`, how to write one in `CUTSCENES.md`)
 A scene is a short text script: who is in it and where they start, then timed lines for walking, turning, poses and
@@ -1054,6 +1075,7 @@ you, more so if they were close.
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
+- `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
 - `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in

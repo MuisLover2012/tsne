@@ -372,8 +372,16 @@ function editorLevelData() {
   };
 
   // ---- top bar and export ----
-  // download text as a file
-  const download = (name, text) => {
+  // the artifact's "downloads" capability (a promise, or null where there is none)
+  const downloads = Promise.resolve(window.claude?.use?.("downloads")).catch(() => null);
+  // save text as a file: with the artifact's downloads capability when there is one, else a download link
+  const download = async (name, text) => {
+    try {
+      const d = await downloads;
+      if (d) return void (await d.save({ filename: name, data: text }));
+    } catch (err) {
+      if (err?.code === "cancelled") return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
     a.download = name;
@@ -421,8 +429,13 @@ function editorLevelData() {
     on("playtest", () => {
       // the game reads this on index.html#play=editor (js/19-main.js); same window, as popups can be blocked in a frame
       E.store.set("last", st.slot);
-      localStorage.setItem("drift.editor.play", JSON.stringify({ level: editorLevelData(), setup: st.setup, slot: st.slot }));
-      location.href = "index.html#play=editor";
+      const page = location.pathname.split("/").pop(),
+        back = /^[\w.-]+\.html$/.test(page) ? page : "editor.html"; // the page the game returns to
+      localStorage.setItem(
+        "drift.editor.play",
+        JSON.stringify({ level: editorLevelData(), setup: st.setup, slot: st.slot, back }),
+      );
+      location.href = (document.querySelector('meta[name="drift-game"]')?.content || "index.html") + "#play=editor";
     });
     on("undo", E.undo);
     on("redo", E.redo);

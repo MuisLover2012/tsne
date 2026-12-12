@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="drift-game" content="index.html">
 <title>Drift level editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +22,7 @@
   <button id="undo" title="Cmd/Ctrl+Z">Undo</button><button id="redo" title="Cmd/Ctrl+Shift+Z">Redo</button>
   <button id="fit" title="0">Fit</button>
   <span class="grow"></span>
+  <button id="openPrompt" title="Describe a level or a change and let Claude write it">Prompt</button>
   <button id="playtest" title="Open the game on this level and the guard setup picked here (O in the game brings you back)">Play-test</button>
   <button id="exportAll">Export all drafts</button>
   <button id="export" class="primary">Export</button>
@@ -43,11 +45,24 @@
   </section>
   <aside id="right">
     <nav class="tabs">
-      <button class="on" data-tab="tabInspect">Inspect</button><button data-tab="tabThings">Things <small id="thingCount"></small></button><button data-tab="tabLevel">Level</button><button data-tab="tabLayers">Layers</button>
+      <button class="on" data-tab="tabInspect">Inspect</button><button data-tab="tabThings">Things <small id="thingCount"></small></button><button data-tab="tabLevel">Level</button><button data-tab="tabLayers">Layers</button><button data-tab="tabPrompt">Prompt</button>
     </nav>
     <div class="tab on" id="tabInspect"><div id="inspector"></div></div>
     <div class="tab" id="tabThings"><input id="thingFilter" placeholder="Filter things" spellcheck="false"><div id="things"></div></div>
     <div class="tab" id="tabLevel"><div id="level"></div></div>
+    <div class="tab" id="tabPrompt">
+      <p id="promptNote" class="note" hidden></p>
+      <div id="promptForm">
+        <textarea id="promptText" rows="6" spellcheck="false" placeholder="Describe a level (a cramped reactor hall with two patrols) or a change (make the hall darker)"></textarea>
+        <div class="row"><label class="pick">Model <select id="promptTier"><option value="quick">Fast</option><option value="default" selected>Balanced</option><option value="complex">Best</option></select></label></div>
+        <div class="row"><button id="promptMake" class="primary">Make a new level</button><button id="promptChange">Change this level</button><button id="promptStop" hidden>Stop</button></div>
+        <div id="promptStatus" class="note"></div>
+        <details id="promptRawBox" hidden><summary>Raw answer</summary><textarea id="promptRaw" readonly rows="6" spellcheck="false"></textarea></details>
+        <div class="row"><button id="promptRetry" hidden>Try again</button><button id="promptShowText" hidden>Show Claude's text</button></div>
+        <h4>Fixed after the answer</h4><ul id="promptFixes" class="fixes"></ul>
+        <h4>Prompts this session</h4><ul id="promptHistory" class="hist"></ul>
+      </div>
+    </div>
     <div class="tab" id="tabLayers"><div id="layers"></div>
       <p class="keys">Pan: middle or right drag, or Space and drag. Zoom: wheel. Turn: R, Q, E. Delete. Cmd/Ctrl+D copy, Z undo. Alt: no snapping. Arrows nudge (Shift: a cell). 0 fits the view.</p></div>
   </aside>
@@ -88,6 +103,8 @@ function addLevel(def) {
 <script src="editor/model.js"></script>
 <script src="editor/draw.js"></script>
 <script src="editor/ui.js"></script>
+<script src="editor/prompt.js"></script>
+<script src="editor/promptui.js"></script>
 <script src="editor/editor.js"></script>
 </body>
 </html>
