@@ -19,7 +19,7 @@ const MOVE = {
   dodge: 6.2,
   dodgeT: 0.22,
   dodgeCd: 0.7,
-  dodgeIfr: 0.3, // seconds from the start of a dodge in which bolts pass through you
+  dodgeIfr: 0.4, // seconds from the start of a dodge in which bolts pass through you
   airDodgeLift: 1.3, // a dodge in mid-air (one per jump) also lifts you a little, so it can carry you over a gap
   wallReach: 0.42, // how close a wall must be to kick off it
   wallKick: 4.2, // speed away from the wall

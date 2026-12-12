@@ -3631,7 +3631,14 @@ const SHOTS = process.argv.includes("--shots");
     P.dodgeT = 0;
     TPV = false;
     sim(0.5);
-    // Perfect dodge: a slide gives i-frames; a bolt inside them slows time, a little less for you; then a cooldown
+    // the Slide perk alone gives a short moment of i-frames; Perfect dodge makes it longer
+    SK.perk.slide = 1;
+    applySkills();
+    P.ifr = 0;
+    emit("slide", {});
+    r.slideOwn = Math.abs(P.ifr - ACRO.slideIfr) < 1e-6;
+    // Perfect dodge: a slide gives i-frames; a bolt inside them slows time, a little less for you, and gives a moment
+    // of i-frames to hit back in; then a cooldown
     SK.perk.timeslip = 1;
     applySkills();
     place(5, 5, 0);
@@ -3646,6 +3653,7 @@ const SHOTS = process.argv.includes("--shots");
     r.chain = P.dodgeCd === 0 && P.slideCd === 0 && !ACR.ran;
     bolt();
     sim(0.1);
+    r.safe = P.ifr > ACRO.slip.safe - 0.15; // the slow's i-frames, less the little game time gone since
     r.slow = SLOWMO.t > 0 && SLOWMO.src === "focus" && timeScale(0.3) < 0.6 && youTime() > 1.2;
     SLOWMO.t = 0;
     timeScale(0);
@@ -3659,6 +3667,8 @@ const SHOTS = process.argv.includes("--shots");
     place(5, 5, 0);
     SK.stat.ref = 10;
     applySkills();
+    // Reflex makes a dodge's i-frames longer: 0.4 s at 0, about 0.52 s at 10
+    r.dodgeIfr = stat("dodgeIfr", MOVE.dodgeIfr) > 0.5 && MOVE.dodgeIfr === 0.4;
     P.gun = 0.35;
     S.armed = true;
     sim(0.1);

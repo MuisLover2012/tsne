@@ -422,7 +422,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
 - **Wall jumps:** jump while in the air next to a wall to kick off it, away and up (you keep your speed along the wall).
   Not off the same wall twice in a row, and at most three before you land.
 - **Air dodge:** one dodge per jump (a fresh one after each wall jump); it also lifts you a little.
-- **Dodging bolts:** for 0.3 s from the start of any dodge, guards' bolts pass through you ("Dodged!", a `dodged` event).
+- **Dodging bolts:** for 0.4 s from the start of any dodge (3% longer per point of Reflex, `dodgeIfr`), guards' bolts pass through you ("Dodged!", a `dodged` event).
 
 - **Skills and levelling** (`js/15b-skills.js`, tables in `content/skills.js`): five stats and their skill trees.
   - **XP and levels**: guard kills give XP (shot 25, punch 30, takedown 40, +10 for a killcam; `XP_FOR`); each level
@@ -461,7 +461,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     Wall run (sprint along a wall in mid-air: run on it for up to 0.9 s with the view tipped away from it; you
     really stride on it: the step count runs on, so the head bobs, each footfall sounds and your body plays the run
     cycle with its feet on the wall's face, tipped out from the wall (`WALLBODY` in 13-walk); the run keeps to the wall
-    it started on and steps off at a post, a corner or a doorway; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
+    it started on and steps off at a post, a corner or a doorway; jump off or drop), Perfect dodge (slides and wall runs give i-frames too, 0.25 s; the Slide perk alone gives 0.15 s, `ACRO.slideIfr`; a bolt inside them gives 0.6 s more i-frames, `ACRO.slip.safe`, and slows the world
     to 30% while you keep 35% more of your own speed through `focusSelf`, 4 s cooldown). Perfect dodge also chains the moves (`chainMove`): a slide or a wall
     run makes the dodge ready at once, and a dodge readies the slide and the wall run again, to weave through gunfire.
     A build's `bulletTime` now counts as having Perfect dodge. In third person a dodge throws your body into a wide lunge leaning the way you
