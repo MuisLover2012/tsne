@@ -7,13 +7,15 @@
 //             away from the wall; it ends when the wall or the time runs out, or you jump off
 //   timeslip  Perfect dodge: slides and wall runs give i-frames too (a dodge has its own), and a bolt that arrives
 //             inside them slows time, a little less for you than for them (focusSelf), on a cooldown. A normal dodge
-//             never slows time; a build's "bulletTime" counts as having the perk
+//             never slows time; a build's "bulletTime" counts as having the perk. At the helm (17c "shipdodged") a
+//             bolt through your dodge slows time longer, and your cannon fires twice as fast and staggers double for it
 // Core play shows what P.wall says: the hang and wall-run poses (03-voxels, 13-walk playerBody), the gun lowered while
 // you hang (gunTick) and the view's tilt (P.wallTilt, 13g feelTick).
 const ACRO = {
   grab: { minZ: 0.18, rise: 1, face: 0.55, push: 0.3, hold: 2.5, slip: 0.35, again: 0.35 },
   run: { min: 2.2, lift: 1.3, len: 1.2, grav: 0.25, hug: 0.3, tilt: 5, step: 0.17 },
   slip: { ifr: 0.25, cd: 4, len: 1.6, k: 0.3, self: 0.35 },
+  ship: { cd: 5, len: 2.2, k: 0.25, self: 0.6, fire: 0.5, stag: 2 }, // at the helm: a longer slow; cannon twice as fast, double stagger
 };
 const ACR = { again: 0, slow: false, ran: false };
 // a hand on a wall, a glove scraping down it, and time folding in on a perfect dodge
@@ -161,6 +163,26 @@ on("dodged", () => {
   ACR.slow = true;
   sfx("slip");
   toast("Perfect dodge", 0.8);
+});
+// at the helm: a bolt through your dodge slows time, and for the slow your cannon fires twice as fast and staggers double
+on("shipdodged", () => {
+  const S2 = ACRO.ship;
+  if (!slipRank() || !abilityReady("timeslip", S2.cd)) return;
+  focusSlow(S2.len, S2.k);
+  dropMods("timeslip");
+  addMod("timeslip", "focusSelf", { add: S2.self });
+  addMod("timeslip", "shipFireCd", { mul: S2.fire });
+  addMod("timeslip", "shipStag", { mul: S2.stag });
+  ACR.slow = true;
+  sfx("slip");
+  toast("<b>PERFECT DODGE</b><br><small>Counter now</small>", 1);
+});
+// the slow over at the helm: the counter ends
+on("shiptick", () => {
+  if (ACR.slow && SLOWMO.t <= 0) {
+    ACR.slow = false;
+    dropMods("timeslip");
+  }
 });
 on("reset", () => {
   P.wall = null;

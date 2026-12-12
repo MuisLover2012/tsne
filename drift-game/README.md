@@ -305,7 +305,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   the docking module (two scavs, 80 integrity, one heavy, 150). They hang 6-11 cells off you where they have a line
   on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (14 each),
   led to where you're drifting. Before each burst the visor flares red and a tone sounds. Their aim settles the
-  longer they watch you. A red chevron marks each one. Their suits breach like yours: a round through the visor does
+  longer they watch you. A red chevron marks each one (twice as big past 18 m), its suit lamp glows, and one out of view shows as a red arrow at the screen's edge. Their suits breach like yours: a round through the visor does
   double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
 - **Moving in a suit** (17j-evamotion, numbers in `EVAM`): the view leans into your side jets and nods with your
@@ -340,8 +340,14 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
   (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
   thrust and coast cold.
+- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): a cutter locked on you fires each round as a fan of three
+  bolts; the reaver charges (sparks, a tone) and fires a ring of ten slow bolts round one at you. A bolt that goes
+  through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
+  again. With the Perfect dodge perk (Acrobatics) time slows for 2.2 s, you turn at nearly full speed, and your cannon
+  fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,
+  X chaff). The pause menu's Controls screen has a Flying tab.
 - **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
-  second, each dodge (X, now a quick boost: 0.3 s apart) costs 26; it comes back 42 a second 0.7 s after you stop.
+  second, each dodge (LB left / RB right, a quick boost: 0.3 s apart) costs 26; it comes back 42 a second 0.7 s after you stop.
   Run it dry and the engines choke (EN OUT) until it's back to 34. Every hit also builds stagger, on you and on them;
   it drains once the hits stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it
   drifts and tumbles, can't steer or shoot, a lock on it builds three times as fast and it takes 1.8× damage. Fill
@@ -909,6 +915,7 @@ you, more so if they were close.
 | 17h-field | the space round the station: the rock field, the wreck, traffic and buoys (`buildField`, `drawField`), and what's solid (`fieldHit`, `fieldBlocks`, `shipBumpField`, `steerClear`) |
 | 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
 | 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
+| 17k-volleys | enemy fire patterns at the helm: locked cutters' fans (`volleyFan`), the gunship's charged ring (`ringTick`, `ringFire`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): shoulder charge, dodge reloads, vanish motion, vanish |

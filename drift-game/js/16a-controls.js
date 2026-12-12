@@ -24,6 +24,30 @@ const PAD_SCHEME = {
   menus:
     "In menus: d-pad or left stick moves · A picks · B back · X and Y the other buttons shown · LB / RB next page · right stick scrolls",
 };
+// the same at the helm of your runner (17c shipPad); out on a spacewalk the buttons work as on foot
+const SHIP_SCHEME = {
+  left: [
+    ["LT", 268, 44, "Hold to lock", "on the target nearest your nose"],
+    ["LB", 290, 78, "Dodge left", "time it into a bolt: perfect dodge"],
+    ["View", 354, 147, "Suit menu", ""],
+    ["Left stick", 300, 150, "Thrust, brake, slide", "click: boost (uses EN)"],
+    ["D-pad up", 340, 199, "Chase view or cockpit", ""],
+    ["D-pad left", 324, 215, "Roll left", ""],
+    ["D-pad right", 356, 215, "Roll right", ""],
+    ["D-pad down", 340, 231, "—", ""],
+  ],
+  right: [
+    ["RT", 492, 44, "Guns", ""],
+    ["RB", 470, 78, "Dodge right", "time it into a bolt: perfect dodge"],
+    ["Y", 468, 123, "Seeker", "needs a full lock"],
+    ["B", 492, 150, "Use", "dock, board, stand up"],
+    ["A", 468, 178, "Next target", ""],
+    ["X", 440, 160, "Chaff", "wipes locks on you"],
+    ["Menu", 406, 153, "Pause", ""],
+    ["Right stick", 420, 215, "Turn", ""],
+  ],
+  menus: PAD_SCHEME.menus,
+};
 // the keys on foot: [key, what it does]
 const KEY_SCHEME = [
   ["W A S D", "Move"],
@@ -53,7 +77,7 @@ const KEY_SCHEME = [
 ];
 const CTL = { tab: "pad", rowH: 44, w: 760, colW: 218 }; // the tab on show; a label row's height; the drawing's size
 // the controller, drawn: its body, triggers, bumpers, sticks, d-pad and buttons, and a line from each to its label
-function padDrawing() {
+function padDrawing(sc) {
   const line = (rows, x0) =>
     rows
       .map(([, x, y], i) => `<path d="M${x0} ${CTL.rowH * (i + 0.5)} L${x} ${y}"/><circle cx="${x}" cy="${y}" r="2.5"/>`)
@@ -75,7 +99,7 @@ function padDrawing() {
     `<path class="pb" d="M332 191 h16 v16 h16 v16 h-16 v16 h-16 v-16 h-16 v-16 h16 Z"/>` +
     `<rect class="pb" x="349" y="145" width="14" height="10" rx="5"/><rect class="pb" x="397" y="145" width="14" height="10" rx="5"/>` +
     face +
-    `<g class="lead">${line(PAD_SCHEME.left, CTL.colW + 8)}${line(PAD_SCHEME.right, CTL.w - CTL.colW - 8)}</g></svg>`
+    `<g class="lead">${line(sc.left, CTL.colW + 8)}${line(sc.right, CTL.w - CTL.colW - 8)}</g></svg>`
   );
 }
 // one column of labels beside the drawing
@@ -83,11 +107,12 @@ const padLabels = (rows, side) =>
   `<div class="ctlCol ${side}">${rows.map(([n, , , tap, more]) => `<p><b>${n}</b> ${tap}${more ? `<small>${more}</small>` : ""}</p>`).join("")}</div>`;
 // draw the screen for the tab on show
 function drawControls() {
+  const sc = CTL.tab === "ship" ? SHIP_SCHEME : PAD_SCHEME;
   const tab = (id, n) => `<button class="btn${CTL.tab === id ? " on" : ""}" data-tab="${id}">${n}</button>`;
   $("ctlBox").innerHTML =
-    `<h2>Controls</h2><div class="ctlTabs">${tab("pad", "Controller")}${tab("keys", "Keyboard and mouse")}<button class="btn" data-tab="">Back</button></div>` +
-    (CTL.tab === "pad"
-      ? `<div class="ctlStage">${padDrawing()}${padLabels(PAD_SCHEME.left, "l")}${padLabels(PAD_SCHEME.right, "r")}</div><p class="small ctl">${PAD_SCHEME.menus}</p>`
+    `<h2>Controls</h2><div class="ctlTabs">${tab("pad", "Controller")}${tab("ship", "Flying")}${tab("keys", "Keyboard and mouse")}<button class="btn" data-tab="">Back</button></div>` +
+    (CTL.tab !== "keys"
+      ? `<div class="ctlStage">${padDrawing(sc)}${padLabels(sc.left, "l")}${padLabels(sc.right, "r")}</div><p class="small ctl">${sc.menus}</p>`
       : `<div class="ctlKeys">${KEY_SCHEME.map(([k, d]) => `<p><b>${k}</b>${d}</p>`).join("")}</div>`) +
     `<p class="small ctl">How to use each skill is on its card in the Skills screen.</p>`;
   $("ctlBox").querySelector(".btn.on").classList.add("padfocus");

@@ -18,6 +18,7 @@ const STRAIN = {
   quiet: 1.4,
   time: [2.4, 1.1], // seconds staggered: them, you
   mul: 1.8, // damage taken while staggered
+  perfect: 26, // EN back from a perfect dodge (a bolt through you mid-dodge); it also clears your stagger
 };
 // one frame of your energy: drains while boosting, comes back a moment after; returns whether the boost may burn
 function enTick(dt, wantBoost) {
@@ -70,6 +71,15 @@ function stagHit(t, n) {
     toast("<b>TARGET STAGGERED</b><br><small>Hit it now</small>", 1);
   }
 }
+// a perfect dodge: the dodge's EN back, your stagger cleared, the dodge ready again (Perfect dodge, 15e, slows time)
+on("shipdodged", ({ at }) => {
+  SH.en = Math.min(STRAIN.en, (SH.en || 0) + STRAIN.perfect);
+  SH.stag = 0;
+  SH.evCd = 0;
+  sparkAt(...at, 10, 27, 6, 0.4, [SH.vx, SH.vy, SH.vz]);
+  sfx("whiz", 0.8);
+  toast("<b>PERFECT</b>", 0.6);
+});
 // stagger draining once the hits stop, and a stagger running out
 function stagTick(t, dt) {
   t.quiet = (t.quiet || 0) + dt;

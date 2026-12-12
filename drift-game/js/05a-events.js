@@ -15,6 +15,8 @@
 //   bandage   {}                 you pressed B (or held d-pad down): bandage yourself (15i-tough)
 //   viewmodel (none)             the first-person gun is drawn: draw what your hands do over it (15i-tough)
 //   spacehurt / spacekill { who, dmg, how }  you hurt or killed someone outside (a raider on a spacewalk, a ship)
+//   shiptick  { dt }             once a frame at the helm (17c updFlight)
+//   shipdodged { at }            a cutter's bolt went through your runner mid-dodge: a perfect dodge (17c)
 //   suitbreach { id }          your space suit tore open
 //   broke     { prop, by }       a prop fell apart (13p-break); by: "you" or the guard whose shot or charge did it
 //   blast     { x, y, r, by }    a pillar blew (13p-break)

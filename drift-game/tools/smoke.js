@@ -2552,7 +2552,7 @@ const SHOTS = process.argv.includes("--shots");
     };
     let peak = 0;
     keys.KeyW = true; // engines lit: a cold runner is slower to lock
-    for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (peak = Math.max(peak, e.lockOn))));
+    for (let i = 0; i < 300; i++) step(1 / 60, () => (put(), (e.cd = 9), (peak = Math.max(peak, e.lockOn)))); // guns quiet: only the lock
     keys.KeyW = false;
     const enemyLocks = peak >= 1;
     e.lockOn = 1;
@@ -2647,6 +2647,64 @@ const SHOTS = process.argv.includes("--shots");
     "hard fights: boost runs dry, dodges need energy, hits stagger a cutter, rocks block locks, kills leave pieces, no planet",
     Object.values(hard).every(Boolean),
     hard,
+  );
+  // dodging at the helm (17c, 17i, 15e, 17k): LB / RB dodge, a left-stick click boosts, a bolt through a dodge is a
+  // perfect dodge (EN back), with Perfect dodge time slows and the cannon fires faster until the slow ends; a gunship
+  // charges and fires a ring of bolts
+  const perfect = await ev(() => {
+    resetRoom();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    for (let i = 0; i < 30; i++) updFlight(1 / 60);
+    SH.en = STRAIN.en;
+    SH.evCd = 0;
+    const mode = MODE,
+      v0 = [SH.vx, SH.vy, SH.vz],
+      press = b => {
+        PAD.pb = [];
+        PAD.b = [];
+        PAD.b[b] = 1;
+        shipPad(0, 0, 0, 0);
+        PAD.b = [];
+      };
+    press(4);
+    const r = SH.B.r,
+      left = (SH.vx - v0[0]) * r[0] + (SH.vy - v0[1]) * r[1] + (SH.vz - v0[2]) * r[2] < -10;
+    press(10);
+    const boostOn = SH.boostOn === true;
+    SH.boostOn = false;
+    addMod("smoke", "bulletTime", { add: 1 });
+    AB.cd = {};
+    SH.en = 50;
+    const f = SH.B.f;
+    slugHitsYou({ x: SH.x + r[0] * 3, y: SH.y + r[1] * 3, z: SH.z + r[2] * 3 }, [-r[0], -r[1], -r[2]], 6);
+    const perfectOne = SH.perfect && SH.en > 50,
+      slow = SLOWMO.t > 0 && stat("shipFireCd", 1) < 1;
+    SLOWMO.t = 0;
+    emit("shiptick", { dt: 1 / 60 });
+    const over = stat("shipFireCd", 1) === 1;
+    dropMods("smoke");
+    const e = {
+      M: SHIPS.reaver,
+      x: SH.x + f[0] * 80,
+      y: SH.y + f[1] * 80,
+      z: SH.z + f[2] * 80,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      B: basis3(0, 0),
+      flash: 0,
+      ringCd: 0,
+    };
+    const n0 = SLUGS.length;
+    for (let i = 0; i < 60; i++) ringTick(e, 1 / 60, 80);
+    const ring = SLUGS.length - n0 >= VOLLEY.ring.n + 1;
+    endFlight();
+    return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring };
+  });
+  check(
+    "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Perfect dodge slows time to counter, gunship rings",
+    Object.values(perfect).every(Boolean),
+    perfect,
   );
   // moving in a suit (17j): a side jet leans the view, a grab brings your hand up, a raider's legs and aim move
   const suitMove = await ev(() => {

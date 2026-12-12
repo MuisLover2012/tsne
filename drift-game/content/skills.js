@@ -279,7 +279,7 @@ const TREES = [
       {
         id: "timeslip",
         how: {
-          auto: "Works by itself: dodge, slide or wall run just as a round reaches you. Slow motion is ready again after 4 seconds.",
+          auto: "Works by itself: dodge, slide or wall run just as a round reaches you. Slow motion is ready again after 4 seconds. In your ship: dodge (LB / RB) just as a bolt reaches you.",
         },
         n: "Perfect dodge",
         up: "wallrun",
@@ -287,7 +287,7 @@ const TREES = [
         act: "timeslip",
         max: 1,
         per: {},
-        d: "Dodges, slides and wall runs give you a few i-frames. Time one just as a round arrives and time slows: a little less for you than for them, enough for a few kills. Your moves also chain: a slide or a wall run makes the dodge ready at once, and a dodge readies the slide and the wall run again.",
+        d: "Dodges, slides and wall runs give you a few i-frames. Time one just as a round arrives and time slows: a little less for you than for them, enough for a few kills. Your moves also chain: a slide or a wall run makes the dodge ready at once, and a dodge readies the slide and the wall run again. In your ship, a dodge timed into a bolt slows time too, and while it lasts your cannon fires twice as fast and staggers twice as hard: the moment to counter.",
       },
     ],
   },

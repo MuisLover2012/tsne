@@ -536,7 +536,7 @@ function drawEvaFight() {
       pose: raiderPose(e), // limbs (17j)
       skip: pt => pt.k === "jet" && !(e.thr > 0.3) && !e.dead,
     });
-    if (!e.dead) foeMark(e);
+    if (!e.dead) foeMark(e, halos);
     if (!e.dead && (e.tell > 0 || e.flash > 0)) {
       const q = evaProj(...toWorld(p, B, e.tell > 0 ? [0.1, 0, 0.39] : [0.5, 0, 0.18]));
       if (q)
@@ -558,15 +558,32 @@ function drawEvaFight() {
   halos.push(...drawSlugs());
   return halos;
 }
-// a small red chevron over a raider, so a far figure against the hull can be read (brighter once it's on you)
-function foeMark(e) {
-  const q = evaProj(e.x, e.y, e.z + 0.7);
-  if (!q || q[2] > 45) return;
-  const c = e.seen > 0 ? 18 : 15;
-  for (let k = -2; k <= 2; k++) {
-    px(q[0] + k * RS, q[1] - 3 * RS + Math.abs(k) * RS, shade(c, 0.2, 0, 0));
-    px(q[0] + k * RS, q[1] - 2 * RS + Math.abs(k) * RS, shade(c, 0.2, 0, 0));
+// a raider marked so it reads at any range: its suit lamp glows, a red chevron sits over it (bigger the farther it is,
+// brighter once it's on you), and one out of view shows as an arrow at the screen's edge pointing to it
+const MARK = { lamp: [255, 120, 70], far: 18, edge: 10 };
+function foeMark(e, halos) {
+  const dx = e.x - EC.x,
+    dy = e.y - EC.y,
+    dz = e.z + 0.7 - EC.z,
+    cz = dx * EC.f[0] + dy * EC.f[1] + dz * EC.f[2],
+    sx = dx * EC.r[0] + dy * EC.r[1] + dz * EC.r[2],
+    sy = dx * EC.u[0] + dy * EC.u[1] + dz * EC.u[2],
+    c = e.seen > 0 ? 18 : 15,
+    q = cz > 0.05 ? [W / 2 + (sx * EC.fv) / cz, H / 2 - (sy * EC.fv) / cz] : null;
+  if (q && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) {
+    halos.push({ x: q[0], y: q[1] + 2 * RS, z: 0, r: 4 * RS, i: 0.9, c: MARK.lamp });
+    const big = cz > MARK.far ? 2 : 1;
+    for (let k = -2 * big; k <= 2 * big; k++)
+      for (let t = 0; t < 2 * big; t++) px(q[0] + k * RS, q[1] - (3 * big - t) * RS + Math.abs(k) * RS, shade(c, 0.2, 0, 0));
+    return;
   }
+  // off screen (or behind you): an arrow on the edge, the way to turn
+  const a = Math.atan2(-sy, cz > 0 ? sx : sx || 1),
+    ex = clamp(W / 2 + Math.cos(a) * W, MARK.edge * RS, W - MARK.edge * RS),
+    ey = clamp(H / 2 + Math.sin(a) * W, MARK.edge * RS, H - MARK.edge * RS);
+  for (let k = 0; k < 6; k += 0.5)
+    for (let w = -k * 0.7; w <= k * 0.7; w += 0.5)
+      px(ex - Math.cos(a) * k * RS - Math.sin(a) * w * RS, ey - Math.sin(a) * k * RS + Math.cos(a) * w * RS, shade(c, 0.2, 0, 0));
 }
 // over the view: your gun (the deck's own, drawn level), the crosshair, a red rim and frost while breached, the fade
 function evaOverlay() {

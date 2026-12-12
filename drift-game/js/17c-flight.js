@@ -13,8 +13,8 @@
 //   their bolts go wide; locked, they come in tight, and the leader fires seekers. Turn out of their nose, dodge
 //   (knocks their locks back), throw chaff (wipes them) or coast cold (engines quiet: locks build at half speed).
 // - Cutters' bolts are slow and bright, so you can see them coming and dodge.
-// Pad: RS turn · LS up thrust, down brake/reverse, sideways slide · RT guns · LT hold to lock · Y seeker · X dodge
-// (toward where LS points) · A boost (hold) · LB chaff · RB next target · d-pad left/right roll · d-pad up view ·
+// Pad: RS turn · LS up thrust, down brake/reverse, sideways slide, click boost · RT guns · LT hold to lock · Y seeker ·
+// LB / RB dodge left / right · X chaff · A next target · d-pad left/right roll · d-pad up view ·
 // B use (dock, board, stand up). Keys: mouse turn · W/S thrust and brake · A/D slide (double-tap: dodge) · Q/E roll ·
 // Shift boost · click guns · right mouse lock · F seeker · C chaff · Tab target · V view · E use.
 // Fights are data (content/space/, addShipFight). Hits leave breaches (SHIP_ST.spots, saved) until they're fixed (17d).
@@ -238,10 +238,12 @@ function shipFightArrive() {
 function shipPad(mx, my, lx, ly) {
   PAD.ship = { mx, my, lx, ly };
   if (pressed(1) && promptCB) promptCB();
-  if (pressed(5)) nextTarget();
+  if (pressed(0)) nextTarget();
   if (pressed(3)) fireSeeker();
-  if (pressed(4)) dropChaff(SH, true);
-  if (pressed(2)) dodgeShip(mx < -0.3 ? -1 : 1);
+  if (pressed(2)) dropChaff(SH, true);
+  if (pressed(4)) dodgeShip(-1);
+  if (pressed(5)) dodgeShip(1);
+  if (pressed(10)) SH.boostOn = !SH.boostOn; // click the left stick: boost, like sprinting on foot
   if (pressed(12)) toggleShipView();
   rDown = PAD.lt > 0.35;
   padKey("KeyJ", PAD.rt > 0.45);
@@ -258,6 +260,7 @@ function dodgeShip(side) {
   if (MODE !== "ship" || (SH.evCd || 0) > 0 || SF.dead > 0 || SH.stagT > 0 || !enSpend(STRAIN.dodge)) return;
   SH.evCd = SHIP.dodge[2];
   SH.evT = SHIP.dodge[1];
+  SH.perfect = false;
   const r = SH.B.r;
   SH.vx += r[0] * side * SHIP.dodge[0];
   SH.vy += r[1] * side * SHIP.dodge[0];
@@ -286,6 +289,7 @@ function updFlight(dt) {
   if (SF.dead > 0) return flightDeadTick(dt);
   const pd = PAD.ship || { mx: 0, my: 0, lx: 0, ly: 0 },
     B = SH.B;
+  emit("shiptick", { dt });
   if (keyOnce("Tab")) nextTarget();
   if (keyOnce("KeyF")) fireSeeker();
   if (keyOnce("KeyC")) dropChaff(SH, true);
@@ -301,8 +305,9 @@ function updFlight(dt) {
   SH.wy = (SH.wy || 0) + (clamp(wy, -1, 1) * SHIP.turn[0] * slack - (SH.wy || 0)) * ek;
   SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] * slack - (SH.wp || 0)) * ek;
   SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] * slack - (SH.wr || 0)) * ek;
-  const yaw = SH.wy * dt + mdx * SHIP.mouse,
-    pitch = SH.wp * dt - mdy * SHIP.mouse;
+  const yt = youTime(), // in a Perfect dodge's slow you turn at nearly full speed (15e)
+    yaw = SH.wy * dt * yt + mdx * SHIP.mouse,
+    pitch = SH.wp * dt * yt - mdy * SHIP.mouse;
   SH.yr = clamp(yaw / Math.max(dt, 0.001), -3, 3); // how hard you're turning, for the bank
   SH.bank = (SH.bank || 0) + (-SH.yr * 0.32 - (SH.bank || 0)) * Math.min(1, dt * 5);
   B.f = rot3(B.f, B.u, yaw);
@@ -318,7 +323,8 @@ function updFlight(dt) {
   if (thr >= 0) SH.braking = false;
   else if (SH.thr >= 0) SH.braking = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2] > 2;
   if (SH.stagT > 0) thr = 0; // staggered: the engines stutter (17i)
-  const boost = enTick(dt, (keys.ShiftLeft || PAD.b[0]) && thr >= 0), // boosting burns energy (17i)
+  if (SH.boostOn && (thr <= 0 || SH.en <= 0)) SH.boostOn = false; // a pad boost ends when you let go of the stick or run dry
+  const boost = enTick(dt, (keys.ShiftLeft || SH.boostOn) && thr >= 0), // boosting burns energy (17i)
     hurt = shipHull() / SHIP.max,
     top = (boost ? SHIP.boost : SHIP.cruise) * (hurt < 0.5 ? 0.55 + hurt * 0.9 : 1),
     fwd = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2],
@@ -410,7 +416,7 @@ function shipBumpStation() {
 }
 // the cannon: a stream of rounds from both wing roots; a badly hurt runner's guns jam now and then
 function shipGuns(dt, hurt) {
-  SH.cd -= dt;
+  SH.cd -= dt * youTime();
   SH.jam = Math.max(0, (SH.jam || 0) - dt);
   const trig = (mouseDown && document.pointerLockElement) || keys.KeyJ;
   if (!trig || SH.cd > 0 || SH.jam > 0) return;
@@ -420,7 +426,7 @@ function shipGuns(dt, hurt) {
     toast("Guns jammed", 0.8);
     return;
   }
-  SH.cd = SHIP.fireCd;
+  SH.cd = SHIP.fireCd * stat("shipFireCd", 1);
   SH.side = -(SH.side || 1);
   const B = SH.B,
     m = toWorld([SH.x, SH.y, SH.z], bankedBasis(), [1.85, SH.side * 1.075, -0.165]), // the barrel's tip
@@ -470,7 +476,7 @@ function slugHitsCutter(s, d, step) {
 function hurtCutter(e, dmg, at) {
   dmg *= stagMul(e); // worse while it's staggered (17i)
   e.hull -= dmg;
-  if (e.hull > 0) stagHit(e, dmg * STRAIN.build[0]);
+  if (e.hull > 0) stagHit(e, dmg * STRAIN.build[0] * stat("shipStag", 1));
   e.flash = 0.06;
   hitFlash(at, [e.vx, e.vy, e.vz], dmg > 20);
   P.hm = 0.15;
@@ -578,7 +584,7 @@ function enemyLockTick(e, dt) {
   if (e.lockOn >= 1 && was < 1) {
     toast(
       "<b>LOCKED BY A CUTTER</b><br><small>Turn out of its nose · " +
-        (padOn() ? "X dodge · LB chaff" : "double-tap A/D · C chaff") +
+        (padOn() ? "LB/RB dodge · X chaff" : "double-tap A/D · C chaff") +
         " · coast cold</small>",
       1.6,
     );
@@ -785,6 +791,7 @@ function cutterTick(e, dt) {
     e.turCd = e.lockOn >= 1 ? 0.5 : 1.4;
     cutterShot(e, d, toWorld([e.x, e.y, e.z], e.B, [0.8 + Math.cos(e.turA || 0) * 2.6, Math.sin(e.turA || 0) * 2.6, 0.9]));
   }
+  ringTick(e, dt, d); // a gunship's ring of slow bolts (17k)
   if (e.seekers > 0 && e.lockOn >= 1 && (e.seekT || 0) < TIME) {
     e.seekT = TIME + 7;
     e.seekers--;
@@ -795,7 +802,7 @@ function cutterTick(e, dt) {
       if (e.salvo > 1) s.dmg = SHIP.salvoDmg;
       SF.seekers.push(s);
     }
-    toast("<b>SEEKER INBOUND</b><br><small>" + (padOn() ? "LB" : "C") + " drops chaff · turn hard</small>", 1.6);
+    toast("<b>SEEKER INBOUND</b><br><small>" + (padOn() ? "X" : "C") + " drops chaff · turn hard</small>", 1.6);
     sfx("alert", 0.8);
   }
   // smoke from a hurt hull, fire from a dying one
@@ -823,19 +830,7 @@ function cutterShot(e, d, from) {
       SH.y + SH.vy * t * 0.95 - m[1] + (Math.random() - 0.5) * d * miss,
       SH.z + SH.vz * t * 0.95 - m[2] + (Math.random() - 0.5) * d * miss,
     ]);
-  SLUGS.push({
-    x: m[0],
-    y: m[1],
-    z: m[2],
-    vx: e.vx + aim[0] * SHIP.bolt,
-    vy: e.vy + aim[1] * SHIP.bolt,
-    vz: e.vz + aim[2] * SHIP.bolt,
-    life: SHIP.boltLife,
-    c: 18,
-    len: 1.6,
-    big: true,
-    hit: slugHitsYou,
-  });
+  volleyFan(e, m, aim, e.lockOn >= 1 ? VOLLEY.fan : 1); // locked: a fan to weave through (17k)
   e.flash = Math.max(e.flash, 0.04);
   if (d < 90) sfx("egun", 0.2);
 }
@@ -843,9 +838,15 @@ function cutterShot(e, d, from) {
 function slugHitsYou(s, d, step) {
   const dd = Math.hypot(SH.x - s.x, SH.y - s.y, SH.z - s.z);
   if (dd > step + 5) return false;
-  const h = SH.evT > 0 ? null : modelRay(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B, [s.x, s.y, s.z], d, step, 0.2);
+  const h = modelRay(SHIPS.runner, [SH.x, SH.y, SH.z], SH.B, [s.x, s.y, s.z], d, step, 0.2);
+  if (h && SH.evT > 0) {
+    // it went through you mid-dodge: a perfect dodge (once a dodge; 17i and 15e listen)
+    if (!SH.perfect) emit("shipdodged", { at: [s.x, s.y, s.z] });
+    SH.perfect = true;
+    return false; // it flies on past you
+  }
   if (h) {
-    shipHit(h.at, SHIP.hitDmg);
+    shipHit(h.at, s.dmg || SHIP.hitDmg);
     return true;
   }
   if (dd < 6 && !s.whiz) {

@@ -135,7 +135,7 @@ function frame(t) {
   if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
   const md = MODES[MODE] || MODES.walk;
-  if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" ? timeScale(dt) : 1));
+  if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" || MODE === "ship" ? timeScale(dt) : 1));
   md.draw(dt);
   present();
   mdx = mdy = 0;
