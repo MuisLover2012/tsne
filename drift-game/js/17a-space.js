@@ -32,27 +32,51 @@ function modelParts(M) {
   return (M.parts =
     M.parts || M.boxes.map(b => ({ c: b[6], k: b[7], faces: boxFaces({ a: [b[0], b[2], b[4]], b: [b[1], b[3], b[5]] }) })));
 }
+// a point (or, with p null, a direction) turned about an axis through p by the angle whose cos and sin are c, s
+function turnAbout(v, p, ax, c, s) {
+  const x = v[0] - (p ? p[0] : 0),
+    y = v[1] - (p ? p[1] : 0),
+    z = v[2] - (p ? p[2] : 0),
+    k = (ax[0] * x + ax[1] * y + ax[2] * z) * (1 - c);
+  return [
+    x * c + (ax[1] * z - ax[2] * y) * s + ax[0] * k + (p ? p[0] : 0),
+    y * c + (ax[2] * x - ax[0] * z) * s + ax[1] * k + (p ? p[1] : 0),
+    z * c + (ax[0] * y - ax[1] * x) * s + ax[2] * k + (p ? p[2] : 0),
+  ];
+}
+// a moving part's turn this frame (M.anim[tag]: pivot p, axis ax, and either spin, radians a second on its own, or key,
+// the name of an angle the caller passes in o.pose); null for a part that sits still
+function partTurn(M, pt, o) {
+  const a = pt.k && M.anim && M.anim[pt.k];
+  if (!a) return null;
+  const ang = a.spin ? TIME * a.spin + (o.phase || 0) : ((o.pose && o.pose[a.key || pt.k]) || 0) * (a.mul || 1);
+  return ang ? { p: a.p, ax: a.ax, c: Math.cos(ang), s: Math.sin(ang) } : null;
+}
 // draw a model at p with basis B, lit by the sun. glow: a level for its glowing parts (a flare), tint: a colour
-// every plate is drawn in instead (a hit flash), skip(part): leave a part out
+// every plate is drawn in instead (a hit flash), skip(part): leave a part out, pose: angles for its moving parts
+// (M.anim), phase: where its self-turning parts start, blink: its glow parts tagged "blink" flash
 function drawModel(M, p, B, o = {}) {
   for (const pt of modelParts(M)) {
     if (o.skip && o.skip(pt)) continue;
+    const T = partTurn(M, pt, o),
+      off = pt.k === "blink" && Math.sin(TIME * 4 + (o.phase || 0)) < 0.2;
     for (const fc of pt.faces) {
-      const n = [
-          B.f[0] * fc.n[0] + B.r[0] * fc.n[1] + B.u[0] * fc.n[2],
-          B.f[1] * fc.n[0] + B.r[1] * fc.n[1] + B.u[1] * fc.n[2],
-          B.f[2] * fc.n[0] + B.r[2] * fc.n[1] + B.u[2] * fc.n[2],
+      const fn = T ? turnAbout(fc.n, null, T.ax, T.c, T.s) : fc.n,
+        n = [
+          B.f[0] * fn[0] + B.r[0] * fn[1] + B.u[0] * fn[2],
+          B.f[1] * fn[0] + B.r[1] * fn[1] + B.u[1] * fn[2],
+          B.f[2] * fn[0] + B.r[2] * fn[1] + B.u[2] * fn[2],
         ],
-        q = fc.q.map(v => toWorld(p, B, v)),
+        q = fc.q.map(v => toWorld(p, B, T ? turnAbout(v, T.p, T.ax, T.c, T.s) : v)),
         q0 = q[0];
       if ((EC.x - q0[0]) * n[0] + (EC.y - q0[1]) * n[1] + (EC.z - q0[2]) * n[2] <= 0) continue;
-      if (pt.c >= 16) {
+      if (pt.c >= 16 && !off) {
         evaPoly(q, pt.c, o.glow ?? 0);
         continue;
       }
       const lit = Math.max(0, dot3(n, SUN)),
-        shine = Math.max(0, -dot3(n, PLANET)) * 0.5;
-      evaPoly(q, o.tint ?? pt.c, o.tint != null ? 0.6 : 2.35 - lit * 2.2 - shine + fc.v + (o.dark || 0));
+        c = off ? 15 : pt.c;
+      evaPoly(q, o.tint ?? c, o.tint != null ? 0.6 : 2.35 - lit * 2.2 + fc.v + (o.dark || 0));
     }
   }
 }
@@ -99,7 +123,8 @@ function rayHull(o, d, max = 80) {
 function clearLine(a, b) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
     l = Math.hypot(...d);
-  return rayHull(a, [d[0] / l, d[1] / l, d[2] / l], l) >= l - 0.05;
+  const u = [d[0] / l, d[1] / l, d[2] / l];
+  return rayHull(a, u, l) >= l - 0.05 && !fieldBlocks(a, u, l); // the station, then the rocks and the wreck (17h)
 }
 
 // ---- rounds in flight, and sparks ----
@@ -112,7 +137,7 @@ function updSlugs(dt) {
     const sp = Math.hypot(s.vx, s.vy, s.vz),
       d = [s.vx / sp, s.vy / sp, s.vz / sp],
       step = sp * dt;
-    if (s.hit(s, d, step)) s.life = 0;
+    if (s.hit(s, d, step) || fieldHit(s, d, step)) s.life = 0; // what it's for, then the rocks (17h)
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.z += s.vz * dt;

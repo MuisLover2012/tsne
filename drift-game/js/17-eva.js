@@ -23,10 +23,8 @@ const EVA = {
   hatch: [4.5, -0.75, 0.6], // just outside the outer door
 };
 const ES = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, air: 0, fuel: 0, grab: null, puffT: 0, hitT: 0 };
-// the sun, the planet below and the stars, as directions
+// the sun and the stars, as directions (open space all round: no planet below)
 const SUN = norm3([0.55, -0.45, 0.5]),
-  PLANET = norm3([0.2, 0.3, -1]),
-  PLANET_R = 0.72, // its angular radius (radians)
   STARS = Array.from({ length: 420 }, (_, i) => {
     const z = hsh(i, 1, 501) * 2 - 1,
       a = hsh(i, 2, 502) * 6.283,
@@ -37,28 +35,6 @@ function norm3(v) {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 }
-// the planet's face toward the station, as a picture laid flat across it (seen from above, so no seams or poles show):
-// grey, built-over land with rust-red scars, dark seas, pale cloud bands, and the lights of its cities where night
-// falls. Each texel is [colour, shade, city light]
-const PTEX = (() => {
-  const w = 320,
-    h = 320,
-    c = new Uint8Array(w * h),
-    s = new Float32Array(w * h),
-    n = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x,
-        land = vnz(x / 22, y / 22, 811, w / 22) * 0.6 + vnz(x / 7, y / 7, 812, w / 7) * 0.3 + vnz(x / 2, y / 2, 816, w / 2) * 0.1,
-        cloud = vnz(x / 14, y / 5, 813, w / 14) * 0.7 + vnz(x / 4, y / 3, 814, w / 4) * 0.3,
-        pole = Math.abs(y / h - 0.5) * 2;
-      if (cloud > 0.6 || pole > 0.92) [c[i], s[i]] = [cloud > 0.68 ? 12 : 13, 1.3 - (cloud - 0.6) * 3];
-      else if (land > 0.5)
-        [c[i], s[i], n[i]] = [land > 0.63 ? 2 : land > 0.56 ? 14 : 15, 1.2 + (0.63 - land) * 3, hsh(x, y, 815) < 0.3 ? 1 : 0];
-      else [c[i], s[i]] = [land > 0.46 ? 7 : 8, 1.5 + (0.46 - land) * 3];
-    }
-  return { w, h, c, s, n };
-})();
 // the station from outside: [x0, x1, y0, y1, z0, z1, colour], plus what each one is for drawing
 const EVA_BOXES = [];
 function evaBox(x0, x1, y0, y1, z0, z1, c, k) {
@@ -184,6 +160,7 @@ function startEVA() {
   fxClear();
   MODE = "eva";
   setPrompt(null);
+  if ($("compass")) $("compass").style.display = "none"; // (18f)
   $("stealth").style.display = "none";
   sfx("hiss");
   toast("The air hisses out of the lock. The door opens onto nothing.", 3);
@@ -479,7 +456,7 @@ function evaProj(x, y, z) {
     cz,
   ];
 }
-// space behind everything: black, the stars, the planet below with its lit edge and city lights, and the sun
+// space behind everything: black, the stars and the sun
 function drawSky() {
   FB.fill(shade(0, 2.2, 0, 0));
   ZBUF.fill(0);
@@ -492,44 +469,6 @@ function drawSky() {
       y = (H / 2 - ((d[0] * EC.u[0] + d[1] * EC.u[1] + d[2] * EC.u[2]) * EC.fv) / cz) | 0;
     if (x >= 0 && y >= 0 && x < W && y < H) FB[y * W + x] = shade(s.c, 0.6, x, y);
   }
-  // the planet: a ray from the eye for each pixel near it, hitting a far sphere
-  const C = PLANET,
-    cosR = Math.cos(PLANET_R),
-    rho2 = Math.sin(PLANET_R) ** 2,
-    { f, r, u, fv } = EC,
-    T = PTEX,
-    sr = 1 / Math.sqrt(rho2),
-    seen = f[0] * C[0] + f[1] * C[1] + f[2] * C[2] > Math.cos(PLANET_R + Math.atan(Math.hypot(W, H) / 2 / fv));
-  for (let y = 0; seen && y < H; y++) {
-    const vy = -(y + 0.5 - H / 2) / fv;
-    for (let x = 0; x < W; x++) {
-      const vx = (x + 0.5 - W / 2) / fv;
-      let dx = f[0] + r[0] * vx + u[0] * vy,
-        dy = f[1] + r[1] * vx + u[1] * vy,
-        dz = f[2] + r[2] * vx + u[2] * vy;
-      const l = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz); // (sqrt: much faster than hypot in this per-pixel loop)
-      dx *= l;
-      dy *= l;
-      dz *= l;
-      const dc = dx * C[0] + dy * C[1] + dz * C[2];
-      if (dc < cosR - 0.02) continue;
-      if (dc < cosR) {
-        FB[y * W + x] = shade(27, 1 + (cosR - dc) * 120, x, y); // the thin bright air at its edge
-        continue;
-      }
-      const t = dc - Math.sqrt(Math.max(0, rho2 - (1 - dc * dc))),
-        nx = (dx * t - C[0]) * sr,
-        ny = (dy * t - C[1]) * sr,
-        nz = (dz * t - C[2]) * sr,
-        lit = nx * SUN[0] + ny * SUN[1] + nz * SUN[2],
-        tu = clamp(((nx * 0.5 + 0.5) * T.w) | 0, 0, T.w - 1),
-        tv = clamp(((ny * 0.5 + 0.5) * T.h) | 0, 0, T.h - 1),
-        i = tv * T.w + tu;
-      if (lit < -0.05)
-        FB[y * W + x] = T.n[i] ? shade(20, 1.5, x, y) : shade(0, 2.6, x, y); // night: only the cities
-      else FB[y * W + x] = shade(T.c[i], T.s[i] + (1 - Math.min(1, lit * 2.5)) * 2.2, x, y);
-    }
-  }
   const sp = evaProj(EC.x + SUN[0] * 100, EC.y + SUN[1] * 100, EC.z + SUN[2] * 100);
   if (sp) {
     const R = 5 * RS;
@@ -538,7 +477,7 @@ function drawSky() {
   }
   return sp;
 }
-// the hull, plates facing you, lit by the sun (and a little by the planet's glow below)
+// the hull, plates facing you, lit by the sun
 function drawHull() {
   for (const b of EVA_BOXES) {
     const glow = b.c >= 16;
@@ -551,9 +490,8 @@ function drawHull() {
         else evaPoly(fc.q, b.c, 0);
         continue;
       }
-      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]),
-        shine = Math.max(0, -(n[0] * PLANET[0] + n[1] * PLANET[1] + n[2] * PLANET[2])) * 0.5;
-      evaPoly(fc.q, b.c, 2.35 - lit * 2.2 - shine + fc.v + (b.k === "solar" ? 0.3 : 0));
+      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+      evaPoly(fc.q, b.c, 2.35 - lit * 2.2 + fc.v + (b.k === "solar" ? 0.3 : 0));
     }
   }
 }
@@ -569,7 +507,7 @@ function renderEVA() {
   }
   const sp = drawSky();
   drawHull();
-  const fight = [...drawBreaches(), ...drawEvaFight()]; // the runner's breaches (17d); raiders, rounds and sparks (17b)
+  const fight = [...drawField(FDT), ...drawBreaches(), ...drawEvaFight()]; // the rock field and traffic (17h) // the runner's breaches (17d); raiders, rounds and sparks (17b)
   // a marker on the airlock lamp, so you can find your way back
   const hq = evaProj(EVA.hatch[0], EVA.hatch[1], EVA.hatch[2] + 1.1);
   if (hq && Math.sin(TIME * 4) > -0.3)

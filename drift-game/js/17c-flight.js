@@ -29,7 +29,7 @@ const SHIP = {
   turn: [1.7, 1.5, 1.6], // yaw, pitch, roll: radians a second at full stick
   ease: 7, // how fast the turn rate follows the stick
   mouse: 0.0022, // radians a pixel
-  dodge: [26, 0.55, 1.4], // the kick sideways, seconds nothing hits you, cooldown
+  dodge: [24, 0.35, 0.3], // a quick boost: the kick sideways, seconds nothing hits you, cooldown (it costs energy, 17i)
   slug: 170, // cannon rounds: cells a second
   slugLife: 1.6,
   fireCd: 0.085,
@@ -37,21 +37,22 @@ const SHIP = {
   spread: 0.006,
   gimbal: [0.1, 0.2, 0.4], // how far (radians) the cannon's mount swings off the nose onto the lead pip: no lock, half, full
   autoCone: 0.45, // a cutter this close to your nose becomes the target by itself
-  bolt: 80, // cutters' bolts: slow enough to see and dodge
+  bolt: 95, // cutters' bolts: slow enough to see and dodge
   boltLife: 2.5,
-  hitDmg: 9, // a cutter's bolt on your hull
+  hitDmg: 11, // a cutter's bolt on your hull
   lockCone: 0.3, // radians off your nose a target must stay in while you lock it
   lockT: 1.8, // seconds of holding it there (longer on a ship running cold, shorter from behind it)
   lockRange: 220,
   lockLoss: 1.1, // how fast a lock slips once the target is out of the cone (a second's worth a second)
   enemyCone: 0.38, // a cutter locks you while you're this close to its nose
-  enemyLockT: 2.8,
-  wingMul: 0.4, // only one cutter at a time hunts you properly; the others lock this much slower
+  enemyLockT: 2.2,
+  wingMul: 0.6, // only one cutter at a time hunts you properly; the others lock this much slower
   enemyRange: 190,
   dodgeBreak: 0.45, // a dodge knocks this much off every lock on you
   coldMul: 0.5, // locks build this much slower on a ship coasting with its engines quiet
   seekers: 6,
   seekDmg: 70,
+  salvoDmg: 28, // each light seeker of a salvo
   seekSpeed: 78,
   seekTurn: 2.3,
   chaff: 6,
@@ -152,6 +153,8 @@ function startFlight() {
   SF.cam = null;
   SLUGS = [];
   fxClear();
+  WRECKS = [];
+  FLASH3 = [];
   if (!EVA_BOXES.length) buildStation();
   undockRunner(); // it's out here now, not in the dock (17d)
   const id = (LEVEL.helm && LEVEL.helm.fight) || null;
@@ -161,6 +164,7 @@ function startFlight() {
   MODE = "ship";
   setPrompt(null);
   $("stealth").style.display = "none";
+  if ($("compass")) $("compass").style.display = "none"; // the deck's compass back on when you walk again (18f)
   sfx("thrust", 0.8);
   toast(
     "Clamps off. The runner slides out of the dock." +
@@ -208,6 +212,7 @@ function shipFightArrive() {
       temper: d.temper || "steady", // its job in the wing (13o-temper: push, flank, hang)
       rank: d.rank ?? d.skill ?? 0.6,
       seekers: d.seekers || 0,
+      salvo: d.salvo || 1, // seekers it lets go at once
       chaff: d.chaff ?? 2,
       mode: "attack",
       modeT: 0,
@@ -250,7 +255,7 @@ function toggleShipView() {
 const stickCurve = v => Math.sign(v) * v * v * 0.65 + v * 0.35;
 // a dodge: a hard kick sideways (side -1 left, 1 right) and a moment where nothing hits you
 function dodgeShip(side) {
-  if (MODE !== "ship" || (SH.evCd || 0) > 0 || SF.dead > 0) return;
+  if (MODE !== "ship" || (SH.evCd || 0) > 0 || SF.dead > 0 || SH.stagT > 0 || !enSpend(STRAIN.dodge)) return;
   SH.evCd = SHIP.dodge[2];
   SH.evT = SHIP.dodge[1];
   const r = SH.B.r;
@@ -292,9 +297,10 @@ function updFlight(dt) {
     wy = stickCurve(pd.lx) + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 0.8,
     wp = -stickCurve(pd.ly) + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 0.8,
     wr = (keys.KeyE && !promptCB ? 1 : 0) - (keys.KeyQ ? 1 : 0) + (PAD.b[15] ? 1 : 0) - (PAD.b[14] ? 1 : 0);
-  SH.wy = (SH.wy || 0) + (clamp(wy, -1, 1) * SHIP.turn[0] - (SH.wy || 0)) * ek;
-  SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] - (SH.wp || 0)) * ek;
-  SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] - (SH.wr || 0)) * ek;
+  const slack = SH.stagT > 0 ? 0.3 : 1; // staggered: the controls go slack (17i)
+  SH.wy = (SH.wy || 0) + (clamp(wy, -1, 1) * SHIP.turn[0] * slack - (SH.wy || 0)) * ek;
+  SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] * slack - (SH.wp || 0)) * ek;
+  SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] * slack - (SH.wr || 0)) * ek;
   const yaw = SH.wy * dt + mdx * SHIP.mouse,
     pitch = SH.wp * dt - mdy * SHIP.mouse;
   SH.yr = clamp(yaw / Math.max(dt, 0.001), -3, 3); // how hard you're turning, for the bank
@@ -311,7 +317,8 @@ function updFlight(dt) {
   // a brake started while moving forward holds you at a stop; let go and press again to back off
   if (thr >= 0) SH.braking = false;
   else if (SH.thr >= 0) SH.braking = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2] > 2;
-  const boost = (keys.ShiftLeft || PAD.b[0]) && thr >= 0,
+  if (SH.stagT > 0) thr = 0; // staggered: the engines stutter (17i)
+  const boost = enTick(dt, (keys.ShiftLeft || PAD.b[0]) && thr >= 0), // boosting burns energy (17i)
     hurt = shipHull() / SHIP.max,
     top = (boost ? SHIP.boost : SHIP.cruise) * (hurt < 0.5 ? 0.55 + hurt * 0.9 : 1),
     fwd = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2],
@@ -331,19 +338,25 @@ function updFlight(dt) {
   SH.evT = Math.max(0, (SH.evT || 0) - dt);
   engineTrail(dt);
   shipBumpStation();
+  shipBumpField(); // the rocks and the wreck (17h)
   if (boost && Math.random() < dt * 10) sfx("thrust", 0.25);
   // fights, guns, lock
   if (SF.on && !SF.came && TIME >= SF.startT) shipFightArrive();
   shipGuns(dt, hurt);
   lockTick(dt);
-  for (const e of SF.foes)
+  stagTick(SH, dt);
+  for (const e of SF.foes) {
+    if (!e.dead) stagTick(e, dt); // (17i)
     if (e.hulk) hulkTick(e, dt);
     else if (!e.dead && (e.wait -= dt) <= 0) {
       cutterTick(e, dt);
       const fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2];
       shipPlume(e, e.M, [e.x, e.y, e.z], e.B, [e.vx, e.vy, e.vz], clamp(fwd / HUNT.run, 0.2, 0.9), dt); // its exhaust (17a)
     }
+  }
   seekerTick(dt);
+  seekersVsField();
+  wreckTick(dt);
   for (const c of SF.chaff) {
     c.x += c.vx * dt;
     c.y += c.vy * dt;
@@ -410,7 +423,7 @@ function shipGuns(dt, hurt) {
   SH.cd = SHIP.fireCd;
   SH.side = -(SH.side || 1);
   const B = SH.B,
-    m = toWorld([SH.x, SH.y, SH.z], B, [1, SH.side * 1.1, -0.1]),
+    m = toWorld([SH.x, SH.y, SH.z], bankedBasis(), [1.85, SH.side * 1.075, -0.165]), // the barrel's tip
     a = (Math.random() - 0.5) * 2 * SHIP.spread,
     b = (Math.random() - 0.5) * 2 * SHIP.spread,
     g = gimbalAim(m) || B.f,
@@ -429,6 +442,7 @@ function shipGuns(dt, hurt) {
     mine: true,
     hit: slugHitsCutter,
   });
+  muzzleFlash(m, d, [SH.vx, SH.vy, SH.vz]); // (17g)
   sfx("gunH", 0.18);
   rumble(40, 0.15, 0.3);
 }
@@ -454,9 +468,11 @@ function slugHitsCutter(s, d, step) {
 }
 // a cutter hit: sparks, a flash, and at zero hull it blows apart
 function hurtCutter(e, dmg, at) {
+  dmg *= stagMul(e); // worse while it's staggered (17i)
   e.hull -= dmg;
+  if (e.hull > 0) stagHit(e, dmg * STRAIN.build[0]);
   e.flash = 0.06;
-  sparkAt(...at, 5, 19, 6, 0.4, [e.vx, e.vy, e.vz]);
+  hitFlash(at, [e.vx, e.vy, e.vz], dmg > 20);
   P.hm = 0.15;
   P.hmk = e.hull <= 0;
   if (e.hull > 0) {
@@ -469,6 +485,7 @@ function hurtCutter(e, dmg, at) {
   else {
     e.dead = true;
     shipBoom(e.x, e.y, e.z, [e.vx, e.vy, e.vz], 1);
+    breakUp(e, e.M === SHIPS.reaver ? 1.4 : 1); // in pieces (17g)
     toast("Cutter down", 1.2);
   }
   emit("spacekill", { who: e, dmg, how: "ship" });
@@ -500,7 +517,7 @@ function offNose(p, B, q) {
 }
 // how fast a lock builds on a ship: slower while it coasts with its engines quiet, faster from behind it
 function lockRate(target, tB, from) {
-  const cold = target.cold ? SHIP.coldMul : 1,
+  const cold = (target.cold ? SHIP.coldMul : 1) * (target.stagT > 0 ? 3 : 1), // a staggered ship locks fast
     behind = dot3(tB.f, norm3([target.x - from[0], target.y - from[1], target.z - from[2]])) > 0.5 ? 1.3 : 1;
   return cold * behind;
 }
@@ -624,8 +641,8 @@ function seekerTick(dt) {
       if (t.l != null) {
         sparkAt(s.x, s.y, s.z, 20, 19, 6, 0.6); // it chased the scrap
         t.l = 0;
-      } else if (t === SH) shipHit(null, SHIP.seekDmg, true);
-      else hurtCutter(t, SHIP.seekDmg, [s.x, s.y, s.z]);
+      } else if (t === SH) shipHit(null, s.dmg || SHIP.seekDmg, true);
+      else hurtCutter(t, s.dmg || SHIP.seekDmg, [s.x, s.y, s.z]);
       shipBoom(s.x, s.y, s.z, [0, 0, 0], 0.4);
     }
   }
@@ -661,7 +678,8 @@ function dropChaff(ship, mine) {
 // carries seekers lets one go. When your lock on it builds it tries to shake it: it breaks hard across your nose,
 // goes cold (engines quiet, coasting: locks build slower), dodges sideways when you're close to a full lock and
 // throws chaff once you have one. Past you it breaks off and comes round again. It also jinks out of rounds passing close
-const HUNT = { cruise: 26, run: 34, turn: 1.5, shake: [0.35, 0.7, 0.9] }; // shake: your lock at which it turns, dodges, throws chaff
+// shake: your lock at which it turns, dodges, throws chaff; strafe: how close it starts quick-boosting sideways, qb: how hard
+const HUNT = { cruise: 34, run: 44, turn: 1.9, shake: [0.35, 0.7, 0.9], strafe: 90, qb: 20 };
 function cutterTick(e, dt) {
   const me = [SH.x, SH.y, SH.z],
     to = [me[0] - e.x, me[1] - e.y, me[2] - e.z],
@@ -673,19 +691,37 @@ function cutterTick(e, dt) {
   e.modeT -= dt;
   e.jinkCd -= dt;
   e.coldT = (e.coldT || 0) - dt;
+  // staggered (17i): it drifts, tumbling a little, no steering, no guns, its lock on you slipping
+  if (e.stagT > 0) {
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    e.z += e.vz * dt;
+    e.B = spunBasis(e.B, e.B.f, dt * 1.2);
+    e.lockOn = Math.max(0, e.lockOn - dt);
+    return;
+  }
+  // quick boosts: in close, it kicks sideways now and then across your line, so it's hard to keep in your sights
+  e.qbT = (e.qbT ?? 1) - dt;
+  if (e.mode === "attack" && d < HUNT.strafe && e.qbT <= 0) {
+    e.qbT = 1.1 + Math.random() * 1.6 * (1.3 - e.skill);
+    jink(e, to, HUNT.qb);
+  }
   if (e.mode === "attack" && d < shipBreak(e))
     [e.mode, e.modeT, e.away] = [
       "break",
       1.6 + Math.random() * 0.8,
       norm3(cross3(to, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]).map((v, k) => v - to[k] / d)),
     ];
-  else if ((e.mode === "break" || e.mode === "shake") && (e.modeT <= 0 || d > 120)) e.mode = "attack";
+  else if ((e.mode === "break" || e.mode === "shake" || e.mode === "strafe") && (e.modeT <= 0 || d > 120)) e.mode = "attack";
   // shaking your lock: break across your nose (away from where you point), sometimes go cold
   if (yourLock > HUNT.shake[0] && e.mode === "attack" && Math.random() < dt * 1.2 * e.skill) {
     const across = norm3(cross3(SH.B.f, [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
-    [e.mode, e.modeT, e.away] = ["shake", 1 + Math.random() * 0.8, across];
+    // half the time it breaks away across your nose; the other half it strafes: keeps its guns on you and boosts sideways
+    if (Math.random() < 0.5) [e.mode, e.modeT, e.away] = ["shake", 1 + Math.random() * 0.8, across];
+    else [e.mode, e.modeT, e.side] = ["strafe", 1.2 + Math.random(), across];
     if (Math.random() < 0.5 * e.skill) e.coldT = 1.6;
   }
+  if (e.mode === "strafe") e.jx = e.side.map(v => v * HUNT.qb);
   if (yourLock > HUNT.shake[1] && e.jinkCd <= 0 && Math.random() < dt * 2 * e.skill) {
     jink(e, SH.B.f, 22);
     if (SH.tgt === e) SH.lock = Math.max(0, SH.lock - SHIP.dodgeBreak);
@@ -696,10 +732,10 @@ function cutterTick(e, dt) {
     toast("It threw chaff. Lock broken.", 0.9);
   }
   e.cold = e.coldT > 0;
-  const want = e.mode === "attack" ? shipWant(e, lead, me, d, to) : e.away,
+  const want = steerClear(e, e.mode === "attack" ? shipWant(e, lead, me, d, to) : e.mode === "strafe" ? lead : e.away), // round rocks (17h)
     off = turnToward(e.B, want, HUNT.turn * dt),
     fwd = e.vx * e.B.f[0] + e.vy * e.B.f[1] + e.vz * e.B.f[2],
-    speed = e.cold ? fwd * 0.99 : e.mode === "attack" ? HUNT.cruise : HUNT.run;
+    speed = e.cold ? fwd * 0.99 : e.mode === "attack" ? HUNT.cruise : e.mode === "strafe" ? HUNT.cruise * 0.5 : HUNT.run;
   // a jink out of your rounds, when a string of them comes close
   if (e.jinkCd <= 0) {
     for (const s of SLUGS) {
@@ -714,7 +750,7 @@ function cutterTick(e, dt) {
         t = (rx * vx + ry * vy + rz * vz) / vv;
       if (t < 0 || t > 0.45) continue;
       if (Math.hypot(rx - vx * t, ry - vy * t, rz - vz * t) < 5) {
-        if (Math.random() < e.skill * 0.5) jink(e, [vx, vy, vz], 18);
+        if (Math.random() < e.skill * 0.8) jink(e, [vx, vy, vz], 18);
         else e.jinkCd = 0.6;
         break;
       }
@@ -739,15 +775,26 @@ function cutterTick(e, dt) {
   e.cd -= dt;
   if (off < SHIP.enemyCone && d < SHIP.enemyRange && e.cd <= 0 && !e.cold) {
     const locked = e.lockOn >= 1;
-    e.cd = e.burst > 0 ? 0.15 : locked ? 0.9 + Math.random() * 0.5 : 2.2 + Math.random();
-    e.burst = e.burst > 0 ? e.burst - 1 : locked ? 1 : 0;
+    e.cd = e.burst > 0 ? 0.12 : locked ? 0.8 + Math.random() * 0.5 : 1.8 + Math.random();
+    e.burst = e.burst > 0 ? e.burst - 1 : locked ? 2 : 0;
     cutterShot(e, d);
+  }
+  // a turret (a reaver's) fires whichever way the ship points, while it can see you
+  e.turCd = (e.turCd ?? 2) - dt;
+  if (e.M.anim && e.M.anim.turret && e.turCd <= 0 && d < SHIP.enemyRange && clearLine([e.x, e.y, e.z], me)) {
+    e.turCd = e.lockOn >= 1 ? 0.5 : 1.4;
+    cutterShot(e, d, toWorld([e.x, e.y, e.z], e.B, [0.8 + Math.cos(e.turA || 0) * 2.6, Math.sin(e.turA || 0) * 2.6, 0.9]));
   }
   if (e.seekers > 0 && e.lockOn >= 1 && (e.seekT || 0) < TIME) {
     e.seekT = TIME + 7;
     e.seekers--;
     e.lockOn = 0.4;
-    SF.seekers.push(newSeeker([e.x, e.y, e.z], e, SH, false));
+    // one heavy seeker, or a salvo of light ones from a ship that carries them (its fight data's salvo)
+    for (let k = 0; k < (e.salvo || 1); k++) {
+      const s = newSeeker(toWorld([e.x, e.y, e.z], e.B, [0, (k - (e.salvo - 1) / 2) * 1.5, 0.8]), e, SH, false);
+      if (e.salvo > 1) s.dmg = SHIP.salvoDmg;
+      SF.seekers.push(s);
+    }
     toast("<b>SEEKER INBOUND</b><br><small>" + (padOn() ? "LB" : "C") + " drops chaff · turn hard</small>", 1.6);
     sfx("alert", 0.8);
   }
@@ -766,9 +813,9 @@ function jink(e, d, k) {
   e.jinkCd = 1.3 - e.skill * 0.5;
   fxBurst("coldgas", e.x, e.y, e.z, 5, 4, 0.4, { base: [e.vx, e.vy, e.vz], dir: side.map(v => -v), spread: 0.5 });
 }
-// a cutter's bolt: slow and bright, from its nose at where you'll be; tight with a lock on you, wide without
-function cutterShot(e, d) {
-  const m = toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
+// a cutter's bolt: slow and bright, from its nose (or from its turret) at where you'll be; tight with a lock on you, wide without
+function cutterShot(e, d, from) {
+  const m = from || toWorld([e.x, e.y, e.z], e.B, [3, 0, 0]),
     t = d / SHIP.bolt,
     miss = (0.02 + (1 - e.lockOn) * 0.16) * (1.2 - e.skill * 0.4),
     aim = norm3([
@@ -810,6 +857,8 @@ function slugHitsYou(s, d, step) {
 // a hit on your runner: a breach on the plates where it struck (or grows one close by), sparks, shake; at zero hull
 // the runner breaks up
 function shipHit(at, dmg, big) {
+  dmg *= stagMul(SH); // (17i)
+  stagHit(SH, dmg * STRAIN.build[1]);
   at = at || [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 0.6];
   const near = SHIP_ST.spots.find(s => Math.hypot(s.v[0] - at[0], s.v[1] - at[1], s.v[2] - at[2]) < 0.7);
   if (near) near.dmg += dmg;
@@ -826,6 +875,7 @@ function shipHit(at, dmg, big) {
 function shipLost() {
   SF.dead = 3;
   shipBoom(SH.x, SH.y, SH.z, [SH.vx, SH.vy, SH.vz], 1.5);
+  breakUp({ ...SH, M: SHIPS.runner }, 1.2);
   toast("The runner comes apart round you.", 3);
 }
 // after the runner is lost: drift on in the dark, then the deck starts again
@@ -867,7 +917,8 @@ function flightCamera() {
     C.u[i] += (B.u[i] - C.u[i]) * Math.min(1, FDT * 3);
   }
   squareUp(C);
-  const back = 14 + spd * 0.06,
+  SH.boostK = (SH.boostK || 0) + ((SH.boost ? 1 : 0) - (SH.boostK || 0)) * Math.min(1, FDT * 3); // boost widens the view and drops you back
+  const back = 14 + spd * 0.06 + SH.boostK * 3,
     goal = toWorld([SH.x - SH.vx * 0.012, SH.y - SH.vy * 0.012, SH.z - SH.vz * 0.012], C, [-back, 0, 4.2 - spd * 0.01]);
   for (let i = 0; i < 3; i++) C.p[i] += (goal[i] - C.p[i]) * Math.min(1, FDT * 9);
   let p, f, u0;
@@ -885,8 +936,15 @@ function flightCamera() {
     f,
     r,
     u,
-    fv: H * 1.05 * (SH.view === "cockpit" ? 1 : 0.95),
+    fv: H * 1.05 * (SH.view === "cockpit" ? 1 : 0.95) * (1 - SH.boostK * 0.14),
   });
+  // your guns kick the view back a touch
+  if (SH.kick > 0) {
+    EC.x -= f[0] * SH.kick + u[0] * SH.kick * 0.3;
+    EC.y -= f[1] * SH.kick + u[1] * SH.kick * 0.3;
+    EC.z -= f[2] * SH.kick + u[2] * SH.kick * 0.3;
+    SH.kick = Math.max(0, SH.kick - FDT * 0.6);
+  }
 }
 // your runner as drawn: banked into the turn
 function bankedBasis() {
@@ -901,6 +959,8 @@ function renderFlight() {
   const sun = drawSky(),
     halos = sun ? [{ x: sun[0], y: sun[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : [];
   drawHull();
+  poseShips(FDT); // moving parts (17g)
+  halos.push(...drawField(FDT)); // rocks, the wreck, traffic, buoys (17h)
   const engine = (M, p, B, s) => {
     for (const e of M.eng) {
       const q = evaProj(...toWorld(p, B, e));
@@ -910,12 +970,17 @@ function renderFlight() {
   };
   if (SH.view === "chase" && !(SF.dead > 0)) {
     const BB = bankedBasis();
-    drawModel(SHIPS.runner, [SH.x, SH.y, SH.z], BB);
+    drawModel(SHIPS.runner, [SH.x, SH.y, SH.z], BB, { pose: { pod: SH.podA } });
     engine(SHIPS.runner, [SH.x, SH.y, SH.z], BB, SH.boost ? 1.6 : SH.thr > 0 ? 0.6 + SH.thr * 0.6 : 0.35);
   }
   for (const e of SF.foes) {
     if ((e.dead && !e.hulk) || e.wait > 0) continue;
-    drawModel(e.M, [e.x, e.y, e.z], e.B, { tint: e.flash > 0 ? 12 : null });
+    drawModel(e.M, [e.x, e.y, e.z], e.B, {
+      tint: e.flash > 0 ? 12 : null,
+      pose: { blade: e.bladeA, turret: e.turA },
+      dark: e.hulk ? 0.6 : 0,
+      phase: e.x,
+    });
     if (!e.hulk) engine(e.M, [e.x, e.y, e.z], e.B, 1);
   }
   for (const s of SF.seekers) {
@@ -925,6 +990,8 @@ function renderFlight() {
       px(q[0], q[1], shade(s.mine ? 19 : 18, 0, 0, 0));
     }
   }
+  halos.push(...drawWrecks()); // pieces of ships, flashes (17g)
+  drawMotes();
   for (const b of SF.booms) {
     const q = evaProj(b.x, b.y, b.z);
     if (q)
@@ -1012,6 +1079,10 @@ function flightMarks() {
     const w = s * 2,
       hk = e.hull / e.max;
     for (let x = 0; x < w; x++) px(q[0] - s + x, q[1] + s + 3 * RS, x < w * hk ? amber : shade(15, 1, 0, 0));
+    // its stagger, a yellow bar under that, full and flashing while it's staggered (17i)
+    const sk = e.stagT > 0 ? 1 : stagShare(e),
+      yel = shade(20, e.stagT > 0 && Math.sin(TIME * 20) > 0 ? 0 : 0.4, 0, 0);
+    for (let x = 0; x < w; x++) px(q[0] - s + x, q[1] + s + 5 * RS, x < w * sk ? yel : shade(15, 1.4, 0, 0));
     // the lock ring: wide when you start, closing on the box; solid red when locked
     if (SH.lock > 0) {
       const R = SH.lock >= 1 ? s * 1.1 : s * (3 - 2 * SH.lock),
@@ -1078,6 +1149,15 @@ function flightHud(sp, dd) {
   put(
     "hud",
     hpBar(shipHull(), SHIP.max, shipHull() < SHIP.max * 0.3, "HULL", "arm") +
+      "<br>" +
+      hpBar(SH.en ?? STRAIN.en, STRAIN.en, SH.enOut, "EN", "arm") + // energy and stagger (17i)
+      "<br>" +
+      hpBar(
+        SH.stagT > 0 ? STRAIN.stag.you : SH.stag || 0,
+        STRAIN.stag.you,
+        SH.stagT > 0 || stagShare(SH) > 0.7,
+        SH.stagT > 0 ? "STAGGERED" : "STAGGER",
+      ) +
       `<br><small>BREACHES ${SHIP_ST.spots.length} · SEEKERS ${SHIP_ST.seekers} · CHAFF ${SHIP_ST.chaff}${SH.jam > 0 ? " · <b>JAMMED</b>" : ""}${lockTxt}</small>`,
     1,
   );

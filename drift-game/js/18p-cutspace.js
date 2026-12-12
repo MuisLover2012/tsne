@@ -1,37 +1,62 @@
 // ===== cutscenes in space: ships flying past the station, drawn like the spacewalk (17-eva) =====
-// A scene with "place space" is drawn with the spacewalk's sky (stars, the planet, the sun) and the station's hull,
+// A scene with "place space" is drawn with the spacewalk's sky (stars and the sun) and the station's hull,
 // seen from the scene's camera. Ships are cast like people (cast runner = ship runner at X Y Z) and move with
 // "fly to X Y Z" (6 cells a second unless speed or over say otherwise; ease in/out/inout to speed up or slow down).
 // They face where they fly and tip their nose up or down with the climb. Their engines glow, leave a fading trail and
 // rumble as they pass the camera, higher coming in and lower going away.
 
-// ship models: boxes in the ship's own frame (x forward, y to its left, z up, in cells), [x0, x1, y0, y1, z0, z1, colour];
-// colours from 16 up glow. eng: where the engines' exhaust leaves, glow: its colour as rgb, for the bloom
+// ship models: boxes in the ship's own frame (x forward, y to its left, z up, in cells), [x0, x1, y0, y1, z0, z1, colour,
+// tag]; colours from 16 up glow. eng: where the engines' exhaust leaves, glow: its colour as rgb, for the bloom.
+// anim: moving parts by tag (17a drawModel): a pivot p and axis ax, turned by an angle the flight code passes (key) or
+// spinning on their own (spin, radians a second). A part tagged "blink" is a light that flashes
+// a box and its mirror across the ship's middle (y to -y); a tag ending in L becomes R on the mirror
+const mirror = bs =>
+  bs.flatMap(b => [b, [b[0], b[1], -b[3], -b[2], b[4], b[5], b[6], b[7] && b[7].endsWith("L") ? b[7].slice(0, -1) + "R" : b[7]]]);
 const SHIPS = {
   runner: {
     name: "Runner",
     glow: [120, 220, 255],
     eng: [
-      [-3, -1.25, 0],
-      [-3, 1.25, 0],
-      [-2.6, 0, 0],
+      [-3.15, -1.2, -0.08],
+      [-3.15, 1.2, -0.08],
+      [-2.8, 0, -0.04],
     ],
-    // a courier's runner: a slim grey hull with an orange band, two engine pods, swept wings and a lit cockpit
+    // the engine pods swing on their pylons: down when you pull up, forward when you brake
+    anim: { pod: { p: [-1.7, 0, -0.08], ax: [0, 1, 0], key: "pod" } },
+    // a courier's runner: a slim grey hull stepping down to a needle nose, an orange band, a blue-lit canopy, swept
+    // wings with gun pods under them, two engine pods on pylons and a third engine in the tail, a tall dorsal fin
     boxes: [
-      [-2.5, 2, -0.5, 0.5, -0.35, 0.35, 13],
-      [2, 3, -0.3, 0.3, -0.25, 0.2, 13],
-      [1.2, 2.2, -0.3, 0.3, 0.35, 0.58, 20],
-      [-2.4, 1.8, -0.53, 0.53, 0, 0.12, 3],
-      [-1.8, 0.2, -2.4, -0.5, -0.08, 0.08, 14],
-      [-1.8, 0.2, 0.5, 2.4, -0.08, 0.08, 14],
-      [-2.9, -1.2, -1.6, -0.9, -0.3, 0.3, 15],
-      [-2.9, -1.2, 0.9, 1.6, -0.3, 0.3, 15],
-      [-3, -2.9, -1.5, -1, -0.22, 0.22, 27],
-      [-3, -2.9, 1, 1.5, -0.22, 0.22, 27],
-      [-2.6, -2.5, -0.3, 0.3, -0.2, 0.2, 27],
-      [-2.4, -1.4, -0.06, 0.06, 0.35, 1.1, 14],
-      [-0.2, 0, -2.5, -2.4, -0.08, 0.08, 21],
-      [-0.2, 0, 2.4, 2.5, -0.08, 0.08, 18],
+      [-2.6, 1, -0.55, 0.55, -0.38, 0.32, 13],
+      [1, 2.4, -0.42, 0.42, -0.3, 0.24, 13],
+      [2.4, 3.3, -0.24, 0.24, -0.2, 0.12, 14],
+      [3.3, 3.55, -0.06, 0.06, -0.1, -0.02, 15],
+      [0.6, 1.9, -0.3, 0.3, 0.32, 0.54, 26],
+      [0.55, 0.66, -0.32, 0.32, 0.3, 0.57, 15],
+      [1.22, 1.3, -0.32, 0.32, 0.3, 0.57, 15],
+      [-2.3, 0.55, -0.3, 0.3, 0.32, 0.48, 14],
+      [-1.8, 0.8, -0.3, 0.3, -0.5, -0.38, 15],
+      [-2.75, -2.6, -0.3, 0.3, -0.25, 0.18, 27],
+      [-2.5, -1.3, -0.05, 0.05, 0.48, 1.15, 14],
+      [-1.55, -1.35, -0.06, 0.06, 1.1, 1.2, 19, "blink"],
+      [0, 0.05, 0.12, 0.17, 0.5, 0.95, 15],
+      ...mirror([
+        [-2.4, 0.9, 0.55, 0.57, -0.05, 0.08, 3],
+        [-1.9, 0.3, 0.55, 1.2, -0.1, 0.04, 14],
+        [-2.15, -0.35, 1.2, 1.9, -0.08, 0.03, 14],
+        [-2.4, -1, 1.9, 2.55, -0.06, 0.02, 13],
+        [-1.4, -0.9, 1.2, 2.3, 0.03, 0.05, 3],
+        [-0.6, 1, 0.95, 1.2, -0.25, -0.08, 15],
+        [1, 1.8, 1.03, 1.12, -0.2, -0.13, 14],
+        [-2.2, -1.6, 0.3, 0.5, 0.32, 0.42, 15],
+        [-2.2, -1.2, 0.55, 0.85, -0.12, -0.02, 15],
+        [-3, -0.8, 0.85, 1.55, -0.38, 0.22, 15, "pod"],
+        [-0.8, -0.62, 0.92, 1.48, -0.32, 0.16, 0, "pod"],
+        [-2.9, -2.6, 0.82, 1.58, -0.41, 0.25, 14, "pod"],
+        [-2.1, -1.5, 0.83, 1.57, 0.22, 0.26, 3, "pod"],
+        [-3.12, -3, 0.95, 1.45, -0.3, 0.14, 27, "pod"],
+      ]),
+      [-1.2, -1, 2.55, 2.62, -0.06, 0.04, 18, "blink"],
+      [-1.2, -1, -2.62, -2.55, -0.06, 0.04, 22, "blink"],
     ],
   },
   hauler: {
@@ -71,15 +96,78 @@ const SHIPS = {
   cutter: {
     name: "Cutter",
     glow: [255, 90, 80],
-    eng: [[-3.1, 0, 0]],
-    // a raider's cutter: a red wedge with blade wings and a red-lit cockpit
+    eng: [
+      [-3.3, -0.3, 0],
+      [-3.3, 0.3, 0],
+    ],
+    // its blade wings fold up when it runs or breaks off, and lie flat when it comes at you
+    anim: { bladeL: { p: [0, 0.6, 0], ax: [1, 0, 0], key: "blade" }, bladeR: { p: [0, -0.6, 0], ax: [-1, 0, 0], key: "blade" } },
+    // a raider's cutter: a dark spine under red armour, a wedge nose between two mandible prongs (its guns, lit at the
+    // tips), forward-swept blade wings with glowing edges, a slit of red cockpit, a heavy engine block
     boxes: [
-      [-3, 2.5, -0.9, 0.9, -0.4, 0.4, 2],
-      [2.5, 4, -0.4, 0.4, -0.2, 0.2, 15],
-      [-2.5, 0, -2.7, -0.9, -0.1, 0.1, 15],
-      [-2.5, 0, 0.9, 2.7, -0.1, 0.1, 15],
-      [1, 2.2, -0.35, 0.35, 0.4, 0.6, 18],
-      [-3.1, -3, -0.6, 0.6, -0.3, 0.3, 18],
+      [-3, 2.2, -0.6, 0.6, -0.35, 0.35, 15],
+      [-2.4, 1.6, -0.5, 0.5, 0.35, 0.5, 2],
+      [-2, 1.2, -0.45, 0.45, -0.5, -0.35, 1],
+      [2.2, 3.4, -0.4, 0.4, -0.25, 0.25, 15],
+      [3.4, 4.2, -0.2, 0.2, -0.15, 0.12, 14],
+      [1, 2, -0.3, 0.3, 0.35, 0.45, 18],
+      [-3.2, -2, -0.7, 0.7, -0.45, 0.45, 14],
+      [-0.6, 0.4, -0.05, 0.05, 0.5, 0.95, 2],
+      ...mirror([
+        [2, 4.4, 0.45, 0.6, -0.12, 0.05, 14],
+        [4.2, 4.5, 0.47, 0.58, -0.1, 0.03, 18],
+        [-2.5, 1.8, 0.6, 0.62, -0.1, 0, 18],
+        [-3.3, -3.2, 0.1, 0.5, -0.3, 0.3, 18],
+        [-2.6, -0.2, 0.6, 1.4, -0.08, 0.08, 2, "bladeL"],
+        [-1.6, 0.8, 1.4, 2.2, -0.07, 0.07, 2, "bladeL"],
+        [-0.6, 1.8, 2.2, 2.9, -0.06, 0.06, 15, "bladeL"],
+        [1.5, 1.85, 2.25, 2.85, -0.07, 0.07, 18, "bladeL"],
+        [-0.4, 0.4, 2.7, 2.85, -0.6, 0.06, 14, "bladeL"],
+      ]),
+    ],
+  },
+  reaver: {
+    name: "Reaver",
+    glow: [255, 120, 70],
+    plume: 1.5,
+    eng: [
+      [-4.75, 0, 0],
+      [-4.5, -1.5, -0.2],
+      [-4.5, 1.5, -0.2],
+    ],
+    // a radar dish that never stops turning, and a gun turret on its back that swings to follow you
+    anim: { dish: { p: [-2.6, 0, 1.2], ax: [0, 0, 1], spin: 1.6 }, turret: { p: [0.8, 0, 0.75], ax: [0, 0, 1], key: "turret" } },
+    // a raid leader's gunship: a heavy armoured hull half again a cutter's size, plated in red and rust, a bridge with a
+    // wide red window, side sponsons with their own engines, a dorsal turret with twin barrels, a turning dish
+    boxes: [
+      [-4.4, 3.2, -0.95, 0.95, -0.55, 0.55, 15],
+      [-3.8, 2.6, -0.8, 0.8, 0.55, 0.75, 2],
+      [3.2, 4.8, -0.65, 0.65, -0.4, 0.35, 14],
+      [4.8, 5.6, -0.3, 0.3, -0.25, 0.15, 15],
+      [2.2, 3.6, -0.6, 0.6, 0.55, 0.9, 15],
+      [3.6, 3.66, -0.5, 0.5, 0.6, 0.82, 18],
+      [-3.2, 2.4, -0.7, 0.7, -0.75, -0.55, 1],
+      [-4.7, -4.4, -0.5, 0.5, -0.35, 0.35, 18],
+      [-2.7, -2.5, -0.06, 0.06, 0.75, 1.2, 14],
+      [-3.3, -1.9, -0.7, 0.7, 1.15, 1.25, 13, "dish"],
+      [-2.7, -2.5, -0.7, 0.7, 1.25, 1.5, 14, "dish"],
+      [-1.95, -1.85, -0.08, 0.08, 1.25, 1.35, 19, "dish"],
+      [0.2, 1.4, -0.45, 0.45, 0.75, 1.1, 14, "turret"],
+      [1.4, 3.4, 0.12, 0.22, 0.85, 0.95, 15, "turret"],
+      [1.4, 3.4, -0.22, -0.12, 0.85, 0.95, 15, "turret"],
+      [3.35, 3.45, -0.24, 0.24, 0.84, 0.96, 18, "turret"],
+      [-1, 0, -0.06, 0.06, -1.3, -0.75, 19, "blink"],
+      ...mirror([
+        [-4.2, 0.6, 0.95, 1.9, -0.45, 0.3, 14],
+        [-4.4, -3.4, 1.05, 1.95, -0.5, 0.35, 15],
+        [-4.5, -4.4, 1.2, 1.8, -0.4, 0.2, 18],
+        [0.6, 1.6, 1.05, 1.7, -0.35, 0.2, 2],
+        [-3.6, 2.4, 0.95, 0.97, -0.05, 0.08, 18],
+        [-1.4, 0.4, 1.9, 3.2, -0.08, 0.06, 15],
+        [-1, 0.2, 3.2, 3.5, -0.4, 0.1, 2],
+        [0.2, 0.3, 3.3, 3.45, -0.1, 0, 18, "blink"],
+        [3.4, 5.2, 0.62, 0.72, -0.2, -0.1, 14],
+      ]),
     ],
   },
 };
@@ -96,7 +184,7 @@ function shipPoint(s, v, move = true) {
 // draw one ship: its plates lit by the sun like the hull, glowing parts bright, and a fading trail from each engine
 function drawShip(sc, a, s) {
   const M = a.look;
-  M.parts = M.parts || M.boxes.map(b => ({ c: b[6], faces: boxFaces({ a: [b[0], b[2], b[4]], b: [b[1], b[3], b[5]] }) }));
+  modelParts(M);
   for (const b of M.parts)
     for (const fc of b.faces) {
       const n = shipPoint(s, fc.n, false),
@@ -107,9 +195,8 @@ function drawShip(sc, a, s) {
         evaPoly(q, b.c, 0);
         continue;
       }
-      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]),
-        shine = Math.max(0, -(n[0] * PLANET[0] + n[1] * PLANET[1] + n[2] * PLANET[2])) * 0.5;
-      evaPoly(q, b.c, 2.35 - lit * 2.2 - shine + fc.v);
+      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+      evaPoly(q, b.c, 2.35 - lit * 2.2 + fc.v);
     }
   // the exhaust (17a plumeLook, 05c-fx): a cutscene is drawn from its clock, so the plume is rebuilt each frame from
   // where the ship was: gas that left each nozzle at an earlier moment, at the ship's speed then plus the exhaust's

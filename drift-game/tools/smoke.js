@@ -2575,7 +2575,7 @@ const SHOTS = process.argv.includes("--shots");
     let shook = false;
     step(4, () => {
       SH.vx = SH.vy = SH.vz = 0;
-      if (e.mode === "shake" || e.chaff < 3) shook = true;
+      if (e.mode === "shake" || e.mode === "strafe" || e.chaff < 3) shook = true;
     });
     rDown = false;
     endFlight();
@@ -2585,6 +2585,66 @@ const SHOTS = process.argv.includes("--shots");
     "locks: a cutter locks you, a dodge knocks it back, chaff wipes it, you lock it, it fights your lock",
     Object.values(lks).every(Boolean),
     lks,
+  );
+  // hard fights (17i) and the space round you (17g, 17h): boosting burns energy and running dry chokes it; dodges cost
+  // energy; enough hits stagger a cutter, which then takes more damage; a rock between you blocks a lock; a kill
+  // breaks the ship into pieces; the planet is gone
+  const hard = await ev(() => {
+    resetRoom();
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    SH.en = STRAIN.en;
+    for (let i = 0; i < 400; i++) {
+      TIME += 1 / 60;
+      FDT = 1 / 60;
+      keys.ShiftLeft = true;
+      updFlight(1 / 60);
+    }
+    keys.ShiftLeft = false;
+    const dry = SH.enOut && !SH.boost;
+    SH.evCd = 0;
+    const before = SH.vx;
+    dodgeShip(1);
+    const noDodge = SH.vx === before;
+    const e = {
+      M: SHIPS.cutter,
+      x: SH.x + 30,
+      y: SH.y,
+      z: SH.z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      B: basis3(0, 0),
+      hull: 500,
+      max: 500,
+      skill: 0,
+      wait: 0,
+      mode: "attack",
+      jx: [0, 0, 0],
+      lockOn: 0,
+      flash: 0,
+      chaff: 0,
+      seekers: 0,
+    };
+    SF.foes = [e];
+    for (let i = 0; i < 12; i++) hurtCutter(e, 8, [e.x, e.y, e.z]);
+    const staggered = e.stagT > 0,
+      h = e.hull;
+    hurtCutter(e, 10, [e.x, e.y, e.z]);
+    const worse = Math.abs(h - e.hull - 10 * STRAIN.mul) < 0.01;
+    const rock = FD.rocks.find(r => r.r > 4),
+      blocked = !clearLine([rock.p[0] - rock.r - 5, rock.p[1], rock.p[2]], [rock.p[0] + rock.r + 5, rock.p[1], rock.p[2]]);
+    e.hull = 1;
+    e.stagT = 0;
+    hurtCutter(e, 50, [e.x, e.y, e.z]);
+    const pieces = WRECKS.length >= SHIPS.cutter.boxes.length;
+    const noPlanet = typeof PLANET === "undefined";
+    endFlight();
+    return { dry, noDodge, staggered, worse, blocked, pieces, noPlanet };
+  });
+  check(
+    "hard fights: boost runs dry, dodges need energy, hits stagger a cutter, rocks block locks, kills leave pieces, no planet",
+    Object.values(hard).every(Boolean),
+    hard,
   );
   // your runner's deck: out in the open, slow, no fight: stand up and walk it; bunk, lockers, back to the helm
   const cab = await ev(() => {

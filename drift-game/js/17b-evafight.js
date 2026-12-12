@@ -209,6 +209,9 @@ function hitFoe(e, dmg, d, at, visor) {
   e.seen = Math.max(e.seen, 2); // shot at: it knows where you are, and often jinks out of the line
   if (Math.random() < 0.6) foeJink(e, d);
   sparkAt(...at, visor ? 10 : 6, visor ? 28 : 12, 2.2, 0.5);
+  // a white flash where it struck, and bits of suit plate knocked off along the round's way (05c-fx)
+  fxEmit("flash", ...at, e.vx, e.vy, e.vz, 0.07, visor ? 0.8 : 0.5, 1);
+  fxBurst(chipKind(visor ? 11 : 14), ...at, visor ? 5 : 3, 2.5, 1.5, { base: [e.vx, e.vy, e.vz], dir: d, spread: 0.7 });
   P.hm = 0.18;
   P.hmh = visor;
   P.hmk = e.suit <= 0;
@@ -218,6 +221,10 @@ function hitFoe(e, dmg, d, at, visor) {
     return;
   }
   e.dead = true;
+  // the suit gives: a burst of frozen air and a flash
+  fxBurst("coldgas", ...at, 14, 3, 1.2, { base: [e.vx, e.vy, e.vz] });
+  fxEmit("flash", ...at, e.vx, e.vy, e.vz, 0.15, 1.4, 1);
+  ES.shake = Math.max(ES.shake || 0, 0.12);
   e.ventT = 2.5;
   e.vent = norm3([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
   e.spin = [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 6];

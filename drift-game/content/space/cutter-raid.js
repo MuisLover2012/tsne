@@ -12,6 +12,6 @@ addShipFight({
   ships: [
     { model: "cutter", at: [380, -60, 40], hull: 160, skill: 0.5, chaff: 1 },
     { model: "cutter", at: [390, 80, -30], hull: 160, skill: 0.5, chaff: 1 },
-    { model: "cutter", at: [440, 10, 60], hull: 240, skill: 0.8, chaff: 3, seekers: 2, after: 35, board: "raider-cutter" },
+    { model: "reaver", at: [440, 10, 60], hull: 320, skill: 0.8, chaff: 3, seekers: 2, salvo: 3, after: 35, board: "raider-cutter" },
   ],
 });
