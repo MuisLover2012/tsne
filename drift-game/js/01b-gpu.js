@@ -57,8 +57,8 @@ void main() {
     float vg = texelFetch(uVig, p, 0).r, L = c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
     int gi = (i + uGo) & 65535;
     float n = texelFetch(uGrn, ivec2(gi & 255, gi >> 8), 0).r * (L < 24.0 ? L * 0.03 : L < 90.0 ? 0.72 : 0.72 - (L - 90.0) * 0.003) * uGk;
-    c += (L - c) * 0.12;
-    { float t = clamp(L / 255.0, 0.0, 1.0), sh = (1.0 - t) * (1.0 - t) * uGrade * 22.0, hi = t * t * uGrade * 60.0; c += vec3(hi - sh * 0.6, hi * 0.45 + sh * 0.25, sh * 0.55 - hi * 0.6); } // a scene's grade (GRADE in 01-core)
+    float kw = uGrade > 0.0 ? clamp((c.r - c.b - 18.0) / 40.0, 0.0, 1.0) * clamp((L - 25.0) / 50.0, 0.0, 1.0) : 1.0; // the cold grade (GRADE in 01-core)
+    c += (L - c) * (0.12 + uGrade * 0.5 * (1.0 - kw)) + vec3(-7.0, 0.0, 9.0) * uGrade * (1.0 - kw);
     ivec3 ci = min(ivec3(c * vg), ivec3(511));
     c = vec3(texelFetch(uLut, ivec2(ci.r, 1), 0).r, texelFetch(uLut, ivec2(ci.g, 1), 0).r, texelFetch(uLut, ivec2(ci.b, 1), 0).r) + n;
     c.b += L < 50.0 ? (50.0 - L) * 0.1 : 0.0;

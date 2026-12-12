@@ -152,7 +152,7 @@ for (let k = 0; k < 260; k++) EXQ[k] = Math.exp(-k / 32);
 // the mood grade: a darkening toward the screen's edges, a tone curve that sinks the shadows but keeps mid-tones readable,
 // and a fine moving film grain, strongest in the dark (MOOD 0 turns it off)
 let MOOD = 1;
-// a scene's colour grade (18m 'grade noir K'): teal pushed into the shadows and amber into the highlights, K strong
+// a scene's cold grade (18m 'grade cold K', 0..1): steel-grey and blue everything but the warm, bright key lights
 let GRADE = 0;
 const VIG = new Float32Array(W * H),
   CRV = new Uint8Array(512),
@@ -422,17 +422,12 @@ function present() {
           L = r * 0.3 + g * 0.55 + b * 0.15,
           n = grn[(i + go) & 65535] * (L < 24 ? L * 0.03 : L < 90 ? 0.72 : 0.72 - (L - 90) * 0.003) * gk; // grain: none on black, faint under the dither
         // muted colour: a little of the way to grey
-        r += (L - r) * 0.12;
-        g += (L - g) * 0.12;
-        b += (L - b) * 0.12;
-        if (GRADE) {
-          const t = Math.min(1, L / 255),
-            sh = (1 - t) * (1 - t) * GRADE * 22,
-            hi = t * t * GRADE * 60;
-          r += hi - sh * 0.6;
-          g += hi * 0.45 + sh * 0.25;
-          b += sh * 0.55 - hi * 0.6;
-        }
+        // muted colour, and the cold grade: warm, bright pixels (lamps, engine fire, bolts) keep their colour
+        const kw = GRADE > 0 ? Math.min(1, Math.max(0, (r - b - 18) / 40)) * Math.min(1, Math.max(0, (L - 25) / 50)) : 1,
+          ds = 0.12 + GRADE * 0.5 * (1 - kw);
+        r += (L - r) * ds - GRADE * 7 * (1 - kw);
+        g += (L - g) * ds;
+        b += (L - b) * ds + GRADE * 9 * (1 - kw);
         r = crv[Math.min(511, (r * vg) | 0)] + n;
         g = crv[Math.min(511, (g * vg) | 0)] + n;
         b = crv[Math.min(511, (b * vg) | 0)] + n + (L < 50 ? (50 - L) * 0.1 : 0); // a cold cast in the deep shadow

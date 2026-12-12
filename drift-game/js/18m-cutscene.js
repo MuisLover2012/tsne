@@ -80,7 +80,7 @@ function parseScene(src) {
       return;
     }
     if (k === "grade") {
-      sc.grade = +w[2] || 1; // a colour grade while it plays: grade noir K (teal shadows, amber highlights; 01-core GRADE)
+      sc.grade = +w[2] || 1; // the cold grade while it plays: grade cold K (0..1; 01-core GRADE)
       return;
     }
     if (k === "then") {
