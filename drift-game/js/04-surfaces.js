@@ -1957,7 +1957,7 @@ function lightAt(x, y, dist) {
 let DUST = [];
 function makeDust(n) {
   DUST = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; LAMPS.length && i < n; i++) {
     const l = LAMPS[i % LAMPS.length];
     DUST.push({ x: l.x + (rnd() - 0.5) * 2, y: l.y + (rnd() - 0.5) * 2, z: 0.15 + rnd() * 0.8, ph: rnd() * 6, l });
   }

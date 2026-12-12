@@ -6,6 +6,7 @@
 const SAVE_KEY = "driftGameSave",
   SAVE_VER = 1;
 const SAVERS = {};
+let PLAYTEST = null; // set while play-testing a level from the editor (19-main.js): the real save is left alone
 // register a part of the game that is saved and loaded
 function saveable(name, save, load) {
   SAVERS[name] = { save, load };
@@ -24,6 +25,7 @@ function applySave(d) {
   return true;
 }
 function saveGame() {
+  if (PLAYTEST) return void toast("No saving in a play-test", 1.6);
   const d = saveData();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
@@ -35,6 +37,7 @@ function saveGame() {
 }
 // load the save in a slot of the browser's storage (the player's save, or the one kept over a change of detail)
 function loadGame(key = SAVE_KEY) {
+  if (PLAYTEST) return void toast("No loading in a play-test", 1.6);
   let d = null;
   try {
     d = JSON.parse(localStorage.getItem(key));

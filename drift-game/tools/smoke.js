@@ -4779,6 +4779,48 @@ const SHOTS = process.argv.includes("--shots");
     Object.values(ctl).every(Boolean),
     ctl,
   );
+  // the editor's Play-test (19-main): index.html#play=editor plays the level kept in localStorage, and never touches the real save
+  {
+    const lc = await b.newContext({ viewport: { width: 640, height: 360 } });
+    await lc.addInitScript(() => {
+      if (location.hash !== "#play=editor") return;
+      const level = {
+        id: "smoke-edit",
+        name: "Smoke edit",
+        w: 12,
+        h: 8,
+        rects: [[1, 1, 10, 6]],
+        spawn: [2.5, 3.5, 0],
+        air: { fog: 0.2, dens: 0.08, fc: [16, 20, 34], hi: 0.3, lc: [255, 196, 140] },
+        amb: 2,
+        gain: 2,
+        props: [["crate", 6.5, 3.5, 0]],
+      };
+      localStorage.setItem("drift.editor.play", JSON.stringify({ level, setup: 0, slot: "smoke-edit" }));
+    });
+    const lp = await lc.newPage();
+    const lerrs = [];
+    lp.on("pageerror", e => lerrs.push(e.message));
+    await lp.goto(URL + "#play=editor");
+    await lp.waitForTimeout(600);
+    const pt = await lp.evaluate(() => {
+      const before = localStorage.getItem(SAVE_KEY);
+      saveGame();
+      return {
+        level: CUR.id === "smoke-edit" && LEVEL.id === "smoke-edit",
+        spawn: Math.abs(P.x - 2.5) < 0.1 && Math.abs(P.y - 3.5) < 0.1,
+        prop: PROPS.length === 1 && ENEMIES.length === 0,
+        hint: getComputedStyle($("playtest")).display !== "none",
+        saveKept: localStorage.getItem(SAVE_KEY) === before,
+      };
+    });
+    check(
+      "play-test: the editor's level is the one in play, you at its spawn, no guards, saving is blocked",
+      Object.values(pt).every(Boolean) && !lerrs.length,
+      { ...pt, lerrs },
+    );
+    await lc.close();
+  }
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();

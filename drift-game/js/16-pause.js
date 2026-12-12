@@ -5,6 +5,7 @@ function togglePause(open = !PAUSEO) {
   $("pause").style.display = open ? "flex" : "none";
   if (open) {
     showControls(false); // always opens on its own list (16a)
+    $("bEditor").textContent = PLAYTEST ? "Back to editor (O)" : "Level editor";
     freeMouse();
     for (const k in keys) keys[k] = false;
     mouseDown = rDown = false;
@@ -36,6 +37,7 @@ $("bQual").onclick = () => {
   localStorage.setItem("drift.quality", q);
   location.reload();
 };
+$("bEditor").onclick = () => (PLAYTEST ? backToEditor() : (location.href = "editor.html")); // the level editor (editor.html)
 $("bSave").onclick = () => {
   togglePause(false);
   saveGame();

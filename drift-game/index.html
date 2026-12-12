@@ -8,12 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&family=Manrope:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script>if (location.hash === "#editor") location.replace("editor.html");</script>
 </head>
 <body>
 <div id="wrap"><canvas id="c"></canvas></div>
 <div id="hit"></div><div id="lowv"></div>
 <div class="ui" id="hud"></div><div class="ui" id="ammo"></div>
-<div class="ui" id="prompt"></div>
+<div class="ui" id="prompt"></div><div class="ui" id="playtest"><b>Play-test</b> &middot; <i>O</i> Back to editor</div>
 <div class="ui" id="toast"></div>
 <div class="ui" id="stealth"></div><div class="ui" id="fin"></div><div class="ui" id="bark"></div><div class="ui" id="cr"></div><div class="ui lbar" id="barT"></div><div class="ui lbar" id="barB"></div>
 <div class="ui" id="dlg"><div id="dlgName"></div><div id="dlgCol"><div id="dlgText"></div><ol id="dlgOpts"></ol></div><small>E skip line · 1-9 or click answer · Esc leave</small></div>
@@ -21,7 +22,7 @@
 <div class="ui" id="menu" style="pointer-events:auto"></div>
 <div class="ui" id="pause" style="pointer-events:auto"><div class="panel box pbox">
   <h2>Paused</h2>
-  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Start over (level 1, unlimited points)</button><button class="btn alt" id="bAll">Learn every skill (test)</button><button class="btn alt" id="bCtl">Controls</button><button class="btn alt" id="bSuit">Suit menu (I)</button><button class="btn alt" id="bQual">Detail</button>
+  <button class="btn" id="bResume">Resume</button><button class="btn alt" id="bSave">Save (F5)</button><button class="btn alt" id="bLoad">Load (F9)</button><button class="btn alt" id="bReset">Start over (level 1, unlimited points)</button><button class="btn alt" id="bAll">Learn every skill (test)</button><button class="btn alt" id="bCtl">Controls</button><button class="btn alt" id="bSuit">Suit menu (I)</button><button class="btn alt" id="bEditor">Level editor</button><button class="btn alt" id="bQual">Detail</button>
   <p class="small" style="color:#566c86;margin-top:14px">P or Esc pauses &middot; on a pad: Menu pauses, d-pad moves, A picks, B resumes</p>
 </div><div class="panel box cbox" id="ctlBox" style="display:none"></div></div>
 <script src="js/01-core.js"></script>

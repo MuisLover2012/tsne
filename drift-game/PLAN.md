@@ -51,6 +51,9 @@ Each layer only uses the ones below it.
   9.5 ms down to 2.5 ms of CPU a frame); shot-up props rebuild about twice as fast (`up2`, `greedy`); `tools/perf.js`
   times every scene. Floors (cell cache), the floor sheen (row by row) and halos (only rows with glow) trimmed
   without changing a pixel. Next candidates: floors' parallax (~0.8 ms), bloom and halos on the card.
+- [x] **Level editor.** A top-down editor (`editor.html`, `editor/`) that reads the real level files, keeps drafts in the
+  browser, exports level-file text and play-tests the open level in the game (`index.html#play=editor`, O to return).
+  Check: `tools/editor.js`.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.

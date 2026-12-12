@@ -97,7 +97,7 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
 - Keyboard and mouse: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch
   (slide when you crouch while sprinting) · double-tap A/D/S or Alt dodge · Q or middle-click punch (hold it close behind someone unaware: takedown) ·
   Space jump (vault when facing low cover) · Z/X lean · G throw a noise-maker · E use (talk, console, drag a body, hide it in a cargo bin, hold by a body to take its uniform, vault; never a takedown) · H holster · V third person ·
-  P or Esc pause · [ ] brightness. Click the screen to take the mouse. In full screen the browser keeps Esc for itself,
+  P or Esc pause · O back to the level editor (only in a play-test) · [ ] brightness. Click the screen to take the mouse. In full screen the browser keeps Esc for itself,
   so losing the mouse mid-play (Esc, or switching windows) pauses the game (16-pause).
 - Keys added since: F stim · B bandage (Patch up) · Y tag (Sharp eye) · N smoke bomb (Smoke screen) · 1/2 or Tab swap main gun and sidearm · T next variant.
 - Controller (Xbox layout, `pollPad` in 09-ui): LS move (click: sprint, until you let the stick go) · RS look (click: crouch) · RT fire, or punch
@@ -207,6 +207,46 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
     market stall. Story quests come later.
 - **Sidearm** (`swapWeapon`, `SLOT` in 15a): every build also carries a pistol (or a compact gun if its main gun is a
   handgun). Each keeps its own magazine; reserve cells are shared. A reset puts the main gun back in your hands.
+
+## Level editor (`editor.html`, `editor/`)
+- Open `editor.html` next to `index.html` (no build, no server), or pick "Level editor" in the game's pause menu; `index.html#editor` goes there too.
+  It loads the real `content/levels/*.js`, so the level files stay the only source of truth. A level is drawn top down.
+- Tools in the left bar (floor, carve, doors, pillars, glass, props with a filtered palette, lamps, guards and their patrols, work spots, ...) and a Select
+  tool: click, shift-click, drag a box, drag to move, grips to resize or turn. Right panel: Inspect, Things, Level, Layers.
+  Keys: pan with middle or right drag (or Space and drag), wheel zooms, 0 fits, R / Q / E turn, Delete, Cmd/Ctrl+D copy,
+  Cmd/Ctrl+Z undo (Shift: redo), arrows nudge (Shift: a cell), Alt: no snapping, Esc back to Select.
+- Every change is kept as a **draft** in this browser's localStorage (`drift.editor.draft.<id>`); the top bar shows "draft saved"
+  or "same as file", and "Revert to file" drops it. New levels (`new-1`, ...) live only as drafts until exported.
+- **Export** shows the level as text in the style of `content/levels/*.js` (copy or download). To add it: save it as
+  `content/levels/<id>.js` and add its script tag in `index.html` (and in `editor.html`, so the editor lists it).
+  "Export all drafts" gives every changed level at once.
+- **Play-test** (top bar) saves the open level and the picked guard setup under `drift.editor.play` and goes to
+  `index.html#play=editor` in the same window (an iframe may block popups). The game loads that level, resets the room on
+  that setup and puts you at the spawn; a "Play-test · O Back to editor" tag shows top left. **O** (or the pause menu's
+  "Back to editor", or clicking the tag) returns to `editor.html#level=<id>` with that level open. F5 and F9 do nothing while
+  play-testing (`PLAYTEST` in `js/18-save.js`), so your real save is never touched. A level without guard setups still runs.
+  Play-test goes to the page named in `<meta name="drift-game">` of the editor page, and stores the editor's own page name
+  as `back` in the play-test data, so O returns to the page it left (default `editor.html`).
+- **Stand-alone editor** (its own claude.ai artifact, separate from the game): `node tools/editor-artifact.js [folder]`
+  (default `/home/user/editor-artifact/`) builds `index.html` and `editor.html` (the editor, its meta pointing at
+  `game.html`), `game.html` (the game's `index.html`) and copies of `js/`, `css/`, `content/` (with its README, which the
+  prompt reads) and `editor/`. Publish the whole folder. In the artifact's frame, Export saves with the artifact
+  `downloads` capability when there is one (else a download link); the text box with Copy is always there.
+- **Prompt tab** (`editor/prompt.js` builds and checks, `editor/promptui.js` is the tab; the top bar's Prompt button opens it).
+  It needs the artifact `sample` capability; without it the tab only says "Prompting works in the stand-alone editor on
+  claude.ai". Write a request, then **Make a new level** (a new draft level) or **Change this level** (sends the open level
+  and your words; the reply replaces it as one undoable step). Model: Fast / Balanced / Best. Stop cancels; Try again skips
+  the cache; the tab keeps the prompts of this session (click to reuse).
+  - The prompt (`EDITOR.promptText`, about 10 KB to make, up to ~30 KB with a big level to change) holds the job, the world,
+    the "The level format" table of `content/README.md` (fetched; a short built-in summary if that fails), every prop
+    model with its size in cells, the guard fields, the runner level and a slice of the training level as examples, and
+    the rules (one JSON object only, radians, everything on open floor, doors between open areas, a few lamps, a setup).
+  - `EDITOR.checkLevel` mends the answer and lists what it fixed: fills missing id, name, size, air, amb, gain; clamps w and h
+    (8 to 80); trims or drops floor rects outside the 1-cell border; drops doors that are not on a wall between open floor,
+    pillars off the floor and windows off walls; drops unknown prop models; moves props, lamps, guards, patrol points,
+    work and talk spots, chests and the spawn off walls to the nearest open cell; drops duties that name a missing work
+    spot or talk pair; drops unknown tempers and unknown top-level keys; adds lamps (at least 3) and an empty setup.
+- Check: `node tools/editor.js` (also builds the stand-alone folder and tries it over http, with a fake `window.claude`).
 
 ## Cutscenes (`js/18m-cutscene.js`, scenes in `js/18n-scenes.js`, how to write one in `CUTSCENES.md`)
 A scene is a short text script: who is in it and where they start, then timed lines for walking, turning, poses and
@@ -1017,7 +1057,8 @@ you, more so if they were close.
 | 18r-cutfleet | the world round a space cutscene: the fleet (`fleetHull`, `fleetLayout`, `drawHulls`, window and pin lights `drawLights`, shuttles and far lights `drawTraffic`, dust `cutMotes`), a sky with no sun (`fleetSky`), the Concord (`drawConcord`: sphere, rings, dock) and the light it gives (`cutLight`) |
 | 18s-cutfight | fights in space cutscenes: the `fire`, `blast` and `dead` cues (`shipCue`), bolts (`fightBolts`, `drawBolts`), hits and blasts (`drawHit`, `drawBlast`, `drawRing`), smoke from wounds (`drawWound`), parts torn loose (`loosePart`), dying engines (`enginePower`), the dead ship's turn (`shipAt`), their sounds (`cutFightSound`) |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
-| 19-main | keyboard and mouse, the main loop, start |
+| 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
+| `editor.html`, `editor/` | the level editor (`format.js` level text, `model.js` the open level, drafts and undo, `draw.js` the map, `ui.js` panels, `editor.js` mouse, keys and the top bar, `editor.css`). Not part of the game; it loads the engine files only for prop sizes |
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
@@ -1053,6 +1094,7 @@ you, more so if they were close.
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
+- `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
 - `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
@@ -1075,4 +1117,7 @@ you, more so if they were close.
   the spacewalk and flying, and prints per scene the average and 95th-percentile milliseconds split into update, drawing,
   HUD and the finish, then the functions taking the most time. `--gpu` times the graphics-card finish (in a small window,
   so the emulated card keeps up), `--only fight`, `--frames 240`, `--quality 2`.
+- `node drift-game/tools/editor.js` (about 10 s): the level editor. Opens it with no console errors, exports every level
+  and evaluates the text back to the same data, moves a prop, clicks Play-test and checks the game has that level with the
+  moved prop, then O back to the editor.
 - `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.
