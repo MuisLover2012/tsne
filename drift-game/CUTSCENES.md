@@ -70,7 +70,7 @@ hide guards
 | `scene NAME "Title"` | the scene's name (used by `playScene`) and a title for the timeline |
 | `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as in `PEOPLE_DEF`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
 | `cast ID = prop KIND [at X Y Z] [hidden]` | a thing in the scene, not a person: KIND is a model in `PROP_M` (`js/04-surfaces.js`), e.g. `package` (a brown wrapped package, tied with cord). It can be carried, put down and slid (below) |
-| `mark NAME X Y` | a named place to walk to or point the camera at |
+| `mark NAME X Y [Z]` | a named place to walk to or point the camera at (Z: a height, in space) |
 | `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
 | `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |
 | `grade cold K` | the cold grade while the scene plays (K 0 to 1): steel grey-blue everywhere, but warm bright things (lamps, engine fire, bolts) keep their colour |
@@ -87,6 +87,31 @@ engines), `hauler` (big, slow, amber) or `cutter` (red). A ship moves with
 `fly to X Y Z[, X Y Z ...] [over S | speed N] [ease]`: it banks and pitches along the path and leaves an engine trail.
 `cam follow SHIP` sits behind and above it (`up N`, `dist N`). The sound is a low hum, and each ship's engine gets
 louder, pans and drops in pitch as it passes. `hide station` leaves the station out. Demo: `flyby`.
+
+**The fleet and the Concord** (`js/18r-cutfleet.js`; the lore has no planets and no sun near, only far stars):
+- `fleet [seed N] [clear R]`: old, patched hulls at every distance round the scene, with lit window rows, blinking pin
+  lights and radiator fins, shuttles crawling between them, lights of ships too far to see, and dust streaking past a
+  moving camera. Everything sits at its place in 3D, so it slides past with real parallax. No station and no sun. The
+  way from 0 0 0 toward the Concord is kept clear (`clear`, 80 cells), so fly your ships along it.
+- `concord at X Y Z [radius R]`: the Concord, the fleet's centre: two separate rings round a huge plated sphere lit
+  from inside, and a huge dock. It also gives the light the ships are lit by. Put it thousands of cells off.
+- Extra ship kinds: `deckship` (the runners' deck: a huge bow with a lit dock mouth a runner flies out of; the runner
+  starts inside at about `-24 0 -4.8` with the deck ship at `0 0 0 face E`), `spacer` (the spacers' big wedge with its
+  open deck), `raider` and `raider2` (Unchained arrowheads), and old hulls `hulkA`, `hulkB`, `hulkC` to place near the
+  camera by hand.
+
+**Fights** (`js/18s-cutfight.js`). Ships take three more cues:
+
+| cue | what it does |
+|---|---|
+| `ID fire at SHIP [part P] [for D] [rate R] [speed V] [miss \| flak]` | bolts from ID's guns at SHIP (or at a part of it), R a second (5) for D seconds (1), flying V cells a second (140) and led onto where the target will be. About a third go wide unless `miss` (all go wide) or `flak` (each bursts near the target). A hit flashes and sprays sparks and chips; a muzzle flashes for each shot |
+| `ID blast [part P] [size S] [off]` | a blast on ID (at a part): a white flash, a fireball, a ring of fire, sparks, chips and burning pieces flying off, then smoke trailing from the wound and the fire flickering there. The part is burnt dark and its engines sputter out; `off` tears it loose to tumble away, burning |
+| `ID dead [over D] [tumble DEG]` | its engines die over D seconds (1.2) with a sputter, its lights dim, and it starts to turn over slowly (8 degrees a second). Make it drift with a last `fly ... ease out` |
+
+Parts are the ship's `spots` in `SHIPS` (18p); a part name matches every spot it starts: `part engine` is `engineL`,
+`engineR` and `engineT` on the runner, `part gun` is `gunL` and `gunR`. Ships streak speed lines off their wing tips
+when they go fast. Each shot cracks, each hit clangs, flak pops, a blast booms and rolls, a dying ship's engines whine
+down; a ship's engine hum fades with its power. The opening's ambush, `opening2`, uses all of it.
 
 ## Times
 

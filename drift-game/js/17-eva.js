@@ -117,8 +117,8 @@ function buildStation() {
   // big faces are split into panels a little apart in shade, so the hull reads as plates, not one flat colour
   for (const b of EVA_BOXES) b.faces = boxFaces(b);
 }
-// the six faces of a box: corners, outward normal, and panels of at most 2.5 cells
-function boxFaces(b) {
+// the six faces of a box: corners, outward normal, and panels of at most tile cells (2.5)
+function boxFaces(b, tile = 2.5) {
   const [x0, y0, z0] = b.a,
     [x1, y1, z1] = b.b,
     out = [];
@@ -126,8 +126,8 @@ function boxFaces(b) {
   const face = (o, e1, e2, n) => {
     const l1 = Math.hypot(...e1),
       l2 = Math.hypot(...e2),
-      n1 = Math.max(1, Math.ceil(l1 / 2.5)),
-      n2 = Math.max(1, Math.ceil(l2 / 2.5));
+      n1 = Math.max(1, Math.ceil(l1 / tile)),
+      n2 = Math.max(1, Math.ceil(l2 / tile));
     for (let i = 0; i < n1; i++)
       for (let j = 0; j < n2; j++) {
         const p = (a, c) => [

@@ -69,7 +69,7 @@ function parseScene(src) {
     }
     if (k === "mark") {
       if (isNaN(+w[2]) || isNaN(+w[3])) bad("write it as: mark NAME X Y");
-      sc.marks[w[1]] = { x: +w[2], y: +w[3] };
+      sc.marks[w[1]] = { x: +w[2], y: +w[3], ...(isNaN(+w[4]) || w[4] === undefined ? {} : { z: +w[4] }) }; // a height too, in space
       return;
     }
     if (k === "place") {
@@ -78,6 +78,10 @@ function parseScene(src) {
     }
     if (k === "level") {
       sc.level = w[1]; // played on another deck (content/levels): it is built before the scene starts
+      return;
+    }
+    if (k === "fleet" || k === "concord") {
+      sc[k] = optsOf(w.slice(1), bad); // the fleet round a scene in space, the Concord far off (18r)
       return;
     }
     if (k === "grade") {
@@ -117,7 +121,23 @@ function parseScene(src) {
 // options after a command: "over 2", "for 3", "h .7", "left", ... as { over: 2, h: 0.7, left: true }
 function optsOf(w, bad) {
   const o = {};
-  const NUM = ["over", "for", "speed", "h", "zoom", "dist", "radius", "turn", "push", "vol", "shake", "up"];
+  const NUM = [
+    "over",
+    "for",
+    "speed",
+    "h",
+    "zoom",
+    "dist",
+    "radius",
+    "turn",
+    "push",
+    "vol",
+    "shake",
+    "up",
+    "size",
+    "rate",
+    "tumble",
+  ];
   for (let i = 0; i < w.length; i++) {
     const k = w[i];
     if (typeof k === "object")
@@ -196,6 +216,7 @@ function compileScene(name) {
   sc.titles = [];
   sc.fire = [];
   sc.shakes = [];
+  sc.fight = [];
   sc.end = null;
   for (const id of sc.order) sc.actors[id] = castActor(sc, sc.cast[id]);
   for (const c of sc.cues) compileCue(sc, c);
@@ -334,6 +355,7 @@ function actorCue(sc, a, c) {
     cue = { t0, t1: t0, v, ln: c.ln };
   if (a.prop && !["at", "show", "hide", "with", "down", "slide"].includes(v))
     bad(`${a.id} is a thing: at, with SOMEONE (carried in their hands), down (let go where it is), slide to X Y Z, show, hide`);
+  if (a.ship && SHIP_CUES.includes(v)) return shipCue(sc, a, c, o); // firing, blasts, going dead (18s)
   if (v === "with") {
     if (!sc.actors[w[2]] || sc.actors[w[2]].prop || sc.actors[w[2]].ship) bad(`${a.id} with needs someone from the cast`);
     cue.with = w[2];
@@ -404,7 +426,7 @@ function actorCue(sc, a, c) {
     cue.t1 = t0 + (optsOf(w.slice(3), bad).for || 0);
     cue.back = optsOf(w.slice(3), bad).for ? s.pose : null;
   } else if (v === "hide" || v === "show") cue.vis = v === "show";
-  else bad(`${a.id} can: at, walk, run, sneak, fly (ships), face, pose, nod, tilt, hide, show`);
+  else bad(`${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, nod, tilt, hide, show`);
   c.t1 = cue.t1;
   a.cues.push(cue);
   a.cues.sort((p, q) => p.t0 - q.t0);
@@ -624,7 +646,7 @@ function rigPose(sc, q, t) {
   } else if (q.rig === "orbit") {
     const a0 = o.from ? dirOf(sc, o.from, A, q.t0, () => {}) : q.fa0;
     [x, y] = from(A, a0 + (((o.turn ?? 20) * PI) / 180) * (t - q.t0), o.radius ?? 1.8);
-    h = o.h ?? 0.75;
+    h = o.h ?? (A.z !== undefined ? A.z + (o.up ?? 0) : 0.75); // round a ship: level with it (up N above)
     look = { ...head(A), z: headZ(A) - 0.15 };
   } else if (q.rig === "pov") {
     x = A.x;

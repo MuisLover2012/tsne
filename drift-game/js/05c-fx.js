@@ -141,6 +141,37 @@ const FXK = {
     g: 0,
     soft: 0,
   },
+  // the heart of a blast in space: white-hot, through yellow and orange to a deep red glow, swelling as it slows
+  fireball: {
+    draw: "glow",
+    ramp: [
+      [0, 255, 250, 225, 2],
+      [0.12, 255, 214, 120, 1.5],
+      [0.4, 250, 120, 45, 0.85],
+      [0.75, 150, 45, 25, 0.35],
+      [1, 70, 20, 20, 0],
+    ],
+    s0: 0.15,
+    s1: 0.55,
+    drag: 2.4,
+    g: 0,
+    soft: 0,
+  },
+  // the smoke a blast leaves in space: lit warm from inside at first, then dark and spreading, no up or down
+  soot: {
+    draw: "smoke",
+    ramp: [
+      [0, 100, 76, 64, 0],
+      [0.08, 70, 62, 62, 0.7],
+      [0.45, 50, 52, 60, 0.45],
+      [1, 34, 38, 48, 0],
+    ],
+    s0: 0.2,
+    s1: 1.4,
+    drag: 0.8,
+    g: 0,
+    soft: 0,
+  },
   // smoke out of a torn hull in space: grey, spreading, no up or down
   vent: {
     draw: "smoke",
@@ -238,10 +269,11 @@ function sparkKind(c) {
   });
 }
 // a chip in one of the palette's colours on the deck (blood, bits of what was hit, debris), made once per colour: the
-// hot colours (white, yellow, orange) glow as falling sparks, the rest are solid bits; blood doesn't bounce
-function chipKind(c) {
+// hot colours (white, yellow, orange) glow as falling sparks, the rest are solid bits; blood doesn't bounce. space: no
+// gravity (debris off a ship)
+function chipKind(c, space = false) {
   c &= 15;
-  const name = "chip" + c;
+  const name = "chip" + c + (space ? "s" : "");
   if (FXK[name]) return FXK[name];
   const r = XRGB[c * 3],
     g = XRGB[c * 3 + 1],
@@ -262,7 +294,7 @@ function chipKind(c) {
     s0: 0.007,
     s1: 0.006,
     drag: 0,
-    g: 5,
+    g: space ? 0 : 5,
     bounce: c === 1 || c === 2 ? 0 : 0.35,
   });
 }
@@ -316,6 +348,39 @@ function fxBurst(k, x, y, z, n, speed, life, o = {}) {
       o.size ?? 1,
       o.bright ?? 1,
     );
+  }
+}
+// a spray as it looks age seconds after it left x y z, worked out from a seed rather than moved frame by frame (a
+// cutscene is drawn from its clock): the same n particles as fxBurst, each slowed by its kind's drag, carried along by
+// base (the source's velocity) and gone once its own life is over. o: dir, spread, base, size, bright as fxBurst
+function fxBurstAt(k, x, y, z, n, speed, life, age, seed, o = {}) {
+  const K = typeof k === "string" ? FXK[k] : k,
+    base = o.base || [0, 0, 0],
+    dir = o.dir,
+    spread = o.spread ?? 1,
+    slow = K.drag ? (1 - Math.exp(-K.drag * age)) / K.drag : age,
+    keep = K.drag ? Math.exp(-K.drag * age) : 1;
+  for (let i = 0; i < n; i++) {
+    const r = j => hsh(seed, i, j),
+      li = life * (0.5 + r(4));
+    if (age >= li || age < 0) continue;
+    let v = [r(0) * 2 - 1, r(1) * 2 - 1, r(2) * 2 - 1];
+    if (dir) v = [dir[0] + v[0] * spread, dir[1] + v[1] * spread, dir[2] + v[2] * spread];
+    const l = Math.hypot(v[0], v[1], v[2]) || 1,
+      s = (speed * (0.35 + r(3) * 0.65)) / l,
+      j = fxEmit(
+        K,
+        x + base[0] * age + v[0] * s * slow,
+        y + base[1] * age + v[1] * s * slow,
+        z + base[2] * age + v[2] * s * slow,
+        base[0] + v[0] * s * keep,
+        base[1] + v[1] * s * keep,
+        base[2] + v[2] * s * keep,
+        li,
+        (o.size ?? 1) * (0.7 + r(5) * 0.6),
+        o.bright ?? 1,
+      );
+    if (j >= 0) FXA[j * 4] = age;
   }
 }
 // a steady stream from a nozzle that moves (a ship's engine, a leak, a suit jet). st: the emitter's own memory (any
