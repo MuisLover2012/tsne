@@ -39,6 +39,7 @@ function wallStart(kind, n) {
   P.wall.n0 = P.wallN;
   P.jv = kind === "wallrun" ? Math.max(P.jv, ACRO.run.lift) : 0;
   if (kind === "wallrun" && slipRank()) P.ifr = Math.max(P.ifr || 0, ACRO.slip.ifr);
+  if (kind === "wallrun") chainMove("wallrun");
   P.dip = Math.max(P.dip, kind === "hang" ? 0.3 : 0.1);
   P.shake = Math.max(P.shake, 0.05);
   sfx(kind === "hang" ? "grip" : footKey("R", P.x, P.y), 1);
@@ -138,7 +139,18 @@ function acroTick(dt) {
 }
 on("tick", ({ dt }) => acroTick(dt));
 // a slide gives Perfect dodge's i-frames
-on("slide", () => slipRank() && (P.ifr = Math.max(P.ifr || 0, ACRO.slip.ifr)));
+on("slide", () => slipRank() && ((P.ifr = Math.max(P.ifr || 0, ACRO.slip.ifr)), chainMove("slide")));
+// Perfect dodge chains your moves: a slide or a wall run makes the dodge ready at once, and a dodge makes the slide
+// and the wall run ready again, so you can weave slide, wall run and dodge through gunfire without a pause
+function chainMove(from) {
+  if (!slipRank()) return;
+  if (from === "dodge") {
+    P.slideCd = 0;
+    ACR.ran = false;
+    ACR.again = 0;
+  } else P.dodgeCd = 0;
+}
+on("dodge", () => chainMove("dodge"));
 // a bolt through your i-frames: with Perfect dodge, time slows (you keep a little more of your speed than they do)
 on("dodged", () => {
   const S2 = ACRO.slip;

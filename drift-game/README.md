@@ -465,8 +465,9 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     really stride on it: the step count runs on, so the head bobs, each footfall sounds and your body plays the run
     cycle with its feet on the wall's face, tipped out from the wall (`WALLBODY` in 13-walk); the run keeps to the wall
     it started on and steps off at a post, a corner or a doorway; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
-    to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). A build's `bulletTime` now
-    counts as having Perfect dodge. In third person a dodge throws your body into a wide lunge leaning the way you
+    to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). Perfect dodge also chains the moves (`chainMove`): a slide or a wall
+    run makes the dodge ready at once, and a dodge readies the slide and the wall run again, to weave through gunfire.
+    A build's `bulletTime` now counts as having Perfect dodge. In third person a dodge throws your body into a wide lunge leaning the way you
     go (`DODGE_BODY`), and any leaning body (yours or a guard's) is lifted so its leading foot never sinks into the
     deck (`voxAxes`, `lowOf` in 03). Reflex also speeds gun swaps and drawing (`swap`, base 0.33 s).
   - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
@@ -477,7 +478,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
     too), **Vanish** (signature: a takedown makes you invisible for 5 s).
   - **Stats scale their own moves** (the `per` of each stat in `content/skills.js`, read with `stat` in the tree
-    files): a point of Reflex makes the dodge ready 5% sooner (`dodgeCd`: 1.75 s with the perk, 0.88 s at Reflex 10)
+    files): a point of Reflex makes the dodge ready 6% sooner (`dodgeCd`: 1.4 s with the perk, 0.56 s at Reflex 10)
     and a wall run and wall grab last 5% longer (`wallRunLen`, `wallHold`); Body holds a human shield and keeps
     rammed guards down 5% longer (`shieldHold`, `ramDown`); Endurance makes a bandage heal 5% more and the reserve
     sprint cost 5% less health (`patchHeal`, `reserveCost`); Nerve makes a false trail last 8% longer (`traceLen`);

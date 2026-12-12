@@ -49,13 +49,13 @@ const STATS = [
   {
     id: "ref",
     n: "Reflex",
-    d: "Quick hands and feet. A point: run 3% faster, reload and switch guns 5% faster. Your Reflex moves grow with it: the dodge is ready 5% sooner, and you run on a wall and hang on one 5% longer.",
+    d: "Quick hands and feet. A point: run 3% faster, reload and switch guns 5% faster. Your Reflex moves grow with it: the dodge is ready 6% sooner, and you run on a wall and hang on one 5% longer.",
     per: {
       walk: { mul: 0.03 },
       run: { mul: 0.03 },
       reload: { mul: -0.05 },
       swap: { mul: -0.05 },
-      dodgeCd: { mul: -0.05 },
+      dodgeCd: { mul: -0.06 },
       wallRunLen: { mul: 0.05 },
       wallHold: { mul: 0.05 },
     },
@@ -276,7 +276,7 @@ const TREES = [
         n: "Dodge",
         act: "dodge",
         max: 1,
-        per: { dodges: { add: 1 }, dodgeCd: { mul: 2.5 } },
+        per: { dodges: { add: 1 }, dodgeCd: { mul: 2 } },
         d: "You can dodge (double-tap a direction). It carries you partly through gunfire, enough to rush a room, but it has a hefty cooldown (shorter with every point of Reflex) and doesn't slow time.",
       },
       {
@@ -338,7 +338,7 @@ const TREES = [
         act: "timeslip",
         max: 1,
         per: {},
-        d: "Dodges, slides and wall runs give you a few i-frames. Time one just as a round arrives and time slows: a little less for you than for them, enough for a few kills.",
+        d: "Dodges, slides and wall runs give you a few i-frames. Time one just as a round arrives and time slows: a little less for you than for them, enough for a few kills. Your moves also chain: a slide or a wall run makes the dodge ready at once, and a dodge readies the slide and the wall run again.",
       },
     ],
   },

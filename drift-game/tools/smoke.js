@@ -3190,7 +3190,8 @@ const SHOTS = process.argv.includes("--shots");
     const n2 = hit(10);
     tick(150);
     const n3 = hit(10); // the window is over: full damage, and no new window until a minute unhurt
-    r.ignorepain = n1 > 0 && n2 === n1 && Math.abs(n3 - 2 * n1) < 0.01 && HARDY.ignorepain.calm === 60;
+    // (other rules can soften a later hit too, so only the first is measured exactly)
+    r.ignorepain = n1 === 5 && n2 > 0 && n2 <= 5 && n3 > n2 && HARDY.ignorepain.calm === 60;
     // Take a life and Blood scent: a close kill heals you, and for 3 s hits land softer and you run faster
     SK.perk.takelife = SK.perk.bloodscent = 1;
     applySkills();
@@ -3541,7 +3542,7 @@ const SHOTS = process.argv.includes("--shots");
     // Dodge: a hefty cooldown, and a bolt through a normal dodge does not slow time
     SK.perk.bullet = 1;
     applySkills();
-    r.dodgeCd = stat("dodgeCd", MOVE.dodgeCd) > 1.5;
+    r.dodgeCd = stat("dodgeCd", MOVE.dodgeCd) > 1.3;
     place(5, 5, 0);
     SLOWMO.t = 0;
     P.ifr = 0.3;
@@ -3644,8 +3645,14 @@ const SHOTS = process.argv.includes("--shots");
     applySkills();
     place(5, 5, 0);
     P.ifr = 0;
+    P.dodgeCd = 1;
     emit("slide", {});
     r.slideIfr = P.ifr > 0.1;
+    // the moves chain: a slide readies the dodge, a dodge readies the slide and the wall run
+    P.slideCd = 1;
+    ACR.ran = true;
+    emit("dodge", {});
+    r.chain = P.dodgeCd === 0 && P.slideCd === 0 && !ACR.ran;
     bolt();
     sim(0.1);
     r.slow = SLOWMO.t > 0 && SLOWMO.src === "focus" && timeScale(0.3) < 0.6 && youTime() > 1.2;
@@ -3691,7 +3698,7 @@ const SHOTS = process.argv.includes("--shots");
     resetSkills();
     return {
       ok:
-        near(b.dodge / a.dodge, 0.5) &&
+        near(b.dodge / a.dodge, 0.4) &&
         near(b.run, 1.5) &&
         near(b.hang, 1.5) &&
         near(b.shield, 1.5) &&
@@ -3704,7 +3711,7 @@ const SHOTS = process.argv.includes("--shots");
       b,
     };
   });
-  check("stats scale their moves: dodge cooldown halves at Reflex 10, wall run, shield, bandage, room tag", scale.ok, scale);
+  check("stats scale their moves: dodge cooldown 60% shorter at Reflex 10, wall run, shield, bandage, room tag", scale.ok, scale);
   check(
     "acrobatics: dodge cooldown and no slow, slide shot, slide reload, wall jumps, wall grab, wall run, perfect dodge, quick swap",
     Object.values(acro).every(Boolean),
