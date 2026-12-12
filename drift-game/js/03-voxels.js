@@ -617,8 +617,8 @@ const ARM_POSES = {
   // a human shield (15g): the guard stands right in front of you, its back to your chest; your left arm goes over
   // its shoulder beside the helmet and the hand hooks down over the front of that shoulder (placed for
   // JUGG.shield's fit and side), the right pushes a pistol out past them; the held guard pulls at that hand with both
-  shield: [[-9.5, 6, 45], [-8.3, 16.6, 42.5], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
-  clutch: [[-7, 4, 35], [-5.3, 5.9, 41.6], [5, 6, 35], [-3, 6.5, 40.6]],
+  shield: [[-9.5, 6, 45], [-8.3, 14.2, 42.8], [8.8, 4.5, 40.5], [7.2, 14.5, 42.5]],
+  clutch: [[-7, 4, 35], [-5.3, 5.6, 41.9], [5, 6, 35], [-3, 6.2, 40.9]],
   // hanging on a wall (Wall grab, 15e): both hands up over the head, gripping the wall in front
   hang: [[-6.6, 3, 46.5], [-4.6, 7, 51.5], [6.6, 3, 46.5], [4.6, 7, 51.5]],
   // a body over your right shoulder (Infiltration's running grab): the right arm hooked up under its knees, clamping

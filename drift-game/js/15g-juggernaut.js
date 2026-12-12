@@ -30,10 +30,11 @@ const JUGG = {
   // shield: reach to grab; the fit (voxels in front) and step to your left when your body is drawn (right in front,
   // your arm over their shoulder) and through your own eyes (eye: off to the side, so you see past them); how long
   // they hold still; your pace; one-handed spread; the shove and how long they lie after it; the share of a round
-  // the shield soaks up (the rest goes through to you); how many rounds it takes before it bursts apart
+  // the shield soaks up (the rest goes through to you); how many rounds it takes before it bursts apart;
+  // the height of your chest (body plan), where they rest against you
   shield: {
     reach: 1.1,
-    fit: 15,
+    fit: 12.5,
     side: 0.041,
     eye: [14, 0.16],
     hold: 8,
@@ -42,6 +43,7 @@ const JUGG = {
     shove: 4,
     down: 1.4,
     soak: 0.5,
+    chest: 38,
     hits: 5,
   },
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
@@ -254,11 +256,13 @@ function shieldTick(dt) {
   const x0 = e.x,
     y0 = e.y,
     k = Math.min(1, sh.t / 0.15),
-    [fit, off] = playerBody() ? [JUGG.shield.fit, JUGG.shield.side] : JUGG.shield.eye,
-    side = off * k;
+    me = playerBody(),
+    [fit, off] = me ? [JUGG.shield.fit, JUGG.shield.side] : JUGG.shield.eye,
+    side = off * k,
+    h = me ? JUGG.shield.chest * PS * VS : 0; // as your chest leans (a step, a hit), they go with it
   gripPlace(e, { x: P.x, y: P.y, fa: P.a, oz: 0, lean: [0, 0] }, k, fit); // as a grip holds them (13l)
-  e.x += Math.sin(P.a) * side;
-  e.y -= Math.cos(P.a) * side;
+  e.x += Math.sin(P.a) * side + (me ? me.lean[0] * h : 0);
+  e.y += -Math.cos(P.a) * side + (me ? me.lean[1] * h : 0);
   if (solid(e.x, e.y)) [e.x, e.y] = [x0, y0]; // never into a wall
   e.flash -= dt;
   e.fl -= dt;

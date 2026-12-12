@@ -798,7 +798,7 @@ hanging down your back (`carryTick`, `drapePose`, `INFIL.carry`). A dragged body
 each, its shoulders trailing on the deck behind you and swinging round as you turn (`dragTick`, `dragTilt`, `DRAG`).
 A human shield stands right in front of you, its back to your chest: your left arm goes over its shoulder beside
 the helmet, the hand hooks down over the front of that shoulder and its hands pull at yours (`JUGG.shield.fit` and
-`side`; through your own eyes it is held off to the left, `eye`, so you see past it). It stops half of each round
+`side`; it goes with your chest as you lean into a step, `chest`; through your own eyes it is held off to the left, `eye`, so you see past it). It stops half of each round
 (`soak`, stat `shieldSoak`; the rest goes through to you) and after five rounds (`hits`) it bursts into voxel pieces
 like a broken crate (`shieldBreak`, using 13p's `scatter`, which `shatter` also uses for props), leaving no body. Carry and drag work crouched too: the pose is
 the crouch legs with the same arms (`crouch+carry`, `c0+drag`), and the body follows your hands down. When they are let go or thrown,
