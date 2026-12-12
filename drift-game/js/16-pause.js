@@ -42,3 +42,9 @@ $("bReset").onclick = () => {
   togglePause(false);
   startOver();
 };
+// test help: every stat and perk at its top in one press (kept out of the Skills screen so it is never pressed by accident)
+$("bAll").onclick = () => {
+  togglePause(false);
+  learnAll();
+  toast("Every skill learned", 2);
+};

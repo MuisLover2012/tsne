@@ -14,7 +14,7 @@ const SHARP = {
   aim: 0.07, // how far off your aim (radians, beyond the guard's own width) a guard can be and still be tagged
   range: 40, // the farthest you can tag
   twice: 0.35, // two taps this close together pulse the room
-  roomCd: [0, 30, 45], // the pulse's cooldown by rank (the whole place takes longer)
+  roomCd: [0, 20, 30], // the pulse's cooldown by rank (the whole place takes longer)
   roomCells: 700, // the most floor cells a room's flood fill takes in
   pulseLen: 0.8, // how long the pulse ring takes to spread
   pulseR: [0, 12, 30], // how far it is drawn spreading

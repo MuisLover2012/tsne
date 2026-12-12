@@ -43,8 +43,14 @@ const STATS = [
   {
     id: "end",
     n: "Endurance",
-    d: "Taking punishment and lasting. A point: 10% more stamina and 3% less damage, on top of armour. Your Endurance moves grow with it: a bandage heals 5% more and sprinting on reserve costs 5% less health.",
-    per: { stamina: { mul: 0.1 }, dmgTaken: { mul: -0.03 }, patchHeal: { mul: 0.05 }, reserveCost: { mul: -0.05 } },
+    d: "Taking punishment and lasting. A point: 10% more stamina and 3% less damage, on top of armour. Your Endurance moves grow with it: a bandage heals 5% more, sprinting on reserve costs 5% less health, and Patch up, Adrenaline and Last breath are ready 4% sooner.",
+    per: {
+      stamina: { mul: 0.1 },
+      dmgTaken: { mul: -0.03 },
+      patchHeal: { mul: 0.05 },
+      reserveCost: { mul: -0.05 },
+      toughCd: { mul: -0.04 },
+    },
   },
   {
     id: "ref",
@@ -92,23 +98,32 @@ const TREES = [
     k: [
       {
         id: "lean",
+        how: {
+          keys: "Hold Z or X beside a wall or cover.",
+          pad: "Aim (LT) while pressed up against a wall or tall cover and you lean round it by yourself. Or hold d-pad left or right.",
+        },
         n: "Lean",
         act: "lean",
         max: 1,
         per: {},
-        d: "Lean out of cover (Z/X). While you lean from cover you get extra armour on top of Endurance and your gear.",
+        d: "Lean out of cover. While you lean from cover you get extra armour on top of Endurance and your gear.",
       },
       {
         id: "killcam",
+        how: { auto: "Works by itself: get 4 kills inside a minute." },
         n: "Killcam",
         up: "lean",
         act: "killstreak",
         max: 1,
         per: {},
-        d: "Six kills inside a minute earn a killcam: for a second, rounds go straight through you so you can keep shooting.",
+        d: "Four kills inside a minute earn a killcam: for a second, rounds go straight through you so you can keep shooting.",
       },
       {
         id: "ram",
+        how: {
+          keys: "Sprint (Shift) straight into a guard or a crate.",
+          pad: "Sprint (click the left stick) straight into a guard or a crate.",
+        },
         n: "Battering ram",
         up: "lean",
         act: "charge",
@@ -119,6 +134,10 @@ const TREES = [
       },
       {
         id: "shield",
+        how: {
+          keys: "In a fight, walk up to a guard and press E. Click to fire past it, E again to shove it away.",
+          pad: "In a fight, walk up to a guard and press A. RT fires past it, A again shoves it away.",
+        },
         n: "Human shield",
         up: "ram",
         act: "humanshield",
@@ -128,6 +147,7 @@ const TREES = [
       },
       {
         id: "heavyfast",
+        how: { auto: "Always on while you hold a heavy gun." },
         n: "Heavy but quick",
         up: "lean",
         guns: ["heavy"],
@@ -138,6 +158,7 @@ const TREES = [
       },
       {
         id: "walkload",
+        how: { auto: "Always on: reload a heavy gun (R, or X on a controller) and keep walking." },
         n: "Walking reload",
         up: "heavyfast",
         guns: ["heavy"],
@@ -148,15 +169,17 @@ const TREES = [
       },
       {
         id: "intimidate",
+        how: { auto: "Works by itself: get 3 kills inside 8 seconds." },
         n: "Intimidation",
         up: "killcam",
         act: "intimidate",
         max: 1,
         per: {},
-        d: "Drop a few quickly and guards nearby panic: they pull back or shoot wild.",
+        d: "Drop three inside 8 seconds and guards nearby panic: they pull back or shoot wild.",
       },
       {
         id: "killchain",
+        how: { auto: "Works by itself: every 2 kills." },
         n: "Killcam chain",
         up: "intimidate",
         sig: true,
@@ -177,22 +200,28 @@ const TREES = [
     k: [
       {
         id: "bullet",
+        how: {
+          keys: "Double-tap A, D or S, or press Alt with a direction held.",
+          pad: "Press RB with the left stick pushed the way you want to go.",
+        },
         n: "Dodge",
         act: "dodge",
         max: 1,
         per: { dodges: { add: 1 }, dodgeCd: { mul: 2 } },
-        d: "You can dodge (double-tap a direction). It carries you partly through gunfire, enough to rush a room, but it has a hefty cooldown (shorter with every point of Reflex) and doesn't slow time.",
+        d: "You can dodge. It carries you partly through gunfire, enough to rush a room, but it has a hefty cooldown (shorter with every point of Reflex) and doesn't slow time.",
       },
       {
         id: "slide",
+        how: { keys: "Press C while sprinting (Shift).", pad: "Press R3 (click the right stick) while sprinting." },
         n: "Slide",
         up: "bullet",
         max: 1,
         per: { slides: { add: 1 } },
-        d: "You can slide (crouch while sprinting).",
+        d: "You can slide: low, fast and hard to hit.",
       },
       {
         id: "slideshot",
+        how: { auto: "Always on: just fire while you slide." },
         n: "Slide shot",
         up: "slide",
         max: 1,
@@ -201,6 +230,7 @@ const TREES = [
       },
       {
         id: "quickhands",
+        how: { keys: "Start a reload (R), then dodge or slide.", pad: "Start a reload (X), then dodge (RB) or slide." },
         n: "Dodge reload",
         up: "bullet",
         act: "dodgereload",
@@ -210,6 +240,10 @@ const TREES = [
       },
       {
         id: "dancer",
+        how: {
+          keys: "In the air beside a wall, press Space to kick off it. Dodge in the air as on the ground.",
+          pad: "In the air beside a wall, press A to kick off it. RB dodges in the air.",
+        },
         n: "Wall jump",
         up: "bullet",
         max: 1,
@@ -218,6 +252,10 @@ const TREES = [
       },
       {
         id: "wallgrab",
+        how: {
+          keys: "Jump (Space) at a wall and keep W held into it. Space kicks off, C drops.",
+          pad: "Jump (A) at a wall and keep pushing into it. A kicks off, R3 drops.",
+        },
         n: "Wall grab",
         up: "dancer",
         act: "wallgrab",
@@ -227,6 +265,10 @@ const TREES = [
       },
       {
         id: "wallrun",
+        how: {
+          keys: "Sprint along a wall, jump (Space) and keep Shift held. Space jumps off.",
+          pad: "Sprint along a wall and jump (A) with sprint still on. A jumps off.",
+        },
         n: "Wall run",
         up: "wallgrab",
         act: "wallrun",
@@ -236,6 +278,9 @@ const TREES = [
       },
       {
         id: "timeslip",
+        how: {
+          auto: "Works by itself: dodge, slide or wall run just as a round reaches you. Slow motion is ready again after 4 seconds.",
+        },
         n: "Perfect dodge",
         up: "wallrun",
         sig: true,
@@ -256,6 +301,10 @@ const TREES = [
     k: [
       {
         id: "takedown",
+        how: {
+          keys: "Sneak up behind a guard who hasn't seen you and hold Q.",
+          pad: "Sneak up behind a guard who hasn't seen you and hold B.",
+        },
         n: "Takedowns",
         act: "takedown",
         max: 1,
@@ -264,6 +313,7 @@ const TREES = [
       },
       {
         id: "crouchrun",
+        how: { keys: "Crouch (C), then hold Shift.", pad: "Crouch (R3), then click the left stick." },
         n: "Crouch run",
         up: "takedown",
         act: "crouchrun",
@@ -273,15 +323,17 @@ const TREES = [
       },
       {
         id: "rungrab",
+        how: { keys: "While crouch running past a body, press E.", pad: "While crouch running past a body, press A." },
         n: "Running grab",
         up: "crouchrun",
         act: "rungrab",
         max: 1,
         per: {},
-        d: "While crouch running, E throws a body over your shoulder and you carry it off without stopping.",
+        d: "While crouch running, you throw a body over your shoulder and you carry it off without stopping.",
       },
       {
         id: "unseen",
+        how: { auto: "Always on: shoot from 10 metres or more." },
         n: "Untraceable",
         up: "takedown",
         act: "unseen",
@@ -291,15 +343,20 @@ const TREES = [
       },
       {
         id: "smoke",
+        how: {
+          keys: "Press N to throw a smoke bomb (2 a room), then crouch (C) inside the smoke.",
+          pad: "Hold LB to throw a smoke bomb (2 a room), then crouch (R3) inside the smoke.",
+        },
         n: "Smoke screen",
         up: "unseen",
         act: "smoke",
         max: 1,
         per: {},
-        d: "Crouched in smoke (B throws a smoke bomb; broken barrels pour it), guards may lose you. Only if nobody sees you go in, and you must leave crouched and out of sight. Thermal sights and helmets aren't fooled.",
+        d: "Crouched in smoke (your own smoke bombs, or broken barrels pouring it), guards may lose you. Only if nobody sees you go in, and you must leave crouched and out of sight. Thermal sights and helmets aren't fooled.",
       },
       {
         id: "quicktake",
+        how: { auto: "Always on: your takedowns (hold Q, or B on a controller) land at once." },
         n: "Quick takedown",
         up: "rungrab",
         act: "quicktake",
@@ -309,6 +366,7 @@ const TREES = [
       },
       {
         id: "vanish",
+        how: { auto: "Works by itself after every takedown." },
         n: "Vanish",
         up: "quicktake",
         sig: true,
@@ -327,9 +385,21 @@ const TREES = [
     look: { hue: 0 },
     d: "See everything, and hit what others can't see.",
     k: [
-      { id: "tag", n: "Tag", act: "tag", max: 1, per: {}, d: "Mark an enemy. You see tagged enemies through walls and cover." },
+      {
+        id: "tag",
+        how: {
+          keys: "Aim at a guard and press Y. A tag stays until the guard is down.",
+          pad: "Aim at a guard and tap d-pad right. A tag stays until the guard is down.",
+        },
+        n: "Tag",
+        act: "tag",
+        max: 1,
+        per: {},
+        d: "Mark an enemy you aim at, up to 40 metres off. You see tagged enemies through walls and cover until they are down.",
+      },
       {
         id: "bulletdrop",
+        how: { keys: "Aim down your sights (right mouse button).", pad: "Aim down your sights (LT)." },
         n: "See bullet drop",
         up: "tag",
         act: "bulletdrop",
@@ -339,16 +409,18 @@ const TREES = [
       },
       {
         id: "roomtag",
+        how: { keys: "Press Y twice quickly.", pad: "Tap d-pad right twice quickly." },
         n: "Tag the room",
         up: "tag",
         act: "roomtag",
         max: 2,
         per: {},
-        d: "Tag every enemy in a room at once.",
+        d: "Tag every enemy in a room at once. Ready again after 20 seconds (30 for a whole building), sooner with Focus.",
         stages: ["Everyone in the room.", "Everyone in the building."],
       },
       {
         id: "sightlines",
+        how: { auto: "Always on for tagged guards." },
         n: "Sight lines",
         up: "roomtag",
         act: "sightlines",
@@ -358,6 +430,7 @@ const TREES = [
       },
       {
         id: "weakspot",
+        how: { auto: "Always on: tag a guard first, then shoot the glowing spot." },
         n: "Weak spots",
         up: "tag",
         act: "weakspot",
@@ -367,6 +440,7 @@ const TREES = [
       },
       {
         id: "deadly",
+        how: { auto: "Always on: tag a guard first, then shoot the glowing spot." },
         n: "Deadly weak spots",
         up: "weakspot",
         act: "weakspot",
@@ -376,6 +450,7 @@ const TREES = [
       },
       {
         id: "through",
+        how: { auto: "Always on: fire at a tagged guard behind a wall or cover." },
         n: "Shoot through",
         up: "sightlines",
         sig: true,
@@ -396,14 +471,16 @@ const TREES = [
     k: [
       {
         id: "patch",
+        how: { keys: "Press B.", pad: "Hold d-pad down." },
         n: "Patch up",
         act: "patchup",
         max: 1,
         per: {},
-        d: "Bandage yourself once a minute, even mid-fight: about 10% health, much less than a medkit, and never above 60%.",
+        d: "Bandage yourself every 30 seconds, even mid-fight: about 20% health, never above 75%. Endurance makes it heal more and come back sooner.",
       },
       {
         id: "reserve",
+        how: { auto: "Works by itself: keep sprinting when your stamina is empty." },
         n: "On reserve",
         up: "patch",
         act: "reserve",
@@ -413,6 +490,7 @@ const TREES = [
       },
       {
         id: "longbreath",
+        how: { auto: "Always on." },
         n: "Long breath",
         up: "patch",
         max: 1,
@@ -421,6 +499,7 @@ const TREES = [
       },
       {
         id: "ignorepain",
+        how: { auto: "Works by itself: the first hits after a quiet minute." },
         n: "Ignore pain",
         up: "longbreath",
         act: "ignorepain",
@@ -430,6 +509,7 @@ const TREES = [
       },
       {
         id: "takelife",
+        how: { auto: "Works by itself: kill someone within arm's reach (about 2 metres)." },
         n: "Take a life",
         up: "patch",
         act: "takelife",
@@ -439,31 +519,34 @@ const TREES = [
       },
       {
         id: "bloodscent",
+        how: { auto: "Works by itself: kill someone within arm's reach (about 2 metres)." },
         n: "Blood scent",
         up: "takelife",
         act: "bloodscent",
         max: 1,
         per: {},
-        d: "After a close kill you take 30% less damage for 3 seconds and run a little faster.",
+        d: "After a close kill you take 30% less damage for 5 seconds and run a little faster.",
       },
       {
         id: "adrenaline",
+        how: { auto: "Works by itself when you drop under half health." },
         n: "Adrenaline",
         up: "bloodscent",
         act: "adrenaline",
         max: 1,
         per: {},
-        d: "Drop under half health and for 10 seconds you move and reload faster and take half damage, and you jump back to 70% health. Ready again after 2 minutes.",
+        d: "Drop under half health and for 10 seconds you move and reload faster and take half damage, and you jump back to 70% health. Ready again after 90 seconds, sooner with Endurance.",
       },
       {
         id: "laststand",
+        how: { auto: "Works by itself when you hit 0 health." },
         n: "Last breath",
         up: "adrenaline",
         sig: true,
         act: "laststand",
         max: 1,
         per: {},
-        d: "Hit 0 health and you fight on for a few seconds. A kill in that time brings you back to half health. Ready again after 2 minutes.",
+        d: "Hit 0 health and you fight on for a few seconds. A kill in that time brings you back to half health. Ready again after 90 seconds, sooner with Endurance.",
       },
     ],
   },

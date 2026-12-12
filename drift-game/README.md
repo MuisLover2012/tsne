@@ -104,7 +104,8 @@ elbow bends to fit (`armReach`). Optional gear, all data:
 - **No start card**: the game opens straight on the training deck; the first click goes full screen and takes the
   mouse. The controls list sits in the pause menu. The pause menu's **Start over** (`startOver`, 15b) puts you back at
   level 1 with every point given back and unlimited points (test mode), in a fresh room. The game starts in test mode
-  too, and the Skills screen then shows **Learn everything** (`learnAll`): every stat to 10, every perk to its top rank.
+  too, and the pause menu then has **Learn every skill** (`learnAll`): every stat to 10, every perk to its top rank
+  (kept out of the Skills screen, where a pad's A used to press it by accident).
 - **Menus with a pad** (`openMenu`, `padMenu`): the pause menu takes the pad. D-pad or left stick
   jumps to the nearest button that way (a cyan outline), A presses it, B backs out, the right stick scrolls. Long panels scroll. Arrow keys or WASD move the same way in the suit menu (`menuMove`).
 - **Suit menu** (`js/18b-menu.js`, look in `css/style.css` under `#menu`): I opens it (K skills, M map, L log go
@@ -139,14 +140,14 @@ elbow bends to fit (`armReach`). Optional gear, all data:
   rows small. Boxes are sorted back to front on a low-resolution see-through canvas shown with crisp pixels, far things fading out; the text over it
   (tree names, a button per perk with its name and ranks under its tube, `tubeDigits`, the level each row needs) is
   plain HTML from `treeWorldHtml` in 15b, each piece pinned to a spot in the scene (`data-at`) and moved with the
-  camera every frame. The overview (B) is a scrolling list of every tree, two to a row, each a small voxel view seen
-  from high above with its name and level under it (`.skGrid`, `.skTile`, `voxMiniCam`), and the chosen one big beside
-  it; the d-pad steps through the list (up and down a row), clicking a tree picks it, clicking it again goes in; A ("Open the tree") flies the camera down close behind the root, B or Esc
-  goes back out (`SK_ZOOM`, the tab's `leave`). Inside a tree, a rail up the left side names the trees before and after this one, the next one
-  above (the way you fly; `.skRail`, each name a click away). RB / LB (Q / E) fly the camera forward over the top of this tree
-  and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). Holding them a moment opens the quick
-  picker (`voxPickTick`, a tab's `hold` hook in 18b): the camera rises to see the trees ahead and the rail lights up;
-  up and down choose a tree (nothing moves by itself), and letting go dives into the one you're on. A click on a
+  camera every frame. The screen is **one page per stat** (the tabs: "Body · Juggernaut", "Reflex · Acrobatics" and so
+  on): the page shows that stat's tree, and under the pane the stat itself as one wide bar marked "Base stat"
+  (`statBarHtml`), so it is always clear whether you are on the tree or on the stat. Down from the tree's first perk
+  reaches the bar, up goes back (`treeStep`). RB / LB (Q / E) turn the page: the camera flies forward over the top of
+  this tree and down into the next one's root, or back (`VCAM.m`, the rise `VOX.hop`). B or Esc goes straight back to
+  the wheel. The card on the right says what the picked perk does, has its buttons (A learns the picked perk, X gives
+  a rank back) and a **How to use** box (`skillHowHtml`, the perk's `how` in `content/skills.js`): the keys, or the
+  controller's buttons while you hold a pad, or "works by itself". A click on a
   perk picks it, a second click on it learns a rank (the tab's `click` hook, which 18b now asks first); the card's
   buttons keep their places (a greyed-out first button at the top rank), so a double click never gives points back. The camera moves on critically damped springs (soft start, no overshoot), and the rise over the top
   follows how far it still has to fly. Perks you can learn now breathe a soft glow, the one under the mouse lights up,
@@ -441,16 +442,16 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   - **Abilities** (`js/15c-abilities.js`, `act` on a perk, numbers in `ABILITY`): shoulder charge (Battering ram), dodge or
     slide to finish a reload, vanish after a quiet kill.
   - **Tough** (Endurance, `js/15i-tough.js`, numbers in `HARDY`): **Patch up** (root): B, or hold d-pad down (a tap is
-    still a stim), bandages you once a minute, even mid-fight: 10% of max health at the end of a 1.3 s bandage, never
-    past 60%. Your hands are busy (gun lowered, no firing, `P.busy`); first person shows the left forearm wound in white
+    still a stim), bandages you every 30 s, even mid-fight: 20% of max health at the end of a 1.3 s bandage, never
+    past 75%. Your hands are busy (gun lowered, no firing, `P.busy`); first person shows the left forearm wound in white
     cloth, third person the `bandage` arm poses (`P.bodyM`), with a cloth-tearing sound. Stims stay for everyone, also
     while sprinting. **On reserve**: winded, you can still sprint (stat `reserveRun`), at 4 health a second, down to a
     fifth of your health. **Long breath**: stamina × 2 (sprint drains half as fast). **Ignore pain**: after a minute unhurt,
     hits in the first 3 s of being hit again do half damage. **Take a life**: a kill within 2.5 cells heals 15%. **Blood
-    scent**: a close kill gives 3 s of 30% less damage and 10% more speed. **Adrenaline**: a hit that takes you under
-    half puts you at 70%, then 10 s of half damage, 20% faster moving and 30% faster reloads; every 2 minutes.
-    **Last breath** (signature): at 0 health you fight on for 4 s on 1 health (grey screen, throbbing edges, a fast
-    heartbeat, hits do nothing); a kill brings you back to half health, else you go down; every 2 minutes.
+    scent**: a close kill gives 5 s of 30% less damage and 10% more speed. **Adrenaline**: a hit that takes you under
+    half puts you at 70%, then 10 s of half damage, 20% faster moving and 30% faster reloads; every 90 s.
+    **Last breath** (signature): at 0 health you fight on for 6 s on 1 health (grey screen, throbbing edges, a fast
+    heartbeat, hits do nothing); a kill brings you back to half health, else you go down; every 90 s.
   - **Acrobatics** (Reflex, `js/15e-acrobatics.js`, numbers in `ACRO`): Dodge (double-tap; i-frames enough to rush a
     room, a hefty cooldown, never slows time), Slide, Slide shot (stat `slideAim`: a slide neither lowers the gun nor
     spreads rounds), Dodge reload (15c), Wall jump (two kicks and an air dodge), Wall grab (jump at a wall pushing into
@@ -459,7 +460,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     really stride on it: the step count runs on, so the head bobs, each footfall sounds and your body plays the run
     cycle with its feet on the wall's face, tipped out from the wall (`WALLBODY` in 13-walk); the run keeps to the wall
     it started on and steps off at a post, a corner or a doorway; jump off or drop), Perfect dodge (slides and wall runs give i-frames too; a bolt inside them slows the world
-    to 30% while you keep 35% more of your own speed through `focusSelf`, 6 s cooldown). Perfect dodge also chains the moves (`chainMove`): a slide or a wall
+    to 30% while you keep 35% more of your own speed through `focusSelf`, 4 s cooldown). Perfect dodge also chains the moves (`chainMove`): a slide or a wall
     run makes the dodge ready at once, and a dodge readies the slide and the wall run again, to weave through gunfire.
     A build's `bulletTime` now counts as having Perfect dodge. In third person a dodge throws your body into a wide lunge leaning the way you
     go (`DODGE_BODY`), and any leaning body (yours or a guard's) is lifted so its leading foot never sinks into the
@@ -474,12 +475,13 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   - **Stats scale their own moves** (the `per` of each stat in `content/skills.js`, read with `stat` in the tree
     files): a point of Reflex makes the dodge ready 6% sooner (`dodgeCd`: 1.4 s with the perk, 0.56 s at Reflex 10)
     and a wall run and wall grab last 5% longer (`wallRunLen`, `wallHold`); Body holds a human shield and keeps
-    rammed guards down 5% longer (`shieldHold`, `ramDown`); Endurance makes a bandage heal 5% more and the reserve
-    sprint cost 5% less health (`patchHeal`, `reserveCost`); Nerve makes a false trail last 8% longer (`traceLen`);
+    rammed guards down 5% longer (`shieldHold`, `ramDown`); Endurance makes a bandage heal 5% more, the reserve
+    sprint cost 5% less health, and Patch up, Adrenaline and Last breath ready 4% sooner (`patchHeal`, `reserveCost`,
+    `toughCd`); Nerve makes a false trail last 8% longer (`traceLen`);
     Focus readies the room tag 4% sooner (`tagCd`). Fairness rules: a weak spot only counts on a guard you tagged,
     Deadly weak spots never kills a heavy or an elite outright, and Gun kata's second rank is every other round a
     crit, not every round.
-  - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour), **Killcam** (6
+  - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour; with a pad, aiming while pressed up against a wall or tall cover leans you round its open side by itself, `autoLean` in 13a), **Killcam** (4
     kills in a minute; i-frames after), **Battering ram** (sprint into guards and through crates and cover, not
     explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes the bolts;
     E shoves it down), **Heavy but quick**, **Walking reload**, **Intimidation** (3 quick kills: nearby guards panic),
@@ -874,7 +876,7 @@ you, more so if they were close.
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
 | 15f-infiltration | the Infiltration tree (`INFIL`, state in `INF`): takedowns as a choke or a quick drop (13b `takedownStart`), elites only reel (opener), crouch run, running grab (`P.carry`, carry pose), Untraceable (false spot), smoke bombs (N) and smoke from broken barrels and pipes, Smoke screen (`P.unseen` 1), Vanish (`P.unseen` 2) |
-| 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (6 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
+| 15g-juggernaut | the Juggernaut tree (`JUGG`, state in `JG`): lean brace from cover, killcam streaks (4 in a minute; chain: every 2) with i-frames after, Battering ram through crates and cover, Human shield (E, `shield`/`clutch` poses), heavy guns' weight lifted, walking reload, Intimidation (panic), Body's carry |
 | 15h-sharpeye | the Sharp eye tree (`SHARP`, state in `SE`): Y tags a guard (seen through walls), bullet-drop impact marker, tag the room / building pulse, sight lines, glowing weak spots (crit chances never add up: the highest wins, event `shotroll`), Deadly weak spots, Shoot through (event `trace`) |
 | 15d-skillvox | the Skills screen's scene in voxels: the ring of trees, perks as tubes of light with a segment per rank, wires along the ground, the gliding camera with hard forced perspective (`VOX`, `voxBuild`, `voxAim`, `voxDraw`), and pinning the HTML labels to it |
 | 18a-gear | what you wear: outfits, head, arms, legs, space suits (`GEAR`, `wearGear`), suit integrity and sealant (`sealSuit`) |

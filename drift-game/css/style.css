@@ -1076,7 +1076,7 @@ body.cut #compass { display: none !important; }
   opacity: 0.16; pointer-events: none; }
 .skHead { position: relative; max-width: 62ch; }
 .skHead h3 { font: 300 36px/1.05 var(--sHead); letter-spacing: -0.02em; margin: 0; display: inline-block; }
-.skHead small { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); margin-left: 14px; }
+.skHead small { display: block; font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); }
 .skHead p { margin: 6px 0 0; font-size: 14px; color: rgb(var(--ink) / 0.85); }
 .skHead p span { color: var(--sDim); font-size: 13px; }
 .skBody { position: relative; display: flex; gap: 24px; align-items: flex-start; margin-top: 14px; }
@@ -1098,33 +1098,26 @@ body.cut #compass { display: none !important; }
 .suit .tNode:hover i, .suit .tNode.padfocus i { transform: scale(1.12); }
 .suit .tNode.on i { border-color: var(--sOn); border-style: solid; box-shadow: 0 0 0 4px rgb(var(--on) / 0.25); }
 .suit .tNode.padfocus { box-shadow: none; outline: none !important; }
-/* the foot of the pane: the trees either side, and a dot for each */
-.skFlip { position: relative; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--sLine); }
-.suit .skArrow { font: 400 13px var(--sBody); color: var(--sDim); padding: 8px 16px; border-radius: 999px; background: rgb(255 255 255 / 0.05); }
-.suit .skArrow:hover, .suit .skArrow.padfocus { color: var(--sInk); background: rgb(255 255 255 / 0.12); }
-/* the five stats under the pane */
-.skStats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; padding: 12px; border-radius: 22px;
+/* the page's stat under the tree: one wide bar with its name, points and what a point does */
+.suit .skStat { position: relative; display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 4px 22px; width: 100%; margin-top: 12px; padding: 12px 20px; border-radius: 18px; text-align: left;
   background: linear-gradient(150deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-.suit .skStat { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 10px 14px; border-radius: 14px; text-align: left; }
+.skStat > span { grid-column: 2; grid-row: 1 / 4; font: 400 13px/1.45 var(--sBody); color: rgb(var(--ink) / 0.85); }
+/* how to use a perk: the keys and the controller's buttons, in the details card */
+.sHow { margin: 12px 0 0; padding: 8px 12px; border-radius: 12px; background: rgb(var(--tube) / 0.09); box-shadow: inset 0 0 0 1px rgb(var(--tube) / 0.3); font-size: 13px; line-height: 1.4; }
+.sHow b { display: block; font: 400 10px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--tubeHot)); margin-bottom: 4px; }
+.sHow p { margin: 4px 0 0; }
 .suit .skStat:hover, .suit .skStat.padfocus { background: rgb(255 255 255 / 0.08); outline: none !important; }
 .suit .skStat.on { background: rgb(255 255 255 / 0.12); }
 .skStat small { font: 400 10px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); }
-.skStat.feeds small { color: var(--sInk); }
 .skStat > b { font: 300 24px var(--sHead); color: var(--sInk); }
 .skStat > b em { font: normal 400 11px var(--sMono); color: var(--sDim); margin-left: 2px; }
-.skStat > i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.skStat > i { grid-column: 1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
 .skStat > i u { display: block; height: 100%; background: var(--sInk); }
-.skStat .tip { position: absolute; left: 50%; bottom: calc(100% + 12px); width: 260px; transform: translateX(-50%) translateY(6px); padding: 12px 14px;
-  border-radius: 14px; background: rgb(12 12 14 / 0.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  font: 400 12px/1.5 var(--sBody); color: rgb(var(--ink) / 0.9); opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.2s; z-index: 3; }
-.skStat .tip b { display: block; font: 400 15px var(--sHead); margin-bottom: 4px; color: var(--sInk); }
-.skStat .tip em { color: var(--sDim); font-style: normal; }
-.skStat:hover .tip, .skStat.padfocus .tip { opacity: 1; transform: translateX(-50%); }
 .suit .tNode span, .tNeed { text-shadow: 0 1px 3px #000, 0 0 8px rgb(0 0 0 / 0.6); }
 .skHead p { font-size: 13px; line-height: 1.45; }
 .skHead h3 { font-size: 30px; }
 .sTop { margin-bottom: 14px; }
-.skStats { margin-top: 12px; }/* ===== the valve glow: anything you can pick warms up like a vacuum tube when you point at it (mouse, keys or pad):
+/* ===== the valve glow: anything you can pick warms up like a vacuum tube when you point at it (mouse, keys or pad):
    an amber light rises from below, the type and edges glow warm, and it cools off slowly when you move away. The
    picked entry keeps a faint ember. The glow's colour is --tube; the warm-up and cool-down times are --tubeOn/--tubeOff */
 :root {
@@ -1165,11 +1158,11 @@ body.cut #compass { display: none !important; }
 }
 .suit .tNode.on i { box-shadow: 0 0 0 4px rgb(var(--tube) / 0.18), 0 0 14px rgb(var(--tube) / 0.3); border-color: rgb(var(--tube) / 0.8); }
 @media (prefers-reduced-motion: reduce) { :root { --tubeOn: 0s; --tubeOff: 0s; } }
-#menu .suit:has(.skStats) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stats bar instead of covering it */
+#menu .suit:has(.skStat) > .sHint { position: static; padding: 12px 0 0; } /* the skills screen is tall: its key hint follows the stat's bar instead of covering it */
 /* the skills window keeps one size whatever the tree: the heading and the card have fixed heights */
 .skStage .skHead { height: 108px; overflow: hidden; }
 .skStage .skBody { height: 396px; }
-.skStage .skCard { height: 380px; overflow-y: auto; box-sizing: border-box; }
+.skStage .skCard { height: 396px; overflow-y: auto; box-sizing: border-box; }
 /* the tree fades and frosts the further it reaches from the side with the text: sharp near the card, misty at the far edge */
 .skStage .skTreeWrap { -webkit-mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
 /* the skill scene in voxels (15d): a crisp-pixel canvas filling the stage; the names, perks and labels over it are
@@ -1179,43 +1172,6 @@ body.cut #compass { display: none !important; }
 .skStage .skVox { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .skStage .skWorld [data-at] { position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1)); white-space: nowrap; }
 .skStage .skWorld .sSkTree { position: absolute; inset: 0; }
-/* the overview: a list of the trees, two to a row, scrolling; the chosen one big beside it */
-.skStage .skTreeWrap:has(.skWorld.over) { -webkit-mask: none; mask: none; }
-.skStage .skWorld.over { display: flex; gap: 18px; }
-.skStage .skGrid {
-  width: 300px; flex: none; height: 100%; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-  align-content: start; padding: 2px 8px 2px 2px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.25) transparent;
-}
-.suit .skStage .skTile {
-  padding: 4px 4px 10px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 0.04); box-shadow: none;
-  transition: background 0.3s, box-shadow 0.3s;
-}
-.suit .skStage .skTile:hover, .suit .skStage .skTile.padfocus { background: rgb(255 255 255 / 0.09); box-shadow: none; outline: none !important; }
-.suit .skStage .skTile.sel { background: rgb(var(--tube) / 0.1); box-shadow: inset 0 0 0 1px rgb(var(--tube) / 0.45), 0 0 18px rgb(var(--tube) / 0.15); }
-.skStage .skMini { display: block; width: 100%; height: 120px; image-rendering: pixelated; }
-.skStage .skMini.skBig { flex: 1; width: auto; height: 100%; min-width: 0; }
-.skStage .skTile b {
-  display: block; font: 400 12px var(--sHead); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--ink) / 0.7); white-space: nowrap;
-}
-.skStage .skTile b small { display: block; margin-top: 2px; font: 400 10px var(--sMono); letter-spacing: 0.2em; color: rgb(var(--ink) / 0.45); }
-.skStage .skTile.sel b, .skStage .skTile:hover b, .skStage .skTile.padfocus b { color: rgb(var(--tubeHot)); }
-/* the rail: the trees before and after this one up the left side, the next one above (the way RB flies); it lights
-   up while the quick picker runs (hold LB / RB) */
-.skStage .skRail { position: absolute; left: 44px; top: 0; bottom: 0; width: 170px; pointer-events: none; opacity: 0.6; transition: opacity 0.25s; }
-.skStage .skRail.on { opacity: 1; }
-.skStage .skRail::before {
-  content: ""; position: absolute; left: -6px; top: 12%; bottom: 12%; width: 1px;
-  background: linear-gradient(transparent, rgb(var(--ink) / 0.3), transparent);
-}
-.suit .skStage .skRailT {
-  position: absolute; left: 0; bottom: calc(50% + var(--d) * 34px); transform: translateY(50%); padding: 2px 0; border: 0; background: none;
-  box-shadow: none; pointer-events: auto; text-align: left; white-space: nowrap; font: 300 12px var(--sHead); letter-spacing: 0.08em;
-  text-transform: uppercase; color: rgb(var(--ink) / 0.6); opacity: calc(1 - var(--k) * 0.24); text-shadow: 0 1px 6px #000;
-}
-.suit .skStage .skRailT:hover { color: rgb(var(--tubeHot)); background: none; box-shadow: none; }
-.suit .skStage .skRailT.on { font-size: 17px; color: rgb(var(--tubeHot)); text-shadow: 0 0 14px rgb(var(--tube) / 0.6), 0 1px 6px #000; }
-.suit .skStage .skRailT.on::after { content: ""; position: absolute; left: -9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: rgb(var(--tubeHot)); box-shadow: 0 0 8px rgb(var(--tube)); }
-.skStage .skFlip { justify-content: flex-end; min-height: 34px; }
 /* a perk: an invisible button over its tube, its name and ranks under it */
 .suit .skStage .tNode { width: 56px; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; }
 .suit .skStage .tNode:hover, .suit .skStage .tNode.padfocus { background: none; box-shadow: none; outline: none !important; }

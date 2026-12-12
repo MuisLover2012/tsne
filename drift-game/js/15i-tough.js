@@ -10,20 +10,20 @@
 // (Long breath is plain numbers: stamina × 2, so sprinting drains half as fast.) Listens to "bandage" (the key, 19-main
 // and 09-ui), "youhurt", "kill", "tick", "viewmodel" (the first-person hands, 13-walk) and "reset". Timers live in TG.
 const HARDY = {
-  patch: { cd: 60, heal: 0.1, cap: 0.6, time: 1.3 },
+  patch: { cd: 30, heal: 0.2, cap: 0.75, time: 1.3 },
   reserve: { hp: 4, floor: 0.2 }, // health a second while sprinting dry; not below a fifth of your health
   ignorepain: { calm: 60, len: 3, dmg: 0.5 }, // a minute unhurt; then hits land at half for this long
   close: 2.5, // a kill this near (cells) is a close kill
   takelife: { heal: 0.15 },
-  bloodscent: { len: 3, mods: { dmgTaken: { mul: 0.7 }, run: { mul: 1.1 }, walk: { mul: 1.1 } } },
+  bloodscent: { len: 5, mods: { dmgTaken: { mul: 0.7 }, run: { mul: 1.1 }, walk: { mul: 1.1 } } },
   adrenaline: {
     under: 0.5,
     to: 0.7,
     len: 10,
-    cd: 120,
+    cd: 90,
     mods: { dmgTaken: { mul: 0.5 }, run: { mul: 1.2 }, walk: { mul: 1.2 }, reload: { mul: 0.7 } },
   },
-  laststand: { len: 4, back: 0.5, cd: 120, beat: 0.55 },
+  laststand: { len: 6, back: 0.5, cd: 90, beat: 0.55 },
 };
 const TG = { patchT: 0, lastHit: -99, numbT: 0, scentT: 0, surgeT: 0, dyingT: 0, reserve: false, poses: {} };
 // the bandaging arms: a held pose (03-voxels ARM_POSES) for third person, wound round and round
@@ -53,7 +53,7 @@ function patchUp() {
   if (S.hp >= max * P0.cap) return toast("Bandages won't help now", 1);
   const left = Math.ceil((AB.cd.patchup || 0) - TIME);
   if (left > 0) return toast(`Bandages ready in ${left} s`, 1);
-  abilityReady("patchup", P0.cd);
+  abilityReady("patchup", stat("toughCd", P0.cd));
   TG.patchT = P.busy = P0.time;
   sfx("bandage");
 }
@@ -181,7 +181,7 @@ function toughHit(h) {
     if (TG.numbT > 0) h.dmg *= HARDY.ignorepain.dmg;
   }
   const A = HARDY.adrenaline;
-  if (S.hp - h.dmg < S.maxHp * A.under && abilityRank("adrenaline") && abilityReady("adrenaline", A.cd)) {
+  if (S.hp - h.dmg < S.maxHp * A.under && abilityRank("adrenaline") && abilityReady("adrenaline", stat("toughCd", A.cd))) {
     const to = Math.round(S.maxHp * A.to);
     S.hp = Math.max(S.hp, to);
     h.dmg = S.hp - to; // you end the hit at 70%
@@ -192,7 +192,7 @@ function toughHit(h) {
     return;
   }
   const L = HARDY.laststand;
-  if (S.hp - h.dmg >= 1 || !abilityRank("laststand") || !abilityReady("laststand", L.cd)) return;
+  if (S.hp - h.dmg >= 1 || !abilityRank("laststand") || !abilityReady("laststand", stat("toughCd", L.cd))) return;
   h.dmg = Math.max(0, S.hp - 1);
   TG.dyingT = L.len;
   document.body.classList.add("lastbreath");

@@ -12,8 +12,8 @@
 // you hang (gunTick) and the view's tilt (P.wallTilt, 13g feelTick).
 const ACRO = {
   grab: { minZ: 0.18, rise: 1, face: 0.55, push: 0.3, hold: 2.5, slip: 0.35, again: 0.35 },
-  run: { min: 2.2, lift: 1.3, len: 0.9, grav: 0.25, hug: 0.3, tilt: 5, step: 0.17 },
-  slip: { ifr: 0.25, cd: 6, len: 1.6, k: 0.3, self: 0.35 },
+  run: { min: 2.2, lift: 1.3, len: 1.2, grav: 0.25, hug: 0.3, tilt: 5, step: 0.17 },
+  slip: { ifr: 0.25, cd: 4, len: 1.6, k: 0.3, self: 0.35 },
 };
 const ACR = { again: 0, slow: false, ran: false };
 // a hand on a wall, a glove scraping down it, and time folding in on a perfect dodge

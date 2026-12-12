@@ -342,10 +342,32 @@ function updWalk(dt) {
 }
 // what a system offers to do on E when nothing else is near ({ t: the words, cb: what E does }), filled by "prompt"
 const PROMPT_ASK = { t: null, cb: null };
+// a wall or tall cover where your head would be at (x, y)
+const headBlocked = (x, y) =>
+  solid(x, y) ||
+  PROPS.some(p => !p.gone && p.h > EYE - 0.25 && Math.abs(x - p.x) < p.hx + 0.06 && Math.abs(y - p.y) < p.hy + 0.06);
+// with a pad, aiming while pressed up against a wall or tall cover leans you round its open side by itself (the side
+// you already lean to when both are open); 0 when your view ahead is clear or both sides are shut
+function autoLean() {
+  if (!padOn() || !PAD.ads) return 0;
+  const fx = Math.cos(P.a),
+    fy = Math.sin(P.a),
+    shut = (x, y) => [0.35, 0.7].some(d => headBlocked(x + fx * d, y + fy * d)),
+    open = s => {
+      const x = P.x - fy * s * (MOVE.lean + 0.12),
+        y = P.y + fx * s * (MOVE.lean + 0.12);
+      return !headBlocked(x, y) && !shut(x, y);
+    };
+  if (!shut(P.x, P.y)) return 0;
+  const r = open(1),
+    l = open(-1);
+  return r && l ? Math.sign(P.lean) || 1 : r ? 1 : l ? -1 : 0;
+}
 // lean: hold Z or X (d-pad left or right) to put your head round a corner or past cover while your body stays put.
 // Your eye (P.ex, P.ey) moves out as far as there is room; guards see and shoot at your eye, so leaning shows less of you
 function leanTick(dt) {
-  const want = P.run || P.slide > 0 || P.vault ? 0 : (keys.KeyX || PAD.leanR ? 1 : 0) - (keys.KeyZ || PAD.leanL ? 1 : 0);
+  const held = (keys.KeyX || PAD.leanR ? 1 : 0) - (keys.KeyZ || PAD.leanL ? 1 : 0),
+    want = P.run || P.slide > 0 || P.vault ? 0 : held || autoLean();
   P.lean += (want - P.lean) * Math.min(1, dt * 9);
   const rx = -Math.sin(P.a),
     ry = Math.cos(P.a);
@@ -355,11 +377,7 @@ function leanTick(dt) {
     const m = off + Math.sign(off) * 0.12, // keep the eye a hand's width off the wall
       x = P.x + rx * m,
       y = P.y + ry * m;
-    if (
-      !solid(x, y) &&
-      !PROPS.some(p => !p.gone && p.h > EYE - 0.25 && Math.abs(x - p.x) < p.hx + 0.06 && Math.abs(y - p.y) < p.hy + 0.06)
-    )
-      break;
+    if (!headBlocked(x, y)) break;
     off -= Math.sign(off) * 0.02;
   }
   P.leanOff = off;

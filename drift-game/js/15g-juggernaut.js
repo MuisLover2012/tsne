@@ -15,7 +15,7 @@
 // Body's carry (a stat) fills your kit: more spare rounds, noise-makers and stims (15-builds buildKit).
 const JUGG = {
   lean: { near: 0.6, armor: 1.6, dmg: 0.75 }, // cover this close, armour rating ×, damage taken ×
-  streak: { kills: 6, win: 60, chain: 2, ifr: 1 }, // kills inside win seconds; with the chain; i-frames after
+  streak: { kills: 4, win: 60, chain: 2, ifr: 1 }, // kills inside win seconds; with the chain; i-frames after
   // ram: look this far ahead at this speed for props no taller than maxH of these kinds; how long a guard lies,
   // toppling and getting up
   ram: {
@@ -31,7 +31,7 @@ const JUGG = {
   // one-handed spread; the shove and how long they lie after it
   shield: { reach: 1.1, fit: 12, side: 0.16, hold: 8, walk: 0.6, spread: 1.5, shove: 4, down: 1.4 },
   heavy: { walk: 0.85, turn: 0.7, reload: 0.5 }, // a heavy gun's pace and turn; its belt change's pace
-  scare: { kills: 3, win: 5, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
+  scare: { kills: 3, win: 8, r: 10, len: 6, cd: 12 }, // kills inside win seconds; reach, how long they panic, cooldown
 };
 const JG = { kills: [], scare: [], kcAfter: false, shield: null, lean: false, heavy: "", pose: null, clutch: {} };
 // what panicking guards shout (bark, 13b)
