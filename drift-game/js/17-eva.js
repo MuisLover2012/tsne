@@ -23,7 +23,6 @@ const EVA = {
   hatch: [4.5, -0.75, 0.6], // just outside the outer door
 };
 const ES = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, air: 0, fuel: 0, grab: null, puffT: 0, hitT: 0 };
-let EVA_PARTS = []; // jet puffs: {x,y,z,vx,vy,vz,l,c}
 // the sun, the planet below and the stars, as directions
 const SUN = norm3([0.55, -0.45, 0.5]),
   PLANET = norm3([0.2, 0.3, -1]),
@@ -177,15 +176,32 @@ function boxFaces(b) {
 }
 // out through the airlock: you float just outside its door, facing away from the hull, with full air and fuel
 function startEVA() {
+  if (!suitUp()) return;
   if (!EVA_BOXES.length) buildStation();
+  dockRunner(); // your runner in the dock, with its breaches to weld (17d)
   Object.assign(ES, { vx: 0, vy: -0.25, vz: 0, yaw: -PI / 2, pitch: 0, air: EVA.air, fuel: EVA.fuel, grab: null });
   [ES.x, ES.y, ES.z] = [EVA.hatch[0], EVA.hatch[1] - 0.3, EVA.hatch[2]];
-  EVA_PARTS = [];
+  fxClear();
   MODE = "eva";
   setPrompt(null);
   $("stealth").style.display = "none";
   sfx("hiss");
   toast("The air hisses out of the lock. The door opens onto nothing.", 3);
+  evaFightStart(); // raiders, if this airlock's level names a fight (17b)
+}
+// before the lock opens: you need a suit that holds air. With none on, you seal yourself into the best one you own
+// that isn't torn open; a breached suit stays in the locker until it's sealed
+function suitUp() {
+  if (GEAR_ST.worn.suit && suitAp(GEAR_ST.worn.suit) > 0) return true;
+  const ok = GEAR_ST.own.filter(id => GEAR[id].slot === "suit" && suitAp(id) > 0).sort((a, b) => suitAp(b) - suitAp(a));
+  if (!ok.length) {
+    toast("No suit that holds air.<br><small>Seal one with suit sealant first (Inventory)</small>", 3);
+    return false;
+  }
+  GEAR_ST.worn.suit = ok[0];
+  applyGear();
+  toast("You seal yourself into the " + GEAR[ok[0]].n + ".", 2);
+  return true;
 }
 // back in through the airlock: inside the west room, facing into it, air and fuel topped up
 function endEVA() {
@@ -242,12 +258,24 @@ function evaAxes() {
   return { f: [cp * cy, cp * sy, sp], r: [-sy, cy, 0], u: [-sp * cy, -sp * sy, cp] };
 }
 // the pad out here: left stick jets, right stick looks, A up (or push off), LB down, B grabs or lets go, X stops you
+// and the gun as on the deck: RT fires, LT aims, Y reloads (X brakes out here), d-pad down seals the suit
 function evaPad(mx, my, lx, ly, dt) {
   PAD.eva = { mx, my, lx, ly };
   if (pressed(1) && promptCB) promptCB();
+  padKey("KeyJ", PAD.rt > 0.45);
+  padKey("KeyR", !!PAD.b[3]);
+  const ads = PAD.lt > 0.35;
+  if (ads !== !!PAD.ads) {
+    rDown = ads;
+    PAD.ads = ads;
+  }
+  if (pressed(13)) evaSeal();
 }
 // one frame outside: look, jets, the hull, air, and what E does here
 function updEVA(dt) {
+  if (EF.dead > 0) return evaDeadTick(dt); // dead in the vacuum (17b)
+  if (keys.KeyF && !ES.fHeld) evaSeal();
+  ES.fHeld = !!keys.KeyF;
   const pd = PAD.eva || { mx: 0, my: 0, lx: 0, ly: 0 };
   ES.yaw += mdx * 0.0022 + pd.lx * 2.6 * dt;
   ES.pitch = clamp(ES.pitch - mdy * 0.0022 - pd.ly * 2 * dt, -1.5, 1.5);
@@ -306,15 +334,10 @@ function updEVA(dt) {
   ES.y += ES.vy * dt;
   ES.z += ES.vz * dt;
   evaCollide();
-  for (const p of EVA_PARTS) {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    p.l -= dt;
-  }
-  EVA_PARTS = EVA_PARTS.filter(p => p.l > 0);
+  evaFightTick(dt); // raiders, rounds, your gun, a breach (17b)
+  if (EF.dead > 0) return;
   // air runs out, faster while you work the jets hard
-  ES.air -= dt * (boost && !ES.grab ? 1.6 : 1);
+  ES.air -= (dt * (boost && !ES.grab ? 1.6 : 1)) / stat("breath", 1); // Endurance: you breathe slower
   if (ES.air <= 0) {
     endEVA();
     S.hp = Math.max(1, S.hp - 40);
@@ -325,7 +348,9 @@ function updEVA(dt) {
   const near = evaNearest(ES.x, ES.y, ES.z),
     dh = Math.hypot(ES.x - EVA.hatch[0], ES.y - EVA.hatch[1], ES.z - EVA.hatch[2]),
     key = padOn() ? "B" : "E";
+  repairTick(dt); // welding a breach on the runner (17d)
   if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
+  else if (repairPrompt(key));
   else if (ES.grab) setPrompt("Let go <small>(Space / A pushes off where you look)</small>", () => (ES.grab = null), key);
   else if (near && near.d < EVA.reach) setPrompt("Grab the hull", () => evaGrab(near), key);
   else setPrompt(null);
@@ -373,16 +398,21 @@ function evaPuff(dx, dy, dz, boost) {
   ES.puffT = boost ? 0.03 : 0.06;
   const { r, u } = evaAxes();
   for (const s of [-1, 1])
-    EVA_PARTS.push({
-      x: ES.x + r[0] * s * 0.25 - u[0] * 0.3 + dx * 0.2,
-      y: ES.y + r[1] * s * 0.25 - u[1] * 0.3 + dy * 0.2,
-      z: ES.z + r[2] * s * 0.25 - u[2] * 0.3 + dz * 0.2,
-      vx: ES.vx + dx * 2 + (Math.random() - 0.5) * 0.4,
-      vy: ES.vy + dy * 2 + (Math.random() - 0.5) * 0.4,
-      vz: ES.vz + dz * 2 + (Math.random() - 0.5) * 0.4,
-      l: 0.35 + Math.random() * 0.2,
-      c: boost ? 28 : 29,
-    });
+    fxBurst(
+      "coldgas",
+      ES.x + r[0] * s * 0.25 - u[0] * 0.3 + dx * 0.2,
+      ES.y + r[1] * s * 0.25 - u[1] * 0.3 + dy * 0.2,
+      ES.z + r[2] * s * 0.25 - u[2] * 0.3 + dz * 0.2,
+      2,
+      boost ? 3 : 2,
+      0.45,
+      {
+        base: [ES.vx, ES.vy, ES.vz],
+        dir: [dx, dy, dz],
+        spread: 0.35,
+        size: boost ? 0.6 : 0.4,
+      },
+    );
   sfx("thrust", boost ? 0.5 : 0.3);
 }
 // air, fuel, speed and the way back, where the health bars usually are
@@ -391,7 +421,9 @@ function evaHud(near) {
     dh = Math.hypot(ES.x - EVA.hatch[0], ES.y - EVA.hatch[1], ES.z - EVA.hatch[2]);
   put(
     "hud",
-    hpBar(ES.air, EVA.air, ES.air < 40, "AIR", "arm") +
+    evaFightHud() +
+      repairHud() +
+      hpBar(ES.air, EVA.air, ES.air < 40, "AIR", "arm") +
       "<br>" +
       hpBar(ES.fuel, EVA.fuel, ES.fuel < 20, "FUEL") +
       "<br>" +
@@ -466,6 +498,7 @@ function drawSky() {
     rho2 = Math.sin(PLANET_R) ** 2,
     { f, r, u, fv } = EC,
     T = PTEX,
+    sr = 1 / Math.sqrt(rho2),
     seen = f[0] * C[0] + f[1] * C[1] + f[2] * C[2] > Math.cos(PLANET_R + Math.atan(Math.hypot(W, H) / 2 / fv));
   for (let y = 0; seen && y < H; y++) {
     const vy = -(y + 0.5 - H / 2) / fv;
@@ -474,7 +507,7 @@ function drawSky() {
       let dx = f[0] + r[0] * vx + u[0] * vy,
         dy = f[1] + r[1] * vx + u[1] * vy,
         dz = f[2] + r[2] * vx + u[2] * vy;
-      const l = 1 / Math.hypot(dx, dy, dz);
+      const l = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz); // (sqrt: much faster than hypot in this per-pixel loop)
       dx *= l;
       dy *= l;
       dz *= l;
@@ -485,9 +518,9 @@ function drawSky() {
         continue;
       }
       const t = dc - Math.sqrt(Math.max(0, rho2 - (1 - dc * dc))),
-        nx = (dx * t - C[0]) / Math.sqrt(rho2),
-        ny = (dy * t - C[1]) / Math.sqrt(rho2),
-        nz = (dz * t - C[2]) / Math.sqrt(rho2),
+        nx = (dx * t - C[0]) * sr,
+        ny = (dy * t - C[1]) * sr,
+        nz = (dz * t - C[2]) * sr,
         lit = nx * SUN[0] + ny * SUN[1] + nz * SUN[2],
         tu = clamp(((nx * 0.5 + 0.5) * T.w) | 0, 0, T.w - 1),
         tv = clamp(((ny * 0.5 + 0.5) * T.h) | 0, 0, T.h - 1),
@@ -536,14 +569,7 @@ function renderEVA() {
   }
   const sp = drawSky();
   drawHull();
-  for (const p of EVA_PARTS) {
-    const q = evaProj(p.x, p.y, p.z);
-    if (!q) continue;
-    const i = (q[1] | 0) * W + (q[0] | 0),
-      n = Math.max(1, Math.round((0.6 * RS) / q[2]));
-    if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && 1 / q[2] > ZBUF[i])
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) px(q[0] + x, q[1] + y, shade(p.c, 1 + (0.5 - p.l) * 4, x, y));
-  }
+  const fight = [...drawBreaches(), ...drawEvaFight()]; // the runner's breaches (17d); raiders, rounds and sparks (17b)
   // a marker on the airlock lamp, so you can find your way back
   const hq = evaProj(EVA.hatch[0], EVA.hatch[1], EVA.hatch[2] + 1.1);
   if (hq && Math.sin(TIME * 4) > -0.3)
@@ -554,7 +580,8 @@ function renderEVA() {
   POST.refl = false;
   POST.bloom = 1.3;
   POST.tint = null;
-  POST.halos = sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : [];
+  POST.halos = [...(sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...fight];
+  evaOverlay(); // your gun, the crosshair, a breach (17b)
 }
 // the inner door of the airlock, on the west room's north wall: a heavy door in a striped frame, a wheel, a green lamp
 const HATCH_TEX = mk((x, y) => {
@@ -573,11 +600,14 @@ const HATCH_TEX = mk((x, y) => {
   if (fr) return ((x + y) >> 1) & 1 ? [4, 0.3] : [0, 0.6];
   return [14, 0.3 + (y & 7 ? 0 : 0.4)];
 });
-// the airlock in the training room: a thing to use by the north wall, and the door's picture on the wall there
+// a level's airlock (its data's airlock: { x, y, wall: [cx, cy] }): a thing to use by the wall, and the door's picture
+// on that wall cell
 on("built", () => {
-  if (CUR.id !== "training") return;
-  CUR.things.push({ x: 4.5, y: 1.15, n: "Airlock", a: () => "cycle it and go outside", f: startEVA });
-  LAMPS.push({ x: 4.5, y: 1.3, r: 2.4, i: 0.8, c: [140, 255, 180], fl: 0 }); // a green lamp over the door
-  CCL[1 * MW + 4] = CEIL_LAMP;
-  for (let f = 0; f < 4; f++) WCACHE[(0 * MW + 4) * 4 + f] = HATCH_TEX;
+  const al = LEVEL.airlock;
+  if (!al) return;
+  const [cx, cy] = al.wall;
+  CUR.things.push({ x: al.x, y: al.y, n: "Airlock", a: () => "cycle it and go outside", f: startEVA });
+  LAMPS.push({ x: al.x, y: cy + 1.3, r: 2.4, i: 0.8, c: [140, 255, 180], fl: 0 }); // a green lamp over the door
+  CCL[(cy + 1) * MW + cx] = CEIL_LAMP;
+  for (let f = 0; f < 4; f++) WCACHE[(cy * MW + cx) * 4 + f] = HATCH_TEX;
 });

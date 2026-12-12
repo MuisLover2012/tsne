@@ -62,6 +62,7 @@ function givePlanJobs(f) {
     bark(e, "I know you're there. Come on out.", 1);
     return;
   }
+  if (rabblePlan(f)) return; // a rabble doesn't plan (13o)
   // the flanker: whoever has the best flank spot nearest to it (not a heavy if anyone else can)
   let best = null;
   for (const e of f) {
@@ -87,8 +88,8 @@ function givePlanJobs(f) {
   });
 }
 // a spot from which e can see behind your cover: around your last known spot, open, reachable, with a line to a
-// crouched body there, not too close, and well round from where e is now
-function flankSpot(e, g) {
+// crouched body there, not too close, and well round from where e is now (round false: just the nearest such spot)
+function flankSpot(e, g, round = true) {
   let best = null,
     bs = 1e9;
   const now = Math.atan2(e.y - g[1], e.x - g[0]);
@@ -99,7 +100,7 @@ function flankSpot(e, g) {
       y = g[1] + Math.sin(a) * r;
     if (!navFree(x, y) || !los(x, y, g[0], g[1]) || coverBetween(x, y, g[0], g[1], 0.42)) continue;
     const turn = Math.abs(angDiff(now, a)); // how far round it has to go: 1.2–2 rad is a real flank
-    let sc = Math.hypot(x - e.x, y - e.y) * 0.5 + Math.abs(turn - 1.6) * 3 + crowd(e, x, y);
+    let sc = Math.hypot(x - e.x, y - e.y) * 0.5 + (round ? Math.abs(turn - 1.6) * 3 : 0) + crowd(e, x, y);
     if (sc < bs) {
       bs = sc;
       best = [x, y];
@@ -135,6 +136,10 @@ function coverPlan(e, see, dt) {
       e.path = null;
       return true;
     }
+  } else if (e.job === "pin" && !los(e.x, e.y, g[0], g[1])) {
+    // no line on your spot from here: move up to the nearest place that has one, then pin from there
+    if (e.tx == null || !los(e.tx, e.ty, g[0], g[1])) [e.tx, e.ty] = flankSpot(e, g, false) || g;
+    steer(e, e.tx, e.ty, PLAN.flankSpeed, dt);
   } else if (e.job === "pin" || e.job === "hold") {
     brake(e, dt);
     turnTo(e, Math.atan2(g[1] - e.y, g[0] - e.x), AI.turnFight, dt);
@@ -219,6 +224,7 @@ function blast(c) {
       if (down) playerDown();
     }
   }
+  blastProps(c.x, c.y, CHARGE.r2, 40, c.by); // cover nearby splinters (a second charge breaks it), pillars take a beating (13p)
   for (const e of ENEMIES) {
     const de = Math.hypot(e.x - c.x, e.y - c.y);
     if (!e.dead && de < CHARGE.r1 && los(c.x, c.y, e.x, e.y))

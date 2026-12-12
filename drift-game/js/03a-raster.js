@@ -1,8 +1,15 @@
 // ===== raster helpers: the depth buffer, voxel masks, convex polygon spans and fills, lines and pixels =====
 const ZBUF = new Float32Array(W * H),
   MASK = new Uint8Array(W * H),
-  MB = [0, 0, 0, 0];
+  MB = [0, 0, 0, 0],
+  FB_BOX = [W, H, -1, -1]; // every polygon's bounding box since rasterBox() last cleared it (x0, y0, x1, y1)
 let VMARK = false; // MASK: pixels voxels drew this frame, MB: their bounding box
+// start a fresh FB_BOX: what's drawn from here on (your gun) widens it
+function rasterBox() {
+  FB_BOX[0] = W;
+  FB_BOX[1] = H;
+  FB_BOX[2] = FB_BOX[3] = -1;
+}
 // the span of a convex screen polygon (points [x, y, 1/z]) on each pixel row: fills SPXL/SPXR (left and right edge) and
 // SPZL/SPZR (1/z there), with SPXL > SPXR on rows it misses, and returns the rows covered as [first, last] in SPY
 const SPXL = new Float32Array(H),
@@ -69,6 +76,10 @@ function fillPoly(pts, col, lvl) {
       row = y * W,
       bo = (y & 3) << 2,
       dz = xr > xl ? (SPZR[y] - zl) / (xr - xl) : 0;
+    if (x0 < FB_BOX[0]) FB_BOX[0] = x0;
+    if (x1 > FB_BOX[2]) FB_BOX[2] = x1;
+    if (y < FB_BOX[1]) FB_BOX[1] = y;
+    if (y > FB_BOX[3]) FB_BOX[3] = y;
     if (VMARK) {
       if (x0 < MB[0]) MB[0] = x0;
       if (x1 > MB[2]) MB[2] = x1;

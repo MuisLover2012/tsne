@@ -11,7 +11,7 @@ let S,
   TIME = 0,
   FDT = 0;
 // view camera (your eye)
-const EYE = 0.64;
+const EYE = NECK_Z - 0.01; // your eyes: a little under a standing guard's helmet
 let CX = 0,
   CY = 0,
   CHt = EYE,
@@ -45,15 +45,14 @@ function newState() {
     stims: 2,
     cr: 40,
     armor: START_ARMOR,
-    ap: ARMORS[START_ARMOR].ap,
+    ap: ARMORS[START_ARMOR].dur, // the chest armour's durability left (14-armor)
   };
 }
-// the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, sparks, the gun's world position
+// the room's moving parts: guards, their bolts, ammo on the floor, bullet holes, the gun's world position
 let ENEMIES = [],
   BOLTS = [],
   LOOT = [],
   DECALS = [],
-  WPARTS = [],
   GW = null,
   MUZ = 0,
   HOSTILE = false;

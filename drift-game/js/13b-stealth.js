@@ -6,6 +6,12 @@
 // Gunfire draws those who hear it. From behind, Q takes one down silently.
 // how good you are at going unseen, 1 to 10 (a fixed 4 here; the full game raises it with skills)
 const stealthStat = () => stat("stealth", 4);
+// how well you show up to a guard's eyes (P.vis, 13a), with Nerve's darkSpot: the darker the spot, the more it hides you
+// (not a muzzle flash)
+const seenVis = () => (P.flashT > 0 ? P.vis : P.vis * (1 - (1 - stat("darkSpot", 1)) * (1 - P.lit)));
+// guards can't see you at all: invisible (P.unseen 2, Vanish) or crouched in smoke (1, Smoke screen) to a guard without a
+// thermal sight; a guard right on top of you still bumps into you (both set by 15f-infiltration)
+const hiddenFrom = (e, d) => d > 0.9 && (P.unseen > 1 || (P.unseen === 1 && !e.thermal));
 // what a guard shouts when it sees you for certain
 const SPOT_BARKS = [
   "Contact! Calling it in!",
@@ -34,7 +40,7 @@ function spotted(e) {
   e.lost = 0;
   e.path = null;
   e.tx = null;
-  bark(e, SPOT_BARKS[(Math.random() * SPOT_BARKS.length) | 0], 1);
+  bark(e, (P.disguise && disguiseBlown(e)) || "Contact! Calling it in!", 1);
   toast("Spotted! Drop him before he calls it in.", 2);
   shout(e);
 }
@@ -48,7 +54,8 @@ function shout(e) {
     if (o.dead || o.aggro || o === e) continue;
     const d = Math.hypot(o.x - e.x, o.y - e.y);
     if (d > (los(o.x, o.y, e.x, e.y) ? SHOUT.r : SHOUT.r * SHOUT.wall)) continue;
-    if (los(o.x, o.y, P.ex, P.ey) && Math.hypot(o.x - P.x, o.y - P.y) < 12) {
+    const od = Math.hypot(o.x - P.x, o.y - P.y);
+    if (od < 12 && !hiddenFrom(o, od) && los(o.x, o.y, P.ex, P.ey)) {
       spotted(o);
       continue;
     }
@@ -134,13 +141,15 @@ const PERIPH = { ang: 2.1, rng: 0.5, gain: 0.55 };
 // standing, running or in light), when it hears you run, or when it finds a body; it drains slowly otherwise
 function senseTick(e, d, dt, CH) {
   // darkness hides you: in deep shadow a guard sees you at about a third of the range, and makes you out more slowly
-  const vis = P.vis,
+  const vis = seenVis(),
     st = stealthStat(),
     // what it's busy with: head down at a console or resting it notices less (and in a narrower cone), on watch more;
     // after a body has been found everyone is wary
     fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
-    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo;
+    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo,
+    hz = hazeSight(e.x, e.y, P.ex, P.ey); // smoke or steam hanging between you hides you (05d-haze)
+  e.cone = cone; // kept for the sight lines perk (15h)
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
   da = Math.atan2(Math.sin(da), Math.cos(da));
   // they see your eye: leaning round a corner shows only your head, so it's harder to make out (shorter range)
@@ -150,6 +159,8 @@ function senseTick(e, d, dt, CH) {
   const see =
     d < rng * lean &&
     (Math.abs(da) < cone || side) &&
+    hz > 0.15 &&
+    !hiddenFrom(e, d) &&
     los(e.x, e.y, P.ex, P.ey) &&
     !coverBetween(e.x, e.y, P.ex, P.ey, CH + 0.02);
   let gain = see
@@ -159,15 +170,19 @@ function senseTick(e, d, dt, CH) {
       (1.3 - st * 0.08) *
       (0.4 + 0.6 * vis) *
       fo *
+      hz *
       (side ? PERIPH.gain : 1)
     : 0;
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
   if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
-  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6) gain = Math.max(gain, 2.2);
+  if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 2.2);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
-  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0;
-  if (loud && d < 7 && (d < 3 || los(e.x, e.y, P.x, P.y))) {
+  const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
+  const far = carry * stat("stepNoise", 1); // Infiltration perks: your sprint is heard less far
+  // a crouch run (Infiltration) is only heard close by
+  const loud = (P.run && P.spd > 2) || P.slide > 0 || !!P.vault || P.landT > 0 || (P.crun && d < 2 * far);
+  if (loud && d < 7 * far && (d < 3 * far || los(e.x, e.y, P.x, P.y))) {
     gain = Math.max(gain, d < 4 ? 2.4 : 1.2); // boots pounding close by: they know someone is there in a moment
     turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 3, dt); // footsteps: they turn to see who it is
     if (!e.inv && e.sus > 0.15) {
@@ -176,8 +191,13 @@ function senseTick(e, d, dt, CH) {
       e.path = null;
     }
   }
+  // in a disguise (13m) they don't see a stranger, only someone acting oddly, standing too close or hanging about
+  if (P.disguise) {
+    const g = disguiseGain(e, see, d);
+    if (g !== null) gain = g;
+  }
   for (const o of ENEMIES)
-    if (o.dead && !o.found && Math.hypot(o.x - e.x, o.y - e.y) < 6) {
+    if (o.dead && !o.found && !o.hidden && Math.hypot(o.x - e.x, o.y - e.y) < 6) {
       let db = Math.atan2(o.y - e.y, o.x - e.x) - e.fa;
       db = Math.atan2(Math.sin(db), Math.cos(db));
       if (Math.abs(db) < 1 && los(e.x, e.y, o.x, o.y)) {
@@ -194,7 +214,7 @@ function senseTick(e, d, dt, CH) {
   if (gain > 0) {
     const was = e.sus;
     e.sus += gain * dt;
-    if (was < 0.3 && e.sus >= 0.3) {
+    if (was < 0.3 && e.sus >= 0.3 && !disguiseAsk(e)) {
       sfx("sus");
       bark(e, see ? "Hm? Who's there?" : "What was that?");
       mutter(e);
@@ -222,7 +242,13 @@ function stealthAlert(msg, at) {
 // walls) raises the alarm at once: nobody needs to radio a gunshot in. A silenced one is seen by guards looking your
 // way, and otherwise is only a sound to check out
 function stealthNoise(x, y, r, quiet) {
-  if (HOSTILE) return;
+  // with the alarm up, a loud shot tells them where you are (heard by any guard in range)
+  if (HOSTILE)
+    return void (
+      !quiet &&
+      ENEMIES.some(e => !e.dead && Math.hypot(e.x - x, e.y - y) < r) &&
+      (ALERT = { x, y, vx: 0, vy: 0, t: TIME })
+    );
   if (!quiet)
     for (const e of ENEMIES) {
       const d = Math.hypot(e.x - x, e.y - y);
@@ -270,12 +296,26 @@ function stealthNoise(x, y, r, quiet) {
 // not looking your way
 function takedownTarget() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.enemy || !unaware(e)) continue;
+    if (e.dead || e.enemy || !unaware(e) || !takedownOk(e)) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 1.3 || ((e.x - P.x) * Math.cos(P.a) + (e.y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
     return e;
   }
   return null;
+}
+// can you take this one down? You start with no takedowns: Infiltration's Takedowns gives a choke (stat "takedowns" 1),
+// Quick takedown makes it land at once and on heavies too (2)
+const takedownOk = e => stat("takedowns", 1) >= (e.heavy ? 2 : 1);
+// a takedown from behind starts: a choke that takes a few seconds of struggle (13l) so others can see you, or with Quick
+// takedown (or on one of the market's people) it lands at once. Listeners (15f) may change how ("opener": only breaks
+// an elite's guard)
+function takedownStart(e) {
+  const t = { who: e, how: e.role || stat("takedowns", 1) >= 2 ? "quick" : "choke" };
+  emit("takedown", t);
+  if (t.how === "choke") return struggleStart(e, true);
+  if (t.how !== "quick") return;
+  e.hp = Math.min(e.hp, takedownDmg()); // a quick one drops anyone, heavies too
+  takedown(e);
 }
 // how hard a takedown hits: enough for a trooper or a citizen; sturdier people (heavies) live through it, badly hurt.
 // A strength stat (character creation, skills) will add to "takedown" later
@@ -284,7 +324,7 @@ function takedown(e, loud) {
   const dx = e.x - P.x,
     dy = e.y - P.y,
     l = Math.hypot(dx, dy) || 1;
-  if (e.hp > takedownDmg()) return takedownSurvived(e, dx / l, dy / l);
+  if (e.hp > takedownDmg()) return e.role ? takedownSurvived(e, dx / l, dy / l) : struggleStart(e); // a heavy fights back (13l)
   emit("kill", { who: e, how: "takedown" });
   e.dead = true;
   e.hp = 0;
@@ -305,9 +345,7 @@ function takedown(e, loud) {
       o.invT = 3;
       o.path = null;
     }
-  if (e.role)
-    peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
-  else LOOT.push({ x: e.x + (dx / l) * 0.4, y: e.y + (dy / l) * 0.4, n: 6 });
+  if (e.role) peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
 // a takedown on someone too sturdy to drop: a big chunk of their health, they reel, and the fight is on
@@ -324,12 +362,13 @@ function takedownSurvived(e, dx, dy) {
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 40;
 function unaware(e) {
+  if (P.unseen > 1 && !e.role) return true; // invisible (Vanish, 15f): a guard can't know you're there
   if (e.role ? e.state !== "calm" : HOSTILE || e.aggro) return false; // a market person only needs to be going about their day
   let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
   da = Math.atan2(Math.sin(da), Math.cos(da));
   return Math.abs(da) > 1.7 || ((e.sus || 0) < 0.25 && Math.abs(da) > 1.1);
 }
-const canFinish = e => unaware(e) || e.hp <= finishHP() || (e.stag || 0) > 0.6;
+const canFinish = e => (unaware(e) && takedownOk(e)) || e.hp <= finishHP() || (e.stag || 0) > 0.6;
 function meleeTarget(r) {
   const c = Math.cos(P.a),
     s = Math.sin(P.a);
@@ -360,10 +399,10 @@ function takedownHold(dt, tk) {
   if (P.tdHold < stat("takedownHold", TAKEDOWN_HOLD)) return;
   P.tdHold = 0;
   P.tdUsed = true; // the release that follows is not a strike
-  takedown(tk);
+  takedownStart(tk);
 }
 function melee() {
-  if (MODE !== "walk" || !P || (P.melCd || 0) > 0) return;
+  if (MODE !== "walk" || !P || (P.melCd || 0) > 0 || GRAB.on) return;
   if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
   P.melCd = stat("meleeCd", 0.55);
   P.mel = 0.32;
@@ -380,11 +419,7 @@ function melee() {
     P.vx += c * 4;
     P.vy += s * 4;
   } // lunge the last step
-  if (canFinish(e)) {
-    const quiet = unaware(e);
-    takedown(e, !quiet);
-    return;
-  }
+  if (canFinish(e)) return unaware(e) && takedownOk(e) ? takedownStart(e) : takedown(e, true);
   if (e.role) return strikePerson(e, c, s, stat("melee", 28));
   rumble(140, 0.8, 0.3);
   P.shake = Math.max(P.shake, 0.12);
@@ -420,10 +455,76 @@ function finishIcons() {
 }
 // a guard says what it's doing, in a line over its head: so you can read the AI as you play. Important lines (p) cut in;
 // others wait until the last one has had its time
+// what guards shout, in many words: a line used in the code is swapped for one of its variants at random (never the
+// one said last), so a fight doesn't sound like a loop
+const CALLOUTS = {
+  "Contact! Calling it in!": SPOT_BARKS,
+  "There! Got eyes on them!": [
+    "There! Got eyes on them!",
+    "Spotted! Over here!",
+    "Found you.",
+    "There you are!",
+    "Got a visual!",
+    "Contact, front!",
+  ],
+  "Copy. Moving in!": ["Copy. Moving in!", "On my way!", "Copy that.", "Coming to you!", "Heard. Converging."],
+  "On you! Moving up!": ["On you! Moving up!", "Right behind you!", "Coming, hold on!", "Where? I'm coming!"],
+  "Hm? Who's there?": ["Hm? Who's there?", "Someone there?", "...Hello?", "I saw something.", "Show yourself."],
+  "What was that?": ["What was that?", "You hear that?", "...Huh?", "Something moved.", "That wasn't nothing."],
+  "Must be the vents.": [
+    "Must be the vents.",
+    "Nothing. Jumpy tonight.",
+    "Just the deck settling.",
+    "Rats in the ducts again.",
+    "Hm. Imagining things.",
+  ],
+  "Nothing... stay sharp.": [
+    "Nothing... stay sharp.",
+    "Gone. Keep your eyes open.",
+    "Nobody. Still don't like it.",
+    "Clear. For now.",
+  ],
+  "Not here. Spread out!": ["Not here. Spread out!", "They moved. Fan out!", "Lost them! Check the corners!", "Gone! Split up!"],
+  "Gone... keep looking.": ["Gone... keep looking.", "Where did they go...", "Can't have gone far."],
+  "Lost them. Searching.": ["Lost them. Searching.", "Lost contact. Looking.", "They slipped me. Searching."],
+  "Where'd they go?": ["Where'd they go?", "Lost sight!", "They ducked out!", "Can't see them!"],
+  "Pushing in!": ["Pushing in!", "Going forward!", "Closing in!", "I'm going in!"],
+  "Covering fire!": ["Covering fire!", "Suppressing!", "Keeping them down!", "I've got you covered!"],
+  "Hanging back, covering!": ["Hanging back, covering!", "Holding back here!", "I'll stay back!"],
+  "Taking fire!": ["Taking fire!", "I'm under fire!", "Shots on me!", "Whoa, incoming!"],
+  "Reloading!": ["Reloading!", "Changing packs!", "Dry! Reloading!", "Cover me, reloading!"],
+  "Covering!": ["Covering!", "Got you!", "Go, go!"],
+  "Moving round!": ["Moving round!", "Flanking!", "Going wide!", "Working round the side!"],
+  "In position!": ["In position!", "Set!", "I'm on their side!"],
+};
+// shouting rules: nobody repeats a call (or one of its variants) someone just made, a guard waits a moment between
+// its own lines, and only one guard starts talking at a time, so a squad calls out without echoing itself
+const CHATTER = { same: 6, own: 3.5, gap: 0.9, t: 0, said: {}, last: {} };
+on("reset", () => ((CHATTER.said = {}), (CHATTER.t = 0)));
 function bark(e, t, p) {
-  if (e.dead || (!p && TIME < (e.barkT || 0))) return;
+  if (e.dead) return;
+  const guard = ENEMIES.includes(e) && !e.deck;
+  if (guard) {
+    if (TIME < (CHATTER.said[t] || 0)) return; // someone just said it
+    if (!p && (TIME < (e.quietT || 0) || TIME < CHATTER.t)) return;
+    CHATTER.said[t] = TIME + CHATTER.same;
+    CHATTER.t = TIME + CHATTER.gap;
+    e.quietT = TIME + CHATTER.own;
+    const pool = CALLOUTS[t];
+    if (pool) {
+      const fresh = pool.filter(l => l !== CHATTER.last[t]);
+      CHATTER.last[t] = t = fresh[(Math.random() * fresh.length) | 0];
+    }
+  } else if (!p && TIME < (e.barkT || 0)) return;
+  // heard as mumble speech from where they stand, in the room you're in (02b-acoustics, 02c-mumble; once
+  // something's up it's a callout, before that chatter); the words type
+  // out over their head in step with it. Guards speak through their helmets
+  const V = voiceFor(e, guard && e.heavy ? "deep" : "mid", guard || e.role === "guard"),
+    say = liveVoice(e, t, V, HOSTILE || e.aggro || (e.sus || 0) > 0.3 || e.st === "fight" ? 1 : 0);
   e.bark = t;
-  e.barkT = TIME + 2.4;
+  e.barkAt = TIME;
+  e.barkTimes = say ? say.plan.times : typeTimes(t, V.rate);
+  e.barkT = TIME + Math.max(2.4, e.barkTimes[e.barkTimes.length - 1] + 1.4);
 }
 // the newest line from a guard in view, placed over its head
 function barkShow() {
@@ -435,9 +536,12 @@ function barkShow() {
     if (el.style.display !== "none") el.style.display = "none";
     return;
   }
-  const r = cv.getBoundingClientRect();
+  const r = cvRect();
   el.style.display = "block";
-  if (el.textContent !== best.bark) el.textContent = best.bark;
+  const tt = best.barkTimes || [],
+    n = tt.length ? tt.findIndex(x => x > TIME - best.barkAt) : -1,
+    shown = n < 0 ? best.bark : best.bark.slice(0, Math.max(1, n - 1));
+  if (el.textContent !== shown) el.textContent = shown;
   el.style.left = r.left + clamp(best.rect.scx, 40, W - 40) * SCALE + "px";
   el.style.top = r.top + Math.max(24, best.rect.top - 14) * SCALE + "px";
 }
@@ -492,11 +596,16 @@ function stealthHud() {
     el.style.display = "none";
     return;
   }
-  el.style.display = "block";
-  const live = ENEMIES.filter(e => !e.dead),
-    caller = live.find(e => e.aggro && !e.deck),
-    warden = live.find(e => e.deck),
-    m = HOSTILE ? 1 : Math.max(0, ...live.map(e => (e.deck ? 0 : e.sus || 0)));
+  if (el.style.display !== "block") el.style.display = "block";
+  let caller = null,
+    warden = null,
+    m = HOSTILE ? 1 : 0;
+  for (const e of ENEMIES) {
+    if (e.dead) continue;
+    if (!caller && e.aggro && !e.deck) caller = e;
+    if (!warden && e.deck) warden = e;
+    if (!HOSTILE && !e.deck && e.sus > m) m = e.sus;
+  }
   const [t, c] = HOSTILE
     ? ["ALARM · THE ROOM KNOWS YOU'RE HERE", "#ef7d57"]
     : caller
@@ -510,22 +619,26 @@ function stealthHud() {
             : m > 0.03
               ? ["SOMETHING NOTICED YOU", "#ffcd75"]
               : [P.cr > 0.5 ? "HIDDEN · CROUCHING" : "HIDDEN", "#a7f070"];
-  el.style.color = c;
-  el.innerHTML =
+  if (el._c !== c) el.style.color = el._c = c;
+  put(
+    "stealth",
     '<span class="eye">' +
-    (m > 0.6 || caller || HOSTILE ? "◉" : m > 0.03 ? "◎" : "○") +
-    "</span> " +
-    t +
-    '<i><b style="width:' +
-    Math.round(m * 100) +
-    "%;background:" +
-    c +
-    '"></b></i><small>' +
-    (P.flashT > 0 ? "MUZZLE FLASH" : P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
-    ' <span class="lit">' +
-    "▮".repeat(1 + Math.round(Math.min(1, P.vis) * 4)) +
-    "▯".repeat(4 - Math.round(Math.min(1, P.vis) * 4)) +
-    "</span></small>";
+      (m > 0.6 || caller || HOSTILE ? "◉" : m > 0.03 ? "◎" : "○") +
+      "</span> " +
+      t +
+      '<i><b style="width:' +
+      Math.round(m * 100) +
+      "%;background:" +
+      c +
+      '"></b></i><small>' +
+      (P.flashT > 0 ? "MUZZLE FLASH" : P.lit > 0.75 ? "IN LIGHT" : P.lit > 0.5 ? "DIM" : "IN SHADOW") +
+      ' <span class="lit">' +
+      "▮".repeat(1 + Math.round(Math.min(1, P.vis) * 4)) +
+      "▯".repeat(4 - Math.round(Math.min(1, P.vis) * 4)) +
+      "</span></small>" +
+      alertHud(), // disguise, the guards' net alert and the station clock (13n)
+    1,
+  ); // written only when the words or the bar change, not every frame
 }
 // bodies: E by a downed guard grabs it by the collar and drags it behind you (slowly, gun lowered); E again lets go.
 // Hide it out of sight: a guard who sees a body is alarmed and comes to look
@@ -534,7 +647,7 @@ function dragTarget() {
   const c = Math.cos(P.a),
     s = Math.sin(P.a);
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (!e.dead || e.enemy) continue;
+    if (!e.dead || e.enemy || e.hidden) continue;
     const dx = e.x - P.x,
       dy = e.y - P.y,
       d = Math.hypot(dx, dy);
@@ -549,7 +662,7 @@ function toggleDrag(e) {
 // the body follows a step behind you, its feet toward you, and slides along walls like everything else
 function dragTick(dt) {
   const e = P.drag;
-  if (!e) return;
+  if (!e || P.carry) return; // carried over the shoulder instead (15f)
   const tx = P.x - Math.cos(P.a) * 0.62,
     ty = P.y - Math.sin(P.a) * 0.62,
     k = Math.min(1, dt * 8);

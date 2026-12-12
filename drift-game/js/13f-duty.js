@@ -1,5 +1,5 @@
 // ===== duties: what guards do when nothing is wrong, and how they keep track of each other =====
-// A guard's duties are a loop of tasks (set per guard in 06-room): walk to a point, work a console, stand watch,
+// A guard's duties are a loop of tasks (set per guard in the level file, content/levels/): walk to a point, work a console, stand watch,
 // rest by the barrels, check the crates, or meet another guard and talk. Busy guards notice less (FOCUS): head down at
 // a console you can slip past; a guard on watch sweeps wide and sees further.
 // They keep track of each other: every so often the first guard calls a roll call over the radio and each answers.
@@ -15,7 +15,7 @@ const TALK_LINES = [
   ["Who's got the long watch?", "You. Always you."],
 ];
 // turn a duty written in a room's setup into a task: "w:x,y" walk to a point, "talk:spot:side" meet someone there,
-// or the name of a work spot in WORK
+// or the name of a work spot in the level's work table
 function parseDuty(d) {
   if (typeof d !== "string") return d;
   if (d.startsWith("w:")) {
@@ -24,9 +24,9 @@ function parseDuty(d) {
   }
   if (d.startsWith("talk:")) {
     const [, spot, side] = d.split(":");
-    return { ...TALKS[spot][+side], kind: "talk", talk: spot, side: +side, t: [9, 12] };
+    return { ...LEVEL.talks[spot][+side], kind: "talk", talk: spot, side: +side, t: [9, 12] };
   }
-  return WORK[d];
+  return LEVEL.work[d];
 }
 // where a guard should be right now (its current duty spot, patrol point or post)
 function postOf(o) {
@@ -62,6 +62,7 @@ function talkTick(e, d, dt) {
   const mate = ENEMIES.find(o => o !== e && o.duties && o.duties[o.di].talk === d.talk && o.duties[o.di].side !== d.side);
   const here = mate && !mate.dead && mate.task === "talk";
   if (here) {
+    e.waitT = 0; // they came: the next wait starts afresh
     turnTo(e, Math.atan2(mate.y - e.y, mate.x - e.x), 2, dt);
     e.talkT = (e.talkT || 0) + dt;
     // side 0 starts each exchange, side 1 answers a moment later
@@ -102,8 +103,9 @@ function checkOn(e, gone, line) {
 function bodyFound(e, body) {
   body.reported = true;
   let near = null;
+  netAlert(e, body); // the finder's whole radio net goes on a long alert (13n)
   for (const o of ENEMIES) {
-    if (o.dead || o === e) continue;
+    if (o.dead || o === e || !sameNet(o, e)) continue;
     o.wary = true;
     if (!o.aggro && (!near || Math.hypot(o.x - body.x, o.y - body.y) < Math.hypot(near.x - body.x, near.y - body.y))) near = o;
   }
@@ -113,40 +115,59 @@ function bodyFound(e, body) {
     near.inv = [body.x, body.y];
     near.invT = 4;
     near.path = null;
-    RADIO.q.push({ t: 1.2, f: () => bark(near, "Copy, " + e.name + ". On my way.", 1) });
+    RADIO.q.push({ t: 1.2, f: () => !near.dead && bark(near, "Copy, " + e.name + ". On my way.", 1) });
   }
 }
 // the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
-const RADIO = { t: 26, q: [] };
+// (every: seconds between roll calls; first: seconds to the first one after a reset. Rare, so it reads as routine)
+const RADIO = { t: 60, q: [], every: [100, 160], first: 60, n: 0 }; // n: whose net's turn it is
+// what the lead asks and how each answers, a different line each time
+const ROLL_ASK = ["Roll call. Sound off.", "Radio check. Everyone.", "Check in, people.", "Status. Go."];
+const ROLL_ANSWER = [
+  ". Clear.",
+  " here. Quiet.",
+  ". Nothing to report.",
+  ". All quiet.",
+  ", still here.",
+  ". Bored stiff, otherwise fine.",
+  ". Nothing moving.",
+];
+const pickLine = a => a[(Math.random() * a.length) | 0];
 function radioTick(dt) {
-  if (HOSTILE) return (RADIO.q.length = 0);
   for (let i = RADIO.q.length - 1; i >= 0; i--)
-    if ((RADIO.q[i].t -= dt) <= 0) {
+    if (HOSTILE && RADIO.q[i].roll)
+      RADIO.q.splice(i, 1); // the alarm is up: no more roll call (squad orders still answered)
+    else if ((RADIO.q[i].t -= dt) <= 0) {
       RADIO.q[i].f();
       RADIO.q.splice(i, 1);
     }
-  if ((RADIO.t -= dt) > 0) return;
-  RADIO.t = 26 + Math.random() * 8;
-  const live = ENEMIES.filter(o => !o.dead && !o.aggro),
-    lead = live[0];
-  if (!lead || ENEMIES.length < 2) return;
-  bark(lead, "Roll call. Sound off.", 1);
+  if (HOSTILE || (RADIO.t -= dt) > 0) return;
+  RADIO.t = RADIO.every[0] + Math.random() * (RADIO.every[1] - RADIO.every[0]);
+  // one radio net at a time, in turn: only the guards on it hear the call and answer (as with a body found, 13n)
+  const nets = [...new Set(ENEMIES.filter(o => !o.dead && !o.aggro && o.net).map(o => o.net))],
+    net = nets[RADIO.n++ % Math.max(1, nets.length)],
+    on = ENEMIES.filter(o => o.net === net),
+    lead = on.find(o => !o.dead && !o.aggro);
+  if (!lead || on.length < 2) return;
+  bark(lead, pickLine(ROLL_ASK), 1);
   let t = 1.4;
-  for (const o of ENEMIES) {
+  for (const o of on) {
     if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
+    if (!o.dead && (o.aggro || o.held)) continue; // busy fighting you, or in your grip: no "all quiet" from them
     const at = t;
-    if (!o.dead) RADIO.q.push({ t: at, f: () => !o.dead && bark(o, o.name + ". Clear.", 1) });
+    if (!o.dead) RADIO.q.push({ t: at, roll: 1, f: () => !o.dead && bark(o, o.name + pickLine(ROLL_ANSWER), 1) });
     else {
-      RADIO.q.push({ t: at, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
+      RADIO.q.push({ t: at, roll: 1, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
       RADIO.q.push({
         t: at + 2.2,
+        roll: 1,
         f: () => {
           if (o.reported) return;
           // the guard nearest to where the silent one should be goes to look
           const [px, py] = postOf(o),
-            who = ENEMIES.filter(g => !g.dead && !g.aggro).sort(
-              (a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py),
-            )[0];
+            who = on
+              .filter(g => !g.dead && !g.aggro)
+              .sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
           if (who) checkOn(who, o, "No answer from " + o.name + ". Going to look.");
         },
       });

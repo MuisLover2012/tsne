@@ -8,8 +8,11 @@ function toast(t, d = 3) {
 function hurtFlash() {
   $("hit").style.opacity = 0.35;
 }
+let MOUSE_FREED = false; // the game let the mouse go itself (a menu, a talk), so losing it isn't a reason to pause (16)
 function freeMouse() {
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (!document.pointerLockElement) return;
+  MOUSE_FREED = true;
+  document.exitPointerLock();
 }
 // a bar that drains (health, armour), red and pulsing when low, with the number beside it
 function hpBar(v, max, low, label = "HEALTH", cls = "") {
@@ -20,10 +23,9 @@ function hpBar(v, max, low, label = "HEALTH", cls = "") {
 // the HUD: health in the corner, ammo bottom right, the stealth meter at the top
 function updHud(dt) {
   stealthHud();
-  const am = armorNow().ap;
   put(
     "hud",
-    (am ? hpBar(S.ap, am, false, "ARMOUR", "arm") + "<br>" : "") +
+    (P && P.stam < 1 ? hpBar(P.stam * 100, 100, P.winded, "STAMINA", "arm") + "<br>" : "") +
       hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
       `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`,
     1,
@@ -31,18 +33,22 @@ function updHud(dt) {
   put(
     "ammo",
     S.armed
-      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}</small>`
-      : `<small>NOISE-MAKERS ${S.decoys}</small>`,
+      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`
+      : `<small>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`,
     1,
   );
-  put("cr", `<small>${S.cr} CR</small>`, 1);
+  put("cr", `<small>${S.cr} PC</small>`, 1);
+  fadeUi(dt);
+  document.body.classList.toggle("aiming", P.ads > 0.5); // keep the interact prompt off the gun while aiming
+}
+// messages time out and the red hit flash fades (every mode calls this once a frame)
+function fadeUi(dt) {
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) $("toast").style.display = "none";
   }
   const h = $("hit");
   if (+h.style.opacity > 0) h.style.opacity = Math.max(0, +h.style.opacity - dt * 1.5);
-  document.body.classList.toggle("aiming", P.ads > 0.5); // keep the interact prompt off the gun while aiming
 }
 // ===== Xbox / standard gamepad =====
 // buttons: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 LS, 11 RS, 12-15 d-pad up/down/left/right
@@ -113,10 +119,10 @@ function padKey(k, v) {
   }
 }
 const pressed = i => PAD.b[i] && !PAD.pb[i];
-// the menu on screen, if any: the armoury, the pause menu, the suit menu or the start card (they take the pad instead
+// the menu on screen, if any: the pause menu or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["armoury", "pause", "menu", "clickplay"]) {
+  for (const id of ["pause", "menu"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
@@ -178,8 +184,7 @@ function padMenu(el, mx, ly, dt) {
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
   if (pressed(0)) cur.click();
   else if (pressed(1) || pressed(9)) {
-    if (el.id === "armoury") el.style.display = "none";
-    else if (el.id === "pause") togglePause(false);
+    if (el.id === "pause") pauseBack();
     else if (pressed(9)) {
       el.style.display = "none"; // the start card: Menu starts play, full screen
       goFull();
@@ -195,7 +200,7 @@ function pollPad(dt) {
       g = x;
       break;
     }
-  if (!g) return;
+  if (!g) return void (PAD.rx = 0);
   PAD.pb = PAD.b;
   PAD.b = g.buttons.map(b => b.pressed || b.value > 0.5);
   // a pad without the browser's standard layout (some Xbox pads on Linux or in Firefox) puts the triggers on axes 2 and 5
@@ -205,6 +210,7 @@ function pollPad(dt) {
   PAD.my0 = g.axes[1] || 0;
   const [mx, my] = stick(g.axes[0] || 0, g.axes[1] || 0, PAD.dzMove),
     [lx, ly, lk] = stick(g.axes[odd ? 3 : 2] || 0, g.axes[odd ? 4 : 3] || 0, PAD.dzLook);
+  PAD.rx = lx; // the right stick across: turns a model in the menus (18c)
   PAD.lt = odd ? (g.axes[2] + 1) / 2 : g.buttons[6] ? g.buttons[6].value : 0;
   PAD.rt = odd ? (g.axes[5] + 1) / 2 : g.buttons[7] ? g.buttons[7].value : 0;
   if (PAD.b.some(Boolean) || mx || my || lk) {
@@ -212,15 +218,18 @@ function pollPad(dt) {
     PAD.on = true;
   }
   const menu = openMenu(),
-    mode = menu ? "menu" : TALK.p ? "talk" : MODE;
+    mode = menu ? "menu" : CUT.on ? "cut" : TALK.p ? "talk" : MODE;
   if (mode !== PAD.mode) {
     padRelease();
     PAD.mode = mode;
     PAD.sprint = false;
   }
   if (mode === "menu") return padMenu(menu, mx, ly, dt);
+  if ((mode === "eva" || mode === "ship") && pressed(8)) return openSuit(); // View: the suit menu on a spacewalk or at the helm too
   if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
+  if (mode === "ship") return shipPad(mx, my, lx, ly); // at the runner's helm (17c)
   if (mode === "talk") return talkPad();
+  if (mode === "cut") return cutPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;
   PAD.my = my;
@@ -245,12 +254,21 @@ function pollPad(dt) {
   }
   if (pressed(11)) P.crT = !P.crT; // R3: crouch
   if (pressed(5)) P.dodgeReq = dodgeDir();
-  if (pressed(4)) throwDecoy();
+  // LB: tap to throw a noise-maker, hold for a smoke bomb (15f)
+  if (pressed(4)) PAD.lbT = TIME;
+  if (PAD.b[4] && PAD.lbT != null && TIME - PAD.lbT > 0.35) {
+    PAD.lbT = null;
+    throwSmoke();
+  }
+  if (!PAD.b[4] && PAD.pb[4] && PAD.lbT != null) throwDecoy();
+  if (!PAD.b[4]) PAD.lbT = null;
   // d-pad left: tap for first or third person, hold to lean left; d-pad right: lean right
   if (pressed(14)) PAD.dlT = TIME;
   if (!PAD.b[14] && PAD.pb[14] && PAD.dlT != null && TIME - PAD.dlT < 0.25) toggleView();
   PAD.leanL = !!PAD.b[14] && TIME - (PAD.dlT ?? TIME) >= 0.25;
-  PAD.leanR = !!PAD.b[15];
+  if (pressed(15)) PAD.drT = TIME; // d-pad right: tap to tag (15h), hold to lean right
+  if (!PAD.b[15] && PAD.pb[15] && PAD.drT != null && TIME - PAD.drT < 0.25) emit("tagkey", {});
+  PAD.leanR = !!PAD.b[15] && TIME - (PAD.drT ?? TIME) >= 0.25;
   if (pressed(0)) promptCB ? promptCB() : tryJump(); // A: jump or vault (or talk and use, where a prompt shows)
   // B: punch (hold it close behind someone unaware for a takedown, 13b)
   if (pressed(1)) melee();
@@ -265,7 +283,14 @@ function pollPad(dt) {
   if (!PAD.b[3]) PAD.yT = null;
   if (pressed(8)) openSuit(); // View: the suit menu (18b-menu)
   if (pressed(12)) cycleWeapon(); // d-pad up: the next variant of your gun
-  if (pressed(13)) useStim(); // d-pad down: a stim
+  // d-pad down: tap for a stim, hold to bandage (Patch up, 15i)
+  if (pressed(13)) PAD.ddT = TIME;
+  if (PAD.b[13] && PAD.ddT != null && TIME - PAD.ddT > 0.4) {
+    PAD.ddT = null;
+    emit("bandage", {});
+  }
+  if (!PAD.b[13] && PAD.pb[13] && PAD.ddT != null) useStim();
+  if (!PAD.b[13]) PAD.ddT = null;
   if (pressed(9)) togglePause(true);
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;

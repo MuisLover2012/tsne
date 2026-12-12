@@ -8,6 +8,7 @@
 // spot too long while the alarm is up and they flush you out: one rushes your position while the others cover it.
 // They call it all out: "Flanking left!", "Reloading!", "Taking fire!", "Behind the crates!".
 const TAC = {
+  close: 4, // closer than this (m), a guard you are rushing barely pauses between bursts
   tell: 0.28, // seconds of warning before a burst: enough to duck if you're watching, not enough to stroll away
   settle: 1, // seconds of clear view for a guard's aim to settle fully
   offscreen: 0.65, // radians off the middle of your view that count as off-screen
@@ -29,7 +30,7 @@ function aimAcc(e) {
   let a = 0.45 + 0.55 * clamp((e.aimT || 0) / TAC.settle, 0, 1);
   if (!onScreen(e)) a *= 0.75;
   if (e.role === "suppress") a *= 0.85;
-  return a;
+  return a * rankAim(e); // drilled guards aim truer, a rabble worse (13o)
 }
 // the extra angle on a round: none if aimed true, otherwise a near miss to one side (0.35–0.65 cells off at your range)
 function missAngle(e, d) {
@@ -45,7 +46,8 @@ function tellCue(e) {
 // after a burst: count toward a reload, and set the pause before the next (longer off-screen, shorter suppressing)
 function afterBurst(e) {
   e.bursts = (e.bursts || 0) + 1;
-  e.cd = (0.55 + Math.random() * 0.45) * (onScreen(e) ? 1 : TAC.offCd) * (e.role === "suppress" ? 0.6 : 1);
+  const near = Math.hypot(P.x - e.x, P.y - e.y) < TAC.close; // you rushing in: no long pauses between bursts
+  e.cd = (0.55 + Math.random() * 0.45) * (onScreen(e) ? 1 : TAC.offCd) * (e.role === "suppress" || near ? 0.6 : 1);
   if (e.bursts >= TAC.magBursts) {
     e.bursts = 0;
     e.reload = TAC.reload;
@@ -63,17 +65,7 @@ function roleTick(dt) {
     for (const e of f) e.role = e.flank = null;
     return;
   }
-  f.sort((a, b) => (b.heavy ? 1 : 0) - (a.heavy ? 1 : 0) || Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
-  f.forEach((e, i) => {
-    const role = i === 0 ? "push" : i === 1 ? "flank" : "suppress";
-    if (e.role !== role) {
-      e.role = role;
-      e.tx = null; // pick a new spot for the new job
-      const side = Math.cos(P.a) * (e.y - P.y) - Math.sin(P.a) * (e.x - P.x) > 0 ? "right" : "left";
-      bark(e, role === "push" ? "Pushing in!" : role === "flank" ? "Flanking " + side + "!" : "Covering fire!");
-    }
-    e.flank = role === "flank";
-  });
+  squadRoles(f); // by each one's temper, called by the leader in a drilled squad (13o)
 }
 // your round went from (ax, ay) to (bx, by) without hitting them: guards it passed close to duck (aware ones) or
 // jump and look your way (unaware ones)
@@ -112,13 +104,15 @@ function campTick(dt) {
     return;
   }
   if ((CAMP.t += dt) < TAC.campT) return;
+  // they only know you're dug in if one of them has seen you there lately
+  if (!ALERT || TIME - ALERT.t > TAC.campT || Math.hypot(ALERT.x - CAMP.x, ALERT.y - CAMP.y) > TAC.campR * 2) return;
   CAMP.t = -4; // a breather before the next push
   const live = ENEMIES.filter(e => !e.dead);
   const e =
     live.find(o => o.role === "push") ||
     live.sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
   if (!e) return;
-  e.lk = [P.x, P.y];
+  e.lk = [ALERT.x, ALERT.y];
   e.lkv = [0, 0];
   e.lkT = TIME;
   e.st = "chase";

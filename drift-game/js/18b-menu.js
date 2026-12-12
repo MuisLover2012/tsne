@@ -1,5 +1,5 @@
-// ===== the suit menu: Character, Equipment, Skills, Map and Log, as tabs (a plain layout, to be styled later) =====
-// I opens it on a wheel: Skills up, Character right, Map down, Equipment left, the Log in the middle; push a
+// ===== the suit menu: Character, Inventory, Skills, Map and Log, as tabs (a plain layout, to be styled later) =====
+// I opens it on a wheel: Skills up, Character right, Map down, Inventory left, the Log in the middle; push a
 // direction to open that screen, Esc (B) goes back to the wheel. K, M and L open Skills, Map and Log straight away.
 // In a screen: Q / E or LB / RB change
 // tab, 1 to 5 jump to one; arrows or WASD (d-pad or left stick) move, Enter or Space (A) picks, the
@@ -16,23 +16,28 @@ let LOG_GROUP = "active"; // the log shows active or done quests
 const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
-  { at: "up", tab: 2, sub: () => skillPtsFree() + " points free" },
+  { at: "up", tab: 2, sub: () => (SK.free ? "test mode" : skillPtsFree() + " points free") },
   { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
   { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
 ];
-// the ring in the middle of the wheel (SVG): two fine circles, a mark at each point, and the dark disc in the centre
-// that the stick moves (hubAim)
+// the dial under the wheel: a 3D device lying back, built from stacked layers at different heights (a glass base, a
+// ring of ticks, a turning dashed ring, the inner ring), and a light wedge that swings to the screen you point at
+// (--aim, set by hubAim)
 function hubRing() {
   const c = 170,
-    m = (x, y) => `M${c + x} ${c + y}`;
+    m = (x, y) => `M${c + x} ${c + y}`,
+    ring = (cls, inner) => `<svg class="hL ${cls}" viewBox="0 0 340 340" fill="none">${inner}</svg>`;
   return (
-    `<svg class="hRing" viewBox="0 0 340 340" fill="none">` +
-    `<circle cx="${c}" cy="${c}" r="150" class="r1"/><circle cx="${c}" cy="${c}" r="104" class="r2"/>` +
-    `<path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>` +
-    `<circle cx="${c}" cy="${c}" r="44" class="stk"/>` +
-    `</svg>`
+    `<div class="hRing" style="--aim:${HUB_AIM}deg"><i class="hBase"></i><i class="hWedge"></i>` +
+    ring("hL1", `<circle cx="${c}" cy="${c}" r="157" class="r3"/><circle cx="${c}" cy="${c}" r="150" class="r1"/>`) +
+    ring(
+      "hL2",
+      `<circle cx="${c}" cy="${c}" r="126" class="r4"/><path class="r1" d="${m(0, -150)}v14${m(0, 136)}v14${m(-150, 0)}h14${m(136, 0)}h14"/>`,
+    ) +
+    ring("hL3", `<circle cx="${c}" cy="${c}" r="104" class="r2"/>`) +
+    `</div>`
   );
 }
 // the wheel in the middle: four screens round it, the log in its centre, your state along the bottom
@@ -41,11 +46,9 @@ function hubHtml() {
     `<div class="hBar"><span>${l}</span><i><b class="${c}" style="width:${(100 * Math.max(0, v)) / Math.max(1, max)}%"></b></i><em>${Math.ceil(v)}</em></div>`;
   return (
     `<div class="sHub"><div class="hWheel">${hubRing()}` +
-    HUB.map(h =>
-      sBtn("tab:" + h.tab, `<i>0${h.tab + 1}</i><span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at),
-    ).join("") +
-    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}${bar("Armour", S.ap, armorNow().ap, "ap")}` +
-    `<div class="hBar"><span>Stims</span><em>${S.stims}</em><span>Credits</span><em>${S.cr}</em></div></div>` +
+    HUB.map(h => sBtn("tab:" + h.tab, `<span>${SUIT_TABS[h.tab].n}</span><small>${h.sub()}</small>`, "hArm " + h.at)).join("") +
+    `</div><div class="hBars">${bar("Health", S.hp, S.maxHp, "hp")}` +
+    `<div class="hBar"><span>Armor rating</span><em>${armorScore()}</em><span>Stims</span><em>${S.stims}</em><span>Power cells</span><em>${S.cr}</em></div></div>` +
     `<p class="sHint">${
       padOn()
         ? padGlyphs([
@@ -58,92 +61,9 @@ function hubHtml() {
   );
 }
 
-// ---- skills: three small trees as data. Each skill costs points, may need the one before it, and adds stat modifiers
-// (05b) while you have it. Points are a placeholder (a fixed few) until levelling up decides where they come from.
-const SKILL_PTS = 4;
-const SKILLS = [
-  {
-    tree: "Body",
-    k: [
-      { id: "spring", n: "Spring legs", d: "You jump 10% higher.", c: 1, mods: { jumpV: { mul: 1.1 } } },
-      { id: "lungs", n: "Deep lungs", d: "You sprint 8% faster.", c: 1, prev: "spring", mods: { run: { mul: 1.08 } } },
-      {
-        id: "reflex",
-        n: "Wired reflexes",
-        d: "You can dodge again 20% sooner.",
-        c: 2,
-        prev: "lungs",
-        mods: { dodgeCd: { mul: 0.8 } },
-      },
-    ],
-  },
-  {
-    tree: "Gun",
-    k: [
-      { id: "steady", n: "Steady hands", d: "Your rounds spread 20% less.", c: 1, mods: { spread: { mul: 0.8 } } },
-      { id: "loader", n: "Quick loader", d: "You reload 15% faster.", c: 1, prev: "steady", mods: { reload: { mul: 0.85 } } },
-      {
-        id: "drum",
-        n: "Long magazines",
-        d: "Four more rounds in every magazine.",
-        c: 2,
-        prev: "loader",
-        mods: { mag: { add: 4 } },
-      },
-    ],
-  },
-  {
-    tree: "Shadow",
-    k: [
-      {
-        id: "soft",
-        n: "Soft steps",
-        d: "One more point of stealth: guards take longer to see you.",
-        c: 1,
-        mods: { stealth: { add: 1 } },
-      },
-      { id: "hush", n: "Hushed fire", d: "Your gun is 20% quieter.", c: 1, prev: "soft", mods: { gunNoise: { mul: 0.8 } } },
-      {
-        id: "still",
-        n: "Still hands",
-        d: "Takedowns are 30% quicker.",
-        c: 2,
-        prev: "hush",
-        mods: { takedownHold: { mul: 0.7 } },
-      },
-    ],
-  },
-];
-const SKILL_BY = {};
-for (const T of SKILLS) for (const k of T.k) SKILL_BY[k.id] = { ...k, tree: T.tree };
-let SKILLS_HAD = []; // the ids of the skills you have
-const skillPtsFree = () => SKILL_PTS - SKILLS_HAD.reduce((n, id) => n + SKILL_BY[id].c, 0);
-// what stops you taking a skill now ("" when nothing does)
-function skillBlock(k) {
-  if (SKILLS_HAD.includes(k.id)) return "You have it.";
-  if (k.prev && !SKILLS_HAD.includes(k.prev)) return "Needs " + SKILL_BY[k.prev].n + " first.";
-  if (skillPtsFree() < k.c) return "Not enough points.";
-  return "";
-}
-// put every skill you have in place as stat modifiers
-function applySkills() {
-  for (const id in SKILL_BY) dropMods("skill:" + id);
-  for (const id of SKILLS_HAD) for (const [key, m] of Object.entries(SKILL_BY[id].mods)) addMod("skill:" + id, key, m);
-}
-// take a skill, if nothing stops you
-function learnSkill(id) {
-  if (skillBlock(SKILL_BY[id])) return;
-  SKILLS_HAD.push(id);
-  applySkills();
-  snd("blip");
-}
-// give back every point (while this is a test deck)
-function resetSkills() {
-  SKILLS_HAD = [];
-  applySkills();
-}
+// ---- skills: levels, attributes and perks live in 15b-skills (skillsTab)
 
-// ---- equipment: the items, their models and the Equipment screen live in 18c-items
+// ---- equipment: the items, their models and the Inventory screen live in 18c-items
 
 // ---- the map: the level drawn from its own grid (MAP), so any level gets one. Areas are named by rectangles; the
 // ones you haven't been to yet stay dark.
@@ -185,6 +105,8 @@ function areaAt(x, y) {
   for (const a of MAP_AREAS) for (const [x0, y0, x1, y1] of a.r) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return a;
   return null;
 }
+// the middle of an area's first rectangle, for the compass
+const areaMid = a => ({ x: (a.r[0][0] + a.r[0][2] + 1) / 2, y: (a.r[0][1] + a.r[0][3] + 1) / 2 });
 on("tick", () => {
   const a = P && areaAt(P.x, P.y);
   if (a) SEEN.add(a.n);
@@ -202,7 +124,7 @@ const QUEST_LOG = [
     n: "Walk the deck",
     main: true,
     d: "The training deck is yours to learn before you fight on it. Go round every part of it.",
-    steps: MAP_AREAS.map(a => ({ t: "See the " + a.n.toLowerCase(), done: () => SEEN.has(a.n) })),
+    steps: MAP_AREAS.map(a => ({ t: "See the " + a.n.toLowerCase(), done: () => SEEN.has(a.n), where: () => areaMid(a) })),
   },
   {
     id: "quiet",
@@ -220,8 +142,8 @@ const QUEST_LOG = [
     n: "Mother Quay's stall",
     d: "An old trader keeps a stall in the market off the south corridor. She sells what the deck runs short of.",
     steps: [
-      { t: "Talk to Mother Quay", done: () => !!QF.talk_quay },
-      { t: "Buy something at her stall", done: () => !!QF.bought },
+      { t: "Talk to Mother Quay", done: () => !!QF.talk_quay, where: () => personById("quay") },
+      { t: "Buy something at her stall", done: () => !!QF.bought, where: () => personById("quay") },
     ],
   },
 ];
@@ -240,19 +162,59 @@ function pickedOf(ids) {
 }
 // the stats the character tab shows: label, key, base, and how to write the value
 const pct = v => Math.round(v * 100) + "%";
+// in five groups, one for each stat (Body, Endurance, Reflex, Nerve, Focus), its points in the heading
 const SUIT_STATS = [
-  ["Walk speed", "walk", 1, pct],
-  ["Run speed", "run", 1, pct],
-  ["Jump", "jumpV", 1, pct],
-  ["Dodge cooldown", "dodgeCd", 1, pct],
-  ["Stealth", "stealth", 4, v => v.toFixed(0) + " of 10"],
-  ["Damage", "damage", 1, pct],
-  ["Fire rate", "fireCd", 0.26, v => Math.round(60 / v) + " a min"],
-  ["Magazine", "mag", 12, v => Math.round(v)],
-  ["Reload", "reload", 1.25, v => v.toFixed(2) + " s"],
-  ["Spread", "spread", 1, pct],
-  ["Gun noise", "gunNoise", 1, pct],
-  ["Takedown time", "takedownHold", 0.6, v => v.toFixed(2) + " s"],
+  [
+    "body",
+    [
+      ["Max health", "maxHp", 100, v => Math.round(v)],
+      ["Kick", "recoil", 1, pct],
+      ["Punch damage", "melee", 1, pct],
+      ["Takedown strength", "takedown", 1, pct],
+    ],
+  ],
+  [
+    "end",
+    [
+      ["Damage taken", "dmgTaken", 1, pct],
+      ["Stamina", "stamina", 1, pct],
+      ["Air on a spacewalk", "breath", 1, pct],
+      ["Stims", "stims", 2, v => Math.round(v)],
+    ],
+  ],
+  [
+    "ref",
+    [
+      ["Aim speed", "aimSpeed", 10, v => pct(v / 10)],
+      ["Run speed", "run", 1, pct],
+      ["Reload", "reload", 1.25, v => v.toFixed(2) + " s"],
+      ["Dodge cooldown", "dodgeCd", 1, pct],
+    ],
+  ],
+  [
+    "nrv",
+    [
+      ["Stealth", "stealth", 4, v => v.toFixed(1) + " of 10"],
+      ["Disguise suspicion", "disguise", 1, pct],
+      ["Takedown time", "takedownHold", 0.6, v => v.toFixed(2) + " s"],
+    ],
+  ],
+  [
+    "foc",
+    [
+      ["Critical chance", "critCh", 0, pct],
+      ["Critical damage", "critMul", 1.5, v => "×" + v.toFixed(2)],
+      ["Spread", "spread", 1, pct],
+      ["Gun noise", "gunNoise", 1, pct],
+    ],
+  ],
+];
+// the places armour guards, for the Character screen
+const ARMOR_ROWS = [
+  ["Head", "head"],
+  ["Chest", "chest"],
+  ["Arms", "arms"],
+  ["Legs", "legs"],
 ];
 const SUIT_TABS = [
   {
@@ -263,19 +225,27 @@ const SUIT_TABS = [
       return (
         `<div class="sCols"><div class="sDet">` +
         `<canvas class="sPortrait" id="sPortrait" width="240" height="300"></canvas>` +
-        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Equipment.</p>` +
+        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Inventory.</p>` +
         `<p><b>Background:</b> ${b.n}<br><small>${b.d}</small></p>` +
         `<table class="sTable">` +
         row("Health", Math.ceil(S.hp) + " / " + S.maxHp) +
-        row("Armour", Math.ceil(S.ap) + " / " + armorNow().ap) +
-        row("Credits", S.cr + " cr") +
-        row("Cells", S.mag + " + " + S.res) +
-        row("Skill points", skillPtsFree() + " free") +
+        row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
+        ARMOR_ROWS.map(([l, loc]) => row(l, Math.round(armorCut(armorAt(loc)) * 100) + "% stopped")).join("") +
+        row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
+        row("Power cells", String(S.cr)) +
+        row("Ammo", S.mag + " + " + S.res) +
+        row("Skill points", SK.free ? "test mode: no limit" : skillPtsFree() + " free") +
         `</table></div><div class="sDet"><h3>Stats</h3><table class="sTable">` +
-        SUIT_STATS.map(([l, k, base, f]) => {
-          const v = stat(k, base);
-          return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");
-        }).join("") +
+        SUIT_STATS.map(
+          ([g, rows]) =>
+            `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
+            rows
+              .map(([l, k, base, f]) => {
+                const v = stat(k, base);
+                return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");
+              })
+              .join(""),
+        ).join("") +
         `</table><p class="sNote">Highlighted: changed by your build, gun, armour or skills.</p></div></div>`
       );
     },
@@ -289,7 +259,7 @@ const SUIT_TABS = [
     },
   },
   {
-    n: "Equipment",
+    n: "Inventory",
     draw: equipDraw,
     after: equipAfter,
     click: equipClick,
@@ -300,51 +270,7 @@ const SUIT_TABS = [
     group: () => eqGroup().id,
     setGroup: equipGroup,
   },
-  {
-    n: "Skills",
-    // the three trees along the top; a tree opens on its first skill
-    groups: () => SKILLS.map(T => ({ id: T.tree, n: T.tree })),
-    group: () => SKILL_BY[pickedOf(Object.keys(SKILL_BY))].tree,
-    setGroup(id) {
-      SUIT_SEL[SUIT_TAB] = SKILLS.find(T => T.tree === id).k[0].id;
-    },
-    draw() {
-      const id = pickedOf(Object.keys(SKILL_BY)),
-        k = SKILL_BY[id],
-        why = skillBlock(k);
-      return (
-        `<p class="sTop">${skillPtsFree()} of ${SKILL_PTS} points free <span class="sNote">(where points come from is decided later)</span></p>` +
-        twoCols(
-          `<div class="sTrees">` +
-            SKILLS.filter(T => T.tree === k.tree)
-              .map(
-                T =>
-                  `<div class="sTree">` +
-                  T.k
-                    .map(x => {
-                      const own = SKILLS_HAD.includes(x.id);
-                      return sBtn(
-                        "i:" + x.id,
-                        `<span>${x.n}</span><em>${own ? "have" : x.c + " pt"}</em>`,
-                        "sItem" + (x.id === id ? " on" : "") + (own ? " own" : skillBlock(x) ? " empty" : ""),
-                      );
-                    })
-                    .join("") +
-                  `</div>`,
-              )
-              .join("") +
-            `</div>`,
-          `<h3>${k.n}</h3><p><small>${k.tree} · ${k.c} point${k.c > 1 ? "s" : ""}</small></p><p>${k.d}</p>` +
-            (why ? `<p class="sNote">${why}</p>` : sBtn("act", "Learn it", "btn alt")) +
-            (SKILLS_HAD.length ? sBtn("reset", "Give back all points", "btn") : ""),
-        )
-      );
-    },
-    act() {
-      learnSkill(pickedOf(Object.keys(SKILL_BY)));
-    },
-    reset: resetSkills,
-  },
+  skillsTab,
   {
     n: "Map",
     draw() {
@@ -358,7 +284,7 @@ const SUIT_TABS = [
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. Dark: not seen yet. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
       );
     },
     after() {
@@ -406,19 +332,20 @@ function drawSuitMap(c, pick) {
   c.width = w * cs;
   c.height = h * cs;
   const g = c.getContext("2d");
-  g.fillStyle = "#0b0b0c";
-  g.fillRect(0, 0, c.width, c.height);
+  g.clearRect(0, 0, c.width, c.height);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const m = MAP[y][x];
       if (m === "#") continue;
       const a = areaAt(x, y),
         seen = !a || SEEN.has(a.n);
-      g.fillStyle = m === "D" ? "#e8573a" : !seen ? "#111112" : a && a.n === pick ? "#2c2b29" : "#1c1c1c";
+      // hollow: only doors and the picked area are filled; the rest is the outline drawn below
+      if (m !== "D" && !(seen && a && a.n === pick)) continue;
+      g.fillStyle = m === "D" ? "#e8573a" : "#ece8e126";
       g.fillRect(x * cs, y * cs, cs, cs);
     }
   // a faint outline round the floor
-  g.strokeStyle = "#ece8e166";
+  g.strokeStyle = "#ece8e199";
   g.lineWidth = 1;
   g.beginPath();
   for (let y = 0; y < h; y++)
@@ -444,6 +371,29 @@ function drawSuitMap(c, pick) {
   g.fill();
   g.restore();
 }
+// put new HTML into an element by changing only what differs from what is there, so nothing on screen is rebuilt:
+// no flash, and transitions (the skill tree's camera) glide from where they were
+function morphInto(el, html) {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  morphKids(el, t.content);
+}
+// make a's children match b's, pair by pair
+function morphKids(a, b) {
+  const nb = [...b.childNodes];
+  nb.forEach((n, i) => {
+    const o = a.childNodes[i];
+    if (!o) a.appendChild(n);
+    else if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) a.replaceChild(n, o);
+    else if (n.nodeType !== 1) o.nodeValue !== n.nodeValue && (o.nodeValue = n.nodeValue);
+    else {
+      for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+      for (const at of [...n.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+      morphKids(o, n);
+    }
+  });
+  while (a.childNodes.length > nb.length) a.lastChild.remove();
+}
 // draw the open tab, keeping the focus on the same button
 function renderSuit() {
   const el = $("menu"),
@@ -455,19 +405,23 @@ function renderSuit() {
     el.innerHTML = hubHtml();
     return el.querySelector(".hArm.mid").classList.add("padfocus"); // from the centre, any direction picks a screen
   }
-  el.innerHTML =
-    `<div class="panel suit"><nav class="sTabs">` +
-    sBtn("hub", "‹ " + T.n, "sTab sBack") +
-    (T.groups
-      ? T.groups()
-          .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
-          .join("")
-      : "") +
-    `</nav><div class="sBody">${T.draw()}</div>` +
-    `<p class="sHint"></p></div>`;
+  morphInto(
+    el,
+    `<div class="panel suit"><nav class="sTabs${T.groups && T.groups().length > 6 ? " many" : ""}">` +
+      sBtn("hub", "‹ " + T.n, "sTab sBack") +
+      (T.groups
+        ? T.groups()
+            .map(g => sBtn("g:" + g.id, g.n, "sTab" + (g.id === T.group() ? " on" : "")))
+            .join("")
+        : "") +
+      `</nav><div class="sBody">${T.draw()}</div>` +
+      `<p class="sHint"></p></div>`,
+  );
   if (T.after) T.after();
   const back =
-    (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) || el.querySelector(".sItem.on") || el.querySelector("button");
+    (fk && el.querySelector(`[data-k="${CSS.escape(fk)}"]`)) ||
+    el.querySelector(".sBody [data-k^='i:'].on") ||
+    el.querySelector("button");
   if (back) back.classList.add("padfocus");
   suitHint(T);
 }
@@ -476,15 +430,18 @@ function renderSuit() {
 function suitHint(T) {
   const el = $("menu"),
     h = el.querySelector(".sHint");
-  if (!padOn()) return (h.textContent = "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
+  const own = T.hints && T.hints(); // a screen's own words for its keys: { keys: "...", pad: [[button, what], ...] }
+  if (!padOn()) return (h.textContent = own ? own.keys : "Q / E group · arrows move · Enter pick · Esc back · or use the mouse");
   const acts = suitActs(),
     keys = ["A", "X", "Y"];
   acts.forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<i class="pg">${keys[i]}</i>`));
   const side = T.side && el.querySelector(".eqCats") ? [["◀ ▶", T.sideName]] : [];
+  const actHints = acts.map((b, i) => [keys[i], b.textContent.slice(1)]);
+  if (own) return (h.innerHTML = padGlyphs([own.pad[0], ...actHints, ...own.pad.slice(1)]));
   h.innerHTML = padGlyphs([
     ...(el.querySelector(".sBody .sItem") ? [["▲ ▼", "choose"]] : []),
     ...side,
-    ...acts.map((b, i) => [keys[i], b.textContent.slice(1)]),
+    ...actHints,
     ...(T.groups ? [["LB RB", T.groups()[0].n === "Active" ? "active / done" : "group"]] : []),
     ["B", "back"],
   ]);
@@ -498,27 +455,25 @@ function openSuit(tab = -1) {
   for (const k in keys) keys[k] = false;
   mouseDown = rDown = false;
   $("menu").style.display = "flex";
-  $("clickplay").style.display = "none";
   renderSuit();
   snd("blip");
 }
 function closeSuit() {
   MENUO = false;
   $("menu").style.display = "none";
-  if (!padOn()) $("clickplay").style.display = ""; // click to take the mouse again
   snd("blip");
 }
 // back: from a screen to the wheel, from the wheel out of the menu
 function suitBack() {
-  if (SUIT_TAB < 0) return closeSuit();
+  if (SUIT_TAB < 0 || SUIT_TABS[SUIT_TAB].modal) return closeSuit(); // a screen of its own (Search, 18e) closes
   SUIT_TAB = -1;
   renderSuit();
   snd("blip");
 }
-// the next or previous group along the top of a screen (Equipment: outfits, armour...; Skills: the trees)
+// the next or previous group along the top of a screen (Inventory: Armory, Apparel, Med, Misc; Skills: the trees)
 function suitGroup(d) {
   const T = SUIT_TABS[SUIT_TAB];
-  if (!T.groups) return;
+  if (!T || !T.groups) return; // the wheel has no groups
   const gs = T.groups(),
     i = gs.findIndex(g => g.id === T.group());
   T.setGroup(gs[(i + d + gs.length) % gs.length].id);
@@ -547,8 +502,9 @@ function suitKey(e) {
     }[c];
   if (c === "Escape" || c === "Backspace") suitBack();
   else if (SUIT_KEYS[c] != null && !e.repeat) openSuit(SUIT_KEYS[c]);
-  else if (c === "KeyQ" || c === "KeyE") suitGroup(c === "KeyE" ? 1 : -1);
-  else if (/^Digit[1-5]$/.test(c)) {
+  else if (c === "KeyQ" || c === "KeyE") {
+    if (!e.repeat) suitGroup(c === "KeyE" ? 1 : -1);
+  } else if (/^Digit[1-5]$/.test(c)) {
     showTab(+c[5] - 1);
   } else if (dir) SUIT_TAB < 0 ? menuMove($("menu"), ...dir) : suitNav(...dir);
   else if (c === "Enter" || c === "Space") {
@@ -557,31 +513,32 @@ function suitKey(e) {
   } else return c === "Tab";
   return true;
 }
-// the wheel with a pad: the disc in the middle follows the left stick (or the d-pad), the screen it points at lights
+// the hub with a pad: the card the left stick (or the d-pad) points at lights
 // up (the log when the stick rests), A opens it, B closes the menu. Nothing opens until you press A
 function hubPad(x, y) {
   const d = PAD.b;
   if (d[12] || d[13] || d[14] || d[15]) [x, y] = [d[15] ? 1 : d[14] ? -1 : 0, d[13] ? 1 : d[12] ? -1 : 0];
   const r = Math.hypot(x, y),
     at = r < 0.5 ? "mid" : Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
-  hubAim(at, x, y);
+  hubAim(at, r < 0.5 ? null : (Math.atan2(x, -y) * 180) / Math.PI); // the light follows the stick itself
   const arm = $("menu").querySelector(".hArm." + at);
   if (pressed(0) && arm) arm.click();
   else if (pressed(1) || pressed(8) || pressed(9)) closeSuit();
 }
-// light up the screen at one point of the wheel and move the disc towards it (x, y: the stick, or that point)
-function hubAim(at, x, y) {
+// light up the card at one point of the wheel (it slides forward, grows and glows, see .hArm.padfocus in the CSS)
+// and swing the light wedge on the dial: to the stick's own angle (deg, 0 up, clockwise) when given, else to the card;
+// always the short way round, so going from Inventory to Skills is a quarter turn, not three
+let HUB_AIM = 0;
+function hubAim(at, deg) {
   const el = $("menu"),
     arm = el.querySelector(".hArm." + at),
-    disc = el.querySelector(".stk");
-  if (x == null) [x, y] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], mid: [0, 0] }[at];
-  const r = Math.hypot(x, y),
-    k = Math.min(1, r) * 58;
-  if (disc) {
-    disc.setAttribute("cx", (170 + (x / (r || 1)) * k).toFixed(1));
-    disc.setAttribute("cy", (170 + (y / (r || 1)) * k).toFixed(1));
-    disc.classList.toggle("lit", at !== "mid");
+    ring = el.querySelector(".hRing");
+  if (at !== "mid") {
+    const to = deg ?? { up: 0, right: 90, down: 180, left: 270 }[at];
+    HUB_AIM += ((((to - HUB_AIM) % 360) + 540) % 360) - 180;
+    if (ring) ring.style.setProperty("--aim", HUB_AIM.toFixed(1) + "deg");
   }
+  if (ring) ring.classList.toggle("aimed", at !== "mid");
   if (arm && !arm.classList.contains("padfocus")) {
     for (const b of el.querySelectorAll(".padfocus")) b.classList.remove("padfocus");
     arm.classList.add("padfocus");
@@ -593,7 +550,7 @@ function padGlyphs(list) {
   return list.map(([b, t]) => `<span class="pgw"><i class="pg">${b}</i>${t}</span>`).join("");
 }
 // a screen with a pad, the same layout on every screen: up and down walk the list (the entry you're on is the picked
-// one), left and right change category (Equipment) or column (Skills), A, X and Y press the buttons under the
+// one), left and right change category (Inventory) or column (Skills), A, X and Y press the buttons under the
 // picked entry (their keys are drawn on them), LB and RB change screen, B goes back to the wheel, the right stick scrolls
 function suitPad(dx, dy, ly, dt) {
   const el = $("menu");
@@ -603,6 +560,7 @@ function suitPad(dx, dy, ly, dt) {
     if (sc) sc.scrollTop += ly * 700 * dt;
   }
   const acts = suitActs();
+  const T = SUIT_TABS[SUIT_TAB];
   if (pressed(4) || pressed(5)) suitGroup(pressed(5) ? 1 : -1);
   else if (pressed(0) && acts[0]) acts[0].click();
   else if (pressed(2) && acts[1]) acts[1].click();
@@ -615,12 +573,22 @@ function suitActs() {
   return [...$("menu").querySelectorAll(".sBody .btn")].filter(b => b.offsetParent).slice(0, 3);
 }
 // one step round a screen's list (arrows or pad): up and down along it, left and right to the next category or column
+// what the d-pad and arrows move between on a screen: its entries (a list's items, a tree's boxes)
+const SUIT_PICKS = '.sBody .sItem, .sBody [data-k^="i:"]:not(.tLab)'; // a perk's floor label picks it by mouse only
 function suitNav(dx, dy) {
   if (!dx && !dy) return;
   const T = SUIT_TABS[SUIT_TAB];
+  const b = T.nav && T.nav(dx, dy); // a screen that knows its own layout (the skill tree) says where each way goes
+  if (b) {
+    document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
+    b.classList.add("padfocus");
+    return ($("menu").onfocusmove(b), snd("blip"));
+  }
+  if (T.nav) return;
+  if (dx && T.grid) return menuMove($("menu"), dx, 0, SUIT_PICKS) && snd("blip"); // a screen laid out in 2D (skill trees)
   if (dx && !T.side) return suitGroup(dx);
   if (dx) return T.side(dx) && (renderSuit(), snd("blip"));
-  if (menuMove($("menu"), dx, dy, ".sBody .sItem")) snd("blip");
+  if (menuMove($("menu"), dx, dy, SUIT_PICKS)) snd("blip");
 }
 // clicks: a tab, an entry in the list (picks it), or a button in the details
 $("menu").onclick = e => {
@@ -628,11 +596,12 @@ $("menu").onclick = e => {
   if (!b) return;
   const k = b.dataset.k,
     T = SUIT_TABS[SUIT_TAB];
+  if (k === "hub" && T && T.modal) return closeSuit();
   if (k === "hub") SUIT_TAB = -1;
   else if (k.startsWith("tab:")) SUIT_TAB = +k.slice(4);
   else if (k.startsWith("g:")) T.setGroup(k.slice(2));
+  else if (T && T.click && T.click(k)); // a screen's own clicks first (the skills: a click on the picked perk learns it)
   else if (k.startsWith("i:")) SUIT_SEL[SUIT_TAB] = k.slice(2);
-  else if (T && T.click && T.click(k));
   else if (T[k]) T[k]();
   document.querySelectorAll("#menu .padfocus").forEach(x => x.classList.remove("padfocus"));
   b.classList.add("padfocus");
@@ -648,7 +617,7 @@ $("menu").onfocusmove = b => {
     renderSuit();
   }
 };
-// the mouse over a point of the wheel moves the disc there
+// the mouse over a card of the hub lights it up
 $("menu").onmouseover = e => {
   const a = SUIT_TAB < 0 && e.target.closest(".hArm");
   if (a) hubAim(["up", "down", "left", "right", "mid"].find(c => a.classList.contains(c)));
@@ -658,12 +627,12 @@ $("bSuit").onclick = () => {
   openSuit();
 };
 saveable(
-  "suit", // skills you have, areas you've seen, what the quests watch for
-  () => ({ skills: SKILLS_HAD, seen: [...SEEN], qf: { ...QF } }),
+  "suit", // areas you've seen, what the quests watch for (skills save their own part, 15b)
+  () => ({ seen: [...SEEN], qf: { ...QF } }),
   d => {
-    SKILLS_HAD = (d.skills || []).filter(id => SKILL_BY[id]);
-    applySkills();
+    SEEN.clear(); // what you'd seen and done after the save is forgotten with the rest of it
     for (const n of d.seen || []) SEEN.add(n);
+    for (const k in QF) delete QF[k];
     Object.assign(QF, d.qf || {});
   },
 );

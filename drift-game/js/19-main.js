@@ -1,11 +1,11 @@
 // ===== input and the main loop =====
 // keyboard: WASD move · mouse look · click fire · right-click aim · R reload · Shift sprint · C crouch (slide while
-// sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker · Q or middle-click
-// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log)
+// sprinting) · double-tap A/D/S or Alt dodge · Space jump (vault by low cover) · Z/X lean · G throw a noise-maker (N a smoke bomb) · Q or middle-click
+// strike (hold behind someone unaware: takedown) · E use and talk · T next weapon variant · H holster · V third person · P or Esc pause · I suit menu (K skills, M map, L log) · F stim · B bandage (Patch up) · Y tag
 // · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
-  if (talkKey(e.code)) return void e.preventDefault();
+  if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
   if (e.code === "F5" || e.code === "F9") {
     e.preventDefault();
     if (!e.repeat) e.code === "F5" ? saveGame() : loadGame();
@@ -13,13 +13,9 @@ addEventListener("keydown", e => {
   }
   if (MENUO) return void (suitKey(e) && e.preventDefault()); // the suit menu takes the keys while open (18b-menu)
   keys[e.code] = true;
-  if (e.code === "Escape" && $("armoury").style.display === "flex") {
-    $("armoury").style.display = "none"; // close the armoury first
-    keys[e.code] = false;
-    return;
-  }
   if (PAUSEO) {
-    if (e.code === "Escape" || e.code === "KeyP" || e.code === "Enter") togglePause(false);
+    if (e.code === "Escape" || e.code === "KeyP") pauseBack();
+    else if (e.code === "Enter") togglePause(false);
     keys[e.code] = false;
     return;
   }
@@ -46,7 +42,9 @@ addEventListener("keydown", e => {
   }
   if (e.code === "KeyH") toggleGun();
   if (e.code === "KeyG" && !e.repeat) throwDecoy();
+  if (e.code === "KeyN" && !e.repeat) throwSmoke(); // a smoke bomb (15f)
   if (e.code === "KeyF" && !e.repeat) useStim();
+  if (e.code === "KeyB" && !e.repeat) emit("bandage", {});
   if (!e.repeat && !TALK.p && (e.code === "Digit1" || e.code === "Digit2")) swapWeapon(e.code === "Digit1" ? 0 : 1);
   if (e.code === "Tab") {
     e.preventDefault();
@@ -54,6 +52,7 @@ addEventListener("keydown", e => {
   }
   if (e.code === "KeyQ" && !e.repeat) melee();
   if (e.code === "KeyV" && !e.repeat) toggleView();
+  if (e.code === "KeyY" && !e.repeat) emit("tagkey", {});
   if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
   if (e.code === "BracketLeft" || e.code === "BracketRight") {
     BRIGHT = clamp(BRIGHT + (e.code === "BracketRight" ? 0.1 : -0.1), -0.2, 0.9);
@@ -99,6 +98,7 @@ cv.addEventListener("mousedown", e => {
     AC.resume();
   } catch (err) {}
   if (document.pointerLockElement !== cv) {
+    goFull(); // the first click goes full screen and takes the mouse (there is no start card)
     if (cv.requestPointerLock) cv.requestPointerLock();
     return;
   }
@@ -115,30 +115,17 @@ addEventListener("mouseup", e => {
   else if (e.button === 1) P && (P.midDown = false);
   else mouseDown = false;
 });
-// the "click to play" card shows while the mouse is free (and no pad is in use)
-document.addEventListener("pointerlockchange", () => {
-  $("clickplay").style.display = document.pointerLockElement === cv || TALK.p || MENUO ? "none" : "";
-});
 // go full screen (the page fills the monitor); quietly does nothing where the browser won't allow it
 function goFull() {
   const d = document.documentElement;
   if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
 }
-$("clickplay").onclick = () => {
-  goFull();
-  if (cv.requestPointerLock) cv.requestPointerLock();
-  try {
-    AC = AC || new AudioContext();
-    AC.resume();
-  } catch (err) {}
-};
 let last = performance.now(),
   slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
   slowSaid = false;
-// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Screens faster than 60 Hz skip
-// every other refresh, so a 120 or 144 Hz screen doesn't draw twice the frames for nothing
+// one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Every refresh of the screen is
+// drawn, so a fast screen (90, 120, 144 Hz) gets as many frames as the computer can make
 function frame(t) {
-  if (t - last < 13) return void requestAnimationFrame(frame);
   const dt = clamp((t - last) / 1000, 0, 0.05),
     t0 = performance.now();
   last = t;
@@ -169,22 +156,41 @@ const MODES = {
     upd: updWalk,
     draw: dt => {
       renderWalk();
+      if (CUT.on) return; // a cutscene: no tilt, head icons or HUD
       applyTilt();
       stealthIcons();
       updHud(dt);
     },
   },
-  eva: { upd: updEVA, draw: renderEVA },
+  eva: {
+    upd: updEVA,
+    draw: dt => {
+      renderEVA();
+      fadeUi(dt);
+    },
+  },
+  // flying your runner (17c)
+  ship: {
+    upd: updFlight,
+    draw: dt => {
+      renderFlight();
+      fadeUi(dt);
+    },
+  },
 };
-// start: you, the room, the first setup
+// start: you, the training deck, its first setup
 S = newState();
 buildPlayer();
-buildRoom();
+useLevel("training");
 resetRoom(SETUP_START);
 // back from changing the picture detail: pick up where you were
 if (localStorage.getItem("drift.resume")) {
+  loadGame(localStorage.getItem("drift.resume") === "1" ? SAVE_KEY : "drift.resume"); // "1": kept by an older version in your own save
   localStorage.removeItem("drift.resume");
-  loadGame();
 }
+if (location.hash === "#ship") startFlight(); // straight out in the runner, to try flying and ship fights
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
+// index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
+const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);
+if (CUT_HASH) playScene(CUT_HASH[1], { at: +CUT_HASH[2] || 0 });
 requestAnimationFrame(frame);

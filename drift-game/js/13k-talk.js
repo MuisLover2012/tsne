@@ -5,13 +5,16 @@
 // happened: a robbed vendor won't trade, the warden comes to settle a robbery, a scared citizen won't talk.
 const TALK = { p: null, k: 0, node: null, sel: 0 };
 const SHOP = [
-  { n: "Cells ×12", cr: 10, buy: () => (S.res += 12) },
+  { n: "Charge packs ×12", cr: 10, buy: () => (S.res += 12) },
   { n: "Noise-maker", cr: 15, buy: () => S.decoys++ },
   { n: "Stim (heals 40, F to use)", cr: 12, buy: () => S.stims++ },
 ];
+// what a shop item costs you: Speech and the Haggler perk lower it (stat "price")
+const priceOf = it => Math.max(1, Math.round(it.cr * stat("price", 1)));
 // what a person says at a given point in the talk: { text, opts: [[answer, action]] }; an action returns the next node
 // (or nothing to end the talk)
 function talkNode(p, node) {
+  if (p.talk) return p.talk(p, node); // someone with their own talk: a guard questioning your disguise (13m), a hothead (13o)
   const bye = ["Leave.", () => null];
   if (p.role === "vendor") {
     if (node === "surrender")
@@ -36,7 +39,7 @@ function talkNode(p, node) {
         text: "You've got some nerve, coming back here.",
         opts: [
           S.cr >= p.robbed && [
-            "Here. Your credits back.",
+            "Here. Your power cells back.",
             () => {
               returnTill(p);
               return "returned";
@@ -55,22 +58,23 @@ function talkNode(p, node) {
       };
     return {
       text:
-        (node === "sold" ? "Pleasure. Anything else? " : "Mother Quay's stall. Cells, noise-makers, stims. ") +
+        (node === "sold" ? "Pleasure. Anything else? " : "Mother Quay's stall. Charge packs, noise-makers, stims. ") +
         "You have " +
         S.cr +
-        " cr.",
+        " PC.",
       opts: [
         ...SHOP.map(it => [
-          it.n + " — " + it.cr + " cr",
+          it.n + " — " + priceOf(it) + " PC",
           () => {
-            const no = S.cr < it.cr ? "Not enough credits" : it.ok && !it.ok() ? "You don't need that" : null;
+            const cr = priceOf(it),
+              no = S.cr < cr ? "Not enough power cells" : it.ok && !it.ok() ? "You don't need that" : null;
             if (no) {
               toast(no, 1.4);
               return "hello";
             }
-            S.cr -= it.cr;
+            S.cr -= cr;
             it.buy();
-            emit("buy", { item: it.n, cr: it.cr });
+            emit("buy", { item: it.n, cr });
             p.disp = Math.min(100, p.disp + 3);
             sfx("tink");
             return "sold";
@@ -85,7 +89,7 @@ function talkNode(p, node) {
     const q = PEOPLE.find(o => o.role === "vendor");
     if (node === "confront")
       return {
-        text: "Mother Quay says you emptied her till. " + (q ? q.robbed : 0) + " credits. Hand it back. Now.",
+        text: "Mother Quay says you emptied her till. " + (q ? q.robbed : 0) + " power cells. Hand it back. Now.",
         opts: [
           S.cr >= (q ? q.robbed : 0) && [
             "Fine. Here.",
@@ -99,7 +103,7 @@ function talkNode(p, node) {
           [
             "Wasn't me.",
             () => {
-              if (Math.random() * 100 < p.disp) {
+              if (Math.random() * 100 < p.disp + stat("persuade", 0)) {
                 p.state = "calm";
                 p.disp = Math.max(0, p.disp - 20);
                 return "doubt";
@@ -139,7 +143,7 @@ function talkNode(p, node) {
         (p.gift ? "Thanks to you, maybe two." : "Somewhere with a sky."),
       opts: [
         S.cr >= 10 && [
-          "Here, 10 credits for the berth.",
+          "Here, 10 power cells for the berth.",
           () => {
             S.cr -= 10;
             p.gift = (p.gift || 0) + 10;
@@ -198,15 +202,42 @@ function showTalk(node) {
   TALK.opts = n.opts;
   TALK.sel = 0;
   $("dlgName").textContent = p.name;
-  $("dlgText").textContent = n.text;
+  talkSay(p, n.text);
   $("dlgOpts").innerHTML = n.opts.map((o, i) => `<li data-i="${i}"><b>${i + 1}</b> ${o[0]}</li>`).join("");
   $("dlg").style.display = "block";
   talkSel(0);
+}
+// what they say types out in the box in step with their mumble voice (02c-mumble), heard from where they stand
+function talkSay(p, text) {
+  if (TALK.say && TALK.say.v) TALK.say.v.stop();
+  const V = voiceFor(p, "mid", p.role === "guard" || ENEMIES.includes(p)),
+    v = liveVoice(p, text, V, 2);
+  TALK.say = { text, v, times: v ? v.plan.times : typeTimes(text, V.rate), t0: performance.now() / 1000, n: -1 };
+  talkType();
+}
+// show as much of the line as the typewriter has reached
+function talkType() {
+  const s = TALK.say;
+  if (!s || s.n >= s.text.length) return;
+  const t = performance.now() / 1000 - s.t0;
+  let n = s.times.findIndex(x => x > t);
+  n = n < 0 ? s.text.length : Math.max(0, n - 1);
+  if (n !== s.n) $("dlgText").textContent = s.text.slice(0, (s.n = n));
+}
+// skip to the end of the line: all of it shows and the voice stops, as there are no letters left to say
+function talkSkip() {
+  const s = TALK.say;
+  if (!s || s.n >= s.text.length) return false;
+  if (s.v) s.v.stop();
+  $("dlgText").textContent = s.text;
+  s.n = s.text.length;
+  return true;
 }
 // pick answer i
 function talkPick(i) {
   const o = TALK.opts && TALK.opts[i];
   if (!o) return;
+  talkSkip();
   sfx("tink", 0.4);
   showTalk(o[1]());
 }
@@ -214,9 +245,13 @@ function talkPick(i) {
 function talkSel(i) {
   const n = TALK.opts.length;
   TALK.sel = (i + n) % n;
-  [...$("dlgOpts").children].forEach((li, k) => li.classList.toggle("on", k === TALK.sel));
+  [...$("dlgOpts").children].forEach((li, k) => {
+    li.classList.toggle("on", k === TALK.sel);
+    if (k === TALK.sel) li.scrollIntoView({ block: "nearest" }); // a long list (a shop) scrolls to keep it in view
+  });
 }
 function endTalk() {
+  talkSkip();
   TALK.p = null;
   $("dlg").style.display = "none";
   if (cv.requestPointerLock && !padOn()) cv.requestPointerLock();
@@ -225,6 +260,7 @@ function endTalk() {
 function talkFace(dt) {
   const p = TALK.p;
   turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 4, dt);
+  talkType();
 }
 // the dialogue camera: ease from your eye to an over-the-shoulder close-up of the person (cam: x, y, a, h, zm)
 function talkCam(cam) {
@@ -262,7 +298,7 @@ function talkCam(cam) {
 function talkBars(t) {
   if (!t && !TALK.bar) return;
   TALK.bar = t;
-  const r = cv.getBoundingClientRect(),
+  const r = cvRect(),
     h = Math.round(t * r.height * 0.11) + "px";
   for (const [id, y] of [
     ["barT", r.top],
@@ -284,14 +320,14 @@ function talkKey(code) {
   else if (/^Digit[1-9]$/.test(code)) talkPick(+code[5] - 1);
   else if (code === "ArrowUp" || code === "KeyW") talkSel(TALK.sel - 1);
   else if (code === "ArrowDown" || code === "KeyS") talkSel(TALK.sel + 1);
-  else if (code === "Enter" || code === "KeyE" || code === "Space") talkPick(TALK.sel);
+  else if (code === "Enter" || code === "KeyE" || code === "Space") talkSkip() || talkPick(TALK.sel);
   return true;
 }
 // the pad while talking: d-pad or stick to choose, A to pick, B to leave
 function talkPad() {
   if (pressed(12)) talkSel(TALK.sel - 1);
   if (pressed(13)) talkSel(TALK.sel + 1);
-  if (pressed(0)) talkPick(TALK.sel);
+  if (pressed(0)) talkSkip() || talkPick(TALK.sel);
   else if (pressed(1)) endTalk();
 }
 $("dlgOpts").addEventListener("click", e => {

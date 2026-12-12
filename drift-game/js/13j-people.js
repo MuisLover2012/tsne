@@ -1,5 +1,5 @@
 // ===== the market's people: friendly folk with their own day, who react to you and to each other =====
-// Each person (06-room PEOPLE_DEF) loops through tasks: the vendor minds the stall, restocks and sweeps; the warden
+// Each person (the level's people, content/levels/) loops through tasks: the vendor minds the stall, restocks and sweeps; the warden
 // watches the door, walks the floor and stops to chat; the citizen buys a ration, eats on the bench, chats with the
 // warden and looks at the planters. Paired tasks wait for the other person (a sale needs the vendor at the stall).
 // They notice what you do: gunshots (a silenced one only close by), your gun pointed at them, rounds passing close,
@@ -18,11 +18,11 @@ on("shot", d => {
   peopleEvent("shot", d.x, d.y, null, d.quiet);
 });
 const PPL = { walk: 0.9, run: 2.5, see: 12, hearLoud: 14, hearQuiet: 3, cry: 8, help: 16, calmT: 20, warnT: 3, till: 60 };
-const SEV = { shot: 1, aimed: 1.5, near: 2, scream: 2, body: 2.5, rob: 2.5, hurt: 3, kill: 4 };
+const SEV = { brawl: 1, shot: 1, aimed: 1.5, near: 2, scream: 2, body: 2.5, rob: 2.5, hurt: 3, kill: 4 };
 // what they say to each other on paired tasks, a pair at a time, by who does the task
 const PAIR_LINES = {
   "pell-quay": [
-    ["One ration brick, Mother.", "Two credits. Don't drop it this time."],
+    ["One ration brick, Mother.", "Two power cells. Don't drop it this time."],
     ["Any fruit come down from the farm decks?", "Fruit? On this deck? Dream on, child."],
   ],
   "dace-pell": [
@@ -32,7 +32,7 @@ const PAIR_LINES = {
   ],
 };
 const CALLS = {
-  vendor: ["Cells! Noise-makers! Stims!", "Fresh stock, fair prices!", "Credits first, questions after!"],
+  vendor: ["Charge packs! Noise-makers! Stims!", "Fresh stock, fair prices!", "Power cells first, questions after!"],
   guard: ["Keep it civil.", "Market's under watch.", "Move along, nothing to see."],
   citizen: ["...three more shifts.", "Ration bricks again.", "Wonder what the farm decks smell like."],
 };
@@ -48,8 +48,8 @@ function resetPeople() {
   if (TALK.p) endTalk();
   TALK.k = 0;
   TALK.last = null;
-  for (const d of PEOPLE_DEF) {
-    const s0 = MARKET[d.tasks[0].at];
+  for (const d of LEVEL.people || []) {
+    const s0 = LEVEL.market[d.tasks[0].at];
     PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
     PEOPLE.push({
       ...d,
@@ -107,6 +107,8 @@ function peopleTick(dt) {
     watchAim(p, dt);
     if (p.state === "calm" || p.state === "alarmed") spotBodies(p);
     if (p.state === "calm") calmPerson(p, dt);
+    else if (p.state === "brawl")
+      brawlTick(p, dt); // a hothead's fistfight (13o)
     else if (p.state === "flee") {
       p.act = "run";
       if (!p.hideAt) p.hideAt = hideSpot(p);
@@ -155,6 +157,7 @@ function peopleTick(dt) {
 // a calm person: keep away from you if scared, otherwise get on with the day
 function calmPerson(p, dt) {
   const d = Math.hypot(P.x - p.x, P.y - p.y);
+  if (crowdCheck(p, dt, d)) return; // standing in their face (13o)
   if (p.fear > 0.3 && d < 2.5 && p.role !== "guard") {
     // too close for comfort: back off
     p.act = "walk";
@@ -163,7 +166,7 @@ function calmPerson(p, dt) {
     return;
   }
   const k = p.tasks[p.ti],
-    s = MARKET[k.at];
+    s = LEVEL.market[k.at];
   if (!steer(p, s.x, s.y, PPL.walk, dt)) {
     p.act = "walk";
     return;
@@ -201,7 +204,7 @@ function calmPerson(p, dt) {
     // now and then a call out to the market (the vendor's wares, the warden's word, the citizen's mutter)
     if ((p.callT -= dt) <= 0 && d < 8) {
       p.callT = 12 + Math.random() * 10;
-      const c = CALLS[p.role];
+      const c = p.calls || CALLS[p.role];
       bark(p, c[(Math.random() * c.length) | 0]);
     }
   }
@@ -223,7 +226,7 @@ function settle(p, line) {
 }
 // the hiding place furthest from you that's open
 function hideSpot(p) {
-  return MARKET.hide.slice().sort((a, b) => Math.hypot(b[0] - P.x, b[1] - P.y) - Math.hypot(a[0] - P.x, a[1] - P.y))[0];
+  return LEVEL.market.hide.slice().sort((a, b) => Math.hypot(b[0] - P.x, b[1] - P.y) - Math.hypot(a[0] - P.x, a[1] - P.y))[0];
 }
 // is your gun pointed at this person (aiming in, crosshair on them, in sight, not far)
 function watchAim(p, dt) {
@@ -271,7 +274,7 @@ function witness(o, kind, x, y, victim) {
 // a body in plain view (a guard's or one of their own) that this person hasn't seen yet
 function spotBodies(p) {
   for (const b of [...ENEMIES, ...PEOPLE]) {
-    if (!b.dead || b.enemy || (p.saw && p.saw.includes(b))) continue;
+    if (!b.dead || b.enemy || b.hidden || (p.saw && p.saw.includes(b))) continue;
     const d = Math.hypot(b.x - p.x, b.y - p.y);
     if (d > 7 || Math.abs(angDiff(p.fa, Math.atan2(b.y - p.y, b.x - p.x))) > 1.3 || !los(p.x, p.y, b.x, b.y)) continue;
     (p.saw = p.saw || []).push(b);
@@ -280,6 +283,7 @@ function spotBodies(p) {
 }
 // how each kind of person reacts
 function react(o, kind, sev, x, y, victim, bond) {
+  if (hotheadReact(o, kind, sev, victim, bond)) return; // a hothead comes at you instead (13o)
   const near = Math.hypot(P.x - o.x, P.y - o.y) < 7;
   if (o.role === "citizen") {
     if (o.state !== "flee" && o.state !== "cower")
@@ -358,6 +362,7 @@ function hurtPerson(p, dmg, dx, dy) {
     return;
   }
   sfx("hitb");
+  if (brawling(p)) return peopleEvent("brawl", p.x, p.y, p); // a fistfight it started: it fights on (13o)
   peopleEvent("hurt", p.x, p.y, p);
   if (p.role === "guard") turnHostile(p, "Big mistake.");
   else if (p.role === "vendor") surrender(p);
@@ -414,7 +419,7 @@ function robTill(p) {
   p.disp = 0;
   p.quiet = 0;
   sfx("tink");
-  toast("+" + PPL.till + " credits, +12 cells", 1.6);
+  toast("+" + PPL.till + " power cells, +12 charge packs", 1.6);
   bark(p, "Take it... take it and go.", 1);
   peopleEvent("rob", p.x, p.y, p);
 }
@@ -442,6 +447,7 @@ function turnHostile(p, line) {
     hp: p.hp,
     vox: p.vox,
     deck: true, // one of the market's own: never calls the Unvoted, not in their roll calls
+    net: null,
     aggro: true,
     callT: Infinity,
     sus: 1,

@@ -9,7 +9,8 @@ Each layer only uses the ones below it.
 2. **Core play**: moving, combat, the AI, stealth, people (`13*`). Tuned in the training deck.
 3. **Systems**: inventory, character, skills, map, saves, later quests. Each in its own file; they hear the core
    through events, change numbers through stats, and save their own part.
-4. **Content**: data files (items, skills, people, rooms, later quests and places).
+4. **Content**: data files in `content/` (levels now; later missions). Items, skills and gear tables still sit at the
+   top of their system files; move each to `content/` the next time that system is worked on.
 
 ## Order
 - [x] **0. Foundations.** The project folder, events (`on`, `emit`), stats (`stat`, `addMod`, `dropMods`), saving
@@ -18,16 +19,52 @@ Each layer only uses the ones below it.
   exists and placeholders the steps below fill in.
 - [x] **Spacewalk.** An airlock in the training room and a zero-g walk on the station's hull (`17-eva`): jets,
   grabbing and pushing off, bouncing off the hull, air and fuel.
+- [x] **Cutscenes.** Scenes as text scripts (`18m-cutscene`, `CUTSCENES.md`), with a tool that draws and checks them
+  without playing (`tools/cutscene.js`). One demo scene, `parcel`.
+- [x] **Space cutscenes.** `place space`, ships that `fly` along 3D paths, engine sound with doppler (`18p-cutspace`). Demo: `flyby`.
+- [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
+  camera (`18q-killcam`).
+- [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies
+  press together without passing through.
+- [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
+  built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
+  crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
+- [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
+  (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
+  (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).
+- [x] **Things break.** Props take holes and fall apart into voxel chunks; the level's pillars scar where they are shot, leak steam and tear open as
+  they're hurt, then blow apart, and guards shoot them when you stand by one (`13p-break`).
+- [x] **Particle effects.** One engine for plumes, steam, smoke, sparks and flashes on the deck and in space, drawn soft
+  over the frame (`05c-fx`); ship exhaust that streams, bends with turns and grows with thrust (`shipPlume`). Blood, chips,
+  casings, suit jets, space smoke and cutscene trails all moved onto it. Smoke and steam hang in the room as a haze
+  that spreads, thins and hides you (`05d-haze`).
+- [x] **Smoother frames.** The finishing pass runs as one shader on the graphics card (`01b-gpu`, same picture, about
+  9.5 ms down to 2.5 ms of CPU a frame); shot-up props rebuild about twice as fast (`up2`, `greedy`); `tools/perf.js`
+  times every scene. Floors (cell cache), the floor sheen (row by row) and halos (only rows with glow) trimmed
+  without changing a pixel. Next candidates: floors' parallax (~0.8 ms), bloom and halos on the card.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
+  Done so far: the Inventory screen in four groups (Armory, Apparel, Med, Misc), and searching bodies for what they
+  carry (18e-loot); uniforms come from bodies and are worn from Apparel; chests to take from and store in (18g-chests). Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
-- [ ] **3. Skill trees.** Skills as data; each changes stats or unlocks an action (better takedowns, quieter reloads,
-  more aim help). Open question: points from levelling up, or skills that improve by use.
+- [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,
+  Reflex, Nerve, Focus, 0–10) and a perk point. Ten real trees (one per stat, one bridge between each two neighbouring
+  stats), deeper tiers opened by the stat. Armour is a rating per piece that cuts hits where they land; Endurance adds
+  stamina. Data in `content/skills.js`, system in `15b-skills`. Next: sem fleshes out the perks; smart guns get their
+  own approach; points stop being free once testing is done (`LEVELUP.free`). Perks are abilities with stages
+  (`15c-abilities`), not % bonuses.
+- [x] **Start from zero.** You begin as a raw recruit (`START` in `content/skills.js`, always on as the "start" mods):
+  50 health, no dodge, slide, wall jumps, air dodge or killcams, slow aim, more kick and spread, slow reloads. Perks
+  give them back (Bullet dodge: dodge; Slide focus: slide; Wall dancer / Hull kicker: wall jumps; killcam-chance perks:
+  killcams). Builds no longer add moves, only their gun and kit. Next: sem places the rest in the trees.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
-- [ ] **5. Levels.** A level format, so new places are data, not code; then more than one place.
+- [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in
+  `content/README.md`); then more than one place, and missions as their own data files.
+- [x] **Voices.** Mumble speech (`02c-mumble`): every line is spoken as made-up babble as it types, with per-person
+  voices and the station's own tongues (corp, market, hull). Next: a tongue per faction once factions land.
 - [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
 
 ## Rules that keep it manageable
