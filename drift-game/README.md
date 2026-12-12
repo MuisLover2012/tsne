@@ -414,9 +414,22 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
   it in at a third of its hull, breaches and all.
 - **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
-  6 m/s, B (E) stands you up. The autopilot holds the runner where it is and you walk its deck: the lock at the stern,
-  the engine bay, a cabin with the bunk (sleep: full health) and lockers (rounds back to 90, stims to 3), and the
-  cockpit. The helm puts you back in the seat where you left off.
+  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven: the
+  lock at the stern (its outer hatch takes you on a spacewalk round the runner itself, where it hangs, to weld its
+  breaches), the aft passage between the engine room and the cargo hold (lockers: rounds back to 90, stims to 3), the
+  commons (the galley heats a ration: +25 health a minute; the mess table; the gear closet on the forward bulkhead),
+  the crew bunks and the captain's cabin (bunks: full health; a footlocker to store things), and the bridge at the
+  bow: the helm seat behind the flight console under a wide canopy of glass onto the fleet and the Concord. The helm
+  puts you back in the seat where you left off, in the cockpit view.
+- **The cockpit view** (17l-helm, V or d-pad up; always after sitting down at your own helm): you sit in the runner's
+  nose behind the glass: the roof and its ribs overhead, the canopy frame, the flight console in front with three live
+  screens: the scanner (contacts round you, the target ringed, a hulk amber, the dock green), hull, energy and
+  breaches on the left, seekers, chaff and the lock on the right. The cockpit lags your head: it swings against turns
+  and sinks back under thrust.
+- **Docking** (17m-dock): docking at the station and boarding a hulk play a short shot from outside first. The
+  autopilot swings the runner round and lines it up, cold-gas thrusters puff it in, then it backs stern-first into the
+  dock's clamps, or settles over the hulk's back and lowers its collar onto the spine. Amber lamps go green, a clank,
+  a hiss: hard seal, and the screen goes dark. E, Space, A or B skips it.
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
   shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
@@ -962,11 +975,13 @@ you, more so if they were close.
 | 17c-flight | flying your runner and ship fights: the helm (`startFlight`, `endFlight`), flight with an assist (`updFlight`), guns with a gimballed mount (`shipGuns`, `gimbalAim`), lock and seekers (`lockTick`, `fireSeeker`, `seekerTick`), chaff, the cutters' AI (`cutterTick`), hits and breaches on your runner (`shipHit`, `SHIP_ST`), the view and targeting marks (`renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
 | 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
-| 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk and lockers; the level is `content/levels/runner.js` |
+| 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk, lockers and galley; the level is `content/levels/runner.js` |
 | 17g-spacefx | how space fights look: ships breaking into pieces (`breakUp`, `wreckTick`, `drawWrecks`), muzzle flashes, hit flashes, dust streaking past (`drawMotes`), posing models' moving parts (`poseShips`) |
 | 17h-field | the space round the station: the rock field, the wreck, traffic and buoys (`buildField`, `drawField`), and what's solid (`fieldHit`, `fieldBlocks`, `shipBumpField`, `steerClear`) |
 | 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
 | 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
+| 17l-helm | the cockpit round you in the cockpit view: canopy frame, roof, consoles, the scanner, systems and arms screens (`cockpitDraw`, `HELM`), the lag against turns and thrust (`helmSway`) |
+| 17m-dock | docking from outside: the autopilot lines the runner up, cold-gas puffs, the collar or the clamps, hard seal (`dockStart`, `dockTick`, `dockCamera`, `drawDock`, `DOCK`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |

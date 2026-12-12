@@ -1,0 +1,224 @@
+// ===== docking: the runner lines up and locks on, seen from outside =====
+// Docking at the station or coming alongside a crippled ship to board it plays a short shot from outside the runner
+// before the deck or the boarding level: the camera pulls out, the autopilot swings the runner round and lines it up,
+// cold-gas thrusters puff it in on small corrections, it slows to a crawl, the docking collar reaches out from its
+// belly hatch (to a hulk) or the dock's clamps close on its stern (at the station), amber lamps go green, a clank and a
+// shudder, a hiss of air: hard seal. Then the screen goes dark and what docking does happens (`done`).
+// Any key that uses (E, Space, A or B) skips it. At a hulk the runner settles over its back, so the wings clear.
+// Phases, in seconds from the start: swing round and close in to the standoff, the slow last metres, the collar, the
+// clamps and the fade.
+const DOCK = {
+  swing: 3.4, // to the standoff point, lined up
+  creep: 2.2, // the last metres
+  reach: 0.9, // the collar going out
+  seal: 1.5, // the clamps, the hiss, the fade
+  standoff: 4.5, // how far off the port the runner lines up before creeping in
+  gap: 0.9, // the collar's length, hatch to hulk
+  belly: [-0.6, 0, -0.5], // the runner's belly hatch, where the collar comes out (its own frame)
+  cam: { hulk: [3, 8, 0.6], station: [2.5, 7, 2.6] }, // where the camera hangs for the shot: along the runner's nose, its right, up
+};
+const DKS = {
+  on: false,
+  t: 0,
+  kind: "",
+  tgt: null,
+  done: null,
+  from: null,
+  at: null,
+  stand: null,
+  view: "chase",
+  puffT: 0,
+  step: 0,
+};
+const dockEnd = () => DOCK.swing + DOCK.creep + DOCK.reach + DOCK.seal;
+// smooth in and out (0..1)
+const easeIO = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// ---- the plan: where the runner ends up ----
+// the runner's last pose for this dock: at the station stern-first into the collar (where it sits docked, 17d); at a
+// hulk over its back, parallel to it, the belly hatch the collar's length above the hulk's spine (so the wings clear).
+// n: the way the runner comes in from (away from the port)
+function dockPose(kind, h) {
+  if (kind === "station") {
+    const B = basis3(0, 0),
+      p = [SHIP.dock[0] - 2, SHIP.dock[1], SHIP.dock[2]];
+    return { p, B, n: [1, 0, 0] };
+  }
+  const B = { f: h.B.f.slice(), u: h.B.u.slice(), r: h.B.r.slice() },
+    top = Math.max(...h.M.boxes.filter(b => !b[7] && b[3] - b[2] > 0.5).map(b => b[5])), // the top of its spine
+    p = toWorld([h.x, h.y, h.z], h.B, [-DOCK.belly[0], 0, top + DOCK.gap - DOCK.belly[2]]);
+  return { p, B, n: B.u.slice() };
+}
+// start docking: freeze the controls, take the camera out, line up the plan
+function dockStart(kind, h, done) {
+  const to = dockPose(kind, h),
+    stand = to.p.map((v, i) => v + to.n[i] * DOCK.standoff);
+  Object.assign(DKS, {
+    on: true,
+    t: 0,
+    kind,
+    tgt: h,
+    done,
+    to,
+    stand,
+    from: { p: [SH.x, SH.y, SH.z], B: { f: SH.B.f.slice(), u: SH.B.u.slice(), r: SH.B.r.slice() } },
+    view: SH.view,
+    puffT: 0,
+    step: 0,
+  });
+  if (h) Object.assign(h, { vx: 0, vy: 0, vz: 0, spin: [0, 0], flash: 0 }); // your grapple line catches the hulk's drift and tumble
+  SH.view = "chase";
+  SH.thr = 0;
+  setPrompt(null);
+  sfx("thrust", 0.4);
+  toast(kind === "station" ? "Autopilot. Lining up with the dock." : "Autopilot. Coming alongside.", 2.5);
+}
+// a pose between two: the place along a straight line, the nose and the top turned between theirs
+function dockBlend(a, b, k) {
+  const L = (x, y) => x.map((v, i) => v + (y[i] - v) * k);
+  return { p: L(a.p, b.p), B: squareUp({ f: L(a.B.f, b.B.f), u: L(a.B.u, b.B.u), r: [0, 0, 0] }) };
+}
+
+// ---- each frame ----
+// the autopilot's work this frame: where the runner is, its thrusters, the collar and clamps, the sounds; at the end, done
+function dockTick(dt) {
+  DKS.t += dt;
+  const t = DKS.t,
+    S1 = DOCK.swing,
+    S2 = S1 + DOCK.creep,
+    S3 = S2 + DOCK.reach,
+    stand = { p: DKS.stand, B: DKS.to.B };
+  if (keyOnce("KeyE") || keyOnce("Space") || PAD.b[0] || PAD.b[1]) DKS.t = Math.max(t, dockEnd()); // skip
+  if (DKS.tgt) hulkTick(DKS.tgt, dt); // still smoking (17e), held still by the grapple
+  const pose = t < S1 ? dockBlend(DKS.from, stand, easeIO(t / S1)) : dockBlend(stand, DKS.to, easeIO((t - S1) / DOCK.creep));
+  const was = [SH.x, SH.y, SH.z];
+  [SH.x, SH.y, SH.z] = pose.p;
+  SH.B = pose.B;
+  [SH.vx, SH.vy, SH.vz] = pose.p.map((v, i) => (v - was[i]) / Math.max(dt, 1e-3));
+  SH.bank = 0;
+  // cold-gas puffs from the side thrusters on small corrections, more often on the creep
+  DKS.puffT -= dt;
+  if (t < S2 && DKS.puffT <= 0) {
+    DKS.puffT = t < S1 ? 0.35 : 0.22;
+    const s = Math.random() < 0.5 ? -1 : 1,
+      o = toWorld(pose.p, pose.B, [(Math.random() - 0.3) * 4, s * 0.6, 0.3 * (Math.random() - 0.5)]);
+    for (let i = 0; i < 6; i++)
+      fxEmit(
+        "coldgas",
+        ...o,
+        pose.B.r[0] * s * 2 + (Math.random() - 0.5),
+        pose.B.r[1] * s * 2 + (Math.random() - 0.5),
+        pose.B.r[2] * s * 2,
+        0.6,
+        0.6,
+      );
+    sfx("hiss", 0.12);
+  }
+  // the moments: the collar touches, the clamps close twice, the air
+  const at = (k, f) => {
+    if (DKS.step === k) {
+      DKS.step++;
+      f();
+    }
+  };
+  if (t >= S2) at(0, () => sfx("thrust", 0.2));
+  if (t >= S3 - 0.1)
+    at(1, () => {
+      sfx("clank", 0.9);
+      SH.shake = 0.5;
+      sparkAt(...dockHatch(), 14, 19, 2, 0.5);
+    });
+  if (t >= S3 + 0.35) at(2, () => sfx("clank", 0.6));
+  if (t >= S3 + 0.6)
+    at(3, () => {
+      sfx("hiss", 0.6);
+      toast("Hard seal.", 1.5);
+    });
+  if (t >= dockEnd()) dockFinish();
+}
+// where the runner's docking hatch is now: its belly (the station's collar on its stern for a stern dock)
+function dockHatch() {
+  return toWorld([SH.x, SH.y, SH.z], SH.B, DKS.kind === "station" ? [-3.1, 0, 0] : DOCK.belly);
+}
+// done: the view back as it was, the runner where it ended, and the dock's own outcome
+function dockFinish() {
+  DKS.on = false;
+  SH.view = DKS.view;
+  SH.vx = SH.vy = SH.vz = 0;
+  SF.cam = null;
+  DKS.done && DKS.done();
+}
+
+// ---- drawing ----
+// the camera for the shot: off the runner's right side, a little ahead and above, between the runner and the port,
+// pushing slowly in as the runner closes, so the gap and the collar read across the frame
+function dockCamera() {
+  const k = easeIO(Math.min(1, DKS.t / dockEnd())),
+    B = DKS.to.B,
+    o = DOCK.cam[DKS.kind] || DOCK.cam.hulk,
+    mid = DKS.to.p.map((v, i) => v - DKS.to.n[i] * (DKS.kind === "station" ? 2.5 : 0.8)),
+    p = mid.map((v, i) => v + B.f[i] * o[0] * (1.4 - k * 0.5) + B.r[i] * o[1] * (1.3 - k * 0.4) + [0, 0, 1][i] * o[2]),
+    run = [SH.x, SH.y, SH.z],
+    look = mid.map((v, i) => v * (0.35 + 0.65 * k) + run[i] * (0.65 - 0.65 * k)), // the runner early, the port by the end
+    f = norm3(look.map((v, i) => v - p[i])),
+    r = norm3(cross3([0, 0, 1], f)),
+    u = cross3(f, r),
+    sh = SH.shake > 0 ? SH.shake : 0;
+  SH.shake = Math.max(0, (SH.shake || 0) - FDT);
+  Object.assign(EC, {
+    x: p[0] + (Math.random() - 0.5) * sh * 0.2,
+    y: p[1] + (Math.random() - 0.5) * sh * 0.2,
+    z: p[2] + (Math.random() - 0.5) * sh * 0.2,
+    f,
+    r,
+    u,
+    fv: H * 1.15,
+  });
+}
+// a box in a frame (centre c, basis B, half sizes along f, r, u), its faces lit from above
+function dockBox(c, B, s, col, lvl) {
+  const P = (a, b, d) => toWorld(c, B, [a * s[0], b * s[1], d * s[2]]),
+    F = [
+      [[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1], 0.1],
+      [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1], 0.3],
+      [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1], 0.2],
+      [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], 0.2],
+      [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], -0.2],
+      [[-1, -1, -1], [-1, 1, -1], [1, 1, -1], [1, -1, -1], 0.5],
+    ];
+  for (const f of F)
+    evaPoly(
+      f.slice(0, 4).map(q => P(...q)),
+      col,
+      col >= 16 ? 0 : lvl + f[4],
+    );
+}
+// the collar reaching out, its lamps, the clamps; and the fade at the end. Returns glows for the finish
+function drawDock() {
+  const t = DKS.t,
+    S2 = DOCK.swing + DOCK.creep,
+    S3 = S2 + DOCK.reach,
+    sealed = t > S3 + 0.2,
+    halos = [],
+    lamp = sealed ? 21 : Math.sin(t * 9) > 0 ? 20 : 15;
+  if (DKS.kind !== "station") {
+    // the collar: a ribbed tube down out of the belly hatch onto the hulk's spine, growing over the reach
+    const len = DOCK.gap * easeIO((t - S2) / DOCK.reach) + 0.05,
+      B = SH.B,
+      h0 = dockHatch();
+    for (let i = 0; i < 4; i++) {
+      const c = h0.map((v, j) => v - (B.u[j] * (len * (i + 0.5))) / 4);
+      dockBox(c, B, [i % 2 ? 0.34 : 0.38, i % 2 ? 0.3 : 0.34, len / 8], i % 2 ? 14 : 13, 1.6);
+    }
+  }
+  // the lamps by the port: amber blinking, green once sealed
+  const q = evaProj(...toWorld(dockHatch(), SH.B, DKS.kind === "station" ? [0, 0, 0.42] : [0.45, 0.4, 0]));
+  if (q && t > S2 - 1) {
+    px(q[0], q[1], shade(lamp, 0, 0, 0));
+    halos.push({ x: q[0], y: q[1], z: 0, r: 5 * RS, i: 0.9, c: sealed ? [120, 255, 160] : [255, 180, 90] });
+  }
+  // the fade to dark at the very end
+  const fade = clamp((t - (dockEnd() - 0.7)) / 0.7, 0, 1);
+  if (fade > 0) for (let i = 0; i < FB.length; i++) if (Math.random() < fade) FB[i] = shade(0, 4.5, 0, 0);
+  return halos;
+}

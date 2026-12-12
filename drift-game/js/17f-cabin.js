@@ -3,8 +3,8 @@
 // where it is and you walk its deck (content/levels/runner.js). The level's cabin data places three things: the helm
 // (sit back down and fly on from the same spot), the bunk (sleep: full health) and the lockers (rounds and stims back
 // up to a courier's stock). The deck you left is put back as it was set up when you sit down again, like boarding (17e).
-const CABIN = { slow: 6, res: 90, stims: 3 }; // slow: the speed you must be under to stand; res, stims: the lockers' stock
-const CB = { from: null };
+const CABIN = { slow: 6, res: 90, stims: 3, meal: 25, fedGap: 60 }; // slow: the speed you must be under to stand; res, stims: the lockers' stock; a meal's health, and seconds between meals
+const CB = { from: null, fedT: 0 };
 // the helm's "Stand up" prompt: slow, no fight on or coming, not dead
 function standPrompt(sp, key) {
   const fight = SF.foes.some(e => !e.dead) || (SF.on && !SF.came);
@@ -17,6 +17,7 @@ function standUp() {
   const keep = { ...S };
   CB.from = LEVEL.id;
   SH.vx = SH.vy = SH.vz = 0;
+  SH.B = basis3(0, 0); // the autopilot squares her up, nose along the lane (a spacewalk round her needs her so: 17-eva)
   MODE = "walk";
   setPrompt(null);
   $("stealth").style.display = "";
@@ -32,9 +33,11 @@ function sitDown() {
   resetRoom(SETUP_START);
   Object.assign(S, keep);
   CB.from = null;
+  undockRunner(); // no boxes of hers left behind from a spacewalk (17d)
   MODE = "ship";
   $("stealth").style.display = "none";
   SF.cam = null;
+  SH.view = "cockpit"; // you sat down at the helm: you see out through its glass (17l); V for the chase view
   setPrompt(null);
   toast("Strapped in.", 1.2);
 }
@@ -44,6 +47,14 @@ function sleepBunk() {
   S.hp = S.maxHp;
   sfx("tink");
   toast("You sleep a few hours. The runner hums on.", 2.5);
+}
+// the galley: a hot ration, a little health back, once in a while
+function eatRation() {
+  if (TIME < CB.fedT) return void toast("You've eaten. The next one keeps.", 1.4);
+  CB.fedT = TIME + CABIN.fedGap;
+  S.hp = Math.min(S.maxHp, S.hp + CABIN.meal);
+  sfx("tink", 0.6);
+  toast("The cooker ticks. A tin of grain paste, hot. Better than it sounds.", 2.5);
 }
 // the lockers: rounds and stims back up to the stock kept aboard
 function openLockers() {
@@ -61,5 +72,7 @@ on("built", () => {
   if (!c) return;
   CUR.things.push({ x: c.helm.x, y: c.helm.y, n: "Helm", a: () => "sit down and fly", f: sitDown });
   CUR.things.push({ x: c.bunk.x, y: c.bunk.y, n: "Bunk", a: () => "sleep", f: sleepBunk });
+  if (c.bunks) CUR.things.push({ x: c.bunks.x, y: c.bunks.y, n: "Crew bunks", a: () => "sleep", f: sleepBunk });
   CUR.things.push({ x: c.locker.x, y: c.locker.y, n: "Lockers", a: () => "restock", f: openLockers });
+  if (c.galley) CUR.things.push({ x: c.galley.x, y: c.galley.y, n: "Galley", a: () => "heat a ration", f: eatRation });
 });

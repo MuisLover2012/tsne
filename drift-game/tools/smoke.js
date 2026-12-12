@@ -2493,7 +2493,9 @@ const SHOTS = process.argv.includes("--shots");
     run(0.1, () => (SH.thr = 0));
     const canDock = !!promptCB;
     promptCB && promptCB();
-    const docked = MODE === "walk";
+    const docking = DKS.on; // the docking shot plays first (17m)
+    run(dockEnd() + 0.2);
+    const docked = docking && MODE === "walk";
     saveGame();
     SHIP_ST.spots = [];
     loadGame();
@@ -2545,6 +2547,7 @@ const SHOTS = process.argv.includes("--shots");
     S.cr = 7;
     run(0.1, () => (SH.thr = 0));
     promptCB && promptCB();
+    run(dockEnd() + 0.2); // the runner settles over the hulk and the collar seals (17m)
     const inside = MODE === "walk" && LEVEL.id === "raider-cutter" && ENEMIES.length === 4 && S.cr === 7;
     CUR.things.find(t => t.n === "Strongbox").f();
     CUR.things.find(t => t.n === "Strongbox").f();
@@ -2739,9 +2742,10 @@ const SHOTS = process.argv.includes("--shots");
     const wg = gun("cutter", "wall"),
       wall = count(() => PATTERNS.wall.fire(e, wg, m)) === wg.n ** 2 - wg.hole ** 2;
     const sg = gun("reaver", "spiral"),
-      spiral = count(() => {
-        for (let u = 0; u <= 1; u += 0.02) PATTERNS.spiral.run(e, sg, m, u, u - 0.02);
-      }) > 20;
+      spiral =
+        count(() => {
+          for (let u = 0; u <= 1; u += 0.02) PATTERNS.spiral.run(e, sg, m, u, u - 0.02);
+        }) > 20;
     endFlight();
     return { mode, left, boostOn, perfectOne: !!perfectOne, slow, over, ring, wall, spiral };
   });
@@ -2761,7 +2765,20 @@ const SHOTS = process.argv.includes("--shots");
     const first = SF.on && SF.on.tier === 1;
     const fired = {};
     for (const T of Object.values(SHIP_TYPES)) {
-      const e = { M: SHIPS[T.model], x: SH.x + 60, y: SH.y, z: SH.z, vx: 0, vy: 0, vz: 0, B: basis3(0, 0), flash: 0, lockOn: 1, skill: 0.5, turA: 0 };
+      const e = {
+        M: SHIPS[T.model],
+        x: SH.x + 60,
+        y: SH.y,
+        z: SH.z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        B: basis3(0, 0),
+        flash: 0,
+        lockOn: 1,
+        skill: 0.5,
+        turA: 0,
+      };
       const n0 = SLUGS.length;
       for (const g of T.guns) {
         const P = PATTERNS[g.p];
@@ -2864,6 +2881,49 @@ const SHOTS = process.argv.includes("--shots");
     "your runner: slow down, stand up, walk the deck, bunk and lockers, sit back down where you were",
     Object.values(cab).every(Boolean),
     cab,
+  );
+  // Runner Seven (content/levels/runner.js): the bridge's glass looks out; the galley feeds you; the lock takes you out
+  // round your own runner where it holds station and back in at the lock; the helm seats you behind the glass (17l)
+  const r7 = await ev(() => {
+    const step = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        fn && fn();
+        MODES[MODE].upd(1 / 60);
+      }
+    };
+    resetRoom();
+    SF.try = "none";
+    CUR.things.find(t => t.n === "Runner's helm").f();
+    step(2);
+    promptCB === standUp || step(4, () => (keys.KeyS = true));
+    keys.KeyS = false;
+    standUp();
+    const r = { glass: !!CUR.view && LEVEL.glass.length > 5, rooms: LEVEL.rects.length >= 9 };
+    S.hp = 40;
+    CUR.things.find(t => t.n === "Galley").f();
+    r.fed = S.hp === 65;
+    const at = [SH.x, SH.y, SH.z];
+    CUR.things.find(t => t.n === "Airlock").f();
+    r.out = MODE === "eva" && ES.ship && Math.hypot(ES.x - at[0], ES.y - at[1], ES.z - at[2]) < 3;
+    r.hull = EVA_BOXES.some(b => b.k === "runner" && Math.abs(b.a[0] - at[0]) < 5);
+    [ES.x, ES.y, ES.z] = ES.hatch;
+    step(0.1);
+    promptCB && promptCB();
+    r.back = MODE === "walk" && LEVEL.id === "runner" && P.x < 3 && !EVA_BOXES.some(b => b.k === "runner");
+    CUR.things.find(t => t.n === "Helm").f();
+    MODES.ship.draw(1 / 60);
+    r.cockpit = SH.view === "cockpit" && HV.f !== null;
+    SH.view = "chase";
+    endFlight();
+    SF.try = null;
+    return r;
+  });
+  check(
+    "Runner Seven: glass on the bridge, galley, spacewalk round her from the lock, the helm behind the glass",
+    Object.values(r7).every(Boolean),
+    r7,
   );
   // sounds are recipes in a table: every gun sound and footstep has one
   const sr = await ev(() =>
@@ -2973,7 +3033,15 @@ const SHOTS = process.argv.includes("--shots");
   });
   check(
     "a space fight in a cutscene: bolts hit, a blast kills a drive and tears it loose, the ship goes dead, the fleet draws",
-    sf.warns === 0 && sf.hits > 5 && sf.flak > 5 && sf.before === 1 && sf.after === 0 && sf.loose && sf.roll > 0.3 && sf.fx > 100 && sf.world,
+    sf.warns === 0 &&
+      sf.hits > 5 &&
+      sf.flak > 5 &&
+      sf.before === 1 &&
+      sf.after === 0 &&
+      sf.loose &&
+      sf.roll > 0.3 &&
+      sf.fx > 100 &&
+      sf.world,
     sf,
   );
   // cutscene staging (18r): the boarding reads clean; the hit turns the light red, the breached door holds shut until
@@ -2986,7 +3054,7 @@ const SHOTS = process.argv.includes("--shots");
     playScene("opening3");
     const sc = CUT.sc,
       at = (id, t) => actorAt(sc, id, t),
-      door = DOORS[3 * MW + 3];
+      door = DOORS[6 * MW + 3]; // the lock's inner door (content/levels/runner.js)
     cutSeek(2);
     renderWalk();
     r.lamp0 = sc.lamp;
@@ -3002,7 +3070,7 @@ const SHOTS = process.argv.includes("--shots");
     r.down = !!at("stranger", 20).down;
     const lead = at("sp2", 38),
       body = at("stranger", 38);
-    r.carried = Math.hypot(body.x - lead.x, body.y - lead.y) < 1 && body.x < 11;
+    r.carried = Math.hypot(body.x - lead.x, body.y - lead.y) < 1 && body.x < 13.6;
     const pk = at("pkg", 34),
       sp4 = at("sp4", 34);
     r.held = Math.hypot(pk.x - sp4.x, pk.y - sp4.y) < 0.3 && pk.z > 0.3;

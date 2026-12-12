@@ -5,14 +5,15 @@
 // (REPAIR.perDmg seconds a point). Drifting off stops the weld, and raiders don't wait for you to finish.
 // Or pay the crew at the helm to do it all (REPAIR.cr power cells a point of damage), and restock seekers and chaff.
 const REPAIR = { reach: 1.3, perDmg: 0.12, min: 1.5, cr: 0.25, seekerCr: 30, chaffCr: 8 };
-const RW = { spot: null, t: 0, need: 0 }; // the weld under way
-// where the docked runner sits, and its frame
-const dockedAt = () => [SHIP.dock[0] - 2, SHIP.dock[1], SHIP.dock[2]];
+const RW = { spot: null, t: 0, need: 0, at: null }; // the weld under way; at: where the runner holds station, off the dock
+// where the runner sits for a spacewalk: in the dock, or out where it holds station (RW.at, set by a spacewalk from its
+// own lock, 17-eva); either way facing +x
+const dockedAt = () => RW.at || [SHIP.dock[0] - 2, SHIP.dock[1], SHIP.dock[2]];
 // take the runner's boxes off the station (it's out flying)
 function undockRunner() {
   for (let i = EVA_BOXES.length - 1; i >= 0; i--) if (EVA_BOXES[i].k === "runner") EVA_BOXES.splice(i, 1);
 }
-// put the docked runner's boxes on the station (they face +x, so they go on as they are), replacing the last ones
+// put the runner's boxes on the station where it sits (they face +x, so they go on as they are), replacing the last ones
 function dockRunner() {
   undockRunner();
   const p = dockedAt();

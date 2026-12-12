@@ -31,6 +31,10 @@ Each layer only uses the ones below it.
 - [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
   built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
   crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
+- [x] **Runner Seven.** Your runner as a real ship: bridge under a glass canopy, commons with galley and mess, crew bunks,
+  captain's cabin, cargo hold, engine room and a lock whose hatch takes you on a spacewalk round the runner itself
+  (`content/levels/runner.js`); the cockpit round you while you fly, with live screens (`17l-helm`); docking shown from
+  outside, at the station and onto a hulk you board (`17m-dock`).
 - [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
   (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
   (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).
