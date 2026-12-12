@@ -1,4 +1,4 @@
-// Shared by poses.js and smoke.js: runs inside the game's page (it is sent over as text).
+// Shared by poses.js and smoke.js: runs inside the game's page (they are sent over as text).
 // How your third-person body sits in the world this moment: lattice points inside a wall (inWall) or under the deck
 // (under, deepest: sink), how deep the worst one is in the wall (deep), and on a wall the gap left between the body
 // and the wall's face (gap: near zero means the feet or hands really touch it).
@@ -48,4 +48,33 @@ function clipOf() {
     pose: P.wall ? P.wall.kind : "",
   };
 }
-module.exports = { clipOf };
+// How far a body you hold (carried over your shoulders, a human shield) sits inside your own this moment: the number
+// of its voxels that share a 1.6 cm cell with one of yours (a few is a hand on them; hundreds is a body through yours)
+function heldOverlap(e) {
+  const me = GRAB.on ? struggleBody() : playerBody();
+  if (!me || !e) return null;
+  const q = 0.016,
+    A = bodyPoints(me),
+    B = bodyPoints(enemyBody(e)),
+    cells = new Set(),
+    key = (x, y, z) => (Math.round(x / q) + 2048) * 16777216 + (Math.round(y / q) + 2048) * 4096 + Math.round(z / q) + 64;
+  for (let i = 0; i < A.length; i += 3) cells.add(key(A[i], A[i + 1], A[i + 2]));
+  let n = 0;
+  for (let i = 0; i < B.length; i += 3) if (cells.has(key(B[i], B[i + 1], B[i + 2]))) n++;
+  return n;
+}
+// How far each of your hands is from the body you hold (or from anything else: pts, a flat list of x, y, z), in
+// metres from the hand's surface: about 0 is a real grip, more is a hand hovering in the air. [left, right]
+function handGaps(e, pts) {
+  const me = GRAB.on ? struggleBody() : playerBody();
+  if (!me || !me.m.limbs) return null;
+  const B = pts || bodyPoints(enemyBody(e)),
+    U = me.m.limbs.U;
+  return me.m.limbs.arms.map(a => {
+    const h = planPoint(me, [a[2][0] - 11.5, a[2][1] - 11, a[2][2] - U]);
+    let d = 9;
+    for (let i = 0; i < B.length; i += 3) d = Math.min(d, Math.hypot(B[i] - h[0], B[i + 1] - h[1], B[i + 2] - h[2]));
+    return +Math.max(0, d - 0.028).toFixed(3); // less the hand's own size and half a voxel of theirs
+  });
+}
+module.exports = { clipOf, heldOverlap, handGaps };

@@ -84,7 +84,10 @@ in front of your face.
 (`bulk` in their look, `EO`) keep a straighter, square-shouldered trunk in their padded fatigues. Every arm has the same length
 (`ARM_LEN`: upper arm 9.2, forearm 8.6 plan voxels, so a hanging hand reaches the upper thigh). A pose only says which way the
 parts point (`armSwing`), or, when the hand holds something (a gun, a parcel, a neck), where the hand goes, and the
-elbow bends to fit (`armReach`). Optional gear, all data:
+elbow bends to fit (`limbReach`). Legs follow the same rule (`LEG_LEN`: thigh 11, shin 10.4): each pose gives hip, knee and
+ankle targets (`legTargets`), the leg is fitted to them at its true length (`legReach`), and the body drops by
+whatever a bent leg loses (`hipDrop`), so no pose stretches or shrinks a limb (smoke checks all of them). A pose can
+also be built with its own arm table (`voxPerson(o, name, arms)`), which is how holds reach a real neck. Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
 `goggleGlow` for lit lenses), `strap` (a strap across the chest), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands).
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
@@ -447,7 +450,9 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   A side-step has its own leg cycle (`SIDE8`, legs in `POSE_SIDE`): the feet open wide and close again with one foot
   lifted, played backwards for the other way, and the body stays upright instead of leaning into it (`enemyBody`).
   Three rules hold for every guard: its feet always keep up with its body (`walkStep` advances the step cycle by the
-  ground covered, and backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
+  ground covered, about 3 steps a second at a walk and 5 to 6 flat out (`stepsPerMetre`), with strides long enough
+  (`GAIT` in 03-voxels) that a planted foot slides about half as far as it used to, and a footstep sound on every foot
+  that lands; backing off plays the walk backwards); its gun is up whenever it may shoot (`aimsGun`: in a
   fight, in cover with you in sight, and through the warning and the burst), and it fires only after the gun has been
   up for `AI.raise` (0.18 s); every bolt and flash leaves the tip of that gun (`guardMuzzle`).
   A guard sprinting the last stretch to cover may drop into a slide (`slideStart`, `slideTick`, numbers in
@@ -526,7 +531,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
     behind with a few seconds of struggle; heavies can't be taken; elites only lose their armour and reel. **Crouch run**
     (sprint while crouched, low and quiet), **Running grab** (E by a body while crouch running throws it over your
-    shoulder), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
+    shoulder, where it rides across your shoulders behind your head, leaning and bobbing with you, never through you), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
     nobody saw you enter, guards can't see you; leave low and unseen and they lose you; thermal sights aren't fooled;
     smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
     too), **Vanish** (signature: a takedown makes you invisible for 5 s).
@@ -541,7 +546,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
     crit, not every round.
   - **Juggernaut** (Body, `js/15g-juggernaut.js`): **Lean** (root: leaning from cover raises armour; with a pad, aiming while pressed up against a wall or tall cover leans you round its open side by itself, `autoLean` in 13a), **Killcam** (4
     kills in a minute; i-frames after), **Battering ram** (sprint into guards and through crates and cover, not
-    explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes the bolts;
+    explosives or pillars; special enemies stay up), **Human shield** (E grabs a guard in a fight; it takes half of each bolt and bursts apart after five;
     E shoves it down), **Heavy but quick**, **Walking reload**, **Intimidation** (3 quick kills: nearby guards panic),
     **Killcam chain** (signature: a killcam every 2 kills). Body's `carry` raises the spare rounds and stims you hold.
   - **Sharp eye** (Focus, `js/15h-sharpeye.js`): **Tag** (root: Y, or a tap of d-pad right; tagged guards show through
@@ -760,6 +765,11 @@ are. Then they make a plan instead of just waiting for you:
   keep coming, only ducking out when nearly dead; tactical ones flank; timid ones hang back about 8 cells off, shoot
   from there (worse aim, a little) and break for cover at the first hurt; steady ones fill the job the squad lacks.
   On the deck: Rook and Brask are reckless, Teo and Ivo tactical, Sable and Mara timid, Vel and Quill steady.
+- **How fast they turn on you** is per temper too, three numbers in `TEMPER`: `fuse` (how fast the detection meter
+  fills: reckless 1.35, steady 1, tactical 0.9, timid 0.7), `first` (wait before the first shot once it has seen you,
+  as a share of the usual: reckless 0.45, steady 0.85, tactical 1.05, timid 1.5) and `call` (time to radio it in:
+  reckless 1.4, since it would rather fight, timid 0.65, since it calls for help first). A reckless guard shouts
+  its own line (`seen`) instead of calling it in.
 - **Organisation** is the squad's average rank. A rabble (under 0.35) shouts over each other, all fire at once but
   badly, and never makes a plan to dig you out of cover (the reckless just charge). A drilled squad (0.7 and up) aims
   truer, and its leader gives each one its job by name ("Kade, push in! Sorrel, hold back! Lisk, flank left!"), each
@@ -769,7 +779,9 @@ are. Then they make a plan instead of just waiting for you:
   tactical one works round to your tail, a timid one stands off at the edge of its guns' reach. A ship in a fight's
   data takes `temper` and `rank` (rank defaults to its skill); the comms line at the start says how drilled they are.
 - **The market's people** have tempers too. Two new regulars sit at the table: **Grell**, a dockhand with a short fuse
-  (fists), and **Saro**, a smuggler who carries a sidearm. Stand in a hothead's face and it warns you, then fights;
+  (fists), and **Saro**, a smuggler who carries a sidearm. Stand in a hothead's face and its heat climbs (`HEAT`):
+  a warning at 2 s, a last warning at 4.2 s, a fight at 6.2 s; step back and it cools (slower than it rose), and the
+  warnings start over once it has calmed down;
   anyone else just asks you to back off. Say the wrong thing ("What's your problem?", then "Back down") and it fights
   too. Grell comes at you with his fists (about 9 a punch) and gives up when beaten down or when you run off; the
   warden comes to break it up but a fistfight he started doesn't turn her on you. Saro draws and fights like a guard.
@@ -785,8 +797,20 @@ them already on you. Guards close by hear the scuffle, and the rest of the room 
 The two of you sway as one body. How close the guard stands is worked out once per pair of models: the voxel grids
 are lined up and stepped apart until the bodies touch without passing through (`gripFit`, cached on the model). Each
 frame the pair is placed as one rigid piece from that number, lean and lift included (`gripPlace`), so there is no
-gap and no overlap. Your choke arm is drawn in the guard's own grid, wrapped under the helmet round the neck
-(`chokeArm`, shape in `CHOKE_SHAPE`, placed one voxel per plan voxel like the head), and your own arm ends bare where it starts. When they are let go or thrown,
+gap and no overlap. Your choke arm is your own arm at its true length: the hand's spot is worked out from the fit
+(`chokeArms`, `CHOKE_HAND`) and the pose is built for it (`chokeBody`), so the forearm hooks round the throat and
+the hand closes on the far side of the neck.
+**Holding bodies.** Every hold puts a real hand on the held body (`planPoint` gives the world spot of any point of a
+drawn body; `handGaps` in `tools/clip.js` measures hand to body, and smoke keeps it under 2 cm). A carried body is
+folded over your right shoulder, hips on the shoulder, your arm hooked over the back of its knees, its trunk and arms
+hanging down your back (`carryTick`, `drapePose`, `INFIL.carry`). A dragged body is hauled by the ankles, a hand on
+each, its shoulders trailing on the deck behind you and swinging round as you turn (`dragTick`, `dragTilt`, `DRAG`).
+A human shield stands right in front of you, its back to your chest: your left arm goes over its shoulder beside
+the helmet, the hand hooks down over the front of that shoulder and its hands pull at yours (`JUGG.shield.fit` and
+`side`; it goes with your chest as you lean into a step, `chest`; through your own eyes it is held off to the left, `eye`, so you see past it). It stops half of each round
+(`soak`, stat `shieldSoak`; the rest goes through to you) and after five rounds (`hits`) it bursts into voxel pieces
+like a broken crate (`shieldBreak`, using 13p's `scatter`, which `shatter` also uses for props), leaving no body. Carry and drag work crouched too: the pose is
+the crouch legs with the same arms (`crouch+carry`, `c0+drag`), and the body follows your hands down. When they are let go or thrown,
 `keepApart` pushes them clear (the killcam's takedown uses the same fit). A strength stat (`grip`) will make the struggle easier later.
 
 ## Killcams (`js/18q-killcam.js`, numbers in `KILLCAM`)
@@ -1006,9 +1030,10 @@ you, more so if they were close.
   --god --you shoot`, `--you "walk:6,5;14,5"`, `--script file.js` for your own `sceneSetup()` and `sceneStep(t)`. Options
   at the top of the file.
 - `node drift-game/tools/poses.js [move ...]` (a few seconds a move): your own body in third person through wallrun,
-  hang, slide, run, crun, carry, carryrun, shield, bandage, dodge and jump, frame by frame from three camera angles
+  hang, slide, run, crun, carry, carryrun, carrycrouch, shield, drag, dragcrouch, choke, bandage, dodge and jump, frame by frame from three camera angles
+  (a fixed orbit round your body, so a drawn gun or a held guard doesn't turn the camera with you)
   into /tmp/poses/MOVE.png, and for each frame how much of the body is inside a wall or under the deck and the gap
-  left to the wall (`tools/clip.js`, also used by smoke). Animation rules it checks: nothing through walls or the
+  left to the wall (`tools/clip.js`, also used by smoke; its `heldOverlap` counts how much of a carried body or a human shield sits inside yours, which smoke keeps near zero; `handGaps` gives how far each hand is from the held body). Animation rules it checks: nothing through walls or the
   deck; on a wall the feet or hands touch it (gap under about 5 cm).
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
   and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,

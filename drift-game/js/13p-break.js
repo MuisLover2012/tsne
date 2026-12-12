@@ -206,10 +206,11 @@ function remodel(p) {
   p.stale = false;
   p.remT = TIME + 0.1;
 }
-// fall apart: split what's left of its voxels round some random points (so the breaks are uneven), each part its own
-// small model flung out from (x, y, z) with a push (vx, vy), then the prop is gone. n: how many pieces at most, up:
-// how hard they're thrown up and out (a blowing pillar throws harder), per: voxels to a piece
-function shatter(p, x, y, z, vx, vy, by, n = 10, up = 1, per = 1500) {
+// throw a voxel thing apart: split what's left of its voxels round some random points (so the breaks are uneven),
+// each part its own small model flung out from (x, y, z) with a push (vx, vy). p: anything with a place, a facing, a
+// height and a model with a grid ({ x, y, fa, h, mm }): a prop, or a body (15g). n: how many pieces at most, up: how
+// hard they're thrown up and out (a blowing pillar throws harder), per: voxels to a piece
+function scatter(p, x, y, z, vx, vy, n = 10, up = 1, per = 1500) {
   const A = propAxes(p),
     { G } = A,
     g = p.g;
@@ -293,12 +294,15 @@ function shatter(p, x, y, z, vx, vy, by, n = 10, up = 1, per = 1500) {
   });
   if (DEBRIS.length > CHUNKS.max) DEBRIS.splice(0, DEBRIS.length - CHUNKS.max);
   for (let i = 0; i < 14; i++) burst(p.x, p.y, Math.random() * p.h, 1, [p.g[(Math.random() * p.g.length) | 0] & 15 || 13]);
+  sfx("crunch", 1.1, { pos: [p.x, p.y] });
+}
+// a prop falls apart (scatter), and is gone: the way is clear, the light is baked again, and it draws a look
+function shatter(p, x, y, z, vx, vy, by, n, up, per) {
+  scatter(p, x, y, z, vx, vy, n, up, per);
   p.gone = true;
   p.armed = 0;
   navPatch(p.x - p.hx - 0.5, p.y - p.hy - 0.5, p.x + p.hx + 0.5, p.y + p.hy + 0.5);
   RELIGHT.t = 0.05;
-  const dp = Math.hypot(p.x - P.x, p.y - P.y);
-  sfx("crunch", 1.1, { pos: [p.x, p.y] });
   heardThing(p.x, p.y, 4, by && by !== "you" ? by : null); // things falling apart draw a look
   emit("broke", { prop: p, by });
 }

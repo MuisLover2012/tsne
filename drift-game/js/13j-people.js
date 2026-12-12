@@ -469,12 +469,8 @@ function turnHostile(p, line) {
 function drawPerson(p) {
   const v = p.vox;
   if (p.dead) {
-    const k = Math.min(1, (p.dieT ?? 1) / 0.45),
-      th = (k * k * Math.PI) / 2,
-      dx = p.ddx ?? -Math.cos(p.fa),
-      dy = p.ddy ?? -Math.sin(p.fa),
-      dl = Math.hypot(dx, dy) || 1;
-    return drawVox(v.idle, p.x, p.y, p.fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
+    const t = topple(p, v.idle, p.fa); // falls like a guard (13-walk), resting on the deck
+    return drawVox(v.idle, p.x, p.y, p.fa, false, t.oz, t.lean);
   }
   let m;
   if (p.act === "hands") m = v.hands;

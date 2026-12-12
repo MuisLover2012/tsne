@@ -22,7 +22,9 @@ const INFIL = {
   pour: { haze: 1.6, ring: 0.7, soot: 0.35, puffs: 18 }, // a second: haze at the source and round it, puffs of smoke
   vanish: { len: 5 },
   opener: { dmg: 45, stag: 2.6, kb: 1.5 },
-  carry: { up: 0.5, low: 0.12, side: 0.4, back: 0.02 }, // carrying: how high the body sits (lower crouched), its feet out right and back
+  // carrying: where its hips rest on you (your body plan: across, forward, height), how far it tips over (radians), its
+  // hip height on its own plan, and how far a crouch lowers you when your body isn't drawn
+  carry: { at: [10.5, 0, 47], tilt: 2, hip: 24, low: 0.12 },
 };
 // a smoke bomb: thrown like a noise-maker (13d throwDecoy), silent when it lands
 const SMOKEBOMB = {
@@ -32,7 +34,7 @@ const SMOKEBOMB = {
   loud: 0,
   none: "No smoke bombs left.",
 };
-const INF = { smoke: 0, vanishT: 0, trace: null, vents: [], carried: null };
+const INF = { smoke: 0, vanishT: 0, trace: null, vents: [], carried: null, drapes: {} };
 
 // N: throw a smoke bomb
 const throwSmoke = () => throwDecoy(SMOKEBOMB);
@@ -192,27 +194,37 @@ function runGrab(b) {
   sfx("gearlift");
   P.shake = Math.max(P.shake, 0.06);
 }
-// the body across your shoulders, face down, held by an arm and a leg; let go (or stashed), it drops at your feet
+// the body slung over your right shoulder, limp: bent at the hips on the shoulder, chest down your back and legs
+// down your front under your arm. It is fixed to your shoulder, so it leans and bobs with you; let go (or stashed),
+// it drops at your feet
 function carryTick() {
   const b = INF.carried;
   if (!b) return;
   if (P.drag !== b || b.hidden) return carryDrop(b);
   const C = INFIL.carry,
-    fa = TPV ? (P.bodyA ?? P.a) : P.a, // where your body faces (third person turns it to where you walk)
-    c = Math.cos(fa),
-    s = Math.sin(fa);
-  b.x = P.x - s * C.side - c * C.back; // its feet off your right shoulder, lying across to the left
-  b.y = P.y + c * C.side - s * C.back;
-  b.lift = C.up - C.low * P.cr + P.jz;
-  b.fa = fa - Math.PI / 2; // facing your left, tipped that way: face down
-  [b.ddx, b.ddy] = [s, -c];
+    me = playerBody() || { m: PVOX.plain.idle, x: P.x, y: P.y, fa: P.a, lean: [0, 0], oz: P.jz - C.low * P.cr },
+    F = [Math.cos(me.fa), Math.sin(me.fa)],
+    th = C.tilt - (me.lean[0] * F[0] + me.lean[1] * F[1]), // tipped over backwards from you, less as you lean forward
+    s = planPoint(me, C.at), // where its hips rest
+    h = C.hip * PS * VS; // its hips above its feet
+  b.drape = { m: drapePose(b), lean: [-F[0] * th, -F[1] * th] };
+  b.x = s[0] + F[0] * h * Math.sin(th);
+  b.y = s[1] + F[1] * h * Math.sin(th);
+  b.lift = s[2] - h * Math.cos(th);
+  b.fa = me.fa + Math.PI; // facing behind you, face down your back
   b.dieT = Math.max(b.dieT ?? 1, 1);
   b.fl = 0;
   b.vx = b.vy = 0;
 }
+// a guard's limp body for carrying, built once per kind of gear
+function drapePose(e) {
+  const k = JSON.stringify(e.wear || null);
+  return (INF.drapes[k] = INF.drapes[k] || voxPerson({ ...EO, ...(e.heavy ? { build: 2 } : {}), ...(e.wear || {}) }, "drape"));
+}
 // set a carried body down
 function carryDrop(b) {
   INF.carried = null;
+  b.drape = null;
   P.carry = false;
   if (P.drag === b) P.drag = null;
   b.lift = 0;
