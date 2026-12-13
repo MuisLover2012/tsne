@@ -301,6 +301,7 @@ function doorTick(dt) {
 // one frame on foot: look, move, the gun, doors, the guards, and what E would do
 function updWalk(dt) {
   if (CUT.on) return cutTick(dt); // a cutscene plays (18m): the world waits
+  if (INTRO.lock) return introLock(dt); // the intro holds you for a moment (18u): waking, dressing
   if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
   if (TALK.p) return talkFace(dt); // talking: the world waits

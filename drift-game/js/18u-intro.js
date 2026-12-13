@@ -1,0 +1,337 @@
+// ===== the intro: waking in Berth 31, Hob's knock, getting dressed, the row, the lift (beats 1 to 5 of the playable opening) =====
+// The game's own opening, played on foot. A real player with no save starts here (19-main), or index.html#intro. Black, a knock
+// on the door, you wake on the bunk; open the door (E): Hob, who owns the berths, wants the rent and has a job for you, and
+// hands you 5 cells (a short acted scene); the door shuts; you must dress (the closet) before the door will let you out; walk
+// Berth Row (its people are life scenes, 18v) to the lift, press the panel: the doors shut, a heavy ride of a few seconds, and
+// the doors open on the next level (`well`). Where things are lives in the levels (`intro`, `lift`), the lines and the quest in
+// content/intro.js (INTRO_DATA); this file is the flow and the lift, and works for any level with a `lift` block.
+const INTRO = { on: false, step: 0, dressed: false, lock: null, t: 0, ride: null, fade: 0, idle: 0 };
+// steps: 0 not in the intro, 1 answer the door, 2 get dressed, 3 go down to the bar (dressed), 5 arrived at the bar
+const introSpot = k => (LEVEL.intro && LEVEL.intro[k]) || null;
+// the quest in the log ("A job, maybe"); it is only there while the intro is
+function introQuest(on) {
+  const i = QUEST_LOG.findIndex(q => q.id === INTRO_DATA.quest.id);
+  if (i >= 0) QUEST_LOG.splice(i, 1);
+  if (!on) return;
+  const Q = INTRO_DATA.quest;
+  QUEST_LOG.unshift({
+    id: Q.id,
+    n: Q.n,
+    main: true,
+    d: Q.d,
+    steps: [
+      { t: Q.steps[0], done: () => INTRO.step >= 2, where: () => introSpot("door") },
+      { t: Q.steps[1], done: () => INTRO.dressed, where: () => introSpot("closet") },
+      { t: Q.steps[2], done: () => !!QF.bar, where: () => (INTRO.step >= 3 ? introSpot("goal") : null) },
+    ],
+  });
+}
+// the black cover over the picture (0 clear, 1 black)
+function introFade(v) {
+  INTRO.fade = v;
+  const s = $("cutFade").style;
+  s.display = v > 0.001 ? "block" : "none";
+  s.opacity = v.toFixed(3);
+  s.background = "#000";
+}
+// start the intro: the bunk in Berth 31 in the dark, in your undershirt with almost nothing, the knock
+function introStart() {
+  INTRO.on = true;
+  INTRO.step = 1;
+  INTRO.dressed = false;
+  INTRO.ride = null;
+  introGo("berth-row");
+  S.armed = false;
+  S.cr = INTRO_DATA.cells.start;
+  GEAR_ST.worn.outfit = "undershirt";
+  applyGear();
+  introQuest(true);
+  $("toast").style.display = "none";
+  INTRO.lock = "wake";
+  INTRO.t = 0;
+  INTRO.a0 = P.a;
+  INTRO.knocks = INTRO_DATA.wake.knocks.slice();
+  introFade(1);
+}
+// go to a level keeping everything of yours (the cutscene engine's trick), and place you where its spawn says
+function introGo(id) {
+  const keep = { ...S };
+  useLevel(id);
+  resetRoom(0);
+  Object.assign(S, keep);
+}
+on("reset", () => {
+  if (!INTRO.on) return;
+  const hob = personById("hob");
+  if (hob) {
+    hob.talk = introHobTalk;
+    hob.hidden = INTRO.step !== 1 || !!INTRO.lock; // at the door only until you have answered it
+  }
+  if (INTRO.step >= 2) {
+    const D = DOORS[introDoorKey()];
+    if (D && !INTRO.dressed) D.hold = 0;
+  }
+});
+const introDoorKey = () => {
+  const d = introSpot("doorCell");
+  return d ? d[1] * MW + d[0] : -1;
+};
+// the things E can use in this level: your door and closet in Berth 31, the lift's panel. A thing with no use now has no place
+on("built", () => {
+  const I = LEVEL.intro,
+    live = f => (INTRO.on ? f() : false);
+  if (I) {
+    CUR.things.push({
+      get x() {
+        return live(() => INTRO.step === 1 && !INTRO.lock) ? I.door.x : -99;
+      },
+      y: I.door.y,
+      n: "Door",
+      a: () => "open it",
+      f: introOpenDoor,
+    });
+    CUR.things.push({
+      get x() {
+        return live(() => INTRO.step >= 2 && !INTRO.dressed) ? I.door.x : -99;
+      },
+      y: I.door.y,
+      n: "Door",
+      a: () => "go out",
+      f: () => toast(INTRO_DATA.notDressed, 1.8),
+    });
+    CUR.things.push({
+      get x() {
+        return live(() => !INTRO.dressed && !INTRO.lock) ? I.closet.x : -99;
+      },
+      y: I.closet.y,
+      n: "Closet",
+      a: () => "get dressed",
+      f: introDress,
+    });
+  }
+  const L = LEVEL.lift;
+  if (L)
+    CUR.things.push({
+      get x() {
+        return !INTRO.ride && !INTRO.lock ? L.panel[0] : -99;
+      },
+      y: L.panel[1],
+      n: "Lift panel",
+      a: () => "go " + (LEVELS[L.to] ? "down" : "on"),
+      f: introRide,
+    });
+});
+// the door of your berth: it slides open for the knock; then Hob, and the talk
+function introOpenDoor() {
+  const I = LEVEL.intro;
+  INTRO.lock = "open";
+  INTRO.t = 0;
+  setPrompt(null);
+  INTRO.from = { x: P.x, y: P.y, a: P.a };
+  sfx("door", 0.8, { pos: [I.door.x, I.door.y] });
+  const hob = personById("hob");
+  if (hob) hob.hidden = false;
+}
+// Hob's talk: the lines are INTRO_DATA's; the answer takes the cells
+function introHobTalk(p, node) {
+  const T = INTRO_DATA.hob;
+  if (node === "why")
+    return {
+      text: T.why,
+      opts: [[T.take, () => void introTakeCells()]],
+    };
+  return { text: T.hello, opts: [[T.ask, () => "why"]] };
+}
+// the hand-over scene: his hand reaches yours with the cells, the door shuts, he walks off to his next knock
+function introTakeCells() {
+  INTRO.lock = "cells";
+  endTalk();
+  playScene(INTRO_DATA.cellsScene);
+}
+on("introcells", () => {
+  S.cr += INTRO_DATA.cells.give;
+  sfx("tink", 0.7);
+  toast("+" + INTRO_DATA.cells.give + " cells", 2.2);
+});
+on("cutend", d => {
+  if (!INTRO.on || d.name !== INTRO_DATA.cellsScene) return;
+  INTRO.lock = null;
+  INTRO.step = 2;
+  const hob = personById("hob"),
+    D = DOORS[introDoorKey()];
+  if (hob) Object.assign(hob, { hidden: true, state: "gone", x: 1.5, y: 7 }); // off down the row (the life scene "hobround" shows him)
+  if (D) D.hold = 0; // shut: it does not open until you are dressed
+  lifeStart("hobround"); // he goes on to the next late payer
+  toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[1], 3);
+});
+// the closet: your clothes go on; your look changes from undershirt to your own outfit
+function introDress() {
+  INTRO.lock = "dress";
+  INTRO.t = 0;
+  setPrompt(null);
+  sfx("rustle", 0.7);
+  const c = PROPS.find(q => q.m === "closet");
+  if (c) c.mm = PROP_M.closetOpen;
+}
+// every frame while the intro holds you (waking, the door opening, dressing, the lift): time, black, your eye
+function introLock(dt) {
+  const t = (INTRO.t += dt),
+    W0 = INTRO_DATA.wake;
+  TIME += 0; // the world is on a held breath
+  if (INTRO.lock === "wake") {
+    while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
+      INTRO.knocks.shift();
+      sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
+    }
+    introFade(clamp(1 - (t - W0.fadeFrom) / W0.fadeLen, 0, 1));
+    const k = clamp((t - W0.riseFrom) / W0.riseLen, 0, 1),
+      e = k * k * (3 - 2 * k);
+    P.cr = 1 - e;
+    P.pitch = 45 * (1 - e);
+    P.a = INTRO.a0 + angDiff(INTRO.a0, LEVEL.intro.stand[2]) * e; // turn to the door as you sit up
+    if (t >= W0.riseFrom + W0.riseLen) {
+      INTRO.lock = null;
+      P.cr = 0;
+      P.pitch = 0;
+      toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
+    }
+  } else if (INTRO.lock === "open") {
+    const D = DOORS[introDoorKey()],
+      I = LEVEL.intro;
+    D.hold = clamp(t / 0.7, 0, 1);
+    D.open = D.hold;
+    const k = clamp(t / 0.7, 0, 1);
+    P.x = INTRO.from.x + (I.stand[0] - INTRO.from.x) * k;
+    P.y = INTRO.from.y + (I.stand[1] - INTRO.from.y) * k;
+    P.a += angDiff(P.a, I.stand[2]) * Math.min(1, dt * 8);
+    if (t > 1) {
+      INTRO.lock = null;
+      startTalk(personById("hob"), "hello");
+    }
+  } else if (INTRO.lock === "dress") {
+    introFade(Math.sin(clamp(t / 1.3, 0, 1) * Math.PI) * 0.92);
+    if (t > 0.65 && !INTRO.dressed) {
+      INTRO.dressed = true;
+      GEAR_ST.worn.outfit = "deckhand";
+      applyGear();
+      const D = DOORS[introDoorKey()];
+      if (D) delete D.hold;
+    }
+    if (t > 1.3) {
+      INTRO.lock = null;
+      introFade(0);
+      if (INTRO.step < 3 && INTRO.step >= 2) INTRO.step = 3;
+      toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[2], 3.5);
+    }
+  } else if (INTRO.lock !== "cells") INTRO.lock = null;
+  P.vx = P.vy = P.spd = 0;
+}
+// dressed before Hob came: the step moves on with the knock
+on("cutend", d => d.name === INTRO_DATA.cellsScene && INTRO.dressed && (INTRO.step = 3));
+// ---- the lift: press the panel, the doors shut, a rumble, lamps passing, the doors open on the next level ----
+function introRide() {
+  const L = LEVEL.lift,
+    to = LEVELS[L.to];
+  if (!to) return void toast("The lift does not move.", 1.6);
+  INTRO.ride = { t: 0, x: P.x, y: P.y, to: L.to, phase: 0 };
+  setPrompt(null);
+  sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
+  for (const i of L.lights || []) DLIGHTS.filter(l => l.k === "pulse")[i] && (DLIGHTS.filter(l => l.k === "pulse")[i].live = true);
+}
+// each frame of a ride: the door shuts, the car shakes and rumbles, light slides past, then the doors open on the other level
+function rideTick(dt) {
+  const R = INTRO.ride,
+    L = LEVEL.lift,
+    RD = INTRO_DATA.ride,
+    D = DOORS[L.door[1] * MW + L.door[0]];
+  R.t += dt;
+  P.x = R.x;
+  P.y = R.y; // you stay in the car; you can look about
+  P.vx = P.vy = 0;
+  if (R.phase === 0) {
+    if (D) D.hold = clamp(1 - R.t / RD.shut, 0, 1);
+    if (R.t > RD.shut + 0.2) {
+      R.phase = 1;
+      R.t0 = R.t;
+      sfx("clankL", 1, { pos: [L.at[0], L.at[1]] });
+    }
+  } else if (R.phase === 1) {
+    const u = R.t - R.t0,
+      k = Math.min(1, u / 0.8) * Math.min(1, (RD.time - u) / 0.9);
+    P.shake = Math.max(P.shake, 0.05 * Math.max(0, k) + (Math.sin(u * 17) > 0.8 ? 0.03 : 0)); // a heavy old car: a steady shudder and jolts
+    if (Math.floor(u * 1.3) !== Math.floor((u - dt) * 1.3)) sfx("clankL", 0.35 + 0.2 * Math.random(), { pos: [L.at[0], L.at[1]] });
+    if (Math.floor(u * 4) !== Math.floor((u - dt) * 4)) sfx("deck", 0.25 * k, { pos: [L.at[0], L.at[1]] });
+    if (u > RD.time) {
+      R.phase = 2;
+      R.t0 = R.t;
+    }
+  } else if (R.phase === 2) {
+    // the car settles; black for a breath while the next level is made, then its doors open
+    const u = R.t - R.t0;
+    introFade(clamp(u / 0.35, 0, 1));
+    if (u > 0.45) {
+      for (const l of DLIGHTS) if (l.k === "pulse") l.live = false;
+      const to = R.to;
+      introGo(to);
+      INTRO.ride = null;
+      INTRO.arrive = { t: 0 };
+      const A = LEVEL.lift && LEVEL.lift.arrive ? LEVEL.lift.arrive : LEVEL.spawn;
+      P.x = A[0];
+      P.y = A[1];
+      P.a = A[2];
+      const dd = LEVEL.lift && DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]];
+      if (dd) dd.hold = 0;
+      $("toast").style.display = "none";
+      emit("lift", { to });
+    }
+  }
+}
+// arriving: the car is still, a bell, then the doors slide open on the new place
+function arriveTick(dt) {
+  const A = INTRO.arrive,
+    L = LEVEL.lift,
+    dd = L && DOORS[L.door[1] * MW + L.door[0]];
+  A.t += dt;
+  introFade(clamp(1 - A.t / 0.5, 0, 1));
+  if (!A.bell && A.t > 0.5) {
+    A.bell = 1;
+    sfx("tink", 0.9);
+    sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
+  }
+  if (dd && A.t > 0.8) dd.hold = clamp((A.t - 0.8) / 1.2, 0, 1);
+  if (A.t > 2.2) {
+    if (dd) delete dd.hold;
+    INTRO.arrive = null;
+  }
+}
+on("tick", d => {
+  if (INTRO.ride) rideTick(d.dt);
+  else if (INTRO.arrive) arriveTick(d.dt);
+  INTRO.on && INTRO.step === 1 && !INTRO.lock && introIdle(d.dt);
+});
+// left alone at the bunk, Hob knocks again, and says so
+function introIdle(dt) {
+  INTRO.idle += dt;
+  if (INTRO.idle < INTRO_DATA.wake.again) return;
+  INTRO.idle = 0;
+  sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
+  const hob = personById("hob");
+  if (hob) bark(hob, INTRO_DATA.wake.callout, 1);
+}
+// the intro is part of a save: where you are in it
+saveable(
+  "intro",
+  () => ({ on: INTRO.on, step: INTRO.step, dressed: INTRO.dressed }),
+  d => {
+    INTRO.on = !!d.on;
+    INTRO.step = d.step || 0;
+    INTRO.dressed = !!d.dressed;
+    INTRO.lock = INTRO.ride = INTRO.arrive = null;
+    introFade(0);
+    introQuest(INTRO.on);
+    if (INTRO.on) {
+      GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";
+      applyGear();
+    }
+  },
+);

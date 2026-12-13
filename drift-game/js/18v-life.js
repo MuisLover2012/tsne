@@ -1,0 +1,220 @@
+// ===== life: little scenes between people that play in the world while you keep control (how to write one: LIFE.md) =====
+// A life scene is a cutscene script (CUTSCENES.md: cast, walks, poses, acting cues, says, doors) with a clock of its own, so
+// many run at once, with no camera, bars or fades and without holding the world. It plays through the cutscene engine's own
+// pure functions (compileScene, actorAt, castBody, actModel): the same bodies, hands and touches, drawn into the live frame.
+// A level lists its scenes in `life` (a name in LIFE_SETS: content/life/*.js, addLife) and each says what starts it:
+//   near: [x, y, r]  you come within r cells of the point      always: true  it plays from the start
+//   event: "name"    lifeStart("name") or emit("life:name") starts it
+//   loop: true       it starts over when it ends (the script must end where it began)
+// Until it starts, the people stand as the script's cast lines put them. What they say shows as the usual speech bark over
+// their head and is heard as mumble from where they stand (muffled behind a door); only when you are within earshot.
+// The same file also keeps the level's ambient decay (`fx`: a steam leak, sparks, a drip) and holds the level's doors
+// (`holds`: doors held open or part open), since all of it is "things happening in the place by themselves".
+const LIFE_SRC = {}, // scene scripts by name
+  LIFE_SETS = {}, // a level's list of scenes: [{ scene, near | always | event, loop, ear }]
+  LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9 };
+// register a scene script (the cutscene format; its name is on its `scene NAME` line)
+function addLifeScene(src) {
+  const m = src.match(/^\s*scene\s+([\w-]+)/m);
+  if (!m) throw new Error("a life scene needs a 'scene NAME' line");
+  LIFE_SRC[m[1]] = { name: m[1], src };
+  return m[1];
+}
+// register a level's scenes under the name its `life` key gives
+function addLife(id, list) {
+  LIFE_SETS[id] = list;
+}
+// put the level's life in place: compile each scene, hold its doors, set its fx going (after every room reset)
+function lifeInit() {
+  LIFE.list = [];
+  LIFE.speakers = [];
+  LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
+  for (const [x, y, v] of LEVEL.holds || []) if (DOORS[y * MW + x]) DOORS[y * MW + x].hold = v;
+  for (const e of LIFE_SETS[LEVEL.life] || []) {
+    const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
+    sceneWarm(sc);
+    const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
+    LIFE.list.push({
+      ...e,
+      id: e.scene,
+      sc,
+      t: 0,
+      dur: sc.dur,
+      state: e.always ? "run" : "wait",
+      at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
+      hold0: {},
+    });
+  }
+}
+on("reset", lifeInit);
+const lifeOf = id => LIFE.list.find(L => L.id === id);
+// start a scene by name (again, if it has run before)
+function lifeStart(id) {
+  const L = lifeOf(id);
+  if (!L) return false;
+  L.state = "run";
+  L.t = 0;
+  L.fired = 0;
+  return true;
+}
+// a scene that stands in the world from where it is (its people frozen), or put it at its start again
+function lifeReset(id) {
+  const L = lifeOf(id);
+  if (L) Object.assign(L, { state: "wait", t: 0, fired: 0 });
+}
+// has a scene run to its end (never true for a loop)
+const lifeDone = id => !!(lifeOf(id) && lifeOf(id).state === "done");
+on("life", d => d && d.name && lifeStart(d.name));
+// every frame: start scenes, run their clocks, say their lines, move their doors, and the level's decay
+function lifeTick(dt) {
+  for (const L of LIFE.list) {
+    if (L.state === "wait" && L.near && Math.hypot(P.x - L.near[0], P.y - L.near[1]) <= (L.near[2] || 8)) lifeStart(L.id);
+    if (L.state !== "run") continue;
+    const was = L.t;
+    L.t += dt;
+    lifeLines(L, was);
+    lifeDoors(L);
+    if (L.t >= L.dur) {
+      if (L.loop) L.t -= L.dur;
+      else {
+        L.t = L.dur;
+        L.state = "done";
+        lifeDoors(L);
+        emit("lifedone", { name: L.id });
+      }
+    }
+  }
+  lifeFx(dt);
+}
+on("tick", d => lifeTick(d.dt));
+// the lines and sounds whose time passed this frame: speech as barks when within earshot, sounds placed in the world
+function lifeLines(L, was) {
+  const sc = L.sc,
+    wrap = L.t >= L.dur,
+    inSpan = t => (t > was && t <= L.t) || (wrap && L.loop && t <= L.t - L.dur);
+  for (const q of sc.says) {
+    if (!inSpan(q.t0)) continue;
+    const sp = lifeSpeaker(L, q.who);
+    Object.assign(sp, lifeWhere(L, q.who, q.t0));
+    if (Math.hypot(sp.x - P.x, sp.y - P.y) < LIFE.ear) bark(sp, q.text, 1);
+  }
+  for (const f of sc.fire) {
+    if (!inSpan(f.t)) continue;
+    if (f.emit) emit(f.emit, { scene: sc.name });
+    else if (f.sfx) {
+      const x = L.at[0],
+        y = L.at[1],
+        d = Math.hypot(x - P.x, y - P.y);
+      if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16), { pos: [x, y] });
+    }
+  }
+}
+// where someone is at time t (and where they stand now)
+const lifeWhere = (L, id, t) => {
+  const s = actorAt(L.sc, id, t);
+  return { x: s.x, y: s.y };
+};
+// the thing that speaks for a cast member: placed, named and voiced like a person, so the bark and the mumble work
+function lifeSpeaker(L, id) {
+  const key = L.id + "." + id;
+  let sp = LIFE.speakers.find(s => s.id === key);
+  if (!sp) {
+    const a = L.sc.actors[id];
+    sp = { id: key, name: a.name, voice: a.voice, role: "runner", dead: false, rect: null, x: 0, y: 0 };
+    LIFE.speakers.push(sp);
+  }
+  return sp;
+}
+// the doors a scene holds (shut, open, part way), eased by its clock; a finished scene leaves them as it left them
+function lifeDoors(L) {
+  const by = {};
+  for (const d of L.sc.stage.doors) if (d.t0 <= L.t) (by[d.key] = by[d.key] || []).push(d);
+  for (const key in by) {
+    const list = by[key],
+      d = list[list.length - 1],
+      D = DOORS[key];
+    if (!D) continue;
+    if (L.hold0[key] === undefined) L.hold0[key] = D.hold ?? D.open;
+    if (d.to === null) {
+      delete D.hold;
+      continue;
+    }
+    const from = list.length > 1 ? (list[list.length - 2].to ?? 0) : L.hold0[key],
+      k = d.d > 0 ? clamp((L.t - d.t0) / d.d, 0, 1) : 1;
+    D.hold = from + (d.to - from) * k;
+  }
+}
+// soft shadows under the people of the scenes that are near and in view
+function lifeShadows() {
+  for (const L of LIFE.list) {
+    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
+    for (const id of L.sc.order) {
+      const s = actorAt(L.sc, id, L.t);
+      if (s.vis && !s.down && !L.sc.actors[id].prop && !L.sc.actors[id].item) floorShadow(s.x, s.y, 0.2);
+    }
+  }
+}
+// draw the people (and things) of every scene that is near, as the cutscene draws its cast
+function lifeDraw() {
+  for (const sp of LIFE.speakers) sp.rect = null;
+  for (const L of LIFE.list) {
+    if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
+    const sc = L.sc;
+    for (const id of sc.order) {
+      const a = sc.actors[id],
+        s = actorAt(sc, id, L.t);
+      if (!s.vis || a.ship) continue;
+      if (a.prop) {
+        drawVox(a.look, s.x, s.y, s.fa, false, s.z);
+        continue;
+      }
+      if (!voxSeen(s.x, s.y, 0.8)) continue;
+      const b = castBody(sc, id, s, L.t);
+      VMARK = 2;
+      const r = drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean);
+      VMARK = true;
+      const sp = LIFE.speakers.find(q => q.id === L.id + "." + id);
+      if (sp) Object.assign(sp, { x: s.x, y: s.y, rect: r });
+    }
+  }
+}
+// the level's decay: a steam leak (with haze), sparks from a dying panel, a drip into a bucket
+function lifeFx(dt) {
+  for (const f of LIFE.fx) {
+    if (Math.hypot(f.x - P.x, f.y - P.y) > 16) continue;
+    if (f.k === "steam") {
+      const pulse = 0.7 + 0.3 * Math.sin(TIME * 3 + f.x);
+      fxJet(f.st, "steam", [f.x, f.y, f.z], norm3(f.dir), [0, 0, 0], dt, {
+        rate: f.rate * pulse,
+        speed: f.speed,
+        spread: 0.3,
+        life: 1.2,
+        size: 0.9,
+      });
+      if (f.haze) hazeAdd(f.x + f.dir[0] * 0.5, f.y + f.dir[1] * 0.5, f.haze * dt);
+      continue;
+    }
+    if ((f.t -= dt) > 0) continue;
+    f.t = f.every[0] + Math.random() * (f.every[1] - f.every[0]);
+    if (f.k === "sparks") {
+      fxBurst("spark", f.x, f.y, f.z, f.n + ((Math.random() * 4) | 0), 2.4, 0.6, { dir: f.dir, spread: 0.6 });
+      DLIGHTS.push({ k: "flash", x: f.x, y: f.y, r: 2.2, i: 1.1, c: [255, 190, 120], lv: 1 });
+      sfx("tink", 0.2, { pos: [f.x, f.y] });
+    } else if (f.k === "drip") sfx("tink", 0.16, { pos: [f.x, f.y] });
+  }
+}
+// scenes that ran to their end are kept in a save, so they are not played twice
+saveable(
+  "life",
+  () => ({ done: LIFE.list.filter(L => L.state === "done").map(L => L.id) }),
+  d => {
+    for (const id of d.done || []) {
+      const L = lifeOf(id);
+      if (L) {
+        L.t = L.dur;
+        L.state = "done";
+        lifeDoors(L);
+      }
+    }
+  },
+);

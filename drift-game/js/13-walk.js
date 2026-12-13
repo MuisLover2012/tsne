@@ -791,7 +791,10 @@ function renderWalk() {
   if (KC.on) killPost(cam.tk);
   if (CUT.on)
     (stageFront(), cutOverlay()); // a scene's red light, flash and closet louvres (18r), then its bars and words
-  else talkBars(cam.tk);
+  else {
+    if (LEVEL.warm) washLight(LEVEL.warm, STAGE.warm.hue); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
+    talkBars(cam.tk);
+  }
   if (P.down > 0 || cam.tk > 0) return;
   emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
@@ -990,6 +993,7 @@ function drawBodies() {
   const hg = cutHidesGuards();
   for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
   for (const p of PEOPLE) if (!p.dead && !p.enemy && !cutHides(p)) floorShadow(p.x, p.y, 0.2);
+  lifeShadows(); // the people of the life scenes (18v)
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
@@ -1001,6 +1005,7 @@ function drawBodies() {
   for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
   for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
   if (CUT.on) drawCast();
+  lifeDraw(); // people playing out little scenes in the world (18v)
   VMARK = false;
 }
 // dust drifting through the lamplight
@@ -1287,7 +1292,7 @@ function drawWalls(CE, FK, TALL, HG) {
             ? wallTall(t, mx, my, side, dir, f + (z0 | 0), z1)
             : t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
-              : WTEX[t] || WTEX["#"];
+              : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
           if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
           const wr = WEAR[my * MW + mx];
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + (z0 | 0));

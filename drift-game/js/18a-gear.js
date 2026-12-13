@@ -25,6 +25,14 @@ const GEAR = {
     cr: 0,
     look: { suit: 9, acc: 4, dark: 8, coat: false, collar: "high" },
   },
+  undershirt: {
+    slot: "outfit",
+    g: "Lower decks",
+    n: "Undershirt",
+    d: "What you slept in. Grey, thin, and not for the corridor.",
+    cr: 0,
+    look: { suit: 13, acc: 12, dark: 14, coat: false, collar: "low" },
+  },
   courier: {
     slot: "outfit",
     g: "Market",

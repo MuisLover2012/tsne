@@ -137,8 +137,10 @@ function buildRoom() {
     air: L.air,
     fcat: new Array(W * H).fill("s"),
     spawn: L.spawn,
+    dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest })
     things: L.console ? [setupConsole(L.console)] : [],
   };
+  for (const [x, y] of L.doors || []) CUR.dtex[y * MW + x] = WTEX[(L.doorTex || {})[x + "," + y] || (L.doorTex || {})["*"]];
   AMB = L.amb;
   LGAIN = L.gain;
   WCACHE.length = 0;

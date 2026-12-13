@@ -833,7 +833,7 @@ function stageFront() {
     POST.fc = POST.fc.map((v, i) => v + (R.fog[i] - v) * red * 0.8);
     POST.dens *= 1 + (R.dens - 1) * red;
     washLight(red * R.grade, R.hue);
-  } else if (sc.warm) washLight(sc.warm * (sc.lamp ?? 1), STAGE.warm.hue);
+  } else if (sc.warm ?? LEVEL.warm) washLight((sc.warm ?? LEVEL.warm) * (sc.lamp ?? 1), STAGE.warm.hue);
   rimLight(red);
   const q = shotNow(sc);
   if (q && q.o.slats) slatMask(sc, t, red);

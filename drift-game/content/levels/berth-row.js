@@ -31,10 +31,10 @@
         holds.push([dx, y, side === "S" && dx in HOLD_S ? HOLD_S[dx] : dx === 8 && side === "S" ? 0 : 1]);
       } else shut.push([dx, y]);
       // the amber lamp by the door, on the row side
-      const ly = side === "N" ? 5.9 : 9.1,
-        lx = dx + 0.72;
+      const ly = side === "N" ? 6.09 : 8.91,
+        lx = dx + 1.22;
       props.push(["doorlamp", lx, ly, side === "N" ? PI / 2 : -PI / 2, 0.5]);
-      if (!(dx >= 22 && dx <= 26)) lamps.push({ x: lx, y: side === "N" ? 6.3 : 8.7, z: 0.62, r: 1.7, i: 0.55, c: AMBER, hang: true, cone: false, fl: dx === 16 && side === "S" ? 1 : 0 });
+      if (!(dx >= 22 && dx <= 26)) lamps.push({ x: lx, y: side === "N" ? 6.4 : 8.6, z: 0.62, r: 2.6, i: 1.3, c: AMBER, hang: true, cone: false, fl: dx === 16 && side === "S" ? 1 : 0 });
     }
   }
   // furnish the berths (north rooms face south, south rooms face north); yours (S 8) is the fullest
@@ -48,7 +48,10 @@
     if (dx % 8 === 4) props.push(["tableS", x0 + 2.2, n ? 2.3 : 11.7, 0]);
     if (dx % 12 === 4) props.push(["bucket", x0 + 2.4, n ? 1.4 : 13.4, 0]);
   };
-  for (const dx of DOORS_N) for (const s of ["N", "S"]) if ((s === "N" ? OPEN_N : OPEN_S).includes(dx)) furnish(dx, s);
+  for (const dx of DOORS_N) for (const s of ["N", "S"]) if ((s === "N" ? OPEN_N : OPEN_S).includes(dx) && !(s === "S" && (dx === 12 || dx === 24))) furnish(dx, s);
+  // the washroom (south 12): two steel toilets, a basin, a bucket; and a berth where two play dice at a small table (south 24)
+  props.push(["toilet", 11.5, 13.5, -PI / 2], ["toilet", 12.6, 13.5, -PI / 2], ["basin", 13.85, 12.2, PI], ["bucket", 11.6, 10.5, 0], ["scrap", 13.0, 11.2, 2]);
+  props.push(["bunkC", 23.5, 12.1, PI / 2], ["tableS", 24.5, 11.2, 0], ["stool", 24.5, 10.45, 0], ["stool", 24.5, 12.0, 0], ["bucket", 25.5, 13.4, 0]);
   // ---- your room, Berth 31 (south, x 7..9, y 10..13) ----
   props.push(
     ["bunk", 7.45, 10.95, PI / 2],
@@ -57,7 +60,7 @@
     ["closet", 7.35, 13.1, -PI / 2],
     ["toilet", 9.45, 13.5, -PI / 2],
     ["basin", 9.85, 12.5, PI],
-    ["scrap", 8.7, 10.5, 0.5],
+    ["scrap", 9.4, 13.0, 0.5],
     ["chest", 9.5, 10.5, 0],
   );
   lamps.push({ x: 8.5, y: 11.6, z: 0.95, r: 2.3, i: 0.5, c: [255, 190, 130], hang: false, cone: false }); // your one dim lamp
@@ -93,22 +96,24 @@
       L: [[40, 6], [40, 8], [36, 6], [36, 8], ...[37, 38, 39].flatMap(x => [[x, 5], [x, 9]])],
       P: [[40, 7]],
     },
+    doorTex: { "*": "K", "36,7": "L" }, // cell doors on the row; the lift's own steel door
     props,
     lamps,
     lights,
     setups: [{ name: "Berth Row", foes: [] }],
-    spawn: [8.15, 10.85, -PI / 2], // your berth, by the bunk, facing the door
+    spawn: [8.25, 10.9, 0.9], // your berth, by the bunk, facing into the room (the wake turns you to the door)
     walls: "berth",
     ceil: 1,
     air: { fog: 0.35, dens: 0.16, fc: [22, 28, 40], hi: 0.35, hr: 0.35, lc: AMBER },
-    amb: 0.62,
-    gain: 1.8,
+    amb: 1.6,
+    gain: 2.7,
+    warm: 0.3, // lamplight turns lit surfaces amber (js/13-walk.js)
     seed: 3131,
-    dress: 0.35,
+    dress: 0,
     dust: 160,
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
     holds, // doors held open or part open: [x, y, 0..1]
-    lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], to: "well", lights: [1] },
+    lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], arrive: [38, 7, PI], to: "well", lights: [1] },
     fx: [
       { k: "steam", x: 18, y: 5.9, z: 0.55, dir: [0, 1, 0.1], rate: 22, speed: 0.7, haze: 0.5 }, // a leak at the pipe joint
       { k: "sparks", x: 28.5, y: 9.1, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the stuck door
@@ -116,6 +121,27 @@
       { k: "drip", x: 30.6, y: 8.55, z: 0.9, every: [1.4, 2.2] }, // a drip into the bucket
     ],
     life: "berth-row",
+    // the intro (js/18u-intro.js): your door (where E is, the cell), where you stand to meet Hob, the closet, the quest's goal
+    intro: {
+      door: { x: 8.5, y: 9.6 },
+      doorCell: [8, 9],
+      stand: [8.5, 10.3, -PI / 2],
+      closet: { x: 7.6, y: 12.7 },
+      goal: { x: 36.5, y: 7.5 },
+    },
+    market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7]] },
+    people: [
+      {
+        id: "hob",
+        name: "Hob",
+        role: "landlord",
+        voice: { of: "old", f: 98, mouth: 0.5 },
+        calls: ["Open up, kid.", "Rent, kid. Today."],
+        wear: { skin: 3, hair: 12, style: "short", beard: 12, bst: "full", suit: 14, dark: 15, acc: 4, belt: 4, build: 2, coat: true, brow: "thick", strap: 15 },
+        tasks: [{ at: "hob", act: "watch", t: [999, 999] }],
+        bonds: {},
+      },
+    ],
   });
   LEVELS.berth = LEVELS["berth-row"];
 })();

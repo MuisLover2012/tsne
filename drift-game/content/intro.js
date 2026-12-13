@@ -1,0 +1,49 @@
+// ===== The playable intro: its words, numbers and the hand-over scene (js/18u-intro.js plays it) =====
+// Where things are lives in the levels (content/levels/berth-row.js: `intro`, `lift`, `life`). Plain data and one scene script.
+const INTRO_DATA = {
+  // the quest in the log, and the three steps the compass marks one after another
+  quest: {
+    id: "job",
+    n: "A job, maybe",
+    d: "Hob, who owns the berths, says he has found you work. Get dressed, go down to the bar and meet the man.",
+    steps: ["Answer the door", "Get dressed", "Go down to the bar"],
+  },
+  // waking: black, three bangs on the door, then the fade up and the stand-up; left alone, Hob knocks again
+  wake: { knocks: [1.0, 1.55, 2.1], fadeFrom: 2.8, fadeLen: 1.4, riseFrom: 3.4, riseLen: 1.6, again: 14, callout: "Kid! Open the door." },
+  notDressed: "Not like this.",
+  // the money: the few cells you start with, and the five Hob hands over
+  cells: { start: 3, give: 5 },
+  // Hob's words (sem's own lines; the opener is short). The one answer is sem's line
+  hob: {
+    hello:
+      "Rent. You're late again. Same payment as last time. Listen, I like you's, but I need the cash. Can't have everyone know I got a freeloader in here... I got you a job. It pays well. But you'll have to go today.",
+    ask: "Why are you helping me?",
+    why: "I know it's rough out here, kid. Not too many people looking for a solo runner like yourself. But yas know, when I was your age I was also on my own... Anyway, go down to the bar, get a drink. I told the guy you'd meet him there.",
+    take: "(Take the cells.)",
+  },
+  cellsScene: "hobcells",
+  // the lift ride: the doors shut (s), a rumble (s), then the next level
+  ride: { shut: 0.9, time: 5 },
+};
+// Hob steps into the doorway and holds the cells out; your hand takes them; the door shuts and he goes. About ten seconds.
+addScene(`
+scene hobcells "Hob hands over the cells"
+level berth-row
+cast you = you at 8.5 10.35 face N
+cast hob = hob at 8.5 8.3 face S
+cast cells = item cells at 8.5 8.3 0.4 hidden
+0    cam at 9.35 7.75 h .62 look 8.5 9.3
+0    hob walk to 8.5 9.05 speed 0.9
+>    hob hold cells offer
++0.2 you walk to 8.5 9.45 speed 0.7
+>    say hob "Here. Five cells. For some grog." for 2
++0.4 hob give cells to you offer over 1.6
+>    emit introcells
++0.1 you hold cells cloak over .6
+>0.3 hob nod
++0.8 you walk to 8.5 10.45 face N speed 0.8
++0.2 hob walk to 8.5 8.25 face E speed 0.9
+>    door 8 9 shut over .9
++0.2 hob walk to 12 7.2
+>0.3 end
+`);

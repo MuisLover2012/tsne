@@ -215,6 +215,9 @@ if (location.hash.startsWith("#ship")) {
   SF.try = location.hash.split("=")[1] || null;
   startFlight();
 }
+// the game's opening is the playable intro (18u): a real player with no save and no hash, or index.html#intro. Headless tools
+// (navigator.webdriver) and index.html#deck go straight to the training deck
+if (location.hash === "#intro" || (!location.hash && !navigator.webdriver && !localStorage.getItem(SAVE_KEY))) introStart();
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
 const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);

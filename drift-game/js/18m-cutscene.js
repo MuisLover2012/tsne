@@ -217,8 +217,8 @@ function roughDur(c) {
 const sayDur = s => Math.max(1.6, 0.9 + s.split(/\s+/).length * 0.32);
 
 // ---- compiling: places resolved, walks measured, everything sorted onto tracks ----
-function compileScene(name) {
-  const def = SCENES[name];
+// def: a script of its own ({ src }) instead of one in SCENES: the life scenes (18v) compile theirs this way
+function compileScene(name, def = SCENES[name]) {
   if (!def) throw new Error("no scene called " + name + " (scenes: " + Object.keys(SCENES).join(", ") + ")");
   const sc = parseScene(def.src);
   if (sc.level) cutDeck(sc.level);
@@ -972,7 +972,16 @@ function playScene(name, opts = {}) {
   CUT.skipT = 0;
   CUT.on = true;
   cutSeek(CUT.t);
-  // build every pose the scene needs now, so nothing stalls mid-scene
+  sceneWarm(sc);
+  P.vx = P.vy = P.spd = 0;
+  mouseDown = rDown = false;
+  setPrompt(null);
+  document.body.classList.add("cut");
+  cutSoundStart();
+  emit("cutscene", { name });
+}
+// build every pose a scene needs now, so nothing stalls mid-scene (also for the life scenes, 18v)
+function sceneWarm(sc) {
   for (const id of sc.order) {
     const a = sc.actors[id];
     if (a.ship || a.prop || a.item) continue;
@@ -981,12 +990,6 @@ function playScene(name, opts = {}) {
     if (a.init.pose !== "idle") actorModel(a, a.init);
     if (a.cues.some(c => c.pose === "wave")) actorModel(a, { pose: "wave2" });
   }
-  P.vx = P.vy = P.spd = 0;
-  mouseDown = rDown = false;
-  setPrompt(null);
-  document.body.classList.add("cut");
-  cutSoundStart();
-  emit("cutscene", { name });
 }
 // a frame of a playing scene: the clock runs, sounds and events fire as their time passes
 function cutTick(dt) {

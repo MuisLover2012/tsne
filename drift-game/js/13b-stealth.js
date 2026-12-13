@@ -529,7 +529,7 @@ function bark(e, t, p) {
 // the newest line from a guard in view, placed over its head
 function barkShow() {
   let best = null;
-  for (const e of [...ENEMIES, ...PEOPLE])
+  for (const e of [...ENEMIES, ...PEOPLE, ...LIFE.speakers])
     if (e.bark && e.rect && TIME < e.barkT && !e.dead && !e.enemy && (!best || e.barkT > best.barkT)) best = e;
   const el = $("bark");
   if (!best || MODE !== "walk" || TALK.k > 0) {
