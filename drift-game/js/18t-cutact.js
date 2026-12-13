@@ -33,7 +33,7 @@ const ACT = {
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
   budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
-  gap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
+  buildGap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
 const ACT_BUILD = { t: -1, n: 0, life: false, last: -1 }; // last: when the last body for the life was built
@@ -1121,7 +1121,7 @@ function actBuild(a, legs, rows, head, rig, fine) {
   if (ACT_BUILD.t !== TIME) ((ACT_BUILD.t = TIME), (ACT_BUILD.n = 0));
   // building a body is two big steps, each a budget's worth: its voxels (voxPerson), then, the first time it's drawn,
   // its faces (03 vmodel). For the level's life they fall in different frames: a body just built waits for the next one
-  const over = ACT_BUILD.life && a.actLast && (ACT_BUILD.n >= ACT.budget || Math.abs(TIME - ACT_BUILD.last) < ACT.gap);
+  const over = ACT_BUILD.life && a.actLast && (ACT_BUILD.n >= ACT.budget || Math.abs(TIME - ACT_BUILD.last) < ACT.buildGap);
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);

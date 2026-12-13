@@ -5873,6 +5873,57 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check("dry cell: a round counter with stools, round tables with chairs pulled in, seated people on them, a low stage with a high stool, 1.5 ceilings", Object.values(plan).every(Boolean), plan);
+    // ---- smoke and speed (builder P): the intro's places cost about what the training deck does ----
+    const speed = await iv(() => {
+      // a place's frame: the quickest of a few frames at each of 4 ways from where you come in (the quickest is what the
+      // place costs, whatever else the machine is busy with), summed
+      const cost = id => {
+        KC.off = true;
+        INTRO.on = id !== "training";
+        INTRO.lock = null;
+        if (id === "training") (useLevel("training"), resetRoom(0));
+        else introGo(id);
+        S.armed = false;
+        while (LAZY.length) warmModels(50);
+        let sum = 0;
+        for (let k = 0; k < 4; k++) {
+          let best = 1e9;
+          for (let i = 0; i < 8; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            Object.assign(P, { x: CUR.spawn[0], y: CUR.spawn[1], a: CUR.spawn[2] + (k * Math.PI) / 2, vx: 0, vy: 0 });
+            const t0 = performance.now();
+            updWalk(1 / 60);
+            renderWalk();
+            present();
+            if (i > 1) best = Math.min(best, performance.now() - t0);
+            mdx = mdy = 0;
+          }
+          sum += best;
+        }
+        return sum / 4;
+      };
+      const r = { training: cost("training") };
+      for (const id of ["berth-row", "well", "dry-cell"]) r[id] = cost(id);
+      // and the cheap paths: clear air marches nothing, the warm wash is a table in the finish, not a layer
+      introGo("berth-row");
+      hazeClear();
+      renderWalk();
+      r.clearAir = HZBOX[4] === 0;
+      washLight(0.4, STAGE.warm.hue);
+      r.washTable = GPU ? true : POST.wash === WASHL; // (on the graphics card it still goes through the layer)
+      present();
+      r.washOff = POST.wash === null;
+      introGo("dry-cell");
+      r.window = !!CUR.view && CUR.view.sky.pc instanceof Uint16Array && !CUR.view.sky.px; // laid out by columns
+      for (const k of ["training", "berth-row", "well", "dry-cell"]) r[k] = +r[k].toFixed(2);
+      return r;
+    });
+    check(
+      "intro speed: Berth Row, the Well and the Dry Cell each draw within 1.5x the training deck's frame; clear air, the warm wash and the fleet window take their cheap paths",
+      ["berth-row", "well", "dry-cell"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window,
+      speed,
+    );
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),
