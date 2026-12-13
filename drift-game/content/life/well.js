@@ -372,8 +372,8 @@ ${cast("sb", "sitB", xy(b2), `${f2(b2[0] + Math.cos(b2[2]))} ${f2(b2[1] + Math.s
 `);
   // ---- a drunk before the Dry Cell's door, a beggar by the lift ----
   const bd = G.barDoor,
-    dk = xy([bd.out[0] - 0.9, bd.out[1] + 0.3]),
-    dk2 = xy([bd.out[0] + 1.1, bd.out[1] + 0.5]);
+    dk = xy([bd.out[0] - 1.6, bd.out[1] + 1.4]),
+    dk2 = xy([bd.out[0] + 1.2, bd.out[1] + 1.6]);
   addLifeScene(`
 scene drunk "A drunk outside the Dry Cell"
 ${cast("dr", "drunk", dk, `${f2(bd.x)} ${f2(bd.y)}`, "Drunk", "low")}
