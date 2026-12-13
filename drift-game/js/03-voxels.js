@@ -267,7 +267,7 @@ const NECK_Z = 42 * PS * VS,
   TOP_Z = 51 * PS * VS;
 // A posed body (03b-rig) is built in a wider grid, so a stretched arm has room: the same grid with GPX more voxels on
 // each side across and GPY front and back. Places in it are counted as in the plain grid (so they can be below 0)
-const WIDE = [8, 8];
+const WIDE = [8, 8, 22]; // [across, front and back, front and back for a body that bends or reaches far (rig.far)]
 let GPX = 0,
   GPY = 0;
 const vi = (x, y, z) => (z * (VY + 2 * GPY) + y + GPY) * (VX + 2 * GPX) + x + GPX;
@@ -350,7 +350,7 @@ function posePre(name, rig) {
 // rig: the rest of a posed body (03b-rig: spine, hip, shrug, hands, face, limp legs). A legs name "wk:PHASE:REACH" is
 // a moment of a real walk (legTargets): PHASE 0..1 through the cycle, REACH 1 a full stride
 function voxPerson(o, name, arms, head, rig) {
-  [GPX, GPY] = head || rig ? WIDE : [0, 0];
+  [GPX, GPY] = head || rig ? [WIDE[0], WIDE[rig && rig.far ? 2 : 1]] : [0, 0];
   const g = new Uint8Array((VX + 2 * GPX) * (VY + 2 * GPY) * VZ).fill(255),
     { put, set, ell, cap, paint } = voxTools(g),
     { pose, hold, aim, U, pre } = posePre(name, rig),
@@ -1357,7 +1357,7 @@ const personSet = o => ({
   halfAim: voxPerson(o, "halfAim"),
   ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])].map(n => [n, voxPerson(o, n)])),
 });
-const LN2 = (2 * (VX + 2 * WIDE[0]) + 1) * (2 * (VY + 2 * WIDE[1]) + 1) * (2 * VZ + 1), // lattice points of the finest person model, a posed one in its wider grid
+const LN2 = (2 * (VX + 2 * WIDE[0]) + 1) * (2 * (VY + 2 * WIDE[2]) + 1) * (2 * VZ + 1), // lattice points of the finest person model, a posed one in its wider grid
   LSX = new Float32Array(LN2),
   LSY = new Float32Array(LN2),
   LIZ = new Float32Array(LN2),

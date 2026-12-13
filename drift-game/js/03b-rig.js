@@ -315,11 +315,13 @@ function touchArm(b, U, BW, i, at, n, f, hand, out, rig, head) {
     ng = frameDirBack(F, n),
     fg = square3(frameDirBack(F, f), ng, [0, 1, 0]),
     palm = frameGrid(F, at),
-    wr = gridPlan(sub3(sub3(palm, mul3(fg, HAND.f)), mul3(ng, HAND.n))),
+    wr0 = gridPlan(sub3(sub3(palm, mul3(fg, HAND.f)), mul3(ng, HAND.n))),
     sh = rigBend(head || [0, 0, 0], rig || {}, U).body([11.5 + side * 5.5 * BW, 11, 40 + U + ((rig && rig.shrug) || [0, 0])[i]]),
-    d = sub3(wr, sh),
+    d = sub3(wr0, sh),
     reach = Math.hypot(...d),
-    over = Math.max(0, reach - (ARM_LEN[0] + ARM_LEN[1] - 0.01)),
+    full = ARM_LEN[0] + ARM_LEN[1] - 0.01,
+    over = Math.max(0, reach - full),
+    wr = over ? add3(sh, mul3(d, full / reach)) : wr0, // an arm doesn't stretch: out of reach, the hand stops short
     og = out ? frameDirBack(F, out) : unit3([side * 0.8, -0.25, -0.55]),
     el = add3(mix3(sh, wr, 0.5), mul3([og[0] / PSX, og[1] / PSY, og[2] / PS], 6)),
     row = p => [(p[0] - 11.5) / BW, p[1] - 11 - (p[1] - 11 > 2 ? (BW - 1) * 4 : 0), p[2] - U];

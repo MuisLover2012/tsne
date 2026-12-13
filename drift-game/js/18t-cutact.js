@@ -28,7 +28,8 @@ const ACT = {
   yaw: 1.2, // how far a head turns to either side, radians
   cycle: (2 * GAIT.walk * PSY * VS) / GAIT.stance, // cells walked in one full walk cycle at full reach: the feet never slide
   ramp: 0.24, // cells over which a walk's first and last steps grow and shrink
-  gap: 0.74, // how far apart two carriers walk with a body between them, cells
+  off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
+  gap: 0.6, // how far apart two carriers walk with a body between them, cells
 };
 const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
@@ -415,6 +416,11 @@ function actThingCue(sc, a, c, cue, cast) {
       now = actorAt(sc, T.id, t0),
       p = o.at ? placeOf(sc, o.at, t0, bad) : { x: s.x + Math.cos(s.fa) * 0.3, y: s.y + Math.sin(s.fa) * 0.3, z: s.up || 0 };
     if (!o.at && !o.down) bad(`${a.id} put THING at X Y Z, or put THING down`);
+    // a hand under it would be caught beneath: it comes round to the end before the thing lands
+    for (const h of ["L", "R"]) {
+      const q = s.hands && s.hands[h] && s.hands[h].now;
+      if (q && q.tgt && q.tgt.thing === T.id && /^under/.test(q.tgt.c)) actHand(a, h, t0, d * 0.4, { thing: T.id, c: q.tgt.c.replace("under", "side") + (/[LR]$/.test(q.tgt.c) ? "" : h) });
+    }
     actPush(T, {
       k: "place",
       t0,
@@ -835,7 +841,7 @@ function actGoals(sc, a, s, t, rows, b, U) {
 // ---- the body this frame ----
 // can this person be acted now (else 18m's own frames draw them: running, sneaking, knocked down, a body on a shoulder)
 const actable = (a, s) =>
-  !(a.prop || a.item || a.ship) && !(s.down && !s.limp) && !(s.mv && s.mode !== "walk") && s.lift === undefined && !(s.stoop > 0) && !s.fall;
+  !(a.prop || a.item || a.ship) && !(s.down && !s.limp) && !(s.mv && s.mode !== "walk") && s.lift === undefined && !(s.stoop > 0) && !(s.fall && !s.limp);
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
   const tq = ACT.rate ? Math.round(t * ACT.rate) / ACT.rate : t,
@@ -965,8 +971,9 @@ function actPose(sc, a, s, t, bare) {
           // shoulder of the reaching arm comes round
           const e = Math.min(r.over, 6),
             d = r.away;
-          if (d[2] < -0.3 && !seat) rig.squat = Math.min(17, rig.squat + e * 0.8 * -d[2]);
-          rig.spine[0] = clamp(rig.spine[0] + e * (0.05 * Math.max(0, d[1]) + 0.03 * Math.max(0, -d[2])), -0.3, 1.05);
+          const low = Math.max(0, -d[2]);
+          if (low > 0.3 && !seat && g.at[2] - (b.oz || 0) < 0.42) rig.squat = Math.min(22, rig.squat + e * 1.3 * low);
+          rig.spine[0] = clamp(rig.spine[0] + e * (0.035 * Math.max(0, d[1]) + (d[1] > 0.1 ? 0.02 * low : 0)), -0.3, seat ? 0.5 : 0.3 + 0.75 * Math.min(1, rig.squat / 15));
           rig.spine[1] = clamp(rig.spine[1] - e * 0.03 * d[0], -0.45, 0.45);
           rig.spine[2] = clamp(rig.spine[2] + (i ? 1 : -1) * e * 0.03 * Math.max(0, d[1]), -0.6, 0.6);
         });
@@ -977,6 +984,7 @@ function actPose(sc, a, s, t, bare) {
         rows[i * 2] = g.arm.el;
         rows[i * 2 + 1] = g.arm.ha;
         rig.hands[i] = g.arm.hand;
+        if (g.on >= 1 && g.arm.short > 0.004) (rig.short || (rig.short = [0, 0]))[i] = g.arm.short;
       });
       // they look at what a hand is reaching for
       const g = goals.find(x => x && x.reach);
@@ -1005,6 +1013,7 @@ function actBuild(a, legs, rows, head, rig) {
       hip: rig.hip.map(v => r(v, 4)),
       shrug: rig.shrug.map(v => r(v, 4)),
       squat: r(rig.squat || 0, 4),
+      far: rig.spine[0] > 0.15 || rig.squat > 3 || !!(A && A.some(p => p[1] > 11.5)),
       hands: rig.hands.map(h => h && { ...h, wrap: h.wrap !== undefined ? r(h.wrap, 2) : undefined, f: h.f && h.f.map(v => r(v, 8)), n: h.n && h.n.map(v => r(v, 8)) }),
     },
     key = legs + "|" + JSON.stringify([A, H, R]),
@@ -1019,6 +1028,86 @@ function actBuild(a, legs, rows, head, rig) {
     if (C.size > ACT.keep) for (const k of [...C.keys()].slice(0, 80)) C.delete(k);
   }
   return { m, oz: 0, act: { legs, rows: A, head: H, rig: R } };
+}
+
+// ---- a limp body carried between two ----
+// how a carried body hangs: the hips sag between the hands at the ankles and under the arms, the knees ride up, the
+// head lolls back and the arms trail. legs: [knee, ankle] each, [across, forward, height] from between the feet
+const LIMP = {
+  spine: [0.34, 0, 0],
+  head: [0.25, -0.5, 0.12],
+  legs: [
+    [[-4.6, 4.2, 14], [-6.6, 6.2, 4.4]],
+    [[4.6, 4.2, 14], [6.6, 6.2, 4.4]],
+  ],
+  arms: [[-8, -4.5, 37], [-9.2, -10.5, 32.5], [7.6, -2, 36.5], [5.5, 3.5, 30.5]], // the left trails, the right lies across the belly
+  feet: [0, 0.5, 24.5], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
+  arms0: [0, 8.2, 31], // where the one at the head holds them up under the arms: in front of the chest
+};
+// LEAD and MATE carry BODY between them from t0, lifted over d: they step to its ends (the lead over the shins
+// facing the way the feet point, the mate at the head), crouch, take hold, and stand up with it; the mate then walks
+// in the lead's steps
+function actCarry(sc, lead, mate, body, t0, d) {
+  const B = castBody(sc, body.id, actorAt(sc, body.id, t0), t0),
+    an = planPoint(B, [0, 0, 4]),
+    top = planPoint(B, [0, 0, 54]),
+    l = Math.hypot(top[0] - an[0], top[1] - an[1]) || 1,
+    u = [(top[0] - an[0]) / l, (top[1] - an[1]) / l],
+    fa = Math.atan2(-u[1], -u[0]),
+    t1 = t0 + d * 0.3,
+    step = (a, x, y) => {
+      const s = actorAt(sc, a.id, t0),
+        pts = [{ x: s.x, y: s.y, z: undefined }, { x, y, z: undefined }],
+        len = Math.hypot(x - s.x, y - s.y);
+      if (len > 0.02) a.cues.push({ t0, t1, v: "walk", pts, len, mode: "walk", endFa: fa, ln: 0 });
+      else a.cues.push({ t0, t1, v: "face", d: { deg: (fa * 180) / PI }, from: s.fa, ln: 0 });
+      return { x, y };
+    };
+  step(lead, an[0] + u[0] * 0.1, an[1] + u[1] * 0.1);
+  const start = step(mate, top[0] - u[0] * 0.02, top[1] - u[1] * 0.02);
+  mate.cues.push({ t0: t1, t1, stage: "follow", lead: lead.id, start, gap: l * (50 / 54) + 0.09, gap1: ACT.gap, g0: t0 + d * 0.6, d: d * 0.4 });
+  for (const h of ["L", "R"]) {
+    actHand(lead, h, t1, d * 0.3, { who: body.id, part: "ankle" + h });
+    actHand(mate, h, t1, d * 0.3, { who: body.id, part: "armpit" + h });
+  }
+  actPush(body, { k: "limp", t0: t0 + d * 0.6, d: d * 0.4, lead: lead.id, mate: mate.id });
+  for (const a of [lead, mate, body]) a.cues.sort((p, q) => p.t0 - q.t0);
+}
+// a carried body at time t: built limp, and placed whole so its ankles are at the lead's hips and its shoulders in
+// front of the mate's chest, face up. Through the lift it comes up from where it lay
+function limpPose(sc, a, s, t) {
+  const q = s.limp,
+    k = smooth01((t - q.t0) / (q.d || 0.01)),
+    r = v => v.map(x => x * k),
+    rig = { spine: r(LIMP.spine), hip: [0, 0], shrug: [0, 0], squat: 0, hands: [null, null], face: { eyes: "shut" }, legs: k > 0.02 ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k))) : null, far: true },
+    B = actBuild(a, "idle", mixArms(ARM_POSES.down, LIMP.arms, k), r(LIMP.head), rig),
+    L = B.m.limbs,
+    mid = (A, j) => planGrid(mix3(A[0][j], A[1][j], 0.5)),
+    at = (id, p) => {
+      const H = actorAt(sc, id, t);
+      return bodyPoint(actFrame(sc.actors[id], H), posePre(actLegs(H), null).U, p);
+    },
+    to = fitFrame(B.m, mid(L.legs, 2), mid(L.arms, 0), at(q.lead, LIMP.feet), at(q.mate, LIMP.arms0), [0, 1, 0], [0, 0, 1]);
+  if (k >= 1) return { ...B, place: to };
+  // the lift: from lying where they fell
+  const was = actorAt(sc, a.id, q.t0 - 0.001),
+    from = was.fall ? fallBody(a, was, t) : { x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
+    lf = Math.hypot(...from.lean),
+    lt = Math.hypot(...to.lean),
+    af = Math.atan2(from.lean[1], from.lean[0]),
+    la = af + angDiff(af, Math.atan2(to.lean[1], to.lean[0])) * k,
+    lm = lf + (lt - lf) * k;
+  return {
+    ...B,
+    place: {
+      m: B.m,
+      x: from.x + (to.x - from.x) * k,
+      y: from.y + (to.y - from.y) * k,
+      fa: from.fa + angDiff(from.fa, to.fa) * k,
+      oz: from.oz + (to.oz - from.oz) * k,
+      lean: [Math.cos(la) * lm, Math.sin(la) * lm],
+    },
+  };
 }
 
 // ---- checking ----
@@ -1047,7 +1136,9 @@ function actTouches(sc, t) {
         const p = placeOf(sc, g.p, tq, () => {});
         r = { gap: +(Math.hypot(hf.at[0] - p.x, hf.at[1] - p.y, hf.at[2] - (p.z ?? 0.45)) * CM).toFixed(1), deep: 0, inside: 0 };
       }
-      if (r) out.push({ who: id, hand: h, on, ...r });
+      const am = actModel(sc, id, tq),
+        sh = am && am.act.rig.short;
+      if (r) out.push({ who: id, hand: h, on, ...r, short: sh ? +(sh[i] * CM).toFixed(1) : 0 });
     });
   }
   return out;
@@ -1060,11 +1151,13 @@ function actCheck(name, step = 0.1) {
   for (let t = 0; t <= sc.dur; t += step)
     for (const r of actTouches(sc, t)) {
       const k = `${r.who} ${r.hand} on ${r.on}`,
-        w = worst[k] || (worst[k] = { touch: k, gap: 0, deep: 0, inside: 0, from: t, to: t });
+        w = worst[k] || (worst[k] = { touch: k, gap: 0, deep: 0, inside: 0, short: 0, bad: 0, from: t, to: t });
       w.to = t;
       if (r.gap > w.gap) ((w.gap = r.gap), (w.gapAt = +t.toFixed(2)));
       if (r.deep > w.deep) ((w.deep = r.deep), (w.deepAt = +t.toFixed(2)));
       w.inside = Math.max(w.inside, r.inside);
+      w.short = Math.max(w.short, r.short);
+      if (r.gap > ACT.off || r.deep > ACT.off || r.short > 0) w.bad = +(w.bad + step).toFixed(2); // seconds it is off for
     }
   return Object.values(worst);
 }

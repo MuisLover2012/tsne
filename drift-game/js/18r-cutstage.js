@@ -254,19 +254,7 @@ function stageActorCue(sc, a, c, cue) {
     cue.body = b.id;
     cue.t1 = t0 + d;
     b.cues.push({ t0, t1: t0 + d, stage: "carried", lead: a.id, mate: cue.mate, ln: c.ln });
-    if (mate) {
-      const p = actorAt(sc, a.id, t0),
-        q = actorAt(sc, mate.id, t0);
-      mate.cues.push({
-        t0,
-        t1: t0,
-        stage: "follow",
-        lead: a.id,
-        start: { x: q.x, y: q.y },
-        gap: Math.hypot(q.x - p.x, q.y - p.y),
-      });
-      mate.cues.sort((p, q) => p.t0 - q.t0);
-    }
+    if (mate) actCarry(sc, a, mate, b, t0, d); // they step into place, crouch and lift: the body limp between their hands (18t)
     b.cues.sort((p, q) => p.t0 - q.t0);
   } else if (v === "hold" || v === "take") {
     // hold ITEM: it's in their hands now; take ITEM [over D]: they stoop, pick it up and stand holding it
@@ -300,7 +288,7 @@ function stageActorCue(sc, a, c, cue) {
 function stageState(sc, s, c, t, k) {
   const v = c.stage;
   if (v === "knock") Object.assign(s, { down: true, fall: { t0: c.t0, dir: c.dir }, hold: null, mv: false });
-  else if (v === "carry") Object.assign(s, { hold: c.mate ? "drag" : "carry", lift: k, carryT: c.t0 });
+  else if (v === "carry") c.mate || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18t)
   else if (v === "carried") s.carried = c;
   else if (v === "follow") Object.assign(s, { follow: c, hold: "lift" });
   else if (v === "take") {
@@ -389,7 +377,7 @@ function trailPoint(sc, f, t) {
     n = Math.min(tr.length - 1, Math.floor((t - f.t0) / 0.05)),
     L = actorAt(sc, f.lead, t);
   let prev = { x: L.x, y: L.y },
-    left = f.gap;
+    left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d);
   for (let i = n; i >= -1; i--) {
     const q = i >= 0 ? tr[i] : f.start,
       d = Math.hypot(q.x - prev.x, q.y - prev.y);

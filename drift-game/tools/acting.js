@@ -45,10 +45,10 @@ const LIMIT = 4; // centimetres a touch may be off
     let bad = 0;
     console.log(`${name}: ${rows.length} touches`);
     for (const r of rows) {
-      const off = r.gap > LIMIT || r.deep > LIMIT;
+      const off = r.bad > 0.35;
       bad += off;
       console.log(
-        `  ${off ? "OFF " : "ok  "}${r.touch.padEnd(34)} ${r.from.toFixed(1).padStart(5)}–${r.to.toFixed(1).padEnd(5)} gap ${String(r.gap).padStart(4)} cm${r.gap ? " @" + r.gapAt : ""}  deep ${String(r.deep).padStart(4)} cm${r.deep ? " @" + r.deepAt : ""}  inside ${r.inside}`,
+        `  ${off ? "OFF " : "ok  "}${r.touch.padEnd(34)} ${r.from.toFixed(1).padStart(5)}–${r.to.toFixed(1).padEnd(5)} gap ${String(r.gap).padStart(4)} cm${r.gap ? " @" + r.gapAt : ""}  deep ${String(r.deep).padStart(4)} cm${r.deep ? " @" + r.deepAt : ""}${r.short ? `  out of reach by ${r.short} cm` : ""}${r.bad ? `  (off for ${r.bad} s)` : ""}`,
       );
     }
     if (errs.length) console.log("page errors:\n  " + errs.join("\n  "));
