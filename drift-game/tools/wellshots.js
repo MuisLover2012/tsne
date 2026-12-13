@@ -23,7 +23,10 @@ const args = process.argv.slice(2),
   await pg.waitForTimeout(800);
   if (args.includes("--deck")) {
     // two stills of the training deck, looking down its long hall
-    for (const [i, [x, y, a]] of [[2.5, 7.5, 0], [43.5, 3.5, Math.PI]].entries()) {
+    for (const [i, [x, y, a]] of [
+      [2.5, 7.5, 0],
+      [43.5, 3.5, Math.PI],
+    ].entries()) {
       await pg.evaluate(
         ([x, y, a]) => {
           useLevel("training");
@@ -45,7 +48,12 @@ const args = process.argv.slice(2),
         resetRoom(0);
         while (LAZY.length) warmModels(50);
         let h = 0;
-        for (const [x, y, a] of [[3.5, 3.5, 0], [5.5, 8.5, 1.2], [10.5, 4.5, 3], [8.5, 12.5, -2]]) {
+        for (const [x, y, a] of [
+          [3.5, 3.5, 0],
+          [5.5, 8.5, 1.2],
+          [10.5, 4.5, 3],
+          [8.5, 12.5, -2],
+        ]) {
           Object.assign(P, { x, y, a, vx: 0, vy: 0 });
           renderWalk();
           for (let i = 0; i < FB.length; i++) h = (h * 31 + FB[i]) | 0;

@@ -1514,9 +1514,7 @@ function drawWalls(CE, FK, TALL, HG) {
         const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (no shadow under a short wall's cap)
         FB[y * W + x] = shade(
           c,
-          KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) +
-            ts[ti] * RELIEF +
-            (dep && (dep - 0.45) * PLXAO),
+          KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO),
           x,
           y,
         );

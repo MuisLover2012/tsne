@@ -97,3 +97,5 @@ Each layer only uses the ones below it.
 - [x] The Dry Cell, the Stranger and the "To be continued" card are built (`dry-cell`); real berth doors in Berth Row.
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
+  - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
+    from their cap, far copies of every texture (16, 8) so far surfaces stop shimmering, a little more ambient light.

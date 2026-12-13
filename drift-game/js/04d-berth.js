@@ -343,7 +343,14 @@ WTEX.Z = wall(doorLeaf(false, 22), { k: 66, dirt: 0.9 });
 WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
 // framed doors' leaves by the level's doorTex key (`*` for the rest): teal cell doors on the row, darker steel in the lift, rust
 // for the shut units; the Well's own doors (B, Z, X above) keep their leaves
-const DOOR_LEAF = { K: leafTex(3, "cell", 901), L: leafTex(12, "lift", 902), B: WTEX.B, Z: WTEX.Z, X: WTEX.X, "*": leafTex(2, "cell", 903) };
+const DOOR_LEAF = {
+  K: leafTex(3, "cell", 901),
+  L: leafTex(12, "lift", 902),
+  B: WTEX.B,
+  Z: WTEX.Z,
+  X: WTEX.X,
+  "*": leafTex(2, "cell", 903),
+};
 // shop signs in the made-up script, one word each in its own colour (19 amber, 20 yellow, 18 red, 22 green, 26 blue, 27 cyan)
 for (const [name, seed, c] of [
   ["neonH", 11, 19],
@@ -591,9 +598,7 @@ FLOOR_TEX.barF = [
   ),
 ];
 // the Well: poured concrete, one slab a cell, a two-texel joint on its edges (so it holds still on the far copies)
-FLOOR_TEX.concF = [
-  mk((x, y) => (x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.1 + fbase(x, y, 116) * 0.8]), { wear: 0, grain: 0.06 }),
-];
+FLOOR_TEX.concF = [mk((x, y) => (x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.1 + fbase(x, y, 116) * 0.8]), { wear: 0, grain: 0.06 })];
 
 // ---- ceilings, by name: CEIL_SETS[name] is a list like CEILS (06-level reads it with a level's `ceilTex`, once the engine has it)
 const CEIL_SETS = {

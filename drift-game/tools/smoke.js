@@ -5197,6 +5197,40 @@ hide people
       return r;
     });
     check("well: one square atrium with a lift, six fronts, real doors, floor heights 3.5 to 0, stalls, benches, a lamp ring, columns every bay, 25-35 people who talk, parapets, no drops, the bar seen from the lift, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
+    const clean = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("well");
+      // no lettering: no neon or lettered sign anywhere in the Well; the shops and the bar are marked by plain lamp hoods
+      r.noLetters = !PROPS.some(p => /^neon|^signBox/.test(p.m)) && /^hoodLamp/.test(WELL_GEO.unit.bar.sign) && !WTEX.A.up.c.some(c => c >= 16);
+      // lined up: one world-aligned concrete look for every plain wall and the outer wall, one floor look on every open cell
+      const fl = new Set();
+      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === "." && CUR.fh[y * MW + x] < 3.4) fl.add(CFL[y * MW + x]);
+      r.lined = WV.well.length === 1 && WTEX.w.wa && WTEX.O === WTEX.w && WTEX.M.up === WTEX.w && fl.size === 1;
+      // far copies: every texture has 64, 32, 16 and 8; the 16 copy of the Well's concrete keeps its joints whole (a full row and
+      // column) and has no lone specks of another colour
+      const c3 = WTEX.w.c3;
+      let row = true, specks = 0;
+      for (let i = 0; i < 16; i++) row = row && c3[i] === 15 && c3[i * 16] === 15;
+      for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) if (c3[y * 16 + x] !== 14) specks++;
+      r.far = WTEX.w.mc.length === 4 && FLT[0][0].ms[3].length === 64 && row && specks === 0;
+      // short walls from the top: the parapet's cap (light steel, never a glow) is the first thing under its top edge
+      const C = WELL_GEO.C;
+      Object.assign(P, { x: C - 12.5, y: C + 0.5, a: 0, vx: 0, vy: 0 }); // in the top ring's west lane, facing its parapet
+      renderWalk();
+      const perp = C - 10 - P.x, top = CUR.fh[C * MW + C - 10] + CUR.low - PF,
+        ty = Math.ceil(HZ - (top - CHt) * (FV / perp)) + 1, px = FB[ty * W + (W >> 1)];
+      r.capTop = ((px - 16) / NL | 0) === 13 && !WTEX.R.c.some(c => c >= 16) && CUR.step === "R";
+      // lit enough: the Well's ambient is no darker than the deck's rooms' usual
+      r.lit = LEVEL.amb <= 0.45;
+      return r;
+    });
+    check("well clean: no neon lettering; the bar and shops marked by plain lamp hoods", clean.noLetters, clean);
+    check("well clean: one world-aligned concrete for every plain wall, one floor look on every open cell", clean.lined, clean);
+    check("far copies: textures have 16 and 8 copies that keep the Well's joints whole and drop lone specks", clean.far, clean);
+    check("short walls are drawn from their top: the parapet's light-steel cap (no glow) shows under its edge; low steps share it", clean.capTop, clean);
+    check("well clean: lit evenly enough to read (ambient no darker than 0.45)", clean.lit, clean);
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])
@@ -5379,7 +5413,7 @@ hide people
             WV.liftcar &&
             WV.well &&
             WV.bar &&
-            WTEX.u &&
+            WTEX.w &&
             WTEX.s &&
             WTEX.l &&
             FLOOR_TEX.corrA &&

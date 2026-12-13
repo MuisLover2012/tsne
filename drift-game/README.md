@@ -1001,7 +1001,7 @@ you, more so if they were close.
 | 04d-berth | the Holdfast's berths: bunks, toilet, basin, bucket, small table, door lamp, lamp strip, lift panel, rails, pipes, a torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`), and the row's walls (`WV.berth`, `WTEX.K` a cell door, `WTEX.L` brushed lift steel, `WTEX.P` the lift panel) |
 | 04e-interior | interior props at real scale (1 cell = 2.2 m): bed, desk, desk lamp, shelf, chair, rug, locker, toilet, basin, mirror cabinet, towel rail, bin, notice board, rib, vent, pipe run, plates, signs, lift fittings; (stand-ins until the props builder's file lands) plus the Berth Row extras (window slot, bedroll, floor strip, cup, poster, picture, jacket) and a stand-in `WTEX.N` bathroom tile. Props that are soft or hang 0.2+ off the floor do not block |
 | content/lift-car | `liftCar({ x, y, face })`: the 2 x 2 lift car (rects, double door, props, lamps) the levels merge in (stand-in until the lift builder's file lands) |
-| 04e-interior | interior props at real scale (stand-ins for now: column, lampRing, stall, bench2, counterShop, shutter, signBox, planterDead, drainGrate, crateStack, backShelf, noticeBoard, liftPanel, handrail, stripLamp, puddle) |
+| 04e-interior | interior props at real scale (stand-ins for now: column, lampRing, stall, bench2, counterShop, shutter, signBox, hoodLamp (plain lamp hoods, no lettering), planterDead, drainGrate, crateStack, backShelf, noticeBoard, liftPanel, handrail, stripLamp, puddle) |
 | 04e-interior | interior props at real scale (1 cell = 2.2 m): the bar's round counter (`barRound` x4 make a ring 2 cells across), `barStool`, `backShelf`, `tableR`, `chairB`, `riser` (a 1 x 1 stage; the club's big one is `riserL`), `stoolHigh`, `lampRing`. Stand-ins until the props builder's file replaces them |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
@@ -1153,19 +1153,25 @@ across level changes (`introGo`). Level exits: `introExit` / `exitTick` in js/18
 **The Well** (`content/levels/well.js`, `content/life/well.js`), round 2: one square atrium (31 x 31 cells, ceiling 10) round an
 open void, the built map drawn in the level file's top comment. ONE ramp 3 cells wide winds a turn and a half inward and down in
 straight runs with flat corners, from the landing (3.5 up) to the plaza (0); its rings are 5 cells apart (lane 3, parapet, front).
-Cells are classed by square distance from the middle: the top ring's front is the outer wall (tile `O`: concrete at the lane, the
-housing tiers `u` from the first storey up), the inner ring's front is a wall up to the top ring's floor (`wtop`), parapets are tile
-`R` (`low` 0.36, the level gives `R` a face with its lit edge where a short wall shows it). The rhythm: a `column` at every pilaster
+Cells are classed by square distance from the middle: the top ring's front is the outer wall (tile `O`), the inner ring's front is
+a wall up to the top ring's floor (`wtop`), parapets are tile `R` (`low` 0.36). One material (js/04d-berth.js): plain concrete in big
+panels (`WTEX.w`, the level's only `walls` look, so no cell differs from the next), world-aligned (`wa`: its storey joints sit at the
+same height all round the hall, whatever the floor), with a two-texel joint on every cell edge and storey line so the joints hold
+still on the far copies; one concrete floor (`concF`, a slab a cell, no wear marks). The parapet (`WTEX.R`) is drawn from its top: a
+light-steel cap, its shadow line, the face; the floor's low steps take the same look (`step: "R"`), so every edge is one clean
+light line, none of them glowing. The rhythm: a `column` at every pilaster
 (every 4 cells, both rings), one unit of 3 cells between each pair, the floor stepping a little once a bay under the columns (so
 each unit front's wall lines up), a lamp on every pilaster of the top ring and a lamp every 4 cells over the parapets. Units: the
 general store and the loan sharks (shelves behind half-raised shutters, counters), the Hiring Hall (the runners' job agency: a door,
 a board, a counter), the debt collector and the clinic (real doors), and, at the ramp's foot facing the lift across the void, the
-Dry Cell (its door an `exits` entry, the big `neonB` over it, lit panes, a marquee band). Plain bays: a locked service door, or a shut
+Dry Cell (its door an `exits` entry, lit panes either side, concrete over them). No lettering anywhere: each unit is marked by a
+plain lamp hood over its door in its colour (`hoodLamp`, `hoodLampC`/`G`/`R`, js/04e-interior.js) and its key light. Plain bays: a locked service door, or a shut
 unit's door with its lamp lit or dead (tiles `M`/`U` outer, `Y`/`J` inner). The lift car (`liftCar`) stands in the top ring's lane
 with its double door on the parapet; the parapet right before it is a low sill, so from the car you see across the void to the
-Dry Cell's marquee. The plaza: a drain grate, four benches, two dead planters, puddles, `lampRingL` hung over the void; the market
+Dry Cell's lit front. The plaza: a drain grate, four benches, two dead planters, puddles, `lampRingL` hung over the void; the market
 lane (3 stalls) runs on round the east at plaza level. No `warm` wash, no hanging steam, no `ceils` (each costs a pass over the
-screen or every cell of a ray); about 95 props. `WELL_GEO` gives `at(s, off)` (s: cells down the ramp, `foot` at the bar),
+screen or every cell of a ray); about 95 props. Stills from four fixed spots (lift arrival, landing parapet, ramp corner, plaza
+with the bar): `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`. `WELL_GEO` gives `at(s, off)` (s: cells down the ramp, `foot` at the bar),
 `unit[id].at(depth, side)`, `stalls`, `benches`, `plaza`, `barDoor` to the 34 people of the life file, each with a talk.
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
@@ -1173,6 +1179,15 @@ the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell cent
 gun and the rest of the game work as on a flat floor. `drawWalls` steps each column's cells near to far; each cell's floor is drawn between the rows its
 near and far edges project to at its own height (`floorSpan`, lit like `drawFloors` but without parallax), a higher cell shows its edge (a wall from the old
 floor up to it), parapets, counters and doors stand on their cell's floor, full walls run down to `CUR.fhz`. `drawFloors` then only does ceilings.
+A short wall (`low`) hangs its texture from its top (it shows a storey's top rows: its cap) and draws a thin top (`LOW_CAP` deep along
+the ray), so it reads as a solid parapet; a low step (under 0.3) takes the level's `step` look the same way.
+
+**Far copies** (`shrink`, `blockMip` in js/04-surfaces.js; `LOD_PX`, `floorLod` in js/13-walk.js): every texture has four sizes,
+`mc`/`ms` = 64, 32 (every other texel, as before), 16 and 8. A 16 or 8 texel is its block's mean relief and its block's colour when
+that fills more than 3/4 of the block, else the texture's main colour: thin lines, seam crossings and lone lit specks fade into the
+surface with distance instead of shimmering into dashes and dots. Walls pick the size by the pixels a storey takes (less at a slant):
+64 over 58, 32 from 32, 16 from 16, else 8; floors and ceilings by the pixels a cell takes across and (mostly) in depth. Near walls and
+floors are as before; on the training deck only far walls and floors change, and only get calmer. No per-pixel work is added.
 People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `drawSprite`, `floorShadow`). Limits: the mirror floor
 (`GLOSS`) is off in these levels, the floor has no parallax, light maps are still 2D (a lamp lights the shaft floor as if it were level with it), jumps and AI
 sight lines ignore heights, a floor above your eye is not drawn. A level without `floorh` takes none of these paths and renders as before.
