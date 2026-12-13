@@ -5464,6 +5464,7 @@ hide people
       INTRO.lock = null;
       INTRO.dressed = false;
       INTRO.hint = true;
+      INTRO.said = 0; // the first call names him
       introCall(true);
       P.x = 8.5;
       P.y = 10.0;
