@@ -38,7 +38,20 @@ const STAGE_ITEMS = {
   cells: PROP_M.cells, // five power cells in a band (04d-berth): Hob's rent change
   brick: PROP_M.brick, // a ration brick and a charge pack, traded in the row (04d-berth)
   pack: PROP_M.pack,
-  broom: PROP_M.broom,
+  // a broom held in the hand, at a person's scale (64 to a cell, 0.62 cell long: up to the chest; PROP_M.broom is a
+  // leaning prop's, taller than whoever holds it): a thin handle, a bound head of straw
+  broom: model(
+    6,
+    6,
+    40,
+    k => {
+      k.box(2, 3, 2, 3, 9, 39, 2);
+      k.bev(0, 5, 1, 4, 0, 8, 3);
+      k.box(0, 5, 1, 4, 0, 0, 4);
+      k.box(1, 4, 1, 4, 8, 9, 13);
+    },
+    64,
+  ),
 };
 // particle kinds of its own (05c): molten metal cooling along a cut, and the dust lit up in a torch beam
 fxBake("slag", {

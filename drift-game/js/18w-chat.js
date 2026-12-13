@@ -85,19 +85,22 @@ function chatStart(f) {
   if (!def) return void bark(sp, BRUSH_OFF[(CHAT.n++ + textSeed(sp.name)) % BRUSH_OFF.length], 1.2);
   sp.chatDef = def;
   sp.talk = chatTalk;
-  CHAT.sp = sp;
-  CHAT.sc = f.L.sc;
-  CHAT.id = f.id;
+  Object.assign(CHAT, { sp, sc: f.L.sc, id: f.id, t0: TIME, t1: 0, fa: sp.fa, still: actAnchored(f.q) });
   startTalk(sp, "hello");
 }
-// while you talk, the person turns to you: their scene is paused, so only their facing is taken over
+// while you talk, the person turns to you (their scene is paused, so only their facing is taken over), and after it eases back
+// to where their scene has them face. Someone seated, perched or with their hands on something turns head and chest only (18t)
 const actorAtBase = actorAt;
 actorAt = (sc, id, t) => {
   const s = actorAtBase(sc, id, t);
-  if (CHAT.sp && sc === CHAT.sc && id === CHAT.id) {
-    if (TALK.p === CHAT.sp) s.fa = CHAT.sp.fa;
-    else CHAT.sp = null;
-  }
+  if (!CHAT.sp || sc !== CHAT.sc || id !== CHAT.id) return s;
+  const on = TALK.p === CHAT.sp;
+  if (!on && !CHAT.t1) CHAT.t1 = TIME;
+  const k = on ? clamp((TIME - CHAT.t0) / 0.5, 0, 1) : 1 - (TIME - CHAT.t1) / 0.6;
+  if (k <= 0) return ((CHAT.sp = null), (ACT.turnTo = null), s);
+  if (CHAT.still) ACT.turnTo = { sc, id, x: P.x, y: P.y, z: EYE, k };
+  else if (on) s.fa = CHAT.fa = CHAT.sp.fa;
+  else s.fa = CHAT.fa + angDiff(CHAT.fa, s.fa) * smooth01(1 - k);
   return s;
 };
 // finished scenes stay finished in a level you come back to (the row's shove does not run again), as in a save: after the life system

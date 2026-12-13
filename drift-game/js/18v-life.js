@@ -33,6 +33,7 @@ function lifeInit() {
   for (const [x, y, v] of LEVEL.holds || []) if (DOORS[y * MW + x]) DOORS[y * MW + x].hold = v;
   for (const e of LIFE_SETS[LEVEL.life] || []) {
     const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
+    sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
     sceneWarm(sc);
     const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
     LIFE.list.push({

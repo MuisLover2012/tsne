@@ -32,6 +32,7 @@ const ACT = {
   gap: 0.64, // how far apart two carriers walk with a body between them, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
+  turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1 }
   budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
@@ -601,6 +602,44 @@ function thingContact(m, name) {
   return (C[name] = { p, n: d, kind, wrap });
 }
 
+// ---- turning on a walk (the life scenes' walks, 18m actorAt): the facing never snaps ----
+// the way leg i of a walk goes (a leg too short to show one, under a tenth of a cell, takes the one before it, else the one after)
+function walkHeading(c, i) {
+  const P = c.pts,
+    h = j => Math.atan2(P[j].y - P[j - 1].y, P[j].x - P[j - 1].x),
+    ok = j => Math.hypot(P[j].x - P[j - 1].x, P[j].y - P[j - 1].y) > 0.1;
+  for (let j = i; j >= 1; j--) if (ok(j)) return h(j);
+  for (let j = i + 1; j < P.length; j++) if (ok(j)) return h(j);
+  return 0;
+}
+// the turn a walk starts with, from the facing before it to its first leg: how long it takes (tt) and how long the steps
+// wait for it (lag; they catch up on the way)
+function walkTurn(c, fa0) {
+  if (c.turn && c.turn.fa0 === fa0) return c.turn;
+  const d = Math.abs(angDiff(fa0, walkHeading(c, 1))),
+    tt = d > 0.15 ? 0.2 + (0.45 * d) / PI : 0;
+  return (c.turn = { fa0, tt, lag: Math.min(tt * 0.7, 0.3 * (c.t1 - c.t0)) });
+}
+// which way someone on a walk faces at t: turning into it, round its corners over a few steps, and at its end to the way
+// they were told to face. i: the leg they are on, d: how far along it
+function walkFacing(c, fa0, i, d, t) {
+  const T = walkTurn(c, fa0),
+    R = 0.18,
+    p = c.pts[i - 1],
+    q = c.pts[i],
+    L = Math.hypot(q.x - p.x, q.y - p.y),
+    mix = (a, b, k) => a + angDiff(a, b) * k;
+  let fa = walkHeading(c, i);
+  if (i > 1 && d < R) fa = mix(walkHeading(c, i - 1), fa, 0.5 + (0.5 * d) / R);
+  else if (i < c.pts.length - 1 && L - d < R) fa = mix(fa, walkHeading(c, i + 1), (0.5 * (R - L + d)) / R);
+  if (T.tt && t < c.t0 + T.tt) fa = mix(fa0, fa, smooth01((t - c.t0) / T.tt));
+  if (t >= c.t1 && c.endFa !== null) {
+    const e = Math.abs(angDiff(fa, c.endFa));
+    fa = mix(fa, c.endFa, smooth01((t - c.t1) / (0.2 + (0.45 * e) / PI)));
+  }
+  return fa;
+}
+
 // ---- the body's numbers ----
 // between two sets of arms: each elbow goes first and its hand follows a beat behind, so an arm doesn't move as a
 // stick; the hand runs a little past and settles (more for big, quick moves: over)
@@ -746,6 +785,27 @@ function lookAngles(sc, s, to, t, seed) {
 // where the head points at time t: [yaw, pitch, eyes] (eyes: -1 or 1 while they run ahead of the head, to their left
 // or right). A look cue wins; else people look at who speaks, a moment late, each in their own time
 function actLook(sc, id, s, t) {
+  const T = ACT.turnTo;
+  if (T && T.sc === sc && T.id === id && T.k > 0) {
+    // turning to you as you talk to them (18w): the head and chest only, as far round as a neck and a twist go
+    const B = actLookOwn(sc, id, s, t),
+      d = Math.hypot(T.x - s.x, T.y - s.y) || 0.01,
+      yaw = clamp(-angDiff(s.fa, Math.atan2(T.y - s.y, T.x - s.x)), -ACT.yaw - 0.5, ACT.yaw + 0.5),
+      pitch = clamp(Math.atan2(headZ(s) - T.z, d), -0.5, 0.7),
+      k = smooth01(T.k);
+    return [B[0] + (yaw - B[0]) * k, B[1] + (pitch - B[1]) * k, Math.abs(yaw) > ACT.yaw && k < 1 ? (yaw > 0 ? -1 : 1) : 0];
+  }
+  return actLookOwn(sc, id, s, t);
+}
+// does someone stay where they are when they turn to you: seated, perched, low, or with their hands on something (a bar,
+// a table, a panel) that would swing round with them
+function actAnchored(s) {
+  const p = s.loop ? s.loop.poses[0] : s.pose || "idle",
+    [legs, arms] = poseParts(p);
+  return legs !== "idle" || /^(crouch|kneel|work|lean|bar|table|drink|rest|lips)/.test(arms || p);
+}
+// where the head points by the scene alone (actLook without a talk's turn)
+function actLookOwn(sc, id, s, t) {
   const seed = actSeed(id),
     L = s.look,
     explicit = L && !(L.now.to.mode === "free"),
@@ -916,7 +976,7 @@ function actModel(sc, id, t) {
   const rate = sc.rate ? Math.min(sc.rate, ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD)
     tq = rate ? Math.round(t * rate) / rate : t,
     M = sc.act && sc.act.t === tq ? sc.act : (sc.act = { t: tq, by: {}, busy: {} });
-  if (M.by[id] !== undefined) return M.by[id];
+  if (M.by[id] !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc)) return M.by[id]; // one turning to you: every frame
   const a = sc.actors[id],
     s = actorAt(sc, id, tq);
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
@@ -1013,7 +1073,8 @@ function actPose(sc, a, s, t, bare) {
   }
   yaw += 0.03 * Math.sin(t * 0.43 + seed);
   // the chest takes a share of a long look
-  const twist = clamp(yaw * (seat ? 0.15 : 0.25), -0.35, 0.35);
+  const turn = ACT.turnTo && ACT.turnTo.sc === sc && ACT.turnTo.id === id, // turning to you as you talk: more of the chest
+    twist = turn ? clamp(yaw * 0.4, -0.6, 0.6) : clamp(yaw * (seat ? 0.15 : 0.25), -0.35, 0.35);
   o.twist += twist;
   const head = [clamp(yaw - twist, -ACT.yaw, ACT.yaw), clamp(pitch, -0.6, 0.8), o.roll];
   // the face: the mood's, a blink every few seconds (and at the start of a look), the eyes ahead of the head

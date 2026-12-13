@@ -32,8 +32,9 @@
   // ---- the shove: the must-have. Tarn is owed cells; he shoves Venn back into his berth (N5), follows him in, the door shuts.
   // They stand at the north wall (Venn half out of his doorway, Tarn beside him) so the south lane stays free and you see them from far up
   // the hall. The scene starts when you are about 5 cells off; the push comes 4 s in. ----
-  const slide = []; // Venn staggers back through his doorway a step at a time, still facing Tarn
-  for (let i = 1; i <= 7; i++) slide.push(`${(4.3 + i * 0.07).toFixed(2)} venn at 17.5 ${(7.05 - i * 0.28).toFixed(2)} face S`);
+  const slide = []; // Venn is thrown back through his doorway, still facing Tarn: fast at first, slowing (a place every 1/30 s)
+  for (let i = 1; i <= 27; i++)
+    slide.push(`${(4.3 + i / 30).toFixed(3)} venn at 17.5 ${(7.05 - 1.96 * (1 - (1 - i / 27) ** 2)).toFixed(3)} face S`);
   addLifeScene(`
 scene shove "Tarn shoves Venn into his room"
 cast tarn = ${look.tarn} at 17.5 7.8 face N name "Tarn" voice low chat row-tarn
@@ -51,7 +52,7 @@ cast inn = look "{'skin':4}" at 17.5 4.2 face S hidden voice muffled
 4.0   tarn touch both venn.chest flat over .25
 4.3   venn react recoil
 ${slide.join("\n")}
-5.1   tarn release both over .3
+4.45  tarn release both over .35
 5.2   tarn walk to 17.5 6.2, 17.7 5.2, 17.5 4.4 speed 1.3
 5.5   venn walk to 17.9 4.0 speed 1.5 face N
 6.8   door 17 6 shut over .5
@@ -200,7 +201,7 @@ cast brm = item broom at 29.6 6.7 0.0 hidden
 0.2   odd walk to 31.2 6.7 speed 0.35
 >0.8  say odd "Every watch. Same dirt."
 >1.5  odd walk to 29.6 6.7 speed 0.35
->0.4  odd face E
+>0.4  odd face E over .8
 `);
   // ---- a cough behind a shut door (N3, Dena's) ----
   addLifeScene(`

@@ -531,7 +531,10 @@ function actorAt(sc, id, t) {
     } else if (c.pts) {
       // along the path at an even pace (or eased, for ships), facing where they go; the walk cycle turns with the
       // distance covered
-      const ke = c.ease ? EASE[c.ease](k) : k;
+      const fa0 = s.fa,
+        lag = sc.life && !a.ship ? walkTurn(c, fa0).lag : 0, // a life walk turns first (18t): its steps start a beat later
+        kw = lag ? clamp((t - c.t0 - lag) / (c.t1 - c.t0 - lag), 0, 1) : k,
+        ke = c.ease ? EASE[c.ease](kw) : kw;
       let d = c.len * ke,
         i = 1;
       for (; i < c.pts.length - 1; i++) {
@@ -561,6 +564,7 @@ function actorAt(sc, id, t) {
       s.from = null;
       s.loop = null;
       if (!s.mv && c.endFa !== null) s.fa = c.endFa;
+      if (sc.life && !a.ship) s.fa = walkFacing(c, fa0, i, Math.min(d, L), t);
     } else if (c.d) {
       const to = dirOf(sc, c.d, s, c.t0, () => {});
       s.fa = c.from + angDiff(c.from, to) * (k * k * (3 - 2 * k));
