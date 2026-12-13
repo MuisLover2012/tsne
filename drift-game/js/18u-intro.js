@@ -409,6 +409,12 @@ const hubLeft = HUB.find(h => h.at === "left"),
 hubLeft.sub = () => (INTRO.on ? S.cr + " cells" : subAll());
 const wornSlotsAll = wornSlots;
 wornSlots = () => wornSlotsAll().map(w => (INTRO.on ? [w[0], w[1], null] : w));
+// and you are only going for a drink: no gun (H, Tab, 1, 2, T), nothing to throw (G, N), no stims, no fists or takedowns (a punch
+// would send the man you are meeting running, and the intro could not end)
+for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useStim", "melee", "takedownTarget"]) {
+  const f = window[k];
+  window[k] = (...a) => (INTRO.on ? null : f(...a));
+}
 // Start over leaves the intro
 on("newgame", () => {
   INTRO.on = false;

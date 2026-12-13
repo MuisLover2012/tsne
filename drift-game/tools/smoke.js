@@ -5006,7 +5006,7 @@ hide people
       sim(1);
       r.opens = DOORS[9 * MW + 8].open > 0.9;
       const st = trackedStep();
-      r.marked = st.t.startsWith("Go down to the bar") && !!st.where();
+      r.marked = stepText(st).startsWith("Go down to the bar") && !!st.where();
       return r;
     });
     check(
@@ -5536,6 +5536,22 @@ hide people
       return r;
     });
     check("intro: a chat answer can run an action: the Dry Cell keeper takes 5 cells for grog (and says so when you are short)", Object.values(grog).every(Boolean), grog);
+    // ---- bug sweep (round 3, B): fixes found by playing the intro through ----
+    const nofight = await rv(() => {
+      const r = {},
+        key = code => dispatchEvent(new KeyboardEvent("keydown", { code })) || dispatchEvent(new KeyboardEvent("keyup", { code }));
+      INTRO.on = true;
+      INTRO.lock = null;
+      S.armed = false;
+      THROWN.length = 0;
+      for (const k of ["KeyH", "Tab", "Digit1", "Digit2", "KeyT", "KeyG", "KeyN"]) key(k);
+      sim(0.5);
+      r.noGun = !S.armed && P.gun === 0 && !/Sidearm|Main|Warden|Skitter/.test($("toast").textContent);
+      r.noThrows = THROWN.length === 0;
+      r.noFists = melee() === null && takedownTarget() === null;
+      return r;
+    });
+    check("intro: no gun, throws, stims or fists in the intro (H, Tab, 1, 2, T, G, N, Q do nothing)", Object.values(nofight).every(Boolean), nofight);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);
