@@ -266,6 +266,9 @@ Space scenes can show the fleet instead of the station (`fleet`: old hulls at ev
 no sun) and the Concord far off (`concord at X Y Z`), and ships can fight (`fire at`, `blast part P [off]`, `dead`):
 bolts, hits, blasts that shoot parts out and tear them loose, smoke trailing, engines dying (`18r-cutfleet`,
 `18s-cutfight`). The opening's ambush, `opening2` (`index.html#cut=opening2`), uses them.
+People in scenes act and really touch what they hold (`18t-cutact` on the posable body in `03b-rig`; how to direct it:
+`ACTING.md`): moods, reactions, looks, hands measured onto surfaces, hand-overs, a limp body carried by two. Check a scene's
+touches with `node tools/acting.js NAME --check`.
 Scenes stage things on the deck too (`18r-cutstage`, "On the deck" in CUTSCENES.md): a hit that shakes the ship and
 throws everyone, the lamps dying to red emergency light, broken panels spitting sparks and smoke, a door breached with
 a cutter and forced, doors and a closet door held or swung, torches sweeping, someone knocked out and carried off by
@@ -989,6 +992,7 @@ you, more so if they were close.
 | 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
+| 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`). Guide: `ACTING.md` |
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04b-dressing | pipes, beams and ducts on plain walls |
@@ -1061,6 +1065,7 @@ you, more so if they were close.
 | 18p-cutspace | cutscenes in space: ship models (`SHIPS`, `drawShip`), the space frame (`cutRenderSpace`), engine sound with doppler (`cutEngine`) and the space hum (`cutSpaceAmbience`) |
 | 18r-cutfleet | the world round a space cutscene: the fleet (`fleetHull`, `fleetLayout`, `drawHulls`, window and pin lights `drawLights`, shuttles and far lights `drawTraffic`, dust `cutMotes`), a sky with no sun (`fleetSky`), the Concord (`drawConcord`: sphere, rings, dock) and the light it gives (`cutLight`) |
 | 18s-cutfight | fights in space cutscenes: the `fire`, `blast` and `dead` cues (`shipCue`), bolts (`fightBolts`, `drawBolts`), hits and blasts (`drawHit`, `drawBlast`, `drawRing`), smoke from wounds (`drawWound`), parts torn loose (`loosePart`), dying engines (`enginePower`), the dead ship's turn (`shipAt`), their sounds (`cutFightSound`) |
+| 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch checker (`actTouches`, `actCheck`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
 | `editor.html`, `editor/` | the level editor (`format.js` level text, `model.js` the open level, drafts and undo, `draw.js` the map, `ui.js` panels, `editor.js` mouse, keys and the top bar, `editor.css`). Not part of the game; it loads the engine files only for prop sizes |
@@ -1102,6 +1107,8 @@ you, more so if they were close.
 - `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
+- `node drift-game/tools/acting.js NAME --check` / `--at T,..`: every touch in a cutscene measured (gap, depth, out of
+  reach), or frames with plain close views next to the game picture (`tools/lab.js`). Test scenes: `tools/acting/*.scene`.
 - `node drift-game/tools/cutscene.js NAME` (a few seconds): a cutscene's timeline, its warnings and a contact sheet in
   /tmp, without playing it; `--at 4,9` for single frames, `--file` for a draft, `--video` for a .webm, `--mp4 --size 1280x720` for a smooth .mp4 with sound, `--wav` for the sound. See `CUTSCENES.md`.
 - `node drift-game/tools/scene.js` (a few seconds): watch the AI. Sets up a guard setup, places you, steps the game and

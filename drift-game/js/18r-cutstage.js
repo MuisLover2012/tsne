@@ -288,7 +288,8 @@ function stageActorCue(sc, a, c, cue) {
 function stageState(sc, s, c, t, k) {
   const v = c.stage;
   if (v === "knock") Object.assign(s, { down: true, fall: { t0: c.t0, dir: c.dir }, hold: null, mv: false });
-  else if (v === "carry") c.mate || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18t)
+  else if (v === "carry")
+    c.mate || Object.assign(s, { hold: "carry", lift: k, carryT: c.t0 }); // between two: acted (18t)
   else if (v === "carried") s.carried = c;
   else if (v === "follow") Object.assign(s, { follow: c, hold: "lift" });
   else if (v === "take") {

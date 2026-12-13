@@ -1,0 +1,22 @@
+scene labact "Lab: acting"
+cast you  = you  at 4.2 23.6 face E name "Courier"
+cast pell = pell at 4.52 23.6 face W
+hide guards
+hide people
+0     cam two you pell zoom 1.9
+0     pell feel afraid
+0     you feel angry
+0.5   say you "Where is it?" for 1.5
+2     pell react flinch
+2.2   say pell "I don't know!" for 1.5
+4     pell feel sad over 1
+4     you feel calm over 1
+4.5   you react sigh
+5.5   you look away
+6     pell react shrug
+7     you react nod
+7.5   pell feel pleased over .5
+8     you touch R pell.shoulderL over .6
+9.5   you release R
+10.5  pell react laugh
+12    end

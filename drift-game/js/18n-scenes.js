@@ -89,7 +89,7 @@ cast you  = you at 5 3.62 face N pose perch+slump name "Runner"
 cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 0.4 6.5 face E hidden name "Stranger" voice muffled
 cast pkg  = prop package at 0.4 6.5 0.4 hidden
 mark stand 4.45 3.7
-mark spot 4.62 3.44 .468
+mark spot 4.57 3.5 .468
 mark deal 4.62 3.74
 # behind the bar
 cast keep = look "{'suit':9,'dark':15,'acc':13,'skin':3,'hair':0,'style':'buzz','belt':14,'hand':'rag'}" at 6.35 2.62 face S name "Barkeep"
@@ -110,6 +110,8 @@ cast b3   = look "{'suit':0,'dark':14,'acc':7,'skin':13,'hair':0,'style':'bald',
 cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','coat':true,'collar':'high'}" at 10.35 7.55 face NE pose cross
 
 # everyone's life, from the start: the band playing, heads going with it, glasses and cigarettes
+0     pkg show
+0     hood hold pkg cloak
 0     keyp loop sit+keysA sit+keysB sit+keysA sit+keysA every .55 bob .015
 0     horn loop hornA hornB hornA hornB every .44 bob .045
 0     bassp loop bassA bassB every .55 bob .02
@@ -187,14 +189,9 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # the package: out from under the cloak as he talks, and onto the bar
 44.6  hood face N over .5
 44.8  cam at 5.15 4.5 h .74 look 4.68 3.42 .5 zoom 1.05
-45    hood pose hug
-45.7  pkg with hood
-45.7  pkg show
-46.1  hood pose reachBar
+45    hood hold pkg offer left over .9
+46.1  hood put pkg at spot over 1.1
 46.2  say hood "I need to get this to the Concord..." for 3.4
-46.9  pkg down
-46.9  pkg slide to spot over .25
-47.4  hood pose idle
 47.6  hood face you over .6
 # panel 3: the runner doesn't know what to make of it
 49.9  cam at 4.5 3.98 h .62 look you zoom 1.3
@@ -216,11 +213,8 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # the package goes back under the cloak; they go
 71.6  cam at 5.55 3.98 h .7 look 4.7 3.6 .55 zoom 1.1
 71.7  hood face N over .4
-72.1  hood pose reachBar
-72.8  pkg with hood
-72.9  hood pose hug
-73.7  pkg hide
-73.8  hood pose idle
+72.1  hood take pkg chest over 1
+73.1  hood hold pkg cloak over .7
 74    you walk to 4.9 4.35, 3.3 4.9, 2.2 6.5, 0.7 6.5 speed .85
 75.4  hood walk to 3.4 4.7, 2.6 6.3 speed .8
 # the club goes on playing behind them

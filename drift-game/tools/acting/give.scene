@@ -1,0 +1,13 @@
+scene labgive "Lab: hold, give, put"
+cast you  = you  at 4.2 23.6 face E name "Courier"
+cast pell = pell at 4.6 23.6 face W
+cast pkg = prop package at 4.5 23.6 0 hidden
+hide guards
+hide people
+0     cam two you pell zoom 1.9
+0     pkg show
+0     pell hold pkg
+1     pell give pkg to you over 2
+4     you hold pkg under over .8
+6     you put pkg down
+8     end

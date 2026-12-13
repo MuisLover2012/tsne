@@ -26,7 +26,14 @@ function voxBounds(g, X, Y, Z, pad) {
           if (z < z0) z0 = z;
           if (z > z1) z1 = z;
         }
-  return [Math.max(0, x0 - pad), Math.min(X - 1, x1 + pad), Math.max(0, y0 - pad), Math.min(Y - 1, y1 + pad), Math.max(0, z0 - pad), Math.min(Z - 1, z1 + pad)];
+  return [
+    Math.max(0, x0 - pad),
+    Math.min(X - 1, x1 + pad),
+    Math.max(0, y0 - pad),
+    Math.min(Y - 1, y1 + pad),
+    Math.max(0, z0 - pad),
+    Math.min(Z - 1, z1 + pad),
+  ];
 }
 function up2(g, X, Y, Z) {
   const X2 = X * 2,
@@ -370,7 +377,8 @@ function voxPerson(o, name, arms, head, rig) {
     ht = posed ? voxTools(H) : { put, set, ell, cap, paint },
     things = () => o.hand && HAND_THINGS[o.hand](q, ...limbs.arms.slice(-2).map(a => a[2])), // a glass, a cigarette, a horn
     strap = () => {
-      if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) body.paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
+      if (o.strap !== undefined)
+        for (let z = T(29); z <= T(41); z++) body.paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
     };
   voxLegs(q);
   voxTorso(q);
@@ -388,7 +396,8 @@ function voxPerson(o, name, arms, head, rig) {
     face: R.face,
     put: (x, y, z, c) => ht.put(x + hx, y + hy, z, c),
     set: (x0, x1, y0, y1, z0, z1, c) => ht.set(x0 + hx, x1 + hx, y0 + hy, y1 + hy, z0, z1, c),
-    ell: (x, y, z, rx, ry, rz, c, keep) => ht.ell(x + hx, y + hy, z, rx, ry, rz, c, keep && ((a, b, d) => keep(a - hx, b - hy, d))),
+    ell: (x, y, z, rx, ry, rz, c, keep) =>
+      ht.ell(x + hx, y + hy, z, rx, ry, rz, c, keep && ((a, b, d) => keep(a - hx, b - hy, d))),
     cap: (a, b, r0, r1, c) => ht.cap([a[0] + hx, a[1] + hy, a[2]], [b[0] + hx, b[1] + hy, b[2]], r0, r1, c),
     paint: (x, z, c, d) => ht.paint(x + hx, z, c, d),
     T: z => zc0 + z - 42,
@@ -873,7 +882,8 @@ function voxArms(q) {
         1.5,
         o.acc === 12 ? o.suit : o.dark,
       );
-    if (q.rig) rigHand(q, sh === sL ? 0 : 1, el, ha, chromeArm ? 3 : (o.glove ?? sk)); // a real hand, shaped for what it does
+    if (q.rig)
+      rigHand(q, sh === sL ? 0 : 1, el, ha, chromeArm ? 3 : (o.glove ?? sk)); // a real hand, shaped for what it does
     else ell(ha[0], ha[1], ha[2], 1.4, 1.5, 1.6, chromeArm ? 3 : (o.glove ?? sk));
     if (chromeArm) {
       put(Math.round(el[0]), Math.round(el[1] + 1.6), Math.round(el[2]), 20);
@@ -1452,6 +1462,18 @@ function usedOf(m) {
   for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
   return (m.used = Uint32Array.from(st));
 }
+// a cheap test before anything is built or projected: could something of radius r (cells) standing at (cx,cy) show
+// in the view? Its depth from the eye if so, else 0 (behind you, off screen, or entirely behind the walls)
+function voxSeen(cx, cy, r) {
+  const ctY = INV * (-PY * (cx - CX) + PX * (cy - CY));
+  if (ctY < 0.12) return 0;
+  const sx = (W / 2) * (1 + (INV * (DY * (cx - CX) - DX * (cy - CY))) / ctY),
+    hw = (r * FV * 1.5) / ctY + 2;
+  if (sx + hw < 0 || sx - hw >= W) return 0;
+  for (let x = Math.max(0, (sx - hw) | 0), x1 = Math.min(W, Math.ceil(sx + hw)); x < x1; x++)
+    if (ZBV[x] > ctY - r - 0.6) return ctY;
+  return 0;
+}
 // tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
 function drawVox(m, cx, cy, fa, flash, oz, tilt) {
   if (m.lo) {
@@ -1464,22 +1486,8 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
     LX1 = X + 1,
     LY1 = Y + 1;
   const { ax, ay, az, o } = voxAxes(m, cx, cy, fa, oz, tilt);
-  const ctY = INV * (-PY * (cx - CX) + PX * (cy - CY));
-  if (ctY < 0.12) return null;
-  // cheap reject before projecting anything: off screen, or entirely behind the walls
-  {
-    const r = (Math.hypot(X, Y, m.Z) * VSc) / 2,
-      sx = (W / 2) * (1 + (INV * (DY * (cx - CX) - DX * (cy - CY))) / ctY),
-      hw = (r * FV * 1.5) / ctY + 2;
-    if (sx + hw < 0 || sx - hw >= W) return null;
-    let vis = false;
-    for (let x = Math.max(0, (sx - hw) | 0), x1 = Math.min(W, Math.ceil(sx + hw)); x < x1; x++)
-      if (ZBV[x] > ctY - r - 0.6) {
-        vis = true;
-        break;
-      }
-    if (!vis) return null;
-  }
+  const ctY = voxSeen(cx, cy, (Math.hypot(X, Y, m.Z) * VSc) / 2);
+  if (!ctY) return null;
   let mnx = 1e9,
     mxx = -1e9,
     mny = 1e9,

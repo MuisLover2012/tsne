@@ -29,7 +29,7 @@ const ACT = {
   cycle: (2 * GAIT.walk * PSY * VS) / GAIT.stance, // cells walked in one full walk cycle at full reach: the feet never slide
   ramp: 0.24, // cells over which a walk's first and last steps grow and shrink
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
-  gap: 0.6, // how far apart two carriers walk with a body between them, cells
+  gap: 0.64, // how far apart two carriers walk with a body between them, cells
 };
 const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
@@ -41,9 +41,41 @@ const MOODS = {
   tired: { lean: 0.14, pitch: 0.2, shrug: -0.5, breath: [0.17, 1.1], sway: 0.8, tempo: 0.7, size: 0.7, blink: 2 },
   wary: { lean: 0.04, pitch: 0.05, shrug: 0.9, breath: [0.36, 0.6], sway: 0.4, tempo: 1.15, brow: "angry", dart: 1 },
   tense: { lean: 0.05, shrug: 1.2, breath: [0.4, 0.6], sway: 0.3, tempo: 1.2, brow: "angry", hands: "fist" },
-  afraid: { lean: -0.07, pitch: 0.08, shrug: 1.7, breath: [0.75, 1], sway: 0.5, tempo: 1.3, shake: 0.35, brow: "worried", mouth: "open", dart: 1 },
-  angry: { lean: 0.1, pitch: 0.1, shrug: 0.5, breath: [0.45, 1], sway: 0.4, tempo: 1.3, size: 1.3, brow: "angry", mouth: "frown", hands: "fist" },
-  sad: { lean: 0.18, pitch: 0.32, shrug: -0.8, breath: [0.18, 0.9], sway: 0.5, tempo: 0.6, size: 0.5, brow: "worried", mouth: "frown" },
+  afraid: {
+    lean: -0.07,
+    pitch: 0.08,
+    shrug: 1.7,
+    breath: [0.75, 1],
+    sway: 0.5,
+    tempo: 1.3,
+    shake: 0.35,
+    brow: "worried",
+    mouth: "open",
+    dart: 1,
+  },
+  angry: {
+    lean: 0.1,
+    pitch: 0.1,
+    shrug: 0.5,
+    breath: [0.45, 1],
+    sway: 0.4,
+    tempo: 1.3,
+    size: 1.3,
+    brow: "angry",
+    mouth: "frown",
+    hands: "fist",
+  },
+  sad: {
+    lean: 0.18,
+    pitch: 0.32,
+    shrug: -0.8,
+    breath: [0.18, 0.9],
+    sway: 0.5,
+    tempo: 0.6,
+    size: 0.5,
+    brow: "worried",
+    mouth: "frown",
+  },
   proud: { lean: -0.06, pitch: -0.08, shrug: -0.2, tempo: 0.9, size: 1.1 },
   pleased: { pitch: -0.03, tempo: 1.05, size: 1.1, mouth: "smile" },
   hurt: { lean: 0.28, side: 0.12, pitch: 0.15, shrug: 0.8, breath: [0.7, 0.8], sway: 1.4, brow: "worried", mouth: "open" },
@@ -224,15 +256,24 @@ const POSE_HANDS = {
   shrug: [PALM_UP, PALM_UP],
   give: [PALM_UP, PALM_UP],
   think: [null, { shape: "fist" }],
-  hips: [{ shape: "flat", n: [1, 0, 0], f: [0, 0.6, -1] }, { shape: "flat", n: [-1, 0, 0], f: [0, 0.6, -1] }],
-  cross: [{ shape: "flat", n: [0, -1, 0], f: [1, 0, 0.2] }, { shape: "flat", n: [0, -1, 0], f: [-1, 0, 0.2] }],
+  hips: [
+    { shape: "flat", n: [1, 0, 0], f: [0, 0.6, -1] },
+    { shape: "flat", n: [-1, 0, 0], f: [0, 0.6, -1] },
+  ],
+  cross: [
+    { shape: "flat", n: [0, -1, 0], f: [1, 0, 0.2] },
+    { shape: "flat", n: [0, -1, 0], f: [-1, 0, 0.2] },
+  ],
   deal: [null, PALM_IN(1)],
   guard: [PALM_OUT, PALM_OUT],
   grab: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   windup: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   strike: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   ...Object.fromEntries(
-    ["bar", "reachBar", "reachLow", "nudge", "table", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(k => [k, [PALM_DOWN, PALM_DOWN]]),
+    ["bar", "reachBar", "reachLow", "nudge", "table", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(k => [
+      k,
+      [PALM_DOWN, PALM_DOWN],
+    ]),
   ),
   ...Object.fromEntries(["package", "hug", "parcel", "hold", "lift"].map(k => [k, [PALM_IN(-1), PALM_IN(1)]])),
 };
@@ -248,7 +289,8 @@ function actCue(sc, a, c, cue) {
     A = (cue.act = { k: v, t0 }),
     cast = (id, thing) => {
       const b = sc.actors[id];
-      if (!b || b.ship || !!(b.prop || b.item) !== !!thing) bad(`${a.id} ${v}: '${id}' is not ${thing ? "a thing (a prop or an item)" : "someone"} in the cast`);
+      if (!b || b.ship || !!(b.prop || b.item) !== !!thing)
+        bad(`${a.id} ${v}: '${id}' is not ${thing ? "a thing (a prop or an item)" : "someone"} in the cast`);
       return b;
     },
     sides = x => (x === "both" ? ["L", "R"] : x === "L" || x === "R" ? [x] : bad(`${a.id} ${v} L, R or both`)),
@@ -419,7 +461,8 @@ function actThingCue(sc, a, c, cue, cast) {
     // a hand under it would be caught beneath: it comes round to the end before the thing lands
     for (const h of ["L", "R"]) {
       const q = s.hands && s.hands[h] && s.hands[h].now;
-      if (q && q.tgt && q.tgt.thing === T.id && /^under/.test(q.tgt.c)) actHand(a, h, t0, d * 0.4, { thing: T.id, c: q.tgt.c.replace("under", "side") + (/[LR]$/.test(q.tgt.c) ? "" : h) });
+      if (q && q.tgt && q.tgt.thing === T.id && /^under/.test(q.tgt.c))
+        actHand(a, h, t0, d * 0.4, { thing: T.id, c: q.tgt.c.replace("under", "side") + (/[LR]$/.test(q.tgt.c) ? "" : h) });
     }
     actPush(T, {
       k: "place",
@@ -629,7 +672,8 @@ function moodAt(s, t) {
   if (k >= 1) return B;
   const A = of(M.was),
     o = { ...(k < 0.5 ? A : B) };
-  for (const key of ["lean", "side", "pitch", "roll", "shrug", "shake", "sway", "tempo", "size"]) o[key] = A[key] + (B[key] - A[key]) * k;
+  for (const key of ["lean", "side", "pitch", "roll", "shrug", "shake", "sway", "tempo", "size"])
+    o[key] = A[key] + (B[key] - A[key]) * k;
   o.breath = [0, 1].map(i => A.breath[i] + (B.breath[i] - A.breath[i]) * k);
   return o;
 }
@@ -684,7 +728,8 @@ function autoLook(sc, id, t) {
 // them or there is nothing to look at. to: { mode } | a place | the name of someone or something
 function lookAngles(sc, s, to, t, seed) {
   if (!to) return null;
-  if (to.mode) return { ahead: [0, 0], down: [0, 0.45], up: [0, -0.35], away: [(seed % 2 < 1 ? 1 : -1) * 0.75, 0.12], free: null }[to.mode];
+  if (to.mode)
+    return { ahead: [0, 0], down: [0, 0.45], up: [0, -0.35], away: [(seed % 2 < 1 ? 1 : -1) * 0.75, 0.12], free: null }[to.mode];
   const who = to.name && sc.actors[to.name],
     W = who ? actorAt(sc, to.name, t) : null,
     p = W || placeOf(sc, to, t, () => {});
@@ -794,7 +839,13 @@ function handGoal(sc, me, side, q, t) {
       at = touchSurface(F, add3(c, mul3(out, 0.16)), mul3(out, -1), 0.2) || c,
       n = mul3(out, -1),
       f = axis ? square3(cross3(n, axis), n, fw) : fw;
-    return { at, n, f: axis && dot3(f, [0, 0, 1]) < -0.2 ? mul3(f, -1) : f, shape: q.shape || (part.grip ? "grip" : part.cup ? "cup" : "flat"), wrap: part.grip || 1.5 };
+    return {
+      at,
+      n,
+      f: axis && dot3(f, [0, 0, 1]) < -0.2 ? mul3(f, -1) : f,
+      shape: q.shape || (part.grip ? "grip" : part.cup ? "cup" : "flat"),
+      wrap: part.grip || 1.5,
+    };
   }
   // a point: the palm rests on it, facing down, unless the cue says how
   const p = placeOf(sc, g.p, t, () => {});
@@ -818,7 +869,13 @@ function actGoals(sc, a, s, t, rows, b, U) {
     // free: where the pose has the hand, palm toward the body
     const F = rigFrame(b),
       row = rows[i * 2 + 1],
-      free = { at: bodyPoint(b, U, row), n: frameDir(F, [-side, 0, 0]), f: frameDir(F, [0, 0.3, -1]), shape: "relaxed", wrap: 1.5 },
+      free = {
+        at: bodyPoint(b, U, row),
+        n: frameDir(F, [-side, 0, 0]),
+        f: frameDir(F, [0, 0.3, -1]),
+        shape: "relaxed",
+        wrap: 1.5,
+      },
       A = W || free,
       B = N || free,
       on = N ? k : 1 - k, // how far onto its target the hand is
@@ -830,7 +887,10 @@ function actGoals(sc, a, s, t, rows, b, U) {
       at,
       n: unit3(mix3(A.n, B.n, k)),
       f: unit3(mix3(A.f, B.f, k)),
-      hand: { shape: on > 0.55 ? g.shape : g.shape === "grip" || g.shape === "cup" ? "flat" : on > 0.2 ? g.shape : "relaxed", wrap: g.wrap + (1 - closing) * 1.2 },
+      hand: {
+        shape: on > 0.55 ? g.shape : g.shape === "grip" || g.shape === "cup" ? "flat" : on > 0.2 ? g.shape : "relaxed",
+        wrap: g.wrap + (1 - closing) * 1.2,
+      },
       reach: N && k < 1 ? N.at : null,
       on,
     };
@@ -841,7 +901,12 @@ function actGoals(sc, a, s, t, rows, b, U) {
 // ---- the body this frame ----
 // can this person be acted now (else 18m's own frames draw them: running, sneaking, knocked down, a body on a shoulder)
 const actable = (a, s) =>
-  !(a.prop || a.item || a.ship) && !(s.down && !s.limp) && !(s.mv && s.mode !== "walk") && s.lift === undefined && !(s.stoop > 0) && !(s.fall && !s.limp);
+  !(a.prop || a.item || a.ship) &&
+  !(s.down && !s.limp) &&
+  !(s.mv && s.mode !== "walk") &&
+  s.lift === undefined &&
+  !(s.stoop > 0) &&
+  !(s.fall && !s.limp);
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
   const tq = ACT.rate ? Math.round(t * ACT.rate) / ACT.rate : t,
@@ -865,7 +930,20 @@ function actPose(sc, a, s, t, bare) {
     stand = legs === "idle" && !s.mv,
     seat = legs === "sit" || legs === "perch",
     BW = [0.88, 1, 1.12][a.look.build ?? 1],
-    o = { lean: M.lean, side: M.side, twist: 0, yaw: 0, pitch: M.pitch, roll: M.roll, shrug: [M.shrug, M.shrug], hip: [0, 0], squat: 0, face: {}, arms: null, see: 0 };
+    o = {
+      lean: M.lean,
+      side: M.side,
+      twist: 0,
+      yaw: 0,
+      pitch: M.pitch,
+      roll: M.roll,
+      shrug: [M.shrug, M.shrug],
+      hip: [0, 0],
+      squat: 0,
+      face: {},
+      arms: null,
+      see: 0,
+    };
   let [rows, handPose] = actArms(s, M);
   // breathing: the shoulders rise and the chest opens a little with each breath in
   const br = 0.5 - 0.5 * Math.cos(2 * PI * (t * M.breath[0] + seed));
@@ -958,6 +1036,7 @@ function actPose(sc, a, s, t, bare) {
     rows = (rows || ARM_POSES.down).map(r => [...r]);
     const goals = actGoals(sc, a, s, t, rows, b, posePre(legs, null).U);
     if (goals[0] || goals[1]) {
+      rig.touch = true;
       for (let pass = 0; pass < 6; pass++) {
         U = posePre(legs, rig).U;
         let far = 0;
@@ -973,7 +1052,11 @@ function actPose(sc, a, s, t, bare) {
             d = r.away;
           const low = Math.max(0, -d[2]);
           if (low > 0.3 && !seat && g.at[2] - (b.oz || 0) < 0.42) rig.squat = Math.min(22, rig.squat + e * 1.3 * low);
-          rig.spine[0] = clamp(rig.spine[0] + e * (0.035 * Math.max(0, d[1]) + (d[1] > 0.1 ? 0.02 * low : 0)), -0.3, seat ? 0.5 : 0.3 + 0.75 * Math.min(1, rig.squat / 15));
+          rig.spine[0] = clamp(
+            rig.spine[0] + e * (0.035 * Math.max(0, d[1]) + (d[1] > 0.1 ? 0.02 * low : 0)),
+            -0.3,
+            seat ? 0.5 : 0.3 + 0.75 * Math.min(1, rig.squat / 15),
+          );
           rig.spine[1] = clamp(rig.spine[1] - e * 0.03 * d[0], -0.45, 0.45);
           rig.spine[2] = clamp(rig.spine[2] + (i ? 1 : -1) * e * 0.03 * Math.max(0, d[1]), -0.6, 0.6);
         });
@@ -999,22 +1082,31 @@ function actPose(sc, a, s, t, bare) {
     }
   }
   if (s.raw) Object.assign(rig, s.raw);
-  return actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig);
+  return actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig, !!rig.touch);
 }
 // the model for these legs, arms, head and rig: kept by what it shows, the oldest dropped. Numbers are rounded to
 // what a voxel can show, so a body that barely moves isn't rebuilt
-function actBuild(a, legs, rows, head, rig) {
+function actBuild(a, legs, rows, head, rig, fine) {
   const r = (v, k) => Math.round(v * k) / k,
-    A = rows && rows.map(p => p.map(v => r(v, 4))),
-    H = head.map(v => r(v, 25)),
+    c = fine ? 1 : 0.5, // a body with a hand on something is built to the finest step; the rest move in steps twice as big
+    A = rows && rows.map(p => p.map(v => r(v, 4 * c))),
+    H = head.map(v => r(v, 25 * c)),
     R = {
       ...rig,
-      spine: rig.spine.map(v => r(v, 50)),
-      hip: rig.hip.map(v => r(v, 4)),
-      shrug: rig.shrug.map(v => r(v, 4)),
+      spine: rig.spine.map(v => r(v, 50 * c)),
+      hip: rig.hip.map(v => r(v, 4 * c)),
+      shrug: rig.shrug.map(v => r(v, 4 * c)),
       squat: r(rig.squat || 0, 4),
       far: rig.spine[0] > 0.15 || rig.squat > 3 || !!(A && A.some(p => p[1] > 11.5)),
-      hands: rig.hands.map(h => h && { ...h, wrap: h.wrap !== undefined ? r(h.wrap, 2) : undefined, f: h.f && h.f.map(v => r(v, 8)), n: h.n && h.n.map(v => r(v, 8)) }),
+      hands: rig.hands.map(
+        h =>
+          h && {
+            ...h,
+            wrap: h.wrap !== undefined ? r(h.wrap, 2) : undefined,
+            f: h.f && h.f.map(v => r(v, 8)),
+            n: h.n && h.n.map(v => r(v, 8)),
+          },
+      ),
     },
     key = legs + "|" + JSON.stringify([A, H, R]),
     C = a.act || (a.act = new Map());
@@ -1037,10 +1129,21 @@ const LIMP = {
   spine: [0.34, 0, 0],
   head: [0.25, -0.5, 0.12],
   legs: [
-    [[-4.6, 4.2, 14], [-6.6, 6.2, 4.4]],
-    [[4.6, 4.2, 14], [6.6, 6.2, 4.4]],
+    [
+      [-4.6, 4.2, 14],
+      [-6.6, 6.2, 4.4],
+    ],
+    [
+      [4.6, 4.2, 14],
+      [6.6, 6.2, 4.4],
+    ],
   ],
-  arms: [[-8, -4.5, 37], [-9.2, -10.5, 32.5], [7.6, -2, 36.5], [5.5, 3.5, 30.5]], // the left trails, the right lies across the belly
+  arms: [
+    [-8, -4.5, 37],
+    [-9.2, -10.5, 32.5],
+    [7.6, -2, 36.5],
+    [5.5, 3.5, 30.5],
+  ], // the left trails, the right lies across the belly
   feet: [0, 0.5, 24.5], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
   arms0: [0, 8.2, 31], // where the one at the head holds them up under the arms: in front of the chest
 };
@@ -1057,7 +1160,10 @@ function actCarry(sc, lead, mate, body, t0, d) {
     t1 = t0 + d * 0.3,
     step = (a, x, y) => {
       const s = actorAt(sc, a.id, t0),
-        pts = [{ x: s.x, y: s.y, z: undefined }, { x, y, z: undefined }],
+        pts = [
+          { x: s.x, y: s.y, z: undefined },
+          { x, y, z: undefined },
+        ],
         len = Math.hypot(x - s.x, y - s.y);
       if (len > 0.02) a.cues.push({ t0, t1, v: "walk", pts, len, mode: "walk", endFa: fa, ln: 0 });
       else a.cues.push({ t0, t1, v: "face", d: { deg: (fa * 180) / PI }, from: s.fa, ln: 0 });
@@ -1065,7 +1171,17 @@ function actCarry(sc, lead, mate, body, t0, d) {
     };
   step(lead, an[0] + u[0] * 0.1, an[1] + u[1] * 0.1);
   const start = step(mate, top[0] - u[0] * 0.02, top[1] - u[1] * 0.02);
-  mate.cues.push({ t0: t1, t1, stage: "follow", lead: lead.id, start, gap: l * (50 / 54) + 0.09, gap1: ACT.gap, g0: t0 + d * 0.6, d: d * 0.4 });
+  mate.cues.push({
+    t0: t1,
+    t1,
+    stage: "follow",
+    lead: lead.id,
+    start,
+    gap: l * (50 / 54) + 0.09,
+    gap1: ACT.gap,
+    g0: t0 + d * 0.6,
+    d: d * 0.4,
+  });
   for (const h of ["L", "R"]) {
     actHand(lead, h, t1, d * 0.3, { who: body.id, part: "ankle" + h });
     actHand(mate, h, t1, d * 0.3, { who: body.id, part: "armpit" + h });
@@ -1079,8 +1195,17 @@ function limpPose(sc, a, s, t) {
   const q = s.limp,
     k = smooth01((t - q.t0) / (q.d || 0.01)),
     r = v => v.map(x => x * k),
-    rig = { spine: r(LIMP.spine), hip: [0, 0], shrug: [0, 0], squat: 0, hands: [null, null], face: { eyes: "shut" }, legs: k > 0.02 ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k))) : null, far: true },
-    B = actBuild(a, "idle", mixArms(ARM_POSES.down, LIMP.arms, k), r(LIMP.head), rig),
+    rig = {
+      spine: r(LIMP.spine),
+      hip: [0, 0],
+      shrug: [0, 0],
+      squat: 0,
+      hands: [null, null],
+      face: { eyes: "shut" },
+      legs: k > 0.02 ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k))) : null,
+      far: true,
+    },
+    B = actBuild(a, "idle", mixArms(ARM_POSES.down, LIMP.arms, k), r(LIMP.head), rig, true),
     L = B.m.limbs,
     mid = (A, j) => planGrid(mix3(A[0][j], A[1][j], 0.5)),
     at = (id, p) => {
@@ -1127,7 +1252,11 @@ function actTouches(sc, t) {
       if (!q || !q.tgt || tq < q.t0 + q.d) return;
       const g = q.tgt,
         P = g.thing ? actorAt(sc, g.thing, tq) : null,
-        T = g.thing ? { m: sc.actors[g.thing].look, x: P.x, y: P.y, fa: P.fa, oz: P.z || 0, lean: null } : g.who ? castBody(sc, g.who, actorAt(sc, g.who, tq), tq) : null,
+        T = g.thing
+          ? { m: sc.actors[g.thing].look, x: P.x, y: P.y, fa: P.fa, oz: P.z || 0, lean: null }
+          : g.who
+            ? castBody(sc, g.who, actorAt(sc, g.who, tq), tq)
+            : null,
         on = g.thing ? `${g.thing} ${g.c}` : g.who ? `${g.who}.${g.part}` : "a point",
         hf = handFrame(B, i);
       let r;

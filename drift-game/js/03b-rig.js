@@ -49,9 +49,20 @@ function rigRot(a, b, c) {
     cb * ca,
   ];
 }
-const turn3 = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]],
-  turnBack3 = (M, v) => [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[4] * v[1] + M[7] * v[2], M[2] * v[0] + M[5] * v[1] + M[8] * v[2]],
-  turnMul = (A, B) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => A[i - (i % 3)] * B[i % 3] + A[i - (i % 3) + 1] * B[(i % 3) + 3] + A[i - (i % 3) + 2] * B[(i % 3) + 6]);
+const turn3 = (M, v) => [
+    M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+    M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+    M[6] * v[0] + M[7] * v[1] + M[8] * v[2],
+  ],
+  turnBack3 = (M, v) => [
+    M[0] * v[0] + M[3] * v[1] + M[6] * v[2],
+    M[1] * v[0] + M[4] * v[1] + M[7] * v[2],
+    M[2] * v[0] + M[5] * v[1] + M[8] * v[2],
+  ],
+  turnMul = (A, B) =>
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
+      i => A[i - (i % 3)] * B[i % 3] + A[i - (i % 3) + 1] * B[(i % 3) + 3] + A[i - (i % 3) + 2] * B[(i % 3) + 6],
+    );
 // the body plan and the person grid, both ways (a plan point is [across, forward, height] on the 24 x 22 x 54 plan)
 const planGrid = p => [PCX + (p[0] - 11.5) * PSX, PCY + (p[1] - 11) * PSY, p[2] * PS],
   gridPlan = g => [11.5 + (g[0] - PCX) / PSX, 11 + (g[1] - PCY) / PSY, g[2] / PS],
@@ -112,7 +123,12 @@ function rigWarp(g, H, B) {
     z0 = Math.floor(za),
     zN = Nw[2] - 10,
     [hx0, hx1, hy0, hy1, hz0, hz1] = voxBounds(H, WX, WY, VZ, 0),
-    hr = Math.hypot(Math.max(N[0] + GPX - hx0, hx1 + 1 - N[0] - GPX), Math.max(N[1] + GPY - hy0, hy1 + 1 - N[1] - GPY), Math.max(N[2] - hz0, hz1 + 1 - N[2])) + 1; // nothing of the head is further than this from the neck
+    hr =
+      Math.hypot(
+        Math.max(N[0] + GPX - hx0, hx1 + 1 - N[0] - GPX),
+        Math.max(N[1] + GPY - hy0, hy1 + 1 - N[1] - GPY),
+        Math.max(N[2] - hz0, hz1 + 1 - N[2]),
+      ) + 1; // nothing of the head is further than this from the neck
   for (let z = z0; z < VZ; z++) {
     const dz = z + 0.5,
       ez = dz - C2[2],
@@ -130,7 +146,8 @@ function rigWarp(g, H, B) {
         if (sz >= zh) {
           const sx = Math.floor(C[0] + M[0] * ex + M[3] * ey + M[6] * ez),
             sy = Math.floor(C[1] + M[1] * ex + M[4] * ey + M[7] * ez);
-          if (sx >= -GPX && sy >= -GPY && sx < VX + GPX && sy < VY + GPY && sz < VZ) c = S[Math.floor(sz) * VXY + sy * WX + sx + o0];
+          if (sx >= -GPX && sy >= -GPY && sx < VX + GPX && sy < VY + GPY && sz < VZ)
+            c = S[Math.floor(sz) * VXY + sy * WX + sx + o0];
         } else if (dz < zh) {
           // below the hip line the legs lean after the pelvis
           const sx = Math.floor(x + 0.5 - hs[0] * w),
@@ -174,9 +191,18 @@ const HAND_SHAPES = {
   flat: () => [HAND_PALM, [3.2, 6.2, -0.7, 0.6, -1.8, 1.8], HAND_THUMB],
   // flat with the fingertips turned up: under something carried
   cup: () => [HAND_PALM, [3.2, 5.4, -0.7, 0.6, -1.8, 1.8], [4.6, 5.8, 0.6, 2.2, -1.8, 1.8], HAND_THUMB],
-  fist: () => [[-0.6, 3.4, -0.8, 0.8, -1.8, 1.8], [1.4, 4, 0.8, 2.4, -1.8, 1.8], [0.8, 3, 0, 2, 1.8, 2.8]],
+  fist: () => [
+    [-0.6, 3.4, -0.8, 0.8, -1.8, 1.8],
+    [1.4, 4, 0.8, 2.4, -1.8, 1.8],
+    [0.8, 3, 0, 2, 1.8, 2.8],
+  ],
   // a fist with the first finger out
-  point: () => [[-0.6, 3.4, -0.8, 0.8, -1.8, 1.8], [1.4, 4, 0.8, 2.4, -1.8, 0.6], [3.4, 6.8, -0.7, 0.5, 0.6, 1.8], [0.8, 3, 0, 2, 1.8, 2.8]],
+  point: () => [
+    [-0.6, 3.4, -0.8, 0.8, -1.8, 1.8],
+    [1.4, 4, 0.8, 2.4, -1.8, 0.6],
+    [3.4, 6.8, -0.7, 0.5, 0.6, 1.8],
+    [0.8, 3, 0, 2, 1.8, 2.8],
+  ],
   // closed round something r thick each way (a wrist, an ankle, a handle, a glass, the edge of a box): the palm on
   // it, the fingers down the far side and (when it is thin enough) hooked under, the thumb down the near side
   grip: r => {
@@ -375,9 +401,14 @@ function touchGap(b, i, t) {
     for (let dz = -R; dz <= R; dz++)
       for (let dy = -R; dy <= R; dy++)
         for (let dx = -R; dx <= R; dx++)
-          if (solid(x + dx, y + dy, z + dz)) gap = Math.min(gap, Math.hypot(x + dx + 0.5 - p[0], y + dy + 0.5 - p[1], z + dz + 0.5 - p[2]) * T.s);
+          if (solid(x + dx, y + dy, z + dz))
+            gap = Math.min(gap, Math.hypot(x + dx + 0.5 - p[0], y + dy + 0.5 - p[1], z + dz + 0.5 - p[2]) * T.s);
   }
   // between voxel middles there is half a voxel of each side's own stuff
   gap = Math.max(0, gap - T.s / 2 - F.s / 2);
-  return { gap: +(gap * CM).toFixed(1), deep: +(Math.max(0, deep - T.s / 2) * CM).toFixed(1), inside: +(inside / (pts.length || 1)).toFixed(2) };
+  return {
+    gap: +(gap * CM).toFixed(1),
+    deep: +(Math.max(0, deep - T.s / 2) * CM).toFixed(1),
+    inside: +(inside / (pts.length || 1)).toFixed(2),
+  };
 }

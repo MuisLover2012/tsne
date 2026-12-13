@@ -186,6 +186,12 @@ from a to b), so arms move instead of snapping. Sitting changes at once.
 `idle`, `sit` (on a bench or chair), `perch` (on a high stool: thighs level, feet on the rail), `crouch`, `half`. When
 only the arms change (`perch+bar` to `perch+deal`) they ease; the seat stays put.
 
+## Acting and touch
+
+Holding, handing over, putting down, a hand on something, moods, reactions and looks have their own guide: **`ACTING.md`**
+(`hold`, `take`, `give`, `put`, `push`, `touch`, `release`, `feel`, `react`, `look`, `glance`, `lean`). Check touches with
+`node drift-game/tools/acting.js NAME --check`.
+
 ## Talking
 
 `say ID "words" [for D]`: the line shows as a subtitle with their name above it, for about three words a second (at
@@ -277,7 +283,7 @@ People and things:
 | cue | what they do |
 |---|---|
 | `ID knock [toward DIR]` | knocked out: they topple (the guards' fall), toward DIR (backwards unless told), and lie limp |
-| `ID carry B [with C] [over D]` | B is lifted over D (0.9) from where they lie and carried: over ID's shoulder (the body-carry pose), or with C between them, B's ankles in ID's hands and C at B's head, walking in ID's steps. Walk ID; B and C follow (and hide when ID hides) |
+| `ID carry B [with C] [over D]` | B is lifted over D (0.9) from where they lie and carried: over ID's shoulder (the body-carry pose), or with C between them: they step to B's ends, crouch, take the ankles and under the arms, and lift B limp between them (ACTING.md), C walking in ID's steps. Walk ID; B and C follow (and hide when ID hides) |
 | `cast pkg = item package at X Y [Z]` | a thing to hold (kinds in `STAGE_ITEMS`: `package`, brown, wrapped and tied) |
 | `ID hold ITEM` / `ID take ITEM [over D]` | it is in their hands now / they stoop, pick it up and stand holding it (1.2 s) |
 | `ID drop ITEM [to PLACE] [over D]` | it leaves their hands and lands there, tumbling (thrown, if the hit throws them) |

@@ -404,7 +404,8 @@ function actorCue(sc, a, c) {
   if (a.prop && !["at", "show", "hide", "with", "down", "slide"].includes(v))
     bad(`${a.id} is a thing: at, with SOMEONE (carried in their hands), down (let go where it is), slide to X Y Z, show, hide`);
   if (a.ship && SHIP_CUES.includes(v)) return shipCue(sc, a, c, o); // firing, blasts, going dead (18s)
-  if (ACT_VERBS.includes(v)) actCue(sc, a, c, cue); // looking, moods, reactions, touching, holding and handing over (18t)
+  if (ACT_VERBS.includes(v))
+    actCue(sc, a, c, cue); // looking, moods, reactions, touching, holding and handing over (18t)
   else if (v === "with") {
     if (!sc.actors[w[2]] || sc.actors[w[2]].prop || sc.actors[w[2]].ship) bad(`${a.id} with needs someone from the cast`);
     return void actWith(sc, a, w[2], t0); // in their hands (18t)
@@ -509,7 +510,8 @@ function actorAt(sc, id, t) {
     if (c.t0 > t) break;
     const k = c.t1 > c.t0 ? clamp((t - c.t0) / (c.t1 - c.t0), 0, 1) : 1;
     // a thing's own cues (put somewhere, slid, dropped) take it out of whoever's hands it was in (18t)
-    if (s.pl && !c.act && (c.v === "at" || c.pts || c.stage === "fall")) s.pl = { now: { free: true, t0: c.t0, d: 0 }, was: s.pl.now };
+    if (s.pl && !c.act && (c.v === "at" || c.pts || c.stage === "fall"))
+      s.pl = { now: { free: true, t0: c.t0, d: 0 }, was: s.pl.now };
     if (c.act !== undefined) actState(s, c, t);
     else if (c.stage) stageState(sc, s, c, t, k);
     else if (c.v === "at") {
@@ -859,6 +861,7 @@ function drawCast() {
       drawVox(a.look, s.x, s.y, s.fa, false, s.z);
       continue;
     }
+    if (!voxSeen(s.x, s.y, 0.8)) continue; // out of the picture: not worked out at all
     const b = castBody(sc, id, s, CUT.t);
     if (!s.down) floorShadow(b.x, b.y, 0.2);
     VMARK = 2; // marked as the cast's pixels, for the rim light (18r)
@@ -1057,7 +1060,7 @@ function cutPad() {
 // ---- checks, for tools/cutscene.js and smoke: what would look wrong, without watching it ----
 // returns a list of warnings (people walking through walls, the camera in a wall, the speaker off screen, lines
 // too fast to read, people standing inside each other)
-function cutCheck(name) {
+function cutCheck(name, touches) {
   const sc = compileScene(name),
     out = [],
     warn = (ln, m) => out.length < 40 && !out.some(o => o.m === m) && out.push({ ln, m: `line ${ln}: ${m}` });
@@ -1103,6 +1106,14 @@ function cutCheck(name) {
     if (!a.vis || off > half * 0.95) warn(s.ln, `${s.who} speaks off screen at ${t.toFixed(2)} s`);
     else if (!sc.space && wallBetween(c.x, c.y, a.x, a.y)) warn(s.ln, `${s.who} speaks behind a wall at ${t.toFixed(2)} s`);
   }
+  // touches (18t): a hand that never gets onto what it holds, sits in it, or can't reach (slow: only when asked)
+  if (touches)
+    for (const w of actCheck(name))
+      if (w.bad > 0.35)
+        warn(
+          0,
+          `${w.touch}: off for ${w.bad} s (gap ${w.gap} cm, sunk ${w.deep} cm${w.short ? `, ${w.short} cm out of reach: stand them closer` : ""})`,
+        );
   return out;
 }
 // is there a wall on the straight line between two points

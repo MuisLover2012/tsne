@@ -2998,7 +2998,7 @@ const SHOTS = process.argv.includes("--shots");
     CUT.t = 9;
     renderWalk();
     r.view = !!CUR.view && CUR.view.seen > 50;
-    r.held = actorAt(CUT.sc, "pkg", 46.5).with === "hood";
+    r.held = ((actorAt(CUT.sc, "pkg", 45.9).pl || {}).now || {}).by === "hood"; // on his palm, out from under the cloak (18t)
     // the club's life (18m loop, 18r smoke): the horn player steps through his playing poses, smoke rises off a cigarette
     r.plays = new Set([0.1, 0.55, 1, 1.45].map(t => shownPose(actorAt(CUT.sc, "horn", t)))).size > 1;
     cutSeek(14);
@@ -3011,6 +3011,52 @@ const SHOTS = process.argv.includes("--shots");
     return r;
   });
   check("the opening bar shows the fleet through its window", ob.warns === 0 && ob.plain && ob.view && ob.held && ob.after, ob);
+  // acting (03b-rig, 18t): a posed body bends and has real hands; in a hand-over every hand is on the thing's surface
+  // (measured on the voxels: no gap, not sunk in), the thing changes hands, and a mood changes how a body stands; a
+  // limp body hangs between two carriers' hands; the opening's touches measure on
+  const ac = await ev(() => {
+    resetRoom(SETUP_START);
+    const r = {},
+      m = voxPerson(LOOK, "idle", ARM_POSES.give, [0.5, 0.1, 0], { spine: [0.3, 0, 0.2], hands: [{ shape: "flat" }, { shape: "grip", wrap: 1.5 }] });
+    r.hands = m.limbs.hands.length === 2 && m.limbs.hands.every(h => h.cells.length > 8);
+    r.plain = !voxPerson(LOOK, "idle").limbs.hands;
+    const n = addScene(`scene acttest "acting test"
+cast you  = you  at 4.2 23.6 face E
+cast pell = pell at 4.68 23.6 face W
+cast pkg = prop package at 4.5 23.6 0
+cast g1 = guard at 6.5 23.3 face W
+cast g2 = guard at 7.6 23.9 face W
+cast v  = guard at 7 23.6 face E
+hide guards
+hide people
+0     pell hold pkg
+0     pell feel sad
+0.3   v knock toward W
+0.5   pell give pkg to you over 2
+3     you hold pkg under over .8
+3     g1 carry v with g2 over 1.6
+4.5   you put pkg down
+6     end
+`);
+    const rows = actCheck(n);
+    r.touches = rows.length;
+    r.off = rows.filter(w => w.bad > 0.35).map(w => w.touch);
+    const sc = compileScene(n),
+      by = t => ((actorAt(sc, "pkg", t).pl || {}).now || {}).by;
+    r.passed = by(0.4) === "pell" && by(2.6) === "you" && !by(5.9);
+    r.down = (actorAt(sc, "pkg", 5.9).z || 0) < 0.05;
+    r.mood = moodAt(actorAt(sc, "pell", 2), 2).lean > 0.1 && actPose(sc, sc.actors.pell, actorAt(sc, "pell", 5), 5).act.rig.spine[0] > 0.1;
+    r.limp = !!castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).m.limbs.warp && castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).oz > 0.2;
+    const o1 = compileScene("opening1"),
+      o3 = compileScene("opening3");
+    r.opening = [...actTouches(o1, 45.9), ...actTouches(o3, 10), ...actTouches(o3, 47)].map(q => Math.max(q.gap, q.deep));
+    return r;
+  });
+  check(
+    "acting: hands measured on what they hold, a hand-over, a put-down, a mood, a limp carry, the opening's touches",
+    ac.hands && ac.plain && ac.touches >= 9 && !ac.off.length && ac.passed && ac.down && ac.mood && ac.limp && ac.opening.length >= 7 && ac.opening.every(v => v <= 4),
+    ac,
+  );
   check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
   // the opening's second part (opening1b): it reads clean, the runner ends up sitting at the helm, the stranger beside him
   const oh = await ev(() => {

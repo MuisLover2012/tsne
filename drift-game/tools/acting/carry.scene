@@ -1,0 +1,16 @@
+scene labcarry "Lab: two carry one"
+cast a = guard at 4.2 23.6 face E
+cast b = guard at 5.2 23.6 face W
+cast v = pell at 4.7 23.6 face E
+hide guards
+hide people
+0     cam two a b zoom 1.4
+0.3   v knock toward W
+1.5   a walk to 5.0 23.4
+1.5   b walk to 4.3 23.3
+>     b walk to 3.8 23.4
+
+
+4     a carry v with b over 1.6
+6     a walk to 7 23.6
+10    end
