@@ -43,6 +43,8 @@ function introStart() {
   INTRO.met = false;
   INTRO.ride = null;
   INTRO.opened = false;
+  INTRO.said = 0;
+  INTRO.hint = false;
   introGo("berth-row");
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
@@ -144,8 +146,8 @@ on("built", () => {
         return live(() => !INTRO.dressed && !INTRO.lock) ? I.closet.x : -99;
       },
       y: I.closet.y,
-      n: "Closet",
-      a: () => "get dressed",
+      n: "Locker",
+      a: () => INTRO_DATA.locker,
       f: introDress,
     });
   }
@@ -198,6 +200,9 @@ function introOpenDoor() {
   INTRO.t = 0;
   setPrompt(null);
   INTRO.from = { x: P.x, y: P.y, a: P.a };
+  INTRO.hint = false;
+  introNote("hint", null);
+  introNote("voice", null);
   sfx("door", 0.8, { pos: [I.door.x, I.door.y] });
   const hob = personById("hob");
   if (hob) hob.hidden = false;
@@ -208,7 +213,8 @@ function introHobTalk(p, node) {
   const T = INTRO_DATA.hob,
     open = T.open || "Rent. You're late again. Same payment as last time.",
     job = T.job || T.hello.replace(open, "").trim();
-  if (node === "why") return { text: T.why, opts: [[T.take, () => void introTakeCells()]] };
+  if (node === "where") return { text: T.where, opts: [[T.take, () => void introTakeCells()]] };
+  if (node === "why") return { text: T.why, opts: [[T.whereAsk, () => "where"]] };
   if (node === "job") return { text: job, opts: [[T.ask, () => "why"]] };
   return { text: open, opts: [[T.listen || "I know.", () => "job"]] };
 }
@@ -237,7 +243,7 @@ on("cutend", d => {
     else D.hold = 0; // shut: it does not open until you are dressed
   }
   for (const id of INTRO_DATA.after) lifeStart(id); // Hob goes on to the next late payer; someone pounds on a door
-  toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[1], 3);
+  toast(INTRO_DATA.steps.dress, 4.5);
 });
 // the closet: your clothes go on; your look changes from undershirt to your own outfit
 function introDress() {
@@ -269,6 +275,8 @@ function introLock(dt) {
       P.cr = 0;
       P.pitch = 0;
       toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
+      introCall(false);
+      INTRO.hint = true;
     }
   } else if (INTRO.lock === "open") {
     const D = DOORS[introDoorKey()],
@@ -296,7 +304,7 @@ function introLock(dt) {
       INTRO.lock = null;
       introFade(0);
       if (INTRO.step < 3 && INTRO.step >= 2) INTRO.step = 3;
-      toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[2], 3.5);
+      toast(INTRO_DATA.steps.bar, 4.5);
     }
   } else if (INTRO.lock === "card") {
     const M = LEVEL.meet,
@@ -325,18 +333,88 @@ on("prompt", A => {
   A.t = "Talk to Hob";
   A.cb = () => startTalk(hob, "hello");
 });
-// left alone at the bunk, Hob knocks again, and says so
+// Hob's voice through the door: the next line of his calls, as a mumble from his side of the door and a caption (INTRO.said counts them)
+function introCall(knock) {
+  INTRO.said |= 0;
+  const C = INTRO_DATA.wake.calls,
+    t = C[INTRO.said++ % C.length],
+    hob = personById("hob");
+  if (knock) sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
+  if (hob) bark(hob, t, 1);
+  introNote("voice", "Hob, through the door: " + t, 4);
+}
+// left alone at the bunk, Hob knocks again and calls through the door
 function introIdle(dt) {
   INTRO.idle += dt;
   if (INTRO.idle < INTRO_DATA.wake.again) return;
   INTRO.idle = 0;
-  sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
-  const hob = personById("hob");
-  if (hob) bark(hob, INTRO_DATA.wake.callout, 1);
+  introCall(true);
 }
+// the two lines of words at the foot of the picture: the voice caption (a few seconds) and the first-time hint (until it is done)
+const NOTE = { voice: { t: 0 }, hint: { t: 0 } };
+function introNote(k, text, secs) {
+  let el = $("intro" + k);
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "intro" + k;
+    el.className = "introNote " + k;
+    document.body.appendChild(el);
+  }
+  NOTE[k].t = text ? secs || 999 : 0;
+  el.textContent = text || "";
+  el.style.display = text ? "block" : "none";
+}
+// the hint changes with where you stand: walk to the door, then press the key (only in the first minutes of a new game's intro)
+on("tick", d => {
+  if (NOTE.voice.t > 0 && (NOTE.voice.t -= d.dt) <= 0) introNote("voice", null);
+  if (NOTE.voice.t > 0 && (!INTRO.on || INTRO.opened || INTRO.step !== 1 || TALK.p || LEVEL.id !== "berth-row"))
+    introNote("voice", null); // only while Hob is behind the door
+  if (!INTRO.hint) return;
+  const I = LEVEL.intro,
+    H = INTRO_DATA.wake;
+  if (!INTRO.on || INTRO.opened || !I || LEVEL.id !== "berth-row" || TALK.p) return introNote("hint", null);
+  const near = Math.hypot(P.x - I.door.x, P.y - I.door.y) < H.hintNear,
+    t = H.hint[near ? 1 : 0].replace("{key}", padOn() ? "A" : "E"),
+    el = $("introhint");
+  if (!el || el.textContent !== t || el.style.display === "none") introNote("hint", t);
+});
+// a line about each new place the first time you are in it: the row once you step out into the hall, the Well a moment after you arrive
+on("tick", d => {
+  if (!INTRO.on || INTRO.lock || INTRO.ride || INTRO.arrive || TALK.p || CUT.on) return;
+  const k = LEVEL.id,
+    say = INTRO_DATA.places[k],
+    seen = (INTRO.seen = INTRO.seen || {});
+  INTRO.here = INTRO.lv === k ? INTRO.here + d.dt : ((INTRO.lv = k), 0);
+  if (!say || seen[k] || (k === "berth-row" ? !INTRO.dressed || P.y > 9 : INTRO.here < 2.5)) return;
+  seen[k] = 1;
+  toast(say, 6);
+});
+// in the intro your pack is empty: no guns, armour, ammo or gear anywhere in the suit menu (a stand-in "Nothing" on every shelf), no
+// worn slots, and the wheel's Inventory card shows only your cells (the money is S.cr, shown by the HUD)
+const NOTHING = {
+  id: "none",
+  n: "Nothing",
+  q: "",
+  d: "You carry nothing of this kind.",
+  owned: false,
+  acts: [],
+  model: () => voxModel(2, 2, 2, () => 0),
+};
+for (const c of ITEM_CATS) {
+  const all = c.items;
+  c.items = () => (INTRO.on ? [NOTHING] : all());
+}
+const hubLeft = HUB.find(h => h.at === "left"),
+  subAll = hubLeft.sub;
+hubLeft.sub = () => (INTRO.on ? S.cr + " cells" : subAll());
+const wornSlotsAll = wornSlots;
+wornSlots = () => wornSlotsAll().map(w => (INTRO.on ? [w[0], w[1], null] : w));
 // Start over leaves the intro
 on("newgame", () => {
   INTRO.on = false;
+  INTRO.hint = false;
+  introNote("hint", null);
+  introNote("voice", null);
   INTRO.step = 0;
   INTRO.lock = INTRO.ride = INTRO.arrive = null;
   introFade(0);

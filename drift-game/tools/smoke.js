@@ -4963,6 +4963,9 @@ hide people
       talkPick(0);
       talkSkip();
       r.why = TALK.node === "why" && TALK.say.text.startsWith("I know it's rough out here, kid.");
+      talkPick(0);
+      talkSkip();
+      r.where = TALK.node === "where" && TALK.say.text.includes("get dressed first");
       const before = S.cr;
       talkPick(0);
       r.cutscene = CUT.on && CUT.sc.name === "hobcells";
@@ -4974,10 +4977,10 @@ hide people
     });
     check(
       "intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells",
-      door.prompt && door.talk && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns,
+      door.prompt && door.talk && door.hello && door.why && door.where && door.cutscene && door.cells === 5 && door.done && !door.warns,
       door,
     );
-    check("intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells", door.prompt && door.talk && door.early && door.opener && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns, door);
+    check("intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells", door.prompt && door.talk && door.early && door.opener && door.hello && door.why && door.where && door.cutscene && door.cells === 5 && door.done && !door.warns, door);
     const dress = await iv(() => {
       const r = {};
       P.x = 8.5;
@@ -4986,14 +4989,14 @@ hide people
       sim(1);
       r.shut = DOORS[9 * MW + 8].open < 0.1;
       promptCB();
-      r.notLike = $("toast").textContent === "Not like this.";
+      r.notLike = $("toast").textContent.startsWith("Not like this.");
       r.undressed = GEAR_ST.worn.outfit === "undershirt";
       const l0 = JSON.stringify(myLook());
       P.x = 9.1;
       P.y = 10.4;
       P.a = Math.PI;
       sim(0.2);
-      r.closet = $("prompt").textContent.includes("get dressed");
+      r.closet = $("prompt").textContent.includes("Get dressed");
       promptCB();
       sim(2);
       r.dressed = INTRO.dressed && INTRO.step === 3 && GEAR_ST.worn.outfit === "deckhand" && JSON.stringify(myLook()) !== l0;
@@ -5003,7 +5006,7 @@ hide people
       sim(1);
       r.opens = DOORS[9 * MW + 8].open > 0.9;
       const st = trackedStep();
-      r.marked = st.t === "Go down to the bar" && !!st.where();
+      r.marked = st.t.startsWith("Go down to the bar") && !!st.where();
       return r;
     });
     check(
@@ -5452,6 +5455,55 @@ hide people
       return r;
     });
     check("intro: Esc in Hob's talk leaves 'Talk to Hob' at the open door, not 'open it'", Object.values(esc).every(Boolean), esc);
+    const open1 = await rv(() => {
+      const r = {};
+      endTalk();
+      sim(0.2);
+      INTRO.step = 1;
+      INTRO.opened = false;
+      INTRO.lock = null;
+      INTRO.dressed = false;
+      INTRO.hint = true;
+      introCall(true);
+      P.x = 8.5;
+      P.y = 10.0;
+      sim(0.3);
+      r.voice = $("introvoice").style.display === "block" && $("introvoice").textContent.includes("It's Hob");
+      r.hint = $("introhint").style.display === "block" && $("introhint").textContent.includes("open the door");
+      INTRO.opened = true;
+      INTRO.hint = false;
+      introNote("hint", null);
+      introNote("voice", null);
+      INTRO.step = 2;
+      P.x = 9.1;
+      P.y = 10.4;
+      P.a = Math.PI;
+      sim(0.3);
+      r.locker = $("prompt").textContent.includes("Get dressed");
+      return r;
+    });
+    check("intro: Hob calls through the door (his name, the rent), a first-time hint says E, and the locker prompt says Get dressed", Object.values(open1).every(Boolean), open1);
+    const empty = await rv(() => {
+      const r = {};
+      INTRO.on = true;
+      openSuit(1);
+      r.cats = ITEM_CATS.every(c => c.items().length === 1 && c.items()[0].id === "none");
+      r.slots = wornSlots().every(w => !w[2]);
+      r.text = !/Skitter|Warden|Hush|Vest|Charge packs/.test($("menu").textContent);
+      closeSuit();
+      return r;
+    });
+    check("intro: the suit menu is empty in the intro (no weapons, armour, gear or quick slots)", Object.values(empty).every(Boolean), empty);
+    const grog = await rv(() => {
+      const r = {},
+        pour = CHATS["dc-keep"].opts[0][2];
+      S.cr = 3;
+      r.short = /Grog's 5/.test(pour()) && S.cr === 3;
+      S.cr = 8;
+      r.paid = pour() === null && S.cr === 3;
+      return r;
+    });
+    check("intro: a chat answer can run an action: the Dry Cell keeper takes 5 cells for grog (and says so when you are short)", Object.values(grog).every(Boolean), grog);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);
