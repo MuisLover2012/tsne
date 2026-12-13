@@ -67,36 +67,6 @@ function personSpot(id) {
   const p = personById(id);
   return p ? { x: p.x, y: p.y } : null;
 }
-// ---- doors to other levels (`exits` in a level), a minimal version: E on one fades out, loads `to`, and puts you at its `arrive` ----
-// (own function, kept apart so the Well's general exits can replace it)
-function introExit(e) {
-  if (!LEVELS[e.to]) return void toast("The door does not open.", 1.6);
-  INTRO.lock = "exit";
-  INTRO.t = 0;
-  INTRO.to = e.to;
-  setPrompt(null);
-  sfx("door", 0.8, { pos: [e.x, e.y] });
-}
-// the exit's fade: out, the other level, in
-function introExitTick(t) {
-  if (INTRO.to) {
-    introFade(clamp(t / 0.45, 0, 1));
-    if (t < 0.55) return;
-    const to = INTRO.to;
-    INTRO.to = null;
-    introGo(to);
-    const A = LEVEL.arrive || LEVEL.spawn;
-    Object.assign(P, { x: A[0], y: A[1], a: A[2] });
-    INTRO.t = 0;
-    return;
-  }
-  introFade(clamp(1 - t / 0.6, 0, 1));
-  if (t > 0.6) INTRO.lock = null;
-}
-on("built", () => {
-  for (const e of LEVEL.exits || [])
-    CUR.things.push({ x: e.x, y: e.y, n: "Door", a: () => "go to " + e.n, f: () => introExit(e) });
-});
 // ---- meeting the man at the bar: come close or press E; he turns, says his line, a card, then you are free ----
 // the talk is his only node: the line and one nod; the nod ends it with the card
 function introMeetTalk() {
@@ -174,6 +144,7 @@ on("built", () => {
       f: introDress,
     });
   }
+  for (const e of LEVEL.exits || []) CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => "go in", f: () => introExit(e) });
   const L = LEVEL.lift;
   if (L)
     CUR.things.push({
@@ -186,6 +157,45 @@ on("built", () => {
       f: introRide,
     });
 });
+// ---- exits: a door to another level. E on it, or walking in, fades out, loads `to`, and puts you at its `arrive` (else `spawn`) ----
+const EXIT = { t: -1, to: null, cool: 0 };
+// start going through an exit of this level
+function introExit(e) {
+  if (EXIT.t >= 0 || !LEVELS[e.to]) return void (LEVELS[e.to] || toast("The door is stuck.", 1.6));
+  EXIT.t = 0;
+  EXIT.to = e.to;
+  EXIT.came = LEVEL.id;
+  setPrompt(null);
+  sfx("hatch", 0.8, { pos: [e.x, e.y] });
+}
+// each frame of an exit: the door opens, the picture fades, the level changes, the picture comes back
+function exitTick(dt) {
+  if (EXIT.cool > 0) EXIT.cool -= dt;
+  if (EXIT.t < 0) {
+    for (const e of LEVEL.exits || []) {
+      const d = e.in && DOORS[Math.floor(e.y) * MW + Math.floor(e.x)];
+      if (d && EXIT.cool <= 0 && Math.hypot(P.x - e.in[0], P.y - e.in[1]) < 0.55) introExit(e); // walked in through the door
+    }
+    return;
+  }
+  EXIT.t += dt;
+  P.vx = P.vy = P.spd = 0;
+  if (EXIT.t < 0.5) introFade(clamp(EXIT.t / 0.5, 0, 1));
+  else if (EXIT.to) {
+    introGo(EXIT.to);
+    const A = LEVEL.arrive || LEVEL.spawn;
+    P.x = A[0];
+    P.y = A[1];
+    P.a = A[2];
+    EXIT.to = null;
+    EXIT.cool = 2;
+    emit("exit", { to: LEVEL.id, from: EXIT.came });
+  } else {
+    introFade(clamp(1 - (EXIT.t - 0.5) / 0.5, 0, 1));
+    if (EXIT.t > 1.05) EXIT.t = -1;
+  }
+}
+on("tick", d => exitTick(d.dt));
 // the door of your berth: it slides open for the knock; then Hob, and the talk
 function introOpenDoor() {
   const I = LEVEL.intro;
@@ -287,8 +297,7 @@ function introLock(dt) {
       if (INTRO.step < 3 && INTRO.step >= 2) INTRO.step = 3;
       toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[2], 3.5);
     }
-  } else if (INTRO.lock === "exit") introExitTick(t);
-  else if (INTRO.lock === "card") {
+  } else if (INTRO.lock === "card") {
     const M = LEVEL.meet,
       k = Math.min(1, t / 0.8, (M.time - t) / 0.8);
     introFade(0.7 * clamp(k, 0, 1));

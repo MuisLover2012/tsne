@@ -5078,6 +5078,57 @@ hide people
       return { step: INTRO.step === 3 && INTRO.dressed, quest: QUEST_LOG[0].id === "job", level: LEVEL.id === "well" };
     });
     check("intro: your place in the intro is in the save", Object.values(save).every(Boolean), save);
+    // ---- the Well (content/levels/well.js, content/life/well.js) and level exits (18u) ----
+    const well = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("well");
+      r.size = LEVEL.w >= 46 && LEVEL.ceil >= 4;
+      r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.arrive[0] > 44;
+      r.shops = ["hall", "shop", "loan", "debt", "clinic"].every(k => WELL_GEO.shop[k]);
+      r.doors = DOORS[27 * MW + 24] && DOORS[24 * MW + 32] && Object.keys(DOORS).length >= 4; // the Dry Cell, the debt collector, the clinic, the lift
+      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) > 1.4 && Math.min(...LEVEL.floorh.flat()) === 0;
+      let people = 0;
+      for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
+      r.people = people >= 20 ? true : people;
+      r.low = CUR.low > 0 && MAP[CUR.low ? 41 : 0].some(c => c === "R");
+      // a parapet is waist high: you see over it, you cannot walk through it
+      let ry = MAP.findIndex(row => row.includes("R"));
+      r.solid = solid(MAP[ry].indexOf("R") + 0.5, ry + 0.5);
+      // the lane is walkable, the drop beside the parapet is not
+      const ln = WELL_GEO.at(200, 0);
+      r.walk = !solid(ln[0], ln[1]);
+      r.drop = solid(...WELL_GEO.at(135, -4.2));
+      // life scenes run near you
+      const g = WELL_GEO.at(137, 0.8);
+      P.x = g[0]; P.y = g[1]; P.a = 0;
+      sim(5);
+      r.running = LIFE.list.filter(L => L.state === "run").length >= 3;
+      // the quest points at the bar door while you are in the Well
+      INTRO.on = true; INTRO.step = 3; INTRO.dressed = true; introQuest(true);
+      const w = QUEST_LOG.find(q => q.id === "job").steps[2].where();
+      r.where = !!w && Math.abs(w.x - 24.5) < 1 && Math.abs(w.y - 27.5) < 1;
+      INTRO.on = false; introQuest(false);
+      return r;
+    });
+    check("well: a round hall with a lift, five shops, real doors, floor heights, 20+ people, parapets, a drop, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    const exit = await iv(() => {
+      const r = {};
+      if (!LEVELS["dry-cell"])
+        addLevel({ id: "dry-cell", name: "Stub", w: 8, h: 8, rects: [[1, 1, 6, 6]], spawn: [1.5, 1.5, 0], arrive: [4.5, 4.5, 1], air: { fog: 0.2, dens: 0.1, fc: [20, 24, 36], hi: 0.3, hr: 0.3, lc: [255, 168, 92] }, amb: 1, gain: 2, setups: [{ name: "x", foes: [] }] });
+      introGo("well");
+      const A = LEVELS["dry-cell"].arrive || LEVELS["dry-cell"].spawn;
+      P.x = 24.5; P.y = 28.9; P.a = -Math.PI / 2;
+      sim(0.3);
+      r.prompt = $("prompt").textContent.includes("The Dry Cell");
+      promptCB();
+      sim(2.2);
+      r.loaded = LEVEL.id === "dry-cell" && Math.hypot(P.x - A[0], P.y - A[1]) < 0.3;
+      r.clear = INTRO.fade < 0.05;
+      introGo("well");
+      return r;
+    });
+    check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};
       r.warns = [];
@@ -5088,7 +5139,7 @@ hide people
       Object.assign(P, { x: A[0], y: A[1], a: A[2] });
       sim(0.5);
       r.loaded = LEVEL.id === "dry-cell" && LEVEL.exits[0].to === "well" && INTRO.step === 5;
-      r.exit = !!CUR.things.find(t => t.n === "Door" && t.a().includes("The Well"));
+      r.exit = !!CUR.things.find(t => t.n === "The Well");
       r.quest = QUEST_LOG[0].steps[2].done() && !QUEST_LOG[0].steps[3].done() && trackedStep().t === "Meet the man at the bar" && !!trackedStep().where();
       r.people = LIFE.list.length >= 6 && LIFE.list.every(q => q.loop && q.state === "run");
       r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
@@ -5110,7 +5161,7 @@ hide people
       sim(5);
       r.free = !INTRO.lock && $("cutTitle").style.display === "none" && $("cutFade").style.display === "none";
       // and the door out leads back to the Well, arriving where its level says
-      const ex = CUR.things.find(t => t.a().includes("The Well"));
+      const ex = CUR.things.find(t => t.n === "The Well");
       P.x = ex.x + 1;
       P.y = ex.y;
       P.a = Math.PI;

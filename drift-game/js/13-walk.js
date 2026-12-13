@@ -1391,7 +1391,12 @@ function drawWalls(CE, FK, TALL, HG) {
       }
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
-      const h = TALL ? (HG && HG[my * MW + mx]) || CE : CE;
+      const lowWall = CUR.low && (t === "R" || t === "Q"), // a short wall: you see over it, so it neither stops the column nor sets its depth
+        h = lowWall ? CUR.low : TALL ? (HG && HG[my * MW + mx]) || CE : CE;
+      if (lowWall) {
+        seg(t, perp, wx, 0, h);
+        continue;
+      }
       if (t === "D") {
         const d = DOORS[my * MW + mx];
         if (wx < d.open) {

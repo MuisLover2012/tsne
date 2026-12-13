@@ -246,3 +246,67 @@ WV.berth = [
   wall(plates, { k: 58, dirt: 1.4, rv: 1 }),
   wall(vent, { k: 59, dirt: 1.2 }),
 ];
+
+// ---- the Well: wall looks and shop signs (content/levels/well.js) ----
+// a cell door in the tiered rim wall, with a small lamp on its plate: lit (W), dead (V)
+const wellDoor = lit => (x, y) => {
+  if (x >= 5 && x <= 24 && y >= 4) {
+    if (x === 5 || x === 24) return [0, 0];
+    if (x === 6 || x === 23) return [15, 0.3];
+    if (y === 4) return [0, 0];
+    if (x >= 11 && x <= 18 && y === 8) return [0, 0]; // the slit
+    if (x >= 20 && x <= 21 && y >= 16 && y <= 18) return [12, 0.1]; // the lock plate
+    return [14, -0.15 + ((y - 4) / 23) * 0.4 + (x === 7 ? -0.1 : 0)];
+  }
+  if (x >= 27 && x <= 30 && y >= 7 && y <= 11)
+    return x === 27 || x === 30 || y === 7 || y === 11 ? [15, 0] : lit ? [19, 0] : [15, 0.2];
+  return plates(x, y);
+};
+WTEX.W = wall(wellDoor(true), { k: 61, dirt: 1.3, rv: 1 });
+WTEX.V = wall(wellDoor(false), { k: 62, dirt: 1.5, rv: 1 });
+// a thick steel parapet that stands waist high (`low` in a level: a short wall you can see over) and a shop counter of the same height
+const lowWall = (cap, body, glow) => (x, y) => {
+  if (y === 14) return [cap, 0.2];
+  if (y === 15) return [0, 0];
+  if (y > 15 && y < 27) {
+    if (glow && y === 17 && x > 3 && x < 28) return [glow, 0];
+    if (x === 0 || x === 16) return [0, 0];
+    if (y === 19 && (x === 3 || x === 13 || x === 19 || x === 29)) return [12, 0];
+    return [body, -0.2 + ((y - 15) / 12) * 0.4];
+  }
+  return [body, 0];
+};
+WTEX.R = wall(lowWall(13, 14), { k: 63, dirt: 1.4 });
+WTEX.Q = wall(lowWall(4, 15, 0), { k: 64, dirt: 1.2 });
+// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; the clinic's with a green cross; the
+// debt collector's with a red bar
+const doorLeaf = (port, c) => (x, y) => {
+  if (x === 0 || x === 31) return [0, 0];
+  if (x === 1 || x === 30) return [15, 0.2];
+  if (y >= 6 && y <= 17 && port) {
+    const d = Math.hypot(x - 15.5, y - 11.5);
+    if (d < 3.2) return [c, 0];
+    if (d < 4.5) return [0, 0];
+  }
+  if (!port && c === 22 && ((x >= 14 && x <= 17 && y >= 6 && y <= 16) || (y >= 9 && y <= 12 && x >= 11 && x <= 20)))
+    return [22, 0];
+  if (!port && c === 18 && y >= 9 && y <= 10 && x >= 8 && x <= 23) return [18, 0];
+  return [14, -0.2 + (y / 27) * 0.4 + (x & 8 ? 0.05 : 0)];
+};
+WTEX.B = wall(doorLeaf(true, 19), { k: 65, dirt: 1.2 });
+WTEX.Z = wall(doorLeaf(false, 22), { k: 66, dirt: 0.9 });
+WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
+// shop signs in the made-up script, one word each in its own colour (19 amber, 20 yellow, 18 red, 22 green, 26 blue, 27 cyan)
+for (const [name, seed, c] of [
+  ["neonH", 11, 19],
+  ["neonS", 23, 27],
+  ["neonL", 37, 20],
+  ["neonD", 41, 18],
+  ["neonM", 53, 22],
+])
+  PROP_M[name] = model(60, 3, 46, k => {
+    k.box(2, 57, 0, 0, 33, 34, 0);
+    for (const x of [8, 50]) k.box(x, x, 0, 1, 32, 44, 0);
+    neonScript(k, seed, 3, 50, 34, 9, 2, c);
+  });
+for (const m of ["neonH", "neonS", "neonL", "neonD", "neonM"]) PROP_M[m].noShadow = true;
