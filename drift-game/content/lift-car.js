@@ -50,43 +50,41 @@ const LIFT_SEG = {
   g: [1, 5, 5, 2],
 };
 const LIFT_DIGIT = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
-// the lift's panel (0.3 x 0.5 m): a dark screen with the floor digit lit amber and an arrow above it, three buttons, in clean steel.
+// the lift's panel (0.3 x 0.5 cell, 0.03 deep: a plate flat on the wall): a dark screen with the floor digit lit amber and an arrow above it, three buttons, in clean steel.
 // One model per digit and arrow, made when asked (the ride swaps them as the floors tick by); `digit` null shows a dash
 function liftPanelModel(digit, dir = "down") {
   const name = "liftPanel" + (digit === null ? "-" : digit) + dir[0];
   if (PROP_M[name] || typeof model !== "function") return PROP_M[name] ? name : "liftPanel";
   PROP_M[name] = model(
     19,
-    4,
+    2,
     32,
     k => {
-      k.box(0, 18, 0, 2, 0, 31, 13); // the plate
-      k.box(0, 18, 0, 2, 0, 0, 15);
-      k.box(0, 18, 0, 2, 31, 31, 15);
-      k.box(0, 0, 0, 2, 0, 31, 14);
-      k.box(18, 18, 0, 2, 0, 31, 14);
-      k.box(2, 16, 3, 3, 10, 30, 14); // the frame of the screen
-      k.box(3, 15, 3, 3, 11, 29, 0); // the dark glass
+      k.box(0, 18, 0, 0, 0, 31, 13); // the plate, flat on the wall (2 voxels deep: 0.03 cell)
+      k.box(0, 18, 1, 1, 0, 0, 15); // its rim
+      k.box(0, 18, 1, 1, 31, 31, 15);
+      k.box(0, 0, 1, 1, 0, 31, 14);
+      k.box(18, 18, 1, 1, 0, 31, 14);
+      k.box(2, 16, 1, 1, 10, 30, 14); // the frame of the screen
+      k.box(3, 15, 1, 1, 11, 29, 0); // the dark glass
       const bits = digit === null ? "g" : LIFT_DIGIT[digit];
       for (const c of bits) {
         const [x, z, w, h] = LIFT_SEG[c];
-        k.box(6 + x, 6 + x + w - 1, 3, 3, 12 + z, 12 + z + h - 1, 20); // the digit, lit amber
+        k.box(13 - x - w, 12 - x, 1, 1, 12 + z, 12 + z + h - 1, 20); // the digit, lit amber (mirrored: x runs right to left seen from the front)
       }
       for (let r = 0; r < 4; r++) {
         const w = 3 - r, // the arrow's rows, wide to narrow toward its point
           z = dir === "down" ? 28 - r : 25 + r;
-        k.box(9 - w, 9 + w, 3, 3, z, z, 19);
+        k.box(9 - w, 9 + w, 1, 1, z, z, 19);
       }
-      for (const x of [3, 8, 13]) k.box(x, x + 2, 3, 3, 3, 5, 19); // three buttons
+      for (const x of [3, 8, 13]) k.box(x, x + 2, 1, 1, 3, 5, 19); // three buttons
     },
     64,
   );
   return name;
 }
 const LIFT_CEIL = 1.2; // the car's ceiling (2.6 m)
-// a model has its front on its +y side and, turned by f, looks along f - PI/2 (tested on the panel); a prop that looks along
-// direction d is placed at facing d + PI/2
-const LIFT_FRONT = Math.PI / 2;
+const LIFT_PANEL = { off: 0.016, z: 0.33 }; // the panel's middle off the wall (half its depth: flush) and its foot (its middle at chest height)
 function liftCar({ x, y, face = "E", verb = "go down", to, floor } = {}) {
   const dir = /up/i.test(verb) ? "up" : "down";
   floor ??= dir === "down" ? 7 : 3;
@@ -101,11 +99,11 @@ function liftCar({ x, y, face = "E", verb = "go down", to, floor } = {}) {
       for (let i = 0; i < turns; i++) [rx, ry] = [-ry, rx];
       return [cx + rx, cy + ry];
     },
+    // a prop looking along `look` in the car's own frame (a model's front is its +y side and, turned by f, looks along f:
+    // 03-voxels voxAxes, its x runs along f + PI/2; so it lies along the wall behind it)
     prop = (m, lx, ly, look, z) => {
       const [px, py] = at(lx, ly);
-      return z === undefined
-        ? [m, px, py, look + turns * (Math.PI / 2) + LIFT_FRONT]
-        : [m, px, py, look + turns * (Math.PI / 2) + LIFT_FRONT, z];
+      return z === undefined ? [m, px, py, look + turns * (Math.PI / 2)] : [m, px, py, look + turns * (Math.PI / 2), z];
     },
     cell = (lx, ly) => at(lx + 0.5, ly + 0.5).map(Math.floor),
     N = (Math.PI / 2) * 3, // looking along -y (the north wall's face looks south: PI/2; the south wall's looks north: 3PI/2)
@@ -130,7 +128,7 @@ function liftCar({ x, y, face = "E", verb = "go down", to, floor } = {}) {
   for (const ly of [0.5, 1.5]) props.push(prop("handrail", wall, ly, E, 0.42));
   for (const lx of [0.5, 1.5]) props.push(prop("handrail", lx, 2 - wall, N, 0.42));
   props.push(prop("handrail", 0.5, wall, S, 0.42));
-  props.push(prop(liftPanelModel(floor, dir), 1.62, 0.03, S, 0.2)); // the control panel on the north wall by the door
+  props.push(prop(liftPanelModel(floor, dir), 1.62, LIFT_PANEL.off, S, LIFT_PANEL.z)); // the control panel flat on the north wall by the door
   const [dx0, dy0] = door[0],
     [dx1, dy1] = door[1],
     [px, py] = at(1.62, 0.16),

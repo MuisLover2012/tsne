@@ -23,8 +23,9 @@ const vnz = (x, y, k, P) => {
 // textures are designed on a 32 grid, then built at 64 with fine detail on top: crisp bevels along every seam,
 // metal grain, scratches, worn specks and rivets. A 32 copy (c2, s2) is kept for distant surfaces so they don't shimmer
 let MKN = 0;
+// (o.seed: a texture's own wear pattern, without moving the count every other texture's wear comes from)
 function mk(fn, o = {}) {
-  const n = MKN++,
+  const n = o.seed ?? MKN++,
     bc = new Uint8Array(1024),
     bs = new Float32Array(1024);
   for (let y = 0; y < 32; y++)

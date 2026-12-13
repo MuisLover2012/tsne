@@ -394,17 +394,17 @@ Object.assign(PROP_M, {
     },
     64,
   ),
-  // the lift's control panel: a lit screen and three amber buttons in a steel plate; 0.3 x 0.55 m
+  // the lift's control panel: a lit screen and three amber buttons in a steel plate flat on the wall; 0.3 x 0.55 m, 0.03 cell deep
   liftPanel: model(
     9,
-    3,
+    2,
     17,
     k => {
-      k.box(0, 8, 0, 2, 0, 16, 13);
-      k.box(1, 7, 2, 2, 1, 15, 15);
-      k.box(2, 6, 2, 2, 10, 14, 11);
-      k.box(2, 6, 2, 2, 10, 10, 27);
-      for (const z of [7, 4, 1]) k.box(3, 5, 2, 2, z, z + 1, 19);
+      k.box(0, 8, 0, 1, 0, 16, 13);
+      k.box(1, 7, 1, 1, 1, 15, 15);
+      k.box(2, 6, 1, 1, 10, 14, 11);
+      k.box(2, 6, 1, 1, 10, 10, 27);
+      for (const z of [7, 4, 1]) k.box(3, 5, 1, 1, z, z + 1, 19);
     },
     64,
   ),

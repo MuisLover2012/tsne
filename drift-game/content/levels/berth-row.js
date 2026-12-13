@@ -198,7 +198,7 @@
     tilesN.push([7, 14], [9, 14], [8, 15]);
   }
   // ---- the lobby: a call panel, a bin, a lit sign over the lift; the light you see from your door ----
-  props.push(["liftPanel", 32.08, 6.5, PI, 0.2], ["binS", 29.35, 9.7, 0], ["signBox", 31.9, 7.98, PI, 1.1]);
+  props.push(["liftPanel", 31.984, 6.5, PI, 0.33], ["binS", 29.35, 9.7, 0], ["signBox", 31.9, 7.98, PI, 1.1]);
   lamps.push(
     { x: 30.5, y: 7.5, z: 1.5, r: 5.5, i: 2.1, c: WARM, cone: false },
     { x: 30.5, y: 8.9, z: 1.5, r: 3.5, i: 1.0, c: AMBER, cone: false },

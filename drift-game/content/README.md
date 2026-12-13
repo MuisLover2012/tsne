@@ -169,6 +169,9 @@ Cells not named keep the plain ceiling; lamps still put their lamp tile on top (
 Framed doors (`doorStyle: "frame"`) are drawn by the engine (`js/13-walk.js` frameDoor): the wall is a slab across the middle of the
 door cell, so each side is a shallow alcove; a frame (jambs and a header) stands out of both faces of the slab round the opening, and
 the leaf is a slab 0.04 thick on a track in the middle that slides into a pocket in the wall (`pairs`: two leaves part from the middle).
+The opening is about 1 m wide and 2 m tall (0.45 x 0.9 cell; a pair's spans both cells), with wall over the header up to the ceiling,
+so only the door is seen to move. The leaf wears a door panel of its own, never the wall's look: `DOOR_LEAF` in `js/04d-berth.js`,
+picked by the door's `doorTex` key (K the row's cell doors, L the lift's leaves, B, Z, X the Well's own doors, anything else a rust door).
 Its sizes are `DOOR` in `js/06-level.js`. You can stand in the alcoves; only the slab and frame block (`js/13a-move.js` pushDoor).
 
 ## Lifts: the car (`content/lift-car.js`) and the ride (`js/18x-transit.js`)
@@ -193,7 +196,7 @@ lamps is hushed in the ride, so the steel stays steel.
 |---|---|
 | `rects` | `[[x0, y0, x1, y1]]` the 2 x 2 floor inside |
 | `doors`, `pairs` | the two door cells side by side (`[[x, y], [x, y]]`) and the pair `[[x1, y1, x2, y2]]` that open and shut together |
-| `props` | `handrail` (back and side walls, at hip height, its back on the wall) and `liftPanel` (its own bigger panel: dark screen, the floor digit and an arrow, three buttons; `liftPanelModel(digit, dir)` makes the others) |
+| `props` | `handrail` (back and side walls, at hip height, its back on the wall) and `liftPanel` (its own bigger panel, a plate 0.03 deep flat on the north wall at chest height: dark screen, the floor digit and an arrow, three buttons; `liftPanelModel(digit, dir)` makes the others) |
 | `lamps` | one cool white ceiling lamp |
 | `holds` | `[[x, y, 1]]` for each door cell (open at the start) |
 | `tiles`, `doorTex` | `{ L: [...] }` clean steel (WTEX.L, defined in lift-car.js) for the wall ring round the car (not the lobby column beyond the door); `{ "x,y": "L" }` for the leaves |

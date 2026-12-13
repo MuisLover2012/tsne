@@ -206,6 +206,29 @@ WTEX.K = wall(
   },
   { k: 51, dirt: 1.1, rv: 1 },
 );
+// a framed door's leaf (13-walk frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
+// The texture spans the leaf's width and one cell of height from its foot, so a 0.9 leaf shows rows 4..31 (row 4 its top edge).
+// paint: the panel's colour; kind "cell" (a vision slit, stencil, handle, kick plate) or "lift" (brushed, a hazard band at the foot)
+const leafTex = (paint, kind, seed) =>
+  mk(
+    (x, y) => {
+      if (y < 4) return [paint, 0];
+      if (y === 4 || x === 0 || x === 31) return [0, 0]; // the rubber round its edge
+      if (y === 5 || x === 1 || x === 30) return [paint, 0.35]; // the lit bevel
+      if (kind === "lift") {
+        if (y >= 26) return y === 26 ? [0, 0] : ((x + y) >> 2) & 1 ? [0, 0.1] : [4, -0.25]; // the hazard band
+        if (y === 15 || y === 16) return [15, y === 15 ? -0.2 : 0.15]; // a groove at hip height
+        return [paint, 0.1 + hsh(x, 0, 83) * 0.3 - 0.15 + (y > 16 ? -0.1 : 0)]; // brushing
+      }
+      if (y >= 27) return y === 27 ? [0, 0] : [14, 0.1 + (y - 28) * 0.08]; // the kick plate
+      if (x >= 9 && x <= 22 && y >= 8 && y <= 11) return x === 9 || x === 22 || y === 8 || y === 11 ? [0, 0] : [8, 0.25]; // the vision slit
+      if (x >= 24 && x <= 26 && y >= 16 && y <= 21) return x === 24 || y === 16 ? [0, 0] : [12, -0.2]; // the handle in its recess
+      if (y >= 13 && y <= 14 && x >= 6 && x <= 17 && ((x * 5 + y) & 3) < 2) return [4, -0.2]; // stencilled marks
+      if (y === 18 || y === 19) return [paint, y === 18 ? -0.25 : 0.25]; // a pressed rib
+      return [paint, -0.1 + ((y - 5) / 22) * 0.3];
+    },
+    { wear: 0.6, seed },
+  );
 // the lift's brushed steel: long pale streaks, seams every half cell, a dent or two
 WTEX.L = wall(
   (x, y) => {
@@ -321,6 +344,9 @@ const doorLeaf = (port, c) => (x, y) => {
 WTEX.B = wall(doorLeaf(true, 19), { k: 65, dirt: 1.2 });
 WTEX.Z = wall(doorLeaf(false, 22), { k: 66, dirt: 0.9 });
 WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
+// framed doors' leaves by the level's doorTex key (`*` for the rest): teal cell doors on the row, darker steel in the lift, rust
+// for the shut units; the Well's own doors (B, Z, X above) keep their leaves
+const DOOR_LEAF = { K: leafTex(3, "cell", 901), L: leafTex(12, "lift", 902), B: WTEX.B, Z: WTEX.Z, X: WTEX.X, "*": leafTex(2, "cell", 903) };
 // shop signs in the made-up script, one word each in its own colour (19 amber, 20 yellow, 18 red, 22 green, 26 blue, 27 cyan)
 for (const [name, seed, c] of [
   ["neonH", 11, 19],

@@ -146,11 +146,14 @@ function buildRoom() {
     ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
     ftex: L.frameTex || "X", // the WTEX key of framed doors' trim and reveals
     dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walk frameDoor), not a whole sliding cell
-    dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest })
+    dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
   };
   if (CUR.fh) CUR.fhz = Math.floor(Math.min(...CUR.fh)) - 1; // the lowest the walls reach down to
-  for (const [x, y] of L.doors || []) CUR.dtex[y * MW + x] = WTEX[(L.doorTex || {})[x + "," + y] || (L.doorTex || {})["*"]];
+  for (const [x, y] of L.doors || []) {
+    const k = (L.doorTex || {})[x + "," + y] || (L.doorTex || {})["*"];
+    CUR.dtex[y * MW + x] = CUR.dframe ? DOOR_LEAF[k] || DOOR_LEAF["*"] : WTEX[k]; // a framed door's leaf has a door panel's look (04d)
+  }
   AMB = L.amb;
   LGAIN = L.gain;
   WCACHE.length = 0;
@@ -188,7 +191,7 @@ const ceilAt = (x, y) => (CUR.ch ? CUR.ch[clamp(y | 0, 0, MH - 1) * MW + clamp(x
 // the size of a framed door (`doorStyle: "frame"`), in cells: the opening's width and height, the trim round its mouth, and
 // inside the wall the frame round the leaf: its stops (how far they stand out of the reveals), its band (half its depth), the
 // header's depth under the lintel, and the leaf's thickness
-const DOOR = { w: 0.45, h: 0.955, trim: 0.05, slack: 0.1, stop: 0.035, band: 0.07, head: 0.045, leaf: 0.04 };
+const DOOR = { w: 0.45, h: 0.9, trim: 0.05, slack: 0.1, stop: 0.035, band: 0.07, head: 0.045, leaf: 0.04 };
 // framed doors: which way each one's passage runs (ax 0: along x), the opening (ua..ub across the cell) and which way the leaf
 // slides into its pocket (dir); `pairs` ([[x1, y1, x2, y2]]) are double doors whose two leaves part from the middle
 function frameDoors(map, pairs) {

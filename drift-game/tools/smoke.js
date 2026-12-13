@@ -5684,6 +5684,13 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       sim(0.1);
       const open = look(), row = (H * 0.55) | 0, c = row * W + (W >> 1), e = row * W + ((W * 0.08) | 0);
       r.leafMoves = shut[c] !== open[c] && shut[e] === open[e]; // the middle changes, the wall beside the door stays
+      // only the door moves: the wall over its header stays; the leaf is a door panel of its own, not the wall's look
+      const moved = y => shut[y * W + (W >> 1)] !== open[y * W + (W >> 1)];
+      let top = row; // up the middle column from the leaf to its top edge: the rows over it (the header, the wall) stay put
+      while (top > 0 && (moved(top - 1) || moved(top - 2) || moved(top - 3))) top--;
+      r.top = top / H;
+      r.headStays = DOOR.h > 0.85 && DOOR.h < 0.95 && top > H * 0.15 && ![4, 5, 6, 7, 8].some(k => moved(top - k));
+      r.leafOwn = CUR.dtex[4 * MW + 4] === DOOR_LEAF["*"] && !Object.values(WTEX).includes(DOOR_LEAF.K) && DOOR_LEAF.L !== WTEX.L;
       // walking through: the opening lets you by, a jamb pushes you back into it
       Object.assign(P, { x: 4.5, y: 5.6, a: -Math.PI / 2, vx: 0, vy: 0 });
       keys.KeyW = true;
@@ -5718,7 +5725,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.blocked = BLOCKERS.length > 0 && Math.hypot(P.x - s2.x, P.y - s2.y) > 0.35;
       return r;
     });
-    check("engine: framed doors (leaf slides into its pocket, jambs block), double doors move as one, per-area ceilings drawn, life people block you", Object.values(eng).every(Boolean), eng);
+    check("engine: framed doors (only a door-panel leaf slides into its pocket, the wall over the header stays, jambs block), double doors move as one, per-area ceilings drawn, life people block you", Object.values(eng).every(Boolean), eng);
     // ---- engine, round 2 (Opus A): doors in alcoves with a real frame and a thick leaf, no streaks at pairs, ledges, furniture
     const eng2 = await iv(() => {
       const r = {};
@@ -5782,6 +5789,29 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check("engine 2: doors in alcoves with a frame and a thick leaf, no pair streaks, ledges stop you, far life plain, no furniture vaults, doorways never jammed, ceilTex, leanTable", Object.values(eng2).every(Boolean), eng2);
+    // the lift's panels lie flat on their walls, facing in (round 2 fix): thin, flush, at chest height; the rails run along the walls
+    const flat = await iv(() => {
+      const r = {};
+      for (const lv of ["berth-row", "well"]) {
+        introGo(lv);
+        const [cx, cy] = LEVEL.lift.at,
+          q = PROPS.find(q => q.m.startsWith("liftPanel") && Math.hypot(q.x - cx, q.y - cy) < 1.5),
+          M = q.mm,
+          f = [Math.cos(q.fa), Math.sin(q.fa)], // where its front looks
+          wx = q.x - f[0] * 0.2, wy = q.y - f[1] * 0.2, // just behind it: the wall
+          ex = Math.abs(f[0]) > 0.5, face = ex ? Math.round(q.x) : Math.round(q.y), gap = Math.abs((ex ? q.x : q.y) - face);
+        r[lv + "Faces"] = solid(wx, wy) && !solid(q.x + f[0] * 0.3, q.y + f[1] * 0.3) && Math.abs(f[0] * f[1]) < 1e-6;
+        r[lv + "Thin"] = M.Y * M.s <= 0.032 && Math.abs(gap - (M.Y * M.s) / 2) < 0.005; // its back on the wall
+        const mid = q.z + (M.Z * M.s) / 2;
+        r[lv + "Chest"] = mid > 0.5 && mid < 0.7;
+        r[lv + "Rails"] = PROPS.filter(p => p.m === "handrail" && Math.hypot(p.x - cx, p.y - cy) < 1.5).every(p => solid(p.x - Math.cos(p.fa) * 0.1, p.y - Math.sin(p.fa) * 0.1));
+      }
+      introGo("berth-row");
+      const L = PROPS.find(q => q.m === "liftPanel");
+      r.lobby = !!L && !solid(L.x, L.y) && solid(L.x - Math.cos(L.fa) * 0.05, L.y - Math.sin(L.fa) * 0.05) && L.mm.Y * L.mm.s <= 0.032;
+      return r;
+    });
+    check("lift panels lie flat on the wall facing into the car, thin and at chest height (the lobby's too); rails along the walls", Object.values(flat).every(Boolean), flat);
     const plan = await iv(() => {
       introGo("dry-cell");
       sim(0.2);
