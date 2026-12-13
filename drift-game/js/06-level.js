@@ -169,8 +169,10 @@ function ceilHeights(L) {
 }
 // the ceiling over a point (per-area `ceils`, else the level's `ceil`)
 const ceilAt = (x, y) => (CUR.ch ? CUR.ch[clamp(y | 0, 0, MH - 1) * MW + clamp(x | 0, 0, MW - 1)] : CUR.ceil || 1);
-// the size of a framed door (`doorStyle: "frame"`), in cells: the opening's width and height and the frame trim round it
-const DOOR = { w: 0.45, h: 0.955, trim: 0.05, slack: 0.1 };
+// the size of a framed door (`doorStyle: "frame"`), in cells: the opening's width and height, the trim round its mouth, and
+// inside the wall the frame round the leaf: its stops (how far they stand out of the reveals), its band (half its depth), the
+// header's depth under the lintel, and the leaf's thickness
+const DOOR = { w: 0.45, h: 0.955, trim: 0.05, slack: 0.1, stop: 0.035, band: 0.07, head: 0.045, leaf: 0.04 };
 // framed doors: which way each one's passage runs (ax 0: along x), the opening (ua..ub across the cell) and which way the leaf
 // slides into its pocket (dir); `pairs` ([[x1, y1, x2, y2]]) are double doors whose two leaves part from the middle
 function frameDoors(map, pairs) {

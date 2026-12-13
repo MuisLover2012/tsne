@@ -1304,6 +1304,74 @@ function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
   }
 }
 // walls, near to far: each column marches on past short walls to whatever stands taller behind them
+// what a ray meets in a framed door's cell (13-walk drawWalls frameDoor), nearest first: kinds DHK, where it enters each
+// (DH_P) and leaves it (DH_O), through a face across the opening or not (DH_U); DH_END: where the first solid one is; DH_T:
+// where on the leaf it hit, 0..1 across it. Fixed arrays, nothing made per column
+const DHK = { wall: 1, over: 2, jamb: 3, head: 4, leaf: 5 },
+  DH_K = new Int8Array(8),
+  DH_P = new Float64Array(8),
+  DH_O = new Float64Array(8),
+  DH_U = new Uint8Array(8);
+let DH_END = 0,
+  DH_T = 0,
+  DH_N = 0;
+// the ray (u0, v0) + (ru, rv) t, from perp to pn across the cell (u along the opening, v through the wall): its hits, sorted
+function doorHits(d, u0, v0, ru, rv, perp, pn, over) {
+  const ua = d.ua,
+    ub = d.ub,
+    B = DOOR.band,
+    P = DOOR.stop,
+    F = DOOR.trim,
+    T = DOOR.leaf / 2,
+    w = ub - ua,
+    la = ua + d.dir * d.open * (w - DOOR.stop / 2),
+    l0 = Math.max(la, ua),
+    l1 = Math.min(la + w, ub);
+  DH_N = 0;
+  DH_END = pn;
+  // one box [a0, a1] x [b0, b1]: kept if the ray meets it inside the cell
+  const box = (k, a0, a1, b0, b1) => {
+    let tn = -1e9,
+      tf = 1e9,
+      fu = 0;
+    if (ru) {
+      const t0 = (a0 - u0) / ru,
+        t1 = (a1 - u0) / ru;
+      ((tn = Math.min(t0, t1)), (tf = Math.max(t0, t1)), (fu = 1));
+    } else if (u0 < a0 || u0 > a1) return;
+    if (rv) {
+      const t0 = (b0 - v0) / rv,
+        t1 = (b1 - v0) / rv;
+      if (Math.min(t0, t1) > tn) ((tn = Math.min(t0, t1)), (fu = 0));
+      tf = Math.min(tf, Math.max(t0, t1));
+    } else if (v0 < b0 || v0 > b1) return;
+    if (tn > tf || tf <= 0) return;
+    const p = perp + Math.max(0, tn);
+    if (p >= pn) return;
+    const solid = k === DHK.wall || k === DHK.leaf;
+    if (solid && tn <= 0) return; // (standing inside it: pushed out next step)
+    if (solid && p < DH_END) DH_END = p;
+    if (k === DHK.leaf) DH_T = (u0 + ru * (p - perp) - la) / w;
+    let i = DH_N++;
+    while (i > 0 && DH_P[i - 1] > p) {
+      DH_K[i] = DH_K[i - 1];
+      DH_P[i] = DH_P[i - 1];
+      DH_O[i] = DH_O[i - 1];
+      DH_U[i] = DH_U[i - 1];
+      i--;
+    }
+    DH_K[i] = k;
+    DH_P[i] = p;
+    DH_O[i] = perp + tf;
+    DH_U[i] = fu;
+  };
+  if (ua > 0) (box(DHK.wall, -9, ua, 0.5 - B, 0.5 + B), box(DHK.jamb, ua - F, ua, 0.5 - B - P, 0.5 + B + P));
+  if (ub < 1) (box(DHK.wall, ub, 9, 0.5 - B, 0.5 + B), box(DHK.jamb, ub, ub + F, 0.5 - B - P, 0.5 + B + P));
+  if (over) box(DHK.over, ua, ub, 0.5 - B, 0.5 + B);
+  box(DHK.head, ua - F, ub + F, 0.5 - B - P, 0.5 + B + P);
+  if (l1 > l0) box(DHK.leaf, l0, l1, 0.5 - T, 0.5 + T);
+  return DH_N;
+}
 function drawWalls(CE, FK, TALL, HG) {
   const WT = CUR.wtop; // cells whose wall stops short of the ceiling (a lintel over a door): the height it stops at, from level 0
   FFK = FK;
@@ -1475,57 +1543,55 @@ function drawWalls(CE, FK, TALL, HG) {
       }
       hc = h;
     };
-    // a framed door's cell (`doorStyle: "frame"`, 06-level frameDoors), entered at perp (front: through a face of the wall)
-    // and left at pn: the jambs and lintel with their trim, the reveals of the opening, the lintel's underside and the leaf
-    // in the middle of the wall, slid into its pocket by how open the door is; true when the column ends here
-    const frameDoor = (d, perp, pn, hn, h, wx, front) => {
+    // a framed door's cell (`doorStyle: "frame"`, 06-level frameDoors), entered at perp and left at pn. The wall is a slab across
+    // the middle of the cell, so each side of it is a shallow alcove; in the slab: the opening, a frame (jambs and a header)
+    // standing out of both faces round it, and the leaf, a slab of its own on a track in the middle, slid into a pocket in
+    // the wall by how open the door is. Drawn nearest first (seg leaves what is drawn); true when the column ends here
+    const frameDoor = (d, perp, pn, hn, h) => {
       const ax = d.ax,
         ru = ax ? rdx : rdy,
         rv = ax ? rdy : rdx,
         u0 = (ax ? CX - mx : CY - my) + ru * perp,
         v0 = (ax ? CY - my : CX - mx) + rv * perp,
         top = hn + DOOR.h,
-        tt = DOOR.trim,
-        ft = CUR.ftex;
-      if (front && (u0 < d.ua || u0 > d.ub)) {
-        // the jamb: its trim next to the opening, plain wall beyond
-        if (first) ((ZB[x] = perp), (first = false));
-        const trim = (u0 < d.ua && d.ua - u0 < tt) || (u0 > d.ub && u0 - d.ub < tt);
-        if (trim) (seg(ft, perp, wx, hn, top + tt), seg("#", perp, wx, top + tt, h));
-        else seg("#", perp, wx, hn, h);
-        return true;
-      }
-      if (front && h > top) (seg(ft, perp, wx, top, top + tt), seg("#", perp, wx, top + tt, h)); // the lintel over the opening
-      let ph = pn,
-        hit = 0,
-        hu = 0;
-      const w = d.ub - d.ua,
-        la = d.ua + d.dir * d.open * (w + 0.02);
-      if (rv) {
-        const p = perp + (0.5 - v0) / rv,
-          u = u0 + ru * (p - perp);
-        if (p > perp && p < ph && u >= d.ua && u <= d.ub && u >= la && u <= la + w) ((ph = p), (hit = 1), (hu = (u - la) / w));
-      }
-      if (ru) {
-        for (let k = 0; k < 2; k++) {
-          const ue = k ? d.ub : d.ua;
-          if (ue <= 0 || ue >= 1) continue; // the open side of a double door's half
-          const p = perp + (ue - u0) / ru;
-          if (p > perp && p < ph) ((ph = p), (hit = 2), (hu = v0 + rv * (p - perp)));
+        ft = CUR.ftex,
+        n = doorHits(d, u0, v0, ru, rv, perp, pn, top < h);
+      for (let i = 0; i < n; i++) {
+        const k = DH_K[i],
+          p = DH_P[i],
+          onU = DH_U[i],
+          u = u0 + ru * (p - perp),
+          v = v0 + rv * (p - perp),
+          t = onU ? v : u,
+          tw = t - Math.floor(t);
+        side = onU ? 1 - ax : ax;
+        if (k === DHK.wall) {
+          if (first) ((ZB[x] = p), (first = false));
+          if (!onU) seg("#", p, tw, hn, h);
+          else seg(Math.abs(v - 0.5) < DOOR.leaf / 2 + 0.008 ? "dslot" : ft, p, tw, hn, h); // the reveal, with the leaf's slot
+          return true;
+        }
+        if (k === DHK.leaf) {
+          if (first) ((ZB[x] = p), (first = false));
+          if (onU) seg(ft, p, (v - 0.5) * 8 + 0.5, hn, top); // the leaf's edge
+          else seg("D", p, DH_T, hn, top); // its face
+          return true;
+        }
+        if (k === DHK.jamb) seg(ft, p, tw, hn, top + DOOR.stop);
+        else if (k === DHK.over || k === DHK.head) {
+          const z0 = top,
+            z1 = k === DHK.over ? h : top + DOOR.stop;
+          if (p > perp) seg(k === DHK.over && !onU ? "#" : ft, p, tw, z0, z1);
+          if (z0 > CHt) under(p, Math.min(DH_O[i], DH_END), z0, mx, my);
         }
       }
-      if (top > CHt) under(perp, ph, top, mx, my); // the lintel's underside
-      if (!hit) return false;
-      if (first) ((ZB[x] = ph), (first = false));
-      side = hit === 1 ? ax : 1 - ax;
-      seg(hit === 1 ? "D" : ft, ph, hu - Math.floor(hu), hn, top);
-      return true;
+      return false;
     };
     let g0 = 0;
     if (CUR.dframe && MAP[my] && MAP[my][mx] === "D") {
       // you stand in a doorway: its reveals, lintel and leaf round you
       const d = DOORS[my * MW + mx];
-      if (frameDoor(d, 1e-3, Math.min(sdx, sdy), hp, hc, 0, false)) g0 = MAXG;
+      if (frameDoor(d, 1e-3, Math.min(sdx, sdy), hp, hc)) g0 = MAXG;
     }
     for (let g = g0; g < MAXG && clip > 0; g++) {
       if (sdx < sdy) {
@@ -1578,7 +1644,7 @@ function drawWalls(CE, FK, TALL, HG) {
         continue;
       }
       if (t === "D" && CUR.dframe) {
-        if (frameDoor(DOORS[my * MW + mx], perp, Math.min(sdx, sdy), hn, h, wx, true)) break;
+        if (frameDoor(DOORS[my * MW + mx], perp, Math.min(sdx, sdy), hn, h)) break;
         continue;
       }
       if (t === "D") {

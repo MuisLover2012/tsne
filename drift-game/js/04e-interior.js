@@ -976,8 +976,15 @@ WTEX.N = wall(
 // Things that hang on a wall, lie on the floor or stand on something are not obstacles (the engine's prop footprint ignores height):
 // soft props, and anything lifted 0.2 or more off the floor, do not block the player or offer a vault.
 on("built", () => {
-  for (const p of PROPS) if (p.mm && (p.mm.soft || (p.z || 0) >= 0.2)) p.hx = p.hy = -1;
+  for (const p of PROPS) if (p.mm && (p.mm.soft || p.mm.step || (p.z || 0) >= 0.2)) p.hx = p.hy = -1;
 });
+// Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
+// leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
+for (const m of ["bed", "desk", "armchair", "wardrobe", "locker", "toiletT", "basinT", "barRound", "tableR", "riser", "backShelf"].concat(
+  ["stall", "crateStack", "bench2", "counterShop", "planterDead", "column", "parapet", "bedroll"],
+))
+  if (PROP_M[m]) PROP_M[m].noVault = true;
+for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) if (PROP_M[m]) PROP_M[m].step = true;
 
 // ===== from the Well builder: standing water on the plaza =====
 // a puddle of standing water (not in the agreed list: the Well asks for one)
@@ -987,3 +994,6 @@ PROP_M.puddle.noShadow = true;
 
 // ===== from the bar builder: a quarter of the round counter with a patch plate (the same shape as barRound) =====
 PROP_M.barRoundB = PROP_M.barRoundB || PROP_M.barRound;
+
+// the dark slot in a door frame's stop that a sliding leaf runs into (js/13-walk.js frameDoor)
+WTEX.dslot = wall(() => [0, -0.6], { k: 91, dirt: 0 });

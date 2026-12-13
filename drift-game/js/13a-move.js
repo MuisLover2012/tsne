@@ -30,6 +30,7 @@ const MOVE = {
   pitchSens: 0.3, // mouse: horizon pixels per count
   keyTurn: 2.2, // arrow keys: radians per second
   vaultH: 0.62, // cover up to this high can be vaulted
+  stepH: 0.45, // floor mode: a neighbouring floor more than this higher or lower (about a metre) is a ledge you can't walk over
   vaultT: 0.42, // seconds a vault takes
   jumpV: 2.8, // upward speed of a jump (cells/s): about 0.44 cells high, 0.6 s in the air
   grav: 9,
@@ -107,26 +108,46 @@ function pushBox(o, r, x0, y0, x1, y1) {
 }
 // bodies that systems put in your way, refilled each frame: { x, y, r } (18v-life puts the people of its scenes here)
 const BLOCKERS = [];
-// a framed door's cell (`doorStyle: "frame"`): its jambs always block, the whole cell while it is shut
+// a framed door's cell (`doorStyle: "frame"`): only the wall across its middle blocks (the alcoves each side are floor): its
+// jambs always, the whole opening while the door is shut
 function pushDoor(o, r, d, cx, cy) {
-  if (d.open < 0.85) return pushBox(o, r, cx, cy, cx + 1, cy + 1);
-  const a = d.ua - DOOR.slack,
-    b = d.ub + DOOR.slack;
+  const v0 = 0.5 - DOOR.band - DOOR.stop,
+    v1 = 0.5 + DOOR.band + DOOR.stop,
+    shut = d.open < 0.85,
+    a = shut ? 1 : d.ua - DOOR.slack,
+    b = shut ? 1 : d.ub + DOOR.slack;
   if (d.ax === 0) {
-    if (a > 0) pushBox(o, r, cx, cy, cx + 1, cy + a);
-    if (b < 1) pushBox(o, r, cx, cy + b, cx + 1, cy + 1);
+    if (a > 0) pushBox(o, r, cx + v0, cy, cx + v1, cy + Math.min(a, 1));
+    if (b < 1) pushBox(o, r, cx + v0, cy + b, cx + v1, cy + 1);
   } else {
-    if (a > 0) pushBox(o, r, cx, cy, cx + a, cy + 1);
-    if (b < 1) pushBox(o, r, cx + b, cy, cx + 1, cy + 1);
+    if (a > 0) pushBox(o, r, cx, cy + v0, cx + Math.min(a, 1), cy + v1);
+    if (b < 1) pushBox(o, r, cx + b, cy + v0, cx + 1, cy + v1);
   }
+}
+// is (x, y) in or just before a doorway: someone standing there doesn't stop you, so a doorway is never jammed
+function nearDoor(x, y) {
+  for (let j = (y | 0) - 1; j <= (y | 0) + 1; j++)
+    for (let i = (x | 0) - 1; i <= (x | 0) + 1; i++)
+      if (MAP[j] && MAP[j][i] === "D" && Math.hypot(x - i - 0.5, y - j - 0.5) < 0.8) return true;
+  return false;
+}
+// pressed against people (BLOCKERS) for over a second: you squeeze past them until you are clear
+const SLIP = { t: 0, last: -1 };
+function slipPast() {
+  if (TIME - SLIP.last > 0.3) SLIP.t = 0;
+  if (SLIP.last !== TIME) ((SLIP.t += TIME - SLIP.last < 0.1 ? TIME - SLIP.last : 0), (SLIP.last = TIME));
+  return SLIP.t > 1;
 }
 // push a body out of walls, doors, props and other bodies
 function pushOut(o, r) {
+  const fh = CUR.fh,
+    own = fh ? fh[clamp(o.y | 0, 0, MH - 1) * MW + clamp(o.x | 0, 0, MW - 1)] : 0;
   for (let cy = Math.floor(o.y - r); cy <= Math.floor(o.y + r); cy++)
     for (let cx = Math.floor(o.x - r); cx <= Math.floor(o.x + r); cx++) {
       const d = CUR.dframe && MAP[cy] && MAP[cy][cx] === "D" && DOORS[cy * MW + cx];
       if (d) pushDoor(o, r, d, cx, cy);
       else if (solid(cx + 0.5, cy + 0.5)) pushBox(o, r, cx, cy, cx + 1, cy + 1);
+      else if (fh && Math.abs(fh[cy * MW + cx] - own) > MOVE.stepH) pushBox(o, r, cx, cy, cx + 1, cy + 1); // a ledge up or down
     }
   if (o === P)
     for (const b of BLOCKERS) {
@@ -134,7 +155,7 @@ function pushOut(o, r) {
         dy = P.y - b.y,
         d = Math.hypot(dx, dy),
         m = r + b.r;
-      if (d >= m || d < 1e-5) continue;
+      if (d >= m || d < 1e-5 || nearDoor(b.x, b.y) || slipPast()) continue;
       P.x += (dx / d) * (m - d);
       P.y += (dy / d) * (m - d);
       const vn = (P.vx * dx + P.vy * dy) / d;
@@ -453,7 +474,7 @@ function vaultSpot() {
     if (solid(x, y)) return null;
     for (const p of PROPS)
       if (!p.gone && over(x, y, p, r)) {
-        if (p.h > MOVE.vaultH) return null;
+        if (p.h > MOVE.vaultH || p.mm.noVault) return null; // furniture (`noVault`, 04e-interior) is never vaulted
         t0 = t;
       }
   }
