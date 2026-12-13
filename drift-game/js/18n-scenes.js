@@ -136,6 +136,8 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 0     smoke 6 3.4 1.1 haze
 0     smoke 3.8 8.1 0.95 haze
 
+0     you feel bored
+0     hood feel wary .6
 0     fade in 3
 0     bars on 0
 0     cam at 3.6 6.8 h .5 look 10 2.6 .7 push .04
@@ -157,6 +159,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 19.4  hood show
 19.4  lamp 0.75 6.5 1 radius 1.3 power .7 unseen keep
 19.6  cam at 2.5 6.8 h .22 look 0.7 6.5 .5 zoom 1.5 push .05
+20.2  hood react lookaround for 2
 22.2  hood walk to 1.9 6.5 speed .4
 # heads turn in the booth as it passes
 23.6  cam at 4.75 7.35 h .5 look 3.7 8.45 .45 zoom 1.5
@@ -164,9 +167,15 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 23.9  b2 face NW over .7
 24.3  b1 pose sit
 24.5  b1 face NW over .9
+25.2  b1 look at hood
+25.2  b2 look at hood
 # slow, between the tables, the camera low behind the cloak
 26    hood walk to 3.3 4.6, stand speed .42 face N
 26    cam at 2.15 7.35 h .3 look hood zoom 1.15
+26.6  hood glance at b1 for 1.2
+28.6  hood look at you over .8
+27.5  b1 look free
+27.5  b2 look free
 27.5  b1 face N over .8
 27.5  b2 face N over .8
 27.6  b1 loop sit+rest sit+rest sit+lips sit+rest every 1.4
@@ -175,15 +184,20 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 29    cam at 5.45 2.72 h .74 look 4.75 4.4 .52 zoom 1.25 push .03
 # it stops at the bar beside him and looks out at the Concord, not at him
 32.4  cam at 3.55 3.35 h .7 look 4.75 3.66 .62 zoom 1.5
+32    hood look at 6 0.5 .75 over .8
 33    you pose perch+bar
 33.4  say hood "You're a runner, yeah?" for 2.4
+34.4  you feel wary .7 over 1
+34.6  you look at hood over .5
 34.6  you face hood over .9
 36.2  cam over hood you dist .7
-36.5  you nod
+36.5  you react nod
+37.4  hood look at you over .6
 37.6  hood face you over .7
 38    cam over you hood dist .75
 38.3  say hood "I heard you fly alone. Your own ship. No crew, no questions."
 42.3  cam over hood you dist .7
+42.3  you lean back .5 over .6
 42.5  say you "Depends on the job."
 
 # the package: out from under the cloak as he talks, and onto the bar
@@ -195,21 +209,33 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 47.6  hood face you over .6
 # panel 3: the runner doesn't know what to make of it
 49.9  cam at 4.5 3.98 h .62 look you zoom 1.3
+49.2  you look at pkg over .4
+50    you feel curious .8 over .6
+50.3  you look at hood over .4
 50.2  you tilt for 2.2
+53.4  you lean straight over .6
 50.6  say you "The Concord? Nobody hires a deck runner for the Concord."
 54.6  cam over you hood dist .75
 54.8  say hood "It is special cargo. It does not leave my sight. So I travel with it."
 59.6  cam over hood you dist .7
+59.6  you react scoff
 59.8  say you "Passengers cost extra."
 62    cam at 5.2 4.1 h .76 look hood zoom 1.5
+62.1  hood lean in .6 over .6
 62.4  say hood "I'll pay 1000 cells..." for 2.8
+65.2  you react startle for .8
+65.4  hood lean straight over .8
 # a thousand: he looks at the package, and out at the Concord
 65.6  cam at 5.25 4.4 h .78 look 5.3 1.4 .9 zoom 1.3 push .04
+65.8  you look at pkg over .5
 65.8  you face N over .8
+66.9  you look at 5.3 0.5 .9 over .7
+67.6  you react sigh
 68.4  cam at 4.5 3.98 h .62 look you zoom 1.3
+68.5  you look at hood over .4
 68.6  you face hood over .7
 69.2  say you "...We leave now." for 2.2
-69.6  you nod
+69.6  you react nod
 # the package goes back under the cloak; they go
 71.6  cam at 5.55 3.98 h .7 look 4.7 3.6 .55 zoom 1.1
 71.7  hood face N over .4
@@ -242,6 +268,8 @@ cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wra
 0     door 9 6 open
 0     door 17 6 open
 0     door 22 6 open
+0     you feel proud .5
+0     hood feel wary .6
 0     cam at 8.3 6.75 h .5 look 3.5 6.5 .55 zoom 1.2
 0.3   sfx hatch
 0.8   you walk to 6 6.5, 9.5 6.5, 12.6 6.3 speed .85
@@ -253,6 +281,8 @@ cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wra
 0     lamp 12.4 6.9 .9 radius 2.2 power .5 cold unseen keep
 0     lamp 25.9 6.6 .9 radius 2 power .5 cold unseen keep
 0     lamp 25.3 5.9 .9 radius 1.2 power .5 warm unseen keep
+8.4   hood react lookaround for 2.6
+12    you look at hood over .5
 13.4  hood face N over 1.2
 14    say hood "And it flies?" for 2
 16.2  you face hood over .6
@@ -276,16 +306,21 @@ cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wra
 28.8  say hood "I will stand." for 1.8
 # the helm: hands to the console, the deck lets go of her
 31    cam at 25.55 7.3 h .74 look 27.6 6.2 .6 zoom 1.15 push .03
-31.2  you pose sit+keysA
+31.2  you look at 27.4 6.5 .45 over .4
+31.2  you touch L 27.02 6.3 .43 flat over .5
+31.3  you touch R 27.02 6.7 .43 flat over .5
 31.6  say you "Deck control, Runner Seven. Casting off."
 34.6  sfx gear
 34.8  cam shake .12 for .8
-35.4  you pose sit+table
+34.8  hood react startle for .7
+35.6  you look free
 36    cam at 26.2 7.75 h .62 look 26.9 6.1 .55 zoom 1.3
 36.4  say hood "How long to the Concord?" off
 39    say you "Six hours. If the lanes stay quiet."
 42.2  cam close hood
+42.4  you look at hood over .5
 42.6  say you "So what's in the box?" off for 2.2
+44.9  hood look away over .6
 45.2  say hood "No questions. That was the arrangement." for 3
 48.4  cam at 23.6 6.5 h .8 look 27.6 6.5 .7 push .05
 50.6  fade out 1.6
@@ -411,14 +446,18 @@ cast radio = look "{'suit':14}" at 15.46 7.97 hidden voice radio name "Radio"
 0     lamp 14.2 6.8 .9 radius 3.4 power .8 cold unseen keep
 0     lamp 14.8 7.4 .5 radius 2.6 power .7 red unseen
 0     lamp 13.3 5.4 .8 radius 1.8 power .35 warm unseen
-0     you loop sit+keysA sit+keysB every .28
+0     you feel tense
+0     stranger feel afraid .7
+0     you touch L 27.02 6.3 .43 grip
+0     you touch R 27.02 6.7 .43 grip
 0     cam at 26.2 7.75 h .62 look 26.9 6.1 .55 zoom 1.2
 0.9   say you "Nothing. She's dead." for 2
 3.2   stranger face you over .4
 3.3   cam medium stranger
 3.5   say stranger "Who are they?" for 1.8
 5.5   cam at 25.55 7.3 h .74 look 26.8 6.3 .6 zoom 1.2
-5.6   you pose sit
+5.6   you release both over .4
+5.6   you look at stranger over .4
 5.7   say you "Unchained. They want her whole. So they're coming aboard." for 3.8
 9.7   cam at 23.4 6.9 h .6 look 25.8 6.3 .6
 9.8   you at 26.1 6.5 face W
@@ -429,6 +468,8 @@ cast radio = look "{'suit':14}" at 15.46 7.97 hidden voice radio name "Radio"
 14.4  cam at 13.0 7.4 h .68 look 13.0 5.9 push .04
 16.8  sfx knock vol .6
       cam shake .15 for .5
+      stranger react startle for .8
+      you react flinch for .6
 17.2  stranger face NW over .7
 17.5  you face N over .6
 18.1  cam at 14.9 7.3 h .6 look 12.6 5.9 push .03
@@ -449,11 +490,12 @@ cast radio = look "{'suit':14}" at 15.46 7.97 hidden voice radio name "Radio"
       breach 3 6 for 4.4
 25.1  cam at 14.5 6.6 h .55 look 16.5 7.9 .5
 25.4  you run to 16.1 7.8 speed 1.6 face E
->     you pose work
+>     you touch R 16.42 7.8 .5 grip over .25
 >0.3  door closet open over .45
+      you release R over .3
 >0.5  you walk to 16.8 7.8 speed .8
 >     you face W over .4
->     you pose work
+>     you feel afraid over .5
       door closet shut over .7
 >0.7  you hide
 29.5  cam at 16.88 7.8 h .6 look 10.04 6.5 slats
@@ -474,7 +516,7 @@ cast radio = look "{'suit':14}" at 15.46 7.97 hidden voice radio name "Radio"
       sp1 walk to 9.95 6.47, 13.1 6.26, 15.8 5.69 speed 1.3 face S
 35.8  sp2 walk to 9.95 6.5, 14.6 6.55 speed 1.3 face W
 36.2  sp3 walk to 9.95 6.5, 12.4 6.5, 12.9 6.7, 12.8 5.6 speed 1.4 face E
-36.6  sp4 walk to 9.95 6.5, 13.9 6.6, 14.4 7.1 speed 1.3 face pkg
+36.6  sp4 walk to 9.95 6.5, 13.9 6.6, 14.72 7.06 speed 1.3 face pkg
 35.5  sp5 walk to 9.95 6.5, 11.07 5.88 speed 1.4
 40.8  sp1 pose crouch
 42.6  sp1 pose idle
