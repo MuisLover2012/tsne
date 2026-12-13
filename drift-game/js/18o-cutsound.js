@@ -374,15 +374,20 @@ const TUNES = {
     ],
     horn: "0:1 69:1 72:1 74:1 | 77:2.5 76:.5 74:1 | 76:3 0:1 | 0:1 73:1 74:.5 76:.5 70:1 | 69:4 | 0:2 71:1 74:1 | 79:2 77:1 76:1 | 73:2 69:2",
   },
+  // one tired horn alone: slow, low, long breaths between a few notes (no keys, bass or brushes: `bars` is empty)
+  tired: {
+    bpm: 44,
+    bars: [],
+    lead: 0,
+    horn: "0:2 62:2.5 65:1.5 | 64:3 0:3 | 0:1 65:1 62:1 60:1.5 | 62:5 0:3 | 0:2 57:2 60:2 | 58:3.5 57:.5 55:4 | 0:4",
+  },
 };
 // the band in a scene playing its tune from where it stands: keys, bass, brushes and horn, placed for the camera (a
 // little quieter while someone talks)
 function cutMusic(sc, C, master, room, base, from, end) {
   const T = TUNES[sc.music.tune],
-    beat = 60 / T.bpm,
     band = C.createGain(),
-    pan = C.createStereoPanner(),
-    s0 = base + from;
+    pan = C.createStereoPanner();
   band.connect(pan);
   pan.connect(master);
   band.connect(room.in);
@@ -392,6 +397,14 @@ function cutMusic(sc, C, master, room, base, from, end) {
     band.gain.setValueAtTime(0.9 * p.v * talk, base + t);
     pan.pan.setValueAtTime(p.pan * 0.7, base + t);
   }
+  tuneVoices(T, C, band, base, from, sc.dur, end);
+}
+// the notes of a tune laid on audio context C into `band`: tune time t plays at C time base + t, from `from` to `dur`;
+// the horn starts after T.lead seconds (a bar, unless the tune says)
+function tuneVoices(T, C, band, base, from, dur, end) {
+  const beat = 60 / T.bpm,
+    s0 = base + from,
+    sc = { dur };
   const hz = m => 440 * 2 ** ((m - 69) / 12),
     noise = C.createBuffer(1, C.sampleRate, C.sampleRate);
   noise.getChannelData(0).forEach((v, i, d) => (d[i] = Math.random() * 2 - 1));
@@ -417,7 +430,7 @@ function cutMusic(sc, C, master, room, base, from, end) {
     return src;
   };
   const barLen = beat * 4;
-  for (let b = 0, t0 = 0; t0 < sc.dur; b++, t0 += barLen) {
+  for (let b = 0, t0 = 0; T.bars.length && t0 < sc.dur; b++, t0 += barLen) {
     const bar = T.bars[b % T.bars.length];
     // the keys: the chord on one, again softer on the and of two, like an old electric piano (a tine over a sine)
     for (const [k, v] of [
@@ -510,7 +523,7 @@ function cutMusic(sc, C, master, room, base, from, end) {
   // the horn: a breathy reed through a soft filter, swelling in, a slow vibrato once the note settles
   const horn = T.horn.split(/[\s|]+/).map(w => w.split(":").map(Number)),
     loop = horn.reduce((n, h) => n + h[1], 0) * beat;
-  for (let t1 = barLen; t1 < sc.dur; t1 += loop) {
+  for (let t1 = T.lead ?? barLen; t1 < sc.dur; t1 += loop) {
     let t = t1;
     for (const [m, n] of horn) {
       const d = n * beat;
@@ -542,6 +555,60 @@ function cutMusic(sc, C, master, room, base, from, end) {
   }
 }
 
+// life music: a life scene's `music TUNE at X Y [vol V] [muffled]` loops the tune from that spot for as long as the scene runs,
+// laid a loop at a time a few seconds ahead. Louder near the spot, panned by where it is from you, dull behind a wall (or always, `muffled`)
+function tuneLoopLen(T) {
+  return T.horn.split(/[\s|]+/).reduce((n, w) => n + +w.split(":")[1], 0) * (60 / T.bpm) + (T.lead ?? 240 / T.bpm);
+}
+// one life scene's music for this frame: start it, keep it scheduled, set its volume, pan and dullness
+function lifeMusic(L, on) {
+  const M = L.sc.music;
+  if (!M) return;
+  if (!on) return void (L.mus && lifeMusicStop(L));
+  try {
+    AC = AC || new AudioContext();
+    sfx("tink", 0);
+    const T = TUNES[M.tune];
+    if (!L.mus) {
+      const band = AC.createGain(),
+        lp = AC.createBiquadFilter(),
+        pan = AC.createStereoPanner();
+      lp.type = "lowpass";
+      band.connect(lp);
+      lp.connect(pan);
+      pan.connect(AC.destination);
+      band.gain.value = 0;
+      L.mus = { band, lp, pan, next: AC.currentTime + 0.2, loops: 0 };
+    }
+    const m = L.mus,
+      len = tuneLoopLen(T);
+    while (m.next < AC.currentTime + 3) {
+      tuneVoices(T, AC, m.band, m.next, 0, len, m.next + len + 2.5);
+      m.next += len;
+      m.loops++;
+    }
+    const d = Math.hypot(M.x - P.x, M.y - P.y),
+      behind = M.muffled || wallBetween(P.x, P.y, M.x, M.y),
+      v = M.vol * clamp(2.4 / (d + 1.4), 0.04, 1) * (behind ? 0.5 : 1) * (d > 22 ? 0 : 1);
+    m.vol = v;
+    m.band.gain.setTargetAtTime(v * 0.9, AC.currentTime, 0.15);
+    m.lp.frequency.setTargetAtTime(behind ? 420 : 5000, AC.currentTime, 0.2);
+    m.pan.pan.setTargetAtTime(
+      clamp(Math.sin(angDiff(P.a, Math.atan2(M.y - P.y, M.x - P.x))) * 0.7, -0.7, 0.7),
+      AC.currentTime,
+      0.1,
+    );
+  } catch (e) {}
+}
+// stop a life scene's music: fade out (the notes already laid are cut by it)
+function lifeMusicStop(L) {
+  const m = L.mus;
+  L.mus = null;
+  if (!m) return;
+  m.band.gain.cancelScheduledValues(AC.currentTime);
+  m.band.gain.setTargetAtTime(0, AC.currentTime, 0.1);
+  setTimeout(() => m.pan.disconnect(), 800);
+}
 // live: start the scene's sound from where its clock is now
 function cutSoundStart() {
   try {

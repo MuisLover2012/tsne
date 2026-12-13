@@ -247,6 +247,31 @@ WV.berth = [
   wall(vent, { k: 59, dirt: 1.2 }),
 ];
 
+// the Dry Cell's walls: darker plates than the row's, with stain streaks running down from the seams, a bolted-on patch,
+// scorch by a dead lamp and heavy grime; no trim of any glamour
+const worn = (patch, k) => (x, y) => {
+  if (x === 0 || y === 14) return [0, 0];
+  if (x === 1 || y === 15) return [14, -0.05];
+  if (patch && x >= 9 && x <= 22 && y >= 5 && y <= 12)
+    return x === 9 || y === 5 || x === 22 || y === 12 ? [13, -0.1] : [14, 0.12 + hsh(x, y, k) * 0.2]; // a bolted-on patch
+  const run = hsh(x >> 1, 0, k + 3); // a stain that runs down from the top of a plate
+  if (run < 0.22) {
+    const len = 6 + hsh(x >> 1, 1, k + 4) * 12,
+      top = y < 14 ? 3 : 16;
+    if (y - top < len && y >= top) return [run < 0.11 ? 1 : 7, 0.15 + ((y - top) / len) * 0.2];
+  }
+  const py = y < 14 ? (y - 3) / 11 : (y - 16) / 11;
+  return [15, -0.05 + py * 0.3 + hsh(x, y, k) * 0.12];
+};
+WV.dry = [
+  wall(worn(false, 71), { k: 71, dirt: 1.6, rv: 1, streak: 1, trim: 15 }),
+  wall(worn(true, 72), { k: 72, dirt: 1.6, rv: 1, trim: 15 }),
+  wall(worn(false, 73), { k: 73, dirt: 1.9, rv: 1, streak: 1, trim: 15 }),
+  wall(worn(false, 74), { k: 74, dirt: 1.5, rv: 1, trim: 15 }),
+  wall(conduit, { k: 75, dirt: 1.8, trim: 15 }),
+  wall(pipes, { k: 76, dirt: 1.8, trim: 15 }),
+];
+
 // ---- the Well: wall looks and shop signs (content/levels/well.js) ----
 // a cell door in the tiered rim wall, with a small lamp on its plate: lit (W), dead (V)
 const wellDoor = lit => (x, y) => {

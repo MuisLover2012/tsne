@@ -90,6 +90,7 @@ whatever a bent leg loses (`hipDrop`), so no pose stretches or shrinks a limb (s
 also be built with its own arm table (`voxPerson(o, name, arms)`), which is how holds reach a real neck. Optional gear, all data:
 `hood` (colour), `mask` ("wrap" scarf or "breather" filter snout, colour `maskc`), `goggles` (strap colour,
 `goggleGlow` for lit lenses), `strap` (a strap across the chest), `cowl` (colour: a deep hood that peaks over the head and leaves the face in shadow, one eye catching the light; `clasp` colours a clasp at the throat), `collar: "high"` (a stiff collar up to the jaw), `mouth` (its colour) and `glove` (work gloves, also on your gun hands), and `hand`: something held whatever the pose (`glass`, `cig`, `rag`, `brushes`, or a `horn` at the lips; `HAND_THINGS`).
+`belly` (0 none, the default; 1 round; 2 big) swells the trunk forward and a little wider over the belt, for a heavy man (Hob uses 2 with `build: 2`), and `style: "monk"` is bald on top with a fringe of hair round the sides and back.
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
 (`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
 
@@ -1095,7 +1096,9 @@ stay; one tired musician on a crate, crates, benches, stools and barrels, a buck
 window, a bartender, an old woman asleep at a table, two muttering over cells, a hooded smoker. At the far end of the bar waits the
 Stranger (a person of the level, the cloaked look from `opening/STYLE.md`). Come within `meet.near` cells or press E: he turns, says
 "You're the runner, yeah?", you nod, a card "To be continued" shows, and you are free in the bar (the step "Go down to the bar" is done
-on entering, "Meet the man at the bar" on meeting). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
+on entering, "Meet the man at the bar" on meeting). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), a low warm lamp over the Stranger's end so he shows from the door,
+and the musician's one slow horn (`music tired` in his life scene: louder near him, dull behind walls; the Well's `barhorn` scene lets you hear it faintly through the
+door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
 `unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
 
 **The Well** (`content/levels/well.js`, `content/life/well.js`): a round hall 46 cells across and 5 high. The rim is tiers of cell

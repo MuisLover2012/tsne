@@ -26,6 +26,7 @@ function addLife(id, list) {
 }
 // put the level's life in place: compile each scene, hold its doors, set its fx going (after every room reset)
 function lifeInit() {
+  for (const L of LIFE.list) lifeMusic(L, false); // the old room's tunes stop
   LIFE.list = [];
   LIFE.speakers = [];
   LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
@@ -93,6 +94,7 @@ on("life", d => d && d.name && lifeStart(d.name));
 function lifeTick(dt) {
   for (const L of LIFE.list) {
     if (L.state === "wait" && L.near && Math.hypot(P.x - L.near[0], P.y - L.near[1]) <= (L.near[2] || 8)) lifeStart(L.id);
+    lifeMusic(L, L.state === "run");
     if (L.state !== "run") continue;
     const was = L.t;
     L.t += dt;

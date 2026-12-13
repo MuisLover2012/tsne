@@ -12,10 +12,11 @@
     hood: L({ suit: 15, dark: 14, acc: 2, skin: 13, hair: 14, style: "buzz", hood: 14, hand: "cig" }),
     lean: L({ suit: 13, dark: 15, acc: 11, skin: 12, hair: 15, style: "ponytail", coat: true, collar: "high" }),
   };
-  // the tired musician on his crate, one horn, a few notes and a long breath between them
+  // the tired musician on his crate, one horn, a few notes and a long breath between them (and the tune you hear, `music`)
   addLifeScene(`
 scene musician "One man and a horn"
-cast mu = ${look.horn} at 11.5 7.15 face W pose sit up .2 name "Musician" voice low
+cast mu = ${look.horn} at 11.5 7.15 face W pose sit up .08 name "Musician" voice low
+music tired at 11.5 7.15 vol .6
 0     mu feel tired .9
 0     mu loop hornA hornB hornA every .9 bob .02
 11    mu loop sit sit every 2.5

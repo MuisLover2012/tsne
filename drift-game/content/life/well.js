@@ -307,7 +307,15 @@ cast sl = ${K.sleep} at ${pt(44, -1.2)} face ${pt(44, 1)} pose crouch name "Runn
 7     say sl "...not my turn."
 >7    wait 0.1
 `);
+  // the Dry Cell's one horn, heard faintly and dull through its door while you are near it (`music` in a life scene: LIFE.md)
+  addLifeScene(`
+scene barhorn "The horn through the Dry Cell's door"
+cast hn = item cells at 24.5 29 0.4 hidden
+music tired at 24.5 28.6 vol .5 muffled
+0     wait 20
+`);
   addLife("well", [
+    { scene: "barhorn", near: [24.5, 29, 15], loop: true },
     { scene: "hallq", near: [...G.shop.hall.world(-1, -2), 14], loop: true },
     { scene: "tout", near: [...G.shop.loan.world(-1, -1.5), 14], loop: true },
     { scene: "collect", near: [...G.at(137, -0.5), 13], loop: true },

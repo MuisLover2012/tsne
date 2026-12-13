@@ -5132,6 +5132,8 @@ hide people
     const bar = await iv(() => {
       const r = {};
       r.warns = [];
+      INTRO.on = true; // the Well checks above switch the intro and its quest off
+      introQuest(true);
       INTRO.step = 3;
       INTRO.met = false;
       introGo("dry-cell");
@@ -5172,6 +5174,43 @@ hide people
       return r;
     });
     check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    const looks = await iv(() => {
+      const r = {},
+        w = LEVELS["berth-row"].people.find(p => p.id === "hob").wear;
+      r.bald = w.style === "monk" && w.hair !== undefined; // bald on top, a fringe of hair round the sides and back
+      r.belly = w.belly > 0 && w.build === 2; // a heavy man
+      r.default = !("belly" in LOOK) && !LOOK.belly; // nobody else changes
+      r.builds = typeof voxPerson === "function" && !!voxPerson({ ...LOOK, ...w }, "stand") && !!voxPerson({ ...LOOK, ...w, belly: 0 }, "stand");
+      return r;
+    });
+    check("hob: bald on top with side hair, a belly (data, default off), his look builds", Object.values(looks).every(Boolean), looks);
+    const tune = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("dry-cell");
+      P.x = 11.4;
+      P.y = 8.2;
+      P.a = -Math.PI / 2;
+      sim(1);
+      const mu = LIFE.list.find(L => L.id === "musician");
+      r.plays = !!mu && !!mu.mus && mu.mus.loops >= 1; // a looping tune is laid ahead
+      r.tune = !!TUNES.tired && TUNES.tired.bars.length === 0; // one instrument alone
+      const near = mu.mus.vol;
+      P.x = 2.6;
+      P.y = 6.5;
+      sim(1);
+      r.louderNear = near > mu.mus.vol * 1.8 && mu.mus.vol > 0;
+      introGo("well");
+      sim(0.1);
+      r.stopped = !mu.mus; // leaving the room stops it
+      P.x = 24.5;
+      P.y = 28.6;
+      sim(1);
+      const leak = LIFE.list.find(L => L.id === "barhorn");
+      r.leaks = !!leak && !!leak.mus && leak.sc.music.muffled; // faint and dull outside the door
+      return r;
+    });
+    check("life music: the musician's tune loops from his crate, louder near, stops when you leave; the Well hears it dull through the door", Object.values(tune).every(Boolean), tune);
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),

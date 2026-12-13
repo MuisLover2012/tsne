@@ -65,7 +65,8 @@
       { x: 11.9, y: 6.4, r: 1.6, i: 1.0, z: 0.8, c: AMBER, hang: true, cone: false }, // by the musician
       { x: 4.4, y: 6.0, r: 1.4, i: 0.8, z: 0.5, c: AMBER, hang: true, cone: false }, // a stub of a lamp on the sleeper's table
       { x: 2.4, y: 6.5, r: 1.8, i: 0.8, z: 0.7, c: AMBER, hang: true, cone: false }, // by the door
-      { x: 10.4, y: 3.0, r: 2.2, i: 1.1, z: 0.9, c: AMBER, hang: true, cone: false }, // a small low lamp at the far end of the bar, over the Stranger
+      { x: 10.55, y: 3.45, r: 3.2, i: 2.3, z: 0.8, c: AMBER, hang: true, cone: false }, // a low warm lamp over the far end of the bar: the Stranger shows from the door
+      { x: 9.7, y: 4.3, r: 2.2, i: 1.2, z: 0.6, c: AMBER, hang: true, cone: false }, // a stub of a lamp on the bar's end, throwing warm light on his front
       { x: 7, y: 2.3, r: 4.5, i: 0.45, c: STEEL }, // the cold light off the window
     ],
     fx: [
@@ -77,7 +78,7 @@
     spawn: [2.6, 6.5, 0],
     arrive: [2.6, 6.5, 0], // where you stand coming in from the Well (the door behind you)
     exits: [{ x: 1.5, y: 6.5, to: "well", n: "The Well" }], // E on the door: back out to the hall
-    walls: "berth",
+    walls: "dry",
     ceil: 1.6,
     air: { fog: 0.3, dens: 0.12, fc: [26, 28, 38], hi: 0.3, hr: 0.3, lc: AMBER },
     amb: 0.45,
