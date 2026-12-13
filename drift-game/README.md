@@ -1149,20 +1149,23 @@ stand where the shops are. The lift is a wide goods car with five doors (`lift.d
 on a broad landing at the top of the spiral; `lift.look: [turn, pitch]` eases your eye to the view as the doors open (a mouse move frees it);
 `wtop` (level key, `CUR.wtop`) stops chosen walls short of the ceiling (the lintel over the doors, the squat Dry Cell). The intro keeps you unarmed
 across level changes (`introGo`). Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
-**The Well** (`content/levels/well.js`, `content/life/well.js`): a tall atrium, square with rounded corners (54 cells, ceiling 14,
-the dome 16 over the void), the plan drawn in the level file's top comment. One ramp 3 cells wide winds a turn and a half inward
-and down round the void, from the lift landing (7 up) to the plaza (0), falling evenly; its rings are 6 cells apart. Every cell is
-classed by a rounded-square distance (`rad`) and its place round the plan (`per`): the lane, the parapet on the void side (tile `R`,
-`low` 0.34), the front row on the outer side (a column pilaster every 4 cells, between them units of 3 cells, one storey: `wtop`),
-and the plain retaining wall behind it up to the ring above. Named units: the general store (a half-raised shutter, shelves), the
-Hiring Hall (two windows, a numbers board, a queue), the loan sharks (a grille, a guard), the debt collector (a red door, a desk
-window), the clinic (a white niche with a bench) and, on the plaza, the Dry Cell's front (lit panes `h`, its door an `exits` entry,
-a sign over it and a marquee high on its wall). Plain bays get a service door every other bay (`holds`: locked). Stalls line the
-inner ring's last stretch. Housing is only above the top ring: two galleries (8.6 and 10.4 up, tiles `w`/`y`: a one-storey cell door
-lit or dead, plate above). The plaza: a drain grate, four benches, dead planters, puddles, a taped-off stopped escalator, and the
-`lampRing` over it. The lift is `liftCar` (`content/lift-car.js`) on the landing, facing the void. `WELL_GEO` gives `at(th, off)`
-(th: degrees down the ramp), `unit[id].at(depth, side)`, `stalls`, `benches`, `plaza`, `barDoor` to the 34 people of the life file,
-each with a talk (`chat`, guarded `addChat`).
+**The Well** (`content/levels/well.js`, `content/life/well.js`), round 2: one square atrium (31 x 31 cells, ceiling 10) round an
+open void, the built map drawn in the level file's top comment. ONE ramp 3 cells wide winds a turn and a half inward and down in
+straight runs with flat corners, from the landing (3.5 up) to the plaza (0); its rings are 5 cells apart (lane 3, parapet, front).
+Cells are classed by square distance from the middle: the top ring's front is the outer wall (tile `O`: concrete at the lane, the
+housing tiers `u` from the first storey up), the inner ring's front is a wall up to the top ring's floor (`wtop`), parapets are tile
+`R` (`low` 0.36, the level gives `R` a face with its lit edge where a short wall shows it). The rhythm: a `column` at every pilaster
+(every 4 cells, both rings), one unit of 3 cells between each pair, the floor stepping a little once a bay under the columns (so
+each unit front's wall lines up), a lamp on every pilaster of the top ring and a lamp every 4 cells over the parapets. Units: the
+general store and the loan sharks (shelves behind half-raised shutters, counters), the Hiring Hall (the runners' job agency: a door,
+a board, a counter), the debt collector and the clinic (real doors), and, at the ramp's foot facing the lift across the void, the
+Dry Cell (its door an `exits` entry, the big `neonB` over it, lit panes, a marquee band). Plain bays: a locked service door, or a shut
+unit's door with its lamp lit or dead (tiles `M`/`U` outer, `Y`/`J` inner). The lift car (`liftCar`) stands in the top ring's lane
+with its double door on the parapet; the parapet right before it is a low sill, so from the car you see across the void to the
+Dry Cell's marquee. The plaza: a drain grate, four benches, two dead planters, puddles, `lampRingL` hung over the void; the market
+lane (3 stalls) runs on round the east at plaza level. No `warm` wash, no hanging steam, no `ceils` (each costs a pass over the
+screen or every cell of a ray); about 95 props. `WELL_GEO` gives `at(s, off)` (s: cells down the ramp, `foot` at the bar),
+`unit[id].at(depth, side)`, `stalls`, `benches`, `plaza`, `barDoor` to the 34 people of the life file, each with a talk.
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the

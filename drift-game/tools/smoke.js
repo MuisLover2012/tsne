@@ -5140,14 +5140,15 @@ hide people
       const r = {};
       INTRO.on = false;
       introGo("well");
-      r.size = LEVEL.w >= 46 && LEVEL.ceil >= 12;
+      r.size = LEVEL.w >= 30 && LEVEL.ceil >= 9;
       r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.look && LEVEL.doorStyle === "frame";
       r.shops = ["hall", "store", "loan", "debt", "clinic", "bar"].every(k => WELL_GEO.unit[k]);
       const bd = WELL_GEO.barDoor;
       r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 8; // the Dry Cell, the debt collector, the clinic, service doors, the lift
-      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) >= 7 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
-      // the plan's pieces: stalls, benches round the drain, the lamp ring, pilasters every 4 cells (walls stopped at the ring above)
-      r.dress = WELL_GEO.stalls.length >= 4 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => p.m === "lampRing");
+      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) >= 3.4 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
+      // the plan's pieces: stalls, benches round the drain, the lamp ring, a column at every pilaster (every 4 cells), few props
+      r.dress = WELL_GEO.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
+      r.rhythm = PROPS.filter(p => p.m === "column").length >= 18 && PROPS.length <= 100;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
@@ -5157,14 +5158,32 @@ hide people
       let ry = MAP.findIndex(row => row.includes("R"));
       r.solid = solid(MAP[ry].indexOf("R") + 0.5, ry + 0.5);
       // the lane is walkable, the drop beside the parapet is not
-      const ln = WELL_GEO.at(200, 0);
+      const ln = WELL_GEO.at(50, 0);
       r.walk = !solid(ln[0], ln[1]);
-      r.drop = solid(...WELL_GEO.at(135, -2)); // the parapet on the void side
+      r.drop = solid(...WELL_GEO.at(50, -2)); // the parapet on the void side
       // life scenes run near you
-      const g = WELL_GEO.at(124, 0.8);
+      const g = WELL_GEO.at(50, 0.8);
       P.x = g[0]; P.y = g[1]; P.a = 0;
       sim(5);
       r.running = LIFE.list.filter(L => L.state === "run").length >= 3;
+      // one building, no drops: no open floor beside open floor more than a step lower (a parapet or a wall is always between)
+      let edges = 0;
+      for (let y = 1; y < MH - 1; y++)
+        for (let x = 1; x < MW - 1; x++)
+          for (const [ax, ay] of [[1, 0], [0, 1]])
+            if (MAP[y][x] === "." && MAP[y + ay][x + ax] === "." && Math.abs(CUR.fh[y * MW + x] - CUR.fh[(y + ay) * MW + x + ax]) > 0.3) edges++;
+      r.noDrops = edges === 0 ? true : edges;
+      // the arrival: from the lift car you see over the landing's sill and across the void to the Dry Cell's marquee
+      {
+        const [sx0, sy0] = LEVEL.spawn, eye = CUR.fh[(sy0 | 0) * MW + (sx0 | 0)] + 0.6, [tx, ty] = WELL_GEO.unit.bar.at(-0.05, 0), tz = 1.65;
+        let clear = true;
+        for (let k = 0.02; k < 0.98 && clear; k += 0.005) {
+          const x = sx0 + (tx - sx0) * k, y = sy0 + (ty - sy0) * k, z = eye + (tz - eye) * k, c = MAP[y | 0][x | 0], i = (y | 0) * MW + (x | 0);
+          const top = c === "." || c === "D" ? -9 : c === "R" ? CUR.fh[i] + CUR.low : CUR.wtop && CUR.wtop[i] ? CUR.wtop[i] : 99;
+          if (top > z) clear = false;
+        }
+        r.arrival = clear;
+      }
       // the quest points at the bar door while you are in the Well
       INTRO.on = true; INTRO.step = 3; INTRO.dressed = true; introQuest(true);
       const w = QUEST_LOG.find(q => q.id === "job").steps[2].where();
@@ -5172,7 +5191,7 @@ hide people
       INTRO.on = false; introQuest(false);
       return r;
     });
-    check("well: an atrium with a lift, six fronts, real doors, floor heights 7 to 0, stalls, benches, a lamp ring, 25-35 people who talk, parapets, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    check("well: one square atrium with a lift, six fronts, real doors, floor heights 3.5 to 0, stalls, benches, a lamp ring, columns every bay, 25-35 people who talk, parapets, no drops, the bar seen from the lift, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])
@@ -5202,12 +5221,12 @@ hide people
         renderWalk();
         return [PF, FHV === CUR.fh];
       };
-      const a = hAt(10), b = hAt(200), c = hAt(530);
+      const a = hAt(5), b = hAt(60), c = hAt(118);
       r.falls = a[0] > b[0] + 0.4 && b[0] > c[0] + 0.4 && a[0] > 1.3 && c[0] < 0.2;
       r.on = a[1] && b[1];
-      // walking along the lane the eye moves smoothly (no step bigger than a hair)
+      // walking along the lane the eye moves smoothly (the floor steps a little once a bay; the eye ramps over it)
       let worst = 0, last = null;
-      for (let d = 100; d < 130; d += 0.5) {
+      for (let d = 40; d < 58; d += 0.5) {
         const [x, y] = WELL_GEO.at(d, 0);
         P.ex = x; P.ey = y; CX = x; CY = y;
         FHV = CUR.fh;
@@ -5215,14 +5234,14 @@ hide people
         if (last !== null) worst = Math.max(worst, Math.abs(h - last));
         last = h;
       }
-      r.smooth = worst < 0.05;
+      r.smooth = worst < 0.1;
       // over the parapet the ring below is a turn lower
-      const [sx, sy] = WELL_GEO.at(135, -6);
-      r.shaft = fhAt(sx, sy) < fhAt(...WELL_GEO.at(135, 0)) - 4;
+      const [sx, sy] = WELL_GEO.at(50, -6);
+      r.shaft = fhAt(sx, sy) < fhAt(...WELL_GEO.at(50, 0)) - 1.5;
       // a person on the upper lane is lifted by the difference between the floors
       FHV = CUR.fh;
-      PF = fhAt(...WELL_GEO.at(430, 0));
-      r.lift = FHO(...WELL_GEO.at(10, 0)) > 5;
+      PF = fhAt(...WELL_GEO.at(118, 0));
+      r.lift = FHO(...WELL_GEO.at(5, 0)) > 3;
       useLevel("training");
       resetRoom(4);
       renderWalk();
