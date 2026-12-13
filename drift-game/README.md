@@ -1112,7 +1112,10 @@ the Hiring Hall (a queue and a clerk), a general shop, the loan sharks, the debt
 real sliding door), each a block with a counter (tile `Q`) or a door, a shallow room, its own lamp colour and neon sign (`neonH`,
 `neonS`, `neonL`, `neonD`, `neonM`, js/04d-berth.js). In the middle the Dry Cell's door (an `exits` entry to level `dry-cell`).
 `WELL_GEO` (set by the level file) gives `at(deg, off)` and `shop[id].world(depth, side)` so the 33 people of `content/life/well.js`
-stand where the shops are. Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
+stand where the shops are. The lift is a wide goods car with five doors (`lift.doors`, `liftDoors`/`liftHold` in js/18u-intro.js) opening
+on a broad landing at the top of the spiral; `lift.look: [turn, pitch]` eases your eye to the view as the doors open (a mouse move frees it);
+`wtop` (level key, `CUR.wtop`) stops chosen walls short of the ceiling (the lintel over the doors, the squat Dry Cell). The intro keeps you unarmed
+across level changes (`introGo`). Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the

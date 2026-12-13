@@ -5070,6 +5070,8 @@ hide people
       return r;
     });
     check("intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)", Object.values(lift).every(Boolean), lift);
+    const unarmed = await iv(() => ({ well: LEVEL.id === "well", unarmed: S.armed === false, wide: LEVEL.lift.doors.length >= 5 && liftDoors().length >= 5 }));
+    check("intro: you arrive in the Well unarmed, through a wide five-door lift", Object.values(unarmed).every(Boolean), unarmed);
     const save = await iv(() => {
       saveGame();
       INTRO.step = 1;

@@ -1288,6 +1288,7 @@ function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
 }
 // walls, near to far: each column marches on past short walls to whatever stands taller behind them
 function drawWalls(CE, FK, TALL, HG) {
+  const WT = CUR.wtop; // cells whose wall stops short of the ceiling (a lintel over a door): the height it stops at, from level 0
   FFK = FK;
   const MAXG = TALL ? 240 : 64,
     BG = TALL ? CUR.BRG : null,
@@ -1485,7 +1486,7 @@ function drawWalls(CE, FK, TALL, HG) {
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
       const lowWall = CUR.low && (t === "R" || t === "Q"), // a short wall: you see over it, so it neither stops the column nor sets its depth
-        h = lowWall ? CUR.low : TALL ? (HG && HG[my * MW + mx]) || CE : CE;
+        h = lowWall ? CUR.low : TALL ? (HG && HG[my * MW + mx]) || CE : WT && WT[my * MW + mx] ? WT[my * MW + mx] - PF : CE;
       if (lowWall) {
         seg(t, perp, wx, hn, hn + h);
         continue;

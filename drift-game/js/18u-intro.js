@@ -61,6 +61,7 @@ function introGo(id) {
   useLevel(id);
   resetRoom(0);
   Object.assign(S, keep);
+  if (INTRO.on) S.armed = false; // you are only going for a drink: no level change of the intro puts a gun in your hands
 }
 // where a person of the level stands now (the compass mark)
 function personSpot(id) {
@@ -315,6 +316,15 @@ function introLock(dt) {
 // dressed before Hob came: the step moves on with the knock
 on("cutend", d => d.name === INTRO_DATA.cellsScene && INTRO.dressed && (INTRO.step = 3));
 // ---- the lift: press the panel, the doors shut, a rumble, lamps passing, the doors open on the next level ----
+// the doors of the lift in this level: `lift.doors` (a wide goods lift has several side by side), else the one `lift.door`
+function liftDoors() {
+  const L = LEVEL.lift;
+  return L ? (L.doors || [L.door]).map(d => DOORS[d[1] * MW + d[0]]).filter(Boolean) : [];
+}
+// open the lift's doors to this much (0 shut, 1 wide)
+function liftHold(v) {
+  for (const d of liftDoors()) d.hold = v;
+}
 function introRide() {
   const L = LEVEL.lift,
     to = LEVELS[L.to];
@@ -328,14 +338,13 @@ function introRide() {
 function rideTick(dt) {
   const R = INTRO.ride,
     L = LEVEL.lift,
-    RD = INTRO_DATA.ride,
-    D = DOORS[L.door[1] * MW + L.door[0]];
+    RD = INTRO_DATA.ride;
   R.t += dt;
   P.x = R.x;
   P.y = R.y; // you stay in the car; you can look about
   P.vx = P.vy = 0;
   if (R.phase === 0) {
-    if (D) D.hold = clamp(1 - R.t / RD.shut, 0, 1);
+    liftHold(clamp(1 - R.t / RD.shut, 0, 1));
     if (R.t > RD.shut + 0.2) {
       R.phase = 1;
       R.t0 = R.t;
@@ -366,8 +375,7 @@ function rideTick(dt) {
       P.x = A[0];
       P.y = A[1];
       P.a = A[2];
-      const dd = LEVEL.lift && DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]];
-      if (dd) dd.hold = 0;
+      liftHold(0);
       $("toast").style.display = "none";
       emit("lift", { to });
     }
@@ -376,8 +384,7 @@ function rideTick(dt) {
 // arriving: the car is still, a bell, then the doors slide open on the new place
 function arriveTick(dt) {
   const A = INTRO.arrive,
-    L = LEVEL.lift,
-    dd = L && DOORS[L.door[1] * MW + L.door[0]];
+    L = LEVEL.lift;
   A.t += dt;
   introFade(clamp(1 - A.t / 0.5, 0, 1));
   if (!A.bell && A.t > 0.5) {
@@ -385,9 +392,20 @@ function arriveTick(dt) {
     sfx("tink", 0.9);
     sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
   }
-  if (dd && A.t > 0.8) dd.hold = clamp((A.t - 0.8) / 1.2, 0, 1);
-  if (A.t > 2.2) {
-    if (dd) dd.hold = 1; // the doors stay open on the new place
+  if (A.t > 0.8) liftHold(clamp((A.t - 0.8) / 1.2, 0, 1));
+  // as the doors open your eye drifts slowly to the view (`lift.look: [turn, pitch]` from where you face), until you move the mouse
+  if (L.look && !A.free) {
+    if (A.a0 === undefined) ((A.a0 = P.a), (A.p0 = P.pitch));
+    if (Math.abs(mdx) + Math.abs(mdy) > 0.5) A.free = true;
+    else {
+      const u = clamp((A.t - 1.0) / 2.2, 0, 1),
+        e = u * u * (3 - 2 * u);
+      P.a = A.a0 + L.look[0] * e;
+      P.pitch = A.p0 + L.look[1] * e;
+    }
+  }
+  if (A.t > (L.look ? 3.4 : 2.2)) {
+    liftHold(1); // the doors stay open on the new place
     INTRO.arrive = null;
   }
 }
@@ -426,6 +444,7 @@ saveable(
     introFade(0);
     introQuest(INTRO.on);
     if (INTRO.on) {
+      S.armed = false;
       GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";
       applyGear();
     }
