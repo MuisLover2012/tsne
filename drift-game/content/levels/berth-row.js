@@ -138,7 +138,7 @@
         role: "landlord",
         voice: { of: "old", f: 98, mouth: 0.5 },
         calls: ["Open up, kid.", "Rent, kid. Today."],
-        wear: { skin: 3, hair: 12, style: "short", beard: 12, bst: "full", suit: 14, dark: 15, acc: 4, belt: 4, build: 2, coat: true, brow: "thick", strap: 15 },
+        wear: { skin: 4, hair: 13, style: "monk", suit: 14, dark: 15, acc: 12, belt: 15, build: 2, belly: 2, brow: "thin", mouth: 3 },
         tasks: [{ at: "hob", act: "watch", t: [999, 999] }],
         bonds: {},
       },

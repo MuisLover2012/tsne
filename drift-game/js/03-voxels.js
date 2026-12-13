@@ -680,7 +680,13 @@ function voxTorso(q) {
     ell(cx, cy, T(40.5), 4.4 * BW, 2.8, 1.8, o.suit); // the top of the shoulders, sloping to the neck
     for (const sx of [-1, 1]) ell(cx + sx * 5 * BW, cy, T(39.4), 1.9, 2.1, 2, o.suit); // rounded shoulder caps
   }
-  ell(cx, cy, T(27.4), 4.7, 3.4, 0.9, o.belt ?? 15); // belt
+  // a belly (0 none, 1 round, 2 big): the trunk swells forward and a little wider, and hangs over the belt
+  if (o.belly) {
+    const b = o.belly;
+    ell(cx, cy + b * 1.1, T(31), 4.4 * BW + b * 0.9, 3.1 + b * 1.7, 4.6 + b * 0.6, o.suit);
+    ell(cx, cy + b * 1.3, T(27.8), 4.5 * BW + b * 0.9, 3.3 + b * 1.8, 2.2 + b * 0.5, o.suit);
+  }
+  ell(cx, cy + (o.belly || 0) * 0.7, T(27.4), 4.7 + (o.belly || 0) * 0.5, 3.4 + (o.belly || 0), 0.9, o.belt ?? 15); // belt
   paint(11, T(27), 13);
   paint(12, T(27), 13); // buckle
   if (o.pack) {
@@ -1063,7 +1069,9 @@ function voxHead(q) {
         h,
         (x, y, z) => y < y1 - 1.5 || z > zc + HH - 1.5,
       );
-    } else if (st !== "bald") {
+    } else if (st === "monk")
+      hairAt((x, y, k) => k >= 4 && k <= HH - 4 && (((x <= x0 + 1 || x >= x1 - 1) && y <= y1 - 4) || y <= y0 + 1)); // bald on top, a fringe round the sides and back
+    else if (st !== "bald") {
       cover();
       volume();
       if (st === "long") {

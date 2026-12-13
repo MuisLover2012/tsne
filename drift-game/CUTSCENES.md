@@ -75,7 +75,7 @@ hide guards
 | `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |
 | `grade cold K` | the cold grade while the scene plays (K 0 to 1): steel grey-blue everywhere, but warm bright things (lamps, engine fire, bolts) keep their colour |
 | `grade warm K` | a lamp-lit room's warm light (K 0 to 1, with or without `grade cold`): lit surfaces turn rose and amber, the deep shadows stay cold, and what a window shows stays as it is. It dies with the deck's lamps (`lights off`) |
-| `music TUNE at X Y` | a band playing a tune from there (`TUNES` in `18o-cutsound`: `smoky`, a slow horn, keys, walking bass and brushes), placed and panned for the camera, a little quieter under speech. `ambience club` is a quieter deck hum with a crowd murmuring |
+| `music TUNE at X Y [vol V] [muffled]` | a band playing a tune from there (`TUNES` in `18o-cutsound`: `smoky`, a slow horn, keys, walking bass and brushes; `tired`, one slow horn alone; in a life scene it loops, see LIFE.md), placed and panned for the camera, a little quieter under speech. `ambience club` is a quieter deck hum with a crowd murmuring |
 | `then NAME` | scene NAME plays straight after this one, so several scenes make one story. Skipping skips only the scene playing |
 | `hide guards` / `hide people` / `hide all` | keep the deck's guards, or the market's people, out of the picture. People in the cast are always hidden from their normal life while the scene plays. |
 

@@ -96,11 +96,11 @@ function parseScene(src) {
       return;
     }
     if (k === "music") {
-      // music TUNE at X Y: a band playing a tune (18o TUNES) from there
+      // music TUNE at X Y [vol V] [muffled]: a band playing a tune (18o TUNES) from there; in a life scene it loops, quiet (vol), or dull as if through a wall (muffled)
       const o = optsOf(w.slice(2), bad);
       if (!o.at || o.at.x === undefined) bad("write it as: music TUNE at X Y");
       if (!TUNES[w[1]]) bad(`no tune '${w[1]}' (tunes: ${Object.keys(TUNES).join(", ")})`);
-      sc.music = { tune: w[1], x: o.at.x, y: o.at.y };
+      sc.music = { tune: w[1], x: o.at.x, y: o.at.y, vol: o.vol ?? 1, muffled: !!o.muffled };
       return;
     }
     if (k === "ambience") {

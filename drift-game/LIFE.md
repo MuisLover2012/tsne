@@ -39,6 +39,11 @@ and the level file says `life: "berth-row"`.
 - **Speech:** a `say` is a bark over the speaker's head and a mumble voice (02c) placed in the room, only when you are within
   `LIFE.ear` (9 cells). A speaker behind a door is heard muffled and not seen: cast them `hidden` with `voice muffled`.
 - **Sounds:** `sfx NAME [vol V]` plays from the scene's anchor (its `near` point, else its first person), louder when you are near.
+- **Music:** `music TUNE at X Y [vol V] [muffled]` loops one of the cutscene tunes (`TUNES` in `js/18o-cutsound.js`: `smoky`, a band;
+  `tired`, one slow horn alone) from that spot while the scene runs (`lifeMusic`, laid a loop at a time a little ahead). It is louder
+  near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.
+  `vol` scales it (a bar's background: .6); `muffled` always plays it dull, for a tune heard through a door from the next room: put a
+  scene with no one in it (a hidden item in the cast) in that room's life, `near` the door (the Well's `barhorn` does this for the Dry Cell).
 - **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Stagger someone back with a few quick `at` steps (a shove).
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
   makes anyone else (see "How people look" in the README).
