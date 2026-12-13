@@ -773,9 +773,11 @@ function reflectFloor(CE) {
 function renderWalk() {
   if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
   const cam = walkCamera(),
-    CE = CUR.ceil || 1,
-    FK = CUR.fog || 0.1,
-    TALL = CE > 1 && !CUR.indoor; // a tall city ceiling far overhead; an indoor room just has its walls go up to CE
+    TALL = (CUR.ceil || 1) > 1 && !CUR.indoor, // a tall city ceiling far overhead; an indoor room just has its walls go up to CE
+    FK = CUR.fog || 0.1;
+  FHV = CUR.fh;
+  PF = FHV ? fhAt(CX, CY) : 0;
+  const CE = (CUR.ceil || 1) - PF;
   drawWalls(CE, FK, TALL, CUR.HGT); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, TALL, CUR.hiceil, DX - PX, DY - PY, DX + PX, DY + PY);
   if (GLOSS > 0) reflectFloor(CE);
@@ -792,7 +794,7 @@ function renderWalk() {
   if (CUT.on)
     (stageFront(), cutOverlay()); // a scene's red light, flash and closet louvres (18r), then its bars and words
   else {
-    if (LEVEL.warm) washLight(LEVEL.warm, STAGE.warm.hue); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
+    if (LEVEL.warm) washLight(LEVEL.warm, LEVEL.warmHue || STAGE.warm.hue); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
     talkBars(cam.tk);
   }
   if (P.down > 0 || cam.tk > 0) return;
@@ -818,6 +820,7 @@ function tpReticle(cx, cy, g) {
     }
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) px(cx + x, cy + y, x || y ? 0 : 12);
 }
+let FFK = 0.1; // the fog rate of this frame, for floorSpan
 let HZ_VIEW = 0; // the real horizon, kept while the gun is drawn level
 // this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or
 // gliding in to a talk. Sets CX, CY, CHt, FV, HZ and the view vectors; returns { a, zm, tk } (tk: how far into a talk)
@@ -1108,6 +1111,7 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       for (let x = 0; x < W; x++) if (!cover[row + x]) fb[row + x] = 0;
       continue;
     }
+    if (FHV && dy > 0) continue; // floors were drawn column by column in drawWalls
     if (TALL && dy < 0) {
       // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
       const rd = ((CE - CHt) * FV) / -dy,
@@ -1215,12 +1219,81 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
     }
   }
 }
+// ---- floor heights (levels with `floorh`): everything is measured up from the floor you stand on (PF), so eye height, the gun
+// and the rest of the game keep working as on a flat floor ----
+let FHV = null, // this frame: the level's floor height per cell, or null where every floor is flat
+  PF = 0; // the height of the floor under your eye, smooth
+// the height of cell (i, j) for smoothing; a drop cell counts as `own` so the edge of a walkway doesn't sag
+function fhCell(i, j, own) {
+  if (i < 0 || j < 0 || i >= MW || j >= MH || (CUR.nowalk && CUR.nowalk[j * MW + i])) return own;
+  return FHV[j * MW + i];
+}
+// the floor's height at a point: a ramp between the cell centres (not steps)
+function fhAt(x, y) {
+  const gx = x - 0.5,
+    gy = y - 0.5,
+    ix = Math.floor(gx),
+    iy = Math.floor(gy),
+    fx = gx - ix,
+    fy = gy - iy,
+    own = FHV[Math.min(MH - 1, Math.max(0, y | 0)) * MW + Math.min(MW - 1, Math.max(0, x | 0))];
+  return (
+    (fhCell(ix, iy, own) * (1 - fx) + fhCell(ix + 1, iy, own) * fx) * (1 - fy) +
+    (fhCell(ix, iy + 1, own) * (1 - fx) + fhCell(ix + 1, iy + 1, own) * fx) * fy
+  );
+}
+// how far above your floor the floor under (x, y) is (0 when floors are flat): added to the height of anything standing there
+const FHO = (x, y) => (FHV ? fhAt(x, y) - PF : 0);
+// one column's floor of one cell, from where the ray enters it (p0) to where it leaves (p1), at height hr above your floor:
+// fills the screen rows between the two edges that nothing nearer has taken, lit as drawFloors lights (no parallax)
+function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
+  const hh = CHt - hr;
+  if (hh <= 0.02) return; // a floor above your eyes cannot be seen from here
+  const k = hh * FV,
+    ya = Math.max(0, Math.ceil(HZ + k / p1), Math.floor(HZ) + 1),
+    yb = Math.min(H, Math.ceil(HZ + k / Math.max(p0, 0.01)));
+  for (let y = ya; y < yb; y++) {
+    if (COLM[y]) continue;
+    COLM[y] = 1;
+    COVER[y * W + x] = 1;
+    const rd = k / (y - HZ),
+      fx = CX + rd * rdx,
+      fy = CY + rd * rdy,
+      cx = Math.floor(fx),
+      cy = Math.floor(fy),
+      tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? CFL[cy * MW + cx] : FLT[0][0],
+      hi = rd < 2.6,
+      TZ = hi ? 64 : 32,
+      TM = TZ - 1,
+      t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM),
+      li = (fx * LR) | 0,
+      lj = (fy * LR) | 0;
+    let c = (hi ? tx.c : tx.c2)[t],
+      v = AMB + rd * FFK + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3 + dk;
+    if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * 1.5 * LGAIN;
+    if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
+    v += (hi ? tx.s : tx.s2)[t] * RELIEF;
+    let e = 16;
+    if (c >= 16) {
+      c -= 16;
+      v *= 0.3;
+      e = XE;
+    }
+    let l = (v * 8 + BAY[((y & 3) << 2) | (x & 3)]) | 0;
+    if (l > 40) l = 40;
+    else if (l < 0) l = 0;
+    FB[y * W + x] = e + c * NL + l;
+    ZBUF[y * W + x] = 1 / rd;
+  }
+}
 // walls, near to far: each column marches on past short walls to whatever stands taller behind them
 function drawWalls(CE, FK, TALL, HG) {
+  FFK = FK;
   const MAXG = TALL ? 240 : 64,
     BG = TALL ? CUR.BRG : null,
     BT = TALL ? CUR.BRT : null;
-  GLOSS = CUR.gloss ?? (TALL ? 0.2 : 0.3);
+  GLOSS = FHV ? 0 : (CUR.gloss ?? (TALL ? 0.2 : 0.3)); // (no mirror floor where floors have heights)
+  const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
   COVER.fill(0);
   if (CUR.view) viewFrame();
   for (let x = 0; x < W; x++) {
@@ -1248,17 +1321,20 @@ function drawWalls(CE, FK, TALL, HG) {
     }
     let side = 0,
       first = true,
-      clip = H;
+      clip = H,
+      hp = FHV ? FHV[my * MW + mx] - PF || 0 : 0, // floor mode: the height of the cell the ray is in (relative to your floor), and where it entered it
+      pe = 0,
+      vdk = 0; // how much darker the floor of the cell the ray is in is (a shaft)
     COLM.fill(0);
     ZB[x] = 60;
     // draw the part of a wall from height z0 to z1 that nothing nearer already covers
-    const seg = (t, perp, wx, z0, z1) => {
+    const seg = (t, perp, wx, z0, z1, zt = z0) => {
       const lh = FV / perp,
         bot = HZ + (CHt - z0) * lh,
         top = HZ - (z1 - CHt) * lh;
       const y0 = Math.max(0, Math.ceil(top)),
-        y1 = Math.min(z0 > 0 ? H : clip, Math.ceil(bot));
-      if (z0 === 0 && top < clip) clip = Math.max(0, top);
+        y1 = Math.min(z0 > FLO ? H : clip, Math.ceil(bot));
+      if (z0 <= FLO && top < clip) clip = Math.max(0, top);
       if (y0 >= y1) return;
       const hi = lh > 58,
         TZ = hi ? 64 : 32,
@@ -1277,6 +1353,8 @@ function drawWalls(CE, FK, TALL, HG) {
         lm = lmAt(hx, hy) * 1.4 * LGAIN,
         sb = AMB + perp * FK + (side ? 0.35 : 0) + DARK - MUZ * Math.max(0, 1 - perp / 3) * 1.3,
         iz = 1 / perp,
+        zo = z0 - zt, // where the texture starts, under the wall's foot (the wall of a hall runs down to the shaft's floor)
+        z1e = zo ? z1 - zt : z1,
         dir = side === 0 ? sx : sy;
       let fl = -1,
         tex = null;
@@ -1284,7 +1362,7 @@ function drawWalls(CE, FK, TALL, HG) {
         if (COLM[y]) continue;
         COLM[y] = 1;
         COVER[y * W + x] = 1;
-        const zf = (bot - y) / lh;
+        const zf = (bot - y) / lh + zo;
         const f = zf | 0;
         if (f !== fl) {
           fl = f;
@@ -1319,7 +1397,7 @@ function drawWalls(CE, FK, TALL, HG) {
           if (CUR.view) VIEWZ[y * W + x] = iz;
           continue;
         }
-        const ao = zf < 0.14 ? (0.14 - zf) * 7 : z1 - zf < 0.08 ? (0.08 - (z1 - zf)) * 6 : 0;
+        const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 ? (0.08 - (z1e - zf)) * 6 : 0;
         FB[y * W + x] = shade(
           c,
           KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) +
@@ -1361,6 +1439,14 @@ function drawWalls(CE, FK, TALL, HG) {
         FB[y * W + x] = shade(c, v, x, y);
       }
     };
+    // floor mode: stepping into a cell at height hn: a higher floor shows its edge (a wall from the old floor up to it)
+    const face = (perp, hn) => {
+      if (hn - hp > 0.04) {
+        const fx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
+        seg("#", perp, fx - Math.floor(fx), hp, hn, hp);
+      }
+      hp = hn;
+    };
     for (let g = 0; g < MAXG && clip > 0; g++) {
       if (sdx < sdy) {
         sdx += ddx;
@@ -1372,12 +1458,19 @@ function drawWalls(CE, FK, TALL, HG) {
         side = 1;
       }
       const perp = side === 0 ? sdx - ddx : sdy - ddy;
+      if (FHV) {
+        floorSpan(x, rdx, rdy, pe, perp, hp, vdk);
+        pe = perp;
+      }
       if (mx < 0 || my < 0 || mx >= MW || my >= MH) {
         if (first) ZB[x] = perp;
-        seg("#", perp, (side === 0 ? CY + perp * rdy : CX + perp * rdx) % 1, 0, CE);
+        seg("#", perp, (side === 0 ? CY + perp * rdy : CX + perp * rdx) % 1, FLO, CE, hp);
         break;
       }
-      const t = MAP[my][mx];
+      const t = MAP[my][mx],
+        hn = FHV ? FHV[my * MW + mx] - PF : 0;
+      if (FHV) vdk = CUR.nowalk && CUR.nowalk[my * MW + mx] ? 0.5 : 0;
+      if (t === "." || t === "R" || t === "Q" || t === "D") if (FHV) face(perp, hn);
       if (t === ".") {
         const bi = my * MW + mx,
           bz = BG && BG[bi];
@@ -1394,13 +1487,13 @@ function drawWalls(CE, FK, TALL, HG) {
       const lowWall = CUR.low && (t === "R" || t === "Q"), // a short wall: you see over it, so it neither stops the column nor sets its depth
         h = lowWall ? CUR.low : TALL ? (HG && HG[my * MW + mx]) || CE : CE;
       if (lowWall) {
-        seg(t, perp, wx, 0, h);
+        seg(t, perp, wx, hn, hn + h);
         continue;
       }
       if (t === "D") {
         const d = DOORS[my * MW + mx];
         if (wx < d.open) {
-          if (h > 1) seg(TALL ? t : "#", perp, wx, 1, h); // the wall above the door
+          if (h > hn + 1) seg(TALL ? t : "#", perp, wx, hn + 1, h); // the wall above the door
           continue;
         }
         wx -= d.open;
@@ -1409,11 +1502,11 @@ function drawWalls(CE, FK, TALL, HG) {
         ZB[x] = perp;
         first = false;
       }
-      if (t === "D" && h > 1) {
+      if (t === "D" && h > hn + 1) {
         // a door is one cell high; the wall above it is plain wall
-        seg(t, perp, wx, 0, 1);
-        seg(TALL ? t : "#", perp, wx + (DOORS[my * MW + mx].open || 0), 1, h);
-      } else seg(t, perp, wx, 0, h);
+        seg(t, perp, wx, hn, hn + 1);
+        seg(TALL ? t : "#", perp, wx + (DOORS[my * MW + mx].open || 0), hn + 1, h);
+      } else seg(t, perp, wx, FHV && t !== "D" ? FLO : hn, h, hp);
       if (h >= CE) break;
     }
     // depth for what the walls didn't cover: the floor takes the nearest wall's, the open space overhead nothing
@@ -1493,7 +1586,10 @@ function drawViewmodel(ca) {
     GW = [gx, gy, oz];
     ZBUF.fill(0);
     rasterBox();
+    const keepFH = FHV;
+    FHV = null; // the gun is held at your eye, whatever the floor
     drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
+    FHV = keepFH;
     fxUnder(); // smoke and sparks out in the room stay behind your gun
     if (GLOSS > 0)
       for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
@@ -1612,11 +1708,11 @@ function drawCrosshair(ca, zm) {
 }
 // letterbox bars + soft vignette for the conversation close-up
 function walkPost() {
-  const CEh = (CUR.ceil || 1) - CHt,
+  const CEh = (CUR.ceil || 1) - PF - CHt,
     far = CUR.ceil > 1 ? 90 : 40;
   for (let y = 0; y < H; y++) {
     const dy = y - HZ,
-      rdr = dy > 0 ? (CHt * FV) / dy : dy < 0 ? (CEh * FV) / -dy : far,
+      rdr = dy > 0 ? (FHV ? 1e9 : (CHt * FV) / dy) : dy < 0 ? (CEh * FV) / -dy : far,
       row = y * W;
     for (let x = 0; x < W; x++) {
       const z = ZBUF[row + x];
@@ -1685,7 +1781,7 @@ function proj3(x, y, z) {
     ry = y - CY,
     tY = INV * (-PY * rx + PX * ry);
   if (tY < 0.04) return null;
-  return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z) * FV) / tY, tY];
+  return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z - FHO(x, y)) * FV) / tY, tY];
 }
 function drawSprite(it) {
   const { spr, tY, tX } = it;
@@ -1694,7 +1790,7 @@ function drawSprite(it) {
     unit = FV / tY,
     hh = it.h * unit * (it.sq || 1),
     ww = (it.h * unit * spr.w) / spr.h,
-    floorY = HZ + CHt * unit,
+    floorY = HZ + (CHt - FHO(it.x, it.y)) * unit,
     top = floorY - hh - (it.z || 0) * unit;
   const x0 = Math.max(0, Math.ceil(scx - ww / 2)),
     x1 = Math.min(W, Math.ceil(scx + ww / 2)),
@@ -1724,7 +1820,7 @@ function floorShadow(x, y, r) {
       tY = INV * (-PY * rx + PX * ry),
       tX = INV * (DY * rx - DX * ry);
     if (tY < 0.12) return;
-    pts.push([(W / 2) * (1 + tX / tY), HZ + (CHt * FV) / tY, 1 / tY]);
+    pts.push([(W / 2) * (1 + tX / tY), HZ + ((CHt - FHO(x, y)) * FV) / tY, 1 / tY]);
   }
   polySpans(pts);
   for (let y = SPY[0]; y <= SPY[1]; y++) {

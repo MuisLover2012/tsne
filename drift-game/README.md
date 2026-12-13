@@ -1002,10 +1002,10 @@ you, more so if they were close.
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
 | 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
 | 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching one ray per 8×8 block through a softened grid (`hazeColours`, `hazeSoft`, `hazeDraw`), and guards see through it worse (`hazeSight`) |
-| 06-level | levels: `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
+| 06-level | levels (and `CUR.fh`, the floor heights): `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
-| 13-walk | rendering (`renderWalk`, floors, walls, viewmodel, crosshair), shooting, particles, health |
+| 13-walk | rendering (`renderWalk`, floors, walls, floor heights (`floorSpan`, `fhAt`), viewmodel, crosshair), shooting, particles, health |
 | 13a-move | your movement, collision, look, vault, lean, going down |
 | 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
@@ -1101,12 +1101,24 @@ on entering, "Meet the man at the bar" on meeting). Its door is `exits: [{ x, y,
 **The Well** (`content/levels/well.js`, `content/life/well.js`): a round hall 46 cells across and 5 high. The rim is tiers of cell
 doors with a lamp by each (tiles `W` lit, `V` dead). A walkway 3 cells wide spirals inward from the lift door, a turn and a quarter,
 with a waist-high parapet (tiles `R`, `low` in the level) on both sides: you see over it, you cannot cross it. Between the turns is a
-drop (`nowalk`). Floors are flat for now; `floorh` holds the heights for the later pass (1.25 cells a turn, 0 in the middle). On the way:
+shaft (`nowalk`, 1.5 to 2 cells under the walkway beside it). Floors have heights (`floorh`, 1.25 cells a turn, 0 in the middle, see
+"Floor heights" below), parapets are waist high (`low` 0.36). The light is hot amber: `warmHue`, lamps at the rim, along both edges of the lane and
+round the Dry Cell (the brightest place, with its neon on all four faces), a few dead and flickering.
+On the way:
 the Hiring Hall (a queue and a clerk), a general shop, the loan sharks, the debt collector (a real sliding door) and the clinic (a
 real sliding door), each a block with a counter (tile `Q`) or a door, a shallow room, its own lamp colour and neon sign (`neonH`,
 `neonS`, `neonL`, `neonD`, `neonM`, js/04d-berth.js). In the middle the Dry Cell's door (an `exits` entry to level `dry-cell`).
 `WELL_GEO` (set by the level file) gives `at(deg, off)` and `shop[id].world(depth, side)` so the 33 people of `content/life/well.js`
 stand where the shops are. Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
+
+**Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
+the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the
+gun and the rest of the game work as on a flat floor. `drawWalls` steps each column's cells near to far; each cell's floor is drawn between the rows its
+near and far edges project to at its own height (`floorSpan`, lit like `drawFloors` but without parallax), a higher cell shows its edge (a wall from the old
+floor up to it), parapets, counters and doors stand on their cell's floor, full walls run down to `CUR.fhz`. `drawFloors` then only does ceilings.
+People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `drawSprite`, `floorShadow`). Limits: the mirror floor
+(`GLOSS`) is off in these levels, the floor has no parallax, light maps are still 2D (a lamp lights the shaft floor as if it were level with it), jumps and AI
+sight lines ignore heights, a floor above your eye is not drawn. A level without `floorh` takes none of these paths and renders as before.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves

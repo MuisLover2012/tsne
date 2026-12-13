@@ -139,9 +139,11 @@ function buildRoom() {
     spawn: L.spawn,
     low: L.low || 0, // height of the short wall cells (tiles R and Q: parapets and counters you can see over), 0 for none
     nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
+    fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest })
     things: L.console ? [setupConsole(L.console)] : [],
   };
+  if (CUR.fh) CUR.fhz = Math.floor(Math.min(...CUR.fh)) - 1; // the lowest the walls reach down to
   for (const [x, y] of L.doors || []) CUR.dtex[y * MW + x] = WTEX[(L.doorTex || {})[x + "," + y] || (L.doorTex || {})["*"]];
   AMB = L.amb;
   LGAIN = L.gain;

@@ -5,8 +5,8 @@
 // the door of the Dry Cell. Along the way, in order: the Hiring Hall, a general shop, the loan sharks, the debt collector and a
 // sketchy med clinic, each a small block built on the walkway with its sign in the made-up neon script. The open ones have a
 // counter (tile Q) and a shallow room; the debt collector's and the clinic's doors are real sliding doors.
-// The space between the turns is open floor you cannot walk on (`nowalk`): a drop, until floors get heights. `floorh` is the
-// height of the walkway per cell for that later pass; floors are flat for now.
+// The space between the turns is open floor you cannot walk on (`nowalk`): a shaft. `floorh` is the height of every cell (the
+// walkway falls 1.25 cells a turn; the renderer draws floors at these heights, see drawWalls in js/13-walk.js).
 // The geometry is worked out here and shared as WELL_GEO, so the people in content/life/well.js stand where the shops are.
 (() => {
   const AMBER = [255, 168, 92],
@@ -58,9 +58,10 @@
     { id: "hall", n: "Hiring Hall", deg: 90, o: [0, 1], shift: 0, door: false, sign: "neonH", lc: [255, 176, 96], fl: 0 },
     { id: "shop", n: "General shop", deg: 180, o: [-1, 0], shift: 0, door: false, sign: "neonS", lc: [130, 215, 225], fl: 1 },
     { id: "loan", n: "Loan sharks", deg: 270, o: [0, -1], shift: 0, door: false, sign: "neonL", lc: [255, 214, 110], fl: 0 },
-    { id: "debt", n: "Debt collector", deg: 360, o: [-1, 0], shift: 0, door: true, sign: "neonD", lc: [255, 96, 84], fl: 0 },
+    { id: "debt", n: "Debt collector", deg: 335, o: [-1, 0], shift: 0, door: true, sign: "neonD", lc: [255, 96, 84], fl: 0 },
     { id: "clinic", n: "Clinic", deg: 450, o: [0, 1], shift: -3, door: true, sign: "neonM", lc: [130, 255, 170], fl: 1 },
   ];
+  const shopH = {}; // the floor height of each cell of a shop: the walkway's, where its front stands
   const props = [],
     lamps = [],
     doors = [],
@@ -84,6 +85,7 @@
         if ((d === 1 || d === 2) && Math.abs(l) <= 2) k = "I";
         else if (d === 0 && Math.abs(l) <= 1) k = s.door ? (l === 0 ? "D" : "#") : "Q";
         cls[y][x] = k;
+        shopH[x + "," + y] = Math.round(1.25 * ((TURN - s.deg) / 360) * 100) / 100;
         if (k === "D") doors.push([x, y]), (doorTex[x + "," + y] = s.id === "clinic" ? "Z" : "X");
         if (k === "Q") counters.push([x, y]);
       }
@@ -122,7 +124,10 @@
   doorTex["24,27"] = "B";
   cls[26][24] = "I";
   cls[25][24] = "I";
+  shopH["24,27"] = shopH["24,26"] = shopH["24,25"] = 0;
   props.push(["neonB", 24.5, 27.96, Math.PI / 2]);
+  // the same neon on the round front's other faces, so the bottom of the hall shines from wherever you look down
+  props.push(["neonB", 28.03, 24.5, 0], ["neonB", 20.97, 24.5, Math.PI], ["neonB", 24.5, 21.03, -Math.PI / 2]);
   lamps.push(
     { x: 24.5, y: 28.6, z: 0.9, r: 5.2, i: 1.7, c: AMBER, hang: true, cone: false, fl: 0 },
     { x: 24.5, y: 29.6, z: 1.3, r: 3.2, i: 0.8, c: [255, 190, 120], hang: true, cone: false },
@@ -168,17 +173,29 @@
           else if (h < 0.8) tiles.V.push([x, y]);
         }
       }
-      // the walkway falls 1.25 cells a turn, from the lift to nothing in the middle (for the later pass that gives floors heights)
+      // the walkway falls 1.25 cells a turn, from the lift to nothing in the middle. Every cell that is floor, shop, counter or
+      // door takes the height of the walkway nearest to it; the drop between the turns is a shaft, 1.9 cells under the walkway
+      // that would be at its radius (halves, so its steps are few); the middle floor and the walls are 0
       let h = 0;
-      if (k === "L" || k === "I" || k === "P") {
+      if (shopH[x + "," + y] !== undefined) h = shopH[x + "," + y];
+      else if ("LIPQD".includes(k)) {
         let g = 0,
           best = 99;
         for (const m of mid) {
           const e = Math.hypot(x + 0.5 - m[0], y + 0.5 - m[1]);
           if (e < best) (best = e), (g = m[2]);
         }
-        h = k === "L" ? Math.round(1.25 * ((TURN - g) / 360) * 100) / 100 : 0;
+        h = Math.round(1.25 * ((TURN - g) / 360) * 100) / 100;
+      } else if (k === "v") {
+        const r = Math.hypot(x + 0.5 - C, y + 0.5 - C);
+        h = Math.round(((1.25 * (TURN - 45 * (18 - r))) / 360 - 1.9) * 2) / 2;
       }
+      if ((k === "#" || k === "X") && Math.hypot(x + 0.5 - C, y + 0.5 - C) > RIM) {
+        // the rim wall stands on the first turn's level, so its lamps and doors sit right
+        const g = ((Math.atan2(y + 0.5 - C, x + 0.5 - C) / D2R) + 360) % 360;
+        h = Math.round(1.25 * ((TURN - g) / 360) * 100) / 100;
+      }
+      if (x >= 44 && Math.abs(y - 24) <= 2) h = Math.round(1.25 * (TURN / 360) * 100) / 100; // the lift car and its doorway stand level with the lane's start
       row.push(h);
     }
     floorh.push(row);
@@ -189,16 +206,25 @@
   doorTex["*"] = "K";
   // the lift door and the lift floor
   // ---- decay and light ----
+  // the rim: a small lamp by every few cell doors (hot amber pools on the tiers), a stretch of them dead, a few flickering
   for (let deg = 8; deg < 360; deg += 11) {
     const a = deg * D2R,
       h = hsh2(deg, 1, 9);
-    if (h < 0.12) continue; // a dead stretch
-    lamps.push({ x: C + 19.2 * Math.cos(a), y: C + 19.2 * Math.sin(a), z: 0.6, r: 4.2, i: 1.8, c: AMBER, hang: true, cone: false, fl: h > 0.86 ? 1 : 0 });
+    if (h < 0.15) continue; // a dead stretch
+    lamps.push({ x: C + 19.2 * Math.cos(a), y: C + 19.2 * Math.sin(a), z: 0.6, r: 5.6, i: 2.7, c: AMBER, hang: true, cone: false, fl: h > 0.84 ? 1 : 0 });
   }
-  for (let deg = 20; deg < TURN - 20; deg += 30) {
-    const [x, y] = at(deg, 0.9);
-    lamps.push({ x, y, z: 1.1, r: 4.8, i: 1.7 + hsh2(deg, 2, 3) * 0.6, c: hsh2(deg, 3, 4) > 0.25 ? AMBER : COLD, hang: true, cone: false, fl: deg % 90 === 50 ? 1 : 0 });
+  // along the walkway: hanging lamps on both edges in turn, hot pools on the lane, every seventh dead, every fifth flickering
+  for (let deg = 12, n = 0; deg < TURN - 8; deg += 14, n++) {
+    if (n % 7 === 4) continue;
+    const [x, y] = at(deg, n % 2 ? 1.0 : -1.0);
+    lamps.push({ x, y, z: 1.3, r: 5.4, i: 2.5 + hsh2(deg, 2, 3) * 0.7, c: AMBER, hang: true, cone: false, fl: n % 5 === 2 ? 1 : 0 });
   }
+  // the floor at the bottom: a ring of lamps round the Dry Cell's front and a hot pool at its door, the brightest place in the hall
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * 6.283 + 0.3;
+    lamps.push({ x: C + 5.4 * Math.cos(a), y: C + 5.4 * Math.sin(a), z: 1.2, r: 5.2, i: 2.2, c: AMBER, hang: true, cone: false, fl: k === 3 ? 1 : 0 });
+  }
+  lamps.push({ x: 24.5, y: 30.4, z: 1.2, r: 7, i: 3.4, c: [255, 190, 110], hang: true, cone: false });
   // braziers and rubbish along the edges of the walkway
   for (const [deg, off, m, t] of [
     [40, -2.2, "brazier", 0], [130, 2.3, "barrel", 0], [160, -2.1, "crate", 0.4], [210, 2.2, "scrap", 1], [225, -2.2, "barrel", 0],
@@ -218,7 +244,7 @@
     tiles,
     doorTex,
     nowalk,
-    low: 0.56,
+    low: 0.36, // waist high (you are 0.6 tall to the eye), so from beside it you look down over it
     props,
     lamps,
     lights,
@@ -228,9 +254,10 @@
     walls: "berth",
     ceil: 5,
     air: { fog: 0.1, dens: 0.14, fc: [22, 28, 40], hi: 0.3, hr: 0.3, lc: AMBER },
-    amb: 0.95,
-    gain: 4,
-    warm: 0.9,
+    amb: 0.72,
+    gain: 3.4,
+    warm: 0.85,
+    warmHue: [1.42, 0.9, 0.5], // lit surfaces take hot amber (255, 168, 92), the deep shadow stays blue
     seed: 4242,
     dress: 0,
     dust: 90,

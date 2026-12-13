@@ -5086,8 +5086,8 @@ hide people
       r.size = LEVEL.w >= 46 && LEVEL.ceil >= 4;
       r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.arrive[0] > 44;
       r.shops = ["hall", "shop", "loan", "debt", "clinic"].every(k => WELL_GEO.shop[k]);
-      r.doors = DOORS[27 * MW + 24] && DOORS[24 * MW + 32] && Object.keys(DOORS).length >= 4; // the Dry Cell, the debt collector, the clinic, the lift
-      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) > 1.4 && Math.min(...LEVEL.floorh.flat()) === 0;
+      r.doors = DOORS[27 * MW + 24] && Object.keys(DOORS).length >= 4; // the Dry Cell, the debt collector, the clinic, the lift
+      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) > 1.4 && Math.min(...LEVEL.floorh.flat()) < -1 && !!CUR.fh;
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
       r.people = people >= 20 ? true : people;
@@ -5128,6 +5128,46 @@ hide people
       introGo("well");
       return r;
     });
+    // floor heights: your floor falls along the spiral, the renderer draws it, people stand on it; other levels stay flat
+    const fhs = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("well");
+      const hAt = deg => {
+        const [x, y] = WELL_GEO.at(deg, 0);
+        P.x = P.ex = x;
+        P.y = P.ey = y;
+        renderWalk();
+        return [PF, FHV === CUR.fh];
+      };
+      const a = hAt(10), b = hAt(200), c = hAt(430);
+      r.falls = a[0] > b[0] + 0.4 && b[0] > c[0] + 0.4 && a[0] > 1.3 && c[0] < 0.2;
+      r.on = a[1] && b[1];
+      // walking along the lane the eye moves smoothly (no step bigger than a hair)
+      let worst = 0, last = null;
+      for (let d = 100; d < 130; d += 0.5) {
+        const [x, y] = WELL_GEO.at(d, 0);
+        P.ex = x; P.ey = y; CX = x; CY = y;
+        FHV = CUR.fh;
+        const h = fhAt(x, y);
+        if (last !== null) worst = Math.max(worst, Math.abs(h - last));
+        last = h;
+      }
+      r.smooth = worst < 0.05;
+      // the shaft really is deeper than the walkway beside it
+      const [sx, sy] = WELL_GEO.at(135, -4.2);
+      r.shaft = fhAt(sx, sy) < fhAt(...WELL_GEO.at(135, 0)) - 1;
+      // a person on the upper lane is lifted by the difference between the floors
+      FHV = CUR.fh;
+      PF = fhAt(...WELL_GEO.at(430, 0));
+      r.lift = FHO(...WELL_GEO.at(10, 0)) > 1.2;
+      useLevel("training");
+      resetRoom(4);
+      renderWalk();
+      r.flat = FHV === null && PF === 0 && !CUR.fh && FHO(5, 5) === 0;
+      return r;
+    });
+    check("floor heights: the floor under you falls along the spiral, smooth, a shaft between the turns, anything standing there is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};

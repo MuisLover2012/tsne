@@ -1478,6 +1478,7 @@ function voxSeen(cx, cy, r) {
 }
 // tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
 function drawVox(m, cx, cy, fa, flash, oz, tilt) {
+  oz = (oz || 0) + FHO(cx, cy); // standing on a floor that is higher or lower than yours
   if (m.lo) {
     const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
     if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
