@@ -236,7 +236,10 @@ on("cutend", d => {
   const hob = personById("hob"),
     D = DOORS[introDoorKey()];
   if (hob) Object.assign(hob, { hidden: true, state: "gone", x: 1.5, y: 7 }); // off down the row (the life scene "hobround" shows him)
-  if (D) D.hold = 0; // shut: it does not open until you are dressed
+  if (D) {
+    if (INTRO.dressed) delete D.hold; // dressed before he came: the door works as any door
+    else D.hold = 0; // shut: it does not open until you are dressed
+  }
   for (const id of INTRO_DATA.after) lifeStart(id); // Hob goes on to the next late payer; someone pounds on a door
   toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[1], 3);
 });
