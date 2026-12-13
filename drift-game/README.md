@@ -997,6 +997,7 @@ you, more so if they were close.
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04d-berth | the Holdfast's berths: bunks, toilet, basin, bucket, small table, door lamp, lamp strip, lift panel, rails, pipes, a torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`), and the row's walls (`WV.berth`, `WTEX.K` a cell door, `WTEX.L` brushed lift steel, `WTEX.P` the lift panel) |
+| 04e-interior | interior props at real scale (stand-ins for now: column, lampRing, stall, bench2, counterShop, shutter, signBox, planterDead, drainGrate, crateStack, backShelf, noticeBoard, liftPanel, handrail, stripLamp, puddle) |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
@@ -1101,21 +1102,20 @@ and the musician's one slow horn (`music tired` in his life scene: louder near h
 door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
 `unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
 
-**The Well** (`content/levels/well.js`, `content/life/well.js`): a round hall 46 cells across and 5 high. The rim is tiers of cell
-doors with a lamp by each (tiles `W` lit, `V` dead). A walkway 3 cells wide spirals inward from the lift door, a turn and a quarter,
-with a waist-high parapet (tiles `R`, `low` in the level) on both sides: you see over it, you cannot cross it. Between the turns is a
-shaft (`nowalk`, 1.5 to 2 cells under the walkway beside it). Floors have heights (`floorh`, 1.25 cells a turn, 0 in the middle, see
-"Floor heights" below), parapets are waist high (`low` 0.36). The light is hot amber: `warmHue`, lamps at the rim, along both edges of the lane and
-round the Dry Cell (the brightest place, with its neon on all four faces), a few dead and flickering.
-On the way:
-the Hiring Hall (a queue and a clerk), a general shop, the loan sharks, the debt collector (a real sliding door) and the clinic (a
-real sliding door), each a block with a counter (tile `Q`) or a door, a shallow room, its own lamp colour and neon sign (`neonH`,
-`neonS`, `neonL`, `neonD`, `neonM`, js/04d-berth.js). In the middle the Dry Cell's door (an `exits` entry to level `dry-cell`).
-`WELL_GEO` (set by the level file) gives `at(deg, off)` and `shop[id].world(depth, side)` so the 33 people of `content/life/well.js`
-stand where the shops are. The lift is a wide goods car with five doors (`lift.doors`, `liftDoors`/`liftHold` in js/18u-intro.js) opening
-on a broad landing at the top of the spiral; `lift.look: [turn, pitch]` eases your eye to the view as the doors open (a mouse move frees it);
-`wtop` (level key, `CUR.wtop`) stops chosen walls short of the ceiling (the lintel over the doors, the squat Dry Cell). The intro keeps you unarmed
-across level changes (`introGo`). Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
+**The Well** (`content/levels/well.js`, `content/life/well.js`): a tall atrium, square with rounded corners (54 cells, ceiling 14,
+the dome 16 over the void), the plan drawn in the level file's top comment. One ramp 3 cells wide winds a turn and a half inward
+and down round the void, from the lift landing (7 up) to the plaza (0), falling evenly; its rings are 6 cells apart. Every cell is
+classed by a rounded-square distance (`rad`) and its place round the plan (`per`): the lane, the parapet on the void side (tile `R`,
+`low` 0.34), the front row on the outer side (a column pilaster every 4 cells, between them units of 3 cells, one storey: `wtop`),
+and the plain retaining wall behind it up to the ring above. Named units: the general store (a half-raised shutter, shelves), the
+Hiring Hall (two windows, a numbers board, a queue), the loan sharks (a grille, a guard), the debt collector (a red door, a desk
+window), the clinic (a white niche with a bench) and, on the plaza, the Dry Cell's front (lit panes `h`, its door an `exits` entry,
+a sign over it and a marquee high on its wall). Plain bays get a service door every other bay (`holds`: locked). Stalls line the
+inner ring's last stretch. Housing is only above the top ring: two galleries (8.6 and 10.4 up, tiles `w`/`y`: a one-storey cell door
+lit or dead, plate above). The plaza: a drain grate, four benches, dead planters, puddles, a taped-off stopped escalator, and the
+`lampRing` over it. The lift is `liftCar` (`content/lift-car.js`) on the landing, facing the void. `WELL_GEO` gives `at(th, off)`
+(th: degrees down the ramp), `unit[id].at(depth, side)`, `stalls`, `benches`, `plaza`, `barDoor` to the 34 people of the life file,
+each with a talk (`chat`, guarded `addChat`).
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the

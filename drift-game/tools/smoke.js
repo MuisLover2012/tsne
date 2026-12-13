@@ -5070,8 +5070,8 @@ hide people
       return r;
     });
     check("intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)", Object.values(lift).every(Boolean), lift);
-    const unarmed = await iv(() => ({ well: LEVEL.id === "well", unarmed: S.armed === false, wide: LEVEL.lift.doors.length >= 5 && liftDoors().length >= 5 }));
-    check("intro: you arrive in the Well unarmed, through a wide five-door lift", Object.values(unarmed).every(Boolean), unarmed);
+    const unarmed = await iv(() => ({ well: LEVEL.id === "well", unarmed: S.armed === false, wide: LEVEL.lift.doors.length === 2 && liftDoors().length === 2 && LEVEL.pairs.length === 1 }));
+    check("intro: you arrive in the Well unarmed, through the lift's double door", Object.values(unarmed).every(Boolean), unarmed);
     const save = await iv(() => {
       saveGame();
       INTRO.step = 1;
@@ -5085,42 +5085,47 @@ hide people
       const r = {};
       INTRO.on = false;
       introGo("well");
-      r.size = LEVEL.w >= 46 && LEVEL.ceil >= 4;
-      r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.arrive[0] > 44;
-      r.shops = ["hall", "shop", "loan", "debt", "clinic"].every(k => WELL_GEO.shop[k]);
-      r.doors = DOORS[27 * MW + 24] && Object.keys(DOORS).length >= 4; // the Dry Cell, the debt collector, the clinic, the lift
-      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) > 1.4 && Math.min(...LEVEL.floorh.flat()) < -1 && !!CUR.fh;
+      r.size = LEVEL.w >= 46 && LEVEL.ceil >= 12;
+      r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.look && LEVEL.doorStyle === "frame";
+      r.shops = ["hall", "store", "loan", "debt", "clinic", "bar"].every(k => WELL_GEO.unit[k]);
+      const bd = WELL_GEO.barDoor;
+      r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 8; // the Dry Cell, the debt collector, the clinic, service doors, the lift
+      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) >= 7 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
+      // the plan's pieces: stalls, benches round the drain, the lamp ring, pilasters every 4 cells (walls stopped at the ring above)
+      r.dress = WELL_GEO.stalls.length >= 4 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => p.m === "lampRing");
+      r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || L.sc.cast[id].opts.chat; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
-      r.people = people >= 20 ? true : people;
-      r.low = CUR.low > 0 && MAP[CUR.low ? 41 : 0].some(c => c === "R");
+      r.people = people >= 25 && people <= 35 ? true : people;
+      r.low = CUR.low > 0 && MAP.some(row => row.includes("R"));
       // a parapet is waist high: you see over it, you cannot walk through it
       let ry = MAP.findIndex(row => row.includes("R"));
       r.solid = solid(MAP[ry].indexOf("R") + 0.5, ry + 0.5);
       // the lane is walkable, the drop beside the parapet is not
       const ln = WELL_GEO.at(200, 0);
       r.walk = !solid(ln[0], ln[1]);
-      r.drop = solid(...WELL_GEO.at(135, -4.2));
+      r.drop = solid(...WELL_GEO.at(135, -2)); // the parapet on the void side
       // life scenes run near you
-      const g = WELL_GEO.at(137, 0.8);
+      const g = WELL_GEO.at(124, 0.8);
       P.x = g[0]; P.y = g[1]; P.a = 0;
       sim(5);
       r.running = LIFE.list.filter(L => L.state === "run").length >= 3;
       // the quest points at the bar door while you are in the Well
       INTRO.on = true; INTRO.step = 3; INTRO.dressed = true; introQuest(true);
       const w = QUEST_LOG.find(q => q.id === "job").steps[2].where();
-      r.where = !!w && Math.abs(w.x - 24.5) < 1 && Math.abs(w.y - 27.5) < 1;
+      r.where = !!w && Math.abs(w.x - bd.x) < 1 && Math.abs(w.y - bd.y) < 1;
       INTRO.on = false; introQuest(false);
       return r;
     });
-    check("well: a round hall with a lift, five shops, real doors, floor heights, 20+ people, parapets, a drop, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    check("well: an atrium with a lift, six fronts, real doors, floor heights 7 to 0, stalls, benches, a lamp ring, 25-35 people who talk, parapets, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])
         addLevel({ id: "dry-cell", name: "Stub", w: 8, h: 8, rects: [[1, 1, 6, 6]], spawn: [1.5, 1.5, 0], arrive: [4.5, 4.5, 1], air: { fog: 0.2, dens: 0.1, fc: [20, 24, 36], hi: 0.3, hr: 0.3, lc: [255, 168, 92] }, amb: 1, gain: 2, setups: [{ name: "x", foes: [] }] });
       introGo("well");
       const A = LEVELS["dry-cell"].arrive || LEVELS["dry-cell"].spawn;
-      P.x = 24.5; P.y = 28.9; P.a = -Math.PI / 2;
+      const o = WELL_GEO.barDoor.out;
+      P.x = WELL_GEO.barDoor.x + (o[0] - WELL_GEO.barDoor.x) * 0.55; P.y = WELL_GEO.barDoor.y + (o[1] - WELL_GEO.barDoor.y) * 0.55; P.a = o[2] + Math.PI;
       sim(0.3);
       r.prompt = $("prompt").textContent.includes("The Dry Cell");
       promptCB();
@@ -5142,7 +5147,7 @@ hide people
         renderWalk();
         return [PF, FHV === CUR.fh];
       };
-      const a = hAt(10), b = hAt(200), c = hAt(430);
+      const a = hAt(10), b = hAt(200), c = hAt(530);
       r.falls = a[0] > b[0] + 0.4 && b[0] > c[0] + 0.4 && a[0] > 1.3 && c[0] < 0.2;
       r.on = a[1] && b[1];
       // walking along the lane the eye moves smoothly (no step bigger than a hair)
@@ -5156,20 +5161,20 @@ hide people
         last = h;
       }
       r.smooth = worst < 0.05;
-      // the shaft really is deeper than the walkway beside it
-      const [sx, sy] = WELL_GEO.at(135, -4.2);
-      r.shaft = fhAt(sx, sy) < fhAt(...WELL_GEO.at(135, 0)) - 1;
+      // over the parapet the ring below is a turn lower
+      const [sx, sy] = WELL_GEO.at(135, -6);
+      r.shaft = fhAt(sx, sy) < fhAt(...WELL_GEO.at(135, 0)) - 4;
       // a person on the upper lane is lifted by the difference between the floors
       FHV = CUR.fh;
       PF = fhAt(...WELL_GEO.at(430, 0));
-      r.lift = FHO(...WELL_GEO.at(10, 0)) > 1.2;
+      r.lift = FHO(...WELL_GEO.at(10, 0)) > 5;
       useLevel("training");
       resetRoom(4);
       renderWalk();
       r.flat = FHV === null && PF === 0 && !CUR.fh && FHO(5, 5) === 0;
       return r;
     });
-    check("floor heights: the floor under you falls along the spiral, smooth, a shaft between the turns, anything standing there is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
+    check("floor heights: the floor under you falls along the spiral, smooth, the ring below a turn lower, anything standing there is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};
