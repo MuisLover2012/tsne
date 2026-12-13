@@ -276,6 +276,11 @@ The opening's first part, `opening1`, plays in a small smoky club on the runners
 a band on a low stage looping its playing poses (`loop`), patrons drinking, smoking and nodding along, cigarette smoke
 and haze (`smoke`), the room's warm lamplight (`grade warm`, which leaves the cold fleet through the window alone) and a
 slow horn-and-keys tune from the stage (`music`, `TUNES` in `18o-cutsound`).
+The opening plays as four scenes in a row (`then`): `opening1` (the club: the stranger's entrance, the talk, the
+package out from under the cloak), `opening1b` (aboard Runner Seven: through the lock, up to the helm, casting off),
+`opening2` (the ambush: raiders lying in wait under an old hull, the chase, the spacers' big ship, a raider latching on)
+and `opening3` (the dead bridge, the run aft, the boarding seen from the closet). Big hulls get their plating, pipes,
+ports and masts from `hullDetail` (`18p-cutspace`), and the deck ship's bay has pads with parked runners.
 
 ## The spacewalk (17-eva)
 - **The airlock** is the striped door under the green lamp in the west room's north wall: E there cycles it and you

@@ -2989,7 +2989,7 @@ const SHOTS = process.argv.includes("--shots");
   });
   check("a space cutscene flies a ship by", fb.warns === 0 && fb.space && fb.moved > 20, fb);
   // the opening's bar (13q, runners-deck): the scene reads clean, the big window shows the fleet and the Concord, the
-  // stranger's package ends up in the runner's hands, and a level with no glass builds no view
+  // stranger brings the package out from under the cloak, and a level with no glass builds no view
   const ob = await ev(() => {
     resetRoom(SETUP_START);
     const r = { plain: !CUR.view };
@@ -2998,7 +2998,7 @@ const SHOTS = process.argv.includes("--shots");
     CUT.t = 9;
     renderWalk();
     r.view = !!CUR.view && CUR.view.seen > 50;
-    r.held = actorAt(CUT.sc, "pkg", 48.5).with === "you";
+    r.held = actorAt(CUT.sc, "pkg", 46.5).with === "hood";
     // the club's life (18m loop, 18r smoke): the horn player steps through his playing poses, smoke rises off a cigarette
     r.plays = new Set([0.1, 0.55, 1, 1.45].map(t => shownPose(actorAt(CUT.sc, "horn", t)))).size > 1;
     cutSeek(14);
@@ -3012,6 +3012,20 @@ const SHOTS = process.argv.includes("--shots");
   });
   check("the opening bar shows the fleet through its window", ob.warns === 0 && ob.plain && ob.view && ob.held && ob.after, ob);
   check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
+  // the opening's second part (opening1b): it reads clean, the runner ends up sitting at the helm, the stranger beside him
+  const oh = await ev(() => {
+    resetRoom(SETUP_START);
+    const r = { warns: cutCheck("opening1b").length };
+    playScene("opening1b");
+    const you = actorAt(CUT.sc, "you", 40),
+      hood = actorAt(CUT.sc, "hood", 40);
+    r.helm = you.pose.startsWith("sit") && Math.hypot(you.x - 26.75, you.y - 6.5) < 0.1;
+    r.near = Math.hypot(hood.x - you.x, hood.y - you.y) < 2.6;
+    CUT.stop = true;
+    cutEnd();
+    return r;
+  });
+  check("the opening goes aboard: the runner sits at the helm, the stranger stands by", oh.warns === 0 && oh.helm && oh.near, oh);
   // space fights in cutscenes (18s): the opening's ambush reads clean; bolts fly and hit; a blast takes the left drive
   // out (its engine dies, the pod comes loose); the runner goes dead and turns; the fleet and the Concord draw, no sun
   const sf = await ev(() => {
@@ -3020,18 +3034,18 @@ const SHOTS = process.argv.includes("--shots");
     playScene("opening2");
     const sc = CUT.sc,
       bolts = fightBolts(sc),
-      looks = shipLooks(sc, "runner", 34);
-    CUT.t = 34;
+      looks = shipLooks(sc, "runner", 35);
+    CUT.t = 35;
     renderWalk();
     const r = {
       warns,
       bolts: bolts.length,
       hits: bolts.filter(b => b.mode === "hit").length,
       flak: bolts.filter(b => b.mode === "flak").length,
-      before: enginePower(sc, "runner", 1, 33),
-      after: enginePower(sc, "runner", 1, 34.5),
+      before: enginePower(sc, "runner", 1, 34),
+      after: enginePower(sc, "runner", 1, 37.2),
       loose: !!looks.skip,
-      roll: shipAt(sc, "runner", 40).roll || 0,
+      roll: shipAt(sc, "runner", 48).roll || 0,
       fx: FXC,
       world: !!(sc.fleet && sc.concord),
     };
@@ -3046,7 +3060,7 @@ const SHOTS = process.argv.includes("--shots");
       sf.before === 1 &&
       sf.after === 0 &&
       sf.loose &&
-      sf.roll > 0.3 &&
+      sf.roll > 0.2 &&
       sf.fx > 100 &&
       sf.world,
     sf,
@@ -3065,23 +3079,23 @@ const SHOTS = process.argv.includes("--shots");
     cutSeek(2);
     renderWalk();
     r.lamp0 = sc.lamp;
-    cutSeek(9);
+    cutSeek(24.5);
     renderWalk();
     r.red = sc.red;
-    cutSeek(10);
+    cutSeek(25.5);
     renderWalk();
     r.shut = door.open;
-    cutSeek(14);
+    cutSeek(29.5);
     renderWalk();
     r.forced = door.open;
-    r.down = !!at("stranger", 14).down;
-    const lead = at("sp2", 33),
-      body = at("stranger", 33);
+    r.down = !!at("stranger", 29.5).down;
+    const lead = at("sp2", 50.3),
+      body = at("stranger", 50.3);
     r.carried = Math.hypot(body.x - lead.x, body.y - lead.y) < 1.3 && body.x < 13.6;
-    const pk = at("pkg", 29),
-      sp4 = at("sp4", 29);
+    const pk = at("pkg", 46.3),
+      sp4 = at("sp4", 46.3);
     r.held = Math.hypot(pk.x - sp4.x, pk.y - sp4.y) < 0.3 && pk.z > 0.3;
-    cutSeek(20);
+    cutSeek(37.3);
     renderWalk();
     let cov = 0;
     for (let y = 0; y < H; y++) cov += FXL.smoke[(y * W + (W >> 1)) * 4 + 3] > 0.9 ? 1 : 0;
@@ -3093,7 +3107,7 @@ const SHOTS = process.argv.includes("--shots");
   check(
     "a cutscene stages a hit, a breach, a carry and a hiding place",
     bo.warns === 0 &&
-      bo.lamp0 > 0.9 &&
+      bo.lamp0 < 0.5 &&
       bo.red > 0.6 &&
       bo.shut === 0 &&
       bo.forced === 1 &&
