@@ -890,3 +890,91 @@ for (const m of [
     return true;
   };
 }
+const m64 = (X, Y, Z, fn) => model(X, Y, Z, fn, 64);
+
+// ===== from the corridor builder =====
+// ===== Berth Row extras (kept at the merge): things only the row uses =====
+Object.assign(PROP_M, {
+  // a narrow window slot 1 x 0.5 m on a berth's back wall: a steel frame round dark glass with a few pin lights of the fleet
+  windowSlot: m64(30, 3, 15, k => {
+    k.box(0, 29, 0, 2, 0, 14, 15);
+    k.box(2, 27, 2, 2, 2, 12, 0);
+    for (const [x, z, c] of [
+      [5, 9, 28],
+      [11, 5, 28],
+      [17, 10, 28],
+      [22, 4, 28],
+      [24, 8, 27],
+    ])
+      k.box(x, x, 2, 2, z, z, c);
+    k.box(8, 20, 2, 2, 3, 3, 15); // the dim edge of a far hull
+    k.box(0, 29, 0, 2, 0, 1, 14);
+  }),
+  // a rolled bedroll a runner sleeps on, 0.9 m long, with a strap
+  bedroll: m64(30, 12, 7, k => {
+    k.box(0, 29, 0, 11, 0, 0, 15);
+    k.cylX(6, 3, 3, 1, 28, 14);
+    for (const x of [8, 20]) k.cylX(6, 3, 3.4, x, x + 1, 3);
+    k.box(24, 29, 1, 10, 4, 5, 13);
+  }),
+  // a dim lit grating strip 1.4 m long for the middle of a hall floor (flat, you walk over it)
+  floorStrip: model(64, 6, 1, k => {
+    k.box(0, 63, 0, 5, 0, 0, 15);
+    for (let x = 2; x < 62; x += 4) k.box(x, x + 1, 1, 4, 0, 0, 0);
+    k.box(0, 63, 0, 0, 0, 0, 14);
+    k.box(0, 63, 5, 5, 0, 0, 14);
+  }),
+  // a cup (3 cm) for a desk or a shelf
+  cup: m64(4, 4, 5, k => {
+    k.cyl(2, 2, 1.9, 0, 4, 13);
+    k.box(1, 2, 1, 2, 4, 4, 0);
+    k.box(4, 4, 1, 2, 1, 3, 13);
+  }),
+  // a poster on a wall 0.35 x 0.5 m, a faded fleet chart in no real script (hang it with z about 0.5)
+  poster: m64(12, 1, 17, k => {
+    k.box(0, 11, 0, 0, 0, 16, 13);
+    k.box(1, 10, 0, 0, 1, 15, 8);
+    for (const [x, z, w, h, c] of [
+      [2, 11, 3, 3, 3],
+      [6, 8, 4, 2, 4],
+      [3, 4, 2, 2, 11],
+      [7, 3, 3, 3, 3],
+      [2, 7, 1, 1, 12],
+    ])
+      k.box(x, x + w - 1, 0, 0, z, z + h - 1, c);
+  }),
+  // a framed picture 0.25 x 0.3 m (hang it with z about 0.55)
+  framePic: m64(8, 2, 10, k => {
+    k.box(0, 7, 0, 1, 0, 9, 15);
+    k.box(1, 6, 1, 1, 1, 8, 13);
+    k.box(2, 5, 1, 1, 2, 4, 14);
+    k.box(3, 4, 1, 1, 6, 7, 12);
+  }),
+  // a jacket on a wall hook (hang it with z about 0.3)
+  jacket: m64(10, 4, 18, k => {
+    k.box(2, 7, 0, 0, 16, 17, 15);
+    k.box(1, 8, 1, 3, 3, 15, 7);
+    k.box(0, 0, 1, 3, 4, 12, 7);
+    k.box(9, 9, 1, 3, 4, 12, 7);
+    k.box(2, 7, 3, 3, 3, 10, 8);
+    k.box(4, 5, 3, 3, 4, 14, 13);
+  }),
+});
+PROP_M.floorStrip.soft = true;
+for (const m of ["windowSlot", "poster", "framePic", "jacket", "cup"]) PROP_M[m].noShadow = true;
+
+// bathroom tiles: small green tiles in a grubby grout, a darker band low down (a stand-in for the materials builder's wall set)
+WTEX.N = wall(
+  (x, y) => {
+    if (x % 5 === 0 || y % 5 === 0) return [13, -0.25];
+    const v = hsh((x / 5) | 0, (y / 5) | 0, 71);
+    return [y > 22 ? 7 : v < 0.2 ? 7 : 6, -0.1 + v * 0.25];
+  },
+  { k: 72, dirt: 1.4 },
+);
+
+// Things that hang on a wall, lie on the floor or stand on something are not obstacles (the engine's prop footprint ignores height):
+// soft props, and anything lifted 0.2 or more off the floor, do not block the player or offer a vault.
+on("built", () => {
+  for (const p of PROPS) if (p.mm && (p.mm.soft || (p.z || 0) >= 0.2)) p.hx = p.hy = -1;
+});

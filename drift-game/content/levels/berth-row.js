@@ -1,109 +1,238 @@
-// ===== Level: Berth Row, the hallway of the Holdfast's berths, with your room (Berth 31) in it and the lift at its end =====
-// One level, no loading between your door and the lift: a long cold hallway three cells wide, a cell door every four cells on
-// both sides with a small amber lamp by each, little rooms behind the open ones (a bunk, a stool, a nook), a dead stretch
-// of lamps, a steam leak, a door stuck half open spitting sparks, a drip and a bucket, rubbish. At the east end the lift.
-// Registered twice: `berth-row` and `berth` are the same place. Who is where, and what happens, is `life` (content/life/berth-row.js
-// holds the scene scripts; js/18v-life.js plays them) and `intro` (js/18u-intro.js). Format: content/README.md.
+// ===== Level: Berth Row, the Holdfast's hallway of berths, with your room (Berth 31), its bathroom, and the lift lobby at the end =====
+// One level, no loading between your door and the lift. Registered twice: `berth-row` and `berth` are the same place.
+// Who is where and what happens is `life` (content/life/berth-row.js, js/18v-life.js) and `intro` (js/18u-intro.js). Format: content/README.md.
+//
+// PLAN (1 cell = 2.2 m; x runs east, y runs south; numbers are cells). Bays are 3 cells: a berth door (1 cell) and a wall (2 cells),
+// a structural rib in the middle of every wall; the door sits in the middle of its bay. Rooms are 2 wide, 3 deep; N doors at y 6, S doors at y 9.
+//
+//   y  0123456789...                                   28 29 30 31 32 33 34 35
+//   2   ###########  N rooms: back wall y 2                    lobby   lift car
+//   3-5  N0 N1 N2 .. N8     rooms x0 = 2 + 3k  (k 0..8)     +------+ +--+
+//   6    doors (x0, 6)                                      | lobby |D| car |
+//   7  ==== corridor y 7..8, x 1..28, ceiling 1.4 ========= |  3x4  |D| 2x2 |  doors (32,7) (32,8) open as a pair
+//   8  ==== a rib at x = 4, 7, 10 ... 28 on both walls ===== |  1.6  | |     |
+//   9    doors (x0, 9)                                       +------+ +-----+
+//  10-12 S0 S1 S2 .. S8                                lobby x 29..31, y 6..9; car x 33..34, y 7..8; wall x 35
+//  13    S2 (Berth 31, yours) has its bathroom door at (8, 13), the bathroom is the one cell (8, 14), tiled.
+//
+//   k  x0   north (y 3..5)                         south (y 10..12)
+//   0   2   shut; someone peeks out                Ketch counts cells in his doorway (open)
+//   1   5   open, empty                            open, empty; Hob's last knock
+//   2   8   Maret pounds here; "Inside"            BERTH 31, yours (shut until you open it); bathroom behind
+//   3  11   Dena (Hob's knock, a cough); notice    the washroom, a line of three outside, a lit sign
+//           board on the wall at x 13
+//   4  14   Ilse mends boots at her desk (open)    Vos and Sill, a dead charge pack (open)
+//   5  17   THE SHOVE: Venn's door (open)          shut (dead-lamp stretch, bays 5 and 6)
+//   6  20   shut, a runner steps out and back      dice at a desk (open); a bedroll against the wall at x 22
+//   7  23   shut, empty (unlocked)                 the door that sticks half open, sparking
+//   8  26   shut, empty (unlocked)                 shut; steam leak, a bin and a bucket on the wall at x 25
+// The patched wall panel (sparks) is at x 22 on the north wall; the dead-lamp stretch is x 17 to 23.
 (() => {
   const AMBER = [255, 168, 92],
     COLD = [110, 140, 190],
-    DOORS_N = [4, 8, 12, 16, 20, 24, 28, 32], // door x of each berth, north and south side
-    OPEN_N = [12, 20, 28], // north berths with the door held open (somebody inside)
-    OPEN_S = [4, 12, 16, 24], // south berths held open (8 is yours)
-    HOLD_S = { 28: 0.45 }, // a door stuck half open
-    UNLOCKED = [[20, 9], [32, 9]]; // shut berths you can open with E (empty rooms); every other shut door says "Locked."
+    WARM = [255, 214, 160];
+  const KS = [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    X0 = k => 2 + 3 * k,
+    OPEN_N = [1, 4, 5],
+    OPEN_S = [0, 1, 3, 4, 6],
+    FURNISHED_N = [1, 4, 5, 7, 8],
+    FURNISHED_S = [0, 1, 4, 6],
+    DEAD = [5, 6]; // bays with no lamps
+  const HALF = { 7: 0.45 }; // the south door that sticks half open
+  const UNLOCKED = [
+    [X0(7), 6],
+    [X0(8), 6],
+  ]; // shut berths you can open with E (empty rooms); every other shut door says "Locked."
 
-  const rects = [[1, 6, 35, 8], [37, 6, 39, 8]],
-    doors = [[36, 7]],
+  const rects = [
+      [1, 7, 28, 8],
+      [29, 6, 31, 9],
+      [8, 14, 8, 14],
+    ],
+    doors = [[8, 13]], // the bathroom door
     holds = [],
     props = [],
-    lamps = [];
-  // the berths: a room 3 wide and 4 deep behind each door, a plate beside each door with a lamp
-  const bunkOf = { 4: "bunkB", 8: "bunk", 12: "bunkC", 16: "bunkB", 20: "bunk", 24: "bunkC", 28: "bunkB", 32: "bunk" };
-  for (const dx of DOORS_N) {
-    const x0 = dx - 1;
-    rects.push([x0, 1, x0 + 2, 4], [x0, 10, x0 + 2, 13]);
-    for (const [side, y, open] of [
-      ["N", 5, OPEN_N.includes(dx)],
-      ["S", 9, OPEN_S.includes(dx) || dx === 8 || dx in HOLD_S],
-    ]) {
-      // every berth door is a real sliding door; the shut ones are held shut (hold 0) until a life scene or you open them
-      doors.push([dx, y]);
-      holds.push([dx, y, open ? (side === "S" && dx in HOLD_S ? HOLD_S[dx] : dx === 8 && side === "S" ? 0 : 1) : 0]);
-      // the amber lamp by the door, on the row side
-      const ly = side === "N" ? 6.09 : 8.91,
-        lx = dx + 1.22;
-      props.push(["doorlamp", lx, ly, side === "N" ? PI / 2 : -PI / 2, 0.5]);
-      if (!(dx >= 22 && dx <= 26)) lamps.push({ x: lx, y: side === "N" ? 6.4 : 8.6, z: 0.62, r: 2.8, i: 1.6, c: AMBER, hang: true, cone: false, fl: (dx === 16 && side === "S") || (dx === 20 && side === "N") ? 1 : 0 });
-    }
-  }
-  // furnish the berths (north rooms face south, south rooms face north); yours (S 8) is the fullest
-  const furnish = (dx, side) => {
-    const n = side === "N",
-      x0 = dx - 1,
-      yb = n ? 1 : 13.99;
-    if (dx === 8 && !n) return;
-    props.push([bunkOf[dx], x0 + 0.5, n ? 1.9 : 12.1, PI / 2]);
-    props.push(["stool", x0 + 2.2, n ? 3.5 : 10.5, 0]);
-    if (dx % 8 === 4) props.push(["tableS", x0 + 2.2, n ? 2.3 : 11.7, 0]);
-    if (dx % 12 === 4) props.push(["bucket", x0 + 2.4, n ? 1.4 : 13.4, 0]);
+    lamps = [],
+    tilesL = [],
+    tilesN = [];
+  // the lift car (content/lift-car.js): its double door faces west, down the hall
+  const car = liftCar({ x: 33, y: 7, face: "W" });
+  rects.push(...car.rects);
+  doors.push(...car.doors);
+  holds.push(...car.holds);
+  props.push(...car.props);
+  lamps.push(...car.lamps);
+  // placing helpers: a prop with its back on a wall of the hall, or in a room by local coordinates
+  const depth = m => PROP_M[m].Y * PROP_M[m].s;
+  const onHall = (m, x, side, z) =>
+    props.push([m, x, side === "N" ? 7 + depth(m) / 2 - 0.02 : 9 - depth(m) / 2 + 0.02, side === "N" ? PI / 2 : -PI / 2, z]);
+  // a berth: N rooms hang from the north wall of the hall, S rooms from the south wall. (u, v): across from the room's west wall,
+  // and in from the hall wall (the door cell is v 0..1, the room v 1..4). fa: 0 east, PI/2 deeper, as the room sees it.
+  const berth = (side, x0) => {
+    const S = side === "S",
+      at = (u, v) => [x0 + u, S ? 9 + v : 7 - v],
+      ang = a => (S ? a : -a);
+    return {
+      put: (m, u, v, a, z) => props.push([m, ...at(u, v), ang(a), ...(z ? [z] : [])]),
+      back: (m, u, z) => props.push([m, ...at(u, 4 - depth(m) / 2 + 0.02), ang(-PI / 2), ...(z ? [z] : [])]), // against the back wall, facing the room
+      west: (m, v, z) => props.push([m, ...at(depth(m) / 2 - 0.02, v), ang(0), ...(z ? [z] : [])]),
+      east: (m, v, z) => props.push([m, ...at(2 - depth(m) / 2 + 0.02, v), ang(PI), ...(z ? [z] : [])]),
+    };
   };
-  for (const dx of DOORS_N) for (const s of ["N", "S"]) if (!(s === "S" && (dx === 12 || dx === 24 || dx === 8))) furnish(dx, s);
-  // the washroom (south 12): two steel toilets, a basin, a bucket; and a berth where two play dice at a small table (south 24)
-  props.push(["toilet", 11.5, 13.5, -PI / 2], ["toilet", 12.6, 13.5, -PI / 2], ["basin", 13.85, 12.2, PI], ["bucket", 11.6, 10.5, 0], ["scrap", 13.0, 11.2, 2]);
-  props.push(["bunkC", 23.5, 12.1, PI / 2], ["tableS", 24.5, 11.2, 0], ["stool", 24.5, 10.45, 0], ["stool", 24.5, 12.0, 0], ["bucket", 25.5, 13.4, 0]);
-  // ---- your room, Berth 31 (south, x 7..9, y 10..13) ----
-  props.push(
-    ["bunk", 7.45, 10.95, PI / 2],
-    ["tableS", 9.2, 11.55, 0],
-    ["stool", 9.2, 12.25, 0],
-    ["closet", 7.35, 13.1, -PI / 2],
-    ["toilet", 9.45, 13.5, -PI / 2],
-    ["basin", 9.85, 12.5, PI],
-    ["scrap", 9.4, 13.0, 0.5],
-    ["chest", 9.5, 10.5, 0],
-  );
-  props.push(["pendant", 9.2, 11.55, 0]);
-  lamps.push({ x: 9.2, y: 11.55, z: 0.97, r: 3.2, i: 1.5, c: [255, 190, 120], hang: true, cone: false }); // your one dim lamp, a bare bulb on its cord
-  // ---- the row: pipes, rails, rubbish, decay ----
-  for (const x of [2.5, 5.5, 9.5, 12.5, 16.5, 19.5, 23.5, 27.5]) props.push(["pipeH", x, 5.2, PI / 2, 0.72]);
-  props.push(["pipeJoint", 18, 5.45, PI / 2], ["cable", 22.5, 7, 0.4, 0.2], ["cable", 26.4, 6.4, 1.2, 0.35]);
-  props.push(["bucket", 30.6, 8.55, 0], ["scrap", 14.2, 8.5, 1], ["scrap", 25.4, 6.4, 2], ["scrap", 33.3, 8.6, 0.3], ["crate", 2.4, 6.5, 0.2], ["barrel", 34.6, 6.3, 0]);
-  props.push(["crate", 34.3, 8.4, 0.5]);
-  // ---- the lift (x 37..39, y 6..8): rails round the walls, strips, the panel on the back wall ----
-  for (const x of [37.5, 38.5, 39.5]) {
-    props.push(["rail", x, 6.12, PI / 2 + PI / 2, 0.42], ["rail", x, 8.88, PI / 2 + PI / 2 + PI, 0.42]); // a rail along both side walls
-    props.push(["strip", x, 6.1, 0, 0.82], ["strip", x, 8.9, PI, 0.82]); // amber strips above them
+  // the berths: the room behind every door, a plate and a lamp by each, the shut ones held shut until a scene or you open them
+  for (const k of KS) {
+    const x0 = X0(k);
+    for (const [side, y] of [
+      ["N", 6],
+      ["S", 9],
+    ]) {
+      const open = (side === "N" ? OPEN_N : OPEN_S).includes(k);
+      rects.push(side === "N" ? [x0, 3, x0 + 1, 5] : [x0, 10, x0 + 1, 12]);
+      doors.push([x0, y]);
+      holds.push([x0, y, side === "S" && k in HALF ? HALF[k] : open ? 1 : 0]);
+      const lit = !DEAD.includes(k);
+      if (lit) {
+        onHall("doorlamp", x0 + 1.18, side, 0.5);
+        lamps.push({ x: x0 + 1.18, y: side === "N" ? 7.3 : 8.7, z: 0.5, r: 1.8, i: 0.55, c: AMBER, hang: true, cone: false });
+      }
+      onHall("doorPlate", x0 + 1.5, side, 0.62);
+    }
+    // a lamp for each bay, in the middle of the hall over the door; the dead stretch has none
+    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: 1.15, c: AMBER, cone: false, fl: k === 7 ? 1 : 0 });
   }
-  const lights = [
-    { k: "pulse", x: 38, y: 7, r: 4, i: 1.6, c: [255, 190, 110], hz: 1.5, live: false }, // lamps passing in the lift shaft (lift ride)
-  ];
+  // ---- the hall: a rib in the middle of every wall, a pipe run along the north wall, vents and pipes on the south, a few breaks ----
+  for (const k of KS) {
+    const cx = X0(k) + 2;
+    if (k !== 3) onHall("rib", cx, "N", 0);
+    onHall("rib", cx, "S", 0);
+    onHall("pipeRun", cx, "N", 1.05);
+    if (k % 2) onHall("ventRound", cx - 0.5, "S", 0.5);
+    else onHall("pipeRun", cx, "S", 1.05);
+  }
+  onHall("noticeBoard", 13.0, "N", 0.38); // the notice board with old job sheets, where the rib would be
+  for (let x = 2; x <= 27; x += 2) props.push(["floorStrip", x, 8, 0]); // a dim strip down the middle of the floor
+  // the washroom (S3): its sign, a lit door, toilets on the back wall, basins on the east wall
+  props.push(["signBox", X0(3) + 0.5, 8.85, -PI / 2, 1.02]);
+  props.push(
+    ["toiletT", 11.45, 12.83, -PI / 2],
+    ["toiletT", 12.55, 12.83, -PI / 2],
+    ["basinT", 12.9, 10.6, PI],
+    ["basinT", 12.9, 11.4, PI],
+    ["bucket", 11.3, 11.5, 0],
+    ["binS", 11.35, 10.45, 0],
+  );
+  lamps.push({ x: 12, y: 11.5, z: 1.0, r: 2.8, i: 0.8, c: [210, 230, 255], hang: true, cone: false });
+  // a runner's bedroll against the south wall in the dark stretch, a steam leak with a bin and a bucket, a patched panel
+  props.push(
+    ["bedroll", 21.9, 8.88, -PI / 2],
+    ["pipeJoint", 25, 8.84, -PI / 2],
+    ["binS", 24.3, 8.78, 0],
+    ["bucket", 25.5, 8.62, 0],
+    ["scrap", 24.6, 8.3, 1],
+    ["cable", 22, 7.12, PI / 2, 0.1],
+  );
+  // ---- furnish the berths you can see into (the shut ones are bare floor behind locked doors) ----
+  for (const k of FURNISHED_N) {
+    const r = berth("N", X0(k)),
+      x0 = X0(k);
+    r.west("bed", 3.55);
+    r.back("desk", 1.35);
+    r.put("chairS", 1.3, 3.2, (-PI / 2) * -1);
+    r.back("windowSlot", 1.3, 0.52);
+    r.west("locker", 1.35);
+    if (k % 2) r.east("wallShelf", 3.0, 0.72);
+    else r.back("wallShelf", 0.5, 0.7);
+    r.put("rug", 1.0, 2.3, 0);
+    r.east("poster", 2.0, 0.5);
+    r.put("deskLamp", 1.45, 3.82, -PI / 2, 0.34);
+    if (k === 5) r.put("cup", 1.12, 3.83, 0, 0.34);
+    lamps.push({ x: x0 + 1, y: 4.5, z: 1.0, r: 3, i: k === 8 ? 0.5 : 0.8, c: AMBER, cone: false });
+  }
+  for (const k of FURNISHED_S) {
+    const r = berth("S", X0(k)),
+      x0 = X0(k);
+    r.east("bed", 3.5);
+    if (k !== 6) {
+      r.back("desk", 1.3);
+      r.put("deskLamp", 1.45, 3.82, -PI / 2, 0.34);
+      r.put("rug", 0.95, 2.4, PI / 2);
+    }
+    if (k === 4) r.put("chairS", 1.25, 2.6, PI);
+    else if (k !== 6) r.put("chairS", 1.3, 3.2, PI / 2);
+    r.back("windowSlot", 1.3, 0.52);
+    r.west("locker", 1.35);
+    r.west("framePic", 2.4, 0.55);
+    if (k % 2) r.back("wallShelf", 0.5, 0.7);
+    else r.east("wallShelf", 2.6, 0.72);
+    if (k === 4) r.put("binS", 0.4, 3.6, 0);
+    lamps.push({ x: x0 + 1, y: 11.5, z: 1.0, r: 3, i: 0.8, c: AMBER, cone: false });
+  }
+  // dice (S6): a small desk in the middle of the room, a chair at each end
+  props.push(["desk", 21.0, 11.6, 0], ["chairS", 21.0, 10.95, PI / 2], ["chairS", 21.0, 12.25, -PI / 2]);
+  // ---- your room, Berth 31 (S2): bed on the east wall with its head to the back, a shelf over it, a desk with its lamp under a window
+  // on the back wall, a chair, a rug, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
+  {
+    const r = berth("S", X0(2));
+    r.east("bed", 3.5);
+    r.east("wallShelf", 3.0, 0.78);
+    r.east("poster", 2.0, 0.5);
+    r.back("desk", 1.35);
+    r.put("deskLamp", 1.5, 3.82, -PI / 2, 0.34);
+    r.put("cup", 1.2, 3.84, 0, 0.34);
+    r.back("windowSlot", 1.35, 0.52);
+    r.put("chairS", 1.3, 3.2, PI / 2);
+    r.put("rug", 0.9, 2.5, PI / 2);
+    r.west("locker", 1.35);
+    r.west("jacket", 1.95, 0.3);
+    r.west("framePic", 2.9, 0.55);
+    lamps.push({ x: 8.9, y: 11.4, z: 1.05, r: 3.2, i: 1.0, c: [255, 190, 120], cone: false });
+    lamps.push({ x: 9.35, y: 12.6, z: 0.5, r: 1.6, i: 0.9, c: [255, 200, 130], hang: true, cone: false }); // the desk lamp's pool
+    // the bathroom (8, 14): toilet against the south wall, basin and mirror cabinet on the east wall, a towel rail on the west wall
+    props.push(
+      ["toiletT", 8.5, 14.83, -PI / 2],
+      ["basinT", 8.9, 14.3, PI],
+      ["mirrorCab", 9.0, 14.3, PI, 0.52],
+      ["towelRail", 8.06, 14.4, 0, 0.4],
+    );
+    lamps.push({ x: 8.5, y: 14.5, z: 1.0, r: 2.4, i: 0.9, c: [200, 225, 210], hang: true, cone: false });
+    tilesN.push([7, 14], [9, 14], [8, 15]);
+  }
+  // ---- the lobby: a call panel, a bin, a lit sign over the lift; the light you see from your door ----
+  props.push(["liftPanel", 32.08, 6.5, PI, 0.2], ["binS", 29.35, 9.7, 0], ["signBox", 31.9, 7.98, PI, 1.1]);
   lamps.push(
-    { x: 38, y: 7, r: 3.4, i: 0.95, c: AMBER, z: 0.9, hang: true, cone: false },
-    { x: 6, y: 7, r: 4, i: 0.22, c: COLD },
-    { x: 14, y: 7, r: 4, i: 0.2, c: COLD },
-    { x: 20, y: 7, r: 3.5, i: 0.16, c: COLD, fl: 1 },
-    { x: 33, y: 7, r: 4, i: 0.3, c: COLD },
+    { x: 30.5, y: 7.5, z: 1.5, r: 5.5, i: 2.1, c: WARM, cone: false },
+    { x: 30.5, y: 8.9, z: 1.5, r: 3.5, i: 1.0, c: AMBER, cone: false },
+  );
+  // the lift walls: brushed steel round the car and its door frames
+  tilesL.push([33, 6], [34, 6], [33, 9], [34, 9], [35, 7], [35, 8], [32, 6], [32, 9], [35, 6], [35, 9]);
+  const lights = [{ k: "pulse", x: 34, y: 8, r: 4, i: 1.6, c: [255, 190, 110], hz: 1.5, live: false }]; // lamps passing in the shaft (the ride)
+  lamps.push(
+    { x: 1.8, y: 8, r: 3, i: 0.3, c: COLD },
+    { x: 19, y: 8, r: 4, i: 0.2, c: COLD, fl: 1 }, // the dead stretch: a cold, failing glow
+    { x: 22.5, y: 8, r: 3, i: 0.14, c: COLD },
   );
   addLevel({
     id: "berth-row",
     name: "Berth Row",
-    w: 41,
-    h: 15,
+    w: 37,
+    h: 16,
     rects,
     doors,
-    tiles: {
-      L: [[40, 6], [40, 8], [36, 6], [36, 8], ...[37, 38, 39].flatMap(x => [[x, 5], [x, 9]])],
-      P: [[40, 7]],
-    },
-    doorTex: { "*": "K", "36,7": "L" }, // cell doors on the row; the lift's own steel door
+    pairs: car.pairs,
+    doorStyle: "frame",
+    tiles: { L: tilesL, N: tilesN }, // L brushed lift steel; N the bathroom's green tiles
+    doorTex: { "*": "K", "32,7": "L", "32,8": "L" }, // cell doors on the row; the lift's own steel door
     props,
     lamps,
     lights,
     setups: [{ name: "Berth Row", foes: [] }],
-    spawn: [8.25, 10.9, 0.9], // your berth, by the bunk, facing into the room (the wake turns you to the door)
+    spawn: [9.25, 12.2, PI], // your berth, beside the bed, facing across the room (the wake turns you to the door)
     walls: "berth",
-    ceil: 1,
+    ceil: 1.2, // berths 2.6 m
+    ceils: [
+      [1, 7, 28, 8, 1.4], // the hall 3.1 m
+      [29, 6, 31, 9, 1.6], // the lobby, a little higher
+    ],
     air: { fog: 0.35, dens: 0.16, fc: [22, 28, 40], hi: 0.35, hr: 0.35, lc: AMBER },
     amb: 1.25,
     gain: 3,
@@ -114,23 +243,24 @@
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
     holds, // doors held open, shut or part open: [x, y, 0..1] (every berth door is one)
     unlocked: UNLOCKED, // shut doors E opens (the rest say "Locked."; js/18v-life.js)
-    lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], arrive: [38, 7, PI], to: "well", lights: [0] },
+    lift: { ...car.lift, to: "well", lights: [0] },
     fx: [
-      { k: "steam", x: 18, y: 5.9, z: 0.55, dir: [0, 1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint
-      { k: "sparks", x: 28.5, y: 9.1, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the stuck door
-      { k: "sparks", x: 26.3, y: 5.2, z: 0.6, dir: [0, 1, 0.6], every: [1.2, 3.4], n: 4 }, // a wall panel being patched
-      { k: "drip", x: 30.6, y: 8.55, z: 0.9, every: [1.4, 2.2] }, // a drip into the bucket
+      { k: "steam", x: 25, y: 8.5, z: 0.55, dir: [0, -1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint
+      { k: "sparks", x: 23.5, y: 8.9, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the door that sticks
+      { k: "sparks", x: 22, y: 7.15, z: 0.6, dir: [0, 1, 0.6], every: [1.2, 3.4], n: 4 }, // a wall panel being patched
+      { k: "drip", x: 25.5, y: 8.62, z: 0.9, every: [1.4, 2.2] }, // a drip into the bucket
     ],
     life: "berth-row",
-    // the intro (js/18u-intro.js): your door (where E is, the cell), where you stand to meet Hob, the closet, the quest's goal
+    // the intro (js/18u-intro.js): your door (where E is, the cell), where you stand to meet Hob, the locker, the quest's goal
     intro: {
-      door: { x: 8.5, y: 9.6 },
+      door: { x: 8.5, y: 9.55 },
       doorCell: [8, 9],
       stand: [8.5, 10.3, -PI / 2],
-      closet: { x: 7.6, y: 12.7 },
-      goal: { x: 36.5, y: 7.5 },
+      closet: { x: 8.55, y: 10.4 },
+      closetProp: "locker",
+      goal: { x: 31.5, y: 7.9 },
     },
-    market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7]] },
+    market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7.6]] },
     people: [
       {
         id: "hob",
@@ -138,7 +268,19 @@
         role: "landlord",
         voice: { of: "old", f: 98, mouth: 0.5 },
         calls: ["Open up, kid.", "Rent, kid. Today."],
-        wear: { skin: 4, hair: 13, style: "monk", suit: 14, dark: 15, acc: 12, belt: 15, build: 2, belly: 2, brow: "thin", mouth: 3 },
+        wear: {
+          skin: 4,
+          hair: 13,
+          style: "monk",
+          suit: 14,
+          dark: 15,
+          acc: 12,
+          belt: 15,
+          build: 2,
+          belly: 2,
+          brow: "thin",
+          mouth: 3,
+        },
         tasks: [{ at: "hob", act: "watch", t: [999, 999] }],
         bonds: {},
       },

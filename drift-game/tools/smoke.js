@@ -4989,9 +4989,9 @@ hide people
       r.notLike = $("toast").textContent === "Not like this.";
       r.undressed = GEAR_ST.worn.outfit === "undershirt";
       const l0 = JSON.stringify(myLook());
-      P.x = 7.6;
-      P.y = 12.4;
-      P.a = Math.PI / 2;
+      P.x = 9.1;
+      P.y = 10.4;
+      P.a = Math.PI;
       sim(0.2);
       r.closet = $("prompt").textContent.includes("get dressed");
       promptCB();
@@ -5024,22 +5024,22 @@ hide people
       r.scenes = scenes.size;
       r.rooms = LEVEL.holds.length;
       // the shove: walk up, two runners argue, one shoves the other into his room, follows, the door shuts
-      P.x = 15;
-      P.y = 7;
+      P.x = 13.5;
+      P.y = 8.3;
       P.a = 0;
       sim(1);
       r.started = lifeOf("shove").state === "run";
       let touched = 0;
       sim(24, () => {
         const L = lifeOf("shove");
-        if (L.t > 9.1 && L.t < 9.6 && touched === 0) touched = actorAt(L.sc, "venn", L.t).y < 5.55 ? 1 : 0;
+        if (L.t > 4.6 && L.t < 5.0 && touched === 0) touched = actorAt(L.sc, "venn", L.t).y < 6.9 ? 1 : 0;
       });
       const L = lifeOf("shove"),
         t = actorAt(L.sc, "tarn", L.t),
         v = actorAt(L.sc, "venn", L.t);
       r.inside = t.y < 5 && v.y < 5 && lifeOf("shove").state === "done";
       r.pushed = touched === 1;
-      r.doorShut = DOORS[5 * MW + 20].hold === 0 && DOORS[5 * MW + 20].open < 0.05;
+      r.doorShut = DOORS[6 * MW + 17].hold === 0 && DOORS[6 * MW + 17].open < 0.05;
       // the lines were barked (and heard) while you were near
       r.spoke = LIFE.speakers.some(s => s.bark);
       // the other scenes run: loops wrap, the steam leak and sparks put particles up
@@ -5065,37 +5065,37 @@ hide people
     const bdoors = await iv(() => {
       const r = {},
         berth = [];
-      for (const dx of [4, 8, 12, 16, 20, 24, 28, 32]) for (const y of [5, 9]) berth.push(y * MW + dx);
+      for (const dx of [2, 5, 8, 11, 14, 17, 20, 23, 26]) for (const y of [6, 9]) berth.push(y * MW + dx);
       r.real = berth.every(k => DOORS[k] && MAP[(k / MW) | 0][k % MW] === "D" && CUR.dtex[k]);
-      r.shutByDefault = [4, 8, 16, 24, 32].every(dx => LEVEL.holds.some(h => h[0] === dx && h[1] === 5 && h[2] === 0));
+      r.shutByDefault = [2, 8, 11, 23].every(dx => LEVEL.holds.some(h => h[0] === dx && h[1] === 6 && h[2] === 0));
       // E on a locked door: Locked.; E on an unlocked one slides it open, and it shuts again when you leave
       P.x = 8.5;
-      P.y = 6.5;
+      P.y = 7.5;
       P.a = -Math.PI / 2;
       sim(0.3);
       r.lockedPrompt = $("prompt").textContent.includes("Door");
       promptCB();
-      r.locked = $("toast").textContent === "Locked." && DOORS[5 * MW + 8].open < 0.1;
-      P.x = 20.5;
-      P.y = 8.4;
-      P.a = Math.PI / 2;
+      r.locked = $("toast").textContent === "Locked." && DOORS[6 * MW + 8].open < 0.1;
+      P.x = 23.5;
+      P.y = 7.5;
+      P.a = -Math.PI / 2;
       sim(0.3);
       r.freePrompt = $("prompt").textContent.includes("open it");
       promptCB();
       sim(0.9);
-      r.opened = DOORS[9 * MW + 20].open > 0.9;
+      r.opened = DOORS[6 * MW + 23].open > 0.9;
       P.x = 30;
-      P.y = 7;
+      P.y = 8;
       sim(1.2);
-      r.closed = DOORS[9 * MW + 20].open < 0.1;
-      // a door that opens by itself: someone looks out of Berth 4, then goes back in and it shuts
-      P.x = 5.6;
-      P.y = 7.6;
+      r.closed = DOORS[6 * MW + 23].open < 0.1;
+      // a door that opens by itself: someone looks out of the first berth, then goes back in and it shuts
+      P.x = 4.6;
+      P.y = 8.0;
       P.a = -Math.PI / 2;
       lifeStart("peek");
       let max = 0;
-      sim(23, () => void (max = Math.max(max, DOORS[5 * MW + 4].open)));
-      r.lifeOpens = max > 0.9 && DOORS[5 * MW + 4].open < 0.1;
+      sim(23, () => void (max = Math.max(max, DOORS[6 * MW + 2].open)));
+      r.lifeOpens = max > 0.9 && DOORS[6 * MW + 2].open < 0.1;
       return r;
     });
     check(
@@ -5105,14 +5105,14 @@ hide people
     );
     const lift = await iv(() => {
       const r = {};
-      P.x = 38.9;
-      P.y = 7;
-      P.a = 0;
+      P.x = 33.5;
+      P.y = 7.6;
+      P.a = -Math.PI / 2;
       sim(0.4);
       r.prompt = $("prompt").textContent.includes("Lift panel");
       promptCB();
       sim(1.5);
-      r.shut = DOORS[7 * MW + 36].open < 0.05 && !!INTRO.ride;
+      r.shut = DOORS[7 * MW + 32].open < 0.05 && !!INTRO.ride;
       r.shakes = P.shake > 0;
       r.pulse = DLIGHTS.some(l => l.k === "pulse" && l.live);
       const x = P.x;
@@ -5125,17 +5125,9 @@ hide people
       r.open = DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]].open > 0.9;
       return r;
     });
-    check(
-      "intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)",
-      Object.values(lift).every(Boolean),
-      lift,
-    );
-    const unarmed = await iv(() => ({
-      well: LEVEL.id === "well",
-      unarmed: S.armed === false,
-      wide: LEVEL.lift.doors.length >= 5 && liftDoors().length >= 5,
-    }));
-    check("intro: you arrive in the Well unarmed, through a wide five-door lift", Object.values(unarmed).every(Boolean), unarmed);
+    check("intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)", Object.values(lift).every(Boolean), lift);
+    const unarmed = await iv(() => ({ well: LEVEL.id === "well", unarmed: S.armed === false, wide: LEVEL.lift.doors.length >= 2 && liftDoors().length >= 2 }));
+    check("intro: you arrive in the Well unarmed, through a wide lift", Object.values(unarmed).every(Boolean), unarmed);
     const save = await iv(() => {
       saveGame();
       INTRO.step = 1;
