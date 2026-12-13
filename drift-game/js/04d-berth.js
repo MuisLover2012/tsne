@@ -335,3 +335,263 @@ for (const [name, seed, c] of [
     neonScript(k, seed, 3, 50, 34, 9, 2, c);
   });
 for (const m of ["neonH", "neonS", "neonL", "neonD", "neonM"]) PROP_M[m].noShadow = true;
+
+// ===== the intro rework's material sets: calm, connected walls, floors and ceilings (content/README.md, "Materials") =====
+// Every wall texture is made with `wall`, so each has the same cornice at the top and kick plate at the floor, and every
+// plate or tile edge sits on the cell edge, so cell joins cell. A level picks a whole set with `walls: "<name>"` (WV) or
+// single wall cells with `tiles` (WTEX keys, one letter), doors with `doorTex`, floors with an `acoustics.zones` floor
+// name (FLOOR_TEX) and, once the engine reads it, ceilings from CEIL_SETS.
+// the room: painted plates, a light rail at half height, a dark dado below it, a skirting, no rivets
+const roomWall = hatch => (x, y) => {
+  if (x === 0) return [0, 0.1];
+  if (x === 1) return [14, 0.15];
+  if (hatch && x >= 21 && x <= 27 && y >= 5 && y <= 9) return y === 5 || x === 21 ? [0, 0] : (y - 6) & 1 ? [13, 0.1] : [15, 0.1]; // a small vent
+  if (y <= 12) return [14, -0.15 + ((y - 3) / 9) * 0.25];
+  if (y === 13) return [13, 0.2];
+  if (y === 14) return [0, 0];
+  return [15, -0.1 + ((y - 15) / 11) * 0.25];
+};
+WTEX.r = wall(roomWall(false), { k: 81, dirt: 0.5, trim: 13 });
+WV.room = [
+  wall(roomWall(false), { k: 82, dirt: 0.5, trim: 13 }),
+  wall(roomWall(false), { k: 83, dirt: 0.6, trim: 13 }),
+  wall(roomWall(true), { k: 84, dirt: 0.5, trim: 13 }),
+];
+// the bathroom: green tile, four texels a tile (eight to a cell), a darker border row of tile at half height, grout in dark teal
+const tileWall = (x, y) => {
+  if (x % 4 === 0 || (y - 3) % 4 === 0) return [7, 0.9]; // grout, a dark teal line
+  if (y >= 11 && y <= 14) return [7, -0.45 + hsh(x >> 2, y >> 2, 85) * 0.15]; // the border row, a shade lighter
+  const t = hsh(x >> 2, y >> 2, 86);
+  return [7, -0.15 + t * 0.2 + ((y - 3) / 24) * 0.1];
+};
+WTEX.t = wall(tileWall, { k: 85, trim: 7, base: 7, dirt: 0.5 });
+WV.bath = [wall(tileWall, { k: 86, trim: 7, base: 7, dirt: 0.5 }), wall(tileWall, { k: 87, trim: 7, base: 7, dirt: 0.7 })];
+// the corridor: fine vertical ribs, a louvred vent band high up, a smooth kick panel below; a service hatch now and then
+const corrWall = hatch => (x, y) => {
+  if (y >= 5 && y <= 10) {
+    if (y === 5) return [13, 0.15];
+    if (y === 10) return [0, 0];
+    return y & 1 ? [0, 0.1] : [15, 0.05 + (x % 8 === 0 ? 0.2 : 0)]; // the vent band, slats
+  }
+  if (hatch && x >= 9 && x <= 22 && y >= 12 && y <= 24) {
+    if (x === 9 || y === 12) return [13, 0.2];
+    if (x === 22 || y === 24) return [0, 0];
+    if (x === 20 && y >= 16 && y <= 19) return [12, 0];
+    return [15, 0.1];
+  }
+  if (y >= 21) return [14, 0.1 + ((y - 21) / 6) * 0.2]; // the smooth kick panel
+  if (y <= 4) return [15, 0.1];
+  const m = x % 8;
+  return m === 0 ? [0, 0.1] : m === 1 ? [13, 0.15] : [14, -0.1 + ((y - 11) / 10) * 0.2];
+};
+WTEX.c = wall(corrWall(true), { k: 88, dirt: 0.8 });
+WV.corr = [
+  wall(corrWall(false), { k: 89, dirt: 0.8 }),
+  wall(corrWall(false), { k: 90, dirt: 0.9 }),
+  wall(corrWall(false), { k: 91, dirt: 0.8 }),
+  wall(corrWall(true), { k: 92, dirt: 0.8 }),
+];
+// the lift: brushed steel in tall panels, a handrail groove at 0.9 m, a pale lit streak; and its door leaf (one half of the
+// pair; the seam sits on the cell edge, a black rubber lip each side so two together close on a seam)
+const liftBody = leaf => (x, y) => {
+  if (leaf && (x === 0 || x === 31)) return [0, 0];
+  if (leaf && (x === 1 || x === 30)) return [15, 0.2];
+  if (!leaf && x === 0) return [0, 0];
+  if (!leaf && x === 1) return [13, 0.15];
+  if (y === 18 || y === 19) return y === 18 ? [0, 0.1] : [15, 0.2]; // the rail groove / the leaf's stamped band
+  const st = hsh(0, y, 61) * 0.45 - 0.2 + hsh(x >> 3, y, 62) * 0.12;
+  return [13, st + (x >= 6 && x <= 8 ? -0.25 : 0)];
+};
+WTEX.l = wall(liftBody(true), { k: 93, trim: 14, dirt: 0.4, grain: 0.35 });
+WV.liftcar = [wall(liftBody(false), { k: 94, trim: 14, dirt: 0.4, grain: 0.35 })];
+// the Well: poured concrete in tall bays with a steel band at two heights, an expansion joint on every cell edge
+const wellBody = (x, y) => {
+  if (x === 0) return [0, 0.1];
+  if (x === 1) return [13, 0.05];
+  if (y === 9 || y === 20) return [13, 0.15];
+  if (y === 10 || y === 21) return [0, 0];
+  if ((y > 10 && y < 20) || y > 21) return [14, 0.05 + vnz(x / 3, y / 3, 95, 8) * 0.3];
+  return [15, 0.1 + vnz(x / 3, y / 3, 96, 8) * 0.25];
+};
+WTEX.w = wall(wellBody, { k: 95, dirt: 1.0 });
+WV.well = [wall(wellBody, { k: 96, dirt: 1.0 }), wall(wellBody, { k: 97, dirt: 1.2 })];
+// the Well's tiers of cell doors: two walkway levels of small doors in eight to a cell, a lamp over some, a rail between.
+// Use it only on the wall high above the top landing, seen across the void
+const tiers = (x, y) => {
+  if (y === 13 || y === 26) return [13, 0.2];
+  if (y === 14 || y === 27) return [0, 0];
+  const row = y < 13 ? 0 : 1,
+    top = row ? 16 : 5,
+    m = x % 8,
+    lit = hsh(x >> 3, row, 98) < 0.4;
+  if (y >= top && y <= top + 6 && m >= 2 && m <= 5) {
+    if (y === top) return [lit ? 19 : 15, 0];
+    return [y <= top + 1 ? 0 : 15, y > top + 2 ? 0.1 : 0.3];
+  }
+  return [14, 0.05 + vnz(x / 3, y / 3, 99, 8) * 0.25];
+};
+WTEX.u = wall(tiers, { k: 98, dirt: 1.2 });
+// the Well's parapet band: a thick steel-and-concrete wall waist high, one colour, with a lit edge along the top (`low` tile)
+const parapetBody = (x, y) => {
+  if (y === 14) return [19, 0];
+  if (y === 15) return [0, 0];
+  if (y === 16) return [13, 0.15];
+  if (y > 16 && y < 27) {
+    if (x === 0 || x === 16) return [0, 0];
+    return [14, -0.15 + ((y - 16) / 10) * 0.35];
+  }
+  return [14, 0];
+};
+WTEX.p = wall(parapetBody, { k: 100, dirt: 1.0 });
+// the bar: dark stained boards up to a rail at half height, darker plaster over; a polished counter front
+const barBody = sconce => (x, y) => {
+  if (y >= 15) {
+    if (y === 15) return [2, 0.2];
+    if (x % 4 === 0) return [0, 0.15];
+    return [1, -0.2 + hsh(x >> 2, y >> 3, 101) * 0.35 + ((y - 16) / 11) * 0.15];
+  }
+  if (y === 14) return [0, 0];
+  if (sconce && x >= 14 && x <= 17 && y >= 5 && y <= 10) return y <= 6 ? [20, 0] : [19, 0]; // a wall light
+  return [15, -0.1 + ((y - 3) / 11) * 0.25];
+};
+WTEX.b = wall(barBody(false), { k: 102, trim: 2, dirt: 0.9 });
+WV.bar = [
+  wall(barBody(false), { k: 103, trim: 2, dirt: 1.0 }),
+  wall(barBody(false), { k: 104, trim: 2, dirt: 1.2 }),
+  wall(barBody(true), { k: 105, trim: 2, dirt: 1.0 }),
+];
+WTEX.n = wall(
+  (x, y) => {
+    if (y === 14) return [2, 0.2];
+    if (y === 15) return [0, 0];
+    if (y < 15) return [1, 0];
+    if (x % 16 === 0) return [0, 0];
+    if (x % 16 >= 2 && x % 16 <= 13 && y >= 18 && y <= 24)
+      return x % 16 === 2 || y === 18 ? [0, 0.1] : [1, -0.25 + hsh(x >> 4, 0, 106) * 0.2];
+    if (y === 26) return [13, 0.1]; // the chrome foot rail
+    return [1, 0.05];
+  },
+  { k: 106, trim: 2, dirt: 0.8 },
+);
+
+// ---- doors: a leaf at real size in a frame, a small window, a handle and a number plate, set in the middle of the cell
+// face. `top` is the row the leaf starts at: 7 for a 2.6 m wall (ceil 1.2), 10 for 3.1 m (1.4), 12 for 3.3 m (1.5)
+const doorFace = (top, kind, around) => (x, y) => {
+  const jamb = x === 8 || x === 23 || (y === top - 1 && x >= 8 && x <= 23);
+  if (y === 0) return [0, 0];
+  if (y === 1) return [13, -0.15];
+  if (y === 2) return [15, 0.25];
+  if (jamb && y >= top - 1) return [13, x === 8 ? 0.15 : -0.1];
+  if (x === 7 || x === 24 || (y === top - 2 && x >= 7 && x <= 24)) return y >= top - 2 ? [0, 0] : around(x, y);
+  if (x < 9 || x > 22 || y < top) return around(x, y);
+  const u = x - 9,
+    v = y - top,
+    H = 31 - top;
+  if (kind === "steel") {
+    if (u >= 3 && u <= 10 && v >= 3 && v <= 8) return u === 3 || v === 3 ? [0, 0] : (u + v) % 6 < 2 ? [11, 0.1] : [8, 0.2]; // the window
+    if (u >= 11 && u <= 12 && v >= H * 0.45 && v <= H * 0.45 + 3) return [12, 0]; // the handle
+    if (u >= 3 && u <= 7 && v >= 11 && v <= 13) return v === 12 && u !== 5 ? [0, 0] : [12, 0]; // the number plate
+    if (v >= H - 4) return [15, 0.1];
+    return [14, -0.15 + (v / H) * 0.35 + (u === 0 ? -0.1 : 0)];
+  }
+  if (kind === "shop") {
+    if (u === 0 || u === 13 || v === 0 || v >= H - 6) return v >= H - 6 ? [14, 0.1] : [13, 0.1];
+    if (u === 11 && v >= 8 && v <= H - 12) return [12, 0]; // the push bar
+    return (u + v) % 7 < 2 ? [11, 0.15] : [8, 0.25 - (v / H) * 0.2]; // the glass, a warm light behind
+  }
+  return [14, 0];
+};
+for (const [key, top, kind, around] of [
+  ["s", 7, "steel", plates],
+  ["e", 10, "steel", corrWall(false)],
+  ["o", 12, "shop", barBody(false)],
+  ["h", 7, "steel", roomWall(false)],
+  ["m", 10, "shop", corrWall(false)],
+])
+  WTEX[key] = mk(doorFace(top, kind, around), { wear: 0.5 });
+
+// ---- floors, by name (an `acoustics.zones` floor): each one texture so plates meet; they sound like the deck/boards/matting
+Object.assign(FLOORS, {
+  roomF: { name: "room floor", key: "clank", carry: 0.9 },
+  bathF: { name: "tile", key: "clank", carry: 1.1 },
+  corrA: { name: "corridor plate", key: "clank", carry: 1 },
+  corrB: { name: "corridor plate", key: "clank", carry: 1 },
+  liftF: { name: "lift floor", key: "clank", carry: 1 },
+  barF: { name: "stained boards", key: "wood", carry: 0.85 },
+  concF: { name: "concrete", key: "clank", carry: 1.1 },
+});
+const slat = (x, y) => ((x & 3) < 2 ? [0, 0.15] : [14, 0.05]);
+// the corridor: dark plate with a seam every half cell; a drain strip down the middle. `corrA` for the row of cells on the
+// north side (the strip along its south edge), `corrB` the south side (strip along its north edge)
+const corrFloor = north => (x, y) => {
+  const e = north ? 31 - y : y;
+  if (e <= 2) return e === 0 ? [0, 0] : e === 2 ? [13, 0.1] : slat(x, y);
+  if (e === 3) return [0, 0.2];
+  if (x === 0 || x === 16) return [0, 0.2];
+  if (x === 1 || x === 17) return [14, 0];
+  return [15, fbase(x, y, 110) * 0.7];
+};
+FLOOR_TEX.corrA = [mk(corrFloor(true), { wear: 0.4 })];
+FLOOR_TEX.corrB = [mk(corrFloor(false), { wear: 0.4 })];
+// the room: worn vinyl, large squares, a faint seam at the half cell
+FLOOR_TEX.roomF = [
+  mk((x, y) => (x === 0 || y === 0 ? [0, 0.15] : x === 16 || y === 16 ? [14, -0.1] : [15, fbase(x, y, 111) * 0.6 + 0.05]), {
+    wear: 0.5,
+  }),
+];
+// the bathroom: small dark tiles, four texels each, with grout lines
+FLOOR_TEX.bathF = [
+  mk((x, y) => (x % 4 === 0 || y % 4 === 0 ? [0, 0.1] : [((x >> 2) + (y >> 2)) & 1 ? 15 : 14, fbase(x, y, 112) * 0.5]), {
+    wear: 0.3,
+  }),
+];
+// the lift: anti-slip diamond tread in steel with a dark rim
+FLOOR_TEX.liftF = [
+  mk(
+    (x, y) => (x === 0 || y === 0 || x === 31 || y === 31 ? [0, 0.1] : x < 3 || y < 3 || x > 28 || y > 28 ? [15, 0] : [14, 0.1]),
+    { hi: tread, wear: 0.3 },
+  ),
+];
+// the bar: wide dark boards, long and straight, a lighter worn path
+FLOOR_TEX.barF = [
+  mk(
+    (x, y) => {
+      const row = y >> 3;
+      if ((y & 7) === 0) return [0, 0.2];
+      const xb = (x + row * 11) & 31;
+      if (xb === 0) return [0, 0.1];
+      return [
+        hsh(row, 4, 113) < 0.25 ? 2 : 1,
+        -0.25 + (hsh(row, (x + row * 11) >> 4, 114) - 0.5) * 0.3 + (vnz(x / 6, row, 115, 8) - 0.5) * 0.2,
+      ];
+    },
+    { wear: 0.6, grain: 0.15 },
+  ),
+];
+// the Well: poured concrete slabs, a joint every half cell
+FLOOR_TEX.concF = [
+  mk((x, y) => (x === 0 || y === 0 || x === 16 ? [0, 0.15] : [14, -0.1 + fbase(x, y, 116) * 1.2]), { wear: 0.3, grain: 0.08 }),
+];
+
+// ---- ceilings, by name: CEIL_SETS[name] is a list like CEILS (06-level reads it with a level's `ceilTex`, once the engine has it)
+const CEIL_SETS = {
+  room: [mk((x, y) => beams(x, y, (x, y) => (x === 16 || y === 16 ? [14, 0] : [15, 0.1 + fbase(x, y, 117) * 0.6])))],
+  corr: [
+    mk((x, y) =>
+      beams(x, y, (x, y) => {
+        if (y >= 13 && y <= 18) return y === 13 ? [13, 0] : y === 18 ? [0, 0] : [14, -0.1 + (y - 14) * 0.08]; // a cable tray down the middle
+        return [15, 0.1 + fbase(x, y, 118) * 0.6];
+      }),
+    ),
+  ],
+  lift: [
+    mk((x, y) =>
+      beams(x, y, (x, y) => {
+        if (x >= 6 && x <= 25 && y >= 12 && y <= 19) return y === 12 || y === 19 ? [13, 0] : [19, 0]; // an amber strip light
+        return [14, -0.1 + fbase(x, y, 119) * 0.6];
+      }),
+    ),
+  ],
+  bar: [mk((x, y) => beams(x, y, (x, y) => (x % 16 < 3 ? [1, 0.1] : [15, 0.2 + fbase(x, y, 120) * 0.5])))],
+  well: [mk((x, y) => beams(x, y, (x, y) => (x === 16 || y === 16 ? [0, 0.2] : [14, 0.1 + fbase(x, y, 121) * 0.8])))],
+};

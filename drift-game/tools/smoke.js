@@ -3017,7 +3017,10 @@ const SHOTS = process.argv.includes("--shots");
   const ac = await ev(() => {
     resetRoom(SETUP_START);
     const r = {},
-      m = voxPerson(LOOK, "idle", ARM_POSES.give, [0.5, 0.1, 0], { spine: [0.3, 0, 0.2], hands: [{ shape: "flat" }, { shape: "grip", wrap: 1.5 }] });
+      m = voxPerson(LOOK, "idle", ARM_POSES.give, [0.5, 0.1, 0], {
+        spine: [0.3, 0, 0.2],
+        hands: [{ shape: "flat" }, { shape: "grip", wrap: 1.5 }],
+      });
     r.hands = m.limbs.hands.length === 2 && m.limbs.hands.every(h => h.cells.length > 8);
     r.plain = !voxPerson(LOOK, "idle").limbs.hands;
     const dg = voxPerson(LOOK, "a+drag"); // a gameplay hold: gripping hands, still in the plain grid the holds are fitted in
@@ -3047,8 +3050,11 @@ hide people
       by = t => ((actorAt(sc, "pkg", t).pl || {}).now || {}).by;
     r.passed = by(0.4) === "pell" && by(2.6) === "you" && !by(5.9);
     r.down = (actorAt(sc, "pkg", 5.9).z || 0) < 0.05;
-    r.mood = moodAt(actorAt(sc, "pell", 2), 2).lean > 0.1 && actPose(sc, sc.actors.pell, actorAt(sc, "pell", 5), 5).act.rig.spine[0] > 0.1;
-    r.limp = !!castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).m.limbs.warp && castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).oz > 0.2;
+    r.mood =
+      moodAt(actorAt(sc, "pell", 2), 2).lean > 0.1 &&
+      actPose(sc, sc.actors.pell, actorAt(sc, "pell", 5), 5).act.rig.spine[0] > 0.1;
+    r.limp =
+      !!castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).m.limbs.warp && castBody(sc, "v", actorAt(sc, "v", 5.5), 5.5).oz > 0.2;
     const o1 = compileScene("opening1"),
       o3 = compileScene("opening3");
     r.opening = [...actTouches(o1, 45.9), ...actTouches(o3, 10), ...actTouches(o3, 47)].map(q => Math.max(q.gap, q.deep));
@@ -3056,7 +3062,17 @@ hide people
   });
   check(
     "acting: hands measured on what they hold, a hand-over, a put-down, a mood, a limp carry, the opening's touches, gripping hands in gameplay holds",
-    ac.hands && ac.plain && ac.hold && ac.touches >= 9 && !ac.off.length && ac.passed && ac.down && ac.mood && ac.limp && ac.opening.length >= 7 && ac.opening.every(v => v <= 4),
+    ac.hands &&
+      ac.plain &&
+      ac.hold &&
+      ac.touches >= 9 &&
+      !ac.off.length &&
+      ac.passed &&
+      ac.down &&
+      ac.mood &&
+      ac.limp &&
+      ac.opening.length >= 7 &&
+      ac.opening.every(v => v <= 4),
     ac,
   );
   check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
@@ -4910,7 +4926,11 @@ hide people
       quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 4,
       people: !!personById("hob"),
     }));
-    check("intro: #intro starts in the bunk of Berth 31, black, in your undershirt, with its quest", Object.values(start).every(Boolean), start);
+    check(
+      "intro: #intro starts in the bunk of Berth 31, black, in your undershirt, with its quest",
+      Object.values(start).every(Boolean),
+      start,
+    );
     const wake = await iv(() => {
       let knocks = 0;
       const was = window.sfx;
@@ -4919,7 +4939,11 @@ hide people
       window.sfx = was;
       return { free: !INTRO.lock, clear: $("cutFade").style.display === "none", knocks, prompt: levelThing() === null && true };
     });
-    check("intro: three knocks, the picture comes up, you stand and have control", wake.free && wake.clear && wake.knocks >= 3, wake);
+    check(
+      "intro: three knocks, the picture comes up, you stand and have control",
+      wake.free && wake.clear && wake.knocks >= 3,
+      wake,
+    );
     const door = await iv(() => {
       const r = {};
       P.x = 8.5;
@@ -4942,7 +4966,11 @@ hide people
       r.warns = cutCheck("hobcells").length;
       return r;
     });
-    check("intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells", door.prompt && door.talk && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns, door);
+    check(
+      "intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells",
+      door.prompt && door.talk && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns,
+      door,
+    );
     const dress = await iv(() => {
       const r = {};
       P.x = 8.5;
@@ -4971,7 +4999,11 @@ hide people
       r.marked = st.t === "Go down to the bar" && !!st.where();
       return r;
     });
-    check("intro: the door will not open until you are dressed (Not like this.); the closet changes your look; then it opens; the compass marks the bar", Object.values(dress).every(Boolean), dress);
+    check(
+      "intro: the door will not open until you are dressed (Not like this.); the closet changes your look; then it opens; the compass marks the bar",
+      Object.values(dress).every(Boolean),
+      dress,
+    );
     const life = await iv(() => {
       const r = {};
       const people = new Set(),
@@ -5006,10 +5038,23 @@ hide people
       // the other scenes run: loops wrap, the steam leak and sparks put particles up
       sim(3);
       r.fx = FXC > 0;
-      r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
+      r.noWarns = LIFE.list.every(
+        q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
+      );
       return r;
     });
-    check("intro: Berth Row has 8+ people in 6+ scenes; the shove runs (push, stagger into the room, door shuts, shouting)", life.people >= 8 && life.scenes >= 6 && life.started && life.inside && life.pushed && life.doorShut && life.spoke && life.fx, life);
+    check(
+      "intro: Berth Row has 8+ people in 6+ scenes; the shove runs (push, stagger into the room, door shuts, shouting)",
+      life.people >= 8 &&
+        life.scenes >= 6 &&
+        life.started &&
+        life.inside &&
+        life.pushed &&
+        life.doorShut &&
+        life.spoke &&
+        life.fx,
+      life,
+    );
     const bdoors = await iv(() => {
       const r = {},
         berth = [];
@@ -5046,7 +5091,11 @@ hide people
       r.lifeOpens = max > 0.9 && DOORS[5 * MW + 4].open < 0.1;
       return r;
     });
-    check("intro: every berth door is a real sliding door (shut ones held shut); locked ones say Locked., unlocked ones open with E; life scenes open and shut theirs", Object.values(bdoors).every(Boolean), bdoors);
+    check(
+      "intro: every berth door is a real sliding door (shut ones held shut); locked ones say Locked., unlocked ones open with E; life scenes open and shut theirs",
+      Object.values(bdoors).every(Boolean),
+      bdoors,
+    );
     const lift = await iv(() => {
       const r = {};
       P.x = 38.9;
@@ -5069,8 +5118,16 @@ hide people
       r.open = DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]].open > 0.9;
       return r;
     });
-    check("intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)", Object.values(lift).every(Boolean), lift);
-    const unarmed = await iv(() => ({ well: LEVEL.id === "well", unarmed: S.armed === false, wide: LEVEL.lift.doors.length >= 5 && liftDoors().length >= 5 }));
+    check(
+      "intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)",
+      Object.values(lift).every(Boolean),
+      lift,
+    );
+    const unarmed = await iv(() => ({
+      well: LEVEL.id === "well",
+      unarmed: S.armed === false,
+      wide: LEVEL.lift.doors.length >= 5 && liftDoors().length >= 5,
+    }));
     check("intro: you arrive in the Well unarmed, through a wide five-door lift", Object.values(unarmed).every(Boolean), unarmed);
     const save = await iv(() => {
       saveGame();
@@ -5089,9 +5146,17 @@ hide people
       r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.arrive[0] > 44;
       r.shops = ["hall", "shop", "loan", "debt", "clinic"].every(k => WELL_GEO.shop[k]);
       r.doors = DOORS[27 * MW + 24] && Object.keys(DOORS).length >= 4; // the Dry Cell, the debt collector, the clinic, the lift
-      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) > 1.4 && Math.min(...LEVEL.floorh.flat()) < -1 && !!CUR.fh;
+      r.floorh =
+        LEVEL.floorh.length === LEVEL.h &&
+        Math.max(...LEVEL.floorh.flat()) > 1.4 &&
+        Math.min(...LEVEL.floorh.flat()) < -1 &&
+        !!CUR.fh;
       let people = 0;
-      for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
+      for (const L of LIFE.list)
+        for (const id of L.sc.order) {
+          const a = L.sc.actors[id];
+          if (a && !a.item && !a.prop && !a.hidden) people++;
+        }
       r.people = people >= 20 ? true : people;
       r.low = CUR.low > 0 && MAP[CUR.low ? 41 : 0].some(c => c === "R");
       // a parapet is waist high: you see over it, you cannot walk through it
@@ -5103,24 +5168,48 @@ hide people
       r.drop = solid(...WELL_GEO.at(135, -4.2));
       // life scenes run near you
       const g = WELL_GEO.at(137, 0.8);
-      P.x = g[0]; P.y = g[1]; P.a = 0;
+      P.x = g[0];
+      P.y = g[1];
+      P.a = 0;
       sim(5);
       r.running = LIFE.list.filter(L => L.state === "run").length >= 3;
       // the quest points at the bar door while you are in the Well
-      INTRO.on = true; INTRO.step = 3; INTRO.dressed = true; introQuest(true);
+      INTRO.on = true;
+      INTRO.step = 3;
+      INTRO.dressed = true;
+      introQuest(true);
       const w = QUEST_LOG.find(q => q.id === "job").steps[2].where();
       r.where = !!w && Math.abs(w.x - 24.5) < 1 && Math.abs(w.y - 27.5) < 1;
-      INTRO.on = false; introQuest(false);
+      INTRO.on = false;
+      introQuest(false);
       return r;
     });
-    check("well: a round hall with a lift, five shops, real doors, floor heights, 20+ people, parapets, a drop, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    check(
+      "well: a round hall with a lift, five shops, real doors, floor heights, 20+ people, parapets, a drop, life running, the quest marks the bar",
+      Object.values(well).every(v => v === true),
+      well,
+    );
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])
-        addLevel({ id: "dry-cell", name: "Stub", w: 8, h: 8, rects: [[1, 1, 6, 6]], spawn: [1.5, 1.5, 0], arrive: [4.5, 4.5, 1], air: { fog: 0.2, dens: 0.1, fc: [20, 24, 36], hi: 0.3, hr: 0.3, lc: [255, 168, 92] }, amb: 1, gain: 2, setups: [{ name: "x", foes: [] }] });
+        addLevel({
+          id: "dry-cell",
+          name: "Stub",
+          w: 8,
+          h: 8,
+          rects: [[1, 1, 6, 6]],
+          spawn: [1.5, 1.5, 0],
+          arrive: [4.5, 4.5, 1],
+          air: { fog: 0.2, dens: 0.1, fc: [20, 24, 36], hi: 0.3, hr: 0.3, lc: [255, 168, 92] },
+          amb: 1,
+          gain: 2,
+          setups: [{ name: "x", foes: [] }],
+        });
       introGo("well");
       const A = LEVELS["dry-cell"].arrive || LEVELS["dry-cell"].spawn;
-      P.x = 24.5; P.y = 28.9; P.a = -Math.PI / 2;
+      P.x = 24.5;
+      P.y = 28.9;
+      P.a = -Math.PI / 2;
       sim(0.3);
       r.prompt = $("prompt").textContent.includes("The Dry Cell");
       promptCB();
@@ -5142,14 +5231,20 @@ hide people
         renderWalk();
         return [PF, FHV === CUR.fh];
       };
-      const a = hAt(10), b = hAt(200), c = hAt(430);
+      const a = hAt(10),
+        b = hAt(200),
+        c = hAt(430);
       r.falls = a[0] > b[0] + 0.4 && b[0] > c[0] + 0.4 && a[0] > 1.3 && c[0] < 0.2;
       r.on = a[1] && b[1];
       // walking along the lane the eye moves smoothly (no step bigger than a hair)
-      let worst = 0, last = null;
+      let worst = 0,
+        last = null;
       for (let d = 100; d < 130; d += 0.5) {
         const [x, y] = WELL_GEO.at(d, 0);
-        P.ex = x; P.ey = y; CX = x; CY = y;
+        P.ex = x;
+        P.ey = y;
+        CX = x;
+        CY = y;
         FHV = CUR.fh;
         const h = fhAt(x, y);
         if (last !== null) worst = Math.max(worst, Math.abs(h - last));
@@ -5169,8 +5264,16 @@ hide people
       r.flat = FHV === null && PF === 0 && !CUR.fh && FHO(5, 5) === 0;
       return r;
     });
-    check("floor heights: the floor under you falls along the spiral, smooth, a shaft between the turns, anything standing there is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
-    check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
+    check(
+      "floor heights: the floor under you falls along the spiral, smooth, a shaft between the turns, anything standing there is lifted; the training deck stays flat",
+      Object.values(fhs).every(Boolean),
+      fhs,
+    );
+    check(
+      "well: E on the Dry Cell's door fades out and loads that level at its arrive",
+      Object.values(exit).every(Boolean),
+      exit,
+    );
     const bar = await iv(() => {
       const r = {};
       r.warns = [];
@@ -5184,9 +5287,15 @@ hide people
       sim(0.5);
       r.loaded = LEVEL.id === "dry-cell" && LEVEL.exits[0].to === "well" && INTRO.step === 5;
       r.exit = !!CUR.things.find(t => t.n === "The Well");
-      r.quest = QUEST_LOG[0].steps[2].done() && !QUEST_LOG[0].steps[3].done() && trackedStep().t === "Meet the man at the bar" && !!trackedStep().where();
+      r.quest =
+        QUEST_LOG[0].steps[2].done() &&
+        !QUEST_LOG[0].steps[3].done() &&
+        trackedStep().t === "Meet the man at the bar" &&
+        !!trackedStep().where();
       r.people = LIFE.list.length >= 6 && LIFE.list.every(q => q.loop && q.state === "run");
-      r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
+      r.noWarns = LIFE.list.every(
+        q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
+      );
       const st = personById("stranger");
       r.stranger = !!st && st.wear && st.wear.cowl === 15;
       // walking up to him starts the talk by itself, with his one line, then the card, then you are free
@@ -5201,7 +5310,8 @@ hide people
       r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're the runner, yeah?";
       talkPick(0);
       sim(1.5);
-      r.card = INTRO.lock === "card" && $("cutTitle").textContent === "To be continued" && INTRO.met && QUEST_LOG[0].steps[3].done();
+      r.card =
+        INTRO.lock === "card" && $("cutTitle").textContent === "To be continued" && INTRO.met && QUEST_LOG[0].steps[3].done();
       sim(5);
       r.free = !INTRO.lock && $("cutTitle").style.display === "none" && $("cutFade").style.display === "none";
       // and the door out leads back to the Well, arriving where its level says
@@ -5215,17 +5325,28 @@ hide people
       r.back = LEVEL.id === "well" && !INTRO.lock;
       return r;
     });
-    check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    check(
+      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back",
+      Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
+      bar,
+    );
     const looks = await iv(() => {
       const r = {},
         w = LEVELS["berth-row"].people.find(p => p.id === "hob").wear;
       r.bald = w.style === "monk" && w.hair !== undefined; // bald on top, a fringe of hair round the sides and back
       r.belly = w.belly > 0 && w.build === 2; // a heavy man
       r.default = !("belly" in LOOK) && !LOOK.belly; // nobody else changes
-      r.builds = typeof voxPerson === "function" && !!voxPerson({ ...LOOK, ...w }, "stand") && !!voxPerson({ ...LOOK, ...w, belly: 0 }, "stand");
+      r.builds =
+        typeof voxPerson === "function" &&
+        !!voxPerson({ ...LOOK, ...w }, "stand") &&
+        !!voxPerson({ ...LOOK, ...w, belly: 0 }, "stand");
       return r;
     });
-    check("hob: bald on top with side hair, a belly (data, default off), his look builds", Object.values(looks).every(Boolean), looks);
+    check(
+      "hob: bald on top with side hair, a belly (data, default off), his look builds",
+      Object.values(looks).every(Boolean),
+      looks,
+    );
     const tune = await iv(() => {
       const r = {};
       INTRO.on = false;
@@ -5252,14 +5373,68 @@ hide people
       r.leaks = !!leak && !!leak.mus && leak.sc.music.muffled; // faint and dull outside the door
       return r;
     });
-    check("life music: the musician's tune loops from his crate, louder near, stops when you leave; the Well hears it dull through the door", Object.values(tune).every(Boolean), tune);
+    check(
+      "life music: the musician's tune loops from his crate, louder near, stops when you leave; the Well hears it dull through the door",
+      Object.values(tune).every(Boolean),
+      tune,
+    );
+    {
+      // the interior props (js/04e-interior.js): every agreed name exists, at real scale (1 cell = 2.2 m), wall things have no footprint
+      const mp = await ic.newPage(),
+        merrs = [];
+      mp.on("pageerror", e => merrs.push(e.message));
+      await mp.goto(URL);
+      await mp.waitForTimeout(400);
+      const pr = await mp.evaluate(() => {
+        const names =
+            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack bench2 counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
+              " ",
+            ),
+          h = n => PROP_M[n].Z * PROP_M[n].s * 2.2, // metres tall
+          p = { m: "rug", x: 3, y: 3, fa: 0 },
+          q = { m: "bed", x: 3, y: 3, fa: 0 };
+        fitProp(p);
+        fitProp(q);
+        return {
+          all: names.filter(n => !PROP_M[n]),
+          bed: Math.abs(h("bed") - 0.9) < 0.1 && Math.abs(PROP_M.bed.X * PROP_M.bed.s * 2.2 - 2) < 0.1,
+          desk: Math.abs(h("desk") - 0.75) < 0.05,
+          locker: Math.abs(h("locker") - 1.9) < 0.1,
+          chair: h("chairS") > 0.8 && h("chairS") < 0.9,
+          rugFree: p.hx < 0 && q.hx > 0, // a rug blocks no one, a bed does
+          oldRiser: PROP_M.riserWide.X > 100 && PROP_M.riser.X === 64,
+          sets: !!(
+            WV.room &&
+            WV.bath &&
+            WV.corr &&
+            WV.liftcar &&
+            WV.well &&
+            WV.bar &&
+            WTEX.u &&
+            WTEX.s &&
+            WTEX.l &&
+            FLOOR_TEX.corrA &&
+            CEIL_SETS.lift
+          ),
+        };
+      });
+      check(
+        "interior props: every agreed prop exists at real scale, rugs and wall fittings block no one, the material sets are there",
+        Object.values(pr).every(v => (Array.isArray(v) ? !v.length : v)) && !merrs.length,
+        { pr, merrs },
+      );
+      await mp.close();
+    }
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),
       dp = await dc.newPage();
     await dp.goto(URL + "#deck");
     await dp.waitForTimeout(500);
-    check("intro: #deck, and a headless start, go to the training deck", await dp.evaluate(() => LEVEL.id === "training" && !INTRO.on));
+    check(
+      "intro: #deck, and a headless start, go to the training deck",
+      await dp.evaluate(() => LEVEL.id === "training" && !INTRO.on),
+    );
     await dc.close();
   }
   check("no page errors", errs.length === 0, errs.slice(0, 3));

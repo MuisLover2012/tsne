@@ -1,0 +1,892 @@
+// ===== interior props at real scale: furniture, fittings and set pieces for the intro's room, row, lift, Well and bar =====
+// The scale: 1 cell = 2.2 m, a standing person is 0.8 cell. Almost every model is built at 64 voxels to a cell (1 voxel =
+// 3.4 cm; `M(m)` turns metres into voxels); a few big, plain ones at 32. A model's x runs across, y front to back (the FRONT
+// is y = Y-1, the side you walk up to; the back is against the wall), z up. Colours are the 16 of PAL (16 and over glow):
+// 12 white, 13 pale steel, 14 slate, 15 dark slate, 0 near black, 2 and 3 wood, 1 plum, 7 teal, 6 green, 19 amber light.
+// Wall-mounted and flat things (`thru`) never stop you: see `fitProp` below. The list and the sizes: content/README.md.
+
+// metres to voxels at 64 to a cell
+const M = m => Math.round(m * 29.1);
+
+// a bed leg-high steel frame, a head board, a grey mattress with a blanket (colour c) folded back and a pillow; 2.0 x 0.9 m
+const bedModel = c =>
+  model(
+    58,
+    26,
+    26,
+    k => {
+      for (const x of [0, 56]) for (const y of [0, 24]) k.box(x, x + 1, y, y + 1, 0, 8, 15);
+      k.box(0, 57, 0, 25, 8, 10, 14); // the frame
+      k.box(0, 57, 24, 25, 7, 10, 15); // the long rail you face
+      k.box(0, 2, 0, 25, 8, 25, 14); // the head board
+      k.box(1, 2, 2, 23, 12, 23, 15);
+      k.box(0, 2, 0, 25, 25, 25, 13);
+      k.box(55, 57, 0, 25, 8, 15, 14); // the low foot board
+      k.box(55, 57, 0, 25, 15, 15, 13);
+      k.bev(3, 54, 2, 24, 11, 14, 13, 1); // the mattress (top at 0.45 m)
+      k.box(5, 12, 4, 21, 15, 16, 12); // the pillow
+      k.box(6, 11, 5, 20, 17, 17, 12);
+      k.box(22, 54, 2, 24, 15, 15, c); // the blanket, thrown over the foot half
+      k.box(22, 54, 25, 25, 10, 15, c); // hanging down the front
+      k.box(22, 24, 2, 24, 15, 16, DK[1][c]); // its folded edge
+    },
+    64,
+  );
+// a locker: painted steel, a door with louvres and a handle, a number plate; 0.5 x 0.5 x 1.9 m
+const lockerModel = c =>
+  model(
+    15,
+    16,
+    55,
+    k => {
+      k.box(0, 14, 0, 13, 2, 54, 15);
+      k.box(0, 14, 0, 13, 54, 54, 13);
+      for (const x of [0, 13]) k.box(x, x + 1, 0, 13, 0, 1, 0); // feet
+      k.box(0, 14, 14, 14, 2, 53, c); // the door, proud of the body
+      k.box(0, 0, 14, 14, 2, 53, 13);
+      k.box(14, 14, 14, 14, 2, 53, 15);
+      for (const z of [44, 46, 48, 50]) k.box(2, 11, 15, 15, z, z, 0); // louvres at the top
+      for (const z of [5, 7, 9]) k.box(2, 11, 15, 15, z, z, 0); // and low down
+      k.box(10, 11, 15, 15, 24, 31, 12); // the handle
+      k.box(4, 8, 15, 15, 36, 38, 12); // a number plate
+      k.box(5, 5, 15, 15, 37, 37, 0);
+      k.box(7, 7, 15, 15, 37, 37, 0);
+      for (const z of [8, 27, 46]) k.box(0, 1, 15, 15, z, z + 1, 0); // hinges
+    },
+    64,
+  );
+// the wall basin on its pedestal: a rim at 0.85 m, one tap
+const basinModel = model(
+  18,
+  13,
+  29,
+  k => {
+    k.box(1, 16, 0, 1, 14, 28, 13); // the splash back
+    k.box(7, 10, 1, 4, 1, 17, 12); // the pedestal
+    k.box(5, 12, 1, 5, 0, 1, 13);
+    k.bev(0, 17, 0, 12, 17, 24, 12, 2); // the bowl, white
+    k.box(3, 14, 3, 10, 22, 24, 13); // hollowed
+    k.box(4, 13, 4, 9, 23, 24, 0);
+    k.box(8, 9, 1, 3, 25, 28, 13); // the tap
+    k.box(8, 9, 3, 6, 28, 28, 13);
+    k.box(5, 5, 2, 3, 25, 26, 11);
+    k.box(12, 12, 2, 3, 25, 26, 11);
+  },
+  64,
+);
+// a sign box: a dark housing with a lit panel and script in one colour
+const signModel = (seed, c) =>
+  model(
+    60,
+    4,
+    22,
+    k => {
+      k.box(0, 59, 0, 3, 0, 21, 15);
+      k.box(1, 58, 3, 3, 1, 20, 0);
+      k.box(2, 57, 3, 3, 2, 19, 0);
+      neonScript(k, seed, 5, 50, 9, 8, 3, c);
+      for (const x of [3, 56]) k.box(x, x, 0, 2, 20, 21, 13);
+    },
+    64,
+  );
+
+Object.assign(PROP_M, {
+  riserWide: PROP_M.riser, // the old wide stage of the club (runners-deck), kept under a new name: `riser` is now 1 x 1
+  // ---- the room ----
+  bed: bedModel(7),
+  bedB: bedModel(14),
+  bedC: bedModel(1),
+  // a fixed desk: a wood top on a drawer pedestal and a panel leg, a back panel; 1.2 x 0.55 x 0.75 m
+  desk: model(
+    35,
+    16,
+    22,
+    k => {
+      k.box(0, 9, 0, 15, 0, 19, 14); // the drawer pedestal
+      k.box(1, 8, 15, 15, 12, 18, 15);
+      k.box(1, 8, 15, 15, 5, 11, 15);
+      k.box(1, 8, 15, 15, 13, 13, 13);
+      k.box(1, 8, 15, 15, 6, 6, 13);
+      k.box(4, 5, 15, 15, 15, 16, 12);
+      k.box(4, 5, 15, 15, 8, 9, 12);
+      k.box(33, 34, 0, 15, 0, 19, 14); // the panel leg
+      k.box(10, 32, 0, 1, 7, 19, 15); // the modesty panel at the back
+      k.box(10, 32, 2, 2, 7, 7, 13);
+      k.box(0, 34, 0, 15, 20, 21, 13); // the top, pale laminate
+      k.box(0, 34, 15, 15, 20, 20, 14);
+      k.box(0, 34, 0, 0, 20, 21, 14);
+    },
+    64,
+  ),
+  // a small desk lamp: weighted foot, a jointed arm, a hood glowing underneath; 0.4 m
+  deskLamp: model(
+    12,
+    10,
+    14,
+    k => {
+      k.cyl(3, 6, 2.6, 0, 0, 15);
+      k.box(3, 3, 6, 6, 1, 6, 13);
+      k.box(3, 7, 6, 6, 6, 6, 13);
+      k.box(7, 7, 5, 6, 6, 10, 13);
+      k.box(6, 11, 3, 8, 11, 12, 14); // the hood
+      k.box(7, 10, 4, 7, 10, 10, 20); // its light
+    },
+    64,
+  ),
+  // a shelf on brackets with a few books and a charge pack on it; 1.0 m long
+  wallShelf: model(
+    29,
+    7,
+    9,
+    k => {
+      k.box(0, 28, 0, 6, 0, 1, 14);
+      k.box(0, 28, 6, 6, 0, 1, 15);
+      for (const x of [3, 24]) k.box(x, x + 1, 0, 5, 0, 0, 15);
+      for (const [x0, x1, z, c] of [
+        [2, 3, 7, 9],
+        [4, 5, 8, 7],
+        [6, 8, 6, 2],
+        [9, 10, 7, 4],
+      ])
+        k.box(x0, x1, 1, 5, 2, 1 + z, c);
+      k.box(15, 21, 1, 5, 2, 5, 14); // the charge pack
+      k.box(16, 17, 5, 5, 4, 4, 19);
+      k.box(24, 27, 2, 4, 2, 4, 13); // a cup
+    },
+    64,
+  ),
+  // a plain steel stool-chair with a back, seat at 0.45 m; 0.4 m
+  chairS: model(
+    12,
+    12,
+    25,
+    k => {
+      for (const [x, y] of [
+        [0, 0],
+        [10, 0],
+        [0, 10],
+        [10, 10],
+      ])
+        k.box(x, x + 1, y, y + 1, 0, 11, 15);
+      k.box(0, 11, 0, 11, 12, 13, 14); // the seat
+      k.box(1, 10, 1, 10, 13, 13, 13);
+      k.box(0, 1, 0, 1, 14, 24, 15); // the back: two posts and two rails
+      k.box(10, 11, 0, 1, 14, 24, 15);
+      k.box(0, 11, 0, 1, 22, 24, 14);
+      k.box(0, 11, 0, 1, 16, 17, 14);
+    },
+    64,
+  ),
+  // a deep armchair in plum cloth; 0.8 x 0.8 m, seat 0.42 m
+  armchair: model(
+    24,
+    24,
+    24,
+    k => {
+      for (const [x, y] of [
+        [1, 1],
+        [21, 1],
+        [1, 21],
+        [21, 21],
+      ])
+        k.box(x, x + 1, y, y + 1, 0, 3, 15);
+      k.bev(0, 23, 0, 23, 3, 10, 1, 1); // the base
+      k.box(5, 18, 5, 23, 11, 12, 2); // the seat cushion
+      k.bev(0, 23, 0, 6, 3, 23, 1, 2); // the back
+      k.bev(0, 4, 0, 23, 3, 16, 1, 2); // the arms
+      k.bev(19, 23, 0, 23, 3, 16, 1, 2);
+      k.box(6, 17, 1, 5, 14, 22, 2); // the back cushion
+    },
+    64,
+  ),
+  // a rug: a flat woven mat with a border and a fringe; 1.5 x 1.0 m
+  rug: model(
+    44,
+    29,
+    1,
+    k => {
+      k.box(0, 43, 0, 28, 0, 0, 1);
+      k.paint(0, 43, 0, 28, 0, 0, (x, y) => {
+        const e = Math.min(x, y, 43 - x, 28 - y);
+        if (e < 1) return 2;
+        if (e === 2 || e === 5) return 4;
+        if (e < 5) return 8;
+        const d = Math.abs(x - 21.5) / 14 + Math.abs(y - 14) / 8;
+        return d < 0.5 ? 2 : d < 0.9 ? 4 : 1;
+      });
+    },
+    64,
+  ),
+  locker: lockerModel(14),
+  lockerB: lockerModel(7),
+  // a tall painted-steel wardrobe with two doors; 1.0 x 0.55 x 1.9 m
+  wardrobe: model(
+    29,
+    17,
+    55,
+    k => {
+      k.box(0, 28, 0, 15, 2, 54, 14);
+      k.box(0, 28, 0, 15, 54, 54, 13);
+      k.box(1, 3, 1, 3, 0, 1, 15);
+      k.box(25, 27, 1, 3, 0, 1, 15);
+      for (const x0 of [1, 15]) {
+        k.box(x0, x0 + 12, 16, 16, 4, 52, 13);
+        k.box(x0 + 2, x0 + 10, 16, 16, 7, 49, 15); // a sunk panel
+        k.box(x0 + 3, x0 + 9, 16, 16, 8, 48, 14);
+      }
+      k.box(14, 14, 16, 16, 4, 52, 0); // the gap between the doors
+      k.box(12, 12, 16, 16, 26, 31, 12);
+      k.box(16, 16, 16, 16, 26, 31, 12); // two handles
+    },
+    64,
+  ),
+  // ---- the bathroom: a toilet (pan at 0.4 m, cistern to 0.75 m) ----
+  toiletT: model(
+    12,
+    21,
+    22,
+    k => {
+      k.bev(1, 10, 0, 5, 6, 21, 12, 1); // the cistern on the wall
+      k.box(4, 7, 1, 3, 21, 21, 13);
+      k.box(5, 6, 4, 8, 5, 8, 13); // the flush pipe
+      k.ell(5.5, 12.5, 5, 7, 0, 5, 12);
+      k.box(3, 8, 6, 11, 0, 6, 13); // the pedestal
+      k.ell(5.5, 12.5, 5.5, 7.5, 6, 11, 12); // the pan, 0.4 m
+      k.ell(5.5, 12.5, 4, 6, 9, 11, 0);
+      k.ell(5.5, 12.5, 4.5, 6.5, 12, 12, 13); // the seat ring
+      k.ell(5.5, 12.5, 3.2, 5.2, 12, 12, 0);
+      k.box(4, 7, 1, 1, 22 - 1, 21, 13);
+    },
+    64,
+  ),
+  basinT: basinModel,
+  // a mirror cabinet, the glass catching the light; 0.5 x 0.7 m
+  mirrorCab: model(
+    15,
+    4,
+    20,
+    k => {
+      k.box(0, 14, 0, 3, 0, 19, 13);
+      k.box(1, 13, 3, 3, 1, 18, 11);
+      k.paint(1, 13, 3, 3, 1, 18, (x, y, z) => (x + z > 20 ? 12 : x + z < 7 ? 10 : 11));
+      k.box(1, 1, 3, 3, 1, 18, 15);
+      k.box(13, 13, 3, 3, 1, 18, 14);
+      k.box(12, 12, 3, 3, 8, 11, 12);
+    },
+    64,
+  ),
+  // a towel rail with a worn blue towel over it; 0.6 m
+  towelRail: model(
+    18,
+    4,
+    10,
+    k => {
+      k.box(0, 0, 0, 3, 2, 8, 13);
+      k.box(17, 17, 0, 3, 2, 8, 13);
+      k.box(0, 17, 3, 3, 7, 8, 13);
+      k.box(3, 14, 3, 3, 0, 8, 9); // the towel, hanging
+      k.box(3, 14, 2, 2, 5, 8, 9);
+      k.box(3, 14, 3, 3, 0, 1, 10);
+      k.box(5, 5, 3, 3, 1, 8, 8);
+      k.box(9, 9, 3, 3, 1, 8, 8);
+      k.box(12, 12, 3, 3, 1, 8, 8);
+    },
+    64,
+  ),
+  // a small round bin with a lid ring and a few scraps showing; 0.4 m
+  binS: model(
+    11,
+    11,
+    13,
+    k => {
+      k.cyl(5.5, 5.5, 4.6, 0, 11, 14);
+      k.cyl(5.5, 5.5, 4.6, 0, 0, 15);
+      k.ring(5.5, 5.5, 4.4, 5.5, 11, 12, 13);
+      k.cyl(5.5, 5.5, 3.5, 11, 12, 0);
+      k.box(3, 5, 4, 6, 12, 12, 12); // paper
+      k.box(6, 7, 6, 8, 12, 12, 4);
+      k.box(1, 9, 3, 3, 5, 6, 15); // a band round it
+    },
+    64,
+  ),
+  // a notice board: a frame, a cork field, a few pinned sheets and a red one; 1.2 x 0.9 m
+  noticeBoard: model(
+    35,
+    3,
+    26,
+    k => {
+      k.box(0, 34, 0, 2, 0, 25, 14);
+      k.box(2, 32, 2, 2, 2, 23, 2);
+      k.paint(2, 32, 2, 2, 2, 23, (x, z) => (hsh(x, z, 9) < 0.2 ? 1 : 2));
+      for (const [x0, z0, w, h, c] of [
+        [4, 12, 6, 9, 12],
+        [12, 14, 5, 7, 13],
+        [19, 11, 6, 10, 12],
+        [27, 15, 4, 6, 2],
+        [6, 4, 7, 6, 13],
+        [16, 4, 6, 7, 12],
+        [24, 5, 6, 5, 4],
+      ]) {
+        k.box(x0, x0 + w - 1, 2, 2, z0, z0 + h - 1, c);
+        for (let z = z0 + 2; z < z0 + h - 1; z += 2) k.box(x0 + 1, x0 + w - 2, 2, 2, z, z, 14); // text
+        k.box(x0 + (w >> 1), x0 + (w >> 1), 2, 2, z0 + h - 1, z0 + h - 1, 2); // the pin
+      }
+    },
+    64,
+  ),
+  // ---- the corridor ----
+  // a structural rib: a half-column with a base plinth, a cap, bolts and an amber light slit; for a ceiling of 1.4 cells
+  // (`ribB` for 1.2). 0.5 m wide, 0.2 m deep
+  rib: ribModel(88),
+  ribB: ribModel(74),
+  // a round wall vent with a fan behind a grille; 0.65 m across
+  ventRound: model(
+    19,
+    3,
+    19,
+    k => {
+      k.cylY(9.5, 9.5, 9.5, 0, 1, 14);
+      k.cylY(9.5, 9.5, 8.2, 2, 2, 13);
+      k.cylY(9.5, 9.5, 6.8, 2, 2, 0);
+      for (const z of [5, 7, 9, 11, 13]) {
+        const h = Math.floor(Math.sqrt(Math.max(0, 6.8 * 6.8 - (z - 9) ** 2)));
+        k.box(9 - h, 9 + h, 2, 2, z, z, 15);
+      }
+      k.box(9, 9, 2, 2, 2, 16, 15);
+      k.cylY(9.5, 9.5, 1.6, 2, 2, 13);
+      for (const [x, z] of [
+        [1, 9],
+        [17, 9],
+        [9, 1],
+        [9, 17],
+      ])
+        k.box(x, x, 2, 2, z, z, 12);
+    },
+    64,
+  ),
+  // a run of two pipes along a wall, high, with brackets and a flange; one cell long
+  pipeRun: model(
+    64,
+    9,
+    13,
+    k => {
+      k.cylX(3, 8.5, 3.2, 0, 63, 14);
+      k.cylX(5.5, 3, 2, 0, 63, 7);
+      for (const x of [6, 30, 54]) {
+        k.box(x, x + 1, 0, 8, 6, 12, 15);
+        k.box(x, x + 1, 0, 6, 0, 4, 15);
+      }
+      k.cylX(3, 8.5, 3.9, 30, 33, 13);
+      k.cylX(3, 8.5, 3.9, 31, 31, 15);
+    },
+    64,
+  ),
+  // a door number plate: a small steel plate with two digits in no real script; 0.25 m
+  doorPlate: model(
+    9,
+    2,
+    5,
+    k => {
+      k.box(0, 8, 0, 1, 0, 4, 13);
+      k.box(1, 7, 1, 1, 1, 3, 14);
+      for (const x of [2, 4, 6]) k.box(x, x, 1, 1, 1 + (x === 4 ? 0 : 1), 3, 15);
+      k.box(2, 6, 1, 1, 2, 2, 15);
+    },
+    64,
+  ),
+  // the lift's control panel: a lit screen and three amber buttons in a steel plate; 0.3 x 0.55 m
+  liftPanel: model(
+    9,
+    3,
+    17,
+    k => {
+      k.box(0, 8, 0, 2, 0, 16, 13);
+      k.box(1, 7, 2, 2, 1, 15, 15);
+      k.box(2, 6, 2, 2, 10, 14, 11);
+      k.box(2, 6, 2, 2, 10, 10, 27);
+      for (const z of [7, 4, 1]) k.box(3, 5, 2, 2, z, z + 1, 19);
+    },
+    64,
+  ),
+  // a wall handrail 1.8 m long on stand-offs
+  handrail: model(
+    52,
+    5,
+    4,
+    k => {
+      k.cylX(3.5, 2, 1.4, 0, 51, 13);
+      for (const x of [3, 25, 48]) k.box(x, x + 1, 0, 3, 1, 3, 15);
+    },
+    64,
+  ),
+  // a flat strip light on the ceiling or high on a wall, glowing amber; 1.0 m
+  stripLamp: model(
+    29,
+    5,
+    3,
+    k => {
+      k.box(0, 28, 0, 4, 0, 2, 15);
+      k.box(1, 27, 1, 4, 1, 2, 20);
+      k.box(2, 26, 4, 4, 1, 1, 19);
+    },
+    64,
+  ),
+  // ---- the bar ----
+  // a quarter of the round bar: a counter ring (outer radius 1.0 cell, 0.3 thick), top at 1.1 m, a foot rail and a glow
+  // under the top. The ring's centre is the model's back-left corner: four, each turned a quarter, make the ring
+  barRound: model(
+    64,
+    64,
+    33,
+    k => {
+      k.ring(0, 0, 44, 61, 0, 27, 15); // the body
+      k.ring(0, 0, 44, 61, 0, 2, 14); // the kick plate
+      k.ring(0, 0, 60, 61, 24, 25, 19); // the light under the top
+      k.ring(0, 0, 42, 64, 28, 31, 1); // the top, dark stained wood
+      k.ring(0, 0, 63, 64, 28, 31, 2);
+      k.ring(0, 0, 42, 64, 31, 31, 2);
+      k.ring(0, 0, 61.5, 63.5, 6, 6, 13); // the chrome foot rail
+      for (let a = 0.1; a < 1.55; a += 0.3)
+        k.box(
+          Math.round(62 * Math.cos(a)),
+          Math.round(62 * Math.cos(a)),
+          Math.round(62 * Math.sin(a)),
+          Math.round(62 * Math.sin(a)),
+          2,
+          6,
+          13,
+        );
+      for (const a of [0.25, 0.7, 1.2]) {
+        const x = Math.round(52 * Math.cos(a)),
+          y = Math.round(52 * Math.sin(a));
+        k.cyl(x, y, 1.6, 32, 38, a > 0.5 && a < 0.8 ? 6 : 13); // glasses and a bottle on it
+      }
+      k.cyl(Math.round(52 * Math.cos(0.7)), Math.round(52 * Math.sin(0.7)), 0.8, 39, 40, 6);
+    },
+    64,
+  ),
+  // a bar stool: a red leather pad, a chrome post, a foot ring and a round base; seat at 0.75 m
+  barStool: model(
+    12,
+    12,
+    24,
+    k => {
+      k.cyl(6, 6, 5.5, 0, 1, 15);
+      k.cyl(6, 6, 1, 2, 21, 13);
+      k.ring(6, 6, 3.5, 4.6, 8, 8, 13);
+      for (const [x, y] of [
+        [2, 6],
+        [10, 6],
+        [6, 2],
+        [6, 10],
+      ])
+        k.box(x, x, y, y, 7, 8, 13);
+      k.cyl(6, 6, 5.8, 22, 23, 2);
+      k.cyl(6, 6, 5, 23, 23, 3);
+      k.cyl(6, 6, 6, 21, 21, 15);
+    },
+    64,
+  ),
+  // the back bar: a low cabinet, a mirror in a frame and three shelves of bottles with a warm light on top; 1 cell wide, 2.0 m high
+  backShelf: model(
+    64,
+    10,
+    58,
+    k => {
+      k.box(0, 63, 0, 9, 0, 26, 15);
+      for (const x0 of [2, 24, 46]) {
+        k.box(x0, x0 + 16, 9, 9, 3, 24, 14);
+        k.box(x0 + 7, x0 + 9, 9, 9, 12, 16, 13);
+      }
+      k.box(0, 63, 0, 9, 26, 27, 1);
+      k.box(0, 63, 0, 9, 28, 28, 2);
+      k.box(0, 63, 0, 1, 29, 57, 15); // the wall panel
+      k.box(2, 61, 1, 1, 30, 55, 14);
+      k.paint(2, 61, 1, 1, 30, 55, (x, z) => ((x + z) % 17 < 3 ? 12 : (x - z + 99) % 23 < 4 ? 11 : 10)); // the mirror
+      for (const z of [37, 45, 53]) {
+        k.box(2, 61, 0, 7, z, z, 1);
+        k.box(2, 61, 8, 8, z, z, 2);
+        for (let x = 4; x < 60; x += 4) {
+          const h = hsh(x, z, 3),
+            c = [6, 3, 10, 5, 11, 4, 2][(h * 7) | 0],
+            t = 4 + ((hsh(z, x, 5) * 4) | 0);
+          k.cyl(x + 1, 4, 1.5, z + 1, z + t, c);
+          k.cyl(x + 1, 4, 0.7, z + t + 1, z + t + 3, c);
+        }
+      }
+      k.box(0, 63, 0, 3, 56, 57, 20); // the warm light along the top
+    },
+    64,
+  ),
+  // a round bar table on one foot, a worn wood top with a chrome edge; 0.7 m across, 0.75 m high
+  tableR: model(
+    21,
+    21,
+    22,
+    k => {
+      k.cyl(10.5, 10.5, 6, 0, 1, 15);
+      k.cyl(10.5, 10.5, 1.4, 2, 19, 13);
+      k.cyl(10.5, 10.5, 10.4, 20, 20, 15);
+      k.cyl(10.5, 10.5, 10.4, 21, 21, 2);
+      k.ring(10.5, 10.5, 9.6, 10.6, 21, 21, 1);
+      k.ring(10.5, 10.5, 10, 10.6, 20, 21, 13);
+    },
+    64,
+  ),
+  // a bar chair: wooden round seat at 0.45 m, four legs, a curved low back of three slats
+  chairB: model(
+    13,
+    13,
+    26,
+    k => {
+      for (const [x, y] of [
+        [1, 1],
+        [11, 1],
+        [1, 11],
+        [11, 11],
+      ])
+        k.box(x, x, y, y, 0, 11, 2);
+      k.cyl(6.5, 6.5, 6.4, 12, 13, 1);
+      k.cyl(6.5, 6.5, 5.6, 13, 13, 2);
+      for (const x of [2, 6, 10]) k.box(x, x, 1, 1, 14, 24, 2);
+      for (const x of [3, 4, 5, 6, 7, 8, 9]) k.box(x, x, 1, 1, 21 + (Math.abs(x - 6) > 2 ? 0 : 1), 22, 3);
+      k.box(1, 11, 1, 1, 24, 25, 3);
+    },
+    64,
+  ),
+  // a low stage, one cell: dark boards with a lit edge, 0.3 m high
+  riser: model(
+    64,
+    64,
+    9,
+    k => {
+      k.box(0, 63, 0, 63, 0, 8, 15);
+      k.paint(0, 63, 0, 63, 8, 8, (x, y) => (x % 9 === 0 ? 0 : hsh((x / 9) | 0, y >> 4, 7) < 0.25 ? 1 : 2)); // the boards
+      k.box(0, 63, 63, 63, 0, 7, 0);
+      k.box(1, 62, 63, 63, 1, 1, 19); // a warm lip on the front
+      k.box(0, 63, 63, 63, 8, 8, 4);
+    },
+    64,
+  ),
+  // a high wooden stool with a foot rung, seat at 0.65 m
+  stoolHigh: model(
+    11,
+    11,
+    19,
+    k => {
+      for (const [x, y] of [
+        [1, 1],
+        [9, 1],
+        [1, 9],
+        [9, 9],
+      ])
+        k.box(x, x, y, y, 0, 16, 2);
+      k.cyl(5.5, 5.5, 5.4, 17, 18, 2);
+      k.ring(5.5, 5.5, 3.2, 4.4, 8, 8, 2);
+      k.box(1, 9, 1, 1, 8, 8, 2);
+      k.box(1, 9, 9, 9, 8, 8, 2);
+    },
+    64,
+  ),
+  // a mic stand: a heavy round foot, a pole at 1.5 m, a bent boom and the mic
+  micStand: model(
+    14,
+    12,
+    46,
+    k => {
+      k.cyl(7, 6, 5.5, 0, 1, 15);
+      k.cyl(7, 6, 1, 2, 38, 13);
+      k.cyl(7, 6, 1.6, 22, 24, 15);
+      k.box(6, 7, 5, 6, 38, 40, 13);
+      k.box(4, 7, 6, 6, 40, 41, 13);
+      k.box(2, 3, 6, 8, 41, 44, 14); // the mic
+      k.box(2, 3, 6, 8, 44, 45, 12);
+    },
+    64,
+  ),
+  // a market stall: four posts, a striped awning, a plank counter at 0.85 m with goods, a back rack; 1 cell wide
+  stall: model(
+    64,
+    40,
+    70,
+    k => {
+      for (const x of [0, 62]) for (const y of [0, 38]) k.box(x, x + 1, y, y + 1, 0, 64, 15);
+      k.box(0, 63, 0, 3, 24, 40, 14); // the back rack panel
+      for (const z of [30, 38]) k.box(2, 61, 2, 8, z, z, 2);
+      k.box(0, 63, 22, 39, 1, 26, 14); // the counter body
+      k.box(0, 63, 20, 39, 27, 28, 2);
+      k.box(0, 63, 39, 39, 2, 26, 15);
+      for (let x = 4; x < 62; x += 8) k.box(x, x, 39, 39, 3, 25, 0);
+      // goods: boxes, glowing packs and fruit-like globes
+      for (const [x, c] of [
+        [4, 7],
+        [14, 3],
+        [30, 4],
+        [44, 6],
+      ])
+        k.box(x, x + 7, 26, 33, 29, 34, c);
+      for (const x of [20, 24, 52, 56]) k.ball(x, 30, 31, 2.5, 2.5, 2.5, x < 30 ? 20 : 19);
+      for (const x of [6, 30, 50]) k.box(x, x + 6, 3, 7, 31, 36, hsh(x, 1, 5) < 0.5 ? 9 : 10);
+      // the awning: a slope of stripes
+      for (let y = 0; y < 40; y++) {
+        const z = 69 - Math.floor(y * 0.23);
+        for (let x = 0; x < 64; x++) k.box(x, x, y, y, z - 1, z, (x >> 3) & 1 ? 8 : 9);
+      }
+      k.box(0, 63, 39, 39, 58, 60, 13); // its front valance
+    },
+    64,
+  ),
+  // a stack of two crates and a small one on top; 0.7 m
+  crateStack: model(
+    22,
+    22,
+    41,
+    k => {
+      crate(k, 0, 0, 0, 22, 18, 3, 1, 0);
+      crate(k, 1, 1, 18, 20, 14, 7, 15, 4);
+      crate(k, 5, 4, 32, 12, 8, 3, 1, 0);
+    },
+    64,
+  ),
+  // a bench for two: a slatted wood seat at 0.45 m and back on a steel frame; 1.2 m
+  bench2: model(
+    35,
+    13,
+    25,
+    k => {
+      for (const x of [2, 32]) {
+        k.box(x, x + 1, 1, 12, 0, 12, 15);
+        k.box(x, x + 1, 0, 1, 12, 24, 15);
+      }
+      k.box(0, 34, 2, 12, 11, 11, 14);
+      for (const y of [2, 5, 8, 11]) k.box(0, 34, y, y + 1, 12, 13, y & 1 ? 2 : 1); // seat slats
+      for (const z of [17, 21]) k.box(0, 34, 0, 1, z, z + 2, 2); // back slats
+    },
+    64,
+  ),
+  // a shop counter: a steel body, a pale top, a till with a lit screen; 1 cell long, 0.95 m
+  counterShop: model(
+    64,
+    20,
+    34,
+    k => {
+      k.box(0, 63, 0, 19, 0, 27, 14);
+      k.box(1, 62, 19, 19, 2, 26, 15);
+      k.box(1, 62, 19, 19, 12, 12, 13);
+      for (const x of [20, 42]) k.box(x, x, 19, 19, 2, 26, 0);
+      k.box(0, 63, 0, 19, 28, 29, 13);
+      k.box(0, 63, 19, 19, 28, 28, 12);
+      k.box(4, 13, 8, 15, 30, 31, 15); // the till
+      k.box(5, 12, 12, 12, 32, 33, 15);
+      k.box(6, 11, 12, 12, 33, 33, 27);
+      k.box(50, 57, 6, 13, 30, 33, 7); // a tray of goods
+    },
+    64,
+  ),
+  // a roll shutter half raised over a shop front: the slats hang from the housing, the bar at the foot; 2.0 m wide
+  shutter: model(
+    62,
+    6,
+    62,
+    k => {
+      k.box(0, 61, 0, 5, 54, 61, 15); // the housing
+      k.box(0, 61, 5, 5, 54, 61, 14);
+      k.box(1, 60, 5, 5, 60, 60, 13);
+      for (const x of [0, 61]) k.box(x, x, 0, 5, 0, 54, 15); // the guides
+      for (let z = 30; z <= 53; z++) k.box(1, 60, 2, 3, z, z, z & 1 ? 14 : 15);
+      k.box(1, 60, 1, 4, 28, 29, 13); // the bottom bar
+      k.box(1, 60, 1, 4, 27, 27, 15);
+      k.box(28, 33, 4, 5, 28, 29, 12); // the handle
+    },
+    64,
+  ),
+  signBox: signModel(11, 19),
+  signBoxC: signModel(23, 27),
+  signBoxG: signModel(53, 22),
+  signBoxR: signModel(41, 18),
+  // ---- the Well and the plaza ----
+  // one cell of the Well's parapet: a thick concrete-and-steel band, 0.9 m high, a lit top edge on the void side (the front)
+  parapet: model(
+    64,
+    12,
+    26,
+    k => {
+      k.box(0, 63, 0, 11, 0, 21, 15);
+      k.box(0, 63, 0, 11, 0, 2, 14);
+      k.box(0, 63, 11, 11, 3, 21, 14);
+      for (const x of [0, 31, 63]) k.box(x, x, 11, 11, 3, 21, 0);
+      k.box(0, 63, 0, 11, 22, 24, 13); // the cap
+      k.box(0, 63, 10, 11, 25, 25, 19); // the lit edge
+      k.box(0, 63, 11, 11, 22, 22, 15);
+    },
+    64,
+  ),
+  // a round structural column 0.9 m across, in steel bands over concrete, a collar at the foot and the head; one storey (1.4 cells)
+  column: model(
+    26,
+    26,
+    90,
+    k => {
+      k.cyl(13, 13, 11.6, 0, 89, 14);
+      k.cyl(13, 13, 13, 0, 5, 15);
+      k.cyl(13, 13, 12.4, 6, 7, 13);
+      for (const z of [22, 45, 68]) k.cyl(13, 13, 12.2, z, z + 3, 13);
+      k.cyl(13, 13, 12.4, 82, 83, 13);
+      k.cyl(13, 13, 13, 84, 89, 15);
+      k.cyl(13, 13, 12.2, 50, 50, 19); // a thin lit ring
+    },
+    64,
+  ),
+  // a big ring light, hung by four rods: a glowing tube round a steel hoop; 1 cell across. `lampRingL`: 3 cells
+  lampRing: ringLamp(64, 64),
+  lampRingL: ringLamp(100, 32),
+  // a dead planter: a steel trough of cracked dry soil with grey-brown stalks; 0.9 m
+  planterDead: model(
+    28,
+    14,
+    30,
+    k => {
+      k.box(0, 27, 0, 13, 0, 12, 14);
+      k.box(1, 26, 1, 12, 12, 12, 15);
+      k.box(1, 26, 1, 12, 10, 11, 1);
+      k.box(0, 27, 0, 13, 12, 13, 13);
+      k.box(2, 25, 2, 11, 12, 12, 1);
+      for (let i = 0; i < 9; i++) {
+        const x = 4 + i * 2.5,
+          h = 8 + ((hsh(i, 2, 9) * 14) | 0),
+          y = 3 + ((hsh(i, 3, 9) * 8) | 0),
+          lean = hsh(i, 4, 9) < 0.5 ? -1 : 1;
+        for (let z = 0; z < h; z++)
+          k.box(Math.round(x + lean * z * 0.13), Math.round(x + lean * z * 0.13), y, y, 13 + z, 13 + z, z > h - 3 ? 13 : 2);
+      }
+    },
+    64,
+  ),
+  // a floor drain grate, flat, 0.9 m across: a ring in the floor, radial slots
+  drainGrate: model(
+    28,
+    28,
+    2,
+    k => {
+      k.cyl(14, 14, 14, 0, 0, 0);
+      k.ring(14, 14, 12.2, 14, 1, 1, 15);
+      k.cyl(14, 14, 12.2, 1, 1, 14);
+      for (let a = 0; a < 6.28; a += 0.4)
+        for (let r = 3; r < 11.5; r++)
+          if ((r | 0) % 3)
+            k.box(
+              Math.floor(14 + r * Math.cos(a)),
+              Math.floor(14 + r * Math.cos(a)),
+              Math.floor(14 + r * Math.sin(a)),
+              Math.floor(14 + r * Math.sin(a)),
+              1,
+              1,
+              0,
+            );
+      k.cyl(14, 14, 2, 1, 1, 15);
+    },
+    64,
+  ),
+});
+
+// a corridor rib of height h voxels
+function ribModel(h) {
+  return model(
+    14,
+    7,
+    h,
+    k => {
+      k.box(0, 13, 0, 6, 0, 3, 15); // the plinth
+      k.box(1, 12, 0, 5, 4, h - 6, 14);
+      k.box(1, 1, 0, 5, 4, h - 6, 13);
+      k.box(12, 12, 0, 5, 4, h - 6, 15);
+      k.box(5, 8, 6, 6, 10, h - 12, 19); // the amber slit
+      k.box(6, 7, 6, 6, 10, h - 12, 20);
+      k.box(0, 13, 0, 6, h - 5, h - 1, 14); // the cap and its lip
+      k.box(0, 13, 0, 6, h - 5, h - 5, 13);
+      for (const z of [8, h - 10]) for (const x of [3, 10]) k.box(x, x, 6, 6, z, z, 12);
+    },
+    64,
+  );
+}
+// a ring lamp d voxels across at res: a hoop, a lit tube under it, rods up (and four hang points)
+function ringLamp(d, res) {
+  const r = d / 2;
+  return model(
+    d,
+    d,
+    res === 64 ? 40 : 26,
+    k => {
+      k.ring(r, r, r - 3, r, 0, 3, 15);
+      k.ring(r, r, r - 2, r - 1, 0, 0, 20);
+      k.ring(r, r, r - 2.4, r - 0.6, 1, 2, 19);
+      for (const a of [0.8, 2.4, 3.9, 5.5]) {
+        const x = Math.floor(r + (r - 1.5) * Math.cos(a)),
+          y = Math.floor(r + (r - 1.5) * Math.sin(a));
+        k.box(x, x, y, y, 3, res === 64 ? 39 : 25, 14);
+      }
+    },
+    res,
+  );
+}
+
+for (const m of [
+  "rug",
+  "wallShelf",
+  "mirrorCab",
+  "towelRail",
+  "noticeBoard",
+  "ventRound",
+  "pipeRun",
+  "doorPlate",
+  "liftPanel",
+  "handrail",
+  "stripLamp",
+  "signBox",
+  "signBoxC",
+  "signBoxG",
+  "signBoxR",
+  "lampRing",
+  "lampRingL",
+  "drainGrate",
+  "deskLamp",
+  "micStand",
+  "riser",
+  "barStool",
+  "chairS",
+  "chairB",
+  "stoolHigh",
+])
+  PROP_M[m].noShadow = true;
+// flat and wall-mounted things you can walk through or past: no footprint (a negative half width is never reached)
+for (const m of [
+  "rug",
+  "wallShelf",
+  "mirrorCab",
+  "towelRail",
+  "noticeBoard",
+  "ventRound",
+  "pipeRun",
+  "doorPlate",
+  "liftPanel",
+  "handrail",
+  "stripLamp",
+  "signBox",
+  "signBoxC",
+  "signBoxG",
+  "signBoxR",
+  "lampRing",
+  "lampRingL",
+  "drainGrate",
+  "deskLamp",
+])
+  PROP_M[m].thru = true;
+// a prop with `thru` (js/04e-interior.js) gets no footprint, so nobody is pushed out of it and it blocks no one
+{
+  const fit = fitProp;
+  fitProp = p => {
+    if (!fit(p)) return false;
+    if (p.mm.thru) p.hx = p.hy = -1;
+    return true;
+  };
+}

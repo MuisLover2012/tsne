@@ -85,3 +85,79 @@ A ship fight is a file calling `addShipFight({ id, name, delay, say, ships })`: 
 skill (0 to 1), seekers, chaff, after (seconds before it joins in) }`; models are in `SHIPS` (`js/18p-cutspace.js`).
 A ship may also take `temper` (its job in the wing: reckless head-on, tactical for your tail, timid standing off) and
 `rank` (how drilled the wing is; defaults to its skill), js/13o-temper.js.
+
+## Interior props (js/04e-interior.js)
+Real scale: 1 cell = 2.2 m, a person is 0.8 cell. A prop's front faces the angle `fa` you give it (0 = east, PI/2 = south); its back
+goes against the wall. Size is across x depth x height in cells. `thru` props have no footprint (you walk through them): put wall
+fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[model, x, y, fa, z]` at the middle of its footprint.
+| name | size (cells) | what it is |
+|---|---|---|
+| `bed`, `bedB`, `bedC` | 0.91 x 0.41 x 0.41 | bed 2.0 x 0.9 m, mattress at 0.45 m; head at its left end (fa 0: head north, long side faces east). Blanket teal, grey, plum |
+| `desk` | 0.55 x 0.25 x 0.34 | fixed desk 1.2 m, 0.75 high, drawer pedestal, pale top |
+| `deskLamp` (thru) | 0.19 x 0.16 x 0.22 | desk lamp; stand it on the desk with `z` 0.34 |
+| `wallShelf` (thru) | 0.45 x 0.11 x 0.14 | shelf 1 m long with books, a charge pack and a cup; hang with `z` |
+| `chairS` | 0.19 x 0.19 x 0.39 | plain steel chair, seat 0.45 m |
+| `armchair` | 0.38 x 0.38 x 0.38 | plum cloth armchair, seat 0.42 m |
+| `rug` (thru) | 0.69 x 0.45 x 0.02 | flat woven rug 1.5 x 1.0 m |
+| `locker`, `lockerB` | 0.23 x 0.25 x 0.86 | painted steel locker 1.9 m, louvres, handle, number plate |
+| `wardrobe` | 0.45 x 0.27 x 0.86 | two-door steel wardrobe 1.9 m |
+| `toiletT` | 0.19 x 0.33 x 0.34 | toilet, pan 0.4 m, cistern 0.75 m, against the wall |
+| `basinT` | 0.28 x 0.20 x 0.45 | pedestal basin, rim 0.85 m, tap |
+| `mirrorCab` (thru) | 0.23 x 0.06 x 0.31 | mirror cabinet 0.5 x 0.7 m; hang at `z` about 0.64 |
+| `towelRail` (thru) | 0.28 x 0.06 x 0.16 | rail with a blue towel |
+| `binS` | 0.17 x 0.17 x 0.20 | small round bin with scraps |
+| `noticeBoard` (thru) | 0.55 x 0.05 x 0.41 | board 1.2 x 0.9 m with pinned sheets; `z` about 0.45 |
+| `rib`, `ribB` | 0.22 x 0.11 x 1.38 / 1.16 | corridor frame rib with an amber slit: `rib` for ceil 1.4, `ribB` for 1.2; stands against a wall |
+| `ventRound` (thru) | 0.30 x 0.05 x 0.30 | round wall vent 0.65 m, `z` about 0.5 |
+| `pipeRun` (thru) | 1.0 x 0.14 x 0.20 | two pipes, one cell long, high on a wall (`z` about 0.85) |
+| `doorPlate` (thru) | 0.14 x 0.03 x 0.08 | door number plate |
+| `liftPanel` (thru) | 0.14 x 0.05 x 0.27 | lift screen and three amber buttons |
+| `handrail` (thru) | 0.81 x 0.08 x 0.06 | 1.8 m handrail, `z` about 0.4 |
+| `stripLamp` (thru) | 0.45 x 0.08 x 0.05 | amber strip light 1 m |
+| `barRound` | 1.0 x 1.0 x 0.52 | quarter of the round bar (outer radius 1 cell, 0.3 thick), top 1.1 m, foot rail, glow under the top. The ring centre is the corner of its box: for a ring centre C use `[C+.5,C+.5,0]`, `[Cx-.5,Cy+.5,PI/2]`, `[Cx-.5,Cy-.5,PI]`, `[Cx+.5,Cy-.5,-PI/2]`. Its box blocks the empty corners too |
+| `barStool` | 0.19 x 0.19 x 0.38 | stool, seat 0.75 m |
+| `backShelf` | 1.0 x 0.16 x 0.91 | back bar: cabinet, mirror, three shelves of bottles, warm light on top |
+| `tableR` | 0.33 x 0.33 x 0.34 | round bar table 0.7 m on one foot |
+| `chairB` | 0.20 x 0.20 x 0.41 | bar chair, seat 0.45 m |
+| `riser` | 1.0 x 1.0 x 0.14 | low stage 0.3 m (the old wide one is `riserWide`, used by runners-deck) |
+| `stoolHigh` | 0.17 x 0.17 x 0.30 | musician's stool, seat 0.65 m |
+| `micStand` | 0.22 x 0.19 x 0.72 | mic stand 1.5 m |
+| `stall` | 1.0 x 0.63 x 1.09 | market stall: striped awning, counter 0.85 m with goods, back rack |
+| `crateStack` | 0.34 x 0.34 x 0.64 | two crates and a small one |
+| `bench2` | 0.55 x 0.20 x 0.39 | bench for two, seat 0.45 m |
+| `counterShop` | 1.0 x 0.31 x 0.53 | shop counter 0.95 m with a till |
+| `shutter` | 0.97 x 0.09 x 0.97 | roll shutter half raised, for a shop front |
+| `signBox`, `signBoxC`, `signBoxG`, `signBoxR` (thru) | 0.94 x 0.06 x 0.34 | lit sign with script: amber, cyan, green, red |
+| `parapet` | 1.0 x 0.19 x 0.41 | one cell of the Well's parapet, 0.9 m, lit top edge on the front (void) side |
+| `column` | 0.41 x 0.41 x 1.41 | round column 0.9 m across, one storey (ceil 1.4); stack on `z` for tall halls |
+| `lampRing`, `lampRingL` (thru) | 1.0 / 3.1 across | hanging ring light, with four rods up; place high with `z` |
+| `planterDead` | 0.44 x 0.22 x 0.47 | steel trough with dead stalks |
+| `drainGrate` (thru) | 0.44 x 0.44 x 0.03 | floor grate |
+
+## Materials (js/04d-berth.js)
+Every wall below has the same cornice and kick plate and its joints sit on the cell edge, so cells connect. `walls: "<set>"` gives
+a whole level one set (the variants are picked at random per face and differ only a little); a one-letter `tiles` key (WTEX) gives
+single cells a look; `doorTex` takes a WTEX key.
+| set (`walls`) | tile key | look |
+|---|---|---|
+| `room` | `r` | painted plates: light upper, a rail at half height, a dark dado, skirting; one variant has a small vent |
+| `bath` | `t` | green tile, a lighter band of tile at half height |
+| `corr` | `c` (with a service hatch) | fine vertical ribs, a louvred vent band high up, a smooth kick panel; hatch now and then |
+| `liftcar` | `l` is the lift door leaf | brushed steel in tall panels, a groove for the rail at 0.9 m |
+| `well` | `w` | concrete bays with a steel band at two heights |
+| (tile only) | `u` | the Well's tiers of cell doors: use only high above the top landing |
+| (tile only) | `p` | the Well's parapet face for `low` cells: lit top edge, one colour |
+| `bar` | `b` | dark stained boards under a rail, plaster over; one variant has a wall light |
+| (tile only) | `n` | the bar's counter front for `low` cells: wood panels and a chrome foot rail |
+
+Framed doors (full-cell textures with the frame and a real-size leaf in the middle; `top` is where the leaf starts): `s` steel door with
+a window, handle and number plate for a ceil 1.2 wall in plate walls, `e` the same in the corridor (ceil 1.4), `h` the same in a room
+wall (ceil 1.2), `o` shop door with a glass pane and push bar in the bar's walls (ceil 1.5), `m` the shop door in corridor walls (1.4). The
+lift door leaf is tile `l` (the two cells of a pair are the same; each has a black rubber lip on both edges).
+
+Floors: name them in `acoustics.zones` (`{ r: [x0,y0,x1,y1], floor: "corrA" }`, or `acoustics.floor` for the whole level): `roomF` worn vinyl,
+`bathF` small dark tiles, `corrA` / `corrB` corridor plate with a drain strip down the middle (A for the north row of cells, B for
+the south row of an east-west corridor two cells wide), `liftF` tread plate, `barF` wide dark boards, `concF` poured concrete.
+
+Ceilings: `CEIL_SETS.room / corr / lift / bar / well` (lists like `CEILS`: beams on every cell edge, the corridor with a cable tray down
+the middle, the lift with an amber strip). `js/06-level.js` does not read them yet: it needs `ceilTex: "<name>"` (a request for the engine builder).
