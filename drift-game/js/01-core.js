@@ -216,7 +216,11 @@ const DLUT = new Uint8Array(32768),
   for (let k = 0; k < 16; k++) DOFF[k] = BAY[k] - 0.5;
 }
 const DPR = new Float32Array(DPAL.flat());
-let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom: 1, on: true }; // set each frame by whichever view drew it
+let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom: 1, on: true, wash: null }; // set each frame by whichever view drew it
+// a warm wash over the frame (18r washLight): the light it adds to each shade (WASHL, the last entry adds nothing), and
+// which shade each pixel showed when it was washed (WASHFB), so present adds it per pixel from a table, not a pass of its own
+const WASHL = new Float32Array((XN + 1) * 3),
+  WASHFB = new Uint16Array(W * H);
 function blurBox(a, t, w, h, r) {
   for (let y = 0; y < h; y++)
     for (let c = 0; c < 3; c++) {
@@ -340,6 +344,8 @@ function present() {
     fx = FXL.on, // particle effects (05c-fx): smoke laid over the frame, glow added to it, on each row's span fx0..fx1
     fxs = FXL.smoke,
     fxg = FXL.glow,
+    wl = P2.wash,
+    wfb = WASHFB,
     fxa = FXL.x0,
     fxb = FXL.x1;
   for (let y = 0; y < H; y++) {
@@ -388,6 +394,12 @@ function present() {
         r += fxg[o];
         g += fxg[o + 1];
         b += fxg[o + 2];
+      }
+      if (wl) {
+        const o = wfb[i] * 3;
+        r += wl[o];
+        g += wl[o + 1];
+        b += wl[o + 2];
       }
       if (hal) {
         const o = i * 3;
@@ -466,6 +478,7 @@ function postReset() {
   POST.halos = [];
   POST.bloom = 1;
   POST.tint = null;
+  POST.wash = null;
   FXL.on = false;
 }
 // the rows of GLW that hold any glow (first, last): only those need clearing, or sending to the graphics card
