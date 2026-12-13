@@ -56,7 +56,15 @@ function chatFind() {
         dx = q.x - P.x,
         dy = q.y - P.y,
         d = Math.hypot(dx, dy);
-      if (!q.vis || q.down || d >= bd || (dx * c + dy * s) / (d || 1) < 0.5 || !lightClear(P.x, P.y, q.x, q.y)) continue;
+      if (
+        !q.vis ||
+        q.down ||
+        d >= bd ||
+        !onMyFloor(q.x, q.y) ||
+        (dx * c + dy * s) / (d || 1) < 0.5 ||
+        !lightClear(P.x, P.y, q.x, q.y)
+      )
+        continue;
       bd = d;
       best = { L, id, q };
     }

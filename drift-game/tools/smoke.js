@@ -5573,6 +5573,28 @@ hide people
       return r;
     });
     check("intro: the quest line fits where you are (no 'lift at the end of the row' in the Well), the bar names the next step, no prompt under a talk", Object.values(words).every(Boolean), words);
+    const storey = await rv(() => {
+      introGo("well");
+      if (!CUR.fh) return { flat: true };
+      const at = (x, y) => CUR.fh[(y | 0) * MW + (x | 0)];
+      for (const L of LIFE.list)
+        for (const id of L.sc.order) {
+          const a = L.sc.actors[id],
+            q = actorAt(L.sc, id, L.t);
+          if (a.prop || a.item || !q.vis) continue;
+          for (let k = 0; k < 24; k++) {
+            const x = q.x + Math.cos(k / 3.82) * 1.2,
+              y = q.y + Math.sin(k / 3.82) * 1.2;
+            if (!spotFree(x, y, 0.28) || Math.abs(at(x, y) - at(q.x, q.y)) <= 1) continue;
+            P.x = x;
+            P.y = y;
+            P.a = Math.atan2(q.y - y, q.x - x);
+            return { tried: L.id + "/" + id, none: !chatFind() && !personInFront(1.6) };
+          }
+        }
+      return { none: true };
+    });
+    check("intro: no 'Talk to' a person a storey above or below you in the Well", storey.flat || storey.none, storey);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);
