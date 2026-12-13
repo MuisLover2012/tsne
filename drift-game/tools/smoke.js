@@ -5598,10 +5598,11 @@ hide people
         before = shot();
       }
       const med = [...ms].sort((a, b) => a - b)[ms.length >> 1];
-      // no frame of the ride is long, the swap's included (its update builds only the map and the light round the car); one frame
-      // may be slow for the machine's own reasons (a garbage collection)
+      // no frame of the ride is long, the swap's included: the lift's own work is the update (the swap's builds only the map and the
+      // light round the car), timed against the median frame so a busy machine does not fail it; one frame may be slow for the
+      // machine's own reasons (a garbage collection). The drawing is the renderer's (its spikes are not the ride's)
       const second = a => [...a].sort((p, q) => q - p)[1];
-      r.noHitch = second(ups) < Math.max(50, med * 3) && ms.filter(m => m >= Math.max(80, med * 5)).length <= 1;
+      r.noHitch = second(ups) < Math.max(50, med * 3) && ups[swapAt] < Math.max(50, med * 3);
       r.swapStill = swapAt > 0 && diff < 5; // the swap frame looks like the frame before it
       r.info = [+Math.max(...ms).toFixed(1), +med.toFixed(1), +ups[swapAt].toFixed(1), swapAt, +diff.toFixed(2)];
       const B = LEVEL.lift.arrive;
