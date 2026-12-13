@@ -1,6 +1,6 @@
 // ===== Life in Berth Row: little scenes between the people of the hallway (played by js/18v-life.js; how to write them: LIFE.md) =====
 // Each is a cutscene script (CUTSCENES.md, ACTING.md) with its own clock. The list at the bottom says what starts each one.
-// North doors are at x = 4, 8, 12 ... 32 (y 5), south doors the same (y 9); the row is y 6 to 8, the lift at its east end.
+// Berth doors are at x = 2, 5, 8 ... 26 (north y 6, south y 9); the hall is y 7 to 8, the lobby x 29 to 31, the lift beyond it (plan: content/levels/berth-row.js).
 (() => {
   // a person's look as the cast line wants it (single quotes inside)
   const L = o => 'look "' + JSON.stringify({ belt: 14, ...o }).replace(/"/g, "'") + '"';
@@ -29,64 +29,66 @@
     out: L({ skin: 3, hair: 15, style: "ponytail", suit: 2, dark: 15, acc: 4, ...COAT }),
     latch: L({ skin: 4, hair: 0, style: "bald", suit: 14, dark: 0, acc: 13, beard: 0, bst: "stubble" }),
   };
-  // ---- the shove: the must-have. Tarn is owed cells; he shoves Venn back into his room, follows him in, the door shuts ----
+  // ---- the shove: the must-have. Tarn is owed cells; he shoves Venn back into his berth (N5), follows him in, the door shuts.
+  // They stand at the north wall (Venn half out of his doorway, Tarn beside him) so the south lane stays free and you see them from far up
+  // the hall. The scene starts when you are about 5 cells off; the push comes 4 s in. ----
   const slide = []; // Venn staggers back through his doorway a step at a time, still facing Tarn
-  for (let i = 1; i <= 7; i++) slide.push(`${(9.3 + i * 0.07).toFixed(2)} venn at 20.5 ${(5.5 - i * 0.2).toFixed(2)} face S`);
+  for (let i = 1; i <= 7; i++) slide.push(`${(4.3 + i * 0.07).toFixed(2)} venn at 17.5 ${(7.05 - i * 0.28).toFixed(2)} face S`);
   addLifeScene(`
 scene shove "Tarn shoves Venn into his room"
-cast tarn = ${look.tarn} at 20.5 6.55 face N name "Tarn" voice low
-cast venn = ${look.venn} at 20.5 5.55 face S name "Venn" voice mid
-cast inn = look "{'skin':4}" at 20.5 3 face S hidden voice muffled
+cast tarn = ${look.tarn} at 17.5 7.8 face N name "Tarn" voice low chat row-tarn
+cast venn = ${look.venn} at 17.5 7.05 face S name "Venn" voice mid chat row-venn
+cast inn = look "{'skin':4}" at 17.5 4.2 face S hidden voice muffled
 0     tarn feel angry .7
 0     venn feel tense .6
 0.1   tarn pose explain
-0.3   say tarn "Three cells, Venn. You said Tuesday." for 2.2
-2.5   venn pose hands
-2.5   say venn "Run didn't pay. Nothing paid." for 1.8
-4.4   tarn pose idle
-4.4   say tarn "Not my problem." for 1.3
-5.8   say venn "Then take it up with the Hall." for 1.7
-7.6   tarn lean in .6
-7.6   say tarn "I'm taking it up with you." for 1.6
-8.4   tarn walk to 20.5 6.1 speed 1
-9.0   tarn touch both venn.chest flat over .25
-9.3   venn react recoil
+0.2   say tarn "Three cells, Venn. You said end of watch." for 1.7
+2.0   venn pose hands
+2.0   say venn "Run didn't pay. Nothing paid." for 1.4
+3.3   tarn pose idle
+3.3   say tarn "Not my problem." for 0.9
+3.7   tarn walk to 17.5 7.42 speed 1.2
+4.0   tarn touch both venn.chest flat over .25
+4.3   venn react recoil
 ${slide.join("\n")}
-10.1  tarn release both over .3
-10.2  tarn walk to 20.5 5.4, 20.3 4.5, 20.5 3.9 speed 1.3
-10.5  venn walk to 20.9 3.2 speed 1.5 face N
-11.3  door 20 5 shut over .5
-11.8  sfx clankL vol .8
-12.2  say tarn "Say it again! Say it again, I dare you." for 2.2
-14.6  say venn "Get off me, you ape!" for 1.5
-16.2  sfx clankL vol .6
-16.5  say tarn "Tuesday. TUESDAY." for 1.6
-18.4  say venn "...Take it. Take the lot." for 1.8
-20.5  sfx deck vol .4
-21    wait 0.1
+5.1   tarn release both over .3
+5.2   tarn walk to 17.5 6.2, 17.7 5.2, 17.5 4.4 speed 1.3
+5.5   venn walk to 17.9 4.0 speed 1.5 face N
+6.8   door 17 6 shut over .5
+7.3   sfx clankL vol .8
+7.6   say tarn "Say it again! Say it again, I dare you." for 2.2
+9.8   say venn "Get off me, you ape!" for 1.5
+11.4  sfx clankL vol .6
+11.7  say tarn "End of watch. END OF WATCH." for 1.6
+13.6  say venn "...Take it. Take the lot." for 1.8
+15.6  sfx deck vol .4
+16    wait 0.1
 `);
-  // ---- a man counting cells in his doorway who shuts the door when you look ----
+  // ---- a man counting cells in his doorway (S0) who shuts the door when you look ----
   addLifeScene(`
 scene counter "Ketch counts his cells"
-cast ketch = ${look.ketch} at 4.5 9.4 face S name "Ketch" voice low
-cast stash = item cells at 4.5 9.4 0.5 hidden
+cast ketch = ${look.ketch} at 2.5 9.45 face S name "Ketch" voice low chat row-ketch
+cast stash = item cells at 2.5 9.45 0.5 hidden
 0     ketch hold stash high
-0.2   ketch look at 4.5 9.9
-1.5   ketch look at 4.5 7
+0.2   ketch look at 2.5 10.2
+1.5   ketch look at 2.5 7.5
 >0.3  ketch feel wary .7
 >0.2  say ketch "Mind your own."
 >0.3  ketch hold stash cloak over .3
->0.2  ketch walk to 4.5 10.9 face N speed 1.1
->     door 4 9 shut over .5
+>0.2  ketch walk to 2.5 11.0 face N speed 1.1
+>     door 2 9 shut over .5
 `);
-  // ---- someone pounding on a door ----
+  // ---- someone pounding on a door (N2, across from yours) ----
   const pounds = [0, 0.5, 1.0, 5.6, 6.1]
-    .map(t => `${t} maret touch R 8.4 5.98 0.5 fist over .12\n${(t + 0.2).toFixed(1)} maret release R over .15\n${t} sfx knock vol .9`)
+    .map(
+      t =>
+        `${t} maret touch R 8.4 6.98 0.5 fist over .12\n${(t + 0.2).toFixed(1)} maret release R over .15\n${t} sfx knock vol .9`,
+    )
     .join("\n");
   addLifeScene(`
 scene pound "Maret pounds on a door"
-cast maret = ${look.maret} at 8.5 6.4 face N name "Maret" voice woman
-cast inn = ${look.inn} at 8.5 3 face S hidden name "Inside" voice muffled
+cast maret = ${look.maret} at 8.5 7.45 face N name "Maret" voice woman chat row-maret
+cast inn = ${look.inn} at 8.5 4.5 face S hidden name "Inside" voice muffled
 ${pounds}
 1.5   maret feel angry .8
 1.6   say maret "Open up. I know you're in there."
@@ -96,22 +98,22 @@ ${pounds}
 >0.2  maret react scoff
 9.6   wait 0.1
 `);
-  // ---- a woman mending a boot at her table, an open door ----
+  // ---- a woman mending a boot at her desk (N4, an open door) ----
   addLifeScene(`
 scene mender "Ilse mends a boot"
-cast ilse = ${look.ilse} at 13.2 3.5 face N pose sit name "Ilse" voice oldwoman
+cast ilse = ${look.ilse} at 15.3 3.6 face N pose sit name "Ilse" voice oldwoman chat row-ilse
 0     ilse loop work table every 1.1
 4     say ilse "Ninth sole this month."
 >3.5  say ilse "Boots outlast everyone."
 >5    ilse react sigh
 13    wait 0.1
 `);
-  // ---- the line for the washroom ----
+  // ---- the line for the washroom (S3): three along the south wall, facing the door ----
   addLifeScene(`
 scene washline "The washroom line"
-cast w1 = ${look.q1} at 12.3 8.35 face S pose cross name "Runner" voice mid
-cast w2 = ${look.q2} at 11.25 8.4 face E pose cross name "Runner" voice woman
-cast w3 = ${look.q3} at 10.35 8.35 face E pose cross name "Runner" voice high
+cast w1 = ${look.q1} at 11.5 8.55 face S pose cross name "Runner" voice mid chat row-w1
+cast w2 = ${look.q2} at 12.55 8.55 face W pose cross name "Runner" voice woman chat row-w2
+cast w3 = ${look.q3} at 13.5 8.55 face W pose cross name "Runner" voice high chat row-w3
 0     w1 feel bored .8
 0     w2 feel tired .8
 1     w2 look at w1
@@ -124,12 +126,12 @@ cast w3 = ${look.q3} at 10.35 8.35 face E pose cross name "Runner" voice high
 >1.5  w1 react shrug
 11    wait 0.1
 `);
-  // ---- two runners in a berth cleaning a dead charge pack ----
+  // ---- two runners in a berth (S4) cleaning a dead charge pack: one sits by the desk, one stands ----
   addLifeScene(`
 scene polish "Vos and Sill and a dead pack"
-cast vos = ${look.vos} at 17.2 10.55 face W pose sit name "Vos" voice low
-cast sill = ${look.sill} at 16.35 10.9 face E name "Sill" voice old
-cast pk = item pack at 17.0 10.55 0.45 hidden
+cast vos = ${look.vos} at 15.25 11.6 face W pose sit name "Vos" voice low chat row-vos
+cast sill = ${look.sill} at 14.55 11.7 face E name "Sill" voice old chat row-sill
+cast pk = item pack at 15.0 11.6 0.45 hidden
 0     vos hold pk high
 0     sill feel tired .6
 1.5   say vos "Cell's cracked. Look at that."
@@ -141,11 +143,11 @@ cast pk = item pack at 17.0 10.55 0.45 hidden
 >1.5  vos hold pk high over .6
 10    wait 0.1
 `);
-  // ---- two at a table playing dice for cells ----
+  // ---- two at a small desk playing dice for cells (S6) ----
   addLifeScene(`
 scene dice "Dice at a small table"
-cast d1 = ${look.dice1} at 24.5 10.45 face S pose sit name "Runner" voice mid
-cast d2 = ${look.dice2} at 24.5 12.0 face N pose sit name "Runner" voice woman
+cast d1 = ${look.dice1} at 21.0 10.95 face S pose sit name "Runner" voice mid chat row-d1
+cast d2 = ${look.dice2} at 21.0 12.25 face N pose sit name "Runner" voice woman chat row-d2
 0     d1 loop table lips every 1.3
 0     d2 loop table rest every 1.7
 3     say d1 "Double or nothing."
@@ -155,31 +157,31 @@ cast d2 = ${look.dice2} at 24.5 12.0 face N pose sit name "Runner" voice woman
 >0.5  say d2 "Roll."
 12    wait 0.1
 `);
-  // ---- a runner asleep against the wall of the row ----
+  // ---- a runner asleep on a bedroll against the south wall in the dark stretch ----
   addLifeScene(`
 scene slump "Asleep against the wall"
-cast sl = ${look.slump} at 24.6 8.55 face N pose crouch name "Runner" voice mid
+cast sl = ${look.slump} at 22.2 8.5 face N pose crouch name "Runner" voice mid chat row-sl
 0     sl feel tired 1
 6     say sl "...no. Not that one."
 >6    wait 0.1
 `);
-  // ---- a runner patching a wall panel that sparks ----
+  // ---- a runner patching a wall panel that sparks (north wall, x 22) ----
   addLifeScene(`
 scene patch "Patching a wall panel"
-cast pt = ${look.patch} at 26.3 6.4 face N pose work name "Runner" voice high
+cast pt = ${look.patch} at 22.0 7.4 face N pose work name "Runner" voice high chat row-pt
 0     pt feel curious .5
 3     say pt "Hold still, you."
 >3.4  say pt "Ow. Slag it."
 >3    say pt "Cheap plate. Cheap everything."
 9     wait 0.1
 `);
-  // ---- trading a ration brick for a charge pack ----
+  // ---- trading a ration brick for a charge pack, by the lobby ----
   addLifeScene(`
 scene trade "A ration brick for a charge pack"
-cast a = ${look.trA} at 28.1 7.0 face E name "Runner" voice low
-cast b = ${look.trB} at 28.9 7.0 face W name "Runner" voice woman
-cast brick = item brick at 28.1 7.0 0.45 hidden
-cast pack = item pack at 28.9 7.0 0.45 hidden
+cast a = ${look.trA} at 26.7 7.45 face E name "Runner" voice low chat row-ta
+cast b = ${look.trB} at 27.7 7.45 face W name "Runner" voice woman chat row-tb
+cast brick = item brick at 26.7 7.45 0.45 hidden
+cast pack = item pack at 27.7 7.45 0.45 hidden
 0     a hold brick offer
 0     b hold pack offer
 1     say a "Two days of food for one charge?"
@@ -189,32 +191,37 @@ cast pack = item pack at 28.9 7.0 0.45 hidden
 >1    a give brick to b offer over 1.4
 0     b give pack to a offer over 1.4
 `);
-  // ---- sweeping the same dirt ----
+  // ---- sweeping the same dirt in the lobby ----
   addLifeScene(`
-scene sweep "Odd sweeps the row"
-cast odd = ${look.odd} at 31.2 8.0 face E name "Odd" voice old
-cast brm = item broom at 31.2 8.0 0.0 hidden
+scene sweep "Odd sweeps the lobby"
+cast odd = ${look.odd} at 29.6 6.7 face E name "Odd" voice old chat row-odd
+cast brm = item broom at 29.6 6.7 0.0 hidden
 0     odd hold brm side
-0.2   odd walk to 33.2 8.0 speed 0.35
->0.8  say odd "Every day. Same dirt."
->1.5  odd walk to 31.2 8.0 speed 0.35
+0.2   odd walk to 31.2 6.7 speed 0.35
+>0.8  say odd "Every watch. Same dirt."
+>1.5  odd walk to 29.6 6.7 speed 0.35
 >0.4  odd face E
 `);
-  // ---- a cough behind a shut door ----
+  // ---- a cough behind a shut door (N3, Dena's) ----
   addLifeScene(`
 scene cough "A cough behind a door"
-cast dena = look "{'skin':3}" at 16.5 3 face S hidden name "Dena" voice oldwoman
+cast dena = look "{'skin':3}" at 11.5 4.5 face S hidden name "Dena" voice oldwoman
 5     say dena "*cough*... cough."
 >10   wait 0.1
 `);
-  // ---- Hob does his round after your talk: the next late payer ----
+  // ---- Hob does his round after your talk: Dena's door, then the next late payer in the west berths. Stays west of the shove. ----
   const knock = (who, t) =>
-    [0, 0.5, 1.0].map(d => `${t + d} ${who} touch R 16.4 5.98 0.5 fist over .12\n${t + d + 0.2} ${who} release R over .15\n${t + d} sfx knock vol .9`).join("\n");
+    [0, 0.5, 1.0]
+      .map(
+        d =>
+          `${t + d} ${who} touch R 11.4 6.98 0.5 fist over .12\n${t + d + 0.2} ${who} release R over .15\n${t + d} sfx knock vol .9`,
+      )
+      .join("\n");
   addLifeScene(`
 scene hobround "Hob knocks on the next late payer"
 cast hob = hob at 8.5 8.3 face E
-cast dena = ${look.inn} at 16.5 3 face S hidden name "Dena" voice oldwoman
-0.5   hob walk to 16.5 6.45 face N speed 0.85
+cast dena = ${look.inn} at 11.5 4.5 face S hidden name "Dena" voice oldwoman
+0.5   hob walk to 11.5 7.45 face N speed 0.85
 >     hob feel tired .8
 ${knock("hob", 0)}
 >0.3  say hob "Rent, Dena."
@@ -222,70 +229,88 @@ ${knock("hob", 0)}
 >0.4  say hob "You said that last week."
 >1.2  say dena "...Next week."
 >0.5  hob react sigh
->0.8  hob walk to 28.5 8.3 face S speed 0.85
+>0.8  hob walk to 5.5 8.3 face S speed 0.85
 >0.2  say hob "Not again."
->0.4  hob walk to 28.5 10.2, 28.5 12.4 speed 0.9
+>0.4  hob walk to 5.5 10.2, 5.5 12.2 speed 0.9
 >0.2  hob hide
 `);
-  // ---- berth doors that open and close by themselves: someone looks out, someone goes out and comes back, someone locks up ----
+  // ---- berth doors that open and close by themselves: someone looks out (N0), someone steps into the dark stretch and back (N6) ----
   addLifeScene(`
-scene peek "Someone looks out of Berth 4"
-cast pk = ${look.peek} at 4.5 3.1 face S name "Runner" voice mid
+scene peek "Someone looks out of the first berth"
+cast pk = ${look.peek} at 2.5 3.6 face S name "Runner" voice mid chat row-pk
 0     pk feel wary .7
-2     pk walk to 4.5 4.5 face S speed 0.8
->0.2  door 4 5 open over .6
->0.5  pk walk to 4.5 5.45 speed 0.6
+2     pk walk to 2.5 5.3 face S speed 0.8
+>0.2  door 2 6 open over .6
+>0.5  pk walk to 2.5 6.4 speed 0.6
 >0.3  pk react lookaround
 >0.6  say pk "...Anyone there?"
->1.4  pk look at 9 7
+>1.4  pk look at 9 8
 >1.2  pk react shrug
->0.3  pk walk to 4.5 4.3 face S speed 0.9
->0.3  door 4 5 shut over .6
->0.3  pk walk to 4.5 3.1 face S speed 0.9
+>0.3  pk walk to 2.5 5.0 face S speed 0.9
+>0.3  door 2 6 shut over .6
+>0.3  pk walk to 2.5 3.6 face S speed 0.9
 >3    wait 0.1
 `);
   addLifeScene(`
 scene outing "Someone steps out into the dark stretch, and back"
-cast ot = ${look.out} at 24.5 3.2 face S name "Runner" voice woman
-12    door 24 5 open over .6
->0.4  ot walk to 24.5 4.4, 24.5 6.3 speed 0.9
+cast ot = ${look.out} at 20.5 3.8 face S name "Runner" voice woman chat row-ot
+12    door 20 6 open over .6
+>0.4  ot walk to 20.5 5.2, 20.5 7.3 speed 0.9
 >0.3  ot react lookaround
 >0.5  say ot "Pump's dry again."
->1.8  ot look at 21 7
->1.2  ot walk to 24.5 5.0, 24.5 3.2 face S speed 0.9
->0.6  door 24 5 shut over .6
+>1.8  ot look at 17 8
+>1.2  ot walk to 20.5 5.4, 20.5 3.8 face S speed 0.9
+>0.6  door 20 6 shut over .6
 >6    wait 0.1
 `);
-  addLifeScene(`
-scene latch "Someone locks up and goes out"
-cast lt = ${look.latch} at 32.5 3.2 face S name "Runner" voice low
-0     lt feel wary .6
-2     lt walk to 32.5 5.4, 32.5 6.35 speed 0.8
->0.3  door 32 5 shut over .6
->0.4  sfx clankL vol .6
->0.3  say lt "Touch my things and I'll know."
->1.5  lt walk to 34.2 6.4 speed 0.8
->2    lt walk to 32.5 6.35 speed 0.8
->0.3  door 32 5 open over .6
->0.5  lt walk to 32.5 5.2, 32.5 3.2 face S speed 0.9
->4    wait 0.1
-`);
   addLife("berth-row", [
-    { scene: "shove", near: [20.5, 7, 8] },
-    { scene: "counter", near: [4.5, 7, 3.6] },
+    { scene: "shove", near: [17.5, 7.5, 5] },
+    { scene: "counter", near: [2.5, 8, 4] },
     { scene: "pound", event: "pound", loop: true }, // starts once Hob has gone (INTRO_DATA.after)
-    { scene: "mender", near: [12.5, 7, 8], loop: true },
-    { scene: "washline", near: [11.5, 7, 9], loop: true },
-    { scene: "polish", near: [16.5, 7, 7], loop: true },
-    { scene: "dice", near: [24.5, 7, 7], loop: true },
-    { scene: "slump", near: [24.5, 7, 6], loop: true },
-    { scene: "patch", near: [26.3, 7, 8], loop: true },
-    { scene: "trade", near: [28.5, 7, 7] },
-    { scene: "sweep", near: [32, 7, 10], loop: true },
-    { scene: "cough", near: [16.5, 7, 7], loop: true },
+    { scene: "mender", near: [15, 8, 8], loop: true },
+    { scene: "washline", near: [12, 8, 9], loop: true },
+    { scene: "polish", near: [15, 8, 7], loop: true },
+    { scene: "dice", near: [21, 8, 7], loop: true },
+    { scene: "slump", near: [22, 8, 6], loop: true },
+    { scene: "patch", near: [22, 8, 8], loop: true },
+    { scene: "trade", near: [27, 8, 7] },
+    { scene: "sweep", near: [30, 8, 10], loop: true },
+    { scene: "cough", near: [11.5, 8, 7], loop: true },
     { scene: "hobround", event: "hobround" },
-    { scene: "peek", near: [4.5, 7, 9], loop: true },
-    { scene: "outing", near: [24.5, 7, 9], loop: true },
-    { scene: "latch", near: [32.5, 7, 9], loop: true },
+    { scene: "peek", near: [2.5, 8, 9], loop: true },
+    { scene: "outing", near: [20.5, 8, 9], loop: true },
   ]);
+  // ---- talk (E): every person in the hall has a word, dry and short (js/18w-chat.js) ----
+  if (typeof addChat === "function") {
+    const talk = (id, text, ...opts) => addChat(id, { text, opts });
+    talk("row-tarn", "Back off. Cells are cells.", ["You owe him?", "Everybody owes somebody."], ["Sorry.", null]);
+    talk("row-venn", "Don't. Just don't. Not today.", ["Need a hand?", "I need three cells. Got three cells?"], ["Right.", null]);
+    talk("row-ketch", "Mind your own.", ["Just passing.", "Then keep passing."]);
+    talk(
+      "row-maret",
+      "He's in there. I can hear him breathing.",
+      ["How much?", "Enough that I'm standing here."],
+      ["Good luck.", null],
+    );
+    talk(
+      "row-ilse",
+      "Ninth sole this month. Boots outlast everyone.",
+      ["Good work.", "It pays for soup. Mostly."],
+      ["Right.", null],
+    );
+    talk("row-w1", "Pump's out again. Wait your turn.", ["How long?", "Till it's your turn."], ["Fine.", null]);
+    talk("row-w2", "Water's rationed anyway. Why am I even in this line?", ["Habit?", "Probably."]);
+    talk("row-w3", "Don't look at me. It's not my pump.", ["I didn't say it was.", "Good."]);
+    talk("row-vos", "Cell's cracked. Four days of charge, gone.", ["Can it be fixed?", "By who? With what?"], ["Sorry.", null]);
+    talk("row-sill", "Leave it, Vos. It's dead.", ["Need anything?", "A new pack. And a better week."]);
+    talk("row-d1", "Double or nothing. You in?", ["Got nothing.", "Then you can't lose."], ["No.", null]);
+    talk("row-d2", "He's got nothing. He still rolls.", ["Who's winning?", "The dice. Always the dice."]);
+    talk("row-sl", "...five more minutes.", ["Wake up.", "Go away. It's the only dry corner."]);
+    talk("row-pt", "Hold still. It bites.", ["That panel's cooked.", "It was cooked when they bolted it on."]);
+    talk("row-ta", "Two days of food for a dead pack. Bargain.", ["Is it dead?", "It's a pack. That's all I'll say."]);
+    talk("row-tb", "Take it or starve. Those are the rates.", ["What rates?", "The ones I made up."]);
+    talk("row-odd", "Every watch. Same dirt.", ["Why bother?", "Something to do with my hands."]);
+    talk("row-pk", "...Anyone there? No? Good.", ["Just walking.", "Walk faster."]);
+    talk("row-ot", "Pump's dry again. Wash in the bucket.", ["Which bucket?", "The one under the leak. Mind the steam."]);
+  }
 })();

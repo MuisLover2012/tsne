@@ -9,7 +9,15 @@ const INTRO_DATA = {
     steps: ["Answer the door", "Get dressed", "Go down to the bar", "Meet the man at the bar"],
   },
   // waking: black, three bangs on the door, then the fade up and the stand-up; left alone, Hob knocks again
-  wake: { knocks: [1.0, 1.55, 2.1], fadeFrom: 2.8, fadeLen: 1.4, riseFrom: 3.4, riseLen: 1.6, again: 14, callout: "Kid! Open the door." },
+  wake: {
+    knocks: [1.0, 1.55, 2.1],
+    fadeFrom: 2.8,
+    fadeLen: 1.4,
+    riseFrom: 3.4,
+    riseLen: 1.6,
+    again: 14,
+    callout: "Kid! Open the door.",
+  },
   notDressed: "Not like this.",
   // the money: the few cells you start with, and the five Hob hands over
   cells: { start: 3, give: 5 },
@@ -46,6 +54,6 @@ cast cells = item cells at 8.5 8.3 0.4 hidden
 +0.8 you walk to 8.5 10.45 face N speed 0.8
 +0.2 hob walk to 8.5 8.25 face E speed 0.9
 >    door 8 9 shut over .9
-+0.2 hob walk to 12 7.2
++0.2 hob walk to 12 7.7
 >0.3 end
 `);

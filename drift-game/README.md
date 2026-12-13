@@ -997,6 +997,8 @@ you, more so if they were close.
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04d-berth | the Holdfast's berths: bunks, toilet, basin, bucket, small table, door lamp, lamp strip, lift panel, rails, pipes, a torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`), and the row's walls (`WV.berth`, `WTEX.K` a cell door, `WTEX.L` brushed lift steel, `WTEX.P` the lift panel) |
+| 04e-interior | interior props at real scale (1 cell = 2.2 m): bed, desk, desk lamp, shelf, chair, rug, locker, toilet, basin, mirror cabinet, towel rail, bin, notice board, rib, vent, pipe run, plates, signs, lift fittings; (stand-ins until the props builder's file lands) plus the Berth Row extras (window slot, bedroll, floor strip, cup, poster, picture, jacket) and a stand-in `WTEX.N` bathroom tile. Props that are soft or hang 0.2+ off the floor do not block |
+| content/lift-car | `liftCar({ x, y, face })`: the 2 x 2 lift car (rects, double door, props, lamps) the levels merge in (stand-in until the lift builder's file lands) |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
@@ -1077,19 +1079,23 @@ you, more so if they were close.
 ## The intro (`js/18u-intro.js`, `js/18v-life.js`, `content/intro.js`, `content/life/berth-row.js`, `content/levels/berth-row.js`)
 The game opens on foot, not in a cutscene (part 1 of the playable intro: beats 1 to 5). A real player with no save and no hash starts
 there, or `index.html#intro`; headless tools (`navigator.webdriver`) and `#deck` start on the training deck; `#cut=`, `#eva`, `#ship`,
-`#play=editor` are as before. Black, three knocks, you wake on the bunk of Berth 31 (a cell: bunk, stool and table, a nook with a
-toilet and basin, a closet, one bulb) and stand. E on the door: Hob, who owns the berths, with the talk (`13k-talk`: one answer,
+`#play=editor` are as before. Black, three knocks, you wake on the bed of Berth 31 (a planned room, 2 x 3 cells: bed on the east wall, a desk with a lamp under a window slot,
+a chair, a rug, the locker by the door where you dress, and its own small tiled bathroom behind a door) and stand. E on the door: Hob, who owns the berths, with the talk (`13k-talk`: one answer,
 "Why are you helping me?", then he hands you 5 cells in a short acted scene, `hobcells`: his hand meets yours, the door shuts,
 he goes on to knock at the next late payer). The door will not open until you have dressed at the closet ("Not like this."): your
 look changes from undershirt to your outfit (`GEAR.undershirt`). The quest "A job, maybe" (Answer the door, Get dressed, Go down to the
-bar) is in the log and marked on the compass. **Berth Row** is one level (`berth-row`, also `berth`): a cold hallway 35 cells long
-and 3 wide, a cell door every 4 cells with an amber lamp; **every berth door is a real sliding door** (`holds`: shut ones held
-at 0; E says "Locked." on most, `unlocked` ones slide open and shut again when you walk off), small rooms behind them, and loops where
-doors open by themselves (someone looks out, steps out and back, locks up and returns), a dead stretch of lamps, a steam leak, a
-door stuck half open spitting sparks, a drip and a bucket. Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
+bar) is in the log and marked on the compass. **Berth Row** is one level (`berth-row`, also `berth`), planned in an ASCII plan at the top of its file: a hall 2 cells wide (ceiling 1.4
+through `ceils`, the berths 1.2) in structural bays of 3 cells (a `rib` on both walls in the middle of each wall, a berth door in the
+middle of each bay, a lamp per bay, `pipeRun` and `ventRound` on purpose), 9 berths a side. Rhythm breaks: the washroom with its lit sign
+and a line outside, a notice board, a dead-lamp stretch with a bedroll, a steam leak with a bin and bucket, a door stuck half open and
+sparking, and at the east end the lit lift lobby (3 x 4, ceiling 1.6) with the lift car from `liftCar` (`content/lift-car.js`) beyond its
+double door, seen straight down the hall. Berth rooms you can see into are furnished from one kit (`berth()` in the level file) with small
+differences. **Every berth door is a real door** (`doorStyle: "frame"`, `holds`: shut ones held
+at 0; E says "Locked." on most, `unlocked` ones slide open and shut again when you walk off), and loops where
+doors open by themselves (someone looks out, steps out and back). Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
 about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting), a pounding on a
-door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on the floor, a trade, a sweeper, a cough
-behind a door, Hob's round. At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
+door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on a bedroll, a trade, a sweeper, a cough
+behind a door, Hob's round; each person can be talked to (`addChat`, ids `row-...`). At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
 lamps) and the doors open on the next level (`well`, below). **The Dry Cell** (`dry-cell`,
 `content/levels/dry-cell.js`, life in `content/life/dry-cell.js`) is the old club made poor: the long window onto the fleet and the bar
 stay; one tired musician on a crate, crates, benches, stools and barrels, a bucket under a drip, a dead lamp, a steel patch in the
