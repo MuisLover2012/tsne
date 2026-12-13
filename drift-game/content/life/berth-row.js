@@ -25,6 +25,9 @@
     trB: L({ skin: 3, hair: 13, style: "long", suit: 13, dark: 14, acc: 2, brow: "thin" }),
     odd: L({ skin: 4, hair: 13, style: "bald", suit: 8, dark: 15, acc: 4, build: 0, beard: 13, bst: "stubble" }),
     inn: L({ skin: 4, hair: 0 }),
+    peek: L({ skin: 12, hair: 13, style: "short", suit: 8, dark: 14, acc: 11, build: 0, brow: "thin" }),
+    out: L({ skin: 3, hair: 15, style: "ponytail", suit: 2, dark: 15, acc: 4, ...COAT }),
+    latch: L({ skin: 4, hair: 0, style: "bald", suit: 14, dark: 0, acc: 13, beard: 0, bst: "stubble" }),
   };
   // ---- the shove: the must-have. Tarn is owed cells; he shoves Venn back into his room, follows him in, the door shuts ----
   const slide = []; // Venn staggers back through his doorway a step at a time, still facing Tarn
@@ -224,6 +227,49 @@ ${knock("hob", 0)}
 >0.4  hob walk to 28.5 10.2, 28.5 12.4 speed 0.9
 >0.2  hob hide
 `);
+  // ---- berth doors that open and close by themselves: someone looks out, someone goes out and comes back, someone locks up ----
+  addLifeScene(`
+scene peek "Someone looks out of Berth 4"
+cast pk = ${look.peek} at 4.5 3.1 face S name "Runner" voice mid
+0     pk feel wary .7
+2     pk walk to 4.5 4.5 face S speed 0.8
+>0.2  door 4 5 open over .6
+>0.5  pk walk to 4.5 5.45 speed 0.6
+>0.3  pk react lookaround
+>0.6  say pk "...Anyone there?"
+>1.4  pk look at 9 7
+>1.2  pk react shrug
+>0.3  pk walk to 4.5 4.3 face S speed 0.9
+>0.3  door 4 5 shut over .6
+>0.3  pk walk to 4.5 3.1 face S speed 0.9
+>3    wait 0.1
+`);
+  addLifeScene(`
+scene outing "Someone steps out into the dark stretch, and back"
+cast ot = ${look.out} at 24.5 3.2 face S name "Runner" voice woman
+12    door 24 5 open over .6
+>0.4  ot walk to 24.5 4.4, 24.5 6.3 speed 0.9
+>0.3  ot react lookaround
+>0.5  say ot "Pump's dry again."
+>1.8  ot look at 21 7
+>1.2  ot walk to 24.5 5.0, 24.5 3.2 face S speed 0.9
+>0.6  door 24 5 shut over .6
+>6    wait 0.1
+`);
+  addLifeScene(`
+scene latch "Someone locks up and goes out"
+cast lt = ${look.latch} at 32.5 3.2 face S name "Runner" voice low
+0     lt feel wary .6
+2     lt walk to 32.5 5.4, 32.5 6.35 speed 0.8
+>0.3  door 32 5 shut over .6
+>0.4  sfx clankL vol .6
+>0.3  say lt "Touch my things and I'll know."
+>1.5  lt walk to 34.2 6.4 speed 0.8
+>2    lt walk to 32.5 6.35 speed 0.8
+>0.3  door 32 5 open over .6
+>0.5  lt walk to 32.5 5.2, 32.5 3.2 face S speed 0.9
+>4    wait 0.1
+`);
   addLife("berth-row", [
     { scene: "shove", near: [20.5, 7, 8] },
     { scene: "counter", near: [4.5, 7, 3.6] },
@@ -238,5 +284,8 @@ ${knock("hob", 0)}
     { scene: "sweep", near: [32, 7, 10], loop: true },
     { scene: "cough", near: [16.5, 7, 7], loop: true },
     { scene: "hobround", event: "hobround" },
+    { scene: "peek", near: [4.5, 7, 9], loop: true },
+    { scene: "outing", near: [24.5, 7, 9], loop: true },
+    { scene: "latch", near: [32.5, 7, 9], loop: true },
   ]);
 })();

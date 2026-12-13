@@ -6,7 +6,7 @@ const INTRO_DATA = {
     id: "job",
     n: "A job, maybe",
     d: "Hob, who owns the berths, says he has found you work. Get dressed, go down to the bar and meet the man.",
-    steps: ["Answer the door", "Get dressed", "Go down to the bar"],
+    steps: ["Answer the door", "Get dressed", "Go down to the bar", "Meet the man at the bar"],
   },
   // waking: black, three bangs on the door, then the fade up and the stand-up; left alone, Hob knocks again
   wake: { knocks: [1.0, 1.55, 2.1], fadeFrom: 2.8, fadeLen: 1.4, riseFrom: 3.4, riseLen: 1.6, again: 14, callout: "Kid! Open the door." },

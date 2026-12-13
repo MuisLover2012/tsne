@@ -10,10 +10,11 @@
     DOORS_N = [4, 8, 12, 16, 20, 24, 28, 32], // door x of each berth, north and south side
     OPEN_N = [12, 20, 28], // north berths with the door held open (somebody inside)
     OPEN_S = [4, 12, 16, 24], // south berths held open (8 is yours)
-    HOLD_S = { 28: 0.45 }; // a door stuck half open
+    HOLD_S = { 28: 0.45 }, // a door stuck half open
+    UNLOCKED = [[20, 9], [32, 9]]; // shut berths you can open with E (empty rooms); every other shut door says "Locked."
+
   const rects = [[1, 6, 35, 8], [37, 6, 39, 8]],
     doors = [[36, 7]],
-    shut = [],
     holds = [],
     props = [],
     lamps = [];
@@ -26,10 +27,9 @@
       ["N", 5, OPEN_N.includes(dx)],
       ["S", 9, OPEN_S.includes(dx) || dx === 8 || dx in HOLD_S],
     ]) {
-      if (open) {
-        doors.push([dx, y]);
-        holds.push([dx, y, side === "S" && dx in HOLD_S ? HOLD_S[dx] : dx === 8 && side === "S" ? 0 : 1]);
-      } else shut.push([dx, y]);
+      // every berth door is a real sliding door; the shut ones are held shut (hold 0) until a life scene or you open them
+      doors.push([dx, y]);
+      holds.push([dx, y, open ? (side === "S" && dx in HOLD_S ? HOLD_S[dx] : dx === 8 && side === "S" ? 0 : 1) : 0]);
       // the amber lamp by the door, on the row side
       const ly = side === "N" ? 6.09 : 8.91,
         lx = dx + 1.22;
@@ -48,7 +48,7 @@
     if (dx % 8 === 4) props.push(["tableS", x0 + 2.2, n ? 2.3 : 11.7, 0]);
     if (dx % 12 === 4) props.push(["bucket", x0 + 2.4, n ? 1.4 : 13.4, 0]);
   };
-  for (const dx of DOORS_N) for (const s of ["N", "S"]) if ((s === "N" ? OPEN_N : OPEN_S).includes(dx) && !(s === "S" && (dx === 12 || dx === 24))) furnish(dx, s);
+  for (const dx of DOORS_N) for (const s of ["N", "S"]) if (!(s === "S" && (dx === 12 || dx === 24 || dx === 8))) furnish(dx, s);
   // the washroom (south 12): two steel toilets, a basin, a bucket; and a berth where two play dice at a small table (south 24)
   props.push(["toilet", 11.5, 13.5, -PI / 2], ["toilet", 12.6, 13.5, -PI / 2], ["basin", 13.85, 12.2, PI], ["bucket", 11.6, 10.5, 0], ["scrap", 13.0, 11.2, 2]);
   props.push(["bunkC", 23.5, 12.1, PI / 2], ["tableS", 24.5, 11.2, 0], ["stool", 24.5, 10.45, 0], ["stool", 24.5, 12.0, 0], ["bucket", 25.5, 13.4, 0]);
@@ -93,7 +93,6 @@
     rects,
     doors,
     tiles: {
-      K: shut,
       L: [[40, 6], [40, 8], [36, 6], [36, 8], ...[37, 38, 39].flatMap(x => [[x, 5], [x, 9]])],
       P: [[40, 7]],
     },
@@ -113,7 +112,8 @@
     dress: 0,
     dust: 160,
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
-    holds, // doors held open or part open: [x, y, 0..1]
+    holds, // doors held open, shut or part open: [x, y, 0..1] (every berth door is one)
+    unlocked: UNLOCKED, // shut doors E opens (the rest say "Locked."; js/18v-life.js)
     lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], arrive: [38, 7, PI], to: "well", lights: [0] },
     fx: [
       { k: "steam", x: 18, y: 5.9, z: 0.55, dir: [0, 1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint

@@ -94,5 +94,6 @@ Each layer only uses the ones below it.
 - [x] **The playable intro, part 1 (beats 1 to 5).** Berth 31 and Berth Row as one level, Hob's knock, talk and the hand-over of 5 cells,
   dressing, the quest "A job, maybe", the row's life (the shove and a dozen small scenes, `18v-life`, `LIFE.md`), the lift
   down to a placeholder `well`. New: `04d-berth`, `18u-intro`, `18v-life`, `content/intro.js`, `content/life/`.
+- [x] The Dry Cell, the Stranger and the "To be continued" card are built (`dry-cell`); real berth doors in Berth Row.
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).

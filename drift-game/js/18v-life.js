@@ -48,6 +48,36 @@ function lifeInit() {
   }
 }
 on("reset", lifeInit);
+// the level's shut doors you can use: E on an unlocked one slides it open (it shuts again when you are away), E on the rest says Locked
+on("built", () => {
+  const key = (x, y) => y * MW + x,
+    skip = LEVEL.intro && LEVEL.intro.doorCell ? key(...LEVEL.intro.doorCell) : -1,
+    open = (x, y) => (DOORS[key(x, y)] ? DOORS[key(x, y)].open > 0.05 : true);
+  for (const [x, y, v] of LEVEL.holds || []) {
+    if (v !== 0 || key(x, y) === skip) continue;
+    const free = (LEVEL.unlocked || []).some(u => u[0] === x && u[1] === y);
+    CUR.things.push({
+      get x() {
+        return open(x, y) || (LEVEL.intro && INTRO.on && INTRO.lock) ? -99 : x + 0.5;
+      },
+      y: y + 0.5,
+      n: "Door",
+      a: () => (free ? "open it" : "try it"),
+      f: () => {
+        if (!free) return void (toast("Locked.", 1.4), sfx("knock", 0.35, { pos: [x + 0.5, y + 0.5] }));
+        DOORS[key(x, y)].hold = 1;
+        DOORS[key(x, y)].user = true;
+      },
+    });
+  }
+});
+// a door you opened shuts again when you walk off
+on("tick", () => {
+  for (const k in DOORS) {
+    const D = DOORS[k];
+    if (D.user && Math.hypot(P.x - D.x - 0.5, P.y - D.y - 0.5) > 3.2) ((D.hold = 0), (D.user = false));
+  }
+});
 const lifeOf = id => LIFE.list.find(L => L.id === id);
 // start a scene by name (again, if it has run before)
 function lifeStart(id) {

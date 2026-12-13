@@ -1067,7 +1067,7 @@ you, more so if they were close.
 | 18r-cutfleet | the world round a space cutscene: the fleet (`fleetHull`, `fleetLayout`, `drawHulls`, window and pin lights `drawLights`, shuttles and far lights `drawTraffic`, dust `cutMotes`), a sky with no sun (`fleetSky`), the Concord (`drawConcord`: sphere, rings, dock) and the light it gives (`cutLight`) |
 | 18s-cutfight | fights in space cutscenes: the `fire`, `blast` and `dead` cues (`shipCue`), bolts (`fightBolts`, `drawBolts`), hits and blasts (`drawHit`, `drawBlast`, `drawRing`), smoke from wounds (`drawWound`), parts torn loose (`loosePart`), dying engines (`enginePower`), the dead ship's turn (`shipAt`), their sounds (`cutFightSound`) |
 | 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch checker (`actTouches`, `actCheck`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
-| 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), the lift ride (`introRide`, `rideTick`, `arriveTick`), moving between levels keeping your things (`introGo`). Words in `content/intro.js` |
+| 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), the lift ride (`introRide`, `rideTick`, `arriveTick`), moving between levels keeping your things (`introGo`), a level's `exits` (`introExit`), meeting the man at the bar (`introMeetTalk`, `introMet`, the "To be continued" card). Words in `content/intro.js` |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
@@ -1082,13 +1082,21 @@ toilet and basin, a closet, one bulb) and stand. E on the door: Hob, who owns th
 he goes on to knock at the next late payer). The door will not open until you have dressed at the closet ("Not like this."): your
 look changes from undershirt to your outfit (`GEAR.undershirt`). The quest "A job, maybe" (Answer the door, Get dressed, Go down to the
 bar) is in the log and marked on the compass. **Berth Row** is one level (`berth-row`, also `berth`): a cold hallway 35 cells long
-and 3 wide, a cell door every 4 cells with an amber lamp, small rooms behind the open ones, a dead stretch of lamps, a steam leak, a
+and 3 wide, a cell door every 4 cells with an amber lamp; **every berth door is a real sliding door** (`holds`: shut ones held
+at 0; E says "Locked." on most, `unlocked` ones slide open and shut again when you walk off), small rooms behind them, and loops where
+doors open by themselves (someone looks out, steps out and back, locks up and returns), a dead stretch of lamps, a steam leak, a
 door stuck half open spitting sparks, a drip and a bucket. Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
 about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting), a pounding on a
 door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on the floor, a trade, a sweeper, a cough
 behind a door, Hob's round. At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
-lamps) and the doors open on the next level (`well`, a placeholder until the Well is built). Levels may have `lift`, `intro`, `holds`,
-`fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
+lamps) and the doors open on the next level (`well`, a placeholder until the Well is built). **The Dry Cell** (`dry-cell`,
+`content/levels/dry-cell.js`, life in `content/life/dry-cell.js`) is the old club made poor: the long window onto the fleet and the bar
+stay; one tired musician on a crate, crates, benches, stools and barrels, a bucket under a drip, a dead lamp, a steel patch in the
+window, a bartender, an old woman asleep at a table, two muttering over cells, a hooded smoker. At the far end of the bar waits the
+Stranger (a person of the level, the cloaked look from `opening/STYLE.md`). Come within `meet.near` cells or press E: he turns, says
+"You're the runner, yeah?", you nod, a card "To be continued" shows, and you are free in the bar (the step "Go down to the bar" is done
+on entering, "Meet the man at the bar" on meeting). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
+`unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves

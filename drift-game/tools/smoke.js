@@ -4907,7 +4907,7 @@ hide people
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
       black: $("cutFade").style.opacity === "1",
       bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "undershirt",
-      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 3,
+      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 4,
       people: !!personById("hob"),
     }));
     check("intro: #intro starts in the bunk of Berth 31, black, in your undershirt, with its quest", Object.values(start).every(Boolean), start);
@@ -5010,6 +5010,43 @@ hide people
       return r;
     });
     check("intro: Berth Row has 8+ people in 6+ scenes; the shove runs (push, stagger into the room, door shuts, shouting)", life.people >= 8 && life.scenes >= 6 && life.started && life.inside && life.pushed && life.doorShut && life.spoke && life.fx, life);
+    const bdoors = await iv(() => {
+      const r = {},
+        berth = [];
+      for (const dx of [4, 8, 12, 16, 20, 24, 28, 32]) for (const y of [5, 9]) berth.push(y * MW + dx);
+      r.real = berth.every(k => DOORS[k] && MAP[(k / MW) | 0][k % MW] === "D" && CUR.dtex[k]);
+      r.shutByDefault = [4, 8, 16, 24, 32].every(dx => LEVEL.holds.some(h => h[0] === dx && h[1] === 5 && h[2] === 0));
+      // E on a locked door: Locked.; E on an unlocked one slides it open, and it shuts again when you leave
+      P.x = 8.5;
+      P.y = 6.5;
+      P.a = -Math.PI / 2;
+      sim(0.3);
+      r.lockedPrompt = $("prompt").textContent.includes("Door");
+      promptCB();
+      r.locked = $("toast").textContent === "Locked." && DOORS[5 * MW + 8].open < 0.1;
+      P.x = 20.5;
+      P.y = 8.4;
+      P.a = Math.PI / 2;
+      sim(0.3);
+      r.freePrompt = $("prompt").textContent.includes("open it");
+      promptCB();
+      sim(0.9);
+      r.opened = DOORS[9 * MW + 20].open > 0.9;
+      P.x = 30;
+      P.y = 7;
+      sim(1.2);
+      r.closed = DOORS[9 * MW + 20].open < 0.1;
+      // a door that opens by itself: someone looks out of Berth 4, then goes back in and it shuts
+      P.x = 5.6;
+      P.y = 7.6;
+      P.a = -Math.PI / 2;
+      lifeStart("peek");
+      let max = 0;
+      sim(23, () => void (max = Math.max(max, DOORS[5 * MW + 4].open)));
+      r.lifeOpens = max > 0.9 && DOORS[5 * MW + 4].open < 0.1;
+      return r;
+    });
+    check("intro: every berth door is a real sliding door (shut ones held shut); locked ones say Locked., unlocked ones open with E; life scenes open and shut theirs", Object.values(bdoors).every(Boolean), bdoors);
     const lift = await iv(() => {
       const r = {};
       P.x = 38.9;
@@ -5041,6 +5078,49 @@ hide people
       return { step: INTRO.step === 3 && INTRO.dressed, quest: QUEST_LOG[0].id === "job", level: LEVEL.id === "well" };
     });
     check("intro: your place in the intro is in the save", Object.values(save).every(Boolean), save);
+    const bar = await iv(() => {
+      const r = {};
+      r.warns = [];
+      INTRO.step = 3;
+      INTRO.met = false;
+      introGo("dry-cell");
+      const A = LEVEL.arrive;
+      Object.assign(P, { x: A[0], y: A[1], a: A[2] });
+      sim(0.5);
+      r.loaded = LEVEL.id === "dry-cell" && LEVEL.exits[0].to === "well" && INTRO.step === 5;
+      r.exit = !!CUR.things.find(t => t.n === "Door" && t.a().includes("The Well"));
+      r.quest = QUEST_LOG[0].steps[2].done() && !QUEST_LOG[0].steps[3].done() && trackedStep().t === "Meet the man at the bar" && !!trackedStep().where();
+      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => q.loop && q.state === "run");
+      r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
+      const st = personById("stranger");
+      r.stranger = !!st && st.wear && st.wear.cowl === 15;
+      // walking up to him starts the talk by itself, with his one line, then the card, then you are free
+      P.x = 8.4;
+      P.y = 5.1;
+      P.a = Math.atan2(st.y - P.y, st.x - P.x);
+      sim(10, () => {
+        if (TALK.p) return false;
+        P.x += Math.cos(P.a) * 0.03;
+        P.y += Math.sin(P.a) * 0.03;
+      });
+      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're the runner, yeah?";
+      talkPick(0);
+      sim(1.5);
+      r.card = INTRO.lock === "card" && $("cutTitle").textContent === "To be continued" && INTRO.met && QUEST_LOG[0].steps[3].done();
+      sim(5);
+      r.free = !INTRO.lock && $("cutTitle").style.display === "none" && $("cutFade").style.display === "none";
+      // and the door out leads back to the Well, arriving where its level says
+      const ex = CUR.things.find(t => t.a().includes("The Well"));
+      P.x = ex.x + 1;
+      P.y = ex.y;
+      P.a = Math.PI;
+      sim(0.3);
+      ex.f();
+      sim(2.5);
+      r.back = LEVEL.id === "well" && !INTRO.lock;
+      return r;
+    });
+    check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),

@@ -145,7 +145,7 @@ function frame(t) {
 }
 // frames taking over 20 ms for 4 seconds of play at more than Low detail: say once where to lower it
 function slowHint(ms, dt) {
-  if (slowSaid || QUALITY === 1 || PAUSEO || MENUO) return;
+  if (slowSaid || QUALITY === 1 || PAUSEO || MENUO || navigator.webdriver) return; // not in headless runs (smoke, screenshots)
   slowT = ms > 20 ? slowT + dt : Math.max(0, slowT - dt);
   if (slowT < 4) return;
   slowSaid = true;

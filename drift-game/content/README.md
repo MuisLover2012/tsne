@@ -12,8 +12,10 @@ content/
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
     berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro (also reachable as `berth`)
     well.js            the Well, the main hall (a bare placeholder until it is built)
+    dry-cell.js       the Dry Cell, the bar at the bottom of the Well, with the Stranger (the end of the built intro)
   life/
     berth-row.js       the little scenes between the people of Berth Row (js/18v-life.js, guide LIFE.md)
+    dry-cell.js        the few worn people of the bar (js/18v-life.js)
   intro.js             the intro's words, numbers and the hand-over scene (js/18u-intro.js)
   space/
     hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
@@ -59,9 +61,10 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `cabin` | optional, for your own ship's deck (`js/17f-cabin.js`): `{ helm: { x, y }, bunk: { x, y }, locker: { x, y }, bunks, galley }`, the seat back to flying, the bunk (and crew bunks) to sleep, the lockers, the galley's hot ration |
 | `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L brushed lift steel, P a lift panel) |
 | `doorTex`, `warm` | `doorTex`: `{ "*": "K", "36,7": "L" }` gives door cells a `WTEX` look; `warm`: 0 to 1, lit surfaces take amber lamplight, shadows stay cold (js/13-walk, 18r `washLight`) |
-| `holds`, `fx`, `life` | doors held open or part open `[[x, y, 0..1]]`; ambient decay `[{ k: "steam" \| "sparks" \| "drip", x, y, z, ... }]`; the name of a list of life scenes (`addLife`). All in `LIFE.md` |
+| `holds`, `unlocked`, `fx`, `life` | doors held open, shut or part open `[[x, y, 0..1]]` (a shut one says "Locked." on E, unless it is in `unlocked: [[x, y]]`, which E slides open until you walk away); ambient decay `[{ k: "steam" \| "sparks" \| "drip", x, y, z, ... }]`; the name of a list of life scenes (`addLife`). All in `LIFE.md` |
 | `lift`, `intro` | the lift: `{ door: [x, y], at: [x, y], panel: [x, y], arrive: [x, y, facing], to: level id, lights: [indexes into `lights` that are the passing lamps (kind "pulse")] }` (js/18u-intro.js: E on the panel rides to `to`, where you arrive standing at its `lift.arrive` with the door opening); `intro`: where the intro's door, closet and goal are (berth-row.js) |
 | `spots` | optional: named places a cutscene aims at, `{ name: [x, y, facing] }` (Runner Seven: helm, seat2, closet, lockDoor, lock, hold, ...) |
+| `arrive`, `exits`, `meet` | the intro's way between levels: `arrive: [x, y, facing]` where you stand coming in through a door; `exits: [{ x, y, to, n }]` E on the door at (x, y) fades and loads level `to`; `meet: { who, near, line, answer, card, time }` the person (of `people`) you meet by coming within `near` cells or E: his one line, your answer, a title card for `time` seconds (dry-cell.js, js/18u-intro.js) |
 | `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out; `ship: true` on your runner's own deck: the spacewalk is round the runner where it holds station |
 
 Only `id`, `name`, `w`, `h`, `rects`, `spawn`, `air`, `amb` and `gain` are needed; the rest can be left out.

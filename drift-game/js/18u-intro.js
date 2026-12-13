@@ -5,8 +5,8 @@
 // Berth Row (its people are life scenes, 18v) to the lift, press the panel: the doors shut, a heavy ride of a few seconds, and
 // the doors open on the next level (`well`). Where things are lives in the levels (`intro`, `lift`), the lines and the quest in
 // content/intro.js (INTRO_DATA); this file is the flow and the lift, and works for any level with a `lift` block.
-const INTRO = { on: false, step: 0, dressed: false, lock: null, t: 0, ride: null, fade: 0, idle: 0 };
-// steps: 0 not in the intro, 1 answer the door, 2 get dressed, 3 go down to the bar (dressed), 5 arrived at the bar
+const INTRO = { on: false, step: 0, dressed: false, met: false, lock: null, t: 0, ride: null, fade: 0, idle: 0 };
+// steps: 0 not in the intro, 1 answer the door, 2 get dressed, 3 go down to the bar (dressed), 5 in the bar (meet the man), 6 met him
 const introSpot = k => (LEVEL.intro && LEVEL.intro[k]) || null;
 // the quest in the log ("A job, maybe"); it is only there while the intro is
 function introQuest(on) {
@@ -22,7 +22,8 @@ function introQuest(on) {
     steps: [
       { t: Q.steps[0], done: () => INTRO.step >= 2, where: () => introSpot("door") },
       { t: Q.steps[1], done: () => INTRO.dressed, where: () => introSpot("closet") },
-      { t: Q.steps[2], done: () => !!QF.bar, where: () => (INTRO.step >= 3 ? introSpot("goal") : null) },
+      { t: Q.steps[2], done: () => INTRO.step >= 5, where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null) },
+      { t: Q.steps[3], done: () => INTRO.met, where: () => (INTRO.step === 5 && LEVEL.meet ? personSpot(LEVEL.meet.who) : null) },
     ],
   });
 }
@@ -39,6 +40,7 @@ function introStart() {
   INTRO.on = true;
   INTRO.step = 1;
   INTRO.dressed = false;
+  INTRO.met = false;
   INTRO.ride = null;
   introGo("berth-row");
   S.armed = false;
@@ -60,8 +62,71 @@ function introGo(id) {
   resetRoom(0);
   Object.assign(S, keep);
 }
+// where a person of the level stands now (the compass mark)
+function personSpot(id) {
+  const p = personById(id);
+  return p ? { x: p.x, y: p.y } : null;
+}
+// ---- doors to other levels (`exits` in a level), a minimal version: E on one fades out, loads `to`, and puts you at its `arrive` ----
+// (own function, kept apart so the Well's general exits can replace it)
+function introExit(e) {
+  if (!LEVELS[e.to]) return void toast("The door does not open.", 1.6);
+  INTRO.lock = "exit";
+  INTRO.t = 0;
+  INTRO.to = e.to;
+  setPrompt(null);
+  sfx("door", 0.8, { pos: [e.x, e.y] });
+}
+// the exit's fade: out, the other level, in
+function introExitTick(t) {
+  if (INTRO.to) {
+    introFade(clamp(t / 0.45, 0, 1));
+    if (t < 0.55) return;
+    const to = INTRO.to;
+    INTRO.to = null;
+    introGo(to);
+    const A = LEVEL.arrive || LEVEL.spawn;
+    Object.assign(P, { x: A[0], y: A[1], a: A[2] });
+    INTRO.t = 0;
+    return;
+  }
+  introFade(clamp(1 - t / 0.6, 0, 1));
+  if (t > 0.6) INTRO.lock = null;
+}
+on("built", () => {
+  for (const e of LEVEL.exits || [])
+    CUR.things.push({ x: e.x, y: e.y, n: "Door", a: () => "go to " + e.n, f: () => introExit(e) });
+});
+// ---- meeting the man at the bar: come close or press E; he turns, says his line, a card, then you are free ----
+// the talk is his only node: the line and one nod; the nod ends it with the card
+function introMeetTalk() {
+  const M = LEVEL.meet;
+  return { text: M.line, opts: [[M.answer, () => (introMet(), null)]] };
+}
+// the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
+function introMet() {
+  if (INTRO.met) return;
+  INTRO.met = true;
+  INTRO.step = 6;
+  INTRO.lock = "card";
+  INTRO.t = 0;
+  setPrompt(null);
+}
+// the nearness trigger: within `near` cells of him, the first time
+on("tick", () => {
+  const M = LEVEL.meet;
+  if (!INTRO.on || !M || INTRO.met || INTRO.step !== 5 || INTRO.lock || TALK.p || CUT.on) return;
+  const p = personById(M.who);
+  if (p && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
+});
 on("reset", () => {
   if (!INTRO.on) return;
+  const st = LEVEL.meet && personById(LEVEL.meet.who);
+  if (st) {
+    st.talk = introMeetTalk; // the man at the bar
+    if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
+    if (INTRO.step === 5) toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3], 3.5);
+  }
   const hob = personById("hob");
   if (hob) {
     hob.talk = introHobTalk;
@@ -222,6 +287,19 @@ function introLock(dt) {
       if (INTRO.step < 3 && INTRO.step >= 2) INTRO.step = 3;
       toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[2], 3.5);
     }
+  } else if (INTRO.lock === "exit") introExitTick(t);
+  else if (INTRO.lock === "card") {
+    const M = LEVEL.meet,
+      k = Math.min(1, t / 0.8, (M.time - t) / 0.8);
+    introFade(0.7 * clamp(k, 0, 1));
+    $("cutTitle").style.display = "flex";
+    $("cutTitle").innerHTML = `<div><h1>${M.card}</h1></div>`;
+    $("cutTitle").style.opacity = clamp(k, 0, 1).toFixed(2);
+    if (t >= M.time) {
+      INTRO.lock = null;
+      introFade(0);
+      $("cutTitle").style.display = "none";
+    }
   } else if (INTRO.lock !== "cells") INTRO.lock = null;
   P.vx = P.vy = P.spd = 0;
 }
@@ -329,9 +407,10 @@ on("newgame", () => {
 // the intro is part of a save: where you are in it
 saveable(
   "intro",
-  () => ({ on: INTRO.on, step: INTRO.step, dressed: INTRO.dressed }),
+  () => ({ on: INTRO.on, step: INTRO.step, dressed: INTRO.dressed, met: INTRO.met }),
   d => {
     INTRO.on = !!d.on;
+    INTRO.met = !!d.met;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
     INTRO.lock = INTRO.ride = INTRO.arrive = null;
