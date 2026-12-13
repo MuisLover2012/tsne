@@ -296,7 +296,7 @@ WV.dry = [
 ];
 
 // ---- the Well: wall looks and shop signs (content/levels/well.js) ----
-// a cell door in the tiered rim wall, with a small lamp on its plate: lit (W), dead (V)
+// a shut unit's door in the concrete, with a small lamp on its plate: lit (W), dead (V)
 const wellDoor = lit => (x, y) => {
   if (x >= 5 && x <= 24 && y >= 4) {
     if (x === 5 || x === 24) return [0, 0];
@@ -308,24 +308,21 @@ const wellDoor = lit => (x, y) => {
   }
   if (x >= 27 && x <= 30 && y >= 7 && y <= 11)
     return x === 27 || x === 30 || y === 7 || y === 11 ? [15, 0] : lit ? [19, 0] : [15, 0.2];
-  return plates(x, y);
+  if (x === 0) return [0, 0.15];
+  if (x === 1) return [13, 0.1];
+  return [14, 0.05 + (y / 31) * 0.12];
 };
-WTEX.W = wall(wellDoor(true), { k: 61, dirt: 1.3, rv: 1 });
-WTEX.V = wall(wellDoor(false), { k: 62, dirt: 1.5, rv: 1 });
-// a thick steel parapet that stands waist high (`low` in a level: a short wall you can see over) and a shop counter of the same height
-const lowWall = (cap, body, glow) => (x, y) => {
-  if (y === 14) return [cap, 0.2];
-  if (y === 15) return [0, 0];
-  if (y > 15 && y < 27) {
-    if (glow && y === 17 && x > 3 && x < 28) return [glow, 0];
-    if (x === 0 || x === 16) return [0, 0];
-    if (y === 19 && (x === 3 || x === 13 || x === 19 || x === 29)) return [12, 0];
-    return [body, -0.2 + ((y - 15) / 12) * 0.4];
-  }
-  return [body, 0];
+WTEX.W = wall(wellDoor(true), { k: 61, dirt: 0.8 });
+WTEX.V = wall(wellDoor(false), { k: 62, dirt: 0.9 });
+// a shop counter that stands waist high (tile Q in a level with `low`: a short wall you see over), drawn from its top
+// (13-walk draws a short wall's top rows): a cap, its shadow, the panelled front
+const lowWall = (cap, body) => (x, y) => {
+  if (y <= 1) return [cap, y ? 0.05 : -0.15];
+  if (y === 2) return [0, 0];
+  if (x === 0 || x === 16) return [0, 0];
+  return [body, -0.2 + ((y - 3) / 9) * 0.4];
 };
-WTEX.R = wall(lowWall(13, 14), { k: 63, dirt: 1.4 });
-WTEX.Q = wall(lowWall(4, 15, 0), { k: 64, dirt: 1.2 });
+WTEX.Q = mk(lowWall(4, 15), { wear: 0, flat: true });
 // the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; the clinic's with a green cross; the
 // debt collector's with a red bar
 const doorLeaf = (port, c) => (x, y) => {
@@ -430,45 +427,44 @@ const liftBody = leaf => (x, y) => {
 };
 WTEX.l = wall(liftBody(true), { k: 93, trim: 14, dirt: 0.4, grain: 0.35 });
 WV.liftcar = [wall(liftBody(false), { k: 94, trim: 14, dirt: 0.4, grain: 0.35 })];
-// the Well: poured concrete in tall bays with a steel band at two heights, an expansion joint on every cell edge
+// the Well: plain poured concrete in big panels, one cell wide and one storey high, a joint on every cell edge and every
+// storey line. World-aligned (`wa`): its storey lines sit at the same height all round the hall, whatever the floor under
+// them, so a wall reads as one run of panels across cells and floor steps. Flat (no parallax) and without wall()'s
+// cornice and kick plate, which belong to a floor
 const wellBody = (x, y) => {
-  if (x === 0) return [0, 0.1];
-  if (x === 1) return [13, 0.05];
-  if (y === 9 || y === 20) return [13, 0.15];
-  if (y === 10 || y === 21) return [0, 0];
-  if ((y > 10 && y < 20) || y > 21) return [14, 0.05 + vnz(x / 3, y / 3, 95, 8) * 0.3];
-  return [15, 0.1 + vnz(x / 3, y / 3, 96, 8) * 0.25];
+  if (x <= 1 || y <= 1) return [15, 0.1]; // the joint: two texels, so it still shows (and holds still) on the far copies
+  return [14, 0.05 + (vnz(x / 6, y / 6, 95, 6) - 0.5) * 0.25 + (y / 31) * 0.12];
 };
-WTEX.w = wall(wellBody, { k: 95, dirt: 1.0 });
-WV.well = [wall(wellBody, { k: 96, dirt: 1.0 }), wall(wellBody, { k: 97, dirt: 1.2 })];
-// the Well's tiers of cell doors: two walkway levels of small doors in eight to a cell, a lamp over some, a rail between.
-// Use it only on the wall high above the top landing, seen across the void
-const tiers = (x, y) => {
-  if (y === 13 || y === 26) return [13, 0.2];
-  if (y === 14 || y === 27) return [0, 0];
-  const row = y < 13 ? 0 : 1,
-    top = row ? 16 : 5,
-    m = x % 8,
-    lit = hsh(x >> 3, row, 98) < 0.4;
-  if (y >= top && y <= top + 6 && m >= 2 && m <= 5) {
-    if (y === top) return [lit ? 19 : 15, 0];
-    return [y <= top + 1 ? 0 : 15, y > top + 2 ? 0.1 : 0.3];
-  }
-  return [14, 0.05 + vnz(x / 3, y / 3, 99, 8) * 0.25];
-};
-WTEX.u = wall(tiers, { k: 98, dirt: 1.2 });
-// the Well's parapet band: a thick steel-and-concrete wall waist high, one colour, with a lit edge along the top (`low` tile)
-const parapetBody = (x, y) => {
-  if (y === 14) return [19, 0];
-  if (y === 15) return [0, 0];
-  if (y === 16) return [13, 0.15];
-  if (y > 16 && y < 27) {
-    if (x === 0 || x === 16) return [0, 0];
-    return [14, -0.15 + ((y - 16) / 10) * 0.35];
-  }
-  return [14, 0];
-};
-WTEX.p = wall(parapetBody, { k: 100, dirt: 1.0 });
+WTEX.w = Object.assign(mk(wellBody, { wear: 0, grain: 0.06, flat: true }), { wa: true });
+WV.well = [WTEX.w]; // one look for every plain cell: no panel changes from cell to cell
+// the Well's tiles: O the outer wall, M U (and Y J on the inner fronts) a shut unit's door, lamp lit or dead, under concrete
+const withUp = (t, up) => Object.assign(Object.create(t), { up });
+Object.assign(WTEX, { O: WTEX.w, M: withUp(WTEX.W, WTEX.w), U: withUp(WTEX.V, WTEX.w) });
+Object.assign(WTEX, { Y: WTEX.M, J: WTEX.U });
+// the Well's parapet: a thick concrete band, waist high, drawn from its top (13-walk draws a short wall's top rows): a
+// light steel cap, its shadow line, then the concrete face, darker toward the foot. No glow: the lamps light the cap
+WTEX.R = mk(
+  (x, y) => {
+    if (y <= 1) return [13, y ? 0.05 : -0.15];
+    if (y <= 3) return [15, 0.1];
+    return [14, 0.0 + (vnz(x / 6, y / 6, 100, 6) - 0.5) * 0.2 + ((y - 4) / 8) * 0.25];
+  },
+  { wear: 0, grain: 0.06, flat: true },
+);
+// the Dry Cell's front (tile A): warm lit panes either side of its door, shelves of bottles behind; concrete above
+WTEX.A = Object.assign(
+  wall(
+    (x, y) => {
+      if (x < 2 || x === 15 || x === 16 || y < 6) return [0, 0]; // mullions and the head
+      if (y > 23) return [13, 0.1]; // the sill
+      if (y === 12 || y === 19) return [3, 0.1]; // shelves
+      if ((y > 8 && y < 12 && x % 5 === 2) || (y > 15 && y < 19 && x % 5 === 0)) return [7, 0.2]; // bottles
+      return [19, 0];
+    },
+    { k: 102, dirt: 0.8 },
+  ),
+  { up: WTEX.w },
+);
 // the bar: dark stained boards up to a rail at half height, darker plaster over; a polished counter front
 const barBody = sconce => (x, y) => {
   if (y >= 15) {
@@ -594,9 +590,9 @@ FLOOR_TEX.barF = [
     { wear: 0.6, grain: 0.15 },
   ),
 ];
-// the Well: poured concrete slabs, a joint every half cell
+// the Well: poured concrete, one slab a cell, a two-texel joint on its edges (so it holds still on the far copies)
 FLOOR_TEX.concF = [
-  mk((x, y) => (x === 0 || y === 0 || x === 16 ? [0, 0.15] : [14, -0.1 + fbase(x, y, 116) * 1.2]), { wear: 0.3, grain: 0.08 }),
+  mk((x, y) => (x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.1 + fbase(x, y, 116) * 0.8]), { wear: 0, grain: 0.06 }),
 ];
 
 // ---- ceilings, by name: CEIL_SETS[name] is a list like CEILS (06-level reads it with a level's `ceilTex`, once the engine has it)

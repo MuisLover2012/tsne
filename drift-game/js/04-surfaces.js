@@ -99,7 +99,9 @@ function mk(fn, o = {}) {
       }
   return { c, s, h, ...shrink(c, s) };
 }
-// the 32 copy of a 64 texture, for far walls: every other colour, the relief averaged
+// the smaller copies of a 64 texture, for far surfaces: c2 (32, every other colour, the relief averaged, as it always was)
+// and c3, c4 (16 and 8: each texel the commonest colour of its 4x4 or 8x8 block and the block's mean relief, so thin lines
+// and lone lit specks fade out with distance instead of shimmering). mc / ms list the four sizes, largest first
 function shrink(c, s) {
   const c2 = new Uint8Array(1024),
     s2 = new Int8Array(1024);
@@ -109,7 +111,40 @@ function shrink(c, s) {
       c2[y * 32 + x] = c[i];
       s2[y * 32 + x] = Math.round((s[i] + s[i + 1] + s[i + 64] + s[i + 65]) / 4);
     }
-  return { c2, s2 };
+  const [c3, s3] = blockMip(c, s, 4),
+    [c4, s4] = blockMip(c, s, 8);
+  return { c2, s2, c3, s3, c4, s4, mc: [c, c2, c3, c4], ms: [s, s2, s3, s4] };
+}
+const MIPN = new Uint16Array(256),
+  MIPG = new Uint16Array(256);
+// one far copy of a 64 texture: a texel per b x b block, its mean relief and its colour: the block's own when that fills
+// more than 3/4 of it, else the texture's main colour (so thin lines, the crossings of seams and lone specks fade into
+// the surface instead of breaking up into dashes and dots)
+function blockMip(c, s, b) {
+  MIPG.fill(0);
+  let main = 0;
+  for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
+  const n = 64 / b,
+    oc = new Uint8Array(n * n),
+    os = new Int8Array(n * n);
+  for (let by = 0; by < n; by++)
+    for (let bx = 0; bx < n; bx++) {
+      let best = 0,
+        top = -1,
+        sum = 0;
+      for (let y = by * b; y < by * b + b; y++)
+        for (let x = bx * b; x < bx * b + b; x++) {
+          const i = y * 64 + x,
+            k = c[i],
+            m = ++MIPN[k];
+          sum += s[i];
+          if (m > top) ((top = m), (best = k));
+        }
+      for (let y = by * b; y < by * b + b; y++) for (let x = bx * b; x < bx * b + b; x++) MIPN[c[y * 64 + x]] = 0;
+      oc[by * n + bx] = top * 4 > b * b * 3 ? best : main;
+      os[by * n + bx] = Math.round(sum / (b * b));
+    }
+  return [oc, os];
 }
 const PLUM = PAL.map(
   h => parseInt(h.slice(0, 2), 16) * 0.3 + parseInt(h.slice(2, 4), 16) * 0.55 + parseInt(h.slice(4, 6), 16) * 0.15,

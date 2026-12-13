@@ -139,6 +139,7 @@ function buildRoom() {
     air: L.air,
     fcat: new Array(W * H).fill("s"),
     spawn: L.spawn,
+    step: L.step || null, // `step`: the WTEX key of a low step's face between floor heights (else plain wall)
     low: L.low || 0, // height of the short wall cells (tiles R and Q: parapets and counters you can see over), 0 for none
     nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0

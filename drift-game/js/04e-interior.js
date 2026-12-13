@@ -75,6 +75,20 @@ const basinModel = model(
   64,
 );
 // a sign box: a dark housing with a lit panel and script in one colour
+// a lamp hood over a door: a steel box 0.6 wide, lit (colour c) under it and along its front edge
+const hoodLamp = c =>
+  model(
+    40,
+    8,
+    6,
+    k => {
+      k.box(0, 39, 0, 7, 2, 5, 15);
+      k.box(0, 39, 0, 7, 5, 5, 13);
+      k.box(2, 37, 1, 6, 0, 1, c);
+      k.box(2, 37, 7, 7, 2, 2, c);
+    },
+    64,
+  );
 const signModel = (seed, c) =>
   model(
     60,
@@ -704,6 +718,12 @@ Object.assign(PROP_M, {
   signBoxC: signModel(23, 27),
   signBoxG: signModel(53, 22),
   signBoxR: signModel(41, 18),
+  // a plain lamp over a shop's door in the Well: a steel hood, a lit strip under it and along its front, no lettering
+  // (amber; C, G, R the other shops' colours)
+  hoodLamp: hoodLamp(19),
+  hoodLampC: hoodLamp(27),
+  hoodLampG: hoodLamp(22),
+  hoodLampR: hoodLamp(18),
   // ---- the Well and the plaza ----
   // one cell of the Well's parapet: a thick concrete-and-steel band, 0.9 m high, a lit top edge on the void side (the front)
   parapet: model(

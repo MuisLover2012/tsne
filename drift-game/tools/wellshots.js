@@ -21,7 +21,23 @@ const args = process.argv.slice(2),
   pg.on("pageerror", e => errs.push(e.message));
   await pg.goto(URL);
   await pg.waitForTimeout(800);
-  if (args.includes("--deck"))
+  if (args.includes("--deck")) {
+    // two stills of the training deck, looking down its long hall
+    for (const [i, [x, y, a]] of [[2.5, 7.5, 0], [43.5, 3.5, Math.PI]].entries()) {
+      await pg.evaluate(
+        ([x, y, a]) => {
+          useLevel("training");
+          resetRoom(0);
+          while (LAZY.length) warmModels(50);
+          introFade(0);
+          Object.assign(P, { x, y, a, vx: 0, vy: 0 });
+          renderWalk();
+          present();
+        },
+        [x, y, a],
+      );
+      await pg.screenshot({ path: path.join(OUT, PRE + "deck-" + (i + 1) + ".png") });
+    }
     console.log(
       "deck hash",
       await pg.evaluate(() => {
@@ -37,6 +53,7 @@ const args = process.argv.slice(2),
         return h;
       }),
     );
+  }
   const spots = await pg.evaluate(() => {
     INTRO.lock = null;
     INTRO.step = 3;

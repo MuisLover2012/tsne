@@ -3,11 +3,11 @@
 // turn and a half down round the void in straight runs with flat corners, from the lift (top, south) to the plaza at the
 // bottom, where the Dry Cell's lit front faces the lift across the void. Every run has the same rhythm: a column (pilaster)
 // every 4 cells and one unit front of 3 cells between each pair; the floor steps a little once a bay, under the columns.
-// One material: worn poured concrete with steel bands; the cell doors of the housing tiers fill the outer wall above the
-// top ring. The map as built (north up, 31 x 31; letters a..j the floor from low to high, ^ the landing, R the parapets,
+// One material: plain poured concrete in big world-aligned panels (a joint on every cell edge and storey line), up to the
+// roof. The map as built (north up, 31 x 31; letters a..j the floor from low to high, ^ the landing, R the parapets,
 // D doors, O the outer wall, L the lift car's steel):
 //
-//   ##OOO#OOO#OOO#ODO#OOO#OOO#OOO##   outer wall: unit fronts at the lane, housing tiers above, a column every 4 cells
+//   ##OOO#OOO#OOO#ODO#OOO#OOO#OOO##   outer wall: unit fronts at the lane, concrete above, a column every 4 cells
 //   #OggggggggggggffffffffffffeeeeO#   top ring, north run (the loan sharks), falling east
 //   ##hhhRRRRRRRRRRRRRRRRRRRRReee##   its parapet
 //   #OhhhR#########D#########ReeeO#   the inner front: the DRY CELL's door (D) in the middle, facing the lift
@@ -263,19 +263,19 @@
   for (const f of Object.values(fronts)) {
     if (((f.t % 4) + 4) % 4 !== 2) continue;
     f.pil = true;
-    // a round column before every pilaster of the top ring (it runs up past the housing); the inner ring's pilasters are its
+    // a round column before every pilaster of the top ring (it runs up the outer wall); the inner ring's pilasters are its
     // plain wall cells with a lamp each: fewer models to draw in the busiest views
     if (f.r === 14) prop("column", f, -0.2, 0);
     lamp(f, -0.45, 1.25, AMBER, 1.5, 3.6, (f.x * 7 + f.y) % 11 === 0 ? 1 : 0);
   }
-  // each named unit: its ring, side, middle (t), how its 3 cells are fitted out, its sign, its light
+  // each named unit: its ring, side, middle (t), how its 3 cells are fitted out, the lamp hood over its door, its light
   const UNITS = [
-    { id: "store", n: "General store", r: 14, side: "S", t: -6, kind: "shop", sign: "signBoxC", c: [140, 215, 225] },
-    { id: "hall", n: "Hiring Hall", r: 14, side: "W", t: 0, kind: "hall", sign: "signBox", c: [255, 176, 96] },
-    { id: "loan", n: "Loan sharks", r: 14, side: "N", t: -4, kind: "grille", sign: "signBoxG", c: [180, 240, 140] },
-    { id: "debt", n: "Debt collector", r: 14, side: "E", t: 0, kind: "office", sign: "signBoxR", c: [255, 96, 84] },
-    { id: "clinic", n: "Clinic", r: 9, side: "W", t: 0, kind: "clinic", sign: "signBoxC", c: [215, 240, 255] },
-    { id: "bar", n: "The Dry Cell", r: 9, side: "N", t: 0, kind: "bar", sign: "neonB", c: AMBER },
+    { id: "store", n: "General store", r: 14, side: "S", t: -6, kind: "shop", sign: "hoodLampC", c: [140, 215, 225] },
+    { id: "hall", n: "Hiring Hall", r: 14, side: "W", t: 0, kind: "hall", sign: "hoodLamp", c: [255, 176, 96] },
+    { id: "loan", n: "Loan sharks", r: 14, side: "N", t: -4, kind: "grille", sign: "hoodLampG", c: [180, 240, 140] },
+    { id: "debt", n: "Debt collector", r: 14, side: "E", t: 0, kind: "office", sign: "hoodLampR", c: [255, 96, 84] },
+    { id: "clinic", n: "Clinic", r: 9, side: "W", t: 0, kind: "clinic", sign: "hoodLampC", c: [215, 240, 255] },
+    { id: "bar", n: "The Dry Cell", r: 9, side: "N", t: 0, kind: "bar", sign: "hoodLamp", c: AMBER },
   ];
   // the other fronts: shut shops and service doors, the same few kinds in turn
   const PLAIN = ["service", "lit", "service", "dark"];
@@ -308,14 +308,14 @@
         [ox, oy] = spot(m, -1.7);
       exits.push({ x: ex, y: ey, to: "dry-cell", n: "The Dry Cell", in: [ix, iy] });
       GEO.barDoor = { x: ex, y: ey, out: [ox, oy, m.fa] };
-      for (const f of [a, b]) tiles.A.push([f.x, f.y]); // lit windows either side of the door, the marquee band over all three
+      for (const f of [a, b]) tiles.A.push([f.x, f.y]); // lit windows either side of the door (no lettering: its lamps mark it)
     } else if (kind === "service" && r === 9)
-      door(m, "K", true); // (on the outer wall a door would break the tiers above it)
+      door(m, "K", true); // (the outer wall's shut units are drawn doors: tiles M, U)
     else tiles[(kind === "lit" ? "MY" : "UJ")[r === 14 ? 0 : 1]].push([m.x, m.y]); // a shut unit's door, its lamp lit or dead
     if (u) {
-      // the sign over the middle, the key light in front
+      // the lamp hood over the door, the key light in front
       const big = kind === "bar";
-      prop(u.sign, m, -0.04, 0, big ? 1.0 : 1.02);
+      prop(u.sign, m, -0.06, 0, 1.06);
       lamp(m, -0.9, 1.15, u.c, big ? 2.6 : 1.9, big ? 5 : 3.6);
       GEO.unit[u.id] = { ...u, fa: m.fa, at: (dep, side = 0) => spot(m, dep, side), h: m.h, x: m.x, y: m.y };
     }
@@ -334,7 +334,7 @@
       PLAIN[pi++ % PLAIN.length],
     );
   }
-  // the outer wall: plain concrete at the lane, the housing tiers from the first storey up (seen across the void)
+  // the outer wall: plain concrete (tile O)
   // (the pilaster cells stay plain concrete all the way up, so the columns run from the lane to the roof)
   for (const f of Object.values(fronts))
     if (f.r === 14 && !f.pil && K[f.y][f.x] === "#" && ![...tiles.M, ...tiles.U].some(c => c[0] === f.x && c[1] === f.y))
@@ -408,42 +408,7 @@
     floorh.push(H[y]);
   }
   for (const k in WT) if (WT[k] > 0) wtop[k] = WT[k];
-  // the outer wall: concrete at the lane, the tiers of cell doors above (a wall look of its own, js/04d-berth.js)
-  // (and the shut units' doors: M, U on the outer wall with the tiers over them, Y, J on the inner fronts with concrete)
-  const upper = (t, up) => Object.assign(Object.create(t), { up });
-  if (!WTEX.O) Object.assign(WTEX, { O: upper(WV.well[0], WTEX.u), M: upper(WTEX.W, WTEX.u), U: upper(WTEX.V, WTEX.u) });
-  if (!WTEX.Y) Object.assign(WTEX, { Y: upper(WTEX.W, WV.well[0]), J: upper(WTEX.V, WV.well[1]) });
-  // the Dry Cell's front (tile A): warm lit panes with shelves of bottles behind, and over them (and the door) a glowing
-  // marquee band with its name in the made-up script, big enough to read across the void (stand-ins for js/04d-berth.js)
-  if (!WTEX.A) {
-    const pane = (x, y) => {
-      if (x < 2 || x === 15 || x === 16 || y < 6) return [0, 0]; // mullions and the head
-      if (y > 23) return [13, 0.1]; // the sill
-      if (y === 12 || y === 19) return [3, 0.1]; // shelves
-      if ((y > 8 && y < 12 && x % 5 === 2) || (y > 15 && y < 19 && x % 5 === 0)) return [7, 0.2]; // bottles
-      return [19, 0];
-    };
-    const band = (x, y) => {
-      if (y < 7 || y > 22) return [15, 0.1];
-      if (y === 7 || y === 22) return [19, 0];
-      if (y > 10 && y < 19 && hsh(x >> 1, y >> 1, 77) < 0.42 && x % 8 !== 7) return [19, 0]; // the script
-      return [0, 0];
-    };
-    WTEX.A = Object.assign(wall(pane, { k: 102, dirt: 0.8 }), { up: wall(band, { k: 103, dirt: 0.6 }) });
-  }
-  // the parapet's face (only the Well has R cells): a short wall shows the lowest LOW of a storey's texture, so its lit top
-  // edge sits at row 21 of 32 (a stand-in until js/04d-berth.js's parapet face is drawn from its top)
-  if (!WTEX.R.well)
-    WTEX.R = Object.assign(
-      wall(
-        (x, y) => (y === 21 ? [19, 0] : y === 22 ? [0, 0] : y === 23 ? [13, 0.15] : x === 0 || x === 16 ? [0, 0] : [14, 0.05]),
-        {
-          k: 101,
-          dirt: 1.1,
-        },
-      ),
-      { well: true },
-    );
+  // the wall looks (O plain concrete, M U Y J shut units' doors, A the Dry Cell's windows, R the parapet) are in js/04d-berth.js
   addLevel({
     id: "well",
     name: "The Well",
@@ -457,6 +422,7 @@
     tiles,
     doorTex,
     low: LOW,
+    step: "R", // the floor's steps show the parapet's cap: one light edge for every step and parapet
     props,
     lamps,
     lights: [...(car.lights || [])],
@@ -468,7 +434,7 @@
     ceil: CEIL,
     // no `ceils` (not even the car's low one): per-cell ceilings cost three to four times the walls' time in a hall this open
     air: { fog: 0.05, dens: 0.1, fc: [22, 28, 40], hi: 0.3, hr: 0.3, lc: AMBER },
-    amb: 0.6,
+    amb: 0.42,
     gain: 4,
     // no `warm` wash and no hanging steam: both cost a pass over every pixel; the amber comes from the lamps' own colour
     seed: 4242,

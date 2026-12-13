@@ -1158,8 +1158,9 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       fy = CY + rd * ry0;
     const s0 = AMB + rd * FK + (fl ? 0 : 0.3) + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3;
     const bo = (y & 3) << 2,
-      hi = rd < 2.6,
-      TZ = hi ? 64 : 32,
+      lv = floorLod(rd, fl ? CHt : CE - CHt),
+      hi = lv === 0,
+      TZ = 64 >> lv,
       TM = TZ - 1,
       PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
     // the cell under the last pixel and its texture's tables: neighbouring pixels mostly share a cell
@@ -1182,8 +1183,8 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
         pcx = cx;
         pcy = cy;
         th = PK ? tx.h : null;
-        tcc = hi ? tx.c : tx.c2;
-        tss = hi ? tx.s : tx.s2;
+        tcc = tx.mc[lv];
+        tss = tx.ms[lv];
       }
       let dep = 0;
       if (th) {
@@ -1269,6 +1270,10 @@ function ceilSpan(x, rdx, rdy, p0, p1, hr) {
 // the rows ya..yb of column x on a level plane k / FV above your eye (below it when k > 0: a floor): each pixel that nothing
 // nearer took gets the texel of its cell's tile (TT, T0 off the map), shaded by distance (plus dk) and the lightmap (lk)
 function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
+  // where the copies change (floorLod solved for rd): rd^1.75 = FV hh^0.75 / px
+  const q = (Math.abs(k) / FV) ** (3 / 7),
+    r1 = (FV / LOD_PX[0]) ** (4 / 7) * q,
+    r2 = (FV / LOD_PX[1]) ** (4 / 7) * q;
   for (let y = ya; y < yb; y++) {
     if (COLM[y]) continue;
     COLM[y] = 1;
@@ -1279,17 +1284,17 @@ function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
       cx = Math.floor(fx),
       cy = Math.floor(fy),
       tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? TT[cy * MW + cx] : T0,
-      hi = rd < 2.6,
-      TZ = hi ? 64 : 32,
+      lv = rd < 2.6 ? 0 : rd < r1 ? 1 : rd < r2 ? 2 : 3,
+      TZ = 64 >> lv,
       TM = TZ - 1,
       t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM),
       li = (fx * LR) | 0,
       lj = (fy * LR) | 0;
-    let c = (hi ? tx.c : tx.c2)[t],
+    let c = tx.mc[lv][t],
       v = AMB + rd * FFK + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3 + dk;
     if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * lk * LGAIN;
     if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-    v += (hi ? tx.s : tx.s2)[t] * RELIEF;
+    v += tx.ms[lv][t] * RELIEF;
     let e = 16;
     if (c >= 16) {
       c -= 16;
@@ -1372,6 +1377,17 @@ function doorHits(d, u0, v0, ru, rv, perp, pn, over) {
   if (l1 > l0) box(DHK.leaf, l0, l1, 0.5 - T, 0.5 + T);
   return DH_N;
 }
+// pixels a texture's cell (or storey) must take on screen for the 32 copy, and for the 16 copy; below that the 8 copy
+const LOD_PX = [32, 16];
+// how deep (along a ray) the top of a short wall (a parapet, a counter) is drawn
+const LOW_CAP = 0.2;
+// which copy of a texture a floor at distance rd, hh under (or over) the eye, takes: 0 the 64 near, then 32, 16, 8 (by
+// the pixels a cell takes across and in depth, the depth counting most: thin lines across the view break up first)
+function floorLod(rd, hh) {
+  if (rd < 2.6) return 0;
+  const ef = (FV / rd) * (Math.abs(hh) / rd) ** 0.75;
+  return ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3;
+}
 function drawWalls(CE, FK, TALL, HG) {
   const WT = CUR.wtop; // cells whose wall stops short of the ceiling (a lintel over a door): the height it stops at, from level 0
   FFK = FK;
@@ -1424,8 +1440,12 @@ function drawWalls(CE, FK, TALL, HG) {
         y1 = Math.min(z0 > FLO ? H : clip, Math.ceil(bot));
       if (z0 <= FLO && top < clip) clip = Math.max(0, top);
       if (y0 >= y1) return;
+      // the texture's size by how many pixels a storey takes (fewer on a wall seen at a slant): 64 near, 32, then the
+      // averaged 16 and 8 copies far off, so far walls stay calm instead of shimmering
       const hi = lh > 58,
-        TZ = hi ? 64 : 32,
+        ef = lh * Math.sqrt(Math.abs(side === 0 ? rdx : rdy) / Math.hypot(rdx, rdy)),
+        lv = hi ? 0 : ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3,
+        TZ = 64 >> lv,
         TM = TZ - 1;
       let tx = (wx * TZ) | 0;
       const flip = (side === 0 && rdx > 0) || (side === 1 && rdy < 0);
@@ -1442,16 +1462,20 @@ function drawWalls(CE, FK, TALL, HG) {
         sb = AMB + perp * FK + (side ? 0.35 : 0) + DARK - MUZ * Math.max(0, 1 - perp / 3) * 1.3,
         iz = 1 / perp,
         zo = z0 - zt, // where the texture starts, under the wall's foot (the wall of a hall runs down to the shaft's floor)
+        zw = zt + PF, // the height of the texture's start in the level: a world-aligned texture (`wa`) counts its storeys from 0
         z1e = zo ? z1 - zt : z1,
         dir = side === 0 ? sx : sy;
       let fl = -1e9, // (a wall reaching down into a shaft starts below storey -1)
-        tex = null;
+        tex = null,
+        tc = null,
+        ts = null;
       for (let y = y0; y < y1; y++) {
         if (COLM[y]) continue;
         COLM[y] = 1;
         COVER[y * W + x] = 1;
         const zf = (bot - y) / lh + zo;
         const f = zf | 0;
+        let fr = zf - f;
         if (f !== fl) {
           fl = f;
           tex = TALL
@@ -1462,15 +1486,17 @@ function drawWalls(CE, FK, TALL, HG) {
           if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
           const wr = WEAR[my * MW + mx];
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + (z0 | 0));
+          tc = tex.mc[lv];
+          ts = tex.ms[lv];
         }
-        const tc = hi ? tex.c : tex.c2;
-        let ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,
+        if (tex.wa) fr = zf + zw - Math.floor(zf + zw);
+        let ti = ((((1 - fr) * TZ) | 0) & TM) * TZ + tx,
           dep = 0;
         if (PD && tex.h) {
           // two refining steps of parallax: look up the height, slide by the depth there, look again
           const kv = clamp(y - HZ, -FV * rn * 1.6, FV * rn * 1.6) * kv0,
             u0 = tx + 0.5,
-            v0 = (1 - (zf - f)) * 64;
+            v0 = (1 - fr) * 64;
           const hm = tex.h;
           let d = 1 - hm[ti] / 255;
           let ti2 = (((v0 + d * kv) | 0) & 63) * 64 + (((u0 + d * ku) | 0) & 63);
@@ -1485,11 +1511,11 @@ function drawWalls(CE, FK, TALL, HG) {
           if (CUR.view) VIEWZ[y * W + x] = iz;
           continue;
         }
-        const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 ? (0.08 - (z1e - zf)) * 6 : 0;
+        const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (no shadow under a short wall's cap)
         FB[y * W + x] = shade(
           c,
           KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) +
-            (hi ? tex.s : tex.s2)[ti] * RELIEF +
+            ts[ti] * RELIEF +
             (dep && (dep - 0.45) * PLXAO),
           x,
           y,
@@ -1528,10 +1554,12 @@ function drawWalls(CE, FK, TALL, HG) {
       }
     };
     // floor mode: stepping into a cell at height hn: a higher floor shows its edge (a wall from the old floor up to it)
+    // (a low step takes the level's `step` look, if it has one, hung from its top: the nosing shows)
     const face = (perp, hn) => {
       if (hn - hp > 0.04) {
-        const fx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
-        seg("#", perp, fx - Math.floor(fx), hp, hn, hp);
+        const fx = side === 0 ? CY + perp * rdy : CX + perp * rdx,
+          st = CUR.step && hn - hp < 0.3;
+        seg(st ? CUR.step : "#", perp, fx - Math.floor(fx), hp, hn, st ? hn - 1 : hp);
       }
       hp = hn;
     };
@@ -1641,7 +1669,10 @@ function drawWalls(CE, FK, TALL, HG) {
       const lowWall = CUR.low && (t === "R" || t === "Q"), // a short wall: you see over it, so it neither stops the column nor sets its depth
         h = lowWall ? CUR.low : TALL ? (HG && HG[my * MW + mx]) || CE : WT && WT[my * MW + mx] ? WT[my * MW + mx] - PF : hc;
       if (lowWall) {
-        seg(t, perp, wx, hn, hn + h);
+        // its texture hangs from its top (a short wall shows the top rows of a storey: its cap), and the cap's top is drawn
+        // too, a slab LOW_CAP deep along the ray (a parapet is thin: you see past it to what lies beyond)
+        seg(t, perp, wx, hn, hn + h, hn + h - 1);
+        if (FHV) floorSpan(x, rdx, rdy, perp, Math.min(sdx, sdy, perp + LOW_CAP), hn + h, 0);
         continue;
       }
       if (t === "D" && CUR.dframe) {
