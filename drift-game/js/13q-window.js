@@ -460,6 +460,8 @@ function viewBuild(V) {
     layers.push({ def: s, L });
   }
   Object.assign(EC, keep);
+  for (const l of layers) if (l.L.px) viewColumns(l.L);
+  viewColumns(sky);
   const out = {
     sky,
     layers: layers.map(l => l.L).sort((a, b) => a.d - b.d), // nearest first, for the lookup
@@ -503,6 +505,7 @@ function viewFrame() {
   }
   V.t = t;
   V.seen = V.sx = V.sy = 0;
+  V.cx = -1; // the layers slid: every column's lookup is worked out again
 }
 // a moving light's shade now, or 0 where a marching lane is dark (see-through)
 function viewLight(c, t) {
@@ -511,15 +514,59 @@ function viewLight(c, t) {
   if (code < 16) return Math.sin(t * 2.4 + code * 1.9) > 0.55 ? s : DKX[3][s];
   return (((t * 5 - code) % 16) + 16) % 16 < 1.6 ? s : 0;
 }
-// what a clear pane shows at screen pixel (x, y) on the ray (rdx, rdy): the nearest layer with something there
-function viewPixel(x, y, rdx, rdy) {
-  const V = CUR.view,
-    rn = rdx * V.nx + rdy * V.ny;
-  if (rn < 0.05) return shade(0, 3, x, y);
+// the parts of a clear pixel's lookup that stay the same all down a screen column (its ray): where it meets each layer
+// across, kept until the column changes
+function viewColumn(V, x, rdx, rdy) {
+  const rn = rdx * V.nx + rdy * V.ny;
+  V.cx = x;
+  V.crx = rdx;
+  V.cry = rdy;
+  V.crn = rn;
+  if (rn < 0.05) return;
   const u = (rdx * V.rx + rdy * V.ry) / rn,
-    v = (HZ - y) / (FV * rn);
-  for (const L of V.layers) {
-    const iu = ((u * L.k + L.ou - L.u0) * L.su) | 0,
+    S = V.sky;
+  V.cu = u;
+  for (let j = 0; j < V.layers.length; j++) {
+    const L = V.layers[j],
+      iu = ((u * L.k + L.ou - L.u0) * L.su) | 0;
+    L.ciu = iu;
+    // the layer rows this column has anything in (painted, or a shuttle passing), then the screen rows they fall on
+    // (with a row to spare each side: each pixel inside still looks itself up exactly)
+    let lo = L.pc && iu >= 0 && iu < L.w ? L.top[iu] : L.h,
+      hi = L.pc && iu >= 0 && iu < L.w ? L.bot[iu] : -1;
+    for (const m of L.movers)
+      if (iu >= m.x && iu < m.x + m.w) {
+        lo = Math.min(lo, m.y);
+        hi = Math.max(hi, m.y + m.h - 1);
+      }
+    if (lo > hi) {
+      L.ya = 1;
+      L.yb = 0;
+    } else if (L.k <= 0) {
+      L.ya = -1e9;
+      L.yb = 1e9;
+    } else {
+      const f = (FV * rn) / L.k;
+      L.ya = Math.floor(HZ - (L.v0 - L.ov - lo / L.sv) * f) - 1;
+      L.yb = Math.ceil(HZ - (L.v0 - L.ov - (hi + 1) / L.sv) * f) + 1;
+    }
+  }
+  S.ciu = ((u - S.u0) * S.su) | 0;
+}
+// what a clear pane shows at screen pixel (x, y) on the ray (rdx, rdy): the nearest layer with something there (a
+// layer's column outside the rows it has anything in is skipped without a look)
+function viewPixel(x, y, rdx, rdy) {
+  const V = CUR.view;
+  if (x !== V.cx || rdx !== V.crx || rdy !== V.cry) viewColumn(V, x, rdx, rdy);
+  const rn = V.crn;
+  if (rn < 0.05) return shade(0, 3, x, y);
+  const u = V.cu,
+    v = (HZ - y) / (FV * rn),
+    LS = V.layers;
+  for (let j = 0; j < LS.length; j++) {
+    const L = LS[j];
+    if (y < L.ya || y > L.yb) continue;
+    const iu = L.ciu,
       iv = ((L.v0 - v * L.k - L.ov) * L.sv) | 0;
     for (const m of L.movers) {
       const mx = iu - m.x,
@@ -529,8 +576,8 @@ function viewPixel(x, y, rdx, rdy) {
         if (c) return c > VIEW_LOW ? viewLight(c, V.t) || shade(0, 3, x, y) : c;
       }
     }
-    if (!L.px || iu < 0 || iv < 0 || iu >= L.w || iv >= L.h) continue;
-    const c = L.px[iv * L.w + iu];
+    if (!L.pc || iu < 0 || iu >= L.w || iv < L.top[iu] || iv > L.bot[iu]) continue;
+    const c = L.pc[iu * L.h + iv];
     if (!c) continue;
     if (c > VIEW_LOW) {
       const s = viewLight(c, V.t);
@@ -540,7 +587,7 @@ function viewPixel(x, y, rdx, rdy) {
     return c;
   }
   const S = V.sky,
-    iu = ((u - S.u0) * S.su) | 0,
+    iu = S.ciu,
     iv = ((S.v0 - v) * S.sv) | 0;
   if (iu < 0 || iv < 0 || iu >= S.w || iv >= S.h) return shade(0, 3.2, x, y);
   const C = V.concord;
@@ -549,8 +596,28 @@ function viewPixel(x, y, rdx, rdy) {
     V.sx += x;
     V.sy += y;
   }
-  const c = S.px[iv * S.w + iu];
+  const c = S.pc[iu * S.h + iv];
   return c > VIEW_LOW ? viewLight(c, V.t) || shade(0, 3, x, y) : c;
+}
+// lay a painted layer out column by column (pc: a screen column walks down a layer's column, so its looks stay close in
+// memory instead of a whole row apart) and keep each column's first and last row with anything in it (top > bot: an
+// empty column), so a look skips the rest
+function viewColumns(L) {
+  const w = L.w,
+    h = L.h,
+    pc = new Uint16Array(w * h);
+  L.top = new Int16Array(w).fill(h);
+  L.bot = new Int16Array(w).fill(-1);
+  for (let y = 0; y < h; y++)
+    for (let x = 0, i = y * w; x < w; x++, i++) {
+      const c = L.px[i];
+      if (!c) continue;
+      pc[x * h + y] = c;
+      if (y < L.top[x]) L.top[x] = y;
+      L.bot[x] = y;
+    }
+  L.pc = pc;
+  L.px = null;
 }
 // the Concord's soft glow through the glass (a halo for the finish, 01-core), as much as the panes show of it
 function viewGlow(hs) {

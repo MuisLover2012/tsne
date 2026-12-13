@@ -28,11 +28,14 @@ let HZD = new Float32Array(0),
   HZW = 0,
   HZH = 0,
   HZT = 0; // time since the last update
+// the world box (x0, x1, y0, y1) round all the haze there is, and whether there is any: hazeDraw marches only through it
+const HZBOX = new Float32Array(5);
 // clear air (a room reset)
 function hazeClear() {
   HZD.fill(0);
   HZS.fill(0);
   HZR.fill(0);
+  HZBOX[4] = 0;
 }
 // a fresh, clear grid for the room just built
 on("built", () => {
@@ -43,6 +46,7 @@ on("built", () => {
   HZN = new Float32Array(HZW * HZH);
   HZC = new Float32Array(HZW * HZH * 3);
   HZR = new Float32Array(HZW * HZH);
+  HZBOX[4] = 0;
 });
 // the sample at world (x, y), or -1 off the grid
 function hazeCell(x, y) {
@@ -113,7 +117,10 @@ function hazeTick(dt) {
       N[i] = v < 0.004 ? 0 : v;
       any = true;
     }
-  if (!any) return;
+  if (!any) {
+    if (HZBOX[4]) (HZR.fill(0), (HZBOX[4] = 0)); // the last of it is gone
+    return;
+  }
   // soot moves with the haze: a sample takes on the darkness of what flowed into it
   for (let i = 0; i < D.length; i++) if (N[i] > D[i] && D[i] < N[i] * 0.5) HZS[i] = hazeSootNear(i);
   HZD = N;
@@ -128,6 +135,10 @@ function hazeColours() {
     r = HAZE.res,
     D = HZD,
     w = HZW;
+  let x0 = HZW,
+    x1 = -1,
+    y0 = HZH,
+    y1 = -1;
   for (let gy = 0; gy < HZH; gy++)
     for (let gx = 0; gx < w; gx++) {
       const i = gy * w + gx,
@@ -145,12 +156,22 @@ function hazeColours() {
           16;
       HZR[i] = v < 0.005 ? 0 : v;
       if (v < 0.005) continue;
+      if (gx < x0) x0 = gx;
+      if (gx > x1) x1 = gx;
+      if (gy < y0) y0 = gy;
+      y1 = gy;
       const s = HZS[i],
         L = Math.min(1.1, 0.25 + lmAt((gx + 0.5) / r, (gy + 0.5) / r) * 0.85);
       HZC[i * 3] = (S[0] + (K[0] - S[0]) * s) * L;
       HZC[i * 3 + 1] = (S[1] + (K[1] - S[1]) * s) * L;
       HZC[i * 3 + 2] = (S[2] + (K[2] - S[2]) * s) * L;
     }
+  // the box round every sample with haze, in world cells (a sample's blend reaches one sample further each way)
+  HZBOX[0] = (x0 - 1) / r;
+  HZBOX[1] = (x1 + 2) / r;
+  HZBOX[2] = (y0 - 1) / r;
+  HZBOX[3] = (y1 + 2) / r;
+  HZBOX[4] = x1 >= x0 ? 1 : 0;
 }
 // the darkest soot share among a sample's neighbours that have haze (what just flowed in)
 function hazeSootNear(i) {
@@ -175,7 +196,10 @@ const HZB = Math.max(4, Math.round((HAZE.block * W) / 640)),
 // where in its first step each block's ray starts, by its place in a 4 × 4 square (an ordered pattern: every
 // neighbour differs a lot)
 const HZJ = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16),
-  HZT2 = new Float32Array(HBW * HBH * 4); // scratch for the blur
+  HZT2 = new Float32Array(HBW * HBH * 4), // scratch for the blur
+  HZK = 32, // the most steps a ray takes (12 cells in half-cell steps, and some spare)
+  HZQ = [0, 1, 2, 3].map(() => new Float64Array(HZK * 10)), // per staggered start, per step: where, density, colour, and the cover and colour piled up before it
+  HZQN = new Int32Array(4); // how many steps each start took
 // blend each block with its neighbours (1-2-1 across, then down), which smooths the staggered starts into one volume
 function hazeBlur() {
   const A = HZA,
@@ -212,51 +236,128 @@ function hazeSoft(fx, fy) {
   HZI = i + (wx > 0.5 ? 1 : 0) + (wy > 0.5 ? HZW : 0);
   return a + (b - a) * wy;
 }
-function hazeDraw() {
+// one screen column's march (hazeDraw): for each of the 4 staggered starts, its ray's steps through the haze box up to
+// the deepest block of that start in the column, each step keeping what had piled up before it (HZQ, HZQN)
+function hazeColumn(bx, sx, rx, ry, ta, tb) {
   const B = HZB,
     far = 12,
     st = 0.5,
     r = HAZE.res,
+    look = HAZE.look;
+  for (let ph = 0; ph < 4; ph++) {
+    let dm = 0;
+    for (let by = ph; by < HBH; by += 4) dm = Math.max(dm, Math.min(far, DEP[Math.min(H - 1, by * B) * W + sx]));
+    // each block starts its steps a little further on than its neighbours (a 4 × 4 pattern): with every ray stepping
+    // the same distances, the steps lined up into flat sheets; staggered and then blended, they make one smooth volume
+    let a = 0.1 + HZJ[(ph << 2) | (bx & 3)] * st,
+      n = 0,
+      tau = 0,
+      T = 1, // how much light from behind still gets through
+      cr = 0,
+      cg = 0,
+      cb = 0;
+    if (ta > a) a += Math.floor((ta - a) / st) * st; // the first step in the box, on the same spacing
+    const Q = HZQ[ph];
+    for (; a < dm && a <= tb && T > 0.05 && n < HZK; a += st, n++) {
+      const h = hazeSoft((CX + rx * a) * r - 0.5, (CY + ry * a) * r - 0.5),
+        q = n * 10,
+        c = HZI * 3;
+      Q[q] = a;
+      Q[q + 1] = h;
+      Q[q + 2] = HZC[c];
+      Q[q + 3] = HZC[c + 1];
+      Q[q + 4] = HZC[c + 2];
+      Q[q + 5] = cr;
+      Q[q + 6] = cg;
+      Q[q + 7] = cb;
+      Q[q + 8] = tau;
+      Q[q + 9] = T;
+      if (h < 0.01) continue;
+      const seg = h * st,
+        w = T * seg; // nearer haze hides what's behind it
+      cr += Q[q + 2] * w;
+      cg += Q[q + 3] * w;
+      cb += Q[q + 4] * w;
+      tau += seg;
+      T = Math.exp(-tau * look);
+    }
+    HZQN[ph] = n;
+  }
+}
+// the haze in the deck's view, laid into the smoke layer (see above: blocks, one march per column, then per pixel)
+function hazeDraw() {
+  const B = HZB,
+    far = 12,
+    st = 0.5,
     look = HAZE.look,
-    top = HAZE.cover;
+    top = HAZE.cover,
+    [bx0, bx1, by0, by1, has] = HZBOX;
+  if (!has) return; // clear air: nothing to march through
   let any = false;
-  for (let by = 0; by < HBH; by++)
-    for (let bx = 0; bx < HBW; bx++) {
-      const sx = Math.min(W - 1, bx * B),
-        sy = Math.min(H - 1, by * B),
-        cam = (2 * sx) / W - 1,
-        rx = DX + PX * cam,
-        ry = DY + PY * cam,
+  // the haze is flat (it has no height), so every block down one screen column looks along the same ray, only to its
+  // own depth: each column marches its ray once for each of the 4 staggered starts (HZJ), keeping what had piled up
+  // before each step (HZQ), and each block reads that up to its depth, finishing its last step to the exact depth
+  for (let bx = 0; bx < HBW; bx++) {
+    const sx = Math.min(W - 1, bx * B),
+      cam = (2 * sx) / W - 1,
+      rx = DX + PX * cam,
+      ry = DY + PY * cam,
+      ix = 1 / rx,
+      iy = 1 / ry, // (1/0 is ±Infinity, which the box test below still gets right)
+      px0 = (bx0 - CX) * ix,
+      px1 = (bx1 - CX) * ix,
+      py0 = (by0 - CY) * iy,
+      py1 = (by1 - CY) * iy,
+      ta = Math.max(0, Math.min(px0, px1), Math.min(py0, py1)), // the stretch of the ray inside the haze's box
+      tb = Math.min(Math.max(px0, px1), Math.max(py0, py1));
+    hazeColumn(bx, sx, rx, ry, ta, tb);
+    for (let by = 0; by < HBH; by++) {
+      const sy = Math.min(H - 1, by * B),
         d = Math.min(far, DEP[sy * W + sx]),
-        o = (by * HBW + bx) * 4;
-      let tau = 0,
-        T = 1, // how much light from behind still gets through
+        o = (by * HBW + bx) * 4,
+        ph = by & 3,
+        Q = HZQ[ph],
+        n = HZQN[ph];
+      // how many of the column's steps start before this block's depth: the last of them is cut short at the depth
+      let m = n ? Math.min(n, Math.max(0, Math.ceil((d - Q[0]) / st))) : 0;
+      while (m > 0 && Q[(m - 1) * 10] >= d) m--;
+      while (m < n && Q[m * 10] < d) m++;
+      let A = 0,
         cr = 0,
         cg = 0,
         cb = 0;
-      // each block starts its steps a little further on than its neighbours (a 4 × 4 pattern): with every ray stepping
-      // the same distances, the steps lined up into flat sheets; staggered and then blended, they make one smooth volume
-      for (let a = 0.1 + HZJ[((by & 3) << 2) | (bx & 3)] * st; a < d && T > 0.05; a += st) {
-        const h = hazeSoft((CX + rx * a) * r - 0.5, (CY + ry * a) * r - 0.5);
-        if (h < 0.01) continue;
-        const seg = h * (a + st > d ? d - a : st),
-          w = T * seg, // nearer haze hides what's behind it
-          c = HZI * 3;
-        cr += HZC[c] * w;
-        cg += HZC[c + 1] * w;
-        cb += HZC[c + 2] * w;
-        tau += seg;
-        T = Math.exp(-tau * look);
+      if (m > 0) {
+        const q = (m - 1) * 10,
+          a = Q[q],
+          h = Q[q + 1];
+        let tau = Q[q + 8],
+          T = Q[q + 9];
+        cr = Q[q + 5];
+        cg = Q[q + 6];
+        cb = Q[q + 7];
+        if (h >= 0.01) {
+          const seg = h * (a + st > d ? d - a : st),
+            w = T * seg;
+          cr += Q[q + 2] * w;
+          cg += Q[q + 3] * w;
+          cb += Q[q + 4] * w;
+          tau += seg;
+          T = Math.exp(-tau * look);
+        }
+        A = (1 - T) * top;
+        const wsum = tau > 0 ? (1 - T) / look : 0, // the weights above add up to about this
+          k = wsum > 0 ? A / wsum : 0;
+        cr *= k;
+        cg *= k;
+        cb *= k;
       }
-      const A = (1 - T) * top,
-        wsum = tau > 0 ? (1 - T) / look : 0, // the weights above add up to about this
-        k = wsum > 0 ? A / wsum : 0;
       HZA[o] = A;
-      HZA[o + 1] = cr * k;
-      HZA[o + 2] = cg * k;
-      HZA[o + 3] = cb * k;
+      HZA[o + 1] = cr;
+      HZA[o + 2] = cg;
+      HZA[o + 3] = cb;
       if (A > 0.004) any = true;
     }
+  }
   if (!any) return;
   hazeBlur();
   // every pixel row: blend the two block rows round it once, then each pixel the two blocks beside it, laid over
@@ -265,13 +366,30 @@ function hazeDraw() {
     R = HZROW,
     n = HBW * 4,
     iB = 1 / B;
+  let rowBy = -1,
+    ka = 0,
+    kb = -1;
   for (let y = 0; y < H; y++) {
     const by = (y * iB) | 0,
       wy = (y - by * B) * iB,
       p = by * n,
       q = p + n;
+    if (by !== rowBy) {
+      // the blocks of these two block rows with any haze: a pixel row between them can have none anywhere else
+      rowBy = by;
+      ka = HBW;
+      kb = -1;
+      for (let bx = 0; bx < HBW; bx++)
+        if (A[p + bx * 4] > 0.004 || A[q + bx * 4] > 0.004) {
+          if (bx < ka) ka = bx;
+          kb = bx;
+        }
+      ka = Math.max(0, ka - 1);
+      kb = Math.min(HBW - 1, kb + 1);
+    }
+    if (kb < ka) continue;
     let hit = false;
-    for (let j = 0; j < n; j++) {
+    for (let j = ka * 4; j < kb * 4 + 4; j++) {
       const v = A[p + j] + (A[q + j] - A[p + j]) * wy;
       R[j] = v;
       if (!(j & 3) && v > 0.004) hit = true;
@@ -279,7 +397,7 @@ function hazeDraw() {
     if (!hit) continue;
     let xa = W,
       xb = -1;
-    for (let bx = 0; bx < HBW - 1; bx++) {
+    for (let bx = ka; bx < Math.min(kb, HBW - 1); bx++) {
       const c = bx * 4,
         a0 = R[c],
         a1 = R[c + 4];
