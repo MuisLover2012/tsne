@@ -6,7 +6,7 @@ Changing a system never means editing a level, and adding a level never means ed
 
 ```
 content/
-  lift-car.js          `liftCar({ x, y, face })`: the one lift car every level uses (loaded before the levels)
+  lift-car.js          `liftCar({ x, y, face, verb, to, floor })`: the one lift car every level uses (loaded before the levels); the ride is js/18x-transit.js
   levels/
     training-deck.js   the training deck (the place the game starts in)
     raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
@@ -62,10 +62,10 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |
 | `boardExit`, `strongbox` | optional, for a ship you board (`js/17e-board.js`): the lock back to your runner `{ x, y }`, and the crew's take `{ x, y, cr, seekers, seal }` |
 | `cabin` | optional, for your own ship's deck (`js/17f-cabin.js`): `{ helm: { x, y }, bunk: { x, y }, locker: { x, y }, bunks, galley }`, the seat back to flying, the bunk (and crew bunks) to sleep, the lockers, the galley's hot ration |
-| `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L brushed lift steel, P a lift panel, W and V rim cell doors with a lit and a dead lamp, R a parapet, Q a counter, B Z X the Dry Cell's, clinic's and debt collector's door leaves) |
+| `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L clean lift steel, P a lift panel, W and V rim cell doors with a lit and a dead lamp, R a parapet, Q a counter, B Z X the Dry Cell's, clinic's and debt collector's door leaves) |
 | `doorTex`, `warm` | `doorTex`: `{ "*": "K", "36,7": "L" }` gives door cells a `WTEX` look; `warm`: 0 to 1, lit surfaces take amber lamplight, shadows stay cold (js/13-walk, 18r `washLight`); `warmHue: [r, g, b]` its colour (default the stage's reddish one; the Well uses `[1.42, 0.9, 0.5]`, hot amber) |
 | `holds`, `unlocked`, `fx`, `life` | doors held open, shut or part open `[[x, y, 0..1]]` (a shut one says "Locked." on E, unless it is in `unlocked: [[x, y]]`, which E slides open until you walk away); ambient decay `[{ k: "steam" \| "sparks" \| "drip", x, y, z, ... }]`; the name of a list of life scenes (`addLife`). All in `LIFE.md` |
-| `lift`, `intro` | the lift: `{ door: [x, y], doors: [[x, y], ...] (a wide lift: all open together), look: [turn, pitch] (a slow look on arriving), at: [x, y], panel: [x, y], arrive: [x, y, facing], to: level id, lights: [indexes into `lights` that are the passing lamps (kind "pulse")] }` (js/18u-intro.js: E on the panel rides to `to`, where you arrive standing at its `lift.arrive` with the door opening); `intro`: where the intro's door, closet and goal are (berth-row.js) |
+| `lift`, `intro` | the lift: `{ door: [x, y], doors: [[x, y], ...] (a wide lift: all open together), look: [turn, pitch] (a slow look on arriving), at: [x, y], panel: [x, y], arrive: [x, y, facing], to: level id floor, verb }` (js/18x-transit.js: E on the panel rides to `to`, where you arrive standing at its `lift.arrive` with the door opening); `intro`: where the intro's door, closet and goal are (berth-row.js) |
 | `low`, `nowalk`, `floorh` | `low`: the height (0.36 is waist high for your 0.6 eye) of the short wall cells, tiles `R` (a parapet) and `Q` (a counter): you see over them, they stop you and shots (js/13-walk.js drawWalls). `nowalk`: `[[x, y], ...]` open cells you cannot walk on (a drop). `floorh`: rows (`h` of them, `w` numbers each) of per-cell floor heights in cells; a level that has it gets real heights: your eye, people, props, lamps and the floors and walls follow them (`drawWalls`, `floorSpan` in js/13-walk.js). Walls run down to the lowest value, a higher cell shows its edge, a negative cell is a shaft. A level without it is flat as before |
 | `wtop` | `{ "x,y": height }`: walls that stop at this height from level 0 instead of the ceiling (indoor levels) |
 | `exits`, `arrive` | doors to other levels: `exits: [{ x, y, to: "level id", n: "name", in: [x, y] }]`. E on the door (x, y is the door's middle) fades out, loads `to` and puts you at that level's `arrive: [x, y, facing]` (else its `spawn`), then fades in (js/18u-intro.js `introExit`). With `in`, walking to that point behind the door (a real door cell, opens as you come) goes too. A level's own `arrive` is where you stand coming back out through it. Event `exit { to, from }` |
@@ -170,29 +170,38 @@ Framed doors (`doorStyle: "frame"`) are drawn by the engine (`js/13-walk.js` fra
 door cell, so each side is a shallow alcove; a frame (jambs and a header) stands out of both faces of the slab round the opening, and
 the leaf is a slab 0.04 thick on a track in the middle that slides into a pocket in the wall (`pairs`: two leaves part from the middle).
 Its sizes are `DOOR` in `js/06-level.js`. You can stand in the alcoves; only the slab and frame block (`js/13a-move.js` pushDoor).
-## The lift car (`content/lift-car.js`)
-`liftCar({ x, y, face, verb, to })` builds a 2 x 2 goods car whose inside top-left cell is `(x, y)`, with a double door on side `face` (`"N"`, `"E"`,
-`"S"`, `"W"`). It is drawn once, facing east, and turned for the other sides, so every car is the same car. Call it in a level file and spread the result:
+
+## Lifts: the car (`content/lift-car.js`) and the ride (`js/18x-transit.js`)
+A lift from any level to any level is two things: a car built by `liftCar` and a `lift` block in the level. The ride is the game's loading
+screen: the doors shut, the car hums and sways, lamps slide along its walls, the floor counter on the panel ticks from this level's floor to
+the next one's, the car slows to a stop, and the doors open on the next place in the same car, at the same spot and facing. No black, no jump.
+Behind the shut doors the next level is made in two parts: its slow work (every pose of the people in its life scenes) a few ms a frame while
+the car travels (`transitPrep`; the ride goes on until it is done), and the map and light (one 100 to 200 ms frame) at the stop, when
+nothing on screen moves, so it is not seen. To add a lift to a level:
 ```js
-const car = liftCar({ x: 37, y: 6, face: "W", verb: "go down", to: "well" }); // lobby to the west of the door
+const car = liftCar({ x: 37, y: 6, face: "W", verb: "go down", to: "well", floor: 7 }); // lobby to the west of the door
 addLevel({ rects: [...car.rects, ...], doors: [...car.doors], pairs: car.pairs, holds: car.holds, ceils: car.ceils, tiles: car.tiles,
-  doorTex: car.doorTex, props: [...car.props, ...], lamps: [...car.lamps, ...], lights: car.lights, lift: car.lift, ... });
+  doorTex: car.doorTex, props: [...car.props, ...], lamps: [...car.lamps, ...], lift: car.lift, ... });
 ```
+Give both levels a car (any `face`, they line up) and each `to` the other. Nothing else: the panel prompt, the ride lamps and the ride itself come
+from any level that has `lift` (`transitRide`, `rideTick`, `arriveTick`). Options of `liftCar`: `verb` ("go down" or "go up": the prompt and the arrow on
+the screen), `to`, `floor` (the digit on the panel, 0 to 9; default 7 going down and 3 going up: a ride counts from this level's floor to the
+next one's, one tick every 0.7 s, at least 2.4 s). `lift.ride` overrides timings (`TRANSIT` in js/18x-transit.js: `shut`, `perFloor`, `minGo`, `stop`, `still`, `budget`).
+`lift.look: [turn, pitch]` is a slow look when the doors open. While you are in the car the level's `warm` wash eases off, and the glow of the lobby's
+lamps is hushed in the ride, so the steel stays steel.
 | returned | what |
 |---|---|
 | `rects` | `[[x0, y0, x1, y1]]` the 2 x 2 floor inside |
 | `doors`, `pairs` | the two door cells side by side (`[[x, y], [x, y]]`) and the pair `[[x1, y1, x2, y2]]` that open and shut together |
-| `props` | `handrail` (back and side walls), `stripLamp` (amber, high on the walls), `liftPanel` (north-wall side, by the door, in the car's own frame) |
-| `lamps` | one amber ceiling lamp |
-| `lights` | two `pulse` lamps in the lobby by the door: the ride lets them slide past the door gap (`rideTick` makes every `pulse` light live) |
+| `props` | `handrail` (back and side walls, at hip height, its back on the wall) and `liftPanel` (its own bigger panel: dark screen, the floor digit and an arrow, three buttons; `liftPanelModel(digit, dir)` makes the others) |
+| `lamps` | one cool white ceiling lamp |
 | `holds` | `[[x, y, 1]]` for each door cell (open at the start) |
-| `tiles`, `doorTex` | `{ L: [...] }` brushed steel for the wall ring round the car (not the lobby column beyond the door); `{ "x,y": "L" }` for the leaves |
+| `tiles`, `doorTex` | `{ L: [...] }` clean steel (WTEX.L, defined in lift-car.js) for the wall ring round the car (not the lobby column beyond the door); `{ "x,y": "L" }` for the leaves |
 | `ceils` | `[[x0, y0, x1, y1, 1.2]]` the car's own low ceiling (2.6 m), door cells included |
-| `lift` | `{ door, doors, at, panel, arrive: [x, y, facing], verb, to }`: `at` the middle of the car; `panel` where E uses the panel; `arrive` the place and facing inside the car (0.9 cell from the back wall, in line with the door, facing out), the same relative spot at both ends; `verb` the panel's word ("go down", "go up"), `to` the level the ride goes to |
-Put the lobby on the side of the door (the cell column beyond the door cells is the lobby's). Ride: E on the panel (`introRide`, js/18u-intro.js) shuts the doors,
-rumbles 5 s, loads `lift.to` while the doors are shut and carries your place across (rotated if the cars face different ways), then opens them. The props
-`handrail`, `stripLamp`, `liftPanel` are the interior props builder's (js/04e-interior.js); until they are loaded, the file maps them to the older `rail`, `strip`,
-`liftpanel` models. A prop's front looks along `fa - PI/2` (a model has its front on +y, its length along x).
+| `lift` | `{ door, doors, at, panel, arrive: [x, y, facing], verb, to, floor, dir }`: `at` the middle of the car; `panel` where E uses the panel; `arrive` the place and facing inside the car (0.9 cell from the back wall, in line with the door, facing out), the same relative spot at both ends |
+Put the lobby on the side of the door (the cell column beyond the door cells is the lobby's). The ride rotates your place from one car to the other if
+they face different ways. Lights in a ride: two `shaft` lamps are added to every level with a `lift` (`DLIGHTS`, dark until the ride). `INTRO.ride` is the
+ride in progress and `INTRO.arrive` the doors opening (other files read `INTRO.ride` to know you are held in a car).
 
 ## Chat (`js/18w-chat.js`)
 `addChat(id, { text, opts: [[answer, reply], ...] })`: `text` is what they say first; each answer has a `reply`: a line (their next line, with your remaining answers,
