@@ -5552,6 +5552,27 @@ hide people
       return r;
     });
     check("intro: no gun, throws, stims or fists in the intro (H, Tab, 1, 2, T, G, N, Q do nothing)", Object.values(nofight).every(Boolean), nofight);
+    const words = await rv(() => {
+      const r = {};
+      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false });
+      introQuest(true);
+      introGo("berth-row");
+      r.row = stepText(trackedStep()).includes("end of the row");
+      introGo("well");
+      r.well = !/end of the row/.test(stepText(trackedStep())) && /Well/.test(stepText(trackedStep()));
+      INTRO.step = 3;
+      introGo("dry-cell");
+      r.barToast = $("toast").style.display !== "none" && $("toast").textContent.includes("Meet the man");
+      const st = personById(LEVEL.meet.who);
+      P.x = st.x - 1.2;
+      P.y = st.y;
+      P.a = 0;
+      sim(0.3);
+      r.talk = TALK.p === st && $("prompt").style.display === "none"; // he speaks as you come near: no "Talk to Stranger" under his line
+      endTalk();
+      return r;
+    });
+    check("intro: the quest line fits where you are (no 'lift at the end of the row' in the Well), the bar names the next step, no prompt under a talk", Object.values(words).every(Boolean), words);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);

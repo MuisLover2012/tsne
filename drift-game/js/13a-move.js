@@ -386,6 +386,7 @@ function updWalk(dt) {
   lootTick();
   peopleTick(dt);
   if (updEnemies(dt)) return;
+  if (TALK.p) return void setPrompt(null); // a talk begun this frame (someone spoke to you as you came near): no E prompt under it
   const tk = takedownTarget(),
     u = levelThing(),
     pp = !u && talkTarget(),

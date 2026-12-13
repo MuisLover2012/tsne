@@ -12,6 +12,8 @@ const INTRO_DATA = {
       "Go down to the bar (the lift at the end of the row)",
       "Meet the man at the bar",
     ],
+    // step 3 once you are off the row (in the Well): the lift is behind you
+    below: "Go down to the bar (the Dry Cell, at the bottom of the Well)",
   },
   // waking: black, three bangs on the door, then the fade up and the stand-up; left alone, Hob knocks again
   wake: {

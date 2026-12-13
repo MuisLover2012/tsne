@@ -22,7 +22,11 @@ function introQuest(on) {
     steps: [
       { t: Q.steps[0], done: () => INTRO.step >= 2, where: () => introSpot("door") },
       { t: Q.steps[1], done: () => INTRO.dressed, where: () => introSpot("closet") },
-      { t: Q.steps[2], done: () => INTRO.step >= 5, where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null) },
+      {
+        t: () => (LEVEL.id === "berth-row" ? Q.steps[2] : Q.below),
+        done: () => INTRO.step >= 5,
+        where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null),
+      },
       { t: Q.steps[3], done: () => INTRO.met, where: () => (INTRO.step === 5 && LEVEL.meet ? personSpot(LEVEL.meet.who) : null) },
     ],
   });
@@ -65,6 +69,9 @@ function introGo(id) {
   resetRoom(0);
   Object.assign(S, keep);
   if (INTRO.on) {
+    $("toast").style.display = "none"; // not the room's setup name ("The Dry Cell."): the intro names places in its own words
+    if (INTRO.say) toast(INTRO.say, 3.5);
+    INTRO.say = null;
     S.armed = false; // you are only going for a drink: no level change of the intro puts a gun in your hands
     P.gun = P.ads = 0; // and no rifle flashes up as the new room is made
   }
@@ -102,7 +109,7 @@ on("reset", () => {
   if (st) {
     st.talk = introMeetTalk; // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
-    if (INTRO.step === 5) toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3], 3.5);
+    if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo, over the room's name
   }
   const hob = personById("hob");
   if (hob) {
