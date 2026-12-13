@@ -978,3 +978,9 @@ WTEX.N = wall(
 on("built", () => {
   for (const p of PROPS) if (p.mm && (p.mm.soft || (p.z || 0) >= 0.2)) p.hx = p.hy = -1;
 });
+
+// ===== from the Well builder: standing water on the plaza =====
+// a puddle of standing water (not in the agreed list: the Well asks for one)
+PROP_M.puddle = model(40, 30, 1, k => k.ell(19.5, 14.5, 19, 14, 0, 0, 0), 32, true);
+PROP_M.puddle.soft = true;
+PROP_M.puddle.noShadow = true;

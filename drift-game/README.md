@@ -1001,6 +1001,7 @@ you, more so if they were close.
 | 04d-berth | the Holdfast's berths: bunks, toilet, basin, bucket, small table, door lamp, lamp strip, lift panel, rails, pipes, a torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`), and the row's walls (`WV.berth`, `WTEX.K` a cell door, `WTEX.L` brushed lift steel, `WTEX.P` the lift panel) |
 | 04e-interior | interior props at real scale (1 cell = 2.2 m): bed, desk, desk lamp, shelf, chair, rug, locker, toilet, basin, mirror cabinet, towel rail, bin, notice board, rib, vent, pipe run, plates, signs, lift fittings; (stand-ins until the props builder's file lands) plus the Berth Row extras (window slot, bedroll, floor strip, cup, poster, picture, jacket) and a stand-in `WTEX.N` bathroom tile. Props that are soft or hang 0.2+ off the floor do not block |
 | content/lift-car | `liftCar({ x, y, face })`: the 2 x 2 lift car (rects, double door, props, lamps) the levels merge in (stand-in until the lift builder's file lands) |
+| 04e-interior | interior props at real scale (stand-ins for now: column, lampRing, stall, bench2, counterShop, shutter, signBox, planterDead, drainGrate, crateStack, backShelf, noticeBoard, liftPanel, handrail, stripLamp, puddle) |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
@@ -1136,6 +1137,20 @@ stand where the shops are. The lift is a wide goods car with five doors (`lift.d
 on a broad landing at the top of the spiral; `lift.look: [turn, pitch]` eases your eye to the view as the doors open (a mouse move frees it);
 `wtop` (level key, `CUR.wtop`) stops chosen walls short of the ceiling (the lintel over the doors, the squat Dry Cell). The intro keeps you unarmed
 across level changes (`introGo`). Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
+**The Well** (`content/levels/well.js`, `content/life/well.js`): a tall atrium, square with rounded corners (54 cells, ceiling 14,
+the dome 16 over the void), the plan drawn in the level file's top comment. One ramp 3 cells wide winds a turn and a half inward
+and down round the void, from the lift landing (7 up) to the plaza (0), falling evenly; its rings are 6 cells apart. Every cell is
+classed by a rounded-square distance (`rad`) and its place round the plan (`per`): the lane, the parapet on the void side (tile `R`,
+`low` 0.34), the front row on the outer side (a column pilaster every 4 cells, between them units of 3 cells, one storey: `wtop`),
+and the plain retaining wall behind it up to the ring above. Named units: the general store (a half-raised shutter, shelves), the
+Hiring Hall (two windows, a numbers board, a queue), the loan sharks (a grille, a guard), the debt collector (a red door, a desk
+window), the clinic (a white niche with a bench) and, on the plaza, the Dry Cell's front (lit panes `h`, its door an `exits` entry,
+a sign over it and a marquee high on its wall). Plain bays get a service door every other bay (`holds`: locked). Stalls line the
+inner ring's last stretch. Housing is only above the top ring: two galleries (8.6 and 10.4 up, tiles `w`/`y`: a one-storey cell door
+lit or dead, plate above). The plaza: a drain grate, four benches, dead planters, puddles, a taped-off stopped escalator, and the
+`lampRing` over it. The lift is `liftCar` (`content/lift-car.js`) on the landing, facing the void. `WELL_GEO` gives `at(th, off)`
+(th: degrees down the ramp), `unit[id].at(depth, side)`, `stalls`, `benches`, `plaza`, `barDoor` to the 34 people of the life file,
+each with a talk (`chat`, guarded `addChat`).
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the
