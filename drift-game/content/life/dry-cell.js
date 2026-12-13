@@ -89,18 +89,28 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
 `);
   // what they say when you talk to them (E; js/18w-chat.js): one to three dry lines, the fleet's voice
   if (typeof addChat === "function") {
+    // the keeper takes your cells for a cup (the third item of an answer runs when you pick it, js/18w-chat.js)
+    const cost = 5,
+      grog = () => {
+      if (S.cr < cost) return `That's ${S.cr}. Grog's ${cost}. Come back with the rest.`;
+      S.cr -= cost;
+      sfx("tink", 0.7);
+      toast("-" + cost + " cells: a cup of grog", 2.4);
+      return null; // the answer's own reply: the cup is poured
+    };
     addChat("dc-keep", {
-      text: "Grog's five cells. It's wet, that's all I promise.",
+      text: "Grog's five cells. Wet, that's all I promise. Cells first.",
       opts: [
-        ["Pour one.", "Cells first. ...There. Don't say I never gave you anything."],
-        ["Who's the man at the counter?", "A man with a cloak and money. I don't ask which first."],
+        ["Pour me one.", "There. Don't spill it. It's all there is.", grog],
+        ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
+        ["What is this place?", "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't."],
         ["Not now.", null],
       ],
     });
     addChat("dc-horn", {
-      text: "...Mind the low part. It took me a week.",
+      text: "...Mind the low part. Took me a week.",
       opts: [
-        ["Play something.", "I am. It's the same one. It's the only one the pipes allow."],
+        ["Play something.", "I am. It's the same one. The pipes only allow the one."],
         ["Sorry.", null],
       ],
     });
@@ -124,7 +134,7 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
       text: "Ten months. Not one run. You?",
       opts: [
         ["Same.", "Then we're a club. Dues are cells, so no."],
-        ["I have a job.", "Then don't tell me. I'll only hate you."],
+        ["I've got a job.", "Then don't tell me. I'll only hate you."],
       ],
     });
     addChat("dc-leaner", {

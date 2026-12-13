@@ -5,8 +5,13 @@ const INTRO_DATA = {
   quest: {
     id: "job",
     n: "A job, maybe",
-    d: "Hob, who owns the berths, says he has found you work. Get dressed, go down to the bar and meet the man.",
-    steps: ["Answer the door", "Get dressed", "Go down to the bar", "Meet the man at the bar"],
+    d: "You owe Hob the rent again. He says he has found you work instead: a man is waiting at the bar. Get dressed, take the lift at the end of the row down to the Well, and find the Dry Cell.",
+    steps: [
+      "Answer the door (it's Hob, about the rent)",
+      "Get dressed (the locker by the door)",
+      "Go down to the bar (the lift at the end of the row)",
+      "Meet the man at the bar",
+    ],
   },
   // waking: black, three bangs on the door, then the fade up and the stand-up; left alone, Hob knocks again
   wake: {
@@ -15,10 +20,29 @@ const INTRO_DATA = {
     fadeLen: 1.4,
     riseFrom: 3.4,
     riseLen: 1.6,
-    again: 14,
-    callout: "Kid! Open the door.",
+    again: 9,
+    // Hob's voice through the door, one line after each knock (the first as you sit up), then round again
+    calls: [
+      "Kid? You in there? It's Hob.",
+      "Open up, kid. It's about the rent.",
+      "I can hear you in there. Open the door.",
+      "Kid. Door. Now. I haven't got all day.",
+    ],
+    // the first-time hint: far from the door, then close to it (the key is E, or A on a pad)
+    hint: ["Someone's at the door. Walk to it (W A S D, look with the mouse).", "{key}: open the door"],
+    hintNear: 2.6,
   },
-  notDressed: "Not like this.",
+  notDressed: "Not like this. Get dressed first: the locker by the door.",
+  // what each step says when it starts (a toast), and a line on each new place as you reach it
+  steps: {
+    dress: "Get dressed: you can't go out like that. The locker's by the door.",
+    bar: "Go down to the bar: take the lift at the far end of the row.",
+  },
+  places: {
+    "berth-row": "Berth Row: cheap beds for runners between jobs. The lift at the far end goes down to the Well.",
+    well: "The Well: the Holdfast's market and its debts, all round one big drop. The Dry Cell, the bar, is at the bottom.",
+  },
+  locker: "Get dressed",
   // the money: the few cells you start with, and the five Hob hands over
   cells: { start: 3, give: 5 },
   // Hob's words (sem's own lines; the opener is short). The one answer is sem's line
@@ -27,7 +51,11 @@ const INTRO_DATA = {
       "Rent. You're late again. Same payment as last time. Listen, I like you's, but I need the cash. Can't have everyone know I got a freeloader in here... I got you a job. It pays well. But you'll have to go today.",
     ask: "Why are you helping me?",
     why: "I know it's rough out here, kid. Not too many people looking for a solo runner like yourself. But yas know, when I was your age I was also on my own... Anyway, go down to the bar, get a drink. I told the guy you'd meet him there.",
-    take: "(Take the cells.)",
+    listen: "I know. I'm short.",
+    where:
+      "The Dry Cell. Bottom of the Well, you can't miss it. Lift's at the end of the row. And get dressed first, kid. You can't go out like that.",
+    whereAsk: "Where's the bar?",
+    take: "Thanks, Hob.",
   },
   cellsScene: "hobcells",
   // life scenes that start when Hob has gone: he goes on to the next late payer, and across the row someone pounds on a door

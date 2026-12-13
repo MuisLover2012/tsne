@@ -1,6 +1,7 @@
 // ===== chat: talking to everyone you can see (the people of the life scenes, js/18v-life.js) =====
-// addChat(id, { text, opts: [[answer, reply], ...] }) writes what a person says and what you may answer. `reply` is their next line (shown
-// with the answers you have not used, or "Leave." when none are left), or null to end the talk. A reply may also be a whole chat
+// addChat(id, { text, opts: [[answer, reply, act], ...] }) writes what a person says and what you may answer. `reply` is their next line (shown
+// with the answers you have not used, or "Leave." when none are left), or null to end the talk. `act(person)` is optional: it runs when that answer is picked (take cells, hand something over) and may
+// return another reply to say instead (a string or a whole chat). A reply may also be a whole chat
 // ({ text, opts }), to go deeper. A life scene's cast line names the chat with `chat ID`: cast tarn = look "..." at 20 6 chat tarn.
 // E on a person of a scene in front of you opens the usual talk panel and camera (13k-talk); the world waits while you talk (13a), so
 // their scene waits too, and goes on after. A person with no chat brushes you off with one line over their head, so E always does something.
@@ -26,7 +27,9 @@ function chatTalk(p, node) {
   if (node === "hello" || !p.chatNow) Object.assign(p, { chatNow: p.chatDef, chatUsed: [], chatLine: p.chatDef.text });
   else {
     const i = +String(node).slice(1),
-      r = p.chatNow.opts[i][1];
+      o = p.chatNow.opts[i],
+      a = o[2] ? o[2](p) : null,
+      r = a || o[1];
     p.chatUsed.push(i);
     if (r && typeof r === "object")
       Object.assign(p, { chatNow: r, chatUsed: [], chatLine: r.text }); // a reply that goes deeper

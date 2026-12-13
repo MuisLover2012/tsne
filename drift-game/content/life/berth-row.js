@@ -283,34 +283,34 @@ cast ot = ${look.out} at 20.5 3.8 face S name "Runner" voice woman chat row-ot
   // ---- talk (E): every person in the hall has a word, dry and short (js/18w-chat.js) ----
   if (typeof addChat === "function") {
     const talk = (id, text, ...opts) => addChat(id, { text, opts });
-    talk("row-tarn", "Back off. Cells are cells.", ["You owe him?", "Everybody owes somebody."], ["Sorry.", null]);
-    talk("row-venn", "Don't. Just don't. Not today.", ["Need a hand?", "I need three cells. Got three cells?"], ["Right.", null]);
-    talk("row-ketch", "Mind your own.", ["Just passing.", "Then keep passing."]);
+    talk("row-tarn", "Back off. Cells are cells.", ["He owes you?", "Three cells. Since the last run."], ["Sorry.", null]);
+    talk("row-venn", "Don't. Not today.", ["Need a hand?", "Three cells. You got three cells?"], ["No. Sorry.", null]);
+    talk("row-ketch", "Mind your own.", ["Just passing.", "Then pass."], ["What's this row?", "Berth Row. Beds for runners. Cheap, till you can't pay."]);
     talk(
       "row-maret",
       "He's in there. I can hear him breathing.",
-      ["How much?", "Enough that I'm standing here."],
+      ["How much does he owe?", "Enough that I'm standing here."],
       ["Good luck.", null],
     );
     talk(
       "row-ilse",
       "Ninth sole this month. Boots outlast everyone.",
       ["Good work.", "It pays for soup. Mostly."],
-      ["Right.", null],
+      ["Where do I go for work?", "Down the Well. The Hiring Hall, if they're open. Or ask at the Dry Cell."],
     );
     talk("row-w1", "Pump's out again. Wait your turn.", ["How long?", "Till it's your turn."], ["Fine.", null]);
     talk("row-w2", "Water's rationed anyway. Why am I even in this line?", ["Habit?", "Probably."]);
-    talk("row-w3", "Don't look at me. It's not my pump.", ["I didn't say it was.", "Good."]);
-    talk("row-vos", "Cell's cracked. Four days of charge, gone.", ["Can it be fixed?", "By who? With what?"], ["Sorry.", null]);
-    talk("row-sill", "Leave it, Vos. It's dead.", ["Need anything?", "A new pack. And a better week."]);
-    talk("row-d1", "Double or nothing. You in?", ["Got nothing.", "Then you can't lose."], ["No.", null]);
+    talk("row-w3", "Not my pump. Don't look at me.", ["Didn't say it was.", "Good."]);
+    talk("row-vos", "Cell's cracked. Four days of charge, gone.", ["Can you fix it?", "With what?"], ["Sorry.", null]);
+    talk("row-sill", "Leave it, Vos. It's dead.", ["Need anything?", "A new pack. A better week."]);
+    talk("row-d1", "Double or nothing. You in?", ["I've got nothing.", "Then you can't lose."], ["No.", null]);
     talk("row-d2", "He's got nothing. He still rolls.", ["Who's winning?", "The dice. Always the dice."]);
-    talk("row-sl", "...five more minutes.", ["Wake up.", "Go away. It's the only dry corner."]);
-    talk("row-pt", "Hold still. It bites.", ["That panel's cooked.", "It was cooked when they bolted it on."]);
+    talk("row-sl", "...five more minutes.", ["Wake up.", "Go away. Only dry corner on the row."]);
+    talk("row-pt", "Hold still. It bites.", ["That panel's cooked.", "Was cooked when they bolted it on."]);
     talk("row-ta", "Two days of food for a dead pack. Bargain.", ["Is it dead?", "It's a pack. That's all I'll say."]);
     talk("row-tb", "Take it or starve. Those are the rates.", ["What rates?", "The ones I made up."]);
     talk("row-odd", "Every watch. Same dirt.", ["Why bother?", "Something to do with my hands."]);
-    talk("row-pk", "...Anyone there? No? Good.", ["Just walking.", "Walk faster."]);
-    talk("row-ot", "Pump's dry again. Wash in the bucket.", ["Which bucket?", "The one under the leak. Mind the steam."]);
+    talk("row-pk", "...Anyone there? No? Good.", ["Just walking.", "Then walk."]);
+    talk("row-ot", "Pump's dry. Wash in the bucket.", ["Which bucket?", "Under the leak. Mind the steam."]);
   }
 })();

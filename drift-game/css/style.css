@@ -1329,3 +1329,9 @@ body #dlg > small {
 #playtest i { font-style: normal; border: 1px solid rgb(var(--ink) / 0.7); border-radius: 4px; padding: 0 5px; margin: 0 3px; }
 #playtest:hover { color: #fff; }
 body.cut #playtest { display: none !important; }
+
+/* the intro's two lines of words: Hob's voice through the door (a caption) and the first-time hint */
+.introNote { position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; max-width: 640px; text-align: center; pointer-events: none; display: none; font: 400 15px/1.4 var(--uSans); color: var(--uInk); background: var(--uBg); border: 1px solid var(--uLine); padding: 9px 18px; text-shadow: none; }
+.introNote.voice { bottom: 33%; font-style: italic; }
+.introNote.hint { bottom: 14%; border-radius: 999px; color: var(--uDim); }
+body:has(#menu[style*="flex"]) .introNote { display: none !important; }
