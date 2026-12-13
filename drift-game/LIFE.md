@@ -44,7 +44,13 @@ and the level file says `life: "berth-row"`.
   near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.
   `vol` scales it (a bar's background: .6); `muffled` always plays it dull, for a tune heard through a door from the next room: put a
   scene with no one in it (a hidden item in the cast) in that room's life, `near` the door (the Well's `barhorn` does this for the Dry Cell).
-- **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Stagger someone back with a few quick `at` steps (a shove).
+- **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Stagger someone back with quick `at` steps (a shove): one
+  every 1/30 s, slowing, or they jump (berth-row's `slide`).
+- **Turning:** a walk in a life scene never snaps round (`walkFacing`, js/18t-cutact.js): they turn into its first leg before
+  their steps start (a big turn waits up to 0.45 s, then they catch up), round its corners, and turn to its `face` after it.
+  Give a big `face` an `over` (`face E over .8`). A loop must end where and as it began (place, facing, pose), or it jumps.
+- **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
+  something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
   makes anyone else (see "How people look" in the README).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).

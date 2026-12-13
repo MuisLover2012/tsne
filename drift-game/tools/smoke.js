@@ -6020,6 +6020,55 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       ["berth-row", "well", "dry-cell"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window,
       speed,
     );
+    const anim = await iv(() => {
+      const r = {};
+      // life walks turn into their way, round corners and to their end facing: no snap or jump from one frame to the next
+      for (const lv of ["berth-row", "dry-cell"]) {
+        introGo(lv);
+        for (const L of LIFE.list)
+          for (const id of L.sc.order) {
+            let p = null;
+            for (let t = 0; t <= L.dur; t += 1 / 60) {
+              const s = actorAt(L.sc, id, t);
+              if (p && !s.down && (Math.abs(angDiff(p.fa, s.fa)) > 0.25 || Math.hypot(s.x - p.x, s.y - p.y) > 0.2)) {
+                r[`snap ${lv} ${L.id}.${id} at ${t.toFixed(2)}`] = false;
+                break;
+              }
+              p = s;
+            }
+          }
+      }
+      // a held broom is shorter than the one holding it
+      const br = STAGE_ITEMS.broom;
+      r.broom = br.Z * br.s > 0.5 && br.Z * br.s < 0.7;
+      // talking to someone perched at the bar: they stay facing the bar and turn head and chest; the barkeep turns his body
+      INTRO.lock = null;
+      const talkTo = (x, y, a, who) => {
+        P.x = x;
+        P.y = y;
+        P.a = a;
+        CHAT.t = -1;
+        const f = chatFind();
+        if (!f || f.id !== who) return null;
+        const L = f.L,
+          fa0 = actorAt(L.sc, who, L.t).fa;
+        chatStart(f);
+        sim(0.8);
+        const fa1 = actorAt(L.sc, who, L.t).fa,
+          T = ACT.turnTo;
+        endTalk();
+        sim(0.8);
+        return { turned: Math.abs(angDiff(fa0, fa1)), head: !!(T && T.id === who && T.k > 0.9), after: Math.abs(angDiff(fa0, actorAt(L.sc, who, L.t).fa)) };
+      };
+      const bd = talkTo(5.9, 5.6, 0, "bd");
+      r.perched = !!bd && bd.turned < 0.01 && bd.head && !ACT.turnTo;
+      const kp = talkTo(8, 4.5, Math.PI / 2, "kp");
+      r.keeper = !!kp && kp.turned > 1 && !kp.head && kp.after < 0.05; // turns round to you, and back after
+      if (!r.perched) r.bd = bd;
+      if (!r.keeper) r.kp = kp;
+      return r;
+    });
+    check("life acting: walks turn without snaps, a held broom at a person's scale, people at a bar or table turn their head to talk", Object.values(anim).every(Boolean), anim);
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),
