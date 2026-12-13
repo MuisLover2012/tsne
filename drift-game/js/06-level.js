@@ -137,6 +137,8 @@ function buildRoom() {
     air: L.air,
     fcat: new Array(W * H).fill("s"),
     spawn: L.spawn,
+    low: L.low || 0, // height of the short wall cells (tiles R and Q: parapets and counters you can see over), 0 for none
+    nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest })
     things: L.console ? [setupConsole(L.console)] : [],
   };

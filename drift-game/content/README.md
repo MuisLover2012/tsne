@@ -11,9 +11,10 @@ content/
     raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
     berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro (also reachable as `berth`)
-    well.js            the Well, the main hall (a bare placeholder until it is built)
+    well.js            the Well, the main hall: a round hall 46 cells across with a spiral walkway, five shops and the Dry Cell's door (shares WELL_GEO)
   life/
     berth-row.js       the little scenes between the people of Berth Row (js/18v-life.js, guide LIFE.md)
+    well.js            the 33 people of the Well: queue, tout, collectors, preacher, dynamo hands, porters, wardens ...
   intro.js             the intro's words, numbers and the hand-over scene (js/18u-intro.js)
   space/
     hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
@@ -57,10 +58,12 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |
 | `boardExit`, `strongbox` | optional, for a ship you board (`js/17e-board.js`): the lock back to your runner `{ x, y }`, and the crew's take `{ x, y, cr, seekers, seal }` |
 | `cabin` | optional, for your own ship's deck (`js/17f-cabin.js`): `{ helm: { x, y }, bunk: { x, y }, locker: { x, y }, bunks, galley }`, the seat back to flying, the bunk (and crew bunks) to sleep, the lockers, the galley's hot ration |
-| `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L brushed lift steel, P a lift panel) |
+| `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L brushed lift steel, P a lift panel, W and V rim cell doors with a lit and a dead lamp, R a parapet, Q a counter, B Z X the Dry Cell's, clinic's and debt collector's door leaves) |
 | `doorTex`, `warm` | `doorTex`: `{ "*": "K", "36,7": "L" }` gives door cells a `WTEX` look; `warm`: 0 to 1, lit surfaces take amber lamplight, shadows stay cold (js/13-walk, 18r `washLight`) |
 | `holds`, `fx`, `life` | doors held open or part open `[[x, y, 0..1]]`; ambient decay `[{ k: "steam" \| "sparks" \| "drip", x, y, z, ... }]`; the name of a list of life scenes (`addLife`). All in `LIFE.md` |
 | `lift`, `intro` | the lift: `{ door: [x, y], at: [x, y], panel: [x, y], arrive: [x, y, facing], to: level id, lights: [indexes into `lights` that are the passing lamps (kind "pulse")] }` (js/18u-intro.js: E on the panel rides to `to`, where you arrive standing at its `lift.arrive` with the door opening); `intro`: where the intro's door, closet and goal are (berth-row.js) |
+| `low`, `nowalk`, `floorh` | `low`: the height (0.56 is waist high) of the short wall cells, tiles `R` (a parapet) and `Q` (a counter): you see over them, they stop you and shots (js/13-walk.js drawWalls). `nowalk`: `[[x, y], ...]` open cells you cannot walk on (a drop). `floorh`: rows of per-cell floor heights in cells, for the later pass that gives floors heights (not drawn yet) |
+| `exits`, `arrive` | doors to other levels: `exits: [{ x, y, to: "level id", n: "name", in: [x, y] }]`. E on the door (x, y is the door's middle) fades out, loads `to` and puts you at that level's `arrive: [x, y, facing]` (else its `spawn`), then fades in (js/18u-intro.js `introExit`). With `in`, walking to that point behind the door (a real door cell, opens as you come) goes too. A level's own `arrive` is where you stand coming back out through it. Event `exit { to, from }` |
 | `spots` | optional: named places a cutscene aims at, `{ name: [x, y, facing] }` (Runner Seven: helm, seat2, closet, lockDoor, lock, hold, ...) |
 | `airlock` | optional: a door out to the hull for a spacewalk (`{ x, y, wall: [cx, cy], fight }`, `js/17-eva.js`); `fight` names a fight in `content/space/` that starts when you go out; `ship: true` on your runner's own deck: the spacewalk is round the runner where it holds station |
 

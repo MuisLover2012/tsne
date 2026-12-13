@@ -109,6 +109,7 @@ on("built", () => {
       f: introDress,
     });
   }
+  for (const e of LEVEL.exits || []) CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => "go in", f: () => introExit(e) });
   const L = LEVEL.lift;
   if (L)
     CUR.things.push({
@@ -121,6 +122,45 @@ on("built", () => {
       f: introRide,
     });
 });
+// ---- exits: a door to another level. E on it, or walking in, fades out, loads `to`, and puts you at its `arrive` (else `spawn`) ----
+const EXIT = { t: -1, to: null, cool: 0 };
+// start going through an exit of this level
+function introExit(e) {
+  if (EXIT.t >= 0 || !LEVELS[e.to]) return void (LEVELS[e.to] || toast("The door is stuck.", 1.6));
+  EXIT.t = 0;
+  EXIT.to = e.to;
+  EXIT.came = LEVEL.id;
+  setPrompt(null);
+  sfx("hatch", 0.8, { pos: [e.x, e.y] });
+}
+// each frame of an exit: the door opens, the picture fades, the level changes, the picture comes back
+function exitTick(dt) {
+  if (EXIT.cool > 0) EXIT.cool -= dt;
+  if (EXIT.t < 0) {
+    for (const e of LEVEL.exits || []) {
+      const d = e.in && DOORS[Math.floor(e.y) * MW + Math.floor(e.x)];
+      if (d && EXIT.cool <= 0 && Math.hypot(P.x - e.in[0], P.y - e.in[1]) < 0.55) introExit(e); // walked in through the door
+    }
+    return;
+  }
+  EXIT.t += dt;
+  P.vx = P.vy = P.spd = 0;
+  if (EXIT.t < 0.5) introFade(clamp(EXIT.t / 0.5, 0, 1));
+  else if (EXIT.to) {
+    introGo(EXIT.to);
+    const A = LEVEL.arrive || LEVEL.spawn;
+    P.x = A[0];
+    P.y = A[1];
+    P.a = A[2];
+    EXIT.to = null;
+    EXIT.cool = 2;
+    emit("exit", { to: LEVEL.id, from: EXIT.came });
+  } else {
+    introFade(clamp(1 - (EXIT.t - 0.5) / 0.5, 0, 1));
+    if (EXIT.t > 1.05) EXIT.t = -1;
+  }
+}
+on("tick", d => exitTick(d.dt));
 // the door of your berth: it slides open for the knock; then Hob, and the talk
 function introOpenDoor() {
   const I = LEVEL.intro;

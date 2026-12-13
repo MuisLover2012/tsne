@@ -1087,8 +1087,18 @@ door stuck half open spitting sparks, a drip and a bucket. Its people are **life
 about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting), a pounding on a
 door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on the floor, a trade, a sweeper, a cough
 behind a door, Hob's round. At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
-lamps) and the doors open on the next level (`well`, a placeholder until the Well is built). Levels may have `lift`, `intro`, `holds`,
+lamps) and the doors open on the next level (`well`, below). Levels may have `lift`, `intro`, `holds`,
 `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
+
+**The Well** (`content/levels/well.js`, `content/life/well.js`): a round hall 46 cells across and 5 high. The rim is tiers of cell
+doors with a lamp by each (tiles `W` lit, `V` dead). A walkway 3 cells wide spirals inward from the lift door, a turn and a quarter,
+with a waist-high parapet (tiles `R`, `low` in the level) on both sides: you see over it, you cannot cross it. Between the turns is a
+drop (`nowalk`). Floors are flat for now; `floorh` holds the heights for the later pass (1.25 cells a turn, 0 in the middle). On the way:
+the Hiring Hall (a queue and a clerk), a general shop, the loan sharks, the debt collector (a real sliding door) and the clinic (a
+real sliding door), each a block with a counter (tile `Q`) or a door, a shallow room, its own lamp colour and neon sign (`neonH`,
+`neonS`, `neonL`, `neonD`, `neonM`, js/04d-berth.js). In the middle the Dry Cell's door (an `exits` entry to level `dry-cell`).
+`WELL_GEO` (set by the level file) gives `at(deg, off)` and `shop[id].world(depth, side)` so the 33 people of `content/life/well.js`
+stand where the shops are. Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
