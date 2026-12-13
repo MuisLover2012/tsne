@@ -33,9 +33,10 @@ const ACT = {
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
   budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
+  gap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
-const ACT_BUILD = { t: -1, n: 0, life: false };
+const ACT_BUILD = { t: -1, n: 0, life: false, last: -1 }; // last: when the last body for the life was built
 const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
 // breath [breaths a second, depth], sway (how much the weight shifts), tempo (how fast gestures go), size (how big
@@ -1118,16 +1119,25 @@ function actBuild(a, legs, rows, head, rig, fine) {
     C = a.act || (a.act = new Map());
   let m = C.get(key);
   if (ACT_BUILD.t !== TIME) ((ACT_BUILD.t = TIME), (ACT_BUILD.n = 0));
+  // building a body is two big steps, each a budget's worth: its voxels (voxPerson), then, the first time it's drawn,
+  // its faces (03 vmodel). For the level's life they fall in different frames: a body just built waits for the next one
+  const over = ACT_BUILD.life && a.actLast && (ACT_BUILD.n >= ACT.budget || Math.abs(TIME - ACT_BUILD.last) < ACT.gap);
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);
-  } else if (ACT_BUILD.life && a.actLast && ACT_BUILD.n >= ACT.budget)
-    return a.actLast; // over this frame's budget
+    if (ACT_BUILD.life && m.built === false) {
+      if (over) return a.actLast; // its faces are still to make, and this frame has no room
+      ACT_BUILD.n++;
+      ACT_BUILD.last = TIME;
+    }
+  } else if (over) return a.actLast; // over this frame's budget
   else {
-    if (ACT_BUILD.life) ACT_BUILD.n++;
+    if (ACT_BUILD.life) (ACT_BUILD.n++, (ACT_BUILD.last = TIME));
     m = voxPerson(a.look, legs, A, H, R);
+    if (LAZY[LAZY.length - 1] === m) LAZY.pop(); // its faces are made when it's first drawn (above), not in spare time (03 warmModels)
     C.set(key, m);
     if (C.size > ACT.keep) for (const k of [...C.keys()].slice(0, 80)) C.delete(k);
+    if (ACT_BUILD.life && a.actLast) return a.actLast; // shown (and its faces made) in a later frame
   }
   return (a.actLast = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } });
 }

@@ -83,12 +83,12 @@ const LAZY = [];
 function vmodel(g, X, Y, Z, s, extra, up = UP, person) {
   if (X * Y * Z > 120000 && !person) up = false; // big pieces are fine already, and would cost too much to double
   if (!up) return Object.assign({ faces: greedy(g, X, Y, Z, true), X, Y, Z, s }, extra);
-  const o = Object.assign({ X: X * 2, Y: Y * 2, Z: Z * 2, s: s / 2 }, extra);
+  const o = Object.assign({ X: X * 2, Y: Y * 2, Z: Z * 2, s: s / 2, built: false }, extra); // built: its faces (either detail) are made
   let f = null,
     lf = null;
   Object.defineProperty(o, "faces", {
     get() {
-      if (!f) f = greedy(up2(g, X, Y, Z), X * 2, Y * 2, Z * 2, true);
+      if (!f) ((f = greedy(up2(g, X, Y, Z), X * 2, Y * 2, Z * 2, true)), (o.built = true));
       return f;
     },
     enumerable: true,
@@ -97,7 +97,7 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person) {
   const lo = { X, Y, Z, s };
   Object.defineProperty(lo, "faces", {
     get() {
-      if (!lf) lf = greedy(g, X, Y, Z, true);
+      if (!lf) ((lf = greedy(g, X, Y, Z, true)), (o.built = true));
       return lf;
     },
   });
