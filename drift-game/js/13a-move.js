@@ -105,10 +105,41 @@ function pushBox(o, r, x0, y0, x1, y1) {
     o.vy -= vn * ny;
   }
 }
+// bodies that systems put in your way, refilled each frame: { x, y, r } (18v-life puts the people of its scenes here)
+const BLOCKERS = [];
+// a framed door's cell (`doorStyle: "frame"`): its jambs always block, the whole cell while it is shut
+function pushDoor(o, r, d, cx, cy) {
+  if (d.open < 0.85) return pushBox(o, r, cx, cy, cx + 1, cy + 1);
+  const a = d.ua - DOOR.slack,
+    b = d.ub + DOOR.slack;
+  if (d.ax === 0) {
+    if (a > 0) pushBox(o, r, cx, cy, cx + 1, cy + a);
+    if (b < 1) pushBox(o, r, cx, cy + b, cx + 1, cy + 1);
+  } else {
+    if (a > 0) pushBox(o, r, cx, cy, cx + a, cy + 1);
+    if (b < 1) pushBox(o, r, cx + b, cy, cx + 1, cy + 1);
+  }
+}
+// push a body out of walls, doors, props and other bodies
 function pushOut(o, r) {
   for (let cy = Math.floor(o.y - r); cy <= Math.floor(o.y + r); cy++)
-    for (let cx = Math.floor(o.x - r); cx <= Math.floor(o.x + r); cx++)
-      if (solid(cx + 0.5, cy + 0.5)) pushBox(o, r, cx, cy, cx + 1, cy + 1);
+    for (let cx = Math.floor(o.x - r); cx <= Math.floor(o.x + r); cx++) {
+      const d = CUR.dframe && MAP[cy] && MAP[cy][cx] === "D" && DOORS[cy * MW + cx];
+      if (d) pushDoor(o, r, d, cx, cy);
+      else if (solid(cx + 0.5, cy + 0.5)) pushBox(o, r, cx, cy, cx + 1, cy + 1);
+    }
+  if (o === P)
+    for (const b of BLOCKERS) {
+      const dx = P.x - b.x,
+        dy = P.y - b.y,
+        d = Math.hypot(dx, dy),
+        m = r + b.r;
+      if (d >= m || d < 1e-5) continue;
+      P.x += (dx / d) * (m - d);
+      P.y += (dy / d) * (m - d);
+      const vn = (P.vx * dx + P.vy * dy) / d;
+      if (vn < 0) ((P.vx -= (vn * dx) / d), (P.vy -= (vn * dy) / d));
+    }
   for (const p of PROPS) {
     if (p.gone || Math.abs(o.x - p.x) > p.hx + r || Math.abs(o.y - p.y) > p.hy + r) continue;
     if (o === P && P.jz > p.h - 0.02) continue; // jumping clear over something low
@@ -296,6 +327,14 @@ function doorTick(dt) {
     const was = d.open;
     d.open = d.hold !== undefined ? d.hold : clamp(d.open + (near ? 2.5 : -2.5) * dt, 0, 1); // hold: a door something keeps (18v-life, 18u-intro)
     if (was === 0 && d.open > 0) snd("door");
+  }
+  // a double door's two leaves move as one: as the half something holds, else as the more open half
+  for (const k in DOORS) {
+    const d = DOORS[k],
+      m = d.mate;
+    if (!m || k > m.y * MW + m.x) continue;
+    const v = d.hold !== undefined && m.hold === undefined ? d.open : m.hold !== undefined && d.hold === undefined ? m.open : Math.max(d.open, m.open);
+    d.open = m.open = v;
   }
 }
 // one frame on foot: look, move, the gun, doors, the guards, and what E would do
@@ -515,7 +554,7 @@ function jumpTick(dt) {
   P.jv -= MOVE.grav * dt;
   P.jz += P.jv * dt;
   // the ceiling: your head bumps it and you drop back (chained wall jumps would otherwise carry you through)
-  const top = (CUR.ceil || 9) - EYE - 0.18;
+  const top = (CUR.ch ? ceilAt(P.x, P.y) : CUR.ceil || 9) - EYE - 0.18;
   if (P.jz > top) {
     P.jz = top;
     if (P.jv > 0) {
