@@ -90,11 +90,22 @@ function lifeStart(id) {
   return true;
 }
 on("life", d => d && d.name && lifeStart(d.name));
-// every frame: start scenes, run their clocks, say their lines, move their doors, and the level's decay
+// how often a scene's bodies are worked out (poses a second, read as sc.rate by 18t actModel) by how far it is: far ones less
+const LIFE_LOD = [
+  [5, 30],
+  [10, 15],
+  [1e9, 8],
+];
+// every frame: start scenes, run their clocks, say their lines, move their doors, and the level's decay. The people of the
+// scenes near you stand in your way (BLOCKERS, 13a-move), and a scene waits while you stand in the way of one who walks
 function lifeTick(dt) {
+  BLOCKERS.length = 0;
   for (const L of LIFE.list) {
     if (L.state === "wait" && L.near && Math.hypot(P.x - L.near[0], P.y - L.near[1]) <= (L.near[2] || 8)) lifeStart(L.id);
     lifeMusic(L, L.state === "run");
+    const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
+    L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
+    if (!L.hidden && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
     if (L.state !== "run") continue;
     const was = L.t;
     L.t += dt;
@@ -113,6 +124,23 @@ function lifeTick(dt) {
   lifeFx(dt);
 }
 on("tick", d => lifeTick(d.dt));
+// put the scene's people in your way (BLOCKERS); true when one of them is walking and you stand just ahead of them
+function lifeBlocks(L) {
+  let stop = false;
+  for (const id of L.sc.order) {
+    const a = L.sc.actors[id];
+    if (a.prop || a.item || a.ship) continue;
+    const s = actorAt(L.sc, id, L.t);
+    if (!s.vis || s.down) continue;
+    const dx = P.x - s.x,
+      dy = P.y - s.y,
+      d = Math.hypot(dx, dy);
+    if (d > 2) continue;
+    BLOCKERS.push({ x: s.x, y: s.y, r: 0.2 });
+    if (s.mv && L.state === "run" && d < 0.75 && dx * Math.cos(s.fa) + dy * Math.sin(s.fa) > 0.2 * d) stop = true;
+  }
+  return stop;
+}
 // the lines and sounds whose time passed this frame: speech as barks when within earshot, sounds placed in the world
 function lifeLines(L, was) {
   const sc = L.sc,

@@ -333,7 +333,12 @@ function doorTick(dt) {
     const d = DOORS[k],
       m = d.mate;
     if (!m || k > m.y * MW + m.x) continue;
-    const v = d.hold !== undefined && m.hold === undefined ? d.open : m.hold !== undefined && d.hold === undefined ? m.open : Math.max(d.open, m.open);
+    const v =
+      d.hold !== undefined && m.hold === undefined
+        ? d.open
+        : m.hold !== undefined && d.hold === undefined
+          ? m.open
+          : Math.max(d.open, m.open);
     d.open = m.open = v;
   }
 }

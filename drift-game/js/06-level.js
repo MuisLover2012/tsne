@@ -153,6 +153,7 @@ function buildRoom() {
   AMB = L.amb;
   LGAIN = L.gain;
   WCACHE.length = 0;
+  for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
   emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
   bakeLight();
   LM[0] = -9;
@@ -162,7 +163,7 @@ function buildRoom() {
 }
 // a level's `ceils` ([[x0, y0, x1, y1, h]], boxes of cells, inclusive) as a ceiling height per cell; the rest at `ceil`
 function ceilHeights(L) {
-  const a = new Float32Array(MW * MH).fill(L.ceil || 1);
+  const a = new Float64Array(MW * MH).fill(L.ceil || 1);
   for (const [x0, y0, x1, y1, h] of L.ceils) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) a[y * MW + x] = h;
   return a;
 }

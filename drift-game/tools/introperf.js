@@ -1,4 +1,5 @@
-// Frame cost of the intro's places against the training deck: node drift-game/tools/introperf.js [--frames 20] [--quality 1.5]
+// Frame cost of the intro's places against the training deck: node drift-game/tools/introperf.js [--frames 10] [--rounds 3] [--quality 1.5]
+// Each round visits every place; each view keeps its quickest round (the machine may be busy), the place is the median view.
 // For each place it stands you at a few spots (the spawn and walkable cells spread over the level; on a level with floor
 // heights, cells at the low, middle and high floors, so the Well's ramp is covered), looks 8 ways at each, and times one frame
 // as 19-main draws it: the update (MODES.walk.upd), renderWalk and present. It prints the median frame per place (and its
@@ -8,7 +9,8 @@ const { chromium } = require("playwright");
 const path = require("path");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
-const FRAMES = +arg("--frames", 20),
+const FRAMES = +arg("--frames", 10),
+  ROUNDS = +arg("--rounds", 3),
   QUAL = arg("--quality", "1.5"),
   PLACES = arg("--places", "training,berth-row,well,dry-cell").split(","),
   SPOTS = process.argv.includes("--spots"),
@@ -27,65 +29,87 @@ const FRAMES = +arg("--frames", 20),
   pg.on("pageerror", e => errs.push(e.message));
   await pg.goto(URL);
   await pg.waitForTimeout(800);
-  const rows = [];
-  for (const id of PLACES) {
-    const r = await pg.evaluate(
-      ([id, N]) => {
-        KC.off = true;
-        INTRO.on = id !== "training";
-        INTRO.lock = null;
-        if (id === "training") (useLevel("training"), resetRoom(0));
-        else introGo(id);
-        S.armed = false;
-        while (LAZY.length) warmModels(50);
-        // the spots: the spawn, then walkable cells spread over the level (by floor height where floors have heights)
-        const walk = [];
-        for (let y = 0; y < MH; y++)
-          for (let x = 0; x < MW; x++)
-            if (MAP[y][x] === "." && !(CUR.nowalk && CUR.nowalk[y * MW + x]) && spotFree(x + 0.5, y + 0.5, 0.3)) walk.push([x + 0.5, y + 0.5]);
-        if (CUR.fh) walk.sort((a, b) => CUR.fh[(a[1] | 0) * MW + (a[0] | 0)] - CUR.fh[(b[1] | 0) * MW + (b[0] | 0)]);
-        const spots = [[CUR.spawn[0], CUR.spawn[1]]];
-        for (const f of [0.1, 0.35, 0.6, 0.85]) spots.push(walk[Math.floor(f * (walk.length - 1))]);
-        const med = a => a.slice().sort((p, q) => p - q)[a.length >> 1];
-        const all = [],
-          upd = [],
-          draw = [],
-          post = [],
-          per = [];
-        for (const [x, y] of spots) {
-          const st = [];
-          for (let k = 0; k < 8; k++) {
-            Object.assign(P, { x, y, a: (k * Math.PI) / 4, vx: 0, vy: 0 });
-            for (let i = 0; i < N + 6; i++) {
-              const dt = 1 / 60;
-              TIME += dt;
-              FDT = dt;
-              Object.assign(P, { x, y, vx: 0, vy: 0 });
-              const t0 = performance.now();
-              MODES.walk.upd(dt);
-              const t1 = performance.now();
-              renderWalk();
-              const t2 = performance.now();
-              present();
-              const t3 = performance.now();
-              mdx = mdy = 0;
-              if (i < 6) continue; // warm-up: caches, lazy models
-              all.push(t3 - t0);
-              upd.push(t1 - t0);
-              draw.push(t2 - t1);
-              post.push(t3 - t2);
-              st.push(t3 - t0);
+  // one round: every place, every spot, 8 ways; per view the median of its frames (and of its parts)
+  const round = () =>
+    pg.evaluate(
+      ([places, N]) => {
+        const out = {};
+        for (const id of places) {
+          KC.off = true;
+          INTRO.on = id !== "training";
+          INTRO.lock = null;
+          if (id === "training") (useLevel("training"), resetRoom(0));
+          else introGo(id);
+          S.armed = false;
+          while (LAZY.length) warmModels(50);
+          // the spots: the spawn, then walkable cells spread over the level (by floor height where floors have heights)
+          const walk = [];
+          for (let y = 0; y < MH; y++)
+            for (let x = 0; x < MW; x++)
+              if (MAP[y][x] === "." && !(CUR.nowalk && CUR.nowalk[y * MW + x]) && spotFree(x + 0.5, y + 0.5, 0.3))
+                walk.push([x + 0.5, y + 0.5]);
+          if (CUR.fh) walk.sort((a, b) => CUR.fh[(a[1] | 0) * MW + (a[0] | 0)] - CUR.fh[(b[1] | 0) * MW + (b[0] | 0)]);
+          const spots = [[CUR.spawn[0], CUR.spawn[1]]];
+          for (const f of [0.1, 0.35, 0.6, 0.85]) spots.push(walk[Math.floor(f * (walk.length - 1))]);
+          const med = a => a.slice().sort((p, q) => p - q)[a.length >> 1];
+          const views = [];
+          for (const [x, y] of spots)
+            for (let k = 0; k < 8; k++) {
+              const all = [],
+                upd = [],
+                draw = [],
+                post = [];
+              for (let i = 0; i < N + 4; i++) {
+                const dt = 1 / 60;
+                TIME += dt;
+                FDT = dt;
+                Object.assign(P, { x, y, a: (k * Math.PI) / 4, vx: 0, vy: 0 });
+                const t0 = performance.now();
+                MODES.walk.upd(dt);
+                const t1 = performance.now();
+                renderWalk();
+                const t2 = performance.now();
+                present();
+                const t3 = performance.now();
+                mdx = mdy = 0;
+                if (i < 4) continue; // warm-up: caches, lazy models
+                all.push(t3 - t0);
+                upd.push(t1 - t0);
+                draw.push(t2 - t1);
+                post.push(t3 - t2);
+              }
+              views.push({ at: [x, y], ms: med(all), upd: med(upd), draw: med(draw), post: med(post) });
             }
-          }
-          per.push({ at: [+x.toFixed(1), +y.toFixed(1)], ms: +med(st).toFixed(2) });
+          out[id] = views;
         }
-        const r2 = v => +v.toFixed(2);
-        return { id, ms: r2(med(all)), upd: r2(med(upd)), draw: r2(med(draw)), post: r2(med(post)), worst: per.reduce((p, q) => (q.ms > p.ms ? q : p)), per };
+        return out;
       },
-      [id, FRAMES],
+      [PLACES, FRAMES],
     );
-    rows.push(r);
+  // the machine may be busy with other work: each view keeps its quickest round, the place is the median view
+  let best = null;
+  for (let r = 0; r < ROUNDS; r++) {
+    const o = await round();
+    if (!best) best = o;
+    else for (const id in o) o[id].forEach((v, i) => v.ms < best[id][i].ms && (best[id][i] = v));
   }
+  const med = a => a.slice().sort((p, q) => p - q)[a.length >> 1],
+    r2 = v => +v.toFixed(2);
+  const rows = PLACES.map(id => {
+    const vs = best[id],
+      per = [];
+    for (let i = 0; i < vs.length; i += 8)
+      per.push({ at: vs[i].at.map(v => +v.toFixed(1)), ms: r2(med(vs.slice(i, i + 8).map(v => v.ms))) });
+    return {
+      id,
+      ms: r2(med(vs.map(v => v.ms))),
+      upd: r2(med(vs.map(v => v.upd))),
+      draw: r2(med(vs.map(v => v.draw))),
+      post: r2(med(vs.map(v => v.post))),
+      worst: per.reduce((p, q) => (q.ms > p.ms ? q : p)),
+      per,
+    };
+  });
   const base = (rows.find(r => r.id === "training") || rows[0]).ms;
   if (JSONOUT) console.log(JSON.stringify(rows));
   else {

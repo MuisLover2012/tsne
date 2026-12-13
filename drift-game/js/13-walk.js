@@ -1255,6 +1255,20 @@ function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
   const k = hh * FV,
     ya = Math.max(0, Math.ceil(HZ + k / p1), Math.floor(HZ) + 1),
     yb = Math.min(H, Math.ceil(HZ + k / Math.max(p0, 0.01)));
+  planeSpan(x, rdx, rdy, k, ya, yb, CFL, FLT[0][0], dk, 1.5);
+}
+// one column's ceiling of one cell (levels with `ceils`), as floorSpan, at height hr above your floor
+function ceilSpan(x, rdx, rdy, p0, p1, hr) {
+  const hh = hr - CHt;
+  if (hh <= 0.02) return;
+  const k = hh * FV,
+    ya = Math.max(0, Math.ceil(HZ - k / Math.max(p0, 0.01))),
+    yb = Math.min(H, Math.ceil(HZ - k / p1), Math.ceil(HZ));
+  planeSpan(x, rdx, rdy, -k, ya, yb, CCL, CEILS[0], 0.3, 1.1);
+}
+// the rows ya..yb of column x on a level plane k / FV above your eye (below it when k > 0: a floor): each pixel that nothing
+// nearer took gets the texel of its cell's tile (TT, T0 off the map), shaded by distance (plus dk) and the lightmap (lk)
+function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
   for (let y = ya; y < yb; y++) {
     if (COLM[y]) continue;
     COLM[y] = 1;
@@ -1264,7 +1278,7 @@ function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
       fy = CY + rd * rdy,
       cx = Math.floor(fx),
       cy = Math.floor(fy),
-      tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? CFL[cy * MW + cx] : FLT[0][0],
+      tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? TT[cy * MW + cx] : T0,
       hi = rd < 2.6,
       TZ = hi ? 64 : 32,
       TM = TZ - 1,
@@ -1273,49 +1287,7 @@ function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
       lj = (fy * LR) | 0;
     let c = (hi ? tx.c : tx.c2)[t],
       v = AMB + rd * FFK + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3 + dk;
-    if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * 1.5 * LGAIN;
-    if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-    v += (hi ? tx.s : tx.s2)[t] * RELIEF;
-    let e = 16;
-    if (c >= 16) {
-      c -= 16;
-      v *= 0.3;
-      e = XE;
-    }
-    let l = (v * 8 + BAY[((y & 3) << 2) | (x & 3)]) | 0;
-    if (l > 40) l = 40;
-    else if (l < 0) l = 0;
-    FB[y * W + x] = e + c * NL + l;
-    ZBUF[y * W + x] = 1 / rd;
-  }
-}
-// one column's ceiling of one cell (levels with `ceils`), from where the ray enters it (p0) to where it leaves (p1), at height
-// hr above your floor: fills the rows between the two edges that nothing nearer has taken, lit as drawFloors lights ceilings
-function ceilSpan(x, rdx, rdy, p0, p1, hr) {
-  const hh = hr - CHt;
-  if (hh <= 0.02) return;
-  const k = hh * FV,
-    ya = Math.max(0, Math.ceil(HZ - k / Math.max(p0, 0.01))),
-    yb = Math.min(H, Math.ceil(HZ - k / p1), Math.ceil(HZ));
-  for (let y = ya; y < yb; y++) {
-    if (COLM[y]) continue;
-    COLM[y] = 1;
-    COVER[y * W + x] = 1;
-    const rd = k / (HZ - y),
-      fx = CX + rd * rdx,
-      fy = CY + rd * rdy,
-      cx = Math.floor(fx),
-      cy = Math.floor(fy),
-      tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? CCL[cy * MW + cx] : CEILS[0],
-      hi = rd < 2.6,
-      TZ = hi ? 64 : 32,
-      TM = TZ - 1,
-      t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM),
-      li = (fx * LR) | 0,
-      lj = (fy * LR) | 0;
-    let c = (hi ? tx.c : tx.c2)[t],
-      v = AMB + rd * FFK + 0.3 + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3;
-    if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * 1.1 * LGAIN;
+    if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * lk * LGAIN;
     if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
     v += (hi ? tx.s : tx.s2)[t] * RELIEF;
     let e = 16;
