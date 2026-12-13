@@ -1063,8 +1063,8 @@ function cutPad() {
 // ---- checks, for tools/cutscene.js and smoke: what would look wrong, without watching it ----
 // returns a list of warnings (people walking through walls, the camera in a wall, the speaker off screen, lines
 // too fast to read, people standing inside each other)
-function cutCheck(name, touches) {
-  const sc = compileScene(name),
+function cutCheck(name, touches, sc0) {
+  const sc = sc0 || compileScene(name),
     out = [],
     warn = (ln, m) => out.length < 40 && !out.some(o => o.m === m) && out.push({ ln, m: `line ${ln}: ${m}` });
   for (const id of sc.order)
@@ -1127,7 +1127,7 @@ function wallBetween(ax, ay, bx, by) {
 }
 // the scene as a readable list: every cue with its start and end, for checking timing by eye
 function cutTimeline(name) {
-  const sc = compileScene(name),
+  const sc = sc0 || compileScene(name),
     rows = parseScene(SCENES[name].src).cues.map(c => {
       const real = sc.cues.find(q => q.ln === c.ln);
       return `${real.t0.toFixed(2).padStart(6)} ${real.t1 > real.t0 ? "– " + real.t1.toFixed(2).padStart(5) : "       "}  ${c.raw}`;

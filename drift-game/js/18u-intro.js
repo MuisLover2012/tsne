@@ -80,7 +80,7 @@ const introDoorKey = () => {
 on("built", () => {
   const I = LEVEL.intro,
     live = f => (INTRO.on ? f() : false);
-  if (I) {
+  if (I && I.door) {
     CUR.things.push({
       get x() {
         return live(() => INTRO.step === 1 && !INTRO.lock) ? I.door.x : -99;
@@ -236,7 +236,7 @@ function introRide() {
   INTRO.ride = { t: 0, x: P.x, y: P.y, to: L.to, phase: 0 };
   setPrompt(null);
   sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
-  for (const i of L.lights || []) DLIGHTS.filter(l => l.k === "pulse")[i] && (DLIGHTS.filter(l => l.k === "pulse")[i].live = true);
+  for (const i of L.lights || []) if (DLIGHTS[i]) DLIGHTS[i].live = true; // the passing lamps: indexes into the level's `lights`
 }
 // each frame of a ride: the door shuts, the car shakes and rumbles, light slides past, then the doors open on the other level
 function rideTick(dt) {
@@ -300,7 +300,7 @@ function arriveTick(dt) {
   }
   if (dd && A.t > 0.8) dd.hold = clamp((A.t - 0.8) / 1.2, 0, 1);
   if (A.t > 2.2) {
-    if (dd) delete dd.hold;
+    if (dd) dd.hold = 1; // the doors stay open on the new place
     INTRO.arrive = null;
   }
 }

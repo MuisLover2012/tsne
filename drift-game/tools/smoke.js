@@ -4883,6 +4883,173 @@ hide people
     );
     await lc.close();
   }
+  // ---- the playable intro (18u, 18v): the bunk, Hob's knock, the dressed door, the row's life, the lift to the Well ----
+  {
+    const ic = await b.newContext({ viewport: { width: 640, height: 360 } }),
+      ip = await ic.newPage(),
+      ierrs = [];
+    ip.on("pageerror", e => ierrs.push(e.message));
+    await ip.goto(URL + "#intro");
+    await ip.waitForTimeout(700);
+    await ip.evaluate(() => {
+      window.sim = (sec, fn) => {
+        for (let i = 0; i < sec * 60; i++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          if (fn && fn(i / 60) === false) break;
+          updWalk(1 / 60);
+          mdx = mdy = 0;
+        }
+      };
+    });
+    const iv = f => ip.evaluate(f);
+    const start = await iv(() => ({
+      on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
+      black: $("cutFade").style.opacity === "1",
+      bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "undershirt",
+      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 3,
+      people: !!personById("hob"),
+    }));
+    check("intro: #intro starts in the bunk of Berth 31, black, in your undershirt, with its quest", Object.values(start).every(Boolean), start);
+    const wake = await iv(() => {
+      let knocks = 0;
+      const was = window.sfx;
+      window.sfx = (k, ...r) => (k === "knock" && knocks++, was(k, ...r));
+      sim(6);
+      window.sfx = was;
+      return { free: !INTRO.lock, clear: $("cutFade").style.display === "none", knocks, prompt: levelThing() === null && true };
+    });
+    check("intro: three knocks, the picture comes up, you stand and have control", wake.free && wake.clear && wake.knocks >= 3, wake);
+    const door = await iv(() => {
+      const r = {};
+      P.x = 8.5;
+      P.y = 10.2;
+      P.a = -Math.PI / 2;
+      sim(0.3);
+      r.prompt = $("prompt").textContent.includes("open it");
+      promptCB();
+      sim(1.4);
+      r.talk = !!TALK.p && TALK.p.id === "hob";
+      r.hello = TALK.opts.length === 1 && TALK.opts[0][0] === "Why are you helping me?";
+      talkPick(0);
+      r.why = TALK.node === "why" && TALK.say.text.startsWith("I know it's rough out here, kid.");
+      const before = S.cr;
+      talkPick(0);
+      r.cutscene = CUT.on && CUT.sc.name === "hobcells";
+      sim(16);
+      r.cells = S.cr - before;
+      r.done = !CUT.on && INTRO.step === 2;
+      r.warns = cutCheck("hobcells").length;
+      return r;
+    });
+    check("intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells", door.prompt && door.talk && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns, door);
+    const dress = await iv(() => {
+      const r = {};
+      P.x = 8.5;
+      P.y = 10.0;
+      P.a = -Math.PI / 2;
+      sim(1);
+      r.shut = DOORS[9 * MW + 8].open < 0.1;
+      promptCB();
+      r.notLike = $("toast").textContent === "Not like this.";
+      r.undressed = GEAR_ST.worn.outfit === "undershirt";
+      const l0 = JSON.stringify(myLook());
+      P.x = 7.6;
+      P.y = 12.4;
+      P.a = Math.PI / 2;
+      sim(0.2);
+      r.closet = $("prompt").textContent.includes("get dressed");
+      promptCB();
+      sim(2);
+      r.dressed = INTRO.dressed && INTRO.step === 3 && GEAR_ST.worn.outfit === "deckhand" && JSON.stringify(myLook()) !== l0;
+      P.x = 8.5;
+      P.y = 10.0;
+      P.a = -Math.PI / 2;
+      sim(1);
+      r.opens = DOORS[9 * MW + 8].open > 0.9;
+      const st = trackedStep();
+      r.marked = st.t === "Go down to the bar" && !!st.where();
+      return r;
+    });
+    check("intro: the door will not open until you are dressed (Not like this.); the closet changes your look; then it opens; the compass marks the bar", Object.values(dress).every(Boolean), dress);
+    const life = await iv(() => {
+      const r = {};
+      const people = new Set(),
+        scenes = new Set();
+      for (const L of LIFE.list)
+        for (const id of L.sc.order) {
+          const a = L.sc.actors[id];
+          if (!a.prop && !a.item && L.sc.cast[id].opts.hidden === undefined) (people.add(L.id + id), scenes.add(L.id));
+        }
+      r.people = people.size;
+      r.scenes = scenes.size;
+      r.rooms = LEVEL.holds.length;
+      // the shove: walk up, two runners argue, one shoves the other into his room, follows, the door shuts
+      P.x = 15;
+      P.y = 7;
+      P.a = 0;
+      sim(1);
+      r.started = lifeOf("shove").state === "run";
+      let touched = 0;
+      sim(24, () => {
+        const L = lifeOf("shove");
+        if (L.t > 9.1 && L.t < 9.6 && touched === 0) touched = actorAt(L.sc, "venn", L.t).y < 5.55 ? 1 : 0;
+      });
+      const L = lifeOf("shove"),
+        t = actorAt(L.sc, "tarn", L.t),
+        v = actorAt(L.sc, "venn", L.t);
+      r.inside = t.y < 5 && v.y < 5 && lifeDone("shove");
+      r.pushed = touched === 1;
+      r.doorShut = DOORS[5 * MW + 20].hold === 0 && DOORS[5 * MW + 20].open < 0.05;
+      // the lines were barked (and heard) while you were near
+      r.spoke = LIFE.speakers.some(s => s.bark);
+      // the other scenes run: loops wrap, the steam leak and sparks put particles up
+      sim(3);
+      r.fx = FXC > 0;
+      r.noWarns = LIFE.list.every(q => cutCheckScene(q.sc).length === 0);
+      return r;
+    });
+    check("intro: Berth Row has 8+ people in 6+ scenes; the shove runs (push, stagger into the room, door shuts, shouting)", life.people >= 8 && life.scenes >= 6 && life.started && life.inside && life.pushed && life.doorShut && life.spoke && life.fx, life);
+    const lift = await iv(() => {
+      const r = {};
+      P.x = 38.9;
+      P.y = 7;
+      P.a = 0;
+      sim(0.4);
+      r.prompt = $("prompt").textContent.includes("Lift panel");
+      promptCB();
+      sim(1.5);
+      r.shut = DOORS[7 * MW + 36].open < 0.05 && !!INTRO.ride;
+      r.shakes = P.shake > 0;
+      r.pulse = DLIGHTS.some(l => l.k === "pulse" && l.live);
+      const x = P.x;
+      sim(3);
+      r.still = Math.abs(P.x - x) < 0.01;
+      sim(4);
+      r.arrived = LEVEL.id === "well" && !INTRO.ride;
+      r.keeps = S.cr === 8 && INTRO.dressed;
+      sim(3);
+      r.open = DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]].open > 0.9;
+      return r;
+    });
+    check("intro: the lift: press the panel, doors shut, a heavy ride, doors open on the well (and you keep your things)", Object.values(lift).every(Boolean), lift);
+    const save = await iv(() => {
+      saveGame();
+      INTRO.step = 1;
+      INTRO.dressed = false;
+      loadGame();
+      return { step: INTRO.step === 3 && INTRO.dressed, quest: QUEST_LOG[0].id === "job", level: LEVEL.id === "well" };
+    });
+    check("intro: your place in the intro is in the save", Object.values(save).every(Boolean), save);
+    check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
+    await ic.close();
+    const dc = await b.newContext(),
+      dp = await dc.newPage();
+    await dp.goto(URL + "#deck");
+    await dp.waitForTimeout(500);
+    check("intro: #deck, and a headless start, go to the training deck", await dp.evaluate(() => LEVEL.id === "training" && !INTRO.on));
+    await dc.close();
+  }
   check("no page errors", errs.length === 0, errs.slice(0, 3));
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();

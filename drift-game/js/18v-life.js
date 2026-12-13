@@ -218,3 +218,5 @@ saveable(
     }
   },
 );
+// the problems a life scene's script has (people walking through walls or props, hands off what they touch): a cutscene's check without its camera warnings
+const cutCheckScene = sc => cutCheck(sc.name, undefined, sc).filter(w => !/off screen|behind a wall|camera/.test(w.m));

@@ -192,7 +192,7 @@ scene sweep "Odd sweeps the row"
 cast odd = ${look.odd} at 31.2 8.0 face E name "Odd" voice old
 cast brm = item broom at 31.2 8.0 0.0 hidden
 0     odd hold brm side
-0.2   odd walk to 34 8.0 speed 0.35
+0.2   odd walk to 33.2 8.0 speed 0.35
 >0.8  say odd "Every day. Same dirt."
 >1.5  odd walk to 31.2 8.0 speed 0.35
 >0.4  odd face E
