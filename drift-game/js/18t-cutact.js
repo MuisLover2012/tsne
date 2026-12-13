@@ -146,7 +146,10 @@ function lookAngles(sc, s, q, t) {
     p = W || placeOf(sc, q.to, t, () => {}),
     z = W ? headZ(W) : (p.z ?? 0.6),
     d = Math.hypot(p.x - s.x, p.y - s.y) || 0.01;
-  return [clamp(-angDiff(s.fa, Math.atan2(p.y - s.y, p.x - s.x)), -ACT.yaw, ACT.yaw), clamp(Math.atan2(headZ(s) - z, d), -0.4, 0.5)];
+  return [
+    clamp(-angDiff(s.fa, Math.atan2(p.y - s.y, p.x - s.x)), -ACT.yaw, ACT.yaw),
+    clamp(Math.atan2(headZ(s) - z, d), -0.4, 0.5),
+  ];
 }
 // the head this frame, [yaw, pitch, roll]: following its look, nodding, tilting, moving a little with speech, and
 // never quite still
@@ -215,7 +218,9 @@ function actGrips(sc, a, s, t, arms, legs, head) {
     // the elbow comes along: out to the side and a little down from halfway to the hand
     const sh = [side * 5.5, 0, 40],
       w = g.now.tgt ? k : 1 - k;
-    out[i - 1] = out[i - 1].map((v, j) => v + ([(sh[0] + hand[0]) / 2 + side * 2.5, (sh[1] + hand[1]) / 2 - 1, (sh[2] + hand[2]) / 2 - 3][j] - v) * w);
+    out[i - 1] = out[i - 1].map(
+      (v, j) => v + ([(sh[0] + hand[0]) / 2 + side * 2.5, (sh[1] + hand[1]) / 2 - 1, (sh[2] + hand[2]) / 2 - 3][j] - v) * w,
+    );
     out[i] = hand;
   }
   ACT_DEPTH--;

@@ -551,7 +551,10 @@ function legTargets(q) {
         S = GAIT.walk * q.gait[1],
         u = p < GAIT.stance ? p / GAIT.stance : (p - GAIT.stance) / (1 - GAIT.stance),
         fy = p < GAIT.stance ? S * (1 - 2 * u) : S * (2 * u * u * (3 - 2 * u) - 1),
-        lift = p < GAIT.stance ? Math.max(0, (u - 0.82) / 0.18) * 0.9 : Math.max(Math.sin(u * Math.PI), (1 - u) * 0.9) * (0.35 + q.gait[1] * 0.65);
+        lift =
+          p < GAIT.stance
+            ? Math.max(0, (u - 0.82) / 0.18) * 0.9
+            : Math.max(Math.sin(u * Math.PI), (1 - u) * 0.9) * (0.35 + q.gait[1] * 0.65);
       knee = [hx, cy + fy * 0.6 + 0.5 + lift * 2.2, 13 + lift * 1.3];
       ank = [hx, cy + fy, 2.6 + lift * 3];
     } else {

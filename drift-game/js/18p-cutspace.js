@@ -90,6 +90,77 @@ const wedgeSteps = () =>
       ]),
     ];
   });
+// what makes a huge hull look built and patched and not a plain block: raised plates, long pipes, ducts and short
+// rows of lit ports scattered over the faces of a hull box by fixed luck. box: [x0, x1, y0, y1, z0, z1]; n: pieces a
+// face; faces: which sides get them (t top, b bottom, l left +y, r right -y, f front +x); sc: how big the pieces are
+function hullDetail([x0, x1, y0, y1, z0, z1], seed, n, faces = "tblrf", sc = 1) {
+  const out = [],
+    L = (i, k) => hsh(seed * 31 + i, k, 7),
+    PLATE = [15, 15, 14, 14, 0, 8, 13];
+  [...faces].forEach((f, fi) => {
+    // the face's two axes (u along it, v across) and the way out of it (w)
+    const side = f === "l" || f === "r",
+      front = f === "f",
+      U = front ? [y0, y1] : [x0, x1],
+      V = side || front ? [z0, z1] : [y0, y1],
+      w0 = f === "t" ? z1 : f === "b" ? z0 : f === "l" ? y1 : f === "r" ? y0 : x1,
+      sg = f === "b" || f === "r" ? -1 : 1,
+      put = (u0, u1, v0, v1, h, c, tag) => {
+        const a = Math.min(w0, w0 + sg * h),
+          b = Math.max(w0, w0 + sg * h),
+          bx = front ? [a, b, u0, u1, v0, v1] : side ? [u0, u1, a, b, v0, v1] : [u0, u1, v0, v1, a, b];
+        out.push(tag ? [...bx, c, tag] : [...bx, c]);
+      };
+    for (let i = 0; i < n; i++) {
+      const k = fi * 1000 + i,
+        u = U[0] + L(k, 1) * (U[1] - U[0]),
+        v = V[0] + L(k, 2) * (V[1] - V[0]),
+        kind = L(k, 3),
+        fitU = (a, len) => [Math.max(U[0], a), Math.min(U[1], a + len)],
+        fitV = (a, len) => [Math.max(V[0], a), Math.min(V[1], a + len)];
+      if (kind < 0.55) {
+        // a plate, some thick as a housing
+        const [a, b] = fitU(u, (3 + L(k, 4) * 11) * sc),
+          [c, d] = fitV(v, (1.5 + L(k, 5) * 6) * sc);
+        put(a, b, c, d, (0.15 + L(k, 6) ** 2 * 1.3) * sc, PLATE[(L(k, 7) * PLATE.length) | 0]);
+      } else if (kind < 0.75) {
+        // a pipe or a duct, running the long way, with a collar or two
+        const [a, b] = fitU(u, (10 + L(k, 4) * 30) * sc),
+          [c, d] = fitV(v, (0.25 + L(k, 5) * 0.5) * sc);
+        put(a, b, c, d, 0.45 * sc, L(k, 6) < 0.3 ? 2 : 14);
+        put(a + (b - a) * 0.3, a + (b - a) * 0.3 + 0.6 * sc, c - 0.15 * sc, d + 0.15 * sc, 0.6 * sc, 0);
+      } else if (kind < 0.93) {
+        // a short row of ports, most of them lit
+        const m = 3 + ((L(k, 4) * 6) | 0),
+          c = L(k, 5) < 0.7 ? 20 : 27;
+        for (let j = 0; j < m; j++)
+          if (L(k, 10 + j) < 0.7) {
+            const [a, b] = fitU(u + j * 1.5 * sc, 0.8 * sc),
+              [c0, d] = fitV(v, 0.5 * sc);
+            if (b > a && d > c0) put(a, b, c0, d, 0.06, c);
+          }
+      } else {
+        // a mast or a fin standing off the hull, a light at its tip
+        const h = (3 + L(k, 4) * 7) * sc;
+        put(u, u + 0.4 * sc, v, v + 0.4 * sc, h, 14);
+        put(u, u + 0.4 * sc, v, v + 0.4 * sc, h + 0.4 * sc, L(k, 5) < 0.5 ? 18 : 19, "blink");
+      }
+    }
+  });
+  return out;
+}
+// a runner parked on a pad in a dock bay (a few boxes: hull, canopy, wings, fin), nose out (+x), at x y on a floor at z
+const parkedRunner = (x, y, z, c = 13) => [
+  [x - 2.4, x + 1.2, y - 0.5, y + 0.5, z + 0.3, z + 0.95, c],
+  [x + 1.2, x + 2.8, y - 0.3, y + 0.3, z + 0.4, z + 0.8, 14],
+  [x + 0.5, x + 1.5, y - 0.28, y + 0.28, z + 0.95, z + 1.12, 26],
+  [x - 2, x - 0.2, y - 2.2, y + 2.2, z + 0.5, z + 0.62, 14],
+  [x - 2.4, x - 1.4, y - 0.05, y + 0.05, z + 0.95, z + 1.7, 14],
+  [x - 2.7, x - 2.4, y - 0.3, y + 0.3, z + 0.4, z + 0.85, 15],
+  [x - 0.2, x + 0.1, y - 0.08, y + 0.08, z, z + 0.3, 0],
+  [x - 1.6, x - 1.4, y - 1.2, y - 1.05, z, z + 0.5, 0],
+  [x - 1.6, x - 1.4, y + 1.05, y + 1.2, z, z + 0.5, 0],
+];
 const SHIPS = {
   runner: {
     name: "Runner",
@@ -381,7 +452,7 @@ const SHIPS = {
           -35 + i * 12 + k * 1.2,
           sg * (hw + 0.05),
           (top + bot) * 0.3,
-          (i * 7 + k) % 5 < 2 ? 19 : 0,
+          (i * 7 + k) % 5 < 3 ? 19 : 0,
         ]),
       ),
     ).filter(l => l[3]),
@@ -419,6 +490,15 @@ const SHIPS = {
       [-38.5, -36, -4, 4, -3, 3, 15],
       [-38.7, -38.5, -3, 3, -2, 2, 19],
       ...[-28, -22, -16, -10].map(x => [x, x + 1, -0.5, 0.5, -5.7, -5.6, 19]),
+      ...WEDGE.flatMap(([hw, top, bot], i) =>
+        hullDetail(
+          [-36 + i * 12, -24 + i * 12, -hw, hw, bot, i > 2 ? top : 1.5],
+          40 + i,
+          i > 2 ? 9 : 7,
+          i > 2 ? "tblr" : "blr",
+          0.55,
+        ),
+      ),
       ...mirror([
         [-38, -36, 10, 16, -2.5, 2.5, 15],
         [-38.2, -38, 11, 15, -1.6, 1.6, 19],
@@ -466,6 +546,53 @@ const SHIPS = {
         [-140, -100, 34, 80, -0.6, 0.6, 15],
         [-139, -101, 79.8, 80.2, -0.2, 0.2, 18, "blink"],
         [-6, -2, 26, 34, 18, 30, 14],
+      ]),
+      // plate, pipes and ports over the bow and the flanks; the superstructure
+      ...hullDetail([-36, 0, -34, 34, 6, 18], 1, 26, "f", 0.8),
+      ...hullDetail([-36, 0, -34, 34, -18, -6], 2, 26, "f", 0.8),
+      ...hullDetail([-170, 0, -34, 34, -18, 18], 3, 70, "lr", 1.2),
+      ...hullDetail([-170, -60, -34, 34, -18, 18], 4, 40, "t", 1.4),
+      ...hullDetail([-170, 0, -34, 34, -18, 18], 5, 50, "b", 1.4),
+      ...hullDetail([-60, -2, -26, 26, 18, 24], 6, 30, "tlrf", 0.9),
+      // inside the bay: pads with parked runners, crates, gantries overhead, strip lights, the control room's window,
+      // side galleries with lit doors, pillars
+      ...[
+        [-27, -24, 13],
+        [-16, -25, 14],
+        [-28, -13, 14],
+        [-8, 14, 13],
+        [-20, 21, 13],
+        [-29, 27, 14],
+        [-9, 26, 14],
+      ].flatMap(([x, y, c]) => [
+        ...parkedRunner(x, y, -6, c),
+        [x - 3.4, x + 3.6, y - 3, y + 3, -6, -5.94, 0],
+        [x - 3.4, x + 3.6, y - 3.1, y - 2.9, -6, -5.9, 3],
+        [x - 3.4, x + 3.6, y + 2.9, y + 3.1, -6, -5.9, 3],
+        [x + 3.6, x + 3.9, y - 0.2, y + 0.2, -6, -5.8, 20, "blink"],
+      ]),
+      ...Array.from({ length: 12 }, (_, i) => {
+        const x = -34 + hsh(i, 3, 9) * 30,
+          y = (i % 2 ? 1 : -1) * (15 + hsh(i, 4, 9) * 17),
+          w = 0.6 + hsh(i, 5, 9) * 0.9;
+        return [x, x + w * 1.4, y, y + w, -6, -6 + w, [3, 14, 8, 13][i % 4]];
+      }),
+      ...[-30, -18, -6].flatMap(x => [
+        [x, x + 0.8, -34, 34, 5, 6, 14],
+        [x + 0.2, x + 0.6, -30, 30, 4.85, 5, 20],
+        [x + 0.1, x + 0.7, -12 + x, -10.6 + x, 2.6, 5, 15],
+        [x - 0.4, x + 1.2, -12.4 + x, -10.2 + x, 2, 2.6, 4],
+      ]),
+      [-36, -35.8, -30, 30, 1.2, 3.4, 20],
+      ...Array.from({ length: 13 }, (_, i) => [-35.9, -35.7, -30 + i * 5, -29.6 + i * 5, 1, 3.6, 15]),
+      [-35.9, -34.6, -34, 34, 0.4, 1, 14],
+      ...mirror([
+        [-36, 0, 33, 34, -2.2, -1.9, 14],
+        [-36, 0, 32.9, 33, -1.9, -1.2, 15],
+        ...Array.from({ length: 8 }, (_, i) => [-34 + i * 4.4, -33 + i * 4.4, 33.8, 34, -1.9, -0.1, i % 3 ? 20 : 26]),
+        ...Array.from({ length: 5 }, (_, i) => [-35 + i * 8, -34 + i * 8, 32.6, 34, -6, 6, 15]),
+        ...Array.from({ length: 6 }, (_, i) => [-33 + i * 6, -30 + i * 6, 33.5, 34, 3, 3.3, 14]),
+        [-36, 0, 30, 30.5, 5.4, 6, 2],
       ]),
     ],
   },

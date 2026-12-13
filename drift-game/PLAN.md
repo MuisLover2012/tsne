@@ -27,6 +27,9 @@ Each layer only uses the ones below it.
 - [x] **A lived-in club for the opening.** The runners' deck bar rebuilt as a small smoky club (`runners-deck.js`):
   stage and band, booths, round tables, neon in a made-up script. Cutscenes gained `grade warm`, `music`, `loop`,
   `smoke`, people standing `up` on a stage and things in hand (look `hand`). Scene: `opening1`.
+- [x] **The opening as one story.** Four scenes in a row: the club (`opening1`), aboard and at the helm (`opening1b`),
+  one connected ambush (`opening2`), the boarding (`opening3`). Detailed big hulls (`hullDetail`).
+- [ ] **Real grips, carries and acting in the opening** (from the grabbing and acting thread).
 - [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
   camera (`18q-killcam`).
 - [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies

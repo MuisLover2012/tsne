@@ -81,7 +81,7 @@ scene opening1 "Drift: the club on the runners' deck"
 level runners-deck
 grade cold .4
 grade warm .75
-then opening2
+then opening1b
 hide guards
 ambience club
 music smoky at 11.8 6.1
@@ -89,7 +89,7 @@ cast you  = you at 5 3.62 face N pose perch+slump name "Runner"
 cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 0.4 6.5 face E hidden name "Stranger" voice muffled
 cast pkg  = prop package at 0.4 6.5 0.4 hidden
 mark stand 4.45 3.7
-mark spot 4.876 3.487
+mark spot 4.62 3.44 .468
 mark deal 4.62 3.74
 # behind the bar
 cast keep = look "{'suit':9,'dark':15,'acc':13,'skin':3,'hair':0,'style':'buzz','belt':14,'hand':'rag'}" at 6.35 2.62 face S name "Barkeep"
@@ -126,6 +126,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 0     lean loop cross cross every .55 bob .025
 0     lamp 4.75 4.3 0.95 radius 1.5 power .45 unseen keep
 0     lamp 6.3 2.95 0.95 radius 1.3 power .35 unseen keep
+0     lamp 5.65 3.95 0.8 radius 1.1 power .32 unseen keep
 0     smoke smk
 0     smoke b1
 0     smoke 11.5 6.1 1.05 haze
@@ -145,60 +146,155 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # smoke curling up off a cigarette at a table, the band beyond
 12.8  cam at 6.55 4.7 h .55 look 7.5 5.6 .48 zoom 1.25 push .03
 
-# panel 2: bored at the bar; the stranger comes in past the tables
+# panel 2: bored at the bar
 16    cam at 5.5 2.68 h .74 look 4.7 4.6 .5 zoom 1.2 push .03
 16.6  you pose perch+bar
 18.2  you pose perch+slump
-# through the door and past the tables
-19.3  cam at 4.9 7.5 h .5 look hood zoom 1.1
-16.5  hood show
-16.5  pkg with hood
-16.5  pkg show
-16.5  hood walk to 2.3 6.5, 3.3 4.6, stand speed .8 hold package
-22.6  you face stand over .9
-23.3  hood face you over .5
+# the door: a figure stands in it and looks the room over before it moves
+19.4  sfx hatch
+19.4  hood show
+19.4  lamp 0.75 6.5 1 radius 1.3 power .7 unseen keep
+19.6  cam at 2.5 6.8 h .22 look 0.7 6.5 .5 zoom 1.5 push .05
+22.2  hood walk to 1.9 6.5 speed .4
+# heads turn in the booth as it passes
+23.6  cam at 4.75 7.35 h .5 look 3.7 8.45 .45 zoom 1.5
+23.8  b2 pose sit
+23.9  b2 face NW over .7
+24.3  b1 pose sit
+24.5  b1 face NW over .9
+# slow, between the tables, the camera low behind the cloak
+26    hood walk to 3.3 4.6, stand speed .42 face N
+26    cam at 2.15 7.35 h .3 look hood zoom 1.15
+27.5  b1 face N over .8
+27.5  b2 face N over .8
+27.6  b1 loop sit+rest sit+rest sit+lips sit+rest every 1.4
+27.6  b2 loop sit+table sit+table every 1.1 bob .02
+# the runner hasn't seen: the cloak comes up behind him, out of the dark
+29    cam at 5.45 2.72 h .74 look 4.75 4.4 .52 zoom 1.25 push .03
+# it stops at the bar beside him and looks out at the Concord, not at him
+32.4  cam at 3.55 3.35 h .7 look 4.75 3.66 .62 zoom 1.5
+33    you pose perch+bar
+33.4  say hood "You're a runner, yeah?" for 2.4
+34.6  you face hood over .9
+36.2  cam over hood you dist .7
+36.5  you nod
+37.6  hood face you over .7
+38    cam over you hood dist .75
+38.3  say hood "I heard you fly alone. Your own ship. No crew, no questions."
+42.3  cam over hood you dist .7
+42.5  say you "Depends on the job."
 
-# over the runner's shoulder onto the hood
-22.7  cam at 5.3 4.25 h .84 look hood zoom 1.5
-23.5  say hood "You're a runner, yeah?" for 2.6
-26.3  cam over hood you dist .7
-26.8  you nod
-
-# the package on the bar
-28.5  hood face N over .5
-28.5  cam at 5.15 4.5 h .74 look 4.68 3.42 .5 zoom 1.05
-28.8  hood pose reachLow
-29.6  pkg down
-29.7  hood pose nudge
-29.8  pkg slide to 4.876 3.487 .468 over 1
-29.7  say hood "I need to get this to the Concord..." for 3.6
-31.1  hood pose idle
-30.9  hood face you over .5
-31.2  cam at 4.95 4.35 h .72 look hood zoom 1.4
+# the package: out from under the cloak as he talks, and onto the bar
+44.6  hood face N over .5
+44.8  cam at 5.15 4.5 h .74 look 4.68 3.42 .5 zoom 1.05
+45    hood pose hug
+45.7  pkg with hood
+45.7  pkg show
+46.1  hood pose reachBar
+46.2  say hood "I need to get this to the Concord..." for 3.4
+46.9  pkg down
+46.9  pkg slide to spot over .25
+47.4  hood pose idle
+47.6  hood face you over .6
 # panel 3: the runner doesn't know what to make of it
-33.9  cam at 4.5 3.98 h .62 look you zoom 1.3
-34.4  you tilt for 2.2
-37.1  cam at 5.2 4.1 h .76 look hood zoom 1.5
-37.3  say hood "I'll pay 1000 cells..." for 2.8
-40.4  cam over hood you dist .7
-# panel 5: the deal
-42.1  hood walk to deal speed .5 face you
-42.5  cam at 5.5 4.1 h .66 look 4.8 3.62 .5
-42.9  you pose perch+deal
-43    hood pose deal
-45.5  you pose perch
-45.5  hood pose idle
-# the runner takes it up
-46.1  you face spot over .6
-46.5  cam at 5.55 3.98 h .7 look 4.9 3.5 .5 zoom 1.2
-46.9  you pose perch+reachBar
-47.6  pkg with you
-47.7  you pose perch+hug
-47.9  you face hood over 1
-# the club goes on playing round them
-48.9  cam at 12.15 6.25 h .86 look 5 3.1 .45 push .05
-49.5  hood face spot over .6
-52.6  fade out 3.4
+49.9  cam at 4.5 3.98 h .62 look you zoom 1.3
+50.2  you tilt for 2.2
+50.6  say you "The Concord? Nobody hires a deck runner for the Concord."
+54.6  cam over you hood dist .75
+54.8  say hood "It is special cargo. It does not leave my sight. So I travel with it."
+59.6  cam over hood you dist .7
+59.8  say you "Passengers cost extra."
+62    cam at 5.2 4.1 h .76 look hood zoom 1.5
+62.4  say hood "I'll pay 1000 cells..." for 2.8
+# a thousand: he looks at the package, and out at the Concord
+65.6  cam at 5.25 4.4 h .78 look 5.3 1.4 .9 zoom 1.3 push .04
+65.8  you face N over .8
+68.4  cam at 4.5 3.98 h .62 look you zoom 1.3
+68.6  you face hood over .7
+69.2  say you "...We leave now." for 2.2
+69.6  you nod
+# the package goes back under the cloak; they go
+71.6  cam at 5.55 3.98 h .7 look 4.7 3.6 .55 zoom 1.1
+71.7  hood face N over .4
+72.1  hood pose reachBar
+72.8  pkg with hood
+72.9  hood pose hug
+73.7  pkg hide
+73.8  hood pose idle
+74    you walk to 4.9 4.35, 3.3 4.9, 2.2 6.5, 0.7 6.5 speed .85
+75.4  hood walk to 3.4 4.7, 2.6 6.3 speed .8
+# the club goes on playing behind them
+75    cam at 4.3 7.5 h .5 look you zoom 1.1
+# the empty stool, the fleet, the Concord small and far
+78.6  cam at 5.25 4.4 h .78 look 5.51 1.4 .9 push .03
+80.6  fade out 3
+>     end
+`);
+
+// the opening, part two: aboard Runner Seven, up to the helm, and casting off
+addScene(`
+scene opening1b "Runner Seven"
+level runner
+grade cold .6
+then opening2
+hide guards
+cast you  = you at 2 6.5 face E name "Runner"
+cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 2 6.5 face E hidden name "Stranger" voice muffled
+
+# in through the lock and up the aft passage
+0     fade in 1.5
+0     bars on 0
+0     door 3 6 open
+0     door 9 6 open
+0     door 17 6 open
+0     door 22 6 open
+0     cam at 8.3 6.75 h .5 look 3.5 6.5 .55 zoom 1.2
+0.3   sfx hatch
+0.8   you walk to 6 6.5, 9.5 6.5, 12.6 6.3 speed .85
+2.4   hood show
+2.4   hood walk to 6 6.5, 9.5 6.5, 11.4 6.7 speed .8
+3.2   say you "Runner Seven. She's old, but she's mine."
+# the commons: he looks the old ship over
+7.6   cam at 14.3 7.6 h .6 look 12.2 6.4 .58 zoom 1.2 push .03
+0     lamp 12.4 6.9 .9 radius 2.2 power .5 cold unseen keep
+0     lamp 25.9 6.6 .9 radius 2 power .5 cold unseen keep
+0     lamp 25.3 5.9 .9 radius 1.2 power .5 warm unseen keep
+13.4  hood face N over 1.2
+14    say hood "And it flies?" for 2
+16.2  you face hood over .6
+16.4  say you "Every day so far." for 2
+18.4  door 3 6 shut
+18.6  you walk to 17.5 6.5, 20 6.5 speed .9
+19.4  hood face E over .5
+19.6  hood walk to 17.5 6.5, 19 6.5 speed .85
+# onto the bridge
+21.6  cam at 26.9 7.7 h .66 look 24.2 6.3 .58 zoom 1.1
+21.6  you at 22.6 6.5 face E
+21.6  hood at 21.6 6.5 face E
+21.7  you walk to 25.7 6.5 speed .9
+21.7  hood walk to 24.6 5.7 speed .8 face E
+25.3  you at 26.75 6.5 face E
+25.3  you pose sit
+26    cam at 26.2 7.75 h .62 look 26.9 6.1 .55 zoom 1.2
+26.4  say you "Sit down. Strap in." for 2
+28.2  hood face you over .4
+28.6  cam medium hood
+28.8  say hood "I will stand." for 1.8
+# the helm: hands to the console, the deck lets go of her
+31    cam at 25.55 7.3 h .74 look 27.6 6.2 .6 zoom 1.15 push .03
+31.2  you pose sit+keysA
+31.6  say you "Deck control, Runner Seven. Casting off."
+34.6  sfx gear
+34.8  cam shake .12 for .8
+35.4  you pose sit+table
+36    cam at 26.2 7.75 h .62 look 26.9 6.1 .55 zoom 1.3
+36.4  say hood "How long to the Concord?" off
+39    say you "Six hours. If the lanes stay quiet."
+42.2  cam close hood
+42.6  say you "So what's in the box?" off for 2.2
+45.2  say hood "No questions. That was the arrangement." for 3
+48.4  cam at 23.6 6.5 h .8 look 27.6 6.5 .7 push .05
+50.6  fade out 1.6
 >     end
 `);
 
@@ -210,63 +306,82 @@ scene opening2 "The run to the Concord"
 place space
 grade cold .7
 fleet seed 3
-concord at 6500 300 650 radius 520
+concord at 26000 900 2400 radius 800
 then opening3
 cast deck    = ship deckship at 0 0 0 face E
-cast runner  = ship runner at -24 0 -4.8 face E
+cast runner  = ship runner at -24 0 -4.8 face E name "Runner"
 cast hulkA   = ship hulkA at 300 22 74 face 8
 cast hulkB   = ship hulkB at 440 -70 36 face 352
 cast hulkC   = ship hulkC at 170 95 6 face 4
-cast raider  = ship raider at 390 -135 168 face W name "Raider" voice radio hidden
-cast raider2 = ship raider2 at 398 -141 174 face W hidden
-cast big     = ship spacer at 750 330 94 face N
-mark pend 726 30 80
+cast raider  = ship raider at 296 6 52 face E name "Raider" voice radio
+cast raider2 = ship raider2 at 304 16 55 face E
+cast big     = ship spacer at 760 300 100 face S name "Spacer ship" voice radio
+cast hood    = ship raider at 0 0 -900 hidden name "Stranger" voice muffled
 
-# out of the dock mouth, then the calm: the fleet's lights sliding past, the Concord ahead
+# out of the dock mouth
 0     fade in 2.5
 0     bars on 0
 0     cam at 30 -24 1 look runner zoom 1.25
 1     runner fly to -2 0 -3.6, 40 1.8 4 over 5.4 ease in
-6.2   cam follow runner dist 13 up 1.6
-6.4   runner fly to 300 13.8 30, 440 20.2 44, 520 28 50, 600 22 60 speed 24
-11.5  cam orbit runner radius 20 from N turn 4 up 1.5
-17    cam at 335 8 24 look runner zoom 1.15
-# two raiders dive out of the dark (panel 8)
-20.2  raider show
-      raider2 show
-20.3  raider fly to 451 19 45 over 4.2
-20.5  raider2 fly to 447 27 49 over 4.2
-22.4  cam at 449 -26 77 look raider zoom 1.2
-24.5  raider fly to 654 19 71 over 8.5
-24.6  raider2 fly to 652 35 66 over 8.4
-      cam follow runner dist -10 up 1.6 zoom 1.05
-25    raider fire at runner for 1.4 miss
-25.4  say raider "Kill her drives. Leave the hull whole." for 2.8
-26.5  big fly to 750 32 94 over 8 ease out
-26.6  raider2 fire at runner for 1.2 miss
-# the big ship slides out of the dark across the way (panel 7)
-29.8  cam at 700 -24 124 look big
-29.9  runner fly to 700 28 72, 720 29 73 over 10 ease out
-31.2  cam at 712 -14 116 look big zoom 1.15 over 1.2 ease out
-31.5  big fire at runner for 3 rate 6 flak
-# the hit (panel 6): looking up at its nose, flak bursting all round, drives and guns shot out
-32.4  cam follow runner dist -13 up -3.5
+# the whole deck ship, the runner a spark leaving it
+6.2   cam at 190 -120 46 look 20 0 0 zoom 1.1
+6.4   runner fly to 300 13.8 30 speed 22
+>     runner fly to 350 0 24, 400 28 40, 450 6 52, 500 30 46, 560 16 56, 620 24 62 speed 26
+# the calm: the fleet's lights sliding past, the Concord a long way ahead
+9.6   cam follow runner dist 13 up 1.6
+10    say runner "Six hours of quiet. You can sit down, you know." off
+13.6  cam orbit runner radius 20 from N turn 4 up 1.5
+13.9  say hood "I prefer to watch." off for 2.2
+# under an old hull two shapes lie dark, engines cold; the runner goes by beneath them
+16.6  cam at 280 2 57.5 look 306 12 46 zoom 1.1
+19    raider fly to 340 6 32, 395 26 44, 445 10 55, 495 28 51, 555 18 59, 610 27 66 over 10.6
+19.3  raider2 fly to 338 14 36, 392 34 47, 441 18 59, 490 36 55, 549 25 62, 604 16 60 over 10.6
+19.6  sfx alert
+19.8  say hood "Runner. Behind us." off for 2
+# looking back past her tail: two red drives closing
+21.2  cam follow runner dist -11 up 2
+21.8  say runner "Two of them. No lane lights. Hold on!" off for 2.6
+23.6  raider fire at runner for 1.4 miss
+24.6  raider2 fire at runner for 1.2 miss
+25    cam at 452 -34 66 look runner zoom 1.2
+24.8  say raider "Kill her drives. Leave the hull whole." for 2.6
+26.2  raider fire at runner for 1.2 miss
+# ahead, across the lane, a hull the size of a deck lights up and swings in
+27    big fly to 760 46 84 over 9 ease out
+27.6  cam follow runner dist 12 up 2.4
+27.9  raider2 fire at runner part gun for 1 rate 6
+28.6  runner blast part gunL size .7
+      cam shake .5 for .4
+29    say runner "A big one ahead. They were waiting for us." off for 2.8
+29.6  runner fly to 665 2 58, 700 -32 48, 712 -44 45 over 9 ease out
+29.8  raider fly to 660 30 74, 700 0 70, 722 -30 60 over 7
+29.9  raider2 fly to 650 -10 50, 690 -60 44, 730 -70 52, 740 -40 62 over 9
+31.6  cam at 812 -36 118 look big zoom 1.1
+32    big fire at runner for 3 rate 6 flak
+# the hit: flak bursting all round, drives and guns shot out
+33.2  cam follow runner dist -13 up -3.5
       raider fire at runner part engine for 1.2 rate 6
-33.2  raider fly to 700 -10 95, 740 0 105, 760 50 95 over 10
-33.4  runner blast part engineL off
+34.2  runner blast part engineL off
       cam shake .8 for .5
-      raider2 fly to 700 70 70, 740 60 60, 770 10 80 over 10
-33.6  raider2 fire at runner part gun for 1 rate 6
-33.9  runner blast part engineR off size 1.2
+34.4  raider2 fire at runner part gun for 1 rate 6
+34.7  runner blast part engineR off size 1.2
       cam shake 1 for .6
-34.4  runner blast part gunL size .7
-34.7  runner blast part gunR size .7
+35.2  runner blast part gunR size .7
       cam shake .6 for .4
-34.9  runner dead over 1.4 tumble 9
-# dead in the water, the big ship over it, the Concord beyond
-36.4  cam at 702 2 63 look pend zoom 1.05
-38    cam at 706 6 64 look pend zoom 1.15 over 6
-42.5  fade out 2
+35.5  runner dead over 1.4 tumble 1.5
+36.2  say runner "Drives are gone. Guns are gone. We're dead in the lane." off for 3.6
+# dead in the lane, the big ship sliding over her
+36.9  cam at 700 -58 40 look runner zoom 1.05
+38.6  big fly to 728 -16 68 over 11 ease out
+# a raider comes in slow along her flank and takes hold over the lock
+39.4  raider fly to 716 -47.6 46.2, 712.6 -47.4 45.3 over 4.6 ease out
+40.2  say raider "She's dead. Latching on." for 2.2
+41    cam at 720 -57 49 look runner zoom 1.25 push .25
+44.2  sfx hatch vol 1.4
+      cam shake .3 for .5
+44.6  say big "Bring him to the deck. Leave nothing that talks." for 3.2
+45    cam at 770 -82 44 look 722 -30 58 zoom 1
+48.2  fade out 2
 >     end
 `);
 
@@ -278,9 +393,9 @@ scene opening3 "Boarded"
 level runner
 grade cold .7
 hide guards
-cast you      = you at 12.4 5.9 face E name "Runner"
-cast stranger = look "{'suit':0,'dark':15,'hood':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0}" at 13.7 5.9 face W name "Stranger"
-cast pkg      = item package at 13.7 5.9
+cast you      = you at 26.75 6.5 face E pose sit name "Runner"
+cast stranger = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 24.7 5.7 face E name "Stranger" voice muffled
+cast pkg      = item package at 24.7 5.7
 cast sp1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 2.7 6.4 face E armed hidden torch name "Spacer"
 cast sp2 = look "{'suit':15,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 2.25 6.3 face E armed hidden torch name "Spacer"
 cast sp3 = look "{'suit':14,'dark':15,'acc':2,'mask':'breather','maskc':15,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high','hood':15}" at 2.25 7.2 face E armed hidden name "Spacer"
@@ -288,85 +403,106 @@ cast sp4 = look "{'suit':15,'dark':0,'acc':2,'belt':0,'mask':'breather','maskc':
 cast sp5 = look "{'suit':14,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0}" at 2.6 7 face E armed hidden torch name "Spacer"
 cast radio = look "{'suit':14}" at 15.46 7.97 hidden voice radio name "Radio"
 
-0     fade in 1.4
+# the bridge, dead: red light, the console dark under his hands
+0     fade in 1.2
 0     bars on 0
+0     lights red over .1
+0     sparks 24.5 7.9 .7
 0     door 9 6 open
 0     door 17 6 open
+0     door 22 6 open
 0     stranger hold pkg
+0     lamp 26 6.6 .8 radius 2 power .6 red unseen
 0     lamp 13.0 6.7 .8 radius 2.4 power .5 cold unseen
 0     lamp 14.2 6.8 .9 radius 3.4 power .8 cold unseen keep
 0     lamp 14.8 7.4 .5 radius 2.6 power .7 red unseen
 0     lamp 13.3 5.4 .8 radius 1.8 power .35 warm unseen
-0     cam at 13.0 7.4 h .68 look 13.0 5.9 push .04
-1.3   sfx knock vol .6
+0     you loop sit+keysA sit+keysB every .28
+0     cam at 26.2 7.75 h .62 look 26.9 6.1 .55 zoom 1.2
+0.9   say you "Nothing. She's dead." for 2
+3.2   stranger face you over .4
+3.3   cam medium stranger
+3.5   say stranger "Who are they?" for 1.8
+5.5   cam at 25.55 7.3 h .74 look 26.8 6.3 .6 zoom 1.2
+5.6   you pose sit
+5.7   say you "Unchained. They want her whole. So they're coming aboard." for 3.8
+9.7   cam at 23.4 6.9 h .6 look 25.8 6.3 .6
+9.8   you at 26.1 6.5 face W
+9.9   say you "Aft. Move!" for 1.4
+10.2  you run to 24.6 6.6, 22.5 6.5, 17.5 6.5, 14 6.3, 12.4 5.9 speed 2.8 face E
+11.1  stranger run to 22.5 6.5, 17.5 6.5, 13.7 5.9 speed 2.4 face W
+12.2  cam at 18.6 6.75 h .5 look 22.5 6.5 .55
+14.4  cam at 13.0 7.4 h .68 look 13.0 5.9 push .04
+16.8  sfx knock vol .6
       cam shake .15 for .5
-1.7   stranger face NW over .7
-2.0   you face N over .6
-2.6   cam at 14.9 7.3 h .6 look 12.6 5.9 push .03
-2.8   say you "Brace!" for 1.1
-4.0   hit 1.4 from W
-      lights red over 1.2
+17.2  stranger face NW over .7
+17.5  you face N over .6
+18.1  cam at 14.9 7.3 h .6 look 12.6 5.9 push .03
+18.3  say you "Brace!" for 1.1
+19.5  hit 1.4 from W
       sparks 10.48 5.03 .62
       stranger knock toward E
       stranger drop pkg to 15.0 7.0 over .7
-5.3   cam at 15.4 7.0 h .32 look 13.7 6.0
-6.4   cam at 12.76 5.03 h .5 look you
-6.0   you run to 14.5 6.4 speed 1.6
+20.8  cam at 15.4 7.0 h .32 look 13.7 6.0
+21.9  cam at 12.76 5.03 h .5 look you
+21.5  you run to 14.5 6.4 speed 1.6
 >     you face stranger over .3
 >     you pose crouch
-7.6   sfx knock vol 1.6
+23.1  sfx knock vol 1.6
       cam shake .7 for 1
-7.9   you face W over .5
-8.0   cam at 9.06 6.35 h .45 look 4.22 6.53
+23.4  you face W over .5
+23.5  cam at 9.06 6.35 h .45 look 4.22 6.53
       breach 3 6 for 4.4
-9.6   cam at 12.42 5.69 h .55 look 16.32 8.13
-9.7   you pose idle
-9.8   door closet open over .45
-9.9   you run to 16.05 8.37, 16.8 7.8 speed 1.5
->     you face W over .45
->     door closet shut over .8
->     you hide
-12.2  cam at 16.88 7.8 h .6 look 10.04 6.5 slats
-12.4  sp1 show
+25.1  cam at 14.5 6.6 h .55 look 16.5 7.9 .5
+25.4  you run to 16.1 7.8 speed 1.6 face E
+>     you pose work
+>0.3  door closet open over .45
+>0.5  you walk to 16.8 7.8 speed .8
+>     you face W over .4
+>     you pose work
+      door closet shut over .7
+>0.7  you hide
+29.5  cam at 16.88 7.8 h .6 look 10.04 6.5 slats
+29.7  sp1 show
       sp2 show
       sp3 show
       sp4 show
       sp5 show
       door 9 6 shut
-12.8  sp1 walk to 5.43 6.5, 8.4 6.5 speed .9
-12.9  cam at 9.06 6.35 h .45 look 4.22 6.53
-13.1  sp5 walk to 3.5 6.5, 4.51 6.5, 7.6 6.5 speed .9
-13.4  sp2 walk to 5.2 6.5, 6.8 6.5 speed .9
-13.8  sp3 walk to 3.5 6.5, 4.97 6.5, 6.0 6.5 speed .9
-14.3  sp4 walk to 2.5 6.5, 3.5 6.5, 5.0 6.5 speed .9
-17.7  cam at 16.88 7.8 h .6 look 13.54 5.69 slats push .05
-17.9  door 9 6 auto
+30.1  sp1 walk to 5.43 6.5, 8.4 6.5 speed .9
+30.2  cam at 9.06 6.35 h .45 look 4.22 6.53
+30.4  sp5 walk to 3.5 6.5, 4.51 6.5, 7.6 6.5 speed .9
+30.7  sp2 walk to 5.2 6.5, 6.8 6.5 speed .9
+31.1  sp3 walk to 3.5 6.5, 4.97 6.5, 6.0 6.5 speed .9
+31.6  sp4 walk to 2.5 6.5, 3.5 6.5, 5.0 6.5 speed .9
+35    cam at 16.88 7.8 h .6 look 13.54 5.69 slats push .05
+35.2  door 9 6 auto
       sp1 walk to 9.95 6.47, 13.1 6.26, 15.8 5.69 speed 1.3 face S
-18.5  sp2 walk to 9.95 6.5, 14.6 6.55 speed 1.3 face W
-18.9  sp3 walk to 9.95 6.5, 12.4 6.5, 12.9 6.7, 12.8 5.6 speed 1.4 face E
-19.3  sp4 walk to 9.95 6.5, 13.9 6.6, 14.4 7.1 speed 1.3 face pkg
-18.2  sp5 walk to 9.95 6.5, 11.07 5.88 speed 1.4
-23.5  sp1 pose crouch
-25.3  sp1 pose idle
-25.5  say sp1 "That's him. Lift." for 1.8
-26.1  sp4 take pkg
-25.3  cam at 17.4 4.3 h .9 look 14.0 6.3
-26.9  sp2 carry stranger with sp3 over 1
-28    sp2 walk to 12.76 6.5, 9.95 6.5, 6.69 6.5, 4.4 6.5, 2.25 6.5
-30.3  cam at 16.88 7.8 h .6 look 11.75 6.5 slats push .04
-31.3  sp4 walk to 13.9 6.5, 9.95 6.5, 6.69 6.5, 4.4 6.5, 3 6.5
-30.4  sp1 torch sweep
+35.8  sp2 walk to 9.95 6.5, 14.6 6.55 speed 1.3 face W
+36.2  sp3 walk to 9.95 6.5, 12.4 6.5, 12.9 6.7, 12.8 5.6 speed 1.4 face E
+36.6  sp4 walk to 9.95 6.5, 13.9 6.6, 14.4 7.1 speed 1.3 face pkg
+35.5  sp5 walk to 9.95 6.5, 11.07 5.88 speed 1.4
+40.8  sp1 pose crouch
+42.6  sp1 pose idle
+42.8  say sp1 "That's him. Lift." for 1.8
+43.4  sp4 take pkg
+42.6  cam at 17.4 4.3 h .9 look 14.0 6.3
+44.2  sp2 carry stranger with sp3 over 1
+45.3  sp2 walk to 12.76 6.5, 9.95 6.5, 6.69 6.5, 4.4 6.5, 2.25 6.5
+47.6  cam at 16.88 7.8 h .6 look 11.75 6.5 slats push .04
+48.6  sp4 walk to 13.9 6.5, 9.95 6.5, 6.69 6.5, 4.4 6.5, 3 6.5
+47.7  sp1 torch sweep
       sp1 walk to 17.5 6.5, 22.4 6.5, 24.4 5.3 speed .5
-30.8  sp5 torch sweep
-35.1  sp5 walk to 11.6 5.6, 14.5 5.8, 15.8 7.3, 16.1 7.8 speed 1.1 face E
-36.9  cam at 16.88 7.8 h .6 look 13.1 6.99 slats
-38.3  cam at 14.19 6.91 h .5 look 16.62 7.8
-38.5  sp2 hide
+48.1  sp5 torch sweep
+52.4  sp5 walk to 11.6 5.6, 14.5 5.8, 15.8 7.3, 16.1 7.8 speed 1.1 face E
+54.2  cam at 16.88 7.8 h .6 look 13.1 6.99 slats
+55.6  cam at 14.19 6.91 h .5 look 16.62 7.8
+55.8  sp2 hide
       sp3 hide
       stranger hide
-39.3  sp5 torch on
+56.6  sp5 torch on
       lamp 16.3 7.8 .5 radius .9 power .9 cold unseen
-39.9  say radio "We have him. Pull back." off
+57.2  say radio "We have him. Pull back." off
 >0.4  say sp5 "Nothing here." for 1.6
 >0.2  say radio "Then seal it. Let it drift." off
 >     sp4 hide
