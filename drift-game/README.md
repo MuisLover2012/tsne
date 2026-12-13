@@ -1069,7 +1069,8 @@ you, more so if they were close.
 | 18r-cutfleet | the world round a space cutscene: the fleet (`fleetHull`, `fleetLayout`, `drawHulls`, window and pin lights `drawLights`, shuttles and far lights `drawTraffic`, dust `cutMotes`), a sky with no sun (`fleetSky`), the Concord (`drawConcord`: sphere, rings, dock) and the light it gives (`cutLight`) |
 | 18s-cutfight | fights in space cutscenes: the `fire`, `blast` and `dead` cues (`shipCue`), bolts (`fightBolts`, `drawBolts`), hits and blasts (`drawHit`, `drawBlast`, `drawRing`), smoke from wounds (`drawWound`), parts torn loose (`loosePart`), dying engines (`enginePower`), the dead ship's turn (`shipAt`), their sounds (`cutFightSound`) |
 | 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch checker (`actTouches`, `actCheck`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
-| 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), the lift ride (`introRide`, `rideTick`, `arriveTick`), moving between levels keeping your things (`introGo`), a level's `exits` (`introExit`), meeting the man at the bar (`introMeetTalk`, `introMet`, the "To be continued" card). Words in `content/intro.js` |
+| 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), the lift ride (`introRide`, `rideTick`, `arriveTick`), moving between levels keeping your things (`introGo`), a level's `exits` (`introExit`), meeting the man at the bar (`introMeetTalk`, `introMet`, the "To be continued" card). Words in `content/intro.js`. The lift's car is `content/lift-car.js` |
+| 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
@@ -1101,6 +1102,17 @@ on entering, "Meet the man at the bar" on meeting). The bar has its own worn wal
 and the musician's one slow horn (`music tired` in his life scene: louder near him, dull behind walls; the Well's `barhorn` scene lets you hear it faintly through the
 door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
 `unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
+
+**The lift car** (`content/lift-car.js`, `liftCar({ x, y, face, verb, to })`, test levels `lift-test` and `lift-test-b`): one 2 x 2 goods car, brushed
+steel, hand rails, an amber strip, a control panel by the double door, built the same at both ends of a ride (see `content/README.md`, "The lift car").
+The ride (`introRide`, `rideTick`, `rideSwap`): the two leaves shut together to a hair gap, 5 s of rumble with lamps (the level's `pulse` lights, which
+`liftCar` puts in the lobby) sliding past the gap, and at 60% of the rumble `rideSwap` loads the next level **behind the shut doors**: your place and your
+eye are carried from one car to the other (turned if the cars face different ways), so there is no black and no blink; then the doors open. The panel's word
+is `lift.verb`. **The intro has no combat HUD** (`introHud` in js/09-ui.js: no health, stims, ammo or noise-makers; your cells show for 4 s when they change)
+and stays unarmed through level changes (`introGo` sets `P.gun` to 0). Hob's talk is a short opener ("Rent. You're late again. Same payment as last
+time."), then the job lines, then the one answer; Esc out of it leaves "Talk to Hob" at the open door. Answers in any talk only appear when the line has
+finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
+they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
 **The Well** (`content/levels/well.js`, `content/life/well.js`): a round hall 46 cells across and 5 high. The rim is tiers of cell
 doors with a lamp by each (tiles `W` lit, `V` dead). A walkway 3 cells wide spirals inward from the lift door, a turn and a quarter,

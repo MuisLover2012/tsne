@@ -42,6 +42,7 @@ function introStart() {
   INTRO.dressed = false;
   INTRO.met = false;
   INTRO.ride = null;
+  INTRO.opened = false;
   introGo("berth-row");
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
@@ -61,7 +62,10 @@ function introGo(id) {
   useLevel(id);
   resetRoom(0);
   Object.assign(S, keep);
-  if (INTRO.on) S.armed = false; // you are only going for a drink: no level change of the intro puts a gun in your hands
+  if (INTRO.on) {
+    S.armed = false; // you are only going for a drink: no level change of the intro puts a gun in your hands
+    P.gun = P.ads = 0; // and no rifle flashes up as the new room is made
+  }
 }
 // where a person of the level stands now (the compass mark)
 function personSpot(id) {
@@ -119,7 +123,7 @@ on("built", () => {
   if (I && I.door) {
     CUR.things.push({
       get x() {
-        return live(() => INTRO.step === 1 && !INTRO.lock) ? I.door.x : -99;
+        return live(() => INTRO.step === 1 && !INTRO.lock && !INTRO.opened) ? I.door.x : -99; // once open, Hob is the thing to use (Talk to Hob)
       },
       y: I.door.y,
       n: "Door",
@@ -154,7 +158,7 @@ on("built", () => {
       },
       y: L.panel[1],
       n: "Lift panel",
-      a: () => "go " + (LEVELS[L.to] ? "down" : "on"),
+      a: () => L.verb || "go " + (LEVELS[L.to] ? "down" : "on"), // the word is the level's (lift.verb: "go down", "go up")
       f: introRide,
     });
 });
@@ -201,6 +205,7 @@ on("tick", d => exitTick(d.dt));
 function introOpenDoor() {
   const I = LEVEL.intro;
   INTRO.lock = "open";
+  INTRO.opened = true;
   INTRO.t = 0;
   setPrompt(null);
   INTRO.from = { x: P.x, y: P.y, a: P.a };
@@ -208,15 +213,15 @@ function introOpenDoor() {
   const hob = personById("hob");
   if (hob) hob.hidden = false;
 }
-// Hob's talk: the lines are INTRO_DATA's; the answer takes the cells
+// Hob's talk: a short opener, then sem's lines (INTRO_DATA.hob.hello is the opener and the job together; `open` and `job` may be set apart);
+// the one answer, "Why are you helping me?", takes the cells
 function introHobTalk(p, node) {
-  const T = INTRO_DATA.hob;
-  if (node === "why")
-    return {
-      text: T.why,
-      opts: [[T.take, () => void introTakeCells()]],
-    };
-  return { text: T.hello, opts: [[T.ask, () => "why"]] };
+  const T = INTRO_DATA.hob,
+    open = T.open || "Rent. You're late again. Same payment as last time.",
+    job = T.job || T.hello.replace(open, "").trim();
+  if (node === "why") return { text: T.why, opts: [[T.take, () => void introTakeCells()]] };
+  if (node === "job") return { text: job, opts: [[T.ask, () => "why"]] };
+  return { text: open, opts: [[T.listen || "I know.", () => "job"]] };
 }
 // the hand-over scene: his hand reaches yours with the cells, the door shuts, he walks off to his next knock
 function introTakeCells() {
@@ -233,6 +238,7 @@ on("cutend", d => {
   if (!INTRO.on || d.name !== INTRO_DATA.cellsScene) return;
   INTRO.lock = null;
   INTRO.step = 2;
+  INTRO.opened = false;
   const hob = personById("hob"),
     D = DOORS[introDoorKey()];
   if (hob) Object.assign(hob, { hidden: true, state: "gone", x: 1.5, y: 7 }); // off down the row (the life scene "hobround" shows him)
@@ -329,6 +335,7 @@ function liftDoors() {
 function liftHold(v) {
   for (const d of liftDoors()) d.hold = v;
 }
+// press the panel: the ride starts (the doors shut together)
 function introRide() {
   const L = LEVEL.lift,
     to = LEVELS[L.to];
@@ -336,19 +343,51 @@ function introRide() {
   INTRO.ride = { t: 0, x: P.x, y: P.y, to: L.to, phase: 0 };
   setPrompt(null);
   sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
-  for (const i of L.lights || []) if (DLIGHTS[i]) DLIGHTS[i].live = true; // the passing lamps: indexes into the level's `lights`
+  passingLamps(true);
 }
-// each frame of a ride: the door shuts, the car shakes and rumbles, light slides past, then the doors open on the other level
+// the lamps that pass the door gap in a ride: the level's "pulse" lights (liftCar makes two in the lobby by the door)
+function passingLamps(on) {
+  for (const l of DLIGHTS) if (l.k === "pulse") l.live = on;
+}
+// swap to the next level while the doors are shut, and put you in the same place of its car: your spot and your eye are carried over from
+// one car to the other (turned if the two cars face different ways), so the one thing that changes is what the doors will open on
+function rideSwap() {
+  const R = INTRO.ride,
+    A0 = LEVEL.lift.arrive,
+    { a, pitch, cr } = P,
+    rx = P.x - A0[0],
+    ry = P.y - A0[1];
+  introGo(R.to);
+  const A1 = LEVEL.lift.arrive,
+    da = A1[2] - A0[2],
+    c = Math.cos(da),
+    s = Math.sin(da);
+  P.x = A1[0] + rx * c - ry * s;
+  P.y = A1[1] + rx * s + ry * c;
+  P.a = a + da;
+  P.pitch = pitch;
+  P.cr = cr;
+  R.x = P.x;
+  R.y = P.y;
+  R.swapped = true;
+  liftHold(INTRO_DATA.ride.gap ?? 0.04);
+  passingLamps(true);
+  $("toast").style.display = "none";
+  emit("lift", { to: R.to });
+}
+// each frame of a ride: the doors shut together, the car shudders and rumbles with lamps sliding past the gap, the next level is made
+// while the doors are shut, the car settles, then the doors open (arriveTick) on the other level. The screen never goes black.
 function rideTick(dt) {
   const R = INTRO.ride,
-    L = LEVEL.lift,
-    RD = INTRO_DATA.ride;
+    RD = INTRO_DATA.ride,
+    gap = RD.gap ?? 0.04;
   R.t += dt;
   P.x = R.x;
   P.y = R.y; // you stay in the car; you can look about
   P.vx = P.vy = 0;
+  const L = LEVEL.lift;
   if (R.phase === 0) {
-    liftHold(clamp(1 - R.t / RD.shut, 0, 1));
+    liftHold(Math.max(gap, 1 - R.t / RD.shut));
     if (R.t > RD.shut + 0.2) {
       R.phase = 1;
       R.t0 = R.t;
@@ -361,27 +400,17 @@ function rideTick(dt) {
     if (Math.floor(u * 1.3) !== Math.floor((u - dt) * 1.3))
       sfx("clankL", 0.35 + 0.2 * Math.random(), { pos: [L.at[0], L.at[1]] });
     if (Math.floor(u * 4) !== Math.floor((u - dt) * 4)) sfx("deck", 0.25 * k, { pos: [L.at[0], L.at[1]] });
+    if (u > RD.time * 0.6 && !R.swapped) rideSwap(); // made while the car is loud and shaking
     if (u > RD.time) {
       R.phase = 2;
       R.t0 = R.t;
     }
   } else if (R.phase === 2) {
-    // the car settles; black for a breath while the next level is made, then its doors open
-    const u = R.t - R.t0;
-    introFade(clamp(u / 0.35, 0, 1));
-    if (u > 0.45) {
-      for (const l of DLIGHTS) if (l.k === "pulse") l.live = false;
-      const to = R.to;
-      introGo(to);
+    // the car settles; a breath of stillness, then the lamps stop and the doors open
+    if (R.t - R.t0 > 0.35) {
+      passingLamps(false);
       INTRO.ride = null;
       INTRO.arrive = { t: 0 };
-      const A = LEVEL.lift && LEVEL.lift.arrive ? LEVEL.lift.arrive : LEVEL.spawn;
-      P.x = A[0];
-      P.y = A[1];
-      P.a = A[2];
-      liftHold(0);
-      $("toast").style.display = "none";
-      emit("lift", { to });
     }
   }
 }
@@ -390,13 +419,12 @@ function arriveTick(dt) {
   const A = INTRO.arrive,
     L = LEVEL.lift;
   A.t += dt;
-  introFade(clamp(1 - A.t / 0.5, 0, 1));
-  if (!A.bell && A.t > 0.5) {
+  if (!A.bell && A.t > 0.3) {
     A.bell = 1;
     sfx("tink", 0.9);
     sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
   }
-  if (A.t > 0.8) liftHold(clamp((A.t - 0.8) / 1.2, 0, 1));
+  if (A.t > 0.6) liftHold(clamp((A.t - 0.6) / 1.2, 0.04, 1));
   // as the doors open your eye drifts slowly to the view (`lift.look: [turn, pitch]` from where you face), until you move the mouse
   if (L.look && !A.free) {
     if (A.a0 === undefined) ((A.a0 = P.a), (A.p0 = P.pitch));
@@ -416,7 +444,14 @@ function arriveTick(dt) {
 on("tick", d => {
   if (INTRO.ride) rideTick(d.dt);
   else if (INTRO.arrive) arriveTick(d.dt);
-  INTRO.on && INTRO.step === 1 && !INTRO.lock && introIdle(d.dt);
+  INTRO.on && INTRO.step === 1 && !INTRO.lock && !INTRO.opened && introIdle(d.dt);
+});
+// Esc out of Hob's talk: he is still at the open door, and E offers to talk to him again (not "open it")
+on("prompt", A => {
+  const hob = INTRO.on && INTRO.step === 1 && INTRO.opened && !INTRO.lock && !TALK.p && personById("hob");
+  if (!hob || hob.hidden || Math.hypot(hob.x - P.x, hob.y - P.y) > 2.8) return;
+  A.t = "Talk to Hob";
+  A.cb = () => startTalk(hob, "hello");
 });
 // left alone at the bunk, Hob knocks again, and says so
 function introIdle(dt) {

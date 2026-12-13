@@ -4954,8 +4954,14 @@ hide people
       promptCB();
       sim(1.4);
       r.talk = !!TALK.p && TALK.p.id === "hob";
-      r.hello = TALK.opts.length === 1 && TALK.opts[0][0] === "Why are you helping me?";
+      r.early = TALK.shown === false || TALK.say.n >= TALK.say.text.length; // no answers before the line is out
+      talkSkip();
+      r.opener = TALK.say.text === "Rent. You're late again. Same payment as last time." && TALK.opts.length === 1;
       talkPick(0);
+      talkSkip();
+      r.hello = TALK.opts.length === 1 && TALK.opts[0][0] === "Why are you helping me?" && TALK.say.text.startsWith("Listen, I like you's");
+      talkPick(0);
+      talkSkip();
       r.why = TALK.node === "why" && TALK.say.text.startsWith("I know it's rough out here, kid.");
       const before = S.cr;
       talkPick(0);
@@ -4971,6 +4977,7 @@ hide people
       door.prompt && door.talk && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns,
       door,
     );
+    check("intro: the door asks to be opened, Hob's talk has the one answer, and he hands over 5 cells", door.prompt && door.talk && door.early && door.opener && door.hello && door.why && door.cutscene && door.cells === 5 && door.done && !door.warns, door);
     const dress = await iv(() => {
       const r = {};
       P.x = 8.5;
@@ -5109,9 +5116,9 @@ hide people
       r.shakes = P.shake > 0;
       r.pulse = DLIGHTS.some(l => l.k === "pulse" && l.live);
       const x = P.x;
-      sim(3);
+      sim(1.5);
       r.still = Math.abs(P.x - x) < 0.01;
-      sim(4);
+      sim(5.5); // the next level is made behind the shut doors part-way through
       r.arrived = LEVEL.id === "well" && !INTRO.ride;
       r.keeps = S.cr === 8 && INTRO.dressed;
       sim(3);
@@ -5425,6 +5432,193 @@ hide people
       );
       await mp.close();
     }
+    check("life music: the musician's tune loops from his crate, louder near, stops when you leave; the Well hears it dull through the door", Object.values(tune).every(Boolean), tune);
+    // ---- the rework's lift, talk and flow (content/lift-car.js, 18w-chat, 18u, 09-ui) ----
+    const rc = await b.newContext({ viewport: { width: 640, height: 360 } }),
+      rp = await rc.newPage(),
+      rerrs = [];
+    rp.on("pageerror", e => rerrs.push(e.message));
+    await rp.goto(URL + "#intro");
+    await rp.waitForTimeout(700);
+    const rv = f => rp.evaluate(f);
+    await rv(() => {
+      window.sim = (sec, fn) => {
+        for (let i = 0; i < sec * 60; i++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          if (fn && fn(i / 60) === false) break;
+          updWalk(1 / 60);
+          mdx = mdy = 0;
+        }
+      };
+      sim(6);
+    });
+    const hud = await rv(() => {
+      const r = {};
+      sim(0.2);
+      updHud(1 / 60);
+      r.bare = $("hud").textContent === "" && $("ammo").textContent === "" && $("cr").textContent === "";
+      S.cr += 5;
+      sim(0.2);
+      updHud(1 / 60);
+      r.cells = $("cr").textContent.includes("8 PC") && $("hud").textContent === "";
+      for (let i = 0; i < 300; i++) updHud(1 / 60);
+      r.fades = $("cr").textContent === "";
+      INTRO.on = false;
+      updHud(1 / 60);
+      r.normal = $("hud").textContent.includes("HEALTH"); // outside the intro the combat HUD is back
+      INTRO.on = true;
+      S.armed = true;
+      P.gun = 1;
+      introGo("berth-row");
+      r.noGun = !S.armed && P.gun === 0;
+      return r;
+    });
+    check("intro: no combat HUD (cells show when they change), and a level change leaves you unarmed with the gun down", Object.values(hud).every(Boolean), hud);
+    const esc = await rv(() => {
+      const r = {};
+      sim(0.1);
+      P.x = 8.5;
+      P.y = 10.2;
+      P.a = -Math.PI / 2;
+      sim(0.3);
+      promptCB();
+      sim(1.4);
+      talkKey("Escape");
+      sim(0.3);
+      r.talkOffer = $("prompt").style.display === "block" && $("prompt").textContent.includes("Talk to Hob") && !$("prompt").textContent.includes("open it");
+      promptCB();
+      sim(0.1);
+      r.again = !!TALK.p && TALK.p.id === "hob";
+      return r;
+    });
+    check("intro: Esc in Hob's talk leaves 'Talk to Hob' at the open door, not 'open it'", Object.values(esc).every(Boolean), esc);
+    const car = await rv(() => {
+      const r = {},
+        key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);
+      const cars = ["N", "E", "S", "W"].map(f => liftCar({ x: 4, y: 4, face: f }));
+      r.same = cars.every(c => key(c) === key(cars[0]));
+      r.pair = cars.every(c => c.pairs.length === 1 && c.doors.length === 2 && Math.abs(c.doors[0][0] - c.doors[1][0]) + Math.abs(c.doors[0][1] - c.doors[1][1]) === 1);
+      r.arrive = cars.every((c, i) => Math.abs(Math.hypot(c.lift.arrive[0] - 5, c.lift.arrive[1] - 5) - 0.1) < 0.01);
+      r.panel = cars.every(c => !!c.lift.panel && c.lift.verb === "go down");
+      return r;
+    });
+    check("lift car: four faces give one identical car (same props, size, lamps, a door pair, the same spot)", Object.values(car).every(Boolean), car);
+    const ride = await rv(() => {
+      const r = {},
+        fades = [];
+      if (TALK.p) endTalk();
+      INTRO.on = true;
+      INTRO.step = 3;
+      INTRO.dressed = true;
+      INTRO.lock = null;
+      introFade(0);
+      introGo("lift-test");
+      const A = LEVEL.lift.arrive;
+      P.x = A[0];
+      P.y = A[1];
+      P.a = A[2] - 0.4; // you have turned a little, toward the panel
+      S.cr = 8;
+      sim(0.4);
+      r.prompt = $("prompt").textContent.includes("go down");
+      const a0 = LEVEL.lift.arrive[2],
+        rel = [P.x - A[0], P.y - A[1]];
+      promptCB();
+      let swapped = null;
+      for (let i = 0; i < 9 * 60; i++) {
+        sim(1 / 60);
+        fades.push(INTRO.fade);
+        if (swapped === null && LEVEL.id === "lift-test-b") swapped = liftDoors().every(d => d.open < 0.1);
+      }
+      const B = LEVEL.lift.arrive;
+      r.swapShut = swapped === true;
+      r.never = Math.max(...fades) === 0; // no black, no blink
+      r.there = LEVEL.id === "lift-test-b" && !INTRO.ride && !INTRO.arrive;
+      const dr = Math.hypot(P.x - B[0], P.y - B[1]);
+      r.spot = Math.abs(dr - Math.hypot(...rel)) < 0.02 && Math.abs(angDiff(P.a, B[2] - 0.4)) < 0.02; // the same place and eye in the same car
+      r.open = liftDoors().every(d => d.open > 0.9);
+      r.keeps = S.cr === 8 && !S.armed;
+      r.back = $("prompt").textContent.includes("go up");
+      return r;
+    });
+    check("lift: doors shut together, the next level loads behind them, you stand in the same place of the same car, no blink, doors open", Object.values(ride).every(Boolean), ride);
+    const chat = await rv(() => {
+      const r = {};
+      introGo("berth-row");
+      INTRO.on = false;
+      INTRO.lock = null;
+      addChat("t-ketch", {
+        text: "Rent's up again.",
+        opts: [
+          ["Up how much?", "Two cells."],
+          ["Who owns the row?", { text: "Hob.", opts: [["Right.", null]] }],
+        ],
+      });
+      addLifeScene(`
+scene chattest "chat test"
+cast ketch = look "{'skin':3,'hair':15}" at 14.5 7 face W name "Ketch" chat t-ketch
+cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
+0 wait 1
+`);
+      addLife("chattest", [{ scene: "chattest", always: true }]);
+      const life0 = LEVEL.life;
+      LEVEL.life = "chattest";
+      lifeInit();
+      window.life0 = life0;
+      r.parsed = LIFE_CHAT.chattest && LIFE_CHAT.chattest.ketch === "t-ketch" && !!LIFE.list[0].sc.actors.ketch;
+      P.x = 15.6;
+      P.y = 7;
+      P.a = Math.PI;
+      P.pitch = 0;
+      sim(0.5);
+      r.offer = $("prompt").textContent.includes("Talk to Ketch");
+      const t0 = LIFE.list[0].t;
+      promptCB();
+      sim(0.6);
+      r.talks = !!TALK.p && TALK.p.name === "Ketch" && $("dlgOpts").style.visibility === "hidden"; // no answers yet
+      talkSkip();
+      r.answers = $("dlgOpts").style.visibility === "visible" && TALK.opts.length === 2;
+      sim(1);
+      r.paused = LIFE.list[0].t === t0;
+      talkPick(0);
+      talkSkip();
+      r.reply = TALK.say.text === "Two cells." && TALK.opts.length === 1 && TALK.opts[0][0] === "Who owns the row?"; // the used answer is gone
+      talkPick(0);
+      talkSkip();
+      r.deeper = TALK.say.text === "Hob." && TALK.opts[0][0] === "Right.";
+      talkPick(0);
+      r.ends = !TALK.p;
+      sim(0.5);
+      r.goesOn = LIFE.list[0].t > t0;
+      P.x = 15.6;
+      P.y = 7.4;
+      P.a = 0;
+      sim(0.5);
+      r.busy = $("prompt").textContent.includes("Talk to Dara");
+      promptCB();
+      sim(0.3);
+      r.brush = !TALK.p && LIFE.speakers.some(s => s.name === "Dara" && s.bark);
+      LEVEL.life = window.life0;
+      return r;
+    });
+    check("chat: `chat ID` on a cast line, E talks, answers wait for the line, the scene pauses, replies drop used answers, others brush you off", Object.values(chat).every(Boolean), chat);
+    const kept = await rv(() => {
+      const r = {};
+      INTRO.on = true;
+      introGo("berth-row");
+      const L = lifeOf("shove");
+      lifeStart("shove");
+      L.t = L.dur;
+      L.state = "done";
+      emit("lifedone", { name: "shove" });
+      introGo("lift-test");
+      introGo("berth-row");
+      r.done = lifeOf("shove").state === "done";
+      return r;
+    });
+    check("intro: a life scene that finished stays finished when you come back to its level", Object.values(kept).every(Boolean), kept);
+    check("lift/chat: no page errors", rerrs.length === 0, rerrs.slice(0, 3));
+    await rc.close();
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),

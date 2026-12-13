@@ -204,8 +204,11 @@ function showTalk(node) {
   $("dlgName").textContent = p.name;
   talkSay(p, n.text);
   $("dlgOpts").innerHTML = n.opts.map((o, i) => `<li data-i="${i}"><b>${i + 1}</b> ${o[0]}</li>`).join("");
+  $("dlgOpts").style.visibility = "hidden"; // the answers wait until the line has been said
+  TALK.shown = false;
   $("dlg").style.display = "block";
   talkSel(0);
+  talkType();
 }
 // what they say types out in the box in step with their mumble voice (02c-mumble), heard from where they stand
 function talkSay(p, text) {
@@ -218,11 +221,20 @@ function talkSay(p, text) {
 // show as much of the line as the typewriter has reached
 function talkType() {
   const s = TALK.say;
-  if (!s || s.n >= s.text.length) return;
-  const t = performance.now() / 1000 - s.t0;
-  let n = s.times.findIndex(x => x > t);
-  n = n < 0 ? s.text.length : Math.max(0, n - 1);
-  if (n !== s.n) $("dlgText").textContent = s.text.slice(0, (s.n = n));
+  if (!s) return;
+  if (s.n < s.text.length) {
+    const t = performance.now() / 1000 - s.t0;
+    let n = s.times.findIndex(x => x > t);
+    n = n < 0 ? s.text.length : Math.max(0, n - 1);
+    if (n !== s.n) $("dlgText").textContent = s.text.slice(0, (s.n = n));
+  }
+  if (s.n >= s.text.length) talkShowOpts();
+}
+// the answers appear once the whole line is out
+function talkShowOpts() {
+  if (TALK.shown) return;
+  TALK.shown = true;
+  $("dlgOpts").style.visibility = "visible";
 }
 // skip to the end of the line: all of it shows and the voice stops, as there are no letters left to say
 function talkSkip() {
@@ -231,6 +243,7 @@ function talkSkip() {
   if (s.v) s.v.stop();
   $("dlgText").textContent = s.text;
   s.n = s.text.length;
+  talkShowOpts();
   return true;
 }
 // pick answer i
@@ -317,7 +330,8 @@ function talkBars(t) {
 function talkKey(code) {
   if (!TALK.p) return false;
   if (code === "Escape" || code === "Tab") endTalk();
-  else if (/^Digit[1-9]$/.test(code)) talkPick(+code[5] - 1);
+  else if (/^Digit[1-9]$/.test(code))
+    TALK.shown ? talkPick(+code[5] - 1) : talkSkip(); // before the answers show, a number only finishes the line
   else if (code === "ArrowUp" || code === "KeyW") talkSel(TALK.sel - 1);
   else if (code === "ArrowDown" || code === "KeyS") talkSel(TALK.sel + 1);
   else if (code === "Enter" || code === "KeyE" || code === "Space") talkSkip() || talkPick(TALK.sel);
