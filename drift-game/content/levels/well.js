@@ -129,7 +129,7 @@
     }
   }
   // ---- the lift: the car south of the landing, its double door opening north ----
-  const car = liftCar({ x: 26, y: 47, face: "N" });
+  const car = liftCar({ x: 26, y: 47, face: "N", verb: "go up" });
   for (let y = 46; y <= 51; y++) for (let x = 25; x <= 28; x++) ((K[y][x] = "#"), (H[y][x] = TOP));
   for (const [x, y] of car.rects.flatMap(([x0, y0, x1, y1]) => [
     [x0, y0],

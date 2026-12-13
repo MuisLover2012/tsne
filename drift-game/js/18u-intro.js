@@ -256,8 +256,9 @@ function introDress() {
   INTRO.t = 0;
   setPrompt(null);
   sfx("rustle", 0.7);
-  const c = PROPS.find(q => q.m === "closet");
-  if (c) c.mm = PROP_M.closetOpen;
+  const m = LEVEL.intro.closetProp || "closet",
+    c = PROPS.find(q => q.m === m);
+  if (c && PROP_M[m + "Open"]) c.mm = PROP_M[m + "Open"]; // the doors swing open where the model has an open look
 }
 // every frame while the intro holds you (waking, the door opening, dressing, the lift): time, black, your eye
 function introLock(dt) {

@@ -5105,14 +5105,13 @@ hide people
     );
     const lift = await iv(() => {
       const r = {};
-      P.x = 33.5;
-      P.y = 7.6;
-      P.a = -Math.PI / 2;
+      const L0 = LEVEL.lift;
+      [P.x, P.y, P.a] = L0.arrive;
       sim(0.4);
       r.prompt = $("prompt").textContent.includes("Lift panel");
-      promptCB();
+      promptCB && promptCB();
       sim(1.5);
-      r.shut = DOORS[7 * MW + 32].open < 0.05 && !!INTRO.ride;
+      r.shut = DOORS[L0.door[1] * MW + L0.door[0]].open < 0.05 && !!INTRO.ride;
       r.shakes = P.shake > 0;
       r.pulse = DLIGHTS.some(l => l.k === "pulse" && l.live);
       const x = P.x;
@@ -5149,7 +5148,7 @@ hide people
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) >= 7 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches round the drain, the lamp ring, pilasters every 4 cells (walls stopped at the ring above)
       r.dress = WELL_GEO.stalls.length >= 4 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => p.m === "lampRing");
-      r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || L.sc.cast[id].opts.chat; }));
+      r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
       r.people = people >= 25 && people <= 35 ? true : people;
@@ -5313,8 +5312,7 @@ hide people
       introGo("well");
       sim(0.1);
       r.stopped = !mu.mus; // leaving the room stops it
-      P.x = 24.5;
-      P.y = 28.6;
+      [P.x, P.y] = LEVEL.arrive; // just outside the bar door, in the Well
       sim(1);
       const leak = LIFE.list.find(L => L.id === "barhorn");
       r.leaks = !!leak && !!leak.mus && leak.sc.music.muffled; // faint and dull outside the door
