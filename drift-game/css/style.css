@@ -365,6 +365,19 @@ h2 {
   line-height: 1.8;
   margin-top: 14px;
 }
+#startPick {
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #0d0f18;
+  z-index: 9;
+}
+#startPick .btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
 #pause {
   inset: 0;
   display: none;

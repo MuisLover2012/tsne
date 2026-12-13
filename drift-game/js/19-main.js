@@ -5,6 +5,7 @@
 // · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
+  if (STARTPICK) return void ((e.code === "Digit1" || e.code === "Digit2") && startPicked(e.code === "Digit1")); // the start screen: 1 main game, 2 demo room
   if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
   if (e.code === "KeyO" && PLAYTEST) return void backToEditor(); // out of a play-test, back to the editor
   if (e.code === "F5" || e.code === "F9") {
@@ -185,7 +186,8 @@ buildPlayer();
 useLevel("training");
 resetRoom(SETUP_START);
 // back from changing the picture detail: pick up where you were
-if (localStorage.getItem("drift.resume")) {
+const RESUMED = !!localStorage.getItem("drift.resume");
+if (RESUMED) {
   loadGame(localStorage.getItem("drift.resume") === "1" ? SAVE_KEY : "drift.resume"); // "1": kept by an older version in your own save
   localStorage.removeItem("drift.resume");
 }
@@ -215,9 +217,22 @@ if (location.hash.startsWith("#ship")) {
   SF.try = location.hash.split("=")[1] || null;
   startFlight();
 }
-// the game's opening is the playable intro (18u): a real player with no save and no hash, or index.html#intro. Headless tools
-// (navigator.webdriver) and index.html#deck go straight to the training deck
-if (location.hash === "#intro" || (!location.hash && !navigator.webdriver && !localStorage.getItem(SAVE_KEY))) introStart();
+// the start screen: Main game (the playable intro, 18u, from scratch) or Demo room (the training deck). index.html#intro skips
+// it into the intro; any other hash, headless tools (navigator.webdriver) and coming back from a Detail change skip it
+let STARTPICK = false; // the start screen is up: Main game (the intro, from scratch) or Demo room (the training deck)
+// close the start screen and begin what was picked
+function startPicked(main) {
+  STARTPICK = false;
+  $("startPick").style.display = "none";
+  if (main) introStart();
+}
+$("bMain").onclick = () => startPicked(true);
+$("bDemo").onclick = () => startPicked(false);
+if (location.hash === "#intro") introStart();
+else if (!location.hash && !navigator.webdriver && !RESUMED) {
+  STARTPICK = true;
+  $("startPick").style.display = "flex";
+}
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
 const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);
