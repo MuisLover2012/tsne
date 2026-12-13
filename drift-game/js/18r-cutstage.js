@@ -35,6 +35,10 @@ const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke"
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
   package: PROP_M.package, // the stranger's package, the same one as at the bar (04-surfaces)
+  cells: PROP_M.cells, // five power cells in a band (04d-berth): Hob's rent change
+  brick: PROP_M.brick, // a ration brick and a charge pack, traded in the row (04d-berth)
+  pack: PROP_M.pack,
+  broom: PROP_M.broom,
 };
 // particle kinds of its own (05c): molten metal cooling along a cut, and the dust lit up in a torch beam
 fxBake("slag", {

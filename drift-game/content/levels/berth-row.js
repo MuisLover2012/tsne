@@ -1,0 +1,121 @@
+// ===== Level: Berth Row, the hallway of the Holdfast's berths, with your room (Berth 31) in it and the lift at its end =====
+// One level, no loading between your door and the lift: a long cold hallway three cells wide, a cell door every four cells on
+// both sides with a small amber lamp by each, little rooms behind the open ones (a bunk, a stool, a nook), a dead stretch
+// of lamps, a steam leak, a door stuck half open spitting sparks, a drip and a bucket, rubbish. At the east end the lift.
+// Registered twice: `berth-row` and `berth` are the same place. Who is where, and what happens, is `life` (content/life/berth-row.js
+// holds the scene scripts; js/18v-life.js plays them) and `intro` (js/18u-intro.js). Format: content/README.md.
+(() => {
+  const AMBER = [255, 168, 92],
+    COLD = [110, 140, 190],
+    DOORS_N = [4, 8, 12, 16, 20, 24, 28, 32], // door x of each berth, north and south side
+    OPEN_N = [12, 20, 28], // north berths with the door held open (somebody inside)
+    OPEN_S = [4, 12, 16, 24], // south berths held open (8 is yours)
+    HOLD_S = { 28: 0.45 }; // a door stuck half open
+  const rects = [[1, 6, 35, 8], [37, 6, 39, 8]],
+    doors = [[36, 7]],
+    shut = [],
+    holds = [],
+    props = [],
+    lamps = [];
+  // the berths: a room 3 wide and 4 deep behind each door, a plate beside each door with a lamp
+  const bunkOf = { 4: "bunkB", 8: "bunk", 12: "bunkC", 16: "bunkB", 20: "bunk", 24: "bunkC", 28: "bunkB", 32: "bunk" };
+  for (const dx of DOORS_N) {
+    const x0 = dx - 1;
+    rects.push([x0, 1, x0 + 2, 4], [x0, 10, x0 + 2, 13]);
+    for (const [side, y, open] of [
+      ["N", 5, OPEN_N.includes(dx)],
+      ["S", 9, OPEN_S.includes(dx) || dx === 8 || dx in HOLD_S],
+    ]) {
+      if (open) {
+        doors.push([dx, y]);
+        holds.push([dx, y, side === "S" && dx in HOLD_S ? HOLD_S[dx] : dx === 8 && side === "S" ? 0 : 1]);
+      } else shut.push([dx, y]);
+      // the amber lamp by the door, on the row side
+      const ly = side === "N" ? 5.9 : 9.1,
+        lx = dx + 0.72;
+      props.push(["doorlamp", lx, ly, side === "N" ? PI / 2 : -PI / 2, 0.5]);
+      if (!(dx >= 22 && dx <= 26)) lamps.push({ x: lx, y: side === "N" ? 6.3 : 8.7, z: 0.62, r: 1.7, i: 0.55, c: AMBER, hang: true, cone: false, fl: dx === 16 && side === "S" ? 1 : 0 });
+    }
+  }
+  // furnish the berths (north rooms face south, south rooms face north); yours (S 8) is the fullest
+  const furnish = (dx, side) => {
+    const n = side === "N",
+      x0 = dx - 1,
+      yb = n ? 1 : 13.99;
+    if (dx === 8 && !n) return;
+    props.push([bunkOf[dx], x0 + 0.5, n ? 1.9 : 12.1, PI / 2]);
+    props.push(["stool", x0 + 2.2, n ? 3.5 : 10.5, 0]);
+    if (dx % 8 === 4) props.push(["tableS", x0 + 2.2, n ? 2.3 : 11.7, 0]);
+    if (dx % 12 === 4) props.push(["bucket", x0 + 2.4, n ? 1.4 : 13.4, 0]);
+  };
+  for (const dx of DOORS_N) for (const s of ["N", "S"]) if ((s === "N" ? OPEN_N : OPEN_S).includes(dx)) furnish(dx, s);
+  // ---- your room, Berth 31 (south, x 7..9, y 10..13) ----
+  props.push(
+    ["bunk", 7.45, 10.95, PI / 2],
+    ["tableS", 8.85, 11.55, 0],
+    ["stool", 8.35, 11.95, 0],
+    ["closet", 7.35, 13.1, -PI / 2],
+    ["toilet", 9.45, 13.5, -PI / 2],
+    ["basin", 9.85, 12.5, PI],
+    ["scrap", 8.7, 10.5, 0.5],
+    ["chest", 9.5, 10.5, 0],
+  );
+  lamps.push({ x: 8.5, y: 11.6, z: 0.95, r: 2.3, i: 0.5, c: [255, 190, 130], hang: false, cone: false }); // your one dim lamp
+  // ---- the row: pipes, rails, rubbish, decay ----
+  for (const x of [2.5, 5.5, 9.5, 12.5, 16.5, 19.5, 23.5, 27.5]) props.push(["pipeH", x, 5.2, PI / 2, 0.72]);
+  props.push(["pipeJoint", 18, 5.45, PI / 2], ["cable", 22.5, 7, 0.4, 0.2], ["cable", 26.4, 6.4, 1.2, 0.35]);
+  props.push(["bucket", 30.6, 8.55, 0], ["scrap", 14.2, 8.5, 1], ["scrap", 25.4, 6.4, 2], ["scrap", 33.3, 8.6, 0.3], ["crate", 2.4, 6.5, 0.2], ["barrel", 34.6, 6.3, 0]);
+  props.push(["crate", 34.3, 8.4, 0.5]);
+  // ---- the lift (x 37..39, y 6..8): rails round the walls, strips, the panel on the back wall ----
+  for (const y of [6.5, 8.5]) props.push(["rail", 38.2, y === 6.5 ? 5.85 : 9.15, PI / 2, 0.45]);
+  props.push(["rail", 39.85, 7, 0, 0.45]);
+  for (const x of [37.9, 39.1]) props.push(["strip", x, 7, 0, 0.98]);
+  const lights = [
+    { k: "cycle", x: 24, y: 7, r: 3, i: 0.45, c: AMBER, on: 4.5, off: 2.2, ph: 1 }, // a lamp on its last legs in the dead stretch
+    { k: "pulse", x: 38, y: 7, r: 4, i: 1.6, c: [255, 190, 110], hz: 1.5, live: false }, // lamps passing in the lift shaft (lift ride)
+  ];
+  lamps.push(
+    { x: 38, y: 7, r: 3.4, i: 0.95, c: AMBER, z: 0.9, hang: true, cone: false },
+    { x: 6, y: 7, r: 4, i: 0.22, c: COLD },
+    { x: 14, y: 7, r: 4, i: 0.2, c: COLD },
+    { x: 20, y: 7, r: 3.5, i: 0.16, c: COLD, fl: 1 },
+    { x: 33, y: 7, r: 4, i: 0.3, c: COLD },
+  );
+  addLevel({
+    id: "berth-row",
+    name: "Berth Row",
+    w: 41,
+    h: 15,
+    rects,
+    doors,
+    tiles: {
+      K: shut,
+      L: [[40, 6], [40, 8], [36, 6], [36, 8], ...[37, 38, 39].flatMap(x => [[x, 5], [x, 9]])],
+      P: [[40, 7]],
+    },
+    props,
+    lamps,
+    lights,
+    setups: [{ name: "Berth Row", foes: [] }],
+    spawn: [8.15, 10.85, -PI / 2], // your berth, by the bunk, facing the door
+    walls: "berth",
+    ceil: 1,
+    air: { fog: 0.35, dens: 0.16, fc: [22, 28, 40], hi: 0.35, hr: 0.35, lc: AMBER },
+    amb: 0.62,
+    gain: 1.8,
+    seed: 3131,
+    dress: 0.35,
+    dust: 160,
+    // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
+    holds, // doors held open or part open: [x, y, 0..1]
+    lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], to: "well", lights: [1] },
+    fx: [
+      { k: "steam", x: 18, y: 5.9, z: 0.55, dir: [0, 1, 0.1], rate: 22, speed: 0.7, haze: 0.5 }, // a leak at the pipe joint
+      { k: "sparks", x: 28.5, y: 9.1, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the stuck door
+      { k: "sparks", x: 26.3, y: 5.2, z: 0.6, dir: [0, 1, 0.6], every: [1.2, 3.4], n: 4 }, // a wall panel being patched
+      { k: "drip", x: 30.6, y: 8.55, z: 0.9, every: [1.4, 2.2] }, // a drip into the bucket
+    ],
+    life: "berth-row",
+  });
+  LEVELS.berth = LEVELS["berth-row"];
+})();
