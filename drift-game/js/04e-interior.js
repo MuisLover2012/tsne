@@ -984,3 +984,6 @@ on("built", () => {
 PROP_M.puddle = model(40, 30, 1, k => k.ell(19.5, 14.5, 19, 14, 0, 0, 0), 32, true);
 PROP_M.puddle.soft = true;
 PROP_M.puddle.noShadow = true;
+
+// ===== from the bar builder: a quarter of the round counter with a patch plate (the same shape as barRound) =====
+PROP_M.barRoundB = PROP_M.barRoundB || PROP_M.barRound;
