@@ -1,0 +1,54 @@
+# Life: how to write little scenes that play in the world
+
+People in a level can act out small scenes **while you keep control**: two runners argue and one shoves the other through a
+door, someone pounds on a door, a line of people waits for the washroom. A life scene is the **same script as a cutscene**
+(`CUTSCENES.md`, `ACTING.md`: cast, walks, poses, hands, moods, `say`, `door`, `sfx`) with a clock of its own, so any number
+run at once, with no camera, letterbox or fade and without holding the world (`js/18v-life.js`). The bodies, hands and
+touches are the cutscene engine's own (`compileScene`, `actorAt`, `castBody`).
+
+## Writing one
+Scripts are registered with `addLifeScene` (in `content/life/<level>.js`), and a level lists what starts each in `addLife`:
+
+```js
+addLifeScene(`
+scene trade "A ration brick for a charge pack"
+cast a = look "{'skin':12,'suit':14,'coat':true}" at 28.1 7.0 face E name "Runner" voice low
+cast b = look "{'skin':3,'suit':13}" at 28.9 7.0 face W name "Runner" voice woman
+cast brick = item brick at 28.1 7.0 0.45 hidden
+0     a hold brick offer
+1     say a "Two days of food for one charge?"
+2.5   say b "It's a dead pack."
+4     a give brick to b offer over 1.4
+`);
+addLife("berth-row", [
+  { scene: "trade", near: [28.5, 7, 7] },          // starts when you come within 7 cells of (28.5, 7)
+  { scene: "pound", near: [8.5, 7, 12], loop: true },
+  { scene: "hobround", event: "hobround" },          // started by lifeStart("hobround") or emit("life", { name: "hobround" })
+]);
+```
+and the level file says `life: "berth-row"`.
+
+- **Starting:** `near: [x, y, r]` (you come within r cells), `always: true` (from the first frame), `event: "name"`
+  (`lifeStart("name")`, or `emit("life", { name })`). Until it starts, the people stand where the cast lines put them.
+- **Ending:** a scene plays once and stays as its last moment left it (people inside a room behind a shut door, the door shut).
+  `loop: true` starts it over at its end: the script must finish where it began. Finished scenes are kept in the save.
+- **Times:** use absolute times (`2.5 say ...`) rather than `>` chains: a life scene should be as long as it needs to be, and
+  one that starts when you are 8 cells away must reach its point (a shove) while you are looking. Say lines `for` a time.
+- **Doors:** `door X Y shut|open|auto [over D]` holds a door (a `hold` on `DOORS[key]`, 13a doorTick) and leaves it so when the
+  scene ends. Doors held open at the start are the level's `holds: [[x, y, 0..1]]`.
+- **Speech:** a `say` is a bark over the speaker's head and a mumble voice (02c) placed in the room, only when you are within
+  `LIFE.ear` (9 cells). A speaker behind a door is heard muffled and not seen: cast them `hidden` with `voice muffled`.
+- **Sounds:** `sfx NAME [vol V]` plays from the scene's anchor (its `near` point, else its first person), louder when you are near.
+- **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Stagger someone back with a few quick `at` steps (a shove).
+- **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
+  makes anyone else (see "How people look" in the README).
+- Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).
+
+## Also in this file: the level's decay
+`fx` in a level: `{ k: "steam", x, y, z, dir, rate, speed, haze }` (a leak with real steam and haze), `{ k: "sparks", x, y, z, dir,
+every: [min, max], n }` (a bursting panel, with a light flash), `{ k: "drip", x, y, z, every }` (a drip's tick). They run only
+within 16 cells of you.
+
+## From code
+`lifeStart(id)`, `lifeOf(id)` (`.state`: wait, run, done; `.t`), `LIFE.list`, `LIFE.speakers`, `lifeInit()` (after every room
+reset). Event `lifedone { name }` when a scene ends. Draw hooks: `lifeShadows`, `lifeDraw` (13-walk `drawBodies`).

@@ -184,7 +184,8 @@ Object.assign(PROP_M, {
     k.box(2, 5, 2, 5, 0, 1, 4);
   }),
 });
-for (const m of ["doorlamp", "strip", "liftpanel", "rail", "pipeH", "pipeJoint", "cable", "scrap", "basin", "bucket"]) PROP_M[m].noShadow = true;
+for (const m of ["doorlamp", "strip", "liftpanel", "rail", "pipeH", "pipeJoint", "cable", "scrap", "basin", "bucket"])
+  PROP_M[m].noShadow = true;
 
 // ---- walls ----
 // a closed cell door in the row wall: a heavy steel leaf in a riveted frame, a slit with a dull light behind it, a lock plate

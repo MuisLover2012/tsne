@@ -4998,7 +4998,7 @@ hide people
       const L = lifeOf("shove"),
         t = actorAt(L.sc, "tarn", L.t),
         v = actorAt(L.sc, "venn", L.t);
-      r.inside = t.y < 5 && v.y < 5 && lifeDone("shove");
+      r.inside = t.y < 5 && v.y < 5 && lifeOf("shove").state === "done";
       r.pushed = touched === 1;
       r.doorShut = DOORS[5 * MW + 20].hold === 0 && DOORS[5 * MW + 20].open < 0.05;
       // the lines were barked (and heard) while you were near
@@ -5006,7 +5006,7 @@ hide people
       // the other scenes run: loops wrap, the steam leak and sparks put particles up
       sim(3);
       r.fx = FXC > 0;
-      r.noWarns = LIFE.list.every(q => cutCheckScene(q.sc).length === 0);
+      r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
       return r;
     });
     check("intro: Berth Row has 8+ people in 6+ scenes; the shove runs (push, stagger into the room, door shuts, shouting)", life.people >= 8 && life.scenes >= 6 && life.started && life.inside && life.pushed && life.doorShut && life.spoke && life.fx, life);

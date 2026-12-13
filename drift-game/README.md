@@ -995,6 +995,7 @@ you, more so if they were close.
 | 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`). Guide: `ACTING.md` |
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
+| 04d-berth | the Holdfast's berths: bunks, toilet, basin, bucket, small table, door lamp, lamp strip, lift panel, rails, pipes, a torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`), and the row's walls (`WV.berth`, `WTEX.K` a cell door, `WTEX.L` brushed lift steel, `WTEX.P` the lift panel) |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
@@ -1066,9 +1067,28 @@ you, more so if they were close.
 | 18r-cutfleet | the world round a space cutscene: the fleet (`fleetHull`, `fleetLayout`, `drawHulls`, window and pin lights `drawLights`, shuttles and far lights `drawTraffic`, dust `cutMotes`), a sky with no sun (`fleetSky`), the Concord (`drawConcord`: sphere, rings, dock) and the light it gives (`cutLight`) |
 | 18s-cutfight | fights in space cutscenes: the `fire`, `blast` and `dead` cues (`shipCue`), bolts (`fightBolts`, `drawBolts`), hits and blasts (`drawHit`, `drawBlast`, `drawRing`), smoke from wounds (`drawWound`), parts torn loose (`loosePart`), dying engines (`enginePower`), the dead ship's turn (`shipAt`), their sounds (`cutFightSound`) |
 | 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch checker (`actTouches`, `actCheck`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
+| 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), the lift ride (`introRide`, `rideTick`, `arriveTick`), moving between levels keeping your things (`introGo`). Words in `content/intro.js` |
+| 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
 | `editor.html`, `editor/` | the level editor (`format.js` level text, `model.js` the open level, drafts and undo, `draw.js` the map, `ui.js` panels, `editor.js` mouse, keys and the top bar, `editor.css`). Not part of the game; it loads the engine files only for prop sizes |
+
+## The intro (`js/18u-intro.js`, `js/18v-life.js`, `content/intro.js`, `content/life/berth-row.js`, `content/levels/berth-row.js`)
+The game opens on foot, not in a cutscene (part 1 of the playable intro: beats 1 to 5). A real player with no save and no hash starts
+there, or `index.html#intro`; headless tools (`navigator.webdriver`) and `#deck` start on the training deck; `#cut=`, `#eva`, `#ship`,
+`#play=editor` are as before. Black, three knocks, you wake on the bunk of Berth 31 (a cell: bunk, stool and table, a nook with a
+toilet and basin, a closet, one bulb) and stand. E on the door: Hob, who owns the berths, with the talk (`13k-talk`: one answer,
+"Why are you helping me?", then he hands you 5 cells in a short acted scene, `hobcells`: his hand meets yours, the door shuts,
+he goes on to knock at the next late payer). The door will not open until you have dressed at the closet ("Not like this."): your
+look changes from undershirt to your outfit (`GEAR.undershirt`). The quest "A job, maybe" (Answer the door, Get dressed, Go down to the
+bar) is in the log and marked on the compass. **Berth Row** is one level (`berth-row`, also `berth`): a cold hallway 35 cells long
+and 3 wide, a cell door every 4 cells with an amber lamp, small rooms behind the open ones, a dead stretch of lamps, a steam leak, a
+door stuck half open spitting sparks, a drip and a bucket. Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
+about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting), a pounding on a
+door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on the floor, a trade, a sweeper, a cough
+behind a door, Hob's round. At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
+lamps) and the doors open on the next level (`well`, a placeholder until the Well is built). Levels may have `lift`, `intro`, `holds`,
+`fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves

@@ -259,7 +259,8 @@ function rideTick(dt) {
     const u = R.t - R.t0,
       k = Math.min(1, u / 0.8) * Math.min(1, (RD.time - u) / 0.9);
     P.shake = Math.max(P.shake, 0.05 * Math.max(0, k) + (Math.sin(u * 17) > 0.8 ? 0.03 : 0)); // a heavy old car: a steady shudder and jolts
-    if (Math.floor(u * 1.3) !== Math.floor((u - dt) * 1.3)) sfx("clankL", 0.35 + 0.2 * Math.random(), { pos: [L.at[0], L.at[1]] });
+    if (Math.floor(u * 1.3) !== Math.floor((u - dt) * 1.3))
+      sfx("clankL", 0.35 + 0.2 * Math.random(), { pos: [L.at[0], L.at[1]] });
     if (Math.floor(u * 4) !== Math.floor((u - dt) * 4)) sfx("deck", 0.25 * k, { pos: [L.at[0], L.at[1]] });
     if (u > RD.time) {
       R.phase = 2;

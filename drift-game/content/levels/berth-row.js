@@ -34,7 +34,7 @@
       const ly = side === "N" ? 6.09 : 8.91,
         lx = dx + 1.22;
       props.push(["doorlamp", lx, ly, side === "N" ? PI / 2 : -PI / 2, 0.5]);
-      if (!(dx >= 22 && dx <= 26)) lamps.push({ x: lx, y: side === "N" ? 6.4 : 8.6, z: 0.62, r: 2.6, i: 1.3, c: AMBER, hang: true, cone: false, fl: dx === 16 && side === "S" ? 1 : 0 });
+      if (!(dx >= 22 && dx <= 26)) lamps.push({ x: lx, y: side === "N" ? 6.4 : 8.6, z: 0.62, r: 2.8, i: 1.6, c: AMBER, hang: true, cone: false, fl: (dx === 16 && side === "S") || (dx === 20 && side === "N") ? 1 : 0 });
     }
   }
   // furnish the berths (north rooms face south, south rooms face north); yours (S 8) is the fullest
@@ -63,18 +63,19 @@
     ["scrap", 9.4, 13.0, 0.5],
     ["chest", 9.5, 10.5, 0],
   );
-  lamps.push({ x: 8.5, y: 11.6, z: 0.95, r: 2.3, i: 0.5, c: [255, 190, 130], hang: false, cone: false }); // your one dim lamp
+  props.push(["pendant", 8.5, 11.5, 0]);
+  lamps.push({ x: 8.5, y: 11.5, z: 0.97, r: 3.2, i: 1.5, c: [255, 190, 120], hang: true, cone: false }); // your one dim lamp, a bare bulb on its cord
   // ---- the row: pipes, rails, rubbish, decay ----
   for (const x of [2.5, 5.5, 9.5, 12.5, 16.5, 19.5, 23.5, 27.5]) props.push(["pipeH", x, 5.2, PI / 2, 0.72]);
   props.push(["pipeJoint", 18, 5.45, PI / 2], ["cable", 22.5, 7, 0.4, 0.2], ["cable", 26.4, 6.4, 1.2, 0.35]);
   props.push(["bucket", 30.6, 8.55, 0], ["scrap", 14.2, 8.5, 1], ["scrap", 25.4, 6.4, 2], ["scrap", 33.3, 8.6, 0.3], ["crate", 2.4, 6.5, 0.2], ["barrel", 34.6, 6.3, 0]);
   props.push(["crate", 34.3, 8.4, 0.5]);
   // ---- the lift (x 37..39, y 6..8): rails round the walls, strips, the panel on the back wall ----
-  for (const y of [6.5, 8.5]) props.push(["rail", 38.2, y === 6.5 ? 5.85 : 9.15, PI / 2, 0.45]);
-  props.push(["rail", 39.85, 7, 0, 0.45]);
-  for (const x of [37.9, 39.1]) props.push(["strip", x, 7, 0, 0.98]);
+  for (const x of [37.5, 38.5, 39.5]) {
+    props.push(["rail", x, 6.12, PI / 2 + PI / 2, 0.42], ["rail", x, 8.88, PI / 2 + PI / 2 + PI, 0.42]); // a rail along both side walls
+    props.push(["strip", x, 6.1, 0, 0.82], ["strip", x, 8.9, PI, 0.82]); // amber strips above them
+  }
   const lights = [
-    { k: "cycle", x: 24, y: 7, r: 3, i: 0.45, c: AMBER, on: 4.5, off: 2.2, ph: 1 }, // a lamp on its last legs in the dead stretch
     { k: "pulse", x: 38, y: 7, r: 4, i: 1.6, c: [255, 190, 110], hz: 1.5, live: false }, // lamps passing in the lift shaft (lift ride)
   ];
   lamps.push(
@@ -105,17 +106,17 @@
     walls: "berth",
     ceil: 1,
     air: { fog: 0.35, dens: 0.16, fc: [22, 28, 40], hi: 0.35, hr: 0.35, lc: AMBER },
-    amb: 1.6,
-    gain: 2.7,
-    warm: 0.3, // lamplight turns lit surfaces amber (js/13-walk.js)
+    amb: 1.25,
+    gain: 3,
+    warm: 0.4, // lamplight turns lit surfaces amber (js/13-walk.js)
     seed: 3131,
     dress: 0,
     dust: 160,
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
     holds, // doors held open or part open: [x, y, 0..1]
-    lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], arrive: [38, 7, PI], to: "well", lights: [1] },
+    lift: { door: [36, 7], at: [38, 7], panel: [39.7, 7], arrive: [38, 7, PI], to: "well", lights: [0] },
     fx: [
-      { k: "steam", x: 18, y: 5.9, z: 0.55, dir: [0, 1, 0.1], rate: 22, speed: 0.7, haze: 0.5 }, // a leak at the pipe joint
+      { k: "steam", x: 18, y: 5.9, z: 0.55, dir: [0, 1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint
       { k: "sparks", x: 28.5, y: 9.1, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the stuck door
       { k: "sparks", x: 26.3, y: 5.2, z: 0.6, dir: [0, 1, 0.6], every: [1.2, 3.4], n: 4 }, // a wall panel being patched
       { k: "drip", x: 30.6, y: 8.55, z: 0.9, every: [1.4, 2.2] }, // a drip into the bucket

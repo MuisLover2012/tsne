@@ -54,7 +54,8 @@ function compassPoints() {
     st = trackedStep(),
     to = st && st.where && st.where();
   if (to) pts.push({ x: to.x, y: to.y, n: typeof st.t === "function" ? st.t() : st.t, kind: "quest" });
-  for (const a of LEVEL.id === "training" ? MAP_AREAS : []) if (a !== here) pts.push({ ...areaMid(a), n: SEEN.has(a.n) ? a.n : "Unknown", kind: "area" });
+  for (const a of LEVEL.id === "training" ? MAP_AREAS : [])
+    if (a !== here) pts.push({ ...areaMid(a), n: SEEN.has(a.n) ? a.n : "Unknown", kind: "area" });
   for (const p of PEOPLE) if (p.role === "vendor" && !p.dead) pts.push({ x: p.x, y: p.y, n: p.name, kind: "trade" });
   return pts;
 }

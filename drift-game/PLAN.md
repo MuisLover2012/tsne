@@ -91,3 +91,8 @@ Each layer only uses the ones below it.
 - Every system with state registers a `saveable` part.
 - Renderer changes keep the frames identical unless the change is meant to be visible (a golden-frame check).
 - The difficulty bots (`tools/rush.js`, `tools/tactical.js`) are re-run whenever skills or gear change combat numbers.
+- [x] **The playable intro, part 1 (beats 1 to 5).** Berth 31 and Berth Row as one level, Hob's knock, talk and the hand-over of 5 cells,
+  dressing, the quest "A job, maybe", the row's life (the shove and a dozen small scenes, `18v-life`, `LIFE.md`), the lift
+  down to a placeholder `well`. New: `04d-berth`, `18u-intro`, `18v-life`, `content/intro.js`, `content/life/`.
+- [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
+  Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).

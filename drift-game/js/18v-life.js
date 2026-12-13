@@ -57,13 +57,6 @@ function lifeStart(id) {
   L.fired = 0;
   return true;
 }
-// a scene that stands in the world from where it is (its people frozen), or put it at its start again
-function lifeReset(id) {
-  const L = lifeOf(id);
-  if (L) Object.assign(L, { state: "wait", t: 0, fired: 0 });
-}
-// has a scene run to its end (never true for a loop)
-const lifeDone = id => !!(lifeOf(id) && lifeOf(id).state === "done");
 on("life", d => d && d.name && lifeStart(d.name));
 // every frame: start scenes, run their clocks, say their lines, move their doors, and the level's decay
 function lifeTick(dt) {
@@ -189,7 +182,7 @@ function lifeFx(dt) {
         speed: f.speed,
         spread: 0.3,
         life: 1.2,
-        size: 0.9,
+        size: 1.5,
       });
       if (f.haze) hazeAdd(f.x + f.dir[0] * 0.5, f.y + f.dir[1] * 0.5, f.haze * dt);
       continue;
@@ -218,5 +211,3 @@ saveable(
     }
   },
 );
-// the problems a life scene's script has (people walking through walls or props, hands off what they touch): a cutscene's check without its camera warnings
-const cutCheckScene = sc => cutCheck(sc.name, undefined, sc).filter(w => !/off screen|behind a wall|camera/.test(w.m));
