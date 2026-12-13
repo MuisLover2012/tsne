@@ -236,11 +236,59 @@ function hazeSoft(fx, fy) {
   HZI = i + (wx > 0.5 ? 1 : 0) + (wy > 0.5 ? HZW : 0);
   return a + (b - a) * wy;
 }
-function hazeDraw() {
+// one screen column's march (hazeDraw): for each of the 4 staggered starts, its ray's steps through the haze box up to
+// the deepest block of that start in the column, each step keeping what had piled up before it (HZQ, HZQN)
+function hazeColumn(bx, sx, rx, ry, ta, tb) {
   const B = HZB,
     far = 12,
     st = 0.5,
     r = HAZE.res,
+    look = HAZE.look;
+  for (let ph = 0; ph < 4; ph++) {
+    let dm = 0;
+    for (let by = ph; by < HBH; by += 4) dm = Math.max(dm, Math.min(far, DEP[Math.min(H - 1, by * B) * W + sx]));
+    // each block starts its steps a little further on than its neighbours (a 4 × 4 pattern): with every ray stepping
+    // the same distances, the steps lined up into flat sheets; staggered and then blended, they make one smooth volume
+    let a = 0.1 + HZJ[(ph << 2) | (bx & 3)] * st,
+      n = 0,
+      tau = 0,
+      T = 1, // how much light from behind still gets through
+      cr = 0,
+      cg = 0,
+      cb = 0;
+    if (ta > a) a += Math.floor((ta - a) / st) * st; // the first step in the box, on the same spacing
+    const Q = HZQ[ph];
+    for (; a < dm && a <= tb && T > 0.05 && n < HZK; a += st, n++) {
+      const h = hazeSoft((CX + rx * a) * r - 0.5, (CY + ry * a) * r - 0.5),
+        q = n * 10,
+        c = HZI * 3;
+      Q[q] = a;
+      Q[q + 1] = h;
+      Q[q + 2] = HZC[c];
+      Q[q + 3] = HZC[c + 1];
+      Q[q + 4] = HZC[c + 2];
+      Q[q + 5] = cr;
+      Q[q + 6] = cg;
+      Q[q + 7] = cb;
+      Q[q + 8] = tau;
+      Q[q + 9] = T;
+      if (h < 0.01) continue;
+      const seg = h * st,
+        w = T * seg; // nearer haze hides what's behind it
+      cr += Q[q + 2] * w;
+      cg += Q[q + 3] * w;
+      cb += Q[q + 4] * w;
+      tau += seg;
+      T = Math.exp(-tau * look);
+    }
+    HZQN[ph] = n;
+  }
+}
+// the haze in the deck's view, laid into the smoke layer (see above: blocks, one march per column, then per pixel)
+function hazeDraw() {
+  const B = HZB,
+    far = 12,
+    st = 0.5,
     look = HAZE.look,
     top = HAZE.cover,
     [bx0, bx1, by0, by1, has] = HZBOX;
@@ -262,45 +310,7 @@ function hazeDraw() {
       py1 = (by1 - CY) * iy,
       ta = Math.max(0, Math.min(px0, px1), Math.min(py0, py1)), // the stretch of the ray inside the haze's box
       tb = Math.min(Math.max(px0, px1), Math.max(py0, py1));
-    for (let ph = 0; ph < 4; ph++) {
-      let dm = 0;
-      for (let by = ph; by < HBH; by += 4) dm = Math.max(dm, Math.min(far, DEP[Math.min(H - 1, by * B) * W + sx]));
-      // each block starts its steps a little further on than its neighbours (a 4 × 4 pattern): with every ray stepping
-      // the same distances, the steps lined up into flat sheets; staggered and then blended, they make one smooth volume
-      let a = 0.1 + HZJ[(ph << 2) | (bx & 3)] * st,
-        n = 0,
-        tau = 0,
-        T = 1, // how much light from behind still gets through
-        cr = 0,
-        cg = 0,
-        cb = 0;
-      if (ta > a) a += Math.floor((ta - a) / st) * st; // the first step in the box, on the same spacing
-      const Q = HZQ[ph];
-      for (; a < dm && a <= tb && T > 0.05 && n < HZK; a += st, n++) {
-        const h = hazeSoft((CX + rx * a) * r - 0.5, (CY + ry * a) * r - 0.5),
-          q = n * 10,
-          c = HZI * 3;
-        Q[q] = a;
-        Q[q + 1] = h;
-        Q[q + 2] = HZC[c];
-        Q[q + 3] = HZC[c + 1];
-        Q[q + 4] = HZC[c + 2];
-        Q[q + 5] = cr;
-        Q[q + 6] = cg;
-        Q[q + 7] = cb;
-        Q[q + 8] = tau;
-        Q[q + 9] = T;
-        if (h < 0.01) continue;
-        const seg = h * st,
-          w = T * seg; // nearer haze hides what's behind it
-        cr += Q[q + 2] * w;
-        cg += Q[q + 3] * w;
-        cb += Q[q + 4] * w;
-        tau += seg;
-        T = Math.exp(-tau * look);
-      }
-      HZQN[ph] = n;
-    }
+    hazeColumn(bx, sx, rx, ry, ta, tb);
     for (let by = 0; by < HBH; by++) {
       const sy = Math.min(H - 1, by * B),
         d = Math.min(far, DEP[sy * W + sx]),

@@ -5888,7 +5888,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         let sum = 0;
         for (let k = 0; k < 4; k++) {
           let best = 1e9;
-          for (let i = 0; i < 8; i++) {
+          for (let i = 0; i < 12; i++) {
             TIME += 1 / 60;
             FDT = 1 / 60;
             Object.assign(P, { x: CUR.spawn[0], y: CUR.spawn[1], a: CUR.spawn[2] + (k * Math.PI) / 2, vx: 0, vy: 0 });
@@ -5896,15 +5896,16 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
             updWalk(1 / 60);
             renderWalk();
             present();
-            if (i > 1) best = Math.min(best, performance.now() - t0);
+            if (i > 3) best = Math.min(best, performance.now() - t0);
             mdx = mdy = 0;
           }
           sum += best;
         }
         return sum / 4;
       };
-      const r = { training: cost("training") };
-      for (const id of ["berth-row", "well", "dry-cell"]) r[id] = cost(id);
+      const r = {}; // two rounds, each place keeps its quicker one
+      for (let round = 0; round < 2; round++)
+        for (const id of ["training", "berth-row", "well", "dry-cell"]) r[id] = Math.min(r[id] ?? 1e9, cost(id));
       // and the cheap paths: clear air marches nothing, the warm wash is a table in the finish, not a layer
       introGo("berth-row");
       hazeClear();

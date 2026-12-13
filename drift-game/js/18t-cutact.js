@@ -1130,7 +1130,8 @@ function actBuild(a, legs, rows, head, rig, fine) {
       ACT_BUILD.n++;
       ACT_BUILD.last = TIME;
     }
-  } else if (over) return a.actLast; // over this frame's budget
+  } else if (over)
+    return a.actLast; // over this frame's budget
   else {
     if (ACT_BUILD.life) (ACT_BUILD.n++, (ACT_BUILD.last = TIME));
     m = voxPerson(a.look, legs, A, H, R);
