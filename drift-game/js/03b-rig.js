@@ -218,14 +218,26 @@ const HAND_SHAPES = {
     ];
   },
 };
+// the hands of the gameplay hold poses (carry, drag, choke, human shield: 13b, 13l, 15f, 15g): closed round what they
+// hold, by the legs' or the held arm pose's name, [left, right]. on: the middle of the palm sits where the pose puts
+// the hand (so the fit worked out for each hold stays as it was measured)
+const HOLD_GRIP = r => ({ shape: "grip", wrap: r, on: true }),
+  HOLD_HANDS = {
+    drag: [HOLD_GRIP(2), HOLD_GRIP(2)], // an ankle in each hand
+    carry: [null, HOLD_GRIP(2.5)], // the arm hooked over the back of the knees
+    choke: [HOLD_GRIP(1.6), HOLD_GRIP(1.6)],
+    shield: [HOLD_GRIP(2.4), { shape: "fist", on: true }], // hooked over the shoulder; the gun hand
+    clutch: [HOLD_GRIP(1.8), HOLD_GRIP(1.8)], // pulling at the arm that holds them
+  };
 // one hand (i: 0 their left, 1 their right) on the wrist ha of a forearm from el, plan points; col its colour. The
 // rig's hand says its shape and which way it faces; left alone it hangs loose with the palm toward the body
 function rigHand(q, i, el, ha, col) {
   const hs = (q.rig.hands && q.rig.hands[i]) || {},
     side = i ? 1 : -1,
-    W = planGrid(ha),
-    fore = unit3(sub3(W, planGrid(el))),
+    W0 = planGrid(ha),
+    fore = unit3(sub3(W0, planGrid(el))),
     f = hs.f ? planDir(hs.f) : fore,
+    W = hs.on ? sub3(W0, mul3(f, HAND.f)) : W0,
     n = square3(hs.n ? planDir(hs.n) : [-side, 0, 0], f, [0, -1, 0]),
     s = side > 0 ? cross3(f, n) : cross3(n, f),
     boxes = (HAND_SHAPES[hs.shape] || HAND_SHAPES.relaxed)(hs.wrap ?? 1.5),

@@ -31,8 +31,8 @@ Each layer only uses the ones below it.
   one connected ambush (`opening2`), the boarding (`opening3`). Detailed big hulls (`hullDetail`).
 - [x] **Real grips, carries and acting.** A posable body (`03b-rig`) and an acting layer for cutscenes (`18t-cutact`,
   guide `ACTING.md`): hands measured onto what they hold, hand-overs, put-downs, a limp two-person carry, moods and
-  reactions. In the opening: the package (club) and the carry (boarding). Still to do: the same hands and measuring for
-  gameplay holds (carry, drag, choke, shield).
+  reactions. In the opening: the package (club) and the carry (boarding). Gameplay holds (carry, drag, choke, shield) have the gripping
+  hands too (`HOLD_HANDS`). Still to do: guards acting (moods, reactions) outside cutscenes.
 - [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
   camera (`18q-killcam`).
 - [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies

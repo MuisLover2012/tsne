@@ -89,3 +89,5 @@ cue people already look at the speaker, blink, breathe and shift.
 - `18t-cutact.js`: tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`, `POSE_HANDS`, `LIMP`; `actPose` (the body's numbers and
   the reach solver), `actModel`, `thingPose`, `actCarry` / `limpPose`, `actTouches` / `actCheck`.
 - New moods, reactions, carry styles and body parts are one table row each.
+- Gameplay holds (drag, carry, choke, human shield) get gripping hands from `HOLD_HANDS` in 03b-rig, by pose name. They
+  are built in the plain grid, so the fits and the `handGaps` checks from the holds work stay as measured.

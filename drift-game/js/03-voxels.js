@@ -357,7 +357,9 @@ function posePre(name, rig) {
 // rig: the rest of a posed body (03b-rig: spine, hip, shrug, hands, face, limp legs). A legs name "wk:PHASE:REACH" is
 // a moment of a real walk (legTargets): PHASE 0..1 through the cycle, REACH 1 a full stride
 function voxPerson(o, name, arms, head, rig) {
-  [GPX, GPY] = head || rig ? [WIDE[0], WIDE[rig && rig.far ? 2 : 1]] : [0, 0];
+  const held = HOLD_HANDS[name.split("+").pop()];
+  if (held && !rig) rig = { hands: held, plain: true }; // a hold pose's hands close round what they hold (03b-rig), in the plain grid the holds are fitted in
+  [GPX, GPY] = (head || rig) && !(rig && rig.plain) ? [WIDE[0], WIDE[rig && rig.far ? 2 : 1]] : [0, 0];
   const g = new Uint8Array((VX + 2 * GPX) * (VY + 2 * GPY) * VZ).fill(255),
     { put, set, ell, cap, paint } = voxTools(g),
     { pose, hold, aim, U, pre } = posePre(name, rig),

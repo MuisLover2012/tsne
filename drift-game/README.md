@@ -875,7 +875,7 @@ frame the pair is placed as one rigid piece from that number, lean and lift incl
 gap and no overlap. Your choke arm is your own arm at its true length: the hand's spot is worked out from the fit
 (`chokeArms`, `CHOKE_HAND`) and the pose is built for it (`chokeBody`), so the forearm hooks round the throat and
 the hand closes on the far side of the neck.
-**Holding bodies.** Every hold puts a real hand on the held body (`planPoint` gives the world spot of any point of a
+**Holding bodies.** Every hold puts a real hand on the held body, closed round what it holds (`HOLD_HANDS` in 03b-rig: a grip on each ankle in a drag, over the knees in a carry, hooked over the shoulder of a human shield) (`planPoint` gives the world spot of any point of a
 drawn body; `handGaps` in `tools/clip.js` measures hand to body, and smoke keeps it under 2 cm). A carried body is
 folded over your right shoulder, hips on the shoulder, your arm hooked over the back of its knees, its trunk and arms
 hanging down your back (`carryTick`, `drapePose`, `INFIL.carry`). A dragged body is hauled by the ankles, a hand on

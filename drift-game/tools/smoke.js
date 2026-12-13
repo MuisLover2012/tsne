@@ -3020,6 +3020,8 @@ const SHOTS = process.argv.includes("--shots");
       m = voxPerson(LOOK, "idle", ARM_POSES.give, [0.5, 0.1, 0], { spine: [0.3, 0, 0.2], hands: [{ shape: "flat" }, { shape: "grip", wrap: 1.5 }] });
     r.hands = m.limbs.hands.length === 2 && m.limbs.hands.every(h => h.cells.length > 8);
     r.plain = !voxPerson(LOOK, "idle").limbs.hands;
+    const dg = voxPerson(LOOK, "a+drag"); // a gameplay hold: gripping hands, still in the plain grid the holds are fitted in
+    r.hold = dg.limbs.hands.length === 2 && dg.limbs.hands.every(h => h.cells.length > 8) && !dg.raw.px && dg.raw.X === VX;
     const n = addScene(`scene acttest "acting test"
 cast you  = you  at 4.2 23.6 face E
 cast pell = pell at 4.68 23.6 face W
@@ -3053,8 +3055,8 @@ hide people
     return r;
   });
   check(
-    "acting: hands measured on what they hold, a hand-over, a put-down, a mood, a limp carry, the opening's touches",
-    ac.hands && ac.plain && ac.touches >= 9 && !ac.off.length && ac.passed && ac.down && ac.mood && ac.limp && ac.opening.length >= 7 && ac.opening.every(v => v <= 4),
+    "acting: hands measured on what they hold, a hand-over, a put-down, a mood, a limp carry, the opening's touches, gripping hands in gameplay holds",
+    ac.hands && ac.plain && ac.hold && ac.touches >= 9 && !ac.off.length && ac.passed && ac.down && ac.mood && ac.limp && ac.opening.length >= 7 && ac.opening.every(v => v <= 4),
     ac,
   );
   check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
