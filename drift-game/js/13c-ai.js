@@ -51,8 +51,17 @@ function navReset() {
   NAVF = new Int32Array(NW * NH);
   NAVC = new Uint16Array(NW * NH);
   NAVH = new Int32Array(NW * NH);
-  navPatch(0, 0, MW, MH);
+  NAVLATE = BUILD_NEAR ? 0 : MH; // a lift ride (06-level BUILD_NEAR): its rows are worked out over the next frames (navMore)
+  if (!BUILD_NEAR) navPatch(0, 0, MW, MH);
   ALERT = null;
+}
+// the first row of the map whose nav cells are not worked out yet (MH: all done)
+let NAVLATE = 0;
+// work out more rows of the nav grid after a lift ride's build, for about this many milliseconds; true when it is all done
+function navMore(ms) {
+  const t0 = performance.now();
+  while (NAVLATE < MH && performance.now() - t0 < ms) navPatch(0, NAVLATE, MW, ++NAVLATE);
+  return NAVLATE >= MH;
 }
 // work the nav grid out again over a box of the map (a prop broke there, 13p): a fine cell is blocked if a guard's
 // body there would touch a wall or a prop

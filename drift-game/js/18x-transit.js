@@ -2,21 +2,32 @@
 // A level with a `lift` block (content/lift-car.js makes one) gets a panel you press with E. The doors shut, the car hums and sways,
 // lamps slide past on its walls, the floor counter on the panel ticks from this level's floor to the next one's, the car slows to a
 // stop, and the doors open on the next place in the very same car, at the same spot and facing. The screen never goes black.
-// The next level is made in two parts so that no frame hitches:
-//   1. while the car travels, its slow part (every pose of every person in its life scenes) is built a few milliseconds a frame
-//      (`transitPrep`: voxPerson answers from a cache, `transitMemo`), and the ride goes on until that is done;
-//   2. the one part that cannot be cut up (the map and its light, `introGo`, 100 to 200 ms) is done at the stop, when the car stands
-//      still behind shut doors with the sway and the lamps dead: the picture before and after is the same, so the long frame is not seen.
+// It feels like a heavy car on ropes: the doors ease shut, the brake lets go (the car sags a hair), it gathers speed on an S-curve,
+// runs, slows on the same curve, bobs on its ropes and settles. Your knees give with every change of speed (a damped spring on your
+// eye), the car sways softly on its rails, the motor hums and the shaft rushes louder and higher as it goes faster, and the shaft's
+// lamps pass the door gap at the car's speed. The next level is made so that no frame hitches:
+//   1. while the car travels, its slow part (every pose of every person in its life scenes, the panel's digits) is built a few
+//      milliseconds a frame (`transitPrep`: voxPerson answers from a cache), and the car runs on until that is done; the models the
+//      next place shows first go to the front of the warm-up queue (03-voxels LAZY), so the doors open on people already made;
+//   2. at the stop, when the car stands still behind shut doors, `introGo` builds the map, but its light is baked only round the car
+//      at once (06-level BUILD_NEAR) and the rest of the light and the guards' nav grid a few milliseconds a frame (buildMore) before
+//      the bell; the doors open only once all of it is done. The picture before and after the swap is the same.
 // `INTRO.ride` is the ride in progress and `INTRO.arrive` the doors opening after it (other files read INTRO.ride to know you are
 // held in a car). How to give a level a lift, floors, timing: content/README.md "Lifts".
 const TRANSIT = {
-  shut: 1.0, // seconds for the doors to shut
-  perFloor: 0.7, // seconds of travel for each floor on the counter
-  minGo: 2.4, // the least a ride travels
-  stop: 0.9, // the car slows to a halt
-  still: 0.3, // standing still after the swap, before the bell
+  shut: 1.4, // seconds for the doors to ease shut
+  brake: 0.5, // the brake lets go: the car sags a hair on its ropes before it moves
+  acc: 1.7, // seconds to gather full speed (an S-curve: no jolt at either end)
+  perFloor: 0.7, // seconds at full speed for each floor on the counter
+  minGo: 2.4, // the least a ride travels, in seconds at full speed
+  stop: 1.9, // seconds to slow to a halt (the same S-curve)
+  settle: 0.9, // the car bobs on its ropes after the stop, smaller and smaller
+  still: 0.3, // standing still after the swap, before the bell (longer if the light is not all baked yet)
+  open: 1.5, // seconds for the doors to ease open
   budget: 5, // milliseconds of building in one frame
-  sway: { pitch: 0.9, yaw: 0.0035 }, // how far the car rocks the view (pitch in buffer rows, yaw in radians)
+  // how the car moves you: yaw (radians) and pitch (buffer rows) of the sway, roll (degrees), heave (how far your eye gives, in cells
+  // for each unit of the car's acceleration), tremble (buffer rows of the rails' fine shake at full speed)
+  sway: { yaw: 0.004, pitch: 0.55, roll: 0.3, heave: 0.011, tremble: 0.12 },
 };
 // the poses of a person (03-voxels personSet), built one at a time by the prep
 const TRANSIT_POSES = "idle a b aim aimA aimB qa qb aimQa aimQb ra rb rqa rqb rp jump slide crouch crouchAim hands work".split(
@@ -47,11 +58,6 @@ function transitPanel(n, dir) {
   const p = PROPS.find(q => q.m.startsWith("liftPanel"));
   if (p && typeof liftPanelModel === "function") p.mm = PROP_M[liftPanelModel(n, dir)];
 }
-// the floor counter at progress u (0 to 1): from this car's floor to the next car's
-function transitFloor(R, u) {
-  const n = Math.abs(R.dest - R.from);
-  return R.from + Math.sign(R.dest - R.from) * Math.min(n, Math.floor(u * n + 1e-6));
-}
 // press the panel: the ride starts (the doors shut together) and the next level's slow work is lined up
 function transitRide() {
   const L = LEVEL.lift,
@@ -60,34 +66,55 @@ function transitRide() {
   const next = to.lift,
     from = L.floor ?? 5,
     dest = next && next.floor !== undefined ? next.floor : L.dir === "up" ? from + 3 : Math.max(0, from - 4),
-    T = { ...TRANSIT, ...(L.ride || {}) };
+    T = { ...TRANSIT, ...(L.ride || {}) },
+    n = Math.abs(dest - from),
+    go = Math.max(T.minGo, n * T.perFloor); // seconds of travel at full speed
   INTRO.ride = {
     t: 0,
+    t0: 0, // when this phase began
     x: P.x,
     y: P.y,
     to: L.to,
     from,
     dest,
+    n,
     phase: "shut",
     T,
-    go: Math.max(T.minGo, Math.abs(dest - from) * T.perFloor), // how long it travels (longer if the next level is not ready)
+    go,
+    vc: Math.max(1, n) / go, // full speed, in floors a second
     dir: dest >= from ? "up" : "down",
-    prep: transitPrep(L.to),
+    prep: transitPrep(L.to, from, dest, dest >= from ? "up" : "down"),
+    hot: [], // the models the next place shows first (warmed before the rest)
     sw: { a: 0, p: 0 },
     look: transitLook({ ...LEVEL, warm: L.warm0 ?? LEVEL.warm, amb: AMB, gain: LGAIN, air: CUR.air }),
     look1: transitLook(to),
-    lamp: 0, // how far the lamps have slid (in passes)
+    lamp: 0, // how far the shaft's lamps have slid (in passes)
+    v: 0, // the car's speed (1: full speed; below 0 for a moment when it sags or bobs back)
+    d: 0, // how far it has gone, in floors
+    amp: 0, // how much it sways now (follows the speed)
+    eye: 0, // your eye's give (cells) and how fast it moves: a damped spring the car's acceleration pushes
+    ev: 0,
   };
   setPrompt(null);
-  sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
+  sfx("liftDoor", 0.9, { pos: [L.at[0], L.at[1]] });
   transitPanel(from, INTRO.ride.dir);
   transitHush(true);
 }
 // the slow work of the next level as small steps: the poses of everyone in its life scenes, in a generator (one pose a step)
-function* transitPrep(id) {
+function* transitPrep(id, from, dest, dir) {
   const keep = LEVEL,
     lvl = LEVELS[id],
-    done = new Set();
+    done = new Set(),
+    R = INTRO.ride || { hot: [] },
+    nl = lvl.lift || {};
+  // the panel's digits this ride shows, and the next car's own, made and meshed before they are needed
+  for (let f = Math.min(from, dest); f <= Math.max(from, dest); f++)
+    for (const d of [dir, "-"]) {
+      const m = PROP_M[liftPanelModel(f, d)];
+      if (m) m.faces;
+      yield;
+    }
+  if (nl.floor !== undefined) PROP_M[liftPanelModel(nl.floor, nl.dir || "-")]?.faces;
   for (const e of LIFE_SETS[lvl.life] || []) {
     let sc = null;
     LEVEL = lvl; // a scene is read against the level it plays in (its people), for this one call only
@@ -111,12 +138,13 @@ function* transitPrep(id) {
       }
       // what sceneWarm (18m-cutscene) does for this actor, a pose a step; the real call then finds it all made
       if (!a.set) a.set = personSet(look);
+      R.hot.push(a.set.a, a.set.b, a.set.idle); // a walk's steps and standing: what shows first
       for (const c of a.cues)
         if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) {
           actorModel(a, { pose: c.pose });
           yield;
         }
-      if (a.init.pose !== "idle") actorModel(a, a.init);
+      R.hot.push(actorModel(a, a.init).m); // as the scene starts
       yield;
     }
   }
@@ -125,9 +153,19 @@ function* transitPrep(id) {
 function transitPrepRun(R) {
   const t0 = performance.now();
   do {
-    if (R.prep.next().done) return true;
+    if (R.prep.next().done) {
+      transitHot(R);
+      return true;
+    }
   } while (performance.now() - t0 < R.T.budget);
   return false;
+}
+// the models the next place shows first go to the end of the warm-up queue (03-voxels LAZY: the end is warmed first, one a frame)
+function transitHot(R) {
+  for (const m of R.hot) {
+    const i = m ? LAZY.lastIndexOf(m) : -1;
+    if (i >= 0) (LAZY.splice(i, 1), LAZY.push(m));
+  }
 }
 // swap to the next level while the car stands still behind shut doors, and put you in the same place of its car: your spot and your
 // eye are carried over from one car to the other (turned if the two cars face different ways)
@@ -137,7 +175,9 @@ function transitSwap() {
     { a, pitch, cr } = P,
     rx = P.x - A0[0],
     ry = P.y - A0[1];
+  BUILD_NEAR = [...LEVELS[R.to].lift.at, 2.5]; // the car is lit at once, the rest of the level over the next frames (bakeMore)
   introGo(R.to);
+  BUILD_NEAR = null;
   const A1 = LEVEL.lift.arrive,
     da = A1[2] - A0[2],
     c = Math.cos(da),
@@ -159,15 +199,17 @@ function transitSwap() {
   $("toast").style.display = "none";
   emit("lift", { to: R.to });
 }
-// the car's lamps (kind "shaft", dark by default): they slide along the wall like the shaft's lamps passing a gap; `k` is how fast the car goes (0 to 1)
-function transitShaft(R, dt, k) {
-  R.lamp += dt * k * 1.3 * (R.dir === "down" ? 1 : -1);
+// the car's lamps (kind "shaft", dark by default): the shaft's lamps passing the door gap, one a floor, at the car's speed; they
+// fade as the car slows, so none is left lit when it stops
+function transitShaft(R, dt) {
+  const v = R.v;
+  R.lamp += dt * v * R.vc * (R.dir === "down" ? 1 : -1);
   for (const l of DLIGHTS) {
     if (l.k !== "shaft") continue;
     const f = (((R.lamp + (l.ph || 0)) % 1) + 1) % 1;
     l.x = l.a[0] + (l.b[0] - l.a[0]) * f;
     l.y = l.a[1] + (l.b[1] - l.a[1]) * f;
-    l.lv = k * Math.sin(Math.PI * f) ** 2 * (l.ph ? 0.6 : 1);
+    l.lv = clamp(Math.abs(v) * 3, 0, 1) * Math.sin(Math.PI * f) ** 2 * (l.ph ? 0.6 : 1);
   }
 }
 // hush (or bring back) the glow of every lamp outside the car, so the halos of the lobby's lamps do not bleed through shut doors
@@ -200,100 +242,201 @@ function transitMorph(R, m) {
 }
 // the numbers that make a level's look (see transitMorph), from its data, with the defaults the renderer uses
 const transitLook = d => ({ amb: d.amb ?? 1, gain: d.gain ?? 1, warm: d.warm ?? 0, air: d.air || {} });
-// rock the view: the car's gentle sway, as a change since last frame (so turning your head still works)
-function transitSway(R, k) {
-  const t = R.t,
-    S0 = R.T.sway,
-    na = k * S0.yaw * (Math.sin(t * 2.3 + 1) + 0.5 * Math.sin(t * 5.1)),
-    np = k * S0.pitch * (Math.sin(t * 3.4) + 0.4 * Math.sin(t * 7.7 + 2));
+// 0 to 1 with no jump in speed or acceleration at either end (smootherstep): how the car gathers speed and slows, how the doors move
+const transitEase = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
+// the car's speed this moment of its phase `ph`, `u` seconds in (1: full speed; the sag as the brake lets go and the bob on the ropes
+// after the stop dip below 0)
+function transitSpeed(R, ph, u) {
+  const T = R.T;
+  if (ph === "brake") return -0.05 * Math.sin(Math.PI * clamp(u / T.brake, 0, 1));
+  if (ph === "acc") return transitEase(u / T.acc);
+  if (ph === "run") return 1;
+  if (ph === "dec") return 1 - transitEase(u / T.stop);
+  if (ph === "settle") return -0.08 * Math.exp(-u / 0.28) * Math.sin(Math.PI * 3 * u) * (1 - clamp(u / T.settle, 0, 1));
+  return 0;
+}
+// how the car moves you this frame: your knees give with its acceleration (a damped spring on your eye height, P.vz, which only a
+// vault uses otherwise), it sways softly on its rails as much as it is moving, and the rails tremble at speed. Sway is applied as a
+// change since last frame, so turning your head still works
+function transitBody(R, dt, v0) {
+  const S0 = R.T.sway,
+    t = R.t,
+    acc = ((R.v - v0) / Math.max(dt, 1e-3)) * (R.dir === "up" ? 1 : -1), // the car's acceleration upward
+    w = Math.PI * 2 * 1.3, // the spring: 1.3 bounces a second, damped
+    z = 0.4;
+  for (let k = 0, h = dt / 2; k < 2; k++) {
+    R.ev += (w * w * (-S0.heave * acc - R.eye) - 2 * z * w * R.ev) * h;
+    R.eye += R.ev * h;
+  }
+  const moving = R.phase === "acc" || R.phase === "run" || R.phase === "dec";
+  R.amp += ((moving ? 0.25 + 0.75 * R.v : Math.abs(R.v) * 4) - R.amp) * Math.min(1, dt * 2.5);
+  const a = R.amp,
+    na = a * S0.yaw * (Math.sin(t * 1.9 + 1) + 0.5 * Math.sin(t * 4.3)),
+    np =
+      a * S0.pitch * (Math.sin(t * 2.6) + 0.4 * Math.sin(t * 6.1 + 2)) +
+      R.v * R.v * S0.tremble * Math.sin(t * 47) +
+      R.eye * 25; // a little nod with the give of your knees
   P.a += na - R.sw.a;
   P.pitch += np - R.sw.p;
   R.sw.a = na;
   R.sw.p = np;
+  P.vz = R.eye;
+  P.rollKick = a * S0.roll * (Math.sin(t * 1.4 + 0.5) + 0.4 * Math.sin(t * 3.7));
 }
-// each frame of a ride: shut, travel (counter, sway, lamps; the next level's slow work goes on), slow to a stop, swap, stand still
+// the motor's hum and the rush of air in the shaft, held for the whole ride: louder and higher as the car goes faster (`on` false
+// lets it die away; `end` stops it)
+function transitHum(R, on, end) {
+  try {
+    if (!R.hum) {
+      if (!on) return;
+      sfx("tink", 0); // makes the audio context and its noise
+      const C = AC,
+        out = C.createGain(),
+        motor = C.createOscillator(),
+        lp = C.createBiquadFilter(),
+        whine = C.createOscillator(),
+        wg = C.createGain(),
+        air = C.createBufferSource(),
+        bp = C.createBiquadFilter(),
+        ag = C.createGain();
+      motor.type = "sawtooth";
+      lp.type = "lowpass";
+      lp.frequency.value = 240;
+      whine.type = "sine";
+      air.buffer = NOISE;
+      air.loop = true;
+      bp.type = "bandpass";
+      bp.Q.value = 0.8;
+      out.gain.value = 0;
+      wg.gain.value = 0;
+      ag.gain.value = 0;
+      motor.connect(lp).connect(out);
+      whine.connect(wg).connect(out);
+      air.connect(bp).connect(ag).connect(out);
+      out.connect(C.destination);
+      for (const o of [motor, whine, air]) o.start();
+      R.hum = { out, motor, lp, whine, wg, bp, ag, all: [motor, whine, air] };
+    }
+    const H = R.hum,
+      t = AC.currentTime,
+      v = clamp(Math.abs(R.v), 0, 1),
+      k = on ? 0.08 : 0.35;
+    if (end) return void (H.out.gain.setTargetAtTime(0, t, 0.2), H.all.forEach(o => o.stop(t + 1.2)), (R.hum = { dead: 1 }));
+    if (H.dead) return;
+    H.out.gain.setTargetAtTime(on ? 0.05 + 0.07 * v : 0, t, k);
+    H.motor.frequency.setTargetAtTime(38 + 30 * v, t, 0.08);
+    H.lp.frequency.setTargetAtTime(200 + 260 * v, t, 0.08);
+    H.whine.frequency.setTargetAtTime(150 + 330 * v, t, 0.08);
+    H.wg.gain.setTargetAtTime(0.05 * v, t, 0.08);
+    H.bp.frequency.setTargetAtTime(90 + 300 * v, t, 0.08);
+    H.ag.gain.setTargetAtTime(0.15 + 0.85 * v * v, t, 0.08);
+  } catch (e) {}
+}
+// the lift's own sounds: the brake letting go, the car coming to rest, the door motor, the doors meeting, the bell
+SFX.liftBrake = (nz, tone) => {
+  tone("sine", 70, 42, 0.3, 0.22);
+  nz(0.14, 900, 180, 0.1);
+};
+SFX.liftStop = (nz, tone) => {
+  tone("sine", 62, 38, 0.4, 0.26);
+  nz(0.22, 1100, 140, 0.12);
+  tone("triangle", 310, 300, 0.7, 0.015, 0.05);
+};
+SFX.liftDoor = nz => {
+  nz(1.2, 520, 820, 0.04, "bandpass", 2.5);
+  nz(0.3, 2600, 1200, 0.025, "bandpass", 1.2);
+};
+SFX.liftThud = (nz, tone) => {
+  nz(0.12, 600, 120, 0.12);
+  tone("sine", 95, 60, 0.14, 0.14);
+};
+SFX.liftBell = (nz, tone) => {
+  tone("sine", 880, 878, 0.9, 0.07);
+  tone("sine", 659, 657, 1.2, 0.065, 0.3);
+};
+// each frame of a ride: the doors ease shut, the brake lets go, the car gathers speed, runs (the counter ticks, lamps pass, the next
+// level's slow work goes on; it runs on until that is done), slows, bobs and settles; then the swap, and the rest of the build
+// behind the still, shut doors
 function rideTick(dt) {
   const R = INTRO.ride,
     L = LEVEL.lift,
-    ease = x => x * x * (3 - 2 * x); // x already in 0..1
+    T = R.T,
+    at = { pos: [L.at[0], L.at[1]] },
+    v0 = R.v;
   R.t += dt;
+  let u = R.t - R.t0;
+  const next = ph => ((R.phase = ph), (R.t0 = R.t), (u = 0));
   P.x = R.x;
   P.y = R.y; // you stay in the car; you can look about
   P.vx = P.vy = 0;
-  if (R.phase !== "settle" && !R.ready) R.ready = transitPrepRun(R);
+  if (R.phase !== "swapped" && !R.ready) R.ready = transitPrepRun(R);
   if (R.phase === "shut") {
-    liftHold(Math.max(0, 1 - R.t / R.T.shut));
-    if (R.t > R.T.shut + 0.2) {
-      R.phase = "go";
-      R.t0 = R.t;
-      sfx("clankL", 1, { pos: [L.at[0], L.at[1]] });
-    }
-  } else if (R.phase === "go") {
-    const u = R.t - R.t0,
-      k = ease(clamp(u / 0.9, 0, 1)),
-      p = Math.min(1, u / R.go);
-    transitSway(R, k);
-    transitShaft(R, dt, k);
-    transitMorph(R, 0.6 * ease(p));
-    const f = transitFloor(R, p);
-    if (f !== R.shown) {
-      R.shown = f;
-      transitPanel(f, R.dir);
-      if (u > 0.3) sfx("tink", 0.18, { pos: [L.at[0], L.at[1]] });
-    }
-    if (Math.floor(u * 3) !== Math.floor((u - dt) * 3)) sfx("deck", 0.16 * k, { pos: [L.at[0], L.at[1]] });
-    if (u >= R.go && !R.ready)
-      R.go = u + 0.5; // not ready yet: the car goes on a little longer
-    else if (u >= R.go) {
-      R.phase = "stop";
-      R.t0 = R.t;
-      sfx("clankL", 0.5, { pos: [L.at[0], L.at[1]] });
-    }
-  } else if (R.phase === "stop") {
-    const u = R.t - R.t0,
-      k = 1 - ease(clamp(u / R.T.stop, 0, 1));
-    transitSway(R, k);
-    transitShaft(R, dt, k);
-    transitMorph(R, 0.6 + 0.4 * ease(clamp(u / R.T.stop, 0, 1)));
-    if (u >= R.T.stop) {
-      transitSway(R, 0);
-      R.phase = "swapped";
-      R.t0 = R.t;
-      transitPanel(R.dest, "-");
-      transitSwap(); // the long frame: the car stands still, nothing on the screen moves
-    }
-  } else if (R.phase === "swapped") {
-    if (R.t - R.t0 > R.T.still) {
+    liftHold(1 - transitEase(u / T.shut));
+    if (u >= T.shut) (sfx("liftThud", 0.8, at), next("brake"), sfx("liftBrake", 0.9, at));
+  } else if (R.phase === "brake" && u >= T.brake) next("acc");
+  else if (R.phase === "acc" && u >= T.acc) next("run");
+  else if (R.phase === "run" && u >= Math.max(0.3, R.go - (T.acc + T.stop) / 2) && R.ready) next("dec");
+  else if (R.phase === "dec" && u >= T.stop) (next("settle"), sfx("liftStop", 0.9, at));
+  else if (R.phase === "settle" && u >= T.settle) {
+    next("swapped");
+    R.v = 0;
+    transitMorph(R, 1);
+    transitSwap(); // the long frame: the car stands still, nothing on the screen moves
+  }
+  if (R.phase !== "swapped") R.v = transitSpeed(R, R.phase, u);
+  R.d += R.v * R.vc * dt;
+  transitBody(R, dt, v0);
+  transitShaft(R, dt);
+  transitHum(R, R.phase !== "shut" && R.phase !== "swapped");
+  if (R.phase === "swapped") {
+    const built = buildMore(T.budget);
+    if (built && u > T.still) {
+      transitHum(R, false, true);
+      P.vz = 0;
       INTRO.ride = null;
       INTRO.arrive = { t: 0 };
     }
+    return;
+  }
+  const D = Math.max(1, R.n);
+  transitMorph(R, transitEase(clamp(R.d / D, 0, 1)));
+  const late = R.phase === "dec" || R.phase === "settle",
+    f = R.from + Math.sign(R.dest - R.from) * Math.min(late ? R.n : Math.max(0, R.n - 1), Math.floor(R.d + 1e-6));
+  if (f !== R.shown) {
+    if (R.shown !== undefined) sfx("tink", 0.12, at);
+    R.shown = f;
+    transitPanel(f, R.dir);
   }
 }
-// arriving: the car is still, a bell, then the doors slide open on the new place
+// arriving: the car is still, a bell, then the doors ease open on the new place
 function arriveTick(dt) {
   const A = INTRO.arrive,
-    L = LEVEL.lift;
+    L = LEVEL.lift,
+    T = { ...TRANSIT, ...(L.ride || {}) },
+    t1 = 0.55; // the doors begin to open
   A.t += dt;
-  if (!A.bell && A.t > 0.3) {
+  if (!A.bell && A.t > 0.2) {
     A.bell = 1;
-    sfx("tink", 0.9);
-    sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
+    sfx("liftBell", 0.9);
     transitPanel(L.floor ?? 5, L.dir || "-"); // the arrow lights again: the way you would go next
   }
-  if (A.t > 0.6) liftHold(clamp((A.t - 0.6) / 1.2, 0, 1));
-  if (A.t > 0.6 && !A.lit) (transitHush(false), (A.lit = true)); // the lobby's lamps show as the doors begin to open
+  if (A.t > t1 && !A.lit) {
+    transitHush(false); // the lobby's lamps show as the doors begin to open
+    sfx("liftDoor", 0.9, { pos: [L.at[0], L.at[1]] });
+    A.lit = true;
+  }
+  liftHold(transitEase((A.t - t1) / T.open));
   // as the doors open your eye drifts slowly to the view (`lift.look: [turn, pitch]` from where you face), until you move the mouse
   if (L.look && !A.free) {
     if (A.a0 === undefined) ((A.a0 = P.a), (A.p0 = P.pitch));
     if (Math.abs(mdx) + Math.abs(mdy) > 0.5) A.free = true;
     else {
-      const u = clamp((A.t - 1.0) / 2.2, 0, 1),
-        e = u * u * (3 - 2 * u);
+      const e = transitEase((A.t - 1.0) / 2.4);
       P.a = A.a0 + L.look[0] * e;
       P.pitch = A.p0 + L.look[1] * e;
     }
   }
-  if (A.t > (L.look ? 3.4 : 2.2)) {
+  if (A.t > Math.max(t1 + T.open, L.look ? 3.4 : 0) + 0.1) {
     liftHold(1); // the doors stay open on the new place
     INTRO.arrive = null;
   }

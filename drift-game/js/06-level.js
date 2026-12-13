@@ -90,6 +90,15 @@ function mkFoe(o) {
     st: "patrol",
   };
 }
+// for one build only: bake the light near this point ([x, y, r]) at once and the rest over the next frames (bakeLight, bakeMore;
+// 18x-transit sets it while the lift car stands behind shut doors)
+let BUILD_NEAR = null;
+// go on with the parts of a build left for later (the light, 04-surfaces bakeMore; the nav grid, 13c navMore) for about this many
+// milliseconds; true when nothing is left
+function buildMore(ms) {
+  const t0 = performance.now();
+  return bakeMore(ms) && navMore(ms - (performance.now() - t0));
+}
 // build the level's map, floor and ceiling tiles, props and lamps, then bake its light
 function buildRoom() {
   const L = LEVEL,
@@ -160,7 +169,7 @@ function buildRoom() {
   WCACHE.length = 0;
   for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
   emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
-  bakeLight();
+  bakeLight(BUILD_NEAR);
   LM[0] = -9;
   seed = 31;
   makeDust(L.dust || 220);
