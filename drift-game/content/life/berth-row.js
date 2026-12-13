@@ -227,7 +227,7 @@ ${knock("hob", 0)}
   addLife("berth-row", [
     { scene: "shove", near: [20.5, 7, 8] },
     { scene: "counter", near: [4.5, 7, 3.6] },
-    { scene: "pound", near: [8.5, 7, 12], loop: true },
+    { scene: "pound", event: "pound", loop: true }, // starts once Hob has gone (INTRO_DATA.after)
     { scene: "mender", near: [12.5, 7, 8], loop: true },
     { scene: "washline", near: [11.5, 7, 9], loop: true },
     { scene: "polish", near: [16.5, 7, 7], loop: true },

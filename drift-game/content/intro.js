@@ -22,6 +22,8 @@ const INTRO_DATA = {
     take: "(Take the cells.)",
   },
   cellsScene: "hobcells",
+  // life scenes that start when Hob has gone: he goes on to the next late payer, and across the row someone pounds on a door
+  after: ["hobround", "pound"],
   // the lift ride: the doors shut (s), a rumble (s), then the next level
   ride: { shut: 0.9, time: 5 },
 };
@@ -32,7 +34,7 @@ level berth-row
 cast you = you at 8.5 10.35 face N
 cast hob = hob at 8.5 8.3 face S
 cast cells = item cells at 8.5 8.3 0.4 hidden
-0    cam at 9.35 7.75 h .62 look 8.5 9.3
+0    cam at 7.9 8.4 h .6 look 8.5 9.3
 0    hob walk to 8.5 9.05 speed 0.9
 >    hob hold cells offer
 +0.2 you walk to 8.5 9.45 speed 0.7

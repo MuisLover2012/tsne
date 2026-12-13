@@ -1127,7 +1127,7 @@ function wallBetween(ax, ay, bx, by) {
 }
 // the scene as a readable list: every cue with its start and end, for checking timing by eye
 function cutTimeline(name) {
-  const sc = sc0 || compileScene(name),
+  const sc = compileScene(name),
     rows = parseScene(SCENES[name].src).cues.map(c => {
       const real = sc.cues.find(q => q.ln === c.ln);
       return `${real.t0.toFixed(2).padStart(6)} ${real.t1 > real.t0 ? "– " + real.t1.toFixed(2).padStart(5) : "       "}  ${c.raw}`;

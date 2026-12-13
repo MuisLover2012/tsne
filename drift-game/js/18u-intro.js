@@ -161,7 +161,7 @@ on("cutend", d => {
     D = DOORS[introDoorKey()];
   if (hob) Object.assign(hob, { hidden: true, state: "gone", x: 1.5, y: 7 }); // off down the row (the life scene "hobround" shows him)
   if (D) D.hold = 0; // shut: it does not open until you are dressed
-  lifeStart("hobround"); // he goes on to the next late payer
+  for (const id of INTRO_DATA.after) lifeStart(id); // Hob goes on to the next late payer; someone pounds on a door
   toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[1], 3);
 });
 // the closet: your clothes go on; your look changes from undershirt to your own outfit
@@ -177,7 +177,6 @@ function introDress() {
 function introLock(dt) {
   const t = (INTRO.t += dt),
     W0 = INTRO_DATA.wake;
-  TIME += 0; // the world is on a held breath
   if (INTRO.lock === "wake") {
     while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
       INTRO.knocks.shift();
@@ -319,6 +318,14 @@ function introIdle(dt) {
   const hob = personById("hob");
   if (hob) bark(hob, INTRO_DATA.wake.callout, 1);
 }
+// Start over leaves the intro
+on("newgame", () => {
+  INTRO.on = false;
+  INTRO.step = 0;
+  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  introFade(0);
+  introQuest(false);
+});
 // the intro is part of a save: where you are in it
 saveable(
   "intro",

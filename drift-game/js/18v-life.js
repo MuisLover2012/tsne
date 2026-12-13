@@ -41,6 +41,7 @@ function lifeInit() {
       t: 0,
       dur: sc.dur,
       state: e.always ? "run" : "wait",
+      hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
       at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
       hold0: {},
     });
@@ -54,7 +55,7 @@ function lifeStart(id) {
   if (!L) return false;
   L.state = "run";
   L.t = 0;
-  L.fired = 0;
+  L.hidden = false;
   return true;
 }
 on("life", d => d && d.name && lifeStart(d.name));
