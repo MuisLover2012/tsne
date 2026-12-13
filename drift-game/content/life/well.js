@@ -1,6 +1,6 @@
 // ===== Life in the Well: the people of the main hall, busy with each other (played by js/18v-life.js; how to write one: LIFE.md) =====
-// Where things are comes from the level (content/levels/well.js shares WELL_GEO): `at(th, off)` is a point of the ramp (th degrees
-// down it: 0 at the lift landing, 540 at its foot on the plaza; off cells outward, minus toward the void), `unit[id].at(depth, side)`
+// Where things are comes from the level (content/levels/well.js shares WELL_GEO): `at(s, off)` is a point of the ramp (s cells
+// down it: 0 on the lift landing, `foot` at the bar on the plaza; off cells outward, minus toward the void), `unit[id].at(depth, side)`
 // a point at a shop front (depth 0 is its face, plus inside, minus out on the lane), `stalls`, `benches`, `plaza`, `barDoor`.
 // Every person has a short talk (`chat ID`, js/18w-chat.js `addChat`), written for who they are and what they are doing.
 (() => {
@@ -187,20 +187,20 @@ cast cells = item cells at ${ua("loan", -0.8, 0.6)} 0.45 hidden
 20    wait 0.1
 `);
   // ---- two collectors lean on a debtor against the parapet of the top ring ----
-  const cA = pt(122, -0.4),
-    cB = pt(126, -0.2),
-    dd = pt(124, -1.1);
+  const cA = pt(48, -0.1),
+    cB = pt(52, 0.1),
+    dd = pt(50, -1.0);
   addLifeScene(`
 scene collect "Two collectors and a debtor"
 ${cast("ca", "colA", cA, dd, "Collector", "deep")}
 ${cast("cb", "colB", cB, dd, "Collector", "low")}
-${cast("db", "debtor", dd, pt(124, 0), "Debtor", "mid")}
+${cast("db", "debtor", dd, pt(50, 0.5), "Debtor", "mid")}
 0     db feel afraid .8
 0     ca feel calm .8
 0.5   say ca "Six hundred cells. End of the shift." for 2
 3     say db "It's not due till the next cycle." for 2
 5.4   say cb "It's due when we say." for 1.8
-7.4   ca walk to ${pt(124, -0.6)} speed 0.8
+7.4   ca walk to ${pt(50, -0.4)} speed 0.8
 8.2   ca touch both db.chest flat over .3
 8.8   db react recoil
 9.2   say db "I'll have it. I swear on the Oath." for 2
@@ -225,7 +225,7 @@ ${cast("mn", "mender", ua("clinic", -0.55, 1.15), ua("clinic", 0, 0), "Mender", 
 4.2   say mn "It's cheaper when it hurts." for 2
 6.8   say pa "That's not how it works." for 1.8
 9     say mn "Here it is." for 1.4
-11    say mn "Come back next shift. Bring the other half of the fee." for 2.6
+11    say mn "Come back next shift. Bring the other half of the fee." for 3.4
 15    pa react sigh
 19    wait 0.1
 `);
@@ -275,55 +275,55 @@ ${cast("lb", "lis2", l2, prAt, "Runner", "woman")}
   // ---- dynamo workers trudging down the top ring and back up, in a line ----
   const trail = (a, b, o) => {
     const p = [];
-    for (let g = a; a < b ? g <= b : g >= b; g += a < b ? 10 : -10) p.push(pt(g, o));
+    for (let g = a; a < b ? g <= b : g >= b; g += a < b ? 3 : -3) p.push(pt(g, o));
     return p.join(", ");
   };
   addLifeScene(`
 scene dynamo "Dynamo workers going home"
-${cast("d1", "dyn1", pt(40, 0.3), pt(50, 0.3), "Dynamo hand", "deep")}
-${cast("d2", "dyn2", pt(34, -0.4), pt(44, -0.4), "Dynamo hand", "mid")}
-${cast("d3", "dyn3", pt(28, 0.4), pt(38, 0.4), "Dynamo hand", "low")}
-${cast("d4", "dyn4", pt(22, -0.3), pt(32, -0.3), "Dynamo hand", "woman")}
+${cast("d1", "dyn1", pt(30, 0.3), pt(33, 0.3), "Dynamo hand", "deep")}
+${cast("d2", "dyn2", pt(27, -0.4), pt(30, -0.4), "Dynamo hand", "mid")}
+${cast("d3", "dyn3", pt(24, 0.4), pt(27, 0.4), "Dynamo hand", "low")}
+${cast("d4", "dyn4", pt(21, -0.3), pt(24, -0.3), "Dynamo hand", "woman")}
 0     d1 feel tired 1
 0     d2 feel tired 1
 0     d3 feel tired 1
 0     d4 feel tired 1
-0.2   d1 walk to ${trail(50, 140, 0.3)} speed 0.5
-0.8   d2 walk to ${trail(44, 134, -0.4)} speed 0.5
-1.4   d3 walk to ${trail(38, 128, 0.4)} speed 0.5
-2     d4 walk to ${trail(32, 122, -0.3)} speed 0.5
+0.2   d1 walk to ${trail(33, 57, 0.3)} speed 0.5
+0.8   d2 walk to ${trail(30, 55, -0.4)} speed 0.5
+1.4   d3 walk to ${trail(27, 53, 0.4)} speed 0.5
+2     d4 walk to ${trail(24, 51, -0.3)} speed 0.5
 8     say d3 "Twelve hours on the crank." for 2
 12    say d2 "Fourteen next shift." for 2
 16    say d4 "They say the grid's short again." for 2.2
 21    say d1 "Grid's always short. We're what makes it long." for 2.6
-40    d1 walk to ${trail(140, 40, 0.3)} speed 0.55 face ${pt(50, 0.3)}
-40.6  d2 walk to ${trail(134, 34, -0.4)} speed 0.55 face ${pt(44, -0.4)}
-41.2  d3 walk to ${trail(128, 28, 0.4)} speed 0.55 face ${pt(38, 0.4)}
-41.8  d4 walk to ${trail(122, 22, -0.3)} speed 0.55 face ${pt(32, -0.3)}
+40    d1 walk to ${trail(57, 30, 0.3)} speed 0.55 face ${pt(33, 0.3)}
+40.6  d2 walk to ${trail(55, 27, -0.4)} speed 0.55 face ${pt(30, -0.4)}
+41.2  d3 walk to ${trail(53, 24, 0.4)} speed 0.55 face ${pt(27, 0.4)}
+41.8  d4 walk to ${trail(51, 21, -0.3)} speed 0.55 face ${pt(24, -0.3)}
 84    wait 0.1
 `);
   // ---- a warden pair walks the inner ring, down and back ----
   addLifeScene(`
 scene guards "A warden pair walks the inner ring"
-${cast("ga", "gA", pt(372, 0.5), pt(382, 0.5), "Warden", "deep")}
-${cast("gb", "gB", pt(370, -0.5), pt(380, -0.5), "Warden", "mid")}
+${cast("ga", "gA", pt(86, 0.5), pt(89, 0.5), "Warden", "deep")}
+${cast("gb", "gB", pt(85, -0.5), pt(88, -0.5), "Warden", "mid")}
 0     ga feel calm .9
 0     gb feel bored .9
-0.2   ga walk to ${trail(382, 462, 0.5)} speed 0.75
-0.2   gb walk to ${trail(380, 460, -0.5)} speed 0.75
+0.2   ga walk to ${trail(89, 113, 0.5)} speed 0.75
+0.2   gb walk to ${trail(88, 112, -0.5)} speed 0.75
 9     say gb "Quiet shift." for 1.4
 12    say ga "Don't say that." for 1.4
 15    say gb "Quiet. Shift." for 1.4
 17.5  ga react sigh
-36    ga walk to ${trail(462, 372, 0.5)} speed 0.75 face ${pt(382, 0.5)}
-36    gb walk to ${trail(460, 370, -0.5)} speed 0.75 face ${pt(380, -0.5)}
+36    ga walk to ${trail(113, 89, 0.5)} speed 0.75 face ${pt(89, 0.5)}
+36    gb walk to ${trail(112, 88, -0.5)} speed 0.75 face ${pt(88, -0.5)}
 72    wait 0.1
 `);
   // ---- two runners lean on the parapet at the top of the ramp, looking down (in the arrival view) ----
   addLifeScene(`
 scene leaners "Two runners on the parapet"
-${cast("a", "lean1", pt(14, -1.15), pt(14, -3), "Runner", "mid", "pose cross")}
-${cast("b", "lean2", pt(18, -1.15), pt(18, -3), "Runner", "woman")}
+${cast("a", "lean1", pt(6, -1.0), pt(6, -3), "Runner", "mid", "pose cross")}
+${cast("b", "lean2", pt(8.5, -1.0), pt(8.5, -3), "Runner", "woman")}
 0     a feel bored .8
 2     say a "Hall's busier than the runs." for 2
 4.6   say b "Hall's all there is." for 2
@@ -334,8 +334,8 @@ ${cast("b", "lean2", pt(18, -1.15), pt(18, -3), "Runner", "woman")}
 17    wait 0.1
 `);
   // ---- the market stalls near the ramp's foot: two keepers and someone shopping between them ----
-  const sA = G.stalls[3],
-    sB = G.stalls[5],
+  const sA = G.stalls[0],
+    sB = G.stalls[2],
     before = (s, k = 0.75) => xy([s.x + Math.cos(s.fa) * k, s.y + Math.sin(s.fa) * k]),
     behind = s => xy([s.x - Math.cos(s.fa) * 0.42, s.y - Math.sin(s.fa) * 0.42]);
   addLifeScene(`
@@ -381,13 +381,13 @@ ${cast("dr", "drunk", dk, `${f2(bd.x)} ${f2(bd.y)}`, "Drunk", "low")}
 1     dr walk to ${dk2} speed 0.35
 3     say dr "...Always open." for 1.6
 5     dr walk to ${dk} speed 0.3
-7.6   say dr "Door's always open. Funny. They never let you out." for 2.6
+7.6   say dr "Door's always open. Funny. They never let you out." for 3.4
 10.6  dr react laugh
 14    wait 0.1
 `);
   addLifeScene(`
 scene beggar "A beggar on the landing"
-${cast("bg", "beggar", xy([25.0, 46.4]), "27 46", "Beggar", "oldwoman", "pose crouch")}
+${cast("bg", "beggar", xy([G.C - 3.3, G.C + 13.5]), xy([G.C - 1, G.C + 11.5]), "Beggar", "oldwoman", "pose crouch")}
 0     bg feel sad .8
 3     say bg "Any cells? One cell?" for 2
 9     say bg "Spare a ration brick." for 2
@@ -405,7 +405,7 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "barhorn", near: [bd.x, bd.y, 15], loop: true },
     { scene: "hallq", near: [...G.unit.hall.at(-1, 1), 24], loop: true },
     { scene: "tout", near: [...G.unit.loan.at(-1, 1), 16], loop: true },
-    { scene: "collect", near: [...G.at(124, -0.5), 18], loop: true },
+    { scene: "collect", near: [...G.at(50, -0.5), 18], loop: true },
     { scene: "clinic", near: [...G.unit.clinic.at(-1, 0), 14], loop: true },
     { scene: "haggle", near: [...G.unit.store.at(-1, -1), 16], loop: true },
     { scene: "preach", near: [...G.plaza, 20], loop: true },
@@ -415,6 +415,6 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "stalls", near: [sA.x, sA.y, 16], loop: true },
     { scene: "benches", near: [...G.plaza, 16], loop: true },
     { scene: "drunk", near: [bd.x, bd.y, 14], loop: true },
-    { scene: "beggar", near: [25, 46, 10], loop: true },
+    { scene: "beggar", near: [G.C, G.C + 13, 10], loop: true },
   ]);
 })();
