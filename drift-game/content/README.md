@@ -13,7 +13,7 @@ content/
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
     lift-test.js       two lift lobbies that prove the lift car (`lift-test`, `lift-test-b`)
     berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro (also reachable as `berth`)
-    well.js            the Well, the main hall: a round hall 46 cells across with a spiral walkway, five shops and the Dry Cell's door (shares WELL_GEO)
+    well.js            the Well, the main hall: one square atrium, one ramp round the void, five units and the Dry Cell (shares WELL_GEO)
     dry-cell.js        the Dry Cell, the bar at the bottom of the Well, with the Stranger (the end of the built intro)
   life/
     berth-row.js       the little scenes between the people of Berth Row (js/18v-life.js, guide LIFE.md)

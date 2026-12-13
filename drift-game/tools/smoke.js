@@ -5148,7 +5148,7 @@ hide people
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) >= 3.4 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches round the drain, the lamp ring, a column at every pilaster (every 4 cells), few props
       r.dress = WELL_GEO.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = PROPS.filter(p => p.m === "column").length >= 30 && PROPS.length <= 120;
+      r.rhythm = PROPS.filter(p => p.m === "column").length >= 18 && PROPS.length <= 100;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
@@ -5175,7 +5175,7 @@ hide people
       r.noDrops = edges === 0 ? true : edges;
       // the arrival: from the lift car you see over the landing's sill and across the void to the Dry Cell's marquee
       {
-        const [sx0, sy0] = LEVEL.spawn, eye = CUR.fh[(sy0 | 0) * MW + (sx0 | 0)] + 0.6, [tx, ty] = WELL_GEO.unit.bar.at(-0.05, 0), tz = 1.45;
+        const [sx0, sy0] = LEVEL.spawn, eye = CUR.fh[(sy0 | 0) * MW + (sx0 | 0)] + 0.6, [tx, ty] = WELL_GEO.unit.bar.at(-0.05, 0), tz = 1.65;
         let clear = true;
         for (let k = 0.02; k < 0.98 && clear; k += 0.005) {
           const x = sx0 + (tx - sx0) * k, y = sy0 + (ty - sy0) * k, z = eye + (tz - eye) * k, c = MAP[y | 0][x | 0], i = (y | 0) * MW + (x | 0);
