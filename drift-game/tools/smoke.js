@@ -5122,7 +5122,7 @@ hide people
       const x = P.x;
       sim(1.5);
       r.still = Math.abs(P.x - x) < 0.01;
-      sim(5.5); // the next level is made behind the shut doors part-way through
+      sim(10, () => !!INTRO.ride); // the next level is made behind the shut doors part-way through (the ride runs on until it is)
       r.arrived = LEVEL.id === "well" && !INTRO.ride;
       r.keeps = S.cr === 8 && INTRO.dressed;
       sim(3);
