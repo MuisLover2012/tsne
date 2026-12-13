@@ -55,16 +55,16 @@
   // ---- your room, Berth 31 (south, x 7..9, y 10..13) ----
   props.push(
     ["bunk", 7.45, 10.95, PI / 2],
-    ["tableS", 8.85, 11.55, 0],
-    ["stool", 8.35, 11.95, 0],
+    ["tableS", 9.2, 11.55, 0],
+    ["stool", 9.2, 12.25, 0],
     ["closet", 7.35, 13.1, -PI / 2],
     ["toilet", 9.45, 13.5, -PI / 2],
     ["basin", 9.85, 12.5, PI],
     ["scrap", 9.4, 13.0, 0.5],
     ["chest", 9.5, 10.5, 0],
   );
-  props.push(["pendant", 8.5, 11.5, 0]);
-  lamps.push({ x: 8.5, y: 11.5, z: 0.97, r: 3.2, i: 1.5, c: [255, 190, 120], hang: true, cone: false }); // your one dim lamp, a bare bulb on its cord
+  props.push(["pendant", 9.2, 11.55, 0]);
+  lamps.push({ x: 9.2, y: 11.55, z: 0.97, r: 3.2, i: 1.5, c: [255, 190, 120], hang: true, cone: false }); // your one dim lamp, a bare bulb on its cord
   // ---- the row: pipes, rails, rubbish, decay ----
   for (const x of [2.5, 5.5, 9.5, 12.5, 16.5, 19.5, 23.5, 27.5]) props.push(["pipeH", x, 5.2, PI / 2, 0.72]);
   props.push(["pipeJoint", 18, 5.45, PI / 2], ["cable", 22.5, 7, 0.4, 0.2], ["cable", 26.4, 6.4, 1.2, 0.35]);
