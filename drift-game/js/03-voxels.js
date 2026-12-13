@@ -105,7 +105,11 @@ function vmodel(g, X, Y, Z, s, extra, up = UP, person) {
   LAZY.push(o);
   return o;
 }
+// true while a system holds the warm-up back (18x-transit: in a lift car, where a model meshed in a moving frame would show as a hitch)
+let WARM_HOLD = false;
+// mesh models from the queue for about this many milliseconds (at least one: a big one takes longer), the newest first
 function warmModels(ms) {
+  if (WARM_HOLD) return;
   const t = performance.now();
   while (LAZY.length && performance.now() - t < ms) LAZY.pop().faces;
 }

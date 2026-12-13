@@ -176,11 +176,18 @@ Its sizes are `DOOR` in `js/06-level.js`. You can stand in the alcoves; only the
 
 ## Lifts: the car (`content/lift-car.js`) and the ride (`js/18x-transit.js`)
 A lift from any level to any level is two things: a car built by `liftCar` and a `lift` block in the level. The ride is the game's loading
-screen: the doors shut, the car hums and sways, lamps slide along its walls, the floor counter on the panel ticks from this level's floor to
-the next one's, the car slows to a stop, and the doors open on the next place in the same car, at the same spot and facing. No black, no jump.
-Behind the shut doors the next level is made in two parts: its slow work (every pose of the people in its life scenes) a few ms a frame while
-the car travels (`transitPrep`; the ride goes on until it is done), and the map and light (one 100 to 200 ms frame) at the stop, when
-nothing on screen moves, so it is not seen. To add a lift to a level:
+screen, and it moves like a heavy car on ropes: the doors ease shut, the brake lets go (the car sags a hair), it gathers speed on an S-curve,
+runs, slows on the same curve, bobs on its ropes and settles, the bell rings, and the doors ease open on the next place in the same car, at the
+same spot and facing. Your knees give with each change of speed (a damped spring on your eye height), the car sways softly on its rails and
+trembles at speed, the motor hums and the shaft rushes louder and higher as it goes faster (`transitHum`, Web Audio), the shaft's lamps pass
+the door gap at the car's speed, and the floor counter on the panel ticks by the distance travelled. No black, no jump.
+Behind the shut doors the next level is made so that no frame stalls: its slow work (every pose of the people in its life scenes, the panel's
+digits) a few ms a frame while the car travels (`transitPrep`; the car runs on until it is done); at the stop, with the car still, the map
+and the light round the car only (06-level `BUILD_NEAR`, 04-surfaces `bakeLight(near)`), then the rest of the light and the nav grid a few
+ms a frame (`buildMore`) and the models of the people as their scenes start (`transitWarm`) before the doors open. The engine's own
+warm-up of models is held back while you are in the car (03-voxels `WARM_HOLD`). Inside the car, the floor's mirror sheen and the level's
+`warm` wash are eased off, and the door cells' slab is the car's steel, so both cars look the same.
+To add a lift to a level:
 ```js
 const car = liftCar({ x: 37, y: 6, face: "W", verb: "go down", to: "well", floor: 7 }); // lobby to the west of the door
 addLevel({ rects: [...car.rects, ...], doors: [...car.doors], pairs: car.pairs, holds: car.holds, ceils: car.ceils, tiles: car.tiles,
@@ -189,9 +196,9 @@ addLevel({ rects: [...car.rects, ...], doors: [...car.doors], pairs: car.pairs, 
 Give both levels a car (any `face`, they line up) and each `to` the other. Nothing else: the panel prompt, the ride lamps and the ride itself come
 from any level that has `lift` (`transitRide`, `rideTick`, `arriveTick`). Options of `liftCar`: `verb` ("go down" or "go up": the prompt and the arrow on
 the screen), `to`, `floor` (the digit on the panel, 0 to 9; default 7 going down and 3 going up: a ride counts from this level's floor to the
-next one's, one tick every 0.7 s, at least 2.4 s). `lift.ride` overrides timings (`TRANSIT` in js/18x-transit.js: `shut`, `perFloor`, `minGo`, `stop`, `still`, `budget`).
-`lift.look: [turn, pitch]` is a slow look when the doors open. While you are in the car the level's `warm` wash eases off, and the glow of the lobby's
-lamps is hushed in the ride, so the steel stays steel.
+next one's, one tick every 0.7 s, at least 2.4 s). `lift.ride` overrides timings (`TRANSIT` in js/18x-transit.js: `shut`, `brake`, `acc`, `perFloor`, `minGo`, `stop`, `settle`, `still`, `open`, `budget`, `sway`).
+`lift.look: [turn, pitch]` is a slow look when the doors open. The glow of the lobby's lamps is hushed in the ride.
+Both cars must look the same from inside: give each the car's low ceiling (`ceils` from `liftCar`), or the ceiling jumps at the swap.
 | returned | what |
 |---|---|
 | `rects` | `[[x0, y0, x1, y1]]` the 2 x 2 floor inside |
