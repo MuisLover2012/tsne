@@ -282,7 +282,9 @@ function stageActorCue(sc, a, c, cue) {
       o = optsOf(w.slice(3), bad),
       s = actorAt(sc, a.id, t0),
       p = o.to ? placeOf(sc, o.to, t0, bad) : { x: s.x + Math.cos(s.fa) * 0.3, y: s.y + Math.sin(s.fa) * 0.3 },
-      h = stageHeldAt(s);
+      at = actorAt(sc, it.id, t0),
+      h = { x: at.x, y: at.y, z: at.z || 0 }; // from where it is in their hands (18t)
+    actLetGo(sc, it, t0, 0.25);
     cue.t1 = t0 + (o.over ?? 0.6);
     it.cues.push({ t0, t1: cue.t1, stage: "fall", from: h, to: { x: p.x, y: p.y, z: 0 }, spin: 2 + luck(c.ln) * 4 });
     it.cues.sort((p, q) => p.t0 - q.t0);

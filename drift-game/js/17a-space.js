@@ -20,7 +20,6 @@ function basis3(yaw, pitch, roll = 0) {
     u: [u0[0] * cr - r0[0] * sr, u0[1] * cr - r0[1] * sr, u0[2] * cr - r0[2] * sr],
   };
 }
-const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // a point of a model's frame in the world
 const toWorld = (p, B, v) => [
   p[0] + B.f[0] * v[0] + B.r[0] * v[1] + B.u[0] * v[2],

@@ -365,7 +365,7 @@ function compileCue(sc, c) {
     const o = optsOf(w.slice(2), bad);
     if (o.text === undefined) bad('say needs the words in quotes: say pell "Hello."');
     c.t1 = c.t0 + (o.for ?? sayDur(o.text));
-    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln, off: !!o.off }); // off: heard, not seen (a radio)
+    return sc.says.push({ t0: c.t0, t1: c.t1, who: w[1], text: o.text, ln: c.ln, off: !!o.off, to: o.to }); // off: heard, not seen (a radio); to: who they say it to (they look at them, 18t)
   }
   if (k === "fade" || k === "bars") {
     const on = k === "fade" ? w[1] === "out" : w[1] === "on";
@@ -404,12 +404,14 @@ function actorCue(sc, a, c) {
   if (a.prop && !["at", "show", "hide", "with", "down", "slide"].includes(v))
     bad(`${a.id} is a thing: at, with SOMEONE (carried in their hands), down (let go where it is), slide to X Y Z, show, hide`);
   if (a.ship && SHIP_CUES.includes(v)) return shipCue(sc, a, c, o); // firing, blasts, going dead (18s)
-  if (v === "with") {
+  if (ACT_VERBS.includes(v)) actCue(sc, a, c, cue); // looking, moods, reactions, touching, holding and handing over (18t)
+  else if (v === "with") {
     if (!sc.actors[w[2]] || sc.actors[w[2]].prop || sc.actors[w[2]].ship) bad(`${a.id} with needs someone from the cast`);
-    cue.with = w[2];
+    return void actWith(sc, a, w[2], t0); // in their hands (18t)
   } else if (v === "down") {
-    if (!s.with) bad(`${a.id} isn't being carried`);
-    Object.assign(cue, heldAt(sc, a, s.with, t0), { v: "at", drop: true });
+    if (!s.pl || !s.pl.now.by) bad(`${a.id} isn't being carried`);
+    Object.assign(cue, { x: s.x, y: s.y, z: s.z, fa: s.fa, v: "at" });
+    actLetGo(sc, a, t0);
   } else if (v === "slide") {
     if (!o.to || o.to.path) bad(`${a.id} slide to X Y Z [over D]`);
     const p = placeOf(sc, o.to, t0, bad);
@@ -490,9 +492,10 @@ function actorCue(sc, a, c) {
     stageActorCue(sc, a, c, cue); // knocked out, carrying, holding, torches (18r)
   else
     bad(
-      `${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, loop, nod, tilt, hide, show, ${STAGE_VERBS.join(", ")}`,
+      `${a.id} can: at, walk, run, sneak, fly, ${SHIP_CUES.join(", ")} (ships), face, pose, loop, nod, tilt, hide, show, ${STAGE_VERBS.join(", ")}, ${ACT_VERBS.join(", ")}`,
     );
   c.t1 = cue.t1;
+  if (cue.act === null) return; // a cue that only made others (give, take, put: 18t)
   a.cues.push(cue);
   a.cues.sort((p, q) => p.t0 - q.t0);
 }
@@ -505,15 +508,16 @@ function actorAt(sc, id, t) {
   for (const c of a.cues) {
     if (c.t0 > t) break;
     const k = c.t1 > c.t0 ? clamp((t - c.t0) / (c.t1 - c.t0), 0, 1) : 1;
-    if (c.stage) stageState(sc, s, c, t, k);
+    // a thing's own cues (put somewhere, slid, dropped) take it out of whoever's hands it was in (18t)
+    if (s.pl && !c.act && (c.v === "at" || c.pts || c.stage === "fall")) s.pl = { now: { free: true, t0: c.t0, d: 0 }, was: s.pl.now };
+    if (c.act !== undefined) actState(s, c, t);
+    else if (c.stage) stageState(sc, s, c, t, k);
     else if (c.v === "at") {
       s.x = c.x;
       s.y = c.y;
       if (c.z !== undefined) s.z = c.z;
       s.fa = c.fa;
-      s.with = null;
-    } else if (c.with) s.with = c.with;
-    else if (c.side) {
+    } else if (c.side) {
       // nod: two dips, the second smaller; tilt: eases over, holds, eases back
       if (c.v === "nod") s.nod = 0.075 * Math.sin(k * Math.PI * 2) ** 2 * (1 - k * 0.45);
       else s.tilt = 0.07 * c.side * Math.min(1, (k * (c.t1 - c.t0)) / 0.35, ((1 - k) * (c.t1 - c.t0)) / 0.35);
@@ -545,6 +549,9 @@ function actorAt(sc, id, t) {
       }
       if (Math.hypot(q.x - p.x, q.y - p.y) > 0.01) s.fa = Math.atan2(q.y - p.y, q.x - p.x);
       s.ph = c.len * k * CUT_STEP;
+      s.dist = c.len * ke; // how far along, of how far, and how fast: for a real walk's steps (18t)
+      s.wlen = c.len;
+      s.wspd = c.len / (c.t1 - c.t0 || 1);
       s.mv = k < 1;
       s.mode = c.mode;
       s.pose = c.hold || "idle";
@@ -577,6 +584,7 @@ function actorAt(sc, id, t) {
       s.seed = q.ln;
     }
   stageResolve(sc, id, s, t);
+  if (s.pl) Object.assign(s, thingPose(sc, a, s, t)); // a thing in someone's hands, or set down by them (18t)
   return s;
 }
 
@@ -848,8 +856,7 @@ function drawCast() {
       s = actorAt(sc, id, CUT.t);
     if (!s.vis || a.ship) continue;
     if (a.prop) {
-      const p = s.with ? heldAt(sc, a, s.with, CUT.t) : s;
-      drawVox(a.look, p.x, p.y, p.fa, false, p.z);
+      drawVox(a.look, s.x, s.y, s.fa, false, s.z);
       continue;
     }
     const b = castBody(sc, id, s, CUT.t);
@@ -864,32 +871,30 @@ function drawCast() {
 function castBody(sc, id, s, t) {
   const a = sc.actors[id];
   if (!a.set && !a.item) a.set = personSet(a.look);
-  const bp = a.item ? { m: a.look, oz: 0 } : actorModel(a, s);
-  return stageBody(sc, a, s, { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s) }, t);
+  const bp = a.item ? { m: a.look, oz: 0 } : actModel(sc, id, t) || actorModel(a, s); // acted (18t), or the plain frames
+  if (bp.place) return bp.place; // a body carried between two: placed whole by its carriers (18t)
+  return stageBody(sc, a, s, { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s, bp.act) }, t);
 }
-// how far someone leans this moment, as drawVox's tilt: into a walk, forward in a nod, to their left (or right) in a tilt
-function castLean(s) {
+// how far someone leans this moment, as drawVox's tilt: into a walk, forward in a nod, to their left (or right) in a
+// tilt. An acted body (18t) does all that with its spine and neck, and stands upright
+function castLean(s, acted) {
+  if (acted) return [0, 0];
   const f = (s.mv ? 0.035 * (s.mode === "run" ? 1.6 : 1) : 0) + (s.nod || 0),
     sd = s.tilt || 0,
     c = Math.cos(s.fa),
     sn = Math.sin(s.fa);
   return [c * f + sn * sd, sn * f - c * sd];
 }
-// where a thing carried by someone is at time t: between their hands (drawn from their pose), turned with them
-function heldAt(sc, a, id, t) {
-  const [l, r] = castHands(sc, id, t);
-  return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 - (a.look.Z * a.look.s) / 2, fa: actorAt(sc, id, t).fa };
-}
 // where someone's hands are in the world at time t (left, right), from the pose they're drawn in
 function castHands(sc, id, t) {
   const B = sc.actors[id],
     s = actorAt(sc, id, t);
   if (!B.set) B.set = personSet(B.look);
-  const bp = actorModel(B, s),
+  const bp = actModel(sc, id, t) || actorModel(B, s),
     m = bp.m,
     L = m.limbs || { arms: [], U: 0 },
     h = L.arms.length >= 2 ? L.arms.slice(-2).map(r => r[2]) : [0, 1].map(() => [11.5, 19, 33 + L.U]),
-    b = { m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s) };
+    b = { m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s, bp.act) };
   return h.map(q => {
     const p = planPoint(b, [q[0] - 11.5, q[1] - 11, q[2] - L.U]);
     return { x: p[0], y: p[1], z: p[2] };
