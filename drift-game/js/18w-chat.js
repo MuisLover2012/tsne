@@ -1,0 +1,114 @@
+// ===== chat: talking to everyone you can see (the people of the life scenes, js/18v-life.js) =====
+// addChat(id, { text, opts: [[answer, reply], ...] }) writes what a person says and what you may answer. `reply` is their next line (shown
+// with the answers you have not used, or "Leave." when none are left), or null to end the talk. A reply may also be a whole chat
+// ({ text, opts }), to go deeper. A life scene's cast line names the chat with `chat ID`: cast tarn = look "..." at 20 6 chat tarn.
+// E on a person of a scene in front of you opens the usual talk panel and camera (13k-talk); the world waits while you talk (13a), so
+// their scene waits too, and goes on after. A person with no chat brushes you off with one line over their head, so E always does something.
+const CHATS = {}, // chats by id
+  LIFE_CHAT = {}, // scene name -> { cast id: chat id }
+  CHAT = { sp: null, sc: null, id: null, near: null, t: 0, n: 0 };
+// register a chat
+function addChat(id, def) {
+  CHATS[id] = def;
+}
+// the lines for someone who has nothing to say to you
+const BRUSH_OFF = ["Busy.", "Not now, runner.", "Not today.", "Ask someone else.", "Keep walking.", "Not interested."];
+// life scene scripts carry `chat ID` on their cast lines: take it off the line (the cutscene parser does not know it) and keep it by scene
+const addLifeSceneBase = addLifeScene;
+addLifeScene = src => {
+  const name = addLifeSceneBase(src.replace(/^(\s*cast\s+\w+\s*=.*?)\s+chat\s+([\w-]+)/gm, "$1"));
+  for (const m of src.matchAll(/^\s*cast\s+(\w+)\s*=.*?\s+chat\s+([\w-]+)/gm))
+    (LIFE_CHAT[name] = LIFE_CHAT[name] || {})[m[1]] = m[2];
+  return name;
+};
+// the person's own talk (set as `talk` on the stand-in the talk system uses): the chat's lines, and the answers not yet used
+function chatTalk(p, node) {
+  if (node === "hello" || !p.chatNow) Object.assign(p, { chatNow: p.chatDef, chatUsed: [], chatLine: p.chatDef.text });
+  else {
+    const i = +String(node).slice(1),
+      r = p.chatNow.opts[i][1];
+    p.chatUsed.push(i);
+    if (r && typeof r === "object")
+      Object.assign(p, { chatNow: r, chatUsed: [], chatLine: r.text }); // a reply that goes deeper
+    else p.chatLine = r;
+  }
+  const left = (p.chatNow.opts || []).map((o, i) => [o, i]).filter(([, i]) => !p.chatUsed.includes(i));
+  return {
+    text: p.chatLine,
+    opts: left.length ? left.map(([o, i]) => [o[0], () => (o[1] === null ? null : "r" + i)]) : [["Leave.", () => null]],
+  };
+}
+// who in the scenes is near you, in front, in the clear, and has something to say or at least a "busy" (refreshed ten times a second)
+function chatFind() {
+  let best = null,
+    bd = 1.6;
+  const c = Math.cos(P.a),
+    s = Math.sin(P.a);
+  for (const L of LIFE.list) {
+    if (L.hidden || Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26) continue;
+    for (const id of L.sc.order) {
+      const a = L.sc.actors[id];
+      if (a.prop || a.item || a.ship) continue;
+      const q = actorAt(L.sc, id, L.t),
+        dx = q.x - P.x,
+        dy = q.y - P.y,
+        d = Math.hypot(dx, dy);
+      if (!q.vis || q.down || d >= bd || (dx * c + dy * s) / (d || 1) < 0.5 || !lightClear(P.x, P.y, q.x, q.y)) continue;
+      bd = d;
+      best = { L, id, q };
+    }
+  }
+  return best;
+}
+// offer "Talk to NAME" on E when nothing nearer wants it (the "prompt" event of js/13a-move.js)
+on("prompt", A => {
+  if (TALK.p || CUT.on || INTRO.lock || INTRO.ride) return;
+  if (TIME - CHAT.t > 0.1) {
+    CHAT.t = TIME;
+    CHAT.near = chatFind();
+  }
+  const f = CHAT.near;
+  if (!f) return;
+  const sp = lifeSpeaker(f.L, f.id);
+  A.t = "Talk to " + sp.name;
+  A.cb = () => chatStart(f);
+});
+// E on a person: the talk if they have a chat, else one line of brush-off over their head
+function chatStart(f) {
+  const sp = lifeSpeaker(f.L, f.id),
+    id = (LIFE_CHAT[f.L.id] || {})[f.id],
+    def = id && CHATS[id];
+  Object.assign(sp, f.q.x === undefined ? {} : { x: f.q.x, y: f.q.y, fa: f.q.fa });
+  if (!def) return void bark(sp, BRUSH_OFF[(CHAT.n++ + textSeed(sp.name)) % BRUSH_OFF.length], 1.2);
+  sp.chatDef = def;
+  sp.talk = chatTalk;
+  CHAT.sp = sp;
+  CHAT.sc = f.L.sc;
+  CHAT.id = f.id;
+  startTalk(sp, "hello");
+}
+// while you talk, the person turns to you: their scene is paused, so only their facing is taken over
+const actorAtBase = actorAt;
+actorAt = (sc, id, t) => {
+  const s = actorAtBase(sc, id, t);
+  if (CHAT.sp && sc === CHAT.sc && id === CHAT.id) {
+    if (TALK.p === CHAT.sp) s.fa = CHAT.sp.fa;
+    else CHAT.sp = null;
+  }
+  return s;
+};
+// finished scenes stay finished in a level you come back to (the row's shove does not run again), as in a save: after the life system
+// has remade the level's scenes, the ones that ran to their end in an earlier visit are put at their end again
+const LIFE_DONE = {};
+on("lifedone", d => d && d.name && ((LIFE_DONE[LEVEL.id] = LIFE_DONE[LEVEL.id] || {})[d.name] = 1));
+on("reset", () => {
+  if (!INTRO.on) return;
+  for (const id in LIFE_DONE[LEVEL.id] || {}) {
+    const L = lifeOf(id);
+    if (L && L.state !== "done") {
+      L.t = L.dur;
+      L.state = "done";
+      lifeDoors(L);
+    }
+  }
+});

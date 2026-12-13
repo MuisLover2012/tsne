@@ -6,10 +6,12 @@ Changing a system never means editing a level, and adding a level never means ed
 
 ```
 content/
+  lift-car.js          `liftCar({ x, y, face })`: the one lift car every level uses (loaded before the levels)
   levels/
     training-deck.js   the training deck (the place the game starts in)
     raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
+    lift-test.js       two lift lobbies that prove the lift car (`lift-test`, `lift-test-b`)
     berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro (also reachable as `berth`)
     well.js            the Well, the main hall: a round hall 46 cells across with a spiral walkway, five shops and the Dry Cell's door (shares WELL_GEO)
     dry-cell.js        the Dry Cell, the bar at the bottom of the Well, with the Stranger (the end of the built intro)
@@ -85,3 +87,33 @@ A ship fight is a file calling `addShipFight({ id, name, delay, say, ships })`: 
 skill (0 to 1), seekers, chaff, after (seconds before it joins in) }`; models are in `SHIPS` (`js/18p-cutspace.js`).
 A ship may also take `temper` (its job in the wing: reckless head-on, tactical for your tail, timid standing off) and
 `rank` (how drilled the wing is; defaults to its skill), js/13o-temper.js.
+
+## The lift car (`content/lift-car.js`)
+`liftCar({ x, y, face, verb, to })` builds a 2 x 2 goods car whose inside top-left cell is `(x, y)`, with a double door on side `face` (`"N"`, `"E"`,
+`"S"`, `"W"`). It is drawn once, facing east, and turned for the other sides, so every car is the same car. Call it in a level file and spread the result:
+```js
+const car = liftCar({ x: 37, y: 6, face: "W", verb: "go down", to: "well" }); // lobby to the west of the door
+addLevel({ rects: [...car.rects, ...], doors: [...car.doors], pairs: car.pairs, holds: car.holds, ceils: car.ceils, tiles: car.tiles,
+  doorTex: car.doorTex, props: [...car.props, ...], lamps: [...car.lamps, ...], lights: car.lights, lift: car.lift, ... });
+```
+| returned | what |
+|---|---|
+| `rects` | `[[x0, y0, x1, y1]]` the 2 x 2 floor inside |
+| `doors`, `pairs` | the two door cells side by side (`[[x, y], [x, y]]`) and the pair `[[x1, y1, x2, y2]]` that open and shut together |
+| `props` | `handrail` (back and side walls), `stripLamp` (amber, high on the walls), `liftPanel` (north-wall side, by the door, in the car's own frame) |
+| `lamps` | one amber ceiling lamp |
+| `lights` | two `pulse` lamps in the lobby by the door: the ride lets them slide past the door gap (`rideTick` makes every `pulse` light live) |
+| `holds` | `[[x, y, 1]]` for each door cell (open at the start) |
+| `tiles`, `doorTex` | `{ L: [...] }` brushed steel for the wall ring round the car (not the lobby column beyond the door); `{ "x,y": "L" }` for the leaves |
+| `ceils` | `[[x0, y0, x1, y1, 1.2]]` the car's own low ceiling (2.6 m), door cells included |
+| `lift` | `{ door, doors, at, panel, arrive: [x, y, facing], verb, to }`: `at` the middle of the car; `panel` where E uses the panel; `arrive` the place and facing inside the car (0.9 cell from the back wall, in line with the door, facing out), the same relative spot at both ends; `verb` the panel's word ("go down", "go up"), `to` the level the ride goes to |
+Put the lobby on the side of the door (the cell column beyond the door cells is the lobby's). Ride: E on the panel (`introRide`, js/18u-intro.js) shuts the doors,
+rumbles 5 s, loads `lift.to` while the doors are shut and carries your place across (rotated if the cars face different ways), then opens them. The props
+`handrail`, `stripLamp`, `liftPanel` are the interior props builder's (js/04e-interior.js); until they are loaded, the file maps them to the older `rail`, `strip`,
+`liftpanel` models. A prop's front looks along `fa - PI/2` (a model has its front on +y, its length along x).
+
+## Chat (`js/18w-chat.js`)
+`addChat(id, { text, opts: [[answer, reply], ...] })`: `text` is what they say first; each answer has a `reply`: a line (their next line, with your remaining answers,
+or "Leave." when none are left), `null` to end the talk, or a whole `{ text, opts }` to go deeper. Name it on a life scene's cast line: `cast tarn = look "..." at 20 6 face N chat tarn`.
+Guard with `if (typeof addChat === "function")` in content. E on any life person in front of you (within 1.6 cells, in the clear) talks (the talk panel and camera of
+`13k-talk`); a person with no chat says one line of brush-off over their head ("Busy.", "Not now, runner."). Their scene waits while you talk.

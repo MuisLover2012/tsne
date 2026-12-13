@@ -23,6 +23,7 @@ function hpBar(v, max, low, label = "HEALTH", cls = "") {
 // the HUD: health in the corner, ammo bottom right, the stealth meter at the top
 function updHud(dt) {
   stealthHud();
+  if (INTRO.on) return introHud(dt); // the intro has no combat bits
   put(
     "hud",
     (P && P.stam < 1 ? hpBar(P.stam * 100, 100, P.winded, "STAMINA", "arm") + "<br>" : "") +
@@ -40,6 +41,19 @@ function updHud(dt) {
   put("cr", `<small>${S.cr} PC</small>`, 1);
   fadeUi(dt);
   document.body.classList.toggle("aiming", P.ads > 0.5); // keep the interact prompt off the gun while aiming
+}
+// the intro's HUD: no health, stims, ammo or noise-makers; your cells show for a few seconds whenever they change
+const HUD_CR = { v: -1, t: 0 };
+function introHud(dt) {
+  for (const id of ["hud", "ammo"]) put(id, "", 1);
+  if (HUD_CR.v !== S.cr) {
+    if (HUD_CR.v >= 0) HUD_CR.t = 4;
+    HUD_CR.v = S.cr;
+  }
+  HUD_CR.t = Math.max(0, HUD_CR.t - dt);
+  put("cr", HUD_CR.t > 0 ? `<small>${S.cr} PC</small>` : "", 1);
+  fadeUi(dt);
+  document.body.classList.remove("aiming");
 }
 // messages time out and the red hit flash fades (every mode calls this once a frame)
 function fadeUi(dt) {
