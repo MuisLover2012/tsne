@@ -244,8 +244,12 @@ const NECK_Z = 42 * PS * VS,
 const vi = (x, y, z) => (z * VY + y) * VX + x;
 // arms: an arm pose of its own ([left elbow, left hand, right elbow, right hand], as in ARM_POSES), for a hand that
 // must be exactly where the thing it holds is
-function voxPerson(o, name, arms) {
-  const [pose, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
+// head: the head turned on the neck, [yaw (to their left), pitch (down), roll (toward their left shoulder)] in radians.
+// A legs name "wk:PHASE:REACH" is a moment of a real walk (gaitLeg): PHASE 0..1 through the cycle, REACH 1 a full stride
+function voxPerson(o, name, arms, head) {
+  const [pose0, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
+    gait = pose0.startsWith("wk:") ? pose0.split(":").slice(1).map(Number) : null,
+    pose = gait ? "idle" : pose0,
     g = new Uint8Array(VX * VY * VZ).fill(255);
   const put = (x, y, z, c) => {
     if (x >= 0 && y >= 0 && z >= 0 && x < VX && y < VY && z < VZ) g[vi(x, y, z)] = c;
@@ -294,7 +298,7 @@ function voxPerson(o, name, arms) {
   };
   const aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
-    stride = POSE_STRIDE[pose] || 0,
+    stride = gait ? Math.cos(gait[0] * 2 * Math.PI) * gait[1] : POSE_STRIDE[pose] || 0,
     spread = POSE_SIDE[pose],
     run = pose[0] === "r" || pose.startsWith("crouchR"),
     jump = pose === "jump",
@@ -308,7 +312,7 @@ function voxPerson(o, name, arms) {
   const BW = [0.88, 1, 1.12][o.build ?? 1];
   const body = planTools(put, ell, cap, paint),
     limbs = { arms: [], legs: [], U: 0 }, // each limb's joints in plan voxels, to check lengths and find the hands (tools/clip.js)
-    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix },
+    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix, gait },
     // legs never stretch, so the hips come down as far as it takes for a planted foot or knee to reach the deck: a
     // little at full stride (the bob of a walk), more to kneel
     U = U0 - hipDrop(legTargets({ ...pre, T: z => z + U0 })),
@@ -325,6 +329,8 @@ function voxPerson(o, name, arms) {
     hx = PCX - cx,
     hy = PCY - cy,
     hput = (x, y, z, c) => put(x + hx, y + hy, z, c);
+  const turned = head && Math.abs(head[0]) + Math.abs(head[1]) + Math.abs(head[2]) > 0.01,
+    g0 = turned ? g.slice() : null;
   voxHead({
     ...base,
     put: hput,
@@ -334,6 +340,7 @@ function voxPerson(o, name, arms) {
     paint: (x, z, c, d) => paint(x + hx, z, c, d),
     T: z => zc0 + z - 42,
   });
+  if (turned) headTurn(g, g0, head, [PCX, PCY - 1, zc0 + 1]);
   if (o.plates) armourShell(q, o.plates);
   if (o.strap !== undefined) for (let z = T(29); z <= T(41); z++) body.paint(Math.round(7.5 + (z - T(29)) * 0.75), z, o.strap, 1); // a strap across the chest
   wearAndTear(g, o);
@@ -351,6 +358,58 @@ function voxPerson(o, name, arms) {
       }
     }
   return vmodel(g, VX, VY, VZ, VS, { por: { w: 12, h: 12, d: pd }, raw: { X: VX, Y: VY, Z: VZ, g }, limbs }); // raw: for menu renders
+}
+// turn the head on the neck: the voxels voxHead added (g against g0, the grid before it) are taken off and put back
+// turned about the pivot by [yaw, pitch, roll]; each cell looks back to where it came from, so no holes open up
+function headTurn(g, g0, [yaw, pitch, roll], [px, py, pz]) {
+  const H = new Uint8Array(g.length).fill(255);
+  let x0 = VX,
+    x1 = 0,
+    y0 = VY,
+    y1 = 0,
+    z0 = VZ,
+    z1 = 0;
+  for (let z = 0; z < VZ; z++)
+    for (let y = 0; y < VY; y++)
+      for (let x = 0; x < VX; x++) {
+        const i = vi(x, y, z);
+        if (g[i] === g0[i]) continue;
+        H[i] = g[i];
+        g[i] = g0[i];
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+      }
+  const cy = Math.cos(yaw),
+    sy = Math.sin(yaw),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch),
+    cr = Math.cos(roll),
+    sr = Math.sin(roll),
+    M = 7; // the turned head can reach this far outside where it was
+  for (let z = Math.max(0, z0 - M); z <= Math.min(VZ - 1, z1 + M); z++)
+    for (let y = Math.max(0, y0 - M); y <= Math.min(VY - 1, y1 + M); y++)
+      for (let x = Math.max(0, x0 - M); x <= Math.min(VX - 1, x1 + M); x++) {
+        // back through the yaw (about z), then the pitch (about x), then the roll (about y)
+        const ax = x + 0.5 - px,
+          ay = y + 0.5 - py,
+          az = z + 0.5 - pz,
+          bx = ax * cy + ay * sy,
+          by = -ax * sy + ay * cy,
+          cy2 = by * cp - az * sp,
+          cz = by * sp + az * cp,
+          dx = bx * cr - cz * sr,
+          dz = bx * sr + cz * cr,
+          sx = Math.floor(dx + px),
+          syy = Math.floor(cy2 + py),
+          sz = Math.floor(dz + pz);
+        if (sx < 0 || syy < 0 || sz < 0 || sx >= VX || syy >= VY || sz >= VZ) continue;
+        const c = H[vi(sx, syy, sz)];
+        if (c !== 255) g[vi(x, y, z)] = c;
+      }
 }
 // drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
 // them PS times finer into the grid: the body's shapes stay smooth at the finer size
@@ -428,7 +487,7 @@ function armourShell(q, plates) {
 }
 // how far a foot reaches forward and back from the hip at full stride, in plan voxels: long enough that a planted foot
 // keeps up with the deck going by (feet slide much less), short enough to stay a walk and not a lunge
-const GAIT = { walk: 6.5, run: 6 };
+const GAIT = { walk: 6.5, run: 6, stance: 0.62 }; // stance: the share of a walk's cycle a foot spends planted (gaitLeg)
 // leg length in person voxels: thigh and shin. Like the arms (ARM_LEN), the same in every pose: a pose says where the
 // foot (or a kneeling knee) goes and which way the knee points, and the knee bends to fit
 const LEG_LEN = [11, 10.4];
@@ -485,6 +544,16 @@ function legTargets(q) {
         k = Math.max(0, -s);
       knee = [hx, cy + s * GAIT.run * 0.8 + 0.8, 13 + f * 1.6];
       ank = [hx, cy + s * GAIT.run - k * 0.5, 2.6 + k * 2.8 + f * 0.5];
+    } else if (q.gait) {
+      // a real walk: each foot stays planted while the body passes over it (the heel peeling up at the end), then
+      // lifts and swings through to land a stride ahead; the right foot is half a cycle behind the left
+      const p = (((q.gait[0] + (side < 0 ? 0 : 0.5)) % 1) + 1) % 1,
+        S = GAIT.walk * q.gait[1],
+        u = p < GAIT.stance ? p / GAIT.stance : (p - GAIT.stance) / (1 - GAIT.stance),
+        fy = p < GAIT.stance ? S * (1 - 2 * u) : S * (2 * u * u * (3 - 2 * u) - 1),
+        lift = p < GAIT.stance ? Math.max(0, (u - 0.82) / 0.18) * 0.9 : Math.max(Math.sin(u * Math.PI), (1 - u) * 0.9) * (0.35 + q.gait[1] * 0.65);
+      knee = [hx, cy + fy * 0.6 + 0.5 + lift * 2.2, 13 + lift * 1.3];
+      ank = [hx, cy + fy, 2.6 + lift * 3];
     } else {
       knee = [hx, cy + s * GAIT.walk * 0.6 + 0.5, 13];
       ank = [hx, cy + s * GAIT.walk, 2.6];
