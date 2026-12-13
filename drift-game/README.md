@@ -997,6 +997,7 @@ you, more so if they were close.
 | 04-surfaces | textures, scarred copies of wall textures where walls were shot (`wornTex`), props (`PROP_M`), lamps and light maps |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04d-berth | the Holdfast's berths: bunks, toilet, basin, bucket, small table, door lamp, lamp strip, lift panel, rails, pipes, a torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`), and the row's walls (`WV.berth`, `WTEX.K` a cell door, `WTEX.L` brushed lift steel, `WTEX.P` the lift panel) |
+| 04e-interior | interior props at real scale (1 cell = 2.2 m): the bar's round counter (`barRound` x4 make a ring 2 cells across), `barStool`, `backShelf`, `tableR`, `chairB`, `riser` (a 1 x 1 stage; the club's big one is `riserL`), `stoolHigh`, `lampRing`. Stand-ins until the props builder's file replaces them |
 | 04b-dressing | pipes, beams and ducts on plain walls |
 | 05-state | you (`S`, `P`), camera, input state, what's in the room |
 | 05a-events | `on` and `emit`: how core play tells the systems what happened |
@@ -1091,12 +1092,16 @@ about cells at an open door, one shoves the other into his room, follows him in,
 door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on the floor, a trade, a sweeper, a cough
 behind a door, Hob's round. At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
 lamps) and the doors open on the next level (`well`, below). **The Dry Cell** (`dry-cell`,
-`content/levels/dry-cell.js`, life in `content/life/dry-cell.js`) is the old club made poor: the long window onto the fleet and the bar
-stay; one tired musician on a crate, crates, benches, stools and barrels, a bucket under a drip, a dead lamp, a steel patch in the
-window, a bartender, an old woman asleep at a table, two muttering over cells, a hooded smoker. At the far end of the bar waits the
+`content/levels/dry-cell.js`, life in `content/life/dry-cell.js`) is a small poor bar built round a **round counter** (four `barRound` quarters, stools round it, the bartender inside by a `backShelf` of bottles,
+a glowing `lampRing` hung over it as the key light). A one-cell vestibule off the door; four round tables (`tableR`) with chairs (`chairB`) pulled in,
+three of them with people seated on a chair with forearms on the table (the cast stands exactly on the chair, `pose sit+table`; smoke checks it); a
+standing leaner at a fourth table (`leanTable` arm pose); a small low stage (`riser`) in the corner with one musician on a `stoolHigh`; a toilets door;
+the long window onto the fleet with a steel patch in one pane; a bucket under a drip, a dead lamp. Ceiling 1.5 (the vestibule 1.25, `ceils`).
+The plan is in the level file's top comment. Everyone can be talked to (`addChat` ids `dc-*` in the life file; the bartender "sells" grog in words only).
+At the counter's far side waits the
 Stranger (a person of the level, the cloaked look from `opening/STYLE.md`). Come within `meet.near` cells or press E: he turns, says
 "You're the runner, yeah?", you nod, a card "To be continued" shows, and you are free in the bar (the step "Go down to the bar" is done
-on entering, "Meet the man at the bar" on meeting). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), a low warm lamp over the Stranger's end so he shows from the door,
+on entering, "Meet the man at the bar" on meeting). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), two lit pendants round the Stranger so he shows from the door,
 and the musician's one slow horn (`music tired` in his life scene: louder near him, dull behind walls; the Well's `barhorn` scene lets you hear it faintly through the
 door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
 `unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.

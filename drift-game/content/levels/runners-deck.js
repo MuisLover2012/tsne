@@ -58,7 +58,7 @@
       ...tables,
       ...chairs,
       // the stage and the band's things on it
-      ["riser", 11.95, 6.12, PI],
+      ["riserL", 11.95, 6.12, PI],
       ["drape", 12.93, 5.0, PI],
       ["drape", 12.93, 7.2, PI],
       ["rig", 11.75, 6.1, PI],

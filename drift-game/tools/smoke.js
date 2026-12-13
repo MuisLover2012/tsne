@@ -5190,8 +5190,8 @@ hide people
       const st = personById("stranger");
       r.stranger = !!st && st.wear && st.wear.cowl === 15;
       // walking up to him starts the talk by itself, with his one line, then the card, then you are free
-      P.x = 8.4;
-      P.y = 5.1;
+      P.x = 9.5;
+      P.y = 7.6;
       P.a = Math.atan2(st.y - P.y, st.x - P.x);
       sim(10, () => {
         if (TALK.p) return false;
@@ -5216,6 +5216,34 @@ hide people
       return r;
     });
     check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    // the bar's plan: a round counter of four quarters with stools, round tables with pulled-in chairs, seated people on a chair at a table, a small stage, 1.5 ceilings
+    const plan = await iv(() => {
+      introGo("dry-cell");
+      sim(0.2);
+      const r = {},
+        L = LEVELS["dry-cell"],
+        P2 = m => L.props.filter(p => p[0].startsWith(m));
+      const d = (a, b) => Math.hypot(a[1] - b[1], a[2] - b[2]);
+      r.ring = P2("barRound").length === 4 && P2("barStool").length >= 5 && P2("backShelf").length === 1 && P2("lampRing").length === 1;
+      r.tables = P2("tableR").length >= 4 && P2("tableR").length <= 5 && P2("chairB").every(c => P2("tableR").some(t => d(c, t) < 0.7));
+      r.stage = P2("riser").length === 1 && P2("stoolHigh").length === 1 && d(P2("riser")[0], P2("stoolHigh")[0]) < 0.2 && P2("stoolHigh")[0][4] > 0.1;
+      r.room = L.ceil === 1.5 && L.doorStyle === "frame" && L.glass.length >= 8 && L.doors.length === 2;
+      const seated = ["sleeper", "cells", "smoker"];
+      let n = 0;
+      for (const q of LIFE.list.filter(q => seated.includes(q.id)))
+        for (const a of Object.values(q.sc.cast)) {
+          if (!/^sit/.test(a.opts.pose || "")) continue;
+          n++;
+          const c = P2("chairB").find(c => Math.hypot(c[1] - a.opts.at.x, c[2] - a.opts.at.y) < 0.06);
+          const t = c && P2("tableR").find(t => d(c, t) < 0.7);
+          if (!c || !t || Math.hypot(a.opts.at.x - t[1], a.opts.at.y - t[2]) > 0.55) r["bad " + a.id] = false; // on a chair that is pulled up to a table
+        }
+      r.seated = n >= 4;
+      const st = L.market.stranger;
+      r.stranger = Math.hypot(st.x - 8, st.y - 5.5) > 1.0 && Math.hypot(st.x - 8, st.y - 5.5) < 1.5; // standing at the counter's outer edge
+      return r;
+    });
+    check("dry cell: a round counter with stools, round tables with chairs pulled in, seated people on them, a low stage with a high stool, 1.5 ceilings", Object.values(plan).every(Boolean), plan);
     const looks = await iv(() => {
       const r = {},
         w = LEVELS["berth-row"].people.find(p => p.id === "hob").wear;
@@ -5252,7 +5280,7 @@ hide people
       r.leaks = !!leak && !!leak.mus && leak.sc.music.muffled; // faint and dull outside the door
       return r;
     });
-    check("life music: the musician's tune loops from his crate, louder near, stops when you leave; the Well hears it dull through the door", Object.values(tune).every(Boolean), tune);
+    check("life music: the musician's tune loops from his stage, louder near, stops when you leave; the Well hears it dull through the door", Object.values(tune).every(Boolean), tune);
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),
