@@ -1,458 +1,332 @@
 // ===== Level: the Well, the main hall of the Holdfast =====
-// One square atrium round an open void, read at a glance: ONE ramp three cells wide, a parapet on its void side, winds a
-// turn and a half down round the void in straight runs with flat corners, from the lift (top, south) to the plaza at the
-// bottom, where the Dry Cell's lit front faces the lift across the void. Every run has the same rhythm: a column (pilaster)
-// every 4 cells and one unit front of 3 cells between each pair; the floor steps a little once a bay, under the columns.
-// One material: plain poured concrete in big world-aligned panels (a joint on every cell edge and storey line), up to the
-// roof. The map as built (north up, 31 x 31; letters a..j the floor from low to high, ^ the landing, R the parapets,
-// D doors, O the outer wall, L the lift car's steel):
+// A stepped light-well, built like a real atrium: one rectangular hall under one flat roof, three floors that step down
+// toward the middle, and ONE way down: a straight stair on the hall's long axis, two flights with a landing between. The lift
+// stands at the south end of the axis on the top floor; the Dry Cell's double door stands at the north end on the bottom
+// floor, so from the lift you look straight down the stair at it.
 //
-//   ##OOO#OOO#OOO#ODO#OOO#OOO#OOO##   outer wall: unit fronts at the lane, concrete above, a column every 4 cells
-//   #OggggggggggggffffffffffffeeeeO#   top ring, north run (the loan sharks), falling east
-//   ##hhhRRRRRRRRRRRRRRRRRRRRReee##   its parapet
-//   #OhhhR#########D#########ReeeO#   the inner front: the DRY CELL's door (D) in the middle, facing the lift
-//   #OhhhR#aaaaaa...........#ReeeO#   inner ring, north run: reaches the plaza's floor at the bar, the market lane
-//   #OhhhR#aaaRRR...........#ReeeO#   runs on round the east at plaza level (stalls)
-//   #DiiiRDaaaR.....plaza...#RdddD#   west: the Hiring Hall (top ring) and the clinic (inner ring); east: debt collector
-//   #OiiiR#bbbRRRRRRRRRRRRRR#RdddO#   the inner ring's south run, under the landing
-//   ##iiiR#bbbbbbbbccccccccccdddd##   (the top ring's east run turns in here, through its parapet, at the south-east)
-//   #OiiiR#####D###################
-//   ##jjjRRRRRRRRRRRR##############   the landing's parapet; a low sill right before the lift
-//   #Ojjjjjjjjj^^^^^^##############   top ring, south run: the general store; the landing (^)
-//   #Ojjjjjjjjj^^^LDDL#############   the lift car (2 x 2), its double door north: you step out onto the parapet
-//   ##ODO#OOO#OOO#L^^L#############
+// Section along the axis (south to north), heights in cells (1 cell = 2.2 m), the roof at 7:
 //
-// Cells are classed by their square distance from the middle (`ring`): the top ring's front (outer wall) at 14, its lane
-// 11..13, its parapet 10; the inner ring's front at 9 (a wall up to the top ring's floor), lane 6..8, parapet 5; the plaza
-// inside. Heights follow the ramp's path (`PATH`): flat on the landing and in each corner, falling evenly along the runs.
-// Shared as WELL_GEO for the people in content/life/well.js: `at(s, off)` is a point s cells down the ramp (0 on the landing,
-// `foot` at the bar, `end` at the end of the market lane), off cells outward (minus: toward the void).
+//   lift | deck 3.0 |                                                              roof 7.0 over everything
+//        |__________|_ flight A (5 steps of 0.25)
+//                     |_
+//                       |_ ___ landing 1.5 ___
+//                                             |_ flight B (5 steps)
+//                                               |_
+//                                                 |_____ plaza 0 _______| the Dry Cell
+//
+// Section across the hall (west to east): the floors step back like terraces, a rail on every edge, piers between them
+//
+//   wall | top gallery 3.0 |                                              | top gallery | wall
+//        | (units)         |pier| mid gallery 1.5 |                 | mid |pier|
+//        |                 |    | (units under)   |    plaza 0      |     |    |
+//
+// Plan (north up, 32 x 32): # wall, P a pier (a square column up to the roof, one every 4 cells), T the top floor (3.0),
+// m the middle floor (1.5), . the plaza (0), digits the steps (1 lowest), D doors, L the lift car's steel
+//
+//   ################################
+//   ###############..###############   the Dry Cell's lobby behind its door
+//   #############wwDDww#############   the bar's front: lit windows (w), the double door on the axis
+//   #TTTmmmm..............mmmmTTT##   the plaza: lamp ring, benches round the drain, the clinic (west) under the gallery
+//   #TTTmmmm..............mmmmTTT##
+//   #TTTPmmm..............mmmPTTT##   piers every 4 cells; a unit of 3 cells in every bay between them
+//   #TTTmmmm..............mmmmTTT##
+//   #TTTmmmm.....1111.....mmmmTTT##   flight B: the landing down to the plaza
+//   #TTTPmmm.....2222.....mmmPTTT##
+//   #TTTmmmmmmmmmmmmmmmmmmmmmmTTT##   the landing: the middle floor crosses the hall here
+//   #TTTmmmmmmmmm1111mmmmmmmmmTTT##   flight A: the deck down to the landing; market terraces either side of it
+//   #TTTPmmmPmmmP5555PmmmPmmmPTTT##   the deck's edge: piers, the stair between the middle pair
+//   #TTTTTTTTTTTTTTTTTTTTTTTTTTTT##   the deck (top floor): the Hiring Hall west, the general store east
+//   #############LDDL##############   the lift: its double door opens north onto the deck
+//
+// The units (a 3-cell bay each: a lit window, the door, a lit window; its own light colour): the Hiring Hall and the general
+// store on the top galleries' outer walls beside the deck; the loan sharks and the debt collector under the top galleries,
+// facing the market terraces; the clinic under the west gallery further on. Other bays: shut doors. No lettering anywhere:
+// a unit is marked by its light.
+// Built from floor heights only (`floorh`), walls and piers, so every edge is drawn by the same floor and wall code; the rails
+// are thin solid balustrades (props `wellRail1..4`), the lamps are posts (`wellPost`) and brackets on the piers (`hoodLamp`).
+// Shared as WELL_GEO for the people in content/life/well.js.
 (() => {
   const AMBER = [255, 172, 100],
-    WARM = [255, 200, 150],
-    COLD = [150, 180, 220],
-    N = 31,
-    C = 15, // the middle cell
-    TOP = 3.5, // the landing's floor (7.7 m over the plaza)
-    CEIL = 10, // the roof over the void (22 m over the plaza)
-    LOW = 0.36; // the parapet: waist high, you see over it
-  // the ramp's middle line, corner to corner (dx, dy from the middle): landing west, then a clockwise square spiral inward
-  const PATH = [
-    [1, 12],
-    [-12, 12],
-    [-12, -12],
-    [12, -12],
-    [12, 7],
-    [-7, 7],
-    [-7, -7],
-    [7, -7],
-    [7, 4],
-  ];
-  const LAND = 3, // the landing: the first 3 cells are flat
-    FOOT_X = -2; // the inner north run reaches the plaza's floor here: the bar
-  // where each corner is along the path
-  const segs = [];
-  let s0 = 0;
-  for (let i = 0; i < PATH.length - 1; i++) {
-    const [ax, ay] = PATH[i],
-      [bx, by] = PATH[i + 1],
-      len = Math.abs(bx - ax) + Math.abs(by - ay);
-    segs.push({ a: [ax, ay], t: [Math.sign(bx - ax), Math.sign(by - ay)], len, s: s0 });
-    s0 += len;
-  }
-  const END = s0,
-    FOOT = segs[6].s + (FOOT_X - PATH[6][0]);
-  // how much a stretch of path falls: not on the landing, not within 1.5 of a corner, not past the foot
-  const falls = s => s > LAND && s < FOOT && segs.every((g, i) => i === 0 || Math.abs(s - g.s) > 1.5);
-  const FALL = [];
-  for (let s = 0, e = 0; s <= END + 1; s += 0.25) (FALL.push(e), falls(s + 0.125) && (e += 0.25));
-  const eAt = s => FALL[Math.max(0, Math.min(FALL.length - 1, Math.round(s * 4)))];
-  const hAt = s => Math.round(TOP * (1 - eAt(s) / eAt(FOOT)) * 100) / 100;
-  // the point s cells down the path, off cells outward (the outside of the spiral: travel turned right)
-  const at = (s, off = 0) => {
-    const g = segs.find((q, i) => s <= q.s + q.len || i === segs.length - 1),
-      d = s - g.s;
-    return [C + 0.5 + g.a[0] + g.t[0] * d + g.t[1] * off, C + 0.5 + g.a[1] + g.t[1] * d - g.t[0] * off];
+    WARM = [255, 205, 160],
+    COLD = [170, 195, 230],
+    W = 32,
+    H = 32,
+    TOP = 3, // the deck and the top galleries
+    MID = 1.5, // the landing, the middle galleries and the market terraces
+    RISE = 0.25, // one step
+    CEIL = 7;
+  // the floor of a cell of the west half (the east half is its mirror); null: wall
+  const floorW = (x, y) => {
+    if (y < 3 || y > 27 || x < 2) return null;
+    if (x <= 4 || y >= 23) return TOP;
+    if (x >= 14) return y >= 18 ? MID + RISE * (y - 17) : y >= 15 ? MID : y >= 10 ? RISE * (y - 9) : 0; // the axis: flight A, landing, flight B
+    return x <= 8 || y >= 15 ? MID : 0;
   };
-  // the way you face walking down the path at s
-  const faceAt = s => {
-    const g = segs.find((q, i) => s <= q.s + q.len || i === segs.length - 1);
-    return Math.atan2(g.t[1], g.t[0]);
-  };
-  // a lane cell's place along the path: the nearest middle line (only the ring's own runs come within 1.5)
-  const sOf = (dx, dy) => {
-    let best = 1e9,
-      bs = 0,
-      bg = null;
-    for (const g of segs) {
-      const ux = dx - g.a[0],
-        uy = dy - g.a[1],
-        along = Math.max(0, Math.min(g.len, ux * g.t[0] + uy * g.t[1])),
-        px = g.a[0] + g.t[0] * along,
-        py = g.a[1] + g.t[1] * along,
-        d = Math.max(Math.abs(dx - px), Math.abs(dy - py));
-      if (d < best - 1e-6) ((best = d), (bs = g.s + along), (bg = g));
-    }
-    if (best > 1.01) return -1;
-    // the floor steps once a bay, under the pilasters: the same height all along each unit front (so its wall lines up), a
-    // low step at each pilaster (half on its cell, half after)
-    const t = bg.t[0] ? dx : dy,
-      dir = bg.t[0] || bg.t[1],
-      tq = 4 * Math.round(t / 4),
-      sq = bs + (tq - t) * dir;
-    return Math.abs(t - tq) === 2 ? bs : sq;
-  };
-  // ---- class every cell: K the map letter, H its floor, WT its wall's top ----
+  const mir = x => (x < 16 ? x : W - 1 - x);
+  const PIERS = [6, 10, 14, 18, 22].map(y => [5, y]).concat([
+    [9, 22],
+    [13, 22],
+  ]);
   const K = [],
-    H = [],
-    WT = {};
-  const ring = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy));
-  for (let y = 0; y < N; y++) {
-    K.push(new Array(N).fill("#"));
-    H.push(new Array(N).fill(TOP));
+    FH = [];
+  for (let y = 0; y < H; y++) {
+    K.push([]);
+    FH.push([]);
+    for (let x = 0; x < W; x++) {
+      const h = floorW(mir(x), y),
+        pier = PIERS.some(p => p[0] === mir(x) && p[1] === y);
+      K[y].push(h === null || pier ? "#" : ".");
+      FH[y].push(h === null ? TOP : pier ? MID : h);
+    }
   }
-  const cellS = {};
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const dx = x - C,
-        dy = y - C,
-        r = ring(dx, dy);
-      if (r <= 13 && r >= 6 && r !== 9 && r !== 10 && r !== 5) {
-        const s = sOf(dx, dy);
-        if (s >= 0) ((K[y][x] = "."), (H[y][x] = hAt(s)), (cellS[x + "," + y] = s));
-      }
-      if (r <= 4) ((K[y][x] = "."), (H[y][x] = 0));
-      if (dy >= 11 && dx >= 2) K[y][x] = "#"; // east of the lift: the solid block under the landing's end
-    }
-  // the turn in: the top ring's east run steps through its parapet and the inner front into the inner south run
-  for (let dy = 6; dy <= 8; dy++)
-    for (const dx of [9, 10]) {
-      const x = C + dx,
-        y = C + dy,
-        s = sOf(dx, dy);
-      ((K[y][x] = "."), (H[y][x] = hAt(s)), (cellS[x + "," + y] = s));
-    }
+  // the Dry Cell's lobby behind its door, and the front wall's floor
+  for (const x of [15, 16]) ((K[1][x] = "."), (FH[1][x] = 0), (FH[0][x] = 0));
+  for (let x = 9; x <= 22; x++) FH[2][x] = 0;
   const open = (x, y) => K[y] && K[y][x] === ".";
-  const hOf = (x, y) => H[y][x];
-  // past the foot the ramp is the plaza's floor: no parapet between them
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const s = cellS[x + "," + y];
-      if (s !== undefined && s >= FOOT) H[y][x] = 0;
-    }
-  // the parapets: every wall cell between a lane and a lower floor inward of it (rings 10 and 5), waist high on the lane's floor
-  for (let y = 1; y < N - 1; y++)
-    for (let x = 1; x < N - 1; x++) {
-      const dx = x - C,
-        dy = y - C,
-        r = ring(dx, dy);
-      if (K[y][x] !== "#" || (r !== 10 && r !== 5)) continue;
-      // the lane is outward of it: the neighbour one step away from the middle
-      const ox = x + (Math.abs(dx) === r ? Math.sign(dx) : 0),
-        oy = y + (Math.abs(dy) === r ? Math.sign(dy) : 0),
-        ix = x - (Math.abs(dx) === r ? Math.sign(dx) : 0),
-        iy = y - (Math.abs(dy) === r ? Math.sign(dy) : 0);
-      if (!open(ox, oy)) continue;
-      if (open(ix, iy) && hOf(ix, iy) >= hOf(ox, oy) - 0.01) {
-        // level with the floor inside it (past the foot): open floor
-        K[y][x] = ".";
-        H[y][x] = hOf(ox, oy);
-        continue;
-      }
-      K[y][x] = "R";
-      H[y][x] = hOf(ox, oy);
-    }
-  // before the lift the parapet is a low sill (its foot sunk into the slab): from the car you see over it, down to the plaza
-  for (let dx = -1; dx <= 2; dx++) H[C + 10][C + dx] = TOP - 0.25;
-  // the plaza-level market lane stops at the inner south run: a parapet there on the run's floor
-  for (let dx = 5; dx <= 8; dx++) ((K[C + 5][C + dx] = "R"), (H[C + 5][C + dx] = hOf(C + dx, C + 6)));
-  // the inner front (ring 9) rises to the top ring's floor behind it; the solid block east of the landing to the landing
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      if (K[y][x] !== "#") continue;
-      const r = ring(x - C, y - C);
-      if (r <= 10) {
-        let top = TOP;
-        for (const [ax, ay] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          const nx = x + ax,
-            ny = y + ay;
-          if (ring(nx - C, ny - C) === 10 && K[ny][nx] === "R") top = Math.min(top, H[ny][nx]);
-        }
-        WT[x + "," + y] = top;
-        H[y][x] = 0;
-      }
-    }
-  // walls of the corners where two parapets meet, and inside walls: their floor is the lowest round them
-  for (let y = 1; y < N - 1; y++)
-    for (let x = 1; x < N - 1; x++)
-      if (K[y][x] === "#" && ring(x - C, y - C) <= 10) {
-        let lo = 99;
-        for (const [ax, ay] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ])
-          if (K[y + ay][x + ax] !== "#") lo = Math.min(lo, H[y + ay][x + ax]);
-        H[y][x] = lo < 99 ? lo : 0;
-      }
-  // ---- the lift: the car stands in the top ring's lane at the landing, its double door opening north onto the parapet,
-  // so the first view from the car is across the void and down to the plaza ----
-  const car = liftCar({ x: C, y: C + 13, face: "N", verb: "go up" });
-  for (const [x, y] of car.tiles.L) K[y][x] = "#";
+  const fh = (x, y) => FH[Math.floor(y)][Math.floor(x)];
+  // ---- the lift: the car stands behind the deck's south wall on the axis, its double door opening north ----
+  const car = liftCar({ x: 15, y: 29, face: "N", verb: "go up" });
   for (const [x0, y0, x1, y1] of car.rects) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) K[y][x] = ".";
-  for (const [x, y] of car.doors) ((K[y][x] = "D"), (H[y][x] = TOP));
-  const props = [...car.props.map(p => (p.length > 4 ? [...p.slice(0, 4), p[4]] : p))],
+  const props = [...car.props],
     lamps = [...car.lamps],
     doors = [...car.doors],
     doorTex = { "*": "K", ...car.doorTex },
     holds = [...car.holds],
-    exits = [],
-    tiles = { L: [...car.tiles.L], R: [], O: [], M: [], U: [], Y: [], J: [], A: [] };
-  // ---- the fronts: every wall cell facing a lane on its outer side (rings 14 and 9), counted along its side ----
-  const GEO = { C, N, at, faceAt, hAt, foot: FOOT, end: END, unit: {}, top: TOP };
-  // the side of a front cell (its inward normal) and its place along the side (t, from the side's middle)
-  const frontOf = (x, y) => {
-    const dx = x - C,
-      dy = y - C,
-      r = ring(dx, dy);
-    if (r !== 14 && r !== 9) return null;
-    if (Math.abs(dx) === r && Math.abs(dy) === r) return null; // a corner
-    const n = Math.abs(dy) === r ? [0, -Math.sign(dy)] : [-Math.sign(dx), 0],
-      t = n[0] ? dy : dx,
-      lx = x + n[0],
-      ly = y + n[1];
-    if (!open(lx, ly)) return null;
-    return { x, y, r, n, t, h: hOf(lx, ly), fa: Math.atan2(n[1], n[0]) };
-  };
-  // a point at a front: depth into it (0 its face, minus out on the lane), side along it
-  const spot = (f, dep, side = 0) => [
-    f.x + 0.5 + f.n[0] * (0.5 - dep) - f.n[1] * side,
-    f.y + 0.5 + f.n[1] * (0.5 - dep) + f.n[0] * side,
-  ];
-  const fronts = {};
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const f = frontOf(x, y);
-      if (f) fronts[x + "," + y] = f;
+    tiles = { L: [...car.tiles.L], A: [], H: [], M: [], U: [] },
+    faces = {};
+  // a prop on the floor of its cell, or dz above it; a lamp dz above the floor under it (the engine adds the floor's height)
+  const put = (m, x, y, fa = 0, dz = 0) => props.push([m, x, y, fa, dz]);
+  const lamp = (x, y, dz, c, i, r, more) => lamps.push({ x, y, z: dz, r, i, c, hang: true, cone: false, ...more });
+  const face = (key, x, y) => (faces[key] ||= []).push([x, y]);
+  const E = 0,
+    S = Math.PI / 2,
+    Wd = Math.PI,
+    N = -Math.PI / 2;
+  // ---- the rails: along every edge where a floor drops more than a step, in runs of up to 4 cells ----
+  const runs = { v: {}, h: {} }; // edges by line: v (a drop to the east or west), h (to the north or south)
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      if (!open(x, y)) continue;
+      for (const [dx, dy, d] of [
+        [1, 0, "E"],
+        [-1, 0, "W"],
+        [0, 1, "S"],
+        [0, -1, "N"],
+      ]) {
+        if (!open(x + dx, y + dy) || FH[y][x] - FH[y + dy][x + dx] <= 0.45) continue;
+        const k = d + "," + (dx ? x : y) + "," + FH[y][x];
+        ((dx ? runs.v : runs.h)[k] ||= []).push(dx ? y : x);
+      }
     }
-  const frontAt = (r, side, t) =>
-    Object.values(fronts).find(f => f.r === r && f.t === t && f.n[0] === side[0] && f.n[1] === side[1]);
-  const SIDE = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }; // the side of the hall a front stands on: its normal
-  const prop = (m, f, dep, side, z = 0, turn = 0) => {
-    const [x, y] = spot(f, dep, side);
-    props.push([m, x, y, f.fa + turn, f.h + z]);
-  };
-  const lamp = (f, dep, z, c, i, r, fl = 0) => {
-    const [x, y] = spot(f, dep);
-    lamps.push({ x, y, z: f.h + z, r, i, c, hang: true, cone: false, fl });
-  };
-  const door = (f, tex, locked = true) => {
-    K[f.y][f.x] = "D";
-    H[f.y][f.x] = f.h;
-    doors.push([f.x, f.y]);
-    doorTex[f.x + "," + f.y] = tex;
-    if (locked) holds.push([f.x, f.y, 0]);
-  };
-  // the rhythm: a pilaster at every t = 2 (mod 4) with a lamp on it
-  for (const f of Object.values(fronts)) {
-    if (((f.t % 4) + 4) % 4 !== 2) continue;
-    f.pil = true;
-    // a round column before every pilaster of the top ring (it runs up the outer wall); the inner ring's pilasters are its
-    // plain wall cells with a lamp each: fewer models to draw in the busiest views
-    if (f.r === 14) prop("column", f, -0.2, 0);
-    lamp(f, -0.45, 1.25, AMBER, 1.5, 3.6, (f.x * 7 + f.y) % 11 === 0 ? 1 : 0);
-  }
-  // each named unit: its ring, side, middle (t), how its 3 cells are fitted out, the lamp hood over its door, its light
-  const UNITS = [
-    { id: "store", n: "General store", r: 14, side: "S", t: -6, kind: "shop", sign: "hoodLampC", c: [140, 215, 225] },
-    { id: "hall", n: "Hiring Hall", r: 14, side: "W", t: 0, kind: "hall", sign: "hoodLamp", c: [255, 176, 96] },
-    { id: "loan", n: "Loan sharks", r: 14, side: "N", t: -4, kind: "grille", sign: "hoodLampG", c: [180, 240, 140] },
-    { id: "debt", n: "Debt collector", r: 14, side: "E", t: 0, kind: "office", sign: "hoodLampR", c: [255, 96, 84] },
-    { id: "clinic", n: "Clinic", r: 9, side: "W", t: 0, kind: "clinic", sign: "hoodLampC", c: [215, 240, 255] },
-    { id: "bar", n: "The Dry Cell", r: 9, side: "N", t: 0, kind: "bar", sign: "hoodLamp", c: AMBER },
-  ];
-  // the other fronts: shut shops and service doors, the same few kinds in turn
-  const PLAIN = ["service", "lit", "service", "dark"];
-  const fitted = new Set();
-  // fit out the three cells round t on one side of one ring as `kind`
-  const fitUnit = (r, side, t, kind, u) => {
-    const cells = [t - 1, t, t + 1].map(q => frontAt(r, SIDE[side], q)).filter(Boolean);
-    if (cells.length < 3) return null;
-    for (const f of cells) fitted.add(f);
-    const [a, m, b] = cells;
-    if (kind === "shop" || kind === "grille") {
-      // shelves behind a half-raised shutter, a counter on the lane
-      for (const f of cells) (prop("backShelf", f, -0.08, 0), prop("shutter", f, -0.2, 0));
-      prop("counterShop", m, -0.45, 0);
-      if (kind === "grille") (prop("counterShop", a, -0.45, 0), prop("counterShop", b, -0.45, 0));
-    } else if (kind === "hall") {
-      door(m, "K", true);
-      prop("noticeBoard", a, -0.03, 0, 0.42);
-      prop("counterShop", b, -0.18, 0);
-    } else if (kind === "office") {
-      door(m, "X", true);
-      prop("noticeBoard", b, -0.03, 0, 0.42);
-    } else if (kind === "clinic") {
-      door(m, "Z", true);
-      prop("bench2", a, -0.25, 0);
-    } else if (kind === "bar") {
-      door(m, "B", false); // the way in: an exit, not a locked door
-      const [ex, ey] = spot(m, 0.5),
-        [ix, iy] = spot(m, -0.8),
-        [ox, oy] = spot(m, -1.7);
-      exits.push({ x: ex, y: ey, to: "dry-cell", n: "The Dry Cell", in: [ix, iy] });
-      GEO.barDoor = { x: ex, y: ey, out: [ox, oy, m.fa] };
-      for (const f of [a, b]) tiles.A.push([f.x, f.y]); // lit windows either side of the door (no lettering: its lamps mark it)
-    } else if (kind === "service" && r === 9)
-      door(m, "K", true); // (the outer wall's shut units are drawn doors: tiles M, U)
-    else tiles[(kind === "lit" ? "MY" : "UJ")[r === 14 ? 0 : 1]].push([m.x, m.y]); // a shut unit's door, its lamp lit or dead
-    if (u) {
-      // the lamp hood over the door, the key light in front
-      const big = kind === "bar";
-      prop(u.sign, m, -0.06, 0, 1.06);
-      lamp(m, -0.9, 1.15, u.c, big ? 2.6 : 1.9, big ? 5 : 3.6);
-      GEO.unit[u.id] = { ...u, fa: m.fa, at: (dep, side = 0) => spot(m, dep, side), h: m.h, x: m.x, y: m.y };
+  const T = 3 / 64; // half a rail's thickness
+  for (const ax of ["v", "h"])
+    for (const [k, list] of Object.entries(runs[ax])) {
+      const [d, line, h] = k.split(",").map((v, i) => (i ? +v : v));
+      list.sort((a, b) => a - b);
+      for (let i = 0; i < list.length; ) {
+        let n = 1;
+        while (n < 4 && list[i + n] === list[i] + n) n++;
+        const mid = list[i] + n / 2,
+          at = d === "E" || d === "S" ? line + 1 - T : line + T;
+        props.push(["wellRail" + n, ax === "v" ? at : mid, ax === "v" ? mid : at, { E, W: Wd, S, N }[d], 0]);
+        i += n;
+      }
     }
-    return cells;
+  // ---- the piers: a bracket lamp on each face that looks along a floor, and its pool of light ----
+  for (const [px, py] of PIERS)
+    for (const m of [0, 1]) {
+      const x = m ? W - 1 - px : px,
+        out = m ? 1 : -1; // toward the outer wall
+      if (px === 5) {
+        // a gallery pier: one lamp over the top gallery, one over the middle gallery
+        props.push(["hoodLamp", x + 0.5 + out * 0.56, py + 0.5, out > 0 ? E : Wd, 1.1]);
+        lamps.push({ x: x + 0.5 + out * 1.2, y: py + 0.5, z: 1, r: 3.4, i: 1.5, c: AMBER, hang: true, cone: false });
+        props.push(["hoodLamp", x + 0.5 - out * 0.56, py + 0.5, out > 0 ? Wd : E, 1.1]);
+        lamps.push({ x: x + 0.5 - out * 1.2, y: py + 0.5, z: 1, r: 3.4, i: 1.5, c: AMBER, hang: true, cone: false });
+      }
+      if (py === 22) {
+        // a pier at the deck's edge: one lamp over the deck, one over the terrace under it
+        props.push(["hoodLamp", x + 0.5, py + 1.06, S, 1.1]);
+        lamps.push({ x: x + 0.5, y: py + 1.8, z: 1, r: 3.6, i: 1.5, c: AMBER, hang: true, cone: false });
+        props.push(["hoodLamp", x + 0.5, py - 0.06, N, 1.1]);
+        lamps.push({ x: x + 0.5, y: py - 0.8, z: 1, r: 3.4, i: 1.4, c: AMBER, hang: true, cone: false });
+      }
+    }
+  // ---- the stair: a lamp post at each end of each flight, both sides: a line of lights down to the bar ----
+  for (const [y, c] of [
+    [17.5, WARM],
+    [15.4, WARM],
+    [9.5, WARM],
+  ])
+    for (const x of [13.5, 18.5]) (put("wellPost", x, y), lamp(x, y, 1.3, c, 1.6, 3.6));
+  // ---- the roof lights over the axis (the engine draws a lamp panel in the ceiling for each): a cold fill down the void ----
+  for (const y of [5.5, 12.5, 19.5, 25.5]) lamps.push({ x: 16, y, z: CEIL - fh(16, y), r: 5, i: 0.4, c: COLD, cone: false });
+  // ---- the units ----
+  // the outer walls of the top galleries (x 1 and 30) and the faces under them (the top floor's edge cells, x 4 and 27),
+  // in bays of 3 cells between the piers: y 19..21, 15..17, 11..13, 7..9, 3..5
+  const GEO = { W, H, TOP, MID, unit: {}, fh };
+  const unit = (id, n, side, y0, level, c, fa) => {
+    // where people stand: `at(out, along)`: out cells from the front into the floor, along cells north (-) or south (+) of the door
+    const fx = level === "top" ? (side === "W" ? 2 : 30) : side === "W" ? 5 : 27,
+      dir = side === "W" ? 1 : -1;
+    GEO.unit[id] = { n, c, fa, x: fx, y: y0 + 1.5, h: level === "top" ? TOP : MID, at: (o, a = 0) => [fx + dir * o, y0 + 1.5 + a] };
   };
-  for (const u of UNITS) fitUnit(u.r, u.side, u.t, u.kind, u);
-  // the plain bays, in turn
-  let pi = 0;
-  for (const f of Object.values(fronts).sort((p, q) => p.r - q.r || p.fa - q.fa || p.t - q.t)) {
-    if (f.pil || fitted.has(f) || ((f.t % 4) + 4) % 4 !== 0) continue;
-    if (f.r === 9 && f.n[0] === -1) continue; // the plaza-level east wall takes the market stalls
-    fitUnit(
-      f.r,
-      Object.keys(SIDE).find(k => SIDE[k][0] === f.n[0] && SIDE[k][1] === f.n[1]),
-      f.t,
-      PLAIN[pi++ % PLAIN.length],
-    );
+  // the Hiring Hall (top, west): amber windows, a real door, a desk before it
+  for (const y of [19, 21]) tiles.H.push([1, y]);
+  K[20][1] = "D";
+  doors.push([1, 20]);
+  holds.push([1, 20, 0]);
+  FH[20][1] = TOP;
+  unit("hall", "Hiring Hall", "W", 19, "top", AMBER, E);
+  put("hoodLamp", 2.06, 20.5, E, 1.06);
+  lamp(2.9, 20.5, 1.1, AMBER, 2, 3.8);
+  put("noticeBoard", 2.03, 18.5, E, 0.42);
+  put("counterShop", 2.7, 21.5, E);
+  // the general store (top, east): shelves behind half-raised shutters, a counter
+  for (const y of [19, 20, 21]) (put("backShelf", 29.92, y + 0.5, Wd), put("shutter", 29.8, y + 0.5, Wd));
+  unit("store", "General store", "E", 19, "top", [140, 215, 225], Wd);
+  put("counterShop", 29.3, 20.5, Wd);
+  lamp(29.1, 20.5, 1.1, [150, 220, 230], 2, 3.8);
+  // under the top galleries: the loan sharks (west) and the debt collector (east) on the market terraces, the clinic further on
+  for (const [id, n, side, y0, key, c] of [
+    ["loan", "Loan sharks", "W", 19, "uLoan", [170, 240, 140]],
+    ["debt", "Debt collector", "E", 19, "uDebt", [255, 110, 90]],
+    ["clinic", "Clinic", "W", 11, "uClin", [200, 235, 255]],
+  ]) {
+    const x = side === "W" ? 4 : 27;
+    (face(key + "W", x, y0), face(key + "D", x, y0 + 1), face(key + "W", x, y0 + 2));
+    unit(id, n, side, y0, "mid", c, side === "W" ? E : Wd);
+    lamp(x + (side === "W" ? 1.9 : -0.9), y0 + 1.5, 1.1, c, 1.8, 3.4);
   }
-  // the outer wall: plain concrete (tile O)
-  // (the pilaster cells stay plain concrete all the way up, so the columns run from the lane to the roof)
-  for (const f of Object.values(fronts))
-    if (f.r === 14 && !f.pil && K[f.y][f.x] === "#" && ![...tiles.M, ...tiles.U].some(c => c[0] === f.x && c[1] === f.y))
-      tiles.O.push([f.x, f.y]);
-  // ---- the plaza: a drain grate in the middle, four benches round it, the lamp ring over the void ----
-  const PZ = [C + 0.5, C + 0.5];
+  // the other bays: one shut door each, its lamp lit or dead
+  for (const [x, y, lit] of [
+    [4, 16, 0],
+    [27, 16, 1],
+    [27, 12, 0],
+    [4, 8, 1],
+    [27, 8, 0],
+    [4, 4, 0],
+    [27, 4, 1],
+  ])
+    face(lit ? "uLitD" : "uShutD", x, y);
+  for (const [x, y] of [
+    [7, 23],
+    [11, 23],
+    [20, 23],
+    [24, 23],
+  ])
+    face((x + y) % 3 ? "uShutD" : "uLitD", x, y); // under the deck, facing north over the terraces
+  for (const [x, y, lit] of [
+    [1, 16, 1],
+    [30, 16, 0],
+    [1, 12, 0],
+    [30, 12, 1],
+    [1, 8, 1],
+    [30, 8, 0],
+    [1, 4, 0],
+    [30, 4, 1],
+    [7, 28, 0],
+    [11, 28, 1],
+    [20, 28, 1],
+    [24, 28, 0],
+  ])
+    tiles[lit ? "M" : "U"].push([x, y]); // berth doors along the top floor's walls
+  // ---- the Dry Cell: lit windows either side of its double door, warm lamps, a warm pool on the plaza before it ----
+  for (const x of [15, 16]) ((K[2][x] = "D"), doors.push([x, 2]), (doorTex[x + ",2"] = "B"));
+  for (const x of [13, 14, 17, 18]) tiles.A.push([x, 2]);
+  GEO.barDoor = { x: 16, y: 2.5, out: [16, 4.6, S] };
+  for (const x of [14.5, 17.5]) props.push(["hoodLamp", x, 3.06, S, 1.06]);
+  lamps.push({ x: 16, y: 3.9, z: 1.2, r: 5.5, i: 2.4, c: [255, 140, 84], hang: true, cone: false });
+  lamps.push({ x: 16, y: 1.5, z: 1, r: 2.5, i: 2, c: [255, 150, 90], hang: true, cone: false });
+  // ---- the plaza: a drain grate under the lamp ring, four benches round it, dead planters, posts in the corners ----
+  const PZ = [16, 6.5];
   GEO.plaza = PZ;
-  props.push(["drainGrate", PZ[0], PZ[1], 0]);
-  GEO.benches = [
-    [0, -2.2, Math.PI / 2],
-    [0, 2.2, -Math.PI / 2],
-    [-2.2, 0, 0],
-    [2.2, 0, Math.PI],
-  ].map(([dx, dy, fa]) => [PZ[0] + dx, PZ[1] + dy, fa]);
-  for (const [x, y, fa] of GEO.benches) props.push(["bench2", x, y, fa + Math.PI]);
-  props.push(["planterDead", PZ[0] - 3.3, PZ[1] - 3.3, Math.PI / 4], ["planterDead", PZ[0] + 3.3, PZ[1] + 3.3, Math.PI / 4]);
-  props.push(["puddle", PZ[0] - 1.6, PZ[1] + 3.1, 0.3], ["puddle", PZ[0] + 3.2, PZ[1] - 1.4, 1.2]);
-  props.push(["lampRingL", PZ[0], PZ[1], 0, 7.2]);
+  props.push(["drainGrate", PZ[0], PZ[1], 0], ["lampRingL", PZ[0], PZ[1], 0, 3.6]);
   for (let j = 0; j < 4; j++) {
     const a = (j / 4) * Math.PI * 2 + Math.PI / 4;
-    lamps.push({
-      x: PZ[0] + 1.4 * Math.cos(a),
-      y: PZ[1] + 1.4 * Math.sin(a),
-      z: 7.0,
-      r: 9,
-      i: 1.5,
-      c: WARM,
-      hang: true,
-      cone: false,
-    });
+    lamps.push({ x: PZ[0] + 1.4 * Math.cos(a), y: PZ[1] + 1.4 * Math.sin(a), z: 3.4, r: 6.5, i: 1.3, c: WARM, hang: true, cone: false });
   }
-  lamps.push({ x: PZ[0], y: PZ[1], z: 4, r: 13, i: 0.8, c: COLD, hang: true, cone: false }); // cold fill down the void
-  // ---- the market lane at plaza level along the east: stalls against the wall, a lamp over each ----
+  GEO.benches = [
+    [-2.4, 0, E],
+    [2.4, 0, Wd],
+  ].map(([dx, dy, fa]) => [PZ[0] + dx, PZ[1] + dy, fa]);
+  for (const [x, y, fa] of GEO.benches) props.push(["bench2", x, y, fa + Math.PI]);
+  for (const x of [9.6, 22.4]) (props.push(["wellPostC", x, 3.6, 0]), lamp(x, 3.6, 1.3, COLD, 1.4, 4));
+  for (const x of [11.5, 20.5]) props.push(["planterDead", x, 13.7, S]);
+  // the clinic's bench under its windows
+  put("bench2", 5.25, 13.4, E);
+  // ---- the market terraces either side of flight A: stalls in a row along the deck's face, a post in the middle ----
   GEO.stalls = [];
-  for (const t of [-4, 0, 4]) {
-    const f = frontAt(9, SIDE.E, t);
-    if (!f) continue;
-    const [x, y] = spot(f, -0.33);
-    props.push(["stall", x, y, f.fa]);
-    lamp(f, -0.7, 1.15, t % 2 ? [255, 150, 80] : [130, 220, 230], 1.6, 3);
-    GEO.stalls.push({ x, y, fa: f.fa, t });
+  for (const x of [7, 11, 20, 24]) {
+    props.push(["stall", x + 0.5, 21.6, N]);
+    lamp(x + 0.5, 20.8, 1.15, x % 2 ? [255, 150, 80] : [130, 220, 230], 1.5, 3);
+    GEO.stalls.push({ x: x + 0.5, y: 21.6, fa: N });
   }
-  props.push(["crateStack", ...spot(frontAt(9, SIDE.E, -7), -0.3, 0), 0.2]);
-  // the Dry Cell: a warm pool on the plaza before it
-  {
-    const [x, y] = GEO.unit.bar.at(-1.6, 0);
-    lamps.push({ x, y, z: 1.6, r: 5, i: 2.2, c: [255, 130, 80], hang: true, cone: false });
-  }
-  // the landing: a lamp over the lift's door, a bin by the parapet
-  lamps.push({ x: C + 1, y: C + 11.5, z: TOP + 1.3, r: 4.5, i: 1.8, c: AMBER, hang: true, cone: false });
-  props.push(["binS", C - 2.5, C + 13.6, 0, TOP]);
-  // the lamp ring: a lamp over every parapet every 4 cells (across from the pilasters), so the lanes are lit and the
-  // ramp's line shows round the void
-  for (let s = 5; s < FOOT; s += 4) {
-    const [x, y] = at(s, -1.3);
-    lamps.push({ x, y, z: hAt(s) + 1.0, r: 3.2, i: 1.4, c: WARM, hang: true, cone: false });
-  }
+  for (const x of [9.5, 22.5]) (put("wellPost", x, 16.5), lamp(x, 16.5, 1.3, WARM, 1.6, 4));
+  props.push(["crateStack", 12.5, 21.5, 0.2], ["crateStack", 19.5, 21.5, 0.2]);
+  // ---- the deck: a lamp over the lift's door, a bin, benches against the south wall ----
+  lamps.push({ x: 16, y: 27.2, z: 1.3, r: 4.5, i: 1.8, c: AMBER, hang: true, cone: false });
+  props.push(["hoodLamp", 16, 27.94, N, 1.25]);
+  props.push(["binS", 13.4, 27.7, 0], ["bench2", 9.5, 27.75, N], ["bench2", 22.5, 27.75, N]);
   // ---- build the level's lists ----
-  const rects = [],
-    floorh = [],
-    wtop = {};
-  for (let y = 0; y < N; y++) {
+  const rects = [];
+  for (let y = 0; y < H; y++) {
     let x0 = -1;
-    for (let x = 0; x <= N; x++) {
-      const c = x < N ? K[y][x] : "#",
-        o = c === ".";
+    for (let x = 0; x <= W; x++) {
+      const o = x < W && K[y][x] === ".";
       if (o && x0 < 0) x0 = x;
       if (!o && x0 >= 0) (rects.push([x0, y, x - 1, y]), (x0 = -1));
-      if (c === "R") tiles.R.push([x, y]);
     }
-    floorh.push(H[y]);
   }
-  for (const k in WT) if (WT[k] > 0) wtop[k] = WT[k];
-  // the wall looks (O plain concrete, M U Y J shut units' doors, A the Dry Cell's windows, R the parapet) are in js/04d-berth.js
+  const exits = [{ x: 16, y: 2.5, to: "dry-cell", n: "The Dry Cell", in: [16, 3.75] }];
+  GEO.lift = car.lift;
+  GEO.piers = PIERS;
   addLevel({
     id: "well",
     name: "The Well",
-    w: N,
-    h: N,
+    w: W,
+    h: H,
     rects,
     doors,
-    pairs: car.pairs,
+    pairs: [...car.pairs, [15, 2, 16, 2]],
     doorStyle: "frame",
     holds,
     tiles,
+    faces,
     doorTex,
-    low: LOW,
-    step: "R", // the floor's steps show the parapet's cap: one light edge for every step and parapet
+    step: "S", // the steps' risers: a light nosing on plain concrete (js/04d-berth.js)
     props,
     lamps,
     lights: [...(car.lights || [])],
-    floorh,
-    wtop,
+    floorh: FH,
     setups: [{ name: "The Well", foes: [] }],
     spawn: car.lift.arrive,
     walls: "well",
     ceil: CEIL,
     // no `ceils` (not even the car's low one): per-cell ceilings cost three to four times the walls' time in a hall this open
-    air: { fog: 0.05, dens: 0.1, fc: [22, 28, 40], hi: 0.3, hr: 0.3, lc: AMBER },
-    amb: 0.42,
-    gain: 4,
-    // no `warm` wash and no hanging steam: both cost a pass over every pixel; the amber comes from the lamps' own colour
+    air: { fog: 0.04, dens: 0.08, fc: [26, 30, 42], hi: 0.3, hr: 0.3, lc: AMBER },
+    amb: 2.2,
+    gain: 3,
+    litz: CEIL,
+    warm: 0.55, // lamplight turns lit surfaces amber, as in Berth Row and the Dry Cell
+    warmHue: [1.42, 0.9, 0.5],
     seed: 4242,
     dress: 0,
     dust: 60,
     life: "well",
-    // one big concrete hall to the ear and the foot (poured concrete floors), the car tread plate (js/02b-acoustics.js)
     acoustics: {
       room: "concrete",
       floor: "concF",
       zones: [
-        { r: [1, 1, N - 2, N - 2], room: "concrete", size: [N - 2, N - 2], height: 1 },
+        { r: [1, 1, W - 2, H - 2], room: "concrete", size: [W - 2, H - 2], height: 1 },
+        { r: [14, 18, 17, 22], room: "concrete", floor: "stepF", size: [W - 2, H - 2], height: 1 },
+        { r: [14, 10, 17, 14], room: "concrete", floor: "stepF", size: [W - 2, H - 2], height: 1 },
         { r: car.rects[0], room: "hull", floor: "liftF", size: [2, 2], height: 0.12 },
       ],
     },
-    ceilTex: "well", // the Well's ceiling set, once js/06-level.js reads `ceilTex`
-    fx: [{ k: "drip", x: at(FOOT + 4, 0)[0], y: at(FOOT + 4, 0)[1], z: 0.9, every: [1.4, 2.2] }],
-    // the lift: the car from content/lift-car.js; arriving, your eye drifts down across the void to the Dry Cell
+    ceilTex: "well",
+    fx: [{ k: "drip", x: 21.5, y: 12.5, z: 0.9, every: [1.4, 2.2] }],
+    // the lift: the car from content/lift-car.js; arriving, your eye drifts down the stair to the Dry Cell
     lift: { ...car.lift, look: [0, -14], to: "berth-row" },
     exits,
     // where you stand coming back out of the bar (before its door, facing the plaza)

@@ -1227,10 +1227,12 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
 let FHV = null, // this frame: the level's floor height per cell, or null where every floor is flat
   CHV = null, // this frame: the level's ceiling height per cell (`ceils`), or null where it is one height
   PF = 0; // the height of the floor under your eye, smooth
-// the height of cell (i, j) for smoothing; a drop cell counts as `own` so the edge of a walkway doesn't sag
+// the height of cell (i, j) for smoothing; a drop cell counts as `own` so the edge of a walkway doesn't sag, and so does a
+// cell across a ledge (more than MOVE.stepH up or down): the floor is flat right up to a terrace's wall or edge
 function fhCell(i, j, own) {
   if (i < 0 || j < 0 || i >= MW || j >= MH || (CUR.nowalk && CUR.nowalk[j * MW + i])) return own;
-  return FHV[j * MW + i];
+  const h = FHV[j * MW + i];
+  return h - own > MOVE.stepH || own - h > MOVE.stepH ? own : h;
 }
 // the floor's height at a point: a ramp between the cell centres (not steps)
 function fhAt(x, y) {
@@ -1391,6 +1393,7 @@ function floorLod(rd, hh) {
 function drawWalls(CE, FK, TALL, HG) {
   const WT = CUR.wtop; // cells whose wall stops short of the ceiling (a lintel over a door): the height it stops at, from level 0
   FFK = FK;
+  const LZ = CUR.litz || 3; // how far up a wall its lamps' light reaches (level key `litz`, default 3 storeys)
   const MAXG = TALL ? 240 : 64,
     BG = TALL ? CUR.BRG : null,
     BT = TALL ? CUR.BRT : null;
@@ -1514,7 +1517,7 @@ function drawWalls(CE, FK, TALL, HG) {
         const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (no shadow under a short wall's cap)
         FB[y * W + x] = shade(
           c,
-          KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO),
+          KNEE(sb - (zf < LZ ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO),
           x,
           y,
         );
@@ -1556,8 +1559,9 @@ function drawWalls(CE, FK, TALL, HG) {
     const face = (perp, hn) => {
       if (hn - hp > 0.04) {
         const fx = side === 0 ? CY + perp * rdy : CX + perp * rdx,
-          st = CUR.step && hn - hp < 0.3;
-        seg(st ? CUR.step : "#", perp, fx - Math.floor(fx), hp, hn, st ? hn - 1 : hp);
+          st = CUR.step && hn - hp < 0.3,
+          ft = !st && CUR.faces && CUR.faces[my * MW + mx]; // a terrace's face with a look of its own (`faces`: a unit front)
+        seg(st ? CUR.step : ft || "#", perp, fx - Math.floor(fx), hp, hn, st ? hn - 1 : hp);
       }
       hp = hn;
     };

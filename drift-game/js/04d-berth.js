@@ -458,6 +458,70 @@ WTEX.R = mk(
   },
   { wear: 0, grain: 0.06, flat: true },
 );
+// the steps' riser (level key `step`: "S"), hung from its top: a light nosing, plain concrete under it
+WTEX.S = mk((x, y) => (y <= 1 ? [13, y ? 0.1 : -0.15] : [14, 0.12 + (vnz(x / 6, y / 6, 122, 6) - 0.5) * 0.15]), {
+  wear: 0,
+  grain: 0.06,
+  flat: true,
+});
+// a unit's front in the concrete, one cell of it: a lit window (`pane`) or a door with a lit transom (`unitDoor`), in the
+// unit's own colour c; plain concrete above the first storey. kind: frost (a plain lit pane), grille (bars), blind (slats),
+// shelf (goods on shelves behind the glass)
+const unitPane = (kind, c) => (x, y) => {
+  if (x < 2 || x > 29 || y < 5 || y > 26) return wellBody(x, y);
+  if (y > 24) return [13, y === 25 ? -0.1 : 0.15]; // the sill
+  if (x === 2 || x === 29 || y === 5 || y === 24 || x === 15 || x === 16) return [0, 0]; // frame and mullion
+  if (kind === "grille") return x % 3 === 0 || y === 14 || y === 15 ? [0, 0] : [c, 0];
+  if (kind === "blind") return y % 3 === 0 ? [c, 0] : [15, 0.1 + (y % 3) * 0.1];
+  if (kind === "shelf") {
+    if (y === 12 || y === 19) return [15, 0.1];
+    if ((y > 8 && y < 12 && x % 5 === 2) || (y > 15 && y < 19 && x % 5 === 0)) return [7, 0.2];
+  }
+  return [c, 0];
+};
+const unitDoor = (c, mark) => (x, y) => {
+  if (y >= 2 && y <= 3 && x >= 10 && x <= 21) return [c, 0]; // the lit transom: the unit's lamp
+  if (x < 8 || x > 23 || y < 5) return wellBody(x, y);
+  if (x === 8 || x === 23 || y === 5) return [15, 0.3];
+  if (y >= 28) return [15, 0.1];
+  if (mark && y >= 9 && y <= 14 && x >= 12 && x <= 19) return y === 9 || y === 14 || x === 12 || x === 19 ? [0, 0] : [c, 0]; // a small lit window
+  if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
+  return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
+};
+const unitTex = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { up: WTEX.w });
+// the units' looks by name (level keys `faces` and, for the one-letter names, `tiles`): loan sharks (green, bars), debt
+// collector (red, blinds), clinic (pale, frosted), the Hiring Hall (H, amber), a shut unit (lamp dead)
+Object.assign(WTEX, {
+  uLoanW: unitTex(unitPane("grille", 22)),
+  uLoanD: unitTex(unitDoor(22, true)),
+  uDebtW: unitTex(unitPane("frost", 18)),
+  uDebtD: unitTex(unitDoor(18, false)),
+  uClinW: unitTex(unitPane("frost", 27)),
+  uClinD: unitTex(unitDoor(27, true)),
+  uShutD: unitTex(unitDoor(15, false)),
+  uLitD: unitTex(unitDoor(19, false)),
+  H: unitTex(unitPane("frost", 19)),
+});
+// the Well's rails and lamp posts (content/levels/well.js). A rail is a thin solid balustrade 0.9 m high along a terrace's
+// edge, n cells long, a pale cap on it and a lit strip along its foot on the void side: every gallery's edge shows as a line
+const wellRail = n =>
+  model(32 * n, 3, 14, k => {
+    k.box(0, 32 * n - 1, 0, 2, 0, 12, 14);
+    k.box(0, 32 * n - 1, 0, 2, 13, 13, 13);
+    for (let x = 0; x < 32 * n; x += 32) k.box(x, x, 0, 2, 0, 12, 15);
+    k.box(0, 32 * n - 1, 2, 2, 0, 0, 19);
+  });
+for (const n of [1, 2, 3, 4]) PROP_M["wellRail" + n] = Object.assign(wellRail(n), { noShadow: true });
+// a lamp post 3 m high: a steel pole on a foot, a lit head (wellPost amber, wellPostC pale)
+const wellPost = c =>
+  model(5, 5, 46, k => {
+    k.box(1, 3, 1, 3, 0, 2, 15);
+    k.box(2, 2, 2, 2, 3, 39, 15);
+    k.box(0, 4, 0, 4, 40, 43, c);
+    k.box(0, 4, 0, 4, 44, 45, 15);
+  });
+PROP_M.wellPost = Object.assign(wellPost(19), { noShadow: true });
+PROP_M.wellPostC = Object.assign(wellPost(28), { noShadow: true });
 // the Dry Cell's front (tile A): warm lit panes either side of its door, shelves of bottles behind; concrete above
 WTEX.A = Object.assign(
   wall(
@@ -548,6 +612,7 @@ Object.assign(FLOORS, {
   liftF: { name: "lift floor", key: "clank", carry: 1 },
   barF: { name: "stained boards", key: "wood", carry: 0.85 },
   concF: { name: "concrete", key: "clank", carry: 1.1 },
+  stepF: { name: "concrete steps", key: "clank", carry: 1.1 },
 });
 const slat = (x, y) => ((x & 3) < 2 ? [0, 0.15] : [14, 0.05]);
 // the corridor: dark plate with a seam every half cell; a drain strip down the middle. `corrA` for the row of cells on the
@@ -599,6 +664,12 @@ FLOOR_TEX.barF = [
 ];
 // the Well: poured concrete, one slab a cell, a two-texel joint on its edges (so it holds still on the far copies)
 FLOOR_TEX.concF = [mk((x, y) => (x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.1 + fbase(x, y, 116) * 0.8]), { wear: 0, grain: 0.06 })];
+
+// the Well's stair treads: the same concrete with a pale nosing along the north edge (both flights fall to the north), so
+// each step shows from above
+FLOOR_TEX.stepF = [
+  mk((x, y) => (y <= 2 ? [13, y === 2 ? 0.2 : -0.1] : x <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 123) * 0.8]), { wear: 0, grain: 0.06 }),
+];
 
 // ---- ceilings, by name: CEIL_SETS[name] is a list like CEILS (06-level reads it with a level's `ceilTex`, once the engine has it)
 const CEIL_SETS = {
