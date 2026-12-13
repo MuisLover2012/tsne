@@ -5112,8 +5112,10 @@ hide people
       promptCB && promptCB();
       sim(1.5);
       r.shut = DOORS[L0.door[1] * MW + L0.door[0]].open < 0.05 && !!INTRO.ride;
-      r.shakes = P.shake > 0;
-      r.pulse = DLIGHTS.some(l => l.k === "pulse" && l.live);
+      const pit = P.pitch;
+      sim(0.5);
+      r.sways = Math.abs(P.pitch - pit) > 0.01; // the car rocks the view gently
+      r.lamps = DLIGHTS.some(l => l.k === "shaft" && l.lv > 0.05) || (sim(0.4), DLIGHTS.some(l => l.k === "shaft" && l.lv > 0.05)); // lamps slide past
       const x = P.x;
       sim(1.5);
       r.still = Math.abs(P.x - x) < 0.01;
@@ -5462,12 +5464,35 @@ hide people
       const a0 = LEVEL.lift.arrive[2],
         rel = [P.x - A[0], P.y - A[1]];
       promptCB();
-      let swapped = null;
-      for (let i = 0; i < 9 * 60; i++) {
+      let swapped = null,
+        before = null,
+        diff = -1,
+        swapAt = -1;
+      const ms = [],
+        shot = () => Uint32Array.from(U32);
+      for (let i = 0; i < 12 * 60; i++) {
+        const id = LEVEL.id,
+          t0 = performance.now();
         sim(1 / 60);
+        renderWalk();
+        present();
+        ms.push(performance.now() - t0);
         fades.push(INTRO.fade);
+        if (LEVEL.id !== id) {
+          // the frame that built the next level: the car stood still, so the picture should be the one before
+          swapAt = i;
+          const now = shot();
+          let n = 0;
+          for (let k = 0; k < now.length; k += 7) for (const sh of [0, 8, 16]) n += Math.abs(((now[k] >> sh) & 255) - ((before[k] >> sh) & 255));
+          diff = n / ((now.length / 7) * 3); // the mean difference of a colour channel (two frames in a row differ by about 1)
+        }
         if (swapped === null && LEVEL.id === "lift-test-b") swapped = liftDoors().every(d => d.open < 0.1);
+        before = shot();
       }
+      const med = [...ms].sort((a, b) => a - b)[ms.length >> 1];
+      r.noHitch = ms.every((m, i) => i === swapAt || i === swapAt + 1 || m < Math.max(80, med * 5)); // no frame of the ride is long, but the swap's
+      r.swapStill = swapAt > 0 && diff < 5; // the swap frame looks like the frame before it
+      r.info = [+Math.max(...ms.filter((m, i) => i !== swapAt && i !== swapAt + 1)).toFixed(1), +med.toFixed(1), swapAt, +diff.toFixed(2)];
       const B = LEVEL.lift.arrive;
       r.swapShut = swapped === true;
       r.never = Math.max(...fades) === 0; // no black, no blink
@@ -5479,7 +5504,7 @@ hide people
       r.back = $("prompt").textContent.includes("go up");
       return r;
     });
-    check("lift: doors shut together, the next level loads behind them, you stand in the same place of the same car, no blink, doors open", Object.values(ride).every(Boolean), ride);
+    check("lift: doors shut together, the next level loads behind them, you stand in the same place of the same car, no blink, no long frame (the swap frame looks like the one before it), doors open", Object.values(ride).every(Boolean), ride);
     const chat = await rv(() => {
       const r = {};
       introGo("berth-row");

@@ -4,7 +4,7 @@
 // hands you 5 cells (a short acted scene); the door shuts; you must dress (the closet) before the door will let you out; walk
 // Berth Row (its people are life scenes, 18v) to the lift, press the panel: the doors shut, a heavy ride of a few seconds, and
 // the doors open on the next level (`well`). Where things are lives in the levels (`intro`, `lift`), the lines and the quest in
-// content/intro.js (INTRO_DATA); this file is the flow and the lift, and works for any level with a `lift` block.
+// content/intro.js (INTRO_DATA); this file is the flow. The lift ride is js/18x-transit.js.
 const INTRO = { on: false, step: 0, dressed: false, met: false, lock: null, t: 0, ride: null, fade: 0, idle: 0 };
 // steps: 0 not in the intro, 1 answer the door, 2 get dressed, 3 go down to the bar (dressed), 5 in the bar (meet the man), 6 met him
 const introSpot = k => (LEVEL.intro && LEVEL.intro[k]) || null;
@@ -150,17 +150,6 @@ on("built", () => {
     });
   }
   for (const e of LEVEL.exits || []) CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => "go in", f: () => introExit(e) });
-  const L = LEVEL.lift;
-  if (L)
-    CUR.things.push({
-      get x() {
-        return !INTRO.ride && !INTRO.lock ? L.panel[0] : -99;
-      },
-      y: L.panel[1],
-      n: "Lift panel",
-      a: () => L.verb || "go " + (LEVELS[L.to] ? "down" : "on"), // the word is the level's (lift.verb: "go down", "go up")
-      f: introRide,
-    });
 });
 // ---- exits: a door to another level. E on it, or walking in, fades out, loads `to`, and puts you at its `arrive` (else `spawn`) ----
 const EXIT = { t: -1, to: null, cool: 0 };
@@ -326,125 +315,7 @@ function introLock(dt) {
 }
 // dressed before Hob came: the step moves on with the knock
 on("cutend", d => d.name === INTRO_DATA.cellsScene && INTRO.dressed && (INTRO.step = 3));
-// ---- the lift: press the panel, the doors shut, a rumble, lamps passing, the doors open on the next level ----
-// the doors of the lift in this level: `lift.doors` (a wide goods lift has several side by side), else the one `lift.door`
-function liftDoors() {
-  const L = LEVEL.lift;
-  return L ? (L.doors || [L.door]).map(d => DOORS[d[1] * MW + d[0]]).filter(Boolean) : [];
-}
-// open the lift's doors to this much (0 shut, 1 wide)
-function liftHold(v) {
-  for (const d of liftDoors()) d.hold = v;
-}
-// press the panel: the ride starts (the doors shut together)
-function introRide() {
-  const L = LEVEL.lift,
-    to = LEVELS[L.to];
-  if (!to) return void toast("The lift does not move.", 1.6);
-  INTRO.ride = { t: 0, x: P.x, y: P.y, to: L.to, phase: 0 };
-  setPrompt(null);
-  sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
-  passingLamps(true);
-}
-// the lamps that pass the door gap in a ride: the level's "pulse" lights (liftCar makes two in the lobby by the door)
-function passingLamps(on) {
-  for (const l of DLIGHTS) if (l.k === "pulse") l.live = on;
-}
-// swap to the next level while the doors are shut, and put you in the same place of its car: your spot and your eye are carried over from
-// one car to the other (turned if the two cars face different ways), so the one thing that changes is what the doors will open on
-function rideSwap() {
-  const R = INTRO.ride,
-    A0 = LEVEL.lift.arrive,
-    { a, pitch, cr } = P,
-    rx = P.x - A0[0],
-    ry = P.y - A0[1];
-  introGo(R.to);
-  const A1 = LEVEL.lift.arrive,
-    da = A1[2] - A0[2],
-    c = Math.cos(da),
-    s = Math.sin(da);
-  P.x = A1[0] + rx * c - ry * s;
-  P.y = A1[1] + rx * s + ry * c;
-  P.a = a + da;
-  P.pitch = pitch;
-  P.cr = cr;
-  R.x = P.x;
-  R.y = P.y;
-  R.swapped = true;
-  liftHold(INTRO_DATA.ride.gap ?? 0.04);
-  passingLamps(true);
-  $("toast").style.display = "none";
-  emit("lift", { to: R.to });
-}
-// each frame of a ride: the doors shut together, the car shudders and rumbles with lamps sliding past the gap, the next level is made
-// while the doors are shut, the car settles, then the doors open (arriveTick) on the other level. The screen never goes black.
-function rideTick(dt) {
-  const R = INTRO.ride,
-    RD = INTRO_DATA.ride,
-    gap = RD.gap ?? 0.04;
-  R.t += dt;
-  P.x = R.x;
-  P.y = R.y; // you stay in the car; you can look about
-  P.vx = P.vy = 0;
-  const L = LEVEL.lift;
-  if (R.phase === 0) {
-    liftHold(Math.max(gap, 1 - R.t / RD.shut));
-    if (R.t > RD.shut + 0.2) {
-      R.phase = 1;
-      R.t0 = R.t;
-      sfx("clankL", 1, { pos: [L.at[0], L.at[1]] });
-    }
-  } else if (R.phase === 1) {
-    const u = R.t - R.t0,
-      k = Math.min(1, u / 0.8) * Math.min(1, (RD.time - u) / 0.9);
-    P.shake = Math.max(P.shake, 0.05 * Math.max(0, k) + (Math.sin(u * 17) > 0.8 ? 0.03 : 0)); // a heavy old car: a steady shudder and jolts
-    if (Math.floor(u * 1.3) !== Math.floor((u - dt) * 1.3))
-      sfx("clankL", 0.35 + 0.2 * Math.random(), { pos: [L.at[0], L.at[1]] });
-    if (Math.floor(u * 4) !== Math.floor((u - dt) * 4)) sfx("deck", 0.25 * k, { pos: [L.at[0], L.at[1]] });
-    if (u > RD.time * 0.6 && !R.swapped) rideSwap(); // made while the car is loud and shaking
-    if (u > RD.time) {
-      R.phase = 2;
-      R.t0 = R.t;
-    }
-  } else if (R.phase === 2) {
-    // the car settles; a breath of stillness, then the lamps stop and the doors open
-    if (R.t - R.t0 > 0.35) {
-      passingLamps(false);
-      INTRO.ride = null;
-      INTRO.arrive = { t: 0 };
-    }
-  }
-}
-// arriving: the car is still, a bell, then the doors slide open on the new place
-function arriveTick(dt) {
-  const A = INTRO.arrive,
-    L = LEVEL.lift;
-  A.t += dt;
-  if (!A.bell && A.t > 0.3) {
-    A.bell = 1;
-    sfx("tink", 0.9);
-    sfx("hatch", 0.9, { pos: [L.at[0], L.at[1]] });
-  }
-  if (A.t > 0.6) liftHold(clamp((A.t - 0.6) / 1.2, 0.04, 1));
-  // as the doors open your eye drifts slowly to the view (`lift.look: [turn, pitch]` from where you face), until you move the mouse
-  if (L.look && !A.free) {
-    if (A.a0 === undefined) ((A.a0 = P.a), (A.p0 = P.pitch));
-    if (Math.abs(mdx) + Math.abs(mdy) > 0.5) A.free = true;
-    else {
-      const u = clamp((A.t - 1.0) / 2.2, 0, 1),
-        e = u * u * (3 - 2 * u);
-      P.a = A.a0 + L.look[0] * e;
-      P.pitch = A.p0 + L.look[1] * e;
-    }
-  }
-  if (A.t > (L.look ? 3.4 : 2.2)) {
-    liftHold(1); // the doors stay open on the new place
-    INTRO.arrive = null;
-  }
-}
 on("tick", d => {
-  if (INTRO.ride) rideTick(d.dt);
-  else if (INTRO.arrive) arriveTick(d.dt);
   INTRO.on && INTRO.step === 1 && !INTRO.lock && !INTRO.opened && introIdle(d.dt);
 });
 // Esc out of Hob's talk: he is still at the open door, and E offers to talk to him again (not "open it")
