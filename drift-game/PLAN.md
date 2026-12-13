@@ -99,3 +99,5 @@ Each layer only uses the ones below it.
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
     from their cap, far copies of every texture (16, 8) so far surfaces stop shimmering, a little more ambient light.
+  - [x] Round 3: the Well rebuilt from scratch as a stepped atrium: three terraced floors, one straight stair on the axis from the
+    lift to the Dry Cell, piers every 4 cells, rails on every drop, units in the bays (floors, walls and thin rail props only).

@@ -5145,50 +5145,51 @@ hide people
       const r = {};
       INTRO.on = false;
       introGo("well");
-      r.size = LEVEL.w >= 30 && LEVEL.ceil >= 9;
-      r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.look && LEVEL.doorStyle === "frame";
-      r.shops = ["hall", "store", "loan", "debt", "clinic", "bar"].every(k => WELL_GEO.unit[k]);
-      const bd = WELL_GEO.barDoor;
-      r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 8; // the Dry Cell, the debt collector, the clinic, service doors, the lift
-      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) >= 3.4 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
-      // the plan's pieces: stalls, benches round the drain, the lamp ring, a column at every pilaster (every 4 cells), few props
-      r.dress = WELL_GEO.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = PROPS.filter(p => p.m === "column").length >= 18 && PROPS.length <= 100;
+      const G = WELL_GEO, fh = (x, y) => CUR.fh[(y | 0) * MW + (x | 0)];
+      r.size = LEVEL.w >= 30 && LEVEL.ceil >= 6;
+      r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.look && LEVEL.doorStyle === "frame" && LEVEL.lift.verb === "go up";
+      r.shops = ["hall", "store", "loan", "debt", "clinic"].every(k => G.unit[k]);
+      const bd = G.barDoor;
+      r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 5; // the Dry Cell's pair, the Hiring Hall, the lift's pair
+      r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
+      // the plan's pieces: stalls, benches by the drain, the lamp ring, a pier every 4 cells along each gallery, few props
+      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
+      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "#" && MAP[y][MW - 1 - x] === "#") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 170;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
       r.people = people >= 25 && people <= 35 ? true : people;
-      r.low = CUR.low > 0 && MAP.some(row => row.includes("R"));
-      // a parapet is waist high: you see over it, you cannot walk through it
-      let ry = MAP.findIndex(row => row.includes("R"));
-      r.solid = solid(MAP[ry].indexOf("R") + 0.5, ry + 0.5);
-      // the lane is walkable, the drop beside the parapet is not
-      const ln = WELL_GEO.at(50, 0);
-      r.walk = !solid(ln[0], ln[1]);
-      r.drop = solid(...WELL_GEO.at(50, -2)); // the parapet on the void side
-      // life scenes run near you
-      const g = WELL_GEO.at(50, 0.8);
-      P.x = g[0]; P.y = g[1]; P.a = 0;
-      sim(5);
-      r.running = LIFE.list.filter(L => L.state === "run").length >= 3;
-      // one building, no drops: no open floor beside open floor more than a step lower (a parapet or a wall is always between)
+      // ONE way down, on the axis from the lift to the bar: every step along it is a step you can walk (0.25 or less), 3 down to 0
+      let worst = 0, mono = true;
+      for (let y = 27; y > 3; y--) { const d = fh(16, y) - fh(16, y - 1); worst = Math.max(worst, d); if (d < 0) mono = false; }
+      r.stair = mono && worst <= 0.26 && fh(16, 27) === 3 && fh(16, 3) === 0 && fh(16, 16) === 1.5;
+      // every edge where the floor drops more than a step has a rail, and stops you; the stair is the only way between floors
       let edges = 0;
       for (let y = 1; y < MH - 1; y++)
         for (let x = 1; x < MW - 1; x++)
           for (const [ax, ay] of [[1, 0], [0, 1]])
-            if (MAP[y][x] === "." && MAP[y + ay][x + ax] === "." && Math.abs(CUR.fh[y * MW + x] - CUR.fh[(y + ay) * MW + x + ax]) > 0.3) edges++;
-      r.noDrops = edges === 0 ? true : edges;
-      // the arrival: from the lift car you see over the landing's sill and across the void to the Dry Cell's marquee
+            if (MAP[y][x] === "." && MAP[y + ay][x + ax] === "." && Math.abs(fh(x, y) - fh(x + ax, y + ay)) > MOVE.stepH) edges++;
+      const railed = PROPS.reduce((n, p) => n + (/^wellRail(\d)/.test(p.m) ? +p.m.slice(8) : 0), 0);
+      r.rails = edges > 60 && railed === edges ? true : [edges, railed];
+      Object.assign(P, { x: 10.5, y: 23.6, a: -Math.PI / 2, vx: 0, vy: 0 }); // on the deck, walking at the rail
+      keys.KeyW = true; sim(1.5); keys.KeyW = false;
+      r.stops = P.y > 23.1 && fh(P.x, P.y) === 3;
+      // built from floors, walls and rails only: no short walls, no cut-off walls (what drew badly in the old hall)
+      r.plain = !CUR.low && !CUR.wtop && !MAP.some(row => row.includes("R")) && CUR.step === "S";
+      // the arrival: from the top of the stair you see down it, over every step, to the Dry Cell's door
       {
-        const [sx0, sy0] = LEVEL.spawn, eye = CUR.fh[(sy0 | 0) * MW + (sx0 | 0)] + 0.6, [tx, ty] = WELL_GEO.unit.bar.at(-0.05, 0), tz = 1.65;
+        const sx0 = 16, sy0 = 23.5, eye = 3.6, tx = bd.x, ty = bd.y + 0.6, tz = 0.5;
         let clear = true;
-        for (let k = 0.02; k < 0.98 && clear; k += 0.005) {
-          const x = sx0 + (tx - sx0) * k, y = sy0 + (ty - sy0) * k, z = eye + (tz - eye) * k, c = MAP[y | 0][x | 0], i = (y | 0) * MW + (x | 0);
-          const top = c === "." || c === "D" ? -9 : c === "R" ? CUR.fh[i] + CUR.low : CUR.wtop && CUR.wtop[i] ? CUR.wtop[i] : 99;
-          if (top > z) clear = false;
+        for (let q = 0.02; q < 0.98 && clear; q += 0.005) {
+          const x = sx0 + (tx - sx0) * q, y = sy0 + (ty - sy0) * q, z = eye + (tz - eye) * q;
+          if (MAP[y | 0][x | 0] !== "." || fh(x, y) > z) clear = false;
         }
-        r.arrival = clear;
+        r.arrival = clear && Math.abs(LEVEL.spawn[0] - bd.x) < 0.01; // and the lift stands on the same axis as the door
       }
+      // life scenes run near you
+      Object.assign(P, { x: 16, y: 17, a: 0 });
+      sim(5);
+      r.running = LIFE.list.filter(L => L.state === "run").length >= 3;
       // the quest points at the bar door while you are in the Well
       INTRO.on = true; INTRO.step = 3; INTRO.dressed = true; introQuest(true);
       const w = QUEST_LOG.find(q => q.id === "job").steps[2].where();
@@ -5196,18 +5197,18 @@ hide people
       INTRO.on = false; introQuest(false);
       return r;
     });
-    check("well: one square atrium with a lift, six fronts, real doors, floor heights 3.5 to 0, stalls, benches, a lamp ring, columns every bay, 25-35 people who talk, parapets, no drops, the bar seen from the lift, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    check("well: a stepped atrium with a lift, five units and the bar on one axis, real doors, floors 3 / 1.5 / 0, one stair of walkable steps, a rail on every drop, piers every 4 cells, stalls, benches, a lamp ring, 25-35 people who talk, the bar seen from the stair's top, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
       INTRO.on = false;
       introGo("well");
-      // no lettering: no neon or lettered sign anywhere in the Well; the shops and the bar are marked by plain lamp hoods
-      r.noLetters = !PROPS.some(p => /^neon|^signBox/.test(p.m)) && /^hoodLamp/.test(WELL_GEO.unit.bar.sign) && !WTEX.A.up.c.some(c => c >= 16);
-      // lined up: one world-aligned concrete look for every plain wall and the outer wall, one floor look on every open cell
+      // no lettering: no neon or lettered sign anywhere in the Well; the units and the bar are marked by their light
+      r.noLetters = !PROPS.some(p => /^neon|^signBox/.test(p.m)) && !WTEX.A.up.c.some(c => c >= 16);
+      // lined up: one world-aligned concrete look for every plain wall, and two floor looks (the slab, the stair's treads) besides the lift's
       const fl = new Set();
-      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === "." && CUR.fh[y * MW + x] < 3.4) fl.add(CFL[y * MW + x]);
-      r.lined = WV.well.length === 1 && WTEX.w.wa && WTEX.O === WTEX.w && WTEX.M.up === WTEX.w && fl.size === 1;
+      for (let y = 0; y < 28; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === ".") fl.add(CFL[y * MW + x]);
+      r.lined = WV.well.length === 1 && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size === 2;
       // far copies: every texture has 64, 32, 16 and 8; the 16 copy of the Well's concrete keeps its joints whole (a full row and
       // column) and has no lone specks of another colour
       const c3 = WTEX.w.c3;
@@ -5215,22 +5216,22 @@ hide people
       for (let i = 0; i < 16; i++) row = row && c3[i] === 15 && c3[i * 16] === 15;
       for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) if (c3[y * 16 + x] !== 14) specks++;
       r.far = WTEX.w.mc.length === 4 && FLT[0][0].ms[3].length === 64 && row && specks === 0;
-      // short walls from the top: the parapet's cap (light steel, never a glow) is the first thing under its top edge
-      const C = WELL_GEO.C;
-      Object.assign(P, { x: C - 12.5, y: C + 0.5, a: 0, vx: 0, vy: 0 }); // in the top ring's west lane, facing its parapet
+      // a unit's front is the face of the terrace over it (`faces`): from the market terrace, the loan sharks' door is drawn
+      // under the top gallery's edge, its lit transom glowing
+      Object.assign(P, { x: 7.5, y: 20.5, ex: 7.5, ey: 20.5, a: Math.PI, vx: 0, vy: 0 });
       renderWalk();
-      const perp = C - 10 - P.x, top = CUR.fh[C * MW + C - 10] + CUR.low - PF,
-        ty = Math.ceil(HZ - (top - CHt) * (FV / perp)) + 1, px = FB[ty * W + (W >> 1)];
-      r.capTop = ((px - 16) / NL | 0) === 13 && !WTEX.R.c.some(c => c >= 16) && CUR.step === "R";
-      // lit enough: the Well's ambient is no darker than the deck's rooms' usual
-      r.lit = LEVEL.amb <= 0.45;
+      let lit = 0; // the transom's glowing texels in the middle column (a glow keeps its colour 3 at any light)
+      for (let y = 0; y < HZ; y++) if (FB[y * W + (W >> 1)] >= XE) lit++;
+      r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanD && lit >= 2;
+      // lit by its lamps: a lamp over every bay's door on both floors, pools on a dark ground, lamplight amber
+      r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === LEVEL.ceil;
       return r;
     });
-    check("well clean: no neon lettering; the bar and shops marked by plain lamp hoods", clean.noLetters, clean);
-    check("well clean: one world-aligned concrete for every plain wall, one floor look on every open cell", clean.lined, clean);
+    check("well clean: no neon lettering; the units and the bar are marked by their light", clean.noLetters, clean);
+    check("well clean: one world-aligned concrete for every plain wall, one slab and one tread look on the floors", clean.lined, clean);
     check("far copies: textures have 16 and 8 copies that keep the Well's joints whole and drop lone specks", clean.far, clean);
-    check("short walls are drawn from their top: the parapet's light-steel cap (no glow) shows under its edge; low steps share it", clean.capTop, clean);
-    check("well clean: lit evenly enough to read (ambient no darker than 0.45)", clean.lit, clean);
+    check("faces: a terrace's face takes a unit's front (level key `faces`), plain concrete above its first storey", clean.faces, clean);
+    check("well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit to the roof (`litz`)", clean.lit, clean);
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])
@@ -5248,46 +5249,42 @@ hide people
       introGo("well");
       return r;
     });
-    // floor heights: your floor falls along the spiral, the renderer draws it, people stand on it; other levels stay flat
+    // floor heights: your floor falls down the stair, the renderer draws it, people stand on it; other levels stay flat
     const fhs = await iv(() => {
       const r = {};
       INTRO.on = false;
       introGo("well");
-      const hAt = deg => {
-        const [x, y] = WELL_GEO.at(deg, 0);
+      const hAt = (x, y) => {
         P.x = P.ex = x;
         P.y = P.ey = y;
         renderWalk();
         return [PF, FHV === CUR.fh];
       };
-      const a = hAt(5), b = hAt(60), c = hAt(118);
-      r.falls = a[0] > b[0] + 0.4 && b[0] > c[0] + 0.4 && a[0] > 1.3 && c[0] < 0.2;
+      const a = hAt(16, 24.5), b = hAt(16, 16.5), c = hAt(16, 6.5);
+      r.falls = a[0] === 3 && b[0] === 1.5 && c[0] === 0;
       r.on = a[1] && b[1];
-      // walking along the lane the eye moves smoothly (the floor steps a little once a bay; the eye ramps over it)
+      // walking down the stair the eye moves smoothly (the floor is steps; the eye ramps over them)
       let worst = 0, last = null;
-      for (let d = 40; d < 58; d += 0.5) {
-        const [x, y] = WELL_GEO.at(d, 0);
-        P.ex = x; P.ey = y; CX = x; CY = y;
-        FHV = CUR.fh;
-        const h = fhAt(x, y);
+      FHV = CUR.fh;
+      for (let y = 23.5; y > 9; y -= 0.25) {
+        const h = fhAt(16, y);
         if (last !== null) worst = Math.max(worst, Math.abs(h - last));
         last = h;
       }
       r.smooth = worst < 0.1;
-      // over the parapet the ring below is a turn lower
-      const [sx, sy] = WELL_GEO.at(50, -6);
-      r.shaft = fhAt(sx, sy) < fhAt(...WELL_GEO.at(50, 0)) - 1.5;
-      // a person on the upper lane is lifted by the difference between the floors
-      FHV = CUR.fh;
-      PF = fhAt(...WELL_GEO.at(118, 0));
-      r.lift = FHO(...WELL_GEO.at(5, 0)) > 3;
+      // over the rail the floor below is a storey lower, and a floor is flat right up to a ledge (no ramp into the drop or the wall)
+      r.shaft = fhAt(6.5, 16.5) === fhAt(3.5, 16.5) - 1.5;
+      r.ledge = fhAt(4.95, 16.5) === 3 && fhAt(5.05, 16.5) === 1.5;
+      // a person on the deck is lifted by the difference between the floors
+      PF = fhAt(16, 6.5);
+      r.lift = FHO(16, 24.5) === 3;
       useLevel("training");
       resetRoom(4);
       renderWalk();
       r.flat = FHV === null && PF === 0 && !CUR.fh && FHO(5, 5) === 0;
       return r;
     });
-    check("floor heights: the floor under you falls along the spiral, smooth, the ring below a turn lower, anything standing there is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
+    check("floor heights: the floor under you falls down the stair, smooth, flat up to each ledge, the floor past a rail a storey lower, anything standing higher is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};

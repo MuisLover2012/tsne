@@ -1,4 +1,5 @@
-// Stills of the Well from four fixed spots (lift arrival, landing parapet, ramp corner, plaza with the bar), the same every run:
+// Stills of the Well from twelve fixed spots (lift arrival, the deck, each gallery, the stair, the terraces, the plaza, the bar
+// door), the same every run:
 // node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]  (default outdir /tmp; --deck also prints a hash of
 // training deck frames, to see whether an engine change kept them identical)
 const { chromium } = require("playwright");
@@ -10,7 +11,7 @@ const args = process.argv.slice(2),
   PRE = arg("--prefix", "well-");
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => {
     window.requestAnimationFrame = () => 0;
     let s = 7;
@@ -69,36 +70,45 @@ const args = process.argv.slice(2),
     introGo("well");
     INTRO.lock = null;
     introFade(0);
+    S.armed = false;
     while (LAZY.length) warmModels(50);
-    const G = WELL_GEO,
-      [sx, sy] = LEVEL.spawn,
-      bar = G.unit.bar.at(-7, -0.8);
+    const [sx, sy] = LEVEL.spawn,
+      N = -Math.PI / 2;
+    // name, x, y, facing, pitch (pixels up or down)
     return [
-      ["1-lift-arrival", sx, sy, -Math.PI / 2],
-      ["2-landing-parapet", G.C - 3.5, G.C + 11.5, -Math.PI * 0.72],
-      ["3-ramp-corner", ...G.at(G.foot - 30, 0.6), -0.35],
-      ["4-plaza-bar", bar[0], bar[1], G.unit.bar.fa + Math.PI + 0.1],
+      ["01-lift-arrival", sx, sy, N, 0],
+      ["02-deck-stair-top", 16, 24.6, N, -14],
+      ["03-top-gallery-west", 3.6, 25.2, N - 0.12, 0],
+      ["04-top-gallery-east", 28.2, 25.2, N + 0.1, 0],
+      ["05-flight-a", 16, 20.5, N, -10],
+      ["06-landing-west", 15.5, 16.4, Math.PI - 0.45, 0],
+      ["07-landing-east", 16.5, 16.4, 0.45, 0],
+      ["08-mid-gallery-west", 7.2, 15.2, N - 0.1, 0],
+      ["09-flight-b", 16, 12.5, N, -8],
+      ["10-plaza-bar", 16, 8.2, N, 0],
+      ["11-plaza-back", 16, 4.6, -N, 6],
+      ["12-over-the-rail", 4.55, 12.5, 0.5, -40],
     ];
   });
-  for (const [n, x, y, a] of spots) {
+  for (const [n, x, y, a, pitch] of spots) {
     await pg.evaluate(
-      ([x, y, a]) => {
+      ([x, y, a, pitch]) => {
         for (let i = 0; i < 90; i++) {
           TIME += 1 / 60;
           FDT = 1 / 60;
-          Object.assign(P, { x, y, a, vx: 0, vy: 0 });
+          Object.assign(P, { x, y, a, pitch, vx: 0, vy: 0 });
           INTRO.lock = null;
           updWalk(1 / 60);
           mdx = mdy = 0;
         }
-        Object.assign(P, { x, y, a, vx: 0, vy: 0 });
+        Object.assign(P, { x, y, a, pitch, vx: 0, vy: 0 });
         introFade(0);
         for (const id of ["toast", "prompt", "bark"]) $(id).style.visibility = "hidden";
         renderWalk();
         updHud(0);
         present();
       },
-      [x, y, a],
+      [x, y, a, pitch],
     );
     await pg.screenshot({ path: path.join(OUT, PRE + n + ".png") });
   }

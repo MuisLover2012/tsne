@@ -139,7 +139,10 @@ function buildRoom() {
     air: L.air,
     fcat: new Array(W * H).fill("s"),
     spawn: L.spawn,
-    faces: L.faces ? Object.fromEntries(Object.entries(L.faces).flatMap(([ch, cells]) => cells.map(([x, y]) => [y * W + x, ch]))) : null, // `faces`: { key: [[x, y], ...] }, raised floor cells whose faces (down to a lower floor) take the look WTEX[key]
+    faces: L.faces
+      ? Object.fromEntries(Object.entries(L.faces).flatMap(([ch, cells]) => cells.map(([x, y]) => [y * W + x, ch])))
+      : null, // `faces`: { key: [[x, y], ...] }, raised floor cells whose faces (down to a lower floor) take the look WTEX[key]
+    fog: L.fog || 0, // `fog`: how fast surfaces darken with distance, per cell (default 0.1; a long hall asks for less)
     litz: L.litz || 0, // `litz`: how many storeys up a wall the lamps at its foot light it (default 3; a tall hall asks for more)
     step: L.step || null, // `step`: the WTEX key of a low step's face between floor heights (else plain wall)
     low: L.low || 0, // height of the short wall cells (tiles R and Q: parapets and counters you can see over), 0 for none

@@ -13,11 +13,11 @@ content/
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
     lift-test.js       two lift lobbies that prove the lift car (`lift-test`, `lift-test-b`)
     berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro (also reachable as `berth`)
-    well.js            the Well, the main hall: one square atrium, one ramp round the void, five units and the Dry Cell (shares WELL_GEO)
+    well.js            the Well, the main hall: a stepped atrium, one straight stair on its axis from the lift to the Dry Cell, five units (shares WELL_GEO)
     dry-cell.js        the Dry Cell, the bar at the bottom of the Well, with the Stranger (the end of the built intro)
   life/
     berth-row.js       the little scenes between the people of Berth Row (js/18v-life.js, guide LIFE.md)
-    well.js            the 33 people of the Well: queue, tout, collectors, preacher, dynamo hands, porters, wardens ...
+    well.js            the 34 people of the Well: queue, tout, collectors, preacher, dynamo hands, stall keepers, wardens ...
     dry-cell.js        the few worn people of the bar (js/18v-life.js)
   intro.js             the intro's words, numbers and the hand-over scene (js/18u-intro.js)
   space/
@@ -67,6 +67,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `holds`, `unlocked`, `fx`, `life` | doors held open, shut or part open `[[x, y, 0..1]]` (a shut one says "Locked." on E, unless it is in `unlocked: [[x, y]]`, which E slides open until you walk away); ambient decay `[{ k: "steam" \| "sparks" \| "drip", x, y, z, ... }]`; the name of a list of life scenes (`addLife`). All in `LIFE.md` |
 | `lift`, `intro` | the lift: `{ door: [x, y], doors: [[x, y], ...] (a wide lift: all open together), look: [turn, pitch] (a slow look on arriving), at: [x, y], panel: [x, y], arrive: [x, y, facing], to: level id floor, verb }` (js/18x-transit.js: E on the panel rides to `to`, where you arrive standing at its `lift.arrive` with the door opening); `intro`: where the intro's door, closet and goal are (berth-row.js) |
 | `low`, `step`, `nowalk`, `floorh` | `low`: the height (0.36 is waist high for your 0.6 eye) of the short wall cells, tiles `R` (a parapet) and `Q` (a counter): you see over them, they stop you and shots; their texture hangs from their top (the top rows of a storey: the cap) and a thin top is drawn (js/13-walk.js drawWalls). `step`: the tile whose look a low step between floor heights takes, hung from its top (the Well: `"R"`, the parapet's cap). `nowalk`: `[[x, y], ...]` open cells you cannot walk on (a drop). `floorh`: rows (`h` of them, `w` numbers each) of per-cell floor heights in cells; a level that has it gets real heights: your eye, people, props, lamps and the floors and walls follow them (`drawWalls`, `floorSpan` in js/13-walk.js). Walls run down to the lowest value, a higher cell shows its edge, a negative cell is a shaft. A level without it is flat as before |
+| `faces`, `litz`, `fog` | `faces`: `{ key: [[x, y], ...] }`, raised floor cells whose faces down to a lower floor take the look `WTEX[key]` instead of plain wall (the Well's units under its galleries: `uLoanW`/`uLoanD`, `uDebtW`/`uDebtD`, `uClinW`/`uClinD` window and door, `uShutD`/`uLitD` a shut berth door; the look is hung from the lower floor, and its `up` look goes above the first storey). `litz`: how many storeys up a wall the lamps at its foot light it (default 3; the Well: its roof). `fog`: how fast surfaces darken with distance, per cell (default 0.1; the Well 0.035) |
 | `wtop` | `{ "x,y": height }`: walls that stop at this height from level 0 instead of the ceiling (indoor levels) |
 | `exits`, `arrive` | doors to other levels: `exits: [{ x, y, to: "level id", n: "name", in: [x, y] }]`. E on the door (x, y is the door's middle) fades out, loads `to` and puts you at that level's `arrive: [x, y, facing]` (else its `spawn`), then fades in (js/18u-intro.js `introExit`). With `in`, walking to that point behind the door (a real door cell, opens as you come) goes too. A level's own `arrive` is where you stand coming back out through it. Event `exit { to, from }` |
 | `spots` | optional: named places a cutscene aims at, `{ name: [x, y, facing] }` (Runner Seven: helm, seat2, closet, lockDoor, lock, hold, ...) |
@@ -130,6 +131,8 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `counterShop` | 1.0 x 0.31 x 0.53 | shop counter 0.95 m with a till |
 | `shutter` | 0.97 x 0.09 x 0.97 | roll shutter half raised, for a shop front |
 | `signBox`, `signBoxC`, `signBoxG`, `signBoxR` (thru) | 0.94 x 0.06 x 0.34 | lit sign with script: amber, cyan, green, red |
+| `wellRail1` .. `wellRail4` (js/04d-berth.js) | 1..4 x 0.09 x 0.44 | a thin solid balustrade 0.9 m high, n cells long: pale cap, a lit strip along its foot on the front (void) side. The Well places them itself along every drop |
+| `wellPost`, `wellPostC` (js/04d-berth.js) | 0.16 x 0.16 x 1.44 | lamp post 3 m, head lit amber or pale; give it a lamp at the same spot |
 | `parapet` | 1.0 x 0.19 x 0.41 | one cell of the Well's parapet, 0.9 m, lit top edge on the front (void) side |
 | `column` | 0.41 x 0.41 x 1.41 | round column 0.9 m across, one storey (ceil 1.4); stack on `z` for tall halls |
 | `lampRing`, `lampRingL` (thru) | 1.0 / 3.1 across | hanging ring light, with four rods up; place high with `z` |
@@ -159,7 +162,7 @@ lift door leaf is tile `l` (the two cells of a pair are the same; each has a bla
 
 Floors: name them in `acoustics.zones` (`{ r: [x0,y0,x1,y1], floor: "corrA" }`, or `acoustics.floor` for the whole level): `roomF` worn vinyl,
 `bathF` small dark tiles, `corrA` / `corrB` corridor plate with a drain strip down the middle (A for the north row of cells, B for
-the south row of an east-west corridor two cells wide), `liftF` tread plate, `barF` wide dark boards, `concF` poured concrete.
+the south row of an east-west corridor two cells wide), `liftF` tread plate, `barF` wide dark boards, `concF` poured concrete, `stepF` the same with a pale nosing on its north edge (the Well's stair treads).
 
 Ceilings: `CEIL_SETS.room / corr / lift / bar / well` (lists like `CEILS`: beams on every cell edge, the corridor with a cable tray down
 the middle, the lift with an amber strip). A level picks them with `ceilTex`: one name for the whole level (`ceilTex: "corr"`) or boxes of

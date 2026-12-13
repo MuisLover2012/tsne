@@ -1135,44 +1135,25 @@ time."), then the job lines, then the one answer; Esc out of it leaves "Talk to 
 finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
 they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
-**The Well** (`content/levels/well.js`, `content/life/well.js`): a round hall 46 cells across and 5 high. The rim is tiers of cell
-doors with a lamp by each (tiles `W` lit, `V` dead). A walkway 3 cells wide spirals inward from the lift door, a turn and a quarter,
-with a waist-high parapet (tiles `R`, `low` in the level) on both sides: you see over it, you cannot cross it. Between the turns is a
-shaft (`nowalk`, 1.5 to 2 cells under the walkway beside it). Floors have heights (`floorh`, 1.25 cells a turn, 0 in the middle, see
-"Floor heights" below), parapets are waist high (`low` 0.36). The light is hot amber: `warmHue`, lamps at the rim, along both edges of the lane and
-round the Dry Cell (the brightest place, with its neon on all four faces), a few dead and flickering.
-On the way:
-the Hiring Hall (a queue and a clerk), a general shop, the loan sharks, the debt collector (a real sliding door) and the clinic (a
-real sliding door), each a block with a counter (tile `Q`) or a door, a shallow room, its own lamp colour and neon sign (`neonH`,
-`neonS`, `neonL`, `neonD`, `neonM`, js/04d-berth.js). In the middle the Dry Cell's door (an `exits` entry to level `dry-cell`).
-`WELL_GEO` (set by the level file) gives `at(deg, off)` and `shop[id].world(depth, side)` so the 33 people of `content/life/well.js`
-stand where the shops are. The lift is a wide goods car with five doors (`lift.doors`, `liftDoors`/`liftHold` in js/18x-transit.js) opening
-on a broad landing at the top of the spiral; `lift.look: [turn, pitch]` eases your eye to the view as the doors open (a mouse move frees it);
-`wtop` (level key, `CUR.wtop`) stops chosen walls short of the ceiling (the lintel over the doors, the squat Dry Cell). The intro keeps you unarmed
-across level changes (`introGo`). Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`).
-**The Well** (`content/levels/well.js`, `content/life/well.js`), round 2: one square atrium (31 x 31 cells, ceiling 10) round an
-open void, the built map drawn in the level file's top comment. ONE ramp 3 cells wide winds a turn and a half inward and down in
-straight runs with flat corners, from the landing (3.5 up) to the plaza (0); its rings are 5 cells apart (lane 3, parapet, front).
-Cells are classed by square distance from the middle: the top ring's front is the outer wall (tile `O`), the inner ring's front is
-a wall up to the top ring's floor (`wtop`), parapets are tile `R` (`low` 0.36). One material (js/04d-berth.js): plain concrete in big
-panels (`WTEX.w`, the level's only `walls` look, so no cell differs from the next), world-aligned (`wa`: its storey joints sit at the
-same height all round the hall, whatever the floor), with a two-texel joint on every cell edge and storey line so the joints hold
-still on the far copies; one concrete floor (`concF`, a slab a cell, no wear marks). The parapet (`WTEX.R`) is drawn from its top: a
-light-steel cap, its shadow line, the face; the floor's low steps take the same look (`step: "R"`), so every edge is one clean
-light line, none of them glowing. The rhythm: a `column` at every pilaster
-(every 4 cells, both rings), one unit of 3 cells between each pair, the floor stepping a little once a bay under the columns (so
-each unit front's wall lines up), a lamp on every pilaster of the top ring and a lamp every 4 cells over the parapets. Units: the
-general store and the loan sharks (shelves behind half-raised shutters, counters), the Hiring Hall (the runners' job agency: a door,
-a board, a counter), the debt collector and the clinic (real doors), and, at the ramp's foot facing the lift across the void, the
-Dry Cell (its door an `exits` entry, lit panes either side, concrete over them). No lettering anywhere: each unit is marked by a
-plain lamp hood over its door in its colour (`hoodLamp`, `hoodLampC`/`G`/`R`, js/04e-interior.js) and its key light. Plain bays: a locked service door, or a shut
-unit's door with its lamp lit or dead (tiles `M`/`U` outer, `Y`/`J` inner). The lift car (`liftCar`) stands in the top ring's lane
-with its double door on the parapet; the parapet right before it is a low sill, so from the car you see across the void to the
-Dry Cell's lit front. The plaza: a drain grate, four benches, two dead planters, puddles, `lampRingL` hung over the void; the market
-lane (3 stalls) runs on round the east at plaza level. No `warm` wash, no hanging steam, no `ceils` (each costs a pass over the
-screen or every cell of a ray); about 95 props. Stills from four fixed spots (lift arrival, landing parapet, ramp corner, plaza
-with the bar): `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`. `WELL_GEO` gives `at(s, off)` (s: cells down the ramp, `foot` at the bar),
-`unit[id].at(depth, side)`, `stalls`, `benches`, `plaza`, `barDoor` to the 34 people of the life file, each with a talk.
+**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7),
+its plan and sections drawn in the level file's top comment. Three floors step down toward the middle like terraces: the deck and the top
+galleries (3.0), the landing, the middle galleries and two market terraces (1.5), the plaza (0). ONE way down: a straight stair 4 cells wide
+on the hall's long axis, two flights of five steps (0.25 each, a cell deep) with the landing between; the lift stands at the south end of the
+axis, the Dry Cell's double door at the north end, so from the top of the stair you look straight down it at the bar. Structure at one
+spacing: square piers up to the roof every 4 cells along the top galleries' edge and the deck's edge, one unit of 3 cells in every bay
+between them on both floors. Built only from what the engine draws well: floor heights (`floorh`), full walls and piers; no short walls
+(`low`), no cut-off walls (`wtop`), no per-cell ceilings. Every edge where the floor drops more than a step gets a rail from the level's own
+loop: a thin solid balustrade prop (`wellRail1..4`, js/04d-berth.js: 0.9 m, a pale cap, a lit strip along its foot on the void side), so
+you look over it and straight down. Units: the Hiring Hall (amber windows, a real door, the clerk's desk and the queue) and the general store
+(lit windows of goods, a counter) on the top galleries' outer walls; under the galleries, as the faces of the terraces over them (level key
+`faces`), the loan sharks (green, bars), the debt collector (red) and the clinic (pale); shut berth doors in the other bays (`uShutD`, `uLitD`,
+tiles `M`/`U`). No lettering: a unit is marked by its light. Light: a lamp over the door of every bay (`hoodLamp` fittings), lamp posts
+(`wellPost`, `wellPostC`) at each end of each flight and on the terraces, a ring lamp over the plaza, four roof lights; a dark ground (`amb` 2.2)
+so the pools show, walls lit to the roof (`litz`), less darkening with distance (`fog` 0.035), the amber `warm` wash of the other intro places.
+One concrete (`WTEX.w`, world-aligned), one slab floor (`concF`), stair treads with a pale nosing (`stepF`), risers with the same nosing
+(`step: "S"`). About 150 props, 100 lamps (baked). `WELL_GEO` gives `unit[id].at(out, along)`, `stalls`, `benches`, `plaza`, `barDoor`, `piers`
+to the 34 people of the life file, each with a talk. Stills from twelve fixed spots: `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`.
+Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`); `lift.look: [turn, pitch]` eases your eye to the view as the doors open.
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the

@@ -490,7 +490,7 @@ const unitDoor = (c, mark) => (x, y) => {
 };
 const unitTex = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { up: WTEX.w });
 // the units' looks by name (level keys `faces` and, for the one-letter names, `tiles`): loan sharks (green, bars), debt
-// collector (red, blinds), clinic (pale, frosted), the Hiring Hall (H, amber), a shut unit (lamp dead)
+// collector (red), clinic (pale), the Hiring Hall (H, amber), the general store (E, goods on shelves), a shut or lit berth door
 Object.assign(WTEX, {
   uLoanW: unitTex(unitPane("grille", 22)),
   uLoanD: unitTex(unitDoor(22, true)),
@@ -501,6 +501,7 @@ Object.assign(WTEX, {
   uShutD: unitTex(unitDoor(15, false)),
   uLitD: unitTex(unitDoor(19, false)),
   H: unitTex(unitPane("frost", 19)),
+  E: unitTex(unitPane("shelf", 27)),
 });
 // the Well's rails and lamp posts (content/levels/well.js). A rail is a thin solid balustrade 0.9 m high along a terrace's
 // edge, n cells long, a pale cap on it and a lit strip along its foot on the void side: every gallery's edge shows as a line
@@ -668,7 +669,10 @@ FLOOR_TEX.concF = [mk((x, y) => (x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.1 + fbas
 // the Well's stair treads: the same concrete with a pale nosing along the north edge (both flights fall to the north), so
 // each step shows from above
 FLOOR_TEX.stepF = [
-  mk((x, y) => (y <= 2 ? [13, y === 2 ? 0.2 : -0.1] : x <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 123) * 0.8]), { wear: 0, grain: 0.06 }),
+  mk((x, y) => (y <= 2 ? [13, y === 2 ? 0.2 : -0.1] : x <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 123) * 0.8]), {
+    wear: 0,
+    grain: 0.06,
+  }),
 ];
 
 // ---- ceilings, by name: CEIL_SETS[name] is a list like CEILS (06-level reads it with a level's `ceilTex`, once the engine has it)
