@@ -116,6 +116,7 @@ function buildRoom() {
       fl.push(ft ? ft[(hsh(x, y, 60) * ft.length) | 0] : FLT[0][(hsh(x, y, 60) * 4) | 0]);
       cl.push(CEILS[(hsh(x, y, 61) * CEILS.length) | 0]);
     }
+  ceilTextures(L, cl, W, H);
   const lamps = (L.lamps || []).map(l => ({ fl: 0, ...l }));
   for (const l of lamps) if (!l.hang) cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP; // a hanging lamp is a prop of its own
   DLIGHTS = (L.lights || []).map(l => ({ lv: 0, ...l }));
@@ -160,6 +161,21 @@ function buildRoom() {
   seed = 31;
   makeDust(L.dust || 220);
   dressLevel(CUR);
+}
+// a level's ceiling textures (CEIL_SETS by name, 04d-berth): `ceilTex` is one name for the whole level or boxes of cells
+// [[x0, y0, x1, y1, name]] (later boxes win), and a `ceils` box may name its own as a sixth number; the rest keep CEILS
+function ceilTextures(L, cl, W, H) {
+  const T = L.ceilTex,
+    boxes = [
+      ...(typeof T === "string" ? [[0, 0, W - 1, H - 1, T]] : T || []),
+      ...(L.ceils || []).filter(c => c[5]).map(c => [...c.slice(0, 4), c[5]]),
+    ];
+  for (const [x0, y0, x1, y1, name] of boxes) {
+    const set = CEIL_SETS[name];
+    if (!set) throw new Error("ceilTex: no ceiling set named " + name);
+    for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++)
+      for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) cl[y * W + x] = set[(hsh(x, y, 61) * set.length) | 0];
+  }
 }
 // a level's `ceils` ([[x0, y0, x1, y1, h]], boxes of cells, inclusive) as a ceiling height per cell; the rest at `ceil`
 function ceilHeights(L) {

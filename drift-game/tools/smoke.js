@@ -5622,6 +5622,69 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check("engine: framed doors (leaf slides into its pocket, jambs block), double doors move as one, per-area ceilings drawn, life people block you", Object.values(eng).every(Boolean), eng);
+    // ---- engine, round 2 (Opus A): doors in alcoves with a real frame and a thick leaf, no streaks at pairs, ledges, furniture
+    const eng2 = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("enginetest");
+      INTRO.lock = null;
+      const D = DOORS[4 * MW + 4], B = DOORS[6 * MW + 15], kinds = () => [...DH_K.slice(0, DH_N)];
+      D.hold = 0;
+      Object.assign(P, { x: 4.5, y: 4.75, vx: 0, vy: 0 });
+      sim(0.1);
+      r.alcove = P.y > 4.8 && P.y < 4.9; // you stand in the door's alcove, against the shut leaf's wall
+      doorHits(D, 0.5, -0.2, 0, 1, 0, 2, true);
+      r.shutLeaf = kinds().includes(DHK.leaf) && kinds().includes(DHK.head);
+      D.open = 1;
+      doorHits(D, 0.5, -0.2, 0, 1, 0, 2, true);
+      r.openPasses = !kinds().includes(DHK.leaf) && !kinds().includes(DHK.wall);
+      doorHits(D, 0.25, -0.2, 0, 1, 0, 2, true);
+      r.slab = kinds().includes(DHK.wall) && kinds().includes(DHK.jamb); // beside the opening: the frame, then the wall
+      delete D.hold;
+      B.open = 1;
+      doorHits(B, 0, 0.3, 0.05, 1, 0, 2, true); // a ray crossing into a pair's half from its mate: no wall at the seam (the old streaks)
+      r.noStreak = !kinds().includes(DHK.wall);
+      r.dslot = !!WTEX.dslot;
+      // a ledge a metre up stops you where floors have heights
+      introGo("well");
+      INTRO.lock = null;
+      const fh = CUR.fh, ok = (x, y) => MAP[y][x] === "." && !(CUR.nowalk && CUR.nowalk[y * MW + x]) && spotFree(x + 0.5, y + 0.5, 0.3);
+      let x0 = 0, y0 = 0;
+      for (let y = 1; y < MH - 1 && !x0; y++)
+        for (let x = 1; x < MW - 2 && !x0; x++)
+          if (ok(x, y) && ok(x + 1, y) && ok(x + 2, y) && Math.abs(fh[y * MW + x] - fh[y * MW + x + 1]) < 0.1) ((x0 = x), (y0 = y));
+      const i = y0 * MW + x0 + 1, keep = fh[i];
+      fh[i] = fh[y0 * MW + x0] + 1;
+      Object.assign(P, { x: x0 + 0.5, y: y0 + 0.5, a: 0, vx: 0, vy: 0 });
+      keys.KeyW = true;
+      sim(1);
+      keys.KeyW = false;
+      r.ledge = P.x < x0 + 1 - MOVE.r + 0.02;
+      fh[i] = keep;
+      // life people far off use their plain frames (a cheap body), near ones are acted
+      const far = LIFE.list.find(L => !L.hidden && L.sc.rate && Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > ACT.near + 3);
+      r.lod = !far || far.sc.order.every(id => actModel(far.sc, id, far.t) === null);
+      // furniture: no vault over the bar, small seats pushed past
+      introGo("dry-cell");
+      INTRO.lock = null;
+      const bar = PROPS.find(p => p.m === "barRound");
+      r.noVault = PROP_M.barRound.noVault && PROP_M.bed.noVault && PROPS.filter(p => p.m === "chairB").every(p => p.hx < 0);
+      Object.assign(P, { x: bar.x - bar.hx - 0.3, y: bar.y, a: 0, vx: 0, vy: 0 });
+      r.noVaultHere = vaultSpot() === null;
+      // someone standing in a doorway doesn't stop you; pressed against someone a second, you squeeze past
+      r.doorway = nearDoor(DOORS[Object.keys(DOORS)[0]].x + 0.5, DOORS[Object.keys(DOORS)[0]].y + 0.5);
+      for (let k = 0; k < 70; k++) ((TIME += 1 / 60), slipPast());
+      const slip = slipPast();
+      TIME += 0.5;
+      r.slip = slip && !slipPast();
+      // per-area ceiling textures, and the hands flat on the table when leaning on it
+      const cl = CCL.slice();
+      ceilTextures({ ceilTex: [[0, 0, 1, 1, "lift"]], ceils: [[3, 1, 4, 2, 1.2, "room"]] }, cl, MW, MH);
+      r.ceilTex = CEIL_SETS.lift.includes(cl[0]) && CEIL_SETS.room.includes(cl[MW + 3]) && cl[5 * MW + 9] === CCL[5 * MW + 9];
+      r.leanTable = POSE_HANDS.leanTable[0] === PALM_DOWN && POSE_HANDS.leanTable[1] === PALM_DOWN;
+      return r;
+    });
+    check("engine 2: doors in alcoves with a frame and a thick leaf, no pair streaks, ledges stop you, far life plain, no furniture vaults, doorways never jammed, ceilTex, leanTable", Object.values(eng2).every(Boolean), eng2);
     const plan = await iv(() => {
       introGo("dry-cell");
       sim(0.2);

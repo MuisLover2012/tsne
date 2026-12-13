@@ -30,7 +30,12 @@ const ACT = {
   ramp: 0.24, // cells over which a walk's first and last steps grow and shrink
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
   gap: 0.64, // how far apart two carriers walk with a body between them, cells
+  near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
+  lifeRate: 12, // and at most this many times a second
+  budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
 };
+// this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
+const ACT_BUILD = { t: -1, n: 0, life: false };
 const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
 // breath [breaths a second, depth], sway (how much the weight shifts), tempo (how fast gestures go), size (how big
@@ -270,10 +275,9 @@ const POSE_HANDS = {
   windup: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   strike: [{ shape: "grip", wrap: 1.5, n: [0, 1, 0] }, { shape: "fist" }],
   ...Object.fromEntries(
-    ["bar", "reachBar", "reachLow", "nudge", "table", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(k => [
-      k,
-      [PALM_DOWN, PALM_DOWN],
-    ]),
+    ["bar", "reachBar", "reachLow", "nudge", "table", "leanTable", "rest", "keysA", "keysB", "perch", "sit", "work", "slump"].map(
+      k => [k, [PALM_DOWN, PALM_DOWN]],
+    ),
   ),
   ...Object.fromEntries(["package", "hug", "parcel", "hold", "lift"].map(k => [k, [PALM_IN(-1), PALM_IN(1)]])),
 };
@@ -909,12 +913,14 @@ const actable = (a, s) =>
   !(s.fall && !s.limp);
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
-  const tq = ACT.rate ? Math.round(t * ACT.rate) / ACT.rate : t,
+  const rate = sc.rate ? Math.min(sc.rate, ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD)
+    tq = rate ? Math.round(t * rate) / rate : t,
     M = sc.act && sc.act.t === tq ? sc.act : (sc.act = { t: tq, by: {}, busy: {} });
   if (M.by[id] !== undefined) return M.by[id];
   const a = sc.actors[id],
     s = actorAt(sc, id, tq);
-  if (!actable(a, s)) return (M.by[id] = null);
+  if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
+  ACT_BUILD.life = !!sc.rate;
   if (M.busy[id]) return actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
   M.busy[id] = true;
   const r = s.limp ? limpPose(sc, a, s, tq) : actPose(sc, a, s, tq, false);
@@ -1111,15 +1117,19 @@ function actBuild(a, legs, rows, head, rig, fine) {
     key = legs + "|" + JSON.stringify([A, H, R]),
     C = a.act || (a.act = new Map());
   let m = C.get(key);
+  if (ACT_BUILD.t !== TIME) ((ACT_BUILD.t = TIME), (ACT_BUILD.n = 0));
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);
-  } else {
+  } else if (ACT_BUILD.life && a.actLast && ACT_BUILD.n >= ACT.budget)
+    return a.actLast; // over this frame's budget
+  else {
+    if (ACT_BUILD.life) ACT_BUILD.n++;
     m = voxPerson(a.look, legs, A, H, R);
     C.set(key, m);
     if (C.size > ACT.keep) for (const k of [...C.keys()].slice(0, 80)) C.delete(k);
   }
-  return { m, oz: 0, act: { legs, rows: A, head: H, rig: R } };
+  return (a.actLast = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } });
 }
 
 // ---- a limp body carried between two ----

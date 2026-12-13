@@ -1095,7 +1095,14 @@ middle of each bay, a lamp per bay, `pipeRun` and `ventRound` on purpose), 9 ber
 and a line outside, a notice board, a dead-lamp stretch with a bedroll, a steam leak with a bin and bucket, a door stuck half open and
 sparking, and at the east end the lit lift lobby (3 x 4, ceiling 1.6) with the lift car from `liftCar` (`content/lift-car.js`) beyond its
 double door, seen straight down the hall. Berth rooms you can see into are furnished from one kit (`berth()` in the level file) with small
-differences. **Every berth door is a real door** (`doorStyle: "frame"`, `holds`: shut ones held
+differences. **Every berth door is a real door** (`doorStyle: "frame"`, drawn by `frameDoor` / `doorHits` in js/13-walk.js: the wall is a slab
+across the middle of the door cell with a shallow alcove each side, a frame of jambs and a header standing out of the slab, and a leaf 0.04
+thick on a track that slides into a pocket in the wall; you can stand in the alcoves, only the slab and frame block (`pushDoor`). Sizes: `DOOR`
+in js/06-level.js. Furniture never offers a vault (`noVault` in js/04e-interior.js) and chairs, stools and bins are pushed past (`step`); people
+of life scenes block you but not in a doorway (`nearDoor`), and pressed against someone a second you squeeze past (`slipPast`, js/13a-move.js).
+Where floors have heights a neighbouring floor over `MOVE.stepH` higher or lower is a ledge. Life people further than `ACT.near` cells use
+their plain frames, nearer ones are acted at most `ACT.lifeRate` times a second with `ACT.budget` new bodies a frame (js/18t-cutact.js).
+`ceilTex` names the ceiling textures (`CEIL_SETS`) per level or per box; `holds`: shut ones held
 at 0; E says "Locked." on most, `unlocked` ones slide open and shut again when you walk off), and loops where
 doors open by themselves (someone looks out, steps out and back). Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
 about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting), a pounding on a

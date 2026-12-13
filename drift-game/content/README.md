@@ -162,7 +162,14 @@ Floors: name them in `acoustics.zones` (`{ r: [x0,y0,x1,y1], floor: "corrA" }`, 
 the south row of an east-west corridor two cells wide), `liftF` tread plate, `barF` wide dark boards, `concF` poured concrete.
 
 Ceilings: `CEIL_SETS.room / corr / lift / bar / well` (lists like `CEILS`: beams on every cell edge, the corridor with a cable tray down
-the middle, the lift with an amber strip). `js/06-level.js` does not read them yet: it needs `ceilTex: "<name>"` (a request for the engine builder).
+the middle, the lift with an amber strip). A level picks them with `ceilTex`: one name for the whole level (`ceilTex: "corr"`) or boxes of
+cells `[[x0, y0, x1, y1, "room"], ...]` (later boxes win); a `ceils` box may also name its set as a sixth entry (`[x0, y0, x1, y1, 1.2, "lift"]`).
+Cells not named keep the plain ceiling; lamps still put their lamp tile on top (`js/06-level.js` ceilTextures).
+
+Framed doors (`doorStyle: "frame"`) are drawn by the engine (`js/13-walk.js` frameDoor): the wall is a slab across the middle of the
+door cell, so each side is a shallow alcove; a frame (jambs and a header) stands out of both faces of the slab round the opening, and
+the leaf is a slab 0.04 thick on a track in the middle that slides into a pocket in the wall (`pairs`: two leaves part from the middle).
+Its sizes are `DOOR` in `js/06-level.js`. You can stand in the alcoves; only the slab and frame block (`js/13a-move.js` pushDoor).
 ## The lift car (`content/lift-car.js`)
 `liftCar({ x, y, face, verb, to })` builds a 2 x 2 goods car whose inside top-left cell is `(x, y)`, with a double door on side `face` (`"N"`, `"E"`,
 `"S"`, `"W"`). It is drawn once, facing east, and turned for the other sides, so every car is the same car. Call it in a level file and spread the result:

@@ -980,9 +980,19 @@ on("built", () => {
 });
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
-for (const m of ["bed", "desk", "armchair", "wardrobe", "locker", "toiletT", "basinT", "barRound", "tableR", "riser", "backShelf"].concat(
-  ["stall", "crateStack", "bench2", "counterShop", "planterDead", "column", "parapet", "bedroll"],
-))
+for (const m of [
+  "bed",
+  "desk",
+  "armchair",
+  "wardrobe",
+  "locker",
+  "toiletT",
+  "basinT",
+  "barRound",
+  "tableR",
+  "riser",
+  "backShelf",
+].concat(["stall", "crateStack", "bench2", "counterShop", "planterDead", "column", "parapet", "bedroll"]))
   if (PROP_M[m]) PROP_M[m].noVault = true;
 for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) if (PROP_M[m]) PROP_M[m].step = true;
 

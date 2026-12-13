@@ -1573,7 +1573,8 @@ function drawWalls(CE, FK, TALL, HG) {
         }
         if (k === DHK.leaf) {
           if (first) ((ZB[x] = p), (first = false));
-          if (onU) seg(ft, p, (v - 0.5) * 8 + 0.5, hn, top); // the leaf's edge
+          if (onU)
+            seg(ft, p, (v - 0.5) * 8 + 0.5, hn, top); // the leaf's edge
           else seg("D", p, DH_T, hn, top); // its face
           return true;
         }
