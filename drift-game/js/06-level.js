@@ -128,6 +128,7 @@ function buildRoom() {
   LAMPS = lamps;
   DOORS = {};
   for (const [x, y] of L.doors || []) DOORS[y * MW + x] = { x, y, open: 0 };
+  if (L.doorStyle === "frame") frameDoors(map, L.pairs || []);
   CUR = {
     id: L.id,
     n: L.name,
@@ -141,6 +142,9 @@ function buildRoom() {
     nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
     wtop: L.wtop ? wallTops(L.wtop) : null, // `wtop`: { "x,y": height }, walls that stop short of the ceiling (a lintel); the view goes on above them
+    ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
+    ftex: L.frameTex || "X", // the WTEX key of framed doors' trim and reveals
+    dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walk frameDoor), not a whole sliding cell
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest })
     things: L.console ? [setupConsole(L.console)] : [],
   };
@@ -149,6 +153,7 @@ function buildRoom() {
   AMB = L.amb;
   LGAIN = L.gain;
   WCACHE.length = 0;
+  for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
   emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
   bakeLight();
   LM[0] = -9;
@@ -156,7 +161,39 @@ function buildRoom() {
   makeDust(L.dust || 220);
   dressLevel(CUR);
 }
-// the console that cycles the level's guard setups and puts everything back
+// a level's `ceils` ([[x0, y0, x1, y1, h]], boxes of cells, inclusive) as a ceiling height per cell; the rest at `ceil`
+function ceilHeights(L) {
+  const a = new Float64Array(MW * MH).fill(L.ceil || 1);
+  for (const [x0, y0, x1, y1, h] of L.ceils) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) a[y * MW + x] = h;
+  return a;
+}
+// the ceiling over a point (per-area `ceils`, else the level's `ceil`)
+const ceilAt = (x, y) => (CUR.ch ? CUR.ch[clamp(y | 0, 0, MH - 1) * MW + clamp(x | 0, 0, MW - 1)] : CUR.ceil || 1);
+// the size of a framed door (`doorStyle: "frame"`), in cells: the opening's width and height and the frame trim round it
+const DOOR = { w: 0.45, h: 0.955, trim: 0.05, slack: 0.1 };
+// framed doors: which way each one's passage runs (ax 0: along x), the opening (ua..ub across the cell) and which way the leaf
+// slides into its pocket (dir); `pairs` ([[x1, y1, x2, y2]]) are double doors whose two leaves part from the middle
+function frameDoors(map, pairs) {
+  const wallish = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH || map[y][x] !== ".";
+  for (const d of Object.values(DOORS)) {
+    d.ax = wallish(d.x, d.y - 1) && wallish(d.x, d.y + 1) ? 0 : 1;
+    d.ua = (1 - DOOR.w) / 2;
+    d.ub = 1 - d.ua;
+    d.dir = -1;
+  }
+  for (const [x1, y1, x2, y2] of pairs) {
+    const a = DOORS[y1 * MW + x1],
+      b = DOORS[y2 * MW + x2];
+    if (!a || !b) continue;
+    const [lo, hi] = (a.ax ? a.x < b.x : a.y < b.y) ? [a, b] : [b, a]; // lo: the leaf on the smaller side of the pair
+    lo.ub = 1;
+    lo.dir = -1;
+    hi.ua = 0;
+    hi.dir = 1;
+    a.mate = b;
+    b.mate = a;
+  }
+}
 // a level's `wtop` ({ "x,y": height }) as a list by cell, 0 for a wall that goes all the way up
 function wallTops(t) {
   const a = new Float32Array(MW * MH);
@@ -166,6 +203,7 @@ function wallTops(t) {
   }
   return a;
 }
+// the console that cycles the level's guard setups and puts everything back
 function setupConsole(c) {
   return {
     x: c.x,

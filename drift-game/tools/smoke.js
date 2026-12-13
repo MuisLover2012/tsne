@@ -5619,6 +5619,71 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     check("intro: a life scene that finished stays finished when you come back to its level", Object.values(kept).every(Boolean), kept);
     check("lift/chat: no page errors", rerrs.length === 0, rerrs.slice(0, 3));
     await rc.close();
+    // ---- engine for the intro rework (Opus A): framed doors, double doors, per-area ceilings, life people in your way ----
+    const eng = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      addLevel({
+        id: "enginetest", name: "Engine test", w: 20, h: 12,
+        rects: [[1, 5, 14, 6], [3, 1, 5, 3], [16, 3, 18, 8]],
+        doors: [[4, 4], [15, 5], [15, 6]],
+        pairs: [[15, 5, 15, 6]],
+        doorStyle: "frame",
+        ceil: 1.4,
+        ceils: [[3, 1, 5, 3, 1.2], [16, 3, 18, 8, 1.8]],
+        lamps: [{ x: 4, y: 6, r: 4, i: 1.2, c: [255, 168, 92] }, { x: 17, y: 5.5, r: 5, i: 1.5, c: [255, 190, 120] }, { x: 4, y: 2, r: 3, i: 1, c: [255, 190, 120] }],
+        setups: [{ name: "Engine test", foes: [] }],
+        spawn: [2, 5.5, 0], walls: "berth", amb: 1.25, gain: 3, seed: 5, dress: 0, dust: 0,
+      });
+      introGo("enginetest");
+      INTRO.lock = null;
+      P.stop = 0;
+      r.free = !CUT.on;
+      const D = DOORS[4 * MW + 4], A = DOORS[5 * MW + 15], B = DOORS[6 * MW + 15];
+      r.framed = CUR.dframe && D.ax === 1 && D.ub - D.ua < 0.5 && A.ub === 1 && B.ua === 0 && A.mate === B;
+      const look = () => { Object.assign(P, { x: 4.5, y: 6.3, ex: 4.5, ey: 6.3, a: -Math.PI / 2, vx: 0, vy: 0 }); TIME = 100; renderWalk(); return FB.slice(); };
+      D.hold = 0;
+      sim(0.1);
+      const shut = look();
+      D.hold = 1;
+      sim(0.1);
+      const open = look(), row = (H * 0.55) | 0, c = row * W + (W >> 1), e = row * W + ((W * 0.08) | 0);
+      r.leafMoves = shut[c] !== open[c] && shut[e] === open[e]; // the middle changes, the wall beside the door stays
+      // walking through: the opening lets you by, a jamb pushes you back into it
+      Object.assign(P, { x: 4.5, y: 5.6, a: -Math.PI / 2, vx: 0, vy: 0 });
+      keys.KeyW = true;
+      sim(1.5);
+      keys.KeyW = false;
+      r.through = P.y < 3.8;
+      Object.assign(P, { x: 4.1, y: 4.5, vx: 0, vy: 0 });
+      sim(0.1);
+      r.jamb = P.x > 4.25;
+      delete D.hold;
+      A.hold = 0.7;
+      sim(0.1);
+      r.pair = B.open === A.open && A.open > 0.6;
+      r.ceils = ceilAt(4.5, 2) === 1.2 && ceilAt(17, 5) === 1.8 && ceilAt(8, 5) === 1.4;
+      A.hold = 1;
+      sim(0.1);
+      Object.assign(P, { x: 12, y: 5.5, ex: 12, ey: 5.5, a: 0 }); // the lobby's higher ceiling through the open double door
+      renderWalk();
+      const withC = FB.slice(), ch = CUR.ch;
+      CUR.ch = null;
+      renderWalk();
+      CUR.ch = ch;
+      r.ceilDrawn = withC.some((v, i) => v !== FB[i]);
+      // a life person stands in your way: you are pushed out of their circle
+      introGo("berth-row");
+      sim(0.2);
+      const L = LIFE.list.find(L => !L.hidden && L.sc.order.some(id => !L.sc.actors[id].prop && !L.sc.actors[id].item));
+      const id = L.sc.order.find(id => !L.sc.actors[id].prop && !L.sc.actors[id].item), s = actorAt(L.sc, id, L.t);
+      Object.assign(P, { x: s.x + 0.05, y: s.y, vx: 0, vy: 0 });
+      sim(0.1);
+      const s2 = actorAt(L.sc, id, L.t);
+      r.blocked = BLOCKERS.length > 0 && Math.hypot(P.x - s2.x, P.y - s2.y) > 0.35;
+      return r;
+    });
+    check("engine: framed doors (leaf slides into its pocket, jambs block), double doors move as one, per-area ceilings drawn, life people block you", Object.values(eng).every(Boolean), eng);
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),
