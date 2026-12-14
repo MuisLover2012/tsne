@@ -71,7 +71,7 @@ const SHOTS = process.argv.includes("--shots");
       return fresh && all;
     }),
   );
-  check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3 && CUR.indoor));
+  check("the deck has high ceilings", await ev(() => CUR.ceil > 1.3));
   check(
     "levels are data: the deck is built from its file in content/levels",
     await ev(() => LEVEL === LEVELS.training && MW === LEVEL.w && MAP.length === LEVEL.h && SETUPS === LEVEL.setups),

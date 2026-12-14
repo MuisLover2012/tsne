@@ -110,3 +110,6 @@ Each layer only uses the ones below it.
     per-cell ceilings (`ceils`) cost nothing where a cell keeps the level's height, so the lift car has its low ceiling.
   - [x] Round 4 (Q): the man is late, you wait; three side jobs with several endings each (`js/18y-quests.js`, `content/quests/intro-side.js`)
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+- [x] **Clean-up after the intro rework.** Dead props, textures and level keys gone (`low`, `wtop`, the lift's `pulse` lights, the
+  tall-city render path, `INTRO_DATA.ride`, the `berth` alias), lamps and light maps split into `04a-light`, every function has its
+  one-line comment, the READMEs' file tables match the code. Frames identical in every level (a hash at fixed spots).

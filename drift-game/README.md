@@ -1267,7 +1267,7 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
   looks inside the box the gun was drawn in (`FB_BOX`, 03a). The pool is fixed typed arrays: no garbage per frame.
 
 ## Tools
-- `node drift-game/tools/smoke.js` (a few seconds; `--shots` saves screenshots to /tmp): start, movement, slide,
+- `node drift-game/tools/smoke.js` (about 8 minutes; `--shots` saves screenshots to /tmp): start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
@@ -1299,4 +1299,4 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
 - `node drift-game/tools/editor.js` (about 10 s): the level editor. Opens it with no console errors, exports every level
   and evaluates the text back to the same data, moves a prop, clicks Play-test and checks the game has that level with the
   moved prop, then O back to the editor.
-- `cd drift-game && python3 tools/audit.py`: unused functions, longest functions, copy-pasted blocks.
+- `cd drift-game && python3 tools/audit.py`: unused functions (one the tools call, a test hook like `pickBuild`, counts as used), longest functions, copy-pasted blocks.
