@@ -5614,6 +5614,12 @@ hide people
       return { other: t.text !== introMeetTalk().text && t.opts.length === 1 };
     });
     check("intro: once met, the man at the bar has a line for after (not his first line again)", metAgain.other, metAgain);
+    const outDoor = await rv(() => {
+      introGo("dry-cell");
+      const t = CUR.things.find(t => t.n === "The Well");
+      return { out: !!t && t.a() === "go out" };
+    });
+    check("intro: the Dry Cell's door back to the Well says 'go out', not 'go in'", outDoor.out, outDoor);
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };

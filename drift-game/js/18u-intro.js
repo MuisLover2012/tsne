@@ -163,7 +163,8 @@ on("built", () => {
       f: introDress,
     });
   }
-  for (const e of LEVEL.exits || []) CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => "go in", f: () => introExit(e) });
+  for (const e of LEVEL.exits || [])
+    CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => e.verb || "go in", f: () => introExit(e) });
 });
 // ---- exits: a door to another level. E on it, or walking in, fades out, loads `to`, and puts you at its `arrive` (else `spawn`) ----
 const EXIT = { t: -1, to: null, cool: 0 };
