@@ -1325,6 +1325,12 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
   spots, looks 8 ways at 3 pitches with the frame buffer pre-filled with a magic value, and reports every pixel
   `renderWalk` never drew (holes), plus a "hall of mirrors" test (a patch that stays fixed on screen after a 1.7 degree turn,
   and runs of identical columns). Writes `sweep.json`, `sweep.md` and cropped stills. Hole counts should be zero.
+- `node drift-game/tools/framewalk.js [--places a,b] [--cap 500] [--quick] [--verbose]` (3 to 4 minutes, one browser a place):
+  walks a fixed route through Berth Row (the shove), the Well, the Dry Cell (the man walks in) and the docks in the page's
+  own loop (requestAnimationFrame on, seeded luck), and times every frame plus a self-time per system (wrapped with
+  `performance.now`: drawVox, present, drawWalls, rigWarp, halos, ...). Writes median, p95, p99, worst and the worst 10
+  frames (JSON and markdown) to /mnt/project-files/drift/intro/engine/speed/. Numbers move with machine load: compare runs
+  taken at similar load (`uptime`).
 - `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
