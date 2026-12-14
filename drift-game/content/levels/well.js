@@ -20,47 +20,51 @@
 //        | (units)         |pier| mid gallery 1.5 |                 | mid |pier|
 //        |                 |    | (units under)   |    plaza 0      |     |    |
 //
-// Plan as built (north up, 32 x 32): # wall, P a pier (a square column up to the roof, one every 4 cells), T the top floor
-// (3.0), m the middle floor (1.5), . the plaza (0), digits the steps (1 the lowest of a flight), D doors, L the lift car's
-// steel, w the bar's lit windows, h the Hiring Hall's, s the store's, b a berth door in the wall
+// Plan as built (north up, 43 x 32: the hall is the west 32 columns, the docks corridor runs on east): # wall, P a pier (a
+// square column up to the roof, one every 4 cells), T the top floor (3.0), m the middle floor (1.5), . the plaza (0), digits
+// the steps (1 the lowest of a flight), D doors, L the lift car's steel, w the bar's lit windows, h the Hiring Hall's, s the
+// store's, b a berth door in the wall, p the pawn counter's front, j the job boards, d the corridor's banded wall, G the gate.
+// On the plaza: o a stall (its front to the axis), B a bench, and the shop fronts in the faces under the middle galleries:
+// W water kiosk, R repair shop, U suit patcher, A parts and scrap, N the noodle counter (under the landing)
 //
 //   ################################
-//   ###############..###############   the Dry Cell's lobby behind its door
-//   #############wwDDww#############   the bar's front: lit windows, the double door on the axis
-//   ##TTTmmmm..............mmmmTTT##   the plaza: lamp ring, two benches by the drain
-//   #bTTTmmmm..............mmmmTTTb#
-//   ##TTTmmmm..............mmmmTTT##
-//   ##TTTPmmm..............mmmPTTT##   piers every 4 cells; a unit of 3 cells in every bay between them, on both floors
-//   ##TTTmmmm..............mmmmTTT##
-//   #bTTTmmmm..............mmmmTTTb#
-//   ##TTTmmmm..............mmmmTTT##
-//   ##TTTPmmm.....1111.....mmmPTTT##   flight B: the landing down to the plaza
-//   ##TTTmmmm.....2222.....mmmmTTT##
-//   #bTTTmmmm.....3333.....mmmmTTTb#   (the clinic: under the west top gallery here, facing the middle gallery)
-//   ##TTTmmmm.....4444.....mmmmTTT##
-//   ##TTTPmmm.....5555.....mmmPTTT##
-//   ##TTTmmmmmmmmmmmmmmmmmmmmmmTTT##   the landing: the middle floor crosses the hall here
+//   ###############..###############              the Dry Cell's lobby behind its door
+//   #########pDp#wwDDww#jjj#########              the north wall: the pawn counter, the bar, the job boards
+//   ##TTTmmmW..............mmmmTTT##              the plaza, a market: shops in its side walls,
+//   #bTTTmmmW...o......o...DmmmTTTb#              four stalls in two rows either side of the axis
+//   ##TTTmmmW..............mmmmTTT##
+//   ##TTTPmmm....B....B....mmmPTTT##              benches by the drain under the lamp ring
+//   ##TTTmmmm..............UmmmTTT##              piers every 4 cells; a unit of 3 cells in every bay between them
+//   #bTTTmmmD...o......o...UmmmTTTb#
+//   ##TTTmmmm..............UmmmTTT##
+//   ##TTTPmmm.....1111.....mmmPTTT##              flight B: the landing down to the plaza
+//   ##TTTmmmR.....2222.....AmmmTTT##
+//   #bTTTmmmR.....3333.....AmmmTTTb#              (the clinic: under the west top gallery here, facing the middle gallery)
+//   ##TTTmmmR.....4444.....AmmmTTT##
+//   ##TTTPmmm.NNN.5555.yard.mmPTTT##              the noodle counter and the parts trader's yard, under the landing's face
+//   ##TTTmmmmmmmmmmmmmmmmmmmmmmTTT##              the landing: the middle floor crosses the hall here
 //   #bTTTmmmmmmmmmmmmmmmmmmmmmmTTTb#
 //   ##TTTmmmmmmmmmmmmmmmmmmmmmmTTT##
-//   ##TTTPmmmmmmmm1111mmmmmmmmPTTT##   flight A: the deck down to the landing; a market terrace either side of it
-//   #hTTTmmmmmmmmm2222mmmmmmmmmTTTs#   the Hiring Hall (west) and the general store (east) on the top galleries;
-//   #DTTTmmmmmmmmm3333mmmmmmmmmTTTs#   under them, facing the terraces: the loan sharks (west), the debt collector (east)
+//   ##TTTPmmmmmmmm1111mmmmmmmmPTTT##              flight A: the deck down to the landing; a terrace either side of it
+//   #hTTTmmmmmmmmm2222mmmmmmmmmTTTs#              the Hiring Hall (west) and the general store (east) on the top galleries;
+//   #DTTTmmmmmmmmm3333mmmmmmmmmTTTs#              under them, facing the terraces: the loan sharks (west), the debt collector (east)
 //   #hTTTmmmmmmmmm4444mmmmmmmmmTTTs#
-//   ##TTTPmmmPmmmP5555PmmmPmmmPTTT##   the deck's edge: piers, the stair between the middle pair; stalls along its face
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTT##   the deck (top floor)
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTT##
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTT##
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTT##
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTT##
-//   #######b###b##LDDL##b###b#######   the lift: its double door opens north onto the deck
-//   ##############LTTL##############
-//   ##############LTTL##############
-//   ##############LLLL##############
+//   ##TTTPmmmPmmmP5555PmmmPmmmPTTT##              the deck's edge: piers, the stair between the middle pair
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTdddddddddddd#   the deck (top floor)
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTG#   the way to the docks: a cargo corridor, 3 cells wide and 11 long, its own
+//   ##TTTTTTTTTTTTTTTTT----------------------G#   ceiling at 2 (4.4 m); a lit teal lane (-) on the floor from the lift to
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTG#   the docks gate (G), which is shut: a warden turns walk-ins back
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTdddddddddddd#
+//   #######b###b##LDDL##b###b##################   the lift: its double door opens north onto the deck
+//   ##############LTTL#########################
+//   ##############LTTL#########################
+//   ##############LLLL#########################
 //
 // The units (a 3-cell bay each: a lit window, the door, a lit window; its own light colour): the Hiring Hall and the general
 // store on the top galleries' outer walls beside the deck; the loan sharks and the debt collector under the top galleries,
-// facing the market terraces; the clinic under the west gallery further on. Other bays: shut doors. No lettering anywhere:
-// a unit is marked by its light. A unit under a gallery is the face of the terrace over it (level key `faces`).
+// facing the terraces; the clinic under the west gallery further on. Other bays: shut doors. The plaza is the market floor:
+// the bar is one front of eleven (the list above), each with its own light, awning or stall, goods and people. No lettering
+// anywhere: a unit is marked by its light and its goods. A unit under a gallery is the face of the terrace over it (level key `faces`).
 // Built from floor heights only (`floorh`), walls and piers, so every edge is drawn by the same floor and wall code; the rails
 // are thin solid balustrades (props `wellRail1..4`), the lamps are posts (`wellPost`) and brackets on the piers (`hoodLamp`).
 // Shared as WELL_GEO for the people in content/life/well.js.
@@ -68,7 +72,8 @@
   const AMBER = [255, 172, 100],
     WARM = [255, 205, 160],
     COLD = [170, 195, 230],
-    W = 32,
+    W = 32, // the hall's width: its east half mirrors its west
+    LW = 43, // the level's: the docks corridor runs on east of the hall
     H = 32,
     TOP = 3, // the deck and the top galleries
     MID = 1.5, // the landing, the middle galleries and the market terraces
@@ -93,8 +98,8 @@
   for (let y = 0; y < H; y++) {
     K.push([]);
     FH.push([]);
-    for (let x = 0; x < W; x++) {
-      const h = floorW(mir(x), y),
+    for (let x = 0; x < LW; x++) {
+      const h = x < W ? floorW(mir(x), y) : null,
         pier = PIERS.some(p => p[0] === mir(x) && p[1] === y);
       K[y].push(h === null || pier ? "#" : ".");
       FH[y].push(h === null ? TOP : pier ? MID : h);
@@ -108,12 +113,15 @@
   // ---- the lift: the car stands behind the deck's south wall on the axis, its double door opening north ----
   const car = liftCar({ x: 15, y: 29, face: "N", verb: "go up" });
   for (const [x0, y0, x1, y1] of car.rects) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) K[y][x] = ".";
+  // the car's own low ceiling (the hall's roof is the level's `ceil`), over the car and its door
+  const ceils = car.ceils.map(([x0, y0, x1, y1, h, ...more]) => [x0, y0, x1, y1, TOP + h, ...more]);
   const props = [...car.props],
     lamps = [...car.lamps],
     doors = [...car.doors],
     doorTex = { "*": "K", ...car.doorTex },
     holds = [...car.holds],
-    tiles = { L: [...car.tiles.L], A: [], H: [], E: [], M: [], U: [] },
+    tiles = { L: [...car.tiles.L], A: [], H: [], E: [], M: [], U: [], p: [], q: [], d: [], g: [] },
+    fx = [],
     faces = {};
   // a prop on the floor of its cell, or dz above it; a lamp dz above the floor under it (the engine adds the floor's height)
   const put = (m, x, y, fa = 0, dz = 0) => props.push([m, x, y, fa, dz]);
@@ -126,7 +134,7 @@
   // ---- the rails: along every edge where a floor drops more than a step, in runs of up to 4 cells ----
   const runs = { v: {}, h: {} }; // edges by line: v (a drop to the east or west), h (to the north or south)
   for (let y = 1; y < H - 1; y++)
-    for (let x = 1; x < W - 1; x++) {
+    for (let x = 1; x < LW - 1; x++) {
       if (!open(x, y)) continue;
       for (const [dx, dy, d] of [
         [1, 0, "E"],
@@ -278,40 +286,89 @@
     });
   }
   GEO.benches = [
-    [-2.4, 0, E],
-    [2.4, 0, Wd],
+    [-2.5, -0.1, E],
+    [2.5, -0.1, Wd],
   ].map(([dx, dy, fa]) => [PZ[0] + dx, PZ[1] + dy, fa]);
   for (const [x, y, fa] of GEO.benches) props.push(["bench2", x, y, fa + Math.PI]);
-  for (const x of [9.6, 22.4]) (props.push(["wellPostC", x, 3.6, 0]), lamp(x, 3.6, 1.3, COLD, 1.4, 4));
-  for (const x of [11.5, 20.5]) props.push(["planterDead", x, 14.7, N]); // under the terraces' north faces
-  props.push(["puddle", 21.4, 12.6, 0.3]);
-  // the plaza's side walls (the faces under the middle galleries): a shut door in every second bay
-  for (const [x, y, lit] of [
-    [8, 8, 1],
-    [23, 8, 0],
-    [8, 4, 0],
-    [23, 4, 1],
-  ])
-    face(lit ? "uLitD" : "uShutD", x, y);
-  // the plaza's side walls: a lamp in every bay, and a post in each of the two corners beside flight B
-  for (const y of [4.5, 8.5, 12.5])
-    for (const [x, fa] of [
-      [9.06, E],
-      [W - 9.06, Wd],
-    ])
-      (props.push(["hoodLamp", x, y, fa, 1.06]), lamp(x + (fa ? -0.7 : 0.7), y, 1, AMBER, 1.3, 3));
-  for (const x of [11.5, 20.5]) (props.push(["wellPostC", x, 11.5, 0]), lamp(x, 11.5, 1.3, COLD, 1.4, 3.6));
+  props.push(["puddle", 20.6, 5.9, 0.3]);
+  fx.push({ k: "drip", x: 20.6, y: 5.9, z: 0.9, every: [1.4, 2.2] });
+  for (const x of [11.5, 20.5]) (props.push(["wellPostC", x, 11.5, 0]), lamp(x, 11.5, 1.3, COLD, 1.4, 3.6)); // beside flight B's foot
+  // ---- the market on the plaza: the bar is one front of ten. Each shop has its own light, goods and people ----
+  // a shop in a 3-cell bay of a plaza side wall (the face under a middle gallery): window, door, window, a lamp over the door
+  const SHOP = {}; // id: { n, x, y (before its door), fa (the way its front looks), c }
+  GEO.shops = SHOP;
+  const sideShop = (id, n, side, y0, key, c, hood) => {
+    const x = side === "W" ? 8 : 23,
+      fx0 = side === "W" ? 9 : 23,
+      dir = side === "W" ? 1 : -1;
+    if (key) (face(key + "W", x, y0), face(key + "D", x, y0 + 1), face(key + "W", x, y0 + 2));
+    // a hood lamp over a plain door, a striped awning over a shop's door and one window
+    props.push(
+      /^awn/.test(hood)
+        ? [hood, fx0 + dir * 0.41, y0 + 2, side === "W" ? E : Wd, 1.02]
+        : [hood, fx0 + dir * 0.06, y0 + 1.5, side === "W" ? E : Wd, 1.06],
+    );
+    lamp(fx0 + dir * 0.8, y0 + 1.5, 0.95, c, key ? 2 : 1.4, key ? 3.8 : 3.2);
+    SHOP[id] = { n, x: fx0, y: y0 + 1.5, fa: side === "W" ? E : Wd, c, at: (o, a = 0) => [fx0 + dir * o, y0 + 1.5 + a] };
+  };
+  sideShop("water", "Water kiosk", "W", 3, "uWat", [110, 170, 255], "awning2B");
+  props.push(["waterTank", 9.3, 3.4, E], ["jugs", 9.22, 5.55, E]);
+  sideShop("door8", "", "W", 7, null, AMBER, "hoodLamp");
+  face("uLitD", 8, 8);
+  sideShop("repair", "Repair shop", "W", 11, "uRep", [225, 235, 255], "awning2O");
+  props.push(["workbench", 9.2, 13.45, E], ["scrapHeap", 9.4, 11.3, E]);
+  fx.push({ k: "sparks", x: 9.3, y: 13.4, z: 0.55, dir: [1, 0, 0.6], every: [1.6, 4.2], n: 5 });
+  sideShop("door4", "", "E", 3, null, AMBER, "hoodLamp");
+  face("uLitD", 23, 4);
+  sideShop("suits", "Suit patcher", "E", 7, "uSuit", [215, 150, 235], "awning2P");
+  sideShop("parts", "Parts and scrap", "E", 11, "uPart", [110, 225, 215], "awning2T");
+  props.push(["counterShop", 22.0, 12.5, Wd], ["scrapHeap", 22.55, 11.3, Wd], ["crateStack", 22.6, 13.6, 0.3]);
+  props.push(["scrapHeap", 21.6, 14.6, N], ["cargoBox", 20.4, 14.6, 0], ["crateStack", 19.3, 14.6, 0.2]); // its yard, round the corner
+  // four stalls in two rows either side of the axis, facing it: a market street from the stair's foot to the bar
+  GEO.stalls = [];
+  for (const [m, id, n, x, y, fa, c] of [
+    ["stallTea", "broth", "Broth stall", 12.2, 4.8, E, [255, 170, 95]],
+    ["stallLamps", "packs", "Pack stall", 12.2, 8.0, E, [150, 230, 220]],
+    ["stallCloth", "cloth", "Cloth stall", 19.8, 4.8, Wd, [235, 180, 230]],
+    ["stall", "ration", "Ration stall", 19.8, 8.0, Wd, [130, 200, 255]],
+  ]) {
+    props.push([m, x, y, fa]);
+    lamp(x + Math.cos(fa) * 0.7, y, 1.15, c, 2.1, 3.6);
+    GEO.stalls.push({ id, x, y, fa });
+    SHOP[id] = { n, x, y, fa, c, at: (o, a = 0) => [x + Math.cos(fa) * o, y + a] };
+  }
+  // the noodle counter under the landing west of the stair: the kitchen's lit pass in the wall, an awning, a counter with
+  // the stove on it and three stools; the cook stands between the counter and the wall
+  for (const x of [10, 11, 12]) face("uFoodW", x, 15);
+  SHOP.noodle = { n: "Noodle counter", x: 11.5, y: 14.15, fa: N, c: [255, 215, 130], at: (o, a = 0) => [11.5 + a, 14.15 - o] };
+  props.push(["counterShop", 11, 14.15, N], ["counterShop", 12, 14.15, N], ["potStove", 12.1, 14.15, N, 0.47]);
+  props.push(["awning2", 11.5, 14.59, N, 1.02]);
+  GEO.stools = [10.8, 11.5, 12.2].map(x => [x, 13.72]);
+  for (const [x, y] of GEO.stools) props.push(["barStool", x, y, 0]);
+  lamp(11.5, 13.9, 0.95, SHOP.noodle.c, 1.7, 3.2);
+  fx.push({ k: "steam", x: 12.0, y: 14.15, z: 0.75, dir: [0, 0, 1], rate: 10, speed: 0.35, haze: 0 });
+  // beside the bar in the north wall: the pawn counter's barred windows and door (west), the runners' job boards (east)
+  for (const x of [9, 11]) tiles.p.push([x, 2]);
+  tiles.q.push([10, 2]);
+  SHOP.pawn = { n: "Pawn counter", x: 10.5, y: 3, fa: S, c: [255, 215, 110], at: (o, a = 0) => [10.5 + a, 3 + o] };
+  props.push(["awning2Y", 11, 3.41, S, 1.02]);
+  lamp(10.5, 3.8, 0.95, SHOP.pawn.c, 2, 3.8);
+  SHOP.board = { n: "Job boards", x: 20.85, y: 3, fa: S, c: WARM, at: (o, a = 0) => [20.85 + a, 3 + o] };
+  for (const x of [20.2, 20.85, 21.5]) props.push(["noticeBoard", x, 3.03, S, 0.42]);
+  props.push(["hoodLamp", 20.85, 3.06, S, 1.06]);
+  lamp(20.85, 3.7, 1, WARM, 1.6, 3.2);
   // the clinic's bench under its windows
   put("bench2", 5.25, 13.4, E);
-  // ---- the market terraces either side of flight A: stalls in a row along the deck's face, a post in the middle ----
-  GEO.stalls = [];
-  for (const x of [7, 11, 20, 24]) {
-    props.push(["stall", x + 0.5, 21.6, N]);
-    lamp(x + 0.5, 20.8, 1.15, x % 2 ? [255, 150, 80] : [130, 220, 230], 1.5, 3);
-    GEO.stalls.push({ x: x + 0.5, y: 21.6, fa: N });
-  }
+  // ---- the terraces either side of flight A (the loan sharks and the debt collector face them): a post in the middle,
+  // a bench and stacked crates along the deck's face ----
   for (const x of [9.5, 22.5]) (put("wellPost", x, 16.5), lamp(x, 16.5, 1.3, WARM, 1.6, 4));
-  props.push(["crateStack", 12.5, 21.5, 0.2], ["crateStack", 19.5, 21.5, 0.2]);
+  for (const x of [7.5, 24.5]) props.push(["bench2", x, 21.75, N]);
+  props.push(
+    ["crateStack", 12.5, 21.5, 0.2],
+    ["crateStack", 19.5, 21.5, 0.2],
+    ["crateStack", 11.4, 21.6, 1.1],
+    ["cargoBox", 20.6, 21.55, 0],
+  );
   // ---- the deck: a lamp over the lift's door, a bin, benches against the south wall ----
   lamps.push({ x: 16, y: 27.2, z: 1.3, r: 4.5, i: 1.8, c: AMBER, hang: true, cone: false });
   props.push(["hoodLamp", 16, 27.94, N, 1.25]);
@@ -319,14 +376,36 @@
   props.push(["noticeBoard", 18.5, 27.97, N, 0.42]);
   // a lamp over each berth door on the deck's south wall and at the deck's two ends
   for (const x of [7.5, 11.5, 20.5, 24.5]) (props.push(["hoodLamp", x, 27.94, N, 1.06]), lamp(x, 27.2, 1, AMBER, 1.3, 3));
+  // ---- the way to the docks: a cargo corridor east off the deck, three cells wide under its own lower ceiling, marked by
+  // its colour (a teal band on its walls, a teal lane on the floor from the lift, cold cyan light). At its end the docks gate,
+  // shut: a red bar lit over heavy leaves, a warden before it who turns walk-ins back ----
+  const DOCK = { x0: 30, x1: 40, y0: 24, y1: 26, ceil: 2 };
+  GEO.dock = { ...DOCK, gate: [DOCK.x1 + 1, 25.5], mouth: [DOCK.x0, 25.5] };
+  for (let x = DOCK.x0; x <= DOCK.x1; x++) for (let y = DOCK.y0; y <= DOCK.y1; y++) ((K[y][x] = "."), (FH[y][x] = TOP));
+  for (let x = DOCK.x0; x <= DOCK.x1 + 1; x++) tiles.d.push([x, DOCK.y0 - 1], [x, DOCK.y1 + 1]);
+  for (let y = DOCK.y0; y <= DOCK.y1; y++) tiles.g.push([DOCK.x1 + 1, y]);
+  ceils.push([DOCK.x0, DOCK.y0, DOCK.x1, DOCK.y1, TOP + DOCK.ceil]);
+  const CYAN = [140, 225, 240];
+  for (const x of [31.5, 34.5, 37.5, 40.2]) lamps.push({ x, y: 25.5, z: DOCK.ceil, r: 4.2, i: 1.5, c: CYAN, cone: false });
+  for (const y of [23.5, 27.5]) (props.push(["hoodLampC", 29.94, y, Wd, 1.06]), lamp(29.3, y, 1, CYAN, 1.5, 3.2)); // either side of its mouth
+  lamps.push({ x: 40.3, y: 25.5, z: 1.3, r: 3, i: 1.2, c: [255, 90, 70], hang: true, cone: false }); // the gate's red bar
+  for (let x = DOCK.x0; x <= DOCK.x1; x++) props.push(["pipeRun", x + 0.5, DOCK.y0 + 0.07, S, 1.5]); // pipes along the north wall
+  props.push(["trolley", 33.3, 26.45, N], ["trolley", 38.6, 24.5, S + 0.2]);
+  props.push(
+    ["cargoBox", 35.6, 24.4, 0],
+    ["cargoBox", 36.3, 24.4, 0],
+    ["cargoBox", 35.95, 24.4, 0, 0.66],
+    ["crateStack", 37.2, 26.6, 0.4],
+  );
+  props.push(["cargoBox", 29.55, 27.5, 0]); // one left on the deck by the mouth
   // decay: one lamp of the east gallery flickers
   for (const l of lamps) if (l.x > 28 && l.y === 12.5) l.fl = 1;
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
     let x0 = -1;
-    for (let x = 0; x <= W; x++) {
-      const o = x < W && K[y][x] === ".";
+    for (let x = 0; x <= LW; x++) {
+      const o = x < LW && K[y][x] === ".";
       if (o && x0 < 0) x0 = x;
       if (!o && x0 >= 0) (rects.push([x0, y, x - 1, y]), (x0 = -1));
     }
@@ -337,7 +416,7 @@
   addLevel({
     id: "well",
     name: "The Well",
-    w: W,
+    w: LW,
     h: H,
     rects,
     doors,
@@ -356,7 +435,7 @@
     spawn: car.lift.arrive,
     walls: "well",
     ceil: CEIL,
-    // no `ceils` (not even the car's low one): per-cell ceilings cost three to four times the walls' time in a hall this open
+    ceils, // the lift car and the docks corridor only: the hall's roof is drawn row by row as ever (js/13-walk.js)
     air: { fog: 0, dens: 0.08, fc: [26, 30, 42], hi: 0.14, hr: 0.25, lc: AMBER },
     amb: 2.2,
     gain: 3,
@@ -376,10 +455,12 @@
         { r: [14, 18, 17, 22], room: "concrete", floor: "stepF", size: [W - 2, H - 2], height: 1 },
         { r: [14, 10, 17, 14], room: "concrete", floor: "stepF", size: [W - 2, H - 2], height: 1 },
         { r: car.rects[0], room: "hull", floor: "liftF", size: [2, 2], height: 0.12 },
+        { r: [DOCK.x0, DOCK.y0, DOCK.x1, DOCK.y1], room: "concrete", size: [11, 3], height: 0.3 },
+        { r: [17, 25, DOCK.x1, 25], room: "concrete", floor: "dockF", size: [W - 2, H - 2], height: 1 }, // the teal lane from the lift to the docks
       ],
     },
     ceilTex: "well",
-    fx: [{ k: "drip", x: 21.5, y: 12.5, z: 0.9, every: [1.4, 2.2] }],
+    fx,
     // the lift: the car from content/lift-car.js; arriving, your eye drifts down the stair to the Dry Cell
     lift: { ...car.lift, look: [0, -14], to: "berth-row" },
     exits,

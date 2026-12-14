@@ -4899,6 +4899,9 @@ hide people
     );
     await lc.close();
   }
+  // the main page's checks are done: let it go before the intro's own page opens (two game pages at once can run a small
+  // machine out of memory, and the browser kills one)
+  await pg.goto("about:blank");
   // ---- the playable intro (18u, 18v): the bunk, Hob's knock, the dressed door, the row's life, the lift to the Well ----
   {
     const ic = await b.newContext({ viewport: { width: 640, height: 360 } }),
@@ -5148,17 +5151,17 @@ hide people
       const G = WELL_GEO, fh = (x, y) => CUR.fh[(y | 0) * MW + (x | 0)];
       r.size = LEVEL.w >= 30 && LEVEL.ceil >= 6;
       r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.look && LEVEL.doorStyle === "frame" && LEVEL.lift.verb === "go up";
-      r.shops = ["hall", "store", "loan", "debt", "clinic"].every(k => G.unit[k]);
+      r.shops = ["hall", "store", "loan", "debt", "clinic"].every(k => G.unit[k]) && Object.keys(G.shops).length >= 10;
       const bd = G.barDoor;
       r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 5; // the Dry Cell's pair, the Hiring Hall, the lift's pair
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches by the drain, the lamp ring, a pier every 4 cells along each gallery, few props
       r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "#" && MAP[y][MW - 1 - x] === "#") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 170;
+      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "#" && MAP[y][G.W - 1 - x] === "#") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 230;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
-      r.people = people >= 25 && people <= 35 ? true : people;
+      r.people = people >= 25 && people <= 40 ? true : people;
       // ONE way down, on the axis from the lift to the bar: every step along it is a step you can walk (0.25 or less), 3 down to 0
       let worst = 0, mono = true;
       for (let y = 27; y > 3; y--) { const d = fh(16, y) - fh(16, y - 1); worst = Math.max(worst, d); if (d < 0) mono = false; }
@@ -5197,7 +5200,7 @@ hide people
       INTRO.on = false; introQuest(false);
       return r;
     });
-    check("well: a stepped atrium with a lift, five units and the bar on one axis, real doors, floors 3 / 1.5 / 0, one stair of walkable steps, a rail on every drop, piers every 4 cells, stalls, benches, a lamp ring, 25-35 people who talk, the bar seen from the stair's top, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    check("well: a stepped atrium with a lift, five units and the bar on one axis, real doors, floors 3 / 1.5 / 0, one stair of walkable steps, a rail on every drop, piers every 4 cells, stalls, benches, a lamp ring, 25-40 people who talk, the bar seen from the stair's top, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -5208,7 +5211,7 @@ hide people
       // lined up: one world-aligned concrete look for every plain wall, and two floor looks (the slab, the stair's treads) besides the lift's
       const fl = new Set();
       for (let y = 0; y < 28; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === ".") fl.add(CFL[y * MW + x]);
-      r.lined = WV.well.length === 1 && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size === 2;
+      r.lined = WV.well.length === 1 && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size === 3; // the slab, the treads, the lane to the docks
       // far copies: every texture has 64, 32, 16 and 8; the 16 copy of the Well's concrete keeps its joints whole (a full row and
       // column) and has no lone specks of another colour
       const c3 = WTEX.w.c3;
@@ -5232,6 +5235,66 @@ hide people
     check("far copies: textures have 16 and 8 copies that keep the Well's joints whole and drop lone specks", clean.far, clean);
     check("faces: a terrace's face takes a unit's front (level key `faces`), plain concrete above its first storey", clean.faces, clean);
     check("well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit to the roof (`litz`)", clean.lit, clean);
+    // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
+    const market = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("well");
+      const G = WELL_GEO, SH = G.shops, ids = Object.keys(SH).filter(k => SH[k].n);
+      // ten trades on the plaza besides the bar: wall fronts with their own looks, a counter under an awning, four stalls in two rows
+      r.trades = ["noodle", "water", "repair", "parts", "suits", "pawn", "board", "broth", "packs", "cloth", "ration"].every(k => SH[k]) ? true : ids;
+      r.fronts = WTEX[CUR.faces[4 * MW + 8]] === WTEX.uWatD && WTEX[CUR.faces[12 * MW + 8]] === WTEX.uRepD && WTEX[CUR.faces[12 * MW + 23]] === WTEX.uPartD && WTEX[CUR.faces[15 * MW + 11]] === WTEX.uFoodW && MAP[2][10] === "q" && MAP[2][9] === "p";
+      r.stalls = G.stalls.length === 4 && G.stalls.every(s => PROPS.some(p => /^stall/.test(p.m) && Math.hypot(p.x - s.x, p.y - s.y) < 0.1)) && new Set(PROPS.filter(p => /^stall/.test(p.m)).map(p => p.m)).size >= 4;
+      r.goods = ["awning2", "potStove", "waterTank", "workbench", "scrapHeap", "barStool", "noticeBoard"].every(m => PROPS.some(p => p.m === m));
+      // every trade has a lamp of its own within reach, and the plaza's lamps come in many colours (the bar's amber is one of them)
+      const near = (x, y, d) => LEVEL.lamps.filter(l => Math.hypot(l.x - x, l.y - y) < d);
+      r.lit = ids.every(k => near(SH[k].x, SH[k].y, 1.6).length > 0);
+      r.colours = new Set(LEVEL.lamps.filter(l => l.y < 15 && l.x > 8 && l.x < 24 && l.hang).map(l => l.c.join())).size >= 8;
+      // people work them: someone stands within reach of at least nine of the trades, and each has a talk
+      const folk = [];
+      for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) folk.push(actorAt(L.sc, id, 0.01)); }
+      const manned = ids.filter(k => folk.some(f => Math.hypot(f.x - SH[k].x, f.y - SH[k].y) < 1.7));
+      r.manned = manned.length >= 9 ? true : manned;
+      // the axis from the stair's foot to the bar stays clear, and the bar's door is still where the quest points
+      let clear = true;
+      for (let y = 9.5; y > 3.2; y -= 0.25) for (const x of [15.2, 16, 16.8]) if (PROPS.some(p => p.hx > 0 && Math.abs(p.x - x) < p.hx + 0.2 && Math.abs(p.y - y) < p.hy + 0.2)) clear = false;
+      r.axis = clear;
+      // you can walk the west lane behind the stalls, from the water kiosk to the repair shop
+      Object.assign(P, { x: 10.6, y: 5, a: Math.PI / 2, vx: 0, vy: 0 });
+      keys.KeyW = true; sim(4); keys.KeyW = false;
+      r.lane = P.y > 10 ? true : [P.x, P.y];
+      return r;
+    });
+    check("well market: ten trades round the plaza besides the bar (noodle counter, water kiosk, repair shop, parts, suit patcher, pawn counter, job boards, four stalls), each with its own front, light, goods and people; the axis to the bar stays clear", Object.values(market).every(v => v === true), market);
+    // ---- the way to the docks: a cargo corridor off the deck that ends in the shut docks gate ----
+    const docks = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("well");
+      const D = WELL_GEO.dock, fh = (x, y) => CUR.fh[y * MW + x];
+      let open = true;
+      for (let x = D.x0; x <= D.x1; x++) for (let y = D.y0; y <= D.y1; y++) if (MAP[y][x] !== "." || fh(x, y) !== 3) open = false;
+      r.corridor = open && D.x1 - D.x0 >= 8 && D.y1 - D.y0 === 2; // long, three cells wide (cargo), level with the deck
+      // its own lower ceiling (and the lift car's): per-cell ceilings on these cells only, the hall keeps its roof
+      r.ceils = !!CUR.ch && CUR.ch[25 * MW + 35] === 5 && CUR.ch[25 * MW + 20] === LEVEL.ceil && Math.abs(CUR.ch[29 * MW + 15] - 4.2) < 0.01;
+      // marked by colour: the banded wall, the lit lane on the floor from the lift, cold lamps; pipes, trolleys and cargo in it
+      r.signs = MAP[D.y0 - 1][35] === "d" && MAP[D.y1 + 1][35] === "d" && CFL[25 * MW + 35] === FLOOR_TEX.dockF[0] && CFL[25 * MW + 20] === FLOOR_TEX.dockF[0] && LEVEL.lamps.filter(l => l.x > 30 && l.c[2] > l.c[0]).length >= 3;
+      r.cargo = PROPS.filter(p => p.m === "trolley").length >= 2 && PROPS.filter(p => p.m === "pipeRun").length >= 8 && PROPS.some(p => p.m === "cargoBox" && p.x > 30);
+      // the gate at its end is shut: wall cells with the gate's look, and walking at it stops you
+      r.gate = [D.y0, D.y0 + 1, D.y1].every(y => MAP[y][D.x1 + 1] === "g") && !!WTEX.g.up;
+      Object.assign(P, { x: 27.5, y: 25.5, a: 0, vx: 0, vy: 0 });
+      keys.KeyW = true; sim(2.5); r.enter = P.x > 31 ? true : P.x;
+      sim(6); keys.KeyW = false;
+      r.shut = P.x > 38 && P.x < D.x1 + 1 ? true : P.x;
+      // a warden stands before it and turns you back, with a talk
+      const L = LIFE.list.find(l => l.id === "dockgate"), w = L && actorAt(L.sc, "dg", 0.01);
+      r.warden = !!w && Math.hypot(w.x - D.gate[0], w.y - D.gate[1]) < 2 && L.state === "run" && /closed/i.test((CHATS[(LIFE_CHAT.dockgate || {}).dg] || {}).text || "");
+      // people come out of it: the dynamo hands start their walk inside the corridor
+      const dy = LIFE.list.find(l => l.id === "dynamo"), d1 = actorAt(dy.sc, "d1", 0.01), d1b = actorAt(dy.sc, "d1", 30);
+      r.passing = d1.x > D.x0 && d1b.x < D.x0;
+      return r;
+    });
+    check("well docks: a cargo corridor off the deck under its own low ceiling, marked by its colour (banded walls, a lit lane from the lift), pipes, trolleys and cargo, people coming out of it; at its end the docks gate, shut, and a warden who turns you back", Object.values(docks).every(v => v === true), docks);
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])

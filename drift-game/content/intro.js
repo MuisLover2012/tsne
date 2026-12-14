@@ -40,7 +40,7 @@ const INTRO_DATA = {
   },
   places: {
     "berth-row": "Berth Row: cheap beds for runners between jobs. The lift at the far end goes down to the Well.",
-    well: "The Well: the Holdfast's market and its debts, all round one big drop. The Dry Cell, the bar, is at the bottom.",
+    well: "The Well: the Holdfast's market hall. Stalls, shops and debts on three floors. The Dry Cell, the bar, is across the plaza at the bottom.",
   },
   locker: "Get dressed",
   // the money: the few cells you start with, and the five Hob hands over

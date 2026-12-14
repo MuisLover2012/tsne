@@ -1141,14 +1141,14 @@ time."), then the job lines, then the one answer; Esc out of it leaves "Talk to 
 finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
 they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
-**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7),
+**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7; the level is 43 wide with the docks corridor),
 its plan and sections drawn in the level file's top comment. Three floors step down toward the middle like terraces: the deck and the top
 galleries (3.0), the landing, the middle galleries and two market terraces (1.5), the plaza (0). ONE way down: a straight stair 4 cells wide
 on the hall's long axis, two flights of five steps (0.25 each, a cell deep) with the landing between; the lift stands at the south end of the
 axis, the Dry Cell's double door at the north end, so from the top of the stair you look straight down it at the bar. Structure at one
 spacing: square piers up to the roof every 4 cells along the top galleries' edge and the deck's edge, one unit of 3 cells in every bay
 between them on both floors. Built only from what the engine draws well: floor heights (`floorh`), full walls and piers; no short walls
-(`low`), no cut-off walls (`wtop`), no per-cell ceilings. Every edge where the floor drops more than a step gets a rail from the level's own
+(`low`), no cut-off walls (`wtop`); per-cell ceilings (`ceils`) only over the lift car and the docks corridor. Every edge where the floor drops more than a step gets a rail from the level's own
 loop: a thin solid balustrade prop (`wellRail1..4`, js/04d-berth.js: 0.9 m, a pale cap, a lit strip along its foot on the void side), so
 you look over it and straight down. Units: the Hiring Hall (amber windows, a real door, the clerk's desk and the queue) and the general store
 (lit windows of goods, a counter) on the top galleries' outer walls; under the galleries, as the faces of the terraces over them (level key
@@ -1157,8 +1157,20 @@ tiles `M`/`U`). No lettering: a unit is marked by its light. Light: a lamp over 
 (`wellPost`, `wellPostC`) at each end of each flight and on the terraces, a ring lamp over the plaza, four roof lights; a dark ground (`amb` 2.2)
 so the pools show, walls lit to the roof (`litz`), less darkening with distance (`fog` 0.035), the amber `warm` wash of the other intro places.
 One concrete (`WTEX.w`, world-aligned), one slab floor (`concF`), stair treads with a pale nosing (`stepF`), risers with the same nosing
-(`step: "S"`). About 150 props, 100 lamps (baked). `WELL_GEO` gives `unit[id].at(out, along)`, `stalls`, `benches`, `plaza`, `barDoor`, `piers`
-to the 34 people of the life file, each with a talk. Stills from twelve fixed spots: `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`.
+(`step: "S"`). **The plaza is a market floor**, the bar one front of eleven: in the faces under the middle galleries the water kiosk (blue,
+jugs on shelves, a tank outside), the repair shop (pale, a roll shutter half up, a bench that sparks), the suit patcher (plum blinds) and the
+parts trader (teal, a counter, scrap and crates, a yard round the corner); under the landing the noodle counter (the kitchen's lit pass in the
+wall, an awning, a counter with a stove, three stools); in the north wall beside the bar the pawn counter (yellow, barred; tiles `p` `q`) and
+the runners' job boards; and four stalls in two rows either side of the axis (broth, charge packs and lanterns, cloth, rations: `stallTea`,
+`stallLamps`, `stallCloth`, `stall`). Each has its own lamp colour, a striped awning (`awning2*`) or stall, goods and someone working or
+buying; the axis from the stair's foot to the bar stays clear. **The way to the docks**: a cargo corridor east off the deck (3 cells wide, 11
+long, its own ceiling at 2 through `ceils`), marked by colour: a teal band on its walls (tile `d`), a lit teal lane on the floor from the lift
+(`dockF`), cold cyan lamps; pipes, two trolleys and cargo boxes in it, the dynamo hands walk out of it. It ends in the docks gate (tile `g`:
+heavy leaves, a hazard band, a red bar lit), shut; a warden before it turns walk-ins back (the docks are not built yet). About 170 props,
+80 lamps (baked). `WELL_GEO` gives `unit[id].at(out, along)`, `shops[id].at(out, along)`, `stalls`, `stools`, `benches`, `plaza`, `barDoor`,
+`piers`, `dock` to the 40 people of the life file, each with a talk. Stills from twenty fixed spots:
+`node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`. Per-cell ceilings are cheap now: `drawWalls` draws a ceiling column by
+column only over cells whose height differs from the level's `ceil`; the rest is drawn row by row as on a level without `ceils`.
 Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`); `lift.look: [turn, pitch]` eases your eye to the view as the doors open.
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from

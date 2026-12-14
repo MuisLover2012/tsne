@@ -523,6 +523,297 @@ const wellPost = c =>
   });
 PROP_M.wellPost = Object.assign(wellPost(19), { noShadow: true });
 PROP_M.wellPostC = Object.assign(wellPost(28), { noShadow: true });
+// ---- the Well's market floor and the way to the docks (content/levels/well.js) ----
+// more fronts in the concrete, each in its own light: the pawn counter (yellow, barred; tiles p q beside the bar), the water
+// kiosk (blue, jugs on shelves), the repair shop (pale, tools on a board; its door a roll shutter half up), the parts trader
+// (teal, parts on shelves), the suit patcher (plum, slatted blinds), the noodle kitchen's pass (a wide warm hatch, pots and ladles hung over it)
+const shopPane = (kind, c) => (x, y) => {
+  if (x < 2 || x > 29 || y < 5 || y > 26) return wellBody(x, y);
+  if (y > 24) return [13, y === 25 ? -0.1 : 0.15]; // the sill
+  if (x === 2 || x === 29 || y === 5 || y === 24) return [0, 0]; // the frame
+  if (kind === "jugs") {
+    if (y === 13 || y === 21) return [15, 0.1]; // shelves
+    const u = (x - 4) % 6;
+    if (((y >= 8 && y <= 12) || (y >= 16 && y <= 20)) && u >= 1 && u <= 4)
+      return y === 8 || y === 16 ? (u === 2 || u === 3 ? [8, 0] : [c, 0]) : [8, 0.2];
+  }
+  if (kind === "tools") {
+    if (y === 20) return [15, 0.1]; // the bench's edge
+    if (y > 20) return [15, 0.3];
+    if (x % 6 === 5 && y >= 8 && y <= 8 + ((x * 7) % 9)) return [15, 0]; // tools hung on the board, long and short
+    if (x % 6 === 2 && y >= 9 && y <= 11) return [15, 0.2];
+  }
+  if (kind === "hatch") {
+    if (y <= 7) return [15, 0.2]; // the hood over the pass
+    if (y === 8) return [0, 0];
+    if (y >= 9 && y <= 12 && x % 8 === 4) return [15, 0]; // ladles
+    if (y >= 11 && y <= 13 && x % 8 >= 0 && x % 8 <= 1 && x > 4) return [3, 0.1]; // pots hung by the handle
+    if (y >= 21) return y === 21 ? [13, -0.1] : [15, 0.2]; // the ledge
+  }
+  return [c, 0];
+};
+// a roll shutter half raised in a frame: slats above, the lit shop under them
+const shutterDoor = c => (x, y) => {
+  if (x < 4 || x > 27 || y < 5) return wellBody(x, y);
+  if (x === 4 || x === 27 || y === 5) return [15, 0.3];
+  if (y <= 15) return [y & 1 ? 14 : 15, 0.05];
+  if (y === 16 || y === 17) return [13, y === 16 ? -0.1 : 0.2]; // the foot bar
+  if (y >= 28) return [15, 0.1];
+  if (y >= 23 && x >= 8 && x <= 17) return [15, y === 23 ? 0 : 0.25]; // a bench inside
+  return [c, 0];
+};
+Object.assign(WTEX, {
+  p: unitTex(unitPane("grille", 20)),
+  q: unitTex(unitDoor(20, true)),
+  uWatW: unitTex(shopPane("jugs", 26)),
+  uWatD: unitTex(unitDoor(26, true)),
+  uRepW: unitTex(shopPane("tools", 28)),
+  uRepD: unitTex(shutterDoor(28)),
+  uPartW: unitTex(unitPane("shelf", 23)),
+  uPartD: unitTex(unitDoor(23, true)),
+  uFoodW: unitTex(shopPane("hatch", 20)),
+  uSuitW: unitTex(unitPane("blind", 17)),
+  uSuitD: unitTex(unitDoor(17, true)),
+});
+// the docks corridor's walls (tile d): the hall's concrete with a teal band at chest height and a lit line in it, the colour
+// that leads to the docks; world-aligned like the concrete
+WTEX.d = Object.assign(
+  mk((x, y) => (y >= 12 && y <= 16 ? (y === 14 ? [27, 0] : [7, y === 12 || y === 16 ? 0.25 : 0.05]) : wellBody(x, y)), {
+    wear: 0,
+    grain: 0.06,
+    flat: true,
+  }),
+  { wa: true },
+);
+// the docks gate (tile g), shut: heavy steel leaves a cell wide with ribs and a hazard band; over it a steel head with a red
+// bar lit (shut)
+const gateLeaf = (x, y) => {
+  if (x === 0 || x === 31) return [0, 0]; // the seam between leaves
+  if (x === 1 || x === 30) return [13, 0.3];
+  if (y >= 19 && y <= 28) return ((x + y) >> 3) & 1 ? [4, 0] : [0, 0]; // hazard stripes
+  if (y > 28) return [0, 0.2];
+  if (y % 6 === 2) return [0, 0.1]; // deep ribs
+  if (y % 6 === 3) return [13, 0.25];
+  if (x >= 13 && x <= 18 && y >= 9 && y <= 13) return [13, 0.3]; // a bolt plate
+  return [15, 0.15 + (y / 31) * 0.15];
+};
+const gateHead = (x, y) => {
+  if (y >= 23 && y <= 29) return x >= 2 && x <= 29 && y >= 24 && y <= 28 ? [18, 0] : [0, 0]; // the red bar: shut
+  if (x === 0 || x === 31) return [0, 0];
+  if (y % 6 === 2) return [0, 0.1];
+  if (y % 6 === 3) return [13, 0.25];
+  return [15, 0.2];
+};
+WTEX.g = Object.assign(mk(gateLeaf, { wear: 0, grain: 0.06, flat: true }), {
+  up: mk(gateHead, { wear: 0, grain: 0.06, flat: true }),
+});
+// a market stall like `stall` (04e) with its own awning stripes (a, b) and goods: "tea" (urns, cups, a lit lantern)
+// or "cloth" (bolts of cloth, hung lengths)
+const marketStall = (a, b, goods) =>
+  model(
+    64,
+    40,
+    70,
+    k => {
+      for (const x of [0, 62]) for (const y of [0, 38]) k.box(x, x + 1, y, y + 1, 0, 64, 15);
+      k.box(0, 63, 0, 3, 24, 40, 14); // the back rack panel
+      for (const z of [30, 38]) k.box(2, 61, 2, 8, z, z, 2);
+      k.box(0, 63, 22, 39, 1, 26, 14); // the counter body
+      k.box(0, 63, 20, 39, 27, 28, 2);
+      k.box(0, 63, 39, 39, 2, 26, 15);
+      for (let x = 4; x < 62; x += 8) k.box(x, x, 39, 39, 3, 25, 0);
+      if (goods === "tea") {
+        for (const x of [8, 26]) {
+          k.box(x, x + 9, 25, 34, 29, 40, 15); // an urn
+          k.box(x + 1, x + 8, 34, 34, 30, 31, 19); // its fire slit
+          k.box(x + 3, x + 6, 27, 32, 41, 42, 13);
+        }
+        for (const x of [42, 47, 52, 57]) k.box(x, x + 2, 27, 29, 29, 31, 12); // cups
+        k.box(30, 33, 18, 21, 50, 55, 20); // a lantern hung under the awning
+        for (const x of [6, 22, 40, 52]) k.box(x, x + 7, 3, 7, 31, 36, hsh(x, 2, 5) < 0.5 ? 3 : 2);
+      } else if (goods === "lamps") {
+        for (const [x, c] of [
+          [4, 20],
+          [14, 27],
+          [24, 22],
+          [36, 20],
+          [48, 27],
+        ]) {
+          k.box(x, x + 6, 26, 32, 29, 30, 15); // a lantern: a foot, a lit body, a cap
+          k.box(x + 1, x + 5, 27, 31, 31, 36, c);
+          k.box(x, x + 6, 26, 32, 37, 37, 15);
+        }
+        for (const [x, c] of [
+          [8, 27],
+          [22, 20],
+          [38, 22],
+          [52, 20],
+        ])
+          k.box(x, x + 3, 2, 5, 44, 49, c); // more hung on the rack
+        for (const x of [6, 30, 50]) k.box(x, x + 6, 3, 7, 31, 36, 15);
+      } else {
+        for (const [x, c] of [
+          [3, 1],
+          [16, 9],
+          [29, 3],
+          [42, 6],
+          [53, 2],
+        ])
+          k.box(x, x + 9, 24, 36, 29, 32 + (x % 3), c); // folded bolts
+        for (const [x, c] of [
+          [4, 2],
+          [18, 9],
+          [34, 1],
+          [48, 6],
+        ])
+          k.box(x, x + 10, 2, 3, 30, 56, c); // lengths hung at the back
+      }
+      for (let y = 0; y < 40; y++) {
+        const z = 69 - Math.floor(y * 0.23);
+        for (let x = 0; x < 64; x++) k.box(x, x, y, y, z - 1, z, (x >> 3) & 1 ? a : b);
+      }
+      k.box(0, 63, 39, 39, 58, 60, 13); // its front valance
+    },
+    64,
+  );
+PROP_M.stallTea = marketStall(2, 3, "tea");
+PROP_M.stallCloth = marketStall(1, 12, "cloth");
+PROP_M.stallLamps = marketStall(4, 7, "lamps");
+// an awning over a shop front, 2 cells wide and 0.8 deep, fixed to the wall (thru; give it z about 1.0): a slope of stripes
+// (a, b) and a valance along its front. awning2 red and orange, B blue, T teal, O orange and grey, Y yellow, P plum
+const awning = (a, b) =>
+  Object.assign(
+    model(64, 26, 9, k => {
+      for (let y = 0; y < 26; y++) {
+        const z = 8 - Math.floor(y * 0.24);
+        for (let x = 0; x < 64; x++) k.box(x, x, y, y, z, z, (x >> 2) & 1 ? a : b);
+      }
+      for (let x = 0; x < 64; x++) k.box(x, x, 25, 25, 1, 2, (x >> 2) & 1 ? a : b); // the valance: the same stripes, a pale hem
+      k.box(0, 63, 25, 25, 0, 0, 12);
+      for (const x of [0, 63]) k.box(x, x, 0, 25, 1, 1, 15);
+    }),
+    { thru: true, noShadow: true },
+  );
+Object.assign(PROP_M, {
+  awning2: awning(2, 3),
+  awning2B: awning(9, 12),
+  awning2T: awning(7, 13),
+  awning2O: awning(3, 14),
+  awning2Y: awning(4, 14),
+  awning2P: awning(1, 12),
+});
+// the noodle cook's stove, to stand on a counter (thru; z 0.47): a wide pot on a burner with a lit slit, a stack of bowls
+PROP_M.potStove = Object.assign(
+  model(
+    30,
+    14,
+    16,
+    k => {
+      k.box(0, 15, 1, 12, 0, 3, 15); // the burner
+      k.box(2, 13, 12, 12, 1, 2, 19);
+      k.box(1, 14, 2, 11, 4, 11, 13); // the pot
+      k.box(1, 14, 2, 11, 12, 12, 14);
+      k.box(2, 13, 3, 10, 12, 12, 4); // broth
+      k.box(0, 0, 5, 8, 9, 10, 15); // handles
+      k.box(15, 15, 5, 8, 9, 10, 15);
+      for (let z = 0; z < 7; z += 2) k.box(20, 27, 3, 10, z, z, 12); // bowls
+      for (let z = 1; z < 7; z += 2) k.box(21, 26, 4, 9, z, z, 13);
+    },
+    64,
+  ),
+  { thru: true, noShadow: true },
+);
+// the water kiosk's tank: a blue drum on a steel frame with a lit level glass and a tap, jugs at its foot
+PROP_M.waterTank = model(14, 12, 30, k => {
+  for (const x of [1, 12]) for (const y of [1, 10]) k.box(x, x, y, y, 0, 9, 15);
+  k.box(0, 13, 0, 11, 9, 10, 15);
+  k.box(1, 12, 1, 10, 11, 27, 9); // the drum
+  k.box(1, 12, 1, 10, 14, 14, 8);
+  k.box(1, 12, 1, 10, 24, 24, 8);
+  k.box(2, 11, 2, 9, 28, 28, 14);
+  k.box(6, 7, 11, 11, 13, 25, 27); // the level glass
+  k.box(9, 10, 11, 11, 9, 10, 13); // the tap
+  k.box(2, 4, 9, 11, 0, 4, 10); // a jug under it
+  k.box(3, 3, 10, 10, 5, 5, 12);
+});
+// a row of three water jugs
+PROP_M.jugs = model(16, 6, 8, k => {
+  for (const x of [0, 6, 11]) {
+    k.box(x, x + 4, 1, 5, 0, 5, x === 6 ? 13 : 10);
+    k.box(x + 1, x + 3, 2, 4, 6, 6, 9);
+    k.box(x + 2, x + 2, 3, 3, 7, 7, 12);
+  }
+});
+// the repair shop's bench: a steel bench with a vice, a gutted unit with its lights on, an arm lamp, a tool board behind
+PROP_M.workbench = model(28, 10, 26, k => {
+  for (const x of [0, 26]) k.box(x, x + 1, 0, 9, 0, 13, 15);
+  k.box(0, 27, 0, 9, 14, 15, 13); // the top
+  k.box(0, 27, 0, 1, 16, 25, 15); // the tool board
+  for (const [x, h] of [
+    [3, 6],
+    [6, 4],
+    [9, 7],
+    [20, 5],
+    [23, 7],
+  ])
+    k.box(x, x, 2, 2, 24 - h, 24, 13);
+  k.box(2, 5, 6, 9, 16, 18, 14); // the vice
+  k.box(3, 4, 7, 8, 19, 19, 12);
+  k.box(10, 18, 3, 8, 16, 20, 15); // the gutted unit
+  k.box(11, 12, 9, 9, 18, 18, 27);
+  k.box(14, 15, 9, 9, 18, 18, 19);
+  k.box(11, 17, 4, 7, 21, 21, 3); // its open top: copper
+  k.box(24, 24, 3, 3, 16, 23, 15); // the arm lamp
+  k.box(21, 24, 3, 5, 23, 23, 15);
+  k.box(21, 22, 4, 5, 22, 22, 28);
+});
+// a heap of scrap: bent plate, pipe ends, a coil, a cracked casing
+PROP_M.scrapHeap = model(20, 16, 11, k => {
+  k.box(0, 19, 2, 13, 0, 2, 15);
+  k.box(2, 12, 0, 9, 3, 5, 14);
+  k.box(9, 18, 6, 15, 3, 4, 13);
+  k.box(4, 9, 4, 12, 6, 8, 15);
+  k.box(11, 16, 3, 7, 5, 7, 3); // a coil
+  k.box(12, 15, 4, 6, 8, 8, 2);
+  k.box(1, 2, 10, 15, 3, 9, 14); // a pipe end stood up
+  k.box(6, 7, 6, 7, 9, 10, 27); // one light still on
+});
+// a cargo trolley: a steel bed on four wheels, a push bar at one end, two crates and a drum roped on
+PROP_M.trolley = model(26, 14, 22, k => {
+  for (const x of [2, 21]) for (const y of [0, 12]) k.box(x, x + 2, y, y + 1, 0, 2, 0); // wheels
+  k.box(0, 25, 0, 13, 3, 4, 14); // the bed
+  k.box(0, 25, 0, 13, 5, 5, 15);
+  for (const y of [0, 13]) k.box(0, 0, y, y, 5, 20, 15); // the push bar
+  k.box(0, 0, 0, 13, 20, 21, 13);
+  k.box(3, 12, 1, 12, 6, 14, 3); // a crate
+  k.box(3, 12, 1, 12, 10, 10, 2);
+  k.box(3, 3, 1, 12, 6, 14, 2);
+  k.box(12, 12, 1, 12, 6, 14, 2);
+  k.box(14, 23, 2, 11, 6, 12, 7); // a second, lower
+  k.box(14, 23, 2, 11, 9, 9, 15);
+  k.box(5, 10, 3, 9, 15, 19, 13); // a drum on top
+  k.box(5, 10, 3, 9, 17, 17, 14);
+});
+// a big cargo box, 1.4 m: steel edges, hazard corners, a lit tag; stack a second on `z` 0.66
+PROP_M.cargoBox = model(21, 21, 21, k => {
+  k.box(0, 20, 0, 20, 0, 20, 14);
+  for (const x of [0, 20]) for (const y of [0, 20]) k.box(x, x, y, y, 0, 20, 15);
+  for (const z of [0, 20]) {
+    k.box(0, 20, 0, 0, z, z, 15);
+    k.box(0, 20, 20, 20, z, z, 15);
+    k.box(0, 0, 0, 20, z, z, 15);
+    k.box(20, 20, 0, 20, z, z, 15);
+  }
+  for (const y of [0, 20])
+    for (let i = 0; i < 4; i++) {
+      k.box(1 + i, 1 + i, y, y, 1, 4 - i, 4);
+      k.box(19 - i, 19 - i, y, y, 16 + i, 19, 4);
+    }
+  for (const x of [0, 20]) k.box(x, x, 8, 12, 9, 11, 7);
+  k.box(8, 12, 20, 20, 12, 13, 27);
+});
+for (const m of ["stallTea", "stallCloth", "stallLamps", "waterTank", "workbench", "trolley", "cargoBox"])
+  PROP_M[m].noVault = true;
 // the Dry Cell's front (tile A): warm lit panes either side of its door, shelves of bottles behind; concrete above
 WTEX.A = Object.assign(
   wall(
@@ -673,6 +964,24 @@ FLOOR_TEX.stepF = [
     wear: 0,
     grain: 0.06,
   }),
+];
+
+// the docks corridor's middle lane: the Well's concrete with a lit teal line down it, east to west (the way to the docks)
+FLOOR_TEX.dockF = [
+  mk(
+    (x, y) =>
+      y >= 14 && y <= 17
+        ? y === 14 || y === 17
+          ? [7, 0.1]
+          : [27, 0]
+        : x <= 1 || y <= 1
+          ? [15, 0.1]
+          : [14, -0.1 + fbase(x, y, 116) * 0.8],
+    {
+      wear: 0,
+      grain: 0.06,
+    },
+  ),
 ];
 
 // ---- ceilings, by name: CEIL_SETS[name] is a list like CEILS (06-level reads it with a level's `ceilTex`, once the engine has it)

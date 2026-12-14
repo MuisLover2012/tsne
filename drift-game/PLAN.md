@@ -101,3 +101,6 @@ Each layer only uses the ones below it.
     from their cap, far copies of every texture (16, 8) so far surfaces stop shimmering, a little more ambient light.
   - [x] Round 3: the Well rebuilt from scratch as a stepped atrium: three terraced floors, one straight stair on the axis from the
     lift to the Dry Cell, piers every 4 cells, rails on every drop, units in the bays (floors, walls and thin rail props only).
+  - [x] Round 3b: the plaza is a market floor (ten trades besides the bar: noodle counter, water kiosk, repair shop, parts, suit
+    patcher, pawn counter, job boards, four stalls), and a cargo corridor leads off the deck to the docks gate (shut, a warden);
+    per-cell ceilings (`ceils`) cost nothing where a cell keeps the level's height, so the lift car has its low ceiling.

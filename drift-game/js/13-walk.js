@@ -1113,7 +1113,6 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       continue;
     }
     if (FHV && dy > 0) continue; // floors were drawn column by column in drawWalls
-    if (CHV && dy < 0) continue; // and ceilings, where areas have their own heights
     if (TALL && dy < 0) {
       // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
       const rd = ((CE - CHt) * FV) / -dy,
@@ -1640,7 +1639,7 @@ function drawWalls(CE, FK, TALL, HG) {
         pe = perp;
       }
       if (CHV) {
-        ceilSpan(x, rdx, rdy, pc, perp, hc);
+        if (Math.abs(CE - hc) > 0.01) ceilSpan(x, rdx, rdy, pc, perp, hc); // only a cell under a ceiling of its own height: the level's own is drawn row by row (drawFloors)
         pc = perp;
       }
       if (mx < 0 || my < 0 || mx >= MW || my >= MH) {

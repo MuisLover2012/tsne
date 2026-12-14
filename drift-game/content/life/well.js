@@ -1,8 +1,9 @@
 // ===== Life in the Well: the people of the main hall, busy with each other (played by js/18v-life.js; how to write one: LIFE.md) =====
 // Where things are comes from the level (content/levels/well.js shares WELL_GEO): `unit[id].at(out, along)` is a point before a
-// unit's front (out cells from its face into the floor, along cells south of its door), `stalls`, `benches`, `plaza`, `barDoor`.
+// unit's front (out cells from its face into the floor, along cells south of its door), `shops[id].at(out, along)` the same for
+// the plaza's shops and stalls, `stalls`, `stools`, `benches`, `plaza`, `barDoor`, `dock` (the docks corridor).
 // The hall's plan is in the level file; here: the deck is y 23..27 (the lift at 16, 28), the stair runs north along x 14..18
-// (flight A y 18..23, the landing y 15..18, flight B y 10..15), the plaza is y 3..10.
+// (flight A y 18..23, the landing y 15..18, flight B y 10..15), the plaza is y 3..14, the docks corridor runs east from x 30 at y 24..26.
 // Every person has a short talk (`chat ID`, js/18w-chat.js `addChat`), written for who they are and what they are doing.
 (() => {
   const G = WELL_GEO,
@@ -24,8 +25,6 @@
     q1: ["Third shift in this line. They called forty-one twice.", [["Who's forty-one?", "Not me. Never me."]]],
     q2: ["Stand closer. They count heads, not numbers.", [["Does that work?", "No. But it feels like something."]]],
     q3: ["Don't push in. I can see you thinking it.", [["Wasn't going to.", null]]],
-    q4: ["I had a crew. Now I have a number.", [["What happened?", "The usual. Debt, then a door."]]],
-    q5: ["They want certs now. Certs. For hauling.", [["Got any?", "I've got hands. That used to be the cert."]]],
     tout: [
       "Cells today, pay next run. Easy terms.",
       [
@@ -59,14 +58,12 @@
       ],
     ],
     lis1: ["He's here every shift. Same words.", [["Do you believe him?", "I believe he's warmer than my berth."]]],
-    lis2: ["Hush. This is the good part.", [["Sorry.", null]]],
     dyn1: ["Fourteen hours on the crank. Mind out.", [["Long shift?", "Every shift's the long one."]]],
     dyn2: [
       "Grid's short again. They'll want us back early.",
       [["Who does the grid feed?", "Up top first. Then whatever's left."]],
     ],
     dyn3: ["Can't feel my arms. Don't ask me anything.", [["Sorry.", null]]],
-    dyn4: ["Home, food, sleep. In that order if I'm lucky.", [["Good luck.", "Luck's for runners."]]],
     gA: ["Keep it moving. No crowding the rail.", [["Trouble here?", "Not while we're walking."]]],
     gB: ["Quiet shift. Don't make it loud.", [["Wouldn't dream of it.", null]]],
     lean1: ["Busier down there than out on the runs.", [["Anything worth doing?", "Watching. Watching's free."]]],
@@ -77,6 +74,40 @@
     sitA: ["Sit if you want. Bench doesn't care.", [["Waiting for someone?", "For the shift bell. Same as everyone."]]],
     sitB: ["The fountain ran once. Before my time.", [["What happened?", "Someone needed the pump more."]]],
     drunk: ["The door's always open. They just never let you out.", [["Good bar?", "Only bar. That makes it good."]]],
+    cook: [
+      "Noodles, hot. One cell a bowl.",
+      [
+        ["What's in the stock?", "Water. Mostly."],
+        ["Later.", null],
+      ],
+    ],
+    eater: ["Best meal in the Well. Only meal in the Well.", [["Worth a cell?", "It's hot. That's worth a cell."]]],
+    water: ["A cell a litre now. For water.", [["Who sets the price?", "Whoever owns the pipe."]]],
+    tech: [
+      "If it sparks, I can fix it. If it smokes, I could have.",
+      [["Busy?", "Everything here is broken. I'm never not busy."]],
+    ],
+    trader: [
+      "Parts, pulled and tested. No returns.",
+      [
+        ["Where do they come from?", "Ships that don't need them any more."],
+        ["Just looking.", null],
+      ],
+    ],
+    pbuyer: ["Nine cells for a seal with a crack in it.", [["Will you pay?", "The pump doesn't care about my pride."]]],
+    reader: [
+      "Crew of four. Crew of six. Nothing for one.",
+      [["Nothing at all?", "Not on the boards. Solo work goes by word. Try the bar."]],
+    ],
+    cloth: ["Suit liners, hardly worn. Patches free.", [["Hardly worn?", "The last owner made no complaint."]]],
+    ration: ["Ration bricks. Dated, not dead.", [["How old?", "Older than you. Keeps better, too."]]],
+    dockg: [
+      "Docks are closed to walk-ins. Crew and cargo only.",
+      [
+        ["When do they open?", "When you've a berth on a ship. You haven't."],
+        ["Fine.", null],
+      ],
+    ],
     beggar: [
       "A cell? One cell, runner.",
       [
@@ -92,8 +123,6 @@
     q1: L({ skin: 3, hair: 0, style: "short", suit: 13, dark: 14, acc: 12 }),
     q2: L({ skin: 12, hair: 15, style: "ponytail", suit: 3, dark: 0, acc: 4, ...COAT }),
     q3: L({ skin: 4, hair: 8, style: "mohawk", suit: 8, dark: 15, acc: 10 }),
-    q4: L({ skin: 13, hair: 13, style: "bald", suit: 14, dark: 15, acc: 2, build: 2 }),
-    q5: L({ skin: 3, hair: 15, style: "afro", suit: 7, dark: 15, acc: 13 }),
     tout: L({ skin: 4, hair: 0, style: "crest", suit: 4, dark: 15, acc: 3, ...COAT }),
     mark: L({ skin: 12, hair: 8, style: "fringe", suit: 15, dark: 14, acc: 11 }),
     guard: L({ skin: 13, hair: 0, style: "buzz", suit: 15, dark: 0, acc: 2, build: 2, ...COAT }),
@@ -117,11 +146,9 @@
     buyer: L({ skin: 12, hair: 15, style: "bun", suit: 2, dark: 15, acc: 3, brow: "thin" }),
     preach: L({ skin: 3, hair: 12, style: "long", suit: 12, dark: 15, acc: 4, beard: 12, bst: "full", ...COAT, hood: 13 }),
     lis1: L({ skin: 4, hair: 0, style: "buzz", suit: 14, dark: 15, acc: 3 }),
-    lis2: L({ skin: 13, hair: 15, style: "ponytail", suit: 3, dark: 14, acc: 4 }),
     dyn1: L({ skin: 4, hair: 0, style: "buzz", suit: 5, dark: 15, acc: 4, build: 2 }),
     dyn2: L({ skin: 12, hair: 15, style: "short", suit: 5, dark: 15, acc: 4 }),
     dyn3: L({ skin: 3, hair: 13, style: "bald", suit: 5, dark: 14, acc: 4, build: 2 }),
-    dyn4: L({ skin: 13, hair: 8, style: "bun", suit: 5, dark: 15, acc: 4, brow: "thin" }),
     gA: L({ skin: 4, hair: 0, style: "buzz", suit: 8, dark: 0, acc: 12, build: 2, ...COAT, hood: 8 }),
     gB: L({ skin: 12, hair: 15, style: "short", suit: 8, dark: 0, acc: 12, ...COAT, hood: 8 }),
     lean1: L({ skin: 3, hair: 0, style: "mohawk", suit: 7, dark: 15, acc: 10 }),
@@ -132,6 +159,16 @@
     sitA: L({ skin: 3, hair: 13, style: "long", suit: 14, dark: 0, acc: 12, ...COAT }),
     sitB: L({ skin: 13, hair: 15, style: "monk", suit: 12, dark: 14, acc: 4, beard: 15, bst: "full" }),
     drunk: L({ skin: 3, hair: 8, style: "afro", suit: 1, dark: 15, acc: 10, beard: 8, bst: "stubble" }),
+    cook: L({ skin: 13, hair: 0, style: "bun", suit: 12, dark: 14, acc: 3, build: 2 }),
+    eater: L({ skin: 4, hair: 8, style: "short", suit: 7, dark: 15, acc: 4 }),
+    water: L({ skin: 3, hair: 15, style: "ponytail", suit: 9, dark: 15, acc: 10, ...COAT }),
+    tech: L({ skin: 12, hair: 0, style: "mohawk", suit: 3, dark: 15, acc: 13, beard: 0, bst: "stubble" }),
+    trader: L({ skin: 4, hair: 13, style: "bald", suit: 7, dark: 0, acc: 11, beard: 13, bst: "full", build: 2, ...COAT }),
+    pbuyer: L({ skin: 13, hair: 8, style: "fringe", suit: 14, dark: 15, acc: 4 }),
+    reader: L({ skin: 3, hair: 0, style: "crest", suit: 6, dark: 15, acc: 12, ...COAT }),
+    cloth: L({ skin: 12, hair: 15, style: "long", suit: 1, dark: 15, acc: 4, brow: "thin" }),
+    ration: L({ skin: 4, hair: 0, style: "buzz", suit: 9, dark: 14, acc: 13, build: 2 }),
+    dockg: L({ skin: 13, hair: 0, style: "buzz", suit: 8, dark: 0, acc: 11, build: 2, ...COAT, hood: 8 }),
     beggar: L({ skin: 12, hair: 13, style: "long", suit: 15, dark: 0, acc: 14, ...COAT, hood: 14 }),
   };
   // a cast line: who, where, facing, shown name, voice, pose and their talk
@@ -147,8 +184,6 @@ ${cast("clerk", "clerk", clerkAt, win, "Clerk", "woman")}
 ${cast("q1", "q1", q(1), win, "Runner", "mid")}
 ${cast("q2", "q2", q(2), q(1), "Runner", "woman")}
 ${cast("q3", "q3", q(3), q(2), "Runner", "high")}
-${cast("q4", "q4", q(4), q(3), "Runner", "deep", "pose cross")}
-${cast("q5", "q5", q(5), q(4), "Runner", "low")}
 0     clerk feel bored .9
 0     q2 feel tired .8
 1     say clerk "Number forty-one." for 1.6
@@ -160,9 +195,9 @@ ${cast("q5", "q5", q(5), q(4), "Runner", "low")}
 10    q1 walk to ${q(1)} speed 0.7 face ${win}
 12    say q3 "Third week I've stood here." for 2
 14.5  say q2 "Stand closer. They count heads." for 2
-17    q4 react sigh
+17    q2 react sigh
 18    say clerk "Forty-two." for 1.4
-19.6  say q5 "Forty-two is the other line." for 1.8
+19.6  say q3 "Forty-two is the other line." for 1.8
 21.8  say clerk "Then why is it in my hand?" for 2
 26    wait 0.1
 `);
@@ -246,24 +281,22 @@ ${cast("by", "buyer", ua("store", 1.5, 0), ua("store", 0.5, 0), "Buyer", "woman"
 11    say by "Nine, and you keep your pride." for 2
 13.4  say kp "...Nine. Out of my shop." for 2
 15.8  by react nod
+17    by pose idle
 20    wait 0.1
 `);
-  // ---- a preacher of the Oath on the plaza, east of the stair's foot, two listening ----
-  const prAt = P(20.6, 8.4),
-    l1 = P(19.5, 7.6),
-    l2 = P(19.3, 8.9);
+  // ---- a preacher of the Oath on the landing, west of the stair, one listening ----
+  const prAt = P(11.2, 16.1),
+    l1 = P(12.4, 16.7);
   addLifeScene(`
 scene preach "A preacher of the Oath"
-${cast("pr", "preach", prAt, P(18.5, 8), "Preacher", "old")}
+${cast("pr", "preach", prAt, P(13.4, 16.6), "Preacher", "old")}
 ${cast("la", "lis1", l1, prAt, "Runner", "mid", "pose cross")}
-${cast("lb", "lis2", l2, prAt, "Runner", "woman")}
 0     pr feel proud .8
 1     pr pose explain
 1     say pr "The machines ate the Earth." for 2.2
 4     say pr "They will not have us!" for 1.8
 6.2   pr pose hands
 6.8   say pr "Keep your hands your own. Keep your hearts your own." for 3
-10.4  lb react nod
 11.6  pr pose explain
 12    say pr "Whatever thinks for you, owns you." for 2.6
 15    say la "Does it own my rent?" for 1.6
@@ -272,11 +305,11 @@ ${cast("lb", "lis2", l2, prAt, "Runner", "woman")}
 21    pr pose idle
 24    wait 0.1
 `);
-  // ---- dynamo workers trudging home in a line: along the deck, down flight A, across the landing and up the west middle
-  // gallery, then back. They keep to the stair's west side
+  // ---- dynamo workers trudging home in a line: out of the docks corridor, along the deck, down flight A, across the
+  // landing and up the west middle gallery, then back. They keep to the stair's west side
   const way = [
-    [26, 25.2],
-    [15, 25.2],
+    [33, 25.3],
+    [15, 25.3],
     [14.7, 22.6],
     [14.7, 17.4],
     [13.2, 16.4],
@@ -285,46 +318,43 @@ ${cast("lb", "lis2", l2, prAt, "Runner", "woman")}
   ];
   const trail = (off, back) => (back ? way.slice(0, -1).reverse() : way.slice(1)).map(([x, y]) => P(x + off, y + off)).join(", ");
   const start = (i, off) => P(way[0][0] + i * 1.1, way[0][1] + off),
-    end = (i, off) => P(way[6][0] + off, way[6][1] + off + i * 1.3);
+    end = (i, off) => P(way[6][0] + off, way[6][1] + off + i * 1.3),
+    west = P(20, 25.3);
   addLifeScene(`
 scene dynamo "Dynamo workers going home"
-${cast("d1", "dyn1", start(0, 0.2), P(20, 25.2), "Dynamo hand", "deep")}
-${cast("d2", "dyn2", start(1, -0.2), P(20, 25.2), "Dynamo hand", "mid")}
-${cast("d3", "dyn3", start(2, 0.2), P(20, 25.2), "Dynamo hand", "low")}
-${cast("d4", "dyn4", start(3, -0.2), P(20, 25.2), "Dynamo hand", "woman")}
+${cast("d1", "dyn1", start(0, 0.2), west, "Dynamo hand", "deep")}
+${cast("d2", "dyn2", start(1, -0.2), west, "Dynamo hand", "mid")}
+${cast("d3", "dyn3", start(2, 0.2), west, "Dynamo hand", "low")}
 0     d1 feel tired 1
 0     d2 feel tired 1
 0     d3 feel tired 1
-0     d4 feel tired 1
 0.2   d1 walk to ${trail(0.2)}, ${end(0, 0.2)} speed 0.5
-0.2   d2 walk to ${start(0, -0.2)}, ${trail(-0.2)}, ${end(1, -0.2)} speed 0.5
-0.2   d3 walk to ${start(0, 0.2)}, ${trail(0.2)}, ${end(2, 0.2)} speed 0.5
-0.2   d4 walk to ${start(0, -0.2)}, ${trail(-0.2)}, ${end(3, -0.2)} speed 0.5
+0.2   d2 walk to ${trail(-0.2)}, ${end(1, -0.2)} speed 0.5
+0.2   d3 walk to ${trail(0.2)}, ${end(2, 0.2)} speed 0.5
 8     say d3 "Twelve hours on the crank." for 2
 12    say d2 "Fourteen next shift." for 2
-16    say d4 "They say the grid's short again." for 2.2
+16    say d3 "They say the grid's short again." for 2.2
 21    say d1 "Grid's always short. We're what makes it long." for 2.6
-110   d4 walk to ${end(0, -0.2)}, ${trail(-0.2, 1)}, ${start(3, -0.2)} speed 0.55 face ${P(20, 25.2)}
-110   d3 walk to ${end(0, 0.2)}, ${trail(0.2, 1)}, ${start(2, 0.2)} speed 0.55 face ${P(20, 25.2)}
-110   d2 walk to ${end(0, -0.2)}, ${trail(-0.2, 1)}, ${start(1, -0.2)} speed 0.55 face ${P(20, 25.2)}
-110   d1 walk to ${trail(0.2, 1)}, ${start(0, 0.2)} speed 0.55 face ${P(20, 25.2)}
-220   wait 0.1
+130   d3 walk to ${trail(0.2, 1)}, ${start(2, 0.2)} speed 0.55 face ${west}
+130   d2 walk to ${trail(-0.2, 1)}, ${start(1, -0.2)} speed 0.55 face ${west}
+130   d1 walk to ${trail(0.2, 1)}, ${start(0, 0.2)} speed 0.55 face ${west}
+260   wait 0.1
 `);
   // ---- a warden pair walks the east top gallery, to its far end and back to the deck ----
   addLifeScene(`
 scene guards "A warden pair walks the gallery"
-${cast("ga", "gA", P(28.9, 22.5), P(28.9, 20), "Warden", "deep")}
-${cast("gb", "gB", P(28.1, 23.3), P(28.1, 20), "Warden", "mid")}
+${cast("ga", "gA", P(27.95, 22.5), P(27.95, 20), "Warden", "deep")}
+${cast("gb", "gB", P(27.4, 23.3), P(27.4, 20), "Warden", "mid")}
 0     ga feel calm .9
 0     gb feel bored .9
-0.2   ga walk to ${P(28.9, 14)}, ${P(28.9, 5)} speed 0.75
-0.2   gb walk to ${P(28.1, 14.8)}, ${P(28.1, 5.8)} speed 0.75
+0.2   ga walk to ${P(27.95, 14)}, ${P(27.95, 5)} speed 0.75
+0.2   gb walk to ${P(27.4, 14.8)}, ${P(27.4, 5.8)} speed 0.75
 9     say gb "Quiet shift." for 1.4
 12    say ga "Don't say that." for 1.4
 15    say gb "Quiet. Shift." for 1.4
 17.5  ga react sigh
-30    ga walk to ${P(28.9, 14)}, ${P(28.9, 22.5)} speed 0.75 face ${P(28.9, 20)}
-30    gb walk to ${P(28.1, 14.8)}, ${P(28.1, 23.3)} speed 0.75 face ${P(28.1, 20)}
+30    ga walk to ${P(27.95, 14)}, ${P(27.95, 22.5)} speed 0.75 face ${P(27.95, 20)}
+30    gb walk to ${P(27.4, 14.8)}, ${P(27.4, 23.3)} speed 0.75 face ${P(27.4, 20)}
 60    wait 0.1
 `);
   // ---- two runners lean on the deck's rail west of the stair, looking down (in the arrival view) ----
@@ -339,11 +369,11 @@ ${cast("b", "lean2", P(10.9, 23.36), P(10.9, 20), "Runner", "woman", "pose leanT
 10.8  say b "They say a lot." for 1.6
 17    wait 0.1
 `);
-  // ---- the market stalls on the west terrace: two keepers and someone shopping between them ----
+  // ---- the plaza's west row of stalls (broth, charge packs): two keepers and someone shopping between them ----
   const sA = G.stalls[0],
     sB = G.stalls[1],
-    before = (s, k = 0.75) => xy([s.x + Math.cos(s.fa) * k, s.y + Math.sin(s.fa) * k]),
-    behind = s => xy([s.x - Math.cos(s.fa) * 0.42, s.y - Math.sin(s.fa) * 0.42]);
+    before = (s, k = 0.7) => xy([s.x + Math.cos(s.fa) * k, s.y + Math.sin(s.fa) * k]),
+    behind = s => xy([s.x - Math.cos(s.fa) * 0.15, s.y - Math.sin(s.fa) * 0.15]);
   addLifeScene(`
 scene stalls "Stall keepers and a shopper"
 ${cast("ka", "stallA", behind(sA), before(sA), "Broth seller", "low")}
@@ -386,7 +416,7 @@ ${cast("dr", "drunk", dk, `${f2(bd.x)} ${f2(bd.y)}`, "Drunk", "low")}
 0     dr feel drunk 1
 1     dr walk to ${dk2} speed 0.35
 3     say dr "...Always open." for 1.6
-5     dr walk to ${dk} speed 0.3
+5     dr walk to ${dk} speed 0.3 face ${f2(bd.x)} ${f2(bd.y)}
 7.6   say dr "Door's always open. Funny. They never let you out." for 3.4
 10.6  dr react laugh
 14    wait 0.1
@@ -399,6 +429,86 @@ ${cast("bg", "beggar", P(18.7, 27.4), P(16.5, 25.5), "Beggar", "oldwoman", "pose
 9     say bg "Spare a ration brick." for 2
 15    bg react sigh
 18    wait 0.1
+`);
+  // ---- the plaza's other trades ----
+  const SH = G.shops,
+    sa = (id, o, a = 0) => xy(SH[id].at(o, a)),
+    stool = G.stools[0];
+  // the noodle counter: the cook behind it, someone eating on a stool
+  addLifeScene(`
+scene noodle "The noodle counter"
+${cast("ck", "cook", sa("noodle", -0.5), sa("noodle", 1), "Noodle cook", "low", "pose work")}
+${cast("et", "eater", xy(stool), sa("noodle", -0.5), "Runner", "mid", "pose perch+bar")}
+0     ck feel calm .8
+0     et loop perch+bar perch+bar perch+drink perch+bar every 2.4
+2     say ck "Noodles. Hot. One cell." for 1.8
+6     say et "What's the stock today?" for 1.6
+8     say ck "Same as every day." for 1.6
+10.2  say et "That's what worries me." for 1.8
+16    wait 0.1
+`);
+  // the water kiosk: someone at its hatch; the repair shop: the mender of machines at her bench
+  addLifeScene(`
+scene water "At the water kiosk"
+${cast("wb", "water", sa("water", 0.75), sa("water", 0), "Runner", "woman")}
+0     wb feel tense .6
+2     say wb "Two litres." for 1.2
+5     say wb "...One, then. A cell a litre. For water." for 2.6
+8.4   wb react sigh
+14    wait 0.1
+`);
+  addLifeScene(`
+scene repair "The repair bench"
+${cast("tk", "tech", sa("repair", 0.78, 0.95), sa("repair", 0.2, 0.95), "Fixer", "high", "pose work")}
+0     tk feel curious .5
+3     say tk "Hold still, you old pump." for 1.8
+9     say tk "There. Good for one more cycle." for 2
+15    wait 0.1
+`);
+  // the parts trader at his counter and a buyer
+  addLifeScene(`
+scene parts "Parts and scrap"
+${cast("tr", "trader", sa("parts", 0.5), sa("parts", 1.55), "Parts trader", "deep", "pose cross")}
+${cast("pb", "pbuyer", sa("parts", 1.55), sa("parts", 0.5), "Runner", "mid")}
+0     tr feel calm .8
+1     say pb "A seal for a Mark Four pump." for 1.8
+3.2   say tr "Got a Mark Three. File it down." for 2
+5.6   say pb "That's not how seals work." for 1.8
+7.8   say tr "It is down here." for 1.4
+9.6   pb react sigh
+15    wait 0.1
+`);
+  // the job boards beside the bar: a runner reading them; the east row's stall keepers
+  addLifeScene(`
+scene board "Reading the job boards"
+${cast("rd", "reader", sa("board", 0.75), sa("board", 0), "Runner", "low", "pose cross")}
+0     rd feel tired .6
+3     say rd "Crew of four. Crew of six." for 2
+6     say rd "Nothing for one. Never is." for 2
+8.4   rd react sigh
+14    wait 0.1
+`);
+  const sC = G.stalls[2],
+    sR = G.stalls[3];
+  addLifeScene(`
+scene eastrow "The cloth and ration stalls"
+${cast("kc", "cloth", behind(sC), before(sC), "Cloth seller", "woman")}
+${cast("kr", "ration", behind(sR), before(sR), "Ration seller", "deep", "pose cross")}
+0     kr feel bored .8
+2     say kc "Suit liners! Hardly worn." for 1.8
+7     say kr "Ration bricks. Dated, not dead." for 2.2
+12    kc react shrug
+18    wait 0.1
+`);
+  // ---- the docks gate at the corridor's end: a warden who turns walk-ins back ----
+  const gate = G.dock.gate;
+  addLifeScene(`
+scene dockgate "The warden at the docks gate"
+${cast("dg", "dockg", P(gate[0] - 1.3, gate[1]), P(gate[0] - 6, gate[1]), "Dock warden", "deep", "pose cross")}
+0     dg feel calm .9
+1     say dg "Docks are closed to walk-ins." for 2.2
+6     say dg "Crew and cargo only. Back to the hall." for 2.4
+14    wait 0.1
 `);
   // the Dry Cell's one horn, heard faintly and dull through its door while you are near it (`music` in a life scene: LIFE.md)
   addLifeScene(`
@@ -414,7 +524,7 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "collect", near: [20.5, 16, 16], loop: true },
     { scene: "clinic", near: [...G.unit.clinic.at(1, 0), 14], loop: true },
     { scene: "haggle", near: [...G.unit.store.at(1.5, 0), 16], loop: true },
-    { scene: "preach", near: [20, 8.5, 16], loop: true },
+    { scene: "preach", near: [11.5, 16.3, 16], loop: true },
     { scene: "dynamo", always: true, loop: true },
     { scene: "guards", always: true, loop: true },
     { scene: "leaners", always: true, loop: true },
@@ -422,5 +532,12 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "benches", near: [...G.plaza, 14], loop: true },
     { scene: "drunk", near: [bd.x, bd.y, 12], loop: true },
     { scene: "beggar", near: [16, 26, 10], loop: true },
+    { scene: "noodle", near: [...SH.noodle.at(0.5), 13], loop: true },
+    { scene: "water", near: [...SH.water.at(1), 13], loop: true },
+    { scene: "repair", near: [...SH.repair.at(1), 13], loop: true },
+    { scene: "parts", near: [...SH.parts.at(1), 13], loop: true },
+    { scene: "board", near: [...SH.board.at(1), 13], loop: true },
+    { scene: "eastrow", near: [sC.x, 6.4, 14], loop: true },
+    { scene: "dockgate", near: [gate[0] - 3, gate[1], 7], loop: true },
   ]);
 })();

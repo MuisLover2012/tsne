@@ -1,5 +1,5 @@
-// Stills of the Well from twelve fixed spots (lift arrival, the deck, each gallery, the stair, the terraces, the plaza, the bar
-// door), the same every run:
+// Stills of the Well from twenty fixed spots (lift arrival, the deck, the docks corridor and gate, the stair, the landing, the
+// plaza's stalls and shops, the bar door), the same every run:
 // node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]  (default outdir /tmp; --deck also prints a hash of
 // training deck frames, to see whether an engine change kept them identical)
 const { chromium } = require("playwright");
@@ -78,16 +78,24 @@ const args = process.argv.slice(2),
     return [
       ["01-lift-arrival", sx, sy, N, 0],
       ["02-deck-stair-top", 16, 24.6, N, -14],
-      ["03-top-gallery-west", 3.6, 25.2, N - 0.12, 0],
-      ["04-top-gallery-east", 28.2, 25.2, N + 0.1, 0],
-      ["05-flight-a", 16, 20.5, N, -10],
-      ["06-landing-west", 15.5, 16.4, Math.PI - 0.45, 0],
-      ["07-landing-east", 16.5, 16.4, 0.45, 0],
-      ["08-mid-gallery-west", 7.2, 15.2, N - 0.1, 0],
-      ["09-flight-b", 16, 12.5, N, -8],
-      ["10-plaza-bar", 16, 8.2, N, 0],
-      ["11-plaza-back", 16, 4.6, -N, 6],
-      ["12-over-the-rail", 4.55, 12.5, 0.5, -40],
+      ["03-deck-to-docks", 19.5, 25.5, 0, 0],
+      ["04-docks-corridor", 31, 25.5, 0, 0],
+      ["05-docks-gate", 36.5, 25.5, 0, 0],
+      ["06-top-gallery-west", 3.6, 25.2, N - 0.12, 0],
+      ["07-flight-a", 16, 20.5, N, -10],
+      ["08-landing", 16, 16.5, N, -10],
+      ["09-landing-west", 15.5, 16.4, Math.PI - 0.45, 0],
+      ["10-flight-b", 16, 12.5, N, -8],
+      ["11-plaza-bar", 16, 9.4, N, 0],
+      ["12-west-row", 14.6, 6.4, Math.PI, 0],
+      ["13-east-row", 17.4, 6.4, 0, 0],
+      ["14-noodle-counter", 11.8, 11.6, 1.65, 0],
+      ["15-repair-shop", 11.6, 12.3, Math.PI - 0.1, 0],
+      ["16-water-and-pawn", 12.4, 6.3, -2.35, 0],
+      ["17-parts-and-suits", 20.4, 10.6, 0.25, 0],
+      ["18-job-boards", 19.4, 6.2, -1.1, 0],
+      ["19-plaza-back", 16, 4.6, -N, 6],
+      ["20-over-the-rail", 4.55, 12.5, 0.5, -40],
     ];
   });
   for (const [n, x, y, a, pitch] of spots) {
