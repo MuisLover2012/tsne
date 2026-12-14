@@ -43,6 +43,7 @@ const INTRO_DATA = {
   places: {
     "berth-row": "Berth Row: cheap beds for runners between jobs. The lift at the far end goes down to the Well.",
     well: "The Well: the Holdfast's market hall. Stalls, shops and debts on three floors. The Dry Cell, the bar, is across the plaza at the bottom.",
+    docks: "The docks: where ships tie up to the Holdfast. Crews and cargo cross the gangways to the berths.",
   },
   locker: "Get dressed",
   // the money: the few cells you start with, and the five Hob hands over
@@ -64,6 +65,22 @@ const INTRO_DATA = {
   after: ["hobround", "pound"],
   // the lift ride: the doors shut (s), a rumble (s), then the next level
   ride: { shut: 0.9, time: 5 },
+  // after the meeting the man walks you from the bar across the Well and down to the docks (js/18u-intro.js, introDocks...).
+  // Where he walks and what he says in each place is the level's `guide`; here: who he is, the places in order, his pace
+  // (cells a second), how far behind you may fall before he stops and calls, and the end on the dock: his last line once you
+  // stand within `near` of him, a pause, then the card
+  docks: {
+    who: { level: "dry-cell", id: "stranger" },
+    route: ["dry-cell", "well", "docks"],
+    step: "Follow the man to the docks",
+    go: "Not here. Walk with me.",
+    pace: 1.75,
+    far: 5.5,
+    wait: ["Keep up, runner.", "This way.", "I will not wait long."],
+    waitEvery: 9,
+    talk: "We talk at the ship. Walk.",
+    end: { near: 3.2, line: "So, runner. Which one is yours?", pause: 3.4, card: "To be continued", time: 4.5, after: "I will wait here. Not long." },
+  },
 };
 // Hob steps into the doorway and holds the cells out; your hand takes them; the door shuts and he goes. About ten seconds.
 addScene(`

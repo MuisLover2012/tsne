@@ -73,7 +73,7 @@
     WARM = [255, 205, 160],
     COLD = [170, 195, 230],
     W = 32, // the hall's width: its east half mirrors its west
-    LW = 43, // the level's: the docks corridor runs on east of the hall
+    LW = 47, // the level's: the docks corridor, its gate and the pressure lock behind it run on east of the hall
     H = 32,
     TOP = 3, // the deck and the top galleries
     MID = 1.5, // the landing, the middle galleries and the market terraces
@@ -377,20 +377,30 @@
   // a lamp over each berth door on the deck's south wall and at the deck's two ends
   for (const x of [7.5, 11.5, 20.5, 24.5]) (props.push(["hoodLamp", x, 27.94, N, 1.06]), lamp(x, 27.2, 1, AMBER, 1.3, 3));
   // ---- the way to the docks: a cargo corridor east off the deck, three cells wide under its own lower ceiling, marked by
-  // its colour (a teal band on its walls, a teal lane on the floor from the lift, cold cyan light). At its end the docks gate,
-  // shut: a red bar lit over heavy leaves, a warden before it who turns walk-ins back ----
+  // its colour (a teal band on its walls, a teal lane on the floor from the lift, cold cyan light). At its end the docks gate:
+  // heavy leaves under a red bar with a door in the middle, shut, a warden beside it who turns walk-ins back. Behind it a
+  // pressure lock (2 x 3 cells) and its far door, the way down to the docks (content/levels/docks.js starts in the same
+  // lock). The gate opens once the man from the bar walks you there (js/18u-intro.js, `guide`) ----
   const DOCK = { x0: 30, x1: 40, y0: 24, y1: 26, ceil: 2 };
-  GEO.dock = { ...DOCK, gate: [DOCK.x1 + 1, 25.5], mouth: [DOCK.x0, 25.5] };
-  for (let x = DOCK.x0; x <= DOCK.x1; x++) for (let y = DOCK.y0; y <= DOCK.y1; y++) ((K[y][x] = "."), (FH[y][x] = TOP));
-  for (let x = DOCK.x0; x <= DOCK.x1 + 1; x++) tiles.d.push([x, DOCK.y0 - 1], [x, DOCK.y1 + 1]);
-  for (let y = DOCK.y0; y <= DOCK.y1; y++) tiles.g.push([DOCK.x1 + 1, y]);
-  ceils.push([DOCK.x0, DOCK.y0, DOCK.x1, DOCK.y1, TOP + DOCK.ceil]);
+  const GATE = DOCK.x1 + 1, // the gate's column; the lock is the two columns behind it, then the far door's
+    FAR = GATE + 3;
+  GEO.dock = { ...DOCK, gate: [GATE, 25.5], mouth: [DOCK.x0, 25.5], lock: [GATE + 1, FAR - 1], far: FAR };
+  for (let x = DOCK.x0; x <= FAR + 1; x++)
+    for (let y = DOCK.y0; y <= DOCK.y1; y++) {
+      FH[y][x] = TOP;
+      if ((x !== GATE && x !== FAR) || y === 25) K[y][x] = "."; // (the gate and the far door: open only at their doors)
+    }
+  for (let x = DOCK.x0; x <= FAR + 2; x++) tiles.d.push([x, DOCK.y0 - 1], [x, DOCK.y1 + 1]);
+  for (const x of [GATE, FAR]) (tiles.g.push([x, DOCK.y0], [x, DOCK.y1]), doors.push([x, 25]));
+  holds.push([GATE, 25, 0]); // shut: "Locked."
+  ceils.push([DOCK.x0, DOCK.y0, DOCK.x1, DOCK.y1, TOP + DOCK.ceil], [GATE, DOCK.y0, FAR + 1, DOCK.y1, TOP + 1.6]);
+  lamps.push({ x: GATE + 2, y: 25.5, z: 1.6, r: 3, i: 1.3, c: AMBER, cone: false }); // the lock: warm
   const CYAN = [140, 225, 240];
   for (const x of [31.5, 34.5, 37.5, 40.2]) lamps.push({ x, y: 25.5, z: DOCK.ceil, r: 4.2, i: 1.5, c: CYAN, cone: false });
   for (const y of [23.5, 27.5]) (props.push(["hoodLampC", 29.94, y, Wd, 1.06]), lamp(29.3, y, 1, CYAN, 1.5, 3.2)); // either side of its mouth
   lamps.push({ x: 40.3, y: 25.5, z: 1.3, r: 3, i: 1.2, c: [255, 90, 70], hang: true, cone: false }); // the gate's red bar
   for (let x = DOCK.x0; x <= DOCK.x1; x++) props.push(["pipeRun", x + 0.5, DOCK.y0 + 0.07, S, 1.5]); // pipes along the north wall
-  props.push(["trolley", 33.3, 26.45, N], ["trolley", 38.6, 24.5, S + 0.2]);
+  props.push(["trolley", 33.3, 26.45, N], ["trolley", 38.3, 26.45, N]);
   props.push(
     ["cargoBox", 35.6, 24.4, 0],
     ["cargoBox", 36.3, 24.4, 0],
@@ -410,7 +420,10 @@
       if (!o && x0 >= 0) (rects.push([x0, y, x - 1, y]), (x0 = -1));
     }
   }
-  const exits = [{ x: 16, y: 2.5, to: "dry-cell", n: "The Dry Cell", in: [16, 3.75] }];
+  const exits = [
+    { x: 16, y: 2.5, to: "dry-cell", n: "The Dry Cell", in: [16, 3.75] },
+    { x: GEO.dock.far + 0.5, y: 25.5, to: "docks", n: "The docks", verb: "go through", in: [GEO.dock.far - 0.55, 25.5] }, // through the lock
+  ];
   GEO.lift = car.lift;
   GEO.piers = PIERS;
   addLevel({
@@ -467,6 +480,22 @@
     // where you stand coming back out of the bar (before its door, facing the plaza)
     arrive: GEO.barDoor.out,
     intro: { goal: { x: GEO.barDoor.x, y: GEO.barDoor.y } },
+    // where you stand coming back up from the docks: in the lock, the gate ahead
+    arrives: { docks: [GEO.dock.far - 0.6, 25.5, Wd] },
+    // the man's walk with you after the meeting (js/18u-intro.js): from the bar's door up the stair, along the deck and the
+    // docks corridor, through the gate (it opens for him) into the lock; what he says as he passes
+    guide: {
+      from: [16.9, 6.2, S],
+      to: [GEO.dock.far - 0.7, 24.55, Wd],
+      says: [
+        [16, 8.5, 2, "Hob says you fly alone. Good."],
+        [15.5, 16.5, 2.2, "I have cargo for the Concord. It does not leave my sight."],
+        [19, 24.2, 2.6, "So I travel with it. No crew. No questions."],
+        [37, 25.5, 2, "The runner is with me."],
+      ],
+      gate: [GEO.dock.gate[0], 25],
+      life: { stop: ["dockgate"], start: ["dockpass"] },
+    },
   });
   globalThis.WELL_GEO = GEO;
 })();

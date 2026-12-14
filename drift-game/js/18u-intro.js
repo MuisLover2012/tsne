@@ -28,6 +28,7 @@ function introQuest(on) {
         where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null),
       },
       { t: Q.steps[3], done: () => INTRO.met, where: () => (INTRO.step === 5 && LEVEL.meet ? personSpot(LEVEL.meet.who) : null) },
+      ...introDocksSteps(),
     ],
   });
 }
@@ -94,6 +95,8 @@ function introMet() {
   if (INTRO.met) return;
   INTRO.met = true;
   INTRO.step = 6;
+  if (introDocksStart()) return; // the man walks you to the docks: the card comes there
+  INTRO.card = LEVEL.meet;
   INTRO.lock = "card";
   INTRO.t = 0;
   setPrompt(null);
@@ -322,7 +325,7 @@ function introLock(dt) {
       toast(INTRO_DATA.steps.bar, 4.5);
     }
   } else if (INTRO.lock === "card") {
-    const M = LEVEL.meet,
+    const M = INTRO.card, // { card, time }: the bar's `meet`, or the dock's end (introDocksTick)
       k = Math.min(1, t / 0.8, (M.time - t) / 0.8);
     introFade(0.7 * clamp(k, 0, 1));
     $("cutTitle").style.display = "flex";
@@ -470,5 +473,136 @@ saveable(
       GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";
       applyGear();
     }
+  },
+);
+// ---- the walk to the docks: after the meeting the man walks you out of the bar, across the Well and down to the docks ----
+// INTRO.docks: 0 not yet, 1 walking with him, 2 the intro's end card has shown on the dock. INTRO.manLv: how far along the
+// route (INTRO_DATA.docks.route) he has come with you. Where he walks in a level and what he says on the way is the level's
+// `guide`: { from: [x, y, facing] (where he is as you come in), to: [x, y, facing], leave (he goes out by the door there), says: [[x, y, r, line], ...] (said as he
+// passes within r of the point), gate: [x, y] (a held door that opens for him), life: { stop: [...], start: [...] } (life
+// scenes that end and begin once he walks with you) }. INTRO.man is him in this level, INTRO.guide his walk here.
+// the walk's data, if this build has the docks at all
+const introDocksData = () => (INTRO_DATA.docks && LEVELS[INTRO_DATA.docks.route.at(-1)] ? INTRO_DATA.docks : null);
+// the quest's last step: follow him (the compass marks him, or the door on when he is not in this place)
+function introDocksSteps() {
+  const D = introDocksData();
+  if (!D) return [];
+  const where = () => {
+    if (INTRO.docks !== 1) return null;
+    if (INTRO.man) return { x: INTRO.man.x, y: INTRO.man.y };
+    const e = (LEVEL.exits || []).find(x => x.to === D.route[D.route.indexOf(LEVEL.id) + 1]);
+    return e ? { x: e.x, y: e.y } : null;
+  };
+  return [{ t: D.step, done: () => INTRO.docks === 2, where }];
+}
+// his walk in this level: its `guide`; a level on the route without one (the bar): to the door you came in by, and out (`leave`)
+function introGuide() {
+  const i = INTRO_DATA.docks.route.indexOf(LEVEL.id);
+  if (i < 0) return null;
+  return LEVEL.guide ? { i, says: [], ...LEVEL.guide } : { i, says: [], to: LEVEL.arrive || LEVEL.spawn, leave: true };
+}
+// the meeting is over: the man says to walk with him and sets off (false: this build has no docks, so the card shows now)
+function introDocksStart() {
+  const D = introDocksData();
+  if (!D) return false;
+  INTRO.docks = 1;
+  INTRO.manLv = 0;
+  introDocksCast();
+  if (INTRO.guide) INTRO.guide.pending = [D.go, TIME + 0.7];
+  toast(INTRO_DATA.quest.n + ": " + D.step, 3.5);
+  return true;
+}
+// E on him while he walks, or once the card has shown: one line
+const introDocksTalk = () => ({
+  text: INTRO.docks === 2 ? INTRO_DATA.docks.end.after : INTRO_DATA.docks.talk,
+  opts: [["Leave.", () => null]],
+});
+// the man in a level just made (or loaded): with you in the place he has come to, at the dock for good once the card has shown,
+// gone from everywhere else; the life scenes his coming changes; a gate he has already been through stands open
+function introDocksCast() {
+  INTRO.man = INTRO.guide = null;
+  const D = introDocksData();
+  if (!D || !INTRO.on || !INTRO.docks) return;
+  const G = introGuide(),
+    last = D.route.length - 1;
+  let p = personById(D.who.id);
+  for (const id of (G && G.life && G.life.stop) || []) {
+    const L = lifeOf(id);
+    if (L) ((L.state = "done"), (L.hidden = true));
+  }
+  for (const id of (G && G.life && G.life.start) || []) lifeStart(id);
+  const gate = G && G.gate && DOORS[G.gate[1] * MW + G.gate[0]];
+  if (gate && (INTRO.docks === 2 || INTRO.manLv > G.i)) gate.hold = 1;
+  if (!G || (INTRO.docks === 2 ? G.i !== last : G.i < INTRO.manLv)) return void (p && PEOPLE.splice(PEOPLE.indexOf(p), 1)); // he is not here
+  INTRO.manLv = G.i;
+  const at = INTRO.docks === 2 ? G.to : G.from;
+  if (!p) p = addPerson(LEVELS[D.who.level].people.find(q => q.id === D.who.id), { x: at[0], y: at[1], fa: at[2] || 0 });
+  Object.assign(p, { state: "lead", act: "walk", talk: introDocksTalk, hidden: false });
+  INTRO.man = p;
+  INTRO.guide = { ...G, said: {}, waitT: D.waitEvery, there: INTRO.docks === 2 };
+}
+on("reset", introDocksCast);
+// each frame of the walk: he goes on while you keep up (or are ahead of him), waits and calls when you fall behind, says his
+// lines as he passes their places, and waits at the level's end; on the dock, with you beside him, his last line and the card
+function introDocksTick(dt) {
+  const D = INTRO_DATA.docks,
+    p = INTRO.man,
+    G = INTRO.guide;
+  if (!p || !INTRO.on || INTRO.lock || CUT.on || EXIT.t >= 0) return;
+  const d = Math.hypot(P.x - p.x, P.y - p.y),
+    left = Math.hypot(G.to[0] - p.x, G.to[1] - p.y),
+    say = t => bark(p, t, 1);
+  if (G.pending && TIME >= G.pending[1] && !TALK.p) (say(G.pending[0]), (G.pending = null));
+  const gate = G.gate && DOORS[G.gate[1] * MW + G.gate[0]];
+  if (gate && gate.hold < 1 && Math.hypot(p.x - G.gate[0] - 0.5, p.y - G.gate[1] - 0.5) < 3.2) gate.hold = Math.min(1, gate.hold + dt * 1.2);
+  if (!G.there && left < 0.3) G.there = true;
+  if (TALK.p) return void brake(p, dt);
+  if (G.there && G.leave) {
+    // out through the door ahead of you: he waits on the other side
+    PEOPLE.splice(PEOPLE.indexOf(p), 1);
+    INTRO.man = null;
+    INTRO.manLv = G.i + 1;
+    return void sfx("hatch", 0.7, { pos: [p.x, p.y] });
+  }
+  if (G.there) {
+    brake(p, dt);
+    const end = INTRO.docks === 1 && G.i === D.route.length - 1;
+    turnTo(p, end || INTRO.docks === 2 || d > D.far ? G.to[2] || 0 : Math.atan2(P.y - p.y, P.x - p.x), 3, dt);
+    if (!end || d > D.end.near) return;
+    if (!G.endT) (say(D.end.line), (G.endT = TIME + D.end.pause));
+    else if (TIME >= G.endT) {
+      INTRO.docks = 2;
+      INTRO.card = D.end;
+      INTRO.lock = "card";
+      INTRO.t = 0;
+      setPrompt(null);
+      $("toast").style.display = "none";
+    }
+    return;
+  }
+  if (d < D.far || Math.hypot(G.to[0] - P.x, G.to[1] - P.y) < left) {
+    steer(p, G.to[0], G.to[1], D.pace, dt);
+    for (const [i, [x, y, r, line]] of G.says.entries())
+      if (!G.said[i] && Math.hypot(p.x - x, p.y - y) < r) ((G.said[i] = 1), say(line));
+    return;
+  }
+  brake(p, dt);
+  turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 3, dt);
+  if ((G.waitT -= dt) <= 0) ((G.waitT = D.waitEvery), say(D.wait[(Math.random() * D.wait.length) | 0]));
+}
+on("tick", d => introDocksTick(d.dt));
+// coming into a level from one that names its own way in (`arrives: { "level id": [x, y, facing] }`): you stand there
+on("exit", d => {
+  const A = LEVEL.arrives && LEVEL.arrives[d.from];
+  if (A) Object.assign(P, { x: A[0], y: A[1], a: A[2] });
+});
+on("newgame", () => (INTRO.docks = 0));
+saveable(
+  "introdocks",
+  () => ({ on: INTRO.docks || 0, lv: INTRO.manLv || 0 }),
+  d => {
+    INTRO.docks = d.on || 0;
+    INTRO.manLv = d.lv || 0;
+    introDocksCast(); // the room was reset before this part loaded
   },
 );

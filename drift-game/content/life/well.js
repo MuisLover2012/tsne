@@ -108,6 +108,7 @@
         ["Fine.", null],
       ],
     ],
+    dockok: ["You're with him. Go on through, runner.", [["Who is he?", "Pays his berth fees. That's all I ask of anyone."]]],
     beggar: [
       "A cell? One cell, runner.",
       [
@@ -500,14 +501,23 @@ ${cast("kr", "ration", behind(sR), before(sR), "Ration seller", "deep", "pose cr
 12    kc react shrug
 18    wait 0.1
 `);
-  // ---- the docks gate at the corridor's end: a warden who turns walk-ins back ----
+  // ---- the docks gate at the corridor's end: a warden beside its door who turns walk-ins back ----
   const gate = G.dock.gate;
   addLifeScene(`
 scene dockgate "The warden at the docks gate"
-${cast("dg", "dockg", P(gate[0] - 1.3, gate[1]), P(gate[0] - 6, gate[1]), "Dock warden", "deep", "pose cross")}
+${cast("dg", "dockg", P(gate[0] - 0.75, gate[1] - 1), P(gate[0] - 6, gate[1]), "Dock warden", "deep", "pose cross")}
 0     dg feel calm .9
 1     say dg "Docks are closed to walk-ins." for 2.2
 6     say dg "Crew and cargo only. Back to the hall." for 2.4
+14    wait 0.1
+`);
+  // the same warden once the man walks you to the docks (js/18u-intro.js starts it, and ends `dockgate`): he lets you through
+  addLifeScene(`
+scene dockpass "The warden lets you through the docks gate"
+${cast("dg", "dockg", P(gate[0] - 0.75, gate[1] - 1), P(gate[0] - 6, gate[1]), "Dock warden", "deep", "pose cross").replace("chat well-dockg", "chat well-dockok")}
+0     dg feel calm .9
+1.5   dg nod
+2     say dg "With him? Go on through." for 2.2
 14    wait 0.1
 `);
   // the Dry Cell's one horn, heard faintly and dull through its door while you are near it (`music` in a life scene: LIFE.md)
@@ -539,5 +549,6 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "board", near: [...SH.board.at(1), 13], loop: true },
     { scene: "eastrow", near: [sC.x, 6.4, 14], loop: true },
     { scene: "dockgate", near: [gate[0] - 3, gate[1], 7], loop: true },
+    { scene: "dockpass", event: "dockpass", loop: true },
   ]);
 })();

@@ -14,6 +14,8 @@ const VIEW_BITS = 11,
   VIEW_CACHE = {};
 // the moment the view shows: the scene's clock in a cutscene (so its frames can be drawn on their own), else play time
 const viewTime = () => (CUT.on ? CUT.t : TIME);
+// more kinds of hull, added by other files: VIEW_HULLS[kind](kit) builds one with windowHull's own tools (the docks' moored ships, js/13r-dockships.js)
+const VIEW_HULLS = {};
 
 // ---- building: the hulls, the stars, the Concord, painted into layers ----
 // a small seeded luck for one view, so the same level always looks out on the same fleet
@@ -94,7 +96,8 @@ function windowHull(kind, rnd) {
       ])
         box(x - 3.1, x - 2.4, y - r * 0.32, y + r * 0.32, z - r * 0.32, z + r * 0.32, 0); // dead bells
     };
-  if (kind === "ark") {
+  if (VIEW_HULLS[kind]) VIEW_HULLS[kind]({ B, Lt, box, block, tube, windows, nav, engines, rnd });
+  else if (kind === "ark") {
     // a city: stacked decks stepping in, rows of lit windows, masts and a dock at the bow
     const L = 18 + rnd() * 6;
     let w = 2.6,
@@ -496,7 +499,7 @@ function viewFrame() {
     const f = L.d === Infinity ? 0 : 1 / L.d;
     L.k = 1 - cn * f;
     L.ou = cr * f;
-    L.ov = (CHt - 0.5) * f;
+    L.ov = (CHt + PF - 0.5) * f; // (PF: the floor under your eye, on a level with floor heights)
     for (const m of L.movers) {
       const k = ((((t + (m.phase || 0)) / m.time) % 1) + 1) % 1;
       m.x = (((m.from + (m.to - m.from) * k - L.u0) * L.su) | 0) - (m.w >> 1);

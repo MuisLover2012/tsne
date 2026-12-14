@@ -48,10 +48,13 @@ function resetPeople() {
   if (TALK.p) endTalk();
   TALK.k = 0;
   TALK.last = null;
-  for (const d of LEVEL.people || []) {
-    const s0 = LEVEL.market[d.tasks[0].at];
-    PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
-    PEOPLE.push({
+  for (const d of LEVEL.people || []) addPerson(d, LEVEL.market[d.tasks[0].at]);
+}
+// put one person (a level's `people` entry) in the room at a spot { x, y, fa }; returns them (the intro's man, who walks
+// with you from level to level, comes in this way: 18u)
+function addPerson(d, s0) {
+  PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
+  const p = {
       ...d,
       x: s0.x,
       y: s0.y,
@@ -77,8 +80,9 @@ function resetPeople() {
       fdx: 0,
       fdy: 0,
       callT: 6 + Math.random() * 10,
-    });
-  }
+    };
+  PEOPLE.push(p);
+  return p;
 }
 const personById = id => PEOPLE.find(p => p.id === id);
 // every frame: what each person does, by state
