@@ -883,7 +883,7 @@ function drawCast() {
 // how someone in the scene is drawn at time t (s: actorAt then): model, place, facing, lift and lean
 function castBody(sc, id, s, t) {
   const a = sc.actors[id];
-  if (!a.set && !a.item) a.set = personSet(a.look);
+  if (!a.set && !a.item) a.set = personSet(a.look, true);
   const bp = a.item ? { m: a.look, oz: 0 } : actModel(sc, id, t) || actorModel(a, s); // acted (18t), or the plain frames
   if (bp.place) return bp.place; // a body carried between two: placed whole by its carriers (18t)
   return stageBody(sc, a, s, { m: bp.m, x: s.x, y: s.y, fa: s.fa, oz: bp.oz + (s.up || 0), lean: castLean(s, bp.act) }, t);
@@ -902,7 +902,7 @@ function castLean(s, acted) {
 function castHands(sc, id, t) {
   const B = sc.actors[id],
     s = actorAt(sc, id, t);
-  if (!B.set) B.set = personSet(B.look);
+  if (!B.set) B.set = personSet(B.look, true);
   const bp = actModel(sc, id, t) || actorModel(B, s),
     m = bp.m,
     L = m.limbs || { arms: [], U: 0 },
@@ -996,9 +996,10 @@ function sceneWarm(sc) {
   for (const id of sc.order) {
     const a = sc.actors[id];
     if (a.ship || a.prop || a.item) continue;
-    if (!a.set) a.set = personSet(a.look);
+    if (!a.set) a.set = personSet(a.look, !!sc.life); // a life scene's people build their poses as they need them
+    if (!sc.life) for (const n of PERSON_POSES) a.set[n]; // a cutscene's: all of them now, so nothing stalls mid-scene
     for (const c of a.cues) if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) actorModel(a, { pose: c.pose });
-    if (a.init.pose !== "idle") actorModel(a, a.init);
+    actorModel(a, a.init); // (as they first stand: built now, not in the first frame that shows them)
     if (a.cues.some(c => c.pose === "wave")) actorModel(a, { pose: "wave2" });
   }
 }

@@ -37,8 +37,9 @@ const ACT = {
   buildGap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
-const ACT_BUILD = { t: -1, n: 0, life: false, last: -1 }; // last: when the last body for the life was built
+const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false }; // last: when the last body for the life was built
 const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
+const ACT_HANDS = ACT_VERBS.slice(5); // the verbs that put hands on someone or something (a scene with any is acted at once)
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
 // breath [breaths a second, depth], sway (how much the weight shifts), tempo (how fast gestures go), size (how big
 // they are), shake (a tremble), and the face and hands it tends to
@@ -885,7 +886,7 @@ function lipOpen(sc, a, q, t) {
 // ---- touching ----
 // how someone is drawn for working out a touch: where they stand, upright (any model of theirs gives the grid)
 function actFrame(a, s) {
-  if (!a.set) a.set = personSet(a.look);
+  if (!a.set) a.set = personSet(a.look, true);
   return { m: a.set.idle, x: s.x, y: s.y, fa: s.fa, oz: s.up || 0, lean: null };
 }
 // what a hand's cue asks of it at time t, in the world: { at, n (the way the palm faces), f (the way the fingers
@@ -1008,6 +1009,8 @@ function actModel(sc, id, t) {
     s = actorAt(sc, id, tq);
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
+  if (sc.handy === undefined) sc.handy = sc.order.some(k => sc.actors[k].cues.some(c => ACT_HANDS.includes(c.v)));
+  ACT_BUILD.calm = !sc.handy && !s.hold; // nobody's hands on anything: a first body may wait a few frames (actBuild)
   if (M.busy[id]) return actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
   M.busy[id] = true;
   const r = s.limp ? limpPose(sc, a, s, tq) : actPose(sc, a, s, tq, false);
@@ -1208,17 +1211,20 @@ function actBuild(a, legs, rows, head, rig, fine) {
   if (ACT_BUILD.t !== TIME) ((ACT_BUILD.t = TIME), (ACT_BUILD.n = 0));
   // building a body is two big steps, each a budget's worth: its voxels (voxPerson), then, the first time it's drawn,
   // its faces (03 vmodel). For the level's life they fall in different frames: a body just built waits for the next one
-  const over = ACT_BUILD.life && a.actLast && (ACT_BUILD.n >= ACT.budget || Math.abs(TIME - ACT_BUILD.last) < ACT.buildGap);
+  // someone not yet acted (just come near, or a crowd seen at once) waits for a frame with room too, in their plain frames
+  // (null), unless hands are on something in their scene; then shows the body at once (its voxels and faces in one frame)
+  const wait = ACT_BUILD.life && (a.actLast || (!fine && ACT_BUILD.calm)),
+    over = wait && (ACT_BUILD.n >= ACT.budget || (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT.buildGap));
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);
     if (ACT_BUILD.life && m.built === false) {
-      if (over) return a.actLast; // its faces are still to make, and this frame has no room
+      if (over) return a.actLast || null; // its faces are still to make, and this frame has no room
       ACT_BUILD.n++;
       ACT_BUILD.last = TIME;
     }
   } else if (over)
-    return a.actLast; // over this frame's budget
+    return a.actLast || null; // over this frame's budget
   else {
     if (ACT_BUILD.life) (ACT_BUILD.n++, (ACT_BUILD.last = TIME));
     m = voxPerson(a.look, legs, A, H, R);

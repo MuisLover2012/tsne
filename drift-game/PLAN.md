@@ -114,3 +114,8 @@ Each layer only uses the ones below it.
 - [x] **Clean-up after the intro rework.** Dead props, textures and level keys gone (`low`, `wtop`, the lift's `pulse` lights, the
   tall-city render path, `INTRO_DATA.ride`, the `berth` alias), lamps and light maps split into `04a-light`, every function has its
   one-line comment, the READMEs' file tables match the code. Frames identical in every level (a hash at fixed spots).
+- [x] **Engine round: speed in busy places.** A life scene's people build their poses as they need them (lazy sets), not ~35 each as
+  the level is made: walking into the Well went from 1,736 bodies (2 to 4 s) and 1,700 models queued to mesh (a mesh a frame for
+  half a minute) to about 50; a crowd seen at once is acted a body a frame; waiting models mesh only in a quick frame's spare time.
+  Meshing, `up2`, `rigWarp`, `usedOf` and the haze's spread are faster with the same results. Measured in the real loop:
+  `tools/busyperf.js`; numbers in the engine round's `speed.md`.
