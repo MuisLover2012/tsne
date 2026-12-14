@@ -22,7 +22,11 @@ function introQuest(on) {
     steps: [
       { t: Q.steps[0], done: () => INTRO.step >= 2, where: () => introSpot("door") },
       { t: Q.steps[1], done: () => INTRO.dressed, where: () => introSpot("closet") },
-      { t: Q.steps[2], done: () => INTRO.step >= 5, where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null) },
+      {
+        t: () => (LEVEL.id === "berth-row" ? Q.steps[2] : Q.below),
+        done: () => INTRO.step >= 5,
+        where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null),
+      },
       { t: Q.steps[3], done: () => INTRO.met, where: () => (INTRO.step === 5 && LEVEL.meet ? personSpot(LEVEL.meet.who) : null) },
     ],
   });
@@ -45,6 +49,7 @@ function introStart() {
   INTRO.opened = false;
   INTRO.said = 0;
   INTRO.hint = false;
+  INTRO.paid = false;
   introGo("berth-row");
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
@@ -65,6 +70,9 @@ function introGo(id) {
   resetRoom(0);
   Object.assign(S, keep);
   if (INTRO.on) {
+    $("toast").style.display = "none"; // not the room's setup name ("The Dry Cell."): the intro names places in its own words
+    if (INTRO.say) toast(INTRO.say, 3.5);
+    INTRO.say = null;
     S.armed = false; // you are only going for a drink: no level change of the intro puts a gun in your hands
     P.gun = P.ads = 0; // and no rifle flashes up as the new room is made
   }
@@ -75,9 +83,10 @@ function personSpot(id) {
   return p ? { x: p.x, y: p.y } : null;
 }
 // ---- meeting the man at the bar: come close or press E; he turns, says his line, a card, then you are free ----
-// the talk is his only node: the line and one nod; the nod ends it with the card
+// the talk is his only node: the line and one nod; the nod ends it with the card. Once met, his line for after (`after`)
 function introMeetTalk() {
   const M = LEVEL.meet;
+  if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
   return { text: M.line, opts: [[M.answer, () => (introMet(), null)]] };
 }
 // the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
@@ -96,13 +105,15 @@ on("tick", () => {
   const p = personById(M.who);
   if (p && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
 });
-on("reset", () => {
+// the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
+// until you have answered it, and your door stays shut until you are dressed
+function introCast() {
   if (!INTRO.on) return;
   const st = LEVEL.meet && personById(LEVEL.meet.who);
   if (st) {
     st.talk = introMeetTalk; // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
-    if (INTRO.step === 5) toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3], 3.5);
+    if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo, over the room's name
   }
   const hob = personById("hob");
   if (hob) {
@@ -113,7 +124,8 @@ on("reset", () => {
     const D = DOORS[introDoorKey()];
     if (D && !INTRO.dressed) D.hold = 0;
   }
-});
+}
+on("reset", introCast);
 const introDoorKey = () => {
   const d = introSpot("doorCell");
   return d ? d[1] * MW + d[0] : -1;
@@ -151,7 +163,8 @@ on("built", () => {
       f: introDress,
     });
   }
-  for (const e of LEVEL.exits || []) CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => "go in", f: () => introExit(e) });
+  for (const e of LEVEL.exits || [])
+    CUR.things.push({ x: e.x, y: e.y, n: e.n, a: () => e.verb || "go in", f: () => introExit(e) });
 });
 // ---- exits: a door to another level. E on it, or walking in, fades out, loads `to`, and puts you at its `arrive` (else `spawn`) ----
 const EXIT = { t: -1, to: null, cool: 0 };
@@ -225,12 +238,14 @@ function introTakeCells() {
   playScene(INTRO_DATA.cellsScene);
 }
 on("introcells", () => {
+  INTRO.paid = true;
   S.cr += INTRO_DATA.cells.give;
   sfx("tink", 0.7);
   toast("+" + INTRO_DATA.cells.give + " cells", 2.2);
 });
 on("cutend", d => {
   if (!INTRO.on || d.name !== INTRO_DATA.cellsScene) return;
+  if (!INTRO.paid) emit("introcells"); // the scene skipped before his hand reached yours: the cells are yours all the same
   INTRO.lock = null;
   INTRO.step = 2;
   INTRO.opened = false;
@@ -409,6 +424,21 @@ const hubLeft = HUB.find(h => h.at === "left"),
 hubLeft.sub = () => (INTRO.on ? S.cr + " cells" : subAll());
 const wornSlotsAll = wornSlots;
 wornSlots = () => wornSlotsAll().map(w => (INTRO.on ? [w[0], w[1], null] : w));
+// and you are only going for a drink: no gun (H, Tab, 1, 2, T), nothing to throw (G, N), no stims, no fists or takedowns (a punch
+// would send the man you are meeting running, and the intro could not end)
+for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useStim", "melee", "takedownTarget"]) {
+  const f = window[k];
+  window[k] = (...a) => (INTRO.on ? null : f(...a));
+}
+// stop whatever holds you (a lock, the lift ride, the arrival, a door's fade, the card) for a load or Start over; a ride cut short
+// stops its hum with it
+function introHalt() {
+  if (INTRO.ride) transitHum(INTRO.ride, false, true);
+  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  EXIT.t = -1;
+  EXIT.to = null;
+  $("cutTitle").style.display = "none";
+}
 // Start over leaves the intro
 on("newgame", () => {
   INTRO.on = false;
@@ -416,7 +446,7 @@ on("newgame", () => {
   introNote("hint", null);
   introNote("voice", null);
   INTRO.step = 0;
-  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  introHalt();
   introFade(0);
   introQuest(false);
 });
@@ -429,9 +459,12 @@ saveable(
     INTRO.met = !!d.met;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
-    INTRO.lock = INTRO.ride = INTRO.arrive = null;
+    introHalt();
+    INTRO.opened = false; // the room was made afresh: your door is shut
     introFade(0);
     introQuest(INTRO.on);
+    introCast(); // the room was reset before this part loaded, with the intro as it was before
+    INTRO.say = null;
     if (INTRO.on) {
       S.armed = false;
       GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";

@@ -116,7 +116,7 @@
     setups: [{ name: "The Dry Cell", foes: [] }],
     spawn: [2.6, 6.5, 0],
     arrive: [2.6, 6.5, 0], // where you stand coming in from the Well (the door behind you)
-    exits: [{ x: 1.5, y: 6.5, to: "well", n: "The Well" }], // E on the door: back out to the hall
+    exits: [{ x: 1.5, y: 6.5, to: "well", n: "The Well", verb: "go out" }], // E on the door: back out to the hall
     walls: "dry",
     ceil: 1.5,
     air: { fog: 0.3, dens: 0.12, fc: [26, 28, 38], hi: 0.3, hr: 0.3, lc: AMBER },
@@ -128,7 +128,7 @@
     dust: 300,
     life: "dry-cell",
     // meeting the man at the counter's far side (js/18u-intro.js): who, how close, what he says, your answer, the card
-    meet: { who: "stranger", near: 1.6, line: "You're the runner, yeah?", answer: "(Nod.)", card: "To be continued", time: 4.5 },
+    meet: { who: "stranger", near: 1.6, line: "You're the runner, yeah?", answer: "(Nod.)", card: "To be continued", time: 4.5, after: "Not here. Drink up first." },
     market: { stranger: { x: 8.9, y: 6.4, fa: -2.36 }, hide: [[2.5, 6.5]] },
     people: [
       {

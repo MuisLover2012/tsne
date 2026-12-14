@@ -5009,7 +5009,7 @@ hide people
       sim(1);
       r.opens = DOORS[9 * MW + 8].open > 0.9;
       const st = trackedStep();
-      r.marked = st.t.startsWith("Go down to the bar") && !!st.where();
+      r.marked = stepText(st).startsWith("Go down to the bar") && !!st.where();
       return r;
     });
     check(
@@ -5599,6 +5599,123 @@ hide people
       return r;
     });
     check("intro: a chat answer can run an action: the Dry Cell keeper takes 5 cells for grog (and says so when you are short)", Object.values(grog).every(Boolean), grog);
+    // ---- bug sweep (round 3, B): fixes found by playing the intro through ----
+    const nofight = await rv(() => {
+      const r = {},
+        key = code => dispatchEvent(new KeyboardEvent("keydown", { code })) || dispatchEvent(new KeyboardEvent("keyup", { code }));
+      INTRO.on = true;
+      INTRO.lock = null;
+      S.armed = false;
+      THROWN.length = 0;
+      for (const k of ["KeyH", "Tab", "Digit1", "Digit2", "KeyT", "KeyG", "KeyN"]) key(k);
+      sim(0.5);
+      r.noGun = !S.armed && P.gun === 0 && !/Sidearm|Main|Warden|Skitter/.test($("toast").textContent);
+      r.noThrows = THROWN.length === 0;
+      r.noFists = melee() === null && takedownTarget() === null;
+      return r;
+    });
+    check("intro: no gun, throws, stims or fists in the intro (H, Tab, 1, 2, T, G, N, Q do nothing)", Object.values(nofight).every(Boolean), nofight);
+    const words = await rv(() => {
+      const r = {};
+      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false });
+      introQuest(true);
+      introGo("berth-row");
+      r.row = stepText(trackedStep()).includes("end of the row");
+      introGo("well");
+      r.well = !/end of the row/.test(stepText(trackedStep())) && /Well/.test(stepText(trackedStep()));
+      INTRO.step = 3;
+      introGo("dry-cell");
+      r.barToast = $("toast").style.display !== "none" && $("toast").textContent.includes("Meet the man");
+      const st = personById(LEVEL.meet.who);
+      P.x = st.x - 1.2;
+      P.y = st.y;
+      P.a = 0;
+      sim(0.3);
+      r.talk = TALK.p === st && $("prompt").style.display === "none"; // he speaks as you come near: no "Talk to Stranger" under his line
+      endTalk();
+      return r;
+    });
+    check("intro: the quest line fits where you are (no 'lift at the end of the row' in the Well), the bar names the next step, no prompt under a talk", Object.values(words).every(Boolean), words);
+    const storey = await rv(() => {
+      introGo("well");
+      if (!CUR.fh) return { flat: true };
+      const at = (x, y) => CUR.fh[(y | 0) * MW + (x | 0)];
+      for (const L of LIFE.list)
+        for (const id of L.sc.order) {
+          const a = L.sc.actors[id],
+            q = actorAt(L.sc, id, L.t);
+          if (a.prop || a.item || !q.vis) continue;
+          for (let k = 0; k < 24; k++) {
+            const x = q.x + Math.cos(k / 3.82) * 1.2,
+              y = q.y + Math.sin(k / 3.82) * 1.2;
+            if (!spotFree(x, y, 0.28) || Math.abs(at(x, y) - at(q.x, q.y)) <= 1) continue;
+            P.x = x;
+            P.y = y;
+            P.a = Math.atan2(q.y - y, q.x - x);
+            return { tried: L.id + "/" + id, none: !chatFind() && !personInFront(1.6) };
+          }
+        }
+      return { none: true };
+    });
+    check("intro: no 'Talk to' a person a storey above or below you in the Well", storey.flat || storey.none, storey);
+    const fresh = await rv(() => {
+      Object.assign(INTRO, { on: true, step: 1, dressed: false, lock: null, opened: true });
+      introGo("berth-row");
+      saveGame();
+      INTRO.on = false; // as a fresh page: the room is remade before the intro's part of the save is back
+      personById("hob").talk = null;
+      loadGame();
+      const h = personById("hob");
+      return { talk: h.talk === introHobTalk, shut: !INTRO.opened, step: INTRO.step === 1 };
+    });
+    check("intro: a save loaded on a fresh page gives Hob his talk back (not a stranger's line) and your door shut", Object.values(fresh).every(Boolean), fresh);
+    const metAgain = await rv(() => {
+      introGo("dry-cell");
+      INTRO.met = true;
+      const t = introMeetTalk();
+      INTRO.met = false;
+      return { other: t.text !== introMeetTalk().text && t.opts.length === 1 };
+    });
+    check("intro: once met, the man at the bar has a line for after (not his first line again)", metAgain.other, metAgain);
+    const outDoor = await rv(() => {
+      introGo("dry-cell");
+      const t = CUR.things.find(t => t.n === "The Well");
+      return { out: !!t && t.a() === "go out" };
+    });
+    check("intro: the Dry Cell's door back to the Well says 'go out', not 'go in'", outDoor.out, outDoor);
+    const hobChat = await rv(() => ({ chat: (LIFE_CHAT.hobround || {}).hob === "row-hob" && !!CHATS["row-hob"] }));
+    check("intro: Hob on his round after the cells has his own word for you (not a stranger's brush-off)", hobChat.chat, hobChat);
+    const unseen = await rv(() => {
+      introGo("dry-cell");
+      const st = personById(LEVEL.meet.who),
+        was = [st.hidden, INTRO.met];
+      INTRO.met = true; // no meeting trigger
+      Object.assign(P, { x: st.x - 1, y: st.y, a: 0 });
+      st.hidden = true;
+      const r = { none: personInFront(1.6) !== st };
+      [st.hidden, INTRO.met] = was;
+      r.seen = personInFront(1.6) === st;
+      return r;
+    });
+    check("people: someone hidden is never 'in front of you' (no 'Talk to' a person who isn't there)", unseen.none && unseen.seen, unseen);
+    const cut = await rv(() => {
+      const r = {},
+        R = { v: 0.5 };
+      Object.assign(INTRO, { on: true, step: 1, lock: null, paid: false });
+      introGo("berth-row");
+      INTRO.ride = R;
+      transitHum(R, true);
+      r.hummed = !!(R.hum && R.hum.out);
+      loadGame(); // a load in the middle of a ride
+      r.hushed = !INTRO.ride && !!R.hum.dead;
+      Object.assign(INTRO, { step: 1, lock: "cells", paid: false });
+      const c0 = S.cr;
+      playScene(INTRO_DATA.cellsScene);
+      cutEnd(true); // skipped at once, before his hand reached yours
+      r.paid = S.cr === c0 + INTRO_DATA.cells.give && INTRO.step === 2;
+      return r;
+    });
+    check("intro: a load mid-ride stops the lift's hum; skipping Hob's hand-over still gives you the 5 cells", Object.values(cut).every(Boolean), cut);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);

@@ -378,6 +378,12 @@ function strikePerson(p, c, s, dmg = 28) {
   hurtPerson(p, dmg, c, s);
   emit(p.dead ? "kill" : "hurt", { who: p, dmg, how: "strike" });
 }
+// is (x, y) on your storey: on a level with floor heights (`floorh`) a person a gallery above or below is not in reach, however near
+function onMyFloor(x, y) {
+  const fh = CUR.fh,
+    at = (x, y) => fh[clamp(y | 0, 0, MH - 1) * MW + clamp(x | 0, 0, MW - 1)];
+  return !fh || Math.abs(at(x, y) - at(P.x, P.y)) <= 1;
+}
 // the person in front of you within reach r (for talking, striking, robbing)
 function personInFront(r) {
   const c = Math.cos(P.a),
@@ -385,7 +391,7 @@ function personInFront(r) {
   let best = null,
     bd = r;
   for (const p of PEOPLE) {
-    if (p.dead || p.enemy) continue;
+    if (p.dead || p.enemy || p.hidden || !onMyFloor(p.x, p.y)) continue;
     const dx = p.x - P.x,
       dy = p.y - P.y,
       d = Math.hypot(dx, dy);
