@@ -1320,6 +1320,11 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
   lists the spots that changed with the pixel count, and saves `diff-LEVEL--SPOT.png` (baseline | now | changed pixels red).
   Exit code 1 if any spot changed. Save the baseline on the commit you start from, before your change. `--levels a,b`,
   `--spots N`, `--list` (print all hashes), `--base FILE`, `--out DIR`, `--quality 1|1.5|2`.
+- `node drift-game/tools/glitchsweep.js [--places a,b] [--spots 40] [--angles 8] [--out dir/]` (a few minutes; the Well alone
+  needs about a minute to warm its models): the drawing-error sweep. For every level it stands the camera on spread walkable
+  spots, looks 8 ways at 3 pitches with the frame buffer pre-filled with a magic value, and reports every pixel
+  `renderWalk` never drew (holes), plus a "hall of mirrors" test (a patch that stays fixed on screen after a 1.7 degree turn,
+  and runs of identical columns). Writes `sweep.json`, `sweep.md` and cropped stills. Hole counts should be zero.
 - `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
