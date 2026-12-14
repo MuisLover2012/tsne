@@ -719,13 +719,14 @@ const CEIL_LAMP = mk((x, y) =>
   }),
 );
 // a dead lamp's fitting (a level lamp with `dead: true`): the same housing round a dark, dusty lens
-const CEIL_LAMP_DEAD = mk((x, y) =>
-  beams(x, y, (x, y) => {
-    if (x >= 12 && x <= 19 && y >= 9 && y <= 22) return [15, 0.1 + (vnz(x / 3, y / 3, 93) - 0.5) * 0.3];
-    if (x >= 10 && x <= 21 && y >= 7 && y <= 24) return [13, -0.2];
-    const d = Math.max(Math.abs(x - 15.5), Math.abs(y - 15.5));
-    return [14, (d - 10) * 0.08];
-  }),
+const CEIL_LAMP_DEAD = mk(
+  (x, y) =>
+    beams(x, y, (x, y) => {
+      if (x >= 12 && x <= 19 && y >= 9 && y <= 22) return [15, 0.1 + (vnz(x / 3, y / 3, 93) - 0.5) * 0.3];
+      if (x >= 10 && x <= 21 && y >= 7 && y <= 24) return [13, -0.2];
+      const d = Math.max(Math.abs(x - 15.5), Math.abs(y - 15.5));
+      return [14, (d - 10) * 0.08];
+    }),
   { seed: 930 },
 );
 // give a placed prop its model and footprint (half-widths along world x and y for how it's turned, and height);

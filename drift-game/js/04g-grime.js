@@ -147,7 +147,8 @@ const GRIME_K = {
           if (ex <= 0) {
             const lit = x === -hw || y === -hh ? 16 : x === hw || y === hh ? -14 : 5 + (vnz(x / 5, y / 5, sd) - 0.5) * 8;
             P(x, y, c, lit, 250, true);
-          } else if (ex === 1) P(x, y, 13, (x + y) % 3 === 0 ? 14 : 4, 235, true); // the weld bead, rippled
+          } else if (ex === 1)
+            P(x, y, 13, (x + y) % 3 === 0 ? 14 : 4, 235, true); // the weld bead, rippled
           else P(x, y, -1, ex === 2 ? -18 : -8, -1); // the heat ring
         }
       for (const [x, y] of [
@@ -183,7 +184,8 @@ const GRIME_K = {
             continue;
           }
           const rub = vnz(x / 6, y / 3, sd) * 0.8 + vnz(x / 2, y / 2, sd + 1) * 0.2 + (y / hh) * 0.15;
-          if (rub < worn) P(x, y, -1, -5, -1); // bare metal where the paint is gone
+          if (rub < worn)
+            P(x, y, -1, -5, -1); // bare metal where the paint is gone
           else P(x, y, ((x + y + 64) & 15) < 8 ? 4 : 0, 10 + (rub - worn) * 8, -1); // lit: shade turns yellow down the ramp to red
         }
     },

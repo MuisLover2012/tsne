@@ -147,17 +147,20 @@
   }
   for (const b of BRIDGES) (rail("N", b.y0, GULF.x0, GULF.x1), rail("S", b.y1, GULF.x0, GULF.x1));
   // ---- the hallway: pipes along the north wall, a cold lamp every three cells, vents, cargo against the south wall ----
-  for (let x = 5; x <= HALL.x1; x++) if (!PORTALS.includes(x)) props.push(["pipeRun", x + 0.5, HALL.y0 + 0.07, S, 1.5]);
+  for (let x = 5; x <= HALL.x1; x++)
+    if (!PORTALS.includes(x)) props.push([LEAKS.includes(x) ? "pipeRag" : "pipeRun", x + 0.5, HALL.y0 + 0.07, S, 1.5]);
   // the lamps: of seven, two are dead (16.5, 22.5: only the stair's own lamp between them still burns), two are failing
   // (over the fitter's panel and in the lower hall), so the hall is pools of light with dark between them
   for (const [x, i, c, fl] of [
     [6.5, 1.25, CYAN, 0],
-    [13.5, 1.0, SICK, 1],
+    [13.5, 1.0, SICK, "buzz"],
     [19.5, 1.3, CYAN, 0],
-    [25.5, 0.7, SICK, 1],
+    [25.5, 0.9, SICK, "flicker"],
     [32.5, 1.35, CYAN, 0],
   ])
     lamps.push({ x, y: 21.5, z: HALL.ceil, r: 4.2, i, c, fl, cone: false });
+  lamps.push({ x: 16.5, y: 21.5, z: HALL.ceil, r: 1, i: 0, c: CYAN, dead: true, cone: false }); // a dark lens at the stair's head
+  props.push(["lampHang", 23.5, 21.5, S, HALL.ceil - 0.38]); // and the one at its foot hangs by one chain
   lamps.push({ x: 3, y: 21.5, z: 1.6, r: 3, i: 1.3, c: AMBER, cone: false }); // the lock: warm, so the hall beyond reads cold
   for (const [x, i] of [
     [PORTALS[0] - 0.4, 1.1],
@@ -176,7 +179,7 @@
     ["cargoBox", 15.2, 22.6, 0],
     ["cargoBox", 14.9, 22.58, 0.22, 0.66],
   );
-  props.push(["crateStack", 24.6, 22.6, 0.3], ["trolley", 26.6, 22.45, N], ["binS", 31.4, 20.3, 0]);
+  props.push(["crateDump", 25.0, 22.6, 0], ["trolley", 26.6, 22.45, N], ["binS", 31.4, 20.3, 0]);
   props.push(["bench2", 32.4, 22.75, S]);
   fx.push({ k: "sparks", x: 12.5, y: 20.1, z: 0.7, dir: [0, 1, 0.3], every: [5, 11], n: 3 }); // the panel the fitter works at
   lamp(12.5, 20.45, 0.75, AMBER, 0.9, 2.2); // the fitter's own work lamp, hung on the open panel
@@ -195,7 +198,7 @@
   props.push(
     ["scrapHeap", 23.5, 22.6, 0.2],
     ["dockDrum", 27.9, 22.6, 0.25],
-    ["scrap", 31.9, 20.4, 0.6],
+    ["trashPile", 32.05, 20.3, 0.6],
     ["scrap", 16.2, 22.6, 1.2],
   );
   // ---- the bay ----
@@ -206,7 +209,7 @@
   // (two posts are dead and one is failing: the quay is brightest by the middle bridge and goes dark towards its ends)
   for (const [y, i, fl] of [
     [4.5, 0],
-    [13.5, 0.9, 1],
+    [13.5, 0.9, "flicker"],
     [17.5, 1.6],
     [25.5, 1.6],
     [29.5, 0],
@@ -215,11 +218,12 @@
     props.push([i ? "wellPostC" : "dockPostDead", 40.55, y, 0]);
     if (i) lamp(40.3, y, 1.3, fl ? SICK : COLD, i, 4.6, { fl: fl || 0 });
   }
-  for (const [y, i] of [
-    [14.5, 1.3],
-    [28.5, 1.4],
+  for (const [y, i, c] of [
+    [6, 0.8, SICK],
+    [14.5, 1.3, COLD],
+    [28.5, 1.4, COLD],
   ])
-    lamps.push({ x: 37, y, z: 3.6, r: 7, i, c: COLD }); // (their shafts show in the dock's air)
+    lamps.push({ x: 37, y, z: 3.6, r: 7, i, c }); // (their shafts show in the dock's air; the north one is weak, the south one gone)
   // warm bracket lamps down the west wall, over the benches and the cargo; cold ones over the berth heads between the collars
   // (the two that lit nothing anyone needs are out)
   for (const [y, i] of [
@@ -260,7 +264,9 @@
     ["dockPool", 34.8, 10.5, 0.2],
     ["dockPool", 34.9, 28.4, -0.4],
     ["dockPool", 37.3, 3.7, 0],
-    ["scrap", 34.7, 25.0, 0.4],
+    ["trashPile", 34.4, 24.75, 0.4],
+    ["tarp", 34.5, 14.3, 0],
+    ["cableHang", 25.5, HALL.y1 + 0.95, N, 0.8],
   );
   fx.push({ k: "drip", x: 34.6, y: 10.5, z: 3, every: [1.5, 3] });
   // cargo waiting on the berth heads, against the glass wall's piers
@@ -375,6 +381,17 @@
     dress: 0,
     dust: 60,
     life: "docks",
+    // painted wear (js/04g-grime.js): soot over the fitter's shorting panel, a taped crack at the hall's mouth, dirt along the
+    // foot of the lower hall's south wall where the dumped cargo lies, rust blooms on the quay's west wall, a cracked slab
+    grime: [
+      { k: "scorch", wall: [12, 20, "n"], u: 0.5, z: 0.95, s: 1.2 },
+      { k: "crack", wall: [32, 22, "s"], u: 0.45, z: 0.6, tape: true },
+      { k: "dirt", wall: [23, 22, "s"], w: 5, h: 0.3 },
+      { k: "rust", wall: [34, 6, "w"], u: 0.5, z: 1.1, s: 1.5 },
+      { k: "rust", wall: [34, 31, "w"], u: 0.4, z: 0.9, s: 1.3 },
+      { k: "crack", at: [38.3, 30.6], s: 1.4 },
+      { k: "crack", at: [36.6, 9.3] },
+    ],
     fx,
     acoustics: {
       room: "concrete",
