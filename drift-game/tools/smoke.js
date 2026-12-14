@@ -6554,6 +6554,33 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       ["berth-row", "well", "dry-cell", "docks"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window,
       speed,
     );
+    // ---- Berth Row's wear (round 5, R): flat puddles, a sick flickering lamp, dumps only in corners; nobody in a life scene walks into a prop ----
+    const wear = await iv(() => {
+      introGo("berth-row");
+      sim(0.2);
+      const r = {},
+        L = LEVELS["berth-row"];
+      r.puddles = L.props.filter(p => p[0] === "puddle").length >= 3;
+      r.dump = L.props.filter(p => ["scrapHeap", "cargoBox", "crateStack"].includes(p[0])).length >= 3;
+      r.sick = L.lamps.some(l => l.fl && l.c && l.c[2] < 160);
+      r.lane = (() => {
+        for (let x = 2; x <= 31; x += 0.25) if (![7.5, 8, 8.5].some(y => !propAt(x, y, 0.2))) return false; // a free lane at every step down the hall
+        return true;
+      })();
+      let hits = 0;
+      for (const q of LIFE.list)
+        for (const id of q.sc.order) {
+          const a = q.sc.actors[id];
+          if (a.prop || a.item || a.ship) continue;
+          for (let t = 0; t <= q.dur; t += 0.25) {
+            const s = actorAt(q.sc, id, t);
+            if (s.vis && !s.down && propAt(s.x, s.y, 0.12)) hits++;
+          }
+        }
+      r.scenesClear = hits === 0;
+      return r;
+    });
+    check("berth row wear: puddles, dumped cargo and scrap, a sick flickering lamp, a free lane all down the hall, no life scene walks into a prop", Object.values(wear).every(Boolean), wear);
     const anim = await iv(() => {
       const r = {};
       // life walks turn into their way, round corners and to their end facing: no snap or jump from one frame to the next
