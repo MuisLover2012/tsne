@@ -73,8 +73,9 @@ function wearGrime(L) {
             h: Math.min(h * 0.85, 0.35 + 0.6 * r(x, y, k + 4) * w),
             seed: s1,
           });
-        // the roof's old leaks down a tall wall, from the roof line
-        if (isWall && h >= 2.5 && r(x, y, k + 5) < 0.35 * w)
+        // the roof's old leaks down a tall wall (not a free-standing pier), from the roof line
+        const pier = isWall && MAP[y + D.dy][x + D.dx][0] === "I";
+        if (isWall && !pier && h >= 2.5 && r(x, y, k + 5) < 0.35 * w)
           out.push({
             k: "stain",
             wall,
@@ -86,7 +87,6 @@ function wearGrime(L) {
             seed: s1,
           });
         // rust where plates join: at a storey line, near a plate's edge; round a pier's foot (tile I)
-        const pier = isWall && MAP[y + D.dy][x + D.dx][0] === "I";
         if (isWall && h >= 1.3 && r(x, y, k + 7) < (pier ? 0.35 : 0.14) * w)
           out.push({
             k: "rust",
@@ -96,7 +96,7 @@ function wearGrime(L) {
             s: 0.7,
             seed: s1,
           });
-        if (pier && r(x, y, k + 10) < 0.6 * w) out.push({ k: "rust", wall, u: 0.5, z: 0.12, s: 0.8, seed: s1 });
+        if (pier && r(x, y, k + 10) < 0.6 * w) out.push({ k: "rust", wall, u: 0.5, z: 0.42, s: 0.7, seed: s1 });
       }
       // the floor: dirt along its walls and faces (a cell's sides that end at a wall or a step up), and a few old spills
       if (walk(x, y)) {
@@ -207,6 +207,9 @@ function wearLanes(L, walk, FH, lv, pick) {
       y = (i / MW) | 0,
       w = lv(x, y);
     if (!link[i] || !walk(x, y) || w <= 0.1) continue;
+    // ways side by side wear one line: a cell gives way to a busier neighbour across its line (or as busy, west or north)
+    const across = link[i] & 5 ? [-1, 1] : [-MW, MW];
+    if (across.some(o => use[i + o] > use[i] || (o < 0 && use[i + o] === use[i] && link[i + o]))) continue;
     const dirs = "nesw"
       .split("")
       .filter((d, k) => link[i] & (1 << k))
@@ -215,7 +218,8 @@ function wearLanes(L, walk, FH, lv, pick) {
       k: "lane",
       at: [x + 0.5, y + 0.5],
       dirs,
-      n: wearQ(Math.min(1, 0.35 + use[i] / 8) * (0.4 + 0.6 * w)),
+      w: 0.4,
+      n: wearQ(Math.min(1, 0.3 + use[i] / 10) * (0.3 + 0.5 * w)),
       seed: pick(x, y, 50),
     });
   }
@@ -247,6 +251,35 @@ function wearLeaks(L, lv, pick) {
   }
   return out;
 }
+// the worn pieces a level's `wear` swaps in for some of its plain ones (more where it's worse): props by name (the first
+// letters of the name, then its length digit: wellRail3 -> wellRailRust3) and wall tiles by key. Rails that lose a panel
+// (Chain, Tape) keep their full footprint, so nobody falls
+const WEAR_SWAP = {
+  props: { wellRail: ["Rust", "Rust", "Rust", "Dent", "Bent", "Chain", "Tape"] },
+  tiles: { I: ["Ir", "Ir", "Id", "Ip"] },
+};
+// swap some of a level's plain piers and rails for worn ones (its `wear`; `wear.swap`: how many, 0..1, default 0.4 at
+// level 1); run by buildRoom (06-level) on its map and props before they are placed
+function wearPieces(L, map, props) {
+  const O = L.wear,
+    sd = O.seed ?? L.seed ?? 1,
+    FH = (x, y) => (L.floorh ? (L.floorh[y]?.[x] ?? 0) : 0),
+    lv = wearLevels(L, O, FH),
+    k = O.swap ?? 0.4;
+  for (const p of props) {
+    const m = /^([a-zA-Z]+?)(\d)$/.exec(p.m),
+      list = m && WEAR_SWAP.props[m[1]],
+      x = Math.floor(p.x),
+      y = Math.floor(p.y);
+    if (list && hsh(x * 3 + 1, y * 5 + 2, sd + 70) < k * lv(x, y))
+      p.m = m[1] + list[(hsh(x, y, sd + 71) * list.length) | 0] + m[2];
+  }
+  for (let y = 0; y < map.length; y++)
+    for (let x = 0; x < map[y].length; x++) {
+      const list = WEAR_SWAP.tiles[map[y][x]];
+      if (list && hsh(x, y, sd + 72) < k * 1.5 * lv(x, y)) map[y][x] = list[(hsh(x, y, sd + 73) * list.length) | 0];
+    }
+}
 // ---- worn variants of the Well's pieces (content/levels/well.js): piers and rails as they age ----
 // a copy of a 64 texture { c, s, h } with grime kinds painted on: marks are [entry, u, v] (texels, v down from the top)
 function paintedTex(t, marks) {
@@ -270,12 +303,12 @@ Object.assign(WTEX, {
   Ir: wornPier(
     [
       [{ k: "rust", s: 0.9, seed: 3 }, 20, 8],
-      [{ k: "rust", s: 1.1, seed: 4 }, 44, 58],
-      [{ k: "stain", w: 0.3, h: 0.7, seed: 5 }, 34, 6],
+      [{ k: "rust", s: 1.1, seed: 4 }, 44, 40],
+      [{ k: "stain", w: 0.25, h: 0.45, c: -2, seed: 5 }, 34, 6],
     ],
     [
-      [{ k: "rust", s: 0.8, seed: 6 }, 40, 8],
-      [{ k: "stain", w: 0.25, h: 0.8, seed: 7 }, 18, 6],
+      [{ k: "rust", s: 0.5, seed: 6 }, 40, 8],
+      [{ k: "stain", w: 0.2, h: 0.4, c: -2, seed: 7 }, 18, 6],
     ],
   ),
   Id: wornPier(
@@ -283,12 +316,12 @@ Object.assign(WTEX, {
       [{ k: "dent", s: 1, seed: 8 }, 30, 40],
       [{ k: "dirt", w: 0.9, h: 0.25, seed: 9 }, 32, 63],
     ],
-    [[{ k: "dent", s: 0.6, seed: 10 }, 40, 30]],
+    [],
   ),
   Ip: wornPier(
     [
       [{ k: "patch", w: 0.45, h: 0.35, c: 13, seed: 11 }, 30, 30],
-      [{ k: "stain", w: 0.2, h: 0.5, seed: 12 }, 30, 42],
+      [{ k: "stain", w: 0.2, h: 0.5, c: -2, seed: 12 }, 30, 42],
     ],
     [[{ k: "rust", s: 0.7, seed: 13 }, 24, 8]],
   ),

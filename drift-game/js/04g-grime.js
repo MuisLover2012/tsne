@@ -298,7 +298,7 @@ const GRIME_K = {
             if (v > 0)
               b = Math.max(b, v * (0.75 + (NZ[(d | 0) * 64 + a + 32] - 0.5) * 0.6 * Math.sin((Math.PI * (a + 32)) / 64)));
           }
-          if (b > 0.03) P(x, y, -1, -b * 30 * n, -1);
+          if (b > 0.03) P(x, y, -1, -b * 26 * n, -1);
         }
     },
   },
@@ -362,14 +362,21 @@ function liquid(g, P, core, rim, glint) {
       else P(x, y, core, -6 - (1 - d) * 6, 240, true);
     }
 }
-// how strongly grime shows (part of every entry's paint): darker by `gain`, and where a mark is darker than `dark` its
+// how strongly grime shows (part of every entry's paint): darker by `gain` (never past `floor`, so a core stays soft), and where a mark is darker than `dark` its
 // texels take the next darker colour of their ramp (two steps past `dark2`), so stains still read under a dim lamp, where
 // the shade alone runs out of steps. The colour changes in whole soft blobs, never texel by texel, so far copies stay calm
-const GRIME_ON = { gain: 1.5, dark: 26, dark2: 70 };
+const GRIME_ON = { gain: 1.5, floor: -50, dark: 34, dark2: 70 };
 // a painter that applies GRIME_ON's strength to a kind's paint
 function grimeStrong(P) {
   return (x, y, c, ds, ht, flat) =>
-    P(x, y, c === -1 && ds < -GRIME_ON.dark ? (ds < -GRIME_ON.dark2 ? -3 : -2) : c, ds < 0 ? ds * GRIME_ON.gain : ds, ht, flat);
+    P(
+      x,
+      y,
+      c === -1 && ds < -GRIME_ON.dark ? (ds < -GRIME_ON.dark2 ? -3 : -2) : c,
+      ds < 0 ? Math.max(GRIME_ON.floor, ds * GRIME_ON.gain) : ds,
+      ht,
+      flat,
+    );
 }
 // paint one wall mark (a cell face's share of a level's grime entry) through the face texture's own painter (wearMarks):
 // only the rows of the mark that fall in this storey; a world-aligned texture (`wa`) counts its rows from whole heights

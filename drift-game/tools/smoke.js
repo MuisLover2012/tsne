@@ -5293,7 +5293,7 @@ hide people
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
       r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 250;
+      r.rhythm = G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 250;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) if (!L.event) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; } // (not the docks warden's second scene, `dockpass`: the same man)
@@ -5308,7 +5308,7 @@ hide people
         for (let x = 1; x < MW - 1; x++)
           for (const [ax, ay] of [[1, 0], [0, 1]])
             if (MAP[y][x] === "." && MAP[y + ay][x + ax] === "." && Math.abs(fh(x, y) - fh(x + ax, y + ay)) > MOVE.stepH) edges++;
-      const railed = PROPS.reduce((n, p) => n + (/^wellRail(\d)/.test(p.m) ? +p.m.slice(8) : 0), 0);
+      const railed = PROPS.reduce((n, p) => n + (/^wellRail[A-Za-z]*\d$/.test(p.m) ? +p.m.slice(-1) : 0), 0); // (worn ones too, 04h)
       r.rails = edges > 60 && railed === edges ? true : [edges, railed];
       Object.assign(P, { x: 10.5, y: 23.6, a: -Math.PI / 2, vx: 0, vy: 0 }); // on the deck, walking at the rail
       keys.KeyW = true; sim(1.5); keys.KeyW = false;
@@ -5448,7 +5448,7 @@ hide people
       r.walkIn = P.x < 8.9 ? true : [P.x, P.y];
       // a ship's structure: the piers are braced steel frames (tile I), a girder crosses the hall on every pair, the walls are
       // hull plate with a rib on each cell edge and a pipe run, no cloth awnings anywhere, hazard strips at the stair heads
-      r.frames = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && !!WTEX.I.up;
+      r.frames = G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") && !!WTEX.I.up;
       r.girders = PROPS.filter(p => p.m === "girder4" && p.z + fh(p.x | 0, p.y | 0) > 6).length === 25;
       r.plate = WTEX.w.wa && WV.well.length > 1 && WV.well.every(t => t.wa);
       r.noCloth = !PROPS.some(p => /^awning/.test(p.m)) && !PROP_M.awning2;
@@ -6267,6 +6267,26 @@ hide people
       return r;
     });
     check("wear: grime is painted into copies of the wall and floor textures, far copies included (all nine kinds)", Object.values(wear).every(Boolean), wear);
+    // ---- the wear kit on every surface (js/04g-grime.js faces, risers, ceilings; js/04h-wear.js level `wear`, worn piers and rails) ----
+    const wear2 = await iv(() => {
+      const r = {};
+      useLevel("wear-test");
+      resetRoom(0);
+      const g = WEAR[9 * MW + 11]?.grime || [], // a gallery's face (a raised floor cell), its riser at (7, 15), the pier
+        st = WEAR[15 * MW + 7]?.grime || [];
+      r.face = g.some(m => m.g.k === "stain" && m.face === 1) && wornTex(WTEX.uShutD, WEAR[9 * MW + 11], 1, 0) !== WTEX.uShutD;
+      r.riser = st.some(m => m.g.k === "scorch" && m.f === -1); // a riser hangs from its top: keyed as drawWalls keys it
+      r.ceil = !Object.values(CEIL_SETS).flat().concat(CEILS).includes(CCL[10 * MW + 5]);
+      const auto = wearGrime(LEVEL),
+        ks = new Set(auto.map(e => e.k + (e.at ? "F" : e.ceil ? "C" : "W")));
+      r.auto = ["dirtW", "cornerW", "stainW", "rustW", "edgeF", "laneF", "edgeC"].every(k => ks.has(k));
+      r.pieces = ["Ir", "Id", "Ip"].every(k => WTEX[k] && WTEX[k].up) && ["Rust", "Dent", "Chain", "Tape", "Bent"].every(h => PROP_M["wellRail" + h + 3]);
+      r.placed = PROPS.some(p => p.m === "wellRailChain1") && PROPS.filter(p => /^wellRail/.test(p.m)).every(p => p.hx > 0);
+      r.shared = GRIME_TEX.size < auto.length; // cells that paint alike share one copy
+      r.optIn = !LEVELS.training.wear && wearGrime(LEVELS.training).length === 0; // a level without `wear` gets none
+      return r;
+    });
+    check("wear kit: grime on gallery faces, risers and ceilings; a level's `wear` adds base grime from its map; worn piers and rails", Object.values(wear2).every(Boolean), wear2);
     const lamps = await iv(() => {
       const r = {},
         L = k => LAMPS.find(l => l.fl === k);
