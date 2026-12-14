@@ -175,8 +175,8 @@
   const cast = (id, look, at, face, name, voice, extra = "") =>
     `cast ${id} = ${K[look]} at ${at} face ${face} name "${name}" voice ${voice} ${extra} chat well-${look}`;
   // ---- the Hiring Hall (top gallery, west): a clerk at her desk calling numbers, a queue along the gallery toward the deck ----
-  const win = ua("hall", 1.5, -1),
-    clerkAt = ua("hall", 0.36, -1),
+  const win = ua("hall", 0.9, -1),
+    clerkAt = ua("hall", -0.45, -1), // inside the Hall's bay, behind its counter
     q = i => (i ? ua("hall", 1.6, -1 + i * 0.85) : win);
   addLifeScene(`
 scene hallq "The Hiring Hall queue"
@@ -268,8 +268,8 @@ ${cast("mn", "mender", ua("clinic", 0.45, -0.7), ua("clinic", 0.3, 1), "Mender",
   // ---- a price argued over the general store's counter (top gallery, east) ----
   addLifeScene(`
 scene haggle "A price at the store"
-${cast("kp", "keeper", ua("store", 0.5, 0), ua("store", 2, 0), "Keeper", "low")}
-${cast("by", "buyer", ua("store", 1.5, 0), ua("store", 0.5, 0), "Buyer", "woman")}
+${cast("kp", "keeper", ua("store", -0.45, 0), ua("store", 2, 0), "Keeper", "low")}
+${cast("by", "buyer", ua("store", 0.75, 0), ua("store", -0.45, 0), "Buyer", "woman")}
 0     kp feel calm .7
 0     by feel tense .6
 1     say by "Eleven cells for a filter?" for 1.8
@@ -285,11 +285,11 @@ ${cast("by", "buyer", ua("store", 1.5, 0), ua("store", 0.5, 0), "Buyer", "woman"
 20    wait 0.1
 `);
   // ---- a preacher of the Oath on the landing, west of the stair, one listening ----
-  const prAt = P(11.2, 16.1),
-    l1 = P(12.4, 16.7);
+  const prAt = P(11.2, 16.6),
+    l1 = P(12.4, 17.2);
   addLifeScene(`
 scene preach "A preacher of the Oath"
-${cast("pr", "preach", prAt, P(13.4, 16.6), "Preacher", "old")}
+${cast("pr", "preach", prAt, P(13.4, 17.1), "Preacher", "old")}
 ${cast("la", "lis1", l1, prAt, "Runner", "mid", "pose cross")}
 0     pr feel proud .8
 1     pr pose explain
@@ -312,8 +312,8 @@ ${cast("la", "lis1", l1, prAt, "Runner", "mid", "pose cross")}
     [15, 25.3],
     [14.7, 22.6],
     [14.7, 17.4],
-    [13.2, 16.4],
-    [7.4, 16.4],
+    [13.2, 16.8],
+    [7.4, 16.8],
     [6.9, 5],
   ];
   const trail = (off, back) => (back ? way.slice(0, -1).reverse() : way.slice(1)).map(([x, y]) => P(x + off, y + off)).join(", ");
@@ -393,7 +393,7 @@ ${cast("sh", "shopper", before(sA), behind(sA), "Runner", "mid")}
 25    say ka "Back for the broth?" for 1.6
 27    wait 0.1
 `);
-  // ---- two on the benches either side of the drain ----
+  // ---- two on the benches under the lamp ring ----
   const b0 = G.benches[0],
     b1 = G.benches[1];
   addLifeScene(`
@@ -447,7 +447,7 @@ ${cast("et", "eater", xy(stool), sa("noodle", -0.5), "Runner", "mid", "pose perc
 10.2  say et "That's what worries me." for 1.8
 16    wait 0.1
 `);
-  // the water kiosk: someone at its hatch; the repair shop: the mender of machines at her bench
+  // the water kiosk: someone at its hatch; the repair shop: the mender of machines at her bench inside its bay
   addLifeScene(`
 scene water "At the water kiosk"
 ${cast("wb", "water", sa("water", 0.75), sa("water", 0), "Runner", "woman")}
@@ -459,17 +459,17 @@ ${cast("wb", "water", sa("water", 0.75), sa("water", 0), "Runner", "woman")}
 `);
   addLifeScene(`
 scene repair "The repair bench"
-${cast("tk", "tech", sa("repair", 0.78, 0.95), sa("repair", 0.2, 0.95), "Fixer", "high", "pose work")}
+${cast("tk", "tech", sa("repair", -0.5, 0.86), sa("repair", -0.5, 1.4), "Fixer", "high", "pose work")}
 0     tk feel curious .5
 3     say tk "Hold still, you old pump." for 1.8
 9     say tk "There. Good for one more cycle." for 2
 15    wait 0.1
 `);
-  // the parts trader at his counter and a buyer
+  // the parts trader inside his bay behind his counter, a buyer before it
   addLifeScene(`
 scene parts "Parts and scrap"
-${cast("tr", "trader", sa("parts", 0.5), sa("parts", 1.55), "Parts trader", "deep", "pose cross")}
-${cast("pb", "pbuyer", sa("parts", 1.55), sa("parts", 0.5), "Runner", "mid")}
+${cast("tr", "trader", sa("parts", -0.62), sa("parts", 0.45), "Parts trader", "deep", "pose cross")}
+${cast("pb", "pbuyer", sa("parts", 0.45), sa("parts", -0.62), "Runner", "mid")}
 0     tr feel calm .8
 1     say pb "A seal for a Mark Four pump." for 1.8
 3.2   say tr "Got a Mark Three. File it down." for 2

@@ -434,16 +434,47 @@ const liftBody = leaf => (x, y) => {
 };
 WTEX.l = wall(liftBody(true), { k: 93, trim: 14, dirt: 0.4, grain: 0.35 });
 WV.liftcar = [wall(liftBody(false), { k: 94, trim: 14, dirt: 0.4, grain: 0.35 })];
-// the Well: plain poured concrete in big panels, one cell wide and one storey high, a joint on every cell edge and every
-// storey line. World-aligned (`wa`): its storey lines sit at the same height all round the hall, whatever the floor under
-// them, so a wall reads as one run of panels across cells and floor steps. Flat (no parallax) and without wall()'s
-// cornice and kick plate, which belong to a floor
-const wellBody = (x, y) => {
-  if (x <= 1 || y <= 1) return [15, 0.1]; // the joint: two texels, so it still shows (and holds still) on the far copies
-  return [14, 0.05 + (vnz(x / 6, y / 6, 95, 6) - 0.5) * 0.25 + (y / 31) * 0.12];
+// the Well: hull plate, one plate a cell wide and half a storey high: a frame rib on every cell edge with rivets beside it, a
+// stringer under every storey line and a conduit run (two thin pipes in clips) under that, a plate seam at half height.
+// World-aligned (`wa`): its storey lines sit at the same height all round the hall, whatever the floor under them, so a wall
+// reads as one run of plates across cells and floor steps. Flat (no parallax) and without wall()'s cornice and kick plate,
+// which belong to a floor. `riser`: two pipes up the plate with a junction box at its foot (stacked, they run to the roof)
+const wellPlate = riser => (x, y) => {
+  if (x <= 1 || y <= 1) return [15, 0.1]; // the rib and the storey line: two texels, so they still show (and hold still) on the far copies
+  if (y <= 3) return [14, -0.14]; // the stringer
+  if (riser && x >= 20 && x <= 27) {
+    if (y >= 25) return x === 20 || x === 27 || y === 25 ? [15, 0.2] : x === 23 && y === 28 ? [4, 0] : [14, 0.1]; // the junction box, a tag on it
+    if (x === 21 || x === 25) return [13, 0.05];
+    if (x === 22 || x === 26) return [15, 0.2];
+  }
+  if (y >= 5 && y <= 9) {
+    if (x % 16 === 9) return [0, 0.1]; // a clip
+    if (y === 5 || y === 8) return [13, 0.08];
+    if (y === 6 || y === 9) return [15, 0.22];
+  }
+  if (y === 16) return [15, 0.05]; // the plate seam
+  if (x === 3 && y % 8 === 4) return [13, -0.05]; // rivets beside the rib
+  const stain = y > 9 && y < 16 && hsh(x, 3, 95) < 0.12 ? 0.1 : 0; // run-off under the pipes
+  return [14, 0.05 + (vnz(x / 6, y / 6, 95, 6) - 0.5) * 0.25 + ((y % 16) / 15) * 0.1 + stain];
 };
+const wellBody = wellPlate(false);
 WTEX.w = Object.assign(mk(wellBody, { wear: 0, grain: 0.06, flat: true }), { wa: true });
-WV.well = [WTEX.w]; // one look for every plain cell: no panel changes from cell to cell
+WV.well = [WTEX.w, WTEX.w, WTEX.w, Object.assign(mk(wellPlate(true), { wear: 0, grain: 0.06, flat: true }), { wa: true })];
+// the Well's piers (tile I): the hall's frames, a steel column a cell square up to the roof: dark flanges, a braced web, a
+// bolted plate at every storey; a hazard band round its foot on the first storey only
+const pierBody = foot => (x, y) => {
+  if (y <= 2) return y === 1 && x % 6 === 3 ? [13, 0] : [15, 0.15]; // the bolted plate
+  if (foot && y >= 25 && y <= 29) return ((x + y) >> 2) & 1 ? [4, 0.1] : [0, 0]; // the hazard band
+  if (y >= 30) return [15, 0.2];
+  if (x <= 3 || x >= 28) return [15, x === 3 || x === 28 ? 0.3 : 0.12]; // the flanges
+  if (x === 4 || x === 27) return [13, 0.1];
+  const d = (y - 3) * 0.8;
+  if (Math.abs(x - 5 - d) < 1.2 || Math.abs(26 - x - d) < 1.2) return [15, 0.05]; // the braces
+  return [14, 0.22 + (vnz(x / 6, y / 6, 96, 6) - 0.5) * 0.2];
+};
+WTEX.I = Object.assign(mk(pierBody(true), { wear: 0, grain: 0.06, flat: true }), {
+  up: mk(pierBody(false), { wear: 0, grain: 0.06, flat: true }),
+});
 // the Well's tiles: O the outer wall, M U (and Y J on the inner fronts) a shut unit's door, lamp lit or dead, under concrete
 const withUp = (t, up) => Object.assign(Object.create(t), { up });
 Object.assign(WTEX, { O: WTEX.w, M: withUp(WTEX.W, WTEX.w), U: withUp(WTEX.V, WTEX.w) });
@@ -482,8 +513,9 @@ const unitPane = (kind, c) => (x, y) => {
 const unitDoor = (c, mark) => (x, y) => {
   if (y >= 2 && y <= 3 && x >= 10 && x <= 21) return [c, 0]; // the lit transom: the unit's lamp
   if (x < 8 || x > 23 || y < 5) return wellBody(x, y);
-  if (x === 8 || x === 23 || y === 5) return [15, 0.3];
-  if (y >= 28) return [15, 0.1];
+  if ((x === 9 || x === 22) && (y === 6 || y === 27)) return [15, 0.3]; // a hatch's cut corners
+  if (x === 8 || x === 23 || y === 5) return y > 5 && y % 6 === 2 ? [13, 0.1] : [15, 0.3]; // the frame, bolted
+  if (y >= 28) return y < 30 && ((x + y) >> 1) & 1 ? [4, 0.15] : [15, 0.1]; // the sill, a hazard strip on it
   if (mark && y >= 9 && y <= 14 && x >= 12 && x <= 19) return y === 9 || y === 14 || x === 12 || x === 19 ? [0, 0] : [c, 0]; // a small lit window
   if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
   return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
@@ -607,7 +639,8 @@ const gateHead = (x, y) => {
 WTEX.g = Object.assign(mk(gateLeaf, { wear: 0, grain: 0.06, flat: true }), {
   up: mk(gateHead, { wear: 0, grain: 0.06, flat: true }),
 });
-// a market stall: four posts, a striped awning (a, b), a plank counter at 0.85 m, a back rack; 1 cell wide. goods: "mixed"
+// a market stall: a steel booth (plate sides, back and roof, a band of two colours a, b on its fascia), a plank counter at
+// 0.85 m, a back rack; 1 cell wide. goods: "mixed"
 // (boxes, packs and globes: the plain `stall` of js/04e-interior.js), "tea" (urns, cups, a lit lantern), "lamps" (lit lanterns
 // and packs) or "cloth" (bolts of cloth, hung lengths)
 const marketStall = (a, b, goods) =>
@@ -680,40 +713,65 @@ const marketStall = (a, b, goods) =>
         ])
           k.box(x, x + 10, 2, 3, 30, 56, c); // lengths hung at the back
       }
-      for (let y = 0; y < 40; y++) {
-        const z = 69 - Math.floor(y * 0.23);
-        for (let x = 0; x < 64; x++) k.box(x, x, y, y, z - 1, z, (x >> 3) & 1 ? a : b);
-      }
-      k.box(0, 63, 39, 39, 58, 60, 13); // its front valance
+      // a steel booth, not a tent: plate side walls up to the counter's back edge, a full back, a flat plate roof with a
+      // lit strip under its front edge and a band in the trade's two colours on its fascia
+      for (const x of [0, 62]) k.box(x, x + 1, 0, 21, 0, 64, 14);
+      k.box(0, 63, 0, 1, 0, 64, 14);
+      for (const x of [0, 62]) k.box(x, x + 1, 0, 21, 44, 44, 15);
+      k.box(0, 63, 0, 39, 65, 67, 15);
+      k.box(0, 63, 0, 39, 68, 68, 14);
+      for (const x of [0, 21, 42, 63]) k.box(x, x, 0, 39, 68, 68, 15);
+      k.box(20, 30, 8, 18, 69, 69, 15); // a vent box on the roof
+      k.box(0, 63, 39, 39, 58, 64, 15); // the fascia
+      for (let x = 2; x < 62; x++) k.box(x, x, 39, 39, 60, 62, (x >> 3) & 1 ? a : b);
+      k.box(2, 61, 37, 38, 64, 64, 19);
     },
     64,
   );
 PROP_M.stallTea = marketStall(2, 3, "tea");
 PROP_M.stallCloth = marketStall(1, 12, "cloth");
 PROP_M.stallLamps = marketStall(4, 7, "lamps");
-// an awning over a shop front, 2 cells wide and 0.8 deep, fixed to the wall (thru; give it z about 1.0): a slope of stripes
-// (a, b) and a valance along its front. awning2 red and orange, B blue, T teal, O orange and grey, Y yellow, P plum
-const awning = (a, b) =>
-  Object.assign(
-    model(64, 26, 9, k => {
-      for (let y = 0; y < 26; y++) {
-        const z = 8 - Math.floor(y * 0.24);
-        for (let x = 0; x < 64; x++) k.box(x, x, y, y, z, z, (x >> 2) & 1 ? a : b);
+// the plate roof over one cell of a shop bay cut into a terrace (thru; give it z 1.3 under a terrace 1.5 up): ribbed plate on
+// top with a seam round it, a dark underside with a lit strip, a fascia along the front with hazard ends
+PROP_M.bayRoof = Object.assign(
+  model(32, 32, 6, k => {
+    k.box(0, 31, 0, 31, 1, 4, 15);
+    k.box(0, 31, 0, 31, 5, 5, 14);
+    for (const x of [0, 31]) k.box(x, x, 0, 31, 5, 5, 15);
+    for (let y = 5; y < 30; y += 6) k.box(1, 30, y, y, 5, 5, 15);
+    k.box(4, 27, 14, 17, 1, 1, 28); // the strip under it
+    k.box(0, 31, 31, 31, 0, 5, 15); // the fascia
+    k.box(0, 31, 31, 31, 5, 5, 13);
+    for (let x = 0; x < 32; x++) k.box(x, x, 31, 31, 0, 0, (x >> 2) & 1 ? 4 : 0); // a thin hazard edge along its foot
+  }),
+  { thru: true, noShadow: true },
+);
+// a roof girder, 4 cells long (thru; hang it under the roof with z): two chords, posts and braces between them
+PROP_M.girder4 = Object.assign(
+  model(128, 6, 14, k => {
+    k.box(0, 127, 0, 5, 12, 13, 15);
+    k.box(0, 127, 0, 5, 0, 1, 15);
+    k.box(0, 127, 5, 5, 13, 13, 14);
+    k.box(0, 127, 5, 5, 0, 0, 14);
+    for (let x = 0; x < 128; x += 16) {
+      k.box(x, x + 1, 2, 3, 2, 11, 15);
+      for (let i = 0; i < 10; i++) {
+        const u = Math.round(2 + i * 1.4),
+          a = (x >> 4) & 1 ? x + u : x + 15 - u;
+        k.box(a, a + 1, 2, 3, 2 + i, 2 + i, 14);
       }
-      for (let x = 0; x < 64; x++) k.box(x, x, 25, 25, 1, 2, (x >> 2) & 1 ? a : b); // the valance: the same stripes, a pale hem
-      k.box(0, 63, 25, 25, 0, 0, 12);
-      for (const x of [0, 63]) k.box(x, x, 0, 25, 1, 1, 15);
-    }),
-    { thru: true, noShadow: true },
-  );
-Object.assign(PROP_M, {
-  awning2: awning(2, 3),
-  awning2B: awning(9, 12),
-  awning2T: awning(7, 13),
-  awning2O: awning(3, 14),
-  awning2Y: awning(4, 14),
-  awning2P: awning(1, 12),
-});
+    }
+    k.box(126, 127, 2, 3, 2, 11, 15);
+  }),
+  { thru: true, noShadow: true },
+);
+// a hazard strip on the floor, one cell long (flat, you walk over it): at a stair's head, a lift's sill
+PROP_M.hazardStrip = Object.assign(
+  model(32, 5, 1, k => {
+    for (let x = 0; x < 32; x++) for (let y = 0; y < 5; y++) k.box(x, x, y, y, 0, 0, ((x + y) >> 2) & 1 ? 4 : 0);
+  }),
+  { soft: true, noShadow: true },
+);
 // the noodle cook's stove, to stand on a counter (thru; z 0.47): a wide pot on a burner with a lit slit, a stack of bowls
 PROP_M.potStove = Object.assign(
   model(

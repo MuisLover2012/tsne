@@ -74,7 +74,9 @@
     ["crate", 12.35, 8.45, 0.2],
     ["barrel", 12.4, 7.8, 0],
     ["bucket", 7.0, 8.45, 0], // under the drip
-    ["scrap", 9.4, 8.2, 1],
+    // the hull's services run through the room: a pipe run high on the south wall, a round vent in the east wall
+    ...[4, 5, 6, 7, 8, 9, 10].map(x => ["pipeRun", x + 0.5, 8.93, -PI / 2, 1.2]),
+    ["ventRound", 12.97, 5.5, PI, 0.95],
     ["cable", 9.8, 2.2, 0.4, 0.2],
   ];
   addLevel({
