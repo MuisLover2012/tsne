@@ -1380,8 +1380,6 @@ function doorHits(d, u0, v0, ru, rv, perp, pn, over) {
 }
 // pixels a texture's cell (or storey) must take on screen for the 32 copy, and for the 16 copy; below that the 8 copy
 const LOD_PX = [32, 16];
-// how deep (along a ray) the top of a short wall (a parapet, a counter) is drawn
-const LOW_CAP = 0.2;
 // which copy of a texture a floor at distance rd, hh under (or over) the eye, takes: 0 the 64 near, then 32, 16, 8 (by
 // the pixels a cell takes across and in depth, the depth counting most: thin lines across the view break up first)
 function floorLod(rd, hh) {
@@ -1389,8 +1387,8 @@ function floorLod(rd, hh) {
   const ef = (FV / rd) * (Math.abs(hh) / rd) ** 0.75;
   return ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3;
 }
+// the walls, doors and floor-height edges, one screen column at a time (CE the ceiling, TALL a tall hall with heights HG)
 function drawWalls(CE, FK, TALL, HG) {
-  const WT = CUR.wtop; // cells whose wall stops short of the ceiling (a lintel over a door): the height it stops at, from level 0
   FFK = FK;
   const LZ = CUR.litz || 3; // how far up a wall its lamps' light reaches (level key `litz`, default 3 storeys)
   const MAXG = TALL ? 240 : 64,
@@ -1650,7 +1648,7 @@ function drawWalls(CE, FK, TALL, HG) {
       const t = MAP[my][mx],
         hn = FHV ? FHV[my * MW + mx] - PF : 0;
       if (FHV) vdk = CUR.nowalk && CUR.nowalk[my * MW + mx] ? 0.5 : 0;
-      if (t === "." || t === "R" || t === "Q" || t === "D") {
+      if (t === "." || t === "D") {
         if (FHV) face(perp, hn);
         if (CHV) soffit(perp, CHV[my * MW + mx] - PF);
       }
@@ -1667,15 +1665,7 @@ function drawWalls(CE, FK, TALL, HG) {
       }
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
-      const lowWall = CUR.low && (t === "R" || t === "Q"), // a short wall: you see over it, so it neither stops the column nor sets its depth
-        h = lowWall ? CUR.low : TALL ? (HG && HG[my * MW + mx]) || CE : WT && WT[my * MW + mx] ? WT[my * MW + mx] - PF : hc;
-      if (lowWall) {
-        // its texture hangs from its top (a short wall shows the top rows of a storey: its cap), and the cap's top is drawn
-        // too, a slab LOW_CAP deep along the ray (a parapet is thin: you see past it to what lies beyond)
-        seg(t, perp, wx, hn, hn + h, hn + h - 1);
-        if (FHV) floorSpan(x, rdx, rdy, perp, Math.min(sdx, sdy, perp + LOW_CAP), hn + h, 0);
-        continue;
-      }
+      const h = TALL ? (HG && HG[my * MW + mx]) || CE : hc;
       if (t === "D" && CUR.dframe) {
         if (frameDoor(DOORS[my * MW + mx], perp, Math.min(sdx, sdy), hn, h)) break;
         continue;

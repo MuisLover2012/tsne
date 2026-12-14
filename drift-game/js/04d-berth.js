@@ -1,8 +1,8 @@
 // ===== the Holdfast's berths: furniture, fittings and wall textures for the intro's cells and its lift =====
 // New models in PROP_M (04-surfaces) and wall looks in WV / WTEX, made with the same kit. The prop sizes are in voxels at
 // 1/32 of a cell unless a model says 64. Colours are the 16 of PAL; 16 and over glow (19 amber, 20 warm yellow, 18 red).
-// Walls: WV.berth (the plain walls of the row), WTEX.K (a closed cell door in the row wall), WTEX.L (brushed steel of the
-// lift), WTEX.P (the lift's control panel). A level picks them with its `tiles` (content/README.md).
+// Walls: WV.berth (the plain walls of the row), WTEX.F (a sealed bulkhead), door leaves (DOOR_LEAF) and the rework's material
+// sets below. A level picks them with `walls`, `tiles` and `doorTex` (content/README.md).
 
 // a bunk: a steel frame, a thin mattress with a rolled blanket and a pillow. c: the blanket's colour
 const bunkModel = c =>
@@ -114,24 +114,6 @@ for (const m of ["doorlamp", "pipeJoint", "cable", "scrap", "bucket"])
   PROP_M[m].noShadow = true;
 
 // ---- walls ----
-// a closed cell door in the row wall: a heavy steel leaf in a riveted frame, a slit with a dull light behind it, a lock plate
-// and a block of stencilled marks in no real script
-WTEX.K = wall(
-  (x, y) => {
-    if (x >= 5 && x <= 26 && y >= 4) {
-      if (x === 5 || x === 26) return [0, 0];
-      if (x === 6 || x === 25) return [15, 0.3];
-      if (y === 4) return [0, 0];
-      if (x >= 10 && x <= 21 && y >= 7 && y <= 8) return [y === 7 ? 0 : 8, 0]; // the slit
-      if (x >= 22 && x <= 23 && y >= 15 && y <= 18) return [12, 0.1]; // the lock plate
-      if (x === 23 && y === 16) return [18, 0];
-      if (y >= 11 && y <= 13 && x >= 9 && x <= 20 && ((x * 5 + y) & 3) < 2) return [4, -0.1]; // stencil
-      return [14, -0.15 + ((y - 4) / 23) * 0.4 + (x === 7 ? -0.1 : 0)];
-    }
-    return plates(x, y);
-  },
-  { k: 51, dirt: 1.1, rv: 1 },
-);
 // a sealed bulkhead at a hall's dead end (tile F): one leaf of a pressure door a cell wide, welded shut: a heavy frame, a hazard
 // band at head height, a locking bar across the middle with its lock plate, a weld seam down the join (two cells make a pair)
 WTEX.F = wall(
@@ -170,37 +152,8 @@ const leafTex = (paint, kind, seed) =>
     },
     { wear: 0.6, seed },
   );
-// the lift's brushed steel: long pale streaks, seams every half cell, a dent or two
-WTEX.L = wall(
-  (x, y) => {
-    if (x === 0 || x === 31) return [0, 0];
-    if (x === 15 || x === 16) return [15, x === 15 ? -0.2 : 0.25];
-    const st = hsh(0, y, 61) * 0.5 - 0.2 + hsh(x >> 3, y, 62) * 0.15;
-    return [13, st + (y > 14 ? 0.1 : 0)];
-  },
-  { k: 52, trim: 14, dirt: 0.5, grain: 0.35 },
-);
-// the lift's control panel set in brushed steel: a screen, four big buttons, glowing
-WTEX.P = wall(
-  (x, y) => {
-    if (x >= 9 && x <= 22 && y >= 5 && y <= 24) {
-      if (x === 9 || y === 5) return [0, 0];
-      if (x === 22 || y === 24) return [15, 0];
-      if (x >= 11 && x <= 20 && y >= 7 && y <= 11) return (x + y) & 1 ? [27, 0] : [21, 0]; // the screen
-      for (const [bx, by, c] of [
-        [11, 14, 20],
-        [17, 14, 19],
-        [11, 19, 20],
-        [17, 19, 20],
-      ])
-        if (x >= bx && x <= bx + 2 && y >= by && y <= by + 2) return [c, 0];
-      return [14, 0.05];
-    }
-    if (x === 15 || x === 16) return [15, 0.2];
-    return [13, hsh(0, y, 61) * 0.4 - 0.2];
-  },
-  { k: 53, trim: 14, dirt: 0.4 },
-);
+// the slots of three retired textures (a row cell door, lift steel and a lift panel): keeps the wear of every texture below
+MKN += 3;
 // the plain walls of the row: cold riveted plate, pipe runs, a conduit, a dull vent, dirtier than a deck's
 WV.berth = [
   wall(plates, { k: 54, dirt: 1.2, rv: 1, streak: 1 }),
@@ -255,17 +208,9 @@ const wellDoor = lit => (x, y) => {
 };
 WTEX.W = wall(wellDoor(true), { k: 61, dirt: 0.8 });
 WTEX.V = wall(wellDoor(false), { k: 62, dirt: 0.9 });
-// a shop counter that stands waist high (tile Q in a level with `low`: a short wall you see over), drawn from its top
-// (13-walk draws a short wall's top rows): a cap, its shadow, the panelled front
-const lowWall = (cap, body) => (x, y) => {
-  if (y <= 1) return [cap, y ? 0.05 : -0.15];
-  if (y === 2) return [0, 0];
-  if (x === 0 || x === 16) return [0, 0];
-  return [body, -0.2 + ((y - 3) / 9) * 0.4];
-};
-WTEX.Q = mk(lowWall(4, 15), { wear: 0, flat: true });
-// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; the clinic's with a green cross; the
-// debt collector's with a red bar
+MKN++; // a retired counter texture's slot
+// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; X the same with a red bar and no port (it is
+// also framed doors' trim and reveals, js/06-level.js `ftex`)
 const doorLeaf = (port, c) => (x, y) => {
   if (x === 0 || x === 31) return [0, 0];
   if (x === 1 || x === 30) return [15, 0.2];
@@ -274,22 +219,18 @@ const doorLeaf = (port, c) => (x, y) => {
     if (d < 3.2) return [c, 0];
     if (d < 4.5) return [0, 0];
   }
-  if (!port && c === 22 && ((x >= 14 && x <= 17 && y >= 6 && y <= 16) || (y >= 9 && y <= 12 && x >= 11 && x <= 20)))
-    return [22, 0];
   if (!port && c === 18 && y >= 9 && y <= 10 && x >= 8 && x <= 23) return [18, 0];
   return [14, -0.2 + (y / 27) * 0.4 + (x & 8 ? 0.05 : 0)];
 };
 WTEX.B = wall(doorLeaf(true, 19), { k: 65, dirt: 1.2 });
-WTEX.Z = wall(doorLeaf(false, 22), { k: 66, dirt: 0.9 });
+MKN++; // a retired door leaf's slot
 WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
 // framed doors' leaves by the level's doorTex key (`*` for the rest): teal cell doors on the row, darker steel in the lift, rust
-// for the shut units; the Well's own doors (B, Z, X above) keep their leaves
+// for the shut units; the Dry Cell's door (B above) keeps its leaf
 const DOOR_LEAF = {
   K: leafTex(3, "cell", 901),
   L: leafTex(12, "lift", 902),
   B: WTEX.B,
-  Z: WTEX.Z,
-  X: WTEX.X,
   "*": leafTex(2, "cell", 903),
 };
 
@@ -407,20 +348,10 @@ const pierBody = foot => (x, y) => {
 WTEX.I = Object.assign(mk(pierBody(true), { wear: 0, grain: 0.06, flat: true, seed: 9002 }), {
   up: mk(pierBody(false), { wear: 0, grain: 0.06, flat: true, seed: 9003 }),
 });
-// the Well's tiles: O the outer wall, M U (and Y J on the inner fronts) a shut unit's door, lamp lit or dead, under concrete
+// the Well's tiles: M U a shut unit's door, lamp lit or dead, under concrete
 const withUp = (t, up) => Object.assign(Object.create(t), { up });
-Object.assign(WTEX, { O: WTEX.w, M: withUp(WTEX.W, WTEX.w), U: withUp(WTEX.V, WTEX.w) });
-Object.assign(WTEX, { Y: WTEX.M, J: WTEX.U });
-// the Well's parapet: a thick concrete band, waist high, drawn from its top (13-walk draws a short wall's top rows): a
-// light steel cap, its shadow line, then the concrete face, darker toward the foot. No glow: the lamps light the cap
-WTEX.R = mk(
-  (x, y) => {
-    if (y <= 1) return [13, y ? 0.05 : -0.15];
-    if (y <= 3) return [15, 0.1];
-    return [14, 0.0 + (vnz(x / 6, y / 6, 100, 6) - 0.5) * 0.2 + ((y - 4) / 8) * 0.25];
-  },
-  { wear: 0, grain: 0.06, flat: true },
-);
+Object.assign(WTEX, { M: withUp(WTEX.W, WTEX.w), U: withUp(WTEX.V, WTEX.w) });
+MKN++; // a retired parapet texture's slot
 // the steps' riser (level key `step`: "S"), hung from its top: a light nosing, plain concrete under it
 WTEX.S = mk((x, y) => (y <= 1 ? [13, y ? 0.1 : -0.15] : [14, 0.12 + (vnz(x / 6, y / 6, 122, 6) - 0.5) * 0.15]), {
   wear: 0,
@@ -847,19 +778,7 @@ WV.bar = [
   wall(barBody(false), { k: 104, trim: 2, dirt: 1.2 }),
   wall(barBody(true), { k: 105, trim: 2, dirt: 1.0 }),
 ];
-WTEX.n = wall(
-  (x, y) => {
-    if (y === 14) return [2, 0.2];
-    if (y === 15) return [0, 0];
-    if (y < 15) return [1, 0];
-    if (x % 16 === 0) return [0, 0];
-    if (x % 16 >= 2 && x % 16 <= 13 && y >= 18 && y <= 24)
-      return x % 16 === 2 || y === 18 ? [0, 0.1] : [1, -0.25 + hsh(x >> 4, 0, 106) * 0.2];
-    if (y === 26) return [13, 0.1]; // the chrome foot rail
-    return [1, 0.05];
-  },
-  { k: 106, trim: 2, dirt: 0.8 },
-);
+MKN++; // a retired counter front's slot
 
 // ---- doors: a leaf at real size in a frame, a small window, a handle and a number plate, set in the middle of the cell
 // face. `top` is the row the leaf starts at: 7 for a 2.6 m wall (ceil 1.2), 10 for 3.1 m (1.4), 12 for 3.3 m (1.5)

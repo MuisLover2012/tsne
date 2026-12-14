@@ -5177,8 +5177,8 @@ hide people
       Object.assign(P, { x: 10.5, y: 23.6, a: -Math.PI / 2, vx: 0, vy: 0 }); // on the deck, walking at the rail
       keys.KeyW = true; sim(1.5); keys.KeyW = false;
       r.stops = P.y > 23.1 && fh(P.x, P.y) === 3;
-      // built from floors, walls and rails only: no short walls, no cut-off walls (what drew badly in the old hall)
-      r.plain = !CUR.low && !CUR.wtop && !MAP.some(row => row.includes("R")) && CUR.step === "S";
+      // built from floors, walls and rails only: no parapet tiles (what drew badly in the old hall)
+      r.plain = !MAP.some(row => row.includes("R")) && CUR.step === "S";
       // the arrival: from the top of the stair you see down it, over every step, to the Dry Cell's door
       {
         const sx0 = 16, sy0 = 23.5, eye = 3.6, tx = bd.x, ty = bd.y + 0.6, tz = 0.5;

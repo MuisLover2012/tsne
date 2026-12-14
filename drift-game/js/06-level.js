@@ -154,10 +154,8 @@ function buildRoom() {
     fog: L.fog || 0, // `fog`: how fast surfaces darken with distance, per cell (default 0.1; a long hall asks for less)
     litz: L.litz || 0, // `litz`: how many storeys up a wall the lamps at its foot light it (default 3; a tall hall asks for more)
     step: L.step || null, // `step`: the WTEX key of a low step's face between floor heights (else plain wall)
-    low: L.low || 0, // height of the short wall cells (tiles R and Q: parapets and counters you can see over), 0 for none
     nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
-    wtop: L.wtop ? wallTops(L.wtop) : null, // `wtop`: { "x,y": height }, walls that stop short of the ceiling (a lintel); the view goes on above them
     ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
     ftex: L.frameTex || "X", // the WTEX key of framed doors' trim and reveals
     dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walk frameDoor), not a whole sliding cell
@@ -229,15 +227,6 @@ function frameDoors(map, pairs) {
     a.mate = b;
     b.mate = a;
   }
-}
-// a level's `wtop` ({ "x,y": height }) as a list by cell, 0 for a wall that goes all the way up
-function wallTops(t) {
-  const a = new Float32Array(MW * MH);
-  for (const k in t) {
-    const [x, y] = k.split(",").map(Number);
-    a[y * MW + x] = t[k];
-  }
-  return a;
 }
 // the console that cycles the level's guard setups and puts everything back
 function setupConsole(c) {
