@@ -6291,6 +6291,7 @@ hide people
     // ---- the wear kit on every surface (js/04g-grime.js faces, risers, ceilings; js/04h-wear.js level `wear`, worn piers and rails) ----
     const wear2 = await iv(() => {
       const r = {};
+      GRIME_TEX.clear(); // (a cache shared by all places: start empty, so the count below is this place's own)
       useLevel("wear-test");
       resetRoom(0);
       const g = WEAR[9 * MW + 11]?.grime || [], // a gallery's face (a raised floor cell), its riser at (7, 15), the pier
