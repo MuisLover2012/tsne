@@ -95,7 +95,8 @@ function sweepLevel([id, opt]) {
   const T = { draw: 0, patch: 0 };
   const res = { id, views: 0, holeViews: 0, holePx: 0, specks: 0, mirrorViews: 0, holes: [], mirrors: [], stripes: [] };
   const hole = (a, b) => FB[b] === MAGIC;
-  const A = new Uint16Array(W * H);
+  const A = new Uint16Array(W * H),
+    M = new Uint8Array(W * H);
   for (const [x, y] of spots) {
     // let the player's own update place the eye (floor height) once
     Object.assign(P, { x, y, ex: x, ey: y, vx: 0, vy: 0 });
@@ -122,11 +123,24 @@ function sweepLevel([id, opt]) {
         // a pure turn moves the picture sideways by about dx pixels; a pixel that stays and whose turned-by-dx neighbours differ
         // is not just flat dither: it is fixed on the screen
         const dx = Math.max(2, Math.round((0.03 * W) / 1.32));
-        const same = i => {
-          const c = i % W;
-          return c > dx && c < W - dx && A[i] === FB[i] && A[i] !== MAGIC && A[i - dx] !== FB[i] && A[i + dx] !== FB[i];
+        // judged on 4x4 blocks of brightness, so flat dither is ignored: the block is the same in both frames, but the block
+        // dx pixels either side in the first frame is clearly different (so there is real detail that should have moved)
+        const lum = (F, x0, y0) => {
+          let t = 0;
+          for (let y = y0; y < y0 + 4; y++) for (let x = x0; x < x0 + 4; x++) t += XRGB[F[y * W + x] * 3] + XRGB[F[y * W + x] * 3 + 1] + XRGB[F[y * W + x] * 3 + 2];
+          return t / 48;
         };
-        const ms = patches(same, opt.mirror);
+        M.fill(0);
+        for (let by = 0; by + 4 <= H; by += 4)
+          for (let bx = dx; bx + 4 + dx <= W; bx += 4) {
+            const f = lum(FB, bx, by);
+            if (Math.abs(lum(A, bx, by) - f) > 1.5) continue;
+            if (Math.abs(lum(A, bx - dx, by) - f) < 8 || Math.abs(lum(A, bx + dx, by) - f) < 8) continue;
+            if (FB[by * W + bx] === MAGIC) continue;
+            for (let y = by; y < by + 4; y++) M.fill(1, y * W + bx, y * W + bx + 4);
+          }
+        const same = i => M[i] === 1;
+        const ms = patches(same, opt.mirror).filter(p => p.x1 - p.x0 >= 8 && p.y1 - p.y0 >= 8); // thin edges (poles) are not mirrors
         if (ms.length) {
           res.mirrorViews++;
           for (const p of ms) res.mirrors.push({ spot: [+x.toFixed(2), +y.toFixed(2)], angle: +a.toFixed(3), pitch, ...p });
