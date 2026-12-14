@@ -148,11 +148,13 @@
     ["puddle", 25.3, 8.45, 0.4],
     // the hall's west end, where nobody goes: scrap swept up against the sealed bulkhead
     ["scrapHeap", 1.45, 7.35, 0.3],
-    ["scrap", 1.9, 8.75, 2],
+    ["scrap", 1.9, 8.8, 2],
     ["cup", 1.5, 8.4, 0],
+    // the washroom's old basin leak, run off into the corner
+    ["puddle", 12.3, 10.95, 0.5],
     // a hanging cable where the lamp circuit burnt out, and a loose one on the south wall
-    ["cable", 19.2, 8.82, -PI / 2, 0.1],
-    ["cable", 4.6, 8.8, -PI / 2, 0.1],
+    ["cable", 19.2, 8.89, -PI / 2, 0.1],
+    ["cable", 4.6, 8.89, -PI / 2, 0.1],
     // trash that missed the bin, a dropped charge pack, a broom nobody puts back
     ["package", 29.6, 9.5, 1.2],
     // cargo dumped in the lobby's south-east corner when the lift stopped taking it (Odd sweeps the north side)
