@@ -114,3 +114,6 @@ Each layer only uses the ones below it.
 - [x] **Clean-up after the intro rework.** Dead props, textures and level keys gone (`low`, `wtop`, the lift's `pulse` lights, the
   tall-city render path, `INTRO_DATA.ride`, the `berth` alias), lamps and light maps split into `04a-light`, every function has its
   one-line comment, the READMEs' file tables match the code. Frames identical in every level (a hash at fixed spots).
+- [x] **Engine round, holes (E1).** A framed door's alcove (its own strip of floor and ceiling in front of the slab) was never drawn
+  on levels with floor heights or `ceils`: stale patches at every door of the Well and the docks. `frameDoor` draws it now (`alcove`),
+  a ray may cross the whole map (`MAXG = MW + MH`), and smoke sweeps every intro place for undrawn or wrongly roofed pixels.

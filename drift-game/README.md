@@ -1241,6 +1241,13 @@ gun and the rest of the game work as on a flat floor. `drawWalls` steps each col
 near and far edges project to at its own height (`floorSpan`, lit like `drawFloors` but without parallax), a higher cell shows its edge (a wall from the old
 floor up to it), doors stand on their cell's floor, full walls run down to `CUR.fhz`. `drawFloors` then only does ceilings.
 A low step (under 0.3) takes the level's `step` look, hung from its top (it shows a storey's top rows: the nosing).
+**Every pixel is drawn every frame** (engine round): the rule of `drawWalls` is that a column that stops must have drawn every floor
+and ceiling it crossed on the way. A framed door's cell is the one place a column stops in the middle of a cell (at the slab, a
+reveal or the leaf), so `frameDoor` draws that cell's own strip of floor and ceiling up to there (`alcove`): before, on a level with
+floor heights that strip was never painted (it kept whatever the last frame had there: a patch that slid as you turned), and on a
+level with `ceils` its ceiling was filled by the row pass with the level's far roof. A ray may cross `MW + MH` cells (not 64), so
+no column ends in mid-air on a big open map. Smoke sweeps for both ("no holes": the picture is filled with a value no colour has,
+drawn, and nothing may survive; the level's ceiling may only show under cells that have it), `tools/glitchsweep.js` sweeps wider.
 
 **Far copies** (`shrink`, `blockMip` in js/04-surfaces.js; `LOD_PX`, `floorLod` in js/13-walk.js): every texture has four sizes,
 `mc`/`ms` = 64, 32 (every other texel, as before), 16 and 8. A 16 or 8 texel is its block's mean relief and its block's colour when
