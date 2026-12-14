@@ -49,6 +49,7 @@ function introStart() {
   INTRO.opened = false;
   INTRO.said = 0;
   INTRO.hint = false;
+  INTRO.paid = false;
   introGo("berth-row");
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
@@ -235,12 +236,14 @@ function introTakeCells() {
   playScene(INTRO_DATA.cellsScene);
 }
 on("introcells", () => {
+  INTRO.paid = true;
   S.cr += INTRO_DATA.cells.give;
   sfx("tink", 0.7);
   toast("+" + INTRO_DATA.cells.give + " cells", 2.2);
 });
 on("cutend", d => {
   if (!INTRO.on || d.name !== INTRO_DATA.cellsScene) return;
+  if (!INTRO.paid) emit("introcells"); // the scene skipped before his hand reached yours: the cells are yours all the same
   INTRO.lock = null;
   INTRO.step = 2;
   INTRO.opened = false;

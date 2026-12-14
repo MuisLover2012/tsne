@@ -5606,6 +5606,24 @@ hide people
       return { talk: h.talk === introHobTalk, shut: !INTRO.opened, step: INTRO.step === 1 };
     });
     check("intro: a save loaded on a fresh page gives Hob his talk back (not a stranger's line) and your door shut", Object.values(fresh).every(Boolean), fresh);
+    const cut = await rv(() => {
+      const r = {},
+        R = { v: 0.5 };
+      Object.assign(INTRO, { on: true, step: 1, lock: null, paid: false });
+      introGo("berth-row");
+      INTRO.ride = R;
+      transitHum(R, true);
+      r.hummed = !!(R.hum && R.hum.out);
+      loadGame(); // a load in the middle of a ride
+      r.hushed = !INTRO.ride && !!R.hum.dead;
+      Object.assign(INTRO, { step: 1, lock: "cells", paid: false });
+      const c0 = S.cr;
+      playScene(INTRO_DATA.cellsScene);
+      cutEnd(true); // skipped at once, before his hand reached yours
+      r.paid = S.cr === c0 + INTRO_DATA.cells.give && INTRO.step === 2;
+      return r;
+    });
+    check("intro: a load mid-ride stops the lift's hum; skipping Hob's hand-over still gives you the 5 cells", Object.values(cut).every(Boolean), cut);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);
