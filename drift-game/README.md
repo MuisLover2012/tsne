@@ -993,7 +993,7 @@ you, more so if they were close.
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
 | 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`). Guide: `ACTING.md` |
-| 04-surfaces | textures (`mk`, `wall`, far copies `shrink`), wall sets (`WV`, `wallTex`), scarred copies of wall textures where walls were shot (`wornTex`), floors and ceilings, models (`model`, `fitProp`: a prop's footprint, none for `thru` props) and the props (`PROP_M`) |
+| 04-surfaces | textures (`mk`, `wall`, far copies `shrink`, floor copies `ripMaps`), wall sets (`WV`, `wallTex`), scarred copies of wall textures where walls were shot (`wornTex`), floors and ceilings, models (`model`, `fitProp`: a prop's footprint, none for `thru` props) and the props (`PROP_M`) |
 | 04a-light | lamps and light maps: `LAMPS`, baking the light map (`bakeLight`, `bakeMore` a few tiles a frame), this frame's flicker and moving lights (`updLight`), how lit a point is (`lmAt`, `lightAt`), dust in the lamps' light (`makeDust`) |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04d-berth | the Holdfast's berths and the Well: bunk, bucket, door lamp, pipe joint, torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`); the row's walls (`WV.berth`, `WTEX.F` a sealed bulkhead), the Dry Cell's (`WV.dry`), the framed doors' own leaves (`DOOR_LEAF` by doorTex key: a door panel, never the wall's look); the rework's material sets (walls, doors, floors, ceilings: content/README.md, "Materials"); the Well's tiles, unit fronts, rails, lamp posts, stalls and shop fronts |
@@ -1242,12 +1242,19 @@ near and far edges project to at its own height (`floorSpan`, lit like `drawFloo
 floor up to it), doors stand on their cell's floor, full walls run down to `CUR.fhz`. `drawFloors` then only does ceilings.
 A low step (under 0.3) takes the level's `step` look, hung from its top (it shows a storey's top rows: the nosing).
 
-**Far copies** (`shrink`, `blockMip` in js/04-surfaces.js; `LOD_PX`, `floorLod` in js/13-walk.js): every texture has four sizes,
+**Far copies** (`shrink`, `blockMip`, `ripMaps` in js/04-surfaces.js; `LOD_PX`, `FLOOR_TPX`, `FLJ` in js/13-walk.js): every texture has four sizes,
 `mc`/`ms` = 64, 32 (every other texel, as before), 16 and 8. A 16 or 8 texel is its block's mean relief and its block's colour when
 that fills more than 3/4 of the block, else the texture's main colour: thin lines, seam crossings and lone lit specks fade into the
 surface with distance instead of shimmering into dashes and dots. Walls pick the size by the pixels a storey takes (less at a slant):
-64 over 58, 32 from 32, 16 from 16, else 8; floors and ceilings by the pixels a cell takes across and (mostly) in depth. Near walls and
-floors are as before; on the training deck only far walls and floors change, and only get calmer. No per-pixel work is added.
+64 over 58, 32 from 32, 16 from 16, else 8.
+Floors and ceilings (`drawFloors`, `planeSpan`) use `rip`: copies sized along x and along y apart (64/32/16/8 each way, 16 in all, made
+for a level's floor and ceiling tiles when it loads). Each pixel takes, each way, the largest copy whose texels it spans less than one
+of (`FLOOR_TPX`): the step to the next row counts along the view, the step to the next column across it. So a floor seen at a slant is
+squeezed only along the view: a lane, a seam or a stripe running away from you stays a line to the far end, and lines across the view
+calm down as before. Where lit texels cover part of a block of a smaller copy, the pixel dithers that share of the lit colour in, so a
+lit lane runs on thinner and fainter instead of ending. A fixed per-pixel jitter (`FLJ`, up to half a size) makes each change of size a
+soft dithered band, not a ring that walks with you. (Before: floors took one size for both ways, by depth, and the 8 copy from about 4
+cells: the Well's teal lane ended 3 cells ahead of you and the end walked along as you did.) Nearer than 2.6 cells the 64 copy, with parallax.
 People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `drawSprite`, `floorShadow`). Limits: the mirror floor
 (`GLOSS`) is off in these levels, the floor has no parallax, light maps are still 2D (a lamp lights the shaft floor as if it were level with it), jumps and AI
 sight lines ignore heights, a floor above your eye is not drawn. A level without `floorh` takes none of these paths and renders as before.

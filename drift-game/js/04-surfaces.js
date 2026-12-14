@@ -113,7 +113,7 @@ function shrink(c, s) {
     }
   const [c3, s3] = blockMip(c, s, 4),
     [c4, s4] = blockMip(c, s, 8);
-  return { c2, s2, c3, s3, c4, s4, mc: [c, c2, c3, c4], ms: [s, s2, s3, s4] };
+  return { c2, s2, c3, s3, c4, s4, mc: [c, c2, c3, c4], ms: [s, s2, s3, s4], rip: null };
 }
 const MIPN = new Uint16Array(256),
   MIPG = new Uint16Array(256);
@@ -145,6 +145,71 @@ function blockMip(c, s, b) {
       os[by * n + bx] = Math.round(sum / (b * b));
     }
   return [oc, os];
+}
+// the floor copies of a texture (13-walk drawFloors, planeSpan; made the first time a floor or ceiling shows it): sizes
+// across (u) and down (v) apart, 64, 32, 16 or 8 each way, in c / s [lu * 4 + lv]. A floor seen at a slant then loses
+// detail only along the view, where it crowds, and keeps it across: a lane or seam running away from you stays a line.
+// They hang on the texture as rip: { c, s, a, f } (lists of 16), null until made.
+// A texel is its block's top-left colour while the block is at most 2 x 2, else the block's commonest colour (the main one
+// where none fills 3/4, as blockMip); the relief is the block's mean. Where lit texels (colours 16 up) cover part of a block
+// that came out unlit, a holds the lit colour and f how much of the block it covers (0..255; f null where none does):
+// the floor dithers that much of it in, so a thin lit line runs on, thinner and fainter, instead of ending
+function ripMaps(t) {
+  const { c, s } = t;
+  MIPG.fill(0);
+  let main = 0;
+  for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
+  const R = { c: [c], s: [s], a: [c], f: [null] };
+  for (let lu = 0; lu < 4; lu++)
+    for (let lv = 0; lv < 4; lv++) {
+      if (!lu && !lv) continue;
+      const bu = 1 << lu,
+        bv = 1 << lv,
+        nu = 64 >> lu,
+        nv = 64 >> lv,
+        oc = new Uint8Array(nu * nv),
+        os = new Int8Array(nu * nv),
+        oa = new Uint8Array(nu * nv),
+        of = new Uint8Array(nu * nv),
+        point = bu <= 2 && bv <= 2;
+      let lit = false;
+      for (let by = 0; by < nv; by++)
+        for (let bx = 0; bx < nu; bx++) {
+          const y0 = by * bv,
+            x0 = bx * bu;
+          // one pass: the relief's sum, the lit texels, and a candidate for the colour filling most (a majority vote)
+          let cand = -1,
+            votes = 0,
+            sum = 0,
+            nl = 0,
+            lc = 0;
+          for (let y = y0; y < y0 + bv; y++)
+            for (let i = y * 64 + x0, e = i + bu; i < e; i++) {
+              const k = c[i];
+              sum += s[i];
+              if (k >= 16) ((nl += 1), (lc = k));
+              if (k === cand) votes++;
+              else if (votes) votes--;
+              else ((cand = k), (votes = 1));
+            }
+          let k;
+          if (point) k = c[y0 * 64 + x0];
+          else {
+            let n = 0; // a second pass: does the candidate fill more than 3/4?
+            for (let y = y0; y < y0 + bv; y++) for (let i = y * 64 + x0, e = i + bu; i < e; i++) n += c[i] === cand;
+            k = n * 4 > bu * bv * 3 ? cand : main;
+          }
+          const o = by * nu + bx;
+          oc[o] = k;
+          os[o] = Math.round(sum / (bu * bv));
+          if (k < 16 && nl) ((oa[o] = lc), (of[o] = Math.round((255 * nl) / (bu * bv))), (lit = true));
+        }
+      R.c.push(oc);
+      R.s.push(os);
+      R.a.push(oa);
+      R.f.push(lit ? of : null);
+    }
+  return (t.rip = R);
 }
 const PLUM = PAL.map(
   h => parseInt(h.slice(0, 2), 16) * 0.3 + parseInt(h.slice(2, 4), 16) * 0.55 + parseInt(h.slice(4, 6), 16) * 0.15,

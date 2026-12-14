@@ -1108,7 +1108,11 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
     relief = RELIEF,
     nl = NL,
     xe = XE,
-    plxao = PLXAO;
+    plxao = PLXAO,
+    jit = FLJ,
+    A1 = FLOOR_TPX,
+    A2 = A1 * 2,
+    A3 = A1 * 4;
   for (let y = 0; y < H; y++) {
     const dy = y - HZ;
     const row = y * W;
@@ -1128,17 +1132,22 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
       fy = CY + rd * ry0;
     const s0 = AMB + rd * FK + (fl ? 0 : 0.3) + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3;
     const bo = (y & 3) << 2,
-      lv = floorLod(rd, fl ? CHt : CE - CHt),
-      hi = lv === 0,
-      TZ = 64 >> lv,
-      TM = TZ - 1,
-      PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
-    // the cell under the last pixel and its texture's tables: neighbouring pixels mostly share a cell
+      hi = rd < 2.6,
+      PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0, // parallax: texels the floor slides per cell of distance, per unit of depth
+      kq = rd / ((fl ? CHt : CE - CHt) * FV), // cells the floor moves per row, per cell out from you (along x and along y)
+      asx = Math.abs(stx),
+      asy = Math.abs(sty);
+    // the cell under the last pixel, the copy it took (ri: lu * 4 + lv, see FLOOR_TPX) and its tables: neighbours mostly share them
     let pcx = -1e9,
       pcy = -1e9,
+      pri = -1,
       th = null,
       tcc = null,
-      tss = null;
+      tss = null,
+      tca = null,
+      tcf = null,
+      TU = 64,
+      TV = 64;
     for (let x = 0; x < W; x++) {
       if (cover[row + x]) {
         fx += stx;
@@ -1146,16 +1155,35 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
         continue;
       }
       const cx = Math.floor(fx),
-        cy = Math.floor(fy);
-      let t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM); // shade() inlined: this loop runs for every floor and ceiling pixel
-      if (cx !== pcx || cy !== pcy) {
+        cy = Math.floor(fy),
+        bi = bo | (x & 3);
+      // the copy: by how far one pixel reaches across the texture along x (au) and along y (av), whichever of the step to
+      // the next row or the next column is longer, jittered per pixel (FLOOR_TPX, FLJ)
+      let ri = 0;
+      if (!hi) {
+        let au = (fx > CX ? fx - CX : CX - fx) * kq,
+          av = (fy > CY ? fy - CY : CY - fy) * kq;
+        if (au < asx) au = asx;
+        if (av < asy) av = asy;
+        au *= jit[bi];
+        av *= jit[bi];
+        ri = (au < A1 ? 0 : au < A2 ? 4 : au < A3 ? 8 : 12) + (av < A1 ? 0 : av < A2 ? 1 : av < A3 ? 2 : 3);
+      }
+      if (cx !== pcx || cy !== pcy || ri !== pri) {
         const tx = cx >= 0 && cy >= 0 && cx < mw && cy < mh ? TT[cy * mw + cx] : T0;
+        const R = tx.rip || ripMaps(tx);
         pcx = cx;
         pcy = cy;
+        pri = ri;
         th = PK ? tx.h : null;
-        tcc = tx.mc[lv];
-        tss = tx.ms[lv];
+        tcc = R.c[ri];
+        tss = R.s[ri];
+        tca = R.a[ri];
+        tcf = R.f[ri];
+        TU = 64 >> (ri >> 2);
+        TV = 64 >> (ri & 3);
       }
+      let t = (((fy - cy) * TV) & (TV - 1)) * TU + (((fx - cx) * TU) & (TU - 1)); // shade() inlined: this loop runs for every floor and ceiling pixel
       let dep = 0;
       if (th) {
         const d = 1 - th[t] / 255,
@@ -1173,7 +1201,7 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
       const li = (fx * lr) | 0,
         lj = (fy * lr) | 0;
       let v = s0,
-        c = tcc[t];
+        c = tcf && tcf[t] > bay[bi] * 255 ? tca[t] : tcc[t];
       if (li >= 0 && lj >= 0 && li < lmw && lj < lmh) v -= lm[lj * lmw + li] * LK * gain;
       if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
       v += tss[t] * relief + (dep && (dep - 0.45) * plxao);
@@ -1183,7 +1211,7 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
         v *= 0.3;
         e = xe;
       }
-      let l = (v * 8 + bay[bo | (x & 3)]) | 0;
+      let l = (v * 8 + bay[bi]) | 0;
       if (l > 40) l = 40;
       else if (l < 0) l = 0;
       fb[row + x] = e + c * nl + l;
@@ -1242,10 +1270,18 @@ function ceilSpan(x, rdx, rdy, p0, p1, hr) {
 // the rows ya..yb of column x on a level plane k / FV above your eye (below it when k > 0: a floor): each pixel that nothing
 // nearer took gets the texel of its cell's tile (TT, T0 off the map), shaded by distance (plus dk) and the lightmap (lk)
 function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
-  // where the copies change (floorLod solved for rd): rd^1.75 = FV hh^0.75 / px
-  const q = (Math.abs(k) / FV) ** (3 / 7),
-    r1 = (FV / LOD_PX[0]) ** (4 / 7) * q,
-    r2 = (FV / LOD_PX[1]) ** (4 / 7) * q;
+  // the copy each pixel takes, as drawFloors: cells one pixel spans along x and y, to the next row (rd^2 / k of the ray)
+  // or the next column (the view plane's step)
+  const ak = Math.abs(k),
+    gu = Math.abs(rdx) / ak,
+    gv = Math.abs(rdy) / ak,
+    su = (Math.abs(PX) * 2) / W,
+    sv = (Math.abs(PY) * 2) / W,
+    A1 = FLOOR_TPX,
+    A2 = A1 * 2,
+    A3 = A1 * 4;
+  let R = null,
+    pt = null;
   for (let y = ya; y < yb; y++) {
     if (COLM[y]) continue;
     COLM[y] = 1;
@@ -1256,24 +1292,30 @@ function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
       cx = Math.floor(fx),
       cy = Math.floor(fy),
       tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? TT[cy * MW + cx] : T0,
-      lv = rd < 2.6 ? 0 : rd < r1 ? 1 : rd < r2 ? 2 : 3,
-      TZ = 64 >> lv,
-      TM = TZ - 1,
-      t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM),
+      bi = ((y & 3) << 2) | (x & 3),
+      j = FLJ[bi] * rd,
+      au = j * Math.max(rd * gu, su),
+      av = j * Math.max(rd * gv, sv),
+      ri = rd < 2.6 ? 0 : (au < A1 ? 0 : au < A2 ? 4 : au < A3 ? 8 : 12) + (av < A1 ? 0 : av < A2 ? 1 : av < A3 ? 2 : 3),
+      TU = 64 >> (ri >> 2),
+      TV = 64 >> (ri & 3),
+      t = (((fy - cy) * TV) & (TV - 1)) * TU + (((fx - cx) * TU) & (TU - 1)),
       li = (fx * LR) | 0,
       lj = (fy * LR) | 0;
-    let c = tx.mc[lv][t],
+    if (tx !== pt) ((pt = tx), (R = tx.rip || ripMaps(tx)));
+    const tf = R.f[ri];
+    let c = tf && tf[t] > BAY[bi] * 255 ? R.a[ri][t] : R.c[ri][t],
       v = AMB + rd * FFK + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3 + dk;
     if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * lk * LGAIN;
     if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-    v += tx.ms[lv][t] * RELIEF;
+    v += R.s[ri][t] * RELIEF;
     let e = 16;
     if (c >= 16) {
       c -= 16;
       v *= 0.3;
       e = XE;
     }
-    let l = (v * 8 + BAY[((y & 3) << 2) | (x & 3)]) | 0;
+    let l = (v * 8 + BAY[bi]) | 0;
     if (l > 40) l = 40;
     else if (l < 0) l = 0;
     FB[y * W + x] = e + c * NL + l;
@@ -1349,15 +1391,14 @@ function doorHits(d, u0, v0, ru, rv, perp, pn, over) {
   if (l1 > l0) box(DHK.leaf, l0, l1, 0.5 - T, 0.5 + T);
   return DH_N;
 }
-// pixels a texture's cell (or storey) must take on screen for the 32 copy, and for the 16 copy; below that the 8 copy
+// pixels a wall's storey must take on screen for its 32 copy, and for the 16 copy; below that the 8 copy
 const LOD_PX = [32, 16];
-// which copy of a texture a floor at distance rd, hh under (or over) the eye, takes: 0 the 64 near, then 32, 16, 8 (by
-// the pixels a cell takes across and in depth, the depth counting most: thin lines across the view break up first)
-function floorLod(rd, hh) {
-  if (rd < 2.6) return 0;
-  const ef = (FV / rd) * (Math.abs(hh) / rd) ** 0.75;
-  return ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3;
-}
+// floors and ceilings (drawFloors, planeSpan) pick a copy along x and along y apart (04-surfaces ripMaps): the 64 while one
+// pixel spans under FLOOR_TPX of a cell that way, the 32 under twice that, the 16 under four times, else the 8. Nearer
+// than 2.6 cells the 64 always (it carries the parallax). FLJ: each pixel's spans are scaled by up to half a size up or
+// down, a fixed pattern on the screen, so where the size changes is a soft dithered band, not a hard ring that moves with you
+const FLOOR_TPX = 1 / 64,
+  FLJ = BAY.map((_, i) => 2 ** (BAY[(i * 7 + 3) & 15] - 0.5));
 // the walls, doors and floor-height edges, one screen column at a time (CE the ceiling over your eye, FK the fog)
 function drawWalls(CE, FK) {
   FFK = FK;

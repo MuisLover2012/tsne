@@ -5277,6 +5277,24 @@ hide people
     check("far copies: textures have 16 and 8 copies that keep the Well's joints whole and drop lone specks", clean.far, clean);
     check("faces: a terrace's face takes a unit's front (level key `faces`), plain concrete above its first storey", clean.faces, clean);
     check("well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit to the roof (`litz`)", clean.lit, clean);
+    // ---- far floor lines: the lit teal lane from the lift runs on down the docks corridor, not cut off a few cells ahead
+    // (floors take a copy along x and along y apart: 04-surfaces ripMaps, 13-walk drawFloors / planeSpan) ----
+    const lane = await iv(() => {
+      INTRO.on = false;
+      introGo("well");
+      const far = [];
+      for (const x of [17.6, 19.1, 21.3]) {
+        Object.assign(P, { x, y: 25.5, ex: x, ey: 25.5, a: 0, pitch: 0, vx: 0, vy: 0 });
+        renderWalk();
+        let d = 0; // the farthest lit floor pixel in the middle columns, in cells ahead
+        for (let y = Math.ceil(HZ) + 1; y < H; y++)
+          for (let c = (W >> 1) - 2; c <= (W >> 1) + 2; c++) if (FB[y * W + c] >= XE) d = Math.max(d, (CHt * FV) / (y - HZ));
+        far.push(+d.toFixed(1));
+      }
+      const R = FLOOR_TEX.dockF[0].rip || ripMaps(FLOOR_TEX.dockF[0]);
+      return { far, reach: far.every(d => d > 10), keep: R.c[12].includes(27) && !!R.f[15] }; // squeezed along the lane it stays lit; squeezed both ways it dithers in
+    });
+    check("far floor lines: the Well's lit lane runs on 10+ cells ahead of you wherever you stand on it, and the floor's far copies keep it", lane.reach && lane.keep, lane);
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
     const market = await iv(() => {
       const r = {};
