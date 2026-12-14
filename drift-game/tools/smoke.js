@@ -5356,6 +5356,7 @@ hide people
       introQuest(true);
       INTRO.step = 3;
       INTRO.met = false;
+      INTRO.waited = true; // he is already there (the wait for him is checked below)
       introGo("dry-cell");
       const A = LEVEL.arrive;
       Object.assign(P, { x: A[0], y: A[1], a: A[2] });
@@ -5394,6 +5395,134 @@ hide people
       return r;
     });
     check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    // ---- round 4, Q: the man is late; side jobs while you wait (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
+    const side = await iv(() => {
+      const R = { wait: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
+      // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
+      const talk = (id, picks) => {
+        const sp = { chatDef: CHATS[id]() };
+        let t = chatTalk(sp, "hello");
+        const said = [t.text];
+        for (const k of picks) {
+          const o = t.opts.find(o => o[0] === k);
+          if (!o) return said.concat("missing answer: " + k);
+          const n = o[1]();
+          if (n === null) break;
+          t = chatTalk(sp, n);
+          said.push(t.text);
+        }
+        return said;
+      };
+      const fresh = () => {
+        for (const k in QS) delete QS[k];
+        questLog();
+        S.cr = 8;
+      };
+      const W = R.wait;
+      fresh();
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 3, met: false, waited: false, waitT: 0, doneAt: null });
+      introQuest(true);
+      introGo("dry-cell");
+      const st = personById("stranger");
+      W.late = INTRO.step === 5 && st.hidden && introWaiting() && /^Wait for the man/.test(stepText(QUEST_LOG[0].steps[3]));
+      W.keeper = /late/.test(talk("dc-keep", [])[0]);
+      [P.x, P.y] = [6, 3.5];
+      sim(20);
+      W.stillLate = st.hidden && !INTRO.waited;
+      // Orrin: carry his word to Dace, bring Dace's ten back: three ways to end it
+      const O = R.orrin;
+      O.start = /Two for your legs/.test(talk("dc-drinker", ["What turn?", "I'll tell him."]).pop()) && questOf("orrin").at === 1 && S.cr === 10;
+      O.inLog = QUEST_LOG.some(q => q.side && q.n === "Orrin's thirty");
+      introGo("well");
+      O.daceMarked = !!lifeSpot("dace", "dc");
+      talk("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
+      O.ten = questOf("orrin").at === 2 && S.cr === 20;
+      introGo("dry-cell");
+      [P.x, P.y] = [6, 3.5];
+      talk("dc-drinker", ["He sent ten. Here."]);
+      O.straight = questOf("orrin").out === "straight" && S.cr === 10 && /Straight runner/.test(talk("dc-drinker", [])[0]);
+      // he comes a few seconds after a side job ends: through the door, to the counter, and he has heard about it
+      const man = personById("stranger"); // the bar was made afresh
+      sim(12);
+      W.walksIn = INTRO.waited && man.hidden && lifeOf("strangerin").state === "run";
+      sim(20);
+      W.atCounter = !man.hidden && lifeOf("strangerin").hidden && Math.hypot(man.x - 8.9, man.y - 6.4) < 0.3;
+      W.comment = /^You're the runner, yeah\? Heard you carried Orrin's word/.test(introMeetTalk().text);
+      fresh();
+      talk("dc-drinker", ["What turn?", "I'll tell him."]);
+      talk("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
+      talk("dc-drinker", ["He says he's broke. Nothing."]);
+      O.pocket = questOf("orrin").out === "pocket" && S.cr === 20;
+      fresh();
+      talk("dc-drinker", ["What turn?", "I'll tell him."]);
+      talk("q-dace", ["Pay, he says, or he tells the collectors about the cargo straps.", "Five. I never found you."]);
+      O.tipoff = questOf("orrin").out === "tipoff" && S.cr === 15 && /Someone warned him/.test(talk("dc-drinker", [])[0]);
+      introGo("well");
+      O.daceGone = lifeOf("dace").hidden;
+      // Tamsa's two bowls: shake Pim down, pay for him, or let him go
+      const B = R.bowls;
+      fresh();
+      talk("well-cook", ["What boy?", "I'll talk to him."]);
+      talk("q-pim", ["Give me two cells for the cook.", "(Take it.)"]);
+      talk("well-cook", ["Here. Two, from Pim."]);
+      B.took = questOf("bowls").out === "took" && S.cr === 8 && /nothing left/.test(talk("q-pim", [])[0]);
+      fresh();
+      talk("well-cook", ["What boy?", "I'll pay his two."]);
+      B.paid = questOf("bowls").out === "paid" && S.cr === 6 && /Thanks, runner/.test(talk("q-pim", [])[0]);
+      fresh();
+      talk("well-cook", ["What boy?", "I'll talk to him."]);
+      talk("q-pim", ["Run. She's coming."]);
+      B.let = questOf("bowls").out === "let" && /gone/.test(talk("well-cook", [])[0]);
+      introGo("well");
+      B.pimGone = lifeOf("pim").hidden;
+      // Kesh's high card: lose fair, cheat, or call the card under his wrist; the keeper hears about the cheat
+      const C = R.cards;
+      fresh();
+      talk("q-kesh", ["Deal me in."]);
+      C.lost = questOf("cards").out === "lost" && S.cr === 6;
+      fresh();
+      const ch = talk("q-kesh", ["Deal me in. (Palm a card.)"]);
+      C.cheat = questOf("cards").out === "cheat" && S.cr === 12 && /quick hands/.test(talk("dc-keep", [])[0]);
+      C.once = ch.length === 2; // a deed done ends the talk: no second hand
+      fresh();
+      talk("q-kesh", ["There's a card under your wrist."]);
+      C.called = questOf("cards").out === "called" && S.cr === 10;
+      fresh();
+      S.cr = 1;
+      C.broke = /two/.test(talk("q-kesh", ["Deal me in."]).pop()) && !questOf("cards").out && S.cr === 1;
+      C.saved = (() => {
+        questSet("cards", 0, "called");
+        const d = saveData();
+        fresh();
+        applySave(d);
+        return questOf("cards").out === "called";
+      })();
+      // overheard talk: the new scenes are in each place, loop, say their lines and pass the cutscene checker
+      const T = R.talk;
+      for (const [lv, ids] of [
+        ["berth-row", ["rentdoor", "convoy"]],
+        ["well", ["dark", "berthsold", "rumour"]],
+        ["dry-cell", ["badrun", "kesh"]],
+      ]) {
+        introGo(lv);
+        T[lv] = ids.every(id => {
+          const L = lifeOf(id);
+          return L && L.loop && L.sc.says.length >= 2 && !cutCheck(id, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
+        });
+      }
+      fresh();
+      INTRO.waited = true;
+      return R;
+    });
+    for (const [k, what] of [
+      ["wait", "the man is late: you are told to wait, he is not at the counter, a side job ends and he walks in to the counter, and he has heard of it"],
+      ["orrin", "side job Orrin's thirty: carry the word to Dace, then hand over his ten, pocket it, or sell Orrin out (Dace leaves)"],
+      ["bowls", "side job Two bowls short: shake Pim down for Tamsa, pay for him, or let him run (he leaves)"],
+      ["cards", "side job High card: lose to Kesh fair, cheat him (the keeper hears), or call his card; once only; saved"],
+      ["talk", "overheard talk: new conversations in Berth Row, the Well and the Dry Cell, looping, checked"],
+    ])
+      check("intro: " + what, Object.values(side[k]).every(Boolean), side[k]);
     const looks = await iv(() => {
       const r = {},
         w = LEVELS["berth-row"].people.find(p => p.id === "hob").wear;
@@ -5591,7 +5720,7 @@ hide people
     check("intro: the suit menu is empty in the intro (no weapons, armour, gear or quick slots)", Object.values(empty).every(Boolean), empty);
     const grog = await rv(() => {
       const r = {},
-        pour = CHATS["dc-keep"].opts[0][2];
+        pour = CHATS["dc-keep"]().opts[0][2];
       S.cr = 3;
       r.short = /Grog's 5/.test(pour()) && S.cr === 3;
       S.cr = 8;

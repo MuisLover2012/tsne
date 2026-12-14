@@ -181,17 +181,19 @@
       };
     return { text: "Got a cell? Not to take. Just to look at.", opts: [["No.", null]] };
   });
-  // Pim and Dace leave the Well once they have run (seen the next time the Well is made)
-  on("reset", () => {
+  // Pim and Dace leave the Well once they have run (seen the next time the Well is made, or loaded)
+  const gone = () => {
     if (LEVEL.id !== "well") return;
     for (const [scene, id, out] of [
       ["pim", "bowls", "let"],
       ["dace", "orrin", "tipoff"],
     ]) {
       const L = lifeOf(scene);
-      if (L && Q(id).out === out) L.hidden = true;
+      if (L) L.hidden = Q(id).out === out;
     }
-  });
+  };
+  on("reset", gone);
+  on("load", gone);
   // ---- High card: Kesh deals at the smoker's table. Played straight he always wins (the card under his wrist) ----
   addQuest({
     id: "cards",
