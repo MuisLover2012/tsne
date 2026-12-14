@@ -479,8 +479,6 @@
   lamp(4.5, 27.2, 1, AMBER, 0.9, 2.8, { fl: "buzz" }); // a lamp over the dump, on a poor feed
   // the bin by the lift: full, trash round its foot
   props.push(["trashPile", 12.3, 27.5, 0.2]);
-  // spare stock behind the market stalls, under a tarp, and the stall-keepers' rubbish heaped between the rows
-  props.push(["tarp", 10.7, 6.4, 0], ["trashPile", 21.4, 6.4, Wd]);
   // the east top gallery's dump, by the burnt stretch: stock set down off a trolley and never fetched
   props.push(["crateDump", 29.35, 17.4, Wd]);
   // the burnt stretch's wall: soot, a taped crack, a patch plate over the old burn
