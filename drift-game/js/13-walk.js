@@ -773,14 +773,13 @@ function reflectFloor(CE) {
 function renderWalk() {
   if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
   const cam = walkCamera(),
-    TALL = (CUR.ceil || 1) > 1 && !CUR.indoor, // a tall city ceiling far overhead; an indoor room just has its walls go up to CE
     FK = CUR.fog || 0.1;
   FHV = CUR.fh;
-  CHV = TALL ? null : CUR.ch;
+  CHV = CUR.ch;
   PF = FHV ? fhAt(CX, CY) : 0;
   const CE = (CUR.ceil || 1) - PF;
-  drawWalls(CE, FK, TALL, CUR.HGT); // walls first, so the floors and ceilings only fill what they left open
-  drawFloors(CE, FK, TALL, CUR.hiceil, DX - PX, DY - PY, DX + PX, DY + PY);
+  drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
+  drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (GLOSS > 0) reflectFloor(CE);
   drawBodies();
   drawDust();
@@ -1089,7 +1088,8 @@ function drawWorldSprites() {
   }
 }
 // floors and ceilings, row by row: tiled textures lit by the lightmap, with parallax depth up close; far-overhead ceilings in tall places
-function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
+// the floors and ceilings in the rows the walls left open (rx0..rx1, ry0..ry1: the rays at the screen's left and right edges)
+function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
   // locals for the shared tables: this runs for every open pixel
   const fb = FB,
     cover = COVER,
@@ -1113,39 +1113,6 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       continue;
     }
     if (FHV && dy > 0) continue; // floors were drawn column by column in drawWalls
-    if (TALL && dy < 0) {
-      // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
-      const rd = ((CE - CHt) * FV) / -dy,
-        stx = (rd * (rx1 - rx0)) / W / 4,
-        sty = (rd * (ry1 - ry0)) / W / 4;
-      let fx = (CX + rd * rx0) / 4,
-        fy = (CY + rd * ry0) / 4;
-      const s0 = 0.9 + rd * FK * 0.55 + DARK * 0.6,
-        bo = (y & 3) << 2;
-      for (let x = 0; x < W; x++) {
-        if (cover[row + x]) {
-          fx += stx;
-          fy += sty;
-          continue;
-        }
-        const t = (((fy - Math.floor(fy)) * 32) & 31) * 32 + (((fx - Math.floor(fx)) * 32) & 31);
-        let c = HC.c2[t],
-          v = s0 + HC.s2[t] * relief;
-        let e = 16;
-        if (c >= 16) {
-          c -= 16;
-          v = v * 0.35 + 0.3;
-          e = xe;
-        }
-        let l = (v * 8 + bay[bo | (x & 3)]) | 0;
-        if (l > 40) l = 40;
-        else if (l < 0) l = 0;
-        fb[row + x] = e + c * nl + l;
-        fx += stx;
-        fy += sty;
-      }
-      continue;
-    }
     const fl = dy > 0,
       TT = fl ? CFL : CCL,
       T0 = fl ? FLT[0][0] : CEILS[0],
@@ -1387,14 +1354,12 @@ function floorLod(rd, hh) {
   const ef = (FV / rd) * (Math.abs(hh) / rd) ** 0.75;
   return ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3;
 }
-// the walls, doors and floor-height edges, one screen column at a time (CE the ceiling, TALL a tall hall with heights HG)
-function drawWalls(CE, FK, TALL, HG) {
+// the walls, doors and floor-height edges, one screen column at a time (CE the ceiling over your eye, FK the fog)
+function drawWalls(CE, FK) {
   FFK = FK;
   const LZ = CUR.litz || 3; // how far up a wall its lamps' light reaches (level key `litz`, default 3 storeys)
-  const MAXG = TALL ? 240 : 64,
-    BG = TALL ? CUR.BRG : null,
-    BT = TALL ? CUR.BRT : null;
-  GLOSS = FHV ? 0 : (CUR.gloss ?? (TALL ? 0.2 : 0.3)); // (no mirror floor where floors have heights)
+  const MAXG = 64;
+  GLOSS = FHV ? 0 : (CUR.gloss ?? 0.3); // (no mirror floor where floors have heights)
   const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
   COVER.fill(0);
   if (CUR.view) viewFrame();
@@ -1478,9 +1443,8 @@ function drawWalls(CE, FK, TALL, HG) {
         let fr = zf - f;
         if (f !== fl) {
           fl = f;
-          tex = TALL
-            ? wallTall(t, mx, my, side, dir, f + (z0 | 0), z1)
-            : t === "#"
+          tex =
+            t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
           if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
@@ -1511,10 +1475,10 @@ function drawWalls(CE, FK, TALL, HG) {
           if (CUR.view) VIEWZ[y * W + x] = iz;
           continue;
         }
-        const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (no shadow under a short wall's cap)
+        const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (none under a texture hung from its top)
         FB[y * W + x] = shade(
           c,
-          KNEE(sb - (zf < LZ ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO),
+          KNEE(sb - (zf < LZ ? lm : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO),
           x,
           y,
         );
@@ -1652,20 +1616,10 @@ function drawWalls(CE, FK, TALL, HG) {
         if (FHV) face(perp, hn);
         if (CHV) soffit(perp, CHV[my * MW + mx] - PF);
       }
-      if (t === ".") {
-        const bi = my * MW + mx,
-          bz = BG && BG[bi];
-        if (bz) {
-          let bx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
-          const bt = (BT && BT[bi]) || bz + 0.6;
-          seg("=", perp, bx - Math.floor(bx), bz, bt);
-          if (bz > CHt) under(perp, Math.min(sdx, sdy), bz, mx, my);
-        }
-        continue;
-      }
+      if (t === ".") continue;
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
-      const h = TALL ? (HG && HG[my * MW + mx]) || CE : hc;
+      const h = hc;
       if (t === "D" && CUR.dframe) {
         if (frameDoor(DOORS[my * MW + mx], perp, Math.min(sdx, sdy), hn, h)) break;
         continue;
@@ -1673,7 +1627,7 @@ function drawWalls(CE, FK, TALL, HG) {
       if (t === "D") {
         const d = DOORS[my * MW + mx];
         if (wx < d.open) {
-          if (h > hn + 1) seg(TALL ? t : "#", perp, wx, hn + 1, h); // the wall above the door
+          if (h > hn + 1) seg("#", perp, wx, hn + 1, h); // the wall above the door
           continue;
         }
         wx -= d.open;
@@ -1685,14 +1639,14 @@ function drawWalls(CE, FK, TALL, HG) {
       if (t === "D" && h > hn + 1) {
         // a door is one cell high; the wall above it is plain wall
         seg(t, perp, wx, hn, hn + 1);
-        seg(TALL ? t : "#", perp, wx + (DOORS[my * MW + mx].open || 0), hn + 1, h);
+        seg("#", perp, wx + (DOORS[my * MW + mx].open || 0), hn + 1, h);
       } else seg(t, perp, wx, FHV && t !== "D" ? FLO : hn, h, hp);
       if (h >= hc) break;
     }
-    // depth for what the walls didn't cover: the floor takes the nearest wall's, the open space overhead nothing
+    // depth for what the walls didn't cover: the floor and ceiling take the nearest wall's
     const zf0 = 1 / ZB[x];
-    for (let y = 0; y < H; y++) if (!COLM[y]) ZBUF[y * W + x] = y > HZ || !TALL ? zf0 : 0;
-    ZBV[x] = TALL ? 1e9 : ZB[x];
+    for (let y = 0; y < H; y++) if (!COLM[y]) ZBUF[y * W + x] = zf0;
+    ZBV[x] = ZB[x];
   }
 }
 // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
@@ -1914,7 +1868,7 @@ function walkPost() {
     const dx = L.x - CX,
       dy = L.y - CY;
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;
-    const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.indoor ? CUR.ceil - 0.07 : Math.min(0.93, (CUR.ceil || 1) - 0.07));
+    const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.ceil - 0.07);
     if (!q || q[2] < 0.25) continue;
     const R0 = Math.min(46 * RS, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
     if (q[0] < -R0 * 3 || q[0] > W + R0 * 3 || q[1] < -R0 * 3 || q[1] > H + R0 * 3) continue;
@@ -1922,7 +1876,7 @@ function walkPost() {
       i = (((A.hi || 0.3) * Math.min(1.3, L.i) * (L.fl ? flick : 1)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
       h = { x: q[0], y: q[1], z: q[2], r: R0, i, c: col };
     // a cone of light falling from the lamp to the deck, seen in the dusty air
-    if ((CUR.ceil <= 1 || CUR.indoor) && L.cone !== false) {
+    if (L.cone !== false) {
       const g = proj3(L.x, L.y, 0);
       if (g && g[1] > q[1] + 4)
         h.cone = { yb: g[1], xb: g[0], wt: (0.12 * FV) / q[2], wb: (Math.min(L.r * 0.32, 0.75) * FV) / g[2] };

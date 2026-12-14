@@ -462,23 +462,14 @@ const WV = {
   ],
 };
 const WCACHE = [];
-// tall levels: a level can dress each storey of a wall itself (tower facades, lit windows); otherwise the ground storey keeps its tile and the rest is plain wall
-function wallTall(t, mx, my, side, st, f, h) {
-  if (CUR.tallTex) {
-    const r = CUR.tallTex(t, mx, my, side, st, f, h);
-    if (r) return r;
-  }
-  return f === 0 && t !== "#" ? WTEX[t] || WTEX["#"] : wallTex(mx, my, side, st);
-}
+// a plain wall face's panel: picked from the level's set (WV) by cell, side and storey, the same every time it is asked
 function wallTex(mx, my, side, st) {
   if (mx < 0 || my < 0 || mx >= MW || my >= MH) return WV.south[4];
   const f = side * 2 + (st > 0 ? 1 : 0),
     k = (my * MW + mx) * 4 + f;
   let t = WCACHE[k];
   if (t) return t;
-  const vx = side === 0 ? mx - st : mx,
-    vy = side === 0 ? my : my - st;
-  const pool = CUR.pools[CUR.fcat[clamp(vy, 0, MH - 1) * MW + clamp(vx, 0, MW - 1)]] || CUR.pools.base;
+  const pool = CUR.pool;
   return (WCACHE[k] = pool[(hsh(mx, my, f + 77) * pool.length) | 0]);
 }
 // ----- worn walls: a damaged wall cell keeps its scars where they were made -----

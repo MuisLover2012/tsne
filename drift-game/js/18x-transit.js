@@ -232,7 +232,7 @@ function transitWash() {
   if (!L || !CUR) return;
   const k = clamp((Math.hypot(P.x - L.at[0], P.y - L.at[1]) - 1.2) / 1.4, 0, 1),
     e = k * k * (3 - 2 * k);
-  CUR.gloss0 ??= CUR.gloss ?? ((CUR.ceil || 1) > 1 && !CUR.indoor ? 0.2 : 0.3);
+  CUR.gloss0 ??= CUR.gloss ?? 0.3;
   CUR.gloss = CUR.gloss0 * e;
   if (LEVEL.warm === undefined) return;
   L.warm0 ??= LEVEL.warm;

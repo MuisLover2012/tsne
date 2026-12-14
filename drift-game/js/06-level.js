@@ -142,11 +142,9 @@ function buildRoom() {
   CUR = {
     id: L.id,
     n: L.name,
-    pools: { base: WV[L.walls || "ship"] },
+    pool: WV[L.walls || "ship"], // the level's wall set: plain wall faces pick a panel from it (04-surfaces wallTex)
     ceil: L.ceil || 1,
-    indoor: true,
     air: L.air,
-    fcat: new Array(W * H).fill("s"),
     spawn: L.spawn,
     faces: L.faces
       ? Object.fromEntries(Object.entries(L.faces).flatMap(([ch, cells]) => cells.map(([x, y]) => [y * W + x, ch])))
@@ -176,7 +174,6 @@ function buildRoom() {
   LM[0] = -9;
   seed = 31;
   makeDust(L.dust || 220);
-  dressLevel(CUR);
 }
 // a level's ceiling textures (CEIL_SETS by name, 04d-berth): `ceilTex` is one name for the whole level or boxes of cells
 // [[x0, y0, x1, y1, name]] (later boxes win), and a `ceils` box may name its own as a sixth number; the rest keep CEILS
