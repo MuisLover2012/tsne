@@ -116,6 +116,7 @@ function buildRoom() {
   const props = (L.props || []).map(([m, x, y, fa, z]) => ({ m, x, y, fa, z })); // z: standing on something (a stage)
   seed = L.seed || 1;
   dressWalls(map, props, W, H, L.dress || 0);
+  if (L.wear) wearPieces(L, map, props); // some piers and rails swapped for worn ones (04h-wear)
   const fl = [],
     cl = [];
   spaceBuild(L); // how each part of the level sounds (02b-acoustics); soft or odd floors get their own look too

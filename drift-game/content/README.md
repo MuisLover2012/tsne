@@ -159,14 +159,19 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `dockCables` (thru), `dockPanel` (thru) | 0.69 x 0.19 x 0.81; 0.56 x 0.25 x 0.5 | three cables hanging out of an open ceiling tray (hang with `z` = ceiling - 0.8); a wall service panel left open, its door swung out and wires hanging (`z` about 0.42) |
 | `dockDrum`, `dockPool` (flat) | 0.69 x 0.44 x 0.44; 0.75 x 0.5 | a fuel drum on its side; a small pool of standing water with a paler edge and one glint (smaller and softer than `puddle`) |
 
-## Disarray: wear, broken lamps, broken things (js/04g-grime.js, js/04a-light.js, js/04e-interior.js, js/05c-fx.js)
-Try them all in `content/levels/wear-test.js` (`useLevel("wear-test")`). Every broken thing should have a cause: a stain under a
+## Disarray: wear, broken lamps, broken things (js/04g-grime.js, js/04h-wear.js, js/04a-light.js, js/04e-interior.js, js/05c-fx.js)
+Try them all in `content/levels/wear-test.js` (`useLevel("wear-test")`; south through the gap: a small Well with a gallery, unit fronts, a stair, piers and worn rails, under `wear`). Every broken thing should have a cause: a stain under a
 leaking pipe, soot over a shorted panel, a bucket under a drip.
 
-**Grime** (`grime: [...]` in a level): paint baked into a copy of the wall's or floor's texture, so it costs nothing to draw and
-fades with distance like the wall. On a wall: `wall: [x, y, "n" | "s" | "e" | "w"]` is the wall that open cell (x, y) looks at that
-way; `u` is across it, 0 at its left edge to 1 at its right as you face it (more than 1 runs on along the next cells); `z` is how
-high, in cells, from the floor. On the floor: `at: [x, y]`, a point of the deck (it can spread over cells). `s` scales any kind (1).
+**Grime** (`grime: [...]` in a level): paint baked into a copy of the wall's, floor's or ceiling's texture, so it costs nothing to
+draw and fades with distance like the surface. On a wall: `wall: [x, y, "n" | "s" | "e" | "w"]` is the wall that open cell (x, y)
+looks at that way; `u` is across it, 0 at its left edge to 1 at its right as you face it (more than 1 runs on along the next cells);
+`z` is how high, in cells, from the floor of (x, y). **Every vertical surface takes it**: a wall, a tile (a pier `I`, a unit front),
+and the face of a higher floor cell next to (x, y) (a gallery's or a terrace's front, a unit in `faces`, the edge of a landing; a
+step's riser, hung from its top, `z` still from the lower step's floor). On the floor: `at: [x, y]`, a point of the deck (it can
+spread over cells); on the ceiling: `ceil: [x, y]`, the same over your head. `s` scales any kind (1). Marks are made to read in dim
+light (`GRIME_ON` in 04g: darker, and a mark's dark middle takes the next colour down the cold ramp; warm paint and hazard bands
+keep theirs); far off they fade with the texture's own smaller copies, so they never crawl.
 | kind | on | what it is, and its own keys |
 |---|---|---|
 | `stain` | wall | a run-off from `z` down: the wall's own colour darker, a near-black wet core, wettest at the top: `w` wide (0.3), `h` long (0.6), `c` another colour for the core |
@@ -179,6 +184,12 @@ high, in cells, from the floor. On the floor: `at: [x, y]`, a point of the deck 
 | `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0) |
 | `streaks` | wall | run-off down a big wall or a gallery's face from a roof line, a stringer or a ledge: a curtain of soft dark streaks `w` cells long (it may run over many cells) hanging from `z`, the longest `h` cells; no hard core |
 | `walk` | floor | a line worn by feet from `at` to `to: [x, y]`: the plate rubbed clean down its middle, the dirt trodden out into a dark shoulder either side; `h` how wide the clean line is (0.5) |
+| `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0), `fade` texels its ends fade over (8; 0 for a run of cells) |
+| `dirt` | floor, ceiling | a soft cloud of ground-in dirt, no edge (0.85 cells across at `s` 1) |
+| `corner` | wall | grime gathered up the joint where two walls meet: put `u` at the face's edge (0 or 1); `w` spread (0.2), `h` high (1), `n` how dark (1) |
+| `edge` | floor, ceiling | one cell: dirt (or soot) along its walls, darker in a corner: `sides` "nesw" letters of the edges with a wall, `w` how far in (0.25), `n` (1); runs of cells join up |
+| `lane` | floor | one cell of a walk line worn in by feet: `dirs` "nesw" letters of the sides it leaves by ("ew" straight across, "es" a turn), `w` wide (0.5), `n` (1); runs join up |
+| `dent` | wall | a plate knocked in: dark under its upper lip, the lower lip catching the light, a scrape across it |
 | `puddle`, `oil` | floor | standing water (dark, a dull rim, one pale glint) or spilled oil (black, a dark plum rim); `e` how long across x (1.4) |
 ```js
 grime: [
@@ -191,6 +202,40 @@ grime: [
 ```
 Any entry takes `a`, its own strength (1): a mark that must show from across a hall wants 1.5 to 2, a hint 0.6. The Well
 (`content/levels/well.js`) shows the heavy use: small helpers (`run`, `foot`, `bloom`, `plate`, `blot`, `path`) and one cause per group.
+**Wear** (`wear: { level, seed, up, areas, ways, swap }` in a level, js/04h-wear.js): so a place never looks factory-new, base grime
+made from the map itself, in clusters with clean stretches between (a slow noise over the level decides where it's worse), under your
+own `grime`: dirt along the foot of every wall, face and step riser; dark corners where walls meet; run-off from the lip of every
+ledge (gallery and terrace fronts); old roof leaks down tall walls from the roof line; a stain under each leaking wall prop (`pipeRag`,
+`pipeJoint`, `ductDent`, `fanStopped`, `panelOpen`, `cableHang`); rust at plate joints and round piers; on the floors dirt along the
+walls, ground-in dirt here and there and walk lines worn between the doors, exits, lift, spawn, the guide's stops and your `ways`; on
+the ceilings soot along the walls. It also swaps some plain pieces for worn ones (`swap`, 0.4: piers `I` → `Ir`/`Id`/`Ip`, rails
+`wellRailN` → the worn rails below). Cells that come out alike share one painted copy, so a whole hall costs a few hundred textures,
+painted once when the level is built.
+| key | what it does |
+|---|---|
+| `level` | 0 clean .. 1 the worst (0.5). The Well: about 0.5 on the plaza, more up the galleries |
+| `seed` | which cells get what (the level's `seed`) |
+| `up` | how much worse per cell of floor height (0): `up: 0.1` with `level: 0.5` makes the top galleries (3 up) 0.8 |
+| `areas` | `[[x0, y0, x1, y1, level], ...]` boxes of cells with a level of their own (later boxes win); `0` keeps a shop front, a scene's spot or the guide's line clean |
+| `ways` | more ends for the walk lines: `[[x, y], ...]` (shop counters, stalls, a stair's foot) |
+| `swap` | how many plain piers and rails become worn ones at level 1 (0.4); 0 for none |
+```js
+wear: { level: 0.5, up: 0.1, seed: 7, areas: [[13, 2, 18, 4, 0.2]], ways: [[9.5, 5.5], [11.5, 13.5], [21, 6]] },
+```
+Try it on the Well without editing it: `node drift-game/tools/wellshots.js /tmp --wear 0.6 --up 0.1 --only 02,11`.
+
+**Worn piers and rails** (js/04h-wear.js; place them yourself, or let `wear` swap some in): tiles `Ir` a rusted pier (runs from its
+bolted plates, rust low on it), `Id` a dented one (a trolley's blow, dirt at its foot), `Ip` one patched over an old hole (all with the
+plain pier's upper storeys, lightly marked). Props, each the same size and footprint as `wellRail1..4` (n cells long; the damage is
+in its middle cell): `wellRailRustN` (thin dark runs under the cap, rusted post feet, the cap's paint gone in one place),
+`wellRailDentN` (a panel pushed in, the cap pressed down), `wellRailChainN` / `wellRailTapeN` (a panel missing, a chain or two bands
+of hazard tape across the gap: still blocks, nobody falls), `wellRailBentN` (a post bent over, the cap kinked down, the panel torn at
+its foot).
+```js
+props.push(["wellRailChain2", 11 + 3 / 64, 9, Math.PI, 0]); // as well.js places wellRail2
+tiles: { Ir: [[5, 10]], Ip: [[26, 14]] },
+grime: [{ k: "stain", wall: [9, 15, "n"], u: 0.4, z: 1.48, h: 0.9 }, { k: "rust", ceil: [16, 6.5], s: 1.3 }], // a gallery's front, the roof
+```
 
 **Broken lamps** (`lamps`): `fl: "buzz"` steady, then every few seconds a short fit of stutter with a buzz; `fl: "flicker"` nervous dips
 all the time; `fl: "dying"` a faint glow that now and then tries to strike; `dead: true` gives no light and no glow, with a dark lens in

@@ -37,7 +37,18 @@
     step: "S",
     floorh: FH,
     ceils: [[1, 2, 14, 5, 1.4]],
-    wear: { level: 0.6, up: 0.15, seed: 3 },
+    wear: {
+      level: 0.6,
+      up: 0.15,
+      seed: 3,
+      ways: [
+        [2, 3],
+        [13, 3],
+        [2, 13],
+        [8, 7],
+        [13, 14],
+      ],
+    }, // (ways: ends of walk lines)
     props: [
       ["pipeRag", 3, 2.08, N, 0.85],
       ["bucketLeak", 2.91, 2.3, 0],
@@ -89,6 +100,12 @@
       { k: "crack", at: [12.4, 3.2] },
       { k: "patch", at: [6.6, 2.9], c: 15 },
       { k: "stripe", at: [14.5, 3.5], w: 0.5, h: 3, worn: 0.5 },
+      { k: "stain", wall: [10, 9, "e"], u: 0.5, z: 1.48, w: 0.4, h: 1.2 }, // a gallery's face: a long run-off from its lip
+      { k: "crack", wall: [10, 14, "e"], u: 0.4, z: 0.8, tape: true },
+      { k: "scorch", wall: [6, 15, "e"], u: 0.5, z: 0.05, s: 0.5 }, // a riser of the stair (z from the lower step's floor)
+      { k: "rust", wall: [4, 12, "w"], u: 0.5, z: 0.6 }, // a pier's west face (the pier at 3, 12)
+      { k: "stain", ceil: [5.5, 10.5], s: 1.4 }, // the roof: a leak's blotch, and rust round a joint
+      { k: "rust", ceil: [9.5, 7.5], s: 1.2 },
     ],
     fx: [
       { k: "drip", x: 2.91, y: 2.3, z: 0.8, every: [0.9, 1.6] },
