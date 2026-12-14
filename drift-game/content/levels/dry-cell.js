@@ -78,6 +78,7 @@
     ...[4, 5, 6, 7, 8, 9, 10].map(x => ["pipeRun", x + 0.5, 8.93, -PI / 2, 1.2]),
     ["ventRound", 12.97, 5.5, PI, 0.95],
     ["cable", 9.8, 2.2, 0.4, 0.2],
+    ["cable", 10.2, 7.35, 1.2, 0.35], // the dead lamp over C: its wire left hanging
     // wear, warm and greasy rather than wet (DISARRAY.md): each cluster has a cause
     // the leak: a drip into a bucket in the back corner (fx below), one dark pool where it splashes
     ["puddle", 7.0, 8.6, 0.3],
@@ -115,10 +116,10 @@
       { x: RING[0], y: RING[1], r: 4.2, i: 2.0, z: 1.1, c: AMBER, hang: true, cone: false }, // the ring light: the key
       { x: 9.8, y: 6.4, r: 2.4, i: 1.8, z: 0.97, c: AMBER, hang: true }, // behind the Stranger
       { x: 8.5, y: 6.95, r: 2.2, i: 1.8, z: 1.0, c: AMBER, cone: false }, // a ceiling lamp over the counter on his side: lights his front
-      { x: 5.4, y: 3.3, r: 1.8, i: 1.0, z: 0.95, c: AMBER, hang: true }, // over A
+      { x: 5.4, y: 3.3, r: 1.8, i: 0.7, z: 0.95, c: AMBER, hang: true }, // over A
       { x: 5.4, y: 7.5, r: 1.8, i: 1.1, z: 0.95, c: AMBER, hang: true, fl: 1 }, // over B, flickering
       { x: 12.0, y: 3.1, r: 2.0, i: 1.3, z: 0.97, c: AMBER, hang: true, fl: 1 }, // on the stage
-      { x: 3.0, y: 6.5, r: 1.6, i: 0.7, z: 0.9, c: AMBER, hang: true, cone: false }, // the vestibule
+      { x: 3.0, y: 6.5, r: 1.6, i: 0.5, z: 0.9, c: [200, 205, 150], hang: true, cone: false, fl: 1 }, // the vestibule
       { x: 8, y: 2.0, r: 5.5, i: 0.45, c: STEEL }, // the cold light off the window
     ],
     fx: [
