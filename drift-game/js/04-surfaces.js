@@ -545,16 +545,20 @@ function wallTex(mx, my, side, st) {
 const WORN = { hole: 4, crack: 6 };
 // a face's texture with its scars on it (face: side * 2 + 1 for a ray going +x or +y, f: storey), rebuilt when they change
 function wornTex(t, wr, face, f) {
-  const k = face * 16 + (f & 15),
+  const k = face * 32 + ((f + 8) & 31),
     c = (wr.cache ||= [])[k];
   if (c && c.base === t && c.ver === wr.ver) return c.tex;
   const marks = wr.marks.filter(m => m.face === face && m.f === f),
     grime = (wr.grime || []).filter(m => m.face === face && m.f === f); // a level's painted wear (04g-grime), under the scars
-  const tex = marks.length || grime.length ? wearMarks(t, marks, wr.hot, grime) : t;
+  const tex = marks.length ? wearMarks(t, marks, wr.hot, grime) : grime.length ? grimeTex(t, grime) : t; // (grime alone: a shared copy)
   wr.cache[k] = { base: t, ver: wr.ver, tex };
   return tex;
 }
-// a painter for a 64 texture's tables: put(x, y, col, ds, ht) sets one texel: a colour (or keep it with -1), how much lighter
+// each colour a step darker for grime (texelPut -2, -3): the cold ramps (white, steel, slate, blue, teal) go down; the
+// warm ones (red, orange, yellow, green: paint and hazard bands) stay, since a darkened red reads as rust-brown speckle
+const DIMC = [0, 1, 2, 3, 4, 5, 6, 0, 0, 8, 9, 10, 13, 14, 15, 0];
+// a painter for a 64 texture's tables: put(x, y, col, ds, ht) sets one texel: a colour (keep it with -1; -2 and -3 take the
+// colour one or two steps darker on its ramp, DIMC), how much lighter
 // (+) or darker (-), a height (or keep it with -1; a height only ever goes down, except with `flat`, which sets it). In s a
 // higher number is darker, so the change is taken off. Off the edge of the texture is left alone
 function texelPut(c, s, h) {
@@ -564,6 +568,7 @@ function texelPut(c, s, h) {
     if (x < 0 || y < 0 || x > 63 || y > 63) return;
     const i = y * 64 + x;
     if (col >= 0) c[i] = col;
+    else if (col < -1 && c[i] < 16) c[i] = col < -2 ? DIMC[DIMC[c[i]]] : DIMC[c[i]];
     s[i] = Math.max(-127, Math.min(127, s[i] - ds));
     if (h && ht >= 0) h[i] = flat ? ht : Math.min(h[i], ht);
   };
@@ -574,7 +579,7 @@ function wearMarks(t, marks, hot, grime = []) {
     s = t.s.slice(),
     h = t.h ? t.h.slice() : null,
     put = texelPut(c, s, h);
-  for (const m of grime) grimeMark(m, put);
+  for (const m of grime) grimeMark(m, put, t);
   const dark = (x, y) => {
     const k = c[(y & 63) * 64 + (x & 63)];
     return k < 16 ? NEXT[k] : k;

@@ -398,13 +398,15 @@ Object.assign(WTEX, {
   E: unitTex(unitPane("shelf", 27)),
 });
 // the Well's rails and lamp posts (content/levels/well.js). A rail is a thin solid balustrade 0.9 m high along a terrace's
-// edge, n cells long, a pale cap on it and a lit strip along its foot on the void side: every gallery's edge shows as a line
-const wellRail = n =>
+// edge, n cells long, a pale cap on it and a lit strip along its foot on the void side: every gallery's edge shows as a line.
+// more(k): the worn ones' damage on top (04h-wear wellRailWorn)
+const wellRail = (n, more) =>
   model(32 * n, 3, 14, k => {
     k.box(0, 32 * n - 1, 0, 2, 0, 12, 14);
     k.box(0, 32 * n - 1, 0, 2, 13, 13, 13);
     for (let x = 0; x < 32 * n; x += 32) k.box(x, x, 0, 2, 0, 12, 15);
     k.box(0, 32 * n - 1, 2, 2, 0, 0, 19);
+    if (more) more(k);
   });
 for (const n of [1, 2, 3, 4]) PROP_M["wellRail" + n] = Object.assign(wellRail(n), { noShadow: true });
 // a lamp post 3 m high: a steel pole on a foot, a lit head (wellPost amber, wellPostC pale)
