@@ -1078,6 +1078,7 @@ you, more so if they were close.
 | 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
+| 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
 | `editor.html`, `editor/` | the level editor (`format.js` level text, `model.js` the open level, drafts and undo, `draw.js` the map, `ui.js` panels, `editor.js` mouse, keys and the top bar, `editor.css`). Not part of the game; it loads the engine files only for prop sizes |
@@ -1116,7 +1117,8 @@ layers laid out by column with each column's painted rows, `viewColumns`).
 `ceilTex` names the ceiling textures (`CEIL_SETS`) per level or per box; `holds`: shut ones held
 at 0; E says "Locked." on most, `unlocked` ones slide open and shut again when you walk off), and loops where
 doors open by themselves (someone looks out, steps out and back). Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
-about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting), a pounding on a
+about cells at an open door, one shoves the other into his room, follows him in, the door shuts, muffled shouting; your view is
+drawn to it with a `focus` cue, and the push is acted: hands to the chest, the weight in, a stumble back on real steps, a hand on the door frame), a pounding on a
 door, a washroom line, a mender, a dice game, two with a dead charge pack, a runner asleep on a bedroll, a trade, a sweeper, a cough
 behind a door, Hob's round; each person can be talked to (`addChat`, ids `row-...`). At the end the lift: E on the panel, the doors shut, five seconds of a heavy ride (shake, jolts, passing
 lamps) and the doors open on the next level (`well`, below). **The Dry Cell** (`dry-cell`,

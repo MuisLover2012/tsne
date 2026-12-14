@@ -33,7 +33,7 @@ function takeBuffered(k) {
 function feelTick(dt, dA, dPitch) {
   for (const k in P.buf) P.buf[k] -= dt;
   const fovT = P.slide > 0 ? FEEL.fovSlide : P.dodgeT > 0 ? FEEL.fovDodge : P.run ? FEEL.fovRun : 1;
-  P.fov += (fovT - P.fov) * Math.min(1, dt * 6);
+  P.fov += (fovT * (P.fovK || 1) - P.fov) * Math.min(1, dt * 6); // fovK: a view closing in on something (18v-focus)
   const lat = -Math.sin(P.a) * P.vx + Math.cos(P.a) * P.vy; // your speed to the right
   const rollT = lat * FEEL.tiltStrafe + P.lean * FEEL.tiltLean + (P.slide > 0 ? FEEL.tiltSlide : 0) + (P.wallTilt || 0); // wallTilt: a wall run tips the view (15e)
   P.roll += (rollT - P.roll) * Math.min(1, dt * 7);

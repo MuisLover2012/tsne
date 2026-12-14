@@ -148,7 +148,7 @@ function lifeLines(L, was) {
     wrap = L.t >= L.dur,
     inSpan = t => (t > was && t <= L.t) || (wrap && L.loop && t <= L.t - L.dur);
   for (const q of sc.says) {
-    if (!inSpan(q.t0)) continue;
+    if (!inSpan(q.t0) || lifeHush(L) < 0.8) continue; // another scene holds your eye (18v-focus): this one's talk goes unheard
     const sp = lifeSpeaker(L, q.who);
     Object.assign(sp, lifeWhere(L, q.who, q.t0));
     if (Math.hypot(sp.x - P.x, sp.y - P.y) < LIFE.ear) bark(sp, q.text, 1);
@@ -160,7 +160,7 @@ function lifeLines(L, was) {
       const x = L.at[0],
         y = L.at[1],
         d = Math.hypot(x - P.x, y - P.y);
-      if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16), { pos: [x, y] });
+      if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16) * lifeHush(L), { pos: [x, y] });
     }
   }
 }

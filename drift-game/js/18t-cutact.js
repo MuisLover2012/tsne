@@ -206,6 +206,24 @@ const REACTS = {
       if (b > 0.3) Object.assign(o.face, { eyes: "shut", brow: "worried" });
     },
   },
+  // shoved hard: thrown back off balance (with a walk back: `walk to ... back ease stumble`), arms flailing for a hold, the
+  // head snapping forward a beat behind the chest, then righting
+  stumble: {
+    d: 1.3,
+    f: (u, o) => {
+      const b = bell01(u, 0.12),
+        w = Math.sin(u * PI * 3.2); // the arms go round, slowing as the balance comes back
+      o.lean -= 0.36 * b;
+      o.pitch += 0.22 * bell01(u, 0.2);
+      o.side += 0.06 * w * b;
+      o.shrug[0] += 1.4 * b;
+      o.shrug[1] += 1.4 * b;
+      o.squat += 1.2 * b;
+      o.arms = [`flailA~flailB~${(Math.round((0.5 + 0.5 * w) * 8) / 8).toFixed(3)}`, b];
+      o.armsMv = true;
+      if (b > 0.2) Object.assign(o.face, { brow: "up", mouth: "open" });
+    },
+  },
   lookaround: { d: 2.4, f: (u, o) => (o.yaw += 0.9 * Math.sin(u * PI * 2) * bell01(u, 0.2)) },
 };
 // ways to carry a thing: where its middle sits on the one who carries it ([across, forward, height] in their body
@@ -368,7 +386,13 @@ function actTarget(sc, a, w, i, bad) {
   }
   const r = posWords(w, i);
   if (!r || r.p.path) bad(`${a.id} touch L|R|both X Y Z, a thing in the cast, or SOMEONE.PART`);
-  return { tgt: { p: r.p }, i: r.i };
+  // `palm N|E|S|W`: the palm faces that way, fingers up (a hand on a wall or a door frame); else it rests on top
+  const j = w.indexOf("palm", r.i);
+  if (j < 0) return { tgt: { p: r.p }, i: r.i };
+  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0] }[w[j + 1]];
+  if (!n) bad(`${a.id} touch ... palm N, E, S or W`);
+  w.splice(j, 2); // (read here, not as an option)
+  return { tgt: { p: r.p, n }, i: r.i };
 }
 // put a cue on someone's (or something's) track
 function actPush(b, q) {
@@ -607,7 +631,7 @@ function thingContact(m, name) {
 // the way leg i of a walk goes (a leg too short to show one, under a tenth of a cell, takes the one before it, else the one after)
 function walkHeading(c, i) {
   const P = c.pts,
-    h = j => Math.atan2(P[j].y - P[j - 1].y, P[j].x - P[j - 1].x),
+    h = j => Math.atan2(P[j].y - P[j - 1].y, P[j].x - P[j - 1].x) + (c.back ? PI : 0), // stepping back: facing away from where they go
     ok = j => Math.hypot(P[j].x - P[j - 1].x, P[j].y - P[j - 1].y) > 0.1;
   for (let j = i; j >= 1; j--) if (ok(j)) return h(j);
   for (let j = i + 1; j < P.length; j++) if (ok(j)) return h(j);
@@ -692,7 +716,8 @@ function actLegs(s) {
     const edge = Math.min(s.dist, s.wlen - s.dist) / ACT.ramp,
       full = clamp((s.wspd || 0.9) / 0.95, 0.55, 1.1),
       reach = Math.round(full * smooth01(edge) * 20) / 20,
-      ph = Math.round(((s.dist / (ACT.cycle * full)) % 1) * 48) / 48;
+      u = Math.round(((s.dist / (ACT.cycle * full)) % 1) * 48) / 48,
+      ph = s.back ? (1 - u) % 1 : u; // stepping back: the cycle runs backwards, so the planted foot still stays put
     return `wk:${ph}:${reach}`;
   }
   if (s.loop) return poseParts(s.loop.poses[0])[0];
@@ -912,9 +937,9 @@ function handGoal(sc, me, side, q, t) {
       wrap: part.grip || 1.5,
     };
   }
-  // a point: the palm rests on it, facing down, unless the cue says how
+  // a point: the palm rests on it, facing down, or (palm DIR) against it that way with the fingers up
   const p = placeOf(sc, g.p, t, () => {});
-  return { at: [p.x, p.y, p.z ?? 0.45], n: [0, 0, -1], f: fw, shape: q.shape || "flat", wrap: 1.5 };
+  return { at: [p.x, p.y, p.z ?? 0.45], n: g.n || [0, 0, -1], f: g.n ? [0, 0, 1] : fw, shape: q.shape || "flat", wrap: 1.5 };
 }
 // each hand's touch this moment: where the palm must be (easing from where it was, in an arc, coming onto the surface
 // from outside), how it is shaped (open on the way, closing as it arrives) and what it reaches for; rows: the arms
@@ -929,7 +954,8 @@ function actGoals(sc, a, s, t, rows, b, U) {
       now = st.now,
       k = now.d > 0 ? smooth01((t - now.t0) / now.d) : 1,
       N = handGoal(sc, s, side, now, t),
-      W = k < 1 && st.was ? handGoal(sc, s, side, st.was, t) : null;
+      // letting go: from where the hand was when it let go (it doesn't chase a body that is moving away: a shove)
+      W = k < 1 && st.was ? handGoal(sc, s, side, st.was, N ? t : now.t0) : null;
     if (!N && !W) return;
     // free: where the pose has the hand, palm toward the body
     const F = rigFrame(b),
@@ -974,14 +1000,14 @@ const actable = (a, s) =>
   !(s.fall && !s.limp);
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
-  const rate = sc.rate ? Math.min(sc.rate, ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD)
+  const rate = sc.rate ? Math.min(sc.rate, sc.vip ? ACT.rate : ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD); a scene you are made to watch (vip, 18v-focus) as often as a cutscene
     tq = rate ? Math.round(t * rate) / rate : t,
     M = sc.act && sc.act.t === tq ? sc.act : (sc.act = { t: tq, by: {}, busy: {} });
   if (M.by[id] !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc)) return M.by[id]; // one turning to you: every frame
   const a = sc.actors[id],
     s = actorAt(sc, id, tq);
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
-  ACT_BUILD.life = !!sc.rate;
+  ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
   if (M.busy[id]) return actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
   M.busy[id] = true;
   const r = s.limp ? limpPose(sc, a, s, tq) : actPose(sc, a, s, tq, false);
@@ -1043,8 +1069,8 @@ function actPose(sc, a, s, t, bare) {
     REACTS[r.name].f((t - r.t0) / r.d, o);
     if (r.to && o.see) o.seeTo = r.to;
   }
-  if (o.arms && rows && ARM_POSES[o.arms[0]]) {
-    rows = mixArms(rows, ARM_POSES[o.arms[0]], o.arms[1]);
+  if (o.arms && (rows || o.armsMv) && armPose(o.arms[0])) {
+    rows = mixArms(rows || ARM_POSES.down, armPose(o.arms[0]), o.arms[1]); // armsMv: the reaction takes the arms on a walk too
     if (o.arms[1] > 0.5) handPose = o.arms[0];
   }
   // the old nod and tilt, and a loop's bob, now in the neck
