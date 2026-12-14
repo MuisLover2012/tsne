@@ -54,6 +54,8 @@ function up2(g, X, Y, Z) {
       for (let x = bx0; x <= bx1; x++) {
         const p = (z + 1) * PXY + (y + 1) * PX + x + 1,
           c = pg[p];
+        // empty with nothing beside it: no corner of it fills in
+        if (c === E && (pg[p - 1] & pg[p + 1] & pg[p - PX] & pg[p + PX] & pg[p - PXY] & pg[p + PXY]) === E) continue;
         for (let o = 0; o < 8; o++) {
           const sx = o & 1 ? 1 : -1,
             sy = o & 2 ? PX : -PX,
@@ -76,6 +78,7 @@ function up2(g, X, Y, Z) {
           if (v !== E) h[((2 * z + ((o >> 2) & 1)) * Y2 + 2 * y + ((o >> 1) & 1)) * X2 + 2 * x + (o & 1)] = v;
         }
       }
+  h.box = [2 * bx0, 2 * bx1 + 1, 2 * by0, 2 * by1 + 1, 2 * bz0, 2 * bz1 + 1]; // every voxel is in here: greedy needn't look for them
   return h;
 }
 const UP = true; // the finer models; off falls back to the plain grid
@@ -127,12 +130,13 @@ function greedy(g, X, Y, Z, smooth) {
     QXY = QX * (Y + 4),
     occ = new Uint8Array(QXY * (Z + 4)),
     O0 = 2 * QXY + 2 * QX + 2;
-  const [bx0, bx1, by0, by1, bz0, bz1] = voxBounds(g, X, Y, Z, 0); // only the box the model fills is looked at
+  const [bx0, bx1, by0, by1, bz0, bz1] = g.box || voxBounds(g, X, Y, Z, 0); // only the box the model fills is looked at (up2 knows it)
+  let nf = 0; // how many voxels are filled: no direction can have more open faces
   for (let z = bz0; z <= bz1; z++)
     for (let y = by0; y <= by1; y++) {
       const gr = z * XY + y * X,
         or = O0 + z * QXY + y * QX;
-      for (let x = bx0; x <= bx1; x++) if (g[gr + x] !== 255) occ[or + x] = 1;
+      for (let x = bx0; x <= bx1; x++) if (g[gr + x] !== 255) ((occ[or + x] = 1), nf++);
     }
   // smooth shading: a surface normal (into NV3) estimated from the occupancy round a voxel (base: its padded index);
   // faces where the real surface turns away from the face direction get darker, so rounded shapes shade round
@@ -143,15 +147,18 @@ function greedy(g, X, Y, Z, smooth) {
       nz = 0;
     for (let dz = -2; dz <= 2; dz++)
       for (let dy = -2; dy <= 2; dy++) {
-        const row = base + dz * QXY + dy * QX;
-        for (let dx = -2; dx <= 2; dx++)
-          if (occ[row + dx]) {
-            nx -= dx;
-            ny -= dy;
-            nz -= dz;
-          }
+        // a row of five at once, without branches: how many are filled, and their pull along x
+        const r = base + dz * QXY + dy * QX,
+          o0 = occ[r - 2],
+          o1 = occ[r - 1],
+          o3 = occ[r + 1],
+          o4 = occ[r + 2],
+          n = o0 + o1 + occ[r] + o3 + o4;
+        nx += 2 * (o0 - o4) + o1 - o3;
+        ny -= dy * n;
+        nz -= dz * n;
       }
-    const l = Math.hypot(nx, ny, nz) || 1;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; // (not Math.hypot: many times slower, and these are small whole numbers)
     NV3[0] = nx / l;
     NV3[1] = ny / l;
     NV3[2] = nz / l;
@@ -162,10 +169,12 @@ function greedy(g, X, Y, Z, smooth) {
     [Y, X, Z, QX, LX, 1, LXY],
     [Z, X, Y, QXY, LXY, 1, LX],
   ];
-  // every open face, per direction d: its slice a (FA), its cell v * NU + u in that slice (FC) and its colour (FV)
-  const FA = [[], [], [], [], [], []],
-    FC = [[], [], [], [], [], []],
-    FV = [[], [], [], [], [], []];
+  // every open face, per direction d (from d * nf on, FN[d] of them): its slice a (FA), its cell v * NU + u in that slice (FC)
+  // and its colour (FV)
+  const FA = new Int32Array(6 * nf),
+    FC = new Int32Array(6 * nf),
+    FV = new Int32Array(6 * nf),
+    FN = new Int32Array(6);
   for (let z = bz0; z <= bz1; z++)
     for (let y = by0; y <= by1; y++)
       for (let x = bx0; x <= bx1; x++) {
@@ -188,9 +197,10 @@ function greedy(g, X, Y, Z, smooth) {
             const rim = 1 - NV3[ax] * sg;
             cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
           }
-          FA[d].push(ax === 0 ? x : ax === 1 ? y : z);
-          FC[d].push(ax === 0 ? z * Y + y : ax === 1 ? z * X + x : y * X + x);
-          FV[d].push(c | (cls << 6));
+          const k = d * nf + FN[d]++;
+          FA[k] = ax === 0 ? x : ax === 1 ? y : z;
+          FC[k] = ax === 0 ? z * Y + y : ax === 1 ? z * X + x : y * X + x;
+          FV[k] = c | (cls << 6);
         }
       }
   // one slice's faces at a time (65535 = none); merged cells are cleared again, so the mask is clean for the next slice
@@ -199,10 +209,10 @@ function greedy(g, X, Y, Z, smooth) {
     const ax = d >> 1,
       sg = d & 1 ? -1 : 1,
       [NA, NU, NVV, , lA, lU, lV] = AX[ax],
-      fa = FA[d],
-      fc = FC[d],
-      fv = FV[d],
-      n = fa.length;
+      fa = FA.subarray(d * nf),
+      fc = FC.subarray(d * nf),
+      fv = FV.subarray(d * nf),
+      n = FN[d];
     // sort the faces by slice, keeping their order inside a slice (counting sort)
     const start = new Int32Array(NA + 1),
       ord = new Int32Array(n);
@@ -1366,31 +1376,29 @@ function poseName(ph, moving, aim, crouch, mode) {
     bob = (run ? 0.03 : 0.01) * Math.sin((c - 0.25) * Math.PI) ** 2;
   return [(aim ? AIM8 : run ? RUN8 : WALK8)[f], bob];
 }
-const personSet = o => ({
-  look: o, // to build any other pose later (poseModel)
-  idle: voxPerson(o, "idle"),
-  a: voxPerson(o, "a"),
-  b: voxPerson(o, "b"),
-  aim: voxPerson(o, "aim"),
-  aimA: voxPerson(o, "aimA"),
-  aimB: voxPerson(o, "aimB"),
-  qa: voxPerson(o, "qa"),
-  qb: voxPerson(o, "qb"),
-  aimQa: voxPerson(o, "aimQa"),
-  aimQb: voxPerson(o, "aimQb"),
-  ra: voxPerson(o, "ra"),
-  rb: voxPerson(o, "rb"),
-  rqa: voxPerson(o, "rqa"),
-  rqb: voxPerson(o, "rqb"),
-  rp: voxPerson(o, "rp"),
-  jump: voxPerson(o, "jump"),
-  slide: voxPerson(o, "slide"),
-  crouch: voxPerson(o, "crouch"),
-  crouchAim: voxPerson(o, "crouchAim"),
-  half: voxPerson(o, "half"),
-  halfAim: voxPerson(o, "halfAim"),
-  ...Object.fromEntries([...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])].map(n => [n, voxPerson(o, n)])),
-});
+// the poses of a person's set: standing, walking, aiming, running, jumping, crouching and side-stepping frames
+const PERSON_POSES = [
+  ...["idle", "a", "b", "aim", "aimA", "aimB", "qa", "qb", "aimQa", "aimQb", "ra", "rb", "rqa", "rqb", "rp", "jump", "slide"],
+  ...["crouch", "crouchAim", "half", "halfAim", ...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8])],
+];
+// a person's models by pose name; lazy: each pose is built the first time it's asked for (the life's people, who only ever
+// stand, walk and gesture, would otherwise build and mesh some 35 bodies each as a level is made)
+function personSet(o, lazy) {
+  const set = { look: o }; // look: to build any other pose later (poseModel)
+  for (const n of PERSON_POSES)
+    if (!lazy) set[n] = voxPerson(o, n);
+    else
+      Object.defineProperty(set, n, {
+        get() {
+          const m = voxPerson(o, n);
+          Object.defineProperty(set, n, { value: m, enumerable: true, writable: true });
+          return m;
+        },
+        enumerable: true,
+        configurable: true,
+      });
+  return set;
+}
 const LN2 = (2 * (VX + 2 * WIDE[0]) + 1) * (2 * (VY + 2 * WIDE[2]) + 1) * (2 * VZ + 1), // lattice points of the finest person model, a posed one in its wider grid
   LSX = new Float32Array(LN2),
   LSY = new Float32Array(LN2),
@@ -1478,10 +1486,16 @@ function lowOf(m) {
 }
 // draw a voxel model standing (or lying, if dead) at (cx,cy), facing angle fa, depth-tested against walls
 function usedOf(m) {
-  const st = new Set(),
-    f = m.faces;
-  for (let k = 0; k < f.length; k += 6) for (let j = 0; j < 4; j++) st.add(f[k + j]);
-  return (m.used = Uint32Array.from(st));
+  const f = m.faces,
+    seen = new Uint8Array((m.X + 1) * (m.Y + 1) * (m.Z + 1)), // (a mark per lattice point: a Set is many times slower)
+    out = new Uint32Array(f.length);
+  let n = 0;
+  for (let k = 0; k < f.length; k += 6)
+    for (let j = 0; j < 4; j++) {
+      const i = f[k + j];
+      if (!seen[i]) ((seen[i] = 1), (out[n++] = i));
+    }
+  return (m.used = out.slice(0, n)); // in the order first met, as before
 }
 // a cheap test before anything is built or projected: could something of radius r (cells) standing at (cx,cy) show
 // in the view? Its depth from the eye if so, else 0 (behind you, off screen, or entirely behind the walls)

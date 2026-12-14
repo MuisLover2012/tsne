@@ -6,8 +6,8 @@
 // runs, slows on the same curve, bobs on its ropes and settles. Your knees give with every change of speed (a damped spring on your
 // eye), the car sways softly on its rails, the motor hums and the shaft rushes louder and higher as it goes faster, and the shaft's
 // lamps pass the door gap at the car's speed. The next level is made so that no frame hitches:
-//   1. while the car travels, its slow part (every pose of every person in its life scenes, the panel's digits) is built a few
-//      milliseconds a frame (`transitPrep`: voxPerson answers from a cache), and the car runs on until that is done; the models the
+//   1. while the car travels, its slow part (the standing and walking poses of the people in its life scenes, the panel's
+//      digits) is built a few milliseconds a frame (`transitPrep`: voxPerson answers from a cache), and the car runs on until that is done; the models the
 //      next place shows first go to the front of the warm-up queue (03-voxels LAZY), so the doors open on people already made;
 //   2. at the stop, when the car stands still behind shut doors, `introGo` builds the map, but its light is baked only round the car
 //      at once (06-level BUILD_NEAR) and the rest of the light and the guards' nav grid a few milliseconds a frame (buildMore) before
@@ -29,11 +29,9 @@ const TRANSIT = {
   // for each unit of the car's acceleration), tremble (buffer rows of the rails' fine shake at full speed)
   sway: { yaw: 0.004, pitch: 0.55, roll: 0.3, heave: 0.011, tremble: 0.12 },
 };
-// the poses of a person (03-voxels personSet, and a few more the scenes use), built one at a time by the prep
-const TRANSIT_POSES = [
-  ..."idle a b aim aimA aimB qa qb aimQa aimQb ra rb rqa rqb rp jump slide crouch crouchAim half halfAim hands work".split(" "),
-  ...new Set([...CROUCH8, ...CROUCHAIM8, ...SIDE8]),
-];
+// the poses a person of a life scene shows in plain frames (standing and the walk: 03-voxels WALK8), built one at a time by the
+// prep; any other (a run, a crouch) is built the first time it's needed (their sets are lazy: 03-voxels personSet)
+const TRANSIT_POSES = [...new Set(WALK8)];
 const TRANSIT_CACHE = new Map();
 // voxPerson answers again from a cache when asked for the same look and pose: the prep builds them ahead, the real level then
 // finds them made (a plain call only; a posed head, arms or rig is built as always)
@@ -140,7 +138,7 @@ function* transitPrep(id, from, dest, dir) {
         }
       }
       // what sceneWarm (18m-cutscene) does for this actor, a pose a step; the real call then finds it all made
-      if (!a.set) a.set = personSet(look);
+      if (!a.set) a.set = personSet(look, true);
       R.warm.push(a.set.a, a.set.b); // a walk's steps
       for (const c of a.cues)
         if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) {

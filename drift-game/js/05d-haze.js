@@ -104,6 +104,17 @@ function hazeTick(dt) {
     for (let gx = 0; gx < HZW; gx++) {
       const i = gy * HZW + gx,
         d = D[i];
+      // clear air with clear air all round stays clear: no walls to look up (most of the grid, most of the time)
+      if (
+        d === 0 &&
+        !(gx > 0 && D[i - 1]) &&
+        !(gx < HZW - 1 && D[i + 1]) &&
+        !(gy > 0 && D[i - HZW]) &&
+        !(gy < HZH - 1 && D[i + HZW])
+      ) {
+        N[i] = 0;
+        continue;
+      }
       let lap = 0;
       if (gx > 0 && !solid((gx - 0.5) / r, (gy + 0.5) / r)) lap += D[i - 1] - d;
       if (gx < HZW - 1 && !solid((gx + 1.5) / r, (gy + 0.5) / r)) lap += D[i + 1] - d;

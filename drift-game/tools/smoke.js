@@ -6872,6 +6872,17 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       const r = {}; // two rounds, each place keeps its quicker one
       for (let round = 0; round < 2; round++)
         for (const id of ["training", "berth-row", "well", "dry-cell", "docks"]) r[id] = Math.min(r[id] ?? 1e9, cost(id));
+      // and the crowd's bodies: walking into the Well builds only the poses its people stand and walk in (their sets are lazy),
+      // not some 35 each (before: 1,736 bodies and 1,700 models queued to mesh, a 2 s stall and a minute of slow frames)
+      const vp = voxPerson;
+      let built = 0;
+      voxPerson = (...a) => (built++, vp(...a));
+      const lazy0 = LAZY.length;
+      introGo("well");
+      voxPerson = vp;
+      r.wellBodies = built;
+      r.wellQueued = LAZY.length - lazy0;
+      r.crowd = built < 200 && LAZY.length - lazy0 < 200;
       // and the cheap paths: clear air marches nothing, the warm wash is a table in the finish, not a layer
       introGo("berth-row");
       hazeClear();
@@ -6887,8 +6898,8 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check(
-      "intro speed: Berth Row, the Well, the Dry Cell and the docks each draw within 1.5x the training deck's frame; clear air, the warm wash and the fleet window take their cheap paths",
-      ["berth-row", "well", "dry-cell", "docks"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window,
+      "intro speed: Berth Row, the Well, the Dry Cell and the docks each draw within 1.5x the training deck's frame; clear air, the warm wash and the fleet window take their cheap paths; the Well's crowd builds only the bodies it shows",
+      ["berth-row", "well", "dry-cell", "docks"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window && speed.crowd,
       speed,
     );
     // ---- no holes (engine round, E1): no pixel of a frame is left undrawn or given the wrong ceiling, in any intro place ----

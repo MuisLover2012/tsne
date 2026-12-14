@@ -124,14 +124,39 @@ function rigWarp(g, H, B) {
         Math.max(N[1] + GPY - hy0, hy1 + 1 - N[1] - GPY),
         Math.max(N[2] - hz0, hz1 + 1 - N[2]),
       ) + 1; // nothing of the head is further than this from the neck
+  // only the box the bent body can reach is worked out (the rest of the grid above the knees is cleared): the straight
+  // body's box turned back through every bend of the spine, shifted as far as the legs lean, and the head's ball
+  const [bx0, bx1, by0, by1, bz0, bz1] = voxBounds(S, WX, WY, VZ, 0),
+    lo = [Nw[0] - hr, Nw[1] - hr],
+    hi = [Nw[0] + hr, Nw[1] + hr];
+  for (const M of MS)
+    for (let k = 0; k < 8; k++) {
+      const sx = (k & 1 ? bx1 + 1 : bx0) - GPX - C[0],
+        sy = (k & 2 ? by1 + 1 : by0) - GPY - C[1],
+        sz = (k & 4 ? bz1 + 1 : bz0) - C[2];
+      for (let a = 0; a < 2; a++) {
+        const e = C2[a] + M[a * 3] * sx + M[a * 3 + 1] * sy + M[a * 3 + 2] * sz;
+        lo[a] = Math.min(lo[a], e);
+        hi[a] = Math.max(hi[a], e);
+      }
+    }
+  lo[0] = Math.min(lo[0], bx0 - GPX - Math.abs(hs[0]));
+  hi[0] = Math.max(hi[0], bx1 + 1 - GPX + Math.abs(hs[0]));
+  lo[1] = Math.min(lo[1], by0 - GPY - Math.abs(hs[1]));
+  hi[1] = Math.max(hi[1], by1 + 1 - GPY + Math.abs(hs[1]));
+  const x0 = Math.max(-GPX, Math.floor(lo[0]) - 2),
+    x1 = Math.min(VX + GPX, Math.ceil(hi[0]) + 2),
+    y0 = Math.max(-GPY, Math.floor(lo[1]) - 2),
+    y1 = Math.min(VY + GPY, Math.ceil(hi[1]) + 2);
+  g.fill(255, z0 * VXY);
   for (let z = z0; z < VZ; z++) {
     const dz = z + 0.5,
       ez = dz - C2[2],
       M0 = MS[sAt(dz)],
       w = clamp((dz - za) / (zh - za), 0, 1);
-    for (let y = -GPY; y < VY + GPY; y++) {
+    for (let y = y0; y < y1; y++) {
       const ey = y + 0.5 - C2[1];
-      for (let x = -GPX; x < VX + GPX; x++) {
+      for (let x = x0; x < x1; x++) {
         const ex = x + 0.5 - C2[0];
         // the trunk: back through the bend at this height, then again at the height that gave
         let sz = C[2] + M0[2] * ex + M0[5] * ey + M0[8] * ez;

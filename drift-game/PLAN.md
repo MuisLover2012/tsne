@@ -117,3 +117,8 @@ Each layer only uses the ones below it.
 - [x] **Engine round, holes (E1).** A framed door's alcove (its own strip of floor and ceiling in front of the slab) was never drawn
   on levels with floor heights or `ceils`: stale patches at every door of the Well and the docks. `frameDoor` draws it now (`alcove`),
   a ray may cross the whole map (`MAXG = MW + MH`), and smoke sweeps every intro place for undrawn or wrongly roofed pixels.
+- [x] **Engine round: speed in busy places.** A life scene's people build their poses as they need them (lazy sets), not ~35 each as
+  the level is made: walking into the Well went from 1,736 bodies (2 to 4 s) and 1,700 models queued to mesh (a mesh a frame for
+  half a minute) to about 50; a crowd seen at once is acted a body a frame; waiting models mesh only in a quick frame's spare time.
+  Meshing, `up2`, `rigWarp`, `usedOf` and the haze's spread are faster with the same results. Measured in the real loop:
+  `tools/busyperf.js`; numbers in the engine round's `speed.md`.

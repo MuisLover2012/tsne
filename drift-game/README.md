@@ -1109,11 +1109,17 @@ of life scenes block you but not in a doorway (`nearDoor`), and pressed against 
 Where floors have heights a neighbouring floor over `MOVE.stepH` higher or lower is a ledge. Life people further than `ACT.near` cells use
 their plain frames, nearer ones are acted at most `ACT.lifeRate` times a second with `ACT.budget` new bodies a frame and at least
 `ACT.buildGap` seconds between two (js/18t-cutact.js). A new body costs two frames' work, its voxels then (when first drawn) its faces, so the
-two fall in different frames, and its faces are never made in spare time for a body that isn't drawn.
+two fall in different frames, and its faces are never made in spare time for a body that isn't drawn. Someone not yet acted (a crowd
+seen at once) waits for a frame with room too, in their plain frames, unless hands are on something in their scene (`ACT_HANDS`).
 **Speed** (`tools/introperf.js`; smoke checks each intro place stays within 1.5x the training deck): the warm wash (`warm`) is a table
 per shade added in `present` (01-core `WASHL`), not a pass through the glow layer; haze marches nothing in clear air and, where there is
 some, once per screen column inside the box round it (`HZBOX`); the fleet window looks its layers up column by column (`viewColumn`,
-layers laid out by column with each column's painted rows, `viewColumns`).
+layers laid out by column with each column's painted rows, `viewColumns`). Busy places (`tools/busyperf.js`, the real frame loop): a life
+scene's people get lazy pose sets (03 `personSet(look, true)`: a pose is built the first time it shows, not some 35 per person as the level
+is made; the Well went from 1,736 bodies built and 1,700 models queued to mesh to about 50), a lift ride's prep builds only the standing and
+walking poses (18x `TRANSIT_POSES`), and the frame loop meshes a waiting model only in a quick frame's spare time (19 `WARM_SPARE`).
+Meshing (`greedy`: no `Math.hypot`, typed face lists, `up2` hands over its box), `up2` (skips empty space), `rigWarp` (works out only the
+box the bent body can reach), `usedOf` and the haze's spread (`hazeTick`: clear air round clear air) give the same results, faster.
 `ceilTex` names the ceiling textures (`CEIL_SETS`) per level or per box; `holds`: shut ones held
 at 0; E says "Locked." on most, `unlocked` ones slide open and shut again when you walk off), and loops where
 doors open by themselves (someone looks out, steps out and back). Its people are **life scenes** (`LIFE.md`): the shove (two runners argue
@@ -1335,6 +1341,11 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
   and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
   blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.
+- `node drift-game/tools/busyperf.js` (about 1 min): frame times in the real loop (requestAnimationFrame on) in the intro's busy spots:
+  walks into each place (the level change and its first frames timed), stands where most people are and turns over them; prints the
+  median, p95, p99 and worst frame, the CPU time of a frame from a trace (what other work on the machine does not add to), the slowest
+  frames and what took the time in each, and per system (walls, floors, bodies, acting, `present`, haze, fx ...). `--gpu`, `--places`,
+  `--secs`, `--root DIR` (another copy of the game, to compare), `--json`.
 - `node drift-game/tools/perf.js` (about 40 s): frame times. Plays the calm deck, a fight with every guard, the market,
   the spacewalk and flying, and prints per scene the average and 95th-percentile milliseconds split into update, drawing,
   HUD and the finish, then the functions taking the most time. `--gpu` times the graphics-card finish (in a small window,

@@ -122,6 +122,7 @@ function goFull() {
   const d = document.documentElement;
   if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
 }
+const WARM_SPARE = 10; // a frame that took less than this many ms has room to mesh a waiting model
 let last = performance.now(),
   slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
   slowSaid = false;
@@ -134,13 +135,15 @@ function frame(t) {
   TIME += dt;
   FDT = dt;
   pollPad(dt);
-  if (LAZY.length) warmModels(2);
   DARK = -BRIGHT;
   const md = MODES[MODE] || MODES.walk;
   if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" || MODE === "ship" ? timeScale(dt) : 1));
   md.draw(dt);
   present();
   mdx = mdy = 0;
+  // models still to mesh: one in the spare time of a quick frame only (a person takes a few ms), so a busy frame never
+  // carries one on top; anything needed before then is meshed when it is first drawn
+  if (LAZY.length && performance.now() - t0 < WARM_SPARE) warmModels(2);
   slowHint(performance.now() - t0, dt);
   requestAnimationFrame(frame);
 }
