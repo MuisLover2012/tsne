@@ -440,46 +440,38 @@
     ["crateStack", 37.2, 26.6, 0.4],
   );
   props.push(["cargoBox", 29.55, 27.5, 0]); // one left on the deck by the mouth
-  // decay: one lamp of the east gallery flickers
-  for (const l of lamps) if (l.x > 28 && l.y === 12.5) l.fl = 1;
-  // ---- wear: each broken thing has a cause (round 5). A hood lamp with its bulb gone stays as a dead fitting (its light is
-  // dropped), a few flicker on a bad feed; rubbish drifts to the foot of walls and piers, never onto the stair or the paths
+  // ---- wear (round 5, DISARRAY.md): clusters whose parts explain each other, clean stretches between; the upper galleries are
+  // the worst. A lamp with its bulb gone stays a dead fitting (its light is dropped); a failing one flickers, sickly yellow-green
   const near = (l, x, y) => Math.abs(l.x - x) < 0.2 && Math.abs(l.y - y) < 0.2;
-  const DEAD = [
-    [2.7, 8.5],
-    [29.3, 16.5],
-    [5.7, 20.5],
-    [26.3, 12.5],
-  ]; // gallery lamps burnt out
-  for (let i = lamps.length - 1; i >= 0; i--) if (DEAD.some(([x, y]) => near(lamps[i], x, y))) lamps.splice(i, 1);
+  const SICK = [200, 205, 150];
+  for (let i = lamps.length - 1; i >= 0; i--)
+    if (
+      [
+        [5.7, 8.5], // the dead light: two lamps out on the west galleries, a third failing next to them, a cable left hanging
+        [2.7, 8.5],
+        [29.3, 16.5], // the burnt-out stretch of the east top gallery
+        [29.3, 12.5],
+        [26.3, 12.5],
+      ].some(([x, y]) => near(lamps[i], x, y))
+    )
+      lamps.splice(i, 1);
   for (const [x, y] of [
-    [5.7, 16.5],
-    [26.3, 4.5],
     [2.7, 12.5],
-    [16 + 1.4 * Math.cos(Math.PI / 4), 6.5 + 1.4 * Math.sin(Math.PI / 4)], // one of the plaza ring
+    [29.3, 8.5],
+    [16 + 1.4 * Math.cos(Math.PI / 4), 6.5 + 1.4 * Math.sin(Math.PI / 4)], // one lamp of the plaza ring on a bad feed
   ])
-    for (const l of lamps) if (near(l, x, y)) l.fl = 1;
-  // a leak through the top gallery's floor onto the middle one, a bucket under it, a stain of water round it
-  put("bucket", 6.45, 13.55);
-  put("puddle", 6.7, 13.95, 0.5);
-  fx.push({ k: "drip", x: 6.45, y: 13.55, z: 2.6, every: [0.9, 1.7] });
-  // trash at the foot of the walls and piers, the day's leavings: scrap, a dropped pack, a broom no one put back
-  for (const [m, x, y, fa, dz] of [
-    ["scrap", 2.35, 6.6, 0.3],
-    ["scrap", 2.4, 10.7, 2.2],
-    ["package", 2.45, 14.5, 0.4],
-    ["scrap", 29.6, 6.5, 1.1],
-    ["jacket", 29.55, 10.6, 0.3],
-    ["scrap", 29.5, 14.4, 2.6],
-    ["broom", 4.55, 18.3, 0.2],
-    ["scrap", 6.5, 9.2, 0.7],
-    ["scrap", 25.4, 17.4, 2.9],
-    ["bucket", 25.6, 9.3, 0],
-    ["drainGrate", 9.6, 8.2, 0],
-  ])
-    put(m, x, y, fa, dz);
-  // dumped cargo no one moved: a tipped crate and spilled boxes against the east gallery, a stack under the deck's edge
-  props.push(["crate", 27.3, 18.2, 0.5], ["cargoBox", 27.75, 17.7, 0.1], ["cargoBox", 27.1, 17.35, 1.3, 0], ["barrel", 4.5, 24.2, 0.4]);
+    for (const l of lamps) if (near(l, x, y)) Object.assign(l, { fl: 1, c: x < 20 && y > 8 ? SICK : l.c });
+  props.push(["cable", 5.7, 9.2, 0, CEIL - 0.6 - 0.9 - MID]);
+  // the leak: a joint drips through the top gallery's floor onto the middle one, a stain, a bucket, a drain grate
+  put("bucket", 6.3, 17.3);
+  put("drainGrate", 7.4, 17.5);
+  fx.push({ k: "drip", x: 6.3, y: 17.3, z: 2.6, every: [0.9, 1.7] });
+  // the dump in the deck's south-west corner: left "for now" against the wall, a tipped crate off the stack
+  props.push(["scrapHeap", 4.5, 26.6, 0.3], ["barrel", 5.5, 26.75, 0.4], ["crate", 4.3, 25.5, 0.55]);
+  // the bin by the lift: full, trash round its foot
+  props.push(["scrap", 12.7, 27.5, 0.6], ["scrap", 13.9, 27.6, 2.4]);
+  // the east top gallery's dump, by the burnt stretch: stock set down off a trolley and never fetched
+  props.push(["crate", 27.3, 18.2, 0.5], ["cargoBox", 27.75, 17.7, 0.1], ["cargoBox", 27.1, 17.35, 1.3, 0], ["scrap", 28.0, 15.9, 1.9]);
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
