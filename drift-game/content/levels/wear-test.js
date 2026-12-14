@@ -33,10 +33,10 @@
       { x: 13.5, y: 3.5, r: 3.4, i: 1.3, fl: "flicker" },
     ],
     grime: [
-      { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8, c: 7 }, // under the leaking pipe
+      { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8 }, // under the leaking pipe
       { k: "rust", wall: [5, 2, "n"], u: 0.3, z: 0.6, s: 1.2 },
       { k: "scorch", wall: [7, 2, "n"], u: 0.35, z: 0.55 }, // the panel shorted out
-      { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4, c: 7 },
+      { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4 },
       { k: "crack", wall: [11, 2, "n"], u: 0.5, z: 0.6, tape: true },
       { k: "dirt", wall: [6, 4, "s"], u: 0.5, z: 0, w: 5 },
       { k: "stripe", wall: [11, 4, "s"], u: 0.5, z: 0.15, w: 3, worn: 0.6 },

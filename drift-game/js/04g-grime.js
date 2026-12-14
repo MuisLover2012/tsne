@@ -21,7 +21,8 @@ const GRIME_WALL = {
 // floor x east, y south) as [x0, x1, y0, y1]; paint(g, P, fl) lays it down with P(x, y, colour or -1, lighter by, height or
 // -1, flat). fl: on a floor
 const GRIME_K = {
-  // a stain running down from a leak or a pipe joint: dark, wettest at the top, in uneven runs (c: a tint for its core).
+  // a stain running down from a leak or a pipe joint: the wall's own colour darker, a near-black wet core (c: another colour
+  // for the core), in uneven runs.
   // On a floor: a dried blotch with a darker tide line
   stain: {
     box: (g, fl) => {
@@ -48,12 +49,13 @@ const GRIME_K = {
         for (let y = -2; y < L; y++) {
           const k = 1 - Math.max(0, y) / L,
             v = e * (0.55 + 0.45 * k) * (0.75 + 0.25 * vnz(x / 2, y / 10, sd + 1));
-          P(x, y, g.c != null && v > 0.62 ? g.c : -1, -(10 + 34 * v), -1);
+          P(x, y, v > 0.62 ? (g.c ?? 0) : -1, -(10 + 34 * v), -1);
         }
       }
     },
   },
-  // rust bloom round a weeping joint: a dark core, red-brown flaking out to a pitted orange rim; on a wall it runs down
+  // rust bloom round a weeping joint: the surface's own colour darkened, a near-black wet core (the palette has no brown: a
+  // red would read as blood; c gives one anyway); on a wall three-texel runs drip down from it
   rust: {
     box: (g, fl) => {
       const R = 12 * (g.s ?? 1);
@@ -66,15 +68,15 @@ const GRIME_K = {
         for (let x = -R - 2; x <= R + 2; x++) {
           const d = ragged(x, y, R, R * 0.85, sd, 0.7);
           if (d >= 1.05) continue;
-          if (d < 0.45) P(x, y, 1, -22, -1);
-          else if (d < 0.8) P(x, y, vnz(x / 3, y / 3, sd + 2) > 0.45 ? 2 : 1, -20, -1);
-          else P(x, y, vnz(x / 4, y / 4, sd + 3) > 0.6 ? 3 : -1, -18, -1);
+          if (d < 0.4) P(x, y, 0, -16, -1);
+          else P(x, y, d < 0.75 && g.c != null ? g.c : -1, -10 - (1 - d) * 26, -1);
         }
       if (fl) return;
       for (let j = 0; j < 4; j++) {
         const x = Math.round((hsh(j, sd, 4) - 0.5) * R * 1.2),
           L = R * (1 + hsh(j, sd, 5) * 2);
-        for (let y = R * 0.6; y < L; y++) P(x, y, y < L * 0.5 ? 1 : -1, -16 * (1 - y / L) - 4, -1);
+        for (let y = R * 0.6; y < L; y++)
+          for (let w = 0; w < 3; w++) P(x + w - 1, y, -1, (-20 * (1 - y / L) - 4) * (w === 1 ? 1 : 0.6), -1);
       }
     },
   },
@@ -126,8 +128,8 @@ const GRIME_K = {
       }
     },
   },
-  // a patch plate welded over a hole: its own colour (c, default slate 14), lit and shadowed edges, a bright weld bead all
-  // round with a dark heat ring outside it, a bolt in each corner. w, h: its size in cells (0.4 x 0.3)
+  // a patch plate welded over a hole: paler and newer than the wall (c, default pale steel 13), lit and shadowed edges, a dark
+  // weld seam all round with soot outside it, a bolt in each corner. w, h: its size in cells (0.4 x 0.3)
   patch: {
     box: g => {
       const S = g.s ?? 1,
@@ -139,16 +141,17 @@ const GRIME_K = {
       const S = g.s ?? 1,
         hw = Math.round((g.w ?? 0.4 * S) * 32),
         hh = Math.round((g.h ?? 0.3 * S) * 32),
-        c = g.c ?? 14,
+        c = g.c ?? 13,
         sd = g.seed;
       for (let y = -hh - 3; y <= hh + 3; y++)
         for (let x = -hw - 3; x <= hw + 3; x++) {
           const ex = Math.max(Math.abs(x) - hw, Math.abs(y) - hh); // > 0 outside the plate
           if (ex <= 0) {
-            const lit = x === -hw || y === -hh ? 16 : x === hw || y === hh ? -14 : 5 + (vnz(x / 5, y / 5, sd) - 0.5) * 8;
+            const lit = x === -hw || y === -hh ? 14 : x === hw || y === hh ? -14 : 8 + (vnz(x / 5, y / 5, sd) - 0.5) * 6;
             P(x, y, c, lit, 250, true);
-          } else if (ex === 1) P(x, y, 13, (x + y) % 3 === 0 ? 14 : 4, 235, true); // the weld bead, rippled
-          else P(x, y, -1, ex === 2 ? -18 : -8, -1); // the heat ring
+          } else if (ex === 1)
+            P(x, y, 0, (x + y) % 3 === 0 ? -4 : -12, 235, true); // the dark weld seam, rippled
+          else P(x, y, -1, ex === 2 ? -14 : -6, -1); // soot from the welding
         }
       for (const [x, y] of [
         [-hw + 3, -hh + 3],
@@ -183,7 +186,8 @@ const GRIME_K = {
             continue;
           }
           const rub = vnz(x / 6, y / 3, sd) * 0.8 + vnz(x / 2, y / 2, sd + 1) * 0.2 + (y / hh) * 0.15;
-          if (rub < worn) P(x, y, -1, -5, -1); // bare metal where the paint is gone
+          if (rub < worn)
+            P(x, y, -1, -5, -1); // bare metal where the paint is gone
           else P(x, y, ((x + y + 64) & 15) < 8 ? 4 : 0, 10 + (rub - worn) * 8, -1); // lit: shade turns yellow down the ramp to red
         }
     },
@@ -207,22 +211,22 @@ const GRIME_K = {
         }
     },
   },
-  // standing water on the deck: a dark, flat pool with a pale rim and a glint where the light catches it. s: size (0.35
+  // standing water on the deck: a dark, flat pool, a dull rim and one pale glint where the light catches it. s: size (0.35
   // cells across at 1); e: how long it is across x against y (1.4)
   puddle: {
     box: g => {
       const R = 22 * (g.s ?? 1) * Math.max(1, g.e ?? 1.4) + 4;
       return [-R, R, -R, R];
     },
-    paint: (g, P) => liquid(g, P, 8, 7, 13),
+    paint: (g, P) => liquid(g, P, 0, 15, 13),
   },
-  // spilled oil: black, a thin plum rim and a cold sheen
+  // spilled oil: black, a thin dark plum rim and a faint cold sheen
   oil: {
     box: g => {
       const R = 22 * (g.s ?? 1) * Math.max(1, g.e ?? 1.4) + 4;
       return [-R, R, -R, R];
     },
-    paint: (g, P) => liquid(g, P, 0, 1, 9),
+    paint: (g, P) => liquid(g, P, 0, 1, 8),
   },
 };
 // a soft, ragged edge: a point's distance out from the middle of a blob (1 at its rim), the rim wandering by `rag`

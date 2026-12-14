@@ -6542,6 +6542,92 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check("life acting: walks turn without snaps, a held broom at a person's scale, people at a bar or table turn their head to talk", Object.values(anim).every(Boolean), anim);
+    // ---- round 5, W: the wear kit for a ship in disarray (js/04g-grime.js, 04a-light broken lamps, 04e broken props, 05c drip and short) ----
+    const wear = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      useLevel("wear-test");
+      resetRoom(0);
+      KC.off = true;
+      S.armed = false;
+      // grime on a wall: the face's texture is a painted copy (its far copies too); on the floor: the cell's tile is a painted copy
+      const wr = WEAR[1 * MW + 5],
+        base = wallTex(5, 1, 1, 1),
+        worn = wr && wornTex(base, wr, 2, 0);
+      r.wall = !!worn && worn !== base && worn.c.some((c, i) => c !== base.c[i] || worn.s[i] !== base.s[i]) && worn.mc[3] !== base.mc[3];
+      const pt = CFL[3 * MW + 5];
+      r.floor = !Object.values(FLOOR_TEX).flat().includes(pt) && !FLT.flat().includes(pt) && pt.mc[0] === pt.c && pt.c.includes(0);
+      r.kinds = ["stain", "rust", "scorch", "crack", "patch", "stripe", "dirt", "puddle", "oil"].every(k => GRIME_K[k]);
+      return r;
+    });
+    check("wear: grime is painted into copies of the wall and floor textures, far copies included (all nine kinds)", Object.values(wear).every(Boolean), wear);
+    const lamps = await iv(() => {
+      const r = {},
+        L = k => LAMPS.find(l => l.fl === k);
+      const seen = { buzz: new Set(), flicker: new Set(), dying: new Set() };
+      for (let t = 0; t < 30; t += 1 / 30) {
+        TIME = 200 + t;
+        updLight();
+        for (const k in seen) seen[k].add(lampLevel(L(k)) < 0.5 ? "low" : "high");
+      }
+      r.faults = Object.values(seen).every(s => s.size === 2); // each one dips and comes back
+      // a dying lamp is dark most of the time, a buzzing one lit most of the time
+      let dark = 0, lit = 0;
+      for (let t = 0; t < 30; t += 0.1) {
+        TIME = 300 + t;
+        updLight();
+        dark += lampLevel(L("dying")) < 0.5;
+        lit += lampLevel(L("buzz")) === 1;
+      }
+      r.dying = dark > 200;
+      r.buzz = lit > 250;
+      const dead = LAMPS.find(l => l.dead);
+      r.dead = !!dead && !glowLamps().includes(dead) && lmAt(dead.x, dead.y) < lmAt(2.5, 3.5) - 0.3;
+      r.oldFlicker = lampLevel({ fl: 1 }) === flick;
+      return r;
+    });
+    check("wear: broken lamps buzz, flicker and die out of step; a dead lamp gives no light or glow", Object.values(lamps).every(Boolean), lamps);
+    const kit = await iv(() => {
+      const names = "panelOpen cableHang ductDent fanStopped screenCracked pipeRag lampHang crateDump trashPile tarp bucketLeak".split(" ");
+      const r = {};
+      for (const n of names) {
+        const M = PROP_M[n];
+        if (!M || !PROPS.some(p => p.m === n) || M.Z * M.s > 0.8 || M.X * M.s > 1.01) r[n] = false;
+      }
+      r.walls = ["cableHang", "ductDent", "fanStopped", "screenCracked", "pipeRag", "lampHang", "panelOpen"].every(n => PROP_M[n].thru);
+      return r;
+    });
+    check("wear: the broken props are there at real scale, wall fittings walk-through", Object.values(kit).every(Boolean), kit);
+    const fx = await iv(() => {
+      const r = {};
+      fxClear();
+      const step = n => {
+        for (let i = 0; i < n; i++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          updWalk(1 / 60);
+        }
+      };
+      Object.assign(P, { x: 4, y: 3.5, vx: 0, vy: 0 });
+      const d = LIFE.fx.find(f => f.k === "drip"),
+        sh = LIFE.fx.find(f => f.k === "short");
+      d.t = 0;
+      sh.t = 99;
+      step(1);
+      const drops = () => [...FXT.slice(0, FXC)].filter(i => i === FXK.drop.id).length;
+      r.drop = drops() === 1;
+      d.t = 99;
+      let splashed = false;
+      for (let i = 0; i < 60 && !splashed; i++) (step(1), (splashed = [...FXT.slice(0, FXC)].includes(FXK.splash.id)));
+      step(2);
+      r.splash = splashed && drops() === 0; // and the drop is gone
+      fxClear();
+      sh.t = 0;
+      step(40);
+      r.short = DLIGHTS.some(l => l.k === "flash") || FXC > 4;
+      return r;
+    });
+    check("wear: a drip lets a drop fall that splashes on the deck; a shorting panel throws fits of sparks", Object.values(fx).every(Boolean), fx);
     check("intro: no page errors", ierrs.length === 0, ierrs.slice(0, 3));
     await ic.close();
     const dc = await b.newContext(),

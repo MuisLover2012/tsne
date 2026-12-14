@@ -166,20 +166,20 @@ way; `u` is across it, 0 at its left edge to 1 at its right as you face it (more
 high, in cells, from the floor. On the floor: `at: [x, y]`, a point of the deck (it can spread over cells). `s` scales any kind (1).
 | kind | on | what it is, and its own keys |
 |---|---|---|
-| `stain` | wall | a dark run-off from `z` down, wettest at the top: `w` wide (0.3), `h` long (0.6), `c` a tint for its core (7 algae-teal, 1 rust) |
+| `stain` | wall | a run-off from `z` down: the wall's own colour darker, a near-black wet core, wettest at the top: `w` wide (0.3), `h` long (0.6), `c` another colour for the core |
 | `stain` | floor | a dried blotch with a tide line |
-| `rust` | both | a rust bloom; on a wall a few rust runs drip down from it |
+| `rust` | both | a rust bloom, dark not brown (DISARRAY.md: no red in textures): the surface darkened round a near-black core; on a wall runs drip down from it; `c` colours its middle if you must |
 | `scorch` | both | soot: on a wall black at `z` and fanning up (put `z` at the burn); on the floor a round burn |
 | `crack` | both | a branching crack; `tape: true` with strips of pale tape over it |
-| `patch` | both | a patch plate welded on: `w` x `h` cells (0.4 x 0.3), `c` its colour (14 slate; 7 teal primer, 15 dark), a weld bead, a heat ring, four bolts |
+| `patch` | both | a patch plate welded on, paler and newer: `w` x `h` cells (0.4 x 0.3), `c` its colour (13 pale steel; 14 slate, 15 dull), a dark weld seam, soot round it, four bolts |
 | `stripe` | both | yellow and black warning stripes, worn: `w` long (1), `h` high (0.12), `worn` 0 new .. 1 gone (0.55) |
 | `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0) |
-| `puddle`, `oil` | floor | standing water (dark, a pale rim, a glint) or spilled oil (black, a plum rim); `e` how long across x (1.4) |
+| `puddle`, `oil` | floor | standing water (dark, a dull rim, one pale glint) or spilled oil (black, a dark plum rim); `e` how long across x (1.4) |
 ```js
 grime: [
-  { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8, c: 7 }, // under the leaking pipe at z 0.85
+  { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8 }, // under the leaking pipe at z 0.85
   { k: "rust", wall: [5, 2, "n"], u: 0.3, z: 0.6, s: 1.2 },
-  { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4, c: 7 },
+  { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4 },
   { k: "stripe", wall: [11, 4, "s"], z: 0.15, w: 3, worn: 0.6 }, // three cells of a worn kick band
   { k: "puddle", at: [5.5, 3.5], s: 1.3 },
 ],
@@ -209,7 +209,7 @@ fall from z that splashes where it lands, with a plip; `{ k: "short", x, y, z, d
 a fit of 2 to 5 cracks, each a spray of sparks, a cold blue-white flash and a zap; `sparks` as before. A leak, put together:
 ```js
 props: [["pipeRag", 3, 2.08, PI / 2, 0.85], ["bucketLeak", 3.1, 2.3, 0]],
-grime: [{ k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8, c: 7 }, { k: "puddle", at: [3.4, 2.6], s: 0.6 }],
+grime: [{ k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8 }, { k: "puddle", at: [3.4, 2.6], s: 0.6 }],
 fx: [{ k: "drip", x: 3.1, y: 2.3, z: 0.8, every: [0.9, 1.6] }],
 ```
 
