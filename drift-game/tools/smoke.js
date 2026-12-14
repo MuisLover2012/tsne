@@ -5453,6 +5453,17 @@ hide people
       return r;
     });
     check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    // the Dry Cell's wear (round 5): the leak's pool, the heap and the empties are there, and the paths and scene marks stay clear
+    const dryWear = await iv(() => {
+      introGo("dry-cell");
+      const ms = LEVEL.props.map(p => p[0]);
+      const marks = [[2.6, 6.5], [4.6, 6.5], [6.5, 6.5], [9.5, 7.6], [10.8, 5.9], [8, 3.4], [6.6, 4.4], [11.6, 6.4], [9.2, 8.2], [11, 8]];
+      return {
+        wear: ["puddle", "scrap", "crateStack", "brick"].every(m => ms.includes(m)) && LEVEL.lamps.some(l => l.fl),
+        clear: marks.every(([x, y]) => spotFree(x, y, 0.28)),
+      };
+    });
+    check("intro: the Dry Cell is worn (a leak's pool, a heap, empties, a failing lamp) and its paths and scene marks stay clear", Object.values(dryWear).every(Boolean), dryWear);
     // ---- the docks (content/levels/docks.js, content/life/docks.js, js/04f-docks.js, js/13r-dockships.js) ----
     const dock = await iv(() => {
       const r = {},
