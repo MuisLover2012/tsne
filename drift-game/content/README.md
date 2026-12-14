@@ -227,3 +227,9 @@ ride in progress and `INTRO.arrive` the doors opening (other files read `INTRO.r
 or "Leave." when none are left), `null` to end the talk, or a whole `{ text, opts }` to go deeper. Name it on a life scene's cast line: `cast tarn = look "..." at 20 6 face N chat tarn`.
 Guard with `if (typeof addChat === "function")` in content. E on any life person in front of you (within 1.6 cells, in the clear) talks (the talk panel and camera of
 `13k-talk`); a person with no chat says one line of brush-off over their head ("Busy.", "Not now, runner."). Their scene waits while you talk.
+
+## Side quests (`js/18y-quests.js`, `content/quests/*.js`)
+`addQuest({ id, n, d, steps: [[text, where], ...], outs: { outcome: line } })`. A quest is not in the log until a chat's action starts it:
+`questSet(id, 1)`; `questSet(id, at)` moves it on, `questSet(id, 0, outcome)` ends it (its line shows and stays in the log). `where()` gives the
+compass mark (`lifeSpot(scene, castId)` for someone in a life scene). Talks that change with a quest are `addChat(id, () => ({ text, opts }))`
+reading `questOf(id)` (`{ at, out }`); money moves with `questCells(n, why)`. An answer whose action ran ends the choices. See `intro-side.js`.

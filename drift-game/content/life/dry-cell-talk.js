@@ -14,16 +14,20 @@ cast ra = ${look.runA} at 8.6 8.4 face E name "Runner" voice mid chat dt-runA
 cast rb = ${look.runB} at 9.5 8.45 face W name "Runner" voice deep pose cross chat dt-runB
 0     ra feel sad .5
 0     rb feel wary .5
-${talkLines(1, [
-  ["ra", "You heard about Sabe's crew?"],
-  ["rb", "The salvage? The dead hull out in the drift?"],
-  ["ra", "Wasn't dead. The reactor was still ticking, and nobody checked."],
-  ["rb", "...All four?"],
-  ["ra", "Three. Sabe walked out. Doesn't talk now."],
-  ["rb", "Who paid for the job?"],
-  ["ra", "Nobody, now. That's the joke."],
-  ["rb", "!sigh"],
-], 8)}
+${talkLines(
+  1,
+  [
+    ["ra", "You heard about Sabe's crew?"],
+    ["rb", "The salvage? The dead hull out in the drift?"],
+    ["ra", "Wasn't dead. The reactor was still ticking, and nobody checked."],
+    ["rb", "...All four?"],
+    ["ra", "Three. Sabe walked out. Doesn't talk now."],
+    ["rb", "Who paid for the job?"],
+    ["ra", "Nobody, now. That's the joke."],
+    ["rb", "!sigh"],
+  ],
+  8,
+)}
 `);
   // Kesh deals high card at the smoker's table and talks to anyone in earshot
   addLifeScene(`
@@ -31,11 +35,15 @@ scene kesh "Kesh deals high card"
 cast ks = ${look.kesh} at 10.6 7.72 face N pose sit+table name "Kesh" voice high chat q-kesh
 0     ks loop sit+table sit+rest sit+table every 1.6
 0     ks feel calm .7
-${talkLines(2, [
-  ["ks", "Two cells a hand. High card takes it."],
-  ["ks", "Nothing up my sleeve but my arm."],
-  ["ks", "Crown wins. Crown always wins."],
-], 8)}
+${talkLines(
+  2,
+  [
+    ["ks", "Two cells a hand. High card takes it."],
+    ["ks", "Nothing up my sleeve but my arm."],
+    ["ks", "Crown wins. Crown always wins."],
+  ],
+  8,
+)}
 `);
   // the man comes in late: through the door, round the stools to his place at the counter
   addLifeScene(`

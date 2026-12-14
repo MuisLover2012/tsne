@@ -20,15 +20,19 @@ scene dark "A ship gone dark"
 cast pa = ${look.portA} at 6.6 25.6 face E name "Porter" voice deep pose cross chat wt-portA
 cast pb = ${look.portB} at 7.5 25.4 face W name "Porter" voice mid chat wt-portB
 0     pa feel tired .7
-${talkLines(1, [
-  ["pa", "Teller's Rest went dark last shift."],
-  ["pb", "Dark how?"],
-  ["pa", "Reactor coughed. Whole ring went cold. Eight thousand in coats, waiting on a tow."],
-  ["pb", "Who's towing?"],
-  ["pa", "Nobody. It drifts on beside us. Just colder."],
-  ["pb", "We'll be picking it for parts in a year."],
-  ["pa", "Less."],
-], 8)}
+${talkLines(
+  1,
+  [
+    ["pa", "Teller's Rest went dark last shift."],
+    ["pb", "Dark how?"],
+    ["pa", "Reactor coughed. Whole ring went cold. Eight thousand in coats, waiting on a tow."],
+    ["pb", "Who's towing?"],
+    ["pa", "Nobody. It drifts on beside us. Just colder."],
+    ["pb", "We'll be picking it for parts in a year."],
+    ["pa", "Less."],
+  ],
+  8,
+)}
 `);
   // debts: on the middle ring, one sold her berth to the loan house and rents it back
   addLifeScene(`
@@ -36,14 +40,18 @@ scene berthsold "She sold her berth"
 cast da = ${look.debtA} at 24.0 19.4 face SE name "Runner" voice woman chat wt-debtA
 cast db = ${look.debtB} at 24.6 20.1 face NW name "Runner" voice high chat wt-debtB
 0     da feel sad .6
-${talkLines(1, [
-  ["da", "Sold my berth."],
-  ["db", "To who?"],
-  ["da", "The loan house. They rent it back to me. By the month."],
-  ["db", "That's not selling, that's..."],
-  ["da", "I know what it is."],
-  ["db", "!sigh"],
-], 8)}
+${talkLines(
+  1,
+  [
+    ["da", "Sold my berth."],
+    ["db", "To who?"],
+    ["da", "The loan house. They rent it back to me. By the month."],
+    ["db", "That's not selling, that's..."],
+    ["da", "I know what it is."],
+    ["db", "!sigh"],
+  ],
+  8,
+)}
 `);
   // fusion: a rumour on the plaza, kept low
   addLifeScene(`
@@ -52,43 +60,52 @@ cast ra = ${look.rumA} at 17.6 9.2 face E name "Runner" voice mid chat wt-rumA
 cast rb = ${look.rumB} at 18.5 9.4 face W name "Runner" voice low pose cross chat wt-rumB
 0     ra feel curious .7
 0     rb feel wary .5
-${talkLines(1, [
-  ["ra", "Cousin's on a barge by the core ship. Says there's a new light down in the sphere."],
-  ["rb", "A light."],
-  ["ra", "Hot. Wrong colour. Nothing like a splitting core."],
-  ["rb", "Fusion's a story. They tell it so you keep cranking."],
-  ["ra", "Then why double the wardens on the core decks?"],
-  ["rb", "...Keep your voice down."],
-], 8)}
+${talkLines(
+  1,
+  [
+    ["ra", "Cousin's on a barge by the core ship. Says there's a new light down in the sphere."],
+    ["rb", "A light."],
+    ["ra", "Hot. Wrong colour. Nothing like a splitting core."],
+    ["rb", "Fusion's a story. They tell it so you keep cranking."],
+    ["ra", "Then why double the wardens on the core decks?"],
+    ["rb", "...Keep your voice down."],
+  ],
+  8,
+)}
 `);
   // Dace by the parts shop, keeping an eye on the bar door (Orrin's thirty)
   addLifeScene(`
 scene dace "Dace keeps his head down"
 cast dc = ${look.dace} at 21.3 10.2 face W name "Dace" voice low pose cross chat q-dace
 0     dc feel wary .7
-${talkLines(6, [
-  ["dc", "...Don't look at me."],
-], 8)}
+${talkLines(6, [["dc", "...Don't look at me."]], 8)}
 `);
   // Pim crouched by the pillar with an empty bowl (the noodle cook's two bowls)
   addLifeScene(`
 scene pim "Pim with an empty bowl"
 cast pm = ${look.pim} at 9.6 9.4 face E name "Pim" voice high pose crouch chat q-pim
 0     pm feel tired .6
-${talkLines(8, [
-  ["pm", "...Still hungry."],
-], 8)}
+${talkLines(8, [["pm", "...Still hungry."]], 8)}
 `);
   if (typeof addChat === "function") {
-    addChat("wt-portA", { text: "Mind the crate. It's heavier than your rent.", opts: [["Teller's Rest?", "A hull up the line. Was."]] });
+    addChat("wt-portA", {
+      text: "Mind the crate. It's heavier than your rent.",
+      opts: [["Teller's Rest?", "A hull up the line. Was."]],
+    });
     addChat("wt-portB", { text: "If you're hauling, we're full. If you're not, mind out.", opts: [["Just passing.", null]] });
-    addChat("wt-debtA", { text: "It's still my door. I just pay for it twice.", opts: [["Sorry.", "Don't be. Be careful who you owe."]] });
+    addChat("wt-debtA", {
+      text: "It's still my door. I just pay for it twice.",
+      opts: [["Sorry.", "Don't be. Be careful who you owe."]],
+    });
     addChat("wt-debtB", { text: "She'll be fine. Everyone says that. Nobody is.", opts: [["Right.", null]] });
     addChat("wt-rumA", {
       text: "You didn't hear it from me. You didn't hear anything.",
       opts: [["Fusion? Really?", "Something that makes the wardens nervous. That's enough for me."]],
     });
-    addChat("wt-rumB", { text: "He talks. Talk gets people moved to the cranks.", opts: [["I'm not listening.", "Good. Keep it that way."]] });
+    addChat("wt-rumB", {
+      text: "He talks. Talk gets people moved to the cranks.",
+      opts: [["I'm not listening.", "Good. Keep it that way."]],
+    });
   }
   addLife("well", [
     { scene: "dark", near: [7, 25.5, 9], loop: true },

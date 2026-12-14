@@ -149,7 +149,8 @@ function introCast() {
     st.talk = introMeetTalk; // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
     st.hidden = introWaiting(); // he is late: not at the counter until he arrives (introArrive)
-    if (INTRO.step === 5) INTRO.say = introWaiting() ? INTRO_DATA.late.say : INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo
+    if (INTRO.step === 5)
+      INTRO.say = introWaiting() ? INTRO_DATA.late.say : INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo
   }
   const hob = personById("hob");
   if (hob) {
@@ -489,7 +490,14 @@ on("newgame", () => {
 // the intro is part of a save: where you are in it
 saveable(
   "intro",
-  () => ({ on: INTRO.on, step: INTRO.step, dressed: INTRO.dressed, met: INTRO.met, waited: INTRO.waited, waitT: INTRO.waitT || 0 }),
+  () => ({
+    on: INTRO.on,
+    step: INTRO.step,
+    dressed: INTRO.dressed,
+    met: INTRO.met,
+    waited: INTRO.waited,
+    waitT: INTRO.waitT || 0,
+  }),
   d => {
     INTRO.on = !!d.on;
     INTRO.met = !!d.met;

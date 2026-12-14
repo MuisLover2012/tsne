@@ -25,7 +25,10 @@
   addChat("dc-drinker", () => {
     const q = Q("orrin");
     if (q.out === "straight")
-      return { text: "Straight runner. Don't see many. I'd stand you a drink if I had the cells.", opts: [["Some other time.", null]] };
+      return {
+        text: "Straight runner. Don't see many. I'd stand you a drink if I had the cells.",
+        opts: [["Some other time.", null]],
+      };
     if (q.out === "pocket") return { text: "Dace. Broke. Always broke when it's my turn.", opts: [["Sorry.", null]] };
     if (q.out === "tipoff")
       return {
@@ -39,9 +42,14 @@
           [
             "He sent ten. Here.",
             "Ten. ...Ten's ten. You could've kept it and I'd never know. Huh.",
-            () => (short(10) ? "That's not ten. Come back when it is." : (questCells(-10, "to Orrin"), end("orrin", "straight"), null)),
+            () =>
+              short(10) ? "That's not ten. Come back when it is." : (questCells(-10, "to Orrin"), end("orrin", "straight"), null),
           ],
-          ["He says he's broke. Nothing.", "Broke. Always broke when it's my turn. ...Thanks for the walk.", () => void end("orrin", "pocket")],
+          [
+            "He says he's broke. Nothing.",
+            "Broke. Always broke when it's my turn. ...Thanks for the walk.",
+            () => void end("orrin", "pocket"),
+          ],
         ],
       };
     if (q.at === 1) return { text: "Well? Dace. On the plaza, by the parts shop. Thirty.", opts: [["Going.", null]] };
@@ -67,7 +75,11 @@
     };
   });
   // Dace hands over ten for Orrin, or buys your silence when he hears about the collectors
-  const takeTen = ["I'll take it to him.", "Go. Before I change my mind.", () => void (questCells(10, "Orrin's, from Dace"), questSet("orrin", 2))];
+  const takeTen = [
+    "I'll take it to him.",
+    "Go. Before I change my mind.",
+    () => void (questCells(10, "Orrin's, from Dace"), questSet("orrin", 2)),
+  ];
   addChat("q-dace", () => {
     const q = Q("orrin");
     if (q.out === "tipoff") return { text: "I was never here. Neither were you.", opts: [["Right.", null]] };
@@ -79,14 +91,21 @@
         opts: [
           [
             "Orrin. He wants his thirty.",
-            { text: "Thirty. ...I haven't got thirty. Here's ten. Tell him ten, and the rest after my next run.", opts: [takeTen] },
+            {
+              text: "Thirty. ...I haven't got thirty. Here's ten. Tell him ten, and the rest after my next run.",
+              opts: [takeTen],
+            },
           ],
           [
             "Pay, he says, or he tells the collectors about the cargo straps.",
             {
               text: "He WHAT. ...He'd sell me for thirty cells. Listen. You never found me. Five says you never found me.",
               opts: [
-                ["Five. I never found you.", "Good. I'm gone. The plaza was empty.", () => void (questCells(5, "from Dace"), end("orrin", "tipoff"))],
+                [
+                  "Five. I never found you.",
+                  "Good. I'm gone. The plaza was empty.",
+                  () => void (questCells(5, "from Dace"), end("orrin", "tipoff")),
+                ],
                 ["Just pay him.", { text: "...Fine. Ten. It's all I've got. The rest comes later.", opts: [takeTen] }],
               ],
             },
@@ -113,14 +132,22 @@
   const payFor = [
     "I'll pay his two.",
     "...You're paying for him? Cells are cells. Don't make a habit of it, they'll queue.",
-    () => (short(2) ? "You haven't got two. Go and find the boy, then." : (questCells(-2, "for Pim's bowls"), end("bowls", "paid"), null)),
+    () =>
+      short(2)
+        ? "You haven't got two. Go and find the boy, then."
+        : (questCells(-2, "for Pim's bowls"), end("bowls", "paid"), null),
   ];
   addChat("well-cook", () => {
     const q = Q("bowls");
-    if (q.out === "took") return { text: "There's the runner who gets things done. Bowl's on me, I said. Eat.", opts: [["Thanks.", null]] };
+    if (q.out === "took")
+      return { text: "There's the runner who gets things done. Bowl's on me, I said. Eat.", opts: [["Thanks.", null]] };
     if (q.out === "paid")
-      return { text: "Here's the one who pays for other people's dinners. Noodles? You pay for those too.", opts: [["Later.", null]] };
-    if (q.out === "let") return { text: "That boy's gone, and my cells with him. Noodles, one cell. Paid first now.", opts: [["Later.", null]] };
+      return {
+        text: "Here's the one who pays for other people's dinners. Noodles? You pay for those too.",
+        opts: [["Later.", null]],
+      };
+    if (q.out === "let")
+      return { text: "That boy's gone, and my cells with him. Noodles, one cell. Paid first now.", opts: [["Later.", null]] };
     if (q.at === 2)
       return {
         text: "Well? My two cells.",
@@ -136,7 +163,11 @@
     if (q.at === 1)
       return {
         text: "Well? Did you find him?",
-        opts: [payFor, ["Couldn't find him.", "Course not. Gone up the stair with my cells.", () => void end("bowls", "let")], ["Still looking.", null]],
+        opts: [
+          payFor,
+          ["Couldn't find him.", "Course not. Gone up the stair with my cells.", () => void end("bowls", "let")],
+          ["Still looking.", null],
+        ],
       };
     return {
       text: "Noodles, hot. One cell a bowl. ...Unless you're that boy. Two bowls, and he paid me with a dead cell.",
@@ -159,7 +190,8 @@
   addChat("q-pim", () => {
     const q = Q("bowls");
     if (q.out === "took") return { text: "...You again. I've got nothing left. Honest.", opts: [["Sorry.", null]] };
-    if (q.out === "paid") return { text: "You paid her? For me? ...Why? ...Thanks, runner. The Oath keep you.", opts: [["Eat slower.", null]] };
+    if (q.out === "paid")
+      return { text: "You paid her? For me? ...Why? ...Thanks, runner. The Oath keep you.", opts: [["Eat slower.", null]] };
     if (q.out === "let") return { text: "Going, going!", opts: [["Go.", null]] };
     if (q.at === 2) return { text: "You've got it. Go on, then. Tell her it was warm.", opts: [["Right.", null]] };
     if (q.at === 1)
@@ -171,7 +203,11 @@
             {
               text: "I haven't got two! Mam's on the cranks fourteen hours and water's a cell a litre. ...Fine. Here. That's all of it.",
               opts: [
-                ["(Take it.)", "Hope the noodles are warm, then.", () => void (questCells(2, "Pim's last"), questSet("bowls", 2))],
+                [
+                  "(Take it.)",
+                  "Hope the noodles are warm, then.",
+                  () => void (questCells(2, "Pim's last"), questSet("bowls", 2)),
+                ],
                 ["Keep it.", "...What? Why? ...All right."],
               ],
             },
@@ -206,8 +242,7 @@
       called: "You called the card under Kesh's wrist. He paid you two to sit somewhere else.",
     },
   });
-  const sit = (n, out, why) => () =>
-    short(2) ? "Come back when you've two." : (questCells(n, why), end("cards", out), null);
+  const sit = (n, out, why) => () => (short(2) ? "Come back when you've two." : (questCells(n, why), end("cards", out), null));
   addChat("q-kesh", () => {
     const out = Q("cards").out;
     if (out === "cheat") return { text: "Not you. Hands where I can see them, quick-fingers.", opts: [["Fair.", null]] };

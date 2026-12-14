@@ -1076,7 +1076,8 @@ you, more so if they were close.
 | 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch checker (`actTouches`, `actCheck`), life walks that turn without snapping (`walkFacing`) and people who stay put when you talk to them (`actAnchored`, `ACT.turnTo`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
 | 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), moving between levels keeping your things (`introGo`), a level's `exits` (`introExit`), meeting the man at the bar (`introMeetTalk`, `introMet`, the "To be continued" card). Words in `content/intro.js`. The lift's car is `content/lift-car.js` |
 | 18x-transit | the lift ride as a seamless loading screen, for any level with a `lift` (`transitRide`, `rideTick`, `arriveTick`): a heavy car's motion (`transitSpeed`: brake sag, S-curve start and stop, bob and settle; `transitBody`: knee spring, sway, tremble), the motor hum (`transitHum`) and lift sounds, doors that ease, lamps passing the gap at speed, the floor counter by distance; the next level's slow work built a few ms a frame (`transitPrep`, a cache for `voxPerson`), the swap at the stop with the light baked round the car only and the rest over the next frames (`buildMore`), the people's first models meshed behind still doors (`transitWarm`). The car is `content/lift-car.js` |
-| 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro |
+| 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
+| 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
@@ -1144,6 +1145,23 @@ and stays unarmed through level changes (`introGo` sets `P.gun` to 0). Hob's tal
 time."), then the job lines, then the one answer; Esc out of it leaves "Talk to Hob" at the open door. Answers in any talk only appear when the line has
 finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
 they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
+
+**The man is late, and side jobs while you wait** (round 4). The first time you walk into the Dry Cell he is not at the counter: a line says he
+is late, the quest step reads "Wait for the man", the keeper says so too. You are free in the bar and the Well; he comes 6 s after you finish a side
+job (not before 25 s of waiting) or after 150 s (`INTRO_DATA.late`, `introWaiting`, `introArrive` in 18u). In the bar you see him come in and walk to
+the counter (life scene `strangerin`, then the real person stands there); in the Well word reaches you. His first line gets a second sentence when he
+has heard what you did (`late.comments`). Saved (`waited`, `waitT` in the intro part). Three side jobs, `content/quests/intro-side.js` (quests:
+`js/18y-quests.js`; talks that follow the quest: `addChat` with a function):
+- **Orrin's thirty**: Orrin, drunk at the counter, sends you to Dace on the plaza (by the parts shop), who owes him thirty. Dace gives you ten for
+  him; hand it over (Orrin thanks you), or keep it and say Dace paid nothing; or tell Dace that Orrin will go to the collectors: he pays you five
+  to say you never found him and leaves the Well.
+- **Two bowls short**: Tamsa at the noodle counter was paid with a dead cell by Pim, a hungry kid by the west pillar. Shake his last two cells
+  out of him for her (a free bowl), pay his two yourself, or tell him to run (he's gone).
+- **High card**: Kesh deals for two cells at the smoker's table. Play fair and lose (the card under his wrist), palm a card and take four (the
+  keeper has heard), or call his card out (he pays two to make you go away). One hand only.
+People greet you after by how it ended. **Overheard talk** (`content/life/*-talk.js`, timed by `talkLines` in 18w): the rent ("Hob been
+round?") and a convoy at the docks in Berth Row; a ship gone dark, a sold berth and a fusion rumour in the Well; a salvage run gone bad and
+Kesh's table in the Dry Cell.
 
 **The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7; the level is 43 wide with the docks corridor),
 its plan and sections drawn in the level file's top comment. Three floors step down toward the middle like terraces: the deck and the top
