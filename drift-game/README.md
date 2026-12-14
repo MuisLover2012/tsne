@@ -1282,10 +1282,24 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
   looks inside the box the gun was drawn in (`FB_BOX`, 03a). The pool is fixed typed arrays: no garbage per frame.
 
 ## Tools
-- `node drift-game/tools/smoke.js` (about 8 minutes; `--shots` saves screenshots to /tmp): start, movement, slide,
+- `node drift-game/tools/smoke.js` (`--shots` saves screenshots to /tmp). It runs in sections, each in its own browser context
+  that is closed when the section ends (so memory is given back): `core` (the training room, most checks), `gpu`, `editor`,
+  `intro` (the playable intro, Berth Row to the docks), `lift` (the lift ride and the chat), `speed` (frame cost of the intro places) and `deck`. To try just your part:
+  `--only intro` (or `--only intro,lift`; `--list` shows the names), `--until "text"` stops a section right after the first check
+  whose name contains the text, `--timing` puts the elapsed seconds before each check, `--noseed` turns off the fixed random
+  numbers. Every page gets the same seeded `Math.random`, so a check does the same thing every run (a check that fails now fails
+  every time: that is a real fail, not luck). Checks that wait on the machine's speed (the live key loop, the lift ride's slow
+  build) wait for the result instead of a fixed time. It checks: start, movement, slide,
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
+- `node drift-game/tools/framehash.js --save` then `node drift-game/tools/framehash.js` (a minute or two): proves a change
+  keeps the pictures identical. It draws every level in `LEVELS` from 5 fixed spots (the spawn and four spread through the
+  map, each facing its longest view) with a fixed clock and fixed random numbers, and hashes each frame after the finishing
+  pass. `--save` writes the baseline (`/tmp/framehash/base.json` and a small picture per spot); with no flag it compares and
+  lists the spots that changed with the pixel count, and saves `diff-LEVEL--SPOT.png` (baseline | now | changed pixels red).
+  Exit code 1 if any spot changed. Save the baseline on the commit you start from, before your change. `--levels a,b`,
+  `--spots N`, `--list` (print all hashes), `--base FILE`, `--out DIR`, `--quality 1|1.5|2`.
 - `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
