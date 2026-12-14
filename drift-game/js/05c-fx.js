@@ -127,6 +127,32 @@ const FXK = {
     front: true,
     tink: "tink",
   },
+  // a drop of water falling from a leak: a pale bead with a short streak; it bursts into a splash where it lands
+  drop: {
+    draw: "solid",
+    streak: 0.02,
+    ramp: [
+      [0, 170, 196, 214, 1],
+      [1, 150, 180, 200, 1],
+    ],
+    s0: 0.006,
+    s1: 0.006,
+    drag: 0,
+    g: 9,
+    splash: "splash",
+  },
+  // the splash of a drop on the deck: a few fine beads flicked up and gone
+  splash: {
+    draw: "solid",
+    ramp: [
+      [0, 180, 204, 220, 1],
+      [1, 120, 150, 170, 1],
+    ],
+    s0: 0.004,
+    s1: 0.003,
+    drag: 1,
+    g: 7,
+  },
   // a puff of cold gas from a suit's or a ship's thrusters in vacuum: white, gone in a moment as it spreads
   coldgas: {
     draw: "smoke",
@@ -351,6 +377,27 @@ function fxBurst(k, x, y, z, n, speed, life, o = {}) {
     );
   }
 }
+// a pop of sparks from a broken panel at x y z (thrown along dir), a flash of light of colour c and a sound
+function fxPop(x, y, z, dir, n, c, snd) {
+  fxBurst("spark", x, y, z, n, 2.4, 0.6, { dir, spread: 0.6 });
+  DLIGHTS.push({ k: "flash", x, y, r: 2.2, i: 1.1, c, lv: 1 });
+  sfx(snd, 0.2, { pos: [x, y] });
+}
+// a drop let go from a leak at x y z: it falls, splashes on the deck and is gone; returns how long it falls (for its plip)
+function fxDrip(x, y, z) {
+  fxEmit("drop", x, y, z, 0, 0, -0.2, 3);
+  return Math.sqrt((2 * z) / FXK.drop.g);
+}
+// a panel shorting out: a hard electric crack
+SFX.zap = (nz, tone) => {
+  nz(0.05, 6000, 2500, 0.18, "highpass", 0.7);
+  tone("sawtooth", 180, 90, 0.06, 0.06);
+};
+// a drop landing in water or on the deck
+SFX.plip = (nz, tone) => {
+  tone("sine", 1500, 620, 0.07, 0.07);
+  nz(0.03, 3000, 1800, 0.03, "bandpass", 2);
+};
 // a spray as it looks age seconds after it left x y z, worked out from a seed rather than moved frame by frame (a
 // cutscene is drawn from its clock): the same n particles as fxBurst, each slowed by its kind's drag, carried along by
 // base (the source's velocity) and gone once its own life is over. o: dir, spread, base, size, bright as fxBurst
@@ -451,6 +498,11 @@ function fxTick(dt, deck) {
       else FXP[o + 1] = ny;
       if (nz < 0.005) {
         nz = 0.005;
+        if (K.splash && !FXF[i]) {
+          FXF[i] = 1; // a drop: a splash where it lands, and it is gone
+          fxBurst(K.splash, FXP[o], FXP[o + 1], 0.01, 4, 0.7, 0.22, { dir: [0, 0, 1], spread: 0.9 });
+          FXA[a] = FXA[a + 1];
+        }
         if (K.tink && !FXF[i]) {
           FXF[i] = 1;
           sfx(K.tink, 0.5);
