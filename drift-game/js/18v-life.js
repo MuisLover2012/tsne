@@ -233,7 +233,7 @@ function lifeDraw() {
     }
   }
 }
-// the level's decay: a steam leak (with haze), sparks from a dying panel, a drip into a bucket
+// the level's decay: a steam leak (with haze), sparks from a dying panel, a shorting panel's fits, a drip into a bucket
 function lifeFx(dt) {
   for (const f of LIFE.fx) {
     if (Math.hypot(f.x - P.x, f.y - P.y) > 16) continue;
@@ -249,13 +249,17 @@ function lifeFx(dt) {
       if (f.haze) hazeAdd(f.x + f.dir[0] * 0.5, f.y + f.dir[1] * 0.5, f.haze * dt);
       continue;
     }
+    if (f.k === "short" && f.pops > 0 && (f.pt -= dt) <= 0) {
+      fxPop(f.x, f.y, f.z, f.dir, 3, [200, 220, 255], "zap"); // one crack of a shorting panel's fit
+      f.pops--;
+      f.pt = 0.04 + Math.random() * 0.12;
+    }
+    if (f.land && TIME >= f.land) (sfx("plip", 0.3, { pos: [f.x, f.y] }), (f.land = 0));
     if ((f.t -= dt) > 0) continue;
     f.t = f.every[0] + Math.random() * (f.every[1] - f.every[0]);
-    if (f.k === "sparks") {
-      fxBurst("spark", f.x, f.y, f.z, f.n + ((Math.random() * 4) | 0), 2.4, 0.6, { dir: f.dir, spread: 0.6 });
-      DLIGHTS.push({ k: "flash", x: f.x, y: f.y, r: 2.2, i: 1.1, c: [255, 190, 120], lv: 1 });
-      sfx("tink", 0.2, { pos: [f.x, f.y] });
-    } else if (f.k === "drip") sfx("tink", 0.16, { pos: [f.x, f.y] });
+    if (f.k === "sparks") fxPop(f.x, f.y, f.z, f.dir, f.n + ((Math.random() * 4) | 0), [255, 190, 120], "tink");
+    else if (f.k === "short") ((f.pops = 2 + ((Math.random() * 4) | 0)), (f.pt = 0));
+    else if (f.k === "drip") f.land = TIME + fxDrip(f.x, f.y, f.z);
   }
 }
 // scenes that ran to their end are kept in a save, so they are not played twice

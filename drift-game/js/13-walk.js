@@ -1873,7 +1873,7 @@ function walkPost() {
     const R0 = Math.min(46 * RS, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
     if (q[0] < -R0 * 3 || q[0] > W + R0 * 3 || q[1] < -R0 * 3 || q[1] > H + R0 * 3) continue;
     const col = L.c || lc,
-      i = (((A.hi || 0.3) * Math.min(1.3, L.i) * (L.fl ? flick : 1)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
+      i = (((A.hi || 0.3) * Math.min(1.3, L.i) * lampLevel(L)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
       h = { x: q[0], y: q[1], z: q[2], r: R0, i, c: col };
     // a cone of light falling from the lamp to the deck, seen in the dusty air
     if (L.cone !== false) {
