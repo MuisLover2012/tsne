@@ -27,6 +27,7 @@
 //   7  23   shut, empty (unlocked)                 the door that sticks half open, sparking
 //   8  26   shut, empty (unlocked)                 shut; steam leak, a bin and a bucket on the wall at x 25
 // The patched wall panel (sparks) is at x 22 on the north wall; the dead-lamp stretch is x 17 to 23.
+// The hall's west end (x 0, y 7..8) is a sealed bulkhead (tile F); a hazard strip lies before it and one on the lift's sill.
 (() => {
   const AMBER = [255, 168, 92],
     COLD = [110, 140, 190],
@@ -111,6 +112,9 @@
   }
   onHall("noticeBoard", 13.0, "N", 0.38); // the notice board with old job sheets, where the rib would be
   for (let x = 2; x <= 27; x += 2) props.push(["floorStrip", x, 8, 0]); // a dim strip down the middle of the floor
+  // the hall's west end: a sealed bulkhead (tile F on both cells of the end wall), a hazard strip on the floor before it and one
+  // on the lift's sill at the other end
+  for (const y of [7.5, 8.5]) props.push(["hazardStrip", 1.1, y, 0, 0], ["hazardStrip", 31.88, y, 0, 0]);
   // the washroom (S3): its sign, a lit door, toilets on the back wall, basins on the east wall
   props.push(["signBox", X0(3) + 0.5, 8.85, -PI / 2, 1.02]);
   props.push(
@@ -220,7 +224,14 @@
     doors,
     pairs: car.pairs,
     doorStyle: "frame",
-    tiles: { L: tilesL, N: tilesN }, // L brushed lift steel; N the bathroom's green tiles
+    tiles: {
+      L: tilesL,
+      N: tilesN,
+      F: [
+        [0, 7],
+        [0, 8],
+      ],
+    }, // L brushed lift steel; N the bathroom's green tiles; F the sealed bulkhead at the west end
     doorTex: { "*": "K", "32,7": "L", "32,8": "L" }, // cell doors on the row; the lift's own steel door
     props,
     lamps,

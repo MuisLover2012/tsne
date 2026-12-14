@@ -1094,7 +1094,7 @@ bar; off the row it says "the Dry Cell, at the bottom of the Well", `quest.below
 carry nothing and cannot fight: H, Tab, 1, 2, T, G, N, F, Q, a click and takedowns do nothing (wrapped in 18u). Skipping Hob's scene still
 gives the 5 cells. A save loaded on a fresh page puts the intro's cast back (`introCast`: Hob's talk, your shut door) and a load or Start over
 stops whatever held you (`introHalt`: the lift ride and its hum, a door's fade, the card). Nobody a storey above or below is offered for
-talk (`onMyFloor`, js/13j-people.js), nor anyone hidden. **Berth Row** is one level (`berth-row`, also `berth`), planned in an ASCII plan at the top of its file: a hall 2 cells wide (ceiling 1.4
+talk (`onMyFloor`, js/13j-people.js), nor anyone hidden. **Berth Row** is one level (`berth-row`, also `berth`), planned in an ASCII plan at the top of its file: its west end is a sealed bulkhead (tile `F`), with a hazard strip on the floor before it and one on the lift's sill; a hall 2 cells wide (ceiling 1.4
 through `ceils`, the berths 1.2) in structural bays of 3 cells (a `rib` on both walls in the middle of each wall, a berth door in the
 middle of each bay, a lamp per bay, `pipeRun` and `ventRound` on purpose), 9 berths a side. Rhythm breaks: the washroom with its lit sign
 and a line outside, a notice board, a dead-lamp stretch with a bedroll, a steam leak with a bin and bucket, a door stuck half open and

@@ -206,6 +206,21 @@ WTEX.K = wall(
   },
   { k: 51, dirt: 1.1, rv: 1 },
 );
+// a sealed bulkhead at a hall's dead end (tile F): one leaf of a pressure door a cell wide, welded shut: a heavy frame, a hazard
+// band at head height, a locking bar across the middle with its lock plate, a weld seam down the join (two cells make a pair)
+WTEX.F = wall(
+  (x, y) => {
+    if (y < 3) return plates(x, y);
+    if (x <= 1 || x >= 30) return [0, x === 1 || x === 30 ? 0.3 : 0]; // the join between two leaves
+    if (x <= 3 || x >= 28 || y === 3) return [15, 0.3]; // the frame
+    if (y >= 5 && y <= 8) return ((x + y) >> 2) & 1 ? [0, 0.1] : [4, -0.3]; // the hazard band
+    if (y === 4 || y === 9) return [0, 0];
+    if (y >= 15 && y <= 17) return y === 17 ? [0, 0] : x >= 14 && x <= 17 ? [12, -0.1] : [13, y === 15 ? 0.25 : 0]; // the locking bar, its lock plate
+    if ((x === 8 || x === 23) && (y === 12 || y === 21)) return [13, 0.4]; // bolt heads
+    return [14, -0.2 + ((y - 9) / 19) * 0.35 + ((x - 4) % 8 === 0 ? -0.15 : 0)];
+  },
+  { k: 60, dirt: 1.3, seed: 9004 },
+);
 // a framed door's leaf (13-walk frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
 // The texture spans the leaf's width and one cell of height from its foot, so a 0.9 leaf shows rows 4..31 (row 4 its top edge).
 // paint: the panel's colour; kind "cell" (a vision slit, stencil, handle, kick plate) or "lift" (brushed, a hazard band at the foot)
@@ -459,7 +474,12 @@ const wellPlate = riser => (x, y) => {
 };
 const wellBody = wellPlate(false);
 WTEX.w = Object.assign(mk(wellBody, { wear: 0, grain: 0.06, flat: true }), { wa: true });
-WV.well = [WTEX.w, WTEX.w, WTEX.w, Object.assign(mk(wellPlate(true), { wear: 0, grain: 0.06, flat: true }), { wa: true })];
+WV.well = [
+  WTEX.w,
+  WTEX.w,
+  WTEX.w,
+  Object.assign(mk(wellPlate(true), { wear: 0, grain: 0.06, flat: true, seed: 9001 }), { wa: true }),
+];
 // the Well's piers (tile I): the hall's frames, a steel column a cell square up to the roof: dark flanges, a braced web, a
 // bolted plate at every storey; a hazard band round its foot on the first storey only
 const pierBody = foot => (x, y) => {
@@ -472,8 +492,8 @@ const pierBody = foot => (x, y) => {
   if (Math.abs(x - 5 - d) < 1.2 || Math.abs(26 - x - d) < 1.2) return [15, 0.05]; // the braces
   return [14, 0.22 + (vnz(x / 6, y / 6, 96, 6) - 0.5) * 0.2];
 };
-WTEX.I = Object.assign(mk(pierBody(true), { wear: 0, grain: 0.06, flat: true }), {
-  up: mk(pierBody(false), { wear: 0, grain: 0.06, flat: true }),
+WTEX.I = Object.assign(mk(pierBody(true), { wear: 0, grain: 0.06, flat: true, seed: 9002 }), {
+  up: mk(pierBody(false), { wear: 0, grain: 0.06, flat: true, seed: 9003 }),
 });
 // the Well's tiles: O the outer wall, M U (and Y J on the inner fronts) a shut unit's door, lamp lit or dead, under concrete
 const withUp = (t, up) => Object.assign(Object.create(t), { up });

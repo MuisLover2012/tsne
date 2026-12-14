@@ -193,7 +193,7 @@ const rivet = (x, y, v, cx, cy) => {
   if (dx < 0 || dy < 0 || dx > 1 || dy > 1) return null;
   return v + (dx + dy === 0 ? -0.45 : dx + dy === 2 ? 0.45 : -0.1);
 };
-// every wall gets a shadowed cornice, a kick plate at the floor and grime that thickens toward the floor
+// every wall gets a shadowed cornice, a kick plate at the floor and grime that thickens toward the floor (o.seed: as in `mk`)
 function wall(body, o = {}) {
   const k = o.k || 1,
     trim = o.trim ?? 13,
@@ -239,7 +239,7 @@ function wall(body, o = {}) {
         low = Math.max(0, (y - 12) / 19);
       return [r[0], r[1] + (g - 0.45) * (0.25 + low * 0.9 * dirt) + (y >= 3 && y <= 5 ? 0.12 * (6 - y) : 0)];
     },
-    { hi, grain: o.grain, ht: o.ht },
+    { hi, grain: o.grain, ht: o.ht, seed: o.seed },
   );
 }
 const plates = (x, y) => {

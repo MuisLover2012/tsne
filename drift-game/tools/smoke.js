@@ -5153,11 +5153,11 @@ hide people
       r.lift = !!DOORS[LEVEL.lift.door[1] * MW + LEVEL.lift.door[0]] && LEVEL.lift.look && LEVEL.doorStyle === "frame" && LEVEL.lift.verb === "go up";
       r.shops = ["hall", "store", "loan", "debt", "clinic"].every(k => G.unit[k]) && Object.keys(G.shops).length >= 10;
       const bd = G.barDoor;
-      r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 5; // the Dry Cell's pair, the Hiring Hall, the lift's pair
+      r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 4; // the Dry Cell's pair, the lift's pair (the Hiring Hall is an open bay now)
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
       r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "#" && MAP[y][G.W - 1 - x] === "#") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 230;
+      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 230;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
@@ -5211,7 +5211,7 @@ hide people
       // lined up: one world-aligned concrete look for every plain wall, and two floor looks (the slab, the stair's treads) besides the lift's
       const fl = new Set();
       for (let y = 0; y < 28; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === ".") fl.add(CFL[y * MW + x]);
-      r.lined = WV.well.length === 1 && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size === 3; // the slab, the treads, the lane to the docks
+      r.lined = WV.well.every(t => t.wa) && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size === 3; // the slab, the treads, the lane to the docks
       // far copies: every texture has 64, 32, 16 and 8; the 16 copy of the Well's concrete keeps its joints whole (a full row and
       // column) and has no lone specks of another colour
       const c3 = WTEX.w.c3;
@@ -5231,7 +5231,7 @@ hide people
       return r;
     });
     check("well clean: no neon lettering; the units and the bar are marked by their light", clean.noLetters, clean);
-    check("well clean: one world-aligned concrete for every plain wall, one slab and one tread look on the floors", clean.lined, clean);
+    check("well clean: one world-aligned hull plate for every plain wall, one slab and one tread look on the floors", clean.lined, clean);
     check("far copies: textures have 16 and 8 copies that keep the Well's joints whole and drop lone specks", clean.far, clean);
     check("faces: a terrace's face takes a unit's front (level key `faces`), plain concrete above its first storey", clean.faces, clean);
     check("well clean: a lamp over every bay, pools of amber light on a dark ground, walls lit to the roof (`litz`)", clean.lit, clean);
@@ -5295,7 +5295,7 @@ hide people
       // a ship's structure: the piers are braced steel frames (tile I), a girder crosses the hall on every pair, the walls are
       // hull plate with a rib on each cell edge and a pipe run, no cloth awnings anywhere, hazard strips at the stair heads
       r.frames = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && !!WTEX.I.up;
-      r.girders = PROPS.filter(p => p.m === "girder4" && p.z > 5).length === 25;
+      r.girders = PROPS.filter(p => p.m === "girder4" && p.z + fh(p.x | 0, p.y | 0) > 6).length === 25;
       r.plate = WTEX.w.wa && WV.well.length > 1 && WV.well.every(t => t.wa);
       r.noCloth = !PROPS.some(p => /^awning/.test(p.m)) && !PROP_M.awning2;
       r.hazard = PROPS.filter(p => p.m === "hazardStrip").length >= 8;
@@ -5309,6 +5309,14 @@ hide people
       return { noScrap: !PROPS.some(p => p.m === "scrap"), pipes: PROPS.filter(p => p.m === "pipeRun").length >= 6 };
     });
     check("dry cell: no scrap heap on the bar's floor; a pipe run along its south wall", barTidy.noScrap && barTidy.pipes, barTidy);
+    // Berth Row: the hall's west end is a sealed bulkhead (tile F), hazard strips before it and on the lift's sill; the walls keep their looks
+    const rowEnd = await iv(() => {
+      INTRO.on = false;
+      introGo("berth-row");
+      const hz = PROPS.filter(p => p.m === "hazardStrip");
+      return { bulkhead: MAP[7][0] === "F" && MAP[8][0] === "F" && !!WTEX.F, strips: hz.filter(p => p.x < 2).length === 2 && hz.filter(p => p.x > 31).length === 2 };
+    });
+    check("berth row: a sealed bulkhead at the hall's west end, hazard strips before it and on the lift's sill", rowEnd.bulkhead && rowEnd.strips, rowEnd);
     // ---- the way to the docks: a cargo corridor off the deck that ends in the shut docks gate ----
     const docks = await iv(() => {
       const r = {};
