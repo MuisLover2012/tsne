@@ -81,6 +81,7 @@
     props = [],
     lamps = [],
     ceils = [],
+    fx = [],
     nowalk = [];
   for (let x = 0; x <= HALL.x1; x++) tiles.d.push([x, HALL.y0 - 1], [x, HALL.y1 + 1]);
   for (let y = HALL.y0; y <= HALL.y1; y++) tiles.g.push([1, y]); // the way back up to the Well: the gate's leaves
@@ -127,7 +128,8 @@
   props.push(["noticeBoard", 13.5, HALL.y1 + 0.97, N, 0.42]);
   props.push(["trolley", 7.4, 22.45, N], ["cargoBox", 14.5, 22.6, 0], ["cargoBox", 15.2, 22.6, 0], ["cargoBox", 14.85, 22.6, 0, 0.66]);
   props.push(["crateStack", 24.6, 22.6, 0.3], ["trolley", 26.6, 22.45, N], ["binS", 31.4, 20.3, 0]);
-  props.push(["bench2", 32.4, 22.75, N]);
+  props.push(["bench2", 32.4, 22.75, S]);
+  fx.push({ k: "sparks", x: 12.5, y: 20.1, z: 0.7, dir: [0, 1, 0.3], every: [5, 11], n: 3 }); // the panel the fitter works at
   // ---- the bay ----
   // its mouth: a lamp either side of the hallway's opening, on the quay's west wall
   for (const y of [19.5, 23.5]) (props.push(["hoodLampC", BAY.x0 + 0.06, y, E, 1.06]), lamp(BAY.x0 + 0.7, y, 1, CYAN, 1.4, 3.2));
@@ -136,7 +138,7 @@
     props.push(["wellPostC", 40.55, y, 0]);
     lamp(40.3, y, 1.3, COLD, 1.7, 4.6);
   }
-  for (const y of [6, 14.5, 28.5, 37]) lamps.push({ x: 36.5, y, z: 3.4, r: 6.5, i: 1.3, c: COLD, cone: false });
+  for (const y of [6, 14.5, 28.5, 37]) lamps.push({ x: 37, y, z: 3.6, r: 7, i: 1.6, c: COLD }); // (their shafts show in the dock's air)
   // each berth: an amber lamp over its collar, a post either side of the bridge's far end, the berth's cargo marshalled on the quay
   for (const b of BRIDGES) {
     const m = (b.y0 + b.y1 + 1) / 2;
@@ -150,7 +152,7 @@
     props.push(["cargoBox", 35.0, y, 0], ["cargoBox", 35.7, y, 0], ["cargoBox", 35.35, y, 0, 0.66]);
     props.push(["cargoBox", 35.0, y + 0.7, 0], ["crateStack", 35.8, y + 0.75, 0.2], ["trolley", 36.9, y + 0.2, S]);
   }
-  props.push(["bench2", 34.25, 12.5, E], ["bench2", 34.25, 26.5, E], ["bench2", 34.25, 36.5, E], ["binS", 34.3, 25.4, 0]);
+  props.push(["bench2", 34.25, 12.5, Wd], ["bench2", 34.25, 26.5, Wd], ["bench2", 34.25, 36.5, Wd], ["binS", 34.3, 25.4, 0]);
   // cargo waiting on the berth heads, against the glass wall's piers
   props.push(["cargoBox", 50.55, 15.5, 0], ["crateStack", 50.6, 27.5, 0.2], ["cargoBox", 50.55, 5.5, 0], ["crateStack", 50.6, 38.5, 0]);
   // the gulf: dim lamps and cargo far below
@@ -225,6 +227,7 @@
     dress: 0,
     dust: 60,
     life: "docks",
+    fx,
     acoustics: {
       room: "concrete",
       floor: "concF",

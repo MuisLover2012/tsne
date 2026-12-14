@@ -4926,7 +4926,7 @@ hide people
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
       black: $("cutFade").style.opacity === "1",
       bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "undershirt",
-      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 4,
+      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 5, // (the last: follow the man to the docks)
       people: !!personById("hob"),
     }));
     check(
@@ -5281,11 +5281,12 @@ hide people
       r.signs = MAP[D.y0 - 1][35] === "d" && MAP[D.y1 + 1][35] === "d" && CFL[25 * MW + 35] === FLOOR_TEX.dockF[0] && CFL[25 * MW + 20] === FLOOR_TEX.dockF[0] && LEVEL.lamps.filter(l => l.x > 30 && l.c[2] > l.c[0]).length >= 3;
       r.cargo = PROPS.filter(p => p.m === "trolley").length >= 2 && PROPS.filter(p => p.m === "pipeRun").length >= 8 && PROPS.some(p => p.m === "cargoBox" && p.x > 30);
       // the gate at its end is shut: wall cells with the gate's look, and walking at it stops you
-      r.gate = [D.y0, D.y0 + 1, D.y1].every(y => MAP[y][D.x1 + 1] === "g") && !!WTEX.g.up;
+      const GD = DOORS[25 * MW + D.x1 + 1];
+      r.gate = [D.y0, D.y1].every(y => MAP[y][D.x1 + 1] === "g") && !!WTEX.g.up && !!GD && GD.hold === 0; // leaves either side of a held door
       Object.assign(P, { x: 27.5, y: 25.5, a: 0, vx: 0, vy: 0 });
       keys.KeyW = true; sim(2.5); r.enter = P.x > 31 ? true : P.x;
       sim(6); keys.KeyW = false;
-      r.shut = P.x > 38 && P.x < D.x1 + 1 ? true : P.x;
+      r.shut = P.x > 38 && P.x < D.x1 + 1.5 && LEVEL.id === "well" ? true : P.x;
       // a warden stands before it and turns you back, with a talk
       const L = LIFE.list.find(l => l.id === "dockgate"), w = L && actorAt(L.sc, "dg", 0.01);
       r.warden = !!w && Math.hypot(w.x - D.gate[0], w.y - D.gate[1]) < 2 && L.state === "run" && /closed/i.test((CHATS[(LIFE_CHAT.dockgate || {}).dg] || {}).text || "");
@@ -5294,7 +5295,7 @@ hide people
       r.passing = d1.x > D.x0 && d1b.x < D.x0;
       return r;
     });
-    check("well docks: a cargo corridor off the deck under its own low ceiling, marked by its colour (banded walls, a lit lane from the lift), pipes, trolleys and cargo, people coming out of it; at its end the docks gate, shut, and a warden who turns you back", Object.values(docks).every(v => v === true), docks);
+    check("well docks: a cargo corridor off the deck under its own low ceiling, marked by its colour (banded walls, a lit lane from the lift), pipes, trolleys and cargo, people coming out of it; at its end the docks gate with a door in it, shut, and a warden who turns you back", Object.values(docks).every(v => v === true), docks);
     const exit = await iv(() => {
       const r = {};
       if (!LEVELS["dry-cell"])
@@ -5379,9 +5380,13 @@ hide people
       r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're the runner, yeah?";
       talkPick(0);
       sim(1.5);
-      r.card = INTRO.lock === "card" && $("cutTitle").textContent === "To be continued" && INTRO.met && QUEST_LOG[0].steps[3].done();
-      sim(5);
-      r.free = !INTRO.lock && $("cutTitle").style.display === "none" && $("cutFade").style.display === "none";
+      // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
+      r.card = !INTRO.lock && INTRO.met && INTRO.docks === 1 && QUEST_LOG[0].steps[3].done() && trackedStep().t === INTRO_DATA.docks.step;
+      sim(1.2);
+      r.go = st.bark === INTRO_DATA.docks.go;
+      Object.assign(P, { x: 4.6, y: 6.5 }); // you follow (left behind, he would wait for you)
+      sim(14);
+      r.free = !INTRO.lock && $("cutTitle").style.display !== "flex" && $("cutFade").style.display === "none" && !personById("stranger") && INTRO.manLv === 1;
       // and the door out leads back to the Well, arriving where its level says
       const ex = CUR.things.find(t => t.n === "The Well");
       P.x = ex.x + 1;
@@ -5390,10 +5395,117 @@ hide people
       sim(0.3);
       ex.f();
       sim(2.5);
-      r.back = LEVEL.id === "well" && !INTRO.lock;
+      r.back = LEVEL.id === "well" && !INTRO.lock && !!INTRO.man && INTRO.man === personById("stranger"); // he waits outside
+      INTRO.docks = 0; // (the checks after this one are of the intro before the walk)
+      introGo("well");
       return r;
     });
-    check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, the card shows and you are free; the door leads back", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    check("intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside", Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)), bar);
+    // ---- the docks (content/levels/docks.js, content/life/docks.js, js/04f-docks.js, js/13r-dockships.js) ----
+    const dock = await iv(() => {
+      const r = {},
+        G = DOCKS_GEO,
+        fh = (x, y) => CUR.fh[y * MW + x];
+      INTRO.on = false;
+      introGo("docks");
+      // a long hallway that goes down one floor by a stair, under its own ceiling, from a lock like the Well's
+      r.hall = G.hall.x1 - G.hall.x0 >= 28 && fh(6, 21) === 5.5 && fh(30, 21) === 4 && [17, 18, 19, 20, 21, 22].every((x, i) => Math.abs(fh(x, 21) - (5.25 - i * 0.25)) < 1e-6);
+      r.lock = !!DOORS[21 * MW + 4] && MAP[21][1] === "g" && CUR.ch[21 * MW + 3] < CUR.ch[21 * MW + 8] && LEVEL.exits[0].to === "well" && LEVELS.well.exits.some(e => e.to === "docks" && e.in);
+      // the bay: a quay, a gulf four cells deep you cannot walk into, three bridges over it with girder sides, rails on every drop
+      const gulf = (x, y) => fh(x, y) === 0 && CUR.nowalk[y * MW + x];
+      r.gulf = gulf(44, 5) && gulf(44, 15) && gulf(44, 28) && gulf(44, 38) && G.gulf.x1 - G.gulf.x0 >= 5;
+      r.bridges = G.bridges.length === 3 && G.bridges.every(b => fh(44, b.y0) === 4 && !CUR.nowalk[b.y0 * MW + 44] && CUR.faces[b.y0 * MW + 44] === "j");
+      r.rails = PROPS.filter(p => /^wellRail/.test(p.m)).length >= 30;
+      // the glass wall looks out on three big ships moored alongside, bigger hulls further out, the fleet's lights; no planet
+      const V = LEVEL.view,
+        near = V.layers.reduce((a, b) => (a.d < b.d ? a : b));
+      r.glass = LEVEL.tiles.f.length >= 25 && LEVEL.tiles.a.length === 7 && !!CUR.view && WTEX.f.mc && WTEX.a.up === WTEX.f.up;
+      r.ships = near.ships.length === 3 && near.ships.every(q => !!VIEW_HULLS[q[3]] && q[2] > 1) && V.layers.length >= 4 && !V.concord && V.stars > 100;
+      // you can walk from the lock down the hall, over the middle bridge to the collar; the rail stops you at the gulf
+      Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: 0, vx: 0, vy: 0 });
+      keys.KeyW = true;
+      sim(30);
+      r.walk = P.x > 50 && Math.abs(P.y - 21.5) < 0.6 ? true : [P.x, P.y];
+      Object.assign(P, { x: 39.5, y: 28.5, a: 0, vx: 0, vy: 0 });
+      sim(3);
+      keys.KeyW = false;
+      r.railed = P.x < 41 ? true : P.x;
+      // life: 8 scenes, 15+ people, all with a talk, the porters cross the bridge with their packs, no hands out of reach
+      sim(2);
+      const cast = LIFE.list.flatMap(L => L.sc.order.filter(id => !L.sc.actors[id].item && !L.sc.actors[id].prop).map(id => [L.id, id]));
+      r.life = LIFE.list.length >= 8 && cast.length >= 15 && cast.every(([s, id]) => CHATS[(LIFE_CHAT[s] || {})[id]]) ? true : cast.length;
+      const po = LIFE.list.find(L => L.id === "porters"),
+        a0 = actorAt(po.sc, "portA", 1),
+        a1 = actorAt(po.sc, "portA", 12);
+      r.porters = po.state === "run" && a0.x < 41 && a1.x > 44 && Math.abs(a1.y - 20.55) < 0.2;
+      r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
+      return r;
+    });
+    check("docks: a lock and a long hallway down one floor by a stair, a bay with a quay, a railed gulf and three girder bridges to airlock collars, a glass wall onto three moored ships and the fleet (no planet), crews and cargo going aboard with talks", Object.values(dock).every(v => v === true), dock);
+    // ---- the walk with the man from the bar to the docks, and the intro's end there (js/18u-intro.js introDocks...) ----
+    const walk = await iv(() => {
+      const r = {};
+      INTRO.on = true;
+      introQuest(true);
+      INTRO.step = 6;
+      INTRO.met = true;
+      INTRO.docks = 1;
+      INTRO.manLv = 1;
+      introGo("well");
+      Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: LEVEL.arrive[2] });
+      const G = LEVEL.guide,
+        gate = DOORS[G.gate[1] * MW + G.gate[0]],
+        said = new Set();
+      // follow him at a few cells: across the plaza, up the stair, along the deck and the corridor to the gate
+      const follow = (secs, stop) =>
+        sim(secs, () => {
+          const m = INTRO.man;
+          if (!m || INTRO.lock || stop()) return (keys.KeyW = false);
+          if (m.bark) said.add(m.bark);
+          P.a = Math.atan2(m.y - P.y, m.x - P.x);
+          keys.KeyW = Math.hypot(m.x - P.x, m.y - P.y) > 1.8;
+        });
+      r.starts = !!INTRO.man && INTRO.man.state === "lead" && gate.hold === 0 && lifeOf("dockgate").hidden && lifeOf("dockpass").state === "run";
+      // he waits when you stay behind, and calls
+      sim(9);
+      r.waits = Math.hypot(INTRO.man.x - G.from[0], INTRO.man.y - G.from[1]) < INTRO_DATA.docks.far + 1.5 && Math.hypot(INTRO.man.vx, INTRO.man.vy) < 0.2 ? true : [INTRO.man.x, INTRO.man.y];
+      follow(60, () => INTRO.guide.there);
+      keys.KeyW = false;
+      r.led = INTRO.guide.there && INTRO.man.x > 42 && gate.hold === 1 ? true : [INTRO.man.x, INTRO.man.y, gate.hold];
+      r.talks = G.says.every(q => said.has(q[3])) ? true : [...said];
+      // the save keeps the walk
+      const sv = SAVERS.introdocks.save();
+      r.saved = sv.on === 1 && sv.lv === 1;
+      // through the gate and the lock to the docks: he is ahead in the hallway
+      Object.assign(P, { x: 39.5, y: 25.5, a: 0, vx: 0, vy: 0 });
+      keys.KeyW = true;
+      sim(6, () => LEVEL.id !== "docks");
+      keys.KeyW = false;
+      sim(1.5);
+      r.through = LEVEL.id === "docks" && INTRO.manLv === 2 && !!INTRO.man && INTRO.man.x > P.x ? true : LEVEL.id;
+      follow(60, () => INTRO.guide.there);
+      // on the quay beside him: his last line, then the card, then you are free and the quest is done
+      follow(8, () => false);
+      r.card = INTRO.lock === "card" && INTRO.docks === 2 && said.has(INTRO_DATA.docks.end.line) ? true : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
+      sim(1.2);
+      r.title = $("cutTitle").textContent === "To be continued" && $("cutTitle").style.display === "flex";
+      sim(5);
+      r.free = !INTRO.lock && $("cutTitle").style.display === "none" && QUEST_LOG[0].steps.every(q => q.done());
+      r.stays = INTRO.man.talk().text === INTRO_DATA.docks.end.after;
+      // back up to the Well: the lock, the gate standing open, the man not there
+      const ex = CUR.things.find(t => t.n === "The Well");
+      Object.assign(P, { x: ex.x + 1, y: ex.y, a: Math.PI });
+      ex.f();
+      sim(2.5);
+      r.back = LEVEL.id === "well" && P.x > 42 && DOORS[25 * MW + 41].hold === 1 && !INTRO.man;
+      INTRO.docks = 0;
+      INTRO.on = false;
+      introQuest(false);
+      introGo("well");
+      r.shutAgain = DOORS[25 * MW + 41].hold === 0;
+      return r;
+    });
+    check("intro: after the meeting the man leads you across the Well (waits for you, says his lines), the docks gate opens for him, through the lock and down the hallway to the dock; there his last line and the To be continued card; the save keeps it; the way back up is open", Object.values(walk).every(v => v === true), walk);
     const looks = await iv(() => {
       const r = {},
         w = LEVELS["berth-row"].people.find(p => p.id === "hob").wear;
@@ -6180,7 +6292,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       };
       const r = {}; // two rounds, each place keeps its quicker one
       for (let round = 0; round < 2; round++)
-        for (const id of ["training", "berth-row", "well", "dry-cell"]) r[id] = Math.min(r[id] ?? 1e9, cost(id));
+        for (const id of ["training", "berth-row", "well", "dry-cell", "docks"]) r[id] = Math.min(r[id] ?? 1e9, cost(id));
       // and the cheap paths: clear air marches nothing, the warm wash is a table in the finish, not a layer
       introGo("berth-row");
       hazeClear();
@@ -6192,12 +6304,12 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.washOff = POST.wash === null;
       introGo("dry-cell");
       r.window = !!CUR.view && CUR.view.sky.pc instanceof Uint16Array && !CUR.view.sky.px; // laid out by columns
-      for (const k of ["training", "berth-row", "well", "dry-cell"]) r[k] = +r[k].toFixed(2);
+      for (const k of ["training", "berth-row", "well", "dry-cell", "docks"]) r[k] = +r[k].toFixed(2);
       return r;
     });
     check(
-      "intro speed: Berth Row, the Well and the Dry Cell each draw within 1.5x the training deck's frame; clear air, the warm wash and the fleet window take their cheap paths",
-      ["berth-row", "well", "dry-cell"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window,
+      "intro speed: Berth Row, the Well, the Dry Cell and the docks each draw within 1.5x the training deck's frame; clear air, the warm wash and the fleet window take their cheap paths",
+      ["berth-row", "well", "dry-cell", "docks"].every(k => speed[k] <= speed.training * 1.5) && speed.clearAir && speed.washTable && speed.washOff && speed.window,
       speed,
     );
     const anim = await iv(() => {
