@@ -54,11 +54,6 @@ const turn3 = (M, v) => [
     M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
     M[6] * v[0] + M[7] * v[1] + M[8] * v[2],
   ],
-  turnBack3 = (M, v) => [
-    M[0] * v[0] + M[3] * v[1] + M[6] * v[2],
-    M[1] * v[0] + M[4] * v[1] + M[7] * v[2],
-    M[2] * v[0] + M[5] * v[1] + M[8] * v[2],
-  ],
   turnMul = (A, B) =>
     [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
       i => A[i - (i % 3)] * B[i % 3] + A[i - (i % 3) + 1] * B[(i % 3) + 3] + A[i - (i % 3) + 2] * B[(i % 3) + 6],
@@ -335,12 +330,8 @@ function touchSurface(F, from, dir, far = 0.5) {
   return null;
 }
 // where a point of the body plan ([across, forward, height] from between the feet, heights as on a standing body) is
-// in the world for a body drawn as b whose hips sit U below standing, and a world point in that plan
-const bodyPoint = (b, U, p) => frameWorld(rigFrame(b), planGrid([11.5 + p[0], 11 + p[1], p[2] + U])),
-  bodyPlan = (b, U, w) => {
-    const p = gridPlan(frameGrid(rigFrame(b), w));
-    return [p[0] - 11.5, p[1] - 11, p[2] - U];
-  };
+// in the world for a body drawn as b whose hips sit U below standing
+const bodyPoint = (b, U, p) => frameWorld(rigFrame(b), planGrid([11.5 + p[0], 11 + p[1], p[2] + U]));
 // the arm for a touch. b: how the body is drawn (any model of the person will do for b.m: only its place is read), U
 // how far its hips sit below standing and BW its build's width (a model's limbs.U and limbs.BW), rig and head what it
 // will be built with. The palm of hand i (0 left, 1 right) goes on the world point at, facing the world direction n
