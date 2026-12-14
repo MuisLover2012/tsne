@@ -5620,6 +5620,8 @@ hide people
       return { out: !!t && t.a() === "go out" };
     });
     check("intro: the Dry Cell's door back to the Well says 'go out', not 'go in'", outDoor.out, outDoor);
+    const hobChat = await rv(() => ({ chat: (LIFE_CHAT.hobround || {}).hob === "row-hob" && !!CHATS["row-hob"] }));
+    check("intro: Hob on his round after the cells has his own word for you (not a stranger's brush-off)", hobChat.chat, hobChat);
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };

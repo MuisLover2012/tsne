@@ -220,7 +220,7 @@ cast dena = look "{'skin':3}" at 11.5 4.5 face S hidden name "Dena" voice oldwom
       .join("\n");
   addLifeScene(`
 scene hobround "Hob knocks on the next late payer"
-cast hob = hob at 8.5 8.3 face E
+cast hob = hob at 8.5 8.3 face E chat row-hob
 cast dena = ${look.inn} at 11.5 4.5 face S hidden name "Dena" voice oldwoman
 0.5   hob walk to 11.5 7.45 face N speed 0.85
 >     hob feel tired .8
@@ -284,6 +284,7 @@ cast ot = ${look.out} at 20.5 3.8 face S name "Runner" voice woman chat row-ot
   // ---- talk (E): every person in the hall has a word, dry and short (js/18w-chat.js) ----
   if (typeof addChat === "function") {
     const talk = (id, text, ...opts) => addChat(id, { text, opts });
+    talk("row-hob", "Go on, kid. The bar. Before I change my mind.", ["Thanks again, Hob.", null]); // Hob on his round, after the cells
     talk("row-tarn", "Back off. Cells are cells.", ["He owes you?", "Three cells. Since the last run."], ["Sorry.", null]);
     talk("row-venn", "Don't. Not today.", ["Need a hand?", "Three cells. You got three cells?"], ["No. Sorry.", null]);
     talk("row-ketch", "Mind your own.", ["Just passing.", "Then pass."], ["What's this row?", "Berth Row. Beds for runners. Cheap, till you can't pay."]);
