@@ -820,9 +820,10 @@ function ringLamp(d, res) {
 }
 
 // flat and wall-mounted things you can walk through or past: no footprint (a negative half width is never reached), no shadow
-const WALL_FIT = ["rug", "wallShelf", "mirrorCab", "towelRail", "noticeBoard", "ventRound", "pipeRun", "doorPlate", "liftPanel"].concat(
-  ["handrail", "stripLamp", "signBox", "signBoxC", "signBoxG", "signBoxR", "lampRing", "lampRingL", "drainGrate", "deskLamp"],
-);
+const WALL_FIT = (
+  "rug wallShelf mirrorCab towelRail noticeBoard ventRound pipeRun doorPlate liftPanel handrail stripLamp signBox signBoxC " +
+  "signBoxG signBoxR lampRing lampRingL drainGrate deskLamp"
+).split(" ");
 for (const m of WALL_FIT) Object.assign(PROP_M[m], { thru: true, noShadow: true });
 // thin seats and stands cast no shadow either
 for (const m of ["micStand", "riser", "barStool", "chairS", "chairB", "stoolHigh"]) PROP_M[m].noShadow = true;
@@ -916,9 +917,10 @@ on("built", () => {
 });
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
-for (const m of ["bed", "desk", "armchair", "wardrobe", "locker", "toiletT", "basinT", "barRound", "tableR", "riser", "backShelf"].concat(
-  ["stall", "crateStack", "bench2", "counterShop", "planterDead", "column", "parapet", "bedroll"],
-))
+for (const m of (
+  "bed desk armchair wardrobe locker toiletT basinT barRound tableR riser backShelf stall crateStack bench2 counterShop " +
+  "planterDead column parapet bedroll"
+).split(" "))
   PROP_M[m].noVault = true;
 for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) PROP_M[m].step = true;
 

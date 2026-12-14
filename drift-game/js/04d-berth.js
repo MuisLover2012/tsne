@@ -110,8 +110,7 @@ Object.assign(PROP_M, {
     k.box(2, 5, 2, 5, 0, 1, 4);
   }),
 });
-for (const m of ["doorlamp", "pipeJoint", "cable", "scrap", "bucket"])
-  PROP_M[m].noShadow = true;
+for (const m of ["doorlamp", "pipeJoint", "cable", "scrap", "bucket"]) PROP_M[m].noShadow = true;
 
 // ---- walls ----
 // a sealed bulkhead at a hall's dead end (tile F): one leaf of a pressure door a cell wide, welded shut: a heavy frame, a hazard

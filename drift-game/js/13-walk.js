@@ -1480,12 +1480,7 @@ function drawWalls(CE, FK) {
           continue;
         }
         const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (none under a texture hung from its top)
-        FB[y * W + x] = shade(
-          c,
-          KNEE(sb - (zf < LZ ? lm : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO),
-          x,
-          y,
-        );
+        FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
       }
     };
     // the underside of a roof, an archway or a skyway overhead, from where the ray enters the cell to where it leaves
