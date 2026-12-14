@@ -44,6 +44,9 @@ Each layer only uses the ones below it.
   captain's cabin, cargo hold, engine room and a lock whose hatch takes you on a spacewalk round the runner itself
   (`content/levels/runner.js`); the cockpit round you while you fly, with live screens (`17l-helm`); docking shown from
   outside, at the station and onto a hulk you board (`17m-dock`).
+- [x] **Runner Seven, lived in.** Rebuilt from sem's cutaway and night shot: small and cramped, stern to bow a cargo hold,
+  a living cabin with a messy bunk and its screen, a machinery bay and a cockpit with a work desk; night-blue (a level
+  `grade`), grimy and worn (`wear`, `grime`), new props in `04i-ship`; a dingy hull outside (`RUNNER_WEAR`).
 - [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
   (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
   (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).

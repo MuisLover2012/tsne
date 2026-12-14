@@ -466,12 +466,17 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
   it in at a third of its hull, breaches and all.
 - **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
-  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven: the
-  lock at the stern (its outer hatch takes you on a spacewalk round the runner itself, where it hangs, to weld its
-  breaches), the aft passage between the engine room and the cargo hold (lockers: rounds back to 90, stims to 3), the
-  commons (the galley heats a ration: +25 health a minute; the mess table; the gear closet on the forward bulkhead),
-  the crew bunks and the captain's cabin (bunks: full health; a footlocker to store things), and the bridge at the
-  bow: the helm seat behind the flight console under a wide canopy of glass onto the fleet and the Concord. The helm
+  6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven, a
+  small, cramped, worn-out ship laid out like sem's cutaway and lit like their night shot (dark blue under the level's
+  `grade`, amber work lights on the machinery, screens glowing, grime and `wear` everywhere). From the stern: the lock
+  (its outer hatch takes you on a spacewalk round the runner itself, where it hangs, to weld its breaches); the cargo
+  hold, crates strapped in racks (lockers: rounds back to 90, stims to 3); the living cabin (the bunk in the wall with
+  its little screen: full health; the cabinets' heater: a ration, +25 health a minute; a round table with a plant; the
+  gear closet in the corner; clutter on the deck); the machinery bay, yellow drive machinery either side of the
+  walkway, a leaking pipe dripping into a bucket; and the cockpit: a work desk with screens and a holo plant (and the
+  footlocker to store things) behind the canopy's frame, then the helm seat behind the flight console under the glass
+  onto the fleet and the Concord. The ship props are in `js/04i-ship.js`. Outside she's dingy too: dark plating, patch
+  plates, rust runs and soot (`RUNNER_WEAR` in 18p-cutspace). The helm
   puts you back in the seat where you left off, in the cockpit view.
 - **The cockpit view** (17l-helm, V or d-pad up; always after sitting down at your own helm): you sit in the runner's
   nose behind the glass: the roof and its ribs overhead, the canopy frame, the flight console in front with three live
@@ -1066,6 +1071,7 @@ you, more so if they were close.
 | 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side; the docks' rot (round 5): dirty walls `dG dX dS dP wS wP`, floors `dockG dockO dockR dockM dockL dockLh`, broken fittings `dockPostDead`, `hoodLampDead`, `dockCables`, `dockPanel`, `dockDrum`, `dockPool` |
 | 04g-grime | a level's painted wear (`grime`): stains, rust, scorch, cracks, patch plates, worn stripes, dirt, corners, floor edges, walk lines, dents, puddles and oil, baked into copies of the wall and face (WEAR), floor (CFL) and ceiling (CCL) textures, shared where alike; test room `content/levels/wear-test.js` |
 | 04h-wear | a level's `wear`: base grime made from its map (wall feet, corners, ledge run-off, roof streaks, rust, floor edges, walk lines, ceiling soot) and worn pieces swapped in; worn piers (`Ir`, `Id`, `Ip`) and rails (`wellRailRust/Dent/Chain/Tape/BentN`); test room `content/levels/wear-test.js` |
+| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
 | 13r-dockships | the ships moored at the docks, as hull kinds for a `view` (`VIEW_HULLS`: `freighter`, `liner`, `tanker`), each with a lit docking collar |
 | 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax (what stays the same down a screen column in `viewColumn`; layers laid out by column, with each column's painted rows, by `viewColumns`), `viewGlow` the Concord's halo. Nothing runs on levels without a view |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |

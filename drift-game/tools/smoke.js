@@ -2983,18 +2983,24 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
     promptCB === standUp || step(4, () => (keys.KeyS = true));
     keys.KeyS = false;
     standUp();
-    const r = { glass: !!CUR.view && LEVEL.glass.length > 5, rooms: LEVEL.rects.length >= 9 };
+    const r = {
+      glass: !!CUR.view && LEVEL.glass.length > 5,
+      rooms: LEVEL.rects.length >= 5,
+      kit: ["cargoRack", "shipBunk", "shipCabinet", "machineYel", "deskScreens", "holoPlant"].every(m => PROPS.some(p => p.m === m)), // 04i-ship
+      night: GRADE === LEVEL.grade && GRADE > 0.5, // the deck's own night-blue grade
+    };
     S.hp = 40;
     CUR.things.find(t => t.n === "Galley").f();
     r.fed = S.hp === 65;
     const at = [SH.x, SH.y, SH.z];
     CUR.things.find(t => t.n === "Airlock").f();
     r.out = MODE === "eva" && ES.ship && Math.hypot(ES.x - at[0], ES.y - at[1], ES.z - at[2]) < 3;
+    r.space = GRADE === 0; // no deck grade out in space
     r.hull = EVA_BOXES.some(b => b.k === "runner" && Math.abs(b.a[0] - at[0]) < 5);
     [ES.x, ES.y, ES.z] = ES.hatch;
     step(0.1);
     promptCB && promptCB();
-    r.back = MODE === "walk" && LEVEL.id === "runner" && P.x < 3 && !EVA_BOXES.some(b => b.k === "runner");
+    r.back = MODE === "walk" && LEVEL.id === "runner" && P.x < 3 && !EVA_BOXES.some(b => b.k === "runner") && GRADE === LEVEL.grade;
     CUR.things.find(t => t.n === "Helm").f();
     MODES.ship.draw(1 / 60);
     r.cockpit = SH.view === "cockpit" && HV.f !== null;
@@ -3004,7 +3010,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
     return r;
   });
   check(
-    "Runner Seven: glass on the bridge, galley, spacewalk round her from the lock, the helm behind the glass",
+    "Runner Seven: cramped and night-blue with its ship kit, glass at the helm, galley, spacewalk round her from the lock",
     Object.values(r7).every(Boolean),
     r7,
   );
@@ -3166,7 +3172,7 @@ hide people
     playScene("opening1b");
     const you = actorAt(CUT.sc, "you", 40),
       hood = actorAt(CUT.sc, "hood", 40);
-    r.helm = you.pose.startsWith("sit") && Math.hypot(you.x - 26.75, you.y - 6.5) < 0.1;
+    r.helm = you.pose.startsWith("sit") && Math.hypot(you.x - LEVEL.spots.helm[0], you.y - LEVEL.spots.helm[1]) < 0.1;
     r.near = Math.hypot(hood.x - you.x, hood.y - you.y) < 2.6;
     CUT.stop = true;
     cutEnd();

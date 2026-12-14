@@ -66,6 +66,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `pairLines` | lines two people trade on a paired task: `{ "a-b": [[a's line, b's line], ...] }`, ids in order. A person may also have `voice` (as for guards), `temper: "hothead"`, `armed: true`, `goal` (what it tells you it's after) and its own `calls` |
 | `spawn` | where you start: `[x, y, facing]` |
 | `walls`, `ceil`, `air`, `amb`, `gain` | look: wall texture set (`WV`: ship, hangar, walk, council, south, club), ceiling height, haze and fog, how dark the shadows are and how bright the pools |
+| `grade` | optional: the room's own cold grade, 0..1 (as a scene's `grade cold K`): everything steel-blue but its warm, bright lights; Runner Seven's night lighting uses 0.8 |
 | `seed`, `dress`, `dust` | the random seed and how much pipe and duct dressing the walls get; specks of dust in the air |
 | `console` | optional: the console that cycles the guard setups (`{ x, y, n, hint }`) |
 | `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |
@@ -158,6 +159,19 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `dockPostDead`, `hoodLampDead` (js/04f-docks.js) | as `wellPost`, `hoodLamp` | the same lamp post and wall lamp gone dark: place them without a lamp |
 | `dockCables` (thru), `dockPanel` (thru) | 0.69 x 0.19 x 0.81; 0.56 x 0.25 x 0.5 | three cables hanging out of an open ceiling tray (hang with `z` = ceiling - 0.8); a wall service panel left open, its door swung out and wires hanging (`z` about 0.42) |
 | `dockDrum`, `dockPool` (flat) | 0.69 x 0.44 x 0.44; 0.75 x 0.5 | a fuel drum on its side; a small pool of standing water with a paler edge and one glint (smaller and softer than `puddle`) |
+
+## Ship props (js/04i-ship.js)
+Real scale, placed like the interior props above. The kit of a small, worn working ship (Runner Seven, `content/levels/runner.js`).
+| name | size (cells) | what it is |
+|---|---|---|
+| `cargoRack`, `cargoRackB` | 1.0 x 0.41 x 0.97 | a rack 2.1 m high, steel posts and yellow shelf beams, crates strapped on three shelves (two mixes) |
+| `shipBunk` | 0.94 x 0.47 x 0.69 | a bunk built into the wall: drawers, rumpled sheets, a pale pillow, a small glowing screen at the head (on the left as you face it), a shelf over it; give it a small cold lamp with `hang: true` for the screen |
+| `shipCabinet` | 0.88 x 0.28 x 1.03 | cream cabinets 1.9 m, drawers and two doors, scuffed and greasy, a box and a cup on top |
+| `shipPlant` (thru) | 0.16 x 0.16 x 0.25 | a potted plant; stand it on a table with `z` (0.34 on `tableR`) |
+| `machineYel`, `machineTank` | 1.0 x 0.47 x 0.97 | yellow drive machinery against a wall (a housing with a hatch and lit gauges, two pistons); a pressure tank on a cradle. Yellow goes orange in the dark: give them an amber work light |
+| `deskScreens`, `holoPlant` (thru) | 0.47 x 0.16 x 0.25; 0.19 x 0.19 x 0.28 | two small screens on an arm; a green holo plant on its disc; stand them on a `desk` with `z` 0.34 |
+| `floorClutter` (thru) | 0.63 x 0.47 x 0.11 | clothes in a heap, a cable coil, a can, a book |
+| `pipeRiser` (thru) | 0.25 x 0.28 x 1.09 | a fat pipe down a wall into the deck, flanges and a red valve wheel |
 
 ## Disarray: wear, broken lamps, broken things (js/04g-grime.js, js/04h-wear.js, js/04a-light.js, js/04e-interior.js, js/05c-fx.js)
 Try them all in `content/levels/wear-test.js` (`useLevel("wear-test")`; south through the gap: a small Well with a gallery, unit fronts, a stair, piers and worn rails, under `wear`). Every broken thing should have a cause: a stain under a

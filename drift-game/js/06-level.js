@@ -170,6 +170,7 @@ function buildRoom() {
   }
   AMB = L.amb;
   LGAIN = L.gain;
+  GRADE = L.grade || 0; // `grade`: the room's own cold grade (01-core), steel-blue all but its warm, bright lights
   WCACHE.length = 0;
   for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
   emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)

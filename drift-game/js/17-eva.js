@@ -183,6 +183,7 @@ function startEVA() {
   [ES.x, ES.y, ES.z] = [ES.hatch[0], ES.hatch[1] - 0.3, ES.hatch[2]];
   fxClear();
   MODE = "eva";
+  GRADE = 0; // out in space, not under the deck's own grade (06-level)
   setPrompt(null);
   if ($("compass")) $("compass").style.display = "none"; // (18f)
   $("stealth").style.display = "none";
@@ -207,6 +208,7 @@ function suitUp() {
 // back in through the airlock: inside, by the lock's inner door (the west room's, or your runner's), air and fuel topped up
 function endEVA() {
   MODE = "walk";
+  GRADE = LEVEL.grade || 0;
   setPrompt(null);
   $("stealth").style.display = "";
   const al = ES.ship && LEVEL.airlock;

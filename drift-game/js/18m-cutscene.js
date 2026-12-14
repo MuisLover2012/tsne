@@ -1042,7 +1042,7 @@ function cutEnd(skipped) {
     }
   }
   CUT.on = false;
-  GRADE = 0;
+  GRADE = LEVEL.grade || 0; // the room's own grade back (06-level)
   stageEnd(); // the deck's own light back, the scene's lights and particles gone (18r)
   cutSoundStop();
   document.body.classList.remove("cut");
