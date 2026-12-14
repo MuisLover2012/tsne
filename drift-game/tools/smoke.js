@@ -5400,6 +5400,26 @@ hide people
       return r;
     });
     check("floor heights: the floor under you falls down the stair, smooth, flat up to each ledge, the floor past a rail a storey lower, anything standing higher is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
+    // the Well's wear (round 5): dead and flickering lamps, a leak with a bucket, dumps; the life scenes' people never walk through a prop
+    const wear = await iv(() => {
+      introGo("well");
+      const r = {},
+        P0 = LEVEL.props.filter(q => ["bucket", "scrapHeap", "barrel", "crate", "scrap", "cargoBox", "cable"].includes(q[0]));
+      r.lamps = LEVEL.lamps.some(l => l.fl) && LEVEL.fx.some(f => f.k === "drip");
+      r.props = P0.length >= 8 && LEVEL.props.some(q => q[0] === "bucket") && LEVEL.props.some(q => q[0] === "drainGrate");
+      r.clear = true;
+      for (const L of LIFE.list)
+        for (const id of L.sc.order) {
+          const a = L.sc.actors[id];
+          if (a.prop || a.ship) continue;
+          for (let t = 0; t <= L.dur; t += 0.5) {
+            const s = actorAt(L.sc, id, t);
+            if (s && s.vis && P0.some(q => Math.hypot(s.x - q[1], s.y - q[2]) < 0.45)) r.clear = false;
+          }
+        }
+      return r;
+    });
+    check("well wear: lamps flicker, a drip leaks, props lie about, and no life scene walks through them", Object.values(wear).every(Boolean), wear);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};
