@@ -607,8 +607,9 @@ const gateHead = (x, y) => {
 WTEX.g = Object.assign(mk(gateLeaf, { wear: 0, grain: 0.06, flat: true }), {
   up: mk(gateHead, { wear: 0, grain: 0.06, flat: true }),
 });
-// a market stall like `stall` (04e) with its own awning stripes (a, b) and goods: "tea" (urns, cups, a lit lantern)
-// or "cloth" (bolts of cloth, hung lengths)
+// a market stall: four posts, a striped awning (a, b), a plank counter at 0.85 m, a back rack; 1 cell wide. goods: "mixed"
+// (boxes, packs and globes: the plain `stall` of js/04e-interior.js), "tea" (urns, cups, a lit lantern), "lamps" (lit lanterns
+// and packs) or "cloth" (bolts of cloth, hung lengths)
 const marketStall = (a, b, goods) =>
   model(
     64,
@@ -631,6 +632,17 @@ const marketStall = (a, b, goods) =>
         for (const x of [42, 47, 52, 57]) k.box(x, x + 2, 27, 29, 29, 31, 12); // cups
         k.box(30, 33, 18, 21, 50, 55, 20); // a lantern hung under the awning
         for (const x of [6, 22, 40, 52]) k.box(x, x + 7, 3, 7, 31, 36, hsh(x, 2, 5) < 0.5 ? 3 : 2);
+      } else if (goods === "mixed") {
+        // goods: boxes, glowing packs and fruit-like globes
+        for (const [x, c] of [
+          [4, 7],
+          [14, 3],
+          [30, 4],
+          [44, 6],
+        ])
+          k.box(x, x + 7, 26, 33, 29, 34, c);
+        for (const x of [20, 24, 52, 56]) k.ball(x, 30, 31, 2.5, 2.5, 2.5, x < 30 ? 20 : 19);
+        for (const x of [6, 30, 50]) k.box(x, x + 6, 3, 7, 31, 36, hsh(x, 1, 5) < 0.5 ? 9 : 10);
       } else if (goods === "lamps") {
         for (const [x, c] of [
           [4, 20],

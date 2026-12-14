@@ -619,37 +619,8 @@ Object.assign(PROP_M, {
     64,
   ),
   // a market stall: four posts, a striped awning, a plank counter at 0.85 m with goods, a back rack; 1 cell wide
-  stall: model(
-    64,
-    40,
-    70,
-    k => {
-      for (const x of [0, 62]) for (const y of [0, 38]) k.box(x, x + 1, y, y + 1, 0, 64, 15);
-      k.box(0, 63, 0, 3, 24, 40, 14); // the back rack panel
-      for (const z of [30, 38]) k.box(2, 61, 2, 8, z, z, 2);
-      k.box(0, 63, 22, 39, 1, 26, 14); // the counter body
-      k.box(0, 63, 20, 39, 27, 28, 2);
-      k.box(0, 63, 39, 39, 2, 26, 15);
-      for (let x = 4; x < 62; x += 8) k.box(x, x, 39, 39, 3, 25, 0);
-      // goods: boxes, glowing packs and fruit-like globes
-      for (const [x, c] of [
-        [4, 7],
-        [14, 3],
-        [30, 4],
-        [44, 6],
-      ])
-        k.box(x, x + 7, 26, 33, 29, 34, c);
-      for (const x of [20, 24, 52, 56]) k.ball(x, 30, 31, 2.5, 2.5, 2.5, x < 30 ? 20 : 19);
-      for (const x of [6, 30, 50]) k.box(x, x + 6, 3, 7, 31, 36, hsh(x, 1, 5) < 0.5 ? 9 : 10);
-      // the awning: a slope of stripes
-      for (let y = 0; y < 40; y++) {
-        const z = 69 - Math.floor(y * 0.23);
-        for (let x = 0; x < 64; x++) k.box(x, x, y, y, z - 1, z, (x >> 3) & 1 ? 8 : 9);
-      }
-      k.box(0, 63, 39, 39, 58, 60, 13); // its front valance
-    },
-    64,
-  ),
+  // (marketStall, js/04d-berth.js: the Well's other stalls are the same stall with their own stripes and goods)
+  stall: marketStall(8, 9, "mixed"),
   // a stack of two crates and a small one on top; 0.7 m
   crateStack: model(
     22,
