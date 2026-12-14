@@ -5606,6 +5606,14 @@ hide people
       return { talk: h.talk === introHobTalk, shut: !INTRO.opened, step: INTRO.step === 1 };
     });
     check("intro: a save loaded on a fresh page gives Hob his talk back (not a stranger's line) and your door shut", Object.values(fresh).every(Boolean), fresh);
+    const metAgain = await rv(() => {
+      introGo("dry-cell");
+      INTRO.met = true;
+      const t = introMeetTalk();
+      INTRO.met = false;
+      return { other: t.text !== introMeetTalk().text && t.opts.length === 1 };
+    });
+    check("intro: once met, the man at the bar has a line for after (not his first line again)", metAgain.other, metAgain);
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };

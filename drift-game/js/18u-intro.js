@@ -83,9 +83,10 @@ function personSpot(id) {
   return p ? { x: p.x, y: p.y } : null;
 }
 // ---- meeting the man at the bar: come close or press E; he turns, says his line, a card, then you are free ----
-// the talk is his only node: the line and one nod; the nod ends it with the card
+// the talk is his only node: the line and one nod; the nod ends it with the card. Once met, his line for after (`after`)
 function introMeetTalk() {
   const M = LEVEL.meet;
+  if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
   return { text: M.line, opts: [[M.answer, () => (introMet(), null)]] };
 }
 // the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
