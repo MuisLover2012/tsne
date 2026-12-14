@@ -5595,6 +5595,17 @@ hide people
       return { none: true };
     });
     check("intro: no 'Talk to' a person a storey above or below you in the Well", storey.flat || storey.none, storey);
+    const fresh = await rv(() => {
+      Object.assign(INTRO, { on: true, step: 1, dressed: false, lock: null, opened: true });
+      introGo("berth-row");
+      saveGame();
+      INTRO.on = false; // as a fresh page: the room is remade before the intro's part of the save is back
+      personById("hob").talk = null;
+      loadGame();
+      const h = personById("hob");
+      return { talk: h.talk === introHobTalk, shut: !INTRO.opened, step: INTRO.step === 1 };
+    });
+    check("intro: a save loaded on a fresh page gives Hob his talk back (not a stranger's line) and your door shut", Object.values(fresh).every(Boolean), fresh);
     const car = await rv(() => {
       const r = {},
         key = c => JSON.stringify([c.props.map(p => [p[0], p[4] ?? 0]).sort(), c.rects.map(q => q[2] - q[0] + 1), c.doors.length, c.lamps.length]);

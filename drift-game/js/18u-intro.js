@@ -103,7 +103,9 @@ on("tick", () => {
   const p = personById(M.who);
   if (p && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
 });
-on("reset", () => {
+// the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
+// until you have answered it, and your door stays shut until you are dressed
+function introCast() {
   if (!INTRO.on) return;
   const st = LEVEL.meet && personById(LEVEL.meet.who);
   if (st) {
@@ -120,7 +122,8 @@ on("reset", () => {
     const D = DOORS[introDoorKey()];
     if (D && !INTRO.dressed) D.hold = 0;
   }
-});
+}
+on("reset", introCast);
 const introDoorKey = () => {
   const d = introSpot("doorCell");
   return d ? d[1] * MW + d[0] : -1;
@@ -422,6 +425,15 @@ for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useSti
   const f = window[k];
   window[k] = (...a) => (INTRO.on ? null : f(...a));
 }
+// stop whatever holds you (a lock, the lift ride, the arrival, a door's fade, the card) for a load or Start over; a ride cut short
+// stops its hum with it
+function introHalt() {
+  if (INTRO.ride) transitHum(INTRO.ride, false, true);
+  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  EXIT.t = -1;
+  EXIT.to = null;
+  $("cutTitle").style.display = "none";
+}
 // Start over leaves the intro
 on("newgame", () => {
   INTRO.on = false;
@@ -429,7 +441,7 @@ on("newgame", () => {
   introNote("hint", null);
   introNote("voice", null);
   INTRO.step = 0;
-  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  introHalt();
   introFade(0);
   introQuest(false);
 });
@@ -442,9 +454,12 @@ saveable(
     INTRO.met = !!d.met;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
-    INTRO.lock = INTRO.ride = INTRO.arrive = null;
+    introHalt();
+    INTRO.opened = false; // the room was made afresh: your door is shut
     introFade(0);
     introQuest(INTRO.on);
+    introCast(); // the room was reset before this part loaded, with the intro as it was before
+    INTRO.say = null;
     if (INTRO.on) {
       S.armed = false;
       GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";
