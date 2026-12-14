@@ -31,7 +31,8 @@
 (() => {
   const AMBER = [255, 168, 92],
     COLD = [110, 140, 190],
-    WARM = [255, 214, 160];
+    WARM = [255, 214, 160],
+    SICK = [200, 205, 150]; // a failing lamp: weak yellow-green-grey
   const KS = [0, 1, 2, 3, 4, 5, 6, 7, 8],
     X0 = k => 2 + 3 * k,
     OPEN_N = [1, 4, 5],
@@ -39,7 +40,7 @@
     FURNISHED_N = [1, 4, 5, 7, 8],
     FURNISHED_S = [0, 1, 4, 6],
     DEAD = [5, 6], // bays with no lamps
-    TIRED = [2, 4, 8]; // bays whose lamp flickers (with k 7, whose door sparks)
+    TIRED = [8]; // bays whose lamp flickers sickly (with k 7, whose door sparks)
   const HALF = { 7: 0.45 }; // the south door that sticks half open
   const UNLOCKED = [
     [X0(7), 6],
@@ -97,10 +98,11 @@
         onHall("doorlamp", x0 + 1.18, side, 0.5);
         lamps.push({ x: x0 + 1.18, y: side === "N" ? 7.3 : 8.7, z: 0.5, r: 1.8, i: 0.55, c: AMBER, hang: true, cone: false });
       }
-      onHall("doorPlate", x0 + 1.5, side, 0.62);
+      if (side === "N" && k === 3) props.push(["doorPlate", x0 + 1.5, 7.03, PI / 2 + 0.22, 0.6]); // one plate hanging by a screw
+      else onHall("doorPlate", x0 + 1.5, side, 0.62);
     }
     // a lamp for each bay, in the middle of the hall over the door; the dead stretch has none
-    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: 1.15, c: AMBER, cone: false, fl: k === 7 || TIRED.includes(k) ? 1 : 0 });
+    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: TIRED.includes(k) ? 0.8 : 1.15, c: TIRED.includes(k) ? SICK : AMBER, cone: false, fl: k === 7 || TIRED.includes(k) ? 1 : 0 });
   }
   // ---- the hall: a rib in the middle of every wall, a pipe run along the north wall, vents and pipes on the south, a few breaks ----
   for (const k of KS) {
@@ -141,7 +143,7 @@
   // the two lanes (y 7.5 and y 8.5) stay clear for people and scenes. ----
   props.push(
     // the pipe above the washroom door weeps onto the deck; a bucket would be too tidy
-    ["puddle", 6.6, 8.62, 0],
+    ["puddle", 6.55, 8.62, 0],
     // the steam leak's runoff and the bucket's overspill
     ["puddle", 25.3, 8.45, 0.4],
     // the hall's west end, where nobody goes: scrap swept up against the sealed bulkhead
@@ -152,9 +154,8 @@
     ["cable", 19.2, 8.82, -PI / 2, 0.1],
     ["cable", 4.6, 8.8, -PI / 2, 0.1],
     // trash that missed the bin, a dropped charge pack, a broom nobody puts back
-    ["package", 28.6, 7.3, 1.2],
-    ["pack", 13.4, 8.8, 0.5],
-    ["broom", 28.4, 6.85, 0.2],
+    ["package", 29.6, 9.5, 1.2],
+    ["planterDead", 30.7, 9.55, 0.3],
     // cargo dumped in the lobby corner when the lift stopped taking it
     ["cargoBox", 29.55, 6.45, 0.1],
     ["cargoBox", 29.5, 6.5, 0.4, 0.66],
@@ -283,6 +284,7 @@
       { k: "sparks", x: 23.5, y: 8.9, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the door that sticks
       { k: "sparks", x: 22, y: 7.15, z: 0.6, dir: [0, 1, 0.6], every: [1.2, 3.4], n: 4 }, // a wall panel being patched
       { k: "drip", x: 25.5, y: 8.62, z: 0.9, every: [1.4, 2.2] }, // a drip into the bucket
+      { k: "drip", x: 6.55, y: 8.62, z: 0.8, every: [2.2, 4] }, // the vent's old condensation, onto the deck
     ],
     life: "berth-row",
     // the intro (js/18u-intro.js): your door (where E is, the cell), where you stand to meet Hob, the locker, the quest's goal
