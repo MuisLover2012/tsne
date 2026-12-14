@@ -48,37 +48,41 @@ function resetPeople() {
   if (TALK.p) endTalk();
   TALK.k = 0;
   TALK.last = null;
-  for (const d of LEVEL.people || []) {
-    const s0 = LEVEL.market[d.tasks[0].at];
-    PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
-    PEOPLE.push({
-      ...d,
-      x: s0.x,
-      y: s0.y,
-      fa: s0.fa,
-      vx: 0,
-      vy: 0,
-      ph: 0,
-      mv: false,
-      hp: d.role === "guard" ? 130 : 100,
-      dead: false,
-      vox: PEOPLE_VOX[d.id],
-      ti: 0,
-      tT: 0,
-      state: "calm",
-      act: "walk",
-      disp: 60, // how they feel about you, 0..100
-      fear: 0,
-      quiet: 99, // seconds since the last trouble they noticed
-      aimedT: 0,
-      sd: Math.random() * 9,
-      flash: 0,
-      fl: 0,
-      fdx: 0,
-      fdy: 0,
-      callT: 6 + Math.random() * 10,
-    });
-  }
+  for (const d of LEVEL.people || []) addPerson(d, LEVEL.market[d.tasks[0].at]);
+}
+// put one person (a level's `people` entry) in the room at a spot { x, y, fa }; returns them (the intro's man, who walks
+// with you from level to level, comes in this way: 18u)
+function addPerson(d, s0) {
+  PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
+  const p = {
+    ...d,
+    x: s0.x,
+    y: s0.y,
+    fa: s0.fa,
+    vx: 0,
+    vy: 0,
+    ph: 0,
+    mv: false,
+    hp: d.role === "guard" ? 130 : 100,
+    dead: false,
+    vox: PEOPLE_VOX[d.id],
+    ti: 0,
+    tT: 0,
+    state: "calm",
+    act: "walk",
+    disp: 60, // how they feel about you, 0..100
+    fear: 0,
+    quiet: 99, // seconds since the last trouble they noticed
+    aimedT: 0,
+    sd: Math.random() * 9,
+    flash: 0,
+    fl: 0,
+    fdx: 0,
+    fdy: 0,
+    callT: 6 + Math.random() * 10,
+  };
+  PEOPLE.push(p);
+  return p;
 }
 const personById = id => PEOPLE.find(p => p.id === id);
 // every frame: what each person does, by state

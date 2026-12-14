@@ -95,6 +95,10 @@ Each layer only uses the ones below it.
   dressing, the quest "A job, maybe", the row's life (the shove and a dozen small scenes, `18v-life`, `LIFE.md`), the lift
   down to a placeholder `well`. New: `04d-berth`, `18u-intro`, `18v-life`, `content/intro.js`, `content/life/`.
 - [x] The Dry Cell, the Stranger and the "To be continued" card are built (`dry-cell`); real berth doors in Berth Row.
+- [x] **The intro, round 4: the docks.** After the meeting the man walks you from the bar across the Well, through the docks gate and a
+  pressure lock, down a long hallway (one floor down by a stair) to the dock: a bay with three gangway bridges over a gulf and a glass
+  wall onto three moored ships. The intro's end card shows there. New: `content/levels/docks.js`, `content/life/docks.js`,
+  `js/04f-docks.js`, `js/13r-dockships.js`, the `introDocks...` block in `18u-intro`, `addPerson` in `13j-people`.
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
