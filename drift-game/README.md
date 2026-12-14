@@ -127,8 +127,7 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
   picked area filled. The suit menu itself has no frame: it fills the screen.
   On top of that is frosted glass in 3D (the very last block): every pane (HUD, messages, menus, cards) is frosted
   glass with a bright top rim and round corners, so the game shows through blurred (`--gFill`, `--gBlur`, `--gRim`).
-  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene that turns a little toward
-  the mouse (`suitTilt` sets `--rx`/`--ry` on `#menu`); its columns stand at angles. The wheel (`hubRing`) is a dial
+  The HUD is small and bent slightly toward you in the corners. The suit menu is a 3D scene; its columns stand at angles. The wheel (`hubRing`) is a dial
   lying back, built from layers at different heights, with a light wedge that swings to the screen you point at
   (`--aim`, set by `hubAim` or on hover); glass cards stand round it (far, near, turned in), the picked one slides
   forward, the Log floats as a glass puck over the centre, and on opening the rings unfold and the cards fly in.
@@ -199,7 +198,7 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
     rank inside, names under them, lines upward, each row's stat need on the left, branch names over the columns).
     A tree may have its own icon (`icon` in the data, an image path in `content/icons/`), shown faint behind it
     (`treeIconHtml`). Arrows on the pane's foot (and
-    LB / RB, Q / E, the tabs) flip trees (`flipTree`). Under the pane the five stats sit in a row: hover one to read
+    LB / RB, Q / E, the tabs) flip trees. Under the pane the five stats sit in a row: hover one to read
     what a point does and which trees it opens; the stats that feed the shown tree are lit. The picked perk or stat's
     details sit on the pane's right: A raises or learns it, "Give one back" takes a rank back. See "Skills and
     levelling" below. Saved.
@@ -354,7 +353,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, dull rather than sharp: a heel thud and the plate
   ringing low and short, a muffled scuff, then the steel hall's echo (`STEP_ECHO`: three ever duller repeats), a rattle when running, soft when crouched, a heavier clang on landing; guards' steps too. Kept
   soft, and every step is pitched apart from the last (`stepPitch`: 0.84 to 1.16, never within 0.06 of the step
-  before). Steps and shots ring in a short room echo (`reverb`).
+  before). Steps and shots ring in the room's own echo (`ROOMS`, `roomBus` in 02b-acoustics).
 
 ## Fighting on a spacewalk (17b-evafight, data in `content/space/`)
 - **Your gun works outside**: the same trigger, magazine, aim and reload as on the deck (pad: RT fire, LT aim, **Y
@@ -1042,7 +1041,7 @@ you, more so if they were close.
 | 17m-dock | docking from outside: the autopilot lines the runner up, cold-gas puffs, the collar or the clamps, hard seal (`dockStart`, `dockTick`, `dockCamera`, `drawDock`, `DOCK`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
-| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
+| 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeWorldHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
 | 15c-abilities | what perks let you do (`ABILITY`, `act` on a perk): shoulder charge, dodge reloads, vanish motion, vanish |
 | 15i-tough | the Tough tree's abilities (`HARDY`, timers in `TG`): Patch up (B bandage, hands and pose), On reserve, Ignore pain, Take a life, Blood scent, Adrenaline, Last breath |
 | 15e-acrobatics | the Acrobatics tree (`ACRO`): wall grab and wall run (`P.wall`; the hang pose in 03, your body set on the wall by `playerBody` in 13-walk), Perfect dodge slow motion on a bolt through your i-frames |
@@ -1056,9 +1055,9 @@ you, more so if they were close.
 | 18e-loot | searching bodies: what a guard carries (`stowOnBody`, `bodyItems`, `takeFromBody`), the Search screen (`SEARCH_TAB`), uniforms you took (`BAG`, `uniformItems`) |
 | 18f-compass | the compass strip along the top (`CSTRIP`, `compassTick`): headings, the quest step you're on (`trackedStep`, from each step's `where()` in `QUEST_LOG`), the deck's areas and traders; only the mark nearest the middle is named |
 | 18c-items | items by category for the Inventory screen (`ITEM_CATS`), small voxel models (`ITEM_MODELS`), the preview, still until the right stick or a mouse drag turns it (`drawVoxTurn`, `PREV_A`) |
-| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment slots (`EQ_SLOTS`), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
+| 18b-menu | the suit menu: Character, Equipment, Skills, Map and Log tabs (`SUIT_TABS`, `renderSuit`); equipment groups (`EQ_GROUPS`, 18c-items), map areas (`MAP_AREAS`), the quest log (`QUEST_LOG`) |
 | 18m-cutscene | cutscenes: reading a scene's script (`parseScene`, `compileScene`), people and camera shots worked out from the clock (`actorAt`, `camAt`), subtitles, fades, bars and title cards (`cutOverlay`), playing and skipping (`playScene`, `cutEnd`), checks for the tools (`cutCheck`, `cutTimeline`) |
-| 18r-cutstage | cutscene staging on a deck: hits, the red emergency light (`lightLevels`, `stageLamps`, `redWash`), scene lamps, sparking panels, breaches (`breachCut`), doors and closet doors (`stageDoors`), torches (`torchBeam`), knocked-out, carried and held people and things (`stageState`, `stageResolve`, `carriedBody`), the rim light and closet louvres (`rimLight`, `slatMask`), their sounds (`stageSound`) |
+| 18r-cutstage | cutscene staging on a deck: hits, the red emergency light (`lightLevels`, `stageLamps`, the wash `washLight`), scene lamps, sparking panels, breaches (`breachCut`), doors and closet doors (`stageDoors`), torches (`torchBeam`), knocked-out, carried and held people and things (`stageState`, `stageResolve`, `carriedBody`), the rim light and closet louvres (`rimLight`, `slatMask`), their sounds (`stageSound`) |
 | 18o-cutsound | cutscene sound, laid out from the script (`cutSound`): metal footsteps, babbled voices (`VOICES`), rustles, doors, ambience (`cutAmbience`) and a metal-room echo (`cutRoom`); offline to a .wav (`cutAudio`) |
 | 13m-disguise | disguises: the body prompt (`bodyPrompt`), stripping and wearing a uniform (`stripUniform`, `uniformOf`, `wearUniform`), hiding bodies in stash spots (`stashBody`), suspicion in a uniform (`disguiseGain`), being questioned (`askTick`, `disguiseTalk`), seen through (`disguiseBlown`) |
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
@@ -1135,10 +1134,10 @@ door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved 
 `unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
 
 **The lift car** (`content/lift-car.js`, `liftCar({ x, y, face, verb, to })`, test levels `lift-test` and `lift-test-b`): one 2 x 2 goods car, brushed
-steel, hand rails, an amber strip, a control panel by the double door, built the same at both ends of a ride (see `content/README.md`, "The lift car").
-The ride (`introRide`, `rideTick`, `rideSwap`): the two leaves shut together to a hair gap, 5 s of rumble with lamps (the level's `pulse` lights, which
-`liftCar` puts in the lobby) sliding past the gap, and at 60% of the rumble `rideSwap` loads the next level **behind the shut doors**: your place and your
-eye are carried from one car to the other (turned if the cars face different ways), so there is no black and no blink; then the doors open. The panel's word
+steel, hand rails, an amber strip, a control panel by the double door, built the same at both ends of a ride (see `content/README.md`, "Lifts").
+The ride (`transitRide`, `rideTick`, `arriveTick` in js/18x-transit.js): the two leaves shut together to a hair gap, the car runs with the shaft's lamps
+(two `shaft` lights in every car) sliding past the gap, and the next level is loaded **behind the shut doors**: your place and your eye are carried from
+one car to the other (turned if the cars face different ways), so there is no black and no blink; then the doors open. The panel's word
 is `lift.verb`. **The intro has no combat HUD** (`introHud` in js/09-ui.js: no health, stims, ammo or noise-makers; your cells show for 4 s when they change)
 and stays unarmed through level changes (`introGo` sets `P.gun` to 0). Hob's talk is a short opener ("Rent. You're late again. Same payment as last
 time."), then the job lines, then the one answer; Esc out of it leaves "Talk to Hob" at the open door. Answers in any talk only appear when the line has
@@ -1168,8 +1167,7 @@ galleries (3.0), the landing, the middle galleries and two market terraces (1.5)
 on the hall's long axis, two flights of five steps (0.25 each, a cell deep) with the landing between; the lift stands at the south end of the
 axis, the Dry Cell's double door at the north end, so from the top of the stair you look straight down it at the bar. Structure at one
 spacing: square piers up to the roof every 4 cells along the top galleries' edge and the deck's edge, one unit of 3 cells in every bay
-between them on both floors. Built only from what the engine draws well: floor heights (`floorh`), full walls and piers; no short walls
-(`low`), no cut-off walls (`wtop`); per-cell ceilings (`ceils`) only over the lift car and the docks corridor. Every edge where the floor drops more than a step gets a rail from the level's own
+between them on both floors. Built only from what the engine draws well: floor heights (`floorh`), full walls and piers, no wall cut short; per-cell ceilings (`ceils`) only over the lift car and the docks corridor. Every edge where the floor drops more than a step gets a rail from the level's own
 loop: a thin solid balustrade prop (`wellRail1..4`, js/04d-berth.js: 0.9 m, a pale cap, a lit strip along its foot on the void side), so
 you look over it and straight down. Units: the Hiring Hall (amber windows, a real door, the clerk's desk and the queue) and the general store
 (lit windows of goods, a counter) on the top galleries' outer walls; under the galleries, as the faces of the terraces over them (level key
@@ -1226,9 +1224,8 @@ Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `conten
 the floor under your eye (`PF`, smooth: `fhAt` blends the four nearest cell centres, a drop cell counting as the one you stand in), so eye height, the
 gun and the rest of the game work as on a flat floor. `drawWalls` steps each column's cells near to far; each cell's floor is drawn between the rows its
 near and far edges project to at its own height (`floorSpan`, lit like `drawFloors` but without parallax), a higher cell shows its edge (a wall from the old
-floor up to it), parapets, counters and doors stand on their cell's floor, full walls run down to `CUR.fhz`. `drawFloors` then only does ceilings.
-A short wall (`low`) hangs its texture from its top (it shows a storey's top rows: its cap) and draws a thin top (`LOW_CAP` deep along
-the ray), so it reads as a solid parapet; a low step (under 0.3) takes the level's `step` look the same way.
+floor up to it), doors stand on their cell's floor, full walls run down to `CUR.fhz`. `drawFloors` then only does ceilings.
+A low step (under 0.3) takes the level's `step` look, hung from its top (it shows a storey's top rows: the nosing).
 
 **Far copies** (`shrink`, `blockMip` in js/04-surfaces.js; `LOD_PX`, `floorLod` in js/13-walk.js): every texture has four sizes,
 `mc`/`ms` = 64, 32 (every other texel, as before), 16 and 8. A 16 or 8 texel is its block's mean relief and its block's colour when

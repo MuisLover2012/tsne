@@ -10,9 +10,10 @@ content/
   levels/
     training-deck.js   the training deck (the place the game starts in)
     raider-cutter.js   inside a raider's cutter, boarded after a ship fight (js/17e-board.js)
+    runner.js          Runner Seven, your own ship: bridge, commons, bunks, cabin, hold, engine room and lock (js/17f-cabin.js)
     runners-deck.js    the club on the runners' deck, with a stage, a band and a big window onto the fleet (the opening cutscene)
     lift-test.js       two lift lobbies that prove the lift car (`lift-test`, `lift-test-b`)
-    berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro (also reachable as `berth`)
+    berth-row.js       Berth Row and your room (Berth 31) with the lift at its end: the playable intro
     well.js            the Well, the main hall: a stepped atrium, one straight stair on its axis from the lift to the Dry Cell, five units, a market on the plaza, the docks corridor (shares WELL_GEO)
     dry-cell.js        the Dry Cell, the bar at the bottom of the Well, with the Stranger
     docks.js           the docks, one floor under the Well: a lock, a long hallway down a stair, a bay with three bridges over a gulf and a glass wall onto the moored ships (the end of the built intro; shares DOCKS_GEO)
@@ -21,10 +22,16 @@ content/
     well.js            the 40 people of the Well: queue, tout, collectors, preacher, dynamo hands, stall keepers, cook, fixer, traders, wardens ...
     dry-cell.js        the few worn people of the bar (js/18v-life.js)
     docks.js           the docks' crews and cargo: porters, a purser and her line, the dock boss, a parting, watchers, wardens
+    *-talk.js          overheard talk in Berth Row, the Well and the Dry Cell (`talkLines`, js/18w-chat.js)
+  quests/
+    intro-side.js      the three side jobs while you wait for the man (addQuest, js/18y-quests.js)
+  skills.js            the skill trees, the stats and where you start from (js/15b-skills.js)
   intro.js             the intro's words, numbers and the hand-over scene (js/18u-intro.js)
   space/
     hull-raid.js       raiders on the hull: a fight on a spacewalk (addEvaFight, js/17b-evafight.js)
     cutter-raid.js     raider cutters: a ship fight (addShipFight, js/17c-flight.js)
+    ship-types.js      enemy ship types: how each flies and what it fires (js/17c-flight.js, js/17k-volleys.js)
+    ladder.js          ship fights that get harder one after another (ladderFight, js/17c-flight.js)
 ```
 
 ## Adding a level (or a mission's place)

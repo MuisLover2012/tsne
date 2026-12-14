@@ -295,5 +295,4 @@
       },
     ],
   });
-  LEVELS.berth = LEVELS["berth-row"];
 })();
