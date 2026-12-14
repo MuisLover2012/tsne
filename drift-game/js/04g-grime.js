@@ -7,7 +7,8 @@
 // A wall entry: { k, wall: [x, y, "n" | "s" | "e" | "w"], u, z, s, w, h, c, seed }: on the wall that open cell (x, y) looks
 // at that way, u across it (0 its left edge to 1 its right, as you face it; past 1 runs on along the next cells), z cells
 // up from the floor. A floor entry: { k, at: [x, y], s, ... } at a point of the deck (it may spread over a few cells).
-// s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL.
+// s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL; a makes
+// its darkening stronger or weaker (1: a big wall seen from across a hall wants 2 or more to show).
 
 // the walls an open cell looks at: the wall cell (dx, dy from the open one), the next cell to the right as you face it
 // (sx, sy) and the face the renderer draws there (13-walk drawWalls: side * 2 + 1 for a ray going +x or +y)
@@ -211,6 +212,56 @@ const GRIME_K = {
         }
     },
   },
+  // run-off down a big wall from a roof line, a stringer or a gallery's edge: a curtain of soft dark streaks w cells long
+  // (1; it may run over many cells) hanging from z, the longest h cells (1), no hard core: the wall's own colour, darker
+  streaks: {
+    box: g => [-(g.w ?? 1) * 32, (g.w ?? 1) * 32, -1, (g.h ?? 1) * 64],
+    paint: (g, P) => {
+      const hw = (g.w ?? 1) * 32,
+        H = (g.h ?? 1) * 64,
+        sd = g.seed;
+      for (let x = -hw; x < hw; x++) {
+        const n = vnz(x / 26, 0, sd), // broad sheets of wet
+          L = H * (0.3 + 0.7 * n) * Math.min(1, (hw - Math.abs(x)) / 12);
+        for (let y = -1; y < L; y++)
+          P(x, y, -1, -(10 + 26 * n) * (1 - Math.max(0, y) / L) ** 1.3 * (0.5 + 0.5 * vnz(x / 4, y / 40, sd + 2)), -1); // and runs inside them
+      }
+    },
+  },
+  // a line worn by feet across the deck from `at` to `to`: the plate rubbed clean down its middle, the dirt trodden out
+  // into a dark shoulder either side that fades off; h: how wide the clean line is, in cells (0.5)
+  walk: {
+    box: g => {
+      const dx = (g.to[0] - g.at[0]) * 64,
+        dy = (g.to[1] - g.at[1]) * 64,
+        r = (g.h ?? 0.5) * 32 * 2.6 + 4;
+      return [Math.min(0, dx) - r, Math.max(0, dx) + r, Math.min(0, dy) - r, Math.max(0, dy) + r];
+    },
+    paint: (g, P) => {
+      const dx = (g.to[0] - g.at[0]) * 64,
+        dy = (g.to[1] - g.at[1]) * 64,
+        L = Math.hypot(dx, dy) || 1,
+        r = (g.h ?? 0.5) * 32,
+        sd = g.seed,
+        [x0, x1, y0, y1] = GRIME_K.walk.box(g);
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          const t = (x * dx + y * dy) / (L * L);
+          if (t < 0 || t > 1) continue;
+          const d = Math.abs(x * dy - y * dx) / L / (r * (0.8 + 0.4 * vnz((t * L) / 40, 3, sd))), // across the line, 1 at its edge
+            end = Math.min(1, (t * L) / 30, ((1 - t) * L) / 30);
+          if (d < 0.8) P(x, y, -1, 16 * (1 - d / 0.8) * end, -1);
+          else if (d < 2.4)
+            P(
+              x,
+              y,
+              -1,
+              -44 * Math.min(1, (d - 0.8) / 0.25) * (1 - (d - 0.8) / 1.6) * end * (0.7 + 0.3 * vnz(x / 14, y / 14, sd + 1)),
+              -1,
+            );
+        }
+    },
+  },
   // standing water on the deck: a dark, flat pool, a dull rim and one pale glint where the light catches it. s: size (0.35
   // cells across at 1); e: how long it is across x against y (1.4)
   puddle: {
@@ -251,7 +302,8 @@ function liquid(g, P, core, rim, glint) {
 }
 // paint one wall mark (a cell face's share of a level's grime entry) through the face texture's own painter (wearMarks)
 function grimeMark(m, put) {
-  GRIME_K[m.g.k].paint(m.g, (x, y, c, ds, ht, flat) => put(m.ou - x, m.ov + y, c, ds, ht, flat), false);
+  const a = m.g.a ?? 1;
+  GRIME_K[m.g.k].paint(m.g, (x, y, c, ds, ht, flat) => put(m.ou - x, m.ov + y, c, ds < 0 ? ds * a : ds, ht, flat), false);
 }
 // lay a level's grime (its `grime` list) into the walls (WEAR) and the floor tiles (CFL); run by buildRoom (06-level)
 function applyGrime(L) {
@@ -263,19 +315,21 @@ function applyGrime(L) {
       fl = !!g.at,
       [x0, x1, y0, y1] = K.box(g, fl);
     if (fl) floorGrime(g, K, x0, x1, y0, y1, fresh);
-    else wallGrime(g, x0, x1, y0, y1);
+    else wallGrime(g, x0, x1, y0, y1, L.floorh);
   });
   for (const t of Object.values(fresh)) Object.assign(t, shrink(t.c, t.s));
 }
 // a grime entry on a wall: one mark for each cell face and storey its box reaches (wornTex paints them as they are seen)
-function wallGrime(g, x0, x1, y0, y1) {
+// (FH, a level's `floorh`: the face may also be a terrace's, an open cell whose floor stands higher than the one looked from)
+function wallGrime(g, x0, x1, y0, y1, FH) {
   const D = GRIME_WALL[g.wall[2]],
     gu = (g.u ?? 0.5) * 64,
     gz = (g.z ?? 0.5) * 64;
   for (let k = Math.floor((gu + x0) / 64); k <= Math.floor((gu + x1) / 64); k++) {
     const cx = g.wall[0] + D.dx + k * D.sx,
       cy = g.wall[1] + D.dy + k * D.sy;
-    if (cx < 0 || cy < 0 || cx >= MW || cy >= MH || MAP[cy][cx] === "." || MAP[cy][cx] === "D") continue;
+    if (cx < 0 || cy < 0 || cx >= MW || cy >= MH || MAP[cy][cx] === "D") continue;
+    if (MAP[cy][cx] === "." && !(FH && FH[cy][cx] > FH[cy - D.dy][cx - D.dx] + 0.3)) continue;
     for (let f = Math.max(0, Math.floor((gz - y1) / 64)); f <= Math.floor((gz - y0) / 64); f++) {
       const wr = (WEAR[cy * MW + cx] ||= { marks: [], ver: 0, hot: false });
       (wr.grime ||= []).push({ face: D.face, f, g, ou: 63 + 64 * k - gu, ov: 64 + 64 * f - gz });
@@ -285,7 +339,8 @@ function wallGrime(g, x0, x1, y0, y1) {
 }
 // a grime entry on the floor: painted straight into a copy of each cell's tile it reaches
 function floorGrime(g, K, x0, x1, y0, y1, fresh) {
-  const [ax, ay] = g.at;
+  const [ax, ay] = g.at,
+    a = g.a ?? 1; // a: how strong the darkening is (1)
   for (let cy = Math.floor(ay + y0 / 64); cy <= Math.floor(ay + y1 / 64); cy++)
     for (let cx = Math.floor(ax + x0 / 64); cx <= Math.floor(ax + x1 / 64); cx++) {
       if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) continue;
@@ -298,6 +353,6 @@ function floorGrime(g, K, x0, x1, y0, y1, fresh) {
         put = texelPut(t.c, t.s, t.h),
         ox = (ax - cx) * 64,
         oy = (ay - cy) * 64;
-      K.paint(g, (x, y, c, ds, ht, flat) => put(ox + x, oy + y, c, ds, ht, flat), true);
+      K.paint(g, (x, y, c, ds, ht, flat) => put(ox + x, oy + y, c, ds < 0 ? ds * a : ds, ht, flat), true);
     }
 }

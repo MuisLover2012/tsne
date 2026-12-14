@@ -398,15 +398,67 @@ Object.assign(WTEX, {
   E: unitTex(unitPane("shelf", 27)),
 });
 // the Well's rails and lamp posts (content/levels/well.js). A rail is a thin solid balustrade 0.9 m high along a terrace's
-// edge, n cells long, a pale cap on it and a lit strip along its foot on the void side: every gallery's edge shows as a line
-const wellRail = n =>
+// edge, n cells long, a pale cap on it and a lit strip along its foot on the void side: every gallery's edge shows as a line.
+// No rail is new (v: one of two looks, `wellRail2` and `wellRail2b`): dirt runs down from under the cap in dark tongues, a
+// length of cap is gone, a panel is dented in, and stretches of the foot strip are dead
+const wellRail = (n, v) =>
   model(32 * n, 3, 14, k => {
     k.box(0, 32 * n - 1, 0, 2, 0, 12, 14);
     k.box(0, 32 * n - 1, 0, 2, 13, 13, 13);
     for (let x = 0; x < 32 * n; x += 32) k.box(x, x, 0, 2, 0, 12, 15);
     k.box(0, 32 * n - 1, 2, 2, 0, 0, 19);
+    for (let c = 0; c < n; c++) {
+      const r = j => hsh(c, n * 2 + v, 70 + j),
+        x0 = c * 32;
+      if (r(0) < 0.65) {
+        const x = x0 + 2 + ((r(1) * 20) | 0); // a tongue of dirt under the cap
+        k.box(x, x + 4 + ((r(2) * 5) | 0), 0, 2, 12 - 3 - ((r(4) * 6) | 0), 12, 15);
+      }
+      if (r(8) < 0.4) k.box(x0 + 6 + ((r(9) * 14) | 0), x0 + 12 + ((r(9) * 14) | 0), 0, 2, 13, 13, 15); // the cap's pale strip gone
+      if (r(10) < 0.3) {
+        const x = x0 + 8 + ((r(11) * 10) | 0); // a dent: the panel pushed in, dark
+        k.box(x, x + 7, 0, 0, 4, 9, k.E);
+        k.box(x, x + 7, 1, 1, 4, 9, 0);
+      }
+      if (r(12) < 0.45) k.box(x0, x0 + 31, 2, 2, 0, 0, 15); // this cell's foot strip is dead
+    }
   });
-for (const n of [1, 2, 3, 4]) PROP_M["wellRail" + n] = Object.assign(wellRail(n), { noShadow: true });
+for (const n of [1, 2, 3, 4])
+  for (const v of [0, 1]) PROP_M["wellRail" + n + (v ? "b" : "")] = Object.assign(wellRail(n, v), { noShadow: true });
+// broken lengths of rail, one cell each, as solid as a whole one (you still can't walk off the edge):
+// `wellRail1gapT`: the panel is gone (cut out for its steel), the two posts stand, hazard tape tied across between them;
+// `wellRail1gapC`: the same with a chain across and a stub of panel left bent over at one post;
+// `wellRail1bent`: hit by a loaded trolley: the panel leans out over the drop and its cap sags in the middle
+const wellRailBroken = kind =>
+  model(32, 6, 14, k => {
+    for (const x of [0, 31]) k.box(x, x, 0, 2, 0, 13, 15);
+    k.box(0, 31, 0, 2, 0, 0, 15); // the sill, its strip dead
+    if (kind === "bent") {
+      for (let x = 1; x < 31; x++) {
+        const sag = Math.round(3 * (1 - Math.abs(x - 14) / 15)); // the top edge dips where it was struck
+        for (let z = 1; z <= 12 - sag; z++) {
+          const lean = Math.round((z / 12) * (1 - Math.abs(x - 14) / 17) * 3);
+          k.box(x, x, lean, lean + 2, z, z, z === 12 - sag ? 13 : x > 9 && x < 20 && z > 3 && z < 9 ? 15 : 14);
+        }
+      }
+      return;
+    }
+    for (let x = 1; x < 31; x++) {
+      const z = 9 - Math.round(2.5 * (1 - ((x - 15.5) / 15) ** 2)); // the tape or chain sags between the posts
+      if (kind === "tape") k.box(x, x, 1, 1, z, z + 1, (x >> 2) & 1 ? 4 : 0);
+      else k.box(x, x, 1, 1, z, z, x & 2 ? 13 : 15);
+    }
+    if (kind === "tape")
+      (k.box(11, 11, 1, 1, 2, 7, 4), k.box(12, 12, 1, 1, 1, 4, 4)); // a loose end hangs
+    else
+      for (let z = 1; z <= 8; z++) k.box(1, 6 - (z >> 1), Math.min(3, z >> 2), Math.min(3, z >> 2) + 2, z, z, z === 8 ? 13 : 14); // the stub left at one post
+  });
+for (const [m, kind] of [
+  ["wellRail1gapT", "tape"],
+  ["wellRail1gapC", "chain"],
+  ["wellRail1bent", "bent"],
+])
+  PROP_M[m] = Object.assign(wellRailBroken(kind), { noShadow: true });
 // a lamp post 3 m high: a steel pole on a foot, a lit head (wellPost amber, wellPostC pale)
 const wellPost = c =>
   model(5, 5, 46, k => {

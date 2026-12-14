@@ -1114,3 +1114,16 @@ for (const m of ["cableHang", "ductDent", "fanStopped", "screenCracked", "pipeRa
   Object.assign(PROP_M[m], { thru: true, noShadow: true });
 PROP_M.trashPile.step = true;
 for (const m of ["crateDump", "tarp"]) PROP_M[m].noVault = true;
+// cables come off a roof truss, for a tall hall (thru; 1.5 x 0.1 x 1.1 cells; its top is the truss's foot): two loops sagging
+// between their clamps, one parted and hanging with a bare end. Thick enough to read from the floor far below
+PROP_M.trussCable = Object.assign(
+  model(48, 3, 36, k => {
+    for (const x of [1, 30, 46]) k.box(x - 1, x + 1, 0, 2, 33, 35, 15);
+    sagLine(k, [1, 0, 34], [30, 0, 34], 10, 0);
+    sagLine(k, [1, 2, 34], [46, 2, 34], 17, 15);
+    sagLine(k, [30, 1, 34], [37, 1, 16], 2, 0); // the parted one
+    sagLine(k, [37, 1, 16], [36, 1, 3], 0, 0);
+    k.box(36, 36, 1, 1, 1, 2, 3);
+  }),
+  { thru: true, noShadow: true },
+);

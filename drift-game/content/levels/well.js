@@ -172,10 +172,36 @@
         while (n < 4 && list[i + n] === list[i] + n) n++;
         const mid = list[i] + n / 2,
           at = d === "E" || d === "S" ? line + 1 - T : line + T;
-        props.push(["wellRail" + n, ax === "v" ? at : mid, ax === "v" ? mid : at, { E, W: Wd, S, N }[d], 0]);
+        // (two worn looks of each length, js/04d-berth.js, picked by where it stands)
+        props.push([
+          "wellRail" + n + ((line * 3 + list[i]) % 5 < 2 ? "b" : ""),
+          ax === "v" ? at : mid,
+          ax === "v" ? mid : at,
+          { E, W: Wd, S, N }[d],
+          0,
+        ]);
         i += n;
       }
     }
+  // a broken length of rail: the cell of the rail at (x, y) becomes `kind` (wellRail1gapT, wellRail1gapC, wellRail1bent), the
+  // rest of its run stays whole. A broken length is as solid as a whole one
+  const railBreak = (x, y, kind) => {
+    for (let i = 0; i < props.length; i++) {
+      const [m, px, py, fa] = props[i];
+      if (!/^wellRail\d/.test(m)) continue;
+      const n = +m[8],
+        v = Math.abs(Math.cos(fa)) > 0.5, // along y
+        c0 = (v ? py : px) - n / 2,
+        j = Math.floor((v ? y : x) - c0);
+      if (Math.abs((v ? px : py) - (v ? x : y)) > 0.3 || j < 0 || j >= n) continue;
+      const piece = (from, len, name) => {
+        const mid = c0 + from + len / 2;
+        return [name || "wellRail" + len, v ? px : mid, v ? mid : py, fa, 0];
+      };
+      props.splice(i, 1, ...(j ? [piece(0, j)] : []), piece(j, 1, kind), ...(n - j - 1 ? [piece(j + 1, n - j - 1)] : []));
+      return;
+    }
+  };
   // ---- the piers are the hall's frames: ribbed steel columns up to the roof (tile I) ----
   for (const [px, py] of PIERS) tiles.I.push([px, py], [W - 1 - px, py]);
   tiles.I.push([12, 2], [19, 2]); // and a frame either side of the Dry Cell's front, up the north wall
@@ -351,7 +377,7 @@
   props.push(["counterShop", 8.82, 11.5, E], ["workbench", 8.5, 13.82, N], ["scrapHeap", 8.36, 11.32, E]);
   fx.push({ k: "sparks", x: 8.5, y: 13.7, z: 0.55, dir: [0, -1, 0.6], every: [1.6, 4.2], n: 5 });
   sideShop("door4", "", "E", 3, null, AMBER);
-  face("uLitD", 23, 4);
+  face("uShutD", 23, 4); // burnt out (see the wear below)
   sideShop("suits", "Suit patcher", "E", 7, "uSuit", [215, 150, 235]);
   // parts and scrap: a bay, lit shelves on its back wall, the trader behind his counter, crates beside him
   sideShop("parts", "Parts and scrap", "E", 11, "uPart", [110, 225, 215], true);
@@ -452,6 +478,14 @@
         [29.3, 16.5], // the burnt-out stretch of the east top gallery
         [29.3, 12.5],
         [26.3, 12.5],
+        [2.7, 16.5], // round 7: the upper rings are half dark: more lamps out along both top galleries and the deck
+        [5.7, 4.5],
+        [26.3, 4.5],
+        [28.5, 3.7],
+        [24.5, 27.2],
+        [9.5, 23.8],
+        [22.5, 21.2],
+        [22.2, 4.5], // the burnt unit on the plaza
       ].some(([x, y]) => near(lamps[i], x, y))
     )
       lamps.splice(i, 1);
@@ -459,8 +493,50 @@
     [2.7, 12.5, "dying", SICK],
     [29.3, 8.5, "buzz"],
     [16 + 1.4 * Math.cos(Math.PI / 4), 6.5 + 1.4 * Math.sin(Math.PI / 4), "flicker"], // one lamp of the plaza ring on a bad feed
+    [7, 3.7, "flicker", SICK], // over the west gallery's dump
+    [26.3, 16.5, "dying", SICK],
+    [5.7, 16.5, "buzz"], // by the leak
+    [7.5, 27.2, "flicker"],
+    [26.5, 23.8, "dying", SICK],
+    [29.3, 4.5, "dying", SICK],
+    [37.5, 25.5, "buzz"], // the way to the docks: one lamp stutters, one is out
   ])
     for (const l of lamps) if (near(l, x, y)) Object.assign(l, { fl: mode, c: c || l.c });
+  for (const l of lamps) if (near(l, 16, 12.5) || near(l, 34.5, 25.5)) Object.assign(l, { dead: true }); // a roof light over the stair, a corridor lamp: dark fittings
+  // cables off the roof trusses (the girders run east-west at y 6.5, 10.5 .. 22.5, their foot at CEIL - 0.6): looms that came
+  // off their clamps when lamps were rewired from below and nobody went back up
+  for (const [x, y] of [
+    [11.2, 6.5],
+    [21, 10.5],
+    [8.6, 14.5],
+    [22.6, 18.5],
+    [11.5, 22.5],
+  ])
+    props.push(["trussCable", x, y, 0, CEIL - 0.6 - 36 / 32 - fh(x, y)]);
+  // the burnt unit on the plaza's east side (y 3..5): a fire inside; its door is dark, its lamp dead, soot up its front
+  // (grime below), the doorstep taped off against the wall and a heap of what was dragged out of it
+  props.push(["scrapHeap", 22.62, 5.45, Wd], ["trashPile", 22.6, 3.5, 2.2]);
+  // the leak on the plaza's west side: a pipe on the gallery's face weeps under its rag, a streak under it, a bucket, a puddle
+  props.push(["pipeRag", 9.07, 10.5, E, 0.85], ["bucketLeak", 9.22, 10.59, 0]);
+  fx.push({ k: "drip", x: 9.22, y: 10.59, z: 0.8, every: [0.8, 1.5] });
+  // broken rails, each with its cause beside it: over the plaza's west row a length cut out for its steel and taped across;
+  // over the burnt unit one buckled by the heat; on the west top gallery by the open panel a length taken down for the
+  // work and chained off; on the landing's edge over the parts trader's stock one a loaded trolley ran into;
+  // on the east top gallery's burnt stretch one buckled too
+  railBreak(8.95, 7.5, "wellRail1gapT");
+  railBreak(23.05, 4.5, "wellRail1bent");
+  railBreak(4.95, 9.5, "wellRail1gapC");
+  railBreak(20.5, 15.05, "wellRail1bent");
+  railBreak(27.05, 13.5, "wellRail1bent");
+  // a dead screen on the frame beside the job boards, cracked from a blow
+  props.push(["screenCracked", 19.5, 3.04, S, 0.5]);
+  // trash where people sit: by the plaza's benches, under the galley's stools, by the deck's benches
+  props.push(["trashPile", 13.8, 7.0, 0.6], ["trashPile", 18.75, 5.85, 3.6], ["trashPile", 12.9, 14.6, 0.3]);
+  props.push(["trashPile", 10.5, 27.6, 2.6], ["trashPile", 23.4, 27.6, 0.5]);
+  // junk in the corners nobody uses: the west middle gallery's north end, the deck's east end by the corridor's mouth
+  props.push(["crateDump", 7.3, 3.5, S], ["trashPile", 6.2, 3.5, 1]);
+  props.push(["crateDump", 28.5, 27.5, N], ["trashPile", 27.6, 27.6, 1.4]);
+  props.push(["cableHang", 29.93, 6.5, Wd, 0.75], ["lampHang", 29.93, 15.5, Wd, 1.3 - 0.38]); // the burnt stretch's lamp, off its mount
   props.push(["cable", 5.7, 9.2, 0, CEIL - 0.6 - 0.9 - MID]);
   // the dead light's cause, on the west top gallery's outer wall between two berth doors: a service panel hanging open, a cable
   // off its clips above it, soot from the short; the lamps either side are out or dying
@@ -481,57 +557,221 @@
   props.push(["trashPile", 12.3, 27.5, 0.2]);
   // the east top gallery's dump, by the burnt stretch: stock set down off a trolley and never fetched
   props.push(["crateDump", 29.35, 17.4, Wd]);
-  // the burnt stretch's wall: soot, a taped crack, a patch plate over the old burn
+  // ---- painted wear (js/04g-grime.js). Heights are from the plaza (0); a face or wall that stands on the middle floor (1.5)
+  // counts its storeys from there, so marks on it are given 0.5 lower (ZM). Each group has a cause: the roof leaks at its
+  // joints and the water runs down the tall walls; the galleries' wash water runs over their edges down the faces; feet
+  // rub a pale line where everyone walks and tread the dirt out to its sides; a blast or a leak gets a plate welded on ----
+  const ZM = -0.5,
+    run = (wall, u, z, w, h, a = 2, seed) => ({ k: "streaks", wall, u, z, w, h, a: a * 1.25, seed }),
+    foot = (wall, u, w, z = 0, h = 0.5, a = 2.4) => ({ k: "dirt", wall, u, w, z, h, a }),
+    bloom = (wall, u, z, s = 1.6, a = 1.4) => ({ k: "stain", wall, u, z: z + 0.2 * s, w: 0.4 * s, h: 0.5 * s, c: -1, a }), // rust round a joint, no hard core
+    plate = (wall, u, z, w = 0.8, h = 0.6, c = 13) => ({ k: "patch", wall, u, z, w, h, c }),
+    blot = (x, y, s = 2, a = 3.2) => ({ k: "stain", at: [x, y], s, a }),
+    path = (x0, y0, x1, y1, h = 0.7, a = 2) => ({ k: "walk", at: [x0, y0], to: [x1, y1], h, a });
   const grime = [
-    { k: "scorch", wall: [2, 10, "w"], u: 0.5, z: 0.7, s: 1.3 }, // over the open panel
-    { k: "stain", wall: [2, 10, "w"], u: 0.5, z: 0.6, h: 0.5, c: 1 },
-    { k: "dirt", wall: [2, 5, "w"], u: 0, w: 3, h: 0.3 },
-    { k: "dirt", wall: [2, 13, "w"], u: 0, w: 3, h: 0.3 },
-    { k: "rust", wall: [2, 6, "w"], u: 0.6, z: 1.7, s: 1.2 }, // under the roof's drip line
-    { k: "scorch", wall: [29, 14, "e"], u: 0.5, z: 0.5, s: 1.4 }, // the east top gallery's burnt stretch
-    { k: "scorch", wall: [29, 13, "e"], u: 0.2, z: 0.4 },
-    { k: "patch", wall: [29, 10, "e"], u: 0.5, z: 0.8, w: 0.55, h: 0.4, c: 7 },
-    { k: "crack", wall: [29, 6, "e"], u: 0.5, z: 0.7, tape: true },
-    { k: "dirt", wall: [29, 5, "e"], u: 0, w: 3, h: 0.3 },
-    { k: "stain", wall: [6, 3, "n"], u: 0.5, z: 1.0, h: 0.7, c: 7 }, // north wall of the mid gallery: a pipe weeps behind the plate
-    { k: "stain", wall: [25, 3, "n"], u: 0.4, z: 1.1, h: 0.5 },
-    { k: "rust", wall: [4, 3, "n"], u: 0.5, z: 0.5 },
-    { k: "dirt", wall: [3, 27, "s"], u: 0, w: 4, h: 0.3 }, // the deck's south wall: the dump's dirt, the bin's
-    { k: "dirt", wall: [12, 27, "s"], u: 0, w: 2, h: 0.3 },
-    { k: "patch", wall: [9, 27, "s"], u: 0.5, z: 0.9, w: 0.5, h: 0.4, c: 14 },
-    { k: "stain", wall: [26, 27, "s"], u: 0.5, z: 1.2, h: 0.6 },
-    // the roof's old leaks run down the tall walls: long dark streaks from the roof line, rust where a joint weeps
-    ...[6, 10, 14, 18, 24].map((y, i) => ({
-      k: "stain",
-      wall: [2, y, "w"],
-      u: 0.3 + 0.1 * i,
-      z: 3.9,
-      w: 0.5,
-      h: 1.8,
-      c: i % 2 ? 1 : 7,
-      seed: 11 + i,
-    })),
-    ...[7, 13, 18].map((y, i) => ({
-      k: "stain",
-      wall: [29, y, "e"],
-      u: 0.6 - 0.1 * i,
-      z: 3.9,
-      w: 0.45,
-      h: 1.6,
-      c: i % 2 ? 7 : 1,
-      seed: 21 + i,
-    })),
-    { k: "stain", wall: [7, 3, "n"], u: 0.5, z: 3.9, w: 0.6, h: 2.0, c: 1 },
-    { k: "stain", wall: [27, 3, "n"], u: 0.3, z: 3.9, w: 0.5, h: 1.8, c: 7 },
-    { k: "rust", wall: [2, 22, "w"], u: 0.5, z: 3.0, s: 1.5 },
-    { k: "puddle", at: [6.4, 17.7], s: 0.9 }, // under the leak
-    { k: "stain", at: [12.8, 6.5], s: 1.6 }, // the market floor, worn by feet and spills, off the walking lines
+    // the north wall over the plaza (u 0 at x 8, running east): sheets of run-off from the roof and from each stringer
+    run([8, 3, "n"], 2.5, 6.95, 5, 2.6),
+    run([8, 3, "n"], 8.2, 6.95, 3, 1.6, 1.8),
+    run([8, 3, "n"], 12.8, 6.95, 4, 2.9, 2.4),
+    run([8, 3, "n"], 6.0, 4.45, 3, 1.3),
+    run([8, 3, "n"], 10.6, 4.45, 3.4, 1.2, 1.8),
+    run([8, 3, "n"], 2.2, 2.95, 2.6, 1.5, 2), // over the pawn counter
+    run([8, 3, "n"], 13.4, 2.95, 2.4, 1.7), // over the job boards
+    run([8, 3, "n"], 6.2, 2.95, 2, 1.3), // over the bar's west window
+    bloom([12, 3, "n"], 0.5, 1.5, 1.6), // the frames either side of the bar
+    bloom([19, 3, "n"], 0.5, 1.9, 1.8),
+    bloom([12, 3, "n"], 0.5, 2.3, 2), // the frames either side of the bar, where the stringers meet them
+    bloom([19, 3, "n"], 0.5, 3.6, 2.2),
+    bloom([12, 3, "n"], 0.4, 5.0, 1.8),
+    plate([17, 3, "n"], 0.6, 2.25, 0.9, 0.7), // a plate welded on over the bar's window, and one high up
+    plate([10, 3, "n"], 0.3, 4.9, 1.0, 0.8, 14),
+    foot([12, 3, "n"], 0.5, 1),
+    foot([19, 3, "n"], 0.5, 1),
+    // the galleries' north end walls
+    run([2, 3, "n"], 1.5, 6.95, 3, 2.4),
+    run([5, 3, "n"], 1.5, 6.95 + ZM, 3, 3.2, 2.4),
+    run([23, 3, "n"], 2, 6.95 + ZM, 4, 3.0),
+    run([27, 3, "n"], 1.5, 6.95, 3, 2.2),
+    foot([5, 3, "n"], 1.5, 3, 1.5 + ZM, 0.6), // behind the west gallery's dump
+    plate([25, 3, "n"], 0.5, 2.5 + ZM, 0.9, 0.7),
+    // the west outer wall above the top gallery (u 0 at the south edge of the cell named, running north)
+    run([2, 26, "w"], 2.5, 6.95, 5, 2.6),
+    run([2, 18, "w"], 1.5, 6.95, 3, 3.0, 2.5),
+    run([2, 14, "w"], 2.5, 6.95, 5, 2.0),
+    run([2, 7, "w"], 1.5, 6.95, 3, 2.8),
+    run([2, 16, "w"], 2, 4.45, 4, 1.2, 2),
+    run([2, 7, "w"], 2, 4.45, 4, 1.0, 2),
+    bloom([2, 22, "w"], 0.5, 5.2, 2.2),
+    bloom([2, 6, "w"], 0.6, 4.7, 1.8),
+    foot([2, 27, "w"], 2.5, 5, TOP), // the dump's end of the deck
+    foot([2, 16, "w"], 1.5, 3, TOP),
+    foot([2, 7, "w"], 1.5, 3, TOP),
+    { k: "scorch", wall: [2, 10, "w"], u: 0.5, z: TOP + 0.7, s: 1.6, a: 1.6 }, // over the open panel that shorted
+    { k: "stain", wall: [2, 10, "w"], u: 0.5, z: TOP + 0.6, h: 0.5, c: 1 },
+    plate([2, 14, "w"], 0.5, TOP + 1.9, 0.9, 0.7),
+    // the east outer wall: the burnt stretch (soot from a fire in the unit at y 12..14, plates over the worst of it)
+    run([29, 4, "e"], 2.5, 6.95, 5, 2.4),
+    run([29, 11, "e"], 2, 6.95, 4, 1.6, 1.8),
+    run([29, 16, "e"], 2.5, 6.95, 5, 3.0, 2.5),
+    run([29, 23, "e"], 2, 6.95, 4, 2.2),
+    run([29, 5, "e"], 2, 4.45, 4, 1.1, 2),
+    { k: "scorch", wall: [29, 14, "e"], u: 0.5, z: TOP + 0.5, s: 2.6, a: 1.7 },
+    { k: "scorch", wall: [29, 13, "e"], u: 0.3, z: TOP + 0.4, s: 2, a: 1.7 },
+    { k: "scorch", wall: [29, 12, "e"], u: 0.6, z: TOP + 1.6, s: 2.2, a: 1.5 },
+    plate([29, 10, "e"], 0.5, TOP + 0.8, 0.8, 0.6, 7),
+    plate([29, 15, "e"], 0.5, TOP + 1.8, 1.0, 0.7),
+    { k: "crack", wall: [29, 6, "e"], u: 0.5, z: TOP + 0.7, tape: true, s: 1.6 },
+    bloom([29, 19, "e"], 0.5, 5.0, 2),
+    foot([29, 5, "e"], 1.5, 3, TOP),
+    foot([29, 12, "e"], 2.5, 5, TOP, 0.7),
+    // the deck's south wall (u 0 at the east edge of the cell named, running west)
+    run([29, 27, "s"], 3, 6.95, 6, 2.6),
+    run([21, 27, "s"], 1.5, 6.95, 3, 2.0, 2),
+    run([12, 27, "s"], 2.5, 6.95, 5, 2.8),
+    run([6, 27, "s"], 2, 6.95, 4, 2.2),
+    run([27, 27, "s"], 2, 4.45, 3.4, 1.1, 2),
+    run([10, 27, "s"], 1.5, 4.45, 3, 1.2, 2),
+    foot([7, 27, "s"], 3, 6, TOP, 0.6), // the dump's dirt
+    foot([13, 27, "s"], 1, 2, TOP), // the bin's
+    foot([27, 27, "s"], 1.5, 3, TOP),
+    plate([9, 27, "s"], 0.5, TOP + 1.7, 0.9, 0.7, 14),
+    plate([23, 27, "s"], 0.4, TOP + 1.9, 1.0, 0.7),
+    bloom([26, 27, "s"], 0.5, 4.6, 1.8),
+    // the faces of the middle galleries over the plaza: wash water over the edge, dirt at the foot; shop fronts stay clean
+    run([9, 10, "w"], 0.5, 1.42, 1, 1.0, 2.6), // west: under the leaking pipe
+    run([9, 7, "w"], 1, 1.42, 2, 0.8),
+    run([9, 14, "w"], 0.5, 1.42, 1, 0.9),
+    foot([9, 10, "w"], 0.5, 1, 0, 0.5, 3),
+    foot([9, 7, "w"], 1, 2, 0, 0.4),
+    foot([9, 14, "w"], 0.5, 1, 0, 0.5),
+    bloom([9, 6, "w"], 0.5, 0.9, 1.5),
+    run([22, 5, "e"], 1.5, 1.42, 3, 0.9), // east: the burnt unit (y 3..5) and the stretch south of it
+    run([22, 10, "e"], 0.5, 1.42, 1, 1.0, 2.6),
+    run([23, 14, "e"], 0.5, 1.42, 1, 0.9),
+    foot([22, 6, "e"], 0.5, 1, 0, 0.5),
+    foot([22, 10, "e"], 0.5, 1, 0, 0.5, 3),
+    { k: "scorch", wall: [22, 4, "e"], u: 0.5, z: 0.75, s: 2.2, a: 1.8 }, // the fire came out of its door and went up the front
+    { k: "scorch", wall: [22, 3, "e"], u: 0.8, z: 0.9, s: 1.5, a: 1.6 },
+    { k: "scorch", wall: [22, 5, "e"], u: 0.2, z: 1.0, s: 1.4, a: 1.6 },
+    plate([22, 5, "e"], 0.6, 0.55, 0.6, 0.5, 7), // its window plated over
+    plate([22, 10, "e"], 0.5, 0.8, 0.8, 0.6),
+    // the landing's face over the plaza, east of the stair (u 0 at x 23's east edge, running west), the parts trader's stock under it
+    run([23, 14, "s"], 3, 1.42, 6, 1.0),
+    foot([23, 14, "s"], 2.5, 5, 0, 0.5),
+    bloom([21, 14, "s"], 0.5, 1.0, 1.6),
+    run([9, 14, "s"], 0.5, 1.42, 1, 1.0),
+    // the faces of the top galleries over the middle ones, between the units; the deck's face over the terraces
+    run([5, 9, "w"], 1.5, 2.95 + ZM, 3, 1.0, 2.4), // west, the dark unit under the dead lamps
+    foot([5, 9, "w"], 1.5, 3, 1.5 + ZM, 0.5),
+    run([5, 17, "w"], 1.5, 2.95 + ZM, 3, 1.1), // over the leak
+    run([26, 13, "e"], 1.5, 2.95 + ZM, 3, 1.1, 2.4), // east, under the burnt stretch
+    { k: "scorch", wall: [26, 12, "e"], u: 0.5, z: 2.3 + ZM, s: 1.8, a: 1.6 },
+    run([26, 5, "e"], 1.5, 2.95 + ZM, 3, 0.9),
+    foot([26, 13, "e"], 1.5, 3, 1.5 + ZM, 0.5),
+    run([8, 22, "s"], 1.5, 2.95 + ZM, 3, 1.0), // the deck's face (u 0 at the east edge, running west)
+    run([12, 22, "s"], 1.5, 2.95 + ZM, 3, 0.8, 2),
+    run([21, 22, "s"], 1.5, 2.95 + ZM, 3, 1.1),
+    run([25, 22, "s"], 1.5, 2.95 + ZM, 3, 0.9, 2),
+    foot([12, 22, "s"], 1.5, 3, 1.5 + ZM, 0.5),
+    foot([21, 22, "s"], 1.5, 3, 1.5 + ZM, 0.5),
+    plate([24, 22, "s"], 0.5, 2.3 + ZM, 0.8, 0.6),
+    // the piers: rust where each girder lands on its frame and runs under it, a kicked and dirty foot
+    ...[6, 10, 14, 18].flatMap((y, i) => [
+      bloom([6, y, "w"], 0.5, (i % 2 ? 5.6 : 4.3) + ZM, 2),
+      run([6, y, "w"], 0.5, 6.9 + ZM, 1, i % 2 ? 1.6 : 2.6, 2.4, 31 + i),
+      bloom([25, y, "e"], 0.5, (i % 2 ? 4.0 : 5.4) + ZM, 2),
+      run([25, y, "e"], 0.5, 6.9 + ZM, 1, i % 2 ? 2.8 : 1.5, 2.4, 41 + i),
+      foot([6, y, "w"], 0.5, 1, 1.5 + ZM, 0.5),
+      foot([25, y, "e"], 0.5, 1, 1.5 + ZM, 0.5),
+    ]),
+    ...[5, 9, 13, 18, 22, 26].flatMap((x, i) => [
+      run([x, 23, "n"], 0.5, 6.9, 1, i % 2 ? 2.4 : 1.4, 2.4, 51 + i), // the deck's edge piers, seen from the deck
+      bloom([x, 21, "s"], 0.5, (i % 2 ? 3.6 : 4.8) + ZM, 2), // and from the terraces and the stair
+    ]),
+    // ---- the floors. The plaza: walked lines from the stair's foot to the bar and across to the shops; dirt off them ----
+    path(16, 9.3, 16, 3.3, 1.1),
+    path(9.6, 6.5, 22.4, 6.5, 0.8),
+    path(13.2, 9.8, 9.8, 12.4, 0.6), // to the repair shop and the galley
+    path(11.6, 12.6, 11.6, 14.3, 0.6),
+    path(18.8, 9.8, 22.2, 12.4, 0.6), // to the parts trader
+    path(16, 6.5, 10.6, 3.6, 0.6), // to the pawn counter
+    path(16, 6.5, 20.9, 3.7, 0.6), // to the job boards
+    blot(9.5, 3.5, 1.8), // the corners nobody sweeps
+    blot(22.4, 13.7, 2.4),
+    blot(9.6, 13.7, 1.6),
+    blot(13.3, 10.6, 1.6), // either side of the stair's foot
+    blot(18.7, 10.5, 1.8),
+    blot(12.9, 6.2, 1.8, 2.2), // behind the stalls
+    blot(19.2, 7.1, 1.6, 2.2),
+    blot(14.2, 4.4, 1.3, 2),
+    blot(22.3, 4.6, 2.0), // the burnt unit's doorstep
+    { k: "scorch", at: [22.45, 4.5], s: 1.8, a: 1.6 },
     { k: "oil", at: [19.0, 9.0], s: 1.0 },
-    { k: "stain", at: [18.6, 4.2], s: 1.2 },
-    { k: "stain", at: [4.9, 27.0], s: 1.3 }, // under the dump
-    { k: "oil", at: [9.4, 12.2], s: 0.8 }, // the repair shop's front
-    { k: "stain", at: [11.4, 14.1], s: 1.0 }, // the galley counter's front, where the broth spills
-    { k: "stain", at: [9.6, 5.4], s: 0.9 }, // the water kiosk's, where the cans drip
+    { k: "oil", at: [9.5, 12.3], s: 0.9 }, // the repair shop's front
+    blot(11.4, 14.1, 1.4), // the galley counter's front, where the broth spills
+    blot(9.6, 5.4, 1.2), // the water kiosk's, where the cans drip
+    { k: "puddle", at: [9.55, 10.55], s: 1.3, e: 1.2 }, // under the leaking pipe on the west face
+    { k: "patch", at: [14.5, 7.5], w: 0.8, h: 0.8 }, // deck plates that don't match
+    { k: "patch", at: [20.5, 11.5], w: 0.9, h: 0.9 },
+    { k: "crack", at: [17.6, 5.2], s: 2 },
+    // the landing and the terraces
+    path(16, 18.2, 16, 15.2, 1.1),
+    path(6.5, 16.5, 25.5, 16.5, 0.7),
+    blot(6.6, 17.6, 2.2), // round the leak's bucket
+    { k: "puddle", at: [6.4, 17.7], s: 1.1 },
+    blot(13.4, 17.5, 1.8), // behind the kitchen wall
+    blot(25.4, 15.6, 2.0),
+    blot(18.6, 19.6, 1.6),
+    blot(10.4, 20.6, 2.0),
+    blot(22.6, 20.4, 1.8),
+    { k: "patch", at: [20.5, 16.5], w: 0.9, h: 0.9 },
+    { k: "oil", at: [8.4, 21.2], s: 1.0 },
+    // the middle galleries
+    path(6.5, 4.2, 6.5, 14.5, 0.6),
+    path(25, 4.2, 25, 14.5, 0.6),
+    blot(7.3, 3.7, 2.0), // the west gallery's dump
+    blot(6.2, 9.3, 1.8), // under the hanging cable
+    blot(24.4, 12.6, 2.2),
+    blot(25.6, 7.4, 1.5),
+    // the deck: from the lift to the stair and along to the docks' lane; stains under the dumps and where trolleys stood
+    path(16, 27.3, 16, 23.3, 1.1, 1.2),
+    path(5, 25.5, 15, 25.5, 0.7, 1.2),
+    blot(4.9, 27.0, 2.4),
+    blot(12.6, 27.2, 1.6),
+    blot(9.5, 27.0, 1.5),
+    blot(22.4, 27.1, 1.8),
+    blot(27.5, 23.8, 2.2),
+    { k: "oil", at: [28.6, 26.9], s: 1.2 },
+    { k: "patch", at: [11.5, 24.5], w: 0.8, h: 0.8 },
+    { k: "crack", at: [20.4, 24.1], s: 1.6, tape: true },
+    // the top galleries
+    path(3.2, 22.5, 3.2, 4, 0.6),
+    path(28.8, 22.5, 28.8, 4, 0.6),
+    blot(2.6, 10.3, 2.0), // under the open panel
+    blot(3.6, 16.4, 1.6),
+    blot(29.2, 13.4, 2.6), // the burnt stretch
+    { k: "scorch", at: [29.3, 13.6], s: 1.6, a: 1.5 },
+    blot(28.6, 17.6, 1.8),
+    blot(28.4, 6.3, 1.5),
+    // the way to the docks: the pipes on its north wall weep, the trolleys leak
+    run([31, 24, "n"], 2, TOP + 1.45, 4, 1.2),
+    run([37, 24, "n"], 1.5, TOP + 1.45, 3, 1.3, 2.6),
+    ...[32, 35, 38].map((x, i) => ({
+      k: "stain",
+      wall: [x, 24, "n"],
+      u: 0.3 + 0.2 * i,
+      z: TOP + 1.42,
+      w: 0.5,
+      h: 1.2,
+      a: 2,
+      seed: 61 + i,
+    })), // under the pipes' joints
+    foot([33, 26, "s"], 2, 4, TOP),
+    foot([36, 24, "n"], 1.5, 3, TOP, 0.6),
+    blot(37.6, 24.5, 1),
+    { k: "puddle", at: [38.2, 24.45], s: 0.8 },
+    { k: "oil", at: [33.4, 26.55], s: 0.8 },
+    blot(35.9, 24.5, 1),
   ];
   // ---- build the level's lists ----
   const rects = [];

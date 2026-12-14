@@ -5293,7 +5293,7 @@ hide people
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
       r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 250;
+      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 260;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) if (!L.event) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; } // (not the docks warden's second scene, `dockpass`: the same man)
@@ -5308,7 +5308,7 @@ hide people
         for (let x = 1; x < MW - 1; x++)
           for (const [ax, ay] of [[1, 0], [0, 1]])
             if (MAP[y][x] === "." && MAP[y + ay][x + ax] === "." && Math.abs(fh(x, y) - fh(x + ax, y + ay)) > MOVE.stepH) edges++;
-      const railed = PROPS.reduce((n, p) => n + (/^wellRail(\d)/.test(p.m) ? +p.m.slice(8) : 0), 0);
+      const railed = PROPS.reduce((n, p) => n + (/^wellRail(\d)/.test(p.m) ? +p.m[8] : 0), 0);
       r.rails = edges > 60 && railed === edges ? true : [edges, railed];
       Object.assign(P, { x: 10.5, y: 23.6, a: -Math.PI / 2, vx: 0, vy: 0 }); // on the deck, walking at the rail
       keys.KeyW = true; sim(1.5); keys.KeyW = false;
@@ -5575,6 +5575,27 @@ hide people
       return r;
     });
     check("well wear: lamps flicker, a drip leaks, props lie about, and no life scene walks through them", Object.values(wellWear).every(Boolean), wellWear);
+    // round 7: the wear shows from across the hall
+    const wellRot = await iv(() => {
+      introGo("well");
+      const r = {},
+        G = LEVEL.grime,
+        on = (x, y) => WEAR[y * MW + x] && (WEAR[y * MW + x].grime || []).length > 0;
+      r.heavy = G.length >= 150 && G.filter(g => g.k === "streaks").length >= 40 && G.filter(g => g.k === "walk").length >= 10;
+      r.strong = G.filter(g => (g.a || 1) >= 2).length >= 80; // strong enough to see from the far side
+      r.faces = MAP[10][8] === "." && on(8, 10) && on(23, 4) && on(21, 15); // paint on the galleries' faces (open cells), the burnt unit, the landing's face
+      r.piers = on(5, 6) && on(26, 14) && on(12, 2);
+      r.rails = ["wellRail1gapT", "wellRail1gapC", "wellRail1bent"].every(m => PROPS.some(p => p.m === m && p.hx > 0)) && PROPS.some(p => /^wellRail\db$/.test(p.m));
+      r.cables = PROPS.filter(p => p.m === "trussCable").length >= 4;
+      r.lamps = LEVEL.lamps.filter(l => l.fl || l.dead).length >= 11;
+      r.burnt = CUR.faces[4 * MW + 23] === "uShutD" && !LEVEL.lamps.some(l => Math.hypot(l.x - 22.2, l.y - 4.5) < 0.3);
+      r.leak = PROPS.some(p => p.m === "pipeRag" && p.y > 10 && p.y < 11) && LEVEL.fx.filter(f => f.k === "drip").length >= 2 && G.some(g => g.k === "puddle" && g.at[1] > 10 && g.at[1] < 11);
+      r.screen = PROPS.some(p => p.m === "screenCracked");
+      // nothing solid of the new junk on the axis from the stair to the bar or on the lit lane
+      r.axis = !PROPS.some(p => p.hx > 0 && !/^wellRail|^wellPost|^hazard/.test(p.m) && p.x > 14.7 && p.x < 17.3 && p.y > 3 && p.y < 9.5);
+      return r;
+    });
+    check("well rot: heavy run-off on the walls, gallery faces and piers, walked lines on the floors, broken and worn rails, cables off the trusses, more dead lamps, a burnt unit, a leak with its puddle, a dead screen; the axis stays clear", Object.values(wellRot).every(Boolean), wellRot);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};
