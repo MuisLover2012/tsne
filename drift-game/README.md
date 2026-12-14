@@ -1160,14 +1160,20 @@ you look over it and straight down. Units: the Hiring Hall (amber windows, a rea
 tiles `M`/`U`). No lettering: a unit is marked by its light. Light: a lamp over the door of every bay (`hoodLamp` fittings), lamp posts
 (`wellPost`, `wellPostC`) at each end of each flight and on the terraces, a ring lamp over the plaza, four roof lights; a dark ground (`amb` 2.2)
 so the pools show, walls lit to the roof (`litz`), less darkening with distance (`fog` 0.035), the amber `warm` wash of the other intro places.
-One concrete (`WTEX.w`, world-aligned), one slab floor (`concF`), stair treads with a pale nosing (`stepF`), risers with the same nosing
+One hull plate (`WTEX.w`, world-aligned: ribs, a stringer and a pipe run; a riser variant), one slab floor (`concF`), stair treads with a pale nosing (`stepF`), risers with the same nosing
 (`step: "S"`). **The plaza is a market floor**, the bar one front of eleven: in the faces under the middle galleries the water kiosk (blue,
 jugs on shelves, a tank outside), the repair shop (pale, a roll shutter half up, a bench that sparks), the suit patcher (plum blinds) and the
-parts trader (teal, a counter, scrap and crates, a yard round the corner); under the landing the noodle counter (the kitchen's lit pass in the
-wall, an awning, a counter with a stove, three stools); in the north wall beside the bar the pawn counter (yellow, barred; tiles `p` `q`) and
+parts trader (teal, a counter, scrap and crates, stock round the corner); under the landing the noodle counter (the kitchen's lit pass, a
+counter with a stove, three stools); in the north wall beside the bar the pawn counter (yellow, barred; tiles `p` `q`) and
 the runners' job boards; and four stalls in two rows either side of the axis (broth, charge packs and lanterns, cloth, rations: `stallTea`,
-`stallLamps`, `stallCloth`, `stall`). Each has its own lamp colour, a striped awning (`awning2*`) or stall, goods and someone working or
-buying; the axis from the stair's foot to the bar stays clear. **The way to the docks**: a cargo corridor east off the deck (3 cells wide, 11
+`stallLamps`, `stallCloth`, `stall`). Each has its own lamp colour, a bay or a booth, goods and someone working or
+buying; the axis from the stair's foot to the bar stays clear. **A station, not a mall (round 4)**: every shop with a keeper is a room, a
+bay one cell deep and three long (`WELL_GEO.bays`): the repair shop, the parts trader and the galley are cut into the terrace over them (floor
+at the plaza's level, their fronts now the bay's back wall, a `bayRoof` plate over each cell, a rail round the cut above), the Hiring Hall and
+the general store into the outer wall under a low ceiling (`ceils`); a counter stands across the mouth, the keeper inside, customers outside,
+the south (or west) end open to walk in. The stalls are steel booths (`marketStall`: plate sides, back and roof), no cloth awnings. The piers
+are braced frames (tile `I`), a girder (`girder4`) crosses the hall on every pair under the roof, unit doors are hatches with a hazard sill,
+hazard strips lie at the stair heads and the lift's sill, and the plaza's drain is gone. **The way to the docks**: a cargo corridor east off the deck (3 cells wide, 11
 long, its own ceiling at 2 through `ceils`), marked by colour: a teal band on its walls (tile `d`), a lit teal lane on the floor from the lift
 (`dockF`), cold cyan lamps; pipes, two trolleys and cargo boxes in it, the dynamo hands walk out of it. It ends in the docks gate (tile `g`:
 heavy leaves, a hazard band, a red bar lit), shut; a warden before it turns walk-ins back (the docks are not built yet). About 170 props,

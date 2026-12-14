@@ -5155,7 +5155,7 @@ hide people
       const bd = G.barDoor;
       r.doors = !!DOORS[Math.floor(bd.y) * MW + Math.floor(bd.x)] && Object.keys(DOORS).length >= 5; // the Dry Cell's pair, the Hiring Hall, the lift's pair
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
-      // the plan's pieces: stalls, benches by the drain, the lamp ring, a pier every 4 cells along each gallery, few props
+      // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
       r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
       r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "#" && MAP[y][G.W - 1 - x] === "#") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 230;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
@@ -5241,11 +5241,11 @@ hide people
       INTRO.on = false;
       introGo("well");
       const G = WELL_GEO, SH = G.shops, ids = Object.keys(SH).filter(k => SH[k].n);
-      // ten trades on the plaza besides the bar: wall fronts with their own looks, a counter under an awning, four stalls in two rows
+      // ten trades on the plaza besides the bar: wall fronts and bays with their own looks, a galley bay with a counter, four stalls in two rows
       r.trades = ["noodle", "water", "repair", "parts", "suits", "pawn", "board", "broth", "packs", "cloth", "ration"].every(k => SH[k]) ? true : ids;
-      r.fronts = WTEX[CUR.faces[4 * MW + 8]] === WTEX.uWatD && WTEX[CUR.faces[12 * MW + 8]] === WTEX.uRepD && WTEX[CUR.faces[12 * MW + 23]] === WTEX.uPartD && WTEX[CUR.faces[15 * MW + 11]] === WTEX.uFoodW && MAP[2][10] === "q" && MAP[2][9] === "p";
+      r.fronts = WTEX[CUR.faces[4 * MW + 8]] === WTEX.uWatD && WTEX[CUR.faces[12 * MW + 7]] === WTEX.uRepD && WTEX[CUR.faces[12 * MW + 24]] === WTEX.uPartD && WTEX[CUR.faces[16 * MW + 11]] === WTEX.uFoodW && MAP[2][10] === "q" && MAP[2][9] === "p";
       r.stalls = G.stalls.length === 4 && G.stalls.every(s => PROPS.some(p => /^stall/.test(p.m) && Math.hypot(p.x - s.x, p.y - s.y) < 0.1)) && new Set(PROPS.filter(p => /^stall/.test(p.m)).map(p => p.m)).size >= 4;
-      r.goods = ["awning2", "potStove", "waterTank", "workbench", "scrapHeap", "barStool", "noticeBoard"].every(m => PROPS.some(p => p.m === m));
+      r.goods = ["bayRoof", "potStove", "waterTank", "workbench", "scrapHeap", "barStool", "noticeBoard"].every(m => PROPS.some(p => p.m === m));
       // every trade has a lamp of its own within reach, and the plaza's lamps come in many colours (the bar's amber is one of them)
       const near = (x, y, d) => LEVEL.lamps.filter(l => Math.hypot(l.x - x, l.y - y) < d);
       r.lit = ids.every(k => near(SH[k].x, SH[k].y, 1.6).length > 0);
@@ -5266,6 +5266,49 @@ hide people
       return r;
     });
     check("well market: ten trades round the plaza besides the bar (noodle counter, water kiosk, repair shop, parts, suit patcher, pawn counter, job boards, four stalls), each with its own front, light, goods and people; the axis to the bar stays clear", Object.values(market).every(v => v === true), market);
+    // ---- round 4: the Well is a ship's hall, not a mall (content/levels/well.js, content/life/well.js, js/04d-berth.js) ----
+    const station = await iv(() => {
+      const r = {};
+      INTRO.on = false;
+      introGo("well");
+      const G = WELL_GEO, fh = (x, y) => CUR.fh[y * MW + x];
+      // no drain (it read as a waste pit) on the plaza
+      r.noDrain = !PROPS.some(p => p.m === "drainGrate");
+      // every shop with a keeper is a bay: three open cells at the level of the floor before it, a counter at its mouth, a roof
+      // of plate (the plaza's, cut into a terrace) or a low ceiling of its own (the top galleries', cut into the outer wall)
+      const bays = Object.entries(G.bays);
+      r.bays = bays.length === 5 && bays.every(([, b]) => b.cells.length === 3 && b.cells.every(([x, y]) => MAP[y][x] === "." && fh(x, y) === b.h));
+      r.roofed = bays.every(([, b]) => b.cells.every(([x, y]) => (b.ceil ? CUR.ch[y * MW + x] === b.h + b.ceil : PROPS.some(p => p.m === "bayRoof" && (p.x | 0) === x && (p.y | 0) === y))));
+      r.counters = bays.every(([, b]) => PROPS.some(p => p.m === "counterShop" && b.cells.some(([x, y]) => Math.hypot(p.x - x - 0.5, p.y - y - 0.5) < 0.75)));
+      // the keepers stand inside (the clerk, the store keeper, the cook, the fixer, the parts trader), their customers outside;
+      // each stall keeper stands in her booth
+      const at = id => { for (const L of LIFE.list) if (L.sc.actors[id]) return actorAt(L.sc, id, 0.01); };
+      const inBay = (b, id) => { const f = at(id); return !!f && G.bays[b].cells.some(([x, y]) => (f.x | 0) === x && (f.y | 0) === y); };
+      const keepers = { hall: "clerk", store: "kp", noodle: "ck", repair: "tk", parts: "tr" };
+      r.inside = Object.entries(keepers).every(([b, id]) => inBay(b, id)) ? true : Object.entries(keepers).filter(([b, id]) => !inBay(b, id)).map(v => v[1]);
+      r.outside = [["hall", "q1"], ["store", "by"], ["noodle", "et"], ["parts", "pb"]].every(([b, id]) => at(id) && !inBay(b, id));
+      r.booths = ["ka", "kb", "kc", "kr"].every((id, i) => { const f = at(id), st = G.stalls[[0, 1, 2, 3][i]]; return f && Math.hypot(f.x - st.x, f.y - st.y) < 0.3; });
+      // you can walk into a bay through the open end of its mouth (a room, not a picture): the repair shop's
+      Object.assign(P, { x: 9.6, y: 12.9, a: Math.PI, vx: 0, vy: 0 });
+      keys.KeyW = true; sim(1.5); keys.KeyW = false;
+      r.walkIn = P.x < 8.9 ? true : [P.x, P.y];
+      // a ship's structure: the piers are braced steel frames (tile I), a girder crosses the hall on every pair, the walls are
+      // hull plate with a rib on each cell edge and a pipe run, no cloth awnings anywhere, hazard strips at the stair heads
+      r.frames = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && !!WTEX.I.up;
+      r.girders = PROPS.filter(p => p.m === "girder4" && p.z > 5).length === 25;
+      r.plate = WTEX.w.wa && WV.well.length > 1 && WV.well.every(t => t.wa);
+      r.noCloth = !PROPS.some(p => /^awning/.test(p.m)) && !PROP_M.awning2;
+      r.hazard = PROPS.filter(p => p.m === "hazardStrip").length >= 8;
+      return r;
+    });
+    check("well, a station: no drain on the plaza; the shops with a keeper are bays (roofed, a counter at the mouth) with the keeper inside and the customers outside, stall keepers in their booths; you can walk into a bay; truss piers, roof girders, hull plate, hazard strips, no awnings", Object.values(station).every(v => v === true), station);
+    // the Dry Cell: nothing loose on the floor that isn't furniture, the hull's pipes run through it
+    const barTidy = await iv(() => {
+      INTRO.on = false;
+      introGo("dry-cell");
+      return { noScrap: !PROPS.some(p => p.m === "scrap"), pipes: PROPS.filter(p => p.m === "pipeRun").length >= 6 };
+    });
+    check("dry cell: no scrap heap on the bar's floor; a pipe run along its south wall", barTidy.noScrap && barTidy.pipes, barTidy);
     // ---- the way to the docks: a cargo corridor off the deck that ends in the shut docks gate ----
     const docks = await iv(() => {
       const r = {};

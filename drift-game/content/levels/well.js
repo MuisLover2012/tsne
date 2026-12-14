@@ -24,8 +24,9 @@
 // square column up to the roof, one every 4 cells), T the top floor (3.0), m the middle floor (1.5), . the plaza (0), digits
 // the steps (1 the lowest of a flight), D doors, L the lift car's steel, w the bar's lit windows, h the Hiring Hall's, s the
 // store's, b a berth door in the wall, p the pawn counter's front, j the job boards, d the corridor's banded wall, G the gate.
-// On the plaza: o a stall (its front to the axis), B a bench, and the shop fronts in the faces under the middle galleries:
-// W water kiosk, R repair shop, U suit patcher, A parts and scrap, N the noodle counter (under the landing)
+// On the plaza: o a stall (a steel booth, its front to the axis), B a bench, and the shops under the middle galleries: fronts in
+// the terrace's face (W water kiosk, U suit patcher) and bays cut one cell into it, open to the plaza, the keeper inside behind
+// a counter (r repair shop, a parts and scrap, n the galley under the landing); h and s are bays too, in the outer wall
 //
 //   ################################
 //   ###############..###############              the Dry Cell's lobby behind its door
@@ -38,16 +39,17 @@
 //   #bTTTmmmD...o......o...UmmmTTTb#
 //   ##TTTmmmm..............UmmmTTT##
 //   ##TTTPmmm.....1111.....mmmPTTT##              flight B: the landing down to the plaza
-//   ##TTTmmmR.....2222.....AmmmTTT##
-//   #bTTTmmmR.....3333.....AmmmTTTb#              (the clinic: under the west top gallery here, facing the middle gallery)
-//   ##TTTmmmR.....4444.....AmmmTTT##
-//   ##TTTPmmm.NNN.5555.yard.mmPTTT##              the noodle counter and the parts trader's yard, under the landing's face
-//   ##TTTmmmmmmmmmmmmmmmmmmmmmmTTT##              the landing: the middle floor crosses the hall here
+//   ##TTTmmRr.....2222.....aAmmTTT##
+//   #bTTTmmRr.....3333.....aAmmTTTb#              (the clinic: under the west top gallery here, facing the middle gallery)
+//   ##TTTmmRr.....4444.....aAmmTTT##
+//   ##TTTPmmm.....5555......mmPTTT##
+//   ##TTTmmmmmnnnmmmmmmmmmmmmmmTTT##              the galley's bay (its kitchen wall NNN behind it) and the parts trader's stock
+//   ##TTTmmmmmNNNmmmmmmmmmmmmmmTTT##              the landing: the middle floor crosses the hall here
 //   #bTTTmmmmmmmmmmmmmmmmmmmmmmTTTb#
 //   ##TTTmmmmmmmmmmmmmmmmmmmmmmTTT##
 //   ##TTTPmmmmmmmm1111mmmmmmmmPTTT##              flight A: the deck down to the landing; a terrace either side of it
 //   #hTTTmmmmmmmmm2222mmmmmmmmmTTTs#              the Hiring Hall (west) and the general store (east) on the top galleries;
-//   #DTTTmmmmmmmmm3333mmmmmmmmmTTTs#              under them, facing the terraces: the loan sharks (west), the debt collector (east)
+//   #hTTTmmmmmmmmm3333mmmmmmmmmTTTs#              under them, facing the terraces: the loan sharks (west), the debt collector (east)
 //   #hTTTmmmmmmmmm4444mmmmmmmmmTTTs#
 //   ##TTTPmmmPmmmP5555PmmmPmmmPTTT##              the deck's edge: piers, the stair between the middle pair
 //   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTdddddddddddd#   the deck (top floor)
@@ -176,6 +178,7 @@
     }
   // ---- the piers are the hall's frames: ribbed steel columns up to the roof (tile I) ----
   for (const [px, py] of PIERS) tiles.I.push([px, py], [W - 1 - px, py]);
+  tiles.I.push([12, 2], [19, 2]); // and a frame either side of the Dry Cell's front, up the north wall
   // ---- the piers at the deck's edge: a bracket lamp over the deck and one over the terrace under it ----
   for (const [px, py] of PIERS)
     for (const x of py === 22 ? [px, W - 1 - px] : []) {
@@ -202,7 +205,8 @@
   ])
     for (const x of [13.5, 18.5]) (put("wellPost", x, y), lamp(x, y, 1.3, c, 1.6, 3.6));
   // ---- the roof's girders: one across the hall on every pair of piers, under the roof ----
-  for (const [, py] of PIERS.slice(0, 5)) for (let x = 8; x < 26; x += 4) props.push(["girder4", x, py + 0.5, S, CEIL - 0.6 - fh(x, py)]);
+  for (const [, py] of PIERS.slice(0, 5))
+    for (let x = 8; x < 26; x += 4) props.push(["girder4", x, py + 0.5, S, CEIL - 0.6 - fh(x, py)]);
   // ---- hazard strips on the floor: at the head of each flight and on the lift's sill ----
   for (const x of [14.5, 15.5, 16.5, 17.5]) props.push(["hazardStrip", x, 23.08, S, 0], ["hazardStrip", x, 15.08, S, 0]);
   for (const x of [15.5, 16.5]) props.push(["hazardStrip", x, 27.9, S, 0]);

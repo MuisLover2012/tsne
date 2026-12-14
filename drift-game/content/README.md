@@ -62,7 +62,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `helm` | optional: the helm of your runner, docked outside (`{ x, y, fight }`, `js/17c-flight.js`); `fight` names a ship fight in `content/space/` that finds you out there |
 | `boardExit`, `strongbox` | optional, for a ship you board (`js/17e-board.js`): the lock back to your runner `{ x, y }`, and the crew's take `{ x, y, cr, seekers, seal }` |
 | `cabin` | optional, for your own ship's deck (`js/17f-cabin.js`): `{ helm: { x, y }, bunk: { x, y }, locker: { x, y }, bunks, galley }`, the seat back to flying, the bunk (and crew bunks) to sleep, the lockers, the galley's hot ration |
-| `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L clean lift steel, P a lift panel, W and V rim cell doors with a lit and a dead lamp, R a parapet, Q a counter, B Z X the Dry Cell's, clinic's and debt collector's door leaves, p q the pawn counter's window and door, d the docks corridor's banded concrete, g the docks gate) |
+| `tiles` | wall cells with a look of their own: `{ K: [[x, y], ...], L: [...] }`, each key a texture in `WTEX` (04-surfaces, 04d-berth: K a cell door, L clean lift steel, P a lift panel, W and V rim cell doors with a lit and a dead lamp, R a parapet, Q a counter, B Z X the Dry Cell's, clinic's and debt collector's door leaves, p q the pawn counter's window and door, d the docks corridor's banded concrete, g the docks gate, I the Well's truss piers) |
 | `doorTex`, `warm` | `doorTex`: `{ "*": "K", "36,7": "L" }` gives door cells a `WTEX` look; `warm`: 0 to 1, lit surfaces take amber lamplight, shadows stay cold (js/13-walk, 18r `washLight`); `warmHue: [r, g, b]` its colour (default the stage's reddish one; the Well uses `[1.42, 0.9, 0.5]`, hot amber) |
 | `holds`, `unlocked`, `fx`, `life` | doors held open, shut or part open `[[x, y, 0..1]]` (a shut one says "Locked." on E, unless it is in `unlocked: [[x, y]]`, which E slides open until you walk away); ambient decay `[{ k: "steam" \| "sparks" \| "drip", x, y, z, ... }]`; the name of a list of life scenes (`addLife`). All in `LIFE.md` |
 | `lift`, `intro` | the lift: `{ door: [x, y], doors: [[x, y], ...] (a wide lift: all open together), look: [turn, pitch] (a slow look on arriving), at: [x, y], panel: [x, y], arrive: [x, y, facing], to: level id floor, verb }` (js/18x-transit.js: E on the panel rides to `to`, where you arrive standing at its `lift.arrive` with the door opening); `intro`: where the intro's door, closet and goal are (berth-row.js) |
@@ -125,7 +125,7 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `riser` | 1.0 x 1.0 x 0.14 | low stage 0.3 m (the old wide one is `riserWide`, used by runners-deck) |
 | `stoolHigh` | 0.17 x 0.17 x 0.30 | musician's stool, seat 0.65 m |
 | `micStand` | 0.22 x 0.19 x 0.72 | mic stand 1.5 m |
-| `stall` | 1.0 x 0.63 x 1.09 | market stall: striped awning, counter 0.85 m with goods, back rack |
+| `stall` | 1.0 x 0.63 x 1.09 | market stall: a steel booth (plate sides, back and roof, a colour band on its fascia), counter 0.85 m with goods, back rack |
 | `crateStack` | 0.34 x 0.34 x 0.64 | two crates and a small one |
 | `bench2` | 0.55 x 0.20 x 0.39 | bench for two, seat 0.45 m |
 | `counterShop` | 1.0 x 0.31 x 0.53 | shop counter 0.95 m with a till |
@@ -133,8 +133,10 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `signBox`, `signBoxC`, `signBoxG`, `signBoxR` (thru) | 0.94 x 0.06 x 0.34 | lit sign with script: amber, cyan, green, red |
 | `wellRail1` .. `wellRail4` (js/04d-berth.js) | 1..4 x 0.09 x 0.44 | a thin solid balustrade 0.9 m high, n cells long: pale cap, a lit strip along its foot on the front (void) side. The Well places them itself along every drop |
 | `wellPost`, `wellPostC` (js/04d-berth.js) | 0.16 x 0.16 x 1.44 | lamp post 3 m, head lit amber or pale; give it a lamp at the same spot |
-| `stallTea`, `stallLamps`, `stallCloth` (js/04d-berth.js) | 1.0 x 0.63 x 1.09 | market stalls like `stall` with their own awning stripes and goods: urns and cups, lit lanterns and packs, bolts of cloth |
-| `awning2`, `awning2B` `T` `O` `Y` `P` (thru) | 2.0 x 0.81 x 0.28 | a striped awning over a shop front, fixed to the wall at `z` about 1.0: red, blue, teal, orange, yellow, plum |
+| `stallTea`, `stallLamps`, `stallCloth` (js/04d-berth.js) | 1.0 x 0.63 x 1.09 | market stalls like `stall` with their own fascia colours and goods: urns and cups, lit lanterns and packs, bolts of cloth |
+| `bayRoof` (thru, js/04d-berth.js) | 1.0 x 1.0 x 0.19 | the plate roof over one cell of a shop bay cut into a terrace: ribbed plate on top, a lit strip under it, a fascia with a hazard edge along its front; `z` 1.3 under a terrace 1.5 up |
+| `girder4` (thru, js/04d-berth.js) | 4.0 x 0.19 x 0.44 | a roof girder 4 cells long (two chords, posts, braces); hang it under the roof with `z`. Like every prop, its length runs across its facing: face it south for a girder running east-west |
+| `hazardStrip` (flat, js/04d-berth.js) | 1.0 x 0.16 | a yellow and black strip on the floor: a stair's head, a lift's sill |
 | `potStove` (thru) | 0.47 x 0.22 x 0.25 | a pot on a burner and a stack of bowls; stand it on a `counterShop` with `z` 0.47 |
 | `waterTank`, `jugs` | 0.44 x 0.38 x 0.94; 0.5 x 0.19 x 0.25 | a blue drum on a frame with a lit level glass and a tap; three water jugs |
 | `workbench`, `scrapHeap` | 0.88 x 0.31 x 0.81; 0.63 x 0.5 x 0.34 | a repair bench with a vice, a gutted unit, an arm lamp and a tool board; a heap of scrap |
@@ -155,7 +157,8 @@ single cells a look; `doorTex` takes a WTEX key.
 | `bath` | `t` | green tile, a lighter band of tile at half height |
 | `corr` | `c` (with a service hatch) | fine vertical ribs, a louvred vent band high up, a smooth kick panel; hatch now and then |
 | `liftcar` | `l` is the lift door leaf | brushed steel in tall panels, a groove for the rail at 0.9 m |
-| `well` | `w` | concrete bays with a steel band at two heights |
+| `well` | `w` | hull plate: a rib on every cell edge, a stringer and a conduit run under every storey line, a plate seam at half height; one variant in four has two riser pipes and a junction box. World-aligned |
+| (tile only) | `I` | the Well's piers: a braced steel frame column, a hazard band round its foot on the first storey |
 | (tile only) | `u` | the Well's tiers of cell doors: use only high above the top landing |
 | (tile only) | `p` | the Well's parapet face for `low` cells: lit top edge, one colour |
 | `bar` | `b` | dark stained boards under a rail, plaster over; one variant has a wall light |
