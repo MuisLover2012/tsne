@@ -1286,6 +1286,11 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
   dodge, wall collision and sliding, vault, lean, look, patrol, the meter, cover, spotting, shooting, chase, hearing,
   noise-maker, lamps, breaking props, pillars that blow (and guards using them), torches, the market's people, disguises and hidden bodies, the long alert, tempers and rank, hotheads, ship wings, events, stats, saving, searchlight, power cycle, alarm beacons, eight guards, takedown, dragging, callouts, going down, three guards, the console, pause, frame time, no page
   errors.
+- `node drift-game/tools/glitchsweep.js [--places a,b] [--spots 40] [--angles 8] [--out dir/]` (a few minutes; the Well alone
+  needs about a minute to warm its models): the drawing-error sweep. For every level it stands the camera on spread walkable
+  spots, looks 8 ways at 3 pitches with the frame buffer pre-filled with a magic value, and reports every pixel
+  `renderWalk` never drew (holes), plus a "hall of mirrors" test (a patch that stays fixed on screen after a 1.7 degree turn,
+  and runs of identical columns). Writes `sweep.json`, `sweep.md` and cropped stills. Hole counts should be zero.
 - `node drift-game/tools/editor-artifact.js [folder]`: builds the stand-alone level editor (see "Level editor").
 - `node drift-game/tools/rush.js [runs] [noplan]` and `node drift-game/tools/tactical.js [runs] [ambush]` (about 30 s
   each): the difficulty checks above. Run both after changing `TAC`, `AI`, `PLAN`, `SHOT` or guard health.
