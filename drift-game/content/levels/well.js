@@ -442,6 +442,44 @@
   props.push(["cargoBox", 29.55, 27.5, 0]); // one left on the deck by the mouth
   // decay: one lamp of the east gallery flickers
   for (const l of lamps) if (l.x > 28 && l.y === 12.5) l.fl = 1;
+  // ---- wear: each broken thing has a cause (round 5). A hood lamp with its bulb gone stays as a dead fitting (its light is
+  // dropped), a few flicker on a bad feed; rubbish drifts to the foot of walls and piers, never onto the stair or the paths
+  const near = (l, x, y) => Math.abs(l.x - x) < 0.2 && Math.abs(l.y - y) < 0.2;
+  const DEAD = [
+    [2.7, 8.5],
+    [29.3, 16.5],
+    [5.7, 20.5],
+    [26.3, 12.5],
+  ]; // gallery lamps burnt out
+  for (let i = lamps.length - 1; i >= 0; i--) if (DEAD.some(([x, y]) => near(lamps[i], x, y))) lamps.splice(i, 1);
+  for (const [x, y] of [
+    [5.7, 16.5],
+    [26.3, 4.5],
+    [2.7, 12.5],
+    [16 + 1.4 * Math.cos(Math.PI / 4), 6.5 + 1.4 * Math.sin(Math.PI / 4)], // one of the plaza ring
+  ])
+    for (const l of lamps) if (near(l, x, y)) l.fl = 1;
+  // a leak through the top gallery's floor onto the middle one, a bucket under it, a stain of water round it
+  put("bucket", 6.45, 13.55);
+  put("puddle", 6.7, 13.95, 0.5);
+  fx.push({ k: "drip", x: 6.45, y: 13.55, z: 2.6, every: [0.9, 1.7] });
+  // trash at the foot of the walls and piers, the day's leavings: scrap, a dropped pack, a broom no one put back
+  for (const [m, x, y, fa, dz] of [
+    ["scrap", 2.35, 6.6, 0.3],
+    ["scrap", 2.4, 10.7, 2.2],
+    ["package", 2.45, 14.5, 0.4],
+    ["scrap", 29.6, 6.5, 1.1],
+    ["jacket", 29.55, 10.6, 0.3],
+    ["scrap", 29.5, 14.4, 2.6],
+    ["broom", 4.55, 18.3, 0.2],
+    ["scrap", 6.5, 9.2, 0.7],
+    ["scrap", 25.4, 17.4, 2.9],
+    ["bucket", 25.6, 9.3, 0],
+    ["drainGrate", 9.6, 8.2, 0],
+  ])
+    put(m, x, y, fa, dz);
+  // dumped cargo no one moved: a tipped crate and spilled boxes against the east gallery, a stack under the deck's edge
+  props.push(["crate", 27.3, 18.2, 0.5], ["cargoBox", 27.75, 17.7, 0.1], ["cargoBox", 27.1, 17.35, 1.3, 0], ["barrel", 4.5, 24.2, 0.4]);
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
