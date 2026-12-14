@@ -36,7 +36,7 @@
     ["barRound", RING[0] + 0.5, RING[1] - 0.5, (3 * PI) / 2],
     ["lampRing", RING[0], RING[1], 0, 1.03],
     ["backShelf", RING[0], RING[1] - 0.2, PI / 2],
-    ...[PI, (-3 * PI) / 4, -PI / 2, (3 * PI) / 4, PI / 2].map(a => [
+    ...[PI, (-3 * PI) / 4, -PI / 2, PI / 2].map(a => [
       "barStool",
       RING[0] + Math.cos(a) * 1.28,
       RING[1] + Math.sin(a) * 1.28,
@@ -78,6 +78,17 @@
     ...[4, 5, 6, 7, 8, 9, 10].map(x => ["pipeRun", x + 0.5, 8.93, -PI / 2, 1.2]),
     ["ventRound", 12.97, 5.5, PI, 0.95],
     ["cable", 9.8, 2.2, 0.4, 0.2],
+    // wear, warm and greasy rather than wet (DISARRAY.md): each cluster has a cause
+    // the leak: a drip into a bucket in the back corner (fx below), one dark pool where it splashes
+    ["puddle", 7.0, 8.6, 0.3],
+    // the broken stool: its seat and leg swept into the back corner with the empties
+    ["scrap", 4.5, 8.6, 0.7],
+    ["crateStack", 4.5, 8.0, 0],
+    // empties stacked by the toilets door
+    ["crate", 12.3, 8.9, 0.1, 0.19],
+    ["brick", 12.55, 9.0, 0.4],
+    // a spent poster by the vending machine
+    ["poster", 4.04, 3.2, PI / 2, 0.8],
   ];
   addLevel({
     id: "dry-cell",
@@ -106,7 +117,7 @@
       { x: 8.5, y: 6.95, r: 2.2, i: 1.8, z: 1.0, c: AMBER, cone: false }, // a ceiling lamp over the counter on his side: lights his front
       { x: 5.4, y: 3.3, r: 1.8, i: 1.0, z: 0.95, c: AMBER, hang: true }, // over A
       { x: 5.4, y: 7.5, r: 1.8, i: 1.1, z: 0.95, c: AMBER, hang: true, fl: 1 }, // over B, flickering
-      { x: 12.0, y: 3.1, r: 2.0, i: 1.3, z: 0.97, c: AMBER, hang: true }, // on the stage
+      { x: 12.0, y: 3.1, r: 2.0, i: 1.3, z: 0.97, c: AMBER, hang: true, fl: 1 }, // on the stage
       { x: 3.0, y: 6.5, r: 1.6, i: 0.7, z: 0.9, c: AMBER, hang: true, cone: false }, // the vestibule
       { x: 8, y: 2.0, r: 5.5, i: 0.45, c: STEEL }, // the cold light off the window
     ],
