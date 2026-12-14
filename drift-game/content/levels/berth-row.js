@@ -38,7 +38,8 @@
     OPEN_S = [0, 1, 3, 4, 6],
     FURNISHED_N = [1, 4, 5, 7, 8],
     FURNISHED_S = [0, 1, 4, 6],
-    DEAD = [5, 6]; // bays with no lamps
+    DEAD = [5, 6], // bays with no lamps
+    TIRED = [2, 4, 8]; // bays whose lamp flickers (with k 7, whose door sparks)
   const HALF = { 7: 0.45 }; // the south door that sticks half open
   const UNLOCKED = [
     [X0(7), 6],
@@ -99,7 +100,7 @@
       onHall("doorPlate", x0 + 1.5, side, 0.62);
     }
     // a lamp for each bay, in the middle of the hall over the door; the dead stretch has none
-    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: 1.15, c: AMBER, cone: false, fl: k === 7 ? 1 : 0 });
+    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: 1.15, c: AMBER, cone: false, fl: k === 7 || TIRED.includes(k) ? 1 : 0 });
   }
   // ---- the hall: a rib in the middle of every wall, a pipe run along the north wall, vents and pipes on the south, a few breaks ----
   for (const k of KS) {
@@ -134,6 +135,30 @@
     ["bucket", 25.5, 8.62, 0],
     ["scrap", 24.6, 8.3, 1],
     ["cable", 22, 7.12, PI / 2, 0.1],
+  );
+  // ---- wear: a runners' ship held together with patches; every broken thing has a cause (the old pipe leaks, the lamps are on the
+  // same bad circuit, what nobody can afford to move stays where it was dumped). Everything sits against a wall or in a corner:
+  // the two lanes (y 7.5 and y 8.5) stay clear for people and scenes. ----
+  props.push(
+    // the pipe above the washroom door weeps onto the deck; a bucket would be too tidy
+    ["puddle", 6.6, 8.62, 0],
+    // the steam leak's runoff and the bucket's overspill
+    ["puddle", 25.3, 8.45, 0.4],
+    // the hall's west end, where nobody goes: scrap swept up against the sealed bulkhead
+    ["scrapHeap", 1.45, 7.35, 0.3],
+    ["scrap", 1.9, 8.75, 2],
+    ["cup", 1.5, 8.4, 0],
+    // a hanging cable where the lamp circuit burnt out, and a loose one on the south wall
+    ["cable", 19.2, 8.82, -PI / 2, 0.1],
+    ["cable", 4.6, 8.8, -PI / 2, 0.1],
+    // trash that missed the bin, a dropped charge pack, a broom nobody puts back
+    ["package", 28.6, 7.3, 1.2],
+    ["pack", 13.4, 8.8, 0.5],
+    ["broom", 28.4, 6.85, 0.2],
+    // cargo dumped in the lobby corner when the lift stopped taking it
+    ["cargoBox", 29.55, 6.45, 0.1],
+    ["cargoBox", 29.5, 6.5, 0.4, 0.66],
+    ["crateStack", 30.35, 6.4, -0.5],
   );
   // ---- furnish the berths you can see into (the shut ones are bare floor behind locked doors) ----
   for (const k of FURNISHED_N) {
