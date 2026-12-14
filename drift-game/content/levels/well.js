@@ -465,9 +465,8 @@
   // the dead light's cause, on the west top gallery's outer wall between two berth doors: a service panel hanging open, a cable
   // off its clips above it, soot from the short; the lamps either side are out or dying
   props.push(["panelOpen", 1.1, 10.0, E], ["cableHang", 1.1, 10.0, E, 0.75]);
-  // the leak: a joint drips from the girder onto the middle gallery, a stain, a bucket, a drain grate
+  // the leak: a joint drips from the girder onto the middle gallery, a stain, a bucket
   props.push(["bucketLeak", 6.3, 17.3, 0]);
-  put("drainGrate", 7.4, 17.5);
   fx.push({ k: "drip", x: 6.3, y: 17.3, z: 3.2, every: [0.9, 1.7] });
   // the dump in the deck's south-west corner, left "for now" against the wall: crates off a stack, a tarp, trash beside them
   props.push(
