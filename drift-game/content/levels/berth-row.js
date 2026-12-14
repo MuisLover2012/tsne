@@ -39,8 +39,9 @@
     OPEN_S = [0, 1, 3, 4, 6],
     FURNISHED_N = [1, 4, 5, 7, 8],
     FURNISHED_S = [0, 1, 4, 6],
-    DEAD = [5, 6], // bays with no lamps
-    TIRED = [8]; // bays whose lamp flickers sickly (with k 7, whose door sparks)
+    DEAD = [6], // bays with no lamps
+    // bay 5 (Venn's door, where the shove happens) keeps a tired, flickering lamp so you can see it
+    TIRED = [5, 8]; // bays whose lamp flickers sickly (with k 7, whose door sparks)
   const HALF = { 7: 0.45 }; // the south door that sticks half open
   const UNLOCKED = [
     [X0(7), 6],

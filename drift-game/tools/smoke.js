@@ -5444,7 +5444,7 @@ hide people
     });
     check("floor heights: the floor under you falls down the stair, smooth, flat up to each ledge, the floor past a rail a storey lower, anything standing higher is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
     // the Well's wear (round 5): dead and flickering lamps, a leak with a bucket, dumps; the life scenes' people never walk through a prop
-    const wear = await iv(() => {
+    const wellWear = await iv(() => {
       introGo("well");
       const r = {},
         P0 = LEVEL.props.filter(q => ["bucketLeak", "crateDump", "tarp", "trashPile", "barrel", "cable"].includes(q[0]));
@@ -5462,7 +5462,7 @@ hide people
         }
       return r;
     });
-    check("well wear: lamps flicker, a drip leaks, props lie about, and no life scene walks through them", Object.values(wear).every(Boolean), wear);
+    check("well wear: lamps flicker, a drip leaks, props lie about, and no life scene walks through them", Object.values(wellWear).every(Boolean), wellWear);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};
@@ -6587,7 +6587,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       speed,
     );
     // ---- Berth Row's wear (round 5, R): flat puddles, a sick flickering lamp, dumps only in corners; nobody in a life scene walks into a prop ----
-    const wear = await iv(() => {
+    const rowWear = await iv(() => {
       introGo("berth-row");
       sim(0.2);
       const r = {},
@@ -6612,7 +6612,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.scenesClear = hits === 0;
       return r;
     });
-    check("berth row wear: puddles, dumped cargo and scrap, a sick flickering lamp, a free lane all down the hall, no life scene walks into a prop", Object.values(wear).every(Boolean), wear);
+    check("berth row wear: puddles, dumped cargo and scrap, a sick flickering lamp, a free lane all down the hall, no life scene walks into a prop", Object.values(rowWear).every(Boolean), rowWear);
     const anim = await iv(() => {
       const r = {};
       // life walks turn into their way, round corners and to their end facing: no snap or jump from one frame to the next
