@@ -53,7 +53,7 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `rects` | open floor: `[x0, y0, x1, y1]` boxes of cells; everything else is wall |
 | `doors`, `pillars` | `[x, y]` cells: sliding doors, and solid cells inside open floor. Pillars are machinery: shot enough they blow apart (`js/13p-break.js`) |
 | `props` | cover and furniture: `[model, x, y, facing]`, or `[model, x, y, facing, z]` for something standing up on something else (gear on a stage). Models are in `PROP_M` (`js/04-surfaces.js`): crate, crateM, stack, barrel, console, chest, counter, shelf, vending, bench, table, planter, barrier (heavy cover), closet (a tall louvred gear closet someone can hide in, in a cutscene); for a club: riser (a low stage, 4/32 high), drape, booth, rtableA / rtableB (round tables, with a shaded lamp or a bottle), chair, keys, bass, drums, amp, mic, rig (lamps over a stage), neon / neonB (signs in a made-up script). Which ones break, and how much they take, is the `BREAK` table in `js/13p-break.js` |
-| `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker, z: height, hang: true }` (`hang`: a pendant lamp prop is the fitting, so no ceiling lamp is drawn), `cone: false`: no shaft of light drawn under it in the air |
+| `lamps` | baked lamps: `{ x, y, r: reach, i: brightness, c: [r, g, b], fl: 1 to flicker, z: height, hang: true }`; a broken lamp: `fl: "buzz"`, `"flicker"` or `"dying"`, or `dead: true` (see "Disarray" below) (`hang`: a pendant lamp prop is the fitting, so no ceiling lamp is drawn), `cone: false`: no shaft of light drawn under it in the air |
 | `glass`, `view` | `glass`: `[x, y]` wall cells that are big windows (see-through panes in a frame, `WTEX.G`). `view`: what you see through them (`js/13q-window.js`), drawn only on levels that have one: `{ face, at: [x, y], seed, heading, stars, far, band, concord: { u, v, r }, layers: [{ d, n, size: [a, b], v: [a, b], dim, ships: [[u, v, size, kind, yaw]] }], shuttles: [{ d, v, from, to, time, size, phase }] }`. `face` is the way the window looks out, `at` its middle; u and v are tangents left/right and up/down of that line; each layer is a distance (farther moves less as you walk: parallax), with `n` random old ships plus any listed (`kind`: ark, spine, hab, hauler, needle, and the docks' moored ships freighter, liner, tanker from js/13r-dockships.js); `concord` places the Concord (two rings round its reactor sphere, the dock below) |
 | `lights` | lights that move or change (`js/13e-lights.js`): `sweep` (searchlight from `a` to `b`), `cycle` (blacks out: `on`, `off`, `ph` seconds), `alarm` (red beacon once the alarm is up) |
 | `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
@@ -155,6 +155,63 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `lampRing`, `lampRingL` (thru) | 1.0 / 3.1 across | hanging ring light, with four rods up; place high with `z` |
 | `planterDead` | 0.44 x 0.22 x 0.47 | steel trough with dead stalks |
 | `drainGrate` (thru) | 0.44 x 0.44 x 0.03 | floor grate |
+
+## Disarray: wear, broken lamps, broken things (js/04g-grime.js, js/04a-light.js, js/04e-interior.js, js/05c-fx.js)
+Try them all in `content/levels/wear-test.js` (`useLevel("wear-test")`). Every broken thing should have a cause: a stain under a
+leaking pipe, soot over a shorted panel, a bucket under a drip.
+
+**Grime** (`grime: [...]` in a level): paint baked into a copy of the wall's or floor's texture, so it costs nothing to draw and
+fades with distance like the wall. On a wall: `wall: [x, y, "n" | "s" | "e" | "w"]` is the wall that open cell (x, y) looks at that
+way; `u` is across it, 0 at its left edge to 1 at its right as you face it (more than 1 runs on along the next cells); `z` is how
+high, in cells, from the floor. On the floor: `at: [x, y]`, a point of the deck (it can spread over cells). `s` scales any kind (1).
+| kind | on | what it is, and its own keys |
+|---|---|---|
+| `stain` | wall | a dark run-off from `z` down, wettest at the top: `w` wide (0.3), `h` long (0.6), `c` a tint for its core (7 algae-teal, 1 rust) |
+| `stain` | floor | a dried blotch with a tide line |
+| `rust` | both | a rust bloom; on a wall a few rust runs drip down from it |
+| `scorch` | both | soot: on a wall black at `z` and fanning up (put `z` at the burn); on the floor a round burn |
+| `crack` | both | a branching crack; `tape: true` with strips of pale tape over it |
+| `patch` | both | a patch plate welded on: `w` x `h` cells (0.4 x 0.3), `c` its colour (14 slate; 7 teal primer, 15 dark), a weld bead, a heat ring, four bolts |
+| `stripe` | both | yellow and black warning stripes, worn: `w` long (1), `h` high (0.12), `worn` 0 new .. 1 gone (0.55) |
+| `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0) |
+| `puddle`, `oil` | floor | standing water (dark, a pale rim, a glint) or spilled oil (black, a plum rim); `e` how long across x (1.4) |
+```js
+grime: [
+  { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8, c: 7 }, // under the leaking pipe at z 0.85
+  { k: "rust", wall: [5, 2, "n"], u: 0.3, z: 0.6, s: 1.2 },
+  { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4, c: 7 },
+  { k: "stripe", wall: [11, 4, "s"], z: 0.15, w: 3, worn: 0.6 }, // three cells of a worn kick band
+  { k: "puddle", at: [5.5, 3.5], s: 1.3 },
+],
+```
+**Broken lamps** (`lamps`): `fl: "buzz"` steady, then every few seconds a short fit of stutter with a buzz; `fl: "flicker"` nervous dips
+all the time; `fl: "dying"` a faint glow that now and then tries to strike; `dead: true` gives no light and no glow, with a dark lens in
+its ceiling fitting (with `hang: true` no fitting is drawn: hang a `lampHang` prop there). Each lamp is out of step with the others (`seed`
+to set its own). `fl: 1` is still the old flicker all such lamps share.
+
+**Broken props** (as any prop; sizes in cells; `thru` ones hang on a wall and block nobody):
+| name | size | what it is |
+|---|---|---|
+| `panelOpen` (thru) | 0.47 x 0.19 x 0.69 | a service panel hanging open, breakers missing, a loom of cables spilling to a coil on the deck; stand it on the floor against a wall (z 0) |
+| `cableHang` (thru) | 1.0 x 0.1 x 0.44 | a cable run off its clips: two sagging, one parted and dangling; `z` about 0.75 |
+| `ductDent` (thru) | 1.0 x 0.22 x 0.31 | a square duct with a deep dent and a loose strap; `z` about 0.6 |
+| `fanStopped` (thru) | 0.33 x 0.08 x 0.33 | a stopped wall fan, a bent blade, a rag in the grille; `z` about 0.45 |
+| `screenCracked` (thru) | 0.38 x 0.05 x 0.25 | a dead wall screen cracked from a blow, a sliver stuck lit; `z` about 0.55 |
+| `pipeRag` (thru) | 1.0 x 0.14 x 0.2 | two pipes, the lower one leaking under a taped rag, rust round it; `z` about 0.85 |
+| `lampHang` (thru) | 0.56 x 0.09 x 0.38 | a dead tube lamp hanging by one chain; its top is the mount: `z` = ceiling - 0.38 |
+| `crateDump` | 0.66 x 0.47 x 0.42 | crates dumped and never moved: one on its side, one tipped, its lid and packs spilled |
+| `trashPile` (step) | 0.42 x 0.33 x 0.22 | bags, a can and wrappers in a corner; you push through it |
+| `tarp` | 0.59 x 0.47 x 0.44 | a tarp tied down over a stack of cargo |
+| `bucketLeak` | 0.17 x 0.17 x 0.19 | a bucket half full of water, put under a leak |
+
+**Leaks and sparks** (`fx`, run by js/18v-life.js, drawn by js/05c-fx.js): `{ k: "drip", x, y, z, every: [min, max] }` now lets a real drop
+fall from z that splashes where it lands, with a plip; `{ k: "short", x, y, z, dir, every: [min, max] }` a shorting panel: every so often
+a fit of 2 to 5 cracks, each a spray of sparks, a cold blue-white flash and a zap; `sparks` as before. A leak, put together:
+```js
+props: [["pipeRag", 3, 2.08, PI / 2, 0.85], ["bucketLeak", 3.1, 2.3, 0]],
+grime: [{ k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8, c: 7 }, { k: "puddle", at: [3.4, 2.6], s: 0.6 }],
+fx: [{ k: "drip", x: 3.1, y: 2.3, z: 0.8, every: [0.9, 1.6] }],
+```
 
 ## Materials (js/04d-berth.js)
 Every wall below has the same cornice and kick plate and its joints sit on the cell edge, so cells connect. `walls: "<set>"` gives

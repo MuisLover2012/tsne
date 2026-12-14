@@ -60,7 +60,8 @@ and the level file says `life: "berth-row"`.
 
 ## Also in this file: the level's decay
 `fx` in a level: `{ k: "steam", x, y, z, dir, rate, speed, haze }` (a leak with real steam and haze), `{ k: "sparks", x, y, z, dir,
-every: [min, max], n }` (a bursting panel, with a light flash), `{ k: "drip", x, y, z, every }` (a drip's tick). They run only
+every: [min, max], n }` (a bursting panel, with a light flash), `{ k: "short", x, y, z, dir, every }` (a shorting panel: fits of
+cracks with sparks, a blue-white flash and a zap), `{ k: "drip", x, y, z, every }` (a drop falls from z and splashes, with a plip). They run only
 within 16 cells of you.
 
 ## From code

@@ -483,27 +483,33 @@ function wornTex(t, wr, face, f) {
   const k = face * 16 + (f & 15),
     c = (wr.cache ||= [])[k];
   if (c && c.base === t && c.ver === wr.ver) return c.tex;
-  const marks = wr.marks.filter(m => m.face === face && m.f === f);
-  const tex = marks.length ? wearMarks(t, marks, wr.hot) : t;
+  const marks = wr.marks.filter(m => m.face === face && m.f === f),
+    grime = (wr.grime || []).filter(m => m.face === face && m.f === f); // a level's painted wear (04g-grime), under the scars
+  const tex = marks.length || grime.length ? wearMarks(t, marks, wr.hot, grime) : t;
   wr.cache[k] = { base: t, ver: wr.ver, tex };
   return tex;
 }
-// paint scars onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls (c2, s2)
-function wearMarks(t, marks, hot) {
-  const c = t.c.slice(),
-    s = t.s.slice(),
-    h = t.h ? t.h.slice() : null;
-  // one texel: a colour (or keep it), how much lighter (+) or darker (-), a height (or keep it). In s a higher number is
-  // darker, so the change is taken off. Off the edge of the face is left alone
-  const put = (x, y, col, ds, ht) => {
+// a painter for a 64 texture's tables: put(x, y, col, ds, ht) sets one texel: a colour (or keep it with -1), how much lighter
+// (+) or darker (-), a height (or keep it with -1; a height only ever goes down, except with `flat`, which sets it). In s a
+// higher number is darker, so the change is taken off. Off the edge of the texture is left alone
+function texelPut(c, s, h) {
+  return (x, y, col, ds, ht, flat) => {
     x |= 0;
     y |= 0;
     if (x < 0 || y < 0 || x > 63 || y > 63) return;
     const i = y * 64 + x;
     if (col >= 0) c[i] = col;
     s[i] = Math.max(-127, Math.min(127, s[i] - ds));
-    if (h && ht >= 0) h[i] = Math.min(h[i], ht);
+    if (h && ht >= 0) h[i] = flat ? ht : Math.min(h[i], ht);
   };
+}
+// paint scars (and a level's grime, 04g-grime) onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls
+function wearMarks(t, marks, hot, grime = []) {
+  const c = t.c.slice(),
+    s = t.s.slice(),
+    h = t.h ? t.h.slice() : null,
+    put = texelPut(c, s, h);
+  for (const m of grime) grimeMark(m, put);
   const dark = (x, y) => {
     const k = c[(y & 63) * 64 + (x & 63)];
     return k < 16 ? NEXT[k] : k;
@@ -711,6 +717,16 @@ const CEIL_LAMP = mk((x, y) =>
     const d = Math.max(Math.abs(x - 15.5), Math.abs(y - 15.5));
     return [14, (d - 10) * 0.08];
   }),
+);
+// a dead lamp's fitting (a level lamp with `dead: true`): the same housing round a dark, dusty lens
+const CEIL_LAMP_DEAD = mk((x, y) =>
+  beams(x, y, (x, y) => {
+    if (x >= 12 && x <= 19 && y >= 9 && y <= 22) return [15, 0.1 + (vnz(x / 3, y / 3, 93) - 0.5) * 0.3];
+    if (x >= 10 && x <= 21 && y >= 7 && y <= 24) return [13, -0.2];
+    const d = Math.max(Math.abs(x - 15.5), Math.abs(y - 15.5));
+    return [14, (d - 10) * 0.08];
+  }),
+  { seed: 930 },
 );
 // give a placed prop its model and footprint (half-widths along world x and y for how it's turned, and height);
 // false if the model doesn't exist
