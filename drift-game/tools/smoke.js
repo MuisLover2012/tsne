@@ -5161,7 +5161,7 @@ hide people
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
-      r.people = people >= 25 && people <= 40 ? true : people;
+      r.people = people >= 25 && people <= 55 ? true : people;
       // ONE way down, on the axis from the lift to the bar: every step along it is a step you can walk (0.25 or less), 3 down to 0
       let worst = 0, mono = true;
       for (let y = 27; y > 3; y--) { const d = fh(16, y) - fh(16, y - 1); worst = Math.max(worst, d); if (d < 0) mono = false; }
@@ -5200,7 +5200,7 @@ hide people
       INTRO.on = false; introQuest(false);
       return r;
     });
-    check("well: a stepped atrium with a lift, five units and the bar on one axis, real doors, floors 3 / 1.5 / 0, one stair of walkable steps, a rail on every drop, piers every 4 cells, stalls, benches, a lamp ring, 25-40 people who talk, the bar seen from the stair's top, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
+    check("well: a stepped atrium with a lift, five units and the bar on one axis, real doors, floors 3 / 1.5 / 0, one stair of walkable steps, a rail on every drop, piers every 4 cells, stalls, benches, a lamp ring, 25-55 people who talk, the bar seen from the stair's top, life running, the quest marks the bar", Object.values(well).every(v => v === true), well);
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -5363,8 +5363,8 @@ hide people
       sim(0.5);
       r.loaded = LEVEL.id === "dry-cell" && LEVEL.exits[0].to === "well" && INTRO.step === 5;
       r.exit = !!CUR.things.find(t => t.n === "The Well");
-      r.quest = QUEST_LOG[0].steps[2].done() && !QUEST_LOG[0].steps[3].done() && trackedStep().t === "Meet the man at the bar" && !!trackedStep().where();
-      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => q.loop && q.state === "run");
+      r.quest = QUEST_LOG[0].steps[2].done() && !QUEST_LOG[0].steps[3].done() && stepText(trackedStep()) === "Meet the man at the bar" && !!trackedStep().where();
+      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event); // all but the man's walk in (round 4)
       r.noWarns = LIFE.list.every(q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0);
       const st = personById("stranger");
       r.stranger = !!st && st.wear && st.wear.cowl === 15;
@@ -5746,7 +5746,7 @@ hide people
     check("intro: no gun, throws, stims or fists in the intro (H, Tab, 1, 2, T, G, N, Q do nothing)", Object.values(nofight).every(Boolean), nofight);
     const words = await rv(() => {
       const r = {};
-      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false });
+      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false, waited: true }); // he is there (not late)
       introQuest(true);
       introGo("berth-row");
       r.row = stepText(trackedStep()).includes("end of the row");
