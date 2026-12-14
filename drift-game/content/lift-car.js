@@ -1,27 +1,19 @@
 // ===== The lift car: one 2 x 2 goods car, built the same at both ends of a ride =====
 // liftCar({ x, y, face, verb, to }) returns the pieces of a car whose inside top-left cell is (x, y), with its double door on the side
-// `face` ("N", "E", "S", "W"). The caller spreads them into its level (rects, doors, pairs, props, lamps, holds, lights, tiles, doorTex,
+// `face` ("N", "E", "S", "W"). The caller spreads them into its level (rects, doors, pairs, props, lamps, holds, tiles, doorTex,
 // ceils) and keeps `lift` as the level's `lift`. The car is designed facing east and turned for the other sides, so two cars of
 // different faces are still the same car: the same size, props, lamps, and the same spot and facing for you inside (`lift.arrive`),
-// and the ride (js/18u-intro.js) maps your place from one car to the other. The lobby outside the door is the level's own.
+// and the ride (js/18x-transit.js) maps your place from one car to the other. The lobby outside the door is the level's own.
 //   rects   [[x0, y0, x1, y1]]   the 2 x 2 inside      doors  [[x, y], [x, y]]   the two door cells      pairs  [[x1, y1, x2, y2]]
-//   props   handrail, liftPanel (our own, bigger, with a floor digit), stripLamp (js/04e-interior.js; plain stand-ins are made here when it isn't loaded)
+//   props   handrail, liftPanel (our own, bigger, with a floor digit), stripLamp (js/04e-interior.js)
 //   lamps   one amber ceiling lamp     (the ride's lamps are made by js/18x-transit.js for any level with a `lift`)
-//   //   holds   [[x, y, 1]] the doors open     tiles { L: [...] } clean steel round the car     doorTex { "x,y": "L" }
+//   holds   [[x, y, 1]] the doors open     tiles { L: [...] } clean steel round the car     doorTex { "x,y": "L" }
 //   ceils   [[x0, y0, x1, y1, 1.2]] the car's low ceiling (the lobby's own is its level's)
 //   lift    { door, doors, at, panel, arrive: [x, y, facing], verb, to, floor, dir }  what js/18x-transit.js reads
 // Options: x, y, face, verb ("go down" / "go up": the panel's prompt and the arrow on its screen), to (the level it rides to), floor
 // (0 to 9, the digit on the panel here; the ride counts from this level's floor to the next one's; default 7 going down, 3 going up).
 // The car's look is made here too: its own clean steel (WTEX.L), a cool lamp, rails fixed to the wall at
 // hip height, and a panel whose screen shows the floor (liftPanelModel(digit, dir)); the ride swaps the digit as it counts.
-if (typeof PROP_M !== "undefined") {
-  for (const [name, old] of [
-    ["handrail", "rail"],
-    ["liftPanel", "liftpanel"],
-    ["stripLamp", "strip"],
-  ])
-    if (!PROP_M[name] && PROP_M[old]) PROP_M[name] = PROP_M[old];
-}
 
 // ---- the car's own look ----
 // clean brushed steel (WTEX.L, for the walls and the door leaves alike: the Well's own car code uses the key L too): the same pale panel

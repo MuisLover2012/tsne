@@ -27,44 +27,7 @@ const bucketModel = k => {
 };
 Object.assign(PROP_M, {
   bunk: bunkModel(7),
-  bunkB: bunkModel(14),
-  bunkC: bunkModel(2),
-  // a steel toilet: a pan on a pedestal with a cistern behind it
-  toilet: model(14, 16, 22, k => {
-    k.bev(3, 10, 0, 4, 0, 20, 13, 1); // the cistern against the wall
-    k.box(3, 10, 4, 4, 19, 20, 14);
-    k.box(5, 8, 0, 0, 14, 15, 15);
-    k.ell(6.5, 10, 5, 5.5, 0, 9, 13);
-    k.ell(6.5, 10, 4, 4.5, 9, 10, 14);
-    k.ell(6.5, 10, 3, 3.5, 7, 10, 0);
-    k.box(4, 9, 7, 13, 11, 11, 15); // the seat
-  }),
-  // a wall basin on a bracket with a single tap and a drain
-  basin: model(18, 12, 20, k => {
-    k.bev(1, 16, 0, 11, 9, 14, 13, 1);
-    k.box(3, 14, 2, 10, 13, 14, 0);
-    k.box(8, 9, 1, 3, 15, 19, 14);
-    k.box(8, 9, 3, 6, 18, 19, 13);
-    k.box(8, 9, 6, 6, 9, 9, 15);
-    k.box(2, 3, 11, 11, 4, 12, 15);
-    k.box(14, 15, 11, 11, 4, 12, 15);
-  }),
   bucket: model(10, 10, 9, bucketModel),
-  // a small steel table and a rolled-edge plate on it
-  tableS: model(24, 20, 16, k => {
-    for (const [x, y] of [
-      [1, 1],
-      [21, 1],
-      [1, 17],
-      [21, 17],
-    ])
-      k.box(x, x + 1, y, y + 1, 0, 12, 15);
-    k.bev(0, 23, 0, 19, 13, 15, 14, 1);
-    k.box(1, 22, 1, 18, 15, 15, 13);
-    k.box(4, 8, 6, 10, 16, 16, 12); // a bowl's rim
-    k.box(5, 7, 7, 9, 16, 16, 0);
-    k.box(15, 19, 4, 5, 16, 18, 3); // a tin
-  }),
   // a small amber lamp in a cage, fixed to a wall (place it with z about 0.5): the warm point by every door
   doorlamp: model(10, 6, 12, k => {
     k.box(2, 7, 0, 1, 0, 11, 15); // the plate
@@ -73,43 +36,6 @@ Object.assign(PROP_M, {
     for (const x of [2, 7]) k.box(x, x, 2, 4, 2, 9, 14); // a cage round it
     k.box(2, 7, 4, 4, 2, 2, 14);
     k.box(2, 7, 4, 4, 9, 9, 14);
-  }),
-  // a lamp strip, glowing, for a lift ceiling or wall (place it flat on a wall)
-  strip: model(32, 4, 4, k => {
-    k.bev(0, 31, 0, 3, 0, 3, 15, 1);
-    k.box(2, 29, 3, 3, 1, 2, 20);
-    for (let x = 4; x < 30; x += 8) k.box(x, x, 3, 3, 0, 3, 14);
-  }),
-  // the lift's control panel: a steel plate with a few big buttons that glow, a small screen and a key slot
-  liftpanel: model(16, 5, 26, k => {
-    k.bev(0, 15, 0, 4, 0, 25, 14, 1);
-    k.box(1, 14, 4, 4, 1, 24, 15);
-    k.box(3, 12, 4, 4, 16, 22, 0);
-    k.box(4, 8, 4, 4, 18, 20, 21);
-    k.box(10, 11, 4, 4, 18, 20, 19);
-    for (const [x, z, c] of [
-      [4, 12, 20],
-      [10, 12, 19],
-      [4, 7, 20],
-      [10, 7, 20],
-    ])
-      k.box(x, x + 2, 4, 4, z, z + 2, c);
-    k.box(6, 9, 4, 4, 3, 4, 0);
-    k.box(7, 8, 3, 3, 3, 4, 13);
-  }),
-  // a hand rail along a wall, on three brackets
-  rail: model(32, 4, 6, k => {
-    for (const x of [3, 15, 28]) k.box(x, x + 1, 0, 3, 0, 5, 15);
-    k.box(0, 31, 3, 3, 3, 5, 13);
-    k.box(0, 31, 2, 2, 3, 5, 14);
-  }),
-  // a pipe along a wall with a flange at each end and a valve wheel on top of a joint
-  pipeH: model(32, 6, 8, k => {
-    k.box(0, 31, 0, 1, 1, 6, 15);
-    k.cylX(3.5, 3.5, 2.6, 0, 31, 14);
-    for (const x of [0, 15, 31]) k.cylX(3.5, 3.5, 3.3, x, Math.min(31, x + 1), 13);
-    k.box(15, 16, 3, 3, 6, 7, 2);
-    k.ring(15.5, 3.5, 2, 2.8, 7, 7, 2);
   }),
   // a pipe junction with a hand wheel; steam can be let out of its seam (see the level's fx)
   pipeJoint: model(14, 10, 30, k => {
@@ -184,7 +110,7 @@ Object.assign(PROP_M, {
     k.box(2, 5, 2, 5, 0, 1, 4);
   }),
 });
-for (const m of ["doorlamp", "strip", "liftpanel", "rail", "pipeH", "pipeJoint", "cable", "scrap", "basin", "bucket"])
+for (const m of ["doorlamp", "pipeJoint", "cable", "scrap", "bucket"])
   PROP_M[m].noShadow = true;
 
 // ---- walls ----
@@ -366,20 +292,6 @@ const DOOR_LEAF = {
   X: WTEX.X,
   "*": leafTex(2, "cell", 903),
 };
-// shop signs in the made-up script, one word each in its own colour (19 amber, 20 yellow, 18 red, 22 green, 26 blue, 27 cyan)
-for (const [name, seed, c] of [
-  ["neonH", 11, 19],
-  ["neonS", 23, 27],
-  ["neonL", 37, 20],
-  ["neonD", 41, 18],
-  ["neonM", 53, 22],
-])
-  PROP_M[name] = model(60, 3, 46, k => {
-    k.box(2, 57, 0, 0, 33, 34, 0);
-    for (const x of [8, 50]) k.box(x, x, 0, 1, 32, 44, 0);
-    neonScript(k, seed, 3, 50, 34, 9, 2, c);
-  });
-for (const m of ["neonH", "neonS", "neonL", "neonD", "neonM"]) PROP_M[m].noShadow = true;
 
 // ===== the intro rework's material sets: calm, connected walls, floors and ceilings (content/README.md, "Materials") =====
 // Every wall texture is made with `wall`, so each has the same cornice at the top and kick plate at the floor, and every

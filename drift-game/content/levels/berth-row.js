@@ -209,7 +209,6 @@
   );
   // the lift walls: brushed steel round the car and its door frames
   tilesL.push([33, 6], [34, 6], [33, 9], [34, 9], [35, 7], [35, 8], [32, 6], [32, 9], [35, 6], [35, 9]);
-  const lights = [{ k: "pulse", x: 34, y: 8, r: 4, i: 1.6, c: [255, 190, 110], hz: 1.5, live: false }]; // lamps passing in the shaft (the ride)
   lamps.push(
     { x: 1.8, y: 8, r: 3, i: 0.3, c: COLD },
     { x: 19, y: 8, r: 4, i: 0.2, c: COLD, fl: 1 }, // the dead stretch: a cold, failing glow
@@ -235,7 +234,6 @@
     doorTex: { "*": "K", "32,7": "L", "32,8": "L" }, // cell doors on the row; the lift's own steel door
     props,
     lamps,
-    lights,
     setups: [{ name: "Berth Row", foes: [] }],
     spawn: [9.25, 12.2, PI], // your berth, beside the bed, facing across the room (the wake turns you to the door)
     walls: "berth",
@@ -254,7 +252,7 @@
     // what the intro (js/18u-intro.js) and the life system (js/18v-life.js) read
     holds, // doors held open, shut or part open: [x, y, 0..1] (every berth door is one)
     unlocked: UNLOCKED, // shut doors E opens (the rest say "Locked."; js/18v-life.js)
-    lift: { ...car.lift, to: "well", lights: [0] },
+    lift: { ...car.lift, to: "well" },
     fx: [
       { k: "steam", x: 25, y: 8.5, z: 0.55, dir: [0, -1, 0.1], rate: 45, speed: 0.9, haze: 0.8 }, // a leak at the pipe joint
       { k: "sparks", x: 23.5, y: 8.9, z: 0.6, dir: [0, -1, 0.5], every: [0.7, 2.6], n: 6 }, // the door that sticks

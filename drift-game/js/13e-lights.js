@@ -20,9 +20,6 @@ function dynLightsTick() {
       const T = l.on + l.off,
         t = (TIME + (l.ph || 0)) % T;
       l.lv = t < l.on ? (t < 0.5 ? (Math.sin(t * 61) > 0.1 ? 1 : 0.1) : 1) : 0;
-    } else if (l.k === "pulse") {
-      // a lamp passing by: a warm swell every 1/hz seconds, only while l.live (the lift ride, 18u-intro)
-      l.lv = l.live ? Math.max(0, Math.sin(TIME * l.hz * 6.283 + (l.ph || 0))) ** 3 : 0;
     } else if (l.k === "flash")
       l.lv -= FDT * 5; // a blast's flash, dying away
     else if (l.k === "alarm") l.lv = HOSTILE ? (Math.sin(TIME * 9 + (l.ph || 0)) > -0.2 ? 1 : 0.1) : 0;

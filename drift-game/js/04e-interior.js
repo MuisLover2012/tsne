@@ -690,11 +690,9 @@ Object.assign(PROP_M, {
   signBoxG: signModel(53, 22),
   signBoxR: signModel(41, 18),
   // a plain lamp over a shop's door in the Well: a steel hood, a lit strip under it and along its front, no lettering
-  // (amber; C, G, R the other shops' colours)
+  // (amber; C pale)
   hoodLamp: hoodLamp(19),
   hoodLampC: hoodLamp(27),
-  hoodLampG: hoodLamp(22),
-  hoodLampR: hoodLamp(18),
   // ---- the Well and the plaza ----
   // one cell of the Well's parapet: a thick concrete-and-steel band, 0.9 m high, a lit top edge on the void side (the front)
   parapet: model(

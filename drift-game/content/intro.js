@@ -63,8 +63,6 @@ const INTRO_DATA = {
   cellsScene: "hobcells",
   // life scenes that start when Hob has gone: he goes on to the next late payer, and across the row someone pounds on a door
   after: ["hobround", "pound"],
-  // the lift ride: the doors shut (s), a rumble (s), then the next level
-  ride: { shut: 0.9, time: 5 },
   // after the meeting the man walks you from the bar across the Well and down to the docks (js/18u-intro.js, introDocks...).
   // Where he walks and what he says in each place is the level's `guide`; here: who he is, the places in order, his pace
   // (cells a second), how far behind you may fall before he stops and calls, and the end on the dock: his last line once you
