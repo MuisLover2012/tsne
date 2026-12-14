@@ -105,7 +105,11 @@
   const nowalk = [];
   for (let x = GULF.x0; x <= GULF.x1; x++) for (let y = BAY.y0; y <= BAY.y1; y++) if (!onBridge(y)) nowalk.push([x, y]);
   // the bridges' sides down into the gulf: lattice girders
-  const faces = { j: BRIDGES.flatMap(b => [b.y0, b.y1].flatMap(y => Array.from({ length: GULF.x1 - GULF.x0 + 1 }, (_, i) => [GULF.x0 + i, y]))) };
+  // and the gulf's own sides, under the quay's edge and the berth heads': ribbed plate with a fender rail and marker lamps
+  const faces = {
+    j: BRIDGES.flatMap(b => [b.y0, b.y1].flatMap(y => Array.from({ length: GULF.x1 - GULF.x0 + 1 }, (_, i) => [GULF.x0 + i, y]))),
+    y: [GULF.x0 - 1, GULF.x1 + 1].flatMap(x => Array.from({ length: BAY.y1 - BAY.y0 + 1 }, (_, i) => [x, BAY.y0 + i])),
+  };
   // the hallway's ceiling: 2 over the upper hall and on over the stair, then a header down to 2 over the lower hall (the
   // lock a little lower); the bay keeps the level's roof
   ceils.push([HALL.x0, HALL.y0, 4, HALL.y1, UP + 1.6]);
@@ -172,6 +176,7 @@
   // the gulf: dim lamps and cargo far below
   for (const y of [5.5, 14.5, 27.5, 37.5]) {
     lamps.push({ x: 44.5, y, z: 1.4, r: 6.5, i: 3.2, c: CYAN, cone: false });
+    for (const x of [GULF.x0 + 0.6, GULF.x1 + 0.4]) lamps.push({ x, y: y + 2.5, z: 2.2, r: 4.5, i: 2.2, c: COLD, cone: false }); // washing its sides
     props.push(["cargoBox", 43.2, y - 0.6, 0], ["cargoBox", 45.6, y + 0.8, 0.3], ["trolley", 44.4, y + 1.4, 0.2]);
   }
   // ---- build the level's lists ----

@@ -1183,7 +1183,7 @@ Well's deck. The level starts in the same pressure lock the Well ends in (you fa
 cells long (the Well corridor's banded walls, pipes, cold lamps, the lit teal lane; two bulkhead portals cut it into pressure sections)
 that goes down one floor by a stair of six steps under a header, and opens on the dock: a bay 17 x 38 cells under a roof 5 cells up. A quay
 along its west side; a gulf 4 cells deep (`nowalk`, railed) between it and the berth heads; three gangway bridges over the gulf (their sides
-a lattice girder: `faces`, tile `j`), each to an airlock collar (tile `a`: a hatch under a lit amber bar) in a wall of glass (tile `f`). Out
+a lattice girder: `faces`, tile `j`; the gulf's own sides ribbed plate with marker lamps, tile `y`, washed by lamps at the bottom), each to an airlock collar (tile `a`: a hatch under a lit amber bar) in a wall of glass (tile `f`). Out
 of the glass (the level's `view`): three ships moored broadside ten cells out (`freighter`, `liner`, `tanker`: hull kinds added through
 `VIEW_HULLS`), two bigger hulls at the outer moorings, a shuttle, the far fleet's lights and stars; no planet. The hallway's axis runs onto
 the middle bridge, so the arrival is framed on berth 2's collar and the liner behind it. Seventeen people in eight life scenes, each with a

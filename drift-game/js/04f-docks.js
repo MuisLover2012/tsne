@@ -1,6 +1,6 @@
 // ===== the docks' own wall looks (content/levels/docks.js): the glass wall, an airlock collar, a bridge's girder side =====
 // Tile keys as in content/README.md: `f` the dock's glass (clear texels show the level's view, 13q-window), `a` an airlock
-// collar (a berth's hatch under a lit boarding bar), `j` the lattice girder under a gangway bridge (a `faces` look).
+// collar (a berth's hatch under a lit boarding bar), `j` the lattice girder under a gangway bridge and `y` the gulf's plated side (`faces` looks).
 {
   const post = x => (x <= 1 || x >= 30 ? [x === 0 || x === 31 ? 0 : 15, x === 1 || x === 30 ? -0.15 : 0.2] : null);
   // the glass wall: a pane a cell wide between steel posts over a low sill; above the first storey only a thin transom a cell
@@ -35,4 +35,14 @@
   };
   WTEX.j = mk(girder, { wear: 0, grain: 0.04, flat: true });
   WTEX.j.up = WTEX.j;
+  // the gulf's side under the quay and the berth heads: plate between ribs, a fender rail across it, a small amber marker
+  // lamp on every rib (lit: a row of them at each level shows how deep the trench is)
+  const trench = (x, y) => {
+    if (x <= 1 || x >= 30) return x >= 30 && y >= 5 && y <= 6 ? [20, 0] : [13, 0.3];
+    if (y >= 13 && y <= 16) return [14, y === 13 ? 0 : 0.3];
+    if (y === 0 || y === 31) return [0, 0.4];
+    return [14, 0.5];
+  };
+  WTEX.y = mk(trench, { wear: 0.3, grain: 0.05, flat: true });
+  WTEX.y.up = WTEX.y;
 }
