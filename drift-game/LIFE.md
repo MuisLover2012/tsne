@@ -49,6 +49,9 @@ and the level file says `life: "berth-row"`.
 - **Turning:** a walk in a life scene never snaps round (`walkFacing`, js/18t-cutact.js): they turn into its first leg before
   their steps start (a big turn waits up to 0.45 s, then they catch up), round its corners, and turn to its `face` after it.
   Give a big `face` an `over` (`face E over .8`). A loop must end where and as it began (place, facing, pose), or it jumps.
+- **Overheard talk:** `${talkLines(1, [["a", "Hob been round?"], ["b", "Twice."], ["b", "!laugh"]], 8)}` writes the say lines of a
+  conversation timed to be read (15 letters a second, a breath between, `!cue` is a `react`) and the scene's end 8 s after the last line. Put a
+  place's extra talk in `content/life/<level>-talk.js`; a second `addLife` for a level adds to its list.
 - **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
   something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`

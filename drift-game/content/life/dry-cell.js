@@ -63,7 +63,7 @@ cast mb = ${look.mutB} at 5.8 7.5 face W pose sit+table name "Runner" voice mid 
   // one at the bar, looking into the cup
   addLifeScene(`
 scene drinker "Alone at the bar"
-cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Runner" voice mid chat dc-drinker
+cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Orrin" voice mid chat dc-drinker
 0     bd loop perch+bar perch+bar perch+drink perch+bar every 2.4
 6     say bd "Used to be you could taste it."
 >14   wait 0.1
@@ -98,15 +98,23 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
       toast("-" + cost + " cells: a cup of grog", 2.4);
       return null; // the answer's own reply: the cup is poured
     };
-    addChat("dc-keep", {
-      text: "Grog's five cells. Wet, that's all I promise. Cells first.",
+    // while you wait for the man (js/18u-intro.js) he says so; once Kesh has been cheated, he has heard (content/quests/intro-side.js)
+    addChat("dc-keep", () => ({
+      text:
+        typeof questOf === "function" && questOf("cards").out === "cheat"
+          ? "Kesh says you've quick hands. Keep them on my counter where I can see them. Grog's five."
+          : introWaiting()
+            ? "Waiting on the one in the cloak? He's late. His sort always is. Grog's five while you wait."
+            : "Grog's five cells. Wet, that's all I promise. Cells first.",
       opts: [
         ["Pour me one.", "There. Don't spill it. It's all there is.", grog],
-        ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
+        introWaiting()
+          ? ["Where's the man in the cloak?", "Not in yet. Sit. Drink. Talk to people, they've all got troubles. He'll come when he comes."]
+          : ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
         ["What is this place?", "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't."],
         ["Not now.", null],
       ],
-    });
+    }));
     addChat("dc-horn", {
       text: "...Mind the low part. Took me a week.",
       opts: [
@@ -126,10 +134,7 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
       text: "He says forty. I say sixty. We'll meet at fifty if he stops lying.",
       opts: [["Good luck.", "We don't have that either."]],
     });
-    addChat("dc-drinker", {
-      text: "Used to be you could taste it.",
-      opts: [["Taste what?", "Anything. Sit if you're staying. The stool bites."]],
-    });
+    // Orrin at the bar: his talk is a side quest (content/quests/intro-side.js)
     addChat("dc-smoker", {
       text: "Ten months. Not one run. You?",
       opts: [

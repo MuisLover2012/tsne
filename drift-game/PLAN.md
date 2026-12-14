@@ -108,3 +108,5 @@ Each layer only uses the ones below it.
   - [x] Round 3b: the plaza is a market floor (ten trades besides the bar: noodle counter, water kiosk, repair shop, parts, suit
     patcher, pawn counter, job boards, four stalls), and a cargo corridor leads off the deck to the docks gate (shut, a warden);
     per-cell ceilings (`ceils`) cost nothing where a cell keeps the level's height, so the lift car has its low ceiling.
+  - [x] Round 4 (Q): the man is late, you wait; three side jobs with several endings each (`js/18y-quests.js`, `content/quests/intro-side.js`)
+    and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).

@@ -8,7 +8,7 @@
 const CHATS = {}, // chats by id
   LIFE_CHAT = {}, // scene name -> { cast id: chat id }
   CHAT = { sp: null, sc: null, id: null, near: null, t: 0, n: 0 };
-// register a chat
+// register a chat (a def may be a function that returns one: a talk that changes with a quest, content/quests/*.js)
 function addChat(id, def) {
   CHATS[id] = def;
 }
@@ -31,6 +31,7 @@ function chatTalk(p, node) {
       a = o[2] ? o[2](p) : null,
       r = a || o[1];
     p.chatUsed.push(i);
+    if (o[2] && !(r && typeof r === "object")) p.chatUsed = p.chatNow.opts.map((_, j) => j); // a deed done (cells, a quest): nothing more to pick
     if (r && typeof r === "object")
       Object.assign(p, { chatNow: r, chatUsed: [], chatLine: r.text }); // a reply that goes deeper
     else p.chatLine = r;
@@ -71,6 +72,30 @@ function chatFind() {
   }
   return best;
 }
+// the lines of an overheard talk for a life scene script, timed to be read (15 letters a second, a breath between): [[who, line], ...]
+// from time t0; a line "!laugh" is an acting cue (react) at that moment. The scene ends `rest` seconds after the last line (a loop's pause)
+function talkLines(t0, list, rest) {
+  let t = t0;
+  const out = [];
+  for (const [who, text] of list) {
+    if (text[0] === "!") {
+      out.push(`${t.toFixed(1)}  ${who} react ${text.slice(1)}`);
+      continue;
+    }
+    const d = Math.max(1.4, text.length / 15);
+    out.push(`${t.toFixed(1)}  say ${who} "${text}" for ${d.toFixed(1)}`);
+    t += d + 0.5;
+  }
+  out.push(`${(t + rest).toFixed(1)}  wait 0.1`);
+  return out.join("\n");
+}
+// where a person of a life scene in this level stands now (a quest step's compass mark), or null
+function lifeSpot(scene, id) {
+  const L = lifeOf(scene);
+  if (!L || L.hidden) return null;
+  const q = actorAt(L.sc, id, L.t);
+  return { x: q.x, y: q.y };
+}
 // offer "Talk to NAME" on E when nothing nearer wants it (the "prompt" event of js/13a-move.js)
 on("prompt", A => {
   if (TALK.p || CUT.on || INTRO.lock || INTRO.ride) return;
@@ -88,7 +113,7 @@ on("prompt", A => {
 function chatStart(f) {
   const sp = lifeSpeaker(f.L, f.id),
     id = (LIFE_CHAT[f.L.id] || {})[f.id],
-    def = id && CHATS[id];
+    def = id && (typeof CHATS[id] === "function" ? CHATS[id]() : CHATS[id]);
   Object.assign(sp, f.q.x === undefined ? {} : { x: f.q.x, y: f.q.y, fa: f.q.fa });
   if (!def) return void bark(sp, BRUSH_OFF[(CHAT.n++ + textSeed(sp.name)) % BRUSH_OFF.length], 1.2);
   sp.chatDef = def;

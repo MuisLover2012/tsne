@@ -81,6 +81,27 @@ const INTRO_DATA = {
     talk: "We talk at the ship. Walk.",
     end: { near: 3.2, line: "So, runner. Which one is yours?", pause: 3.4, card: "To be continued", time: 4.5, after: "I will wait here. Not long." },
   },
+  // the man is late (js/18u-intro.js introArrive): you wait in the bar or the Well; he comes `after` s after you finish a side job
+  // (content/quests/intro-side.js), not before `least` s of waiting, and at the latest after `time` s
+  late: {
+    time: 150,
+    after: 6,
+    least: 25,
+    say: "The man isn't here. He's late. Wait a while: get a drink, look around the bar and the Well.",
+    step: "Wait for the man (he's late: look around the bar and the Well)",
+    inBar: "The door hisses. A man in a cloak comes in and goes to the counter.",
+    away: "Word on the plaza: a man in a cloak just went into the Dry Cell. That'll be him.",
+    // what he says after his first line, if he has heard what you did while you waited: [quest, outcome, line], first match wins
+    comments: [
+      ["cards", "cheat", "Kesh says you took him at his own table. Quick hands. Good. Keep them that quick where we're going."],
+      ["cards", "called", "Heard you called Kesh's wrist in front of the room. Brave or stupid. I'll find out which."],
+      ["orrin", "straight", "Heard you carried Orrin's word up the ramp and every cell of Dace's back down. Honest's rare. We'll see if it's useful."],
+      ["orrin", "pocket", "Orrin's cursing Dace for ten cells Dace swears he paid. Someone's lying. I don't care who. Yet."],
+      ["orrin", "tipoff", "Dace left the Well in a hurry. Someone sold Orrin out for five cells. Talk travels down here. Remember that."],
+      ["bowls", "paid", "You paid for a kid's noodles. Soft. ...I don't mind soft. Soft keeps its word."],
+      ["bowls", "took", "Shook two cells out of a hungry kid. Well. The work I've got isn't kinder."],
+    ],
+  },
 };
 // Hob steps into the doorway and holds the cells out; your hand takes them; the door shuts and he goes. About ten seconds.
 addScene(`

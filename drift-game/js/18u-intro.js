@@ -27,7 +27,11 @@ function introQuest(on) {
         done: () => INTRO.step >= 5,
         where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null),
       },
-      { t: Q.steps[3], done: () => INTRO.met, where: () => (INTRO.step === 5 && LEVEL.meet ? personSpot(LEVEL.meet.who) : null) },
+      {
+        t: () => (introWaiting() ? INTRO_DATA.late.step : Q.steps[3]),
+        done: () => INTRO.met,
+        where: () => (INTRO.step === 5 && !introWaiting() && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
+      },
       ...introDocksSteps(),
     ],
   });
@@ -51,6 +55,9 @@ function introStart() {
   INTRO.said = 0;
   INTRO.hint = false;
   INTRO.paid = false;
+  INTRO.waited = false;
+  INTRO.waitT = 0;
+  INTRO.doneAt = null;
   introGo("berth-row");
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
@@ -88,7 +95,8 @@ function personSpot(id) {
 function introMeetTalk() {
   const M = LEVEL.meet;
   if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
-  return { text: M.line, opts: [[M.answer, () => (introMet(), null)]] };
+  const c = INTRO_DATA.late.comments.find(([id, out]) => questOf(id).out === out); // he has heard what you did while he was late
+  return { text: M.line + (c ? " " + c[2] : ""), opts: [[M.answer, () => (introMet(), null)]] };
 }
 // the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
 function introMet() {
@@ -106,7 +114,34 @@ on("tick", () => {
   const M = LEVEL.meet;
   if (!INTRO.on || !M || INTRO.met || INTRO.step !== 5 || INTRO.lock || TALK.p || CUT.on) return;
   const p = personById(M.who);
-  if (p && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
+  if (p && !p.hidden && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
+});
+// ---- waiting for the man: he is late. From your first step into the bar until he comes you are free to look round the bar and the
+// Well (the side jobs, content/quests/intro-side.js); he comes a little after you finish one, or when the wait runs out ----
+const introWaiting = () => INTRO.on && INTRO.step === 5 && !INTRO.waited && !INTRO.met;
+on("tick", d => {
+  if (!introWaiting() || INTRO.lock || CUT.on) return;
+  const W = INTRO_DATA.late;
+  INTRO.waitT = (INTRO.waitT || 0) + d.dt;
+  if (INTRO.doneAt == null && questsEnded() > 0) INTRO.doneAt = INTRO.waitT;
+  const due = INTRO.waitT >= W.time || (INTRO.doneAt != null && INTRO.waitT >= Math.max(INTRO.doneAt + W.after, W.least));
+  if (due && !TALK.p) introArrive();
+});
+// he arrives: in the bar you see him come in and go to the counter (the life scene `strangerin`); elsewhere word reaches you
+function introArrive() {
+  INTRO.waited = true;
+  const st = LEVEL.meet && personById(LEVEL.meet.who);
+  if (!st) return void toast(INTRO_DATA.late.away, 5);
+  toast(INTRO_DATA.late.inBar, 4.5);
+  if (!lifeStart("strangerin")) st.hidden = false;
+}
+// at the end of his walk in, the scene's stand-in goes and the man himself stands at the counter
+on("lifedone", d => {
+  if (!d || d.name !== "strangerin") return;
+  const L = lifeOf("strangerin"),
+    st = LEVEL.meet && personById(LEVEL.meet.who);
+  if (L) L.hidden = true;
+  if (st) st.hidden = false;
 });
 // the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
 // until you have answered it, and your door stays shut until you are dressed
@@ -116,7 +151,9 @@ function introCast() {
   if (st) {
     st.talk = introMeetTalk; // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
-    if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo, over the room's name
+    st.hidden = introWaiting(); // he is late: not at the counter until he arrives (introArrive)
+    if (INTRO.step === 5)
+      INTRO.say = introWaiting() ? INTRO_DATA.late.say : INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo
   }
   const hob = personById("hob");
   if (hob) {
@@ -456,12 +493,22 @@ on("newgame", () => {
 // the intro is part of a save: where you are in it
 saveable(
   "intro",
-  () => ({ on: INTRO.on, step: INTRO.step, dressed: INTRO.dressed, met: INTRO.met }),
+  () => ({
+    on: INTRO.on,
+    step: INTRO.step,
+    dressed: INTRO.dressed,
+    met: INTRO.met,
+    waited: INTRO.waited,
+    waitT: INTRO.waitT || 0,
+  }),
   d => {
     INTRO.on = !!d.on;
     INTRO.met = !!d.met;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
+    INTRO.waited = d.waited !== false; // a save from before the wait: he is there
+    INTRO.waitT = d.waitT || 0;
+    INTRO.doneAt = null;
     introHalt();
     INTRO.opened = false; // the room was made afresh: your door is shut
     introFade(0);

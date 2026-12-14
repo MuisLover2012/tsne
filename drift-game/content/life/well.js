@@ -74,13 +74,6 @@
     sitA: ["Sit if you want. Bench doesn't care.", [["Waiting for someone?", "For the shift bell. Same as everyone."]]],
     sitB: ["The fountain ran once. Before my time.", [["What happened?", "Someone needed the pump more."]]],
     drunk: ["The door's always open. They just never let you out.", [["Good bar?", "Only bar. That makes it good."]]],
-    cook: [
-      "Noodles, hot. One cell a bowl.",
-      [
-        ["What's in the stock?", "Water. Mostly."],
-        ["Later.", null],
-      ],
-    ],
     eater: ["Best meal in the Well. Only meal in the Well.", [["Worth a cell?", "It's hot. That's worth a cell."]]],
     water: ["A cell a litre now. For water.", [["Who sets the price?", "Whoever owns the pipe."]]],
     tech: [
@@ -438,7 +431,7 @@ ${cast("bg", "beggar", P(18.7, 27.4), P(16.5, 25.5), "Beggar", "oldwoman", "pose
   // the noodle counter: the cook behind it, someone eating on a stool
   addLifeScene(`
 scene noodle "The noodle counter"
-${cast("ck", "cook", sa("noodle", -0.5), sa("noodle", 1), "Noodle cook", "low", "pose work")}
+${cast("ck", "cook", sa("noodle", -0.5), sa("noodle", 1), "Tamsa", "low", "pose work")}
 ${cast("et", "eater", xy(stool), sa("noodle", -0.5), "Runner", "mid", "pose perch+bar")}
 0     ck feel calm .8
 0     et loop perch+bar perch+bar perch+drink perch+bar every 2.4
