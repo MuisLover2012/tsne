@@ -80,16 +80,18 @@
     ["cable", 9.8, 2.2, 0.4, 0.2],
     ["cable", 10.2, 7.35, 1.2, 0.35], // the dead lamp over C: its wire left hanging
     // wear, warm and greasy rather than wet (DISARRAY.md): each cluster has a cause
-    // the leak: a drip into a bucket in the back corner (fx below), one dark pool where it splashes
-    ["puddle", 7.0, 8.6, 0.3],
-    // the broken stool: its seat and leg swept into the back corner with the empties
-    ["scrap", 4.5, 8.6, 0.7],
+    // the leak: a rag-wrapped pipe over a bucket in the back corner (fx and grime below)
+    ["pipeRag", 7.0, 8.9, -PI / 2, 0.85],
+    ["bucketLeak", 7.0, 8.45, 0],
+    // the broken stool's seat, swept into the back corner with the empties and the trash
+    ["scrap", 5.2, 8.7, 0.7],
     ["crateStack", 4.5, 8.0, 0],
-    // empties stacked by the toilets door
-    ["crate", 12.3, 8.9, 0.1, 0.19],
-    ["brick", 12.55, 9.0, 0.4],
-    // a spent poster by the vending machine
-    ["poster", 4.04, 3.2, PI / 2, 0.8],
+    ["trashPile", 4.45, 8.65, 0.5],
+    // cargo dumped by the toilets door, never taken back
+    ["crateDump", 12.3, 8.85, 0],
+    // the dead lamp's panel left open on the west wall, a dead screen cracked on the east
+    ["panelOpen", 4.1, 2.7, 0, 0],
+    ["screenCracked", 12.93, 3.9, PI, 0.6],
   ];
   addLevel({
     id: "dry-cell",
@@ -117,10 +119,21 @@
       { x: 9.8, y: 6.4, r: 2.4, i: 1.8, z: 0.97, c: AMBER, hang: true }, // behind the Stranger
       { x: 8.5, y: 6.95, r: 2.2, i: 1.8, z: 1.0, c: AMBER, cone: false }, // a ceiling lamp over the counter on his side: lights his front
       { x: 5.4, y: 3.3, r: 1.8, i: 0.7, z: 0.95, c: AMBER, hang: true }, // over A
-      { x: 5.4, y: 7.5, r: 1.8, i: 1.1, z: 0.95, c: AMBER, hang: true, fl: 1 }, // over B, flickering
-      { x: 12.0, y: 3.1, r: 2.0, i: 1.3, z: 0.97, c: AMBER, hang: true, fl: 1 }, // on the stage
-      { x: 3.0, y: 6.5, r: 1.6, i: 0.5, z: 0.9, c: [200, 205, 150], hang: true, cone: false, fl: 1 }, // the vestibule
+      { x: 5.4, y: 7.5, r: 1.8, i: 1.1, z: 0.95, c: AMBER, hang: true, fl: "buzz" }, // over B, stuttering
+      { x: 12.0, y: 3.1, r: 2.0, i: 1.3, z: 0.97, c: AMBER, hang: true, fl: "flicker" }, // on the stage
+      { x: 3.0, y: 6.5, r: 1.6, i: 0.5, z: 0.9, c: [200, 205, 150], hang: true, cone: false, fl: "dying" }, // the vestibule
       { x: 8, y: 2.0, r: 5.5, i: 0.45, c: STEEL }, // the cold light off the window
+    ],
+    grime: [
+      { k: "stain", wall: [7, 8, "s"], u: 0.5, z: 0.82, h: 0.8 }, // under the leaking pipe
+      { k: "puddle", at: [7.0, 8.6], s: 0.5 },
+      { k: "oil", at: [8.0, 7.9], s: 1.1 }, // where the barkeep's boot and the bottles drip
+      { k: "stain", at: [5.4, 7.6], s: 1.0 }, // under B's table
+      { k: "stain", at: [10.6, 7.2], s: 1.0 }, // under the dead lamp
+      { k: "scorch", wall: [10, 8, "s"], u: 0.5, z: 0.7 }, // the lamp that shorted
+      { k: "patch", wall: [5, 8, "s"], u: 0.5, z: 0.6, w: 0.5, h: 0.4, c: 14 },
+      { k: "crack", wall: [12, 5, "e"], u: 0.4, z: 0.7, tape: true },
+      { k: "dirt", wall: [6, 8, "s"], w: 3 },
     ],
     fx: [
       { k: "drip", x: 7.0, y: 8.45, z: 1.0, every: [1.5, 2.6] }, // a drip into the bucket
