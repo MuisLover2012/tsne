@@ -127,13 +127,14 @@ function buildRoom() {
     }
   ceilTextures(L, cl, W, H);
   const lamps = (L.lamps || []).map(l => ({ fl: 0, ...l }));
-  for (const l of lamps) if (!l.hang) cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP; // a hanging lamp is a prop of its own
+  for (const l of lamps) if (!l.hang) cl[(l.y | 0) * W + (l.x | 0)] = l.dead ? CEIL_LAMP_DEAD : CEIL_LAMP; // a hanging lamp is a prop of its own
   DLIGHTS = (L.lights || []).map(l => ({ lv: 0, ...l }));
   for (const l of DLIGHTS) if (l.k !== "sweep") cl[(l.y | 0) * W + (l.x | 0)] = CEIL_LAMP;
   MAP = map;
   WEAR = {};
   CFL = fl;
   CCL = cl;
+  applyGrime(L); // the level's painted wear: stains, rust, patches, puddles (04g-grime)
   PROPS = props.filter(fitProp);
   LAMPS = lamps;
   DOORS = {};

@@ -1,0 +1,299 @@
+// ===== grime: a level's wear and neglect painted into its walls and floors as data (`grime` in a level file) =====
+// Stains run down under pipes, rust blooms, scorch marks, cracks (taped or not), patched plates with weld seams, worn-off
+// warning stripes, dirt at the foot of a wall, and on the floor puddles of water and oil. Each entry is painted once into
+// a copy of the texture of the cells it touches: a wall face's copy goes in WEAR (04-surfaces wornTex, under any scars
+// rounds make later), a floor cell's replaces its tile in CFL. Nothing is drawn per pixel, and the far copies (shrink)
+// come from the painted texture, so the wear fades out with distance like the rest of the wall instead of shimmering.
+// A wall entry: { k, wall: [x, y, "n" | "s" | "e" | "w"], u, z, s, w, h, c, seed }: on the wall that open cell (x, y) looks
+// at that way, u across it (0 its left edge to 1 its right, as you face it; past 1 runs on along the next cells), z cells
+// up from the floor. A floor entry: { k, at: [x, y], s, ... } at a point of the deck (it may spread over a few cells).
+// s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL.
+
+// the walls an open cell looks at: the wall cell (dx, dy from the open one), the next cell to the right as you face it
+// (sx, sy) and the face the renderer draws there (13-walk drawWalls: side * 2 + 1 for a ray going +x or +y)
+const GRIME_WALL = {
+  n: { dx: 0, dy: -1, sx: 1, sy: 0, face: 2 },
+  s: { dx: 0, dy: 1, sx: -1, sy: 0, face: 3 },
+  e: { dx: 1, dy: 0, sx: 0, sy: 1, face: 1 },
+  w: { dx: -1, dy: 0, sx: 0, sy: -1, face: 0 },
+};
+// the paint kinds: box(g, fl) is how far the paint reaches round its point in texels (64 to a cell; x right, y down; on a
+// floor x east, y south) as [x0, x1, y0, y1]; paint(g, P, fl) lays it down with P(x, y, colour or -1, lighter by, height or
+// -1, flat). fl: on a floor
+const GRIME_K = {
+  // a stain running down from a leak or a pipe joint: dark, wettest at the top, in uneven runs (c: a tint for its core).
+  // On a floor: a dried blotch with a darker tide line
+  stain: {
+    box: (g, fl) => {
+      const S = g.s ?? 1;
+      return fl ? [-30 * S, 30 * S, -30 * S, 30 * S] : [-(g.w ?? 0.3 * S) * 32, (g.w ?? 0.3 * S) * 32, -2, (g.h ?? 0.6 * S) * 64];
+    },
+    paint: (g, P, fl) => {
+      const S = g.s ?? 1,
+        sd = g.seed;
+      if (fl) {
+        const R = 22 * S;
+        for (let y = -30 * S; y <= 30 * S; y++)
+          for (let x = -30 * S; x <= 30 * S; x++) {
+            const d = ragged(x, y, R, R * 0.8, sd, 0.6);
+            if (d < 1) P(x, y, -1, -(1 - d) * 16 - (d > 0.82 ? 10 : 6), -1);
+          }
+        return;
+      }
+      const hw = (g.w ?? 0.3 * S) * 32,
+        H = (g.h ?? 0.6 * S) * 64;
+      for (let x = -hw; x <= hw; x++) {
+        const e = 1 - (x / hw) ** 2,
+          L = H * (0.3 + 0.7 * vnz(x / 3, 0, sd)) * (0.4 + 0.6 * e);
+        for (let y = -2; y < L; y++) {
+          const k = 1 - Math.max(0, y) / L,
+            v = e * (0.55 + 0.45 * k) * (0.75 + 0.25 * vnz(x / 2, y / 10, sd + 1));
+          P(x, y, g.c != null && v > 0.62 ? g.c : -1, -(10 + 34 * v), -1);
+        }
+      }
+    },
+  },
+  // rust bloom round a weeping joint: a dark core, red-brown flaking out to a pitted orange rim; on a wall it runs down
+  rust: {
+    box: (g, fl) => {
+      const R = 12 * (g.s ?? 1);
+      return [-R - 2, R + 2, -R - 2, fl ? R + 2 : R * 3];
+    },
+    paint: (g, P, fl) => {
+      const R = 12 * (g.s ?? 1),
+        sd = g.seed;
+      for (let y = -R - 2; y <= R + 2; y++)
+        for (let x = -R - 2; x <= R + 2; x++) {
+          const d = ragged(x, y, R, R * 0.85, sd, 0.7);
+          if (d >= 1.05) continue;
+          if (d < 0.45) P(x, y, 1, -22, -1);
+          else if (d < 0.8) P(x, y, vnz(x / 3, y / 3, sd + 2) > 0.45 ? 2 : 1, -20, -1);
+          else P(x, y, vnz(x / 4, y / 4, sd + 3) > 0.6 ? 3 : -1, -18, -1);
+        }
+      if (fl) return;
+      for (let j = 0; j < 4; j++) {
+        const x = Math.round((hsh(j, sd, 4) - 0.5) * R * 1.2),
+          L = R * (1 + hsh(j, sd, 5) * 2);
+        for (let y = R * 0.6; y < L; y++) P(x, y, y < L * 0.5 ? 1 : -1, -16 * (1 - y / L) - 4, -1);
+      }
+    },
+  },
+  // soot from a fire or a shorted panel: black at the burn, a plume fanning up the wall; on a floor a round burn
+  scorch: {
+    box: (g, fl) => {
+      const R = 20 * (g.s ?? 1);
+      return fl ? [-R, R, -R, R] : [-R, R, -R * 2.2, R * 0.4];
+    },
+    paint: (g, P, fl) => {
+      const R = 20 * (g.s ?? 1),
+        sd = g.seed;
+      for (let y = fl ? -R : -R * 2.2; y <= (fl ? R : R * 0.4); y++)
+        for (let x = -R; x <= R; x++) {
+          const up = fl ? 1 : 0.35 + 0.65 * Math.min(1, -y / (R * 1.6)),
+            d = fl ? ragged(x, y, R, R, sd, 0.6) : ragged(x, y < 0 ? y / 2.2 : y * 2.5, R * Math.max(0.3, up), R, sd, 0.6);
+          if (d >= 1) continue;
+          P(x, y, d < 0.3 ? 0 : -1, -(1 - d) * 46, -1);
+        }
+    },
+  },
+  // a crack in a plate or the deck, branching; `tape: true` strips of pale tape across it, a bodged repair
+  crack: {
+    box: g => {
+      const L = 22 * (g.s ?? 1) + 6;
+      return [-L, L, -L, L];
+    },
+    paint: (g, P) => {
+      const S = g.s ?? 1,
+        sd = g.seed,
+        n = 3 + ((hsh(sd, 1, 6) * 2) | 0);
+      for (let j = 0; j < n; j++) {
+        let x = 0,
+          y = 0,
+          a = hsh(j, sd, 7) * Math.PI * 2;
+        const L = (6 + hsh(j, sd, 8) * 9) * S;
+        for (let k = 0; k < L; k++) {
+          a += (hsh(k, j, sd + 9) - 0.5) * 1.1;
+          x += Math.cos(a);
+          y += Math.sin(a);
+          P(x, y, 0, -30, 10);
+          P(x, y + 1, -1, 14, -1);
+          if (g.tape && k % 7 === 3) {
+            const across = Math.abs(Math.cos(a)) < 0.7; // a crack running up and down gets tape across it
+            for (let t = -4; t <= 4; t++)
+              for (let q = -1; q <= 1; q++) P(across ? x + t : x + q, across ? y + q : y + t, 13, q ? 2 : 8, -1);
+          }
+        }
+      }
+    },
+  },
+  // a patch plate welded over a hole: its own colour (c, default slate 14), lit and shadowed edges, a bright weld bead all
+  // round with a dark heat ring outside it, a bolt in each corner. w, h: its size in cells (0.4 x 0.3)
+  patch: {
+    box: g => {
+      const S = g.s ?? 1,
+        hw = (g.w ?? 0.4 * S) * 32 + 4,
+        hh = (g.h ?? 0.3 * S) * 32 + 4;
+      return [-hw, hw, -hh, hh];
+    },
+    paint: (g, P) => {
+      const S = g.s ?? 1,
+        hw = Math.round((g.w ?? 0.4 * S) * 32),
+        hh = Math.round((g.h ?? 0.3 * S) * 32),
+        c = g.c ?? 14,
+        sd = g.seed;
+      for (let y = -hh - 3; y <= hh + 3; y++)
+        for (let x = -hw - 3; x <= hw + 3; x++) {
+          const ex = Math.max(Math.abs(x) - hw, Math.abs(y) - hh); // > 0 outside the plate
+          if (ex <= 0) {
+            const lit = x === -hw || y === -hh ? 16 : x === hw || y === hh ? -14 : 5 + (vnz(x / 5, y / 5, sd) - 0.5) * 8;
+            P(x, y, c, lit, 250, true);
+          } else if (ex === 1) P(x, y, 13, (x + y) % 3 === 0 ? 14 : 4, 235, true); // the weld bead, rippled
+          else P(x, y, -1, ex === 2 ? -18 : -8, -1); // the heat ring
+        }
+      for (const [x, y] of [
+        [-hw + 3, -hh + 3],
+        [hw - 3, -hh + 3],
+        [-hw + 3, hh - 3],
+        [hw - 3, hh - 3],
+      ]) {
+        P(x, y, 13, 12, -1);
+        P(x + 1, y, 13, 6, -1);
+        P(x, y + 1, -1, -14, -1);
+        P(x + 1, y + 1, -1, -14, -1);
+      }
+    },
+  },
+  // a warning band of yellow and black stripes with most of the paint worn off (worn: 0 like new .. 1 nearly gone, default
+  // 0.55), heaviest where boots and trolleys rub. w: its length in cells (1), h: its height (0.12)
+  stripe: {
+    box: g => {
+      const S = g.s ?? 1;
+      return [-(g.w ?? 1) * 32, (g.w ?? 1) * 32, -(g.h ?? 0.12 * S) * 32 - 1, (g.h ?? 0.12 * S) * 32 + 1];
+    },
+    paint: (g, P) => {
+      const S = g.s ?? 1,
+        hw = (g.w ?? 1) * 32,
+        hh = Math.round((g.h ?? 0.12 * S) * 32),
+        worn = g.worn ?? 0.55,
+        sd = g.seed;
+      for (let y = -hh - 1; y <= hh + 1; y++)
+        for (let x = -hw; x < hw; x++) {
+          if (Math.abs(y) > hh) {
+            P(x, y, -1, -10, -1); // a dirty line along each edge
+            continue;
+          }
+          const rub = vnz(x / 6, y / 3, sd) * 0.8 + vnz(x / 2, y / 2, sd + 1) * 0.2 + (y / hh) * 0.15;
+          if (rub < worn) P(x, y, -1, -5, -1); // bare metal where the paint is gone
+          else P(x, y, ((x + y + 64) & 15) < 8 ? 4 : 0, 10 + (rub - worn) * 8, -1); // lit: shade turns yellow down the ramp to red
+        }
+    },
+  },
+  // dirt worked into the foot of a wall: darkest at the floor, cloudy. w: its length in cells (1), h: how high (0.25); z is
+  // where its foot is (0)
+  dirt: {
+    box: g => {
+      const S = g.s ?? 1;
+      return [-(g.w ?? 1) * 32, (g.w ?? 1) * 32, -(g.h ?? 0.25 * S) * 64, 0];
+    },
+    paint: (g, P) => {
+      const S = g.s ?? 1,
+        hw = (g.w ?? 1) * 32,
+        H = (g.h ?? 0.25 * S) * 64,
+        sd = g.seed;
+      for (let y = -H; y <= 0; y++)
+        for (let x = -hw; x < hw; x++) {
+          const k = (1 + y / H) ** 1.6 * (0.55 + 0.45 * vnz(x / 7, y / 5, sd)) * Math.min(1, (hw - Math.abs(x)) / 8);
+          if (k > 0.04) P(x, y, -1, -k * 30, -1);
+        }
+    },
+  },
+  // standing water on the deck: a dark, flat pool with a pale rim and a glint where the light catches it. s: size (0.35
+  // cells across at 1); e: how long it is across x against y (1.4)
+  puddle: {
+    box: g => {
+      const R = 22 * (g.s ?? 1) * Math.max(1, g.e ?? 1.4) + 4;
+      return [-R, R, -R, R];
+    },
+    paint: (g, P) => liquid(g, P, 8, 7, 13),
+  },
+  // spilled oil: black, a thin plum rim and a cold sheen
+  oil: {
+    box: g => {
+      const R = 22 * (g.s ?? 1) * Math.max(1, g.e ?? 1.4) + 4;
+      return [-R, R, -R, R];
+    },
+    paint: (g, P) => liquid(g, P, 0, 1, 9),
+  },
+};
+// a soft, ragged edge: a point's distance out from the middle of a blob (1 at its rim), the rim wandering by `rag`
+function ragged(dx, dy, rx, ry, seed, rag = 0.5) {
+  return Math.hypot(dx / rx, dy / ry) + (vnz(dx / 6, dy / 6, seed) - 0.5) * rag;
+}
+// a pool on the deck (puddle, oil): core colour, rim colour and glint colour; flat, so the plate's relief doesn't show
+// through it
+function liquid(g, P, core, rim, glint) {
+  const R = 22 * (g.s ?? 1),
+    ex = g.e ?? 1.4,
+    sd = g.seed,
+    B = R * Math.max(1, ex) + 4;
+  for (let y = -B; y <= B; y++)
+    for (let x = -B; x <= B; x++) {
+      const d = Math.hypot(x / (R * ex), y / R) + (vnz(x / 12, y / 12, sd) - 0.5) * 0.4;
+      if (d >= 1) continue;
+      if (d > 0.9) P(x, y, rim, -4, 240, true);
+      else if (d > 0.55 && d < 0.68 && x < -R * 0.3 && y < -R * 0.1) P(x, y, glint, 4, 240, true);
+      else P(x, y, core, -6 - (1 - d) * 6, 240, true);
+    }
+}
+// paint one wall mark (a cell face's share of a level's grime entry) through the face texture's own painter (wearMarks)
+function grimeMark(m, put) {
+  GRIME_K[m.g.k].paint(m.g, (x, y, c, ds, ht, flat) => put(m.ou - x, m.ov + y, c, ds, ht, flat), false);
+}
+// lay a level's grime (its `grime` list) into the walls (WEAR) and the floor tiles (CFL); run by buildRoom (06-level)
+function applyGrime(L) {
+  const fresh = {}; // floor cells given a painted copy, by cell index
+  (L.grime || []).forEach((g0, n) => {
+    const K = GRIME_K[g0.k];
+    if (!K) return;
+    const g = { seed: n * 7 + 3, ...g0 },
+      fl = !!g.at,
+      [x0, x1, y0, y1] = K.box(g, fl);
+    if (fl) floorGrime(g, K, x0, x1, y0, y1, fresh);
+    else wallGrime(g, x0, x1, y0, y1);
+  });
+  for (const t of Object.values(fresh)) Object.assign(t, shrink(t.c, t.s));
+}
+// a grime entry on a wall: one mark for each cell face and storey its box reaches (wornTex paints them as they are seen)
+function wallGrime(g, x0, x1, y0, y1) {
+  const D = GRIME_WALL[g.wall[2]],
+    gu = (g.u ?? 0.5) * 64,
+    gz = (g.z ?? 0.5) * 64;
+  for (let k = Math.floor((gu + x0) / 64); k <= Math.floor((gu + x1) / 64); k++) {
+    const cx = g.wall[0] + D.dx + k * D.sx,
+      cy = g.wall[1] + D.dy + k * D.sy;
+    if (cx < 0 || cy < 0 || cx >= MW || cy >= MH || MAP[cy][cx] === "." || MAP[cy][cx] === "D") continue;
+    for (let f = Math.max(0, Math.floor((gz - y1) / 64)); f <= Math.floor((gz - y0) / 64); f++) {
+      const wr = (WEAR[cy * MW + cx] ||= { marks: [], ver: 0, hot: false });
+      (wr.grime ||= []).push({ face: D.face, f, g, ou: 63 + 64 * k - gu, ov: 64 + 64 * f - gz });
+      wr.ver++;
+    }
+  }
+}
+// a grime entry on the floor: painted straight into a copy of each cell's tile it reaches
+function floorGrime(g, K, x0, x1, y0, y1, fresh) {
+  const [ax, ay] = g.at;
+  for (let cy = Math.floor(ay + y0 / 64); cy <= Math.floor(ay + y1 / 64); cy++)
+    for (let cx = Math.floor(ax + x0 / 64); cx <= Math.floor(ax + x1 / 64); cx++) {
+      if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) continue;
+      const i = cy * MW + cx;
+      if (!fresh[i]) {
+        const t = CFL[i];
+        fresh[i] = CFL[i] = { ...t, c: t.c.slice(), s: t.s.slice(), h: t.h ? t.h.slice() : null };
+      }
+      const t = fresh[i],
+        put = texelPut(t.c, t.s, t.h),
+        ox = (ax - cx) * 64,
+        oy = (ay - cy) * 64;
+      K.paint(g, (x, y, c, ds, ht, flat) => put(ox + x, oy + y, c, ds, ht, flat), true);
+    }
+}

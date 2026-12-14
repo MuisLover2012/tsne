@@ -17,6 +17,7 @@ function bakeLight(near) {
   const sol = new Uint8Array(MW * MH);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) sol[y * MW + x] = MAP[y][x] !== "." && MAP[y][x] !== "D" ? 1 : 0;
   BAKE = { sol, q: [] };
+  for (const l of LAMPS) if (!l.off && FLICKER[l.fl]) l.bk = []; // a broken lamp's own share of the map (lampShare)
   if (!near) bakeTile(0, 0, MW, MH);
   else {
     const T = 2; // tiles of 2 x 2 cells, the nearest first
@@ -90,11 +91,13 @@ function bakeTile(cx0, cy0, cx1, cy1) {
         LMS[k] -= 0.45;
       });
   for (const l of LAMPS)
-    if (!l.off)
+    if (!l.off && !l.dead)
       box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {
         const d = Math.hypot(x - l.x, y - l.y);
         if (d >= l.r || !clear(l.x, l.y, x, y)) return;
-        (l.fl ? LMF : LMS)[k] += l.i * 1.15 * (1 - d / l.r) ** 1.6;
+        const v = l.i * 1.15 * (1 - d / l.r) ** 1.6;
+        if (l.bk) (l.bk.push(k, v), (LMS[k] += v));
+        else (l.fl ? LMF : LMS)[k] += v;
       });
 }
 let flick = 1;
@@ -103,8 +106,55 @@ function updLight() {
   if (!LM) return;
   flick = Math.sin(TIME * 13) + Math.sin(TIME * 7.7) + Math.sin(TIME * 2.1) > 1.9 ? 0.25 : 1;
   for (let i = 0; i < LM.length; i++) LM[i] = LMS[i] + LMF[i] * flick;
+  for (const l of LAMPS) if (l.bk && !l.off) lampShare(l);
   addDynLights();
 }
+// ----- broken lamps: a level lamp with `fl` set to one of these names has a fault of its own, out of step with every other
+// lamp (`fl: 1` is the old shared flicker, `dead: true` a lamp that is out: no light, a dark lens, no glow). Each takes the
+// time and the lamp's own seed and gives how much of its light it gives now, 0 to 1; the same every time for the same time
+const FLICKER = {
+  // mostly steady, then every few seconds a short fit of rapid stutter with a buzz (the starter is going)
+  buzz: (t, s) => {
+    const n = Math.floor(t / 2.6 + s),
+      at = (t / 2.6 + s - n) * 2.6 - hsh(n, 1, 41) * 1.8;
+    return at > 0 && at < 0.12 + hsh(n, 2, 41) * 0.35 ? (hsh(Math.floor(t * 28), 3, 41) < 0.5 ? 0.25 : 1) : 1;
+  },
+  // nervous and uneven: dips and drops all the time, never quite dark
+  flicker: (t, s) => {
+    const v = hsh(Math.floor(t * 11 + s * 13), 4, 41);
+    return v < 0.1 ? 0.15 : v < 0.3 ? 0.55 + v : 1;
+  },
+  // nearly dead: a faint glow, now and then it tries to strike and sputters bright for a moment
+  dying: (t, s) => {
+    const n = Math.floor(t * 0.9 + s);
+    return hsh(n, 5, 41) < 0.35 && hsh(Math.floor(t * 20), 6, 41) < 0.55 ? 0.85 : 0.07;
+  },
+};
+// how much of its light a lamp gives this frame: a broken lamp's fault, the shared flicker (`fl: 1`), or all of it
+function lampLevel(l) {
+  return l.bk ? (l.lv ?? 1) : l.fl ? flick : 1;
+}
+// a broken lamp's light this frame: its level from its fault (FLICKER), the change from fully on laid over the map, and a
+// buzz when a buzzing lamp starts a fit near you
+function lampShare(l) {
+  const lv = FLICKER[l.fl](TIME, l.seed ?? l.x * 0.37 + l.y * 0.61),
+    was = l.lv ?? 1;
+  l.lv = lv;
+  if (lv < 0.5 && was >= 0.5 && l.fl === "buzz" && TIME - (l.sndT ?? -9) > 0.6 && Math.hypot(l.x - P.x, l.y - P.y) < 9) {
+    l.sndT = TIME; // one buzz a fit
+    sfx("buzz", 0.35, { pos: [l.x, l.y] });
+  }
+  if (lv === 1) return;
+  const b = l.bk,
+    k = lv - 1;
+  for (let i = 0; i < b.length; i += 2) LM[b[i]] += b[i + 1] * k;
+}
+// a fluorescent tube's starter buzzing and ticking as the lamp stutters
+SFX.buzz = (nz, tone) => {
+  tone("sawtooth", 120, 118, 0.16, 0.05);
+  tone("square", 240, 236, 0.12, 0.025);
+  nz(0.08, 3800, 2600, 0.06, "bandpass", 3);
+};
 // the light at a point of the deck, from this frame's light map
 function lmAt(x, y) {
   const i = (x * LR) | 0,
