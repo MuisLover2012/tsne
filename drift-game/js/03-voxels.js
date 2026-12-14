@@ -735,6 +735,10 @@ const ARM_POSES = {
   nudge: [[-6.8, 0.5, 33.5], [-7, 1.5, 27.5], [7.6, 6, 37], [6.2, 13.4, 41.6]],
   // forearms up in front of the chest, palms out: a flinch, warding something off (18t)
   guard: [[-6.5, 4.5, 36], [-3.5, 8.5, 43], [6.5, 4.5, 36], [3.5, 8.5, 43]],
+  // thrown off balance (the stumble reaction, 18t, goes to and fro between them): one arm flung up and forward, the
+  // other out low for a hold; kept within a door's width
+  flailA: [[-8, 3, 41], [-8.5, 7, 48.5], [8.5, 4.5, 35], [10.5, 9.5, 36]],
+  flailB: [[-8.5, 4.5, 35], [-10.5, 9.5, 36], [8, 3, 41], [8.5, 7, 48.5]],
   // arms hanging still, and the hand movements people make while they talk (18m blends between them)
   down: [[-6.8, 0, 33.5], [-7, 0, 27], [6.8, 0, 33.5], [7, 0, 27]],
   talkA: [[-6.8, 0.5, 33.5], [-7, 1, 27.5], [7, 2, 33.5], [5.4, 7, 34]],

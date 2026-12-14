@@ -229,6 +229,7 @@ function compileScene(name, def = SCENES[name]) {
   sc.bars = [];
   sc.titles = [];
   sc.fire = [];
+  sc.focus = []; // life scenes: spans that draw your eye (18v-focus)
   sc.shakes = [];
   sc.fight = [];
   sc.end = null;
@@ -385,6 +386,7 @@ function compileCue(sc, c) {
     return sc.fire.push({ t: c.t0, sfx: w[1], vol: optsOf(w.slice(2), bad).vol ?? 1 });
   }
   if (k === "emit") return sc.fire.push({ t: c.t0, emit: w[1] });
+  if (k === "focus") return focusCue(sc, c); // a life scene draws your eye (18v-focus); a cutscene has its own camera
   if (k === "wait") return void (c.t1 = c.t0 + (+w[1] || 0));
   if (k === "end") return void (sc.end = c.t0);
   if (STAGE_CUES.includes(k)) return stageCue(sc, c); // what happens to the deck: hits, lights, sparks, breaches, doors (18r)
@@ -460,6 +462,7 @@ function actorCue(sc, a, c) {
     cue.len = L;
     cue.mode = v;
     cue.ease = o.ease;
+    cue.back = !!o.back; // stepping backward, still facing the way they faced (thrown back, backing away)
     cue.t1 = t0 + (o.over ?? L / (o.speed ?? CUT_SPEED[v]));
     const e = pts[pts.length - 1];
     cue.endFa = o.face ? dirOf(sc, o.face, e, cue.t1, bad) : null;
@@ -552,8 +555,9 @@ function actorAt(sc, id, t) {
         s.z = p.z + (q.z - p.z) * f;
         s.pitch = Math.atan2(q.z - p.z, Math.hypot(q.x - p.x, q.y - p.y));
       }
-      if (Math.hypot(q.x - p.x, q.y - p.y) > 0.01) s.fa = Math.atan2(q.y - p.y, q.x - p.x);
-      s.ph = c.len * k * CUT_STEP;
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 0.01) s.fa = Math.atan2(q.y - p.y, q.x - p.x) + (c.back ? PI : 0);
+      s.ph = c.len * k * CUT_STEP * (c.back ? -1 : 1);
+      s.back = c.back;
       s.dist = c.len * ke; // how far along, of how far, and how fast: for a real walk's steps (18t)
       s.wlen = c.len;
       s.wspd = c.len / (c.t1 - c.t0 || 1);
@@ -600,6 +604,7 @@ const EASE = {
   in: k => k * k,
   out: k => 1 - (1 - k) * (1 - k),
   inout: k => k * k * (3 - 2 * k),
+  stumble: k => 1 - (1 - k ** 1.6) ** 3, // thrown: a beat to get going, fast, then slowing to a stop
 };
 // read a camera cue: a shot, a move, a shake
 function camCue(sc, c) {

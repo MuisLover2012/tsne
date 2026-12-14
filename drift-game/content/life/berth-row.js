@@ -31,10 +31,9 @@
   };
   // ---- the shove: the must-have. Tarn is owed cells; he shoves Venn back into his berth (N5), follows him in, the door shuts.
   // They stand at the north wall (Venn half out of his doorway, Tarn beside him) so the south lane stays free and you see them from far up
-  // the hall. The scene starts when you are about 5 cells off; the push comes 4 s in. ----
-  const slide = []; // Venn is thrown back through his doorway, still facing Tarn: fast at first, slowing (a place every 1/30 s)
-  for (let i = 1; i <= 27; i++)
-    slide.push(`${(4.3 + i / 30).toFixed(3)} venn at 17.5 ${(7.05 - 1.96 * (1 - (1 - i / 27) ** 2)).toFixed(3)} face S`);
+  // the hall. The scene starts when you are about 5 cells off and draws your eye (focus) from just before the push until the door shuts.
+  // The push: Tarn steps in, both hands to Venn's chest, his weight goes in behind them and follows through a step; Venn is thrown back
+  // through his doorway on real backward steps (ease stumble), arms flailing, catches the frame with his right hand, then backs in. ----
   addLifeScene(`
 scene shove "Tarn shoves Venn into his room"
 cast tarn = ${look.tarn} at 17.5 7.8 face N name "Tarn" voice low chat row-tarn
@@ -46,24 +45,39 @@ cast inn = look "{'skin':4}" at 17.5 4.2 face S hidden voice muffled
 0.2   say tarn "Three cells, Venn. You said end of watch." for 1.7
 2.0   venn pose hands
 2.0   say venn "Run didn't pay. Nothing paid." for 1.4
+2.9   focus tarn venn zoom .3
 3.3   tarn pose idle
 3.3   say tarn "Not my problem." for 0.9
-3.7   tarn walk to 17.5 7.42 speed 1.2
-4.0   tarn touch both venn.chest flat over .25
-4.3   venn react recoil
-${slide.join("\n")}
-4.45  tarn release both over .35
-5.2   tarn walk to 17.5 6.2, 17.7 5.2, 17.5 4.4 speed 1.3
-5.5   venn walk to 17.9 4.0 speed 1.5 face N
-6.8   door 17 6 shut over .5
-7.3   sfx clankL vol .8
-7.6   say tarn "Say it again! Say it again, I dare you." for 2.2
-9.8   say venn "Get off me, you ape!" for 1.5
-11.4  sfx clankL vol .6
-11.7  say tarn "End of watch. END OF WATCH." for 1.6
-13.6  say venn "...Take it. Take the lot." for 1.8
-15.6  sfx deck vol .4
-16    wait 0.1
+3.4   venn pose idle
+3.45  tarn feel angry 1 over .3
+3.5   tarn walk to 17.5 7.34 over .45
+3.6   venn feel afraid .7 over .4
+3.65  tarn touch both venn.chest flat over .3
+3.95  tarn lean in 1.1 over .2
+4.05  venn react stumble
+4.05  venn walk to 17.5 6.34 back ease stumble over .75
+4.2   tarn release both over .35
+4.2   tarn walk to 17.5 7.16 over .4 hold give
+4.3   tarn lean in .3 over .45
+4.6   tarn feel angry .7 over .8
+4.75  tarn pose idle
+4.55  venn touch R 17.3 6.56 .52 grip palm W over .18
+4.9   venn react gasp
+5.1   tarn lean straight over .5
+5.15  tarn walk to 17.5 6.72 over .5
+5.3   venn release R over .3
+5.35  venn walk to 17.6 5.5, 17.95 4.5 back speed 1.05 face SW
+5.8   tarn walk to 17.5 6.2, 17.5 5.5, 17.45 4.75 speed 1.15
+7.1   door 17 6 shut over .5
+7.6   focus off
+7.7   sfx clankL vol .8
+8.0   say tarn "Say it again! Say it again, I dare you." for 2.2
+10.2  say venn "Get off me, you ape!" for 1.5
+11.8  sfx clankL vol .6
+12.1  say tarn "End of watch. END OF WATCH." for 1.6
+14.0  say venn "...Take it. Take the lot." for 1.8
+16.0  sfx deck vol .4
+16.4  wait 0.1
 `);
   // ---- a man counting cells in his doorway (S0) who shuts the door when you look ----
   addLifeScene(`

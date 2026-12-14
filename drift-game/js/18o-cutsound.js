@@ -589,7 +589,7 @@ function lifeMusic(L, on) {
     }
     const d = Math.hypot(M.x - P.x, M.y - P.y),
       behind = M.muffled || wallBetween(P.x, P.y, M.x, M.y),
-      v = M.vol * clamp(2.4 / (d + 1.4), 0.04, 1) * (behind ? 0.5 : 1) * (d > 22 ? 0 : 1);
+      v = M.vol * clamp(2.4 / (d + 1.4), 0.04, 1) * (behind ? 0.5 : 1) * (d > 22 ? 0 : 1) * lifeHush(L);
     m.vol = v;
     m.band.gain.setTargetAtTime(v * 0.9, AC.currentTime, 0.15);
     m.lp.frequency.setTargetAtTime(behind ? 420 : 5000, AC.currentTime, 0.2);
