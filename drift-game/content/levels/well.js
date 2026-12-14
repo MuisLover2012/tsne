@@ -20,10 +20,10 @@
 //        | (units)         |pier| mid gallery 1.5 |                 | mid |pier|
 //        |                 |    | (units under)   |    plaza 0      |     |    |
 //
-// Plan as built (north up, 43 x 32: the hall is the west 32 columns, the docks corridor runs on east): # wall, P a pier (a
+// Plan as built (north up, 47 x 32: the hall is the west 32 columns, the docks corridor, its gate and lock run on east): # wall, P a pier (a
 // square column up to the roof, one every 4 cells), T the top floor (3.0), m the middle floor (1.5), . the plaza (0), digits
 // the steps (1 the lowest of a flight), D doors, L the lift car's steel, w the bar's lit windows, h the Hiring Hall's, s the
-// store's, b a berth door in the wall, p the pawn counter's front, j the job boards, d the corridor's banded wall, G the gate.
+// store's, b a berth door in the wall, p the pawn counter's front, j the job boards, d the corridor's banded wall, g the gate, k the lock.
 // On the plaza: o a stall (its front to the axis), B a bench, and the shop fronts in the faces under the middle galleries:
 // W water kiosk, R repair shop, U suit patcher, A parts and scrap, N the noodle counter (under the landing)
 //
@@ -50,11 +50,11 @@
 //   #DTTTmmmmmmmmm3333mmmmmmmmmTTTs#              under them, facing the terraces: the loan sharks (west), the debt collector (east)
 //   #hTTTmmmmmmmmm4444mmmmmmmmmTTTs#
 //   ##TTTPmmmPmmmP5555PmmmPmmmPTTT##              the deck's edge: piers, the stair between the middle pair
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTdddddddddddd#   the deck (top floor)
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTG#   the way to the docks: a cargo corridor, 3 cells wide and 11 long, its own
-//   ##TTTTTTTTTTTTTTTTT----------------------G#   ceiling at 2 (4.4 m); a lit teal lane (-) on the floor from the lift to
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTG#   the docks gate (G), which is shut: a warden turns walk-ins back
-//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTdddddddddddd#
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTddddddddddddddddd   the deck (top floor)
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTgkkgT#   the way to the docks: a cargo corridor, 3 cells wide and 11 long, its own
+//   ##TTTTTTTTTTTTTTTTT----------------------DkkDT#   ceiling at 2 (4.4 m); a lit teal lane (-) on the floor from the lift to
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTgkkgT#   the docks gate (g, a door D in its middle, shut: a warden turns walk-ins
+//   ##TTTTTTTTTTTTTTTTTTTTTTTTTTTTddddddddddddddddd   back); behind it a pressure lock (k) and its far door: the way to the docks
 //   #######b###b##LDDL##b###b##################   the lift: its double door opens north onto the deck
 //   ##############LTTL#########################
 //   ##############LTTL#########################

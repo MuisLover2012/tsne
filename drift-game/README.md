@@ -1067,6 +1067,8 @@ you, more so if they were close.
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
 | 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
 | 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); the level's pillars (`PILLARS`, `PILLAR`) chip, vent, then blow apart into chunks of their own plating and burn (`hitPillar`, `pillarBlast`, `pillarModel`, `blastProps`); guards shooting a pillar you stand by (`pillarShot`) |
+| 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side |
+| 13r-dockships | the ships moored at the docks, as hull kinds for a `view` (`VIEW_HULLS`: `freighter`, `liner`, `tanker`), each with a lit docking collar |
 | 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax (what stays the same down a screen column in `viewColumn`; layers laid out by column, with each column's painted rows, by `viewColumns`), `viewGlow` the Concord's halo. Nothing runs on levels without a view |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
 | 18q-killcam | killcams: which kills earn one (the `kill` event), the slow motion, the moving camera (`killCam`), the light and grade (`killPost`) |
@@ -1128,8 +1130,8 @@ the long window onto the fleet with a steel patch in one pane; a bucket under a 
 The plan is in the level file's top comment. Everyone can be talked to (`addChat` ids `dc-*` in the life file; the bartender "sells" grog in words only).
 At the counter's far side waits the
 Stranger (a person of the level, the cloaked look from `opening/STYLE.md`). Come within `meet.near` cells or press E: he turns, says
-"You're the runner, yeah?", you nod, a card "To be continued" shows, and you are free in the bar (the step "Go down to the bar" is done
-on entering, "Meet the man at the bar" on meeting). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), two lit pendants round the Stranger so he shows from the door,
+"You're the runner, yeah?", you nod, and he says "Not here. Walk with me." and goes out by the door (the step "Go down to the bar" is done
+on entering, "Meet the man at the bar" on meeting; the card "To be continued" now shows on the dock, see "The docks" below). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), two lit pendants round the Stranger so he shows from the door,
 and the musician's one slow horn (`music tired` in his life scene: louder near him, dull behind walls; the Well's `barhorn` scene lets you hear it faintly through the
 door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
 `unlocked`, `exits`, `meet`, `arrive`, `fx`, `life`, `tiles`, `doorTex`, `warm` (see `content/README.md`). Switching level keeping your things: `introGo(id)`.
@@ -1145,7 +1147,7 @@ time."), then the job lines, then the one answer; Esc out of it leaves "Talk to 
 finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
 they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
-**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7; the level is 43 wide with the docks corridor),
+**The Well** (`content/levels/well.js`, `content/life/well.js`), round 3, rebuilt from scratch: a stepped atrium (32 x 32 cells, roof at 7; the level is 47 wide with the docks corridor, its gate and lock),
 its plan and sections drawn in the level file's top comment. Three floors step down toward the middle like terraces: the deck and the top
 galleries (3.0), the landing, the middle galleries and two market terraces (1.5), the plaza (0). ONE way down: a straight stair 4 cells wide
 on the hall's long axis, two flights of five steps (0.25 each, a cell deep) with the landing between; the lift stands at the south end of the
@@ -1170,11 +1172,33 @@ the runners' job boards; and four stalls in two rows either side of the axis (br
 buying; the axis from the stair's foot to the bar stays clear. **The way to the docks**: a cargo corridor east off the deck (3 cells wide, 11
 long, its own ceiling at 2 through `ceils`), marked by colour: a teal band on its walls (tile `d`), a lit teal lane on the floor from the lift
 (`dockF`), cold cyan lamps; pipes, two trolleys and cargo boxes in it, the dynamo hands walk out of it. It ends in the docks gate (tile `g`:
-heavy leaves, a hazard band, a red bar lit), shut; a warden before it turns walk-ins back (the docks are not built yet). About 170 props,
+heavy leaves, a hazard band, a red bar lit) with a door in its middle, held shut ("Locked."); a warden beside it turns walk-ins back. Behind
+it a pressure lock and a far door: the exit to the docks (the gate opens when the man walks you there). About 170 props,
 80 lamps (baked). `WELL_GEO` gives `unit[id].at(out, along)`, `shops[id].at(out, along)`, `stalls`, `stools`, `benches`, `plaza`, `barDoor`,
 `piers`, `dock` to the 40 people of the life file, each with a talk. Stills from twenty fixed spots:
 `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`. Per-cell ceilings are cheap now: `drawWalls` draws a ceiling column by
 column only over cells whose height differs from the level's `ceil`; the rest is drawn row by row as on a level without `ceils`.
+**The docks** (`content/levels/docks.js`, `content/life/docks.js`, `js/04f-docks.js`, `js/13r-dockships.js`), round 4: one floor under the
+Well's deck. The level starts in the same pressure lock the Well ends in (you fade through it at the same spot), then a cargo hallway 30
+cells long (the Well corridor's banded walls, pipes, cold lamps, the lit teal lane; two bulkhead portals cut it into pressure sections)
+that goes down one floor by a stair of six steps under a header, and opens on the dock: a bay 17 x 38 cells under a roof 5 cells up. A quay
+along its west side; a gulf 4 cells deep (`nowalk`, railed) between it and the berth heads; three gangway bridges over the gulf (their sides
+a lattice girder: `faces`, tile `j`), each to an airlock collar (tile `a`: a hatch under a lit amber bar) in a wall of glass (tile `f`). Out
+of the glass (the level's `view`): three ships moored broadside ten cells out (`freighter`, `liner`, `tanker`: hull kinds added through
+`VIEW_HULLS`), two bigger hulls at the outer moorings, a shuttle, the far fleet's lights and stars; no planet. The hallway's axis runs onto
+the middle bridge, so the arrival is framed on berth 2's collar and the liner behind it. Seventeen people in eight life scenes, each with a
+talk: porters carrying packs over the middle bridge into the airlock, a purser checking a line of crew aboard, the dock boss and a loader
+over a manifest, a parting, two watchers on the rail, a warden pair, one waiting on a bench, a fitter and a dock hand in the hallway.
+A window view now follows your floor's height on a level with `floorh` (13q `viewFrame`).
+**The walk with the man** (js/18u-intro.js, the `introDocks...` block; words and numbers in `INTRO_DATA.docks`): after the nod the man
+becomes your guide (`INTRO.docks` 1, a person in state `lead`): he walks to the bar's door and out, waits outside, leads you across the
+plaza, up the stair, along the deck and the docks corridor (the gate opens for him; the warden's scene changes to one that lets you by),
+into the lock, then down the hallway to the quay's rail by the middle bridge. He walks while you keep within `far` cells (or are ahead),
+else stops, turns and calls; he says a line as he passes each place in the level's `guide.says`. Beside him on the dock: "So, runner.
+Which one is yours?", then the card "To be continued" (`INTRO.docks` 2) and you are free; he stays at the rail. A level's `guide` is
+`{ from, to, says: [[x, y, r, line]], gate: [x, y], life: { stop, start } }`; a level on the route without one (the bar) sends him out by
+its door. `arrives: { "level id": [x, y, facing] }` is where you stand coming in from that level (the Well's lock, back up from the docks).
+The quest has a fifth step, "Follow the man to the docks"; the walk is in the save (`introdocks`).
 Level exits: `introExit` / `exitTick` in js/18u-intro.js (see `exits` in `content/README.md`); `lift.look: [turn, pitch]` eases your eye to the view as the doors open.
 
 **Floor heights** (levels with `floorh`; `FHV`, `PF`, `fhAt`, `FHO`, `floorSpan` and `drawWalls` in `js/13-walk.js`): everything is measured up from

@@ -12,24 +12,36 @@
 //                                                 |__ lower hall 4 ___ quay 4 __|      |== bridge 4 ==|_ heads 4 _| glass
 //                                                                               | gulf 0              |
 //
-// Plan (north up, 53 x 44): # wall, d the hallway's banded wall, g a gate leaf (the way back up, the lock's frame, the airlock
-// collars), D a door, u the upper hall, digits the steps, l the lower hall, q the quay, ~ the gulf (a drop: railed), = a
-// bridge, h the berth heads, G glass, P a pier of the glass wall
+// Plan (north up, 53 x 44; some rows of the bay left out): # wall, d the hallway's banded wall, g a gate leaf (the way back up,
+// the lock's far wall), k the lock, D its door, u the upper hall, digits the steps, l the lower hall, q the quay, ~ the gulf
+// (a drop: railed), = a bridge, h the berth heads, f glass, a an airlock collar, P a pier of the glass wall
 //
 //   #####################################################
-//   ##################################qqqqqqq~~~~~~~hhhG#   y 3: the bay's north end
-//   ##################################qqqqqqq~~~~~~~hhhG#
-//   ##################################qqqqqqq=======hhhg#   y 8, 9: the north bridge and berth 1's collar
-//   ##################################qqqqqqq~~~~~~~hhhG#
-//   ##################################qqqqqqq~~~~~~~hhhP#   y 15: a pier
-//   #ddddddddddddddddddddddddddddddddd#qqqqqq~~~~~~~hhhG#
-//   #guugu.....u.....123456llllll.llllqqqqqqq=======hhhg#   y 20
-//   #guuDu....... u..123456lllllllllllqqqqqqq=======hhhg#   y 21: the axis (a lit teal lane), the middle bridge, berth 2
-//   #guugu.....u.....123456llllll.llllqqqqqqq=======hhhg#   y 22
-//   #ddddddddddddddddddddddddddddddddd#qqqqqq~~~~~~~hhhG#
+//   ##################################qqqqqqq~~~~~~~hhhf#   y 3: the bay's north end
+//   ##################################qqqqqqq~~~~~~~hhhf#
+//                           ...
+//   ##################################qqqqqqq=======hhha#   y 8: the north bridge and berth 1's collar
+//   ##################################qqqqqqq=======hhha#
+//   ##################################qqqqqqq~~~~~~~hhhf#
+//                           ...
+//   ##################################qqqqqqq~~~~~~~hhhP#   y 15: a pier of the glass wall
+//   ##################################qqqqqqq~~~~~~~hhhf#
+//                           ...
+//   ddddddddddddddddddddddddddddddddddqqqqqqq~~~~~~~hhhf#   y 19: the hallway's north wall
+//   #gkkguuuuu#uuuuuu123456llllll#llllqqqqqqq=======hhha#   y 20
+//   #gkkDuuuuuuuuuuuu123456lllllllllllqqqqqqq=======hhha#   y 21: the axis: the lock, its door, the hall (a lit teal lane), the stair, the middle bridge, berth 2
+//   #gkkguuuuu#uuuuuu123456llllll#llllqqqqqqq=======hhha#   y 22
+//   ddddddddddddddddddddddddddddddddddqqqqqqq~~~~~~~hhhf#   y 23
+//   ##################################qqqqqqq~~~~~~~hhhf#
+//                           ...
 //   ##################################qqqqqqq~~~~~~~hhhP#   y 27: a pier
-//   ##################################qqqqqqq=======hhhg#   y 33, 34: the south bridge and berth 3's collar
-//   ##################################qqqqqqq~~~~~~~hhhG#   y 40: the bay's south end
+//   ##################################qqqqqqq~~~~~~~hhhf#
+//                           ...
+//   ##################################qqqqqqq=======hhha#   y 33: the south bridge and berth 3's collar
+//   ##################################qqqqqqq=======hhha#
+//   ##################################qqqqqqq~~~~~~~hhhf#
+//                           ...
+//   ##################################qqqqqqq~~~~~~~hhhf#   y 40: the bay's south end
 //   #####################################################
 //
 // The hallway: two bulkhead portals (a frame of wall with a one-cell opening) cut it into three pressure sections; pipes run
@@ -41,7 +53,6 @@
   const AMBER = [255, 172, 100],
     CYAN = [140, 225, 240],
     COLD = [190, 210, 235],
-    RED = [255, 90, 70],
     W = 53,
     H = 44,
     UP = 5.5, // the upper hall: level with the Well's deck
@@ -81,8 +92,7 @@
     props = [],
     lamps = [],
     ceils = [],
-    fx = [],
-    nowalk = [];
+    fx = [];
   for (let x = 0; x <= HALL.x1; x++) tiles.d.push([x, HALL.y0 - 1], [x, HALL.y1 + 1]);
   for (let y = HALL.y0; y <= HALL.y1; y++) tiles.g.push([1, y]); // the way back up to the Well: the gate's leaves
   tiles.g.push([4, 20], [4, 22]);
@@ -91,6 +101,8 @@
     if (onBridge(y)) tiles.a.push([GLASS, y]);
     else if (!PIERS.includes(y)) tiles.f.push([GLASS, y]);
   }
+  // the gulf is a drop: nobody walks or vaults into it (its floor is drawn darker: a shaft)
+  const nowalk = [];
   for (let x = GULF.x0; x <= GULF.x1; x++) for (let y = BAY.y0; y <= BAY.y1; y++) if (!onBridge(y)) nowalk.push([x, y]);
   // the bridges' sides down into the gulf: lattice girders
   const faces = { j: BRIDGES.flatMap(b => [b.y0, b.y1].flatMap(y => Array.from({ length: GULF.x1 - GULF.x0 + 1 }, (_, i) => [GULF.x0 + i, y]))) };
@@ -122,7 +134,6 @@
   for (let x = 5; x <= HALL.x1; x++) if (!PORTALS.includes(x)) props.push(["pipeRun", x + 0.5, HALL.y0 + 0.07, S, 1.5]);
   for (const x of [6.5, 13.5, 16.5, 19.5, 22.5, 25.5, 32.5]) lamps.push({ x, y: 21.5, z: HALL.ceil, r: 4.2, i: 1.5, c: CYAN, cone: false });
   lamps.push({ x: 3, y: 21.5, z: 1.6, r: 3, i: 1.3, c: AMBER, cone: false }); // the lock: warm, so the hall beyond reads cold
-  lamp(4.7, 21.5, 1.3, RED, 1.0, 2.4); // the lock door's red bar, from the hall side
   for (const x of PORTALS) for (const s of [-1, 1]) lamp(x + 0.5 + s * 0.9, 21.5, 1.5, AMBER, 1.2, 2.6); // a warm pool at each portal
   props.push(["ventRound", 7.5, HALL.y1 + 0.97, N, 1.1], ["ventRound", 25.5, HALL.y1 + 0.97, N, 1.1], ["ventRound", 31.5, HALL.y1 + 0.97, N, 1.1]);
   props.push(["noticeBoard", 13.5, HALL.y1 + 0.97, N, 0.42]);
@@ -139,6 +150,9 @@
     lamp(40.3, y, 1.3, COLD, 1.7, 4.6);
   }
   for (const y of [6, 14.5, 28.5, 37]) lamps.push({ x: 37, y, z: 3.6, r: 7, i: 1.6, c: COLD }); // (their shafts show in the dock's air)
+  // warm bracket lamps down the west wall, over the benches and the cargo; cold ones over the berth heads between the collars
+  for (const y of [6.2, 12.5, 17.9, 26.5, 31, 36.5]) (props.push(["hoodLamp", BAY.x0 + 0.06, y, E, 1.1]), lamp(BAY.x0 + 0.8, y, 1, AMBER, 1.5, 3.6));
+  for (const y of [5, 12.5, 17, 26, 30, 38]) lamps.push({ x: 49.6, y, z: 2.4, r: 4.6, i: 1.3, c: COLD, cone: false });
   // each berth: an amber lamp over its collar, a post either side of the bridge's far end, the berth's cargo marshalled on the quay
   for (const b of BRIDGES) {
     const m = (b.y0 + b.y1 + 1) / 2;
@@ -157,7 +171,7 @@
   props.push(["cargoBox", 50.55, 15.5, 0], ["crateStack", 50.6, 27.5, 0.2], ["cargoBox", 50.55, 5.5, 0], ["crateStack", 50.6, 38.5, 0]);
   // the gulf: dim lamps and cargo far below
   for (const y of [5.5, 14.5, 27.5, 37.5]) {
-    lamps.push({ x: 44.5, y, z: 0.9, r: 4.5, i: 1.0, c: CYAN, cone: false });
+    lamps.push({ x: 44.5, y, z: 1.4, r: 6.5, i: 3.2, c: CYAN, cone: false });
     props.push(["cargoBox", 43.2, y - 0.6, 0], ["cargoBox", 45.6, y + 0.8, 0.3], ["trolley", 44.4, y + 1.4, 0.2]);
   }
   // ---- build the level's lists ----
