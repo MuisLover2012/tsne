@@ -597,6 +597,7 @@ function cycleWeapon() {
 // leech guns heal you for a share of the damage your rounds do
 on("hurt", d => d.how === "shot" && healLeech(d.dmg));
 on("kill", d => d.how === "shot" && healLeech(d.dmg || 30));
+// leech: a share of the damage you do comes back as health
 function healLeech(dmg) {
   const l = stat("leech", 0);
   if (l > 0 && S.hp > 0) S.hp = Math.min(S.maxHp, S.hp + dmg * l);

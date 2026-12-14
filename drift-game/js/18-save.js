@@ -24,6 +24,7 @@ function applySave(d) {
   emit("load", { data: d });
   return true;
 }
+// save every system's part
 function saveGame() {
   if (PLAYTEST) return void toast("No saving in a play-test", 1.6);
   const d = saveData();

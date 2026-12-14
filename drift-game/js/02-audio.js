@@ -277,6 +277,7 @@ const SND = {
   draw: ["triangle", 260, 520, 0.12, 0.05],
   tell: ["square", 1300, 1700, 0.14, 0.035], // a guard about to fire
 };
+// play a simple tone from SND (a blip, a door, a guard's tell)
 function snd(k) {
   try {
     AC = AC || new AudioContext();

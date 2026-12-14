@@ -235,6 +235,7 @@ function blast(c) {
 function chargeSprites(list) {
   for (const c of CHARGES) list.push({ spr: CHARGES_SPR, x: c.x, y: c.y, h: 0.07, z: c.z - 0.03 });
 }
+// a landed charge's red blink as a light, faster as the fuse burns down
 function chargeGlows(out) {
   for (const c of CHARGES)
     if (c.t >= c.T && Math.sin(TIME * (8 + (1.3 - c.fuse) * 20)) > 0)

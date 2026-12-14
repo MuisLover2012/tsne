@@ -48,12 +48,14 @@ const SUN = norm3([0.55, -0.45, 0.5]),
       s = Math.sqrt(1 - z * z);
     return { d: [s * Math.cos(a), s * Math.sin(a), z], c: hsh(i, 3, 503) < 0.15 ? 20 : hsh(i, 4, 504) < 0.5 ? 28 : 29 };
   });
+// a 3D vector at length 1
 function norm3(v) {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 }
 // the station from outside: [x0, x1, y0, y1, z0, z1, colour], plus what each one is for drawing
 const EVA_BOXES = [];
+// add a box to the station's hull
 function evaBox(x0, x1, y0, y1, z0, z1, c, k) {
   EVA_BOXES.push({ a: [x0, y0, z0], b: [x1, y1, z1], c, k });
 }

@@ -1011,6 +1011,7 @@ const NEON_GLYPHS = [
   "0,.3 .3,.5 .7,.45 .8,.15 .5,0 .25,.2 .5,.45 1,.4",
   "0,.45 .3,.1 .5,-.4 .35,-.55 .2,-.3 .6,.05 1,.15",
 ].map(g => g.split(" ").map(p => p.split(",").map(Number)));
+// a word of glowing tubes in the made-up script, from seed0 (a sign's lettering)
 function neonScript(k, seed0, x0, w, z0, h, y, c) {
   seed = seed0;
   const word = [NEON_GLYPHS[0]];

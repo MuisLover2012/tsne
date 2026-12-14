@@ -144,6 +144,6 @@ function poseShips(dt) {
     // a reaver's turret turns toward you
     const to = [SH.x - e.x, SH.y - e.y, SH.z - e.z],
       want = Math.atan2(dot3(to, e.B.r), dot3(to, e.B.f));
-    e.turA = (e.turA || 0) + Math.atan2(Math.sin(want - (e.turA || 0)), Math.cos(want - (e.turA || 0))) * Math.min(1, dt * 2);
+    e.turA = (e.turA || 0) + angDiff(e.turA || 0, want) * Math.min(1, dt * 2);
   }
 }

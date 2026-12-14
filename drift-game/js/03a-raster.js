@@ -17,6 +17,7 @@ const SPXL = new Float32Array(H),
   SPZL = new Float32Array(H),
   SPZR = new Float32Array(H),
   SPY = [0, -1];
+// the spans of a convex polygon, row by row (SPXL, SPXR and their depths, rows SPY)
 function polySpans(pts) {
   let a = 1e9,
     b = -1e9;
@@ -98,6 +99,7 @@ function fillPoly(pts, col, lvl) {
     }
   }
 }
+// a line of one colour across the frame
 function line(x0, y0, x1, y1, c) {
   x0 |= 0;
   y0 |= 0;
@@ -123,6 +125,7 @@ function line(x0, y0, x1, y1, c) {
     }
   }
 }
+// one pixel of one colour, if it is on screen
 function px(x, y, c) {
   x |= 0;
   y |= 0;

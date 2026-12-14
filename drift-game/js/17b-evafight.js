@@ -138,6 +138,7 @@ function foeBasis(e) {
   // alive, the body only half follows its aim (the arms do the rest, 17j) and leans into its thrust
   return e.dead ? basis3(e.yaw, e.pitch, e.roll || 0) : basis3(e.yaw, e.pitch * 0.35 + (e.lean || 0), e.bank || 0);
 }
+// where a raider's body and visor are, to hit
 function foeSpheres(e) {
   const B = foeBasis(e),
     p = [e.x, e.y, e.z];

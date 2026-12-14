@@ -50,6 +50,7 @@ function dutyTick(e, dt) {
   turnTo(e, e.look + Math.sin(TIME * (d.kind === "watch" ? 0.5 : 0.9) + e.sd) * sweep, 1.3, dt);
   if ((e.dT -= dt) <= 0) nextDuty(e);
 }
+// move a guard on to its next duty
 function nextDuty(e) {
   e.di = (e.di + 1) % e.duties.length;
   e.dT = 0;
@@ -133,6 +134,7 @@ const ROLL_ANSWER = [
   ". Nothing moving.",
 ];
 const pickLine = a => a[(Math.random() * a.length) | 0];
+// the radio: lines waiting to be said, and the roll call
 function radioTick(dt) {
   for (let i = RADIO.q.length - 1; i >= 0; i--)
     if (HOSTILE && RADIO.q[i].roll)

@@ -113,6 +113,7 @@ const FLOORS = {
 // the acoustics of the level being played, cell by cell (built with the level): each cell's room comes from the kind
 // of place it's in and the size of the level rect (or zone) around it
 const SPACE = { room: "hull", floor: "metal", w: 0, zr: null, zf: null, zn: null, heard: {}, last: null };
+// build a level's sound zones: the room kind and the floor of every cell
 function spaceBuild(L) {
   const A = (L && L.acoustics) || {};
   SPACE.room = A.room || "hull";
@@ -161,10 +162,12 @@ const spaceI = (x, y) => {
     cy = y | 0;
   return SPACE.w && cx >= 0 && cy >= 0 && cy * SPACE.w + cx < SPACE.zr.length ? cy * SPACE.w + cx : -1;
 };
+// the room kind at a point
 function roomAt(x, y) {
   const i = spaceI(x, y);
   return i < 0 ? SPACE.room : SPACE.zr[i];
 }
+// the floor kind at a point
 function floorAt(x, y) {
   const i = spaceI(x, y);
   return i < 0 ? SPACE.floor : SPACE.zf[i];
@@ -619,6 +622,7 @@ SFX.snap = (nz, tone) => {
   nz(0.05, 3600, 1800, 0.1, "bandpass", 2, 0.006);
   tone("sine", 2600 + Math.random() * 600, 700, 0.12, 0.05, 0.01);
 };
+// a round passing you: a zip, longer for a long flight (none in vacuum or up close)
 function bulletFlight(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay);
   if (roomNow() === "vacuum" || d < 1.5) return;

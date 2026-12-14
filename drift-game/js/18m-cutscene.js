@@ -601,6 +601,7 @@ const EASE = {
   out: k => 1 - (1 - k) * (1 - k),
   inout: k => k * k * (3 - 2 * k),
 };
+// read a camera cue: a shot, a move, a shake
 function camCue(sc, c) {
   const w = c.words,
     bad = c.bad,
@@ -923,6 +924,7 @@ function rampAt(list, t, start) {
   }
   return v;
 }
+// what lies over a cutscene's frame: bars, subtitles, fades and cards
 function cutOverlay() {
   const sc = CUT.sc,
     t = CUT.t,

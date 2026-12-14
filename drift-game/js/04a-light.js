@@ -114,10 +114,12 @@ function lmAt(x, y) {
 // how dark something is: distance fog minus the light falling on it
 let AMB = 0.48, // base darkness of an unlit surface: lower is brighter (a room may set its own)
   LGAIN = 1; // how strongly lamps light surfaces when drawn; with a high AMB this gives deep shadows and bright pools
+// how dark a point at distance dist is: the room's darkness and fog minus the light falling on it
 function lightAt(x, y, dist) {
   return AMB + dist * ((CUR && CUR.fog) || 0.1) - lmAt(x, y) * 1.5 * LGAIN + DARK;
 }
 let DUST = [];
+// n specks of dust drifting round the level's lamps
 function makeDust(n) {
   DUST = [];
   for (let i = 0; LAMPS.length && i < n; i++) {

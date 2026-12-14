@@ -1,5 +1,6 @@
 // ===== the pause menu: resume, or reset the room =====
 let PAUSEO = false;
+// open or close the pause menu
 function togglePause(open = !PAUSEO) {
   PAUSEO = open;
   $("pause").style.display = open ? "flex" : "none";

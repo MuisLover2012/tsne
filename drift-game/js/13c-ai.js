@@ -109,6 +109,7 @@ function navLine(ax, ay, bx, by) {
 // A* over the nav grid (8 ways, no cutting corners), then pulled straight: a short list of points to walk through
 let NAVSTAMP = 0;
 const NAVQ = [];
+// a path of cells from a to b round walls and props, or null
 function navPath(ax, ay, bx, by) {
   const s = navCell(ax, ay),
     g = navCell(bx, by);

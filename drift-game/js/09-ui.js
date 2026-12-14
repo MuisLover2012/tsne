@@ -1,14 +1,17 @@
 // ===== UI: toasts, the HUD (health, ammo, stealth meter), the interact prompt, and the gamepad =====
 let toastT = 0;
+// a message in the middle of the screen for d seconds
 function toast(t, d = 3) {
   $("toast").innerHTML = t;
   $("toast").style.display = "block";
   toastT = d;
 }
+// flash the screen red when you are hit
 function hurtFlash() {
   $("hit").style.opacity = 0.35;
 }
 let MOUSE_FREED = false; // the game let the mouse go itself (a menu, a talk), so losing it isn't a reason to pause (16)
+// let the mouse go for a menu or a talk
 function freeMouse() {
   if (!document.pointerLockElement) return;
   MOUSE_FREED = true;
@@ -97,6 +100,7 @@ function stick(x, y, dz) {
   return [(x / m) * k, (y / m) * k, k];
 }
 const lookCurve = k => 0.3 * k + 0.7 * k * k * k;
+// shake the pad for ms milliseconds (strong and weak motors)
 function rumble(ms, strong, weak) {
   try {
     const g = navigator.getGamepads && [...navigator.getGamepads()].find(g => g && g.connected);

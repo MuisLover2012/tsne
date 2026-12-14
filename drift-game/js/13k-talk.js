@@ -263,6 +263,7 @@ function talkSel(i) {
     if (k === TALK.sel) li.scrollIntoView({ block: "nearest" }); // a long list (a shop) scrolls to keep it in view
   });
 }
+// end a talk: the panel goes, the camera comes back
 function endTalk() {
   talkSkip();
   TALK.p = null;

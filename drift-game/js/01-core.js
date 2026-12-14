@@ -118,6 +118,7 @@ const XB = v => (v < XE ? 16 : XE),
     }
     return t;
   });
+// a palette index c at shade s (lower is brighter), dithered by the pixel (x, y); glowing colours (16 and up) keep their light
 function shade(c, s, x, y) {
   let b = 16;
   if (c >= 16) {
@@ -221,6 +222,7 @@ let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom
 // which shade each pixel showed when it was washed (WASHFB), so present adds it per pixel from a table, not a pass of its own
 const WASHL = new Float32Array((XN + 1) * 3),
   WASHFB = new Uint16Array(W * H);
+// blur an RGB image a (w x h) into itself with a box of radius r, across then down (t holds the halfway pass)
 function blurBox(a, t, w, h, r) {
   for (let y = 0; y < h; y++)
     for (let c = 0; c < 3; c++) {
@@ -297,6 +299,7 @@ function bloomMask() {
           : 0;
     }
 }
+// the finishing pass: bloom, haze, fog, lamp glows, the floor sheen and the grade, from FB to the screen
 function present() {
   const P2 = POST;
   if (P2.bloom > 0) bloomPass();
@@ -582,6 +585,7 @@ const rnd = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const $ = id => document.getElementById(id);
+// set an element's text (or html) only when it changed
 function put(id, v, html) {
   const e = $(id);
   if (e._v !== v) {

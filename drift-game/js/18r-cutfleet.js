@@ -273,6 +273,7 @@ const FAR_STARS = Array.from({ length: 1800 }, (_, i) => {
   }
   return { d, c: hsh(i, 5, 65) < 0.08 ? 13 : 15, l: 0.6 + hsh(i, 6, 66) * 2.2 };
 });
+// the sky behind a space cutscene's fleet: dark, with stars and far lights
 function fleetSky() {
   FB.fill(shade(0, 2.2, 0, 0));
   ZBUF.fill(0);

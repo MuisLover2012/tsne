@@ -35,6 +35,7 @@ function voxBounds(g, X, Y, Z, pad) {
     Math.min(Z - 1, z1 + pad),
   ];
 }
+// a voxel grid at twice the detail, with edges rounded off
 function up2(g, X, Y, Z) {
   const X2 = X * 2,
     Y2 = Y * 2,

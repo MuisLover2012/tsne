@@ -458,6 +458,7 @@ function openSuit(tab = -1) {
   renderSuit();
   snd("blip");
 }
+// close the suit menu
 function closeSuit() {
   MENUO = false;
   $("menu").style.display = "none";

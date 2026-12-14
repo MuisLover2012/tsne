@@ -214,6 +214,7 @@ function calmPerson(p, dt) {
   }
   if ((p.tT -= dt) <= 0) nextTask(p);
 }
+// move a person on to the next task in their loop
 function nextTask(p) {
   p.ti = (p.ti + 1) % p.tasks.length;
   p.tT = 0;
@@ -321,12 +322,14 @@ function react(o, kind, sev, x, y, victim, bond) {
     }
   }
 }
+// a person runs for cover, with a line
 function flee(p, line) {
   p.state = "flee";
   p.hideAt = null;
   p.path = null;
   bark(p, line, 1);
 }
+// a person gives up: hands up, stays put
 function surrender(p) {
   p.state = "surrender";
   p.path = null;

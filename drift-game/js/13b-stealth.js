@@ -320,6 +320,7 @@ function takedownStart(e) {
 // how hard a takedown hits: enough for a trooper or a citizen; sturdier people (heavies) live through it, badly hurt.
 // A strength stat (character creation, skills) will add to "takedown" later
 const takedownDmg = () => stat("takedown", 150);
+// take someone down: a kill on the spot, unless they have too much health (a heavy fights back: a struggle)
 function takedown(e, loud) {
   const dx = e.x - P.x,
     dy = e.y - P.y,
@@ -361,6 +362,7 @@ function takedownSurvived(e, dx, dy) {
 // melee: a punch. Close in on someone who hasn't seen you, or who is hurt badly enough
 // for your level, and the strike becomes a takedown that ends the fight
 const finishHP = () => 40;
+// has a guard not seen you (so a strike is a takedown)
 function unaware(e) {
   if (P.unseen > 1 && !e.role) return true; // invisible (Vanish, 15f): a guard can't know you're there
   if (e.role ? e.state !== "calm" : HOSTILE || e.aggro) return false; // a market person only needs to be going about their day
@@ -369,6 +371,7 @@ function unaware(e) {
   return Math.abs(da) > 1.7 || ((e.sus || 0) < 0.25 && Math.abs(da) > 1.1);
 }
 const canFinish = e => (unaware(e) && takedownOk(e)) || e.hp <= finishHP() || (e.stag || 0) > 0.6;
+// the one you would hit: in front of you within r
 function meleeTarget(r) {
   const c = Math.cos(P.a),
     s = Math.sin(P.a);
@@ -401,6 +404,7 @@ function takedownHold(dt, tk) {
   P.tdUsed = true; // the release that follows is not a strike
   takedownStart(tk);
 }
+// a strike: a takedown from behind, else a blow
 function melee() {
   if (MODE !== "walk" || !P || (P.melCd || 0) > 0 || GRAB.on) return;
   if (takedownTarget()) return; // behind someone unaware: the hold does it, a tap does nothing
@@ -430,6 +434,7 @@ function melee() {
 }
 // '?' and '!' over the heads of those who are wary of you
 const GLY = { "?": ["111", "001", "011", "000", "010"], "!": ["1", "1", "1", "0", "1"], x: ["01110", "10101", "11111", "01010"] };
+// the mark over anyone you can finish off now
 function finishIcons() {
   if (MODE !== "walk" || !P) return;
   let shown = false;
@@ -501,6 +506,7 @@ const CALLOUTS = {
 // its own lines, and only one guard starts talking at a time, so a squad calls out without echoing itself
 const CHATTER = { same: 6, own: 3.5, gap: 0.9, t: 0, said: {}, last: {} };
 on("reset", () => ((CHATTER.said = {}), (CHATTER.t = 0)));
+// a call over someone's head (p: it must be said), kept from echoing round the squad
 function bark(e, t, p) {
   if (e.dead) return;
   const guard = ENEMIES.includes(e) && !e.deck;
@@ -545,6 +551,7 @@ function barkShow() {
   el.style.left = r.left + clamp(best.rect.scx, 40, W - 40) * SCALE + "px";
   el.style.top = r.top + Math.max(24, best.rect.top - 14) * SCALE + "px";
 }
+// the icons over heads: calls, finish marks, the guards' awareness
 function stealthIcons() {
   barkShow();
   finishIcons();
@@ -589,6 +596,7 @@ function stealthIcons() {
       }
   }
 }
+// the stealth meter: how close the guards are to seeing you
 function stealthHud() {
   const el = $("stealth");
   const on = MODE === "walk" && ENEMIES.some(e => !e.dead);
@@ -655,6 +663,7 @@ function dragTarget() {
   }
   return null;
 }
+// pick up a body to drag, or let it go
 function toggleDrag(e) {
   P.drag = P.drag ? null : e;
   sfx(P.drag ? "takedown" : "step", 0.5);

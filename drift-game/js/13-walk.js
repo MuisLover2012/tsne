@@ -6,6 +6,7 @@ function solid(x, y) {
   if (t === "D") return DOORS[(y | 0) * MW + (x | 0)].open < 0.85;
   return true;
 }
+// is there a clear line from a to b: no wall or shut door on it
 function los(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.1);
@@ -176,6 +177,7 @@ function enemyBody(e) {
   // lift: held up in a grip (13l); holdM: the pose someone holding them forces (15g human shield)
   return { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
 }
+// is there a prop taller than h on the line between a and b
 function coverBetween(ax, ay, bx, by, h) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.08);
@@ -350,6 +352,7 @@ function muzzleFx(x, y, z, c, s) {
   fxEmit("flash", x + c * 0.04, y + s * 0.04, z, 0, 0, 0, 0.05, 1);
   fxBurst("gunsmoke", x + c * 0.05, y + s * 0.05, z, 3, 0.9, 0.9, { dir: [c, s, 0.2], spread: 0.5 });
 }
+// how far a ray goes from (x, y) along (dx, dy) before a wall (14 at most)
 function rayWall(x, y, dx, dy) {
   for (let t = 0.05; t < 14; t += 0.02) if (solid(x + dx * t, y + dy * t)) return t;
   return 14;
@@ -398,6 +401,7 @@ function lootTick() {
     }
   }
 }
+// start a reload
 function startReload() {
   P.rel = relTime();
   sfx("reload");
@@ -905,7 +909,7 @@ function shoulderCam() {
   const mv = Math.hypot(P.vx, P.vy) > 0.3;
   if (!orbit || P.bodyA === undefined) P.bodyA = P.a;
   else if (mv) {
-    const da = Math.atan2(Math.sin(Math.atan2(P.vy, P.vx) - P.bodyA), Math.cos(Math.atan2(P.vy, P.vx) - P.bodyA));
+    const da = angDiff(P.bodyA, Math.atan2(P.vy, P.vx));
     P.bodyA += da * Math.min(1, FDT * 10);
   }
 }
@@ -1675,6 +1679,7 @@ function drawScope() {
   }
   FB[(cy | 0) * W + (cx | 0)] = 19;
 }
+// your gun and hands in front of the view (or the scope)
 function drawViewmodel(ca) {
   GW = null;
   HZ_VIEW = HZ;
@@ -1910,6 +1915,7 @@ function drawTrails() {
     }
   }
 }
+// a point in the world on the screen: [x, y, depth], or null behind you
 function proj3(x, y, z) {
   const rx = x - CX,
     ry = y - CY,
@@ -1917,6 +1923,7 @@ function proj3(x, y, z) {
   if (tY < 0.04) return null;
   return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z - FHO(x, y)) * FV) / tY, tY];
 }
+// where a flat sprite stands on screen (its centre, width, top and height), or null if too close
 function drawSprite(it) {
   const { spr, tY, tX } = it;
   if (tY < 0.15) return null;
@@ -1943,6 +1950,7 @@ function drawSprite(it) {
   }
   return { scx, ww, top, hh, tY };
 }
+// a soft dark disc on the floor under something at (x, y), r across
 function floorShadow(x, y, r) {
   const pts = [];
   for (let i = 0; i < 10; i++) {

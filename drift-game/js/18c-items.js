@@ -226,6 +226,7 @@ function gunMax() {
     });
   return GUN_MAX;
 }
+// the bars for a gun on the Inventory screen: [name, value, share of the best]
 function gunStats(t, i) {
   const n = gunNumbers(t, i),
     M = gunMax();
@@ -489,6 +490,7 @@ function drawVoxTurn(cv, m, a) {
 let PREV = null,
   PREV_A = 0.6, // the angle it's turned to, kept when you pick something else
   PREV_T = 0;
+// turn the preview a frame, while its canvas is on screen
 function previewLoop(now) {
   if (!PREV || !PREV.cv.isConnected) return void (PREV = null);
   const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
@@ -503,9 +505,11 @@ addEventListener("mousemove", e => {
 });
 // start turning an item's model in a canvas (models are built once per item and kept)
 const MODEL_CACHE = {};
+// an item's model, built once
 function itemModel(it) {
   return (MODEL_CACHE[it.mkey || it.id] ??= it.model());
 }
+// start turning an item's model in a canvas
 function showPreview(cv, it) {
   if (!cv || !it) return;
   const on = !!PREV;
@@ -526,6 +530,7 @@ const EQ_GROUPS = [
 const EQ_SHORT = { weapons: "Weapons", head: "Helmet", armour: "Chest", arms: "Arms", legs: "Legs", suit: "Suit" };
 // the group the open category sits in
 const eqGroup = () => EQ_GROUPS.find(g => g.cats.includes(EQ_CAT)) || EQ_GROUPS[0];
+// draw the Inventory screen's open category
 function equipDraw() {
   const cat = itemCat(EQ_CAT),
     items = cat.items(),
