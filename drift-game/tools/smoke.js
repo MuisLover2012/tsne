@@ -5404,9 +5404,9 @@ hide people
     const wear = await iv(() => {
       introGo("well");
       const r = {},
-        P0 = LEVEL.props.filter(q => ["bucket", "scrapHeap", "barrel", "crate", "scrap", "cargoBox", "cable"].includes(q[0]));
+        P0 = LEVEL.props.filter(q => ["bucketLeak", "crateDump", "tarp", "trashPile", "barrel", "cable"].includes(q[0]));
       r.lamps = LEVEL.lamps.some(l => l.fl) && LEVEL.fx.some(f => f.k === "drip");
-      r.props = P0.length >= 8 && LEVEL.props.some(q => q[0] === "bucket") && LEVEL.props.some(q => q[0] === "drainGrate");
+      r.props = P0.length >= 8 && LEVEL.props.some(q => q[0] === "bucketLeak") && LEVEL.props.some(q => q[0] === "drainGrate");
       r.clear = true;
       for (const L of LIFE.list)
         for (const id of L.sc.order) {

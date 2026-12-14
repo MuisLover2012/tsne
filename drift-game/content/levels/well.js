@@ -455,23 +455,87 @@
       ].some(([x, y]) => near(lamps[i], x, y))
     )
       lamps.splice(i, 1);
-  for (const [x, y] of [
-    [2.7, 12.5],
-    [29.3, 8.5],
-    [16 + 1.4 * Math.cos(Math.PI / 4), 6.5 + 1.4 * Math.sin(Math.PI / 4)], // one lamp of the plaza ring on a bad feed
+  for (const [x, y, mode, c] of [
+    [2.7, 12.5, "dying", SICK],
+    [29.3, 8.5, "buzz"],
+    [16 + 1.4 * Math.cos(Math.PI / 4), 6.5 + 1.4 * Math.sin(Math.PI / 4), "flicker"], // one lamp of the plaza ring on a bad feed
   ])
-    for (const l of lamps) if (near(l, x, y)) Object.assign(l, { fl: 1, c: x < 20 && y > 8 ? SICK : l.c });
+    for (const l of lamps) if (near(l, x, y)) Object.assign(l, { fl: mode, c: c || l.c });
   props.push(["cable", 5.7, 9.2, 0, CEIL - 0.6 - 0.9 - MID]);
-  // the leak: a joint drips through the top gallery's floor onto the middle one, a stain, a bucket, a drain grate
-  put("bucket", 6.3, 17.3);
+  // the dead light's cause, on the west top gallery's outer wall between two berth doors: a service panel hanging open, a cable
+  // off its clips above it, soot from the short; the lamps either side are out or dying
+  props.push(["panelOpen", 1.1, 10.0, E], ["cableHang", 1.1, 10.0, E, 0.75]);
+  // the leak: a joint drips from the girder onto the middle gallery, a stain, a bucket, a drain grate
+  props.push(["bucketLeak", 6.3, 17.3, 0]);
   put("drainGrate", 7.4, 17.5);
-  fx.push({ k: "drip", x: 6.3, y: 17.3, z: 2.6, every: [0.9, 1.7] });
-  // the dump in the deck's south-west corner: left "for now" against the wall, a tipped crate off the stack
-  props.push(["scrapHeap", 4.5, 26.6, 0.3], ["barrel", 5.5, 26.75, 0.4], ["crate", 4.3, 25.5, 0.55]);
+  fx.push({ k: "drip", x: 6.3, y: 17.3, z: 3.2, every: [0.9, 1.7] });
+  // the dump in the deck's south-west corner, left "for now" against the wall: crates off a stack, a tarp, trash beside them
+  props.push(
+    ["crateDump", 4.7, 27.45, -Math.PI / 2],
+    ["tarp", 5.75, 27.5, -Math.PI / 2],
+    ["trashPile", 3.5, 27.5, 0.4],
+    ["barrel", 3.0, 26.6, 0.4],
+  );
+  props.push(["hoodLamp", 4.5, 27.94, N, 1.06]);
+  lamp(4.5, 27.2, 1, AMBER, 0.9, 2.8, { fl: "buzz" }); // a lamp over the dump, on a poor feed
   // the bin by the lift: full, trash round its foot
-  props.push(["scrap", 12.7, 27.5, 0.6], ["scrap", 13.9, 27.6, 2.4]);
+  props.push(["trashPile", 12.3, 27.5, 0.2]);
+  // spare stock behind the market stalls, under a tarp, and the stall-keepers' rubbish heaped between the rows
+  props.push(["tarp", 10.7, 6.4, 0], ["trashPile", 21.4, 6.4, Wd]);
   // the east top gallery's dump, by the burnt stretch: stock set down off a trolley and never fetched
-  props.push(["crate", 27.3, 18.2, 0.5], ["cargoBox", 27.75, 17.7, 0.1], ["cargoBox", 27.1, 17.35, 1.3, 0], ["scrap", 28.0, 15.9, 1.9]);
+  props.push(["crateDump", 29.35, 17.4, Wd]);
+  // the burnt stretch's wall: soot, a taped crack, a patch plate over the old burn
+  const grime = [
+    { k: "scorch", wall: [2, 10, "w"], u: 0.5, z: 0.7, s: 1.3 }, // over the open panel
+    { k: "stain", wall: [2, 10, "w"], u: 0.5, z: 0.6, h: 0.5, c: 1 },
+    { k: "dirt", wall: [2, 5, "w"], u: 0, w: 3, h: 0.3 },
+    { k: "dirt", wall: [2, 13, "w"], u: 0, w: 3, h: 0.3 },
+    { k: "rust", wall: [2, 6, "w"], u: 0.6, z: 1.7, s: 1.2 }, // under the roof's drip line
+    { k: "scorch", wall: [29, 14, "e"], u: 0.5, z: 0.5, s: 1.4 }, // the east top gallery's burnt stretch
+    { k: "scorch", wall: [29, 13, "e"], u: 0.2, z: 0.4 },
+    { k: "patch", wall: [29, 10, "e"], u: 0.5, z: 0.8, w: 0.55, h: 0.4, c: 7 },
+    { k: "crack", wall: [29, 6, "e"], u: 0.5, z: 0.7, tape: true },
+    { k: "dirt", wall: [29, 5, "e"], u: 0, w: 3, h: 0.3 },
+    { k: "stain", wall: [6, 3, "n"], u: 0.5, z: 1.0, h: 0.7, c: 7 }, // north wall of the mid gallery: a pipe weeps behind the plate
+    { k: "stain", wall: [25, 3, "n"], u: 0.4, z: 1.1, h: 0.5 },
+    { k: "rust", wall: [4, 3, "n"], u: 0.5, z: 0.5 },
+    { k: "dirt", wall: [3, 27, "s"], u: 0, w: 4, h: 0.3 }, // the deck's south wall: the dump's dirt, the bin's
+    { k: "dirt", wall: [12, 27, "s"], u: 0, w: 2, h: 0.3 },
+    { k: "patch", wall: [9, 27, "s"], u: 0.5, z: 0.9, w: 0.5, h: 0.4, c: 14 },
+    { k: "stain", wall: [26, 27, "s"], u: 0.5, z: 1.2, h: 0.6 },
+    // the roof's old leaks run down the tall walls: long dark streaks from the roof line, rust where a joint weeps
+    ...[6, 10, 14, 18, 24].map((y, i) => ({
+      k: "stain",
+      wall: [2, y, "w"],
+      u: 0.3 + 0.1 * i,
+      z: 3.9,
+      w: 0.5,
+      h: 1.8,
+      c: i % 2 ? 1 : 7,
+      seed: 11 + i,
+    })),
+    ...[7, 13, 18].map((y, i) => ({
+      k: "stain",
+      wall: [29, y, "e"],
+      u: 0.6 - 0.1 * i,
+      z: 3.9,
+      w: 0.45,
+      h: 1.6,
+      c: i % 2 ? 7 : 1,
+      seed: 21 + i,
+    })),
+    { k: "stain", wall: [7, 3, "n"], u: 0.5, z: 3.9, w: 0.6, h: 2.0, c: 1 },
+    { k: "stain", wall: [27, 3, "n"], u: 0.3, z: 3.9, w: 0.5, h: 1.8, c: 7 },
+    { k: "rust", wall: [2, 22, "w"], u: 0.5, z: 3.0, s: 1.5 },
+    { k: "puddle", at: [6.4, 17.7], s: 0.9 }, // under the leak
+    { k: "stain", at: [12.8, 6.5], s: 1.6 }, // the market floor, worn by feet and spills, off the walking lines
+    { k: "oil", at: [19.0, 9.0], s: 1.0 },
+    { k: "stain", at: [18.6, 4.2], s: 1.2 },
+    { k: "stain", at: [4.9, 27.0], s: 1.3 }, // under the dump
+    { k: "oil", at: [9.4, 12.2], s: 0.8 }, // the repair shop's front
+    { k: "stain", at: [11.4, 14.1], s: 1.0 }, // the galley counter's front, where the broth spills
+    { k: "stain", at: [9.6, 5.4], s: 0.9 }, // the water kiosk's, where the cans drip
+  ];
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
@@ -504,6 +568,7 @@
     doorTex,
     step: "S", // the steps' risers: a light nosing on plain concrete (js/04d-berth.js)
     props,
+    grime,
     lamps,
     lights: [...(car.lights || [])],
     floorh: FH,
