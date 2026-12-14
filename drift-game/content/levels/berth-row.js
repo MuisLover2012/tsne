@@ -155,11 +155,10 @@
     ["cable", 4.6, 8.8, -PI / 2, 0.1],
     // trash that missed the bin, a dropped charge pack, a broom nobody puts back
     ["package", 29.6, 9.5, 1.2],
-    ["planterDead", 30.7, 9.55, 0.3],
-    // cargo dumped in the lobby corner when the lift stopped taking it
-    ["cargoBox", 29.55, 6.45, 0.1],
-    ["cargoBox", 29.5, 6.5, 0.4, 0.66],
-    ["crateStack", 30.35, 6.4, -0.5],
+    // cargo dumped in the lobby's south-east corner when the lift stopped taking it (Odd sweeps the north side)
+    ["cargoBox", 31.5, 9.45, 0.1],
+    ["cargoBox", 31.52, 9.47, 0.4, 0.66],
+    ["crateStack", 30.8, 9.62, -0.5],
   );
   // ---- furnish the berths you can see into (the shut ones are bare floor behind locked doors) ----
   for (const k of FURNISHED_N) {
