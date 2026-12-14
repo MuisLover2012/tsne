@@ -99,6 +99,7 @@ Each layer only uses the ones below it.
   pressure lock, down a long hallway (one floor down by a stair) to the dock: a bay with three gangway bridges over a gulf and a glass
   wall onto three moored ships. The intro's end card shows there. New: `content/levels/docks.js`, `content/life/docks.js`,
   `js/04f-docks.js`, `js/13r-dockships.js`, the `introDocks...` block in `18u-intro`, `addPerson` in `13j-people`.
+  Round 5: the docks gone to rot (dead and failing lamps, dirty walls and floors, leaks, patches, dumped cargo; `DISARRAY.md`).
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn

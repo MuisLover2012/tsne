@@ -18,7 +18,10 @@
     HX = G.headX,
     CX = G.collarX - 0.55; // standing before a collar
   const CHATS = {
-    portA: ["Berth two. Leaves when she's full. She's never full.", [["What's she carry?", "Whatever's paid for. Don't ask what's in the packs."]]],
+    portA: [
+      "Berth two. Leaves when she's full. She's never full.",
+      [["What's she carry?", "Whatever's paid for. Don't ask what's in the packs."]],
+    ],
     portB: ["Mind your feet on the bridge. It's a long way down.", [["Anyone ever fall?", "Not twice."]]],
     purser: [
       "Crew list only. You're not on it.",
@@ -54,19 +57,23 @@
     wardA: ["Keep to the quay, runner. The berths are crew only.", [["Just looking.", "Look from here."]]],
     wardB: ["Rail's there for a reason.", [["Noted.", null]]],
     bench: ["Three days on this bench. They said a berth would come up.", [["Has one?", "Ask me in three days."]]],
-    fitter: ["Lamp ration's cut again. I've nothing left to cut it from.", [["Looks bad.", "It's held with tape and the Oath. Mostly tape."]]],
+    fitter: [
+      "Lamp ration's cut again. I've nothing left to cut it from.",
+      [["Looks bad.", "It's held with tape and the Oath. Mostly tape."]],
+    ],
     rester: ["Stairs get longer every shift.", [["Take the lift.", "Cargo only. I'm not cargo. Yet."]]],
   };
-  if (typeof addChat === "function") for (const [id, [text, opts]] of Object.entries(CHATS)) addChat("docks-" + id, { text, opts });
+  if (typeof addChat === "function")
+    for (const [id, [text, opts]] of Object.entries(CHATS)) addChat("docks-" + id, { text, opts });
   const K = {
     portA: L({ skin: 3, hair: 0, style: "buzz", suit: 3, dark: 15, acc: 4, build: 2 }),
-    portB: L({ skin: 12, hair: 15, style: "short", suit: 3, dark: 15, acc: 4 }),
+    portB: L({ skin: 12, hair: 15, style: "short", suit: 3, dark: 15, acc: 4, beard: 15, bst: "stubble" }),
     purser: L({ skin: 4, hair: 15, style: "bun", suit: 9, dark: 15, acc: 13, ...COAT }),
     crew1: L({ skin: 12, hair: 8, style: "short", suit: 13, dark: 14, acc: 12 }),
     crew2: L({ skin: 3, hair: 0, style: "ponytail", suit: 6, dark: 15, acc: 4, ...COAT }),
     crew3: L({ skin: 4, hair: 13, style: "fringe", suit: 8, dark: 0, acc: 10 }),
     boss: L({ skin: 13, hair: 0, style: "bald", suit: 4, dark: 15, acc: 3, build: 2, ...COAT }),
-    loader: L({ skin: 3, hair: 15, style: "mohawk", suit: 3, dark: 15, acc: 4 }),
+    loader: L({ skin: 3, hair: 15, style: "mohawk", suit: 15, dark: 0, acc: 3, beard: 15, bst: "stubble" }),
     goer: L({ skin: 12, hair: 0, style: "short", suit: 14, dark: 0, acc: 13, ...COAT }),
     stayer: L({ skin: 4, hair: 15, style: "long", suit: 1, dark: 15, acc: 12 }),
     watchA: L({ skin: 3, hair: 8, style: "crest", suit: 15, dark: 0, acc: 11, ...COAT }),
@@ -74,8 +81,8 @@
     wardA: L({ skin: 13, hair: 0, style: "buzz", suit: 8, dark: 0, acc: 11, build: 2, ...COAT, hood: 8 }),
     wardB: L({ skin: 4, hair: 0, style: "short", suit: 8, dark: 0, acc: 11, ...COAT, hood: 8 }),
     bench: L({ skin: 12, hair: 13, style: "long", suit: 15, dark: 14, acc: 12, beard: 13, bst: "stubble" }),
-    fitter: L({ skin: 4, hair: 0, style: "ponytail", suit: 7, dark: 15, acc: 4 }),
-    rester: L({ skin: 3, hair: 13, style: "short", suit: 3, dark: 15, acc: 4 }),
+    fitter: L({ skin: 4, hair: 0, style: "ponytail", suit: 15, dark: 0, acc: 7 }),
+    rester: L({ skin: 3, hair: 13, style: "short", suit: 14, dark: 15, acc: 3, beard: 13, bst: "stubble" }),
   };
   // a cast line: who, where, facing (a point), shown name, voice, pose and their talk
   const cast = (id, at, face, name, voice, extra = "", look = id) =>

@@ -1063,7 +1063,7 @@ you, more so if they were close.
 | 13n-alert | the station clock (`CLOCK`, `clockText`), radio nets and the long alert after a body (`netAlert`, `alertTick`, `standDown`), guards bagging bodies (`collectTick`), waiting on a bench, the extra HUD line (`alertHud`) |
 | 13o-temper | tempers and rank: jobs by temper (`squadRoles`), how organised a squad is (`squadOrg`, `rabblePlan`, `squadShooters`, `rankAim`), ship wings (`wingRoles`, `shipWant`), hotheads in the market (`crowdCheck`, `startBrawl`, `brawlTick`, `hotheadTalk`) |
 | 13p-break | breaking things: props in `BREAK` take holes where they're hit (`hitProp`, `carve`) and fall apart into voxel chunks that tumble and settle (`shatter`, `DEBRIS`); the level's pillars (`PILLARS`, `PILLAR`) chip, vent, then blow apart into chunks of their own plating and burn (`hitPillar`, `pillarBlast`, `pillarModel`, `blastProps`); guards shooting a pillar you stand by (`pillarShot`) |
-| 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side |
+| 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side; the docks' rot (round 5): dirty walls `dG dX dS dP wS wP`, floors `dockG dockO dockR dockM dockL dockLh`, broken fittings `dockPostDead`, `hoodLampDead`, `dockCables`, `dockPanel`, `dockDrum`, `dockPool` |
 | 04g-grime | a level's painted wear (`grime`): stains, rust, scorch, cracks, patch plates, worn stripes, dirt, puddles and oil, baked into copies of the wall (WEAR) and floor (CFL) textures; test room `content/levels/wear-test.js` |
 | 13r-dockships | the ships moored at the docks, as hull kinds for a `view` (`VIEW_HULLS`: `freighter`, `liner`, `tanker`), each with a lit docking collar |
 | 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax (what stays the same down a screen column in `viewColumn`; layers laid out by column, with each column's painted rows, by `viewColumns`), `viewGlow` the Concord's halo. Nothing runs on levels without a view |
@@ -1210,6 +1210,16 @@ the middle bridge, so the arrival is framed on berth 2's collar and the liner be
 talk: porters carrying packs over the middle bridge into the airlock, a purser checking a line of crew aboard, the dock boss and a loader
 over a manifest, a parting, two watchers on the rail, a warden pair, one waiting on a bench, a fitter and a dock hand in the hallway.
 A window view now follows your floor's height on a level with `floorh` (13q `viewFrame`).
+**The docks' rot** (round 5; the look is `/mnt/project-files/drift/intro/DISARRAY.md`): the layout is unchanged, the place is let go. In the
+hallway two of seven lamps are dead and two fail (a yellowish flicker), so it is pools of light with dark between; the fitter works at an
+open panel (`dockPanel`) under his own work lamp, cables hang from the tray, and the lit line in the wall and the floor lane is dead from his
+panel to the foot of the stair. Three leaks under the pipes: a dark streak down the wall (`dS`), a drip, a bucket or a pool, steam from a
+joint in the lower hall. A welded patch (`dP`) in each section; scrap, a drum on its side in its oil and litter against the south wall.
+On the quay two lamp posts and three wall lamps are out and one post fails, so it is brightest by the middle bridge and dark at its ends;
+streaks run down the west wall, the floor has oil where cargo stood and steel plates let in, scrap and drums lie in the corners. The
+palette has no brown: stains are dark, patches are paler plate, never red (a darkened red dithers into speckle). From the wear kit (js/04g-grime.js and friends): a dead lens at the stair's head
+and a tube hanging by one chain at its foot, a buzzing lamp over the fitter and flickering ones lower down and on the quay, `pipeRag` at
+each leak, `crateDump`, `trashPile`, `tarp`, `cableHang`, and painted soot, cracks, dirt and rust (`grime`). Smoke: "docks rot".
 **The walk with the man** (js/18u-intro.js, the `introDocks...` block; words and numbers in `INTRO_DATA.docks`): after the nod the man
 becomes your guide (`INTRO.docks` 1, a person in state `lead`): he walks to the bar's door and out, waits outside, leads you across the
 plaza, up the stair, along the deck and the docks corridor (the gate opens for him; the warden's scene changes to one that lets you by),

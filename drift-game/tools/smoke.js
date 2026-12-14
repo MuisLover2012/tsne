@@ -5494,6 +5494,25 @@ hide people
       return r;
     });
     check("docks: a lock and a long hallway down one floor by a stair, a bay with a quay, a railed gulf and three girder bridges to airlock collars, a glass wall onto three moored ships and the fleet (no planet), crews and cargo going aboard with talks", Object.values(dock).every(v => v === true), dock);
+    // the docks have gone to rot (DISARRAY.md): dead and failing lamps leave the hall in pools of light, its walls and floors
+    // are dirty, leaks drip and steam, cargo was dumped; nothing of it stands in the hall's middle lane or on the quay's walking line
+    const rot = await iv(() => {
+      const r = {},
+        G = DOCKS_GEO,
+        hall = LEVEL.lamps.filter(l => l.y === 21.5 && l.x > 5 && l.x < 33 && l.z === G.hall.ceil && !l.dead),
+        lit = x => LMS[((21.5 * LR) | 0) * LMW + (((x + 0.5) * LR) | 0)] + LMF[((21.5 * LR) | 0) * LMW + (((x + 0.5) * LR) | 0)];
+      r.lamps = hall.length === 5 && hall.filter(l => l.fl).length === 2 && LEVEL.lamps.filter(l => l.fl).length <= 4;
+      r.pools = lit(19) > lit(16) * 1.5 && lit(6) > lit(10) * 1.3 && lit(32) > lit(28) * 1.3; // light, dark, light
+      r.walls = ["dG", "dX", "dS", "dP", "wS", "wP"].every(k => WTEX[k] && WTEX[k].wa && LEVEL.tiles[k].length > 0) && MAP[19][8] === "dS" && MAP[23][12] === "dP";
+      r.floors = ["dockG", "dockO", "dockR", "dockM", "dockL", "dockLh"].every(k => FLOOR_TEX[k] && FLOORS[k]) && floorAt(13.5, 21.5) === "dockL" && floorAt(7.5, 21.5) === "dockF" && floorAt(36.5, 5.5) === "dockO";
+      r.broken = ["dockPostDead", "hoodLampDead", "dockCables", "dockPanel", "dockDrum", "dockPool", "bucket", "scrapHeap", "pipeRag", "lampHang", "crateDump"].every(m => PROPS.some(p => p.m === m)) && LEVEL.lamps.some(l => l.dead) && LEVEL.grime.length >= 5;
+      r.leaks = LEVEL.fx.filter(f => f.k === "drip").length >= 3 && LEVEL.fx.some(f => f.k === "steam") && LEVEL.fx.filter(f => f.k === "sparks").length === 1;
+      // the ways stay clear: no standing prop within 0.45 of the hall's axis or the quay's walking line
+      const solid = PROPS.filter(p => p.hx > 0 && !/^wellRail/.test(p.m));
+      r.clear = !solid.some(p => (p.x < 41 && Math.abs(p.y - 21.5) < 0.45 + p.hy) || (Math.abs(p.x - G.quayX) < 0.45 + p.hx && p.y > 3 && p.y < 41));
+      return r;
+    });
+    check("docks rot: of the hall's lamps two are dead and two failing (pools of light with dark between), grimy, streaked and patched walls, stained floors with the lane's line dead in places, dead lamp posts, hanging cables, an open panel, drips and steam, dumped cargo; the hall's lane and the quay's walking line stay clear", Object.values(rot).every(v => v === true), rot);
     // ---- the walk with the man from the bar to the docks, and the intro's end there (js/18u-intro.js introDocks...) ----
     const walk = await iv(() => {
       const r = {};
