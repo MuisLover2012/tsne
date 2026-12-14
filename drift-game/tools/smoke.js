@@ -5306,9 +5306,10 @@ hide people
     const barTidy = await iv(() => {
       INTRO.on = false;
       introGo("dry-cell");
-      return { noScrap: !PROPS.some(p => p.m === "scrap"), pipes: PROPS.filter(p => p.m === "pipeRun").length >= 6 };
+      return { noScrap: PROPS.filter(p => p.m === "scrap").length <= 1, // one: the broken stool's seat (round 5)
+ pipes: PROPS.filter(p => p.m === "pipeRun").length >= 6 };
     });
-    check("dry cell: no scrap heap on the bar's floor; a pipe run along its south wall", barTidy.noScrap && barTidy.pipes, barTidy);
+    check("dry cell: no scrap heap on the bar's floor (but the one broken stool); a pipe run along its south wall", barTidy.noScrap && barTidy.pipes, barTidy);
     // Berth Row: the hall's west end is a sealed bulkhead (tile F), hazard strips before it and on the lift's sill; the walls keep their looks
     const rowEnd = await iv(() => {
       INTRO.on = false;
@@ -5459,11 +5460,11 @@ hide people
       const ms = LEVEL.props.map(p => p[0]);
       const marks = [[2.6, 6.5], [4.6, 6.5], [6.5, 6.5], [9.5, 7.6], [10.8, 5.9], [8, 3.4], [6.6, 4.4], [11.6, 6.4], [9.2, 8.2], [11, 8]];
       return {
-        wear: ["puddle", "scrap", "crateStack", "brick"].every(m => ms.includes(m)) && LEVEL.lamps.some(l => l.fl),
+        wear: ["scrap", "crateStack", "crateDump", "trashPile", "pipeRag", "bucketLeak"].every(m => ms.includes(m)) && LEVEL.grime.length >= 6 && LEVEL.lamps.some(l => l.fl),
         clear: marks.every(([x, y]) => spotFree(x, y, 0.28)),
       };
     });
-    check("intro: the Dry Cell is worn (a leak's pool, a heap, empties, a failing lamp) and its paths and scene marks stay clear", Object.values(dryWear).every(Boolean), dryWear);
+    check("intro: the Dry Cell is worn (a leak and bucket, stains, a dump, a failing lamp) and its paths and scene marks stay clear", Object.values(dryWear).every(Boolean), dryWear);
     // ---- the docks (content/levels/docks.js, content/life/docks.js, js/04f-docks.js, js/13r-dockships.js) ----
     const dock = await iv(() => {
       const r = {},
@@ -6432,7 +6433,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         L = LEVELS["dry-cell"],
         P2 = m => L.props.filter(p => p[0].startsWith(m));
       const d = (a, b) => Math.hypot(a[1] - b[1], a[2] - b[2]);
-      r.ring = P2("barRound").length === 4 && P2("barStool").length >= 5 && P2("backShelf").length === 1 && P2("lampRing").length === 1;
+      r.ring = P2("barRound").length === 4 && P2("barStool").length >= 4 && P2("backShelf").length === 1 && P2("lampRing").length === 1;
       r.tables = P2("tableR").length >= 4 && P2("tableR").length <= 5 && P2("chairB").every(c => P2("tableR").some(t => d(c, t) < 0.7));
       r.stage = P2("riser").length === 1 && P2("stoolHigh").length === 1 && d(P2("riser")[0], P2("stoolHigh")[0]) < 0.2 && P2("stoolHigh")[0][4] > 0.1;
       r.room = L.ceil === 1.5 && L.doorStyle === "frame" && L.glass.length >= 8 && L.doors.length === 2;
