@@ -87,7 +87,6 @@ const STATS = [
   },
 ];
 
-const TOUGH = ["scatter", "cannon"]; // shotguns and the hand cannon
 const TREES = [
   {
     id: "jugg",

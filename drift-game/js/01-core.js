@@ -552,7 +552,6 @@ function glwRows(a, b) {
   if (b > GLWR[1]) GLWR[1] = b;
 }
 let SCALE = 1;
-const TOUCH = "ontouchstart" in window || matchMedia("(pointer:coarse)").matches;
 // fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
 function resize() {
   SCALE = Math.max(innerWidth / W, innerHeight / H); // cover the window: a sliver of the edges is cut off, never bars
