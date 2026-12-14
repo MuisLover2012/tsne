@@ -20,9 +20,9 @@ function addLifeScene(src) {
   LIFE_SRC[m[1]] = { name: m[1], src };
   return m[1];
 }
-// register a level's scenes under the name its `life` key gives
+// register a level's scenes under the name its `life` key gives (a second call adds to them: the overheard talk, content/life/*-talk.js)
 function addLife(id, list) {
-  LIFE_SETS[id] = list;
+  LIFE_SETS[id] = (LIFE_SETS[id] || []).concat(list);
 }
 // put the level's life in place: compile each scene, hold its doors, set its fx going (after every room reset)
 function lifeInit() {
