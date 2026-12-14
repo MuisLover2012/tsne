@@ -177,7 +177,7 @@ high, in cells, from the floor. On the floor: `at: [x, y]`, a point of the deck 
 | `puddle`, `oil` | floor | standing water (dark, a dull rim, one pale glint) or spilled oil (black, a dark plum rim); `e` how long across x (1.4) |
 ```js
 grime: [
-  { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8 }, // under the leaking pipe at z 0.85
+  { k: "stain", wall: [2, 2, "n"], u: 0.9, z: 0.82, h: 0.8 }, // under the pipe's rag (x 2.91) at z 0.85
   { k: "rust", wall: [5, 2, "n"], u: 0.3, z: 0.6, s: 1.2 },
   { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4 },
   { k: "stripe", wall: [11, 4, "s"], z: 0.15, w: 3, worn: 0.6 }, // three cells of a worn kick band
@@ -197,7 +197,7 @@ to set its own). `fl: 1` is still the old flicker all such lamps share.
 | `ductDent` (thru) | 1.0 x 0.22 x 0.31 | a square duct with a deep dent and a loose strap; `z` about 0.6 |
 | `fanStopped` (thru) | 0.33 x 0.08 x 0.33 | a stopped wall fan, a bent blade, a rag in the grille; `z` about 0.45 |
 | `screenCracked` (thru) | 0.38 x 0.05 x 0.25 | a dead wall screen cracked from a blow, a sliver stuck lit; `z` about 0.55 |
-| `pipeRag` (thru) | 1.0 x 0.14 x 0.2 | two pipes, the lower one leaking under a taped rag, rust round it; `z` about 0.85 |
+| `pipeRag` (thru) | 1.0 x 0.14 x 0.2 | two pipes, the lower one leaking under a taped rag (0.09 cell left of its middle as you face it), rust round it; `z` about 0.85 |
 | `lampHang` (thru) | 0.56 x 0.09 x 0.38 | a dead tube lamp hanging by one chain; its top is the mount: `z` = ceiling - 0.38 |
 | `crateDump` | 0.66 x 0.47 x 0.42 | crates dumped and never moved: one on its side, one tipped, its lid and packs spilled |
 | `trashPile` (step) | 0.42 x 0.33 x 0.22 | bags, a can and wrappers in a corner; you push through it |
@@ -208,9 +208,9 @@ to set its own). `fl: 1` is still the old flicker all such lamps share.
 fall from z that splashes where it lands, with a plip; `{ k: "short", x, y, z, dir, every: [min, max] }` a shorting panel: every so often
 a fit of 2 to 5 cracks, each a spray of sparks, a cold blue-white flash and a zap; `sparks` as before. A leak, put together:
 ```js
-props: [["pipeRag", 3, 2.08, PI / 2, 0.85], ["bucketLeak", 3.1, 2.3, 0]],
-grime: [{ k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8 }, { k: "puddle", at: [3.4, 2.6], s: 0.6 }],
-fx: [{ k: "drip", x: 3.1, y: 2.3, z: 0.8, every: [0.9, 1.6] }],
+props: [["pipeRag", 3, 2.08, PI / 2, 0.85], ["bucketLeak", 2.91, 2.3, 0]], // the rag is 0.09 cell left of the pipe's middle as you face it
+grime: [{ k: "stain", wall: [2, 2, "n"], u: 0.91, z: 0.82, h: 0.8 }, { k: "puddle", at: [3.2, 2.6], s: 0.6 }],
+fx: [{ k: "drip", x: 2.91, y: 2.3, z: 0.8, every: [0.9, 1.6] }],
 ```
 
 ## Materials (js/04d-berth.js)

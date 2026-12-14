@@ -14,7 +14,7 @@
     rects: [[1, 2, 14, 4]],
     props: [
       ["pipeRag", 3, 2.08, N, 0.85],
-      ["bucketLeak", 3.1, 2.3, 0],
+      ["bucketLeak", 2.91, 2.3, 0],
       ["panelOpen", 7, 2.1, N],
       ["screenCracked", 12, 2.03, N, 0.55],
       ["fanStopped", 8.5, 4.96, S, 0.45],
@@ -33,7 +33,7 @@
       { x: 13.5, y: 3.5, r: 3.4, i: 1.3, fl: "flicker" },
     ],
     grime: [
-      { k: "stain", wall: [3, 2, "n"], u: 0.55, z: 0.82, h: 0.8 }, // under the leaking pipe
+      { k: "stain", wall: [2, 2, "n"], u: 0.9, z: 0.82, h: 0.8 }, // under the leaking pipe
       { k: "rust", wall: [5, 2, "n"], u: 0.3, z: 0.6, s: 1.2 },
       { k: "scorch", wall: [7, 2, "n"], u: 0.35, z: 0.55 }, // the panel shorted out
       { k: "patch", wall: [9, 2, "n"], u: 0.5, z: 0.7, w: 0.5, h: 0.4 },
@@ -49,7 +49,7 @@
       { k: "stripe", at: [14.5, 3.5], w: 0.5, h: 3, worn: 0.5 },
     ],
     fx: [
-      { k: "drip", x: 3.1, y: 2.3, z: 0.8, every: [0.9, 1.6] },
+      { k: "drip", x: 2.91, y: 2.3, z: 0.8, every: [0.9, 1.6] },
       { k: "short", x: 7, y: 2.2, z: 0.75, dir: [0, 1, 0.4], every: [1.5, 3.5] },
     ],
     setups: [{ name: "Wear test", foes: [] }],
