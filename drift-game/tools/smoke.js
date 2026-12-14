@@ -5199,7 +5199,7 @@ hide people
       r.floorh = LEVEL.floorh.length === LEVEL.h && Math.max(...LEVEL.floorh.flat()) === 3 && Math.min(...LEVEL.floorh.flat()) === 0 && !!CUR.fh;
       // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
       r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
-      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 230;
+      r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "I" && MAP[y][G.W - 1 - x] === "I") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 250;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
       for (const L of LIFE.list) if (!L.event) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; } // (not the docks warden's second scene, `dockpass`: the same man)
@@ -5253,7 +5253,7 @@ hide people
       // lined up: one world-aligned concrete look for every plain wall, and two floor looks (the slab, the stair's treads) besides the lift's
       const fl = new Set();
       for (let y = 0; y < 28; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === ".") fl.add(CFL[y * MW + x]);
-      r.lined = WV.well.every(t => t.wa) && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size === 3; // the slab, the treads, the lane to the docks
+      r.lined = WV.well.every(t => t.wa) && WTEX.w.wa && WTEX.uLoanD.up === WTEX.w && fl.size >= 3; // the slab, the treads, the lane to the docks (and the plaza's painted stains)
       // far copies: every texture has 64, 32, 16 and 8; the 16 copy of the Well's concrete keeps its joints whole (a full row and
       // column) and has no lone specks of another colour
       const c3 = WTEX.w.c3;
@@ -5442,6 +5442,26 @@ hide people
       return r;
     });
     check("floor heights: the floor under you falls down the stair, smooth, flat up to each ledge, the floor past a rail a storey lower, anything standing higher is lifted; the training deck stays flat", Object.values(fhs).every(Boolean), fhs);
+    // the Well's wear (round 5): dead and flickering lamps, a leak with a bucket, dumps; the life scenes' people never walk through a prop
+    const wear = await iv(() => {
+      introGo("well");
+      const r = {},
+        P0 = LEVEL.props.filter(q => ["bucketLeak", "crateDump", "tarp", "trashPile", "barrel", "cable"].includes(q[0]));
+      r.lamps = LEVEL.lamps.some(l => l.fl) && LEVEL.fx.some(f => f.k === "drip");
+      r.props = P0.length >= 8 && LEVEL.props.some(q => q[0] === "bucketLeak");
+      r.clear = true;
+      for (const L of LIFE.list)
+        for (const id of L.sc.order) {
+          const a = L.sc.actors[id];
+          if (a.prop || a.ship) continue;
+          for (let t = 0; t <= L.dur; t += 0.5) {
+            const s = actorAt(L.sc, id, t);
+            if (s && s.vis && P0.some(q => Math.hypot(s.x - q[1], s.y - q[2]) < 0.45)) r.clear = false;
+          }
+        }
+      return r;
+    });
+    check("well wear: lamps flicker, a drip leaks, props lie about, and no life scene walks through them", Object.values(wear).every(Boolean), wear);
     check("well: E on the Dry Cell's door fades out and loads that level at its arrive", Object.values(exit).every(Boolean), exit);
     const bar = await iv(() => {
       const r = {};
