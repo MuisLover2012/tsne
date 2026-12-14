@@ -5622,6 +5622,19 @@ hide people
     check("intro: the Dry Cell's door back to the Well says 'go out', not 'go in'", outDoor.out, outDoor);
     const hobChat = await rv(() => ({ chat: (LIFE_CHAT.hobround || {}).hob === "row-hob" && !!CHATS["row-hob"] }));
     check("intro: Hob on his round after the cells has his own word for you (not a stranger's brush-off)", hobChat.chat, hobChat);
+    const unseen = await rv(() => {
+      introGo("dry-cell");
+      const st = personById(LEVEL.meet.who),
+        was = [st.hidden, INTRO.met];
+      INTRO.met = true; // no meeting trigger
+      Object.assign(P, { x: st.x - 1, y: st.y, a: 0 });
+      st.hidden = true;
+      const r = { none: personInFront(1.6) !== st };
+      [st.hidden, INTRO.met] = was;
+      r.seen = personInFront(1.6) === st;
+      return r;
+    });
+    check("people: someone hidden is never 'in front of you' (no 'Talk to' a person who isn't there)", unseen.none && unseen.seen, unseen);
     const cut = await rv(() => {
       const r = {},
         R = { v: 0.5 };

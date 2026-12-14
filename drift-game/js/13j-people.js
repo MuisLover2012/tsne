@@ -391,7 +391,7 @@ function personInFront(r) {
   let best = null,
     bd = r;
   for (const p of PEOPLE) {
-    if (p.dead || p.enemy || !onMyFloor(p.x, p.y)) continue;
+    if (p.dead || p.enemy || p.hidden || !onMyFloor(p.x, p.y)) continue;
     const dx = p.x - P.x,
       dy = p.y - P.y,
       d = Math.hypot(dx, dy);
