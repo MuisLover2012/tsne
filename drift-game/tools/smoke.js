@@ -5160,7 +5160,7 @@ hide people
       r.rhythm = G.piers.every(([x, y]) => MAP[y][x] === "#" && MAP[y][G.W - 1 - x] === "#") && G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) && PROPS.length <= 230;
       r.chats = typeof addChat !== "function" || LIFE.list.every(L => L.sc.order.every(id => { const a = L.sc.actors[id]; return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; }));
       let people = 0;
-      for (const L of LIFE.list) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; }
+      for (const L of LIFE.list) if (!L.event) for (const id of L.sc.order) { const a = L.sc.actors[id]; if (a && !a.item && !a.prop && !a.hidden) people++; } // (not the docks warden's second scene, `dockpass`: the same man)
       r.people = people >= 25 && people <= 40 ? true : people;
       // ONE way down, on the axis from the lift to the bar: every step along it is a step you can walk (0.25 or less), 3 down to 0
       let worst = 0, mono = true;
