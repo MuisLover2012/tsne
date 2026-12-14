@@ -1217,7 +1217,9 @@ panel to the foot of the stair. Three leaks under the pipes: a dark streak down 
 joint in the lower hall. A welded patch (`dP`) in each section; scrap, a drum on its side in its oil and litter against the south wall.
 On the quay two lamp posts and three wall lamps are out and one post fails, so it is brightest by the middle bridge and dark at its ends;
 streaks run down the west wall, the floor has oil where cargo stood and steel plates let in, scrap and drums lie in the corners. The
-palette has no brown: stains are dark, patches are paler plate, never red (a darkened red dithers into speckle). Smoke: "docks rot".
+palette has no brown: stains are dark, patches are paler plate, never red (a darkened red dithers into speckle). From the wear kit (js/04g-grime.js and friends): a dead lens at the stair's head
+and a tube hanging by one chain at its foot, a buzzing lamp over the fitter and flickering ones lower down and on the quay, `pipeRag` at
+each leak, `crateDump`, `trashPile`, `tarp`, `cableHang`, and painted soot, cracks, dirt and rust (`grime`). Smoke: "docks rot".
 **The walk with the man** (js/18u-intro.js, the `introDocks...` block; words and numbers in `INTRO_DATA.docks`): after the nod the man
 becomes your guide (`INTRO.docks` 1, a person in state `lead`): he walks to the bar's door and out, waits outside, leads you across the
 plaza, up the stair, along the deck and the docks corridor (the gate opens for him; the warden's scene changes to one that lets you by),
