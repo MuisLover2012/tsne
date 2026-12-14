@@ -722,6 +722,7 @@ function fitProp(p) {
   p.h = M.Z * M.s;
   p.hx = ((a ? M.X : M.Y) * M.s) / 2;
   p.hy = ((a ? M.Y : M.X) * M.s) / 2;
+  if (M.thru) p.hx = p.hy = -1; // a wall fitting or a rug (04e `thru`): no footprint, it blocks no one
   return true;
 }
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.

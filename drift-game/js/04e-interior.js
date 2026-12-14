@@ -3,7 +3,7 @@
 // 3.4 cm; `M(m)` turns metres into voxels); a few big, plain ones at 32. A model's x runs across, y front to back (the FRONT
 // is y = Y-1, the side you walk up to; the back is against the wall), z up. Colours are the 16 of PAL (16 and over glow):
 // 12 white, 13 pale steel, 14 slate, 15 dark slate, 0 near black, 2 and 3 wood, 1 plum, 7 teal, 6 green, 19 amber light.
-// Wall-mounted and flat things (`thru`) never stop you: see `fitProp` below. The list and the sizes: content/README.md.
+// Wall-mounted and flat things (`thru`) never stop you (`fitProp` in 04-surfaces). The list and the sizes: content/README.md.
 
 // metres to voxels at 64 to a cell
 const M = m => Math.round(m * 29.1);
@@ -819,70 +819,17 @@ function ringLamp(d, res) {
   );
 }
 
-for (const m of [
-  "rug",
-  "wallShelf",
-  "mirrorCab",
-  "towelRail",
-  "noticeBoard",
-  "ventRound",
-  "pipeRun",
-  "doorPlate",
-  "liftPanel",
-  "handrail",
-  "stripLamp",
-  "signBox",
-  "signBoxC",
-  "signBoxG",
-  "signBoxR",
-  "lampRing",
-  "lampRingL",
-  "drainGrate",
-  "deskLamp",
-  "micStand",
-  "riser",
-  "barStool",
-  "chairS",
-  "chairB",
-  "stoolHigh",
-])
-  PROP_M[m].noShadow = true;
-// flat and wall-mounted things you can walk through or past: no footprint (a negative half width is never reached)
-for (const m of [
-  "rug",
-  "wallShelf",
-  "mirrorCab",
-  "towelRail",
-  "noticeBoard",
-  "ventRound",
-  "pipeRun",
-  "doorPlate",
-  "liftPanel",
-  "handrail",
-  "stripLamp",
-  "signBox",
-  "signBoxC",
-  "signBoxG",
-  "signBoxR",
-  "lampRing",
-  "lampRingL",
-  "drainGrate",
-  "deskLamp",
-])
-  PROP_M[m].thru = true;
-// a prop with `thru` (js/04e-interior.js) gets no footprint, so nobody is pushed out of it and it blocks no one
-{
-  const fit = fitProp;
-  fitProp = p => {
-    if (!fit(p)) return false;
-    if (p.mm.thru) p.hx = p.hy = -1;
-    return true;
-  };
-}
+// flat and wall-mounted things you can walk through or past: no footprint (a negative half width is never reached), no shadow
+const WALL_FIT = ["rug", "wallShelf", "mirrorCab", "towelRail", "noticeBoard", "ventRound", "pipeRun", "doorPlate", "liftPanel"].concat(
+  ["handrail", "stripLamp", "signBox", "signBoxC", "signBoxG", "signBoxR", "lampRing", "lampRingL", "drainGrate", "deskLamp"],
+);
+for (const m of WALL_FIT) Object.assign(PROP_M[m], { thru: true, noShadow: true });
+// thin seats and stands cast no shadow either
+for (const m of ["micStand", "riser", "barStool", "chairS", "chairB", "stoolHigh"]) PROP_M[m].noShadow = true;
+// a model at 64 voxels to a cell
 const m64 = (X, Y, Z, fn) => model(X, Y, Z, fn, 64);
 
-// ===== from the corridor builder =====
-// ===== Berth Row extras (kept at the merge): things only the row uses =====
+// ===== Berth Row extras: things only the row uses =====
 Object.assign(PROP_M, {
   // a narrow window slot 1 x 0.5 m on a berth's back wall: a steel frame round dark glass with a few pin lights of the fleet
   windowSlot: m64(30, 3, 15, k => {
@@ -952,7 +899,7 @@ Object.assign(PROP_M, {
 PROP_M.floorStrip.soft = true;
 for (const m of ["windowSlot", "poster", "framePic", "jacket", "cup"]) PROP_M[m].noShadow = true;
 
-// bathroom tiles: small green tiles in a grubby grout, a darker band low down (a stand-in for the materials builder's wall set)
+// bathroom tiles (tile N, Berth Row's bathroom): small green tiles in a grubby grout, a darker band low down
 WTEX.N = wall(
   (x, y) => {
     if (x % 5 === 0 || y % 5 === 0) return [13, -0.25];
@@ -969,30 +916,20 @@ on("built", () => {
 });
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
-for (const m of [
-  "bed",
-  "desk",
-  "armchair",
-  "wardrobe",
-  "locker",
-  "toiletT",
-  "basinT",
-  "barRound",
-  "tableR",
-  "riser",
-  "backShelf",
-].concat(["stall", "crateStack", "bench2", "counterShop", "planterDead", "column", "parapet", "bedroll"]))
-  if (PROP_M[m]) PROP_M[m].noVault = true;
-for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) if (PROP_M[m]) PROP_M[m].step = true;
+for (const m of ["bed", "desk", "armchair", "wardrobe", "locker", "toiletT", "basinT", "barRound", "tableR", "riser", "backShelf"].concat(
+  ["stall", "crateStack", "bench2", "counterShop", "planterDead", "column", "parapet", "bedroll"],
+))
+  PROP_M[m].noVault = true;
+for (const m of ["chairS", "chairB", "barStool", "stoolHigh", "binS"]) PROP_M[m].step = true;
 
-// ===== from the Well builder: standing water on the plaza =====
+// ===== standing water on the Well's plaza =====
 // a puddle of standing water (not in the agreed list: the Well asks for one)
 PROP_M.puddle = model(40, 30, 1, k => k.ell(19.5, 14.5, 19, 14, 0, 0, 0), 32, true);
 PROP_M.puddle.soft = true;
 PROP_M.puddle.noShadow = true;
 
-// ===== from the bar builder: a quarter of the round counter with a patch plate (the same shape as barRound) =====
-PROP_M.barRoundB = PROP_M.barRoundB || PROP_M.barRound;
+// the Dry Cell's patched quarter of the round counter: the same shape as barRound for now
+PROP_M.barRoundB = PROP_M.barRound;
 
 // the dark slot in a door frame's stop that a sliding leaf runs into (js/13-walk.js frameDoor)
 WTEX.dslot = wall(() => [0, -0.6], { k: 91, dirt: 0 });
