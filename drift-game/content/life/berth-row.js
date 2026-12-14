@@ -42,15 +42,15 @@ cast inn = look "{'skin':4}" at 17.5 4.2 face S hidden voice muffled
 0     tarn feel angry .7
 0     venn feel tense .6
 0.1   tarn pose explain
-0.2   say tarn "Three cells, Venn. You said end of watch." for 1.7
+0.2   say tarn "Three cells, Venn. End of watch." for 1.8
 2.0   venn pose hands
-2.0   say venn "Run didn't pay. Nothing paid." for 1.4
+2.0   say venn "The run didn't pay." for 1.3
 2.9   focus tarn venn zoom .3
 3.3   tarn pose idle
 3.3   say tarn "Not my problem." for 0.9
 3.4   venn pose idle
 3.45  tarn feel angry 1 over .3
-3.5   tarn walk to 17.5 7.34 over .45
+3.5   tarn walk to 17.5 7.36 over .45
 3.6   venn feel afraid .7 over .4
 3.65  tarn touch both venn.chest flat over .3
 3.95  tarn lean in 1.1 over .2
