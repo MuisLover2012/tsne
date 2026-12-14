@@ -1362,7 +1362,7 @@ function floorLod(rd, hh) {
 function drawWalls(CE, FK) {
   FFK = FK;
   const LZ = CUR.litz || 3; // how far up a wall its lamps' light reaches (level key `litz`, default 3 storeys)
-  const MAXG = 64;
+  const MAXG = MW + MH; // a ray crosses at most this many cells before the map's edge ends it: no column stops in mid-air
   GLOSS = FHV ? 0 : (CUR.gloss ?? 0.3); // (no mirror floor where floors have heights)
   const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
   COVER.fill(0);
@@ -1533,6 +1533,12 @@ function drawWalls(CE, FK) {
       }
       hc = h;
     };
+    // the floor and ceiling of a door's alcove, from where the ray enters the cell (p0) to the slab or leaf that ends it (p1):
+    // the column stops inside the cell, so the march never comes to draw them (after the nearer parts: they keep their rows)
+    const alcove = (p0, p1, hn, h) => {
+      if (FHV) floorSpan(x, rdx, rdy, p0, p1, hn, vdk);
+      if (CHV && Math.abs(CE - h) > 0.01) ceilSpan(x, rdx, rdy, p0, p1, h);
+    };
     // a framed door's cell (`doorStyle: "frame"`, 06-level frameDoors), entered at perp and left at pn. The wall is a slab across
     // the middle of the cell, so each side of it is a shallow alcove; in the slab: the opening, a frame (jambs and a header)
     // standing out of both faces round it, and the leaf, a slab of its own on a track in the middle, slid into a pocket in
@@ -1559,6 +1565,7 @@ function drawWalls(CE, FK) {
           if (first) ((ZB[x] = p), (first = false));
           if (!onU) seg("#", p, tw, hn, h);
           else seg(Math.abs(v - 0.5) < DOOR.leaf / 2 + 0.008 ? "dslot" : ft, p, tw, hn, h); // the reveal, with the leaf's slot
+          alcove(perp, p, hn, h);
           return true;
         }
         if (k === DHK.leaf) {
@@ -1566,6 +1573,7 @@ function drawWalls(CE, FK) {
           if (onU)
             seg(ft, p, (v - 0.5) * 8 + 0.5, hn, top); // the leaf's edge
           else seg("D", p, DH_T, hn, top); // its face
+          alcove(perp, p, hn, h);
           return true;
         }
         if (k === DHK.jamb) seg(ft, p, tw, hn, top + DOOR.stop);
