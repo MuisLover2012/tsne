@@ -6623,8 +6623,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.splash = splashed && drops() === 0; // and the drop is gone
       fxClear();
       sh.t = 0;
-      step(40);
-      r.short = DLIGHTS.some(l => l.k === "flash") || FXC > 4;
+      let most = 0,
+        flash = false;
+      for (let i = 0; i < 50; i++) (step(1), (most = Math.max(most, FXC)), (flash ||= DLIGHTS.some(l => l.k === "flash")));
+      r.short = flash && most >= 3 && sh.pops === 0; // its fit ran: sparks, a flash, every crack done
       return r;
     });
     check("wear: a drip lets a drop fall that splashes on the deck; a shorting panel throws fits of sparks", Object.values(fx).every(Boolean), fx);
