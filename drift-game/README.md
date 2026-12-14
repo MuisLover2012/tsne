@@ -1090,7 +1090,11 @@ a chair, a rug, the locker by the door where you dress, and its own small tiled 
 "Why are you helping me?", then he hands you 5 cells in a short acted scene, `hobcells`: his hand meets yours, the door shuts,
 he goes on to knock at the next late payer). The door will not open until you have dressed at the closet ("Not like this."): your
 look changes from undershirt to your outfit (`GEAR.undershirt`). The quest "A job, maybe" (Answer the door, Get dressed, Go down to the
-bar) is in the log and marked on the compass. **Berth Row** is one level (`berth-row`, also `berth`), planned in an ASCII plan at the top of its file: a hall 2 cells wide (ceiling 1.4
+bar; off the row it says "the Dry Cell, at the bottom of the Well", `quest.below`) is in the log and marked on the compass. In the intro you
+carry nothing and cannot fight: H, Tab, 1, 2, T, G, N, F, Q, a click and takedowns do nothing (wrapped in 18u). Skipping Hob's scene still
+gives the 5 cells. A save loaded on a fresh page puts the intro's cast back (`introCast`: Hob's talk, your shut door) and a load or Start over
+stops whatever held you (`introHalt`: the lift ride and its hum, a door's fade, the card). Nobody a storey above or below is offered for
+talk (`onMyFloor`, js/13j-people.js), nor anyone hidden. **Berth Row** is one level (`berth-row`, also `berth`), planned in an ASCII plan at the top of its file: a hall 2 cells wide (ceiling 1.4
 through `ceils`, the berths 1.2) in structural bays of 3 cells (a `rib` on both walls in the middle of each wall, a berth door in the
 middle of each bay, a lamp per bay, `pipeRun` and `ventRound` on purpose), 9 berths a side. Rhythm breaks: the washroom with its lit sign
 and a line outside, a notice board, a dead-lamp stretch with a bedroll, a steam leak with a bin and bucket, a door stuck half open and
