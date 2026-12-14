@@ -5,7 +5,10 @@
   const post = x => (x <= 1 || x >= 30 ? [x === 0 || x === 31 ? 0 : 15, x === 1 || x === 30 ? -0.15 : 0.2] : null);
   // the glass wall: a pane a cell wide between steel posts over a low sill; above the first storey only a thin transom a cell
   WTEX.f = Object.assign(
-    mk((x, y) => (y >= 27 ? [y === 27 ? 13 : 15, y === 27 ? -0.2 : 0.1 + (y - 27) * 0.04] : y === 26 ? [0, 0.2] : post(x) || 255), { wear: 0 }),
+    mk(
+      (x, y) => (y >= 27 ? [y === 27 ? 13 : 15, y === 27 ? -0.2 : 0.1 + (y - 27) * 0.04] : y === 26 ? [0, 0.2] : post(x) || 255),
+      { wear: 0 },
+    ),
     { up: mk((x, y) => (y >= 30 ? [15, y === 30 ? -0.1 : 0.2] : post(x) || 255), { wear: 0 }) },
   );
   // an airlock collar: a heavy hatch leaf with a small dark port and a hazard sill, under an amber bar (lit: boarding); above

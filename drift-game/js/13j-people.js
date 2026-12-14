@@ -55,32 +55,32 @@ function resetPeople() {
 function addPerson(d, s0) {
   PEOPLE_VOX[d.id] = PEOPLE_VOX[d.id] || peopleSet(d.wear);
   const p = {
-      ...d,
-      x: s0.x,
-      y: s0.y,
-      fa: s0.fa,
-      vx: 0,
-      vy: 0,
-      ph: 0,
-      mv: false,
-      hp: d.role === "guard" ? 130 : 100,
-      dead: false,
-      vox: PEOPLE_VOX[d.id],
-      ti: 0,
-      tT: 0,
-      state: "calm",
-      act: "walk",
-      disp: 60, // how they feel about you, 0..100
-      fear: 0,
-      quiet: 99, // seconds since the last trouble they noticed
-      aimedT: 0,
-      sd: Math.random() * 9,
-      flash: 0,
-      fl: 0,
-      fdx: 0,
-      fdy: 0,
-      callT: 6 + Math.random() * 10,
-    };
+    ...d,
+    x: s0.x,
+    y: s0.y,
+    fa: s0.fa,
+    vx: 0,
+    vy: 0,
+    ph: 0,
+    mv: false,
+    hp: d.role === "guard" ? 130 : 100,
+    dead: false,
+    vox: PEOPLE_VOX[d.id],
+    ti: 0,
+    tT: 0,
+    state: "calm",
+    act: "walk",
+    disp: 60, // how they feel about you, 0..100
+    fear: 0,
+    quiet: 99, // seconds since the last trouble they noticed
+    aimedT: 0,
+    sd: Math.random() * 9,
+    flash: 0,
+    fl: 0,
+    fdx: 0,
+    fdy: 0,
+    callT: 6 + Math.random() * 10,
+  };
   PEOPLE.push(p);
   return p;
 }

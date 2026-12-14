@@ -536,7 +536,11 @@ function introDocksCast() {
   if (!G || (INTRO.docks === 2 ? G.i !== last : G.i < INTRO.manLv)) return void (p && PEOPLE.splice(PEOPLE.indexOf(p), 1)); // he is not here
   INTRO.manLv = G.i;
   const at = INTRO.docks === 2 ? G.to : G.from;
-  if (!p) p = addPerson(LEVELS[D.who.level].people.find(q => q.id === D.who.id), { x: at[0], y: at[1], fa: at[2] || 0 });
+  if (!p)
+    p = addPerson(
+      LEVELS[D.who.level].people.find(q => q.id === D.who.id),
+      { x: at[0], y: at[1], fa: at[2] || 0 },
+    );
   Object.assign(p, { state: "lead", act: "walk", talk: introDocksTalk, hidden: false });
   INTRO.man = p;
   INTRO.guide = { ...G, said: {}, waitT: D.waitEvery, there: INTRO.docks === 2 };
@@ -554,7 +558,8 @@ function introDocksTick(dt) {
     say = t => bark(p, t, 1);
   if (G.pending && TIME >= G.pending[1] && !TALK.p) (say(G.pending[0]), (G.pending = null));
   const gate = G.gate && DOORS[G.gate[1] * MW + G.gate[0]];
-  if (gate && gate.hold < 1 && Math.hypot(p.x - G.gate[0] - 0.5, p.y - G.gate[1] - 0.5) < 3.2) gate.hold = Math.min(1, gate.hold + dt * 1.2);
+  if (gate && gate.hold < 1 && Math.hypot(p.x - G.gate[0] - 0.5, p.y - G.gate[1] - 0.5) < 3.2)
+    gate.hold = Math.min(1, gate.hold + dt * 1.2);
   if (!G.there && left < 0.3) G.there = true;
   if (TALK.p) return void brake(p, dt);
   if (G.there && G.leave) {
