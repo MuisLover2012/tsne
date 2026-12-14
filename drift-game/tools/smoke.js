@@ -5035,11 +5035,24 @@ hide people
       P.a = 0;
       sim(1);
       r.started = lifeOf("shove").state === "run";
-      let touched = 0;
+      let touched = 0,
+        acted = 0;
       sim(24, () => {
         const L = lifeOf("shove");
         if (L.t > 4.6 && L.t < 5.0 && touched === 0) touched = actorAt(L.sc, "venn", L.t).y < 6.9 ? 1 : 0;
+        // the push is acted: Tarn's hands on Venn's chest, Venn thrown back on backward steps still facing him, then his hand on the frame
+        if (L.t > 4.28 && L.t < 4.4 && !acted) {
+          const v = actorAt(L.sc, "venn", L.t),
+            push = actorAt(L.sc, "tarn", 4.08).hands,
+            grip = actorAt(L.sc, "venn", 4.9).hands;
+          acted =
+            push && push.L.now.tgt && push.R.now.tgt && push.R.now.tgt.part === "chest" && v.mv && v.back &&
+            Math.abs(angDiff(v.fa, Math.PI / 2)) < 0.3 && grip && grip.R.now.tgt && !!grip.R.now.tgt.n
+              ? 1
+              : 2;
+        }
       });
+      r.acted = acted === 1;
       const L = lifeOf("shove"),
         t = actorAt(L.sc, "tarn", L.t),
         v = actorAt(L.sc, "venn", L.t);
@@ -5063,11 +5076,40 @@ hide people
         life.started &&
         life.inside &&
         life.pushed &&
+        life.acted &&
         life.doorShut &&
         life.spoke &&
         life.fx,
       life,
     );
+    // a life scene's focus cue (18v-focus): looking away as the shove starts, your view is drawn round to it and held softly
+    // (closer in, the rest of the place hushed, its people acted every frame); a hard flick of the mouse breaks free and it
+    // stops pulling; left alone it lets go after `focus off` (the door shut)
+    const focus = await iv(() => {
+      const r = {},
+        L = lifeOf("shove"),
+        mid = () => Math.atan2((actorAt(L.sc, "tarn", L.t).y + actorAt(L.sc, "venn", L.t).y) / 2 - P.y, 17.5 - P.x);
+      P.x = 22.4;
+      P.y = 8.6;
+      P.a = Math.PI - 0.8;
+      lifeStart("shove");
+      sim(6, () => L.t < 4.3);
+      r.turned = Math.abs(angDiff(P.a, mid())) < 0.35 && ATTN.w > 0.5;
+      r.closer = P.fov > 1.1 && L.sc.vip && lifeHush(lifeOf("dice")) < 0.8;
+      mdx = 300;
+      sim(1 / 60);
+      const a0 = P.a;
+      sim(0.5);
+      r.broke = ATTN.free && Math.abs(P.a - a0) < 0.01;
+      lifeStart("shove");
+      P.a = Math.PI - 0.8;
+      sim(14, () => L.t < 9.6);
+      r.letGo = ATTN.w < 0.15 && Math.abs(P.fovK - 1) < 0.03;
+      L.t = L.dur;
+      sim(0.1);
+      return r;
+    });
+    check("life: a focus cue draws your view to the shove and holds it softly; a hard flick breaks free; it lets go when the door shuts", Object.values(focus).every(Boolean), focus);
     const bdoors = await iv(() => {
       const r = {},
         berth = [];

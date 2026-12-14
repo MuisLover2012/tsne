@@ -387,10 +387,12 @@ function actTarget(sc, a, w, i, bad) {
   const r = posWords(w, i);
   if (!r || r.p.path) bad(`${a.id} touch L|R|both X Y Z, a thing in the cast, or SOMEONE.PART`);
   // `palm N|E|S|W`: the palm faces that way, fingers up (a hand on a wall or a door frame); else it rests on top
-  if (w[r.i] !== "palm") return { tgt: { p: r.p }, i: r.i };
-  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0] }[w[r.i + 1]];
+  const j = w.indexOf("palm", r.i);
+  if (j < 0) return { tgt: { p: r.p }, i: r.i };
+  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0] }[w[j + 1]];
   if (!n) bad(`${a.id} touch ... palm N, E, S or W`);
-  return { tgt: { p: r.p, n }, i: r.i + 2 };
+  w.splice(j, 2); // (read here, not as an option)
+  return { tgt: { p: r.p, n }, i: r.i };
 }
 // put a cue on someone's (or something's) track
 function actPush(b, q) {

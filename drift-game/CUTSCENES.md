@@ -145,7 +145,7 @@ moves with it. Write cues in time order.
 | cue | what they do |
 |---|---|
 | `ID at PLACE [face DIR]` | appear there at once |
-| `ID walk to PLACE[, PLACE...] [speed S] [over D] [face DIR]` | walk the path (0.9 cells a second; `run` 2.5, `sneak` 0.55 crouched). The line lasts until they arrive. Walking **to someone** stops at talking distance (`dist` to change it, default 0.75). `face` turns them at the end. |
+| `ID walk to PLACE[, PLACE...] [speed S] [over D] [face DIR]` | walk the path (0.9 cells a second; `run` 2.5, `sneak` 0.55 crouched). The line lasts until they arrive. Walking **to someone** stops at talking distance (`dist` to change it, default 0.75). `face` turns them at the end. `back`: they step backward, facing the other way (backing off, thrown back); `ease stumble`: a beat to get going, fast, then slowing (a shove). |
 | `ID run to ...` / `ID sneak to ...` | the same, running or crouched |
 | `ID face DIR [over D]` | turn (0.35 s unless `over`) |
 | `ID pose POSE [for D]` | hold a pose; with `for` they go back to the pose before afterwards. Walking puts them back to `idle`. |

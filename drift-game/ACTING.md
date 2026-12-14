@@ -48,7 +48,9 @@ The older `THING with ID` and `THING down` still work and now mean `hold` and "l
 `ID touch L|R|both TARGET [flat|grip|fist] [over D]` and `ID release L|R|both [over D]`. TARGET is a point `X Y Z` (the palm rests
 on it: a bar top, a console), a thing with a side (`pkg top`, `under`, `side`, `front`, `back`), or a place on someone:
 `pell.shoulderL`, `shoulderR`, `armL/R`, `wristL/R`, `handL/R`, `chest`, `back`, `collar`, `head`, `hipL/R`, `kneeL/R`,
-`ankleL/R`, `armpitL/R`. They look at what they reach for unless told to look elsewhere.
+`ankleL/R`, `armpitL/R`. They look at what they reach for unless told to look elsewhere. A point with `palm N|E|S|W` puts the palm
+against it that way with the fingers up: a hand on a wall or catching a door frame (`venn touch R 17.3 6.56 .52 grip palm W`). A hand
+let go of something moving (a body shoved away) comes back from where it let go, not after it.
 
 ### Carrying someone between two
 
@@ -61,7 +63,8 @@ Give it at least 1.6 s.
 | you want | cue |
 |---|---|
 | a mood that colours everything they do | `ID feel MOOD [K] [over D]`: `calm tired wary tense afraid angry sad proud pleased hurt drunk cold bored curious`. K 0..1 for how much |
-| a short reaction | `ID react NAME [at X] [for D]`: `nod shake shrug flinch startle recoil sigh laugh scoff gasp bow wince lookaround` |
+| a short reaction | `ID react NAME [at X] [for D]`: `nod shake shrug flinch startle recoil sigh laugh scoff gasp bow wince lookaround stumble` |
+| thrown back by a shove | `ID react stumble` with `ID walk to PLACE back ease stumble over D` at the same moment: real backward steps (the walk cycle runs backwards, so the feet stay planted), a beat to get going, fast, then slowing; leaning back, arms flailing (`flailA`/`flailB`) |
 | where they look | `ID look at PLACE\|SOMEONE\|THING [over D]`, `ID look ahead\|away\|down\|up\|free`, `ID glance at X [for D]` |
 | how they stand | `ID lean in\|back\|left\|right\|straight [K] [over D]` |
 

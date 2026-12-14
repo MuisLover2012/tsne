@@ -44,8 +44,10 @@ and the level file says `life: "berth-row"`.
   near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.
   `vol` scales it (a bar's background: .6); `muffled` always plays it dull, for a tune heard through a door from the next room: put a
   scene with no one in it (a hidden item in the cast) in that room's life, `near` the door (the Well's `barhorn` does this for the Dry Cell).
-- **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Stagger someone back with quick `at` steps (a shove): one
-  every 1/30 s, slowing, or they jump (berth-row's `slide`).
+- **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Throw someone back (a shove) with a backward walk and a
+  reaction at the same moment: `venn react stumble` and `venn walk to 17.5 6.34 back ease stumble over .75` (real steps, arms
+  flailing); the one who shoves puts both hands on the chest (`touch both venn.chest flat`), leans in behind them, lets go as the
+  other goes, and follows through a step (`walk ... hold give`, so the arms come back from the push). Berth Row's `shove`.
 - **Turning:** a walk in a life scene never snaps round (`walkFacing`, js/18t-cutact.js): they turn into its first leg before
   their steps start (a big turn waits up to 0.45 s, then they catch up), round its corners, and turn to its `face` after it.
   Give a big `face` an `over` (`face E over .8`). A loop must end where and as it began (place, facing, pose), or it jumps.
@@ -57,6 +59,16 @@ and the level file says `life: "berth-row"`.
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
   makes anyone else (see "How people look" in the README).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).
+
+## Focus: "look at this"
+`focus ID [ID ...] [for D] [slow K] [zoom Z] [near R]` draws your eye to a beat that matters (the shove): your view eases round toward
+the middle of those people and holds there softly, the view closes in a little on far ones (`zoom`, default .14, scaled by how far
+they are), the rest of the place hushes (other scenes' talk is not barked, their sounds and music go quieter: `lifeHush`) and time
+slows a touch (`slow`, default .85; 1 for none). It is never a cut: it only adds a gentle turn to your own looking, so you keep walking
+and a small move of the mouse is drawn back. A hard flick (or the stick) breaks free and it stops pulling at once. It takes hold only
+within `near` cells (12) of something of it you can see, and lets go at `focus off`, after `for D`, or at the scene's end; put the
+`focus off` where the beat ends (the shove: when the door has shut). While it holds, that scene's people are acted every frame
+outside the life's build budget, like a cutscene's (`sc.vip`, 18t actModel). Code: `js/18v-focus.js` (`ATTN`).
 
 ## Also in this file: the level's decay
 `fx` in a level: `{ k: "steam", x, y, z, dir, rate, speed, haze }` (a leak with real steam and haze), `{ k: "sparks", x, y, z, dir,
