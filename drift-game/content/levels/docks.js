@@ -164,21 +164,40 @@
     [PORTALS[1] + 1.4, 0.9],
   ])
     lamp(x, 21.5, 1.5, AMBER, i, 2.6); // a warm pool at each portal, on the side whose lamp still works
-  props.push(["ventRound", 7.5, HALL.y1 + 0.97, N, 1.1], ["ventRound", 25.5, HALL.y1 + 0.97, N, 1.1], ["ventRound", 31.5, HALL.y1 + 0.97, N, 1.1]);
+  props.push(
+    ["ventRound", 7.5, HALL.y1 + 0.97, N, 1.1],
+    ["ventRound", 25.5, HALL.y1 + 0.97, N, 1.1],
+    ["ventRound", 31.5, HALL.y1 + 0.97, N, 1.1],
+  );
   props.push(["noticeBoard", 13.5, HALL.y1 + 0.97, N, 0.42]);
-  props.push(["trolley", 7.4, 22.45, N], ["cargoBox", 14.5, 22.6, 0], ["cargoBox", 15.2, 22.6, 0], ["cargoBox", 14.9, 22.58, 0.22, 0.66]);
+  props.push(
+    ["trolley", 7.4, 22.45, N],
+    ["cargoBox", 14.5, 22.6, 0],
+    ["cargoBox", 15.2, 22.6, 0],
+    ["cargoBox", 14.9, 22.58, 0.22, 0.66],
+  );
   props.push(["crateStack", 24.6, 22.6, 0.3], ["trolley", 26.6, 22.45, N], ["binS", 31.4, 20.3, 0]);
   props.push(["bench2", 32.4, 22.75, S]);
   fx.push({ k: "sparks", x: 12.5, y: 20.1, z: 0.7, dir: [0, 1, 0.3], every: [5, 11], n: 3 }); // the panel the fitter works at
   lamp(12.5, 20.45, 0.75, AMBER, 0.9, 2.2); // the fitter's own work lamp, hung on the open panel
   props.push(["dockPanel", 12.5, HALL.y0 + 0.04, S, 0.42], ["dockCables", 15.4, 20.5, S, HALL.ceil - 0.8]); // open, its wiring out; cables down from the tray
   // the leaks under the pipes: a drip at each streak, a bucket under the first, standing water, steam from a joint low down
-  props.push(["bucket", 8.5, 20.22, 0], ["dockPool", 8.3, 20.75, 0.3], ["dockPool", 27.4, 20.7, -0.2], ["dockPool", 24.3, 21.2, 0.5]);
+  props.push(
+    ["bucket", 8.5, 20.22, 0],
+    ["dockPool", 8.3, 20.75, 0.3],
+    ["dockPool", 27.4, 20.7, -0.2],
+    ["dockPool", 24.3, 21.2, 0.5],
+  );
   props.push(["pipeJoint", 27.5, HALL.y0 + 0.05, S, 0.55]);
   fx.push({ k: "drip", x: 8.5, y: 20.22, z: 1.4, every: [1.2, 2.4] }, { k: "drip", x: 27.4, y: 20.6, z: 1.4, every: [0.8, 1.9] });
   fx.push({ k: "steam", x: 27.5, y: 20.2, z: 1.2, dir: [0.2, 1, -0.2], rate: 5, speed: 0.5, haze: 0.5 });
   // dumped and never moved, against the south wall: scrap at the stair's foot, a drum on its side in its own oil, litter
-  props.push(["scrapHeap", 23.5, 22.6, 0.2], ["dockDrum", 27.9, 22.6, 0.25], ["scrap", 31.9, 20.4, 0.6], ["scrap", 16.2, 22.6, 1.2]);
+  props.push(
+    ["scrapHeap", 23.5, 22.6, 0.2],
+    ["dockDrum", 27.9, 22.6, 0.25],
+    ["scrap", 31.9, 20.4, 0.6],
+    ["scrap", 16.2, 22.6, 1.2],
+  );
   // ---- the bay ----
   // its mouth: a lamp either side of the hallway's opening, on the quay's west wall
   props.push(["hoodLampC", BAY.x0 + 0.06, 19.5, E, 1.06], ["hoodLampDead", BAY.x0 + 0.06, 23.5, E, 1.06]); // (the south one is out)
@@ -205,9 +224,9 @@
   // (the two that lit nothing anyone needs are out)
   for (const [y, i] of [
     [6.2, 0],
-    [12.5, 1.3],
+    [12.5, 0],
     [17.9, 1.4],
-    [26.5, 0],
+    [26.5, 0.9],
     [31, 1.4],
     [36.5, 1.0],
   ]) {
@@ -231,11 +250,26 @@
   props.push(["bench2", 34.25, 12.5, Wd], ["bench2", 34.25, 26.5, Wd], ["bench2", 34.25, 36.5, Wd], ["binS", 34.3, 25.4, 0]);
   // what nobody came back for, in the corners and along the west wall: scrap at the quay's dark north end, a drum on its
   // side by the south block, water standing under each rust streak, litter by the bin
-  props.push(["scrapHeap", 34.5, 3.5, 0.4], ["dockDrum", 34.5, 29.3, 1.3], ["dockDrum", 34.45, 39.5, 0.1], ["scrapHeap", 35.3, 39.6, -0.3]);
-  props.push(["dockPool", 34.8, 10.5, 0.2], ["dockPool", 34.9, 28.4, -0.4], ["dockPool", 37.3, 3.7, 0], ["scrap", 34.7, 25.0, 0.4]);
+  props.push(
+    ["scrapHeap", 34.5, 3.5, 0.4],
+    ["dockDrum", 34.5, 29.3, 1.3],
+    ["dockDrum", 34.45, 39.5, 0.1],
+    ["scrapHeap", 35.3, 39.6, -0.3],
+  );
+  props.push(
+    ["dockPool", 34.8, 10.5, 0.2],
+    ["dockPool", 34.9, 28.4, -0.4],
+    ["dockPool", 37.3, 3.7, 0],
+    ["scrap", 34.7, 25.0, 0.4],
+  );
   fx.push({ k: "drip", x: 34.6, y: 10.5, z: 3, every: [1.5, 3] });
   // cargo waiting on the berth heads, against the glass wall's piers
-  props.push(["cargoBox", 50.55, 15.5, 0], ["crateStack", 50.6, 27.5, 0.2], ["cargoBox", 50.55, 5.5, 0], ["crateStack", 50.6, 38.5, 0]);
+  props.push(
+    ["cargoBox", 50.55, 15.5, 0],
+    ["crateStack", 50.6, 27.5, 0.2],
+    ["cargoBox", 50.55, 5.5, 0],
+    ["crateStack", 50.6, 38.5, 0],
+  );
   // the gulf: dim lamps and cargo far below
   for (const y of [5.5, 14.5, 27.5, 37.5]) {
     lamps.push({ x: 44.5, y, z: 1.4, r: 6.5, i: y < 20 ? 2.6 : 1.8, c: CYAN, cone: false });
@@ -244,7 +278,13 @@
   }
   // the floor's rot (looks in js/04f-docks.js): the lane's lit line is dead where the wall's is and at the foot of the stair;
   // oil where cargo stood too long, rust under the leaks, steel plates let in where the concrete broke
-  const spot = (floor, x, y, x1 = x) => ({ r: [x, y, x1, y], room: "concrete", floor, size: x < BAY.x0 ? [32, 3] : [17, 38], height: x < BAY.x0 ? 0.3 : 1 });
+  const spot = (floor, x, y, x1 = x) => ({
+    r: [x, y, x1, y],
+    room: "concrete",
+    floor,
+    size: x < BAY.x0 ? [32, 3] : [17, 38],
+    height: x < BAY.x0 ? 0.3 : 1,
+  });
   const FLOOR_ROT = [
     spot("dockLh", 11, 21),
     spot("dockL", 12, 21, 16),

@@ -48,35 +48,37 @@
 }
 // ===== the docks' rot (DISARRAY.md): dirty copies of the hallway's and the bay's walls and floors, and a few broken fittings =====
 // Walls (tile keys for `tiles`): `dG` the hallway's banded wall, grimy; `dX` the same with its lit line dead; `dS` a leak's
-// streak down it, rust at its head; `dP` a welded patch plate over the band; `wS` and `wP` the bay's hull plate with a
-// rust streak and with a patch. Floors (`acoustics.zones`): `dockG` grimy concrete, `dockO` an oil stain, `dockR` rusty
+// streak down it; `dP` a welded patch plate over the band; `wS` and `wP` the bay's hull plate with a
+// leak's streak and with a patch. Floors (`acoustics.zones`): `dockG` grimy concrete, `dockO` an oil stain, `dockR` damp
 // run-off, `dockM` a mismatched steel plate let into the floor, `dockL` the teal lane worn and dead, `dockLh` half of it lit.
 {
   const band = (x, y) => (y >= 12 && y <= 16 ? (y === 14 ? [27, 0] : [7, y === 12 || y === 16 ? 0.25 : 0.05]) : wellBody(x, y)),
     deadBand = (x, y) => (y >= 12 && y <= 16 ? (y === 14 ? [0, 0.1] : [15, y === 12 || y === 16 ? 0.3 : 0.12]) : wellBody(x, y)),
     lit = c => c >= 16,
     // dirt that gathers low on a wall, with a wavy tide line, and large soft blotches (no speckle)
-    grime = (x, y, k) => Math.max(0, (y - 19 + (vnz(x / 5, 1, k, 6) - 0.5) * 6) / 12) * 0.45 + Math.max(0, vnz(x / 9, y / 9, k + 1, 4) - 0.55) * 0.9,
+    grime = (x, y, k) =>
+      Math.max(0, (y - 19 + (vnz(x / 5, 1, k, 6) - 0.5) * 6) / 12) * 0.45 + Math.max(0, vnz(x / 9, y / 9, k + 1, 4) - 0.55) * 0.9,
     dirty = (base, k) => (x, y) => {
       const [c, s] = base(x, y);
       return lit(c) ? [c, s] : [c, s + grime(x, y, k)];
     },
-    // a leak's streak: a soft dark run from the storey line down, widest at its head, a rust core in its top half
+    // a leak's streak: a soft dark run from the storey line down, widest at its head, a black wet core
     streak = (base, k, cx) => (x, y) => {
       const [c, s] = dirty(base, k)(x, y),
         w = 5.5 - y * 0.08 + (vnz(y / 4, 2, k, 8) - 0.5) * 2,
         d = Math.abs(x - cx - (vnz(y / 6, 3, k, 5) - 0.5) * 3);
       if (d > w) return [c, s];
       if (lit(c)) return [15, 0.3]; // the line is out where the water runs over it
-      return d < w * 0.4 && y < 24 ? [d < w * 0.15 ? 3 : 2, 0.45 + d * 0.06 + y * 0.012] : [c, s + 0.38 * (1 - d / w)];
+      return d < w * 0.25 ? [0, 0.25] : [c, s + 0.6 * (1 - d / w)];
     },
-    // a patch: a duller plate welded over a hole, a pale weld bead round it, a bolt in each corner, a scorch above it
+    // a patch: a newer, paler plate welded over a hole, a dark seam round it, a bolt in each corner, a scorch above it
     patch = (base, k, x0, y0, x1, y1) => (x, y) => {
       const [c, s] = dirty(base, k)(x, y);
-      if (x < x0 || x > x1 || y < y0 || y > y1) return y < y0 && y >= y0 - 5 && x > x0 && x < x1 && !lit(c) ? [c, s + (0.3 * (y - y0 + 6)) / 6] : [c, s];
-      if (x === x0 || x === x1 || y === y0 || y === y1) return [13, 0.1 + ((x + y) & 1) * 0.25];
-      if ((x === x0 + 2 || x === x1 - 2) && (y === y0 + 2 || y === y1 - 2)) return [0, 0.1];
-      return [2, 0.62 + (vnz(x / 5, y / 5, k + 2, 5) - 0.5) * 0.25 + (y - y0) * 0.012]; // red primer, never painted over
+      if (x < x0 || x > x1 || y < y0 || y > y1)
+        return y < y0 && y >= y0 - 5 && x > x0 && x < x1 && !lit(c) ? [c, s + (0.3 * (y - y0 + 6)) / 6] : [c, s];
+      if (x === x0 || x === x1 || y === y0 || y === y1) return [0, 0.15]; // the weld's dark seam
+      if ((x === x0 + 2 || x === x1 - 2) && (y === y0 + 2 || y === y1 - 2)) return [15, 0.1];
+      return [13, 0.5 + (vnz(x / 5, y / 5, k + 2, 5) - 0.5) * 0.25 + (y - y0) * 0.012]; // newer plate, paler than the wall
     },
     wallOf = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { wa: true });
   WTEX.dG = wallOf(dirty(band, 801));
@@ -88,13 +90,23 @@
   WTEX.dP.up = WTEX.dG; // a patch is on the first storey only
   WTEX.wP.up = WTEX.w;
   // floors: the Well's concrete (one slab a cell, a joint on its edges), dirtier
-  const slab = k => (x, y) => (x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 116) * 0.8 + Math.max(0, vnz(x / 8, y / 8, k, 4) - 0.5) * 0.7]),
-    lane = (base, on) => (x, y) => (y >= 14 && y <= 17 ? (on(x) ? (y === 14 || y === 17 ? [7, 0.1] : [27, 0]) : y === 14 || y === 17 ? [15, 0.2] : [0, 0.15]) : base(x, y)),
+  const slab = k => (x, y) =>
+      x <= 1 || y <= 1 ? [15, 0.1] : [14, -0.02 + fbase(x, y, 116) * 0.8 + Math.max(0, vnz(x / 8, y / 8, k, 4) - 0.42) * 1.0],
+    lane = (base, on) => (x, y) =>
+      y >= 14 && y <= 17
+        ? on(x)
+          ? y === 14 || y === 17
+            ? [7, 0.1]
+            : [27, 0]
+          : y === 14 || y === 17
+            ? [15, 0.2]
+            : [0, 0.15]
+        : base(x, y),
     blob = (x, y, k, r) => Math.max(0, 1 - Math.hypot(x - 16, y - 16) / (r + (vnz(x / 5, y / 5, k, 6) - 0.5) * 9)),
     stain = (k, col, deep) => (x, y) => {
       const [c, s] = slab(k)(x, y),
         b = blob(x, y, k + 1, 12);
-      return b > 0.55 ? [col, deep - (b - 0.55) * 0.2] : [c, s + Math.min(0.5, b * 1.2)];
+      return b > 0.55 && col != null ? [col, deep] : [c, s + Math.min(0.5, b * 1.2)];
     },
     plate = (x, y) => {
       if (x < 3 || x > 28 || y < 4 || y > 27) return slab(821)(x, y);
@@ -105,12 +117,19 @@
     floorOf = fns => fns.map(fn => mk(fn, { wear: 0, grain: 0.06 }));
   FLOOR_TEX.dockG = floorOf([slab(813), slab(814), slab(815)]);
   FLOOR_TEX.dockO = floorOf([stain(816, 0, 0.35)]);
-  FLOOR_TEX.dockR = floorOf([stain(818, 2, 0.7)]);
+  FLOOR_TEX.dockR = floorOf([stain(818)]);
   FLOOR_TEX.dockM = floorOf([plate]);
   FLOOR_TEX.dockL = floorOf([lane(slab(823), () => false)]);
   FLOOR_TEX.dockLh = floorOf([lane(slab(824), x => x < 13)]);
   const conc = { name: "concrete", key: "clank", carry: 1.1 };
-  Object.assign(FLOORS, { dockG: conc, dockO: conc, dockR: conc, dockM: { name: "steel plate", key: "clank", carry: 1.2 }, dockL: conc, dockLh: conc });
+  Object.assign(FLOORS, {
+    dockG: conc,
+    dockO: conc,
+    dockR: conc,
+    dockM: { name: "steel plate", key: "clank", carry: 1.2 },
+    dockL: conc,
+    dockLh: conc,
+  });
   // broken fittings: a lamp post and a wall lamp gone dark, a bundle of cables hanging out of the ceiling, a wall panel left
   // open with its wiring out, a drum on its side
   Object.assign(PROP_M, {
