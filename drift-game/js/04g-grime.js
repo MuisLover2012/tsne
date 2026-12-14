@@ -7,8 +7,7 @@
 // A wall entry: { k, wall: [x, y, "n" | "s" | "e" | "w"], u, z, s, w, h, c, seed }: on the wall that open cell (x, y) looks
 // at that way, u across it (0 its left edge to 1 its right, as you face it; past 1 runs on along the next cells), z cells
 // up from the floor. A floor entry: { k, at: [x, y], s, ... } at a point of the deck (it may spread over a few cells).
-// s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL; a makes
-// its darkening stronger or weaker (1: a big wall seen from across a hall wants 2 or more to show).
+// s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL.
 
 // the walls an open cell looks at: the wall cell (dx, dy from the open one), the next cell to the right as you face it
 // (sx, sy) and the face the renderer draws there (13-walk drawWalls: side * 2 + 1 for a ray going +x or +y)
@@ -194,21 +193,112 @@ const GRIME_K = {
     },
   },
   // dirt worked into the foot of a wall: darkest at the floor, cloudy. w: its length in cells (1), h: how high (0.25); z is
-  // where its foot is (0)
+  // where its foot is (0); fade: how many texels its ends fade over (8; 0: square ends, for a run of cells). On a floor or a
+  // ceiling: a soft cloud of ground-in dirt, no edge to it (s: its size, 0.85 cells across at 1)
   dirt: {
-    box: g => {
+    box: (g, fl) => {
       const S = g.s ?? 1;
-      return [-(g.w ?? 1) * 32, (g.w ?? 1) * 32, -(g.h ?? 0.25 * S) * 64, 0];
+      return fl ? [-28 * S, 28 * S, -28 * S, 28 * S] : [-(g.w ?? 1) * 32, (g.w ?? 1) * 32, -(g.h ?? 0.25 * S) * 64, 0];
     },
-    paint: (g, P) => {
+    paint: (g, P, fl) => {
+      if (fl) return void cloud(g, P);
       const S = g.s ?? 1,
         hw = (g.w ?? 1) * 32,
         H = (g.h ?? 0.25 * S) * 64,
         sd = g.seed;
       for (let y = -H; y <= 0; y++)
         for (let x = -hw; x < hw; x++) {
-          const k = (1 + y / H) ** 1.6 * (0.55 + 0.45 * vnz(x / 7, y / 5, sd)) * Math.min(1, (hw - Math.abs(x)) / 8);
+          const k =
+            (1 + y / H) ** 1.6 *
+            (0.55 + 0.45 * vnz(x / 7, y / 5, sd)) *
+            (g.fade === 0 ? 1 : Math.min(1, (hw - Math.abs(x)) / (g.fade ?? 8)));
           if (k > 0.04) P(x, y, -1, -k * 30, -1);
+        }
+    },
+  },
+  // a dent knocked into a plate: a shallow hollow, dark under its upper lip, its lower lip catching the light, the paint
+  // scraped off across it. s: size (0.4 cells across at 1)
+  dent: {
+    box: g => {
+      const R = 14 * (g.s ?? 1) + 2;
+      return [-R * 1.4, R * 1.4, -R, R];
+    },
+    paint: (g, P) => {
+      const R = 14 * (g.s ?? 1),
+        sd = g.seed;
+      for (let y = -R - 2; y <= R + 2; y++)
+        for (let x = -R * 1.4; x <= R * 1.4; x++) {
+          const d = ragged(x, y, R * 1.4, R, sd, 0.3);
+          if (d >= 1) continue;
+          const lip = y < 0 ? -(1 - d) * 26 * (-y / R) : (1 - d) * 10 * (y / R); // shadow under the top, light on the bottom
+          P(x, y, Math.abs(y - x * 0.3) < 1.2 && d < 0.7 ? 13 : -1, lip - 6, 255 - (1 - d) * 90, true);
+        }
+    },
+  },
+  // a dark corner where two walls meet: grime gathered up the joint, darkest at the foot. Put u at the face's edge (0 or 1);
+  // w: how far it spreads each way (0.2), h: how high (1), n: how dark (1)
+  corner: {
+    box: g => [-(g.w ?? 0.2) * 64, (g.w ?? 0.2) * 64, -(g.h ?? 1) * 64, 0],
+    paint: (g, P) => {
+      const hw = (g.w ?? 0.2) * 64,
+        H = (g.h ?? 1) * 64,
+        n = g.n ?? 1,
+        sd = g.seed;
+      for (let y = -H; y <= 0; y++)
+        for (let x = -hw; x <= hw; x++) {
+          const b = (1 - Math.abs(x) / hw) ** 2 * (0.3 + 0.7 * (1 + y / H) ** 2) * (0.7 + 0.3 * vnz(x / 5, y / 9, sd));
+          if (b > 0.03) P(x, y, -1, -b * 34 * n, -1);
+        }
+    },
+  },
+  // on a floor or a ceiling, one cell: dirt (or soot) gathered along its walls, darker in a corner where two meet. sides:
+  // which edges have a wall ("nesw" letters, north is up); w: how far in, in cells (0.25); n: how dark (1). Its ends match
+  // the next cell's, so a run of cells shows one band
+  edge: {
+    box: () => [-32, 31.9, -32, 31.9],
+    paint: (g, P) => {
+      const W = Math.ceil((g.w ?? 0.25) * 64),
+        n = g.n ?? 1,
+        sd = g.seed,
+        T = GRIME_SUM.fill(0),
+        NZ = grimeNoise(sd, 9, 6);
+      for (const k of g.sides || "")
+        for (let d = 0; d < W; d++)
+          for (let a = -32; a < 32; a++) {
+            const m = 0.8 + (NZ[d * 64 + a + 32] - 0.6) * Math.sin((Math.PI * (a + 32)) / 64),
+              x = k === "w" ? d : k === "e" ? 63 - d : a + 32,
+              y = k === "n" ? d : k === "s" ? 63 - d : a + 32;
+            T[y * 64 + x] += (1 - d / W) ** 1.6 * m;
+          }
+      for (let i = 0; i < 4096; i++) if (T[i] > 0.03) P((i & 63) - 32, (i >> 6) - 32, -1, -Math.min(1.4, T[i]) * 34 * n, -1);
+    },
+  },
+  // a walk line worn into a floor, one cell: a broad scuffed lane where feet go, from the cell's middle out to each side in
+  // dirs ("nesw" letters, north is up: "ew" runs straight across, "ns" down, "es" turns); w: its width in cells (0.5); n: how
+  // worn (1). Its ends match the next cell's, so a run of cells shows one line
+  lane: {
+    box: () => [-32, 31.9, -32, 31.9],
+    paint: (g, P) => {
+      const hw = (g.w ?? 0.5) * 32,
+        n = g.n ?? 1,
+        sd = g.seed,
+        dirs = g.dirs || "ew";
+      const NZ = grimeNoise(sd, 7, 4),
+        has = k => dirs.includes(k),
+        r = Math.ceil(hw);
+      for (let y = has("n") ? -32 : -r; y < (has("s") ? 32 : r + 1); y++)
+        for (let x = has("w") ? -32 : -r; x < (has("e") ? 32 : r + 1); x++) {
+          let b = 0;
+          for (const k of dirs) {
+            const ax = k === "e" || k === "w",
+              a = ax ? x : y, // along the lane
+              out = k === "e" || k === "s" ? a >= 0 : a <= 0,
+              d = out ? Math.abs(ax ? y : x) : Math.hypot(x, y),
+              v = 1 - (d / hw) ** 2;
+            if (v > 0)
+              b = Math.max(b, v * (0.75 + (NZ[(d | 0) * 64 + a + 32] - 0.5) * 0.6 * Math.sin((Math.PI * (a + 32)) / 64)));
+          }
+          if (b > 0.03) P(x, y, -1, -b * 30 * n, -1);
         }
     },
   },
@@ -280,6 +370,28 @@ const GRIME_K = {
     paint: (g, P) => liquid(g, P, 0, 1, 8),
   },
 };
+// a seed's slow noise on a 64 x 64 grid, cached: [d * 64 + a + 32] is vnz(a / sa, d / sd) (the edge and lane kinds' wobble)
+const GRIME_NZ = new Map();
+function grimeNoise(seed, sa, sd) {
+  const k = seed + "," + sa + "," + sd;
+  let t = GRIME_NZ.get(k);
+  if (!t) {
+    t = new Float32Array(4096);
+    for (let i = 0; i < 4096; i++) t[i] = vnz(((i & 63) - 32) / sa, (i >> 6) / sd, seed);
+    GRIME_NZ.set(k, t);
+  }
+  return t;
+}
+// a soft cloud of dirt on a floor or a ceiling (dirt's plane form): darkest in the middle, no edge
+function cloud(g, P) {
+  const R = 28 * (g.s ?? 1),
+    sd = g.seed;
+  for (let y = -R; y <= R; y++)
+    for (let x = -R; x <= R; x++) {
+      const d = ragged(x, y, R, R * 0.8, sd, 0.5);
+      if (d < 1) P(x, y, -1, -((1 - d) ** 1.5) * 30 * (0.7 + 0.3 * vnz(x / 5, y / 5, sd + 2)), -1);
+    }
+}
 // a soft, ragged edge: a point's distance out from the middle of a blob (1 at its rim), the rim wandering by `rag`
 function ragged(dx, dy, rx, ry, seed, rag = 0.5) {
   return Math.hypot(dx / rx, dy / ry) + (vnz(dx / 6, dy / 6, seed) - 0.5) * rag;
@@ -300,59 +412,131 @@ function liquid(g, P, core, rim, glint) {
       else P(x, y, core, -6 - (1 - d) * 6, 240, true);
     }
 }
-// paint one wall mark (a cell face's share of a level's grime entry) through the face texture's own painter (wearMarks)
-function grimeMark(m, put) {
-  const a = m.g.a ?? 1;
-  GRIME_K[m.g.k].paint(m.g, (x, y, c, ds, ht, flat) => put(m.ou - x, m.ov + y, c, ds < 0 ? ds * a : ds, ht, flat), false);
+// how strongly grime shows (part of every entry's paint): darker by `gain`, and where a mark is darker than `dark` its
+// texels take the next darker colour of their ramp (two steps past `dark2`), so stains still read under a dim lamp, where
+// the shade alone runs out of steps. The colour changes in whole soft blobs, never texel by texel, so far copies stay calm
+const GRIME_ON = { gain: 1.5, dark: 26, dark2: 70 };
+// a painter that applies GRIME_ON's strength to a kind's paint
+// (a: an entry's own strength on top, `a` in a grime entry: 1; a big wall seen from across a hall may want 1.5)
+function grimeStrong(P, a = 1) {
+  return (x, y, c, ds, ht, flat) => {
+    if (ds < 0) ds *= a;
+    P(x, y, c === -1 && ds < -GRIME_ON.dark ? (ds < -GRIME_ON.dark2 ? -3 : -2) : c, ds < 0 ? ds * GRIME_ON.gain : ds, ht, flat);
+  };
 }
-// lay a level's grime (its `grime` list) into the walls (WEAR) and the floor tiles (CFL); run by buildRoom (06-level)
+// paint one wall mark (a cell face's share of a level's grime entry) through the face texture's own painter (wearMarks):
+// only the rows of the mark that fall in this storey; a world-aligned texture (`wa`) counts its rows from whole heights
+function grimeMark(m, put, t) {
+  const wa = !!t.wa;
+  GRIME_K[m.g.k].paint(
+    m.g,
+    grimeStrong((x, y, c, ds, ht, flat) => {
+      if (y < m.ya || y >= m.yb) return;
+      put(m.ou - x, wa ? (((m.ow + y) % 64) + 64) % 64 : m.ov + y, c, ds, ht, flat);
+    }, m.g.a),
+    false,
+  );
+}
+// a face's painted copy, shared by every face with the same texture and the same marks (a level's `wear` repeats a few)
+const GRIME_TEX = new Map(),
+  GRIME_SUM = new Float32Array(4096); // (a cell's summed edge dirt, edge)
+let GRIME_ID = 0;
+// the texture t with a face's grime marks painted on (04-surfaces wornTex, when no rounds have scarred it)
+function grimeTex(t, grime) {
+  const key = (t.gid ||= ++GRIME_ID) + "|" + grime.map(m => m.sig).join(";");
+  let tex = GRIME_TEX.get(key);
+  if (!tex) {
+    if (GRIME_TEX.size > 4000) GRIME_TEX.clear();
+    GRIME_TEX.set(key, (tex = wearMarks(t, [], false, grime)));
+  }
+  return tex;
+}
+// lay a level's grime (its `grime` list and what its `wear` adds, 04h-wear) into the walls and the faces of raised floors
+// (WEAR), the floor tiles (CFL) and the ceiling tiles (CCL); run by buildRoom (06-level)
 function applyGrime(L) {
-  const fresh = {}; // floor cells given a painted copy, by cell index
-  (L.grime || []).forEach((g0, n) => {
+  const fl = {}, // marks on each floor cell and each ceiling cell, by cell index: [entry, x, y] (painted at the end, shared)
+    cl = {},
+    FH = L.floorh ? (x, y) => L.floorh[y]?.[x] ?? 0 : () => 0;
+  [...(L.grime || []), ...wearGrime(L)].forEach((g0, n) => {
     const K = GRIME_K[g0.k];
     if (!K) return;
     const g = { seed: n * 7 + 3, ...g0 },
-      fl = !!g.at,
-      [x0, x1, y0, y1] = K.box(g, fl);
-    if (fl) floorGrime(g, K, x0, x1, y0, y1, fresh);
-    else wallGrime(g, x0, x1, y0, y1, L.floorh);
+      fl0 = !!(g.at || g.ceil),
+      [x0, x1, y0, y1] = K.box(g, fl0);
+    if (g.at) planeGrime(g, g.at, x0, x1, y0, y1, fl);
+    else if (g.ceil) planeGrime(g, g.ceil, x0, x1, y0, y1, cl);
+    else wallGrime(g, x0, x1, y0, y1, L, FH);
   });
-  for (const t of Object.values(fresh)) Object.assign(t, shrink(t.c, t.s));
+  paintPlanes(CFL, fl);
+  paintPlanes(CCL, cl);
 }
-// a grime entry on a wall: one mark for each cell face and storey its box reaches (wornTex paints them as they are seen)
-// (FH, a level's `floorh`: the face may also be a terrace's, an open cell whose floor stands higher than the one looked from)
-function wallGrime(g, x0, x1, y0, y1, FH) {
+// a grime entry on a wall: one mark for each cell face and storey its box reaches (wornTex paints them as they are seen).
+// The face is a wall cell's, or a raised floor cell's edge down to the open cell (x, y) (a gallery's or a unit's front, a
+// step's riser); z counts from the floor of (x, y). A storey of a face starts at that floor (a step's riser is hung from its
+// top: its storey starts a cell under the higher floor), as 13-walk drawWalls counts it
+function wallGrime(g, x0, x1, y0, y1, L, FH) {
   const D = GRIME_WALL[g.wall[2]],
-    gu = (g.u ?? 0.5) * 64,
-    gz = (g.z ?? 0.5) * 64;
+    gu = (g.u ?? 0.5) * 64;
   for (let k = Math.floor((gu + x0) / 64); k <= Math.floor((gu + x1) / 64); k++) {
-    const cx = g.wall[0] + D.dx + k * D.sx,
-      cy = g.wall[1] + D.dy + k * D.sy;
+    const vx = g.wall[0] + k * D.sx,
+      vy = g.wall[1] + k * D.sy,
+      cx = vx + D.dx,
+      cy = vy + D.dy;
     if (cx < 0 || cy < 0 || cx >= MW || cy >= MH || MAP[cy][cx] === "D") continue;
-    if (MAP[cy][cx] === "." && !(FH && FH[cy][cx] > FH[cy - D.dy][cx - D.dx] + 0.3)) continue;
-    for (let f = Math.max(0, Math.floor((gz - y1) / 64)); f <= Math.floor((gz - y0) / 64); f++) {
+    const fv = FH(vx, vy),
+      ft = FH(cx, cy),
+      open = MAP[cy][cx] === ".",
+      step = open && L.step && ft - fv < 0.3;
+    if (open && ft - fv <= 0.04) continue; // no face: the floor runs on
+    const b0 = step ? ft - 1 : fv, // where the face's texture starts
+      off = step ? Math.floor(b0 - fv + 0.01) : 0, // its storeys' number as drawWalls keys them
+      za = fv + (g.z ?? 0.5), // the mark's point, in the level's heights
+      zr = (za - b0) * 64; // and in texels up from the texture's start
+    for (let f = Math.max(0, Math.floor((zr - y1) / 64)); f <= Math.floor((zr - y0) / 64); f++) {
+      const ou = 63 + 64 * k - gu,
+        ov = 64 + 64 * f - zr,
+        ow = (((64 - za * 64) % 64) + 64) % 64,
+        ya = -ov,
+        yb = 64 - ov;
+      if (step && f > 0) continue; // (a riser is one storey)
       const wr = (WEAR[cy * MW + cx] ||= { marks: [], ver: 0, hot: false });
-      (wr.grime ||= []).push({ face: D.face, f, g, ou: 63 + 64 * k - gu, ov: 64 + 64 * f - gz });
+      (wr.grime ||= []).push({ face: D.face, f: f + off, g, ou, ov, ow, ya, yb, sig: grimeSig(g) + "@" + [ou, ov, ow] });
       wr.ver++;
     }
   }
 }
-// a grime entry on the floor: painted straight into a copy of each cell's tile it reaches
-function floorGrime(g, K, x0, x1, y0, y1, fresh) {
-  const [ax, ay] = g.at,
-    a = g.a ?? 1; // a: how strong the darkening is (1)
+// what a grime entry paints, without where (two entries alike but for their place paint the same)
+function grimeSig(g) {
+  return JSON.stringify(g, (k, v) => (k === "wall" || k === "at" || k === "ceil" ? undefined : v));
+}
+// a grime entry on the floor (at) or the ceiling (ceil): noted on each cell it reaches, for paintPlanes
+function planeGrime(g, [ax, ay], x0, x1, y0, y1, cells) {
   for (let cy = Math.floor(ay + y0 / 64); cy <= Math.floor(ay + y1 / 64); cy++)
     for (let cx = Math.floor(ax + x0 / 64); cx <= Math.floor(ax + x1 / 64); cx++) {
       if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) continue;
-      const i = cy * MW + cx;
-      if (!fresh[i]) {
-        const t = CFL[i];
-        fresh[i] = CFL[i] = { ...t, c: t.c.slice(), s: t.s.slice(), h: t.h ? t.h.slice() : null };
-      }
-      const t = fresh[i],
-        put = texelPut(t.c, t.s, t.h),
-        ox = (ax - cx) * 64,
-        oy = (ay - cy) * 64;
-      K.paint(g, (x, y, c, ds, ht, flat) => put(ox + x, oy + y, c, ds < 0 ? ds * a : ds, ht, flat), true);
+      (cells[cy * MW + cx] ||= []).push([g, (ax - cx) * 64, (ay - cy) * 64]);
     }
+}
+// paint each noted floor or ceiling cell's marks into a copy of its tile (tiles: CFL or CCL); a cell with the same tile and
+// the same marks as another shares its copy
+function paintPlanes(tiles, cells) {
+  for (const [i, list] of Object.entries(cells)) {
+    const t0 = tiles[i],
+      key = "p" + (t0.gid ||= ++GRIME_ID) + "|" + list.map(([g, x, y]) => grimeSig(g) + "@" + x + "," + y).join(";");
+    let t = GRIME_TEX.get(key);
+    if (!t) {
+      t = { ...t0, c: t0.c.slice(), s: t0.s.slice(), h: t0.h ? t0.h.slice() : null, gid: 0 };
+      const put = texelPut(t.c, t.s, t.h);
+      for (const [g, ox, oy] of list)
+        GRIME_K[g.k].paint(
+          g,
+          grimeStrong((x, y, c, ds, ht, flat) => put(ox + x, oy + y, c, ds, ht, flat), g.a),
+          true,
+        );
+      Object.assign(t, shrink(t.c, t.s));
+      if (GRIME_TEX.size > 4000) GRIME_TEX.clear();
+      GRIME_TEX.set(key, t);
+    }
+    tiles[i] = t;
+  }
 }

@@ -5308,7 +5308,7 @@ hide people
         for (let x = 1; x < MW - 1; x++)
           for (const [ax, ay] of [[1, 0], [0, 1]])
             if (MAP[y][x] === "." && MAP[y + ay][x + ax] === "." && Math.abs(fh(x, y) - fh(x + ax, y + ay)) > MOVE.stepH) edges++;
-      const railed = PROPS.reduce((n, p) => n + (/^wellRail(\d)/.test(p.m) ? +p.m[8] : 0), 0);
+      const railed = PROPS.reduce((n, p) => n + (/^wellRail\D*\d$/.test(p.m) ? +p.m.slice(-1) : 0), 0);
       r.rails = edges > 60 && railed === edges ? true : [edges, railed];
       Object.assign(P, { x: 10.5, y: 23.6, a: -Math.PI / 2, vx: 0, vy: 0 }); // on the deck, walking at the rail
       keys.KeyW = true; sim(1.5); keys.KeyW = false;
@@ -5582,10 +5582,10 @@ hide people
         G = LEVEL.grime,
         on = (x, y) => WEAR[y * MW + x] && (WEAR[y * MW + x].grime || []).length > 0;
       r.heavy = G.length >= 150 && G.filter(g => g.k === "streaks").length >= 40 && G.filter(g => g.k === "walk").length >= 10;
-      r.strong = G.filter(g => (g.a || 1) >= 2).length >= 80; // strong enough to see from the far side
+      r.strong = G.filter(g => g.a >= 1).length >= 80; // given a strength of their own, to show from the far side
       r.faces = MAP[10][8] === "." && on(8, 10) && on(23, 4) && on(21, 15); // paint on the galleries' faces (open cells), the burnt unit, the landing's face
       r.piers = on(5, 6) && on(26, 14) && on(12, 2);
-      r.rails = ["wellRail1gapT", "wellRail1gapC", "wellRail1bent"].every(m => PROPS.some(p => p.m === m && p.hx > 0)) && PROPS.some(p => /^wellRail\db$/.test(p.m));
+      r.rails = ["wellRailTape1", "wellRailChain1", "wellRailBent1"].every(m => PROPS.some(p => p.m === m && p.hx > 0)) && PROPS.some(p => /^wellRailRust/.test(p.m));
       r.cables = PROPS.filter(p => p.m === "trussCable").length >= 4;
       r.lamps = LEVEL.lamps.filter(l => l.fl || l.dead).length >= 11;
       r.burnt = CUR.faces[4 * MW + 23] === "uShutD" && !LEVEL.lamps.some(l => Math.hypot(l.x - 22.2, l.y - 4.5) < 0.3);

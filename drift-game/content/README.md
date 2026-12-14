@@ -177,6 +177,8 @@ high, in cells, from the floor. On the floor: `at: [x, y]`, a point of the deck 
 | `patch` | both | a patch plate welded on, paler and newer: `w` x `h` cells (0.4 x 0.3), `c` its colour (13 pale steel; 14 slate, 15 dull), a dark weld seam, soot round it, four bolts |
 | `stripe` | both | yellow and black warning stripes, worn: `w` long (1), `h` high (0.12), `worn` 0 new .. 1 gone (0.55) |
 | `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0) |
+| `streaks` | wall | run-off down a big wall or a gallery's face from a roof line, a stringer or a ledge: a curtain of soft dark streaks `w` cells long (it may run over many cells) hanging from `z`, the longest `h` cells; no hard core |
+| `walk` | floor | a line worn by feet from `at` to `to: [x, y]`: the plate rubbed clean down its middle, the dirt trodden out into a dark shoulder either side; `h` how wide the clean line is (0.5) |
 | `puddle`, `oil` | floor | standing water (dark, a dull rim, one pale glint) or spilled oil (black, a dark plum rim); `e` how long across x (1.4) |
 ```js
 grime: [
@@ -187,6 +189,9 @@ grime: [
   { k: "puddle", at: [5.5, 3.5], s: 1.3 },
 ],
 ```
+Any entry takes `a`, its own strength (1): a mark that must show from across a hall wants 1.5 to 2, a hint 0.6. The Well
+(`content/levels/well.js`) shows the heavy use: small helpers (`run`, `foot`, `bloom`, `plate`, `blot`, `path`) and one cause per group.
+
 **Broken lamps** (`lamps`): `fl: "buzz"` steady, then every few seconds a short fit of stutter with a buzz; `fl: "flicker"` nervous dips
 all the time; `fl: "dying"` a faint glow that now and then tries to strike; `dead: true` gives no light and no glow, with a dark lens in
 its ceiling fitting (with `hang: true` no fitting is drawn: hang a `lampHang` prop there). Each lamp is out of step with the others (`seed`
@@ -202,6 +207,7 @@ to set its own). `fl: 1` is still the old flicker all such lamps share.
 | `screenCracked` (thru) | 0.38 x 0.05 x 0.25 | a dead wall screen cracked from a blow, a sliver stuck lit; `z` about 0.55 |
 | `pipeRag` (thru) | 1.0 x 0.14 x 0.2 | two pipes, the lower one leaking under a taped rag (0.09 cell left of its middle as you face it), rust round it; `z` about 0.85 |
 | `lampHang` (thru) | 0.56 x 0.09 x 0.38 | a dead tube lamp hanging by one chain; its top is the mount: `z` = ceiling - 0.38 |
+| `trussCable` (thru) | 1.5 x 0.1 x 1.1 | cables come off a roof truss in a tall hall: two sagging loops, one parted and hanging; its top is the truss's foot (`z` = truss foot - 1.125) |
 | `crateDump` | 0.66 x 0.47 x 0.42 | crates dumped and never moved: one on its side, one tipped, its lid and packs spilled |
 | `trashPile` (step) | 0.42 x 0.33 x 0.22 | bags, a can and wrappers in a corner; you push through it |
 | `tarp` | 0.59 x 0.47 x 0.44 | a tarp tied down over a stack of cargo |
