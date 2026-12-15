@@ -23,6 +23,9 @@ function dynLightsTick() {
     } else if (l.k === "flash")
       l.lv -= FDT * 5; // a blast's flash, dying away
     else if (l.k === "alarm") l.lv = HOSTILE ? (Math.sin(TIME * 9 + (l.ph || 0)) > -0.2 ? 1 : 0.1) : 0;
+    if (l.dead)
+      l.lv = 0; // shot out (13d)
+    else if (l.cracked) l.lv *= LIGHT_HIT.dim * flick; // cracked: dim and flickering
   }
 }
 // does light get from a to b: walk the map cells on the line, stopping at a wall or a closed door
