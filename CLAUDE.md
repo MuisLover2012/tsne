@@ -15,6 +15,12 @@ The game is large. Never read whole files or the whole game. For each task:
    each new feature. After changing combat numbers, also run `tools/rush.js` and `tools/tactical.js`.
 4. Update `README.md` (the section the change touches) and tick `PLAN.md`; publish; commit.
 
+## Animation: the standard (`drift-game/ANIMATION.md`)
+**Every animation follows `drift-game/ANIMATION.md`**: story moments play in first person in the game, not as cutscenes;
+nothing cuts into anything (bodies, furniture, held things: 4 cm at most, measured with
+`node drift-game/tools/acting.js NAME --check`); movement is realistic (no stretching limbs, no pops); furniture is built
+to the body's heights. Read it before building or changing a pose, a scene, a hold or a seat.
+
 ## How drift-game is put together
 - Files load in order and share globals: a file may only call later files' code at runtime, not at load.
 - **Layers**: engine → core play (moving, combat, AI, stealth, people) → systems → content. Core play never calls a

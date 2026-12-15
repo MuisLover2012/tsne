@@ -1,5 +1,8 @@
 # Cutscenes: how to write one
 
+**First read `ANIMATION.md`, the standard**: story moments play in first person in the game where they can; a cutscene
+is the exception. Every scene passes `node drift-game/tools/acting.js NAME --check` (no clipping, real reach).
+
 A cutscene is a short script of timed lines in plain text. The engine (`js/18m-cutscene.js`) reads it, puts the
 people on the deck, moves the camera, and shows subtitles, fades, letterbox bars and title cards. The world stands
 still while it plays and the HUD goes. Any key twice (or A, B or Menu twice on a pad) skips it.

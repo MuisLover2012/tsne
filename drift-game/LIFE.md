@@ -56,6 +56,10 @@ and the level file says `life: "berth-row"`.
   place's extra talk in `content/life/<level>-talk.js`; a second `addLife` for a level adds to its list.
 - **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
   something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
+- **Sitting at a table:** put the chair and the sitter on the same spot, pulled right in: the chair's middle about 0.1
+  cell (a seat's depth) past the table's edge (0.24 from a Dry Cell `tableR`'s middle, 0.38 from a club `rtable`, 0.4 from
+  the end of a `desk`), facing the table's middle. Then the `table`, `rest` and `lips` arms put the forearms on the top.
+  Further back and the hands hang in the air in front of the table. Smoke checks it for the Dry Cell and Berth Row.
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
   makes anyone else (see "How people look" in the README).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).

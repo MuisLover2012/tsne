@@ -1382,26 +1382,27 @@ const PROP_M = {
   // stick on the right arm and a throttle on the left, their buttons lit (the pilot faces the front, y = Y-1)
   pilotseat: model(20, 22, 32, k => {
     k.cyl(10, 9, 5, 0, 1, 15);
-    k.cyl(10, 9, 2.4, 2, 8, 14);
-    k.ring(10, 9, 2.4, 3.4, 5, 5, 13);
-    k.bev(3, 16, 3, 19, 8, 11, 8, 2); // the seat
-    k.paint(4, 15, 4, 18, 11, 11, 9);
-    k.bev(3, 16, 0, 4, 11, 27, 8, 2); // the back
+    k.cyl(10, 9, 2.4, 2, 2, 14);
+    // the seat: its top at 6/32, 0.42 m, where a seated body's hips sit, and its front edge short of the knees, so the
+    // shins hang clear of it (ANIMATION.md)
+    k.bev(3, 16, 3, 14, 3, 5, 8, 2);
+    k.paint(4, 15, 4, 13, 5, 5, 9);
+    k.bev(3, 16, 0, 4, 5, 27, 8, 2); // the back
     for (const z of [14, 18, 22]) k.paint(4, 15, 4, 4, z, z, 9);
     k.bev(5, 14, 0, 3, 27, 31, 15, 1); // the headrest
     k.paint(6, 13, 3, 3, 28, 30, 14);
     for (const x of [6, 13]) k.box(x, x, 4, 4, 12, 26, 3); // the harness straps
     k.box(6, 13, 4, 4, 17, 17, 3);
     k.box(9, 10, 4, 4, 16, 18, 13); // its buckle
-    for (const x of [0, 17]) k.bev(x, x + 2, 3, 19, 12, 14, 14, 1); // the arms
-    k.cyl(18.5, 16, 1, 15, 19, 15); // the stick, its trigger lit
-    k.box(18, 19, 15, 15, 19, 20, 13);
-    k.box(18, 18, 17, 17, 18, 18, 18);
-    k.box(19, 19, 15, 15, 20, 20, 20);
-    k.box(0, 2, 13, 17, 15, 16, 15); // the throttle in its slot
-    k.box(1, 1, 14, 14, 16, 19, 14);
-    k.box(0, 2, 14, 14, 19, 20, 13);
-    k.box(0, 0, 16, 16, 15, 15, 27);
+    for (const x of [0, 17]) k.bev(x, x + 2, 3, 16, 6, 8, 14, 1); // the arms, at a seated elbow's height
+    k.cyl(18.5, 13, 1, 9, 13, 15); // the stick, its trigger lit
+    k.box(18, 19, 12, 12, 13, 14, 13);
+    k.box(18, 18, 14, 14, 12, 12, 18);
+    k.box(19, 19, 12, 12, 14, 14, 20);
+    k.box(0, 2, 10, 14, 9, 10, 15); // the throttle in its slot
+    k.box(1, 1, 11, 11, 10, 13, 14);
+    k.box(0, 2, 11, 11, 13, 14, 13);
+    k.box(0, 0, 13, 13, 9, 9, 27);
   }),
   // the flight console under the runner's glass: a slanted desk of screens (a scanner in the middle, systems either
   // side), rows of keys, a throttle quadrant and switch banks, a lip along the front; the pilot sits at the front
@@ -1719,9 +1720,17 @@ const PROP_M = {
       [9, 6],
     ])
       k.box(Math.min(x, 6), Math.max(x, 6), Math.min(y, 6), Math.max(y, 6), 3, 3, 15);
-    k.cyl(6, 6, 4.6, 7, 8, 8);
-    k.ring(6, 6, 4, 4.7, 7, 7, 15);
-    k.box(3, 8, 5, 6, 8, 8, 13); // tape over a split
+    k.cyl(6, 6, 3.6, 7, 8, 8);
+    k.ring(6, 6, 3, 3.7, 7, 7, 15);
+    k.box(4, 7, 5, 6, 8, 8, 13); // tape over a split
+  }),
+  // a low stool for the band: a post on a weighted foot, a round padded seat with its top at 6/32 (0.42 m, where a
+  // seated body's hips sit: ANIMATION.md)
+  stoolLow: model(12, 12, 6, k => {
+    k.cyl(6, 6, 4, 0, 0, 15);
+    k.cyl(6, 6, 1, 1, 3, 14);
+    k.cyl(6, 6, 3.4, 4, 5, 8);
+    k.ring(6, 6, 2.8, 3.5, 4, 4, 15);
   }),
   // a pendant lamp hung on its cord from a 1.6-high ceiling: a cut-down canister for a shade, a cage under it, the
   // bulb glowing amber inside (the bar's one warm light; its glow and pool are the level's lamp at z 1.0)
@@ -1793,12 +1802,13 @@ const PROP_M = {
     }
     k.box(0, 71, 0, 3, 48, 49, 15);
   }),
-  // a booth: a high padded back and a long seat in worn dark-red cloth, buttoned, on a dark frame (seat at 7/32)
+  // a booth: a high padded back and a long seat in worn dark-red cloth, buttoned, on a dark frame (seat top at 6/32,
+  // 0.42 m: the height a seated body's hips sit at, ANIMATION.md)
   booth: model(44, 16, 26, k => {
-    k.box(0, 43, 0, 15, 0, 5, 15);
-    k.box(1, 42, 2, 15, 6, 7, 1);
-    k.box(1, 42, 15, 15, 6, 6, 2);
-    k.box(0, 43, 0, 3, 6, 25, 15);
+    k.box(0, 43, 0, 15, 0, 3, 15);
+    k.box(1, 42, 2, 15, 4, 5, 1);
+    k.box(1, 42, 15, 15, 4, 4, 2);
+    k.box(0, 43, 0, 3, 4, 25, 15);
     k.box(1, 42, 3, 4, 8, 24, 1);
     k.paint(1, 42, 4, 4, 8, 24, (x, y, z) => (x % 6 === 3 && z % 6 === 2 ? 0 : (x + z) % 7 === 0 ? 2 : undefined)); // buttons, wear
     k.box(0, 43, 0, 4, 25, 25, 14);
@@ -1806,7 +1816,8 @@ const PROP_M = {
   }),
   rtableA: model(20, 20, 17, k => clubTable(k, 0)),
   rtableB: model(20, 20, 20, k => clubTable(k, 1)),
-  // a small chair: thin legs, a round seat, a low bent back (the front, y 9, faces the table)
+  // a small chair: thin legs, a round seat (top at 6/32, 0.42 m: where a seated body's hips sit), a low bent back (the
+  // front, y 9, faces the table)
   chair: model(10, 10, 16, k => {
     for (const [x, y] of [
       [2, 2],
@@ -1814,10 +1825,10 @@ const PROP_M = {
       [2, 7],
       [7, 7],
     ])
-      k.box(x, x, y, y, 0, 6, 15);
-    k.cyl(5, 5, 4.6, 6, 7, 14);
-    k.box(2, 7, 0, 0, 8, 15, 15);
-    k.box(1, 8, 0, 1, 13, 15, 14);
+      k.box(x, x, y, y, 0, 4, 15);
+    k.cyl(5, 5, 4.2, 4, 5, 14);
+    k.box(2, 7, 0, 0, 6, 13, 15);
+    k.box(1, 8, 0, 1, 11, 13, 14);
   }),
   // an old electric keyboard on a cross stand, the keys along its front, a dial or two lit
   keys: model(34, 12, 13, k => {
