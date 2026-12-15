@@ -169,7 +169,7 @@
       x0 = X0(k);
     r.west("bed", 3.55);
     r.back("desk", 1.35);
-    r.put("chairS", 1.3, 3.2, (-PI / 2) * -1);
+    r.put("chairS", 1.3, 3.65, (-PI / 2) * -1); // pulled in to the desk (whoever sits there reaches its top)
     r.back("windowSlot", 1.3, 0.52);
     r.west("locker", 1.35);
     if (k % 2) r.east("wallShelf", 3.0, 0.72);
@@ -190,7 +190,7 @@
       r.put("rug", 0.95, 2.4, PI / 2);
     }
     if (k === 4) r.put("chairS", 1.25, 2.6, PI);
-    else if (k !== 6) r.put("chairS", 1.3, 3.2, PI / 2);
+    else if (k !== 6) r.put("chairS", 1.3, 3.65, PI / 2);
     r.back("windowSlot", 1.3, 0.52);
     r.west("locker", 1.35);
     r.west("framePic", 2.4, 0.55);
@@ -200,7 +200,7 @@
     lamps.push({ x: x0 + 1, y: 11.5, z: 1.0, r: 3, i: 0.8, c: AMBER, cone: false });
   }
   // dice (S6): a small desk in the middle of the room, a chair at each end
-  props.push(["desk", 21.0, 11.6, 0], ["chairS", 21.0, 10.95, PI / 2], ["chairS", 21.0, 12.25, -PI / 2]);
+  props.push(["desk", 21.0, 11.6, 0], ["chairS", 21.0, 11.2, PI / 2], ["chairS", 21.0, 12.0, -PI / 2]);
   // ---- your room, Berth 31 (S2): bed on the east wall with its head to the back, a shelf over it, a desk with its lamp under a window
   // on the back wall, a chair, a rug, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
   {
