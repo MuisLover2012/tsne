@@ -3233,6 +3233,31 @@ hide people
       ac,
     );
     check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
+    // no clipping (ANIMATION.md): at the club's tables, stools, booths and bar, at the helm, and through the boarders'
+    // two-person carry (the lift and the walk), nobody cuts more than 4 cm into anyone or anything (actClips, 18t)
+    const clip = await ev(() => {
+      const bad = [];
+      for (const [n, ts] of [
+        ["opening1", [5, 20, 34, 46.3, 60]],
+        ["opening3", [3, 30, 44.9, 45, 45.1, 45.8, 48]],
+      ]) {
+        resetRoom(SETUP_START);
+        playScene(n);
+        const sc = compileScene(n);
+        for (const t of ts)
+          for (const c of actClips(sc, t))
+            if (c.deep > 4) bad.push(`${n} ${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
+        CUT.stop = true;
+        cutEnd();
+      }
+      resetRoom(SETUP_START);
+      return { bad };
+    });
+    check(
+      "no clipping: seated people, the bar, the helm and a two-person carry stay out of each other and the furniture",
+      !clip.bad.length,
+      clip,
+    );
     // the opening's second part (opening1b): it reads clean, the runner ends up sitting at the helm, the stranger beside him
     const oh = await ev(() => {
       resetRoom(SETUP_START);

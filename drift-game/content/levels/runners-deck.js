@@ -24,7 +24,7 @@
   ]);
   const tables = [
     ["rtableA", 4.3, 5.7, 0.3],
-    ["rtableA", 6.9, 5.4, 1.1],
+    ["rtableA", 6.9, 5.4, 1.5], // turned so the lamp and glasses stand clear of the smoker's resting hand
     ["rtableB", 8.9, 6.0, 2],
   ];
   // the chairs someone sits on in the opening (18n) are pulled right in, 0.38 from the table's middle, so their forearms
@@ -36,7 +36,7 @@
     [6.5, 4.9, 0.9],
     [9.28, 6.0, PI],
     [8.6, 6.55, -1.3],
-  ].map(([x, y, fa]) => ["chair", x, y, fa + PI / 2]);
+  ].map(([x, y, fa]) => ["chair", x, y, fa]);
   const spots = [4.9, 6.1, 7.3];
   addLevel({
     id: "runners-deck",
@@ -65,12 +65,12 @@
       ["drape", 12.93, 7.2, PI],
       ["rig", 11.75, 6.1, PI],
       ["keys", 11.75, 4.75, 0.25, STAGE_Z],
-      ["stool", 12.3, 4.8, 0, STAGE_Z],
+      ["stoolLow", 12.3, 4.8, 0, STAGE_Z],
       ["mic", 11.1, 6.1, 0, STAGE_Z],
       ["bass", 12.2, 7.44, PI - 0.4, STAGE_Z],
       ["amp", 12.7, 7.85, PI - 0.3, STAGE_Z],
       ["drums", 12.45, 6.3, PI, STAGE_Z],
-      ["stool", 12.75, 6.3, 0, STAGE_Z],
+      ["stoolLow", 12.75, 6.3, 0, STAGE_Z],
       ["neon", 11.2, 8.93, -PI / 2],
       ["neonB", 2.07, 4.4, 0],
       ["vending", 2.4, 7.7, 0],

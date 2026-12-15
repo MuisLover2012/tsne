@@ -1,5 +1,8 @@
 # Acting and touch: how to direct people in Drift's cutscenes
 
+**The standard comes first: `ANIMATION.md`** (first person over cutscenes, no clipping, realistic movement, furniture
+heights). `--check` below measures it.
+
 People in a scene are not posed dolls. Each frame the engine works out a whole body from the scene clock (`js/18t-cutact.js`)
 and builds it with the posable rig (`js/03b-rig.js`): a spine that leans and twists, a head that turns on the neck, hands with a
 palm, fingers and a thumb, and a face. On top of whatever the script says they breathe, shift their weight, blink, look at
@@ -13,13 +16,15 @@ and surface and how deep the hand sits in it, in centimetres.
 ## The loop
 
 ```
-node drift-game/tools/acting.js NAME --check          every touch through the whole scene: worst gap, depth, out of reach
+node drift-game/tools/acting.js NAME --check          every touch through the whole scene: worst gap, depth, out of reach;
+                                                      and every overlap: who, which part, into what, how deep (ANIMATION.md)
 node drift-game/tools/acting.js NAME --at 46,46.6     the game picture and three plain close views, with the measurements
 node drift-game/tools/acting.js --file my.scene ...   a scene from a text file (try tools/acting/give.scene, act.scene, carry.scene)
 node drift-game/tools/cutscene.js NAME --mp4 --from 44 --to 49   a clip of that part
 ```
 
-`--check` exits 1 if a touch is off for more than a blink (0.35 s): a gap or depth over 4 cm, or an arm that cannot reach.
+`--check` exits 1 if a touch or an overlap is off for more than a blink (0.35 s): a gap or depth over 4 cm, an arm that
+cannot reach, or a body more than 4 cm into someone or something (`--clips 0` leaves the overlaps out).
 `tools/cutscene.js` prints the same as warnings. Smoke has a check ("acting: ...").
 
 ## Say what happens, in plain words

@@ -164,9 +164,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # heads turn in the booth as it passes
 23.6  cam at 4.75 7.35 h .5 look 3.7 8.45 .45 zoom 1.5
 23.8  b2 pose sit
-23.9  b2 face NW over .7
 24.3  b1 pose sit
-24.5  b1 face NW over .9
 25.2  b1 look at hood
 25.2  b2 look at hood
 # slow, between the tables, the camera low behind the cloak
@@ -176,8 +174,6 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 28.6  hood look at you over .8
 27.5  b1 look free
 27.5  b2 look free
-27.5  b1 face N over .8
-27.5  b2 face N over .8
 27.6  b1 loop sit+rest sit+rest sit+lips sit+rest every 1.4
 27.6  b2 loop sit+table sit+table every 1.1 bob .02
 # the runner hasn't seen: the cloak comes up behind him, out of the dark
@@ -203,7 +199,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # the package: out from under the cloak as he talks, and onto the bar
 44.6  hood face N over .5
 44.8  cam at 5.15 4.5 h .74 look 4.68 3.42 .5 zoom 1.05
-45    hood hold pkg offer left over .9
+45    hood hold pkg cradle over .9
 46.1  hood put pkg at spot over 1.1
 46.2  say hood "I need to get this to the Concord..." for 3.4
 47.6  hood face you over .6
@@ -239,7 +235,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 # the package goes back under the cloak; they go
 71.6  cam at 5.55 3.98 h .7 look 4.7 3.6 .55 zoom 1.1
 71.7  hood face N over .4
-72.1  hood take pkg chest over 1
+72.1  hood take pkg cradle over 1
 73.1  hood hold pkg cloak over .7
 74    you walk to 4.9 4.35, 3.3 4.9, 2.2 6.5, 0.7 6.5 speed .85
 75.4  hood walk to 3.4 4.7, 2.6 6.3 speed .8
@@ -428,7 +424,7 @@ cast pkg      = item package at 20.7 6.02
 cast sp1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 2.75 6.5 face E armed hidden torch name "Spacer"
 cast sp2 = look "{'suit':15,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 2.3 6.72 face E armed hidden torch name "Spacer"
 cast sp3 = look "{'suit':14,'dark':15,'acc':2,'mask':'breather','maskc':15,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high','hood':15}" at 1.7 6.3 face E armed hidden name "Spacer"
-cast sp4 = look "{'suit':15,'dark':0,'acc':2,'belt':0,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0,'collar':'high'}" at 1.45 6.72 face E armed hidden name "Spacer"
+cast sp4 = look "{'suit':15,'dark':0,'acc':2,'belt':0,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0,'collar':'high'}" at 1.62 6.9 face E armed hidden name "Spacer"
 cast sp5 = look "{'suit':14,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0}" at 2.3 6.28 face E armed hidden torch name "Spacer"
 cast radio = look "{'suit':14}" at 12.9 7.38 hidden voice radio name "Radio"
 
