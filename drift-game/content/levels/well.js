@@ -810,7 +810,7 @@
     spawn: car.lift.arrive,
     walls: "well",
     ceil: CEIL,
-    ceils, // the lift car and the docks corridor only: the hall's roof is drawn row by row as ever (js/13-walk.js)
+    ceils, // the lift car and the docks corridor only: the hall's roof is drawn row by row as ever (js/13-world.js)
     air: { fog: 0, dens: 0.08, fc: [26, 30, 42], hi: 0.14, hr: 0.25, lc: AMBER },
     amb: 2.2,
     gain: 3,

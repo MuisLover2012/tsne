@@ -86,10 +86,10 @@ cue people already look at the speaker, blink, breathe and shift.
 - `03b-rig.js`: `rigBend` / `rigWarp` (spine, hips, head), `rigHand` and `HAND_SHAPES`, frames (`rigFrame`, `frameWorld`,
   `frameGrid`), `touchSurface` (where a ray meets a model's voxels), `touchArm` (the arm for a palm on a point; an arm never
   stretches), `fitFrame` (place a body by two of its points), `touchGap` (the measurement).
-- `voxPerson(look, legs, arms, head, rig)` in 03-voxels builds a posed body when `head` or `rig` is given: `rig = { spine:
+- `voxPerson(look, legs, arms, head, rig)` in 03-people builds a posed body when `head` or `rig` is given: `rig = { spine:
   [lean, side, twist], hip, shrug, squat, hands: [{shape, n, f, wrap}, ..], face: {eyes, gaze, brow, mouth}, legs, far }`.
   Its `limbs.hands` lists the hand voxels. Plain frames (no rig) are built exactly as before.
-- `18t-cutact.js`: tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`, `POSE_HANDS`, `LIMP`; `actPose` (the body's numbers and
+- `18t-cutact.js`, `18t-actreach.js`, `18t-actbody.js`: tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`, `POSE_HANDS`, `LIMP`; `actPose` (the body's numbers and
   the reach solver), `actModel`, `thingPose`, `actCarry` / `limpPose`, `actTouches` / `actCheck`.
 - New moods, reactions, carry styles and body parts are one table row each.
 - Gameplay holds (drag, carry, choke, human shield) get gripping hands from `HOLD_HANDS` in 03b-rig, by pose name. They

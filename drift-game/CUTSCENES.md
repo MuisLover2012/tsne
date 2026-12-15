@@ -69,7 +69,7 @@ hide guards
 |---|---|
 | `scene NAME "Title"` | the scene's name (used by `playScene`) and a title for the timeline |
 | `cast ID = WHO [at PLACE] [face DIR] [pose POSE] [name "Shown"] [voice VOICE] [hidden] [armed] [up H]` | someone in the scene. WHO is `you`, `guard`, `heavy`, a market person (`pell`, `quay`, `dace`), or `look "{'suit':7,'hood':15}"` for anyone else (what they wear, as a person's `wear` in a level's `people`: see "How people look" in the README). A market person or you starts where they stand now unless `at` says otherwise. `name` is shown over their subtitles. |
-| `cast ID = prop KIND [at X Y Z] [hidden]` | a thing in the scene, not a person: KIND is a model in `PROP_M` (`js/04-surfaces.js`), e.g. `package` (a brown wrapped package, tied with cord). It can be carried, put down and slid (below) |
+| `cast ID = prop KIND [at X Y Z] [hidden]` | a thing in the scene, not a person: KIND is a model in `PROP_M` (`js/04-props.js`), e.g. `package` (a brown wrapped package, tied with cord). It can be carried, put down and slid (below) |
 | `mark NAME X Y [Z]` | a named place to walk to or point the camera at (Z: a height, in space) |
 | `ambience deck` / `market` / `none` | the background sound (below): `deck` unless you say |
 | `level ID` | the scene plays on another deck (a level in `content/levels/`, e.g. `runner`): it is built before the scene starts, and you're put back on your own deck when the scene (or its sequence) ends |

@@ -166,7 +166,7 @@ function evaGunTick(dt) {
   if (P.rec > 0) ES.pitch = clamp(ES.pitch + P.kickUp * dt * 8, -1.5, 1.5);
   P.kickUp = Math.max(0, (P.kickUp || 0) - dt * 0.4);
 }
-// a round from your gun out here (called by the deck's shooting, 13-walk shootWalk, while MODE is "eva"): magazine,
+// a round from your gun out here (called by the deck's shooting, 13-shoot shootWalk, while MODE is "eva"): magazine,
 // flash, kick, a push back, and a straight line from your eye
 function evaFire() {
   S.mag--;

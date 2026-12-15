@@ -325,7 +325,7 @@ function hitPillar(x, y, dmg, by, z, dx, dy) {
   return true;
 }
 // where a round went into a pillar: the face it came through (traced back from the point just inside), the texel there
-// as the walls draw it (13-walk drawWalls), and the spot in the world. A round near an earlier one deepens that mark
+// as the walls draw it (13-world drawWalls), and the spot in the world. A round near an earlier one deepens that mark
 function pillarScar(q, x, y, z, dx, dy) {
   const fx = x - q.x,
     fy = y - q.y,
@@ -386,7 +386,7 @@ function breakTick(dt) {
   debrisTick(dt);
 }
 // scars on pillars: rounds within `join` texels of a mark deepen it; at most `max` marks a pillar. A mark that's taken
-// `wisp` rounds leaks a thin hissing jet of steam (05c-fx), `jet` rounds (torn through, 04-surfaces WORN.hole) blows hard
+// `wisp` rounds leaks a thin hissing jet of steam (05c-fx), `jet` rounds (torn through, 04-wallwear WORN.hole) blows hard
 // with sparks. rate: puffs a second (wisp, jet), spark: sparks a second from a torn mark
 const SCAR = { join: 7, max: 40, wisp: 3, jet: 4, rate: [5, 22], spark: 2 };
 // one frame of steam out of a pillar's scars: the deeper the mark, the harder it blows

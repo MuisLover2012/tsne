@@ -1,5 +1,5 @@
 // ===== the posable body, and what it touches =====
-// voxPerson (03-voxels) draws a straight body from a pose's name. This file gives it the rest of what a body does, as
+// voxPerson (03-people) draws a straight body from a pose's name. This file gives it the rest of what a body does, as
 // numbers, so anything can pose anyone (cutscene acting 18t-cutact, gameplay holds):
 //   rig = { spine: [lean forward, lean to their left, twist to their left]  radians at the shoulders
 //           hip:   [across, forward]   the pelvis shifted over the feet, plan voxels (weight on one leg)

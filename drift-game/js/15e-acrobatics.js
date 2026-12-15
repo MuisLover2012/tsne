@@ -8,7 +8,7 @@
 //   timeslip  Perfect dodge: slides and wall runs give i-frames too (a dodge has its own), and a bolt that arrives
 //             inside them slows time, a little less for you than for them (focusSelf), on a cooldown. A normal dodge
 //             never slows time; a build's "bulletTime" counts as having the perk
-// Core play shows what P.wall says: the hang and wall-run poses (03-voxels, 13-walk playerBody), the gun lowered while
+// Core play shows what P.wall says: the hang and wall-run poses (03-voxels, 13-view playerBody), the gun lowered while
 // you hang (gunTick) and the view's tilt (P.wallTilt, 13g feelTick).
 const ACRO = {
   grab: { minZ: 0.18, rise: 1, face: 0.55, push: 0.3, hold: 2.5, slip: 0.35, again: 0.35 },

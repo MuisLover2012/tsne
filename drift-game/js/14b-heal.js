@@ -1,7 +1,7 @@
 // ===== healing: stims you carry, and stims guards drop =====
 // F (or d-pad down) uses a stim: it heals over a second and a half, so you can't pop one mid-burst and shrug it off.
 // You start with a few (stat "stims", set by the build in 15-builds); a guard you drop leaves one behind now and then,
-// and the stall sells them. Listens to "tick" (13-walk) and "kill"; the health it gives back is capped at max.
+// and the stall sells them. Listens to "tick" (13-shoot) and "kill"; the health it gives back is capped at max.
 const STIM = { heal: 40, time: 1.5, drop: 0.35 };
 // use a stim if you have one and aren't already healing or at full health
 function useStim() {

@@ -1,7 +1,7 @@
 // ===== grime: a level's wear and neglect painted into its walls and floors as data (`grime` in a level file) =====
 // Stains run down under pipes, rust blooms, scorch marks, cracks (taped or not), patched plates with weld seams, worn-off
 // warning stripes, dirt at the foot of a wall, and on the floor puddles of water and oil. Each entry is painted once into
-// a copy of the texture of the cells it touches: a wall face's copy goes in WEAR (04-surfaces wornTex, under any scars
+// a copy of the texture of the cells it touches: a wall face's copy goes in WEAR (04-wallwear wornTex, under any scars
 // rounds make later), a floor cell's replaces its tile in CFL. Nothing is drawn per pixel, and the far copies (shrink)
 // come from the painted texture, so the wear fades out with distance like the rest of the wall instead of shimmering.
 // A wall entry: { k, wall: [x, y, "n" | "s" | "e" | "w"], u, z, s, w, h, c, seed }: on the wall that open cell (x, y) looks
@@ -10,7 +10,7 @@
 // s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL.
 
 // the walls an open cell looks at: the wall cell (dx, dy from the open one), the next cell to the right as you face it
-// (sx, sy) and the face the renderer draws there (13-walk drawWalls: side * 2 + 1 for a ray going +x or +y)
+// (sx, sy) and the face the renderer draws there (13-world drawWalls: side * 2 + 1 for a ray going +x or +y)
 const GRIME_WALL = {
   n: { dx: 0, dy: -1, sx: 1, sy: 0, face: 2 },
   s: { dx: 0, dy: 1, sx: -1, sy: 0, face: 3 },
@@ -448,7 +448,7 @@ function grimeMark(m, put, t) {
 const GRIME_TEX = new Map(),
   GRIME_SUM = new Float32Array(4096); // (a cell's summed edge dirt, edge)
 let GRIME_ID = 0;
-// the texture t with a face's grime marks painted on (04-surfaces wornTex, when no rounds have scarred it)
+// the texture t with a face's grime marks painted on (04-wallwear wornTex, when no rounds have scarred it)
 function grimeTex(t, grime) {
   const key = (t.gid ||= ++GRIME_ID) + "|" + grime.map(m => m.sig).join(";");
   let tex = GRIME_TEX.get(key);
@@ -480,7 +480,7 @@ function applyGrime(L) {
 // a grime entry on a wall: one mark for each cell face and storey its box reaches (wornTex paints them as they are seen).
 // The face is a wall cell's, or a raised floor cell's edge down to the open cell (x, y) (a gallery's or a unit's front, a
 // step's riser); z counts from the floor of (x, y). A storey of a face starts at that floor (a step's riser is hung from its
-// top: its storey starts a cell under the higher floor), as 13-walk drawWalls counts it
+// top: its storey starts a cell under the higher floor), as 13-world drawWalls counts it
 function wallGrime(g, x0, x1, y0, y1, L, FH) {
   const D = GRIME_WALL[g.wall[2]],
     gu = (g.u ?? 0.5) * 64;

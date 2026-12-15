@@ -6,7 +6,7 @@
 // ARMORS) the chest, arm and leg plates the limbs. A hit with armour piercing (h.pierce, 0 to 1) counts the rating that
 // much lower. Each hit wears a point of durability off the piece it lands on, and a worn piece stops less; the stall
 // mends them. Skills: armorRating (all pieces), armorHead (the helmet) raise the rating; Endurance's dmgTaken comes after.
-// Heavier chest pieces slow you (stat modifiers, 05b). Listens to "youhurt" (13-walk), "reset" and "load".
+// Heavier chest pieces slow you (stat modifiers, 05b). Listens to "youhurt" (13-shoot), "reset" and "load".
 const ARMOR = { k: 100, at: { head: 0.15, chest: 0.5, arms: 0.15, legs: 0.2 }, light: 30 };
 // chest pieces, as data. ar: armour rating; dur: durability when whole; mods: what wearing it changes; cr: price
 const ARMORS = {
