@@ -50,6 +50,7 @@ $("bLoad").onclick = () => {
 $("bReset").onclick = () => {
   togglePause(false);
   startOver();
+  if (!PLAYTEST) startPickShow(); // then pick again: Main game or Demo room
 };
 // test help: every stat and perk at its top in one press (kept out of the Skills screen so it is never pressed by accident)
 $("bAll").onclick = () => {

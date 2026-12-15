@@ -7026,6 +7026,20 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       "intro: #deck, and a headless start, go to the training deck",
       await dp.evaluate(() => LEVEL.id === "training" && !INTRO.on),
     );
+    // Start over in the main game brings the start screen back: Demo room goes to the training deck, Main game to a fresh intro
+    const back = await dp.evaluate(() => {
+      introStart();
+      togglePause(true);
+      $("bReset").click();
+      const pick = STARTPICK && $("startPick").style.display === "flex";
+      $("bDemo").click();
+      const demo = LEVEL.id === "training" && !INTRO.on && !STARTPICK;
+      togglePause(true);
+      $("bReset").click();
+      $("bMain").click();
+      return { pick, demo, main: LEVEL.id === "berth-row" && INTRO.on && INTRO.step === 1 };
+    });
+    check("Start over brings back the start screen: Main game or Demo room", Object.values(back).every(Boolean), back);
     await dc.close();
   });
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");

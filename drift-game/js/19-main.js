@@ -228,13 +228,21 @@ function startPicked(main) {
   STARTPICK = false;
   $("startPick").style.display = "none";
   if (main) introStart();
+  else if (LEVEL.id !== "training") {
+    useLevel("training"); // back from the intro (Start over): the training deck, its first setup
+    resetRoom(SETUP_START);
+  }
+}
+// Start over (the pause menu) asks again: Main game or Demo room
+function startPickShow() {
+  STARTPICK = true;
+  $("startPick").style.display = "flex";
 }
 $("bMain").onclick = () => startPicked(true);
 $("bDemo").onclick = () => startPicked(false);
 if (location.hash === "#intro") introStart();
 else if (!location.hash && !navigator.webdriver && !RESUMED) {
-  STARTPICK = true;
-  $("startPick").style.display = "flex";
+  startPickShow();
 }
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
