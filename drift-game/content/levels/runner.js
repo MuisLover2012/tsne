@@ -160,18 +160,14 @@
       { k: "stain", wall: [7, 5, "n"], u: 0.85, z: 0.95, h: 0.8 }, // run-off down the hold's corner pipe
       { k: "rust", wall: [4, 5, "w"], u: 0.5, z: 0.5, s: 1.2 },
       { k: "patch", wall: [6, 5, "n"], u: 0.4, z: 0.8, w: 0.5, h: 0.3 },
-      { k: "oil", at: [5.8, 6.6], s: 0.8 },
       { k: "stripe", wall: [4, 7, "s"], z: 0.02, w: 4, worn: 0.7 },
-      { k: "dirt", at: [10.6, 6.6], s: 1.4 },
       { k: "stain", wall: [12, 5, "n"], u: 0.4, z: 0.55, h: 0.5 }, // under the cabinets' heater
       { k: "crack", wall: [9, 7, "w"], u: 0.5, z: 0.7, tape: true },
       { k: "stain", wall: [17, 5, "n"], u: 0.41, z: 0.82, h: 0.8 }, // under the leaking pipe's rag
       { k: "puddle", at: [17.4, 5.75], s: 0.6 },
-      { k: "oil", at: [16.1, 6.4], s: 1.2 },
       { k: "scorch", wall: [17, 7, "s"], u: 0.6, z: 0.5 }, // over the open panel
       { k: "stripe", at: [18.5, 6.5], w: 0.9, h: 0.12, worn: 0.6 },
       { k: "patch", wall: [20, 5, "n"], u: 0.2, z: 0.9, w: 0.4, h: 0.3, c: 14 },
-      { k: "dirt", at: [22.4, 6.5], s: 1.1 }, // under the pilot's boots
     ],
     fx: [{ k: "drip", x: 17.45, y: 5.6, z: 0.8, every: [1.1, 1.9] }],
     // the helm, the bunk, the lockers and the cabinets' ration heater (js/17f-cabin.js)
