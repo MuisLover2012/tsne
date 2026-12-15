@@ -161,6 +161,41 @@ const parkedRunner = (x, y, z, c = 13) => [
   [x - 1.6, x - 1.4, y - 1.2, y - 1.05, z, z + 0.5, 0],
   [x - 1.6, x - 1.4, y + 1.05, y + 1.2, z, z + 0.5, 0],
 ];
+// Runner Seven's years on the lanes, as thin plates just proud of her hull (SHIPS.runner): patch plates newer (13) and
+// older (15) than the plating, dark rust runs (1), soot (0) behind the drives, round the guns and under the canopy, and
+// the orange band worn through; not mirrored, so she's worn unevenly
+const RUNNER_WEAR = [
+  [-1.2, -0.7, -0.5, -0.2, 0.32, 0.335, 13], // on her back
+  [-0.2, 0.4, 0.15, 0.5, 0.32, 0.335, 15],
+  [-2.55, -2.05, 0.1, 0.48, 0.32, 0.335, 15],
+  [-2.45, -2.4, 0.15, 0.45, 0.335, 0.34, 1], // a weld seam gone to rust
+  [0.25, 0.55, -0.52, -0.33, 0.32, 0.335, 0],
+  [1.3, 1.9, -0.38, -0.1, 0.24, 0.255, 15],
+  [-0.4, 0.3, 0.55, 0.565, -0.3, -0.1, 15], // her flanks
+  [0.5, 0.9, 0.55, 0.565, 0.0, 0.25, 13],
+  [-2.5, -2.25, 0.55, 0.565, -0.36, 0.05, 1],
+  [-0.9, -0.75, 0.55, 0.565, -0.34, 0.2, 1],
+  [0.1, 0.7, -0.565, -0.55, -0.32, -0.05, 15],
+  [-2.55, -2.1, -0.565, -0.55, -0.1, 0.25, 13],
+  [-0.6, -0.45, -0.565, -0.55, -0.36, 0.25, 1],
+  [1.3, 1.8, 0.42, 0.435, -0.26, 0.0, 15],
+  [1.6, 2.2, -0.435, -0.42, -0.2, 0.1, 0],
+  [-0.3, 0.2, 0.55, 0.57, -0.06, 0.09, 15], // the band worn through
+  [-1.7, -1.4, -0.57, -0.55, -0.06, 0.09, 15],
+  [-1.0, 0.2, -0.4, 0.1, -0.395, -0.38, 15], // her belly
+  [-2.4, -1.6, -0.2, 0.35, -0.395, -0.38, 0],
+  [-2.6, -2.3, -0.3, 0.3, 0.48, 0.495, 0], // soot over the tail drive
+  [-1.9, -1.3, 1.3, 1.7, 0.03, 0.045, 15], // the wings
+  [-2.2, -1.8, 2.0, 2.4, 0.02, 0.035, 15],
+  [-1.6, -1.1, -1.75, -1.3, 0.03, 0.045, 13],
+  [-2.3, -2.0, -2.45, -2.05, 0.02, 0.035, 0],
+  [1.0, 1.8, 0.98, 1.17, -0.255, -0.24, 0], // soot round the guns
+  [1.0, 1.8, -1.17, -0.98, -0.255, -0.24, 0],
+  [-3, -2.7, 0.85, 1.55, 0.22, 0.235, 0, "pod"], // and behind the drives
+  [-3, -2.7, -1.55, -0.85, 0.22, 0.235, 0, "pod"],
+  [-2.4, -2.3, 1.55, 1.565, -0.3, 0.1, 1, "pod"],
+  [-2.2, -1.6, -1.565, -1.55, -0.2, 0.15, 13, "pod"],
+];
 const SHIPS = {
   runner: {
     name: "Runner",
@@ -189,12 +224,14 @@ const SHIPS = {
       gunL: { at: [0.6, 1.08, -0.16], r: 1.25 },
       gunR: { at: [0.6, -1.08, -0.16], r: 1.25 },
     },
-    // a courier's runner: a slim grey hull stepping down to a needle nose, an orange band, a blue-lit canopy, swept
-    // wings with gun pods under them, two engine pods on pylons and a third engine in the tail, a tall dorsal fin
+    // a courier's runner: a slim hull stepping down to a needle nose, an orange band, a blue-lit canopy, swept wings with
+    // gun pods under them, two engine pods on pylons and a third engine in the tail, a tall dorsal fin. She's old and
+    // dingy: dull slate plating gone dark, plates patched over with newer and older steel, rust runs, soot behind the
+    // drives and round the guns, the band worn through in places (RUNNER_WEAR)
     boxes: [
-      [-2.6, 1, -0.55, 0.55, -0.38, 0.32, 13],
-      [1, 2.4, -0.42, 0.42, -0.3, 0.24, 13],
-      [2.4, 3.3, -0.24, 0.24, -0.2, 0.12, 14],
+      [-2.6, 1, -0.55, 0.55, -0.38, 0.32, 14],
+      [1, 2.4, -0.42, 0.42, -0.3, 0.24, 14],
+      [2.4, 3.3, -0.24, 0.24, -0.2, 0.12, 15],
       [3.3, 3.55, -0.06, 0.06, -0.1, -0.02, 15],
       [0.6, 1.9, -0.3, 0.3, 0.32, 0.54, 26],
       [0.55, 0.66, -0.32, 0.32, 0.3, 0.57, 15],
@@ -209,7 +246,7 @@ const SHIPS = {
         [-2.4, 0.9, 0.55, 0.57, -0.05, 0.08, 3],
         [-1.9, 0.3, 0.55, 1.2, -0.1, 0.04, 14],
         [-2.15, -0.35, 1.2, 1.9, -0.08, 0.03, 14],
-        [-2.4, -1, 1.9, 2.55, -0.06, 0.02, 13],
+        [-2.4, -1, 1.9, 2.55, -0.06, 0.02, 14],
         [-1.4, -0.9, 1.2, 2.3, 0.03, 0.05, 3],
         [-0.6, 1, 0.95, 1.2, -0.25, -0.08, 15],
         [1, 1.8, 1.03, 1.12, -0.2, -0.13, 14],
@@ -226,6 +263,7 @@ const SHIPS = {
       [-2.05, -1.35, -0.585, -0.55, -0.3, 0.26, 4], // the side hatch out to a spacewalk: a yellow frame, the door, its lamp
       [-1.95, -1.45, -0.6, -0.57, -0.22, 0.18, 14],
       [-1.75, -1.65, -0.6, -0.55, 0.27, 0.31, 21],
+      ...RUNNER_WEAR,
     ],
   },
   dart: {
