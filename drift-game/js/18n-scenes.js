@@ -101,12 +101,12 @@ cast drum = look "{'suit':14,'dark':0,'acc':13,'skin':4,'hair':0,'style':'ponyta
 # the room: at the bar, at the tables, in the booths, by the stage
 cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true,'hand':'glass'}" at 8.5 3.62 face N pose perch+bar
 cast p2   = look "{'suit':7,'dark':15,'acc':13,'skin':4,'hair':0,'style':'bald','collar':'high'}" at 9.45 3.62 face NW pose perch+bar
-cast smk  = look "{'suit':2,'dark':0,'acc':13,'skin':12,'hair':0,'style':'bun','hand':'cig'}" at 7.5 5.5 face W pose sit
-cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14,'hand':'glass'}" at 3.75 5.65 face E pose sit
-cast p4   = look "{'suit':8,'dark':0,'acc':14,'skin':3,'hair':0,'style':'crest','strap':0}" at 9.45 5.8 face W pose sit+table
-cast b1   = look "{'suit':3,'dark':0,'acc':15,'skin':4,'hair':0,'style':'long','hand':'cig'}" at 3.45 8.45 face N pose sit
-cast b2   = look "{'suit':14,'dark':15,'acc':1,'skin':12,'hair':15,'style':'buzz'}" at 3.95 8.45 face N pose sit+table
-cast b3   = look "{'suit':0,'dark':14,'acc':7,'skin':13,'hair':0,'style':'bald','coat':true,'hand':'glass'}" at 8.5 8.45 face N pose sit
+cast smk  = look "{'suit':2,'dark':0,'acc':13,'skin':12,'hair':0,'style':'bun','hand':'cig'}" at 7.28 5.4 face W pose sit
+cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14,'hand':'glass'}" at 3.92 5.7 face E pose sit
+cast p4   = look "{'suit':8,'dark':0,'acc':14,'skin':3,'hair':0,'style':'crest','strap':0}" at 9.28 6.0 face W pose sit+table
+cast b1   = look "{'suit':3,'dark':0,'acc':15,'skin':4,'hair':0,'style':'long','hand':'cig'}" at 3.5 8.6 face N pose sit
+cast b2   = look "{'suit':14,'dark':15,'acc':1,'skin':12,'hair':15,'style':'buzz'}" at 3.85 8.6 face N pose sit+table
+cast b3   = look "{'suit':0,'dark':14,'acc':7,'skin':13,'hair':0,'style':'bald','coat':true,'hand':'glass'}" at 8.5 8.6 face N pose sit
 cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','coat':true,'collar':'high'}" at 10.35 7.55 face NE pose cross
 
 # everyone's life, from the start: the band playing, heads going with it, glasses and cigarettes
