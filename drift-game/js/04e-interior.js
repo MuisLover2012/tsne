@@ -32,26 +32,47 @@ const bedModel = c =>
     },
     64,
   );
-// a locker: painted steel, a door with louvres and a handle, a number plate; 0.5 x 0.5 x 1.9 m
-const lockerModel = c =>
+// a locker: painted steel, a door with louvres and a handle, a number plate; 0.5 x 0.5 x 1.9 m. Open (`lockerOpen`): the door
+// swung out square on its hinges and the inside showing (a rail, clothes on hangers, a shelf with boots); the open model is
+// deeper, with as much empty room behind as the door takes in front, so it stands centred where the shut one does
+const lockerModel = (c, open) =>
   model(
     15,
-    16,
+    open ? 44 : 16,
     55,
     k => {
-      k.box(0, 14, 0, 13, 2, 54, 15);
-      k.box(0, 14, 0, 13, 54, 54, 13);
-      for (const x of [0, 13]) k.box(x, x + 1, 0, 13, 0, 1, 0); // feet
-      k.box(0, 14, 14, 14, 2, 53, c); // the door, proud of the body
-      k.box(0, 0, 14, 14, 2, 53, 13);
-      k.box(14, 14, 14, 14, 2, 53, 15);
-      for (const z of [44, 46, 48, 50]) k.box(2, 11, 15, 15, z, z, 0); // louvres at the top
-      for (const z of [5, 7, 9]) k.box(2, 11, 15, 15, z, z, 0); // and low down
-      k.box(10, 11, 15, 15, 24, 31, 12); // the handle
-      k.box(4, 8, 15, 15, 36, 38, 12); // a number plate
-      k.box(5, 5, 15, 15, 37, 37, 0);
-      k.box(7, 7, 15, 15, 37, 37, 0);
-      for (const z of [8, 27, 46]) k.box(0, 1, 15, 15, z, z + 1, 0); // hinges
+      const y = open ? 14 : 0, // the body's back
+        box = (x0, x1, y0, y1, z0, z1, v) => k.box(x0, x1, y0 + y, y1 + y, z0, z1, v);
+      box(0, 14, 0, 13, 2, 54, 15);
+      box(0, 14, 0, 13, 54, 54, 13);
+      for (const x of [0, 13]) box(x, x + 1, 0, 13, 0, 1, 0); // feet
+      if (open) {
+        box(1, 13, 1, 13, 3, 52, k.E); // hollow
+        box(1, 13, 1, 1, 3, 52, 0); // the dark back
+        box(1, 13, 7, 7, 46, 46, 13); // the rail
+        [10, 6, 3, 13].forEach((v, i) => {
+          const x = 2 + i * 3;
+          box(x, x + 1, 4, 10, 22, 45, v); // a hung garment
+          box(x, x + 1, 7, 7, 45, 47, 13); // its hanger
+        });
+        box(1, 13, 1, 13, 10, 10, 13); // a shelf, boots on it
+        box(3, 6, 5, 11, 11, 13, 0);
+        box(8, 11, 5, 11, 11, 13, 0);
+        box(0, 1, 14, 27, 2, 53, c); // the door, swung square out on the hinge side
+        for (const z of [44, 46, 48, 50, 5, 7, 9]) box(0, 0, 16, 25, z, z, 0); // its louvres, now facing the hinge side
+        box(1, 1, 16, 19, 24, 31, 12); // the handle, now on its inside face
+      } else {
+        box(0, 14, 14, 14, 2, 53, c); // the door, proud of the body
+        box(0, 0, 14, 14, 2, 53, 13);
+        box(14, 14, 14, 14, 2, 53, 15);
+        for (const z of [44, 46, 48, 50]) box(2, 11, 15, 15, z, z, 0); // louvres at the top
+        for (const z of [5, 7, 9]) box(2, 11, 15, 15, z, z, 0); // and low down
+        box(10, 11, 15, 15, 24, 31, 12); // the handle
+        box(4, 8, 15, 15, 36, 38, 12); // a number plate
+        box(5, 5, 15, 15, 37, 37, 0);
+        box(7, 7, 15, 15, 37, 37, 0);
+        for (const z of [8, 27, 46]) box(0, 1, 15, 15, z, z + 1, 0); // hinges
+      }
     },
     64,
   );
@@ -232,6 +253,7 @@ Object.assign(PROP_M, {
     64,
   ),
   locker: lockerModel(14),
+  lockerOpen: lockerModel(14, true),
   lockerB: lockerModel(7),
   // a tall painted-steel wardrobe with two doors; 1.0 x 0.55 x 1.9 m
   wardrobe: model(

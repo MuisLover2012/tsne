@@ -1408,3 +1408,28 @@ body.tHolo :is(#prompt, #bark) { --tR: rotateX(10deg); }
 body #dlg #dlgName { bottom: 19%; }
 /* the compass's names grow with the text size too, a little less (it has room for only so much) */
 body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-origin: center top; }
+
+/* ---- the character builder and the locker (js/18ua-looks.js): a glass pane, a list on the left, you turning on the right ---- */
+#looks { inset: 0; display: none; align-items: center; justify-content: center; z-index: 40; background: rgb(0 0 0 / 0.35); }
+#looks.lkBuild { background: #07080c; }
+#looks .lkPane {
+  display: flex; gap: 28px; align-items: stretch; padding: 32px 36px; border-radius: 18px;
+  background: var(--gFill); -webkit-backdrop-filter: var(--gBlur); backdrop-filter: var(--gBlur); box-shadow: var(--gRim);
+}
+#lkSide { width: 340px; display: flex; flex-direction: column; }
+#lkSide h2 { margin-bottom: 6px; }
+.lkRows { margin: 14px 0 6px; }
+.lkRow {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer;
+  font: 400 14px var(--uSans); color: var(--uDim);
+}
+.lkRow span { flex: 1; }
+.lkRow em { font-style: normal; min-width: 92px; text-align: center; color: var(--uInk); font: 400 12px var(--uMono); }
+.lkRow b { font-weight: 400; color: var(--uDim); padding: 0 6px; cursor: pointer; }
+.lkRow b:hover { color: rgb(var(--hot)); }
+.lkRow.on { color: var(--uInk); background: rgb(var(--ink) / 0.08); box-shadow: inset 2px 0 0 rgb(var(--on)); }
+.lkSw { display: inline-block; width: 26px; height: 12px; border-radius: 3px; vertical-align: middle; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25); }
+.lkDesc { color: var(--uDim); font: 400 13px/1.5 var(--uSans); min-height: 40px; }
+.lkBtns { display: flex; flex-wrap: wrap; }
+.lkKeys { margin-top: 12px; color: var(--uDim); font: 400 11px var(--uMono); }
+#lkPrev { width: 300px; height: 400px; align-self: center; cursor: grab; }

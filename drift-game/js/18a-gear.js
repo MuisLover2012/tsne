@@ -33,6 +33,14 @@ const GEAR = {
     cr: 0,
     look: { suit: 13, acc: 12, dark: 14, coat: false, collar: "low" },
   },
+  pyjamas: {
+    slot: "outfit",
+    g: "Lower decks",
+    n: "Pyjamas",
+    d: "Faded blue with pale stripes, a drawstring for a belt, thick socks. What you sleep in.",
+    cr: 0,
+    look: { suit: 9, acc: 13, dark: 9, stripe: 13, belt: 9, boot: 14, coat: false, collar: "low" },
+  },
   courier: {
     slot: "outfit",
     g: "Market",

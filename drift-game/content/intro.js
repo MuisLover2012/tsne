@@ -46,6 +46,19 @@ const INTRO_DATA = {
     docks: "The docks: where ships tie up to the Holdfast. Crews and cargo cross the gangways to the berths.",
   },
   locker: "Get dressed",
+  // the locker in Berth 31 (js/18ua-looks.js): what hangs in it, in this order; the first is picked when it opens.
+  // Whatever you pick is yours from then on, and so is the rest of what hung there
+  wardrobe: {
+    title: "Your locker",
+    line: "Not much, but it's yours. Pick something to wear.",
+    clothes: ["deckhand", "scav", "stoker", "ductrat"],
+  },
+  // the character builder before you wake (js/18ua-looks.js)
+  builder: {
+    title: "Who are you?",
+    line: "A runner in Berth 31, behind on the rent. How do you look?",
+    go: "Wake up",
+  },
   // the money: the few cells you start with, and the five Hob hands over
   cells: { start: 3, give: 5 },
   // Hob's words (sem's own lines; the opener is short). The one answer is sem's line
