@@ -140,7 +140,7 @@ const pressed = i => PAD.b[i] && !PAD.pb[i];
 // the menu on screen, if any: the pause menu or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["pause", "menu"]) {
+  for (const id of ["looks", "pause", "menu"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
@@ -196,7 +196,8 @@ function padMenu(el, mx, ly, dt) {
   PAD.navHeld = !!(sx || sy);
   const dx = pressed(15) ? 1 : pressed(14) ? -1 : step ? sx : 0,
     dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
-  if (el.id === "menu") return suitPad(dx, dy, ly, dt); // a screen of the suit menu has its own fixed layout (18b)
+  if (el.id === "menu") return suitPad(dx, dy, ly, dt);
+  if (el.id === "looks") return looksPad(dx, dy); // the character builder and the locker (18ua) // a screen of the suit menu has its own fixed layout (18b)
   const cur = menuMove(el, dx, dy);
   if (!cur) return;
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
