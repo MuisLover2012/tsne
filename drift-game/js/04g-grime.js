@@ -361,13 +361,13 @@ const GRIME_K = {
     },
     paint: (g, P) => liquid(g, P, 0, 15, 13),
   },
-  // spilled oil: black, a thin dark plum rim and a faint cold sheen
+  // spilled oil: a dark slick (the deck's darkest slate, not black), its rim a shade darker and a faint cold sheen
   oil: {
     box: g => {
       const R = 22 * (g.s ?? 1) * Math.max(1, g.e ?? 1.4) + 4;
       return [-R, R, -R, R];
     },
-    paint: (g, P) => liquid(g, P, 0, 1, 8),
+    paint: (g, P) => liquid(g, P, 15, 15, 8),
   },
 };
 // a seed's slow noise on a 64 x 64 grid, cached: [d * 64 + a + 32] is vnz(a / sa, d / sd) (the edge and lane kinds' wobble)
@@ -463,17 +463,26 @@ function grimeTex(t, grime) {
 function applyGrime(L) {
   const fl = {}, // marks on each floor cell and each ceiling cell, by cell index: [entry, x, y] (painted at the end, shared)
     cl = {},
-    FH = L.floorh ? (x, y) => L.floorh[y]?.[x] ?? 0 : () => 0;
+    FH = L.floorh ? (x, y) => L.floorh[y]?.[x] ?? 0 : () => 0,
+    ground = groundOn(L) ? [] : null; // the floor's soft wear field (04j-ground) takes the walk lines, spills and dirt
+  GROUND_Q = null; // (a ride's floor cells still unpainted belong to the level before)
   [...(L.grime || []), ...wearGrime(L)].forEach((g0, n) => {
     const K = GRIME_K[g0.k];
     if (!K) return;
     const g = { seed: n * 7 + 3, ...g0 },
       fl0 = !!(g.at || g.ceil),
       [x0, x1, y0, y1] = K.box(g, fl0);
-    if (g.at) planeGrime(g, g.at, x0, x1, y0, y1, fl);
+    if (g.at && ground && FLOOR_DIRT_K.has(g.k)) ground.push({ g, x: g.at[0], y: g.at[1] });
+    else if (g.at) planeGrime(g, g.at, x0, x1, y0, y1, fl);
     else if (g.ceil) planeGrime(g, g.ceil, x0, x1, y0, y1, cl);
     else wallGrime(g, x0, x1, y0, y1, L, FH);
   });
+  if (ground) {
+    // the floor's field first, each cell's stamped marks (oil, puddles, patches) on top of it as it's painted
+    const stamps = {};
+    for (const i of Object.keys(fl)) if (MAP[(i / MW) | 0][i % MW] === ".") ((stamps[i] = fl[i]), delete fl[i]);
+    paintGround(L, ground, stamps);
+  }
   paintPlanes(CFL, fl);
   paintPlanes(CCL, cl);
 }
