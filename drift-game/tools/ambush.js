@@ -1,0 +1,159 @@
+// The ambush after the intro, played through headless (about a minute): node drift-game/tools/ambush.js [--shots]
+// From the dock's end: the boarding scene, the flight (you lose, whatever happens), the blast scene, your boarded runner
+// (take the gun, the boarders shot down by the script), the spacewalk to their lock, their deck, the card. Prints ok / FAIL
+// per step; --shots saves a picture of each part in /tmp (ambush-*.png).
+const { chromium } = require("playwright");
+const path = require("path");
+const URL = "file://" + path.resolve(__dirname, "../index.html");
+const SHOTS = process.argv.includes("--shots");
+(async () => {
+  const b = await chromium.launch({ args: ["--js-flags=--expose-gc"] });
+  const c = await b.newContext({ viewport: { width: 960, height: 540 } });
+  await c.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+    let a = 12345;
+    Math.random = () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646;
+  });
+  const pg = await c.newPage();
+  const errs = [];
+  pg.on("pageerror", e => errs.push(e.message));
+  let fails = 0;
+  const check = (name, ok, info) => {
+    console.log((ok ? "ok   " : "FAIL ") + name + (info !== undefined ? "  " + JSON.stringify(info) : ""));
+    if (!ok) fails++;
+  };
+  const ev = (f, a) => pg.evaluate(f, a);
+  const shot = async n => {
+    if (!SHOTS) return;
+    await ev(() => {
+      $("hit").style.opacity = 0; // the hurt flash fades in frames this script doesn't draw
+      (MODES[MODE] || MODES.walk).draw(1 / 60);
+      present();
+    });
+    await pg.screenshot({ path: "/tmp/ambush-" + n + ".png" });
+  };
+  await pg.goto(URL);
+  await pg.waitForTimeout(800);
+  // run the game's own frame (whatever mode it is in) for sec seconds at 60 fps; fn(t) first each step, false stops
+  await ev(() => {
+    window.run = (sec, fn) => {
+      for (let i = 0; i < sec * 60; i++) {
+        if (i % 120 === 119 && window.gc) gc();
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        if (fn && fn(i / 60) === false) return i / 60;
+        (MODES[MODE] || MODES.walk).upd(1 / 60);
+        mdx = mdy = 0;
+      }
+      return sec;
+    };
+  });
+  // the intro's end on the dock hands over: the fade, then the boarding scene
+  check(
+    "the dock's last line hands over to the ambush",
+    await ev(() => {
+      introStart();
+      INTRO.lock = null; // standing on the dock, not waking up
+      introFade(0);
+      INTRO.docks = 2;
+      const d = { held: false };
+      emit("introend", d);
+      const held = d.held && AMBU.startAt >= 0;
+      run(0.6);
+      const fading = INTRO.fade > 0.3 && !CUT.on;
+      run(1);
+      return held && fading;
+    }),
+  );
+  check("the boarding scene plays", await ev(() => CUT.on && CUT.sc.name === "ambush-aboard" && AMBU.stage === 1));
+  await ev(() => run(2));
+  await shot("1-aboard");
+  await ev(() => run(120, () => CUT.on));
+  check(
+    "then you fly, far up the lane",
+    await ev(() => MODE === "ship" && SH.x < -500 && SF.on && SF.on.id === "ambush"),
+    await ev(() => [MODE, Math.round(SH.x)]),
+  );
+  await ev(() => run(12));
+  check("they come out of the dark", await ev(() => SF.came && SF.foes.length >= 5));
+  await shot("2-fight");
+  // kill the first wave by script: a new one comes
+  await ev(() => {
+    for (const e of SF.foes) e.wait = 0;
+    for (const e of SF.foes) hurtCutter(e, 9999, [e.x, e.y, e.z]);
+    run(0.5);
+  });
+  check("a wave down, the next comes", await ev(() => SF.foes.some(e => !e.dead) && AMBU.wave === 1), await ev(() => AMBU.wave));
+  const lostAt = await ev(() => run(160, () => MODE === "ship"));
+  check(
+    "you lose the fight (the big hull's guns)",
+    await ev(() => AMBU.t >= AMBUSH_DATA.flight.doom - 1 || shipHull() <= 0),
+    lostAt,
+  );
+  check(
+    "the blast scene plays aboard",
+    await ev(() => CUT.on && CUT.sc.name === "ambush-blast" && LEVEL.id === "runner-boarded"),
+  );
+  await ev(() => run(1));
+  await shot("3-blast");
+  await ev(() => run(120, () => CUT.on));
+  check(
+    "you come to aboard, unarmed, boarders about",
+    await ev(() => AMBU.stage === 2 && !S.armed && ENEMIES.filter(e => !e.dead).length === 4),
+  );
+  await shot("4-ship");
+  await ev(() => {
+    toggleGun();
+    run(0.2);
+  });
+  check("no gun before the footlocker", await ev(() => !S.armed));
+  await ev(() => {
+    const T = CUR.things.find(t => t.n === AMBUSH_DATA.ship.gun.n);
+    T.f();
+    run(0.5);
+  });
+  check("the footlocker gives your sidearm", await ev(() => AMBU.gun && S.armed));
+  await ev(() => {
+    for (const e of ENEMIES) ((e.hp = 0), (e.dead = true));
+    run(0.5);
+  });
+  check("the ship cleared", await ev(() => AMBU.cleared && AMBU.stage === 3 && CB.from === "runner-boarded"));
+  await ev(() => {
+    const T = CUR.things.find(t => t.n === "Airlock");
+    T.f();
+    run(0.2);
+  });
+  check("out of her lock, by your runner", await ev(() => MODE === "eva" && ES.ship && EF.on && EF.on.id === "ambush-crossing"));
+  await ev(() => run(7));
+  check("their suits on the hull", await ev(() => EF.foes.length === 4));
+  await shot("5-crossing");
+  await ev(() => {
+    for (const e of EF.foes) e.dead = true;
+    [ES.x, ES.y, ES.z] = EVA.hatch;
+    ES.vx = ES.vy = ES.vz = 0;
+    run(0.1);
+  });
+  check(
+    "their airlock offers to cut in",
+    await ev(() => promptCB && $("prompt").textContent.includes("cut in")),
+    await ev(() => $("prompt").textContent),
+  );
+  await ev(() => {
+    promptCB();
+    run(0.5);
+  });
+  check(
+    "aboard their ship",
+    await ev(() => MODE === "walk" && LEVEL.id === "spacer-deck" && AMBU.stage === 4 && ENEMIES.length === 7),
+  );
+  await shot("6-deck");
+  await ev(() => {
+    for (const e of ENEMIES) ((e.hp = 0), (e.dead = true));
+    run(4);
+  });
+  check("quiet: the card", await ev(() => AMBU.stage === 5 && $("cutTitle").style.display === "flex"));
+  check("no page errors", !errs.length, errs.slice(0, 3));
+  await b.close();
+  console.log(fails ? fails + " FAILED" : "PASS");
+  process.exit(fails ? 1 : 0);
+})();

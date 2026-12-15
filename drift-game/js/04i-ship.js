@@ -198,7 +198,16 @@ const pipeRiser = m64(16, 18, 70, k => {
   k.box(8, 8, 9, 12, 38, 38, 15);
 });
 
+// a low bulkhead in the cockpit, waist high: a plate wall with a pale cap and a worn hazard band, cover to crouch behind
+const lowBulk = m64(58, 10, 30, k => {
+  k.box(0, 57, 1, 8, 0, 27, 14);
+  k.box(0, 57, 0, 9, 28, 29, 13); // the cap
+  for (let x = 0; x < 58; x += 8) k.box(x, x + 3, 0, 0, 22, 25, x % 16 ? 15 : 19); // the hazard band, worn
+  for (const x of [2, 55]) k.box(x, x + 1, 0, 9, 0, 27, 15); // the end posts
+});
+
 Object.assign(PROP_M, {
+  lowBulk,
   cargoRack: cargoRackModel(41),
   cargoRackB: cargoRackModel(907),
   shipBunk: shipBunkModel(7),

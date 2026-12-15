@@ -624,6 +624,9 @@ function introDocksTick(dt) {
     if (!G.endT) (say(D.end.line), (G.endT = TIME + D.end.pause));
     else if (TIME >= G.endT) {
       INTRO.docks = 2;
+      const next = { held: false }; // what comes after the intro (js/18z-ambush.js) may take over from the card
+      emit("introend", next);
+      if (next.held) return;
       INTRO.card = D.end;
       INTRO.lock = "card";
       INTRO.t = 0;

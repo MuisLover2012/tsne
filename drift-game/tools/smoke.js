@@ -6227,7 +6227,9 @@ hide people
       sim(1.5);
       r.through = LEVEL.id === "docks" && INTRO.manLv === 2 && !!INTRO.man && INTRO.man.x > P.x ? true : LEVEL.id;
       follow(60, () => INTRO.guide.there);
-      // on the quay beside him: his last line, then the card, then you are free and the quest is done
+      // on the quay beside him: his last line, then the card, then you are free and the quest is done (the ambush that follows
+      // in the game is tools/ambush.js: here the intro ends on its card)
+      AMBU.off = true;
       follow(8, () => false);
       r.card =
         INTRO.lock === "card" && INTRO.docks === 2 && said.has(INTRO_DATA.docks.end.line)
@@ -6249,6 +6251,7 @@ hide people
       introQuest(false);
       introGo("well");
       r.shutAgain = DOORS[25 * MW + 41].hold === 0;
+      AMBU.off = false;
       return r;
     });
     check(

@@ -1092,6 +1092,7 @@ you, more so if they were close.
 | 18x-transit | the lift ride as a seamless loading screen, for any level with a `lift` (`transitRide`, `rideTick`, `arriveTick`): a heavy car's motion (`transitSpeed`: brake sag, S-curve start and stop, bob and settle; `transitBody`: knee spring, sway, tremble), the motor hum (`transitHum`) and lift sounds, doors that ease, lamps passing the gap at speed, the floor counter by distance; the next level's slow work built a few ms a frame (`transitPrep`, a cache for `voxPerson`), the swap at the stop with the light baked round the car only and the rest over the next frames (`buildMore`), the people's first models meshed behind still doors (`transitWarm`). The car is `content/lift-car.js` |
 | 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
+| 18z-ambush | the ambush after the intro (`AMBU`, saved): the hand-over from the dock, the flight you lose (waves, the big hull's guns), the blast, your boarded runner (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=flight|blast|ship|eva|deck` |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
@@ -1286,6 +1287,24 @@ cells: the Well's teal lane ended 3 cells ahead of you and the end walked along 
 People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `drawSprite`, `floorShadow`). Limits: the mirror floor
 (`GLOSS`) is off in these levels, the floor has no parallax, light maps are still 2D (a lamp lights the shaft floor as if it were level with it), jumps and AI
 sight lines ignore heights, a floor above your eye is not drawn. A level without `floorh` takes none of these paths and renders as before.
+
+## The ambush (`js/18z-ambush.js`, data `content/ambush.js`, scenes `content/scenes/ambush.js`)
+What comes after the intro. On the dock the man asks "Which one is yours?"; the picture fades (event `introend`, held) and
+`ambush-aboard` plays: you take him aboard Runner Seven and cast off (then `ambush-launch`: she leaves the Holdfast, a hauler, and
+heads up the lane; the Concord far ahead). You fly her from far up the lane (`AMBUSH_DATA.flight.from`): fight `ambush`, raiders
+with no lane lights (the opening's arrowheads as cutters, a lancer, darts), and each time they're all down the next wave comes
+(`waves`). After `doom` seconds the big hull opens up: flak bursts round you until she's dead. You lose whatever you do (event
+`shiplost`, held: no tow home). Then `ambush-blast` on `runner-boarded` (Runner Seven in red emergency light, a low bulkhead
+`lowBulk` in the cockpit): the hit throws everyone apart, you land behind the low wall unseen, the man is thrown aft, the
+boarders cut in, carry him out through the lock and take the package; four stay to strip her (then `ambush-taken`: their boat
+leaves your dead runner for their big ship, the `deckship`). You come to where the scene leaves you, unarmed (the gun stays
+away until E on the footlocker: "take your sidearm"). The four boarders are guards with the usual AI and stealth. With the last
+one down your ship is clear: her lock takes you out on a spacewalk (`ambush-crossing`: four suits on their hull) to their
+airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra hatches in 17-eva), "cut in": their ship inside is the
+demo room's deck (`spacer-deck`, a copy of `training` with seven spacers, no market, no helm). When it's quiet, the card
+"To be continued". No goal yet (sem). The quest "Dead in the lane" tracks the steps. Saved (`ambush`: stage, gun, cleared); a
+load mid-flight starts the flight again, your cleared runner stays clear. Test: `node tools/ambush.js [--shots]` plays it all
+headless. Smoke's intro checks set `AMBU.off` so the intro still ends on its own card there.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
