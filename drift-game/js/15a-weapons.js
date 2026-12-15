@@ -1,5 +1,5 @@
 // ===== weapons: eight types of gun, five variants of each =====
-// A type is a gun model (GUNS, 04-surfaces) and its base numbers; a variant changes those numbers, adds a feature
+// A type is a gun model (GUNS, 04c-guns) and its base numbers; a variant changes those numbers, adds a feature
 // and gives the gun its own glow colour. Both are stat modifiers from the source "weapon" (05b), on top of whatever
 // the build gives. A build says which type it carries (15-builds); you pick the variant on the start screen or switch
 // with T (pad: d-pad up). Features (read by the shooting code, 13-walk): burst (rounds per pull), spinUp (seconds to
@@ -303,9 +303,9 @@ const WVARS = {
     },
   ],
 };
-// how each variant looks, in the same order as WVARS: add-on parts (GUN_PARTS, 04-surfaces) and the body's paint
+// how each variant looks, in the same order as WVARS: add-on parts (GUN_PARTS, 04c-gunparts) and the body's paint
 // colour, so no two share a shape
-// who built each variant (MAKERS in 04-surfaces: station, scav, corp, relic), in WVARS order
+// who built each variant (MAKERS in 04c-gunmakers: station, scav, corp, relic), in WVARS order
 const WMAKERS = {
   pistol: ["station", "corp", "station", "relic", "scav"],
   cannon: ["station", "relic", "corp", "scav", "relic"],
@@ -377,7 +377,7 @@ const WLOOKS = {
 // the gun you carry: its shot sound (02-audio) and the colour of its tracer and beams (set by wearWeapon)
 let GUN_SOUND = "gun",
   GUN_TRACER = 4;
-// how each type kicks (KICK0 in 13-walk says what each number does). A pistol snaps up and settles; a compact gun
+// how each type kicks (KICK0 in 13-shoot says what each number does). A pistol snaps up and settles; a compact gun
 // buzzes side to side; a rifle climbs and pulls right, so you drag it down and left; a long rifle or scatter gun
 // throws the view up hard and slowly comes back; a machine gun climbs and wanders more the longer you hold it
 const WKICK = {
@@ -470,7 +470,7 @@ const WFEEL = {
     { k: { ramp: 2, wave: 2 }, aim: 0.9 }, // Arc burst: the burst crackles about
   ],
 };
-// every variant's own body, built from pieces by gunBody (04-surfaces): recv slab, tube, box, skel, hump, revolver,
+// every variant's own body, built from pieces by gunBody (04c-gunparts): recv slab, tube, box, skel, hump, revolver,
 // wedge; barrel plain, heavy, shroud, jacket, twin, triple, coil, rail, bell, rotary; stock none, solid, skel, wire, tube,
 // thumb, brace; mag none, grip, straight, curved, box, drum, pan, side, tube, top, belt; grip raked, vertical, wrap;
 // fore none, vgrip, pump, guard, bipod; sight none, iron, dot, holo, scope, longscope. Numbers: r0-r1 the receiver,

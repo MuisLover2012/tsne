@@ -8,7 +8,7 @@
 //   adrenaline  a hit that takes you under half health: you jump back up and move, reload and shrug hits off (cooldown)
 //   laststand   hit 0 health and you fight on for a few seconds; a kill brings you back, else you go down (cooldown)
 // (Long breath is plain numbers: stamina × 2, so sprinting drains half as fast.) Listens to "bandage" (the key, 19-main
-// and 09-ui), "youhurt", "kill", "tick", "viewmodel" (the first-person hands, 13-walk) and "reset". Timers live in TG.
+// and 09-ui), "youhurt", "kill", "tick", "viewmodel" (the first-person hands, 13-overlay) and "reset". Timers live in TG.
 const HARDY = {
   patch: { cd: 30, heal: 0.2, cap: 0.75, time: 1.3 },
   reserve: { hp: 4, floor: 0.2 }, // health a second while sprinting dry; not below a fifth of your health
@@ -26,7 +26,7 @@ const HARDY = {
   laststand: { len: 6, back: 0.5, cd: 90, beat: 0.55 },
 };
 const TG = { patchT: 0, lastHit: -99, numbT: 0, scentT: 0, surgeT: 0, dyingT: 0, reserve: false, poses: {} };
-// the bandaging arms: a held pose (03-voxels ARM_POSES) for third person, wound round and round
+// the bandaging arms: a held pose (03-people ARM_POSES) for third person, wound round and round
 // prettier-ignore
 Object.assign(ARM_POSES, {
   bandage: [[-6.4, 4, 33.5], [-0.5, 8.5, 35.5], [7, 3, 33.5], [-2.5, 6.6, 37.4]],

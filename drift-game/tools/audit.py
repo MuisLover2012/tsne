@@ -43,3 +43,10 @@ print("repeated 6-line blocks:",len(reps))
 seen=set()
 for k,v in sorted(reps,key=lambda kv:-len(kv[1]))[:25]:
     print("  ",v[:4])
+# files: every js/ file is loaded by index.html and has a row in docs/files.md; long files should be cut (tools/split.py)
+import os
+html=open('index.html').read(); table=open('docs/files.md').read()
+names=[os.path.basename(f)[:-3] for f in sorted(glob.glob('js/*.js'))]
+print("not loaded by index.html:",[n for n in names if 'src="js/%s.js"'%n not in html])
+print("no row in docs/files.md:",[n for n in names if '| %s |'%n not in table])
+print("over 900 lines (cut with tools/split.py):",[(f,len(L)) for f,L in lines.items() if len(L)>900 and f.startswith('js/')])

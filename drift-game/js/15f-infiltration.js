@@ -13,7 +13,7 @@
 //   vanish     a takedown makes you invisible for a few seconds, long enough to reach the next one
 // Smoke comes from smoke bombs (N: thrown like a noise-maker, 13d) and from barrels, tanks and pipes you break open; it
 // hangs in the room's haze (05d), which also hides you from guards a little without the perk. Core play reads
-// P.unseen (13b hiddenFrom) and P.carry (13a, 13b dragTick, 13-walk playerBody); this file sets them each tick.
+// P.unseen (13b hiddenFrom) and P.carry (13a, 13b dragTick, 13-view playerBody); this file sets them each tick.
 const INFIL = {
   unseen: { range: 10, near: 6, len: 2.5, turn: [0.7, 1.6], far: [0.55, 0.95] }, // a long shot; guards closer than near heard you
   smoke: { thick: 0.7 }, // how thick the air must be where you crouch

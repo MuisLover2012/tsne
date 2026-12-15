@@ -48,7 +48,7 @@ and the level file says `life: "berth-row"`.
   reaction at the same moment: `venn react stumble` and `venn walk to 17.5 6.34 back ease stumble over .75` (real steps, arms
   flailing); the one who shoves puts both hands on the chest (`touch both venn.chest flat`), leans in behind them, lets go as the
   other goes, and follows through a step (`walk ... hold give`, so the arms come back from the push). Berth Row's `shove`.
-- **Turning:** a walk in a life scene never snaps round (`walkFacing`, js/18t-cutact.js): they turn into its first leg before
+- **Turning:** a walk in a life scene never snaps round (`walkFacing`, js/18t-actreach.js): they turn into its first leg before
   their steps start (a big turn waits up to 0.45 s, then they catch up), round its corners, and turn to its `face` after it.
   Give a big `face` an `over` (`face E over .8`). A loop must end where and as it began (place, facing, pose), or it jumps.
 - **Overheard talk:** `${talkLines(1, [["a", "Hob been round?"], ["b", "Twice."], ["b", "!laugh"]], 8)}` writes the say lines of a
@@ -57,7 +57,7 @@ and the level file says `life: "berth-row"`.
 - **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
   something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
-  makes anyone else (see "How people look" in the README).
+  makes anyone else (see "How people look" in `docs/training-deck.md`).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).
 
 ## Focus: "look at this"
@@ -78,4 +78,4 @@ within 16 cells of you.
 
 ## From code
 `lifeStart(id)`, `lifeOf(id)` (`.state`: wait, run, done; `.t`), `LIFE.list`, `LIFE.speakers`, `lifeInit()` (after every room
-reset). Event `lifedone { name }` when a scene ends. Draw hooks: `lifeShadows`, `lifeDraw` (13-walk `drawBodies`).
+reset). Event `lifedone { name }` when a scene ends. Draw hooks: `lifeShadows`, `lifeDraw` (13-view `drawBodies`).

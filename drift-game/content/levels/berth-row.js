@@ -273,7 +273,7 @@
     air: { fog: 0.35, dens: 0.16, fc: [22, 28, 40], hi: 0.35, hr: 0.35, lc: AMBER },
     amb: 1.25,
     gain: 3,
-    warm: 0.4, // lamplight turns lit surfaces amber (js/13-walk.js)
+    warm: 0.4, // lamplight turns lit surfaces amber (js/13-view.js)
     seed: 3131,
     dress: 0,
     dust: 160,

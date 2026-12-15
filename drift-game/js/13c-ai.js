@@ -711,7 +711,7 @@ function predictSpot(e) {
     py = y + vy * 0.9;
   return navFree(px, py) && navLine(x, y, px, py) ? [px, py] : [x, y];
 }
-// the tip of a guard's shouldered rifle in the world (RIFLE_MUZZLE, 03-voxels; s runs opposite to the plan's x)
+// the tip of a guard's shouldered rifle in the world (RIFLE_MUZZLE, 03-people; s runs opposite to the plan's x)
 function guardMuzzle(e) {
   const [a, b, h] = RIFLE_MUZZLE,
     f = b * VS * PSY,

@@ -1,5 +1,5 @@
 // ===== builds: whole playstyles, for trying out how each way of fighting feels =====
-// Each build carries its own gun (gun: a model in GUNS, 04-surfaces); its numbers are the build's mods.
+// Each build carries its own gun (gun: a model in GUNS, 04c-guns); its numbers are the build's mods.
 // Until skill trees and gear (PLAN steps 1 and 3) exist, a build stands in for a character built around one style: one
 // source of stat modifiers (05b), plus the kit you start with (armour, health, ammo, noise-makers). Pick one on the start
 // screen or in the pause menu; picking resets the room so you start with its kit. Saved.

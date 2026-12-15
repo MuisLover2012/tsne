@@ -92,7 +92,7 @@ function liftCar({ x, y, face = "E", verb = "go down", to, floor } = {}) {
       return [cx + rx, cy + ry];
     },
     // a prop looking along `look` in the car's own frame (a model's front is its +y side and, turned by f, looks along f:
-    // 03-voxels voxAxes, its x runs along f + PI/2; so it lies along the wall behind it)
+    // 03-voxdraw voxAxes, its x runs along f + PI/2; so it lies along the wall behind it)
     prop = (m, lx, ly, look, z) => {
       const [px, py] = at(lx, ly);
       return z === undefined ? [m, px, py, look + turns * (Math.PI / 2)] : [m, px, py, look + turns * (Math.PI / 2), z];

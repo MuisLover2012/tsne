@@ -122,3 +122,8 @@ Each layer only uses the ones below it.
   half a minute) to about 50; a crowd seen at once is acted a body a frame; waiting models mesh only in a quick frame's spare time.
   Meshing, `up2`, `rigWarp`, `usedOf` and the haze's spread are faster with the same results. Measured in the real loop:
   `tools/busyperf.js`; numbers in the engine round's `speed.md`.
+- [x] **Small files.** Ten code files over 900 lines cut into 31 parts in the same load order (`tools/split.py` makes the cut and
+  checks it; `tools/audit.py` lists any file not loaded, without a row in `docs/files.md`, or over 900 lines). The smoke test is a
+  runner (`tools/smoke.js`) plus its checks in `tools/smoke/`, one file per part. `README.md` is an index; each topic's notes are in
+  `docs/`. Drawing people does less per frame (each used lattice point's place is kept, `usedAt`; `polySpans` and `fillPoly` do
+  less per face and pixel). Frames identical in every level (framehash).

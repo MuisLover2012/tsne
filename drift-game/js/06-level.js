@@ -27,7 +27,7 @@ let SETUP = 0,
   MW = 0, // the level's size in cells
   MH = 0,
   MAP = [],
-  WEAR = {}, // scarred wall cells by cell index: { marks, ver, hot } (04-surfaces wornTex), the renderer draws them
+  WEAR = {}, // scarred wall cells by cell index: { marks, ver, hot } (04-wallwear wornTex), the renderer draws them
   CFL = [],
   CCL = [],
   DOORS = {},
@@ -159,7 +159,7 @@ function buildRoom() {
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
     ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
     ftex: L.frameTex || "X", // the WTEX key of framed doors' trim and reveals
-    dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walk frameDoor), not a whole sliding cell
+    dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-world frameDoor), not a whole sliding cell
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
   };
@@ -178,7 +178,7 @@ function buildRoom() {
   seed = 31;
   makeDust(L.dust || 220);
 }
-// a level's ceiling textures (CEIL_SETS by name, 04d-berth): `ceilTex` is one name for the whole level or boxes of cells
+// a level's ceiling textures (CEIL_SETS by name, 04d-market): `ceilTex` is one name for the whole level or boxes of cells
 // [[x0, y0, x1, y1, name]] (later boxes win), and a `ceils` box may name its own as a sixth number; the rest keep CEILS
 function ceilTextures(L, cl, W, H) {
   const T = L.ceilTex,
