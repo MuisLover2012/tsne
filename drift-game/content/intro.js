@@ -56,8 +56,10 @@ const INTRO_DATA = {
   // the character builder before you wake (js/18ua-looks.js)
   builder: {
     title: "Who are you?",
-    line: "A runner in Berth 31, behind on the rent. How do you look?",
-    go: "Wake up",
+    line: "A runner in Berth 31, behind on the rent, at the mirror before the day starts.",
+    go: "Done",
+    // the Training page's count of what is left to spend
+    points: (s, p) => `${s} stat point${s === 1 ? "" : "s"} · ${p} perk point${p === 1 ? "" : "s"} left`,
   },
   // the money: the few cells you start with, and the five Hob hands over
   cells: { start: 3, give: 5 },

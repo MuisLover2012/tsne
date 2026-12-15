@@ -1437,3 +1437,15 @@ body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-ori
 #looks.lkBuild { background: linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 45%); justify-content: flex-start; padding-left: 4vw; }
 #looks.lkBuild #lkPrev { display: none; }
 #lkMirror { display: none; z-index: 39; image-rendering: pixelated; }
+.lkTabs { display: flex; gap: 18px; margin: 14px 0 0; font: 500 13px var(--uSans); }
+.lkTabs b { font-weight: 500; color: var(--uDim); cursor: pointer; padding-bottom: 4px; }
+.lkTabs b.on { color: var(--uInk); box-shadow: inset 0 -2px 0 rgb(var(--on)); }
+.lkPts { margin: 10px 0 0; font: 400 12px var(--uMono); color: rgb(var(--on)); }
+.lkSec { margin: 10px 0 2px 10px; font: 500 11px var(--uMono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--uDim); }
+.lkDesc b { display: block; margin-top: 4px; font-weight: 500; color: rgb(var(--on)); }
+#looks.lkBuild .lkPane { padding: 24px 30px; max-height: 94vh; }
+#looks.lkBuild .lkRow { padding: 4px 10px; font-size: 13px; }
+#looks.lkBuild h2 { font-size: 26px; margin-bottom: 2px; }
+#looks.lkBuild .lkRows { margin: 8px 0 4px; }
+#lkSide { overflow-y: auto; scrollbar-width: none; }
+.lkDesc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }

@@ -1,11 +1,13 @@
 // ===== how you look: the character builder before you wake, and the locker you dress from (the intro, 18u) =====
 // One glass panel (#looks) with a list down the left. In the locker you turn on the right (the suit menu's preview, 18c); the
 // builder is you at the bathroom mirror (the level's `intro.mirror`), the panel on the left and your reflection in the glass.
-// The builder ("build") steps through the rows of LOOK_ROWS and changes LOOK, the base everyone is made from (10-player);
-// the locker ("wardrobe") lists the clothes that hang in it (INTRO_DATA.wardrobe) and puts the one you pick on. Keys: up and
+// The builder ("build") has two pages (LOOKS.tab): Look steps through the rows of LOOK_ROWS and changes LOOK, the base everyone
+// is made from (10-player); Training spends your first stat and perk points (LEVELUP's start points, 15b) on the five stats and
+// the root perk of each tree. Q / E, Tab, a pad's LB / RB or a click on the tabs turn the page. The locker ("wardrobe") lists the clothes that hang in it (INTRO_DATA.wardrobe) and puts the one you pick on. Keys: up and
 // down pick a row, left and right change it, Enter (or E, Space) is done, Esc closes the locker; a pad's d-pad or stick, A and
 // B do the same (padMenu, 09-ui). Your look is part of a save.
-const LOOKS = { on: null, row: 0, done: null, back: null };
+const LOOKS = { on: null, row: 0, tab: 0, done: null, back: null };
+const LOOK_TABS = ["Look", "Training"];
 // the builder's rows: the LOOK key, its name, the values it steps through and how each shows (a colour swatch, or a name)
 const LOOK_ROWS = [
   { k: "build", n: "Build", v: [0, 1, 2], names: ["Slight", "Average", "Broad"] },
@@ -47,8 +49,26 @@ function rowShow(R) {
   const v = rowVal(R);
   return R.swatch ? `<i class="lkSw" style="background:#${PAL[v]}"></i>` : R.names[Math.max(0, R.v.indexOf(v))];
 }
-// the rows of the open panel: the builder's, or the clothes in the locker
+// a stat or perk as a builder row: right learns a rank, left gives one back; its words and what stops it, below the list.
+// sec: a heading over the row (the first stat, the first perk)
+function trainRow(id, n, d, perk, sec) {
+  const r = rankOf(id),
+    why = skillBlock(id);
+  return {
+    n,
+    sec,
+    show: perk ? (r ? "Taken" : "—") : r,
+    d: d + (why && !r ? ` <b>${why}</b>` : ""),
+    step: dd => (dd > 0 ? learnSkill(id) : unlearnSkill(id)),
+  };
+}
+// the rows of the open panel: the builder's page (your look, or your training), or the clothes in the locker
 function looksRows() {
+  if (LOOKS.on === "build" && LOOKS.tab === 1)
+    return [
+      ...STATS.map((st, i) => trainRow(st.id, st.n, st.d, false, i ? "" : "Stats")),
+      ...TREES.map(T => T.k.find(k => !k.up)).map((k, i) => trainRow(k.id, k.n, k.d, true, i ? "" : "Perks")),
+    ];
   if (LOOKS.on === "build") return LOOK_ROWS.map(R => ({ n: R.n, show: rowShow(R), step: d => lookStep(R, d) }));
   return INTRO_DATA.wardrobe.clothes.map(id => ({ id, n: GEAR[id].n, show: GEAR[id].g, d: GEAR[id].d }));
 }
@@ -60,22 +80,27 @@ function looksDraw() {
     rows = looksRows(),
     build = LOOKS.on === "build",
     cur = rows[LOOKS.row];
+  const tabs = build
+      ? `<nav class="lkTabs">${LOOK_TABS.map((n, i) => `<b class="${i === LOOKS.tab ? "on" : ""}" data-tab="${i}">${n}</b>`).join("")}</nav>`
+      : "",
+    pts = build && LOOKS.tab === 1 ? `<p class="lkPts">${INTRO_DATA.builder.points(statPtsFree(), perkPtsFree())}</p>` : "";
   $("lkSide").innerHTML =
-    `<h2>${W.title}</h2><p class="small">${W.line}</p><div class="lkRows">` +
+    `<h2>${W.title}</h2><p class="small">${W.line}</p>${tabs}${pts}<div class="lkRows">` +
     rows
       .map(
         (r, i) =>
+          (r.sec ? `<h4 class="lkSec">${r.sec}</h4>` : "") +
           `<div class="lkRow${i === LOOKS.row ? " on" : ""}" data-i="${i}"><span>${r.n}</span>` +
           (build ? `<b data-d="-1">‹</b><em>${r.show}</em><b data-d="1">›</b>` : `<em>${r.show}</em>`) +
           `</div>`,
       )
       .join("") +
     `</div>` +
-    (build ? "" : `<p class="lkDesc">${cur.d}</p>`) +
+    (cur.d ? `<p class="lkDesc">${cur.d}</p>` : "") +
     `<div class="lkBtns"><button class="btn" id="lkGo">${build ? W.go : "Wear it"}</button>` +
     (build ? "" : `<button class="btn alt" id="lkBack">Close the locker</button>`) +
     `</div>` +
-    `<small class="lkKeys">${build ? "↑ ↓ pick · ← → change" : "↑ ↓ pick"} · Enter ${build ? W.go.toLowerCase() : "wear it"}${build ? "" : " · Esc close · drag to turn"}</small>`;
+    `<small class="lkKeys">${build ? "Q E page · ↑ ↓ pick · ← → change" : "↑ ↓ pick"} · Enter ${build ? W.go.toLowerCase() : "wear it"}${build ? "" : " · Esc close · drag to turn"}</small>`;
   if (build) return void (MIRROR.key = null); // the reflection is drawn again next frame (mirrorTick)
   const worn = { outfit: looksOutfit(), head: null, arms: null, legs: null, suit: null };
   showPreview($("lkPrev"), {
@@ -86,7 +111,7 @@ function looksDraw() {
 }
 // open the panel: "build" (done(): when you are happy) or "wardrobe" (done(id): the clothes picked; back(): closed)
 function looksOpen(kind, done, back) {
-  Object.assign(LOOKS, { on: kind, row: 0, done, back });
+  Object.assign(LOOKS, { on: kind, row: 0, tab: 0, done, back });
   PREV_A = 0.35; // turned a little, so the face shows
   freeMouse();
   $("looks").style.display = "flex";
@@ -118,6 +143,14 @@ function looksBack() {
   looksClose();
   if (f) f();
 }
+// turn the builder's page (Look, Training) by d
+function looksTab(d) {
+  if (LOOKS.on !== "build") return;
+  LOOKS.tab = (LOOKS.tab + d + LOOK_TABS.length) % LOOK_TABS.length;
+  LOOKS.row = 0;
+  snd("blip");
+  looksDraw();
+}
 // one step of the keys or the pad: dy picks a row, dx changes it (the builder)
 function looksMove(dx, dy) {
   const rows = looksRows();
@@ -134,7 +167,8 @@ function looksKey(code) {
     { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0] }[code] ||
     { ArrowRight: [1, 0], KeyD: [1, 0] }[code];
   if (d) looksMove(...d);
-  else if (code === "Enter" || code === "KeyE" || code === "Space") looksDone();
+  else if (LOOKS.on === "build" && (code === "KeyQ" || code === "KeyE" || code === "Tab")) looksTab(code === "KeyQ" ? -1 : 1);
+  else if (code === "Enter" || code === "Space" || code === "KeyE") looksDone();
   else if (code === "Escape") looksBack();
   else return false;
   return true;
@@ -142,13 +176,15 @@ function looksKey(code) {
 // the pad while the panel is open (padMenu, 09-ui): the d-pad or stick moves, A is done, B closes the locker
 function looksPad(dx, dy) {
   looksMove(dx, dy);
+  if (pressed(4) || pressed(5)) looksTab(pressed(4) ? -1 : 1);
   if (pressed(0)) looksDone();
   else if (pressed(1)) looksBack();
 }
 // the mouse: a row picks it, its arrows change it, the buttons are done and close
 $("looks").addEventListener("click", e => {
-  const t = e.target.closest("[data-d], .lkRow, #lkGo, #lkBack");
+  const t = e.target.closest("[data-d], [data-tab], .lkRow, #lkGo, #lkBack");
   if (!t || !LOOKS.on) return;
+  if (t.dataset.tab) return looksTab(+t.dataset.tab - LOOKS.tab);
   if (t.id === "lkGo") return looksDone();
   if (t.id === "lkBack") return looksBack();
   const row = t.closest(".lkRow");

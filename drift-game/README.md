@@ -1110,8 +1110,11 @@ he goes on to knock at the next late payer). A new game (Main game on the start 
 stand and the glass), the panel on the left with rows for build, skin, head, jaw, nose, eyes, brows, hair, hair colour, beard and a mark,
 and your reflection in the glass changes as you pick. The reflection is a canvas over the glass (`#lkMirror`, `mirrorTick`): the room
 behind you is one picture taken from the glass looking back (`mirrorShot`), shown flipped, and you are drawn into it as far behind the
-glass as you stand in front of it, facing yourself. Enter ("Wake up") fades to black and you wake on the bunk to the knocks (`#intro`
-skips the builder for headless tools). You sleep in **pyjamas**
+glass as you stand in front of it, facing yourself. A second page, **Training** (Q / E, Tab, LB / RB), spends your first two stat
+points and two perk points (`LEVELUP.statStart` / `perkStart`; a new game counts points, `SK.free` off) on the five stats and each
+tree's root perk, with the words and what stops a pick under the list. "Done" closes it and the knocks come at the door while you
+stand there (`introKnocks`, `introAwake`): no waking on the bunk in a new game (`#intro` still starts on the bunk, without the
+builder, for headless tools). You sleep in **pyjamas**
 (`GEAR.pyjamas`: faded blue with pale stripes, `stripe` in a look paints every third column of the clothes, `boot` colours the feet: thick
 socks). The door will not open until you have dressed ("Not like this."): E on your locker swings its door open (`lockerOpen`, the
 clothes hanging inside) and turns you to it, and the **wardrobe panel** lists what hangs there (`INTRO_DATA.wardrobe.clothes`) with you

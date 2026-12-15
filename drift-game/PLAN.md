@@ -71,7 +71,7 @@ Each layer only uses the ones below it.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
   - [x] The look: a character builder at the bathroom mirror before you wake in a new game (`js/18ua-looks.js`: build, skin, head, jaw, nose,
-    eyes, brows, hair and its colour, beard, a mark), saved with the game. You wake in pyjamas and dress from your locker
+    eyes, brows, hair and its colour, beard, a mark), saved with the game, and your first two stat and two perk points. You start in pyjamas and dress from your locker
     (its door swings open, you pick from the clothes in it).
   - [ ] A background that sets your starting stats and kit.
 - [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,

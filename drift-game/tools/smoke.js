@@ -3620,7 +3620,8 @@ hide people
       // counted points (not test mode): one stat and one perk point a level
       SK.free = false;
       gainXp(1000);
-      r.levelled = SK.lv > 2 && statPtsFree() === SK.lv - 1 && perkPtsFree() === SK.lv - 1;
+      r.levelled =
+        SK.lv > 2 && statPtsFree() === LEVELUP.statStart + SK.lv - 1 && perkPtsFree() === LEVELUP.perkStart + SK.lv - 1;
       // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
       wearBuild("runGun");
       testLevel(20);
@@ -5152,17 +5153,37 @@ hide people
       looksKey("ArrowRight"); // skin
       r.changed = LOOK.build !== L0.build && LOOK.skin !== L0.skin && $("lkSide").textContent.includes("Broad");
       r.saved = saveData().parts.look.skin === LOOK.skin;
+      // the Training page: the first two stat points and two perk points, counted (not test mode)
+      looksKey("KeyE");
+      const counted = !SK.free && statPtsFree() === 2 && perkPtsFree() === 2;
+      looksKey("ArrowRight"); // Body 1
+      for (let i = 0; i < 5; i++) looksKey("ArrowDown");
+      looksKey("ArrowRight"); // its root perk, Lean
+      r.trained = counted && rankOf("body") === 1 && rankOf("lean") === 1 && statPtsFree() === 1 && perkPtsFree() === 1;
+      let knocks = 0;
+      const was = window.sfx;
+      window.sfx = (k, ...q) => (k === "knock" && knocks++, was(k, ...q));
       looksKey("Enter");
-      sim(0.5);
-      r.dark = INTRO.lock === "sleep" && $("lkMirror").style.display === "none";
-      sim(1);
-      r.wakes = !LOOKS.on && INTRO.lock === "wake" && Math.hypot(P.x - INTRO.bed.x, P.y - INTRO.bed.y) < 0.01;
+      sim(3);
+      window.sfx = was;
+      // no waking on the bunk: the knocks come while you stand at the mirror, then you are free
+      r.knocks =
+        !LOOKS.on &&
+        !INTRO.lock &&
+        knocks === 3 &&
+        $("lkMirror").style.display === "none" &&
+        $("cutFade").style.display === "none";
+      r.stays = Math.hypot(P.x - LEVEL.intro.mirror.stand[0], P.y - LEVEL.intro.mirror.stand[1]) < 0.01;
+      Object.assign(SK, { free: true });
+      resetSkills();
+      introHalt();
+      introStart(); // back to the plain start (the bunk, the knocks) for the checks after
       Object.assign(LOOK, L0);
       buildPlayer();
       return r;
     });
     check(
-      "intro: the character builder is you at the bathroom mirror before the wake; it changes your look and you wake",
+      "intro: a new game starts at the bathroom mirror: your look, two stat and two perk points, then the knocks",
       Object.values(build).every(Boolean),
       build,
     );

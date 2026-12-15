@@ -44,9 +44,9 @@ function introFade(v) {
   s.opacity = v.toFixed(3);
   s.background = "#000";
 }
-// start the intro: the bunk in Berth 31 in the dark, in your pyjamas with almost nothing, the knock. With `build`, the
-// character builder comes first (18ua): you at the bathroom mirror the night before; when you are done the picture goes
-// black, and you wake on the bunk to the knocks
+// start the intro: the bunk in Berth 31 in the dark, in your pyjamas with almost nothing, the knock. With `build` (a new
+// game), you are up already instead: at the bathroom mirror with the character builder (18ua: your look, and your first
+// stat and perk points); when you are done the knocks come at the door
 function introStart(build) {
   INTRO.on = true;
   INTRO.step = 1;
@@ -73,10 +73,10 @@ function introStart(build) {
   INTRO.knocks = INTRO_DATA.wake.knocks.slice();
   introFade(build ? 0 : 1);
   if (!build) return;
-  const S0 = introSpot("mirror").stand;
-  INTRO.bed = { x: P.x, y: P.y, a: P.a };
-  introPlace(...S0);
-  looksOpen("build", () => ((INTRO.lock = "sleep"), (INTRO.t = 0)));
+  Object.assign(SK, { lv: 1, xp: 0, free: false }); // a real new game: points are counted, the first few spent at the mirror
+  resetSkills();
+  introPlace(...introSpot("mirror").stand);
+  looksOpen("build", () => ((INTRO.lock = "knock"), (INTRO.t = 0)));
 }
 // stand you at x, y facing a, your eye there too, looking level
 const introPlace = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0 });
@@ -349,15 +349,26 @@ function introDress() {
     },
   );
 }
+// the knocks at your door that are due by time t of the lock
+function introKnocks(t) {
+  while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
+    INTRO.knocks.shift();
+    sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
+  }
+}
+// you are up and free after the knocks: the quest's first step, Hob's first call through the door, the first-time hint
+function introAwake() {
+  INTRO.lock = null;
+  toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
+  introCall(false);
+  INTRO.hint = true;
+}
 // every frame while the intro holds you (waking, the door opening, dressing, the lift): time, black, your eye
 function introLock(dt) {
   const t = (INTRO.t += dt),
     W0 = INTRO_DATA.wake;
   if (INTRO.lock === "wake") {
-    while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
-      INTRO.knocks.shift();
-      sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
-    }
+    introKnocks(t);
     introFade(clamp(1 - (t - W0.fadeFrom) / W0.fadeLen, 0, 1));
     const k = clamp((t - W0.riseFrom) / W0.riseLen, 0, 1),
       e = k * k * (3 - 2 * k);
@@ -365,12 +376,9 @@ function introLock(dt) {
     P.pitch = 45 * (1 - e);
     P.a = INTRO.a0 + angDiff(INTRO.a0, LEVEL.intro.stand[2]) * e; // turn to the door as you sit up
     if (t >= W0.riseFrom + W0.riseLen) {
-      INTRO.lock = null;
       P.cr = 0;
       P.pitch = 0;
-      toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
-      introCall(false);
-      INTRO.hint = true;
+      introAwake();
     }
   } else if (INTRO.lock === "open") {
     const D = DOORS[introDoorKey()],
@@ -421,15 +429,10 @@ function introLock(dt) {
     P.pitch = -6;
     introFade(0);
     mirrorTick();
-  } else if (INTRO.lock === "sleep") {
-    introFade(clamp(t / 0.9, 0, 1)); // done at the mirror: the picture goes black, and you wake on the bunk
-    if (t > 1.2) {
-      introPlace(INTRO.bed.x, INTRO.bed.y, INTRO.bed.a);
-      P.fov = P.fovK = 1;
-      INTRO.a0 = P.a;
-      INTRO.lock = "wake";
-      INTRO.t = 0;
-    }
+  } else if (INTRO.lock === "knock") {
+    introKnocks(t); // done at the mirror: the knocks at your door, the view eases back, then you are free
+    P.fov = P.fovK = 1 + 0.35 * clamp(1 - t / 0.8, 0, 1);
+    if (!INTRO.knocks.length) introAwake();
   } else if (INTRO.lock === "closet") {
     const c = introLocker(); // the locker's panel is open (18ua): you turn to look into it
     if (c) P.a += angDiff(P.a, Math.atan2(c.y - P.y, c.x - P.x)) * Math.min(1, dt * 6);
