@@ -94,10 +94,10 @@ function mkFoe(o) {
 // 18x-transit sets it while the lift car stands behind shut doors)
 let BUILD_NEAR = null;
 // go on with the parts of a build left for later (the light, 04-surfaces bakeMore; the nav grid, 13c navMore) for about this many
-// milliseconds; true when nothing is left
+// milliseconds; true when nothing is left (the floor's wear too, 04j-ground groundMore)
 function buildMore(ms) {
   const t0 = performance.now();
-  return bakeMore(ms) && navMore(ms - (performance.now() - t0));
+  return bakeMore(ms) && groundMore(ms - (performance.now() - t0)) && navMore(ms - (performance.now() - t0));
 }
 // build the level's map, floor and ceiling tiles, props and lamps, then bake its light
 function buildRoom() {
