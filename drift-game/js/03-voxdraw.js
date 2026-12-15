@@ -187,6 +187,18 @@ function usedOf(m) {
       const i = f[k + j];
       if (!seen[i]) ((seen[i] = 1), (out[n++] = i));
     }
+  // each used point's place in the lattice (x, y, z), worked out once so drawVox need not divide for every point every frame
+  const LX1 = m.X + 1,
+    LY1 = m.Y + 1,
+    at = new Uint16Array(n * 3);
+  for (let q = 0; q < n; q++) {
+    const i = out[q],
+      rr = (i / LX1) | 0;
+    at[q * 3] = i % LX1;
+    at[q * 3 + 1] = rr % LY1;
+    at[q * 3 + 2] = (rr / LY1) | 0;
+  }
+  m.usedAt = at;
   return (m.used = out.slice(0, n)); // in the order first met, as before
 }
 // a cheap test before anything is built or projected: could something of radius r (cells) standing at (cx,cy) show
@@ -210,9 +222,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
   }
   const X = m.X,
     Y = m.Y,
-    VSc = m.s,
-    LX1 = X + 1,
-    LY1 = Y + 1;
+    VSc = m.s;
   const { ax, ay, az, o } = voxAxes(m, cx, cy, fa, oz, tilt);
   const ctY = voxSeen(cx, cy, (Math.hypot(X, Y, m.Z) * VSc) / 2);
   if (!ctY) return null;
@@ -220,13 +230,13 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
     mxx = -1e9,
     mny = 1e9,
     mxy = -1e9;
-  const UL = m.used || usedOf(m); // only the lattice points some face uses
-  for (let q = 0; q < UL.length; q++) {
+  const UL = m.used || usedOf(m), // only the lattice points some face uses
+    UA = m.usedAt;
+  for (let q = 0, q3 = 0; q < UL.length; q++, q3 += 3) {
     const i = UL[q],
-      x = i % LX1,
-      rr = (i / LX1) | 0,
-      y = rr % LY1,
-      z = (rr / LY1) | 0;
+      x = UA[q3],
+      y = UA[q3 + 1],
+      z = UA[q3 + 2];
     const wx = o[0] + ax[0] * x + ay[0] * y + az[0] * z,
       wy = o[1] + ax[1] * x + ay[1] * y + az[1] * z,
       wz = o[2] + ax[2] * x + ay[2] * y + az[2] * z;

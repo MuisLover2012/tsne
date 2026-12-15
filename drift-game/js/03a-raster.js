@@ -19,26 +19,31 @@ const SPXL = new Float32Array(H),
   SPY = [0, -1];
 // the spans of a convex polygon, row by row (SPXL, SPXR and their depths, rows SPY)
 function polySpans(pts) {
+  const n = pts.length;
   let a = 1e9,
     b = -1e9;
-  for (const p of pts) {
-    if (p[1] < a) a = p[1];
-    if (p[1] > b) b = p[1];
+  for (let i = 0; i < n; i++) {
+    const py = pts[i][1];
+    if (py < a) a = py;
+    if (py > b) b = py;
   }
   const y0 = Math.max(0, Math.ceil(a - 0.5)),
-    y1 = Math.min(H - 1, Math.floor(b - 0.5)),
-    n = pts.length;
+    y1 = Math.min(H - 1, Math.floor(b - 0.5));
+  SPY[0] = y0;
+  SPY[1] = y1;
+  if (y0 > y1) return; // between two rows' centres (most far voxel faces): nothing to fill
   for (let y = y0; y <= y1; y++) {
     const sy = y + 0.5;
     let xl = 1e9,
       xr = -1e9,
       zl = 0,
       zr = 0;
-    for (let i = 0; i < n; i++) {
-      const p = pts[i],
-        q = pts[(i + 1) % n];
-      if ((p[1] <= sy && q[1] > sy) || (q[1] <= sy && p[1] > sy)) {
-        const t = (sy - p[1]) / (q[1] - p[1]),
+    for (let i = 0, p = pts[0]; i < n; i++) {
+      const q = pts[i + 1 === n ? 0 : i + 1],
+        py = p[1],
+        qy = q[1];
+      if ((py <= sy && qy > sy) || (qy <= sy && py > sy)) {
+        const t = (sy - py) / (qy - py),
           x = p[0] + t * (q[0] - p[0]),
           z = p[2] + t * (q[2] - p[2]);
         if (x < xl) {
@@ -50,14 +55,13 @@ function polySpans(pts) {
           zr = z;
         }
       }
+      p = q;
     }
     SPXL[y] = xl;
     SPXR[y] = xr;
     SPZL[y] = zl;
     SPZR[y] = zr;
   }
-  SPY[0] = y0;
-  SPY[1] = y1;
 }
 // fill a convex polygon in one flat palette shade, depth-tested
 function fillPoly(pts, col, lvl) {
@@ -67,7 +71,14 @@ function fillPoly(pts, col, lvl) {
     e = XE;
   }
   polySpans(pts);
-  for (let y = SPY[0]; y <= SPY[1]; y++) {
+  const y1 = SPY[1],
+    fb = FB,
+    zb = ZBUF,
+    bay = BAY,
+    mark = VMARK,
+    l8 = lvl * 8,
+    base = e + col * NL;
+  for (let y = SPY[0]; y <= y1; y++) {
     const xl = SPXL[y],
       xr = SPXR[y],
       zl = SPZL[y];
@@ -89,13 +100,13 @@ function fillPoly(pts, col, lvl) {
     }
     for (let x = x0; x <= x1; x++) {
       const iz = zl + (x + 0.5 - xl) * dz;
-      if (iz <= ZBUF[row + x]) continue;
-      ZBUF[row + x] = iz;
-      if (VMARK) MASK[row + x] = VMARK;
-      let l = (lvl * 8 + BAY[bo | (x & 3)]) | 0;
+      if (iz <= zb[row + x]) continue;
+      zb[row + x] = iz;
+      if (mark) MASK[row + x] = mark;
+      let l = (l8 + bay[bo | (x & 3)]) | 0;
       if (l > 40) l = 40;
       else if (l < 0) l = 0;
-      FB[row + x] = e + col * NL + l;
+      fb[row + x] = base + l;
     }
   }
 }

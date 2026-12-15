@@ -3,6 +3,18 @@
 Part of the game's notes; the index of all notes is `README.md`. File names here are from `drift-game/`.
 
 ## Tools
+- **Where the checks are:** `tools/smoke.js` is only the runner (helpers, sections, seeded luck). The checks are in
+  `tools/smoke/`, one file per part: `core-01-moving.js` ... `core-13-menu-controls.js`, `gpu.js`, `editor.js`,
+  `intro-01-row.js` ... `intro-04-engine-wear.js`, `lift.js`, `speed.js`, `deck.js`. Find a check with
+  `grep -n "text of the check" drift-game/tools/smoke/*.js`. The parts of one section run in order on the same page and share
+  one object (`SMK`): a part takes the names it uses from it at its top and hands on what later parts use at its end. Add a
+  check to the part it belongs to; for a new part, add a file and its name to the section's list in `smoke.js`.
+- `python3 tools/split.py js/FILE.js LINE:NAME:"TITLE" ...` (from `drift-game/`): cuts a long file into parts without changing
+  what the game does. Lines from LINE on move to `js/NAME.js` (the comment above LINE goes along), script tags are added
+  straight after the old file's in `index.html` and `editor.html`, and every part is checked to parse. Then add rows to
+  `docs/files.md` and run smoke.
+- `python3 tools/audit.py` (from `drift-game/`): unused functions, longest functions, repeated blocks, and the file checks:
+  every `js/` file is loaded by `index.html`, has a row in `docs/files.md`, and none is over 900 lines.
 - `node drift-game/tools/smoke.js` (`--shots` saves screenshots to /tmp). It runs in sections, each in its own browser context
   that is closed when the section ends (so memory is given back): `core` (the training room, most checks), `gpu`, `editor`,
   `intro` (the playable intro, Berth Row to the docks), `lift` (the lift ride and the chat), `speed` (frame cost of the intro places) and `deck`. To try just your part:

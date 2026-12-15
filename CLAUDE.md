@@ -8,12 +8,15 @@ no build step. **Read `drift-game/PLAN.md` first**: it says what we're building 
 
 ## Keep each change cheap
 The game is large. Never read whole files or the whole game. For each task:
-1. Find the right file in the table in `drift-game/README.md` ("Files"), then **locate code with grep**
-   (`grep -n "^function name" drift-game/js/*.js`) and read only that function (`sed -n 'A,Bp'`).
+1. Find the right file in the table in `drift-game/docs/files.md`, then **locate code with grep**
+   (`grep -n "^function name\|^const NAME" drift-game/js/*.js`) and read only that function (`sed -n 'A,Bp'`).
+   Notes are split by topic in `drift-game/docs/` (index in `drift-game/README.md`): read only the one you need
+   (`grep -n '^## ' drift-game/docs/*.md` lists every heading).
 2. Change it with small, targeted edits.
-3. Run **`node drift-game/tools/smoke.js`** (about 20 s; `--shots` for screenshots in /tmp). Add one check there for
-   each new feature. After changing combat numbers, also run `tools/rush.js` and `tools/tactical.js`.
-4. Update `README.md` (the section the change touches) and tick `PLAN.md`; publish; commit.
+3. Run **`node drift-game/tools/smoke.js`** (about 5 minutes for everything; `--only core`, `--only intro,lift` and
+   `--until "text"` run just a part; `--shots` for screenshots in /tmp). Add one check for each new feature, in the
+   part of `drift-game/tools/smoke/` it belongs to (`smoke.js` itself is only the runner). After changing combat numbers, also run `tools/rush.js` and `tools/tactical.js`.
+4. Update the notes in `drift-game/docs/` (the file and section the change touches) and tick `PLAN.md`; publish; commit.
 
 ## How drift-game is put together
 - Files load in order and share globals: a file may only call later files' code at runtime, not at load.
@@ -22,12 +25,15 @@ The game is large. Never read whole files or the whole game. For each task:
 - Numbers that gear or skills may change are read through `stat(key, base)`; sources use `addMod` / `dropMods`
   (`js/05b-stats.js`).
 - Every system with state registers a part with `saveable(name, save, load)` (`js/18-save.js`).
-- **A new system gets its own file** `js/NN-name.js`, a script tag in `index.html`, a row in the README's file table,
-  and a test room or setup to try it in isolation. Split a file once it passes ~2000 lines.
+- **A new system gets its own file** `js/NN-name.js`, a script tag in `index.html`, a row in `docs/files.md`,
+  and a test room or setup to try it in isolation. **Keep files small**: once one passes about 800 lines, cut it into
+  parts with `python3 tools/split.py` (run from `drift-game/`; it keeps the load order and checks every part). Parts of
+  one system share its number (`13-walk`, `13-shoot`, `13-view`, `13-world`, `13-overlay`).
 - **Content is data**: levels (rooms, lamps, guards, people) are files in `content/levels/`, one per place, format in
   `drift-game/content/README.md`. No level's details in `js/`. Items, skills and gear go in tables, not code.
 - One clear name per function, with a one-line comment above it. No copy-pasted variants.
-- Run `cd drift-game && python3 tools/audit.py` now and then: keep "never used" and "repeated blocks" at zero.
+- Run `cd drift-game && python3 tools/audit.py` now and then: keep "never used" and "repeated blocks" at zero, and its
+  file lists empty (not loaded, no row in `docs/files.md`, over 900 lines).
 - Format after big edits: `npx prettier@3.8.1 --print-width 130 --arrow-parens avoid --write "drift-game/js/*.js"`.
 - Performance: about 9 ms a frame in smoke's timing on this machine; don't let it creep up. Avoid allocating in
   per-pixel loops. For renderer changes, check the frames stay identical unless the change is meant to show.
@@ -65,7 +71,9 @@ The game is large. Never read whole files or the whole game. For each task:
 
 ## Publishing and git
 - drift-game is published as its own artifact (URL in `drift-game/README.md`); send every changed file with its path
-  (`index.html`, `css/style.css`, `js/NN-name.js`). The files already there stay. drift-core and drift-fp have their own.
+  (`index.html`, `css/style.css`, `js/NN-name.js`). The files already there stay. Before sending `index.html`, check
+  that the artifact holds every `js/` file it loads, in this branch's version: when files were cut into parts, send
+  all of `js/` once, or the old whole file and its new parts will clash. drift-core and drift-fp have their own.
 - Develop and push on branch `claude/lucid-heisenberg-3a468g`. Before committing:
   `rm -rf drift-game/shots drift-core/shots drift-fp/shots drift-dash/shots drift-fp/*.png drift-dash/*.png drift-dash/pics/*.png`.
 - Theme: distant, slightly dystopian future; no Western-European or real-world styling. Write replies in simple English.

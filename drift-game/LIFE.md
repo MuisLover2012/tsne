@@ -57,7 +57,7 @@ and the level file says `life: "berth-row"`.
 - **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
   something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
-  makes anyone else (see "How people look" in the README).
+  makes anyone else (see "How people look" in `docs/training-deck.md`).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).
 
 ## Focus: "look at this"

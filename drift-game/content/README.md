@@ -40,7 +40,7 @@ content/
 3. Go there with `useLevel("<id>")` (for now from the browser console; missions will call it).
 4. Add a smoke check that the level loads (`tools/smoke.js`).
 
-The level editor (`editor.html`, see the README's "Level editor") can also make a level or change one and **Export** it as text in
+The level editor (`editor.html`, see `docs/editor.md`) can also make a level or change one and **Export** it as text in
 this format; save that as `levels/<name>.js` and do step 2. Its Play-test button tries the level in the game before you export.
 
 Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loop to place a row of props is fine.
