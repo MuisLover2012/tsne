@@ -70,7 +70,7 @@ Each layer only uses the ones below it.
   carry (18e-loot); uniforms come from bodies and are worn from Apparel; chests to take from and store in (18g-chests). Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
-  - [x] The look: a character builder before you wake in a new game (`js/18ua-looks.js`: build, skin, head, jaw, nose,
+  - [x] The look: a character builder at the bathroom mirror before you wake in a new game (`js/18ua-looks.js`: build, skin, head, jaw, nose,
     eyes, brows, hair and its colour, beard, a mark), saved with the game. You wake in pyjamas and dress from your locker
     (its door swings open, you pick from the clothes in it).
   - [ ] A background that sets your starting stats and kit.

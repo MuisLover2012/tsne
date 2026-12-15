@@ -5143,20 +5143,26 @@ hide people
       introStart(true);
       r.open = LOOKS.on === "build" && INTRO.lock === "build" && $("looks").style.display === "flex";
       sim(4);
-      r.waits = INTRO.lock === "build" && $("cutFade").style.opacity === "1";
+      // you stand at the bathroom mirror, your reflection drawn over its glass; the knocks wait
+      r.mirror =
+        INTRO.lock === "build" && Math.hypot(P.x - LEVEL.intro.mirror.stand[0], P.y - LEVEL.intro.mirror.stand[1]) < 0.01;
+      r.glass = $("lkMirror").style.display === "block" && !!MIRROR.shot && $("lkMirror").width > 4;
       looksKey("ArrowRight"); // build
       looksKey("ArrowDown");
       looksKey("ArrowRight"); // skin
       r.changed = LOOK.build !== L0.build && LOOK.skin !== L0.skin && $("lkSide").textContent.includes("Broad");
       r.saved = saveData().parts.look.skin === LOOK.skin;
       looksKey("Enter");
-      r.wakes = !LOOKS.on && INTRO.lock === "wake" && INTRO.t === 0;
+      sim(0.5);
+      r.dark = INTRO.lock === "sleep" && $("lkMirror").style.display === "none";
+      sim(1);
+      r.wakes = !LOOKS.on && INTRO.lock === "wake" && Math.hypot(P.x - INTRO.bed.x, P.y - INTRO.bed.y) < 0.01;
       Object.assign(LOOK, L0);
       buildPlayer();
       return r;
     });
     check(
-      "intro: the character builder comes before the wake, changes your look and wakes you",
+      "intro: the character builder is you at the bathroom mirror before the wake; it changes your look and you wake",
       Object.values(build).every(Boolean),
       build,
     );

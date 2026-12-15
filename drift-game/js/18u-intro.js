@@ -45,7 +45,8 @@ function introFade(v) {
   s.background = "#000";
 }
 // start the intro: the bunk in Berth 31 in the dark, in your pyjamas with almost nothing, the knock. With `build`, the
-// character builder comes first (18ua), over the black, and the knocks wait until you are done
+// character builder comes first (18ua): you at the bathroom mirror the night before; when you are done the picture goes
+// black, and you wake on the bunk to the knocks
 function introStart(build) {
   INTRO.on = true;
   INTRO.step = 1;
@@ -70,9 +71,15 @@ function introStart(build) {
   INTRO.t = 0;
   INTRO.a0 = P.a;
   INTRO.knocks = INTRO_DATA.wake.knocks.slice();
-  introFade(1);
-  if (build) looksOpen("build", () => ((INTRO.lock = "wake"), (INTRO.t = 0)));
+  introFade(build ? 0 : 1);
+  if (!build) return;
+  const S0 = introSpot("mirror").stand;
+  INTRO.bed = { x: P.x, y: P.y, a: P.a };
+  introPlace(...S0);
+  looksOpen("build", () => ((INTRO.lock = "sleep"), (INTRO.t = 0)));
 }
+// stand you at x, y facing a, your eye there too, looking level
+const introPlace = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0 });
 // go to a level keeping everything of yours (the cutscene engine's trick), and place you where its spawn says
 function introGo(id) {
   const keep = { ...S };
@@ -407,9 +414,23 @@ function introLock(dt) {
       introFade(0);
       $("cutTitle").style.display = "none";
     }
-  } else if (INTRO.lock === "build")
-    introFade(1); // the character builder is open (18ua)
-  else if (INTRO.lock === "closet") {
+  } else if (INTRO.lock === "build") {
+    const S0 = introSpot("mirror").stand; // at the mirror with the character builder open (18ua)
+    introPlace(...S0);
+    P.fov = P.fovK = 1.35; // a closer look: the mirror fills the right of the picture, a little above your eye
+    P.pitch = -6;
+    introFade(0);
+    mirrorTick();
+  } else if (INTRO.lock === "sleep") {
+    introFade(clamp(t / 0.9, 0, 1)); // done at the mirror: the picture goes black, and you wake on the bunk
+    if (t > 1.2) {
+      introPlace(INTRO.bed.x, INTRO.bed.y, INTRO.bed.a);
+      P.fov = P.fovK = 1;
+      INTRO.a0 = P.a;
+      INTRO.lock = "wake";
+      INTRO.t = 0;
+    }
+  } else if (INTRO.lock === "closet") {
     const c = introLocker(); // the locker's panel is open (18ua): you turn to look into it
     if (c) P.a += angDiff(P.a, Math.atan2(c.y - P.y, c.x - P.x)) * Math.min(1, dt * 6);
     P.pitch += (-6 - P.pitch) * Math.min(1, dt * 6);

@@ -1,5 +1,6 @@
 // ===== how you look: the character builder before you wake, and the locker you dress from (the intro, 18u) =====
-// One glass panel (#looks) with a list down the left and you, turning, on the right (the suit menu's preview, 18c).
+// One glass panel (#looks) with a list down the left. In the locker you turn on the right (the suit menu's preview, 18c); the
+// builder is you at the bathroom mirror (the level's `intro.mirror`), the panel on the left and your reflection in the glass.
 // The builder ("build") steps through the rows of LOOK_ROWS and changes LOOK, the base everyone is made from (10-player);
 // the locker ("wardrobe") lists the clothes that hang in it (INTRO_DATA.wardrobe) and puts the one you pick on. Keys: up and
 // down pick a row, left and right change it, Enter (or E, Space) is done, Esc closes the locker; a pad's d-pad or stick, A and
@@ -74,7 +75,8 @@ function looksDraw() {
     `<div class="lkBtns"><button class="btn" id="lkGo">${build ? W.go : "Wear it"}</button>` +
     (build ? "" : `<button class="btn alt" id="lkBack">Close the locker</button>`) +
     `</div>` +
-    `<small class="lkKeys">${build ? "↑ ↓ pick · ← → change" : "↑ ↓ pick"} · Enter ${build ? W.go.toLowerCase() : "wear it"}${build ? "" : " · Esc close"} · drag to turn</small>`;
+    `<small class="lkKeys">${build ? "↑ ↓ pick · ← → change" : "↑ ↓ pick"} · Enter ${build ? W.go.toLowerCase() : "wear it"}${build ? "" : " · Esc close · drag to turn"}</small>`;
+  if (build) return void (MIRROR.key = null); // the reflection is drawn again next frame (mirrorTick)
   const worn = { outfit: looksOutfit(), head: null, arms: null, legs: null, suit: null };
   showPreview($("lkPrev"), {
     id: "look",
@@ -95,6 +97,8 @@ function looksOpen(kind, done, back) {
 function looksClose() {
   LOOKS.on = null;
   $("looks").style.display = "none";
+  $("lkMirror").style.display = "none";
+  MIRROR.shot = null;
   if (cv.requestPointerLock && !padOn()) cv.requestPointerLock();
 }
 // done: the builder's look is kept (your body is built again), or the picked clothes go on
@@ -152,6 +156,92 @@ $("looks").addEventListener("click", e => {
   looksMove(t.dataset.d ? +t.dataset.d : 0, 0);
   looksDraw();
 });
+// ---- the mirror: your reflection over the mirror cabinet's glass while you build ----
+// The room behind you is one picture taken from the glass looking back (mirrorShot), shown flipped; you are drawn into it as
+// far behind the glass as you stand in front of it, facing you, at the eye height you have. MIRROR.key: what it was drawn
+// for (redrawn when the look or the window changes)
+const MIRROR = { shot: null, key: null, body: null };
+// a point of the world on the screen, in the buffer's pixels, from this frame's camera (13-walk); d: how far ahead
+function screenAt(x, y, z) {
+  const rx = x - CX,
+    ry = y - CY,
+    d = INV * (-PY * rx + PX * ry);
+  return { x: (W / 2) * (1 + (INV * (DY * rx - DX * ry)) / d), y: HZ + ((CHt - z) * FV) / d, d };
+}
+// the picture of the room the mirror shows: drawn once from the glass looking back the way your look bounces off it
+function mirrorShot() {
+  const G = LEVEL.intro.mirror.glass,
+    was = { x: P.x, y: P.y, ex: P.ex, ey: P.ey, a: P.a },
+    c = document.createElement("canvas");
+  Object.assign(P, { x: G[0] - 0.03, ex: G[0] - 0.03, y: P.y, ey: P.y, a: Math.PI - P.a });
+  MODES.walk.draw(0);
+  present();
+  c.width = cv.width;
+  c.height = cv.height;
+  c.getContext("2d").drawImage(cv, 0, 0);
+  Object.assign(P, was);
+  MODES.walk.draw(0); // the camera back where you stand, for placing the glass on the screen
+  MIRROR.shot = c;
+}
+// each frame while you build: the reflection's canvas kept over the glass, drawn again when something changed
+function mirrorTick() {
+  const M = LEVEL.intro && LEVEL.intro.mirror;
+  if (!M || LOOKS.on !== "build") return;
+  if (!MIRROR.shot) return mirrorShot();
+  const [gx, gy, gw, z0, z1] = M.glass,
+    cs = [
+      screenAt(gx, gy - gw / 2, z1),
+      screenAt(gx, gy + gw / 2, z1),
+      screenAt(gx, gy + gw / 2, z0),
+      screenAt(gx, gy - gw / 2, z0),
+    ],
+    bx0 = Math.floor(Math.min(...cs.map(q => q.x))),
+    bx1 = Math.ceil(Math.max(...cs.map(q => q.x))),
+    by0 = Math.floor(Math.min(...cs.map(q => q.y))),
+    by1 = Math.ceil(Math.max(...cs.map(q => q.y))),
+    R = cv.getBoundingClientRect(),
+    key = [bx0, bx1, by0, by1, R.width, R.height, JSON.stringify(LOOK)].join();
+  if (key === MIRROR.key) return;
+  MIRROR.key = key;
+  const el = $("lkMirror"),
+    bw = bx1 - bx0,
+    bh = by1 - by0,
+    sx = R.width / W,
+    sy = R.height / H;
+  Object.assign(el.style, {
+    display: "block",
+    left: R.left + bx0 * sx + "px",
+    top: R.top + by0 * sy + "px",
+    width: bw * sx + "px",
+    height: bh * sy + "px",
+    clipPath: `polygon(${cs.map(q => ((100 * (q.x - bx0)) / bw).toFixed(2) + "% " + ((100 * (q.y - by0)) / bh).toFixed(2) + "%").join(",")})`,
+  });
+  el.width = bw;
+  el.height = bh;
+  const c = el.getContext("2d"),
+    u = cv.width / W;
+  c.imageSmoothingEnabled = false;
+  c.save();
+  c.scale(-1, 1); // the room, flipped: what is on your left shows on the mirror's left
+  c.drawImage(MIRROR.shot, (W - bx1) * u, by0 * u, bw * u, bh * u, -bw, 0, bw, bh);
+  c.restore();
+  // you, facing yourself, as far behind the glass as you stand before it
+  const me = screenAt(2 * gx - P.x, P.y, 0),
+    m = personModel({ ...GEAR_ST.worn, suit: null }),
+    { h } = voxPoints(m),
+    k = (VS * FV) / me.d,
+    body = (MIRROR.body = MIRROR.body || document.createElement("canvas"));
+  body.width = bw;
+  body.height = bh;
+  drawVoxTurn(body, m, 0, { k, x: bw - (me.x - bx0), y: me.y - ((h - 1) / 2) * k - by0, tilt: 0, dim: 0.8 });
+  c.save();
+  c.translate(bw, 0);
+  c.scale(-1, 1); // a mirror image of you
+  c.drawImage(body, 0, 0);
+  c.restore();
+  c.fillStyle = "rgba(170, 205, 215, 0.07)"; // the glass's own faint sheen
+  c.fillRect(0, 0, bw, bh);
+}
 // your face and build are part of a save (the base look; what you wear is the gear's, 18a)
 saveable(
   "look",

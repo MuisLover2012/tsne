@@ -296,6 +296,9 @@
       stand: [8.5, 10.3, -PI / 2],
       closet: { x: 8.55, y: 10.4 },
       closetProp: "locker",
+      // the character builder (js/18ua-looks.js): where you stand at the bathroom's mirror cabinet (x, y, facing), and its glass
+      // (the middle of its face x, y, its width, bottom and top), which faces west
+      mirror: { stand: [8.32, 14.3, -0.12], glass: [8.968, 14.3, 0.19, 0.536, 0.817] },
       goal: { x: 31.5, y: 7.9 },
     },
     market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7.6]] },

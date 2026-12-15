@@ -452,23 +452,25 @@ function voxPoints(m) {
   return p;
 }
 const RGB = PAL.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
-// draw a model turned by angle a, seen a little from above, filling the canvas; light from the upper left front
-function drawVoxTurn(cv, m, a) {
+// draw a model turned by angle a, seen a little from above, filling the canvas; light from the upper left front. `o` may
+// set its own scale and centre instead (k: pixels per voxel, x, y: where the model's middle goes), the tilt, and dim the light
+function drawVoxTurn(cv, m, a, o = {}) {
   const c = cv.getContext("2d"),
     { list, r, h } = voxPoints(m),
     ca = Math.cos(a),
     sa = Math.sin(a),
-    tilt = 0.38,
-    k = Math.min((cv.width * 0.86) / (2 * r), (cv.height * 0.8) / (h + 2 * r * tilt)),
-    W2 = cv.width / 2,
-    H2 = cv.height / 2,
+    tilt = o.tilt ?? 0.38,
+    k = o.k ?? Math.min((cv.width * 0.86) / (2 * r), (cv.height * 0.8) / (h + 2 * r * tilt)),
+    W2 = o.x ?? cv.width / 2,
+    H2 = o.y ?? cv.height / 2,
+    dim = o.dim ?? 1,
     pts = list.map(([x, y, z, v, ex, ey, up]) => {
       const rx = x * ca - y * sa,
         ry = x * sa + y * ca,
         nx = ex * ca - ey * sa,
         ny = ex * sa + ey * ca,
         light = 0.68 + 0.42 * Math.max(0, up) + 0.4 * Math.max(0, -0.5 * nx + 0.7 * ny) - 0.12 * Math.max(0, -up),
-        lit = v >= 16 ? 1.45 : light,
+        lit = v >= 16 ? 1.45 : light * dim,
         [cr, cg, cb] = RGB[v & 15];
       return [
         ry,
