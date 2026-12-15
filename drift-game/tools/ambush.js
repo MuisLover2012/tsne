@@ -65,16 +65,24 @@ const SHOTS = process.argv.includes("--shots");
       return held && fading;
     }),
   );
-  check("the boarding scene plays", await ev(() => CUT.on && CUT.sc.name === "ambush-aboard" && AMBU.stage === 1));
-  await ev(() => run(2));
-  await shot("1-aboard");
-  await ev(() => run(120, () => CUT.on));
   check(
-    "then you fly, far up the lane",
+    "at her lock with him, the scene of him walking up runs",
+    await ev(() => LEVEL.id === "runner-launch" && AMBU.stage === 1 && lifeOf("ambush-aboard").state === "run" && !CUT.on),
+  );
+  await ev(() => run(3));
+  await shot("1-aboard");
+  await ev(() => {
+    CUR.things.find(t => t.n === AMBUSH_DATA.aboard.helm.n).f();
+    run(0.2);
+  });
+  check(
+    "the helm casts off: you fly, far up the lane",
     await ev(() => MODE === "ship" && SH.x < -500 && SF.on && SF.on.id === "ambush"),
     await ev(() => [MODE, Math.round(SH.x)]),
   );
-  await ev(() => run(12));
+  await ev(() => run(8));
+  check("he talks on the way", await ev(() => AMBU.said >= 2));
+  await ev(() => run(18));
   check("they come out of the dark", await ev(() => SF.came && SF.foes.length >= 5));
   await shot("2-fight");
   // kill the first wave by script: a new one comes
@@ -91,12 +99,32 @@ const SHOTS = process.argv.includes("--shots");
     lostAt,
   );
   check(
-    "the blast scene plays aboard",
-    await ev(() => CUT.on && CUT.sc.name === "ambush-blast" && LEVEL.id === "runner-boarded"),
+    "back in her cockpit at the helm, the blast playing round you",
+    await ev(
+      () =>
+        !CUT.on &&
+        MODE === "walk" &&
+        LEVEL.id === "runner-boarded" &&
+        !!AMBU.hold &&
+        lifeOf("ambush-blast").state === "run" &&
+        !ENEMIES.length,
+    ),
   );
-  await ev(() => run(1));
+  await ev(() => run(AMBUSH_DATA.blast.hit + AMBUSH_DATA.blast.throw + 0.5));
+  const hid = () => Math.hypot(P.x - AMBUSH_DATA.blast.hide[0], P.y - AMBUSH_DATA.blast.hide[1]) < 0.05;
+  check(
+    "thrown behind the low wall, crouched, held",
+    await ev(`(${hid})() && P.cr > 0.8 && !!AMBU.hold`),
+    await ev(() => [P.x, P.y, P.cr]),
+  );
+  await ev(() => {
+    keys.KeyW = true;
+    run(1);
+    keys.KeyW = false;
+  });
+  check("you can't walk off while they take him", await ev(`(${hid})()`));
   await shot("3-blast");
-  await ev(() => run(120, () => CUT.on));
+  await ev(() => run(120, () => !!AMBU.hold));
   check(
     "you come to aboard, unarmed, boarders about",
     await ev(() => AMBU.stage === 2 && !S.armed && ENEMIES.filter(e => !e.dead).length === 4),

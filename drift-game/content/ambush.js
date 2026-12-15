@@ -1,10 +1,11 @@
-// ===== The ambush: what comes after the intro (the flow is js/18z-ambush.js, the scenes content/scenes/ambush.js) =====
+// ===== The ambush: what comes after the intro (the flow is js/18z-ambush.js, the people's scenes content/life/ambush.js) =====
 // On the dock the man asks which ship is yours; you take him aboard Runner Seven and fly for the Concord. Ships with no
 // lane lights come out of the dark: a fight you cannot win. The runner dies, the hit blows everyone apart inside her: you
 // land in the cockpit behind its low wall, unseen; the man is thrown aft, where the boarders take him at once and carry
 // him across to their big ship. Then you: take a gun from the footlocker, clear your own ship of the ones they left to
 // strip her, cross to their ship on a spacewalk (more of them on the way) and fight on aboard. No goal for it yet.
-// Only data here: the words, the fight in space, the crossing, and the two levels (your runner boarded, their ship).
+// It all plays in first person, round you, with no cutscenes: the people act in life scenes (content/life/ambush.js).
+// Only data here: the words, the fight in space, the crossing, and the levels (your runner at her berth, boarded, their ship).
 (() => {
   // the boarders' looks (the spacers of the opening, js/18n-scenes.js opening3), as guard gear: no helmet or visor over the breather
   const SP = { helmet: 0, visor: 0, bulk: false, mask: "breather", maskc: 0, goggles: 0, goggleGlow: 2, glove: 0 },
@@ -23,15 +24,36 @@
       id: "ambush",
       n: "Dead in the lane",
       d: "They took the man and left you for dead. They were wrong about that.",
-      steps: ["Survive", "Take a gun from the footlocker", "Clear your ship", "Cross to their ship", "Fight through their ship"],
+      steps: [
+        "Take him up to the helm and cast off",
+        "Survive",
+        "Take a gun from the footlocker",
+        "Clear your ship",
+        "Cross to their ship",
+        "Fight through their ship",
+      ],
     },
-    // the dock: your answer to "Which one is yours?", then the black and the boarding scene
+    // the dock: your answer to "Which one is yours?", the black, and you're at Runner Seven's lock with him
     dock: { answer: "Berth four. The small one, with the patches.", fade: 1.2 },
-    // the flight: where the runner starts (far up the lane, nose to the Concord), the fight, and how it ends whatever you do:
-    // after `doom` seconds of the fight the big ship opens up on you (`flak`: damage a burst, a burst every `every` s)
+    // aboard: he walks up to the bridge with you (life scene ambush-aboard, content/life/ambush.js); the helm casts off
+    aboard: {
+      level: "runner-launch",
+      helm: { x: 22.2, y: 6.5, n: "Helm", a: "cast off" },
+      step: "Take him up to the helm and cast off",
+    },
+    // the flight: where the runner starts (far up the lane, nose to the Concord), what he says on the way (seconds after you
+    // cast off, before the fight comes), the fight, and how it ends whatever you do: after `doom` seconds of the fight the big
+    // ship opens up on you (`flak`: damage a burst, a burst every `every` s)
     flight: {
       from: [-760, 18, 9],
       fight: "ambush",
+      talk: [
+        [2, "Runner", "Clear of the clamps. Six hours to the Concord, if the lanes stay quiet."],
+        [7, "Stranger", "Then let them stay quiet."],
+        [12, "Runner", "So what's in the box?"],
+        [16, "Stranger", "No questions. That was the arrangement."],
+        [21, "Stranger", "Runner. Something moved. Ahead, in the dark."],
+      ],
       doom: 70,
       flak: { dmg: 16, every: 0.45 },
       say: {
@@ -39,6 +61,11 @@
         wave: "More of them. They just keep coming.",
       },
     },
+    // the blast, played in the world (life scene ambush-blast): you sit at the helm until the hit at `hit` s into it, then you
+    // are thrown over `throw` s from the seat to behind the cockpit's low wall (`hide`) and held there, crouched, able to look,
+    // while they take him; when the scene ends the four who stay become the level's guards and you're free
+    // `peek`: [seconds after landing before you rise, seconds to rise, how crouched you stay (1 flat down, 0 standing)]
+    blast: { seat: [22.75, 6.5, 0], hit: 4, throw: 0.7, hide: [22.15, 5.45, Math.PI - 0.27], peek: [1.2, 1.5, 0.3] },
     // after the blast: you come to behind the cockpit's low wall (where the scene leaves you); the rest is the level
     ship: {
       level: "runner-boarded",
@@ -63,7 +90,7 @@
   addShipFight({
     id: "ambush",
     name: "No lane lights",
-    delay: 9,
+    delay: 24,
     say: "Two drives in the dark, no lane lights. Coming straight at you.",
     ships: [
       { type: "cutter", model: "raider", at: [-480, 60, 30], skill: 0.85, hull: 260 },
@@ -114,6 +141,7 @@
     lamps: [
       ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c),
       { x: 22, y: 6.4, r: 2.2, i: 0.7, c: [255, 50, 40], fl: "flicker" },
+      { x: 16.4, y: 6.7, r: 2.6, i: 0.9, c: [255, 50, 40], fl: "flicker" }, // lights the machinery bay: what you watch from behind the wall
       { x: 11.2, y: 6.6, r: 2.4, i: 0.6, c: [255, 50, 40] },
       { x: 5.5, y: 6.5, r: 2.4, i: 0.5, c: [255, 50, 40], fl: "buzz" },
     ],
@@ -143,6 +171,23 @@
     chests: [],
     airlock: { ...R.airlock, fight: "ambush-crossing" },
     grade: 1,
+    holds: [
+      [8, 6, 1],
+      [14, 6, 1],
+      [18, 6, 1],
+    ], // the hit jammed her inner doors open: from the cockpit you see down her length to the lock
+    life: "runner-boarded", // the blast and the taking, played round you (content/life/ambush.js)
+  });
+
+  // Runner Seven at her berth, the way the intro hands over: you come in by the lock with him, he walks up to the bridge with
+  // you (life scene ambush-aboard), and the helm casts off (js/18z-ambush.js)
+  addLevel({
+    ...R,
+    id: "runner-launch",
+    name: "Runner Seven",
+    cabin: null,
+    spawn: [2.4, 6.5, 0],
+    life: "runner-launch",
   });
 
   // their ship inside: the training deck's hull (the deck ship you walk in the demo room), dark and red, crewed by spacers

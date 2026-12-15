@@ -104,8 +104,8 @@ Each layer only uses the ones below it.
   `js/04f-docks.js`, `js/13r-dockships.js`, the `introDocks...` block in `18u-intro`, `addPerson` in `13j-people`.
   Round 5: the docks gone to rot (dead and failing lamps, dirty walls and floors, leaks, patches, dumped cargo; `DISARRAY.md`).
 - [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
-  everyone apart (he's taken), then clear your boarded runner, spacewalk across and fight aboard their ship (`18z-ambush`,
-  `content/ambush.js`, `content/scenes/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
+  everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, spacewalk across and fight aboard their ship (`18z-ambush`,
+  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
