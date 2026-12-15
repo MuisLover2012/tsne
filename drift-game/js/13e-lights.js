@@ -23,6 +23,9 @@ function dynLightsTick() {
     } else if (l.k === "flash")
       l.lv -= FDT * 5; // a blast's flash, dying away
     else if (l.k === "alarm") l.lv = HOSTILE ? (Math.sin(TIME * 9 + (l.ph || 0)) > -0.2 ? 1 : 0.1) : 0;
+    if (l.dead)
+      l.lv = 0; // shot out (13d)
+    else if (l.cracked) l.lv *= LIGHT_HIT.dim * flick; // cracked: dim and flickering
   }
 }
 // does light get from a to b: walk the map cells on the line, stopping at a wall or a closed door
@@ -107,23 +110,25 @@ function addDynLights() {
   dynLightsTick();
   // lights far from you are lost in the haze anyway: skip them
   const near = (x, y, r) => Math.abs(x - P.x) + Math.abs(y - P.y) < 20 + r;
-  for (const l of DLIGHTS) if (l.lv > 0.02 && near(l.x, l.y, l.r)) addLight(l.x, l.y, l.r, l.i * l.lv);
+  for (const l of DLIGHTS) if (l.lv > 0.02 && near(l.x, l.y, l.r)) addLight(l.x, l.y, l.r, l.i * l.lv, l.fa, l.half); // half: a cone (a torch)
   for (const e of ENEMIES)
     if (!e.dead && near(e.x, e.y, TORCH.r))
       addLight(e.x + Math.cos(e.fa) * 0.15, e.y + Math.sin(e.fa) * 0.15, TORCH.r, TORCH.i, e.fa, TORCH.half);
 }
 // glows for the post pass: the baked lamps that still work, the room lights that are on, and the torch lenses
 function glowLamps() {
-  const out = LAMPS.filter(l => !l.off);
-  for (const l of DLIGHTS) if (l.lv > 0.05) out.push({ x: l.x, y: l.y, r: l.r, i: l.i * l.lv, c: l.c });
+  const out = LAMPS.filter(l => !l.off && !l.dead);
+  for (const l of DLIGHTS)
+    if (l.lv > 0.05 && !l.unseen) out.push({ x: l.x, y: l.y, r: l.r, i: l.i * l.lv, c: l.c, z: l.z, cone: l.cone });
   chargeGlows(out);
+  pillarGlows(out);
   // the warning flare before a burst: a red glow at the visor
   for (const e of ENEMIES)
     if (!e.dead && e.tell > 0)
       out.push({
         x: e.x + Math.cos(e.fa) * 0.12,
         y: e.y + Math.sin(e.fa) * 0.12,
-        z: 0.66,
+        z: NECK_Z,
         r: 1.6,
         i: 1.2,
         c: [255, 50, 40],

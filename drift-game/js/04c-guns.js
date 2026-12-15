@@ -918,7 +918,7 @@ const gunModel = (lk = { skin: 4, suit: 9, acc: 4 }, supp, kind = "pistol", glow
         set(0, 59, 0, sy0 - 1, Math.ceil(eye + 0.5), 39, 255);
         set(27, 33, 0, sy0 - 1, Math.floor(eye - 1.5), 39, 255);
       }
-      if (lk) gunArms(set, lk, k.lh); // no look: the gun alone (the armoury)
+      if (lk) gunArms(set, lk, k.lh); // no look: the gun alone (item previews, the chest)
       // where you look along when aiming, and the muzzle (forward of the model's centre, and up), for the flash
       m0.eye = k.at.eye ?? 27.4;
       m0.muzF = muzzleEnd(g, k.at.bore ?? BORE) - 73;

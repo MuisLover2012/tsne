@@ -1,0 +1,81 @@
+# Life: how to write little scenes that play in the world
+
+People in a level can act out small scenes **while you keep control**: two runners argue and one shoves the other through a
+door, someone pounds on a door, a line of people waits for the washroom. A life scene is the **same script as a cutscene**
+(`CUTSCENES.md`, `ACTING.md`: cast, walks, poses, hands, moods, `say`, `door`, `sfx`) with a clock of its own, so any number
+run at once, with no camera, letterbox or fade and without holding the world (`js/18v-life.js`). The bodies, hands and
+touches are the cutscene engine's own (`compileScene`, `actorAt`, `castBody`).
+
+## Writing one
+Scripts are registered with `addLifeScene` (in `content/life/<level>.js`), and a level lists what starts each in `addLife`:
+
+```js
+addLifeScene(`
+scene trade "A ration brick for a charge pack"
+cast a = look "{'skin':12,'suit':14,'coat':true}" at 28.1 7.0 face E name "Runner" voice low
+cast b = look "{'skin':3,'suit':13}" at 28.9 7.0 face W name "Runner" voice woman
+cast brick = item brick at 28.1 7.0 0.45 hidden
+0     a hold brick offer
+1     say a "Two days of food for one charge?"
+2.5   say b "It's a dead pack."
+4     a give brick to b offer over 1.4
+`);
+addLife("berth-row", [
+  { scene: "trade", near: [28.5, 7, 7] },          // starts when you come within 7 cells of (28.5, 7)
+  { scene: "pound", near: [8.5, 7, 12], loop: true },
+  { scene: "hobround", event: "hobround" },          // started by lifeStart("hobround") or emit("life", { name: "hobround" })
+]);
+```
+and the level file says `life: "berth-row"`.
+
+- **Starting:** `near: [x, y, r]` (you come within r cells), `always: true` (from the first frame), `event: "name"`
+  (`lifeStart("name")`, or `emit("life", { name })`). Until it starts, the people stand where the cast lines put them.
+- **Ending:** a scene plays once and stays as its last moment left it (people inside a room behind a shut door, the door shut).
+  `loop: true` starts it over at its end: the script must finish where it began. Finished scenes are kept in the save.
+- **Times:** use absolute times (`2.5 say ...`) rather than `>` chains: a life scene should be as long as it needs to be, and
+  one that starts when you are 8 cells away must reach its point (a shove) while you are looking. Say lines `for` a time.
+- **Doors:** `door X Y shut|open|auto [over D]` holds a door (a `hold` on `DOORS[key]`, 13a doorTick) and leaves it so when the
+  scene ends. Doors held open at the start are the level's `holds: [[x, y, 0..1]]`.
+- **Speech:** a `say` is a bark over the speaker's head and a mumble voice (02c) placed in the room, only when you are within
+  `LIFE.ear` (9 cells). A speaker behind a door is heard muffled and not seen: cast them `hidden` with `voice muffled`.
+- **Sounds:** `sfx NAME [vol V]` plays from the scene's anchor (its `near` point, else its first person), louder when you are near.
+- **Music:** `music TUNE at X Y [vol V] [muffled]` loops one of the cutscene tunes (`TUNES` in `js/18o-cutsound.js`: `smoky`, a band;
+  `tired`, one slow horn alone) from that spot while the scene runs (`lifeMusic`, laid a loop at a time a little ahead). It is louder
+  near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.
+  `vol` scales it (a bar's background: .6); `muffled` always plays it dull, for a tune heard through a door from the next room: put a
+  scene with no one in it (a hidden item in the cast) in that room's life, `near` the door (the Well's `barhorn` does this for the Dry Cell).
+- **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Throw someone back (a shove) with a backward walk and a
+  reaction at the same moment: `venn react stumble` and `venn walk to 17.5 6.34 back ease stumble over .75` (real steps, arms
+  flailing); the one who shoves puts both hands on the chest (`touch both venn.chest flat`), leans in behind them, lets go as the
+  other goes, and follows through a step (`walk ... hold give`, so the arms come back from the push). Berth Row's `shove`.
+- **Turning:** a walk in a life scene never snaps round (`walkFacing`, js/18t-cutact.js): they turn into its first leg before
+  their steps start (a big turn waits up to 0.45 s, then they catch up), round its corners, and turn to its `face` after it.
+  Give a big `face` an `over` (`face E over .8`). A loop must end where and as it began (place, facing, pose), or it jumps.
+- **Overheard talk:** `${talkLines(1, [["a", "Hob been round?"], ["b", "Twice."], ["b", "!laugh"]], 8)}` writes the say lines of a
+  conversation timed to be read (15 letters a second, a breath between, `!cue` is a `react`) and the scene's end 8 s after the last line. Put a
+  place's extra talk in `content/life/<level>-talk.js`; a second `addLife` for a level adds to its list.
+- **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
+  something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
+- **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
+  makes anyone else (see "How people look" in the README).
+- Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).
+
+## Focus: "look at this"
+`focus ID [ID ...] [for D] [slow K] [zoom Z] [near R]` draws your eye to a beat that matters (the shove): your view eases round toward
+the middle of those people and holds there softly, the view closes in a little on far ones (`zoom`, default .14, scaled by how far
+they are), the rest of the place hushes (other scenes' talk is not barked, their sounds and music go quieter: `lifeHush`) and time
+slows a touch (`slow`, default .85; 1 for none). It is never a cut: it only adds a gentle turn to your own looking, so you keep walking
+and a small move of the mouse is drawn back. A hard flick (or the stick) breaks free and it stops pulling at once. It takes hold only
+within `near` cells (12) of something of it you can see, and lets go at `focus off`, after `for D`, or at the scene's end; put the
+`focus off` where the beat ends (the shove: when the door has shut). While it holds, that scene's people are acted every frame
+outside the life's build budget, like a cutscene's (`sc.vip`, 18t actModel). Code: `js/18v-focus.js` (`ATTN`).
+
+## Also in this file: the level's decay
+`fx` in a level: `{ k: "steam", x, y, z, dir, rate, speed, haze }` (a leak with real steam and haze), `{ k: "sparks", x, y, z, dir,
+every: [min, max], n }` (a bursting panel, with a light flash), `{ k: "short", x, y, z, dir, every }` (a shorting panel: fits of
+cracks with sparks, a blue-white flash and a zap), `{ k: "drip", x, y, z, every }` (a drop falls from z and splashes, with a plip). They run only
+within 16 cells of you.
+
+## From code
+`lifeStart(id)`, `lifeOf(id)` (`.state`: wait, run, done; `.t`), `LIFE.list`, `LIFE.speakers`, `lifeInit()` (after every room
+reset). Event `lifedone { name }` when a scene ends. Draw hooks: `lifeShadows`, `lifeDraw` (13-walk `drawBodies`).

@@ -24,7 +24,8 @@ The game is large. Never read whole files or the whole game. For each task:
 - Every system with state registers a part with `saveable(name, save, load)` (`js/18-save.js`).
 - **A new system gets its own file** `js/NN-name.js`, a script tag in `index.html`, a row in the README's file table,
   and a test room or setup to try it in isolation. Split a file once it passes ~2000 lines.
-- **Content is data**: items, skills, people and rooms go in tables, not code.
+- **Content is data**: levels (rooms, lamps, guards, people) are files in `content/levels/`, one per place, format in
+  `drift-game/content/README.md`. No level's details in `js/`. Items, skills and gear go in tables, not code.
 - One clear name per function, with a one-line comment above it. No copy-pasted variants.
 - Run `cd drift-game && python3 tools/audit.py` now and then: keep "never used" and "repeated blocks" at zero.
 - Format after big edits: `npx prettier@3.8.1 --print-width 130 --arrow-parens avoid --write "drift-game/js/*.js"`.

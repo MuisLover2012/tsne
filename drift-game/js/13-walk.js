@@ -6,6 +6,7 @@ function solid(x, y) {
   if (t === "D") return DOORS[(y | 0) * MW + (x | 0)].open < 0.85;
   return true;
 }
+// is there a clear line from a to b: no wall or shut door on it
 function los(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.1);
@@ -18,7 +19,7 @@ function los(ax, ay, bx, by) {
 // stand at a spot, facing angle a, at rest
 function goWalk(x, y, a) {
   MODE = "walk";
-  WPARTS = [];
+  fxClear();
   P = {
     x,
     y,
@@ -85,6 +86,7 @@ function goHostile(msg, at = [P.x, P.y]) {
   HOSTILE = true;
   for (const e of ENEMIES) {
     e.alT = TIME;
+    if (!e.dead && !(e.aggro && e.lost < 1)) alarmGuess(e, at); // only heard the call: where you are, roughly (13n)
     e.aggro = true;
     if (e.st !== "fight" && e.st !== "cover") {
       e.st = "chase";
@@ -105,25 +107,57 @@ function toggleGun() {
 }
 // ===== combat =====
 function drawEnemy(e) {
+  const b = enemyBody(e);
+  return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean);
+}
+// someone going down (a guard or one of the market's people): they topple away from the shot (ddx, ddy), faster as
+// they fall, and come to rest lying with their lowest point on the deck. Returns the lean and the lift for drawVox
+function topple(o, m, fa) {
+  const k = Math.min(1, (o.dieT ?? 1) / 0.45),
+    th = (k * k * Math.PI) / 2,
+    dx = o.ddx ?? -Math.cos(fa),
+    dy = o.ddy ?? -Math.sin(fa),
+    dl = Math.hypot(dx, dy) || 1,
+    rel = fa - Math.atan2(dy, dx); // which way they fall, seen from the body
+  if (o.restM !== m || o.restA === undefined || Math.abs(angDiff(o.restA, rel)) > 0.02) {
+    o.restM = m; // how far to lift the body once it lies flat, so its lowest point rests on the deck (once per fall)
+    o.restA = rel;
+    o.restZ = -voxLowest(m, fa, [(dx / dl) * (Math.PI / 2), (dy / dl) * (Math.PI / 2)]);
+  }
+  return { lean: [(dx / dl) * th, (dy / dl) * th], oz: Math.sin(th) * o.restZ };
+}
+// how a guard is drawn this frame: the model and where it stands, faces and leans (also the grip's contact check, 13l)
+function enemyBody(e) {
   const fa = e.fa ?? Math.PI / 2,
     F = [Math.cos(fa), Math.sin(fa)];
   // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
   if (e.dead) {
-    const k = Math.min(1, (e.dieT ?? 1) / 0.45),
-      th = (k * k * Math.PI) / 2,
-      dx = e.ddx ?? -F[0],
-      dy = e.ddy ?? -F[1],
-      dl = Math.hypot(dx, dy) || 1;
-    return drawVox((e.vox || EV).idle, e.x, e.y, fa, false, Math.sin(th) * 0.09, [(dx / dl) * th, (dy / dl) * th]);
+    // slung over a shoulder (15f) or dragged by the ankles (13b): the pose and tilt whoever holds it gives it
+    if (e.drape) return { m: e.drape.m, x: e.x, y: e.y, fa, flash: false, oz: e.lift || 0, lean: e.drape.lean };
+    const m = (e.vox || EV).idle,
+      t = topple(e, m, fa),
+      fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
+    const lean = [t.lean[0] + (e.fdx || 0) * fl, t.lean[1] + (e.fdy || 0) * fl];
+    return { m, x: e.x, y: e.y, fa, flash: false, oz: t.oz + (e.lift || 0), lean };
   }
   const war = HOSTILE || e.aggro,
-    aim = war && e.st === "fight" && e.lost < 1,
+    aim = aimsGun(e), // gun up whenever it may shoot (13c)
     cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
-  e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7);
+  if (e.crkT !== TIME) e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7); // once a frame
+  e.crkT = TIME;
   e.crouch = e.crk > 0.5; // sink and rise over a few frames
-  const bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.crk, Math.hypot(e.vx || 0, e.vy || 0) > 1.8 ? "run" : null);
-  let lx = (e.vx || 0) * 0.04,
-    ly = (e.vy || 0) * 0.04; // lean into the run
+  const vx = e.vx || 0,
+    vy = e.vy || 0,
+    fw = vx * F[0] + vy * F[1], // pace along the way they face
+    sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
+  // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
+  const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
+  const mode = e.slideT > 0 ? "slide" : side || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
+    bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.slideT > 0 ? 0 : e.crk, mode);
+  const lk = e.slideT > 0 ? 0 : 0.04, // a slide leans back instead, feet first, rising as it slows
+    back = e.slideT > 0 ? -0.35 * Math.min(1, e.slideT / 0.2) : 0;
+  let lx = (side ? F[0] * fw : vx) * lk + F[0] * back,
+    ly = (side ? F[1] * fw : vy) * lk + F[1] * back; // lean into the run (not sideways: a side-step stays upright)
   if (e.fl > 0) {
     const k = e.fl / 0.25;
     lx += e.fdx * 0.35 * k;
@@ -134,8 +168,16 @@ function drawEnemy(e) {
     lx -= F[0] * 0.12 * k;
     ly -= F[1] * 0.12 * k;
   } // kick back on firing
-  return drawVox(bp.m, e.x, e.y, fa, e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75), bp.oz, [lx, ly]);
+  const flash = e.flash > 0 || (e.holo && Math.sin(TIME * 23 + e.x * 9) > 0.75),
+    tp = e.tip; // knocked over: tipped [x, y] and raised off the deck (15g battering ram)
+  if (tp) {
+    lx += tp[0];
+    ly += tp[1];
+  }
+  // lift: held up in a grip (13l); holdM: the pose someone holding them forces (15g human shield)
+  return { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
 }
+// is there a prop taller than h on the line between a and b
 function coverBetween(ax, ay, bx, by, h) {
   const d = Math.hypot(bx - ax, by - ay),
     n = Math.ceil(d / 0.08);
@@ -143,25 +185,42 @@ function coverBetween(ax, ay, bx, by, h) {
     const t = i / n,
       x = ax + (bx - ax) * t,
       y = ay + (by - ay) * t;
-    for (const p of PROPS) if (p.h > h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
+    for (const p of PROPS) if (!p.gone && p.h > h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
   }
   return false;
 }
+// the prop at a point in the air, if any (null if none)
 function propHit(x, y, z) {
-  for (const p of PROPS) if (z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return true;
-  return false;
+  for (const p of PROPS) if (!p.gone && z < p.h && Math.abs(x - p.x) < p.hx && Math.abs(y - p.y) < p.hy) return p;
+  return null;
 }
-// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour. A silenced sneak
-// shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head drops it; a heavy's plates
-// hold against both
-const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2 };
-function shotDamage(e, head, unaware) {
-  const base =
-    (head ? stat("headMul", 1) : 1) *
-    (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
-    (S.supp ? SHOT.supp : 1) *
-    (unaware ? SHOT.sneak : 1);
-  return base * (1 - (head ? e.armH || 0 : e.armB || 0));
+// gun damage: body or head, doubled on a guard who hasn't seen you (a sneak shot), cut by armour (less with armour
+// piercing). A silenced sneak shot to the body leaves a trooper badly hurt (about 39 of 100 left), one to the head
+// drops it; a heavy's plates hold against both. Now and then a round is a critical hit (critCh, Focus): crit times
+// harder, and the hit marker shows it (P.crit). Crit chances never add up: the highest one that applies wins (statBest,
+// and perks through the "shotroll" event). loc: where it hit ("head", "back", "chest", "legs")
+const SHOT = { body: 34, head: 85, supp: 0.9, sneak: 2, crit: 1.5 };
+function shotDamage(e, head, unaware, loc = head ? "head" : "chest") {
+  const R = { who: e, loc, ch: statBest("critCh", 0), mul: stat("critMul", SHOT.crit), kill: 0, dmg: 1, crit: false };
+  emit("shotroll", R);
+  const crit = (R.crit = Math.random() < R.ch),
+    base =
+      (head ? stat("headMul", 1) : 1) *
+      (((head ? SHOT.head : SHOT.body) * stat("damage", 1)) / Math.round(stat("pellets", 1))) *
+      (S.supp ? SHOT.supp : 1) *
+      (unaware ? stat("sneak", SHOT.sneak) : 1) *
+      (crit ? R.mul : 1) *
+      R.dmg;
+  if (crit) P.crit = 0.6;
+  const dmg = base * (1 - (head ? e.armH || 0 : e.armB || 0) * Math.max(0, 1 - stat("armorPierce", 0)));
+  return crit && Math.random() < R.kill ? Math.max(dmg, (e.hp || 0) + 1) : dmg;
+}
+// where a round struck a guard: the head, the back (from behind, at chest height), the chest or the legs
+function guardLoc(e, iz, dx, dy) {
+  const k = e.crouch ? 0.73 : 1;
+  if (iz > NECK_Z * k) return "head";
+  if (iz < NECK_Z * k * 0.45) return "legs";
+  return dx * Math.cos(e.fa ?? 0) + dy * Math.sin(e.fa ?? 0) > 0.35 ? "back" : "chest";
 }
 // a guard shot who stays up: it yells and drops into search mode where it thinks the shot came from; only a guard that
 // can actually see you spots you. Those close enough to hear the yell come too
@@ -181,7 +240,8 @@ function shotReact(e) {
   heardThing(e.x, e.y, 5, e);
 }
 // hurt a guard (a strike): flinch, knockback, stagger; down at zero
-function hurtFoe(e, dmg, dx, dy, kb, stag) {
+// how: what did it ("strike", or "blast" for a blast that doesn't give you away)
+function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   if (e.dead) return;
   e.hp -= dmg;
   e.flash = 0.1;
@@ -191,8 +251,8 @@ function hurtFoe(e, dmg, dx, dy, kb, stag) {
   e.kvx = dx * kb;
   e.kvy = dy * kb;
   e.stag = Math.max(e.stag || 0, stag);
-  emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how: "strike" });
-  goHostile();
+  emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how });
+  if (how !== "blast") goHostile();
   P.hm = 0.18;
   P.hmh = false;
   P.hmk = false;
@@ -202,8 +262,7 @@ function hurtFoe(e, dmg, dx, dy, kb, stag) {
     e.ddx = dx;
     e.ddy = dy;
     P.hmk = true;
-    sfx("kill");
-    LOOT.push({ x: e.x, y: e.y, n: 6 });
+    sfx("kill"); // what it carried stays on the body, to search (18e)
   } else sfx("hitb");
 }
 // how far a strike has gone, 0 to 1 and back: a short wind-up, a fast snap out, a slower pull back (t: 1 to 0 over P.mel)
@@ -271,60 +330,37 @@ function drawPunch(t) {
     0.75,
   );
 }
+// a spray of n bits round (x, y, z) in the palette colours cols: blood, chips, sparks (05c-fx chipKind)
 function burst(x, y, z, n, cols) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283,
       v = 0.5 + Math.random() * 1.6;
-    WPARTS.push({
+    fxEmit(
+      chipKind(cols[i % cols.length]),
       x,
       y,
       z,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      vz: Math.random() * 1.8,
-      g: 5,
-      life: 0.18 + Math.random() * 0.3,
-      c: cols[i % cols.length],
-    });
-  }
-  if (WPARTS.length > 220) WPARTS.splice(0, WPARTS.length - 220);
-}
-function updParts(dt) {
-  for (let i = WPARTS.length - 1; i >= 0; i--) {
-    const p = WPARTS[i];
-    p.vz -= p.g * dt;
-    const ox = p.x,
-      oy = p.y;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    if (solid(p.x, p.y)) {
-      p.x = ox;
-      p.y = oy;
-      p.vx *= -0.3;
-      p.vy *= -0.3;
-    }
-    if (p.z < 0) {
-      p.z = 0;
-      if (p.cas && !p.b) {
-        p.b = 1;
-        sfx("tink", 0.5);
-      }
-      p.vz = -p.vz * 0.35;
-      p.vx *= 0.5;
-      p.vy *= 0.5;
-    }
-    p.life -= dt;
-    if (p.life <= 0) WPARTS.splice(i, 1);
+      Math.cos(a) * v,
+      Math.sin(a) * v,
+      Math.random() * 1.8,
+      0.18 + Math.random() * 0.3,
+    );
   }
 }
+// a gunshot at the muzzle (x, y, z) pointing (c, s): a blink of light and a wisp of smoke drifting off it (05c-fx)
+function muzzleFx(x, y, z, c, s) {
+  fxEmit("flash", x + c * 0.04, y + s * 0.04, z, 0, 0, 0, 0.05, 1);
+  fxBurst("gunsmoke", x + c * 0.05, y + s * 0.05, z, 3, 0.9, 0.9, { dir: [c, s, 0.2], spread: 0.5 });
+}
+// how far a ray goes from (x, y) along (dx, dy) before a wall (14 at most)
 function rayWall(x, y, dx, dy) {
   for (let t = 0.05; t < 14; t += 0.02) if (solid(x + dx * t, y + dy * t)) return t;
   return 14;
 }
 // a hit on you: armour (14-armor) takes its share through the "youhurt" event, health takes the rest.
-// Returns true if it put you down
+// Returns true if it put you down. Nothing lands while P.safe (a game time) is ahead: a killcam keeps it there
 function hurtYou(dmg, how) {
+  if (TIME < (P.safe || 0)) return false;
   const h = { dmg, how };
   emit("youhurt", h);
   S.hp = Math.max(0, S.hp - Math.round(h.dmg));
@@ -361,18 +397,25 @@ function lootTick() {
         continue;
       }
       S.res += l.n;
-      toast("+" + l.n + " pistol cells", 1.2);
+      toast("+" + l.n + " pistol packs", 1.2);
     }
   }
 }
+// start a reload
 function startReload() {
   P.rel = relTime();
   sfx("reload");
 }
 // the gun: drawing and holstering take a moment; aiming, recoil, spread, reloading, the trigger
 function gunTick(dt) {
-  P.gun = clamp(P.gun + (S.armed ? 3 : -3) * dt, 0, 1);
-  P.low += ((P.run || P.slide > 0 || P.vault || P.thr > 0 || P.drag ? 1 : 0) - P.low) * Math.min(1, dt * 9);
+  P.gun = clamp(P.gun + (S.armed ? 1 / stat("swap", 0.33) : -3) * dt, 0, 1); // a gun comes up in "swap" seconds (Reflex: quicker)
+  const slideAim = P.slide > 0 && stat("slideAim", 0) > 0; // Slide shot (15e): a slide doesn't spoil your aim
+  P.low +=
+    ((P.run || (P.slide > 0 && !slideAim) || (P.wall && P.wall.kind === "hang") || P.vault || P.thr > 0 || P.drag || P.busy > 0
+      ? 1
+      : 0) -
+      P.low) *
+    Math.min(1, dt * 9);
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
@@ -382,7 +425,9 @@ function gunTick(dt) {
   P.bloom = Math.max(0, P.bloom - dt * 0.09);
   P.sp =
     stat("spread", 1) *
-    (0.004 + P.bloom + Math.min(1, P.spd / 2) * 0.045 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0)) *
+    (0.004 +
+      P.bloom +
+      (slideAim ? 0 : Math.min(1, P.spd / 2) * 0.045 + (P.dodgeT > 0 || P.slide > 0 ? 0.03 : 0) + (P.jz > 0 ? 0.025 : 0))) *
     (1 - 0.75 * P.ads) *
     (1 - 0.3 * P.cr);
   if (P.rel > 0) {
@@ -411,7 +456,7 @@ function gunTick(dt) {
     shootWalk();
     P.cd = P.burstLeft > 0 ? 0.06 : stat("fireCd", 0.26);
   }
-  const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag;
+  const trig = ((mouseDown && document.pointerLockElement) || keys.KeyJ) && !P.vault && !P.drag && !(P.busy > 0); // busy: bandaging (15i)
   if (trig) {
     if (!S.armed) {
       if (!P.trig) toggleGun();
@@ -467,14 +512,17 @@ function splashAt(x, y, z, hit) {
 }
 // fire one round: kick, noise and flash, then a true 3D hitscan from the crosshair (plus spread), and what it hits
 function shootWalk() {
+  if (MODE === "eva") return evaFire(); // out on a spacewalk (17b)
   fireKick();
   // a scatter gun fires several pellets in a wider cone, each doing its share of the damage
   const n = Math.round(stat("pellets", 1));
-  for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0);
+  for (let i = 0; i < n; i++) shootRound(n > 1 ? 0.035 : 0, n);
   ejectCasing();
+  if (GW)
+    fxBurst("gunsmoke", GW[0] + DX * 0.12, GW[1] + DY * 0.12, GW[2] + 0.05, 2, 0.6, 0.8, { dir: [DX, DY, 0.3], spread: 0.6 }); // smoke off your barrel
 }
 // one round (or pellet) from the crosshair, spread by your aim plus any extra cone
-function shootRound(cone) {
+function shootRound(cone, n = 1) {
   const sp = P.sp + cone,
     ca = P.a + seekBend() + (Math.random() - 0.5) * 2 * sp,
     rv = (Math.random() - 0.5) * 2 * sp,
@@ -486,6 +534,7 @@ function shootRound(cone) {
     iy = CY + dy * h.t,
     iz = h.zAt(h.t);
   P.tr = { x: ix, y: iy, z: iz };
+  hazeLine(CX, CY, ix, iy, HAZE.trail); // a faint trail of the round's smoke hangs in the air (05d-haze)
   if (stat("beam", 0) > 0)
     addTrail(
       [
@@ -497,11 +546,17 @@ function shootRound(cone) {
     );
   if (stat("splash", 0) > 0) splashAt(ix - dx * 0.1, iy - dy * 0.1, iz, who);
   nearMiss(CX, CY, ix, iy, who);
+  bulletFlight(CX, CY, ix, iy); // the round tearing off downrange (02b-acoustics)
   const sneakNpc = h.kind === "npc" && unaware(who); // before the bang reaches them
   emit("shot", { x: P.x, y: P.y, quiet: !!S.supp, hit: h.kind, who, ax: CX, ay: CY, bx: ix, by: iy });
   if (h.kind === "npc") shotHitPerson(who, iz, dx, dy, sneakNpc);
   else if (h.kind === "enemy") shotHitGuard(who, ix, iy, iz, dx, dy);
-  else if (!(h.kind === "ceil" && shootLamp(ix, iy))) shotHitSurface(ix, iy, iz, dx, dy);
+  else if (h.kind === "prop" && hitProp(who, ix, iy, iz, dx, dy, (SHOT.body * stat("damage", 1)) / n, "you"))
+    shotHitSurface(ix, iy, iz, dx, dy, true);
+  else if (!(h.kind === "ceil" && shootLamp(ix, iy))) {
+    if (h.kind === "wall") hitPillar(ix + dx * 0.03, iy + dy * 0.03, (SHOT.body * stat("damage", 1)) / n, "you", iz, dx, dy); // 13p
+    shotHitSurface(ix, iy, iz, dx, dy, false, h.kind);
+  }
 }
 // recoil, as stats a gun sets (15a WKICK): up (view climb per shot, in pitch units), ramp (how much more each shot in a
 // string climbs, by the tenth), drift (a steady pull sideways per shot, radians), wave (a sideways sway that follows
@@ -511,7 +566,7 @@ const KICK0 = { up: 3.8, ramp: 0, drift: 0, wave: 0, jitter: 0.012, recover: 7, 
 const kick = k => stat("kick_" + k, KICK0[k]);
 // the pistol going off: ammo, noise, rumble, recoil kick, muzzle flash and growing spread
 function fireKick() {
-  S.mag--;
+  if (!(stat("freeShot", 0) > 0 && Math.random() < stat("freeShot", 0))) S.mag--; // a rage (15c) can keep the magazine full
   // a loud shot carries at least 10 cells whatever quietens it; a suppressed one a few cells, and anyone who sees
   // you fire it notices (stealthNoise)
   stealthNoise(P.x, P.y, S.supp ? 4 * stat("gunNoise", 1) + 1 : Math.max(10, FIGHT.gun * stat("gunNoise", 1)), !!S.supp);
@@ -539,7 +594,7 @@ function fireKick() {
 function traceShot(dx, dy, rv) {
   const den = H / 2 - HZ + rv * FV,
     zAt = t => CHt - (den * t) / FV;
-  const h = { kind: "wall", who: null, t: rayWall(CX, CY, dx, dy), zAt };
+  const h = { kind: "wall", who: null, t: rayWall(CX, CY, dx, dy), zAt, dx, dy };
   const surf = den > 0 ? ["floor", (CHt * FV) / den] : den < 0 ? ["ceil", ((CHt - (CUR.ceil || 1)) * FV) / den] : null;
   if (surf && surf[1] < h.t) [h.kind, h.t] = surf;
   // bodies: an upright cylinder, lower when crouched (or cowering, or sitting to eat)
@@ -551,24 +606,29 @@ function traceShot(dx, dy, rv) {
     if (pr < 0.1 || pp > 0.2) return;
     const t = pr - Math.sqrt(0.04 - pp * pp),
       z = zAt(t);
-    if (t > 0 && t < h.t && z > 0 && z < (low ? 0.58 : 0.8)) [h.kind, h.who, h.t] = [kind, o, t];
+    if (t > 0 && t < h.t && z > 0 && z < TOP_Z * (low ? 0.73 : 1)) [h.kind, h.who, h.t] = [kind, o, t];
   };
-  for (const e of ENEMIES) if (!e.dead) body("enemy", e, e.crouch);
+  for (const e of ENEMIES) if (!e.dead && !e.held) body("enemy", e, e.crouch); // not someone you're holding
   for (const p of PEOPLE) if (!p.dead && !p.enemy) body("npc", p, p.act === "cower" || p.act === "eat");
-  for (let t = 0.2; t < h.t; t += 0.03)
-    if (propHit(CX + dx * t, CY + dy * t, zAt(t))) {
-      [h.kind, h.who, h.t] = ["prop", null, t];
+  for (let t = 0.2; t < h.t; t += 0.03) {
+    const pr = propHit(CX + dx * t, CY + dy * t, zAt(t));
+    if (pr) {
+      [h.kind, h.who, h.t] = ["prop", pr, t];
       break;
     }
+  }
+  h.body = body;
+  emit("trace", h);
   return h;
 }
 // a round into one of the market's people: the same as a guard (headshots, the sneak multiplier on someone going
 // about their day), then their own reaction (13j)
 function shotHitPerson(p, iz, dx, dy, sneak) {
-  const head = iz > (p.act === "cower" || p.act === "eat" ? 0.48 : 0.66);
+  const head = iz > NECK_Z * (p.act === "cower" || p.act === "eat" ? 0.73 : 1);
   P.hm = 0.18;
   P.hmh = head;
   const dmg = shotDamage(p, head, sneak);
+  impactAt("flesh", p.x, p.y, 0.7);
   hurtPerson(p, dmg, dx, dy);
   P.hmk = p.dead;
   emit(p.dead ? "kill" : "hurt", { who: p, dmg, how: "shot" });
@@ -583,12 +643,12 @@ function shotHitPerson(p, iz, dx, dy, sneak) {
 }
 // a round into a guard: damage (helmets, plates, the sneak multiplier), flinch, stagger, knockback; down, or it reacts
 function shotHitGuard(e, ix, iy, iz, dx, dy) {
-  const head = iz > (e.crouch ? 0.48 : 0.66); // the helmet, above your own eye line: aim up a touch for the head
+  const head = iz > NECK_Z * (e.crouch ? 0.73 : 1); // the helmet, above your own eye line: aim up a touch for the head
   e.fl = 0.25;
   e.fdx = dx * (head ? 1 : 0.6);
   e.fdy = dy * (head ? 1 : 0.6);
   const sneak = !HOSTILE && !e.aggro,
-    dmg = shotDamage(e, head, sneak);
+    dmg = shotDamage(e, head, sneak, guardLoc(e, iz, dx, dy));
   e.hp -= dmg;
   emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how: "shot" });
   if (sneak) {
@@ -604,14 +664,14 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   e.kvx = dx * (head ? 1.8 : 1.1);
   e.kvy = dy * (head ? 1.8 : 1.1);
   burst(ix - dx * 0.05, iy - dy * 0.05, iz, head ? 10 : 6, [2, 3, 12]);
+  impactAt(head || e.heavy ? "armour" : "flesh", ix, iy, 0.7); // helmets and heavy plate clank; a suit thwacks
   P.hm = 0.18;
   P.hmh = head;
   P.hmk = e.hp <= 0;
   if (e.hp > 0) {
     if (head) hitStop(FEEL.stopHead);
-    shotReact(e);
+    shotReact(e); // an aware one may break for cover
     sfx(head ? "head" : "hitb");
-    if (e.st === "fight" && Math.random() < 0.5) takeCover(e);
     return;
   }
   rumble(160, 0.5, 0.3);
@@ -624,32 +684,32 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   hitStop(FEEL.stopKill);
   manDown(e);
   sfx("kill");
-  LOOT.push({ x: e.x + dx * 0.5, y: e.y + dy * 0.5, n: 6 });
   heardThing(e.x, e.y, 1.6); // a body hitting the deck: only those right there hear it
 }
 // a round into a wall, the floor, the ceiling or a prop: sparks, a hole, maybe a ricochet
-function shotHitSurface(ix, iy, iz, dx, dy) {
+function shotHitSurface(ix, iy, iz, dx, dy, broke, kind) {
   burst(ix - dx * 0.02, iy - dy * 0.02, iz, 6, [12, 4, 13]);
-  DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
+  fxBurst("spark", ix - dx * 0.03, iy - dy * 0.03, iz, 4, 3, 0.35, { dir: [-dx, -dy, 0.4], spread: 0.9 }); // glowing streaks (05c-fx)
+  fxEmit("gunsmoke", ix - dx * 0.05, iy - dy * 0.05, iz, -dx * 0.4, -dy * 0.4, 0.1, 0.8, 1.4); // and a puff of dust
+  if (!broke) DECALS.push({ x: ix - dx * 0.015, y: iy - dy * 0.015, z: iz });
   if (DECALS.length > 60) DECALS.shift();
-  if (Math.random() < 0.4) sfx("ric", 0.6);
+  // the strike as what it hit sounds, where it hit, ringing in the room (02b-acoustics). A prop makes its own (13p)
+  if (kind && kind !== "prop") impactAt(surfaceMat(kind, ix, iy, dx, dy), ix, iy, 0.9);
   if (S.supp) heardThing(ix, iy, 2.2); // a silenced round still clinks where it lands
 }
-// the spent casing flips out of the ejection port to the right
+// the spent casing flips out of the ejection port to the right (05c-fx: drawn over your gun, rings when it lands)
 function ejectCasing() {
   if (!GW) return;
-  WPARTS.push({
-    x: GW[0],
-    y: GW[1],
-    z: GW[2] + 0.1,
-    vx: -DY * 1.3 - DX * 0.2 + (Math.random() - 0.5) * 0.3,
-    vy: DX * 1.3 - DY * 0.2 + (Math.random() - 0.5) * 0.3,
-    vz: 1.6 + Math.random() * 0.5,
-    g: 6,
-    life: 1.4,
-    c: 4,
-    cas: 1,
-  });
+  fxEmit(
+    "casing",
+    GW[0],
+    GW[1],
+    GW[2] + 0.1,
+    -DY * 1.3 - DX * 0.2 + (Math.random() - 0.5) * 0.3,
+    DX * 1.3 - DY * 0.2 + (Math.random() - 0.5) * 0.3,
+    1.6 + Math.random() * 0.5,
+    1.4,
+  );
 }
 // ----- a sheen on the deck: each floor pixel mirrors the wall or ceiling a reflected ray would meet (worked out per
 // column from the first wall's distance), so lamps, lit panels and screens shine back softly from the floor.
@@ -660,60 +720,89 @@ const REF = new Uint16Array(W * H),
 for (let y = 0; y < 64; y++)
   for (let x = 0; x < 64; x++) WETM[y * 64 + x] = 0.35 + 1.1 * Math.max(0, vnz((x / 2) * 0.9, (y / 2) * 0.9, 77, 29) - 0.3);
 let GLOSS = 0;
-// the sheen for every column, once walls, floor and ceiling are all drawn
+// each column's floor ray (x and y), its wall distance and the first row of floor below that wall, for reflectFloor
+const RFX = new Float64Array(W),
+  RFY = new Float64Array(W),
+  RFD = new Float64Array(W),
+  RF0 = new Float64Array(W);
+// the sheen on the floor, once walls, floor and ceiling are all drawn: each floor pixel takes the colour of what stands
+// mirrored above it (the wall of its column, or the ceiling), as much as the floor's wetness there allows. Worked row by
+// row so the writes run along memory
 function reflectFloor(CE) {
   for (let x = 0; x < W; x++) {
-    const cam = (2 * x) / W - 1;
-    floorReflect(x, DX + PX * cam, DY + PY * cam, CE);
+    const cam = (2 * x) / W - 1,
+      dw = ZB[x];
+    RFX[x] = DX + PX * cam;
+    RFY[x] = DY + PY * cam;
+    RFD[x] = dw;
+    RF0[x] = Math.max(HZ + 2, Math.ceil(HZ + (CHt * FV) / dw));
   }
-}
-function floorReflect(x, rdx, rdy, CE) {
-  const dw = ZB[x],
-    yb = HZ + (CHt * FV) / dw,
-    y0 = Math.max(HZ + 2, Math.ceil(yb));
-  for (let y = y0; y < H; y++) {
-    const i = y * W + x,
-      df = (CHt * FV) / (y - HZ),
-      j = BAY[((y & 3) << 2) | (x & 3)] * 2 - 1,
-      rough = 1 + df * 0.5;
-    const z = ((dw - df) * CHt) / df;
-    let sy;
-    if (z < CE - 0.02) sy = HZ + ((CHt - z) * FV) / dw;
-    else sy = HZ - ((CE - CHt) * FV) / ((df * (CE + CHt)) / CHt);
-    sy = (sy + j * rough) | 0;
-    if (sy < 0 || sy >= H) {
-      REFA[i] = 0;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    if (y < HZ + 2) {
+      REFA.fill(0, row, row + W);
       continue;
     }
-    const wx = CX + rdx * df,
-      wy = CY + rdy * df,
-      fres = Math.min(1, 0.35 + 3.2 / (y - HZ + 4));
-    let a = GLOSS * fres * WETM[((wy * 2) & 63) * 64 + ((wx * 2) & 63)];
-    if (a > 0.7) a = 0.7;
-    REF[i] = FB[sy * W + x];
-    REFA[i] = (a * 255) | 0;
+    const df = (CHt * FV) / (y - HZ),
+      rough = 1 + df * 0.5,
+      fres = Math.min(1, 0.35 + 3.2 / (y - HZ + 4)),
+      bo = (y & 3) << 2;
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      if (y < RF0[x]) {
+        REFA[i] = 0;
+        continue;
+      }
+      const dw = RFD[x],
+        j = BAY[bo | (x & 3)] * 2 - 1,
+        z = ((dw - df) * CHt) / df;
+      let sy;
+      if (z < CE - 0.02) sy = HZ + ((CHt - z) * FV) / dw;
+      else sy = HZ - ((CE - CHt) * FV) / ((df * (CE + CHt)) / CHt);
+      sy = (sy + j * rough) | 0;
+      if (sy < 0 || sy >= H) {
+        REFA[i] = 0;
+        continue;
+      }
+      const wx = CX + RFX[x] * df,
+        wy = CY + RFY[x] * df;
+      let a = GLOSS * fres * WETM[((wy * 2) & 63) * 64 + ((wx * 2) & 63)];
+      if (a > 0.7) a = 0.7;
+      REF[i] = FB[sy * W + x];
+      REFA[i] = (a * 255) | 0;
+    }
   }
-  for (let y = 0; y < y0 && y < H; y++) REFA[y * W + x] = 0;
 }
 // draw the room from your eye (or over your shoulder in third person): walls, floors, props, people, sparks, the gun
 function renderWalk() {
+  if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
   const cam = walkCamera(),
-    CE = CUR.ceil || 1,
-    FK = CUR.fog || 0.1,
-    TALL = CE > 1 && !CUR.indoor; // a tall city ceiling far overhead; an indoor room just has its walls go up to CE
-  drawWalls(CE, FK, TALL, CUR.HGT); // walls first, so the floors and ceilings only fill what they left open
-  drawFloors(CE, FK, TALL, CUR.hiceil, DX - PX, DY - PY, DX + PX, DY + PY);
+    FK = CUR.fog || 0.1;
+  FHV = CUR.fh;
+  CHV = CUR.ch;
+  PF = FHV ? fhAt(CX, CY) : 0;
+  const CE = (CUR.ceil || 1) - PF;
+  drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
+  drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (GLOSS > 0) reflectFloor(CE);
   drawBodies();
   drawDust();
   outlineBodies();
   drawDecals();
-  for (const pt of WPARTS) if (!pt.cas) drawPart(pt);
   drawTrails();
   drawWorldSprites();
+  fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
-  talkBars(cam.tk);
+  hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
+  if (KC.on) killPost(cam.tk);
+  if (CUT.on)
+    (stageFront(), cutOverlay()); // a scene's red light, flash and closet louvres (18r), then its bars and words
+  else {
+    if (LEVEL.warm) washLight(LEVEL.warm, LEVEL.warmHue || STAGE.warm.hue); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
+    talkBars(cam.tk);
+  }
   if (P.down > 0 || cam.tk > 0) return;
+  emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
 }
@@ -735,6 +824,7 @@ function tpReticle(cx, cy, g) {
     }
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) px(cx + x, cy + y, x || y ? 0 : 12);
 }
+let FFK = 0.1; // the fog rate of this frame, for floorSpan
 let HZ_VIEW = 0; // the real horizon, kept while the gun is drawn level
 // this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or
 // gliding in to a talk. Sets CX, CY, CHt, FV, HZ and the view vectors; returns { a, zm, tk } (tk: how far into a talk)
@@ -757,7 +847,7 @@ function walkCamera() {
   if (TPV) shoulderCam();
   // talking: glide to a close-up of the person (13k); the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = talkCam(cam);
+    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : GRAB.on ? struggleCam(cam) : talkCam(cam); // a cutscene (18m) or a killcam (18q) frames its own shots
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;
@@ -766,8 +856,12 @@ function walkCamera() {
     zm = cam.zm;
   }
   FV = H * zm;
-  // head bob: one dip per step, deeper when you run; a dip when a slide or a dodge ends; shake when hit or firing
-  const bobA = Math.min(1, (P.spd || 0) / 2) * (P.run ? 4.5 : 2.6) * (1 - 0.5 * P.cr) * (1 - 0.7 * P.ads);
+  // head bob: one dip per step, deeper when you run (on a wall too, 15e); a dip when a slide or a dodge ends; shake when hit or firing
+  const bobA =
+    Math.min(1, (P.spd || 0) / 2) *
+    (P.run || (P.wall && P.wall.kind === "wallrun") ? 4.5 : 2.6) *
+    (1 - 0.5 * P.cr) *
+    (1 - 0.7 * P.ads);
   HZ =
     (H >> 1) +
     ((RS *
@@ -777,6 +871,9 @@ function walkCamera() {
         P.dip * 5 +
         (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
       0);
+  if (CUT.on)
+    HZ = ((H >> 1) + cam.sl * FV) | 0; // a scene's camera tips to look at what it frames
+  else if (cam.sl != null) HZ = ((H >> 1) + RS * P.pitch * (1 - tk) + cam.sl * FV * tk) | 0;
   DX = Math.cos(ca);
   DY = Math.sin(ca);
   PX = (-DY * 0.66) / zm;
@@ -812,23 +909,67 @@ function shoulderCam() {
   const mv = Math.hypot(P.vx, P.vy) > 0.3;
   if (!orbit || P.bodyA === undefined) P.bodyA = P.a;
   else if (mv) {
-    const da = Math.atan2(Math.sin(Math.atan2(P.vy, P.vx) - P.bodyA), Math.cos(Math.atan2(P.vy, P.vx) - P.bodyA));
+    const da = angDiff(P.bodyA, Math.atan2(P.vy, P.vx));
     P.bodyA += da * Math.min(1, FDT * 10);
   }
 }
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
 function playerBody() {
-  if (!(TPV && PVOX && (P.tpd || 1) > 0.5)) return null;
+  if (!(PVOX && (KC.on || (TPV && (P.tpd || 1) > 0.5)))) return null; // a killcam shows you too
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  const mode = P.slide > 0 ? "slide" : P.jz > 0.06 ? "jump" : P.run ? "run" : null,
-    bp = bodyPose(g ? PVOX.armed : PVOX.plain, P.step, mv, aim, P.slide > 0 ? 0 : P.cr, mode),
-    F = [Math.cos(P.a), Math.sin(P.a)];
-  // lean into the run; lean back into a slide
-  const lk = mode === "slide" ? -0.05 : mode === "run" ? 0.06 : 0.04;
+  let fa = P.bodyA ?? P.a;
+  // a dodge: a wide lunge the way you throw yourself (a side-step, a step back or a stride), leaning hard into it
+  const F = [Math.cos(P.a), Math.sin(P.a)],
+    dg = P.dodgeT > 0 && !P.wall && P.slide <= 0 && Math.hypot(P.vx, P.vy) > 0.5,
+    dSide = dg ? -P.vx * Math.sin(fa) + P.vy * Math.cos(fa) : 0,
+    dFwd = dg ? P.vx * Math.cos(fa) + P.vy * Math.sin(fa) : 0,
+    lunge = !dg ? null : Math.abs(dSide) > Math.abs(dFwd) ? (dSide > 0 ? "right" : "left") : dFwd < 0 ? "back" : "run";
+  const mode = P.wall
+      ? P.wall.kind
+      : P.slide > 0
+        ? "slide"
+        : P.jz > 0.06
+          ? "jump"
+          : lunge || (P.run ? "run" : P.crun ? "crun" : null),
+    // a body on your shoulder (15f) or dragged by its ankles (13b): the plain set, your arms holding it
+    haul = P.carry ? "carry" : P.drag ? "drag" : null,
+    bp = bodyPose(
+      g && !haul ? PVOX.armed : PVOX.plain,
+      lunge ? DODGE_BODY.frame : P.step,
+      mv || !!lunge,
+      aim && !haul,
+      P.slide > 0 ? 0 : P.cr,
+      mode,
+      haul,
+    );
+  // lean into the run (well forward in a crouch run); lean back into a slide; throw your weight into a dodge
+  const lk = dg
+    ? DODGE_BODY.lean / Math.hypot(P.vx, P.vy)
+    : mode === "slide"
+      ? -0.05
+      : mode === "run"
+        ? 0.06
+        : mode === "crun"
+          ? 0.09
+          : 0.04;
   let lx = P.vx * lk,
-    ly = P.vy * lk;
+    ly = P.vy * lk,
+    x = P.x,
+    y = P.y;
+  if (P.wall) {
+    // on a wall (15e): the feet (or hands and toes) set on its face, the body out from it, never through it
+    const { nx, ny } = P.wall,
+      B = WALLBODY[mode],
+      d = wallGap(nx, ny) - B.gap,
+      way = Math.sign(-P.vx * ny + P.vy * nx) || 1; // which way along the wall you run
+    x -= nx * d;
+    y -= ny * d;
+    lx = nx * B.tilt + -ny * way * B.fwd;
+    ly = ny * B.tilt + nx * way * B.fwd;
+    fa = mode === "hang" ? Math.atan2(-ny, -nx) : Math.atan2(nx * way, -ny * way);
+  }
   if (P.rec > 0) {
     lx -= F[0] * 0.1 * P.rec;
     ly -= F[1] * 0.1 * P.rec;
@@ -838,24 +979,40 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x: P.x, y: P.y, fa: P.bodyA ?? P.a, m: bp.m, oz: bp.oz + P.jz, lean: [lx, ly] };
+  return { x, y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
+}
+// your body in a dodge: which moment of the step cycle it holds (the widest), and how far it leans (radians)
+const DODGE_BODY = { frame: 0.6, lean: 0.3 };
+// your body on a wall: how far its feet stand from the wall's face (gap), how far it tips out from the wall (tilt,
+// radians) and into the run (fwd)
+const WALLBODY = { wallrun: { gap: 0.06, tilt: 0.36, fwd: 0.1 }, hang: { gap: 0.125, tilt: 0, fwd: 0 } };
+// how far you are from the wall whose way out is (nx, ny)
+function wallGap(nx, ny) {
+  let d = 0;
+  while (d < 0.8 && !solid(P.x - nx * (d + 0.02), P.y - ny * (d + 0.02))) d += 0.02;
+  return d;
 }
 // everything made of voxels, depth-tested against the walls column by column: props, dressing, you, guards, people,
 // with soft contact shadows under each body
 function drawBodies() {
-  const me = playerBody();
+  const me = CUT.on ? null : KC.on ? killBody() : GRAB.on ? struggleBody() : playerBody(); // in a scene you are one of the cast; a takedown killcam strikes (18q)
   if (me) floorShadow(me.x, me.y, 0.2);
-  for (const e of ENEMIES) if (!e.dead) floorShadow(e.x, e.y, 0.2);
-  for (const p of PEOPLE) if (!p.dead && !p.enemy) floorShadow(p.x, p.y, 0.2);
+  const hg = cutHidesGuards();
+  for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
+  for (const p of PEOPLE) if (!p.dead && !p.enemy && !cutHides(p)) floorShadow(p.x, p.y, 0.2);
+  lifeShadows(); // the people of the life scenes (18v)
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
   MB[2] = MB[3] = -1;
-  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa);
+  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa, false, p.z);
+  drawDebris(); // pieces of broken props (13p)
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
-  for (const e of ENEMIES) e.rect = drawEnemy(e);
-  for (const p of PEOPLE) if (!p.enemy) p.rect = drawPerson(p);
+  for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
+  for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
+  if (CUT.on) drawCast();
+  lifeDraw(); // people playing out little scenes in the world (18v)
   VMARK = false;
 }
 // dust drifting through the lamplight
@@ -935,7 +1092,8 @@ function drawWorldSprites() {
   }
 }
 // floors and ceilings, row by row: tiled textures lit by the lightmap, with parallax depth up close; far-overhead ceilings in tall places
-function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
+// the floors and ceilings in the rows the walls left open (rx0..rx1, ry0..ry1: the rays at the screen's left and right edges)
+function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
   // locals for the shared tables: this runs for every open pixel
   const fb = FB,
     cover = COVER,
@@ -950,7 +1108,11 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
     relief = RELIEF,
     nl = NL,
     xe = XE,
-    plxao = PLXAO;
+    plxao = PLXAO,
+    jit = FLJ,
+    A1 = FLOOR_TPX,
+    A2 = A1 * 2,
+    A3 = A1 * 4;
   for (let y = 0; y < H; y++) {
     const dy = y - HZ;
     const row = y * W;
@@ -958,39 +1120,7 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
       for (let x = 0; x < W; x++) if (!cover[row + x]) fb[row + x] = 0;
       continue;
     }
-    if (TALL && dy < 0) {
-      // a ceiling far overhead: one texture tile every four cells, no lamplight, fading into the dark
-      const rd = ((CE - CHt) * FV) / -dy,
-        stx = (rd * (rx1 - rx0)) / W / 4,
-        sty = (rd * (ry1 - ry0)) / W / 4;
-      let fx = (CX + rd * rx0) / 4,
-        fy = (CY + rd * ry0) / 4;
-      const s0 = 0.9 + rd * FK * 0.55 + DARK * 0.6,
-        bo = (y & 3) << 2;
-      for (let x = 0; x < W; x++) {
-        if (cover[row + x]) {
-          fx += stx;
-          fy += sty;
-          continue;
-        }
-        const t = (((fy - Math.floor(fy)) * 32) & 31) * 32 + (((fx - Math.floor(fx)) * 32) & 31);
-        let c = HC.c2[t],
-          v = s0 + HC.s2[t] * relief;
-        let e = 16;
-        if (c >= 16) {
-          c -= 16;
-          v = v * 0.35 + 0.3;
-          e = xe;
-        }
-        let l = (v * 8 + bay[bo | (x & 3)]) | 0;
-        if (l > 40) l = 40;
-        else if (l < 0) l = 0;
-        fb[row + x] = e + c * nl + l;
-        fx += stx;
-        fy += sty;
-      }
-      continue;
-    }
+    if (FHV && dy > 0) continue; // floors were drawn column by column in drawWalls
     const fl = dy > 0,
       TT = fl ? CFL : CCL,
       T0 = fl ? FLT[0][0] : CEILS[0],
@@ -1003,9 +1133,21 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
     const s0 = AMB + rd * FK + (fl ? 0 : 0.3) + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3;
     const bo = (y & 3) << 2,
       hi = rd < 2.6,
-      TZ = hi ? 64 : 32,
-      TM = TZ - 1,
-      PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0; // parallax: texels the floor slides per cell of distance, per unit of depth
+      PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0, // parallax: texels the floor slides per cell of distance, per unit of depth
+      kq = rd / ((fl ? CHt : CE - CHt) * FV), // cells the floor moves per row, per cell out from you (along x and along y)
+      asx = Math.abs(stx),
+      asy = Math.abs(sty);
+    // the cell under the last pixel, the copy it took (ri: lu * 4 + lv, see FLOOR_TPX) and its tables: neighbours mostly share them
+    let pcx = -1e9,
+      pcy = -1e9,
+      pri = -1,
+      th = null,
+      tcc = null,
+      tss = null,
+      tca = null,
+      tcf = null,
+      TU = 64,
+      TV = 64;
     for (let x = 0; x < W; x++) {
       if (cover[row + x]) {
         fx += stx;
@@ -1013,12 +1155,38 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
         continue;
       }
       const cx = Math.floor(fx),
-        cy = Math.floor(fy);
-      let t = (((fy - cy) * TZ) & TM) * TZ + (((fx - cx) * TZ) & TM); // shade() inlined: this loop runs for every floor and ceiling pixel
-      const tx = cx >= 0 && cy >= 0 && cx < mw && cy < mh ? TT[cy * mw + cx] : T0;
+        cy = Math.floor(fy),
+        bi = bo | (x & 3);
+      // the copy: by how far one pixel reaches across the texture along x (au) and along y (av), whichever of the step to
+      // the next row or the next column is longer, jittered per pixel (FLOOR_TPX, FLJ)
+      let ri = 0;
+      if (!hi) {
+        let au = (fx > CX ? fx - CX : CX - fx) * kq,
+          av = (fy > CY ? fy - CY : CY - fy) * kq;
+        if (au < asx) au = asx;
+        if (av < asy) av = asy;
+        au *= jit[bi];
+        av *= jit[bi];
+        ri = (au < A1 ? 0 : au < A2 ? 4 : au < A3 ? 8 : 12) + (av < A1 ? 0 : av < A2 ? 1 : av < A3 ? 2 : 3);
+      }
+      if (cx !== pcx || cy !== pcy || ri !== pri) {
+        const tx = cx >= 0 && cy >= 0 && cx < mw && cy < mh ? TT[cy * mw + cx] : T0;
+        const R = tx.rip || ripMaps(tx);
+        pcx = cx;
+        pcy = cy;
+        pri = ri;
+        th = PK ? tx.h : null;
+        tcc = R.c[ri];
+        tss = R.s[ri];
+        tca = R.a[ri];
+        tcf = R.f[ri];
+        TU = 64 >> (ri >> 2);
+        TV = 64 >> (ri & 3);
+      }
+      let t = (((fy - cy) * TV) & (TV - 1)) * TU + (((fx - cx) * TU) & (TU - 1)); // shade() inlined: this loop runs for every floor and ceiling pixel
       let dep = 0;
-      if (PK && tx.h) {
-        const d = 1 - tx.h[t] / 255,
+      if (th) {
+        const d = 1 - th[t] / 255,
           ox0 = (fx - CX) * PK,
           oy0 = (fy - CY) * PK,
           ox = ox0 < -5 ? -5 : ox0 > 5 ? 5 : ox0,
@@ -1026,24 +1194,24 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
           u = (fx - cx) * 64,
           w = (fy - cy) * 64;
         t = (((w + d * oy) | 0) & 63) * 64 + (((u + d * ox) | 0) & 63);
-        dep = 1 - tx.h[t] / 255;
+        dep = 1 - th[t] / 255;
         t = (((w + dep * oy) | 0) & 63) * 64 + (((u + dep * ox) | 0) & 63);
-        dep = 1 - tx.h[t] / 255;
+        dep = 1 - th[t] / 255;
       }
       const li = (fx * lr) | 0,
         lj = (fy * lr) | 0;
       let v = s0,
-        c = (hi ? tx.c : tx.c2)[t];
+        c = tcf && tcf[t] > bay[bi] * 255 ? tca[t] : tcc[t];
       if (li >= 0 && lj >= 0 && li < lmw && lj < lmh) v -= lm[lj * lmw + li] * LK * gain;
       if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-      v += (hi ? tx.s : tx.s2)[t] * relief + (dep && (dep - 0.45) * plxao);
+      v += tss[t] * relief + (dep && (dep - 0.45) * plxao);
       let e = 16;
       if (c >= 16) {
         c -= 16;
         v *= 0.3;
         e = xe;
       }
-      let l = (v * 8 + bay[bo | (x & 3)]) | 0;
+      let l = (v * 8 + bay[bi]) | 0;
       if (l > 40) l = 40;
       else if (l < 0) l = 0;
       fb[row + x] = e + c * nl + l;
@@ -1052,13 +1220,194 @@ function drawFloors(CE, FK, TALL, HC, rx0, ry0, rx1, ry1) {
     }
   }
 }
+// ---- floor heights (levels with `floorh`): everything is measured up from the floor you stand on (PF), so eye height, the gun
+// and the rest of the game keep working as on a flat floor ----
+let FHV = null, // this frame: the level's floor height per cell, or null where every floor is flat
+  CHV = null, // this frame: the level's ceiling height per cell (`ceils`), or null where it is one height
+  PF = 0; // the height of the floor under your eye, smooth
+// the height of cell (i, j) for smoothing; a drop cell counts as `own` so the edge of a walkway doesn't sag, and so does a
+// cell across a ledge (more than MOVE.stepH up or down): the floor is flat right up to a terrace's wall or edge
+function fhCell(i, j, own) {
+  if (i < 0 || j < 0 || i >= MW || j >= MH || (CUR.nowalk && CUR.nowalk[j * MW + i])) return own;
+  const h = FHV[j * MW + i];
+  return h - own > MOVE.stepH || own - h > MOVE.stepH ? own : h;
+}
+// the floor's height at a point: a ramp between the cell centres (not steps)
+function fhAt(x, y) {
+  const gx = x - 0.5,
+    gy = y - 0.5,
+    ix = Math.floor(gx),
+    iy = Math.floor(gy),
+    fx = gx - ix,
+    fy = gy - iy,
+    own = FHV[Math.min(MH - 1, Math.max(0, y | 0)) * MW + Math.min(MW - 1, Math.max(0, x | 0))];
+  return (
+    (fhCell(ix, iy, own) * (1 - fx) + fhCell(ix + 1, iy, own) * fx) * (1 - fy) +
+    (fhCell(ix, iy + 1, own) * (1 - fx) + fhCell(ix + 1, iy + 1, own) * fx) * fy
+  );
+}
+// how far above your floor the floor under (x, y) is (0 when floors are flat): added to the height of anything standing there
+const FHO = (x, y) => (FHV ? fhAt(x, y) - PF : 0);
+// one column's floor of one cell, from where the ray enters it (p0) to where it leaves (p1), at height hr above your floor:
+// fills the screen rows between the two edges that nothing nearer has taken, lit as drawFloors lights (no parallax)
+function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
+  const hh = CHt - hr;
+  if (hh <= 0.02) return; // a floor above your eyes cannot be seen from here
+  const k = hh * FV,
+    ya = Math.max(0, Math.ceil(HZ + k / p1), Math.floor(HZ) + 1),
+    yb = Math.min(H, Math.ceil(HZ + k / Math.max(p0, 0.01)));
+  planeSpan(x, rdx, rdy, k, ya, yb, CFL, FLT[0][0], dk, 1.5);
+}
+// one column's ceiling of one cell (levels with `ceils`), as floorSpan, at height hr above your floor
+function ceilSpan(x, rdx, rdy, p0, p1, hr) {
+  const hh = hr - CHt;
+  if (hh <= 0.02) return;
+  const k = hh * FV,
+    ya = Math.max(0, Math.ceil(HZ - k / Math.max(p0, 0.01))),
+    yb = Math.min(H, Math.ceil(HZ - k / p1), Math.ceil(HZ));
+  planeSpan(x, rdx, rdy, -k, ya, yb, CCL, CEILS[0], 0.3, 1.1);
+}
+// the rows ya..yb of column x on a level plane k / FV above your eye (below it when k > 0: a floor): each pixel that nothing
+// nearer took gets the texel of its cell's tile (TT, T0 off the map), shaded by distance (plus dk) and the lightmap (lk)
+function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
+  // the copy each pixel takes, as drawFloors: cells one pixel spans along x and y, to the next row (rd^2 / k of the ray)
+  // or the next column (the view plane's step)
+  const ak = Math.abs(k),
+    gu = Math.abs(rdx) / ak,
+    gv = Math.abs(rdy) / ak,
+    su = (Math.abs(PX) * 2) / W,
+    sv = (Math.abs(PY) * 2) / W,
+    A1 = FLOOR_TPX,
+    A2 = A1 * 2,
+    A3 = A1 * 4;
+  let R = null,
+    pt = null;
+  for (let y = ya; y < yb; y++) {
+    if (COLM[y]) continue;
+    COLM[y] = 1;
+    COVER[y * W + x] = 1;
+    const rd = k / (y - HZ),
+      fx = CX + rd * rdx,
+      fy = CY + rd * rdy,
+      cx = Math.floor(fx),
+      cy = Math.floor(fy),
+      tx = cx >= 0 && cy >= 0 && cx < MW && cy < MH ? TT[cy * MW + cx] : T0,
+      bi = ((y & 3) << 2) | (x & 3),
+      j = FLJ[bi] * rd,
+      au = j * Math.max(rd * gu, su),
+      av = j * Math.max(rd * gv, sv),
+      ri = rd < 2.6 ? 0 : (au < A1 ? 0 : au < A2 ? 4 : au < A3 ? 8 : 12) + (av < A1 ? 0 : av < A2 ? 1 : av < A3 ? 2 : 3),
+      TU = 64 >> (ri >> 2),
+      TV = 64 >> (ri & 3),
+      t = (((fy - cy) * TV) & (TV - 1)) * TU + (((fx - cx) * TU) & (TU - 1)),
+      li = (fx * LR) | 0,
+      lj = (fy * LR) | 0;
+    if (tx !== pt) ((pt = tx), (R = tx.rip || ripMaps(tx)));
+    const tf = R.f[ri];
+    let c = tf && tf[t] > BAY[bi] * 255 ? R.a[ri][t] : R.c[ri][t],
+      v = AMB + rd * FFK + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3 + dk;
+    if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * lk * LGAIN;
+    if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
+    v += R.s[ri][t] * RELIEF;
+    let e = 16;
+    if (c >= 16) {
+      c -= 16;
+      v *= 0.3;
+      e = XE;
+    }
+    let l = (v * 8 + BAY[bi]) | 0;
+    if (l > 40) l = 40;
+    else if (l < 0) l = 0;
+    FB[y * W + x] = e + c * NL + l;
+    ZBUF[y * W + x] = 1 / rd;
+  }
+}
 // walls, near to far: each column marches on past short walls to whatever stands taller behind them
-function drawWalls(CE, FK, TALL, HG) {
-  const MAXG = TALL ? 240 : 64,
-    BG = TALL ? CUR.BRG : null,
-    BT = TALL ? CUR.BRT : null;
-  GLOSS = CUR.gloss ?? (TALL ? 0.2 : 0.3);
+// what a ray meets in a framed door's cell (13-walk drawWalls frameDoor), nearest first: kinds DHK, where it enters each
+// (DH_P) and leaves it (DH_O), through a face across the opening or not (DH_U); DH_END: where the first solid one is; DH_T:
+// where on the leaf it hit, 0..1 across it. Fixed arrays, nothing made per column
+const DHK = { wall: 1, over: 2, jamb: 3, head: 4, leaf: 5 },
+  DH_K = new Int8Array(8),
+  DH_P = new Float64Array(8),
+  DH_O = new Float64Array(8),
+  DH_U = new Uint8Array(8);
+let DH_END = 0,
+  DH_T = 0,
+  DH_N = 0;
+// the ray (u0, v0) + (ru, rv) t, from perp to pn across the cell (u along the opening, v through the wall): its hits, sorted
+function doorHits(d, u0, v0, ru, rv, perp, pn, over) {
+  const ua = d.ua,
+    ub = d.ub,
+    B = DOOR.band,
+    P = DOOR.stop,
+    F = DOOR.trim,
+    T = DOOR.leaf / 2,
+    w = ub - ua,
+    la = ua + d.dir * d.open * (w - DOOR.stop / 2),
+    l0 = Math.max(la, ua),
+    l1 = Math.min(la + w, ub);
+  DH_N = 0;
+  DH_END = pn;
+  // one box [a0, a1] x [b0, b1]: kept if the ray meets it inside the cell
+  const box = (k, a0, a1, b0, b1) => {
+    let tn = -1e9,
+      tf = 1e9,
+      fu = 0;
+    if (ru) {
+      const t0 = (a0 - u0) / ru,
+        t1 = (a1 - u0) / ru;
+      ((tn = Math.min(t0, t1)), (tf = Math.max(t0, t1)), (fu = 1));
+    } else if (u0 < a0 || u0 > a1) return;
+    if (rv) {
+      const t0 = (b0 - v0) / rv,
+        t1 = (b1 - v0) / rv;
+      if (Math.min(t0, t1) > tn) ((tn = Math.min(t0, t1)), (fu = 0));
+      tf = Math.min(tf, Math.max(t0, t1));
+    } else if (v0 < b0 || v0 > b1) return;
+    if (tn > tf || tf <= 0) return;
+    const p = perp + Math.max(0, tn);
+    if (p >= pn) return;
+    const solid = k === DHK.wall || k === DHK.leaf;
+    if (solid && tn <= 0) return; // (standing inside it: pushed out next step)
+    if (solid && p < DH_END) DH_END = p;
+    if (k === DHK.leaf) DH_T = (u0 + ru * (p - perp) - la) / w;
+    let i = DH_N++;
+    while (i > 0 && DH_P[i - 1] > p) {
+      DH_K[i] = DH_K[i - 1];
+      DH_P[i] = DH_P[i - 1];
+      DH_O[i] = DH_O[i - 1];
+      DH_U[i] = DH_U[i - 1];
+      i--;
+    }
+    DH_K[i] = k;
+    DH_P[i] = p;
+    DH_O[i] = perp + tf;
+    DH_U[i] = fu;
+  };
+  if (ua > 0) (box(DHK.wall, -9, ua, 0.5 - B, 0.5 + B), box(DHK.jamb, ua - F, ua, 0.5 - B - P, 0.5 + B + P));
+  if (ub < 1) (box(DHK.wall, ub, 9, 0.5 - B, 0.5 + B), box(DHK.jamb, ub, ub + F, 0.5 - B - P, 0.5 + B + P));
+  if (over) box(DHK.over, ua, ub, 0.5 - B, 0.5 + B);
+  box(DHK.head, ua - F, ub + F, 0.5 - B - P, 0.5 + B + P);
+  if (l1 > l0) box(DHK.leaf, l0, l1, 0.5 - T, 0.5 + T);
+  return DH_N;
+}
+// pixels a wall's storey must take on screen for its 32 copy, and for the 16 copy; below that the 8 copy
+const LOD_PX = [32, 16];
+// floors and ceilings (drawFloors, planeSpan) pick a copy along x and along y apart (04-surfaces ripMaps): the 64 while one
+// pixel spans under FLOOR_TPX of a cell that way, the 32 under twice that, the 16 under four times, else the 8. Nearer
+// than 2.6 cells the 64 always (it carries the parallax). FLJ: each pixel's spans are scaled by up to half a size up or
+// down, a fixed pattern on the screen, so where the size changes is a soft dithered band, not a hard ring that moves with you
+const FLOOR_TPX = 1 / 64,
+  FLJ = BAY.map((_, i) => 2 ** (BAY[(i * 7 + 3) & 15] - 0.5));
+// the walls, doors and floor-height edges, one screen column at a time (CE the ceiling over your eye, FK the fog)
+function drawWalls(CE, FK) {
+  FFK = FK;
+  const LZ = CUR.litz || 3; // how far up a wall its lamps' light reaches (level key `litz`, default 3 storeys)
+  const MAXG = MW + MH; // a ray crosses at most this many cells before the map's edge ends it: no column stops in mid-air
+  GLOSS = FHV ? 0 : (CUR.gloss ?? 0.3); // (no mirror floor where floors have heights)
+  const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
   COVER.fill(0);
+  if (CUR.view) viewFrame();
   for (let x = 0; x < W; x++) {
     const cam = (2 * x) / W - 1,
       rdx = DX + PX * cam,
@@ -1084,20 +1433,29 @@ function drawWalls(CE, FK, TALL, HG) {
     }
     let side = 0,
       first = true,
-      clip = H;
+      clip = H,
+      hc = CHV ? CHV[my * MW + mx] - PF : CE, // the ceiling over the cell the ray is in (per-area `ceils`), and where it entered it
+      pc = 0,
+      hp = FHV ? FHV[my * MW + mx] - PF || 0 : 0, // floor mode: the height of the cell the ray is in (relative to your floor), and where it entered it
+      pe = 0,
+      vdk = 0; // how much darker the floor of the cell the ray is in is (a shaft)
     COLM.fill(0);
     ZB[x] = 60;
     // draw the part of a wall from height z0 to z1 that nothing nearer already covers
-    const seg = (t, perp, wx, z0, z1) => {
+    const seg = (t, perp, wx, z0, z1, zt = z0) => {
       const lh = FV / perp,
         bot = HZ + (CHt - z0) * lh,
         top = HZ - (z1 - CHt) * lh;
       const y0 = Math.max(0, Math.ceil(top)),
-        y1 = Math.min(z0 > 0 ? H : clip, Math.ceil(bot));
-      if (z0 === 0 && top < clip) clip = Math.max(0, top);
+        y1 = Math.min(z0 > FLO ? H : clip, Math.ceil(bot));
+      if (z0 <= FLO && top < clip) clip = Math.max(0, top);
       if (y0 >= y1) return;
+      // the texture's size by how many pixels a storey takes (fewer on a wall seen at a slant): 64 near, 32, then the
+      // averaged 16 and 8 copies far off, so far walls stay calm instead of shimmering
       const hi = lh > 58,
-        TZ = hi ? 64 : 32,
+        ef = lh * Math.sqrt(Math.abs(side === 0 ? rdx : rdy) / Math.hypot(rdx, rdy)),
+        lv = hi ? 0 : ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3,
+        TZ = 64 >> lv,
         TM = TZ - 1;
       let tx = (wx * TZ) | 0;
       const flip = (side === 0 && rdx > 0) || (side === 1 && rdy < 0);
@@ -1113,31 +1471,41 @@ function drawWalls(CE, FK, TALL, HG) {
         lm = lmAt(hx, hy) * 1.4 * LGAIN,
         sb = AMB + perp * FK + (side ? 0.35 : 0) + DARK - MUZ * Math.max(0, 1 - perp / 3) * 1.3,
         iz = 1 / perp,
+        zo = z0 - zt, // where the texture starts, under the wall's foot (the wall of a hall runs down to the shaft's floor)
+        zw = zt + PF, // the height of the texture's start in the level: a world-aligned texture (`wa`) counts its storeys from 0
+        z1e = zo ? z1 - zt : z1,
         dir = side === 0 ? sx : sy;
-      let fl = -1,
-        tex = null;
+      let fl = -1e9, // (a wall reaching down into a shaft starts below storey -1)
+        tex = null,
+        tc = null,
+        ts = null;
       for (let y = y0; y < y1; y++) {
         if (COLM[y]) continue;
         COLM[y] = 1;
         COVER[y * W + x] = 1;
-        const zf = (bot - y) / lh;
+        const zf = (bot - y) / lh + zo;
         const f = zf | 0;
+        let fr = zf - f;
         if (f !== fl) {
           fl = f;
-          tex = TALL
-            ? wallTall(t, mx, my, side, dir, f + (z0 | 0), z1)
-            : t === "#"
+          tex =
+            t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
-              : WTEX[t] || WTEX["#"];
+              : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
+          if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
+          const wr = WEAR[my * MW + mx]; // its storey counts from the floor of the cell the ray came from (04g-grime wallGrime)
+          if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + Math.floor(zt - hp + 0.01));
+          tc = tex.mc[lv];
+          ts = tex.ms[lv];
         }
-        const tc = hi ? tex.c : tex.c2;
-        let ti = ((((1 - (zf - f)) * TZ) | 0) & TM) * TZ + tx,
+        if (tex.wa) fr = zf + zw - Math.floor(zf + zw);
+        let ti = ((((1 - fr) * TZ) | 0) & TM) * TZ + tx,
           dep = 0;
         if (PD && tex.h) {
           // two refining steps of parallax: look up the height, slide by the depth there, look again
           const kv = clamp(y - HZ, -FV * rn * 1.6, FV * rn * 1.6) * kv0,
             u0 = tx + 0.5,
-            v0 = (1 - (zf - f)) * 64;
+            v0 = (1 - fr) * 64;
           const hm = tex.h;
           let d = 1 - hm[ti] / 255;
           let ti2 = (((v0 + d * kv) | 0) & 63) * 64 + (((u0 + d * ku) | 0) & 63);
@@ -1148,18 +1516,12 @@ function drawWalls(CE, FK, TALL, HG) {
         const c = tc[ti];
         ZBUF[y * W + x] = iz;
         if (c === 255) {
-          FB[y * W + x] = 0;
+          FB[y * W + x] = CUR.view ? viewPixel(x, y, rdx, rdy) : 0; // clear glass shows the level's view (13q-window)
+          if (CUR.view) VIEWZ[y * W + x] = iz;
           continue;
         }
-        const ao = zf < 0.14 ? (0.14 - zf) * 7 : z1 - zf < 0.08 ? (0.08 - (z1 - zf)) * 6 : 0;
-        FB[y * W + x] = shade(
-          c,
-          KNEE(sb - (zf < 3 ? lm * (TALL ? 1 - zf / 3 : 1) : 0) + ao) +
-            (hi ? tex.s : tex.s2)[ti] * RELIEF +
-            (dep && (dep - 0.45) * PLXAO),
-          x,
-          y,
-        );
+        const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (none under a texture hung from its top)
+        FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
       }
     };
     // the underside of a roof, an archway or a skyway overhead, from where the ray enters the cell to where it leaves
@@ -1193,7 +1555,85 @@ function drawWalls(CE, FK, TALL, HG) {
         FB[y * W + x] = shade(c, v, x, y);
       }
     };
-    for (let g = 0; g < MAXG && clip > 0; g++) {
+    // floor mode: stepping into a cell at height hn: a higher floor shows its edge (a wall from the old floor up to it)
+    // (a low step takes the level's `step` look, if it has one, hung from its top: the nosing shows)
+    const face = (perp, hn) => {
+      if (hn - hp > 0.04) {
+        const fx = side === 0 ? CY + perp * rdy : CX + perp * rdx,
+          st = CUR.step && hn - hp < 0.3,
+          ft = !st && CUR.faces && CUR.faces[my * MW + mx]; // a terrace's face with a look of its own (`faces`: a unit front)
+        seg(st ? CUR.step : ft || "#", perp, fx - Math.floor(fx), hp, hn, st ? hn - 1 : hp);
+      }
+      hp = hn;
+    };
+    // per-area ceilings: stepping under a lower ceiling shows the step between them (a soffit, from the low ceiling up)
+    const soffit = (perp, h) => {
+      if (hc - h > 0.04) {
+        const fx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
+        seg("#", perp, fx - Math.floor(fx), h, hc);
+      }
+      hc = h;
+    };
+    // the floor and ceiling of a door's alcove, from where the ray enters the cell (p0) to the slab or leaf that ends it (p1):
+    // the column stops inside the cell, so the march never comes to draw them (after the nearer parts: they keep their rows)
+    const alcove = (p0, p1, hn, h) => {
+      if (FHV) floorSpan(x, rdx, rdy, p0, p1, hn, vdk);
+      if (CHV && Math.abs(CE - h) > 0.01) ceilSpan(x, rdx, rdy, p0, p1, h);
+    };
+    // a framed door's cell (`doorStyle: "frame"`, 06-level frameDoors), entered at perp and left at pn. The wall is a slab across
+    // the middle of the cell, so each side of it is a shallow alcove; in the slab: the opening, a frame (jambs and a header)
+    // standing out of both faces round it, and the leaf, a slab of its own on a track in the middle, slid into a pocket in
+    // the wall by how open the door is. Drawn nearest first (seg leaves what is drawn); true when the column ends here
+    const frameDoor = (d, perp, pn, hn, h) => {
+      const ax = d.ax,
+        ru = ax ? rdx : rdy,
+        rv = ax ? rdy : rdx,
+        u0 = (ax ? CX - mx : CY - my) + ru * perp,
+        v0 = (ax ? CY - my : CX - mx) + rv * perp,
+        top = hn + DOOR.h,
+        ft = CUR.ftex,
+        n = doorHits(d, u0, v0, ru, rv, perp, pn, top < h);
+      for (let i = 0; i < n; i++) {
+        const k = DH_K[i],
+          p = DH_P[i],
+          onU = DH_U[i],
+          u = u0 + ru * (p - perp),
+          v = v0 + rv * (p - perp),
+          t = onU ? v : u,
+          tw = t - Math.floor(t);
+        side = onU ? 1 - ax : ax;
+        if (k === DHK.wall) {
+          if (first) ((ZB[x] = p), (first = false));
+          if (!onU) seg("#", p, tw, hn, h);
+          else seg(Math.abs(v - 0.5) < DOOR.leaf / 2 + 0.008 ? "dslot" : ft, p, tw, hn, h); // the reveal, with the leaf's slot
+          alcove(perp, p, hn, h);
+          return true;
+        }
+        if (k === DHK.leaf) {
+          if (first) ((ZB[x] = p), (first = false));
+          if (onU)
+            seg(ft, p, (v - 0.5) * 8 + 0.5, hn, top); // the leaf's edge
+          else seg("D", p, DH_T, hn, top); // its face
+          alcove(perp, p, hn, h);
+          return true;
+        }
+        if (k === DHK.jamb) seg(ft, p, tw, hn, top + DOOR.stop);
+        else if (k === DHK.over || k === DHK.head) {
+          const z0 = top,
+            z1 = k === DHK.over ? h : top + DOOR.stop;
+          if (p > perp) seg(k === DHK.over && !onU ? "#" : ft, p, tw, z0, z1);
+          if (z0 > CHt) under(p, Math.min(DH_O[i], DH_END), z0, mx, my);
+        }
+      }
+      return false;
+    };
+    let g0 = 0;
+    if (CUR.dframe && MAP[my] && MAP[my][mx] === "D") {
+      // you stand in a doorway: its reveals, lintel and leaf round you
+      const d = DOORS[my * MW + mx];
+      if (frameDoor(d, 1e-3, Math.min(sdx, sdy), hp, hc)) g0 = MAXG;
+    }
+    for (let g = g0; g < MAXG && clip > 0; g++) {
       if (sdx < sdy) {
         sdx += ddx;
         mx += sx;
@@ -1204,30 +1644,38 @@ function drawWalls(CE, FK, TALL, HG) {
         side = 1;
       }
       const perp = side === 0 ? sdx - ddx : sdy - ddy;
+      if (FHV) {
+        floorSpan(x, rdx, rdy, pe, perp, hp, vdk);
+        pe = perp;
+      }
+      if (CHV) {
+        if (Math.abs(CE - hc) > 0.01) ceilSpan(x, rdx, rdy, pc, perp, hc); // only a cell under a ceiling of its own height: the level's own is drawn row by row (drawFloors)
+        pc = perp;
+      }
       if (mx < 0 || my < 0 || mx >= MW || my >= MH) {
         if (first) ZB[x] = perp;
-        seg("#", perp, (side === 0 ? CY + perp * rdy : CX + perp * rdx) % 1, 0, CE);
+        seg("#", perp, (side === 0 ? CY + perp * rdy : CX + perp * rdx) % 1, FLO, hc, hp);
         break;
       }
-      const t = MAP[my][mx];
-      if (t === ".") {
-        const bi = my * MW + mx,
-          bz = BG && BG[bi];
-        if (bz) {
-          let bx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
-          const bt = (BT && BT[bi]) || bz + 0.6;
-          seg("=", perp, bx - Math.floor(bx), bz, bt);
-          if (bz > CHt) under(perp, Math.min(sdx, sdy), bz, mx, my);
-        }
-        continue;
+      const t = MAP[my][mx],
+        hn = FHV ? FHV[my * MW + mx] - PF : 0;
+      if (FHV) vdk = CUR.nowalk && CUR.nowalk[my * MW + mx] ? 0.5 : 0;
+      if (t === "." || t === "D") {
+        if (FHV) face(perp, hn);
+        if (CHV) soffit(perp, CHV[my * MW + mx] - PF);
       }
+      if (t === ".") continue;
       let wx = side === 0 ? CY + perp * rdy : CX + perp * rdx;
       wx -= Math.floor(wx);
-      const h = TALL ? (HG && HG[my * MW + mx]) || CE : CE;
+      const h = hc;
+      if (t === "D" && CUR.dframe) {
+        if (frameDoor(DOORS[my * MW + mx], perp, Math.min(sdx, sdy), hn, h)) break;
+        continue;
+      }
       if (t === "D") {
         const d = DOORS[my * MW + mx];
         if (wx < d.open) {
-          if (h > 1) seg(TALL ? t : "#", perp, wx, 1, h); // the wall above the door
+          if (h > hn + 1) seg("#", perp, wx, hn + 1, h); // the wall above the door
           continue;
         }
         wx -= d.open;
@@ -1236,17 +1684,17 @@ function drawWalls(CE, FK, TALL, HG) {
         ZB[x] = perp;
         first = false;
       }
-      if (t === "D" && h > 1) {
+      if (t === "D" && h > hn + 1) {
         // a door is one cell high; the wall above it is plain wall
-        seg(t, perp, wx, 0, 1);
-        seg(TALL ? t : "#", perp, wx + (DOORS[my * MW + mx].open || 0), 1, h);
-      } else seg(t, perp, wx, 0, h);
-      if (h >= CE) break;
+        seg(t, perp, wx, hn, hn + 1);
+        seg("#", perp, wx + (DOORS[my * MW + mx].open || 0), hn + 1, h);
+      } else seg(t, perp, wx, FHV && t !== "D" ? FLO : hn, h, hp);
+      if (h >= hc) break;
     }
-    // depth for what the walls didn't cover: the floor takes the nearest wall's, the open space overhead nothing
+    // depth for what the walls didn't cover: the floor and ceiling take the nearest wall's
     const zf0 = 1 / ZB[x];
-    for (let y = 0; y < H; y++) if (!COLM[y]) ZBUF[y * W + x] = y > HZ || !TALL ? zf0 : 0;
-    ZBV[x] = TALL ? 1e9 : ZB[x];
+    for (let y = 0; y < H; y++) if (!COLM[y]) ZBUF[y * W + x] = zf0;
+    ZBV[x] = ZB[x];
   }
 }
 // weapon viewmodel: a voxel pistol in the world, lit by the room and the muzzle flash, drawn over everything
@@ -1275,6 +1723,7 @@ function drawScope() {
   }
   FB[(cy | 0) * W + (cx | 0)] = 19;
 }
+// your gun and hands in front of the view (or the scope)
 function drawViewmodel(ca) {
   GW = null;
   HZ_VIEW = HZ;
@@ -1319,8 +1768,15 @@ function drawViewmodel(ca) {
       gy = CY + DY * fw + DX * rt;
     GW = [gx, gy, oz];
     ZBUF.fill(0);
+    rasterBox();
+    const keepFH = FHV;
+    FHV = null; // the gun is held at your eye, whatever the floor
     drawVox(ad > 0.6 ? adsModel(GUNM) : GUNM, gx, gy, ga, false, oz, Math.abs(th) > 1e-4 ? [F[0] * th, F[1] * th] : null);
-    if (GLOSS > 0) for (let i = 0; i < W * H; i++) if (ZBUF[i] > 0) REFA[i] = 0;
+    FHV = keepFH;
+    fxUnder(); // smoke and sparks out in the room stay behind your gun
+    if (GLOSS > 0)
+      for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
+        for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) REFA[i] = 0;
     const mc = Math.cos(th),
       ms = Math.sin(th),
       mf = ((GUNM.muzF ?? 31) + 8) * GUNM.s, // the flash sits a little beyond the muzzle
@@ -1356,6 +1812,7 @@ function drawViewmodel(ca) {
   }
   HZ = HZ_VIEW; // (put back after the gun)
   if (!TPV && P.mel > 0 && P.gun < 0.5) drawPunch(P.mel / 0.32);
+  emit("viewmodel"); // systems draw what your hands do over the gun (bandaging, 15i)
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,
       hy = P.y + Math.sin(P.a) * 0.28 + Math.cos(P.a) * 0.03,
@@ -1372,7 +1829,7 @@ function drawViewmodel(ca) {
       }
     }
   }
-  for (const pt of WPARTS) if (pt.cas) drawPart(pt, true);
+  fxDraw(proj3, FV, true); // your casings, over the gun
 }
 // crosshair: opens with movement and bloom, tightens when aiming; hit markers; damage direction
 function drawCrosshair(ca, zm) {
@@ -1434,11 +1891,11 @@ function drawCrosshair(ca, zm) {
 }
 // letterbox bars + soft vignette for the conversation close-up
 function walkPost() {
-  const CEh = (CUR.ceil || 1) - CHt,
+  const CEh = (CUR.ceil || 1) - PF - CHt,
     far = CUR.ceil > 1 ? 90 : 40;
   for (let y = 0; y < H; y++) {
     const dy = y - HZ,
-      rdr = dy > 0 ? (CHt * FV) / dy : dy < 0 ? (CEh * FV) / -dy : far,
+      rdr = dy > 0 ? (FHV ? 1e9 : (CHt * FV) / dy) : dy < 0 ? (CEh * FV) / -dy : far,
       row = y * W;
     for (let x = 0; x < W; x++) {
       const z = ZBUF[row + x];
@@ -1460,21 +1917,22 @@ function walkPost() {
     const dx = L.x - CX,
       dy = L.y - CY;
     if (dx * dx + dy * dy > (CUR.ceil > 1 ? 900 : 256)) continue;
-    const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.indoor ? CUR.ceil - 0.07 : Math.min(0.93, (CUR.ceil || 1) - 0.07));
+    const q = proj3(L.x, L.y, L.z != null ? L.z : CUR.ceil - 0.07);
     if (!q || q[2] < 0.25) continue;
     const R0 = Math.min(46 * RS, (((A.hr || 0.55) * FV) / q[2]) * Math.min(1.4, 0.5 + L.r / 6));
     if (q[0] < -R0 * 3 || q[0] > W + R0 * 3 || q[1] < -R0 * 3 || q[1] > H + R0 * 3) continue;
     const col = L.c || lc,
-      i = (((A.hi || 0.3) * Math.min(1.3, L.i) * (L.fl ? flick : 1)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
+      i = (((A.hi || 0.3) * Math.min(1.3, L.i) * lampLevel(L)) / (1 + q[2] * 0.06)) * Math.min(1, 0.35 + q[2] * 0.3),
       h = { x: q[0], y: q[1], z: q[2], r: R0, i, c: col };
     // a cone of light falling from the lamp to the deck, seen in the dusty air
-    if ((CUR.ceil <= 1 || CUR.indoor) && L.cone !== false) {
+    if (L.cone !== false) {
       const g = proj3(L.x, L.y, 0);
       if (g && g[1] > q[1] + 4)
         h.cone = { yb: g[1], xb: g[0], wt: (0.12 * FV) / q[2], wb: (Math.min(L.r * 0.32, 0.75) * FV) / g[2] };
     }
     hs.push(h);
   }
+  if (CUR.view) viewGlow(hs);
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
 }
@@ -1501,30 +1959,15 @@ function drawTrails() {
     }
   }
 }
+// a point in the world on the screen: [x, y, depth], or null behind you
 function proj3(x, y, z) {
   const rx = x - CX,
     ry = y - CY,
     tY = INV * (-PY * rx + PX * ry);
   if (tY < 0.04) return null;
-  return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z) * FV) / tY, tY];
+  return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z - FHO(x, y)) * FV) / tY, tY];
 }
-function drawPart(pt, front) {
-  const q = proj3(pt.x, pt.y, pt.z);
-  if (!q || q[2] > 8) return;
-  const sx = q[0] | 0,
-    sy = q[1] | 0,
-    n = Math.max(1, Math.round(RS * (pt.sz ? (pt.sz * 1.6) / q[2] : q[2] < 0.8 ? 3 : q[2] < 1.8 ? 2 : 1))),
-    iz = 1 / q[2];
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const X = sx + x,
-        Y = sy + y;
-      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-      const i = Y * W + X;
-      if (!front && iz <= ZBUF[i]) continue;
-      FB[i] = pt.c;
-    }
-}
+// where a flat sprite stands on screen (its centre, width, top and height), or null if too close
 function drawSprite(it) {
   const { spr, tY, tX } = it;
   if (tY < 0.15) return null;
@@ -1532,7 +1975,7 @@ function drawSprite(it) {
     unit = FV / tY,
     hh = it.h * unit * (it.sq || 1),
     ww = (it.h * unit * spr.w) / spr.h,
-    floorY = HZ + CHt * unit,
+    floorY = HZ + (CHt - FHO(it.x, it.y)) * unit,
     top = floorY - hh - (it.z || 0) * unit;
   const x0 = Math.max(0, Math.ceil(scx - ww / 2)),
     x1 = Math.min(W, Math.ceil(scx + ww / 2)),
@@ -1551,6 +1994,7 @@ function drawSprite(it) {
   }
   return { scx, ww, top, hh, tY };
 }
+// a soft dark disc on the floor under something at (x, y), r across
 function floorShadow(x, y, r) {
   const pts = [];
   for (let i = 0; i < 10; i++) {
@@ -1562,7 +2006,7 @@ function floorShadow(x, y, r) {
       tY = INV * (-PY * rx + PX * ry),
       tX = INV * (DY * rx - DX * ry);
     if (tY < 0.12) return;
-    pts.push([(W / 2) * (1 + tX / tY), HZ + (CHt * FV) / tY, 1 / tY]);
+    pts.push([(W / 2) * (1 + tX / tY), HZ + ((CHt - FHO(x, y)) * FV) / tY, 1 / tY]);
   }
   polySpans(pts);
   for (let y = SPY[0]; y <= SPY[1]; y++) {

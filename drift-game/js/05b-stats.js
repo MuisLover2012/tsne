@@ -33,3 +33,14 @@ function stat(key, base) {
   STATC[key] = [base, v];
   return v;
 }
+// a chance that never stacks (crits): the largest single add any source gives the stat (or base), times its muls
+function statBest(key, base) {
+  let add = base,
+    mul = 1;
+  for (const m of MODS)
+    if (m.key === key) {
+      if (m.add > add) add = m.add;
+      mul *= m.mul;
+    }
+  return add * mul;
+}

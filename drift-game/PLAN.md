@@ -9,7 +9,8 @@ Each layer only uses the ones below it.
 2. **Core play**: moving, combat, the AI, stealth, people (`13*`). Tuned in the training deck.
 3. **Systems**: inventory, character, skills, map, saves, later quests. Each in its own file; they hear the core
    through events, change numbers through stats, and save their own part.
-4. **Content**: data files (items, skills, people, rooms, later quests and places).
+4. **Content**: data files in `content/` (levels now; later missions). Items, skills and gear tables still sit at the
+   top of their system files; move each to `content/` the next time that system is worked on.
 
 ## Order
 - [x] **0. Foundations.** The project folder, events (`on`, `emit`), stats (`stat`, `addMod`, `dropMods`), saving
@@ -18,16 +19,73 @@ Each layer only uses the ones below it.
   exists and placeholders the steps below fill in.
 - [x] **Spacewalk.** An airlock in the training room and a zero-g walk on the station's hull (`17-eva`): jets,
   grabbing and pushing off, bouncing off the hull, air and fuel.
+- [x] **Cutscenes.** Scenes as text scripts (`18m-cutscene`, `CUTSCENES.md`), with a tool that draws and checks them
+  without playing (`tools/cutscene.js`). One demo scene, `parcel`.
+- [x] **Space cutscenes.** `place space`, ships that `fly` along 3D paths, engine sound with doppler (`18p-cutspace`). Demo: `flyby`.
+- [x] **Fleet and fights in space cutscenes.** `fleet` and `concord` backdrops (`18r-cutfleet`), `fire`, `blast`, `dead`
+  cues (`18s-cutfight`), the deck ship, the spacers' wedge, Unchained raiders. Scene: `opening2` (the ambush).
+- [x] **A lived-in club for the opening.** The runners' deck bar rebuilt as a small smoky club (`runners-deck.js`):
+  stage and band, booths, round tables, neon in a made-up script. Cutscenes gained `grade warm`, `music`, `loop`,
+  `smoke`, people standing `up` on a stage and things in hand (look `hand`). Scene: `opening1`.
+- [x] **The opening as one story.** Four scenes in a row: the club (`opening1`), aboard and at the helm (`opening1b`),
+  one connected ambush (`opening2`), the boarding (`opening3`). Detailed big hulls (`hullDetail`).
+- [x] **Real grips, carries and acting.** A posable body (`03b-rig`) and an acting layer for cutscenes (`18t-cutact`,
+  guide `ACTING.md`): hands measured onto what they hold, hand-overs, put-downs, a limp two-person carry, moods and
+  reactions. In the opening: the package (club) and the carry (boarding). Gameplay holds (carry, drag, choke, shield) have the gripping
+  hands too (`HOLD_HANDS`). Still to do: guards acting (moods, reactions) outside cutscenes.
+- [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
+  camera (`18q-killcam`).
+- [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies
+  press together without passing through.
+- [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
+  built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
+  crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
+- [x] **Runner Seven.** Your runner as a real ship: bridge under a glass canopy, commons with galley and mess, crew bunks,
+  captain's cabin, cargo hold, engine room and a lock whose hatch takes you on a spacewalk round the runner itself
+  (`content/levels/runner.js`); the cockpit round you while you fly, with live screens (`17l-helm`); docking shown from
+  outside, at the station and onto a hulk you board (`17m-dock`).
+- [x] **Runner Seven, lived in.** Rebuilt from sem's cutaway and night shot: small and cramped, stern to bow a cargo hold,
+  a living cabin with a messy bunk and its screen, a machinery bay and a cockpit with a work desk; night-blue (a level
+  `grade`), grimy and worn (`wear`, `grime`), new props in `04i-ship`; a dingy hull outside (`RUNNER_WEAR`).
+- [x] **Disguises and smarter AI.** Hiding bodies and wearing a guard's uniform, questioned when you linger
+  (`13m-disguise`); a station clock, radio nets and a day-long alert after a body, bodies bagged by the guards
+  (`13n-alert`); tempers and rank for guards, squads, ship wings and the market's hotheads (`13o-temper`).
+- [x] **Things break.** Props take holes and fall apart into voxel chunks; the level's pillars scar where they are shot, leak steam and tear open as
+  they're hurt, then blow apart, and guards shoot them when you stand by one (`13p-break`).
+- [x] **Particle effects.** One engine for plumes, steam, smoke, sparks and flashes on the deck and in space, drawn soft
+  over the frame (`05c-fx`); ship exhaust that streams, bends with turns and grows with thrust (`shipPlume`). Blood, chips,
+  casings, suit jets, space smoke and cutscene trails all moved onto it. Smoke and steam hang in the room as a haze
+  that spreads, thins and hides you (`05d-haze`).
+- [x] **Smoother frames.** The finishing pass runs as one shader on the graphics card (`01b-gpu`, same picture, about
+  9.5 ms down to 2.5 ms of CPU a frame); shot-up props rebuild about twice as fast (`up2`, `greedy`); `tools/perf.js`
+  times every scene. Floors (cell cache), the floor sheen (row by row) and halos (only rows with glow) trimmed
+  without changing a pixel. Next candidates: floors' parallax (~0.8 ms), bloom and halos on the card.
+- [x] **Level editor.** A top-down editor (`editor.html`, `editor/`) that reads the real level files, keeps drafts in the
+  browser, exports level-file text and play-tests the open level in the game (`index.html#play=editor`, O to return).
+  Check: `tools/editor.js`.
 - [ ] **1. Inventory and items.** Items as data (guns, ammo, gear, stims, junk to sell); gear adds stat modifiers;
   the shop and loot use it; an inventory screen. Open question: a grid you fit items into, or a list with a weight
   limit.
+  Done so far: the Inventory screen in four groups (Armory, Apparel, Med, Misc), and searching bodies for what they
+  carry (18e-loot); uniforms come from bodies and are worn from Apparel; chests to take from and store in (18g-chests). Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
-- [ ] **3. Skill trees.** Skills as data; each changes stats or unlocks an action (better takedowns, quieter reloads,
-  more aim help). Open question: points from levelling up, or skills that improve by use.
+- [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,
+  Reflex, Nerve, Focus, 0–10) and a perk point. Ten real trees (one per stat, one bridge between each two neighbouring
+  stats), deeper tiers opened by the stat. Armour is a rating per piece that cuts hits where they land; Endurance adds
+  stamina. Data in `content/skills.js`, system in `15b-skills`. Next: sem fleshes out the perks; smart guns get their
+  own approach; points stop being free once testing is done (`LEVELUP.free`). Perks are abilities with stages
+  (`15c-abilities`), not % bonuses.
+- [x] **Start from zero.** You begin as a raw recruit (`START` in `content/skills.js`, always on as the "start" mods):
+  50 health, no dodge, slide, wall jumps, air dodge or killcams, slow aim, more kick and spread, slow reloads. Perks
+  give them back (Bullet dodge: dodge; Slide focus: slide; Wall dancer / Hull kicker: wall jumps; killcam-chance perks:
+  killcams). Builds no longer add moves, only their gun and kit. Next: sem places the rest in the trees.
 - [ ] **4. Mini-map.** Built from the level layout, so every level gets one for free; markers come from a list
   each system adds to (guards you've seen, vendors, objectives); rotates and zooms; can be turned off.
-- [ ] **5. Levels.** A level format, so new places are data, not code; then more than one place.
+- [ ] **5. Levels.** ~~A level format, so new places are data, not code~~ (done: `content/levels/`, format in
+  `content/README.md`); then more than one place, and missions as their own data files.
+- [x] **Voices.** Mumble speech (`02c-mumble`): every line is spoken as made-up babble as it types, with per-person
+  voices and the station's own tongues (corp, market, hull). Next: a tongue per faction once factions land.
 - [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
 
 ## Rules that keep it manageable
@@ -36,3 +94,34 @@ Each layer only uses the ones below it.
 - Every system with state registers a `saveable` part.
 - Renderer changes keep the frames identical unless the change is meant to be visible (a golden-frame check).
 - The difficulty bots (`tools/rush.js`, `tools/tactical.js`) are re-run whenever skills or gear change combat numbers.
+- [x] **The playable intro, part 1 (beats 1 to 5).** Berth 31 and Berth Row as one level, Hob's knock, talk and the hand-over of 5 cells,
+  dressing, the quest "A job, maybe", the row's life (the shove and a dozen small scenes, `18v-life`, `LIFE.md`), the lift
+  down to a placeholder `well`. New: `04d-berth`, `18u-intro`, `18v-life`, `content/intro.js`, `content/life/`.
+- [x] The Dry Cell, the Stranger and the "To be continued" card are built (`dry-cell`); real berth doors in Berth Row.
+- [x] **The intro, round 4: the docks.** After the meeting the man walks you from the bar across the Well, through the docks gate and a
+  pressure lock, down a long hallway (one floor down by a stair) to the dock: a bay with three gangway bridges over a gulf and a glass
+  wall onto three moored ships. The intro's end card shows there. New: `content/levels/docks.js`, `content/life/docks.js`,
+  `js/04f-docks.js`, `js/13r-dockships.js`, the `introDocks...` block in `18u-intro`, `addPerson` in `13j-people`.
+  Round 5: the docks gone to rot (dead and failing lamps, dirty walls and floors, leaks, patches, dumped cargo; `DISARRAY.md`).
+- [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
+  Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
+  - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
+    from their cap, far copies of every texture (16, 8) so far surfaces stop shimmering, a little more ambient light.
+  - [x] Round 3: the Well rebuilt from scratch as a stepped atrium: three terraced floors, one straight stair on the axis from the
+    lift to the Dry Cell, piers every 4 cells, rails on every drop, units in the bays (floors, walls and thin rail props only).
+  - [x] Round 3b: the plaza is a market floor (ten trades besides the bar: noodle counter, water kiosk, repair shop, parts, suit
+    patcher, pawn counter, job boards, four stalls), and a cargo corridor leads off the deck to the docks gate (shut, a warden);
+    per-cell ceilings (`ceils`) cost nothing where a cell keeps the level's height, so the lift car has its low ceiling.
+  - [x] Round 4 (Q): the man is late, you wait; three side jobs with several endings each (`js/18y-quests.js`, `content/quests/intro-side.js`)
+    and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+- [x] **Clean-up after the intro rework.** Dead props, textures and level keys gone (`low`, `wtop`, the lift's `pulse` lights, the
+  tall-city render path, `INTRO_DATA.ride`, the `berth` alias), lamps and light maps split into `04a-light`, every function has its
+  one-line comment, the READMEs' file tables match the code. Frames identical in every level (a hash at fixed spots).
+- [x] **Engine round, holes (E1).** A framed door's alcove (its own strip of floor and ceiling in front of the slab) was never drawn
+  on levels with floor heights or `ceils`: stale patches at every door of the Well and the docks. `frameDoor` draws it now (`alcove`),
+  a ray may cross the whole map (`MAXG = MW + MH`), and smoke sweeps every intro place for undrawn or wrongly roofed pixels.
+- [x] **Engine round: speed in busy places.** A life scene's people build their poses as they need them (lazy sets), not ~35 each as
+  the level is made: walking into the Well went from 1,736 bodies (2 to 4 s) and 1,700 models queued to mesh (a mesh a frame for
+  half a minute) to about 50; a crowd seen at once is acted a body a frame; waiting models mesh only in a quick frame's spare time.
+  Meshing, `up2`, `rigWarp`, `usedOf` and the haze's spread are faster with the same results. Measured in the real loop:
+  `tools/busyperf.js`; numbers in the engine round's `speed.md`.

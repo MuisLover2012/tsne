@@ -20,11 +20,8 @@ on("tick", ({ dt }) => {
   S.hp = Math.min(S.maxHp, S.hp + h);
   if (S.hp >= S.maxHp) P.healLeft = 0;
 });
-// a dropped guard sometimes leaves a stim beside its cells
-on("kill", d => {
-  if (d.who && ENEMIES.includes(d.who) && Math.random() < STIM.drop)
-    LOOT.push({ x: d.who.x + 0.3, y: d.who.y + 0.2, n: 0, stim: 1 });
-});
+// a dropped guard sometimes carries a stim: it's on the body, to search (18e)
+on("kill", d => d.who && ENEMIES.includes(d.who) && Math.random() < STIM.drop && stowOnBody(d.who, "stim"));
 on("reset", () => (P.healLeft = 0));
 // low on health with a stim in your pocket: a reminder how to use it (at most every 10 s)
 on("tick", () => {

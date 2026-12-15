@@ -23,8 +23,9 @@ const vnz = (x, y, k, P) => {
 // textures are designed on a 32 grid, then built at 64 with fine detail on top: crisp bevels along every seam,
 // metal grain, scratches, worn specks and rivets. A 32 copy (c2, s2) is kept for distant surfaces so they don't shimmer
 let MKN = 0;
+// (o.seed: a texture's own wear pattern, without moving the count every other texture's wear comes from)
 function mk(fn, o = {}) {
-  const n = MKN++,
+  const n = o.seed ?? MKN++,
     bc = new Uint8Array(1024),
     bs = new Float32Array(1024);
   for (let y = 0; y < 32; y++)
@@ -96,15 +97,119 @@ function mk(fn, o = {}) {
           gx = h[y * 64 + ((x - 1) & 63)] - h[y * 64 + ((x + 1) & 63)];
         s[i] = Math.max(-127, Math.min(127, s[i] + (gy * 0.9 + gx * 0.4) * 0.05));
       }
+  return { c, s, h, ...shrink(c, s) };
+}
+// the smaller copies of a 64 texture, for far surfaces: c2 (32, every other colour, the relief averaged, as it always was)
+// and c3, c4 (16 and 8: each texel the commonest colour of its 4x4 or 8x8 block and the block's mean relief, so thin lines
+// and lone lit specks fade out with distance instead of shimmering). mc / ms list the four sizes, largest first
+function shrink(c, s) {
   const c2 = new Uint8Array(1024),
     s2 = new Int8Array(1024);
   for (let y = 0; y < 32; y++)
     for (let x = 0; x < 32; x++) {
-      const i = y * 2 * 64 + x * 2;
+      const i = y * 128 + x * 2;
       c2[y * 32 + x] = c[i];
       s2[y * 32 + x] = Math.round((s[i] + s[i + 1] + s[i + 64] + s[i + 65]) / 4);
     }
-  return { c, s, c2, s2, h };
+  const [c3, s3] = blockMip(c, s, 4),
+    [c4, s4] = blockMip(c, s, 8);
+  return { c2, s2, c3, s3, c4, s4, mc: [c, c2, c3, c4], ms: [s, s2, s3, s4], rip: null };
+}
+const MIPN = new Uint16Array(256),
+  MIPG = new Uint16Array(256);
+// one far copy of a 64 texture: a texel per b x b block, its mean relief and its colour: the block's own when that fills
+// more than 3/4 of it, else the texture's main colour (so thin lines, the crossings of seams and lone specks fade into
+// the surface instead of breaking up into dashes and dots)
+function blockMip(c, s, b) {
+  MIPG.fill(0);
+  let main = 0;
+  for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
+  const n = 64 / b,
+    oc = new Uint8Array(n * n),
+    os = new Int8Array(n * n);
+  for (let by = 0; by < n; by++)
+    for (let bx = 0; bx < n; bx++) {
+      let best = 0,
+        top = -1,
+        sum = 0;
+      for (let y = by * b; y < by * b + b; y++)
+        for (let x = bx * b; x < bx * b + b; x++) {
+          const i = y * 64 + x,
+            k = c[i],
+            m = ++MIPN[k];
+          sum += s[i];
+          if (m > top) ((top = m), (best = k));
+        }
+      for (let y = by * b; y < by * b + b; y++) for (let x = bx * b; x < bx * b + b; x++) MIPN[c[y * 64 + x]] = 0;
+      oc[by * n + bx] = top * 4 > b * b * 3 ? best : main;
+      os[by * n + bx] = Math.round(sum / (b * b));
+    }
+  return [oc, os];
+}
+// the floor copies of a texture (13-walk drawFloors, planeSpan; made the first time a floor or ceiling shows it): sizes
+// across (u) and down (v) apart, 64, 32, 16 or 8 each way, in c / s [lu * 4 + lv]. A floor seen at a slant then loses
+// detail only along the view, where it crowds, and keeps it across: a lane or seam running away from you stays a line.
+// They hang on the texture as rip: { c, s, a, f } (lists of 16), null until made.
+// A texel is its block's top-left colour while the block is at most 2 x 2, else the block's commonest colour (the main one
+// where none fills 3/4, as blockMip); the relief is the block's mean. Where lit texels (colours 16 up) cover part of a block
+// that came out unlit, a holds the lit colour and f how much of the block it covers (0..255; f null where none does):
+// the floor dithers that much of it in, so a thin lit line runs on, thinner and fainter, instead of ending
+function ripMaps(t) {
+  const { c, s } = t;
+  MIPG.fill(0);
+  let main = 0;
+  for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
+  const R = { c: [c], s: [s], a: [c], f: [null] };
+  for (let lu = 0; lu < 4; lu++)
+    for (let lv = 0; lv < 4; lv++) {
+      if (!lu && !lv) continue;
+      const bu = 1 << lu,
+        bv = 1 << lv,
+        nu = 64 >> lu,
+        nv = 64 >> lv,
+        oc = new Uint8Array(nu * nv),
+        os = new Int8Array(nu * nv),
+        oa = new Uint8Array(nu * nv),
+        of = new Uint8Array(nu * nv),
+        point = bu <= 2 && bv <= 2;
+      let lit = false;
+      for (let by = 0; by < nv; by++)
+        for (let bx = 0; bx < nu; bx++) {
+          const y0 = by * bv,
+            x0 = bx * bu;
+          // one pass: the relief's sum, the lit texels, and a candidate for the colour filling most (a majority vote)
+          let cand = -1,
+            votes = 0,
+            sum = 0,
+            nl = 0,
+            lc = 0;
+          for (let y = y0; y < y0 + bv; y++)
+            for (let i = y * 64 + x0, e = i + bu; i < e; i++) {
+              const k = c[i];
+              sum += s[i];
+              if (k >= 16) ((nl += 1), (lc = k));
+              if (k === cand) votes++;
+              else if (votes) votes--;
+              else ((cand = k), (votes = 1));
+            }
+          let k;
+          if (point) k = c[y0 * 64 + x0];
+          else {
+            let n = 0; // a second pass: does the candidate fill more than 3/4?
+            for (let y = y0; y < y0 + bv; y++) for (let i = y * 64 + x0, e = i + bu; i < e; i++) n += c[i] === cand;
+            k = n * 4 > bu * bv * 3 ? cand : main;
+          }
+          const o = by * nu + bx;
+          oc[o] = k;
+          os[o] = Math.round(sum / (bu * bv));
+          if (k < 16 && nl) ((oa[o] = lc), (of[o] = Math.round((255 * nl) / (bu * bv))), (lit = true));
+        }
+      R.c.push(oc);
+      R.s.push(os);
+      R.a.push(oa);
+      R.f.push(lit ? of : null);
+    }
+  return (t.rip = R);
 }
 const PLUM = PAL.map(
   h => parseInt(h.slice(0, 2), 16) * 0.3 + parseInt(h.slice(2, 4), 16) * 0.55 + parseInt(h.slice(4, 6), 16) * 0.15,
@@ -153,7 +258,7 @@ const rivet = (x, y, v, cx, cy) => {
   if (dx < 0 || dy < 0 || dx > 1 || dy > 1) return null;
   return v + (dx + dy === 0 ? -0.45 : dx + dy === 2 ? 0.45 : -0.1);
 };
-// every wall gets a shadowed cornice, a kick plate at the floor and grime that thickens toward the floor
+// every wall gets a shadowed cornice, a kick plate at the floor and grime that thickens toward the floor (o.seed: as in `mk`)
 function wall(body, o = {}) {
   const k = o.k || 1,
     trim = o.trim ?? 13,
@@ -199,7 +304,7 @@ function wall(body, o = {}) {
         low = Math.max(0, (y - 12) / 19);
       return [r[0], r[1] + (g - 0.45) * (0.25 + low * 0.9 * dirt) + (y >= 3 && y <= 5 ? 0.12 * (6 - y) : 0)];
     },
-    { hi, grain: o.grain, ht: o.ht },
+    { hi, grain: o.grain, ht: o.ht, seed: o.seed },
   );
 }
 const plates = (x, y) => {
@@ -356,6 +461,28 @@ const WTEX = {
 };
 WTEX["#"] = wall(plates, { rv: 1, streak: 1 });
 WTEX["V"] = WTEX["W"];
+// window glass (a level's `glass` cells, 06-level): a tall pane between steel mullions over a riveted sill, and above
+// the first storey the pane goes on to a heavy transom and a header under the ceiling. The clear texels (255) show the
+// level's view (13q-window)
+{
+  const mull = x => (x <= 1 || x >= 30 ? [x === 0 || x === 31 ? 0 : 15, x === 1 || x === 30 ? -0.15 : 0.2] : null);
+  WTEX.G = mk(
+    (x, y) => {
+      if (y >= 22)
+        return [y === 22 ? 13 : y === 23 ? 14 : 15, y === 22 ? -0.2 : x % 15 === 3 && y % 4 === 0 ? -0.3 : 0.1 + (y - 23) * 0.03];
+      if (y >= 20) return [y === 20 ? 0 : 15, 0.25];
+      return mull(x) || 255;
+    },
+    { wear: 0 },
+  );
+  WTEX.G.up = mk(
+    (x, y) => {
+      if (y <= 13) return [y === 13 ? 0 : 15, y === 12 ? -0.1 : 0.2];
+      return mull(x) || 255;
+    },
+    { wear: 0 },
+  );
+}
 // wall faces pick a panel type by room, so the same box never repeats down a corridor
 const WV = {
   hangar: [
@@ -392,26 +519,130 @@ const WV = {
     wall(plates, { k: 18, dirt: 1.4, rv: 1, streak: 1 }),
     wall(hazard, { k: 19, dirt: 1.4 }),
   ],
+  // a club: old dark boards up to a rail, worn plate above, the odd vent
+  club: [
+    wall(wains, { k: 34, trim: 3, dirt: 0.5 }),
+    wall(wains, { k: 35, trim: 3, dirt: 0.5 }),
+    wall(vent, { k: 36, dirt: 0.5 }),
+  ],
 };
 const WCACHE = [];
-// tall levels: a level can dress each storey of a wall itself (tower facades, lit windows); otherwise the ground storey keeps its tile and the rest is plain wall
-function wallTall(t, mx, my, side, st, f, h) {
-  if (CUR.tallTex) {
-    const r = CUR.tallTex(t, mx, my, side, st, f, h);
-    if (r) return r;
-  }
-  return f === 0 && t !== "#" ? WTEX[t] || WTEX["#"] : wallTex(mx, my, side, st);
-}
+// a plain wall face's panel: picked from the level's set (WV) by cell, side and storey, the same every time it is asked
 function wallTex(mx, my, side, st) {
   if (mx < 0 || my < 0 || mx >= MW || my >= MH) return WV.south[4];
   const f = side * 2 + (st > 0 ? 1 : 0),
     k = (my * MW + mx) * 4 + f;
   let t = WCACHE[k];
   if (t) return t;
-  const vx = side === 0 ? mx - st : mx,
-    vy = side === 0 ? my : my - st;
-  const pool = CUR.pools[CUR.fcat[clamp(vy, 0, MH - 1) * MW + clamp(vx, 0, MW - 1)]] || CUR.pools.base;
+  const pool = CUR.pool;
   return (WCACHE[k] = pool[(hsh(mx, my, f + 77) * pool.length) | 0]);
+}
+// ----- worn walls: a damaged wall cell keeps its scars where they were made -----
+// WEAR[cell] = { marks, ver, hot }, filled by 13p-break: each mark is where rounds struck one face of the cell, in that
+// face's texture: { face, f (storey), u, v (texel), n (rounds there) }. A mark grows with every round put into it: a chip,
+// then a crater with cracks running off it and a scorched ring, then (from WORN.hole rounds) a hole torn through onto the
+// pipes and glowing works inside, glowing hot while the cell vents (hot)
+const WORN = { hole: 4, crack: 6 };
+// a face's texture with its scars on it (face: side * 2 + 1 for a ray going +x or +y, f: storey), rebuilt when they change
+function wornTex(t, wr, face, f) {
+  const k = face * 32 + ((f + 8) & 31),
+    c = (wr.cache ||= [])[k];
+  if (c && c.base === t && c.ver === wr.ver) return c.tex;
+  const marks = wr.marks.filter(m => m.face === face && m.f === f),
+    grime = (wr.grime || []).filter(m => m.face === face && m.f === f); // a level's painted wear (04g-grime), under the scars
+  const tex = marks.length ? wearMarks(t, marks, wr.hot, grime) : grime.length ? grimeTex(t, grime) : t; // (grime alone: a shared copy)
+  wr.cache[k] = { base: t, ver: wr.ver, tex };
+  return tex;
+}
+// each colour a step darker for grime (texelPut -2, -3): the cold ramps (white, steel, slate, blue, teal) go down; the
+// warm ones (red, orange, yellow, green: paint and hazard bands) stay, since a darkened red reads as rust-brown speckle
+const DIMC = [0, 1, 2, 3, 4, 5, 6, 0, 0, 8, 9, 10, 13, 14, 15, 0];
+// a painter for a 64 texture's tables: put(x, y, col, ds, ht) sets one texel: a colour (keep it with -1; -2 and -3 take the
+// colour one or two steps darker on its ramp, DIMC), how much lighter
+// (+) or darker (-), a height (or keep it with -1; a height only ever goes down, except with `flat`, which sets it). In s a
+// higher number is darker, so the change is taken off. Off the edge of the texture is left alone
+function texelPut(c, s, h) {
+  return (x, y, col, ds, ht, flat) => {
+    x |= 0;
+    y |= 0;
+    if (x < 0 || y < 0 || x > 63 || y > 63) return;
+    const i = y * 64 + x;
+    if (col >= 0) c[i] = col;
+    else if (col < -1 && c[i] < 16) c[i] = col < -2 ? DIMC[DIMC[c[i]]] : DIMC[c[i]];
+    s[i] = Math.max(-127, Math.min(127, s[i] - ds));
+    if (h && ht >= 0) h[i] = flat ? ht : Math.min(h[i], ht);
+  };
+}
+// paint scars (and a level's grime, 04g-grime) onto a copy of a 64 texture { c, s, h }, then shrink it again for far walls
+function wearMarks(t, marks, hot, grime = []) {
+  const c = t.c.slice(),
+    s = t.s.slice(),
+    h = t.h ? t.h.slice() : null,
+    put = texelPut(c, s, h);
+  for (const m of grime) grimeMark(m, put, t);
+  const dark = (x, y) => {
+    const k = c[(y & 63) * 64 + (x & 63)];
+    return k < 16 ? NEXT[k] : k;
+  };
+  for (const m of marks) scorchMark(m, put);
+  for (const m of marks) crackMark(m, put);
+  for (const m of marks) holeMark(m, put, dark, hot);
+  return { ...t, c, s, h, ...shrink(c, s) };
+}
+// a soot ring round a mark that's taken a few rounds
+function scorchMark(m, put) {
+  if (m.n < 2) return;
+  const r = Math.min(3 + m.n * 1.6, 14);
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y) / r;
+      if (d < 1 && hsh(x + 99, y, m.seed) > d * 0.85) put(m.u + x, m.v + y, -1, -(1 - d) * 34, -1);
+    }
+}
+// cracks running out from a mark, more and longer with every round, with a lit edge under each
+function crackMark(m, put) {
+  const n = Math.min(m.n, WORN.crack);
+  for (let j = 0; j < n; j++) {
+    let x = m.u,
+      y = m.v,
+      a = hsh(j, m.seed, 1) * Math.PI * 2;
+    const L = 3 + hsh(j, m.seed, 2) * 3 + m.n * 2.5;
+    for (let k = 0; k < Math.min(L, 26); k++) {
+      a += (hsh(k, j, m.seed + 50) - 0.5) * 0.9;
+      x += Math.cos(a);
+      y += Math.sin(a);
+      put(x, y, 0, -40, 10);
+      put(x, y + 1, -1, 26, -1);
+    }
+  }
+}
+// the mark itself: a chip knocked out, wider each round; from WORN.hole rounds the middle is torn through onto the works
+function holeMark(m, put, dark, hot) {
+  const r = Math.min(1.3 + m.n * 0.8, 10),
+    hole = m.n >= WORN.hole ? r * 0.75 : 0;
+  for (let y = -r - 1; y <= r + 1; y++)
+    for (let x = -r - 1; x <= r + 1; x++) {
+      const d = Math.hypot(x, y * 1.15) - (hsh(x, y, m.seed + 70) - 0.5) * 1.6,
+        X = m.u + x,
+        Y = m.v + y;
+      if (d > r) {
+        if (d < r + 1 && y > 0) put(X, Y, -1, 30, -1); // the lit lower lip
+        continue;
+      }
+      if (d > hole) {
+        put(X, Y, dark(X | 0, Y | 0), -30, 40); // the chipped floor
+        continue;
+      }
+      const py = ((Y + 64) % 6) | 0,
+        glow = hsh(x, y, m.seed + 80) < (hot ? 0.35 : 0.12);
+      if (py < 2)
+        put(X, Y, py ? 13 : 12, py ? 6 : 24, 60); // a pipe across the gap
+      else if (glow)
+        put(X, Y, hot ? 20 : 19, 0, 20); // the works glowing
+      else if (x === (m.seed % 5) - 2)
+        put(X, Y, 2, 0, 30); // a red wire hanging down
+      else put(X, Y, 0, -30, 6);
+    }
 }
 // floors: deck plates, gratings and hatches in grey; a patterned carpet in the council; oil-stained plates in the hangar
 const fbase = (x, y, k) => (vnz(x / 4, y / 4, k, 8) - 0.5) * 0.35;
@@ -485,6 +716,41 @@ const FLT = [
     }),
   ],
 ];
+// floors that sound different get their own look (02b-acoustics: FLOORS). dirt: packed earth with grit, stones and a few
+// tufts; wood: worn boards; mat: ribbed rubber matting; grate: the open grating plate
+const FLOOR_TEX = {
+  dirt: [46, 47, 48].map(k =>
+    mk(
+      (x, y) => {
+        const n = vnz(x / 5, y / 5, k, 8),
+          sp = hsh(x, y, k + 9);
+        if (sp < 0.025) return [6, 0.1]; // a tuft
+        if (sp > 0.965) return [15, 0.2]; // a stone
+        if (n > 0.64) return [0, 0.25]; // a damp patch
+        return [1, -0.4 + (n - 0.5) * 0.5 + (hsh(x, y, k + 3) - 0.5) * 0.3];
+      },
+      { wear: 0, grain: 0.35, ht: { 1: 0.5, 2: 0.45, 6: 0.7, 15: 0.8 } },
+    ),
+  ),
+  wood: [53, 54].map(k =>
+    mk(
+      (x, y) => {
+        const row = y >> 3,
+          off = (row * 11 + k) % 32,
+          xb = (x + off) & 31;
+        if ((y & 7) === 0) return [0, 0.2]; // the gap between boards
+        if (xb === 0) return [1, 0]; // a board's end
+        const g = Math.sin((xb + row * 7) * 0.9 + (y & 7) * 0.3 + vnz(xb / 4, row, k, 8) * 4);
+        return [g > 0.9 ? 3 : 2, -0.3 + g * 0.08 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
+      },
+      { wear: 0.5, grain: 0.12 },
+    ),
+  ),
+  mat: [
+    mk((x, y) => ((x & 3) === 0 ? [0, 0.1] : [15, -0.05 + (hsh(x >> 2, y >> 4, 55) - 0.5) * 0.15]), { wear: 0.3, grain: 0.1 }),
+  ],
+  grate: [FLT[0][2]],
+};
 // ceilings: beams at the cell edges, with pipes or vents between them
 const beams = (x, y, f) => {
   if (x === 0 || y === 0) return [0, 0];
@@ -522,6 +788,17 @@ const CEIL_LAMP = mk((x, y) =>
     return [14, (d - 10) * 0.08];
   }),
 );
+// a dead lamp's fitting (a level lamp with `dead: true`): the same housing round a dark, dusty lens
+const CEIL_LAMP_DEAD = mk(
+  (x, y) =>
+    beams(x, y, (x, y) => {
+      if (x >= 12 && x <= 19 && y >= 9 && y <= 22) return [15, 0.1 + (vnz(x / 3, y / 3, 93) - 0.5) * 0.3];
+      if (x >= 10 && x <= 21 && y >= 7 && y <= 24) return [13, -0.2];
+      const d = Math.max(Math.abs(x - 15.5), Math.abs(y - 15.5));
+      return [14, (d - 10) * 0.08];
+    }),
+  { seed: 930 },
+);
 // give a placed prop its model and footprint (half-widths along world x and y for how it's turned, and height);
 // false if the model doesn't exist
 function fitProp(p) {
@@ -532,6 +809,7 @@ function fitProp(p) {
   p.h = M.Z * M.s;
   p.hx = ((a ? M.X : M.Y) * M.s) / 2;
   p.hy = ((a ? M.Y : M.X) * M.s) / 2;
+  if (M.thru) p.hx = p.hy = -1; // a wall fitting or a rug (04e `thru`): no footprint, it blocks no one
   return true;
 }
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
@@ -607,9 +885,31 @@ function model(X, Y, Z, fn, res, flat) {
             g[(z * Y + y) * X + x] = c;
   };
   fn({ X, Y, Z, box, paint, bev, ell, cyl, ring, cylX, cylY, ball, E });
-  return vmodel(g, X, Y, Z, 1 / (res || 32), null, !flat && UP && (res || 32) < 64);
+  const up = !flat && UP && (res || 32) < 64;
+  return vmodel(g, X, Y, Z, 1 / (res || 32), { grid: { g, X, Y, Z, s: 1 / (res || 32), up } }, up); // the grid: for breaking (13p)
 }
 const stripes = (a, b) => (x, y, z) => (((x + z) >> 1) & 1 ? a : b); // hazard paint
+// the gear closet (16 across, 14 deep, 31 tall): its hollow body, and/or its louvred door across the front (y = 13)
+function closetModel(body, door) {
+  return model(16, 14, 31, k => {
+    if (body) {
+      k.bev(0, 15, 0, 12, 0, 30, 15, 1);
+      k.box(1, 14, 1, 12, 1, 29, k.E); // hollow: room to stand in
+      k.paint(1, 14, 0, 0, 1, 29, 0); // the dark back
+      k.box(1, 14, 3, 3, 26, 26, 13); // a hanging rail
+      k.box(0, 15, 0, 13, 30, 30, 14);
+      k.box(0, 15, 12, 13, 0, 1, 14); // the sill
+      k.paint(0, 15, 12, 12, 0, 1, stripes(2, 15));
+    }
+    if (door) {
+      k.box(1, 14, 13, 13, 2, 29, 14);
+      for (let z = 6; z <= 25; z += 3) k.box(3, 12, 13, 13, z, z, k.E); // the louvres: gaps to see out through
+      k.box(1, 14, 13, 13, 17, 17, 15);
+      k.box(12, 13, 13, 13, 14, 16, 13); // the handle
+      k.box(3, 6, 13, 13, 27, 28, 12); // a stencilled number plate
+    }
+  });
+}
 // a crate: recessed boards with grooves, a heavy frame on every edge and a cross brace on each side
 // a crate with real relief: a frame of beams on every edge, raised planks with dark gaps between them, diagonal braces
 // on two sides, a planked lid, steel corner caps and a stencilled mark
@@ -742,6 +1042,124 @@ function dressWalls(map, props, W, H, prob, skip) {
       });
     }
 }
+// a stretch of the runners' bar: a cabinet of old hull plate, a worn top that overhangs the customers' side (knees go
+// under it) with an elbow-polished front edge, a foot rail, and what's left on it (k: 0 a glass, 1 a cup and a ration
+// tin, 2 the cell reader, 3 nothing but rings). 32 wide, the customers at the front (y = 19)
+function barCounter(k, items) {
+  k.bev(0, 31, 0, 12, 0, 12, 15, 1);
+  k.box(1, 30, 1, 12, 0, 1, 0); // kick plate
+  for (const [a, b] of [
+    [1, 14],
+    [17, 30],
+  ]) {
+    k.box(a, b, 12, 12, 2, 11, 14);
+    k.box(a + 1, b - 1, 12, 12, 3, 10, 15); // inset plates
+    for (const [x, z] of [
+      [a + 1, 3],
+      [b - 1, 3],
+      [a + 1, 10],
+      [b - 1, 10],
+    ])
+      k.box(x, x, 12, 12, z, z, 13); // rivets
+  }
+  k.box(15, 16, 12, 12, 1, 12, 0); // the seam between plates
+  if (items === 1) k.bev(4, 9, 12, 13, 4, 8, 15, 1); // a welded patch
+  k.cylX(15.5, 3.5, 0.9, 0, 31, 13); // the foot rail
+  for (const x of [5, 26]) k.box(x, x, 12, 15, 3, 3, 15);
+  for (const x of [3, 28]) k.box(x, x, 13, 18, 11, 12, 15); // brackets under the overhang
+  k.box(0, 31, 0, 19, 13, 14, 15); // the top: old dark plate
+  k.paint(0, 31, 0, 19, 14, 14, (x, y) => (x === 10 || x === 22 ? 0 : hsh(x >> 1, y >> 1, 91 + items) < 0.12 ? 14 : undefined)); // seams and wear
+  k.box(0, 31, 19, 19, 13, 14, 13); // the front edge, polished by elbows
+  k.box(0, 31, 0, 0, 15, 15, 15); // a lip on the far side
+  k.ring(items === 3 ? 9 : 24, 13, 1.4, 2.1, 14, 14, 15); // rings left by cups
+  if (items === 0) {
+    k.cyl(9, 14, 1.6, 15, 18, 13); // a squat glass, dregs in it
+    k.cyl(9, 14, 1.1, 18, 18, 0);
+    k.cyl(9, 14, 1.1, 15, 15, 3);
+  } else if (items === 1) {
+    k.cyl(6, 13, 1.5, 15, 17, 14);
+    k.box(7, 7, 13, 13, 16, 16, 15); // a tin cup
+    k.bev(18, 21, 11, 14, 15, 16, 14, 1); // a ration tin
+    k.box(18, 21, 12, 12, 16, 16, 13);
+  } else if (items === 2) {
+    k.bev(20, 25, 6, 9, 15, 17, 15, 1); // the cell reader, for paying
+    k.box(21, 24, 9, 9, 16, 16, 26);
+    k.box(22, 23, 7, 8, 17, 17, 13);
+  }
+}
+// a made-up cursive word for a neon sign (no real script): pen strokes from a small invented alphabet, joined along a
+// baseline and run through smooth curves, laid as glowing tube (colour c) on the front of a model (y), from x0 along
+// width w, baseline z0, letters h high; a swash under it. seed picks the letters
+const NEON_GLYPHS = [
+  "0,.2 .15,1.15 .45,1.3 .42,.6 .2,0 .5,.3 .8,.62 1,.1", // the big first letter
+  "0,0 .1,.45 .35,.55 .6,.4 .7,0 1,.05",
+  "0,.5 .1,.1 .4,0 .8,.15 .9,.5 .95,.05 1,0",
+  "0,0 .4,.6 .55,1 .35,1.05 .3,.6 .4,.05 1,.1",
+  "0,.3 .3,.5 .7,.45 .8,.15 .5,0 .25,.2 .5,.45 1,.4",
+  "0,.45 .3,.1 .5,-.4 .35,-.55 .2,-.3 .6,.05 1,.15",
+].map(g => g.split(" ").map(p => p.split(",").map(Number)));
+// a word of glowing tubes in the made-up script, from seed0 (a sign's lettering)
+function neonScript(k, seed0, x0, w, z0, h, y, c) {
+  seed = seed0;
+  const word = [NEON_GLYPHS[0]];
+  for (let i = 0, n = 4 + ((rnd() * 2) | 0); i < n; i++) word.push(NEON_GLYPHS[1 + ((rnd() * (NEON_GLYPHS.length - 1)) | 0)]);
+  const gw = w / (word.length + 0.6),
+    pts = [];
+  word.forEach((g, i) => {
+    const wide = i ? gw : gw * 1.6,
+      at = i ? gw * (i + 0.6) : 0;
+    for (const [u, v] of g) pts.push([x0 + at + u * wide, z0 + v * h]);
+  });
+  pts.push([x0 + w * 0.98, z0 - h * 0.2], [x0 + w * 0.5, z0 - h * 0.32], [x0 + w * 0.1, z0 - h * 0.18]); // the swash back under it
+  neonTube(k, pts, y, c);
+}
+// a glowing tube along points (x, z), smoothed through them (Catmull-Rom), two voxels wide
+function neonTube(k, pts, y, c) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)],
+      p1 = pts[i],
+      p2 = pts[i + 1],
+      p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let t = 0; t < 1; t += 0.05) {
+      const f = (a, b, c2, d) =>
+          0.5 * (2 * b + (c2 - a) * t + (2 * a - 5 * b + 4 * c2 - d) * t * t + (3 * b - a - 3 * c2 + d) * t * t * t),
+        x = Math.round(f(p0[0], p1[0], p2[0], p3[0])),
+        z = Math.round(f(p0[1], p1[1], p2[1], p3[1]));
+      k.box(x, x + 1, y, y, z, z, c);
+    }
+  }
+}
+// a round club table on one foot (top at 10/32, sitting height), what's left on it: items 0 a little shaded lamp and
+// two glasses, 1 a bottle, a glass and an ashtray with a cigarette smouldering
+function clubTable(k, items) {
+  k.cyl(10, 10, 4, 0, 0, 15);
+  k.cyl(10, 10, 1.2, 1, 8, 14);
+  k.cyl(10, 10, 9.6, 9, 9, 15);
+  k.cyl(10, 10, 9.2, 10, 10, 14);
+  k.ring(10, 10, 8.6, 9.6, 10, 10, 15);
+  if (items === 0) {
+    k.cyl(8, 9, 1.4, 11, 11, 15); // the lamp: a foot, a stem and a low shade glowing through
+    k.cyl(8, 9, 0.6, 12, 14, 0);
+    k.cyl(8, 9, 2.6, 15, 16, 2);
+    k.cyl(8, 9, 2, 14, 14, 20);
+    for (const [x, y] of [
+      [13, 12],
+      [6, 14],
+    ]) {
+      k.cyl(x, y, 1.1, 11, 13, 13);
+      k.cyl(x, y, 0.8, 11, 12, 3);
+    }
+  } else {
+    k.cyl(12, 7, 1.5, 11, 16, 7); // a bottle, its neck, a cap
+    k.cyl(12, 7, 0.7, 17, 18, 7);
+    k.cyl(12, 7, 0.7, 19, 19, 2);
+    k.cyl(7, 12, 1.1, 11, 13, 13);
+    k.cyl(7, 12, 0.8, 11, 12, 3);
+    k.ring(13, 13, 1, 2, 11, 11, 15); // the ashtray
+    k.box(14, 15, 13, 13, 11, 11, 12);
+    k.box(15, 15, 13, 13, 11, 11, 19);
+  }
+}
 const PROP_M = {
   ...WALLDRESS,
   tram: model(80, 26, 24, k => {
@@ -785,6 +1203,16 @@ const PROP_M = {
     }
     k.box(13, 15, 11, 11, 9, 11, 2);
     k.box(24, 26, 11, 11, 9, 9, 4);
+  }),
+  // a low footlocker with a hinged lid, two straps and a lit latch: a chest to store things in (18g)
+  chest: model(28, 14, 12, k => {
+    k.bev(0, 27, 0, 13, 0, 8, 14, 1);
+    k.bev(0, 27, 0, 13, 9, 11, 15, 1); // the lid
+    k.box(1, 26, 1, 12, 8, 8, 0); // the seam under it
+    for (const x of [4, 22]) k.box(x, x + 1, 0, 13, 0, 11, 13); // straps
+    k.box(12, 15, 13, 13, 5, 9, 13); // the latch, its light on
+    k.box(13, 14, 13, 13, 7, 7, 4);
+    for (const x of [0, 27]) k.box(x, x, 5, 8, 6, 7, 12); // handles at the ends
   }),
   console: model(28, 14, 24, k => {
     k.bev(0, 27, 1, 13, 1, 13, 15, 1);
@@ -944,6 +1372,151 @@ const PROP_M = {
     k.ball(8, 10, 13, 5.5, 7.5, 2.6, 12);
     k.box(0, 1, 0, 18, 8, 16, 15);
     k.box(0, 1, 0, 18, 16, 16, 14);
+  }),
+  // a tall gear closet with a louvred door, deep enough to stand in (a cutscene hides someone in it: 18r); its open
+  // body and its door on their own, for a door swinging open
+  closet: closetModel(true, true),
+  closetOpen: closetModel(true, false),
+  closetDoor: closetModel(false, true),
+  // the runner's helm seat: a pedestal, a padded seat and a high back with a headrest, an orange harness, a flight
+  // stick on the right arm and a throttle on the left, their buttons lit (the pilot faces the front, y = Y-1)
+  pilotseat: model(20, 22, 32, k => {
+    k.cyl(10, 9, 5, 0, 1, 15);
+    k.cyl(10, 9, 2.4, 2, 8, 14);
+    k.ring(10, 9, 2.4, 3.4, 5, 5, 13);
+    k.bev(3, 16, 3, 19, 8, 11, 8, 2); // the seat
+    k.paint(4, 15, 4, 18, 11, 11, 9);
+    k.bev(3, 16, 0, 4, 11, 27, 8, 2); // the back
+    for (const z of [14, 18, 22]) k.paint(4, 15, 4, 4, z, z, 9);
+    k.bev(5, 14, 0, 3, 27, 31, 15, 1); // the headrest
+    k.paint(6, 13, 3, 3, 28, 30, 14);
+    for (const x of [6, 13]) k.box(x, x, 4, 4, 12, 26, 3); // the harness straps
+    k.box(6, 13, 4, 4, 17, 17, 3);
+    k.box(9, 10, 4, 4, 16, 18, 13); // its buckle
+    for (const x of [0, 17]) k.bev(x, x + 2, 3, 19, 12, 14, 14, 1); // the arms
+    k.cyl(18.5, 16, 1, 15, 19, 15); // the stick, its trigger lit
+    k.box(18, 19, 15, 15, 19, 20, 13);
+    k.box(18, 18, 17, 17, 18, 18, 18);
+    k.box(19, 19, 15, 15, 20, 20, 20);
+    k.box(0, 2, 13, 17, 15, 16, 15); // the throttle in its slot
+    k.box(1, 1, 14, 14, 16, 19, 14);
+    k.box(0, 2, 14, 14, 19, 20, 13);
+    k.box(0, 0, 16, 16, 15, 15, 27);
+  }),
+  // the flight console under the runner's glass: a slanted desk of screens (a scanner in the middle, systems either
+  // side), rows of keys, a throttle quadrant and switch banks, a lip along the front; the pilot sits at the front
+  flightdash: model(64, 18, 22, k => {
+    k.bev(0, 63, 4, 17, 0, 11, 15, 1);
+    k.box(1, 62, 5, 16, 0, 0, 0);
+    for (let x = 3; x <= 60; x += 3) k.box(x, x, 17, 17, 2, 9, 0); // vents along the base
+    k.bev(0, 63, 6, 17, 11, 12, 14, 1);
+    k.box(0, 63, 17, 17, 12, 13, 13); // the lip
+    // the slanted face rising toward the glass, with its screens
+    for (let z = 13; z <= 21; z++) {
+      const y0 = 15 - Math.round((z - 13) * 1.4);
+      k.box(1, 62, Math.max(0, y0 - 2), y0, z, z, 15);
+      if (z >= 14 && z <= 20) {
+        const scan = (x, c) => k.box(x, x, y0 + 1, y0 + 1, z, z, c);
+        for (let x = 24; x <= 39; x++) {
+          const d = Math.hypot(x - 31.5, (z - 17) * 2.2);
+          scan(x, d < 1.2 ? 28 : Math.abs(d - 5) < 0.5 || Math.abs(d - 2.7) < 0.4 ? 27 : (x + z) % 7 === 0 ? 26 : 23);
+        }
+        for (let x = 6; x <= 19; x++) scan(x, z === 15 || z === 18 ? 27 : x < 6 + ((z * 5) % 13) ? 26 : 24);
+        for (let x = 44; x <= 57; x++) scan(x, (x * 3 + z * 5) % 11 < 2 ? 20 : z % 2 ? 24 : 23);
+      }
+    }
+    for (const [a, b] of [
+      [5, 20],
+      [23, 40],
+      [43, 58],
+    ]) {
+      k.box(a, b, 4, 4, 14, 21, 14); // the screens' bezels
+      k.box(a, b, 4, 4, 21, 21, 13);
+    }
+    for (let x = 4; x <= 59; x += 2)
+      for (let y = 9; y <= 13; y += 2) if (x < 22 || x > 41) k.box(x, x, y, y, 13, 13, (x * 7 + y) % 9 === 0 ? 20 : 13); // keys
+    // the throttle quadrant in the middle, two levers forward
+    k.bev(26, 37, 9, 15, 13, 14, 14, 1);
+    for (const x of [29, 34]) {
+      k.box(x, x, 10, 10, 14, 18, 15);
+      k.box(x - 1, x + 1, 10, 11, 18, 19, 3);
+    }
+    for (let x = 27; x <= 36; x += 3) k.box(x, x, 14, 14, 14, 14, x % 2 ? 18 : 22); // its warning lamps
+  }),
+  // a galley along a bulkhead: cupboards under a steel worktop, a cooker with two rings glowing, a kettle and cups, a
+  // rack of tins, wall cupboards over it and a light strip under them
+  galley: model(60, 14, 36, k => {
+    k.bev(0, 59, 0, 11, 0, 14, 14, 1);
+    k.box(1, 58, 1, 11, 0, 0, 0);
+    for (let x = 2; x < 56; x += 11) {
+      k.box(x, x + 9, 12, 12, 2, 13, 15); // doors with a handle each
+      k.box(x + 1, x + 8, 12, 12, 3, 12, 14);
+      k.box(x + 7, x + 7, 13, 13, 9, 11, 13);
+    }
+    k.box(0, 59, 0, 13, 15, 16, 13); // the worktop
+    k.box(3, 17, 2, 11, 17, 17, 15); // the cooker, its rings hot
+    for (const x of [7, 14]) {
+      k.ring(x, 7, 1.6, 2.8, 17, 17, 19);
+      k.box(x, x, 7, 7, 17, 17, 18);
+    }
+    k.box(4, 16, 12, 12, 13, 14, 15);
+    for (const x of [5, 9, 13]) k.box(x, x, 13, 13, 14, 14, 20);
+    k.cyl(27, 6, 2.6, 17, 22, 13); // the kettle
+    k.cyl(27, 6, 1.2, 23, 23, 15);
+    k.box(30, 30, 5, 7, 18, 21, 15);
+    k.box(24, 24, 6, 6, 20, 21, 15);
+    for (const x of [35, 39]) k.cyl(x, 9, 1.3, 17, 19, x === 35 ? 7 : 3); // cups
+    k.bev(44, 57, 1, 6, 17, 20, 15, 1); // a rack of tins
+    for (let x = 45; x <= 56; x += 3) k.cyl(x + 1, 4, 1.2, 21, 23, [3, 13, 6, 4][(x >> 1) % 4]);
+    k.box(0, 59, 0, 1, 17, 26, 15); // the splashback
+    k.bev(0, 59, 0, 8, 27, 35, 14, 1); // wall cupboards
+    for (let x = 2; x < 56; x += 11) {
+      k.box(x, x + 9, 9, 9, 28, 34, 15);
+      k.box(x + 1, x + 8, 9, 9, 29, 33, 14);
+      k.box(x + 7, x + 7, 10, 10, 29, 30, 13);
+    }
+    k.box(2, 57, 7, 7, 26, 26, 28); // the light strip under them
+  }),
+  // the mess table bolted to the deck: a steel top with a raised rim on one heavy leg, two trays, cups, a tin and a
+  // hand lamp, a deck of worn cards
+  messtable: model(48, 24, 16, k => {
+    k.bev(18, 29, 8, 15, 0, 1, 15, 1);
+    k.box(21, 26, 10, 13, 2, 11, 14);
+    k.bev(0, 47, 0, 23, 12, 13, 14, 2); // the top
+    k.paint(2, 45, 2, 21, 13, 13, 13);
+    for (const [x, y] of [
+      [6, 4],
+      [30, 14],
+    ]) {
+      k.box(x, x + 9, y, y + 5, 14, 14, 15); // a tray with food on it
+      k.box(x + 1, x + 4, y + 1, y + 4, 15, 15, 3);
+      k.box(x + 6, x + 8, y + 1, y + 3, 15, 15, 6);
+    }
+    k.cyl(20, 6, 1.4, 14, 16, 7); // cups
+    k.cyl(42, 18, 1.4, 14, 16, 13);
+    k.cyl(26, 17, 1.8, 14, 15, 4); // a tin
+    k.box(36, 39, 4, 6, 14, 15, 15); // the hand lamp, on
+    k.box(39, 39, 5, 5, 14, 14, 20);
+    for (let i = 0; i < 4; i++) k.box(12 + i, 15 + i, 15 + i, 17 + i, 14, 14, i & 1 ? 12 : 13); // cards
+  }),
+  // two bunks stacked in a steel frame: mattresses, rumpled blankets and pillows, a ladder at the foot, a privacy
+  // curtain half drawn on the top one, a warm reading lamp on each
+  bunks: model(44, 20, 42, k => {
+    for (const x of [0, 42]) for (const y of [0, 17]) k.box(x, x + 1, y, y + 2, 0, 41, 15); // the posts
+    for (const z of [5, 22]) {
+      k.bev(0, 43, 0, 19, z, z + 2, 14, 1); // the frame
+      k.bev(2, 41, 1, 18, z + 3, z + 5, 13, 1); // the mattress
+      k.bev(12, 41, 1, 18, z + 5, z + 7, z === 5 ? 9 : 7, 1); // the blanket, rumpled
+      for (let x = 14; x < 40; x += 5) k.box(x, x + 1, 2, 17, z + 7, z + 7, z === 5 ? 8 : 6);
+      k.ball(6, 9, z + 7, 4.5, 6.5, 2, 12); // the pillow
+      k.box(1, 3, 0, 0, z + 9, z + 11, 15); // the reading lamp
+      k.box(2, 2, 1, 1, z + 9, z + 10, 20);
+    }
+    k.box(0, 43, 0, 0, 0, 41, 15); // the back panel
+    k.box(0, 43, 0, 43, 39, 41, 14); // the top
+    for (let z = 3; z <= 26; z += 5) k.box(38, 41, 19, 19, z, z, 15); // the ladder's rungs
+    for (const x of [37, 42]) k.box(x, x, 19, 19, 0, 30, 15);
+    for (let x = 2; x <= 20; x++) k.box(x, x, 19, 19, 25, 38, x % 3 ? 15 : 0); // the curtain, half drawn
   }),
   spool: model(18, 18, 12, k => {
     for (const z of [0, 11]) k.cyl(9, 9, 9, z, z, 14);
@@ -1129,6 +1702,253 @@ const PROP_M = {
       k.cyl(x, y, 1, 36, 39, 14);
     k.cyl(10, 10, 1.5, 36, 38, 21);
   }),
+  barA: model(32, 20, 19, k => barCounter(k, 0)),
+  barB: model(32, 20, 19, k => barCounter(k, 1)),
+  barC: model(32, 20, 19, k => barCounter(k, 2)),
+  barD: model(32, 20, 19, k => barCounter(k, 3)),
+  // a bar stool: a weighted foot, a post, a ring to rest your boots on, a round seat patched with tape (top at 9/32)
+  stool: model(12, 12, 9, k => {
+    k.cyl(6, 6, 4.4, 0, 0, 15);
+    k.cyl(6, 6, 3.4, 1, 1, 14);
+    k.cyl(6, 6, 1, 1, 7, 14);
+    k.ring(6, 6, 3.4, 4.3, 3, 3, 13);
+    for (const [x, y] of [
+      [6, 2],
+      [6, 9],
+      [2, 6],
+      [9, 6],
+    ])
+      k.box(Math.min(x, 6), Math.max(x, 6), Math.min(y, 6), Math.max(y, 6), 3, 3, 15);
+    k.cyl(6, 6, 4.6, 7, 8, 8);
+    k.ring(6, 6, 4, 4.7, 7, 7, 15);
+    k.box(3, 8, 5, 6, 8, 8, 13); // tape over a split
+  }),
+  // a pendant lamp hung on its cord from a 1.6-high ceiling: a cut-down canister for a shade, a cage under it, the
+  // bulb glowing amber inside (the bar's one warm light; its glow and pool are the level's lamp at z 1.0)
+  pendant: model(10, 10, 52, k => {
+    k.box(5, 5, 5, 5, 37, 51, 0);
+    k.cyl(5, 5, 1.6, 36, 37, 15);
+    for (let z = 31; z <= 35; z++) k.ring(5, 5, 1 + (35 - z) * 0.45, 2 + (35 - z) * 0.45, z, z, z === 31 ? 14 : 15);
+    k.cyl(5, 5, 1.3, 31, 33, 20);
+    for (const [x, y] of [
+      [2, 5],
+      [8, 5],
+      [5, 2],
+      [5, 8],
+    ])
+      k.box(x, x, y, y, 28, 30, 0);
+    k.ring(5, 5, 2.5, 3.4, 28, 28, 0);
+  }),
+  // behind the bar under the window: a low cabinet as high as the sill, its top crowded with flasks, tins and a still
+  backbar: model(32, 12, 20, k => {
+    k.bev(0, 31, 0, 11, 0, 10, 15, 1);
+    for (const x of [1, 11, 21]) {
+      k.box(x, x + 9, 11, 11, 2, 9, 14);
+      k.box(x + 4, x + 5, 11, 11, 6, 6, 13);
+    }
+    k.box(0, 31, 0, 11, 10, 10, 14);
+    seed = 23;
+    for (let x = 2; x < 17; x += 2 + ((rnd() * 2) | 0)) {
+      const h = 3 + ((rnd() * 5) | 0),
+        c = [7, 6, 9, 13, 15, 4, 2][(rnd() * 7) | 0],
+        y = 3 + ((rnd() * 6) | 0);
+      k.cyl(x, y, 1 + rnd() * 0.6, 11, 10 + h, c);
+      k.cyl(x, y, 0.6, 11 + h, 11 + h, 15);
+    }
+    k.cyl(24, 6, 3, 11, 17, 14); // the still: a pot, a coil, a gauge
+    k.cyl(24, 6, 1.8, 18, 18, 15);
+    k.box(27, 30, 6, 6, 16, 16, 13);
+    for (let z = 11; z <= 15; z += 2) k.ring(29, 6, 1, 1.8, z, z, 13);
+    k.box(22, 23, 9, 9, 13, 14, 19);
+  }),
+  // the stranger's package (the opening, 18n): a small parcel about a forearm long, wrapped in dark brown cloth with
+  // one strap of pale cord round it and a red seal on the strap. Drawn a step darker (dk, drawVox) so it stays brown
+  package: model(
+    9,
+    6,
+    4,
+    k => {
+      k.bev(0, 8, 0, 5, 0, 3, 3, 1);
+      k.box(0, 8, 0, 5, 0, 0, 15); // the cloth folded under
+      k.box(5, 5, 0, 5, 0, 4, 13); // the strap
+      k.box(5, 5, 2, 3, 4, 4, 2); // the seal
+    },
+    64,
+  ),
+  // the club (runners' deck): a low stage of old boards, a heavy drape behind the band, booths, round tables and chairs,
+  // the band's keyboard, upright bass, drums and amp, a mic stand, the lamps rigged over the stage and the neon signs.
+  // The stage: boards on a dark skirt, a worn brass lip along the front (4/32 high: the band stand up on it, cast up)
+  riser: model(120, 64, 4, k => {
+    k.box(0, 119, 0, 63, 0, 3, 15);
+    k.paint(0, 119, 0, 63, 3, 3, (x, y) => (x % 10 === 0 ? 0 : hsh((x / 10) | 0, y >> 3, 7) < 0.25 ? 1 : 14)); // the boards
+    k.box(0, 119, 63, 63, 0, 2, 0);
+    k.box(0, 119, 63, 63, 3, 3, 4);
+  }),
+  // a long drape hung behind the band: deep folds of dark red cloth from a rail
+  drape: model(72, 4, 50, k => {
+    for (let x = 0; x < 72; x++) {
+      const f = Math.sin(x * 0.55) + 0.4 * Math.sin(x * 1.7),
+        d = f > 0.3 ? 1 : f > -0.4 ? 2 : 3;
+      k.box(x, x, 0, d, 0, 47, f > 0.9 ? 2 : f > -0.2 ? 1 : 0);
+    }
+    k.box(0, 71, 0, 3, 48, 49, 15);
+  }),
+  // a booth: a high padded back and a long seat in worn dark-red cloth, buttoned, on a dark frame (seat at 7/32)
+  booth: model(44, 16, 26, k => {
+    k.box(0, 43, 0, 15, 0, 5, 15);
+    k.box(1, 42, 2, 15, 6, 7, 1);
+    k.box(1, 42, 15, 15, 6, 6, 2);
+    k.box(0, 43, 0, 3, 6, 25, 15);
+    k.box(1, 42, 3, 4, 8, 24, 1);
+    k.paint(1, 42, 4, 4, 8, 24, (x, y, z) => (x % 6 === 3 && z % 6 === 2 ? 0 : (x + z) % 7 === 0 ? 2 : undefined)); // buttons, wear
+    k.box(0, 43, 0, 4, 25, 25, 14);
+    for (const x of [0, 43]) k.box(x, x, 0, 15, 0, 25, 15);
+  }),
+  rtableA: model(20, 20, 17, k => clubTable(k, 0)),
+  rtableB: model(20, 20, 20, k => clubTable(k, 1)),
+  // a small chair: thin legs, a round seat, a low bent back (the front, y 9, faces the table)
+  chair: model(10, 10, 16, k => {
+    for (const [x, y] of [
+      [2, 2],
+      [7, 2],
+      [2, 7],
+      [7, 7],
+    ])
+      k.box(x, x, y, y, 0, 6, 15);
+    k.cyl(5, 5, 4.6, 6, 7, 14);
+    k.box(2, 7, 0, 0, 8, 15, 15);
+    k.box(1, 8, 0, 1, 13, 15, 14);
+  }),
+  // an old electric keyboard on a cross stand, the keys along its front, a dial or two lit
+  keys: model(34, 12, 13, k => {
+    k.box(4, 5, 4, 7, 0, 8, 15);
+    k.box(28, 29, 4, 7, 0, 8, 15);
+    k.box(4, 29, 5, 6, 3, 3, 14);
+    k.bev(0, 33, 0, 11, 9, 11, 15, 1);
+    k.box(1, 32, 7, 11, 11, 11, 12);
+    for (let x = 2; x < 32; x += 2) if (x % 14 !== 6) k.box(x, x, 7, 9, 12, 12, 0); // the black keys
+    k.box(1, 32, 0, 5, 12, 12, 14);
+    k.box(3, 4, 2, 2, 12, 12, 20);
+    k.box(8, 8, 2, 2, 12, 12, 18);
+    k.box(26, 30, 0, 2, 12, 12, 0);
+    k.box(1, 32, 0, 1, 12, 17, 15); // the back panel, a slot of vents in it
+    for (let x = 5; x < 29; x += 3) k.box(x, x, 0, 0, 14, 15, 0);
+  }),
+  // an upright bass, nearly as tall as its player, stood on its pin (fine scale)
+  bass: model(
+    18,
+    10,
+    50,
+    k => {
+      k.cyl(9, 5, 0.6, 0, 3, 13);
+      k.ell(9, 5, z => (z < 18 ? 7 - Math.abs(z - 11) * 0.12 : z < 22 ? 5.6 : 5.8 - Math.abs(z - 27) * 0.18), 0.5, 4, 32, 3);
+      k.paint(0, 17, 0, 9, 4, 32, (x, y, z) =>
+        y >= 8
+          ? (z === 19 || z === 20) && Math.abs(x - 9) > 2
+            ? 0
+            : x === 6 || x === 12
+              ? z > 14 && z < 25
+                ? 0
+                : 3
+              : 3
+          : y < 2
+            ? 1
+            : undefined,
+      );
+      k.box(8, 9, 8, 9, 32, 46, 0);
+      k.ball(9, 8, 47, 1.6, 1.6, 1.8, 3);
+      for (const x of [8, 9]) k.box(x, x, 9, 9, 8, 44, 13);
+      k.box(7, 10, 9, 9, 10, 11, 0);
+    },
+    64,
+  ),
+  // a small drum kit: the kick drum lying on its side facing out, a snare, a floor tom, a hi-hat and a ride cymbal
+  drums: model(30, 22, 20, k => {
+    k.cylY(15, 6, 6, 12, 21, 2);
+    k.cylY(15, 6, 5.2, 21, 21, 13);
+    k.cylY(15, 6, 1.4, 21, 21, 15);
+    k.cyl(7, 15, 3.4, 8, 10, 13);
+    k.cyl(7, 15, 3.4, 11, 11, 12);
+    k.box(7, 7, 15, 15, 0, 7, 15);
+    k.cyl(23, 14, 3.8, 0, 9, 2);
+    k.cyl(23, 14, 3.8, 10, 10, 12);
+    k.box(2, 2, 8, 8, 0, 14, 15);
+    k.cyl(2, 8, 3.4, 14, 14, 4);
+    k.cyl(2, 8, 3.4, 15, 15, 3);
+    k.box(27, 27, 8, 8, 0, 17, 15);
+    k.cyl(27, 8, 4.4, 18, 18, 4);
+    k.cyl(15, 12, 2.6, 13, 15, 2); // a rack tom on the kick
+  }),
+  // an amp: a grille cloth front, a dial lit red
+  amp: model(16, 10, 18, k => {
+    k.bev(0, 15, 0, 9, 0, 17, 15, 1);
+    k.box(2, 13, 9, 9, 2, 13, 0);
+    k.paint(2, 13, 9, 9, 2, 13, (x, y, z) => ((x + z) % 3 ? undefined : 15));
+    k.box(2, 13, 9, 9, 15, 16, 14);
+    k.box(12, 12, 9, 9, 15, 15, 18);
+  }),
+  // a mic stand: a heavy round foot, a thin pole, the mic on its clip
+  mic: model(8, 8, 26, k => {
+    k.cyl(4, 4, 3, 0, 0, 15);
+    k.box(4, 4, 4, 4, 1, 21, 13);
+    k.box(4, 4, 4, 6, 21, 21, 13);
+    k.cyl(4, 6.5, 1, 21, 24, 0);
+    k.ring(4, 6.5, 0.6, 1.2, 23, 23, 13);
+  }),
+  // lamps rigged over the stage on a bar hung from the ceiling: three cans pointing down, their lenses lit
+  rig: model(72, 8, 52, k => {
+    k.box(0, 71, 3, 4, 48, 49, 15);
+    for (const x of [8, 63]) k.box(x, x, 4, 4, 49, 51, 0);
+    for (const x of [14, 36, 58]) {
+      k.box(x, x, 4, 4, 45, 47, 14);
+      k.cyl(x, 4, 2.6, 39, 44, 0);
+      k.ring(x, 4, 2, 2.8, 39, 39, 15);
+      k.cyl(x, 4, 1.8, 38, 38, 20);
+    }
+  }),
+  // a neon sign on a wall: a word in a made-up script in glowing tube, on a dark rail, high up (seed 3)
+  neon: model(60, 3, 46, k => {
+    k.box(2, 57, 0, 0, 33, 34, 0);
+    for (const x of [8, 50]) k.box(x, x, 0, 1, 32, 44, 0);
+    neonScript(k, 3, 4, 50, 34, 9, 2, 18);
+  }),
+  // a small neon sign: a made-up mark, a cup tipped under a crescent, in warm tube
+  neonB: model(20, 3, 44, k => {
+    k.box(9, 10, 0, 0, 30, 43, 0);
+    neonTube(
+      k,
+      [
+        [3, 38],
+        [5, 33],
+        [10, 31],
+        [15, 33],
+        [17, 38],
+      ],
+      2,
+      19,
+    );
+    neonTube(
+      k,
+      [
+        [5, 38],
+        [15, 38],
+      ],
+      2,
+      19,
+    );
+    neonTube(
+      k,
+      [
+        [7, 41],
+        [10, 43],
+        [14, 42],
+        [11, 41],
+        [9, 40],
+      ],
+      2,
+      20,
+    );
+  }),
   generator: model(36, 20, 26, k => {
     k.box(0, 35, 0, 19, 0, 1, 15);
     k.paint(0, 35, 18, 19, 0, 1, stripes(4, 0));
@@ -1152,102 +1972,14 @@ const PROP_M = {
     k.box(30, 32, 18, 18, 18, 19, 18);
   }),
 };
+// things that leave no dark patch on the deck under them (bakeLight): a lamp hanging overhead, a slim stool, the bar
+// (its top overhangs where people sit, and they would take the dark patch for their own light), the stage and what
+// hangs over it or on a wall, thin stands and chairs
+for (const m of ["pendant", "stool", "barA", "barB", "barC", "barD", "riser", "rig", "neon", "neonB", "mic", "chair", "drape"])
+  PROP_M[m].noShadow = true;
+PROP_M.package.dk = 2.5;
+// is a standing prop within r of (x, y)
 function propAt(x, y, r) {
   for (const p of PROPS) if (!p.gone && Math.abs(x - p.x) < p.hx + r && Math.abs(y - p.y) < p.hy + r) return true;
   return false;
-}
-let LAMPS = [];
-const LR = 6;
-let LMW, LMH, LMS, LMF, LM;
-// bake the light map: ambient occlusion and grime per cell, then each lamp over the cells it can reach
-function bakeLight() {
-  LMW = MW * LR;
-  LMH = MH * LR;
-  LMS = new Float32Array(LMW * LMH);
-  LMF = new Float32Array(LMW * LMH);
-  LM = new Float32Array(LMW * LMH);
-  const sol = (x, y) => {
-    if (x < 0 || y < 0 || x >= MW || y >= MH) return true;
-    const t = MAP[y][x];
-    return t !== "." && t !== "D";
-  };
-  const clear = (ax, ay, bx, by) => {
-    const d = Math.hypot(bx - ax, by - ay),
-      n = Math.ceil(d / 0.08);
-    for (let i = 1; i < n; i++) {
-      const t = i / n;
-      if (sol(Math.floor(ax + (bx - ax) * t), Math.floor(ay + (by - ay) * t))) return false;
-    }
-    return true;
-  };
-  const A = d => Math.max(0, 1 - d / 0.42);
-  for (let j = 0; j < LMH; j++)
-    for (let i = 0; i < LMW; i++) {
-      const x = (i + 0.5) / LR,
-        y = (j + 0.5) / LR,
-        cx = x | 0,
-        cy = y | 0,
-        k = j * LMW + i;
-      if (sol(cx, cy)) continue;
-      // corners and wall bases get darker (ambient occlusion)
-      const fx = x - cx,
-        fy = y - cy;
-      let ao = 0;
-      if (sol(cx - 1, cy)) ao += A(fx);
-      if (sol(cx + 1, cy)) ao += A(1 - fx);
-      if (sol(cx, cy - 1)) ao += A(fy);
-      if (sol(cx, cy + 1)) ao += A(1 - fy);
-      if (sol(cx - 1, cy - 1)) ao += A(Math.hypot(fx, fy)) * 0.5;
-      if (sol(cx + 1, cy - 1)) ao += A(Math.hypot(1 - fx, fy)) * 0.5;
-      if (sol(cx - 1, cy + 1)) ao += A(Math.hypot(fx, 1 - fy)) * 0.5;
-      if (sol(cx + 1, cy + 1)) ao += A(Math.hypot(1 - fx, 1 - fy)) * 0.5;
-      LMS[k] = -ao * 0.32 + (vnz(x * 1.6, y * 1.6, 5) - 0.5) * 0.22;
-    } // world-space grime, so no two floor plates match
-  const box = (x0, y0, x1, y1, f) => {
-    for (let j = Math.max(0, Math.floor(y0 * LR)); j < Math.min(LMH, Math.ceil(y1 * LR)); j++)
-      for (let i = Math.max(0, Math.floor(x0 * LR)); i < Math.min(LMW, Math.ceil(x1 * LR)); i++) {
-        const x = (i + 0.5) / LR,
-          y = (j + 0.5) / LR;
-        if (!sol(x | 0, y | 0)) f(j * LMW + i, x, y);
-      }
-  };
-  for (const p of PROPS)
-    box(p.x - p.hx - 0.1, p.y - p.hy - 0.1, p.x + p.hx + 0.1, p.y + p.hy + 0.1, k => {
-      LMS[k] -= 0.45;
-    });
-  for (const l of LAMPS)
-    if (!l.off)
-      box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {
-        const d = Math.hypot(x - l.x, y - l.y);
-        if (d >= l.r || !clear(l.x, l.y, x, y)) return;
-        (l.fl ? LMF : LMS)[k] += l.i * 1.15 * (1 - d / l.r) ** 1.6;
-      });
-  LM[0] = -9;
-}
-let flick = 1;
-// this frame's light map: the baked light, flickering lamps at their current flicker, then the moving lights on top
-function updLight() {
-  if (!LM) return;
-  flick = Math.sin(TIME * 13) + Math.sin(TIME * 7.7) + Math.sin(TIME * 2.1) > 1.9 ? 0.25 : 1;
-  for (let i = 0; i < LM.length; i++) LM[i] = LMS[i] + LMF[i] * flick;
-  addDynLights();
-}
-function lmAt(x, y) {
-  const i = (x * LR) | 0,
-    j = (y * LR) | 0;
-  return i < 0 || j < 0 || i >= LMW || j >= LMH ? 0 : LM[j * LMW + i];
-}
-// how dark something is: distance fog minus the light falling on it
-let AMB = 0.48, // base darkness of an unlit surface: lower is brighter (a room may set its own)
-  LGAIN = 1; // how strongly lamps light surfaces when drawn; with a high AMB this gives deep shadows and bright pools
-function lightAt(x, y, dist) {
-  return AMB + dist * ((CUR && CUR.fog) || 0.1) - lmAt(x, y) * 1.5 * LGAIN + DARK;
-}
-let DUST = [];
-function makeDust(n) {
-  DUST = [];
-  for (let i = 0; i < n; i++) {
-    const l = LAMPS[i % LAMPS.length];
-    DUST.push({ x: l.x + (rnd() - 0.5) * 2, y: l.y + (rnd() - 0.5) * 2, z: 0.15 + rnd() * 0.8, ph: rnd() * 6, l });
-  }
 }

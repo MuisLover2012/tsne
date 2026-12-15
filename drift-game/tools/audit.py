@@ -2,7 +2,8 @@
 # Run from drift-game/:  python3 tools/audit.py
 import re,glob,collections
 src={f:open(f).read() for f in sorted(glob.glob('js/*.js')+glob.glob('content/**/*.js',recursive=True))}
-allt='\n'.join(src.values())
+# a function the tools call (a test hook like pickBuild) counts as used
+allt='\n'.join(list(src.values())+[open(f).read() for f in sorted(glob.glob('tools/**/*.js',recursive=True))])
 # functions defined
 defs=[]
 for f,s in src.items():
