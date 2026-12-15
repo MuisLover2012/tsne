@@ -320,6 +320,11 @@ loud, the timid high and breathy) and drill (drilled guards speak flat). Barks t
 box, Enter/E/Space shows the whole line at once and the voice stops.
 
 ## Screen, camera and sound
+- **Text you can read** (`js/16b-text.js`, end of `css/style.css`): every line of text over the game (HUD, ammo, credits,
+  stealth readout, messages, the use prompt, callouts, subtitles, talking) sits on a small pane of liquid glass: a dark,
+  tinted blur of the game with a bright rim. The default look is a hologram: blue-white type with a soft glow, faint
+  scan lines, and panes slanted a little in 3D (the corner panes turned in toward you, like the suit menu's cards). The
+  pause menu's "Text on screen" row sets Size (Small to Huge), Backing (Off to Strong) and Look (Hologram or Flat).
 - **Screen** (`resize`, `present` in 01-core): the frame is blown up by a whole number into the screen canvas
   (`UPK`, sharp square pixels), which is shown at about one canvas pixel per screen pixel, covering the whole window (on a screen that isn't 16:9 a sliver of the edges is cut off instead of black bars); clicking
   to play goes full screen.
@@ -1031,6 +1036,7 @@ you, more so if they were close.
 | 13e-lights | dynamic lights: searchlight, power cycle, alarm beacons, guard torches, the alarm's red wash |
 | 16-pause | the pause menu |
 | 16a-controls | the controls screen in the pause menu: the pad's buttons on a drawing (`PAD_SCHEME`, `padDrawing`) and the keys (`KEY_SCHEME`) |
+| 16b-text | text options in the pause menu (`TEXT`: size `TEXT_SIZES`, glass backing `TEXT_GLASS`, look `TEXT_LOOKS`; `textApply` sets `--tS`, `--tA` and the `tGlass` / `tHolo` classes on body; kept in localStorage `drift.text`). The look is the "text you can read" section at the end of `css/style.css` |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
 | 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
