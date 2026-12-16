@@ -16,6 +16,7 @@ const LANE = {
   hours: { st: 0, did: false, k: 0 }, // the black hold: st its clock (0 not started), did it has switched the world, k how black
   left: 0, // hours to the Concord on the readout
   plate: { 15: 6, 14: 7, 13: 5, 8: 6, 0: 15 }, // the Holdfast's plates recoloured: lime and green plate, a few yellow patches
+  far: 330, // buoys are drawn this far, fading out (further on they would pile into one glare ahead)
   bristle: 70, // panels, masts and tanks stuck on its flank
   M: null,
 };
@@ -128,15 +129,16 @@ function laneDraw() {
   const dark = LANE.lit ? null : { hurt: pt => (pt.k === "blink" ? 1 : 0) };
   for (const b of LANE.buoys) {
     const p = [b[0], b[1], b[2]];
-    if (!fieldSeen(p, 1)) continue;
+    const d = Math.hypot(p[0] - EC.x, p[1] - EC.y, p[2] - EC.z);
+    if (d > LANE.far || !fieldSeen(p, 1)) continue;
     drawModel(BUOY_M, p, basis3(0, 0), { phase: b[3], ...dark });
     const q = LANE.lit && evaProj(b[0], b[1], b[2] + 0.75);
     if (q && Math.sin(TIME * 4 + b[3]) >= 0.2 && halos.length < 24)
-      halos.push({ x: q[0], y: q[1], z: 0, r: 3.5 * RS, i: 0.8, c: [120, 255, 170] });
+      halos.push({ x: q[0], y: q[1], z: 0, r: 3.5 * RS, i: 0.8 * (1 - d / LANE.far), c: [120, 255, 170] });
   }
   return halos;
 }
 on("reset", () => {
+  if (LANE.on) laneHoldDraw(0, ""); // the black and its line go (only if the lane put them up)
   LANE.on = false;
-  laneHoldDraw(0, "");
 });

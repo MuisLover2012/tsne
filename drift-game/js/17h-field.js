@@ -160,7 +160,8 @@ function drawField(dt) {
     if (!fieldSeen(b.p, 1)) continue;
     drawModel(BUOY_M, b.p, basis3(0, 0), { phase: b.phase });
     const q = evaProj(b.p[0], b.p[1], b.p[2] + 0.75);
-    if (q && Math.sin(TIME * 4 + b.phase) >= 0.2) halos.push({ x: q[0], y: q[1], z: 0, r: 5 * RS, i: 1, c: [255, 170, 80] });
+    if (q && Math.sin(TIME * 4 + b.phase) >= 0.2 && !(MODE === "ship" && SF.lamps < 1))
+      halos.push({ x: q[0], y: q[1], z: 0, r: 5 * RS, i: 1, c: [255, 170, 80] });
   }
   for (const l of FD.traffic) {
     const p = lanePos(l),
