@@ -65,7 +65,7 @@
     // are thrown over `throw` s from the seat to behind the cockpit's low wall (`hide`) and held there, crouched, able to look,
     // while they take him; when the scene ends the four who stay become the level's guards and you're free
     // `peek`: [seconds after landing before you rise, seconds to rise, how crouched you stay (1 flat down, 0 standing)]
-    blast: { seat: [22.75, 6.5, 0], hit: 4, throw: 0.7, hide: [22.15, 5.45, Math.PI - 0.27], peek: [1.2, 1.5, 0.3] },
+    blast: { seat: [22.75, 6.5, 0], hit: 4, throw: 0.7, hide: [22.25, 6.05, Math.PI - 0.1], peek: [1.2, 1.5, 0.3] },
     // after the blast: you come to behind the cockpit's low wall (where the scene leaves you); the rest is the level
     ship: {
       level: "runner-boarded",
@@ -137,7 +137,7 @@
     name: "Runner Seven, boarded",
     cabin: null, // the helm is dead, and there's no sleeping now
     view: null,
-    props: [...R.props, ["lowBulk", 21.55, 5.45, Math.PI]],
+    props: [...R.props, ["lowBulk", 21.6, 5.6, Math.PI]],
     lamps: [
       ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c),
       { x: 22, y: 6.4, r: 2.2, i: 0.7, c: [255, 50, 40], fl: "flicker" },
@@ -149,10 +149,10 @@
       {
         name: "Runner Seven, boarded",
         foes: [
-          boarder("Spacer", 17.3, 6.2, Math.PI, 0, {
+          boarder("Spacer", 17.3, 6.5, Math.PI, 0, {
             patrol: [
-              [17.3, 6.2],
-              [15.6, 6.8],
+              [17.3, 6.5],
+              [15.6, 6.5],
             ],
           }),
           boarder("Spacer", 11.2, 6.3, 0, 1, {
@@ -167,7 +167,7 @@
         ],
       },
     ],
-    spawn: [22.15, 5.45, Math.PI],
+    spawn: [22.25, 6.05, Math.PI],
     chests: [],
     airlock: { ...R.airlock, fight: "ambush-crossing" },
     grade: 1,

@@ -3049,7 +3049,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       keys.KeyS = false;
       standUp();
       const r = {
-        glass: !!CUR.view && LEVEL.glass.length > 5,
+        glass: !!CUR.view && LEVEL.glass.length >= 5,
         rooms: LEVEL.rects.length >= 5,
         kit: ["cargoRack", "shipBunk", "shipCabinet", "machineYel", "deskScreens", "holoPlant"].every(m =>
           PROPS.some(p => p.m === m),

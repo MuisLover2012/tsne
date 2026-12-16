@@ -30,7 +30,7 @@ cast pkg = item package at 4.6 6.1
 16.4  say man "And it flies?" for 1.5
 16.6  man react lookaround for 1.6
 18.2  say man "It had better." for 1.5
-19    man walk to 19.2 6.5, 20.6 6.0 over 2.2 face E
+19    man walk to 19.2 6.5, 20.6 6.45 over 2.2 face E
 21.4  man face E over .5
 22    door 3 6 auto
       door 8 6 auto
@@ -63,8 +63,8 @@ cast radio = look "{'suit':14}" at 18.5 6.8 hidden voice radio name "Radio"
 3     man look at 22.75 6.5 1.2 over .3
 # the hit: thrown aft through the cockpit door, the package skidding ahead of him, and down in the machinery bay, in your sight
 4     man react stumble
-      man walk to 19.4 6.5, 17.9 6.5, 16.5 6.85 back ease stumble over 1.5
-      man drop pkg to 16.0 7.1 over 1.1
+      man walk to 19.4 6.5, 18.4 6.5, 17.5 6.55 back ease stumble over 1.5
+      man drop pkg to 16.6 6.5 over 1.1
       sfx boom vol 1.4
 5.6   man pose crouch+down over .6
       man feel afraid .9
@@ -76,19 +76,20 @@ cast radio = look "{'suit':14}" at 18.5 6.8 hidden voice radio name "Radio"
 9.0   sfx hatch vol 1
 # they come up the walkway: one runs ahead for the package, two for him; they appear in the bay from the aft door
 9.1   c1 show
-      c1 walk to 4.0 6.5, 13.6 6.5, 14.5 6.5, 15.5 7.1 over 3.7 face E
+      c1 walk to 4.0 6.5, 13.6 6.5, 14.5 6.5, 15.9 6.5 over 3.0 face E
 9.3   c2 show
-      c2 walk to 6.0 6.4, 13.4 6.6, 14.5 6.5, 15.7 6.3, 17.3 6.3, 17.7 6.8, 17.1 7.3 over 4.7 face W
+      c2 walk to 6.0 6.4, 13.4 6.6, 14.5 6.5, 15.7 6.3, 17.0 6.4 over 5.0 face W
 10.9  c3 show
-      c3 walk to 6.0 6.6, 13.4 6.5, 14.5 6.5, 15.7 6.3, 17.4 6.35 over 3.4 face W
-12.9  c1 take pkg over 1.0
-14.0  man knock to 19 7.3
+      c3 walk to 6.0 6.6, 13.4 6.5, 14.5 6.5, 15.7 6.3, 16.3 6.5 over 3.4 face W
+12.2  c1 take pkg over .8
+13.1  c1 walk to 15.5 5.75 over .8 face S
+14.0  man knock to 18.3 6.5
 14.3  focus c2 man c3 zoom .4 slow 1 near 24
       c2 carry man over 1.6
 15.6  say radio "We have him. Leave the courier. She's dead weight." off for 3.2
 16.2  c3 walk to 15.7 6.3, 14.5 6.5, 9.6 6.5 over 3.4 face W
 16.7  c2 walk to 15.6 6.55, 14.5 6.5, 10.6 6.5 over 3.6 face W
-17.6  c1 walk to 15.3 6.65, 14.5 6.5, 11.6 6.5 over 2.6 face W
+17.6  c1 walk to 15.3 6.5, 14.5 6.5, 11.6 6.5 over 2.6 face W
 19.6  c1 hide
       c2 hide
       c3 hide
@@ -98,7 +99,7 @@ cast radio = look "{'suit':14}" at 18.5 6.8 hidden voice radio name "Radio"
 21.8  door 3 6 open over .4
       sfx hatch vol 1
 22.0  g1 show
-      g1 walk to 3.6 6.5, 8.9 6.5, 16.2 6.5, 17.3 6.2 over 10 face W
+      g1 walk to 3.6 6.5, 8.9 6.5, 16.2 6.5, 17.3 6.5 over 10 face W
 23.0  g2 show
       g2 walk to 3.6 6.5, 8.9 6.5, 11.2 6.3 over 6.4 face E
 24.0  g3 show
