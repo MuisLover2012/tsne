@@ -198,19 +198,6 @@ const pipeRiser = m64(16, 18, 70, k => {
   k.box(8, 8, 9, 12, 38, 38, 15);
 });
 
-// a padded hull wall, one cell long, for a narrow ship (thru: the cell's wall already blocks): a flat padded panel to
-// shoulder height, then a cove that curves out into the ceiling, a frame rib at each end and a dim lit strip in the bend.
-// It makes a plain room's walls and corners read as a ship's: lined, curved where wall meets ceiling, ribbed every cell
-const hullPad = m64(64, 20, 64, k => {
-  const depth = z => (z < 40 ? 4 : Math.round(4 + 15 * ((z - 40) / 23) ** 2)); // how far it stands off the wall at height z
-  for (let z = 0; z < 64; z++) k.box(2, 61, 0, depth(z), z, z, 14);
-  for (let z = 6; z < 38; z += 8) k.paint(2, 61, 4, 4, z, z, DK[1][14]); // the padding's quilted seams
-  for (const x of [20, 42]) k.paint(x, x, 4, 4, 4, 38, DK[1][14]);
-  k.box(2, 61, 0, 6, 0, 3, 15); // the kick plate
-  for (let x = 2; x < 61; x++) if (x % 6 < 4) k.box(x, x, 0, depth(41) + 1, 41, 41, 19); // the dim strip in the bend, in short bars
-  for (const x of [0, 62]) for (let z = 0; z < 64; z++) k.box(x, x + 1, 0, depth(z) + 1, z, z, 15); // the frame ribs
-});
-
 // a low bulkhead in the cockpit, waist high: a plate wall with a pale cap and a worn hazard band, cover to crouch behind
 const lowBulk = m64(58, 10, 30, k => {
   k.box(0, 57, 1, 8, 0, 27, 14);
@@ -221,7 +208,6 @@ const lowBulk = m64(58, 10, 30, k => {
 
 Object.assign(PROP_M, {
   lowBulk,
-  hullPad,
   cargoRack: cargoRackModel(41),
   cargoRackB: cargoRackModel(907),
   shipBunk: shipBunkModel(7),
@@ -234,6 +220,6 @@ Object.assign(PROP_M, {
   floorClutter,
   pipeRiser,
 });
-for (const m of ["hullPad", "shipPlant", "deskScreens", "holoPlant", "floorClutter", "pipeRiser"])
+for (const m of ["shipPlant", "deskScreens", "holoPlant", "floorClutter", "pipeRiser"])
   Object.assign(PROP_M[m], { thru: true, noShadow: true });
 for (const m of ["cargoRack", "cargoRackB", "shipBunk", "shipCabinet", "machineYel", "machineTank"]) PROP_M[m].noVault = true;

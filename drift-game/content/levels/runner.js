@@ -51,11 +51,7 @@
       [22, 8],
     ],
     props: [
-      // the lock: padded walls
-      ["hullPad", 1.5, 6.16, S],
-      ["hullPad", 2.5, 6.16, S],
-      ["hullPad", 1.5, 6.84, N],
-      ["hullPad", 2.5, 6.84, N],
+      // the lock
       // the cargo hold: racks of crates along both walls, a tarp over loose cargo, the gear lockers, a pipe down the corner
       ["cargoRack", 4.5, 5.21, S],
       ["cargoRackB", 5.5, 5.21, S],
@@ -66,14 +62,10 @@
       ["pipeRiser", 7.87, 5.14, S],
       ["cableHang", 6.6, 5.05, S, 0.62],
       ["trashPile", 7.78, 5.62, S],
-      // the living cabin: the bunk and the galley's cabinets in their recesses, padded walls, the table, the closet; clutter
+      // the living cabin: the bunk and the galley's cabinets in their recesses, the table, the closet; clutter
       ["shipBunk", 9.5, 5.24, S],
       ["shipCabinet", 11.5, 5.14, S],
-      ["hullPad", 10.5, 6.16, S],
-      ["hullPad", 12.5, 6.16, S],
       ["screenCracked", 13.4, 6.03, S, 0.62],
-      ["hullPad", 11.5, 7.84, N],
-      ["hullPad", 12.5, 7.84, N],
       ["tableR", 10.6, 7.6, 0],
       ["shipPlant", 10.6, 7.6, 0, 0.34],
       ["cup", 10.5, 7.5, 0, 0.34],
@@ -86,26 +78,19 @@
       ["floorClutter", 11.5, 5.7, 4.4],
       ["crateStack", 9.25, 7.75, 0], // packs that never got stowed
       ["pipeRiser", 9.13, 7.86, N],
-      // the machinery passage: a drive and a tank in recesses either side, padded walls, a service panel hanging open
+      // the machinery passage: a drive and a tank in recesses either side, a service panel hanging open
       ["machineYel", 15.5, 5.23, S],
       ["machineTank", 17.5, 7.77, N],
-      ["hullPad", 16.5, 6.16, S],
-      ["hullPad", 15.5, 6.84, N],
       ["panelOpen", 16.4, 6.93, N],
       ["pipeRag", 17.15, 7.93, N, 0.85],
       ["bucketLeak", 17.15, 7.35, 0],
       // the chart nook: the work desk and its screens, the footlocker
-      ["hullPad", 20.5, 6.16, S],
       ["desk", 19.75, 7.87, N],
       ["deskScreens", 19.75, 7.88, N, 0.34],
       ["holoPlant", 20.15, 7.8, N, 0.34],
       ["chairS", 19.75, 7.4, PI],
       ["chest", 20.75, 7.78, N], // the footlocker
-      // the cockpit: padded sides, the helm behind the flight dash in the nose
-      ["hullPad", 21.5, 5.16, S],
-      ["hullPad", 22.5, 5.16, S],
-      ["hullPad", 21.5, 7.84, N],
-      ["hullPad", 22.5, 7.84, N],
+      // the cockpit: the helm behind the flight dash in the nose
       ["flightdash", 23.72, 6.5, PI],
       ["pilotseat", 22.75, 6.5, 0],
       ["floorClutter", 21.0, 7.3, 1.2],

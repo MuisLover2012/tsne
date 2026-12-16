@@ -165,7 +165,6 @@ Real scale, placed like the interior props above. The kit of a small, worn worki
 | name | size (cells) | what it is |
 |---|---|---|
 | `cargoRack`, `cargoRackB` | 1.0 x 0.41 x 0.97 | a rack 2.1 m high, steel posts and yellow shelf beams, crates strapped on three shelves (two mixes) |
-| `hullPad` (thru) | 1.0 x 0.31 x 1.0 | padded hull wall for a narrow ship: a quilted panel to shoulder height, a cove curving out into the ceiling, frame ribs at its ends, a dim strip in the bend; line a room's walls with it (center 0.16 off the wall) |
 | `lowBulk` | 0.91 x 0.16 x 0.47 | a waist-high bulkhead plate with a pale cap and a worn hazard band: cover to crouch behind |
 | `shipBunk` | 0.94 x 0.47 x 0.69 | a bunk built into the wall: drawers, rumpled sheets, a pale pillow, a small glowing screen at the head (on the left as you face it), a shelf over it; give it a small cold lamp with `hang: true` for the screen |
 | `shipCabinet` | 0.88 x 0.28 x 1.03 | cream cabinets 1.9 m, drawers and two doors, scuffed and greasy, a box and a cup on top |
