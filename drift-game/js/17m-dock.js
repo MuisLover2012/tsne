@@ -295,3 +295,8 @@ function drawDock() {
   if (fade > 0) for (let i = 0; i < FB.length; i++) if (Math.random() < fade) FB[i] = shade(0, 4.5, 0, 0);
   return halos;
 }
+// a reset of the room ends any shot from outside (a launch left half way, say)
+on("reset", () => {
+  DKS.on = false;
+  if (typeof SF !== "undefined") SF.camBlend = null;
+});

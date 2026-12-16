@@ -5015,6 +5015,137 @@ hide people
       ambf.view === "chase" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
       ambf,
     );
+    // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
+    const sky = await ev(() => {
+      resetRoom(0);
+      ambFlight();
+      DKS.t = dockEnd() + DOCK.burn; // skip the cast-off shot
+      SF.camBlend = null;
+      for (let i = 0; i < 30; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+      }
+      MODES[MODE].draw(1 / 60);
+      const halos = POST.halos,
+        sw = spaceWorld(),
+        C = concordAt(sw),
+        q = evaProj(C.x, C.y, C.z),
+        r = {
+          noSunName: typeof SUN === "undefined",
+          noWarmDisc: !halos.some(h => h.c[0] === 255 && h.c[1] === 236 && h.c[2] === 200),
+          hulls: fleetLayout(sw).hulls.length,
+          concordInView: !!q && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H,
+          concordGlow: halos.some(h => Math.abs(h.x - (q ? q[0] : -9)) < 1 && h.r >= 10),
+        };
+      endFlight();
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "no sun: the sky draws no disc and no halo at one; the flight shows the fleet's hulls and the Concord far ahead",
+      sky.noSunName && sky.noWarmDisc && sky.hulls > 40 && sky.concordInView && sky.concordGlow,
+      sky,
+    );
+    // casting off: the dock shot backwards (clamps, out, onto the lane, the drive lit) in about 5 s, then you have the stick and
+    // the talk starts; the hours pass (black, a line, then the lamps are out and the Holdfast gone)
+    const cast = await ev(() => {
+      resetRoom(0);
+      const t0 = TIME,
+        r = {};
+      ambFlight();
+      r.shot = DKS.on && DKS.dir < 0;
+      r.noStickYet = AMBU.flyT === Infinity;
+      const step = () => {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+        MODES[MODE].draw(1 / 60);
+      };
+      while (DKS.on && TIME - t0 < 15) step();
+      r.shotSecs = +(TIME - t0).toFixed(1);
+      r.speed = Math.round(Math.hypot(SH.vx, SH.vy, SH.vz));
+      r.control = AMBU.flyT < Infinity && !DKS.on;
+      r.lit = LANE.lit && LANE.fort && LANE.buoys.length > 20;
+      let black = 0;
+      while (TIME - AMBU.flyT < 30 && SF.came !== true) {
+        step();
+        black = Math.max(black, +$("cutFade").style.opacity || 0);
+      }
+      r.black = black > 0.95;
+      r.after = !LANE.lit && !LANE.fort && LANE.buoys.length === AMBUSH_DATA.flight.lane.buoys.dead * 2;
+      r.readout = LANE.left;
+      endFlight();
+      resetRoom(0);
+      r.clean = !DKS.on && $("cutFade").style.display === "none";
+      return r;
+    });
+    check(
+      "casting off: the dock shot backwards in 4 to 7 s, then the stick; the hours pass in the dark (lamps out, the Holdfast gone)",
+      cast.shot &&
+        cast.noStickYet &&
+        cast.shotSecs >= 4 &&
+        cast.shotSecs <= 7 &&
+        cast.speed === 24 &&
+        cast.control &&
+        cast.lit &&
+        cast.black &&
+        cast.after &&
+        cast.readout === 2 &&
+        cast.clean,
+      cast,
+    );
+    // the loss: at zero hull she is crippled, not gone: the drive dies, the raiders break off, their lamps come on, then the black and
+    // the scene inside her (ambBlast) starts, exactly once
+    const crip = await ev(() => {
+      resetRoom(0);
+      ambFlight();
+      DKS.t = dockEnd() + DOCK.burn;
+      const blast = ambBlast;
+      let n = 0;
+      ambBlast = () => n++; // count the hand-over
+      for (let i = 0; i < 40; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+      }
+      SF.came || shipFightArrive();
+      for (const e of SF.foes) e.wait = 0;
+      const r = {};
+      shipHit(null, 60, true);
+      r.crippled = !!SF.cripple && shipHull() <= 0 && SF.dead === 0;
+      shipHit(null, 60, true); // a second hit changes nothing
+      let glow0 = null,
+        lamps = 0,
+        away = false;
+      const d0 = Math.hypot(SF.foes[0].x - SH.x, SF.foes[0].y - SH.y, SF.foes[0].z - SH.z);
+      for (let i = 0; i < 60 * 5 && n === 0; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+        MODES[MODE].draw(1 / 60);
+        glow0 = glow0 ?? CR.glow;
+        lamps = Math.max(lamps, SF.lamps);
+        if (i === 60 * 2) r.dead = CR.glow === 0;
+        if (i === 60 * 3) away = Math.hypot(SF.foes[0].x - SH.x, SF.foes[0].y - SH.y, SF.foes[0].z - SH.z) > d0;
+      }
+      r.handed = n === 1;
+      for (let i = 0; i < 60; i++) {
+        TIME += 1 / 60;
+        MODES[MODE].upd(1 / 60);
+      }
+      r.once = n === 1;
+      r.lamps = lamps === 1;
+      r.away = away;
+      ambBlast = blast;
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "the loss: crippled not gone (drive dies, raiders break off, their lamps come on), then the black and ambBlast once",
+      crip.crippled && crip.dead && crip.handed && crip.once && crip.lamps && crip.away,
+      crip,
+    );
     await shot("hall");
     // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
     const ctl = await ev(() => {

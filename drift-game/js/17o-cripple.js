@@ -122,3 +122,10 @@ on("tick", d => {
   CR.after -= d.dt;
   crippleBlack(Math.max(0, CR.after / CRIP.clear));
 });
+// a reset of the room ends the beat (and puts the HUD and the black back)
+on("reset", () => {
+  if (!CR.on) return;
+  SF.cripple = CR.on = null;
+  crippleBlack(0);
+  for (const id of ["hud", "ammo"]) $(id).style.opacity = "";
+});
