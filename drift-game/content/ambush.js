@@ -70,6 +70,20 @@
         [16, "Stranger", "No questions. That was the arrangement."],
         [23, "Stranger", "Runner. Something moved. Ahead, in the dark."],
       ],
+      // the loss: she is crippled, not gone. `dur` s of it in the chase view (js/17o-cripple.js: the drive dies, she turns over,
+      // the raiders break off), their big hull's lamps on at `lamps` s and its guns flash once more (`guns`, where on it), then
+      // the black in `fade` s and the scene inside her starts (the blast)
+      crippled: {
+        dur: 3.5,
+        fade: 0.5,
+        lamps: 0.8,
+        guns: [
+          [3, -12, 8],
+          [3, 22, 5],
+          [3, 4, 14],
+        ],
+        say: "The drive's gone. She's turning over.",
+      },
       doom: 70,
       flak: { dmg: 16, every: 0.45 },
       say: {

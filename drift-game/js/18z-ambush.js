@@ -112,6 +112,7 @@ function ambFightTick(dt) {
     toast(F.say.wave, 3);
   }
   if (AMBU.t < F.doom) return;
+  SF.lamps = Math.min(1, SF.lamps + dt / 1.5); // their big hull wakes: its lamps come on
   if (!AMBU.doomSaid) ((AMBU.doomSaid = true), toast(F.say.doom, 4));
   if ((AMBU.flakT -= dt) > 0) return;
   AMBU.flakT = F.flak.every * (0.6 + Math.random() * 0.8);
@@ -142,7 +143,7 @@ function ambBlast() {
 on("shiplost", d => {
   if (d.fight !== AMBUSH_DATA.flight.fight || AMBU.stage !== 1) return;
   d.held = true;
-  ambBlast();
+  crippleStart(AMBUSH_DATA.flight.crippled, ambBlast); // she dies slowly in the chase view, then the blast scene (17o)
 });
 // while the blast plays you can look but not move: in the seat until the hit, thrown over the wall, then crouched behind it
 function ambHoldTick() {

@@ -21,7 +21,8 @@ const SECS = arg("--secs", 30);
   await pg.waitForTimeout(1200);
   await pg.addScriptTag({ content: fs.readFileSync(path.join(__dirname, "spacebot.js"), "utf8") });
   const out = await pg.evaluate(secs => {
-    const quiet = [],
+    const slow = [],
+      quiet = [],
       fight = [],
       st = {};
     let t0 = null;
@@ -34,9 +35,11 @@ const SECS = arg("--secs", 30);
       mdx = mdy = 0;
       (MODES[MODE] || MODES.walk).draw(1 / 60);
       present();
-      (SF.came ? fight : quiet).push(performance.now() - a);
+      const ms = performance.now() - a;
+      (SF.came ? fight : quiet).push(ms);
+      if (SF.came && ms > 16) slow.push([+(TIME - t0).toFixed(1), +ms.toFixed(0)]);
       if (MODE !== "ship" || SF.dead > 0 || shipHull() <= 0) break;
-      if (SF.came && TIME - t0 > secs) break;
+      if (t0 !== null && TIME - t0 > secs) break;
     }
     const s = a => {
       a = a.slice().sort((x, y) => x - y);
@@ -49,7 +52,14 @@ const SECS = arg("--secs", 30);
           }
         : null;
     };
-    return { quiet: s(quiet), fight: s(fight) };
+    return {
+      quiet: s(quiet),
+      fight: s(fight),
+      slow: slow
+        .slice(0, 40)
+        .map(a => a.join("s:") + "ms")
+        .join(" "),
+    };
   }, SECS);
   console.log("frame ms (update+draw+present)", JSON.stringify(out));
   await b.close();
