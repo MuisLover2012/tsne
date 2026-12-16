@@ -138,12 +138,15 @@ function traceTick() {
   if (TIME > T.t) return void (INF.trace = null);
   const onYou = p => p && (Math.hypot(p[0] - T.x, p[1] - T.y) < 2.5 || Math.hypot(p[0] - P.x, p[1] - P.y) < 2.5),
     CH = EYE - 0.2 * P.cr + P.jz;
-  if (ALERT && onYou([ALERT.x, ALERT.y])) [ALERT.x, ALERT.y] = T.at;
+  if (ALERT && onYou([ALERT.x, ALERT.y])) {
+    [ALERT.x, ALERT.y] = T.at;
+    ALERT.fake = true; // a guess, not a sighting: they search there but don't shoot at it (13c lkGuess)
+  }
   for (const e of ENEMIES) {
     const d = Math.hypot(P.x - e.x, P.y - e.y);
     if (e.dead || d < INFIL.unseen.near || aiSees(e, d, CH)) continue; // close by, or looking right at you: they know
     if (onYou(e.lk)) {
-      e.lk = T.at.slice();
+      e.lk = e.lkFake = T.at.slice(); // marked as a guess (13c lkGuess)
       e.lost = Math.max(e.lost || 0, 1.5);
       e.path = null;
     }

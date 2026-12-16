@@ -25,8 +25,9 @@ function planTick(dt) {
   const lkT = Math.max(0, ...f.map(e => e.lkT || 0)),
     // once a plan is running it holds to your last known spot until someone sees you or it runs out of time
     hidden = f.length && f.every(e => e.lost >= PLAN.lostT) && (GROUND.on || TIME - lkT < PLAN.fresh);
-  if (!hidden || (GROUND.on && TIME - GROUND.t0 > PLAN.maxT)) return endPlan(f, hidden);
   const k = f.find(e => e.lkT === lkT) || f[0];
+  if (hidden && lkGuess(k)) return endPlan(f, true); // only a false trail (15f): they go and search, nothing to pin
+  if (!hidden || (GROUND.on && TIME - GROUND.t0 > PLAN.maxT)) return endPlan(f, hidden);
   if (!GROUND.on) {
     Object.assign(GROUND, { on: true, t0: TIME, x: k.lk[0], y: k.lk[1], thrown: 0 });
     givePlanJobs(f);

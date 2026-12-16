@@ -536,6 +536,7 @@ function fightTick(e, d, see, dt, CH) {
     // the alarm is up: what one guard sees, they all know
     if (HOSTILE && ALERT && ALERT.t > (e.lkT || 0)) {
       e.lk = [ALERT.x, ALERT.y];
+      if (ALERT.fake) e.lkFake = e.lk;
       e.lkv = [ALERT.vx, ALERT.vy];
       e.lkT = ALERT.t;
     }
@@ -642,13 +643,14 @@ function fightTick(e, d, see, dt, CH) {
     !see &&
     (e.job === "pin" || ((e.role === "suppress" || e.role === "hang") && e.lost < 2.5)) &&
     e.lk &&
+    !lkGuess(e) &&
     los(e.x, e.y, e.lk[0], e.lk[1]);
   e.cd -= dt; // getting ready counts down whatever it's doing, so a guard moving in arrives ready to fire
   e.up = aimsGun(e) ? (e.up || 0) + dt : 0; // how long the gun has been up
   // it shoots from a fighting spot, or from cover when it can see you
   // a pillar right by you (where it sees you, knows you just were, or thinks you've gone to ground): blow it instead
   // (13p-break)
-  const spot = see ? [P.x, P.y] : GROUND.on ? [GROUND.x, GROUND.y] : e.lost < 4 ? e.lk : null,
+  const spot = see ? [P.x, P.y] : GROUND.on ? [GROUND.x, GROUND.y] : e.lost < 4 && !lkGuess(e) ? e.lk : null,
     col = (e.st === "fight" || e.st === "cover") && spot ? pillarShot(e, spot) : null;
   if (!col && (!(e.st === "fight" || (e.st === "cover" && see)) || !(see || supp))) return;
   const tx = col ? col.x : see ? P.ex : e.lk[0],
@@ -703,6 +705,8 @@ function holdFire(e, tx, ty, dt) {
   e.cd = Math.max(e.cd, 0.2);
   return true;
 }
+// its last known spot is only a guess (a false trail, 15f Untraceable): worth searching, not worth shooting at
+const lkGuess = e => !!e.lk && e.lk === e.lkFake;
 // where to look for you: where you were last seen, plus a second of where you were heading (if that's open floor)
 function predictSpot(e) {
   const [x, y] = e.lk,

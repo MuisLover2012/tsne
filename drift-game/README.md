@@ -616,7 +616,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
   - **Infiltration** (Nerve, `js/15f-infiltration.js`): you start with no takedowns. **Takedowns** (root): a choke from
     behind with a few seconds of struggle; heavies can't be taken; elites only lose their armour and reel. **Crouch run**
     (sprint while crouched, low and quiet), **Running grab** (E by a body while crouch running throws it over your
-    shoulder, where it rides across your shoulders behind your head, leaning and bobbing with you, never through you), **Untraceable** (a long shot sends guards to a false spot), **Smoke screen** (crouched in thick smoke that
+    shoulder, where it rides across your shoulders behind your head, leaning and bobbing with you, never through you), **Untraceable** (a long shot sends guards to a false spot: they search it, but a false trail is never shot at, pinned or charged, 13c `lkGuess`), **Smoke screen** (crouched in thick smoke that
     nobody saw you enter, guards can't see you; leave low and unseen and they lose you; thermal sights aren't fooled;
     smoke from N smoke bombs and from broken barrels, tanks and pipes), **Quick takedown** (instant, silent, heavies
     too), **Vanish** (signature: a takedown makes you invisible for 5 s).

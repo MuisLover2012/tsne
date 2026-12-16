@@ -4248,6 +4248,19 @@ hide people
       r.vanish = P.unseen === 2;
       emit("tick", { dt: INFIL.vanish.len + 0.1 });
       r.back = P.unseen === 0;
+      // Untraceable: a long shot's false trail is searched, never shot at, pinned or blown up (13c lkGuess, 13i)
+      resetRoom(2);
+      SK.perk.unseen = 1;
+      ENEMIES.forEach((o, i) => Object.assign(o, { x: P.x + 12 + i, y: P.y, lk: [P.x, P.y], lkT: TIME, lost: 1.2, aggro: true }));
+      P.unseen = 2;
+      emit("shot", { x: P.x, y: P.y, quiet: true, hit: "wall", ax: P.x, ay: P.y, bx: P.x + 12, by: P.y });
+      traceTick();
+      const g = ENEMIES[0];
+      r.falseTrail = lkGuess(g) && Math.hypot(g.lk[0] - P.x, g.lk[1] - P.y) > 2.5;
+      GROUND.on = false;
+      PLAN_CLOCK = 0;
+      planTick(0.01);
+      r.noPin = !GROUND.on && !ENEMIES.some(o => o.job === "pin");
       resetSkills();
       resetRoom(2);
       return r;
