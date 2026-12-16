@@ -12,7 +12,7 @@
 // (`holds`: doors held open or part open), since all of it is "things happening in the place by themselves".
 const LIFE_SRC = {}, // scene scripts by name
   LIFE_SETS = {}, // a level's list of scenes: [{ scene, near | always | event, loop, ear }]
-  LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9 };
+  LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9, stage: null }; // stage: { sc, t } of the scene whose light and sparks are on (lifeStage)
 // register a scene script (the cutscene format; its name is on its `scene NAME` line)
 function addLifeScene(src) {
   const m = src.match(/^\s*scene\s+([\w-]+)/m);
@@ -27,6 +27,7 @@ function addLife(id, list) {
 // put the level's life in place: compile each scene, hold its doors, set its fx going (after every room reset)
 function lifeInit() {
   for (const L of LIFE.list) lifeMusic(L, false); // the old room's tunes stop
+  LIFE.stage = CUT.lmBack = CUT.dl = null; // a staged scene's light went with the old room
   LIFE.list = [];
   LIFE.speakers = [];
   LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
@@ -46,6 +47,7 @@ function lifeInit() {
       hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
       at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
       hold0: {},
+      staged: lifeStaged(sc),
     });
   }
 }
@@ -123,8 +125,30 @@ function lifeTick(dt) {
     }
   }
   lifeFx(dt);
+  lifeStage();
 }
 on("tick", d => lifeTick(d.dt));
+// does the script light or break anything (lights, lamps, sparks, smoke, a breach, a torch)? Then it is staged as a cutscene is
+const lifeStaged = sc => {
+  const st = sc.stage;
+  return (
+    !!(st.lights.length || st.lamps.length || st.sparks.length || st.smokes.length || st.breaches.length) ||
+    sc.order.some(id => sc.actors[id].cues.some(c => c.stage === "torch"))
+  );
+};
+// the room for a running staged scene's clock (18r cutStage: the red light, lamps, sparks, smoke, torch beams). When it has
+// ended its light stays (the ship stays dark and red); the particles of a running one are rebuilt each frame, so it clears
+// the level's own. At most one scene is staged at a time
+function lifeStage() {
+  const L =
+    LIFE.list.find(q => q.staged && q.state === "run" && !q.hidden) || LIFE.list.find(q => q.staged && q.state === "done");
+  if (!L) {
+    if (LIFE.stage) ((LIFE.stage = null), stageEnd());
+    return;
+  }
+  LIFE.stage = { sc: L.sc, t: L.t };
+  cutStage(L.sc, L.t, L.state === "done");
+}
 // put the scene's people in your way (BLOCKERS); true when one of them is walking and you stand just ahead of them
 function lifeBlocks(L) {
   let stop = false;

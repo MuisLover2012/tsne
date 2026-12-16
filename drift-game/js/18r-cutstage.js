@@ -434,9 +434,10 @@ function stageDoors(sc, t) {
 
 // ---- the room at this moment: lamps, emergency light, torches, sparks, smoke ----
 // the room for the scene's clock: called each frame when the camera is set (cutCam)
-function cutStage(sc, t) {
+function cutStage(sc, t, still) {
   if (sc.space || !LM) return;
   const lights = stageLamps(sc, t);
+  if (still) return stageLit(lights); // a life scene that has ended: its light stays, its sparks and beams are over
   stageClosets(sc);
   fxClear(); // the scene's particles are built fresh for this moment
   for (const sp of sc.stage.sparks) if (t >= sp.t0 && t < sp.t1) sparkPanel(sp, t, lights);
@@ -446,6 +447,10 @@ function cutStage(sc, t) {
     const s = actorAt(sc, id, t);
     if (s.torch && s.vis && !s.down) torchBeam(s, t, id, lights);
   }
+  stageLit(lights);
+}
+// the scene's lights on the room, over the room's own (kept in CUT.dl until the scene ends)
+function stageLit(lights) {
   DLIGHTS = (CUT.dl = CUT.dl || DLIGHTS.filter(l => l.k !== "scene")).concat(lights);
   updLight();
 }
@@ -833,9 +838,7 @@ function stageDraw(sc) {
 
 // ---- over the picture ----
 // after the frame's post settings: the red light washing the air, a hit's flash, and the louvres of a hiding place
-function stageFront() {
-  const sc = CUT.sc,
-    t = CUT.t;
+function stageFront(sc = CUT.sc, t = CUT.t) {
   if (sc.space || !sc.stage) return;
   const R = STAGE.red,
     red = sc.red || 0;

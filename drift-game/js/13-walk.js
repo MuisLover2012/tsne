@@ -797,6 +797,8 @@ function renderWalk() {
   if (KC.on) killPost(cam.tk);
   if (CUT.on)
     (stageFront(), cutOverlay()); // a scene's red light, flash and closet louvres (18r), then its bars and words
+  else if (LIFE.stage)
+    stageFront(LIFE.stage.sc, LIFE.stage.t); // a life scene's own light and flash (18v lifeStage)
   else {
     if (LEVEL.warm) washLight(LEVEL.warm, LEVEL.warmHue || STAGE.warm.hue); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
     talkBars(cam.tk);
