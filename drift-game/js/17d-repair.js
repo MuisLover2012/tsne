@@ -98,7 +98,7 @@ function drawBreaches() {
 const repairHud = () =>
   SHIP_ST.spots.length ? `<small>RUNNER: ${SHIP_ST.spots.length} BREACHES · HULL ${hullPct(shipHull())}</small><br>` : "";
 // the dock's crew, at the helm: they patch every breach for credits
-const crewCost = () => Math.max(1, Math.ceil((SHIP.max - shipHull()) * REPAIR.cr));
+const crewCost = () => Math.max(1, Math.ceil((shipMax() - shipHull()) * REPAIR.cr));
 // pay the dock's crew to patch every breach
 function crewRepair() {
   if (!SHIP_ST.spots.length) return void toast("The runner needs nothing.", 1.4);

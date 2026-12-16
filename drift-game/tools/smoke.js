@@ -4973,6 +4973,23 @@ hide people
       return (performance.now() - t0) / 30;
     });
     check("frame time", ms < 30, { msPerFrame: +ms.toFixed(1) });
+    // the ambush flight starts in the chase view with its own small hull, and the raiders' bolts cost more of it (js/18z-ambush.js)
+    const ambf = await ev(() => {
+      resetRoom(0);
+      ambFlight();
+      const r = { view: SH.view, hull: shipHull(), max: shipMax(), norm: SHIP.max, bolt: SHIP.hitDmg };
+      shipHit(null, foeDmg(SHIP.hitDmg));
+      r.lost = r.hull - shipHull();
+      endFlight();
+      resetRoom(0);
+      r.after = shipMax();
+      return r;
+    });
+    check(
+      "ambush flight: chase view, hull 50, bolts hit harder, other fights keep their hull",
+      ambf.view === "chase" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
+      ambf,
+    );
     await shot("hall");
     // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
     const ctl = await ev(() => {

@@ -88,7 +88,7 @@ function ambFlight() {
   [SH.x, SH.y, SH.z] = F.from;
   SH.B = basis3(0, 0);
   SH.vx = 24;
-  SH.view = "cockpit";
+  SH.view = F.view; // the chase view: the runner in front of you (V still takes you into the cockpit)
   SF.cam = null;
   $("toast").style.display = "none";
 }
