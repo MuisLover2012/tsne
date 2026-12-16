@@ -5,7 +5,7 @@
 //
 //   x:   0   1   2   3   4   5   6   7
 //  y=1   #  [ shelves, a dead screen on the north wall ........ ]  #
-//  y=2   #   .   .   .   P   .   .  [console]                      P: Pell, sorting behind the counter
+//  y=2   #   .   .   .   P   .   .  [console]                      P: Tamo, sorting behind the counter
 //  y=3   #   . [ counter + shutter ]   .   .  [crates]
 //  y=4   #  [bench] .   .   .   .   .  [chest]
 //  y=5   #   .   .   @   .   .   .  [scrap]                         @: where you stand coming in

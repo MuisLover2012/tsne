@@ -26,7 +26,7 @@ ${loop}     wait 0.1
       "pawnIn",
       "The pawn shop",
       "pell",
-      "Pell",
+      "Tamo",
       looks.pell,
       "3.50 2.55",
       "S",
