@@ -992,8 +992,7 @@ function bankedBasis() {
 // targeting marks over it
 function renderFlight() {
   flightCamera();
-  const sun = drawSky(),
-    halos = sun ? [{ x: sun[0], y: sun[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : [];
+  const halos = drawSky(); // the fleet and the Concord, no sun (18r)
   drawHull();
   poseShips(FDT); // moving parts (17g)
   halos.push(...drawField(FDT)); // rocks, the wreck, traffic, buoys (17h)

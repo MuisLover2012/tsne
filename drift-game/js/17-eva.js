@@ -43,16 +43,15 @@ const ES = {
   puffT: 0,
   hitT: 0,
 };
-// the sun and the stars, as directions (open space all round: no planet below)
 // other hatches a system opens out here: { at: [x, y, z], n: the prompt, f: what E does, on: () => whether it's open now }
 const EVA_DOORS = [];
-const SUN = norm3([0.55, -0.45, 0.5]),
-  STARS = Array.from({ length: 420 }, (_, i) => {
-    const z = hsh(i, 1, 501) * 2 - 1,
-      a = hsh(i, 2, 502) * 6.283,
-      s = Math.sqrt(1 - z * z);
-    return { d: [s * Math.cos(a), s * Math.sin(a), z], c: hsh(i, 3, 503) < 0.15 ? 20 : hsh(i, 4, 504) < 0.5 ? 28 : 29 };
-  });
+// the stars, as directions (open space all round: no planet, no sun; the fleet's light comes from spaceKey, 18r)
+const STARS = Array.from({ length: 420 }, (_, i) => {
+  const z = hsh(i, 1, 501) * 2 - 1,
+    a = hsh(i, 2, 502) * 6.283,
+    s = Math.sqrt(1 - z * z);
+  return { d: [s * Math.cos(a), s * Math.sin(a), z], c: hsh(i, 3, 503) < 0.15 ? 20 : hsh(i, 4, 504) < 0.5 ? 28 : 29 };
+});
 // a 3D vector at length 1
 function norm3(v) {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -513,29 +512,14 @@ function evaProj(x, y, z) {
     cz,
   ];
 }
-// space behind everything: black, the stars and the old sun, far behind the fleet now: one bright star, no disc
+// space behind everything: black, the far stars and the fleet's old hulls with the Concord far off (18r spaceWorld); there is
+// no sun. Returns the glows the picture's post pass adds (pin lights, the Concord's), the one place that makes them
 function drawSky() {
-  FB.fill(shade(0, 2.2, 0, 0));
-  ZBUF.fill(0);
-  DEP.fill(60);
-  for (const s of STARS) {
-    const d = s.d,
-      cz = d[0] * EC.f[0] + d[1] * EC.f[1] + d[2] * EC.f[2];
-    if (cz < 0.1) continue;
-    const x = (W / 2 + ((d[0] * EC.r[0] + d[1] * EC.r[1] + d[2] * EC.r[2]) * EC.fv) / cz) | 0,
-      y = (H / 2 - ((d[0] * EC.u[0] + d[1] * EC.u[1] + d[2] * EC.u[2]) * EC.fv) / cz) | 0;
-    if (x >= 0 && y >= 0 && x < W && y < H) FB[y * W + x] = shade(s.c, 0.6, x, y);
-  }
-  const sp = evaProj(EC.x + SUN[0] * 100, EC.y + SUN[1] * 100, EC.z + SUN[2] * 100);
-  if (sp) {
-    const R = RS;
-    for (let y = -R; y <= R; y++)
-      for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) px(sp[0] + x, sp[1] + y, shade(28, 0.3, 0, 0));
-  }
-  return sp;
+  return drawFleet(spaceWorld(), TIME);
 }
-// the hull, plates facing you, lit by the sun
+// the hull, plates facing you, lit from the fleet's side (spaceKey)
 function drawHull() {
+  const K = spaceKey();
   for (const b of EVA_BOXES) {
     const glow = b.c >= 16;
     for (const fc of b.faces) {
@@ -547,7 +531,7 @@ function drawHull() {
         else evaPoly(fc.q, b.c, 0);
         continue;
       }
-      const lit = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+      const lit = Math.max(0, n[0] * K[0] + n[1] * K[1] + n[2] * K[2]);
       evaPoly(fc.q, b.c, 2.35 - lit * 2.2 + fc.v + (b.k === "solar" ? 0.3 : 0));
     }
   }
@@ -577,7 +561,7 @@ function renderEVA() {
   POST.refl = false;
   POST.bloom = 1.3;
   POST.tint = null;
-  POST.halos = [...(sp ? [{ x: sp[0], y: sp[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...fight];
+  POST.halos = [...sp, ...fight];
   evaOverlay(); // your gun, the crosshair, a breach (17b)
   visorBreath(); // (17j)
 }
