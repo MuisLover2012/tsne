@@ -45,7 +45,19 @@
     // cast off, before the fight comes), the fight, and how it ends whatever you do: after `doom` seconds of the fight the big
     // ship opens up on you (`flak`: damage a burst, a burst every `every` s)
     flight: {
-      from: [-760, 18, 9],
+      // casting off: she sits in the Holdfast's berth (stern in the clamps, nose out: `at`, `yaw`), the shot lasts about 5 s
+      // (js/17m-dock.js), ends on the lane (`lane`: where, which way, how fast) and you have the stick; `delay` s later they come
+      launch: { at: [-800, 65.8, 9], yaw: -Math.PI / 2, lane: { at: [-742, 18, 9], yaw: 0, speed: 24 } },
+      delay: 26.5,
+      // the lane (js/17n-lane.js): the Holdfast you left (an old yellow-green habitat hull, port on its flank), buoys in pairs
+      // a `step` apart (`n` of them lit, either side of the lane's middle `mid`; after the hours `dead` dark ones, then none), and the hours that pass: `at` seconds
+      // after you have the stick the picture dips to black (`fade` down and up, `dark` held, with `line`); the readout shows
+      // `left` hours to the Concord, `passed` of them gone after the dip
+      lane: {
+        holdfast: { at: [-800, 111.6, 9], len: 260, seed: 4, port: [0, 0, 0] },
+        buoys: { from: -690, step: 55, n: 14, spread: 16, dead: 6, mid: [18, 9] },
+        hours: { at: 18, fade: [0.5, 0.6], dark: 1.5, line: "Four hours out. The dark stretch.", left: 6, passed: 4 },
+      },
       fight: "ambush",
       view: "chase", // third person to start; V toggles the cockpit
       hull: 50, // her hull here (SHIP.max, 400, in other fights): she is a freighter's runner, not a fighter
@@ -56,8 +68,22 @@
         [7, "Stranger", "Then let them stay quiet."],
         [12, "Runner", "So what's in the box?"],
         [16, "Stranger", "No questions. That was the arrangement."],
-        [21, "Stranger", "Runner. Something moved. Ahead, in the dark."],
+        [23, "Stranger", "Runner. Something moved. Ahead, in the dark."],
       ],
+      // the loss: she is crippled, not gone. `dur` s of it in the chase view (js/17o-cripple.js: the drive dies, she turns over,
+      // the raiders break off), their big hull's lamps on at `lamps` s and its guns flash once more (`guns`, where on it), then
+      // the black in `fade` s and the scene inside her starts (the blast)
+      crippled: {
+        dur: 3.5,
+        fade: 0.5,
+        lamps: 0.8,
+        guns: [
+          [3, -12, 8],
+          [3, 22, 5],
+          [3, 4, 14],
+        ],
+        say: "The drive's gone. She's turning over.",
+      },
       doom: 70,
       flak: { dmg: 16, every: 0.45 },
       say: {
@@ -121,7 +147,9 @@
   addShipFight({
     id: "ambush",
     name: "No lane lights",
-    delay: 24,
+    delay: AMBUSH_DATA.flight.delay,
+    lane: AMBUSH_DATA.flight.lane,
+    lamps: 0, // their big hull is dark until it opens up on you
     hull: AMBUSH_DATA.flight.hull,
     dmgMul: AMBUSH_DATA.flight.dmgMul,
     mercy: AMBUSH_DATA.flight.mercy,

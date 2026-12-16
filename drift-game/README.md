@@ -469,7 +469,13 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   and a dorsal fin. Cutters are dark spines under red armour with mandible guns and forward-swept blade wings that
   fold up when they run. The reaver is half again a cutter's size, plated red, with side sponsons, a turret and a
   radar dish that never stops turning. Moving parts are tagged boxes (`anim` in a model; 17a `drawModel` poses them).
-- **The space round you** (17h-field, numbers in `FIELD`): open space (the planet is gone) with a field of 46 slowly
+- **The sky has no sun** (`drawSky` in 17-eva, `spaceWorld` in 18r-cutfleet): black, far stars, the fleet's old hulls with
+  pin lights at several distances (they slide against each other as you fly) and the Concord far off, a sphere in two rings.
+  One shared place makes it for flight, the spacewalk and space cutscenes with no world of their own; it returns the glows
+  for the post pass (no halo at a sun: there is none). A fight may name its own world (`world: { fleet, concord }`);
+  `SPACE_WORLD` is the default (fleet seed, how calm and how far the lights, the Concord's place and glow). Hulls are lit
+  from the Concord's side (`spaceKey`). About +1.5 ms a frame (`tools/flighttime.js`).
+- **The space round you** (17h-field, numbers in `FIELD`): open space (no planet, no sun) with a field of 46 slowly
   turning rocks east of the station, a fifth of them veined with glowing blue fuel crystal; a hauler broken in
   three, tumbling, dark but for blinking lights and spitting sparks; haulers crossing far off on their lanes; nav
   buoys blinking along the way out from the dock. Rocks and the wreck are solid: rounds and bolts spark off them,
@@ -506,6 +512,19 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   autopilot swings the runner round and lines it up, cold-gas thrusters puff it in, then it backs stern-first into the
   dock's clamps, or settles over the hulk's back and lowers its collar onto the spine. Amber lamps go green, a clank,
   a hiss: hard seal, and the screen goes dark. E, Space, A or B skips it.
+  **Casting off** (`launchStart`) is the same shot played backwards, about 5 s (`DOCK.outRate`): the berth's clamps open, she
+  eases out, swings onto the lane and lights her drive (`DOCK.burn`), and the camera eases into the chase view (`DOCK.settle`).
+- **The lane** (17n-lane, a fight's `lane` data): the Holdfast you cast off from (the fleet's hull builder, recoloured
+  yellow-green, panels stuck on, a lit berth frame), lane buoys in pairs sliding past, and the hours that pass: the picture
+  dips to black with one small line, the lamps are out when it comes back, the Holdfast gone, a few dark buoys and then none.
+  The readout shows hours to the Concord (`CONCORD 6.0 h`), not a dock distance.
+- **Feel**: a hit on you puts a red arc at its side of the view and throws the camera away from it, sparks and chips fly off
+  her plates, the hull bar flashes; under 30% hull a klaxon sounds and smoke trails (`SHIP.hurt`). A kill flashes, kicks the
+  view and slows time for 0.13 s to a third (`SHIP.kill`, `killFeel`). Your own hits show a bigger X, red on a kill. "Not
+  learned yet" is told once a flight, then a soft click.
+- **The loss when a story holds it** (17o-cripple, `crippleStart`): she is crippled, not blown apart: the drive coughs and
+  dies, she turns over slowly with sparks and smoke, a klaxon, the HUD flickers, the raiders break off, the big hull's lamps
+  come on and its guns flash, then a quick black and the fight's `done` runs once (`CRIP` for the look).
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
   shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
@@ -1065,7 +1084,9 @@ you, more so if they were close.
 | 17i-strain | hard ship fights: energy for boost and dodges (`enTick`, `enSpend`), stagger on you and them (`stagHit`, `stagTick`, `stagMul`) |
 | 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
 | 17l-helm | the cockpit round you in the cockpit view: canopy frame, roof, consoles, the scanner, systems and arms screens (`cockpitDraw`, `HELM`), the lag against turns and thrust (`helmSway`) |
-| 17m-dock | docking from outside: the autopilot lines the runner up, cold-gas puffs, the collar or the clamps, hard seal (`dockStart`, `dockTick`, `dockCamera`, `drawDock`, `DOCK`) |
+| 17m-dock | docking from outside: the autopilot lines the runner up, cold-gas puffs, the collar or the clamps, hard seal; and the same shot backwards to cast off (`dockStart`, `launchStart`, `dockTick`, `dockCamera`, `drawDock`, `DOCK`) |
+| 17n-lane | a fight's lane: the Holdfast, lane buoys, the hours that pass in the dark, the hours readout (`laneStart`, `laneTick`, `laneDraw`, `LANE`) |
+| 17o-cripple | the loss: the runner crippled, not gone: the drive dies, she turns over, the raiders break off, the black (`crippleStart`, `crippleTick`, `CRIP`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 15b-skills | skills (loads after 18-save; data in `content/skills.js`): XP and levels (`gainXp`), five stats and the skill trees as stat modifiers (`applySkills`, `skillLive`), tiers (`skillBlock`), bullet dodge, slide focus, killcam frenzy, the Skills screen: one tree at a time growing upward on a frosted pane, the stats in a row under it (`skillsTab`, `treeWorldHtml`, `treeIconHtml`, `statBarHtml`), test levels per build (`testLevel`) |
@@ -1337,7 +1358,9 @@ they're all down the next wave comes (`waves`), and after `doom` seconds the big
 fights: `shipMax()`), their bolts and seekers hit 1.5 times harder (`dmgMul`, on top of the staggered bonus) and after a hit the
 next bolts pass through for 1.6 s (`mercy`: a volley costs one hit). Three hits end her: the test bot (`tools/spacefight.js
 flight`) lasts 11 to 20 s of fighting, the bolts first arriving about 4 s in; a bot with no input lasts until the flak. You lose whatever you do
-(event `shiplost`, held: no tow home). You're back in her cockpit (`runner-boarded`: red light, the hit jammed her inner doors open,
+(event `shiplost`, held: no tow home). The flight starts with the cast-off shot from the Holdfast's berth (`flight.launch`), a lit lane,
+and after `lane.hours.at` s the black hold ("Four hours out", the buoys dark); their big hull stays dark (`lamps: 0`) until the
+end. At zero hull she is crippled, not gone (`flight.crippled`, 3.5 s in the chase view, then the black), and `ambBlast` runs once. You're back in her cockpit (`runner-boarded`: red light, the hit jammed her inner doors open,
 a low bulkhead `lowBulk`) at the helm as the hit comes (`ambush-blast`, `AMBUSH_DATA.blast`), all in first person, about 45 s.
 The ship is already crippled (the life scene stages it: `lights red`, a sparking panel, smoke, a lamp pooling red where he will
 lie, an alarm tone running down; he stands at your shoulder with a hand on the seat back, your eye drawn to him by `focus`).
@@ -1445,6 +1468,7 @@ spacers). When it's quiet, the card "To be continued". No goal yet (sem). The qu
 - `node drift-game/tools/spacefight.js [flight|eva|all] [--runs N] [--idle]`: plays the ambush flight and the crossing's spacewalk
   fight headless with a bot (`tools/spacebot.js`) and prints how long you last, the hits you take and give, suits downed.
   `node drift-game/tools/spaceclip.js flight|eva OUTDIR [--seed N] [--secs N]`: the same fight as an .mp4 with stills (needs ffmpeg).
+  `node drift-game/tools/flighttime.js [--secs N]`: frame time of the flight (average, 95th percentile, worst; the quiet lane and the fight apart, and the slow frames).
 - `node drift-game/tools/perf.js` (about 40 s): frame times. Plays the calm deck, a fight with every guard, the market,
   the spacewalk and flying, and prints per scene the average and 95th-percentile milliseconds split into update, drawing,
   HUD and the finish, then the functions taking the most time. `--gpu` times the graphics-card finish (in a small window,

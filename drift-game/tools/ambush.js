@@ -80,9 +80,10 @@ const SHOTS = process.argv.includes("--shots");
     await ev(() => MODE === "ship" && SH.x < -500 && SF.on && SF.on.id === "ambush"),
     await ev(() => [MODE, Math.round(SH.x)]),
   );
-  await ev(() => run(8));
+  await ev(() => run(20, () => (AMBU.flyT < Infinity ? false : undefined))); // the cast-off shot (17m), then you have the stick
+  await ev(() => run(9));
   check("he talks on the way", await ev(() => AMBU.said >= 2));
-  await ev(() => run(18));
+  await ev(() => run(60, () => (SF.came ? false : undefined))); // the hours pass (17n), then they come
   check("they come out of the dark", await ev(() => SF.came && SF.foes.length >= 5));
   await shot("2-fight");
   // kill the first wave by script: a new one comes

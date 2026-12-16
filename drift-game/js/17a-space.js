@@ -53,13 +53,13 @@ function partTurn(M, pt, o) {
   const ang = a.spin ? (o.time ?? TIME) * a.spin + (o.phase || 0) : ((o.pose && o.pose[a.key || pt.k]) || 0) * (a.mul || 1);
   return ang ? { p: a.p, ax: a.ax, c: Math.cos(ang), s: Math.sin(ang) } : null;
 }
-// draw a model at p with basis B, lit by the sun. glow: a level for its glowing parts (a flare), tint: a colour
+// draw a model at p with basis B, lit from the fleet's side (spaceKey). glow: a level for its glowing parts (a flare), tint: a colour
 // every plate is drawn in instead (a hit flash), skip(part): leave a part out, pose: angles for its moving parts
 // (M.anim), phase: where its self-turning parts start, blink: its glow parts tagged "blink" flash. light: where the
 // light comes from instead of the sun, time: the clock for blinking and spinning (a cutscene's), hurt(part): how
 // burnt a part is (darker plates, its lights out)
 function drawModel(M, p, B, o = {}) {
-  const L = o.light || SUN,
+  const L = o.light || spaceKey(),
     tm = o.time ?? TIME,
     e = [EC.x - p[0], EC.y - p[1], EC.z - p[2]],
     eye = [dot3(e, B.f), dot3(e, B.r), dot3(e, B.u)]; // the camera in the model's own frame, to skip faces turned away
