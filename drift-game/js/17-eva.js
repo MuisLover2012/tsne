@@ -513,7 +513,7 @@ function evaProj(x, y, z) {
     cz,
   ];
 }
-// space behind everything: black, the stars and the sun
+// space behind everything: black, the stars and the old sun, far behind the fleet now: one bright star, no disc
 function drawSky() {
   FB.fill(shade(0, 2.2, 0, 0));
   ZBUF.fill(0);
@@ -528,9 +528,9 @@ function drawSky() {
   }
   const sp = evaProj(EC.x + SUN[0] * 100, EC.y + SUN[1] * 100, EC.z + SUN[2] * 100);
   if (sp) {
-    const R = 5 * RS;
+    const R = RS;
     for (let y = -R; y <= R; y++)
-      for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) px(sp[0] + x, sp[1] + y, shade(28, 0, 0, 0));
+      for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) px(sp[0] + x, sp[1] + y, shade(28, 0.3, 0, 0));
   }
   return sp;
 }
