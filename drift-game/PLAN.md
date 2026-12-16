@@ -86,7 +86,7 @@ Each layer only uses the ones below it.
   `content/README.md`); then more than one place, and missions as their own data files.
 - [x] **Voices.** Mumble speech (`02c-mumble`): every line is spoken as made-up babble as it types, with per-person
   voices and the station's own tongues (corp, market, hull). Next: a tongue per faction once factions land.
-- [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
+- [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid). How to design quests and the game around them: `DESIGN.md` (lessons from Cyberpunk 2077 and Bethesda games, rules, a quest template, five pitches). Code it asks for: reading a stat inside a chat, late messages on the runner's screen, one quest's outcome changing another.
 
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.
