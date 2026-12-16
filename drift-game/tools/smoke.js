@@ -5015,6 +5015,57 @@ hide people
       ambf.view === "chase" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
       ambf,
     );
+    // the blast in first person (js/18z-ambush.js, content/life/ambush.js): he lies in the lane within 2.7 cells of where you hide,
+    // the carry is the two-person one, and the hold ends with four guards; the blackout, the dimmed sound and the duck windows
+    const blast1 = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const L = lifeOf("ambush-blast"),
+        B = AMBUSH_DATA.blast,
+        at = t => {
+          L.t = t - 1 / 60;
+          TIME += 1 / 60;
+          MODES.walk.upd(1 / 60);
+        },
+        r = {};
+      const man = actorAt(L.sc, "man", 22.3),
+        carry = L.sc.actors.man.cues.find(c => c.stage === "carried");
+      r.far = +Math.hypot(man.x - B.hide[0], man.y - B.hide[1]).toFixed(2);
+      r.lies = !!man.down && man.fall !== undefined;
+      r.two = !!(carry && carry.mate);
+      at(B.hit + 1.5);
+      r.black = +INTRO.fade.toFixed(2);
+      r.dim = +SOUND_DIM.toFixed(2);
+      at(B.hit + 7);
+      r.clear = +INTRO.fade.toFixed(2);
+      r.loud = +SOUND_DIM.toFixed(2);
+      const [a, b] = B.duck[0];
+      r.duckIn = ambDuck((a + b) / 2);
+      r.duckOut = ambDuck(a - 1);
+      at((a + b) / 2);
+      r.crIn = +P.cr.toFixed(2);
+      at(L.dur - 0.01);
+      at(L.dur + 0.1);
+      r.guards = ENEMIES.length;
+      r.freed = !AMBU.hold && !P.held && AMBU.stage === 2;
+      return r;
+    });
+    check(
+      "the blast: he lies within 2.7 cells, a two-person carry, four guards at the end, you are free",
+      blast1.far <= 2.7 && blast1.lies && blast1.two && blast1.guards === 4 && blast1.freed,
+      blast1,
+    );
+    check(
+      "the blast: black and the sound pulled down after the hit, back after; a beam sweep ducks you flat",
+      blast1.black > 0.95 &&
+        blast1.dim < 0.2 &&
+        blast1.clear < 0.01 &&
+        blast1.loud > 0.99 &&
+        blast1.duckIn > 0.99 &&
+        blast1.duckOut === 0 &&
+        blast1.crIn > 0.95,
+      blast1,
+    );
     await shot("hall");
     // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
     const ctl = await ev(() => {

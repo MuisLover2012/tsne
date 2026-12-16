@@ -131,7 +131,6 @@ function ambBlast() {
   S.armed = false; // no gun in your hands at the helm
   P.gun = P.ads = 0;
   lifeStart("ambush-blast");
-  hurtFlash();
   P.shake = 0.5;
 }
 on("shiplost", d => {
@@ -139,29 +138,60 @@ on("shiplost", d => {
   d.held = true;
   ambBlast();
 });
-// while the blast plays you can look but not move: in the seat until the hit, thrown over the wall, then crouched behind it
+// 0..1: how far down you are ducking at scene time t: the windows of `duck`, eased in and out
+function ambDuck(t) {
+  const B = AMBUSH_DATA.blast;
+  let d = 0;
+  for (const [a, b] of B.duck)
+    d = Math.max(d, Math.min(clamp((t - a) / B.duckIn, 0, 1), clamp((b + B.duckOut - t) / B.duckOut, 0, 1)));
+  return d * d * (3 - 2 * d);
+}
+// 0..1 through the knocked-out stretch after the hit: the black cover's strength (1 black) and how far sounds are down (1 normal)
+function ambStun(u) {
+  const B = AMBUSH_DATA.blast,
+    ease = k => k * k * (3 - 2 * k),
+    seg = (r, a, b) => clamp((u - r[a]) / (r[b] - r[a]), 0, 1);
+  return {
+    black: ease(seg(B.black, 0, 1)) * (1 - ease(seg(B.black, 2, 3))),
+    sound: 1 - (1 - B.dimTo) * ease(seg(B.dim, 0, 1)) * (1 - ease(seg(B.dim, 2, 3))),
+  };
+}
+// while the blast plays you can look but not move: in the seat until the hit, thrown over the wall, black and ringing, then you
+// come to (the view leaning level, the sound back), lying behind it, then up on your knees to peek; flat down when a beam sweeps
 function ambHoldTick() {
   const B = AMBUSH_DATA.blast,
     L = lifeOf("ambush-blast"),
     t = L ? L.t : 0,
-    k = clamp((t - B.hit) / B.throw, 0, 1),
+    u = t - B.hit,
+    k = clamp(u / B.throw, 0, 1),
     e = k * k * (3 - 2 * k);
-  if (t >= B.hit && !AMBU.hold.hit) {
+  if (u >= 0 && !AMBU.hold.hit) {
     AMBU.hold.hit = true;
-    hurtFlash();
     P.shake = 0.9;
-    sfx("boom", 1);
     hurtYou(8, "blast");
   }
+  if (u >= B.ring && !AMBU.hold.ring) {
+    AMBU.hold.ring = true;
+    sfx("ring", 1);
+  }
+  const st = ambStun(u);
+  SOUND_DIM = st.sound;
+  introFade(st.black);
   P.x = B.seat[0] + (B.hide[0] - B.seat[0]) * e;
   P.y = B.seat[1] + (B.hide[1] - B.seat[1]) * e;
   P.jz = Math.sin(k * Math.PI) * 0.25; // a little up off the deck as you go over
   P.jv = 0;
-  P.rollKick = Math.sin(k * Math.PI) * 6;
+  // thrown: a roll as you go over; then the leaning view you wake with eases level
+  P.rollKick =
+    Math.sin(k * Math.PI) * 6 + (u > 0 ? B.tilt * (1 - clamp((u - B.black[2]) / (B.black[3] + 1 - B.black[2]), 0, 1)) ** 2 : 0);
   // down behind the wall as you land, then up on your knees enough to peek over its cap at what they do aft
-  const peek = clamp((t - B.hit - B.throw - B.peek[0]) / B.peek[1], 0, 1);
+  const peek = clamp((u - B.throw - B.peek[0]) / B.peek[1], 0, 1),
+    duck = ambDuck(t);
   P.crT = k > 0.5;
-  if (k >= 1) P.cr = 1 - (1 - B.peek[2]) * peek;
+  if (k >= 1) {
+    const cr = 1 - (1 - B.peek[2]) * peek;
+    P.cr = cr + (1 - cr) * duck;
+  }
   P.held = true; // nothing to use from here (no vaulting the wall: 13a)
   if (k > 0 && k < 1) P.a += angDiff(P.a, B.hide[2]) * 0.12; // the throw turns you round to face aft
   P.vx = P.vy = 0;
@@ -172,6 +202,8 @@ function ambHoldEnd() {
   AMBU.hold = null;
   P.jz = P.rollKick = 0;
   P.held = false;
+  SOUND_DIM = 1;
+  introFade(0);
   const L = lifeOf("ambush-blast");
   if (L) L.hidden = true;
   ENEMIES = SETUPS[SETUP].foes.map(mkFoe);

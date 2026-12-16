@@ -6,6 +6,7 @@
 //   near: [x, y, r]  you come within r cells of the point      always: true  it plays from the start
 //   event: "name"    lifeStart("name") or emit("life:name") starts it
 //   loop: true       it starts over when it ends (the script must end where it began)
+//   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
 // Until it starts, the people stand as the script's cast lines put them. What they say shows as the usual speech bark over
 // their head and is heard as mumble from where they stand (muffled behind a door); only when you are within earshot.
 // The same file also keeps the level's ambient decay (`fx`: a steam leak, sparks, a drip) and holds the level's doors
@@ -108,7 +109,7 @@ function lifeTick(dt) {
     lifeMusic(L, L.state === "run");
     const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
     L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
-    if (!L.hidden && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
+    if (!L.hidden && !L.held && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
     if (L.state !== "run") continue;
     const was = L.t;
     L.t += dt;
@@ -181,10 +182,14 @@ function lifeLines(L, was) {
     if (!inSpan(f.t)) continue;
     if (f.emit) emit(f.emit, { scene: sc.name });
     else if (f.sfx) {
-      const x = L.at[0],
-        y = L.at[1],
-        d = Math.hypot(x - P.x, y - P.y);
-      if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16) * lifeHush(L), { pos: [x, y] });
+      if (f.at)
+        sfx(f.sfx, (f.vol ?? 1) * lifeHush(L), { pos: f.at }); // placed by the room's own hearing (02b soundPlace)
+      else {
+        const x = L.at[0],
+          y = L.at[1],
+          d = Math.hypot(x - P.x, y - P.y);
+        if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16) * lifeHush(L), { pos: [x, y] });
+      }
     }
   }
 }

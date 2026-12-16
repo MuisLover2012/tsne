@@ -61,7 +61,7 @@ let go of something moving (a body shoved away) comes back from where it let go,
 
 `LEAD carry BODY with MATE [over D]`: the two step to the ends of the body (LEAD over the shins, MATE at the head), crouch,
 take the ankles and under the arms, and stand up with it hanging limp between them; then walk LEAD, and MATE follows in step.
-Give it at least 1.6 s.
+Give it at least 1.6 s (the grips take the first 0.3 of D, he is down and held until 0.4 of D, then the lift takes the rest: over 3.6 that is 2.2 s). Both stand to walk: the body hangs between them with the ankles at the lead's hips (`LIMP.feet`, 27) and the shoulders in front of the mate's chest (`LIMP.arms0`, 10 forward and 40 up: lower or nearer and the mate squats to reach). The mate stands `ACT.headRoom` (0.14) past the head, the lead `ACT.footRoom` past the feet; send the mate round the body to its head first, not through it.
 
 ### Feeling and reacting
 

@@ -383,7 +383,8 @@ function compileCue(sc, c) {
   }
   if (k === "sfx") {
     if (!SFX[w[1]] && !SND[w[1]]) bad(`no sound '${w[1]}' (sounds: ${[...Object.keys(SFX), ...Object.keys(SND)].join(" ")})`);
-    return sc.fire.push({ t: c.t0, sfx: w[1], vol: optsOf(w.slice(2), bad).vol ?? 1 });
+    const o = optsOf(w.slice(2), bad);
+    return sc.fire.push({ t: c.t0, sfx: w[1], vol: o.vol ?? 1, at: o.at && [o.at.x, o.at.y] }); // at X Y: a life scene plays it from there
   }
   if (k === "emit") return sc.fire.push({ t: c.t0, emit: w[1] });
   if (k === "focus") return focusCue(sc, c); // a life scene draws your eye (18v-focus); a cutscene has its own camera
