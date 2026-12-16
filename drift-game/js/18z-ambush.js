@@ -195,7 +195,7 @@ function ambTakeGun() {
   AMBU.gun = true;
   S.armed = true;
   snd("draw");
-  toast(AMBUSH_DATA.ship.took, 3);
+  toast(AMBUSH_DATA.ship.tookBy[questOf("gun").out] || AMBUSH_DATA.ship.took, 3); // the gun you got for the drive, if you did
 }
 // the footlocker as a thing to use on your boarded runner, while you're still unarmed
 on("built", () => {

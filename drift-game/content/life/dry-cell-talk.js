@@ -1,5 +1,5 @@
-// ===== Talk overheard in the Dry Cell, Kesh's card table (a side quest, content/quests/intro-side.js), and the man coming in late
-// (js/18u-intro.js starts `strangerin` when he arrives while you are in the bar; at its end the real Stranger stands at the counter) =====
+// ===== Talk overheard in the Dry Cell, Kesh's card table (a side quest, content/quests/intro-side.js), (he is at the counter from the start)
+// =====
 (() => {
   const L = o => 'look "' + JSON.stringify({ belt: 14, ...o }).replace(/"/g, "'") + '"';
   const look = {
@@ -45,16 +45,6 @@ ${talkLines(
   8,
 )}
 `);
-  // the man comes in late: through the door, round the stools to his place at the counter
-  addLifeScene(`
-scene strangerin "The man comes in"
-cast st = stranger at 2.4 6.5 face E
-0     st walk to 4.6 6.7 speed 0.8
->     st walk to 6.6 7.45 speed 0.8
->     st walk to 9.6 7.4 speed 0.8
->     st walk to 9.1 6.65 speed 0.6 face NW over .8
->     wait 0.5
-`);
   if (typeof addChat === "function") {
     addChat("dt-runA", { text: "Sabe's my cousin. Don't ask.", opts: [["Sorry.", "He's alive. That's the sorry part."]] });
     addChat("dt-runB", {
@@ -65,6 +55,5 @@ cast st = stranger at 2.4 6.5 face E
   addLife("dry-cell", [
     { scene: "badrun", always: true, loop: true },
     { scene: "kesh", always: true, loop: true },
-    { scene: "strangerin", event: "strangerin" },
   ]);
 })();

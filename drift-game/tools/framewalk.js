@@ -6,7 +6,7 @@
 // its total (the `frame` call, CPU) and the gap since the last frame (wall: what you feel), and a SELF time per system (time
 // in a function not counting wrapped functions it calls), so the parts add up to the frame.
 // Places: berth-row (the hall east to the lift lobby and back, stopping for the shove and the life scenes), well (the plaza,
-// the market and its crowd), dry-cell (you step in and wait while the Stranger walks in: scene strangerin), docks (the long
+// the market and its crowd), dry-cell (you step in, the man stands at the counter), docks (the long
 // hall, then the quay north and south). Writes <out>/framewalk-<tag>.json and .md (and framewalk-latest.*) to
 // /mnt/project-files/drift/intro/engine/speed/ unless --out says otherwise. --quick walks the routes at 1.6x pace.
 const { chromium } = require("playwright");
@@ -52,9 +52,8 @@ const ROUTES = {
   },
   "dry-cell": {
     start: [2.5, 6.5],
-    arrive: true,
     way: [
-      { p: [5.5, 6.5], look: [2, 6.5], wait: 8 }, // the Stranger comes in at the door (strangerin)
+      { p: [5.5, 6.5], look: [2, 6.5], wait: 2 }, // the man stands at the counter
       { p: [9.5, 3.5], look: [8, 5.5], wait: 3 },
       { p: [11.5, 6.5], look: [8, 5.5], wait: 3 },
       { p: [6.5, 4.5], look: [8, 5.5], wait: 2 },
@@ -240,14 +239,11 @@ function inPage(cfg) {
     INTRO.lock = null;
     INTRO.step = 5; // dressed and out: no knocking, Hob not at the door
     INTRO.dressed = true;
-    INTRO.waited = !R.arrive; // only the Dry Cell waits for the man
-    INTRO.waitT = 0;
     introGo(id);
     S.armed = false;
     while (LAZY.length) warmModels(50);
     INTRO.lock = null;
     Object.assign(P, { x: R.start[0], y: R.start[1], vx: 0, vy: 0 });
-    if (R.arrive) introArrive();
     // the way: the route's waypoints joined by the level's own cells
     path = [];
     let from = R.start;

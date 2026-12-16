@@ -92,26 +92,33 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
     // the keeper takes your cells for a cup (the third item of an answer runs when you pick it, js/18w-chat.js)
     const cost = 5,
       grog = () => {
-      if (S.cr < cost) return `That's ${S.cr}. Grog's ${cost}. Come back with the rest.`;
-      S.cr -= cost;
-      sfx("tink", 0.7);
-      toast("-" + cost + " cells: a cup of grog", 2.4);
-      return null; // the answer's own reply: the cup is poured
-    };
-    // while you wait for the man (js/18u-intro.js) he says so; once Kesh has been cheated, he has heard (content/quests/intro-side.js)
+        if (S.cr < cost) return `That's ${S.cr}. Grog's ${cost}. Come back with the rest.`;
+        S.cr -= cost;
+        sfx("tink", 0.7);
+        toast("-" + cost + " cells: a cup of grog", 2.4);
+        return null; // the answer's own reply: the cup is poured
+      };
+    // once Kesh has been cheated, he has heard (content/quests/intro-side.js); the sidearm quest has a question of its own
     addChat("dc-keep", () => ({
       text:
         typeof questOf === "function" && questOf("cards").out === "cheat"
           ? "Kesh says you've quick hands. Keep them on my counter where I can see them. Grog's five."
-          : introWaiting()
-            ? "Waiting on the one in the cloak? He's late. His sort always is. Grog's five while you wait."
-            : "Grog's five cells. Wet, that's all I promise. Cells first.",
+          : "Grog's five cells. Wet, that's all I promise. Cells first.",
       opts: [
         ["Pour me one.", "There. Don't spill it. It's all there is.", grog],
-        introWaiting()
-          ? ["Where's the man in the cloak?", "Not in yet. Sit. Drink. Talk to people, they've all got troubles. He'll come when he comes."]
-          : ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
-        ["What is this place?", "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't."],
+        ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
+        ...(typeof questOf === "function" && questOf("gun").at && !questOf("gun").out
+          ? [
+              [
+                "Where does a runner find a sidearm?",
+                "The pawn counter, in the Well, by the north wall. One old piece on a hook. Dear. Or ask who's selling on the plaza, and don't ask where from.",
+              ],
+            ]
+          : []),
+        [
+          "What is this place?",
+          "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't.",
+        ],
         ["Not now.", null],
       ],
     }));

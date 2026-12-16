@@ -5127,7 +5127,7 @@ hide people
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
       black: $("cutFade").style.opacity === "1",
       bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "pyjamas",
-      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 5, // (the last: follow the man to the docks)
+      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 6, // (the last: follow the man to the docks)
       people: !!personById("hob"),
     }));
     check(
@@ -6026,7 +6026,6 @@ hide people
       introQuest(true);
       INTRO.step = 3;
       INTRO.met = false;
-      INTRO.waited = true; // he is already there (the wait for him is checked below)
       introGo("dry-cell");
       const A = LEVEL.arrive;
       Object.assign(P, { x: A[0], y: A[1], a: A[2] });
@@ -6038,7 +6037,7 @@ hide people
         !QUEST_LOG[0].steps[3].done() &&
         stepText(trackedStep()) === "Meet the man at the bar" &&
         !!trackedStep().where();
-      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event); // all but the man's walk in (round 4)
+      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event);
       r.noWarns = LIFE.list.every(
         q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
       );
@@ -6054,6 +6053,19 @@ hide people
         P.y += Math.sin(P.a) * 0.03;
       });
       r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're the runner, yeah?";
+      for (let i = 0; i < 3; i++) (talkPick(0), sim(0.3)); // his offer, his condition: "Come back with a sidearm"
+      r.asked = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
+      sim(1);
+      r.quiet = !TALK.p; // he does not talk again by himself while you look for the gun
+      questSet("gun", 0, "buy"); // the pawn counter's gun (checked with the side jobs)
+      P.x = 9.5;
+      P.y = 7.6;
+      sim(10, () => {
+        if (TALK.p) return false;
+        P.x += Math.cos(P.a) * 0.03;
+        P.y += Math.sin(P.a) * 0.03;
+      });
+      r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
       talkPick(0);
       sim(1.5);
       // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
@@ -6061,7 +6073,7 @@ hide people
         !INTRO.lock &&
         INTRO.met &&
         INTRO.docks === 1 &&
-        QUEST_LOG[0].steps[3].done() &&
+        QUEST_LOG[0].steps[4].done() &&
         trackedStep().t === INTRO_DATA.docks.step;
       sim(1.2);
       r.go = st.bark === INTRO_DATA.docks.go;
@@ -6326,9 +6338,9 @@ hide people
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
     );
-    // ---- round 4, Q: the man is late; side jobs while you wait (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
+    // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
-      const R = { wait: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
+      const R = { gun: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
       const talk = (id, picks) => {
         const sp = { chatDef: CHATS[id]() };
@@ -6349,18 +6361,57 @@ hide people
         questLog();
         S.cr = 8;
       };
-      const W = R.wait;
+      const W = R.gun;
       fresh();
       introHalt();
-      Object.assign(INTRO, { on: true, step: 3, met: false, waited: false, waitT: 0, doneAt: null });
+      Object.assign(INTRO, { on: true, step: 3, met: false });
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
-      W.late = INTRO.step === 5 && st.hidden && introWaiting() && /^Wait for the man/.test(stepText(QUEST_LOG[0].steps[3]));
-      W.keeper = /late/.test(talk("dc-keep", [])[0]);
-      [P.x, P.y] = [6, 3.5];
-      sim(20);
-      W.stillLate = st.hidden && !INTRO.waited;
+      W.there = INTRO.step === 5 && !st.hidden && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
+      // you meet him straight away: his offer, then his one condition, which starts the quest
+      const o1 = introMeetTalk(st, "hello"),
+        o2 = introMeetTalk(st, o1.opts[0][1]()),
+        o3 = introMeetTalk(st, o2.opts[0][1]());
+      W.offer = /^You're the runner/.test(o1.text) && /pays well/.test(o2.text) && /Come back with a sidearm/.test(o3.text);
+      o3.opts[0][1]();
+      W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
+      W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
+      W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
+      // the pawn counter: no gun at eight cells without Nerve, buy at ten
+      S.cr = 9;
+      W.short = /Come back/.test(talk("well-pawn", ["Ten cells. Here."]).pop()) && !questOf("gun").out && S.cr === 9;
+      SK.stat.nrv = 0;
+      W.noNerve = /lost kid/.test(talk("well-pawn", ["(Nerve) The grip's cracked. Eight."]).pop()) && !questOf("gun").out;
+      S.cr = 12;
+      talk("well-pawn", ["Ten cells. Here."]);
+      W.buy = questOf("gun").out === "buy" && S.cr === 2 && !S.armed;
+      // back at the bar: his comment, then the walk to the docks starts
+      W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, "hello").text);
+      introMeetTalk(st, "hello").opts[0][1]();
+      W.docks = INTRO.met && INTRO.docks === 1;
+      // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 5, met: false, docks: 0 });
+      fresh();
+      questSet("gun", 1);
+      SK.stat.nrv = 1;
+      S.cr = 8;
+      talk("well-pawn", ["(Nerve) The grip's cracked. Eight."]);
+      W.haggle = questOf("gun").out === "haggle" && S.cr === 0;
+      fresh();
+      questSet("gun", 1);
+      S.cr = 4;
+      talk("well-fence", ["Whose?", "Four cells. Here."]);
+      W.stolen = questOf("gun").out === "stolen" && S.cr === 0 && /warden's piece/.test(introMeetTalk(st, "hello").text);
+      fresh();
+      W.noSale =
+        /sell nothing/.test(talk("well-fence", [])[0]) &&
+        /Ten cells\. I sell/.test(talk("well-pawn", ["What's on the hook?"]).pop());
+      SK.stat.nrv = 0;
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 3, met: false, docks: 0 });
+      introGo("dry-cell");
       // Orrin: carry his word to Dace, bring Dace's ten back: three ways to end it
       const O = R.orrin;
       O.start =
@@ -6376,13 +6427,6 @@ hide people
       [P.x, P.y] = [6, 3.5];
       talk("dc-drinker", ["He sent ten. Here."]);
       O.straight = questOf("orrin").out === "straight" && S.cr === 10 && /Straight runner/.test(talk("dc-drinker", [])[0]);
-      // he comes a few seconds after a side job ends: through the door, to the counter, and he has heard about it
-      const man = personById("stranger"); // the bar was made afresh
-      sim(12);
-      W.walksIn = INTRO.waited && man.hidden && lifeOf("strangerin").state === "run";
-      sim(20);
-      W.atCounter = !man.hidden && lifeOf("strangerin").hidden && Math.hypot(man.x - 8.9, man.y - 6.4) < 0.3;
-      W.comment = /^You're the runner, yeah\? Heard you carried Orrin's word/.test(introMeetTalk().text);
       fresh();
       talk("dc-drinker", ["What turn?", "I'll tell him."]);
       talk("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
@@ -6451,13 +6495,12 @@ hide people
         });
       }
       fresh();
-      INTRO.waited = true;
       return R;
     });
     for (const [k, what] of [
       [
-        "wait",
-        "the man is late: you are told to wait, he is not at the counter, a side job ends and he walks in to the counter, and he has heard of it",
+        "gun",
+        "the man waits at the counter and asks for a sidearm (quest), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
       ],
       [
         "orrin",
@@ -7214,7 +7257,7 @@ hide people
     );
     const words = await rv(() => {
       const r = {};
-      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false, waited: true }); // he is there (not late)
+      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false });
       introQuest(true);
       introGo("berth-row");
       r.row = stepText(trackedStep()).includes("end of the row");

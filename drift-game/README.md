@@ -1186,11 +1186,19 @@ time."), then the job lines, then the one answer; Esc out of it leaves "Talk to 
 finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
 they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
-**The man is late, and side jobs while you wait** (round 4). The first time you walk into the Dry Cell he is not at the counter: a line says he
-is late, the quest step reads "Wait for the man", the keeper says so too. You are free in the bar and the Well; he comes 6 s after you finish a side
-job (not before 25 s of waiting) or after 150 s (`INTRO_DATA.late`, `introWaiting`, `introArrive` in 18u). In the bar you see him come in and walk to
-the counter (life scene `strangerin`, then the real person stands there); in the Well word reaches you. His first line gets a second sentence when he
-has heard what you did (`late.comments`). Saved (`waited`, `waitT` in the intro part). Three side jobs, `content/quests/intro-side.js` (quests:
+**A sidearm for the drive** (round 4, reworked). The meeting is planned, not "he's late": Hob told the man you would come, and he stands at the
+Dry Cell's counter when you arrive. Coming close (or E) gives his offer (a run by ship, three lanes, cells up front) and one condition: "Come back
+with a sidearm. I'll be here" (`INTRO_DATA.meet`, `introMeetTalk` in 18u). That starts the quest **A sidearm for the drive**
+(`content/quests/intro-gun.js`, id `gun`): in the log and on the compass (the pawn keeper), and the main quest gets a step "Bring the man a
+sidearm". While you look he does not talk by himself; E gives "A sidearm, runner. Then we talk." Ways to finish (each its own outcome):
+- **buy**: the pawn keeper (`well-pawn`, life scene `pawn`, at the counter's lit window) sells the old sidearm for 10 cells. You start with 8, so
+  one side job below pays for it (Orrin's honest end, cheating Kesh, or Orrin's pocket end).
+- **haggle**: with Nerve 1 or more (`rankOf("nrv")`) the keeper takes 8. Without it the same line is shown and he says ten.
+- **stolen**: a man by the west pillar (`well-fence`, scene `fence`) sells a warden's piece for 4 cells, no questions.
+Hints: a runner at the job boards and the Dry Cell keeper (a question that shows once the quest is on) say where to look. With the gun, go back
+to the man: he has one line for how you got it (`meet.back[outcome]`, e.g. "Where'd you get a warden's piece?"), then the walk to the docks
+starts as before. You still cannot fight in the intro (S.armed stays off); the ambush's footlocker gives you that same gun and its toast says
+which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `introArrive`, the `strangerin` scene) is gone. Three side jobs, `content/quests/intro-side.js` (quests:
 `js/18y-quests.js`; talks that follow the quest: `addChat` with a function):
 - **Orrin's thirty**: Orrin, drunk at the counter, sends you to Dace on the plaza (by the parts shop), who owes him thirty. Dace gives you ten for
   him; hand it over (Orrin thanks you), or keep it and say Dace paid nothing; or tell Dace that Orrin will go to the collectors: he pays you five

@@ -1,7 +1,6 @@
-// ===== Side jobs while you wait for the man (the intro, js/18u-intro.js: he is late). Three small quests in the Dry Cell and the Well,
+// ===== Side jobs in the Dry Cell and the Well (the intro, js/18u-intro.js): ways to earn the cells for the sidearm (intro-gun.js). Three small quests in the Dry Cell and the Well,
 // each with more than one way to end. Quests: addQuest (js/18y-quests.js); talks: addChat with a function, so what people say follows
 // the quest (js/18w-chat.js); an answer's third item runs when you pick it. Who stands where: content/life/*.js and *-talk.js.
-// The man at the bar comments on one outcome (INTRO_DATA.late.comments).
 (() => {
   if (typeof addQuest !== "function" || typeof addChat !== "function") return;
   const Q = questOf,

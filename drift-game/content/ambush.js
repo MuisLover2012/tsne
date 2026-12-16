@@ -71,6 +71,12 @@
       level: "runner-boarded",
       gun: { x: 20.75, y: 7.3, n: "Footlocker", a: "take your sidearm" },
       took: "Your sidearm, a charge pack, and the old pistol's weight. Good.",
+      // the gun you got in the Well (content/quests/intro-gun.js), packed for the drive
+      tookBy: {
+        buy: "The pawn counter's old sidearm, packed in the footlocker with a charge pack. Older than the hull. It'll do.",
+        haggle: "The pawn counter's old sidearm, eight cells' worth, and a charge pack. It'll do.",
+        stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
+      },
       clear: "Your ship is yours again. Their ship is right there: the lock, and across.",
       lock: [2.3, 6.5, Math.PI], // where you stand coming back in through the lock (or after going down out there)
       // the runner, dead in the lane, off their hull: where she hangs for the spacewalk (in the hull's cells)

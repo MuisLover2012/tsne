@@ -136,6 +136,8 @@
       hand: "cig",
       coat: true,
     }),
+    pawn: L({ skin: 13, hair: 12, style: "bald", suit: 11, dark: 15, acc: 22, beard: 12, bst: "full", build: 2, ...COAT }),
+    fence: L({ skin: 12, hair: 13, style: "short", suit: 6, dark: 14, acc: 10, brow: "thin", ...COAT, hood: 6 }),
     keeper: L({ skin: 4, hair: 13, style: "short", suit: 10, dark: 15, acc: 13, beard: 13, bst: "full", build: 2 }),
     buyer: L({ skin: 12, hair: 15, style: "bun", suit: 2, dark: 15, acc: 3, brow: "thin" }),
     preach: L({ skin: 3, hair: 12, style: "long", suit: 12, dark: 15, acc: 4, beard: 12, bst: "full", ...COAT, hood: 13 }),
@@ -472,6 +474,21 @@ ${cast("pb", "pbuyer", sa("parts", 0.45), sa("parts", -0.62), "Runner", "mid")}
 9.6   pb react sigh
 15    wait 0.1
 `);
+  // the pawn keeper at his counter's door, and a man by the west pillar who sells what he should not (content/quests/intro-gun.js)
+  addLifeScene(`
+scene pawn "The pawn counter"
+${cast("pk", "pawn", sa("pawn", 0.3), sa("pawn", 2), "Pawn keeper", "old", "pose cross")}
+0     pk feel tired .7
+4     say pk "Boots. Tools. Regrets. Nothing for free." for 2.4
+12    wait 0.1
+`);
+  addLifeScene(`
+scene fence "A man who sells off the books"
+${cast("fn", "fence", P(9.4, 6.2), P(12, 6.4), "Runner", "low", "pose cross")}
+0     fn feel wary .7
+5     say fn "...Psst." for 1.2
+12    wait 0.1
+`);
   // the job boards beside the bar: a runner reading them; the east row's stall keepers
   addLifeScene(`
 scene board "Reading the job boards"
@@ -479,6 +496,7 @@ ${cast("rd", "reader", sa("board", 0.75), sa("board", 0), "Runner", "low", "pose
 0     rd feel tired .6
 3     say rd "Crew of four. Crew of six." for 2
 6     say rd "Nothing for one. Never is." for 2
+8.2   say rd "And nobody takes you unarmed. Pawn's got one gun on a hook." for 2.6
 8.4   rd react sigh
 14    wait 0.1
 `);
@@ -540,6 +558,8 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "repair", near: [...SH.repair.at(1), 13], loop: true },
     { scene: "parts", near: [...SH.parts.at(1), 13], loop: true },
     { scene: "board", near: [...SH.board.at(1), 13], loop: true },
+    { scene: "pawn", near: [...SH.pawn.at(1), 13], loop: true },
+    { scene: "fence", near: [9.4, 6.2, 13], loop: true },
     { scene: "eastrow", near: [sC.x, 6.4, 14], loop: true },
     { scene: "dockgate", near: [gate[0] - 3, gate[1], 7], loop: true },
     { scene: "dockpass", event: "dockpass", loop: true },
