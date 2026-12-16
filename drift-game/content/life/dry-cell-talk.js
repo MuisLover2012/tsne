@@ -32,7 +32,7 @@ ${talkLines(
   // Kesh deals high card at the smoker's table and talks to anyone in earshot
   addLifeScene(`
 scene kesh "Kesh deals high card"
-cast ks = ${look.kesh} at 10.6 7.72 face N pose sit+table name "Kesh" voice high chat q-kesh
+cast ks = ${look.kesh} at 10.6 7.34 face N pose sit+table name "Kesh" voice high chat q-kesh
 0     ks loop sit+table sit+rest sit+table every 1.6
 0     ks feel calm .7
 ${talkLines(

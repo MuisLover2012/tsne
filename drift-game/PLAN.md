@@ -141,3 +141,7 @@ Each layer only uses the ones below it.
   half a minute) to about 50; a crowd seen at once is acted a body a frame; waiting models mesh only in a quick frame's spare time.
   Meshing, `up2`, `rigWarp`, `usedOf` and the haze's spread are faster with the same results. Measured in the real loop:
   `tools/busyperf.js`; numbers in the engine round's `speed.md`.
+- [x] **The animation standard (`ANIMATION.md`).** Story moments in first person in the game; nothing cuts into anything (4 cm at
+  most), measured: `tools/acting.js NAME --check` lists every overlap (`clipDepths`, `actClips`), smoke checks the club, the helm and
+  the carry. Fixed with it: forearms on table tops, seats at hip height (chair, booth, bar stools, a low band stool, pilot seat), the
+  club's chairs turned the right way, coats end on the seat, the two-person carry (rigid spacing, the head clear of the one lifting).

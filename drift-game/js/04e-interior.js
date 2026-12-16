@@ -501,14 +501,14 @@ Object.assign(PROP_M, {
     },
     64,
   ),
-  // a bar stool: a red leather pad, a chrome post, a foot ring and a round base; seat at 0.75 m
+  // a bar stool: a red leather pad, a chrome post, a foot ring and a round base; seat at 0.63 m (a perched body's hips)
   barStool: model(
     12,
     12,
-    24,
+    18,
     k => {
       k.cyl(6, 6, 5.5, 0, 1, 15);
-      k.cyl(6, 6, 1, 2, 21, 13);
+      k.cyl(6, 6, 1, 2, 15, 13);
       k.ring(6, 6, 3.5, 4.6, 8, 8, 13);
       for (const [x, y] of [
         [2, 6],
@@ -517,9 +517,9 @@ Object.assign(PROP_M, {
         [6, 10],
       ])
         k.box(x, x, y, y, 7, 8, 13);
-      k.cyl(6, 6, 5.8, 22, 23, 2);
-      k.cyl(6, 6, 5, 23, 23, 3);
-      k.cyl(6, 6, 6, 21, 21, 15);
+      k.cyl(6, 6, 5.8, 16, 17, 2); // the seat: its top at 18/64, 0.63 m, where a perched body's hips sit (ANIMATION.md)
+      k.cyl(6, 6, 5, 17, 17, 3);
+      k.cyl(6, 6, 6, 15, 15, 15);
     },
     64,
   ),

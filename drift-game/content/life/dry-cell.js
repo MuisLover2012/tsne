@@ -37,7 +37,7 @@ cast kp = ${look.keep} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
   // a woman asleep on a table, a stub of a lamp by her cheek
   addLifeScene(`
 scene sleeper "Asleep on the table"
-cast sl = ${look.sleep} at 4.98 3.3 face E pose sit+table name "Runner" voice woman chat dc-sleeper
+cast sl = ${look.sleep} at 5.16 3.3 face E pose sit+table name "Runner" voice woman chat dc-sleeper
 0     sl feel tired 1
 0     sl lean in .9
 5     say sl "...not mine. Not mine."
@@ -47,8 +47,8 @@ cast sl = ${look.sleep} at 4.98 3.3 face E pose sit+table name "Runner" voice wo
   // two muttering over a handful of cells
   addLifeScene(`
 scene cells "Two muttering over cells"
-cast ma = ${look.mutA} at 5.0 7.5 face E pose sit+table name "Runner" voice low chat dc-ma
-cast mb = ${look.mutB} at 5.8 7.5 face W pose sit+table name "Runner" voice mid chat dc-mb
+cast ma = ${look.mutA} at 5.16 7.5 face E pose sit+table name "Runner" voice low chat dc-ma
+cast mb = ${look.mutB} at 5.64 7.5 face W pose sit+table name "Runner" voice mid chat dc-mb
 0     ma feel wary .7
 0     mb feel tense .6
 2     say ma "Forty. That's all I've got."
@@ -71,7 +71,7 @@ cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Orrin" voice mid c
   // a hooded smoker on the bench along the back wall
   addLifeScene(`
 scene smoker "On the bench"
-cast hd = ${look.hood} at 10.6 6.68 face S pose sit+rest name "Runner" voice high chat dc-smoker
+cast hd = ${look.hood} at 10.6 6.86 face S pose sit+rest name "Runner" voice high chat dc-smoker
 0     hd loop sit+rest sit+lips sit+rest sit+rest every 1.7
 0     hd feel bored .8
 9     say hd "Ten months. Not one run."
@@ -80,7 +80,7 @@ cast hd = ${look.hood} at 10.6 6.68 face S pose sit+rest name "Runner" voice hig
   // someone leaning on the barrel table, waiting for nothing
   addLifeScene(`
 scene leaner "Leaning on a table"
-cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice woman chat dc-leaner
+cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice woman chat dc-leaner
 0     ln lean in .35
 0     ln loop leanTable leanTable every 1.3 bob .02
 0     ln feel bored .9

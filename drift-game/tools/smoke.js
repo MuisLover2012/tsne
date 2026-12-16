@@ -3233,6 +3233,31 @@ hide people
       ac,
     );
     check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
+    // no clipping (ANIMATION.md): at the club's tables, stools, booths and bar, at the helm, and through the boarders'
+    // two-person carry (the lift and the walk), nobody cuts more than 4 cm into anyone or anything (actClips, 18t)
+    const clip = await ev(() => {
+      const bad = [];
+      for (const [n, ts] of [
+        ["opening1", [5, 20, 34, 46.3, 60]],
+        ["opening3", [3, 30, 44.9, 45, 45.1, 45.8, 48]],
+      ]) {
+        resetRoom(SETUP_START);
+        playScene(n);
+        const sc = compileScene(n);
+        for (const t of ts)
+          for (const c of actClips(sc, t))
+            if (c.deep > 4) bad.push(`${n} ${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
+        CUT.stop = true;
+        cutEnd();
+      }
+      resetRoom(SETUP_START);
+      return { bad };
+    });
+    check(
+      "no clipping: seated people, the bar, the helm and a two-person carry stay out of each other and the furniture",
+      !clip.bad.length,
+      clip,
+    );
     // the opening's second part (opening1b): it reads clean, the runner ends up sitting at the helm, the stranger beside him
     const oh = await ev(() => {
       resetRoom(SETUP_START);
@@ -5828,6 +5853,37 @@ hide people
       "dry cell: no scrap heap on the bar's floor (but the one broken stool); a pipe run along its south wall",
       barTidy.noScrap && barTidy.pipes,
       barTidy,
+    );
+    // people at a table sit at it: their chair is pulled right in and both hands of the "table" arms land on the table top
+    const seated = await iv(() => {
+      const bad = [],
+        K = PS * VS,
+        reach = ARM_POSES.table[1][1] * K;
+      let n = 0;
+      for (const lv of ["dry-cell", "berth-row"]) {
+        INTRO.on = false;
+        introGo(lv);
+        sim(0.2);
+        for (const L of LIFE.list)
+          for (const a of L.sc.order) {
+            const s = actorAt(L.sc, a, L.t);
+            if (!/^sit/.test(s.pose || "")) continue;
+            const t = PROPS.find(p => /^(tableR|rtable|desk)/.test(p.m) && Math.hypot(p.x - s.x, p.y - s.y) < 0.8);
+            if (!t) continue;
+            n++;
+            const hx = s.x + Math.cos(s.fa) * reach - t.x,
+              hy = s.y + Math.sin(s.fa) * reach - t.y,
+              onTop = Math.abs(hx) < t.hx && Math.abs(hy) < t.hy && (!/^(tableR|rtable)/.test(t.m) || Math.hypot(hx, hy) < t.hx),
+              chair = PROPS.some(p => /chair/.test(p.m) && Math.hypot(p.x - s.x, p.y - s.y) < 0.06);
+            if (!onTop || !chair) bad.push([lv, a, +hx.toFixed(2), +hy.toFixed(2), chair]);
+          }
+      }
+      return { n, bad };
+    });
+    check(
+      "seated at a table (Dry Cell, Berth Row): each sits on a chair pulled in, the forearms reach the table top",
+      seated.n >= 7 && !seated.bad.length,
+      seated,
     );
     // Berth Row: the hall's west end is a sealed bulkhead (tile F), hazard strips before it and on the lift's sill; the walls keep their looks
     const rowEnd = await iv(() => {

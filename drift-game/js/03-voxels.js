@@ -568,9 +568,10 @@ function legTargets(q) {
       knee = [hx, cy + 6, 15.5];
       ank = [hx, cy + 10, 2.6];
     } else if (pose === "perch") {
-      // up on a bar stool: thighs forward and a little down, boots hooked on the stool's ring
+      // up on a bar stool: thighs forward and a little down, boots on the front of the stool's ring (the shins clear
+      // of the seat's edge)
       knee = [hx + side * 0.6, cy + 10, T(22)];
-      ank = [hx + side * 0.9, cy + 4.5, 9.4];
+      ank = [hx + side * 0.9, cy + 8, 9.4];
     } else if (pose === "drape") {
       // limp over a shoulder: bent at the hips, the legs hanging a little bent
       knee = [hx, cy + 9, T(20)];
@@ -668,10 +669,11 @@ function voxLegs(q) {
 }
 // the coat's skirt, hips, waist, chest and shoulders, belt, pack and emblem
 function voxTorso(q) {
-  const { put, ell, paint, o, cx, cy, T, BW } = q;
-  // long coat: a flared skirt from the belt to the knees, open at the front
+  const { put, ell, paint, o, cx, cy, T, BW, sit, pose } = q;
+  // long coat: a flared skirt from the belt to the knees, open at the front; sitting, it ends on the seat (the hem lies
+  // there, it doesn't hang down through it)
   if (o.coat)
-    for (let z = T(11); z <= T(27); z++) {
+    for (let z = T(sit || pose === "perch" ? 22 : 11); z <= T(27); z++) {
       const f = (T(27) - z) / 16,
         rx = 4.9 + f * 1.7,
         ry = 3.5 + f * 1.3;
@@ -728,13 +730,13 @@ const ARM_POSES = {
   shrug: [[-7.6, 2, 33.5], [-9.6, 5, 36.5], [7.6, 2, 33.5], [9.6, 5, 36.5]],
   explain: [[-6.8, 0, 33.5], [-7, 0, 27], [7, 1.5, 33.5], [5.6, 7, 34.5]],
   think: [[-6.4, 2.6, 33], [3.5, 4.6, 34.5], [5.5, 4, 35], [1.5, 5, 44]],
-  sit: [[-6.6, 1.5, 32], [-4.2, 5.5, 26.5], [6.6, 1.5, 32], [4.2, 5.5, 26.5]],
+  sit: [[-6.6, 0.5, 31.5], [-4.2, 4.5, 24], [6.6, 0.5, 31.5], [4.2, 4.5, 24]],
   // at the bar (18n opening1), the heights for someone up on a stool (perch: the bar top is at 34 in their frame):
   // perch, hands resting on the thighs; bar, both forearms on the bar; slump, chin propped on the right hand, bored;
   // reachBar, both hands out to something on the bar; deal, the right hand out to shake on a deal
   perch: [[-6.4, 2.5, 32.5], [-4, 8, 28.5], [6.4, 2.5, 32.5], [4, 8, 28.5]],
-  bar: [[-6.6, 8, 34.6], [-2.6, 13, 35.2], [6.6, 8, 34.6], [2.2, 12.6, 35.2]],
-  slump: [[-6.6, 8, 34.6], [-1.8, 12.4, 35.2], [4.6, 9.5, 34.8], [0.8, 4.6, 41.6]],
+  bar: [[-6.6, 8, 35.2], [-2.6, 13, 35.8], [6.6, 8, 35.2], [2.2, 12.6, 35.8]],
+  slump: [[-6.6, 8, 35.4], [-1.8, 12.4, 36], [4.6, 9.5, 34.8], [0.8, 4.6, 41.6]],
   reachBar: [[-7.6, 6, 35], [-8.4, 13, 39.2], [7.6, 6, 35], [8.4, 13, 39.2]],
   deal: [[-6.6, 2.5, 32.5], [-4.2, 8, 28.8], [7.2, 6, 34], [1.4, 13.4, 37]],
   // package, carrying something in both hands (18m carries a prop between the hands); hug, holding it up close to the
@@ -783,15 +785,16 @@ const ARM_POSES = {
   // holding something small in both hands in front of the chest (the package, 18r)
   hold: [[-6, 2.5, 32], [-2.4, 7.6, 32.5], [6, 2.5, 32], [2.4, 7.6, 32.5]],
   // in a club (18n opening1; a loop in 18m steps between them): drink, the left forearm on the bar and the right hand's
-  // glass at the mouth; table, both forearms on a low table, sitting; lips, sitting, the right hand at the lips (a
+  // glass at the mouth; table, both forearms lying on a table top (0.34 cell: 31 in a seated body's frame, the forearm's
+  // middle 1.6 above it so it rests on the top and doesn't sink in), sitting; lips, sitting, the right hand at the lips (a
   // cigarette or a glass, the look's hand), rest, that hand resting out on the table; polishA/B, a glass turned in a rag
   // at the chest (the bartender)
   drink: [[-6.6, 8, 34.6], [-2.6, 13, 35.2], [6.4, 4.5, 37], [2.2, 5.6, 44.5]],
-  table: [[-6.6, 5, 31], [-2.8, 10.5, 30.5], [6.6, 5, 31], [2.6, 10.5, 30.5]],
+  table: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [6.6, 5, 33], [2.6, 10.5, 32.6]],
   // leanTable, standing at a low round table (top 0.34 cell, 22 in the body's frame) with both forearms on it, the body bent over them
   leanTable: [[-6.6, 5, 27], [-2.8, 11, 23.5], [6.6, 5, 27], [2.8, 11, 23.5]],
-  lips: [[-6.6, 5, 31], [-2.8, 10.5, 30.5], [7, 4, 34], [2.4, 5.4, 44]],
-  rest: [[-6.6, 5, 31], [-2.8, 10.5, 30.5], [7.2, 5, 31.5], [5.6, 11.2, 32]],
+  lips: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [7, 4, 34], [2.4, 5.4, 44]],
+  rest: [[-6.6, 5, 33], [-2.8, 10.5, 32.6], [7.2, 5, 33], [5.6, 11.2, 32.8]],
   polishA: [[-6.4, 3.5, 32.5], [-1.6, 8, 35.5], [6.4, 3.5, 32.5], [1.4, 8.6, 37.6]],
   polishB: [[-6.4, 3.5, 32.5], [-1.4, 8.2, 36], [6.4, 3.5, 32.5], [2.8, 7.6, 35.4]],
   // the band: keysA/B, hands on a keyboard, sitting (chords, then the left hand down the low end); hornA/B, both hands
@@ -809,10 +812,11 @@ const ARM_POSES = {
 // small things a person holds whatever their pose (their look's hand): drawn with plan tools q at the hands l and r
 // (plan points), or, for an instrument, against the body
 const HAND_THINGS = {
-  // a squat glass, a finger of something amber in it
+  // a squat glass, a finger of something amber in it, held low (its foot level with the hand's underside: a hand on
+  // a table sets it down on the top, not into it)
   glass: (q, l, r) => {
-    q.cap([r[0], r[1] + 1.1, r[2] - 1], [r[0], r[1] + 1.1, r[2] + 1.6], 1.1, 1.1, 13);
-    q.cap([r[0], r[1] + 1.1, r[2] - 0.6], [r[0], r[1] + 1.1, r[2] + 0.2], 0.8, 0.8, 3);
+    q.cap([r[0], r[1] + 1.1, r[2] - 0.2], [r[0], r[1] + 1.1, r[2] + 2.4], 1.1, 1.1, 13);
+    q.cap([r[0], r[1] + 1.1, r[2] + 0.2], [r[0], r[1] + 1.1, r[2] + 1], 0.8, 0.8, 3);
   },
   // a cigarette between two fingers, its tip burning
   cig: (q, l, r) => {

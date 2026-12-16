@@ -394,18 +394,21 @@ function trailPoint(sc, f, t) {
   const tr = f.trail || [],
     n = Math.min(tr.length - 1, Math.floor((t - f.t0) / 0.05)),
     L = actorAt(sc, f.lead, t);
-  let prev = { x: L.x, y: L.y },
-    left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d);
+  const left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d),
+    far = q => Math.hypot(q.x - L.x, q.y - L.y);
+  // back along the lead's path to the first point that is `left` away in a straight line (what is carried between
+  // them is rigid: round a corner the one behind keeps the same distance, not the same length of path)
+  let prev = { x: L.x, y: L.y };
   for (let i = n; i >= -1; i--) {
-    const q = i >= 0 ? tr[i] : f.start,
-      d = Math.hypot(q.x - prev.x, q.y - prev.y);
-    if (d >= left || i < 0) {
-      const k = d > 1e-6 ? Math.min(1, left / d) : 0,
+    const q = i >= 0 ? tr[i] : f.start;
+    if (far(q) >= left || i < 0) {
+      const a = far(prev),
+        b = far(q),
+        k = b - a > 1e-6 ? clamp((left - a) / (b - a), 0, 1) : 1,
         x = prev.x + (q.x - prev.x) * k,
         y = prev.y + (q.y - prev.y) * k;
       return { x, y, fa: Math.atan2(L.y - y, L.x - x) };
     }
-    left -= d;
     prev = q;
   }
   return { x: f.start.x, y: f.start.y, fa: 0 };
@@ -741,7 +744,8 @@ function carriedBody(sc, a, s, t) {
       lean: [(ux * PI) / 2, (uy * PI) / 2],
     };
   } else to = { m: (a.poses.drape = a.poses.drape || voxPerson(a.look, "drape")), ...slungAt(L) };
-  const k = EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
+  // between two the lift is acted (18t limpPose, from when their hands are on): until then the body lies where it fell
+  const k = c.mate && !s.limp ? 0 : EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
   if (k >= 1) return to;
   // the lift: from lying where they fell, eased
   const was = actorAt(sc, a.id, c.t0 - 0.001),
