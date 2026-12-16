@@ -31,7 +31,7 @@ const ACT = {
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
   gap: 0.8, // how far apart two carriers walk with a body between them, cells: the head hangs clear of the one behind it
   footRoom: 0.1, // and how far past the feet the one who takes the ankles stands, cells
-  headRoom: 0.2, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
+  headRoom: 0.14, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
   turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1 }
@@ -1260,8 +1260,8 @@ const LIMP = {
     [7.6, -2, 36.5],
     [5.5, 3.5, 30.5],
   ], // the left trails, the right lies across the belly
-  feet: [0, -2.5, 24.5], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
-  arms0: [0, 12, 31], // where the one at the head holds them up under the arms: in front of the chest
+  feet: [0, -2.5, 27], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
+  arms0: [0, 10, 40], // where the one at the head holds them up under the arms: in front of the chest
 };
 // LEAD and MATE carry BODY between them from t0, lifted over d: they step to its ends (the lead over the shins
 // facing the way the feet point, the mate at the head), crouch, take hold, and stand up with it; the mate then walks
@@ -1295,14 +1295,14 @@ function actCarry(sc, lead, mate, body, t0, d) {
     start,
     gap: l + ACT.footRoom + ACT.headRoom,
     gap1: ACT.gap,
-    g0: t0 + d * 0.6,
-    d: d * 0.4,
+    g0: t0 + d * 0.4,
+    d: d * 0.6,
   });
   for (const h of ["L", "R"]) {
     actHand(lead, h, t1, d * 0.3, { who: body.id, part: "ankle" + h });
     actHand(mate, h, t1, d * 0.3, { who: body.id, part: "armpit" + h });
   }
-  actPush(body, { k: "limp", t0: t0 + d * 0.6, d: d * 0.4, lead: lead.id, mate: mate.id });
+  actPush(body, { k: "limp", t0: t0 + d * 0.4, d: d * 0.6, lead: lead.id, mate: mate.id });
   for (const a of [lead, mate, body]) a.cues.sort((p, q) => p.t0 - q.t0);
 }
 // a carried body at time t: built limp, and placed whole so its ankles are at the lead's hips and its shoulders in

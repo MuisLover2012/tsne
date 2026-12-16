@@ -1338,10 +1338,18 @@ fights: `shipMax()`), their bolts and seekers hit 1.5 times harder (`dmgMul`, on
 next bolts pass through for 1.6 s (`mercy`: a volley costs one hit). Three hits end her: the test bot (`tools/spacefight.js
 flight`) lasts 11 to 20 s of fighting, the bolts first arriving about 4 s in; a bot with no input lasts until the flak. You lose whatever you do
 (event `shiplost`, held: no tow home). You're back in her cockpit (`runner-boarded`: red light, the hit jammed her inner doors open,
-a low bulkhead `lowBulk`) at the helm as the hit comes (`ambush-blast`, `AMBUSH_DATA.blast`): you're thrown over the low wall and
-held there (look, not move: `P.held`, no E prompts), then rise to peek over its cap; he is thrown aft into the machinery bay, the
-boarders come up from the lock, take the package and carry him off over a shoulder (your eye drawn to it by `focus`), and four
-stay to strip her. When the scene ends they become the level's guards, with the usual AI and stealth. The gun stays away until
+a low bulkhead `lowBulk`) at the helm as the hit comes (`ambush-blast`, `AMBUSH_DATA.blast`), all in first person, about 45 s.
+The ship is already crippled (the life scene stages it: `lights red`, a sparking panel, smoke, a lamp pooling red where he will
+lie, an alarm tone running down; he stands at your shoulder with a hand on the seat back, your eye drawn to him by `focus`).
+At the hit (`hit`: a white flash, a lurch, a shake) you're thrown over the low wall and held there (look, not move: `P.held`, no
+E prompts). Then `black` (the cover `introFade`, 1.5 s of black), `dim` (every sound pulled down to `dimTo` by `SOUND_DIM`, a thin
+`ring`) and you come to slowly, the view leaning (`tilt` degrees) and easing level, then rise to peek over the wall's cap. He is
+thrown aft, staggers and goes down on his back in the lane about 2.4 cells in front of you, head toward you, in a pool of red
+light. The lock is cut open far down the lane (you hear and see it), torch beams come up it and three boarders with them; when a
+beam sweeps the cockpit (`duck` windows, scene time) the hold lowers you flat and raises you again. One takes the package, one
+kneels at his head ("He's breathing."), and they lift him between them in a real two-person carry (grips at his ankles and under
+his arms, up over 2.2 s, both standing) and walk him out feet first through the doors. One comes back with a torch over the
+empty helm ("Helm's empty."), the radio says leave the runner, and four stay to strip her. When the scene ends they become the level's guards, with the usual AI and stealth. The gun stays away until
 E on the footlocker ("take your sidearm"). With the last one down your ship is clear: her lock takes you out on a spacewalk
 (`ambush-crossing`: four suits on their hull) to their airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra
 hatches in 17-eva), "cut in": their ship inside is the demo room's deck (`spacer-deck`, a copy of `training` with seven

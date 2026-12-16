@@ -6,13 +6,14 @@
 //   near: [x, y, r]  you come within r cells of the point      always: true  it plays from the start
 //   event: "name"    lifeStart("name") or emit("life:name") starts it
 //   loop: true       it starts over when it ends (the script must end where it began)
+//   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
 // Until it starts, the people stand as the script's cast lines put them. What they say shows as the usual speech bark over
 // their head and is heard as mumble from where they stand (muffled behind a door); only when you are within earshot.
 // The same file also keeps the level's ambient decay (`fx`: a steam leak, sparks, a drip) and holds the level's doors
 // (`holds`: doors held open or part open), since all of it is "things happening in the place by themselves".
 const LIFE_SRC = {}, // scene scripts by name
   LIFE_SETS = {}, // a level's list of scenes: [{ scene, near | always | event, loop, ear }]
-  LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9 };
+  LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9, stage: null }; // stage: { sc, t } of the scene whose light and sparks are on (lifeStage)
 // register a scene script (the cutscene format; its name is on its `scene NAME` line)
 function addLifeScene(src) {
   const m = src.match(/^\s*scene\s+([\w-]+)/m);
@@ -27,6 +28,7 @@ function addLife(id, list) {
 // put the level's life in place: compile each scene, hold its doors, set its fx going (after every room reset)
 function lifeInit() {
   for (const L of LIFE.list) lifeMusic(L, false); // the old room's tunes stop
+  LIFE.stage = CUT.lmBack = CUT.dl = null; // a staged scene's light went with the old room
   LIFE.list = [];
   LIFE.speakers = [];
   LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
@@ -46,6 +48,7 @@ function lifeInit() {
       hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
       at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
       hold0: {},
+      staged: lifeStaged(sc),
     });
   }
 }
@@ -106,7 +109,7 @@ function lifeTick(dt) {
     lifeMusic(L, L.state === "run");
     const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
     L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
-    if (!L.hidden && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
+    if (!L.hidden && !L.held && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
     if (L.state !== "run") continue;
     const was = L.t;
     L.t += dt;
@@ -123,8 +126,30 @@ function lifeTick(dt) {
     }
   }
   lifeFx(dt);
+  lifeStage();
 }
 on("tick", d => lifeTick(d.dt));
+// does the script light or break anything (lights, lamps, sparks, smoke, a breach, a torch)? Then it is staged as a cutscene is
+const lifeStaged = sc => {
+  const st = sc.stage;
+  return (
+    !!(st.lights.length || st.lamps.length || st.sparks.length || st.smokes.length || st.breaches.length) ||
+    sc.order.some(id => sc.actors[id].cues.some(c => c.stage === "torch"))
+  );
+};
+// the room for a running staged scene's clock (18r cutStage: the red light, lamps, sparks, smoke, torch beams). When it has
+// ended its light stays (the ship stays dark and red); the particles of a running one are rebuilt each frame, so it clears
+// the level's own. At most one scene is staged at a time
+function lifeStage() {
+  const L =
+    LIFE.list.find(q => q.staged && q.state === "run" && !q.hidden) || LIFE.list.find(q => q.staged && q.state === "done");
+  if (!L) {
+    if (LIFE.stage) ((LIFE.stage = null), stageEnd());
+    return;
+  }
+  LIFE.stage = { sc: L.sc, t: L.t };
+  cutStage(L.sc, L.t, L.state === "done");
+}
 // put the scene's people in your way (BLOCKERS); true when one of them is walking and you stand just ahead of them
 function lifeBlocks(L) {
   let stop = false;
@@ -157,10 +182,14 @@ function lifeLines(L, was) {
     if (!inSpan(f.t)) continue;
     if (f.emit) emit(f.emit, { scene: sc.name });
     else if (f.sfx) {
-      const x = L.at[0],
-        y = L.at[1],
-        d = Math.hypot(x - P.x, y - P.y);
-      if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16) * lifeHush(L), { pos: [x, y] });
+      if (f.at)
+        sfx(f.sfx, (f.vol ?? 1) * lifeHush(L), { pos: f.at }); // placed by the room's own hearing (02b soundPlace)
+      else {
+        const x = L.at[0],
+          y = L.at[1],
+          d = Math.hypot(x - P.x, y - P.y);
+        if (d < 16) sfx(f.sfx, (f.vol ?? 1) * Math.max(0.1, 1 - d / 16) * lifeHush(L), { pos: [x, y] });
+      }
     }
   }
 }

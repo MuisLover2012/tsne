@@ -69,7 +69,28 @@
     // are thrown over `throw` s from the seat to behind the cockpit's low wall (`hide`) and held there, crouched, able to look,
     // while they take him; when the scene ends the four who stay become the level's guards and you're free
     // `peek`: [seconds after landing before you rise, seconds to rise, how crouched you stay (1 flat down, 0 standing)]
-    blast: { seat: [22.75, 6.5, 0], hit: 4, throw: 0.7, hide: [22.25, 6.05, Math.PI - 0.1], peek: [1.2, 1.5, 0.3] },
+    // `black`: seconds after the hit: the picture starts to go [0], is black [1], starts to come back [2], is clear [3]
+    // `dim`: seconds after the hit: sounds are down by `dimTo` (0..1 of normal) from [0] to [1], start to come back at [2], full at [3];
+    //        `ring`: when the ringing starts, `tilt`: how far the view leans as you come to (degrees), easing level by black[3]+1
+    // `duck`: scene-time windows [from, to] when a torch beam sweeps the cockpit: the hold lowers you flat (`duckIn`/`duckOut` s to go down/rise)
+    blast: {
+      seat: [22.75, 6.5, 0],
+      hit: 4,
+      throw: 0.7,
+      hide: [22.25, 6.05, Math.PI - 0.2],
+      peek: [3.4, 1.8, 0.3],
+      black: [0.25, 0.6, 2.1, 4.8],
+      dim: [0.1, 0.35, 2.4, 6],
+      dimTo: 0.12,
+      ring: 0.3,
+      tilt: 9,
+      duck: [
+        [17.2, 19.6],
+        [26.9, 31.8],
+      ],
+      duckIn: 0.35,
+      duckOut: 0.6,
+    },
     // after the blast: you come to behind the cockpit's low wall (where the scene leaves you); the rest is the level
     ship: {
       level: "runner-boarded",
