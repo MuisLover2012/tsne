@@ -477,7 +477,7 @@ ${cast("pb", "pbuyer", sa("parts", 0.45), sa("parts", -0.62), "Runner", "mid")}
   // the pawn keeper at his counter's door, and a man by the west pillar who sells what he should not (content/quests/intro-gun.js)
   addLifeScene(`
 scene pawn "The pawn counter"
-${cast("pk", "pawn", sa("pawn", 0.3), sa("pawn", 2), "Pawn keeper", "old", "pose cross")}
+${cast("pk", "pawn", sa("pawn", 0.3, 0.95), sa("pawn", 2, 0.95), "Pawn keeper", "old", "pose cross")}
 0     pk feel tired .7
 4     say pk "Boots. Tools. Regrets. Nothing for free." for 2.4
 12    wait 0.1

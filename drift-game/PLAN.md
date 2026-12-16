@@ -127,6 +127,9 @@ Each layer only uses the ones below it.
   - [x] Round 4 (Q): the man is late, you wait; three side jobs with several endings each (`js/18y-quests.js`, `content/quests/intro-side.js`)
   - [x] A sidearm for the drive: the man waits at the bar and will not take you unarmed; one quest, three ways (buy, haggle with Nerve, a stolen warden's gun), `content/quests/intro-gun.js`; replaces the late-man wait
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+  - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,
+    the general store's stock room; `content/levels/shop-*.js`), each with its light, goods and a person; coming out puts you outside the same
+    door (`arrives`); other unit doors stay shut. No vaulting up a rail onto a higher floor (smoke checks it).
 - [x] **Clean-up after the intro rework.** Dead props, textures and level keys gone (`low`, `wtop`, the lift's `pulse` lights, the
   tall-city render path, `INTRO_DATA.ride`, the `berth` alias), lamps and light maps split into `04a-light`, every function has its
   one-line comment, the READMEs' file tables match the code. Frames identical in every level (a hash at fixed spots).

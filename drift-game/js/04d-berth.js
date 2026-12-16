@@ -382,7 +382,20 @@ const unitDoor = (c, mark) => (x, y) => {
   if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
   return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
 };
-const unitTex = fn => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true }), { up: WTEX.w });
+// a unit's door standing open: the leaf slid back into the wall (a worn edge), a doorway lit by the room's own light c on its far wall and
+// floor, a dark shape of furniture in it
+const unitDoorOpen = c => {
+  const frame = unitDoor(c, false);
+  return (x, y) => {
+    if (x < 9 || x > 22 || y < 6 || y > 27) return frame(x, y);
+    if (x <= 10) return [14, -0.25 + (y - 6) * 0.01]; // the leaf's edge
+    if (y <= 8) return [0, 0]; // the head of the doorway, dark
+    if (y >= 21 && x >= 14 && x <= 19) return [15, 0.05]; // something in the room
+    return [c, -0.6 + ((y - 8) / 19) * 0.45];
+  };
+};
+// (`seed` for a texture made later, so the ones before it keep theirs)
+const unitTex = (fn, seed) => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true, seed }), { up: WTEX.w });
 // the units' looks by name (level keys `faces` and, for the one-letter names, `tiles`): loan sharks (green, bars), debt
 // collector (red), clinic (pale), the Hiring Hall (H, amber), the general store (E, goods on shelves), a shut or lit berth door
 Object.assign(WTEX, {
@@ -394,6 +407,11 @@ Object.assign(WTEX, {
   uClinD: unitTex(unitDoor(27, true)),
   uShutD: unitTex(unitDoor(15, false)),
   uLitD: unitTex(unitDoor(19, false)),
+  uLoanO: unitTex(unitDoorOpen(22), 9101),
+  uDebtO: unitTex(unitDoorOpen(18), 9102),
+  uClinO: unitTex(unitDoorOpen(27), 9103),
+  O: unitTex(unitDoorOpen(20), 9104), // the pawn counter's door open
+  Q: unitTex(unitDoorOpen(23), 9105), // the general store's stock-room door open
   H: unitTex(unitPane("frost", 19)),
   E: unitTex(unitPane("shelf", 27)),
 });

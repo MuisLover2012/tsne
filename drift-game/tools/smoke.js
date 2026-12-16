@@ -5642,7 +5642,7 @@ hide people
       renderWalk();
       let lit = 0; // the transom's glowing texels in the middle column (a glow keeps its colour 3 at any light)
       for (let y = 0; y < HZ; y++) if (FB[y * W + (W >> 1)] >= XE) lit++;
-      r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanD && lit >= 2;
+      r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanO && lit >= 2;
       // lit by its lamps: a lamp over every bay's door on both floors, pools on a dark ground, lamplight amber
       r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === LEVEL.ceil;
       return r;
@@ -5705,7 +5705,7 @@ hide people
         WTEX[CUR.faces[12 * MW + 7]] === WTEX.uRepD &&
         WTEX[CUR.faces[12 * MW + 24]] === WTEX.uPartD &&
         WTEX[CUR.faces[16 * MW + 11]] === WTEX.uFoodW &&
-        MAP[2][10] === "q" &&
+        MAP[2][10] === "O" && // the pawn counter's door, open
         MAP[2][9] === "p";
       r.stalls =
         G.stalls.length === 4 &&
@@ -6035,6 +6035,49 @@ hide people
       "well: E on the Dry Cell's door fades out and loads that level at its arrive",
       Object.values(exit).every(Boolean),
       exit,
+    );
+    // the Well's rails: from the lower floor you cannot vault up over a rail onto the higher one (13a vaultSpot); the shops: each open
+    // door of the Well goes in and E on the door inside comes out outside the same door
+    const shops = await iv(() => {
+      const r = { up: 0, refused: 0, shops: [] };
+      INTRO.on = false;
+      INTRO.lock = null;
+      introGo("well");
+      const hAt = (x, y) => CUR.fh[(y | 0) * MW + (x | 0)];
+      for (const p of PROPS.filter(q => /^wellRail/.test(q.m))) {
+        const lx = p.x + Math.cos(p.fa) * 0.4,
+          ly = p.y + Math.sin(p.fa) * 0.4; // the lower side: the rail's front looks over the drop
+        if (solid(lx, ly) || hAt(p.x - Math.cos(p.fa) * 0.4, p.y - Math.sin(p.fa) * 0.4) - hAt(lx, ly) <= MOVE.stepH + 0.2)
+          continue;
+        Object.assign(P, { x: lx, y: ly, a: p.fa + Math.PI, vx: 0, vy: 0, slide: 0, vault: null, dodgeT: 0 });
+        r.up++;
+        if (vaultSpot() === null) r.refused++;
+      }
+      for (const e of LEVELS.well.exits.filter(x => /^shop-/.test(x.to))) {
+        const back = LEVELS.well.arrives[e.to];
+        introGo("well");
+        const g = Math.atan2(e.y - back[1], e.x - back[0]);
+        Object.assign(P, { x: e.x - Math.cos(g) * 0.9, y: e.y - Math.sin(g) * 0.9, a: g, vx: 0, vy: 0 });
+        sim(0.2);
+        const went = $("prompt").textContent.includes(e.n) && (promptCB(), sim(2.2), LEVEL.id === e.to);
+        const door = LEVEL.exits && LEVEL.exits[0];
+        let out = false;
+        if (went && door && door.to === "well") {
+          Object.assign(P, { x: door.x, y: door.y - 1.1, a: Math.PI / 2, vx: 0, vy: 0 });
+          sim(0.2);
+          promptCB();
+          sim(2.2);
+          out = LEVEL.id === "well" && Math.hypot(P.x - back[0], P.y - back[1]) < 0.3;
+        }
+        r.shops.push([e.to, went, out]);
+      }
+      introGo("well");
+      return r;
+    });
+    check(
+      "well: no vaulting up a rail from a lower floor; each shop door goes in and E on its door inside comes out outside the same door",
+      shops.up >= 4 && shops.refused === shops.up && shops.shops.length === 5 && shops.shops.every(([, a, b]) => a && b),
+      shops,
     );
     const bar = await iv(() => {
       const r = {};
