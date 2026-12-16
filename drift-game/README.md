@@ -472,7 +472,9 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   it in at a third of its hull, breaches and all.
 - **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
   6 m/s, B (E) stands you up. The autopilot squares the runner up and holds it there, and you walk Runner Seven, a
-  small, cramped, worn-out ship laid out like sem's cutaway and lit like their night shot (dark blue under the level's
+  small, cramped, worn-out ship laid out like sem's cutaway and lit like their night shot. It is narrow like a working ship:
+  1-cell passages and a 2-cell cabin, bunk, galley and drives in recesses, padded walls that curve into the ceiling
+  (`hullPad`), a snug cockpit with the dash in the nose; only the hold is roomy (lit dark blue under the level's
   `grade`, amber work lights on the machinery, screens glowing, grime and `wear` everywhere). From the stern: the lock
   (its outer hatch takes you on a spacewalk round the runner itself, where it hangs, to weld its breaches); the cargo
   hold, crates strapped in racks (lockers: rounds back to 90, stims to 3); the living cabin (the bunk in the wall with
@@ -1079,7 +1081,7 @@ you, more so if they were close.
 | 04f-docks | the docks' wall looks: `WTEX.f` the dock's glass (thin frames, clear panes), `WTEX.a` an airlock collar, `WTEX.j` a bridge's lattice girder side; the docks' rot (round 5): dirty walls `dG dX dS dP wS wP`, floors `dockG dockO dockR dockM dockL dockLh`, broken fittings `dockPostDead`, `hoodLampDead`, `dockCables`, `dockPanel`, `dockDrum`, `dockPool` |
 | 04g-grime | a level's painted wear (`grime`): stains, rust, scorch, cracks, patch plates, worn stripes, dirt, corners, floor edges, walk lines, dents, puddles and oil, baked into copies of the wall and face (WEAR), floor (CFL) and ceiling (CCL) textures, shared where alike; test room `content/levels/wear-test.js` |
 | 04h-wear | a level's `wear`: base grime made from its map (wall feet, corners, ledge run-off, roof streaks, rust, floor edges, walk lines, ceiling soot) and worn pieces swapped in; worn piers (`Ir`, `Id`, `Ip`) and rails (`wellRailRust/Dent/Chain/Tape/BentN`); test room `content/levels/wear-test.js` |
-| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
+| 04i-ship | ship interior props at real scale for Runner Seven (`PROP_M`: hullPad, lowBulk, cargoRack, shipBunk, shipCabinet, shipPlant, machineYel, machineTank, deskScreens, holoPlant, floorClutter, pipeRiser; sizes in content/README.md, "Ship props"); try them in `content/levels/runner.js` |
 | 13r-dockships | the ships moored at the docks, as hull kinds for a `view` (`VIEW_HULLS`: `freighter`, `liner`, `tanker`), each with a lit docking collar |
 | 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax (what stays the same down a screen column in `viewColumn`; layers laid out by column, with each column's painted rows, by `viewColumns`), `viewGlow` the Concord's halo. Nothing runs on levels without a view |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
@@ -1092,6 +1094,7 @@ you, more so if they were close.
 | 18x-transit | the lift ride as a seamless loading screen, for any level with a `lift` (`transitRide`, `rideTick`, `arriveTick`): a heavy car's motion (`transitSpeed`: brake sag, S-curve start and stop, bob and settle; `transitBody`: knee spring, sway, tremble), the motor hum (`transitHum`) and lift sounds, doors that ease, lamps passing the gap at speed, the floor counter by distance; the next level's slow work built a few ms a frame (`transitPrep`, a cache for `voxPerson`), the swap at the stop with the light baked round the car only and the rest over the next frames (`buildMore`), the people's first models meshed behind still doors (`transitWarm`). The car is `content/lift-car.js` |
 | 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
+| 18z-ambush | the ambush after the intro (`AMBU`, saved): the hand-over from the dock, aboard with the man, the flight you lose (waves, the big hull's guns), the blast held in first person (`ambHoldTick`), your boarded runner (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=flight|blast|ship|eva|deck` |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
@@ -1286,6 +1289,25 @@ cells: the Well's teal lane ended 3 cells ahead of you and the end walked along 
 People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `drawSprite`, `floorShadow`). Limits: the mirror floor
 (`GLOSS`) is off in these levels, the floor has no parallax, light maps are still 2D (a lamp lights the shaft floor as if it were level with it), jumps and AI
 sight lines ignore heights, a floor above your eye is not drawn. A level without `floorh` takes none of these paths and renders as before.
+
+## The ambush (`js/18z-ambush.js`, data `content/ambush.js`, the people's scenes `content/life/ambush.js`)
+What comes after the intro, all in first person: no cutscenes, the people act round you in life scenes (LIFE.md). On the dock the
+man asks "Which one is yours?"; the picture fades (event `introend`, held) and you're at Runner Seven's lock (`runner-launch`) with
+him: he walks up the ship ahead of you, looking her over (`ambush-aboard`), and stands by the helm. E on the helm casts off. You fly
+her from far up the lane (`AMBUSH_DATA.flight.from`, cockpit view); he talks on the way (`flight.talk`, lines at seconds after you
+cast off). Then fight `ambush`: raiders with no lane lights (the opening's arrowheads as cutters, a lancer, darts), each time
+they're all down the next wave comes (`waves`), and after `doom` seconds the big hull's flak finishes her. You lose whatever you do
+(event `shiplost`, held: no tow home). You're back in her cockpit (`runner-boarded`: red light, the hit jammed her inner doors open,
+a low bulkhead `lowBulk`) at the helm as the hit comes (`ambush-blast`, `AMBUSH_DATA.blast`): you're thrown over the low wall and
+held there (look, not move: `P.held`, no E prompts), then rise to peek over its cap; he is thrown aft into the machinery bay, the
+boarders come up from the lock, take the package and carry him off over a shoulder (your eye drawn to it by `focus`), and four
+stay to strip her. When the scene ends they become the level's guards, with the usual AI and stealth. The gun stays away until
+E on the footlocker ("take your sidearm"). With the last one down your ship is clear: her lock takes you out on a spacewalk
+(`ambush-crossing`: four suits on their hull) to their airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra
+hatches in 17-eva), "cut in": their ship inside is the demo room's deck (`spacer-deck`, a copy of `training` with seven
+spacers). When it's quiet, the card "To be continued". No goal yet (sem). The quest "Dead in the lane" tracks the steps. Saved
+(`ambush`: stage, gun, cleared, flying). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
+`AMBU.off` so the intro still ends on its own card there.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves
