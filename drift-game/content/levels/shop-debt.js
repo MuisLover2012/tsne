@@ -30,7 +30,7 @@
       ["noticeBoard", 3.3, 1.03, S, 0.5],
       ["wardrobe", 4.7, 1.28, Wd],
       ["bed", 4.7, 2.5, Wd],
-      // taken things, piled: crates and cargo with tags, a stack of chairs, a trolley, a lamp and a rolled rug
+      // taken things, piled: crates and cargo with tags, a stack of chairs, a trolley and a lamp
       ["cargoBox", 1.42, 3.2, 0.1],
       ["cargoBox", 1.4, 3.2, 0.1, 0.66],
       ["crateStack", 1.45, 4.2, 0.2],

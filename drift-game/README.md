@@ -1117,7 +1117,7 @@ you, more so if they were close.
 The game opens on foot, not in a cutscene (part 1 of the playable intro: beats 1 to 5). A real player with no save and no hash starts
 there, or `index.html#intro`; headless tools (`navigator.webdriver`) and `#deck` start on the training deck; `#cut=`, `#eva`, `#ship`,
 `#play=editor` are as before. Black, three knocks, you wake on the bed of Berth 31 (a planned room, 2 x 3 cells: bed on the east wall, a desk with a lamp under a window slot,
-a chair, a rug, the locker by the door where you dress, and its own small tiled bathroom behind a door) and stand. E on the door: Hob, who owns the berths, with the talk (`13k-talk`: one answer,
+a chair, the locker by the door where you dress, and its own small tiled bathroom behind a door) and stand. E on the door: Hob, who owns the berths, with the talk (`13k-talk`: one answer,
 "Why are you helping me?", then he hands you 5 cells in a short acted scene, `hobcells`: his hand meets yours, the door shuts,
 he goes on to knock at the next late payer). A new game (Main game on the start screen) opens on the **character builder** first
 (`js/18ua-looks.js`): you stand at the mirror cabinet in Berth 31's bathroom the night before (`intro.mirror` in the level: where you

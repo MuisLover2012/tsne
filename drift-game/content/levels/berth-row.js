@@ -174,7 +174,6 @@
     r.west("locker", 1.35);
     if (k % 2) r.east("wallShelf", 3.0, 0.72);
     else r.back("wallShelf", 0.5, 0.7);
-    r.put("rug", 1.0, 2.3, 0);
     r.east("poster", 2.0, 0.5);
     r.put("deskLamp", 1.45, 3.82, -PI / 2, 0.34);
     if (k === 5) r.put("cup", 1.12, 3.83, 0, 0.34);
@@ -187,7 +186,6 @@
     if (k !== 6) {
       r.back("desk", 1.3);
       r.put("deskLamp", 1.45, 3.82, -PI / 2, 0.34);
-      r.put("rug", 0.95, 2.4, PI / 2);
     }
     if (k === 4) r.put("chairS", 1.25, 2.6, PI);
     else if (k !== 6) r.put("chairS", 1.3, 3.2, PI / 2);
@@ -202,7 +200,7 @@
   // dice (S6): a small desk in the middle of the room, a chair at each end
   props.push(["desk", 21.0, 11.6, 0], ["chairS", 21.0, 10.95, PI / 2], ["chairS", 21.0, 12.25, -PI / 2]);
   // ---- your room, Berth 31 (S2): bed on the east wall with its head to the back, a shelf over it, a desk with its lamp under a window
-  // on the back wall, a chair, a rug, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
+  // on the back wall, a chair, the locker by the door; the bathroom behind a door in the back wall, its own small tiled room
   {
     const r = berth("S", X0(2));
     r.east("bed", 3.5);
@@ -213,7 +211,6 @@
     r.put("cup", 1.2, 3.84, 0, 0.34);
     r.back("windowSlot", 1.35, 0.52);
     r.put("chairS", 1.3, 3.2, PI / 2);
-    r.put("rug", 0.9, 2.5, PI / 2);
     r.west("locker", 1.35);
     r.west("jacket", 1.95, 0.3);
     r.west("framePic", 2.9, 0.55);
