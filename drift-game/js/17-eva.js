@@ -41,6 +41,8 @@ const ES = {
   hitT: 0,
 };
 // the sun and the stars, as directions (open space all round: no planet below)
+// other hatches a system opens out here: { at: [x, y, z], n: the prompt, f: what E does, on: () => whether it's open now }
+const EVA_DOORS = [];
 const SUN = norm3([0.55, -0.45, 0.5]),
   STARS = Array.from({ length: 420 }, (_, i) => {
     const z = hsh(i, 1, 501) * 2 - 1,
@@ -357,7 +359,9 @@ function updEVA(dt) {
     dh = Math.hypot(ES.x - ES.hatch[0], ES.y - ES.hatch[1], ES.z - ES.hatch[2]),
     key = padOn() ? "B" : "E";
   repairTick(dt); // welding a breach on the runner (17d)
-  if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
+  const door = EVA_DOORS.find(o => o.on() && Math.hypot(ES.x - o.at[0], ES.y - o.at[1], ES.z - o.at[2]) < 1.6);
+  if (door) setPrompt(door.n, door.f, key);
+  else if (dh < 1.6) setPrompt("Airlock · go back inside", endEVA, key);
   else if (repairPrompt(key));
   else if (ES.grab) setPrompt("Let go <small>(Space / A pushes off where you look)</small>", () => (ES.grab = null), key);
   else if (near && near.d < EVA.reach) setPrompt("Grab the hull", () => evaGrab(near), key);

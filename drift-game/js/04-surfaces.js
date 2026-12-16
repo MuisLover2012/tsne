@@ -802,7 +802,7 @@ const CEIL_LAMP_DEAD = mk(
 // give a placed prop its model and footprint (half-widths along world x and y for how it's turned, and height);
 // false if the model doesn't exist
 function fitProp(p) {
-  const M = PROP_M[p.m];
+  const M = scaledModel(p.m, p.sc);
   if (!M) return false;
   const a = Math.abs(Math.sin(p.fa)) > 0.7;
   p.mm = M;
@@ -811,6 +811,15 @@ function fitProp(p) {
   p.hy = ((a ? M.Y : M.X) * M.s) / 2;
   if (M.thru) p.hx = p.hy = -1; // a wall fitting or a rug (04e `thru`): no footprint, it blocks no one
   return true;
+}
+// a prop's model at k times its size (a level's `propScale`, 06-level): a copy made once and shared. The faces are the original's;
+// only the voxel size differs, so breaking it (13p) works on the same grid at the new size. The prop keeps its name
+const SCALED = {};
+function scaledModel(m, k) {
+  const M = PROP_M[m];
+  if (!k || k === 1 || !M) return M;
+  const id = m + "@" + k;
+  return (SCALED[id] = SCALED[id] || Object.assign(Object.create(M), { s: M.s * k, grid: M.grid && { ...M.grid, s: M.grid.s * k } }));
 }
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
 // x across, y front-to-back with the front at y=Y-1 (the side you walk up to), z up; colours >=16 glow

@@ -296,7 +296,7 @@ cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wra
 21.6  you at 18.6 6.5 face E
 21.6  hood at 17.7 6.5 face E
 21.7  you walk to 21.7 6.5 speed .9
-21.7  hood walk to 20.6 6.02 speed .8 face E
+21.7  hood walk to 20.6 6.95 speed .8 face E
 25.3  you at 22.75 6.5 face E
 25.3  you pose sit
 26    cam at 22.2 7.25 h .62 look 22.9 6.1 .55 zoom 1.2
@@ -423,8 +423,8 @@ level runner
 grade cold .7
 hide guards
 cast you      = you at 22.75 6.5 face E pose sit name "Runner"
-cast stranger = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 20.7 6.02 face E name "Stranger" voice muffled
-cast pkg      = item package at 20.7 6.02
+cast stranger = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 21.3 5.95 face E name "Stranger" voice muffled
+cast pkg      = item package at 21.3 5.95
 cast sp1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 2.75 6.5 face E armed hidden torch name "Spacer"
 cast sp2 = look "{'suit':15,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 2.3 6.72 face E armed hidden torch name "Spacer"
 cast sp3 = look "{'suit':14,'dark':15,'acc':2,'mask':'breather','maskc':15,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high','hood':15}" at 1.7 6.3 face E armed hidden name "Spacer"
@@ -479,7 +479,7 @@ cast radio = look "{'suit':14}" at 12.9 7.38 hidden voice radio name "Radio"
       stranger knock toward E
       stranger drop pkg to 12.78 7.0 over .7
 20.8  cam at 12.86 6.8 h .32 look 11.64 6.2
-21.9  cam at 10.97 5.62 h .5 look you
+21.9  cam at 11.5 5.62 h .5 look you
 21.5  you run to 12.21 6.44 speed 1.6
 >     you face stranger over .3
 >     you pose crouch
@@ -513,24 +513,24 @@ cast radio = look "{'suit':14}" at 12.9 7.38 hidden voice radio name "Radio"
 31.6  sp4 walk to 2.5 6.5, 3.5 6.5, 4.8 6.8 speed .9
 35    cam at 13.88 7.72 h .6 look 11.53 6.01 slats push .05
 35.2  door 8 6 auto
-      sp1 walk to 8.95 6.48, 11.21 6.36, 13.14 6.01 speed 1.3 face S
+      sp1 walk to 8.95 6.48, 11.21 6.36, 13.14 6.4 speed 1.3 face S
 35.8  sp2 walk to 8.95 6.5, 12.29 6.53 speed 1.3 face W
-36.2  sp3 walk to 8.95 6.5, 10.71 6.5, 11.07 6.62, 11 5.96 speed 1.4 face E
-36.6  sp4 walk to 8.95 6.5, 11.79 6.56, 12.5 7.25 speed 1.3 face pkg
+36.2  sp3 walk to 8.95 6.5, 10.71 6.5, 11.07 6.55, 11.4 6.3 speed 1.4 face E
+36.6  sp4 walk to 8.95 6.5, 11.9 6.85, 12.5 7.25 speed 1.3 face pkg
 35.5  sp5 walk to 8.95 6.5, 9.76 6.13 speed 1.4
 40.8  sp1 pose crouch
 42.6  sp1 pose idle
 42.8  say sp1 "That's him. Lift." for 1.8
 43.4  sp4 take pkg
-42.6  cam at 14.4 5.35 h .9 look 11.86 6.38
+42.6  cam at 14.3 6.5 h .9 look 11.86 6.38
 44.2  sp2 carry stranger with sp3 over 1
 45.3  sp2 walk to 10.97 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 2.25 6.5
 47.6  cam at 13.88 7.72 h .6 look 10.25 6.5 slats push .04
 48.6  sp4 walk to 11.79 6.5, 8.95 6.5, 6.15 6.5, 4.32 6.5, 3 6.5
 47.7  sp1 torch sweep
-      sp1 walk to 14.5 6.5, 18.4 6.5, 20.4 5.78 speed .5
+      sp1 walk to 14.5 6.5, 18.4 6.5, 20.4 6.5 speed .5
 48.1  sp5 torch sweep
-52.4  sp5 walk to 10.14 5.96, 12.21 6.08, 13.14 6.98, 13.1 7.72 speed 1.1 face E
+52.4  sp5 walk to 10.14 6.45, 12.21 6.45, 13.14 6.98, 13.1 7.72 speed 1.1 face E
 54.2  cam at 13.88 7.72 h .6 look 11.21 6.79 slats
 55.6  cam at 11.99 6.75 h .5 look 13.62 7.72
 55.8  sp2 hide

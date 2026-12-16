@@ -891,8 +891,11 @@ function shipHit(at, dmg, big) {
   if (shipHull() <= 0 && !(SF.dead > 0)) shipLost();
 }
 // the runner breaks up round you: a big blast, the screen fades, and the deck starts over. The dock's crew tows the
-// wreck back in, so you keep it, badly hurt
+// wreck back in, so you keep it, badly hurt (unless a story fight takes over: event "shiplost", held)
 function shipLost() {
+  const lost = { fight: SF.on && SF.on.id, held: false }; // a story fight may take over from here (js/18z-ambush.js)
+  emit("shiplost", lost);
+  if (lost.held) return;
   SF.dead = 3;
   shipBoom(SH.x, SH.y, SH.z, [SH.vx, SH.vy, SH.vz], 1.5);
   breakUp({ ...SH, M: SHIPS.runner }, 1.2);

@@ -524,7 +524,7 @@ function stageClosets(sc) {
     if (!PROP_M[p.m + "Door"]) continue;
     const v = (sc.closets || {})[p.m] ?? 0,
       slats = shotNow(sc) && shotNow(sc).o.slats;
-    p.mm = PROP_M[v > 0.001 || slats ? p.m + "Open" : p.m];
+    p.mm = scaledModel(v > 0.001 || slats ? p.m + "Open" : p.m, p.sc);
   }
 }
 // the camera shot playing now
@@ -1041,6 +1041,6 @@ function stageEnd() {
   }
   if (CUT.dl) DLIGHTS = CUT.dl;
   CUT.dl = null;
-  for (const p of PROPS) if (PROP_M[p.m + "Door"]) p.mm = PROP_M[p.m];
+  for (const p of PROPS) if (PROP_M[p.m + "Door"]) p.mm = scaledModel(p.m, p.sc);
   fxClear();
 }
