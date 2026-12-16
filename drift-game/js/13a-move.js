@@ -480,10 +480,14 @@ function vaultSpot() {
       }
   }
   if (t0 < 0) return null;
+  const fh = CUR.fh,
+    hAt = (x, y) => (fh ? fh[clamp(y | 0, 0, MH - 1) * MW + clamp(x | 0, 0, MW - 1)] : 0),
+    own = hAt(P.x, P.y);
   for (let t = t0; t <= t0 + 1.6; t += 0.05) {
     const x = P.x + c * t,
       y = P.y + s * t;
     if (solid(x, y)) return null;
+    if (hAt(x, y) - own > MOVE.stepH) return null; // a rail on the edge of a higher floor: no climbing up over it
     for (const p of PROPS) if (!p.gone && p.h > MOVE.vaultH && over(x, y, p, 0)) return null;
     if (spotFree(x, y, r + 0.02)) return [x, y];
   }
