@@ -430,6 +430,7 @@ function voxPerson(o, name, arms, head, rig) {
     if (o.plates) armourShell(q, o.plates);
     strap();
   }
+  pyjamaStripes(g, o);
   wearAndTear(g, o);
   // portrait: front view of the head (as built, before any turn)
   const pd = new Uint8Array(144).fill(255);
@@ -661,8 +662,8 @@ function voxLegs(q) {
     // the boot: flat on the deck, or pointing the way the shin's end does when the foot is in the air or laid back
     const flat = ank[2] < 4 && leg.plant !== "knee",
       t = flat ? [0, 1, 0] : unit3([0, ank[1] - knee[1] + 3, ank[2] - knee[2] > -3 ? -2 : 0.5]);
-    ell(ank[0], ank[1] + 1.2 * t[1], ank[2] - 1.2 + 1.2 * t[2], 1.9, flat ? 3.1 : 2.6, flat ? 1.5 : 2, 15);
-    cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, 15);
+    ell(ank[0], ank[1] + 1.2 * t[1], ank[2] - 1.2 + 1.2 * t[2], 1.9, flat ? 3.1 : 2.6, flat ? 1.5 : 2, o.boot ?? 15);
+    cap([ank[0], ank[1], ank[2]], [ank[0], ank[1], ank[2] + 2.4], 1.6, 1.6, o.boot ?? 15);
   }
 }
 // the coat's skirt, hips, waist, chest and shoulders, belt, pack and emblem
@@ -1283,6 +1284,17 @@ function headGear(o, h) {
         put(x + dx, y1 + 1, zc + eK + 1, 14);
       }
   }
+}
+// pyjama stripes: every third column of the clothes (o.suit and o.dark, below the neck) in o.stripe
+function pyjamaStripes(g, o) {
+  if (o.stripe == null) return;
+  const top = Math.round(41 * PS);
+  for (let z = 0; z < top; z++)
+    for (let y = -GPY; y < VY + GPY; y++)
+      for (let x = -GPX; x < VX + GPX; x++) {
+        const i = vi(x, y, z);
+        if ((g[i] === o.suit || g[i] === o.dark) && (x + GPX) % 3 === 0) g[i] = o.stripe;
+      }
 }
 // the colour each one goes when it's dirty: one small step darker, never to black
 const GRIME = [0, 0, 1, 2, 3, 6, 7, 15, 0, 8, 9, 10, 13, 14, 15, 8];

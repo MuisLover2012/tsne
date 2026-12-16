@@ -6,6 +6,7 @@
 const TAPS = {};
 addEventListener("keydown", e => {
   if (STARTPICK) return void ((e.code === "Digit1" || e.code === "Digit2") && startPicked(e.code === "Digit1")); // the start screen: 1 main game, 2 demo room
+  if (LOOKS.on) return void (looksKey(e.code) && e.preventDefault()); // the character builder or the locker (18ua)
   if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
   if (e.code === "KeyO" && PLAYTEST) return void backToEditor(); // out of a play-test, back to the editor
   if (e.code === "F5" || e.code === "F9") {
@@ -227,7 +228,8 @@ let STARTPICK = false; // the start screen is up: Main game (the intro, from scr
 function startPicked(main) {
   STARTPICK = false;
   $("startPick").style.display = "none";
-  if (main) introStart();
+  if (main)
+    introStart(true); // a new game: the character builder first (18ua)
   else if (LEVEL.id !== "training") {
     useLevel("training"); // back from the intro (Start over): the training deck, its first setup
     resetRoom(SETUP_START);
@@ -240,7 +242,8 @@ function startPickShow() {
 }
 $("bMain").onclick = () => startPicked(true);
 $("bDemo").onclick = () => startPicked(false);
-if (location.hash === "#intro") introStart();
+if (location.hash === "#intro")
+  introStart(!navigator.webdriver); // headless tools skip the character builder
 else if (!location.hash && !navigator.webdriver && !RESUMED) {
   startPickShow();
 }

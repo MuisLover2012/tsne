@@ -913,9 +913,10 @@ function shoulderCam() {
     P.bodyA += da * Math.min(1, FDT * 10);
   }
 }
+let SHOW_ME = false; // draw your own body in first person too (for a mirror's picture, 18ua)
 // your own body in third person (pose, lean into the run, recoil, the jolt of a hit), or null in first person
 function playerBody() {
-  if (!(PVOX && (KC.on || (TPV && (P.tpd || 1) > 0.5)))) return null; // a killcam shows you too
+  if (!(PVOX && (KC.on || SHOW_ME || (TPV && (P.tpd || 1) > 0.5)))) return null; // a killcam shows you too
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;

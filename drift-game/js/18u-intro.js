@@ -44,8 +44,10 @@ function introFade(v) {
   s.opacity = v.toFixed(3);
   s.background = "#000";
 }
-// start the intro: the bunk in Berth 31 in the dark, in your undershirt with almost nothing, the knock
-function introStart() {
+// start the intro: the bunk in Berth 31 in the dark, in your pyjamas with almost nothing, the knock. With `build` (a new
+// game), you are up already instead: at the bathroom mirror with the character builder (18ua: your look, and your first
+// stat and perk points); when you are done the knocks come at the door
+function introStart(build) {
   INTRO.on = true;
   INTRO.step = 1;
   INTRO.dressed = false;
@@ -61,16 +63,23 @@ function introStart() {
   introGo("berth-row");
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
-  GEAR_ST.worn.outfit = "undershirt";
+  GEAR_ST.worn.outfit = "pyjamas";
   applyGear();
   introQuest(true);
   $("toast").style.display = "none";
-  INTRO.lock = "wake";
+  INTRO.lock = build ? "build" : "wake";
   INTRO.t = 0;
   INTRO.a0 = P.a;
   INTRO.knocks = INTRO_DATA.wake.knocks.slice();
-  introFade(1);
+  introFade(build ? 0 : 1);
+  if (!build) return;
+  Object.assign(SK, { lv: 1, xp: 0, free: false }); // a real new game: points are counted, the first few spent at the mirror
+  resetSkills();
+  introPlace(...introSpot("mirror").stand);
+  looksOpen("build", () => ((INTRO.lock = "knock"), (INTRO.t = 0)));
 }
+// stand you at x, y facing a, your eye there too, looking level
+const introPlace = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0 });
 // go to a level keeping everything of yours (the cutscene engine's trick), and place you where its spawn says
 function introGo(id) {
   const keep = { ...S };
@@ -300,25 +309,66 @@ on("cutend", d => {
   for (const id of INTRO_DATA.after) lifeStart(id); // Hob goes on to the next late payer; someone pounds on a door
   toast(INTRO_DATA.steps.dress, 4.5);
 });
-// the closet: your clothes go on; your look changes from undershirt to your own outfit
+// your own locker: the one of the level's `closetProp` nearest its `closet` spot
+function introLocker() {
+  const I = LEVEL.intro,
+    m = I.closetProp || "closet";
+  let best = null;
+  for (const q of PROPS)
+    if (
+      q.m === m &&
+      (!best || Math.hypot(q.x - I.closet.x, q.y - I.closet.y) < Math.hypot(best.x - I.closet.x, best.y - I.closet.y))
+    )
+      best = q;
+  return best;
+}
+// open or shut your locker's door, where the model has an open look
+function introLockerDoor(open) {
+  const c = introLocker(),
+    m = LEVEL.intro.closetProp || "closet";
+  if (c && PROP_M[m + "Open"]) c.mm = PROP_M[open ? m + "Open" : m];
+}
+// the locker: its door swings open and the clothes in it show (the wardrobe panel, 18ua); pick something and it goes on,
+// or close it and stay in your pyjamas
 function introDress() {
-  INTRO.lock = "dress";
+  INTRO.lock = "closet";
   INTRO.t = 0;
   setPrompt(null);
-  sfx("rustle", 0.7);
-  const m = LEVEL.intro.closetProp || "closet",
-    c = PROPS.find(q => q.m === m);
-  if (c && PROP_M[m + "Open"]) c.mm = PROP_M[m + "Open"]; // the doors swing open where the model has an open look
+  sfx("rustle", 0.5);
+  introLockerDoor(true);
+  looksOpen(
+    "wardrobe",
+    id => {
+      INTRO.outfit = id;
+      INTRO.lock = "dress";
+      INTRO.t = 0;
+    },
+    () => {
+      INTRO.lock = null;
+      introLockerDoor(false);
+    },
+  );
+}
+// the knocks at your door that are due by time t of the lock
+function introKnocks(t) {
+  while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
+    INTRO.knocks.shift();
+    sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
+  }
+}
+// you are up and free after the knocks: the quest's first step, Hob's first call through the door, the first-time hint
+function introAwake() {
+  INTRO.lock = null;
+  toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
+  introCall(false);
+  INTRO.hint = true;
 }
 // every frame while the intro holds you (waking, the door opening, dressing, the lift): time, black, your eye
 function introLock(dt) {
   const t = (INTRO.t += dt),
     W0 = INTRO_DATA.wake;
   if (INTRO.lock === "wake") {
-    while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
-      INTRO.knocks.shift();
-      sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
-    }
+    introKnocks(t);
     introFade(clamp(1 - (t - W0.fadeFrom) / W0.fadeLen, 0, 1));
     const k = clamp((t - W0.riseFrom) / W0.riseLen, 0, 1),
       e = k * k * (3 - 2 * k);
@@ -326,12 +376,9 @@ function introLock(dt) {
     P.pitch = 45 * (1 - e);
     P.a = INTRO.a0 + angDiff(INTRO.a0, LEVEL.intro.stand[2]) * e; // turn to the door as you sit up
     if (t >= W0.riseFrom + W0.riseLen) {
-      INTRO.lock = null;
       P.cr = 0;
       P.pitch = 0;
-      toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
-      introCall(false);
-      INTRO.hint = true;
+      introAwake();
     }
   } else if (INTRO.lock === "open") {
     const D = DOORS[introDoorKey()],
@@ -350,7 +397,9 @@ function introLock(dt) {
     introFade(Math.sin(clamp(t / 1.3, 0, 1) * Math.PI) * 0.92);
     if (t > 0.65 && !INTRO.dressed) {
       INTRO.dressed = true;
-      GEAR_ST.worn.outfit = "deckhand";
+      GEAR_ST.worn.outfit = INTRO.outfit || INTRO_DATA.wardrobe.clothes[0];
+      for (const id of INTRO_DATA.wardrobe.clothes) if (!GEAR_ST.own.includes(id)) GEAR_ST.own.push(id); // the rest is yours too
+      introLockerDoor(false);
       applyGear();
       const D = DOORS[introDoorKey()];
       if (D) delete D.hold;
@@ -373,6 +422,21 @@ function introLock(dt) {
       introFade(0);
       $("cutTitle").style.display = "none";
     }
+  } else if (INTRO.lock === "build") {
+    const S0 = introSpot("mirror").stand; // at the mirror with the character builder open (18ua)
+    introPlace(...S0);
+    P.fov = P.fovK = 1.35; // a closer look: the mirror fills the right of the picture, a little above your eye
+    P.pitch = -6;
+    introFade(0);
+    mirrorTick();
+  } else if (INTRO.lock === "knock") {
+    introKnocks(t); // done at the mirror: the knocks at your door, the view eases back, then you are free
+    P.fov = P.fovK = 1 + 0.35 * clamp(1 - t / 0.8, 0, 1);
+    if (!INTRO.knocks.length) introAwake();
+  } else if (INTRO.lock === "closet") {
+    const c = introLocker(); // the locker's panel is open (18ua): you turn to look into it
+    if (c) P.a += angDiff(P.a, Math.atan2(c.y - P.y, c.x - P.x)) * Math.min(1, dt * 6);
+    P.pitch += (-6 - P.pitch) * Math.min(1, dt * 6);
   } else if (INTRO.lock !== "cells") INTRO.lock = null;
   P.vx = P.vy = P.spd = 0;
 }
@@ -462,6 +526,13 @@ for (const c of ITEM_CATS) {
 const hubLeft = HUB.find(h => h.at === "left"),
   subAll = hubLeft.sub;
 hubLeft.sub = () => (INTRO.on ? S.cr + " cells" : subAll());
+// no body armour shows over what you wear in the intro (you carry none of it there)
+const gearLookAll = gearLook;
+gearLook = (...a) => {
+  const o = gearLookAll(...a);
+  if (INTRO.on && o.plates) delete o.plates.chest;
+  return o;
+};
 const wornSlotsAll = wornSlots;
 wornSlots = () => wornSlotsAll().map(w => (INTRO.on ? [w[0], w[1], null] : w));
 // and you are only going for a drink: no gun (H, Tab, 1, 2, T), nothing to throw (G, N), no stims, no fists or takedowns (a punch
@@ -474,6 +545,7 @@ for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useSti
 // stops its hum with it
 function introHalt() {
   if (INTRO.ride) transitHum(INTRO.ride, false, true);
+  if (LOOKS.on) looksClose(); // the builder or the locker (18ua)
   INTRO.lock = INTRO.ride = INTRO.arrive = null;
   EXIT.t = -1;
   EXIT.to = null;
@@ -497,6 +569,7 @@ saveable(
     on: INTRO.on,
     step: INTRO.step,
     dressed: INTRO.dressed,
+    outfit: INTRO.outfit || null,
     met: INTRO.met,
     waited: INTRO.waited,
     waitT: INTRO.waitT || 0,
@@ -506,6 +579,7 @@ saveable(
     INTRO.met = !!d.met;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
+    INTRO.outfit = d.outfit || null;
     INTRO.waited = d.waited !== false; // a save from before the wait: he is there
     INTRO.waitT = d.waitT || 0;
     INTRO.doneAt = null;
@@ -517,7 +591,7 @@ saveable(
     INTRO.say = null;
     if (INTRO.on) {
       S.armed = false;
-      GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";
+      GEAR_ST.worn.outfit = INTRO.dressed ? INTRO.outfit || INTRO_DATA.wardrobe.clothes[0] : "pyjamas";
       applyGear();
     }
   },

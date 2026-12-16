@@ -3620,7 +3620,8 @@ hide people
       // counted points (not test mode): one stat and one perk point a level
       SK.free = false;
       gainXp(1000);
-      r.levelled = SK.lv > 2 && statPtsFree() === SK.lv - 1 && perkPtsFree() === SK.lv - 1;
+      r.levelled =
+        SK.lv > 2 && statPtsFree() === LEVELUP.statStart + SK.lv - 1 && perkPtsFree() === LEVELUP.perkStart + SK.lv - 1;
       // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
       wearBuild("runGun");
       testLevel(20);
@@ -5125,14 +5126,66 @@ hide people
     const start = await iv(() => ({
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
       black: $("cutFade").style.opacity === "1",
-      bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "undershirt",
+      bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "pyjamas",
       quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 5, // (the last: follow the man to the docks)
       people: !!personById("hob"),
     }));
     check(
-      "intro: #intro starts in the bunk of Berth 31, black, in your undershirt, with its quest",
+      "intro: #intro starts in the bunk of Berth 31, black, in your pyjamas, with its quest",
       Object.values(start).every(Boolean),
       start,
+    );
+    // a new game from the start screen opens the character builder first (18ua): the knocks wait, rows change your look,
+    // Enter wakes you; the look is part of a save
+    const build = await iv(() => {
+      const r = {},
+        L0 = { ...LOOK };
+      introHalt();
+      introStart(true);
+      r.open = LOOKS.on === "build" && INTRO.lock === "build" && $("looks").style.display === "flex";
+      sim(4);
+      // you stand at the bathroom mirror, your reflection drawn over its glass; the knocks wait
+      r.mirror =
+        INTRO.lock === "build" && Math.hypot(P.x - LEVEL.intro.mirror.stand[0], P.y - LEVEL.intro.mirror.stand[1]) < 0.01;
+      r.glass = $("lkMirror").style.display === "block" && !!MIRROR.shot && $("lkMirror").width > 4;
+      looksKey("ArrowRight"); // build
+      looksKey("ArrowDown");
+      looksKey("ArrowRight"); // skin
+      r.changed = LOOK.build !== L0.build && LOOK.skin !== L0.skin && $("lkSide").textContent.includes("Broad");
+      r.saved = saveData().parts.look.skin === LOOK.skin;
+      // the Training page: the first two stat points and two perk points, counted (not test mode)
+      looksKey("KeyE");
+      const counted = !SK.free && statPtsFree() === 2 && perkPtsFree() === 2;
+      looksKey("ArrowRight"); // Body 1
+      for (let i = 0; i < 5; i++) looksKey("ArrowDown");
+      looksKey("ArrowRight"); // its root perk, Lean
+      r.trained = counted && rankOf("body") === 1 && rankOf("lean") === 1 && statPtsFree() === 1 && perkPtsFree() === 1;
+      let knocks = 0;
+      const was = window.sfx;
+      window.sfx = (k, ...q) => (k === "knock" && knocks++, was(k, ...q));
+      looksKey("Enter");
+      sim(3);
+      window.sfx = was;
+      // no waking on the bunk: the knocks come while you stand at the mirror, then you are free
+      r.knocks =
+        !LOOKS.on &&
+        !INTRO.lock &&
+        knocks === 3 &&
+        $("lkMirror").style.display === "none" &&
+        $("cutFade").style.display === "none";
+      r.stays = Math.hypot(P.x - LEVEL.intro.mirror.stand[0], P.y - LEVEL.intro.mirror.stand[1]) < 0.01;
+      Object.assign(SK, { free: true });
+      resetSkills();
+      introHalt();
+      introStart(); // back to the plain start (the bunk, the knocks) for the checks after
+      Object.assign(LOOK, L0);
+      buildPlayer();
+      return r;
+    });
+    check(
+      "intro: a new game starts at the bathroom mirror: your look, two stat and two perk points, then the knocks",
+      Object.values(build).every(Boolean),
+      build,
     );
     const wake = await iv(() => {
       let knocks = 0;
@@ -5218,7 +5271,7 @@ hide people
       r.shut = DOORS[9 * MW + 8].open < 0.1;
       promptCB();
       r.notLike = $("toast").textContent.startsWith("Not like this.");
-      r.undressed = GEAR_ST.worn.outfit === "undershirt";
+      r.undressed = GEAR_ST.worn.outfit === "pyjamas";
       const l0 = JSON.stringify(myLook());
       P.x = 9.1;
       P.y = 10.4;
@@ -5226,7 +5279,16 @@ hide people
       sim(0.2);
       r.closet = $("prompt").textContent.includes("Get dressed");
       promptCB();
+      sim(0.3);
+      // the locker opens (its open model) with the wardrobe panel (18ua); Esc shuts it, E again and Enter wears the first
+      r.wardrobe = LOOKS.on === "wardrobe" && INTRO.lock === "closet" && introLocker().mm === PROP_M.lockerOpen;
+      looksKey("Escape");
+      r.shutAgain = !LOOKS.on && !INTRO.lock && introLocker().mm === PROP_M.locker && !INTRO.dressed;
+      sim(0.2);
+      promptCB();
+      looksKey("Enter");
       sim(2);
+      r.ownsRest = INTRO_DATA.wardrobe.clothes.every(id => GEAR_ST.own.includes(id));
       r.dressed = INTRO.dressed && INTRO.step === 3 && GEAR_ST.worn.outfit === "deckhand" && JSON.stringify(myLook()) !== l0;
       P.x = 8.5;
       P.y = 10.0;

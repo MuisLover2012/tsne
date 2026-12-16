@@ -12,8 +12,9 @@
 // low (under a third of your health), moving (mid-dodge, slide or jump), light (in no chest armour or light chest
 // armour)), and act (an ability, js/15c-abilities.js and the tree files 15e–15i). Perks give you something new to do,
 // not bigger numbers; a few rare ones carry a number.
-// Points: one stat point and one perk point a level (LEVELUP). While testing (LEVELUP.free) points never run out.
-const LEVELUP = { statStart: 0, perkStart: 0, statPer: 1, perkPer: 1, max: 30, free: true, xp: lv => 100 + 60 * (lv - 1) };
+// Points: two stat and two perk points to start (spent at the mirror in a new game, js/18ua-looks.js), then one of each a
+// level (LEVELUP). While testing (LEVELUP.free) points never run out.
+const LEVELUP = { statStart: 2, perkStart: 2, statPer: 1, perkPer: 1, max: 30, free: true, xp: lv => 100 + 60 * (lv - 1) };
 // you start as a courier with no training. These mods always apply (source "start"); perks earn them back.
 // Moves: no dodge, no slide, no wall jumps, no air dodge, no takedowns (perks add them); killcams only come with a perk.
 // Handling: slow to aim, more kick and spread, slow reloads. Full health (100).
