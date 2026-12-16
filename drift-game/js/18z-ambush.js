@@ -79,18 +79,23 @@ function ambFlight() {
   AMBU.stage = 1;
   AMBU.flying = true;
   AMBU.t = AMBU.flakT = AMBU.wave = AMBU.said = 0;
-  AMBU.flyT = TIME;
+  AMBU.flyT = Infinity; // the talk starts when you have the stick
   SHIP_ST.spots = []; // she left the dock whole
   delete SF.done[F.fight];
   SF.try = F.fight;
   startFlight();
   SF.try = null;
-  [SH.x, SH.y, SH.z] = F.from;
-  SH.B = basis3(0, 0);
-  SH.vx = 24;
+  SF.startT = Infinity;
+  laneStart();
   SH.view = F.view; // the chase view: the runner in front of you (V still takes you into the cockpit)
   SF.cam = null;
   $("toast").style.display = "none";
+  // the shot from outside: the clamps open and she pulls away down the lane; the stick, the talk and the clock start after it
+  launchStart(F.launch, () => {
+    AMBU.flyT = TIME;
+    SF.startT = TIME + F.delay;
+    SH.thr = 1;
+  });
 }
 // the fight you lose: each time they're all down the next wave comes, and after `doom` seconds the big hull fires on you
 function ambFightTick(dt) {

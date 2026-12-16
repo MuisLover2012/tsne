@@ -98,6 +98,7 @@ const SF = {
   warn: 0,
   cam: null,
   booms: [],
+  lamps: 1,
 };
 
 // ---- vectors ----
@@ -178,6 +179,7 @@ function startFlight() {
   SF.on = id && !SF.done[id] && SHIP_FIGHTS[id] ? SHIP_FIGHTS[id] : null;
   SF.startT = TIME + (SF.on ? SF.on.delay || 0 : 0);
   SF.came = false;
+  SF.lamps = SF.on && SF.on.lamps != null ? SF.on.lamps : 1; // how lit the big hull's lamps are (a fight's `lamps`)
   MODE = "ship";
   setPrompt(null);
   $("stealth").style.display = "none";
@@ -335,6 +337,7 @@ function updFlight(dt) {
   const pd = PAD.ship || { mx: 0, my: 0, lx: 0, ly: 0 },
     B = SH.B;
   emit("shiptick", { dt });
+  laneTick(dt); // the lane's hours (17n)
   if (keyOnce("Tab")) nextTarget();
   if (keyOnce("KeyF")) fireSeeker();
   if (keyOnce("KeyC")) dropChaff(SH, true);
@@ -981,6 +984,17 @@ function flightCamera() {
     EC.z -= f[2] * SH.kickE + u[2] * SH.kickE * 0.3;
     SH.kick = Math.max(0, SH.kick - FDT * 0.6);
   } else SH.kickE = 0;
+  if (SF.camBlend) camBlendStep(SF.camBlend); // coming out of the cast-off shot (17m): ease into the chase view
+}
+// the camera eased from the pose it had (b.from) to the one just worked out, over DOCK.settle s
+function camBlendStep(b) {
+  b.t += FDT;
+  const k = easeIO(b.t / DOCK.settle),
+    F = b.from;
+  for (const key of ["x", "y", "z"]) EC[key] = F[key] + (EC[key] - F[key]) * k;
+  for (const key of ["f", "r", "u"]) EC[key] = norm3(EC[key].map((v, i) => F[key][i] + (v - F[key][i]) * k));
+  EC.fv = F.fv + (EC.fv - F.fv) * k;
+  if (b.t >= DOCK.settle) SF.camBlend = null;
 }
 // your runner as drawn: banked into the turn
 function bankedBasis() {
@@ -994,6 +1008,7 @@ function renderFlight() {
   flightCamera();
   const halos = drawSky(); // the fleet and the Concord, no sun (18r)
   drawHull();
+  halos.push(...laneDraw()); // the Holdfast and the lane's buoys (17n)
   poseShips(FDT); // moving parts (17g)
   halos.push(...drawField(FDT)); // rocks, the wreck, traffic, buoys (17h)
   const engine = (M, p, B, s) => {
@@ -1185,7 +1200,7 @@ function flightHud(sp, dd) {
   );
   put(
     "ammo",
-    `<span>${sp.toFixed(0)}</span><small> m/s · ${SH.boost ? "BOOST" : SH.thr > 0 ? "THRUST" : SH.thr < 0 ? "BRAKE" : "COLD"}<br>${SH.tgt && !SH.tgt.dead ? "TARGET " + Math.hypot(SH.tgt.x - SH.x, SH.tgt.y - SH.y, SH.tgt.z - SH.z).toFixed(0) + " m" + (SH.lock >= 1 ? " · LOCKED" : "") : "DOCK " + dd.toFixed(0) + " m"}</small>`,
+    `<span>${sp.toFixed(0)}</span><small> m/s · ${SH.boost ? "BOOST" : SH.thr > 0 ? "THRUST" : SH.thr < 0 ? "BRAKE" : "COLD"}<br>${SH.tgt && !SH.tgt.dead ? "TARGET " + Math.hypot(SH.tgt.x - SH.x, SH.tgt.y - SH.y, SH.tgt.z - SH.z).toFixed(0) + " m" + (SH.lock >= 1 ? " · LOCKED" : "") : LANE.on ? "CONCORD " + LANE.left.toFixed(1) + " h" : "DOCK " + dd.toFixed(0) + " m"}</small>`,
     1,
   );
 }
