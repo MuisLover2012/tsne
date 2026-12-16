@@ -216,7 +216,7 @@ function systemsScreen(Q) {
   const bar = (t, f, c) => {
     for (let s = 0; s < 1; s += 0.025) screenDot(Q, 0.08 + s * 0.84, t, s < f ? c : 24);
   };
-  bar(0.75, shipHull() / SHIP.max, shipHull() < SHIP.max * 0.3 ? 18 : 27);
+  bar(0.75, shipHull() / shipMax(), shipHull() < shipMax() * 0.3 ? 18 : 27);
   bar(0.55, (SH.en ?? STRAIN.en) / STRAIN.en, 26);
   for (let i = 0; i < Math.min(16, SHIP_ST.spots.length); i++) screenDot(Q, 0.08 + i * 0.05, 0.3, 19, 2);
   for (let s = 0; s < 1; s += 0.02) screenDot(Q, 0.08 + s * 0.84, 0.12 + Math.sin(s * 30 + TIME * 5) * 0.04 * (0.3 + SH.thr), 23); // the drive's hum

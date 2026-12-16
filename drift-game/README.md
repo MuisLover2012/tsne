@@ -372,12 +372,20 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   starts again. Your suit stays as torn as it was, so you can't go out in a breached suit until you seal it; with no
   suit on, the airlock seals you into the best whole one you own.
 - **Raiders** (`content/space/hull-raid.js`, `addEvaFight`): 8 s after you go out, three boarders in suits come round
-  the docking module (two scavs, 80 integrity, one heavy, 150). They hang 6-11 cells off you where they have a line
-  on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (14 each),
-  led to where you're drifting. Before each burst the visor flares red and a tone sounds. Their aim settles the
-  longer they watch you. Their suits are bright orange (scavs) or yellow (the heavy) with glowing bands, lit up against the dark. A glowing chevron marks each one (twice as big past 18 m), its suit lamp glows, and one out of view shows as a red arrow at the screen's edge. Their suits breach like yours: a round through the visor does
+  the docking module (two scavs, 80 integrity, one heavy, 150; in the ambush's crossing 64 and 120). They hang 6-11 cells off you where they have a line
+  on you, jink sideways when you hold your aim on them or shoot at them, and fire bursts of three bolts (10 each, `EVAF.boltDmg`: it was 14, four hits breached
+  a 50 suit), led to where you're drifting. Before each burst the visor flares red for 0.55 s and a tone sounds, and at most
+  two raiders flare or fire at once (`fireAtOnce`). Their aim settles the longer they watch you (16 degrees of error at first,
+  settling over 6 s); a raider you hit jinks only 3 times in 10, and one you aim at jinks about 0.7 times a second. Their
+  bodies are bigger targets (`hitR`). Their suits are bright orange (scavs) or yellow (the heavy) with glowing bands, lit up against the dark. A glowing chevron marks each one (twice as big past 18 m), its suit lamp glows, and one out of view shows as a red arrow at the screen's edge. Their suits breach like yours: a round through the visor does
   double. A dead one tumbles away venting gas, and 30% of the time a can of sealant drifts free (fly into it).
   Beaten, the hull stays quiet until the deck resets. An airlock names its fight in the level (`airlock.fight`).
+- **A fight you can win** (`EVA.steady`, `EVA.aimSlow`, `EVA.mouseEase`, `EVAF`): while raiders are up, the suit's stabilisers
+  bleed your drift off (0.7 a second) whenever you hold no jet, so a burst of fire doesn't send you spinning off the line;
+  aiming down the gun turns the look 40% slower for a steady aim; the mouse's turn is spread over a few frames
+  (`mouseTurn`) so a jerky mouse turns smoothly. Measured headless (`tools/spacefight.js eva`, a bot that reacts in 0.6 s
+  and turns at 1.2 rad/s with a shaky hand): before, 3 of 4 runs died (1 to 3 of the 4 suits downed, 28 to 71 s, 8 to 15 %
+  of its rounds hit); now 6 of 6 won in 21 to 33 s, losing 9 to 44 of the suit's 50. Standing still doing nothing you die in about 25 s.
 - **Moving in a suit** (17j-evamotion, numbers in `EVAM`): the view leans into your side jets and nods with your
   thrust, swings a touch behind every change of speed and springs back, and rises and falls with your breathing.
   Grab the hull and your gloved hand comes up and closes on it; push off and both hands shove. Each breath out fogs
@@ -394,7 +402,10 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
 - **Flying** (numbers from drift-fp's flight): thrust pulls you to full speed along the nose; let go and you coast,
   your momentum swinging round with the nose so turns never skid. Brake holds you at a stop; press again to back off
   slowly. Turning eases in and out, and the sticks follow a curve (fine near the middle, fast at the edge). The chase
-  view hangs back and swings round late, and the runner banks into turns. Pad: right stick turns, left stick
+  view hangs back and swings round a little late (`SHIP.cam`: nose 7, up 5, place 8 a second; before 4, 3, 9, which lagged
+  your aim), keeps its place as an offset from the runner (so speeding up or braking never makes the runner jump on screen),
+  shakes smoothly (no per-frame noise) and takes the guns' kick eased (`kickE`). The mouse's turn is spread over a few frames
+  (`SHIP.mouseEase`). Camera jerk while firing 38 -> 8, after a hit 48 -> 14 (thousandths of a cell per frame squared). The runner banks into turns. Pad: right stick turns, left stick
   up/down thrust and brake, sideways slides, A boost, X dodge (a hard kick sideways and half a second nothing hits
   you), d-pad left/right roll, d-pad up chase or cockpit view. Keys: mouse turns, W/S, A/D slide (double-tap: dodge),
   Q/E roll, Shift boost, V view.
@@ -1309,9 +1320,12 @@ sight lines ignore heights, a floor above your eye is not drawn. A level without
 What comes after the intro, all in first person: no cutscenes, the people act round you in life scenes (LIFE.md). On the dock the
 man asks "Which one is yours?"; the picture fades (event `introend`, held) and you're at Runner Seven's lock (`runner-launch`) with
 him: he walks up the ship ahead of you, looking her over (`ambush-aboard`), and stands by the helm. E on the helm casts off. You fly
-her from far up the lane (`AMBUSH_DATA.flight.from`, cockpit view); he talks on the way (`flight.talk`, lines at seconds after you
+her from far up the lane (`AMBUSH_DATA.flight.from`, the chase view: third person; V takes you into the cockpit); he talks on the way (`flight.talk`, lines at seconds after you
 cast off). Then fight `ambush`: raiders with no lane lights (the opening's arrowheads as cutters, a lancer, darts), each time
-they're all down the next wave comes (`waves`), and after `doom` seconds the big hull's flak finishes her. You lose whatever you do
+they're all down the next wave comes (`waves`), and after `doom` seconds the big hull's flak finishes her. In this fight her hull is 50 (`flight.hull`; 400 in other
+fights: `shipMax()`), their bolts and seekers hit 1.5 times harder (`dmgMul`, on top of the staggered bonus) and after a hit the
+next bolts pass through for 1.6 s (`mercy`: a volley costs one hit). Three hits end her: the test bot (`tools/spacefight.js
+flight`) lasts 11 to 20 s of fighting, the bolts first arriving about 4 s in; a bot with no input lasts until the flak. You lose whatever you do
 (event `shiplost`, held: no tow home). You're back in her cockpit (`runner-boarded`: red light, the hit jammed her inner doors open,
 a low bulkhead `lowBulk`) at the helm as the hit comes (`ambush-blast`, `AMBUSH_DATA.blast`): you're thrown over the low wall and
 held there (look, not move: `P.held`, no E prompts), then rise to peek over its cap; he is thrown aft into the machinery bay, the
@@ -1409,6 +1423,9 @@ spacers). When it's quiet, the card "To be continued". No goal yet (sem). The qu
   median, p95, p99 and worst frame, the CPU time of a frame from a trace (what other work on the machine does not add to), the slowest
   frames and what took the time in each, and per system (walls, floors, bodies, acting, `present`, haze, fx ...). `--gpu`, `--places`,
   `--secs`, `--root DIR` (another copy of the game, to compare), `--json`.
+- `node drift-game/tools/spacefight.js [flight|eva|all] [--runs N] [--idle]`: plays the ambush flight and the crossing's spacewalk
+  fight headless with a bot (`tools/spacebot.js`) and prints how long you last, the hits you take and give, suits downed.
+  `node drift-game/tools/spaceclip.js flight|eva OUTDIR [--seed N] [--secs N]`: the same fight as an .mp4 with stills (needs ffmpeg).
 - `node drift-game/tools/perf.js` (about 40 s): frame times. Plays the calm deck, a fight with every guard, the market,
   the spacewalk and flying, and prints per scene the average and 95th-percentile milliseconds split into update, drawing,
   HUD and the finish, then the functions taking the most time. `--gpu` times the graphics-card finish (in a small window,

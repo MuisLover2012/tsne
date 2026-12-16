@@ -16,6 +16,9 @@ const EVA = {
   brake: 3.5, // X: how fast the jets cancel drift
   burn: 4, // fuel per second of jets (boost twice as much)
   shove: 3.2, // pushing off the hull
+  steady: 0.7, // in a fight, how fast the suit bleeds your drift off a second while you hold no jet (0 outside fights)
+  aimSlow: 0.4, // in a fight, how much slower you look while aiming down the gun (0.4: 60% speed)
+  mouseEase: 30, // the mouse's turn is spread over a few frames at this rate a second
   r: 0.35, // your size, for bumping into things
   reach: 1.1, // how close the hull must be to grab it
   bounce: 0.3, // how much speed into a surface comes back out
@@ -278,14 +281,27 @@ function evaPad(mx, my, lx, ly, dt) {
   }
   if (pressed(13)) evaSeal();
 }
+// a mouse move spread over the next few frames (rate a second): the turn to make this frame, in the units of `per`
+// radians a pixel. q keeps what is still to turn, so a jerky mouse turns smoothly and no movement is lost
+function mouseTurn(q, dt, rate, per) {
+  const k = 1 - Math.exp(-dt * rate);
+  q.turnX = (q.turnX || 0) + mdx * per;
+  q.turnY = (q.turnY || 0) + mdy * per;
+  const out = [q.turnX * k, q.turnY * k];
+  q.turnX -= out[0];
+  q.turnY -= out[1];
+  return out;
+}
 // one frame outside: look, jets, the hull, air, and what E does here
 function updEVA(dt) {
   if (EF.dead > 0) return evaDeadTick(dt); // dead in the vacuum (17b)
   if (keys.KeyF && !ES.fHeld) evaSeal();
   ES.fHeld = !!keys.KeyF;
   const pd = PAD.eva || { mx: 0, my: 0, lx: 0, ly: 0 };
-  ES.yaw += mdx * 0.0022 + pd.lx * 2.6 * dt;
-  ES.pitch = clamp(ES.pitch - mdy * 0.0022 - pd.ly * 2 * dt, -1.5, 1.5);
+  const aimK = 1 - (evaFighting() ? EVA.aimSlow : 0) * P.ads, // aiming down the gun in a fight: a slower, steadier look
+    [mx, my] = mouseTurn(ES, dt, EVA.mouseEase, 0.0022 * aimK);
+  ES.yaw += mx + pd.lx * 2.6 * dt * aimK;
+  ES.pitch = clamp(ES.pitch - my - pd.ly * 2 * dt * aimK, -1.5, 1.5);
   const { f, r } = evaAxes(),
     fw = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - pd.my,
     st = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pd.mx,
@@ -339,7 +355,13 @@ function updEVA(dt) {
   ES.held = !!(keys.Space || PAD.b[0]);
   ES.inp = ES.grab ? { fw: 0, st: 0, up: 0, boost: false } : { fw, st, up, boost };
   evaMotionTick(dt); // how your body moves in the suit (17j)
-  // drift: nothing slows you down out here
+  // drift: nothing slows you down out here, except in a fight, where the suit's stabilisers bleed it off while no jet fires
+  if (!ES.grab && evaFighting() && Math.hypot(fw, st, up) < 0.05) {
+    const k = Math.exp(-dt * EVA.steady);
+    ES.vx *= k;
+    ES.vy *= k;
+    ES.vz *= k;
+  }
   ES.x += ES.vx * dt;
   ES.y += ES.vy * dt;
   ES.z += ES.vz * dt;

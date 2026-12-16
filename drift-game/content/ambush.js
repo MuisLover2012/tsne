@@ -47,6 +47,10 @@
     flight: {
       from: [-760, 18, 9],
       fight: "ambush",
+      view: "chase", // third person to start; V toggles the cockpit
+      hull: 50, // her hull here (SHIP.max, 400, in other fights): she is a freighter's runner, not a fighter
+      dmgMul: 1.5, // their bolts and seekers hit this many times harder than in other fights
+      mercy: 1.6, // after a hit the next bolts pass through this long (SHIP.mercy, 0.25 s): a volley costs one hit, not the hull
       talk: [
         [2, "Runner", "Clear of the clamps. Six hours to the Concord, if the lanes stay quiet."],
         [7, "Stranger", "Then let them stay quiet."],
@@ -91,6 +95,9 @@
     id: "ambush",
     name: "No lane lights",
     delay: 24,
+    hull: AMBUSH_DATA.flight.hull,
+    dmgMul: AMBUSH_DATA.flight.dmgMul,
+    mercy: AMBUSH_DATA.flight.mercy,
     say: "Two drives in the dark, no lane lights. Coming straight at you.",
     ships: [
       { type: "cutter", model: "raider", at: [-480, 60, 30], skill: 0.85, hull: 260 },
@@ -121,10 +128,10 @@
     delay: 5,
     say: "Suits on their hull, between you and the lock. They've seen your hatch open.",
     foes: [
-      { at: [48, 2, 4], suit: 80, look: "scav" },
-      { at: [36, -4, 5], suit: 80, look: "scav" },
-      { at: [24, 2, 4], suit: 150, look: "heavy" },
-      { at: [12, -6, 3], suit: 80, look: "scav" },
+      { at: [48, 2, 4], suit: 64, look: "scav" },
+      { at: [36, -4, 5], suit: 64, look: "scav" },
+      { at: [24, 2, 4], suit: 120, look: "heavy" },
+      { at: [12, -6, 3], suit: 64, look: "scav" },
     ],
   });
 

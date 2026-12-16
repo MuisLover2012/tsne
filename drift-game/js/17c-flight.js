@@ -30,6 +30,9 @@ const SHIP = {
   coast: 0.99, // coasting keeps this share of your forward speed, along the nose
   turn: [1.7, 1.5, 1.6], // yaw, pitch, roll: radians a second at full stick
   ease: 7, // how fast the turn rate follows the stick
+  cam: [7, 5, 8], // the chase camera's follow speeds a second: nose, up, place (it was 4, 3, 9 with a lag that made aiming hard)
+  shake: 0.2, // how far (cells) a hit's shake moves the view, per point of shake
+  mouseEase: 26, // the mouse's turn is spread over a few frames at this rate a second, so a jerky mouse turns smoothly
   mouse: 0.0022, // radians a pixel
   dodge: [24, 0.35, 0.3], // a quick boost: the kick sideways, seconds nothing hits you, cooldown (it costs energy, 17i)
   slug: 170, // cannon rounds: cells a second
@@ -76,7 +79,11 @@ function addShipFight(d) {
 // your runner between flights: its breaches (where on the hull, in its own frame, and how much each took), seekers
 // and chaff left. Saved, and kept through a reset of the deck
 const SHIP_ST = { spots: [], seekers: SHIP.seekers, chaff: SHIP.chaff, ladder: 0 }; // ladder: ship fights won on the ladder
-const shipHull = () => Math.max(0, SHIP.max - SHIP_ST.spots.reduce((n, s) => n + s.dmg, 0));
+// the hull a fight gives you: SHIP.max, or the fight's own `hull` (the ambush's runner is a wreck waiting to happen)
+const shipMax = () => (SF.on && SF.on.hull) || SHIP.max;
+// how much harder the foes hit in this fight (its `dmgMul`, 1 in the others): bolts and seekers
+const foeDmg = d => d * ((SF.on && SF.on.dmgMul) || 1);
+const shipHull = () => Math.max(0, shipMax() - SHIP_ST.spots.reduce((n, s) => n + s.dmg, 0));
 // the runner in flight, the ships against it, and what flies between them
 const SH = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, B: basis3(0, 0), thr: 0, cd: 0, lock: 0, tgt: null, view: "chase" };
 const SF = {
@@ -149,6 +156,7 @@ function startFlight() {
   SH.vx = 8;
   SH.vy = SH.vz = 0;
   SH.thr = 0.4;
+  SH.turnX = SH.turnY = 0; // no mouse turn left over
   SH.lock = 0;
   SH.tgt = null;
   SH.cd = 0;
@@ -177,11 +185,11 @@ function startFlight() {
   sfx("thrust", 0.8);
   toast(
     "Clamps off. The runner slides out of the dock." +
-      (shipHull() < SHIP.max ? "<br><small>Hull " + hullPct(shipHull()) + "</small>" : ""),
+      (shipHull() < shipMax() ? "<br><small>Hull " + hullPct(shipHull()) + "</small>" : ""),
     3,
   );
 }
-const hullPct = h => Math.round((h / SHIP.max) * 100) + "%";
+const hullPct = h => Math.round((h / shipMax()) * 100) + "%";
 // back in the dock: on the deck by the helm
 function endFlight() {
   MODE = "walk";
@@ -343,8 +351,9 @@ function updFlight(dt) {
   SH.wp = (SH.wp || 0) + (clamp(wp, -1, 1) * SHIP.turn[1] * slack - (SH.wp || 0)) * ek;
   SH.wr = (SH.wr || 0) + (clamp(wr, -1, 1) * SHIP.turn[2] * slack - (SH.wr || 0)) * ek;
   const yt = youTime(), // in a Counter slow you turn at nearly full speed (15j)
-    yaw = SH.wy * dt * yt + mdx * SHIP.mouse,
-    pitch = SH.wp * dt * yt - mdy * SHIP.mouse;
+    [mx, my] = mouseTurn(SH, dt, SHIP.mouseEase, SHIP.mouse), // (17-eva)
+    yaw = SH.wy * dt * yt + mx,
+    pitch = SH.wp * dt * yt - my;
   SH.yr = clamp(yaw / Math.max(dt, 0.001), -3, 3); // how hard you're turning, for the bank
   SH.bank = (SH.bank || 0) + (-SH.yr * 0.32 - (SH.bank || 0)) * Math.min(1, dt * 5);
   B.f = rot3(B.f, B.u, yaw);
@@ -362,7 +371,7 @@ function updFlight(dt) {
   if (SH.stagT > 0) thr = 0; // staggered: the engines stutter (17i)
   if (SH.boostOn && (thr <= 0 || SH.en <= 0)) SH.boostOn = false; // a pad boost ends when you let go of the stick or run dry
   const boost = enTick(dt, (keys.ShiftLeft || SH.boostOn) && thr >= 0), // boosting burns energy (17i)
-    hurt = shipHull() / SHIP.max,
+    hurt = shipHull() / shipMax(),
     top = (boost ? SHIP.boost : SHIP.cruise) * (hurt < 0.5 ? 0.55 + hurt * 0.9 : 1),
     fwd = SH.vx * B.f[0] + SH.vy * B.f[1] + SH.vz * B.f[2],
     want = boost ? top : thr > 0 ? top * thr : thr < 0 ? (SH.braking ? 0 : -SHIP.reverse * -thr) : fwd * SHIP.coast,
@@ -688,7 +697,7 @@ function seekerTick(dt) {
       if (t.l != null) {
         sparkAt(s.x, s.y, s.z, 20, 19, 6, 0.6); // it chased the scrap
         t.l = 0;
-      } else if (t === SH) shipHit(null, s.dmg || SHIP.seekDmg, true);
+      } else if (t === SH) shipHit(null, foeDmg(s.dmg || SHIP.seekDmg), true);
       else hurtCutter(t, s.dmg || SHIP.seekDmg, [s.x, s.y, s.z]);
       shipBoom(s.x, s.y, s.z, [0, 0, 0], 0.4);
     }
@@ -864,8 +873,8 @@ function slugHitsYou(s, d, step) {
   }
   if (h && TIME < (SH.mercyT || 0)) return false; // just hit: a moment where bolts pass through (SHIP.mercy)
   if (h) {
-    shipHit(h.at, s.dmg || SHIP.hitDmg);
-    SH.mercyT = TIME + SHIP.mercy;
+    shipHit(h.at, foeDmg(s.dmg || SHIP.hitDmg));
+    SH.mercyT = TIME + ((SF.on && SF.on.mercy) || SHIP.mercy);
     return true;
   }
   if (dd < 6 && !s.whiz) {
@@ -908,7 +917,7 @@ function flightDeadTick(dt) {
   if (SF.dead > 0) return;
   SF.dead = 0;
   // towed in: what's left is a third of a hull, its breaches still there to fix
-  const k = (SHIP.max * 0.66) / SHIP_ST.spots.reduce((n, s) => n + s.dmg, 0);
+  const k = (shipMax() * 0.66) / SHIP_ST.spots.reduce((n, s) => n + s.dmg, 0);
   for (const s of SHIP_ST.spots) s.dmg = Math.round(s.dmg * k);
   endFlight();
   resetRoom();
@@ -928,35 +937,37 @@ function breachSmoke(dt) {
 function flightCamera() {
   if (DKS.on) return dockCamera(); // the shot from outside while docking (17m)
   const B = SH.B,
-    sh = SH.shake > 0 ? SH.shake : 0;
+    sh = SH.shake > 0 ? SH.shake : 0,
+    ez = k => 1 - Math.exp(-FDT * k); // an ease that takes the same time at any frame rate
   SH.shake = Math.max(0, (SH.shake || 0) - FDT);
-  if (!SF.cam)
-    SF.cam = { f: B.f.slice(), u: B.u.slice(), r: B.r.slice(), p: [SH.x - B.f[0] * 11, SH.y - B.f[1] * 11, SH.z - B.f[2] * 11] };
+  if (!SF.cam) SF.cam = { f: B.f.slice(), u: B.u.slice(), r: B.r.slice(), o: [-B.f[0] * 11, -B.f[1] * 11, -B.f[2] * 11] };
   const C = SF.cam,
     spd = Math.hypot(SH.vx, SH.vy, SH.vz);
-  // the chase view hangs back in the ship's frame: it swings round late (nose 4/s, up 3/s), drifts further back with
-  // speed and trails your velocity a little, so turns and thrust read on screen
+  // the chase view hangs back in the ship's frame: it swings round a little late (SHIP.cam: nose, up), drifts further back
+  // with speed and trails your velocity a little, so turns and thrust read on screen. Its place is kept as an offset from the
+  // runner, eased on its own, so speeding up or braking never makes the runner jump on the screen
   for (let i = 0; i < 3; i++) {
-    C.f[i] += (B.f[i] - C.f[i]) * Math.min(1, FDT * 4);
-    C.u[i] += (B.u[i] - C.u[i]) * Math.min(1, FDT * 3);
+    C.f[i] += (B.f[i] - C.f[i]) * ez(SHIP.cam[0]);
+    C.u[i] += (B.u[i] - C.u[i]) * ez(SHIP.cam[1]);
   }
   squareUp(C);
-  SH.boostK = (SH.boostK || 0) + ((SH.boost ? 1 : 0) - (SH.boostK || 0)) * Math.min(1, FDT * 3); // boost widens the view and drops you back
+  SH.boostK = (SH.boostK || 0) + ((SH.boost ? 1 : 0) - (SH.boostK || 0)) * ez(3); // boost widens the view and drops you back
   const back = 14 + spd * 0.06 + SH.boostK * 3,
-    goal = toWorld([SH.x - SH.vx * 0.012, SH.y - SH.vy * 0.012, SH.z - SH.vz * 0.012], C, [-back, 0, 4.2 - spd * 0.01]);
-  for (let i = 0; i < 3; i++) C.p[i] += (goal[i] - C.p[i]) * Math.min(1, FDT * 9);
+    goal = toWorld([-SH.vx * 0.012, -SH.vy * 0.012, -SH.vz * 0.012], C, [-back, 0, 4.2 - spd * 0.01]);
+  for (let i = 0; i < 3; i++) C.o[i] += (goal[i] - C.o[i]) * ez(SHIP.cam[2]);
+  const at = [SH.x + C.o[0], SH.y + C.o[1], SH.z + C.o[2]];
   let p, f, u0;
   if (SH.view === "cockpit") [p, f, u0] = [toWorld([SH.x, SH.y, SH.z], B, [1.7, 0, 0.55]), B.f, B.u];
   else {
     const look = toWorld([SH.x, SH.y, SH.z], B, [24, 0, 3]);
-    [p, f, u0] = [C.p, norm3([look[0] - C.p[0], look[1] - C.p[1], look[2] - C.p[2]]), C.u];
+    [p, f, u0] = [at, norm3([look[0] - at[0], look[1] - at[1], look[2] - at[2]]), C.u];
   }
   const r = norm3(cross3(u0, f)),
     u = cross3(f, r);
   Object.assign(EC, {
-    x: p[0] + (Math.random() - 0.5) * sh * 0.4,
-    y: p[1] + (Math.random() - 0.5) * sh * 0.4,
-    z: p[2] + (Math.random() - 0.5) * sh * 0.4,
+    x: p[0] + Math.sin(TIME * 47) * sh * SHIP.shake,
+    y: p[1] + Math.sin(TIME * 53 + 2) * sh * SHIP.shake,
+    z: p[2] + Math.sin(TIME * 41 + 4) * sh * SHIP.shake,
     f,
     r,
     u,
@@ -964,11 +975,12 @@ function flightCamera() {
   });
   // your guns kick the view back a touch
   if (SH.kick > 0) {
-    EC.x -= f[0] * SH.kick + u[0] * SH.kick * 0.3;
-    EC.y -= f[1] * SH.kick + u[1] * SH.kick * 0.3;
-    EC.z -= f[2] * SH.kick + u[2] * SH.kick * 0.3;
+    SH.kickE = (SH.kickE || 0) + (SH.kick - (SH.kickE || 0)) * ez(14); // eased, so a burst is one push, not a shudder
+    EC.x -= f[0] * SH.kickE + u[0] * SH.kickE * 0.3;
+    EC.y -= f[1] * SH.kickE + u[1] * SH.kickE * 0.3;
+    EC.z -= f[2] * SH.kickE + u[2] * SH.kickE * 0.3;
     SH.kick = Math.max(0, SH.kick - FDT * 0.6);
-  }
+  } else SH.kickE = 0;
 }
 // your runner as drawn: banked into the turn
 function bankedBasis() {
@@ -1159,7 +1171,7 @@ function flightHud(sp, dd) {
   const lockTxt = seek ? " · <b>SEEKER</b>" : by ? ` · <b>LOCKED BY ${by}</b>` : top > 0.2 ? " · <b>LOCK WARNING</b>" : "";
   put(
     "hud",
-    hpBar(shipHull(), SHIP.max, shipHull() < SHIP.max * 0.3, "HULL", "arm") +
+    hpBar(shipHull(), shipMax(), shipHull() < shipMax() * 0.3, "HULL", "arm") +
       "<br>" +
       hpBar(SH.en ?? STRAIN.en, STRAIN.en, SH.enOut, "EN", "arm") + // energy and stagger (17i)
       "<br>" +

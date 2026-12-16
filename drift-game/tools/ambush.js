@@ -92,12 +92,11 @@ const SHOTS = process.argv.includes("--shots");
     run(0.5);
   });
   check("a wave down, the next comes", await ev(() => SF.foes.some(e => !e.dead) && AMBU.wave === 1), await ev(() => AMBU.wave));
+  await ev(() => on("shiplost", () => (window.lostT = +AMBU.t.toFixed(1)))); // seconds into the fight when the runner goes
   const lostAt = await ev(() => run(160, () => MODE === "ship"));
-  check(
-    "you lose the fight (the big hull's guns)",
-    await ev(() => AMBU.t >= AMBUSH_DATA.flight.doom - 1 || shipHull() <= 0),
-    lostAt,
-  );
+  check("you lose the fight (the big hull's guns)", await ev(() => window.lostT !== undefined), {
+    lostAfter: await ev(() => window.lostT),
+  });
   check(
     "back in her cockpit at the helm, the blast playing round you",
     await ev(
