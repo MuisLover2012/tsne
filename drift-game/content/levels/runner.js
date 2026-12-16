@@ -133,6 +133,23 @@
       ],
       shuttles: [{ d: 110, v: -0.06, from: 1.7, to: -1.7, time: 90, size: 0.04, phase: 30 }],
     },
+    // her fittings at a person's size (a person is 0.75 cell, 1 cell 2.2 m): the shared props were made for bigger rooms. The helm
+    // seat 1.2 m, the flight console and dash waist to chest high, cabinets, lockers, racks and machinery under head height of
+    // the low ceiling, a footlocker you sit on (js/06-level.js scaledProp)
+    propScale: {
+      pilotseat: 0.55,
+      console: 0.65,
+      flightdash: 0.7,
+      shipCabinet: 0.82,
+      machineYel: 0.82,
+      machineTank: 0.82,
+      lockers: 0.9,
+      closet: 0.9,
+      cargoRack: 0.88,
+      cargoRackB: 0.88,
+      acunit: 0.7,
+      chest: 0.66,
+    },
     setups: [{ name: "Runner Seven", foes: [] }],
     spawn: [21.5, 6.5, PI],
     walls: "ship",
