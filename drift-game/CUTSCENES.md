@@ -291,7 +291,7 @@ People and things:
 | `ID hold ITEM` / `ID take ITEM [over D]` | it is in their hands now / they stoop, pick it up and stand holding it (1.2 s) |
 | `ID drop ITEM [to PLACE] [over D]` | it leaves their hands and lands there, tumbling (thrown, if the hit throws them) |
 | `ID stow [off]` | their gun goes away (slung, holstered): from then on they are drawn unarmed (`stow off` draws it again). Only for a `look` cast `armed` |
-| `ID torch on\|sweep\|off` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search. `torch` on the cast line starts it on |
+| `ID torch on\|sweep\|off` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search. `torch` on the cast line starts it on. A torch that points into your eyes (you are in its cone and its reach, no wall between: `torchGlare`) washes the picture pale, and behind louvres it lights the slats' lips |
 
 `armed` on a `look` cast line gives them a gun. Lines can be heard and not seen: `say radio "..." off` (a radio or a
 voice off screen) is not checked for being in the frame.

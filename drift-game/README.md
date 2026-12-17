@@ -1373,12 +1373,12 @@ the view (`sc.slats`, the cutscenes' louvre mask, a little drawn in: `look.zoom`
 no other E prompts. If you wait he says "In. Now." every `nagEvery` s; after `wait` s the charge comes anyway. Then: the cutter at the lock far
 aft, "I carry cargo for the Concord. You know whose.", a charge rolls in over the deck from the hold door, and at `bang` it goes (a white flash, a
 shake, your hearing dips for a moment: `dimBang`). He is thrown and goes down limp across your view, on the open floor of the cabin about 1.7 cells from
-you (the bin and a heap of clutter that stood there are moved: `runner-boarded` props); the package skids a little nearer the hold door. Torch
+you (the bin and a heap of clutter that stood there are moved: `runner-boarded` props); the package skids a little nearer the hold door (it stays brown in a torch beam: `vmin` on its model, the brightest a model may draw). Torch
 beams come through the smoke, three boarders in with weapons up; one kneels at his head ("Breathing."), one takes the package ("This is it.", "Legs.") and
 holds the torch on them from your side of the cabin (a cold key lamp pools where it lands); the two who lift put their guns away (`stow`) and lift him in
 a real two-person carry (grips at his ankles and under his arms, up over 3.6 s, both standing), turn him and walk him out feet first the length of the
-hold to the lock, the third behind with the package. Two with torches come in and walk east past the closet: one turns the torch on it (bright stripes
-across your view), one goes on to the helm ("Helm's empty."); the radio says leave the runner; the last two come in ("Strip it. All of it.") and the four
+hold to the lock, the third behind with the package. Two with torches come in and walk east past the closet: one turns the torch on it (the slats' lips light up and the
+picture washes pale: `torchGlare`, 18r), one goes on to the helm ("Helm's empty."); the radio says leave the runner; the last two come in ("Strip it. All of it.") and the four
 who stay take their posts, which are the level's guards: the scene ends there, you are still in the closet looking out until E ("Step out": the louvres open, the
 door swings wide, `step`). If you never hide (`wait` s after the gate) the charge knocks you flat in the open: black at once (`flat`), the scene runs on
 unseen, and you come to where you fell with "They are gone. So is he."; the four at their posts, no fail screen. `#ambush=blast` starts at the helm; `#ambush=ship`

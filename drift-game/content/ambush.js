@@ -112,10 +112,10 @@
       standOver: 0.9,
       hint: [13.6, "Hide. The gear closet, in the cabin."], // when, and the words (the compass marks the closet too)
       closet: { x: 13.78, y: 7.72, reach: 1.25, from: 22.2, a: "hide", n: "Gear closet" }, // E at it, from `from` s (he has opened it)
-      spot: [13.88, 7.72, Math.PI + 0.35], // where you stand inside it, looking out west-north-west (at where he stands)
+      spot: [13.88, 7.72, Math.PI + 0.58], // where you stand inside it, looking out north-west: the middle of where they lift him
       inOver: 0.9, // you step in over this long; the door swings shut and the louvres close over the view (from `slatFrom` of it)
       slatFrom: 0.45,
-      look: { yaw: 0.7, pitch: [-22, 20], zoom: 0.3 }, // what you can look at from in there: how far either way (radians), up and down (P.pitch), how close the view is drawn in
+      look: { yaw: 0.7, pitch: [-22, 20], zoom: 0.12 }, // what you can look at from in there: how far either way (radians), up and down (P.pitch), how close the view is drawn in
       gate: 27, // the scene waits here (gate `hide`)
       wait: 24, // ...up to this long for you to hide
       nag: ["In. Now.", "In. Now.", "Now. In."], // what he says every `every` s while you don't

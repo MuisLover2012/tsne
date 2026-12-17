@@ -32,8 +32,8 @@ const STAGE = {
   // the scene's own lamps (lamp cue): their colours
   lamps: { warm: [255, 168, 92], cold: [150, 196, 235], red: [255, 46, 38] },
   spark: { c: [255, 168, 92], r: 2.4, i: 0.9, speed: 2.2 },
-  torch: { r: 5, i: 1.3, half: 0.34, c: [232, 226, 206], z: 0.5, sweep: 0.3, len: 3.2 },
-  slats: { n: 7, open: 0.84, body: [5, 6, 9], rim: [46, 54, 66], redRim: [110, 30, 30], edge: 0.08 },
+  torch: { r: 5, i: 1.3, half: 0.34, c: [232, 226, 206], z: 0.5, sweep: 0.3, len: 3.2, glare: [64, 70, 80] }, // glare: the wash over the frame when one shines in your eyes
+  slats: { n: 5, open: 0.9, body: [5, 6, 9], rim: [46, 54, 66], redRim: [110, 30, 30], lit: [215, 224, 236], edge: 0.06 }, // few, thin: your eye is close to them; lit: their lips under a torch
   rim: { cold: [62, 78, 104], red: [150, 34, 30], redK: 0.4, k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
   swing: 1.5,
   lift: 0.9,
@@ -486,9 +486,10 @@ function cutStage(sc, t, still) {
   for (const sp of sc.stage.sparks) if (t >= sp.t0 && t < sp.t1) sparkPanel(sp, t, lights);
   for (const b of sc.stage.breaches) if (t >= b.t0) breachCut(b, t, lights);
   for (const sm of sc.stage.smokes) if (t >= sm.t0 && t < sm.t1) (sm.haze ? hazeDrift : smokeWisp)(sc, sm, t);
+  sc.glare = 0;
   for (const id of sc.order) {
     const s = actorAt(sc, id, t);
-    if (s.torch && s.vis && !s.down) torchBeam(s, t, id, lights);
+    if (s.torch && s.vis && !s.down) torchBeam(sc, s, t, id, lights);
   }
   stageLit(lights);
 }
@@ -720,14 +721,28 @@ function breachCut(b, t, lights) {
     }
   }
 }
-// a torch on someone's gun: a cone of light on the light map, a glow at the lens, dust lit along the beam until a wall
-function torchBeam(s, t, id, lights) {
+// how squarely a torch at (ox, oy) pointing along a shines into your eyes (0..1): you are in its cone, within its reach,
+// and no wall stands between
+function torchGlare(ox, oy, a) {
+  const T = STAGE.torch,
+    dx = CX - ox,
+    dy = CY - oy,
+    d = Math.hypot(dx, dy),
+    off = Math.abs(angDiff(a, Math.atan2(dy, dx)));
+  if (d > T.r || d < 0.05 || off > T.half) return 0;
+  for (let u = 0.15; u < d; u += 0.15) if (solid(ox + (dx / d) * u, oy + (dy / d) * u)) return 0;
+  return (1 - off / T.half) ** 1.6 * (1 - d / T.r) ** 0.5;
+}
+// a torch on someone's gun: a cone of light on the light map, a glow at the lens, dust lit along the beam until a wall,
+// and its glare when it points at you (sc.glare, for stageFront)
+function torchBeam(sc, s, t, id, lights) {
   const T = STAGE.torch,
     seed = id.length * 1.7 + id.charCodeAt(0),
     a = s.fa + (s.torch === "sweep" ? T.sweep * Math.sin(t * 0.85 + seed) + 0.12 * Math.sin(t * 2.3 + seed * 2) : 0),
     ox = s.x + Math.cos(s.fa) * 0.22,
     oy = s.y + Math.sin(s.fa) * 0.22;
   lights.push({ k: "scene", x: ox, y: oy, r: T.r, i: T.i, lv: 1, c: T.c, fa: a, half: T.half, z: T.z, cone: false });
+  sc.glare = Math.max(sc.glare || 0, torchGlare(ox, oy, a));
   for (let d = 0.2; d < T.len; d += 0.11) {
     const x = ox + Math.cos(a) * d,
       y = oy + Math.sin(a) * d;
@@ -901,8 +916,10 @@ function stageFront(sc = CUT.sc, t = CUT.t) {
     washLight(red * R.grade, R.hue);
   } else if (sc.warm ?? LEVEL.warm) washLight((sc.warm ?? LEVEL.warm) * (sc.lamp ?? 1), STAGE.warm.hue);
   rimLight(red * STAGE.rim.redK);
+  const glare = sc.glare || 0;
+  if (glare > 0.02) POST.tint = STAGE.torch.glare.map((v, i) => v * glare * glare + (POST.tint ? POST.tint[i] : 0)); // a wash only when it is full in your eyes
   const slats = stageSlats(sc);
-  if (slats > 0) slatMask(sc, t, red, slats);
+  if (slats > 0) slatMask(sc, t, red, slats, Math.sqrt(glare)); // the slats' lips light up as soon as a beam brushes the door
 }
 // a rim of light round the cast where they stand against something further off, as a studio lights a dark figure off
 // a dark set (cold, or red under the emergency light)
@@ -970,11 +987,11 @@ function washLight(k, hu) {
 }
 // the louvres of a closet door right in front of the camera: dark slats across the frame with gaps to look out through,
 // their lower edges catching the room's light, softly out of focus, the edges of the door frame dark
-function slatMask(sc, t, red, k) {
+function slatMask(sc, t, red, k, glare = 0) {
   const L = STAGE.slats,
     pitch = H / L.n,
     off = HZ - pitch * (L.open * 0.5 + 0.18), // a gap level with the eyes (a little over the horizon), where faces are
-    rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red),
+    rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red + (L.lit[i] - v) * glare), // the lips catch a torch that finds the door
     soft = 0.08,
     g0 = L.open,
     sm = FXL.smoke,

@@ -3,7 +3,7 @@
 // the helm. blast: the ship is crippled and red, the hit throws him down in the lane in front of your hiding place, the boarders cut in, take
 // the package and carry him out between two through the doors, one sweeps the helm with a torch, and four stay to strip her (they
 // end on the guards' spots of content/ambush.js, which spawns them when this scene ends). Everyone keeps to the walkway (y 5.9 to 7.1).
-const AMBUSH_MAN = `look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
+const AMBUSH_MAN = `look "{'suit':14,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
 // the boarders who stay are the guards of content/ambush.js, in the same clothes
 const AMBUSH_G = LEVELS["runner-boarded"].setups[0].foes.map(f => `look "${JSON.stringify(f.wear).replace(/"/g, "'")}"`);
 const AMBUSH_SP = `'helmet':0,'visor':0,'bulk':false,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'glove':0`;
@@ -52,7 +52,7 @@ cast man = ${AMBUSH_MAN} at 22.36 6.75 face E name "Stranger" voice muffled
 cast pkg = item package at 22.36 6.75
 cast charge = item charge at 8.9 6.55 hidden
 cast c1 = look "{'suit':14,'dark':0,'acc':2,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0,'collar':'high'}" at 2.5 6.5 face E hidden armed name "Spacer"
-cast c2 = look "{'suit':15,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 2.5 6.5 face E hidden armed name "Spacer"
+cast c2 = look "{'suit':14,'dark':15,'acc':2,'belt':15,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':1,'glove':0}" at 2.5 6.5 face E hidden armed name "Spacer"
 cast c3 = look "{'suit':14,'dark':0,'acc':2,'belt':14,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'build':2,'glove':0}" at 2.5 6.5 face E hidden armed name "Spacer"
 cast g1 = ${AMBUSH_G[0]} at 2.4 6.5 face E hidden armed torch name "Spacer"
 cast g2 = ${AMBUSH_G[1]} at 2.4 6.5 face E hidden armed torch name "Spacer"
@@ -148,8 +148,8 @@ ${at(24.2)}   say c1 "This is it." for 1.4
 ${at(26)}   say c1 "Legs." for 1
 # 6. the lift, between two: guns slung first
 ${at(24.6)}   c1 walk to 11.5 7.5, 12.8 7.5, 13.25 6.55 over 3.4 face 168
+${at(26.2)}   lamp 12.9 7.2 0.9 radius 3.6 power 0.95 cold unseen keep for 9.6
 ${at(28.2)}   c1 torch on
-      lamp 12.55 6.95 0.9 radius 3 power 2.6 cold unseen keep for 7.4
 ${at(26.4)}   c2 stow
       c3 stow
       c3 pose idle
@@ -168,8 +168,8 @@ ${at(43.5)}   g1 show
       g1 walk to 3.6 6.5, 8.9 6.5, 12.6 6.4, 15.2 6.5, 20.9 6.8 over 14.6 face E
 ${at(44.3)}   g2 show
       g2 torch sweep
-      g2 walk to 3.6 6.6, 8.9 6.7, 12.2 7.25 over 7.4 face E
-${at(51.9)}   g2 face 19 over .4
+      g2 walk to 3.6 6.6, 8.9 6.7, 12.45 7.3 over 7.4 face E
+${at(51.9)}   g2 face 16 over .4
       g2 torch on
 ${at(53.5)}   g2 torch sweep
 ${at(54.1)}   g2 face W over .8

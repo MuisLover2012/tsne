@@ -819,7 +819,8 @@ function scaledModel(m, k) {
   const M = PROP_M[m];
   if (!k || k === 1 || !M) return M;
   const id = m + "@" + k;
-  return (SCALED[id] = SCALED[id] || Object.assign(Object.create(M), { s: M.s * k, grid: M.grid && { ...M.grid, s: M.grid.s * k } }));
+  return (SCALED[id] =
+    SCALED[id] || Object.assign(Object.create(M), { s: M.s * k, grid: M.grid && { ...M.grid, s: M.grid.s * k } }));
 }
 // furniture and clutter at 1/32 of a tile, sculpted with a small kit so things read as shaped objects, not blocks.
 // x across, y front-to-back with the front at y=Y-1 (the side you walk up to), z up; colours >=16 glow
@@ -1998,6 +1999,7 @@ const PROP_M = {
 for (const m of ["pendant", "stool", "barA", "barB", "barC", "barD", "riser", "rig", "neon", "neonB", "mic", "chair", "drape"])
   PROP_M[m].noShadow = true;
 PROP_M.package.dk = 2.5;
+PROP_M.package.vmin = 1.7;
 // is a standing prop within r of (x, y)
 function propAt(x, y, r) {
   for (const p of PROPS) if (!p.gone && Math.abs(x - p.x) < p.hx + r && Math.abs(y - p.y) < p.hy + r) return true;
