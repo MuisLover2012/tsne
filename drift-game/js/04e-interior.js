@@ -909,6 +909,13 @@ Object.assign(PROP_M, {
     k.box(2, 5, 1, 1, 2, 4, 14);
     k.box(3, 4, 1, 1, 6, 7, 12);
   }),
+  // a worn paper notice stuck to a wall, 0.2 x 0.27 m, with lines of print and a red stamp (hang it with z about 0.55)
+  noticeSlip: m64(7, 1, 9, k => {
+    k.box(0, 6, 0, 0, 0, 8, 15);
+    for (const z of [7, 5, 4, 2]) k.box(1, z === 7 ? 4 : 5, 0, 0, z, z, 13);
+    k.box(4, 5, 0, 0, 1, 1, 8);
+    k.box(0, 0, 0, 0, 8, 8, 14);
+  }),
   // a jacket on a wall hook (hang it with z about 0.3)
   jacket: m64(10, 4, 18, k => {
     k.box(2, 7, 0, 0, 16, 17, 15);
@@ -920,7 +927,7 @@ Object.assign(PROP_M, {
   }),
 });
 PROP_M.floorStrip.soft = true;
-for (const m of ["windowSlot", "poster", "framePic", "jacket", "cup"]) PROP_M[m].noShadow = true;
+for (const m of ["windowSlot", "poster", "framePic", "noticeSlip", "jacket", "cup"]) PROP_M[m].noShadow = true;
 
 // bathroom tiles (tile N, Berth Row's bathroom): small green tiles in a grubby grout, a darker band low down
 WTEX.N = wall(

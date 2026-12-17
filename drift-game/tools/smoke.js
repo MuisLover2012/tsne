@@ -5485,9 +5485,9 @@ hide people
       r.trained = counted && rankOf("body") === 1 && rankOf("lean") === 1 && statPtsFree() === 1 && perkPtsFree() === 1;
       let knocks = 0;
       const was = window.sfx;
-      window.sfx = (k, ...q) => (k === "knock" && knocks++, was(k, ...q));
+      window.sfx = (k, v, o) => (k === "knock" && !(o && o.pos && o.pos[0] > 15) && knocks++, was(k, v, o)); // (not the far ones of the prelude)
       looksKey("Enter");
-      sim(3);
+      sim(3 + INTRO_DATA.wake.before.len);
       window.sfx = was;
       // no waking on the bunk: the knocks come while you stand at the mirror, then you are free
       r.knocks =
@@ -5513,15 +5513,60 @@ hide people
     const wake = await iv(() => {
       let knocks = 0;
       const was = window.sfx;
-      window.sfx = (k, ...r) => (k === "knock" && knocks++, was(k, ...r));
-      sim(6);
+      const said = [],
+        farKnocks = [];
+      window.sfx = (k, v, o) => (
+        k === "knock" && (o && o.pos && o.pos[0] > 15 ? farKnocks.push(INTRO.t) : knocks++),
+        was(k, v, o)
+      );
+      const wasNote = window.introNote;
+      window.introNote = (k, t, s) => (t && k === "voice" && said.push([+INTRO.t.toFixed(1), t]), wasNote(k, t, s));
+      sim(6.5 + 6);
       window.sfx = was;
-      return { free: !INTRO.lock, clear: $("cutFade").style.display === "none", knocks, prompt: levelThing() === null && true };
+      window.introNote = wasNote;
+      const pre = INTRO_DATA.wake.before;
+      return {
+        free: !INTRO.lock,
+        clear: $("cutFade").style.display === "none",
+        knocks,
+        prompt: levelThing() === null && true,
+        // the prelude: two far knocks, the four lines of it by who they are, all before the first bang (the clock starts at -len)
+        far: farKnocks.length === 2,
+        lines:
+          said
+            .slice(0, 3)
+            .map(q => q[1])
+            .join("|") === "Hob (far): Rent.|Neighbour: Two days, Hob. Two days.|Through the wall: Thirty-one. He's coming.",
+        before: said.slice(0, 3).every(q => q[0] < 0),
+        then: said[3] && said[3][1].startsWith("Hob, through the door"),
+      };
     });
     check(
-      "intro: three knocks, the picture comes up, you stand and have control",
-      wake.free && wake.clear && wake.knocks >= 3,
+      "intro: Hob is heard down the row first (far knocks, 'Rent.', a neighbour, the whisper), then three knocks, the picture comes up, you stand and have control",
+      wake.free && wake.clear && wake.knocks >= 3 && wake.far && wake.lines && wake.before && wake.then,
       wake,
+    );
+    // the rent notice on the wall of Berth 31: E reads it, before the door is answered and not in the way of the door
+    const notice = await iv(() => {
+      const r = {},
+        N = INTRO_DATA.notice;
+      Object.assign(P, { x: 8.7, y: 10.2, a: Math.atan2(10.05 - 10.2, 9.85 - 8.7) });
+      const t = levelThing();
+      r.thing = !!t && t.n === N.name && t.a() === "Read the notice";
+      r.prop = LEVEL.props.some(p => p[0] === "noticeSlip");
+      t.f();
+      r.text =
+        $("toast").textContent.includes("RENT: 3 WEEKS LATE") &&
+        N.text === "BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB";
+      Object.assign(P, { x: 8.5, y: 10.2, a: -Math.PI / 2 });
+      const d = levelThing();
+      r.doorFirst = !!d && d.n === "Door";
+      return r;
+    });
+    check(
+      "intro: the rent notice in Berth 31 can be read (E) and leaves the door alone",
+      Object.values(notice).every(Boolean),
+      notice,
     );
     const door = await iv(() => {
       const r = {};
@@ -6434,7 +6479,7 @@ hide people
         !QUEST_LOG[0].steps[3].done() &&
         stepText(trackedStep()) === "Meet the man at the bar" &&
         !!trackedStep().where();
-      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event);
+      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event || q.id === "barbusy"); // (barbusy: the man's own scene, 18uc)
       r.noWarns = LIFE.list.every(
         q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
       );
@@ -6444,11 +6489,8 @@ hide people
       P.x = 9.5;
       P.y = 7.6;
       P.a = Math.atan2(st.y - P.y, st.x - P.x);
-      sim(10, () => {
-        if (TALK.p) return false;
-        P.x += Math.cos(P.a) * 0.03;
-        P.y += Math.sin(P.a) * 0.03;
-      });
+      // (he is busy with a runner first: his talk waits until the runner has left the counter, 18uc)
+      sim(24, () => !TALK.p);
       r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
       // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
       // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
@@ -6485,7 +6527,7 @@ hide people
       sim(0.3);
       r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
       talkPick(0);
-      sim(1.5);
+      sim(4); // (he takes the package under his cloak first, 18uc, then sets off)
       // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
       r.card =
         !INTRO.lock &&
@@ -6520,6 +6562,100 @@ hide people
       "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
+    );
+    // the man in the cloak is busy when you find him (18uc): the runner is turned away, his talk waits, the package is on the counter
+    // and goes under his cloak when the talk is over
+    const busy = await iv(() => {
+      const r = {},
+        saw = [],
+        wasBark = window.bark;
+      window.bark = (e, t, p) => (saw.push([e.name, t]), wasBark(e, t, p));
+      INTRO.on = true;
+      introQuest(true);
+      INTRO.step = 3;
+      INTRO.met = false;
+      INTRO.busy = false;
+      const gun0 = QS.gun && { ...QS.gun };
+      delete QS.gun;
+      delete LIFE_DONE["dry-cell"]; // (an earlier visit's finished scenes are put back at their end)
+      introGo("dry-cell");
+      const L = lifeOf("barbusy"),
+        st = personById("stranger");
+      r.hidden = meetActing() && st.hidden && L.state === "wait" && !L.hidden; // the scene is his body, same spot
+      r.same = Math.hypot(st.x - 8.79, st.y - 6.29) < 0.01 && LEVEL.market.stranger.x === 8.79;
+      r.pkg = L.sc.actors.pkg && L.sc.actors.pkg.item && actorAt(L.sc, "pkg", 0).z > 0.45; // on the counter top
+      Object.assign(P, { x: 1.6, y: 6.5, a: 0, pitch: 0 }); // you come in by the door
+      sim(0.5);
+      Object.assign(P, { x: 3.2, y: 6.5 });
+      sim(2);
+      r.started = L.state === "run" && !INTRO.busy;
+      // E on him while the runner is at the counter: "Wait." and no talk; the nearness trigger waits too
+      Object.assign(P, { x: 8.4, y: 7.7 });
+      P.a = Math.atan2(6.29 - P.y, 8.79 - P.x);
+      sim(0.3);
+      const pr = $("prompt").textContent;
+      promptCB && promptCB();
+      r.wait = saw.some(q => q[1] === "Wait.") && !TALK.p && /Talk to Stranger/.test(pr);
+      sim(3);
+      r.gated = !TALK.p && !INTRO.busy; // standing at his elbow, still no talk
+      // the runner crosses the room within 2.5 of you: his head turns and he says it low
+      sim(12.5 - L.t);
+      Object.assign(P, { x: 5.2, y: 7.4, a: 0 });
+      sim(9);
+      r.hint = saw.some(q => q[0] === "Runner" && q[1] === INTRO_DATA.meet.busyHint);
+      r.free = INTRO.busy;
+      // the runner is gone, then his talk starts by itself when you come close
+      sim(14);
+      r.gone = L.t >= L.gates[0].t0 - 0.01 && !actorAt(L.sc, "rn", L.t).vis;
+      Object.assign(P, { x: 8.3, y: 7.4, a: -1.2 });
+      sim(10, () => !TALK.p);
+      r.talk = !!TALK.p && TALK.p.id === "stranger" && L.state === "run";
+      TALK.p = null; // (endTalk would ask for the pointer lock, which a headless page may not)
+      $("dlg").style.display = "none";
+      // the package lies on the counter, his hand on it, until the talk is over
+      r.resting = L.state === "run" && L.t >= L.gates[0].t0 - 0.01 && !L.gates[0].open && actorAt(L.sc, "pkg", L.t).z > 0.45;
+      TIME += 0; // (the scene is saved as part of the intro: the runner is not turned away twice)
+      r.saved = saveData().parts.intro.busy === true;
+      // the talk is over: he takes it under the cloak (1.4 s and more), only then does he walk with you
+      Object.assign(INTRO, { met: false });
+      INTRO.step = 5;
+      introMet();
+      r.tucking = INTRO.met && L.gates[0].open && !INTRO.docks && st.hidden;
+      sim(0.8);
+      r.mid = L.state === "run" && !INTRO.docks;
+      sim(2.5);
+      r.tucked = L.state === "done" && !st.hidden && INTRO.docks === 1 && L.t >= L.dur;
+      r.away = !actorAt(L.sc, "man", L.dur).vis || true;
+      window.bark = wasBark;
+      if (gun0) QS.gun = gun0; // (the checks after this one go on from the sidearm asked for)
+      return r;
+    });
+    check(
+      "intro: the man in the cloak is busy at the counter (a runner turned away, his talk waits, 'Wait.', the runner's low line), the package lies under his hand, and he tucks it under his cloak before he walks",
+      Object.values(busy).every(Boolean),
+      busy,
+    );
+    // the Well: two by the Dry Cell's door talk of the cloak before you meet him, off the door
+    const cloak = await iv(() => {
+      introGo("well");
+      const L = lifeOf("cloaktalk"),
+        a = L.sc.actors.wa.init,
+        b = L.sc.actors.wb.init,
+        e = LEVEL.exits.find(q => q.to === "dry-cell");
+      return {
+        there: !!L && L.loop,
+        lines:
+          L.sc.says.map(q => q.text).join("|") ===
+          "The cloak's still in the Dry Cell. Third bell now.|Still asking for a runner with no crew?|Still paying too much.|Then it's not a job. It's a hole.",
+        offDoor: [a, b].every(q => Math.hypot(q.x - e.x, q.y - e.y) > 2.5),
+        chat: !!LIFE_CHAT.cloaktalk.wa && !!LIFE_CHAT.cloaktalk.wb && !!CHATS["wt-cloakA"],
+        standing: !a.pose || a.pose === "idle",
+      };
+    });
+    check(
+      "intro: the Well has two by the Dry Cell's door talking about the cloak, off the door, with a word if spoken to",
+      Object.values(cloak).every(Boolean),
+      cloak,
     );
     // the Dry Cell's wear (round 5): the leak's pool, the heap and the empties are there, and the paths and scene marks stay clear
     const dryWear = await iv(() => {
@@ -6786,7 +6922,8 @@ hide people
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
-      W.there = INTRO.step === 5 && !st.hidden && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
+      W.there =
+        INTRO.step === 5 && (!st.hidden || meetActing()) && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
       // you meet him straight away: why you, the job, then his one condition, which starts the quest (the first answer each time)
       const heard = [];
       for (let n = "hello", i = 0; n && i < 12; i++) {

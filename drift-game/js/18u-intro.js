@@ -71,15 +71,16 @@ function introStart(build) {
   introQuest(true);
   $("toast").style.display = "none";
   INTRO.lock = build ? "build" : "wake";
-  INTRO.t = 0;
   INTRO.a0 = P.a;
   INTRO.knocks = INTRO_DATA.wake.knocks.slice();
+  if (build) INTRO.t = 0;
+  else introPreStart();
   introFade(build ? 0 : 1);
   if (!build) return;
   Object.assign(SK, { lv: 1, xp: 0, free: false }); // a real new game: points are counted, the first few spent at the mirror
   resetSkills();
   introPlace(...introSpot("mirror").stand);
-  looksOpen("build", () => ((INTRO.lock = "knock"), (INTRO.t = 0)));
+  looksOpen("build", () => ((INTRO.lock = "knock"), introPreStart()));
 }
 // stand you at x, y facing a, your eye there too, looking level
 const introPlace = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0 });
@@ -134,12 +135,16 @@ function introMeetTalk(p, node) {
   const opts = N.hub ? T.hub.filter((o, i) => i === T.hub.length - 1 || !(INTRO.asked || []).includes(o[1])) : N.opts;
   return { text: N.say, opts: opts.map(meetOpt) };
 }
-// the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
+// the end of the talk: the man tucks the package under his cloak (18uc) and then sets off with you (or, with no docks, a card shows)
 function introMet() {
   if (INTRO.met) return;
   INTRO.met = true;
   INTRO.step = 6;
-  if (introDocksStart()) return; // the man walks you to the docks: the card comes there
+  if (!meetTuck(introAfterMeet)) introAfterMeet();
+}
+// after the tuck: the man walks you to the docks (the card comes there), else a card over a dim picture for a few seconds, then you are free
+function introAfterMeet() {
+  if (introDocksStart()) return;
   INTRO.card = LEVEL.meet;
   INTRO.lock = "card";
   INTRO.t = 0;
@@ -152,7 +157,7 @@ on("tick", () => {
   const q = questOf(GUN);
   if (q.at && !q.out) return; // looking for a sidearm: he speaks when you speak to him
   const p = personById(M.who);
-  if (p && !p.hidden && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
+  if (p && (!p.hidden || meetActing()) && Math.hypot(p.x - P.x, p.y - P.y) < M.near) meetTalk(p);
 });
 // the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
 // until you have answered it, and your door stays shut until you are dressed
@@ -162,7 +167,7 @@ function introCast() {
   if (st) {
     st.talk = introMeetTalk; // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
-    st.hidden = false; // he waits at the counter
+    st.hidden = meetActing(); // he waits at the counter (while the scene of 18uc plays him, his body is that scene's)
     if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[questOf(GUN).at ? 4 : 3]; // shown by introGo
   }
   const hob = personById("hob");
@@ -211,6 +216,18 @@ on("built", () => {
       n: "Locker",
       a: () => INTRO_DATA.locker,
       f: introDress,
+    });
+  }
+  if (I && I.notice) {
+    const N = INTRO_DATA.notice; // the rent slip: readable all through the intro, never while a scene holds you
+    CUR.things.push({
+      get x() {
+        return live(() => !INTRO.lock && !TALK.p) ? I.notice.x : -99;
+      },
+      y: I.notice.y,
+      n: N.name,
+      a: () => N.verb,
+      f: () => toast(N.text, 5),
     });
   }
   for (const e of LEVEL.exits || [])
@@ -351,7 +368,46 @@ function introDress() {
   );
 }
 // the knocks at your door that are due by time t of the lock
+// the heard-before-seen prelude (INTRO_DATA.wake.before): the clock starts that many seconds early, so the knocks keep their own times
+function introPreStart() {
+  const B = INTRO_DATA.wake.before;
+  INTRO.t = -B.len;
+  INTRO.pre = B.beats.slice();
+  INTRO.preSp = {};
+}
+// a far or wall-side speaker for a prelude line: placed where it is in the hall, heard muffled through the walls (02b)
+function introPreSpeaker(k) {
+  const H = INTRO_DATA.wake.before.hall,
+    at = k === "whisper" ? H.wall : H.far,
+    hob = personById("hob"),
+    sp = (INTRO.preSp[k] = INTRO.preSp[k] || {
+      id: k === "hob" ? "hob" : "pre-" + k,
+      name: k === "hob" ? "Hob" : "Neighbour",
+      voice: k === "hob" && hob ? hob.voice : k === "whisper" ? "low" : "mid",
+      role: "runner",
+      dead: false,
+      rect: null,
+    });
+  [sp.x, sp.y] = at;
+  return sp;
+}
+// play the prelude beats that are due (t is the intro clock, negative until the prelude is over)
+function introPreTick(t) {
+  const B = INTRO_DATA.wake.before,
+    H = B.hall;
+  while (INTRO.pre && INTRO.pre.length && t + B.len >= INTRO.pre[0][0]) {
+    const [, kind, a, b, c] = INTRO.pre.shift();
+    if (kind === "knock") sfx("knock", a, { pos: H.door });
+    else if (kind === "shut") sfx("hatch", 0.3, { pos: H.door });
+    else if (kind === "step") sfx("clankW", 0.12 + a * 0.1, { pos: [H.far[0] - 1.8 * (a + 1) * 1.2, H.far[1]] });
+    else if (kind === "say") {
+      bark(introPreSpeaker(a), c, 1);
+      introNote("voice", b + ": " + c, 3);
+    }
+  }
+}
 function introKnocks(t) {
+  introPreTick(t);
   while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
     INTRO.knocks.shift();
     sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
@@ -432,7 +488,7 @@ function introLock(dt) {
     mirrorTick();
   } else if (INTRO.lock === "knock") {
     introKnocks(t); // done at the mirror: the knocks at your door, the view eases back, then you are free
-    P.fov = P.fovK = 1 + 0.35 * clamp(1 - t / 0.8, 0, 1);
+    P.fov = P.fovK = 1 + 0.35 * clamp(1 - t / 0.8, 0, 1); // (the zoom holds through the prelude)
     if (!INTRO.knocks.length) introAwake();
   } else if (INTRO.lock === "closet") {
     const c = introLocker(); // the locker's panel is open (18ua): you turn to look into it
@@ -547,7 +603,7 @@ for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useSti
 function introHalt() {
   if (INTRO.ride) transitHum(INTRO.ride, false, true);
   if (LOOKS.on) looksClose(); // the builder or the locker (18ua)
-  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  INTRO.lock = INTRO.ride = INTRO.arrive = INTRO.pre = null;
   EXIT.t = -1;
   EXIT.to = null;
   $("cutTitle").style.display = "none";
@@ -572,10 +628,12 @@ saveable(
     dressed: INTRO.dressed,
     outfit: INTRO.outfit || null,
     met: INTRO.met,
+    busy: !!INTRO.busy, // the runner has been turned away (18uc)
   }),
   d => {
     INTRO.on = !!d.on;
     INTRO.met = !!d.met;
+    INTRO.busy = !!d.busy;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
     INTRO.outfit = d.outfit || null;

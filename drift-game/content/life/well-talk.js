@@ -12,6 +12,8 @@
     rumA: L({ skin: 4, hair: 15, style: "mohawk", suit: 7, dark: 15, acc: 10 }),
     rumB: L({ skin: 12, hair: 0, style: "buzz", suit: 15, dark: 14, acc: 3, ...COAT }),
     dace: L({ skin: 13, hair: 13, style: "long", suit: 1, dark: 15, acc: 11, ...COAT, beard: 13, bst: "stubble" }),
+    wlA: L({ skin: 12, hair: 15, style: "short", suit: 6, dark: 15, acc: 3, ...COAT }),
+    wlB: L({ skin: 3, hair: 0, style: "bun", suit: 13, dark: 14, acc: 11, brow: "thin" }),
     pim: L({ skin: 3, hair: 8, style: "fringe", suit: 15, dark: 14, acc: 4, build: 0, hood: 14 }),
   };
   // the fleet: two porters on the deck by the lift; a ship went dark
@@ -30,6 +32,24 @@ ${talkLines(
     ["pa", "Nobody. It drifts on beside us. Just colder."],
     ["pb", "We'll be picking it for parts in a year."],
     ["pa", "Less."],
+  ],
+  8,
+)}
+`);
+  // the cloak: two by the Dry Cell's door, talking about the man inside before you meet him (the intro, js/18uc-meet.js).
+  // They stand west of the door, off the way in and off the guide's walk later
+  addLifeScene(`
+scene cloaktalk "The cloak in the Dry Cell"
+cast wa = ${look.wlA} at 12.7 4.4 face E name "Runner" voice low chat wt-cloakA
+cast wb = ${look.wlB} at 13.6 4.4 face W name "Runner" voice woman chat wt-cloakB
+0     wa feel tired .5
+${talkLines(
+  1,
+  [
+    ["wa", "The cloak's still in the Dry Cell. Third bell now."],
+    ["wb", "Still asking for a runner with no crew?"],
+    ["wa", "Still paying too much."],
+    ["wb", "Then it's not a job. It's a hole."],
   ],
   8,
 )}
@@ -93,6 +113,11 @@ ${talkLines(8, [["pm", "...Still hungry."]], 8)}
       opts: [["Teller's Rest?", "A hull up the line. Was."]],
     });
     addChat("wt-portB", { text: "If you're hauling, we're full. If you're not, mind out.", opts: [["Just passing.", null]] });
+    addChat("wt-cloakA", {
+      text: "Not my business. Ask him yourself, if you're that kind of fool.",
+      opts: [["Maybe I am.", null]],
+    });
+    addChat("wt-cloakB", { text: "I've said enough. Mind the door.", opts: [["Right.", null]] });
     addChat("wt-debtA", {
       text: "It's still my door. I just pay for it twice.",
       opts: [["Sorry.", "Don't be. Be careful who you owe."]],
@@ -109,6 +134,7 @@ ${talkLines(8, [["pm", "...Still hungry."]], 8)}
   }
   addLife("well", [
     { scene: "dark", near: [7, 25.5, 9], loop: true },
+    { scene: "cloaktalk", near: [13.1, 4.6, 9], loop: true },
     { scene: "berthsold", near: [24.3, 19.8, 8], loop: true },
     { scene: "rumour", near: [18, 9.3, 8], loop: true },
     { scene: "dace", always: true, loop: true },

@@ -160,7 +160,7 @@
       time: 4.5,
       after: "Not here. Drink up first.",
     },
-    market: { stranger: { x: 8.9, y: 6.4, fa: -2.36 }, hide: [[2.5, 6.5]] },
+    market: { stranger: { x: 8.79, y: 6.29, fa: -2.36 }, hide: [[2.5, 6.5]] },
     people: [
       {
         id: "stranger",
