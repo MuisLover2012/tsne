@@ -145,3 +145,14 @@ Each layer only uses the ones below it.
   most), measured: `tools/acting.js NAME --check` lists every overlap (`clipDepths`, `actClips`), smoke checks the club, the helm and
   the carry. Fixed with it: forearms on table tops, seats at hip height (chair, booth, bar stools, a low band stool, pilot seat), the
   club's chairs turned the right way, coats end on the seat, the two-person carry (rigid spacing, the head clear of the one lifting).
+- [x] **The story, staged (sem).** The intro and the ambush made to play like a film you are in, and to hold together:
+  - People are introduced, not dropped in (rules: `DESIGN.md` 8). Hob is heard down the row before he knocks and signs the rent
+    notice on your door; the man in the cloak is talked about in the Well, is busy when you find him (a runner turned away, the
+    package under his hand, the tuck under his cloak: `18uc-meet`), and tests you before he hires you (a talk tree with stat
+    checks and remarks on your side jobs, `INTRO_DATA.meet`).
+  - The boarding in first person: wider louvres, torch glare on the slats, the package readable, the two-person lift.
+  - Real stairs (`05e-stairs`); open shop doors show the room behind them (`13r-inside`); the five shops rebuilt round a lit
+    focal point with one thing to read in each (`18wa-reads`, `04k-shopware`); worn cargo cases in place of the slatted benches.
+  - **The story's kit** (`18za-kit`, rules: `DESIGN.md` 9): you own what you woke with, bought, found or took. Nothing of the
+    demo's kit; the sidearm from the Well comes out of the footlocker; the boarders' bodies give their gun, packs, a stim,
+    noise-makers and a vest; their vac suit, taken off a body, is the only way across (your own hangs in the pawn shop).

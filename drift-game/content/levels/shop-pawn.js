@@ -7,8 +7,8 @@
 //
 //   x:   0   1   2   3   4   5   6   7
 //  y=1   #  [shelves ......... ][screen]  [panel]     the north wall: shelves, the cracked screen, a panel
-//  y=2   #  [suit].  .   P   .    .   [console]       P: Tamo, behind the hatch; suit: the hull suit on its rack
-//  y=3   #  [cage][cage][cage][HATCH][cage] .  [chest]  the cage; the flap at the east end is open
+//  y=2   #   . [suit] .   P   .    .   [console]       P: Tamo, behind the hatch; suit: the hull suit on its rack, in the show window
+//  y=3   #  [lockers][SHOW][cage][HATCH][cage] . [chest] the cage: a counter front, wire over it; the flap at the east end is open
 //  y=4   #  [stack] . [goods on cords] . [trolley] [bench]
 //  y=5   #  [stack] .   .   @   .   .   .  [heap]      @: where you stand coming in
 //  y=6   #   #   #   #   D   #   #   #   #              D: the door, back out to the Well
@@ -35,11 +35,12 @@
       ["crateStack", 6.55, 1.5, 0.3],
       ["tagRow", 3.4, 1.4, S, 0.35],
       ["tagRow", 5.0, 1.4, S, 0.3],
-      // the suit on its rack behind the cage, lit: the player's own, tagged
-      ["hullSuitRack", 2.75, 1.45, S],
-      // the cage: wire across the room, the hatch right of the door's line, a steel apron under it
+      // the suit on its rack right behind the cage's show window, lit: the player's own, tagged
+      ["hullSuitRack", 2.5, 2.4, S],
+      // the cage: a counter front with wire over it across the room, the show window before the suit, the hatch right of the door's line
       ["lockers", 1.5, 2.95, S], // the cage's solid west end
-      ...[2.5, 3.5, 5.5].map(x => ["wireCage", x, 2.95, S]),
+      ["wireShow", 2.5, 2.95, S],
+      ...[3.5, 5.5].map(x => ["wireCage", x, 2.95, S]),
       ["wireHatch", 4.5, 2.95, S],
       ["pendant", 4.5, 2.2, 0],
       // the east wall: old relic tech
@@ -64,15 +65,15 @@
     ],
     lamps: [
       { x: 4.5, y: 2.2, r: 3.4, i: 3.6, z: 1.0, c: YEL, hang: true }, // over the keeper's boy behind the hatch: the key
-      { x: 2.75, y: 1.95, r: 2.2, i: 2.2, z: 1.1, c: [255, 238, 205], cone: false }, // on the suit, a cleaner white
+      { x: 2.5, y: 2.7, r: 1.7, i: 2.8, z: 1.0, c: [255, 238, 205], cone: false }, // on the suit in its window, a cleaner white
       { x: 3.4, y: 4.7, r: 2.8, i: 1.3, z: 1.0, c: YEL, hang: true, fl: "buzz" }, // over the goods on their cords
       { x: 6.4, y: 2.8, r: 1.9, i: 1.2, z: 0.7, c: RELIC, cone: false }, // the relic console, still faintly alive
     ],
     reads: [
       {
-        x: 2.75,
-        y: 1.45,
-        reach: 3.0,
+        x: 2.5,
+        y: 2.4,
+        reach: 2.4,
         ask: "Look at the suit",
         note: "Tag 31. One hull suit, worn. Pawned for rent. Thirty cells to redeem.",
       },

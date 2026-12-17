@@ -5546,21 +5546,21 @@ hide people
       wake.free && wake.clear && wake.knocks >= 3 && wake.far && wake.lines && wake.before && wake.then,
       wake,
     );
-    // the rent notice on the wall of Berth 31: E reads it, before the door is answered and not in the way of the door
+    // the rent notice on the wall of Berth 31 (the level's `reads`): E reads it, before the door is answered and not in the way of the door
     const notice = await iv(() => {
-      const r = {},
-        N = INTRO_DATA.notice;
+      const r = {};
       Object.assign(P, { x: 8.7, y: 10.2, a: Math.atan2(10.05 - 10.2, 9.85 - 8.7) });
-      const t = levelThing();
-      r.thing = !!t && t.n === N.name && t.a() === "Read the notice";
+      const t = readTarget();
+      r.read = !!t && t.ask === "Read the notice";
       r.prop = LEVEL.props.some(p => p[0] === "noticeSlip");
-      t.f();
-      r.text =
-        $("toast").textContent.includes("RENT: 3 WEEKS LATE") &&
-        N.text === "BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB";
+      const A = {};
+      emit("prompt", A);
+      r.offer = A.t === "Read the notice";
+      A.cb();
+      r.text = $("toast").textContent.includes("BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB");
       Object.assign(P, { x: 8.5, y: 10.2, a: -Math.PI / 2 });
       const d = levelThing();
-      r.doorFirst = !!d && d.n === "Door";
+      r.doorFirst = !!d && d.n === "Door" && !readTarget(READ.aimed);
       return r;
     });
     check(
@@ -5883,7 +5883,8 @@ hide people
         Math.min(...LEVEL.floorh.flat()) === 0 &&
         !!CUR.fh;
       // the plan's pieces: stalls, cases to sit on, the lamp ring, a pier every 4 cells along each gallery, few props
-      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "caseSeat").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
+      r.dress =
+        G.stalls.length >= 3 && PROPS.filter(p => p.m === "caseSeat").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
       r.rhythm =
         G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") &&
         G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) &&
@@ -5973,7 +5974,10 @@ hide people
       const r = {},
         want = {
           "shop-pawn": ["Look at the suit", "Tag 31. One hull suit, worn. Pawned for rent. Thirty cells to redeem."],
-          "shop-debt": ["Read the board", "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture."],
+          "shop-debt": [
+            "Read the board",
+            "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture.",
+          ],
           "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
           "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
           "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
@@ -5998,10 +6002,14 @@ hide people
         introGo(id);
         r[id + "-nobench"] = !PROPS.some(p => p.m === "bench2") && !PROP_M.bench2;
       }
-      r.caseTop = Math.abs((PROP_M.caseSeat.Z * PROP_M.caseSeat.s * 2.24) - 0.42) < 0.02;
+      r.caseTop = Math.abs(PROP_M.caseSeat.Z * PROP_M.caseSeat.s * 2.24 - 0.42) < 0.02;
       return r;
     });
-    check("shops: five shops each with its words to read (the prompt shows, E puts the note up), at most 6 lamps, no vault; no bench2 in the Well or the docks; the cargo case seat top is 0.42 m", Object.values(shopsRead).every(Boolean), shopsRead);
+    check(
+      "shops: five shops each with its words to read (the prompt shows, E puts the note up), at most 6 lamps, no vault; no bench2 in the Well or the docks; the cargo case seat top is 0.42 m",
+      Object.values(shopsRead).every(Boolean),
+      shopsRead,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -6605,7 +6613,8 @@ hide people
       sim(0.3);
       r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
       talkPick(0);
-      sim(4); // (he takes the package under his cloak first, 18uc, then sets off)
+      sim(9, () => lifeOf("barbusy").state !== "done"); // (first the runner leaves the room, then the man takes the package under his cloak, 18uc, and sets off)
+      sim(0.1);
       // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
       r.card =
         !INTRO.lock &&
@@ -7755,7 +7764,7 @@ hide people
               mdx = mdy = 0;
             }
           };
-          sim(6);
+          sim(6 + INTRO_DATA.wake.before.len); // (Hob is heard down the row first, then the knocks and the waking)
         });
       };
     await openLift();
@@ -7847,14 +7856,18 @@ hide people
       const r = {};
       INTRO.on = true;
       openSuit(1);
-      r.cats = ITEM_CATS.every(c => c.items().length === 1 && c.items()[0].id === "none");
-      r.slots = wornSlots().every(w => !w[2]);
+      // the story's kit (18za): every shelf says Nothing but the clothes on your back, and no quick slot holds anything else
+      r.cats = ITEM_CATS.every(c => {
+        const l = c.items();
+        return l.length === 1 && l[0].id === (c.id === "outfit" ? GEAR_ST.worn.outfit : "none");
+      });
+      r.slots = wornSlots().every(w => (w[1] === "outfit") === !!w[2]);
       r.text = !/Skitter|Warden|Hush|Vest|Charge packs/.test($("menu").textContent);
       closeSuit();
       return r;
     });
     check(
-      "intro: the suit menu is empty in the intro (no weapons, armour, gear or quick slots)",
+      "intro: the suit menu holds only the clothes on your back in the intro (no weapons, armour, gear or quick slots)",
       Object.values(empty).every(Boolean),
       empty,
     );
@@ -7905,9 +7918,11 @@ hide people
       introGo("dry-cell");
       r.barToast = $("toast").style.display !== "none" && $("toast").textContent.includes("Meet the man");
       const st = personById(LEVEL.meet.who);
+      sim(0.5); // (coming in from the vestibule starts his scene with the runner he turns away, 18uc: he is free once the runner goes)
       P.x = st.x - 1.2;
       P.y = st.y;
       P.a = 0;
+      sim(20, () => !TALK.p);
       sim(0.3);
       r.talk = TALK.p === st && $("prompt").style.display === "none"; // he speaks as you come near: no "Talk to Stranger" under his line
       endTalk();
@@ -8297,6 +8312,107 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       "intro: a life scene that finished stays finished when you come back to its level",
       Object.values(kept).every(Boolean),
       kept,
+    );
+    // ---- the story's kit (js/18za-kit.js): you own what you woke with, bought, found or took ----
+    await openLift();
+    const kit = await rv(() => {
+      const r = {},
+        K = AMBUSH_DATA.kit;
+      // from the moment you wake: no rounds, stims, noise-makers, armour or suit, the demo's build put away
+      r.woke =
+        KIT.on &&
+        BUILD === "none" &&
+        S.res + S.mag + S.stims + S.decoys + (S.smokes || 0) === 0 &&
+        S.armor === "none" &&
+        !GEAR_ST.own.includes("hullrunner") &&
+        S.cr === INTRO_DATA.cells.start;
+      for (const f of [toggleGun, swapWeapon, cycleWeapon, throwDecoy, useStim, melee]) f();
+      sim(0.2);
+      r.keys = !S.armed && !(P.mel > 0);
+      // the sidearm is on you from the sale: the warden's piece here, loaded, in the suit menu, and it stays put away in the intro
+      questSet("gun", 0, "stolen");
+      const w = itemCat("weapons").items();
+      r.sale = KIT.gun && w.length === 1 && w[0].n === WVARS.pistol[K.gun.stolen[1]].n && S.mag === MAGN() && S.res === 0;
+      toggleGun();
+      sim(0.1);
+      r.holstered = !S.armed;
+      // aboard it goes into the footlocker; out of it again with its spare rounds
+      INTRO.on = false;
+      emit("story", { at: "aboard" });
+      sim(0.1);
+      r.stowed = !KIT.gun && itemCat("weapons").items()[0].id === "none" && (toggleGun(), !S.armed);
+      emit("story", { at: "gun" });
+      r.gun = KIT.gun && S.armed && S.res === K.gun.stolen[2] && weaponNow().v.n === WVARS.pistol[K.gun.stolen[1]].n;
+      // the HUD leaves out what you have none of
+      updHud(1 / 60);
+      r.hud = !/STIMS|NOISE/.test($("hud").textContent + $("ammo").textContent) && $("ammo").textContent.includes(String(S.mag));
+      S.stims = 1;
+      S.decoys = 2;
+      updHud(1 / 60);
+      r.hudHas = /STIMS 1/.test($("hud").textContent) && /NOISE-MAKERS 2/.test($("ammo").textContent);
+      S.stims = S.decoys = 0;
+      // a guard's `carry` is on its body; chest armour goes on only if it beats yours; a body's suit becomes yours
+      const e = mkFoe({
+        name: "Spacer",
+        x: P.x + 1,
+        y: P.y,
+        suit: K.suit,
+        carry: [
+          ["sidegun", 1],
+          ["decoy", 2],
+          ["vest", 1],
+        ],
+      });
+      ENEMIES.push(e);
+      Object.assign(e, { hp: 0, dead: true, dieT: 1 });
+      emit("kill", { who: e, how: "takedown" });
+      const ids = bodyItems(e).map(x => x.id);
+      r.body =
+        ["uniform", "cells", "sidegun", "decoy", "vest"].every(k => ids.includes(k)) && /soft suit/.test(bodyItems(e)[0].n);
+      for (const id of ids) takeFromBody(e, id);
+      r.took =
+        KIT.second && S.decoys === 2 && S.armor === "vest" && GEAR_ST.own.includes(K.suit) && e.stripped && !BAG.uniforms.length;
+      r.listed =
+        itemCat("weapons").items().length === 2 &&
+        itemCat("suit").items()[0].id === K.suit &&
+        itemCat("armour").items()[0].id === "vest";
+      // the lock: shut without a suit, or without any gun
+      const q1 = { no: null };
+      emit("lockout", q1);
+      GEAR_ST.own = [];
+      const q2 = { no: null };
+      emit("lockout", q2);
+      r.lock = !q1.no && q2.no === K.noSuit;
+      // going down: what you came into the room with, not a build's kit, and your cells stay yours
+      S.cr = 9;
+      const res0 = S.res;
+      kitKeep();
+      S.res = 3;
+      S.decoys = 0;
+      resetRoom();
+      r.down = S.res === res0 && S.decoys === 2 && S.cr === 9 && S.armor === "vest" && S.stims === 0;
+      // the kit is part of a save
+      const sv = JSON.parse(JSON.stringify(SAVERS.kit.save()));
+      r.saved = sv.on && sv.gun && sv.second && sv.have.res === S.res;
+      // Start over: the demo's kit again
+      startOver();
+      r.over =
+        !KIT.on &&
+        BUILD === "runGun" &&
+        S.res >= 60 &&
+        S.stims >= 2 &&
+        S.armor === "vest" &&
+        GEAR_ST.own.includes("hullrunner") &&
+        !HUD_BARE;
+      SAVERS.kit.load(sv);
+      r.loaded = KIT.on && KIT.gun && KIT.second && HUD_BARE;
+      SAVERS.kit.load({ on: false });
+      return r;
+    });
+    check(
+      "kit: in the story you own what you woke with, bought, found or took (nothing at first, the sidearm from its sale, into and out of the footlocker, a boarder's gun, armour and suit off the body, the lock shut without a suit, going down gives no demo kit, saved; Start over gives the demo's kit back)",
+      Object.values(kit).every(Boolean),
+      kit,
     );
     check("lift/chat: no page errors", rerrs.length === 0, rerrs.slice(0, 3));
     await rc.close();

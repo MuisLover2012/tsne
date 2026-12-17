@@ -15,8 +15,20 @@
       { ...SP, suit: 14, dark: 15, acc: 2, maskc: 15, build: 2, collar: "high", hood: 15 },
       { ...SP, suit: 15, dark: 0, acc: 2, belt: 0, build: 1, collar: "high" },
     ],
-    // a boarder, as a guard of a level (js/06-level.js mkFoe)
-    boarder = (name, x, y, fa, look, more = {}) => ({ name, x, y, fa, net: "spacers", rank: 0.55, wear: LOOKS[look], ...more });
+    // a boarder, as a guard of a level (js/06-level.js mkFoe). Each wears a vac suit you can take off the body (`suit`, a gear id,
+    // js/18a-gear.js) and carries its gun and spare charge packs, plus whatever `more.carry` adds (js/18e-loot.js, js/18za-kit.js)
+    boarder = (name, x, y, fa, look, more = {}) => ({
+      name,
+      x,
+      y,
+      fa,
+      net: "spacers",
+      rank: 0.55,
+      wear: LOOKS[look],
+      suit: "spacer",
+      ...more,
+      carry: [["sidegun", 1], ["cells", 8], ...(more.carry || [])],
+    });
 
   window.AMBUSH_DATA = {
     // the quest in the log while it runs: no goal yet, just where you are in it
@@ -29,9 +41,30 @@
         "Survive",
         "Take a gun from the footlocker",
         "Clear your ship",
+        "Take a vac suit off one of them (search a body)",
         "Cross to their ship",
         "Fight through their ship",
       ],
+    },
+    // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
+    kit: {
+      // who you are, on the Character screen
+      who: { n: "Runner", d: "A small ship, a late rent, no crew and no flag. What you carry you bought, found or took." },
+      // the sidearm from the Well by how you got it (the gun quest's outcome; `none`: a test that skipped the quest): its type
+      // and make (js/15a-weapons.js WVARS: 3 the old heavy one off the pawn hook, 0 a warden's), and the spare rounds packed
+      // with it in the footlocker
+      gun: { buy: ["pistol", 3, 14], haggle: ["pistol", 3, 14], stolen: ["pistol", 0, 18], none: ["pistol", 3, 14] },
+      // a boarder's gun (their `carry`: sidegun): the first you take is your second gun, the next give only their charge pack
+      second: ["smg", 0],
+      spare: 6,
+      took: "Their gun, and it's yours now.<br><small>Tab (or Y) swaps guns</small>",
+      spareTook: "You have one of these. You take the charge pack out of it.",
+      suit: "spacer", // the suit they wear (js/18a-gear.js)
+      // your runner's lock stays shut while you have no suit that holds air, or no gun at all
+      noSuit: "No suit. Yours hangs in the pawn shop, tag thirty-one.<br><small>Theirs hold air. Take one off a body</small>",
+      noGun: "Not out there with empty hands.<br><small>Your sidearm is in the footlocker by the helm</small>",
+      later: { res: 40, stims: 1, decoys: 2 }, // a test start past the boarded ship: what you would have by then
+      cells: 6, // your cells when a test starts the story at the ambush
     },
     // the dock: your answer to "Which one is yours?", the black, and you're at Runner Seven's lock with him
     dock: { answer: "Berth four. The small one, with the patches.", fade: 1.2 },
@@ -242,9 +275,18 @@
               [12.6, 6.6],
               [9.6, 6.6],
             ],
+            carry: [["stim", 1]],
           }),
-          boarder("Spacer", 5.6, 6.5, 0, 2, { temper: "reckless" }),
-          boarder("Spacer", 2.6, 6.5, 0, 3, { heavy: true, temper: "steady" }),
+          boarder("Spacer", 5.6, 6.5, 0, 2, { temper: "reckless", carry: [["decoy", 2]] }),
+          boarder("Spacer", 2.6, 6.5, 0, 3, {
+            heavy: true,
+            temper: "steady",
+            carry: [
+              ["vest", 1],
+              ["seal", 1],
+              ["stim", 1],
+            ],
+          }),
         ],
       },
     ],
@@ -296,14 +338,14 @@
               [14.5, 5],
             ],
           }),
-          boarder("Spacer", 24.5, 8.2, Math.PI, 1, { temper: "tactical" }),
+          boarder("Spacer", 24.5, 8.2, Math.PI, 1, { temper: "tactical", carry: [["stim", 1]] }),
           boarder("Spacer", 31, 9.4, -0.3, 2, {
             patrol: [
               [31, 9.4],
               [43, 9.4],
             ],
           }),
-          boarder("Spacer", 43.5, 2.5, Math.PI, 3, { heavy: true }),
+          boarder("Spacer", 43.5, 2.5, Math.PI, 3, { heavy: true, carry: [["decoy", 2]] }),
           boarder("Spacer", 27.5, 19.6, Math.PI / 2, 0, {
             patrol: [
               [27.5, 19.6],
@@ -311,8 +353,8 @@
               [16, 26],
             ],
           }),
-          boarder("Spacer", 33.5, 26.2, Math.PI, 1, { temper: "reckless" }),
-          boarder("Spacer", 40, 22, Math.PI, 2, { heavy: true, temper: "steady" }),
+          boarder("Spacer", 33.5, 26.2, Math.PI, 1, { temper: "reckless", carry: [["stim", 1]] }),
+          boarder("Spacer", 40, 22, Math.PI, 2, { heavy: true, temper: "steady", carry: [["plate", 1]] }),
         ],
       },
     ],

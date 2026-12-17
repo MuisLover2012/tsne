@@ -137,7 +137,10 @@ cast t2 = item tin at 4.05 1.47 0.32 face N hidden
     const chats = {
       "pawnIn-pell": [
         "Nothing in here was meant to be sold. It just ended up that way.",
-        [["What's the oldest thing?", "The console. Nobody knows what it does. It hums when it's cold."]],
+        [
+          ["What's the oldest thing?", "The console. Nobody knows what it does. It hums when it's cold."],
+          ["That hull suit is mine.", "Tag thirty-one. It was. Thirty cells and it is again. Not before."],
+        ],
       ],
       "clinicIn-sef": [
         "Sit if you can. Stand if you can't. No cells, no cot.",

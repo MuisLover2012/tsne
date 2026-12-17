@@ -44,10 +44,21 @@ function ambQuest(on) {
       },
       { t: D.steps[2], done: () => AMBU.gun, where: () => (AMBU.stage === 2 && !AMBU.gun ? { x: G.x, y: G.y } : null) },
       { t: D.steps[3], done: () => AMBU.cleared },
-      { t: D.steps[4], done: () => AMBU.stage >= 4 },
-      { t: D.steps[5], done: () => AMBU.stage >= 5 },
+      { t: D.steps[4], done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
+      { t: D.steps[5], done: () => AMBU.stage >= 4 },
+      { t: D.steps[6], done: () => AMBU.stage >= 5 },
     ],
   });
+}
+// do you own a suit that holds air (your own hangs in the pawn shop: theirs is the one to take, 18e-loot)
+const ambSuited = () => GEAR_ST.own.some(id => GEAR[id] && GEAR[id].slot === "suit");
+// the nearest body that still wears its suit (the compass mark while you have none)
+function ambSuitAt() {
+  if (AMBU.stage < 2 || AMBU.stage > 3 || ambSuited()) return null;
+  const near = ENEMIES.filter(e => e.dead && e.suit && !e.stripped && !e.hidden).sort(
+    (a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y),
+  )[0];
+  return near ? { x: near.x, y: near.y } : null;
 }
 // go to a level keeping everything of yours (as the intro does), standing at its spawn
 function ambGo(id) {
@@ -64,6 +75,7 @@ function ambushStart() {
   INTRO.on = false;
   INTRO.lock = null;
   introQuest(false);
+  emit("story", { at: "aboard" }); // your sidearm rides in the footlocker by the helm (the story's kit, 18za)
   AMBU.stage = 1;
   AMBU.gun = AMBU.cleared = AMBU.flying = false;
   ambQuest(true);
@@ -388,6 +400,7 @@ function ambRunnerAt() {
 // the footlocker: your sidearm, and the gun is yours to use from now on
 function ambTakeGun() {
   AMBU.gun = true;
+  emit("story", { at: "gun" }); // the one you got in the Well, with its spare rounds (18za)
   S.armed = true;
   snd("draw");
   toast(AMBUSH_DATA.ship.tookBy[questOf("gun").out] || AMBUSH_DATA.ship.took, 3); // the gun you got for the drive, if you did
@@ -398,11 +411,11 @@ on("built", () => {
   const G = AMBUSH_DATA.ship.gun;
   CUR.things.push({ x: G.x, y: G.y, n: G.n, a: () => (AMBU.gun ? "empty" : G.a), f: () => !AMBU.gun && ambTakeGun() });
 });
-// each frame aboard: no gun until you've taken it; the last boarder down clears your ship, the last spacer down their deck
+// each frame aboard: the last boarder down clears your ship, the last spacer down their deck (no gun in your hands until you
+// have one: the story's kit, 18za)
 function ambTick(dt) {
   if (AMBU.startAt >= 0) return ambHandover();
   if (AMBU.hold) return ambHoldTick();
-  if (AMBU.stage === 2 && !AMBU.gun) S.armed = false;
   if (AMBU.cardT >= 0) return ambCard(dt);
   if (MODE !== "walk" || CUT.on || !ENEMIES.length || ENEMIES.some(e => !e.dead)) return;
   if (AMBU.stage === 2 && LEVEL.id === AMBUSH_DATA.ship.level) {
@@ -427,13 +440,14 @@ function ambCard(dt) {
   el.style.opacity = k.toFixed(2);
   if (t >= 8) AMBU.cardT = -1;
 }
-// your runner made afresh (a load, going down aboard or out there): once she's cleared she stays clear, and you're by the lock
+// your runner made afresh (a load, going down aboard or out there): once she's cleared she stays clear (the boarders lie where
+// they stood, their suits still on them to take), and you're by the lock
 on("reset", () => {
   if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
   const L = lifeOf("ambush-blast");
   if (L && !AMBU.hold) ((L.state = "done"), (L.t = L.dur)); // the boarding is over: its people are the guards now
   if (!AMBU.cleared) return;
-  ENEMIES = [];
+  for (const e of ENEMIES) Object.assign(e, { dead: true, hp: 0, dieT: 1 });
   [P.x, P.y, P.a] = AMBUSH_DATA.ship.lock;
   ambRunnerAt();
 });
@@ -498,6 +512,7 @@ function ambushTry(part) {
   if (!part) return ambushStart();
   INTRO.on = false;
   ambQuest(true);
+  emit("story", { at: "aboard" });
   if (part === "flight") return ambFlight();
   if (part === "blast") return ambBlast();
   ambGo(AMBUSH_DATA.ship.level);
@@ -507,6 +522,7 @@ function ambushTry(part) {
   AMBU.stage = 3;
   ENEMIES = [];
   ambRunnerAt();
+  emit("story", { at: "later" }); // the sidearm, their gun and one of their suits: what you would have by now (18za)
   S.armed = true;
   if (part === "eva") return startEVA();
   ambEnterDeck();

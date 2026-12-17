@@ -42,6 +42,11 @@
 //   prompt    { t, cb }          nothing else is on E: a system may fill in words and what E does (13a)
 //   takedown  { who, how }       a takedown from behind starts (13b): how "choke" or "quick"; a listener may change it
 //   bodyprompt { who, n, act }   you're by a body (13m): a listener may set the prompt's words and what E does
+//   took      { who, id }        you took something off a body (18e): id is the loot kind, or "uniform"
+//   lockout   { no }             you want out of an airlock (17-eva startEVA): a listener may keep it shut by giving the reason
+//   story     { at, part }       the story reached a point that changes what you own (18za-kit): "start" you wake with
+//                                nothing, "aboard" your sidearm goes into the footlocker, "gun" you take it out, "later" a test
+//                                start past the boarded ship
 const BUS = {};
 // listen for an event; returns a function that stops listening
 function on(ev, fn) {

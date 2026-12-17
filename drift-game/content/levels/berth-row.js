@@ -225,7 +225,7 @@
     r.west("locker", 1.35);
     r.west("jacket", 1.95, 0.3);
     r.west("framePic", 2.9, 0.55);
-    r.east("noticeSlip", 1.05, 0.55); // the rent notice by the door (intro.notice: E reads it)
+    r.east("noticeSlip", 1.05, 0.55); // the rent notice by the door (the level's `reads`: E reads it)
     lamps.push({ x: 8.9, y: 11.4, z: 1.05, r: 3.2, i: 1.0, c: [255, 190, 120], cone: false });
     lamps.push({ x: 9.35, y: 12.6, z: 0.5, r: 1.6, i: 0.9, c: [255, 200, 130], hang: true, cone: false }); // the desk lamp's pool
     // the bathroom (8, 14): toilet against the south wall, basin and mirror cabinet on the east wall, a towel rail on the west wall
@@ -309,8 +309,11 @@
       // (the middle of its face x, y, its width, bottom and top), which faces west
       mirror: { stand: [8.32, 14.3, -0.12], glass: [8.968, 14.3, 0.19, 0.536, 0.817] },
       goal: { x: 31.5, y: 7.9 },
-      notice: { x: 9.85, y: 10.05 }, // the rent slip on the east wall (INTRO_DATA.notice)
     },
+    // the rent slip on the east wall of Berth 31, by the door (js/18wa-reads.js): Hob is named before he knocks
+    reads: [
+      { x: 9.85, y: 10.05, ask: "Read the notice", note: "BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB" },
+    ],
     market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7.6]] },
     people: [
       {

@@ -71,7 +71,7 @@
     stallA: ["Hot broth, real salt. Two cells a cup.", [["Real salt?", "Real enough."]]],
     stallB: ["Charge packs, tested. Mostly tested.", [["Mostly?", "The ones that fail, I test again."]]],
     shopper: ["Don't buy the broth. Trust me.", [["Why not?", "Ask what the salt is."]]],
-    sitA: ["Sit if you want. Bench doesn't care.", [["Waiting for someone?", "For the shift bell. Same as everyone."]]],
+    sitA: ["Sit if you want. Crate doesn't care.", [["Waiting for someone?", "For the shift bell. Same as everyone."]]],
     sitB: ["The fountain ran once. Before my time.", [["What happened?", "Someone needed the pump more."]]],
     drunk: ["The door's always open. They just never let you out.", [["Good bar?", "Only bar. That makes it good."]]],
     eater: ["Best meal in the Well. Only meal in the Well.", [["Worth a cell?", "It's hot. That's worth a cell."]]],

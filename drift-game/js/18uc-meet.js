@@ -23,7 +23,7 @@ function meetActing() {
   const L = meetScene();
   return !!L && INTRO.on && INTRO.step >= 5 && L.state !== "done";
 }
-// the runner has gone from the room (the scene says so, 'busyfree': the world waits while you talk, so he must be gone first): he is free to talk
+// the runner has left the counter (the scene says so, 'busyfree', two seconds into his walk out): the man is free to talk
 const meetFree = L => !!INTRO.busy || L.state === "done";
 // put the scene at its gate: the runner gone, the man at the counter with his hand on the package
 function meetSettle(L) {

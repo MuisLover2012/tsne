@@ -64,6 +64,7 @@ function introStart(build) {
   INTRO.hint = false;
   INTRO.paid = false;
   introGo("berth-row");
+  emit("story", { at: "start" }); // nothing on you but your clothes from here on (the story's kit, 18za)
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
   GEAR_ST.worn.outfit = "pyjamas";
@@ -216,18 +217,6 @@ on("built", () => {
       n: "Locker",
       a: () => INTRO_DATA.locker,
       f: introDress,
-    });
-  }
-  if (I && I.notice) {
-    const N = INTRO_DATA.notice; // the rent slip: readable all through the intro, never while a scene holds you
-    CUR.things.push({
-      get x() {
-        return live(() => !INTRO.lock && !TALK.p) ? I.notice.x : -99;
-      },
-      y: I.notice.y,
-      n: N.name,
-      a: () => N.verb,
-      f: () => toast(N.text, 5),
     });
   }
   for (const e of LEVEL.exits || [])
@@ -565,39 +554,8 @@ on("tick", d => {
   seen[k] = 1;
   toast(say, 6);
 });
-// in the intro your pack is empty: no guns, armour, ammo or gear anywhere in the suit menu (a stand-in "Nothing" on every shelf), no
-// worn slots, and the wheel's Inventory card shows only your cells (the money is S.cr, shown by the HUD)
-const NOTHING = {
-  id: "none",
-  n: "Nothing",
-  q: "",
-  d: "You carry nothing of this kind.",
-  owned: false,
-  acts: [],
-  model: () => voxModel(2, 2, 2, () => 0),
-};
-for (const c of ITEM_CATS) {
-  const all = c.items;
-  c.items = () => (INTRO.on ? [NOTHING] : all());
-}
-const hubLeft = HUB.find(h => h.at === "left"),
-  subAll = hubLeft.sub;
-hubLeft.sub = () => (INTRO.on ? S.cr + " cells" : subAll());
-// no body armour shows over what you wear in the intro (you carry none of it there)
-const gearLookAll = gearLook;
-gearLook = (...a) => {
-  const o = gearLookAll(...a);
-  if (INTRO.on && o.plates) delete o.plates.chest;
-  return o;
-};
-const wornSlotsAll = wornSlots;
-wornSlots = () => wornSlotsAll().map(w => (INTRO.on ? [w[0], w[1], null] : w));
-// and you are only going for a drink: no gun (H, Tab, 1, 2, T), nothing to throw (G, N), no stims, no fists or takedowns (a punch
-// would send the man you are meeting running, and the intro could not end)
-for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useStim", "melee", "takedownTarget"]) {
-  const f = window[k];
-  window[k] = (...a) => (INTRO.on ? null : f(...a));
-}
+// (what you carry in the intro, the clothes on your back and nothing else, and what you can't do there, draw a gun, throw, punch:
+// the story's kit, js/18za-kit.js)
 // stop whatever holds you (a lock, the lift ride, the arrival, a door's fade, the card) for a load or Start over; a ride cut short
 // stops its hum with it
 function introHalt() {

@@ -54,8 +54,6 @@ const INTRO_DATA = {
     hint: ["Someone's at the door. Walk to it (W A S D, look with the mouse).", "{key}: open the door"],
     hintNear: 2.6,
   },
-  // the slip on the wall of Berth 31 (E reads it, before and after the door)
-  notice: { verb: "Read the notice", name: "Notice", text: "BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB" },
   notDressed: "Not like this. Get dressed first: the locker by the door.",
   // what each step says when it starts (a toast), and a line on each new place as you reach it
   steps: {
@@ -162,7 +160,7 @@ const INTRO_DATA = {
       },
       job: { say: "This. I need to get this to the Concord. It, and me. Three lanes out. I'll pay a thousand cells.", hub: true },
       price: {
-        say: "Yes. Half when we cast off, half on the Concord's dock. You've counted it twice already. I watched you do it.",
+        say: "Yes. Paid on the Concord's dock. Not a cell before. You've counted it twice already. I watched you do it.",
         hub: true,
       },
       who: {

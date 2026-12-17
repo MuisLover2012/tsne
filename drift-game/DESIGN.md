@@ -262,3 +262,37 @@ A line to work from, not a script. Where the bible leaves a thing open, it is ma
 - **Procedural emptiness.** Starfield's empty planets are a lesson, and we have none. Every wreck is hand-built, even if small. A graveyard of eight wrecks that are mostly the same is worse than three good ones.
 - **Limited dialogue wheels.** The player must be able to predict what their character will say. Our chat options are full labels with the real reply visible; keep it so. Do not shorten them into paraphrase labels.
 - **Join-everything factions, a thin main story, locked content without warning.** See rules 9 and 8, and put the best writing on the main line.
+
+## 8. Introducing a person
+
+Nobody walks into the story out of nothing. Before someone matters, the world has to have made room for them. Six rules, each
+with how the intro does it now (js/18u-intro.js, js/18uc-meet.js, content/life/).
+
+1. **Heard before seen.** A voice, a knock, a name in someone else's mouth. Hob is two doors down the row collecting rent before
+   he reaches yours ("Two days, Hob. Two days."), and a neighbour warns through the wall. The man in the cloak is talked about
+   in the Well ("The cloak's still in the Dry Cell. Third bell now.") before you go in.
+2. **In the middle of their own business.** When you first see them they are doing something that is not about you. The man at
+   the bar is turning another runner away; his hand is on the package. He says "Wait." if you push in.
+3. **A reason on both sides, said out loud.** Why they want you, and why you would say yes. The man wants a runner with no crew
+   and no flag who owes rent ("A crew talks. A flag asks whose cargo."). You want a thousand cells and know it is too much.
+4. **A small test before trust.** They ask for one thing first. He will not take an unarmed runner through the lanes: the
+   sidearm quest. How you pass it is remembered and remarked on.
+5. **The name comes from the world.** Their name is said by someone, written on a door or a tag, or earned. Until then the game
+   calls them what you would: "the man at the bar", "Stranger". (Hob signs the rent notice on your door.)
+6. **A trace after.** When they leave the scene, something stays: a line someone says about them, a thing they left, a debt.
+
+Checklist for a new person: who says their name first, what are they doing when you arrive, what do they want from you and you
+from them, what is the test, and what is left behind when they go.
+
+## 9. What you carry
+
+The demo room hands out a full kit. The story does not (js/18za-kit.js, numbers in content/ambush.js `kit`).
+
+- **You own what you woke with, bought, found or took.** You wake with your clothes and three cells. Your own hull suit hangs in
+  the pawn shop with a tag on it, pawned for rent: the world shows you what you lost before the story needs it.
+- **Every piece has a moment.** The sidearm is the quest's reward and comes out of the footlocker when you are hunted on your
+  own ship. Their gun, their charge packs, a stim and noise-makers come off the first boarders you drop. The heavy one's vest
+  is the first armour you wear. Their vac suit is the only way across: the lock stays shut until you have taken one off a body.
+- **Going down costs the fight, not the kit.** You come back with what you had when you entered the room.
+- **A thing you cannot use is not shown.** No counters for things you have none of, no keys that draw a gun you do not have.
+- When a new place gives the player something, write down where it came from and who had it before.

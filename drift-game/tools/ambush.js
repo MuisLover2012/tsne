@@ -190,23 +190,112 @@ const SHOTS = process.argv.includes("--shots");
     run(0.2);
   });
   check("no gun before the footlocker", await ev(() => !S.armed));
+  // the story's kit (js/18za-kit.js): nothing on you but your clothes, none of the demo's rounds, stims, noise-makers or armour
+  check(
+    "nothing on you: no rounds, stims, noise-makers or armour, an empty suit menu but for your clothes",
+    await ev(
+      () =>
+        KIT.on &&
+        !KIT.gun &&
+        S.res + S.stims + S.decoys === 0 &&
+        S.armor === "none" &&
+        ITEM_CATS.every(c => c.id === "outfit" || c.items()[0].id === "none") &&
+        wornSlots().every(w => w[1] === "outfit" || !w[2]),
+    ),
+    await ev(() => [S.res, S.stims, S.decoys, S.armor, ITEM_CATS.map(c => c.items()[0].n)]),
+  );
   await ev(() => {
     const T = CUR.things.find(t => t.n === AMBUSH_DATA.ship.gun.n);
     T.f();
     run(0.5);
   });
-  check("the footlocker gives your sidearm", await ev(() => AMBU.gun && S.armed));
+  check(
+    "the footlocker gives your sidearm: the one from the Well, loaded, with its spare rounds",
+    await ev(() => {
+      const [t, i, n] = AMBUSH_DATA.kit.gun.none;
+      return AMBU.gun && S.armed && KIT.gun && gunKind() === t && WPICK[t] === i && S.mag === MAGN() && S.res === n;
+    }),
+    await ev(() => [weaponNow().v.n, S.mag, S.res]),
+  );
+  // a boarder goes down: its gun, packs and what else it carries are on the body; going down yourself puts you back with what
+  // you came in with (not with a build's kit)
+  check(
+    "a boarder's body carries its gun and packs; taken, the gun is your second one; going down gives no demo kit back",
+    await ev(() => {
+      const e = ENEMIES[1],
+        r = {};
+      Object.assign(e, { hp: 0, dead: true, dieT: 1 });
+      emit("kill", { who: e, how: "takedown" });
+      r.body = bodyItems(e).map(x => x.id);
+      const res0 = S.res;
+      for (const id of ["sidegun", "cells", "stim"]) takeFromBody(e, id);
+      r.got = KIT.second && S.res > res0 && S.stims >= 1;
+      swapWeapon();
+      run(0.2);
+      r.swap = SLOT === 1 && gunKind() === AMBUSH_DATA.kit.second[0] && S.armed;
+      resetRoom();
+      run(0.2);
+      r.back =
+        S.res === AMBUSH_DATA.kit.gun.none[2] && S.stims === 0 && S.decoys === 0 && S.armor === "none" && KIT.gun && S.armed;
+      const T = CUR.things.find(t => t.n === AMBUSH_DATA.ship.gun.n);
+      r.alive = ENEMIES.filter(q => !q.dead).length === 4 && T.a() === "empty";
+      return ["uniform", "sidegun", "cells", "stim"].every(k => r.body.includes(k)) && r.got && r.swap && r.back && r.alive
+        ? true
+        : r;
+    }),
+  );
   await ev(() => {
     for (const e of ENEMIES) ((e.hp = 0), (e.dead = true));
     run(0.5);
   });
   check("the ship cleared", await ev(() => AMBU.cleared && AMBU.stage === 3 && CB.from === "runner-boarded"));
+  // the lock stays shut without a suit: yours hangs in the pawn shop, theirs are on the bodies
   await ev(() => {
     const T = CUR.things.find(t => t.n === "Airlock");
     T.f();
     run(0.2);
   });
-  check("out of her lock, by your runner", await ev(() => MODE === "eva" && ES.ship && EF.on && EF.on.id === "ambush-crossing"));
+  check(
+    "no suit: the lock stays shut and says why; the quest marks a body",
+    await ev(
+      () =>
+        MODE === "walk" &&
+        /No suit/.test($("toast").textContent) &&
+        trackedStep().t === AMBUSH_DATA.quest.steps[4] &&
+        !!trackedStep().where(),
+    ),
+    await ev(() => [MODE, $("toast").textContent, trackedStep().t]),
+  );
+  await ev(() => {
+    const b = ENEMIES.find(e => bodyItems(e).some(x => x.id === "uniform"));
+    window.suitItem = bodyItems(b)[0].n;
+    takeFromBody(b, "uniform");
+    window.stripped = b.stripped;
+    run(0.2);
+  });
+  check(
+    "a boarder's suit, taken off the body, is yours: in your Space suits, the body left in its undersuit, the step done",
+    await ev(
+      () =>
+        /soft suit/.test(window.suitItem) &&
+        window.stripped &&
+        GEAR_ST.own.includes(AMBUSH_DATA.kit.suit) &&
+        itemCat("suit").items()[0].id === AMBUSH_DATA.kit.suit &&
+        trackedStep().t === AMBUSH_DATA.quest.steps[5],
+    ),
+    await ev(() => [window.suitItem, GEAR_ST.own, trackedStep().t]),
+  );
+  await ev(() => {
+    const T = CUR.things.find(t => t.n === "Airlock");
+    T.f();
+    run(0.2);
+  });
+  check(
+    "out of her lock in their suit, by your runner",
+    await ev(
+      () => MODE === "eva" && ES.ship && EF.on && EF.on.id === "ambush-crossing" && GEAR_ST.worn.suit === AMBUSH_DATA.kit.suit,
+    ),
+  );
   await ev(() => run(7));
   check("their suits on the hull", await ev(() => EF.foes.length === 4));
   await shot("5-crossing");

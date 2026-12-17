@@ -17,7 +17,7 @@ const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
   { at: "up", tab: 2, sub: () => (SK.free ? "test mode" : skillPtsFree() + " points free") },
-  { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
+  { at: "right", tab: 0, sub: () => (BACKGROUND || BUILDS[BUILD]).n },
   { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
@@ -216,11 +216,12 @@ const ARMOR_ROWS = [
   ["Arms", "arms"],
   ["Legs", "legs"],
 ];
+let BACKGROUND = null; // who you are when it is not a build: { n, d } (the story sets it, 18za)
 const SUIT_TABS = [
   {
     n: "Character",
     draw() {
-      const b = BUILDS[BUILD],
+      const b = BACKGROUND || BUILDS[BUILD],
         row = (l, v, c = "") => `<tr class="${c}"><td>${l}</td><td>${v}</td></tr>`;
       return (
         `<div class="sCols"><div class="sDet">` +

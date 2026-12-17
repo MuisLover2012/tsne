@@ -177,6 +177,9 @@ function boxFaces(b, tile = 2.5) {
 // your own runner's lock (a level airlock with ship: true, while it holds station out in the open) the spacewalk is
 // round the runner itself, where it hangs, its breaches there to weld
 function startEVA() {
+  const q = { no: null };
+  emit("lockout", q); // a listener may keep the lock shut and say why (the story: no suit yet, no gun, 18za)
+  if (q.no) return void toast(q.no, 3.5);
   if (!suitUp()) return;
   if (!EVA_BOXES.length) buildStation();
   ES.ship = !!(LEVEL.airlock && LEVEL.airlock.ship && CB.from);

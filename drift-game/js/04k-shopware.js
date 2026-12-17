@@ -2,8 +2,8 @@
 // All at 64 voxels to a cell (1 voxel = 3.5 cm, 1 cell = 2.24 m). The front of a model is its high-y side: at facing PI/2 (S) it looks into
 // a room from a north wall. Colours past 15 glow (16 + the colour: 27 a lit cyan screen, 20 a lit amber lamp, 21 a lit green, 18 a red lamp).
 Object.assign(PROP_M, {
-  // a hull suit hung on a rack behind the pawn cage: the player's own, pale with a red band, helmet on with a dark visor, a paper tag
-  // tied to the belt; 0.9 m across, 1.96 m tall, boots just off the floor
+  // a hull suit hung on a rack behind the pawn cage: the player's own Hullrunner (18a-gear: pale steel, an orange band), helmet on
+  // with a dark visor, a paper tag tied to the belt; 0.9 m across, 1.96 m tall, boots just off the floor
   hullSuitRack: m64(26, 14, 56, k => {
     k.box(0, 25, 2, 11, 0, 1, 15); // the foot
     for (const x of [0, 25]) k.box(x, x, 6, 6, 0, 54, 14); // two posts
@@ -16,7 +16,7 @@ Object.assign(PROP_M, {
     k.bev(7, 19, 3, 10, 27, 39, 13, 1); // the torso
     k.box(9, 17, 10, 10, 30, 36, 14); // chest panel
     k.box(11, 12, 10, 10, 33, 35, 18); // a lamp on it
-    k.box(7, 19, 3, 10, 31, 32, 2); // the red band
+    k.box(7, 19, 3, 10, 31, 32, 3); // the orange band
     k.box(8, 18, 1, 2, 26, 38, 14); // the pack behind
     for (const x of [4, 20]) {
       k.box(x, x + 2, 4, 8, 19, 37, 13); // arms
@@ -111,22 +111,29 @@ Object.assign(PROP_M, {
   }),
   // a panel of bars in a steel frame, coarse on purpose (32 to a cell, so few faces to draw): the cage of the pawn shop (full) or the store's
   // wire; 1 cell wide, 1.96 m tall; with a hatch it has a gap 1.0 m wide at counter height over a worn ledge (top at 0.95 m)
-  wireCage: model(32, 4, 28, k => wireCage(k, false), 32),
-  wireHatch: model(32, 4, 28, k => wireCage(k, true), 32),
+  wireCage: model(32, 4, 28, k => wireCage(k), 32),
+  wireHatch: model(32, 4, 28, k => wireCage(k, "hatch"), 32),
+  wireShow: model(32, 4, 28, k => wireCage(k, "show"), 32),
 });
-// the bars of a cage panel (32 to a cell): posts at both ends and the middle, a rail top and bottom, bars every 5 voxels and two rails
-// between; with a hatch the bars are cut away at x 10..26, z 14..19 (a counter's ledge under it, a steel apron below, a lintel over it)
-function wireCage(k, hatch) {
-  const cut = (x, z) => hatch && x > 10 && x < 26 && z > 13 && z < 20;
-  for (const x of [0, 15, 31]) k.box(x, x, 1, 2, 0, 27, 15);
-  for (const z of [0, 27]) k.box(0, 31, 1, 2, z, z, 15);
-  for (let x = 5; x < 31; x += 5) for (let z = 1; z < 27; z++) if (!cut(x, z)) k.box(x, x, 2, 2, z, z, 14);
-  for (const z of [9, 18]) for (let x = 1; x < 31; x++) if (!cut(x, z)) k.box(x, x, 2, 2, z, z, 14);
-  if (!hatch) return;
-  for (const x of [10, 26]) k.box(x, x, 1, 2, 1, 26, 15);
-  k.box(10, 26, 1, 2, 20, 20, 15); // the lintel
-  k.box(10, 26, 1, 2, 1, 11, 14); // the apron under the ledge
-  k.box(10, 26, 0, 3, 12, 13, 13); // the ledge, worn bright (top at 0.95 m)
+// a cage panel (32 to a cell): a counter front (a steel apron up to a ledge worn bright, its top at 0.95 m), posts at both ends, a rail
+// on top, and above the ledge thin dark bars every 8 voxels with one rail between, so what is lit behind them shows. "hatch": the bars
+// are cut away at x 10..26, z 14..19, with posts and a lintel round the gap; "show": a wide framed opening from the ledge up, for the
+// piece on show behind it
+function wireCage(k, kind) {
+  const cut = (x, z) =>
+    (kind === "hatch" && x > 10 && x < 26 && z > 13 && z < 20) || (kind === "show" && x > 4 && x < 27 && z > 13 && z < 26);
+  k.box(0, 31, 1, 2, 1, 11, 14); // the apron under the ledge
+  k.box(0, 31, 0, 3, 12, 13, 13); // the ledge
+  for (const x of [0, 31]) k.box(x, x, 1, 2, 0, 27, 15);
+  k.box(0, 31, 1, 2, 27, 27, 15);
+  for (let x = 8; x < 31; x += 8) for (let z = 14; z < 27; z++) if (!cut(x, z)) k.box(x, x, 2, 2, z, z, 15);
+  for (let x = 1; x < 31; x++) if (!cut(x, 20)) k.box(x, x, 2, 2, 20, 20, 15);
+  if (kind === "hatch") for (const x of [10, 26]) k.box(x, x, 1, 2, 14, 20, 15);
+  if (kind === "show") {
+    for (const x of [4, 27]) k.box(x, x, 1, 2, 14, 26, 0);
+    k.box(4, 27, 1, 2, 26, 26, 0);
+  }
 }
 for (const m of ["hangGoods", "tagRow"]) Object.assign(PROP_M[m], { thru: true, noShadow: true });
-for (const m of ["hullSuitRack", "safeBox", "wireCage", "wireHatch", "toolTray", "dripStand"]) PROP_M[m].noVault = true;
+for (const m of ["hullSuitRack", "safeBox", "wireCage", "wireHatch", "wireShow", "toolTray", "dripStand"])
+  PROP_M[m].noVault = true;

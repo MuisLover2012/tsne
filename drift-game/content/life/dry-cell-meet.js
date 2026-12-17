@@ -1,7 +1,8 @@
 // ===== The man in the cloak at the counter before you meet him (js/18uc-meet.js plays it; LIFE.md, the intro's staging) =====
 // He is not standing about waiting for you: a runner with a crew patch is at the counter with him, and he turns them away. The
 // scene stands in for the man (a person of the level, `stranger`, is hidden while it does, same spot, same look) so that his hand
-// can rest on the brown package on the counter. It starts when you come in from the vestibule, the runner leaves, and then the
+// can rest on the brown package on the counter. It starts when you come in from the vestibule, the runner leaves (`busyfree` two
+// seconds into his walk: the man is free to talk from then), and then the
 // clock waits at the gate `tuck` (the man at the counter, hand on the package) until your talk is over: he takes the package
 // under his cloak (the same `hold pkg cloak` as in the ambush) and the scene ends. Who is where, and the gate, are in 18uc.
 (() => {
@@ -35,15 +36,13 @@ cast pkg = item package at 8.62 6.12 0.5
 8.6   say rn "My crew would ask who's behind it." for 2.2
 11.4  say man "That is why not you." for 1.6
 13.2  rn walk to 9.5 4.3, 6.9 3.8, 6.2 5.5, 4.2 6.5, 2.4 6.5, 1.2 6.5 speed 1.6
+15.2  emit busyfree
 21.3  rn hide
-21.3  emit busyfree
 21.8  gate tuck
 21.9  man hold pkg cradle over .8
 22.0  man walk to 8.9 6.4 face NW speed .4
 22.7  man hold pkg cloak over .5
-23.3  man hide
-23.3  pkg hide
-23.3  wait 0.1
+23.3  wait 0.05
 `);
   // it starts as you come in from the vestibule (js/18uc-meet.js lets it, only while the meeting is still ahead)
   addLife("dry-cell", [{ scene: "barbusy", near: [3.0, 6.5, 2.4] }]);

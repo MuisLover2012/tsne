@@ -310,6 +310,16 @@ const GEAR = {
     look: { suit: 12, acc: 2, dark: 13, coat: false, collar: "high", helmet: 12, visor: 16 + 11, glove: 13, pack: 13 },
     mods: { walk: { mul: 0.88 }, run: { mul: 0.9 }, stealth: { add: -1 } },
   },
+  // not in any locker: you take it off a boarder's body (a guard's `suit`, 18e-loot)
+  spacer: {
+    slot: "suit",
+    n: "Spacer's soft suit",
+    d: "A boarder's vac suit: black, red marks on the chest, thin and quick to move in. It holds air. It was not cut for you.",
+    cr: 0,
+    ap: 60,
+    look: { suit: 15, acc: 2, dark: 0, coat: false, collar: "high", helmet: 15, visor: 16 + 2, glove: 0, pack: 0 },
+    mods: {},
+  },
 };
 // each piece's armour rating (ar), durability when new (dur) and weight in kg (wt). Clothes don't protect (0, 0); a
 // suit's durability is its integrity (ap above) and it protects by taking its share of each hit, not by rating. A
@@ -351,6 +361,7 @@ const GEAR_STATS = {
   greaves: [28, 140, 4.5],
   hullrunner: [0, 50, 9],
   vanguard: [0, 110, 18],
+  spacer: [0, 60, 6],
 };
 for (const [id, [ar, dur, wt]] of Object.entries(GEAR_STATS)) Object.assign(GEAR[id], { ar, dur: GEAR[id].ap || dur, wt });
 const GEAR_SLOTS = ["outfit", "head", "arms", "legs", "suit"];
@@ -401,6 +412,13 @@ function wearGear(id) {
   GEAR_ST.worn[g.slot] = GEAR_ST.worn[g.slot] === id && g.slot !== "outfit" ? null : id;
   applyGear();
   snd("draw");
+}
+// a piece of gear becomes yours (taken off a body, 18e): a second one like it only makes yours whole again
+function gainGear(id) {
+  if (!GEAR[id]) return;
+  if (!GEAR_ST.own.includes(id)) GEAR_ST.own.push(id);
+  delete GEAR_ST.ap[id];
+  delete GEAR_ST.dur[id];
 }
 // mend the suit you wear with one sealant
 function sealSuit() {

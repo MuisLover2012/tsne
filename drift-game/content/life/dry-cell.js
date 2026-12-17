@@ -84,7 +84,7 @@ cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice wo
 0     ln lean in .35
 0     ln loop leanTable leanTable every 1.3 bob .02
 0     ln feel bored .9
-12    say ln "Is it Tuesday?"
+12    say ln "Is it rent day?"
 >10   wait 0.1
 `);
   // what they say when you talk to them (E; js/18w-chat.js): one to three dry lines, the fleet's voice
@@ -150,7 +150,7 @@ cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice wo
       ],
     });
     addChat("dc-leaner", {
-      text: "Is it Tuesday?",
+      text: "Is it rent day?",
       opts: [["I don't know.", "Nobody does. Good. Then nothing's late."]],
     });
   }

@@ -25,12 +25,21 @@ const INSIDE = {
   floorK: 1.5,
   ceilK: 1.1,
   propSide: 0.32, // how dark a prop's voxel is against the room (the engine's side faces, 03-voxels drawVox)
+  // the room's lamp colour on what it lights (the door's `c` in the level's `insides`, a palette colour): the palette has no tints, so
+  // a share of the lit pixels take the lamp's colour instead, in the engine's 4x4 pattern (`BAY`, 01-core). From darkness `tintAt` (none) the share grows by
+  // `tintK` a step of light, up to `tintMax` on the room's faces and `tintProp` on its things (they keep their own colours)
+  tintAt: 0.6,
+  tintK: 0.22,
+  tintMax: 0.4,
+  tintProp: 0.16,
+  tintDim: 1.2, // how much darker the lamp's colour is drawn than the surface it falls on (a wash, not a lamp)
 };
 // the doors of the level in view by cell index, each { ix, iy, rx, ry, shop, box }: made the first time the level draws one
 let INS_DOORS = null,
   INS_LEVEL = null;
 // scratch for insidePixel: no allocation per pixel
-let INS_B = null; // the box being traced
+let INS_B = null, // the box being traced
+  INS_TINT = -1; // its lamp colour (-1: none)
 // the door at a wall cell of the level on screen (null if the level lists none there)
 function insideDoor(mx, my) {
   if (INS_LEVEL !== CUR.id) {
@@ -43,6 +52,7 @@ function insideDoor(mx, my) {
         rx: -d.dir[1], // to the right of someone looking into the room
         ry: d.dir[0],
         shop: d.shop,
+        tint: d.c ?? -1,
         box: null,
       };
   }
@@ -243,6 +253,7 @@ function insideBake(id) {
 // plane at perp, u (0..1, to the viewer's right) across the door cell, z0 the wall's foot. Traces the layers then the box
 function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
   if (!INSIDE.on) return 0;
+  INS_TINT = d.tint;
   const B = d.box || (d.box = insideBake(d.shop)),
     dt = rdx * d.ix + rdy * d.iy;
   if (dt < 1e-3) return 0;
@@ -275,7 +286,7 @@ function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
       P = ly[k];
     if (si < 0 || si >= P.w || zi < 0 || zi >= P.h) continue;
     const o = (P.h - 1 - zi) * P.w + si;
-    if (P.c[o] !== 255) return insideShade(P.c[o], P.s[o], perp + tau, x, y);
+    if (P.c[o] !== 255) return insideShade(P.c[o], P.s[o], perp + tau, x, y, INSIDE.tintProp);
   }
   const s = se + ds * tx,
     z = ze + dz * tx,
@@ -296,9 +307,14 @@ function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
   }
   i = Math.min(pic.w - 1, Math.max(0, i | 0));
   j = Math.min(pic.h - 1, Math.max(0, j | 0));
-  return insideShade(pic.c[j * pic.w + i], pic.s[j * pic.w + i], perp + tx, x, y);
+  return insideShade(pic.c[j * pic.w + i], pic.s[j * pic.w + i], perp + tx, x, y, INSIDE.tintMax);
 }
-// a baked texel's colour as seen from the eye: its baked darkness, the doorway's dimming, the air between
-function insideShade(c, s8, dist, x, y) {
-  return shade(c, s8 / 16 + INSIDE.dim + dist * FFK + DARK, x, y);
+// a baked texel's colour as seen from the eye: its baked darkness, the doorway's dimming, the air between; where the room's lamps
+// light it, a share of the pixels (at most `most`) take the lamp's colour
+function insideShade(c, s8, dist, x, y, most) {
+  const v = s8 / 16,
+    s = v + INSIDE.dim + dist * FFK + DARK;
+  if (INS_TINT >= 0 && v < INSIDE.tintAt && BAY[(y & 3) * 4 + (x & 3)] < Math.min(most, (INSIDE.tintAt - v) * INSIDE.tintK))
+    return shade(INS_TINT, s + INSIDE.tintDim, x, y);
+  return shade(c, s, x, y);
 }
