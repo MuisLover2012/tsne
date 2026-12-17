@@ -46,7 +46,7 @@
 //
 // The hallway: two bulkhead portals (a frame of wall with a one-cell opening) cut it into three pressure sections; pipes run
 // along its north wall, cold lamps every three cells, cargo parked against the south wall only. The bay: work lamps on posts
-// along the quay's rail, cargo marshalled in a block beside each bridge's mouth, benches on the west wall, an amber lamp over
+// along the quay's rail, cargo marshalled in a block beside each bridge's mouth, cargo cases to sit on along the west wall, an amber lamp over
 // every collar; the gulf is dark with a few dim lamps and cargo at the bottom. Rails on every drop.
 // Shared as DOCKS_GEO for the people in content/life/docks.js and the walk with the man (content/intro.js).
 (() => {
@@ -180,7 +180,7 @@
     ["cargoBox", 14.9, 22.58, 0.22, 0.66],
   );
   props.push(["crateDump", 25.0, 22.6, 0], ["trolley", 26.6, 22.45, N], ["binS", 31.4, 20.3, 0]);
-  props.push(["bench2", 32.4, 22.75, S]);
+  props.push(["caseSeat", 32.4, 22.75, Wd]);
   fx.push({ k: "sparks", x: 12.5, y: 20.1, z: 0.7, dir: [0, 1, 0.3], every: [5, 11], n: 3 }); // the panel the fitter works at
   lamp(12.5, 20.45, 0.75, AMBER, 0.9, 2.2); // the fitter's own work lamp, hung on the open panel
   props.push(["dockPanel", 12.5, HALL.y0 + 0.04, S, 0.42], ["dockCables", 15.4, 20.5, S, HALL.ceil - 0.8]); // open, its wiring out; cables down from the tray
@@ -224,7 +224,7 @@
     [28.5, 1.4, COLD],
   ])
     lamps.push({ x: 37, y, z: 3.6, r: 7, i, c }); // (their shafts show in the dock's air; the north one is weak, the south one gone)
-  // warm bracket lamps down the west wall, over the benches and the cargo; cold ones over the berth heads between the collars
+  // warm bracket lamps down the west wall, over the cases and the cargo; cold ones over the berth heads between the collars
   // (the two that lit nothing anyone needs are out)
   for (const [y, i] of [
     [6.2, 0],
@@ -251,7 +251,12 @@
     props.push(["cargoBox", 35.0, y, 0], ["cargoBox", 35.7, y, 0], ["cargoBox", 35.4, y + 0.03, 0.2, 0.66]);
     props.push(["cargoBox", 35.0, y + 0.7, 0], ["crateStack", 35.8, y + 0.75, 0.2], ["trolley", 36.9, y + 0.2, S]);
   }
-  props.push(["bench2", 34.25, 12.5, Wd], ["bench2", 34.25, 26.5, Wd], ["bench2", 34.25, 36.5, Wd], ["binS", 34.3, 25.4, 0]);
+  props.push(
+    ["caseSeat", 34.25, 12.5, Wd],
+    ["caseSeat", 34.25, 26.5, Wd],
+    ["caseSeat", 34.25, 36.5, Wd],
+    ["binS", 34.3, 25.4, 0],
+  );
   // what nobody came back for, in the corners and along the west wall: scrap at the quay's dark north end, a drum on its
   // side by the south block, water standing under each rust streak, litter by the bin
   props.push(

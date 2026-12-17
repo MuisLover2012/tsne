@@ -7,7 +7,7 @@
 // - parting: one going out for two years, one staying, at the south bridge's mouth
 // - watchers: two runners on the quay's rail, looking at the ships
 // - wardens: a warden pair walks the quay end to end
-// - waiting: one on a bench by the wall; a fitter at a panel and a dock hand resting in the hallway
+// - waiting: one on a case by the wall; a fitter at a panel and a dock hand resting in the hallway
 (() => {
   const G = DOCKS_GEO,
     f2 = n => n.toFixed(2),
@@ -56,7 +56,7 @@
     ],
     wardA: ["Keep to the quay, runner. The berths are crew only.", [["Just looking.", "Look from here."]]],
     wardB: ["Rail's there for a reason.", [["Noted.", null]]],
-    bench: ["Three days on this bench. They said a berth would come up.", [["Has one?", "Ask me in three days."]]],
+    bench: ["Three days on this crate. They said a berth would come up.", [["Has one?", "Ask me in three days."]]],
     fitter: [
       "Lamp ration's cut again. I've nothing left to cut it from.",
       [["Looks bad.", "It's held with tape and the Oath. Mostly tape."]],
@@ -202,7 +202,7 @@ ${cast("wardB", P(wx + 0.6, 38.3), P(wx + 0.6, 30), "Dock warden", "mid")}
 62    say wardB "Don't say it." for 1.4
 94    wait 0.1
 `);
-  // ---- waiting: one on a bench by the bay's west wall; in the hallway a fitter at a wall panel and a dock hand resting ----
+  // ---- waiting: one on a case by the bay's west wall; in the hallway a fitter at a wall panel and a dock hand resting ----
   addLifeScene(`
 scene dockbench "Waiting for a berth"
 ${cast("bench", P(34.25, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}

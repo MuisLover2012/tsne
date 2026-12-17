@@ -655,19 +655,27 @@ Object.assign(PROP_M, {
     },
     64,
   ),
-  // a bench for two: a slatted wood seat at 0.45 m and back on a steel frame; 1.2 m
-  bench2: model(
-    35,
-    13,
-    25,
+  // a worn steel cargo case to sit on: dented grey body, dark edges, a lid seam, two latches, a faded stencil; seat top at
+  // 12/64 cell = 0.42 m (ANIMATION.md), 0.94 x 0.38 m
+  caseSeat: model(
+    30,
+    12,
+    12,
     k => {
-      for (const x of [2, 32]) {
-        k.box(x, x + 1, 1, 12, 0, 12, 15);
-        k.box(x, x + 1, 0, 1, 12, 24, 15);
-      }
-      k.box(0, 34, 2, 12, 11, 11, 14);
-      for (const y of [2, 5, 8, 11]) k.box(0, 34, y, y + 1, 12, 13, y & 1 ? 2 : 1); // seat slats
-      for (const z of [17, 21]) k.box(0, 34, 0, 1, z, z + 2, 2); // back slats
+      k.box(0, 29, 0, 11, 0, 11, 14);
+      for (const z of [0, 11])
+        for (const [x0, x1, y0, y1] of [
+          [0, 29, 0, 0],
+          [0, 29, 11, 11],
+          [0, 0, 0, 11],
+          [29, 29, 0, 11],
+        ])
+          k.box(x0, x1, y0, y1, z, z, 15);
+      for (const x of [0, 29]) for (const y of [0, 11]) k.box(x, x, y, y, 0, 11, 15);
+      k.box(1, 28, 1, 10, 11, 11, 13); // the lid, a shade lighter where it is worn
+      for (const y of [0, 11]) k.box(1, 28, y, y, 7, 7, 15); // the lid seam
+      for (const x of [8, 21]) for (const y of [0, 11]) k.box(x, x + 2, y, y, 5, 8, 7); // two latches a side
+      k.box(11, 18, 0, 0, 2, 4, 4); // a stencil
     },
     64,
   ),
@@ -947,7 +955,7 @@ on("built", () => {
 // Furniture never offers a vault (js/13a-move.js vaultSpot): you can't hop a bar, a shop counter or a bed into a corner you can't
 // leave. Small seats and bins are `step`: you push past them (a chair, a stool), so a room is never shut by its furniture.
 for (const m of (
-  "bed desk armchair wardrobe locker toiletT basinT barRound tableR riser backShelf stall crateStack bench2 counterShop " +
+  "bed desk armchair wardrobe locker toiletT basinT barRound tableR riser backShelf stall crateStack caseSeat counterShop " +
   "planterDead column parapet bedroll"
 ).split(" "))
   PROP_M[m].noVault = true;

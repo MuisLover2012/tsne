@@ -59,6 +59,42 @@ const STAGE_ITEMS = {
     },
     64,
   ),
+  // a pawned parcel in grey wrap with a paper tag tied to its cord (the pawn shop's boy shelves them): 0.3 x 0.2 x 0.17 m
+  parcel: model(
+    9,
+    6,
+    5,
+    k => {
+      k.bev(0, 8, 0, 5, 0, 4, 14, 1);
+      k.box(4, 4, 0, 5, 0, 4, 15);
+      k.box(4, 5, 5, 5, 1, 3, 12);
+    },
+    64,
+  ),
+  // a ledger held open in the hand or laid on a desk: dark covers, two pale pages with ruled lines: 0.28 x 0.2 m
+  ledger: model(
+    8,
+    6,
+    2,
+    k => {
+      k.box(0, 7, 0, 5, 0, 0, 15);
+      k.box(0, 3, 0, 5, 1, 1, 12);
+      k.box(4, 7, 0, 5, 1, 1, 12);
+      for (const y of [1, 3]) k.box(1, 6, y, y, 1, 1, 14);
+    },
+    64,
+  ),
+  // a tin from the store's shelves: a steel can with a paper band, 0.1 m across, 0.13 m tall
+  tin: model(
+    3,
+    3,
+    4,
+    k => {
+      k.box(0, 2, 0, 2, 0, 3, 13);
+      k.box(0, 2, 0, 2, 1, 2, 12);
+    },
+    64,
+  ),
   // a broom held in the hand, at a person's scale (64 to a cell, 0.62 cell long: up to the chest; PROP_M.broom is a
   // leaning prop's, taller than whoever holds it): a thin handle, a bound head of straw
   broom: model(

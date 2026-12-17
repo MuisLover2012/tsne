@@ -5882,8 +5882,8 @@ hide people
         Math.max(...LEVEL.floorh.flat()) === 3 &&
         Math.min(...LEVEL.floorh.flat()) === 0 &&
         !!CUR.fh;
-      // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
-      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
+      // the plan's pieces: stalls, cases to sit on, the lamp ring, a pier every 4 cells along each gallery, few props
+      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "caseSeat").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
       r.rhythm =
         G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") &&
         G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) &&
@@ -5968,6 +5968,40 @@ hide people
       Object.values(well).every(v => v === true),
       well,
     );
+    // ---- the Well's five shops, and no benches (content/levels/shop-*.js, content/life/shops.js, js/18wa-reads.js, js/04k-shopware.js) ----
+    const shopsRead = await iv(() => {
+      const r = {},
+        want = {
+          "shop-pawn": ["Look at the suit", "Tag 31. One hull suit, worn. Pawned for rent. Thirty cells to redeem."],
+          "shop-debt": ["Read the board", "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture."],
+          "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
+          "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
+          "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
+        };
+      INTRO.on = false;
+      INTRO.lock = null;
+      for (const [id, [ask, note]] of Object.entries(want)) {
+        introGo(id);
+        const rd = LEVEL.reads && LEVEL.reads[0];
+        r[id] = !!rd && rd.note === note && LEVEL.lamps.length <= 6 && LEVEL.noVault === true;
+        if (!rd) continue;
+        // stand a step from it, looking at it: E offers it, and doing it shows the words
+        Object.assign(P, { x: rd.x, y: rd.y + 0.9, ex: rd.x, ey: rd.y + 0.9, a: -PI / 2 });
+        PROMPT_ASK.t = PROMPT_ASK.cb = null;
+        emit("prompt", PROMPT_ASK);
+        r[id] = r[id] && PROMPT_ASK.t === ask && typeof PROMPT_ASK.cb === "function";
+        PROMPT_ASK.cb && PROMPT_ASK.cb();
+        r[id] = r[id] && $("toast").textContent === note;
+      }
+      // no red bench anywhere in the Well or the docks, and every case to sit on has its top at 0.42 m (12/64 of a cell)
+      for (const id of ["well", "docks"]) {
+        introGo(id);
+        r[id + "-nobench"] = !PROPS.some(p => p.m === "bench2") && !PROP_M.bench2;
+      }
+      r.caseTop = Math.abs((PROP_M.caseSeat.Z * PROP_M.caseSeat.s * 2.24) - 0.42) < 0.02;
+      return r;
+    });
+    check("shops: five shops each with its words to read (the prompt shows, E puts the note up), at most 6 lamps, no vault; no bench2 in the Well or the docks; the cargo case seat top is 0.42 m", Object.values(shopsRead).every(Boolean), shopsRead);
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -7171,7 +7205,7 @@ hide people
       await mp.waitForTimeout(400);
       const pr = await mp.evaluate(() => {
         const names =
-            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack bench2 counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
+            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack caseSeat counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
               " ",
             ),
           h = n => PROP_M[n].Z * PROP_M[n].s * 2.2, // metres tall

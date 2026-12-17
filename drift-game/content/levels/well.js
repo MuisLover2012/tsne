@@ -24,7 +24,7 @@
 // square column up to the roof, one every 4 cells), T the top floor (3.0), m the middle floor (1.5), . the plaza (0), digits
 // the steps (1 the lowest of a flight), D doors, L the lift car's steel, w the bar's lit windows, h the Hiring Hall's, s the
 // store's, b a berth door in the wall, p the pawn counter's front, j the job boards, d the corridor's banded wall, g the gate, k the lock.
-// On the plaza: o a stall (a steel booth, its front to the axis), B a bench, and the shops under the middle galleries: fronts in
+// On the plaza: o a stall (a steel booth, its front to the axis), B a cargo case to sit on, and the shops under the middle galleries: fronts in
 // the terrace's face (W water kiosk, U suit patcher) and bays cut one cell into it, open to the plaza, the keeper inside behind
 // a counter (r repair shop, a parts and scrap, n the galley under the landing); h and s are bays too, in the outer wall
 //
@@ -34,7 +34,7 @@
 //   ##TTTmmmW..............mmmmTTT##              the plaza, a market: shops in its side walls,
 //   #bTTTmmmW...o......o...DmmmTTTb#              four stalls in two rows either side of the axis
 //   ##TTTmmmW..............mmmmTTT##
-//   ##TTTPmmm....B....B....mmmPTTT##              benches under the lamp ring
+//   ##TTTPmmm....B....B....mmmPTTT##              cases under the lamp ring
 //   ##TTTmmmm..............UmmmTTT##              piers every 4 cells; a unit of 3 cells in every bay between them
 //   #bTTTmmmD...o......o...UmmmTTTb#
 //   ##TTTmmmm..............UmmmTTT##
@@ -327,7 +327,7 @@
   for (const x of [14.5, 17.5]) props.push(["hoodLamp", x, 3.06, S, 1.06]);
   lamps.push({ x: 16, y: 3.9, z: 1.2, r: 5.5, i: 2.4, c: [255, 140, 84], hang: true, cone: false });
   lamps.push({ x: 16, y: 1.5, z: 1, r: 2.5, i: 2, c: [255, 150, 90], hang: true, cone: false });
-  // ---- the plaza: a clear floor under the lamp ring, a bench either side of it, a post each side of the stair's foot ----
+  // ---- the plaza: a clear floor under the lamp ring, a cargo case to sit on either side of it, a post each side of the stair's foot ----
   const PZ = [16, 6.5];
   GEO.plaza = PZ;
   props.push(["lampRingL", PZ[0], PZ[1], 0, 3.6]);
@@ -344,11 +344,11 @@
       cone: false,
     });
   }
-  GEO.benches = [
+  GEO.cases = [
     [-2.5, -0.1, E],
     [2.5, -0.1, Wd],
   ].map(([dx, dy, fa]) => [PZ[0] + dx, PZ[1] + dy, fa]);
-  for (const [x, y, fa] of GEO.benches) props.push(["bench2", x, y, fa + Math.PI]);
+  for (const [x, y, fa] of GEO.cases) props.push(["caseSeat", x, y, fa + Math.PI]);
   props.push(["puddle", 20.6, 5.9, 0.3]);
   fx.push({ k: "drip", x: 20.6, y: 5.9, z: 0.9, every: [1.4, 2.2] });
   for (const x of [11.5, 20.5]) (props.push(["wellPostC", x, 11.5, 0]), lamp(x, 11.5, 1.3, COLD, 1.4, 3.6)); // beside flight B's foot
@@ -422,22 +422,22 @@
   for (const x of [20.2, 20.85, 21.5]) props.push(["noticeBoard", x, 3.03, S, 0.42]);
   props.push(["hoodLamp", 20.85, 3.06, S, 1.06]);
   lamp(20.85, 3.7, 1, WARM, 1.6, 3.2);
-  // the clinic's bench under its windows
-  put("bench2", 5.25, 13.4, E);
+  // the clinic's case under its windows
+  put("caseSeat", 5.25, 13.4, E);
   // ---- the terraces either side of flight A (the loan sharks and the debt collector face them): a post in the middle,
-  // a bench and stacked crates along the deck's face ----
+  // a case and stacked crates along the deck's face ----
   for (const x of [9.5, 22.5]) (put("wellPost", x, 16.5), lamp(x, 16.5, 1.3, WARM, 1.6, 4));
-  for (const x of [7.5, 24.5]) props.push(["bench2", x, 21.75, N]);
+  for (const x of [7.5, 24.5]) props.push(["caseSeat", x, 21.75, N]);
   props.push(
     ["crateStack", 12.5, 21.5, 0.2],
     ["crateStack", 19.5, 21.5, 0.2],
     ["crateStack", 11.4, 21.6, 1.1],
     ["cargoBox", 20.6, 21.55, 0],
   );
-  // ---- the deck: a lamp over the lift's door, a bin, benches against the south wall ----
+  // ---- the deck: a lamp over the lift's door, a bin, cases against the south wall ----
   lamps.push({ x: 16, y: 27.2, z: 1.3, r: 4.5, i: 1.8, c: AMBER, hang: true, cone: false });
   props.push(["hoodLamp", 16, 27.94, N, 1.25]);
-  props.push(["binS", 13.4, 27.7, 0], ["bench2", 9.5, 27.75, N], ["bench2", 22.5, 27.75, N]);
+  props.push(["binS", 13.4, 27.7, 0], ["caseSeat", 9.5, 27.75, N], ["caseSeat", 22.5, 27.75, N]);
   props.push(["noticeBoard", 18.5, 27.97, N, 0.42]);
   // a lamp over each berth door on the deck's south wall and at the deck's two ends
   for (const x of [7.5, 11.5, 20.5, 24.5]) (props.push(["hoodLamp", x, 27.94, N, 1.06]), lamp(x, 27.2, 1, AMBER, 1.3, 3));
@@ -537,7 +537,7 @@
   railBreak(27.05, 13.5, "wellRailBent1");
   // a dead screen on the frame beside the job boards, cracked from a blow
   props.push(["screenCracked", 19.5, 3.04, S, 0.5]);
-  // trash where people sit: by the plaza's benches, under the galley's stools, by the deck's benches
+  // trash where people sit: by the plaza's cases, under the galley's stools, by the deck's cases
   props.push(["trashPile", 13.8, 7.0, 0.6], ["trashPile", 18.75, 5.85, 3.6], ["trashPile", 12.9, 14.6, 0.3]);
   props.push(["trashPile", 10.5, 27.6, 2.6], ["trashPile", 23.4, 27.6, 0.5]);
   // junk in the corners nobody uses: the west middle gallery's north end, the deck's east end by the corridor's mouth

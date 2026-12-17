@@ -1,14 +1,15 @@
 // ===== Level: the general store's stock room, behind the bay on the Well's east top gallery =====
-// A storeroom, 6 x 5 cells, cold teal light: steel racks of tins and sealed packs along the north and east walls, water jugs and a
-// tank, crates of parts, a stocktaker's table with a tally board, and a trolley left in the aisle. Everything counted, rationed and
-// short.
+// A storeroom, 6 x 5 cells, cold teal light in pools. Racks run across the room in two aisles (the near rack by the door is the dark
+// shape you pass), the tinned stock on the north wall, and along the east wall the counted tins behind wire cages. The stocktaker Hesk
+// stands at the north end under a hanging lamp, moving tins from one pile to the next and counting them aloud. The ration board is on
+// the north wall (E to read it); water jugs and a leaking tank in the west; one small amber lamp inside the cage.
 //
 //   x:   0   1   2   3   4   5   6   7
-//  y=1   #  [rack][rack][rack][rack][rack][rack]  #
-//  y=2   #  [tank] .   .   .   .   .  [rack]
-//  y=3   #  [jugs] .  [crates]  .   .  [rack]
-//  y=4   #   .   .   .   .   [table]    [rack]
-//  y=5   #   .   .   @   .  [trolley]  .  [boxes]
+//  y=1   #  [board][rack][rack][rack][rack][rack]  #     the north wall: the ration board, then racks of tins
+//  y=2   #  [tank]   .   .   H    .  [rack] [cage]      H: Hesk, counting
+//  y=3   #  [jugs] [rack]  .   .  [rack]  .  [cage]      the two aisles; the east wall's racks behind wire
+//  y=4   #   .   [rack]  .   .  [rack]  .  [cage]
+//  y=5   #  [stock]  .   @   .   .   . [trolley]  .     @: where you stand coming in
 //  y=6   #   #   #   D   #   #   #   #
 (() => {
   const TEAL = [140, 215, 225],
@@ -21,32 +22,48 @@
     room: [1, 1, 6, 5],
     door: 3,
     walls: "corr",
+    amb: 0.95,
     props: [
-      // racks of tins and packs along the north wall
-      ...[1.5, 2.5, 3.5, 4.5, 5.5, 6.5].map(x => ["shelf", x, 1.17, S]),
-      // the east wall: three more, and the stock of parts
+      // the north wall: the ration board, then racks of tins and packs
+      ["noticeBoard", 1.9, 1.03, S, 0.4],
+      ...[3.5, 4.5, 5.5, 6.5].map(x => ["shelf", x, 1.17, S]),
+      // the east wall: racks behind wire, the counted tins, one small lamp inside
       ...[2.5, 3.5, 4.5].map(y => ["shelf", 6.83, y, Wd]),
-      ["cargoBox", 6.55, 5.25, 0.2],
+      ...[3.5, 4.5].map(y => ["wireCage", 6.4, y, Wd]),
+      ["cargoBox", 6.45, 2.5, Wd],
+      ["cargoBox", 6.55, 5.35, 0.2],
+      // the aisles: a rack by the door on the west (the dark shape you pass) and one in the middle, set across the room
+      ["shelf", 2.55, 3.1, 0],
+      ["shelf", 4.9, 2.7, 0],
+      ["shelf", 4.9, 3.7, 0],
       // water: a tank on its frame and jugs by the west wall
       ["waterTank", 1.3, 2.4, 0],
       ["jugs", 1.15, 3.3, 0],
       ["jugs", 1.15, 3.85, 0],
-      // crates of parts in the middle, a trolley left in the aisle, the stocktaker's table
-      ["crateStack", 3.4, 2.9, 0.2],
-      ["crate", 4.3, 2.9, 0.5],
-      ["trolley", 5.0, 5.0, 0.2],
-      ["table", 4.2, 4.2, 0],
-      ["chairB", 3.5, 4.2, 0],
-      ["scrapHeap", 1.5, 5.0, 0.4],
+      // stock on the floor, a trolley left in the aisle, tinned goods on cords at head height, pendants on their cords
+      ["crateStack", 1.5, 4.6, 0.2],
+      ["crate", 1.5, 5.3, 0.5],
+      ["trolley", 5.5, 5.2, 0.2],
+      ["hangGoods", 3.55, 3.85, S, 0.3],
+      ["scrapHeap", 2.2, 5.4, 0.4],
       ["ventRound", 1.03, 4.6, 0, 0.9],
-      ["pendant", 3.5, 3.0, 0],
-      ["pendant", 5.2, 4.2, 0],
+      ["pendant", 4.1, 2.1, 0],
+      ["pendant", 3.6, 3.8, 0],
     ],
     lamps: [
-      { x: 3.5, y: 3.0, r: 5, i: 2.2, z: 1.1, c: TEAL, hang: true },
-      { x: 5.2, y: 4.2, r: 2.8, i: 1.5, z: 1.0, c: TEAL, hang: true, fl: "buzz" }, // over the table
-      { x: 6.0, y: 1.6, r: 2.4, i: 0.9, z: 0.9, c: [255, 190, 130], cone: false }, // a warm one on the racks
+      { x: 4.1, y: 2.1, r: 3.4, i: 3.2, z: 1.1, c: TEAL, hang: true }, // over Hesk and the tins she counts: the key
+      { x: 3.6, y: 3.8, r: 2.8, i: 1.4, z: 1.0, c: TEAL, hang: true, fl: "buzz" }, // over the aisle
+      { x: 6.2, y: 3.5, r: 2.0, i: 1.0, z: 0.7, c: [255, 190, 130], cone: false }, // inside the cage, a small warm lamp
     ],
+    reads: [
+      {
+        x: 1.9,
+        y: 1.7,
+        ask: "Read the board",
+        note: "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask.",
+      },
+    ],
+    fx: [{ k: "drip", x: 1.4, y: 2.9, z: 0.8, every: [1.1, 2.2] }], // the tank's leak, into its puddle
     grime: [
       { k: "stain", at: [3.4, 3.2], s: 1.0 },
       { k: "puddle", at: [1.8, 2.6], s: 0.5 },
