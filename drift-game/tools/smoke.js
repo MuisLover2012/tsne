@@ -6578,6 +6578,18 @@ hide people
       // (he is busy with a runner first: his talk waits until the runner has left the counter, 18uc)
       sim(24, () => !TALK.p);
       r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
+      // as it starts you step up to the counter beside him, where the runner stood (never through him; from his other side the
+      // way goes round behind him): the talk's camera then holds his face and the package under his hand, not the back of his hood
+      let nearest = 9;
+      sim(2.5, () => void (nearest = Math.min(nearest, Math.hypot(P.x - st.x, P.y - st.y))));
+      const SA = LEVEL.meet.stand,
+        here = [P.x, P.y];
+      r.stepUp = Math.hypot(P.x - SA.at[0], P.y - SA.at[1]) < 0.02 && nearest > 0.5 && !MEET.step && !!TALK.p;
+      [P.x, P.y] = [8.3, 7.4];
+      meetStepUp(st);
+      r.round = MEET.step.pts.length === 2 && MEET.step.pts[0] === SA.via;
+      MEET.step = null;
+      [P.x, P.y] = here;
       // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
       // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
       const said = [];
@@ -6646,7 +6658,7 @@ hide people
       return r;
     });
     check(
-      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
+      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line (you step up to the counter beside him, round behind him if he is in the way), then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
     );

@@ -15,6 +15,10 @@ const MEET = {
   after: null, // what to do once the tuck has finished (the walk to the docks)
   said: false,
   look: 0,
+  step: null, // your walk to the counter beside him as his talk starts: { pts: [[x, y], ...], i: the one you are going to }
+  pace: 1.5, // how fast you step up, cells a second
+  clear: 0.6, // how near him the straight way may pass before you go round behind him instead
+  turn: 6, // and how fast you turn to him as you go, per second
 };
 // the scene that stands in for the man, if there is one in this level
 const meetScene = () => (LEVEL.meet ? lifeOf(MEET.scene) : null);
@@ -37,6 +41,7 @@ function meetSettle(L) {
 on("reset", () => {
   MEET.said = false;
   MEET.look = 0;
+  MEET.step = null;
   const L = meetScene();
   if (L) L.near = null;
 });
@@ -106,7 +111,37 @@ function meetTalk(st) {
     return void bark(Object.assign(lifeSpeaker(L, MEET.who), lifeWhere(L, MEET.who, L.t)), INTRO_DATA.meet.busy, 1.2);
   Object.assign(CHAT, { sp: st, sc: L.sc, id: MEET.who, t0: TIME, t1: 0, fa: st.fa, still: true });
   startTalk(st, "hello");
+  meetStepUp(st);
 }
+// as his talk starts you step up to the counter beside him, where the runner stood (the level's meet.stand: `at`, and `via`, a
+// spot behind him to go round by when he is in the straight way). He keeps his hand on the package and turns only his head, and
+// the talk's camera sits on your side of him: from there it holds his face, the counter and the package, not the back of his hood
+function meetStepUp(st) {
+  const S = LEVEL.meet.stand;
+  if (!S) return;
+  const ax = S.at[0] - P.x,
+    ay = S.at[1] - P.y,
+    k = clamp(((st.x - P.x) * ax + (st.y - P.y) * ay) / (ax * ax + ay * ay || 1), 0, 1),
+    past = Math.hypot(P.x + ax * k - st.x, P.y + ay * k - st.y); // how near him the straight way passes
+  MEET.step = { pts: past < MEET.clear ? [S.via, S.at] : [S.at], i: 0 };
+}
+// a frame of that step (only while his talk lasts: leave it and you stand where you are)
+on("talking", ({ who, dt }) => {
+  const G = MEET.step;
+  if (!G) return;
+  if (who !== meetPerson()) return void (MEET.step = null);
+  const [x, y] = G.pts[G.i],
+    d = Math.hypot(x - P.x, y - P.y),
+    v = MEET.pace * dt;
+  if (d <= v) {
+    [P.x, P.y] = [x, y];
+    if (++G.i >= G.pts.length) MEET.step = null;
+  } else {
+    P.x += ((x - P.x) / d) * v;
+    P.y += ((y - P.y) / d) * v;
+  }
+  P.a += angDiff(P.a, Math.atan2(who.y - P.y, who.x - P.x)) * Math.min(1, dt * MEET.turn);
+});
 // the talk is over: he takes the package under his cloak (the scene's gate opens), and `after` runs when he has done it.
 // False: no scene to play (nothing to wait for)
 function meetTuck(after) {
