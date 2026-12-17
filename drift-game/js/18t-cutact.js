@@ -1009,6 +1009,7 @@ function actModel(sc, id, t) {
   if (M.by[id] !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc)) return M.by[id]; // one turning to you: every frame
   const a = sc.actors[id],
     s = actorAt(sc, id, tq);
+  stageArms(a, s.stowed); // a gun put away (18r)
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
   if (sc.handy === undefined) sc.handy = sc.order.some(k => sc.actors[k].cues.some(c => ACT_HANDS.includes(c.v)));

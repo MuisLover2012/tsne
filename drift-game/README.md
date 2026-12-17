@@ -1128,7 +1128,7 @@ you, more so if they were close.
 | 18x-transit | the lift ride as a seamless loading screen, for any level with a `lift` (`transitRide`, `rideTick`, `arriveTick`): a heavy car's motion (`transitSpeed`: brake sag, S-curve start and stop, bob and settle; `transitBody`: knee spring, sway, tremble), the motor hum (`transitHum`) and lift sounds, doors that ease, lamps passing the gap at speed, the floor counter by distance; the next level's slow work built a few ms a frame (`transitPrep`, a cache for `voxPerson`), the swap at the stop with the light baked round the car only and the rest over the next frames (`buildMore`), the people's first models meshed behind still doors (`transitWarm`). The car is `content/lift-car.js` |
 | 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
-| 18z-ambush | the ambush after the intro (`AMBU`, saved): the hand-over from the dock, aboard with the man, the flight you lose (waves, the big hull's guns), the blast held in first person (`ambHoldTick`), your boarded runner (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=flight|blast|ship|eva|deck` |
+| 18z-ambush | the ambush after the intro (`AMBU`, saved): the hand-over from the dock, aboard with the man, the flight you lose (waves, the big hull's guns), the boarding held in first person (`ambHoldTick`: helm, closet, louvres), your boarded runner (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=flight|blast|ship|eva|deck` |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
@@ -1360,19 +1360,30 @@ next bolts pass through for 1.6 s (`mercy`: a volley costs one hit). Three hits 
 flight`) lasts 11 to 20 s of fighting, the bolts first arriving about 4 s in; a bot with no input lasts until the flak. You lose whatever you do
 (event `shiplost`, held: no tow home). The flight starts with the cast-off shot from the Holdfast's berth (`flight.launch`), a lit lane,
 and after `lane.hours.at` s the black hold ("Four hours out", the buoys dark); their big hull stays dark (`lamps: 0`) until the
-end. At zero hull she is crippled, not gone (`flight.crippled`, 3.5 s in the chase view, then the black), and `ambBlast` runs once. You're back in her cockpit (`runner-boarded`: red light, the hit jammed her inner doors open,
-a low bulkhead `lowBulk`) at the helm as the hit comes (`ambush-blast`, `AMBUSH_DATA.blast`), all in first person, about 45 s.
-The ship is already crippled (the life scene stages it: `lights red`, a sparking panel, smoke, a lamp pooling red where he will
-lie, an alarm tone running down; he stands at your shoulder with a hand on the seat back, your eye drawn to him by `focus`).
-At the hit (`hit`: a white flash, a lurch, a shake) you're thrown over the low wall and held there (look, not move: `P.held`, no
-E prompts). Then `black` (the cover `introFade`, 1.5 s of black), `dim` (every sound pulled down to `dimTo` by `SOUND_DIM`, a thin
-`ring`) and you come to slowly, the view leaning (`tilt` degrees) and easing level, then rise to peek over the wall's cap. He is
-thrown aft, staggers and goes down on his back in the lane about 2.4 cells in front of you, head toward you, in a pool of red
-light. The lock is cut open far down the lane (you hear and see it), torch beams come up it and three boarders with them; when a
-beam sweeps the cockpit (`duck` windows, scene time) the hold lowers you flat and raises you again. One takes the package, one
-kneels at his head ("He's breathing."), and they lift him between them in a real two-person carry (grips at his ankles and under
-his arms, up over 2.2 s, both standing) and walk him out feet first through the doors. One comes back with a torch over the
-empty helm ("Helm's empty."), the radio says leave the runner, and four stay to strip her. When the scene ends they become the level's guards, with the usual AI and stealth. The gun stays away until
+end. At zero hull she is crippled, not gone (`flight.crippled`, 3.5 s in the chase view, then the black), and `ambBlast` runs once. You come to
+in her cockpit (`runner-boarded`: dark and cold, a few dim red pools at the fittings, the hit jammed her inner doors open, a low
+bulkhead `lowBulk`) at the helm (`ambush-blast`, `AMBUSH_DATA.blast`), all in first person, about 90 s. The ship is already crippled (the life
+scene stages it: `lights red`, a sparking panel, smoke, an alarm tone running down). The picture comes back from black slowly (`wake`: `black`,
+`dim`, `ring`, `tilt`), your head turns to him as he speaks ("Runner. Up."), the clamps ring through the hull (`clang`), and you stand (`stand`)
+and have the controls: he sends you aft ("Hide."), the hint and the compass mark the gear closet (`hint`), and he walks the package to the cabin, opens the
+closet door ("In. Whatever you hear.") and stands in the middle of the cabin facing the hold door. The scene waits at its gate `hide`
+(`gate`, 18v `lifeGate`) for you: E at the closet says "Hide" (`prompt` event, `ambHide`): you step in, the door swings shut and the louvres close over
+the view (`sc.slats`, the cutscenes' louvre mask, a little drawn in: `look.zoom`). From there you look (`look.yaw`, `look.pitch`) but cannot move, with
+no other E prompts. If you wait he says "In. Now." every `nagEvery` s; after `wait` s the charge comes anyway. Then: the cutter at the lock far
+aft, "I carry cargo for the Concord. You know whose.", a charge rolls in over the deck from the hold door, and at `bang` it goes (a white flash, a
+shake, your hearing dips for a moment: `dimBang`). He is thrown and goes down limp across your view, on the open floor of the cabin about 1.7 cells from
+you (the bin and a heap of clutter that stood there are moved: `runner-boarded` props); the package skids a little nearer the hold door. Torch
+beams come through the smoke, three boarders in with weapons up; one kneels at his head ("Breathing."), one takes the package ("This is it.", "Legs.") and
+holds the torch on them from your side of the cabin (a cold key lamp pools where it lands); the two who lift put their guns away (`stow`) and lift him in
+a real two-person carry (grips at his ankles and under his arms, up over 3.6 s, both standing), turn him and walk him out feet first the length of the
+hold to the lock, the third behind with the package. Two with torches come in and walk east past the closet: one turns the torch on it (bright stripes
+across your view), one goes on to the helm ("Helm's empty."); the radio says leave the runner; the last two come in ("Strip it. All of it.") and the four
+who stay take their posts, which are the level's guards: the scene ends there, you are still in the closet looking out until E ("Step out": the louvres open, the
+door swings wide, `step`). If you never hide (`wait` s after the gate) the charge knocks you flat in the open: black at once (`flat`), the scene runs on
+unseen, and you come to where you fell with "They are gone. So is he."; the four at their posts, no fail screen. `#ambush=blast` starts at the helm; `#ambush=ship`
+puts you in the closet after it. The look: the emergency light is a few dim pools (`STAGE.red`: `grade`, `reach`, level lamps), most of the frame falls to cold
+near-black; the torches are the key light (`STAGE.torch`), the red rim on people is a fraction of what it was (`STAGE.rim.redK`).
+The gun stays away until
 E on the footlocker ("take your sidearm"). With the last one down your ship is clear: her lock takes you out on a spacewalk
 (`ambush-crossing`: four suits on their hull) to their airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra
 hatches in 17-eva), "cut in": their ship inside is the demo room's deck (`spacer-deck`, a copy of `training` with seven

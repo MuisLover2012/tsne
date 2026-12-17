@@ -91,33 +91,45 @@
         wave: "More of them. They just keep coming.",
       },
     },
-    // the blast, played in the world (life scene ambush-blast): you sit at the helm until the hit at `hit` s into it, then you
-    // are thrown over `throw` s from the seat to behind the cockpit's low wall (`hide`) and held there, crouched, able to look,
-    // while they take him; when the scene ends the four who stay become the level's guards and you're free
-    // `peek`: [seconds after landing before you rise, seconds to rise, how crouched you stay (1 flat down, 0 standing)]
-    // `black`: seconds after the hit: the picture starts to go [0], is black [1], starts to come back [2], is clear [3]
-    // `dim`: seconds after the hit: sounds are down by `dimTo` (0..1 of normal) from [0] to [1], start to come back at [2], full at [3];
-    //        `ring`: when the ringing starts, `tilt`: how far the view leans as you come to (degrees), easing level by black[3]+1
-    // `duck`: scene-time windows [from, to] when a torch beam sweeps the cockpit: the hold lowers you flat (`duckIn`/`duckOut` s to go down/rise)
+    // the boarding, played in the world (life scene ambush-blast, content/life/ambush.js, run by js/18z-ambush.js). All times are
+    // seconds into the scene. You come to at the helm (`wake`: the picture and the sound come back slowly, the view leaning level),
+    // stand at `stand` (the helm is dead) and he sends you aft to hide; the scene waits at its gate `hide` until you are in the
+    // gear closet, or `wait` s have passed (then the charge finds you in the open). From `gate` on the scene is clocked on its own.
+    // `black`: seconds: the picture is clear of black at [0..1] (soft in), starts to come back at [2], is clear at [3]; `dim`: the sound is
+    //   down by `dimTo` (0..1 of normal) from [0] to [1], starts to come back at [2], full at [3]; `ring` when the ringing starts, `tilt` the lean (degrees)
     blast: {
       seat: [22.75, 6.5, 0],
-      hit: 4,
-      throw: 0.7,
-      hide: [22.25, 6.05, Math.PI - 0.2],
-      peek: [3.4, 1.8, 0.3],
-      black: [0.25, 0.6, 2.1, 4.8],
-      dim: [0.1, 0.35, 2.4, 6],
-      dimTo: 0.12,
-      ring: 0.3,
-      tilt: 9,
-      duck: [
-        [17.2, 19.6],
-        [26.9, 31.8],
-      ],
-      duckIn: 0.35,
-      duckOut: 0.6,
+      seatCr: 0.3, // how low you sit (P.cr: 0 standing, 1 flat down)
+      seatLook: [
+        [0, 0.5],
+        [3, 0.5],
+        [5, 2.3],
+      ], // where you face at the helm: [seconds, angle]: the dash, then your head turns to him as he speaks
+      wake: { black: [-1, -0.5, 1.2, 4.6], dim: [-1, -0.5, 1.8, 5.5], dimTo: 0.1, ring: 0.5, tilt: 9 },
+      clang: [6.5, 7.05], // the clamps on the hull: two heavy blows from the stern (a sound and a shake)
+      clangShake: 0.5,
+      stand: 8.6, // you stand: the eye rises over `standOver` s and you have the controls
+      standOver: 0.9,
+      hint: [13.6, "Hide. The gear closet, in the cabin."], // when, and the words (the compass marks the closet too)
+      closet: { x: 13.78, y: 7.72, reach: 1.25, from: 22.2, a: "hide", n: "Gear closet" }, // E at it, from `from` s (he has opened it)
+      spot: [13.88, 7.72, Math.PI + 0.35], // where you stand inside it, looking out west-north-west (at where he stands)
+      inOver: 0.9, // you step in over this long; the door swings shut and the louvres close over the view (from `slatFrom` of it)
+      slatFrom: 0.45,
+      look: { yaw: 0.7, pitch: [-22, 20], zoom: 0.3 }, // what you can look at from in there: how far either way (radians), up and down (P.pitch), how close the view is drawn in
+      gate: 27, // the scene waits here (gate `hide`)
+      wait: 24, // ...up to this long for you to hide
+      nag: ["In. Now.", "In. Now.", "Now. In."], // what he says every `every` s while you don't
+      nagEvery: 4.6,
+      bang: 38.8, // the charge goes (the sound dips for a moment: `dimBang`, a short shake, a hit of `hurt`)
+      dimBang: { to: 0.35, in: 0.15, hold: 0.5, out: 1.6 },
+      hurt: 6,
+      // not hiding: the charge knocks you flat in the open: black at once (`out`), held `hold` s, then the scene runs on unseen (its last `tail` s
+      // are played) and you come to where you fell (the picture back over `back` s, then up over `up` s)
+      flat: { in: 0.25, hold: 2.2, tail: 3, back: 2.5, up: 1.2, say: "They are gone. So is he." },
+      // the scene is over: you stay in the closet with the louvres until you step out (E, "Step out"; `over` s, to `out`)
+      step: { n: "Gear closet", a: "step out", over: 0.8, out: [13.0, 7.4, Math.PI] },
     },
-    // after the blast: you come to behind the cockpit's low wall (where the scene leaves you); the rest is the level
+    // after the boarding: the guards are the four who stayed; the rest is the level
     ship: {
       level: "runner-boarded",
       gun: { x: 20.75, y: 7.3, n: "Footlocker", a: "take your sidearm" },
@@ -199,13 +211,19 @@
     name: "Runner Seven, boarded",
     cabin: null, // the helm is dead, and there's no sleeping now
     view: null,
-    props: [...R.props, ["lowBulk", 21.6, 5.6, Math.PI]],
+    // the hit threw things about: the bin that stood in front of the closet is gone (out through the hold) and the clutter lies by the
+    // bunk, so the floor you watch from the closet is clear
+    props: [
+      ...R.props.filter(p => p[0] !== "binS").map(p => (p[0] === "floorClutter" && p[1] === 12.6 ? [p[0], 9.9, 6.3, p[3]] : p)),
+      ["lowBulk", 21.6, 5.6, Math.PI],
+    ],
     lamps: [
       ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c),
-      { x: 22, y: 6.4, r: 2.2, i: 0.7, c: [255, 50, 40], fl: "flicker" },
-      { x: 16.4, y: 6.7, r: 2.6, i: 0.9, c: [255, 50, 40], fl: "flicker" }, // lights the machinery bay: what you watch from behind the wall
-      { x: 11.2, y: 6.6, r: 2.4, i: 0.6, c: [255, 50, 40] },
-      { x: 5.5, y: 6.5, r: 2.4, i: 0.5, c: [255, 50, 40], fl: "buzz" },
+      // the emergency light: a few dim red pools at the fittings, the rest of the ship falls to dark
+      { x: 22, y: 6.4, r: 1.7, i: 0.5, c: [255, 50, 40], fl: "flicker" },
+      { x: 16.4, y: 6.7, r: 1.8, i: 0.5, c: [255, 50, 40], fl: "flicker" },
+      { x: 11.2, y: 6.6, r: 1.6, i: 0.35, c: [255, 50, 40] },
+      { x: 5.5, y: 6.5, r: 1.8, i: 0.35, c: [255, 50, 40], fl: "buzz" },
     ],
     setups: [
       {
