@@ -103,7 +103,7 @@
       seatLook: [
         [0, 0.5],
         [3, 0.5],
-        [5, 2.3],
+        [5, 2.55],
       ], // where you face at the helm: [seconds, angle]: the dash, then your head turns to him as he speaks
       wake: { black: [-1, -0.5, 1.2, 4.6], dim: [-1, -0.5, 1.8, 5.5], dimTo: 0.1, ring: 0.5, tilt: 9 },
       clang: [6.5, 7.05], // the clamps on the hull: two heavy blows from the stern (a sound and a shake)
@@ -217,13 +217,14 @@
       ...R.props.filter(p => p[0] !== "binS").map(p => (p[0] === "floorClutter" && p[1] === 12.6 ? [p[0], 9.9, 6.3, p[3]] : p)),
       ["lowBulk", 21.6, 5.6, Math.PI],
     ],
+    // every fitting is dead (a dark, dusty lens: no white panel glaring in the dark); the boarding scene's emergency light pools red at each
+    // of them (STAGE.red: its strength and reach), a few dim pools, and the rest of the ship falls to dark. After the scene the pools stay
     lamps: [
-      ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c),
-      // the emergency light: a few dim red pools at the fittings, the rest of the ship falls to dark
-      { x: 22, y: 6.4, r: 1.7, i: 0.5, c: [255, 50, 40], fl: "flicker" },
-      { x: 16.4, y: 6.7, r: 1.8, i: 0.5, c: [255, 50, 40], fl: "flicker" },
-      { x: 11.2, y: 6.6, r: 1.6, i: 0.35, c: [255, 50, 40] },
-      { x: 5.5, y: 6.5, r: 1.8, i: 0.35, c: [255, 50, 40], fl: "buzz" },
+      ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c).map(l => ({ ...l, dead: true })),
+      { x: 22, y: 6.4, r: 2.3, i: 0.5, c: [255, 50, 40], dead: true },
+      { x: 16.4, y: 6.7, r: 2.5, i: 0.5, c: [255, 50, 40], dead: true },
+      { x: 11.2, y: 6.6, r: 2.3, i: 0.35, c: [255, 50, 40], dead: true },
+      { x: 5.5, y: 6.5, r: 2.5, i: 0.35, c: [255, 50, 40], dead: true },
     ],
     setups: [
       {

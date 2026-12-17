@@ -68,6 +68,7 @@ cast radio = look "{'suit':14}" at 18.5 6.8 hidden voice radio name "Radio"
       sparks 22.5 5.02 1.0
       smoke 21 6.5 .9 haze
       lamp 19.8 6.45 0.9 radius 1.8 power 1.1 red
+      lamp 22.15 6.95 0.9 radius 1.7 power 0.6 cold unseen keep for 9
       man hold pkg cloak
       man feel afraid .5
       man face E over .1
@@ -148,7 +149,7 @@ ${at(26)}   say c1 "Legs." for 1
 # 6. the lift, between two: guns slung first
 ${at(24.6)}   c1 walk to 11.5 7.5, 12.8 7.5, 13.25 6.55 over 3.4 face 168
 ${at(28.2)}   c1 torch on
-      lamp 12.55 6.95 0.9 radius 2.6 power 1.9 cold unseen keep for 7.4
+      lamp 12.55 6.95 0.9 radius 3 power 2.6 cold unseen keep for 7.4
 ${at(26.4)}   c2 stow
       c3 stow
       c3 pose idle
