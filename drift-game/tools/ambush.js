@@ -197,6 +197,21 @@ const SHOTS = process.argv.includes("--shots");
     await ev(() => [P.x, P.y]),
   );
   await shot("4-ship");
+  check(
+    "nothing aboard is hopped over: no Vault prompt at the pilot's seat, the dash, the low bulkhead or the things on the floor",
+    await ev(() => {
+      const was = [P.x, P.y, P.a];
+      let n = 0;
+      for (let x = 1.1; x < MW; x += 0.2)
+        for (let y = 1.1; y < MH; y += 0.2)
+          for (let a = 0; a < 4 && !solid(x, y); a++) {
+            Object.assign(P, { x, y, a: (a * Math.PI) / 2 });
+            if (vaultSpot()) n++;
+          }
+      [P.x, P.y, P.a] = was;
+      return n === 0 && LEVEL.noVault === true;
+    }),
+  );
   await ev(() => {
     toggleGun();
     run(0.2);

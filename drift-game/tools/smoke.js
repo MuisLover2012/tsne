@@ -8338,6 +8338,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         S.armor === "none" &&
         !GEAR_ST.own.includes("hullrunner") &&
         S.cr === INTRO_DATA.cells.start;
+      r.noStimRow = !SUIT_TABS[0].draw().includes("<td>Stims</td>"); // a build's stims are no stat of yours here
       for (const f of [toggleGun, swapWeapon, cycleWeapon, throwDecoy, useStim, melee]) f();
       sim(0.2);
       r.keys = !S.armed && !(P.mel > 0);
@@ -8415,14 +8416,15 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         S.stims >= 2 &&
         S.armor === "vest" &&
         GEAR_ST.own.includes("hullrunner") &&
-        !HUD_BARE;
+        !HUD_BARE &&
+        SUIT_TABS[0].draw().includes("<td>Stims</td>");
       SAVERS.kit.load(sv);
       r.loaded = KIT.on && KIT.gun && KIT.second && HUD_BARE;
       SAVERS.kit.load({ on: false });
       return r;
     });
     check(
-      "kit: in the story you own what you woke with, bought, found or took (nothing at first, the sidearm from its sale, into and out of the footlocker, a boarder's gun, armour and suit off the body, the lock shut without a suit, going down gives no demo kit, saved; Start over gives the demo's kit back)",
+      "kit: in the story you own what you woke with, bought, found or took (nothing at first, the sidearm from its sale, into and out of the footlocker, a boarder's gun, armour and suit off the body, the lock shut without a suit, going down gives no demo kit, saved; the Character screen leaves out a build's stims; Start over gives the demo's kit back)",
       Object.values(kit).every(Boolean),
       kit,
     );

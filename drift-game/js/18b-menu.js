@@ -160,7 +160,8 @@ function pickedOf(ids) {
   const s = SUIT_SEL[SUIT_TAB];
   return ids.includes(s) ? s : ids[0];
 }
-// the stats the character tab shows: label, key, base, and how to write the value
+// the stats the character tab shows: label, key, base, and how to write the value; a fifth entry marks a row about a build's
+// kit (its stims), left out when you are not a build (the story: BACKGROUND, 18za)
 const pct = v => Math.round(v * 100) + "%";
 // in five groups, one for each stat (Body, Endurance, Reflex, Nerve, Focus), its points in the heading
 const SUIT_STATS = [
@@ -179,7 +180,7 @@ const SUIT_STATS = [
       ["Damage taken", "dmgTaken", 1, pct],
       ["Stamina", "stamina", 1, pct],
       ["Air on a spacewalk", "breath", 1, pct],
-      ["Stims", "stims", 2, v => Math.round(v)],
+      ["Stims", "stims", 2, v => Math.round(v), true],
     ],
   ],
   [
@@ -241,6 +242,7 @@ const SUIT_TABS = [
           ([g, rows]) =>
             `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
             rows
+              .filter(r => !(r[4] && BACKGROUND))
               .map(([l, k, base, f]) => {
                 const v = stat(k, base);
                 return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");

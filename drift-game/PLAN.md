@@ -158,3 +158,7 @@ Each layer only uses the ones below it.
   - **The story's kit** (`18za-kit`, rules: `DESIGN.md` 9): you own what you woke with, bought, found or took. Nothing of the
     demo's kit; the sidearm from the Well comes out of the footlocker; the boarders' bodies give their gun, packs, a stim,
     noise-makers and a vest; their vac suit, taken off a body, is the only way across (your own hangs in the pawn shop).
+  - Things that did not match up, put right: the raiders' ship has stores, not the demo room's market; the footlocker waits
+    until the boarders have gone; the Holdfast is a huge old hull of worn slate; at the bar you step up to the counter beside
+    the man (`meetStepUp`); nothing aboard Runner Seven offers a vault (the level's `noVault`); the Character screen leaves
+    out a build's stims in the story.

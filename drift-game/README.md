@@ -1179,7 +1179,8 @@ double door, seen straight down the hall. Berth rooms you can see into are furni
 differences. **Every berth door is a real door** (`doorStyle: "frame"`, drawn by `frameDoor` / `doorHits` in js/13-walk.js: the wall is a slab
 across the middle of the door cell with a shallow alcove each side, a frame of jambs and a header standing out of the slab, and a leaf 0.04
 thick on a track that slides into a pocket in the wall; you can stand in the alcoves, only the slab and frame block (`pushDoor`). Sizes: `DOOR`
-in js/06-level.js. Furniture never offers a vault (`noVault` in js/04e-interior.js) and chairs, stools and bins are pushed past (`step`); people
+in js/06-level.js. Furniture never offers a vault (`noVault` in js/04e-interior.js), nor does anything in a level marked `noVault` (the Well's shops; Runner
+Seven, whose fittings and floor clutter are walked round), and chairs, stools and bins are pushed past (`step`); people
 of life scenes block you but not in a doorway (`nearDoor`), and pressed against someone a second you squeeze past (`slipPast`, js/13a-move.js).
 Where floors have heights a neighbouring floor over `MOVE.stepH` higher or lower is a ledge. Life people further than `ACT.near` cells use
 their plain frames, nearer ones are acted at most `ACT.lifeRate` times a second with `ACT.budget` new bodies a frame and at least
@@ -1225,7 +1226,8 @@ one car to the other (turned if the cars face different ways), so there is no bl
 is `lift.verb`. **The intro has no combat HUD** (`introHud` in js/09-ui.js: no health, stims, ammo or noise-makers; your cells show for 4 s when they change)
 and stays unarmed through level changes (`introGo` sets `P.gun` to 0). **You carry only what is yours** (the story's kit,
 `js/18za-kit.js`): from the moment you wake the suit menu shows the clothes on your back and "Nothing" on every other shelf, no
-quick slot holds anything, and H, Tab, T, G, F and Q do nothing; the sidearm shows under Weapons from its sale on (still put away).
+quick slot holds anything, and H, Tab, T, G, F and Q do nothing; the Character screen leaves out a build's stims (a row of
+`SUIT_STATS` marked as a build's kit); the sidearm shows under Weapons from its sale on (still put away).
 Your own hull suit is the one on the pawn shop's rack (tag 31; the boy says thirty cells and it is yours again). Hob's talk is a short opener ("Rent. You're late again. Same payment as last
 time."), then the job lines, then the one answer; Esc out of it leaves "Talk to Hob" at the open door. Answers in any talk only appear when the line has
 finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,

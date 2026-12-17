@@ -21,6 +21,7 @@
     name: "Runner Seven",
     w: 26,
     h: 12,
+    noVault: true, // her fittings and the things on her floor are walked round, never hopped (13a vaultSpot)
     // narrow, like a working ship: the hold is the one roomy space; the cabin is a 2-cell passage with its bunk and galley in
     // recesses, a 1-cell machinery passage with the drives in recesses, the chart nook, then a snug cockpit and the nose
     rects: [
