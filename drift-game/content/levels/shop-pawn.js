@@ -38,7 +38,8 @@
       // the suit on its rack behind the cage, lit: the player's own, tagged
       ["hullSuitRack", 2.75, 1.45, S],
       // the cage: wire across the room, the hatch right of the door's line, a steel apron under it
-      ...[1.5, 2.5, 3.5, 5.5].map(x => ["wireCage", x, 2.95, S]),
+      ["lockers", 1.5, 2.95, S], // the cage's solid west end
+      ...[2.5, 3.5, 5.5].map(x => ["wireCage", x, 2.95, S]),
       ["wireHatch", 4.5, 2.95, S],
       ["pendant", 4.5, 2.2, 0],
       // the east wall: old relic tech
@@ -69,9 +70,9 @@
     ],
     reads: [
       {
-        x: 1.75,
+        x: 2.75,
         y: 1.45,
-        reach: 2.6,
+        reach: 3.0,
         ask: "Look at the suit",
         note: "Tag 31. One hull suit, worn. Pawned for rent. Thirty cells to redeem.",
       },

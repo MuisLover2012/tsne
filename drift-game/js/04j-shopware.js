@@ -109,25 +109,24 @@ Object.assign(PROP_M, {
     k.box(5, 7, 21, 21, 10, 22, 4); // the handle
     k.box(4, 21, 21, 21, 5, 5, 15);
   }),
-  // a panel of wire mesh in a steel frame: the cage of the pawn shop (full) or with a hatch cut in it at counter height; 1 cell wide, 1.96 m
-  // tall; with a hatch it has a gap 1.0 m wide at counter height over a worn ledge (top at 0.95 m)
-  wireCage: m64(64, 8, 56, k => wireCage(k, false)),
-  wireHatch: m64(64, 8, 56, k => wireCage(k, true)),
+  // a panel of bars in a steel frame, coarse on purpose (32 to a cell, so few faces to draw): the cage of the pawn shop (full) or the store's
+  // wire; 1 cell wide, 1.96 m tall; with a hatch it has a gap 1.0 m wide at counter height over a worn ledge (top at 0.95 m)
+  wireCage: model(32, 4, 28, k => wireCage(k, false), 32),
+  wireHatch: model(32, 4, 28, k => wireCage(k, true), 32),
 });
-// the mesh of a cage panel: posts at both ends and the middle, a rail top and bottom, wire both ways between; with a hatch the wire is
-// cut away at x 20..52, z 28..39 (a counter's ledge under it, a steel apron below that, a lintel over it)
+// the bars of a cage panel (32 to a cell): posts at both ends and the middle, a rail top and bottom, bars every 5 voxels and two rails
+// between; with a hatch the bars are cut away at x 10..26, z 14..19 (a counter's ledge under it, a steel apron below, a lintel over it)
 function wireCage(k, hatch) {
-  const cut = (x, z) => hatch && x > 20 && x < 52 && z > 27 && z < 40;
-  for (const x of [0, 31, 63]) k.box(x, x + 1, 3, 4, 0, 55, 15);
-  for (const z of [0, 55]) k.box(0, 63, 3, 4, z, z + 1, 15);
-  for (let x = 10; x < 62; x += 10) for (let z = 2; z < 54; z++) if (!cut(x, z)) k.box(x, x, 4, 4, z, z, 15);
-  for (let z = 14; z < 54; z += 14) for (let x = 1; x < 63; x++) if (!cut(x, z)) k.box(x, x, 4, 4, z, z, 15);
+  const cut = (x, z) => hatch && x > 10 && x < 26 && z > 13 && z < 20;
+  for (const x of [0, 15, 31]) k.box(x, x, 1, 2, 0, 27, 15);
+  for (const z of [0, 27]) k.box(0, 31, 1, 2, z, z, 15);
+  for (let x = 5; x < 31; x += 5) for (let z = 1; z < 27; z++) if (!cut(x, z)) k.box(x, x, 2, 2, z, z, 14);
+  for (const z of [9, 18]) for (let x = 1; x < 31; x++) if (!cut(x, z)) k.box(x, x, 2, 2, z, z, 14);
   if (!hatch) return;
-  for (const x of [20, 52]) k.box(x, x + 1, 3, 4, 2, 53, 15);
-  k.box(20, 52, 3, 4, 40, 41, 15); // the lintel
-  k.box(20, 52, 3, 4, 2, 24, 14); // the apron under the ledge
-  k.box(20, 52, 0, 7, 25, 27, 13); // the ledge, worn bright
-  k.box(20, 52, 7, 7, 25, 27, 15);
+  for (const x of [10, 26]) k.box(x, x, 1, 2, 1, 26, 15);
+  k.box(10, 26, 1, 2, 20, 20, 15); // the lintel
+  k.box(10, 26, 1, 2, 1, 11, 14); // the apron under the ledge
+  k.box(10, 26, 0, 3, 12, 13, 13); // the ledge, worn bright (top at 0.95 m)
 }
 for (const m of ["hangGoods", "tagRow"]) Object.assign(PROP_M[m], { thru: true, noShadow: true });
 for (const m of ["hullSuitRack", "safeBox", "wireCage", "wireHatch", "toolTray", "dripStand"]) PROP_M[m].noVault = true;

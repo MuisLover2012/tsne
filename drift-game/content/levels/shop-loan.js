@@ -48,7 +48,6 @@
       ["binS", 2.3, 4.9, 0],
       // cables hung from the ceiling over the way in at head height, a pendant on its cord
       ["cableHang", 3.0, 4.05, S, 0.5],
-      ["cableHang", 5.0, 4.4, S, 0.55],
       ["pendant", 3.4, 3.2, 0],
       ["pipeRun", 5.0, 5.93, N, 1.0],
     ],

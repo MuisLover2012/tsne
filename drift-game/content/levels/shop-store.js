@@ -29,23 +29,22 @@
       ...[3.5, 4.5, 5.5, 6.5].map(x => ["shelf", x, 1.17, S]),
       // the east wall: racks behind wire, the counted tins, one small lamp inside
       ...[2.5, 3.5, 4.5].map(y => ["shelf", 6.83, y, Wd]),
-      ...[2.5, 3.5, 4.5].map(y => ["wireCage", 6.4, y, Wd]),
+      ...[3.5, 4.5].map(y => ["wireCage", 6.4, y, Wd]),
+      ["cargoBox", 6.45, 2.5, Wd],
       ["cargoBox", 6.55, 5.35, 0.2],
       // the aisles: a rack by the door on the west (the dark shape you pass) and one in the middle, set across the room
       ["shelf", 2.55, 3.1, 0],
-      ["shelf", 2.55, 4.15, 0],
       ["shelf", 4.9, 2.7, 0],
       ["shelf", 4.9, 3.7, 0],
       // water: a tank on its frame and jugs by the west wall
       ["waterTank", 1.3, 2.4, 0],
       ["jugs", 1.15, 3.3, 0],
       ["jugs", 1.15, 3.85, 0],
-      // stock on the floor, a trolley left in the aisle, cables hung at head height, pendants on their cords
+      // stock on the floor, a trolley left in the aisle, tinned goods on cords at head height, pendants on their cords
       ["crateStack", 1.5, 4.6, 0.2],
       ["crate", 1.5, 5.3, 0.5],
       ["trolley", 5.5, 5.2, 0.2],
-      ["cableHang", 3.6, 3.7, S, 0.5],
-      ["cableHang", 4.0, 4.6, S, 0.58],
+      ["hangGoods", 3.55, 3.85, S, 0.3],
       ["scrapHeap", 2.2, 5.4, 0.4],
       ["ventRound", 1.03, 4.6, 0, 0.9],
       ["pendant", 4.1, 2.1, 0],

@@ -5934,6 +5934,7 @@ hide people
           "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
         };
       INTRO.on = false;
+      INTRO.lock = null;
       for (const [id, [ask, note]] of Object.entries(want)) {
         introGo(id);
         const rd = LEVEL.reads && LEVEL.reads[0];
