@@ -1,0 +1,304 @@
+// ===== the rooms behind open doors: a doorway shows the real room, ray-traced per pixel from a baked box (INSIDE) =====
+// An open unit door in the Well (js/04d-berth.js unitDoorOpen) is drawn with the reserved texel colour 254. drawWalls (13-walk)
+// hands each such pixel to insidePixel, which traces the eye ray into a box standing behind the door: the door plane at depth 0,
+// the room `D` cells deep, left and right of the opening exactly as the shop's `room` spans its `door` column, the floor at the
+// door's sill, the ceiling at the shop's own height. The box is baked once, the first time the door is in view, from the shop's own
+// level data (LEVELS[id]: room, door, walls, ceil, amb, gain, lamps, props), so it can never drift from the room you walk into:
+//   - five faces (back wall, two side walls, floor, ceiling) with the shop's own wall, floor and ceiling textures, lit by its lamps
+//     with the engine's own fall-off (04a-light bakeTile) and darkness (amb, gain);
+//   - a few depth layers: pictures with clear texels, each the front-most voxel of every prop standing in that slice of the room,
+//     in its real colour, lit the same way. The eye ray meets the layers nearest first, then the box.
+// A level lists its open doors in `insides` ([{ cell: [x, y], dir: [dx, dy] (the way into the room), shop: level id }], see
+// content/README.md). No shop's details live here. Not baked: people (the keeper stands inside, not in the picture) and lamp
+// colour (the palette has no tints; the shop's own darkness and light set how bright it is).
+const INSIDE = {
+  on: true, // false: an open door draws one dark flat colour (the old picture without a room; smoke compares frames with it)
+  layers: 5, // at most this many depth layers of props between the door and the back wall
+  minSlice: 0.7, // a layer is at least this many cells thick (a shallow room has fewer layers)
+  res: 32, // texels per cell on every baked picture (the same as the walls' 32 copy)
+  dim: 0.15, // how much darker than the room itself the doorway looks (the door's reveal, the distance)
+  sill: 0.125, // how high the room's floor is above the wall's foot: the door texture's sill row (4 of 32)
+  openU: 17 / 32, // where across the door texture the opening's middle is (texels 11..22): the room's door column sits here
+  back: 3, // darkness added to a ray that leaves the box in the dark (never happens in a closed room: a safety)
+  fall: 1.15, // a lamp's light in the middle, as bakeTile (04a-light)
+  wallK: 1.4, // how strongly lamps light walls, props and floors, as the engine's own drawing (13-walk drawWalls, planeSpan)
+  floorK: 1.5,
+  ceilK: 1.1,
+  propSide: 0.32, // how dark a prop's voxel is against the room (the engine's side faces, 03-voxels drawVox)
+};
+// the doors of the level in view by cell index, each { ix, iy, rx, ry, shop, box }: made the first time the level draws one
+let INS_DOORS = null,
+  INS_LEVEL = null;
+// scratch for insidePixel: no allocation per pixel
+let INS_B = null; // the box being traced
+// the door at a wall cell of the level on screen (null if the level lists none there)
+function insideDoor(mx, my) {
+  if (INS_LEVEL !== CUR.id) {
+    INS_LEVEL = CUR.id;
+    INS_DOORS = {};
+    for (const d of LEVEL.insides || [])
+      INS_DOORS[d.cell[1] * MW + d.cell[0]] = {
+        ix: d.dir[0],
+        iy: d.dir[1],
+        rx: -d.dir[1], // to the right of someone looking into the room
+        ry: d.dir[0],
+        shop: d.shop,
+        box: null,
+      };
+  }
+  return INS_DOORS[my * MW + mx] || null;
+}
+// the texture of a plain wall cell of a level for the wall set `pool`: as wallTex picks it, by cell, side and storey
+function insideWallTex(pool, cx, cy, side, st) {
+  const f = side * 2 + (st > 0 ? 1 : 0),
+    t = pool[(hsh(cx, cy, f + 77) * pool.length) | 0];
+  return st > 0 && t.up ? t.up : t;
+}
+// the light on a point of a shop's floor plan (x, y): its lamps' fall-off summed, as bakeTile does (no shadows)
+function insideLight(L, x, y) {
+  let lm = 0;
+  for (const l of L.lamps || []) {
+    if (l.off || l.dead) continue;
+    const d = Math.hypot(x - l.x, y - l.y);
+    if (d < l.r) lm += l.i * INSIDE.fall * (1 - d / l.r) ** 1.6;
+  }
+  return lm;
+}
+// a picture of w x h texels: colours (255 clear), shade in 1/16ths of a step, and for layers the depth each texel was laid at
+function insidePic(w, h, withDepth) {
+  return {
+    w,
+    h,
+    c: new Uint8Array(w * h).fill(255),
+    s: new Int8Array(w * h),
+    z: withDepth ? new Float32Array(w * h).fill(1e9) : null,
+  };
+}
+// a shade (darkness) as a byte
+const insideByte = v => Math.max(-127, Math.min(127, Math.round(v * 16)));
+// bake a wall of the box: `n` cells across (from a0 along the wall), the height `h`, as the wall cells `cells(i)` = [cx, cy] show
+// their texture; the world point of texel (i along, h) comes from `at(a) = [x, y]` (a in cells along the wall) for the light
+function insideWall(L, pic, side, dir, flip, cellAt, pointAt) {
+  const R = INSIDE.res;
+  for (let i = 0; i < pic.w; i++) {
+    const a = (i + 0.5) / R,
+      [cx, cy, fu] = cellAt(a),
+      [px, py] = pointAt(a),
+      lm = insideLight(L, px, py),
+      u = (flip ? 1 - fu : fu) * 32;
+    for (let j = 0; j < pic.h; j++) {
+      const zf = (pic.h - 1 - j + 0.5) / R,
+        st = zf | 0,
+        tex = insideWallTex(CUR_POOL, cx, cy, side, st === 0 ? dir : -dir),
+        ti = (((1 - (zf - st)) * 32) | 0) * 32 + (u | 0),
+        base = L.amb + (side ? 0.35 : 0) - lm * INSIDE.wallK * L.gain,
+        o = j * pic.w + i;
+      pic.c[o] = tex.mc[1][ti & 1023];
+      pic.s[o] = insideByte(KNEE(base) + tex.ms[1][ti & 1023] * RELIEF);
+    }
+  }
+}
+let CUR_POOL = null; // the wall set of the shop being baked
+// bake a floor or ceiling picture (`w` x `d` cells of the room from its west edge x0 and the wall y0): `at(i, j)` the texture of a cell
+function insidePlane(L, pic, kind, texAt, x0, y0, flipT) {
+  const R = INSIDE.res,
+    K = kind === "floor" ? INSIDE.floorK : INSIDE.ceilK;
+  for (let j = 0; j < pic.h; j++)
+    for (let i = 0; i < pic.w; i++) {
+      const wx = x0 + (i + 0.5) / R,
+        wy = y0 + ((flipT ? pic.h - 1 - j : j) + 0.5) / R,
+        cx = Math.floor(wx),
+        cy = Math.floor(wy),
+        tex = texAt(cx, cy),
+        ti = (((wy - cy) * 32) | 0) * 32 + (((wx - cx) * 32) | 0),
+        v = L.amb + (kind === "floor" ? 0 : 0.3) - insideLight(L, wx, wy) * K * L.gain,
+        o = j * pic.w + i;
+      pic.c[o] = tex.c2[ti];
+      pic.s[o] = insideByte(KNEE(v) + tex.s2[ti] * RELIEF);
+    }
+}
+// lay the voxels of one prop into the layers: each layer texel keeps the voxel nearest the door. Returns nothing
+function insideProp(B, L, p) {
+  const M = scaledModel(p[0], L.propScale && L.propScale[p[0]]);
+  if (!M || !M.grid) return;
+  const G = M.grid,
+    g = G.g,
+    vs = G.s,
+    sn = Math.sin(p[3]),
+    cs = Math.cos(p[3]),
+    R = INSIDE.res,
+    oz = p[4] || 0,
+    ext = Math.max(1, Math.ceil(vs * R * (Math.abs(sn) + Math.abs(cs)) - 0.02)), // texels one voxel covers across (turned props)
+    exz = Math.max(1, Math.ceil(vs * R - 0.02));
+  for (let z = 0; z < G.Z; z++)
+    for (let y = 0; y < G.Y; y++)
+      for (let x = 0; x < G.X; x++) {
+        const c = g[(z * G.Y + y) * G.X + x];
+        if (c === 255) continue;
+        const ox = (x + 0.5 - G.X / 2) * vs,
+          oy = (y + 0.5 - G.Y / 2) * vs,
+          wx = p[1] - sn * ox + cs * oy,
+          wy = p[2] + cs * ox + sn * oy,
+          t = B.y1 - wy,
+          s = wx - B.cx,
+          zz = oz + (z + 0.5) * vs;
+        if (t < 0 || t >= B.D || s <= B.sL || s >= B.sR || zz < 0 || zz >= B.H) continue;
+        const k = Math.min(B.layers.length - 1, (t / B.slice) | 0),
+          P = B.layers[k],
+          i0 = Math.floor((s - B.sL) * R - ext / 2 + 0.5),
+          j0 = P.h - 1 - Math.floor(zz * R + exz / 2 - 0.5 + 0.5) - (exz - 1);
+        for (let jj = j0; jj < j0 + exz; jj++)
+          for (let ii = i0; ii < i0 + ext; ii++) {
+            if (ii < 0 || jj < 0 || ii >= P.w || jj >= P.h) continue;
+            const o = jj * P.w + ii;
+            if (t >= P.z[o]) continue;
+            P.z[o] = t;
+            P.c[o] = c;
+            P.s[o] = insideByte(L.amb + INSIDE.propSide - insideLight(L, wx, wy) * INSIDE.wallK * L.gain);
+          }
+      }
+}
+// bake the box behind a door from the level `id`: faces, then layers (only those with something in them, sorted nearest first)
+function insideBake(id) {
+  const L = LEVELS[id],
+    R = INSIDE.res,
+    [x0, y0, x1, y1] = L.room,
+    dx = L.door ?? (x0 + x1) >> 1,
+    cx = dx + 0.5,
+    sL = x0 - cx,
+    sR = x1 + 1 - cx,
+    D = y1 + 1 - y0,
+    Hc = L.ceil || 1,
+    Wc = Math.ceil((sR - sL) * R),
+    Hr = Math.ceil(Hc * R),
+    Dr = Math.ceil(D * R),
+    n = Math.max(1, Math.min(INSIDE.layers, Math.floor(D / INSIDE.minSlice))),
+    B = { cx, sL, sR, D, H: Hc, y1, slice: D / n, Wc, Hr, layers: [], lt: [] };
+  CUR_POOL = WV[L.walls || "ship"];
+  // back wall (looking -y: ray dir -1, flipped), west wall (ray -x), east wall (ray +x, flipped)
+  B.back = insidePic(Wc, Hr);
+  insideWall(
+    L,
+    B.back,
+    1,
+    -1,
+    true,
+    a => {
+      const wx = x0 + a;
+      return [Math.floor(wx), y0 - 1, wx - Math.floor(wx)];
+    },
+    a => [x0 + a, y0 + 0.1],
+  );
+  B.west = insidePic(Dr, Hr);
+  insideWall(
+    L,
+    B.west,
+    0,
+    -1,
+    false,
+    a => {
+      const wy = y1 + 1 - a;
+      return [x0 - 1, Math.floor(wy), wy - Math.floor(wy)];
+    },
+    a => [x0 + 0.1, y1 + 1 - a],
+  );
+  B.east = insidePic(Dr, Hr);
+  insideWall(
+    L,
+    B.east,
+    0,
+    1,
+    true,
+    a => {
+      const wy = y1 + 1 - a;
+      return [x1 + 1, Math.floor(wy), wy - Math.floor(wy)];
+    },
+    a => [x1 + 0.9, y1 + 1 - a],
+  );
+  const fname = L.acoustics && L.acoustics.floor,
+    ft = (fname && FLOOR_TEX[fname]) || FLT[0],
+    cset = typeof L.ceilTex === "string" ? CEIL_SETS[L.ceilTex] : null;
+  B.floor = insidePic(Wc, Dr);
+  insidePlane(L, B.floor, "floor", (x, y) => ft[(hsh(x, y, 60) * ft.length) | 0], x0, y0, false);
+  B.ceil = insidePic(Wc, Dr);
+  insidePlane(L, B.ceil, "ceil", (x, y) => (cset || CEILS)[(hsh(x, y, 61) * (cset || CEILS).length) | 0], x0, y0, false);
+  for (let k = 0; k < n; k++) B.layers.push(insidePic(Wc, Hr, true));
+  for (const p of L.props || []) insideProp(B, L, p);
+  // each layer stands at the mean depth of what it holds, so near and far things slide against each other as they should
+  const keep = [];
+  for (let k = 0; k < n; k++) {
+    const P = B.layers[k];
+    let sum = 0,
+      cnt = 0;
+    for (let i = 0; i < P.z.length; i++) if (P.c[i] !== 255) ((sum += P.z[i]), cnt++);
+    if (cnt < 8) continue;
+    P.t = sum / cnt;
+    keep.push(P);
+  }
+  B.layers = keep;
+  B.lt = Float64Array.from(keep.map(P => P.t));
+  return B;
+}
+// the colour of one doorway pixel (x, y): the eye ray (rdx, rdy; a unit of its parameter is one unit of perp) crossing the door's
+// plane at perp, u (0..1, to the viewer's right) across the door cell, z0 the wall's foot. Traces the layers then the box
+function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
+  if (!INSIDE.on) return 0;
+  const B = d.box || (d.box = insideBake(d.shop)),
+    dt = rdx * d.ix + rdy * d.iy;
+  if (dt < 1e-3) return 0;
+  const ds = rdx * d.rx + rdy * d.ry,
+    dz = -(y - HZ) / FV,
+    se = u - INSIDE.openU,
+    ze = Math.max(0, CHt - ((y - HZ) * perp) / FV - z0 - INSIDE.sill),
+    R = INSIDE.res;
+  // where the ray leaves the box, and through which face (0 back, 1 west, 2 east, 3 floor, 4 ceiling)
+  let tx = B.D / dt,
+    face = 0;
+  const tw = ds < 0 ? (B.sL - se) / ds : 1e9,
+    te = ds > 0 ? (B.sR - se) / ds : 1e9,
+    tfl = dz < 0 ? -ze / dz : 1e9,
+    tc = dz > 0 ? (B.H - ze) / dz : 1e9;
+  if (tw < tx) ((tx = tw), (face = 1));
+  if (te < tx) ((tx = te), (face = 2));
+  if (tfl < tx) ((tx = tfl), (face = 3));
+  if (tc < tx) ((tx = tc), (face = 4));
+  let pic = null,
+    i = 0,
+    j = 0;
+  const lt = B.lt,
+    ly = B.layers;
+  for (let k = 0; k < lt.length; k++) {
+    const tau = lt[k] / dt;
+    if (tau >= tx) break;
+    const si = ((se + ds * tau - B.sL) * R) | 0,
+      zi = ((ze + dz * tau) * R) | 0,
+      P = ly[k];
+    if (si < 0 || si >= P.w || zi < 0 || zi >= P.h) continue;
+    const o = (P.h - 1 - zi) * P.w + si;
+    if (P.c[o] !== 255) return insideShade(P.c[o], P.s[o], perp + tau, x, y);
+  }
+  const s = se + ds * tx,
+    z = ze + dz * tx,
+    t = dt * tx;
+  if (face === 0) {
+    pic = B.back;
+    i = (s - B.sL) * R;
+    j = pic.h - 1 - z * R;
+  } else if (face < 3) {
+    pic = face === 1 ? B.west : B.east;
+    i = (B.D - t) * R;
+    j = pic.h - 1 - z * R;
+  } else {
+    pic = face === 3 ? B.floor : B.ceil;
+    i = (s - B.sL) * R;
+    j = (B.D - t) * R;
+    j = pic.h - 1 - j;
+  }
+  i = Math.min(pic.w - 1, Math.max(0, i | 0));
+  j = Math.min(pic.h - 1, Math.max(0, j | 0));
+  return insideShade(pic.c[j * pic.w + i], pic.s[j * pic.w + i], perp + tx, x, y);
+}
+// a baked texel's colour as seen from the eye: its baked darkness, the doorway's dimming, the air between
+function insideShade(c, s8, dist, x, y) {
+  return shade(c, s8 / 16 + INSIDE.dim + dist * FFK + DARK, x, y);
+}

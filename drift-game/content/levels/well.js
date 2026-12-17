@@ -852,6 +852,14 @@
     // the lift: the car from content/lift-car.js; arriving, your eye drifts down the stair to the Dry Cell
     lift: { ...car.lift, look: [0, -14], to: "berth-row" },
     exits,
+    // the open shop doors' rooms (js/13r-inside.js): the door's wall cell, the way into the room, the shop's level
+    insides: [
+      { cell: [10, 2], dir: [0, -1], shop: "shop-pawn" },
+      { cell: [31, 21], dir: [1, 0], shop: "shop-store" },
+      { cell: [4, 20], dir: [-1, 0], shop: "shop-loan" },
+      { cell: [27, 20], dir: [1, 0], shop: "shop-debt" },
+      { cell: [4, 12], dir: [-1, 0], shop: "shop-clinic" },
+    ],
     // where you stand coming back out of the bar (before its door, facing the plaza)
     arrive: GEO.barDoor.out,
     intro: { goal: { x: GEO.barDoor.x, y: GEO.barDoor.y } },

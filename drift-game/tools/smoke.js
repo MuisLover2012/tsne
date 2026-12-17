@@ -5992,6 +5992,50 @@ hide people
       lane.reach && lane.keep,
       lane,
     );
+    // ---- open shop doors show the room behind them, baked from the shop's own data (js/13r-inside.js) ----
+    const insd = await iv(() => {
+      INTRO.on = false;
+      introGo("well");
+      const look = (x, y, a) => {
+        Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0, vx: 0, vy: 0 });
+        renderWalk();
+        const cx = W >> 1,
+          seen = new Set(),
+          px = [];
+        for (let yy = HZ - 6; yy < HZ + 30; yy++)
+          for (let xx = cx - 9; xx < cx + 9; xx++) (seen.add(FB[yy * W + xx]), px.push(FB[yy * W + xx]));
+        return { n: seen.size, px };
+      };
+      const hash = () => {
+        let h = 0;
+        for (let i = 0; i < FB.length; i++) h = (h * 31 + FB[i]) | 0;
+        return h;
+      };
+      const r = {},
+        a = look(10.5, 5, -Math.PI / 2),
+        b = look(10.0, 5, -Math.PI / 2);
+      r.colours = a.n;
+      r.parallax = a.px.filter((v, i) => v !== b.px[i]).length;
+      r.doors = (LEVEL.insides || []).length;
+      Object.assign(P, { x: 20, y: 8, ex: 20, ey: 8, a: 1.5, pitch: 0 });
+      renderWalk();
+      const on = hash();
+      INSIDE.on = false;
+      renderWalk();
+      r.noDoorSame = on === hash();
+      Object.assign(P, { x: 10.5, y: 5, ex: 10.5, ey: 5, a: -Math.PI / 2 });
+      renderWalk();
+      const off = hash();
+      INSIDE.on = true;
+      renderWalk();
+      r.flagChanges = off !== hash();
+      return r;
+    });
+    check(
+      "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and five doors are listed",
+      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 5,
+      insd,
+    );
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
     const market = await iv(() => {
       const r = {};

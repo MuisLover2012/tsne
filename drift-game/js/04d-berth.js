@@ -382,16 +382,15 @@ const unitDoor = (c, mark) => (x, y) => {
   if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
   return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
 };
-// a unit's door standing open: the leaf slid back into the wall (a worn edge), a doorway lit by the room's own light c on its far wall and
-// floor, a dark shape of furniture in it
+// a unit's door standing open: the leaf slid back into the wall (a worn edge), a doorway whose opening is the reserved texel 254:
+// drawWalls draws the real room there (13r-inside). `c` is the unit's colour, kept for the frame and the lit transom
 const unitDoorOpen = c => {
   const frame = unitDoor(c, false);
   return (x, y) => {
     if (x < 9 || x > 22 || y < 6 || y > 27) return frame(x, y);
     if (x <= 10) return [14, -0.25 + (y - 6) * 0.01]; // the leaf's edge
     if (y <= 8) return [0, 0]; // the head of the doorway, dark
-    if (y >= 21 && x >= 14 && x <= 19) return [15, 0.05]; // something in the room
-    return [c, -0.6 + ((y - 8) / 19) * 0.45];
+    return [254, 0]; // the room behind: a baked box of the shop's own, ray-traced per pixel (13r-inside)
   };
 };
 // (`seed` for a texture made later, so the ones before it keep theirs)
