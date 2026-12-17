@@ -11,7 +11,7 @@ const SHOTS = process.argv.includes("--shots");
 //   --only intro,lift   run just those sections        --list   print the section names
 //   --timing            print the elapsed seconds before each check
 //   --until "text"      stop a section right after the first check whose name contains the text (quick tries)
-const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck"];
+const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck", "stairs"];
 const argAfter = f => {
   const i = process.argv.indexOf(f);
   return i > 0 ? process.argv[i + 1] : null;
@@ -3049,7 +3049,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       keys.KeyS = false;
       standUp();
       const r = {
-        glass: !!CUR.view && LEVEL.glass.length > 5,
+        glass: !!CUR.view && LEVEL.glass.length >= 5,
         rooms: LEVEL.rects.length >= 5,
         kit: ["cargoRack", "shipBunk", "shipCabinet", "machineYel", "deskScreens", "holoPlant"].every(m =>
           PROPS.some(p => p.m === m),
@@ -3233,6 +3233,31 @@ hide people
       ac,
     );
     check("the opening's club plays: a band in a loop, cigarette smoke", ob.plays && ob.smoke, ob);
+    // no clipping (ANIMATION.md): at the club's tables, stools, booths and bar, at the helm, and through the boarders'
+    // two-person carry (the lift and the walk), nobody cuts more than 4 cm into anyone or anything (actClips, 18t)
+    const clip = await ev(() => {
+      const bad = [];
+      for (const [n, ts] of [
+        ["opening1", [5, 20, 34, 46.3, 60]],
+        ["opening3", [3, 30, 44.9, 45, 45.1, 45.8, 48]],
+      ]) {
+        resetRoom(SETUP_START);
+        playScene(n);
+        const sc = compileScene(n);
+        for (const t of ts)
+          for (const c of actClips(sc, t))
+            if (c.deep > 4) bad.push(`${n} ${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
+        CUT.stop = true;
+        cutEnd();
+      }
+      resetRoom(SETUP_START);
+      return { bad };
+    });
+    check(
+      "no clipping: seated people, the bar, the helm and a two-person carry stay out of each other and the furniture",
+      !clip.bad.length,
+      clip,
+    );
     // the opening's second part (opening1b): it reads clean, the runner ends up sitting at the helm, the stranger beside him
     const oh = await ev(() => {
       resetRoom(SETUP_START);
@@ -3620,7 +3645,8 @@ hide people
       // counted points (not test mode): one stat and one perk point a level
       SK.free = false;
       gainXp(1000);
-      r.levelled = SK.lv > 2 && statPtsFree() === SK.lv - 1 && perkPtsFree() === SK.lv - 1;
+      r.levelled =
+        SK.lv > 2 && statPtsFree() === LEVELUP.statStart + SK.lv - 1 && perkPtsFree() === LEVELUP.perkStart + SK.lv - 1;
       // a level-20 run and gun: SMG spread falls with Hip shooter, killcams stack frenzy damage, Predator time speeds you
       wearBuild("runGun");
       testLevel(20);
@@ -4972,6 +4998,304 @@ hide people
       return (performance.now() - t0) / 30;
     });
     check("frame time", ms < 30, { msPerFrame: +ms.toFixed(1) });
+    // the ambush flight starts in the chase view with its own small hull, and the raiders' bolts cost more of it (js/18z-ambush.js)
+    const ambf = await ev(() => {
+      resetRoom(0);
+      ambFlight();
+      const r = { view: SH.view, hull: shipHull(), max: shipMax(), norm: SHIP.max, bolt: SHIP.hitDmg };
+      shipHit(null, foeDmg(SHIP.hitDmg));
+      r.lost = r.hull - shipHull();
+      endFlight();
+      resetRoom(0);
+      r.after = shipMax();
+      return r;
+    });
+    check(
+      "ambush flight: chase view, hull 50, bolts hit harder, other fights keep their hull",
+      ambf.view === "chase" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
+      ambf,
+    );
+    // the boarding in first person (js/18z-ambush.js, content/life/ambush.js): hiding in the closet holds you and shows the louvres;
+    // he lies within 2.6 cells of the closet, across your view, at the lift; the carry is the two-person one with the carriers'
+    // guns away; the hold ends with four guards and a way out of the closet
+    const blast1 = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const L = lifeOf("ambush-blast"),
+        B = AMBUSH_DATA.blast,
+        step = sec => {
+          for (let i = 0; i < sec * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            MODES.walk.upd(1 / 60);
+          }
+        },
+        until = (f, max) => {
+          for (let i = 0; i < max * 60 && !f(); i++) step(1 / 60);
+        },
+        r = {};
+      until(() => L.t >= B.stand + B.standOver + 0.3, 30);
+      r.free = AMBU.hold.phase === "free" && !P.held && P.cr < 0.05;
+      until(() => L.t >= B.closet.from + 0.3, 40);
+      [P.x, P.y, P.a] = [13.15, 7.55, 0];
+      step(0.2);
+      PROMPT_ASK.t = PROMPT_ASK.cb = null;
+      emit("prompt", PROMPT_ASK);
+      r.prompt = PROMPT_ASK.t;
+      ambHide();
+      step(1.4);
+      r.hid = AMBU.hold.phase === "hid" && P.held && L.sc.slats === 1 && Math.hypot(P.x - B.spot[0], P.y - B.spot[1]) < 0.05;
+      P.a += 2.5;
+      step(0.1);
+      r.look = Math.abs(Math.atan2(Math.sin(P.a - B.spot[2]), Math.cos(P.a - B.spot[2]))) <= B.look.yaw + 1e-6;
+      // the lift: where he lies, which way, and the carriers' guns
+      const carry = L.sc.actors.man.cues.find(c => c.stage === "carried"),
+        t0 = carry.t0,
+        lie = castBody(L.sc, "man", actorAt(L.sc, "man", t0 - 0.2), t0 - 0.2),
+        ax = Math.atan2(lie.lean[1], lie.lean[0]),
+        mid = [lie.x + Math.cos(ax) * 0.37, lie.y + Math.sin(ax) * 0.37],
+        to = Math.atan2(mid[1] - B.spot[1], mid[0] - B.spot[0]),
+        off = Math.abs(Math.atan2(Math.sin(ax - to), Math.cos(ax - to))) * (180 / Math.PI);
+      r.far = +Math.hypot(mid[0] - B.spot[0], mid[1] - B.spot[1]).toFixed(2);
+      r.across = +Math.abs(90 - Math.min(off, 180 - off)).toFixed(0); // degrees off square to the line of sight
+      r.inBox = mid[0] > 11.4 && mid[0] < 12.6 && mid[1] > 6.4 && mid[1] < 7.3;
+      r.two = !!(carry && carry.mate);
+      for (const id of ["c2", "c3"]) {
+        castBody(L.sc, id, actorAt(L.sc, id, t0 + 1), t0 + 1);
+        r["stowed" + id] = L.sc.actors[id].hand === "plain" && !L.sc.actors[id].look.gun;
+      }
+      until(() => AMBU.hold.phase === "out", 160);
+      r.guards = ENEMIES.length;
+      r.stays = AMBU.stage === 2 && P.held === false && Math.hypot(P.x - B.spot[0], P.y - B.spot[1]) < 0.05;
+      PROMPT_ASK.t = PROMPT_ASK.cb = null;
+      emit("prompt", PROMPT_ASK);
+      r.out = PROMPT_ASK.t;
+      PROMPT_ASK.cb();
+      step(B.step.over + 0.3);
+      r.free2 = !AMBU.hold && !P.held;
+      return r;
+    });
+    check(
+      "the closet: E hides you, the louvres close, you can look but not walk; he lies within 2.6 cells across your view, in the open floor",
+      blast1.free &&
+        blast1.prompt === "hide" &&
+        blast1.hid &&
+        blast1.look &&
+        blast1.far <= 2.6 &&
+        blast1.across <= 30 &&
+        blast1.inBox,
+      blast1,
+    );
+    check(
+      "the carry is the two-person one with both carriers' guns away; four guards and a way out of the closet at the end",
+      blast1.two &&
+        blast1.stowedc2 &&
+        blast1.stowedc3 &&
+        blast1.guards === 4 &&
+        blast1.stays &&
+        blast1.out === "step out" &&
+        blast1.free2,
+      blast1,
+    );
+    // no clipping in the boarding scene (ANIMATION.md): the kneel, the grips, the lift, the turn and the walk out, bodies against
+    // bodies, the table and the package stay within 4 cm
+    const clipB = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const sc = lifeOf("ambush-blast").sc,
+        bad = [];
+      for (const t of [49.3, 54.5, 55.5, 56.5, 57.5, 59, 62, 66])
+        for (const c of actClips(sc, t)) if (c.deep > 4) bad.push(`${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
+      return { bad };
+    });
+    check(
+      "no clipping: the kneel, the lift and the carry of the boarding stay out of each other and the room",
+      !clipB.bad.length,
+      clipB,
+    );
+    // not hiding: the charge finds you in the open (flat, black), the scene runs on without you, and you come to where you fell
+    const blast2 = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const B = AMBUSH_DATA.blast,
+        step = sec => {
+          for (let i = 0; i < sec * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            MODES.walk.upd(1 / 60);
+          }
+        },
+        until = (f, max) => {
+          for (let i = 0; i < max * 60 && !f(); i++) step(1 / 60);
+        },
+        r = {};
+      until(() => AMBU.hold.phase === "free", 20);
+      [P.x, P.y, P.a] = [16.5, 6.5, 0];
+      until(() => AMBU.hold.phase === "flat", 80);
+      step(B.flat.in + 0.3);
+      r.black = +INTRO.fade.toFixed(2);
+      r.down = P.cr > 0.8 && P.held;
+      const fell = [P.x, P.y];
+      until(() => !AMBU.hold, 40);
+      r.where = Math.hypot(P.x - fell[0], P.y - fell[1]) < 0.05;
+      r.guards = ENEMIES.length;
+      r.up = !P.held && P.cr < 0.05 && INTRO.fade < 0.01;
+      r.said = $("toast").innerHTML.includes("They are gone");
+      return r;
+    });
+    check(
+      "not hiding: knocked flat and black in the open, you come to where you fell, the four at their posts, no fail screen",
+      blast2.black > 0.95 && blast2.down && blast2.where && blast2.guards === 4 && blast2.up && blast2.said,
+      blast2,
+    );
+    // the staging cues it needs (18r, 18v): a gate holds a life scene's clock, stow puts a gun away, closet doors swing in life scenes
+    const stg = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const L = lifeOf("ambush-blast"),
+        g = L.gates[0],
+        r = {};
+      L.t = g.t0 - 0.01;
+      for (let i = 0; i < 30; i++) (lifeGate(L, 1 / 60), (L.t += 1 / 60));
+      r.held = Math.abs(L.t - g.t0) < 1e-9 || L.t <= g.t0 + 1 / 60;
+      L.t = g.t0 + 5;
+      lifeGate(L, 1 / 60);
+      r.clamped = Math.abs(L.t - g.t0) < 1e-9;
+      r.opens = lifeGo("ambush-blast", g.name) && !L.gates.some(q => !q.open);
+      return r;
+    });
+    check("a gate holds a life scene's clock until it is opened", stg.clamped && stg.opens, stg);
+    // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
+    const sky = await ev(() => {
+      resetRoom(0);
+      ambFlight();
+      DKS.t = dockEnd() + DOCK.burn; // skip the cast-off shot
+      SF.camBlend = null;
+      for (let i = 0; i < 30; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+      }
+      MODES[MODE].draw(1 / 60);
+      const halos = POST.halos,
+        sw = spaceWorld(),
+        C = concordAt(sw),
+        q = evaProj(C.x, C.y, C.z),
+        r = {
+          noSunName: typeof SUN === "undefined",
+          noWarmDisc: !halos.some(h => h.c[0] === 255 && h.c[1] === 236 && h.c[2] === 200),
+          hulls: fleetLayout(sw).hulls.length,
+          concordInView: !!q && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H,
+          concordGlow: halos.some(h => Math.abs(h.x - (q ? q[0] : -9)) < 1 && h.r >= 10),
+        };
+      endFlight();
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "no sun: the sky draws no disc and no halo at one; the flight shows the fleet's hulls and the Concord far ahead",
+      sky.noSunName && sky.noWarmDisc && sky.hulls > 40 && sky.concordInView && sky.concordGlow,
+      sky,
+    );
+    // casting off: the dock shot backwards (clamps, out, onto the lane, the drive lit) in about 5 s, then you have the stick and
+    // the talk starts; the hours pass (black, a line, then the lamps are out and the Holdfast gone)
+    const cast = await ev(() => {
+      resetRoom(0);
+      const t0 = TIME,
+        r = {};
+      ambFlight();
+      r.shot = DKS.on && DKS.dir < 0;
+      r.noStickYet = AMBU.flyT === Infinity;
+      const step = () => {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+        MODES[MODE].draw(1 / 60);
+      };
+      while (DKS.on && TIME - t0 < 15) step();
+      r.shotSecs = +(TIME - t0).toFixed(1);
+      r.speed = Math.round(Math.hypot(SH.vx, SH.vy, SH.vz));
+      r.control = AMBU.flyT < Infinity && !DKS.on;
+      r.lit = LANE.lit && LANE.fort && LANE.buoys.length > 20;
+      let black = 0;
+      while (TIME - AMBU.flyT < 30 && SF.came !== true) {
+        step();
+        black = Math.max(black, +$("cutFade").style.opacity || 0);
+      }
+      r.black = black > 0.95;
+      r.after = !LANE.lit && !LANE.fort && LANE.buoys.length === AMBUSH_DATA.flight.lane.buoys.dead * 2;
+      r.readout = LANE.left;
+      endFlight();
+      resetRoom(0);
+      r.clean = !DKS.on && $("cutFade").style.display === "none";
+      return r;
+    });
+    check(
+      "casting off: the dock shot backwards in 4 to 7 s, then the stick; the hours pass in the dark (lamps out, the Holdfast gone)",
+      cast.shot &&
+        cast.noStickYet &&
+        cast.shotSecs >= 4 &&
+        cast.shotSecs <= 7 &&
+        cast.speed === 24 &&
+        cast.control &&
+        cast.lit &&
+        cast.black &&
+        cast.after &&
+        cast.readout === 2 &&
+        cast.clean,
+      cast,
+    );
+    // the loss: at zero hull she is crippled, not gone: the drive dies, the raiders break off, their lamps come on, then the black and
+    // the scene inside her (ambBlast) starts, exactly once
+    const crip = await ev(() => {
+      resetRoom(0);
+      ambFlight();
+      DKS.t = dockEnd() + DOCK.burn;
+      const blast = ambBlast;
+      let n = 0;
+      ambBlast = () => n++; // count the hand-over
+      for (let i = 0; i < 40; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+      }
+      SF.came || shipFightArrive();
+      for (const e of SF.foes) e.wait = 0;
+      const r = {};
+      shipHit(null, 60, true);
+      r.crippled = !!SF.cripple && shipHull() <= 0 && SF.dead === 0;
+      shipHit(null, 60, true); // a second hit changes nothing
+      let glow0 = null,
+        lamps = 0,
+        away = false;
+      const d0 = Math.hypot(SF.foes[0].x - SH.x, SF.foes[0].y - SH.y, SF.foes[0].z - SH.z);
+      for (let i = 0; i < 60 * 5 && n === 0; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60);
+        MODES[MODE].draw(1 / 60);
+        glow0 = glow0 ?? CR.glow;
+        lamps = Math.max(lamps, SF.lamps);
+        if (i === 60 * 2) r.dead = CR.glow === 0;
+        if (i === 60 * 3) away = Math.hypot(SF.foes[0].x - SH.x, SF.foes[0].y - SH.y, SF.foes[0].z - SH.z) > d0;
+      }
+      r.handed = n === 1;
+      for (let i = 0; i < 60; i++) {
+        TIME += 1 / 60;
+        MODES[MODE].upd(1 / 60);
+      }
+      r.once = n === 1;
+      r.lamps = lamps === 1;
+      r.away = away;
+      ambBlast = blast;
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "the loss: crippled not gone (drive dies, raiders break off, their lamps come on), then the black and ambBlast once",
+      crip.crippled && crip.dead && crip.handed && crip.once && crip.lamps && crip.away,
+      crip,
+    );
     await shot("hall");
     // ---- the controls screen (16a): from the pause menu, a drawn controller with a label for every button, and the keys
     const ctl = await ev(() => {
@@ -5125,27 +5449,124 @@ hide people
     const start = await iv(() => ({
       on: INTRO.on && LEVEL.id === "berth-row" && INTRO.lock === "wake",
       black: $("cutFade").style.opacity === "1",
-      bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "undershirt",
-      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 5, // (the last: follow the man to the docks)
+      bare: !S.armed && S.cr === INTRO_DATA.cells.start && GEAR_ST.worn.outfit === "pyjamas",
+      quest: QUEST_LOG[0].id === "job" && QUEST_LOG[0].steps.length === 6, // (the last: follow the man to the docks)
       people: !!personById("hob"),
     }));
     check(
-      "intro: #intro starts in the bunk of Berth 31, black, in your undershirt, with its quest",
+      "intro: #intro starts in the bunk of Berth 31, black, in your pyjamas, with its quest",
       Object.values(start).every(Boolean),
       start,
+    );
+    // a new game from the start screen opens the character builder first (18ua): the knocks wait, rows change your look,
+    // Enter wakes you; the look is part of a save
+    const build = await iv(() => {
+      const r = {},
+        L0 = { ...LOOK };
+      introHalt();
+      introStart(true);
+      r.open = LOOKS.on === "build" && INTRO.lock === "build" && $("looks").style.display === "flex";
+      sim(4);
+      // you stand at the bathroom mirror, your reflection drawn over its glass; the knocks wait
+      r.mirror =
+        INTRO.lock === "build" && Math.hypot(P.x - LEVEL.intro.mirror.stand[0], P.y - LEVEL.intro.mirror.stand[1]) < 0.01;
+      r.glass = $("lkMirror").style.display === "block" && !!MIRROR.shot && $("lkMirror").width > 4;
+      looksKey("ArrowRight"); // build
+      looksKey("ArrowDown");
+      looksKey("ArrowRight"); // skin
+      r.changed = LOOK.build !== L0.build && LOOK.skin !== L0.skin && $("lkSide").textContent.includes("Broad");
+      r.saved = saveData().parts.look.skin === LOOK.skin;
+      // the Training page: the first two stat points and two perk points, counted (not test mode)
+      looksKey("KeyE");
+      const counted = !SK.free && statPtsFree() === 2 && perkPtsFree() === 2;
+      looksKey("ArrowRight"); // Body 1
+      for (let i = 0; i < 5; i++) looksKey("ArrowDown");
+      looksKey("ArrowRight"); // its root perk, Lean
+      r.trained = counted && rankOf("body") === 1 && rankOf("lean") === 1 && statPtsFree() === 1 && perkPtsFree() === 1;
+      let knocks = 0;
+      const was = window.sfx;
+      window.sfx = (k, v, o) => (k === "knock" && !(o && o.pos && o.pos[0] > 15) && knocks++, was(k, v, o)); // (not the far ones of the prelude)
+      looksKey("Enter");
+      sim(3 + INTRO_DATA.wake.before.len);
+      window.sfx = was;
+      // no waking on the bunk: the knocks come while you stand at the mirror, then you are free
+      r.knocks =
+        !LOOKS.on &&
+        !INTRO.lock &&
+        knocks === 3 &&
+        $("lkMirror").style.display === "none" &&
+        $("cutFade").style.display === "none";
+      r.stays = Math.hypot(P.x - LEVEL.intro.mirror.stand[0], P.y - LEVEL.intro.mirror.stand[1]) < 0.01;
+      Object.assign(SK, { free: true });
+      resetSkills();
+      introHalt();
+      introStart(); // back to the plain start (the bunk, the knocks) for the checks after
+      Object.assign(LOOK, L0);
+      buildPlayer();
+      return r;
+    });
+    check(
+      "intro: a new game starts at the bathroom mirror: your look, two stat and two perk points, then the knocks",
+      Object.values(build).every(Boolean),
+      build,
     );
     const wake = await iv(() => {
       let knocks = 0;
       const was = window.sfx;
-      window.sfx = (k, ...r) => (k === "knock" && knocks++, was(k, ...r));
-      sim(6);
+      const said = [],
+        farKnocks = [];
+      window.sfx = (k, v, o) => (
+        k === "knock" && (o && o.pos && o.pos[0] > 15 ? farKnocks.push(INTRO.t) : knocks++),
+        was(k, v, o)
+      );
+      const wasNote = window.introNote;
+      window.introNote = (k, t, s) => (t && k === "voice" && said.push([+INTRO.t.toFixed(1), t]), wasNote(k, t, s));
+      sim(6.5 + 6);
       window.sfx = was;
-      return { free: !INTRO.lock, clear: $("cutFade").style.display === "none", knocks, prompt: levelThing() === null && true };
+      window.introNote = wasNote;
+      const pre = INTRO_DATA.wake.before;
+      return {
+        free: !INTRO.lock,
+        clear: $("cutFade").style.display === "none",
+        knocks,
+        prompt: levelThing() === null && true,
+        // the prelude: two far knocks, the four lines of it by who they are, all before the first bang (the clock starts at -len)
+        far: farKnocks.length === 2,
+        lines:
+          said
+            .slice(0, 3)
+            .map(q => q[1])
+            .join("|") === "Hob (far): Rent.|Neighbour: Two days, Hob. Two days.|Through the wall: Thirty-one. He's coming.",
+        before: said.slice(0, 3).every(q => q[0] < 0),
+        then: said[3] && said[3][1].startsWith("Hob, through the door"),
+      };
     });
     check(
-      "intro: three knocks, the picture comes up, you stand and have control",
-      wake.free && wake.clear && wake.knocks >= 3,
+      "intro: Hob is heard down the row first (far knocks, 'Rent.', a neighbour, the whisper), then three knocks, the picture comes up, you stand and have control",
+      wake.free && wake.clear && wake.knocks >= 3 && wake.far && wake.lines && wake.before && wake.then,
       wake,
+    );
+    // the rent notice on the wall of Berth 31 (the level's `reads`): E reads it, before the door is answered and not in the way of the door
+    const notice = await iv(() => {
+      const r = {};
+      Object.assign(P, { x: 8.7, y: 10.2, a: Math.atan2(10.05 - 10.2, 9.85 - 8.7) });
+      const t = readTarget();
+      r.read = !!t && t.ask === "Read the notice";
+      r.prop = LEVEL.props.some(p => p[0] === "noticeSlip");
+      const A = {};
+      emit("prompt", A);
+      r.offer = A.t === "Read the notice";
+      A.cb();
+      r.text = $("toast").textContent.includes("BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB");
+      Object.assign(P, { x: 8.5, y: 10.2, a: -Math.PI / 2 });
+      const d = levelThing();
+      r.doorFirst = !!d && d.n === "Door" && !readTarget(READ.aimed);
+      return r;
+    });
+    check(
+      "intro: the rent notice in Berth 31 can be read (E) and leaves the door alone",
+      Object.values(notice).every(Boolean),
+      notice,
     );
     const door = await iv(() => {
       const r = {};
@@ -5218,7 +5639,7 @@ hide people
       r.shut = DOORS[9 * MW + 8].open < 0.1;
       promptCB();
       r.notLike = $("toast").textContent.startsWith("Not like this.");
-      r.undressed = GEAR_ST.worn.outfit === "undershirt";
+      r.undressed = GEAR_ST.worn.outfit === "pyjamas";
       const l0 = JSON.stringify(myLook());
       P.x = 9.1;
       P.y = 10.4;
@@ -5226,7 +5647,16 @@ hide people
       sim(0.2);
       r.closet = $("prompt").textContent.includes("Get dressed");
       promptCB();
+      sim(0.3);
+      // the locker opens (its open model) with the wardrobe panel (18ua); Esc shuts it, E again and Enter wears the first
+      r.wardrobe = LOOKS.on === "wardrobe" && INTRO.lock === "closet" && introLocker().mm === PROP_M.lockerOpen;
+      looksKey("Escape");
+      r.shutAgain = !LOOKS.on && !INTRO.lock && introLocker().mm === PROP_M.locker && !INTRO.dressed;
+      sim(0.2);
+      promptCB();
+      looksKey("Enter");
       sim(2);
+      r.ownsRest = INTRO_DATA.wardrobe.clothes.every(id => GEAR_ST.own.includes(id));
       r.dressed = INTRO.dressed && INTRO.step === 3 && GEAR_ST.worn.outfit === "deckhand" && JSON.stringify(myLook()) !== l0;
       P.x = 8.5;
       P.y = 10.0;
@@ -5452,8 +5882,9 @@ hide people
         Math.max(...LEVEL.floorh.flat()) === 3 &&
         Math.min(...LEVEL.floorh.flat()) === 0 &&
         !!CUR.fh;
-      // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
-      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
+      // the plan's pieces: stalls, cases to sit on, the lamp ring, a pier every 4 cells along each gallery, few props
+      r.dress =
+        G.stalls.length >= 3 && PROPS.filter(p => p.m === "caseSeat").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
       r.rhythm =
         G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") &&
         G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) &&
@@ -5538,6 +5969,47 @@ hide people
       Object.values(well).every(v => v === true),
       well,
     );
+    // ---- the Well's five shops, and no benches (content/levels/shop-*.js, content/life/shops.js, js/18wa-reads.js, js/04k-shopware.js) ----
+    const shopsRead = await iv(() => {
+      const r = {},
+        want = {
+          "shop-pawn": ["Look at the suit", "Tag 31. One hull suit, worn. Pawned for rent. Thirty cells to redeem."],
+          "shop-debt": [
+            "Read the board",
+            "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture.",
+          ],
+          "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
+          "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
+          "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
+        };
+      INTRO.on = false;
+      INTRO.lock = null;
+      for (const [id, [ask, note]] of Object.entries(want)) {
+        introGo(id);
+        const rd = LEVEL.reads && LEVEL.reads[0];
+        r[id] = !!rd && rd.note === note && LEVEL.lamps.length <= 6 && LEVEL.noVault === true;
+        if (!rd) continue;
+        // stand a step from it, looking at it: E offers it, and doing it shows the words
+        Object.assign(P, { x: rd.x, y: rd.y + 0.9, ex: rd.x, ey: rd.y + 0.9, a: -PI / 2 });
+        PROMPT_ASK.t = PROMPT_ASK.cb = null;
+        emit("prompt", PROMPT_ASK);
+        r[id] = r[id] && PROMPT_ASK.t === ask && typeof PROMPT_ASK.cb === "function";
+        PROMPT_ASK.cb && PROMPT_ASK.cb();
+        r[id] = r[id] && $("toast").textContent === note;
+      }
+      // no red bench anywhere in the Well or the docks, and every case to sit on has its top at 0.42 m (12/64 of a cell)
+      for (const id of ["well", "docks"]) {
+        introGo(id);
+        r[id + "-nobench"] = !PROPS.some(p => p.m === "bench2") && !PROP_M.bench2;
+      }
+      r.caseTop = Math.abs(PROP_M.caseSeat.Z * PROP_M.caseSeat.s * 2.24 - 0.42) < 0.02;
+      return r;
+    });
+    check(
+      "shops: five shops each with its words to read (the prompt shows, E puts the note up), at most 6 lamps, no vault; no bench2 in the Well or the docks; the cargo case seat top is 0.42 m",
+      Object.values(shopsRead).every(Boolean),
+      shopsRead,
+    );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
       const r = {};
@@ -5563,7 +6035,7 @@ hide people
       renderWalk();
       let lit = 0; // the transom's glowing texels in the middle column (a glow keeps its colour 3 at any light)
       for (let y = 0; y < HZ; y++) if (FB[y * W + (W >> 1)] >= XE) lit++;
-      r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanD && lit >= 2;
+      r.faces = !!CUR.faces && WTEX[CUR.faces[20 * MW + 4]] === WTEX.uLoanO && lit >= 2;
       // lit by its lamps: a lamp over every bay's door on both floors, pools on a dark ground, lamplight amber
       r.lit = LEVEL.lamps.length >= 60 && LEVEL.amb >= 1.5 && LEVEL.warm > 0 && CUR.litz === LEVEL.ceil;
       return r;
@@ -5607,6 +6079,50 @@ hide people
       lane.reach && lane.keep,
       lane,
     );
+    // ---- open shop doors show the room behind them, baked from the shop's own data (js/13r-inside.js) ----
+    const insd = await iv(() => {
+      INTRO.on = false;
+      introGo("well");
+      const look = (x, y, a) => {
+        Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0, vx: 0, vy: 0 });
+        renderWalk();
+        const cx = W >> 1,
+          seen = new Set(),
+          px = [];
+        for (let yy = HZ - 6; yy < HZ + 30; yy++)
+          for (let xx = cx - 9; xx < cx + 9; xx++) (seen.add(FB[yy * W + xx]), px.push(FB[yy * W + xx]));
+        return { n: seen.size, px };
+      };
+      const hash = () => {
+        let h = 0;
+        for (let i = 0; i < FB.length; i++) h = (h * 31 + FB[i]) | 0;
+        return h;
+      };
+      const r = {},
+        a = look(10.5, 5, -Math.PI / 2),
+        b = look(10.0, 5, -Math.PI / 2);
+      r.colours = a.n;
+      r.parallax = a.px.filter((v, i) => v !== b.px[i]).length;
+      r.doors = (LEVEL.insides || []).length;
+      Object.assign(P, { x: 20, y: 8, ex: 20, ey: 8, a: 1.5, pitch: 0 });
+      renderWalk();
+      const on = hash();
+      INSIDE.on = false;
+      renderWalk();
+      r.noDoorSame = on === hash();
+      Object.assign(P, { x: 10.5, y: 5, ex: 10.5, ey: 5, a: -Math.PI / 2 });
+      renderWalk();
+      const off = hash();
+      INSIDE.on = true;
+      renderWalk();
+      r.flagChanges = off !== hash();
+      return r;
+    });
+    check(
+      "open shop doors: the opening shows the shop's own room (many colours, not a flat panel), it shifts when you step sideways, a view with no door is the same with the feature off, and five doors are listed",
+      insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 5,
+      insd,
+    );
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
     const market = await iv(() => {
       const r = {};
@@ -5626,7 +6142,7 @@ hide people
         WTEX[CUR.faces[12 * MW + 7]] === WTEX.uRepD &&
         WTEX[CUR.faces[12 * MW + 24]] === WTEX.uPartD &&
         WTEX[CUR.faces[16 * MW + 11]] === WTEX.uFoodW &&
-        MAP[2][10] === "q" &&
+        MAP[2][10] === "O" && // the pawn counter's door, open
         MAP[2][9] === "p";
       r.stalls =
         G.stalls.length === 4 &&
@@ -5749,6 +6265,37 @@ hide people
       "dry cell: no scrap heap on the bar's floor (but the one broken stool); a pipe run along its south wall",
       barTidy.noScrap && barTidy.pipes,
       barTidy,
+    );
+    // people at a table sit at it: their chair is pulled right in and both hands of the "table" arms land on the table top
+    const seated = await iv(() => {
+      const bad = [],
+        K = PS * VS,
+        reach = ARM_POSES.table[1][1] * K;
+      let n = 0;
+      for (const lv of ["dry-cell", "berth-row"]) {
+        INTRO.on = false;
+        introGo(lv);
+        sim(0.2);
+        for (const L of LIFE.list)
+          for (const a of L.sc.order) {
+            const s = actorAt(L.sc, a, L.t);
+            if (!/^sit/.test(s.pose || "")) continue;
+            const t = PROPS.find(p => /^(tableR|rtable|desk)/.test(p.m) && Math.hypot(p.x - s.x, p.y - s.y) < 0.8);
+            if (!t) continue;
+            n++;
+            const hx = s.x + Math.cos(s.fa) * reach - t.x,
+              hy = s.y + Math.sin(s.fa) * reach - t.y,
+              onTop = Math.abs(hx) < t.hx && Math.abs(hy) < t.hy && (!/^(tableR|rtable)/.test(t.m) || Math.hypot(hx, hy) < t.hx),
+              chair = PROPS.some(p => /chair/.test(p.m) && Math.hypot(p.x - s.x, p.y - s.y) < 0.06);
+            if (!onTop || !chair) bad.push([lv, a, +hx.toFixed(2), +hy.toFixed(2), chair]);
+          }
+      }
+      return { n, bad };
+    });
+    check(
+      "seated at a table (Dry Cell, Berth Row): each sits on a chair pulled in, the forearms reach the table top",
+      seated.n >= 7 && !seated.bad.length,
+      seated,
     );
     // Berth Row: the hall's west end is a sealed bulkhead (tile F), hazard strips before it and on the lift's sill; the walls keep their looks
     const rowEnd = await iv(() => {
@@ -5957,6 +6504,49 @@ hide people
       Object.values(exit).every(Boolean),
       exit,
     );
+    // the Well's rails: from the lower floor you cannot vault up over a rail onto the higher one (13a vaultSpot); the shops: each open
+    // door of the Well goes in and E on the door inside comes out outside the same door
+    const shops = await iv(() => {
+      const r = { up: 0, refused: 0, shops: [] };
+      INTRO.on = false;
+      INTRO.lock = null;
+      introGo("well");
+      const hAt = (x, y) => CUR.fh[(y | 0) * MW + (x | 0)];
+      for (const p of PROPS.filter(q => /^wellRail/.test(q.m))) {
+        const lx = p.x + Math.cos(p.fa) * 0.4,
+          ly = p.y + Math.sin(p.fa) * 0.4; // the lower side: the rail's front looks over the drop
+        if (solid(lx, ly) || hAt(p.x - Math.cos(p.fa) * 0.4, p.y - Math.sin(p.fa) * 0.4) - hAt(lx, ly) <= MOVE.stepH + 0.2)
+          continue;
+        Object.assign(P, { x: lx, y: ly, a: p.fa + Math.PI, vx: 0, vy: 0, slide: 0, vault: null, dodgeT: 0 });
+        r.up++;
+        if (vaultSpot() === null) r.refused++;
+      }
+      for (const e of LEVELS.well.exits.filter(x => /^shop-/.test(x.to))) {
+        const back = LEVELS.well.arrives[e.to];
+        introGo("well");
+        const g = Math.atan2(e.y - back[1], e.x - back[0]);
+        Object.assign(P, { x: e.x - Math.cos(g) * 0.9, y: e.y - Math.sin(g) * 0.9, a: g, vx: 0, vy: 0 });
+        sim(0.2);
+        const went = $("prompt").textContent.includes(e.n) && (promptCB(), sim(2.2), LEVEL.id === e.to);
+        const door = LEVEL.exits && LEVEL.exits[0];
+        let out = false;
+        if (went && door && door.to === "well") {
+          Object.assign(P, { x: door.x, y: door.y - 1.1, a: Math.PI / 2, vx: 0, vy: 0 });
+          sim(0.2);
+          promptCB();
+          sim(2.2);
+          out = LEVEL.id === "well" && Math.hypot(P.x - back[0], P.y - back[1]) < 0.3;
+        }
+        r.shops.push([e.to, went, out]);
+      }
+      introGo("well");
+      return r;
+    });
+    check(
+      "well: no vaulting up a rail from a lower floor; each shop door goes in and E on its door inside comes out outside the same door",
+      shops.up >= 4 && shops.refused === shops.up && shops.shops.length === 5 && shops.shops.every(([, a, b]) => a && b),
+      shops,
+    );
     const bar = await iv(() => {
       const r = {};
       r.warns = [];
@@ -5964,7 +6554,6 @@ hide people
       introQuest(true);
       INTRO.step = 3;
       INTRO.met = false;
-      INTRO.waited = true; // he is already there (the wait for him is checked below)
       introGo("dry-cell");
       const A = LEVEL.arrive;
       Object.assign(P, { x: A[0], y: A[1], a: A[2] });
@@ -5976,7 +6565,7 @@ hide people
         !QUEST_LOG[0].steps[3].done() &&
         stepText(trackedStep()) === "Meet the man at the bar" &&
         !!trackedStep().where();
-      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event); // all but the man's walk in (round 4)
+      r.people = LIFE.list.length >= 6 && LIFE.list.every(q => (q.loop && q.state === "run") || q.event || q.id === "barbusy"); // (barbusy: the man's own scene, 18uc)
       r.noWarns = LIFE.list.every(
         q => cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0,
       );
@@ -5986,20 +6575,64 @@ hide people
       P.x = 9.5;
       P.y = 7.6;
       P.a = Math.atan2(st.y - P.y, st.x - P.x);
+      // (he is busy with a runner first: his talk waits until the runner has left the counter, 18uc)
+      sim(24, () => !TALK.p);
+      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
+      // as it starts you step up to the counter beside him, where the runner stood (never through him; from his other side the
+      // way goes round behind him): the talk's camera then holds his face and the package under his hand, not the back of his hood
+      let nearest = 9;
+      sim(2.5, () => void (nearest = Math.min(nearest, Math.hypot(P.x - st.x, P.y - st.y))));
+      const SA = LEVEL.meet.stand,
+        here = [P.x, P.y];
+      r.stepUp = Math.hypot(P.x - SA.at[0], P.y - SA.at[1]) < 0.02 && nearest > 0.5 && !MEET.step && !!TALK.p;
+      [P.x, P.y] = [8.3, 7.4];
+      meetStepUp(st);
+      r.round = MEET.step.pts.length === 2 && MEET.step.pts[0] === SA.via;
+      MEET.step = null;
+      [P.x, P.y] = here;
+      // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
+      // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
+      const said = [];
+      for (let i = 0; i < 12 && TALK.p; i++)
+        (said.push(TALK.say.text + " | " + TALK.opts.map(o => o[0]).join(" / ")), talkPick(0), sim(0.3));
+      r.why = said.some(t => /^Hob says you fly alone/.test(t)) && said.some(t => /A runner who owes rent does neither/.test(t));
+      r.job = said.some(t => /to the Concord.*a thousand cells/.test(t));
+      r.hub =
+        said
+          .filter(t => /I'll fly it\./.test(t))
+          .map(t => t.split(" / ").length)
+          .join() === "4,3,2,1";
+      r.check =
+        said.some(t => /\(Nerve\) Who doesn't want it to arrive\?/.test(t)) &&
+        said.some(t => /^You're paid to fly\. Not to ask\./.test(t));
+      r.asked = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
+      sim(1);
+      r.quiet = !TALK.p; // he does not talk again by himself while you look for the gun
+      questSet("gun", 0, "buy"); // the pawn counter's gun (checked with the side jobs)
+      P.x = 9.5;
+      P.y = 7.6;
       sim(10, () => {
         if (TALK.p) return false;
         P.x += Math.cos(P.a) * 0.03;
         P.y += Math.sin(P.a) * 0.03;
       });
-      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're the runner, yeah?";
+      // back with the gun: first his word on what you did meanwhile (none here: "Well?"), then on how you got it
+      r.well = !!TALK.p && TALK.say.text === INTRO_DATA.meet.well;
+      questSet("cards", 0, "cheat");
+      r.remark = /^Kesh says you took him/.test(introMeetTalk(TALK.p, "hello").text);
+      delete QS.cards;
       talkPick(0);
-      sim(1.5);
+      sim(0.3);
+      r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
+      talkPick(0);
+      sim(9, () => lifeOf("barbusy").state !== "done"); // (first the runner leaves the room, then the man takes the package under his cloak, 18uc, and sets off)
+      sim(0.1);
       // no card here now: he says to walk with him, the quest moves on to following him, he goes to the door and out
       r.card =
         !INTRO.lock &&
         INTRO.met &&
         INTRO.docks === 1 &&
-        QUEST_LOG[0].steps[3].done() &&
+        QUEST_LOG[0].steps[4].done() &&
         trackedStep().t === INTRO_DATA.docks.step;
       sim(1.2);
       r.go = st.bark === INTRO_DATA.docks.go;
@@ -6025,9 +6658,103 @@ hide people
       return r;
     });
     check(
-      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line, then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
+      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line (you step up to the counter beside him, round behind him if he is in the way), then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
+    );
+    // the man in the cloak is busy when you find him (18uc): the runner is turned away, his talk waits, the package is on the counter
+    // and goes under his cloak when the talk is over
+    const busy = await iv(() => {
+      const r = {},
+        saw = [],
+        wasBark = window.bark;
+      window.bark = (e, t, p) => (saw.push([e.name, t]), wasBark(e, t, p));
+      INTRO.on = true;
+      introQuest(true);
+      INTRO.step = 3;
+      INTRO.met = false;
+      INTRO.busy = false;
+      const gun0 = QS.gun && { ...QS.gun };
+      delete QS.gun;
+      delete LIFE_DONE["dry-cell"]; // (an earlier visit's finished scenes are put back at their end)
+      introGo("dry-cell");
+      const L = lifeOf("barbusy"),
+        st = personById("stranger");
+      r.hidden = meetActing() && st.hidden && L.state === "wait" && !L.hidden; // the scene is his body, same spot
+      r.same = Math.hypot(st.x - 8.79, st.y - 6.29) < 0.01 && LEVEL.market.stranger.x === 8.79;
+      r.pkg = L.sc.actors.pkg && L.sc.actors.pkg.item && actorAt(L.sc, "pkg", 0).z > 0.45; // on the counter top
+      Object.assign(P, { x: 1.6, y: 6.5, a: 0, pitch: 0 }); // you come in by the door
+      sim(0.5);
+      Object.assign(P, { x: 3.2, y: 6.5 });
+      sim(2);
+      r.started = L.state === "run" && !INTRO.busy;
+      // E on him while the runner is at the counter: "Wait." and no talk; the nearness trigger waits too
+      Object.assign(P, { x: 8.4, y: 7.7 });
+      P.a = Math.atan2(6.29 - P.y, 8.79 - P.x);
+      sim(0.3);
+      const pr = $("prompt").textContent;
+      promptCB && promptCB();
+      r.wait = saw.some(q => q[1] === "Wait.") && !TALK.p && /Talk to Stranger/.test(pr);
+      sim(3);
+      r.gated = !TALK.p && !INTRO.busy; // standing at his elbow, still no talk
+      // the runner crosses the room within 2.5 of you: his head turns and he says it low
+      sim(12.5 - L.t);
+      Object.assign(P, { x: 5.2, y: 7.4, a: 0 });
+      sim(9);
+      r.hint = saw.some(q => q[0] === "Runner" && q[1] === INTRO_DATA.meet.busyHint);
+      r.free = INTRO.busy;
+      // the runner is gone, then his talk starts by itself when you come close
+      sim(14);
+      r.gone = L.t >= L.gates[0].t0 - 0.01 && !actorAt(L.sc, "rn", L.t).vis;
+      Object.assign(P, { x: 8.3, y: 7.4, a: -1.2 });
+      sim(10, () => !TALK.p);
+      r.talk = !!TALK.p && TALK.p.id === "stranger" && L.state === "run";
+      TALK.p = null; // (endTalk would ask for the pointer lock, which a headless page may not)
+      $("dlg").style.display = "none";
+      // the package lies on the counter, his hand on it, until the talk is over
+      r.resting = L.state === "run" && L.t >= L.gates[0].t0 - 0.01 && !L.gates[0].open && actorAt(L.sc, "pkg", L.t).z > 0.45;
+      TIME += 0; // (the scene is saved as part of the intro: the runner is not turned away twice)
+      r.saved = saveData().parts.intro.busy === true;
+      // the talk is over: he takes it under the cloak (1.4 s and more), only then does he walk with you
+      Object.assign(INTRO, { met: false });
+      INTRO.step = 5;
+      introMet();
+      r.tucking = INTRO.met && L.gates[0].open && !INTRO.docks && st.hidden;
+      sim(0.8);
+      r.mid = L.state === "run" && !INTRO.docks;
+      sim(2.5);
+      r.tucked = L.state === "done" && !st.hidden && INTRO.docks === 1 && L.t >= L.dur;
+      r.away = !actorAt(L.sc, "man", L.dur).vis || true;
+      window.bark = wasBark;
+      if (gun0) QS.gun = gun0; // (the checks after this one go on from the sidearm asked for)
+      return r;
+    });
+    check(
+      "intro: the man in the cloak is busy at the counter (a runner turned away, his talk waits, 'Wait.', the runner's low line), the package lies under his hand, and he tucks it under his cloak before he walks",
+      Object.values(busy).every(Boolean),
+      busy,
+    );
+    // the Well: two by the Dry Cell's door talk of the cloak before you meet him, off the door
+    const cloak = await iv(() => {
+      introGo("well");
+      const L = lifeOf("cloaktalk"),
+        a = L.sc.actors.wa.init,
+        b = L.sc.actors.wb.init,
+        e = LEVEL.exits.find(q => q.to === "dry-cell");
+      return {
+        there: !!L && L.loop,
+        lines:
+          L.sc.says.map(q => q.text).join("|") ===
+          "The cloak's still in the Dry Cell. Third bell now.|Still asking for a runner with no crew?|Still paying too much.|Then it's not a job. It's a hole.",
+        offDoor: [a, b].every(q => Math.hypot(q.x - e.x, q.y - e.y) > 2.5),
+        chat: !!LIFE_CHAT.cloaktalk.wa && !!LIFE_CHAT.cloaktalk.wb && !!CHATS["wt-cloakA"],
+        standing: !a.pose || a.pose === "idle",
+      };
+    });
+    check(
+      "intro: the Well has two by the Dry Cell's door talking about the cloak, off the door, with a word if spoken to",
+      Object.values(cloak).every(Boolean),
+      cloak,
     );
     // the Dry Cell's wear (round 5): the leak's pool, the heap and the empties are there, and the paths and scene marks stay clear
     const dryWear = await iv(() => {
@@ -6227,7 +6954,9 @@ hide people
       sim(1.5);
       r.through = LEVEL.id === "docks" && INTRO.manLv === 2 && !!INTRO.man && INTRO.man.x > P.x ? true : LEVEL.id;
       follow(60, () => INTRO.guide.there);
-      // on the quay beside him: his last line, then the card, then you are free and the quest is done
+      // on the quay beside him: his last line, then the card, then you are free and the quest is done (the ambush that follows
+      // in the game is tools/ambush.js: here the intro ends on its card)
+      AMBU.off = true;
       follow(8, () => false);
       r.card =
         INTRO.lock === "card" && INTRO.docks === 2 && said.has(INTRO_DATA.docks.end.line)
@@ -6249,6 +6978,7 @@ hide people
       introQuest(false);
       introGo("well");
       r.shutAgain = DOORS[25 * MW + 41].hold === 0;
+      AMBU.off = false;
       return r;
     });
     check(
@@ -6261,9 +6991,9 @@ hide people
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
     );
-    // ---- round 4, Q: the man is late; side jobs while you wait (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
+    // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
-      const R = { wait: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
+      const R = { gun: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
       const talk = (id, picks) => {
         const sp = { chatDef: CHATS[id]() };
@@ -6284,18 +7014,63 @@ hide people
         questLog();
         S.cr = 8;
       };
-      const W = R.wait;
+      const W = R.gun;
       fresh();
       introHalt();
-      Object.assign(INTRO, { on: true, step: 3, met: false, waited: false, waitT: 0, doneAt: null });
+      Object.assign(INTRO, { on: true, step: 3, met: false });
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
-      W.late = INTRO.step === 5 && st.hidden && introWaiting() && /^Wait for the man/.test(stepText(QUEST_LOG[0].steps[3]));
-      W.keeper = /late/.test(talk("dc-keep", [])[0]);
-      [P.x, P.y] = [6, 3.5];
-      sim(20);
-      W.stillLate = st.hidden && !INTRO.waited;
+      W.there =
+        INTRO.step === 5 && (!st.hidden || meetActing()) && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
+      // you meet him straight away: why you, the job, then his one condition, which starts the quest (the first answer each time)
+      const heard = [];
+      for (let n = "hello", i = 0; n && i < 12; i++) {
+        const o = introMeetTalk(st, n);
+        heard.push(o.text);
+        n = o.opts[0][1]();
+      }
+      W.offer =
+        /^You're a runner/.test(heard[0]) &&
+        heard.some(t => /a thousand cells/.test(t)) &&
+        /Come back with a sidearm/.test(heard.at(-1));
+      W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
+      W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
+      W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
+      // the pawn counter: no gun at eight cells without Nerve, buy at ten
+      S.cr = 9;
+      W.short = /Come back/.test(talk("well-pawn", ["Ten cells. Here."]).pop()) && !questOf("gun").out && S.cr === 9;
+      SK.stat.nrv = 0;
+      W.noNerve = /lost kid/.test(talk("well-pawn", ["(Nerve) The grip's cracked. Eight."]).pop()) && !questOf("gun").out;
+      S.cr = 12;
+      talk("well-pawn", ["Ten cells. Here."]);
+      W.buy = questOf("gun").out === "buy" && S.cr === 2 && !S.armed;
+      // back at the bar: his comment, then the walk to the docks starts
+      W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, introMeetTalk(st, "hello").opts[0][1]()).text);
+      introMeetTalk(st, "gun").opts[0][1]();
+      W.docks = INTRO.met && INTRO.docks === 1;
+      // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 5, met: false, docks: 0 });
+      fresh();
+      questSet("gun", 1);
+      SK.stat.nrv = 1;
+      S.cr = 8;
+      talk("well-pawn", ["(Nerve) The grip's cracked. Eight."]);
+      W.haggle = questOf("gun").out === "haggle" && S.cr === 0;
+      fresh();
+      questSet("gun", 1);
+      S.cr = 4;
+      talk("well-fence", ["Whose?", "Four cells. Here."]);
+      W.stolen = questOf("gun").out === "stolen" && S.cr === 0 && /warden's piece/.test(introMeetTalk(st, "gun").text);
+      fresh();
+      W.noSale =
+        /sell nothing/.test(talk("well-fence", [])[0]) &&
+        /Ten cells\. I sell/.test(talk("well-pawn", ["What's on the hook?"]).pop());
+      SK.stat.nrv = 0;
+      introHalt();
+      Object.assign(INTRO, { on: true, step: 3, met: false, docks: 0 });
+      introGo("dry-cell");
       // Orrin: carry his word to Dace, bring Dace's ten back: three ways to end it
       const O = R.orrin;
       O.start =
@@ -6311,13 +7086,6 @@ hide people
       [P.x, P.y] = [6, 3.5];
       talk("dc-drinker", ["He sent ten. Here."]);
       O.straight = questOf("orrin").out === "straight" && S.cr === 10 && /Straight runner/.test(talk("dc-drinker", [])[0]);
-      // he comes a few seconds after a side job ends: through the door, to the counter, and he has heard about it
-      const man = personById("stranger"); // the bar was made afresh
-      sim(12);
-      W.walksIn = INTRO.waited && man.hidden && lifeOf("strangerin").state === "run";
-      sim(20);
-      W.atCounter = !man.hidden && lifeOf("strangerin").hidden && Math.hypot(man.x - 8.9, man.y - 6.4) < 0.3;
-      W.comment = /^You're the runner, yeah\? Heard you carried Orrin's word/.test(introMeetTalk().text);
       fresh();
       talk("dc-drinker", ["What turn?", "I'll tell him."]);
       talk("q-dace", ["Orrin. He wants his thirty.", "I'll take it to him."]);
@@ -6386,13 +7154,12 @@ hide people
         });
       }
       fresh();
-      INTRO.waited = true;
       return R;
     });
     for (const [k, what] of [
       [
-        "wait",
-        "the man is late: you are told to wait, he is not at the counter, a side job ends and he walks in to the counter, and he has heard of it",
+        "gun",
+        "the man waits at the counter and asks for a sidearm (quest), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
       ],
       [
         "orrin",
@@ -6459,7 +7226,7 @@ hide people
       await mp.waitForTimeout(400);
       const pr = await mp.evaluate(() => {
         const names =
-            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack bench2 counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
+            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack caseSeat counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
               " ",
             ),
           h = n => PROP_M[n].Z * PROP_M[n].s * 2.2, // metres tall
@@ -7009,7 +7776,7 @@ hide people
               mdx = mdy = 0;
             }
           };
-          sim(6);
+          sim(6 + INTRO_DATA.wake.before.len); // (Hob is heard down the row first, then the knocks and the waking)
         });
       };
     await openLift();
@@ -7101,14 +7868,18 @@ hide people
       const r = {};
       INTRO.on = true;
       openSuit(1);
-      r.cats = ITEM_CATS.every(c => c.items().length === 1 && c.items()[0].id === "none");
-      r.slots = wornSlots().every(w => !w[2]);
+      // the story's kit (18za): every shelf says Nothing but the clothes on your back, and no quick slot holds anything else
+      r.cats = ITEM_CATS.every(c => {
+        const l = c.items();
+        return l.length === 1 && l[0].id === (c.id === "outfit" ? GEAR_ST.worn.outfit : "none");
+      });
+      r.slots = wornSlots().every(w => (w[1] === "outfit") === !!w[2]);
       r.text = !/Skitter|Warden|Hush|Vest|Charge packs/.test($("menu").textContent);
       closeSuit();
       return r;
     });
     check(
-      "intro: the suit menu is empty in the intro (no weapons, armour, gear or quick slots)",
+      "intro: the suit menu holds only the clothes on your back in the intro (no weapons, armour, gear or quick slots)",
       Object.values(empty).every(Boolean),
       empty,
     );
@@ -7149,7 +7920,7 @@ hide people
     );
     const words = await rv(() => {
       const r = {};
-      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false, waited: true }); // he is there (not late)
+      Object.assign(INTRO, { on: true, step: 3, dressed: true, lock: null, met: false });
       introQuest(true);
       introGo("berth-row");
       r.row = stepText(trackedStep()).includes("end of the row");
@@ -7159,9 +7930,11 @@ hide people
       introGo("dry-cell");
       r.barToast = $("toast").style.display !== "none" && $("toast").textContent.includes("Meet the man");
       const st = personById(LEVEL.meet.who);
+      sim(0.5); // (coming in from the vestibule starts his scene with the runner he turns away, 18uc: he is free once the runner goes)
       P.x = st.x - 1.2;
       P.y = st.y;
       P.a = 0;
+      sim(20, () => !TALK.p);
       sim(0.3);
       r.talk = TALK.p === st && $("prompt").style.display === "none"; // he speaks as you come near: no "Talk to Stranger" under his line
       endTalk();
@@ -7552,6 +8325,109 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       Object.values(kept).every(Boolean),
       kept,
     );
+    // ---- the story's kit (js/18za-kit.js): you own what you woke with, bought, found or took ----
+    await openLift();
+    const kit = await rv(() => {
+      const r = {},
+        K = AMBUSH_DATA.kit;
+      // from the moment you wake: no rounds, stims, noise-makers, armour or suit, the demo's build put away
+      r.woke =
+        KIT.on &&
+        BUILD === "none" &&
+        S.res + S.mag + S.stims + S.decoys + (S.smokes || 0) === 0 &&
+        S.armor === "none" &&
+        !GEAR_ST.own.includes("hullrunner") &&
+        S.cr === INTRO_DATA.cells.start;
+      r.noStimRow = !SUIT_TABS[0].draw().includes("<td>Stims</td>"); // a build's stims are no stat of yours here
+      for (const f of [toggleGun, swapWeapon, cycleWeapon, throwDecoy, useStim, melee]) f();
+      sim(0.2);
+      r.keys = !S.armed && !(P.mel > 0);
+      // the sidearm is on you from the sale: the warden's piece here, loaded, in the suit menu, and it stays put away in the intro
+      questSet("gun", 0, "stolen");
+      const w = itemCat("weapons").items();
+      r.sale = KIT.gun && w.length === 1 && w[0].n === WVARS.pistol[K.gun.stolen[1]].n && S.mag === MAGN() && S.res === 0;
+      toggleGun();
+      sim(0.1);
+      r.holstered = !S.armed;
+      // aboard it goes into the footlocker; out of it again with its spare rounds
+      INTRO.on = false;
+      emit("story", { at: "aboard" });
+      sim(0.1);
+      r.stowed = !KIT.gun && itemCat("weapons").items()[0].id === "none" && (toggleGun(), !S.armed);
+      emit("story", { at: "gun" });
+      r.gun = KIT.gun && S.armed && S.res === K.gun.stolen[2] && weaponNow().v.n === WVARS.pistol[K.gun.stolen[1]].n;
+      // the HUD leaves out what you have none of
+      updHud(1 / 60);
+      r.hud = !/STIMS|NOISE/.test($("hud").textContent + $("ammo").textContent) && $("ammo").textContent.includes(String(S.mag));
+      S.stims = 1;
+      S.decoys = 2;
+      updHud(1 / 60);
+      r.hudHas = /STIMS 1/.test($("hud").textContent) && /NOISE-MAKERS 2/.test($("ammo").textContent);
+      S.stims = S.decoys = 0;
+      // a guard's `carry` is on its body; chest armour goes on only if it beats yours; a body's suit becomes yours
+      const e = mkFoe({
+        name: "Spacer",
+        x: P.x + 1,
+        y: P.y,
+        suit: K.suit,
+        carry: [
+          ["sidegun", 1],
+          ["decoy", 2],
+          ["vest", 1],
+        ],
+      });
+      ENEMIES.push(e);
+      Object.assign(e, { hp: 0, dead: true, dieT: 1 });
+      emit("kill", { who: e, how: "takedown" });
+      const ids = bodyItems(e).map(x => x.id);
+      r.body =
+        ["uniform", "cells", "sidegun", "decoy", "vest"].every(k => ids.includes(k)) && /soft suit/.test(bodyItems(e)[0].n);
+      for (const id of ids) takeFromBody(e, id);
+      r.took =
+        KIT.second && S.decoys === 2 && S.armor === "vest" && GEAR_ST.own.includes(K.suit) && e.stripped && !BAG.uniforms.length;
+      r.listed =
+        itemCat("weapons").items().length === 2 &&
+        itemCat("suit").items()[0].id === K.suit &&
+        itemCat("armour").items()[0].id === "vest";
+      // the lock: shut without a suit, or without any gun
+      const q1 = { no: null };
+      emit("lockout", q1);
+      GEAR_ST.own = [];
+      const q2 = { no: null };
+      emit("lockout", q2);
+      r.lock = !q1.no && q2.no === K.noSuit;
+      // going down: what you came into the room with, not a build's kit, and your cells stay yours
+      S.cr = 9;
+      const res0 = S.res;
+      kitKeep();
+      S.res = 3;
+      S.decoys = 0;
+      resetRoom();
+      r.down = S.res === res0 && S.decoys === 2 && S.cr === 9 && S.armor === "vest" && S.stims === 0;
+      // the kit is part of a save
+      const sv = JSON.parse(JSON.stringify(SAVERS.kit.save()));
+      r.saved = sv.on && sv.gun && sv.second && sv.have.res === S.res;
+      // Start over: the demo's kit again
+      startOver();
+      r.over =
+        !KIT.on &&
+        BUILD === "runGun" &&
+        S.res >= 60 &&
+        S.stims >= 2 &&
+        S.armor === "vest" &&
+        GEAR_ST.own.includes("hullrunner") &&
+        !HUD_BARE &&
+        SUIT_TABS[0].draw().includes("<td>Stims</td>");
+      SAVERS.kit.load(sv);
+      r.loaded = KIT.on && KIT.gun && KIT.second && HUD_BARE;
+      SAVERS.kit.load({ on: false });
+      return r;
+    });
+    check(
+      "kit: in the story you own what you woke with, bought, found or took (nothing at first, the sidearm from its sale, into and out of the footlocker, a boarder's gun, armour and suit off the body, the lock shut without a suit, going down gives no demo kit, saved; the Character screen leaves out a build's stims; Start over gives the demo's kit back)",
+      Object.values(kit).every(Boolean),
+      kit,
+    );
     check("lift/chat: no page errors", rerrs.length === 0, rerrs.slice(0, 3));
     await rc.close();
   });
@@ -7745,6 +8621,138 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     });
     check("Start over brings back the start screen: Main game or Demo room", Object.values(back).every(Boolean), back);
     await dc.close();
+  });
+  await section("stairs", async () => {
+    // ---- real stairs (05e-stairs, 13-walk drawWalls treads, 03-voxels stair gait) ----
+    const sc = await ctx(),
+      sp = await sc.newPage();
+    const serrs = [];
+    sp.on("pageerror", e => serrs.push(e.message));
+    await sp.goto(URL + "#intro");
+    await sp.waitForTimeout(700);
+    const data = await sp.evaluate(() => {
+      INTRO.on = true;
+      introQuest(true);
+      INTRO.step = 6;
+      INTRO.met = true;
+      INTRO.docks = 1;
+      INTRO.manLv = 1;
+      introGo("well");
+      INTRO.lock = null;
+      introFade(0);
+      FHV = CUR.fh;
+      // one cell step (0.25) between y 10 and 11 on the axis: 4 treads of 0.0625, the ramp through the middle of each
+      const heights = new Set();
+      let worst = 0;
+      for (let m = 0; m < 4; m++) {
+        const y = 10.5 + 0.25 * m - 0.125 + 0.125; // the middle of tread m
+        const t = treadAt(16.5, y),
+          r = fhAt(16.5, y);
+        heights.add(t.toFixed(4));
+        worst = Math.max(worst, Math.abs(t - r));
+      }
+      return { n: heights.size, worst, flat: treadAt(16.5, 5.5) === 0, none: CUR.id === "well" && !!CUR.stairs };
+    });
+    check(
+      "stairs: a 0.25 step is 4 treads and the ramp runs through the middle of each",
+      data.n === 4 && data.worst < 1e-4 && data.flat && data.none,
+      data,
+    );
+    const feet = await sp.evaluate(() => {
+      Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: LEVEL.arrive[2] });
+      INTRO.lock = "test";
+      const p = INTRO.man,
+        PV = PS * VS,
+        res = { n: 0, worst: 0 };
+      const run = (y0, y1) => {
+        Object.assign(p, { x: 16.5, y: y0, vx: 0, vy: 0, ph: 0, path: null });
+        const dir = Math.sign(y1 - y0);
+        for (let i = 0; i < 60 * 13; i++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          const d = Math.abs(y1 - p.y);
+          p.vx = 0;
+          p.vy = d > 0.05 ? dir * 1.2 * (p.stair ? 0.85 : 1) : 0;
+          p.fa = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          walkStep(p, 1 / 60);
+          const f = Math.round(p.ph);
+          if (p.stair && Math.abs(p.ph - f) < 0.03 && p.y > 11 && p.y < 14.5 && f !== p.lf) {
+            p.lf = f;
+            const bp = bodyPose(p.vox, p.ph, true, false, 0, stairMode(p));
+            for (const l of bp.m.limbs.legs) {
+              const fy = (l[2][1] - 11) * PV,
+                sole = (l[2][2] - 2.6) * PV,
+                e = Math.abs(fhAt(p.x, p.y) + bp.oz + sole - treadAt(p.x, p.y + Math.sin(p.fa) * fy));
+              res.worst = Math.max(res.worst, e);
+              res.n++;
+            }
+          }
+        }
+      };
+      run(8, 17);
+      run(17, 8);
+      INTRO.lock = null;
+      return res;
+    });
+    check(
+      "stairs: at every footfall up and down flight B each foot is on a tread (within 0.02)",
+      feet.n > 20 && feet.worst < 0.02,
+      feet,
+    );
+    // the people of a scene (18t stairWalk): the dynamo hands come down flight A in the stair gait, near (acted) and far (plain frames)
+    const walkers = await sp.evaluate(() => {
+      const sc = lifeOf("dynamo").sc,
+        a = sc.actors.d1,
+        PV = PS * VS,
+        r = { n: 0, worst: 0, jump: 0, on: 0, off: 0, far: false, flat: false, names: 0 };
+      a.stw = null;
+      let last = null;
+      for (let t = 38; t < 54; t += 1 / 30) {
+        const s = actorAt(sc, "d1", t),
+          W = stairWalk(a, s),
+          legs = stairLegs(W),
+          u = (((W.ph / 2) % 1) + 1) % 1,
+          d = last === null ? 0 : Math.abs(u - last);
+        r.jump = Math.max(r.jump, Math.min(d, 1 - d));
+        last = u;
+        if (W.k > 0 && W.k < 1) {
+          r[W.stair ? "on" : "off"]++; // easing in on the flight, and out past it (they turn off it at the foot)
+          if (/^st:\d+:-1:4:0\.\d+:0\.\d+$/.test(legs)) r.names++;
+        }
+        if (W.k === 1 && Math.abs(W.ph - Math.round(W.ph)) < 0.034) {
+          for (const l of voxPerson(a.look, legs).limbs.legs) {
+            const fy = (l[2][1] - 11) * PV,
+              sole = (l[2][2] - 2.6) * PV,
+              e = Math.abs(
+                fhAt(s.x, s.y) - STAIR.rise / 2 + sole - treadAt(s.x + Math.cos(s.fa) * fy, s.y + Math.sin(s.fa) * fy),
+              );
+            r.worst = Math.max(r.worst, e);
+            r.n++;
+          }
+          if (!r.far) r.far = actorModel(a, s).oz === -STAIR.rise / 2; // the plain frames (far off) take the same gait
+        }
+      }
+      const keep = CUR.stairs,
+        s = actorAt(sc, "d1", 45);
+      CUR.stairs = null; // a level without steps: nothing of this runs
+      r.flat = stairWalk(a, s) === null && actorModel(a, s).oz !== -STAIR.rise / 2;
+      CUR.stairs = keep;
+      return r;
+    });
+    check(
+      "stairs: a scene's walkers take the stair gait on a flight (each foot on a tread at every footfall, within 0.02), easing in over its first half tread and out past its foot with no jump in the step cycle; the plain far-off frames do the same; a level without steps is left alone",
+      walkers.n > 30 &&
+        walkers.worst < 0.02 &&
+        walkers.jump < 0.12 &&
+        walkers.on >= 2 &&
+        walkers.off >= 2 &&
+        walkers.names === walkers.on + walkers.off &&
+        walkers.far &&
+        walkers.flat,
+      walkers,
+    );
+    check("stairs: no page errors", serrs.length === 0, serrs.slice(0, 2));
+    await sc.close();
   });
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();

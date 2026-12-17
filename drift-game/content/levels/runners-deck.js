@@ -20,21 +20,23 @@
   // booths along the back wall, each with its table; round tables on the floor with their chairs (x, y, facing)
   const booths = [3.7, 6.1, 8.5].flatMap((x, i) => [
     ["booth", x, 8.72, -PI / 2],
-    [i === 1 ? "rtableB" : "rtableA", x, 8.02, 0.4 * i],
+    [i === 1 ? "rtableB" : "rtableA", x, 8.22, 0.4 * i], // close to the seat: a sitter's forearms reach it
   ]);
   const tables = [
     ["rtableA", 4.3, 5.7, 0.3],
-    ["rtableA", 6.9, 5.4, 1.1],
+    ["rtableA", 6.9, 5.4, 1.5], // turned so the lamp and glasses stand clear of the smoker's resting hand
     ["rtableB", 8.9, 6.0, 2],
   ];
+  // the chairs someone sits on in the opening (18n) are pulled right in, 0.38 from the table's middle, so their forearms
+  // lie on it; the empty ones stand pushed back
   const chairs = [
-    [3.75, 5.65, 0],
+    [3.92, 5.7, 0],
     [4.8, 6.15, -2.3],
-    [7.5, 5.5, PI],
+    [7.28, 5.4, PI],
     [6.5, 4.9, 0.9],
-    [9.45, 5.8, PI],
+    [9.28, 6.0, PI],
     [8.6, 6.55, -1.3],
-  ].map(([x, y, fa]) => ["chair", x, y, fa + PI / 2]);
+  ].map(([x, y, fa]) => ["chair", x, y, fa]);
   const spots = [4.9, 6.1, 7.3];
   addLevel({
     id: "runners-deck",
@@ -63,12 +65,12 @@
       ["drape", 12.93, 7.2, PI],
       ["rig", 11.75, 6.1, PI],
       ["keys", 11.75, 4.75, 0.25, STAGE_Z],
-      ["stool", 12.3, 4.8, 0, STAGE_Z],
+      ["stoolLow", 12.3, 4.8, 0, STAGE_Z],
       ["mic", 11.1, 6.1, 0, STAGE_Z],
       ["bass", 12.2, 7.44, PI - 0.4, STAGE_Z],
       ["amp", 12.7, 7.85, PI - 0.3, STAGE_Z],
       ["drums", 12.45, 6.3, PI, STAGE_Z],
-      ["stool", 12.75, 6.3, 0, STAGE_Z],
+      ["stoolLow", 12.75, 6.3, 0, STAGE_Z],
       ["neon", 11.2, 8.93, -PI / 2],
       ["neonB", 2.07, 4.4, 0],
       ["vending", 2.4, 7.7, 0],
@@ -76,7 +78,7 @@
     lamps: [
       ...hung.map(([, x, y]) => ({ x, y, r: 1.8, i: 1.15, z: 0.97, c: AMBER, hang: true })),
       ...spots.map((y, i) => ({ x: 11.75, y, z: 1.19, r: 1.8, i: i === 1 ? 1.6 : 1.2, c: i === 1 ? SPOT : ROSE, hang: true })), // the stage lamps on the rig
-      ...[3.7, 8.5].map(x => ({ x, y: 8.0, z: 0.47, r: 1.2, i: 0.7, c: AMBER, hang: true, cone: false })), // shaded lamps on the booth tables
+      ...[3.7, 8.5].map(x => ({ x, y: 8.2, z: 0.47, r: 1.2, i: 0.7, c: AMBER, hang: true, cone: false })), // shaded lamps on the booth tables
       ...[
         [6.9, 5.4],
         [4.3, 5.7],

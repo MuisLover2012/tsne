@@ -12,9 +12,18 @@
 // louvres, the closet door's swing, a carry's lift
 const STAGE = {
   hit: { len: 1.6, lean: 0.3, shake: 2.2, flash: [112, 94, 72], flashLen: 0.2 },
-  // the red emergency light: its colour, strength, the wash over the frame (grade: how far each pixel's colour turns
+  // the red emergency light: its colour, strength and reach (of each lamp's own radius), the wash over the frame (grade: how far each pixel's colour turns
   // to red light, its brightness kept; hue: red light's share of each channel), the haze it reddens
-  red: { c: [255, 46, 38], i: 0.8, tint: [10, 1, 1], grade: 0.8, hue: [2.1, 0.32, 0.4], fog: [40, 10, 13], dens: 1.5 },
+  red: {
+    c: [255, 46, 38],
+    i: 0.5,
+    reach: 0.7,
+    tint: [3, 0.3, 0.3],
+    grade: 0.26,
+    hue: [2.1, 0.32, 0.4],
+    fog: [16, 7, 10],
+    dens: 1.3,
+  },
   // a lamp-lit room's warm light (grade warm K): lit surfaces turn this hue (as red's), rose and amber; dark stays cold
   warm: { hue: [1.75, 0.74, 0.68] },
   // smoke cue: a cigarette's wisp (puffs a second, life, how fast it rises, how far it wavers) and a room's slow haze
@@ -23,21 +32,69 @@ const STAGE = {
   // the scene's own lamps (lamp cue): their colours
   lamps: { warm: [255, 168, 92], cold: [150, 196, 235], red: [255, 46, 38] },
   spark: { c: [255, 168, 92], r: 2.4, i: 0.9, speed: 2.2 },
-  torch: { r: 4.6, i: 0.75, half: 0.3, c: [232, 226, 206], z: 0.5, sweep: 0.3, len: 3.2 },
-  slats: { n: 7, open: 0.8, body: [5, 6, 9], rim: [46, 54, 66], redRim: [110, 30, 30], edge: 0.08 },
-  rim: { cold: [62, 78, 104], red: [150, 34, 30], k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
+  torch: { r: 5, i: 1.3, half: 0.34, c: [232, 226, 206], z: 0.5, sweep: 0.3, len: 3.2, glare: [64, 70, 80] }, // glare: the wash over the frame when one shines in your eyes
+  slats: { n: 5, open: 0.9, body: [5, 6, 9], rim: [46, 54, 66], redRim: [110, 30, 30], lit: [215, 224, 236], edge: 0.06 }, // few, thin: your eye is close to them; lit: their lips under a torch
+  rim: { cold: [62, 78, 104], red: [150, 34, 30], redK: 0.4, k: 0.9, depth: 0.8 }, // the rim light on the cast: colours, strength, how much further the background must be
   swing: 1.5,
   lift: 0.9,
 };
 // the cues it reads: commands of their own, and things a person does
-const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke"],
-  STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch"];
+const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke", "gate"],
+  STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch", "stow"];
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
   package: PROP_M.package, // the stranger's package, the same one as at the bar (04-surfaces)
   cells: PROP_M.cells, // five power cells in a band (04d-berth): Hob's rent change
   brick: PROP_M.brick, // a ration brick and a charge pack, traded in the row (04d-berth)
   pack: PROP_M.pack,
+  // a thrown charge, a short grey canister with a lamp on its end (it rolls across a deck and goes off)
+  charge: model(
+    8,
+    6,
+    6,
+    k => {
+      k.bev(0, 7, 0, 5, 0, 5, 15, 1);
+      k.box(1, 2, 1, 4, 5, 5, 19);
+      k.box(5, 6, 1, 4, 5, 5, 14);
+    },
+    64,
+  ),
+  // a pawned parcel in grey wrap with a paper tag tied to its cord (the pawn shop's boy shelves them): 0.3 x 0.2 x 0.17 m
+  parcel: model(
+    9,
+    6,
+    5,
+    k => {
+      k.bev(0, 8, 0, 5, 0, 4, 14, 1);
+      k.box(4, 4, 0, 5, 0, 4, 15);
+      k.box(4, 5, 5, 5, 1, 3, 12);
+    },
+    64,
+  ),
+  // a ledger held open in the hand or laid on a desk: dark covers, two pale pages with ruled lines: 0.28 x 0.2 m
+  ledger: model(
+    8,
+    6,
+    2,
+    k => {
+      k.box(0, 7, 0, 5, 0, 0, 15);
+      k.box(0, 3, 0, 5, 1, 1, 12);
+      k.box(4, 7, 0, 5, 1, 1, 12);
+      for (const y of [1, 3]) k.box(1, 6, y, y, 1, 1, 14);
+    },
+    64,
+  ),
+  // a tin from the store's shelves: a steel can with a paper band, 0.1 m across, 0.13 m tall
+  tin: model(
+    3,
+    3,
+    4,
+    k => {
+      k.box(0, 2, 0, 2, 0, 3, 13);
+      k.box(0, 2, 0, 2, 1, 2, 12);
+    },
+    64,
+  ),
   // a broom held in the hand, at a person's scale (64 to a cell, 0.62 cell long: up to the chest; PROP_M.broom is a
   // leaning prop's, taller than whoever holds it): a thin handle, a bound head of straw
   broom: model(
@@ -121,7 +178,7 @@ const ramp01 = (t, t0, d) => (d > 0 ? EASE.inout(clamp((t - t0) / d, 0, 1)) : t 
 // ---- compiling ----
 // a fresh scene's staging lists
 function stageInit(sc) {
-  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [], smokes: [] };
+  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [], smokes: [], gates: [] };
 }
 // a staging command: hit, lights, sparks, breach, door
 function stageCue(sc, c) {
@@ -138,6 +195,9 @@ function stageCue(sc, c) {
     st.hits.push({ t0, amt: n, a, ln: c.ln });
     sc.shakes.push({ t0, t1: t0 + STAGE.hit.len, amt: n * STAGE.hit.shake });
     c.t1 = t0 + STAGE.hit.len;
+  } else if (k === "gate") {
+    // gate NAME [for D]: a life scene's clock waits here (18v lifeGate) until the game opens it (lifeGo), or D s have passed
+    st.gates.push({ t0, name: w[1], max: optsOf(w.slice(2), bad).for ?? 0, ln: c.ln });
   } else if (k === "lights") {
     // lights red|off|on [over D]: the lamps stutter and die, the red emergency light comes up (or back to normal)
     if (!["red", "off", "on"].includes(w[1])) bad("lights red, lights off or lights on");
@@ -293,6 +353,9 @@ function stageActorCue(sc, a, c, cue) {
     cue.t1 = t0 + (o.over ?? 0.6);
     it.cues.push({ t0, t1: cue.t1, stage: "fall", from: h, to: { x: p.x, y: p.y, z: 0 }, spin: 2 + luck(c.ln) * 4 });
     it.cues.sort((p, q) => p.t0 - q.t0);
+  } else if (v === "stow") {
+    // stow [off]: the gun goes away (slung, holstered): their body is the unarmed one from now on; stow off takes it out again
+    cue.stow = w[2] !== "off";
   } else {
     // torch on|off|sweep: a light on their gun, still or sweeping side to side as they search
     if (!["on", "off", "sweep"].includes(w[2])) bad("torch on, torch off or torch sweep");
@@ -317,6 +380,22 @@ function stageState(sc, s, c, t, k) {
   else if (v === "held") Object.assign(s, { by: c.by, grab: c, fallen: null });
   else if (v === "fall") Object.assign(s, { by: null, fallen: c, fk: k });
   else if (v === "torch") s.torch = c.torch;
+  else if (v === "stow") s.stowed = c.stow;
+}
+// a person's gun away or in hand (the `stow` cue, from actorAt's s.stowed): their body, its poses and its acted frames are
+// swapped for the unarmed (gun 0) or the armed ones, each kept with its own caches
+function stageArms(a, stowed) {
+  if (a.item || a.prop || a.ship || (!a.look.gun && !a.vars)) return;
+  const want = stowed ? "plain" : "armed";
+  if ((a.hand || "armed") === want) return;
+  const V = (a.vars = a.vars || {});
+  V[a.hand || "armed"] = { look: a.look, set: a.set, poses: a.poses, act: a.act };
+  if (!V[want]) {
+    const look = { ...V.armed.look, gun: 0 };
+    V[want] = { look, set: personSet(look, true), poses: {}, act: null };
+  }
+  ({ look: a.look, set: a.set, poses: a.poses, act: a.act } = V[want]);
+  a.hand = want;
 }
 // what a person or thing's own cues can't say alone: someone carried, walking in another's steps, an item in hands
 function stageResolve(sc, id, s, t) {
@@ -394,18 +473,21 @@ function trailPoint(sc, f, t) {
   const tr = f.trail || [],
     n = Math.min(tr.length - 1, Math.floor((t - f.t0) / 0.05)),
     L = actorAt(sc, f.lead, t);
-  let prev = { x: L.x, y: L.y },
-    left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d);
+  const left = f.gap1 === undefined ? f.gap : f.gap + (f.gap1 - f.gap) * smooth01((t - f.g0) / f.d),
+    far = q => Math.hypot(q.x - L.x, q.y - L.y);
+  // back along the lead's path to the first point that is `left` away in a straight line (what is carried between
+  // them is rigid: round a corner the one behind keeps the same distance, not the same length of path)
+  let prev = { x: L.x, y: L.y };
   for (let i = n; i >= -1; i--) {
-    const q = i >= 0 ? tr[i] : f.start,
-      d = Math.hypot(q.x - prev.x, q.y - prev.y);
-    if (d >= left || i < 0) {
-      const k = d > 1e-6 ? Math.min(1, left / d) : 0,
+    const q = i >= 0 ? tr[i] : f.start;
+    if (far(q) >= left || i < 0) {
+      const a = far(prev),
+        b = far(q),
+        k = b - a > 1e-6 ? clamp((left - a) / (b - a), 0, 1) : 1,
         x = prev.x + (q.x - prev.x) * k,
         y = prev.y + (q.y - prev.y) * k;
       return { x, y, fa: Math.atan2(L.y - y, L.x - x) };
     }
-    left -= d;
     prev = q;
   }
   return { x: f.start.x, y: f.start.y, fa: 0 };
@@ -431,18 +513,24 @@ function stageDoors(sc, t) {
 
 // ---- the room at this moment: lamps, emergency light, torches, sparks, smoke ----
 // the room for the scene's clock: called each frame when the camera is set (cutCam)
-function cutStage(sc, t) {
+function cutStage(sc, t, still) {
   if (sc.space || !LM) return;
   const lights = stageLamps(sc, t);
+  if (still) return (stageClosets(sc), stageLit(lights)); // a life scene that has ended: its light stays, its sparks and beams are over
   stageClosets(sc);
   fxClear(); // the scene's particles are built fresh for this moment
   for (const sp of sc.stage.sparks) if (t >= sp.t0 && t < sp.t1) sparkPanel(sp, t, lights);
   for (const b of sc.stage.breaches) if (t >= b.t0) breachCut(b, t, lights);
   for (const sm of sc.stage.smokes) if (t >= sm.t0 && t < sm.t1) (sm.haze ? hazeDrift : smokeWisp)(sc, sm, t);
+  sc.glare = 0;
   for (const id of sc.order) {
     const s = actorAt(sc, id, t);
-    if (s.torch && s.vis && !s.down) torchBeam(s, t, id, lights);
+    if (s.torch && s.vis && !s.down) torchBeam(sc, s, t, id, lights);
   }
+  stageLit(lights);
+}
+// the scene's lights on the room, over the room's own (kept in CUT.dl until the scene ends)
+function stageLit(lights) {
   DLIGHTS = (CUT.dl = CUT.dl || DLIGHTS.filter(l => l.k !== "scene")).concat(lights);
   updLight();
 }
@@ -483,7 +571,7 @@ function stageLamps(sc, t) {
   sc.red = red;
   sc.lamp = lamp;
   const R = STAGE.red;
-  const out = red > 0.02 ? B.at.map(l => ({ k: "scene", x: l.x, y: l.y, r: l.r * 1.1, i: R.i * red, lv: 1, c: R.c })) : [];
+  const out = red > 0.02 ? B.at.map(l => ({ k: "scene", x: l.x, y: l.y, r: l.r * R.reach, i: R.i * red, lv: 1, c: R.c })) : [];
   for (const L of sc.stage.lamps)
     if (t >= L.t0 && t < L.t1) {
       const lv = L.kind === "red" ? red : L.keep ? 1 : lamp;
@@ -523,12 +611,15 @@ function stageClosets(sc) {
   for (const p of PROPS) {
     if (!PROP_M[p.m + "Door"]) continue;
     const v = (sc.closets || {})[p.m] ?? 0,
-      slats = shotNow(sc) && shotNow(sc).o.slats;
-    p.mm = PROP_M[v > 0.001 || slats ? p.m + "Open" : p.m];
+      slats = stageSlats(sc);
+    p.mm = scaledModel(v > 0.001 || slats ? p.m + "Open" : p.m, p.sc);
   }
 }
 // the camera shot playing now
 const shotNow = sc => [...sc.cam].reverse().find(q => q.t0 <= CUT.t);
+// how much the louvres of a hiding place are over the view (0..1): a cutscene's shot with slats, or the life scene's own
+// (sc.slats, set by the hold that has you in the closet, 18z)
+const stageSlats = sc => (sc.life ? sc.slats || 0 : shotNow(sc) && shotNow(sc).o.slats ? 1 : 0);
 // a broken panel: bursts of sparks at moments laid out by the clock, smoke curling up, warm light flickering with them
 function sparkPanel(sp, t, lights) {
   const S = STAGE.spark,
@@ -666,14 +757,28 @@ function breachCut(b, t, lights) {
     }
   }
 }
-// a torch on someone's gun: a cone of light on the light map, a glow at the lens, dust lit along the beam until a wall
-function torchBeam(s, t, id, lights) {
+// how squarely a torch at (ox, oy) pointing along a shines into your eyes (0..1): you are in its cone, within its reach,
+// and no wall stands between
+function torchGlare(ox, oy, a) {
+  const T = STAGE.torch,
+    dx = CX - ox,
+    dy = CY - oy,
+    d = Math.hypot(dx, dy),
+    off = Math.abs(angDiff(a, Math.atan2(dy, dx)));
+  if (d > T.r || d < 0.05 || off > T.half) return 0;
+  for (let u = 0.15; u < d; u += 0.15) if (solid(ox + (dx / d) * u, oy + (dy / d) * u)) return 0;
+  return (1 - off / T.half) ** 1.6 * (1 - d / T.r) ** 0.5;
+}
+// a torch on someone's gun: a cone of light on the light map, a glow at the lens, dust lit along the beam until a wall,
+// and its glare when it points at you (sc.glare, for stageFront)
+function torchBeam(sc, s, t, id, lights) {
   const T = STAGE.torch,
     seed = id.length * 1.7 + id.charCodeAt(0),
     a = s.fa + (s.torch === "sweep" ? T.sweep * Math.sin(t * 0.85 + seed) + 0.12 * Math.sin(t * 2.3 + seed * 2) : 0),
     ox = s.x + Math.cos(s.fa) * 0.22,
     oy = s.y + Math.sin(s.fa) * 0.22;
   lights.push({ k: "scene", x: ox, y: oy, r: T.r, i: T.i, lv: 1, c: T.c, fa: a, half: T.half, z: T.z, cone: false });
+  sc.glare = Math.max(sc.glare || 0, torchGlare(ox, oy, a));
   for (let d = 0.2; d < T.len; d += 0.11) {
     const x = ox + Math.cos(a) * d,
       y = oy + Math.sin(a) * d;
@@ -741,7 +846,8 @@ function carriedBody(sc, a, s, t) {
       lean: [(ux * PI) / 2, (uy * PI) / 2],
     };
   } else to = { m: (a.poses.drape = a.poses.drape || voxPerson(a.look, "drape")), ...slungAt(L) };
-  const k = EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
+  // between two the lift is acted (18t limpPose, from when their hands are on): until then the body lies where it fell
+  const k = c.mate && !s.limp ? 0 : EASE.inout(clamp((t - c.t0) / (c.t1 - c.t0), 0, 1));
   if (k >= 1) return to;
   // the lift: from lying where they fell, eased
   const was = actorAt(sc, a.id, c.t0 - 0.001),
@@ -808,7 +914,7 @@ function hazeDrift(sc, sm, t) {
 const smokeLit = (x, y) => clamp(0.3 + lmAt(x, y) * 1.4, 0.3, 1);
 // the closet doors swinging on their hinges, drawn with the cast (each closet's body is drawn open meanwhile)
 function stageDraw(sc) {
-  const slats = shotNow(sc) && shotNow(sc).o.slats;
+  const slats = stageSlats(sc);
   for (const p of PROPS) {
     const D = PROP_M[p.m + "Door"],
       v = (sc.closets || {})[p.m] ?? 0;
@@ -829,9 +935,7 @@ function stageDraw(sc) {
 
 // ---- over the picture ----
 // after the frame's post settings: the red light washing the air, a hit's flash, and the louvres of a hiding place
-function stageFront() {
-  const sc = CUT.sc,
-    t = CUT.t;
+function stageFront(sc = CUT.sc, t = CUT.t) {
   if (sc.space || !sc.stage) return;
   const R = STAGE.red,
     red = sc.red || 0;
@@ -847,9 +951,11 @@ function stageFront() {
     POST.dens *= 1 + (R.dens - 1) * red;
     washLight(red * R.grade, R.hue);
   } else if (sc.warm ?? LEVEL.warm) washLight((sc.warm ?? LEVEL.warm) * (sc.lamp ?? 1), STAGE.warm.hue);
-  rimLight(red);
-  const q = shotNow(sc);
-  if (q && q.o.slats) slatMask(sc, t, red);
+  rimLight(red * STAGE.rim.redK);
+  const glare = sc.glare || 0;
+  if (glare > 0.02) POST.tint = STAGE.torch.glare.map((v, i) => v * glare * glare + (POST.tint ? POST.tint[i] : 0)); // a wash only when it is full in your eyes
+  const slats = stageSlats(sc);
+  if (slats > 0) slatMask(sc, t, red, slats, Math.sqrt(glare)); // the slats' lips light up as soon as a beam brushes the door
 }
 // a rim of light round the cast where they stand against something further off, as a studio lights a dark figure off
 // a dark set (cold, or red under the emergency light)
@@ -917,11 +1023,11 @@ function washLight(k, hu) {
 }
 // the louvres of a closet door right in front of the camera: dark slats across the frame with gaps to look out through,
 // their lower edges catching the room's light, softly out of focus, the edges of the door frame dark
-function slatMask(sc, t, red) {
+function slatMask(sc, t, red, k, glare = 0) {
   const L = STAGE.slats,
     pitch = H / L.n,
     off = HZ - pitch * (L.open * 0.5 + 0.18), // a gap level with the eyes (a little over the horizon), where faces are
-    rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red),
+    rim = L.rim.map((v, i) => v + (L.redRim[i] - v) * red + (L.lit[i] - v) * glare), // the lips catch a torch that finds the door
     soft = 0.08,
     g0 = L.open,
     sm = FXL.smoke,
@@ -937,7 +1043,7 @@ function slatMask(sc, t, red) {
     FXL.x1[y] = W - 1;
     for (let x = 0; x < W; x++) {
       const e = Math.min(x, W - 1 - x) / (W * L.edge), // the door frame's dark edges
-        c = e < 1 ? Math.max(cov, 1 - e) : cov,
+        c = (e < 1 ? Math.max(cov, 1 - e) : cov) * k,
         i = y * W + x,
         o = i * 4,
         o3 = i * 3;
@@ -1041,6 +1147,6 @@ function stageEnd() {
   }
   if (CUT.dl) DLIGHTS = CUT.dl;
   CUT.dl = null;
-  for (const p of PROPS) if (PROP_M[p.m + "Door"]) p.mm = PROP_M[p.m];
+  for (const p of PROPS) if (PROP_M[p.m + "Door"]) p.mm = scaledModel(p.m, p.sc);
   fxClear();
 }

@@ -140,10 +140,10 @@ function wingRoles(foes) {
   const org = squadOrg(foes);
   toast(
     org >= DRILL.drilled
-      ? 'Comms: "Two, take his tail. Three, stand off and lock him. I\'m going in."'
+      ? "Comms: \"Two, take the runner's tail. Three, stand off and lock it. I'm going in.\""
       : org < DRILL.rabble
         ? "Comms: three voices shouting over each other."
-        : 'Comms: "Spread out, get on his tail!"',
+        : 'Comms: "Spread out, get on the runner\'s tail!"',
     2.4,
   );
 }

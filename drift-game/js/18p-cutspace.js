@@ -741,9 +741,9 @@ function cutRenderSpace() {
   });
   const t = CUT.t,
     world = sc.fleet || sc.concord,
-    sun = world ? null : drawSky();
+    sky = world ? [] : drawSky();
   fxClear(); // the ships' plumes and the fight's sparks and smoke are built fresh for this moment
-  const halos = world ? drawFleet(sc, t) : [];
+  const halos = world ? drawFleet(sc, t) : sky;
   if (!sc.hide.station && !world) drawHull();
   for (const id of sc.order) {
     const a = sc.actors[id],
@@ -759,7 +759,7 @@ function cutRenderSpace() {
   POST.refl = false;
   POST.bloom = 1.3;
   POST.tint = null;
-  POST.halos = [...(sun ? [{ x: sun[0], y: sun[1], z: 0, r: 16 * RS, i: 1.6, c: [255, 236, 200] }] : []), ...halos];
+  POST.halos = halos;
   cutOverlay();
 }
 

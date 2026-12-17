@@ -29,7 +29,9 @@ const ACT = {
   cycle: (2 * GAIT.walk * PSY * VS) / GAIT.stance, // cells walked in one full walk cycle at full reach: the feet never slide
   ramp: 0.24, // cells over which a walk's first and last steps grow and shrink
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
-  gap: 0.64, // how far apart two carriers walk with a body between them, cells
+  gap: 0.8, // how far apart two carriers walk with a body between them, cells: the head hangs clear of the one behind it
+  footRoom: 0.1, // and how far past the feet the one who takes the ankles stands, cells
+  headRoom: 0.14, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
   turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1 }
@@ -232,13 +234,13 @@ const REACTS = {
 // contact of thingContact). `left` mirrors a style to the other side; hidden: it can't be seen (inside a coat)
 const CARRY = {
   front: { at: [0, 9.4, 31.5], yaw: 0, hands: { L: "sideL", R: "sideR" } }, // in both hands at the belly, a palm on each end
-  cradle: { at: [0, 8.6, 30.5], yaw: 0, hands: { L: "underL", R: "underR" } }, // lying on both palms
+  cradle: { at: [0, 8.6, 31.5], yaw: 0, hands: { L: "underL", R: "underR" } }, // lying on both palms
   chest: { at: [0, 6.6, 35.5], yaw: 0, hands: { L: "frontL", R: "frontR" } }, // hugged to the chest
   out: { at: [0, 14.5, 33.5], yaw: 0, hands: { L: "sideL", R: "sideR" } }, // held out to someone
   high: { at: [0, 9.5, 40], yaw: 0, hands: { L: "sideL", R: "sideR" } }, // held up to look at
   under: { at: [8.4, 2.2, 31.2], yaw: -PI / 2, hands: { R: "underR" } }, // tucked under an arm, the hand under its front end
   side: { at: [8.6, 0.6, 21], yaw: -PI / 2, hands: { R: "hang" } }, // hanging from one hand at the thigh
-  offer: { at: [5, 13.5, 33], yaw: -PI / 2, hands: { R: "under" } }, // held out on one palm
+  offer: { at: [5, 13.5, 35], yaw: -PI / 2, hands: { R: "under" } }, // held out on one palm
   cloak: { at: [-2.6, 3, 34], yaw: 0, hands: {}, hidden: true }, // inside the coat, against the chest
 };
 // places on someone's body a hand can go. at: a point of the body plan ([across, forward, height] from between the
@@ -711,18 +713,71 @@ function actArms(s, M) {
     d = ACT.pose / M.tempo;
   return [from && s.pt < d ? mixArms(from, to, s.pt / d, 0.2) : to, poseParts(from && s.pt < d * 0.5 ? s.from : s.pose)[1]];
 }
+// a walk's stride this moment: [where in its cycle (0 to 1, by the distance walked: the feet never slide), how long the steps are
+// (the first and last steps of a walk grow and shrink)]
+function walkStride(s) {
+  const edge = Math.min(s.dist, s.wlen - s.dist) / ACT.ramp,
+    full = clamp((s.wspd || 0.9) / 0.95, 0.55, 1.1);
+  return [(s.dist / (ACT.cycle * full)) % 1, Math.round(full * smooth01(edge) * 20) / 20];
+}
 // the legs' name this frame: a moment of the walk, or what the pose says
 function actLegs(s) {
   if (s.mv && s.mode === "walk") {
-    const edge = Math.min(s.dist, s.wlen - s.dist) / ACT.ramp,
-      full = clamp((s.wspd || 0.9) / 0.95, 0.55, 1.1),
-      reach = Math.round(full * smooth01(edge) * 20) / 20,
-      u = Math.round(((s.dist / (ACT.cycle * full)) % 1) * 48) / 48,
+    const [c, reach] = walkStride(s),
+      u = Math.round(c * 48) / 48,
       ph = s.back ? (1 - u) % 1 : u; // stepping back: the cycle runs backwards, so the planted foot still stays put
     return `wk:${ph}:${reach}`;
   }
   if (s.loop) return poseParts(s.loop.poses[0])[0];
   return poseParts(s.pose || "idle")[0];
+}
+// a scene's walker in a level with steps (05e-stairs): their step cycle at this moment of a forward walk, or null where the level
+// has no steps. a.stw is the walker's own state: the place, ph (the step cycle in footfalls: the walk's own on the flat, one
+// footfall a tread on a flight, walkPhase), stair and stN (the flight underfoot) and dir (the last one's way: up or down), off
+// (how far the walk's cycle has shifted: each gait takes over from the other where it left off), run (cells walked on this
+// flight), k (how much of the stair gait shows, in quarters: it comes in over the first half tread of a flight and goes over the
+// last, or over the first half tread past it when they turn off the flight) and reach (the walk's step length now).
+// A jump in place (a loop's start, a still) starts it afresh; asked again for the same moment, or one just passed, it stays
+function stairWalk(a, s) {
+  if (!(s.mv && s.mode === "walk") || s.back || !CUR || !CUR.stairs) return null;
+  const W =
+      a.stw || (a.stw = { x: 0, y: 0, ph: 0, off: 0, stair: 0, stN: 4, dir: 1, run: 0, ease: 0, k: 0, reach: 0, fresh: true }),
+    hx = Math.cos(s.fa),
+    hy = Math.sin(s.fa),
+    dx = s.x - W.x,
+    dy = s.y - W.y,
+    moved = Math.hypot(dx, dy),
+    [c, reach] = walkStride(s);
+  W.reach = reach;
+  if (W.fresh || moved > 0.6) {
+    Object.assign(W, { x: s.x, y: s.y, ph: 2 * c, off: 0, stair: 0, run: 9, ease: 0, fresh: false });
+    walkPhase(W, hx * 0.5, hy * 0.5, 0.5, 0); // (a long enough step that a cycle on a flight is set by the place at once)
+  } else if (moved > 1e-6 && dx * hx + dy * hy >= 0) {
+    const was = W.stair;
+    if (!was) W.ph = 2 * ((c + W.off) % 1);
+    W.x = s.x;
+    W.y = s.y;
+    walkPhase(W, dx, dy, moved, 0);
+    if (was && !W.stair) W.off = (((W.ph / 2 - c) % 1) + 1) % 1;
+    W.run = W.stair && was ? W.run + moved : 0;
+  } else return W;
+  const D = 0.5 / W.stN; // half a tread
+  let k = 0;
+  if (W.stair) {
+    W.dir = W.stair;
+    let left = 0; // how much of the next half tread is still the flight
+    for (let i = 1; i <= 4; i++) if (stairAt(s.x + (hx * D * i) / 4, s.y + (hy * D * i) / 4)) left++;
+    k = Math.min(W.run / D, left / 4);
+  }
+  W.ease = clamp(Math.max(k, W.ease - moved / D), 0, 1);
+  W.k = Math.round(W.ease * 4) / 4;
+  return W;
+}
+// the legs' name of a walker's step cycle (stairWalk): the stair gait on a flight, the walk off it, part of each at a flight's ends
+function stairLegs(W) {
+  const u = (((W.ph / 2) % 1) + 1) % 1,
+    st = `st:${Math.round(u * STAIR.frames) % STAIR.frames}:${W.dir}:${W.stN}`;
+  return W.k >= 1 ? st : W.k > 0 ? `${st}:${W.k}:${W.reach}` : `wk:${Math.round(u * 48) / 48}:${W.reach}`;
 }
 // a mood's numbers at time t: eased from the one before, each as strong as it was asked for
 function moodAt(s, t) {
@@ -1007,6 +1062,7 @@ function actModel(sc, id, t) {
   if (M.by[id] !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc)) return M.by[id]; // one turning to you: every frame
   const a = sc.actors[id],
     s = actorAt(sc, id, tq);
+  stageArms(a, s.stowed); // a gun put away (18r)
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
   if (sc.handy === undefined) sc.handy = sc.order.some(k => sc.actors[k].cues.some(c => ACT_HANDS.includes(c.v)));
@@ -1022,7 +1078,8 @@ function actPose(sc, a, s, t, bare) {
   const id = a.id,
     seed = actSeed(id),
     M = moodAt(s, t),
-    legs = actLegs(s),
+    step = stairWalk(a, s),
+    legs = step ? stairLegs(step) : actLegs(s),
     stand = legs === "idle" && !s.mv,
     seat = legs === "sit" || legs === "perch",
     BW = [0.88, 1, 1.12][a.look.build ?? 1],
@@ -1179,7 +1236,8 @@ function actPose(sc, a, s, t, bare) {
     }
   }
   if (s.raw) Object.assign(rig, s.raw);
-  return actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig, !!rig.touch);
+  const B = actBuild(a, legs, rows, s.raw && s.raw.head ? s.raw.head : head, rig, !!rig.touch);
+  return B && step && step.k ? { ...B, oz: B.oz - (STAIR.rise / 2) * step.k } : B; // on steps the body sits half a riser under the ramp: the lower foot on its tread
 }
 // the model for these legs, arms, head and rig: kept by what it shows, the oldest dropped. Numbers are rounded to
 // what a voxel can show, so a body that barely moves isn't rebuilt
@@ -1258,8 +1316,8 @@ const LIMP = {
     [7.6, -2, 36.5],
     [5.5, 3.5, 30.5],
   ], // the left trails, the right lies across the belly
-  feet: [0, 0.5, 24.5], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
-  arms0: [0, 8.2, 31], // where the one at the head holds them up under the arms: in front of the chest
+  feet: [0, -2.5, 27], // where the one at the feet holds the ankles: at the hips, one each side (their body plan)
+  arms0: [0, 10, 40], // where the one at the head holds them up under the arms: in front of the chest
 };
 // LEAD and MATE carry BODY between them from t0, lifted over d: they step to its ends (the lead over the shins
 // facing the way the feet point, the mate at the head), crouch, take hold, and stand up with it; the mate then walks
@@ -1283,24 +1341,24 @@ function actCarry(sc, lead, mate, body, t0, d) {
       else a.cues.push({ t0, t1, v: "face", d: { deg: (fa * 180) / PI }, from: s.fa, ln: 0 });
       return { x, y };
     };
-  step(lead, an[0] + u[0] * 0.1, an[1] + u[1] * 0.1);
-  const start = step(mate, top[0] - u[0] * 0.02, top[1] - u[1] * 0.02);
+  step(lead, an[0] - u[0] * ACT.footRoom, an[1] - u[1] * ACT.footRoom); // past the feet, not standing on the shins
+  const start = step(mate, top[0] + u[0] * ACT.headRoom, top[1] + u[1] * ACT.headRoom); // past the head: their feet and knees clear of it
   mate.cues.push({
     t0: t1,
     t1,
     stage: "follow",
     lead: lead.id,
     start,
-    gap: l * (50 / 54) + 0.09,
+    gap: l + ACT.footRoom + ACT.headRoom,
     gap1: ACT.gap,
-    g0: t0 + d * 0.6,
-    d: d * 0.4,
+    g0: t0 + d * 0.4,
+    d: d * 0.6,
   });
   for (const h of ["L", "R"]) {
     actHand(lead, h, t1, d * 0.3, { who: body.id, part: "ankle" + h });
     actHand(mate, h, t1, d * 0.3, { who: body.id, part: "armpit" + h });
   }
-  actPush(body, { k: "limp", t0: t0 + d * 0.6, d: d * 0.4, lead: lead.id, mate: mate.id });
+  actPush(body, { k: "limp", t0: t0 + d * 0.4, d: d * 0.6, lead: lead.id, mate: mate.id });
   for (const a of [lead, mate, body]) a.cues.sort((p, q) => p.t0 - q.t0);
 }
 // a carried body at time t: built limp, and placed whole so its ankles are at the lead's hips and its shoulders in
@@ -1326,26 +1384,28 @@ function limpPose(sc, a, s, t) {
       const H = actorAt(sc, id, t);
       return bodyPoint(actFrame(sc.actors[id], H), posePre(actLegs(H), null).U, p);
     },
-    to = fitFrame(B.m, mid(L.legs, 2), mid(L.arms, 0), at(q.lead, LIMP.feet), at(q.mate, LIMP.arms0), [0, 1, 0], [0, 0, 1]);
-  if (k >= 1) return { ...B, place: to };
-  // the lift: from lying where they fell
-  const was = actorAt(sc, a.id, q.t0 - 0.001),
-    from = was.fall ? fallBody(a, was, t) : { x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
-    lf = Math.hypot(...from.lean),
-    lt = Math.hypot(...to.lean),
-    af = Math.atan2(from.lean[1], from.lean[0]),
-    la = af + angDiff(af, Math.atan2(to.lean[1], to.lean[0])) * k,
-    lm = lf + (lt - lf) * k;
+    pA = mid(L.legs, 2),
+    pB = mid(L.arms, 0),
+    wA = at(q.lead, LIMP.feet),
+    wB = at(q.mate, LIMP.arms0);
+  if (k >= 1) return { ...B, place: fitFrame(B.m, pA, pB, wA, wB, [0, 1, 0], [0, 0, 1]) };
+  // the lift: the ankles and the shoulders each rise from where they lay to the hands that hold them, so the body
+  // comes up whole between the two and never swings through either of them
+  const was = actorAt(sc, a.id, (s.carried ? s.carried.t0 : q.t0) - 0.001), // before the carry began: where they lay (carried, 18r moves them)
+    from = was.fall ? fallBody(a, was, t) : { m: actFrame(a, was).m, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
+    up = smooth01(Math.min(1, k * 1.4)), // off the deck a little ahead of moving across
+    lift = (w0, w1) => [w0[0] + (w1[0] - w0[0]) * k, w0[1] + (w1[1] - w0[1]) * k, w0[2] + (w1[2] - w0[2]) * up];
   return {
     ...B,
-    place: {
-      m: B.m,
-      x: from.x + (to.x - from.x) * k,
-      y: from.y + (to.y - from.y) * k,
-      fa: from.fa + angDiff(from.fa, to.fa) * k,
-      oz: from.oz + (to.oz - from.oz) * k,
-      lean: [Math.cos(la) * lm, Math.sin(la) * lm],
-    },
+    place: fitFrame(
+      B.m,
+      pA,
+      pB,
+      lift(planPoint(from, [0, 0, 2.6]), wA),
+      lift(planPoint(from, [0, 0, 40]), wB),
+      [0, 1, 0],
+      [0, 0, 1],
+    ), // its ankles and shoulders where they lay
   };
 }
 
@@ -1386,11 +1446,68 @@ function actTouches(sc, t) {
   }
   return out;
 }
+// who cuts into what at time t (the standard: ANIMATION.md): each person against everyone near them (each pair once)
+// and against the room's props and the scene's things near them; a hand on someone or something is left to the touch
+// measure. Rows { who, part (of who: hand, arm, leg, head, body), into, n (voxels inside), deep (cm) } for every overlap
+function actClips(sc, t) {
+  const out = [],
+    tq = ACT.rate ? Math.round(t * ACT.rate) / ACT.rate : t,
+    ppl = sc.order
+      .filter(id => !(sc.actors[id].prop || sc.actors[id].item || sc.actors[id].ship))
+      .map(id => ({ id, s: actorAt(sc, id, tq) }))
+      .filter(p => p.s.vis)
+      .map(p => ({ ...p, b: castBody(sc, p.id, p.s, tq) })),
+    things = sc.order
+      .filter(id => sc.actors[id].prop && !sc.actors[id].ship)
+      .map(id => ({ id, s: actorAt(sc, id, tq) }))
+      .filter(p => p.s.vis)
+      .map(p => ({ id: p.id, b: { m: sc.actors[p.id].look, x: p.s.x, y: p.s.y, fa: p.s.fa, oz: p.s.z || 0, lean: null } }));
+  ppl.forEach((A, i) => {
+    const near = q => Math.hypot(q.b.x - A.b.x, q.b.y - A.b.y) < 0.7,
+      held = new Set(
+        ["L", "R"].map(h => A.s.hands && A.s.hands[h] && A.s.hands[h].now.tgt).flatMap(g => (g ? [g.who || g.thing] : [])),
+      ),
+      hands = (A.b.m.limbs && A.b.m.limbs.hands) || [],
+      grip = new Set(
+        ["L", "R"].flatMap((h, k) =>
+          A.s.hands && A.s.hands[h] && A.s.hands[h].now.tgt && hands[k] ? hands[k].cells.map(c => c.join()) : [],
+        ),
+      ),
+      ts = [
+        ...ppl.slice(i + 1).filter(near),
+        ...things.filter(near),
+        ...PROPS.filter(p => p.mm && !p.gone && !p.mm.thru && near({ b: p })).map(p => ({
+          id: p.m,
+          b: { m: p.mm, x: p.x, y: p.y, fa: p.fa || 0, oz: p.z || 0, lean: null },
+        })),
+      ];
+    if (!ts.length) return;
+    clipDepths(
+      A.b,
+      ts.map(q => q.b),
+      k => (held.has(ts[k].id) ? grip : null),
+    ).forEach((r, k) => {
+      if (r.n) out.push({ who: A.id, part: bodyPart(A.b.m, r.cell), into: ts[k].id, n: r.n, deep: r.deep });
+    });
+  });
+  return out;
+}
 // a scene's touches checked through its whole length: for each hand on each thing the worst gap and depth, and for
-// each carried thing how far it slips in the hand that holds it (it should not move there at all)
-function actCheck(name, step = 0.1) {
+// each carried thing how far it slips in the hand that holds it (it should not move there at all); with clips, also
+// everyone cutting into someone or something (actClips, every `clips` seconds)
+function actCheck(name, step = 0.1, clips = 0) {
   const sc = compileScene(name),
     worst = {};
+  if (clips)
+    for (let t = 0; t <= sc.dur; t += clips)
+      for (const r of actClips(sc, t)) {
+        const k = `${r.who}'s ${r.part} cuts into ${r.into}`,
+          w = worst[k] || (worst[k] = { touch: k, gap: 0, deep: 0, inside: 0, short: 0, bad: 0, from: t, to: t, clip: true });
+        w.to = t;
+        w.inside = Math.max(w.inside, r.n);
+        if (r.deep > w.deep) ((w.deep = r.deep), (w.deepAt = +t.toFixed(2)));
+        if (r.deep > ACT.off) w.bad = +(w.bad + clips).toFixed(2);
+      }
   for (let t = 0; t <= sc.dur; t += step)
     for (const r of actTouches(sc, t)) {
       const k = `${r.who} ${r.hand} on ${r.on}`,

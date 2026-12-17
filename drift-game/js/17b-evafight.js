@@ -12,15 +12,19 @@ const EVAF = {
   recoil: 0.05, // cells a second you're pushed back per point of a round's damage / 34
   range: 60, // how far your rounds reach
   bolt: 22, // raiders' bolts: cells a second
-  boltDmg: 14,
-  tell: 0.3, // the visor flares this long before a burst
+  boltDmg: 10, // (14 before: four hits breached a 50 suit)
+  tell: 0.55, // the visor flares this long before a burst: time to move or take cover
+  fireAtOnce: 2, // at most this many raiders flare or fire together
+  jinkHit: 0.3, // chance a raider hit by you jinks away
+  jinkAim: 0.7, // jinks a second while you hold your aim on one
   burst: [3, 0.13], // rounds a burst, seconds between them
-  rest: [1.3, 2.3], // seconds between bursts
-  miss0: 0.1, // a raider's aim error (radians) when it first sees you, settling to a third over 4 s
+  rest: [1.8, 3.2], // seconds between bursts
+  miss0: 0.16, // a raider's aim error (radians) when it first sees you, settling to a third over `settle` seconds
+  settle: 6,
   keep: [6, 11], // how far raiders like to hang off you
   push: 2.6, // raiders' jets
-  dodge: 2.2, // a sideways kick when you hold your aim on one
-  hitR: [0.22, 0.12], // body and visor, as spheres
+  dodge: 1.6, // a sideways kick when you hold your aim on one
+  hitR: [0.3, 0.14], // body and visor, as spheres
   visorMul: 2, // a round through the visor
   drop: 0.3, // chance a dead raider's sealant can drifts free
 };
@@ -121,7 +125,7 @@ function evaFightArrive() {
     look: RAIDER_LOOKS[d.look || "scav"],
     goal: null,
     goalT: 0,
-    cd: 1 + i * 0.6,
+    cd: 1.5 + i * 1,
     tell: 0,
     shots: 0,
     seen: 0,
@@ -236,7 +240,7 @@ function hitFoe(e, dmg, d, at, visor) {
   e.vy += d[1] * 0.3;
   e.vz += d[2] * 0.3;
   e.seen = Math.max(e.seen, 2); // shot at: it knows where you are, and often jinks out of the line
-  if (Math.random() < 0.6) foeJink(e, d);
+  if (Math.random() < EVAF.jinkHit) foeJink(e, d);
   sparkAt(...at, visor ? 10 : 6, visor ? 28 : 12, 2.2, 0.5);
   // a white flash where it struck, and bits of suit plate knocked off along the round's way (05c-fx)
   fxEmit("flash", ...at, e.vx, e.vy, e.vz, 0.07, visor ? 0.8 : 0.5, 1);
@@ -311,10 +315,12 @@ function foeTick(e, dt) {
   // you hold your aim on it: now and then it jinks sideways
   const { f } = evaAxes(),
     off = 1 - (-to[0] * f[0] - to[1] * f[1] - to[2] * f[2]) / d;
-  if (off < 0.0015 && P.ads > 0.5 && Math.random() < dt * 1.4) foeJink(e, [-to[0] / d, -to[1] / d, -to[2] / d]);
+  if (off < 0.0015 && P.ads > 0.5 && Math.random() < dt * EVAF.jinkAim) foeJink(e, [-to[0] / d, -to[1] / d, -to[2] / d]);
   foeMove(e, dt);
   foeShoot(e, see, d, dt);
 }
+// are raiders still fighting here: they've come and some are up
+const evaFighting = () => !!(EF.on && EF.came && !EF.done[EF.on.id]);
 // a hard kick sideways, across the line d it's being shot along
 function foeJink(e, d) {
   const side = norm3([-d[1] + (Math.random() - 0.5), d[0] + (Math.random() - 0.5), (Math.random() - 0.5) * 2]),
@@ -388,7 +394,7 @@ function foeShoot(e, see, d, dt) {
     return;
   }
   e.cd -= dt;
-  if (see && e.seen > 0.5 && d < 40 && e.cd <= 0) {
+  if (see && e.seen > 0.5 && d < 40 && e.cd <= 0 && EF.foes.filter(o => o.tell > 0 || o.shots > 0).length < EVAF.fireAtOnce) {
     e.tell = EVAF.tell;
     e.cd = 0;
     sfx("tell", 0.5);
@@ -400,7 +406,7 @@ function foeBolt(e, d) {
     m = toWorld([e.x, e.y, e.z], B, [0.5, 0, 0.18]),
     t = d / EVAF.bolt,
     aim = [ES.x + ES.vx * t - m[0], ES.y + ES.vy * t - m[1], ES.z + ES.vz * t - m[2]],
-    miss = EVAF.miss0 * (1 - Math.min(1, e.seen / 4) * 0.66),
+    miss = EVAF.miss0 * (1 - Math.min(1, e.seen / EVAF.settle) * 0.66),
     dir = norm3([
       aim[0] / d + (Math.random() - 0.5) * 2 * miss,
       aim[1] / d + (Math.random() - 0.5) * 2 * miss,

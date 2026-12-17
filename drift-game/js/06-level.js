@@ -55,6 +55,8 @@ function mkFoe(o) {
     armH: o.heavy ? 0.4 : 0.25, // helmets: a trooper's soaks a quarter of a headshot
     vox: o.wear ? foeLook(o) : o.heavy ? EVH : EV,
     wear: o.wear, // its own gear, for poses built later (15g human shield)
+    carry: o.carry || null, // what it carries besides its charge packs: [[loot kind, how many], ...], found on the body (18e)
+    suit: o.suit || null, // the space suit it wears (a gear id, 18a): taking it off the body makes it yours (18e)
     // who it is (13o-temper): how it fights (temper), how well drilled it is (rank, 0 to 1) and which radio net it's on
     temper: o.temper || "steady",
     voice: o.voice, // how it sounds (02c-mumble: a name in VOICES, or { of: name, ...changes }); else worked out from who it is
@@ -113,7 +115,7 @@ function buildRoom() {
   for (const [x, y] of L.doors || []) map[y][x] = "D";
   for (const [x, y] of L.glass || []) map[y][x] = "G"; // window panes, looking out on the level's view (13q-window)
   for (const [ch, cells] of Object.entries(L.tiles || {})) for (const [x, y] of cells) map[y][x] = ch; // wall cells with a look of their own (WTEX[ch])
-  const props = (L.props || []).map(([m, x, y, fa, z]) => ({ m, x, y, fa, z })); // z: standing on something (a stage)
+  const props = (L.props || []).map(([m, x, y, fa, z]) => ({ m, x, y, fa, z, sc: L.propScale && L.propScale[m] })); // z: standing on something (a stage)
   seed = L.seed || 1;
   dressWalls(map, props, W, H, L.dress || 0);
   if (L.wear) wearPieces(L, map, props); // some piers and rails swapped for worn ones (04h-wear)
@@ -163,6 +165,7 @@ function buildRoom() {
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
   };
+  CUR.stairs = buildStairs(CUR.fh, map, CUR.nowalk, W, H); // the small steps where the floor is walked as a ramp (05e-stairs)
   if (CUR.fh) CUR.fhz = Math.floor(Math.min(...CUR.fh)) - 1; // the lowest the walls reach down to
   for (const [x, y] of L.doors || []) {
     const k = (L.doorTex || {})[x + "," + y] || (L.doorTex || {})["*"];
@@ -285,11 +288,12 @@ function playerDown() {
   sfx("kill", 0.7);
   return true;
 }
-// the thing in front of you that E would use (the console)
+// the thing in front of you that E would use (the console); a thing may be out of use for now (off: () => true)
 function levelThing() {
   let best = null,
     bd = 1.5;
   for (const u of CUR.things) {
+    if (u.off && u.off()) continue;
     const dx = u.x - P.x,
       dy = u.y - P.y,
       d = Math.hypot(dx, dy) || 0.01;

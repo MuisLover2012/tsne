@@ -6,6 +6,7 @@
 const TAPS = {};
 addEventListener("keydown", e => {
   if (STARTPICK) return void ((e.code === "Digit1" || e.code === "Digit2") && startPicked(e.code === "Digit1")); // the start screen: 1 main game, 2 demo room
+  if (LOOKS.on) return void (looksKey(e.code) && e.preventDefault()); // the character builder or the locker (18ua)
   if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
   if (e.code === "KeyO" && PLAYTEST) return void backToEditor(); // out of a play-test, back to the editor
   if (e.code === "F5" || e.code === "F9") {
@@ -227,7 +228,8 @@ let STARTPICK = false; // the start screen is up: Main game (the intro, from scr
 function startPicked(main) {
   STARTPICK = false;
   $("startPick").style.display = "none";
-  if (main) introStart();
+  if (main)
+    introStart(true); // a new game: the character builder first (18ua)
   else if (LEVEL.id !== "training") {
     useLevel("training"); // back from the intro (Start over): the training deck, its first setup
     resetRoom(SETUP_START);
@@ -240,10 +242,12 @@ function startPickShow() {
 }
 $("bMain").onclick = () => startPicked(true);
 $("bDemo").onclick = () => startPicked(false);
-if (location.hash === "#intro") introStart();
+if (location.hash === "#intro")
+  introStart(!navigator.webdriver); // headless tools skip the character builder
 else if (!location.hash && !navigator.webdriver && !RESUMED) {
   startPickShow();
 }
+if (location.hash.startsWith("#ambush")) ambushTry(location.hash.split("=")[1]); // the ambush after the intro, or one part of it (18z)
 if (location.hash === "#eva") startEVA(); // a way straight out onto the hull, to try the spacewalk on its own
 // index.html#cut=NAME (or #cut=NAME&t=4 to start four seconds in) plays a cutscene straight away (18m)
 const CUT_HASH = location.hash.match(/cut=([\w-]+)(?:&t=([\d.]+))?/);

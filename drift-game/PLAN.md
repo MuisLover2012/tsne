@@ -70,6 +70,10 @@ Each layer only uses the ones below it.
   carry (18e-loot); uniforms come from bodies and are worn from Apparel; chests to take from and store in (18g-chests). Still open: a weight limit, junk to sell.
 - [ ] **2. Character creation.** Rebuilt from drift-fp's creator: your look (already used for your hands and
   third-person body), plus a background that sets your starting stats and kit.
+  - [x] The look: a character builder at the bathroom mirror before you wake in a new game (`js/18ua-looks.js`: build, skin, head, jaw, nose,
+    eyes, brows, hair and its colour, beard, a mark), saved with the game, and your first two stat and two perk points. You start in pyjamas and dress from your locker
+    (its door swings open, you pick from the clothes in it).
+  - [ ] A background that sets your starting stats and kit.
 - [x] **3. Skill trees.** XP from kills gives levels; each level gives a stat point (five stats, Body, Endurance,
   Reflex, Nerve, Focus, 0–10) and a perk point. Ten real trees (one per stat, one bridge between each two neighbouring
   stats), deeper tiers opened by the stat. Armour is a rating per piece that cuts hits where they land; Endurance adds
@@ -86,7 +90,7 @@ Each layer only uses the ones below it.
   `content/README.md`); then more than one place, and missions as their own data files.
 - [x] **Voices.** Mumble speech (`02c-mumble`): every line is spoken as made-up babble as it types, with per-person
   voices and the station's own tongues (corp, market, hull). Next: a tongue per faction once factions land.
-- [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid).
+- [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid). How to design quests and the game around them: `DESIGN.md` (lessons from Cyberpunk 2077 and Bethesda games, rules, a quest template, five pitches). Code it asks for: reading a stat inside a chat, late messages on the runner's screen, one quest's outcome changing another.
 
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.
@@ -103,6 +107,14 @@ Each layer only uses the ones below it.
   wall onto three moored ships. The intro's end card shows there. New: `content/levels/docks.js`, `content/life/docks.js`,
   `js/04f-docks.js`, `js/13r-dockships.js`, the `introDocks...` block in `18u-intro`, `addPerson` in `13j-people`.
   Round 5: the docks gone to rot (dead and failing lamps, dirty walls and floors, leaks, patches, dumped cargo; `DISARRAY.md`).
+- [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
+  everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, spacewalk across and fight aboard their ship (`18z-ambush`,
+  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
+- [x] **Space fights you can fly and win a bit (sem).** The ambush flight starts in the chase view with a 50 hull (`shipMax()`, a fight's own
+  `hull`, `dmgMul`, `mercy`), smoother chase camera, mouse and gun kick; the spacewalk fight telegraphs longer, has fewer shooters at once,
+  gentler bolts, a steadier aim and drift that bleeds off. Numbers measured with `tools/spacefight.js`, clips with `tools/spaceclip.js`.
+- [x] **Runner Seven, narrow like a real ship.** Fittings at a person's size (`propScale`), 1-cell passages and a 2-cell cabin with
+  recesses, padded walls curving into the ceiling (`hullPad`), a snug cockpit; the opening scenes and the ambush re-blocked to fit.
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn
@@ -113,7 +125,11 @@ Each layer only uses the ones below it.
     patcher, pawn counter, job boards, four stalls), and a cargo corridor leads off the deck to the docks gate (shut, a warden);
     per-cell ceilings (`ceils`) cost nothing where a cell keeps the level's height, so the lift car has its low ceiling.
   - [x] Round 4 (Q): the man is late, you wait; three side jobs with several endings each (`js/18y-quests.js`, `content/quests/intro-side.js`)
+  - [x] A sidearm for the drive: the man waits at the bar and will not take you unarmed; one quest, three ways (buy, haggle with Nerve, a stolen warden's gun), `content/quests/intro-gun.js`; replaces the late-man wait
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+  - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,
+    the general store's stock room; `content/levels/shop-*.js`), each with its light, goods and a person; coming out puts you outside the same
+    door (`arrives`); other unit doors stay shut. No vaulting up a rail onto a higher floor (smoke checks it).
 - [x] **Clean-up after the intro rework.** Dead props, textures and level keys gone (`low`, `wtop`, the lift's `pulse` lights, the
   tall-city render path, `INTRO_DATA.ride`, the `berth` alias), lamps and light maps split into `04a-light`, every function has its
   one-line comment, the READMEs' file tables match the code. Frames identical in every level (a hash at fixed spots).
@@ -125,3 +141,24 @@ Each layer only uses the ones below it.
   half a minute) to about 50; a crowd seen at once is acted a body a frame; waiting models mesh only in a quick frame's spare time.
   Meshing, `up2`, `rigWarp`, `usedOf` and the haze's spread are faster with the same results. Measured in the real loop:
   `tools/busyperf.js`; numbers in the engine round's `speed.md`.
+- [x] **The animation standard (`ANIMATION.md`).** Story moments in first person in the game; nothing cuts into anything (4 cm at
+  most), measured: `tools/acting.js NAME --check` lists every overlap (`clipDepths`, `actClips`), smoke checks the club, the helm and
+  the carry. Fixed with it: forearms on table tops, seats at hip height (chair, booth, bar stools, a low band stool, pilot seat), the
+  club's chairs turned the right way, coats end on the seat, the two-person carry (rigid spacing, the head clear of the one lifting).
+- [x] **The story, staged (sem).** The intro and the ambush made to play like a film you are in, and to hold together:
+  - People are introduced, not dropped in (rules: `DESIGN.md` 8). Hob is heard down the row before he knocks and signs the rent
+    notice on your door; the man in the cloak is talked about in the Well, is busy when you find him (a runner turned away, the
+    package under his hand, the tuck under his cloak: `18uc-meet`), and tests you before he hires you (a talk tree with stat
+    checks and remarks on your side jobs, `INTRO_DATA.meet`).
+  - The boarding in first person: wider louvres, torch glare on the slats, the package readable, the two-person lift.
+  - Real stairs (`05e-stairs`), walked in the stair gait by you, the guards, the market's people and the people of a scene
+    (`stairWalk`: the dynamo hands on the Well's stair); open shop doors show the room behind them (`13r-inside`); the five
+    shops rebuilt round a lit focal point with one thing to read in each (`18wa-reads`, `04k-shopware`); worn cargo cases in
+    place of the slatted benches.
+  - **The story's kit** (`18za-kit`, rules: `DESIGN.md` 9): you own what you woke with, bought, found or took. Nothing of the
+    demo's kit; the sidearm from the Well comes out of the footlocker; the boarders' bodies give their gun, packs, a stim,
+    noise-makers and a vest; their vac suit, taken off a body, is the only way across (your own hangs in the pawn shop).
+  - Things that did not match up, put right: the raiders' ship has stores, not the demo room's market; the footlocker waits
+    until the boarders have gone; the Holdfast is a huge old hull of worn slate; at the bar you step up to the counter beside
+    the man (`meetStepUp`); nothing aboard Runner Seven offers a vault (the level's `noVault`); the Character screen leaves
+    out a build's stims in the story.

@@ -17,7 +17,7 @@ const SUIT_KEYS = { KeyI: -1, KeyK: 2, KeyM: 3, KeyL: 4 }; // -1: the wheel
 // the wheel: which tab sits at each point of it, and the line under its name
 const HUB = [
   { at: "up", tab: 2, sub: () => (SK.free ? "test mode" : skillPtsFree() + " points free") },
-  { at: "right", tab: 0, sub: () => BUILDS[BUILD].n },
+  { at: "right", tab: 0, sub: () => (BACKGROUND || BUILDS[BUILD]).n },
   { at: "down", tab: 3, sub: () => (P && areaAt(P.x, P.y) ? areaAt(P.x, P.y).n : "") },
   { at: "left", tab: 1, sub: () => weaponNow().v.n },
   { at: "mid", tab: 4, sub: () => QUEST_LOG.filter(q => !questDone(q)).length + " active" },
@@ -160,7 +160,8 @@ function pickedOf(ids) {
   const s = SUIT_SEL[SUIT_TAB];
   return ids.includes(s) ? s : ids[0];
 }
-// the stats the character tab shows: label, key, base, and how to write the value
+// the stats the character tab shows: label, key, base, and how to write the value; a fifth entry marks a row about a build's
+// kit (its stims), left out when you are not a build (the story: BACKGROUND, 18za)
 const pct = v => Math.round(v * 100) + "%";
 // in five groups, one for each stat (Body, Endurance, Reflex, Nerve, Focus), its points in the heading
 const SUIT_STATS = [
@@ -179,7 +180,7 @@ const SUIT_STATS = [
       ["Damage taken", "dmgTaken", 1, pct],
       ["Stamina", "stamina", 1, pct],
       ["Air on a spacewalk", "breath", 1, pct],
-      ["Stims", "stims", 2, v => Math.round(v)],
+      ["Stims", "stims", 2, v => Math.round(v), true],
     ],
   ],
   [
@@ -216,11 +217,12 @@ const ARMOR_ROWS = [
   ["Arms", "arms"],
   ["Legs", "legs"],
 ];
+let BACKGROUND = null; // who you are when it is not a build: { n, d } (the story sets it, 18za)
 const SUIT_TABS = [
   {
     n: "Character",
     draw() {
-      const b = BUILDS[BUILD],
+      const b = BACKGROUND || BUILDS[BUILD],
         row = (l, v, c = "") => `<tr class="${c}"><td>${l}</td><td>${v}</td></tr>`;
       return (
         `<div class="sCols"><div class="sDet">` +
@@ -240,6 +242,7 @@ const SUIT_TABS = [
           ([g, rows]) =>
             `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
             rows
+              .filter(r => !(r[4] && BACKGROUND))
               .map(([l, k, base, f]) => {
                 const v = stat(k, base);
                 return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");

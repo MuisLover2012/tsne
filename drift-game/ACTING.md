@@ -1,5 +1,8 @@
 # Acting and touch: how to direct people in Drift's cutscenes
 
+**The standard comes first: `ANIMATION.md`** (first person over cutscenes, no clipping, realistic movement, furniture
+heights). `--check` below measures it.
+
 People in a scene are not posed dolls. Each frame the engine works out a whole body from the scene clock (`js/18t-cutact.js`)
 and builds it with the posable rig (`js/03b-rig.js`): a spine that leans and twists, a head that turns on the neck, hands with a
 palm, fingers and a thumb, and a face. On top of whatever the script says they breathe, shift their weight, blink, look at
@@ -13,13 +16,15 @@ and surface and how deep the hand sits in it, in centimetres.
 ## The loop
 
 ```
-node drift-game/tools/acting.js NAME --check          every touch through the whole scene: worst gap, depth, out of reach
+node drift-game/tools/acting.js NAME --check          every touch through the whole scene: worst gap, depth, out of reach;
+                                                      and every overlap: who, which part, into what, how deep (ANIMATION.md)
 node drift-game/tools/acting.js NAME --at 46,46.6     the game picture and three plain close views, with the measurements
 node drift-game/tools/acting.js --file my.scene ...   a scene from a text file (try tools/acting/give.scene, act.scene, carry.scene)
 node drift-game/tools/cutscene.js NAME --mp4 --from 44 --to 49   a clip of that part
 ```
 
-`--check` exits 1 if a touch is off for more than a blink (0.35 s): a gap or depth over 4 cm, or an arm that cannot reach.
+`--check` exits 1 if a touch or an overlap is off for more than a blink (0.35 s): a gap or depth over 4 cm, an arm that
+cannot reach, or a body more than 4 cm into someone or something (`--clips 0` leaves the overlaps out).
 `tools/cutscene.js` prints the same as warnings. Smoke has a check ("acting: ...").
 
 ## Say what happens, in plain words
@@ -56,7 +61,7 @@ let go of something moving (a body shoved away) comes back from where it let go,
 
 `LEAD carry BODY with MATE [over D]`: the two step to the ends of the body (LEAD over the shins, MATE at the head), crouch,
 take the ankles and under the arms, and stand up with it hanging limp between them; then walk LEAD, and MATE follows in step.
-Give it at least 1.6 s.
+Give it at least 1.6 s (the grips take the first 0.3 of D, he is down and held until 0.4 of D, then the lift takes the rest: over 3.6 that is 2.2 s). Both stand to walk: the body hangs between them with the ankles at the lead's hips (`LIMP.feet`, 27) and the shoulders in front of the mate's chest (`LIMP.arms0`, 10 forward and 40 up: lower or nearer and the mate squats to reach). The mate stands `ACT.headRoom` (0.14) past the head, the lead `ACT.footRoom` past the feet; send the mate round the body to its head first, not through it.
 
 ### Feeling and reacting
 

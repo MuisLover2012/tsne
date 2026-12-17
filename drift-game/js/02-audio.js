@@ -139,6 +139,11 @@ const SFX = {
     nz(0.06, 2500, 800, 0.25, "bandpass", 2, 0.12);
     tone("sine", 90, 30, 0.3, 0.3, 0.14);
   },
+  // a thin high ringing in the ears after a blast (it is not dimmed with the rest, see SOUND_DIM)
+  ring: (nz, tone) => {
+    tone("sine", 3300, 3150, 3.2, 0.04);
+    tone("sine", 4150, 4050, 2.4, 0.012);
+  },
   alert: (nz, tone) => {
     tone("square", 520, 520, 0.09, 0.1);
     tone("square", 780, 780, 0.14, 0.1, 0.11);
@@ -159,6 +164,8 @@ SFX.hiss = nz => {
 };
 SFX.thrust = nz => nz(0.09, 2400, 1400, 0.08, "bandpass", 1.2);
 // the steel hall's echo of a footstep: [delay in seconds, loudness] (scenes use it; live, each room has its own, ROOMS)
+// how loud every sound is (0..1): pulled down while you are stunned by a blast (18z-ambush)
+let SOUND_DIM = 1;
 const STEP_ECHO = [
   [0.13, 0.32],
   [0.27, 0.16],
@@ -183,6 +190,7 @@ const STEP_HP = 130;
 // to (wet sounds), pan: -1 left to 1 right }; or, live, { pos: [x, y] } for a sound that happens somewhere in the room:
 // it's placed by where it is from you, quieter further off, and muffled behind walls (02b-acoustics: soundPlace)
 function sfx(k, v = 1, o) {
+  if (k !== "ring") v *= SOUND_DIM;
   try {
     AC = AC || new AudioContext();
     const live = !o || !!o.pos,

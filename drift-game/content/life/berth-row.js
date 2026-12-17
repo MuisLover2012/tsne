@@ -116,7 +116,7 @@ ${pounds}
   // ---- a woman mending a boot at her desk (N4, an open door) ----
   addLifeScene(`
 scene mender "Ilse mends a boot"
-cast ilse = ${look.ilse} at 15.3 3.6 face N pose sit name "Ilse" voice oldwoman chat row-ilse
+cast ilse = ${look.ilse} at 15.3 3.35 face N pose sit name "Ilse" voice oldwoman chat row-ilse
 0     ilse loop work table every 1.1
 4     say ilse "Ninth sole this month."
 >3.5  say ilse "Boots outlast everyone."
@@ -161,8 +161,8 @@ cast pk = item pack at 15.0 11.6 0.45 hidden
   // ---- two at a small desk playing dice for cells (S6) ----
   addLifeScene(`
 scene dice "Dice at a small table"
-cast d1 = ${look.dice1} at 21.0 10.95 face S pose sit name "Runner" voice mid chat row-d1
-cast d2 = ${look.dice2} at 21.0 12.25 face N pose sit name "Runner" voice woman chat row-d2
+cast d1 = ${look.dice1} at 21.0 11.2 face S pose sit name "Runner" voice mid chat row-d1
+cast d2 = ${look.dice2} at 21.0 12.0 face N pose sit name "Runner" voice woman chat row-d2
 0     d1 loop table lips every 1.3
 0     d2 loop table rest every 1.7
 3     say d1 "Double or nothing."

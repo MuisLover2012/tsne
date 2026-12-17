@@ -1,7 +1,7 @@
 // ===== Life in the Well: the people of the main hall, busy with each other (played by js/18v-life.js; how to write one: LIFE.md) =====
 // Where things are comes from the level (content/levels/well.js shares WELL_GEO): `unit[id].at(out, along)` is a point before a
 // unit's front (out cells from its face into the floor, along cells south of its door), `shops[id].at(out, along)` the same for
-// the plaza's shops and stalls, `stalls`, `stools`, `benches`, `plaza`, `barDoor`, `dock` (the docks corridor).
+// the plaza's shops and stalls, `stalls`, `stools`, `cases`, `plaza`, `barDoor`, `dock` (the docks corridor).
 // The hall's plan is in the level file; here: the deck is y 23..27 (the lift at 16, 28), the stair runs north along x 14..18
 // (flight A y 18..23, the landing y 15..18, flight B y 10..15), the plaza is y 3..14, the docks corridor runs east from x 30 at y 24..26.
 // Every person has a short talk (`chat ID`, js/18w-chat.js `addChat`), written for who they are and what they are doing.
@@ -38,7 +38,7 @@
     colB: ["Friendly reminder, that's all this is.", [["Doesn't look friendly.", "Then don't look."]]],
     debtor: ["Don't. Just keep walking. Please.", [["Need help?", "I need six hundred cells. Have you got six hundred cells?"]]],
     patient: [
-      "Wait your turn. There's a bench. Sort of.",
+      "Wait your turn. There's a crate. Sort of.",
       [["What happened to you?", "Panel came off in my hand. Then the hand came off the panel."]],
     ],
     mender: [
@@ -71,7 +71,7 @@
     stallA: ["Hot broth, real salt. Two cells a cup.", [["Real salt?", "Real enough."]]],
     stallB: ["Charge packs, tested. Mostly tested.", [["Mostly?", "The ones that fail, I test again."]]],
     shopper: ["Don't buy the broth. Trust me.", [["Why not?", "Ask what the salt is."]]],
-    sitA: ["Sit if you want. Bench doesn't care.", [["Waiting for someone?", "For the shift bell. Same as everyone."]]],
+    sitA: ["Sit if you want. Crate doesn't care.", [["Waiting for someone?", "For the shift bell. Same as everyone."]]],
     sitB: ["The fountain ran once. Before my time.", [["What happened?", "Someone needed the pump more."]]],
     drunk: ["The door's always open. They just never let you out.", [["Good bar?", "Only bar. That makes it good."]]],
     eater: ["Best meal in the Well. Only meal in the Well.", [["Worth a cell?", "It's hot. That's worth a cell."]]],
@@ -136,6 +136,8 @@
       hand: "cig",
       coat: true,
     }),
+    pawn: L({ skin: 13, hair: 12, style: "bald", suit: 11, dark: 15, acc: 22, beard: 12, bst: "full", build: 2, ...COAT }),
+    fence: L({ skin: 12, hair: 13, style: "short", suit: 6, dark: 14, acc: 10, brow: "thin", ...COAT, hood: 6 }),
     keeper: L({ skin: 4, hair: 13, style: "short", suit: 10, dark: 15, acc: 13, beard: 13, bst: "full", build: 2 }),
     buyer: L({ skin: 12, hair: 15, style: "bun", suit: 2, dark: 15, acc: 3, brow: "thin" }),
     preach: L({ skin: 3, hair: 12, style: "long", suit: 12, dark: 15, acc: 4, beard: 12, bst: "full", ...COAT, hood: 13 }),
@@ -243,7 +245,7 @@ ${cast("db", "debtor", dd, P(20.5, 17), "Debtor", "mid")}
 18.6  db react sigh
 23    wait 0.1
 `);
-  // ---- the clinic (under the west gallery, past the landing): a patient on the bench under its window, the mender smoking at the door ----
+  // ---- the clinic (under the west gallery, past the landing): a patient on a case under its window, the mender smoking at the door ----
   addLifeScene(`
 scene clinic "The patient and the mender"
 ${cast("pa", "patient", ua("clinic", 0.3, 1), ua("clinic", 2, 1), "Patient", "mid", "pose sit")}
@@ -387,11 +389,11 @@ ${cast("sh", "shopper", before(sA), behind(sA), "Runner", "mid")}
 25    say ka "Back for the broth?" for 1.6
 27    wait 0.1
 `);
-  // ---- two on the benches under the lamp ring ----
-  const b0 = G.benches[0],
-    b1 = G.benches[1];
+  // ---- two on cargo cases under the lamp ring ----
+  const b0 = G.cases[0],
+    b1 = G.cases[1];
   addLifeScene(`
-scene benches "Waiting on the benches"
+scene cases "Waiting on the cases"
 ${cast("sa", "sitA", xy(b0), `${f2(b0[0] + Math.cos(b0[2]))} ${f2(b0[1] + Math.sin(b0[2]))}`, "Runner", "woman", "pose sit")}
 ${cast("sb", "sitB", xy(b1), `${f2(b1[0] + Math.cos(b1[2]))} ${f2(b1[1] + Math.sin(b1[2]))}`, "Old runner", "old", "pose sit")}
 0     sa feel tired .8
@@ -472,6 +474,21 @@ ${cast("pb", "pbuyer", sa("parts", 0.45), sa("parts", -0.62), "Runner", "mid")}
 9.6   pb react sigh
 15    wait 0.1
 `);
+  // the pawn keeper at his counter's door, and a man by the west pillar who sells what he should not (content/quests/intro-gun.js)
+  addLifeScene(`
+scene pawn "The pawn counter"
+${cast("pk", "pawn", sa("pawn", 0.3, 0.95), sa("pawn", 2, 0.95), "Pawn keeper", "old", "pose cross")}
+0     pk feel tired .7
+4     say pk "Boots. Tools. Regrets. Nothing for free." for 2.4
+12    wait 0.1
+`);
+  addLifeScene(`
+scene fence "A man who sells off the books"
+${cast("fn", "fence", P(9.4, 6.2), P(12, 6.4), "Runner", "low", "pose cross")}
+0     fn feel wary .7
+5     say fn "...Psst." for 1.2
+12    wait 0.1
+`);
   // the job boards beside the bar: a runner reading them; the east row's stall keepers
   addLifeScene(`
 scene board "Reading the job boards"
@@ -479,6 +496,7 @@ ${cast("rd", "reader", sa("board", 0.75), sa("board", 0), "Runner", "low", "pose
 0     rd feel tired .6
 3     say rd "Crew of four. Crew of six." for 2
 6     say rd "Nothing for one. Never is." for 2
+8.2   say rd "And nobody takes you unarmed. Pawn's got one gun on a hook." for 2.6
 8.4   rd react sigh
 14    wait 0.1
 `);
@@ -532,7 +550,7 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "guards", always: true, loop: true },
     { scene: "leaners", always: true, loop: true },
     { scene: "stalls", near: [sA.x, sA.y, 16], loop: true },
-    { scene: "benches", near: [...G.plaza, 14], loop: true },
+    { scene: "cases", near: [...G.plaza, 14], loop: true },
     { scene: "drunk", near: [bd.x, bd.y, 12], loop: true },
     { scene: "beggar", near: [16, 26, 10], loop: true },
     { scene: "noodle", near: [...SH.noodle.at(0.5), 13], loop: true },
@@ -540,6 +558,8 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "repair", near: [...SH.repair.at(1), 13], loop: true },
     { scene: "parts", near: [...SH.parts.at(1), 13], loop: true },
     { scene: "board", near: [...SH.board.at(1), 13], loop: true },
+    { scene: "pawn", near: [...SH.pawn.at(1), 13], loop: true },
+    { scene: "fence", near: [9.4, 6.2, 13], loop: true },
     { scene: "eastrow", near: [sC.x, 6.4, 14], loop: true },
     { scene: "dockgate", near: [gate[0] - 3, gate[1], 7], loop: true },
     { scene: "dockpass", event: "dockpass", loop: true },
