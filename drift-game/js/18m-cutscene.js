@@ -884,6 +884,7 @@ function drawCast() {
 // how someone in the scene is drawn at time t (s: actorAt then): model, place, facing, lift and lean
 function castBody(sc, id, s, t) {
   const a = sc.actors[id];
+  stageArms(a, s.stowed); // a gun put away (18r)
   if (!a.set && !a.item) a.set = personSet(a.look, true);
   const bp = a.item ? { m: a.look, oz: 0 } : actModel(sc, id, t) || actorModel(a, s); // acted (18t), or the plain frames
   if (bp.place) return bp.place; // a body carried between two: placed whole by its carriers (18t)
@@ -903,6 +904,7 @@ function castLean(s, acted) {
 function castHands(sc, id, t) {
   const B = sc.actors[id],
     s = actorAt(sc, id, t);
+  stageArms(B, s.stowed);
   if (!B.set) B.set = personSet(B.look, true);
   const bp = actModel(sc, id, t) || actorModel(B, s),
     m = bp.m,

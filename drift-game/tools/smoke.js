@@ -5015,57 +5015,156 @@ hide people
       ambf.view === "chase" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
       ambf,
     );
-    // the blast in first person (js/18z-ambush.js, content/life/ambush.js): he lies in the lane within 2.7 cells of where you hide,
-    // the carry is the two-person one, and the hold ends with four guards; the blackout, the dimmed sound and the duck windows
+    // the boarding in first person (js/18z-ambush.js, content/life/ambush.js): hiding in the closet holds you and shows the louvres;
+    // he lies within 2.6 cells of the closet, across your view, at the lift; the carry is the two-person one with the carriers'
+    // guns away; the hold ends with four guards and a way out of the closet
     const blast1 = await ev(() => {
       resetRoom(0);
       ambBlast();
       const L = lifeOf("ambush-blast"),
         B = AMBUSH_DATA.blast,
-        at = t => {
-          L.t = t - 1 / 60;
-          TIME += 1 / 60;
-          MODES.walk.upd(1 / 60);
+        step = sec => {
+          for (let i = 0; i < sec * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            MODES.walk.upd(1 / 60);
+          }
+        },
+        until = (f, max) => {
+          for (let i = 0; i < max * 60 && !f(); i++) step(1 / 60);
         },
         r = {};
-      const man = actorAt(L.sc, "man", 22.3),
-        carry = L.sc.actors.man.cues.find(c => c.stage === "carried");
-      r.far = +Math.hypot(man.x - B.hide[0], man.y - B.hide[1]).toFixed(2);
-      r.lies = !!man.down && man.fall !== undefined;
+      until(() => L.t >= B.stand + B.standOver + 0.3, 30);
+      r.free = AMBU.hold.phase === "free" && !P.held && P.cr < 0.05;
+      until(() => L.t >= B.closet.from + 0.3, 40);
+      [P.x, P.y, P.a] = [13.15, 7.55, 0];
+      step(0.2);
+      PROMPT_ASK.t = PROMPT_ASK.cb = null;
+      emit("prompt", PROMPT_ASK);
+      r.prompt = PROMPT_ASK.t;
+      ambHide();
+      step(1.4);
+      r.hid = AMBU.hold.phase === "hid" && P.held && L.sc.slats === 1 && Math.hypot(P.x - B.spot[0], P.y - B.spot[1]) < 0.05;
+      P.a += 2.5;
+      step(0.1);
+      r.look = Math.abs(Math.atan2(Math.sin(P.a - B.spot[2]), Math.cos(P.a - B.spot[2]))) <= B.look.yaw + 1e-6;
+      // the lift: where he lies, which way, and the carriers' guns
+      const carry = L.sc.actors.man.cues.find(c => c.stage === "carried"),
+        t0 = carry.t0,
+        lie = castBody(L.sc, "man", actorAt(L.sc, "man", t0 - 0.2), t0 - 0.2),
+        ax = Math.atan2(lie.lean[1], lie.lean[0]),
+        mid = [lie.x + Math.cos(ax) * 0.37, lie.y + Math.sin(ax) * 0.37],
+        to = Math.atan2(mid[1] - B.spot[1], mid[0] - B.spot[0]),
+        off = Math.abs(Math.atan2(Math.sin(ax - to), Math.cos(ax - to))) * (180 / Math.PI);
+      r.far = +Math.hypot(mid[0] - B.spot[0], mid[1] - B.spot[1]).toFixed(2);
+      r.across = +Math.abs(90 - Math.min(off, 180 - off)).toFixed(0); // degrees off square to the line of sight
+      r.inBox = mid[0] > 11.4 && mid[0] < 12.6 && mid[1] > 6.4 && mid[1] < 7.3;
       r.two = !!(carry && carry.mate);
-      at(B.hit + 1.5);
-      r.black = +INTRO.fade.toFixed(2);
-      r.dim = +SOUND_DIM.toFixed(2);
-      at(B.hit + 7);
-      r.clear = +INTRO.fade.toFixed(2);
-      r.loud = +SOUND_DIM.toFixed(2);
-      const [a, b] = B.duck[0];
-      r.duckIn = ambDuck((a + b) / 2);
-      r.duckOut = ambDuck(a - 1);
-      at((a + b) / 2);
-      r.crIn = +P.cr.toFixed(2);
-      at(L.dur - 0.01);
-      at(L.dur + 0.1);
+      for (const id of ["c2", "c3"]) {
+        castBody(L.sc, id, actorAt(L.sc, id, t0 + 1), t0 + 1);
+        r["stowed" + id] = L.sc.actors[id].hand === "plain" && !L.sc.actors[id].look.gun;
+      }
+      until(() => AMBU.hold.phase === "out", 160);
       r.guards = ENEMIES.length;
-      r.freed = !AMBU.hold && !P.held && AMBU.stage === 2;
+      r.stays = AMBU.stage === 2 && P.held === false && Math.hypot(P.x - B.spot[0], P.y - B.spot[1]) < 0.05;
+      PROMPT_ASK.t = PROMPT_ASK.cb = null;
+      emit("prompt", PROMPT_ASK);
+      r.out = PROMPT_ASK.t;
+      PROMPT_ASK.cb();
+      step(B.step.over + 0.3);
+      r.free2 = !AMBU.hold && !P.held;
       return r;
     });
     check(
-      "the blast: he lies within 2.7 cells, a two-person carry, four guards at the end, you are free",
-      blast1.far <= 2.7 && blast1.lies && blast1.two && blast1.guards === 4 && blast1.freed,
+      "the closet: E hides you, the louvres close, you can look but not walk; he lies within 2.6 cells across your view, in the open floor",
+      blast1.free &&
+        blast1.prompt === "hide" &&
+        blast1.hid &&
+        blast1.look &&
+        blast1.far <= 2.6 &&
+        blast1.across <= 30 &&
+        blast1.inBox,
       blast1,
     );
     check(
-      "the blast: black and the sound pulled down after the hit, back after; a beam sweep ducks you flat",
-      blast1.black > 0.95 &&
-        blast1.dim < 0.2 &&
-        blast1.clear < 0.01 &&
-        blast1.loud > 0.99 &&
-        blast1.duckIn > 0.99 &&
-        blast1.duckOut === 0 &&
-        blast1.crIn > 0.95,
+      "the carry is the two-person one with both carriers' guns away; four guards and a way out of the closet at the end",
+      blast1.two &&
+        blast1.stowedc2 &&
+        blast1.stowedc3 &&
+        blast1.guards === 4 &&
+        blast1.stays &&
+        blast1.out === "step out" &&
+        blast1.free2,
       blast1,
     );
+    // no clipping in the boarding scene (ANIMATION.md): the kneel, the grips, the lift, the turn and the walk out, bodies against
+    // bodies, the table and the package stay within 4 cm
+    const clipB = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const sc = lifeOf("ambush-blast").sc,
+        bad = [];
+      for (const t of [49.3, 54.5, 55.5, 56.5, 57.5, 59, 62, 66])
+        for (const c of actClips(sc, t)) if (c.deep > 4) bad.push(`${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
+      return { bad };
+    });
+    check(
+      "no clipping: the kneel, the lift and the carry of the boarding stay out of each other and the room",
+      !clipB.bad.length,
+      clipB,
+    );
+    // not hiding: the charge finds you in the open (flat, black), the scene runs on without you, and you come to where you fell
+    const blast2 = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const B = AMBUSH_DATA.blast,
+        step = sec => {
+          for (let i = 0; i < sec * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            MODES.walk.upd(1 / 60);
+          }
+        },
+        until = (f, max) => {
+          for (let i = 0; i < max * 60 && !f(); i++) step(1 / 60);
+        },
+        r = {};
+      until(() => AMBU.hold.phase === "free", 20);
+      [P.x, P.y, P.a] = [16.5, 6.5, 0];
+      until(() => AMBU.hold.phase === "flat", 80);
+      step(B.flat.in + 0.3);
+      r.black = +INTRO.fade.toFixed(2);
+      r.down = P.cr > 0.8 && P.held;
+      const fell = [P.x, P.y];
+      until(() => !AMBU.hold, 40);
+      r.where = Math.hypot(P.x - fell[0], P.y - fell[1]) < 0.05;
+      r.guards = ENEMIES.length;
+      r.up = !P.held && P.cr < 0.05 && INTRO.fade < 0.01;
+      r.said = $("toast").innerHTML.includes("They are gone");
+      return r;
+    });
+    check(
+      "not hiding: knocked flat and black in the open, you come to where you fell, the four at their posts, no fail screen",
+      blast2.black > 0.95 && blast2.down && blast2.where && blast2.guards === 4 && blast2.up && blast2.said,
+      blast2,
+    );
+    // the staging cues it needs (18r, 18v): a gate holds a life scene's clock, stow puts a gun away, closet doors swing in life scenes
+    const stg = await ev(() => {
+      resetRoom(0);
+      ambBlast();
+      const L = lifeOf("ambush-blast"),
+        g = L.gates[0],
+        r = {};
+      L.t = g.t0 - 0.01;
+      for (let i = 0; i < 30; i++) (lifeGate(L, 1 / 60), (L.t += 1 / 60));
+      r.held = Math.abs(L.t - g.t0) < 1e-9 || L.t <= g.t0 + 1 / 60;
+      L.t = g.t0 + 5;
+      lifeGate(L, 1 / 60);
+      r.clamped = Math.abs(L.t - g.t0) < 1e-9;
+      r.opens = lifeGo("ambush-blast", g.name) && !L.gates.some(q => !q.open);
+      return r;
+    });
+    check("a gate holds a life scene's clock until it is opened", stg.clamped && stg.opens, stg);
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
     const sky = await ev(() => {
       resetRoom(0);

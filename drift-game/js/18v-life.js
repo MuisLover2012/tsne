@@ -48,6 +48,7 @@ function lifeInit() {
       hidden: !!e.event, // a scene that waits for an event shows nobody until it starts
       at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
       hold0: {},
+      gates: sc.stage.gates.map(g => ({ ...g, open: false, wait: 0 })),
       staged: lifeStaged(sc),
     });
   }
@@ -91,7 +92,24 @@ function lifeStart(id) {
   L.state = "run";
   L.t = 0;
   L.hidden = false;
+  for (const g of L.gates) ((g.open = false), (g.wait = 0));
   return true;
+}
+// open a scene's gate (a `gate NAME` line, 18r): its clock runs on from there. Event lifegate { scene, name, timeout }
+function lifeGo(id, name, timeout = false) {
+  const L = lifeOf(id),
+    g = L && L.gates.find(q => q.name === name && !q.open);
+  if (!g) return false;
+  g.open = true;
+  emit("lifegate", { scene: id, name, timeout });
+  return true;
+}
+// a scene's clock stops at a closed gate (and opens it once its `for` time has run out)
+function lifeGate(L, dt) {
+  const g = L.gates.find(q => !q.open && L.t >= q.t0);
+  if (!g) return;
+  L.t = g.t0;
+  if (g.max && (g.wait += dt) >= g.max) lifeGo(L.id, g.name, true);
 }
 on("life", d => d && d.name && lifeStart(d.name));
 // how often a scene's bodies are worked out (poses a second, read as sc.rate by 18t actModel) by how far it is: far ones less
@@ -113,6 +131,7 @@ function lifeTick(dt) {
     if (L.state !== "run") continue;
     const was = L.t;
     L.t += dt;
+    lifeGate(L, dt);
     lifeLines(L, was);
     lifeDoors(L);
     if (L.t >= L.dur) {
@@ -217,7 +236,15 @@ function lifeDoors(L) {
     const list = by[key],
       d = list[list.length - 1],
       D = DOORS[key];
-    if (!D) continue;
+    if (!D) {
+      // a closet's door (18r): swung by the script, or held where the game puts it (L.closet, 18z)
+      const from = list.length > 1 ? (list[list.length - 2].to ?? 0) : 1 - d.to;
+      L.sc.closets = {
+        ...(L.sc.closets || {}),
+        [key]: L.closet !== undefined ? L.closet : from + (d.to - from) * ramp01(L.t, d.t0, d.d),
+      };
+      continue;
+    }
     if (L.hold0[key] === undefined) L.hold0[key] = D.hold ?? D.open;
     if (d.to === null) {
       delete D.hold;

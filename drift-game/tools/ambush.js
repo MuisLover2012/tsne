@@ -110,24 +110,79 @@ const SHOTS = process.argv.includes("--shots");
         !ENEMIES.length,
     ),
   );
-  await ev(() => run(AMBUSH_DATA.blast.hit + AMBUSH_DATA.blast.throw + 0.5));
-  const hid = () => Math.hypot(P.x - AMBUSH_DATA.blast.hide[0], P.y - AMBUSH_DATA.blast.hide[1]) < 0.05;
+  // you come to at the helm, stand, and have the controls; he opens the closet and you hide in it
+  await ev(() => run(AMBUSH_DATA.blast.stand + AMBUSH_DATA.blast.standOver + 0.5));
   check(
-    "thrown behind the low wall, crouched, held",
-    await ev(`(${hid})() && P.cr > 0.8 && !!AMBU.hold`),
-    await ev(() => [P.x, P.y, P.cr]),
+    "you stand up out of the seat and walk: not held",
+    await ev(() => AMBU.hold.phase === "free" && !P.held && P.cr < 0.05),
+    await ev(() => [AMBU.hold.phase, P.cr]),
+  );
+  await shot("3-stand");
+  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.closet.from + 0.3 ? false : undefined)));
+  await ev(() => {
+    [P.x, P.y, P.a] = [13.15, 7.55, 0];
+    run(0.2);
+  });
+  check(
+    "at the closet, E offers to hide",
+    await ev(() => promptCB && $("prompt").textContent.includes("ide")),
+    await ev(() => $("prompt").textContent),
   );
   await ev(() => {
+    promptCB();
+    run(1.4);
+  });
+  const hid = () => Math.hypot(P.x - AMBUSH_DATA.blast.spot[0], P.y - AMBUSH_DATA.blast.spot[1]) < 0.05;
+  check(
+    "in the closet: held, the louvres over the view",
+    await ev(`(${hid})() && AMBU.hold.phase === "hid" && P.held && lifeOf("ambush-blast").sc.slats === 1`),
+    await ev(() => [P.x, P.y, AMBU.hold.phase, lifeOf("ambush-blast").sc.slats]),
+  );
+  await ev(() => {
+    P.a += 2.5;
+    P.pitch = 80;
     keys.KeyW = true;
-    run(1);
+    run(0.2);
     keys.KeyW = false;
   });
-  check("you can't walk off while they take him", await ev(`(${hid})()`));
-  await shot("3-blast");
-  await ev(() => run(120, () => !!AMBU.hold));
   check(
-    "you come to aboard, unarmed, boarders about",
-    await ev(() => AMBU.stage === 2 && !S.armed && ENEMIES.filter(e => !e.dead).length === 4),
+    "from in there you can look a little either way, not walk",
+    await ev(
+      () =>
+        Math.abs(Math.atan2(Math.sin(P.a - AMBUSH_DATA.blast.spot[2]), Math.cos(P.a - AMBUSH_DATA.blast.spot[2]))) <=
+          AMBUSH_DATA.blast.look.yaw + 1e-6 &&
+        P.pitch <= AMBUSH_DATA.blast.look.pitch[1] &&
+        Math.hypot(P.x - AMBUSH_DATA.blast.spot[0], P.y - AMBUSH_DATA.blast.spot[1]) < 0.05,
+    ),
+    await ev(() => [P.a, P.pitch]),
+  );
+  await ev(() => {
+    P.a = AMBUSH_DATA.blast.spot[2];
+    P.pitch = 0;
+  });
+  await ev(() => run(30, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.bang + 6 ? false : undefined)));
+  await shot("3-blast");
+  await ev(() => run(14));
+  await shot("3-lift");
+  await ev(() => run(160, () => (AMBU.hold && AMBU.hold.phase === "out" ? false : undefined)));
+  check(
+    'they have gone: you stay in the closet, unarmed, four boarders about, "Step out" offered',
+    await ev(
+      () =>
+        AMBU.stage === 2 && !S.armed && ENEMIES.filter(e => !e.dead).length === 4 && $("prompt").textContent.includes("tep out"),
+    ),
+    await ev(() => [AMBU.stage, ENEMIES.length, $("prompt").textContent]),
+  );
+  await ev(() => {
+    promptCB();
+    run(2);
+  });
+  check(
+    "you step out: free, in front of the closet",
+    await ev(
+      () => !AMBU.hold && !P.held && Math.hypot(P.x - AMBUSH_DATA.blast.step.out[0], P.y - AMBUSH_DATA.blast.step.out[1]) < 0.3,
+    ),
+    await ev(() => [P.x, P.y]),
   );
   await shot("4-ship");
   await ev(() => {
