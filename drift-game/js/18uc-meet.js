@@ -33,7 +33,13 @@ function meetSettle(L) {
   L.t = g.t0;
   INTRO.busy = true;
 }
-on("reset", () => ((MEET.said = false), (MEET.look = 0))); // a room just made: the runner has not passed anyone yet
+// a room just made: the runner has not passed anyone yet, and the scene may not start before meetSync has said whether it should
+on("reset", () => {
+  MEET.said = false;
+  MEET.look = 0;
+  const L = meetScene();
+  if (L) L.near = null;
+});
 on("busyfree", () => (INTRO.busy = true));
 // where the man is as a person now (the talk, the compass and the guide use him; he stands where the scene's man does)
 function meetPerson() {
