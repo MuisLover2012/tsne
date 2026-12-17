@@ -5837,8 +5837,8 @@ hide people
         Math.max(...LEVEL.floorh.flat()) === 3 &&
         Math.min(...LEVEL.floorh.flat()) === 0 &&
         !!CUR.fh;
-      // the plan's pieces: stalls, benches, the lamp ring, a pier every 4 cells along each gallery, few props
-      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "bench2").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
+      // the plan's pieces: stalls, cases to sit on, the lamp ring, a pier every 4 cells along each gallery, few props
+      r.dress = G.stalls.length >= 3 && PROPS.filter(p => p.m === "caseSeat").length >= 4 && PROPS.some(p => /^lampRing/.test(p.m));
       r.rhythm =
         G.piers.every(([x, y]) => MAP[y][x][0] === "I" && MAP[y][G.W - 1 - x][0] === "I") &&
         G.piers.filter(q => q[0] === 5).every((q, i, a) => !i || q[1] - a[i - 1][1] === 4) &&
@@ -6990,7 +6990,7 @@ hide people
       await mp.waitForTimeout(400);
       const pr = await mp.evaluate(() => {
         const names =
-            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack bench2 counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
+            "bed desk deskLamp wallShelf chairS armchair rug locker wardrobe toiletT basinT mirrorCab towelRail binS noticeBoard rib ventRound pipeRun doorPlate liftPanel handrail stripLamp barRound barStool backShelf tableR chairB riser stoolHigh micStand stall crateStack caseSeat counterShop shutter signBox parapet column lampRing planterDead drainGrate".split(
               " ",
             ),
           h = n => PROP_M[n].Z * PROP_M[n].s * 2.2, // metres tall

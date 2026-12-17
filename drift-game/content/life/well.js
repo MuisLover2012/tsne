@@ -1,7 +1,7 @@
 // ===== Life in the Well: the people of the main hall, busy with each other (played by js/18v-life.js; how to write one: LIFE.md) =====
 // Where things are comes from the level (content/levels/well.js shares WELL_GEO): `unit[id].at(out, along)` is a point before a
 // unit's front (out cells from its face into the floor, along cells south of its door), `shops[id].at(out, along)` the same for
-// the plaza's shops and stalls, `stalls`, `stools`, `benches`, `plaza`, `barDoor`, `dock` (the docks corridor).
+// the plaza's shops and stalls, `stalls`, `stools`, `cases`, `plaza`, `barDoor`, `dock` (the docks corridor).
 // The hall's plan is in the level file; here: the deck is y 23..27 (the lift at 16, 28), the stair runs north along x 14..18
 // (flight A y 18..23, the landing y 15..18, flight B y 10..15), the plaza is y 3..14, the docks corridor runs east from x 30 at y 24..26.
 // Every person has a short talk (`chat ID`, js/18w-chat.js `addChat`), written for who they are and what they are doing.
@@ -38,7 +38,7 @@
     colB: ["Friendly reminder, that's all this is.", [["Doesn't look friendly.", "Then don't look."]]],
     debtor: ["Don't. Just keep walking. Please.", [["Need help?", "I need six hundred cells. Have you got six hundred cells?"]]],
     patient: [
-      "Wait your turn. There's a bench. Sort of.",
+      "Wait your turn. There's a crate. Sort of.",
       [["What happened to you?", "Panel came off in my hand. Then the hand came off the panel."]],
     ],
     mender: [
@@ -245,7 +245,7 @@ ${cast("db", "debtor", dd, P(20.5, 17), "Debtor", "mid")}
 18.6  db react sigh
 23    wait 0.1
 `);
-  // ---- the clinic (under the west gallery, past the landing): a patient on the bench under its window, the mender smoking at the door ----
+  // ---- the clinic (under the west gallery, past the landing): a patient on a case under its window, the mender smoking at the door ----
   addLifeScene(`
 scene clinic "The patient and the mender"
 ${cast("pa", "patient", ua("clinic", 0.3, 1), ua("clinic", 2, 1), "Patient", "mid", "pose sit")}
@@ -389,11 +389,11 @@ ${cast("sh", "shopper", before(sA), behind(sA), "Runner", "mid")}
 25    say ka "Back for the broth?" for 1.6
 27    wait 0.1
 `);
-  // ---- two on the benches under the lamp ring ----
-  const b0 = G.benches[0],
-    b1 = G.benches[1];
+  // ---- two on cargo cases under the lamp ring ----
+  const b0 = G.cases[0],
+    b1 = G.cases[1];
   addLifeScene(`
-scene benches "Waiting on the benches"
+scene cases "Waiting on the cases"
 ${cast("sa", "sitA", xy(b0), `${f2(b0[0] + Math.cos(b0[2]))} ${f2(b0[1] + Math.sin(b0[2]))}`, "Runner", "woman", "pose sit")}
 ${cast("sb", "sitB", xy(b1), `${f2(b1[0] + Math.cos(b1[2]))} ${f2(b1[1] + Math.sin(b1[2]))}`, "Old runner", "old", "pose sit")}
 0     sa feel tired .8
@@ -550,7 +550,7 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "guards", always: true, loop: true },
     { scene: "leaners", always: true, loop: true },
     { scene: "stalls", near: [sA.x, sA.y, 16], loop: true },
-    { scene: "benches", near: [...G.plaza, 14], loop: true },
+    { scene: "cases", near: [...G.plaza, 14], loop: true },
     { scene: "drunk", near: [bd.x, bd.y, 12], loop: true },
     { scene: "beggar", near: [16, 26, 10], loop: true },
     { scene: "noodle", near: [...SH.noodle.at(0.5), 13], loop: true },

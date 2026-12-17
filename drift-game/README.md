@@ -1282,7 +1282,7 @@ long, its own ceiling at 2 through `ceils`), marked by colour: a teal band on it
 (`dockF`), cold cyan lamps; pipes, two trolleys and cargo boxes in it, the dynamo hands walk out of it. It ends in the docks gate (tile `g`:
 heavy leaves, a hazard band, a red bar lit) with a door in its middle, held shut ("Locked."); a warden beside it turns walk-ins back. Behind
 it a pressure lock and a far door: the exit to the docks (the gate opens when the man walks you there). About 170 props,
-80 lamps (baked). `WELL_GEO` gives `unit[id].at(out, along)`, `shops[id].at(out, along)`, `stalls`, `stools`, `benches`, `plaza`, `barDoor`,
+80 lamps (baked). `WELL_GEO` gives `unit[id].at(out, along)`, `shops[id].at(out, along)`, `stalls`, `stools`, `cases` (cargo cases to sit on), `plaza`, `barDoor`,
 `piers`, `dock` to the 40 people of the life file, each with a talk. Stills from twenty fixed spots:
 `node drift-game/tools/wellshots.js [outdir] [--prefix x-] [--deck]`. Per-cell ceilings are cheap now: `drawWalls` draws a ceiling column by
 column only over cells whose height differs from the level's `ceil`; the rest is drawn row by row as on a level without `ceils`.
@@ -1296,7 +1296,7 @@ of the glass (the level's `view`): three ships moored broadside ten cells out (`
 `VIEW_HULLS`), two bigger hulls at the outer moorings, a shuttle, the far fleet's lights and stars; no planet. The hallway's axis runs onto
 the middle bridge, so the arrival is framed on berth 2's collar and the liner behind it. Seventeen people in eight life scenes, each with a
 talk: porters carrying packs over the middle bridge into the airlock, a purser checking a line of crew aboard, the dock boss and a loader
-over a manifest, a parting, two watchers on the rail, a warden pair, one waiting on a bench, a fitter and a dock hand in the hallway.
+over a manifest, a parting, two watchers on the rail, a warden pair, one waiting on a cargo case, a fitter and a dock hand in the hallway.
 A window view now follows your floor's height on a level with `floorh` (13q `viewFrame`).
 **The docks' rot** (round 5; the look is `/mnt/project-files/drift/intro/DISARRAY.md`): the layout is unchanged, the place is let go. In the
 hallway two of seven lamps are dead and two fail (a yellowish flicker), so it is pools of light with dark between; the fitter works at an
