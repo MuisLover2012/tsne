@@ -1402,7 +1402,8 @@ unseen, and you come to where you fell with "They are gone. So is he."; the four
 puts you in the closet after it. The look: the emergency light is a few dim pools (`STAGE.red`: `grade`, `reach`, level lamps), most of the frame falls to cold
 near-black; the torches are the key light (`STAGE.torch`), the red rim on people is a fraction of what it was (`STAGE.rim.redK`).
 **What you carry** (`js/18za-kit.js`, numbers in `AMBUSH_DATA.kit`): nothing from the demo. You come to with your clothes and your
-cells. The gun stays away until E on the footlocker ("take your sidearm"): it is the one you got in the Well (the pawn counter's
+cells. The gun stays away until E on the footlocker ("take your sidearm"; the footlocker is out of use while they come aboard, a
+thing's `off`): it is the one you got in the Well (the pawn counter's
 old heavy pistol, or the warden's piece), loaded, with a few spare rounds. The four boarders carry the rest (their `carry` and
 `suit` in the level): each has its gun (the first you take is your second gun, Tab swaps; the next give their charge pack) and
 charge packs, one a stim, one two noise-makers, the heavy one by the lock a weave vest, sealant and a stim, and every one wears a
@@ -1414,7 +1415,8 @@ down your ship is clear (after a load or going down the boarders lie where they 
 you out on a spacewalk, sealed into their suit
 (`ambush-crossing`: four suits on their hull) to their airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra
 hatches in 17-eva), "cut in": their ship inside is the demo room's deck (`spacer-deck`, a copy of `training` with seven
-spacers). When it's quiet, the card "To be continued". No goal yet (sem). The quest "Dead in the lane" tracks the steps. Saved
+spacers; where the demo has its market a raider has stores: cases, crates, drums and a stack in place of the benches, the
+table, the plants and the vending machine, and no bench to wait on). When it's quiet, the card "To be continued". No goal yet (sem). The quest "Dead in the lane" tracks the steps. Saved
 (`ambush`: stage, gun, cleared, flying). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
 `AMBU.off` so the intro still ends on its own card there.
 

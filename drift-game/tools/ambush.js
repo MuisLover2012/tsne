@@ -118,6 +118,18 @@ const SHOTS = process.argv.includes("--shots");
     await ev(() => [AMBU.hold.phase, P.cr]),
   );
   await shot("3-stand");
+  check(
+    "while they come aboard the footlocker is out of use: no prompt at it",
+    await ev(() => {
+      const G = AMBUSH_DATA.ship.gun,
+        was = [P.x, P.y, P.a];
+      [P.x, P.y, P.a] = [G.x - 0.9, G.y, 0];
+      run(0.2);
+      const none = levelThing() === null && !$("prompt").textContent.includes(G.n);
+      [P.x, P.y, P.a] = was;
+      return none;
+    }),
+  );
   await ev(() => run(60, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.closet.from + 0.3 ? false : undefined)));
   await ev(() => {
     [P.x, P.y, P.a] = [13.15, 7.55, 0];
@@ -317,6 +329,11 @@ const SHOTS = process.argv.includes("--shots");
   check(
     "aboard their ship",
     await ev(() => MODE === "walk" && LEVEL.id === "spacer-deck" && AMBU.stage === 4 && ENEMIES.length === 7),
+  );
+  check(
+    "a raider's stores, not the demo room's market: no bench to wait on, no benches, table, plants or vending machine",
+    await ev(() => !CUR.things.some(u => /wait/.test(u.a())) && !PROPS.some(p => /^(bench|table|planter|vending)$/.test(p.m))),
+    await ev(() => CUR.things.map(u => u.n)),
   );
   await shot("6-deck");
   await ev(() => {

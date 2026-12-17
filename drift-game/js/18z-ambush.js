@@ -405,11 +405,19 @@ function ambTakeGun() {
   snd("draw");
   toast(AMBUSH_DATA.ship.tookBy[questOf("gun").out] || AMBUSH_DATA.ship.took, 3); // the gun you got for the drive, if you did
 }
-// the footlocker as a thing to use on your boarded runner, while you're still unarmed
+// the footlocker as a thing to use on your boarded runner, while you're still unarmed (not while they are coming aboard: you
+// were told to hide, and the scene's people are not yet anyone you could fight)
 on("built", () => {
   if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
   const G = AMBUSH_DATA.ship.gun;
-  CUR.things.push({ x: G.x, y: G.y, n: G.n, a: () => (AMBU.gun ? "empty" : G.a), f: () => !AMBU.gun && ambTakeGun() });
+  CUR.things.push({
+    x: G.x,
+    y: G.y,
+    n: G.n,
+    a: () => (AMBU.gun ? "empty" : G.a),
+    f: () => !AMBU.gun && ambTakeGun(),
+    off: () => !!AMBU.hold,
+  });
 });
 // each frame aboard: the last boarder down clears your ship, the last spacer down their deck (no gun in your hands until you
 // have one: the story's kit, 18za)

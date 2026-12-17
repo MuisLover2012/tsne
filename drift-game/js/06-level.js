@@ -288,11 +288,12 @@ function playerDown() {
   sfx("kill", 0.7);
   return true;
 }
-// the thing in front of you that E would use (the console)
+// the thing in front of you that E would use (the console); a thing may be out of use for now (off: () => true)
 function levelThing() {
   let best = null,
     bd = 1.5;
   for (const u of CUR.things) {
+    if (u.off && u.off()) continue;
     const dx = u.x - P.x,
       dy = u.y - P.y,
       d = Math.hypot(dx, dy) || 0.01;

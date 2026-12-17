@@ -314,8 +314,10 @@
   });
 
   // their ship inside: the training deck's hull (the deck ship you walk in the demo room), dark and red, crewed by spacers
-  // who don't know you're coming. In by its airlock in the west room
-  const T = LEVELS.training;
+  // who don't know you're coming. In by its airlock in the west room. Where the demo room has its market a raider has stores:
+  // no benches, table, garden or vending machine (cases, crates, drums and a stack stand in their places), no bench to wait on
+  const T = LEVELS.training,
+    stores = { bench: "caseSeat", table: "crate", planter: "barrel", vending: "stack" };
   addLevel({
     ...T,
     id: "spacer-deck",
@@ -324,8 +326,9 @@
     console: null,
     people: [], // no market folk aboard a raider
     market: null,
+    wait: null,
     chests: [{ x: 32, y: 30.6, n: "Supply chest", items: { cells: 24, stim: 1, seal: 1 } }],
-    props: T.props.filter(p => p[0] !== "console"),
+    props: T.props.filter(p => p[0] !== "console").map(p => (stores[p[0]] ? [stores[p[0]], ...p.slice(1)] : p)),
     setups: [
       {
         name: "Their ship",
