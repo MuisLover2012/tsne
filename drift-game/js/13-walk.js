@@ -1525,6 +1525,12 @@ function drawWalls(CE, FK) {
           if (CUR.view) VIEWZ[y * W + x] = iz;
           continue;
         }
+        if (c === 254) {
+          // the room behind an open door (13r-inside): traced per pixel; the door's plane stays in ZBUF for what stands before it
+          const ind = insideDoor(mx, my);
+          FB[y * W + x] = ind ? insidePixel(x, y, rdx, rdy, perp, flip ? 1 - wx : wx, z0, ind) : 0;
+          continue;
+        }
         const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (none under a texture hung from its top)
         FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
       }
