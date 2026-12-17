@@ -8685,6 +8685,58 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       feet.n > 20 && feet.worst < 0.02,
       feet,
     );
+    // the people of a scene (18t stairWalk): the dynamo hands come down flight A in the stair gait, near (acted) and far (plain frames)
+    const walkers = await sp.evaluate(() => {
+      const sc = lifeOf("dynamo").sc,
+        a = sc.actors.d1,
+        PV = PS * VS,
+        r = { n: 0, worst: 0, jump: 0, on: 0, off: 0, far: false, flat: false, names: 0 };
+      a.stw = null;
+      let last = null;
+      for (let t = 38; t < 54; t += 1 / 30) {
+        const s = actorAt(sc, "d1", t),
+          W = stairWalk(a, s),
+          legs = stairLegs(W),
+          u = (((W.ph / 2) % 1) + 1) % 1,
+          d = last === null ? 0 : Math.abs(u - last);
+        r.jump = Math.max(r.jump, Math.min(d, 1 - d));
+        last = u;
+        if (W.k > 0 && W.k < 1) {
+          r[W.stair ? "on" : "off"]++; // easing in on the flight, and out past it (they turn off it at the foot)
+          if (/^st:\d+:-1:4:0\.\d+:0\.\d+$/.test(legs)) r.names++;
+        }
+        if (W.k === 1 && Math.abs(W.ph - Math.round(W.ph)) < 0.034) {
+          for (const l of voxPerson(a.look, legs).limbs.legs) {
+            const fy = (l[2][1] - 11) * PV,
+              sole = (l[2][2] - 2.6) * PV,
+              e = Math.abs(
+                fhAt(s.x, s.y) - STAIR.rise / 2 + sole - treadAt(s.x + Math.cos(s.fa) * fy, s.y + Math.sin(s.fa) * fy),
+              );
+            r.worst = Math.max(r.worst, e);
+            r.n++;
+          }
+          if (!r.far) r.far = actorModel(a, s).oz === -STAIR.rise / 2; // the plain frames (far off) take the same gait
+        }
+      }
+      const keep = CUR.stairs,
+        s = actorAt(sc, "d1", 45);
+      CUR.stairs = null; // a level without steps: nothing of this runs
+      r.flat = stairWalk(a, s) === null && actorModel(a, s).oz !== -STAIR.rise / 2;
+      CUR.stairs = keep;
+      return r;
+    });
+    check(
+      "stairs: a scene's walkers take the stair gait on a flight (each foot on a tread at every footfall, within 0.02), easing in over its first half tread and out past its foot with no jump in the step cycle; the plain far-off frames do the same; a level without steps is left alone",
+      walkers.n > 30 &&
+        walkers.worst < 0.02 &&
+        walkers.jump < 0.12 &&
+        walkers.on >= 2 &&
+        walkers.off >= 2 &&
+        walkers.names === walkers.on + walkers.off &&
+        walkers.far &&
+        walkers.flat,
+      walkers,
+    );
     check("stairs: no page errors", serrs.length === 0, serrs.slice(0, 2));
     await sc.close();
   });

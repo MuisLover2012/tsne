@@ -41,7 +41,7 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
   line, also round corners (`trailPoint`), the one at the head stands clear of it while lifting (`ACT.headRoom`), the
   one at the feet stands past the feet, not on the shins (`ACT.footRoom`).
 
-- **Stairs: feet land on treads, the phase follows the place.** On steps (`stairAt`, 05e-stairs) a walker takes one footfall per tread, with the body over a riser at each footfall (`walkPhase`), and uses the stair frames (`st:` poses: the front foot a riser higher going up, lifted clear of the nosing; reaching down going down). At every footfall each foot is within 0.02 height units of the tread under it (smoke: "stairs: at every footfall..."). Never a flat walk cycle on a ramp.
+- **Stairs: feet land on treads, the phase follows the place.** On steps (`stairAt`, 05e-stairs) a walker takes one footfall per tread, with the body over a riser at each footfall (`walkPhase`), and uses the stair frames (`st:` poses: the front foot a riser higher going up, lifted clear of the nosing; reaching down going down). At every footfall each foot is within 0.02 height units of the tread under it (smoke: "stairs: at every footfall..."). Never a flat walk cycle on a ramp. A scene's people follow the same rule (18t `stairWalk`, near and far): for them the stair gait comes in over the first half tread of a flight and goes over the last, and the walk's cycle carries on from where the stair's left off, so neither end pops (smoke: "stairs: a scene's walkers...").
 
 ## 4. Furniture is built to the people
 

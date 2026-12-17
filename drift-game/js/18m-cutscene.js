@@ -810,7 +810,19 @@ const cutProp = (x, y) =>
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
-  if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null, s.hold);
+  if (s.mv) {
+    const W = stairWalk(a, s), // on a flight of steps (18t): the stair gait, as for everyone who walks there
+      up = W && W.stair;
+    return bodyPose(
+      a.set,
+      up ? W.ph : s.ph,
+      true,
+      false,
+      s.mode === "sneak" ? 1 : 0,
+      s.mode === "run" ? "run" : up ? stairMode(W) : null,
+      s.hold,
+    );
+  }
   // holding something or someone (18r), stooping to lift it
   if (s.hold || s.stoop > 0.3 || s.lift < 0.6)
     return bodyPose(a.set, 0, false, false, s.stoop > 0.3 || s.lift < 0.6 ? 0.5 : 0, null, s.hold);

@@ -350,13 +350,15 @@ function posePre(name, rig) {
   const [pose0, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
     gait = pose0.startsWith("wk:") ? pose0.split(":").slice(1).map(Number) : null,
     stair = pose0.startsWith("st:") ? pose0.split(":").slice(1).map(Number) : null, // "st:FRAME:DIR:TREADS": a stair gait (legTargets)
+    ease = stair && stair[3] < 1 ? [stair[0] / STAIR.frames, stair[4]] : null, // "st:FRAME:DIR:TREADS:K:REACH": only K of the way from the walk at that moment into it (the first and last step of a flight)
     pose = gait || stair ? "idle" : pose0,
     aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
+    swing = (g, reach) => Math.cos(g * 2 * Math.PI) * reach,
     stride = gait
-      ? Math.cos(gait[0] * 2 * Math.PI) * gait[1]
+      ? swing(...gait)
       : stair
-        ? Math.cos((stair[0] / STAIR.frames) * 2 * Math.PI) * 0.8
+        ? swing(stair[0] / STAIR.frames, 0.8) * (ease ? stair[3] : 1) + (ease ? swing(...ease) * (1 - stair[3]) : 0)
         : POSE_STRIDE[pose] || 0,
     spread = POSE_SIDE[pose],
     run = pose[0] === "r" || pose.startsWith("crouchR"),
@@ -367,7 +369,7 @@ function posePre(name, rig) {
     sit = pose === "sit",
     U0 = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0) - (pose === "perch" ? PERCH_DROP : 0) - ((rig && rig.squat) || 0),
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck),
-    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix, gait, stair, limp: rig && rig.legs },
+    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix, gait: gait || ease, stair, limp: rig && rig.legs },
     U = U0 - hipDrop(legTargets({ ...pre, T: z => z + U0 }));
   return { pose, hold, aim, U, pre };
 }
@@ -602,26 +604,37 @@ function legTargets(q) {
       const [fr, fy, fz, lift] = stairFoot(q.stair, side < 0 ? 0 : 0.5);
       knee = [hx, cy + fy * 0.6 + 0.5 + lift * 0.5, 13 + fz * 0.5 + lift * 0.6];
       ank = [hx, cy + fy, 2.6 + fz];
-      return { hip, knee, ank, plant: fr ? "foot" : null };
+      if (!q.gait) return { hip, knee, ank, plant: fr ? "foot" : null };
+      // the first and last step of a flight: part of the way from the walk into the stair gait
+      const [wKnee, wAnk] = walkFoot(q.gait, side, hx, cy),
+        k = q.stair[3],
+        part = (w, st) => w.map((v, i) => v + (st[i] - v) * k);
+      return { hip, knee: part(wKnee, knee), ank: part(wAnk, ank), plant: (k < 0.5 ? wAnk[2] < 3.6 : fr) ? "foot" : null };
     } else if (q.gait) {
-      // a real walk: each foot stays planted while the body passes over it (the heel peeling up at the end), then
-      // lifts and swings through to land a stride ahead; the right foot is half a cycle behind the left
-      const p = (((q.gait[0] + (side < 0 ? 0 : 0.5)) % 1) + 1) % 1,
-        S = GAIT.walk * q.gait[1],
-        u = p < GAIT.stance ? p / GAIT.stance : (p - GAIT.stance) / (1 - GAIT.stance),
-        fy = p < GAIT.stance ? S * (1 - 2 * u) : S * (2 * u * u * (3 - 2 * u) - 1),
-        lift =
-          p < GAIT.stance
-            ? Math.max(0, (u - 0.82) / 0.18) * 0.9
-            : Math.max(Math.sin(u * Math.PI), (1 - u) * 0.9) * (0.35 + q.gait[1] * 0.65);
-      knee = [hx, cy + fy * 0.6 + 0.5 + lift * 2.2, 13 + lift * 1.3];
-      ank = [hx, cy + fy, 2.6 + lift * 3];
+      [knee, ank] = walkFoot(q.gait, side, hx, cy);
     } else {
       knee = [hx, cy + s * GAIT.walk * 0.6 + 0.5, 13];
       ank = [hx, cy + s * GAIT.walk, 2.6];
     }
     return { hip, knee, ank, plant: knee[2] < 3.5 ? "knee" : ank[2] < 3.6 && !sit && pose !== "hang" ? "foot" : null };
   });
+}
+// one leg of a real walk ([where in the cycle, how long the steps are], which side, the hip's place across and forward): its
+// [knee, ankle]. Each foot stays planted while the body passes over it (the heel peeling up at the end), then lifts and swings
+// through to land a stride ahead; the right foot is half a cycle behind the left
+function walkFoot(gait, side, hx, cy) {
+  const p = (((gait[0] + (side < 0 ? 0 : 0.5)) % 1) + 1) % 1,
+    S = GAIT.walk * gait[1],
+    u = p < GAIT.stance ? p / GAIT.stance : (p - GAIT.stance) / (1 - GAIT.stance),
+    fy = p < GAIT.stance ? S * (1 - 2 * u) : S * (2 * u * u * (3 - 2 * u) - 1),
+    lift =
+      p < GAIT.stance
+        ? Math.max(0, (u - 0.82) / 0.18) * 0.9
+        : Math.max(Math.sin(u * Math.PI), (1 - u) * 0.9) * (0.35 + gait[1] * 0.65);
+  return [
+    [hx, cy + fy * 0.6 + 0.5 + lift * 2.2, 13 + lift * 1.3],
+    [hx, cy + fy, 2.6 + lift * 3],
+  ];
 }
 // one foot of the stair gait ([frame, direction (+1 up, -1 down), treads per cell], this foot's lead in cycles): [planted, how far
 // forward of the hip, how high above the lowest tread, how far its knee lifts], in plan voxels. The body is over a riser at

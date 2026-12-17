@@ -151,8 +151,10 @@ Each layer only uses the ones below it.
     package under his hand, the tuck under his cloak: `18uc-meet`), and tests you before he hires you (a talk tree with stat
     checks and remarks on your side jobs, `INTRO_DATA.meet`).
   - The boarding in first person: wider louvres, torch glare on the slats, the package readable, the two-person lift.
-  - Real stairs (`05e-stairs`); open shop doors show the room behind them (`13r-inside`); the five shops rebuilt round a lit
-    focal point with one thing to read in each (`18wa-reads`, `04k-shopware`); worn cargo cases in place of the slatted benches.
+  - Real stairs (`05e-stairs`), walked in the stair gait by you, the guards, the market's people and the people of a scene
+    (`stairWalk`: the dynamo hands on the Well's stair); open shop doors show the room behind them (`13r-inside`); the five
+    shops rebuilt round a lit focal point with one thing to read in each (`18wa-reads`, `04k-shopware`); worn cargo cases in
+    place of the slatted benches.
   - **The story's kit** (`18za-kit`, rules: `DESIGN.md` 9): you own what you woke with, bought, found or took. Nothing of the
     demo's kit; the sidearm from the Well comes out of the footlocker; the boarders' bodies give their gun, packs, a stim,
     noise-makers and a vest; their vac suit, taken off a body, is the only way across (your own hangs in the pawn shop).
