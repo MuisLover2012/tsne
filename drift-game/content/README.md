@@ -137,7 +137,7 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `micStand` | 0.22 x 0.19 x 0.72 | mic stand 1.5 m |
 | `stall` | 1.0 x 0.63 x 1.09 | market stall: a steel booth (plate sides, back and roof, a colour band on its fascia), counter 0.85 m with goods, back rack |
 | `crateStack` | 0.34 x 0.34 x 0.64 | two crates and a small one |
-| `bench2` | 0.55 x 0.20 x 0.39 | bench for two, seat 0.45 m |
+| `caseSeat` | 0.94 x 0.38 x 0.42 | worn steel cargo case to sit on, top at 0.42 m |
 | `counterShop` | 1.0 x 0.31 x 0.53 | shop counter 0.95 m with a till |
 | `shutter` | 0.97 x 0.09 x 0.97 | roll shutter half raised, for a shop front |
 | `signBox`, `signBoxC`, `signBoxG`, `signBoxR` (thru) | 0.94 x 0.06 x 0.34 | lit sign with script: amber, cyan, green, red |
