@@ -21,24 +21,29 @@ ${loop}     wait 0.1
     kord: L({ skin: 3, hair: 13, style: "crest", suit: 2, dark: 15, acc: 18, brow: "thin", ...COAT }),
     hesk: L({ skin: 4, hair: 14, style: "long", suit: 9, dark: 15, acc: 23, hand: "rag", ...COAT }),
   };
-  addLifeScene(
-    one(
-      "pawnIn",
-      "The pawn shop",
-      "pell",
-      "Tamo",
-      looks.pell,
-      "3.50 2.55",
-      "S",
-      "work",
-      "low",
-      [
-        [3, "Hold that. It's somebody's."],
-        [11, "Four shelves. Three owners. None coming."],
-      ],
-      18,
-    ),
-  );
+  // the keeper's boy behind the hatch: a parcel from the ledge, its tag read, onto the shelf; the one that was waiting there back to the
+  // ledge. The two parcels are alike, so the loop ends as it began. Once a round he glances at the door
+  addLifeScene(`
+scene pawnIn "The pawn shop"
+cast pell = ${looks.pell} at 4.55 2.6 face S name "Tamo" voice low pose work chat pawnIn-pell
+cast pc = item parcel at 4.62 2.88 0.43 face S hidden
+cast pd = item parcel at 4.7 1.47 0.32 face S hidden
+0     pc show
+0     pd show
+0     pell feel tired .8
+1     pell take pc front over 1.5
+3     say pell "Hold that. It's somebody's." for 2.4
+3.2   pell hold pc high over 1.0
+5.2   pell hold pc front over .8
+6     pell walk to 4.55 1.62 face N over 2.2
+8.4   pell put pc at 4.4 1.47 0.32 face N over 1.2
+10    pell take pd front over 1.5
+12    pell walk to 4.55 2.6 face S over 2.2
+14.4  pell put pd at 4.62 2.88 0.43 face S over 1.2
+15.8  say pell "Four shelves. Three owners. None coming." for 2.6
+17    pell glance at 3.5 5.5 for 1.2
+20    wait 0.1
+`);
   addLifeScene(
     one(
       "clinicIn",

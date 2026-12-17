@@ -1,0 +1,133 @@
+// ===== Props for the Well's little shops (content/levels/shop-*.js): what each trade keeps in its room =====
+// All at 64 voxels to a cell (1 voxel = 3.5 cm, 1 cell = 2.24 m). The front of a model is its high-y side: at facing PI/2 (S) it looks into
+// a room from a north wall. Colours past 15 glow (16 + the colour: 27 a lit cyan screen, 20 a lit amber lamp, 21 a lit green, 18 a red lamp).
+Object.assign(PROP_M, {
+  // a hull suit hung on a rack behind the pawn cage: the player's own, pale with a red band, helmet on with a dark visor, a paper tag
+  // tied to the belt; 0.9 m across, 1.96 m tall, boots just off the floor
+  hullSuitRack: m64(26, 14, 56, k => {
+    k.box(0, 25, 2, 11, 0, 1, 15); // the foot
+    for (const x of [0, 25]) k.box(x, x, 6, 6, 0, 54, 14); // two posts
+    k.box(0, 25, 6, 6, 54, 55, 15); // the top bar
+    k.box(12, 13, 6, 6, 48, 53, 15); // the hook the suit hangs from
+    k.ball(13, 6.5, 46, 5.5, 5.5, 5.5, 13); // the helmet
+    k.box(9, 16, 9, 11, 44, 48, 0); // the visor, dark
+    k.box(10, 15, 11, 11, 46, 47, 14);
+    k.box(9, 16, 4, 9, 39, 40, 14); // the neck ring
+    k.bev(7, 19, 3, 10, 27, 39, 13, 1); // the torso
+    k.box(9, 17, 10, 10, 30, 36, 14); // chest panel
+    k.box(11, 12, 10, 10, 33, 35, 18); // a lamp on it
+    k.box(7, 19, 3, 10, 31, 32, 2); // the red band
+    k.box(8, 18, 1, 2, 26, 38, 14); // the pack behind
+    for (const x of [4, 20]) {
+      k.box(x, x + 2, 4, 8, 19, 37, 13); // arms
+      k.box(x, x + 2, 4, 8, 17, 19, 15); // gloves
+    }
+    for (const x of [8, 14]) {
+      k.box(x, x + 4, 4, 9, 9, 27, 13); // legs
+      k.box(x, x + 4, 3, 10, 5, 9, 15); // boots
+    }
+    k.box(7, 19, 3, 10, 26, 26, 15); // the belt
+    k.box(11, 11, 10, 10, 20, 26, 12); // the tag's string
+    k.box(10, 14, 11, 11, 15, 21, 12); // the tag, paper
+    k.box(11, 13, 11, 11, 17, 18, 15); // its writing
+  }),
+  // a line of pawned goods on cords hung from the ceiling: a pot, a pair of boots, a coil of cable and a lamp, each with a paper tag; 1.7 m long, 2.5 m tall. Stand it on z 0.3: the goods then hang at head height
+  hangGoods: m64(48, 6, 72, k => {
+    k.box(0, 47, 3, 3, 71, 71, 14); // the line, fixed to the ceiling at both ends
+    for (const x of [0, 47]) k.box(x, x, 3, 3, 62, 70, 15);
+    for (const [x, kind] of [
+      [6, 0],
+      [17, 1],
+      [29, 2],
+      [41, 3],
+    ]) {
+      k.box(x, x, 3, 3, 28 + kind * 3, 70, 15); // its cord
+      k.box(x + 1, x + 3, 3, 4, 22 + kind * 3, 27 + kind * 3, 12); // the tag, tied on
+      const o = kind * 3;
+      if (kind === 0) {
+        k.cyl(x + 0.5, 3, 4.5, 22, 29, 14);
+        k.box(x - 2, x + 2, 2, 4, 29, 29, 15);
+      } else if (kind === 1) {
+        k.box(x - 3, x, 2, 5, 22 + o, 28 + o, 15);
+        k.box(x + 1, x + 4, 2, 5, 22 + o, 28 + o, 15);
+      } else if (kind === 2) {
+        for (let z = 21 + o; z <= 28 + o; z += 2) k.ring(x + 0.5, 3.5, 2.5, 4.5, z, z + 1, 13);
+      } else {
+        k.cyl(x + 0.5, 3, 2.5, 25 + o, 28 + o, 13);
+        k.ball(x + 0.5, 3, 22 + o, 3, 3, 3, 4);
+      }
+    }
+  }),
+  // a tag on a string, for the pile it is tied to: three paper tags on one cord; 0.3 m across, 0.3 m tall. Hang it on a stack
+  tagRow: m64(10, 2, 10, k => {
+    k.box(0, 9, 1, 1, 9, 9, 14);
+    for (const x of [1, 4, 7]) {
+      k.box(x, x, 1, 1, 6, 8, 12);
+      k.box(x, x + 1, 1, 1, 2, 6, 12);
+      k.box(x, x, 1, 1, 3, 4, 15);
+    }
+  }),
+  // a drip stand: a weighted foot, a pole, two hooks and a bag of clear fluid with a tube down to a lit drip chamber; 0.5 m, 1.8 m tall
+  dripStand: m64(14, 14, 52, k => {
+    for (const [x0, y0, x1, y1] of [
+      [1, 7, 12, 7],
+      [7, 1, 7, 12],
+    ])
+      k.box(x0, y0, x1, y1, 0, 0, 14);
+    k.cyl(7, 7, 1, 0, 49, 13);
+    k.box(4, 10, 7, 7, 49, 50, 14);
+    k.box(4, 5, 7, 8, 43, 49, 14); // the bag's hanger
+    k.bev(3, 7, 7, 9, 33, 43, 11, 1); // the bag
+    k.box(4, 6, 9, 9, 37, 39, 12); // its label
+    k.box(5, 5, 8, 8, 20, 33, 12); // the tube
+    k.box(4, 6, 7, 9, 27, 30, 12);
+    k.box(5, 5, 8, 8, 28, 29, 27); // the drip, lit
+    k.box(5, 5, 8, 10, 12, 20, 12);
+  }),
+  // a medic's tray on four legs at hand height: a steel top with a rim, a dish, a roll of bandage, a row of tools, one hook; 0.7 x 0.5 m, 0.84 m
+  toolTray: m64(20, 14, 24, k => {
+    for (const x of [1, 18]) for (const y of [1, 12]) k.box(x, x, y, y, 0, 19, 14);
+    k.box(0, 19, 0, 13, 20, 21, 13);
+    k.box(0, 19, 0, 0, 22, 22, 14);
+    k.box(0, 19, 13, 13, 22, 22, 14);
+    k.box(0, 0, 0, 13, 22, 22, 14);
+    k.box(19, 19, 0, 13, 22, 22, 14);
+    k.cyl(5, 7, 3.2, 22, 23, 12); // a dish
+    k.cyl(13, 4, 2, 22, 25, 12); // a roll of bandage
+    for (let i = 0; i < 4; i++) k.box(8 + i * 2, 8 + i * 2, 8, 12, 22, 22, i & 1 ? 12 : 13); // tools in a row
+    k.box(2, 4, 11, 12, 22, 23, 2); // something stained
+  }),
+  // a floor safe: dark steel with a thick door, a dial and a handle, bolted to the floor; 0.9 m wide, 0.75 m deep, 1.2 m tall
+  safeBox: m64(26, 22, 34, k => {
+    k.bev(0, 25, 0, 21, 0, 33, 15, 1);
+    k.box(2, 23, 21, 21, 2, 31, 14); // the door
+    k.box(2, 23, 21, 21, 2, 2, 13);
+    k.box(2, 23, 21, 21, 31, 31, 13);
+    k.cyl(13, 21, 4, 16, 24, 13); // the dial
+    k.cyl(13, 21, 2, 18, 22, 15);
+    k.box(13, 13, 21, 21, 22, 24, 12);
+    k.box(5, 7, 21, 21, 10, 22, 4); // the handle
+    k.box(4, 21, 21, 21, 5, 5, 15);
+  }),
+  // a panel of wire mesh in a steel frame: the cage of the pawn shop (full) or with a hatch cut in it at counter height; 1 cell wide, 1.96 m
+  // tall; with a hatch it has a gap 1.0 m wide at counter height over a worn ledge (top at 0.95 m)
+  wireCage: m64(64, 8, 56, k => wireCage(k, false)),
+  wireHatch: m64(64, 8, 56, k => wireCage(k, true)),
+});
+// the mesh of a cage panel: posts at both ends and the middle, a rail top and bottom, wire both ways between; with a hatch the wire is
+// cut away at x 20..52, z 28..39 (a counter's ledge under it, a steel apron below that, a lintel over it)
+function wireCage(k, hatch) {
+  const cut = (x, z) => hatch && x > 20 && x < 52 && z > 27 && z < 40;
+  for (const x of [0, 31, 63]) k.box(x, x + 1, 3, 4, 0, 55, 15);
+  for (const z of [0, 55]) k.box(0, 63, 3, 4, z, z + 1, 15);
+  for (let x = 10; x < 62; x += 10) for (let z = 2; z < 54; z++) if (!cut(x, z)) k.box(x, x, 4, 4, z, z, 15);
+  for (let z = 14; z < 54; z += 14) for (let x = 1; x < 63; x++) if (!cut(x, z)) k.box(x, x, 4, 4, z, z, 15);
+  if (!hatch) return;
+  for (const x of [20, 52]) k.box(x, x + 1, 3, 4, 2, 53, 15);
+  k.box(20, 52, 3, 4, 40, 41, 15); // the lintel
+  k.box(20, 52, 3, 4, 2, 24, 14); // the apron under the ledge
+  k.box(20, 52, 0, 7, 25, 27, 13); // the ledge, worn bright
+  k.box(20, 52, 7, 7, 25, 27, 15);
+}
+for (const m of ["hangGoods", "tagRow"]) Object.assign(PROP_M[m], { thru: true, noShadow: true });
+for (const m of ["hullSuitRack", "safeBox", "wireCage", "wireHatch", "toolTray", "dripStand"]) PROP_M[m].noVault = true;
