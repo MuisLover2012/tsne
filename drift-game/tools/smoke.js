@@ -11,7 +11,7 @@ const SHOTS = process.argv.includes("--shots");
 //   --only intro,lift   run just those sections        --list   print the section names
 //   --timing            print the elapsed seconds before each check
 //   --until "text"      stop a section right after the first check whose name contains the text (quick tries)
-const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck"];
+const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck", "stairs"];
 const argAfter = f => {
   const i = process.argv.indexOf(f);
   return i > 0 ? process.argv[i + 1] : null;
@@ -8151,6 +8151,86 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     });
     check("Start over brings back the start screen: Main game or Demo room", Object.values(back).every(Boolean), back);
     await dc.close();
+  });
+  await section("stairs", async () => {
+    // ---- real stairs (05e-stairs, 13-walk drawWalls treads, 03-voxels stair gait) ----
+    const sc = await ctx(),
+      sp = await sc.newPage();
+    const serrs = [];
+    sp.on("pageerror", e => serrs.push(e.message));
+    await sp.goto(URL + "#intro");
+    await sp.waitForTimeout(700);
+    const data = await sp.evaluate(() => {
+      INTRO.on = true;
+      introQuest(true);
+      INTRO.step = 6;
+      INTRO.met = true;
+      INTRO.docks = 1;
+      INTRO.manLv = 1;
+      introGo("well");
+      INTRO.lock = null;
+      introFade(0);
+      FHV = CUR.fh;
+      // one cell step (0.25) between y 10 and 11 on the axis: 4 treads of 0.0625, the ramp through the middle of each
+      const heights = new Set();
+      let worst = 0;
+      for (let m = 0; m < 4; m++) {
+        const y = 10.5 + 0.25 * m - 0.125 + 0.125; // the middle of tread m
+        const t = treadAt(16.5, y),
+          r = fhAt(16.5, y);
+        heights.add(t.toFixed(4));
+        worst = Math.max(worst, Math.abs(t - r));
+      }
+      return { n: heights.size, worst, flat: treadAt(16.5, 5.5) === 0, none: CUR.id === "well" && !!CUR.stairs };
+    });
+    check(
+      "stairs: a 0.25 step is 4 treads and the ramp runs through the middle of each",
+      data.n === 4 && data.worst < 1e-4 && data.flat && data.none,
+      data,
+    );
+    const feet = await sp.evaluate(() => {
+      Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: LEVEL.arrive[2] });
+      INTRO.lock = "test";
+      const p = INTRO.man,
+        PV = PS * VS,
+        res = { n: 0, worst: 0 };
+      const run = (y0, y1) => {
+        Object.assign(p, { x: 16.5, y: y0, vx: 0, vy: 0, ph: 0, path: null });
+        const dir = Math.sign(y1 - y0);
+        for (let i = 0; i < 60 * 13; i++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          const d = Math.abs(y1 - p.y);
+          p.vx = 0;
+          p.vy = d > 0.05 ? dir * 1.2 * (p.stair ? 0.85 : 1) : 0;
+          p.fa = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          walkStep(p, 1 / 60);
+          const f = Math.round(p.ph);
+          if (p.stair && Math.abs(p.ph - f) < 0.03 && p.y > 11 && p.y < 14.5 && f !== p.lf) {
+            p.lf = f;
+            const bp = bodyPose(p.vox, p.ph, true, false, 0, stairMode(p));
+            for (const l of bp.m.limbs.legs) {
+              const fy = (l[2][1] - 11) * PV,
+                sole = (l[2][2] - 2.6) * PV,
+                e = Math.abs(fhAt(p.x, p.y) + bp.oz + sole - treadAt(p.x, p.y + Math.sin(p.fa) * fy));
+              res.worst = Math.max(res.worst, e);
+              res.n++;
+            }
+          }
+        }
+      };
+      run(8, 17);
+      run(17, 8);
+      INTRO.lock = null;
+      return res;
+    });
+    check(
+      "stairs: at every footfall up and down flight B each foot is on a tread (within 0.02)",
+      feet.n > 20 && feet.worst < 0.02,
+      feet,
+    );
+    check("stairs: no page errors", serrs.length === 0, serrs.slice(0, 2));
+    await sc.close();
   });
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();

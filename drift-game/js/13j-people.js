@@ -485,13 +485,17 @@ function drawPerson(p) {
     const t = topple(p, v.idle, p.fa); // falls like a guard (13-walk), resting on the deck
     return drawVox(v.idle, p.x, p.y, p.fa, false, t.oz, t.lean);
   }
-  let m;
+  let m, bp;
   if (p.act === "hands") m = v.hands;
   else if (p.act === "cower" || p.act === "eat") m = v.crouch;
   else if (!p.mv && (p.act === "mind" || p.act === "restock" || p.act === "sweep")) m = v.work;
-  else m = bodyPose(v, p.ph, p.mv, p.act === "aim", 0).m;
+  else bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p));
+  if (bp) m = bp.m;
   const fk = Math.max(0, (p.fl || 0) / 0.25);
-  return drawVox(m, p.x, p.y, p.fa, p.flash > 0, 0, [p.vx * 0.04 + p.fdx * 0.35 * fk, p.vy * 0.04 + p.fdy * 0.35 * fk]);
+  return drawVox(m, p.x, p.y, p.fa, p.flash > 0, bp ? bp.oz : 0, [
+    p.vx * 0.04 + p.fdx * 0.35 * fk,
+    p.vy * 0.04 + p.fdy * 0.35 * fk,
+  ]);
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {

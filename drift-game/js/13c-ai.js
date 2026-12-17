@@ -213,6 +213,7 @@ function turnTo(e, ang, rate, dt) {
 // walk a guard toward a point along its path at speed sp: accelerates, keeps clear of the others, slides along walls,
 // and finds a new path if it stops making progress. Returns true once there.
 function steer(e, tx, ty, sp, dt, face = true) {
+  if (e.stair) sp *= STAIR.slow; // a little slower on steps
   const d = Math.hypot(tx - e.x, ty - e.y);
   if (d < 0.18) {
     brake(e, dt);
@@ -290,7 +291,7 @@ function walkStep(e, dt) {
   if (Math.abs(e.vx) + Math.abs(e.vy) > 0.01) bodyMove(e, e.vx * dt, e.vy * dt, AI.r);
   const moved = Math.hypot(e.x - ox, e.y - oy);
   e.mv = moved > 0.002;
-  e.ph += moved * stepsPerMetre(moved / dt);
+  walkPhase(e, e.x - ox, e.y - oy, moved, moved * stepsPerMetre(moved / dt)); // (05e-stairs: on steps the cycle follows the treads)
   return moved;
 }
 // how many steps a guard (or anyone walking) takes per metre at speed v: quicker steps as they speed up, but each

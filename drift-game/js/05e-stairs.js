@@ -9,7 +9,8 @@ const STAIR = {
   minSteps: 2, // fewer is just the old single riser at the cell's edge
   stride: 8, // room for the lines of one cell on one axis (at most 6 with 7 steps a side)
   slow: 0.85, // people's pace on steps
-  turn: 0.35, // how far (in cells) a walker eases its phase into and out of a stair's ends
+  chase: 3, // how fast (footfalls per cell walked) a walker's step cycle settles onto the treads when it steps onto a stair
+  frames: 16, // poses per cycle (two footfalls) of the stair gait (03-voxels)
 };
 // the number of treads of the step between two floor heights, or 0 when it is no step (a wall, a ledge, a ramp too gentle to see)
 function stairCount(d) {
@@ -71,12 +72,16 @@ function buildStairs(fh, map, nowalk, W, H) {
       oy: new Float32Array(sz),
       nx: new Uint8Array(cells.length),
       ny: new Uint8Array(cells.length),
+      cx: new Uint8Array(cells.length), // treads per cell of the flight along x and along y
+      cy: new Uint8Array(cells.length),
     };
   cells.forEach(([x, y, [nl, nr, nu, nd]], k) => {
     const c = fh[y * W + x],
       d = (xx, yy) => (open(xx, yy) ? fh[yy * W + xx] - c : 0);
     S.nx[k] = stairAxis(-d(x - 1, y), nl, d(x + 1, y), nr, S.lx, S.ox, k * STAIR.stride);
     S.ny[k] = stairAxis(-d(x, y - 1), nu, d(x, y + 1), nd, S.ly, S.oy, k * STAIR.stride);
+    S.cx[k] = Math.max(nl, nr);
+    S.cy[k] = Math.max(nu, nd);
   });
   return S;
 }
@@ -97,4 +102,54 @@ function treadAt(x, y) {
     h = CUR.fh ? CUR.fh[j * MW + i] : 0;
   const k = S ? S.idx[j * MW + i] : 0;
   return k ? h + treadOff(S, k - 1, x - i, y - j) : h;
+}
+// ---- walkers on steps ----
+const STAIR_AT = { ax: 0, up: 1, w: 0, n: 4 }; // (reused: stairAt allocates nothing)
+// the flight of steps under (x, y), or null on a flat floor: ax (0: the flight runs along x, 1: along y), up (+1 when the floor
+// rises with the axis, -1 when it falls), n (treads per cell) and w (the place along the flight in treads, a whole number over a
+// riser and a half over the middle of a tread). The steps reach half a tread beyond the first and last riser
+function stairAt(x, y) {
+  const S = CUR.stairs;
+  if (!S) return null;
+  const i = x | 0,
+    j = y | 0,
+    k = x < 0 || y < 0 || i >= MW || j >= MH ? 0 : S.idx[j * MW + i];
+  if (!k) return null;
+  const b = (k - 1) * STAIR.stride,
+    nx = S.nx[k - 1],
+    ny = S.ny[k - 1],
+    ax = Math.abs(S.oy[b + ny] - S.oy[b]) > Math.abs(S.ox[b + nx] - S.ox[b]) ? 1 : 0,
+    n = ax ? S.cy[k - 1] : S.cx[k - 1],
+    m = ax ? ny : nx,
+    lines = ax ? S.ly : S.lx,
+    offs = ax ? S.oy : S.ox,
+    u = ax ? y - j : x - i;
+  if (!m || u < lines[b] - 0.5 / n || u > lines[b + m - 1] + 0.5 / n) return null;
+  STAIR_AT.ax = ax;
+  STAIR_AT.up = offs[b + m] > offs[b] ? 1 : -1;
+  STAIR_AT.n = n;
+  STAIR_AT.w = n * (ax ? y : x) + (n - 1) / 2;
+  return STAIR_AT;
+}
+// advance a walker's step cycle (e.ph, one footfall per 1.0) after it moved by (dx, dy): flat steps as given, but on a flight one
+// footfall per tread, set by the place so that every foot comes down in the middle of a tread (the body is over a riser when the
+// cycle is a whole number). The cycle settles onto the treads over the first stretch (no pop). e.stair: +1 climbing, -1 going down
+function walkPhase(e, dx, dy, moved, flat) {
+  const s = moved > 0.002 ? stairAt(e.x, e.y) : null,
+    along = s ? (s.ax ? dy : dx) : 0;
+  if (!s || Math.abs(along) < moved * 0.6) {
+    e.stair = 0;
+    e.ph += flat;
+    return;
+  }
+  const dir = along > 0 ? 1 : -1,
+    err = dir * s.w - e.ph,
+    r = moved * STAIR.chase;
+  e.stair = dir * s.up;
+  e.stN = s.n;
+  e.ph += moved * s.n + clamp(err - Math.round(err), -r, r);
+}
+// the pose mode of a walker on steps ("up4": climbing a flight of 4 treads to the cell; "down4"), or null on the flat
+function stairMode(e) {
+  return e.stair ? (e.stair > 0 ? "up" : "down") + e.stN : null;
 }
