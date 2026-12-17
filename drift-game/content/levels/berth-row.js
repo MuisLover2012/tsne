@@ -99,11 +99,22 @@
         onHall("doorlamp", x0 + 1.18, side, 0.5);
         lamps.push({ x: x0 + 1.18, y: side === "N" ? 7.3 : 8.7, z: 0.5, r: 1.8, i: 0.55, c: AMBER, hang: true, cone: false });
       }
-      if (side === "N" && k === 3) props.push(["doorPlate", x0 + 1.5, 7.03, PI / 2 + 0.22, 0.6]); // one plate hanging by a screw
+      if (side === "N" && k === 3)
+        props.push(["doorPlate", x0 + 1.5, 7.03, PI / 2 + 0.22, 0.6]); // one plate hanging by a screw
       else onHall("doorPlate", x0 + 1.5, side, 0.62);
     }
     // a lamp for each bay, in the middle of the hall over the door; the dead stretch has none
-    if (!DEAD.includes(k)) lamps.push({ x: x0 + 0.5, y: 8, z: 1.3, r: 3.8, i: TIRED.includes(k) ? 0.8 : 1.15, c: TIRED.includes(k) ? SICK : AMBER, cone: false, fl: k === 7 || TIRED.includes(k) ? 1 : 0 });
+    if (!DEAD.includes(k))
+      lamps.push({
+        x: x0 + 0.5,
+        y: 8,
+        z: 1.3,
+        r: 3.8,
+        i: TIRED.includes(k) ? 0.8 : 1.15,
+        c: TIRED.includes(k) ? SICK : AMBER,
+        cone: false,
+        fl: k === 7 || TIRED.includes(k) ? 1 : 0,
+      });
   }
   // ---- the hall: a rib in the middle of every wall, a pipe run along the north wall, vents and pipes on the south, a few breaks ----
   for (const k of KS) {
@@ -214,6 +225,7 @@
     r.west("locker", 1.35);
     r.west("jacket", 1.95, 0.3);
     r.west("framePic", 2.9, 0.55);
+    r.east("noticeSlip", 1.05, 0.55); // the rent notice by the door (intro.notice: E reads it)
     lamps.push({ x: 8.9, y: 11.4, z: 1.05, r: 3.2, i: 1.0, c: [255, 190, 120], cone: false });
     lamps.push({ x: 9.35, y: 12.6, z: 0.5, r: 1.6, i: 0.9, c: [255, 200, 130], hang: true, cone: false }); // the desk lamp's pool
     // the bathroom (8, 14): toilet against the south wall, basin and mirror cabinet on the east wall, a towel rail on the west wall
@@ -297,6 +309,7 @@
       // (the middle of its face x, y, its width, bottom and top), which faces west
       mirror: { stand: [8.32, 14.3, -0.12], glass: [8.968, 14.3, 0.19, 0.536, 0.817] },
       goal: { x: 31.5, y: 7.9 },
+      notice: { x: 9.85, y: 10.05 }, // the rent slip on the east wall (INTRO_DATA.notice)
     },
     market: { hob: { x: 8.5, y: 8.3, fa: PI / 2 }, hide: [[1.5, 7.6]] },
     people: [

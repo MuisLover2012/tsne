@@ -18,6 +18,25 @@ const INTRO_DATA = {
   },
   // waking: black, three bangs on the door, then the fade up and the stand-up; left alone, Hob knocks again
   wake: {
+    // before the three bangs, in the black: Hob works down the row (a heard-before-seen introduction). `len` seconds in all, then
+    // the knocks below start (their times count from the end of it). Beats: [time, "knock" | "step" | "shut" | "say", ...]; a far
+    // sound is placed in the hall (`hall`, in cells) and muffled by the walls on its own; the whisper is on the other side of your wall
+    before: {
+      len: 6.6,
+      hall: { far: [17.6, 8.2], door: [17.5, 7.3], wall: [7.5, 11.6] },
+      beats: [
+        [0.6, "knock", 0.22],
+        [0.95, "knock", 0.2],
+        [1.4, "say", "hob", "Hob (far)", "Rent."],
+        [2.4, "say", "neighbour", "Neighbour", "Two days, Hob. Two days."],
+        [3.8, "shut"],
+        [4.15, "step", 0],
+        [4.55, "step", 1],
+        [4.95, "step", 2],
+        [5.35, "step", 3],
+        [5.6, "say", "whisper", "Through the wall", "Thirty-one. He's coming."],
+      ],
+    },
     knocks: [1.0, 1.55, 2.1],
     fadeFrom: 2.8,
     fadeLen: 1.4,
@@ -35,6 +54,8 @@ const INTRO_DATA = {
     hint: ["Someone's at the door. Walk to it (W A S D, look with the mouse).", "{key}: open the door"],
     hintNear: 2.6,
   },
+  // the slip on the wall of Berth 31 (E reads it, before and after the door)
+  notice: { verb: "Read the notice", name: "Notice", text: "BERTH 31 · RENT: 3 WEEKS LATE · SETTLE WITH THE ROW KEEPER · HOB" },
   notDressed: "Not like this. Get dressed first: the locker by the door.",
   // what each step says when it starts (a toast), and a line on each new place as you reach it
   steps: {
@@ -169,6 +190,10 @@ const INTRO_DATA = {
       ["What's in it?", "inIt"],
       ["(It's too much. You need it anyway.) I'll fly it.", "arm"],
     ],
+    // while he is busy at the counter (a runner is being turned away, content/life/dry-cell-meet.js): E on him, and what the runner
+    // says low as they pass you
+    busy: "Wait.",
+    busyHint: "If he asks, you're busy.",
     wait: "A sidearm, runner. Then we talk.",
     leave: "Working on it.",
     well: "Well?",
