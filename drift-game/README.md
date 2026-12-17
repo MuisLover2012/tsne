@@ -1086,7 +1086,7 @@ you, more so if they were close.
 | 17j-evamotion | moving in a suit: your view's lean, lag and breathing (`evaMotionTick`, `evaView`), your gloves (`drawGloves`), visor fog (`visorBreath`); raiders' limbs (`raiderPose`, `raiderLean`) |
 | 17l-helm | the cockpit round you in the cockpit view: canopy frame, roof, consoles, the scanner, systems and arms screens (`cockpitDraw`, `HELM`), the lag against turns and thrust (`helmSway`) |
 | 17m-dock | docking from outside: the autopilot lines the runner up, cold-gas puffs, the collar or the clamps, hard seal; and the same shot backwards to cast off (`dockStart`, `launchStart`, `dockTick`, `dockCamera`, `drawDock`, `DOCK`) |
-| 17n-lane | a fight's lane: the Holdfast, lane buoys, the hours that pass in the dark, the hours readout (`laneStart`, `laneTick`, `laneDraw`, `LANE`) |
+| 17n-lane | a fight's lane: the Holdfast (dark patched hull with ribs, deck lines, plates, window bands and three berths on the -y flank), lane buoys, the hours that pass in the dark, the hours readout (`laneStart`, `laneTick`, `laneDraw`, `LANE`) |
 | 17o-cripple | the loss: the runner crippled, not gone: the drive dies, she turns over, the raiders break off, the black (`crippleStart`, `crippleTick`, `CRIP`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |

@@ -15,47 +15,209 @@ const LANE = {
   buoys: [], // [x, y, z, phase] of each buoy now
   hours: { st: 0, did: false, k: 0 }, // the black hold: st its clock (0 not started), did it has switched the world, k how black
   left: 0, // hours to the Concord on the readout
-  plate: { 15: 6, 14: 7, 13: 5, 8: 6, 0: 15 }, // the Holdfast's plates recoloured: lime and green plate, a few yellow patches
+  plate: { 15: 15, 14: 6, 13: 6, 8: 7, 0: 15 }, // the Holdfast's plates recoloured: dark worn teal and green, a few darker patches
+  look: {
+    // the stretch of the -y flank the cast-off shot passes (cells in the model's frame; the port is at x = 0, z = 0)
+    rib: { from: -80, to: 125, step: 13, out: 1.4 }, // ribs up the flank
+    dark: -0.6, // shading offset for the whole hull (lower is brighter)
+    gallery: 38, // the berths' deck runs this far either side of the port: no ribs, no plates
+    decks: 6,
+    bands: 3, // plate bands up the flank
+    tones: [7, 14, 15, 7, 14, 7, 6], // plate tones that do not match
+    bare: 0.14, // share of bays with the plate gone
+    patch: 0.4, // share of plates with a repair patch
+    yellow: 0.12, // of those, the share in worn yellow
+    trunks: [
+      [-23, 0.7, 14],
+      [-10.5, 0.55, 15],
+      [11.5, 0.6, 14],
+      [22.5, 0.5, 15],
+    ], // cable trunks: [z, half width, colour]
+    trunkRuns: [
+      [-80, -41],
+      [38, 62],
+      [66, 99],
+      [104, 130],
+    ], // where each trunk runs past the berths' deck (gaps between)
+    rows: [-21.7, -13, 13, 21.7], // z of the window bands
+    runs: [
+      [-80, -38],
+      [38, 130],
+    ], // x of the window bands
+    win: { step: 2.2, lit: 0.14, blink: 0.06 },
+    bristle: 30, // panels, masts, tanks and dishes: this many in all,
+    bristleNear: 22, // this many of them on the stretch the shot passes
+    collar: 3, // how far a berth's collar stands out
+    berthStep: 24, // the neighbour berths either side of the port
+  },
   far: 330, // buoys are drawn this far, fading out (further on they would pile into one glare ahead)
-  bristle: 70, // panels, masts and tanks stuck on its flank
   M: null,
 };
 // the lane buoy: a small post with a lamp (the field's buoy, 17h)
 const laneOf = () => (SF.on && SF.on.lane) || null;
-// the Holdfast's model: the fleet's habitat block in yellow-green, bristling with panels, a lit berth frame by the port
+// the Holdfast's model: the fleet's habitat block in dark worn plate, then (on the -y flank the cast-off shot passes) ribs, deck
+// lines, mismatched plates, cable trunks, bands of mostly dark windows, panels and masts, and three berths; boxes are
+// [x0, x1, y0, y1, z0, z1, colour, tag]
 function holdModel(d) {
   const M = fleetHull(d.seed, 1, d.len),
-    L = d.len,
-    hy = 0.16 * L,
-    R = k => hsh(d.seed, k, 3131);
-  M.boxes = M.boxes.map(b => [...b.slice(0, 6), LANE.plate[b[6]] ?? b[6]]);
-  for (let i = 0; i < LANE.bristle; i++) {
-    const x = (R(i) - 0.5) * L * 0.92,
-      z = (R(i + 99) - 0.5) * 0.17 * L,
-      w = 0.8 + R(i + 200) * 4,
-      h = 0.5 + R(i + 300) * 3.5,
-      s = R(i + 400) < 0.5 ? -1 : 1, // which flank
-      mast = R(i + 500) < 0.25;
-    M.boxes.push([
-      x - w,
-      x + w,
-      s * hy,
-      s * (hy + h),
-      z - (mast ? 0.2 : w * 0.6),
-      z + (mast ? 0.2 : w * 0.6),
-      [6, 7, 5, 14, 6, 4][(R(i + 600) * 6) | 0],
-    ]);
-  }
-  const [px, py, pz] = d.port;
-  // the berth: a frame of plate round the port and its lamp strips
-  M.boxes.push(
-    [px - 7, px + 7, -hy - 0.9, -hy, pz - 5, pz + 5, 14],
-    [px - 7, px + 7, -hy - 1.1, -hy - 0.9, pz - 5, pz - 4.6, 19],
-    [px - 7, px + 7, -hy - 1.1, -hy - 0.9, pz + 4.6, pz + 5, 19],
-    [px - 7, px - 6.6, -hy - 1.1, -hy - 0.9, pz - 5, pz + 5, 21],
-    [px + 6.6, px + 7, -hy - 1.1, -hy - 0.9, pz - 5, pz + 5, 21],
-  );
+    hy = 0.16 * d.len,
+    K = LANE.look,
+    ctx = { B: M.boxes, hy, hz: 0.1 * d.len, R: k => hsh(d.seed, k, 3131), xs: [] };
+  M.boxes = ctx.B = M.boxes.map(b => [...b.slice(0, 6), LANE.plate[b[6]] ?? b[6]]);
+  for (let x = K.rib.from; x <= K.rib.to; x += K.rib.step) if (Math.abs(x) > K.gallery) ctx.xs.push(x);
+  holdFrame(ctx);
+  holdPlates(ctx);
+  holdWindows(ctx);
+  holdBristles(ctx);
+  holdBerth(ctx, 0, "lit");
+  holdBerth(ctx, K.berthStep, "moored");
+  holdBerth(ctx, -K.berthStep, "dark");
   return M;
+}
+// a box standing out of the -y flank from o0 to o1 cells, over x0..x1 and z0..z1
+function flankBox(c, x0, x1, z0, z1, o0, o1, col, tag) {
+  c.B.push([x0, x1, -c.hy - o1, -c.hy - o0, z0, z1, col, tag]);
+}
+// the frame: ribs up the flank, deck lines along it, and two cable trunks with brackets at each rib
+function holdFrame(c) {
+  const K = LANE.look,
+    zt = c.hz;
+  for (const x of c.xs) flankBox(c, x - 0.6, x + 0.6, -zt, zt, 0, K.rib.out, 15);
+  for (let k = 0; k <= K.decks; k++) {
+    const z = -zt + ((2 * zt) / K.decks) * k;
+    if (Math.abs(z) > 1) flankBox(c, K.rib.from, K.rib.to, z - 0.25, z + 0.25, 0, 0.7, 14);
+  }
+  K.trunks.forEach(([z, w, col], i) => {
+    for (const [x0, x1] of K.trunkRuns) flankBox(c, x0, x1, z - w, z + w, 0, 2.2, col);
+    if (i === 0) for (const x of c.xs) flankBox(c, x - 0.9, x + 0.9, z - w - 0.6, z + w + 0.6, 0, 2.6, 15);
+  });
+}
+// the patchwork: a plate in each bay of each band, in tones that do not match and stand a little proud; some bays are bare
+// frame, a few have a darker repair patch, one a yellow one
+function holdPlates(c) {
+  const K = LANE.look,
+    zt = c.hz,
+    R = c.R;
+  for (let i = 0; i + 1 < c.xs.length; i++) {
+    const a = c.xs[i] + 0.6,
+      b = c.xs[i + 1] - 0.6;
+    if (b - a > 20) continue;
+    for (let j = 0; j < K.bands; j++) {
+      const z0 = -zt + ((2 * zt) / K.bands) * j,
+        z1 = z0 + (2 * zt) / K.bands,
+        r = R(i * 9 + j + 1000);
+      if (j === 1 && Math.abs(a) < K.gallery + 14) continue; // the berths' deck
+      if (r < K.bare) {
+        flankBox(c, a, b, z0 + 4, z0 + 4.4, 0, 0.5, 14);
+        flankBox(c, a, b, z1 - 4.4, z1 - 4, 0, 0.5, 14);
+        continue;
+      }
+      flankBox(
+        c,
+        a,
+        b,
+        z0 + 0.3,
+        z1 - 0.3,
+        0,
+        0.35 + R(i * 9 + j + 1100) * 0.45,
+        K.tones[(R(i * 9 + j + 1200) * K.tones.length) | 0],
+      );
+      if (R(i * 9 + j + 1300) < K.patch) {
+        const w = 3 + R(i * 9 + j + 1400) * 5,
+          x = a + R(i * 9 + j + 1500) * (b - a - w),
+          z = z0 + 1 + R(i * 9 + j + 1600) * (z1 - z0 - 5);
+        flankBox(
+          c,
+          x,
+          x + w,
+          z,
+          z + 2 + R(i * 9 + j + 1700) * 2,
+          0,
+          1,
+          R(i * 9 + j + 1800) < K.yellow ? 4 : [0, 15, 14][(R(i * 9 + j + 1900) * 3) | 0],
+        );
+      }
+    }
+  }
+  flankBox(c, -K.gallery, K.gallery, -8.2, 8.2, 0, 0.5, 15); // the berths' deck, one long worn plate
+}
+// bands of windows along some decks: a dark band, a sill, and a few small lit windows (most are dark: power is counted)
+function holdWindows(c) {
+  const K = LANE.look,
+    R = c.R;
+  K.rows.forEach((z, r) => {
+    for (const [x0, x1] of K.runs) {
+      flankBox(c, x0, x1, z - 0.7, z + 0.7, 0, 0.8, 0);
+      flankBox(c, x0, x1, z - 1.1, z - 0.7, 0, 1, 15);
+      for (let x = x0 + 1; x < x1 - 1; x += K.win.step) {
+        const k = Math.round(x * 7) + r * 400;
+        if (R(k + 3000) > K.win.lit || c.xs.some(rx => Math.abs(rx - x) < 1.4)) continue;
+        const blink = R(k + 3100) < K.win.blink;
+        flankBox(
+          c,
+          x - 0.45,
+          x + 0.45,
+          z - 0.4,
+          z + 0.4,
+          0.8,
+          1.2,
+          [19, 19, 20, 28, 27][(R(k + 3200) * 5) | 0],
+          blink ? "blink" : undefined,
+        );
+      }
+    }
+  });
+}
+// panels, tanks, dishes and masts, crowded on the stretch the shot passes (a few elsewhere on both flanks)
+function holdBristles(c) {
+  const K = LANE.look,
+    R = c.R;
+  for (let i = 0; i < K.bristle; i++) {
+    const near = i < K.bristleNear,
+      x = near ? K.rib.from + R(i) * (K.rib.to - K.rib.from) : (R(i) - 0.5) * 240,
+      z = (R(i + 99) - 0.5) * 2 * (c.hz - 2),
+      kind = R(i + 500),
+      w = 0.8 + R(i + 200) * 2.6,
+      h = 1 + R(i + 300) * 3.5,
+      col = [7, 14, 15, 7, 15, 6][(R(i + 600) * 6) | 0];
+    if (near && Math.abs(x) < K.gallery + 14 && Math.abs(z) < 9) continue; // the berths' deck stays clear
+    if (!near) {
+      const s = R(i + 400) < 0.5 ? -1 : 1;
+      c.B.push([x - w, x + w, s < 0 ? -c.hy - h : c.hy, s < 0 ? -c.hy : c.hy + h, z - w * 0.6, z + w * 0.6, col]);
+    } else if (kind < 0.25) {
+      flankBox(c, x - 0.2, x + 0.2, z - 0.2, z + 0.2, 0, 3 + h * 2, 14); // a mast, its top lamp blinking red
+      if (R(i + 700) < 0.5) flankBox(c, x - 0.35, x + 0.35, z - 0.35, z + 0.35, 3 + h * 2, 3.5 + h * 2, 18, "blink");
+    } else if (kind < 0.5) {
+      flankBox(c, x - w * 1.6, x + w * 1.6, z - w * 1.6, z + w * 1.6, 0.8, 1.3, col); // a dish on a stalk
+      flankBox(c, x - 0.3, x + 0.3, z - 0.3, z + 0.3, 0, 0.8, 15);
+    } else flankBox(c, x - w, x + w, z - w * 0.7, z + w * 0.7, 0, h, col); // a tank or panel
+  }
+}
+// a berth at x: a dark mouth in a collar of plate, a sill; the lit one has worn lamp segments and hazard blocks, the
+// moored one a small hull nose out, the dark one a single dim lamp
+function holdBerth(c, x, kind) {
+  const K = LANE.look,
+    lit = kind === "lit",
+    o = K.collar;
+  flankBox(c, x - 10, x + 10, -8, 8, 0, 0.9, lit ? 14 : 15);
+  flankBox(c, x - 6.6, x + 6.6, -4.8, 4.8, 0, 0.2, 0);
+  flankBox(c, x - 7.8, x + 7.8, 4.8, 6.2, 0, o, 15); // the lintel
+  flankBox(c, x - 7.8, x + 7.8, -6.2, -4.8, 0, o + 0.4, 14); // the sill
+  flankBox(c, x - 7.8, x - 6.6, -4.8, 4.8, 0, o, 15);
+  flankBox(c, x + 6.6, x + 7.8, -4.8, 4.8, 0, o, 15);
+  if (kind === "lit") {
+    for (let i = 0; i < 6; i++) {
+      const lx = x - 5.6 + i * 2.2;
+      if (c.R(i + 4000) > 0.2) flankBox(c, lx, lx + 1.3, 4.4, 4.8, 0, o, c.R(i + 4100) < 0.7 ? 20 : 21); // worn lamp segments
+      if (i < 5) flankBox(c, lx, lx + 1.1, -6.2, -5.4, o + 0.4, o + 0.6, i % 2 ? 0 : 4); // hazard blocks on the sill
+    }
+    flankBox(c, x - 7.8, x - 6.6, 4.5, 4.8, 0, 0.6, 20, "blink");
+  } else if (kind === "moored") {
+    flankBox(c, x - 1.6, x + 1.6, -1.2, 1.2, 0.3, 5.2, 14);
+    flankBox(c, x - 4, x + 4, -0.25, 0.25, 0.6, 2.6, 15);
+    flankBox(c, x - 0.6, x + 0.6, -0.5, 0.5, 5.2, 5.4, 27);
+    flankBox(c, x + 5.5, x + 6, 4.4, 4.8, 0, 0.5, 18, "blink");
+  } else flankBox(c, x - 0.5, x + 0.5, 4.4, 4.8, 0, 0.4, 19);
 }
 // start the lane for this fight (once, when the flight starts): the buoys out from the berth
 function laneStart() {
@@ -124,7 +286,7 @@ function laneDraw() {
     const H = D.holdfast,
       B = basis3(0, 0),
       c = [H.at[0], H.at[1], H.at[2]];
-    if (inView(c, H.len * 0.6)) drawModel(LANE.M, c, B, { dark: -0.2, time: TIME });
+    if (inView(c, H.len * 0.6)) drawModel(LANE.M, c, B, { dark: LANE.look.dark, time: TIME });
   }
   const dark = LANE.lit ? null : { hurt: pt => (pt.k === "blink" ? 1 : 0) };
   for (const b of LANE.buoys) {
