@@ -44,94 +44,95 @@ cast pd = item parcel at 4.7 1.47 0.32 face S hidden
 17    pell glance at 3.5 5.5 for 1.2
 20    wait 0.1
 `);
-  addLifeScene(
-    one(
-      "clinicIn",
-      "The clinic",
-      "sef",
-      "Sef",
-      looks.sef,
-      "5.05 2.9",
-      "E",
-      "work",
-      "woman",
-      [
-        [3, "Breathe in. Hold. ...Out."],
-        [10, "It's the filters. It's always the filters."],
-      ],
-      16,
-    ),
-  );
-  // the patient waits by the scanner for Sef's verdict
+  // Sef dresses the patient's arm (one hand holds the wrist, the other sweeps a cloth along the forearm) while the patient, seated on
+  // a chair, looks away at the cots. Sef glances at the door once a round
   addLifeScene(`
-scene clinicPatient "The patient"
-cast pt = ${looks.sick} at 4.1 3.0 face E name "Patient" voice mid pose cross chat clinicPatient-pt
+scene clinicIn "The clinic"
+cast sef = ${looks.sef} at 4.1 3.3 face W name "Sef" voice woman pose idle chat clinicIn-sef
+cast pt = ${looks.sick} at 3.75 3.3 face S name "Patient" voice mid pose sit chat clinicPatient-pt
+0     sef feel tired .8
 0     pt feel tense .7
+0     pt look at 1.5 4.6
+1     sef touch L pt.wristL flat over 1.2
+1.2   sef touch R pt.armL flat over 1.2
+3     say sef "Breathe in. Hold. ...Out." for 2.4
+5     sef touch R pt.wristL flat over 2.0
 6     pt react wince
-13    wait 0.1
+7.5   sef touch R pt.armL flat over 2.0
+10    say sef "It's the filters. It's always the filters." for 2.6
+12    sef glance at 3.5 5.5 for 1.2
+14    sef touch R pt.wristL flat over 1.5
+16    wait 0.1
 `);
-  addLifeScene(
-    one(
-      "loanIn",
-      "The loan sharks",
-      "ysa",
-      "Ysa",
-      looks.ysa,
-      "3.30 1.75",
-      "S",
-      "work",
-      "woman",
-      [
-        [3, "Sign here. A mark is fine. A mark is legal."],
-        [11, "Ten cells now. Eleven by the end of the week."],
-      ],
-      18,
-    ),
-  );
-  // the heavy by the door: he is not there to talk
+  // Ysa on her dais writes in the ledger, looks up at the door and says her piece, and writes again. Brug by the door has nothing to say
+  // and turns his head: to the door, to the desk, to the door
   addLifeScene(`
-scene loanHeavy "The heavy"
+scene loanIn "The loan sharks"
+cast ysa = ${looks.ysa} at 3.3 1.5 face S name "Ysa" voice woman pose idle chat loanIn-ysa
+cast led = item ledger at 3.3 1.5 0.6 hidden
 cast bg = ${looks.brug} at 5.3 4.9 face W name "Brug" voice deep pose cross chat loanHeavy-bg
+0     led show
+0     ysa feel calm .8
+0     ysa hold led front
 0     bg feel wary .7
-5     say bg "Door's behind you. Use it." for 2.2
-14    wait 0.1
+1     ysa look down
+3     bg look at 3.5 5.6 over .6
+5     ysa look at 3.5 5.5 over .6
+5.6   say ysa "Sign here. A mark is fine. A mark is legal." for 3.0
+7     bg look at 3.4 2.0 over .8
+9.5   ysa look down over .6
+11    say bg "Door's behind you. Use it." for 2.2
+11.5  bg look at 3.5 5.6 over .6
+13    say ysa "Ten cells now. Eleven by the end of the week." for 3.0
+15    bg look at 4.3 4.9 over .8
+18    wait 0.1
 `);
-  addLifeScene(
-    one(
-      "debtIn",
-      "The debt collector",
-      "kord",
-      "Kord",
-      looks.kord,
-      "2.20 1.78",
-      "S",
-      "work",
-      "old",
-      [
-        [3, "Everything in here was a promise."],
-        [11, "He paid. It was not enough. It never is."],
-      ],
-      18,
-    ),
-  );
-  addLifeScene(
-    one(
-      "storeIn",
-      "The store room",
-      "hesk",
-      "Hesk",
-      looks.hesk,
-      "3.50 2.0",
-      "N",
-      "work",
-      "oldwoman",
-      [
-        [3, "Forty tins. There were forty-four."],
-        [11, "Count it again. Count it twice."],
-      ],
-      18,
-    ),
-  );
+  // Kord counts the stacks and writes it in his book: at the desk with the ledger open, to the west stack to look it over and count aloud,
+  // back to write it down, and a look up at the door once a round
+  addLifeScene(`
+scene debtIn "The debt collector"
+cast kord = ${looks.kord} at 2.4 1.8 face N name "Kord" voice old pose idle chat debtIn-kord
+cast led = item ledger at 2.4 1.8 0.5 hidden
+0     led show
+0     kord feel tired .8
+0     kord hold led front
+1     kord look down
+3     say kord "Everything in here was a promise." for 2.6
+6     kord look at 1.5 3.3 over .6
+6.2   kord walk to 2.2 2.55 face W over 2.0
+8.4   say kord "Four boxes. Eleven chairs. One bed." for 2.6
+11    kord look at 2.2 2.55
+11.5  kord walk to 2.4 1.8 face N over 2.0
+13.6  kord look at 2.5 6.5 over .6
+14.2  say kord "He paid. It was not enough. It never is." for 3.0
+17.5  kord look down over .6
+20    wait 0.1
+`);
+  // Hesk moves a pile of tins one by one along the rack, counting aloud, and back again: two tins here, so the round ends as it began
+  addLifeScene(`
+scene storeIn "The store room"
+cast hesk = ${looks.hesk} at 4.15 1.62 face N name "Hesk" voice oldwoman pose idle chat storeIn-hesk
+cast t1 = item tin at 3.95 1.47 0.32 face N hidden
+cast t2 = item tin at 4.05 1.47 0.32 face N hidden
+0     t1 show
+0     t2 show
+0     hesk feel tired .8
+1     hesk take t1 offer over 1.2
+2.4   say hesk "One." for 1
+3     hesk put t1 at 4.3 1.47 0.32 face N over 1.0
+4.5   hesk take t2 offer over 1.2
+5.9   say hesk "Two." for 1
+6.5   hesk put t2 at 4.4 1.47 0.32 face N over 1.0
+8     say hesk "Forty tins. There were forty-four." for 2.8
+11    hesk take t1 offer over 1.2
+12.4  hesk put t1 at 3.95 1.47 0.32 face N over 1.0
+14    hesk take t2 offer over 1.2
+15.4  hesk put t2 at 4.05 1.47 0.32 face N over 1.0
+17    hesk look at 3.5 5.5 over .6
+17.6  say hesk "Count it again. Count it twice." for 2.6
+20.5  hesk look at 4.2 1.4 over .6
+22    wait 0.1
+`);
   if (typeof addChat === "function") {
     const chats = {
       "pawnIn-pell": [
@@ -160,14 +161,8 @@ cast bg = ${looks.brug} at 5.3 4.9 face W name "Brug" voice deep pose cross chat
     for (const [id, [text, opts]] of Object.entries(chats)) addChat(id, { text, opts });
   }
   addLife("shop-pawn", [{ scene: "pawnIn", always: true, loop: true }]);
-  addLife("shop-clinic", [
-    { scene: "clinicIn", always: true, loop: true },
-    { scene: "clinicPatient", always: true, loop: true },
-  ]);
-  addLife("shop-loan", [
-    { scene: "loanIn", always: true, loop: true },
-    { scene: "loanHeavy", always: true, loop: true },
-  ]);
+  addLife("shop-clinic", [{ scene: "clinicIn", always: true, loop: true }]);
+  addLife("shop-loan", [{ scene: "loanIn", always: true, loop: true }]);
   addLife("shop-debt", [{ scene: "debtIn", always: true, loop: true }]);
   addLife("shop-store", [{ scene: "storeIn", always: true, loop: true }]);
 })();

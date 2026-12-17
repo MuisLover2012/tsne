@@ -42,7 +42,7 @@ Object.assign(PROP_M, {
       [41, 3],
     ]) {
       k.box(x, x, 3, 3, 28 + kind * 3, 70, 15); // its cord
-      k.box(x + 1, x + 3, 3, 4, 22 + kind * 3, 27 + kind * 3, 12); // the tag, tied on
+      k.box(x + 1, x + 3, 3, 4, 22 + kind * 3, 27 + kind * 3, 13); // the tag, tied on
       const o = kind * 3;
       if (kind === 0) {
         k.cyl(x + 0.5, 3, 4.5, 22, 29, 14);
@@ -62,8 +62,8 @@ Object.assign(PROP_M, {
   tagRow: m64(10, 2, 10, k => {
     k.box(0, 9, 1, 1, 9, 9, 14);
     for (const x of [1, 4, 7]) {
-      k.box(x, x, 1, 1, 6, 8, 12);
-      k.box(x, x + 1, 1, 1, 2, 6, 12);
+      k.box(x, x, 1, 1, 6, 8, 13);
+      k.box(x, x + 1, 1, 1, 2, 6, 13);
       k.box(x, x, 1, 1, 3, 4, 15);
     }
   }),

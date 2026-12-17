@@ -29,15 +29,14 @@
     amb: 1.0,
     props: [
       // the north wall: shelves with tagged things, a dead screen, an opened panel
-      ...[3.5, 4.5, 5.5].map(x => ["shelf", x, 1.17, S]),
+      ...[3.65, 4.65, 5.65].map(x => ["shelf", x, 1.17, S]),
       ["shelf", 1.5, 1.17, S],
       ["screenCracked", 6.1, 1.03, S, 0.6],
-      ["panelOpen", 2.55, 1.05, S, 0],
       ["crateStack", 6.55, 1.5, 0.3],
-      ["tagRow", 3.1, 1.4, S, 0.35],
+      ["tagRow", 3.4, 1.4, S, 0.35],
       ["tagRow", 5.0, 1.4, S, 0.3],
       // the suit on its rack behind the cage, lit: the player's own, tagged
-      ["hullSuitRack", 1.75, 1.45, S],
+      ["hullSuitRack", 2.75, 1.45, S],
       // the cage: wire across the room, the hatch right of the door's line, a steel apron under it
       ...[1.5, 2.5, 3.5, 5.5].map(x => ["wireCage", x, 2.95, S]),
       ["wireHatch", 4.5, 2.95, S],
@@ -52,7 +51,7 @@
       ["wardrobe", 1.3, 4.3, 0],
       ["wardrobe", 1.3, 4.95, 0, 0.55],
       ["crateStack", 1.5, 5.45, 0.4],
-      ["hangGoods", 2.9, 4.05, S, 0.3],
+      ["hangGoods", 1.9, 4.05, S, 0.3],
       ["hangGoods", 5.5, 3.75, S, 0.32],
       ["trolley", 5.45, 4.6, 0.15],
       ["caseSeat", 2.2, 3.7, 0.1],
@@ -64,7 +63,7 @@
     ],
     lamps: [
       { x: 4.5, y: 2.2, r: 3.4, i: 3.6, z: 1.0, c: YEL, hang: true }, // over the keeper's boy behind the hatch: the key
-      { x: 1.9, y: 1.9, r: 2.0, i: 1.9, z: 1.1, c: [255, 238, 205], cone: false }, // on the suit, a cleaner white
+      { x: 2.75, y: 1.95, r: 2.2, i: 2.2, z: 1.1, c: [255, 238, 205], cone: false }, // on the suit, a cleaner white
       { x: 3.4, y: 4.7, r: 2.8, i: 1.3, z: 1.0, c: YEL, hang: true, fl: "buzz" }, // over the goods on their cords
       { x: 6.4, y: 2.8, r: 1.9, i: 1.2, z: 0.7, c: RELIC, cone: false }, // the relic console, still faintly alive
     ],

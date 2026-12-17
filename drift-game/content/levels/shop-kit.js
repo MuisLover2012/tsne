@@ -9,6 +9,7 @@ function shopRoom(o) {
     dx = o.door ?? (x0 + x1) >> 1;
   addLevel({
     doorStyle: "frame",
+    noVault: true, // a shop's counters, racks and desks are never hopped (13a vaultSpot)
     doorTex: { "*": "B" },
     ceil: 1.4,
     amb: 1.3,

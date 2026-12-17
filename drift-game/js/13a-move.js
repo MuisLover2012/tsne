@@ -475,7 +475,7 @@ function vaultSpot() {
     if (solid(x, y)) return null;
     for (const p of PROPS)
       if (!p.gone && over(x, y, p, r)) {
-        if (p.h > MOVE.vaultH || p.mm.noVault) return null; // furniture (`noVault`, 04e-interior) is never vaulted
+        if (p.h > MOVE.vaultH || p.mm.noVault || LEVEL.noVault) return null; // furniture (`noVault` on the model, 04e-interior, or on the whole level: the Well's shops) is never vaulted
         t0 = t;
       }
   }
