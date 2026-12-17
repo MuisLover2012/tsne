@@ -349,10 +349,15 @@ function voxTools(g) {
 function posePre(name, rig) {
   const [pose0, hold] = name.split("+"), // "legs+arms": a frame of the legs with a held arm pose (a body on your shoulder)
     gait = pose0.startsWith("wk:") ? pose0.split(":").slice(1).map(Number) : null,
-    pose = gait ? "idle" : pose0,
+    stair = pose0.startsWith("st:") ? pose0.split(":").slice(1).map(Number) : null, // "st:FRAME:DIR:TREADS": a stair gait (legTargets)
+    pose = gait || stair ? "idle" : pose0,
     aim = pose.startsWith("aim") || pose.includes("Aim"),
     ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
-    stride = gait ? Math.cos(gait[0] * 2 * Math.PI) * gait[1] : POSE_STRIDE[pose] || 0,
+    stride = gait
+      ? Math.cos(gait[0] * 2 * Math.PI) * gait[1]
+      : stair
+        ? Math.cos((stair[0] / STAIR.frames) * 2 * Math.PI) * 0.8
+        : POSE_STRIDE[pose] || 0,
     spread = POSE_SIDE[pose],
     run = pose[0] === "r" || pose.startsWith("crouchR"),
     jump = pose === "jump",
@@ -362,7 +367,7 @@ function posePre(name, rig) {
     sit = pose === "sit",
     U0 = -8 * ck - (slide ? 6 : 0) - (sit ? 9 : 0) - (pose === "perch" ? PERCH_DROP : 0) - ((rig && rig.squat) || 0),
     mix = (a, b) => a.map((v, i) => v + (b[i] - v) * ck),
-    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix, gait, limp: rig && rig.legs },
+    pre = { pose, ck, stride, spread, run, jump, slide, sit, cx, cy, mix, gait, stair, limp: rig && rig.legs },
     U = U0 - hipDrop(legTargets({ ...pre, T: z => z + U0 }));
   return { pose, hold, aim, U, pre };
 }
@@ -591,6 +596,13 @@ function legTargets(q) {
         k = Math.max(0, -s);
       knee = [hx, cy + s * GAIT.run * 0.8 + 0.8, 13 + f * 1.6];
       ank = [hx, cy + s * GAIT.run - k * 0.5, 2.6 + k * 2.8 + f * 0.5];
+    } else if (q.stair) {
+      // a stair: each foot stays planted on its tread while the body passes over it, a whole tread behind at the end of its
+      // stance, then swings up (or down) to the next tread a tread ahead (stairFoot)
+      const [fr, fy, fz, lift] = stairFoot(q.stair, side < 0 ? 0 : 0.5);
+      knee = [hx, cy + fy * 0.6 + 0.5 + lift * 0.5, 13 + fz * 0.5 + lift * 0.6];
+      ank = [hx, cy + fy, 2.6 + fz];
+      return { hip, knee, ank, plant: fr ? "foot" : null };
     } else if (q.gait) {
       // a real walk: each foot stays planted while the body passes over it (the heel peeling up at the end), then
       // lifts and swings through to land a stride ahead; the right foot is half a cycle behind the left
@@ -610,6 +622,29 @@ function legTargets(q) {
     }
     return { hip, knee, ank, plant: knee[2] < 3.5 ? "knee" : ank[2] < 3.6 && !sit && pose !== "hang" ? "foot" : null };
   });
+}
+// one foot of the stair gait ([frame, direction (+1 up, -1 down), treads per cell], this foot's lead in cycles): [planted, how far
+// forward of the hip, how high above the lowest tread, how far its knee lifts], in plan voxels. The body is over a riser at
+// frame 0 and 8: the planted feet are then a tread apart, half a tread either side of the hip, the front one a riser higher (going
+// up) or lower (going down). During its stance a foot holds still on its tread, so against the body it runs back, and up or down
+// by the part of the riser it has passed; then it swings forward to the next tread, lifted clear of the nosing
+function stairFoot([frame, dir, treads], lead) {
+  const pv = PS * VS, // a plan voxel in cells
+    reach = 1 / treads / 2 / pv, // half a tread
+    rise = STAIR.rise / pv,
+    p = (((frame / STAIR.frames + lead) % 1) + 1) % 1,
+    up = dir > 0,
+    sm = u => u * u * (3 - 2 * u);
+  if (p < 0.5) {
+    const f = 1 - 4 * p; // +1 as the foot lands in front, -1 as it leaves behind
+    return [1, reach * f, rise * (0.5 + (up ? 0.5 : -0.5) * f), 0];
+  }
+  const u = (p - 0.5) * 2,
+    lo = up ? 0 : rise, // the rear tread's height, then the front's
+    hi = up ? rise : 0,
+    z = lo + (hi - lo) * (up ? sm(Math.min(1, u * 1.35)) : sm(Math.max(0, u * 1.2 - 0.2))),
+    arc = Math.sin(u * Math.PI) * (up ? 4.5 : 2.4);
+  return [u < 0.1 || u > 0.9 ? 1 : 0, reach * (2 * sm(u) - 1), z + arc, arc]; // (still on the tread as it lifts, and as it lands: both feet are down at the frames of a footfall)
 }
 // how far the hips must come down so every planted foot is within a leg's reach, or a kneeling knee exactly a thigh
 // away (it can be negative: a kneel sits as high as the thigh allows)
@@ -1376,6 +1411,11 @@ function poseName(ph, moving, aim, crouch, mode) {
   if (mode === "hang") return [mode, 0]; // holding on to a wall (15e)
   const c = ((ph % 2) + 2) % 2,
     f = Math.floor(c * 4) & 7;
+  if (moving && !crouch && !aim && /^(up|down)\d/.test(mode || ""))
+    return [
+      `st:${Math.round(c * (STAIR.frames / 2)) % STAIR.frames}:${mode[0] === "u" ? 1 : -1}:${mode.replace(/\D/g, "")}`,
+      -STAIR.rise / 2,
+    ]; // the stair gait (05e-stairs): the body is half a riser under the ramp so the lower foot is on its tread
   if (mode === "wallrun") return [RUN8[f], 0.03 * Math.sin((c - 0.25) * Math.PI) ** 2]; // the run, on a wall (15e)
   if (mode === "crun") return [CRUN8[f], 0.014 * Math.sin(c * Math.PI * 2) ** 2]; // low and quick, bobbing on each push
   // moving while crouched (or halfway down): the crouch walk, with a small dip on each step

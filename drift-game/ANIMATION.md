@@ -41,6 +41,8 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
   line, also round corners (`trailPoint`), the one at the head stands clear of it while lifting (`ACT.headRoom`), the
   one at the feet stands past the feet, not on the shins (`ACT.footRoom`).
 
+- **Stairs: feet land on treads, the phase follows the place.** On steps (`stairAt`, 05e-stairs) a walker takes one footfall per tread, with the body over a riser at each footfall (`walkPhase`), and uses the stair frames (`st:` poses: the front foot a riser higher going up, lifted clear of the nosing; reaching down going down). At every footfall each foot is within 0.02 height units of the tread under it (smoke: "stairs: at every footfall..."). Never a flat walk cycle on a ramp.
+
 ## 4. Furniture is built to the people
 
 People don't change size to fit a chair; the chair fits the people. These heights come from the body (03-voxels):

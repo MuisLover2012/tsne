@@ -163,6 +163,7 @@ function buildRoom() {
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
   };
+  CUR.stairs = buildStairs(CUR.fh, map, CUR.nowalk, W, H); // the small steps where the floor is walked as a ramp (05e-stairs)
   if (CUR.fh) CUR.fhz = Math.floor(Math.min(...CUR.fh)) - 1; // the lowest the walls reach down to
   for (const [x, y] of L.doors || []) {
     const k = (L.doorTex || {})[x + "," + y] || (L.doorTex || {})["*"];

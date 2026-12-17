@@ -152,9 +152,9 @@ function enemyBody(e) {
     sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
   // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
   const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
-  const mode = e.slideT > 0 ? "slide" : side || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
+  const mode = e.slideT > 0 ? "slide" : side || stairMode(e) || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
     bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.slideT > 0 ? 0 : e.crk, mode);
-  const lk = e.slideT > 0 ? 0 : 0.04, // a slide leans back instead, feet first, rising as it slows
+  const lk = e.slideT > 0 ? 0 : e.stair > 0 ? 0.07 : e.stair < 0 ? 0.01 : 0.04, // a slide leans back instead, feet first, rising as it slows; a climb leans in, a descent stays upright
     back = e.slideT > 0 ? -0.35 * Math.min(1, e.slideT / 0.2) : 0;
   let lx = (side ? F[0] * fw : vx) * lk + F[0] * back,
     ly = (side ? F[1] * fw : vy) * lk + F[1] * back; // lean into the run (not sideways: a side-step stays upright)
@@ -1411,6 +1411,7 @@ function drawWalls(CE, FK) {
   const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
   COVER.fill(0);
   if (CUR.view) viewFrame();
+  const SZ = FHV ? CUR.stairs : null; // the level's small steps (05e-stairs), where the floor is walked as a ramp
   for (let x = 0; x < W; x++) {
     const cam = (2 * x) / W - 1,
       rdx = DX + PX * cam,
@@ -1434,12 +1435,13 @@ function drawWalls(CE, FK) {
       sy = 1;
       sdy = (my + 1 - CY) * ddy;
     }
+    const SK = SZ ? SZ.idx[my * MW + mx] : 0; // the start cell is a step cell: the tread under the eye
     let side = 0,
       first = true,
       clip = H,
       hc = CHV ? CHV[my * MW + mx] - PF : CE, // the ceiling over the cell the ray is in (per-area `ceils`), and where it entered it
       pc = 0,
-      hp = FHV ? FHV[my * MW + mx] - PF || 0 : 0, // floor mode: the height of the cell the ray is in (relative to your floor), and where it entered it
+      hp = FHV ? FHV[my * MW + mx] + (SK ? treadOff(SZ, SK - 1, CX - mx, CY - my) : 0) - PF || 0 : 0, // floor mode: the height of the cell the ray is in (relative to your floor), and where it entered it
       pe = 0,
       vdk = 0; // how much darker the floor of the cell the ray is in is (a shaft)
     COLM.fill(0);
@@ -1569,6 +1571,48 @@ function drawWalls(CE, FK) {
       }
       hp = hn;
     };
+    // floor mode, leaving step cell k (at cell cx, cy) at perp: the ray's stretch through it in one piece of floor per tread, with the
+    // riser where the next tread is higher (05e-stairs). What is left, from the last riser to perp, the caller draws as usual
+    const treads = (k, cx, cy, perp) => {
+      const b = k * STAIR.stride,
+        nx = SZ.nx[k],
+        ny = SZ.ny[k],
+        px = rdx > 0,
+        py = rdy > 0,
+        u0 = CX + rdx * pe - cx,
+        v0 = CY + rdy * pe - cy,
+        base = FHV[cy * MW + cx] - PF,
+        smx = mx,
+        smy = my,
+        sside = side;
+      let jx = 0,
+        jy = 0;
+      while (jx < nx && SZ.lx[b + jx] < u0) jx++;
+      while (jy < ny && SZ.ly[b + jy] < v0) jy++;
+      mx = cx;
+      my = cy;
+      for (;;) {
+        const ix = px ? jx : jx - 1,
+          iy = py ? jy : jy - 1,
+          tx = rdx !== 0 && ix >= 0 && ix < nx ? (cx + SZ.lx[b + ix] - CX) / rdx : 1e9,
+          ty = rdy !== 0 && iy >= 0 && iy < ny ? (cy + SZ.ly[b + iy] - CY) / rdy : 1e9,
+          t = Math.min(tx, ty);
+        if (t >= perp) break;
+        if (tx <= ty) {
+          side = 0;
+          jx += px ? 1 : -1;
+        } else {
+          side = 1;
+          jy += py ? 1 : -1;
+        }
+        floorSpan(x, rdx, rdy, pe, t, hp, vdk);
+        pe = Math.max(pe, t);
+        face(t, base + SZ.ox[b + jx] + SZ.oy[b + jy]);
+      }
+      mx = smx;
+      my = smy;
+      side = sside;
+    };
     // per-area ceilings: stepping under a lower ceiling shows the step between them (a soffit, from the low ceiling up)
     const soffit = (perp, h) => {
       if (hc - h > 0.04) {
@@ -1648,6 +1692,8 @@ function drawWalls(CE, FK) {
       }
       const perp = side === 0 ? sdx - ddx : sdy - ddy;
       if (FHV) {
+        const sk = SZ ? SZ.idx[(side === 0 ? my : my - sy) * MW + (side === 0 ? mx - sx : mx)] : 0;
+        if (sk) treads(sk - 1, side === 0 ? mx - sx : mx, side === 0 ? my : my - sy, perp);
         floorSpan(x, rdx, rdy, pe, perp, hp, vdk);
         pe = perp;
       }
@@ -1661,10 +1707,11 @@ function drawWalls(CE, FK) {
         break;
       }
       const t = MAP[my][mx],
+        k1 = SZ && t === "." ? SZ.idx[my * MW + mx] : 0, // a step cell is entered at the height of the tread there
         hn = FHV ? FHV[my * MW + mx] - PF : 0;
       if (FHV) vdk = CUR.nowalk && CUR.nowalk[my * MW + mx] ? 0.5 : 0;
       if (t === "." || t === "D") {
-        if (FHV) face(perp, hn);
+        if (FHV) face(perp, k1 ? hn + treadOff(SZ, k1 - 1, CX + rdx * perp - mx, CY + rdy * perp - my) : hn);
         if (CHV) soffit(perp, CHV[my * MW + mx] - PF);
       }
       if (t === ".") continue;
