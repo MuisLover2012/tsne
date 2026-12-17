@@ -1,6 +1,7 @@
 // ===== the lane: the way out of the Holdfast toward the Concord, and the hours that pass on it =====
 // A ship fight may name a lane (`lane` in its data, content/ambush.js): the Holdfast's berth you cast off from (an old,
-// patched, yellow-green hull bristling with panels, built from the fleet's hull builder, 18r), lane buoys in pairs sliding
+// patched hull of worn slate plate, built from the fleet's hull builder, 18r: ribs, deck lines, plates that don't match,
+// bands of mostly dark windows, cable trunks and three berths, the lit one yours), lane buoys in pairs sliding
 // past, and a stretch of hours that pass: the picture dips to black with one small line, comes back hours later with the
 // Holdfast gone and the buoys dark (dead ones drift past unlit, then none). The ambush's words and times are in
 // AMBUSH_DATA.flight; this file draws and keeps the state. Nothing here knows the fight itself.
@@ -15,7 +16,7 @@ const LANE = {
   buoys: [], // [x, y, z, phase] of each buoy now
   hours: { st: 0, did: false, k: 0 }, // the black hold: st its clock (0 not started), did it has switched the world, k how black
   left: 0, // hours to the Concord on the readout
-  plate: { 15: 15, 14: 6, 13: 6, 8: 7, 0: 15 }, // the Holdfast's plates recoloured: dark worn teal and green, a few darker patches
+  plate: { 13: 14, 0: 15 }, // the Holdfast's plates recoloured: worn slate and dark blue only (a big bright or green plate breaks up into speckle in the distance haze; its colour is in its lamps, its windows and its small gear)
   look: {
     // the stretch of the -y flank the cast-off shot passes (cells in the model's frame; the port is at x = 0, z = 0)
     rib: { from: -80, to: 125, step: 13, out: 1.4 }, // ribs up the flank
@@ -23,7 +24,7 @@ const LANE = {
     gallery: 38, // the berths' deck runs this far either side of the port: no ribs, no plates
     decks: 6,
     bands: 3, // plate bands up the flank
-    tones: [7, 14, 15, 7, 14, 7, 6], // plate tones that do not match
+    tones: [14, 15, 14, 8, 15, 14, 15], // plate tones that do not match: two slates and a dark blue
     bare: 0.14, // share of bays with the plate gone
     patch: 0.4, // share of plates with a repair patch
     yellow: 0.12, // of those, the share in worn yellow

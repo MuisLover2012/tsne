@@ -514,8 +514,11 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   a hiss: hard seal, and the screen goes dark. E, Space, A or B skips it.
   **Casting off** (`launchStart`) is the same shot played backwards, about 5 s (`DOCK.outRate`): the berth's clamps open, she
   eases out, swings onto the lane and lights her drive (`DOCK.burn`), and the camera eases into the chase view (`DOCK.settle`).
-- **The lane** (17n-lane, a fight's `lane` data): the Holdfast you cast off from (the fleet's hull builder, recoloured
-  yellow-green, panels stuck on, a lit berth frame), lane buoys in pairs sliding past, and the hours that pass: the picture
+- **The lane** (17n-lane, a fight's `lane` data): the Holdfast you cast off from (the fleet's hull builder in worn slate
+  plate; on the flank the shot passes: frame ribs, deck lines, plates that don't match, bands of mostly dark windows, cable
+  trunks, panels and masts, and three berths, yours lit by worn amber and lime lamp segments with hazard blocks on its sill,
+  one with a small hull moored, one dark; `LANE.look`. Big plates stay dark slate: a bright or green one breaks up into
+  speckle in the distance haze), lane buoys in pairs sliding past, and the hours that pass: the picture
   dips to black with one small line, the lamps are out when it comes back, the Holdfast gone, a few dark buoys and then none.
   The readout shows hours to the Concord (`CONCORD 6.0 h`), not a dock distance.
 - **Feel**: a hit on you puts a red arc at its side of the view and throws the camera away from it, sparks and chips fly off

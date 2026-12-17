@@ -82,7 +82,7 @@
       // (js/17m-dock.js), ends on the lane (`lane`: where, which way, how fast) and you have the stick; `delay` s later they come
       launch: { at: [-800, 65.8, 9], yaw: -Math.PI / 2, lane: { at: [-742, 18, 9], yaw: 0, speed: 24 } },
       delay: 26.5,
-      // the lane (js/17n-lane.js): the Holdfast you left (an old yellow-green habitat hull, port on its flank), buoys in pairs
+      // the lane (js/17n-lane.js): the Holdfast you left (an old habitat hull of worn slate plate, port on its flank), buoys in pairs
       // a `step` apart (`n` of them lit, either side of the lane's middle `mid`; after the hours `dead` dark ones, then none), and the hours that pass: `at` seconds
       // after you have the stick the picture dips to black (`fade` down and up, `dark` held, with `line`); the readout shows
       // `left` hours to the Concord, `passed` of them gone after the dip
