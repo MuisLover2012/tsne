@@ -6449,8 +6449,22 @@ hide people
         P.x += Math.cos(P.a) * 0.03;
         P.y += Math.sin(P.a) * 0.03;
       });
-      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're the runner, yeah?";
-      for (let i = 0; i < 3; i++) (talkPick(0), sim(0.3)); // his offer, his condition: "Come back with a sidearm"
+      r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
+      // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
+      // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
+      const said = [];
+      for (let i = 0; i < 12 && TALK.p; i++)
+        (said.push(TALK.say.text + " | " + TALK.opts.map(o => o[0]).join(" / ")), talkPick(0), sim(0.3));
+      r.why = said.some(t => /^Hob says you fly alone/.test(t)) && said.some(t => /A runner who owes rent does neither/.test(t));
+      r.job = said.some(t => /to the Concord.*a thousand cells/.test(t));
+      r.hub =
+        said
+          .filter(t => /I'll fly it\./.test(t))
+          .map(t => t.split(" / ").length)
+          .join() === "4,3,2,1";
+      r.check =
+        said.some(t => /\(Nerve\) Who doesn't want it to arrive\?/.test(t)) &&
+        said.some(t => /^You're paid to fly\. Not to ask\./.test(t));
       r.asked = questOf("gun").at === 1 && !INTRO.met && !TALK.p;
       sim(1);
       r.quiet = !TALK.p; // he does not talk again by himself while you look for the gun
@@ -6462,6 +6476,13 @@ hide people
         P.x += Math.cos(P.a) * 0.03;
         P.y += Math.sin(P.a) * 0.03;
       });
+      // back with the gun: first his word on what you did meanwhile (none here: "Well?"), then on how you got it
+      r.well = !!TALK.p && TALK.say.text === INTRO_DATA.meet.well;
+      questSet("cards", 0, "cheat");
+      r.remark = /^Kesh says you took him/.test(introMeetTalk(TALK.p, "hello").text);
+      delete QS.cards;
+      talkPick(0);
+      sim(0.3);
       r.back = !!TALK.p && /pawn counter's old one/.test(TALK.say.text);
       talkPick(0);
       sim(1.5);
@@ -6766,12 +6787,17 @@ hide people
       introGo("dry-cell");
       const st = personById("stranger");
       W.there = INTRO.step === 5 && !st.hidden && Math.hypot(st.x - 8.9, st.y - 6.4) < 0.3 && !questOf("gun").at;
-      // you meet him straight away: his offer, then his one condition, which starts the quest
-      const o1 = introMeetTalk(st, "hello"),
-        o2 = introMeetTalk(st, o1.opts[0][1]()),
-        o3 = introMeetTalk(st, o2.opts[0][1]());
-      W.offer = /^You're the runner/.test(o1.text) && /pays well/.test(o2.text) && /Come back with a sidearm/.test(o3.text);
-      o3.opts[0][1]();
+      // you meet him straight away: why you, the job, then his one condition, which starts the quest (the first answer each time)
+      const heard = [];
+      for (let n = "hello", i = 0; n && i < 12; i++) {
+        const o = introMeetTalk(st, n);
+        heard.push(o.text);
+        n = o.opts[0][1]();
+      }
+      W.offer =
+        /^You're a runner/.test(heard[0]) &&
+        heard.some(t => /a thousand cells/.test(t)) &&
+        /Come back with a sidearm/.test(heard.at(-1));
       W.quest = questOf("gun").at === 1 && QUEST_LOG.some(q => q.side && q.n === "A sidearm for the drive");
       W.mainStep = stepText(trackedStep()).includes("sidearm") && !INTRO.met;
       W.waits = /sidearm/.test(introMeetTalk(st, "hello").text) && !INTRO.met;
@@ -6784,8 +6810,8 @@ hide people
       talk("well-pawn", ["Ten cells. Here."]);
       W.buy = questOf("gun").out === "buy" && S.cr === 2 && !S.armed;
       // back at the bar: his comment, then the walk to the docks starts
-      W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, "hello").text);
-      introMeetTalk(st, "hello").opts[0][1]();
+      W.comment = /^The pawn counter's old one/.test(introMeetTalk(st, introMeetTalk(st, "hello").opts[0][1]()).text);
+      introMeetTalk(st, "gun").opts[0][1]();
       W.docks = INTRO.met && INTRO.docks === 1;
       // the other ways: haggle with Nerve (eight), a warden's piece (four, and the man knows)
       introHalt();
@@ -6800,7 +6826,7 @@ hide people
       questSet("gun", 1);
       S.cr = 4;
       talk("well-fence", ["Whose?", "Four cells. Here."]);
-      W.stolen = questOf("gun").out === "stolen" && S.cr === 0 && /warden's piece/.test(introMeetTalk(st, "hello").text);
+      W.stolen = questOf("gun").out === "stolen" && S.cr === 0 && /warden's piece/.test(introMeetTalk(st, "gun").text);
       fresh();
       W.noSale =
         /sell nothing/.test(talk("well-fence", [])[0]) &&

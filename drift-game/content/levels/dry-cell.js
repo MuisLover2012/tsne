@@ -39,12 +39,7 @@
     ["barRound", RING[0] + 0.5, RING[1] - 0.5, (3 * PI) / 2],
     ["lampRing", RING[0], RING[1], 0, 1.03],
     ["backShelf", RING[0], RING[1] - 0.2, PI / 2],
-    ...[PI, (-3 * PI) / 4, -PI / 2, PI / 2].map(a => [
-      "barStool",
-      RING[0] + Math.cos(a) * 1.28,
-      RING[1] + Math.sin(a) * 1.28,
-      0,
-    ]),
+    ...[PI, (-3 * PI) / 4, -PI / 2, PI / 2].map(a => ["barStool", RING[0] + Math.cos(a) * 1.28, RING[1] + Math.sin(a) * 1.28, 0]),
     // round tables, A to D, chairs pulled in (some of them not quite square)
     ["tableR", 5.4, 3.3, 0], // A: the sleeper
     ...chairs(5.4, 3.3, [
@@ -157,12 +152,10 @@
     dress: 0,
     dust: 300,
     life: "dry-cell",
-    // meeting the man at the counter's far side (js/18u-intro.js): who, how close, what he says, your answer, the card
+    // meeting the man at the counter's far side (js/18u-intro.js; his words are INTRO_DATA.meet): who, how close, the card
     meet: {
       who: "stranger",
       near: 1.6,
-      line: "You're the runner, yeah?",
-      answer: "(Nod.)",
       card: "To be continued",
       time: 4.5,
       after: "Not here. Drink up first.",

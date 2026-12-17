@@ -1203,7 +1203,7 @@ the long window onto the fleet with a steel patch in one pane; a bucket under a 
 The plan is in the level file's top comment. Everyone can be talked to (`addChat` ids `dc-*` in the life file; the bartender "sells" grog in words only).
 At the counter's far side waits the
 Stranger (a person of the level, the cloaked look from `opening/STYLE.md`). Come within `meet.near` cells or press E: he turns, says
-"You're the runner, yeah?", you nod, and he says "Not here. Walk with me." and goes out by the door (the step "Go down to the bar" is done
+"You're a runner, yeah?" and his talk runs (see "A sidearm for the drive" below); at its end he says "Walk with me." and goes out by the door (the step "Go down to the bar" is done
 on entering, "Meet the man at the bar" on meeting; the card "To be continued" now shows on the dock, see "The docks" below). The bar has its own worn walls (`WV.dry`, js/04d-berth.js: dark stained plates, a bolted patch, grime), two lit pendants round the Stranger so he shows from the door,
 and the musician's one slow horn (`music tired` in his life scene: louder near him, dull behind walls; the Well's `barhorn` scene lets you hear it faintly through the
 door). Hob is a heavy, bald man with a fringe of grey hair, a dark long-sleeved top with a small badge, plain trousers and boots (`belly: 2`, `style: "monk"`; sem's sketch). Its door is `exits: [{ x, y, to, n }]`. Levels may have `lift`, `intro`, `holds`,
@@ -1221,8 +1221,12 @@ finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): 
 they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
 **A sidearm for the drive** (round 4, reworked). The meeting is planned, not "he's late": Hob told the man you would come, and he stands at the
-Dry Cell's counter when you arrive. Coming close (or E) gives his offer (a run by ship, three lanes, cells up front) and one condition: "Come back
-with a sidearm. I'll be here" (`INTRO_DATA.meet`, `introMeetTalk` in 18u). That starts the quest **A sidearm for the drive**
+Dry Cell's counter when you arrive. Coming close (or E) starts his talk, a small tree of nodes in `INTRO_DATA.meet` (`nodes`, `hub`; played by
+`introMeetTalk` and `meetOpt` in 18u). It follows DESIGN.md's rules for introducing a person: he says **why you** ("Hob says you fly alone. No crew.
+No flag. Three weeks behind on a bed": a crew talks, a flag asks whose cargo, a runner who owes rent does neither), **what the job is** in sem's own
+terms ("I need to get this to the Concord", "a thousand cells": far too much, which is the warning, and you need it anyway), and you may press him:
+the job's answers stay until used (`hub`), and an answer with a check (`[stat, rank, node if you lack it]`, shown as "(Nerve) ...") has its own reply
+when you lack the stat ("You're paid to fly. Not to ask."). Then his one condition: "Come back with a sidearm. I'll be here". That starts the quest **A sidearm for the drive**
 (`content/quests/intro-gun.js`, id `gun`): in the log and on the compass (the pawn keeper), and the main quest gets a step "Bring the man a
 sidearm". While you look he does not talk by himself; E gives "A sidearm, runner. Then we talk." Ways to finish (each its own outcome):
 - **buy**: the pawn keeper (`well-pawn`, life scene `pawn`, at the counter's lit window) sells the old sidearm for 10 cells. You start with 8, so
@@ -1230,8 +1234,9 @@ sidearm". While you look he does not talk by himself; E gives "A sidearm, runner
 - **haggle**: with Nerve 1 or more (`rankOf("nrv")`) the keeper takes 8. Without it the same line is shown and he says ten.
 - **stolen**: a man by the west pillar (`well-fence`, scene `fence`) sells a warden's piece for 4 cells, no questions.
 Hints: a runner at the job boards and the Dry Cell keeper (a question that shows once the quest is on) say where to look. With the gun, go back
-to the man: he has one line for how you got it (`meet.back[outcome]`, e.g. "Where'd you get a warden's piece?"), then the walk to the docks
-starts as before. You still cannot fight in the intro (S.armed stays off); the ambush's footlocker gives you that same gun and its toast says
+to the man: first a word on what you did in the Well meanwhile (`meet.remarks`, one line per side job's outcome, e.g. "Kesh says you took him at
+his own table. Quick hands."; "Well?" if he has heard nothing: `meetRemark`), you show the gun, then his line for how you got it
+(`meet.back[outcome]`, e.g. "Where'd you get a warden's piece?"), then the walk to the docks starts as before. You still cannot fight in the intro (S.armed stays off); the ambush's footlocker gives you that same gun and its toast says
 which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `introArrive`, the `strangerin` scene) is gone. Three side jobs, `content/quests/intro-side.js` (quests:
 `js/18y-quests.js`; talks that follow the quest: `addChat` with a function):
 - **Orrin's thirty**: Orrin, drunk at the counter, sends you to Dace on the plaza (by the parts shop), who owes him thirty. Dace gives you ten for

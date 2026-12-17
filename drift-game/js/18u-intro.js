@@ -102,18 +102,37 @@ function personSpot(id) {
   const p = personById(id);
   return p ? { x: p.x, y: p.y } : null;
 }
-// ---- meeting the man at the bar: he is expected. Come close or press E: his offer and his one condition (a sidearm), which starts
-// the quest; come back with the gun (any way) and he has a word on how you got it, then he walks you to the docks ----
+// ---- meeting the man at the bar: he is expected. Come close or press E: he says why you, what the job is and his one condition
+// (a sidearm), which starts the quest; come back with the gun (any way) and he has a word on what you did meanwhile and on how
+// you got it, then he walks you to the docks. The words and the tree are INTRO_DATA.meet (content/intro.js) ----
+// one answer of his talk: its words (a check names its stat in front), and where it leads (`go` starts the quest and ends the talk)
+function meetOpt([words, to, need]) {
+  const next = () => (need && rankOf(need[0]) < need[1] ? need[2] : to);
+  return [
+    need ? `(${STAT_BY[need[0]].n}) ${words}` : words,
+    () => ((INTRO.asked = (INTRO.asked || []).concat(to)), next() === "go" ? (questSet(GUN, 1), null) : next()),
+  ];
+}
+// what he has heard of your side jobs: the first remark that fits, else his plain "Well?"
+function meetRemark() {
+  const T = INTRO_DATA.meet,
+    r = T.remarks.find(([q, out]) => questOf(q).out === out);
+  return r ? r[2] : T.well;
+}
 function introMeetTalk(p, node) {
   const M = LEVEL.meet,
     T = INTRO_DATA.meet,
     out = questOf(GUN).out;
   if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
-  if (out) return { text: T.back[out], opts: [[T.show, () => (introMet(), null)]] };
+  if (out)
+    return node === "gun"
+      ? { text: T.back[out], opts: [[T.follow, () => (introMet(), null)]] }
+      : { text: meetRemark(), opts: [[T.show, () => "gun"]] };
   if (questOf(GUN).at) return { text: T.wait, opts: [[T.leave, () => null]] };
-  if (node === "arm") return { text: T.arm, opts: [[T.take, () => (questSet(GUN, 1), null)]] };
-  if (node === "offer") return { text: T.offer, opts: [[T.ask, () => "arm"]] };
-  return { text: M.line, opts: [[M.answer, () => "offer"]] };
+  const N = T.nodes[node] || T.nodes[T.start];
+  if (N === T.nodes[T.start]) INTRO.asked = [];
+  const opts = N.hub ? T.hub.filter((o, i) => i === T.hub.length - 1 || !(INTRO.asked || []).includes(o[1])) : N.opts;
+  return { text: N.say, opts: opts.map(meetOpt) };
 }
 // the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
 function introMet() {
