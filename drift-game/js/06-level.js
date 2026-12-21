@@ -244,6 +244,7 @@ function setupConsole(c) {
 }
 // put the room back: guards of the chosen setup on their routes, you at the console with full health and ammo
 function resetRoom(k = SETUP) {
+  document.body.classList.remove("fell");
   SETUP = ((k % SETUPS.length) + SETUPS.length) % SETUPS.length;
   if (
     !CUR ||
@@ -276,11 +277,36 @@ function resetRoom(k = SETUP) {
   emit("reset", {});
   toast(SETUPS[SETUP].name + (LEVEL.console ? ". " + LEVEL.console.hint : "."), 3);
 }
+// going down: the view sinks, the screen says what got you, and the room starts over after `time` seconds, or as soon as
+// you ask for it (Space, or A on a pad) once `skip` have passed
+const DOWN = {
+  time: 3.4,
+  skip: 0.5,
+  // what the screen says, by how you were hurt ({n}: who did it, {d}: how far off), and a hint for the next try
+  how: {
+    bolt: ["{n} shot you from {d} m.", "Break their line of sight. Cover, a corner or smoke, and move while they reload."],
+    blast: [
+      "A blast caught you.",
+      "A blinking yellow mark is a live charge. Get clear of it, or put something solid between you.",
+    ],
+    punch: ["{n} beat you down.", "Step back out of reach, or draw first."],
+    throw: ["Thrown off, and hard.", "Heavies fight a hold. Wear them down before you grab one."],
+    other: ["You bled out.", "A stim closes a wound. So does a quiet minute behind a wall."],
+  },
+};
+// fill in and show the "down" screen
+function downSay() {
+  const by = P.hurtBy || {},
+    [line, hint] = DOWN.how[by.how] || DOWN.how.other,
+    say = line.replace("{n}", by.name || "Someone").replace("{d}", Math.max(1, Math.round((by.d || 0) * 2.25)));
+  $("fell").innerHTML = `<h2>Down</h2><p>${say}</p><small>${hint}</small><em>${padOn() ? "A" : "Space"}: try again</em>`;
+  document.body.classList.add("fell");
+}
 // you went down: the room resets on the same setup
 function playerDown() {
   if (P.down > 0) return true;
-  toast("Down. The room resets.", 2);
-  P.down = 1.6;
+  downSay();
+  P.down = DOWN.time;
   P.drag = null;
   P.vault = null;
   setPrompt(null);

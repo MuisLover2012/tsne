@@ -483,8 +483,10 @@
     ceil: 1.45, // a high deck: walls run up past the doors
     // dramatic air: deep shadows (a darker base), cold dark haze, strong lamp glows
     air: { fog: 0.11, dens: 0.075, fc: [18, 23, 40], hi: 0.52, lc: [255, 196, 140] },
-    amb: 0.95, // shadows you can still see into...
+    amb: 0.8, // shadows you can still see into...
     gain: 2.45, // ...and bright pools
+    warm: 0.3, // lit plate takes the lamps' amber, the shadows stay cold
+    warmHue: [1.36, 0.95, 0.62],
     seed: 4117, // the random seed for the pipes and ducts on the walls
     dress: 0.22, // how much of the plain wall gets pipes and ducts
     // the console that cycles the guard setups and resets the deck

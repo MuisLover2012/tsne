@@ -146,7 +146,7 @@ const pressed = i => PAD.b[i] && !PAD.pb[i];
 // the menu on screen, if any: the pause menu or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["looks", "pause", "menu"]) {
+  for (const id of ["looks", "pause", "menu", "startPick"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
@@ -204,17 +204,13 @@ function padMenu(el, mx, ly, dt) {
     dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
   if (el.id === "menu") return suitPad(dx, dy, ly, dt);
   if (el.id === "looks") return looksPad(dx, dy); // the character builder and the locker (18ua) // a screen of the suit menu has its own fixed layout (18b)
+  if (el.id === "startPick" && TITLE.line >= 0) return void (pressed(0) && startPicked(true)); // the prologue's lines (18y)
+  if (settingPad(el, dx)) return; // left and right on a settings row change it (16c)
   const cur = menuMove(el, dx, dy);
   if (!cur) return;
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls
   if (pressed(0)) cur.click();
-  else if (pressed(1) || pressed(9)) {
-    if (el.id === "pause") pauseBack();
-    else if (pressed(9)) {
-      el.style.display = "none"; // the start card: Menu starts play, full screen
-      goFull();
-    }
-  }
+  else if ((pressed(1) || pressed(9)) && el.id === "pause") pauseBack();
 }
 // read the pad once a frame: sticks to move and look, buttons to act; in a menu, it moves round the menu
 function pollPad(dt) {
@@ -261,8 +257,8 @@ function pollPad(dt) {
   // look: the curve shapes the amount, the direction stays as pushed
   const c = lk ? lookCurve(lk) / lk : 0;
   PAD.boost = Math.abs(lx) > 0.92 ? Math.min(1, PAD.boost + dt * 2.5) : Math.max(0, PAD.boost - dt * 6);
-  PAD.yaw = lx * c * PAD.yawMax * (1 + 0.5 * PAD.boost);
-  PAD.pitch = ly * c * PAD.pitchMax;
+  PAD.yaw = lx * c * PAD.yawMax * SET.stick * (1 + 0.5 * PAD.boost);
+  PAD.pitch = ly * c * PAD.pitchMax * SET.stick * SET.flip;
   // sprint: click the left stick; it stays on until you let the stick go
   if (pressed(10)) PAD.sprint = !PAD.sprint;
   if (Math.hypot(mx, my) < 0.2) PAD.sprint = false;

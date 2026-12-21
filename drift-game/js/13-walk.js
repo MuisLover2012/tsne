@@ -363,8 +363,9 @@ function rayWall(x, y, dx, dy) {
 }
 // a hit on you: armour (14-armor) takes its share through the "youhurt" event, health takes the rest.
 // Returns true if it put you down. Nothing lands while P.safe (a game time) is ahead: a killcam keeps it there
-function hurtYou(dmg, how) {
+function hurtYou(dmg, how, by) {
   if (TIME < (P.safe || 0)) return false;
+  P.hurtBy = { how, name: by && by.name, d: by ? Math.hypot(by.x - P.x, by.y - P.y) : 0 }; // what the "down" screen says got you
   const h = { dmg, how };
   emit("youhurt", h);
   S.hp = Math.max(0, S.hp - Math.round(h.dmg));
@@ -372,7 +373,7 @@ function hurtYou(dmg, how) {
   snd("hurt");
   return S.hp <= 0;
 }
-// health: out of a fight you slowly heal back to half (5 at a time), and implants (stat "regen") heal all the time;
+// health: out of a fight you slowly heal back to half (a point at a time), and implants (stat "regen") heal all the time;
 // a heartbeat when you're low
 function healTick(dt) {
   const rg = stat("regen", 0);
@@ -380,8 +381,8 @@ function healTick(dt) {
   const fight = ENEMIES.some(e => !e.dead && (HOSTILE || e.aggro));
   P.regT = fight ? 0 : (P.regT || 0) + dt;
   if (P.regT > 4.5 && S.hp < Math.ceil(S.maxHp / 2)) {
-    P.regT = 3.3;
-    S.hp = Math.min(Math.ceil(S.maxHp / 2), S.hp + 5);
+    P.regT -= 0.24; // a point at a time, about four a second, so the bar fills smoothly
+    S.hp = Math.min(Math.ceil(S.maxHp / 2), S.hp + 1);
   }
   const lo = S.hp <= Math.max(1, Math.floor(S.maxHp / 3));
   document.body.classList.toggle("lowhp", lo);
@@ -475,10 +476,9 @@ function gunTick(dt) {
             P.burstLeft = Math.round(stat("burst", 1)) - 1; // the rest of the burst follows on its own
             P.cd = 0.06;
           }
-        } else if (!P.trig) {
-          sfx("empty");
-          if (S.res > 0) startReload();
-        }
+        } else if (S.res > 0) {
+          startReload(); // empty with the trigger still held: straight into a reload
+        } else if (!P.trig) sfx("empty");
       }
     }
     P.trig = true;
@@ -839,7 +839,7 @@ function walkCamera() {
   CY = P.ey;
   CHt = EYE - 0.2 * (P.cr || 0) - P.dip * 0.04 + P.vz + P.jz;
   // going down: the eye drops to the deck with a little bounce, looking up and to one side
-  const fall = P.down > 0 ? 1 - P.down / 1.6 : 0,
+  const fall = P.down > 0 ? Math.min(1, (DOWN.time - P.down) / 1.6) : 0,
     fk = Math.min(1, fall * 2.2);
   if (fall) {
     CHt += (0.1 - CHt) * fk * fk + Math.sin(Math.min(1, fall * 3) * Math.PI) * 0.03 * (1 - fk);
@@ -847,7 +847,7 @@ function walkCamera() {
     P.a += FDT * 0.35 * (1 - fk);
   }
   let ca = P.a,
-    zm = (1 + stat("zoom", 0.6) * (P.ads || 0)) * (P.fov || 1); // aiming zooms in; sprinting, sliding and dodging widen the view
+    zm = (1 + stat("zoom", 0.6) * (P.ads || 0)) * (P.fov || 1) * SET.view; // aiming zooms in; sprinting, sliding and dodging widen the view
   MUZ = P.fire > 0 ? 1 : 0;
   // third person: an over-the-shoulder camera that pulls in when a wall is behind you
   if (TPV) shoulderCam();
@@ -864,6 +864,7 @@ function walkCamera() {
   FV = H * zm;
   // head bob: one dip per step, deeper when you run (on a wall too, 15e); a dip when a slide or a dodge ends; shake when hit or firing
   const bobA =
+    SET.motion *
     Math.min(1, (P.spd || 0) / 2) *
     (P.run || (P.wall && P.wall.kind === "wallrun") ? 4.5 : 2.6) *
     (1 - 0.5 * P.cr) *
@@ -875,7 +876,7 @@ function walkCamera() {
         Math.abs(Math.sin(P.step * Math.PI)) * bobA +
         P.kick +
         P.dip * 5 +
-        (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 : 0))) |
+        (P.shake > 0 ? (Math.random() - 0.5) * P.shake * 36 * SET.motion : 0))) |
       0);
   if (CUT.on)
     HZ = ((H >> 1) + cam.sl * FV) | 0; // a scene's camera tips to look at what it frames
@@ -1924,29 +1925,31 @@ function drawCrosshair(ca, zm) {
       }
     }
   }
-  // armed charges close by: a blinking yellow marker toward each, at the edge of the view
+  // armed charges close by (at the edge of the view, the same share of it at any detail): a blinking yellow marker toward each, at the edge of the view
   for (const c of CHARGES) {
     if (c.t < c.T || Math.hypot(c.x - P.x, c.y - P.y) > 5 || Math.sin(TIME * 18) < 0) continue;
     const a = Math.atan2(c.y - P.y, c.x - P.x) - ca,
-      x0 = W / 2 + Math.sin(a) * 62,
-      y0 = H / 2 - Math.cos(a) * 50;
-    for (let k = -3; k <= 3; k++) {
-      px(x0 + k, y0 - 3, 4);
-      px(x0 + k, y0 + 3, 4);
-      px(x0 - 3, y0 + k, 4);
-      px(x0 + 3, y0 + k, 4);
+      x0 = W / 2 + Math.sin(a) * 62 * RS,
+      y0 = H / 2 - Math.cos(a) * 50 * RS,
+      q = Math.round(3 * RS);
+    for (let k = -q; k <= q; k++) {
+      px(x0 + k, y0 - q, 4);
+      px(x0 + k, y0 + q, 4);
+      px(x0 - q, y0 + k, 4);
+      px(x0 + q, y0 + k, 4);
     }
     px(x0, y0, 2);
   }
   if (P.hdT > 0) {
+    // where a hit came from: a red arc round the crosshair on that side, thick in its middle, thinning out as it fades
     const a = P.hd - ca,
-      x0 = W / 2 + Math.sin(a) * 70,
-      y0 = H / 2 - Math.cos(a) * 58;
-    for (let y = -4; y <= 4; y++)
-      for (let x = -4; x <= 4; x++) {
-        if (Math.hypot(x, y) > 4) continue;
-        if (BAY[((y & 3) << 2) | (x & 3)] < P.hdT) px(x0 + x, y0 + y, 2);
-      }
+      r = 50 * RS,
+      n = Math.round(r * 0.6);
+    for (let i = -n; i <= n; i++) {
+      const b = a + i / r,
+        thick = 6 * RS * (1 - Math.abs(i / n)) * Math.min(1, P.hdT * 1.6);
+      for (let k = 0; k < thick; k++) px(W / 2 + Math.sin(b) * (r + k), H / 2 - Math.cos(b) * (r + k), k < thick * 0.3 ? 3 : 2);
+    }
   }
 }
 // letterbox bars + soft vignette for the conversation close-up

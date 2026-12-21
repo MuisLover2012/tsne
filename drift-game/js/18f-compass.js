@@ -44,7 +44,8 @@ function compassMark(i) {
 }
 // the quest you're on (the first main one not done, else the first not done) and its next step
 function trackedStep() {
-  const q = QUEST_LOG.find(q => q.main && !questDone(q)) || QUEST_LOG.find(q => !questDone(q));
+  const here = QUEST_LOG.filter(q => (!q.level || q.level === LEVEL.id) && !questDone(q)), // the training deck's own stay on it
+    q = here.find(q => q.main) || here[0];
   return q && q.steps.find(s => !s.done());
 }
 // what the compass shows now: [{x, y, n, kind}]
@@ -55,7 +56,7 @@ function compassPoints() {
     to = st && st.where && st.where();
   if (to) pts.push({ x: to.x, y: to.y, n: typeof st.t === "function" ? st.t() : st.t, kind: "quest" });
   for (const a of LEVEL.id === "training" ? MAP_AREAS : [])
-    if (a !== here) pts.push({ ...areaMid(a), n: SEEN.has(a.n) ? a.n : "Unknown", kind: "area" });
+    if (a !== here) pts.push({ ...areaMid(a), n: SEEN.has(a.n) ? a.n : "", kind: "area" });
   for (const p of PEOPLE) if (p.role === "vendor" && !p.dead) pts.push({ x: p.x, y: p.y, n: p.name, kind: "trade" });
   return pts;
 }
@@ -77,7 +78,7 @@ function compassTick() {
     if (m.className !== cls) m.className = cls;
     if (!compassPlace(m, p.rel)) return;
     const name = p === named,
-      h = `<em>${name ? p.n : ""}</em>${p.kind === "quest" || name ? `<small>${Math.round(d)} m</small>` : ""}`;
+      h = `<em>${name ? p.n : ""}</em>${p.kind === "quest" || (name && p.n) ? `<small>${Math.round(d)} m</small>` : ""}`;
     if (m.dataset.h !== h) ((m.innerHTML = h), (m.dataset.h = h)); // only touch the page when the text changes
   });
   for (let i = pts.length; i < CMP.marks.length; i++) CMP.marks[i].style.display = "none";

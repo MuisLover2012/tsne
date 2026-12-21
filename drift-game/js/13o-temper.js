@@ -225,7 +225,7 @@ function brawlTick(p, dt) {
   sfx("impact", 0.7);
   P.shake = Math.max(P.shake || 0, 0.12);
   bark(p, ["Take that!", "Come on!", "Hah!"][(Math.random() * 3) | 0]);
-  if (hurtYou(9, "punch")) playerDown();
+  if (hurtYou(9, "punch", p)) playerDown();
 }
 // the fistfight's over: back to the day, sore and wary
 function endBrawl(p, line, fear) {

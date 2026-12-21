@@ -531,7 +531,8 @@ function downTick(dt) {
 }
 // Space (A on a pad) with no cover to vault: jump, if your feet are on the deck. A slide can be jumped out of
 function tryJump() {
-  if (P.down > 0 || P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
+  if (P.down > 0) return void (P.down < DOWN.time - DOWN.skip && (P.down = 0.01)); // down: try again now
+  if (P.drag || (P.cr > 0.6 && P.slide <= 0)) return;
   if ((P.jz > 0 || P.jv > 0) && !P.vault && wallJump()) return;
   // too early (still in the air, vaulting or dodging): remember it, and jump the moment you can
   if (P.jz > 0 || P.jv > 0 || P.vault || P.dodgeT > 0) return bufferPress("jump");

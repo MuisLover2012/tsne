@@ -98,3 +98,65 @@
 
 /* ---- the wheel: room above the top card, and the vitals under it ---- */
 #menu .hWheel { height: 440px; margin: 34px 0 36px; }
+
+/* ---- the title: the docks turn slowly behind it (js/18y-title.js), the name and the choices down the left ---- */
+body.title :is(#hud, #ammo, #cr, #stealth, #compass, #prompt, #toast, #bark, #fin) { display: none !important; }
+#startPick {
+  background: linear-gradient(90deg, rgb(5 6 11 / 0.86), rgb(5 6 11 / 0.5) 34%, rgb(5 6 11 / 0) 62%), linear-gradient(0deg, rgb(5 6 11 / 0.5), rgb(5 6 11 / 0) 30%);
+  align-items: flex-end; justify-content: flex-start; z-index: 7;
+}
+#startPick .tMenu { width: 340px; margin: 0 0 76px 84px; transition: opacity 0.7s; }
+#startPick h1 { font: 200 104px/0.9 var(--uSans); letter-spacing: 0.06em; margin: 0 0 16px -6px; color: rgb(var(--tInk, var(--ink))); text-shadow: 0 0 34px rgb(150 190 255 / 0.35); }
+#startPick p { font: 400 12px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--ink) / 0.72); margin: 0 0 40px; }
+#startPick .btn {
+  display: flex; align-items: baseline; justify-content: space-between; width: 100%; margin: 0; padding: 11px 4px; border: 0; border-top: 1px solid rgb(var(--ink) / 0.14); border-radius: 0;
+  background: none; box-shadow: none; text-align: left; font: 300 24px var(--uSans); color: var(--uInk); transition: padding 0.15s, color 0.15s;
+}
+#startPick .btn small { font: 400 12px var(--uMono); color: rgb(var(--ink) / 0.6); }
+#startPick .btn:hover, #startPick .btn.padfocus { padding-left: 16px; color: rgb(var(--hot)); outline: none !important; box-shadow: inset 2px 0 0 rgb(var(--on)), inset 60px 0 60px -50px rgb(var(--on) / 0.35); }
+#titleLine { position: absolute; left: 84px; bottom: 96px; width: 620px; font: 300 30px/1.4 var(--uSans); color: var(--uInk); text-shadow: 0 2px 14px #000; opacity: 0; pointer-events: none; }
+#startPick .tSkip { position: absolute; right: 40px; bottom: 34px; font: 400 12px var(--uMono); color: rgb(var(--ink) / 0.55); opacity: 0; transition: opacity 0.7s 1.2s; }
+#startPick.telling .tMenu { opacity: 0; pointer-events: none; }
+#startPick.telling .tSkip { opacity: 1; }
+/* a checkpoint: one small word, top left, gone in three seconds */
+#kept { left: 24px; top: 20px; font: 400 12px var(--uMono); letter-spacing: 0.1em; color: rgb(var(--ink) / 0.8); opacity: 0; pointer-events: none; text-shadow: 0 1px 3px #000; }
+body.kept #kept { animation: keptIn 3s both; }
+@keyframes keptIn { 0%, 100% { opacity: 0; } 15%, 70% { opacity: 1; } }
+
+/* ---- the pause menu: what you do on the left, how it plays on the right ---- */
+#pause { z-index: 8; }
+#pause > .pbox:not(.cbox) { width: 860px; max-width: calc(94 * var(--vw)); padding: 30px 40px 24px; }
+.pCols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; }
+.pCols .btn { font-size: 20px; padding: 10px 4px; margin: 0; }
+.pMain .btn small { float: right; font: 400 12px/28px var(--uMono); color: rgb(var(--ink) / 0.55); }
+.pMain > .btn:first-child, .pSet .setRow:first-child { border-top-color: transparent; }
+.pSet .setRow { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; font-size: 16px; padding: 8px 4px 10px; }
+.pSet .setRow b { font: 400 13px/20px var(--uMono); color: rgb(var(--ink) / 0.85); }
+.pSet .setRow i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgb(var(--ink) / 0.14); }
+.pSet .setRow u { display: block; height: 100%; border-radius: 2px; background: rgb(var(--on)); }
+.pSet #bQual { font-size: 16px; }
+.pbox .tRow.two { grid-template-columns: 1fr 1fr; margin-top: 18px; }
+
+/* the frosted glass off (a setting, or by itself when frames are slow): plain dark panes, no blur under them */
+body.plain, body.plain * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.plain.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, .introNote, #dlgName, #dlgText, #dlgOpts), body.plain :is(.pbox, .hArm) { background: rgb(12 14 22 / 0.8); }
+body.title :is(#bSave, #bLoad, #bSuit, #bReset, .pMain .tRow) { display: none; }
+
+/* ---- in play ---- */
+#ammo:empty, #cr:empty, #stealth:empty { display: none !important; }
+#hud .bl, #hud .stims, #stealth small, #ammo small, #cr small { color: rgb(var(--ink) / 0.78); }
+/* the compass: headings above the line's marks, a mark's own name well under them */
+#compass .cMark em { margin-top: 20px; font-size: 11px; }
+#compass .cMark em:empty { display: none; }
+#compass .cMark.quest em:empty + small { margin-top: 20px; }
+#compass .cMark small { font-size: 10px; color: rgb(var(--ink) / 0.72); }
+/* down: the picture closes in, and the screen says what got you */
+#fell { inset: 0; display: none; pointer-events: none; padding: 0 0 0 84px; flex-direction: column; justify-content: center; align-items: flex-start; z-index: 6;
+  background: linear-gradient(90deg, rgb(20 4 6 / 0.88), rgb(20 4 6 / 0.45) 45%, rgb(20 4 6 / 0.25)); animation: fellIn 0.9s both; }
+body.fell #fell { display: flex; }
+body.fell :is(#toast, #prompt, #stealth, #ammo, #cr, #hud, #compass, #bark) { display: none !important; }
+#fell h2 { font: 200 72px/1 var(--uSans); color: rgb(var(--ink)); margin: 0 0 14px; }
+#fell p { font: 300 24px/1.4 var(--uSans); color: rgb(var(--ink) / 0.95); margin: 0 0 8px; }
+#fell small { font: 400 15px/1.5 var(--uSans); color: rgb(var(--ink) / 0.75); max-width: 440px; }
+#fell em { font: 400 13px var(--uMono); color: rgb(var(--on)); margin-top: 30px; }
+@keyframes fellIn { from { opacity: 0; } }

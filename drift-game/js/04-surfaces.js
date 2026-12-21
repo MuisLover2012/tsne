@@ -765,7 +765,7 @@ const FLOOR_TEX = {
         if ((y & 7) === 0) return [0, 0.2]; // the gap between boards
         if (xb === 0) return [1, 0]; // a board's end
         const g = Math.sin((xb + row * 7) * 0.9 + (y & 7) * 0.3 + vnz(xb / 4, row, k, 8) * 4);
-        return [g > 0.9 ? 3 : 2, -0.3 + g * 0.08 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
+        return [g > 0.93 ? 1 : 15, -0.3 + g * 0.08 + (hsh(row, (x + off) >> 5, k) - 0.5) * 0.3];
       },
       { wear: 0.5, grain: 0.12 },
     ),

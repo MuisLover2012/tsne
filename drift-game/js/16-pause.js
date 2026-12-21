@@ -5,6 +5,8 @@ function togglePause(open = !PAUSEO) {
   PAUSEO = open;
   $("pause").style.display = open ? "flex" : "none";
   if (open) {
+    $("pause").querySelector("h2").textContent = STARTPICK ? "Settings" : "Paused"; // from the title (18y): no save, no suit
+    $("bResume").textContent = STARTPICK ? "Back" : "Resume";
     showControls(false); // always opens on its own list (16a)
     $("bEditor").textContent = PLAYTEST ? "Back to editor (O)" : "Level editor";
     freeMouse();

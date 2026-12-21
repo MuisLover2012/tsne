@@ -301,7 +301,12 @@ cast ot = ${look.out} at 20.5 3.8 face S name "Runner" voice woman chat row-ot
     talk("row-hob", "Go on, kid. The bar. Before I change my mind.", ["Thanks again, Hob.", null]); // Hob on his round, after the cells
     talk("row-tarn", "Back off. Cells are cells.", ["He owes you?", "Three cells. Since the last run."], ["Sorry.", null]);
     talk("row-venn", "Don't. Not today.", ["Need a hand?", "Three cells. You got three cells?"], ["No. Sorry.", null]);
-    talk("row-ketch", "Mind your own.", ["Just passing.", "Then pass."], ["What's this row?", "Berth Row. Beds for runners. Cheap, till you can't pay."]);
+    talk(
+      "row-ketch",
+      "Mind your own.",
+      ["Just passing.", "Then pass."],
+      ["What's this row?", "Berth Row. Beds for runners. Cheap, till you can't pay."],
+    );
     talk(
       "row-maret",
       "He's in there. I can hear him breathing.",

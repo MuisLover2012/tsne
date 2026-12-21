@@ -100,6 +100,7 @@ const MAP_AREAS = [
 const SEEN = new Set(); // the areas you've been to
 // the area a cell is in, or null
 function areaAt(x, y) {
+  if (LEVEL.id !== "training") return null; // MAP_AREAS are the training deck's
   x |= 0;
   y |= 0;
   for (const a of MAP_AREAS) for (const [x0, y0, x1, y1] of a.r) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return a;
@@ -121,6 +122,7 @@ const guardsDown = () => ENEMIES.filter(e => e.dead).length;
 const QUEST_LOG = [
   {
     id: "walk",
+    level: "training",
     n: "Walk the deck",
     main: true,
     d: "The training deck is yours to learn before you fight on it. Go round every part of it.",
@@ -128,6 +130,7 @@ const QUEST_LOG = [
   },
   {
     id: "quiet",
+    level: "training",
     n: "Quiet the deck",
     d: "The guards run the deck. Put every one of them down, loud or quiet.",
     steps: [

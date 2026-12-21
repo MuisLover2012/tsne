@@ -5,20 +5,28 @@
 // · [ ] brightness
 const TAPS = {};
 addEventListener("keydown", e => {
-  if (STARTPICK) return void ((e.code === "Digit1" || e.code === "Digit2") && startPicked(e.code === "Digit1")); // the start screen: 1 main game, 2 demo room
+  if (STARTPICK && !PAUSEO) {
+    if (e.code !== "F11" && e.code !== "F12") e.preventDefault(); // (Enter must not also press the button last clicked)
+    return void (e.repeat || titleKey(e.code)); // the title screen (18y)
+  }
   if (LOOKS.on) return void (looksKey(e.code) && e.preventDefault()); // the character builder or the locker (18ua)
   if (cutKey(e.code) || talkKey(e.code)) return void e.preventDefault();
   if (e.code === "KeyO" && PLAYTEST) return void backToEditor(); // out of a play-test, back to the editor
   if (e.code === "F5" || e.code === "F9") {
     e.preventDefault();
-    if (!e.repeat) e.code === "F5" ? saveGame() : loadGame();
+    if (!e.repeat && !STARTPICK) e.code === "F5" ? saveGame() : loadGame();
     return;
   }
   if (MENUO) return void (suitKey(e) && e.preventDefault()); // the suit menu takes the keys while open (18b-menu)
   keys[e.code] = true;
   if (PAUSEO) {
+    e.preventDefault();
     if (e.code === "Escape" || e.code === "KeyP") pauseBack();
-    else if (e.code === "Enter") togglePause(false);
+    else if (e.code === "Enter") (document.querySelector("#pause .padfocus") || $("bResume")).click();
+    else if (/^Arrow/.test(e.code)) {
+      const dx = e.code === "ArrowRight" ? 1 : e.code === "ArrowLeft" ? -1 : 0;
+      if (!settingPad($("pause"), dx)) menuMove($("pause"), dx, e.code === "ArrowDown" ? 1 : e.code === "ArrowUp" ? -1 : 0);
+    }
     keys[e.code] = false;
     return;
   }
@@ -58,10 +66,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyY" && !e.repeat) emit("tagkey", {});
   if (e.code === "KeyT" && !e.repeat && P) cycleWeapon();
   if (e.code === "BracketLeft" || e.code === "BracketRight") {
-    BRIGHT = clamp(BRIGHT + (e.code === "BracketRight" ? 0.1 : -0.1), -0.2, 0.9);
-    try {
-      localStorage.setItem("ldBright", BRIGHT.toFixed(2));
-    } catch (err) {}
+    brightStep(e.code === "BracketRight" ? 1 : -1);
     toast("Brightness " + Math.round(BRIGHT * 10 + 3) + " / 12<br><small>[ darker · ] brighter</small>", 1.5);
   }
   if (P && !e.repeat) {
@@ -91,8 +96,8 @@ addEventListener("blur", () => {
 addEventListener("mousemove", e => {
   // browsers sometimes report one huge jump when the mouse is captured: skip it rather than whip the view round
   if (document.pointerLockElement === cv && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) {
-    mdx += e.movementX;
-    mdy += e.movementY;
+    mdx += e.movementX * SET.mouse;
+    mdy += e.movementY * SET.mouse * SET.flip;
   }
 });
 cv.addEventListener("mousedown", e => {
@@ -124,20 +129,20 @@ function goFull() {
   if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {});
 }
 const WARM_SPARE = 10; // a frame that took less than this many ms has room to mesh a waiting model
-let last = performance.now(),
-  slowT = 0, // how long frames have been taking too long (seconds), to suggest a lower detail once
-  slowSaid = false;
+let last = performance.now();
 // one frame: read the pad, update (unless paused), draw, the HUD, the finishing pass. Every refresh of the screen is
 // drawn, so a fast screen (90, 120, 144 Hz) gets as many frames as the computer can make
 function frame(t) {
   const dt = clamp((t - last) / 1000, 0, 0.05),
     t0 = performance.now();
+  slowWatch(t - last); // (16c)
   last = t;
   TIME += dt;
   FDT = dt;
   pollPad(dt);
   DARK = -BRIGHT;
   const md = MODES[MODE] || MODES.walk;
+  if (STARTPICK) titleTick(dt);
   if (!PAUSEO && !MENUO) md.upd(dt * (MODE === "walk" || MODE === "ship" ? timeScale(dt) : 1));
   md.draw(dt);
   present();
@@ -145,16 +150,7 @@ function frame(t) {
   // models still to mesh: one in the spare time of a quick frame only (a person takes a few ms), so a busy frame never
   // carries one on top; anything needed before then is meshed when it is first drawn
   if (LAZY.length && performance.now() - t0 < WARM_SPARE) warmModels(2);
-  slowHint(performance.now() - t0, dt);
   requestAnimationFrame(frame);
-}
-// frames taking over 20 ms for 4 seconds of play at more than Low detail: say once where to lower it
-function slowHint(ms, dt) {
-  if (slowSaid || QUALITY === 1 || PAUSEO || MENUO || navigator.webdriver) return; // not in headless runs (smoke, screenshots)
-  slowT = ms > 20 ? slowT + dt : Math.max(0, slowT - dt);
-  if (slowT < 4) return;
-  slowSaid = true;
-  toast("Running slow? Pause and set Detail to Low", 4);
 }
 // what each mode does in a frame: on foot (the deck), or out on a spacewalk (17-eva)
 const MODES = {
@@ -223,25 +219,6 @@ if (location.hash.startsWith("#ship")) {
 }
 // the start screen: Main game (the playable intro, 18u, from scratch) or Demo room (the training deck). index.html#intro skips
 // it into the intro; any other hash, headless tools (navigator.webdriver) and coming back from a Detail change skip it
-let STARTPICK = false; // the start screen is up: Main game (the intro, from scratch) or Demo room (the training deck)
-// close the start screen and begin what was picked
-function startPicked(main) {
-  STARTPICK = false;
-  $("startPick").style.display = "none";
-  if (main)
-    introStart(true); // a new game: the character builder first (18ua)
-  else if (LEVEL.id !== "training") {
-    useLevel("training"); // back from the intro (Start over): the training deck, its first setup
-    resetRoom(SETUP_START);
-  }
-}
-// Start over (the pause menu) asks again: Main game or Demo room
-function startPickShow() {
-  STARTPICK = true;
-  $("startPick").style.display = "flex";
-}
-$("bMain").onclick = () => startPicked(true);
-$("bDemo").onclick = () => startPicked(false);
 if (location.hash === "#intro")
   introStart(!navigator.webdriver); // headless tools skip the character builder
 else if (!location.hash && !navigator.webdriver && !RESUMED) {

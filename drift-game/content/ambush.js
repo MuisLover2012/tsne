@@ -317,6 +317,7 @@
   // who don't know you're coming. In by its airlock in the west room. Where the demo room has its market a raider has stores:
   // no benches, table, garden or vending machine (cases, crates, drums and a stack stand in their places), no bench to wait on
   const T = LEVELS.training,
+    RUST = [255, 104, 58], // their lamps
     stores = { bench: "caseSeat", table: "crate", planter: "barrel", vending: "stack" };
   addLevel({
     ...T,
@@ -363,6 +364,12 @@
     ],
     setupStart: 0,
     spawn: [4.5, 1.8, Math.PI / 2],
-    grade: 1,
+    // a raider's deck: rust and red lamplight in the haze, plate and grating underfoot (no shop or garden floor)
+    acoustics: { ...T.acoustics, zones: T.acoustics.zones.filter(z => !["shop", "garden"].includes(z.name)) },
+    lamps: T.lamps.map(l => ({ ...l, i: Math.min(1, l.i * 1.15), c: l.i > 0.7 ? RUST : l.c })),
+    air: { fog: 0.13, dens: 0.09, fc: [40, 20, 18], hi: 0.5, lc: RUST },
+    warm: 0.75,
+    warmHue: [1.6, 0.7, 0.42],
+    grade: 0,
   });
 })();

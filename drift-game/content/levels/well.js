@@ -825,11 +825,11 @@
     ceil: CEIL,
     ceils, // the lift car and the docks corridor only: the hall's roof is drawn row by row as ever (js/13-walk.js)
     air: { fog: 0, dens: 0.08, fc: [26, 30, 42], hi: 0.14, hr: 0.25, lc: AMBER },
-    amb: 2.2,
+    amb: 1.7,
     gain: 3,
     litz: CEIL, // the lamps light the walls up to the roof
     fog: 0.035, // the far end of the hall stays readable from the lift
-    warm: 0.35, // lamplight turns lit surfaces amber, as in Berth Row and the Dry Cell
+    warm: 0.6, // lamplight turns lit surfaces amber, as in Berth Row and the Dry Cell
     warmHue: [1.42, 0.9, 0.5],
     seed: 4242,
     dress: 0,

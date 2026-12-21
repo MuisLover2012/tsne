@@ -1646,10 +1646,21 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         renderWalk();
         lowest = Math.min(lowest, CHt);
       }
-      sim(1.2);
-      return { down, lowest: +lowest.toFixed(2), reset: P.down <= 0 && S.hp === S.maxHp };
+      const said = document.body.classList.contains("fell") && $("fell").textContent.includes("shot you");
+      tryJump(); // Space: try again now, not when the time is up
+      sim(0.1);
+      return {
+        down,
+        said,
+        lowest: +lowest.toFixed(2),
+        reset: !document.body.classList.contains("fell") && P.down <= 0 && S.hp === S.maxHp,
+      };
     });
-    check("going down: the view sinks, then the room resets", dn.down && dn.lowest < 0.3 && dn.reset, dn);
+    check(
+      "going down: the view sinks, the screen says what got you, Space starts the room over",
+      dn.down && dn.said && dn.lowest < 0.3 && dn.reset,
+      dn,
+    );
     // ---- dynamic lights ----
     const dl = await ev(() => {
       resetRoom(0);
@@ -3794,7 +3805,7 @@ hide people
     const tough = await ev(() => {
       const r = {},
         hit = d => {
-          const h = { dmg: d, how: "bolt" };
+          const h = { dmg: d, how: "bolt", loc: "legs" }; // always the same place, so armour cuts every hit alike
           emit("youhurt", h);
           S.hp = Math.max(0, S.hp - Math.round(h.dmg));
           return h.dmg;
@@ -7640,7 +7651,8 @@ hide people
       r.wall =
         !!worn && worn !== base && worn.c.some((c, i) => c !== base.c[i] || worn.s[i] !== base.s[i]) && worn.mc[3] !== base.mc[3];
       const pt = CFL[3 * MW + 5];
-      r.floor = !Object.values(FLOOR_TEX).flat().includes(pt) && !FLT.flat().includes(pt) && pt.mc[0] === pt.c && pt.c.includes(15); // (the oil: the deck's darkest slate)
+      r.floor =
+        !Object.values(FLOOR_TEX).flat().includes(pt) && !FLT.flat().includes(pt) && pt.mc[0] === pt.c && pt.c.includes(15); // (the oil: the deck's darkest slate)
       r.kinds = ["stain", "rust", "scorch", "crack", "patch", "stripe", "dirt", "puddle", "oil"].every(k => GRIME_K[k]);
       return r;
     });
@@ -7674,7 +7686,11 @@ hide people
       r.optIn = !LEVELS.training.wear && wearGrime(LEVELS.training).length === 0; // a level without `wear` gets none
       return r;
     });
-    check("wear kit: grime on gallery faces, risers and ceilings; a level's `wear` adds base grime from its map; worn piers and rails", Object.values(wear2).every(Boolean), wear2);
+    check(
+      "wear kit: grime on gallery faces, risers and ceilings; a level's `wear` adds base grime from its map; worn piers and rails",
+      Object.values(wear2).every(Boolean),
+      wear2,
+    );
     // ---- the floor's wear (js/04j-ground.js): one soft field, no repeats, no black, dirt where it gathers ----
     const ground = await iv(() => {
       const r = {};
@@ -7700,7 +7716,11 @@ hide people
       resetRoom(0);
       return r;
     });
-    check("floor wear: every Well floor cell its own soft painted copy, no black blots, corners dirtier than the middle; a lift ride paints the rest later", Object.values(ground).every(Boolean), ground);
+    check(
+      "floor wear: every Well floor cell its own soft painted copy, no black blots, corners dirtier than the middle; a lift ride paints the rest later",
+      Object.values(ground).every(Boolean),
+      ground,
+    );
     const lamps = await iv(() => {
       const r = {},
         L = k => LAMPS.find(l => l.fl === k);
@@ -8650,8 +8670,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       const demo = LEVEL.id === "training" && !INTRO.on && !STARTPICK;
       togglePause(true);
       $("bReset").click();
-      $("bMain").click();
-      return { pick, demo, main: LEVEL.id === "berth-row" && INTRO.on && INTRO.step === 1 };
+      $("bMain").click(); // New game: the prologue's lines first, a key skips them
+      const lines = TITLE.line === 0 && LEVEL.id === "docks";
+      titleKey("Enter");
+      return { pick, demo, lines, main: LEVEL.id === "berth-row" && INTRO.on && INTRO.step === 1 };
     });
     check("Start over brings back the start screen: Main game or Demo room", Object.values(back).every(Boolean), back);
     await dc.close();

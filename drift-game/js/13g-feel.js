@@ -54,7 +54,7 @@ function gunJolt(up, roll) {
 // turn the picture for the camera tilt (CSS on the canvas, scaled up a touch so no corner shows); the HUD stays level
 let TILT_LAST = "";
 function applyTilt() {
-  const deg = clamp(P.roll + P.rollKick, -6, 6),
+  const deg = clamp(P.roll + P.rollKick, -6, 6) * SET.motion,
     s = 1 + Math.abs(Math.sin((deg * Math.PI) / 180)) * 1.9,
     t = Math.abs(deg) < 0.05 ? "" : `rotate(${(-deg).toFixed(2)}deg) scale(${s.toFixed(3)})`;
   if (t !== TILT_LAST) cv.style.transform = TILT_LAST = t;
