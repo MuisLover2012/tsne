@@ -355,7 +355,13 @@ const SHOTS = process.argv.includes("--shots");
     for (const e of ENEMIES) ((e.hp = 0), (e.dead = true));
     run(4);
   });
-  check("quiet: the card", await ev(() => AMBU.stage === 5 && $("cutTitle").style.display === "flex"));
+  check("quiet: one door left, marked", await ev(() => AMBU.stage === 5 && !!ambHoldMark() && holdDoor().hold === 0));
+  await ev(() => {
+    ambFate("both");
+    Object.assign(P, { x: 4.4, y: 21.8 });
+    run(4);
+  });
+  check("the choice: the ending's words, then the card", await ev(() => AMBU.endT > 0 && $("cutTitle").style.display === "flex"));
   check("no page errors", !errs.length, errs.slice(0, 3));
   await b.close();
   console.log(fails ? fails + " FAILED" : "PASS");

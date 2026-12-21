@@ -278,9 +278,87 @@ const FAR_STARS = Array.from({ length: 1800 }, (_, i) => {
   }
   return { d, c: hsh(i, 5, 65) < 0.08 ? 13 : 15, l: 0.6 + hsh(i, 6, 66) * 2.2 };
 });
+// the galaxy's dust: how bright the band is in each direction, worked out once as a map (longitude by latitude round the band),
+// uneven along its length with dark lanes through its middle
+const GALAXY = { w: 256, h: 48, wide: 0.62, step: 8, N: norm3([0.25, 0.85, 0.45]), map: null };
+GALAXY.U = norm3([GALAXY.N[1], -GALAXY.N[0], 0]);
+GALAXY.V = [
+  GALAXY.N[1] * GALAXY.U[2] - GALAXY.N[2] * GALAXY.U[1],
+  GALAXY.N[2] * GALAXY.U[0] - GALAXY.N[0] * GALAXY.U[2],
+  GALAXY.N[0] * GALAXY.U[1] - GALAXY.N[1] * GALAXY.U[0],
+];
+function galaxyMap() {
+  const { w, h } = GALAXY,
+    m = (GALAXY.map = new Float32Array(w * h)),
+    // soft noise that joins up round the band: nx by ny lumps
+    lump = (u, v, nx, ny, k) => {
+      const x = u * nx,
+        y = v * ny,
+        x0 = Math.floor(x),
+        y0 = Math.floor(y),
+        fx = smooth01(x - x0),
+        fy = smooth01(y - y0),
+        at = (i, j) => hsh(((i % nx) + nx) % nx, j, k);
+      return (
+        (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+      );
+    };
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const u = i / w,
+        v = j / (h - 1),
+        n = lump(u, v, 14, 4, 71) * 0.55 + lump(u, v, 34, 8, 72) * 0.3 + lump(u, v, 80, 18, 73) * 0.15,
+        lat = v * 2 - 1 + (lump(u, 0, 9, 1, 74) - 0.5) * 0.3,
+        lane = Math.exp(-(((lat - 0.06) / 0.13) ** 2)) * lump(u, v, 26, 6, 75) * 1.1;
+      m[j * w + i] =
+        Math.max(0, Math.exp(-((lat / 0.42) ** 2)) * (0.42 + n * 0.95) - 0.16 - lane * 0.5) * (1 - Math.abs(v * 2 - 1) ** 4);
+    }
+}
+// paint the band behind the stars: its brightness is read at every 8th pixel and eased between
+function drawGalaxy() {
+  if (!GALAXY.map) galaxyMap();
+  const { w, h, step, N, U, V, map, wide } = GALAXY,
+    nx = Math.ceil(W / step) + 1,
+    ny = Math.ceil(H / step) + 1,
+    g = GALAXY.grid && GALAXY.grid.length === nx * ny ? GALAXY.grid : (GALAXY.grid = new Float32Array(nx * ny));
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const sx = (i * step - W / 2) / EC.fv,
+        sy = (H / 2 - j * step) / EC.fv,
+        x = EC.f[0] + EC.r[0] * sx + EC.u[0] * sy,
+        y = EC.f[1] + EC.r[1] * sx + EC.u[1] * sy,
+        z = EC.f[2] + EC.r[2] * sx + EC.u[2] * sy,
+        l = Math.hypot(x, y, z),
+        lat = (x * N[0] + y * N[1] + z * N[2]) / l / wide;
+      if (lat <= -1 || lat >= 1) {
+        g[j * nx + i] = 0;
+        continue;
+      }
+      const a = Math.atan2(x * V[0] + y * V[1] + z * V[2], x * U[0] + y * U[1] + z * U[2]) / 6.2832 + 1;
+      g[j * nx + i] = map[((((lat + 1) / 2) * (h - 1) + 0.5) | 0) * w + (((a * w) | 0) % w)];
+    }
+  const c14 = shade(14, 0, 0, 0); // the darks of one grey-blue, looked up in place (shade(14, 4.7 - k * 2.6) written out)
+  for (let j = 0; j < ny - 1; j++)
+    for (let i = 0; i < nx - 1; i++) {
+      const a = g[j * nx + i],
+        b = g[j * nx + i + 1],
+        c = g[(j + 1) * nx + i],
+        d = g[(j + 1) * nx + i + 1];
+      if (a + b + c + d < 0.02) continue; // clear sky
+      for (let y = 0, py = j * step; y < step && py < H; y++, py++) {
+        const l = a + ((c - a) * y) / step,
+          r = (b + ((d - b) * y) / step - l) / step;
+        for (let x = 0, px = i * step; x < step && px < W; x++, px++) {
+          const k = l + r * x;
+          if (k > 0.02) FB[py * W + px] = c14 + ((37.6 - k * 20.8 + BAY[((py & 3) << 2) | (px & 3)]) | 0);
+        }
+      }
+    }
+}
 // the sky behind a space cutscene's fleet: dark, with stars and far lights
 function fleetSky() {
   FB.fill(shade(0, 2.2, 0, 0));
+  drawGalaxy();
   ZBUF.fill(0);
   DEP.fill(60);
   const dot = (d, c, l) => {

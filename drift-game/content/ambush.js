@@ -3,7 +3,7 @@
 // lane lights come out of the dark: a fight you cannot win. The runner dies, the hit blows everyone apart inside her: you
 // land in the cockpit behind its low wall, unseen; the man is thrown aft, where the boarders take him at once and carry
 // him across to their big ship. Then you: take a gun from the footlocker, clear your own ship of the ones they left to
-// strip her, cross to their ship on a spacewalk (more of them on the way) and fight on aboard. No goal for it yet.
+// strip her, cross to their ship on a spacewalk (more of them on the way) and get past their crew to what they took him for: the hold at the back, and a choice (`hold`).
 // It all plays in first person, round you, with no cutscenes: the people act in life scenes (content/life/ambush.js).
 // Only data here: the words, the fight in space, the crossing, and the levels (your runner at her berth, boarded, their ship).
 (() => {
@@ -31,7 +31,7 @@
     });
 
   window.AMBUSH_DATA = {
-    // the quest in the log while it runs: no goal yet, just where you are in it
+    // the quest in the log while it runs: where you are in it
     quest: {
       id: "ambush",
       n: "Dead in the lane",
@@ -43,7 +43,9 @@
         "Clear your ship",
         "Take a vac suit off one of them (search a body)",
         "Cross to their ship",
-        "Fight through their ship",
+        "Get past their crew",
+        "Open the door they are guarding",
+        "Decide about the man and the box",
       ],
     },
     // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
@@ -183,8 +185,49 @@
       level: "spacer-deck",
       hatch: "Their airlock · cut in",
       in: "You cycle their lock by hand. Warm air, and voices somewhere ahead.",
-      clear: "Quiet. Nobody left standing on this deck.",
+      clear: "Quiet. One door on this deck is still shut.",
       card: "To be continued",
+    },
+    // the hold behind that door, and how the story ends for now (js/18zb-hold.js; who is there and what they say:
+    // content/life/their-hold.js)
+    hold: {
+      door: [7, 20], // the cell of the shut door
+      doorName: "Heavy door",
+      busy: "not while they hunt you",
+      room: [0.9, 15.9, 7.1, 31], // x0, y0, x1, y1
+      near: [6.4, 20.5, 1.5], // you come in: Oru speaks
+      warnAt: 4, // so many of them down, and Oru speaks over the speaker
+      warn: "Whoever you are. There are people back here who never held a gun. Please.",
+      count: ["Nobody", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Too many"],
+      none: "You walked past my whole crew, and nobody is dead. So you can listen. I'm Oru. This is my ship.",
+      some: "%. I counted them on the speaker. You could have kept going, and you stopped. I'm Oru. This is my ship.",
+      all: "%. I counted them on the speaker, one by one. There's nobody left to send. I'm Oru. This is my ship.",
+      say: {
+        both: "Then carry this too: in ten days this lamp goes out. Take our launch. Nobody will stop you.",
+        man: "...That's not what he said you'd do. Take our launch. And runner? If it wakes up, I'll tell it who left it here.",
+        box: "He stays, then. He'll eat what we eat. But that box has buried everyone who carried it. Take our launch.",
+      },
+      go: "The launch is warm. Go, before I change my mind.",
+      end: {
+        both: [
+          "You take the launch, with the man and the box beside you.",
+          "Behind you their lamps go out, one row at a time.",
+          "The Concord is six hours ahead. He says you did well. He does not say at what.",
+        ],
+        man: [
+          "You take the launch, with the man, and without the box.",
+          "He says nothing for an hour. Then he asks what they told you.",
+          "Far behind you, in a cold room, a small light blinks twice.",
+        ],
+        box: [
+          "You take the launch, with the box on the seat beside you.",
+          "Nobody knows your name yet. By tomorrow everybody will be looking for it.",
+          "An hour out, the small light on it blinks twice. Then it waits, as if it is your turn.",
+        ],
+      },
+      fade: 1.6, // seconds to black and back
+      line: 4.6, // and for each line
+      card: 5,
     },
   };
 
@@ -329,7 +372,22 @@
     market: null,
     wait: null,
     chests: [{ x: 32, y: 30.6, n: "Supply chest", items: { cells: 24, stim: 1, seal: 1 } }],
-    props: T.props.filter(p => p[0] !== "console").map(p => (stores[p[0]] ? [stores[p[0]], ...p.slice(1)] : p)),
+    life: "spacer-deck", // the hold at the back (content/life/their-hold.js)
+    props: T.props
+      .filter(p => p[0] !== "console" && !(p[1] < 7.2 && p[2] > 15.8)) // the hold has its own things: bedrolls round a lamp
+      .map(p => (stores[p[0]] ? [stores[p[0]], ...p.slice(1)] : p))
+      .concat([
+        ["caseSeat", 2.75, 23.5, 0],
+        ["caseSeat", 5.85, 25.2, Math.PI / 2],
+        ["caseSeat", 1.45, 26.6, Math.PI / 2],
+        ["bedroll", 1.5, 27.9, 0],
+        ["bedroll", 5.6, 27.3, 0],
+        ["bedroll", 5.0, 29.2, 0.5],
+        ["bedroll", 3.0, 29.0, Math.PI / 2],
+        ["barrel", 1.3, 17.2, 0],
+        ["stack", 2.4, 16.5, 0],
+        ["crate", 5.9, 17.0, 0],
+      ]),
     setups: [
       {
         name: "Their ship",
@@ -366,10 +424,17 @@
     spawn: [4.5, 1.8, Math.PI / 2],
     // a raider's deck: rust and red lamplight in the haze, plate and grating underfoot (no shop or garden floor)
     acoustics: { ...T.acoustics, zones: T.acoustics.zones.filter(z => !["shop", "garden"].includes(z.name)) },
-    lamps: T.lamps.map(l => ({ ...l, i: Math.min(1, l.i * 1.15), c: l.i > 0.7 ? RUST : l.c })),
+    lamps: T.lamps
+      .filter(l => !(l.x < 7.2 && l.y > 15.8))
+      .map(l => ({ ...l, i: Math.min(1, l.i * 1.15), c: l.i > 0.7 ? RUST : l.c }))
+      .concat([
+        { x: 3.6, y: 26, r: 6.5, i: 1, c: [255, 176, 92] }, // the one warm lamp, over the people
+        { x: 4.2, y: 21.6, r: 4, i: 0.7, c: [255, 176, 92] }, // and its spill on whoever stands at the door
+      ]),
     air: { fog: 0.13, dens: 0.09, fc: [40, 20, 18], hi: 0.5, lc: RUST },
     warm: 0.75,
     warmHue: [1.6, 0.7, 0.42],
+    tints: [{ r: [0.9, 15.9, 7.3, 31], warm: 0.55, hue: [1.36, 0.95, 0.62] }], // the hold: lamplight like a home, not an alarm
     grade: 0,
   });
 })();

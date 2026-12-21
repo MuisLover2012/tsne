@@ -152,7 +152,7 @@ const FALL_POSES = {
   sag: FP([0.22, 0.08, 0.1], [0.2, 0.5, 0.15], "sag", "soft", "loose", "loose"),
   knees: FP([0.3, 0.1, 0.15], [0.2, 0.45, 0.2], "kneel", "deep", "loose", "flare"),
   hips: FP([0.35, 0.15, 0.2], [0.1, 0.3, 0.2], "sat", "deep", "flare", "loose"),
-  chestSide: FP([0.2, 0.1, 0.1], [0, 0, 0.1], "curl", "bent", "loose", "drape"),
+  chestSide: FP([0.2, 0.1, 0.1], [0, 0.15, 0.1], "curl", "bent", "side", "across"),
   downSide: FP([0.1, 0, 0], [0, -0.1, 0], "curl", "eased", "under", "drape"),
   restSide: FP([0.2, -0.1, 0], [0.3, 0.3, 0.35], "over", "drag", "under", "drape"),
   restSide2: FP([0.05, -0.1, -0.1], [-0.2, 0.15, 0.4], "sat", "straight", "brace", "side"),

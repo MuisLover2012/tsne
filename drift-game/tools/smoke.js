@@ -5242,6 +5242,62 @@ hide people
       return r;
     });
     check("a gate holds a life scene's clock until it is opened", stg.clamped && stg.opens, stg);
+    // how the first story ends (18zb): the hold's door opens unseen, Oru's line knows how many lie on the deck, each answer has its
+    // ending, the choice is kept in a save, and you end up free by the airlock
+    const hold = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), MODES[MODE].upd(1 / 60));
+        };
+      ambushTry("deck");
+      const H = AMBUSH_DATA.hold,
+        door = () => CUR.things.find(t => t.n === H.doorName);
+      r.shut = holdDoor().hold === 0 && door().x > 0;
+      HOSTILE = true;
+      door().f();
+      r.notHunted = holdDoor().hold === 0;
+      HOSTILE = false;
+      door().f();
+      r.opens = holdDoor().hold === 1 && AMBU.stage === 5;
+      S.armed = true;
+      for (const [x, y] of [
+        [6.3, 20.6],
+        [4.4, 21.8],
+      ]) {
+        Object.assign(P, { x, y, a: 2.3 });
+        step(15);
+      }
+      r.gunDown = !S.armed && lifeOf("their-hold").state === "run";
+      r.none = CHATS["hold-oru"]().text === H.none;
+      const live = ENEMIES;
+      for (const e of live) e.dead = true;
+      r.all = CHATS["hold-oru"]().text === H.all.replace("%", "Seven");
+      r.ends = ["both", "man", "box"].every(k => H.end[k].length === 3 && H.say[k]);
+      for (const e of live) e.dead = false;
+      const f = chatFind();
+      chatStart(f);
+      r.talk = f.id === "oru" && document.body.classList.contains("talking");
+      talkSkip();
+      talkPick(3);
+      talkSkip();
+      talkPick(1);
+      talkSkip();
+      talkPick(0);
+      r.chose = AMBU.fate === "man" && !TALK.p;
+      r.saved = SAVERS.ambush.save().fate === "man";
+      step(Math.ceil((H.fade * 2 + H.line * 3 + H.card + 0.5) * 60));
+      r.over = AMBU.ended && AMBU.endT < 0 && INTRO.fade === 0 && P.x < 6 && P.y < 3 && !ENEMIES.length && holdDoor().hold === 0;
+      emit("newgame");
+      r.fresh = !AMBU.fate && !AMBU.stage;
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "the raiders' hold: the door opens when no one hunts you, guns down, Oru counts the fallen, your choice is the ending",
+      Object.values(hold).every(Boolean),
+      hold,
+    );
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)
     const sky = await ev(() => {
       resetRoom(0);
@@ -8729,6 +8785,37 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return { pick, demo, lines, main: LEVEL.id === "berth-row" && INTRO.on && INTRO.step === 1 };
     });
     check("Start over brings back the start screen: Main game or Demo room", Object.values(back).every(Boolean), back);
+    // the settings change what they say and are kept; an empty gun with the trigger still held reloads by itself; each lit level or
+    // room washes its own colour (16c, 13-walk)
+    const sets = await dp.evaluate(() => {
+      const r = {},
+        was = { ...SETI };
+      settingStep("mouse", 1);
+      r.up = SETI.mouse === was.mouse + 1 && SET.mouse > SETTINGS[0].v[was.mouse];
+      settingStep("flip", 1);
+      r.flip = SET.flip === -SETTINGS[2].v[was.flip];
+      r.kept = JSON.parse(localStorage.getItem("drift.set")).mouse === SETI.mouse;
+      settingStep("panes", 2 - SETI.panes);
+      r.plain = SET.panes === "off" && document.body.classList.contains("plain");
+      Object.assign(SETI, was);
+      settingsApply();
+      r.back = !document.body.classList.contains("plain");
+      startPicked(false);
+      togglePause(false);
+      LEVEL.tints = [{ r: [P.x - 1, P.y - 1, P.x + 1, P.y + 1], warm: 0.5, hue: [1, 1, 1] }];
+      const w0 = TINT.warm;
+      FDT = 1 / 60;
+      TINT.of = LEVEL.id;
+      levelWash();
+      r.eases = Math.abs(TINT.warm - w0) < 0.1 && TINT.warm !== w0;
+      delete LEVEL.tints;
+      return r;
+    });
+    check(
+      "settings: speeds, flip and glass change, are kept and go back; a room's own light eases in",
+      Object.values(sets).every(Boolean),
+      sets,
+    );
     await dc.close();
   });
   await section("stairs", async () => {

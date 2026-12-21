@@ -767,6 +767,19 @@ function reflectFloor(CE) {
     }
   }
 }
+// the colour of the light on lit surfaces: the level's (`warm`, `warmHue`), or the room's you stand in if the level gives it one
+// (`tints: [{ r: [x0, y0, x1, y1], warm, hue }]`), eased as you walk from one to the other
+const TINT = { of: null, warm: 0, hue: [1, 1, 1] };
+function levelWash() {
+  const T = (LEVEL.tints || []).find(t => P.x > t.r[0] && P.x < t.r[2] && P.y > t.r[1] && P.y < t.r[3]),
+    warm = (T || LEVEL).warm || 0,
+    hue = T ? T.hue : LEVEL.warmHue || STAGE.warm.hue,
+    k = TINT.of === LEVEL.id ? Math.min(1, FDT * 1.6) : 1;
+  TINT.of = LEVEL.id;
+  TINT.warm = LEVEL.tints ? TINT.warm + (warm - TINT.warm) * k : warm;
+  for (let i = 0; i < 3; i++) TINT.hue[i] = LEVEL.tints ? TINT.hue[i] + (hue[i] - TINT.hue[i]) * k : hue[i];
+  if (TINT.warm > 0.01) washLight(TINT.warm, TINT.hue);
+}
 // draw the room from your eye (or over your shoulder in third person): walls, floors, props, people, sparks, the gun
 function renderWalk() {
   if (CUT.on && CUT.sc.space) return cutRenderSpace(); // a cutscene out in space (18p)
@@ -794,7 +807,7 @@ function renderWalk() {
   else if (LIFE.stage)
     stageFront(LIFE.stage.sc, LIFE.stage.t); // a life scene's own light and flash (18v lifeStage)
   else {
-    if (LEVEL.warm) washLight(LEVEL.warm, LEVEL.warmHue || STAGE.warm.hue); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
+    levelWash(); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
     talkBars(cam.tk);
   }
   if (P.down > 0 || cam.tk > 0) return;

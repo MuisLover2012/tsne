@@ -24,7 +24,9 @@
     room: [1, 1, 6, 5],
     door: 3,
     walls: "room",
-    amb: 0.95,
+    amb: 0.8,
+    warm: 0.45,
+    warmHue: [0.95, 1.2, 0.66],
     props: [
       // the north wall: ledgers on a shelf, the terms by the desk, the safe in the corner with cargo boxes beside it
       ["wallShelf", 1.6, 1.07, S, 0.7],

@@ -178,6 +178,7 @@ function returnTill(q) {
 function startTalk(p, node) {
   emit("talk", { who: p });
   TALK.p = p;
+  document.body.classList.add("talking"); // the fight's read-outs step aside (css/screens.css)
   p.path = null;
   p.vx = p.vy = 0;
   p.mv = false;
@@ -267,6 +268,7 @@ function talkSel(i) {
 function endTalk() {
   talkSkip();
   TALK.p = null;
+  document.body.classList.remove("talking");
   $("dlg").style.display = "none";
   if (cv.requestPointerLock && !padOn()) cv.requestPointerLock();
 }

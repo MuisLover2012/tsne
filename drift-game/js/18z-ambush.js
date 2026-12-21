@@ -6,7 +6,7 @@
 //   first person: the people act in life scenes, content/life/ambush.js; no cutscenes)
 // 2 aboard your dead runner, behind the cockpit's low wall: take your sidearm from the footlocker, clear the boarders left aboard
 // 3 out of her lock on a spacewalk, past their suits on the hull, to their airlock (an EVA_DOORS hatch, 17-eva)
-// 4 aboard their ship (the demo deck's hull), fighting on; once it's quiet, a card. Words, places, fights: content/ambush.js.
+// 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
 // index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|eva|deck one part.
 const AMBU = {
   stage: 0,
@@ -18,7 +18,8 @@ const AMBU = {
   said: 0,
   flakT: 0,
   wave: 0,
-  cardT: -1,
+  fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
+  endT: -1, // the ending's clock
   startAt: -1,
   off: false,
   hold: null,
@@ -47,9 +48,20 @@ function ambQuest(on) {
       { t: D.steps[4], done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
       { t: D.steps[5], done: () => AMBU.stage >= 4 },
       { t: D.steps[6], done: () => AMBU.stage >= 5 },
+      {
+        t: D.steps[7],
+        done: () => AMBU.stage >= 5 && !!lifeOf("their-hold") && lifeOf("their-hold").state !== "wait",
+        where: ambHoldMark,
+      },
+      { t: D.steps[8], done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
     ],
   });
 }
+// the shut door on their deck (the compass mark)
+const ambHoldMark = () => {
+  const [x, y] = AMBUSH_DATA.hold.door;
+  return LEVEL.id === AMBUSH_DATA.deck.level ? { x: x + 0.5, y: y + 0.5 } : null;
+};
 // do you own a suit that holds air (your own hangs in the pawn shop: theirs is the one to take, 18e-loot)
 const ambSuited = () => GEAR_ST.own.some(id => GEAR[id] && GEAR[id].slot === "suit");
 // the nearest body that still wears its suit (the compass mark while you have none)
@@ -424,7 +436,6 @@ on("built", () => {
 function ambTick(dt) {
   if (AMBU.startAt >= 0) return ambHandover();
   if (AMBU.hold) return ambHoldTick();
-  if (AMBU.cardT >= 0) return ambCard(dt);
   if (MODE !== "walk" || CUT.on || !ENEMIES.length || ENEMIES.some(e => !e.dead)) return;
   if (AMBU.stage === 2 && LEVEL.id === AMBUSH_DATA.ship.level) {
     AMBU.cleared = true;
@@ -433,21 +444,10 @@ function ambTick(dt) {
     toast(AMBUSH_DATA.ship.clear, 5);
   } else if (AMBU.stage === 4 && LEVEL.id === AMBUSH_DATA.deck.level) {
     AMBU.stage = 5;
-    AMBU.cardT = 0;
     toast(AMBUSH_DATA.deck.clear, 4);
   }
 }
 on("tick", d => ambTick(d.dt));
-// the card once their deck is quiet: it fades in over the frame and out again, and you're free
-function ambCard(dt) {
-  const t = (AMBU.cardT += dt),
-    k = clamp(Math.min((t - 2) / 0.8, (8 - t) / 0.8), 0, 1),
-    el = $("cutTitle");
-  el.style.display = k > 0 ? "flex" : "none";
-  el.innerHTML = `<div><h1>${AMBUSH_DATA.deck.card}</h1></div>`;
-  el.style.opacity = k.toFixed(2);
-  if (t >= 8) AMBU.cardT = -1;
-}
 // your runner made afresh (a load, going down aboard or out there): once she's cleared she stays clear (the boarders lie where
 // they stood, their suits still on them to take), and you're by the lock
 on("reset", () => {
@@ -500,14 +500,23 @@ on("newgame", () => {
   AMBU.stage = 0;
   AMBU.startAt = -1;
   AMBU.hold = null;
-  AMBU.cardT = -1;
+  Object.assign(AMBU, { endT: -1, fate: null, ended: false });
   ambQuest(false);
 });
 saveable(
   "ambush",
-  () => ({ stage: AMBU.stage, gun: AMBU.gun, cleared: AMBU.cleared, flying: AMBU.flying }),
+  () => ({ stage: AMBU.stage, gun: AMBU.gun, cleared: AMBU.cleared, flying: AMBU.flying, fate: AMBU.fate }),
   d => {
-    Object.assign(AMBU, { stage: d.stage || 0, gun: !!d.gun, cleared: !!d.cleared, flying: !!d.flying, cardT: -1, hold: null });
+    Object.assign(AMBU, {
+      stage: d.stage || 0,
+      gun: !!d.gun,
+      cleared: !!d.cleared,
+      flying: !!d.flying,
+      hold: null,
+      fate: d.fate || null,
+      ended: !!d.fate,
+      endT: -1,
+    });
     ambQuest(AMBU.stage > 0);
     if (AMBU.stage === 1 && AMBU.flying)
       ambFlight(); // saved mid-run: the run starts again

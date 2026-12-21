@@ -117,7 +117,9 @@
     walls: "club",
     ceil: 1.6,
     air: { fog: 0.3, dens: 0.11, fc: [34, 22, 30], hi: 0.3, hr: 0.3, lc: AMBER },
-    amb: 1.0,
+    amb: 0.35,
+    warm: 0.45, // smoke and rose light on the boards
+    warmHue: [1.4, 0.76, 0.82],
     gain: 1.9,
     seed: 913,
     dress: 0,

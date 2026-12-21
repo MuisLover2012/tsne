@@ -170,7 +170,7 @@
     walls: "ship",
     ceil: 1.0,
     air: { fog: 0.2, dens: 0.1, fc: [10, 18, 50], hi: 0.4, lc: NIGHT },
-    amb: 1.0,
+    amb: 0.5,
     grade: 1, // night-blue: everything cold but the work lights and screens
     gain: 1.7,
     seed: 417,

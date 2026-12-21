@@ -105,8 +105,15 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
   with the gun away · LT aim · A jump or vault (talk or use where a prompt shows) · B punch (hold behind someone:
   takedown) · X reload · Y swap to the sidearm (hold: put the gun away or draw it) · RB dodge · LB noise-maker ·
   d-pad up next variant · d-pad down: tap a stim, hold to bandage · d-pad left: tap for third person, hold to lean left · d-pad right lean right · View suit menu · Menu pause.
-- **No start card**: the game opens straight on the training deck; the first click goes full screen and takes the
-  mouse. The pause menu's **Controls** opens the controls screen (`js/16a-controls.js`): a drawn controller with a
+- **The title** (`js/18y-title.js`, look in `css/screens.css`): the game opens on the docks, live behind the menu: Continue (your
+  newest save), New game, Training deck, Settings. New game says the prologue's lines one by one (any key skips them), then the
+  builder at the mirror. The story keeps a checkpoint in every new place (`CHECK`, shown as "Saved"), which is what Continue loads.
+  A headless page skips the title and stands on the training deck.
+- **Settings** (`js/16c-settings.js`, in the pause menu and on the title): mouse and stick speed, flipped look, view width, camera
+  motion, frosted glass, brightness. Kept in the browser. `slowWatch` turns the frosted glass off by itself when frames stay slow.
+- **Screens scale**: every menu is laid out for 1280x720 and scaled to your window by `--uiK` (`UIK`, 01-core; `css/screens.css`).
+  Inside `.ui` use `calc(N * var(--vw))`, never `vw`.
+- The pause menu's **Controls** opens the controls screen (`js/16a-controls.js`): a drawn controller with a
   line from every button to what it does (a tap, and what holding it does; table `PAD_SCHEME`), and a tab with the
   keys (`KEY_SCHEME`). It opens on the controller's tab when you hold one; B or Esc steps back (`pauseBack`). The pause menu's **Start over** (`startOver`, 15b) puts you back at
   level 1 with every point given back and unlimited points (test mode), in a fresh room. The game starts in test mode
@@ -1076,6 +1083,7 @@ you, more so if they were close.
 | 16-pause | the pause menu |
 | 16a-controls | the controls screen in the pause menu: the pad's buttons on a drawing (`PAD_SCHEME`, `padDrawing`) and the keys (`KEY_SCHEME`) |
 | 16b-text | text options in the pause menu (`TEXT`: size `TEXT_SIZES`, glass backing `TEXT_GLASS`, look `TEXT_LOOKS`; `textApply` sets `--tS`, `--tA` and the `tGlass` / `tHolo` classes on body; kept in localStorage `drift.text`). The look is the "text you can read" section at the end of `css/style.css` |
+| 16c-settings | the settings rows (`SETTINGS`, values in `SET`): mouse, stick, flip, view width, camera motion, frosted glass, brightness; `slowWatch` drops the glass when frames stay slow |
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
 | 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
@@ -1140,6 +1148,8 @@ you, more so if they were close.
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18z-ambush | the ambush after the intro (`AMBU`, saved): the hand-over from the dock, aboard with the man, the flight you lose (waves, the big hull's guns), the boarding held in first person (`ambHoldTick`: helm, closet, louvres), your boarded runner (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=flight|blast|ship|eva|deck` |
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
+| 18zb-hold | how the first story ends: the shut door on the raiders' ship, the speaker's warning, guns down in the hold, what you tell Oru (`ambFate`) and the ending (`holdEnd`); data `AMBUSH_DATA.hold` |
+| 18y-title | the title over the live docks (`TITLE`), the prologue's lines, Continue (`titleSave`), checkpoints (`CHECK`) |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
@@ -1423,9 +1433,19 @@ you out on a spacewalk, sealed into their suit
 (`ambush-crossing`: four suits on their hull) to their airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra
 hatches in 17-eva), "cut in": their ship inside is the demo room's deck (`spacer-deck`, a copy of `training` with seven
 spacers; where the demo has its market a raider has stores: cases, crates, drums and a stack in place of the benches, the
-table, the plants and the vending machine, and no bench to wait on). When it's quiet, the card "To be continued". No goal yet (sem). The quest "Dead in the lane" tracks the steps. Saved
-(`ambush`: stage, gun, cleared, flying). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
+table, the plants and the vending machine, and no bench to wait on). How it ends is
+**The hold** below. The quest "Dead in the lane" tracks the steps. Saved
+(`ambush`: stage, gun, cleared, flying, fate). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
 `AMBU.off` so the intro still ends on its own card there.
+
+**The hold** (`js/18zb-hold.js`, words in `AMBUSH_DATA.hold`, people and talks in `content/life/their-hold.js`): one door on their deck is
+shut. E opens it when no one hunts you, so you can clear the deck or slip past it. With four of them down a voice on the speaker asks
+you to stop. Behind the door are the ones who don't fight, round the ship's last warm lamp; your gun stays down. Oru, whose ship it
+is, says how many of the crew you left lying, why they took the box (told, never proven: a made mind that could build a fire without
+fuel; the man says cargo) and asks what you take: both, only the man, or only the box (`AMBU.fate`, saved). The picture goes black,
+that ending's three lines come and go, "To be continued", and you are by their airlock, free to walk. A room can have its own light
+in a level with `tints: [{ r: [x0, y0, x1, y1], warm, hue }]` (`levelWash`, 13-walk), which is how the hold turns from alarm red to
+lamplight as you step in.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)
 - One engine for every puff, spark and plume, on the deck and in space. Each kind is a row of data in `FXK`: how it moves

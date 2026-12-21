@@ -92,6 +92,11 @@ Each layer only uses the ones below it.
   voices and the station's own tongues (corp, market, hull). Next: a tongue per faction once factions land.
 - [ ] Later: quests, factions, more of drift-fp's world (each only once the systems above are solid). How to design quests and the game around them: `DESIGN.md` (lessons from Cyberpunk 2077 and Bethesda games, rules, a quest template, five pitches). Code it asks for: reading a stat inside a chat, late messages on the runner's screen, one quest's outcome changing another.
 
+- [x] **An improvement pass over everything (sem, 21 Dec 2026).** Menus that scale and fit, clean guns and sleeves, rooms and guards you
+      can read in the dark, a light of its own for each place, a galaxy band in space; a title, settings, Continue and checkpoints; who
+      shot you, a down screen, reload on an empty trigger; bodies that crumple and flinch where they are hit (`js/13r-falls.js`); the
+      ambush ends in a choice (`js/18zb-hold.js`). Next: what follows each ending on the Concord.
+
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.
 - Any number a system wants to change goes through `stat()`.

@@ -22,7 +22,9 @@
     room: [1, 1, 5, 5],
     door: 3,
     walls: "bath",
-    amb: 1.0,
+    amb: 0.8,
+    warm: 0.4, // cold green clinic light
+    warmHue: [0.8, 1.12, 1.02],
     props: [
       // the curtained bay: two cots behind the long curtain, a stool
       ["bed", 1.25, 1.6, 0],

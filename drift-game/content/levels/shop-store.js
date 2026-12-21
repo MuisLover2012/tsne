@@ -22,7 +22,9 @@
     room: [1, 1, 6, 5],
     door: 3,
     walls: "corr",
-    amb: 0.95,
+    amb: 0.75,
+    warm: 0.4,
+    warmHue: [0.85, 1.12, 1.06],
     props: [
       // the north wall: the ration board, then racks of tins and packs
       ["noticeBoard", 1.9, 1.03, S, 0.4],
