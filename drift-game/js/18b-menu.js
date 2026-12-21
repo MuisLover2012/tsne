@@ -217,6 +217,20 @@ const ARMOR_ROWS = [
   ["Arms", "arms"],
   ["Legs", "legs"],
 ];
+// one stat's card on the Character screen: its points as ten pips, and what it feeds, read live
+function statCard(g, rows, row) {
+  const lv = rankOf(g);
+  return (
+    `<section class="chCard"><header><b>${STAT_BY[g].n}</b><em>${lv} / 10</em></header><div class="chPips">` +
+    Array.from({ length: 10 }, (_, i) => `<i${i < lv ? ' class="lit"' : ""}></i>`).join("") +
+    `</div><table class="sTable">` +
+    rows
+      .filter(r => !(r[4] && BACKGROUND))
+      .map(([l, k, base, f]) => row(l, f(stat(k, base)), Math.abs(stat(k, base) - base) > 1e-6 ? "changed" : ""))
+      .join("") +
+    `</table></section>`
+  );
+}
 let BACKGROUND = null; // who you are when it is not a build: { n, d } (the story sets it, 18za)
 const SUIT_TABS = [
   {
@@ -225,31 +239,22 @@ const SUIT_TABS = [
       const b = BACKGROUND || BUILDS[BUILD],
         row = (l, v, c = "") => `<tr class="${c}"><td>${l}</td><td>${v}</td></tr>`;
       return (
-        `<div class="sCols"><div class="sDet">` +
-        `<canvas class="sPortrait" id="sPortrait" width="240" height="300"></canvas>` +
-        `<h3>Drifter</h3><p class="sNote">Your name comes with character creation. Change what you wear under Inventory.</p>` +
-        `<p><b>Background:</b> ${b.n}<br><small>${b.d}</small></p>` +
+        `<div class="sCols chCols"><div class="sDet chYou">` +
+        `<canvas class="sPortrait" id="sPortrait" width="300" height="260"></canvas>` +
+        `<h3>${b.n}</h3><p class="chBack">${b.d}</p>` +
         `<table class="sTable">` +
         row("Health", Math.ceil(S.hp) + " / " + S.maxHp) +
         row("Chest armour", armorNow().n + (armorNow().dur ? " · " + Math.ceil(S.ap) + " / " + armorNow().dur : "")) +
-        ARMOR_ROWS.map(([l, loc]) => row(l, Math.round(armorCut(armorAt(loc)) * 100) + "% stopped")).join("") +
         row("Damage taken", pct(stat("dmgTaken", 1)) + " after armour") +
         row("Power cells", String(S.cr)) +
         row("Ammo", S.mag + " + " + S.res) +
-        row("Skill points", SK.free ? "test mode: no limit" : skillPtsFree() + " free") +
-        `</table></div><div class="sDet"><h3>Stats</h3><table class="sTable">` +
-        SUIT_STATS.map(
-          ([g, rows]) =>
-            `<tr class="sGroup"><th colspan="2">${STAT_BY[g].n} · ${rankOf(g)} / 10</th></tr>` +
-            rows
-              .filter(r => !(r[4] && BACKGROUND))
-              .map(([l, k, base, f]) => {
-                const v = stat(k, base);
-                return row(l, f(v), Math.abs(v - base) > 1e-6 ? "changed" : "");
-              })
-              .join(""),
-        ).join("") +
-        `</table><p class="sNote">Highlighted: changed by your build, gun, armour or skills.</p></div></div>`
+        row("Skill points", SK.free ? "no limit" : skillPtsFree() + " free") +
+        `</table><div class="chArm">` +
+        ARMOR_ROWS.map(([l, loc]) => `<span><b>${Math.round(armorCut(armorAt(loc)) * 100)}%</b>${l}</span>`).join("") +
+        `</div><p class="sNote">How much of a hit there your armour stops.</p>` +
+        `</div><div class="chStats">` +
+        SUIT_STATS.map(([g, rows]) => statCard(g, rows, row)).join("") +
+        `<p class="sNote">A dot marks what your build, gun, armour or skills have changed.</p></div></div>`
       );
     },
     // your portrait: your body in what you wear, turning
@@ -283,11 +288,11 @@ const SUIT_TABS = [
         MAP_AREAS.map(a =>
           sBtn(
             "i:" + a.n,
-            `<span>${SEEN.has(a.n) ? a.n : "Unknown"}</span>${a === here ? "<em>you</em>" : ""}`,
+            `<span>${SEEN.has(a.n) ? a.n : "Not been there"}</span>${a === here ? "<em>you</em>" : ""}`,
             "sItem" + (a.n === id ? " on" : "") + (SEEN.has(a.n) ? "" : " empty"),
           ),
         ).join(""),
-        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><p class="sNote">You: the red arrow. Doors: red. The picked area is lit. The mini-map (PLAN step 4) will use this too.</p>`,
+        `<h3>${CUR ? CUR.n : "Map"}</h3><canvas id="sMap"></canvas><div class="mapLegend"><span><i class="you"></i>You</span><span><i></i>Doors</span><span><i class="pick"></i>The picked area</span></div>`,
       );
     },
     after() {
@@ -560,7 +565,9 @@ function suitPad(dx, dy, ly, dt) {
   const el = $("menu");
   suitNav(dx, dy);
   if (Math.abs(ly) > 0.2) {
-    const sc = [...el.querySelectorAll(".eqInfo, .sBody, .panel")].find(x => x.scrollHeight > x.clientHeight + 2);
+    const sc = [...el.querySelectorAll(".eqInfo, .sDet, .skCard, .chStats, .sBody, .panel")].find(
+      x => x.scrollHeight > x.clientHeight + 2,
+    );
     if (sc) sc.scrollTop += ly * 700 * dt;
   }
   const acts = suitActs();

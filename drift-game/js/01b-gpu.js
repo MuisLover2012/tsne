@@ -151,7 +151,8 @@ function gpuBuild(gl) {
   tex("uDlut", 1024, 32, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, DLUT);
   tex("uDpr", DPR.length / 3, 1, gl.RGB32F, gl.RGB, F, DPR);
   const g = { gl, T, U: {}, glw: [0, H - 1] }; // glw: the rows of the halo texture that may hold glow
-  for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uGrade uBk uFog uGk uDith uFc uTint uDofs".split(" ")) g.U[n] = U(n);
+  for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uGrade uBk uFog uGk uDith uFc uTint uDofs".split(" "))
+    g.U[n] = U(n);
   gl.uniform1i(g.U.uW, W);
   gl.uniform1i(g.U.uH, H);
   gl.uniform1i(g.U.uBW, BW);

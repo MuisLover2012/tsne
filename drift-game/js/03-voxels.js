@@ -1579,7 +1579,7 @@ function voxSeen(cx, cy, r) {
   return 0;
 }
 // tilt [tx,ty]: lean toward that direction by |tilt| radians, pivoting on the feet, so people keep their size
-function drawVox(m, cx, cy, fa, flash, oz, tilt) {
+function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
   oz = (oz || 0) + FHO(cx, cy); // standing on a floor that is higher or lower than yours
   if (m.lo) {
     const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
@@ -1644,11 +1644,14 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt) {
       return nz > 0.5 ? -0.3 : nz < -0.5 ? 1.25 : 0.32 - ((n[0] * KL[0] + n[1] * KL[1]) / l) * 0.62;
     });
   const f = m.faces,
-    // your own gun and hands never sink below a faint suit light, however dark it gets; dk: a model that sits darker;
+    // your own gun and hands never sink below a faint suit light, however dark it gets, and people no darker than
+    // darkest (personLight); dk: a model that sits darker;
     // vmin: one that never draws brighter than this (the brown package stays brown in a torch beam)
     light = Math.max(
       m.vmin ?? -99,
-      Math.min(m === GUNM ? 1.15 : 99, lightAt(cx, cy, ctY)) + (m.dk || 0) - MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
+      Math.min(m === GUNM || m === GUNM.adsM ? 1 : darkest, lightAt(cx, cy, ctY)) +
+        (m.dk || 0) -
+        MUZ * Math.max(0, 1 - ctY / 3) * 1.4,
     ),
     pts = [
       [0, 0, 0],

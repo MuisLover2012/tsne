@@ -84,7 +84,7 @@ body.aiming #prompt {
   transform: translateX(-50%);
   font-size: 18px;
   text-align: center;
-  width: min(90vw, 620px);
+  width: min(calc(90 * var(--vw)), 620px);
   display: none;
   line-height: 1.35;
   background: #0b0c14c4;
@@ -100,7 +100,7 @@ body.aiming #prompt {
 }
 @keyframes bars {
   to {
-    height: 11vh;
+    height: calc(11 * var(--vh));
   }
 }
 @keyframes subin {
@@ -292,8 +292,8 @@ body.lastbreath #lowv {
 }
 .box {
   padding: 28px 30px;
-  width: min(92vw, 640px);
-  max-height: 94vh;
+  width: min(calc(92 * var(--vw)), 640px);
+  max-height: calc(94 * var(--vh));
   overflow: auto;
 }
 .sw button {
@@ -388,7 +388,7 @@ h2 {
 }
 .pbox {
   padding: 22px 26px;
-  width: min(92vw, 420px);
+  width: min(calc(92 * var(--vw)), 420px);
   text-align: center;
 }
 #hud .bar {
@@ -463,7 +463,7 @@ h2 {
   left: 50%;
   bottom: 4%;
   transform: translateX(-50%);
-  width: min(640px, 92vw);
+  width: min(640px, calc(92 * var(--vw)));
   font-family: "Pixelify Sans", monospace;
   color: var(--w);
   background: #1a1c2ce8;
@@ -529,7 +529,7 @@ h2 {
 
 /* menus with a pad: the focused button, and panels that scroll */
 .padfocus { outline: 2px solid #73eff7 !important; outline-offset: 2px; }
-.pbox { max-height: 92vh; overflow-y: auto; }
+.pbox { max-height: calc(92 * var(--vh)); overflow-y: auto; }
 /* the suit menu (18b-menu): quiet and exact. Bone-white type on near black, hairlines instead of boxes, one red
    mark for where you are and what you pick. No glow. Colours, fonts and sizes are the variables below */
 #menu {
@@ -562,8 +562,8 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
   background: none;
   border: 0;
   box-shadow: none;
-  width: min(94vw, 1080px);
-  max-height: 92vh;
+  width: min(calc(94 * var(--vw)), 1080px);
+  max-height: calc(92 * var(--vh));
   overflow-y: auto;
   padding: 8px 4px;
   font: 400 15px/1.6 var(--sBody);
@@ -636,7 +636,7 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 
 /* the wheel the suit menu opens on: a fine ring, a screen at each point, the log in the centre */
 .sHub { display: flex; flex-direction: column; align-items: center; gap: 44px; font-family: var(--sBody); color: var(--sInk); }
-.hWheel { position: relative; width: min(94vw, 860px); height: 480px; }
+.hWheel { position: relative; width: min(calc(94 * var(--vw)), 860px); height: 480px; }
 .hRing { position: absolute; left: 50%; top: 50%; width: 340px; height: 340px; transform: translate(-50%, -50%); overflow: visible; }
 .hRing .r1 { stroke: rgb(var(--ink) / 0.30); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .hRing .r2 { stroke: rgb(var(--ink) / 0.10); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -725,7 +725,7 @@ h2 { font-size: 28px; }
 #lowv { background: radial-gradient(ellipse at center, #0000 55%, rgb(var(--on) / 0.40) 100%); }
 
 /* talking */
-#dlg { font-family: var(--uSans); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); padding: 22px 28px; backdrop-filter: blur(10px); text-shadow: none; width: min(720px, 92vw); }
+#dlg { font-family: var(--uSans); background: var(--uBg); border: 0; border-top: 1px solid var(--uLine); padding: 22px 28px; backdrop-filter: blur(10px); text-shadow: none; width: min(720px, calc(92 * var(--vw))); }
 #dlgName { font: 400 10px var(--uMono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--uOn); margin-bottom: 8px; }
 #dlgText { font: 300 20px/1.45 var(--uSans); color: var(--uInk); margin-bottom: 14px; }
 #dlgOpts li { font: 400 15px var(--uSans); padding: 8px 10px; color: rgb(var(--ink) / 0.70); border-top: 1px solid var(--uLine); }
@@ -736,7 +736,7 @@ h2 { font-size: 28px; }
 
 /* the start card and the pause menu */
 #pause { background: rgb(var(--bg) / 0.70); backdrop-filter: blur(6px) grayscale(0.5); }
-.pbox { width: min(92vw, 460px); text-align: left; }
+.pbox { width: min(calc(92 * var(--vw)), 460px); text-align: left; }
 .pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
 .pbox .btn:hover, .pbox .btn.padfocus { background: none; color: rgb(var(--hot)); padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
 .pbox .btn { transition: padding 0.15s, color 0.15s; }
@@ -751,12 +751,12 @@ h2 { font-size: 28px; }
 .suit .eqCat { font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); padding: 6px 0; border-bottom: 1px solid transparent; }
 .suit .eqCat.on { color: var(--sInk); border-bottom-color: var(--sOn); }
 .suit .eqCat.padfocus { outline: none !important; color: rgb(var(--hot)); }
-.eqList { display: flex; flex-direction: column; max-height: min(46vh, 420px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.20) transparent; padding-right: 6px; }
+.eqList { display: flex; flex-direction: column; max-height: min(calc(46 * var(--vh)), 420px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.20) transparent; padding-right: 6px; }
 .eqList .sItem { flex-wrap: wrap; }
 .eqList .sItem small { order: 3; width: 100%; padding-left: 0; text-transform: none; letter-spacing: 0; font: 400 12px var(--sBody); }
 .eqList .sItem:last-child { border-bottom: 1px solid var(--sLine); }
 .eqRight { display: grid; grid-template-rows: auto 1fr; }
-#eqPrev { width: 100%; aspect-ratio: 760 / 420; background: radial-gradient(ellipse at 50% 62%, rgb(var(--ink) / 0.15) 0, transparent 62%); image-rendering: pixelated; }
+#eqPrev { width: 100%; aspect-ratio: 700 / 600; background: radial-gradient(ellipse at 50% 62%, rgb(var(--ink) / 0.15) 0, transparent 62%); image-rendering: pixelated; }
 .eqInfo h3 { font: 300 36px/1.1 var(--sHead); letter-spacing: -0.02em; color: var(--sInk); margin: 0 0 4px; }
 .eqInfo > small { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sDim); }
 .eqInfo p { margin: 12px 0 0; max-width: 62ch; color: rgb(var(--ink) / 0.80); }
@@ -779,7 +779,7 @@ h2 { font-size: 28px; }
 .eqStats i { display: block; height: 2px; background: var(--sLine); }
 .eqStats b { display: block; height: 100%; background: var(--sInk); }
 .eqRight { align-content: start; }
-#eqPrev { max-height: 38vh; object-fit: contain; }
+#eqPrev { max-height: calc(38 * var(--vh)); object-fit: contain; }
 /* pad keys drawn as small keycaps: on action buttons and in the hint line */
 .pg { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 8px; border: 1px solid rgb(var(--ink) / 0.40); border-radius: 9px;
   font: normal 500 10px/14px var(--sMono, monospace); letter-spacing: 0; text-align: center; color: var(--sInk, rgb(var(--ink))); text-transform: none; }
@@ -801,7 +801,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 #cutTitle { display: none; inset: 0; align-items: center; justify-content: center; text-align: center; z-index: 6; pointer-events: none; }
 #cutTitle h1 { font: 300 44px/1.1 var(--uSans); letter-spacing: -0.02em; color: var(--uInk); margin: 0 0 10px; }
 #cutTitle small { font: 400 12px var(--uMono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--uDim); }
-#cutSub { display: none; left: 50%; bottom: 3.2%; transform: translateX(-50%); width: min(820px, 90vw); text-align: center;
+#cutSub { display: none; left: 50%; bottom: 3.2%; transform: translateX(-50%); width: min(820px, calc(90 * var(--vw))); text-align: center;
   font: 300 22px/1.4 var(--uSans); color: var(--uInk); z-index: 6; pointer-events: none; }
 #cutSub b { display: block; font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); margin-bottom: 4px; }
 #cutSkip { display: none; right: 24px; top: 20px; font: 400 11px var(--uMono); letter-spacing: 0.14em; text-transform: uppercase;
@@ -1241,7 +1241,7 @@ body #dlgCol {
   position: absolute;
   left: 3.5%;
   bottom: 16%;
-  width: min(380px, 32vw);
+  width: min(380px, calc(32 * var(--vw)));
 }
 body #dlgText {
   margin: 0 0 10px;
@@ -1254,7 +1254,7 @@ body #dlgOpts {
   padding: 6px 0;
   background: linear-gradient(90deg, rgb(var(--bg) / 0.55), rgb(var(--bg) / 0));
   border-left: 1px solid rgb(var(--ink) / 0.25);
-  max-height: 36vh;
+  max-height: calc(36 * var(--vh));
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -1281,7 +1281,7 @@ body #dlg > small {
    screen's own edges instead of being cut off by a hard line; the top fades softly as it scrolls away, and the bottom
    sinks under the key hint's dark fade. Picks and highlights in the menu are orange, not red */
 #menu .panel.suit {
-  max-height: 100vh;
+  max-height: calc(100 * var(--vh));
   box-sizing: border-box;
   padding-top: 40px;
   -webkit-mask-image: linear-gradient(transparent, #000 36px);
@@ -1290,7 +1290,7 @@ body #dlg > small {
 #menu { --on: 255 150 60; --sOn: rgb(var(--on)); --sBad: rgb(var(--on)); }
 
 /* ===== the controls screen (16a): a drawn controller with a label for every button, or the list of keys ===== */
-.cbox { width: min(96vw, 860px); max-height: 94vh; overflow-y: auto; text-align: left; padding: 28px 34px; }
+.cbox { width: min(calc(96 * var(--vw)), 860px); max-height: calc(94 * var(--vh)); overflow-y: auto; text-align: left; padding: 28px 34px; }
 .ctlTabs { display: flex; gap: 8px; margin: 0 0 16px; }
 .ctlTabs .btn { margin: 0; padding: 8px 16px; font-size: 14px; border-radius: 999px; border: 1px solid var(--uLine); background: none; color: var(--uInk); }
 .ctlTabs .btn.on { background: rgb(var(--hot) / 0.16); border-color: rgb(var(--hot) / 0.6); }
@@ -1354,8 +1354,8 @@ body #bark { transform: translate(-50%, -100%) perspective(900px) var(--tR) scal
 body #cr { bottom: 14px; }
 body #ammo { bottom: calc(18px + 34px * var(--tS)); }
 body #stealth { bottom: 14px; }
-body #cutSub { width: fit-content; max-width: min(760px, 80vw); bottom: 4%; font-size: 19px; }
-body #toast { width: fit-content; max-width: min(90vw, 620px); }
+body #cutSub { width: fit-content; max-width: min(760px, calc(80 * var(--vw))); bottom: 4%; font-size: 19px; }
+body #toast { width: fit-content; max-width: min(calc(90 * var(--vw)), 620px); }
 body #hud { width: max-content; }
 body .introNote { border: 0; }
 /* the glass */
@@ -1434,7 +1434,7 @@ body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-ori
 .lkKeys { margin-top: 12px; color: var(--uDim); font: 400 11px var(--uMono); }
 #lkPrev { width: 300px; height: 400px; align-self: center; cursor: grab; }
 /* the builder at the mirror: the panel on the left over the game, your reflection drawn over the glass */
-#looks.lkBuild { background: linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 45%); justify-content: flex-start; padding-left: 4vw; }
+#looks.lkBuild { background: linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 45%); justify-content: flex-start; padding-left: calc(4 * var(--vw)); }
 #looks.lkBuild #lkPrev { display: none; }
 #lkMirror { display: none; z-index: 39; image-rendering: pixelated; }
 .lkTabs { display: flex; gap: 18px; margin: 14px 0 0; font: 500 13px var(--uSans); }
@@ -1443,7 +1443,7 @@ body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-ori
 .lkPts { margin: 10px 0 0; font: 400 12px var(--uMono); color: rgb(var(--on)); }
 .lkSec { margin: 10px 0 2px 10px; font: 500 11px var(--uMono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--uDim); }
 .lkDesc b { display: block; margin-top: 4px; font-weight: 500; color: rgb(var(--on)); }
-#looks.lkBuild .lkPane { padding: 24px 30px; max-height: 94vh; }
+#looks.lkBuild .lkPane { padding: 24px 30px; max-height: calc(94 * var(--vh)); }
 #looks.lkBuild .lkRow { padding: 4px 10px; font-size: 13px; }
 #looks.lkBuild h2 { font-size: 26px; margin-bottom: 2px; }
 #looks.lkBuild .lkRows { margin: 8px 0 4px; }

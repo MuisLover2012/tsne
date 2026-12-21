@@ -106,9 +106,13 @@ function toggleGun() {
   snd(S.armed ? "draw" : "holster");
 }
 // ===== combat =====
+// the darkest someone is ever drawn, by how far off they are: a person stays a readable shape in the darkest room (your
+// suit picks them out), and a guard who is after you stands out a little more
+const personLight = (x, y, after) => (after ? 0.7 : 0.95) + 0.05 * Math.hypot(x - CX, y - CY);
+// draw a guard
 function drawEnemy(e) {
   const b = enemyBody(e);
-  return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean);
+  return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean, personLight(b.x, b.y, e.aggro && !e.dead));
 }
 // someone going down (a guard or one of the market's people): they topple away from the shot (ddx, ddy), faster as
 // they fall, and come to rest lying with their lowest point on the deck. Returns the lean and the lift for drawVox

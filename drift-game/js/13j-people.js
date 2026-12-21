@@ -483,7 +483,7 @@ function drawPerson(p) {
   const v = p.vox;
   if (p.dead) {
     const t = topple(p, v.idle, p.fa); // falls like a guard (13-walk), resting on the deck
-    return drawVox(v.idle, p.x, p.y, p.fa, false, t.oz, t.lean);
+    return drawVox(v.idle, p.x, p.y, p.fa, false, t.oz, t.lean, personLight(p.x, p.y));
   }
   let m, bp;
   if (p.act === "hands") m = v.hands;
@@ -492,10 +492,8 @@ function drawPerson(p) {
   else bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p));
   if (bp) m = bp.m;
   const fk = Math.max(0, (p.fl || 0) / 0.25);
-  return drawVox(m, p.x, p.y, p.fa, p.flash > 0, bp ? bp.oz : 0, [
-    p.vx * 0.04 + p.fdx * 0.35 * fk,
-    p.vy * 0.04 + p.fdy * 0.35 * fk,
-  ]);
+  const lean = [p.vx * 0.04 + p.fdx * 0.35 * fk, p.vy * 0.04 + p.fdy * 0.35 * fk];
+  return drawVox(m, p.x, p.y, p.fa, p.flash > 0, bp ? bp.oz : 0, lean, personLight(p.x, p.y));
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {

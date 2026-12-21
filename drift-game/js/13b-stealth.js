@@ -548,8 +548,8 @@ function barkShow() {
     n = tt.length ? tt.findIndex(x => x > TIME - best.barkAt) : -1,
     shown = n < 0 ? best.bark : best.bark.slice(0, Math.max(1, n - 1));
   if (el.textContent !== shown) el.textContent = shown;
-  el.style.left = r.left + clamp(best.rect.scx, 40, W - 40) * SCALE + "px";
-  el.style.top = r.top + Math.max(24, best.rect.top - 14) * SCALE + "px";
+  el.style.left = (r.left + clamp(best.rect.scx, 40, W - 40) * SCALE) / UIK + "px";
+  el.style.top = (r.top + Math.max(24, best.rect.top - 14) * SCALE) / UIK + "px";
 }
 // the icons over heads: calls, finish marks, the guards' awareness
 function stealthIcons() {

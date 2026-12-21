@@ -168,7 +168,7 @@ for (let y = 0; y < H; y++)
 for (let k = 0; k < 512; k++) {
   const v = Math.min(1, k / 255);
   // faded: blacks lifted a touch, everything above them darker and flatter, highlights rolled off
-  CRV[k] = Math.min(255, Math.round(255 * (0.035 + 0.86 * Math.pow(v, 1.3)) + (k > 255 ? (k - 255) * 0.25 : 0)));
+  CRV[k] = Math.min(255, Math.round(255 * (0.035 + 0.9 * Math.pow(v, 1.18)) + (k > 255 ? (k - 255) * 0.25 : 0)));
 }
 for (let k = 0; k < 65536; k++) GRN[k] = Math.round((Math.random() + Math.random() + Math.random() - 1.5) * 9);
 // the old dot-dither look: after the grade each pixel is pulled toward the nearest colour of the base palette (and the
@@ -554,7 +554,8 @@ function glwRows(a, b) {
   if (a < GLWR[0]) GLWR[0] = a;
   if (b > GLWR[1]) GLWR[1] = b;
 }
-let SCALE = 1;
+let SCALE = 1,
+  UIK = 1; // how big the type and menus are drawn: laid out for a 1280x720 window and scaled with it (css zoom on .ui)
 // fill the window: the biggest size that fits whole (not only whole multiples, which left wide borders)
 function resize() {
   SCALE = Math.max(innerWidth / W, innerHeight / H); // cover the window: a sliver of the edges is cut off, never bars
@@ -566,6 +567,8 @@ function resize() {
   cv.style.width = W * SCALE + "px";
   cv.style.height = H * SCALE + "px";
   CVR = null;
+  UIK = Math.min(3, Math.max(0.7, Math.min(innerWidth / 1280, innerHeight / 720)));
+  document.documentElement.style.setProperty("--uiK", UIK.toFixed(3));
 }
 addEventListener("resize", resize);
 // the screen canvas's place on the page, kept until the window changes: reading it fresh every frame, after the HUD

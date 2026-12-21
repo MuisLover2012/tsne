@@ -438,7 +438,17 @@ function viewBuild(V) {
       ]);
     ships.sort((a, b) => a[2] - b[2]);
     for (const [u, v, size, kind, yaw] of ships)
-      viewHull(L, windowHull(kind, rnd), u, v, size, yaw ?? heading + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.5, def.dim || 0, rnd);
+      viewHull(
+        L,
+        windowHull(kind, rnd),
+        u,
+        v,
+        size,
+        yaw ?? heading + (rnd() - 0.5) * 0.5,
+        (rnd() - 0.5) * 0.5,
+        def.dim || 0,
+        rnd,
+      );
   }
   // shuttles: a hull of their own, sliding along their layer
   for (const s of V.shuttles || []) {

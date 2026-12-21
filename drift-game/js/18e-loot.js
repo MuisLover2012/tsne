@@ -155,7 +155,7 @@ const SEARCH_TAB =
         items
           .map(x => sBtn("i:" + x.id, `<span>${x.n}</span><small>${x.q}</small>`, "sItem" + (x === it ? " on" : "")))
           .join("") +
-        `</div></div><div class="eqRight"><canvas id="eqPrev" width="760" height="420"></canvas>` +
+        `</div></div><div class="eqRight"><canvas id="eqPrev" width="700" height="600"></canvas>` +
         `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
         sBtn("take", "Take it", "btn alt") +
         (items.length > 1 ? sBtn("all", "Take everything", "btn") : "") +

@@ -1,0 +1,100 @@
+/* ===== the screens, laid out. Loaded after style.css, which holds the look (glass, hologram, valve glow); this file holds
+   where things sit and how big they are. Everything is laid out for a 1280 x 720 window and scaled with the window by
+   --uiK (resize in 01-core), so type and menus are the same share of the screen on a laptop and on a big monitor.
+   Inside anything scaled, use calc(N * var(--vw)) and var(--vh) for a share of the window, never plain vw or vh. ===== */
+:root { --uiK: 1; --vw: calc(1vw / var(--uiK)); --vh: calc(1vh / var(--uiK)); }
+.ui:not(#barT, #barB, #lkMirror), .introNote { zoom: var(--uiK); }
+
+/* ---- the suit menu's screens: tabs on top, the page between, the key hint at the foot. Nothing slides under the hint:
+   a column that is too long scrolls by itself ---- */
+#menu .panel.suit {
+  width: min(calc(94 * var(--vw)), 1200px);
+  height: calc(100 * var(--vh));
+  max-height: 860px;
+  padding: 26px 0 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#menu .sTabs { flex: none; margin-bottom: 18px; gap: 30px; }
+#menu .sTabs.many { gap: 28px; flex-wrap: nowrap; }
+#menu .sTabs .sTab { white-space: nowrap; }
+#menu .sTabs:has(> :nth-child(7)) { gap: 24px; }
+#menu .sTabs:has(> :nth-child(7)) .sTab:not(.sBack) { font-size: 19px; }
+#menu .sTabs.many .sTab:not(.sBack) { font-size: 16px; }
+#menu .suit .sTab { padding: 4px 0 12px; }
+#menu .sBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#menu .suit > .sHint, #menu .suit:has(.skStat) > .sHint { position: static; flex: none; padding: 14px 0 0; font-size: 11px; color: rgb(var(--ink) / 0.72); }
+#menu .sCols { flex: 1; min-height: 0; gap: 22px; }
+#menu .sCols > div { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ink) / 0.25) transparent; }
+/* the panes behind menu text are darker than the HUD's, so thin type stays readable over a bright room */
+#menu .sCols > div, #menu .eqWrap > div, #menu .skStage {
+  background: linear-gradient(150deg, rgb(26 30 42 / 0.82), rgb(12 14 22 / 0.8) 55%, rgb(18 20 30 / 0.82));
+  border: 1px solid rgb(var(--ink) / 0.08);
+}
+#menu .sItem small, #menu .sDet small, #menu .sItem em { color: rgb(var(--ink) / 0.62); }
+#menu .sItem.empty span { color: rgb(var(--ink) / 0.42); }
+
+/* ---- Character: you, turning, over your vitals; the five stats as cards beside it ---- */
+#menu .chCols { grid-template-columns: 330px 1fr; }
+#menu .chYou { display: flex; flex-direction: column; }
+#menu .chYou .sPortrait { width: 100%; height: 184px; flex: none; object-fit: contain; float: none; margin: 0 0 6px; }
+#menu .chYou h3 { font-size: 27px; margin: 0 0 2px; }
+#menu .chYou .chBack { margin: 0 0 6px; font-size: 13px; line-height: 1.4; color: rgb(var(--ink) / 0.72); }
+#menu .chYou .chBack b { color: var(--sInk); font-weight: 500; }
+#menu .sTable { margin: 0; }
+#menu .sTable td { padding: 4px 0; font-size: 13.5px; }
+#menu .sCols > .chStats { background: none; border: 0; box-shadow: none; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+#menu .chCard { padding: 11px 20px 7px; border-radius: 16px; border: 1px solid rgb(var(--ink) / 0.08);
+  background: linear-gradient(150deg, rgb(26 30 42 / 0.82), rgb(12 14 22 / 0.8)); }
+#menu .chCard header { display: flex; align-items: baseline; gap: 10px; }
+#menu .chCard header b { font: 300 22px/1.2 var(--sHead); }
+#menu .chCard header em { margin-left: auto; font: 400 13px var(--sMono); color: rgb(var(--on)); }
+#menu .chCard .chPips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 6px 0 3px; }
+#menu .chCard .chPips i { height: 4px; border-radius: 2px; background: rgb(var(--ink) / 0.13); }
+#menu .chCard .chPips i.lit { background: rgb(var(--on)); box-shadow: 0 0 6px rgb(var(--on) / 0.55); }
+#menu .chCard tr:last-child td { border-bottom: 0 !important; }
+#menu .chArm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 4px; }
+#menu .chArm span { font: 400 10px var(--sMono); letter-spacing: 0.06em; text-transform: uppercase; color: rgb(var(--ink) / 0.62); }
+#menu .chArm b { display: block; font: 300 19px/1.2 var(--sHead); letter-spacing: 0; color: var(--sInk); }
+
+/* ---- Inventory: the list, the picked thing turning beside its numbers, what you wear along the foot ---- */
+#menu .eqWrap { flex: 1; min-height: 0; grid-template-columns: 330px 1fr; gap: 22px; }
+#menu .eqWrap > div { min-height: 0; padding: 16px 20px; }
+#menu .eqLeft { display: flex; flex-direction: column; }
+#menu .eqCats { flex: none; gap: 2px 14px; margin-bottom: 8px; }
+#menu .suit .eqCat { letter-spacing: 0.06em; }
+#menu .eqList { flex: 1; min-height: 0; max-height: none; }
+#menu .eqRight { grid-template-rows: none; grid-template-columns: 1.05fr 1fr; gap: 24px; align-content: stretch; align-items: center; }
+#menu #eqPrev { max-height: 100%; align-self: center; }
+#menu .eqInfo { max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+#menu .eqWorn { flex: none; margin-top: 12px; padding-top: 10px; }
+#menu .suit .eqSlot { padding: 2px; gap: 2px; }
+#menu .eqSlot canvas, #menu .eqSlot i { height: 44px; width: auto; max-width: 100%; margin: 0 auto; }
+#menu .eqSlot small { letter-spacing: 0.06em; color: rgb(var(--ink) / 0.62); }
+
+/* ---- Skills: the tree gets the whole pane, its card on the right, the stat's bar under it ---- */
+#menu .sTop { flex: none; margin: 0 0 10px; color: rgb(var(--ink) / 0.75); }
+#menu .skStage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 22px 16px; border-radius: 22px; }
+#menu .skStage .skHead { height: auto; max-width: none; flex: none; position: absolute; left: 24px; top: 16px; width: 236px; z-index: 2; pointer-events: none; }
+#menu .skStage .skBody { flex: 1; height: auto; min-height: 0; margin: 0; align-items: stretch; gap: 18px; }
+#menu .skStage .skTreeWrap { height: auto; }
+#menu .skStage .skCard { width: 320px; height: auto; padding: 20px 22px; background: rgb(8 9 14 / 0.72); }
+#menu .skStage .tLab { font-size: 14px; width: 118px; }
+#menu .skStage .skWorld .tNeed { font-size: 11px; color: rgb(var(--ink) / 0.6); }
+#menu .skStage .skWorld .tNeed.ok { color: rgb(var(--on)); }
+#menu .skStage .tLab.locked { color: rgb(var(--ink) / 0.55); }
+#menu .skStat { flex: none; }
+
+/* ---- Map ---- */
+#menu #sMap { max-width: 100%; max-height: calc(100% - 100px); object-fit: contain; }
+#menu .mapLegend { display: flex; gap: 22px; margin: 12px 0 0; font: 400 12px var(--sMono); color: rgb(var(--ink) / 0.7); }
+#menu .mapLegend i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 2px; vertical-align: -1px; background: rgb(232 87 58); }
+#menu .mapLegend i.you { background: none; width: 0; height: 0; border-radius: 0; border: 5px solid transparent; border-left: 10px solid rgb(232 87 58); margin-right: 2px; }
+#menu .mapLegend i.pick { background: rgb(var(--ink) / 0.25); }
+
+/* ---- the wheel: room above the top card, and the vitals under it ---- */
+#menu .hWheel { height: 440px; margin: 34px 0 36px; }

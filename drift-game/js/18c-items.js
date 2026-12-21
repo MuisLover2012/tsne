@@ -498,7 +498,7 @@ function previewLoop(now) {
   const dt = Math.min(0.1, (now - (PREV_T || now)) / 1000);
   PREV_T = now;
   PREV_A += (PAD.rx || 0) * 3 * dt;
-  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A)); // drawn again only when it turns
+  if (PREV.a !== PREV_A) drawVoxTurn(PREV.cv, PREV.m, (PREV.a = PREV_A) + PREV.side); // drawn again only when it turns
   requestAnimationFrame(previewLoop);
 }
 // drag a preview with the mouse to turn it
@@ -515,7 +515,8 @@ function itemModel(it) {
 function showPreview(cv, it) {
   if (!cv || !it) return;
   const on = !!PREV;
-  PREV = { cv, m: itemModel(it) };
+  const m = itemModel(it);
+  PREV = { cv, m, side: m.Y > m.Z * 1.5 ? 0.55 : 0 }; // long things (guns) start turned further, to show their side
   if (!on) requestAnimationFrame(previewLoop);
 }
 
@@ -557,7 +558,7 @@ function equipDraw() {
         ),
       )
       .join("") +
-    `</div></div><div class="eqRight"><canvas id="eqPrev" width="760" height="420"></canvas>` +
+    `</div></div><div class="eqRight"><canvas id="eqPrev" width="700" height="600"></canvas>` +
     `<div class="eqInfo"><h3>${it.n}</h3><small>${it.q}</small><p>${it.d}</p>` +
     (it.stats
       ? `<table class="eqStats">${it.stats

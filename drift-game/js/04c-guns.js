@@ -718,31 +718,48 @@ const GUN_PARTS = {
 function gunArms(set, lk, lh) {
   const sk = lk.glove ?? lk.skin,
     sl = lk.suit,
+    dim = NEXT[sl], // the sleeve is the suit's darker shade, so an arm this close doesn't outshine the room
+    // a round forearm that thins toward the wrist: a stripe in the suit's colour along its top, creases across it, a
+    // cuff, then the glove. It runs back past your eye, so its cut end never shows
     arm = (x0, x1, y1, z1) => {
-      for (let y = 0; y <= y1; y++) {
+      for (let y = -YOFF; y <= y1; y++) {
         const t = y / y1,
           x = Math.round(x0 + (x1 - x0) * t),
           z = Math.round(z1 * t),
-          th = Math.round(9 - t * 3.5);
-        set(x - th, x + th, y, y, Math.max(0, z - th), z + th, t > 0.82 ? sk : sl); // the cuff of the glove at the wrist
+          cuff = t > 0.7 && t <= 0.82,
+          crease = t < 0.7 && (y + YOFF) % 9 < 2,
+          r = 7.6 - t * 2.4 + (cuff ? 1 : crease ? -0.8 : 0);
+        for (let d = -Math.floor(r); d <= r; d++) {
+          const w = Math.round(Math.sqrt(r * r - d * d)),
+            c = t > 0.82 ? sk : cuff ? 15 : crease ? NEXT[dim] : dim;
+          if (z + d < 0) continue;
+          set(x - w, x + w, y, y, z + d, z + d, c);
+          if (d > r - 2.5 && c === dim) set(x - 1, x + 1, y, y, z + d, z + d, sl);
+        }
       }
+    },
+    // a hand's block with its long edges rounded off
+    palm = (x0, x1, y0, y1, z0, z1) => {
+      set(x0 + 1, x1 - 1, y0, y1, z0, z1, sk);
+      set(x0, x1, y0, y1, z0 + 1, z1 - 1, sk);
     };
   arm(52, 33, 44, 6);
-  set(24, 36, 46, 58, 2, 14, sk); // right hand round the grip
+  palm(24, 36, 46, 58, 2, 14); // right hand round the grip
   set(22, 23, 58, 68, 15, 17, sk); // the thumb along the side
   set(36, 37, 62, 66, 9, 11, sk); // trigger finger
   if (!lh) {
     arm(6, 26, 44, 4);
-    set(20, 30, 48, 60, 0, 10, sk); // left hand cupping the right
+    palm(20, 30, 48, 60, 0, 10); // left hand cupping the right
     set(24, 36, 58, 60, 2, 12, sk);
   } else {
     arm(4, 26, lh - 8, 10);
-    set(23, 37, lh - 6, lh + 6, 6, 13, sk); // left hand on the forend
-    set(36, 38, lh - 4, lh + 4, 13, 19, sk); // fingers up its side
+    palm(23, 37, lh - 6, lh + 6, 6, 13); // left hand on the forend
+    for (let y = lh - 5; y <= lh + 4; y += 3) set(36, 38, y, y + 1, 13, 19, sk); // four fingers up its side
   }
 }
-// wear and tear, so no gun looks fresh from the rack: chipped and dented edges, scratches, rust and grime in
-// patches, rubbed-through paint, and worn tape wrapped round the parts listed in tape ([y0, y1] bands)
+// wear and tear, so no gun looks fresh from the rack: edges rubbed to bare metal in runs, a few chips, patches of
+// rust and grime big enough to read as patches (single stray voxels only shimmer when the gun is this close), and worn
+// tape wrapped round the parts listed in tape ([y0, y1] bands)
 function gunWear(g, X, Y, Z, seed, tape) {
   const E = 255,
     at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? E : g[(z * Y + y) * X + x]),
@@ -762,18 +779,17 @@ function gunWear(g, X, Y, Z, seed, tape) {
           (at(x, y, z - 1) === E);
         if (!open) continue;
         const h = hsh(x * 7 + y, z * 13 + y * 3, seed),
-          patch = hsh(x >> 1, (y >> 1) + (z >> 1) * 41, seed + 9); // rust and grime come in small patches
-        if (open >= 2 && h < 0.22)
+          patch = hsh((x >> 2) + (y >> 2) * 7, (y >> 2) + (z >> 2) * 41, seed + 9), // rust and grime come in patches
+          run = hsh(y >> 3, (x >> 3) + (z >> 2) * 17, seed + 4); // and an edge is rubbed along a stretch of it
+        if (open >= 2 && run < 0.12 && h < 0.3)
           out.push([i, E]); // a chipped or dented edge
         else if (tape && tape.some(([a, b]) => y >= a && y <= b))
-          out.push([i, (y + z) % 3 ? 1 : 0]); // worn tape
-        else if (patch < 0.045)
-          out.push([i, h < 0.7 ? 1 : 2]); // rust
-        else if (patch > 0.93)
+          out.push([i, y % 3 ? 1 : 0]); // worn tape
+        else if (patch < 0.02 && h < 0.8)
+          out.push([i, 1]); // rust
+        else if (patch > 0.97 && h < 0.8)
           out.push([i, 0]); // grime
-        else if ((x + 2 * y + z) % 13 === 0 && h < 0.6)
-          out.push([i, 13]); // a scratch catching the light
-        else if (c === 15 && h > 0.93) out.push([i, 14]); // paint rubbed through
+        else if (open >= 2 && run > 0.45) out.push([i, c === 14 || c === 13 ? 13 : 14]); // an edge rubbed to bare metal
       }
   for (const [i, c] of out) g[i] = c;
 }
