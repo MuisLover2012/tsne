@@ -107,6 +107,7 @@ Each layer only uses the ones below it.
   wall onto three moored ships. The intro's end card shows there. New: `content/levels/docks.js`, `content/life/docks.js`,
   `js/04f-docks.js`, `js/13r-dockships.js`, the `introDocks...` block in `18u-intro`, `addPerson` in `13j-people`.
   Round 5: the docks gone to rot (dead and failing lamps, dirty walls and floors, leaks, patches, dumped cargo; `DISARRAY.md`).
+  Floor wear redone (`js/04j-ground.js`): one soft dirt field per floor instead of black blots and black walk-line shoulders.
 - [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
   everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, spacewalk across and fight aboard their ship (`18z-ambush`,
   `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).

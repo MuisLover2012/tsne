@@ -7640,8 +7640,7 @@ hide people
       r.wall =
         !!worn && worn !== base && worn.c.some((c, i) => c !== base.c[i] || worn.s[i] !== base.s[i]) && worn.mc[3] !== base.mc[3];
       const pt = CFL[3 * MW + 5];
-      r.floor =
-        !Object.values(FLOOR_TEX).flat().includes(pt) && !FLT.flat().includes(pt) && pt.mc[0] === pt.c && pt.c.includes(0);
+      r.floor = !Object.values(FLOOR_TEX).flat().includes(pt) && !FLT.flat().includes(pt) && pt.mc[0] === pt.c && pt.c.includes(15); // (the oil: the deck's darkest slate)
       r.kinds = ["stain", "rust", "scorch", "crack", "patch", "stripe", "dirt", "puddle", "oil"].every(k => GRIME_K[k]);
       return r;
     });
@@ -7675,11 +7674,33 @@ hide people
       r.optIn = !LEVELS.training.wear && wearGrime(LEVELS.training).length === 0; // a level without `wear` gets none
       return r;
     });
-    check(
-      "wear kit: grime on gallery faces, risers and ceilings; a level's `wear` adds base grime from its map; worn piers and rails",
-      Object.values(wear2).every(Boolean),
-      wear2,
-    );
+    check("wear kit: grime on gallery faces, risers and ceilings; a level's `wear` adds base grime from its map; worn piers and rails", Object.values(wear2).every(Boolean), wear2);
+    // ---- the floor's wear (js/04j-ground.js): one soft field, no repeats, no black, dirt where it gathers ----
+    const ground = await iv(() => {
+      const r = {};
+      useLevel("well");
+      resetRoom(0);
+      const open = [],
+        mean = i => CFL[i].s.reduce((a, v) => a + v, 0) / 4096;
+      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (MAP[y][x] === ".") open.push(y * MW + x);
+      r.own = new Set(open.map(i => CFL[i])).size > open.length * 0.9; // (nearly) every cell its own painted copy
+      let black = 0;
+      for (const i of open) for (const c of CFL[i].c) black += c === 0;
+      r.black = black / (open.length * 4096) < 0.004; // (puddles, scorch, weld seams and the lift's sill only; no black blots or shoulders)
+      r.corner = mean(4 * MW + 9) > mean(6 * MW + 16) + 4; // the plaza's corner by the pawn counter is dirtier than its middle
+      r.far = mean(open[0]) !== 0 && GROUND_Q === null; // all painted at once off a lift ride
+      BUILD_NEAR = [16, 26, 2.5]; // a ride: round the car now, the rest a few ms a frame
+      useLevel("well");
+      resetRoom(0);
+      BUILD_NEAR = null;
+      r.ride = !!GROUND_Q && GROUND_Q.cells.length > 0;
+      while (!buildMore(1e9));
+      r.rideDone = GROUND_Q === null;
+      useLevel("wear-test"); // (back to the wear room for the checks after this one)
+      resetRoom(0);
+      return r;
+    });
+    check("floor wear: every Well floor cell its own soft painted copy, no black blots, corners dirtier than the middle; a lift ride paints the rest later", Object.values(ground).every(Boolean), ground);
     const lamps = await iv(() => {
       const r = {},
         L = k => LAMPS.find(l => l.fl === k);

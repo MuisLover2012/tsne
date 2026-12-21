@@ -193,7 +193,7 @@ keep theirs); far off they fade with the texture's own smaller copies, so they n
 | kind | on | what it is, and its own keys |
 |---|---|---|
 | `stain` | wall | a run-off from `z` down: the wall's own colour darker, a near-black wet core, wettest at the top: `w` wide (0.3), `h` long (0.6), `c` another colour for the core |
-| `stain` | floor | a dried blotch with a tide line |
+| `stain` | floor | a spill or a corner nobody sweeps: soft, mottled dirt gathered there with a faint dried tide line (part of the floor's wear, below) |
 | `rust` | both | a rust bloom, dark not brown (DISARRAY.md: no red in textures): the surface darkened round a near-black core; on a wall runs drip down from it; `c` colours its middle if you must |
 | `scorch` | both | soot: on a wall black at `z` and fanning up (put `z` at the burn); on the floor a round burn |
 | `crack` | both | a branching crack; `tape: true` with strips of pale tape over it |
@@ -201,14 +201,14 @@ keep theirs); far off they fade with the texture's own smaller copies, so they n
 | `stripe` | both | yellow and black warning stripes, worn: `w` long (1), `h` high (0.12), `worn` 0 new .. 1 gone (0.55) |
 | `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0) |
 | `streaks` | wall | run-off down a big wall or a gallery's face from a roof line, a stringer or a ledge: a curtain of soft dark streaks `w` cells long (it may run over many cells) hanging from `z`, the longest `h` cells; no hard core |
-| `walk` | floor | a line worn by feet from `at` to `to: [x, y]`: the plate rubbed clean down its middle, the dirt trodden out into a dark shoulder either side; `h` how wide the clean line is (0.5) |
+| `walk` | floor | a line worn by feet from `at` to `to: [x, y]`: the plate rubbed paler and scuffed down its middle, a little dirt kicked out to its sides here and there; `h` how wide the line is (0.5) |
 | `dirt` | wall | dirt worked into the foot of a wall: `w` long (1), `h` high (0.25), `z` its foot (0), `fade` texels its ends fade over (8; 0 for a run of cells) |
-| `dirt` | floor, ceiling | a soft cloud of ground-in dirt, no edge (0.85 cells across at `s` 1) |
+| `dirt` | floor, ceiling | a soft cloud of ground-in dirt, no edge (about 1.4 cells across at `s` 1 on a floor, 0.85 on a ceiling) |
 | `corner` | wall | grime gathered up the joint where two walls meet: put `u` at the face's edge (0 or 1); `w` spread (0.2), `h` high (1), `n` how dark (1) |
 | `edge` | floor, ceiling | one cell: dirt (or soot) along its walls, darker in a corner: `sides` "nesw" letters of the edges with a wall, `w` how far in (0.25), `n` (1); runs of cells join up |
 | `lane` | floor | one cell of a walk line worn in by feet: `dirs` "nesw" letters of the sides it leaves by ("ew" straight across, "es" a turn), `w` wide (0.5), `n` (1); runs join up |
 | `dent` | wall | a plate knocked in: dark under its upper lip, the lower lip catching the light, a scrape across it |
-| `puddle`, `oil` | floor | standing water (dark, a dull rim, one pale glint) or spilled oil (black, a dark plum rim); `e` how long across x (1.4) |
+| `puddle`, `oil` | floor | standing water (dark, a dull rim, one pale glint) or spilled oil (a dark slate slick, not black, with a faint sheen); `e` how long across x (1.4) |
 ```js
 grime: [
   { k: "stain", wall: [2, 2, "n"], u: 0.9, z: 0.82, h: 0.8 }, // under the pipe's rag (x 2.91) at z 0.85
@@ -218,6 +218,13 @@ grime: [
   { k: "puddle", at: [5.5, 3.5], s: 1.3 },
 ],
 ```
+**The floor's wear** (js/04j-ground.js): a level with floor grime or `wear` has its floors painted from one soft dirt field over the
+whole deck, in world texels, so no two cells look alike and nothing has a hard edge: slow neglect in big dull patches, dirt gathered
+along every wall and step face (thickest in the corners), the floor `stain` and `dirt` entries as soft gatherings, and the `walk` /
+`lane` lines rubbed paler. It only shades the plate darker (a colour step only in the worst spots), so a place looks tired and unkept,
+not blotched with black. `ground: { base, edge, spill }` in a level scales the neglect, the wall dirt and the spills (1 each; 0.5 a
+kept place, 1.5 a squat). Oil, puddles, patches, cracks and scorch stay marks on top. On a lift ride the cells round the car are
+painted at once and the rest over the next frames (06-level `buildMore`); a level's painted floor is kept for a rebuild of it.
 Any entry takes `a`, its own strength (1): a mark that must show from across a hall wants 1.5 to 2, a hint 0.6. The Well
 (`content/levels/well.js`) shows the heavy use: small helpers (`run`, `foot`, `bloom`, `plate`, `blot`, `path`) and one cause per group.
 **Wear** (`wear: { level, seed, up, areas, ways, swap }` in a level, js/04h-wear.js): so a place never looks factory-new, base grime

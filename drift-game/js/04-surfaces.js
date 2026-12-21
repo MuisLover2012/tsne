@@ -149,13 +149,15 @@ function blockMip(c, s, b) {
 // the floor copies of a texture (13-walk drawFloors, planeSpan; made the first time a floor or ceiling shows it): sizes
 // across (u) and down (v) apart, 64, 32, 16 or 8 each way, in c / s [lu * 4 + lv]. A floor seen at a slant then loses
 // detail only along the view, where it crowds, and keeps it across: a lane or seam running away from you stays a line.
-// They hang on the texture as rip: { c, s, a, f } (lists of 16), null until made.
+// They hang on the texture as rip: { c, s, a, f } (lists of 16), null until made. A texture that shares its colours (c) with
+// another, like (a floor tile only shaded darker, 04j-ground), takes like's colour maps and makes only its own relief ones.
 // A texel is its block's top-left colour while the block is at most 2 x 2, else the block's commonest colour (the main one
 // where none fills 3/4, as blockMip); the relief is the block's mean. Where lit texels (colours 16 up) cover part of a block
 // that came out unlit, a holds the lit colour and f how much of the block it covers (0..255; f null where none does):
 // the floor dithers that much of it in, so a thin lit line runs on, thinner and fainter, instead of ending
-function ripMaps(t) {
+function ripMaps(t, like) {
   const { c, s } = t;
+  if (like && like.c === c) return ripRelief(t, like.rip || ripMaps(like));
   MIPG.fill(0);
   let main = 0;
   for (let i = 0; i < 4096; i++) if (++MIPG[c[i]] > MIPG[main]) main = c[i];
@@ -208,6 +210,28 @@ function ripMaps(t) {
       R.s.push(os);
       R.a.push(oa);
       R.f.push(lit ? of : null);
+    }
+  return (t.rip = R);
+}
+// t's far copies with the colour maps of L (the far copies of a texture with the same colours): only the relief is made
+function ripRelief(t, L) {
+  const s = t.s,
+    R = { c: L.c, s: [s], a: L.a, f: L.f };
+  for (let lu = 0; lu < 4; lu++)
+    for (let lv = 0; lv < 4; lv++) {
+      if (!lu && !lv) continue;
+      const bu = 1 << lu,
+        bv = 1 << lv,
+        nu = 64 >> lu,
+        nv = 64 >> lv,
+        os = new Int8Array(nu * nv);
+      for (let by = 0; by < nv; by++)
+        for (let bx = 0; bx < nu; bx++) {
+          let sum = 0;
+          for (let y = by * bv; y < (by + 1) * bv; y++) for (let i = y * 64 + bx * bu, e = i + bu; i < e; i++) sum += s[i];
+          os[by * nu + bx] = Math.round(sum / (bu * bv));
+        }
+      R.s.push(os);
     }
   return (t.rip = R);
 }
