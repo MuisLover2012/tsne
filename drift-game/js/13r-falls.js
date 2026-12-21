@@ -22,6 +22,10 @@ const FLEG = {
     [0.15, 0.4, -0.9],
     [0, -1, -0.05],
   ],
+  give: [
+    [0.1, 0.75, -0.65],
+    [0, -0.8, -0.6],
+  ],
   deep: [
     [0.2, 0.85, -0.5],
     [0, -0.95, -0.3],
@@ -152,8 +156,8 @@ const FALL_POSES = {
   downSide: FP([0.1, 0, 0], [0, -0.1, 0], "curl", "eased", "under", "drape"),
   restSide: FP([0.2, -0.1, 0], [0.3, 0.3, 0.35], "over", "drag", "under", "drape"),
   restSide2: FP([0.05, -0.1, -0.1], [-0.2, 0.15, 0.4], "sat", "straight", "brace", "side"),
-  chestFront: FP([0.15, 0, 0], [0.3, -0.3, 0], "bent", "eased", "fling", "flare"),
-  downFront: FP([-0.05, 0, 0], [0.5, -0.3, 0], "drag", "straight", "wide", "side"),
+  chestFront: FP([0.12, 0.06, 0.1], [0.4, 0.1, 0.15], "bent", "eased", "back", "wide"),
+  downFront: FP([0, 0.03, 0], [0.8, -0.1, 0.1], "frog", "eased", "wide", "side"),
   restFront: FP([0, 0.05, 0], [1.2, 0, 0.1], "frog", "straight", "over", "side"),
   restFront2: FP([0, -0.05, 0], [1.2, 0.05, 0], "straight", "splay", "flat", "side"),
   hit: FP([-0.3, 0, 0], [0, -0.55, 0], "soft", "firm", "fling", "fling"),
@@ -422,11 +426,11 @@ function fallBody(o, v) {
 // ---- hit reactions ----
 // by where the round struck: the spine, the head, the legs (bent knees), and how far the whole body rocks away (radians)
 const REACT = {
-  head: { s: [-0.34, 0, 0], h: [0, -0.7, 0], lean: 0.14 },
-  chestL: { s: [0.34, -0.12, 0.5], h: [0.15, 0.3, 0], lean: 0.08 },
-  chestR: { s: [0.34, 0.12, -0.5], h: [-0.15, 0.3, 0], lean: 0.08 },
-  legL: { s: [0.3, 0.22, 0], h: [0, 0.25, 0], legs: ["kneel", "soft"], lean: 0.05 },
-  legR: { s: [0.3, -0.22, 0], h: [0, 0.25, 0], legs: ["soft", "kneel"], lean: 0.05 },
+  head: { s: [-0.13, 0, 0], h: [0.15, -0.5, 0.1], lean: 0.12 },
+  chestL: { s: [0.13, -0.08, 0.45], h: [0.15, 0.25, 0], lean: 0.09 },
+  chestR: { s: [0.13, 0.08, -0.45], h: [-0.15, 0.25, 0], lean: 0.09 },
+  legL: { s: [0.12, 0.16, 0], h: [0, 0.2, 0], legs: ["give", "sag"], lean: 0.05 },
+  legR: { s: [0.12, -0.16, 0], h: [0, 0.2, 0], legs: ["sag", "give"], lean: 0.05 },
 };
 const REACT_STEPS = 2, // posed models on the way to the full flinch
   REACT_T = { dur: 0.32, up: 0.06 };
