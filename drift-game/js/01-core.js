@@ -219,34 +219,25 @@ const DLUT = new Uint8Array(32768),
 const DPR = new Float32Array(DPAL.flat());
 let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom: 1, on: true, wash: null }; // set each frame by whichever view drew it
 // a warm wash over the frame (18r washLight): the light it adds to each shade (WASHL, the last entry adds nothing), and
-// which shade each pixel showed when it was washed (WASHFB), so present adds it per pixel from a table, not a pass of its own
+// which shade each pixel showed when it was washed (WASHFB), so the finish adds it per pixel from a table, not a pass of its own
 const WASHL = new Float32Array((XN + 1) * 3),
   WASHFB = new Uint16Array(W * H);
 // blur an RGB image a (w x h) into itself with a box of radius r, across then down (t holds the halfway pass)
 function blurBox(a, t, w, h, r) {
-  for (let y = 0; y < h; y++)
-    for (let c = 0; c < 3; c++) {
-      let acc = 0;
-      const row = y * w;
-      for (let x = -r; x < w + r; x++) {
-        const xa = x + r,
-          xb = x - r - 1;
-        if (xa < w) acc += a[(row + xa) * 3 + c];
-        if (xb >= 0) acc -= a[(row + xb) * 3 + c];
-        if (x >= 0 && x < w) t[(row + x) * 3 + c] = acc / (2 * r + 1);
-      }
-    }
-  for (let x = 0; x < w; x++)
-    for (let c = 0; c < 3; c++) {
-      let acc = 0;
-      for (let y = -r; y < h + r; y++) {
-        const ya = y + r,
-          yb = y - r - 1;
-        if (ya < h) acc += t[(ya * w + x) * 3 + c];
-        if (yb >= 0) acc -= t[(yb * w + x) * 3 + c];
-        if (y >= 0 && y < h) a[(y * w + x) * 3 + c] = acc / (2 * r + 1);
-      }
-    }
+  for (let y = 0; y < h; y++) for (let c = 0; c < 3; c++) blurLine(a, t, y * w * 3 + c, 3, w, r);
+  for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) blurLine(t, a, x * 3 + c, w * 3, h, r);
+}
+// one line of blurBox: n values of src from index o, step s apart, box-blurred with radius r into the same places of dst.
+// A running sum: each step adds the value coming into the box and drops the one leaving it (zero past either end)
+function blurLine(src, dst, o, s, n, r) {
+  const k = 2 * r + 1;
+  let acc = 0;
+  for (let j = 0; j < r && j < n; j++) acc += src[o + j * s];
+  for (let x = 0; x < n; x++) {
+    if (x + r < n) acc += src[o + (x + r) * s];
+    if (x > r) acc -= src[o + (x - r - 1) * s];
+    dst[o + x * s] = acc / k;
+  }
 }
 // bloom: the brightest quarter-res pixels, blurred (BLM)
 function bloomPass() {
@@ -311,7 +302,7 @@ function present() {
     fb = P2.fc[2],
     hal = P2.halos.length > 0,
     refl = P2.refl;
-  if (hal) halos(P2.halos);
+  if (hal && !(GPU && P2.halos.length <= HALO_GPU)) halos(P2.halos); // the graphics card draws up to HALO_GPU itself
   // look-up table: fog thickness by depth (1/8 m steps)
   if (fog > 0) for (let k = 0; k < FOGN; k++) FOGL[k] = fog * (1 - Math.exp(-(k / 8) * dens));
   const mood = MOOD && P2.on !== false,
@@ -503,10 +494,14 @@ function halos(list) {
       inv = 1 / (R0 * R0),
       lz = h.z;
     glwRows(y0, y1);
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      // only the row's span inside the glow's edge (q < 8), a pixel wider each side so rounding loses none
+      const dy = (y - h.y) * 1.15,
+        hw = Math.sqrt(Math.max(0, 8 * R0 * R0 - dy * dy)) + 1,
+        xa = Math.max(x0, Math.floor(h.x - hw)),
+        xb = Math.min(x1, Math.ceil(h.x + hw));
+      for (let x = xa; x <= xb; x++) {
         const dx = x - h.x,
-          dy = (y - h.y) * 1.15,
           q = (dx * dx + dy * dy) * inv;
         if (q >= 8) continue;
         let g = h.i * EXQ[(q * 32) | 0];
@@ -519,6 +514,7 @@ function halos(list) {
         GLW[o + 1] += c1 * g;
         GLW[o + 2] += c2 * g;
       }
+    }
     const C = h.cone;
     if (C) {
       const ya = Math.max(0, Math.ceil(h.y)),
@@ -536,8 +532,7 @@ function halos(list) {
           const e = 1 - Math.abs(x - cx) / hw;
           if (e <= 0) continue;
           let g = a * e * e * (0.85 + 0.15 * Math.sin(x * 0.7 + y * 0.3 + TIME * 0.6));
-          const pd = DEP[y * W + x],
-            lz = h.z + t * (C.yb > 0 ? 0 : 0);
+          const pd = DEP[y * W + x];
           if (pd < lz * 0.85) g *= pd / lz;
           const o = (y * W + x) * 3;
           GLW[o] += h.c[0] * g;

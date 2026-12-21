@@ -1,5 +1,5 @@
 // ===== the rooms behind open doors: a doorway shows the real room, ray-traced per pixel from a baked box (INSIDE) =====
-// An open unit door in the Well (js/04d-berth.js unitDoorOpen) is drawn with the reserved texel colour 254. drawWalls (13-walk)
+// An open unit door in the Well (js/04d-berth.js unitDoorOpen) is drawn with the reserved texel colour 254. drawWalls (13-walkview)
 // hands each such pixel to insidePixel, which traces the eye ray into a box standing behind the door: the door plane at depth 0,
 // the room `D` cells deep, left and right of the opening exactly as the shop's `room` spans its `door` column, the floor at the
 // door's sill, the ceiling at the shop's own height. The box is baked once, the first time the door is in view, from the shop's own
@@ -21,7 +21,7 @@ const INSIDE = {
   openU: 17 / 32, // where across the door texture the opening's middle is (texels 11..22): the room's door column sits here
   back: 3, // darkness added to a ray that leaves the box in the dark (never happens in a closed room: a safety)
   fall: 1.15, // a lamp's light in the middle, as bakeTile (04a-light)
-  wallK: 1.4, // how strongly lamps light walls, props and floors, as the engine's own drawing (13-walk drawWalls, planeSpan)
+  wallK: 1.4, // how strongly lamps light walls, props and floors, as the engine's own drawing (13-walkview drawWalls, planeSpan)
   floorK: 1.5,
   ceilK: 1.1,
   propSide: 0.32, // how dark a prop's voxel is against the room (the engine's side faces, 03-voxels drawVox)
@@ -38,8 +38,7 @@ const INSIDE = {
 let INS_DOORS = null,
   INS_LEVEL = null;
 // scratch for insidePixel: no allocation per pixel
-let INS_B = null, // the box being traced
-  INS_TINT = -1; // its lamp colour (-1: none)
+let INS_TINT = -1; // the lamp colour of the box being traced (-1: none)
 // the door at a wall cell of the level on screen (null if the level lists none there)
 function insideDoor(mx, my) {
   if (INS_LEVEL !== CUR.id) {

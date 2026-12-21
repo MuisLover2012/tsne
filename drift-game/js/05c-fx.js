@@ -591,7 +591,7 @@ function fxDraw(proj, focal, front = false) {
     if (K.solid) fxSquare(q[0], q[1], z, r, L[l], L[l + 1], L[l + 2], front);
     else fxBlob(q[0], q[1], z, r, K, L[l], L[l + 1], L[l + 2], alpha * near);
   }
-  FXL.on ||= FXL.n > 0; // (||=: the level's warm wash may already have switched the layer on)
+  FXL.on ||= FXL.n > 0; // (||=: a scene's light (18r) may already have switched the layer on)
 }
 // a soft round blob at screen (sx, sy), depth z, radius r pixels; a blob smaller than a pixel lands on one pixel, as
 // bright as its area

@@ -989,41 +989,32 @@ function rimLight(red) {
 }
 // coloured light over everything (the red emergency light, a room's warm lamplight): each pixel's colour turned part of
 // the way (k, more on lit surfaces) to light of hue hu at the same brightness, added in the finish (01-core present, or
-// the glow layer on the graphics card) so the frame's own colours stay untouched underneath. What a window shows (13q VIEWZ) stays as it is: outside is cold
+// GPU_FS in 01b-gpu) so the frame's own colours stay untouched underneath. What a window shows (13q VIEWZ) stays as it
+// is: outside is cold. The table is only worked out again when k or hu change
+const WASHK = [-1, -1, -1, -1];
 function washLight(k, hu) {
+  if (k !== WASHK[0] || hu[0] !== WASHK[1] || hu[1] !== WASHK[2] || hu[2] !== WASHK[3]) {
+    WASHK[0] = k;
+    [WASHK[1], WASHK[2], WASHK[3]] = hu;
+    // what each shade gains (the wash depends on nothing but the shade)
+    for (let v = 0; v < XN * 3; v += 3) {
+      const r = XRGB[v],
+        g = XRGB[v + 1],
+        b = XRGB[v + 2],
+        L = r * 0.3 + g * 0.55 + b * 0.15,
+        kk = k * Math.min(1, 0.25 + L / 70); // lit surfaces take the red; the deep shadow stays cold
+      WASHL[v] = (L * hu[0] - r) * kk;
+      WASHL[v + 1] = (L * hu[1] - g) * kk;
+      WASHL[v + 2] = (L * hu[2] - b) * kk;
+    }
+    WASHL.dirty = true;
+  }
+  // which shade each pixel is washed by: the one it shows now (what is drawn later, the gun and the HUD, keeps the
+  // wash of what is behind it), or none (XN) where a window shows the outside
   const vz = CUR.view ? VIEWZ : null;
-  // what each shade gains (a table: the wash depends on nothing but the shade)
-  for (let v = 0; v < XN * 3; v += 3) {
-    const r = XRGB[v],
-      g = XRGB[v + 1],
-      b = XRGB[v + 2],
-      L = r * 0.3 + g * 0.55 + b * 0.15,
-      kk = k * Math.min(1, 0.25 + L / 70); // lit surfaces take the red; the deep shadow stays cold
-    WASHL[v] = (L * hu[0] - r) * kk;
-    WASHL[v + 1] = (L * hu[1] - g) * kk;
-    WASHL[v + 2] = (L * hu[2] - b) * kk;
-  }
-  if (!GPU) {
-    // drawn on this machine: present (01-core) adds it per pixel from the shades as they are now
-    WASHFB.set(FB);
-    if (vz) for (let i = 0, n = W * H; i < n; i++) if (vz[i] && vz[i] === ZBUF[i]) WASHFB[i] = XN;
-    POST.wash = WASHL;
-    return;
-  }
-  const gl = FXL.glow;
-  for (let y = 0; y < H; y++) {
-    FXL.x0[y] = 0;
-    FXL.x1[y] = W - 1;
-  }
-  for (let i = 0, n = W * H; i < n; i++) {
-    if (vz && vz[i] && vz[i] === ZBUF[i]) continue;
-    const v = FB[i] * 3,
-      o = i * 3;
-    gl[o] += WASHL[v];
-    gl[o + 1] += WASHL[v + 1];
-    gl[o + 2] += WASHL[v + 2];
-  }
-  FXL.on = true;
+  WASHFB.set(FB);
+  if (vz) for (let i = 0, n = W * H; i < n; i++) if (vz[i] && vz[i] === ZBUF[i]) WASHFB[i] = XN;
+  POST.wash = WASHL;
 }
 // the louvres of a closet door right in front of the camera: dark slats across the frame with gaps to look out through,
 // their lower edges catching the room's light, softly out of focus, the edges of the door frame dark

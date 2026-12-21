@@ -5,7 +5,7 @@
 // sphere inside two rings, its dock hanging under it. No planet and no sun: the fleet drifts between the stars.
 // Each distance is a layer: a flat picture standing that far out past the glass, painted once when the level is built
 // (viewBuild), so near hulls slide against far ones as the camera moves. A clear pixel (viewPixel, called from
-// drawWalls in 13-walk) looks the layers up nearest first. Levels without a view pay nothing.
+// drawWalls in 13-walkview) looks the layers up nearest first. Levels without a view pay nothing.
 // Layer pixels are palette shades (01-core); a shade with bits above VIEW_BITS set is a light that moves: codes 1-15
 // blink (each its own beat), 16-31 march along a lane (a traffic stream), and dark march steps are see-through.
 const VIEW_BITS = 11,

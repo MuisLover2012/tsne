@@ -10,7 +10,7 @@
 // s scales it (default 1); w and h are a width and height in cells for the kinds that take them; c a colour of PAL.
 
 // the walls an open cell looks at: the wall cell (dx, dy from the open one), the next cell to the right as you face it
-// (sx, sy) and the face the renderer draws there (13-walk drawWalls: side * 2 + 1 for a ray going +x or +y)
+// (sx, sy) and the face the renderer draws there (13-walkview drawWalls: side * 2 + 1 for a ray going +x or +y)
 const GRIME_WALL = {
   n: { dx: 0, dy: -1, sx: 1, sy: 0, face: 2 },
   s: { dx: 0, dy: 1, sx: -1, sy: 0, face: 3 },
@@ -489,7 +489,7 @@ function applyGrime(L) {
 // a grime entry on a wall: one mark for each cell face and storey its box reaches (wornTex paints them as they are seen).
 // The face is a wall cell's, or a raised floor cell's edge down to the open cell (x, y) (a gallery's or a unit's front, a
 // step's riser); z counts from the floor of (x, y). A storey of a face starts at that floor (a step's riser is hung from its
-// top: its storey starts a cell under the higher floor), as 13-walk drawWalls counts it
+// top: its storey starts a cell under the higher floor), as 13-walkview drawWalls counts it
 function wallGrime(g, x0, x1, y0, y1, L, FH) {
   const D = GRIME_WALL[g.wall[2]],
     gu = (g.u ?? 0.5) * 64;

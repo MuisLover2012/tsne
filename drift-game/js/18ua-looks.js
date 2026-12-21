@@ -198,8 +198,8 @@ $("looks").addEventListener("click", e => {
 // (mirrorShot), zoomed out so you come out as far behind the glass as you stand in front of it. It is shown flipped over the glass.
 // It is taken again when your look changes. MIRROR.key: what the overlay was drawn for (the look, the window, the glass)
 const MIRROR = { shot: null, key: null, at: null };
-// a point of the world on the screen, in the buffer's pixels, from this frame's camera (13-walk); d: how far ahead
-function screenAt(x, y, z) {
+// a point of the world on the screen, in the buffer's pixels, from this frame's camera (13-walkview); d: how far ahead
+function mirrorScreenAt(x, y, z) {
   const rx = x - CX,
     ry = y - CY,
     d = INV * (-PY * rx + PX * ry);
@@ -216,7 +216,7 @@ function mirrorShot() {
   buildPlayer();
   MODES.walk.draw(0);
   present();
-  MIRROR.at = { ...screenAt(P.x, P.y, 0), fv: FV };
+  MIRROR.at = { ...mirrorScreenAt(P.x, P.y, 0), fv: FV };
   SHOW_ME = false;
   c.width = cv.width;
   c.height = cv.height;
@@ -232,10 +232,10 @@ function mirrorTick() {
   if (!MIRROR.shot || MIRROR.look !== look) return void ((MIRROR.look = look), mirrorShot());
   const [gx, gy, gw, z0, z1] = M.glass,
     cs = [
-      screenAt(gx, gy - gw / 2, z1),
-      screenAt(gx, gy + gw / 2, z1),
-      screenAt(gx, gy + gw / 2, z0),
-      screenAt(gx, gy - gw / 2, z0),
+      mirrorScreenAt(gx, gy - gw / 2, z1),
+      mirrorScreenAt(gx, gy + gw / 2, z1),
+      mirrorScreenAt(gx, gy + gw / 2, z0),
+      mirrorScreenAt(gx, gy - gw / 2, z0),
     ],
     bx0 = Math.floor(Math.min(...cs.map(q => q.x))),
     bx1 = Math.ceil(Math.max(...cs.map(q => q.x))),
@@ -263,7 +263,7 @@ function mirrorTick() {
   el.height = Math.round(bh * u);
   // where your feet go in the mirror (as far behind the glass as you stand before it) and in the picture; r: how much
   // smaller you are there than in the picture
-  const me = screenAt(2 * gx - P.x, P.y, 0),
+  const me = mirrorScreenAt(2 * gx - P.x, P.y, 0),
     at = MIRROR.at,
     r = (at.fv * me.d) / (FV * at.d),
     c = el.getContext("2d");

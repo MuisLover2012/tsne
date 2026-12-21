@@ -578,12 +578,11 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .suit .sTab.on { color: var(--sInk); border-bottom-color: var(--sInk); }
 .suit .sBack { font: 400 11px var(--sMono); letter-spacing: 0.12em; text-transform: uppercase; margin-right: 8px; }
 .sCols { display: grid; grid-template-columns: minmax(260px, 1fr) 1.7fr; gap: 64px; }
-.sList, .sTree { display: flex; flex-direction: column; }
-.sTrees { display: flex; flex-direction: column; gap: 28px; }
-.sTree h4, .sDet h3 { font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); margin: 0 0 8px; }
+.sList { display: flex; flex-direction: column; }
+.sDet h3 { font: 400 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sDim); margin: 0 0 8px; }
 .sDet h3 { font: 300 40px/1.1 var(--sHead); letter-spacing: -0.02em; text-transform: none; color: var(--sInk); margin-bottom: 18px; }
 .suit .sItem { display: flex; gap: 16px; align-items: baseline; text-align: left; padding: 12px 0 12px 16px; border-top: 1px solid var(--sLine); position: relative; }
-.suit .sList .sItem:last-child, .suit .sTree .sItem:last-child { border-bottom: 1px solid var(--sLine); }
+.suit .sList .sItem:last-child { border-bottom: 1px solid var(--sLine); }
 .suit .sItem::before { content: ""; position: absolute; left: 0; top: 50%; width: 5px; height: 5px; margin-top: -2px; background: var(--sOn); border-radius: 50%; opacity: 0; transition: opacity 0.15s; }
 .suit .sItem.on::before { opacity: 1; }
 .suit .sItem:hover span { color: var(--sInk); }
@@ -606,7 +605,6 @@ body:has(#menu[style*="flex"]) #toast { display: none !important; }
 .sTable td:last-child { text-align: right; font: 400 13px var(--sMono); color: rgb(var(--ink) / 0.67); }
 .sTable tr.changed td:last-child { color: var(--sInk); }
 .sTable tr.changed td:last-child::before { content: "● "; color: var(--sOn); font-size: 8px; vertical-align: 2px; }
-.sTable tr.sGroup th { text-align: left; padding: 16px 0 4px; font: 600 11px var(--sMono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sOn); border-bottom: 1px solid var(--sLine); }
 /* the Skills screen's trees (15b treeHtml): perks as boxes, lines from each to the ones under it */
 .sSkTree { position: relative; }
 .sSkTree svg { position: absolute; left: 0; top: 0; fill: none; stroke: rgb(var(--ink) / 0.20); stroke-width: 1; }
@@ -740,7 +738,6 @@ h2 { font-size: 28px; }
 .pbox .btn { display: block; width: 100%; margin: 0 0 8px; text-align: left; border-radius: 0; border: 0; border-top: 1px solid var(--uLine); background: none; color: var(--uInk); font: 300 22px var(--uSans); padding: 12px 4px; }
 .pbox .btn:hover, .pbox .btn.padfocus { background: none; color: rgb(var(--hot)); padding-left: 14px; outline: none !important; box-shadow: inset 2px 0 0 var(--uOn); }
 .pbox .btn { transition: padding 0.15s, color 0.15s; }
-#buildD, #weaponD { color: var(--uInk); }
 
 .panel p[style] { color: var(--uDim) !important; font-size: 13px; }
 
@@ -786,8 +783,6 @@ h2 { font-size: 28px; }
 .pgw { display: inline-flex; align-items: center; margin-right: 22px; white-space: nowrap; }
 .sHint .pgw { opacity: 0.95; }
 /* the wheel's centre disc: dark, it follows the stick and lights the screen it points at */
-.hRing .stk { fill: rgb(var(--bg)); stroke: rgb(var(--ink) / 0.30); stroke-width: 1; vector-effect: non-scaling-stroke; transition: cx 0.08s, cy 0.08s; }
-.hRing .stk.lit { stroke: var(--sOn); fill: rgb(var(--bg) / 0.80); }
 /* the entry the pad or arrows are on: a clear band, not just a dot */
 .suit .sItem.padfocus { background: rgb(var(--ink) / 0.06); box-shadow: inset 2px 0 0 var(--sOn); }
 /* the hint line stays at the bottom of the screen while the page scrolls */
@@ -845,8 +840,6 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 .suit .sItem::before { background: none; border: 1px solid var(--sOn); width: 4px; height: 4px; }
 .suit .sItem.on::before { background: var(--sOn); }
 .suit .sItem.padfocus { background: none; box-shadow: inset 2px 0 0 var(--sOn), inset 0 0 0 1px rgb(var(--ink) / 0.12); }
-.hRing .stk { fill: none; }
-.hRing .stk.lit { fill: none; }
 .eqStats i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
 .hBar i { height: 4px; background: none; border: 1px solid rgb(var(--ink) / 0.20); box-sizing: border-box; }
 #eqPrev, .sPortrait { background: var(--uFrame) !important; }
@@ -925,7 +918,7 @@ body.cut #hud, body.cut #ammo, body.cut #prompt, body.cut #stealth, body.cut #cr
 .sTabs { border-bottom-color: var(--gLine); }
 .sCols { gap: 36px; }
 .sCols > div, .eqWrap > div { padding: 20px 22px; border-radius: 18px; }
-.suit .sItem, .sTable td, .eqStats td, .sTable tr.sGroup th { border-color: var(--gLine) !important; }
+.suit .sItem, .sTable td, .eqStats td { border-color: var(--gLine) !important; }
 #menu { --sLine: rgb(255 255 255 / 0.13); --sDim: rgb(var(--dim)); }
 
 /* ---- the wheel as a 3D scene ----
@@ -1142,12 +1135,12 @@ body.cut #compass { display: none !important; }
   --tubeBox: 0 0 22px rgb(var(--tube) / 0.28), inset 0 0 18px rgb(var(--tube) / 0.22), inset 0 -10px 24px rgb(var(--tube) / 0.18);
   --tubeFill: radial-gradient(120% 90% at 50% 115%, rgb(var(--tube) / 0.32), rgb(var(--tube) / 0.08) 55%, transparent 80%);
 }
-.btn, .suit button, #builds .bld, #weapons .bld, #dlgOpts li, .suit .tNode i {
+.btn, .suit button, #dlgOpts li, .suit .tNode i {
   transition: color var(--tubeOff) ease-out, text-shadow var(--tubeOff) ease-out, box-shadow var(--tubeOff) ease-out,
     background var(--tubeOff) ease-out, border-color var(--tubeOff) ease-out, transform 0.3s;
 }
 /* hot: pointed at */
-.btn:hover, .btn.padfocus, .suit button:hover, .suit button.padfocus, #builds .bld:hover, #weapons .bld:hover,
+.btn:hover, .btn.padfocus, .suit button:hover, .suit button.padfocus,
 #dlgOpts li:hover, #dlgOpts li.on, .pbox .btn:hover, .pbox .btn.padfocus,
 .suit .tNode:hover i, .suit .tNode.padfocus i, .hArm:hover, .hArm.padfocus {
   color: rgb(var(--tubeHot));
@@ -1165,7 +1158,7 @@ body.cut #compass { display: none !important; }
 .suit .tNode:hover, .suit .tNode.padfocus { background: none; box-shadow: none; text-shadow: none; }
 .suit .tNode:hover i, .suit .tNode.padfocus i { background: radial-gradient(circle at 50% 75%, rgb(var(--tube) / 0.45), rgb(var(--tube) / 0.08) 70%); }
 /* an ember: the picked entry stays faintly warm */
-.suit .sItem.on, .suit .tNode.on i, .suit .skStat.on, .suit .sTab.on, #builds .bld.on, #weapons .bld.on {
+.suit .sItem.on, .suit .tNode.on i, .suit .skStat.on, .suit .sTab.on {
   text-shadow: 0 0 10px rgb(var(--tube) / 0.35);
   box-shadow: inset 0 -8px 18px rgb(var(--tube) / 0.1);
 }

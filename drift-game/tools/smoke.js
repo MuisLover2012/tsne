@@ -5531,45 +5531,52 @@ hide people
       const gp = await gc.newPage();
       await gp.goto(URL);
       await gp.waitForTimeout(500);
-      const gpu = await gp.evaluate(() => {
-        if (!GPU) return { gpu: false };
-        KC.off = true;
-        resetRoom(4);
-        Object.assign(P, { x: 15, y: 8, a: 0 });
-        stealthAlert("test", [P.x, P.y]);
-        for (let i = 0; i < 20; i++) updWalk(1 / 60);
-        renderWalk();
-        const post = { ...POST, halos: POST.halos.slice() },
-          fx = FXL.on,
-          R = Math.random,
-          gl = GPU.gl,
-          px = new Uint8Array(W * H * 4);
-        Math.random = () => 0.37; // the same grain both times
-        present();
-        gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        Object.assign(POST, post);
-        FXL.on = fx;
-        GPU = null;
-        ctx = { drawImage() {} }; // the CPU pass fills U32; nothing to show it on here
-        present();
-        Math.random = R;
-        let diff = 0;
-        for (let y = 0; y < H; y++)
-          for (let x = 0; x < W; x++) {
-            const o = ((H - 1 - y) * W + x) * 4,
-              c = U32[y * W + x];
-            if (
-              Math.abs(px[o] - (c & 255)) + Math.abs(px[o + 1] - ((c >> 8) & 255)) + Math.abs(px[o + 2] - ((c >> 16) & 255)) >
-              3
-            )
-              diff++;
-          }
-        return { gpu: true, upk: UPK, differ: diff, of: W * H };
-      });
+      // a fight in the training deck (lamp halos, sparks), then the docks (the warm wash, drawn by the shader from its table)
+      const frame = setup =>
+        gp.evaluate(setup => {
+          if (!GPU) return { gpu: false };
+          KC.off = true;
+          new Function(setup)();
+          for (let i = 0; i < 20; i++) updWalk(1 / 60);
+          renderWalk();
+          const washed = !!POST.wash,
+            post = { ...POST, halos: POST.halos.slice() },
+            card = GPU,
+            c2 = ctx,
+            fx = FXL.on,
+            R = Math.random,
+            gl = GPU.gl,
+            px = new Uint8Array(W * H * 4);
+          Math.random = () => 0.37; // the same grain both times
+          present();
+          gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          Object.assign(POST, post);
+          FXL.on = fx;
+          GPU = null;
+          ctx = { drawImage() {} }; // the CPU pass fills U32; nothing to show it on here
+          present();
+          Math.random = R;
+          let diff = 0;
+          for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++) {
+              const o = ((H - 1 - y) * W + x) * 4,
+                c = U32[y * W + x];
+              if (
+                Math.abs(px[o] - (c & 255)) + Math.abs(px[o + 1] - ((c >> 8) & 255)) + Math.abs(px[o + 2] - ((c >> 16) & 255)) >
+                3
+              )
+                diff++;
+            }
+          GPU = card; // back to the card for the next frame
+          ctx = c2;
+          return { gpu: true, upk: UPK, differ: diff, of: W * H, washed };
+        }, setup);
+      const fight = await frame(`resetRoom(4); Object.assign(P, { x: 15, y: 8, a: 0 }); stealthAlert("test", [P.x, P.y]);`),
+        docks = await frame(`useLevel("docks"); resetRoom(0); INTRO.on = false;`);
       check(
-        "the graphics-card finish draws the same frame as the CPU one",
-        gpu.gpu && gpu.upk === 1 && gpu.differ < gpu.of * 0.002,
-        gpu,
+        "the graphics-card finish draws the same frame as the CPU one (a fight, and the docks' warm wash)",
+        [fight, docks].every(g => g.gpu && g.upk === 1 && g.differ < g.of * 0.002) && docks.washed,
+        { fight, docks },
       );
       await gc.close();
     }

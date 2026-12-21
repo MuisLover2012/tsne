@@ -161,7 +161,7 @@ function buildRoom() {
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
     ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
     ftex: L.frameTex || "X", // the WTEX key of framed doors' trim and reveals
-    dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walk frameDoor), not a whole sliding cell
+    dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walkview frameDoor), not a whole sliding cell
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
   };

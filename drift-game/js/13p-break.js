@@ -325,7 +325,7 @@ function hitPillar(x, y, dmg, by, z, dx, dy) {
   return true;
 }
 // where a round went into a pillar: the face it came through (traced back from the point just inside), the texel there
-// as the walls draw it (13-walk drawWalls), and the spot in the world. A round near an earlier one deepens that mark
+// as the walls draw it (13-walkview drawWalls), and the spot in the world. A round near an earlier one deepens that mark
 function pillarScar(q, x, y, z, dx, dy) {
   const fx = x - q.x,
     fy = y - q.y,
