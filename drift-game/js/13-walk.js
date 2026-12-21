@@ -141,12 +141,13 @@ function enemyBody(e) {
     sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
   // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
   const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
-  const mode = e.slideT > 0 ? "slide" : side || stairMode(e) || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
+  const slide = e.slideT > AI.slide.t - 0.1 ? "slideDown" : e.slideT < 0.12 ? "slideUp" : "slide", // down, along, up
+    mode = e.slideT > 0 ? slide : side || stairMode(e) || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
     bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.slideT > 0 ? 0 : e.crk, mode);
-  const lk = e.slideT > 0 ? 0 : e.stair > 0 ? 0.07 : e.stair < 0 ? 0.01 : 0.04, // a slide leans back instead, feet first, rising as it slows; a climb leans in, a descent stays upright
-    back = e.slideT > 0 ? -0.35 * Math.min(1, e.slideT / 0.2) : 0;
-  let lx = (side ? F[0] * fw : vx) * lk + F[0] * back,
-    ly = (side ? F[1] * fw : vy) * lk + F[1] * back; // lean into the run (not sideways: a side-step stays upright)
+  // the whole body tips only a little (the trunk's lean is in the frames, so the feet stay on the deck); a climb leans in
+  const lk = e.slideT > 0 ? 0 : e.stair > 0 ? 0.07 : 0.01;
+  let lx = (side ? F[0] * fw : vx) * lk,
+    ly = (side ? F[1] * fw : vy) * lk; // (not sideways: a side-step stays upright)
   if (e.fl > 0 && (!e.react || e.held)) {
     const k = e.fl / 0.25;
     lx += e.fdx * 0.35 * k;
@@ -930,41 +931,36 @@ function playerBody() {
   const mv = (P.spd || 0) > 0.4 && P.slide <= 0,
     g = P.gun > 0.5,
     aim = g && !P.run && P.rel <= 0;
-  let fa = P.bodyA ?? P.a;
-  // a dodge: a wide lunge the way you throw yourself (a side-step, a step back or a stride), leaning hard into it
+  let fa = P.vault ? Math.atan2(P.vault.y1 - P.vault.y0, P.vault.x1 - P.vault.x0) : (P.bodyA ?? P.a);
   const F = [Math.cos(P.a), Math.sin(P.a)],
-    dg = P.dodgeT > 0 && !P.wall && P.slide <= 0 && Math.hypot(P.vx, P.vy) > 0.5,
-    dSide = dg ? -P.vx * Math.sin(fa) + P.vy * Math.cos(fa) : 0,
-    dFwd = dg ? P.vx * Math.cos(fa) + P.vy * Math.sin(fa) : 0,
-    lunge = !dg ? null : Math.abs(dSide) > Math.abs(dFwd) ? (dSide > 0 ? "right" : "left") : dFwd < 0 ? "back" : "run";
-  const mode = P.wall
-      ? P.wall.kind
-      : P.slide > 0
-        ? "slide"
-        : P.jz > 0.06
-          ? "jump"
-          : lunge || (P.run ? "run" : P.crun ? "crun" : null),
-    // a body on your shoulder (15f) or dragged by its ankles (13b): the plain set, your arms holding it
-    haul = P.carry ? "carry" : P.drag ? "drag" : null,
+    fw = (P.vx || 0) * Math.cos(fa) + (P.vy || 0) * Math.sin(fa), // pace along the way the body faces
+    sd = (P.vy || 0) * Math.cos(fa) - (P.vx || 0) * Math.sin(fa), // and across it (toward the model's +x: your right)
+    side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null,
+    dg = P.dodgeT > 0 && !P.wall && P.slide <= 0 && Math.hypot(P.vx, P.vy) > 0.5;
+  // which moment of which move this is: hanging (swaying), vaulting, sliding, jumping, dodging, landing, or a gait
+  let mode = P.run ? "run" : P.crun ? "crun" : side,
+    lift = 0;
+  if (P.wall) mode = P.wall.kind === "hang" ? HANG_CYCLE[Math.floor(P.wall.t / 0.45) % HANG_CYCLE.length] : "wallrun";
+  else if (P.vault) [mode, lift] = vaultPose(P.vault);
+  else if (P.slide > 0) mode = P.slide > MOVE.slideT - 0.1 ? "slideDown" : P.slide < 0.12 ? "slideUp" : "slide";
+  else if (P.jz > 0.02) mode = P.jv > 1.4 ? "jumpPush" : P.jv < -1.2 ? "jumpReach" : "jump";
+  else if (dg) {
+    const k = 1 - P.dodgeT / MOVE.dodgeT;
+    mode = "dodge" + (Math.abs(sd) > Math.abs(fw) ? (sd > 0 ? "R" : "L") : fw < 0 ? "B" : "F") + (k < 0.3 ? 0 : k < 0.72 ? 1 : 2);
+  } else if (P.landT > 0.12) mode = P.dip + (0.3 - P.landT) * 3 > 0.7 ? "landDeep" : "land"; // the knees take the fall
+  // a body on your shoulder (15f) or dragged by its ankles (13b): the plain set, your arms holding it
+  const haul = P.carry ? "carry" : P.drag ? "drag" : null,
     bp = bodyPose(
-      g && !haul ? PVOX.armed : PVOX.plain,
-      lunge ? DODGE_BODY.frame : P.step,
-      mv || !!lunge,
+      g && !haul && !P.vault ? PVOX.armed : PVOX.plain,
+      P.step,
+      mv,
       aim && !haul,
-      P.slide > 0 ? 0 : P.cr,
+      P.slide > 0 || P.vault || dg ? 0 : P.cr,
       mode,
-      haul,
+      /^hang\d/.test(mode) ? "hang" : haul, // the hands stay as they grip while the legs sway
     );
-  // lean into the run (well forward in a crouch run); lean back into a slide; throw your weight into a dodge
-  const lk = dg
-    ? DODGE_BODY.lean / Math.hypot(P.vx, P.vy)
-    : mode === "slide"
-      ? -0.05
-      : mode === "run"
-        ? 0.06
-        : mode === "crun"
-          ? 0.09
-          : 0.04;
+  // the whole body tips only a little (the trunk's lean is in the frames, so the feet stay on the deck)
+  const lk = P.slide > 0 || P.vault || dg || P.jz > 0.02 ? 0 : 0.012;
   let lx = P.vx * lk,
     ly = P.vy * lk,
     x = P.x,
@@ -972,14 +968,14 @@ function playerBody() {
   if (P.wall) {
     // on a wall (15e): the feet (or hands and toes) set on its face, the body out from it, never through it
     const { nx, ny } = P.wall,
-      B = WALLBODY[mode],
+      B = WALLBODY[P.wall.kind],
       d = wallGap(nx, ny) - B.gap,
       way = Math.sign(-P.vx * ny + P.vy * nx) || 1; // which way along the wall you run
     x -= nx * d;
     y -= ny * d;
     lx = nx * B.tilt + -ny * way * B.fwd;
     ly = ny * B.tilt + nx * way * B.fwd;
-    fa = mode === "hang" ? Math.atan2(-ny, -nx) : Math.atan2(nx * way, -ny * way);
+    fa = P.wall.kind === "hang" ? Math.atan2(-ny, -nx) : Math.atan2(nx * way, -ny * way);
   }
   if (P.rec > 0) {
     lx -= F[0] * 0.1 * P.rec;
@@ -990,13 +986,25 @@ function playerBody() {
     lx -= Math.cos(P.hd) * 0.25 * k;
     ly -= Math.sin(P.hd) * 0.25 * k;
   }
-  return { x, y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
+  return { x, y, fa, m: P.bodyM || P.poseM || bp.m, oz: bp.oz + P.jz + lift, lean: [lx, ly] }; // a held pose: bodyM (bandaging, 15i), poseM (15g)
 }
-// your body in a dodge: which moment of the step cycle it holds (the widest), and how far it leans (radians)
-const DODGE_BODY = { frame: 0.6, lean: 0.3 };
+// the vault's moment for your body and how high it is carried: up to the cover's top as you come to it, over it with
+// the legs swung aside, and down beyond (v: P.vault; h the cover's height, a to b the stretch of the way over it)
+function vaultPose(v) {
+  const k = Math.min(1, v.t / v.T),
+    e = k * k * (3 - 2 * k), // how far along the way (vaultTick)
+    sm = u => smooth01(clamp(u, 0, 1)),
+    name = e < v.a * 0.45 ? "vaultReach" : e < v.a ? "vaultPlant" : e <= v.b ? "vaultOver" : "vaultLand",
+    top = Math.max(0, v.h - VAULTBODY.hand);
+  return [name, top * sm(e / Math.max(v.a, 0.01)) * sm((1 - e) / Math.max(1 - v.b, 0.01))];
+}
+// your body in a vault: how high the planted hand is in the frame going over (so it rests on the cover's top)
+const VAULTBODY = { hand: 0.182 };
+// the frames of hanging on a wall, in turn: breathing, a slow sway each way
+const HANG_CYCLE = ["hang", "hang1", "hang", "hang2"];
 // your body on a wall: how far its feet stand from the wall's face (gap), how far it tips out from the wall (tilt,
 // radians) and into the run (fwd)
-const WALLBODY = { wallrun: { gap: 0.06, tilt: 0.36, fwd: 0.1 }, hang: { gap: 0.125, tilt: 0, fwd: 0 } };
+const WALLBODY = { wallrun: { gap: 0.053, tilt: 0.36, fwd: 0.1 }, hang: { gap: 0.125, tilt: 0, fwd: 0 } };
 // how far you are from the wall whose way out is (nx, ny)
 function wallGap(nx, ny) {
   let d = 0;

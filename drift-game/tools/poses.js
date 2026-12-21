@@ -1,21 +1,26 @@
 // Pose sheets: your own body in third person through each move (wall run, wall grab, slide, dodge, crouch run, ...),
 // frame by frame from a few camera angles, to check the animation and look for clipping.
-//   node tools/poses.js [move ...] [--out DIR]     moves: wallrun hang slide run crun carry carryrun carrycrouch drag dragcrouch shield choke bandage dodge jump (default: all)
+//   node tools/poses.js [move ...] [--out DIR]     moves: wallrun hang slide run crun carry carryrun carrycrouch drag dragcrouch shield choke bandage dodge jump vault (default: all)
+//   node tools/poses.js --plain [--out DIR]        every gait and move's frames, evenly lit, side and front, one column a frame
+//                                                  (DIR/plain-*.png), and the numbers: how far a planted foot slides and
+//                                                  the biggest jump of a joint from one frame to the next
 // Writes DIR/<move>.png (default /tmp/poses): one row per camera angle, one column per moment.
 const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");
 const { clipOf } = require("./clip.js");
+const { labRender } = require("./lab.js");
 const args = process.argv.slice(2);
+const plain = args.includes("--plain") && args.splice(args.indexOf("--plain"), 1);
 const oi = args.indexOf("--out");
 const OUT = oi >= 0 ? args.splice(oi, 2)[1] : "/tmp/poses";
 // each move: where you start, what is held, how long, and how many moments to show
 const MOVES = {
   wallrun: { at: [15, 1.35, 0], v: [3.7, 0], jz: 0.2, jv: 1, keys: ["ShiftLeft", "KeyW"], skip: 0.1, len: 0.34, n: 6 },
   hang: { at: [18, 1.6, -Math.PI / 2], v: [0, -2], jz: 0.4, jv: 0.5, keys: ["KeyW"], skip: 0.3, len: 1.2, n: 4 },
-  slide: { at: [3, 6, 0], v: [4, 0], keys: ["ShiftLeft", "KeyW"], run: 0.4, press: "KeyC", len: 0.7, n: 6 },
-  run: { at: [3, 6, 0], v: [3, 0], keys: ["ShiftLeft", "KeyW"], skip: 0.3, len: 0.5, n: 8 },
-  crun: { at: [3, 6, 0], v: [3, 0], keys: ["ShiftLeft", "KeyW", "KeyC"], skip: 0.4, len: 0.5, n: 8 },
+  slide: { at: [11, 6, 0], v: [4, 0], keys: ["ShiftLeft", "KeyW"], run: 0.4, press: "KeyC", len: 0.84, n: 8 },
+  run: { at: [11, 6, 0], v: [3, 0], keys: ["ShiftLeft", "KeyW"], skip: 0.3, len: 0.5, n: 8 },
+  crun: { at: [11, 6, 0], v: [3, 0], keys: ["ShiftLeft", "KeyW", "KeyC"], skip: 0.4, len: 0.5, n: 8 },
   carry: { at: [20, 6, 0], v: [0, 0], keys: ["KeyW"], setup: "carry", skip: 0.3, len: 0.5, n: 4 },
   carryrun: { at: [20, 6, 0], v: [0, 0], keys: ["KeyW", "ShiftLeft", "KeyC"], setup: "carry", skip: 0.4, len: 0.4, n: 4 },
   shield: { at: [20, 6, 0], v: [0, 0], keys: ["KeyW"], setup: "shield", skip: 0.4, len: 0.5, n: 4 },
@@ -25,9 +30,132 @@ const MOVES = {
   choke: { at: [20, 6, 0], v: [0, 0], keys: [], setup: "choke", skip: 0.3, len: 1.2, n: 4 },
   bandage: { at: [20, 6, 0], v: [0, 0], keys: [], setup: "bandage", skip: 0.2, len: 0.6, n: 4 },
   dodge: { at: [20, 6, 0], v: [0, 0], keys: [], setup: "dodge", len: 0.2, n: 4 },
-  jump: { at: [3, 6, 0], v: [3, 0], keys: ["KeyW"], jv: 2.6, jz: 0.05, len: 0.6, n: 6 },
+  jump: { at: [11, 6, 0], v: [3, 0], keys: ["KeyW"], jv: 2.8, jz: 0.01, len: 0.84, n: 8 },
+  vault: { at: [3, 6, 0], v: [0, 0], keys: [], setup: "vault", len: 0.48, n: 8 },
 };
 const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
+// the game's speeds (cells a second) and footfalls a cell at them, for how far a planted foot slides: yours (13a MOVE,
+// P.step 1.7 a cell), then a guard's (13c AI, stepsPerMetre)
+const SPEEDS = {
+  you: { walk: 2.1, back: 1.45, run: 3.7, crouch: 1.05, crun: 2.41 },
+  guard: { walk: 0.95, back: 1.3, run: 2.6 },
+};
+// how far each planted foot slides against the deck per cycle of a gait, and the biggest jump of a joint between
+// neighbouring frames (runs in the game's page)
+function measure([who, speeds]) {
+  const v = who === "you" ? PVOX.plain : EV,
+    PV = PSY * VS,
+    out = [],
+    jump = (names, label) => {
+      let worst = 0,
+        at = "";
+      names.forEach((n, i) => {
+        const a = poseModel(v, n).limbs,
+          b = poseModel(v, names[(i + 1) % names.length]).limbs;
+        for (const part of ["legs", "arms"])
+          a[part].forEach((l, k) =>
+            l.forEach((p, j) => {
+              const d = Math.hypot(...p.map((x, c) => x - b[part][k][j][c]));
+              if (d > worst) [worst, at] = [d, `${n}>${names[(i + 1) % names.length]} ${part}${k} joint ${j}`];
+            }),
+          );
+      });
+      out.push(`${who} ${label}: biggest joint jump ${worst.toFixed(1)} plan voxels (${at})`);
+    };
+  for (const [kind, sp] of Object.entries(speeds)) {
+    const G = GAITS[kind],
+      perCell = who === "you" ? 1.7 : stepsPerMetre(sp),
+      travel = 2 / perCell, // cells a cycle
+      slid = [0, 1].map(k => {
+        // the planted frames of this leg, in the order they happen (backwards: the cycle reversed)
+        const lead = k ? 6 : 0,
+          on = [];
+        for (let i = 0; i < 12; i++) if (((i + lead) % 12) / 12 < G.stance - 1e-6) on.push(i);
+        on.sort((a, b) => ((a + lead) % 12) - ((b + lead) % 12));
+        if (kind === "back") on.reverse();
+        const way = kind === "back" ? -1 : 1,
+          world = (i, n) => (way * travel * n) / 12 + (poseModel(v, kind + i).limbs.legs[k][2][1] - 11) * PV;
+        return Math.abs(world(on[on.length - 1], on.length - 1) - world(on[0], 0));
+      });
+    out.push(
+      `${who} ${kind} at ${sp}/s: a planted foot slides ${(slid[0] + slid[1]).toFixed(2)} cells a cycle of ${travel.toFixed(2)} cells travelled`,
+    );
+    jump(gaitNames(kind), kind);
+  }
+  jump(gaitNames("side", 8), "side-step");
+  if (who === "you")
+    jump(
+      HANG_CYCLE.map(n => (n === "hang" ? n : n + "+hang")),
+      "hang",
+    );
+  return out;
+}
+// the plain sheets: every cycle and phase, side and front, one column a frame, time from left to right (runs in the page)
+function plainRows(who) {
+  const you = who === "you",
+    v = you ? PVOX.plain : EV,
+    armed = you ? PVOX.armed : EV,
+    n3 = d => gaitNames("dodge" + d, 3),
+    gaits = [
+      ["walk", v, gaitNames("walk")],
+      ["walk, gun up", armed, gaitNames("walkAim")],
+      ["run", armed, gaitNames("run")],
+      ["backwards, gun up", armed, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => poseName(i / 6, true, true, 0, "back")[0])],
+      ["crouch walk", v, gaitNames("crouch")],
+      ["crouch walk, gun up", armed, gaitNames("crouchAim")],
+      ["crouch run", v, gaitNames("crun")],
+      ["side-step", armed, gaitNames("side", 8)],
+    ],
+    moves = [
+      ["still: idle, half, crouch, aim", v, ["idle", "half", "crouch", "aim", "halfAim", "crouchAim"]],
+      ["slide: down, along, up", v, ["slideDown", "slide", "slideUp"]],
+      ...(you
+        ? [
+            ["jump: push, tuck, reach, land, hard landing", v, ["jumpPush", "jump", "jumpReach", "land", "landDeep"]],
+            ["vault: reach, plant, over, land", v, ["vaultReach", "vaultPlant", "vaultOver", "vaultLand"]],
+            ["dodge right, left", armed, [...n3("R"), ...n3("L")]],
+            ["dodge forward, back", armed, [...n3("F"), ...n3("B")]],
+            ["hang", v, ["hang", "hang1+hang", "hang2+hang"]],
+          ]
+        : []),
+    ];
+  const sheet = rows =>
+    rows.flatMap(([label, set, names]) =>
+      [
+        ["side", Math.PI / 2],
+        ["front", Math.PI],
+      ].map(([view, yaw]) => {
+        const items = names.map((n, i) => {
+          const off = (i - (names.length - 1) / 2) * 0.8,
+            side = view === "side";
+          return { b: { m: poseModel(set, n), x: side ? -off : 0, y: side ? 0 : -off, fa: 0, oz: 0, lean: [0, 0] } };
+        });
+        return {
+          label: `${who}: ${label} (${view})`,
+          url: labRender(items, { yaw, pitch: 0.1, at: [0, 0, 0.42], px: 210, w: Math.round(names.length * 0.8 * 210), h: 220 }),
+        };
+      }),
+    );
+  return { gaits: sheet(gaits), moves: sheet(moves) };
+}
+// how many of your body's voxels are inside any cover right now (runs in the game's page)
+function inCover() {
+  const b = playerBody(),
+    m = b.m,
+    { ax, ay, az, o } = voxAxes(m, b.x, b.y, b.fa, b.oz, b.lean),
+    LX = m.X + 1,
+    LY = m.Y + 1;
+  let n = 0;
+  for (const i of m.used || usedOf(m)) {
+    const x = i % LX,
+      r = (i / LX) | 0,
+      y = r % LY,
+      z = (r / LY) | 0,
+      [wx, wy, wz] = [0, 1, 2].map(k => o[k] + ax[k] * x + ay[k] * y + az[k] * z);
+    if (PROPS.some(p => !p.gone && Math.abs(wx - p.x) < p.hx && Math.abs(wy - p.y) < p.hy && wz < p.h - 0.01)) n++;
+  }
+  return n;
+}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
@@ -37,7 +165,24 @@ const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
   await pg.goto("file://" + path.resolve(__dirname, "../index.html"));
   await pg.waitForTimeout(600);
   await pg.addStyleTag({ content: ".ui { display: none !important; }" });
-  await pg.evaluate(`window.clipOf = ${clipOf}`);
+  await pg.evaluate(`window.clipOf = ${clipOf}; window.labRender = ${labRender}`);
+  if (plain) {
+    const sp = await b.newPage({ viewport: { width: 400, height: 300 } });
+    for (const who of ["guard", "you"]) {
+      const sheets = await pg.evaluate(plainRows, who);
+      for (const [name, rows] of Object.entries(sheets)) {
+        await sp.setContent(
+          `<body style="margin:5px;background:#111;color:#ccc;font:13px monospace">` +
+            rows.map(r => `<div>${r.label}</div><img style="display:block" src="${r.url}">`).join(""),
+        );
+        const file = path.join(OUT, `plain-${who}-${name}.png`);
+        await sp.screenshot({ path: file, fullPage: true });
+        console.log("wrote", file);
+      }
+      for (const line of await pg.evaluate(measure, [who, SPEEDS[who]])) console.log(" ", line);
+    }
+    return b.close();
+  }
   await pg.evaluate(() => {
     window.step = (sec, held) => {
       for (let i = 0; i < Math.round(sec * 60); i++) {
@@ -69,6 +214,8 @@ const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
       resetRoom();
       for (const e of ENEMIES) e.dead = true;
       learnAll();
+      SK.perk.ram = 0; // no charging through the crates in the lane
+      applySkills();
       TPV = true;
       S.armed = armed;
       P.gun = armed ? 1 : 0;
@@ -96,6 +243,21 @@ const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
       } else if (M.setup === "bandage") {
         S.hp = 30;
         patchUp();
+      } else if (M.setup === "vault") {
+        // the first cover in the room you can vault, stood in front of
+        const spot = () => {
+          for (const p of PROPS)
+            if (p.h > 0.2 && p.h <= MOVE.vaultH)
+              for (let q = 0; q < 4; q++) {
+                P.a = (q * Math.PI) / 2;
+                [P.x, P.y] = [p.x - Math.cos(P.a) * (p.hx + 0.3), p.y - Math.sin(P.a) * (p.hy + 0.3)];
+                const to = spotFree(P.x, P.y, MOVE.r) && vaultSpot();
+                if (to) return to;
+              }
+        };
+        const to = spot();
+        P.bodyA = P.a;
+        startVault(to);
       } else if (M.setup === "dodge") {
         P.dodgeT = MOVE.dodgeT; // thrown to your right
         P.vy = stat("dodge", MOVE.dodge);
@@ -115,6 +277,7 @@ const ANGLES = { behind: 0, side: -Math.PI / 2, "other side": Math.PI / 2 };
       for (let i = 0; i < M.n; i++) {
         await pg.evaluate(t => shot(t), turn);
         if (!turn) console.log(" ", name, i, JSON.stringify(await pg.evaluate(() => clipOf())));
+        if (!turn && name === "vault") console.log("    voxels inside the cover:", await pg.evaluate(inCover));
         row.push((await pg.screenshot({ clip: { x: 460, y: 270, width: 360, height: 430 } })).toString("base64"));
         await pg.evaluate(([t, k]) => step(t, k), [M.len / M.n, held]);
       }

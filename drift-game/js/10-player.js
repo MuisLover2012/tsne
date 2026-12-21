@@ -42,13 +42,18 @@ const myLook = () => ({
 // build your voxel body (plain and armed) and the gun in your hands
 function buildPlayer() {
   const o = { belt: 15, ...myLook(), cy: {} }; // an outfit may have its own belt (pyjamas: a drawstring)
-  // with the poses only you strike: hanging on a wall and running along one (15e)
-  const mine = l => ({ ...personSet(l), hang: voxPerson(l, "hang") });
-  PVOX = { plain: mine(o), armed: mine({ ...o, gun: 1 }) };
+  PVOX = { plain: personSet(o), armed: personSet({ ...o, gun: 1 }) };
   wearWeapon(); // the gun in your hands, as the variant you carry (15a)
+  if (TPV) warmBody();
+}
+// your body's moving frames, made ahead in spare time once it can be seen (third person)
+function warmBody() {
+  warmPoses(PVOX.plain, true);
+  warmPoses(PVOX.armed, true, true);
 }
 // V (L3, clicking the left stick, on a pad): first or third person, to watch your own body move
 function toggleView() {
   TPV = !TPV;
+  if (TPV) warmBody();
   toast(TPV ? "Third person" : "First person", 1);
 }

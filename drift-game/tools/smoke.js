@@ -1266,7 +1266,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         seen = new Set();
       for (let k = 0; k < 16; k++) seen.add(bodyPose(v, k / 8, true, false, 0).m);
       const run = bodyPose(v, 0, true, false, 0, "run").m,
-        out = { walk: seen.size, run: run === v.ra, jump: bodyPose(v, 0, true, false, 0, "jump").m === v.jump };
+        out = { walk: seen.size, run: run === v.run0, jump: bodyPose(v, 0, true, false, 0, "jump").m === v.jump };
       const sl = P.slide;
       P.slide = 0.3;
       out.slide = playerBody().m === v.slide;
@@ -1283,6 +1283,70 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { frames: seen.size, kneel: seen.has(v.crouch), still: bodyPose(v, 0, false, false, 1).m === v.crouch };
     });
     check("crouch walking has its own stepping frames", cw.frames >= 4 && !cw.kneel && cw.still, JSON.stringify(cw));
+    // gaits: each foot is planted and then lifted, the two half a cycle apart; a foot lands at every whole footfall,
+    // and a runner has both feet off the deck between them
+    const gait = await ev(() => {
+      const v = PVOX.plain,
+        bad = [];
+      for (const kind of Object.keys(GAITS)) {
+        const G = GAITS[kind],
+          up = gaitNames(kind).map(n => poseModel(v, n).limbs.legs.map(l => +(l[2][2] > 3.7)));
+        if (![0, 1].every(k => up.some(f => f[k]) && up.some(f => !f[k]))) bad.push(kind + " never lifts or plants");
+        if (up.some(f => f[0] && f[1]) !== G.stance < 0.5) bad.push(kind + " flight");
+        for (const ph of [0, 1]) {
+          const m = poseModel(v, gaitPose(kind, ph, false, kind === "back")),
+            z = m.limbs.legs.map(l => l[2][2]);
+          if (Math.min(...z) > 4) bad.push(kind + " no foot down at footfall " + ph);
+        }
+      }
+      return { bad };
+    });
+    check("gaits: a planted stance and a lifted swing for each foot, landing on the footfall", !gait.bad.length, gait);
+    // a vault carries your body over the cover, never through it; jumping shows push-off, tuck, reach and a landing
+    const moves = await ev(() => {
+      resetRoom(0);
+      for (const e of ENEMIES) e.dead = true;
+      const out = { inside: 0, over: false, jump: new Set() };
+      TPV = true;
+      P.tpd = 1;
+      S.armed = false;
+      P.gun = 0;
+      const p = PROPS.find(q => {
+        if (q.h <= 0.2 || q.h > MOVE.vaultH) return false;
+        [P.x, P.y, P.a] = [q.x - q.hx - 0.3, q.y, 0];
+        return !!(spotFree(P.x, P.y, MOVE.r) && vaultSpot());
+      });
+      startVault(vaultSpot());
+      while (P.vault) {
+        const b = playerBody(),
+          m = b.m,
+          { ax, ay, az, o } = voxAxes(m, b.x, b.y, b.fa, b.oz, b.lean);
+        for (const i of m.used || usedOf(m)) {
+          const x = i % (m.X + 1),
+            r = (i / (m.X + 1)) | 0,
+            y = r % (m.Y + 1),
+            z = (r / (m.Y + 1)) | 0,
+            [wx, wy, wz] = [0, 1, 2].map(k => o[k] + ax[k] * x + ay[k] * y + az[k] * z);
+          if (Math.abs(wx - p.x) < p.hx && Math.abs(wy - p.y) < p.hy && wz < p.h - 0.01) out.inside++;
+        }
+        out.over = out.over || m === PVOX.plain.vaultOver;
+        vaultTick(1 / 60);
+      }
+      sim(0.5);
+      tryJump();
+      for (let i = 0; i < 50; i++) {
+        sim(1 / 60);
+        const m = playerBody().m;
+        for (const n of ["jumpPush", "jump", "jumpReach", "land"]) if (PVOX.plain[n] === m) out.jump.add(n);
+      }
+      TPV = false;
+      return { ...out, jump: [...out.jump] };
+    });
+    check(
+      "third person: a vault goes over the cover, a jump pushes off, tucks, reaches and lands",
+      moves.over && !moves.inside && moves.jump.length === 4,
+      moves,
+    );
     // third person: empty hands give a centred orbit camera and the body turns to where you walk; a gun gives the
     // shoulder view and a reticle at the screen centre
     const orb = await ev(() => {
@@ -3513,12 +3577,12 @@ hide people
       Object.assign(e, { aggro: true, st: "fight", lost: 0, mv: true, ph: 0.3, fa: 0, vx: 0, vy: 0.85 });
       const b = enemyBody(e),
         v = e.vox || EV;
-      return { side: SIDE8.some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
+      return { side: gaitNames("side", SIDE_FRAMES).some(n => v[n] === b.m), lean: Math.hypot(...b.lean) };
     });
     check("a guard aiming while it moves sideways side-steps", side.side && side.lean < 0.01, side);
     // arms in proportion: a hanging hand reaches the middle of the thigh (hips at 24 voxels, knees at 13)
     const reach = await ev(() => {
-      const g = EV.idle.raw;
+      const g = voxPerson({ ...EO, rifle: false }, "idle").raw; // (a guard with a rifle holds it up across the chest)
       let low = 99;
       for (let z = 0; z < VZ; z++)
         for (let y = 0; y < VY; y++)
@@ -3571,7 +3635,7 @@ hide people
       HOSTILE = true;
       place(4, 4, 0);
       slideStart(e);
-      const r = { started: e.slideT > 0, pose: enemyBody(e).m === (e.vox || EV).slide, x0: e.x };
+      const r = { started: e.slideT > 0, pose: enemyBody(e).m === (e.vox || EV).slideDown, x0: e.x };
       sim(0.9);
       r.gone = +(r.x0 - e.x).toFixed(2);
       r.done = !(e.slideT > 0);
@@ -3596,10 +3660,11 @@ hide people
         fire = fireBolt;
       fireBolt = (e, ...a) => {
         r.shots++;
+        const m = enemyBody(e).m; // (first: it builds the frame if this is its first use)
         if (
           !aimsGun(e) ||
           !(e.up >= AI.raise) ||
-          !/aim/i.test(Object.keys(e.vox || EV).find(k => (e.vox || EV)[k] === enemyBody(e).m) || "")
+          !/aim|^side/i.test(Object.keys(e.vox || EV).find(k => (e.vox || EV)[k] === m) || "")
         )
           r.down++;
         const n = BOLTS.length;
@@ -4367,22 +4432,13 @@ hide people
     // ---- limbs never stretch: arms and legs keep one length in every pose ----
     const limb = await ev(() => {
       const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
-        poses = [...new Set([...Object.keys(POSE_STRIDE), ...Object.keys(POSE_SIDE), ...Object.keys(ARM_POSES)])],
-        more = [
-          "idle",
-          "aim",
-          "rp",
-          "jump",
-          "slide",
-          "crouch",
-          "half",
-          "crouchP",
-          "crouchRP",
-          "hang",
-          "sit",
-          "ra+carry",
-          "a+drag",
+        poses = [
+          ...Object.keys(ARM_POSES),
+          ...Object.keys(POSES),
+          ...Object.keys(GAITS).flatMap(k => gaitNames(k)),
+          ...gaitNames("side", SIDE_FRAMES),
         ],
+        more = ["idle", "aim", "crouch", "half", "hang", "sit", "run0+carry", "walk0+drag"],
         bad = [];
       for (const p of [...poses, ...more]) {
         const L = voxPerson(EO, p).limbs;
@@ -4499,7 +4555,7 @@ hide people
       P.tpd = 1;
       const db = playerBody(),
         dc = clipOf();
-      r.dodgePose = db.lean[1] > 0.25 && dc.under === 0 && dc.sink < 0.004;
+      r.dodgePose = [PVOX.plain.dodgeR0, PVOX.armed.dodgeR0].includes(db.m) && dc.under === 0 && dc.sink < 0.004; // (at P.a 0, +y is your right)
       P.dodgeT = 0;
       TPV = false;
       sim(0.5);

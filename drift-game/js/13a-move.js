@@ -495,10 +495,25 @@ function vaultSpot() {
 }
 // start a vault to (x, y): hands on the cover, swing over, land; it makes a little noise
 function startVault(to) {
-  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T: stat("vaultT", MOVE.vaultT), sp: Math.max(MOVE.walk, P.spd) };
+  const T = stat("vaultT", MOVE.vaultT);
+  P.vault = { x0: P.x, y0: P.y, x1: to[0], y1: to[1], t: 0, T, sp: Math.max(MOVE.walk, P.spd), ...vaultCover(P.x, P.y, ...to) };
   P.slide = 0;
   P.trig = true;
   sfx("vault");
+}
+// the cover on a vault's way, for your body to go over (13-walk): how high it stands (h) and the stretch of the way
+// (a to b, 0 to 1) in which the body is over it
+function vaultCover(x0, y0, x1, y1) {
+  const c = { h: 0, a: 1, b: 0 };
+  for (let i = 0; i <= 40; i++) {
+    const e = i / 40,
+      x = x0 + (x1 - x0) * e,
+      y = y0 + (y1 - y0) * e;
+    for (const p of PROPS)
+      if (!p.gone && p.h <= MOVE.vaultH && Math.abs(x - p.x) < p.hx + 0.2 && Math.abs(y - p.y) < p.hy + 0.2)
+        Object.assign(c, { h: Math.max(c.h, p.h), a: Math.min(c.a, e), b: Math.max(c.b, e) });
+  }
+  return c.h ? c : { h: 0, a: 0.4, b: 0.6 };
 }
 // the vault in flight: you move along an eased path with your eye rising and dropping, then land moving on
 function vaultTick(dt) {

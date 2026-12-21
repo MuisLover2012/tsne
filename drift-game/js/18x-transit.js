@@ -29,9 +29,9 @@ const TRANSIT = {
   // for each unit of the car's acceleration), tremble (buffer rows of the rails' fine shake at full speed)
   sway: { yaw: 0.004, pitch: 0.55, roll: 0.3, heave: 0.011, tremble: 0.12 },
 };
-// the poses a person of a life scene shows in plain frames (standing and the walk: 03-voxels WALK8), built one at a time by the
+// the poses a person of a life scene shows in plain frames (standing and the walk: 03-voxels GAITS), built one at a time by the
 // prep; any other (a run, a crouch) is built the first time it's needed (their sets are lazy: 03-voxels personSet)
-const TRANSIT_POSES = [...new Set(WALK8)];
+const TRANSIT_POSES = ["idle", ...gaitNames("walk")];
 const TRANSIT_CACHE = new Map();
 // voxPerson answers again from a cache when asked for the same look and pose: the prep builds them ahead, the real level then
 // finds them made (a plain call only; a posed head, arms or rig is built as always)
@@ -139,7 +139,7 @@ function* transitPrep(id, from, dest, dir) {
       }
       // what sceneWarm (18m-cutscene) does for this actor, a pose a step; the real call then finds it all made
       if (!a.set) a.set = personSet(look, true);
-      R.warm.push(a.set.a, a.set.b); // a walk's steps
+      R.warm.push(a.set.walk0, a.set.walk6); // a walk's steps
       for (const c of a.cues)
         if (c.pose && (ARM_POSES[c.pose] || !a.set[c.pose])) {
           actorModel(a, { pose: c.pose });

@@ -298,6 +298,7 @@ function warmLater(fn, soon) {
 function warmFalls(v) {
   if (v.fallsWarm) return;
   v.fallsWarm = true;
+  warmPoses(v); // their gaits, side-steps and slide first (03)
   for (const n of Object.keys(FALL_POSES)) for (const key of [n, n + "~"]) warmLater(() => fallModel(v, key));
   for (const base of ["idle", "aim"])
     for (const part of Object.keys(REACT)) for (let n = 1; n <= REACT_STEPS; n++) warmLater(() => reactModel(v, base, part, n));
