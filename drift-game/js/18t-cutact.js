@@ -1392,7 +1392,7 @@ function limpPose(sc, a, s, t) {
   // the lift: the ankles and the shoulders each rise from where they lay to the hands that hold them, so the body
   // comes up whole between the two and never swings through either of them
   const was = actorAt(sc, a.id, (s.carried ? s.carried.t0 : q.t0) - 0.001), // before the carry began: where they lay (carried, 18r moves them)
-    from = was.fall ? fallBody(a, was, t) : { m: actFrame(a, was).m, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
+    from = was.fall ? actorFall(a, was, t) : { m: actFrame(a, was).m, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
     up = smooth01(Math.min(1, k * 1.4)), // off the deck a little ahead of moving across
     lift = (w0, w1) => [w0[0] + (w1[0] - w0[0]) * k, w0[1] + (w1[1] - w0[1]) * k, w0[2] + (w1[2] - w0[2]) * up];
   return {

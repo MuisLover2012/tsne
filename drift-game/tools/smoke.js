@@ -683,6 +683,59 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { tip: +Math.hypot(...bd.lean).toFixed(2), lowest: +lo.toFixed(3) };
     });
     check("a guard shot dead lies flat on the deck, not sunk into it", lie.lowest > -0.03 && lie.tip < 1.6, lie);
+    // falls (13r): each style keeps its lowest voxel on the deck all the way down, ends flat, and the hips are down before
+    // the head; a flinch comes and goes back to nothing
+    const falls = await ev(() => {
+      resetRoom(0);
+      const r = {};
+      for (const style of ["buckle", "thrown", "spin", "slump"]) {
+        const e = mkFoe({ x: ENEMIES[0].x, y: ENEMIES[0].y, fa: Math.PI * 0.9 });
+        const hit = { part: style === "thrown" ? "head" : "chest", side: 1, off: style === "spin" ? 0.06 : 0, dmg: 30, range: 5 };
+        Object.assign(e, { dead: true, dieT: 0.001, ddx: 1, ddy: 0, hit, killHow: style === "slump" ? "takedown" : "shot" });
+        const frames = [];
+        let worst = 0;
+        for (let t = 0.01; t < 1.2; t += 0.02) {
+          e.dieT = t;
+          const b = enemyBody(e);
+          worst = Math.max(worst, Math.abs(voxLowest(b.m, b.fa, b.lean) + b.oz));
+          frames.push({ t, hip: planPoint(b, [0, 0, 25])[2], head: planPoint(b, [0, 0, 47])[2], tip: Math.hypot(...b.lean) });
+        }
+        const end = frames[frames.length - 1],
+          down = k => frames.find(f => f[k] < end[k] + 0.09).t;
+        r[style] = {
+          got: e.fall.style,
+          cm: +(worst * 225).toFixed(1),
+          tip: +end.tip.toFixed(2),
+          hip: down("hip"),
+          head: down("head"),
+        };
+      }
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "falls: buckle, thrown, spin and slump each stay on the deck and end flat, the hips down before the head",
+      Object.entries(falls).every(([k, f]) => f.got === k && f.cm < 4 && f.tip > 1.45 && f.hip < f.head),
+      falls,
+    );
+    const flinch = await ev(() => {
+      resetRoom(0);
+      const e = ENEMIES[0];
+      shotHitGuard(e, e.x, e.y, 0.75, 1, 0);
+      Object.assign(e, { react: { ...e.react, t: 0.06 }, mv: false, stag: 9, kvx: 0, kvy: 0 });
+      const gun = JSON.stringify(guardMuzzle(e)),
+        hit = enemyBody(e).m,
+        same = JSON.stringify(guardMuzzle(e)) === gun;
+      sim(0.5);
+      const after = enemyBody(e).m;
+      resetRoom(0);
+      return { part: after && e.react, posed: hit !== after, same };
+    });
+    check(
+      "a hit guard flinches where it was struck and settles back, its gun unmoved",
+      flinch.posed && flinch.same && !flinch.part,
+      flinch,
+    );
     // haze (05d): a leaking pillar's steam hangs in the air, spreads, thins out again, and hides you from a guard
     const hz = await ev(() => {
       resetRoom(0);

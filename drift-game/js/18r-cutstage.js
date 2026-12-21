@@ -801,7 +801,7 @@ function stageBody(sc, a, s, b, t) {
       lean: [Math.cos(s.fa) * (s.tumble || 0), Math.sin(s.fa) * (s.tumble || 0)],
     };
   if (s.carried) return carriedBody(sc, a, s, t);
-  if (s.fall) return fallBody(a, s, t);
+  if (s.fall) return actorFall(a, s, t);
   // thrown by a hit: a hard lurch away from it that springs back
   for (const h of sc.stage.hits) {
     const u = t - h.t0;
@@ -812,15 +812,19 @@ function stageBody(sc, a, s, b, t) {
   }
   return b;
 }
-// someone knocked down: they topple (13-walk's fall) and lie limp
-function fallBody(a, s, t) {
-  const m = a.set.idle,
-    o = (a.fallO = a.fallO || {});
-  o.dieT = t - s.fall.t0;
-  o.ddx = Math.cos(s.fall.dir);
-  o.ddy = Math.sin(s.fall.dir);
-  const T = topple(o, m, s.fa);
-  return { m, x: s.x, y: s.y, fa: s.fa, oz: T.oz, lean: T.lean };
+// someone knocked down: they fall (13r) and lie limp
+function actorFall(a, s, t) {
+  const o = (a.fallO = a.fallO || {});
+  Object.assign(o, {
+    staged: true,
+    x: s.x,
+    y: s.y,
+    fa: s.fa,
+    dieT: t - s.fall.t0,
+    ddx: Math.cos(s.fall.dir),
+    ddy: Math.sin(s.fall.dir),
+  });
+  return fallBody(o, a.set);
 }
 // someone being carried: lifted from where they lay (over the carry's first moments) to over the lead's shoulder, or
 // between the lead's hands at their ankles and the mate's at their head
@@ -851,7 +855,7 @@ function carriedBody(sc, a, s, t) {
   if (k >= 1) return to;
   // the lift: from lying where they fell, eased
   const was = actorAt(sc, a.id, c.t0 - 0.001),
-    from = was.fall ? fallBody(a, was, t) : { m: a.set.idle, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
+    from = was.fall ? actorFall(a, was, t) : { m: a.set.idle, x: was.x, y: was.y, fa: was.fa, oz: 0, lean: [0, 0] },
     lf = Math.hypot(...from.lean),
     lt = Math.hypot(...to.lean),
     af = Math.atan2(from.lean[1], from.lean[0]),

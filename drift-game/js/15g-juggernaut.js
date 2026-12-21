@@ -145,7 +145,7 @@ function tipTick(e, dt) {
   const R = JUGG.ram,
     t = (e.tipT += dt);
   if (e.dead || t >= e.tipLen) {
-    if (e.dead && e.tipK > 0.7) Object.assign(e, { dieT: Math.max(e.dieT ?? 0, 0.45), ddx: e.tipD[0], ddy: e.tipD[1] });
+    if (e.dead && e.tipK > 0.7) Object.assign(e, { dieT: 1, ddx: e.tipD[0], ddy: e.tipD[1] });
     e.tip = null;
     return;
   }

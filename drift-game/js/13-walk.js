@@ -114,35 +114,20 @@ function drawEnemy(e) {
   const b = enemyBody(e);
   return drawVox(b.m, b.x, b.y, b.fa, b.flash, b.oz, b.lean, personLight(b.x, b.y, e.aggro && !e.dead));
 }
-// someone going down (a guard or one of the market's people): they topple away from the shot (ddx, ddy), faster as
-// they fall, and come to rest lying with their lowest point on the deck. Returns the lean and the lift for drawVox
-function topple(o, m, fa) {
-  const k = Math.min(1, (o.dieT ?? 1) / 0.45),
-    th = (k * k * Math.PI) / 2,
-    dx = o.ddx ?? -Math.cos(fa),
-    dy = o.ddy ?? -Math.sin(fa),
-    dl = Math.hypot(dx, dy) || 1,
-    rel = fa - Math.atan2(dy, dx); // which way they fall, seen from the body
-  if (o.restM !== m || o.restA === undefined || Math.abs(angDiff(o.restA, rel)) > 0.02) {
-    o.restM = m; // how far to lift the body once it lies flat, so its lowest point rests on the deck (once per fall)
-    o.restA = rel;
-    o.restZ = -voxLowest(m, fa, [(dx / dl) * (Math.PI / 2), (dy / dl) * (Math.PI / 2)]);
-  }
-  return { lean: [(dx / dl) * th, (dy / dl) * th], oz: Math.sin(th) * o.restZ };
-}
 // how a guard is drawn this frame: the model and where it stands, faces and leans (also the grip's contact check, 13l)
 function enemyBody(e) {
   const fa = e.fa ?? Math.PI / 2,
     F = [Math.cos(fa), Math.sin(fa)];
-  // dying: topple away from the shot, accelerating like a fall, and stay lying on the floor
+  // dying: the legs give and the body goes down (13r), and stays lying on the floor
   if (e.dead) {
     // slung over a shoulder (15f) or dragged by the ankles (13b): the pose and tilt whoever holds it gives it
     if (e.drape) return { m: e.drape.m, x: e.x, y: e.y, fa, flash: false, oz: e.lift || 0, lean: e.drape.lean };
-    const m = (e.vox || EV).idle,
-      t = topple(e, m, fa),
-      fl = e.fl > 0 ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
-    const lean = [t.lean[0] + (e.fdx || 0) * fl, t.lean[1] + (e.fdy || 0) * fl];
-    return { m, x: e.x, y: e.y, fa, flash: false, oz: t.oz + (e.lift || 0), lean };
+    const b = fallBody(e, e.vox || EV),
+      fl = e.fl > 0 && !(e.dieT > 0) ? 0.35 : 0; // still held up in a grip (a killcam's takedown): it sways like a flinch
+    b.lean = [b.lean[0] + (e.fdx || 0) * fl, b.lean[1] + (e.fdy || 0) * fl];
+    b.oz += e.lift || 0;
+    b.flash = false;
+    return b;
   }
   const war = HOSTILE || e.aggro,
     aim = aimsGun(e), // gun up whenever it may shoot (13c)
@@ -162,11 +147,11 @@ function enemyBody(e) {
     back = e.slideT > 0 ? -0.35 * Math.min(1, e.slideT / 0.2) : 0;
   let lx = (side ? F[0] * fw : vx) * lk + F[0] * back,
     ly = (side ? F[1] * fw : vy) * lk + F[1] * back; // lean into the run (not sideways: a side-step stays upright)
-  if (e.fl > 0) {
+  if (e.fl > 0 && (!e.react || e.held)) {
     const k = e.fl / 0.25;
     lx += e.fdx * 0.35 * k;
     ly += e.fdy * 0.35 * k;
-  } // flinch away from a hit
+  } // swayed in someone's grip (13l; a hit's flinch is below)
   if (e.rk > 0) {
     const k = e.rk / 0.12;
     lx -= F[0] * 0.12 * k;
@@ -179,7 +164,9 @@ function enemyBody(e) {
     ly += tp[1];
   }
   // lift: held up in a grip (13l); holdM: the pose someone holding them forces (15g human shield)
-  return { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
+  const b = { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
+  if (!e.react || e.held || e.holdM || tp) return b;
+  return reactBody(e, b, e.vox || EV, reactBase(e, e.vox || EV, bp.m)); // the flinch where it was hit (13r)
 }
 // is there a prop taller than h on the line between a and b
 function coverBetween(ax, ay, bx, by, h) {
@@ -248,6 +235,7 @@ function shotReact(e) {
 function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   if (e.dead) return;
   e.hp -= dmg;
+  noteHit(e, e.x, e.y, 0.55, dx, dy, dmg);
   e.flash = 0.1;
   e.fl = 0.25;
   e.fdx = dx;
@@ -634,6 +622,7 @@ function shotHitPerson(p, iz, dx, dy, sneak) {
   const dmg = shotDamage(p, head, sneak);
   impactAt("flesh", p.x, p.y, 0.7);
   hurtPerson(p, dmg, dx, dy);
+  noteHit(p, CX, CY, iz, dx, dy, dmg); // where it struck: the flinch, or the way they fall (13r)
   P.hmk = p.dead;
   emit(p.dead ? "kill" : "hurt", { who: p, dmg, how: "shot" });
   if (sneak) {
@@ -654,6 +643,7 @@ function shotHitGuard(e, ix, iy, iz, dx, dy) {
   const sneak = !HOSTILE && !e.aggro,
     dmg = shotDamage(e, head, sneak, guardLoc(e, iz, dx, dy));
   e.hp -= dmg;
+  noteHit(e, ix, iy, iz, dx, dy, dmg);
   emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how: "shot" });
   if (sneak) {
     P.crit = 0.6;

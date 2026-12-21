@@ -973,6 +973,7 @@ function voxArms(q) {
     }
     return ha;
   };
+  if (typeof q.arms === "function") return q.arms(q, arm, sL, sR); // arms of their own, hung off the shoulders (13r)
   const ap = q.arms || armPose(hold || pose);
   if (ap) {
     // a held pose from the table: left elbow and hand, then right elbow and hand, around the body's centre; broad
@@ -1016,14 +1017,14 @@ function voxArms(q) {
       arm(sL, [cx - 6.8, cy - a, T(33.5)], [cx - 7, cy - a * 2, T(27)]);
       hR = arm(sR, [cx + 6.8, cy + a, T(33.5)], [cx + 7, cy + a * 2, T(27)]);
     }
-    if (o.gun) {
-      const hx = Math.round(hR[0]),
-        hy = Math.round(hR[1]),
-        hz = Math.round(hR[2]);
-      set(hx - 1, hx, hy, hy + 3, hz - 1, hz, 14);
-      set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
-    }
+    if (o.gun) voxHandGun(q, hR);
   }
+}
+// a pistol held loose in a hand
+function voxHandGun({ set }, hand) {
+  const [hx, hy, hz] = hand.map(Math.round);
+  set(hx - 1, hx, hy, hy + 3, hz - 1, hz, 14);
+  set(hx - 1, hx, hy, hy, hz - 3, hz - 2, 15);
 }
 // the tip of a guard's shouldered rifle: [across, forward, height] in the body plan (guardMuzzle, 13c, fires from it)
 const RIFLE_MUZZLE = [1.1, 15.5, 39.1];

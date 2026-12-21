@@ -98,7 +98,7 @@ function killCam(cam) {
     tk = k * k * (3 - 2 * k),
     e = KC.e,
     shot = KC.how !== "takedown",
-    fall = Math.min(1, (e.dieT ?? 1) / 0.45) * 0.45, // the body topples away: circle its middle, not its feet
+    fall = Math.min(1, (e.dieT ?? 1) / 0.65) * 0.45, // the body topples away: circle its middle, not its feet
     bx = e.x + (e.ddx || 0) * fall,
     by = e.y + (e.ddy || 0) * fall,
     [sx, sy] = shot ? [0, 0] : strikeSpot(u),
@@ -214,6 +214,7 @@ function strikeLands() {
   const kb = e.heavy ? 2.6 : 4.5; // a heavy is harder to send flying
   e.lift = 0;
   e.fl = 0;
+  e.struck = true; // knocked off their feet, not let down (13r)
   e.kvx = Math.cos(a) * kb;
   e.kvy = Math.sin(a) * kb;
   e.ddx = Math.cos(a);

@@ -106,7 +106,6 @@ function peopleTick(dt) {
     }
     p.quiet += dt;
     p.flash -= dt;
-    p.fl = Math.max(0, (p.fl || 0) - dt);
     p.fear = Math.max(0, p.fear - dt * 0.01);
     watchAim(p, dt);
     if (p.state === "calm" || p.state === "alarmed") spotBodies(p);
@@ -352,9 +351,7 @@ function callHelp(p) {
 function hurtPerson(p, dmg, dx, dy) {
   p.hp -= dmg;
   p.flash = 0.1;
-  p.fl = 0.25; // flinch away from the hit
-  p.fdx = dx;
-  p.fdy = dy;
+  noteHit(p, p.x, p.y, 0.55, dx, dy, dmg); // a flinch where it was hit (13r)
   p.quiet = 0;
   p.disp = 0;
   bark(p, p.role === "citizen" ? "Aaah! Why?!" : "Agh!", 1);
@@ -482,8 +479,8 @@ function turnHostile(p, line) {
 function drawPerson(p) {
   const v = p.vox;
   if (p.dead) {
-    const t = topple(p, v.idle, p.fa); // falls like a guard (13-walk), resting on the deck
-    return drawVox(v.idle, p.x, p.y, p.fa, false, t.oz, t.lean, personLight(p.x, p.y));
+    const b = fallBody(p, v); // falls like a guard (13r), resting on the deck
+    return drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean, personLight(p.x, p.y));
   }
   let m, bp;
   if (p.act === "hands") m = v.hands;
@@ -491,9 +488,9 @@ function drawPerson(p) {
   else if (!p.mv && (p.act === "mind" || p.act === "restock" || p.act === "sweep")) m = v.work;
   else bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p));
   if (bp) m = bp.m;
-  const fk = Math.max(0, (p.fl || 0) / 0.25);
-  const lean = [p.vx * 0.04 + p.fdx * 0.35 * fk, p.vy * 0.04 + p.fdy * 0.35 * fk];
-  return drawVox(m, p.x, p.y, p.fa, p.flash > 0, bp ? bp.oz : 0, lean, personLight(p.x, p.y));
+  const b = { m, lean: [p.vx * 0.04, p.vy * 0.04] };
+  if (p.react) reactBody(p, b, v, reactBase(p, v, m)); // the flinch where it was hit (13r)
+  return drawVox(b.m, p.x, p.y, p.fa, p.flash > 0, bp ? bp.oz : 0, b.lean, personLight(p.x, p.y));
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {
