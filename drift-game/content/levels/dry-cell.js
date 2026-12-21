@@ -25,7 +25,10 @@
     KEEP = [8, 5.95]; // the bartender stands inside, by the shelf
   const glass = [];
   for (let x = 4; x <= 12; x++) if (x !== 10) glass.push([x, 1]); // pane 10 is a steel patch (a wall cell)
-  // a table with chairs pulled in: [table x, y, [chair x, y, facing] ...]; the chair's front faces the table
+  // a table with chairs round it: [table x, y, [angle, distance, turn] ...]; the chair's front faces the table. A chair
+  // someone sits on is pulled right in (SEAT from the table's middle, its seat's front just under the top), so their
+  // forearms lie on the table (content/life/dry-cell.js puts them at the same spots)
+  const SEAT = 0.24;
   const chairs = (tx, ty, list) =>
     list.map(([a, d, f = 0]) => ["chairB", tx + Math.cos(a) * d, ty + Math.sin(a) * d, a + PI + f]);
   const props = [
@@ -36,27 +39,22 @@
     ["barRound", RING[0] + 0.5, RING[1] - 0.5, (3 * PI) / 2],
     ["lampRing", RING[0], RING[1], 0, 1.03],
     ["backShelf", RING[0], RING[1] - 0.2, PI / 2],
-    ...[PI, (-3 * PI) / 4, -PI / 2, PI / 2].map(a => [
-      "barStool",
-      RING[0] + Math.cos(a) * 1.28,
-      RING[1] + Math.sin(a) * 1.28,
-      0,
-    ]),
+    ...[PI, (-3 * PI) / 4, -PI / 2, PI / 2].map(a => ["barStool", RING[0] + Math.cos(a) * 1.28, RING[1] + Math.sin(a) * 1.28, 0]),
     // round tables, A to D, chairs pulled in (some of them not quite square)
     ["tableR", 5.4, 3.3, 0], // A: the sleeper
     ...chairs(5.4, 3.3, [
-      [PI, 0.42],
+      [PI, SEAT],
       [0, 0.55, 0.5],
     ]),
     ["tableR", 5.4, 7.5, 0], // B: two muttering over cells
     ...chairs(5.4, 7.5, [
-      [PI, 0.4],
-      [0, 0.4],
+      [PI, SEAT],
+      [0, SEAT],
     ]),
     ["tableR", 10.6, 7.1, 0], // C: the smoker, a dead lamp over it
     ...chairs(10.6, 7.1, [
-      [-PI / 2, 0.42],
-      [PI / 2, 0.6, -0.5],
+      [-PI / 2, SEAT],
+      [PI / 2, SEAT],
     ]),
     ["tableR", 11.5, 4.9, 0], // D: a leaner's
     ...chairs(11.5, 4.9, [[PI / 2, 0.5, 0.3]]),
@@ -154,17 +152,17 @@
     dress: 0,
     dust: 300,
     life: "dry-cell",
-    // meeting the man at the counter's far side (js/18u-intro.js): who, how close, what he says, your answer, the card
+    // meeting the man at the counter's far side (js/18u-intro.js; his words are INTRO_DATA.meet): who, how close, the card
     meet: {
       who: "stranger",
       near: 1.6,
-      line: "You're the runner, yeah?",
-      answer: "(Nod.)",
+      // where you step up to the counter to talk with him (the runner's place), and the way round behind him (18uc)
+      stand: { at: [9.4, 5.55], via: [9.42, 6.95] },
       card: "To be continued",
       time: 4.5,
       after: "Not here. Drink up first.",
     },
-    market: { stranger: { x: 8.9, y: 6.4, fa: -2.36 }, hide: [[2.5, 6.5]] },
+    market: { stranger: { x: 8.79, y: 6.29, fa: -2.36 }, hide: [[2.5, 6.5]] },
     people: [
       {
         id: "stranger",

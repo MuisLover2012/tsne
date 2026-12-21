@@ -1,6 +1,7 @@
 // ===== searching bodies: what a downed guard carries, and taking it =====
-// A guard you drop keeps what it carried: its charge packs (ammo), now and then a stim (14b) or suit sealant (18a), and its
-// uniform. E (A) by the body searches it ("search", from the prompt in 13m): the Search screen of the suit menu lists
+// A guard you drop keeps what it carried: its charge packs (ammo), now and then a stim (14b) or suit sealant (18a), whatever
+// its setup says it carries (`carry: [[kind, n], ...]` on the guard in the level: stims, noise-makers, chest armour), and its
+// uniform, or the space suit it wears (`suit`: a gear id; taken, it is yours to cross a lock in). E (A) by the body searches it ("search", from the prompt in 13m): the Search screen of the suit menu lists
 // what's on it, with the same turning render as the Inventory. Take one thing (Enter / A) or everything (X); what you
 // take is gone from the body. A uniform goes into your Apparel (18c) and the body is left in its undersuit: put the
 // uniform on there to blend in (wearUniform, 13m). From the same screen you can drag the body away (Y).
@@ -32,7 +33,24 @@ const LOOT_KINDS = {
     take: n => (GEAR_ST.seal += n),
     has: () => GEAR_ST.seal,
   },
+  decoy: {
+    n: "Noise-maker",
+    d: "Throw one (G, or LB) and they go to look at the sound.",
+    model: ITEM_MODELS.decoy,
+    take: n => (S.decoys += n),
+    has: () => S.decoys,
+  },
 };
+// chest armour off a body (14-armor): it goes on if it beats what you wear, else you leave it
+for (const k of ["wrap", "vest", "plate"])
+  LOOT_KINDS[k] = {
+    n: ARMORS[k].n,
+    d: `Chest armour, rating ${ARMORS[k].ar}. It goes on over your clothes if it beats what you wear.`,
+    model: ITEM_MODELS[k],
+    take: () =>
+      ARMORS[k].ar > armorNow().ar ? (wearArmor(k), P && buildPlayer()) : toast("Yours is better. You leave it.", 1.4),
+    has: () => +(S.armor === k),
+  };
 // put something on a body, to be found when it's searched
 function stowOnBody(b, k, n = 1) {
   const l = (b.loot = b.loot || []),
@@ -42,7 +60,20 @@ function stowOnBody(b, k, n = 1) {
 }
 // a guard's look in a uniform, as raw voxels for the turning render
 const uniformModel = u => voxPerson({ ...LOOK, ...u.look, belt: 15, cy: {} }, "idle").raw;
-// what's on a body, as items for the Search screen: what it carries, and its uniform while it still wears it
+// the space suit a body still wears (a guard's `suit`: a gear id, 18a), as the thing to take off it in place of a uniform
+function bodySuit(b) {
+  const g = GEAR[b.suit],
+    set = { ...GEAR_ST.worn, suit: b.suit };
+  return {
+    id: "uniform",
+    n: b.name + "'s " + g.n.replace(/^.*?'s /, ""),
+    q: "Space suit · holds air",
+    d: g.d + " Take it and it is yours: you seal yourself into it at a lock.",
+    mkey: "body:" + JSON.stringify(set),
+    model: () => personModel(set),
+  };
+}
+// what's on a body, as items for the Search screen: what it carries, and its uniform (or its space suit) while it still wears it
 function bodyItems(b) {
   const list = (b.loot || []).map(({ k, n }) => ({
     id: k,
@@ -51,7 +82,8 @@ function bodyItems(b) {
     d: LOOT_KINDS[k].d,
     model: LOOT_KINDS[k].model,
   }));
-  if (canStrip(b)) {
+  if (canStrip(b) && GEAR[b.suit]) list.unshift(bodySuit(b));
+  else if (canStrip(b)) {
     const u = uniformOf(b);
     list.unshift({
       id: "uniform",
@@ -64,12 +96,18 @@ function bodyItems(b) {
   }
   return list;
 }
-// take one thing off the body (its id from bodyItems)
+// take one thing off the body (its id from bodyItems): a uniform goes to your Apparel, a space suit to your suits (18a)
 function takeFromBody(b, id) {
   if (id === "uniform") {
     if (!canStrip(b)) return;
-    BAG.uniforms.push(stripUniform(b));
-    toast(b.name + "'s uniform is in your Apparel", 1.6);
+    const u = stripUniform(b);
+    if (GEAR[b.suit]) {
+      gainGear(b.suit);
+      toast("The " + GEAR[b.suit].n.toLowerCase() + " is yours. It holds air.", 2.4);
+    } else {
+      BAG.uniforms.push(u);
+      toast(b.name + "'s uniform is in your Apparel", 1.6);
+    }
   } else {
     const i = (b.loot || []).findIndex(x => x.k === id);
     if (i < 0) return;
@@ -77,6 +115,7 @@ function takeFromBody(b, id) {
     LOOT_KINDS[x.k].take(x.n);
   }
   sfx("tink");
+  emit("took", { who: b, id });
 }
 // the uniforms you took, as items for the Apparel screen (18c): wear one, or take it off
 const uniformItems = () =>
@@ -150,8 +189,12 @@ on("search", ({ who }) => {
   delete SUIT_SEL[SEARCH_TAB];
   openSuit(SEARCH_TAB);
 });
-// a guard goes down with its cells on it
-on("kill", d => d.who && ENEMIES.includes(d.who) && stowOnBody(d.who, "cells", BODY_LOOT.cells));
+// a guard goes down with its cells on it, and with whatever its setup says it carries (`carry`, 06-level mkFoe)
+on("kill", d => {
+  if (!d.who || !ENEMIES.includes(d.who)) return;
+  stowOnBody(d.who, "cells", BODY_LOOT.cells);
+  for (const [k, n] of d.who.carry || []) if (LOOT_KINDS[k]) stowOnBody(d.who, k, n);
+});
 // the room resets: whatever they saw through, they forget
 on("reset", () => BAG.uniforms.forEach(u => (u.blown = false)));
 saveable(

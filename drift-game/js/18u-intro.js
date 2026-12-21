@@ -5,8 +5,9 @@
 // Berth Row (its people are life scenes, 18v) to the lift, press the panel: the doors shut, a heavy ride of a few seconds, and
 // the doors open on the next level (`well`). Where things are lives in the levels (`intro`, `lift`), the lines and the quest in
 // content/intro.js (INTRO_DATA); this file is the flow. The lift ride is js/18x-transit.js.
+const GUN = "gun"; // the quest of the sidearm (content/quests/intro-gun.js): the man will not take you unarmed
 const INTRO = { on: false, step: 0, dressed: false, met: false, lock: null, t: 0, ride: null, fade: 0, idle: 0 };
-// steps: 0 not in the intro, 1 answer the door, 2 get dressed, 3 go down to the bar (dressed), 5 in the bar (meet the man), 6 met him
+// steps: 0 not in the intro, 1 answer the door, 2 get dressed, 3 go down to the bar (dressed), 5 in the bar (meet the man, fetch a sidearm), 6 done with him
 const introSpot = k => (LEVEL.intro && LEVEL.intro[k]) || null;
 // the quest in the log ("A job, maybe"); it is only there while the intro is
 function introQuest(on) {
@@ -28,9 +29,14 @@ function introQuest(on) {
         where: () => (INTRO.step >= 3 && INTRO.step < 5 ? introSpot("goal") : null),
       },
       {
-        t: () => (introWaiting() ? INTRO_DATA.late.step : Q.steps[3]),
+        t: Q.steps[3],
+        done: () => !!questOf(GUN).at,
+        where: () => (INTRO.step === 5 && !questOf(GUN).at && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
+      },
+      {
+        t: Q.steps[4],
         done: () => INTRO.met,
-        where: () => (INTRO.step === 5 && !introWaiting() && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
+        where: () => (INTRO.step === 5 && questOf(GUN).out && LEVEL.meet ? personSpot(LEVEL.meet.who) : null),
       },
       ...introDocksSteps(),
     ],
@@ -44,8 +50,10 @@ function introFade(v) {
   s.opacity = v.toFixed(3);
   s.background = "#000";
 }
-// start the intro: the bunk in Berth 31 in the dark, in your undershirt with almost nothing, the knock
-function introStart() {
+// start the intro: the bunk in Berth 31 in the dark, in your pyjamas with almost nothing, the knock. With `build` (a new
+// game), you are up already instead: at the bathroom mirror with the character builder (18ua: your look, and your first
+// stat and perk points); when you are done the knocks come at the door
+function introStart(build) {
   INTRO.on = true;
   INTRO.step = 1;
   INTRO.dressed = false;
@@ -55,22 +63,28 @@ function introStart() {
   INTRO.said = 0;
   INTRO.hint = false;
   INTRO.paid = false;
-  INTRO.waited = false;
-  INTRO.waitT = 0;
-  INTRO.doneAt = null;
   introGo("berth-row");
+  emit("story", { at: "start" }); // nothing on you but your clothes from here on (the story's kit, 18za)
   S.armed = false;
   S.cr = INTRO_DATA.cells.start;
-  GEAR_ST.worn.outfit = "undershirt";
+  GEAR_ST.worn.outfit = "pyjamas";
   applyGear();
   introQuest(true);
   $("toast").style.display = "none";
-  INTRO.lock = "wake";
-  INTRO.t = 0;
+  INTRO.lock = build ? "build" : "wake";
   INTRO.a0 = P.a;
   INTRO.knocks = INTRO_DATA.wake.knocks.slice();
-  introFade(1);
+  if (build) INTRO.t = 0;
+  else introPreStart();
+  introFade(build ? 0 : 1);
+  if (!build) return;
+  Object.assign(SK, { lv: 1, xp: 0, free: false }); // a real new game: points are counted, the first few spent at the mirror
+  resetSkills();
+  introPlace(...introSpot("mirror").stand);
+  looksOpen("build", () => ((INTRO.lock = "knock"), introPreStart()));
 }
+// stand you at x, y facing a, your eye there too, looking level
+const introPlace = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0 });
 // go to a level keeping everything of yours (the cutscene engine's trick), and place you where its spawn says
 function introGo(id) {
   const keep = { ...S };
@@ -90,20 +104,48 @@ function personSpot(id) {
   const p = personById(id);
   return p ? { x: p.x, y: p.y } : null;
 }
-// ---- meeting the man at the bar: come close or press E; he turns, says his line, a card, then you are free ----
-// the talk is his only node: the line and one nod; the nod ends it with the card. Once met, his line for after (`after`)
-function introMeetTalk() {
-  const M = LEVEL.meet;
-  if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
-  const c = INTRO_DATA.late.comments.find(([id, out]) => questOf(id).out === out); // he has heard what you did while he was late
-  return { text: M.line + (c ? " " + c[2] : ""), opts: [[M.answer, () => (introMet(), null)]] };
+// ---- meeting the man at the bar: he is expected. Come close or press E: he says why you, what the job is and his one condition
+// (a sidearm), which starts the quest; come back with the gun (any way) and he has a word on what you did meanwhile and on how
+// you got it, then he walks you to the docks. The words and the tree are INTRO_DATA.meet (content/intro.js) ----
+// one answer of his talk: its words (a check names its stat in front), and where it leads (`go` starts the quest and ends the talk)
+function meetOpt([words, to, need]) {
+  const next = () => (need && rankOf(need[0]) < need[1] ? need[2] : to);
+  return [
+    need ? `(${STAT_BY[need[0]].n}) ${words}` : words,
+    () => ((INTRO.asked = (INTRO.asked || []).concat(to)), next() === "go" ? (questSet(GUN, 1), null) : next()),
+  ];
 }
-// the end of the talk: a card over a dim picture for a few seconds, then you are free in the bar
+// what he has heard of your side jobs: the first remark that fits, else his plain "Well?"
+function meetRemark() {
+  const T = INTRO_DATA.meet,
+    r = T.remarks.find(([q, out]) => questOf(q).out === out);
+  return r ? r[2] : T.well;
+}
+function introMeetTalk(p, node) {
+  const M = LEVEL.meet,
+    T = INTRO_DATA.meet,
+    out = questOf(GUN).out;
+  if (INTRO.met && M.after) return { text: M.after, opts: [["Leave.", () => null]] };
+  if (out)
+    return node === "gun"
+      ? { text: T.back[out], opts: [[T.follow, () => (introMet(), null)]] }
+      : { text: meetRemark(), opts: [[T.show, () => "gun"]] };
+  if (questOf(GUN).at) return { text: T.wait, opts: [[T.leave, () => null]] };
+  const N = T.nodes[node] || T.nodes[T.start];
+  if (N === T.nodes[T.start]) INTRO.asked = [];
+  const opts = N.hub ? T.hub.filter((o, i) => i === T.hub.length - 1 || !(INTRO.asked || []).includes(o[1])) : N.opts;
+  return { text: N.say, opts: opts.map(meetOpt) };
+}
+// the end of the talk: the man tucks the package under his cloak (18uc) and then sets off with you (or, with no docks, a card shows)
 function introMet() {
   if (INTRO.met) return;
   INTRO.met = true;
   INTRO.step = 6;
-  if (introDocksStart()) return; // the man walks you to the docks: the card comes there
+  if (!meetTuck(introAfterMeet)) introAfterMeet();
+}
+// after the tuck: the man walks you to the docks (the card comes there), else a card over a dim picture for a few seconds, then you are free
+function introAfterMeet() {
+  if (introDocksStart()) return;
   INTRO.card = LEVEL.meet;
   INTRO.lock = "card";
   INTRO.t = 0;
@@ -113,35 +155,10 @@ function introMet() {
 on("tick", () => {
   const M = LEVEL.meet;
   if (!INTRO.on || !M || INTRO.met || INTRO.step !== 5 || INTRO.lock || TALK.p || CUT.on) return;
+  const q = questOf(GUN);
+  if (q.at && !q.out) return; // looking for a sidearm: he speaks when you speak to him
   const p = personById(M.who);
-  if (p && !p.hidden && Math.hypot(p.x - P.x, p.y - P.y) < M.near) startTalk(p, "hello");
-});
-// ---- waiting for the man: he is late. From your first step into the bar until he comes you are free to look round the bar and the
-// Well (the side jobs, content/quests/intro-side.js); he comes a little after you finish one, or when the wait runs out ----
-const introWaiting = () => INTRO.on && INTRO.step === 5 && !INTRO.waited && !INTRO.met;
-on("tick", d => {
-  if (!introWaiting() || INTRO.lock || CUT.on) return;
-  const W = INTRO_DATA.late;
-  INTRO.waitT = (INTRO.waitT || 0) + d.dt;
-  if (INTRO.doneAt == null && questsEnded() > 0) INTRO.doneAt = INTRO.waitT;
-  const due = INTRO.waitT >= W.time || (INTRO.doneAt != null && INTRO.waitT >= Math.max(INTRO.doneAt + W.after, W.least));
-  if (due && !TALK.p) introArrive();
-});
-// he arrives: in the bar you see him come in and go to the counter (the life scene `strangerin`); elsewhere word reaches you
-function introArrive() {
-  INTRO.waited = true;
-  const st = LEVEL.meet && personById(LEVEL.meet.who);
-  if (!st) return void toast(INTRO_DATA.late.away, 5);
-  toast(INTRO_DATA.late.inBar, 4.5);
-  if (!lifeStart("strangerin")) st.hidden = false;
-}
-// at the end of his walk in, the scene's stand-in goes and the man himself stands at the counter
-on("lifedone", d => {
-  if (!d || d.name !== "strangerin") return;
-  const L = lifeOf("strangerin"),
-    st = LEVEL.meet && personById(LEVEL.meet.who);
-  if (L) L.hidden = true;
-  if (st) st.hidden = false;
+  if (p && (!p.hidden || meetActing()) && Math.hypot(p.x - P.x, p.y - P.y) < M.near) meetTalk(p);
 });
 // the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
 // until you have answered it, and your door stays shut until you are dressed
@@ -151,9 +168,8 @@ function introCast() {
   if (st) {
     st.talk = introMeetTalk; // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
-    st.hidden = introWaiting(); // he is late: not at the counter until he arrives (introArrive)
-    if (INTRO.step === 5)
-      INTRO.say = introWaiting() ? INTRO_DATA.late.say : INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[3]; // shown by introGo
+    st.hidden = meetActing(); // he waits at the counter (while the scene of 18uc plays him, his body is that scene's)
+    if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[questOf(GUN).at ? 4 : 3]; // shown by introGo
   }
   const hob = personById("hob");
   if (hob) {
@@ -300,25 +316,105 @@ on("cutend", d => {
   for (const id of INTRO_DATA.after) lifeStart(id); // Hob goes on to the next late payer; someone pounds on a door
   toast(INTRO_DATA.steps.dress, 4.5);
 });
-// the closet: your clothes go on; your look changes from undershirt to your own outfit
+// your own locker: the one of the level's `closetProp` nearest its `closet` spot
+function introLocker() {
+  const I = LEVEL.intro,
+    m = I.closetProp || "closet";
+  let best = null;
+  for (const q of PROPS)
+    if (
+      q.m === m &&
+      (!best || Math.hypot(q.x - I.closet.x, q.y - I.closet.y) < Math.hypot(best.x - I.closet.x, best.y - I.closet.y))
+    )
+      best = q;
+  return best;
+}
+// open or shut your locker's door, where the model has an open look
+function introLockerDoor(open) {
+  const c = introLocker(),
+    m = LEVEL.intro.closetProp || "closet";
+  if (c && PROP_M[m + "Open"]) c.mm = PROP_M[open ? m + "Open" : m];
+}
+// the locker: its door swings open and the clothes in it show (the wardrobe panel, 18ua); pick something and it goes on,
+// or close it and stay in your pyjamas
 function introDress() {
-  INTRO.lock = "dress";
+  INTRO.lock = "closet";
   INTRO.t = 0;
   setPrompt(null);
-  sfx("rustle", 0.7);
-  const m = LEVEL.intro.closetProp || "closet",
-    c = PROPS.find(q => q.m === m);
-  if (c && PROP_M[m + "Open"]) c.mm = PROP_M[m + "Open"]; // the doors swing open where the model has an open look
+  sfx("rustle", 0.5);
+  introLockerDoor(true);
+  looksOpen(
+    "wardrobe",
+    id => {
+      INTRO.outfit = id;
+      INTRO.lock = "dress";
+      INTRO.t = 0;
+    },
+    () => {
+      INTRO.lock = null;
+      introLockerDoor(false);
+    },
+  );
+}
+// the knocks at your door that are due by time t of the lock
+// the heard-before-seen prelude (INTRO_DATA.wake.before): the clock starts that many seconds early, so the knocks keep their own times
+function introPreStart() {
+  const B = INTRO_DATA.wake.before;
+  INTRO.t = -B.len;
+  INTRO.pre = B.beats.slice();
+  INTRO.preSp = {};
+}
+// a far or wall-side speaker for a prelude line: placed where it is in the hall, heard muffled through the walls (02b)
+function introPreSpeaker(k) {
+  const H = INTRO_DATA.wake.before.hall,
+    at = k === "whisper" ? H.wall : H.far,
+    hob = personById("hob"),
+    sp = (INTRO.preSp[k] = INTRO.preSp[k] || {
+      id: k === "hob" ? "hob" : "pre-" + k,
+      name: k === "hob" ? "Hob" : "Neighbour",
+      voice: k === "hob" && hob ? hob.voice : k === "whisper" ? "low" : "mid",
+      role: "runner",
+      dead: false,
+      rect: null,
+    });
+  [sp.x, sp.y] = at;
+  return sp;
+}
+// play the prelude beats that are due (t is the intro clock, negative until the prelude is over)
+function introPreTick(t) {
+  const B = INTRO_DATA.wake.before,
+    H = B.hall;
+  while (INTRO.pre && INTRO.pre.length && t + B.len >= INTRO.pre[0][0]) {
+    const [, kind, a, b, c] = INTRO.pre.shift();
+    if (kind === "knock") sfx("knock", a, { pos: H.door });
+    else if (kind === "shut") sfx("hatch", 0.3, { pos: H.door });
+    else if (kind === "step") sfx("clankW", 0.12 + a * 0.1, { pos: [H.far[0] - 1.8 * (a + 1) * 1.2, H.far[1]] });
+    else if (kind === "say") {
+      bark(introPreSpeaker(a), c, 1);
+      introNote("voice", b + ": " + c, 3);
+    }
+  }
+}
+function introKnocks(t) {
+  introPreTick(t);
+  while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
+    INTRO.knocks.shift();
+    sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
+  }
+}
+// you are up and free after the knocks: the quest's first step, Hob's first call through the door, the first-time hint
+function introAwake() {
+  INTRO.lock = null;
+  toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
+  introCall(false);
+  INTRO.hint = true;
 }
 // every frame while the intro holds you (waking, the door opening, dressing, the lift): time, black, your eye
 function introLock(dt) {
   const t = (INTRO.t += dt),
     W0 = INTRO_DATA.wake;
   if (INTRO.lock === "wake") {
-    while (INTRO.knocks.length && t >= INTRO.knocks[0]) {
-      INTRO.knocks.shift();
-      sfx("knock", 1, { pos: [LEVEL.intro.door.x, LEVEL.intro.door.y] });
-    }
+    introKnocks(t);
     introFade(clamp(1 - (t - W0.fadeFrom) / W0.fadeLen, 0, 1));
     const k = clamp((t - W0.riseFrom) / W0.riseLen, 0, 1),
       e = k * k * (3 - 2 * k);
@@ -326,12 +422,9 @@ function introLock(dt) {
     P.pitch = 45 * (1 - e);
     P.a = INTRO.a0 + angDiff(INTRO.a0, LEVEL.intro.stand[2]) * e; // turn to the door as you sit up
     if (t >= W0.riseFrom + W0.riseLen) {
-      INTRO.lock = null;
       P.cr = 0;
       P.pitch = 0;
-      toast(INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[0], 3);
-      introCall(false);
-      INTRO.hint = true;
+      introAwake();
     }
   } else if (INTRO.lock === "open") {
     const D = DOORS[introDoorKey()],
@@ -350,7 +443,9 @@ function introLock(dt) {
     introFade(Math.sin(clamp(t / 1.3, 0, 1) * Math.PI) * 0.92);
     if (t > 0.65 && !INTRO.dressed) {
       INTRO.dressed = true;
-      GEAR_ST.worn.outfit = "deckhand";
+      GEAR_ST.worn.outfit = INTRO.outfit || INTRO_DATA.wardrobe.clothes[0];
+      for (const id of INTRO_DATA.wardrobe.clothes) if (!GEAR_ST.own.includes(id)) GEAR_ST.own.push(id); // the rest is yours too
+      introLockerDoor(false);
       applyGear();
       const D = DOORS[introDoorKey()];
       if (D) delete D.hold;
@@ -373,6 +468,21 @@ function introLock(dt) {
       introFade(0);
       $("cutTitle").style.display = "none";
     }
+  } else if (INTRO.lock === "build") {
+    const S0 = introSpot("mirror").stand; // at the mirror with the character builder open (18ua)
+    introPlace(...S0);
+    P.fov = P.fovK = 1.35; // a closer look: the mirror fills the right of the picture, a little above your eye
+    P.pitch = -6;
+    introFade(0);
+    mirrorTick();
+  } else if (INTRO.lock === "knock") {
+    introKnocks(t); // done at the mirror: the knocks at your door, the view eases back, then you are free
+    P.fov = P.fovK = 1 + 0.35 * clamp(1 - t / 0.8, 0, 1); // (the zoom holds through the prelude)
+    if (!INTRO.knocks.length) introAwake();
+  } else if (INTRO.lock === "closet") {
+    const c = introLocker(); // the locker's panel is open (18ua): you turn to look into it
+    if (c) P.a += angDiff(P.a, Math.atan2(c.y - P.y, c.x - P.x)) * Math.min(1, dt * 6);
+    P.pitch += (-6 - P.pitch) * Math.min(1, dt * 6);
   } else if (INTRO.lock !== "cells") INTRO.lock = null;
   P.vx = P.vy = P.spd = 0;
 }
@@ -444,37 +554,14 @@ on("tick", d => {
   seen[k] = 1;
   toast(say, 6);
 });
-// in the intro your pack is empty: no guns, armour, ammo or gear anywhere in the suit menu (a stand-in "Nothing" on every shelf), no
-// worn slots, and the wheel's Inventory card shows only your cells (the money is S.cr, shown by the HUD)
-const NOTHING = {
-  id: "none",
-  n: "Nothing",
-  q: "",
-  d: "You carry nothing of this kind.",
-  owned: false,
-  acts: [],
-  model: () => voxModel(2, 2, 2, () => 0),
-};
-for (const c of ITEM_CATS) {
-  const all = c.items;
-  c.items = () => (INTRO.on ? [NOTHING] : all());
-}
-const hubLeft = HUB.find(h => h.at === "left"),
-  subAll = hubLeft.sub;
-hubLeft.sub = () => (INTRO.on ? S.cr + " cells" : subAll());
-const wornSlotsAll = wornSlots;
-wornSlots = () => wornSlotsAll().map(w => (INTRO.on ? [w[0], w[1], null] : w));
-// and you are only going for a drink: no gun (H, Tab, 1, 2, T), nothing to throw (G, N), no stims, no fists or takedowns (a punch
-// would send the man you are meeting running, and the intro could not end)
-for (const k of ["toggleGun", "swapWeapon", "cycleWeapon", "throwDecoy", "useStim", "melee", "takedownTarget"]) {
-  const f = window[k];
-  window[k] = (...a) => (INTRO.on ? null : f(...a));
-}
+// (what you carry in the intro, the clothes on your back and nothing else, and what you can't do there, draw a gun, throw, punch:
+// the story's kit, js/18za-kit.js)
 // stop whatever holds you (a lock, the lift ride, the arrival, a door's fade, the card) for a load or Start over; a ride cut short
 // stops its hum with it
 function introHalt() {
   if (INTRO.ride) transitHum(INTRO.ride, false, true);
-  INTRO.lock = INTRO.ride = INTRO.arrive = null;
+  if (LOOKS.on) looksClose(); // the builder or the locker (18ua)
+  INTRO.lock = INTRO.ride = INTRO.arrive = INTRO.pre = null;
   EXIT.t = -1;
   EXIT.to = null;
   $("cutTitle").style.display = "none";
@@ -497,18 +584,17 @@ saveable(
     on: INTRO.on,
     step: INTRO.step,
     dressed: INTRO.dressed,
+    outfit: INTRO.outfit || null,
     met: INTRO.met,
-    waited: INTRO.waited,
-    waitT: INTRO.waitT || 0,
+    busy: !!INTRO.busy, // the runner has been turned away (18uc)
   }),
   d => {
     INTRO.on = !!d.on;
     INTRO.met = !!d.met;
+    INTRO.busy = !!d.busy;
     INTRO.step = d.step || 0;
     INTRO.dressed = !!d.dressed;
-    INTRO.waited = d.waited !== false; // a save from before the wait: he is there
-    INTRO.waitT = d.waitT || 0;
-    INTRO.doneAt = null;
+    INTRO.outfit = d.outfit || null;
     introHalt();
     INTRO.opened = false; // the room was made afresh: your door is shut
     introFade(0);
@@ -517,7 +603,7 @@ saveable(
     INTRO.say = null;
     if (INTRO.on) {
       S.armed = false;
-      GEAR_ST.worn.outfit = INTRO.dressed ? "deckhand" : "undershirt";
+      GEAR_ST.worn.outfit = INTRO.dressed ? INTRO.outfit || INTRO_DATA.wardrobe.clothes[0] : "pyjamas";
       applyGear();
     }
   },
@@ -624,6 +710,9 @@ function introDocksTick(dt) {
     if (!G.endT) (say(D.end.line), (G.endT = TIME + D.end.pause));
     else if (TIME >= G.endT) {
       INTRO.docks = 2;
+      const next = { held: false }; // what comes after the intro (js/18z-ambush.js) may take over from the card
+      emit("introend", next);
+      if (next.held) return;
       INTRO.card = D.end;
       INTRO.lock = "card";
       INTRO.t = 0;

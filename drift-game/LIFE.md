@@ -38,7 +38,10 @@ and the level file says `life: "berth-row"`.
   scene ends. Doors held open at the start are the level's `holds: [[x, y, 0..1]]`.
 - **Speech:** a `say` is a bark over the speaker's head and a mumble voice (02c) placed in the room, only when you are within
   `LIFE.ear` (9 cells). A speaker behind a door is heard muffled and not seen: cast them `hidden` with `voice muffled`.
-- **Sounds:** `sfx NAME [vol V]` plays from the scene's anchor (its `near` point, else its first person), louder when you are near.
+- **Sounds:** `sfx NAME [vol V] [at X Y]` plays from the scene's anchor (its `near` point, else its first person), louder when you are near, or from X Y placed by the room's own hearing (a cutter at the far lock).
+- **Staging:** a scene that uses `lights`, `lamp`, `sparks`, `smoke`, `breach` or a `torch` is staged like a cutscene (`lifeStage`, 18v: the red light and wash, sparks, smoke, torch beams, the hit's flash). Its light stays as it ended when the scene is over; while it runs it clears the level's particles every frame, so keep one staged scene at a time. `hit` throws everyone standing and flashes (the camera shake is yours: a hold does it). `held: true` on the level's `addLife` entry: you are held in place while it plays, so it never waits for you.
+- **Gates:** `T gate NAME [for D]` stops the scene's clock at T until the game opens it (`lifeGo(sceneId, NAME)`, which emits `lifegate { scene, name, timeout }`) or D seconds have passed. A scene that waits for the player to do something (the boarding waits for you to hide: `gate hide for 24`) uses one; everything after it is clocked from the opening.
+- **Closets and louvres:** `door closet open|shut` works in life scenes too (the swing is the script's, or `L.closet` 0..1 when the game holds it); the game sets `sc.slats` (0..1) to draw the louvre mask over the view while you are in the closet (`stageSlats`, 18r), and `P.fovK` draws the view in a little.
 - **Music:** `music TUNE at X Y [vol V] [muffled]` loops one of the cutscene tunes (`TUNES` in `js/18o-cutsound.js`: `smoky`, a band;
   `tired`, one slow horn alone) from that spot while the scene runs (`lifeMusic`, laid a loop at a time a little ahead). It is louder
   near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.
@@ -56,6 +59,10 @@ and the level file says `life: "berth-row"`.
   place's extra talk in `content/life/<level>-talk.js`; a second `addLife` for a level adds to its list.
 - **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
   something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
+- **Sitting at a table:** put the chair and the sitter on the same spot, pulled right in: the chair's middle about 0.1
+  cell (a seat's depth) past the table's edge (0.24 from a Dry Cell `tableR`'s middle, 0.38 from a club `rtable`, 0.4 from
+  the end of a `desk`), facing the table's middle. Then the `table`, `rest` and `lips` arms put the forearms on the top.
+  Further back and the hands hang in the air in front of the table. Smoke checks it for the Dry Cell and Berth Row.
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
   makes anyone else (see "How people look" in the README).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).

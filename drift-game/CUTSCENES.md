@@ -1,5 +1,8 @@
 # Cutscenes: how to write one
 
+**First read `ANIMATION.md`, the standard**: story moments play in first person in the game where they can; a cutscene
+is the exception. Every scene passes `node drift-game/tools/acting.js NAME --check` (no clipping, real reach).
+
 A cutscene is a short script of timed lines in plain text. The engine (`js/18m-cutscene.js`) reads it, puts the
 people on the deck, moves the camera, and shows subtitles, fades, letterbox bars and title cards. The world stands
 still while it plays and the HUD goes. Any key twice (or A, B or Menu twice on a pad) skips it.
@@ -282,12 +285,13 @@ People and things:
 
 | cue | what they do |
 |---|---|
-| `ID knock [toward DIR]` | knocked out: they topple (the guards' fall), toward DIR (backwards unless told), and lie limp |
+| `ID knock [to X Y]` | knocked out: they topple (the guards' fall), toward the place (backwards unless told), and lie limp (the feet stay where they stood) |
 | `ID carry B [with C] [over D]` | B is lifted over D (0.9) from where they lie and carried: over ID's shoulder (the body-carry pose), or with C between them: they step to B's ends, crouch, take the ankles and under the arms, and lift B limp between them (ACTING.md), C walking in ID's steps. Walk ID; B and C follow (and hide when ID hides) |
-| `cast pkg = item package at X Y [Z]` | a thing to hold (kinds in `STAGE_ITEMS`: `package`, brown, wrapped and tied) |
+| `cast pkg = item package at X Y [Z]` | a thing to hold (kinds in `STAGE_ITEMS`: `package`, brown, wrapped and tied; `charge`, a grey canister with a lamp, thrown and rolled with `slide to X Y Z over D ease out`) |
 | `ID hold ITEM` / `ID take ITEM [over D]` | it is in their hands now / they stoop, pick it up and stand holding it (1.2 s) |
 | `ID drop ITEM [to PLACE] [over D]` | it leaves their hands and lands there, tumbling (thrown, if the hit throws them) |
-| `ID torch on\|sweep\|off` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search. `torch` on the cast line starts it on |
+| `ID stow [off]` | their gun goes away (slung, holstered): from then on they are drawn unarmed (`stow off` draws it again). Only for a `look` cast `armed` |
+| `ID torch on\|sweep\|off` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search. `torch` on the cast line starts it on. A torch that points into your eyes (you are in its cone and its reach, no wall between: `torchGlare`) washes the picture pale, and behind louvres it lights the slats' lips |
 
 `armed` on a `look` cast line gives them a gun. Lines can be heard and not seen: `say radio "..." off` (a radio or a
 voice off screen) is not checked for being in the frame.

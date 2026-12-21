@@ -386,7 +386,7 @@ function updWalk(dt) {
   lootTick();
   peopleTick(dt);
   if (updEnemies(dt)) return;
-  if (TALK.p) return void setPrompt(null); // a talk begun this frame (someone spoke to you as you came near): no E prompt under it
+  if (TALK.p || P.held) return void setPrompt(null); // a talk begun this frame (someone spoke to you as you came near), or a system holds you in place (18z): no E prompt
   const tk = takedownTarget(),
     u = levelThing(),
     pp = !u && talkTarget(),
@@ -475,15 +475,19 @@ function vaultSpot() {
     if (solid(x, y)) return null;
     for (const p of PROPS)
       if (!p.gone && over(x, y, p, r)) {
-        if (p.h > MOVE.vaultH || p.mm.noVault) return null; // furniture (`noVault`, 04e-interior) is never vaulted
+        if (p.h > MOVE.vaultH || p.mm.noVault || LEVEL.noVault) return null; // furniture (`noVault` on the model, 04e-interior, or on the whole level: the Well's shops) is never vaulted
         t0 = t;
       }
   }
   if (t0 < 0) return null;
+  const fh = CUR.fh,
+    hAt = (x, y) => (fh ? fh[clamp(y | 0, 0, MH - 1) * MW + clamp(x | 0, 0, MW - 1)] : 0),
+    own = hAt(P.x, P.y);
   for (let t = t0; t <= t0 + 1.6; t += 0.05) {
     const x = P.x + c * t,
       y = P.y + s * t;
     if (solid(x, y)) return null;
+    if (hAt(x, y) - own > MOVE.stepH) return null; // a rail on the edge of a higher floor: no climbing up over it
     for (const p of PROPS) if (!p.gone && p.h > MOVE.vaultH && over(x, y, p, 0)) return null;
     if (spotFree(x, y, r + 0.02)) return [x, y];
   }

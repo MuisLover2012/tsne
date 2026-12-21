@@ -37,7 +37,7 @@ cast kp = ${look.keep} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
   // a woman asleep on a table, a stub of a lamp by her cheek
   addLifeScene(`
 scene sleeper "Asleep on the table"
-cast sl = ${look.sleep} at 4.98 3.3 face E pose sit+table name "Runner" voice woman chat dc-sleeper
+cast sl = ${look.sleep} at 5.16 3.3 face E pose sit+table name "Runner" voice woman chat dc-sleeper
 0     sl feel tired 1
 0     sl lean in .9
 5     say sl "...not mine. Not mine."
@@ -47,8 +47,8 @@ cast sl = ${look.sleep} at 4.98 3.3 face E pose sit+table name "Runner" voice wo
   // two muttering over a handful of cells
   addLifeScene(`
 scene cells "Two muttering over cells"
-cast ma = ${look.mutA} at 5.0 7.5 face E pose sit+table name "Runner" voice low chat dc-ma
-cast mb = ${look.mutB} at 5.8 7.5 face W pose sit+table name "Runner" voice mid chat dc-mb
+cast ma = ${look.mutA} at 5.16 7.5 face E pose sit+table name "Runner" voice low chat dc-ma
+cast mb = ${look.mutB} at 5.64 7.5 face W pose sit+table name "Runner" voice mid chat dc-mb
 0     ma feel wary .7
 0     mb feel tense .6
 2     say ma "Forty. That's all I've got."
@@ -71,7 +71,7 @@ cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Orrin" voice mid c
   // a hooded smoker on the bench along the back wall
   addLifeScene(`
 scene smoker "On the bench"
-cast hd = ${look.hood} at 10.6 6.68 face S pose sit+rest name "Runner" voice high chat dc-smoker
+cast hd = ${look.hood} at 10.6 6.86 face S pose sit+rest name "Runner" voice high chat dc-smoker
 0     hd loop sit+rest sit+lips sit+rest sit+rest every 1.7
 0     hd feel bored .8
 9     say hd "Ten months. Not one run."
@@ -80,11 +80,11 @@ cast hd = ${look.hood} at 10.6 6.68 face S pose sit+rest name "Runner" voice hig
   // someone leaning on the barrel table, waiting for nothing
   addLifeScene(`
 scene leaner "Leaning on a table"
-cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice woman chat dc-leaner
+cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice woman chat dc-leaner
 0     ln lean in .35
 0     ln loop leanTable leanTable every 1.3 bob .02
 0     ln feel bored .9
-12    say ln "Is it Tuesday?"
+12    say ln "Is it rent day?"
 >10   wait 0.1
 `);
   // what they say when you talk to them (E; js/18w-chat.js): one to three dry lines, the fleet's voice
@@ -92,26 +92,33 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
     // the keeper takes your cells for a cup (the third item of an answer runs when you pick it, js/18w-chat.js)
     const cost = 5,
       grog = () => {
-      if (S.cr < cost) return `That's ${S.cr}. Grog's ${cost}. Come back with the rest.`;
-      S.cr -= cost;
-      sfx("tink", 0.7);
-      toast("-" + cost + " cells: a cup of grog", 2.4);
-      return null; // the answer's own reply: the cup is poured
-    };
-    // while you wait for the man (js/18u-intro.js) he says so; once Kesh has been cheated, he has heard (content/quests/intro-side.js)
+        if (S.cr < cost) return `That's ${S.cr}. Grog's ${cost}. Come back with the rest.`;
+        S.cr -= cost;
+        sfx("tink", 0.7);
+        toast("-" + cost + " cells: a cup of grog", 2.4);
+        return null; // the answer's own reply: the cup is poured
+      };
+    // once Kesh has been cheated, he has heard (content/quests/intro-side.js); the sidearm quest has a question of its own
     addChat("dc-keep", () => ({
       text:
         typeof questOf === "function" && questOf("cards").out === "cheat"
           ? "Kesh says you've quick hands. Keep them on my counter where I can see them. Grog's five."
-          : introWaiting()
-            ? "Waiting on the one in the cloak? He's late. His sort always is. Grog's five while you wait."
-            : "Grog's five cells. Wet, that's all I promise. Cells first.",
+          : "Grog's five cells. Wet, that's all I promise. Cells first.",
       opts: [
         ["Pour me one.", "There. Don't spill it. It's all there is.", grog],
-        introWaiting()
-          ? ["Where's the man in the cloak?", "Not in yet. Sit. Drink. Talk to people, they've all got troubles. He'll come when he comes."]
-          : ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
-        ["What is this place?", "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't."],
+        ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
+        ...(typeof questOf === "function" && questOf("gun").at && !questOf("gun").out
+          ? [
+              [
+                "Where does a runner find a sidearm?",
+                "The pawn counter, in the Well, by the north wall. One old piece on a hook. Dear. Or ask who's selling on the plaza, and don't ask where from.",
+              ],
+            ]
+          : []),
+        [
+          "What is this place?",
+          "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't.",
+        ],
         ["Not now.", null],
       ],
     }));
@@ -143,7 +150,7 @@ cast ln = ${look.lean} at 11.12 4.9 face E pose leanTable name "Runner" voice wo
       ],
     });
     addChat("dc-leaner", {
-      text: "Is it Tuesday?",
+      text: "Is it rent day?",
       opts: [["I don't know.", "Nobody does. Good. Then nothing's late."]],
     });
   }

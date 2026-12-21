@@ -24,7 +24,7 @@
 // square column up to the roof, one every 4 cells), T the top floor (3.0), m the middle floor (1.5), . the plaza (0), digits
 // the steps (1 the lowest of a flight), D doors, L the lift car's steel, w the bar's lit windows, h the Hiring Hall's, s the
 // store's, b a berth door in the wall, p the pawn counter's front, j the job boards, d the corridor's banded wall, g the gate, k the lock.
-// On the plaza: o a stall (a steel booth, its front to the axis), B a bench, and the shops under the middle galleries: fronts in
+// On the plaza: o a stall (a steel booth, its front to the axis), B a cargo case to sit on, and the shops under the middle galleries: fronts in
 // the terrace's face (W water kiosk, U suit patcher) and bays cut one cell into it, open to the plaza, the keeper inside behind
 // a counter (r repair shop, a parts and scrap, n the galley under the landing); h and s are bays too, in the outer wall
 //
@@ -34,7 +34,7 @@
 //   ##TTTmmmW..............mmmmTTT##              the plaza, a market: shops in its side walls,
 //   #bTTTmmmW...o......o...DmmmTTTb#              four stalls in two rows either side of the axis
 //   ##TTTmmmW..............mmmmTTT##
-//   ##TTTPmmm....B....B....mmmPTTT##              benches under the lamp ring
+//   ##TTTPmmm....B....B....mmmPTTT##              cases under the lamp ring
 //   ##TTTmmmm..............UmmmTTT##              piers every 4 cells; a unit of 3 cells in every bay between them
 //   #bTTTmmmD...o......o...UmmmTTTb#
 //   ##TTTmmmm..............UmmmTTT##
@@ -135,7 +135,7 @@
     doors = [...car.doors],
     doorTex = { "*": "K", ...car.doorTex },
     holds = [...car.holds],
-    tiles = { L: [...car.tiles.L], A: [], H: [], E: [], M: [], U: [], p: [], q: [], d: [], g: [], I: [] },
+    tiles = { L: [...car.tiles.L], A: [], H: [], E: [], M: [], U: [], p: [], O: [], Q: [], d: [], g: [], I: [] },
     fx = [],
     faces = {};
   // a prop on the floor of its cell, or dz above it; a lamp dz above the floor under it (the engine adds the floor's height)
@@ -237,6 +237,7 @@
   // the outer walls of the top galleries (x 1 and 30) and the faces under them (the top floor's edge cells, x 4 and 27),
   // in bays of 3 cells between the piers: y 19..21, 15..17, 11..13, 7..9, 3..5
   const GEO = { W, H, TOP, MID, unit: {}, fh };
+  const SHOPS = []; // the doors into the shops (content/levels/shop-*.js): { id: the level, n, x, y: the door, back: where you stand coming out }
   const unit = (id, n, side, y0, level, c, fa) => {
     // where people stand: `at(out, along)`: out cells from the front into the floor, along cells north (-) or south (+) of the door
     const fx = level === "top" ? (side === "W" ? 2 : 30) : side === "W" ? 5 : 27,
@@ -261,10 +262,12 @@
   put("locker", 1.3, 21.86, N);
   lamp(1.5, 20.5, 1.1, AMBER, 2, 3);
   // the general store (top, east): a bay in the outer wall, shelves of goods lit on its back wall, the keeper behind his counter
-  for (const y of [19, 20, 21]) tiles.E.push([31, y]);
+  for (const y of [19, 20]) tiles.E.push([31, y]);
+  tiles.Q.push([31, 21]); // the back of the bay: the stock-room door, standing open
+  SHOPS.push({ id: "shop-store", n: "General store", x: 30.2, y: 21.45, back: [29.3, 21.5, Wd] });
   unit("store", "General store", "E", 19, "top", [140, 215, 225], Wd);
   for (const y of [19.5, 20.5]) put("counterShop", 29.84, y, Wd);
-  put("crateStack", 30.6, 21.6, 0.2);
+  put("crateStack", 30.65, 19.45, 0.2);
   lamp(30.5, 20.5, 1.1, [140, 215, 225], 2, 3);
   // under the top galleries: the loan sharks (west) and the debt collector (east) on the market terraces, the clinic further on
   for (const [id, n, side, y0, key, c] of [
@@ -273,8 +276,16 @@
     ["clinic", "Clinic", "W", 11, "uClin", [200, 235, 255]],
   ]) {
     const x = side === "W" ? 4 : 27;
-    (face(key + "W", x, y0), face(key + "D", x, y0 + 1), face(key + "W", x, y0 + 2));
+    (face(key + "W", x, y0), face(key + "O", x, y0 + 1), face(key + "W", x, y0 + 2)); // the door stands open: you can go in
     unit(id, n, side, y0, "mid", c, side === "W" ? E : Wd);
+    lamp(x + (side === "W" ? 1.1 : -0.1), y0 + 1.5, 0.45, c, 1.3, 2.4); // its light spills out onto the terrace
+    SHOPS.push({
+      id: "shop-" + id,
+      n,
+      x: x + (side === "W" ? 1 : 0),
+      y: y0 + 1.5,
+      back: [x + (side === "W" ? 1.7 : -0.7), y0 + 1.5, side === "W" ? E : Wd],
+    });
   }
   // the other bays: one shut door each, its lamp lit or dead
   for (const [x, y, lit] of [
@@ -316,7 +327,7 @@
   for (const x of [14.5, 17.5]) props.push(["hoodLamp", x, 3.06, S, 1.06]);
   lamps.push({ x: 16, y: 3.9, z: 1.2, r: 5.5, i: 2.4, c: [255, 140, 84], hang: true, cone: false });
   lamps.push({ x: 16, y: 1.5, z: 1, r: 2.5, i: 2, c: [255, 150, 90], hang: true, cone: false });
-  // ---- the plaza: a clear floor under the lamp ring, a bench either side of it, a post each side of the stair's foot ----
+  // ---- the plaza: a clear floor under the lamp ring, a cargo case to sit on either side of it, a post each side of the stair's foot ----
   const PZ = [16, 6.5];
   GEO.plaza = PZ;
   props.push(["lampRingL", PZ[0], PZ[1], 0, 3.6]);
@@ -333,11 +344,11 @@
       cone: false,
     });
   }
-  GEO.benches = [
+  GEO.cases = [
     [-2.5, -0.1, E],
     [2.5, -0.1, Wd],
   ].map(([dx, dy, fa]) => [PZ[0] + dx, PZ[1] + dy, fa]);
-  for (const [x, y, fa] of GEO.benches) props.push(["bench2", x, y, fa + Math.PI]);
+  for (const [x, y, fa] of GEO.cases) props.push(["caseSeat", x, y, fa + Math.PI]);
   props.push(["puddle", 20.6, 5.9, 0.3]);
   fx.push({ k: "drip", x: 20.6, y: 5.9, z: 0.9, every: [1.4, 2.2] });
   for (const x of [11.5, 20.5]) (props.push(["wellPostC", x, 11.5, 0]), lamp(x, 11.5, 1.3, COLD, 1.4, 3.6)); // beside flight B's foot
@@ -402,7 +413,8 @@
   fx.push({ k: "steam", x: 12.0, y: 15.18, z: 0.75, dir: [0, 0, 1], rate: 10, speed: 0.35, haze: 0 });
   // beside the bar in the north wall: the pawn counter's barred windows and door (west), the runners' job boards (east)
   for (const x of [9, 11]) tiles.p.push([x, 2]);
-  tiles.q.push([10, 2]);
+  tiles.O.push([10, 2]); // the pawn counter's door, standing open
+  SHOPS.push({ id: "shop-pawn", n: "Pawn shop", x: 10.5, y: 2.7, back: [10.5, 4.2, S] });
   SHOP.pawn = { n: "Pawn counter", x: 10.5, y: 3, fa: S, c: [255, 215, 110], at: (o, a = 0) => [10.5 + a, 3 + o] };
   props.push(["hoodLamp", 10.5, 3.06, S, 1.06]);
   lamp(10.5, 3.8, 0.95, SHOP.pawn.c, 2, 3.8);
@@ -410,22 +422,22 @@
   for (const x of [20.2, 20.85, 21.5]) props.push(["noticeBoard", x, 3.03, S, 0.42]);
   props.push(["hoodLamp", 20.85, 3.06, S, 1.06]);
   lamp(20.85, 3.7, 1, WARM, 1.6, 3.2);
-  // the clinic's bench under its windows
-  put("bench2", 5.25, 13.4, E);
+  // the clinic's case under its windows
+  put("caseSeat", 5.25, 13.4, E);
   // ---- the terraces either side of flight A (the loan sharks and the debt collector face them): a post in the middle,
-  // a bench and stacked crates along the deck's face ----
+  // a case and stacked crates along the deck's face ----
   for (const x of [9.5, 22.5]) (put("wellPost", x, 16.5), lamp(x, 16.5, 1.3, WARM, 1.6, 4));
-  for (const x of [7.5, 24.5]) props.push(["bench2", x, 21.75, N]);
+  for (const x of [7.5, 24.5]) props.push(["caseSeat", x, 21.75, N]);
   props.push(
     ["crateStack", 12.5, 21.5, 0.2],
     ["crateStack", 19.5, 21.5, 0.2],
     ["crateStack", 11.4, 21.6, 1.1],
     ["cargoBox", 20.6, 21.55, 0],
   );
-  // ---- the deck: a lamp over the lift's door, a bin, benches against the south wall ----
+  // ---- the deck: a lamp over the lift's door, a bin, cases against the south wall ----
   lamps.push({ x: 16, y: 27.2, z: 1.3, r: 4.5, i: 1.8, c: AMBER, hang: true, cone: false });
   props.push(["hoodLamp", 16, 27.94, N, 1.25]);
-  props.push(["binS", 13.4, 27.7, 0], ["bench2", 9.5, 27.75, N], ["bench2", 22.5, 27.75, N]);
+  props.push(["binS", 13.4, 27.7, 0], ["caseSeat", 9.5, 27.75, N], ["caseSeat", 22.5, 27.75, N]);
   props.push(["noticeBoard", 18.5, 27.97, N, 0.42]);
   // a lamp over each berth door on the deck's south wall and at the deck's two ends
   for (const x of [7.5, 11.5, 20.5, 24.5]) (props.push(["hoodLamp", x, 27.94, N, 1.06]), lamp(x, 27.2, 1, AMBER, 1.3, 3));
@@ -525,7 +537,7 @@
   railBreak(27.05, 13.5, "wellRailBent1");
   // a dead screen on the frame beside the job boards, cracked from a blow
   props.push(["screenCracked", 19.5, 3.04, S, 0.5]);
-  // trash where people sit: by the plaza's benches, under the galley's stools, by the deck's benches
+  // trash where people sit: by the plaza's cases, under the galley's stools, by the deck's cases
   props.push(["trashPile", 13.8, 7.0, 0.6], ["trashPile", 18.75, 5.85, 3.6], ["trashPile", 12.9, 14.6, 0.3]);
   props.push(["trashPile", 10.5, 27.6, 2.6], ["trashPile", 23.4, 27.6, 0.5]);
   // junk in the corners nobody uses: the west middle gallery's north end, the deck's east end by the corridor's mouth
@@ -783,6 +795,7 @@
   const exits = [
     { x: 16, y: 2.5, to: "dry-cell", n: "The Dry Cell", in: [16, 3.75] },
     { x: GEO.dock.far + 0.5, y: 25.5, to: "docks", n: "The docks", verb: "go through", in: [GEO.dock.far - 0.55, 25.5] }, // through the lock
+    ...SHOPS.map(({ id, n, x, y }) => ({ x, y, to: id, n })), // E on an open door: go in
   ];
   GEO.lift = car.lift;
   GEO.bays = BAYS;
@@ -839,11 +852,21 @@
     // the lift: the car from content/lift-car.js; arriving, your eye drifts down the stair to the Dry Cell
     lift: { ...car.lift, look: [0, -14], to: "berth-row" },
     exits,
+    // the open shop doors' rooms (js/13r-inside.js): the door's wall cell, the way into the room, the shop's level, and the colour
+    // of its lamps (a palette colour: the unit's own light without its glow), which washes what they light
+    insides: [
+      { cell: [10, 2], dir: [0, -1], shop: "shop-pawn", c: 4 },
+      { cell: [31, 21], dir: [1, 0], shop: "shop-store", c: 7 },
+      { cell: [4, 20], dir: [-1, 0], shop: "shop-loan", c: 6 },
+      { cell: [27, 20], dir: [1, 0], shop: "shop-debt", c: 2 },
+      { cell: [4, 12], dir: [-1, 0], shop: "shop-clinic", c: 13 },
+    ],
     // where you stand coming back out of the bar (before its door, facing the plaza)
     arrive: GEO.barDoor.out,
     intro: { goal: { x: GEO.barDoor.x, y: GEO.barDoor.y } },
     // where you stand coming back up from the docks: in the lock, the gate ahead
-    arrives: { docks: [GEO.dock.far - 0.6, 25.5, Wd] },
+    // (and from a shop, outside its own door)
+    arrives: { docks: [GEO.dock.far - 0.6, 25.5, Wd], ...Object.fromEntries(SHOPS.map(s => [s.id, s.back])) },
     // the man's walk with you after the meeting (js/18u-intro.js): from the bar's door up the stair, along the deck and the
     // docks corridor, through the gate (it opens for him) into the lock; what he says as he passes
     guide: {

@@ -383,7 +383,8 @@ function compileCue(sc, c) {
   }
   if (k === "sfx") {
     if (!SFX[w[1]] && !SND[w[1]]) bad(`no sound '${w[1]}' (sounds: ${[...Object.keys(SFX), ...Object.keys(SND)].join(" ")})`);
-    return sc.fire.push({ t: c.t0, sfx: w[1], vol: optsOf(w.slice(2), bad).vol ?? 1 });
+    const o = optsOf(w.slice(2), bad);
+    return sc.fire.push({ t: c.t0, sfx: w[1], vol: o.vol ?? 1, at: o.at && [o.at.x, o.at.y] }); // at X Y: a life scene plays it from there
   }
   if (k === "emit") return sc.fire.push({ t: c.t0, emit: w[1] });
   if (k === "focus") return focusCue(sc, c); // a life scene draws your eye (18v-focus); a cutscene has its own camera
@@ -809,7 +810,19 @@ const cutProp = (x, y) =>
 // ---- drawing the cast ----
 // the model for a person this frame
 function actorModel(a, s) {
-  if (s.mv) return bodyPose(a.set, s.ph, true, false, s.mode === "sneak" ? 1 : 0, s.mode === "run" ? "run" : null, s.hold);
+  if (s.mv) {
+    const W = stairWalk(a, s), // on a flight of steps (18t): the stair gait, as for everyone who walks there
+      up = W && W.stair;
+    return bodyPose(
+      a.set,
+      up ? W.ph : s.ph,
+      true,
+      false,
+      s.mode === "sneak" ? 1 : 0,
+      s.mode === "run" ? "run" : up ? stairMode(W) : null,
+      s.hold,
+    );
+  }
   // holding something or someone (18r), stooping to lift it
   if (s.hold || s.stoop > 0.3 || s.lift < 0.6)
     return bodyPose(a.set, 0, false, false, s.stoop > 0.3 || s.lift < 0.6 ? 0.5 : 0, null, s.hold);
@@ -883,6 +896,7 @@ function drawCast() {
 // how someone in the scene is drawn at time t (s: actorAt then): model, place, facing, lift and lean
 function castBody(sc, id, s, t) {
   const a = sc.actors[id];
+  stageArms(a, s.stowed); // a gun put away (18r)
   if (!a.set && !a.item) a.set = personSet(a.look, true);
   const bp = a.item ? { m: a.look, oz: 0 } : actModel(sc, id, t) || actorModel(a, s); // acted (18t), or the plain frames
   if (bp.place) return bp.place; // a body carried between two: placed whole by its carriers (18t)
@@ -902,6 +916,7 @@ function castLean(s, acted) {
 function castHands(sc, id, t) {
   const B = sc.actors[id],
     s = actorAt(sc, id, t);
+  stageArms(B, s.stowed);
   if (!B.set) B.set = personSet(B.look, true);
   const bp = actModel(sc, id, t) || actorModel(B, s),
     m = bp.m,

@@ -23,22 +23,28 @@ function hpBar(v, max, low, label = "HEALTH", cls = "") {
   v = Math.ceil(v);
   return `<span class="bar${low ? " lo" : ""} ${cls}"><span class="bl">${label}</span><span class="bt"><i style="width:${(k * 100).toFixed(1)}%"></i></span><b>${Math.max(0, v)}/${max}</b></span>`;
 }
+let HUD_BARE = false; // leave out the counts of what you have none of (the story, 18za)
 // the HUD: health in the corner, ammo bottom right, the stealth meter at the top
 function updHud(dt) {
   stealthHud();
   if (INTRO.on) return introHud(dt); // the intro has no combat bits
+  const stims = HUD_BARE && !S.stims && !(P.healLeft > 0),
+    throws = HUD_BARE && !S.decoys && !S.smokes;
   put(
     "hud",
     (P && P.stam < 1 ? hpBar(P.stam * 100, 100, P.winded, "STAMINA", "arm") + "<br>" : "") +
       hpBar(S.hp, S.maxHp, S.hp <= Math.max(1, Math.floor(S.maxHp / 3))) +
-      `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`,
+      (stims
+        ? ""
+        : `<br><span class="stims">STIMS ${S.stims}${P.healLeft > 0 ? " · healing" : ""} <small>(${padOn() ? "d-pad ↓" : "F"})</small></span>`),
     1,
   );
+  const thrown = throws ? "" : `NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}`;
   put(
     "ammo",
     S.armed
-      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`
-      : `<small>NOISE-MAKERS ${S.decoys}${S.smokes ? " · SMOKE " + S.smokes : ""}</small>`,
+      ? `<span class="${S.mag <= 3 ? "lo" : ""}">${S.mag}</span><small> / ${S.res}${P.rel > 0 ? " · RELOADING" : S.mag === 0 && S.res === 0 ? " · EMPTY" : ""}<br>${thrown}</small>`
+      : `<small>${thrown}</small>`,
     1,
   );
   put("cr", `<small>${S.cr} PC</small>`, 1);
@@ -140,7 +146,7 @@ const pressed = i => PAD.b[i] && !PAD.pb[i];
 // the menu on screen, if any: the pause menu or the suit menu (they take the pad instead
 // of play)
 function openMenu() {
-  for (const id of ["pause", "menu"]) {
+  for (const id of ["looks", "pause", "menu"]) {
     const el = $(id);
     if (el && getComputedStyle(el).display !== "none") return el;
   }
@@ -196,7 +202,8 @@ function padMenu(el, mx, ly, dt) {
   PAD.navHeld = !!(sx || sy);
   const dx = pressed(15) ? 1 : pressed(14) ? -1 : step ? sx : 0,
     dy = pressed(13) ? 1 : pressed(12) ? -1 : step && !sx ? sy : 0;
-  if (el.id === "menu") return suitPad(dx, dy, ly, dt); // a screen of the suit menu has its own fixed layout (18b)
+  if (el.id === "menu") return suitPad(dx, dy, ly, dt);
+  if (el.id === "looks") return looksPad(dx, dy); // the character builder and the locker (18ua) // a screen of the suit menu has its own fixed layout (18b)
   const cur = menuMove(el, dx, dy);
   if (!cur) return;
   if (Math.abs(ly) > 0.2) (el.querySelector(".panel") || el).scrollTop += ly * 700 * dt; // right stick scrolls

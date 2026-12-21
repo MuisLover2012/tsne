@@ -1,0 +1,537 @@
+// ===== the ambush: what comes after the intro, from the dock to the fight aboard their ship =====
+// The intro ends on the dock ("So, runner. Which one is yours?"). Then, in order (AMBU.stage):
+// 1 aboard with the man (he walks up to the bridge with you), the helm casts off, and the flight for the Concord: ships with
+//   no lane lights, a fight you can't win (waves without end, then the big hull's guns); when the runner dies you're back in
+//   her cockpit at the helm as the hit comes: thrown behind the low wall, held there crouched while they take him (all in
+//   first person: the people act in life scenes, content/life/ambush.js; no cutscenes)
+// 2 aboard your dead runner, behind the cockpit's low wall: take your sidearm from the footlocker, clear the boarders left aboard
+// 3 out of her lock on a spacewalk, past their suits on the hull, to their airlock (an EVA_DOORS hatch, 17-eva)
+// 4 aboard their ship (the demo deck's hull), fighting on; once it's quiet, a card. Words, places, fights: content/ambush.js.
+// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|eva|deck one part.
+const AMBU = {
+  stage: 0,
+  gun: false,
+  cleared: false,
+  flying: false,
+  t: 0,
+  flyT: 0,
+  said: 0,
+  flakT: 0,
+  wave: 0,
+  cardT: -1,
+  startAt: -1,
+  off: false,
+  hold: null,
+};
+// the quest in the log: where you are in it, the footlocker marked while you're unarmed
+function ambQuest(on) {
+  const D = AMBUSH_DATA.quest,
+    i = QUEST_LOG.findIndex(q => q.id === D.id);
+  if (i >= 0) QUEST_LOG.splice(i, 1);
+  if (!on) return;
+  const G = AMBUSH_DATA.ship.gun;
+  QUEST_LOG.unshift({
+    id: D.id,
+    n: D.n,
+    main: true,
+    d: D.d,
+    steps: [
+      { t: D.steps[0], done: () => AMBU.flying || AMBU.stage >= 2, where: () => (AMBU.flying ? null : ambHelm()) },
+      {
+        t: D.steps[1],
+        done: () => AMBU.stage >= 2,
+        where: () => (AMBU.hold && AMBU.hold.phase === "free" ? AMBUSH_DATA.blast.closet : null),
+      },
+      { t: D.steps[2], done: () => AMBU.gun, where: () => (AMBU.stage === 2 && !AMBU.gun ? { x: G.x, y: G.y } : null) },
+      { t: D.steps[3], done: () => AMBU.cleared },
+      { t: D.steps[4], done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
+      { t: D.steps[5], done: () => AMBU.stage >= 4 },
+      { t: D.steps[6], done: () => AMBU.stage >= 5 },
+    ],
+  });
+}
+// do you own a suit that holds air (your own hangs in the pawn shop: theirs is the one to take, 18e-loot)
+const ambSuited = () => GEAR_ST.own.some(id => GEAR[id] && GEAR[id].slot === "suit");
+// the nearest body that still wears its suit (the compass mark while you have none)
+function ambSuitAt() {
+  if (AMBU.stage < 2 || AMBU.stage > 3 || ambSuited()) return null;
+  const near = ENEMIES.filter(e => e.dead && e.suit && !e.stripped && !e.hidden).sort(
+    (a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y),
+  )[0];
+  return near ? { x: near.x, y: near.y } : null;
+}
+// go to a level keeping everything of yours (as the intro does), standing at its spawn
+function ambGo(id) {
+  const keep = { ...S };
+  useLevel(id);
+  resetRoom(0);
+  Object.assign(S, keep);
+  $("toast").style.display = "none";
+}
+// the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
+const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
+// the intro is over: you answer him, the screen goes black, and you're at your runner's lock with him beside you
+function ambushStart() {
+  INTRO.on = false;
+  INTRO.lock = null;
+  introQuest(false);
+  emit("story", { at: "aboard" }); // your sidearm rides in the footlocker by the helm (the story's kit, 18za)
+  AMBU.stage = 1;
+  AMBU.gun = AMBU.cleared = AMBU.flying = false;
+  ambQuest(true);
+  setPrompt(null);
+  ambGo(AMBUSH_DATA.aboard.level);
+  lifeStart("ambush-aboard");
+  toast(AMBUSH_DATA.dock.answer, 3);
+}
+// the helm at her berth: sit down and cast off
+on("built", () => {
+  const H = ambHelm();
+  if (H) CUR.things.push({ x: H.x, y: H.y, n: H.n, a: () => H.a, f: ambFlight });
+});
+// out in the lane: you fly her, far up the way to the Concord, and the fight comes for you
+function ambFlight() {
+  const F = AMBUSH_DATA.flight;
+  AMBU.stage = 1;
+  AMBU.flying = true;
+  AMBU.t = AMBU.flakT = AMBU.wave = AMBU.said = 0;
+  AMBU.flyT = Infinity; // the talk starts when you have the stick
+  SHIP_ST.spots = []; // she left the dock whole
+  delete SF.done[F.fight];
+  SF.try = F.fight;
+  startFlight();
+  SF.try = null;
+  SF.startT = Infinity;
+  laneStart();
+  SH.view = F.view; // the chase view: the runner in front of you (V still takes you into the cockpit)
+  SF.cam = null;
+  $("toast").style.display = "none";
+  // the shot from outside: the clamps open and she pulls away down the lane; the stick, the talk and the clock start after it
+  launchStart(F.launch, () => {
+    AMBU.flyT = TIME;
+    SF.startT = TIME + F.delay;
+    SH.thr = 1;
+  });
+}
+// the fight you lose: each time they're all down the next wave comes, and after `doom` seconds the big hull fires on you
+function ambFightTick(dt) {
+  const F = AMBUSH_DATA.flight;
+  if (AMBU.stage !== 1 || !SF.on || SF.on.id !== F.fight || SF.dead > 0) return;
+  const line = F.talk[AMBU.said];
+  if (line && TIME - AMBU.flyT >= line[0]) ((AMBU.said += 1), toast("<b>" + line[1] + ":</b> " + line[2], 4)); // talk on the way
+  if (!SF.came) return;
+  AMBU.t += dt;
+  if (SF.foes.every(e => e.dead)) {
+    const W = SF.on.waves[AMBU.wave++ % SF.on.waves.length];
+    SF.on = { ...SF.on, ships: W.map(s => ({ ...s, at: [SH.x + s.at[0], SH.y + s.at[1], SH.z + s.at[2]] })) };
+    shipFightArrive();
+    toast(F.say.wave, 3);
+  }
+  if (AMBU.t < F.doom) return;
+  SF.lamps = Math.min(1, SF.lamps + dt / 1.5); // their big hull wakes: its lamps come on
+  if (!AMBU.doomSaid) ((AMBU.doomSaid = true), toast(F.say.doom, 4));
+  if ((AMBU.flakT -= dt) > 0) return;
+  AMBU.flakT = F.flak.every * (0.6 + Math.random() * 0.8);
+  const r = () => (Math.random() - 0.5) * 14;
+  shipBoom(SH.x + SH.vx * 0.3 + r(), SH.y + SH.vy * 0.3 + r(), SH.z + r() * 0.6, [SH.vx, SH.vy, SH.vz], false); // flak bursting round her
+  shipHit(null, F.flak.dmg, Math.random() < 0.3);
+}
+on("shiptick", d => ambFightTick(d.dt));
+// the runner is lost: no tow home this time. You are in her cockpit, at the helm, coming to (the boarding, played round you:
+// life scene ambush-blast); the boarders aren't guards until it's over
+function ambBlast() {
+  const B = AMBUSH_DATA.blast;
+  AMBU.stage = 1;
+  SF.on = null;
+  SF.foes = [];
+  MODE = "walk";
+  $("stealth").style.display = "";
+  ambGo(AMBUSH_DATA.ship.level);
+  ENEMIES = [];
+  [P.x, P.y, P.a] = B.seat;
+  AMBU.hold = { phase: "wake", t0: 0, clang: [], ring: false, hint: false, nag: -1, bang: false };
+  S.armed = false; // no gun in your hands at the helm
+  P.gun = P.ads = 0;
+  P.pitch = 0;
+  lifeStart("ambush-blast");
+  P.shake = 0.5;
+}
+on("shiplost", d => {
+  if (d.fight !== AMBUSH_DATA.flight.fight || AMBU.stage !== 1) return;
+  d.held = true;
+  crippleStart(AMBUSH_DATA.flight.crippled, ambBlast); // she dies slowly in the chase view, then the blast scene (17o)
+});
+// 0..1 through a stretch of black and of quiet after a blow at u s into it: the black cover's strength (1 black) and how far sounds
+// are down (1 normal); W: { black, dim, dimTo } of AMBUSH_DATA.blast
+function ambStun(u, W) {
+  const ease = k => k * k * (3 - 2 * k),
+    seg = (r, a, b) => clamp((u - r[a]) / (r[b] - r[a]), 0, 1);
+  return {
+    black: ease(seg(W.black, 0, 1)) * (1 - ease(seg(W.black, 2, 3))),
+    sound: 1 - (1 - W.dimTo) * ease(seg(W.dim, 0, 1)) * (1 - ease(seg(W.dim, 2, 3))),
+  };
+}
+// how far sounds are down just after the charge goes (you are behind a door): in, held, out
+function ambBangDim(u) {
+  const D = AMBUSH_DATA.blast.dimBang;
+  return u < 0 ? 1 : 1 - (1 - D.to) * clamp(Math.min(u / D.in, (D.in + D.hold + D.out - u) / D.out, 1), 0, 1);
+}
+// the first minute of the boarding: you can look but not move at the helm, then you stand and walk; in the closet you look out
+// through the louvres; with no hiding the charge knocks you flat. Each frame it sets what you see and hear for the scene's time
+function ambHoldTick() {
+  const B = AMBUSH_DATA.blast,
+    H = AMBU.hold,
+    L = lifeOf("ambush-blast"),
+    t = L ? L.t : 0,
+    ease = k => k * k * (3 - 2 * k);
+  if (!L) return ambHoldEnd();
+  P.unseen = 2; // the boarders of the scene act on their own: nothing sees you until the guards take over
+  if (H.phase === "out" || H.phase === "step") return ambClosetTick(L, H);
+  let black = 0,
+    sound = 1;
+  if (H.phase === "flat") ({ black, sound } = ambFlatTick(L, H));
+  else {
+    const w = ambStun(t, B.wake);
+    black = w.black;
+    sound = Math.min(w.sound, ambBangDim(t - B.bang));
+  }
+  if (t >= B.wake.ring && !H.ring) ((H.ring = true), sfx("ring", 1));
+  B.clang.forEach((c, i) => {
+    if (t >= c && !H.clang[i]) ((H.clang[i] = true), (P.shake = B.clangShake));
+  });
+  if (t >= B.bang && !H.bang) {
+    H.bang = true;
+    P.shake = H.phase === "hid" ? 0.5 : 0.9;
+  }
+  SOUND_DIM = sound;
+  introFade(black);
+  if (H.phase === "wake" || H.phase === "rise") {
+    // at the helm, leaning as you come to, then standing up out of the seat
+    const k = H.phase === "rise" ? clamp((t - B.stand) / B.standOver, 0, 1) : 0;
+    [P.x, P.y] = B.seat;
+    P.a = ambLookAt(B.seatLook, t);
+    P.pitch = 0;
+    P.cr = B.seatCr * (1 - ease(k)); // 0 standing, 1 flat down
+    P.crT = false;
+    P.rollKick = B.wake.tilt * (1 - clamp((t - B.wake.black[2]) / (B.wake.black[3] + 1 - B.wake.black[2]), 0, 1)) ** 2;
+    P.vx = P.vy = 0;
+    P.held = true;
+    if (t >= B.stand) H.phase = "rise";
+    if (k >= 1) ((H.phase = "free"), (P.held = false), (P.rollKick = 0));
+  } else if (H.phase === "free") ambFreeTick(L, H, t);
+  else if (H.phase === "in" || H.phase === "hid") ambHidingTick(L, H);
+  if (L.state === "done") ambHoldEnd();
+}
+// the value of a list of [seconds, value] at time t, easing between
+function ambLookAt(list, t) {
+  let v = list[0][1];
+  for (let i = 1; i < list.length; i++) {
+    const [t0, a] = list[i - 1],
+      [t1, b] = list[i],
+      k = clamp((t - t0) / (t1 - t0), 0, 1);
+    v = a + (b - a) * k * k * (3 - 2 * k);
+    if (t < t1) break;
+  }
+  return v;
+}
+// you can move: the hint to hide, and his orders while you don't; the charge finds you in the open at `bang`
+function ambFreeTick(L, H, t) {
+  const B = AMBUSH_DATA.blast,
+    closed = L.gates.some(g => !g.open && L.t >= g.t0);
+  if (t >= B.hint[0] && !H.hint) ((H.hint = true), toast(B.hint[1], 4));
+  if (closed && TIME - H.nag >= B.nagEvery) {
+    const sp = lifeSpeaker(L, "man");
+    Object.assign(sp, lifeWhere(L, "man", L.t));
+    H.nag = TIME;
+    H.nags = (H.nags || 0) + 1;
+    bark(sp, B.nag[(H.nags - 1) % B.nag.length], 1);
+  }
+  if (t >= B.bang) ambFlat(H);
+}
+// E at the closet: you step in, the door swings shut over you and the louvres close over the view; the scene runs on
+function ambHide() {
+  const B = AMBUSH_DATA.blast,
+    H = AMBU.hold,
+    L = lifeOf("ambush-blast");
+  Object.assign(H, { phase: "in", t0: TIME, from: [P.x, P.y, P.a] });
+  P.held = true;
+  sfx("door", 0.6, { pos: [B.closet.x, B.closet.y] });
+  lifeGo("ambush-blast", "hide");
+  L.closet = 1;
+}
+// stepping into the closet, then standing in it: the door, the louvres, where you may look
+function ambHidingTick(L, H) {
+  const B = AMBUSH_DATA.blast,
+    k = H.phase === "in" ? clamp((TIME - H.t0) / B.inOver, 0, 1) : 1,
+    e = k * k * (3 - 2 * k),
+    [fx, fy, fa] = H.from || B.spot,
+    [sx, sy, sa] = B.spot;
+  L.closet = 1 - e; // the door swings shut as you go in
+  L.sc.slats = clamp((k - B.slatFrom) / (1 - B.slatFrom), 0, 1);
+  P.fovK = 1 + B.look.zoom * L.sc.slats; // the view drawn in a little: you are looking at them through the slats
+  P.x = fx + (sx - fx) * e;
+  P.y = fy + (sy - fy) * e;
+  P.vx = P.vy = 0;
+  P.cr = 0;
+  P.crT = false;
+  P.held = true;
+  if (H.phase === "in") {
+    P.a = fa + angDiff(fa, sa) * e;
+    if (k >= 1) ((H.phase = "hid"), sfx("clank", 0.35, { pos: [B.closet.x, B.closet.y] }));
+    return;
+  }
+  // from in there you look out through the slats: a little either way, a little up and down
+  const d = Math.atan2(Math.sin(P.a - sa), Math.cos(P.a - sa));
+  P.a = sa + clamp(d, -B.look.yaw, B.look.yaw);
+  P.pitch = clamp(P.pitch, B.look.pitch[0], B.look.pitch[1]);
+}
+// the charge and you in the open: flat, black, and the scene runs on without you
+function ambFlat(H) {
+  Object.assign(H, { phase: "flat", t0: TIME, from: [P.x, P.y, P.a], jumped: false });
+  P.held = true;
+  hurtYou(AMBUSH_DATA.blast.hurt, "blast");
+}
+// knocked flat: the picture goes black, the sound with it; after `hold` s the scene is run on to its last moments, and you come to
+// where you fell, the picture and the sound back over `back` s, then up on your feet
+function ambFlatTick(L, H) {
+  const F = AMBUSH_DATA.blast.flat,
+    u = TIME - H.t0,
+    back = clamp((u - F.hold) / F.back, 0, 1),
+    up = clamp((u - F.hold - F.back * 0.5) / F.up, 0, 1);
+  if (u >= F.hold && !H.jumped) {
+    H.jumped = true;
+    L.t = Math.max(L.t, L.dur - F.tail); // what they did meanwhile you never saw
+    toast(F.say, 4);
+  }
+  [P.x, P.y, P.a] = H.from;
+  P.vx = P.vy = 0;
+  P.cr = 0.9 * (1 - up * up * (3 - 2 * up));
+  P.rollKick = 10 * (1 - back) * Math.min(1, u * 4);
+  const k = 1 - back * back * (3 - 2 * back);
+  return { black: Math.min(1, u / F.in) * k, sound: 1 - Math.min(1, u / F.in) * k * 0.9 };
+}
+// the scene is over: the four who stayed are the level's guards now, the scene's people gone; if you hid you are in the closet,
+// looking out, until you step out; otherwise you are free where you fell
+function ambHoldEnd() {
+  const H = AMBU.hold,
+    L = lifeOf("ambush-blast");
+  P.jz = P.rollKick = 0;
+  SOUND_DIM = 1;
+  introFade(0);
+  ENEMIES = SETUPS[SETUP].foes.map(mkFoe);
+  ambOnShip();
+  if (H && (H.phase === "hid" || H.phase === "in")) {
+    H.phase = "out";
+    P.held = false; // the E prompt works; ambClosetTick keeps you in
+    return;
+  }
+  AMBU.hold = null;
+  P.held = false;
+  if (L) delete L.closet;
+}
+// in the closet when the scene is over: you stay and look until E ("Step out")
+function ambClosetTick(L, H) {
+  const B = AMBUSH_DATA.blast,
+    S2 = B.step;
+  if (H.phase === "out") {
+    L.sc.slats = 1;
+    P.fovK = 1 + B.look.zoom;
+    [P.x, P.y, P.a] = B.spot;
+    P.vx = P.vy = 0;
+    const d = Math.atan2(Math.sin(P.a - B.spot[2]), Math.cos(P.a - B.spot[2]));
+    P.a = B.spot[2] + clamp(d, -B.look.yaw, B.look.yaw);
+    return;
+  }
+  // stepping out: the louvres open, the door swings wide as you push it, you stand in front of the closet
+  const k = clamp((TIME - H.t0) / S2.over, 0, 1),
+    e = k * k * (3 - 2 * k),
+    [fx, fy, fa] = B.spot,
+    [ox, oy, oa] = S2.out;
+  L.sc.slats = 1 - clamp(k / 0.4, 0, 1);
+  P.fovK = 1 + B.look.zoom * L.sc.slats;
+  L.sc.closets = { ...(L.sc.closets || {}), closet: clamp((k - 0.3) / 0.7, 0, 1) };
+  P.x = fx + (ox - fx) * e;
+  P.y = fy + (oy - fy) * e;
+  P.a = fa + angDiff(fa, oa) * e;
+  P.vx = P.vy = 0;
+  P.held = true;
+  if (k >= 1) {
+    AMBU.hold = null;
+    P.held = false;
+    P.unseen = 0;
+    L.sc.slats = 0;
+    P.fovK = 1;
+    delete L.closet;
+  }
+}
+// E at the closet: "Hide" once he has opened it (and before the charge), "Step out" when it is over
+on("prompt", d => {
+  const H = AMBU.hold,
+    B = AMBUSH_DATA.blast,
+    L = H && lifeOf("ambush-blast");
+  if (!H || !L || Math.hypot(P.x - B.closet.x, P.y - B.closet.y) > B.closet.reach) return;
+  if (H.phase === "free" && L.t >= B.closet.from && L.t < B.bang) ((d.t = B.closet.a), (d.cb = ambHide));
+  else if (H.phase === "out") ((d.t = B.step.a), (d.cb = () => Object.assign(H, { phase: "step", t0: TIME })));
+});
+// the same, put at once: you are in the closet with the scene over (index.html#ambush=ship)
+function ambInCloset() {
+  const B = AMBUSH_DATA.blast,
+    L = lifeOf("ambush-blast");
+  L.state = "done";
+  L.t = L.dur;
+  L.hidden = false;
+  L.closet = 0;
+  AMBU.hold = { phase: "out" };
+  [P.x, P.y, P.a] = B.spot;
+}
+// you come to behind the low wall, unarmed, the boarders still aboard
+function ambOnShip() {
+  AMBU.stage = 2;
+  S.armed = false;
+  setPrompt(null);
+}
+// your runner holds where she died, off their hull, for the spacewalk across (17-eva uses SH as where she hangs)
+function ambRunnerAt() {
+  [SH.x, SH.y, SH.z] = AMBUSH_DATA.ship.at;
+  SH.vx = SH.vy = SH.vz = 0;
+  SH.B = basis3(0, 0);
+  CB.from = AMBUSH_DATA.ship.level; // she's yours to walk, like standing up from the helm (17f)
+}
+// the footlocker: your sidearm, and the gun is yours to use from now on
+function ambTakeGun() {
+  AMBU.gun = true;
+  emit("story", { at: "gun" }); // the one you got in the Well, with its spare rounds (18za)
+  S.armed = true;
+  snd("draw");
+  toast(AMBUSH_DATA.ship.tookBy[questOf("gun").out] || AMBUSH_DATA.ship.took, 3); // the gun you got for the drive, if you did
+}
+// the footlocker as a thing to use on your boarded runner, while you're still unarmed (not while they are coming aboard: you
+// were told to hide, and the scene's people are not yet anyone you could fight)
+on("built", () => {
+  if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
+  const G = AMBUSH_DATA.ship.gun;
+  CUR.things.push({
+    x: G.x,
+    y: G.y,
+    n: G.n,
+    a: () => (AMBU.gun ? "empty" : G.a),
+    f: () => !AMBU.gun && ambTakeGun(),
+    off: () => !!AMBU.hold,
+  });
+});
+// each frame aboard: the last boarder down clears your ship, the last spacer down their deck (no gun in your hands until you
+// have one: the story's kit, 18za)
+function ambTick(dt) {
+  if (AMBU.startAt >= 0) return ambHandover();
+  if (AMBU.hold) return ambHoldTick();
+  if (AMBU.cardT >= 0) return ambCard(dt);
+  if (MODE !== "walk" || CUT.on || !ENEMIES.length || ENEMIES.some(e => !e.dead)) return;
+  if (AMBU.stage === 2 && LEVEL.id === AMBUSH_DATA.ship.level) {
+    AMBU.cleared = true;
+    AMBU.stage = 3;
+    ambRunnerAt();
+    toast(AMBUSH_DATA.ship.clear, 5);
+  } else if (AMBU.stage === 4 && LEVEL.id === AMBUSH_DATA.deck.level) {
+    AMBU.stage = 5;
+    AMBU.cardT = 0;
+    toast(AMBUSH_DATA.deck.clear, 4);
+  }
+}
+on("tick", d => ambTick(d.dt));
+// the card once their deck is quiet: it fades in over the frame and out again, and you're free
+function ambCard(dt) {
+  const t = (AMBU.cardT += dt),
+    k = clamp(Math.min((t - 2) / 0.8, (8 - t) / 0.8), 0, 1),
+    el = $("cutTitle");
+  el.style.display = k > 0 ? "flex" : "none";
+  el.innerHTML = `<div><h1>${AMBUSH_DATA.deck.card}</h1></div>`;
+  el.style.opacity = k.toFixed(2);
+  if (t >= 8) AMBU.cardT = -1;
+}
+// your runner made afresh (a load, going down aboard or out there): once she's cleared she stays clear (the boarders lie where
+// they stood, their suits still on them to take), and you're by the lock
+on("reset", () => {
+  if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
+  const L = lifeOf("ambush-blast");
+  if (L && !AMBU.hold) ((L.state = "done"), (L.t = L.dur)); // the boarding is over: its people are the guards now
+  if (!AMBU.cleared) return;
+  for (const e of ENEMIES) Object.assign(e, { dead: true, hp: 0, dieT: 1 });
+  [P.x, P.y, P.a] = AMBUSH_DATA.ship.lock;
+  ambRunnerAt();
+});
+// in through their airlock: their deck, by the inner door
+function ambEnterDeck() {
+  MODE = "walk";
+  GRADE = 0;
+  $("stealth").style.display = "";
+  undockRunner();
+  AMBU.stage = 4;
+  ambGo(AMBUSH_DATA.deck.level);
+  GRADE = LEVEL.grade || 0;
+  sfx("hiss");
+  toast(AMBUSH_DATA.deck.in, 4);
+}
+// their airlock on the hull, open to you on the crossing (the prompt read when asked: the data loads after this file)
+EVA_DOORS.push({
+  at: EVA.hatch,
+  get n() {
+    return AMBUSH_DATA.deck.hatch;
+  },
+  f: ambEnterDeck,
+  on: () => AMBU.stage === 3 && ES.ship,
+});
+// the intro's end on the dock hands over to the ambush instead of its card: the picture fades, then the boarding scene
+// (AMBU.off: the intro ends on its own card, as it did before; smoke's intro checks use it)
+on("introend", d => {
+  if (AMBU.off) return;
+  d.held = true;
+  AMBU.startAt = TIME;
+});
+// the fade from the dock to the boarding scene
+function ambHandover() {
+  const k = (TIME - AMBU.startAt) / AMBUSH_DATA.dock.fade;
+  introFade(clamp(k, 0, 1));
+  if (k < 1) return;
+  AMBU.startAt = -1;
+  introFade(0);
+  ambushStart();
+}
+on("newgame", () => {
+  AMBU.stage = 0;
+  AMBU.startAt = -1;
+  AMBU.hold = null;
+  AMBU.cardT = -1;
+  ambQuest(false);
+});
+saveable(
+  "ambush",
+  () => ({ stage: AMBU.stage, gun: AMBU.gun, cleared: AMBU.cleared, flying: AMBU.flying }),
+  d => {
+    Object.assign(AMBU, { stage: d.stage || 0, gun: !!d.gun, cleared: !!d.cleared, flying: !!d.flying, cardT: -1, hold: null });
+    ambQuest(AMBU.stage > 0);
+    if (AMBU.stage === 1 && AMBU.flying)
+      ambFlight(); // saved mid-run: the run starts again
+    else if (AMBU.stage === 1) lifeStart("ambush-aboard"); // saved at her berth: he walks you up again
+    if (AMBU.stage === 3) ambRunnerAt();
+  },
+);
+// index.html#ambush (from the dock's end) or #ambush=PART: flight, blast, ship, eva, deck, to try one part on its own
+function ambushTry(part) {
+  if (!part) return ambushStart();
+  INTRO.on = false;
+  ambQuest(true);
+  emit("story", { at: "aboard" });
+  if (part === "flight") return ambFlight();
+  if (part === "blast") return ambBlast();
+  ambGo(AMBUSH_DATA.ship.level);
+  AMBU.stage = 2;
+  if (part === "ship") return (ambOnShip(), ambInCloset());
+  AMBU.gun = AMBU.cleared = true;
+  AMBU.stage = 3;
+  ENEMIES = [];
+  ambRunnerAt();
+  emit("story", { at: "later" }); // the sidearm, their gun and one of their suits: what you would have by now (18za)
+  S.armed = true;
+  if (part === "eva") return startEVA();
+  ambEnterDeck();
+}

@@ -275,6 +275,7 @@ function talkFace(dt) {
   const p = TALK.p;
   turnTo(p, Math.atan2(P.y - p.y, P.x - p.x), 4, dt);
   talkType();
+  emit("talking", { who: p, dt });
 }
 // the dialogue camera: ease from your eye to an over-the-shoulder close-up of the person (cam: x, y, a, h, zm)
 function talkCam(cam) {

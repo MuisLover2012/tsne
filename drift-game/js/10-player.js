@@ -41,7 +41,7 @@ const myLook = () => ({
 });
 // build your voxel body (plain and armed) and the gun in your hands
 function buildPlayer() {
-  const o = { ...myLook(), belt: 15, cy: {} };
+  const o = { belt: 15, ...myLook(), cy: {} }; // an outfit may have its own belt (pyjamas: a drawstring)
   // with the poses only you strike: hanging on a wall and running along one (15e)
   const mine = l => ({ ...personSet(l), hang: voxPerson(l, "hang") });
   PVOX = { plain: mine(o), armed: mine({ ...o, gun: 1 }) };

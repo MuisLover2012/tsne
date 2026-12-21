@@ -440,3 +440,71 @@ function touchGap(b, i, t) {
     inside: +(inside / (pts.length || 1)).toFixed(2),
   };
 }
+
+// ---- clipping: one model inside another (the standard: drift-game/ANIMATION.md) ----
+// how far the model drawn as b cuts into each model drawn as ts[k]: for each, n, how many of b's voxels are inside its
+// solid, and deep, the deepest of them in centimetres (the shortest way out along the world's six axes, in 1 cm steps,
+// up to 20), and cell, b's grid cell that is deepest. skip(k): a Set of b's grid cells ("x,y,z") not to count against ts[k] (a hand that holds it: touchGap
+// measures those). Lying on, sitting on or leaning against something is a few centimetres deep at most
+function clipDepths(b, ts, skip) {
+  const F = rigFrame(b),
+    G = F.G,
+    out = ts.map(() => ({ n: 0, deep: 0 })),
+    Ts = ts.map(t => {
+      const T = rigFrame(t),
+        c = [0, 1].flatMap(i =>
+          [0, 1].flatMap(j => [0, 1].map(k => frameWorld(T, [i * T.G.X - T.px, j * T.G.Y - T.py, k * T.G.Z]))),
+        ),
+        lo = [0, 1, 2].map(a => Math.min(...c.map(p => p[a]))),
+        hi = [0, 1, 2].map(a => Math.max(...c.map(p => p[a])));
+      return { T, lo, hi };
+    }),
+    step = 1 / CM,
+    axes = [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ];
+  for (let z = 0; z < G.Z; z++)
+    for (let y = 0; y < G.Y; y++)
+      for (let x = 0; x < G.X; x++) {
+        if (G.g[(z * G.Y + y) * G.X + x] === 255) continue;
+        const c = [x - F.px, y - F.py, z],
+          w = frameWorld(F, [c[0] + 0.5, c[1] + 0.5, c[2] + 0.5]);
+        Ts.forEach(({ T, lo, hi }, k) => {
+          if (w[0] < lo[0] || w[1] < lo[1] || w[2] < lo[2] || w[0] > hi[0] || w[1] > hi[1] || w[2] > hi[2]) return;
+          if (!frameSolid(T, w) || (skip && skip(k) && skip(k).has(c.join()))) return;
+          const o = out[k];
+          o.n++;
+          let d = 20;
+          for (const a of axes)
+            for (let s = 1; s < d; s++)
+              if (!frameSolid(T, add3(w, mul3(a, s * step)))) {
+                d = s;
+                break;
+              }
+          if (d > o.deep) ((o.deep = d), (o.cell = c));
+        });
+      }
+  return out;
+}
+// which part of a person's model m a grid cell is in: "hand", "arm", "leg", "head" or "body" (by its plan voxels: the
+// nearest limb within 3, else above the neck)
+function bodyPart(m, cell) {
+  const L = m.limbs;
+  if (!L || !cell) return "body";
+  const p = gridPlan([cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5]),
+    seg = (a, b) => {
+      const ab = sub3(b, a),
+        k = clamp(dot3(sub3(p, a), ab) / (dot3(ab, ab) || 1), 0, 1);
+      return Math.hypot(...sub3(p, add3(a, mul3(ab, k))));
+    },
+    near = (list, d) => list.some(j => j.slice(1).some((q, i) => seg(j[i], q) < d));
+  if (L.arms.some(j => Math.hypot(...sub3(p, j[j.length - 1])) < 3)) return "hand";
+  if (near(L.arms, 3)) return "arm";
+  if (near(L.legs, 3)) return "leg";
+  return p[2] - (L.U || 0) > 43 ? "head" : "body";
+}
