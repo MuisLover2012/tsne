@@ -224,7 +224,7 @@ function transitHush(on) {
   for (const l of LAMPS) if (Math.hypot(l.x - L.at[0], l.y - L.at[1]) > 2.2) l.off = on;
 }
 // the level's warm amber wash (`warm`) is eased off while you are in the car: its steel stays steel. So is the floor's mirror sheen
-// (13-walk GLOSS: a level with floor heights has none), so the car's floor looks the same in every level
+// (13-walkview GLOSS: a level with floor heights has none), so the car's floor looks the same in every level
 function transitWash() {
   const L = LEVEL.lift;
   if (!L || !CUR) return;

@@ -776,7 +776,7 @@ function rigPose(sc, q, t) {
   const d = Math.hypot(look.x - x, look.y - y) || 1;
   return { x, y, h, a: Math.atan2(look.y - y, look.x - x), sl: (look.z - h) / d, zm: o.zoom ?? zm, look };
 }
-// the camera hook for walkCamera (13-walk): fill in this frame's camera from the scene
+// the camera hook for walkCamera (13-walkview): fill in this frame's camera from the scene
 function cutCam(cam) {
   cutDoors(CUT.sc, CUT.t);
   cutStage(CUT.sc, CUT.t); // the room's light, sparks and smoke at this moment (18r)
@@ -873,7 +873,7 @@ function loopMove(s) {
     f = s.lt - i * L.every;
   return blendPose(i ? L.poses[(i - 1) % n] : L.from, L.poses[i % n], f / Math.min(0.3, L.every * 0.5));
 }
-// draw everyone in the scene (called from drawBodies in 13-walk), leaning a little into a walk
+// draw everyone in the scene (called from drawBodies in 13-walkview), leaning a little into a walk
 function drawCast() {
   const sc = CUT.sc;
   for (const id of sc.order) {

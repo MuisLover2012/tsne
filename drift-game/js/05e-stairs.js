@@ -2,8 +2,8 @@
 // Two neighbouring open cells whose floors differ by a step (more than 0.04, no more than MOVE.stepH: the same test as fhCell) are
 // joined by a flight of N small treads across the half cell either side of their shared edge, N = round(rise / STAIR.rise).
 // With s the distance from the shared edge toward the higher or lower cell B (-0.5 to +0.5), the risers stand at
-// s_k = -0.5 + (k + 0.5) / N, so the ramp fhAt (13-walk) passes through the middle of every tread. Nothing is stored in the level:
-// buildStairs reads `floorh` once when the level is made. The renderer (13-walk drawWalls) and the walkers (stairAt) read it.
+// s_k = -0.5 + (k + 0.5) / N, so the ramp fhAt (13-walkview) passes through the middle of every tread. Nothing is stored in the level:
+// buildStairs reads `floorh` once when the level is made. The renderer (13-walkview drawWalls) and the walkers (stairAt) read it.
 const STAIR = {
   rise: 0.0625, // one riser (13.75 cm); the Well's 0.25 per cell becomes 4 steps of 55 cm going
   minSteps: 2, // fewer is just the old single riser at the cell's edge

@@ -356,7 +356,7 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   far end of whatever is round the bore: barrel, can, a maker's pipe), just beyond it, hidden where the gun is in front.
 - **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
   your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
-- **Third person** (`bodyPose` in 03-voxels, `playerBody`, `shoulderCam` in 13-walk): an eight-frame walk, a run
+- **Third person** (`bodyPose` in 03-voxels, `playerBody` in 13-walk, `shoulderCam` in 13-walkview): an eight-frame walk, a run
   with pumping arms, lifted knees and kicked-up heels, knees tucked in a jump, one leg out in a slide. Guards run with
   the same frames. The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
   Crouched or half-crouched, you move in an eight-frame crouch walk (`CROUCH8`, with its own aiming set) instead of
@@ -726,7 +726,7 @@ are locked until a perk gives them, and killcams only roll with a killcam-chance
 - **Each variant's handling** (`WFEEL` in 15a): multiplies its kick to fit what it does, and sets how fast it comes up
   to the eye (`aimSpeed`), how fast you move with it (`walk`, `run`), how big it sits in your hands and its own shot
   sound. Hush-7 barely moves, Ricker .50 snaps up and settles slowly, Scav auto sprays, Rail lance hums with no kick.
-- **Tech effects**: `beam` (a lingering line, `addTrail` in 13-walk), `pierce` (Rail lance: through up to two guards in a
+- **Tech effects**: `beam` (a lingering line, `addTrail` in 13-walkview), `pierce` (Rail lance: through up to two guards in a
   line) and `arc` (Arc burst: a hit jumps to the next guard within 4.5 cells for half damage), all in 15a on "shot".
 - **Looks**: each variant has its own add-on parts and paint (`WLOOKS` in 15a; the parts are `GUN_PARTS` in 04: cans,
   drums, coils, spinners, cables, plates, scopes…, placed at each gun's anchors `k.at`). The old armoury screen is gone: your footlocker on the training deck holds every gun type (18g, `takeGun`): take one and it's your main gun, saved; the variants of the guns you carry are in the Inventory, or T in play.
@@ -1041,14 +1041,15 @@ you, more so if they were close.
 | file | what lives there |
 |---|---|
 | 01-core | 320x180 buffer, palette and shades, the post pass (bloom, haze, lamp glows, fog, floor sheen, mood grade) |
-| 01b-gpu | the same post pass as one WebGL2 shader (`GPU_FS`, `gpuPresent`), used when a real graphics card is there |
+| 01b-gpu | the same post pass as one WebGL2 shader (`GPU_FS`, `gpuPresent`), used when a real graphics card is there; it also draws the lamp halos itself (`gpuHalos`, up to `HALO_GPU`) and adds the warm wash from its table |
 | 02-audio | sound effects: recipes in the `SFX` table, played by `sfx`; simple blips `snd` |
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
 | 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
 | 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`), how far one model cuts into another (`clipDepths`, `bodyPart`). Guides: `ACTING.md`, `ANIMATION.md` |
-| 04-surfaces | textures (`mk`, `wall`, far copies `shrink`, floor copies `ripMaps`), wall sets (`WV`, `wallTex`), scarred copies of wall textures where walls were shot (`wornTex`), floors and ceilings, models (`model`, `fitProp`: a prop's footprint, none for `thru` props) and the props (`PROP_M`) |
+| 04-surfaces | textures (`mk`, `wall`, far copies `shrink`, floor copies `ripMaps`), wall sets (`WV`, `wallTex`), scarred copies of wall textures where walls were shot (`wornTex`), floors and ceilings, and the ceiling lamps |
+| 04-props | the props placed in levels: placing one (`fitProp`: a prop's footprint, none for `thru` props, `scaledModel`, `propAt`), the model builders (`model`, `crate`, `closetModel`, neon signs), wall dressing (`WALLDRESS`) and every prop model (`PROP_M`) |
 | 04a-light | lamps and light maps: `LAMPS`, baking the light map (`bakeLight`, `bakeMore` a few tiles a frame), this frame's flicker and moving lights (`updLight`), how lit a point is (`lmAt`, `lightAt`), dust in the lamps' light (`makeDust`) |
 | 04c-guns | guns: the kit (`gunKit`), the base guns (`GUNS`), the gun builder (`gunBody` and its piece tables), makers (`MAKERS`), `gunModel` |
 | 04d-berth | the Holdfast's berths and the Well: bunk, bucket, door lamp, pipe joint, torn cable, scraps, five cells, a ration brick, a charge pack and a broom (`PROP_M`); the row's walls (`WV.berth`, `WTEX.F` a sealed bulkhead), the Dry Cell's (`WV.dry`), the framed doors' own leaves (`DOOR_LEAF` by doorTex key: a door panel, never the wall's look); the rework's material sets (walls, doors, floors, ceilings: content/README.md, "Materials"); the Well's tiles, unit fronts, rails, lamp posts, stalls and shop fronts |
@@ -1060,11 +1061,12 @@ you, more so if they were close.
 | 05b-stats | `stat`, `addMod`, `dropMods`: numbers gear and skills can change |
 | 05c-fx | particle effects for every view: kinds as data (`FXK`: steam, smoke, gunsmoke, spark, ember, flash, casing, coldgas, vent; `jetKind`, `sparkKind`, `chipKind` made from a colour), a pool (`fxEmit`, `fxBurst`, `fxJet` for a steady stream from a moving nozzle), `fxTick`, `fxDraw` into soft glow and smoke layers that `present` lays over the frame (`FXL`) |
 | 05d-haze | smoke and steam that hang in the room: a density grid over the deck (`HAZE`, `hazeAdd`, `hazeLine`, `hazeTick` spreads and thins it), drawn by marching one ray per 8×8 block through a softened grid (`hazeColours`, `hazeSoft`, `hazeDraw`; nothing in clear air, only inside the box round the haze `HZBOX`, one march per screen column shared by its blocks), and guards see through it worse (`hazeSight`) |
-| 05e-stairs | real stairs: where two open cells differ by a step (0.04 to `MOVE.stepH`) the half cell either side of their edge is N = round(rise / `STAIR.rise` 0.0625) small treads (`buildStairs` once per level into `CUR.stairs`; `treadOff`, `treadAt`); `drawWalls` (13-walk) splits a ray's stretch through a step cell at the riser lines (`treads`: floor piece per tread, a riser where it goes up), other cells keep the old path; `fhAt` (the walking height) is unchanged and runs through the middle of every tread. For walkers: `stairAt` (axis, up, treads per cell, place `w`), `walkPhase` (one footfall per tread, set by the place, settles onto the treads without a pop; used by `walkStep`), `stairMode`; the poses `st:FRAME:DIR:TREADS` (03-voxels `stairFoot`, 16 frames a cycle). A scene's people take the same gait on a flight (18t `stairWalk`, `stairLegs`: the acted bodies near you and the plain frames far off); for them it comes in over the first half tread of a flight and goes over the last, or over the half tread past it when they turn off the flight (the pose `st:FRAME:DIR:TREADS:K:REACH`: K of the way from the walk `wk:FRAME/16:REACH` into the stair gait), and the walk's own cycle carries on from where the stair's left off. `node tools/stairs.js DIR --shots --perf` takes the stair views and times them |
+| 05e-stairs | real stairs: where two open cells differ by a step (0.04 to `MOVE.stepH`) the half cell either side of their edge is N = round(rise / `STAIR.rise` 0.0625) small treads (`buildStairs` once per level into `CUR.stairs`; `treadOff`, `treadAt`); `drawWalls` (13-walkview) splits a ray's stretch through a step cell at the riser lines (`treads`: floor piece per tread, a riser where it goes up), other cells keep the old path; `fhAt` (the walking height) is unchanged and runs through the middle of every tread. For walkers: `stairAt` (axis, up, treads per cell, place `w`), `walkPhase` (one footfall per tread, set by the place, settles onto the treads without a pop; used by `walkStep`), `stairMode`; the poses `st:FRAME:DIR:TREADS` (03-voxels `stairFoot`, 16 frames a cycle). A scene's people take the same gait on a flight (18t `stairWalk`, `stairLegs`: the acted bodies near you and the plain frames far off); for them it comes in over the first half tread of a flight and goes over the last, or over the half tread past it when they turn off the flight (the pose `st:FRAME:DIR:TREADS:K:REACH`: K of the way from the walk `wk:FRAME/16:REACH` into the stair gait), and the walk's own cycle carries on from where the stair's left off. `node tools/stairs.js DIR --shots --perf` takes the stair views and times them |
 | 06-level | levels (and `CUR.fh`, the floor heights): `addLevel`, `useLevel`, building one from its data (`buildRoom`), guards as they start (`mkFoe`), the setup console, `resetRoom`. The levels themselves are data in `content/levels/` (format in `content/README.md`) |
 | 09-ui | HUD (health, ammo), the interact prompt, the gamepad (`pollPad`) |
 | 10-player | your look and the third-person body |
-| 13-walk | rendering (`renderWalk`, floors, walls, floor heights (`floorSpan`, `fhAt`), viewmodel, crosshair), shooting, particles, health |
+| 13-walk | walking, shooting and damage, health; your own body in third person (`playerBody`) and your gun (`drawViewmodel`, the scope) |
+| 13-walkview | the view: `renderWalk`, the camera (`walkCamera`, `shoulderCam`), walls, floors and the floor sheen (`reflectFloor`), floor heights (`floorSpan`, `fhAt`), bodies and props, sprites, trails, the crosshair, and `walkPost` (sets up the finish) |
 | 13a-move | your movement, collision, look, vault, lean, going down |
 | 13b-stealth | detection meters, noise, takedowns, melee, callouts, dragging bodies, head icons, the stealth meter |
 | 13c-ai | nav grid and paths, steering, the guards' states, their bolts |
@@ -1444,7 +1446,7 @@ you to stop. Behind the door are the ones who don't fight, round the ship's last
 is, says how many of the crew you left lying, why they took the box (told, never proven: a made mind that could build a fire without
 fuel; the man says cargo) and asks what you take: both, only the man, or only the box (`AMBU.fate`, saved). The picture goes black,
 that ending's three lines come and go, "To be continued", and you are by their airlock, free to walk. A room can have its own light
-in a level with `tints: [{ r: [x0, y0, x1, y1], warm, hue }]` (`levelWash`, 13-walk), which is how the hold turns from alarm red to
+in a level with `tints: [{ r: [x0, y0, x1, y1], warm, hue }]` (`levelWash`, 13-walkview), which is how the hold turns from alarm red to
 lamplight as you step in.
 
 ## Particle effects (`js/05c-fx.js`, the exhaust in `js/17a-space.js`)

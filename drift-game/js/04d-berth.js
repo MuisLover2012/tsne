@@ -128,7 +128,7 @@ WTEX.F = wall(
   },
   { k: 60, dirt: 1.3, seed: 9004 },
 );
-// a framed door's leaf (13-walk frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
+// a framed door's leaf (13-walkview frameDoor): a door panel of its own look, never the wall's, so only the door is seen to slide.
 // The texture spans the leaf's width and one cell of height from its foot, so a 0.9 leaf shows rows 4..31 (row 4 its top edge).
 // paint: the panel's colour; kind "cell" (a vision slit, stencil, handle, kick plate) or "lift" (brushed, a hazard band at the foot)
 const leafTex = (paint, kind, seed) =>

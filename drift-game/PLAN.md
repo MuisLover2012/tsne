@@ -5,7 +5,7 @@ check per feature, a test room for the system), publish, commit. Tick items off 
 
 ## Layers
 Each layer only uses the ones below it.
-1. **Engine**: drawing, sound, input, collision, paths (`01`–`04b`, `03a`, the raycaster in `13-walk`).
+1. **Engine**: drawing, sound, input, collision, paths (`01`–`04b`, `03a`, the raycaster in `13-walkview`).
 2. **Core play**: moving, combat, the AI, stealth, people (`13*`). Tuned in the training deck.
 3. **Systems**: inventory, character, skills, map, saves, later quests. Each in its own file; they hear the core
    through events, change numbers through stats, and save their own part.

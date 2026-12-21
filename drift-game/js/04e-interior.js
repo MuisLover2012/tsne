@@ -970,7 +970,7 @@ PROP_M.puddle.noShadow = true;
 // the Dry Cell's patched quarter of the round counter: the same shape as barRound for now
 PROP_M.barRoundB = PROP_M.barRound;
 
-// the dark slot in a door frame's stop that a sliding leaf runs into (js/13-walk.js frameDoor)
+// the dark slot in a door frame's stop that a sliding leaf runs into (js/13-walkview.js frameDoor)
 WTEX.dslot = wall(() => [0, -0.6], { k: 91, dirt: 0 });
 
 // ===== broken things, for a ship in disarray (round 5): each one at real scale, each with a cause =====

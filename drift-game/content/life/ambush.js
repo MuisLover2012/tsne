@@ -6,7 +6,6 @@
 const AMBUSH_MAN = `look "{'suit':14,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}"`;
 // the boarders who stay are the guards of content/ambush.js, in the same clothes
 const AMBUSH_G = LEVELS["runner-boarded"].setups[0].foes.map(f => `look "${JSON.stringify(f.wear).replace(/"/g, "'")}"`);
-const AMBUSH_SP = `'helmet':0,'visor':0,'bulk':false,'mask':'breather','maskc':0,'goggles':0,'goggleGlow':2,'glove':0`;
 addLifeScene(`
 scene ambush-aboard "Aboard Runner Seven"
 cast man = ${AMBUSH_MAN} at 4.6 6.1 face W name "Stranger" voice muffled
