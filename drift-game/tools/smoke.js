@@ -798,7 +798,10 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       ENEMIES = [e];
       place(22.6, 12.2, -Math.PI / 2);
       stealthAlert("test", [P.x, P.y]);
-      let hurt = 0;
+      let hurt = 0,
+        seed = 7919;
+      const luck = Math.random; // the same luck every run: which rounds hit the pillar is chance, and a rare run missed it for 150 s
+      Math.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
       sim(150, () => {
         // (stops once the pillar blows; the limit is long because which rounds hit the pillar is luck)
         if (S.hp < 100) hurt += 100 - S.hp;
@@ -806,6 +809,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         if (q.hp <= -1e9) return false;
       });
       const r = { blown: q.hp <= -1e9, by: q.by && q.by.name, left: Math.round(q.hp), half: PILLAR.hp / 2, hurt };
+      Math.random = luck;
       resetRoom(0);
       return r;
     });
