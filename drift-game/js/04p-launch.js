@@ -96,10 +96,6 @@ PROP_M.launchdash = model(
     for (let i = 0; i < 6; i++) k.box(8 + i * 3, 8 + i * 3, 16, 17, 23, i % 3 === 1 ? 25 : 24, 13);
     k.box(84, 96, 14, 14, 18, 20, 12); // a strip of tape, somebody's writing on it
     for (const x of [86, 88, 91, 94]) k.box(x, x, 13, 13, 19, 19, 15);
-    k.cyl(52, 6, 3.4, 0, 3, 15); // the stick, on its own foot
-    k.box(51, 52, 5, 6, 4, 24, 14);
-    k.box(50, 53, 4, 7, 18, 26, 1);
-    for (const z of [19, 22, 25]) k.box(50, 53, 4, 7, z, z, 3);
   },
   64,
 );
@@ -120,3 +116,23 @@ PROP_M.packageBelt = model(
   64,
 );
 Object.assign(PROP_M.packageBelt, { dk: 2.5, vmin: 1.7 }); // (dark brown, as the package itself: 04-props)
+// what you fly her by, between the seat and the console: on one foot plate a tall bare stick with cloth wound round its grip, and to its left the lever
+// of her drive in its slotted box. With your hands on them they are drawn with your hands instead (18zf)
+PROP_M.launchstick = model(
+  30,
+  12,
+  32,
+  k => {
+    k.box(3, 26, 1, 10, 0, 1, 15);
+    k.box(4, 25, 2, 9, 1, 1, 14);
+    k.cyl(21, 5, 2.6, 2, 4, 15);
+    k.box(21, 21, 5, 5, 5, 25, 13);
+    k.box(20, 22, 4, 6, 26, 30, 1);
+    for (const z of [27, 29]) k.box(20, 22, 4, 6, z, z, 3);
+    k.box(5, 9, 2, 9, 2, 10, 14);
+    k.box(7, 7, 2, 9, 11, 11, 0);
+    k.box(7, 7, 5, 6, 11, 25, 13);
+    k.box(6, 8, 4, 7, 26, 29, 4);
+  },
+  64,
+);

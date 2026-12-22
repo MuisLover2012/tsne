@@ -16,7 +16,21 @@ const LAUNCH = {
   wait: 5, // seconds Oru waits for you to get out of the way
   clamps: [0.15, 0.75, 1.3], // letting go: the first clamp, the second, and she is loose
   drop: -0.9, // cells a second she sinks as she comes loose
-  patrol: { at: [54, -9, 6], M: "warden", k: 1.5, away: 14, seek: 17 }, // where they stand when their light finds you (on, right, up in your view), their ship and its size, how fast they leave, how long their light seeks at most
+  // where they stand when their light finds you (on, right, up in your view), the way they then come round you, close: [seconds, on, right, up];
+  // their boat's size, how fast they leave and which way, how long their light seeks at most
+  patrol: {
+    at: [54, -9, 6],
+    round: [
+      [0, 54, -9, 6],
+      [8, 17, -5.5, 3.4],
+      [16, 13.5, 1, 2.6],
+      [30, 14.5, 5.5, 2.9],
+    ],
+    k: 1.45,
+    away: 15,
+    off: [0.25, 0.94, 0.2],
+    seek: 17,
+  },
   dark: [0.55, 3.6], // the box: seconds from their light going out to every light on them, and until it is all back
   near: 0.8, // this share of the burn done, and the Concord is no longer a light
   lamps: 0.7, // and from here the lane has its lamps again
@@ -28,6 +42,7 @@ const LAU = {
   t: 0, // seconds in this state
   held: false, // the package is in your hand
   belt: null, // the package as it lies strapped to the bench
+  sticks: [], // her stick and her lever as they stand there with nobody's hands on them
   pat: null, // the patrol's ship
   wrecks: [],
   rows: 0,
@@ -95,6 +110,7 @@ function lauSpace() {
   $("toast").style.display = "none";
   bigSet(AMBUSH_DATA.flight.big, "still", D.at, D.yaw);
   for (const k of ["eye", 0, 1, 2, 3, "ports"]) BIG.lit[k] = -99;
+  lauDeck();
   [SH.x, SH.y, SH.z] = bigAt(D.slot);
   SH.B = basis3(D.yaw, D.dip);
   SH.A = null;
@@ -140,6 +156,7 @@ on("built", () => {
   CUR.out = null;
   LAU.belt = PROPS.find(p => p.m === "packageBelt") || null;
   PROPS = PROPS.filter(p => p !== LAU.belt);
+  LAU.sticks = PROPS.filter(p => p.m === "launchstick");
   const S0 = lauD().seat;
   CUR.things.push({
     get x() {
@@ -200,6 +217,96 @@ function lauKnock() {
   setTimeout(() => sfx("knock", 0.5), 260);
   LAU.blinkT = TIME + 1.3;
 }
+// ---- your hands ----
+// your right hand is round her one stick, your left round the lever of her drive (13s HS.hold). The stick leans the way you steer, a little late,
+// and the lever goes forward with the thrust; the clamps, a cough of the drive and the burn shake them. lauD().stick and .lever: where each stands on
+// the floor and how high your hand has it
+const LAUH = {
+  shade: -1.45, // your gloves in the light of the dials (less is brighter); what comes in through the glass lights them more
+  f: null, // which way her nose stood a frame ago
+  r: 0, // how far the stick leans to the right,
+  u: 0, // and back to you (radians)
+  push: 0, // how far the lever is forward (0 to 1)
+  lean: 0.3, // the most it leans,
+  rate: 0.42, // at this turn of the nose (radians a second)
+  ease: 7, // how quick your hands follow
+  throw: 0.34, // the lever's way, radians
+  stick: [0, 0, 0], // their turns, as HANDS wants them
+  lever: [0, 0, 0],
+};
+// where a hand has its grip: [x, y, z, facing, and its elbow]
+function lauHandAt(side) {
+  const { at, high } = side < 0 ? lauD().lever : lauD().stick,
+    [, back, right] = side < 0 ? LAUH.lever : LAUH.stick,
+    j = k => (hsh(Math.floor(TIME * 22), side + 2, k) - 0.5) * Math.min(1, SH.shake || 0) * 0.02,
+    x = at[0] - Math.sin(back) * high + j(1),
+    y = at[1] + Math.sin(right) * high + j(2),
+    z = Math.cos(back) * Math.cos(right) * high + j(3);
+  return [x, y, z, 0, at[0] - 0.27, at[1] + side * 0.17, high - 0.17];
+}
+// each frame at the stick: how the two of them stand. You take hold once you have settled in the seat
+function lauHands(dt) {
+  if (BRG.on && BRG.up < 0 && BRG.t > BRIDGE.sit * 0.7 && !HS.hold) lauStick(true);
+  const f0 = LAUH.f || SH.B.f,
+    d = SH.B.f.map((v, i) => (v - f0[i]) / Math.max(dt, 0.001)),
+    k = 1 - Math.exp(-dt * LAUH.ease),
+    to = v => clamp(v / LAUH.rate, -1, 1) * LAUH.lean;
+  LAUH.f = SH.B.f.slice();
+  LAUH.r += (to(dot3(d, SH.B.r)) - LAUH.r) * k;
+  LAUH.u += (to(dot3(d, SH.B.u)) * 0.7 - LAUH.u) * k;
+  LAUH.push += ((LANE.st === "burn" || SH.boost ? 1 : SH.thr > 0 ? 0.7 : 0) - LAUH.push) * k * 0.6;
+  Object.assign(LAUH.stick, [0, LAUH.u, LAUH.r]);
+  Object.assign(LAUH.lever, [0, 0.16 - LAUH.push * LAUH.throw, 0]);
+}
+// your hands on them (they are drawn with your hands then), or off (they stand there by themselves)
+function lauStick(on) {
+  HS.hold = on ? { name: "helm", at: lauHandAt } : null;
+  PROPS = PROPS.filter(p => p.m !== "launchstick").concat(on ? [] : LAU.sticks);
+}
+// her stick in your hand: a bare rod, its end wound with strips of cloth, the last of them come loose; held at the top
+HELD.stick = [
+  [15, 15, 150],
+  set => {
+    set(6, 8, 6, 8, 0, 128, 14);
+    set(6, 8, 6, 6, 0, 128, 13);
+    set(5, 9, 5, 9, 124, 127, 15);
+    for (let z = 128; z < 150; z++) {
+      const c = (z >> 1) % 4 === 0 ? 3 : 1;
+      set(5, 9, 4, 10, z, z, c);
+      set(4, 10, 5, 9, z, z, c);
+    }
+    set(4, 5, 3, 3, 112, 129, 1);
+  },
+  [3, 3, 7, 8],
+  0,
+  0,
+  [7.5, 7.5, 142],
+];
+// and the lever of her drive: a flat bar out of a slotted box, a worn yellow knob on it
+HELD.lever = [
+  [17, 17, 150],
+  set => {
+    set(6, 10, 7, 9, 0, 130, 14);
+    set(6, 10, 7, 7, 0, 130, 13);
+    set(5, 11, 6, 10, 128, 149, 4);
+    set(6, 10, 5, 11, 129, 148, 4);
+    set(5, 11, 5, 11, 136, 137, 15);
+  },
+  [3, 3, 7, 8],
+  0,
+  0,
+  [8.5, 8.5, 142],
+];
+Object.assign(HANDS, {
+  helm: {
+    loop: true,
+    get shade() {
+      return LAUH.shade - 0.7 * (LAU.st === "seat" ? 0 : lauGlass());
+    },
+    L: [[0, "deck", null, LAUH.lever, "pinch", "lever"]],
+    R: [[0, "deck", null, LAUH.stick, "pinch", "stick"]],
+  },
+});
 // one frame of it while you fly (17c shiptick: also on the burn). Nothing of a fight answers: no guns, no roll, no view from outside
 on("shiptick", d => {
   if (LAU.end) LAU.end();
@@ -212,6 +319,7 @@ on("shiptick", d => {
   SH.brk = SH.patches = 0;
   KEYS_ONCE.KeyV = true;
   if (SH.view !== "cockpit") ((SH.view = "cockpit"), (SF.camBlend = null));
+  lauHands(dt);
   if (LAU.st === "loose") lauLoose(was);
   else if (LAU.st === "fly") lauFly(dt, was);
   else if (LAU.st === "home") lauHome(dt);
@@ -286,11 +394,27 @@ function lauFound() {
     v = [p.p[0] - SH.x, p.p[1] - SH.y, p.p[2] - SH.z],
     d = Math.hypot(...v);
   if (d > S0.at[0] * 1.5 || dot3(v, SH.B.f) < d * 0.8) p.p = toWorld([SH.x, SH.y, SH.z], SH.B, S0.at);
-  const to = norm3([SH.x - p.p[0], SH.y - p.p[1], SH.z - p.p[2]]);
-  Object.assign(p, { st: "ask", t: 0, B: basis3(Math.atan2(to[1], to[0]), Math.asin(to[2])) });
+  // from where they are now they come in to you, and keep off your bow from then on, whatever you do
+  const Y = basis3(Math.atan2(SH.B.f[1], SH.B.f[0]), 0),
+    o = [p.p[0] - SH.x, p.p[1] - SH.y, p.p[2] - SH.z];
+  Object.assign(p, { st: "ask", t: 0, met: 0, Y, first: [dot3(o, Y.f), dot3(o, Y.r), dot3(o, Y.u)] });
   sfx("lamprow", 0.8);
   sfx("alert", 0.25);
   lauAt("found", true);
+}
+// where they are on their way round you, their bow and their light always at you
+function lauRound(p, dt) {
+  const R = LAUNCH.patrol.round;
+  p.met += dt;
+  let i = 0;
+  while (i < R.length - 2 && p.met >= R[i + 1][0]) i++;
+  const [a, b] = [R[i], R[i + 1]],
+    u = smooth01((p.met - a[0]) / (b[0] - a[0])),
+    from = i ? a.slice(1) : p.first,
+    to = norm3(
+      [0, 1, 2].map(k => -(p.p = toWorld([SH.x, SH.y, SH.z], p.Y, vMix(from, b.slice(1), u)))[k] + [SH.x, SH.y, SH.z][k]),
+    );
+  p.B = basis3(Math.atan2(to[1], to[0]), Math.asin(to[2]));
 }
 // they wait until you hold still (or do it for you), then what is aboard answers; and they let you go
 function lauPatrol(dt) {
@@ -298,6 +422,7 @@ function lauPatrol(dt) {
     D = lauD().patrol,
     v = Math.hypot(SH.vx, SH.vy, SH.vz);
   p.t += dt;
+  if (p.st !== "seek" && p.st !== "gone") lauRound(p, dt);
   if (p.st === "ask") {
     if (p.t > 3) p.still = SH.thr <= 0 && v < 1.6 ? p.still + dt : 0;
     if (p.asked < 1 && p.t > 3 + D.patience[0] && !p.still) ((p.asked = 1), say(D.name, D.again, { voice: "radio", now: true }));
@@ -315,9 +440,14 @@ function lauPatrol(dt) {
   } else if (p.st === "waved") {
     if (p.t > 0.9) ((p.st = "back"), lauAt("lit")); // (his four words were enough: only their searchlight went out)
   } else if (p.st === "gone") {
-    const k = Math.min(1, p.t / 4) * LAUNCH.patrol.away;
+    // they turn their side to you and go
+    const S0 = LAUNCH.patrol,
+      k = smooth01(p.t / 5) * S0.away,
+      w = [0, 1, 2].map(i => p.Y.f[i] * S0.off[0] + p.Y.r[i] * S0.off[1] + p.Y.u[i] * S0.off[2]),
+      turn = Math.min(1, dt * 1.1),
+      yaw = Math.atan2(p.B.f[1], p.B.f[0]);
+    p.B = basis3(yaw + angDiff(yaw, Math.atan2(w[1], w[0])) * turn, Math.asin(p.B.f[2]) * (1 - turn) + Math.asin(w[2]) * turn);
     p.p = p.p.map((q, i) => q + p.B.f[i] * k * dt);
-    p.B = basis3(Math.atan2(p.B.f[1], p.B.f[0]) + 0.16 * dt * (p.t < 7 ? 1 : 0), Math.asin(p.B.f[2]) * (1 - dt * 0.3));
   }
 }
 // the ride's scene has come to a gate: what is out there answers it
@@ -494,6 +624,7 @@ on("tick", d => {
   S.armed = false;
   P.gun = P.ads = 0;
   const go = lauGo();
+  if (HS.hold && HS.hold.name === "helm") lauStick(false); // (you got up)
   if (LAU.st === "go" && go) {
     if (P.y > 26.5) lifeGo(go.id, "wheel");
     // stand in Oru's way and she waits for you to step aside, but not for ever
@@ -555,14 +686,87 @@ Object.assign(FLICKER, {
 // ---- what is out there with you ----
 on("lanedraw", ({ halos }) => {
   if (!LAU.st || LAU.st === "go") return;
-  if (LANE.st === "lane") (lauDrawDeck(), lauDrawWrecks(halos), lauDrawPatrol(halos));
+  if (LANE.st === "lane") (lauDrawDeck(halos), lauDrawWrecks(halos), lauDrawPatrol(halos));
   else lauDrawHall(halos);
 });
-// your own ship, where they put her down, dark
-function lauDrawDeck() {
-  if (!BIG.on) return;
-  const p = bigAt(BIG.on.rest);
+// a thing's faces as plates (13v), made once; and drawn at a place out there, turned as B, u of its cells to a cell of space
+const LAU_P = {};
+const lauPlates = (key, m) => (LAU_P[key] ||= yardFaces({ at: [0, 0, 0], ...m }, []));
+function lauDrawPlates(faces, at, B, u, dark) {
+  YARD.box.splice(0, 4, 0, 0, W - 1, H - 1); // (the whole picture: the cabin in front of it is nearer)
+  yardCamSpace(at, B, u, dark, 0.004);
+  for (const f of faces) yardFace(f);
+}
+// a place of the level you crossed (their-deck), out in space: that deck is this ship's, U cells to one of its own
+function lauOnDeck([x, y, z]) {
+  const [ox, oy, oz] = LAU.deck.o,
+    U = BRIDGE.unit;
+  return bigAt([(ox - x) / U, (oy - y) / U, (z - oz) / U]);
+}
+// the deck you ran over, for the way off it: their ship without her three stacks, and the containers, lamps and wreck of the level instead
+function lauDeck() {
+  const L = LEVELS["their-deck"],
+    ship = L.yard.models.find(m => m.ship),
+    M = SHIPS[AMBUSH_DATA.flight.big.model],
+    of = lauD().stacks;
+  LEVEL.yard = { key: L.yard.key }; // (the light they stand in there)
+  const cargo = lauPlates("cargo", { kit: "cargo", a: L.yard.models.find(m => m.kit === "cargo").a });
+  delete LEVEL.yard;
+  LAU.deck = {
+    o: ship.at,
+    cargo,
+    lamps: L.lamps.filter(l => l.fl === "deck" && l.seed),
+    M: (LAU_M.deck ||= {
+      ...M,
+      parts: null,
+      rows: null,
+      far: null,
+      boxes: M.boxes.filter(b => !of.some(o => o.every((v, i) => b[i] === v))),
+    }),
+  };
+  BIG.M = LAU.deck.M;
+  bigParts(BIG.M);
+  BIG.seen = lauD().dim;
+}
+// all of that, with your own ship where they put her down, dark; the wreck still burns, and the lamps of the middle way go out with the rows
+function lauDrawDeck(halos) {
+  if (!BIG.on || !LAU.deck) return;
+  const p = bigAt(BIG.on.rest),
+    K = LAU.deck,
+    U = BRIDGE.unit,
+    B = { f: BIG.B.f.map(v => -v), r: BIG.B.r.map(v => -v), u: BIG.B.u },
+    from = [SH.x - LAU.from[0], SH.y - LAU.from[1], SH.z - LAU.from[2]];
+  if (Math.hypot(...from) > lauD().clear * 2.2) return;
   if (inView(p, 6)) drawModel(SHIPS.runner, p, restBasis(), { skip: tornOff(), light: bigGlint(), dark: 0.1, hurt: () => 0.2 });
+  lauDrawPlates(K.cargo, lauOnDeck([0, 0, 0]), B, U, 1.35);
+  const glow = (at, r, i, c) => {
+    const q = evaProj(...lauOnDeck(at));
+    if (q && !behind([q[0], q[1], q[2] - 1.6])) halos.push({ x: q[0], y: q[1], z: 0, r: clamp(r / q[2], 1, 34) * RS, i, c });
+  };
+  for (const l of K.lamps) {
+    if (LAU.rows > clamp(Math.floor((108 - l.x) / 18), 0, 3)) continue;
+    glow([l.x, l.y, l.z], 26, 1, [255, 190, 110]);
+    glow([l.x, l.y, 1], 190, 0.16, [255, 150, 70]); // (on the plates round it)
+  }
+  // the ship that came down
+  const C = DECK_BATTLE.crash,
+    a = ((lauD().wreck[2] || 0) * PI) / 180,
+    W0 = [...lauD().wreck.slice(0, 2), DECK_BATTLE.deck + C.low],
+    way = (f, r) => [f * Math.cos(a) - r * Math.sin(a), f * Math.sin(a) + r * Math.cos(a)],
+    dir = v => [0, 1, 2].map(i => B.f[i] * v[0] + B.r[i] * v[1] + B.u[i] * v[2]);
+  lauDrawPlates(
+    skyKit("wreck").faces,
+    lauOnDeck(W0),
+    { f: dir([Math.cos(a), Math.sin(a), 0]), r: dir([-Math.sin(a), Math.cos(a), 0]), u: B.u },
+    U,
+    1.1,
+  );
+  C.burns.forEach(([f, r, u], i) => {
+    const [x, y] = way(f, r),
+      k = 0.6 + 0.4 * hsh(Math.floor(TIME * 13), i, 5);
+    glow([W0[0] + x, W0[1] + y, W0[2] + u], 70 * k, 0.8 * k, [255, 170, 80]);
+  });
+  glow([W0[0], W0[1], W0[2] + 1], 420, 0.34 + 0.08 * hsh(Math.floor(TIME * 9), 3, 5), [255, 120, 50]);
 }
 // burnt ships turning slowly, one with a light still blinking, one still burning inside, and bits of plate between them
 function lauDrawWrecks(halos) {
@@ -599,18 +803,25 @@ function lauDrawPatrol(halos) {
   const p = LAU.pat,
     S0 = LAUNCH.patrol;
   if (!p) return;
-  const M = lauModel(S0.M, S0.k),
+  const k = S0.k,
     d = Math.hypot(p.p[0] - EC.x, p.p[1] - EC.y, p.p[2] - EC.z),
-    nose = toWorld(p.p, p.B, [SHIPS[S0.M].len ? SHIPS[S0.M].len * S0.k * 0.45 : 4, 0, -0.6]);
-  drawModel(M, p.p, p.B, { hurt: () => (p.lit ? 0 : 0.6), dark: p.lit ? 0.2 : 1.3 });
+    nose = toWorld(p.p, p.B, [0.05 * k, 0, -0.62 * k]);
+  // the Concord's own boat (content/space/deck-battle.js): in plates; its lamps are boxes of light, dark ones while it has none
+  if (inView(p.p, 4 * k)) {
+    const boxes = SHIPS.patrol.boxes.map(b => [...b.slice(0, 6).map(v => v * k), !p.lit && b[6] >= 16 ? 0 : b[6]]);
+    lauDrawPlates(lauPlates("patrol" + p.lit, { boxes }), p.p, p.B, 1, p.lit ? 1.75 : 2.9);
+  }
   if (p.lit)
-    for (const [r, u, c] of [
-      [-3.2, 0.4, [255, 80, 60]],
-      [3.2, 0.4, [120, 255, 170]],
-      [0, 1.6, [230, 238, 255]],
+    for (const [f, r, u, c] of [
+      [0.83, -1.78, 0, [255, 80, 60]],
+      [0.83, 1.78, 0, [120, 255, 170]],
+      [2.33, -1.2, -0.04, [214, 232, 255]],
+      [2.33, 0, -0.04, [214, 232, 255]],
+      [2.33, 1.2, -0.04, [214, 232, 255]],
     ]) {
-      const q = evaProj(...toWorld(p.p, p.B, [-0.5, r, u]));
-      if (q && !behind(q)) halos.push({ x: q[0], y: q[1], z: 0, r: clamp(80 / d, 1.2, 4) * RS, i: 0.7, c });
+      const q = evaProj(...toWorld(p.p, p.B, [f * k, r * k, u * k]));
+      if (q && !behind([q[0], q[1], q[2] - 0.5]))
+        halos.push({ x: q[0], y: q[1], z: 0, r: clamp(80 / d, 1.2, 5) * RS, i: 0.6, c });
     }
   if (!p.beam) return;
   const q = evaProj(...nose);

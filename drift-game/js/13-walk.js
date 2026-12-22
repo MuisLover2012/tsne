@@ -785,6 +785,12 @@ function drawScope() {
   }
   FB[(cy | 0) * W + (cx | 0)] = 19;
 }
+// your hands without a gun, over the view: what they do (act), or what a hold of your body gives them
+function drawBareHands(act) {
+  const hz = handsOpen();
+  handsDraw(null, act);
+  handsShut(hz);
+}
 // your gun and hands in front of the view (or the scope)
 function drawViewmodel(ca) {
   GW = null;
@@ -881,11 +887,7 @@ function drawViewmodel(ca) {
     }
   }
   HZ = HZ_VIEW; // (put back after the gun)
-  if (!quiet && P.gun <= 0) {
-    const hz = handsOpen(); // empty hands: the punch, a throw, over a vault, pumping as you sprint
-    handsDraw(null, act);
-    handsShut(hz);
-  }
+  if (!quiet && P.gun <= 0) drawBareHands(act); // the punch, a throw, over a vault, pumping as you sprint
   emit("viewmodel"); // systems draw what your hands do over the gun (bandaging, 15i)
   if (TPV && P.fire > 0 && P.gun > 0) {
     const hx = P.x + Math.cos(P.a) * 0.28 - Math.sin(P.a) * 0.03,

@@ -119,7 +119,8 @@ function renderWalk() {
     if (TALK.k > 0.02) rimLight(0, TALK.k * TALK.rim); // whoever you talk to (13k)
     filmBars(cam.tk);
   }
-  if (P.down > 0 || cam.tk > 0 || BRG.on) return; // (at the helm: no gun, no crosshair)
+  if (P.down > 0 || cam.tk > 0) return;
+  if (BRG.on) return void (HS.hold && drawBareHands(handsAction())); // (at the helm: no gun, no crosshair, only hands that hold something)
   emit("draw", {});
   if (!TPV) drawViewmodel(cam.a);
   drawCrosshair(cam.a, cam.zm);
