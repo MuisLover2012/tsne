@@ -1208,12 +1208,12 @@ const handThing = (item, ctx) =>
       : item === "can"
         ? heldThing(ctx.can)
         : heldThing(item);
-const SEAT = [22, 13, -1];
+const MAGSEAT = [22, 13, -1];
 // a heavy gun sinks and sways while it is loaded, and settles at the end. heft 0 to 1 (WHEFT, 15a)
 function weighed(turn, off, k, heft) {
   // held out a little and to the right while it is worked, so your view stays clear
   const out = smooth01(clamp(Math.min(k, 1 - k) / 0.12, 0, 1));
-  off = [off[0] + SEAT[0] * out, off[1] + SEAT[1] * out, off[2] + SEAT[2] * out];
+  off = [off[0] + MAGSEAT[0] * out, off[1] + MAGSEAT[1] * out, off[2] + MAGSEAT[2] * out];
   if (!heft) return [turn, off];
   const load = Math.sin(Math.PI * Math.min(1, k * 1.15)),
     end = k > 0.86 ? Math.sin((Math.PI * (k - 0.86)) / 0.14) : 0;
