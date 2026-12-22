@@ -1,8 +1,8 @@
 // ===== what a hit leaves of a ship's bridge =====
 // Your runner after their gun has put one shot into her nose (the level runner-boarded, content/ambush.js): the flight console burst open
-// (`dashBurst`, made out of the whole one, 04-props), the pilot's seat bent back on its post (`seatTorn`), the equipment rack that hung
-// from the ceiling lying on the deck (`rackDown`, js/18zd-taken.js moves it) and the cracks in the glass (`glassStar`, a sheet to stand just inside a
-// pane). 32 voxels to a cell, the rack 64, the cracks 128.
+// (`dashBurst`, made out of the whole one, 04-props), the pilot's seat bent back on its post (`seatTorn`), a plate
+// off the ceiling to hide behind (`plateDown`) and the cracks in the glass (`glassStar`, a sheet to stand just inside a
+// pane). 32 voxels to a cell, the plate 64, the cracks 128.
 {
   // a model made out of another's voxels: change(x, y, z, c) gives each voxel's new colour (255: gone), then `more(k)` adds to it
   const outOf = (name, change, more) => {
@@ -67,27 +67,17 @@
           }
     });
   })();
-  // the ceiling's equipment rack: a steel frame with a grille over it, a box and a drum strapped in, its mounts torn out, cables
-  PROP_M.rackDown = m64(60, 30, 16, k => {
-    for (const y of [2, 25]) k.bev(1, 58, y, y + 2, 1, 5, 14, 1); // the two rails
-    for (const x of [1, 18, 38, 56]) k.box(x, x + 2, 2, 27, 2, 4, 15);
-    for (let x = 4; x < 56; x += 3) k.box(x, x, 4, 25, 5, 5, 13); // the grille
-    for (const y of [9, 17]) k.box(3, 57, y, y, 5, 5, 14);
-    k.bev(6, 24, 6, 20, 6, 13, 3, 1); // a box of feeds, its lid sprung
-    k.box(7, 23, 20, 21, 9, 14, 14);
-    k.box(10, 14, 21, 21, 10, 12, 4);
-    k.cylX(13, 9, 4.2, 30, 50, 13); // a filter drum
-    for (const x of [33, 46]) k.cylX(13, 9, 4.8, x, x + 1, 15);
-    for (const [x, y] of [
-      [1, 3],
-      [57, 4],
-      [2, 26],
-      [56, 26],
-    ])
-      (k.box(x, x + 1, y, y + 1, 5, 12, 14), k.box(x - 1, x + 2, y, y, 12, 13, 15)); // the mounts, bent up
-    cable(k, [24, 10, 12], [44, 28, 0], 1, 15);
-    cable(k, [16, 6, 12], [2, 0, 0], 1, 3);
-    cable(k, [50, 14, 8], [59, 20, 0], 2, 13);
+  // a plate off the ceiling, stood on its edge against the seat: ribs on its back, two mounts torn out of it, a cable still in its clip.
+  // As high as a crouched person's head: you hide behind it
+  PROP_M.plateDown = m64(24, 9, 34, k => {
+    k.bev(0, 23, 3, 5, 0, 32, 14, 1);
+    for (const x of [3, 19]) k.box(x, x + 1, 6, 7, 2, 30, 15); // the ribs
+    for (const z of [8, 22]) k.box(4, 19, 6, 6, z, z + 1, 13);
+    k.box(6, 8, 1, 2, 27, 29, 15); // the mounts, bent out
+    k.box(15, 17, 0, 2, 28, 29, 0);
+    k.box(1, 22, 2, 2, 12, 14, 4); // a worn band
+    for (let x = 1; x < 23; x += 5) k.paint(x, x + 2, 2, 2, 12, 14, 0);
+    cable(k, [17, 7, 26], [22, 8, 0], 1, 3);
   });
   // cracks run out from where the glass took it, with rings between them near the hole: hair lines (128 voxels to a cell), most of the pane still clear
   PROP_M.glassStar = Object.assign(

@@ -127,12 +127,14 @@ Each layer only uses the ones below it.
   Floor wear redone (`js/04j-ground.js`): one soft dirt field per floor instead of black blots and black walk-line shoulders.
 - [x] **The ambush (after the intro).** Board the runner with the man, fly for the Concord, a fight you lose, the blast that throws
   everyone apart (he's taken), all in first person with life scenes (no cutscenes), then clear your boarded runner, cross their open deck and fight aboard their ship (`18z-ambush`,
-  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). Next: a goal aboard their ship (sem).
+  `content/ambush.js`, `content/life/ambush.js`, `tools/ambush.js`). The boarding seen from your own bridge: he is blown down the hold, you watch them take him from the rail, then they search the ship toward you (`18zd-taken`). Next: a goal aboard their ship (sem).
 - [x] **Space fights you can fly and win a bit (sem).** The ambush flight starts in the chase view with a 50 hull (`shipMax()`, a fight's own
   `hull`, `dmgMul`, `mercy`), smoother chase camera, mouse and gun kick; the spacewalk fight telegraphs longer, has fewer shooters at once,
   gentler bolts, a steadier aim and drift that bleeds off. Numbers measured with `tools/spacefight.js`, clips with `tools/spaceclip.js`.
 - [x] **Runner Seven, narrow like a real ship.** Fittings at a person's size (`propScale`), 1-cell passages and a 2-cell cabin with
   recesses, padded walls curving into the ceiling (`hullPad`), a snug cockpit; the opening scenes and the ambush re-blocked to fit.
+- [x] **Runner Seven, one ship inside and out (sem).** Her inside is her outside's hull, cell for cell: drive room, lock and yellow hatch, the
+  hold you live in, a stair, and the bridge up in the glass bubble with a look down the whole ship (`RUNNER_GEO`, `13wd-runnerkit`).
 - [ ] **The playable intro, part 2 (beat 6).** The real Well (spiral walkway, shops, crowd; `floorh` heights in the renderer), the
   Dry Cell, the Stranger. Use `lifeStart`/`addLife` for the crowd, `LEVEL.lift` for the lift (arrive facing out), `QUEST_LOG` (set `QF.bar`).
   - [x] The Well reads as clean architecture: no neon lettering (lamp hoods), one world-aligned concrete, parapets and steps drawn

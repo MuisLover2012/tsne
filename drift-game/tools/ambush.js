@@ -172,7 +172,7 @@ const SHOTS = process.argv.includes("--shots");
         MODE === "walk" &&
         LEVEL.id === "runner-boarded" &&
         !!AMBU.hold &&
-        AMBU.hold.phase === "thrown" &&
+        AMBU.hold.phase === "belted" &&
         lifeOf("ambush-blast").state === "run" &&
         BIG.st === "hold" &&
         !ENEMIES.length,
@@ -181,54 +181,42 @@ const SHOTS = process.argv.includes("--shots");
   );
   await ev(() => run(0.45));
   await shot("3-thrown");
-  await ev(() => run(5));
+  await ev(() => run(2));
   check(
-    "awake on the floor of your bridge, your head your own, the rack over your legs",
+    "down with your seat, belted, on your own bridge; your head your own, he lies by the hatch down the hold",
     await ev(() => {
-      const D = AMBUSH_DATA.blast.down,
-        a = P.a;
+      const [x, y] = AMBUSH_DATA.blast.belt.at,
+        a = P.a,
+        m = actorAt(lifeOf("ambush-blast").sc, "man", 2.4);
       P.a += 0.5;
       run(0.1);
       const mine = Math.abs(angDiff(a, P.a)) > 0.4;
       P.a = a;
-      return AMBU.hold.phase === "down" && mine && Math.hypot(P.x - D.at[0], P.y - D.at[1]) < 0.05 && shown(/Shove it off/);
+      return (
+        AMBU.hold.phase === "belted" && mine && Math.hypot(P.x - x, P.y - y) < 0.05 && m.x < 14.4 && shown(/Pull at the belt/)
+      );
     }),
     await ev(() => [AMBU.hold.phase, P.x, P.y, $("prompt").textContent]),
   );
-  await shot("3-floor");
-  // you shove at it twice: it gives, and it holds
-  await ev(() => {
-    press(/Shove it off/);
-    run(2);
-    press(/Shove it off/);
-    run(2);
-  });
-  check("two shoves, and it will not come off yet", await ev(() => AMBU.hold.shoves === 2 && !shown(/Shove it off/)));
-  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= 24.6 ? false : undefined)));
-  await shot("3-held");
-  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.check.at[1] + 0.2 ? false : undefined)));
-  check("one bends over you: you lie still, and he goes", await ev(() => AMBU.hold.phase === "down" && AMBU.hold.moved < 0.05));
-  await ev(() => run(60, () => (AMBU.hold && AMBU.hold.over ? false : undefined)));
+  await shot("3-belt");
   check(
-    "they have gone with him: you still lie there, unarmed, four boarders about",
-    await ev(
-      () =>
-        AMBU.stage === 2 &&
-        AMBU.hold.phase === "down" &&
-        !S.armed &&
-        ENEMIES.filter(e => !e.dead).length === 4 &&
-        (run(0.1), shown(/Shove it off/)),
-    ),
-    await ev(() => [AMBU.stage, ENEMIES.length, $("prompt").textContent]),
+    "three pulls at the belt and you are free, low at the rail",
+    await ev(() => {
+      for (const t of AMBUSH_DATA.blast.belt.a) (run(4, () => !shown(new RegExp(t + "$"))), press(new RegExp(t + "$")));
+      run(4, () => !!AMBU.hold);
+      return !AMBU.hold && !P.held && P.cr > 0.8 && P.x < 22.2;
+    }),
+    await ev(() => [P.x, P.y, P.cr, $("prompt").textContent]),
   );
-  await ev(() => {
-    press(/Shove it off/);
-    run(6, () => !!AMBU.hold);
-  });
+  await ev(() => run(60, () => lifeOf("ambush-blast").t < 17));
+  await shot("3-held");
+  await ev(() => run(60, () => lifeOf("ambush-blast").t < 36));
+  await shot("3-carried");
+  await ev(() => (run(60, () => AMBU.stage !== 2), run(1)));
   check(
-    "one more shove and you are up: free, low, and nobody has heard it",
-    await ev(() => !AMBU.hold && !P.held && P.cr > 0.8 && !HOSTILE && ENEMIES.every(e => e.sus < 0.05)),
-    await ev(() => [P.x, P.y, P.cr, ENEMIES.map(e => e.sus)]),
+    "they have gone with him: nobody has seen you, unarmed, four boarders about",
+    await ev(() => !S.armed && !HOSTILE && ENEMIES.filter(e => !e.dead).length === 4 && ENEMIES.every(e => e.sus < 0.05)),
+    await ev(() => [AMBU.stage, ENEMIES.length, ENEMIES.map(e => e.sus)]),
   );
   await shot("4-ship");
   check(

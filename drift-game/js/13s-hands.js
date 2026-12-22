@@ -552,13 +552,6 @@ const HANDS = {
       [1, "eye", [70, -56, -112], [0.2, 0.3, 0], "open"],
     ],
   },
-  // flat on the deck, your arms out in front of you: each hand lies where HS.hold says, in the world (18zd)
-  lie: {
-    loop: true,
-    shade: 0.5, // the light is ahead of you: the side of them you see is dark
-    L: [[0, "deck", null, [0, 0.12, 0.1], "open"]],
-    R: [[0, "deck", null, [0, 0.02, -0.1], "open"]],
-  },
   // both hands round the rim of a wheel in front of you: each where HS.hold says, in the world (18ze)
   wheel: {
     loop: true,

@@ -54,7 +54,8 @@
         berth: "Take him to your ship, berth four",
         helm: "Take the helm",
         fly: "Fly him to the Concord",
-        gun: "Take a gun from the footlocker",
+        gun: "Take your gun from the footlocker",
+        theirs: "Take a gun off one of them",
         clear: "Clear your ship",
         suit: "Take a vac suit off one of them (search a body)",
         out: "Go out by your lock, onto their deck",
@@ -80,7 +81,15 @@
       // the sidearm from the Well by how you got it (the gun quest's outcome; `none`: a test that skipped the quest): its type
       // and make (js/15a-weapons.js WVARS: 3 the old heavy one off the pawn hook, 0 a warden's), and the spare rounds packed
       // with it in the footlocker
-      gun: { buy: ["pistol", 3, 14], haggle: ["pistol", 3, 14], stolen: ["pistol", 0, 18], none: ["pistol", 3, 14] },
+      gun: {
+        buy: ["pistol", 3, 14],
+        haggle: ["pistol", 3, 14],
+        backroom: ["pistol", 3, 14],
+        beat: ["pistol", 3, 14],
+        stolen: ["pistol", 0, 18],
+        lie: null, // you said you had one, and had none
+        none: ["pistol", 3, 14],
+      },
       // a boarder's gun (their `carry`: sidegun): the first you take is your second gun, the next give only their charge pack
       second: ["smg", 0],
       spare: 6,
@@ -125,7 +134,7 @@
       // runner-launch): its outer door's x, the middle of its floor's y
       shut: 1.1,
       dark: [0.9, 0.5, 0.7, 0.9],
-      lock: [1, 6.5],
+      lock: [11, 4], // her lock's cell inside; you come in facing the way you went
     },
     // aboard: he walks up to the bridge with you (life scene ambush-aboard, content/life/ambush.js); at the helm you sit down and fly
     aboard: {
@@ -230,64 +239,56 @@
       },
     },
     // the boarding, played in the world round you (life scene ambush-blast, content/life/ambush.js; the flow: js/18zd-taken.js). The shot from
-    // their bridge throws you out of your seat onto the deck of your own bridge, under what comes down from the ceiling, and him past you to its
-    // door. You are awake all the way, and see them take him. All times are seconds into the scene, places cells, heights over the deck.
+    // their bridge throws your seat over with you in it, and him down the whole length of the hold to the hatch. You stay on your bridge, awake,
+    // and see them take him. All times are seconds into the scene, places cells, heights over the deck.
     blast: {
       seat: [22.75, 6.5],
       seatCr: 0.3, // how low you sit (P.cr: 0 standing, 1 flat down)
-      // the way your eyes go: [seconds, x, y, height, how far round from where you looked to `way` (0..1), up or down (P.pitch), turned over (degrees)]
-      thrown: {
+      // you go down with your seat: [seconds, x, y, height over the bridge, how far round from where you looked to `way` (0..1), up or down (P.pitch), turned over (degrees)]
+      fall: {
         hurt: 12,
-        way: 3,
+        way: 3.05,
         path: [
-          [0.1, 22.5, 6.5, 0.62, 0, 22, -10],
-          [0.3, 22.15, 6.45, 0.82, 0.16, 62, -45],
-          [0.52, 21.75, 6.5, 0.66, 0.5, 26, -92],
-          [0.72, 21.4, 6.56, 0.24, 0.85, -34, -58],
-          [0.82, 21.28, 6.57, 0.1, 0.95, -26, -24],
-          [0.98, 21.22, 6.56, 0.19, 1, -8, -14],
-          [1.16, 21.2, 6.55, 0.13, 1, -12, 10],
-          [1.6, 21.2, 6.55, 0.15, 1, 0, 7],
+          [0.08, 22.72, 6.5, 0.62, 0.1, 10, -6],
+          [0.26, 22.6, 6.5, 0.62, 0.62, 16, -26],
+          [0.45, 22.45, 6.52, 0.5, 0.96, 6, -50],
+          [0.66, 22.35, 6.54, 0.33, 1, -14, -46],
+          [0.85, 22.3, 6.54, 0.54, 1, -10, -34],
+          [1.15, 22.3, 6.54, 0.54, 1, -14, -32],
         ],
       },
-      dimBang: { to: 0.1, hold: 1.8, out: 4.5 }, // what you hear after it: this little, for so long, and back over so long
-      // lying there: where your eyes are, which way you lie, how far you can look from it (radians, P.pitch), your head's tilt (degrees), seconds
-      // a breath, how far you stretch out toward him, how much closer you see it all (a zoom)
-      down: {
-        at: [21.2, 6.55, 0.15],
-        way: 3,
-        yaw: 1.4,
-        pitch: [-34, 44],
-        spin: 5,
-        breath: 2.6,
-        reach: 0.1,
-        near: 1.18,
-        // your hands on the deck before you: [ahead, right, height, turned (radians)], left, right, and the left stretched out toward him
-        hands: [
-          [0.36, -0.12, 0.02, 0.3],
-          [0.31, 0.16, 0.02, -0.3],
-          [0.4, -0.12, 0.12, -0.2],
-        ],
-      },
-      // the rack over your legs (js/04o-wrecked.js): where it lies on them and off them [x, y, facing]; a shove takes `over` s and pulls you back
-      // `pull`; it takes `tries` of them, all but the last while the scene runs (between `when`: before they are in the room), the last when they
-      // have gone; what you find each time
-      rack: {
-        prop: "rackDown",
-        a: "Shove it off your legs",
-        on: [21.78, 6.52, 0.14],
-        off: [22.1, 7.2, 0.42],
+      dimBang: { to: 0.1, hold: 1.4, out: 3.6 }, // what you hear after it: this little, for so long, and back over so long
+      // hanging in it: where your eyes are, how far you can look from `way` (radians, P.pitch), your head's tilt (degrees), seconds a breath. The belt:
+      // from `from` s on you can pull, it takes `tries` pulls of `over` s, each `give`s your eyes so much [x, y, height] and rights you by `right`.
+      // Your hands lie on the buckle [ahead, right, height from the eye], left and right, along `lies`, and go up `lift` as you pull
+      belt: {
+        at: [22.3, 6.54, 0.54],
+        yaw: 1.5,
+        pitch: [-60, 44],
+        spin: -26,
+        breath: 2.4,
+        from: 2,
         tries: 3,
-        over: 1.1,
-        pull: 0.04,
-        when: [2.4, 17.5],
-        say: ["It gives a little.", "A little more. It won't come off, not yet."],
+        over: 0.75,
+        give: [-0.02, -0.02, 0.03],
+        right: 0.2,
+        a: ["Pull at the belt", "Pull at the belt again", "Pull it loose"],
+        hands: [
+          [0.25, -0.045, -0.2],
+          [0.23, 0.045, -0.21],
+        ],
+        lies: 3.05,
+        lift: 0.05,
       },
-      // one of them comes to see whether you live (`who` in the scene), and bends over you between `at`: turn your eyes slower than `slow` (radians
-      // a second) and he sees nothing; what goes over it adds up, and at `most` he has seen it
-      check: { who: "g1", at: [33.9, 36.6], hint: [32.6, "Lie still."], slow: 0.25, most: 0.25, say: "This one moved." },
+      loose: { over: 0.9, to: [21.9, 6.6, Math.PI, -84] }, // out of the seat, low behind it, here
+      peek: { x: 22, to: 0.7, near: 2.4 }, // on your bridge this far aft, looking this straight down the ship, you see it this much closer
+      hatch: [11.5, 4.7], // where they step in
+      // if you only said you were armed (the gun quest's outcome `lie`): he says it to nobody, as they cut
+      lie: { at: 8.3, say: '"I carry." You said it, runner. You said it to my face.' },
+      out: 39.5, // he is carried out: from here on they search the ship
+      hurry: 1.4, // how much quicker they are about it once they have seen you
       // their people, seen through your glass (17s crewDraw): two come down the lines to your nose and over your roof (their boots: `boots` in the
-      // scene), five over the deck past your right side, on to the lock
+      // scene), five over the deck past your right side, on to the hatch
       deck: [
         { line: 0, t: [0, 6.1, 7.5], look: "scav" },
         { line: 1, t: [0.5, 6.6, 8], look: "scav" },
@@ -300,30 +301,52 @@
       // what shakes the ship: [seconds, how hard]
       jolts: [
         [0, 1],
-        [0.82, 0.8],
-        [8.3, 0.14],
-        [8.8, 0.1],
-        [13.1, 0.3],
-        [35.2, 0.14],
+        [0.66, 0.6],
+        [5.2, 0.14],
+        [9, 0.3],
+        [30.4, 0.16],
       ],
-      hurt: 8, // the boot, if he sees you move
-      // knocked out: black at once (`in`), held `hold` s, then the scene runs on unseen (its last `tail` s are played) and you come to over `back` s
-      flat: { in: 0.2, hold: 2.2, tail: 3, back: 2.5, say: "They are gone. So is he." },
-      up: { over: 1.7, to: [20.55, 6.55, Math.PI] }, // the last shove: onto your knees, here
     },
-    // after the boarding: the guards are the four who stayed; the rest is the level
+    // after he is gone: the guards are the four who stayed; the rest is the level
     ship: {
       level: "runner-boarded",
-      gun: { x: 20.75, y: 7.3, n: "Footlocker", a: "take your sidearm" },
+      back: [21.9, 6.6, Math.PI], // where you are again if you go down
+      gun: { x: 21.6, y: 6.05, n: "Footlocker", a: "take your sidearm" },
       took: "Your sidearm, a charge pack, and the old pistol's weight. Good.",
       // the gun you got in the Well (content/quests/intro-gun.js), packed for the drive
       tookBy: {
         buy: "The pawn counter's old sidearm, packed in the footlocker with a charge pack. Older than the hull. It'll do.",
         haggle: "The pawn counter's old sidearm, eight cells' worth, and a charge pack. It'll do.",
+        backroom: "The old sidearm out of the pawn's back room, and a charge pack. It'll do.",
+        beat: "The pawn keeper's old sidearm, and a charge pack. You know what it cost. It'll do.",
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
       },
-      clear: "Your ship is yours again. Out by the lock, and across their deck.",
-      lock: [2.3, 6.5, Math.PI], // where you stand coming back in through the lock (or after going down out there)
+      empty: {
+        id: "footlocker",
+        give: { stims: 1 },
+        took: "One stim, and no gun. You told him you carry. You'll have to take one of theirs.",
+      }, // (you lied about it)
+      // the belt you tore yourself out of is still in your hands: with it you can choke a man who has not seen you, trained or not
+      strap: "The belt came away with you.<br><small>Behind somebody who has not seen you: hold</small> ",
+      // what else you can lay hands on: `take` gives what it says, `breaker` puts the red lamps between two x out (and the nearest of them comes to `look`),
+      // `steam` blows at `burst` [x, y, height] along `dir` for `over` s: whoever is within `r` is `blind` so long; heard this far
+      things: [
+        {
+          id: "med",
+          does: "take",
+          x: 22.4,
+          y: 7.5,
+          n: "Med box",
+          a: "take the stim",
+          give: { stims: 1 },
+          took: "One stim, two years past its date. It'll do.",
+        },
+        { id: "tools", does: "take", x: 23, y: 7.5, n: "Tool roll", a: "take the wrenches", give: { decoys: 2 }, took: "Two hull wrenches. Thrown, they ring like a dropped hatch.<br><small>G throws one</small>" }, // prettier-ignore
+        { id: "breaker", does: "breaker", x: 22.5, y: 5.5, n: "Breaker board", a: "cut the lamps in the hold", back: "put the lamps back on", dark: [11.9, 18], look: [21.9, 6.3], took: "The hold goes dark. They will come to see why.", say: "Lamps are out. The board's up front, I'll look." }, // prettier-ignore
+        { id: "steam", does: "steam", x: 21.4, y: 7.6, n: "Steam valve", a: "open it", burst: [16.9, 7.8, 0.5], dir: [-0.4, -0.85, 0.2], over: 2.6, r: 1.7, blind: 3.4, heard: 6, took: "It blows at the foot of the stair.", say: "Agh! Steam! I can't see!" }, // prettier-ignore
+      ],
+      clear: "Your ship is yours again. Out by the hatch, and across their deck.",
+      lock: [11.5, 6.4, Math.PI / 2], // where you stand coming back in through the hatch (or after going down out there)
     },
     // on foot over their open deck, in one of their suits (js/18ze-crossing.js; the level content/levels/their-deck.js; what is said on the
     // radio content/life/their-deck.js). Times in seconds, places in the level's cells
@@ -807,64 +830,116 @@
     name: "Runner Seven, boarded",
     cabin: null, // the helm is dead, and there's no sleeping now
     view: null,
+    yard: runnerYard({ torn: true }), // outside her glass: the plates they tore open
     bridge: { seat: [22.75, 6.5], cr: 0.3, caught: AMBUSH_DATA.flight.big }, // she lies on their deck: you see it through her glass (17p, 17s)
-    // the shot went into her nose: the console is burst open, the seat bent back, the glass starred, the ceiling's rack is down (18zd lays it over
-    // your legs) and its cables hang; the desk's chair went aft with everything else that was loose
+    // the shot went into her nose: the console is burst open, the seat bent back, the glass starred, one plate of the
+    // ceiling is down; the desk's chair went aft with everything else that was loose
     props: [
-      ...R.props.filter(p => !["binS", "flightdash", "pilotseat"].includes(p[0]) && !(p[0] === "chairS" && p[1] > 19)),
+      ...R.props.filter(
+        p =>
+          !["binS", "flightdash", "pilotseat", "sillMed"].includes(p[0]) &&
+          !(p[0] === "chairS" && p[1] > 17) &&
+          !(p[1] === 22.52 && p[2] > 7),
+      ),
+      ["sillMed", 22.52, 7.775, -Math.PI / 2], // (the first of the south lockers is gone: the head of the stair is wide enough to come up in a hurry)
       ["dashBurst", 23.72, 6.5, Math.PI],
       ["seatTorn", 22.8, 6.45, 0.25],
-      ["rackDown", 22.1, 7.2, 0.42],
+      ["plateDown", 22.55, 6.16, 0], // with the seat it hides whoever is crouched up by the glass from the stair and the rail
       ["glassStar", 23.96, 6.5, Math.PI, 0.36],
-      ["cableHang", 22.05, 6.2, Math.PI / 2, 0.62],
-      ["cableHang", 21.7, 6.95, -Math.PI / 2, 0.62],
-      ["floorClutter", 22.3, 5.55, 0.7],
-      ["lowBulk", 21.6, 5.6, Math.PI],
+      ["floorClutter", 22.6, 5.75, 0.7],
+      ["pipeRiser", 21.4, 7.84, Math.PI], // the steam pipe at the head of the stair
+      ["toolTray", 23.1, 7.74, Math.PI, 0.36],
     ],
-    propScale: { ...R.propScale, dashBurst: 0.7, seatTorn: 0.55 },
+    propScale: { ...R.propScale, dashBurst: 0.7, seatTorn: 0.55, pipeRiser: 0.6, toolTray: 0.5 },
     // every fitting is dead (a dark, dusty lens: no white panel glaring in the dark); the boarding scene's emergency light pools red at each
     // of them (STAGE.red: its strength and reach), a few dim pools, and the rest of the ship falls to dark. After the scene the pools stay
     lamps: [
-      ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c).map(l => ({ ...l, dead: true })),
-      { x: 22, y: 6.4, r: 2.3, i: 0.5, c: [255, 50, 40], dead: true },
-      { x: 16.4, y: 6.7, r: 2.5, i: 0.5, c: [255, 50, 40], dead: true },
-      { x: 11.2, y: 6.6, r: 2.3, i: 0.35, c: [255, 50, 40], dead: true },
-      { x: 5.5, y: 6.5, r: 2.5, i: 0.35, c: [255, 50, 40], dead: true },
-      { x: 22.9, y: 6.4, r: 3.4, i: 0.6, c: [190, 210, 255], cone: false, hang: true, fl: "glass" }, // their searchlights, in through the glass
+      ...R.lamps.filter(l => l.fl !== "glass").map(l => ({ ...l, dead: true })),
+      { x: 21.6, y: 6.4, z: 0.95, r: 1.7, i: 0.25, c: [255, 50, 40], hang: true, dead: true },
+      { x: 18.4, y: 5.9, z: 1.6, r: 2.5, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
+      { x: 14, y: 6.5, z: 2.4, r: 2.6, i: 0.4, c: [255, 50, 40], hang: true, dead: true },
+      { x: 9.5, y: 6.5, z: 1.8, r: 2.4, i: 0.35, c: [255, 50, 40], hang: true, dead: true },
+      { x: 23.9, y: 6.4, z: 0.9, r: 1.9, i: 0.5, c: [190, 210, 255], cone: false, hang: true, fl: "glass" }, // their searchlights, in through the glass
     ],
     setups: [
       {
         name: "Runner Seven, boarded",
         foes: [
-          // the one who bent over you: he stands outside the bridge with his back to you for a while, then goes through the rooms and back
-          boarder("Spacer", 16.6, 6.5, Math.PI, 0, {
+          // the four who stay, each where he is as the man is carried out, and how he goes through the ship from there: from the back to the front, one after
+          // the other, the first up your stair some 40 s later. `in`: when he steps in through the hatch (seconds of the scene ambush-blast) and what he does until then
+          boarder("Hask", 9.3, 6.5, Math.PI, 0, {
+            in: { t: 10.9, duties: [{ x: 9.3, y: 6.5, fa: Math.PI, kind: "console", t: [99, 99] }] },
             duties: [
-              { x: 16.6, y: 6.5, fa: Math.PI, kind: "post", t: [18, 22] },
-              { x: 12.62, y: 7.2, fa: Math.PI, kind: "console", t: [12, 16] },
-              { x: 17.3, y: 6.5, fa: 0, kind: "inspect", t: [6, 9] },
+              { x: 9.3, y: 6.5, fa: Math.PI, kind: "console", t: [9, 10], say: ["Drive's dead. The coils are good."] },
+              {
+                x: 14.4,
+                y: 5.6,
+                fa: -Math.PI / 2,
+                kind: "inspect",
+                t: [8, 9],
+                say: ["Lockers. Boots, somebody's size.", "Mine?"],
+              },
+              { x: 17.6, y: 5.7, fa: 0, kind: "inspect", t: [5, 6] },
+              { x: 21.5, y: 6.6, fa: 2.7, kind: "post", t: [16, 19], say: ["Nobody up here. Cold, and a broken chair."] },
+              { x: 15.4, y: 6.5, fa: Math.PI, kind: "post", t: [8, 12] },
             ],
           }),
-          boarder("Spacer", 9.7, 6.3, -Math.PI / 2, 1, {
+          boarder("Dov", 14.9, 5.6, -Math.PI / 2, 1, {
+            in: { t: 13, duties: [{ x: 14.9, y: 5.6, fa: -Math.PI / 2, kind: "inspect", t: [99, 99] }] },
             duties: [
-              { x: 9.7, y: 6.3, fa: -Math.PI / 2, kind: "console", t: [22, 28] },
-              { x: 11.4, y: 6.3, fa: -Math.PI / 2, kind: "console", t: [8, 10] },
+              {
+                x: 13,
+                y: 5.6,
+                fa: -Math.PI / 2,
+                kind: "console",
+                t: [13, 14],
+                say: ["The kettle's still warm.", "Take it. Take the cups."],
+              },
+              {
+                x: 15.6,
+                y: 5.6,
+                fa: -Math.PI / 2,
+                kind: "inspect",
+                t: [16, 18],
+                say: ["A blanket. A good one.", "You had the last blanket."],
+              },
+              { x: 12.6, y: 7.2, fa: Math.PI / 2, kind: "inspect", t: [16, 18] },
+              {
+                x: 22.4,
+                y: 7.2,
+                fa: 0,
+                kind: "inspect",
+                t: [14, 18],
+                say: ["They sat here and flew it through all that. Alone."],
+              },
             ],
             carry: [["stim", 1]],
           }),
-          boarder("Spacer", 5.5, 6.1, -Math.PI / 2, 2, {
+          boarder("Reck", 12.4, 7.3, Math.PI / 2, 2, {
             temper: "reckless",
+            in: { t: 19, duties: [{ x: 12.4, y: 7.3, fa: Math.PI / 2, kind: "inspect", t: [99, 99] }] },
             duties: [
-              { x: 5.5, y: 6.1, fa: -Math.PI / 2, kind: "console", t: [12, 16] },
-              { x: 5.5, y: 6.9, fa: Math.PI / 2, kind: "console", t: [12, 16] },
+              {
+                x: 12.4,
+                y: 7.3,
+                fa: Math.PI / 2,
+                kind: "inspect",
+                t: [22, 24],
+                say: ["Ration bricks. Two boxes.", "Leave one. ...No. Take both."],
+              },
+              { x: 14.6, y: 7.3, fa: Math.PI / 2, kind: "inspect", t: [20, 22] },
+              { x: 9.6, y: 5.8, fa: Math.PI, kind: "console", t: [14, 16] },
+              { x: 17.6, y: 5.7, fa: 0, kind: "inspect", t: [14, 16], say: ["Charts. All the lanes, by hand."] },
+              { x: 21.6, y: 6.15, fa: -Math.PI / 2, kind: "inspect", t: [12, 16] },
             ],
             carry: [["decoy", 2]],
           }),
-          boarder("Spacer", 4.5, 5.95, Math.PI, 3, {
-            heavy: true,
+          boarder("Old Sall", 11.7, 6.1, 0, 3, {
             temper: "steady",
+            in: { t: 40, duties: [] },
             duties: [
-              { x: 4.5, y: 5.95, fa: Math.PI, kind: "post", t: [5, 7] },
-              { x: 2.6, y: 6.5, fa: Math.PI, kind: "post", t: [40, 60] },
+              { x: 11.7, y: 6.1, fa: 0, kind: "post", t: [50, 60], say: ["Four of us, one small hull. Be quick."] },
+              { x: 15.6, y: 6.4, fa: 0, kind: "watch", t: [20, 30] },
             ],
             carry: [
               ["vest", 1],
@@ -875,22 +950,11 @@
         ],
       },
     ],
-    spawn: [22.25, 6.05, Math.PI],
+    spawn: [22.05, 6.3, Math.PI],
     chests: [],
+    rails: [[21, 5, 7, RUNNER_GEO.up + 0.36]], // the bridge's edge
     grade: 1,
-    holds: [
-      [14, 6, 1],
-      [18, 6, 1],
-    ], // the hit jammed two of her inner doors open: from the bridge you see down her length into the cabin
-    grime: [
-      ...R.grime,
-      { k: "scorch", wall: [22, 7, "s"], u: 0.7, z: 0.4 },
-      { k: "scorch", wall: [22, 5, "n"], u: 0.6, z: 0.55 },
-      { k: "crack", wall: [21, 7, "s"], u: 0.4, z: 0.7 },
-      { k: "scorch", at: [22.9, 6.5], s: 1.5 },
-      { k: "scorch", at: [21.7, 6.8], s: 0.7 },
-      { k: "scorch", at: [20.4, 6.3], s: 0.5 },
-    ],
+    grime: [...R.grime, { k: "scorch", at: [22.9, 6.5], s: 1.5 }, { k: "scorch", at: [21.7, 6.8], s: 0.7 }],
     fx: [...R.fx, { k: "short", x: 23.3, y: 6.7, z: 0.36, dir: [-0.6, 0.2, 0.7], every: [1.6, 5] }],
     life: "runner-boarded", // the blast and the taking, played round you (content/life/ambush.js)
   });
@@ -906,11 +970,8 @@
     bridge: { seat: [22.75, 6.5], cr: 0.3 }, // her glass shows the real world outside, and you fly her from this seat (js/17p-bridge.js)
     airlock: null, // (no stepping out of the lock into a berth)
     // the console's glow is dark until you wake her; light from outside falls in through the glass (17p: `helm`, `glass`)
-    lamps: [
-      ...R.lamps.map(l => (l.x === 23.1 ? { ...l, fl: "helm" } : l)),
-      { x: 22.9, y: 5.9, r: 4.2, i: 0.95, c: [150, 190, 255], cone: false, hang: true, fl: "glass" },
-    ],
-    spawn: [2.4, 6.5, 0],
+    lamps: [...R.lamps.map(l => (l.console ? { ...l, fl: "helm" } : l))],
+    spawn: [11.5, 5.6, Math.PI / 2],
     life: "runner-launch",
   });
 })();

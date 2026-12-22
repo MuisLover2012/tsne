@@ -57,6 +57,8 @@ on("tick", d => {
 });
 // how high someone's eyes at (x, y) are over the level: yours wherever your head is
 const eyesAt = (x, y) => riseAt(x, y) + LEAP.eye + (Math.abs(x - P.ex) + Math.abs(y - P.ey) < 0.4 ? P.jz - 0.2 * P.cr : 0);
+// no ledge between two places: what is a floor up or down is out of your hands' reach (strikes, takedowns), and no way to walk
+const sameFloor = (ax, ay, bx, by) => !CUR.rise || Math.abs(riseAt(ax, ay) - riseAt(bx, by)) < 0.9;
 // does nothing raised stand in the way of a look from a to b
 function clearOver(ax, ay, bx, by) {
   const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.2),
@@ -65,6 +67,12 @@ function clearOver(ax, ay, bx, by) {
   for (let i = 1; i < n; i++) {
     const t = i / n;
     if (riseAt(ax + (bx - ax) * t, ay + (by - ay) * t) > za + (zb - za) * t) return false;
+  }
+  for (const [x, y0, y1, top] of CUR.rails) {
+    // a low rail along x between two y's: whoever keeps under its top behind it is not seen from below
+    const t = (x - ax) / (bx - ax),
+      y = ay + (by - ay) * t;
+    if (t > 0 && t < 1 && y > y0 && y < y1 && za + (zb - za) * t < top) return false;
   }
   return true;
 }

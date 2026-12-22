@@ -90,7 +90,11 @@ function kitStop() {
   resetRoom(); // and a build's kit in your pockets (15-builds buildKit)
 }
 // the sidearm of the gun quest's outcome as [type, make, spare rounds] (no outcome: a test that skipped the quest)
-const kitSidearm = () => kitData().gun[questOf(GUN).out] || kitData().gun.none;
+// (null: you said you had one, and had none)
+const kitSidearm = () => {
+  const G = kitData().gun[questOf(GUN).out];
+  return G === undefined ? kitData().gun.none : G;
+};
 // the sidearm is on you (bought in the Well, or taken out of the footlocker with its spare rounds): loaded, in the main slot
 function kitGun(spare) {
   const [t, i, n] = kitSidearm();
@@ -145,7 +149,7 @@ on("story", d => {
   if (d.at === "later") kitLater();
 });
 // the gun quest ends: the sidearm is on you from the sale (you show it to the man at the bar)
-on("quest", d => KIT.on && d.id === GUN && d.out && kitGun(false));
+on("quest", d => KIT.on && d.id === GUN && d.out && kitSidearm() && kitGun(false));
 // the room was put back (you went down, or a new room): what you came in with; the first frame after it is what you have now
 on("reset", () => {
   if (!KIT.on || !KIT.have) return;
@@ -259,6 +263,6 @@ on("load", ({ data }) => {
     return kitShow();
   }
   kitStart();
-  if (AMBU.stage ? AMBU.gun : questOf(GUN).out) kitGun(AMBU.stage > 0);
+  if (AMBU.stage ? AMBU.gun : questOf(GUN).out && kitSidearm()) kitGun(AMBU.stage > 0);
   if (AMBU.stage >= 3) gainGear(kitData().suit);
 });

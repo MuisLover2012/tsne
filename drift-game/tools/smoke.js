@@ -3664,7 +3664,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       keys.KeyS = false;
       standUp();
       const r = {
-        glass: !!CUR.view && LEVEL.glass.length >= 5,
+        glass: !!CUR.out && (renderWalk(), BRG.seen > 2000), // (the true space outside, in a good part of the picture)
         rooms: LEVEL.rects.length >= 5,
         kit: ["cargoRack", "shipBunk", "shipCabinet", "machineYel", "deskScreens", "holoPlant"].every(m =>
           PROPS.some(p => p.m === m),
@@ -3683,7 +3683,12 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       step(0.1);
       promptCB && promptCB();
       r.back =
-        MODE === "walk" && LEVEL.id === "runner" && P.x < 3 && !EVA_BOXES.some(b => b.k === "runner") && GRADE === LEVEL.grade;
+        MODE === "walk" &&
+        LEVEL.id === "runner" &&
+        (P.x | 0) === RUNNER_GEO.lock.x &&
+        P.y < 5.2 &&
+        !EVA_BOXES.some(b => b.k === "runner") &&
+        GRADE === LEVEL.grade;
       CUR.things.find(t => t.n === "Helm").f();
       MODES.ship.draw(1 / 60);
       r.cockpit = SH.view === "cockpit" && HV.f !== null;
@@ -3696,6 +3701,93 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "Runner Seven: cramped and night-blue with its ship kit, glass at the helm, galley, spacewalk round her from the lock",
       Object.values(r7).every(Boolean),
       r7,
+    );
+    // she is one ship: every open cell of her inside, moved by RUNNER_GEO.shift, lies in the hull or the canopy of her outside, the glass and the hatch are
+    // where they are outside, and you can walk from the drive room up to the seat and back, in all three of her levels
+    const fits = await ev(() => {
+      const G = RUNNER_GEO,
+        [sx, sy, sz] = G.shift,
+        r = {},
+        near = NEAR_SHIPS.runner.boxes.map(b => runnerBox(b)),
+        leaf = near.filter(b => b[7] === "hatch"),
+        glass = near.filter(b => b[6] === 9 && b[5] > 2.5),
+        HULL = [15, 28.5, 14.4, 18.6, 1.675, 4.95], // (with the spine on her back)
+        CANOPY = [27, 32.3, 15.3, 17.7, 3.9, 5.15],
+        inBox = (x, y, z, B) => x >= B[0] && x <= B[1] && y >= B[2] && y <= B[3] && z >= B[4] && z <= B[5];
+      r.hatch =
+        Math.abs(Math.min(...leaf.map(b => b[0])) - G.lock.x) < 0.05 &&
+        Math.abs(Math.min(...leaf.map(b => b[3])) - G.lock.hull) < 0.15;
+      r.glass =
+        Math.abs(Math.min(...glass.map(b => b[0])) - G.glass.x[0]) < 0.05 &&
+        Math.abs(Math.max(...glass.map(b => b[1])) - G.glass.x[1]) < 0.05;
+      const keepLife = {};
+      for (const id of ["runner", "runner-launch", "runner-boarded"]) {
+        keepLife[id] = LEVELS[id].life;
+        LEVELS[id].life = null;
+        useLevel(id);
+        resetRoom(0);
+        ENEMIES = [];
+        MODE = "walk";
+        const out = [];
+        for (let y = 0; y < MH; y++)
+          for (let x = 0; x < MW; x++) {
+            if (MAP[y][x] !== "." && MAP[y][x] !== "D") continue;
+            const X = x + 0.5 + sx,
+              Y = Math.max(y + 0.5, G.lock.hull + 0.05) + sy,
+              Z = CUR.fh[y * MW + x] + sz;
+            for (const h of [0.02, 0.75]) if (!inBox(X, Y, Z + h, HULL) && !inBox(X, Y, Z + h, CANOPY)) out.push([x, y, h]);
+          }
+        r[id + " fits"] = out.length === 0;
+        const walk = (a, b) => {
+          [P.x, P.y] = a;
+          P.vx = P.vy = 0;
+          for (let i = 0; i < 60 * 14; i++) {
+            const way = navPath(P.x, P.y, ...b) || [b],
+              g = way.find(q => Math.hypot(q[0] - P.x, q[1] - P.y) > 0.15) || b;
+            P.a = Math.atan2(g[1] - P.y, g[0] - P.x);
+            keys.KeyW = true;
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            updWalk(1 / 60);
+            if (Math.hypot(P.x - b[0], P.y - b[1]) < 0.35) return true;
+          }
+          return false;
+        };
+        r[id + " walk"] = walk([8.8, 6.5], [22.1, 6.5]) && riseAt(P.x, P.y) === G.up && walk([22.1, 6.5], [11.5, 6.4]);
+        keys.KeyW = false;
+        LEVELS[id].life = keepLife[id];
+      }
+      // a frame from the rail, and one from the seat
+      useLevel("runner");
+      resetRoom(0);
+      // the lockers under the bridge's foot are not offered from the rail over them, nor her galley from inside the lock
+      const offer = (x, y, a) => (Object.assign(P, { x, y, a }), levelThing()?.n);
+      r.offers =
+        offer(21.05, 6.3, 3.2) !== "Lockers" &&
+        offer(20.4, 6.4, -1.57) !== "Footlocker" &&
+        offer(21.6, 6.3, -1.57) === "Footlocker";
+      r.ms = [
+        [21.9, 6.4, PI, 0],
+        [22.75, 6.5, 0, 0.3],
+      ].map(([x, y, a, cr]) => {
+        Object.assign(P, { x, y, ex: x, ey: y, a, cr, pitch: -20 });
+        let best = 99;
+        for (let i = 0; i < 60; i++) {
+          const t = performance.now();
+          renderWalk();
+          best = Math.min(best, performance.now() - t);
+        }
+        return +best.toFixed(1);
+      });
+      P.cr = 0;
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "Runner Seven inside is the ship outside: every cell in her hull, the hatch and the glass where they are, a walk from her drive to her helm, quick from the rail and the seat",
+      Object.entries(fits).every(([k, v]) => (k === "ms" ? Math.max(...v) < 14 : v)),
+      fits,
     );
     // sounds are recipes in a table: every gun sound and footstep has one
     const sr = await ev(() =>
@@ -3940,7 +4032,7 @@ hide people
       playScene("opening3");
       const sc = CUT.sc,
         at = (id, t) => actorAt(sc, id, t),
-        door = DOORS[6 * MW + 3]; // the lock's inner door (content/levels/runner.js)
+        door = DOORS[5 * MW + 11]; // the lock's inner door (content/levels/runner.js)
       cutSeek(2);
       renderWalk();
       r.lamp0 = sc.lamp;
@@ -5695,12 +5787,11 @@ hide people
         ambf.after === ambf.norm,
       ambf,
     );
-    // the boarding, played round you (js/18zd-taken.js, content/life/ambush.js): one shot throws you onto the floor of your bridge and him to
-    // its door; you lie there awake under a rack while they come for him. The scene starts anew for each way through it
+    // the boarding, played round you (js/18zd-taken.js, content/life/ambush.js): one shot into your bridge; you go down with your seat, belted,
+    // he goes over the rail and down the hold; from the rail you see them come and take him. The scene starts anew for each way through it
     await ev(() => {
-      // a fresh boarding with its clock, `from`: on the deck with the scene at that second. step(s, keys held), until(test, at most s), to(scene
-      // second), the prompt now, E
-      window.boarding = from => {
+      // a fresh boarding with its clock. step(s), until(test, at most s), to(scene second), the prompt now, E
+      window.boarding = free => {
         for (const k in keys) keys[k] = false;
         endFlight();
         resetRoom(0);
@@ -5709,127 +5800,214 @@ hide people
           b = {
             L,
             B: AMBUSH_DATA.blast,
-            step: (sec, held = "") => {
-              keys.KeyW = held === "KeyW";
+            step: sec => {
               for (let i = 0; i < Math.round(sec * 60); i++) {
                 TIME += 1 / 60;
                 FDT = 1 / 60;
                 MODES.walk.upd(1 / 60);
+                mdx = mdy = 0;
               }
-              keys.KeyW = false;
             },
             until: (f, max) => {
               for (let i = 0; i < max * 60 && !f(); i++) b.step(1 / 60);
               return !!f();
             },
-            to: t => {
-              L.t = t;
-              AMBU.hold.jolts = b.B.jolts.filter(j => j[0] < t).length;
-            },
+            // (whoever stepped in before that second has done so)
+            to: t => ((L.t = t), (AMBU.raid.jolts = b.B.jolts.filter(j => j[0] < t).length), b.step(0.05)),
             phase: () => (AMBU.hold ? AMBU.hold.phase : ""),
             ask: () => (b.step(1 / 60), promptCB && $("prompt").style.display !== "none" ? $("prompt").textContent.slice(2) : ""),
             use: () => (b.ask() ? (promptCB(), true) : false),
-            at: (x, y, far) => Math.hypot(P.x - x, P.y - y) < far,
           };
-        if (from !== undefined) (b.until(() => b.phase() === "down", 3), b.to(from), b.step(0.05));
+        if (free) b.until(() => (b.use(), !AMBU.hold), 9);
         return b;
+      };
+      // someone who plays the four who stay, from the moment he has been carried out: "hidden" waits behind the plate and takes whoever comes
+      // up from behind, "dark" puts the hold's lamps out first, "gun" shoots from the rail with your sidearm, "bare" is "hidden" and never fires
+      window.raidBot = (way, max) => {
+        ambushTry("ship");
+        const r = { way, downs: 0, took: 0, shot: 0 },
+          live = () => ENEMIES.filter(e => !e.dead),
+          dist = e => Math.hypot(e.x - P.x, e.y - P.y),
+          face = e => (P.a = Math.atan2(e.y - P.y, e.x - P.x)),
+          use = n => CUR.things.find(t => t.n === n && !(t.off && t.off())).f(),
+          kill = d => (d.how === "takedown" ? r.took++ : r.shot++),
+          nook = [23.1, 6];
+        let mark = null,
+          gun = way === "gun",
+          dark = way !== "dark",
+          still = {},
+          held = null,
+          hurt = false,
+          left = 0,
+          stowed = new Set(),
+          down = false,
+          path = null,
+          at = 0;
+        // walk there; in and out of the place behind the plate by its gap
+        const walk = (x, y, near = 0.15) => {
+          const inside = P.x > 22.6 && P.y < 6.4,
+            to = x > 22.6 && y < 6.4;
+          if (inside && !to) [x, y, near] = [22.45, 5.72, 0.02];
+          else if (P.x > 22.1 && P.y < 6.02 && !to && !inside) [x, y, near] = [22.05, 6.2, 0.02];
+          else if (to && P.x < 22.3) [x, y, near] = P.y <= 5.8 ? [22.8, 5.72, 0.02] : Math.hypot(P.x - 22.1, P.y - 6) < 0.2 ? [22.2, 5.72, 0.02] : [22.1, 5.95, 0.02]; // prettier-ignore
+          const d = Math.hypot(x - P.x, y - P.y);
+          if (d < near) return true;
+          if (TIME > at) [path, at] = [navPath(P.x, P.y, x, y), TIME + 0.4];
+          const q = (d > 0.8 && !(P.x > 22 && P.y < 6.3) && (path || []).find(p => Math.hypot(p[0] - P.x, p[1] - P.y) > 0.3)) || [
+            x,
+            y,
+          ];
+          P.a = Math.atan2(q[1] - P.y, q[0] - P.x);
+          keys.KeyW = true;
+          return false;
+        };
+        const act = () => {
+          if (P.down > 0) return void (down || r.downs++, (down = true));
+          down = false;
+          for (const k of ["KeyW", "KeyQ", "KeyJ", "KeyR"]) keys[k] = false;
+          P.crT = true;
+          const near = live().sort((a, b) => dist(a) - dist(b))[0],
+            td = takedownTarget();
+          if (held && td) return void (face(td), (keys.KeyQ = true));
+          held = null;
+          if (gun) {
+            if (!KIT.gun && !KIT.second) return void (walk(21.7, 6.25) && use("Footlocker"));
+            if (live().length === 1 && !near.aggro && near.x < 21 && ++left > 600)
+              return void (P.x > 21 && P.y < 7 ? walk(21.6, 7.35, 0.3) : walk(near.x, near.y, 0.9) && (face(near), melee())); // (the last keeps below)
+            const e =
+              near &&
+              live()
+                .sort((a, b) => dist(a) - dist(b))
+                .find(q => los(P.x, P.y, q.x, q.y));
+            hurt = S.hp < (hurt ? 75 : 50); // hit twice: down behind the plate until you have your breath back
+            if (hurt || !e || P.rel > 0 || S.mag < 1) {
+              keys.KeyR = S.mag < 1;
+              if (!hurt || !e || dist(e) > 1.5) return void (hurt ? walk(...nook) : walk(21.75, 6.3));
+            }
+            P.crT = false;
+            const z = riseAt(P.x, P.y) + EYE - 0.2 * P.cr - riseAt(e.x, e.y) - 0.5,
+              a = angDiff(P.a, Math.atan2(e.y - P.y, e.x - P.x));
+            P.a += a * 0.3;
+            P.pitch += ((-z / dist(e)) * (FV / RS) - P.pitch) * 0.3;
+            if (Math.abs(a) < 0.04) ((keys.KeyJ = (TIME * 4) % 1 < 0.5), P.cd <= 0 && renderWalk());
+            return;
+          }
+          if (!dark) return void (walk(22, 6.1) && (use("Breaker board"), (dark = true)));
+          // somebody up here who has not seen you: once he has stood a while, round behind him
+          const c = live().find(e => e.x > 20.9 && !e.aggro);
+          if (c) {
+            if (still.e !== c || Math.hypot(c.x - still.x, c.y - still.y) > 0.1) still = { e: c, x: c.x, y: c.y, t: TIME };
+            if (TIME - still.t < 3 && mark !== c) return void walk(...nook);
+            mark = c;
+            const ahead = (P.x - c.x) * Math.cos(c.fa) + (P.y - c.y) * Math.sin(c.fa);
+            if (ahead < -0.2 * dist(c) || walk(c.x - Math.cos(c.fa) * 0.75, c.y - Math.sin(c.fa) * 0.75, 0.2)) {
+              walk(c.x, c.y, 0.5);
+              if (dist(c) < 1.15) (face(c), takedownTarget() && (held = c));
+            }
+            return;
+          }
+          if (HOSTILE || live().some(e => e.aggro)) {
+            if (near && dist(near) < 1.5) return void (face(near), melee());
+            if (way !== "bare" && (KIT.gun || KIT.second)) gun = true;
+          }
+          const lies = ENEMIES.find(e => e.dead && e.x > 20.6 && !stowed.has(e));
+          if (lies && dist(lies) < 1.6)
+            for (const i of bodyItems(lies).map(q => q.id)) if (i === "sidegun" || i === "cells") takeFromBody(lies, i);
+          if (P.drag) {
+            if (walk(...nook) || TIME > at + 9) (stowed.add(P.drag), (P.drag = null)); // hauled out of sight
+            return;
+          }
+          if (lies && !HOSTILE && walk(lies.x, lies.y, 0.6)) (face(lies), (P.drag = dragTarget()) || stowed.add(lies));
+          else if (!lies || HOSTILE) walk(...nook);
+        };
+        const stop = on("kill", kill);
+        r.t = 0;
+        for (; r.t < max * 60 && !AMBU.cleared; r.t++) {
+          TIME += 1 / 60;
+          FDT = 1 / 60;
+          act();
+          MODES.walk.upd(1 / 60);
+          mdx = mdy = 0;
+        }
+        stop();
+        for (const k of ["KeyW", "KeyQ", "KeyJ", "KeyR"]) keys[k] = false;
+        r.t = Math.round(r.t / 60);
+        r.clear = AMBU.cleared && AMBU.stage === 3 && live().length === 0;
+        return r;
       };
     });
     const thrown = await ev(() => {
       const b = boarding(),
         { B, L } = b,
-        [ax, ay, az] = B.down.at,
+        [bx, by, bz] = B.belt.at,
         r = {};
       r.start =
-        LEVEL.id === "runner-boarded" && b.phase() === "thrown" && !ENEMIES.length && BIG.crew.list.length === B.deck.length;
-      let spin = 0,
-        low = 9,
-        high = 0;
+        LEVEL.id === "runner-boarded" && b.phase() === "belted" && !ENEMIES.length && BIG.crew.list.length === B.deck.length;
+      let far = 0,
+        low = 9;
       P.a += 0.4; // (your own look goes with it)
-      b.step(1 / 60);
-      r.own = AMBU.hold.own[0] > 0.3;
       b.until(() => {
-        const z = EYE - 0.2 * P.cr + P.jz;
-        spin = Math.max(spin, Math.abs(P.spin));
-        low = Math.min(low, z);
-        high = Math.max(high, z);
-        return b.phase() === "down";
-      }, 3);
-      r.over = spin > 60 && high > 0.7 && high < ceilAt(ax, ay) - 0.05 && low > 0.05 && low < 0.2; // over, under the ceiling, onto the deck, not through it
-      b.step(1);
-      r.lies = b.at(ax, ay, 0.02) && Math.abs(EYE - 0.2 * P.cr + P.jz - az) < 0.02 && HS.hold.name === "lie" && P.held;
-      const m = actorAt(L.sc, "man", 3);
-      r.him = Math.abs(angDiff(B.down.way, Math.atan2(m.y - ay, m.x - ax))) < 0.4 && Math.hypot(m.x - ax, m.y - ay) < 2.4; // he lies in front of you
+        far = Math.max(far, Math.hypot(P.x - 22.75, P.y - 6.5));
+        low = Math.min(low, EYE - 0.2 * P.cr + P.jz);
+        return L.t > 1.5;
+      }, 4);
+      r.stays = far < 0.6 && low > 0.25 && low < 0.45; // you go down with the seat, never off the bridge nor through its floor
+      r.lies = Math.hypot(P.x - bx, P.y - by) < 0.03 && Math.abs(EYE - 0.2 * P.cr + P.jz - bz) < 0.04 && P.held;
+      const m = [0.3, 0.6, 0.9, 2.3].map(t => actorAt(L.sc, "man", t));
+      r.him =
+        m[0].x > 21 && m[1].x < m[0].x - 1 && m[2].x < m[1].x - 1 && m[3].x < 14.4 && Math.hypot(m[3].x - 11.5, m[3].y - 5.5) < 3; // over the rail, down the hold, near the hatch
+      r.quiet = !HOSTILE && !!HS.hold;
+      // the belt: your head yours all the time, a pull gives a little, the third is the last
+      const a0 = P.a;
+      P.a += 3;
+      b.step(0.1);
+      r.look = Math.abs(angDiff(a0, P.a)) > 0.8 && Math.abs(angDiff(P.a, Math.PI)) <= B.belt.yaw + 0.02;
+      b.until(() => b.ask(), 4);
+      r.asks = b.ask() === B.belt.a[0];
+      const x0 = P.x;
+      let pulls = 0;
+      r.first = b.use() && ++pulls && (b.step(0.2), !b.ask());
+      b.step(B.belt.over);
+      r.gives = P.x < x0 - 0.01;
+      r.free = b.until(() => (b.use() && pulls++, !AMBU.hold), 8) && pulls === B.belt.tries;
+      r.low =
+        !P.held && P.cr > 0.8 && P.spin === 0 && P.jz === 0 && !HS.hold && P.x < 22.2 && Math.abs(angDiff(P.a, Math.PI)) < 1;
       return r;
     });
     check(
-      "boarded: one shot throws you out of your seat and over, onto the floor of your bridge, looking down the ship at him; your look stays yours",
+      "boarded: you go down belted in your seat and stay on your bridge, he goes over the rail and down to the hatch; three pulls and you are out, low at the rail",
       Object.values(thrown).every(Boolean),
       thrown,
     );
-    // lying there: how far your head turns, a hand stretched out toward him, and the rack over your legs, which gives a little twice
-    const lying = await ev(() => {
-      const b = boarding(3),
-        { B } = b,
-        { down: D, rack: R } = B,
-        rack = PROPS.find(p => p.m === R.prop),
-        r = {};
-      P.a += 3;
-      b.step(0.1);
-      r.look = Math.abs(Math.abs(angDiff(D.way, P.a)) - D.yaw) < 0.01;
-      const [hx] = ambHandAt(-1),
-        x0 = P.x;
-      b.step(1.2, "KeyW");
-      r.reach = x0 - P.x > D.reach * 0.8 && hx - ambHandAt(-1)[0] > 0.02 && ambHandAt(1)[2] < 0.05; // the left hand out, the right flat
-      b.step(1.5);
-      r.back = Math.abs(P.x - x0) < 0.02;
-      const at = rack.x;
-      r.shove = b.ask() === R.a && b.use();
-      b.step(0.2);
-      r.busy = !b.ask();
-      b.step(R.over + 0.4);
-      r.gives = Math.abs(rack.x - at) > 0.05;
-      b.use();
-      b.step(R.over + 0.4);
-      r.notYet = !b.ask(); // the last one only when they have gone
-      return r;
-    });
-    check(
-      "on the floor of your bridge: you look round, stretch out toward him, and shove at the rack twice; it gives a little",
-      Object.values(lying).every(Boolean),
-      lying,
-    );
-    // what you see: he is hauled off his box and held down by two right in front of you, one takes the box, and he is dragged off; the four who
-    // stay stand where the level's guards are, and the one nearest has his back to you
+    // what you see from the rail: two seize him, one takes the box, he is lifted by two and carried out; the four who stay step in one by one and
+    // are the level's guards when he is gone. Low at the rail nobody sees you
     const taken = await ev(() => {
-      const b = boarding(24.5),
+      const b = boarding(true),
         { B, L } = b,
-        [ax, ay] = B.down.at,
         who = (id, t) => actorAt(L.sc, id, t),
         apart = (p, q) => Math.hypot(p.x - q.x, p.y - q.y),
         r = {};
-      const down = who("man", 24.5);
-      r.near = apart(down, { x: ax, y: ay }) < 2.2 && Math.abs(angDiff(B.down.way, Math.atan2(down.y - ay, down.x - ax))) < 0.4;
-      r.held = ["c1", "c3"].every(id => apart(who(id, 24.5), down) < 0.7);
-      r.none = !b.ask(); // no shoving while they stand there
-      r.box = apart(who("pkg", 33), who("c2", 33)) < 0.5;
-      r.gone = who("man", 52).x < down.x - 12 && ["c1", "c3"].every(id => apart(who(id, 52), who("man", 52)) < 1);
-      b.to(L.dur - 1);
-      r.over = b.until(() => AMBU.hold.over, 3) && AMBU.stage === 2 && b.phase() === "down" && !S.armed;
-      r.guards = ENEMIES.length === 4 && ["g1", "g2", "g3", "g4"].every((id, i) => apart(who(id, L.dur), ENEMIES[i]) < 0.3);
-      r.back = Math.abs(angDiff(ENEMIES[0].fa, Math.atan2(ay - ENEMIES[0].y, ax - ENEMIES[0].x))) > 2.6;
-      // up: whatever you had not shoved yet, and you are free, low, unseen
-      let shoves = 0;
-      r.up = b.until(() => (b.ask() === B.rack.a && b.use() && shoves++, !AMBU.hold), 12) && shoves === B.rack.tries;
-      r.free = !P.held && P.cr > 0.8 && P.spin === 0 && P.jz === 0 && P.fovK === 1 && !HS.hold && !BIG.crew && SOUND_DIM === 1;
-      const x = P.x;
-      P.a = Math.PI;
-      b.step(1.5, "KeyW");
-      r.walks = P.x < x - 0.5 && !HOSTILE && ENEMIES.every(e => !e.dead && e.sus < 0.05); // nobody heard you get up
+      r.held = ["c1", "c3"].every(id => apart(who(id, 17), who("man", 17)) < 0.7);
+      r.box = apart(who("pkg", 24.5), who("c2", 24.5)) < 0.5;
+      r.lifted = [35, 36.5, 38].every(
+        t => who("man", t).carried && ["c1", "c3"].every(id => apart(who(id, t), who("man", t)) < 1),
+      );
+      r.gone = !who("man", 40).vis && who("c1", 39.4).y < 4;
+      r.sees = P.watching && P.x - 21 < 1.1; // at the rail, looking down to him
+      const seen = [];
+      for (const t of [11.5, 14, 20, 39]) (b.to(t), seen.push(ENEMIES.length));
+      r.steps = seen.join() === "1,2,3,3";
+      r.closer = b.until(() => P.fovK > B.peek.near - 0.2, 4);
+      r.unseen = !HOSTILE && ENEMIES.every(e => e.sus < 0.05 && !e.aggro);
+      b.to(B.out);
+      r.guards = AMBU.stage === 2 && AMBU.raid.out && ENEMIES.length === 4 && stat("takedowns", 1) > 0; // (the belt)
+      b.to(L.dur);
+      b.step(0.5);
+      r.over = !AMBU.raid && !BIG.crew && SOUND_DIM === 1 && P.fovK === 1 && !P.watching;
       return r;
     });
     check(
-      "they take him in front of you: held by two, the box taken, dragged off; four stay, each where the scene left them; three shoves and you are up",
+      "from your rail you see them take him: held by two, the box taken, lifted by two and carried out; four stay, stepping in one by one; nobody sees you",
       Object.values(taken).every(Boolean),
       taken,
     );
@@ -5837,38 +6015,34 @@ hide people
     const clipB = await ev(() => {
       const { L } = boarding(),
         bad = [];
-      for (const t of [6, 12.5, 16.9, 19.4, 24.5, 26.2, 30.5, 35.5, 39.2, 43.5, 47])
+      for (const t of [2.4, 5, 8, 12.5, 14.5, 17, 19, 22, 24.5, 28, 30.8, 34.3, 36, 38])
         for (const c of actClips(L.sc, t)) if (c.deep > 4) bad.push(`${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
       return { bad };
     });
-    check("no clipping: they lie, bend, hold and drag without going into each other or the room", !clipB.bad.length, clipB);
-    // one bends over you to see whether you live: lie still, or look about slowly, and he goes; move, and he knocks you out: black, and you come to
-    // where you lay with him gone. A save made in the middle of it starts from the shot
-    const seen = await ev(() => {
-      const r = {};
-      let b = boarding(33.7);
-      const C = b.B.check;
-      b.until(() => ((P.a += (C.slow / 60) * 0.8), b.L.t > C.at[1] + 0.3), 5);
-      r.still = b.phase() === "down" && AMBU.hold.moved < 0.01;
-      b = boarding(33.7);
-      r.moved = b.until(() => ((P.a = b.B.down.way + 0.5 * Math.sin(TIME * 6)), b.phase() === "flat"), 3);
-      b.step(b.B.flat.in + 0.3);
-      r.black = INTRO.fade > 0.95 && P.held;
-      r.wakes = b.until(() => b.phase() === "down", 10) && INTRO.fade < 0.01 && b.at(...b.B.down.at.slice(0, 2), 0.02);
-      r.said = $("toast").innerHTML.includes("They are gone");
-      r.gone = b.until(() => AMBU.hold.over, 8) && ENEMIES.length === 4 && b.ask() === b.B.rack.a;
-      boarding(12);
+    check("no clipping: they stoop, kneel, lift and carry without going into each other or the room", !clipB.bad.length, clipB);
+    // seen in the middle of it: they are quicker about it and he is carried out all the same. A save in the middle starts from the shot
+    const shown = await ev(() => {
+      const b = boarding(true),
+        r = {};
+      b.to(20);
+      HOSTILE = true;
+      ENEMIES[0].aggro = true;
+      b.step(0.1);
+      r.quicker = b.L.pace === b.B.hurry;
+      S.hp = 1e6; // (they shoot)
+      r.goes = b.until(() => AMBU.raid && AMBU.raid.out, 20) && AMBU.stage === 2;
+      boarding(true).to(20);
       applySave(saveData());
       r.saved =
-        LEVEL.id === "runner-boarded" && AMBU.hold && AMBU.hold.phase === "thrown" && lifeOf("ambush-blast").state === "run";
+        LEVEL.id === "runner-boarded" && b.phase() === "belted" && lifeOf("ambush-blast").state === "run" && !ENEMIES.length;
       return r;
     });
     check(
-      "one of them looks whether you live: still and he goes, move and it is black until they have gone; a save in the middle starts from the shot",
-      Object.values(seen).every(Boolean),
-      seen,
+      "shown yourself: he is carried out all the same, quicker; a save in the middle starts from the shot",
+      Object.values(shown).every(Boolean),
+      shown,
     );
-    // the cues it is built of (18r, 18tb): the shot, boots on the hull, the lock cut open, dark air and back, and someone who gets up from others'
+    // the cues it is built of (18r, 18tb): the shot, boots on the hull, the hatch cut open, dark air and back, and someone who gets up from others'
     // hands is a body of their own again, on every frame
     const cues = await ev(() => {
       const { L } = boarding(),
@@ -5877,27 +6051,134 @@ hide people
         r = {};
       r.shot = st.blasts.length === 1 && st.blasts[0].t0 < 0.05;
       r.boots = st.boots.length > 4 && st.boots.every((q, i, a) => !i || q.t0 !== a[i - 1].t || q.t !== a[i - 1].t);
-      r.lock = st.breaches.length === 1 && DOORS[6 * MW + 3].open < 0.1;
+      r.lock = st.breaches.length === 1 && DOORS[5 * MW + 11].open < 0.1;
       stageAir(sc, 14);
       const dark = AMB;
       airBack();
-      r.air = dark > LEVEL.amb + 0.4 && Math.abs(AMB - LEVEL.amb) < 0.01;
+      r.air = dark > LEVEL.amb + 0.2 && Math.abs(AMB - LEVEL.amb) < 0.01;
       // getting up out of others' hands, or off their knees: whole at every step of it
       let ups = 0;
-      for (const id of ["man", "c1", "c3", "g1"])
+      for (const id of ["man", "c1", "c3"])
         for (const { act: q } of sc.actors[id].cues.filter(c => c.act && c.act.ease && !c.act.pose))
           for (const u of [0.01, 0.5, 0.99, 1.2]) {
             const t = q.t0 + q.d * u,
               m = castBody(sc, id, actorAt(sc, id, t), t);
             if (m && isFinite(m.x + m.y)) ups++;
           }
-      r.whole = ups >= 12;
+      r.whole = ups >= 8;
+      // out of the pose he lay in and into their arms: no jump as they take hold (his hips, from frame to frame)
+      let jump = 0;
+      const hips = t => {
+        const m = castBody(sc, "man", actorAt(sc, "man", t), t),
+          p = planPoint(m, [0, 0, 27]);
+        return p;
+      };
+      for (let t = 30.9; t < 34.6; t += 1 / 30) {
+        const [p, q] = [hips(t), hips(t + 1 / 30)];
+        jump = Math.max(jump, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+      }
+      r.lift = jump < 0.09;
+      r.jump = +jump.toFixed(3) || true;
       return r;
     });
     check(
-      "the boarding's cues: the shot, boots overhead, the lock cut open, the air dark and back, whole again when they get up",
+      "the boarding's cues: the shot, boots overhead, the hatch cut open, the air dark and back, whole again when they get up, no jump in the lift",
       Object.values(cues).every(Boolean),
       cues,
+    );
+    // what is on your bridge: the footlocker (as the gun's quest ended), the med box, the wrenches, the breakers, the steam; the plate hides you
+    // from the head of the stair and from the rail; low at the rail you are not seen from below
+    const bridge = await ev(() => {
+      const r = {},
+        use = n => CUR.things.find(t => t.n === n && !(t.off && t.off())).f(),
+        sees = (x, y, a, b) => los(x, y, a, b) && !coverBetween(x, y, a, b, EYE - 0.18),
+        was = QS.gun;
+      ambushTry("ship");
+      sim(0.2);
+      Object.assign(P, { x: 23.1, y: 6, ex: 23.1, ey: 6, crT: true, cr: 1 });
+      r.hides = [[21.2, 7.3], [21.5, 7.2], [21.5, 6.6], [22.4, 7.2]].every(([x, y]) => !sees(x, y, 23.1, 6)); // prettier-ignore
+      Object.assign(P, { x: 21.9, y: 6.6, ex: 21.9, ey: 6.6 });
+      r.rail = !los(15, 6.5, 21.9, 6.6);
+      Object.assign(P, { x: 21.3, ex: 21.3, cr: 0 });
+      r.stands = los(15, 6.5, 21.3, 6.6);
+      r.reach = !sameFloor(21.5, 6.5, 20.5, 6.5) && sameFloor(21.5, 7.3, 20.5, 7.5); // no blow through the edge of the deck
+      r.way = !!navPath(17.6, 5.7, 21.5, 6.6) && !!navPath(21.5, 6.6, 23.1, 5.8); // up the stair, and behind the plate
+      const s0 = S.stims;
+      use("Med box");
+      use("Tool roll");
+      r.takes = S.stims === s0 + 1 && S.decoys >= 2 && !CUR.things.some(t => t.n === "Med box" && !t.off());
+      use("Breaker board");
+      const L = lifeOf("ambush-blast"),
+        q = AMBUSH_DATA.ship.things.find(t => t.id === "breaker"),
+        lit = () => stageLamps(L.sc, L.t).filter(l => l.x > q.dark[0] && l.x < q.dark[1]).length;
+      r.dark = lit() === 0 && ENEMIES.filter(e => e.inv).length === 1; // and one of them comes to look
+      use("Breaker board");
+      r.light = lit() > 0;
+      Object.assign(ENEMIES[0], { x: 17, y: 7.5 });
+      use("Steam valve");
+      r.steam = ENEMIES[0].blind > 2 && ENEMIES.filter(e => e.blind > 0).length === 1 && unaware(ENEMIES[0]);
+      // the footlocker: the gun you got, or, if you only said you had one, no gun
+      for (const [o, gun] of [
+        ["buy", true],
+        ["stolen", true],
+        ["lie", false],
+      ]) {
+        QS.gun = { out: o };
+        ambushTry("ship");
+        const n = S.stims;
+        S.armed = false;
+        use("Footlocker");
+        r[o] = AMBU.gun === gun && S.armed === gun && (gun || S.stims === n + 1);
+      }
+      was ? (QS.gun = was) : delete QS.gun;
+      return r;
+    });
+    check(
+      "your bridge: gun or no gun in the footlocker, med box, wrenches, breakers, steam; the plate and the rail hide you, the deck's edge stops a blow",
+      Object.values(bridge).every(Boolean),
+      bridge,
+    );
+    // the four who stay, played through three ways and without a gun at all; and left alone, the first foot is on your stair some 40 s after
+    const wonBack = await ev(() => {
+      const r = {};
+      for (const [w, max] of [["hidden", 420], ["dark", 420], ["gun", 420], ["bare", 420]]) r[w] = raidBot(w, max); // prettier-ignore
+      return r;
+    });
+    check(
+      "your ship can be won back from hiding, in the dark, with the gun, and without firing a shot",
+      ["hidden", "dark", "gun", "bare"].every(w => wonBack[w].clear) &&
+        wonBack.hidden.took > 0 &&
+        wonBack.gun.shot > 2 &&
+        wonBack.bare.shot === 0,
+      wonBack,
+    );
+    const alone = await ev(() => {
+      ambushTry("ship");
+      const r = {};
+      let t = 0;
+      const on = () => ENEMIES.some(e => e.x > 17.3 && e.x < 21 && e.y > 7);
+      for (; t < 90 && !on(); t += 1 / 60) sim(1 / 60);
+      r.stair = t > 32 && t < 55;
+      r.t = Math.round(t);
+      r.hidden = !HOSTILE;
+      for (let i = 0; i < 1200 && !r.up; i++)
+        (sim(1 / 60), (r.up = HOSTILE || P.down > 0 || ENEMIES.some(e => e.x > 21 && e.y < 7.3))); // and up here, where you still sit
+      // going down: again as he has just been carried out
+      ENEMIES[1].dead = true;
+      if (hurtYou(500, "shot", ENEMIES[0])) playerDown();
+      for (let i = 0; i < 600 && P.down > 0; i++) sim(1 / 60);
+      sim(0.1);
+      const [x, y] = AMBUSH_DATA.ship.back;
+      r.again = AMBU.stage === 2 && !AMBU.raid && live(4) && Math.hypot(P.x - x, P.y - y) < 0.1 && P.cr > 0.5;
+      function live(n) {
+        return ENEMIES.filter(e => !e.dead).length === n;
+      }
+      return r;
+    });
+    check(
+      "left alone, they come up your stair after some 40 s; going down, it starts again with him gone",
+      Object.values(alone).every(Boolean),
+      alone,
     );
     // the staging cue a scene waits with (18v): a gate holds its clock until the game opens it
     const stg = await ev(() => {
@@ -5931,11 +6212,22 @@ hide people
             q = [[x, y]];
           while (q.length) {
             const [a, b] = q.pop();
-            for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            for (const [u, v] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]) {
               const [m, n] = [a + u, b + v],
                 k = n * MW + m,
                 t = MAP[n][m];
-              if (seen.has(k) || !(t === "." || (t === "D" && DOORS[k].hold !== 0)) || (CUR.nowalk && CUR.nowalk[k]) || Math.abs(CUR.fh[k] - CUR.fh[b * MW + a]) > MOVE.stepH) continue;
+              if (
+                seen.has(k) ||
+                !(t === "." || (t === "D" && DOORS[k].hold !== 0)) ||
+                (CUR.nowalk && CUR.nowalk[k]) ||
+                Math.abs(CUR.fh[k] - CUR.fh[b * MW + a]) > MOVE.stepH
+              )
+                continue;
               seen.add(k);
               q.push([m, n]);
             }
@@ -10887,10 +11179,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       go(30.5, 15.9, 4);
       r.behind =
         run(8, () => BOARDING.st === 3) && Math.hypot(lifeWhere(L, "man", L.t).x - P.x, lifeWhere(L, "man", L.t).y - P.y) < 1.6;
-      r.aboard = run(4, () => LEVEL.id === "runner-launch") && P.x < 3 && AMBU.stage === 1;
+      r.aboard = run(4, () => LEVEL.id === "runner-launch") && (P.x | 0) === RUNNER_GEO.lock.x && P.y < 6.6 && AMBU.stage === 1;
       const up = lifeOf("ambush-aboard"),
         m = lifeWhere(up, "man", up.t);
-      r.there = up.state === "run" && m.x < P.x && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
+      r.there = up.state === "run" && m.y < P.y && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
       r.light = run(3, () => BOARDING.st === 0) && INTRO.fade === 0;
       keys.KeyW = false;
       ambQuest(false);

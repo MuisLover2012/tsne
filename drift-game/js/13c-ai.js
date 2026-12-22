@@ -87,7 +87,7 @@ const navLedge = (x, y, r) => {
   const own = riseAt(x, y);
   return [[-r, -r], [r, -r], [-r, r], [r, r]].some(([a, b]) => !wallCell(x + a, y + b) && Math.abs(riseAt(x + a, y + b) - own) > MOVE.stepH); // prettier-ignore
 };
-// the nav cell at a point; if that one is blocked, the nearest open one (or -1)
+// the nav cell at a point; if that one is blocked, the nearest open one on the same floor (or -1)
 function navCell(x, y) {
   const i = clamp((x * NAVR) | 0, 0, NW - 1),
     j = clamp((y * NAVR) | 0, 0, NH - 1);
@@ -97,7 +97,8 @@ function navCell(x, y) {
       for (let u = -r; u <= r; u++) {
         const a = i + u,
           b = j + v;
-        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a]) return b * NW + a;
+        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a] && sameFloor(x, y, (a + 0.5) / NAVR, (b + 0.5) / NAVR))
+          return b * NW + a;
       }
   return -1;
 }
@@ -798,6 +799,11 @@ function updEnemies(dt) {
     e.flash -= dt;
     e.fl -= dt;
     e.rk -= dt;
+    if (e.blind > 0) {
+      e.blind -= dt; // it stands there and sees nothing (18zd: steam)
+      brake(e, dt);
+      continue;
+    }
     if (e.slideT > 0) {
       slideTick(e, dt);
       continue;
