@@ -24,9 +24,41 @@ const RUNNER_GEO = {
   lock: { x: 11, y: 4, hull: 4.44, h: 1.14 },
   shift: [7, 10, 1.96], // inside + shift = outside (content/ships/runner-near.js)
 };
+// her inside as a level's yard: every piece above, the ones on the slant turned
+function runnerYard({ torn = false } = {}) {
+  const c = 0.574,
+    s = 0.819,
+    k = RUNNER_GEO.stair.step,
+    d = Math.hypot(1, k);
+  return {
+    amb: 2.3,
+    lamps: [{ at: [26, 1, 9], r: 26, i: 0.7, c: [190, 210, 255], dark: true }],
+    models: [
+      ...["runnerHull", "runnerDrive", "runnerBridge", "runnerLock"].map(kit => ({ kit, at: [0, 0, 0], room: true, live: true })),
+      { kit: "runnerCove", at: [0, 5, 1.74], B: { f: [1, 0, 0], r: [0, c, s], u: [0, -s, c] }, room: true, live: true },
+      {
+        kit: "runnerCove",
+        a: { gap: 1 },
+        at: [0, 8, 1.74],
+        B: { f: [1, 0, 0], r: [0, -c, s], u: [0, s, c] },
+        room: true,
+        live: true,
+      },
+      { kit: "runnerRail", a: { len: 4.7 * d }, at: [16.4, 7, 0.02], B: { f: [1 / d, 0, k / d], r: [0, 1, 0], u: [-k / d, 0, 1 / d] }, room: true, live: true }, // prettier-ignore
+      {
+        kit: "runnerHatch",
+        at: [0, 0, 0],
+        room: true,
+        live: true,
+        move: { key: "hatch", by: [0, -0.12, 0], then: [-1.04, 0, 0] },
+      },
+      { kit: "runnerOut", a: { torn }, at: [0, 0, 0], room: true, own: true },
+    ],
+  };
+}
 (() => {
   const NIGHT = [40, 75, 255], // the ship's night lighting: deep blue
-    DIM = [60, 95, 240],
+    COLD = [150, 185, 245],
     SCREEN = [120, 200, 255], // a screen's glow
     AMBER = [255, 170, 90],
     S = PI / 2, // facing south: against a north wall
@@ -66,43 +98,79 @@ const RUNNER_GEO = {
     ],
     high: { from: 2, rows: [["Z"]] }, // from the bridge deck up there are no walls: the hull's shoulders and the glass are 13wd's
     props: [
-      // the drive room
-      ["machineYel", 9.5, 7.77, N],
-      ["machineTank", 9.4, 5.23, S],
-      // the hold: the galley, the bunk, racks of cargo
-      ["shipCabinet", 12.6, 5.14, S],
-      ["shipBunk", 14.6, 5.24, S],
-      ["closet", 15.78, 5.28, S],
-      ["cargoRack", 12.5, 7.79, N],
-      ["cargoRackB", 13.5, 7.79, N],
-      ["cargoRackB", 14.5, 7.79, N],
-      ["tableR", 15.6, 7.55, 0],
-      ["chairS", 15.15, 7.5, 0.4],
-      // under the bridge: the desk, the lockers against the bridge's foot
-      ["desk", 18.4, 5.13, S],
-      ["deskScreens", 18.4, 5.12, S, 0.34],
-      ["chairS", 18.4, 5.6, -PI / 2],
-      ["lockers", 20.8, 5.6, PI],
-      // the bridge
+      // the drive room: the drive's round casing is the stern itself (13wd); the machine on one side, the tank on the other; a dark corner by the lock
+      ["machineYel", 9.42, 7.77, N],
+      ["machineTank", 9.0, 5.23, S],
+      ["bucketLeak", 8.6, 7.35, 0],
+      ["pipeRag", 10.45, 5.07, S, 1.15],
+      ["crateStack", 10.72, 5.3, 0],
+      // the hold, north side: the galley, the kettle on it, the bunk
+      ["shipCabinet", 12.72, 5.16, S],
+      ["potStove", 12.72, 5.16, S, 0.735],
+      ["shipBunk", 14.75, 5.27, S],
+      ["wallShelf", 13.65, 5.06, S, 0.95],
+      ["towelRail", 13.65, 5.04, S, 0.6],
+      ["binS", 13.38, 5.2, 0],
+      ["closet", 15.83, 5.28, S],
+      ["noticeBoard", 14.75, 5.04, S, 0.95],
+      // and south: cargo in racks between the frames, what would not go in them under a tarp
+      ["cargoRack", 12.7, 7.76, N],
+      ["cargoRackB", 13.65, 7.76, N],
+      ["cargoRack", 14.82, 7.76, N],
+      ["tarp", 11.62, 7.7, N],
+      ["tableR", 15.75, 7.62, 0],
+      ["shipPlant", 15.8, 7.66, 0, 0.34],
+      ["cup", 15.68, 7.52, 0, 0.34],
+      ["chairS", 15.42, 7.42, 0.5],
+      ["floorClutter", 13.3, 6.2, 0.3],
+      ["floorClutter", 16.3, 5.9, 2.1],
+      ["jacket", 15.3, 5.75, 0],
+      // under the bridge: the desk, the lockers against the bridge's foot, odds and ends along the stair's side
+      ["desk", 18.9, 5.15, S],
+      ["deskScreens", 18.9, 5.14, S, 0.34],
+      ["holoPlant", 19.25, 5.2, S, 0.34],
+      ["chairS", 18.85, 5.58, -PI / 2],
+      ["shipLocker", 17.4, 5.15, S],
+      ["lockers", 20.8, 5.72, PI],
+      ["crateStack", 20.65, 6.7, 0],
+      ["jugs", 19.6, 6.85, N],
+      ["bedroll", 18.8, 6.86, N],
+      ["pipeRiser", 20.0, 5.14, S],
+      // the bridge: low lockers fill the hull's shoulders under the glass, the helm behind the dash
+      ["sillLocker", 21.52, 5.225, S],
+      ["sillBreaker", 22.52, 5.225, S],
+      ["sillLocker", 23.52, 5.225, S],
+      ["sillMed", 21.52, 7.775, N],
+      ["sillLocker", 22.52, 7.775, N],
+      ["sillLocker", 23.52, 7.775, N],
       ["flightdash", 23.72, 6.5, PI],
       ["pilotseat", 22.75, 6.5, 0],
-      ["chest", 22.0, 5.66, S], // the footlocker
+      ["chest", 21.55, 5.64, S], // the footlocker
+      ["cup", 23.2, 5.3, 0, 0.36],
+      ["floorClutter", 21.7, 7.0, 1.2],
     ],
     lamps: [
-      { x: 9.5, y: 6.5, z: 1.7, r: 2.2, i: 0.8, c: AMBER, cone: false, hang: true },
-      { x: 11.5, y: 4.7, z: 1.0, r: 1.2, i: 0.6, c: NIGHT, hang: true },
-      { x: 13, y: 6.5, z: 2.6, r: 3, i: 0.7, c: NIGHT, hang: true },
-      { x: 15.5, y: 6.6, z: 2.5, r: 2.6, i: 0.6, c: NIGHT, hang: true },
-      { x: 14.6, y: 5.6, z: 0.8, r: 1.3, i: 0.6, c: AMBER, cone: false, hang: true }, // the bunk's
-      { x: 18.4, y: 5.4, z: 0.6, r: 1.5, i: 0.6, c: SCREEN, cone: false, hang: true }, // the desk's screens
-      { x: 18.5, y: 7.4, z: 1.2, r: 1.8, i: 0.5, c: DIM, cone: false, hang: true },
-      { x: 23.1, y: 6.5, z: 0.6, r: 2.4, i: 0.75, c: SCREEN, cone: false, hang: true, console: true }, // the console's glow off the glass
+      // stern: hot, orange, off the drive and a work light over the machine
+      { x: 8.5, y: 6.5, z: 1.0, r: 2.6, i: 0.8, c: [255, 120, 50], cone: false, hang: true, fl: "drive" },
+      { x: 9.5, y: 7.4, z: 1.5, r: 2.1, i: 1.15, c: AMBER, cone: false, hang: true },
+      { x: 11.5, y: 4.75, z: 1.0, r: 1.3, i: 0.7, c: AMBER, cone: false, hang: true }, // the lock's
+      // the hold: two of the trunk's strips, cold; a warm lamp over the galley, one at the bunk's head and one by the table
+      { x: 11.0, y: 6.5, z: 2.6, r: 3.2, i: 0.85, c: COLD, hang: true },
+      { x: 15.25, y: 6.5, z: 2.6, r: 3.6, i: 1.05, c: COLD, hang: true },
+      { x: 12.8, y: 5.35, z: 1.05, r: 1.9, i: 1.1, c: AMBER, cone: false, hang: true },
+      { x: 14.35, y: 5.45, z: 0.6, r: 1.2, i: 0.6, c: SCREEN, cone: false, hang: true },
+      { x: 15.8, y: 7.5, z: 1.0, r: 2, i: 1.1, c: AMBER, cone: false, hang: true },
+      { x: 18.9, y: 5.4, z: 0.6, r: 1.9, i: 0.95, c: SCREEN, cone: false, hang: true }, // the desk's screens
+      { x: 18.9, y: 7.6, z: 0.4, r: 2.3, i: 1, c: AMBER, cone: false, hang: true }, // the strip up the stair
+      // the bridge: the console's glow off the glass, a red night lamp, what falls in from outside
+      { x: 23.1, y: 6.5, z: 0.6, r: 2.4, i: 0.8, c: SCREEN, cone: false, hang: true, console: true },
+      { x: 21.3, y: 6.5, z: 0.94, r: 1.6, i: 0.35, c: [255, 70, 50], cone: false, hang: true },
+      { x: 22.4, y: 6.2, z: 0.95, r: 5, i: 0.85, c: [150, 190, 255], cone: false, hang: true, fl: "glass" },
     ],
-    yard: { amb: 2.6, lamps: [], models: [{ kit: "runnerHull", at: [0, 0, 0], room: true }] },
+    yard: runnerYard(),
     // her fittings at a person's size (a person is 0.75 cell, 1 cell 2.2 m): the shared props were made for bigger rooms (js/06-level.js scaledProp)
     propScale: {
       pilotseat: 0.55,
-      console: 0.65,
       flightdash: 0.7,
       shipCabinet: 0.82,
       machineYel: 0.82,
@@ -111,7 +179,6 @@ const RUNNER_GEO = {
       closet: 0.9,
       cargoRack: 0.88,
       cargoRackB: 0.88,
-      acunit: 0.7,
       chest: 0.66,
     },
     setups: [{ name: "Runner Seven", foes: [] }],
@@ -141,25 +208,25 @@ const RUNNER_GEO = {
     // the helm, the bunk, the lockers and the cabinets' ration heater (js/17f-cabin.js)
     cabin: {
       helm: { x: 22.2, y: 6.5 },
-      bunk: { x: 14.6, y: 5.9 },
-      locker: { x: 20.3, y: 5.6 },
-      galley: { x: 12.6, y: 5.75 },
+      bunk: { x: 14.75, y: 5.95 },
+      locker: { x: 20.3, y: 5.75 },
+      galley: { x: 12.72, y: 5.75 },
     },
-    chests: [{ x: 22.0, y: 6.05, n: "Footlocker", items: {} }],
+    chests: [{ x: 21.6, y: 6.05, n: "Footlocker", items: {} }],
     // the outer hatch of the lock, onto the runner's own hull (js/17-eva.js)
     airlock: { x: 11.5, y: 4.75, wall: [11, 3], ship: true },
     // named places for cutscenes: [x, y, facing]
     spots: {
       helm: [22.75, 6.5, 0], // the pilot's seat
-      desk: [18.4, 5.6, -PI / 2], // the work desk's chair
+      desk: [18.85, 5.58, -PI / 2], // the work desk's chair
       bridgeDoor: [21.35, 7.2, PI], // the head of the stair
       cabin: [14, 6.4, 0], // the hold, by the bunk
-      closet: [15.78, 5.28, S], // standing inside the closet, looking out through its slats
+      closet: [15.83, 5.28, S], // standing inside the closet, looking out through its slats
       lockDoor: [11.5, 5.5, S], // the lock's inner door (a door cell)
       lock: [11.5, 4.75, S],
       hold: [14, 6.5, PI / 2],
       engine: [9.5, 6.5, -PI / 2],
-      bunk: [14.6, 5.9, -PI / 2],
+      bunk: [14.75, 5.95, -PI / 2],
     },
   });
 })();

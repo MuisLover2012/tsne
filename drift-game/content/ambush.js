@@ -314,7 +314,7 @@
     // after the boarding: the guards are the four who stayed; the rest is the level
     ship: {
       level: "runner-boarded",
-      gun: { x: 22.0, y: 6.05, n: "Footlocker", a: "take your sidearm" },
+      gun: { x: 21.6, y: 6.05, n: "Footlocker", a: "take your sidearm" },
       took: "Your sidearm, a charge pack, and the old pistol's weight. Good.",
       // the gun you got in the Well (content/quests/intro-gun.js), packed for the drive
       tookBy: {
@@ -822,7 +822,7 @@
     // every fitting is dead (a dark, dusty lens: no white panel glaring in the dark); the boarding scene's emergency light pools red at each
     // of them (STAGE.red: its strength and reach), a few dim pools, and the rest of the ship falls to dark. After the scene the pools stay
     lamps: [
-      ...R.lamps.map(l => ({ ...l, dead: true })),
+      ...R.lamps.filter(l => l.fl !== "glass").map(l => ({ ...l, dead: true })),
       { x: 22, y: 6.4, z: 0.95, r: 2.3, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
       { x: 18.4, y: 5.9, z: 1.6, r: 2.5, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
       { x: 14, y: 6.5, z: 2.4, r: 2.6, i: 0.4, c: [255, 50, 40], hang: true, dead: true },
@@ -891,10 +891,7 @@
     bridge: { seat: [22.75, 6.5], cr: 0.3 }, // her glass shows the real world outside, and you fly her from this seat (js/17p-bridge.js)
     airlock: null, // (no stepping out of the lock into a berth)
     // the console's glow is dark until you wake her; light from outside falls in through the glass (17p: `helm`, `glass`)
-    lamps: [
-      ...R.lamps.map(l => (l.console ? { ...l, fl: "helm" } : l)),
-      { x: 22.9, y: 6.1, z: 0.9, r: 4.2, i: 0.95, c: [150, 190, 255], cone: false, hang: true, fl: "glass" },
-    ],
+    lamps: [...R.lamps.map(l => (l.console ? { ...l, fl: "helm" } : l))],
     spawn: [11.5, 5.6, Math.PI / 2],
     life: "runner-launch",
   });

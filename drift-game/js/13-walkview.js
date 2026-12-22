@@ -775,6 +775,12 @@ function drawWalls(CE, FK) {
           tc = tex.mc[lv];
           ts = tex.ms[lv];
         }
+        if (tex.open && CUR.out) {
+          const i = y * W + x; // a hole: nothing stands in it, what is out there is behind it
+          FB[i] = CUR.out[i];
+          VIEWZ[i] = ZBUF[i] = 1e-4;
+          continue;
+        }
         if (tex.wa) fr = zf + zw - Math.floor(zf + zw);
         let ti = ((((1 - fr) * TZ) | 0) & TM) * TZ + tx,
           dep = 0,
