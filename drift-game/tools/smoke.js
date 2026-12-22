@@ -5891,7 +5891,8 @@ hide people
       r.docks = until(30, () => LAU.st === "light");
       keys.KeyW = false;
       const cr = S.cr;
-      r.home = until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
+      r.home =
+        until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
       r.once = ended === 1 && SAVERS.ambush.save().ended === true;
       r.card = $("cutTitle").textContent === D.card;
       r.free = until(9, () => !LAU.end) && $("cutTitle").style.display === "none" && INTRO.fade === 0;

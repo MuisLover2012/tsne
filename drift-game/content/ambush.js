@@ -346,7 +346,8 @@
       // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
       at: [0, 900, 0],
       yaw: 0.5,
-      slot: [-25.4, 4.5, 7.4],
+      slot: [-25.4, 4.5, 9],
+      dip: -0.2, // her nose hangs down in it, so the whole deck lies in your glass
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [
@@ -360,6 +361,7 @@
       top: 8, // how fast she goes, in cells a second (your runner does 34)
       slow: [2, 9], // at first only this fast; after so many seconds she has come up to that
       clear: 48, // this far from the slot you are past their bow, among what is left of the battle
+      seek: 86, // from here you see their searchlight sweeping over the wrecks
       found: 146, // and this far the patrol's light finds you
       patrol: {
         name: "Patrol",

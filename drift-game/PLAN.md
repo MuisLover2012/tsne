@@ -100,7 +100,10 @@ Each layer only uses the ones below it.
 - [x] **An improvement pass over everything (sem, 21 Dec 2026).** Menus that scale and fit, clean guns and sleeves, rooms and guards you
       can read in the dark, a light of its own for each place, a galaxy band in space; a title, settings, Continue and checkpoints; who
       shot you, a down screen, reload on an empty trigger; bodies that crumple and flinch where they are hit (`js/13r-falls.js`); the
-      ambush ends in a choice (`js/18zb-hold.js`). Next: what follows each ending on the Concord.
+      ambush ends in a choice (`js/18zb-hold.js`).
+- [x] **The ending is yours to fly (22 Dec 2026).** From Oru's lamp you carry the package to their launch, strap it down and fly it home:
+      their lamps going out, the wrecks, a patrol's searchlight, the burn, the Concord's dock (`js/18zf-launch.js`). Next: what follows each
+      ending on the Concord.
 
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.

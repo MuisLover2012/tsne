@@ -9,12 +9,14 @@
 // card, and you are home, some days later. Places, words and numbers: AMBUSH_DATA.launch and content/space/launch-home.js.
 const LAUNCH = {
   turn: 0.45, // how quick she turns (a share of what your runner does), and how hard she pulls to the left under thrust
-  pull: -0.45,
+  pull: -0.25,
+  right: [1.5, 0.03], // she rights herself as she comes free, her nose hung down in the slot: after so many seconds, so quick (radians a second)
+  bits: 34, // bits of plate adrift among the wrecks
   cough: [4, 9], // seconds between two coughs of her drive
   wait: 5, // seconds Oru waits for you to get out of the way
   clamps: [0.15, 0.75, 1.3], // letting go: the first clamp, the second, and she is loose
   drop: -0.9, // cells a second she sinks as she comes loose
-  patrol: { at: [54, -9, 6], M: "warden", k: 1.5, away: 14, from: 150 }, // where they stand when their light finds you (on, right, up in your view), their ship and its size, how fast they leave, how far off they come out of the dark
+  patrol: { at: [54, -9, 6], M: "warden", k: 1.5, away: 14, seek: 17 }, // where they stand when their light finds you (on, right, up in your view), their ship and its size, how fast they leave, how long their light seeks at most
   dark: [0.55, 3.6], // the box: seconds from their light going out to every light on them, and until it is all back
   near: 0.8, // this share of the burn done, and the Concord is no longer a light
   lamps: 0.7, // and from here the lane has its lamps again
@@ -92,7 +94,7 @@ function lauSpace() {
   bigSet(AMBUSH_DATA.flight.big, "still", D.at, D.yaw);
   for (const k of ["eye", 0, 1, 2, 3, "ports"]) BIG.lit[k] = -99;
   [SH.x, SH.y, SH.z] = bigAt(D.slot);
-  SH.B = basis3(D.yaw, 0);
+  SH.B = basis3(D.yaw, D.dip);
   SH.A = null;
   SH.vx = SH.vy = SH.vz = SH.thr = 0;
   LAU.from = [SH.x, SH.y, SH.z];
@@ -105,6 +107,19 @@ function lauSpace() {
     w,
     on,
   }));
+  // and between them bits of plate, some so near that they knock past the glass
+  LAU.bits = Array.from({ length: LAUNCH.bits }, (_, i) => {
+    const q = k => hsh(i, k, 73),
+      a = q(1) * 6.28,
+      r = 2.5 + q(2) * 13,
+      [l, w, t] = [0.25 + q(3) * 1.1, 0.15 + q(4) * 0.6, 0.03 + q(5) * 0.08];
+    return {
+      M: { boxes: [[-l, l, -w, w, -t, t, [14, 15, 13, 15][(q(6) * 4) | 0]]] },
+      p: toWorld(LAU.from, B, [50 + q(7) * (D.found + 40), Math.cos(a) * r, Math.sin(a) * r * 0.7]),
+      a: [q(8) * 6, q(9) * 6, q(10) * 6],
+      w: 0.2 + q(11) * 0.9,
+    };
+  });
   LEVEL.bridge = LEVEL.launch;
   CUR.out = OUTB;
   CUR.view = null;
@@ -238,6 +253,8 @@ function lauFly(dt, was) {
   }
   if (LANE.st === "burn") return void (LANE.s > LANE_K("near") && lauAt("near"));
   SF.limit.top = D.slow[0] + (D.top - D.slow[0]) * smooth01(LAU.t / D.slow[1]); // (she comes up slowly)
+  if (LAU.t > LAUNCH.right[0] && LAU.t < 12 && SH.B.f[2] < 0)
+    for (const a of ["f", "u"]) SH.B[a] = rot3(SH.B[a], SH.B.r, -LAUNCH.right[1] * dt);
   // their lamps go out ahead of you, one row after another
   while (LAU.rows < D.rows.length && LAU.t > D.rows[LAU.rows][0]) {
     const row = D.rows[LAU.rows++][1];
@@ -246,27 +263,29 @@ function lauFly(dt, was) {
     if (LAU.rows === 1) lauAt("lamps");
   }
   if (far > D.clear) lauAt("wreck");
-  if (!LAU.pat && far > D.found) lauFound();
+  if (!LAU.pat && far > D.seek) lauSeek();
+  if (LAU.pat && LAU.pat.st === "seek" && (far > D.found || LAU.pat.t > LAUNCH.patrol.seek)) lauFound(); // (hide among the wrecks, and it still comes to you)
   if (LAU.pat) lauPatrol(dt);
 }
 const LANE_K = k => LAUNCH[k] * laneOf().burn.dist;
 
 // ---- the patrol ----
-// their searchlight finds you: they stand off your bow, out of the dark
+// first you only see their searchlight: they stand where you will come out of the wrecks, and it goes slowly over them
+function lauSeek() {
+  const D = lauD(),
+    [on, r, u] = LAUNCH.patrol.at,
+    p = toWorld(LAU.from, basis3(D.yaw, 0), [D.found + on, r, u]);
+  LAU.pat = { st: "seek", t: 0, p, B: basis3(D.yaw + PI, 0), beam: 1, lit: true, still: 0, asked: 0 };
+}
+// then it finds you: they stand off your bow (wherever you have flown), and turn to you
 function lauFound() {
   const S0 = LAUNCH.patrol,
-    at = toWorld([SH.x, SH.y, SH.z], SH.B, S0.at),
-    to = norm3([SH.x - at[0], SH.y - at[1], SH.z - at[2]]);
-  LAU.pat = {
-    st: "ask",
-    t: 0,
-    p: at,
-    B: basis3(Math.atan2(to[1], to[0]), Math.asin(to[2])),
-    beam: 1,
-    lit: true,
-    still: 0,
-    asked: 0,
-  };
+    p = LAU.pat,
+    v = [p.p[0] - SH.x, p.p[1] - SH.y, p.p[2] - SH.z],
+    d = Math.hypot(...v);
+  if (d > S0.at[0] * 1.5 || dot3(v, SH.B.f) < d * 0.8) p.p = toWorld([SH.x, SH.y, SH.z], SH.B, S0.at);
+  const to = norm3([SH.x - p.p[0], SH.y - p.p[1], SH.z - p.p[2]]);
+  Object.assign(p, { st: "ask", t: 0, B: basis3(Math.atan2(to[1], to[0]), Math.asin(to[2])) });
   sfx("lamprow", 0.8);
   sfx("alert", 0.25);
   lauAt("found", true);
@@ -519,8 +538,13 @@ function lauDrawDeck() {
   const p = bigAt(BIG.on.rest);
   if (inView(p, 6)) drawModel(SHIPS.runner, p, restBasis(), { skip: tornOff(), light: bigGlint(), dark: 0.1, hurt: () => 0.2 });
 }
-// burnt ships turning slowly, one with a light still blinking, one still burning inside
+// burnt ships turning slowly, one with a light still blinking, one still burning inside, and bits of plate between them
 function lauDrawWrecks(halos) {
+  for (const b of LAU.bits)
+    if (inView(b.p, 2))
+      drawModel(b.M, b.p, basis3(b.a[0] + TIME * b.w, b.a[1] + TIME * b.w * 0.7, b.a[2]), {
+        dark: -0.35 + Math.hypot(b.p[0] - EC.x, b.p[1] - EC.y, b.p[2] - EC.z) / 160,
+      });
   for (const [i, w] of LAU.wrecks.entries()) {
     if (!inView(w.p, 5)) continue;
     const d = Math.hypot(w.p[0] - EC.x, w.p[1] - EC.y, w.p[2] - EC.z),
@@ -563,9 +587,17 @@ function lauDrawPatrol(halos) {
       if (q && !behind(q)) halos.push({ x: q[0], y: q[1], z: 0, r: clamp(80 / d, 1.2, 4) * RS, i: 0.7, c });
     }
   if (!p.beam) return;
-  const to = norm3([SH.x - nose[0], SH.y - nose[1], SH.z - nose[2]]);
-  beamShow(halos, nose, to);
   const q = evaProj(...nose);
+  if (p.st === "seek") {
+    // (a shaft going over the wrecks, and past you)
+    const a = Math.sin(p.t * 0.55 + 2.6) * 0.55,
+      to = basis3(lauD().yaw + PI + a, -0.05 + Math.sin(p.t * 0.8) * 0.08).f;
+    beamDraw(nose, to, 120, 0.09, 1.6);
+    if (q)
+      halos.push({ x: q[0], y: q[1], z: 0, r: (5 + 21 * Math.max(0, 1 - Math.abs(a) * 4)) * RS, i: 0.85, c: [225, 236, 255] });
+    return;
+  }
+  beamShow(halos, nose, norm3([SH.x - nose[0], SH.y - nose[1], SH.z - nose[2]]));
   if (q) halos.push({ x: q[0], y: q[1], z: 0, r: 26 * RS, i: 0.9, c: [225, 236, 255] });
 }
 
