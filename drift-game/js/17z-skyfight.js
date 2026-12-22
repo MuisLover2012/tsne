@@ -1029,7 +1029,7 @@ function skyThing(name, p, B, more = 0) {
   if (px < 46) drawModel(K.M, p, B, { light: SKYF.key, dark: dark - 2.1 });
   else {
     yardCamSpace(p, B, 1, dark, 0.004);
-    for (const f of K.faces) yardFace(f);
+    for (const f of nearFirst(K.faces)) yardFace(f);
   }
   return true;
 }

@@ -46,7 +46,6 @@ const BTH = {
   faces: null,
   B: null, // the hall's frame in space
   at: [0, 0, 0],
-  ex: [1e9, 0, 0], // where the eye was when the faces were last sorted
   lit: [1, 1, 0, 0], // the lamp groups: floor lights, floods, the two beacons
   hits: 0, // how often she has touched the walls
   hitT: -9,
@@ -259,13 +258,7 @@ function berthDraw() {
   berthLight();
   yardCamSpace(BTH.at, BTH.B, BERTH.s, BERTH.base, BERTH.haze);
   for (const m of BTH.models) m.k = m.id === "door" ? easeIO(BTH.door) : m.id === "clamp" ? berthLoose(m) : 0;
-  const e = YC.e;
-  if (Math.hypot(e[0] - BTH.ex[0], e[1] - BTH.ex[1], e[2] - BTH.ex[2]) > 2) {
-    BTH.ex = e.slice();
-    for (const f of BTH.faces) f.far = Math.hypot(f.mid[0] - e[0], f.mid[1] - e[1], f.mid[2] - e[2]) - f.rad * 0.5;
-    BTH.faces.sort((a, b) => a.far - b.far);
-  }
-  for (const f of BTH.faces) yardFace(f);
+  for (const f of nearFirst(BTH.faces)) yardFace(f);
   const glow = (x, y, z, r, i, c) => {
     const q = evaProj(...toWorld(BTH.at, BTH.B, [x / BERTH.s, y / BERTH.s, z / BERTH.s]));
     if (!q || q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= H || ZBUF[(q[1] | 0) * W + (q[0] | 0)] > 1.06 / q[2]) return;
@@ -309,7 +302,6 @@ function berthCam(p) {
 function berthHold(D) {
   const B = basis3(D.yaw, 0);
   Object.assign(BTH, { on: true, D, st: "cold", t: 0, door: 0, B, at: D.at.slice(), hits: 0, hitT: -9, said: {}, wt: 0 });
-  BTH.ex[0] = 1e9;
   BTH.lit = [1, 1, 0, 0];
   [SH.x, SH.y, SH.z] = D.at;
   SH.B = basis3(D.yaw, 0);

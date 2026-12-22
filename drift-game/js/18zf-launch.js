@@ -847,7 +847,7 @@ const lauPlates = (key, m) => (LAU_P[key] ||= yardFaces({ at: [0, 0, 0], ...m },
 function lauDrawPlates(faces, at, B, u, dark) {
   YARD.box.splice(0, 4, 0, 0, W - 1, H - 1); // (the whole picture: the cabin in front of it is nearer)
   yardCamSpace(at, B, u, dark, 0.004);
-  for (const f of faces) yardFace(f);
+  for (const f of nearFirst(faces)) yardFace(f);
 }
 // a place of the level you crossed (their-deck), out in space: that deck is this ship's, U cells to one of its own
 function lauOnDeck([x, y, z]) {
