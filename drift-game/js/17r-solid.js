@@ -96,10 +96,10 @@ function ballIn(boxes, c, r) {
   return n && [deep, n];
 }
 // push a ship s (x, y, z, vx, vy, vz, turned as B, model M) out of the solids it is in, taking off the speed that went into them.
-// Returns the hardest touch: { v: how fast, n: the way out, o: the thing } or null
+// Returns the hardest touch: { v: how fast, n: the way out, o: the thing, stuck: no way out found } or null
 function shipPushOut(s, B, M, solids) {
   let hit = null;
-  for (let go = 0; go < 4; go++) {
+  for (let go = 0; go < 8; go++) {
     let best = null;
     for (const o of solids)
       for (const k of shipBalls(M)) {
@@ -121,7 +121,8 @@ function shipPushOut(s, B, M, solids) {
       s.vz -= n[2] * vn * SOLID.give;
       if (o.e) for (const [i, v] of ["vx", "vy", "vz"].entries()) o.e[v] += n[i] * vn * SOLID.shove; // a ship gives way
     }
-    if (!hit || -vn > hit.v) hit = { v: Math.max(0, -vn), n, o };
+    if (!hit || -vn > hit.v) hit = { v: Math.max(0, -vn), n, o, stuck: hit && hit.stuck };
+    if (go === 7 && d > 0.05) hit.stuck = true;
   }
   return hit;
 }
@@ -136,6 +137,11 @@ function moveSolid(dt) {
     SH.y += (SH.vy * dt) / n;
     SH.z += (SH.vz * dt) / n;
     const h = solids.length && shipPushOut(SH, SH.B, SHIPS.runner, solids);
+    if (h && h.stuck) {
+      // wedged in a corner with no way out of it: back to where she last fitted, at rest
+      if (SH.fits) [SH.x, SH.y, SH.z] = SH.fits;
+      SH.vx = SH.vy = SH.vz = 0;
+    } else SH.fits = posOf(SH);
     if (h && (!hit || h.v > hit.v)) hit = h;
   }
   if (hit) touched(hit);

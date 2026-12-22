@@ -1,70 +1,51 @@
 // The players for tools/spacefight.js and tools/spaceclip.js: functions that run inside the game's page (sent over as text),
 // called once a frame with the seconds since the fight began. Each steers by the same sticks and keys a person would use.
-// botFlight: aims the runner's nose at the nearest raider, fires when it is on the line, weaves, dodges a bolt coming in.
+// botFlight: locks on, flies straight at the target and holds the trigger. botWeave: locks on, keeps its distance and slides where the
+// bolts are not, rolls when nowhere is clear, and hits an open ship with the breaker.
 // botEva: an average hand: reacts after 0.6 s, turns at 1.2 rad/s a little unsteadily, shoots when close to the line.
 function botFlight(tt, state) {
-  keys.KeyW = true;
-  keys.KeyJ = false;
-  PAD.ship = { mx: Math.sin(tt * 2.2), my: 0, lx: 0, ly: 0 }; // a player weaves
-  state.dodgeCd = (state.dodgeCd ?? 0) - 1 / 60;
-  const live = SF.foes.filter(e => !e.dead && !(e.wait > 0)),
-    dist = e => Math.hypot(e.x - SH.x, e.y - SH.y, e.z - SH.z);
-  live.sort((p, q) => dist(p) - dist(q));
-  const e = live[0];
-  if (e) {
-    const t = dist(e) / SHIP.slug, // a round takes this long: aim where it will be
-      d = norm3([e.x + (e.vx - SH.vx) * t - SH.x, e.y + (e.vy - SH.vy) * t - SH.y, e.z + (e.vz - SH.vz) * t - SH.z]),
-      B = SH.B;
-    PAD.ship.lx = clamp(dot3(d, B.r) * 5, -1, 1);
-    PAD.ship.ly = clamp(-dot3(d, B.u) * 5, -1, 1);
-    keys.KeyJ = dot3(d, B.f) > 0.995;
-  }
-  if (state.dodgeCd > 0) return;
-  for (const s of SLUGS) {
-    if (s.mine) continue;
-    const rx = s.x - SH.x,
-      ry = s.y - SH.y,
-      rz = s.z - SH.z;
-    if (Math.hypot(rx, ry, rz) < 90 && rx * s.vx + ry * s.vy + rz * s.vz < 0) {
-      dodgeShip(Math.random() < 0.5 ? -1 : 1);
-      state.dodgeCd = 1.2;
-      return;
-    }
-  }
+  PAD.ship = { mx: 0, my: -1, lx: 0, ly: 0 };
+  if (!SH.focus) toggleFocus();
+  const e = lockedOn();
+  keys.KeyJ = !!e && dot3(norm3([e.x - SH.x, e.y - SH.y, e.z - SH.z]), SH.A.f) > 0.95;
 }
-// a player who weaves: aims like botFlight, and slides whichever way (left, right, or not at all) keeps furthest from the bolts
-// that arrive within a second or so; boosts out when no way is clear. How well this lasts against botFlight says if moving pays
+// a player who weaves (state keeps its choices between frames). How well this lasts against botFlight says if moving pays
 function botWeave(tt, state) {
-  state.dodgeCd = 1; // (no blind dodges)
   botFlight(tt, state);
-  const r = SH.B.r,
-    room = side => {
+  const e = SH.tgt,
+    d = e ? Math.hypot(e.x - SH.x, e.y - SH.y, e.z - SH.z) : 40,
+    A = SH.A || SH.B,
+    top = SHIP.cruise,
+    room = (x, y) => {
       let best = 9;
+      const go = [0, 1, 2].map(k => (A.r[k] * x + A.u[k] * y) * top - [SH.vx, SH.vy, SH.vz][k]);
       for (const s of SLUGS) {
         if (s.mine) continue;
         const p = [s.x - SH.x, s.y - SH.y, s.z - SH.z];
-        if (Math.hypot(...p) > 90) continue;
-        for (let t = 0.1; t < 1.1; t += 0.1) {
-          const go = side * SHIP.slide[0] * Math.max(0, t - 0.12),
-            q = [0, 1, 2].map(
-              k =>
-                p[k] + ([s.vx, s.vy, s.vz][k] - [SH.vx, SH.vy, SH.vz][k]) * t - r[k] * (go - dot3([SH.vx, SH.vy, SH.vz], r) * t),
-            );
+        if (Math.hypot(...p) > 70) continue;
+        for (let t = 0.05; t < 1; t += 0.1) {
+          const late = Math.max(0, t - 0.14), // she takes this long to get going
+            q = p.map((v, k) => v + ([s.vx, s.vy, s.vz][k] - [SH.vx, SH.vy, SH.vz][k]) * t - go[k] * late);
           best = Math.min(best, Math.hypot(...q) + t);
         }
       }
       return best;
     };
   if ((state.think = (state.think || 0) - 1) <= 0) {
-    state.think = 6; // a tenth of a second between choices
-    const ways = [-1, 0, 1].map(w => [w, room(w) + (w === state.way ? 0.4 : 0)]).sort((a, b) => b[1] - a[1]);
+    state.think = 9; // 0.15 s between choices, as a person's hands
+    const ways = [];
+    for (const x of [-1, 0, 1])
+      for (const y of [-1, 0, 1])
+        ways.push([[x, y], room(x, y) + (state.way && x === state.way[0] && y === state.way[1] ? 0.4 : 0) + (x || y ? 0.3 : 0)]);
+    ways.sort((a, b) => b[1] - a[1]);
     state.way = ways[0][0];
-    if (ways[0][1] < SHIP.core + 0.4) dodgeShip(state.way || 1);
+    if (ways[0][1] < SHIP.core + 0.6) dodgeShip(state.way[0] || 1, state.way[1]);
   }
-  PAD.ship.mx = state.way;
-  // hurt, and the target is open or far: a patch
-  if (platesLeft() <= shipPlates() - DUEL.patch.plates && SH.tgt && (SH.tgt.openT > 0 || SH.tgt.stagT > 0 || room(0) > 6))
-    patchStart();
+  PAD.ship = { mx: state.way[0], my: clamp((30 - d) / 10, -1, 1), lx: 0, ly: -state.way[1] };
+  const open = e && (e.openT > 0.4 || e.stagT > 0.4);
+  rDown = !!open && !rDown && SH.brkCd <= 0; // a press, not a hold
+  // hurt, and the target is open or nothing is near: a patch
+  if (platesLeft() <= shipPlates() - DUEL.patch.plates && !(SH.patchT > 0) && room(0, 0) > 6) patchStart();
 }
 function botEva(tt) {
   keys.KeyJ = false;

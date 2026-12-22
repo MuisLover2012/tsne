@@ -428,32 +428,29 @@ E or Enter shows the whole line at once and the voice stops.
   its dock and ends any fight out there; Start over also mends its hull and restocks seekers and chaff (event `newgame`).
 - **The helm** is the console by the airlock in the west room (E, or A on a pad): your runner leaves the dock. Open
   `index.html#ship` to start out there.
-- **Flying** (numbers from drift-fp's flight): thrust pulls you to full speed along the nose; let go and you coast,
-  your momentum swinging round with the nose so turns never skid. Brake holds you at a stop; press again to back off
-  slowly. Turning eases in and out, and the sticks follow a curve (fine near the middle, fast at the edge). The chase
-  view hangs back and swings round a little late (`SHIP.cam`: nose 7, up 5, place 8 a second; before 4, 3, 9, which lagged
-  your aim), keeps its place as an offset from the runner (so speeding up or braking never makes the runner jump on screen),
-  shakes smoothly (no per-frame noise) and takes the guns' kick eased (`kickE`). The mouse's turn is spread over a few frames
-  (`SHIP.mouseEase`). Camera jerk while firing 38 -> 8, after a hit 48 -> 14 (thousandths of a cell per frame squared). The runner banks into turns. Pad: right stick turns, left stick
-  up/down thrust and brake, sideways slides, A boost, X dodge (a hard kick sideways and half a second nothing hits
-  you), d-pad left/right roll, d-pad up chase or cockpit view. Keys: mouse turns, W/S, A/D slide (double-tap: dodge),
-  Q/E roll, Shift boost, V view.
-- **Locks are the fight, both ways.** RB (Tab) picks a target; it also picks itself, the cutter nearest your nose.
-  Hold LT (right mouse) with it in your cone (about 17°, under 220 m, in sight) and a ring closes over 1.8 s; red
-  means locked. Faster from behind it, half as fast if it's coasting cold. Your guns always swing about 6° onto the lead pip;
-  at half a lock about 11°, at a full lock about 23°, and Y (F) fires a seeker
-  (6 a fit-out, 70 damage). The cutter fights your lock: past a third it breaks hard across your nose and may go cold,
-  near a full lock it dodges sideways (knocks your lock back), and once you have it, it throws chaff (wipes it).
-- **They lock you the same way.** A cutter with you in its nose cone builds a lock (2.8 s, half speed while you coast
-  cold). Only one hunts you at a time: the others lock at 0.4× speed. Red arcs round the middle of the screen point at each cutter locking you and grow with its lock; a beep
-  quickens with the strongest one; LOCKED BY N on the HUD. Unlocked, a cutter's bolts go wide and rare; locked, they
-  come in pairs and tight, and the leader fires a seeker (SEEKER INBOUND). To shake it: turn out of its nose, dodge
-  (X, knocks every lock on you back by almost half), LB (C) chaff (wipes them all, 6 a fit-out) or let go of the
-  thrust and coast cold.
+- **Flying: twin sticks in space** (17u-fly, numbers in `FLY`): the view leads and the ship follows. The right stick or the mouse turns the
+  view (`SH.A`, 3.4 radians a second: right round in under a second), the nose swings after it (`nose`), and the left stick moves her any
+  way in that view at the same speed: on, back, sideways; Q / E down and up. She is at speed in a quarter of a second (`go`) and
+  glides to a stop when you let go (`stop`). She banks into turns and slides. Shift or a stick click boosts whichever way you push.
+  In a berth or caught in the lines (slack under 1) the nose is the view and turns slower (`SHIP.turn`).
+- **Lock on** (right stick click, X; on when a fight starts): the view swings onto the target, also from behind you, and keeps it ahead, so
+  sideways becomes a circle round it. Flick the right stick or the mouse for the next ship that way (`lockFlick`, `nextTarget`); right
+  stick up and down climbs and dives. When it dies the next best one is picked. With nobody out there the button turns you right round.
+  Guns lead the locked ship for you (`gunAim`); unlocked they bend a little to a ship near your aim, and the view slows near it.
+- **Guns**: the cannon (RT, click: 10 a round, 7.7 a second, reach about 120 cells) and the **breaker** (LT, right mouse): 0.28 s winding up, 30 EN,
+  65 damage, 1.7 times the stagger, and it kicks you back.
+- **Enemies fly by your rules** (17v-wing, numbers in `WING`): they keep the distance of their job (push 30, flank 38, hang 80 cells), circle
+  there with their nose on you, change their way every second or two, and roll through your fire (0.32 s untouchable), then can't for 2.4 s or more.
+  One outside your view comes back round into it, fires at under half pace and nothing heavy (`VOLLEY.blind`).
+- **Impact** (17w-impact, numbers in `IMPACT`). You hit them: a flash and plate where it struck, a cross there, the ship is shoved and knocked
+  about, hits in a row ring higher; a breaker, a stagger and a kill hold the fight still a blink (`hitHold`). They hit you: the fight holds
+  0.11 s, you are thrown the way the round went and tumble, answer late for 0.26 s, a plate breaks off the row under your ship
+  (`platesDraw`), red burns in from that side (`#shipHurt`), and the ship that did it is ringed red. Bolts that will hit you within
+  0.9 s burn white; those from outside your view are arcs at the edge (`threatTick`).
 - **The Pilot tree** (15j-pilot, tree "pilot" in `content/skills.js`, its own page "Ship · Pilot" in the Skills screen,
   rows opening on the Reflex + Focus average): you start a pilot with only guns, thrust, boost and turning. Burner
-  discipline (boost burns 30% less EN) is the root; under it Target lock (then Seekers, Jammer: locks on you 30% slower)
-  and Quick boost (then Chaff, and Perfect boost, then the signature Counter). Without a perk its button says where to
+  discipline (boost burns 30% less EN) is the root; under it Target lock (a missile lock builds on the ship you are locked on to; then Seekers, Jammer: seekers after you turn 30% slower)
+  and Quick boost (then Chaff, which clears every bolt within 45 cells, and Perfect boost, then the signature Counter). Without a perk its button says where to
   learn it. Ship kills give 60 XP, raider kills on a spacewalk 30.
 - **Enemy ship types** (`content/space/ship-types.js`, `addShipType`): each type says its model, hull, speed, turn,
   stagger, temper and guns. Dart (small, fast, swarms), cutter (fans, sweeps, walls), lancer (hangs back; charges a
@@ -468,26 +465,23 @@ E or Enter shows the whole line at once and the voice stops.
   fight may set `plates`; the ambush 5). A bolt takes one, a seeker or a hard ram into a rock or a hull two (other ships only shove you), a scrape none (`shipHit`), and
   the next bolts pass through you for a second (`mercy`). Only your middle is hit (`core`, 1.1 cells, the small bright mark
   in the chase view); a bolt that passes inside 3 (`graze`) is a graze: 7 EN back, and every 50 mend a plate
-  (`STRAIN.graze`, `mend`). The side slide is sharp (27 a second, there in a blink, `slide`). Hits never slow you or take the controls.
-  Bolts are slow orbs (58, `bolt`), each pattern its own colour, at the same pace whatever their ship does. They are aimed
-  true at where you're heading, so holding your line gets you hit and changing it doesn't; no gun fires closer than 28
-  (`near`), and all guns run 1.35 times their type's pace (`tempo`). Cutters throw fans, sweeps and walls (a 9 by 9 block
-  with one hole to fly through), and slide across your line all the time (`HUNT.weave`). The reaver charges (sparks, a
+  (`STRAIN.graze`, `mend`). What a hit does to you: Impact, above.
+  Bolts are slow orbs (46, `bolt`), each pattern its own colour, at the same pace whatever their ship does. They are aimed
+  true at where you're heading, so holding your line gets you hit and changing it doesn't; no gun fires closer than 5
+  (`near`), and all guns run 1.7 times their type's pace (`tempo`). Cutters throw fans, sweeps and walls (a 9 by 9 block
+  with one hole to fly through). The reaver charges (sparks, a
   tone), fires two rings, then a spiral.
   With Perfect boost, a bolt that goes through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, the
   dodge ready again, and 0.5 s more of bolts passing through you (`STRAIN.perfectIfr`). With Counter (Pilot) time slows
-  for 2.2 s, you turn at nearly full speed, and your cannon fires twice as fast and staggers double. Pad: LB / RB dodge,
-  left-stick click boosts (A next target, X chaff). The pause menu's Controls screen has a Flying tab.
+  for 2.2 s, you turn at nearly full speed, and your cannon fires twice as fast and staggers double. The pause menu's Controls screen has a Flying tab.
   Check the balance with `node tools/spacefight.js fight ID`: one bot flies straight at them, one weaves (`botWeave`).
   The weaver should win up to the reaver hunt and the straight one mostly lose; after changing a pattern, run it.
-- **The duel** (17t-duel, numbers in `DUEL`): you always have the **roll** (LB / RB, A the way your sticks point, Space, double-tap
-  A / D): a hop of about 14 cells in half a second with a full turn of the ship, and for the first 0.36 s nothing hits you
-  (she glows). It costs 26 EN; Quick boost (Pilot) makes that 30% less and 0.5 s safe. **Focus** (right-stick click or X; on when a
-  fight starts) turns her softly to the target, so you circle and shoot; your own hand on the stick wins at once. D-pad left / right
-  picks the next target. **Patch kits** (d-pad down or R): 3 a flight, 1.2 s, 3 plates; you fly at half speed, can't shoot, and a hit
+- **The duel** (17t-duel, numbers in `DUEL`): you always have the **roll** (17u `FLY.roll`; A or Space where your left stick points, straight back
+  when it rests; LB / RB to that side): a hop of about 14 cells in half a second with a full turn of the ship, and for the first 0.34 s
+  nothing hits you (she glows). It costs 26 EN; Quick boost (Pilot) makes that 30% less and 0.48 s safe. **Patch kits** (d-pad down or R): 3 a flight, 1.2 s, 3 plates; you fly at half speed, can't shoot, and a hit
   or a roll breaks it off (the kit is kept). **Their side**: fans are light attacks (a flash, then bursts); every other pattern
   is heavy: it winds up glowing in its own colour, fires, and leaves the ship **open** (yellow brackets, venting: slow, guns quiet, 1.4x
-  damage), times in `VOLLEY.heavy`. At most two ships wind up or fire a heavy at once. A stagger breaks a wind-up off. Ships of 300 hull or
+  damage), times in `VOLLEY.heavy`. At most two ships wind up or fire a heavy at once. A stagger breaks a wind-up off. Ships of 1000 hull or
   more have a bar with their name (`bossHud`).
 - **Everything is solid** (17r-solid, numbers in `SOLID`): rocks, the wreck, haulers, buoys, the station, the fleet's old hulls, the
   Holdfast, the big ship, hulks and every enemy. A ship is tried as balls along its hull (`shipBalls`) against the thing's own boxes, is
@@ -497,19 +491,15 @@ E or Enter shows the whole line at once and the voice stops.
 - **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
   second, each roll costs 26; it comes back 42 a second 0.7 s after you stop.
   Run it dry and the engines choke (EN OUT) until it's back to 34. Your hits build stagger on them; it drains once they
-  stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it drifts and tumbles, can't steer
+  stop for 1.4 s. Fill a cutter's (320, a reaver's 700) and it's STAGGERED for 2.4 s: it drifts and tumbles, can't steer
   or shoot, a lock on it builds three times as fast and it takes 1.8× damage. A yellow bar under the target's hull bar
   shows it. You are never staggered.
-- **Guns** (RT / click): a kinetic cannon, no lasers. The barrels flash and kick the view; a hit flashes white and
-  knocks chips off; a kill breaks the ship into its own pieces, spinning off, the big ones burning, with a ring of
-  fire and more blasts after (17g-spacefx). Rounds take time to get there, so the target shows a lead pip
-  (a small circle). Cutters jink out of long strings of rounds passing close.
-- **Cutters** (`content/space/cutter-raid.js`): two come at you 6 s after launch, and a reaver gunship leads them in
-  35 s later. They're fast (34, 44 running), quick-boost sideways across your line every second or two inside 90 m,
-  hunt for your tail, break off past you and come round again. Shaking your lock, half the time they strafe instead
-  of turning away: guns on you, sliding sideways. Locked on you they fire bursts of four, led right onto your path, so flying straight
-  gets you hit. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
-  it points, and lets go of seekers in salvos of three (28 each).
+- **Kills** (17g-spacefx): a kill breaks the ship into its own pieces, spinning off, the big ones burning, with a ring of fire and more
+  blasts after.
+- **The cutter raid** (`content/space/cutter-raid.js`): two come at you 6 s after launch, and a reaver gunship leads them in 35 s later. The
+  reaver's turret swings to follow you and fires whichever way it points, and it lets go of seekers three at a time (pattern `salvo`).
+- **Balance** (`tools/spacefight.js fight ID`): a bot that locks on and flies straight in lost 10 of 12 runs of the cutter raid, lancer line,
+  hornet nest and reaver hunt; one that slides and rolls won all 12.
 - **Ship models** (`SHIPS` in 18p-cutspace): your runner steps down to a needle nose, with a blue canopy, swept
   wings with gun pods, two engine pods on pylons that swing with the stick and forward when you brake, a tail engine
   and a dorsal fin. Cutters are dark spines under red armour with mandible guns and forward-swept blade wings that
@@ -1160,7 +1150,7 @@ you, more so if they were close.
 | 17-eva | the spacewalk: the airlock (`startEVA`, `endEVA`), zero-g moving (`updEVA`, `evaCollide`, `evaGrab`), the station's hull (`buildStation`, `EVA_BOXES`), the 3D view (`renderEVA`, `drawSky`, `drawHull`, `evaPoly`) |
 | 17a-space | what fights outside share: 3D bases (`basis3`, `toWorld`), box models (`drawModel`), rays against boxes, spheres and the hull (`rayBox`, `raySphere`, `rayHull`, `clearLine`), rounds in flight (`SLUGS`, `updSlugs`, `drawSlugs`) and sparks |
 | 17b-evafight | fighting on a spacewalk: raiders (`EVA_FIGHTS` from `content/space/`, `foeTick`, `RAIDER_LOOKS`), your gun outside (`evaFire`), hits on your suit (`evaYouHit`), a breach, sealing it and dying out there (`breachTick`, `evaSeal`, `evaDie`) |
-| 17c-flight | flying your runner and ship fights: the helm (`startFlight`, `endFlight`), flight with an assist (`updFlight`), guns with a gimballed mount (`shipGuns`, `gimbalAim`), lock and seekers (`lockTick`, `fireSeeker`, `seekerTick`), chaff, the cutters' AI (`cutterTick`), hits and breaches on your runner (`shipHit`, `SHIP_ST`), the view and targeting marks (`renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
+| 17c-flight | flying your runner: the helm (`startFlight`, `endFlight`), one frame of flight (`updFlight`), seekers and chaff (`fireSeeker`, `seekerTick`, `dropChaff`), breaches (`SHIP_ST`), the camera and the drawing (`flightCamera`, `renderFlight`, `flightMarks`); fights from `content/space/` (`addShipFight`) |
 | 17d-repair | fixing the runner: its boxes in the dock on a spacewalk (`dockRunner`), welding breaches (`repairPrompt`, `repairTick`, `drawBreaches`), the dock crew (`crewRepair`), seekers and chaff at the stall |
 | 17e-board | boarding: a ship crippled instead of destroyed (`cripple`, `hulkTick`), the prompt alongside it (`boardPrompt`), going across and back (`startBoarding`, `endBoarding`), the strongbox; the level is in `content/levels/` |
 | 17f-cabin | walking your own runner: the "Stand up" prompt (`standPrompt`), `standUp` / `sitDown`, the bunk, lockers and galley; the level is `content/levels/runner.js` |
@@ -1176,7 +1166,10 @@ you, more so if they were close.
 | 17o-snare | the loss: caught by the big ship, not gone: the drive dies, lines bite, you are hauled down onto its deck with the stick in your hand (`snareStart`, `snareTick`, `snarePath`, `snareLines`, `SNARE`), broken off by `snareOff` |
 | 17r-solid | everything out there is solid: ships as balls against boxes, pushed out and sliding (`solidsNear`, `shipPushOut`, `moveSolid`, `foeSolid`), the camera kept clear (`camClear`), `SOLID` |
 | 17s-bighull | a ship far too big to fight: lying dark, hunting, its searchlights, its lamps row by row, solid plates (`BIGS`, `bigLie`, `bigTick`, `bigDraw`, `beamDraw`, `bigHit`, `bigBump`, `bigFlak`); a level whose `bridge.caught` names it has it round your ship (`bigHold`); raiders that pass you first (`passTick`), their trails |
-| 17t-duel | the ship fight blow by blow: the roll, focus, patch kits, wind-ups and openings, the big ships' bar (`DUEL`, `rollStep`, `focusSteer`, `patchKitTick`, `openTick`, `windGlow`, `bossHud`) |
+| 17t-duel | the ship fight blow by blow: patch kits, wind-ups and openings, the big ships' bar (`DUEL`, `patchKitTick`, `openTick`, `windGlow`, `bossHud`) |
+| 17u-fly | how your runner flies in a fight: the view and the nose (`steerShip`), moving (`moveShip`), lock on and targets (`toggleFocus`, `nextTarget`), the roll (`dodgeShip`), cannon and breaker (`shipGuns`, `breakerTick`), the chase view (`chaseView`), `FLY` |
+| 17v-wing | how enemy ships fly: distance, circling, rolls (`cutterTick`, `wingWish`, `wingRoll`), `WING` |
+| 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), tumbling (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |

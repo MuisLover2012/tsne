@@ -4,8 +4,8 @@
 // Bolts that slip past you close are grazes: energy back, and enough of them mend a plate (your hull counts hits, 17c).
 // Your hits build stagger on them. Hits close together pile it up; it drains away once the hits stop. Fill a cutter's
 // and it's STAGGERED: its systems stutter, it drifts without steering or shooting, a lock on it builds three times as
-// fast and it takes 1.8 times the damage. So keep pressure on one target. You are never staggered: you keep the
-// controls whatever hits you. Numbers in STRAIN.
+// fast and it takes 1.8 times the damage. So keep pressure on one target. A hit on you throws
+// you for a quarter of a second (17w), never longer. Numbers in STRAIN.
 const STRAIN = {
   en: 100, // a full charge
   boost: 34, // EN a second on boost
@@ -13,7 +13,7 @@ const STRAIN = {
   regen: 42, // EN a second coming back
   wait: 0.7, // seconds after boosting or a dodge before it comes back
   outAt: 34, // after running dry, back to this before you can use it again
-  stag: 100, // how much stagger fills a ship whose type doesn't say (content/space/ship-types.js)
+  stag: 320, // how much stagger fills a ship whose type doesn't say (content/space/ship-types.js)
   build: 1.3, // stagger per point of your damage
   drain: 22, // stagger draining a second, once no hit has landed for quiet seconds
   quiet: 1.4,
@@ -65,7 +65,7 @@ function stagHit(t, n) {
   t.stag = 0;
   t.stagT = STRAIN.time;
   sparkAt(t.x, t.y, t.z, 24, 26, 7, 0.5, [t.vx, t.vy, t.vz]);
-  sfx("hitb", 0.9);
+  sfx("breakhit", 0.9);
   toast("<b>TARGET STAGGERED</b><br><small>Hit it now</small>", 1);
 }
 // a perfect boost (with the Pilot perk): the dodge's EN back, the dodge ready again (Counter, 15j,

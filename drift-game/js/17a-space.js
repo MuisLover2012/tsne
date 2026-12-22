@@ -239,9 +239,9 @@ function drawSlugs() {
         x: q[0],
         y: q[1],
         z: 0,
-        r: (s.orb ? Math.max(2.5, 60 / q[2]) : 3) * RS,
-        i: s.orb ? 1 : 0.8,
-        c: s.rgb || [255, 90, 70],
+        r: (s.orb ? Math.max(2.5, 60 / q[2]) * (s.hot ? 1.35 : 1) : s.heavy ? Math.max(4, 90 / q[2]) : 3) * RS,
+        i: s.hot ? 1.7 : s.orb || s.heavy ? 1 : 0.8,
+        c: s.hot ? [255, 245, 235] : s.rgb || [255, 90, 70], // white: it will hit you (17w threatTick)
       });
   }
   return halos;

@@ -131,7 +131,7 @@ function rabblePlan(f) {
   );
   return true;
 }
-// ---- ships: the same jobs in a ship fight (17c asks shipWant which way each cutter heads while it attacks) ----
+// ---- ships: the same jobs in a ship fight (17v WING.hold: how far off each keeps) ----
 // give every ship in the fight its job once, by temper and then to fill what's missing; a drilled wing says so
 function wingRoles(foes) {
   const has = {};
@@ -147,24 +147,6 @@ function wingRoles(foes) {
         : "Spread out, get on the runner's tail!";
   say("Comms", line, { voice: "radio" }); // their talk, picked up on the radio (a caption, 09b)
 }
-// where a ship heads while it attacks: straight at your lead (push), round to your tail (flank), or holding off near
-// the edge of its guns' reach (hang)
-function shipWant(e, lead, me, d, to) {
-  if (!e.srole) wingRoles(SF.foes);
-  if (e.srole === "flank") {
-    const f = SH.B.f,
-      behind = -(to[0] * f[0] + to[1] * f[1] + to[2] * f[2]) / (d || 1); // >0: it's behind you
-    if (behind > 0.5 || d < 40) return lead;
-    return norm3([me[0] - f[0] * 70 - e.x, me[1] - f[1] * 70 - e.y, me[2] - f[2] * 70 - e.z]);
-  }
-  if (e.srole === "hang") {
-    const hold = SHIP.enemyRange * 0.75;
-    if (d < hold * 0.7) return norm3([-to[0] + e.B.r[0] * d * 0.5, -to[1] + e.B.r[1] * d * 0.5, -to[2] + e.B.r[2] * d * 0.5]);
-  }
-  return lead;
-}
-// how close a ship comes before it breaks off past you: the reckless leave it late
-const shipBreak = e => (e.srole === "push" && e.temper === "reckless" ? 9 : 18);
 // ---- the market's people: hotheads ----
 // standing in someone's face (the market's people): how long, in seconds at an even temper, before the first warning,
 // the last one and the fight; how fast the heat drops again once you step back; and how much a hothead's own fuse

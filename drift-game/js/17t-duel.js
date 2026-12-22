@@ -1,75 +1,12 @@
 // ===== the duel: how a ship fight is fought, blow by blow =====
-// You: a roll nothing can hit you in (dodgeShip in 17c starts it, rollStep moves it), a focus that keeps the target ahead while you
-// circle it (focusSteer; your own hand on the stick always wins), and a few patch kits that mend plates if you find the time (patchKitTick).
+// You: a roll nothing can hit you in and a lock on your target (17u), and a few patch kits that mend plates if you find the time (patchKitTick).
 // They: every heavy pattern winds up in its own colour (windGlow), is fired, and leaves the ship open for a moment: slow, guns quiet,
 // venting, taking more (openUp, openTick). So: read it, roll through it, hit back. Big ships show a bar with their name (bossHud).
 const DUEL = {
-  roll: { time: 0.46, speed: 46, pull: 22, safe: [0.36, 0.5], cost: [1, 0.7] }, // seconds, top speed, how fast she gets there; how long nothing hits you and share of the EN cost: without and with Quick boost
-  focus: { hold: 3.2, max: 1.5, idle: 0.3, ease: 4, level: 0.7, range: 260 }, // turn per radian off, most a second, seconds your hands must rest first, how softly it takes over, how fast it levels her
   patch: { n: 3, time: 1.2, plates: 3, slow: 0.5 }, // kits a flight (a fight may set `patches`), seconds at it, plates mended, your speed meanwhile
   open: { mul: 1.4, speed: 0.35, turn: 0.4 }, // an open ship: damage it takes, its speed and turn
-  boss: 300, // a ship with this much hull has a bar of its own
+  boss: 1000, // a ship with this much hull has a bar of its own
 };
-// ---- your roll ----
-// a roll that way (side -1 left, 1 right; up -1, 1): begun by dodgeShip
-function rollStart(side, up) {
-  const d = Math.hypot(side, up) || 1;
-  SH.roll = { t: 0, side: side / d, up: up / d, spin: side < 0 ? -1 : 1 };
-}
-// the speed the roll wants sideways and up this frame (quick off, easing out), or null when there is none
-function rollStep(dt) {
-  const R = SH.roll;
-  if (!R) return null;
-  R.t += dt * youTime();
-  const u = R.t / DUEL.roll.time;
-  if (u >= 1) return (SH.roll = null);
-  const v = DUEL.roll.speed * (1 - u * u);
-  return [R.side * v, R.up * v];
-}
-// how far round she has rolled, to draw her (radians): once round, eased at both ends
-function rollTurn() {
-  if (!SH.roll) return 0;
-  const u = clamp(SH.roll.t / DUEL.roll.time, 0, 1);
-  return -SH.roll.spin * Math.PI * 2 * u * u * (3 - 2 * u);
-}
-// a roll the way your hands point: the turn stick (or arrows) first, then the slide (or A / D); up when they rest
-function rollHands() {
-  const pd = PAD.ship || { mx: 0, my: 0, lx: 0, ly: 0 },
-    x = pd.lx + (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0),
-    y = -pd.ly + (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
-  if (Math.hypot(x, y) > 0.35) return dodgeShip(x, y);
-  const s = pd.mx + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  dodgeShip(Math.abs(s) > 0.3 ? Math.sign(s) : 0, Math.abs(s) > 0.3 ? 0 : 1);
-}
-// ---- your focus ----
-// focus on the target, or let go of it
-function toggleFocus() {
-  SH.focus = !SH.focus;
-  if (SH.focus && (!SH.tgt || SH.tgt.dead)) nextTarget();
-  sfx("blip", 0.2);
-}
-// the turn it adds this frame [yaw, pitch, roll]: toward where your rounds would meet the target. `busy`: your own hands are turning her
-function focusSteer(dt, busy) {
-  const F = DUEL.focus,
-    e = SH.tgt;
-  SH.handT = busy ? 0 : (SH.handT || 0) + dt;
-  const d = e && !e.dead ? Math.hypot(e.x - SH.x, e.y - SH.y, e.z - SH.z) : Infinity,
-    on = SH.focus && d < F.range && !SH.roll && SH.handT > F.idle;
-  SH.focusK = (SH.focusK || 0) + ((on ? 1 : 0) - (SH.focusK || 0)) * (1 - Math.exp(-dt * (on ? F.ease : 12)));
-  if (d === Infinity || SH.focusK < 0.01) return STILL;
-  const t = d / SHIP.slug,
-    B = SH.B,
-    a = [e.x + (e.vx - SH.vx) * t - SH.x, e.y + (e.vy - SH.vy) * t - SH.y, e.z + (e.vz - SH.vz) * t - SH.z],
-    f = dot3(a, B.f),
-    r = dot3(a, B.r),
-    u = dot3(a, B.u),
-    go = v => clamp(v * F.hold, -F.max, F.max) * SH.focusK * dt;
-  return [
-    go(Math.atan2(r, f)),
-    go(Math.atan2(u, Math.hypot(f, r))),
-    clamp(B.r[2] * 2, -1, 1) * F.level * (1 - Math.abs(B.f[2])) * SH.focusK * dt,
-  ];
-}
 // ---- your patch kits ----
 const patchesMax = () => (SF.on && SF.on.patches) ?? DUEL.patch.n;
 // mend n plates: the worst breaches first
