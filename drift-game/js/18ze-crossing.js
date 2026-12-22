@@ -62,6 +62,7 @@ function crossPut() {
     pulled: 0,
     called: 0,
     held: false,
+    sled: 0,
   });
   const again = CROSS.again;
   HD.dark = null;
@@ -312,6 +313,7 @@ on("tick", d => {
   if (CROSS.st === "battle" || CROSS.st === "shut" || CROSS.st === "in")
     P.unseen = 2; // nobody looks at you now
   else if (HOSTILE && ["ask", "walk"].includes(CROSS.st)) crossFound(CROSS.shot ? "deck-shots" : "deck-seen"); // you gave yourself away
+  crossSled();
   if (CROSS_TICK[CROSS.st]) CROSS_TICK[CROSS.st](C, d.dt);
 });
 // E waves at whoever is up there, while they wait for it
@@ -482,6 +484,14 @@ function crossStrafe(C) {
     warn: S0.warn,
     climb: door ? S0.climb : 0,
   });
+}
+// a sled of crates crosses your way and waits for you to pass (scene sled-over); once the alarm goes they hurry it to its place, and run
+function crossSled() {
+  const L = lifeOf("sled-over");
+  if (!CROSS.sled && CROSS.st === "walk" && P.x > AMBUSH_DATA.cross.sled.near) ((CROSS.sled = 1), lifeStart("sled-over"));
+  if (CROSS.sled !== 1) return;
+  L.pace = HOSTILE ? 2 : 1;
+  if (HOSTILE && L.state === "done") ((CROSS.sled = 2), (L.hidden = true), lifeStart("sled-left"));
 }
 // ---- the one at the wreck ----
 // it lies still, and nobody has got its pilot out yet

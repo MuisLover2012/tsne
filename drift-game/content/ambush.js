@@ -331,6 +331,20 @@
         finds: 2.2,
         say: [4.2, "Go on in. Get warm, if you can find warm."], // the first says it as you pass each other, so near
       },
+      // two of them with a sled of crates over the middle way: they set off once you are past `near`, along this `x`, `from` there to the `stop` where they
+      // let you pass, and on `to` its place; how far each stands from its middle (the one before it, the one behind), and the way they run `off` once the alarm goes
+      sled: {
+        near: 22.5,
+        x: 35.6,
+        from: 38.2,
+        stop: 32.2,
+        to: 21.2,
+        gap: 0.66,
+        off: [
+          [31.5, 14.5],
+          [29.5, 6.5],
+        ],
+      },
       late: [43, 48], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
       // what the crew says on the radio while you cross: past this x, this scene
       talk: [

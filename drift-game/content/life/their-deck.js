@@ -3,7 +3,7 @@
 // The patrol that comes speaks on the open channel, so everyone hears that too. Each scene is only words; the people you see are the level's guards.
 (() => {
   // the wreck as it lies (`cross.crash`), and a place in its own frame on the deck: cells ahead of its middle, cells to its right (`cross.wreck`)
-  const { crash: K, wreck: W } = AMBUSH_DATA.cross,
+  const { crash: K, wreck: W, sled: SL } = AMBUSH_DATA.cross,
     lies = Math.atan2(K.rest[1] - K.at[1], K.rest[0] - K.at[0]) + (K.turn * Math.PI) / 180,
     by = (f, r) => [K.rest[0] + Math.cos(lies) * f - Math.sin(lies) * r, K.rest[1] + Math.sin(lies) * f + Math.cos(lies) * r],
     txt = p => p.map(v => +v.toFixed(2)).join(" "),
@@ -172,6 +172,44 @@ ${gone.toFixed(1)}  hand hide
 ${(gone + 0.2).toFixed(1)}  part
       wait .05
 `);
+  // a sled of crates over the middle way (js/18ze-crossing.js crossSled): one goes backwards before it, one pushes. They stop to let you pass, a nod, and
+  // on. When the alarm goes they leave it where it stands and run (scene sled-left)
+  const X = SL.x,
+    hauler = (id, look, y, face) =>
+      `cast ${id} = look "{${look},'dark':0,'belt':14,'pack':15}" at ${X} ${y.toFixed(2)} face ${face} name "Hauler"`,
+    crew = y => `${hauler("pull", "'suit':14,'acc':3,'helmet':15,'visor':18", y - SL.gap[0], "S")}
+${hauler("push", "'suit':15,'acc':20,'helmet':14,'visor':19", y + SL.gap[1], "N")}
+cast sled = prop trolley at ${X} ${y} 0`,
+    sledTo = (y, over) => `sled slide to ${X} ${y} 0 over ${over}
+      pull walk to ${X} ${(y - SL.gap[0]).toFixed(2)} back over ${over} hold lift
+      push walk to ${X} ${(y + SL.gap[1]).toFixed(2)} over ${over} hold lift`;
+  addLifeScene(`
+scene sled-over "Their deck"
+${crew(SL.from)}
+0     pull pose lift over .1
+      push pose lift over .1
+0.1   ${sledTo(SL.stop, 5)}
+4.4   pull look at you over .5
+5     push look at you over .5
+5.8   say pull "Go on. We've got it." for 1.2
+6     pull nod
+9     pull look ahead over .4
+      push look ahead over .4
+9.4   ${sledTo(SL.to, 8.6)}
+18.1  pull pose idle over .5
+      push pose idle over .5
+18.7  wait .1
+`);
+  addLifeScene(`
+scene sled-left "Their deck"
+${crew(SL.to)}
+0.3   pull look at 60 30 1 over .3
+0.6   push run to ${[[X + 0.75, SL.to + 0.5], [X + 0.6, SL.to - 1.2], ...SL.off].map(txt).join(", ")} over 6.4
+0.9   pull run to ${SL.off.map(txt).join(", ")} over 6.2
+7     push hide
+7.1   pull hide
+7.3   wait .1
+`);
   // the airlock, held open: one at its wheel, who waves you in as you come
   const { wheel: WH } = AMBUSH_DATA.cross.door,
     hold = [WH.at[0] - 0.38, WH.at[1] + 0.04];
@@ -198,5 +236,7 @@ cast a = look "{'suit':14}" at 100 38 hidden voice woman name "Radio"
     ...Object.keys(scenes).map(scene => ({ scene, event: scene, story: true })),
     { scene: "deck-wreck", event: "deck-wreck", loop: true, story: true, acted: true },
     { scene: "deck-held", event: "deck-held", story: true, ear: 40 },
+    { scene: "sled-over", event: "sled-over", story: true, acted: true },
+    { scene: "sled-left", event: "sled-left", story: true },
   ]);
 })();
