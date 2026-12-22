@@ -33,6 +33,11 @@ cast kp = ${look.keep} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
 >9    say kp "We're out of the brown."
 >6    say kp "We're always out of the brown."
 28    wait 0.1
+28.2  part cardsee
+28.3  kp look at 10.6 7.3 0.55 over .5
+33.0  kp look free over .5
+33.6  part
+33.6  wait 0.1
 `);
   // a woman asleep on a table, a stub of a lamp by her cheek
   addLifeScene(`
@@ -60,22 +65,84 @@ cast mb = ${look.mutB} at 5.64 7.5 face W pose sit+table name "Runner" voice mid
 >0.8  say ma "Fifty and I carry."
 >3    wait 0.1
 `);
-  // one at the bar, looking into the cup
+  // one at the bar, looking into the cup (Orrin, content/quests/intro-side.js: his talk is acted by the parts after the loop;
+  // what comes of it is in content/life/side-orrin.js)
   addLifeScene(`
 scene drinker "Alone at the bar"
 cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Orrin" voice mid chat dc-drinker
+0     bd feel drunk .6
 0     bd loop perch+bar perch+bar perch+drink perch+bar every 2.4
 6     say bd "Used to be you could taste it."
->14   wait 0.1
+14.1  part hello
+14.1  bd pose perch+bar
+14.2  bd look at 7.25 5.55 0.45 over .5
+16.4  bd look at you over 1.6
+17.2  bd lean left .3 over .8
+19.0  bd react nod
+19.6  bd lean straight over .7
+19.6  bd look free over .4
+20.4  part taste
+20.4  bd pose perch+bar
+20.6  bd pose perch+drink
+20.6  bd look at 7.1 5.6 0.55 over .6
+22.0  bd pose perch+bar
+22.6  bd look at 6.75 6.0 0.25 over .7
+24.2  bd look free over .7
+24.9  part turn
+24.9  bd pose perch+bar
+25.0  bd look at you over .5
+26.4  bd lean in .25 over .8
+27.3  bd touch L 7.05 5.28 0.53 point over .35
+27.75 bd touch L 7.08 5.33 0.53 point over .2
+28.2  bd touch L 7.11 5.38 0.53 point over .2
+28.9  bd release L over .5
+29.2  bd look at 9.5 3.4 0.9 over .6
+30.6  bd look free over .6
+31.4  bd lean straight over .5
+32.2  bd look at 4.0 5.6 0.7 over .45
+33.1  bd look free over .45
+33.2  bd lean in .9 over .8
+34.0  bd feel wary .8 over .4
+34.8  bd react stumble for .7
+34.9  bd touch L 7.06 5.3 0.516 flat over .25
+34.9  bd lean in .5 over .4
+36.0  bd lean straight over .9
+36.0  bd feel drunk .6 over .6
+36.4  bd release L over .6
+37.2  part well
+37.2  bd pose perch+bar
+37.3  bd look at you over .5
+38.2  bd touch L 7.07 5.32 0.53 point over .35
+38.9  bd release L over .5
+39.0  bd react nod
+39.6  bd look free over .4
+40.2  part saw
+40.2  bd pose perch+bar
+40.3  bd lean in .4 over .7
+40.3  bd look at you over .5
+42.0  bd lean straight over .7
+42.0  bd look free over .4
+42.9  part after
+42.9  bd pose perch+bar
+43.0  bd look at you over .8
+44.4  bd react nod
+45.4  bd look free over .5
+46.0  part
+46.0  wait 0.05
 `);
-  // a hooded smoker on the bench along the back wall
+  // a hooded smoker at the leaner's table, on the chair across it from the wall
   addLifeScene(`
 scene smoker "On the bench"
-cast hd = ${look.hood} at 10.6 6.86 face S pose sit+rest name "Runner" voice high chat dc-smoker
+cast hd = ${look.hood} at 11.5 5.14 face N pose sit+rest name "Runner" voice high chat dc-smoker
 0     hd loop sit+rest sit+lips sit+rest sit+rest every 1.7
 0     hd feel bored .8
 9     say hd "Ten months. Not one run."
 >14   wait 0.1
+26    part cardsee
+26.4  hd look at 10.6 7.3 0.55 over .6
+30.8  hd look free over .5
+31.4  part
+31.4  wait 0.1
 `);
   // someone leaning on the barrel table, waiting for nothing
   addLifeScene(`

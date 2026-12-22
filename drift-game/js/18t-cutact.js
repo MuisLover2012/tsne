@@ -609,7 +609,8 @@ function carryAt(sc, a, q, t) {
     B = sc.actors[q.by],
     st = CARRY[q.style],
     sg = q.left ? -1 : 1,
-    U = posePre(actLegs(H), null).U,
+    step = stairWalk(B, H), // on steps the body takes the stair's legs and sits lower (actPose), and what it carries with it
+    U = posePre(step ? stairLegs(step) : actLegs(H), null).U,
     m = a.look,
     hgt = m.Z * m.s;
   let fwd = st.at[1];
@@ -617,10 +618,11 @@ function carryAt(sc, a, q, t) {
     // held out to someone: as far toward them as leaves them room to take it
     const O = actorAt(sc, q.toward, t),
       d = Math.hypot(O.x - H.x, O.y - H.y);
-    fwd = clamp((d * 0.5) / (PSY * VS), 11, 17);
+    fwd = clamp((d * 0.5) / (PSY * VS * (H.size || 1)), 11, 17);
   }
   const p = bodyPoint(actFrame(B, H), U, [st.at[0] * sg, fwd, st.at[2]]);
-  return { x: p[0], y: p[1], z: p[2] - hgt / 2, fa: H.fa + st.yaw * sg, hid: st.hidden ? 1 : 0 };
+  const drop = step && step.k ? (STAIR.rise / 2) * step.k : 0;
+  return { x: p[0], y: p[1], z: p[2] - hgt / 2 - drop, fa: H.fa + st.yaw * sg, hid: st.hidden ? 1 : 0 };
 }
 // a point on a thing's surface for a hand, found on its real voxels and kept with the model: p (in its grid), n (the
 // way into it), kind, and wrap (half its thickness there, in a person's grid voxels, for a hand that closes round it)
@@ -741,7 +743,7 @@ function actArms(s, M) {
 function walkStride(s) {
   const edge = Math.min(s.dist, s.wlen - s.dist) / ACT.ramp,
     full = clamp((s.wspd || 0.9) / 0.95, 0.55, 1.1);
-  return [(s.dist / (ACT.cycle * full)) % 1, Math.round(full * smooth01(edge) * (1 - (s.halt || 0)) * 20) / 20]; // (halt: stopped in the middle of a walk, 18v)
+  return [(s.dist / (ACT.cycle * full * (s.size || 1))) % 1, Math.round(full * smooth01(edge) * (1 - (s.halt || 0)) * 20) / 20]; // (halt: stopped in the middle of a walk, 18v)
 }
 // the legs' name this frame: a moment of the walk, or what the pose says
 function actLegs(s) {
@@ -1001,7 +1003,7 @@ function handGoal(sc, me, side, q, t) {
       // the fingers: across to the other side for the far face, down for a hanging carry, else the way they face
       f = c.kind === "front" ? mul3(right, -side) : c.kind === "hang" ? [0, 0, -1] : c.kind === "back" ? [0, 0, 1] : fw,
       shape = q.shape || { under: "cup", hang: "grip" }[c.kind] || "flat";
-    return { at: frameWorld(F, c.p), n, f, shape, wrap: c.wrap };
+    return { at: frameWorld(F, c.p), n, f, shape, wrap: c.wrap / (me.size || 1) };
   }
   if (g.who) {
     const B = castBody(sc, g.who, actorAt(sc, g.who, t), t),
@@ -1132,7 +1134,7 @@ function actPose(sc, a, s, t, bare) {
     step = stairWalk(a, s),
     legs = step ? stairLegs(step) : actLegs(s),
     stand = legs === "idle" && !s.mv,
-    seat = legs === "sit" || legs === "perch",
+    seat = legs === "sit" || legs === "perch" || legs.startsWith("floor"),
     BW = [0.88, 1, 1.12][a.look.build ?? 1],
     o = {
       lean: M.lean,
@@ -1149,6 +1151,7 @@ function actPose(sc, a, s, t, bare) {
       see: 0,
     };
   let [rows, handPose] = actArms(s, M);
+  if (legs.startsWith("floor")) o.lean += POSES[legs].sp[0]; // back against what is behind them (or leaning into getting up)
   // breathing: the shoulders rise and the chest opens a little with each breath in
   const br = 0.5 - 0.5 * Math.cos(2 * PI * (live * M.breath[0] + seed));
   o.shrug[0] += M.breath[1] * br;
@@ -1238,6 +1241,7 @@ function actPose(sc, a, s, t, bare) {
   let U = posePre(legs, rig).U;
   if (!bare && s.hands) {
     const b = actFrame(a, s);
+    if (step && step.k) b.oz -= (STAIR.rise / 2) * step.k; // (the hands are solved where the body will be drawn)
     rows = (rows || ARM_POSES.down).map(r => [...r]);
     const goals = actGoals(sc, a, s, t, rows, b, posePre(legs, null).U);
     if (goals[0] || goals[1]) {
@@ -1317,7 +1321,7 @@ function actBuild(a, legs, rows, head, rig, fine) {
       hip: rig.hip.map(v => r(v, 4 * c)),
       shrug: rig.shrug.map(v => r(v, 4 * c)),
       squat: r(rig.squat || 0, 4),
-      far: rig.spine[0] > 0.15 || rig.squat > 3 || !!(A && A.some(p => p[1] > 11.5)),
+      far: rig.spine[0] > 0.15 || rig.squat > 3 || legs.startsWith("floor") || !!(A && A.some(p => p[1] > 11.5)),
       hands: rig.hands.map(
         h =>
           h && {

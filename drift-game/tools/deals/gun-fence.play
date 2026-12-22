@@ -1,0 +1,21 @@
+# the warden's piece, off the books, with the warden pair walking by
+level well
+at 10.2 7.0
+look fence.fn
+wait 1
+talk
+wait 3
+pick Whose?
+wait 7
+pick Four cells
+look off
+wait 9
+look 9.66 6.33 0.56
+wait 1.55
+still palm
+wait 3.45
+still rag
+do Take it
+wait 3
+until over
+wait 1

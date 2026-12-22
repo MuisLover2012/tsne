@@ -6,7 +6,7 @@
 //   level ID               the room (js/18u introGo); first line
 //   quest ID N | ID out X  a side quest at step N, or ended with X          cells N      stat nrv 1     run JS   any code in the page
 //   at X Y                 stand there                                      crouch on|off
-//   look WHAT [over S]     turn your eyes: scene.cast (their face), scene.cast.hands, or X Y Z; it stays on them
+//   look WHAT [over S]     turn your eyes: scene.cast (their face), scene.cast.hands, or X Y Z; it stays on them (look off: your own)
 //   walk X Y               go there (your eyes stay where they look)        wait S
 //   talk WHAT              E on them: starts their talk                     pick TEXT    wait for the answers, say the one with TEXT
 //   do TEXT                wait for a prompt with TEXT, press E             until over   wait until the deal is over
@@ -32,7 +32,10 @@ function kit() {
     if (!isNaN(+w[0])) return w.slice(0, 3).map(Number);
     const [scene, id, part] = w[0].split("."),
       ids = [scene, ...(DEAL.id ? [DEAL.id] : [])], // the deal that took over from their scene has the same people
-      L = ids.map(lifeOf).filter(q => q && q.sc.actors[id] && !q.hidden).pop();
+      L = ids
+        .map(lifeOf)
+        .filter(q => q && q.sc.actors[id] && !q.hidden)
+        .pop();
     if (!L) return at.last || null;
     const q = actorAt(L.sc, id, L.t),
       low = q.down || /sit|crouch|floor/.test(q.pose || "") ? 0.52 : 0.74;
@@ -53,7 +56,7 @@ function kit() {
     if (cmd === "look" && first) {
       const i = w.indexOf("over");
       at.over = i > 0 ? +w[i + 1] : 0.4;
-      at.look = w.slice(1, i > 0 ? i : undefined);
+      at.look = w[1] === "off" ? null : w.slice(1, i > 0 ? i : undefined);
     }
     for (const k in keys) if (k !== "KeyC") keys[k] = false;
     if (cmd === "walk") {
@@ -92,14 +95,21 @@ function kit() {
       const t = w.slice(1).join(" "),
         i = TALK.p && TALK.shown ? TALK.opts.findIndex(o => o[0].includes(t)) : -1;
       if (i >= 0 && window.stepT > 0.8) (note("You: " + TALK.opts[i][0]), talkPick(i), (done = true));
-      else if (TALK.shown && i < 0 && window.stepT > 3) throw new Error("no answer with: " + t + " in " + TALK.opts.map(o => o[0]).join(" | "));
+      else if (TALK.shown && i < 0 && window.stepT > 3)
+        throw new Error("no answer with: " + t + " in " + TALK.opts.map(o => o[0]).join(" | "));
     } else if (cmd === "do") {
-      if (pr.includes(w.slice(1).join(" ")) && window.stepT > 0.5 && promptCB) (note("pressed E: " + pr), promptCB(), (done = true));
+      if (pr.includes(w.slice(1).join(" ")) && window.stepT > 0.5 && promptCB)
+        (note("pressed E: " + pr), promptCB(), (done = true));
     } else if (cmd === "until") done = !DEAL.id;
     else if (cmd === "still") done = true;
     return done;
   };
+  // toasts go by the game's clock here, not the machine's
+  const toastWas = toast;
+  let toastEnd = 0;
+  toast = (s, t = 1.5, ...more) => (toastWas(s, 1e6, ...more), (toastEnd = TIME + t));
   window.playDraw = () => {
+    if (toastEnd && TIME > toastEnd) ((toastEnd = 0), ($("toast").style.display = "none"));
     (MODES[MODE] || MODES.walk).draw(1 / 60);
     present();
   };
@@ -174,7 +184,7 @@ function kit() {
       const t = f / 60,
         inside = t >= FROM && t <= TO,
         tile = inside && t >= next - 1e-6,
-        draw = tile || (MP4 && inside && f % 2 === 0) || w[0] === "still" || f % 20 === 0; // (now and then anyway: bodies are placed as they are drawn)
+        draw = tile || (MP4 && inside && f % 2 === 0) || w[0] === "still" || f % 4 === 0; // (now and then anyway: bodies are placed as they are drawn)
       let r;
       try {
         r = await pg.evaluate(
@@ -190,17 +200,24 @@ function kit() {
         bad = true;
         break play;
       }
-      for (const s of r.log) console.log(`${t.toFixed(1).padStart(6)}s ${(r.state || "").padEnd(18)} ${s.replace(/^\S+\s+/, "")}`);
+      for (const s of r.log)
+        console.log(`${t.toFixed(1).padStart(6)}s ${(r.state || "").padEnd(18)} ${s.replace(/^\S+\s+/, "")}`);
       if (MP4 && inside && f % 2 === 0) ff.stdin.write(await pg.screenshot({ type: "jpeg", quality: 92 }));
       if (tile) {
         next += EVERY;
         const shot = path.join(tiles, String(n++).padStart(4, "0") + ".jpg");
-        await pg.evaluate(s => {
-          const d = document.getElementById("playTag") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "playTag" }));
-          d.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#000;color:#fff;font:22px monospace;padding:4px 8px";
-          d.textContent = s;
-          d.hidden = false;
-        }, `${t.toFixed(1)}s ${r.state}`);
+        await pg.evaluate(
+          s => {
+            const d =
+              document.getElementById("playTag") ||
+              document.body.appendChild(Object.assign(document.createElement("div"), { id: "playTag" }));
+            d.style.cssText =
+              "position:fixed;left:0;top:0;z-index:99999;background:#000;color:#fff;font:22px monospace;padding:4px 8px";
+            d.textContent = s;
+            d.hidden = false;
+          },
+          `${t.toFixed(1)}s ${r.state}`,
+        );
         await pg.screenshot({ path: shot, type: "jpeg", quality: 85 });
         await pg.evaluate(() => (document.getElementById("playTag").style.display = "none"));
       }
@@ -224,7 +241,16 @@ function kit() {
   await b.close();
   // sheets of 4 across, 24 a sheet
   if (n) {
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(tiles, "%04d.jpg"), "-vf", "scale=640:-1,tile=4x6", path.join(OUT, NAME + "-%02d.png")]);
+    execFileSync("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      path.join(tiles, "%04d.jpg"),
+      "-vf",
+      "scale=640:-1,tile=4x6",
+      path.join(OUT, NAME + "-%02d.png"),
+    ]);
     console.log(`sheets: ${path.join(OUT, NAME)}-01.png .. (${n} frames, one every ${EVERY} s)`);
   }
   console.log(`${(f / 60).toFixed(1)} s played`);

@@ -5,18 +5,42 @@
 (() => {
   if (typeof addQuest !== "function" || typeof addChat !== "function") return;
   const PRICE = { buy: 10, haggle: 8, stolen: 4 }, // cells for each way
+    WHY = { buy: "the old sidearm", haggle: "the old sidearm, haggled", stolen: "a warden's sidearm" },
     Q = () => questOf("gun"),
     open = () => Q().at && !Q().out, // the quest is on and not yet done
-    // pay and finish the quest, or say what is missing
-    deal = (out, why) => () =>
-      S.cr < PRICE[out]
-        ? `That's ${S.cr}. It's ${PRICE[out]}. Come back with the rest.`
-        : (questCells(-PRICE[out], why), questSet("gun", 0, out), null);
+    // start what you chose playing out (18wb), or say what is missing. The cells go and the quest ends as the things change hands
+    pick = (out, scene, first) => () => {
+      if (S.cr < PRICE[out]) return `That's ${S.cr}. It's ${PRICE[out]}. Come back with the rest.`;
+      if (first) lifeStart(first);
+      return void dealPlay(scene);
+    },
+    pay = out => () => questCells(-PRICE[out], WHY[out]),
+    done = out => () => questSet("gun", 0, out),
+    // the compass: the shop's door from the Well, the keeper once you are in
+    mark = () => {
+      if (LEVEL.id === "well") return { x: 10.5, y: 3 };
+      return LEVEL.id === "shop-pawn" ? lifeSpot("pawnIn", "pk") || lifeSpot(DEAL.id, "pk") : null;
+    };
+  addDeal("pawnbuy", {
+    from: ["pawnIn", "pawnSold"],
+    gates: { "give-ca-cb": pay("buy"), grab: done("buy") },
+    asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
+  });
+  addDeal("pawnhag", {
+    from: ["pawnIn", "pawnSold"],
+    gates: { "give-ca-cb": pay("haggle"), grab: done("haggle") },
+    asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
+  });
+  addDeal("fencedeal", {
+    from: "fence",
+    gates: { "give-c4": pay("stolen"), grab: done("stolen") },
+    asks: { grab: [{ t: "Take it", at: "rag", hands: "takegun", with: ["wardrag"] }] },
+  });
   addQuest({
     id: "gun",
     n: "A sidearm for the drive",
     d: "The man at the Dry Cell has a run for you: a ship, a crate, three lanes. He won't take an unarmed runner. The pawn counter by the bar has an old sidearm on a hook, and the Well has other sellers.",
-    steps: [["Get a sidearm (the pawn counter in the Well)", () => lifeSpot("pawn", "pk")]],
+    steps: [["Get a sidearm (the pawn counter in the Well)", mark]],
     outs: {
       buy: "You bought the pawn counter's old sidearm for ten cells.",
       haggle: "You talked the pawn keeper down to eight cells for the old sidearm.",
@@ -28,10 +52,15 @@
     const out = Q().out,
       nerve = rankOf("nrv") >= 1;
     if (out === "buy" || out === "haggle")
-      return { text: "Mind the kick. It's older than the hull it hangs in. ...Than it hung in.", opts: [["I will.", null]] };
+      return {
+        text: "Mind the kick. It's older than the hull it hangs in. ...Than it hung in.",
+        part: "sold",
+        opts: [["I will.", null]],
+      };
     if (!open())
       return {
         text: "Pawn. Boots, tools, regrets.",
+        part: "pre",
         opts: [
           [
             "What's on the hook?",
@@ -43,13 +72,9 @@
     return {
       text: "Pawn. ...The sidearm? Older than the hull it hangs in. Fires, mostly. Ten cells.",
       opts: [
-        ["Ten cells. Here.", "Count them where I can see them.", deal("buy", "the old sidearm")],
+        ["Ten cells. Here.", null, pick("buy", "pawnbuy")],
         nerve
-          ? [
-              "(Nerve) The grip's cracked. Eight.",
-              "...Eight. And stop looking at me like that.",
-              deal("haggle", "the old sidearm, haggled"),
-            ]
+          ? ["(Nerve) The grip's cracked. Eight.", null, pick("haggle", "pawnhag")]
           : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or the hook."],
         ["Not now.", null],
       ],
@@ -65,8 +90,9 @@
           "Whose?",
           {
             text: "A warden's. He doesn't need it. He's asleep. ...Mostly. Four cells, and you never saw me.",
+            part: "whose",
             opts: [
-              ["Four cells. Here.", "Gone. The plaza was empty.", deal("stolen", "a warden's sidearm")],
+              ["Four cells. Here.", null, pick("stolen", "fencedeal", "wardenpass")],
               ["No.", "Your loss. Wardens always keep spares."],
             ],
           },

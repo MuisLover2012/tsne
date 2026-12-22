@@ -12,7 +12,7 @@ const CUT_SPEED = { walk: 0.9, run: 2.5, sneak: 0.55, fly: 6 },
   CUT_STEP = 2.4;
 // poses an actor can hold: the standing ones every person has, and the gestures in ARM_POSES (03-voxels)
 const CUT_POSES = ["idle", "aim", "crouch", "crouchAim", "half", "halfAim", "jump", "slide"],
-  CUT_LEGS = [...CUT_POSES, "sit", "perch"]; // what the legs can do under an arm pose (LEGS+ARMS: perch+slump)
+  CUT_LEGS = [...CUT_POSES, "sit", "perch", "floor", "floorhalf", "floorup"]; // what the legs can do under an arm pose (LEGS+ARMS: perch+slump)
 const COMPASS = { E: 0, SE: 45, S: 90, SW: 135, W: 180, NW: 225, N: 270, NE: 315 };
 
 // add a scene from its script text; it is checked when it is first played
@@ -331,6 +331,7 @@ function castActor(sc, c) {
   if (x === undefined) bad(`say where ${c.id} starts: cast ${c.id} = ${c.src} at X Y`);
   if (o.face) fa = dirOf(sc, o.face, { x, y }, 0, bad);
   a.init = { x, y, fa: fa || 0, pose: o.pose || "idle", vis: !o.hidden, ph: 0, mv: false, mode: null, ck: 0, talk: 0 };
+  if (!(a.ship || a.prop || a.item) && a.look.size) a.init.size = a.look.size; // a child (03 voxPerson)
   if (a.ship || a.prop || a.item) a.init.z = (o.at && placeOf(sc, o.at, 0, bad).z) || 0;
   else if (o.up) a.init.up = o.up; // standing up on something (a stage): raised this far
   if (o.torch) a.init.torch = "on"; // a torch on the gun (18r)
@@ -532,7 +533,7 @@ function actorAt(sc, id, t) {
       // nod: two dips, the second smaller; tilt: eases over, holds, eases back
       if (c.v === "nod") s.nod = 0.075 * Math.sin(k * Math.PI * 2) ** 2 * (1 - k * 0.45);
       else s.tilt = 0.07 * c.side * Math.min(1, (k * (c.t1 - c.t0)) / 0.35, ((1 - k) * (c.t1 - c.t0)) / 0.35);
-    } else if (c.pts && a.prop) {
+    } else if (c.pts && (a.prop || (a.item && c.v === "slide"))) {
       const ke = EASE[c.ease](k);
       s.x = c.pts[0].x + (c.pts[1].x - c.pts[0].x) * ke;
       s.y = c.pts[0].y + (c.pts[1].y - c.pts[0].y) * ke;
@@ -562,7 +563,7 @@ function actorAt(sc, id, t) {
         s.pitch = Math.atan2(q.z - p.z, Math.hypot(q.x - p.x, q.y - p.y));
       }
       if (Math.hypot(q.x - p.x, q.y - p.y) > 0.01) s.fa = Math.atan2(q.y - p.y, q.x - p.x) + (c.back ? PI : 0);
-      s.ph = c.len * k * CUT_STEP * (c.back ? -1 : 1);
+      s.ph = (c.len * k * CUT_STEP * (c.back ? -1 : 1)) / (s.size || 1);
       s.back = c.back;
       s.dist = c.len * ke; // how far along, of how far, and how fast: for a real walk's steps (18t)
       s.wlen = c.len;
@@ -649,10 +650,12 @@ const headZ = s =>
   s.z !== undefined || s.hz !== undefined
     ? (s.hz ?? s.z)
     : (s.up || 0) +
-      NECK_Z +
-      0.06 -
-      (s.pose.startsWith("sit") || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0) -
-      (s.pose.startsWith("perch") ? PERCH_DROP * PS * VS : 0);
+      (NECK_Z +
+        0.06 -
+        (s.pose.startsWith("sit") || s.pose.startsWith("crouch") || s.mode === "sneak" ? 0.13 : 0) -
+        (s.pose.startsWith("perch") ? PERCH_DROP * PS * VS : 0) -
+        (s.pose.startsWith("floor") ? FLOOR_DROP * PS * VS : 0)) *
+        (s.size || 1);
 // the camera at time t: { x, y, h, a, sl (how far it looks up or down, as a slope), zm }
 function camAt(sc, t) {
   let i = -1;
@@ -840,6 +843,7 @@ function actorModel(a, s) {
 function poseParts(p) {
   if (p.includes("+")) return p.split("+");
   if (p === "sit" || p === "perch") return [p, p];
+  if (p.startsWith("floor")) return [p, "lap"];
   return ["idle", ARM_POSES[p] ? p : null];
 }
 const armName = p => (p === "idle" ? "down" : p);
@@ -891,7 +895,7 @@ function drawCast() {
     }
     if (!voxSeen(s.x, s.y, 0.8)) continue; // out of the picture: not worked out at all
     const b = castBody(sc, id, s, CUT.t);
-    if (!s.down) floorShadow(b.x, b.y, 0.2);
+    if (!s.down) floorShadow(b.x, b.y, 0.2 * (s.size || 1));
     VMARK = 2; // marked as the cast's pixels, for the rim light (18r)
     drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean);
     VMARK = true;

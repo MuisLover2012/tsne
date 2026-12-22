@@ -40,6 +40,7 @@ function questLog() {
 function questCells(n, why) {
   S.cr += n;
   sfx("tink", 0.6);
+  if (DEAL.id) return; // (you see it change hands, and the count beside your purse)
   toast((n > 0 ? "+" : "") + n + " cells" + (why ? ": " + why : ""), 2.4);
 }
 saveable(

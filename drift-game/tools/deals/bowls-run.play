@@ -1,0 +1,24 @@
+# "Run. She's coming."
+level well
+quest bowls 1
+run document.head.insertAdjacentHTML("beforeend","<style>#toast{display:none!important}</style>")
+at 10.3 8.6
+look pim.pm
+wait 0.5
+talk
+wait 4
+pick Run. She's coming
+wait 1.5
+still up
+wait 2
+still off
+look pim.pm over 0.6
+wait 2
+wait 0.1
+wait 3
+still stair
+until over
+wait 1
+look 9.2 9.1 0.2
+wait 1
+still gone

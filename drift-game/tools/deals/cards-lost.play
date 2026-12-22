@@ -1,0 +1,22 @@
+# High card, played straight: stand across from him, watch the deal, turn your card
+level dry-cell
+cells 10
+at 10.6 6.7
+look kesh.ks
+wait 1
+still before
+talk kesh.ks
+pick Deal me in
+look 10.6 7.13 0.38 over .5
+wait 3
+look 10.6 7.12 0.42 over .6
+wait 9
+still laid
+look 10.56 7.015 0.35 over .5
+wait 1.5
+do Turn your card
+wait 3
+look 10.6 7.12 0.42 over .6
+until over
+wait 1
+still after

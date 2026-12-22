@@ -1,0 +1,14 @@
+# "He had nothing."
+level well
+quest bowls 2
+cells 0
+run document.head.insertAdjacentHTML("beforeend","<style>#toast{display:none!important}</style>")
+at 11.35 14.4
+look 11.47 15.2 0.45
+wait 0.5
+talk
+wait 3
+pick He had nothing
+wait 2.5
+still nothing
+wait 2

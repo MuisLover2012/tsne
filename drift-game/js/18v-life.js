@@ -376,7 +376,7 @@ function lifeShadows() {
     if (Math.hypot(L.at[0] - P.x, L.at[1] - P.y) > 26 || L.hidden) continue;
     for (const id of L.sc.order) {
       const s = actorAt(L.sc, id, L.t);
-      if (s.vis && !s.down && !L.sc.actors[id].prop && !L.sc.actors[id].item) floorShadow(s.x, s.y, 0.2);
+      if (s.vis && !s.down && !L.sc.actors[id].prop && !L.sc.actors[id].item) floorShadow(s.x, s.y, 0.2 * (s.size || 1));
     }
   }
 }

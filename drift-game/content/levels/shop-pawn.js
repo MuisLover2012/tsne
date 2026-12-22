@@ -1,13 +1,13 @@
 // ===== Level: the pawn shop, behind the pawn counter's door in the north wall of the Well =====
-// A low back room, 6 x 5 cells, yellow lamplight in pools. A wire cage runs across it with a hatch in it (the keeper's boy works behind
-// the hatch under a hanging lamp); behind the cage shelves of pawned things with tags on them and, lit from above, a hull suit on a rack
+// A low back room, 6 x 5 cells, yellow lamplight in pools. A wire cage runs across it with a hatch in it (the keeper works behind
+// the hatch under a hanging lamp, an old pistol on a hook beside them: content/life/side-gun.js); behind the cage shelves of pawned things with tags on them and, lit from above, a hull suit on a rack
 // (the player's own: E reads its tag). On your side of the cage the floor is broken up: a tall dark stack by the door, a line of tagged
 // goods on cords at head height, a trolley and a case of unredeemed things. The old relic tech sits on the east wall, a dead console and
 // a cracked screen, one faint teal light in them. A steam leak and a drip.
 //
 //   x:   0   1   2   3   4   5   6   7
 //  y=1   #  [shelves ......... ][screen]  [panel]     the north wall: shelves, the cracked screen, a panel
-//  y=2   #   . [suit] .   P   .    .   [console]       P: Tamo, behind the hatch; suit: the hull suit on its rack, in the show window
+//  y=2   #   . [suit] .   P   .    .   [console]       P: the keeper, behind the hatch; suit: the hull suit on its rack, in the show window
 //  y=3   #  [lockers][SHOW][cage][HATCH][cage] . [chest] the cage: a counter front, wire over it; the flap at the east end is open
 //  y=4   #  [stack] . [goods on cords] . [trolley] [bench]
 //  y=5   #  [stack] .   .   @   .   .   .  [heap]      @: where you stand coming in
@@ -64,10 +64,11 @@
       ["ventRound", 1.03, 2.5, 0, 0.9],
     ],
     lamps: [
-      { x: 4.5, y: 2.2, r: 3.4, i: 3.6, z: 1.0, c: YEL, hang: true }, // over the keeper's boy behind the hatch: the key
+      { x: 4.5, y: 2.2, r: 3.4, i: 3.6, z: 1.0, c: YEL, hang: true }, // over the keeper behind the hatch: the key
       { x: 2.5, y: 2.7, r: 1.7, i: 2.8, z: 1.0, c: [255, 238, 205], cone: false }, // on the suit in its window, a cleaner white
       { x: 3.4, y: 4.7, r: 2.8, i: 1.3, z: 1.0, c: YEL, hang: true, fl: "buzz" }, // over the goods on their cords
       { x: 6.4, y: 2.8, r: 1.9, i: 1.2, z: 0.7, c: RELIC, cone: false }, // the relic console, still faintly alive
+      { x: 4.15, y: 3.2, r: 0.9, i: 1.6, z: 0.85, c: [255, 225, 170], cone: false }, // on the old pistol on its hook by the hatch
     ],
     reads: [
       {

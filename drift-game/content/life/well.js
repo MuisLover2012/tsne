@@ -136,8 +136,6 @@
       hand: "cig",
       coat: true,
     }),
-    pawn: L({ skin: 13, hair: 12, style: "bald", suit: 11, dark: 15, acc: 22, beard: 12, bst: "full", build: 2, ...COAT }),
-    fence: L({ skin: 12, hair: 13, style: "short", suit: 6, dark: 14, acc: 10, brow: "thin", ...COAT, hood: 6 }),
     keeper: L({ skin: 4, hair: 13, style: "short", suit: 10, dark: 15, acc: 13, beard: 13, bst: "full", build: 2 }),
     buyer: L({ skin: 12, hair: 15, style: "bun", suit: 2, dark: 15, acc: 3, brow: "thin" }),
     preach: L({ skin: 3, hair: 12, style: "long", suit: 12, dark: 15, acc: 4, beard: 12, bst: "full", ...COAT, hood: 13 }),
@@ -430,18 +428,69 @@ ${cast("bg", "beggar", P(18.7, 27.4), P(16.5, 25.5), "Beggar", "oldwoman", "pose
   const SH = G.shops,
     sa = (id, o, a = 0) => xy(SH[id].at(o, a)),
     stool = G.stools[0];
-  // the noodle counter: the cook behind it, someone eating on a stool
-  addLifeScene(`
-scene noodle "The noodle counter"
-${cast("ck", "cook", sa("noodle", -0.5), sa("noodle", 1), "Tamsa", "low", "pose work")}
+  // the noodle counter: Tamsa behind it stirring her pot, someone eating on a stool. Her people and the stirring are shared with the
+  // deals of her job (content/life/side-bowls.js), which start as this stands
+  const BOWLS = (globalThis.BOWLS = globalThis.BOWLS || {}),
+    pot = [11.51, 15.27];
+  BOWLS.noodle = `
+${cast("ck", "cook", P(11.5, 15.465), sa("noodle", 1), "Tamsa", "low", "pose work")}
 ${cast("et", "eater", xy(stool), sa("noodle", -0.5), "Runner", "mid", "pose perch+bar")}
+cast pot = item noodlepot at ${P(...pot)} 0.469
+cast lad = item ladle at ${P(pot[0] + 0.01, pot[1])} 0.486
 0     ck feel calm .8
-0     et loop perch+bar perch+bar perch+drink perch+bar every 2.4
+0     ck touch R lad top grip over .01
+0     et loop perch+bar perch+bar perch+drink perch+bar every 2.4`;
+  // the ladle never stops: round the pot once in 1.6 s, from t0 to t1 (both a whole number of turns, so it ends where it began)
+  BOWLS.stir = (t0, t1) => {
+    let out = "";
+    for (let i = 1; i <= Math.round((t1 - t0) / 0.1); i++) {
+      const a = ((i * 0.1) / 1.6) * 2 * Math.PI;
+      out += `${(t0 + i * 0.1).toFixed(2)} lad at ${P(pot[0] + 0.01 * Math.cos(a), pot[1] + 0.01 * Math.sin(a))} 0.486\n`;
+    }
+    return out;
+  };
+  // after the loop: what she does for a line of a talk with you (`part`, LIFE.md). `dead`: the cell she was paid with, up between two
+  // fingers for you to see, and down on the counter, where it stays
+  addLifeScene(`
+scene noodle "The noodle counter"${BOWLS.noodle}
+cast dc = item deadcell at 11.30 15.40 0.34 hidden
 2     say ck "Noodles. Hot. One cell." for 1.8
 6     say et "What's the stock today?" for 1.6
 8     say ck "Same as every day." for 1.6
 10.2  say et "That's what worries me." for 1.8
+${BOWLS.stir(0, 16)}
 16    wait 0.1
+16.2  part dead
+16.3  ck look free over .4
+${BOWLS.stir(16.2, 27.4)}
+19.5  dc show
+19.5  ck hold dc offer left
+19.6  ck look at dc over .4
+20.4  ck hold dc twofingers left over .8
+20.5  ck look free over .5
+23.2  ck hold dc twofingers left over .1
+23.4  ck look at 11.465 15.11 0.47 over .4
+23.3  ck touch L dc top flat over .3
+23.6  ck push dc to 11.43 15.11 0.469 left over .5
+24.4  sfx tink vol .8 at 11.43 15.11
+24.45 emit bowlcell
+24.45 dc hide
+25.2  ck look free over .5
+27.6  part again
+27.7  ck look free over .5
+${BOWLS.stir(27.6, 29.2)}
+29.3  part boy
+29.4  ck look at 9.2 9.1 0.3 over .7
+29.5  ck touch L 11.22 15.2 0.6 point over .6
+${BOWLS.stir(29.3, 34.1)}
+31.6  ck release L over .5
+32.4  ck look free over .6
+34.2  part nothing
+34.3  ck look at 9.2 9.1 0.3 over .9
+${BOWLS.stir(34.2, 37.4)}
+37.0  ck look free over .8
+37.6  part
+37.7  wait 0.05
 `);
   // the water kiosk: someone at its hatch; the repair shop: the mender of machines at her bench inside its bay
   addLifeScene(`
@@ -473,21 +522,6 @@ ${cast("pb", "pbuyer", sa("parts", 0.45), sa("parts", -0.62), "Runner", "mid")}
 7.8   say tr "It is down here." for 1.4
 9.6   pb react sigh
 15    wait 0.1
-`);
-  // the pawn keeper at his counter's door, and a man by the west pillar who sells what he should not (content/quests/intro-gun.js)
-  addLifeScene(`
-scene pawn "The pawn counter"
-${cast("pk", "pawn", sa("pawn", 0.3, 0.95), sa("pawn", 2, 0.95), "Pawn keeper", "old", "pose cross")}
-0     pk feel tired .7
-4     say pk "Boots. Tools. Regrets. Nothing for free." for 2.4
-12    wait 0.1
-`);
-  addLifeScene(`
-scene fence "A man who sells off the books"
-${cast("fn", "fence", P(9.4, 6.2), P(12, 6.4), "Runner", "low", "pose cross")}
-0     fn feel wary .7
-5     say fn "...Psst." for 1.2
-12    wait 0.1
 `);
   // the job boards beside the bar: a runner reading them; the east row's stall keepers
   addLifeScene(`
@@ -558,8 +592,6 @@ music tired at ${xy(bd.out)} vol .5 muffled
     { scene: "repair", near: [...SH.repair.at(1), 13], loop: true },
     { scene: "parts", near: [...SH.parts.at(1), 13], loop: true },
     { scene: "board", near: [...SH.board.at(1), 13], loop: true },
-    { scene: "pawn", near: [...SH.pawn.at(1), 13], loop: true },
-    { scene: "fence", near: [9.4, 6.2, 13], loop: true },
     { scene: "eastrow", near: [sC.x, 6.4, 14], loop: true },
     { scene: "dockgate", near: [gate[0] - 3, gate[1], 7], loop: true },
     { scene: "dockpass", event: "dockpass", loop: true },

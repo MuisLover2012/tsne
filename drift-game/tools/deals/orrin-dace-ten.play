@@ -1,0 +1,18 @@
+# Orrin's thirty: Dace counts out ten
+level well
+quest orrin 1
+cells 7
+at 18.9 10.5
+look dace.dc over 0.6
+wait 2
+walk 20.55 10.25
+wait 1.5
+talk dc
+pick Orrin. He wants
+pick I'll take it
+look 21.13 10.2 0.5 over 0.8
+do Take the cells
+wait 1
+look dace.dc over 0.8
+until over
+wait 1.5

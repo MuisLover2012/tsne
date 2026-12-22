@@ -8,7 +8,8 @@
 // handShow(done): you draw your sidearm, turn it over for them to look at, and put it away; done() once they have seen it.
 const HANDOVER = {
   on: null, // { kind, things, at, done, wait, touched }
-  reach: 0.4, // cells from your eye to the thing, at most, before a hand goes out (an arm and a lean)
+  reach: 0.48, // cells from your eye to the thing, at most, before a hand goes out (an arm and a lean)
+  across: 0.55, // (a move of your own, handDo, reaches over a table: what stands between you keeps you further off)
   pace: 1.5, // how fast you step up to it, cells a second, and for how long at most
   patience: 1.4,
   far: 0.95, // further off than this at the end of it: no hands, it is just done
@@ -63,7 +64,7 @@ function handoverTick(dt) {
     dx = x - P.x,
     dy = y - P.y,
     d = Math.hypot(dx, dy);
-  if (d <= HANDOVER.reach || (G.wait += dt) > HANDOVER.patience) {
+  if (d <= (G.kind === "do" ? HANDOVER.across : HANDOVER.reach) || (G.wait += dt) > HANDOVER.patience) {
     if (d > HANDOVER.far || P.down > 0 || P.drag || P.vault) return (handTouch(), void (HANDOVER.on = null));
     const name = G.name || G.kind + (P.gun > 0 ? "Left" : G.things.length > 1 ? "Two" : "");
     G.move = { ...HANDS[name], name };

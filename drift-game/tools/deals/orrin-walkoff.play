@@ -1,0 +1,14 @@
+# answer, walk away before taking, then leave the room: what was agreed is done
+level dry-cell
+quest orrin 0
+cells 5
+at 6.4 6.3
+look 6.85 5.55 0.42 over 0.4
+wait 1
+talk bd
+pick What turn
+pick I'll tell him
+walk 4.0 6.4
+wait 9
+run introGo("well"); if (S.cr !== 7) throw new Error("cells " + S.cr)
+wait 1

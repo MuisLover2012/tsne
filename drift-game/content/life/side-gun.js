@@ -1,0 +1,470 @@
+// ===== A sidearm for the drive (content/quests/intro-gun.js), acted out: the pawn keeper behind the hatch in the pawn shop, the old pistol
+// on its hook beside them, and the man by the west pillar with a warden's piece in their coat. Loops and the talk's parts, and the deals
+// (js/18wb-deals.js) that play what you chose with your own hands. The things themselves are here too: in the world and in your hand =====
+(() => {
+  // ---- the things. In the world at 64 voxels a cell (3.5 cm each); in your hand at 300 (js/13s-hands.js) ----
+  // the old pistol upright, seen side on, muzzle to the left: a long heavy slide, worn bright at its edges, a raked brown grip with a crack
+  const oldGun = k => {
+    k.box(0, 8, 0, 1, 5, 6, 14); // the slide
+    k.box(1, 8, 0, 1, 7, 7, 13); // its worn top
+    k.box(2, 3, 0, 1, 7, 7, 12); // where the lamp catches it
+    k.box(0, 0, 0, 1, 5, 6, 15); // the muzzle
+    k.box(3, 8, 0, 1, 4, 4, 15); // the frame
+    k.box(3, 3, 0, 1, 2, 3, 14); // the trigger guard
+    k.box(4, 5, 0, 1, 2, 2, 14);
+    k.box(6, 8, 0, 1, 2, 3, 1); // the grip
+    k.box(7, 9, 0, 1, 0, 1, 1);
+    k.box(8, 8, 0, 1, 1, 2, 13); // the crack
+  };
+  // the hook: an iron stem off the wire and the bend the guard sits on; dx swings it
+  const hook = dx =>
+    model(
+      5,
+      1,
+      6,
+      k => {
+        k.box(1, 1, 0, 0, 4, 5, 13);
+        k.box(1 + dx, 1 + dx, 0, 0, 1, 3, 13);
+        k.box(1 + dx, 3 + dx, 0, 0, 0, 0, 13);
+        k.box(3 + dx, 3 + dx, 0, 0, 1, 2, 13);
+      },
+      64,
+    );
+  Object.assign(STAGE_ITEMS, {
+    oldgun: model(10, 2, 8, oldGun, 64),
+    // on the hook it has its paper tag
+    oldguntag: model(
+      10,
+      3,
+      8,
+      k => {
+        oldGun(k);
+        k.box(2, 2, 2, 2, 3, 5, 14); // a short string
+        k.box(1, 2, 2, 2, 1, 2, 3); // and the little tag
+      },
+      64,
+    ),
+    // laid on its side on the ledge, the grip toward the room
+    oldgunflat: model(
+      10,
+      8,
+      2,
+      k => oldGun({ box: (x0, x1, y0, y1, z0, z1, c) => k.box(x0, x1, 7 - z1, 7 - z0, y0, y1, c) }),
+      64,
+    ),
+    // the small thing the keeper oils: a slide and its spring on a scrap of cloth
+    gunoil: model(
+      6,
+      4,
+      2,
+      k => {
+        k.box(0, 5, 0, 3, 0, 0, 1);
+        k.box(1, 4, 1, 2, 1, 1, 13);
+      },
+      64,
+    ),
+    hook: hook(0),
+    hookL: hook(-1),
+    hookR: hook(1),
+    cells4: cellStack(4),
+    // a warden's sidearm inside an open coat: the dark lining and the slim gun down it, its cyan line
+    coatgun: model(
+      7,
+      2,
+      11,
+      k => {
+        k.box(0, 6, 0, 0, 0, 10, 15);
+        k.box(2, 3, 1, 1, 1, 8, 14); // the slide, muzzle down
+        k.box(3, 3, 1, 1, 2, 7, 27);
+        k.box(4, 5, 1, 1, 7, 8, 14); // the grip
+      },
+      64,
+    ),
+    // the same wrapped in a rag: the cloth, tied, the butt and the muzzle out of it
+    wardrag: model(
+      10,
+      5,
+      4,
+      k => {
+        k.bev(1, 8, 0, 4, 0, 3, 3, 1);
+        k.box(3, 3, 0, 4, 0, 3, 2);
+        k.box(6, 6, 0, 4, 0, 3, 2);
+        k.box(0, 0, 1, 3, 1, 2, 14);
+        k.box(0, 0, 2, 2, 2, 2, 27);
+        k.box(9, 9, 1, 3, 1, 2, 15);
+      },
+      64,
+    ),
+  });
+  // in your hand: barrel forward, grip down, and the grip in the middle of the box (that is where the hand takes it)
+  HELD.oldgun = [
+    [8, 76, 40],
+    set => {
+      set(1, 6, 36, 75, 24, 31, 14); // the slide
+      set(2, 5, 36, 75, 32, 33, 13);
+      set(2, 5, 74, 75, 26, 29, 15);
+      for (let y = 38; y < 48; y += 3) set(1, 6, y, y, 25, 30, 15);
+      set(1, 6, 38, 62, 20, 23, 15); // the frame
+      set(3, 4, 46, 54, 14, 15, 14); // the guard
+      set(3, 4, 54, 55, 14, 20, 14);
+      for (let z = 6; z < 24; z++) set(1, 6, 34 - ((24 - z) >> 2), 43 - ((24 - z) >> 2), z, z, z % 4 ? 1 : 15);
+      set(1, 6, 30, 33, 6, 9, 14);
+      for (let z = 9; z < 20; z++) set(0, 0, 34 + (z % 3), 34 + (z % 3), z, z, 12); // the crack
+    },
+    [6, 8, 14],
+  ];
+  // the warden's, in its rag
+  HELD.wardrag = [
+    [14, 56, 30],
+    set => {
+      set(2, 11, 12, 46, 9, 20, 3);
+      set(3, 10, 10, 48, 11, 18, 3);
+      for (const y of [20, 34]) set(1, 12, y, y + 2, 8, 21, 2);
+      set(5, 8, 47, 55, 13, 17, 14);
+      set(5, 8, 47, 55, 18, 18, 27);
+      set(5, 8, 4, 10, 8, 17, 15);
+    },
+    [7, 9, 10],
+  ];
+  HELD.cells4 = heldCells(4);
+  // your hand takes a gun: down onto it where it lies on its side, up, turned once so you see it, and into your coat
+  HANDS.takegun = {
+    dur: 2.3,
+    touch: 0.3,
+    lies: true,
+    R: [
+      [0, "eye", [58, 46, -112], [-0.2, 0, 0], "open"],
+      [0.12, "eye", [76, 32, -44], [-0.2, 0.15, 0], "open"],
+      [0.25, "there", [-8, 5, 9], [-0.2, 0.05, -1.4], "open"],
+      [0.3, "there", [0, 0, 0], [-0.2, 0, -1.4], "grab", "right"],
+      [0.37, "there", [0, 0, 5], [-0.2, 0, -1.4], "grab", "right"],
+      [0.52, "eye", [92, 14, -30], [-1.25, 0, 0], "grab", "right"],
+      [0.68, "eye", [92, 12, -30], [-1.4, 0.1, 0.5], "grab", "right"],
+      [0.8, "eye", [88, 18, -34], [-0.7, 0.3, 0], "grab", "right"],
+      [0.93, "eye", [34, 8, -74], [-1.3, 0.5, 0], "grab", "right"],
+      [1, "eye", [28, 20, -125], [-1.3, 0.5, 0], "open"],
+    ],
+  };
+  // turned in both hands at the breast, to be looked over: under the face, not across it
+  CARRY.over = { at: [0, 10, 34], yaw: 0, hands: { L: "sideL", R: "sideR" } };
+  // inside a coat held open: against the chest, the other hand holding the flap aside
+  CARRY.lapel = { at: [-1.5, 6, 34], yaw: 0, hands: { L: "sideL" } };
+  // the open hand held out to be paid: well before the coat, at the chest
+  CARRY.palm = { at: [6.5, 12, 38], yaw: -PI / 2, hands: { R: "under" } };
+  // held up before the chest in both hands, well clear of the coat: here it is
+  CARRY.show = { at: [0, 12, 35], yaw: 0, hands: { L: "sideL", R: "sideR" } };
+
+  // ---- the pawn shop. The keeper stands behind the hatch, a little in from 4.55 2.6; the ledge is 0.43, the hook on the wire by their right hand ----
+  const L = o => 'look "' + JSON.stringify({ belt: 14, coat: true, collar: "high", ...o }).replace(/"/g, "'") + '"',
+    keeper = L({ skin: 13, hair: 12, style: "bald", suit: 11, dark: 15, acc: 22, beard: 12, bst: "full", build: 2 }),
+    HOOK = "4.27 2.83",
+    // where they stand, their hand on the small thing and their cloth, and where they look
+    oiling = (t, over) => `
+${t}  pk lean in .35 over ${over}
+${t}  pk look at oil over ${over}
+${t}  pk touch L oil top flat over ${over}
+${t}  pk touch R 4.58 2.90 0.478 grip over ${over}`,
+    cast = chat => `cast pk = ${keeper} at 4.55 2.70 face S name "Pawn keeper" voice old pose work${chat}
+cast oil = item gunoil at 4.64 2.93 0.452 face S
+cast hk = item hook at ${HOOK} 0.535 face S
+`;
+  // they oil a slide on the ledge and do not look up till you stand there
+  const rub = (t0, n) =>
+    Array.from(
+      { length: n },
+      (_, i) => `${(t0 + i * 0.7).toFixed(1)}  pk touch R ${i & 1 ? "4.58" : "4.61"} 2.90 0.478 grip over .5`,
+    ).join("\n");
+  const loop = `
+0     pk feel tired .6${oiling(0, 0.01)}
+${rub(1, 7)}
+4     say pk "Boots. Tools. Regrets. Nothing for free." for 2.4
+7.4   pk release R over .5
+8.2   pk glance at 3.5 5.5 0.7 for 1.2
+${rub(9.8, 6)}
+14.2  pk touch R 4.58 2.90 0.478 grip over .5
+15    wait 0.1`;
+  addLifeScene(`
+scene pawnIn "Behind the hatch"
+${cast(" chat well-pawn")}cast pg = item oldguntag at ${HOOK} 0.49 face S
+cast hkl = item hookL at ${HOOK} 0.535 face S hidden
+${loop}
+15.1  part hello
+15.1  pk look free over .5
+15.1  pk lean straight over .9
+15.2  pk release R over .5
+16.4  pk look at ${HOOK} 0.56 over .45
+17.8  pk look free over .45
+19.6  pk touch L 4.66 2.93 0.445 flat over .5
+21.0  pk react nod
+22.2  part pre
+22.2  pk look free over .4
+22.2  pk lean straight over .9
+22.3  pk release R over .5
+24.0  pk react shrug
+25.4  part r0
+25.4  pk look at ${HOOK} 0.56 over .4
+26.6  pk look free over .4
+28.0  pk react shake
+29.6  pk glance at ${HOOK} 0.56 for 1
+31.0  part r1
+31.0  pk look free over .3
+31.9  pk react shake
+32.8  pk look at oil over .5
+33.0  pk touch R 4.61 2.90 0.478 grip over .5
+33.7  pk touch R 4.58 2.90 0.478 grip over .5
+34.4  pk touch R 4.61 2.90 0.478 grip over .5
+35.4  part say
+35.4  pk look free over .3
+35.4  pk release R over .4
+35.5  pk touch L 4.52 2.93 0.445 flat over .5
+36.0  pk lean in .7 over .5
+38.4  pk react shake
+39.8  part
+39.9  wait 0.05
+`);
+  // after it is sold: the same round, the hook empty
+  addLifeScene(`
+scene pawnSold "Behind the hatch, the hook bare"
+${cast(" chat well-pawn")}${loop}
+15.1  part sold
+15.1  pk look free over .4
+15.1  pk lean straight over .7
+15.2  pk release R over .5
+16.4  pk react nod
+18.0  pk glance at ${HOOK} 0.56 for 1.1
+20.5  part
+20.6  wait 0.05
+`);
+  // ---- what you paid for: they count, take it down and lay it before you ----
+  const stacks = (n, laid = "2.93") => `cast ca = item cells${n} at 4.39 2.95 0.44 face S hidden
+cast cb = item cells${n} at 4.52 2.95 0.44 face S hidden
+cast pg = item oldguntag at ${HOOK} 0.49 face S
+cast pg2 = item oldgun at ${HOOK} 0.56 face S hidden
+cast pgf = item oldgunflat at 4.47 ${laid} 0.44 face S hidden
+cast hkl = item hookL at ${HOOK} 0.535 face S hidden
+cast hkr = item hookR at ${HOOK} 0.535 face S hidden`;
+  // the hook swings as the weight leaves it
+  const swing = t =>
+    ["hkl", "hkr", "hkl", "hkr", "hk"]
+      .map((h, i, a) => {
+        const at = (t + i * 0.22).toFixed(2);
+        return `${at}  ${i ? a[i - 1] : "hk"} hide\n${at}  ${h} show`;
+      })
+      .join("\n");
+  // to the hook and the gun off it with both hands; then it is in their hands without its tag
+  const lift = t => `
+${t.toFixed(2)}  pk walk to 4.42 2.70 face ${HOOK} speed .5
+${(t + 0.8).toFixed(2)}  pk take pg front over 1.3
+${swing(t + 1.45)}
+${(t + 2.15).toFixed(2)}  pg hide
+${(t + 2.15).toFixed(2)}  pg2 show
+${(t + 2.15).toFixed(2)}  pk hold pg2 front`;
+  // they take the cells: drawn to them with a finger, counted, swept under the ledge
+  const count = t => `
+${t.toFixed(2)}  pk look at ca over .3
+${(t + 0.2).toFixed(2)}  pk push ca to 4.42 2.90 0.44 over .5
+${(t + 1.4).toFixed(2)}  pk push cb to 4.54 2.90 0.44 left over .5
+${(t + 1.6).toFixed(2)}  pk react nod
+${(t + 2.6).toFixed(2)}  pk react nod
+${(t + 2.8).toFixed(2)}  pk touch R ca top flat over .25
+${(t + 3.1).toFixed(2)}  pk put ca at 4.45 2.84 0.30 over .5
+${(t + 3.5).toFixed(2)}  pk touch L cb top flat over .25
+${(t + 3.8).toFixed(2)}  pk put cb at 4.55 2.84 0.30 over .5
+${(t + 3.65).toFixed(2)}  ca hide
+${(t + 4.35).toFixed(2)}  cb hide`;
+  addLifeScene(`
+scene pawnbuy "Ten cells for the old sidearm"
+${cast("")}${stacks("")}
+0     pk feel tired .6${oiling(0, 0.01)}
+0.10  pk release R over .4
+0.10  pk look at you over .4
+0.20  say pk "Count them where I can see them." for 2.3
+0.40  pk touch L 4.68 2.93 0.445 flat over .5
+1.30  pk touch L 4.68 2.93 0.475 flat over .16
+1.50  pk touch L 4.68 2.93 0.445 flat over .12
+1.80  pk touch L 4.68 2.93 0.475 flat over .16
+2.00  pk touch L 4.68 2.93 0.445 flat over .12
+2.50  gate give-ca-cb
+2.51  ca show
+2.51  cb show
+2.70  pk release L over .4
+${count(3.0)}
+7.60  pk release both over .4
+7.60  pk lean straight over .6${lift(8.0)}
+10.40 pk hold pg2 over over .8
+10.50 pk look at pg2 over .4
+11.90 pk walk to 4.50 2.70 face S speed .5
+11.90 pk hold pg2 front over .8
+13.10 pk lean in .35 over .6
+13.20 pk put pg2 at 4.47 2.92 0.44 face S over 1.2
+14.07 pg2 hide
+14.07 pgf show
+14.10 pk touch R 4.47 2.90 0.475 flat over .25
+14.50 pk look at you over .6
+14.60 say pk "Mind the kick. It's older than the hull it hung in." for 3.4
+18.00 pk release R over .6
+18.70 gate grab
+18.71 pgf hide
+19.60 pk react nod${oiling(20.6, 0.8)}
+21.80 wait 0.1
+`);
+  addLifeScene(`
+scene pawnhag "Eight cells, and the look"
+${cast("")}${stacks(4, "2.86")}
+0     pk feel tired .6${oiling(0, 0.01)}
+0.10  pk release both over .4
+0.10  pk look at you over .4
+0.10  pk lean straight over .6${lift(0.7)}
+3.00  pk walk to 4.50 2.70 face S speed .5
+4.20  pk hold pg2 over over .7
+4.30  pk look at pg2 over .4
+5.20  pk touch L pg2 front flat over .4
+5.90  pk react nod
+6.80  pk look at you over 1.0
+8.40  pk react sigh
+9.30  say pk "...Eight. And stop looking at me like that." for 3.0
+12.40 pk hold pg2 under over .9
+12.90 pk lean in .35 over .5
+13.10 pk touch L 4.68 2.93 0.445 flat over .5
+14.00 gate give-ca-cb
+14.01 ca show
+14.01 cb show
+14.20 pk release L over .3
+14.40 pk look at ca over .3
+14.60 pk touch L ca top flat over .35
+15.05 pk put ca at 4.45 2.84 0.30 over .45
+15.50 pk touch L cb top flat over .3
+15.45 ca hide
+15.90 pk put cb at 4.55 2.84 0.30 over .45
+16.30 cb hide
+16.40 pk release L over .3
+16.50 pk hold pg2 front over .5
+17.10 pk put pg2 at 4.50 2.86 0.44 face S over .7
+17.60 pg2 hide
+17.60 pgf show
+17.75 pk touch R 4.47 2.84 0.475 flat over .15
+17.95 pk put pgf at 4.47 2.93 0.44 face S over .3
+17.95 pk touch R 4.47 2.89 0.475 flat over .25
+17.90 pk look at you over .4
+18.90 pk release R over .4
+19.20 gate grab
+19.21 pgf hide
+19.90 pk react shake${oiling(20.9, 0.8)}
+22.10 wait 0.1
+`);
+  // sold or not decides which of the two rounds there is
+  const sold = () => ["buy", "haggle"].includes(questOf("gun").out);
+  addLife("shop-pawn", [
+    { scene: "pawnIn", always: true, loop: true, when: () => !sold() },
+    { scene: "pawnSold", always: true, loop: true, when: sold },
+    { scene: "pawnbuy", event: "pawnbuy", story: true, acted: true },
+    { scene: "pawnhag", event: "pawnhag", story: true, acted: true },
+  ]);
+
+  // ---- the man by the west pillar, against the terrace's face, facing the plaza ----
+  const seller = L({ skin: 12, hair: 13, style: "short", suit: 6, dark: 14, acc: 10, brow: "thin", hood: 6 }),
+    fence = (at, extra) => `cast fn = ${seller} at ${at} face E name "Runner" voice low pose cross${extra}
+cast cg = item coatgun at 9.70 6.22 0.44 face E hidden
+`,
+    PAST = "14 7.6 0.6"; // over your shoulder
+  addLifeScene(`
+scene fence "A man who sells off the books"
+${fence("9.4 6.2", " chat well-fence")}0     fn feel wary .7
+2     fn look at ${PAST} over .5
+5     say fn "...Psst." for 1.2
+7     fn glance at 11 3.5 0.6 for 1.4
+9.5   fn look free over .5
+12    wait 0.1
+12.1  part hello
+12.1  fn look at ${PAST} over .4
+13.6  fn glance at 11 3.5 0.6 for 1
+14.9  fn look free over .4
+15.6  part whose then shut
+15.6  fn walk to 9.60 6.26 face 10.5 6.8 speed .5
+15.6  fn look free over .4
+16.3  fn pose idle
+16.5  fn touch L fn.chest flat over .4
+16.95 cg show
+16.95 fn hold cg lapel over .4
+17.9  fn look at cg over .3
+18.8  fn look free over .4
+21.6  part shut
+21.6  fn touch L fn.chest flat over .25
+21.9  cg hide
+21.9  fn release L over .3
+22.1  fn pose cross
+22.3  fn walk to 9.4 6.2 face E speed .6
+23.1  part r1
+23.1  fn look free over .3
+23.4  fn react shrug
+24.8  fn look at ${PAST} over .5
+26.0  part say
+26.0  fn look free over .3
+26.2  fn react shake
+27.6  part
+27.7  wait 0.05
+`);
+  // a warden pair come round from the bar front, walk down the plaza's west side past you, one head turns, and on
+  const warden = L({ skin: 4, hair: 0, style: "buzz", suit: 8, dark: 0, acc: 12, build: 2, hood: 8 }),
+    warden2 = L({ skin: 12, hair: 15, style: "short", suit: 8, dark: 0, acc: 12, build: 2, hood: 8 });
+  addLifeScene(`
+scene wardenpass "A warden pair crosses the plaza"
+cast wa = ${warden} at 15.9 2.7 face W name "Warden" voice deep hidden
+cast wb = ${warden2} at 15.9 2.7 face W name "Warden" voice mid hidden
+0     wa show
+0     wa walk to 15.4 3.55, 12.6 3.55, 11.1 4.3, 11.0 5.4, 11.0 9.4, 12.0 11.6, 13.0 13.6 speed 1.25
+0.6   wb show
+0.6   wb walk to 15.4 3.55, 12.6 3.55, 11.6 3.95, 11.45 5.4, 11.5 9.4, 12.6 11.4, 13.6 13.4 speed 1.25
+4.6   focus wa for 2.8 slow 1 zoom .05
+5.4   wa look at 9.6 6.2 0.6 over .5
+7.6   wa look free over .5
+15.5  wa hide
+16.5  wb hide
+17    wait 0.1
+`);
+  addLifeScene(`
+scene fencedeal "A warden's sidearm, off the books"
+${fence("9.60 6.26", "")}cast c4 = item cells4 at 9.80 6.36 0.44 face E hidden
+cast rag = item wardrag at 9.8 6.3 0.4 face E hidden
+0     fn feel wary .8
+0     fn pose idle
+0     fn face 10.5 6.8 over .01
+0     cg show
+0     fn hold cg lapel over .01
+0.30  fn look at 11.5 4 0.7 over .3
+0.60  fn touch L fn.chest flat over .25
+0.90  cg hide
+0.90  fn release L over .35
+1.20  fn pose cross
+1.30  fn walk to 9.55 6.20 face 10.5 3.0 speed .4
+1.90  fn look at 10.0 3.0 0.9 over .6
+5.60  fn glance at 11.1 5.2 0.7 for 1
+8.20  fn look at 11.2 10 0.6 over .7
+8.60  focus fn for 1.6 slow 1 zoom 0
+9.20  fn walk to 9.60 6.26 face 10.1 6.7 speed .4
+9.20  fn pose idle
+9.60  fn look at 10.05 6.7 0.68 over .4
+9.80  fn hold c4 palm over .6
+10.60 gate give-c4
+10.61 c4 show
+11.10 fn hold c4 cloak over .7
+11.90 fn hold rag cloak
+11.95 fn look free over .4
+12.00 rag show
+12.00 fn hold rag show over .9
+13.20 gate grab
+13.21 rag hide
+13.70 fn release both over .4
+14.00 say fn "Gone. The plaza was empty." for 2.0
+14.20 fn walk to 10.0 5.2, 10.3 3.8, 12 3.55, 15.5 3.55, 15.9 2.7 speed 1.3
+14.30 fn look free over .4
+20.60 fn hide
+20.70 wait 0.1
+`);
+  // they are only there till they have sold it
+  addLife("well", [
+    { scene: "fence", near: [9.4, 6.2, 13], loop: true, when: () => questOf("gun").out !== "stolen" },
+    { scene: "fencedeal", event: "fencedeal", story: true, acted: true },
+    { scene: "wardenpass", event: "wardenpass", story: true, acted: true },
+  ]);
+})();

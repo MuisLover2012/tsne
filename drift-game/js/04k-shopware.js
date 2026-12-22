@@ -110,25 +110,25 @@ Object.assign(PROP_M, {
     k.box(4, 21, 21, 21, 5, 5, 15);
   }),
   // a panel of bars in a steel frame, coarse on purpose (32 to a cell, so few faces to draw): the cage of the pawn shop (full) or the store's
-  // wire; 1 cell wide, 1.96 m tall; with a hatch it has a gap 1.0 m wide at counter height over a worn ledge (top at 0.95 m)
+  // wire; 1 cell wide, 1.96 m tall; with a hatch it has a gap 1.3 m wide from a worn ledge to the top (top at 0.95 m)
   wireCage: model(32, 4, 28, k => wireCage(k), 32),
   wireHatch: model(32, 4, 28, k => wireCage(k, "hatch"), 32),
   wireShow: model(32, 4, 28, k => wireCage(k, "show"), 32),
 });
 // a cage panel (32 to a cell): a counter front (a steel apron up to a ledge worn bright, its top at 0.95 m), posts at both ends, a rail
 // on top, and above the ledge thin dark bars every 8 voxels with one rail between, so what is lit behind them shows. "hatch": the bars
-// are cut away at x 10..26, z 14..19, with posts and a lintel round the gap; "show": a wide framed opening from the ledge up, for the
+// are cut away at x 6..26 from the ledge to the top rail, with a post at each side: whoever stands behind it is seen clear; "show": a wide framed opening from the ledge up, for the
 // piece on show behind it
 function wireCage(k, kind) {
   const cut = (x, z) =>
-    (kind === "hatch" && x > 10 && x < 26 && z > 13 && z < 20) || (kind === "show" && x > 4 && x < 27 && z > 13 && z < 26);
+    (kind === "hatch" && x > 6 && x < 26 && z > 13 && z < 27) || (kind === "show" && x > 4 && x < 27 && z > 13 && z < 26);
   k.box(0, 31, 1, 2, 1, 11, 14); // the apron under the ledge
   k.box(0, 31, 0, 3, 12, 13, 13); // the ledge
   for (const x of [0, 31]) k.box(x, x, 1, 2, 0, 27, 15);
   k.box(0, 31, 1, 2, 27, 27, 15);
   for (let x = 8; x < 31; x += 8) for (let z = 14; z < 27; z++) if (!cut(x, z)) k.box(x, x, 2, 2, z, z, 15);
   for (let x = 1; x < 31; x++) if (!cut(x, 20)) k.box(x, x, 2, 2, 20, 20, 15);
-  if (kind === "hatch") for (const x of [10, 26]) k.box(x, x, 1, 2, 14, 20, 15);
+  if (kind === "hatch") for (const x of [6, 26]) k.box(x, x, 1, 2, 14, 26, 15);
   if (kind === "show") {
     for (const x of [4, 27]) k.box(x, x, 1, 2, 14, 26, 0);
     k.box(4, 27, 1, 2, 26, 26, 0);
