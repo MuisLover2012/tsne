@@ -7,8 +7,8 @@
 // A squad is as organised as its average rank (squadOrg). A rabble (outer-fleet scavengers) shouts over each other,
 // all shoot at once but badly, and never plans how to dig you out of cover. A drilled squad (elite guards) aims
 // better, its leader (the highest rank) gives each one its job by name, and it works the plan to corner you.
-// The same roles fly in ship fights (shipWant): reckless ships come head-on and break late, tactical ones go for your
-// tail, timid ones stand off at the edge of their guns' reach.
+// The same roles fly in ship fights (wingWish, 17v): each role keeps its own distance from you and circles there,
+// so the ones that push come in close and the timid ones stand off.
 // The market's people have tempers too: a hothead won't stand someone in its face for long, and takes the wrong word
 // badly. An unarmed one fights you with its fists (brawlTick); an armed one draws (and becomes a guard, 13j).
 const TEMPER = {
