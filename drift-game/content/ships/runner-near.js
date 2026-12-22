@@ -104,7 +104,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     return out;
   };
   skin(1, H.y0, -1, H.x0, H.x1, [H.z0, 2.02, 2.62, 3.4, 3.95, H.z1], 1.7, 1, cut);
-  skin(1, H.y1, 1, H.x0, H.x1, [H.z0, 2.5, 3.45, H.z1], 3.2, 2);
+  skin(1, H.y1, 1, H.x0, H.x1, [H.z0, 2.5, 3.45, H.z1], 6, 2);
   skin(2, H.z1, 1, H.x0, H.x1, [H.y0, 15.4], 2.6, 3); // (the spine covers the middle)
   skin(2, H.z1, 1, H.x0, H.x1, [17.6, H.y1], 3.4, 4);
   // her belly and her pods': one plate each, seen only from under (on their deck)
@@ -125,9 +125,9 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     [33.7, 37.08, 15.6, 17.4, 2.35, 3.55, 17],
   ]) {
     put(x0, x1 - 0.05, y0 + 0.05, y1 - 0.05, z0 + 0.05, z1 - 0.05, 0);
-    skin(1, y0, -1, x0, x1, [z0, (z0 + z1) / 2, z1], 1.5, k);
-    skin(1, y1, 1, x0, x1, [z0, (z0 + z1) / 2, z1], 1.8, k + 1);
-    skin(2, z1, 1, x0, x1, [y0, MID[1], y1], 1.6, k + 2);
+    skin(1, y0, -1, x0, x1, [z0, (z0 + z1) / 2, z1], 2.4, k);
+    skin(1, y1, 1, x0, x1, [z0, (z0 + z1) / 2, z1], 3, k + 1);
+    skin(2, z1, 1, x0, x1, [y0, MID[1], y1], 2.4, k + 2);
   }
   put(37.08, 38, 16.28, 16.72, 2.72, 3.03, 15);
   // the cockpit: a heavy frame round dark blue glass; through it the back of the seat and the console's teal glow, reflections across
@@ -255,7 +255,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
       [0.66, 0.66],
       [0.82, 0.45],
     ])
-      put(x + 0.04, x + 1.5, cy + j * u * r - 0.035, cy + j * u * r + 0.035, cz + k * v * r - 0.035, cz + k * v * r + 0.035, 13); // prettier-ignore
+      put(x + 0.04, x + 1.5, cy + j * u * r - 0.05, cy + j * u * r + 0.05, cz + k * v * r - 0.05, cz + k * v * r + 0.05, 13); // prettier-ignore
   };
   // two struts from a drive's lip, on the slant, back up to the hull behind it
   const rods = (x, cy, cz, r) => {
@@ -318,7 +318,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     const n = boxes.length;
     put(P.x0 + 1.35, P.x1, y0 + 0.06, y1 - 0.06, P.z0 + 0.06, P.z1 - 0.06, 0);
     skin(1, y0, -1, P.x0 + 0.55, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 2.2 : 1.7, k);
-    skin(1, y1, 1, P.x0 + 0.55, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 1.7 : 2.2, k + 2);
+    skin(1, y1, 1, P.x0 + 0.55, P.x1, [P.z0, 2.35, 3.25, P.z1], out < 0 ? 1.7 : 5, k + 2);
     skin(2, P.z1, 1, P.x0 + 0.55, P.x1, [y0, y0 + 0.9, y1 - 0.9, y1], 2.6, k + 4);
     put(P.x0 + 0.55, P.x1, y0, y1, P.z0 - 0.02, P.z0 + 0.06, 15);
     // the intake's dark mouth and its lip, the drive's collar, an orange saddle worn through
@@ -507,22 +507,69 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(14.2, 14.95, C, C + 0.012, 1.78, 2.28, 15);
   put(14.2, 14.95, C, C + 0.016, 3.34, 3.38, 0);
   tag(side, "podN");
-  // ---- what is left on her where the north engine and the north gun were torn off: bent ribs, black plate, cut feeds, edges still hot ----
+  // ---- what is left on her where the north engine and the north gun were torn off: the pylon's end burnt black, bent ribs,
+  // pipes cut short, cables and a flap of her own skin hanging, the skin round the hole scorched, edges still hot ----
   const torn = boxes.length;
-  for (let i = 0; i < 17; i++) {
-    const x = 16.5 + i * 0.36,
-      y = 11.9 + rnd(i, 71) * 0.95,
-      drop = 0.12 + rnd(i, 72) ** 2 * 0.85;
-    put(x, x + 0.1 + rnd(i, 73) * 0.2, y, y + 0.05 + rnd(i, 74) * 0.12, 3.34 - drop, 3.4, i % 3 ? 15 : 0);
-    if (i % 4 === 1) put(x + 0.02, x + 0.12, y + 0.01, y + 0.06, 3.32 - drop, 3.36 - drop, 17);
+  // a line of boxes `w` thick from point to point, straight along one axis at a time: a rib, a pipe, a cable
+  const line = (w, c, ...at) => {
+    for (let i = 1; i < at.length; i++) {
+      const p = at[i - 1],
+        q = at[i];
+      put(...[0, 1, 2].flatMap(a => [Math.min(p[a], q[a]) - w / 2, Math.max(p[a], q[a]) + w / 2]), c);
+    }
+  };
+  put(16.5, 20.15, 12.84, 12.92, 3.26, 3.86, 0); // the end of the pylon, black
+  for (const [x, y, z, hot] of [
+    [16.55, 12.15, 3.0, 1],
+    [17.3, 11.9, 3.45],
+    [18.15, 12.3, 2.75, 1],
+    [19.05, 11.8, 3.2],
+    [19.75, 12.35, 2.9, 1],
+  ]) {
+    line(0.13, 14, [x, 12.9, 3.65], [x, y, 3.65], [x, y, z]); // a rib, torn out and bent down
+    if (hot) put(x - 0.12, x + 0.12, y - 0.12, y + 0.12, z - 0.18, z - 0.06, 18);
   }
-  put(16.4, 20.6, 11.7, 13, 3.3, 3.345, 0); // burnt black from under
-  for (const [x, y, z] of [[17.1, 12.4, 2.05], [17.24, 12.52, 2.4], [19.1, 12.2, 1.75], [19.7, 12.7, 2.6]]) (put(x, x + 0.05, y, y + 0.05, z, 3.32, 15), put(x - 0.01, x + 0.06, y - 0.01, y + 0.06, z - 0.05, z, 13)); // prettier-ignore
+  for (const [x, z, y, c] of [
+    [16.95, 3.38, 12.2, 3],
+    [17.8, 3.2, 12.5, 7],
+    [18.55, 3.5, 12.1, 13],
+    [19.4, 3.15, 12.4, 4],
+  ]) {
+    line(0.2, c, [x, 12.9, z], [x, y, z]); // a pipe, cut short
+    put(x - 0.07, x + 0.07, y - 0.12, y - 0.1, z - 0.07, z + 0.07, 0);
+  }
+  line(0.08, 2, [17.45, 12.9, 3.6], [17.45, 12.55, 3.6], [17.45, 12.55, 2.3], [17.8, 12.55, 2.3], [17.8, 12.55, 1.45]); // cables, hanging
+  line(0.06, 4, [18.9, 12.9, 3.6], [18.9, 12.3, 3.6], [18.9, 12.3, 2.05], [18.6, 12.3, 2.05], [18.6, 12.3, 1.75]);
+  line(0.07, 13, [16.75, 12.9, 3.6], [16.75, 12.7, 3.6], [16.75, 12.7, 1.9]);
+  for (const [x0, x1, z0, z1, c] of [
+    [19.55, 20.45, 2.7, 3.3, 14], // a flap of the pod's own skin, hanging by a corner
+    [19.8, 20.7, 2.15, 2.7, 14],
+    [20.1, 20.85, 1.75, 2.15, 15],
+    [19.85, 20.6, 2.42, 2.62, 3],
+  ])
+    put(x0, x1, c === 3 ? 12.02 : 12.05, 12.12, z0, z1, c);
+  line(0.1, 15, [20.05, 12.9, 3.6], [20.05, 12.09, 3.6], [20.05, 12.09, 3.25]); // what the flap hangs by
+  // scorched skin round the hole, burnt through the orange band, raw rust at its ragged rim
+  for (const [x0, x1, z0, z1, c] of [
+    [16.45, 17.25, 2.55, 4.2, 0],
+    [17.25, 17.72, 3.05, 3.95, 0],
+    [17.7, 19.3, 3.36, 3.8, 0],
+    [19.3, 20.35, 2.4, 4.05, 0],
+    [16.2, 16.45, 2.9, 3.7, 1],
+    [20.35, 20.7, 2.7, 3.6, 1],
+    [19.55, 20.1, 2.15, 2.4, 1],
+  ])
+    put(x0, x1, H.y0 - 0.1, H.y0 - 0.09, z0, z1, c);
+  put(16.6, 17.75, 12.8, 12.84, 3.24, 3.32, 18); // the cut edge, still hot in two places
+  put(18.75, 19.6, 12.8, 12.84, 3.1, 3.19, 18);
   tag(torn, "stub:engineR");
   const spar = boxes.length;
-  put(23.5, 23.85, 12.36, 12.64, 2.95, 3.28, 0);
-  put(26.65, 27, 12.36, 12.62, 3.06, 3.28, 0);
-  put(23.6, 23.72, 12.44, 12.52, 2.9, 2.96, 17);
+  put(22.6, 25.8, 11.95, 13.0, 3.22, 3.27, 0); // the wing's underside, burnt
+  line(0.22, 14, [23.65, 12.5, 3.25], [23.65, 12.5, 2.7], [24.2, 12.5, 2.7]); // the mounts, wrenched
+  line(0.22, 14, [25.6, 12.5, 3.25], [25.6, 12.5, 2.95], [25.6, 12.05, 2.95], [25.6, 12.05, 2.4]);
+  line(0.07, 2, [24.6, 12.4, 3.25], [24.6, 12.4, 2.0], [25.1, 12.4, 2.0], [25.1, 12.4, 1.6]);
+  line(0.07, 13, [25.7, 12.6, 3.25], [25.7, 12.6, 2.35]);
+  line(0.14, 4, [24.2, 12.5, 2.7], [24.2, 12.5, 2.2], [24.45, 12.5, 2.2], [24.45, 12.5, 1.45]); // the feed belt
   tag(spar, "stub:gunR");
   // ---- her patches: plates that don't belong together, where the balcony, the catwalk and the gangway look ----
   // the hull's back and the spine
@@ -567,8 +614,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(18.6, 22, 15.55, 15.72, 4.9, 5.02, 13);
   put(18.6, 26.4, 17.2, 17.34, 4.9, 4.99, 15);
   for (const x of [19.4, 21.2]) put(x, x + 0.14, 15.5, 17.4, 4.88, 4.95, 0); // breaks in the plating
-  put(24.9, 26.6, 16.0, 16.07, 4.98, 5.04, 12); // the aerial, folded down
-  for (const x of [25.2, 25.8, 26.4]) put(x, x + 0.05, 15.75, 16.32, 4.98, 5.02, 13);
+  put(24.9, 26.6, 16.0, 16.07, 4.86, 4.95, 12); // the aerial, folded down
+  for (const x of [25.2, 25.8, 26.4]) put(x, x + 0.05, 15.75, 16.32, 4.86, 4.92, 13);
   // ---- her nose: a sensor block, two dark landing lamps, a scrape ----
   put(34.2, 35.3, 16.05, 16.95, 3.55, 3.85, 15);
   put(35.3, 35.36, 16.25, 16.75, 3.62, 3.78, 7);
