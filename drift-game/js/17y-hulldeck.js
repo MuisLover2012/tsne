@@ -190,20 +190,17 @@ function hullLight(lights, [bx0, by0, bx1, by1] = [0, 0, W - 1, H - 1]) {
         A = 0,
         B = 1,
         C = 0, // which way it faces: right, up, ahead
+        known = z <= 0, // (worked out once a light reaches it; the deck itself faces up)
         s = 0,
         cold = 0;
       if (z > 0) {
-        const zx = ZBUF[i + 2],
-          zy = y + 2 < H ? ZBUF[i + 2 * W] : 0,
-          gx = Math.abs(zx - z) < z * 0.12 ? (zx - z) / 2 : x > 1 ? (z - ZBUF[i - 2]) / 2 : 0,
-          gy = Math.abs(zy - z) < z * 0.12 ? (zy - z) / 2 : y > 1 ? (z - ZBUF[i - 2 * W]) / 2 : 0;
-        A = gx * fx;
-        B = -gy * FV;
-        C = z - A * sx - B * sy;
-        const m = -1 / Math.sqrt(A * A + B * B + C * C + 1e-12);
-        A *= m;
-        B *= m;
-        C *= m;
+        if (far) {
+          hullFace(i, x, y, z, sx, sy, fx);
+          known = true;
+          A = HULLN[0];
+          B = HULLN[1];
+          C = HULLN[2];
+        }
         for (let j = 0; j < far; j += 12) {
           const w = panes[j / 12];
           if (w && !paneLit(w, CX + (DX - DY * sx) / z, CY + (DY + DX * sx) / z, ez + sy / z)) continue;
@@ -232,6 +229,13 @@ function hullLight(lights, [bx0, by0, bx1, by1] = [0, 0, W - 1, H - 1]) {
           const to = vx * Q[j + 6] + vy * Q[j + 7] + vz * Q[j + 8];
           if (to >= 0 || to * to < Q[j + 11] * d2) continue; // (outside the beam: nearly all of the picture)
         }
+        if (!known) {
+          hullFace(i, x, y, z, sx, sy, fx);
+          known = true;
+          A = HULLN[0];
+          B = HULLN[1];
+          C = HULLN[2];
+        }
         const d = Math.sqrt(d2) + 0.01,
           f = (A * vx + B * vy + C * vz) / d;
         let q = Q[j];
@@ -259,6 +263,19 @@ function hullLight(lights, [bx0, by0, bx1, by1] = [0, 0, W - 1, H - 1]) {
     }
   }
 }
+// which way what stands at pixel (x, y) faces, read from the depths beside it: HULLN = right, up, ahead of your eye
+function hullFace(i, x, y, z, sx, sy, fx) {
+  const zx = ZBUF[i + 2],
+    zy = y + 2 < H ? ZBUF[i + 2 * W] : 0,
+    A = (Math.abs(zx - z) < z * 0.12 ? (zx - z) / 2 : x > 1 ? (z - ZBUF[i - 2]) / 2 : 0) * fx,
+    B = -(Math.abs(zy - z) < z * 0.12 ? (zy - z) / 2 : y > 1 ? (z - ZBUF[i - 2 * W]) / 2 : 0) * FV,
+    C = z - A * sx - B * sy,
+    m = -1 / Math.sqrt(A * A + B * B + C * C + 1e-12);
+  HULLN[0] = A * m;
+  HULLN[1] = B * m;
+  HULLN[2] = C * m;
+}
+const HULLN = new Float64Array(3);
 // widen the part of the picture light b can reach by all that lies within r of p: HULLB[b...] = first x, last x, first y, last y
 function hullReach(b, p, r, fx, ez) {
   const dx = p[0] - CX,

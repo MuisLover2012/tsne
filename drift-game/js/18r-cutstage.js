@@ -698,6 +698,7 @@ function stageLamps(sc, t) {
   const { lamp, red } = lightLevels(sc, t),
     B = sc.lm;
   for (let i = 0; i < LMS.length; i++) LMS[i] = B.off[i] + (B.on[i] + B.fl[i] - B.off[i]) * lamp;
+  LMK.of = null; // (changed in place)
   LAMPS.forEach((l, i) => {
     l.i = B.i[i] * lamp;
     l.off = lamp < 0.03;
