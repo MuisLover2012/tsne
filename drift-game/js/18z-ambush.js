@@ -99,7 +99,8 @@ function ambDid(key, value = true) {
 }
 // their crew you killed count, on the deck and in the ship
 on("kill", d => {
-  if (d.who && d.how !== "sky" && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended) ambDid("shot", (AMBU.deeds.shot || 0) + 1);
+  if (d.who && d.how !== "sky" && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended)
+    ambDid("shot", (AMBU.deeds.shot || 0) + 1);
 });
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
@@ -380,8 +381,8 @@ saveable(
     if (AMBU.fate && !AMBU.ended) launchBack(d.launch); // saved on the way to the launch or in it: from the start of that part (18zf)
   },
 );
-// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), gate (before its first wall), battle (halfway
-// over it), deck (their ship inside), hold, launch, to try one part on its own
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck),
+// gate (before its first wall), battle (behind it), barricade (before the second), deck (their ship inside), hold, launch, to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();

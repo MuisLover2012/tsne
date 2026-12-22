@@ -608,7 +608,14 @@
     }),
     boarder("Lookout", 72, 22.9, S, 0, { duties: [{ x: 72, y: 22.9, fa: S, kind: "watch", t: [60, 90] }] }),
     // stacking crates behind the second wall: they man its barricade when the patrol comes (the posts: content/walls.js)
-    ...[[91.5, 29, 0], [92.4, 32.6, 1], [94.5, 30, 2], [91.2, 26.4, 3], [95, 34, 1]].map(([x, y, look], i) =>
+    ...[
+      [91.5, 29, 0],
+      [92.4, 32.6, 1],
+      [94.5, 30, 2],
+      [91.2, 26.4, 3],
+      [95, 34, 1],
+    ].map(
+      ([x, y, look], i) =>
       boarder("Barricade", x, y, Wd, look, { holds: true, carry: i === 1 ? [["stim", 1]] : [], duties: [{ x, y, fa: (i * 2.4) % 6, kind: "inspect", t: [60, 90] }] }), // prettier-ignore
     ),
     boarder("Heavy", 108.4, 27.6, Wd, 3, { heavy: true, temper: "steady", duties: [{ x: 108.4, y: 27.6, fa: Wd, kind: "post", t: [60, 90] }] }), // prettier-ignore

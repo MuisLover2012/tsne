@@ -190,7 +190,8 @@ function wallSide(dt) {
   [B.x, B.y] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   const [x0, y0, x1, y1] = D.zone,
     who = ENEMIES.find(e => !e.dead && e.name === D.who);
-  if (!wallQuiet() || WALL.past || P.x < x0 || P.y < y0 || P.x > x1 || P.y > y1) return void (WALL.lit = Math.max(0, WALL.lit - dt));
+  if (!wallQuiet() || WALL.past || P.x < x0 || P.y < y0 || P.x > x1 || P.y > y1)
+    return void (WALL.lit = Math.max(0, WALL.lit - dt));
   const inside = P.x > wallData().crawl.r[0] - 0.2,
     beam = !inside && Math.hypot(P.x - B.x, P.y - B.y) < L.r * 0.6,
     seen = who && who.seeing && Math.hypot(P.x - who.x, P.y - who.y) < 9 * (0.45 + 0.55 * P.vis);
@@ -286,7 +287,8 @@ function wallFires(dt) {
   for (const f of WALL.fires) {
     const u = (TIME + f.phase) % F.loop,
       hot = lit && u < F.on && (!f.breach || torn);
-    f.lv = clamp(f.lv + (hot ? dt * 5 : -dt * 2.5), lit && (!f.breach || torn) ? 0.16 : 0, 1) * (hot ? 0.9 + Math.random() * 0.1 : 1);
+    f.lv =
+      clamp(f.lv + (hot ? dt * 5 : -dt * 2.5), lit && (!f.breach || torn) ? 0.16 : 0, 1) * (hot ? 0.9 + Math.random() * 0.1 : 1);
     if (!lit || (f.breach && !torn) || Math.hypot(f.x - P.x, f.y - P.y) > 34) continue;
     const n = hot ? +(Math.random() < 0.55) : +(Math.random() < (u > F.loop - 0.7 ? 0.35 : 0.06)); // (it spits before it comes back)
     for (let i = 0; i < n; i++) {

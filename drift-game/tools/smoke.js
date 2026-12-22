@@ -10885,7 +10885,13 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         const seen = new Set([from + " 30"]);
         for (const c of seen) {
           const [x, y] = c.split(" ").map(Number);
-          for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // prettier-ignore
+          for (const [i, j] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            // prettier-ignore
             const [a, b] = [x + i, y + j];
             if (a < 3 || a > 110 || b < 4 || b > 56 || riseAt(a + 0.5, b + 0.5) - riseAt(x + 0.5, y + 0.5) > 3.3) continue;
             seen.add(a + " " + b);

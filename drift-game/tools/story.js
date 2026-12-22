@@ -105,7 +105,16 @@ function installBot(opts) {
     return false;
   };
   // an answer of the talk: the ones that move the story first, then one not tried yet, never the way out while there is more
-  const WANT = [/four cells\. here/i, /^whose\?/i, /ten cells\. here/i, /eight\./i, /want something|bangs/i];
+  const WANT = [
+    /four cells\. here/i,
+    /^whose\?/i,
+    /ten cells\. here/i,
+    /eight\./i,
+    /want something|bangs/i,
+    /^forty-one\.$/i,
+    /i need a cell/i,
+    /off the dead ship/i,
+  ];
   const FATES = { both: /^both\./i, man: /^him\. the box/i, box: /^the box\. he/i };
   function talk() {
     halt();
@@ -291,8 +300,25 @@ function installBot(opts) {
         }
         return true;
       }
+      if (WALL.past < 2 && CROSS.st === "battle") {
+        if (WALL.friend) return (walk(92.4, 29.4, 0.4, true), true);
+        if (P.x < 75.8) return (walk(76.2, 28.6, 0.4, true), true);
+        return (usePrompt(), halt(), true);
+      }
       if (CROSS.st === "shut" || CROSS.st === "battle") return (walk(110.52, 31.86, 0.4, true), true);
-      return (walk(106, 30.5, 0.5), true);
+      // the gate: a word with the deck boss; then up to the barricade from behind the crates before it, and call out
+      if (WALL.past < 1 && WALL.gate < 1) {
+        B.want = /deck boss/i;
+        const boss = wallBoss();
+        if (HOSTILE) return fight() || (walk(47, 33.5, 0.6), true);
+        if (
+          WALL.let ||
+          (Math.hypot(boss.x - P.x, boss.y - P.y) < 2.4 && (look(Math.atan2(boss.y - P.y, boss.x - P.x)), usePrompt()))
+        )
+          return (halt(), true);
+        return (walk(boss.x - 1.6, boss.y, 0.4), true);
+      }
+      return (walk(CROSS.st === "found" || CROSS.st === "hail" || WALL.past ? 64 : 60, 30.5, 0.5), true);
     }
     if (AMBU.stage === 4 || (AMBU.stage === 5 && !AMBU.fate)) {
       if (HOSTILE || ENEMIES.some(e => !e.dead && los(P.x, P.y, e.x, e.y))) return hunt();

@@ -313,7 +313,13 @@
     earshot: 15,
     floorh: FH,
     leap: DECK,
-    yardFloor: [...[...CARGO, ...ROWS, ...WALLS.filter(b => !b[5])].map(b => b.slice(0, 4)), GATE.cells, ...HOLD.stands.map(s => s[0]), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0]), TORN],
+    yardFloor: [
+      ...[...CARGO, ...ROWS, ...WALLS.filter(b => !b[5])].map(b => b.slice(0, 4)),
+      GATE.cells,
+      ...HOLD.stands.map(s => s[0]),
+      ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0]),
+      TORN,
+    ],
     shell: true,
     hull: {
       at: HER,
@@ -334,7 +340,12 @@
       models: [
         { ship: "spacer", keep: inside, at: [X(0), HER[1], Z(0) - 0.02], yaw: Math.PI, scale: U, room: true },
         { kit: "cargo", a: { blocks: [...CARGO, ...ROWS], base: DECK, h: BOX }, at: [0, 0, 0], room: true },
-        { kit: "cargo", a: { blocks: WALLS.map(b => [...b.slice(0, 5), b[5] || 0]), base: DECK, h: BOX }, at: [0, 0, 0], room: true },
+        {
+          kit: "cargo",
+          a: { blocks: WALLS.map(b => [...b.slice(0, 5), b[5] || 0]), base: DECK, h: BOX },
+          at: [0, 0, 0],
+          room: true,
+        },
         { kit: "cargo", a: { blocks: BREACH.blocks, base: DECK, h: BOX }, at: [0, 0, 0], room: true, move: { key: "breach", by: [0, 0, -40], then: [0, 0, -40] } }, // prettier-ignore
         { kit: "gatehouse", a: GATE, at: [GATE.cells[0], GATE.cells[1], DECK], room: true },
         { kit: "cagegate", a: GATE, at: [GATE.cells[0], GATE.cells[1], DECK], room: true, move: { key: "gate", by: [0, 0, 0.06], then: [0, 0, GATE.high - 0.35] } }, // prettier-ignore

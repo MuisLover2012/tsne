@@ -419,7 +419,8 @@ function crossBattle() {
   HOSTILE = false;
   ALERT = null;
   BOLTS = [];
-  for (const e of ENEMIES) if (!e.manned) Object.assign(e, { aggro: false, st: "patrol", sus: 0, inv: null, ask: null, tell: 0, burst: 0 });
+  for (const e of ENEMIES)
+    if (!e.manned) Object.assign(e, { aggro: false, st: "patrol", sus: 0, inv: null, ask: null, tell: 0, burst: 0 });
   CROSS.run = null;
   CROSS.said = 0;
   CROSS.next = TIME + AMBUSH_DATA.cross.strafe.first;
