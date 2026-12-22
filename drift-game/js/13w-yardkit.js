@@ -113,6 +113,9 @@ const YARD_KIT = {
         [0.35, 0.7, 0.4, w - 0.4, high + 0.75, high + 1.1, 13, "tank", 0.8],
         [-0.06, 0.02, 0.1, w - 0.1, high + 1.35, high + 1.75, 4, "hazard", 1],
       ];
+    // bars that stay, from the top of the shut gate to the beam: no way over it
+    for (let y = 0.2; y < w - 0.1; y += 0.32) B.push([0.24, 0.29, y, y + 0.05, high - 0.02, high + 1.32, 13]);
+    B.push([0.22, 0.31, 0.1, w - 0.1, high - 0.05, high + 0.03, 14]);
     for (const y of [0.55, w - 0.6]) B.push([0.5, 0.54, y, y + 0.05, high - 0.2, high + 0.9, 0]);
     // the winch by the south tower: a plate, its housing (the wheel is a model of its own), a pipe up to the beam
     const [u, v, z] = [at[0] - gx, at[1] - y0, at[2] - 1];

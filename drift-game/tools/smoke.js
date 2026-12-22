@@ -10585,7 +10585,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         const at = {};
         for (let i = 0; i < 70; i++) {
           battleSim(0.1, x, 31);
-          for (const s of SKYF.ships) if (s.low && s.p && Math.abs(s.p[1] - 31) < 8) at[s.k] = [s.p[0] - x, s.p[2]].map(v => +v.toFixed(1)); // prettier-ignore
+          for (const s of SKYF.ships) if (s.low && s.p && Math.abs(s.p[1] - 31) < 8 && s.p[0] > x + 8 && !(at[s.k] && at[s.k][1] < s.p[2])) at[s.k] = [s.p[0] - x, s.p[2]].map(v => +v.toFixed(1)); // prettier-ignore
           const l = skyLights().reduce((m, l) => (l.spot ? m : Math.max(m, l.k)), 0); // (the lamps of the two on station aside)
           gap = SKYF.t > 2 && l < 2 ? gap + 0.1 : 0;
           r.dark = Math.max(r.dark, +gap.toFixed(1));
@@ -10811,20 +10811,61 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     await xp.goto(URL + "#ambush=cross");
     await xp.waitForTimeout(700);
     const cross = await xp.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
       const C = AMBUSH_DATA.cross,
         r = {},
-        run = (s, until) => {
-          for (let i = 0; i < s * 60; i++) {
-            TIME += 1 / 60;
-            FDT = 1 / 60;
+        W = (window.XW = {
+          // the crossing's checks play with the keys: run(seconds, until) steps the game, go(x, y) walks or runs there
+          run(s, until, whole = true) {
+            for (let i = 0; i < s * 60; i++) {
+              TIME += 1 / 60;
+              FDT = 1 / 60;
+              if (i % 60 === 59 && window.gc) gc(); // native canvas memory grows unseen by the collector: collect each second
+              if (whole) S.hp = S.maxHp;
+              (MODES[MODE] || MODES.walk).upd(1 / 60);
+              if (i % 90 === 0) (MODES[MODE] || MODES.walk).draw(1 / 60);
+              if (until && until()) return true;
+            }
+            return !until;
+          },
+          step(x, y, fast) {
+            P.a += angDiff(P.a, Math.atan2(y - P.y, x - P.x)) * 0.15;
+            keys.KeyW = true;
+            keys.ShiftLeft = !!fast;
+            return Math.hypot(x - P.x, y - P.y) < 0.4;
+          },
+          halt: () => Object.keys(keys).forEach(k => (keys[k] = false)),
+          // there on foot, hurt as it comes: true once you stand there
+          go(x, y, s = 12, fast = true) {
+            const ok = W.run(s, () => P.down > 0 || W.step(x, y, fast), false) && !(P.down > 0);
+            W.halt();
+            return ok;
+          },
+          put: (x, y, a = 0) => (Object.assign(P, { x, y, a, ex: x, ey: y, vx: 0, vy: 0, flo: null, jz: 0 }), W.run(0.1)),
+          // a wall as its test start has it, with nothing done yet
+          fresh(part, deeds = {}) {
+            W.halt();
+            endTalk();
+            AMBU.deeds = deeds;
+            HOSTILE = false;
+            for (const k of ["nrv", "body"]) SK.stat[k] = 0;
+            wallsTry(part);
             S.hp = S.maxHp;
-            updWalk(1 / 60);
-            if (until && until()) return true;
-          }
-          return !until;
-        },
-        is = (st, s) => run(s, () => CROSS.st === st),
-        put = (x, y, a = 0) => (Object.assign(P, { x, y, a, ex: x, ey: y, vx: 0, vy: 0 }), run(0.1));
+            W.run(0.2);
+          },
+          // the answer that starts so
+          say(text) {
+            for (let i = 0; i < 4 && TALK.p; i++) talkSkip();
+            const i = TALK.p ? TALK.opts.findIndex(o => o[0].includes(text)) : -1;
+            if (i >= 0) talkPick(i);
+            W.run(0.6);
+            return i >= 0;
+          },
+          // to the deck boss, and into the talk
+          boss: () => W.go(49.4, 30.2, 9, false) && W.run(1, () => promptCB && $("prompt").textContent.includes("deck boss")) && (promptCB(), W.run(0.6), !!TALK.p), // prettier-ignore
+        }),
+        { run, put } = W,
+        is = (st, s) => run(s, () => CROSS.st === st);
       r.lock = CROSS.st === "lock" && riseAt(P.x, P.y) > HD.on.deck + 3.5 && !S.armed && !!P.disguise && run(0.2);
       put(14.5, 28.6, -Math.PI / 2);
       promptCB();
@@ -10839,17 +10880,172 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       put(24, 33.4);
       // a sled of crates over the middle way: its crew stops for you, and goes on
       r.sled = run(2, () => CROSS.sled === 1) && lifeOf("sled-over").state === "run" && run(7) && lifeOf("sled-over").t > 5.5;
-      r.found = is("found", 40) && CROSS.hit > 0 && P.disguise.blown && S.armed;
+      // nobody can walk or leap over the first wall while its gate is down, and it has no gap but that and the flank
+      const reach = from => {
+        const seen = new Set([from + " 30"]);
+        for (const c of seen) {
+          const [x, y] = c.split(" ").map(Number);
+          for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // prettier-ignore
+            const [a, b] = [x + i, y + j];
+            if (a < 3 || a > 110 || b < 4 || b > 56 || riseAt(a + 0.5, b + 0.5) - riseAt(x + 0.5, y + 0.5) > 3.3) continue;
+            seen.add(a + " " + b);
+          }
+        }
+        return x => [...seen].filter(c => +c.split(" ")[0] === x).map(c => +c.split(" ")[1]).sort((a, b) => a - b).join(); // prettier-ignore
+      };
+      const [one, two] = [reach(40)(53), reach(66)(86)];
+      r.walls = one === "44" && two === "27,28,29,30,31,32,33,45" ? true : null;
+      r.open = one + " | " + two;
+      // hang about before it, and they find your four and come
+      put(43, 34);
+      r.found = is("found", 90) && CROSS.hit > 0 && P.disguise.blown && S.armed;
       applySave(saveData());
       r.saved = CROSS.st === "found" && Math.hypot(P.x - C.again.found[0], P.y - C.again.found[1]) < 0.1;
       r.alarm = run(6, () => HOSTILE) && run(0.1) && ENEMIES.filter(e => C.run.works.includes(e.name)).every(e => e.meek);
-      r.hail = is("hail", 15) && is("battle", 9) && !HOSTILE && FLICKER.deck(TIME + 6, 70) === 0;
+      return r;
+    });
+    check(
+      "the crossing: out of your dark lock and down, a wave, a sled, two walls with no way over or round; two who find your four, the alarm (the workers hide); you start again where you were found",
+      Object.values(cross).every(Boolean),
+      cross,
+    );
+    // ---- wall one, the gate: a check for each way through (js/18zea-walls.js, content/walls.js) ----
+    const suit = await xp.evaluate(() => {
+      const { run, go, say, boss, fresh, halt } = XW,
+        r = {};
+      fresh("gate");
+      r.shut = !go(56, 30.5, 5) && P.x < 53;
+      fresh("gate");
+      r.talk = boss() && TALK.opts.length > 2;
+      r.asked = say("cell") && WALL.gate === 0 && TALK.opts.length > 1;
+      r.answer = say("Forty-one") && WALL.let === "suit";
+      r.open = run(5, () => WALL.gate === 1) && !HOSTILE;
+      if (TALK.p) endTalk();
+      r.through = go(59.4, 30.5) && AMBU.deeds.wall1 === "suit" && CROSS.again === "battle";
+      r.hail = go(66, 30.5) && run(14, () => CROSS.st === "hail") && run(9, () => CROSS.st === "battle") && !HOSTILE;
       playerDown();
-      r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - C.again.battle[0]) < 1);
-      // the one at the wreck: hold E beside them, the pilot comes out, and nobody shuts the airlock on you; saved. Then as if you had walked on
-      const W = C.wreck,
-        [wx, wy] = (run(20, () => crossWreckOn()), crossWreckAt([W.stand[0] - 0.9, W.stand[1] + 0.5]));
-      put(wx, wy, -0.5);
+      r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - AMBUSH_DATA.cross.again.battle[0]) < 1);
+      // three answers nobody here would give, and they know; before that they are only wary
+      fresh("gate");
+      r.wary = boss() && say("Just open") && !HOSTILE && WALL.doubt === 1;
+      for (let i = 0; i < 2; i++) {
+        run(6, () => !TALK.p); // (they have had enough of you for now)
+        run(6, () => promptCB && $("prompt").textContent.includes("deck boss"));
+        promptCB && promptCB();
+        r["again" + i] = run(0.6) && say("Just open");
+      }
+      r.known = run(8, () => HOSTILE) && WALL.gate === 0;
+      halt();
+      return r;
+    });
+    check("the gate, in their suit: it stays shut until you have talked; the right answers open it, three wrong ones raise the alarm; through it the patrol comes, and you start again there", Object.values(suit).every(Boolean), suit); // prettier-ignore
+    const turned = await xp.evaluate(() => {
+      const { run, go, say, boss, fresh } = XW,
+        r = {};
+      for (const [stat, a, b] of [
+        ["nrv", "(Nerve)", "lamps go"],
+        ["body", "(Strong)", "shot to pieces"],
+      ]) {
+        // prettier-ignore
+        fresh("gate");
+        const n = wallCrew().length,
+          stims = S.stims;
+        r[stat + "0"] = boss() && say(a) && WALL.doubt === 1 && !WALL.let; // (without it nobody believes you)
+        fresh("gate");
+        SK.stat[stat] = 1;
+        r[stat] = boss() && say(a) && say(b) && WALL.let === "talk" && WALL.friend && S.stims === stims + 1;
+        r[stat + "crew"] = n === 5 && wallCrew().length === 3;
+        r[stat + "in"] = run(5, () => WALL.gate === 1) && go(59.4, 30.5) && AMBU.deeds.wall1 === "talk" && !HOSTILE;
+      }
+      return r;
+    });
+    check("the gate, with Nerve or Strong: the boss believes you, it opens, a stim for you, and part of the crew goes inside, so fewer hold the barricade", Object.values(turned).every(Boolean), turned); // prettier-ignore
+    const flank = await xp.evaluate(() => {
+      const { run, go, step, fresh, halt } = XW,
+        r = {};
+      // into the light and before their eyes: the alarm
+      fresh("gate");
+      go(44.6, 36.6);
+      r.seen = (go(48, 43), run(14, () => CROSS.st === "found" || HOSTILE)); // prettier-ignore
+      // wait for the light and the loader's back, then over the container and through the next
+      fresh("gate");
+      go(44.6, 36.6, 12, false);
+      go(45.4, 40.2, 12, false);
+      r.wait = run(40, () => { const w = ENEMIES.find(e => e.name === "Loader"); return w.di === 1 && w.task === "inspect" && WALL.beam.x < 46.5; }); // prettier-ignore
+      let up = false;
+      r.over = run(14, () => {
+        if (P.x < 50.2 && !up) step(50.4, 44.5);
+        else (step(62, 44.5), up || ((up = true), tryJump()));
+        return P.x > 58.6 || P.down > 0;
+      }, false); // prettier-ignore
+      halt();
+      r.side = AMBU.deeds.wall1 === "side" && !HOSTILE && !(P.down > 0) && WALL.gate === 0;
+      const c = LEVEL.chests;
+      r.cases =
+        c.length === 2 && c[0].x < 53 && c[1].x > 88 && c.every(c => c.items.stim === 2 && riseAt(c.x, c.y) < HD.on.deck + 1);
+      XW.put(c[0].x - 0.9, c[0].y, 0);
+      r.opens = run(1, () => promptCB && $("prompt").textContent.includes("Medic case"));
+      return r;
+    });
+    check("the first wall's dark flank: the searchlight or the loader raise the alarm; timed right you climb over and through unseen; a medic case there, one behind the second wall", Object.values(flank).every(Boolean), flank); // prettier-ignore
+    const forced = await xp.evaluate(() => {
+      const { run, go, fresh, halt, put } = XW,
+        r = {};
+      fresh("gate");
+      put(51.4, 33.1);
+      r.locked = $("prompt").textContent.includes("locked");
+      for (const e of ENEMIES) if (e.x < 60) hurtFoe(e, 999, 1, 0, 1, 0.5, "shot");
+      put(51.4, 33.1);
+      r.winch = run(1, () => promptCB && $("prompt").textContent.includes("wind the gate"));
+      promptCB();
+      keys.KeyE = true;
+      r.half = run(1.5) && WALL.gate > 0.2 && WALL.gate < 0.7 && !!HS.hold && !S.armed;
+      r.up = run(4, () => WALL.gate === 1);
+      halt();
+      r.through = go(52, 30.5) && go(59.4, 30.5) && AMBU.deeds.wall1 === "fight";
+      return r;
+    });
+    check("the gate, by force: with the boss down the winch is yours, two hands and four seconds", Object.values(forced).every(Boolean), forced); // prettier-ignore
+    // ---- wall two, the barricade ----
+    const theirs = await xp.evaluate(() => {
+      const { run, go, say, fresh, halt, put } = XW,
+        r = {},
+        through = () => go(77, 31.8) && go(84.4, 31.8) && go(86.5, 32) && go(86.6, 29.4) && go(92, 29.4) && AMBU.deeds.wall2;
+      // they know you from the gate: not a round of theirs at you
+      fresh("barricade", { wall1: "talk" });
+      deckStrafe({ a: [100, 40], b: [64, 40] });
+      for (let i = 0; i < 40; i++) ((TIME += FDT = 0.05), updWalk(0.05)); // (a slow computer's frames: a run of fire once hung there)
+      r.fewer = wallCrew().length === 3 && WALL.friend;
+      r.friend = through() === "talk" && CROSS.again === "past";
+      r.byThem = !BOLTS.some(b => b.e && b.e.holds);
+      playerDown();
+      r.again = run(9, () => !(P.down > 0) && Math.abs(P.x - AMBUSH_DATA.cross.again.past[0]) < 1.5);
+      // you call out to them from behind the containers
+      fresh("barricade");
+      put(76.2, 28.6);
+      r.ask = run(2, () => promptCB && $("prompt").textContent.includes("Call out"));
+      promptCB();
+      run(1);
+      r.believe = say("dead ship") && WALL.friend;
+      halt();
+      r.called = through() === "talk";
+      // the wrong word, or too many of theirs shot, and they do not listen again
+      fresh("barricade", { shot: 4 });
+      put(76.2, 28.6);
+      promptCB && promptCB();
+      run(1);
+      r.no = say("dead ship") && !WALL.friend && WALL.called;
+      return r;
+    });
+    check("the barricade, with them: known from the gate or called out to, they let you through untouched; with their dead behind you they do not listen", Object.values(theirs).every(Boolean), theirs); // prettier-ignore
+    const pilot = await xp.evaluate(() => {
+      const { run, go, fresh, put } = XW,
+        r = {},
+        W = AMBUSH_DATA.cross.wreck;
+      // the one at the wreck: hold E beside them, the pilot comes out, and the barricade has seen it; saved
+      fresh("barricade");
+      const [wx, wy] = crossWreckAt([W.stand[0] - 0.9, W.stand[1] + 0.5]);
+      put(wx, wy, 0);
       r.asks = run(3, () => promptCB && $("prompt").textContent.includes(W.n)) && !CROSS.helped;
       promptCB();
       keys.KeyE = true;
@@ -10858,22 +11054,95 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.posts = Math.abs(crossFrameAt(-1)[2] - crossFrameAt(1)[2]) > 0.1;
       keys.KeyE = false;
       r.lets = run(0.1) && !CROSS.pull && !HS.hold;
-      put(wx, wy, -0.5);
+      put(wx, wy, 0);
       run(0.2);
       promptCB();
       keys.KeyE = true;
       r.free =
         run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
       keys.KeyE = false;
+      r.deed = AMBU.deeds.pilot === true && WALL.friend;
       // he is hauled out of the glass and laid on the deck, drawn all the way
       const hauled = () => actorAt(lifeOf("deck-wreck").sc, "pilot", lifeOf("deck-wreck").t);
       r.out = [0.6, 0.9, 1, 1.5].every(s => run(s) && (MODES.walk.draw(1 / 60), !!hauled().body)) && hauled().hz < 0.15;
+      // a run of fire that finds one of them is not your doing
+      hurtFoe(wallCrew()[0], 1, 1, 0, 0, 0, "sky");
+      r.notYou = WALL.friend && !AMBU.deeds.shot;
+      return r;
+    });
+    check("the wreck's pilot: you pull with the one who is there, he comes out, and the barricade is with you", Object.values(pilot).every(Boolean), pilot); // prettier-ignore
+    const fires = await xp.evaluate(() => {
+      const { run, go, fresh, put, halt } = XW,
+        r = {},
+        calm = i => run(8, () => { const u = (TIME + WALL.fires[i].phase) % AMBUSH_DATA.walls.fires.loop; return u > 1.45 && u < 1.55; }), // prettier-ignore
+        far = () => { for (const e of wallCrew()) e.cd = 1e9; }; // prettier-ignore
+      // through the ship that lies in the wall: over the deck behind its tail, and past its fires
+      fresh("barricade");
+      CROSS.next = 1e9; // (the runs of fire have their own checks)
+      r.ship = [[66, 24], [67.5, 13], [69.5, 9.2], [73.3, 7.9], [76.6, 5.6], [82.6, 10.5], [82.6, 12.2]].every(q => go(...q)) && calm(1) && go(90.6, 14.4) && AMBU.deeds.wall2 === "side"; // prettier-ignore
+      // through the container on fire on the other flank
+      fresh("barricade");
+      CROSS.next = 1e9;
+      far();
+      r.box = [[61.6, 34], [61.4, 55], [78.6, 55], [82, 45.5]].every(q => go(...q)) && calm(3) && go(91, 45.5) && AMBU.deeds.wall2 === "side"; // prettier-ignore
+      // and it burns whoever stands in it
+      put(83.4, 45.5);
+      S.hp = S.maxHp;
+      run(4, null, false);
+      r.burns = S.hp < S.maxHp - 20 || P.down > 0;
+      halt();
+      return r;
+    });
+    check("the barricade's flanks: through the patrol's ship and through a container on fire, both by timing the flames", Object.values(fires).every(Boolean), fires); // prettier-ignore
+    const forcedTwo = await xp.evaluate(() => {
+      const { run, go, fresh } = XW,
+        r = {};
+      fresh("barricade");
+      const crew = wallCrew();
+      for (const e of crew.slice(0, 3)) hurtFoe(e, 999, 1, 0, 1, 0.5, "shot");
+      r.leave = run(2, () => !wallCrew().length); // (the last two give it up)
+      CROSS.next = 1e9;
+      r.through =
+        go(77, 31.8) && go(84.4, 31.8) && go(86.5, 32) && go(86.6, 29.4) && go(92, 29.4) && AMBU.deeds.wall2 === "fight";
+      return r;
+    });
+    check("the barricade, by force: with three of them down the rest leave it", Object.values(forcedTwo).every(Boolean), forcedTwo); // prettier-ignore
+    // a bot that does nothing but run, straight at both walls, in the suit or not: it must fail at each, whatever its luck
+    const runner = await xp.evaluate(n => {
+      const { run, step, fresh, halt } = XW,
+        out = [];
+      for (let k = 0; k < n; k++) {
+        const gate = k % 4 === 0,
+          lane = [30.4, 30.6, 31.8, 32.4][k % 4],
+          to = [[84.2, 32.4], [86.5, 32], [86.6, 29.4], [95, 29.4]]; // prettier-ignore
+        window.__seed(k);
+        fresh(gate ? "gate" : "barricade");
+        let far = 0;
+        const through = run(18, () => {
+          far = Math.max(far, P.x);
+          if (gate) (step(60, lane, true), P.x > 50.5 && tryJump()); // (leaping at the gate does not help either)
+          else if (P.x < 78) step(80, lane, true);
+          else if (to.length > 1 && step(...to[0], true)) to.shift();
+          else step(...to[0], true);
+          return P.down > 0 || P.x > (gate ? 58 : 92);
+        }, false) && !(P.down > 0); // prettier-ignore
+        halt();
+        out.push([gate ? "gate" : "barricade", through, +far.toFixed(1), P.down > 0]);
+      }
+      return out;
+    }, 4);
+    check("a runner who only runs gets past neither wall", runner.every(r => !r[1]) && runner.slice(1).every(r => r[3]), runner); // prettier-ignore
+    // ---- their airlock ----
+    const inside = await xp.evaluate(() => {
+      const { run, put, fresh } = XW,
+        C = AMBUSH_DATA.cross,
+        r = {},
+        is = (st, s) => run(s, () => CROSS.st === st);
+      fresh("barricade", { wall1: "talk" });
+      WALL.past = 2;
+      CROSS.helped = true; // (you helped at the wreck: nobody shuts it on you)
       put(107, 31);
-      r.held =
-        run(C.door.shut) &&
-        CROSS.st === "battle" &&
-        !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) &&
-        lifeOf("deck-held").t > 4;
+      r.held = run(C.door.shut) && CROSS.st === "battle" && !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) && lifeOf("deck-held").t > 4; // prettier-ignore
       CROSS.helped = false;
       put(106, 30.5);
       r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5);
@@ -10893,11 +11162,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.thuds = run(4, () => CROSS.thud > TIME + 2) && AMB < LEVEL.amb; // the fight goes on over your head
       return r;
     });
-    check(
-      "the crossing: out of your dark lock and down, a wave, two who find your four, the alarm (the workers hide), the hail and the dark, the battle; you start again where you were found or where it began; their airlock shuts, and is wound open",
-      Object.values(cross).every(Boolean),
-      cross,
-    );
+    check("the crossing: their airlock is held for whoever helped, shuts on whoever did not, and is wound open by hand", Object.values(inside).every(Boolean), inside); // prettier-ignore
     check("crossing: no page errors", xerrs.length === 0, xerrs.slice(0, 2));
     await xc.close();
   });

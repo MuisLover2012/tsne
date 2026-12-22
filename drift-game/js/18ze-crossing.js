@@ -193,6 +193,7 @@ const CROSS_TICK = {
     if (t > C.beams.wait) crossBeams(dt, true);
     if (t > F.alarm && !HOSTILE) {
       goHostile("The whole deck is looking for you.", [C.hatch.x, C.hatch.y - 2]);
+      wallShut();
     }
     if (HOSTILE) for (const e of ENEMIES) if (!e.dead && !e.meek && C.run.works.includes(e.name)) crossFlee(e, false, C); // (they came to cut plates)
     if (WALL.past < 1) return; // (the patrol finds the ship once you are through the first wall)

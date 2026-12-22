@@ -604,7 +604,8 @@ function strafeTick(r, dt) {
   const front = (r.t - r.warn) * R.pace;
   if (front > r.len) return;
   const at = (s, o) => [r.a[0] + r.d[0] * s - r.d[1] * o, r.a[1] + r.d[1] * s + r.d[0] * o];
-  while (r.ship.p && r.t > R.late && (r.next -= dt) <= 0) {
+  if (r.ship.p && r.t > R.late) r.next -= dt; // (once a frame: a slow one lets off more than one)
+  while (r.ship.p && r.t > R.late && r.next <= 0) {
     r.next += R.every;
     r.side = -(r.side || 1);
     const gun = toWorld(r.ship.p, r.ship.B, [9, r.side * 0.6, -1.6]),
@@ -617,14 +618,14 @@ function strafeTick(r, dt) {
   if (r.t < R.fair) return; // (nobody is hit by what they had no time to see)
   // whoever stands where they land
   for (const o of [P, ...ENEMIES]) {
-    if (o.dead || r.hit.has(o)) continue;
+    if (o.dead || o.holds || r.hit.has(o)) continue; // (whoever holds a post is behind something)
     const dx = o.x - r.a[0],
       dy = o.y - r.a[1],
       s = dx * r.d[0] + dy * r.d[1],
       side = dy * r.d[0] - dx * r.d[1];
     if (Math.abs(side) > r.w / 2 + 0.1 || Math.abs(s - front) > 0.9 || strafeShelter(r, o.x, o.y)) continue;
     r.hit.add(o);
-    if (o !== P) hurtFoe(o, R.foe, r.d[0], r.d[1], 2.6, 0.9, "blast");
+    if (o !== P) hurtFoe(o, R.foe, r.d[0], r.d[1], 2.6, 0.9, "sky");
     else strafeHitsYou(r);
   }
 }
@@ -961,7 +962,7 @@ function crashTick(c, dt) {
     if (c.hit.has(o)) continue;
     c.hit.add(o);
     P.shake = Math.max(P.shake, o === P ? 0.4 : 0);
-    if (o !== P) hurtFoe(o, 200, d[0], d[1], 5, 1, "blast");
+    if (o !== P) hurtFoe(o, 200, d[0], d[1], 5, 1, "sky");
     else if (hurtYou(C.dmg, "blast")) playerDown();
   }
   if (k >= 1) crashLies(c);

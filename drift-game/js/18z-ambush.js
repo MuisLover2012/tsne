@@ -99,7 +99,7 @@ function ambDid(key, value = true) {
 }
 // their crew you killed count, on the deck and in the ship
 on("kill", d => {
-  if (d.who && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended) ambDid("shot", (AMBU.deeds.shot || 0) + 1);
+  if (d.who && d.how !== "sky" && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended) ambDid("shot", (AMBU.deeds.shot || 0) + 1);
 });
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);

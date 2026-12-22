@@ -99,7 +99,7 @@
   };
   for (const b of CARGO) raise(b, b[4] * BOX);
   for (const b of WALLS) if (!b[5]) raise(b, b[4] * BOX);
-  raise(GATE.cells, GATE.high);
+  raise(GATE.cells, GATE.high + 4); // (bars over it up to the beam: nobody leaps it either)
   for (const [r, h] of HOLD.stands) raise(r, h);
   for (let y = 0; y < 3; y++) FH[HATCH[1] + y][HATCH[0]] = LOCK;
   // what holds her up: [the middle of its cell, how high its stack of beams, the fitting on top of that, which way]

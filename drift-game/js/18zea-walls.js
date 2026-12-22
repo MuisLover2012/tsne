@@ -15,7 +15,7 @@ const wallCrew = () => ENEMIES.filter(e => !e.dead && e.holds && !e.goesIn);
 function wallsPut(again) {
   const { hold: { posts }, gate: { leave } } = wallData(), // prettier-ignore
     turned = AMBU.deeds.wall1 === "talk";
-  Object.assign(WALL, { past: { battle: 1, past: 2 }[again] || 0, let: "", opening: false, doubt: 0, said: 0, lit: 0, wind: 0, winding: false }); // prettier-ignore
+  Object.assign(WALL, { past: { battle: 1, past: 2 }[again] || 0, let: "", opening: false, doubt: 0, said: 0, lit: 0, wind: 0, winding: false, kept: false }); // prettier-ignore
   Object.assign(WALL, { friend: !!again && again !== "found" && (turned || !!AMBU.deeds.pilot), called: false, hear: 0, hurt: 0, cheer: 0, gate: 0, gave: 0 }); // prettier-ignore
   DLIGHTS = DLIGHTS.filter(l => l.k !== "wall");
   WALL.beam = { k: "wall", r: wallData().side.lamp.r, i: 2.6, c: [210, 225, 255], x: 0, y: 0, lv: 0, unseen: true, from: wallData().side.lamp.from }; // prettier-ignore
@@ -89,6 +89,7 @@ on("tick", ({ dt }) => {
     if (u === 1) WALL.opening = false;
   }
   wallPassed();
+  wallShut();
   wallGateTick(dt);
   wallSide(dt);
   wallHold(dt);
@@ -112,6 +113,16 @@ function wallPassed() {
     CROSS.again = "past";
   }
   if (CROSS.helped && !WALL.gave) ((WALL.gave = 1), ambDid("pilot"), wallFriend()); // (they saw you pull)
+}
+// while the gate is down nobody behind it can come: they stay at what they do (or they would look for a way that is not there), and come when it goes up
+function wallShut() {
+  const shut = HOSTILE && WALL.past < 1 && WALL.gate <= 0.75;
+  if (shut === !!WALL.kept) return;
+  WALL.kept = shut;
+  for (const e of ENEMIES) {
+    if (shut ? e.meek || e.x < wallData().gate.cells[0] + 1 : !e.kept) continue;
+    Object.assign(e, { meek: shut, kept: shut, ...(shut && { aggro: false, sus: 0, st: "patrol", inv: null, path: null }) });
+  }
 }
 // is it still quiet: they take you for one of theirs
 const wallQuiet = () => ["ask", "walk"].includes(CROSS.st) && !HOSTILE;
@@ -260,7 +271,7 @@ function wallShoot(e, H, dt, talking) {
 }
 // a round of yours found one of them: friends no longer, whatever you told them
 const wallHurt = d => {
-  if (!d.who || !d.who.holds || !crossHere()) return;
+  if (!d.who || !d.who.holds || d.how === "sky" || !crossHere()) return;
   WALL.hurt++;
   if (WALL.friend) ((WALL.friend = false), (WALL.called = true));
 };

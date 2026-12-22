@@ -237,7 +237,7 @@ function shotReact(e) {
   heardThing(e.x, e.y, 5, e);
 }
 // hurt a guard (a strike): flinch, knockback, stagger; down at zero
-// how: what did it ("strike", or "blast" for a blast that doesn't give you away)
+// how: what did it ("strike", or "blast" for a blast that doesn't give you away, "sky" for the battle over you: not your doing)
 function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   if (e.dead) return;
   e.hp -= dmg;
@@ -250,7 +250,7 @@ function hurtFoe(e, dmg, dx, dy, kb, stag, how = "strike") {
   e.kvy = dy * kb;
   e.stag = Math.max(e.stag || 0, stag);
   emit(e.hp > 0 ? "hurt" : "kill", { who: e, dmg, how });
-  if (how !== "blast") goHostile();
+  if (how !== "blast" && how !== "sky") goHostile();
   P.hm = 0.18;
   P.hmh = false;
   P.hmk = false;
