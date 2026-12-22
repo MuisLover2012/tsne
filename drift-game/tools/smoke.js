@@ -10630,11 +10630,15 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       run(0.2);
       promptCB();
       keys.KeyE = true;
-      r.free = run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
+      r.free =
+        run(4, () => CROSS.helped) && run(0.3) && lifeOf("deck-wreck").part.name === "free" && saveData().parts.crossing.helped;
       keys.KeyE = false;
       put(107, 31);
       r.held =
-        run(C.door.shut) && CROSS.st === "battle" && !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) && lifeOf("deck-held").t > 4;
+        run(C.door.shut) &&
+        CROSS.st === "battle" &&
+        !solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5) &&
+        lifeOf("deck-held").t > 4;
       CROSS.helped = false;
       put(106, 30.5);
       r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.cell[1] + 0.5);
