@@ -109,17 +109,29 @@ const lifeOf = id => LIFE.list.find(L => L.id === id);
 // `part NAME` lines hang on a gate: what they do for one line of the talk (18w: the part named as the talk's node), from there to the
 // next `part`; a `part` with no name ends them, and the scene goes on from there once the gate opens. They are not played in the order
 // they stand, so each starts and ends with everyone just as the gate finds them. A part's own `say` moves the mouth and the hands (the
-// talk says and shows the words); `look at you`, `look free` (back to you) and glances take the eyes off you and back
-// the parts of a scene: [{ name, t0, t1 }], with no gap between them
+// talk says and shows the words); `look at you`, `look free` (back to you) and glances take the eyes off you and back.
+// A scene that goes round without a gate has its parts after its end: they are played from wherever it is, and it goes on from there
+// the parts of a scene: [{ name, t0, t1, then }], with no gap between them
 function lifeParts(sc) {
   const ps = sc.stage.parts;
-  return ps.map((q, i) => ({ name: q.name, t0: q.t0, t1: i + 1 < ps.length ? ps[i + 1].t0 : sc.dur })).filter(q => q.name);
+  return ps
+    .map((q, i) => ({ name: q.name, t0: q.t0, t1: i + 1 < ps.length ? ps[i + 1].t0 : sc.dur, then: q.then }))
+    .filter(q => q.name);
 }
-// play a part next, from the clock time `at` (null: no more, back to the gate). The one playing hurries to be done by then.
-// Only from the gate they hang on (or from another part): elsewhere in the scene they would jump
+// the gate a scene's parts hang on, if it has one
+const partGate = L => L.gates.filter(q => q.t0 <= L.parts[0].t0).pop();
+// play a part next, from the clock time `at` (null: no more, back to where the scene was). The one playing hurries to be done by then;
+// one that left them in the middle of something (`then`) is seen through first. With a gate, only from that gate (or from another
+// part): elsewhere in the scene they would jump
 function lifePart(L, name, at = TIME) {
-  const g = L.parts.length && L.gates.filter(q => q.t0 <= L.parts[0].t0).pop();
-  if (g && (L.part || Math.abs(L.t - g.t0) < 0.01)) L.next = { part: L.parts.find(q => q.name === name) || null, at };
+  if (!L.parts.length) return;
+  const g = partGate(L),
+    find = n => L.parts.find(q => q.name === n) || null,
+    now = L.next ? L.next.part : L.part, // (what they do now, or are about to)
+    part = find(name);
+  if (g && !L.part && Math.abs(L.t - g.t0) >= 0.01) return;
+  if (now && now.then && !now.then.includes(name)) L.next = { part: find(now.then[0]), at, after: { part, at } };
+  else if (part || L.part) L.next = { part, at };
 }
 // a frame of a part: its clock runs to its end and waits there; then the next one starts, or it is back at the gate. True when it jumped
 function partTick(L, dt) {
@@ -131,9 +143,11 @@ function partTick(L, dt) {
     return false;
   }
   if (!N || TIME < N.at || handing()) return false; // (your hands bring or take something first, 13x)
-  L.next = null;
+  if (!L.part) L.back = partGate(L) ? L.parts[0].t0 : L.t;
+  lifeHop(L, L); // (18wb: from how they stand now)
+  L.next = N.after || null;
   L.part = N.part;
-  L.t = N.part ? N.part.t0 - 0.0001 : L.parts[0].t0;
+  L.t = N.part ? N.part.t0 - 0.0001 : L.back;
   return true;
 }
 // start a scene by name (again, if it has run before)

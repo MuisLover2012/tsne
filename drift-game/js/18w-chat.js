@@ -1,6 +1,6 @@
 // ===== chat: talking to everyone you can see (the people of the life scenes, js/18v-life.js) =====
 // addChat(id, { text, opts: [[answer, reply, act], ...] }) writes what a person says and what you may answer. `reply` is their next line (shown
-// with the answers you have not used, or "Leave." when none are left), or null to end the talk. `act(person)` is optional: it runs when that answer is picked (take cells, hand something over) and may
+// with the answers you have not used, or "Leave." when none are left), or null to end the talk (what comes then may be a deal, 18wb). `act(person)` is optional: it runs when that answer is picked (take cells, hand something over) and may
 // return another reply to say instead (a string or a whole chat). A reply may also be a whole chat
 // ({ text, opts }), to go deeper. A life scene's cast line names the chat with `chat ID`: cast tarn = look "..." at 20 6 chat tarn.
 // E on a person of a scene in front of you opens the usual talk (13k): you stay free, their scene waits, and goes on after. As they
@@ -26,7 +26,8 @@ addLifeScene = src => {
 };
 // the person's own talk (set as `talk` on the stand-in the talk system uses): the chat's lines, and the answers not yet used
 function chatTalk(p, node) {
-  if (node === "hello" || !p.chatNow) Object.assign(p, { chatNow: p.chatDef, chatUsed: [], chatLine: p.chatDef.text });
+  if (node === "say") Object.assign(p, { chatNow: { text: p.chatOver }, chatUsed: [], chatLine: p.chatOver });
+  else if (node === "hello" || !p.chatNow) Object.assign(p, { chatNow: p.chatDef, chatUsed: [], chatLine: p.chatDef.text });
   else if (node !== "again") {
     const i = +String(node).slice(1),
       o = p.chatNow.opts[i],
@@ -42,8 +43,13 @@ function chatTalk(p, node) {
   return {
     text: p.chatLine,
     part: p.chatLine === p.chatNow.text ? p.chatNow.part : null,
-    opts: left.length ? left.map(([o, i]) => [o[0], () => (o[1] === null ? null : "r" + i)]) : [["Leave.", () => null]],
+    opts: left.length ? left.map(([o, i]) => [o[0], () => (o[1] === null ? chatEnds(p, o) : "r" + i)]) : [["Leave.", () => null]],
   };
+}
+// an answer that ends the talk (null): what it does is done, and a line it returns is said after all (you have not got the cells)
+function chatEnds(p, o) {
+  p.chatOver = (o[2] && o[2](p)) || null;
+  return p.chatOver ? "say" : null;
 }
 // who in the scenes is near you, in front, in the clear, and has something to say or at least a "busy" (refreshed ten times a second)
 function chatFind() {

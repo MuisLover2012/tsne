@@ -21,6 +21,11 @@ const handing = () => !!HANDOVER.on && !HANDOVER.on.touched;
 const showing = () => !!HANDOVER.on && HANDOVER.on.kind === "show";
 const handGive = (things, at, done) => handStart("give", things, at, done);
 const handTake = (things, at, done) => handStart("take", things, at, done);
+// handDo(name, at, done, things): any other move of HANDS that goes to a place (a card turned, a wrist lifted); done() at its `touch`
+const handDo = (name, at, done, things = []) => {
+  handStart("do", things, at, done);
+  HANDOVER.on.name = name;
+};
 const handShow = done => handStart("show", [], null, done);
 // begin one: whatever your hands were doing is done with first
 function handStart(kind, things, at, done) {
@@ -60,7 +65,7 @@ function handoverTick(dt) {
     d = Math.hypot(dx, dy);
   if (d <= HANDOVER.reach || (G.wait += dt) > HANDOVER.patience) {
     if (d > HANDOVER.far || P.down > 0 || P.drag || P.vault) return (handTouch(), void (HANDOVER.on = null));
-    const name = G.kind + (P.gun > 0 ? "Left" : G.things.length > 1 ? "Two" : "");
+    const name = G.name || G.kind + (P.gun > 0 ? "Left" : G.things.length > 1 ? "Two" : "");
     G.move = { ...HANDS[name], name };
     handsPlay(name, G.things);
     return;
@@ -75,10 +80,11 @@ function therePoint(side) {
   if (!G || !G.at) return [100, side * 20, -50];
   const i = G.things.length > 1 && side < 0 ? 1 : 0,
     [x, y, z, fa = P.a] = G.at(),
-    [f, r0, u] = viewPoint(x, y, z + heldThing(G.things[i]).Z * HVOX * 0.5),
+    held = G.things[i],
+    [f, r0, u] = viewPoint(x, y, z + (held ? heldThing(held).Z * HVOX * 0.5 : 0)),
     r = r0 + (G.things.length > 1 ? side * HANDOVER.apart : 0),
     k = Math.min(1, 0.5 / Math.hypot(f, r, u)),
-    a = angDiff(P.a, fa) + (HELD[G.things[i]][3] || 0) + Math.PI / 2;
+    a = angDiff(P.a, fa) + ((held && HELD[held][3]) || 0) + Math.PI / 2;
   HANDOVER.lie = (((a % Math.PI) + Math.PI) % Math.PI) - Math.PI / 2; // (a stack looks the same from behind: a quarter turn at most)
   return [Math.max(0.12, f * k) / HVOX, (r * k) / HVOX, (u * k) / HVOX];
 }
