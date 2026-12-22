@@ -67,8 +67,10 @@ Give it at least 1.6 s (the grips take the first 0.3 of D, he is down and held u
 ### A body that others handle
 
 `ID body POSE [at X Y] [face DIR] [by A B] [over D] [ease fall|hit|inout|linear] [up H]`: blown over, slumped, hauled up, thrown, held down,
-dragged off (`js/18tb-bodies.js`). The body goes whole from the pose it is in to the next one of the table `BODIES`; string them together: `body flung
-over .3 ease hit`, `body splat`, `body sunk ease fall`, `body hauled by c1 c3`, `body pitched up .1`, `body prone ease fall`, `body pinned`. `at`: where the hips come over; `face`: the way the pose
+dragged off (`js/18tb-bodies.js`). The body goes whole from the pose it is in to the next one of the table `BODIES`; string them together, as
+`ambush-blast` does (`content/life/ambush.js`): `body blown over .3 ease linear up .12`, `body landing ease fall`, `body onside ease hit`; then `rising`,
+`propped` (up on a forearm, hurt), `cough`, `rollover`, `crawlL` and `crawlR` in turns, `reach`, `plea`; and the hands of others: `tug`, `hauled`, `pitched
+ease fall`, `prone`, `pinned`, `dragged by c1 c3`. Those who do it have poses too: `stoop`, `heave`, `kneelon`, `kneelby`, `bendclose`. `at`: where the hips come over; `face`: the way the pose
 looks before it is tipped; `by A B`: from then on those two move them (between them, their back to where they go: walk A and B); `up`: how high a throw
 goes. `ID body off over D` gives them their feet back where they are (also for someone who got down on a knee: `kneelon`, `kneelby`).
 - Hands of others hold on with `touch` as always (`c1 touch right man.shoulderR grip`); their own hands reach with `touch` too.

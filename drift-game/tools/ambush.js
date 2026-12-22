@@ -1,8 +1,7 @@
 // The ambush after the intro, played through headless (about a minute): node drift-game/tools/ambush.js [--shots]
 // From the dock's end: the walk to berth four and aboard, out of the berth, the long burn and the flight (you lose, whatever happens), the boarding
-// from your seat and from the closet, your boarded runner (take the gun, the boarders shot down by the script), the spacewalk to their lock,
-// their deck, the card. Prints ok / FAIL
-// per step; --shots saves a picture of each part in /tmp (ambush-*.png).
+// from the floor of your bridge, your boarded runner (take the gun, the boarders shot down by the script), the spacewalk to their lock, their deck,
+// the card. Prints ok / FAIL per step; --shots saves a picture of each part in /tmp (ambush-*.png).
 const { chromium } = require("playwright");
 const path = require("path");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
@@ -166,113 +165,70 @@ const SHOTS = process.argv.includes("--shots");
     lostAfter: await ev(() => window.lostT),
   });
   check(
-    "in your seat on their deck, the boarding playing round you, your head your own",
+    "one shot into her nose: out of your seat, their people coming over the deck, nobody aboard yet",
     await ev(
       () =>
         !CUT.on &&
         MODE === "walk" &&
         LEVEL.id === "runner-boarded" &&
         !!AMBU.hold &&
-        AMBU.hold.phase === "seat" &&
-        !P.held &&
+        AMBU.hold.phase === "thrown" &&
         lifeOf("ambush-blast").state === "run" &&
         BIG.st === "hold" &&
         !ENEMIES.length,
     ),
     await ev(() => [MODE, LEVEL.id, AMBU.hold && AMBU.hold.phase, BIG.st]),
   );
+  await ev(() => run(0.45));
+  await shot("3-thrown");
   await ev(() => run(5));
-  await shot("3-seat");
-  // any step gets you up; he goes aft and opens the closet for you, and you hide in it
-  await ev(() => {
-    keys.KeyW = true;
-    run(0.2);
-    keys.KeyW = false;
-    run(1.2);
-  });
   check(
-    "you get up out of the seat when you like and walk: not held",
-    await ev(() => AMBU.hold.phase === "free" && !P.held && P.cr < 0.05),
-    await ev(() => [AMBU.hold.phase, P.cr]),
-  );
-  check(
-    "while they come aboard the footlocker is out of use: no prompt at it",
+    "awake on the floor of your bridge, your head your own, the rack over your legs",
     await ev(() => {
-      const G = AMBUSH_DATA.ship.gun,
-        was = [P.x, P.y, P.a];
-      [P.x, P.y, P.a] = [G.x - 0.9, G.y, 0];
-      run(0.2);
-      const none = levelThing() === null && !$("prompt").textContent.includes(G.n);
-      [P.x, P.y, P.a] = was;
-      return none;
+      const D = AMBUSH_DATA.blast.down,
+        a = P.a;
+      P.a += 0.5;
+      run(0.1);
+      const mine = Math.abs(angDiff(a, P.a)) > 0.4;
+      P.a = a;
+      return AMBU.hold.phase === "down" && mine && Math.hypot(P.x - D.at[0], P.y - D.at[1]) < 0.05 && shown(/Shove it off/);
     }),
+    await ev(() => [AMBU.hold.phase, P.x, P.y, $("prompt").textContent]),
   );
-  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.closet.from + 0.3 ? false : undefined)));
+  await shot("3-floor");
+  // you shove at it twice: it gives, and it holds
   await ev(() => {
-    [P.x, P.y, P.a] = [13.15, 7.55, 0];
-    run(0.2);
+    press(/Shove it off/);
+    run(2);
+    press(/Shove it off/);
+    run(2);
   });
-  check(
-    "at the closet, E offers to hide",
-    await ev(() => promptCB && $("prompt").textContent.includes("ide")),
-    await ev(() => $("prompt").textContent),
-  );
-  await ev(() => {
-    promptCB();
-    run(1.4);
-  });
-  check(
-    "in the closet: the louvres over the view, your head your own",
-    await ev(
-      () =>
-        Math.hypot(P.x - AMBUSH_DATA.blast.spot[0], P.y - AMBUSH_DATA.blast.spot[1]) < 0.05 &&
-        AMBU.hold.phase === "hid" &&
-        !P.held &&
-        lifeOf("ambush-blast").sc.slats === 1,
-    ),
-    await ev(() => [P.x, P.y, AMBU.hold.phase, lifeOf("ambush-blast").sc.slats]),
-  );
-  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.bang + 0.3 ? false : undefined)));
-  await shot("3-blast");
-  await ev(() => run(3.4));
-  await shot("3-stay");
-  await ev(() => run(9));
+  check("two shoves, and it will not come off yet", await ev(() => AMBU.hold.shoves === 2 && !shown(/Shove it off/)));
+  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= 24.6 ? false : undefined)));
   await shot("3-held");
-  await ev(() => run(160, () => (AMBU.hold && AMBU.hold.over ? false : undefined)));
+  await ev(() => run(60, () => (lifeOf("ambush-blast").t >= AMBUSH_DATA.blast.check.at[1] + 0.2 ? false : undefined)));
+  check("one bends over you: you lie still, and he goes", await ev(() => AMBU.hold.phase === "down" && AMBU.hold.moved < 0.05));
+  await ev(() => run(60, () => (AMBU.hold && AMBU.hold.over ? false : undefined)));
   check(
-    "they have gone with him: you are still in the closet, unarmed, four boarders about, one with his back to you",
+    "they have gone with him: you still lie there, unarmed, four boarders about",
     await ev(
       () =>
         AMBU.stage === 2 &&
-        AMBU.hold.phase === "hid" &&
+        AMBU.hold.phase === "down" &&
         !S.armed &&
         ENEMIES.filter(e => !e.dead).length === 4 &&
-        $("prompt").textContent.includes(AMBUSH_DATA.blast.grab.a),
+        (run(0.1), shown(/Shove it off/)),
     ),
     await ev(() => [AMBU.stage, ENEMIES.length, $("prompt").textContent]),
   );
-  await shot("3-back");
-  // (he walks his round: with nobody at the closet, E lets you out)
   await ev(() => {
-    ENEMIES[0].x -= 3;
-    run(0.1);
+    press(/Shove it off/);
+    run(6, () => !!AMBU.hold);
   });
   check(
-    '"step out" offered',
-    await ev(() => $("prompt").textContent.includes("tep out")),
-    await ev(() => $("prompt").textContent),
-  );
-  await ev(() => {
-    promptCB();
-    run(1.2);
-    ENEMIES[0].x += 3;
-  });
-  check(
-    "you step out: free, in front of the closet",
-    await ev(
-      () => !AMBU.hold && !P.held && Math.hypot(P.x - AMBUSH_DATA.blast.step.out[0], P.y - AMBUSH_DATA.blast.step.out[1]) < 0.3,
-    ),
-    await ev(() => [P.x, P.y]),
+    "one more shove and you are up: free, low, and nobody has heard it",
+    await ev(() => !AMBU.hold && !P.held && P.cr > 0.8 && !HOSTILE && ENEMIES.every(e => e.sus < 0.05)),
+    await ev(() => [P.x, P.y, P.cr, ENEMIES.map(e => e.sus)]),
   );
   await shot("4-ship");
   check(

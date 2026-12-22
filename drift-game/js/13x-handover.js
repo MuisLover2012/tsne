@@ -69,18 +69,14 @@ function handoverTick(dt) {
 }
 on("tick", d => handoverTick(d.dt));
 on("reset", () => ((HANDOVER.on = null), (P.nudge = null)));
-// the place your hand goes to, seen from your eye (voxels: forward, right, up): the middle of the thing. Your hands are drawn as if you
-// looked straight ahead, so how far you look up or down is taken out of it; never further than an arm goes
+// the place your hand goes to, seen from your eye (voxels: forward, right, up; viewPoint, 13s): the middle of the thing, never further than an arm goes
 function therePoint(side) {
   const G = HANDOVER.on;
   if (!G || !G.at) return [100, side * 20, -50];
   const i = G.things.length > 1 && side < 0 ? 1 : 0,
     [x, y, z, fa = P.a] = G.at(),
-    dx = x - CX,
-    dy = y - CY,
-    f = dx * DX + dy * DY,
-    r = dy * DX - dx * DY + (G.things.length > 1 ? side * HANDOVER.apart : 0),
-    u = z + heldThing(G.things[i]).Z * HVOX * 0.5 - CHt - (P.pitch * RS * f) / FV,
+    [f, r0, u] = viewPoint(x, y, z + heldThing(G.things[i]).Z * HVOX * 0.5),
+    r = r0 + (G.things.length > 1 ? side * HANDOVER.apart : 0),
     k = Math.min(1, 0.5 / Math.hypot(f, r, u)),
     a = angDiff(P.a, fa) + (HELD[G.things[i]][3] || 0) + Math.PI / 2;
   HANDOVER.lie = (((a % Math.PI) + Math.PI) % Math.PI) - Math.PI / 2; // (a stack looks the same from behind: a quarter turn at most)

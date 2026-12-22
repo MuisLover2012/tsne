@@ -61,6 +61,92 @@ const YARD_KIT = {
       }
     return B;
   },
+  // containers lashed down on a deck, on whole cells of the level (its `yardFloor`): each block [x0, y0, x1, y1 (cells), how many high];
+  // a small one is containers side by side, a big one is built of wide ones with only its outside made. h: how high one stands, base: the
+  // deck's height, cols: the paints
+  cargo({ blocks, base = 1, h = 1.2, cols = [15, 14, 15, 2, 3, 14, 7, 15, 13] }) {
+    const B = [];
+    for (const [n, [x0, y0, x1, y1, high]] of blocks.entries()) {
+      const w = x1 + 1 - x0,
+        l = y1 + 1 - y0,
+        along = w >= l, // the long way of the containers
+        [A, C] = along ? [w, l] : [l, w],
+        wide = C > 2 ? 2 : 1,
+        lanes = Math.max(1, Math.round(C / wide)),
+        nose = Math.max(1, Math.round(A / 5));
+      for (let k = 0; k < high; k++)
+        for (let j = 0; j < lanes; j++)
+          for (let i = 0; i < nose; i++) {
+            if (j > 0 && j < lanes - 1 && i > 0 && i < nose - 1 && k < high - 1) continue; // (nobody sees it)
+            const a0 = (i * A) / nose + 0.02,
+              a1 = ((i + 1) * A) / nose - 0.02,
+              c0 = (j * C) / lanes + 0.015,
+              c1 = ((j + 1) * C) / lanes - 0.015,
+              z = base + k * h,
+              c = cols[(hsh(n * 7 + i, j * 5 + k, 1471) * cols.length) | 0];
+            B.push([...(along ? [x0 + a0, x0 + a1, y0 + c0, y0 + c1] : [x0 + c0, x0 + c1, y0 + a0, y0 + a1]), z, z + h - 0.02, c, "rib", 1.2]); // prettier-ignore
+          }
+    }
+    return B;
+  },
+  // the front of a bridge tower standing on a deck, seen from the deck: its face at x 0 (it goes on to `deep`), `half` wide to either side of
+  // an airlock at y 0, `high` over the deck, its long window slit at z `slit` (w: half its width). Ribs, ledges, a gantry with a ladder, pipes along its
+  // foot, a few small windows; the airlock is an opening (`door`: half its width, its height, how deep its lock is)
+  towerfront({ half, high, deep = 12, slit, w, door: [dh, dz, dd], seed = 5 }) {
+    const B = [],
+      add = (x0, x1, y0, y1, z0, z1, c, look = "plate", sc = 2) => B.push([x0, x1, y0, y1, z0, z1, c, look, sc]),
+      both = (x0, x1, y0, y1, z0, z1, c, look, sc) => (
+        add(x0, x1, y0, y1, z0, z1, c, look, sc),
+        add(x0, x1, -y1, -y0, z0, z1, c, look, sc)
+      ),
+      R = (i, k) => hsh(i, k, seed);
+    // the wall round the opening, and the lock behind it
+    both(0, deep, dh, half, -0.4, high, 15, "plate", 4);
+    add(0, deep, -dh, dh, dz, high, 15, "plate", 4);
+    add(dd, deep, -dh, dh, -0.4, dz, 14, "win", 1.2);
+    both(0.05, dd, dh - 0.02, dh, 0, dz, 14, "plate", 1.2);
+    // ribs up to the ledge under the slit, and the two ledges
+    for (let i = 0, y = 3.4; y < half - 1; i++, y += 5.2 + (i % 3) * 1.1)
+      both(-0.42, 0, y, y + 0.7, 0, slit[0] - 1, 14, "plate", 1.4);
+    add(-1.3, 0, -w - 3, w + 3, slit[0] - 1, slit[0] - 0.35, 14, "plate", 2);
+    add(-0.9, 0, -w - 3, w + 3, slit[1] + 0.35, slit[1] + 1, 14, "plate", 2);
+    for (let y = -w; y < w; y += 3.25) add(-0.12, 0.05, y - 0.11, y + 0.11, slit[0], slit[1], 0); // the slit's bars
+    // small windows: a few lit, most dark or shuttered
+    for (const [r, z] of [6.2, 9.8, 13.4, 17].entries())
+      for (let i = 0; i < 9; i++)
+        for (const s of [-1, 1]) {
+          const y = s * (4.6 + i * 3.1 + R(i + r * 9, s + 3) * 1.2),
+            on = R(i * 3 + r, s + 7) < 0.2;
+          if (Math.abs(y) > half - 1.5 || R(i + r * 7, s + 11) < 0.35) continue;
+          add(-0.1, 0, y - 0.55, y + 0.55, z - 0.4, z + 0.42, 14, "plate", 1);
+          add(-0.13, -0.1, y - 0.36, y + 0.36, z - 0.2, z + 0.22, on ? 20 : 0);
+        }
+    // a gantry across it over the airlock, on brackets, its rail; a ladder up to it
+    add(-1.6, 0, -13, 13, 4.3, 4.42, 13, "grate", 2);
+    for (let y = -13; y <= 13; y += 3.25)
+      (add(-1.6, 0, y - 0.08, y + 0.08, 4.05, 4.3, 14), add(-1.62, -1.54, y - 0.05, y + 0.05, 4.42, 5, 14));
+    for (const z of [4.7, 4.97]) add(-1.61, -1.56, -13, 13, z, z + 0.04, 13);
+    for (const y of [7.6, 8.15]) add(-0.62, -0.55, y, y + 0.06, 0, 5, 13);
+    for (let z = 0.3; z < 4.3; z += 0.28) add(-0.6, -0.56, 7.6, 8.2, z, z + 0.04, 13);
+    // pipes along its foot, clamped, bending up either side of the airlock
+    for (const [z, r, c] of [
+      [0.5, 0.26, 14],
+      [1.15, 0.2, 7],
+      [1.6, 0.13, 15],
+    ]) {
+      both(-0.3 - r * 2, -0.3, 2.2 + z, half, z - r, z + r, c, "tank", 1.2);
+      both(-0.3 - r * 2, -0.3, 2.2 + z, 2.2 + z + r * 2, z + r, 4.05, c, "tank", 1.2);
+    }
+    for (let y = 5; y < half; y += 4.2) both(-0.95, 0, y, y + 0.22, 0, 2, 15, "plate", 1);
+    // the airlock's frame: striped jambs and head, a hood with its lamp, a wheel box beside it
+    both(-0.5, 0, dh, dh + 0.42, 0, dz + 0.36, 4, "hazard", 0.9);
+    add(-0.5, 0, -dh - 0.42, dh + 0.42, dz, dz + 0.36, 4, "hazard", 0.9);
+    add(-0.85, 0, -dh - 0.5, dh + 0.5, dz + 0.36, dz + 0.48, 15, "plate", 1);
+    add(-0.7, -0.4, -0.3, 0.3, dz + 0.26, dz + 0.36, 28);
+    add(-0.55, 0, dh + 0.62, dh + 1.1, 0.55, 1.15, 14, "plate", 1);
+    add(-0.58, -0.55, dh + 0.7, dh + 0.86, 0.9, 1.06, 18);
+    return B;
+  },
   // a long lattice rail or roof beam along x
   beam({ len, w = 0.5, h = 0.8, c = 14 }) {
     return [

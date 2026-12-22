@@ -188,6 +188,7 @@
       ],
     },
     // and its own marks, each with a cause
+    plates: [[20, 6, 1]], // (you lie with your eyes right over this one, in the ambush: no grating there)
     grime: [
       { k: "stain", wall: [7, 5, "n"], u: 0.85, z: 0.95, h: 0.8 }, // run-off down the hold's corner pipe
       { k: "rust", wall: [4, 5, "w"], u: 0.5, z: 0.5, s: 1.2 },

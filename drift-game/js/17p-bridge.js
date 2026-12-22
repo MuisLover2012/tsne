@@ -144,9 +144,9 @@ function bridgePower() {
   for (const [t, v] of BRIDGE.wake[BTH.st]) if (BTH.t >= t) on = v;
   return on;
 }
-// what falls in through the glass: the berth's lamps, its beacons as they turn, the lane's lamps going by on a burn, a hit
+// what falls in through the glass: the berth's lamps, its beacons as they turn, the lane's lamps going by on a burn, a hit, their gun (17o)
 function glassLight() {
-  const hit = SH.hitT > 0 ? Math.exp((SH.hitT - TIME) * 7) : 0;
+  const hit = Math.max(SH.hitT > 0 ? Math.exp((SH.hitT - TIME) * 7) : 0, snareGlow() ** 2 * 1.3);
   if (BTH.on && BTH.st !== "out")
     return Math.max(hit, 0.16 + 0.3 * BTH.lit[1] + 0.9 * Math.max(BTH.lit[2], BTH.lit[3]) * (0.4 + 0.6 * BTH.door));
   if (LANE.on && LANE.st === "burn" && LANE.lamps) {

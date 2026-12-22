@@ -30,6 +30,7 @@ function dynLightsTick() {
 }
 // does light get from a to b: walk the map cells on the line, stopping at a wall or a closed door
 function lightClear(ax, ay, bx, by) {
+  const top = CUR.leap && Math.max(riseAt(ax, ay), riseAt(bx, by)) + MOVE.stepH; // (what stands on the deck, higher than both ends: 13y)
   let cx = ax | 0,
     cy = ay | 0;
   const tx = bx | 0,
@@ -54,6 +55,7 @@ function lightClear(ax, ay, bx, by) {
     if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) return false;
     const t = MAP[cy][cx];
     if (t !== "." && (t !== "D" || DOORS[cy * MW + cx].open < 0.5)) return false;
+    if (top && CUR.fh[cy * MW + cx] > top) return false;
   }
   return true;
 }

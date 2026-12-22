@@ -125,9 +125,10 @@ function buildRoom() {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const ft = FLOOR_TEX[floorAt(x + 0.5, y + 0.5)];
-      fl.push(ft ? ft[(hsh(x, y, 60) * ft.length) | 0] : FLT[0][(hsh(x, y, 60) * 4) | 0]);
+      fl.push(ft ? ft[ft.lay ? ft.lay(x, y) : (hsh(x, y, 60) * ft.length) | 0] : FLT[0][(hsh(x, y, 60) * 4) | 0]); // (lay: which tile lies where, 04n)
       cl.push(CEILS[(hsh(x, y, 61) * CEILS.length) | 0]);
     }
+  for (const [x, y, n] of L.plates || []) fl[y * W + x] = FLT[0][n]; // deck plates picked by hand: 0 treaded, 1 four small ones, 2 a grating, 3 a hatch
   ceilTextures(L, cl, W, H);
   const lamps = (L.lamps || []).map(l => ({ fl: 0, ...l }));
   for (const l of lamps) if (!l.hang) cl[(l.y | 0) * W + (l.x | 0)] = l.dead ? CEIL_LAMP_DEAD : CEIL_LAMP; // a hanging lamp is a prop of its own
@@ -163,6 +164,8 @@ function buildRoom() {
     ftex: L.frameTex || "Xf", // the WTEX key of framed doors' trim and reveals
     dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walkview frameDoor), not a whole sliding cell
     shell: L.shell, // the room round you is the yard's (13v): only what you walk on is drawn here
+    leap: L.leap || 0, // `leap`: the height of the ground of a level whose raised floors are things you can leap onto (13y)
+    yfloor: L.yardFloor ? yardFloor(L.yardFloor, W, H) : null, // `yardFloor`: raised cells the yard draws, top and sides (containers)
     bare: L.bareDoors ? Object.fromEntries(L.bareDoors.map(([x, y]) => [y * W + x, 1])) : null, // `bareDoors`: framed doors the engine draws nothing of (a ship's hatch, drawn with her)
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
@@ -184,6 +187,12 @@ function buildRoom() {
   LM[0] = -9;
   seed = 31;
   makeDust(L.dust || 220);
+}
+// the raised cells the yard draws (`yardFloor`: [[x0, y0, x1, y1], ...]), as a mark for each cell of the level
+function yardFloor(boxes, W, H) {
+  const m = new Uint8Array(W * H);
+  for (const [x0, y0, x1, y1] of boxes) for (let y = y0; y <= y1; y++) m.fill(1, y * W + x0, y * W + x1 + 1);
+  return m;
 }
 // a level's ceiling textures (CEIL_SETS by name, 04d-berth): `ceilTex` is one name for the whole level or boxes of cells
 // [[x0, y0, x1, y1, name]] (later boxes win), and a `ceils` box may name its own as a sixth number; the rest keep CEILS

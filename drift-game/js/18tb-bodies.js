@@ -12,118 +12,6 @@
 // side, twist], head [yaw left, pitch down, roll], arms [elbow, wrist] left then right and legs [knee, ankle, toes' pitch] left
 // then right, [across, ahead, height] on a standing body with its hips at 26; eyes, mouth, brow: the face; loose: how much it swings with the steps of those who drag it
 const BODIES = {
-  // blown off their feet: bent back like a bow, arms and legs trailing
-  flung: {
-    hip: [0, 0.41],
-    up: [0.38, 0, 0.92],
-    front: [0.92, 0, -0.38],
-    spine: [-0.3, 0, 0],
-    head: [0.15, -0.35, 0],
-    arms: [
-      [-8, 5, 41],
-      [-9.5, 13, 45],
-      [8.5, 3, 42],
-      [11, 10.5, 47],
-    ],
-    legs: [
-      [
-        [-3.4, -1.5, 14],
-        [-4.2, -9, 7],
-      ],
-      [
-        [3, 2.5, 13.6],
-        [4, -4.5, 5.2],
-      ],
-    ],
-    eyes: "shut",
-    mouth: "open",
-  },
-  // up against a door they were thrown at: chest and one cheek on it, both hands flat beside the head, the knees going
-  splat: {
-    hip: [0, 0.365],
-    up: [0.07, 0, 1],
-    front: [1, 0, -0.07],
-    spine: [0.06, 0.05, 0.08],
-    head: [0.7, 0.05, 0.12],
-    arms: [
-      [-10, 3.5, 40],
-      [-9, 5.6, 48],
-      [10, 3.5, 37],
-      [10.5, 5.6, 44],
-    ],
-    hands: ["press", "press"],
-    legs: [
-      [
-        [-3, 3.4, 14.2],
-        [-4.2, -2.4, 3.2],
-      ],
-      [
-        [3, 2, 14],
-        [4.4, -4.6, 3.6],
-      ],
-    ],
-    eyes: "shut",
-  },
-  // slid down to their knees against it, the head sunk
-  sunk: {
-    hip: [-0.02, 0.2],
-    up: [0.16, 0, 0.98],
-    front: [0.98, 0, -0.16],
-    spine: [0.12, 0.08, 0],
-    head: [0.1, 0.5, 0.1],
-    arms: [
-      [-8.6, 5.5, 36.5],
-      [-7.6, 6.6, 44.4],
-      [7.4, 3.5, 32.5],
-      [4.6, 7.5, 27.6],
-    ],
-    hands: ["press", null],
-    legs: [
-      [
-        [-3.6, 4.2, 15],
-        [-4.6, -5.6, 14.4, 1.2],
-      ],
-      [
-        [3.6, 3.4, 14.8],
-        [4.4, -6.6, 14.4, 1.2],
-      ],
-    ],
-  },
-  // the same, the head up: looking at what is behind the door
-  sunklook: {
-    as: "sunk",
-    hip: [-0.05, 0.27],
-    up: [0.03, 0, 1],
-    front: [1, 0, -0.03],
-    spine: [-0.02, 0.04, 0],
-    head: [0.05, -0.12, 0.1],
-    brow: "worried",
-  },
-  // pulled up by the collar from behind: bent back over the hand that has them, on their heels
-  hauled: {
-    hip: [0, 0.32],
-    up: [-0.3, 0, 0.95],
-    front: [0.95, 0, 0.3],
-    spine: [0.2, 0, 0],
-    head: [0, 0.3, 0],
-    arms: [
-      [-9, 2.5, 34],
-      [-8.4, 7, 29],
-      [9, 2.5, 34],
-      [8.4, 7, 29],
-    ],
-    legs: [
-      [
-        [-3.6, 5.5, 15.4],
-        [-4.6, 8.4, 5.4],
-      ],
-      [
-        [3.4, 7.5, 17],
-        [4.4, 11, 7.4],
-      ],
-    ],
-    mouth: "open",
-  },
   // on the way down, face first, the arms out too late
   pitched: {
     hip: [0, 0.24],
@@ -174,26 +62,488 @@ const BODIES = {
       ],
     ],
   },
-  // the head up, one arm stretched out for something ahead
-  reach: {
-    as: "prone",
-    up: [0.985, 0, 0.17],
-    front: [0.17, 0, -0.985],
-    head: [-0.35, -0.5, 0],
+  // ---- the boarding (ambush-blast) ----
+  // blown off their feet: hips first, the back bowed, arms and legs trailing after, chin on the chest
+  blown: {
+    hip: [0, 0.36],
+    up: [0.55, 0, 0.84],
+    front: [0.84, 0, -0.55],
+    spine: [0.45, 0, 0],
+    head: [0.1, 0.6, 0.1],
     arms: [
-      [-7.5, 3.4, 45],
-      [-5.6, 4.2, 55],
-      [10, 0.5, 34],
-      [11.6, 2.4, 26.6],
+      [-9.9, 11.6, 44.5],
+      [-10.8, 17, 51.2],
+      [9.4, 13.3, 42.8],
+      [10.7, 19, 49.1],
+    ],
+    legs: [
+      [
+        [-5, 10.8, 24.3],
+        [-5, 21.1, 22.8],
+      ],
+      [
+        [5.2, 10.5, 26.7],
+        [5.8, 20.2, 30.6],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+  },
+  // hitting the deck on their side, the legs and the loose arm still on their way
+  landing: {
+    hip: [0, 0.095],
+    up: [0, 0.97, 0.24],
+    front: [1, 0, 0],
+    spine: [0.3, 0, 0],
+    head: [0, 0.45, 0.2],
+    arms: [
+      [-13.5, 8.7, 39.5],
+      [-16.9, 15.2, 43.9],
+      [8.1, 12.5, 42.1],
+      [5.3, 19.7, 38.2],
+    ],
+    legs: [
+      [
+        [-8.6, 5.5, 16.8],
+        [-14, 3.4, 8.2],
+      ],
+      [
+        [0.1, 3.3, 14.4],
+        [-4.4, 2.3, 5.1],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+  },
+  // blown across the cockpit: limp on their right side, cheek on the deck, one arm flung out toward you
+  onside: {
+    hip: [0, 0.085],
+    up: [0, 1, 0.04],
+    front: [1, 0, 0],
+    spine: [0.1, 0, 0],
+    head: [0, 0.2, -0.3],
+    arms: [
+      [-2.1, 7.1, 33.6],
+      [4.8, 12.3, 33.7],
+      [6.8, 9.9, 43.2],
+      [6.6, 17.8, 39.7],
+    ],
+    hands: [null, "flat"],
+    legs: [
+      [
+        [-2, 6.8, 15.9],
+        [-0.9, 2.6, 6.4],
+      ],
+      [
+        [2.9, 3.1, 13.9],
+        [2.7, 1, 3.8],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+  },
+  // a cough shaking them: curled round it, the knees coming up
+  cough: {
+    hip: [0, 0.085],
+    up: [0, 0.99, 0.14],
+    front: [1, 0, 0],
+    spine: [0.5, 0, 0],
+    head: [0, 0.55, -0.1],
+    arms: [
+      [-2.3, 13.5, 32.9],
+      [5.8, 15.2, 35.3],
+      [7, 15.6, 40.1],
+      [5.9, 20, 32.7],
+    ],
+    hands: [null, "flat"],
+    legs: [
+      [
+        [-2.7, 9.4, 18.9],
+        [-2.2, 3.2, 10.6],
+      ],
+      [
+        [2.1, 6.6, 15.7],
+        [1, 1.4, 6.8],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+  },
+  // half way up onto the forearm, the head still hanging
+  rising: {
+    hip: [0, 0.078],
+    up: [0, 0.98, 0.2],
+    front: [1, 0, 0],
+    spine: [0.35, 0.28, 0],
+    head: [-0.1, 0.55, 0.2],
+    arms: [
+      [-3.4, 10.3, 32.2],
+      [3.2, 15.6, 33.6],
+      [10, 8, 42.2],
+      [9.9, 16.2, 39.6],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-5, 8.2, 17.5],
+        [-4.2, 3.1, 8.5],
+      ],
+      [
+        [1.2, 3.3, 14.2],
+        [-0.5, 2.1, 4],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+    brow: "worried",
+  },
+  // up on the right forearm, one knee drawn up, a hand pressed to the ribs: hurt, and looking at you
+  propped: {
+    hip: [0, 0.078],
+    up: [0, 0.97, 0.24],
+    front: [1, 0, 0],
+    spine: [0.1, 0.45, 0],
+    head: [0, 0.12, 0.55],
+    arms: [
+      [-13.5, 0.5, 29],
+      [-4.4, 5, 32],
+      [8, 1.9, 39.6],
+      [8.7, 10, 36.9],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-8.5, 7.7, 18.8],
+        [-4.1, 3, 10.7],
+      ],
+      [
+        [0.8, 3.3, 14.2],
+        [-1.4, 2.1, 4.1],
+      ],
+    ],
+    brow: "worried",
+  },
+  // the same, the eyes going up after the boots overhead
+  proppedup: {
+    hip: [0, 0.078],
+    up: [0, 0.97, 0.24],
+    front: [1, 0, 0],
+    spine: [0.1, 0.45, 0],
+    head: [0.35, -0.6, 0.45],
+    arms: [
+      [-13.5, 0.5, 29],
+      [-4.4, 5, 32],
+      [8, 1.9, 39.6],
+      [8.7, 10, 36.9],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-8.5, 7.7, 18.8],
+        [-4.1, 3, 10.7],
+      ],
+      [
+        [0.8, 3.3, 14.2],
+        [-1.4, 2.1, 4.1],
+      ],
+    ],
+    brow: "worried",
+  },
+  // the same, looking back over the shoulder down the ship
+  proppedback: {
+    hip: [0, 0.078],
+    up: [0, 0.97, 0.24],
+    front: [1, 0, 0],
+    spine: [0.05, 0.45, 0.55],
+    head: [1.35, -0.1, 0.25],
+    arms: [
+      [-13.5, 0.5, 29],
+      [-4.4, 5, 32],
+      [7.3, 4, 39.2],
+      [8, 12.2, 36.5],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-8.5, 7.7, 18.8],
+        [-4.1, 3, 10.7],
+      ],
+      [
+        [0.8, 3.3, 14.2],
+        [-1.4, 2.1, 4.1],
+      ],
+    ],
+    mouth: "open",
+    brow: "worried",
+  },
+  // turning onto the belly, toward you
+  rollover: {
+    hip: [0, 0.08],
+    up: [0.66, 0.66, 0.36],
+    front: [0.55, -0.15, -0.82],
+    spine: [-0.12, 0, 0],
+    head: [0, -0.4, 0.2],
+    arms: [
+      [-8.3, 7, 40.6],
+      [-9.6, 11.1, 48.1],
+      [12.1, 4.6, 40.7],
+      [8.1, 9.9, 46.2],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-10.7, -1.7, 16.9],
+        [-9.8, -5.3, 7.2],
+      ],
+      [
+        [-0.7, -2, 14.3],
+        [-3.7, -4.3, 4.7],
+      ],
+    ],
+    brow: "worried",
+  },
+  // dragging on the elbows, the left one planted ahead and one leg trailing
+  crawlL: {
+    hip: [0, 0.07],
+    up: [0.97, 0, 0.24],
+    front: [0.24, 0, -0.97],
+    spine: [-0.1, 0.08, -0.14],
+    head: [0, -0.85, 0],
+    arms: [
+      [-9.3, 6.3, 44.9],
+      [-4.9, 8.1, 52.1],
+      [10, 3.6, 35.9],
+      [9, 6.1, 44],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-11.6, -1.6, 17.9],
+        [-8.5, -3.8, 8.2],
+      ],
+      [
+        [4.1, -2.3, 13.8],
+        [4.6, -4.6, 3.7],
+      ],
+    ],
+    mouth: "open",
+    brow: "worried",
+  },
+  // the other elbow ahead, the body pulled up to it
+  crawlR: {
+    hip: [0, 0.07],
+    up: [0.97, 0, 0.24],
+    front: [0.24, 0, -0.97],
+    spine: [-0.1, -0.08, 0.14],
+    head: [0, -0.85, 0],
+    arms: [
+      [-10, 3.6, 35.9],
+      [-9, 6.1, 44],
+      [9.3, 6.3, 44.9],
+      [4.9, 8.1, 52.1],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-7.2, -2.4, 14.6],
+        [-6.7, -4.9, 4.5],
+      ],
+      [
+        [4.1, -2.3, 13.8],
+        [4.6, -4.6, 3.7],
+      ],
+    ],
+    eyes: "shut",
+    brow: "worried",
+  },
+  // stretched out on the belly, a hand on what they crawled for
+  reach: {
+    hip: [0, 0.065],
+    up: [0.98, 0, 0.19],
+    front: [0.19, 0, -0.98],
+    spine: [-0.12, 0, 0],
+    head: [-0.15, -0.8, 0],
+    arms: [
+      [-11.4, 4.5, 43.2],
+      [-4.6, 5.5, 48.3],
+      [8.8, 3.1, 47.1],
+      [8.8, 5.5, 55.3],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-7.7, -1.9, 14.7],
+        [-7.7, -3.9, 4.5],
+      ],
+      [
+        [4.1, -1.9, 13.7],
+        [4.9, -3.6, 3.5],
+      ],
+    ],
+    brow: "worried",
+  },
+  // looking back at those who come, a hand held up to them
+  plea: {
+    hip: [0, 0.075],
+    up: [0.9, 0, 0.44],
+    front: [0.44, 0, -0.9],
+    spine: [-0.1, 0.1, 0.45],
+    head: [1.25, -0.4, -0.1],
+    arms: [
+      [-14.8, -7.3, 39.3],
+      [-15.7, -15.8, 40.1],
+      [6.7, 8.3, 45.2],
+      [6.7, 12.8, 52.5],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-7.7, -4.4, 15.5],
+        [-7.7, -8.9, 6.2],
+      ],
+      [
+        [4.1, -4.6, 14.6],
+        [4.9, -9, 5.2],
+      ],
+    ],
+    mouth: "open",
+    brow: "worried",
+  },
+  // the first pull: the chest off the deck, the hand still on the box
+  tug: {
+    hip: [0, 0.11],
+    up: [0.82, 0, 0.57],
+    front: [0.57, 0, -0.82],
+    spine: [-0.15, 0, 0],
+    head: [0.5, -0.1, 0.1],
+    arms: [
+      [-10.1, 4.9, 36.1],
+      [-11, 13.1, 33.5],
+      [8.7, 6.1, 42.6],
+      [8.7, 12.3, 48.6],
+    ],
+    hands: ["flat", "flat"],
+    legs: [
+      [
+        [-6.3, 1.5, 14.1],
+        [-6.3, -4, 5.3],
+      ],
+      [
+        [5.2, 0, 13.7],
+        [5.7, -5.7, 5.1],
+      ],
+    ],
+    mouth: "open",
+    brow: "worried",
+  },
+  // hauled up and back onto the knees by those two, the head falling back
+  hauled: {
+    hip: [0, 0.2],
+    up: [-0.22, 0, 0.975],
+    front: [0.975, 0, 0.22],
+    spine: [-0.1, 0, 0],
+    head: [0, -0.3, 0],
+    arms: [
+      [-10.1, -2.7, 32.1],
+      [-11.8, -2.4, 23.7],
+      [10.1, -2.7, 32.1],
+      [11.8, -2.4, 23.7],
+    ],
+    legs: [
+      [
+        [-5.2, 1.4, 13.8],
+        [-5.7, -8.8, 15.7],
+      ],
+      [
+        [5.2, 2.7, 14.1],
+        [5.7, -7.5, 16],
+      ],
+    ],
+    mouth: "open",
+  },
+  // bent over someone on the deck, both knees soft (the hands go where they are told)
+  stoop: {
+    hip: [0, 0.315],
+    up: [0.66, 0, 0.75],
+    front: [0.75, 0, -0.66],
+    spine: [0.3, 0, 0],
+    head: [0, -0.35, 0],
+    arms: [
+      [-7.3, 12.7, 36.6],
+      [-7.3, 21.3, 36],
+      [7.3, 12.7, 36.6],
+      [7.3, 21.3, 36],
+    ],
+    legs: [
+      [
+        [-5, 10.7, 22.7],
+        [-5, 13.3, 12.6],
+      ],
+      [
+        [5.2, 9.3, 19],
+        [5.7, 10.7, 8.7],
+      ],
+    ],
+    brow: "angry",
+  },
+  // coming up with the weight of them
+  heave: {
+    hip: [0, 0.345],
+    up: [0.3, 0, 0.95],
+    front: [0.95, 0, -0.3],
+    spine: [0.15, 0, 0],
+    head: [0, -0.1, 0],
+    arms: [
+      [-7.4, 7.7, 32.8],
+      [-7.4, 15.8, 30],
+      [7.4, 7.7, 32.8],
+      [7.4, 15.8, 30],
+    ],
+    legs: [
+      [
+        [-5, 7.6, 16.8],
+        [-5, 7.6, 6.4],
+      ],
+      [
+        [5.2, 3.8, 14.4],
+        [5.7, 3.2, 4],
+      ],
+    ],
+    brow: "angry",
+  },
+  // one knee and one fist on the deck, the trunk almost level: looking right into your eyes
+  bendclose: {
+    hip: [-0.04, 0.2],
+    up: [0.93, 0, 0.37],
+    front: [0.37, 0, -0.93],
+    spine: [-0.1, 0, 0],
+    head: [0, -1.1, 0],
+    arms: [
+      [-8.7, 6.9, 42.1],
+      [-3.1, 9.7, 47.9],
+      [7.8, 7, 37.1],
+      [7.4, 15.3, 34.9],
+    ],
+    hands: [null, "fist"],
+    legs: [
+      [
+        [-4.6, 10.6, 22.1],
+        [-5.2, 7.2, 12.2],
+      ],
+      [
+        [9.5, 2.7, 32.9],
+        [10, 11.7, 27.7],
+      ],
     ],
   },
+  // ---- end of the boarding ----
   // held there: one arm twisted up their back, the head pressed down and trying to lift
   pinned: {
     hip: [0, 0.062],
     up: [0.99, 0, 0.1],
     front: [0.1, 0, -0.99],
     spine: [-0.08, 0, -0.06],
-    head: [-0.8, -0.3, 0],
+    head: [0.15, -0.55, 0.1],
     arms: [
       [-7, 0.5, 46],
       [-3.6, 2.6, 53],
@@ -204,11 +554,11 @@ const BODIES = {
     legs: [
       [
         [-3.6, 0.6, 13.2],
-        [-5, 0.4, 3, 0.9],
+        [-5, -1.8, 3.2, 0.9],
       ],
       [
         [4.8, 0.8, 14],
-        [7.8, 0.6, 4, 0.9],
+        [7.8, -1.6, 4.2, 0.9],
       ],
     ],
     brow: "worried",
@@ -216,19 +566,30 @@ const BODIES = {
   // held there and the face turned up to the light by the one at their head
   pinnedup: {
     as: "pinned",
-    up: [0.97, 0, 0.24],
-    front: [0.24, 0, -0.97],
+    up: [0.95, 0, 0.31],
+    front: [0.31, 0, -0.95],
     spine: [-0.2, 0, -0.04],
-    head: [-0.3, -0.75, 0],
+    head: [0.1, -1.05, 0],
     mouth: "open",
+    // the chest is up, so the legs lie back to stay on the deck
+    legs: [
+      [
+        [-3.6, -3.4, 13.4],
+        [-5, -6.6, 3.8, 0.9],
+      ],
+      [
+        [4.8, -3.2, 14.2],
+        [7.8, -6.2, 4.8, 0.9],
+      ],
+    ],
   },
   // one knee in the small of someone's back, the other foot on the deck, bent over them
   kneelon: {
     hip: [0, 0.265],
     up: [0, 0, 1],
     front: [1, 0, 0],
-    spine: [1.05, 0, 0],
-    head: [0, -0.35, 0],
+    spine: [1.32, 0, 0],
+    head: [0, -0.6, 0],
     arms: [
       [-7.6, 5, 33],
       [-4, 11, 27],
@@ -252,8 +613,8 @@ const BODIES = {
     hip: [0, 0.19],
     up: [0, 0, 1],
     front: [1, 0, 0],
-    spine: [0.65, 0, 0],
-    head: [0, 0.15, 0],
+    spine: [1.05, 0, 0],
+    head: [0, -0.2, 0],
     arms: [
       [-7.4, 6, 31],
       [-2.4, 10, 29],
@@ -273,7 +634,7 @@ const BODIES = {
   },
   // held up under the arms by two and dragged off backwards, the heels on the deck, the head hanging
   dragged: {
-    hip: [0.05, 0.155],
+    hip: [-0.04, 0.225],
     up: [-0.55, 0, 0.84],
     front: [0.84, 0, 0.55],
     spine: [0.18, 0, 0],
@@ -308,11 +669,11 @@ const BODIES = {
     head: [0, 0.08, 0.04],
     arms: [
       [-5.5, 6, 33.5],
-      [-4.4, 13, 41],
+      [-5, 13, 29],
       [5.5, 6, 33.5],
-      [5, 13, 29],
+      [0.3, 12, 39],
     ],
-    hands: ["flat", null],
+    hands: [null, "flat"],
     brow: "worried",
   },
 };

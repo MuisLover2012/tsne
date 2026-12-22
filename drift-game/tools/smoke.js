@@ -5299,11 +5299,12 @@ hide people
         ambf.after === ambf.norm,
       ambf,
     );
-    // the boarding, played round you (js/18zd-taken.js, content/life/ambush.js): you sit at the dead helm and the controls stay yours. Up when
-    // you like, into the closet when he sends you (or sooner), lean in, out again; the scene starts anew for each way through it
+    // the boarding, played round you (js/18zd-taken.js, content/life/ambush.js): one shot throws you onto the floor of your bridge and him to
+    // its door; you lie there awake under a rack while they come for him. The scene starts anew for each way through it
     await ev(() => {
-      // a fresh boarding with its clock: step(s, keys held), until(test, at most s), to(scene second), the prompt now, E
-      window.boarding = () => {
+      // a fresh boarding with its clock, `from`: on the deck with the scene at that second. step(s, keys held), until(test, at most s), to(scene
+      // second), the prompt now, E
+      window.boarding = from => {
         for (const k in keys) keys[k] = false;
         endFlight();
         resetRoom(0);
@@ -5313,13 +5314,13 @@ hide people
             L,
             B: AMBUSH_DATA.blast,
             step: (sec, held = "") => {
-              for (const k of ["KeyW", "KeyS"]) keys[k] = held === k;
+              keys.KeyW = held === "KeyW";
               for (let i = 0; i < Math.round(sec * 60); i++) {
                 TIME += 1 / 60;
                 FDT = 1 / 60;
                 MODES.walk.upd(1 / 60);
               }
-              keys.KeyW = keys.KeyS = false;
+              keys.KeyW = false;
             },
             until: (f, max) => {
               for (let i = 0; i < max * 60 && !f(); i++) b.step(1 / 60);
@@ -5330,258 +5331,195 @@ hide people
               AMBU.hold.jolts = b.B.jolts.filter(j => j[0] < t).length;
             },
             phase: () => (AMBU.hold ? AMBU.hold.phase : ""),
-            ask: () => {
-              PROMPT_ASK.t = PROMPT_ASK.cb = null;
-              emit("prompt", PROMPT_ASK);
-              return PROMPT_ASK.t;
-            },
-            use: () => (b.ask() ? (PROMPT_ASK.cb(), true) : false),
-            // into the closet, with the scene at t
-            hide: t => {
-              AMBU.hold.phase = "free";
-              [P.x, P.y] = [13.5, 7];
-              b.to(t);
-              b.step(0.1);
-              b.use();
-              b.step(1.1);
-              return b.phase() === "hid";
-            },
+            ask: () => (b.step(1 / 60), promptCB && $("prompt").style.display !== "none" ? $("prompt").textContent.slice(2) : ""),
+            use: () => (b.ask() ? (promptCB(), true) : false),
             at: (x, y, far) => Math.hypot(P.x - x, P.y - y) < far,
           };
+        if (from !== undefined) (b.until(() => b.phase() === "down", 3), b.to(from), b.step(0.05));
         return b;
       };
     });
-    const seat = await ev(() => {
+    const thrown = await ev(() => {
       const b = boarding(),
         { B, L } = b,
+        [ax, ay, az] = B.down.at,
         r = {};
+      r.start =
+        LEVEL.id === "runner-boarded" && b.phase() === "thrown" && !ENEMIES.length && BIG.crew.list.length === B.deck.length;
+      let spin = 0,
+        low = 9,
+        high = 0;
+      P.a += 0.4; // (your own look goes with it)
+      b.step(1 / 60);
+      r.own = AMBU.hold.own[0] > 0.3;
+      b.until(() => {
+        const z = EYE - 0.2 * P.cr + P.jz;
+        spin = Math.max(spin, Math.abs(P.spin));
+        low = Math.min(low, z);
+        high = Math.max(high, z);
+        return b.phase() === "down";
+      }, 3);
+      r.over = spin > 60 && high > 0.7 && high < ceilAt(ax, ay) - 0.05 && low > 0.05 && low < 0.2; // over, under the ceiling, onto the deck, not through it
       b.step(1);
-      r.seat = b.phase() === "seat" && !P.held && P.cr === B.seatCr && b.at(...B.seat, 0.01) && LEVEL.id === "runner-boarded";
-      P.a = 3;
+      r.lies = b.at(ax, ay, 0.02) && Math.abs(EYE - 0.2 * P.cr + P.jz - az) < 0.02 && HS.hold.name === "lie" && P.held;
+      const m = actorAt(L.sc, "man", 3);
+      r.him = Math.abs(angDiff(B.down.way, Math.atan2(m.y - ay, m.x - ax))) < 0.4 && Math.hypot(m.x - ax, m.y - ay) < 2.4; // he lies in front of you
+      return r;
+    });
+    check(
+      "boarded: one shot throws you out of your seat and over, onto the floor of your bridge, looking down the ship at him; your look stays yours",
+      Object.values(thrown).every(Boolean),
+      thrown,
+    );
+    // lying there: how far your head turns, a hand stretched out toward him, and the rack over your legs, which gives a little twice
+    const lying = await ev(() => {
+      const b = boarding(3),
+        { B } = b,
+        { down: D, rack: R } = B,
+        rack = PROPS.find(p => p.m === R.prop),
+        r = {};
+      P.a += 3;
       b.step(0.1);
-      r.head = Math.abs(P.a - BRIDGE.head[0]) < 1e-6; // round to your shoulder, no further
-      r.crew = BIG.crew && BIG.crew.list.length === B.deck.length && !ENEMIES.length;
-      b.step(0.4);
-      b.step(0.3, "KeyW");
-      r.rise = b.phase() === "rise" && P.held;
-      b.step(1);
+      r.look = Math.abs(Math.abs(angDiff(D.way, P.a)) - D.yaw) < 0.01;
+      const [hx] = ambHandAt(-1),
+        x0 = P.x;
+      b.step(1.2, "KeyW");
+      r.reach = x0 - P.x > D.reach * 0.8 && hx - ambHandAt(-1)[0] > 0.02 && ambHandAt(1)[2] < 0.05; // the left hand out, the right flat
+      b.step(1.5);
+      r.back = Math.abs(P.x - x0) < 0.02;
+      const at = rack.x;
+      r.shove = b.ask() === R.a && b.use();
+      b.step(0.2);
+      r.busy = !b.ask();
+      b.step(R.over + 0.4);
+      r.gives = Math.abs(rack.x - at) > 0.05;
+      b.use();
+      b.step(R.over + 0.4);
+      r.notYet = !b.ask(); // the last one only when they have gone
+      return r;
+    });
+    check(
+      "on the floor of your bridge: you look round, stretch out toward him, and shove at the rack twice; it gives a little",
+      Object.values(lying).every(Boolean),
+      lying,
+    );
+    // what you see: he is hauled off his box and held down by two right in front of you, one takes the box, and he is dragged off; the four who
+    // stay stand where the level's guards are, and the one nearest has his back to you
+    const taken = await ev(() => {
+      const b = boarding(24.5),
+        { B, L } = b,
+        [ax, ay] = B.down.at,
+        who = (id, t) => actorAt(L.sc, id, t),
+        apart = (p, q) => Math.hypot(p.x - q.x, p.y - q.y),
+        r = {};
+      const down = who("man", 24.5);
+      r.near = apart(down, { x: ax, y: ay }) < 2.2 && Math.abs(angDiff(B.down.way, Math.atan2(down.y - ay, down.x - ax))) < 0.4;
+      r.held = ["c1", "c3"].every(id => apart(who(id, 24.5), down) < 0.7);
+      r.none = !b.ask(); // no shoving while they stand there
+      r.box = apart(who("pkg", 33), who("c2", 33)) < 0.5;
+      r.gone = who("man", 52).x < down.x - 12 && ["c1", "c3"].every(id => apart(who(id, 52), who("man", 52)) < 1);
+      b.to(L.dur - 1);
+      r.over = b.until(() => AMBU.hold.over, 3) && AMBU.stage === 2 && b.phase() === "down" && !S.armed;
+      r.guards = ENEMIES.length === 4 && ["g1", "g2", "g3", "g4"].every((id, i) => apart(who(id, L.dur), ENEMIES[i]) < 0.3);
+      r.back = Math.abs(angDiff(ENEMIES[0].fa, Math.atan2(ay - ENEMIES[0].y, ax - ENEMIES[0].x))) > 2.6;
+      // up: whatever you had not shoved yet, and you are free, low, unseen
+      let shoves = 0;
+      r.up = b.until(() => (b.ask() === B.rack.a && b.use() && shoves++, !AMBU.hold), 12) && shoves === B.rack.tries;
+      r.free = !P.held && P.cr > 0.8 && P.spin === 0 && P.jz === 0 && P.fovK === 1 && !HS.hold && !BIG.crew && SOUND_DIM === 1;
       const x = P.x;
       P.a = Math.PI;
-      b.step(0.6, "KeyW");
-      r.free = b.phase() === "free" && !P.held && P.cr < 0.05 && P.x < x - 0.3;
-      r.early = !b.ask(); // no closet yet: he has not said so
-      b.to(B.closet.from + 0.1);
-      [P.x, P.y] = [13.5, 7];
-      b.step(0.1);
-      r.hides = b.ask() === "hide";
-      b.use();
-      b.step(1.2);
-      r.hid =
-        b.phase() === "hid" && !P.held && L.sc.slats === 1 && b.at(...B.spot, 0.05) && document.body.classList.contains("hid");
-      P.a += 2.5;
-      b.step(0.1);
-      r.look = Math.abs(angDiff(B.spot[2], P.a)) <= B.look.yaw + 1e-6;
-      b.step(0.6, "KeyW");
-      r.lean = Math.hypot(P.x - B.spot[0], P.y - B.spot[1]) > B.look.lean * 0.8;
-      b.step(0.8);
-      r.back = b.at(...B.spot, 0.02);
-      // hidden long before the gate: the scene does not wait for you any more
-      const g = L.gates.find(q => q.name === "hide");
-      r.runs = g.open;
+      b.step(1.5, "KeyW");
+      r.walks = P.x < x - 0.5 && !HOSTILE && ENEMIES.every(e => !e.dead && e.sus < 0.05); // nobody heard you get up
       return r;
     });
     check(
-      "boarded: you sit at the helm with your head free, any step gets you up, E hides you in the closet, you look round and lean in there",
-      Object.values(seat).every(Boolean),
-      seat,
-    );
-    // what you see from in there: he is thrown down in front of you on the open floor, held by two, and taken off by them; the box too
-    const taken = await ev(() => {
-      const b = boarding(),
-        { B, L } = b,
-        r = {},
-        hip = t => actorAt(L.sc, "man", t),
-        off = p => Math.abs(angDiff(B.spot[2], Math.atan2(p.y - B.spot[1], p.x - B.spot[0])));
-      b.hide(20);
-      const g = B.gate;
-      b.to(g + 15);
-      b.step(0.1);
-      r.shut = !b.ask(); // he lies against the door
-      const down = hip(g + 24),
-        far = Math.hypot(down.x - B.spot[0], down.y - B.spot[1]);
-      r.near = far > 0.9 && far < 2.6 && off(down) < 0.3 && down.y > 6 && down.y < 7.6;
-      b.to(g + 24);
-      b.step(0.2);
-      r.open = b.ask() === "step out";
-      const two = ["c1", "c3"].map(id => actorAt(L.sc, id, g + 24));
-      r.held = two.every(q => Math.hypot(q.x - down.x, q.y - down.y) < 0.6);
-      const gone = hip(g + 44);
-      r.gone = gone.x < down.x - 3;
-      const box = actorAt(L.sc, "pkg", g + 44),
-        boxer = actorAt(L.sc, "c2", g + 44);
-      r.box = Math.hypot(box.x - boxer.x, box.y - boxer.y) < 0.5; // one of them has what he carried
-      b.to(L.dur - 1);
-      r.over = b.until(() => AMBU.hold.over, 6);
-      r.guards = ENEMIES.length === 4 && AMBU.stage === 2 && b.phase() === "hid" && b.at(...B.spot, 0.05);
-      return r;
-    });
-    check(
-      "from the closet: he is thrown down two steps in front of you and held by two, then dragged off; four stay behind and you are still hidden",
+      "they take him in front of you: held by two, the box taken, dragged off; four stay, each where the scene left them; three shoves and you are up",
       Object.values(taken).every(Boolean),
       taken,
     );
-    // one of the four stands with his back to the closet: you take him from behind, and none of the others hears it
-    const grab = await ev(() => {
-      const b = boarding(),
-        r = {};
-      b.hide(20);
-      b.to(b.L.dur - 1);
-      b.until(() => AMBU.hold.over, 6);
-      b.step(1.5);
-      r.offers = b.ask() === b.B.grab.a;
-      b.use();
-      r.on = !!GRAB.on && !AMBU.hold && !document.body.classList.contains("hid");
-      const mate = GRAB.e;
-      let low = 9;
-      for (let i = 0; i < 8; i++) {
-        b.step(0.25);
-        const cam = { x: P.x, y: P.y, a: P.a, h: 0.6, zm: 1, sl: 0 };
-        if (struggleCam(cam)) low = Math.min(low, ceilAt(cam.x, cam.y) - cam.h);
-      }
-      r.camera = low > 0.1; // under her low ceiling, not in it
-      b.step(5);
-      r.down = mate.dead || mate.ko;
-      r.quiet =
-        !HOSTILE && ENEMIES.filter(e => !e.dead && !e.ko && e.st !== "calm" && e.st !== undefined && e.aggro > 0).length === 0;
-      return r;
-    });
-    check(
-      "from the closet you take the one with his back to it, and the others notice nothing",
-      Object.values(grab).every(Boolean),
-      grab,
-    );
-    // no clipping in the boarding scene (ANIMATION.md): thrown, held, the box taken, dragged off: bodies against bodies and the room within 4 cm
+    // no clipping in it (ANIMATION.md): bodies against bodies and the room within 4 cm at its still moments
     const clipB = await ev(() => {
       const { L } = boarding(),
         bad = [];
-      for (const t of [33.5, 35.5, 42, 47, 50, 55, 57.5, 59.5, 61.5, 63.5])
+      for (const t of [6, 12.5, 16.9, 19.4, 24.5, 26.2, 30.5, 35.5, 39.2, 43.5, 47])
         for (const c of actClips(L.sc, t)) if (c.deep > 4) bad.push(`${t}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
       return { bad };
     });
-    check(
-      "no clipping: thrown down, held, hauled up and dragged off, they stay out of each other and the room",
-      !clipB.bad.length,
-      clipB,
-    );
-    // however it goes wrong (in the open, out of the closet in front of them, your eyes at the louvres when he looks in): black, and you come
-    // to by the helm with the same four aboard. Before the charge you can step out and hide again
+    check("no clipping: they lie, bend, hold and drag without going into each other or the room", !clipB.bad.length, clipB);
+    // one bends over you to see whether you live: lie still, or look about slowly, and he goes; move, and he knocks you out: black, and you come to
+    // where you lay with him gone. A save made in the middle of it starts from the shot
     const seen = await ev(() => {
-      const r = {},
-        comeTo = b => {
-          b.step(b.B.flat.in + 0.3);
-          const black = INTRO.fade > 0.95 && P.cr > 0.8 && P.held;
-          b.until(() => !AMBU.hold, 12);
-          return (
-            black &&
-            b.at(...b.B.flat.at, 0.05) &&
-            ENEMIES.length === 4 &&
-            !P.held &&
-            P.cr < 0.05 &&
-            INTRO.fade < 0.01 &&
-            !BIG.crew
-          );
-        };
-      let b = boarding();
-      b.to(20);
-      AMBU.hold.phase = "free";
-      [P.x, P.y] = [16.5, 6.5];
-      b.step(1);
-      const t = b.L.t;
-      b.step(5);
-      r.waits = Math.abs(b.L.t - b.B.gate) < 0.05 && t <= b.L.t; // he waits for you, a while
-      r.flat = b.until(() => b.phase() === "flat", 40);
-      r.openFloor = comeTo(b);
+      const r = {};
+      let b = boarding(33.7);
+      const C = b.B.check;
+      b.until(() => ((P.a += (C.slow / 60) * 0.8), b.L.t > C.at[1] + 0.3), 5);
+      r.still = b.phase() === "down" && AMBU.hold.moved < 0.01;
+      b = boarding(33.7);
+      r.moved = b.until(() => ((P.a = b.B.down.way + 0.5 * Math.sin(TIME * 6)), b.phase() === "flat"), 3);
+      b.step(b.B.flat.in + 0.3);
+      r.black = INTRO.fade > 0.95 && P.held;
+      r.wakes = b.until(() => b.phase() === "down", 10) && INTRO.fade < 0.01 && b.at(...b.B.down.at.slice(0, 2), 0.02);
       r.said = $("toast").innerHTML.includes("They are gone");
-      b = boarding();
-      b.hide(20);
-      b.to(b.B.gate + 25);
-      b.step(0.2);
-      b.use();
-      b.step(b.B.step.over + 0.1);
-      r.stepOut = b.phase() === "flat" && comeTo(b);
-      b = boarding();
-      b.hide(20);
-      b.to(b.B.peer[0] - 0.6);
-      b.step(0.5);
-      b.step(b.B.peer[2] + 0.8, "KeyW");
-      r.peer = b.phase() === "flat" && comeTo(b);
-      b = boarding();
-      b.hide(20);
-      b.to(b.B.peer[0] - 0.6);
-      b.step(3.5);
-      r.still = b.phase() === "hid"; // back from the louvres he does not find you
-      b.to(b.B.gate + 4);
-      b.use();
-      b.step(b.B.step.over + 0.1);
-      r.out = b.phase() === "free" && !P.held;
-      r.again = b.ask() === "hide" && b.use();
-      b.step(1.2);
-      r.in = b.phase() === "hid";
+      r.gone = b.until(() => AMBU.hold.over, 8) && ENEMIES.length === 4 && b.ask() === b.B.rack.a;
+      boarding(12);
+      applySave(saveData());
+      r.saved =
+        LEVEL.id === "runner-boarded" && AMBU.hold && AMBU.hold.phase === "thrown" && lifeOf("ambush-blast").state === "run";
       return r;
     });
     check(
-      "in the open, stepping out or leaning in at the wrong moment: black, you come to by the helm and the four are aboard; before the charge you can still change your mind",
+      "one of them looks whether you live: still and he goes, move and it is black until they have gone; a save in the middle starts from the shot",
       Object.values(seen).every(Boolean),
       seen,
     );
-    // the cues it is built of (18r, 18tb): boots on the hull, the charge, dark air and back, a torch that follows someone, and someone who
-    // gets up from others' hands is a body of their own again, on every frame
+    // the cues it is built of (18r, 18tb): the shot, boots on the hull, the lock cut open, dark air and back, and someone who gets up from others'
+    // hands is a body of their own again, on every frame
     const cues = await ev(() => {
       const { L } = boarding(),
         sc = L.sc,
         st = sc.stage,
         r = {};
+      r.shot = st.blasts.length === 1 && st.blasts[0].t0 < 0.05;
       r.boots = st.boots.length > 4 && st.boots.every((q, i, a) => !i || q.t0 !== a[i - 1].t || q.t !== a[i - 1].t);
-      r.blast = st.blasts.length === 1 && Math.abs(st.blasts[0].t0 - AMBUSH_DATA.blast.bang) < 0.05;
-      stageAir(sc, AMBUSH_DATA.blast.bang + 4);
+      r.lock = st.breaches.length === 1 && DOORS[6 * MW + 3].open < 0.1;
+      stageAir(sc, 14);
       const dark = AMB;
-      stageAir(sc, L.dur);
-      r.air = dark > LEVEL.amb + 0.4 && Math.abs(AMB - LEVEL.amb) < 0.01;
       airBack();
+      r.air = dark > LEVEL.amb + 0.4 && Math.abs(AMB - LEVEL.amb) < 0.01;
       // getting up out of others' hands, or off their knees: whole at every step of it
       let ups = 0;
-      for (const id of ["man", "c1", "c3"])
+      for (const id of ["man", "c1", "c3", "g1"])
         for (const { act: q } of sc.actors[id].cues.filter(c => c.act && c.act.ease && !c.act.pose))
           for (const u of [0.01, 0.5, 0.99, 1.2]) {
             const t = q.t0 + q.d * u,
               m = castBody(sc, id, actorAt(sc, id, t), t);
             if (m && isFinite(m.x + m.y)) ups++;
           }
-      r.whole = ups >= 8;
+      r.whole = ups >= 12;
       return r;
     });
     check(
-      "the boarding's cues: boots overhead, one charge, the air dark and back, whole again when they get up",
+      "the boarding's cues: the shot, boots overhead, the lock cut open, the air dark and back, whole again when they get up",
       Object.values(cues).every(Boolean),
       cues,
     );
-    // the staging cues it needs (18r, 18v): a gate holds a life scene's clock, stow puts a gun away, closet doors swing in life scenes
+    // the staging cue a scene waits with (18v): a gate holds its clock until the game opens it
     const stg = await ev(() => {
+      useLevel("berth-four");
       resetRoom(0);
-      ambBlast();
-      const L = lifeOf("ambush-blast"),
+      lifeStart("board-berth");
+      const L = lifeOf("board-berth"),
         g = L.gates[0],
         r = {};
       L.t = g.t0 - 0.01;
       for (let i = 0; i < 30; i++) (lifeGate(L, 1 / 60), (L.t += 1 / 60));
-      r.held = Math.abs(L.t - g.t0) < 1e-9 || L.t <= g.t0 + 1 / 60;
       L.t = g.t0 + 5;
       lifeGate(L, 1 / 60);
-      r.clamped = Math.abs(L.t - g.t0) < 1e-9;
-      r.opens = lifeGo("ambush-blast", g.name) && !L.gates.some(q => !q.open);
+      r.held = Math.abs(L.t - g.t0) < 1e-9;
+      r.opens = lifeGo("board-berth", g.name) && L.gates[0].open;
       return r;
     });
-    check("a gate holds a life scene's clock until it is opened", stg.clamped && stg.opens, stg);
+    check("a gate holds a life scene's clock until it is opened", stg.held && stg.opens, stg);
     // how the first story ends (18zb): the hold's door opens unseen, Oru's line knows how many lie on the deck, each answer has its
     // ending, the choice is kept in a save, and you end up free by the airlock
     const hold = await ev(() => {
@@ -5812,7 +5750,7 @@ hide people
       r.steers = turned > 0.0005;
       r.dead = SN.glow === 0;
       const t0 = SN.t;
-      r.handed = go(SNARE.down + SNARE.black[1] + 1 - t0, () => n === 1);
+      r.handed = go(SNARE.down + SNARE.white[1] + 1 - t0, () => n === 1);
       r.lines = lines === F.big.lines.length;
       const lies = bigIn([SH.x, SH.y, SH.z]);
       r.onDeck = BIG.st === "hold" && F.big.rest.slice(0, 3).every((v, i) => Math.abs(lies[i] - v) < 0.05);

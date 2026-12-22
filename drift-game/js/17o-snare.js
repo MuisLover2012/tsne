@@ -2,9 +2,9 @@
 // When a fight says she is lost (event "shiplost", held by a story), she is not blown apart: her drive coughs and dies, and what
 // waited in the dark (the fight's big ship, 17s) comes over her. You keep the stick all the way, weak as it is, and your guns: its
 // bow slides in under you, its deck lamps wake row by row, its searchlights settle on you, lines bite into your hull one after
-// another and haul you down between its bulwarks, however hard you pull. The last seconds you see from your own seat; then she
-// strikes its deck, her power goes, and in that dark `done` runs (the story, 18z). Give up (gentle) and nothing hits her: the lines
-// take a ship that still runs.
+// another and haul you down between its bulwarks, however hard you pull. The last seconds you see from your own seat: on their bridge, right
+// ahead, a gun lights up (`big.gun`); as she touches the deck it puts one shot into her nose, and in the white of that `done` runs (the
+// story, 18z). Give up (gentle) and nothing hits her before that: the lines take a ship that still runs.
 // Your ship hangs from a point that drifts to a stop (SN.p); the big ship moves past that point along a path in its own frame, and
 // what you do with the stick only swings her on her lines.
 const SNARE = {
@@ -31,14 +31,15 @@ const SNARE = {
   each: 0.75,
   swing: [2.6, 0.5], // how far you can still swing her on her lines (cells), free and at the deck
   inside: 7.9, // the view goes in to your seat
-  down: 9.5, // she strikes the deck
-  black: [0.09, 1], // the picture is gone in this, and stays gone this long
-  clear: 0.9, // after the hand-over the black clears over this
+  gun: 8.2, // the gun on their bridge starts to glow
+  down: 9.5, // she strikes the deck, and it fires
+  white: [0.05, 0.07], // the picture is gone in this, and stays gone this long
+  clear: 0.7, // after the hand-over the white clears over this
   escort: [13, 6, 5], // where the cutters fall in beside you: out, up, one behind the other
 };
-// on: the big ship's data while it lasts; t: seconds of it; glow: what is left of the drive; after: the black clearing
+// on: the big ship's data while it lasts; t: seconds of it; glow: what is left of the drive; after: the white clearing
 const SN = { on: null, t: 0, glow: 1, after: 0, done: null };
-// it begins: `done` runs once, in the dark at the end
+// it begins: `done` runs once, in the white at the end
 function snareStart(done, gentle = false) {
   if (!BIG.on) bigLie([SH.x, SH.y, SH.z]);
   const D = BIG.on,
@@ -92,7 +93,7 @@ function snareTick(dt) {
   const S = SNARE,
     D = SN.on,
     t = (SN.t += dt);
-  if (SN.struck) return snareDark(t);
+  if (SN.struck) return snareWhite(t);
   if (keyOnce("KeyV")) toggleShipView();
   snareDrive(dt, t);
   // the point she hangs from: it drifts on and comes to rest
@@ -265,6 +266,26 @@ function snareDraw(halos) {
     const u = (SN.t - S.lines[i] + S.fly) / S.fly;
     if (u > 0) lineDraw(L, i, Math.min(1, u), 1.3 * clamp((S.haul[0] - SN.t) / 1.2, 0, 1) * Math.min(1, u), halos);
   });
+  snareGun(halos);
+}
+// how far the gun on their bridge is with its charge, 0 to 1
+const snareGlow = () => (SN.on ? clamp((SN.t - SNARE.gun) / (SNARE.down - SNARE.gun), 0, 1) : 0);
+// it: a point of white between its barrels that grows and trembles, and its shot
+function snareGun(halos) {
+  const k = snareGlow();
+  if (k <= 0) return;
+  const at = bigAt(SN.on.gun),
+    q = evaProj(...at);
+  if (q)
+    halos.push({
+      x: q[0],
+      y: q[1],
+      z: 0,
+      r: (3 + 30 * k * k * (0.9 + 0.1 * Math.sin(SN.t * 61))) * RS,
+      i: 0.5 + 1.6 * k,
+      c: [255, 226, 190],
+    });
+  if (SN.t > SNARE.down - 0.07) for (const s of [-0.3, 0.3]) ribbon3(at.map((v, i) => v + BIG.B.r[i] * s), toWorld([SH.x, SH.y, SH.z], SH.B, [3.4, s, 0.1]), 0.35, 28, 0); // prettier-ignore
 }
 // one line from their ship to your hull, `u` of the way there, hanging `sag` cells in the middle, w cells to either side, its hook blinking
 function lineDraw(L, i, u, sag, halos, w = 0.08) {
@@ -295,7 +316,7 @@ function ribbon3(a, b, w, c, lvl) {
     q = [side(a, -1), side(b, -1), side(b, 1), side(a, 1)];
   evaPoly(q, c, lvl);
 }
-// she strikes the deck: a crunch, and every light aboard goes
+// she strikes the deck and the shot is in her: a crunch, a blast, and every light aboard goes
 function snareStrike() {
   SN.struck = true;
   SN.end = SN.t;
@@ -310,22 +331,22 @@ function snareStrike() {
   rumble(500, 1, 0.8);
   emit("snare", { st: "down" });
 }
-// dark: the picture goes, stays gone a moment, then the story has her
-function snareDark(t) {
+// white: the picture goes, and a moment later the story has her
+function snareWhite(t) {
   const u = t - SN.end,
-    [gone, stay] = SNARE.black;
-  snareBlack(clamp(u / gone, 0, 1));
+    [gone, stay] = SNARE.white;
+  snareFlash(clamp(u / gone, 0, 1));
   for (const id of ["hud", "ammo"]) $(id).style.opacity = 0;
   if (u >= gone + stay) snareEnd();
 }
-// the black over the picture (the cutscene layer's fade, 18m)
-function snareBlack(k) {
+// the white over the picture (the cutscene layer's fade, 18m)
+function snareFlash(k) {
   const f = $("cutFade").style;
   f.display = k > 0.001 ? "block" : "none";
   f.opacity = k.toFixed(3);
-  f.background = "#000";
+  f.background = "#fff4e2";
 }
-// she lies on its deck: the flight is over, what follows is `done`, then the black clears
+// she lies on its deck: the flight is over, what follows is `done`, then the white clears
 function snareEnd() {
   const done = SN.done;
   SF.snare = null;
@@ -336,17 +357,17 @@ function snareEnd() {
   for (const id of ["hud", "ammo"]) $(id).style.opacity = "";
   done && done();
 }
-// after the hand-over the black clears (the flight's own frames have stopped by then)
+// after the hand-over the white clears, fast at first (the flight's own frames have stopped by then)
 on("tick", d => {
   if (SN.after <= 0) return;
   SN.after -= d.dt;
-  snareBlack(Math.max(0, SN.after / SNARE.clear));
+  snareFlash(Math.max(0, SN.after / SNARE.clear) ** 2);
 });
 // it is broken off (the room reset, a new flight): the readouts and the picture come back
 function snareOff() {
   if (!SN.on) return;
   SF.snare = SN.on = null;
-  snareBlack(0);
+  snareFlash(0);
   for (const id of ["hud", "ammo"]) $(id).style.opacity = "";
 }
 on("reset", snareOff);
