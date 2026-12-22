@@ -223,7 +223,7 @@ cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice wo
   }
   addLife("dry-cell", [
     { scene: "musician", always: true, loop: true },
-    { scene: "keep", always: true, loop: true },
+    { scene: "keep", always: true, loop: true, turns: true },
     { scene: "sleeper", always: true, loop: true },
     { scene: "cells", always: true, loop: true },
     { scene: "drinker", always: true, loop: true },
