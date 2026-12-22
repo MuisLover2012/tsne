@@ -18,8 +18,14 @@ const HANGAR = {
     [18.5, 17],
     [12.5, 5.5],
   ], // the rail posts, each with its strap
+  now: "whole", // the state it stands in
   near: 4.6, // the gate goes up when you are this near
-  sets: { whole: ["hall", "west", "gate", "roof", "crane", "boat"], torn: ["hall", "rim", "wreck"] },
+  sets: {
+    whole: ["hall", "west", "gate", "roof", "crane", "boat"],
+    gone: ["hall", "west", "gate", "roof", "crane"], // the launch is out
+    open: ["hall", "rim", "crane"], // and the west wall
+    torn: ["hall", "rim", "wreck"], // long after
+  },
 };
 // a number of its own for each place of the hall, 0 to 1
 const hangarLuck = (i, k) => hsh(i, k, 9301);
@@ -247,7 +253,7 @@ function hangarYard(at) {
 }
 // show the hall in one of its states (HANGAR.sets): what is not in it is left out of the picture
 function hangarSet(state) {
-  const on = HANGAR.sets[state];
+  const on = HANGAR.sets[(HANGAR.now = state)];
   for (const m of LEVEL.yard.models) if (m.part) m.off = !on.includes(m.part);
 }
 // a place of the hall in the level's cells, and back

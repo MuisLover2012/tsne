@@ -31,7 +31,11 @@
         id: "loose",
         name: "The launch hangar",
         rects: [[1, OY + 9, OX - 2, OY + 11]],
-        spawn: [OX + 3, OY + 10.5, 0],
+        props: [["package", OX + 17.7, OY + 12.95, 2.2]],
+        lamps: [{ x: OX + 11.6, y: OY + 18.6, z: 2.5, r: 6.5, i: 3, c: [255, 196, 130], hang: true, cone: false, fl: "hangar", seed: 7 }], // comes on as the others fail
+        hangarShut: true,
+        life: "loose",
+        spawn: [OX + 18.2, OY + 13.6, -1.2],
         dust: 260,
         seed: 6107,
         acoustics: { room: "metal", floor: "metal" },

@@ -853,13 +853,6 @@ on("lanedraw", ({ halos }) => {
   else lauDrawHall(halos);
 });
 // a thing's faces as plates (13v), made once; and drawn at a place out there, turned as B, u of its cells to a cell of space
-const LAU_P = {};
-const lauPlates = (key, m) => (LAU_P[key] ||= yardFaces({ at: [0, 0, 0], ...m }, []));
-function lauDrawPlates(faces, at, B, u, dark) {
-  YARD.box.splice(0, 4, 0, 0, W - 1, H - 1); // (the whole picture: the cabin in front of it is nearer)
-  yardCamSpace(at, B, u, dark, 0.004);
-  for (const f of nearFirst(faces)) yardFace(f);
-}
 // a place of the level you crossed (their-deck), out in space: that deck is this ship's, U cells to one of its own
 function lauOnDeck([x, y, z]) {
   const [ox, oy, oz] = LAU.deck.o,
@@ -873,7 +866,7 @@ function lauDeck() {
     M = SHIPS[AMBUSH_DATA.flight.big.model],
     of = lauD().stacks;
   LEVEL.yard = { key: L.yard.key }; // (the light they stand in there)
-  const cargo = lauPlates("cargo", { kit: "cargo", a: L.yard.models.find(m => m.kit === "cargo").a });
+  const cargo = plateFaces("cargo", { kit: "cargo", a: L.yard.models.find(m => m.kit === "cargo").a });
   delete LEVEL.yard;
   LAU.deck = {
     o: ship.at,
@@ -913,8 +906,8 @@ function lauDrawFolk(B, glow) {
   for (const [x, y, z, waves] of LAU.deck.folk) {
     glow([x, y + 2.2, z + 0.3], 28, 0.9, [255, 190, 110]); // (a hand lamp at their feet: they stand dark against it)
     const up = waves && Math.sin(TIME * 0.9) > -0.3 ? 1 : 0;
-    lauDrawPlates(
-      lauPlates("folk" + up, { boxes: lauFolk(up).map(b => b.map((v, i) => (i < 6 ? v * 2.4 : v))) }),
+    drawPlates(
+      plateFaces("folk" + up, { boxes: lauFolk(up).map(b => b.map((v, i) => (i < 6 ? v * 2.4 : v))) }),
       lauOnDeck([x, y, z]),
       B,
       BRIDGE.unit,
@@ -932,7 +925,7 @@ function lauDrawDeck(halos) {
     from = [SH.x - LAU.from[0], SH.y - LAU.from[1], SH.z - LAU.from[2]];
   if (Math.hypot(...from) > lauD().clear * 2.2) return;
   if (inView(p, 6)) drawModel(SHIPS.runner, p, restBasis(), { skip: tornOff(), light: bigGlint(), dark: 0.1, hurt: () => 0.2 });
-  lauDrawPlates(K.cargo, lauOnDeck([0, 0, 0]), B, U, 1.35);
+  drawPlates(K.cargo, lauOnDeck([0, 0, 0]), B, U, 1.35);
   const glow = (at, r, i, c) => {
     const q = evaProj(...lauOnDeck(at));
     if (q && !behind([q[0], q[1], q[2] - 1.6])) halos.push({ x: q[0], y: q[1], z: 0, r: clamp(r / q[2], 1, 34) * RS, i, c });
@@ -948,7 +941,7 @@ function lauDrawDeck(halos) {
     c = { p: [x, y], B: basis3((turn * PI) / 180, 0), lid: 1, out: true },
     dir = v => [0, 1, 2].map(i => B.f[i] * v[0] + B.r[i] * v[1] + B.u[i] * v[2]);
   for (const [name, at, L] of crashParts(c, 1))
-    lauDrawPlates(skyKit(name).faces, lauOnDeck(at), { f: dir(L.f), r: dir(L.r), u: dir(L.u) }, U, 1.1);
+    drawPlates(skyKit(name).faces, lauOnDeck(at), { f: dir(L.f), r: dir(L.r), u: dir(L.u) }, U, 1.1);
   for (const [i, l] of DECK_BATTLE.wreck.leaks.entries()) {
     const [at, d] = leakAt(c, l),
       k = 0.4 + 0.6 * hsh(Math.floor(TIME * 13), i, 5),
@@ -1003,7 +996,7 @@ function lauDrawPatrol(halos) {
   // the Concord's own boat (content/space/deck-battle.js): in plates; its lamps are boxes of light, dark ones while it has none
   if (inView(p.p, 4 * k)) {
     const boxes = SHIPS.patrol.boxes.map(b => [...b.slice(0, 6).map(v => v * k), !p.lit && b[6] >= 16 ? 0 : b[6]]);
-    lauDrawPlates(lauPlates("patrol" + p.lit, { boxes }), p.p, p.B, 1, p.lit ? 1.75 : 2.9);
+    drawPlates(plateFaces("patrol" + p.lit, { boxes }), p.p, p.B, 1, p.lit ? 1.75 : 2.9);
   }
   if (p.lit)
     for (const [f, r, u, c] of [

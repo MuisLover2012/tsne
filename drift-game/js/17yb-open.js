@@ -14,6 +14,7 @@ const OPEN = {
   lights: [], // what shines in for a moment: { from: which way (in space), k, cold, t, life }
   heat: 0, // how bad the battle is, 0 to 1
   next: { gun: 1, boom: 3 },
+  star: null, // a steady light that comes in, instead of the level's own `star`: { from, k, cold }
   curtain: 1, // how much there is of the old light in the mouth
 };
 const openAt = () => LEVEL.open.at;
@@ -35,6 +36,7 @@ on("built", c => {
     near: null,
     lights: [],
     heat: 0,
+    star: null,
     curtain: c.open.quiet ? 0 : 1,
   });
   skyEmpty();
@@ -68,7 +70,8 @@ function openGlow() {
     lights = OPEN.lights
       .map(l => ({ from: openInto(l.from), k: l.k * Math.min(1, (1 - l.t / l.life) * 1.6) ** 1.4, cold: l.cold, panes: holes }))
       .filter(l => l.k > 0.12 && holes.some(h => (h[0] ? l.from[1] : l.from[0]) * (h[1] - (h[0] ? CY : CX)) > 0));
-  if (LEVEL.star) lights.push({ ...LEVEL.star, panes: holes });
+  const star = OPEN.star || LEVEL.star;
+  if (star) lights.push({ ...star, panes: holes });
   skyLight(lights.sort((a, b) => b.k - a.k).slice(0, 3));
   openCam();
   skyGlows();
@@ -80,7 +83,7 @@ function openPanes() {
   const [ox, oy, oz] = LEVEL.hangar,
     [a, b, h] = HANGAR.mouth,
     out = [[0, ox + HANGAR.long, oy + a, oy + b, oz, oz + h]];
-  if (LEVEL.torn) out.push([0, ox, oy + 4.5, oy + 18, oz, oz + 8.5]);
+  if (HANGAR.now === "open" || HANGAR.now === "torn") out.push([0, ox, oy + 4.5, oy + 18, oz, oz + 8.5]);
   return out;
 }
 // the curtain of old light that keeps the air in: thin lines across the mouth that crawl up it and flicker, a few of them gone

@@ -385,6 +385,7 @@ saveable(
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
+  if (part === "loose" || part === "adrift") return adriftTry(part);
   INTRO.on = false;
   ambQuest(true);
   emit("story", { at: "aboard" });

@@ -569,6 +569,64 @@
         boom: [0.9, 2.8],
         bolt: { raider: { c: 19, speed: 300, len: 16, wide: 0.5 }, patrol: { c: 28, speed: 340, len: 18, wide: 0.45 } },
       },
+      // you at the hatch, and what follows, in seconds from your hand on it (js/18zh-adrift.js); places are the hall's own (HANGAR), in cells
+      hatch: { n: "Their launch", a: "open the hatch" },
+      box: [17.7, 12.95, 2.2], // where you set the package down for that
+      speaker: [
+        [1.4, "Magazine two is burning. Everyone off the hull. Everyone."],
+        [6.9, "Hold on to something. Hold on."],
+      ],
+      hit: 4.2, // the big one out there takes it
+      blasts: [
+        [8.4, 0.35, 1], // when, how hard, and which row of lamps goes out with it (seed)
+        [10.1, 0.55, 2],
+        [11.4, 0.75, 4],
+      ],
+      throw: {
+        at: 12.6,
+        over: 1.9,
+        hurt: 12,
+        to: [14.3, 15.6],
+        // [part of the way, how high your eyes are over the floor, turned over (degrees), up or down]
+        path: [[0, 0.75, 0, 0], [0.3, 1.35, 24, 12], [0.62, 1.1, 48, -10], [0.8, 0.2, 62, -8], [0.93, 0.24, 40, 0], [1, 0.3, 12, 0]], // prettier-ignore
+      },
+      boat: { at: 12.9, out: 4.4 }, // the launch tears off, and is through the mouth so many seconds later
+      weak: 14.6, // the curtain begins to fail
+      post: 2, // the post everyone gets to (HANGAR.posts)
+      strap: { n: "The strap on the post", a: ["pull it loose", "pull it round you", "hook it shut"], hint: [15.4, "The posts have straps.<br><small>The curtain in the mouth is failing</small>"], done: "It holds. Both your hands are free.", late: "No time. You have the post with one hand." }, // prettier-ignore
+      wall: 24, // the bulkhead you came in by is torn away
+      stand: [12.05, 16.5],
+      close: [12.14, 16.78], // and with his hand in yours // where the wind presses you against the post
+      wind: 1.5, // how long it takes you there if you are not strapped to it
+      choice: { from: 26.6, to: 33.6, man: "Take his hand", box: "Grab the package", both: "Both of them are slipping.", one: "One hand has the post. One is free." }, // prettier-ignore
+      still: 35.5, // the air is gone, and the sound with it
+      last: 45, // the last big blast in what slides away
+      fade: [54, 57.5],
+      // what is left of their ship: how big (cells), how it goes ([start, first speed, then more * t^pow]), how it turns (radians), when its lamps go
+      // out (from, over), and where it burns: [x, y, z, from when, how big]
+      rest: {
+        long: 330,
+        wide: 46,
+        high: 34,
+        start: 7,
+        first: 1.6,
+        more: 0.42,
+        pow: 1.95,
+        side: 0.12,
+        sink: -0.35,
+        turn: 0.0062,
+        nod: 0.0016,
+        roll: 0.004,
+        dark: [6, 26],
+        fires: [
+          [-3, -14, -4, 0, 5],
+          [-6, 22, 9, 0, 7],
+          [-60, 40, 6, 3, 9],
+          [-150, -10, 20, 6, 12],
+          [-120, 44, -6, 21, 26],
+          [-200, 0, 22, 21.4, 22],
+        ],
+      },
     },
   };
 
