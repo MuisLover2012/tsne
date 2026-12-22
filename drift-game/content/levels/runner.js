@@ -218,7 +218,7 @@ function runnerYard({ torn = false } = {}) {
       helm: { x: 22.2, y: 6.5 },
       bunk: { x: 14.75, y: 5.95 },
       locker: { x: 20.3, y: 5.75 },
-      galley: { x: 12.72, y: 5.75 },
+      galley: { x: 12.98, y: 5.8 },
     },
     chests: [{ x: 21.6, y: 6.05, n: "Footlocker", items: {} }],
     // the outer hatch of the lock, onto the runner's own hull (js/17-eva.js)

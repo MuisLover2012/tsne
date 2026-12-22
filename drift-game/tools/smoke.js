@@ -3710,6 +3710,12 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       // a frame from the rail, and one from the seat
       useLevel("runner");
       resetRoom(0);
+      // the lockers under the bridge's foot are not offered from the rail over them, nor her galley from inside the lock
+      const offer = (x, y, a) => (Object.assign(P, { x, y, a }), levelThing()?.n);
+      r.offers =
+        offer(21.05, 6.3, 3.2) !== "Lockers" &&
+        offer(20.4, 6.4, -1.57) !== "Footlocker" &&
+        offer(21.6, 6.3, -1.57) === "Footlocker";
       r.ms = [
         [21.9, 6.4, PI, 0],
         [22.75, 6.5, 0, 0.3],

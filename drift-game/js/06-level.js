@@ -341,6 +341,7 @@ function levelThing() {
     bd = 1.5;
   for (const u of CUR.things) {
     if (u.off && u.off()) continue;
+    if (LEVEL.tall && Math.abs(fhAt(u.x, u.y) - fhAt(P.x, P.y)) > 1.2) continue; // on the deck over or under yours
     const dx = u.x - P.x,
       dy = u.y - P.y,
       d = Math.hypot(dx, dy) || 0.01;
