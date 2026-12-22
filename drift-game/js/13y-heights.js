@@ -57,6 +57,8 @@ on("tick", d => {
 });
 // how high someone's eyes at (x, y) are over the level: yours wherever your head is
 const eyesAt = (x, y) => riseAt(x, y) + LEAP.eye + (Math.abs(x - P.ex) + Math.abs(y - P.ey) < 0.4 ? P.jz - 0.2 * P.cr : 0);
+// no ledge between two places: what is a floor up or down is out of your hands' reach (strikes, takedowns), and no way to walk
+const sameFloor = (ax, ay, bx, by) => !CUR.rise || Math.abs(riseAt(ax, ay) - riseAt(bx, by)) < 0.9;
 // does nothing raised stand in the way of a look from a to b
 function clearOver(ax, ay, bx, by) {
   const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.2),

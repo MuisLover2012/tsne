@@ -176,6 +176,8 @@ function senseTick(e, d, dt, CH) {
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
   if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 2.2);
+  // one who hunts you and stands right over you looks behind what you crouch at
+  if (HOSTILE && d < 1.2 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 0.9);
   e.seeing = see;
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
@@ -296,7 +298,7 @@ function stealthNoise(x, y, r, quiet) {
 // not looking your way
 function takedownTarget() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.held || e.enemy || !unaware(e) || !takedownOk(e)) continue; // not one already in your hands
+    if (e.dead || e.held || e.enemy || !unaware(e) || !takedownOk(e) || !sameFloor(P.x, P.y, e.x, e.y)) continue; // not one already in your hands
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 1.3 || ((e.x - P.x) * Math.cos(P.a) + (e.y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
     return e;
@@ -379,7 +381,7 @@ function meleeTarget(r) {
   let best = null,
     bd = r || 1.6;
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.enemy) continue;
+    if (e.dead || e.enemy || !sameFloor(P.x, P.y, e.x, e.y)) continue;
     const dx = e.x - P.x,
       dy = e.y - P.y,
       d = Math.hypot(dx, dy);
@@ -442,7 +444,7 @@ function finishIcons() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
     if (e.dead || e.enemy || !e.rect) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
-    if (d > 2.4 || !canFinish(e) || unaware(e)) continue;
+    if (d > 2.4 || !canFinish(e) || unaware(e) || !sameFloor(P.x, P.y, e.x, e.y)) continue;
     const g = GLY.x,
       sc = 2,
       x0 = (e.rect.scx - (g[0].length * sc) / 2) | 0,

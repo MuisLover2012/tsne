@@ -331,6 +331,7 @@ function ambTick(dt) {
   if (AMBU.stage === 2 && !AMBU.raid && LEVEL.id === AMBUSH_DATA.ship.level) {
     AMBU.cleared = true;
     AMBU.stage = 3;
+    ambStrap();
     toast(AMBUSH_DATA.ship.clear, 5);
   }
 }
@@ -348,6 +349,7 @@ on("reset", () => {
   SOUND_DIM = 1;
   if (L) ((L.state = "done"), (L.t = L.dur), (L.hidden = false)); // the boarding is over: its light stays, its people are gone
   [P.x, P.y, P.a] = AMBU.cleared ? D.lock : D.back;
+  ambStrap();
   if (!AMBU.cleared) return void ((P.crT = true), (P.cr = 1));
   for (const e of ENEMIES) Object.assign(e, { dead: true, hp: 0, dieT: 1 });
 });

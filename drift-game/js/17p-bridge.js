@@ -19,6 +19,7 @@ const BRIDGE = {
   slide: 0.6, // V: seconds the view takes out through the canopy or back in
   melt: 0.24, // seconds one picture melts into the next when the view changes
   out: 2.4, // out through the canopy, her hull is drawn once the view is this far from the seat
+  little: 300, // less glass than this in the picture (of every seventh pixel): the world in it is only drawn now and then
   glows: 18, // lights outside that glow through the glass, at most
   wake: {
     cold: [[0, 0]],
@@ -41,7 +42,7 @@ const BRG = {
   from: null, // where you stood when you sat down
   zoom: 1,
   drop: 0,
-  seen: 1, // how much of the glass the last picture showed (0: the outside is not drawn, but for a look now and then)
+  seen: 1e4, // how much of the glass the last picture showed (every seventh pixel of it counted)
   halos: [],
   old: null, // the picture that melts away (bridgeMelt)
   meltT: 0,
@@ -52,7 +53,7 @@ const OUTB = new Uint16Array(W * H); // what the glass shows this frame
 on("built", c => {
   c.out = LEVEL.bridge ? OUTB : null;
   if (c.out) c.view = null; // (a painted view is for a ship at rest)
-  BRG.seen = 1;
+  BRG.seen = 1e4;
 });
 // do you see the deck round you now (at the helm, looking out through the glass)
 const bridgeView = () => BRG.on && SH.view === "cockpit" && !!CUR.out && !DKS.on;
@@ -61,7 +62,7 @@ const bridgeView = () => BRG.on && SH.view === "cockpit" && !!CUR.out && !DKS.on
 // the world outside from your eye on the deck, into OUTB, before the deck is drawn (13-walkview); called with the walking
 // camera set. Leaves the space camera (EC) where your eye is, for the marks drawn over the glass
 function outsideDraw() {
-  if (!BRG.seen && (BRG.skip = ((BRG.skip || 0) + 1) % 6)) return void (BRG.halos.length = 0); // no glass in sight: a look now and then
+  if (BRG.seen < BRIDGE.little && (BRG.skip = ((BRG.skip || 0) + 1) % 6)) return void (BRG.seen || (BRG.halos.length = 0)); // (next to) no glass in sight: a look now and then
   const B = SH.B,
     C = LEVEL.bridge,
     U = BRIDGE.unit,
@@ -84,7 +85,7 @@ function outsideDraw() {
 // the glows of lights outside that you see through the glass, for the finish (walkPost)
 function outsideGlows() {
   let n = 0;
-  for (let i = 0; i < VIEWZ.length; i += 7) if (VIEWZ[i]) n++;
+  for (let i = 0; i < VIEWZ.length; i += 7) if (VIEWZ[i] && VIEWZ[i] === ZBUF[i]) n++; // (glass that nothing of her stands before)
   BRG.seen = n;
   if (!n) return [];
   return BRG.halos
@@ -157,7 +158,9 @@ function glassLight() {
   if (LEVEL.bridge && LEVEL.bridge.caught) return 0.5 + 0.4 * Math.max(0, Math.sin(TIME * 0.7)) ** 3; // their searchlights on her, one sweeping past
   return Math.max(hit, 0.08);
 }
-Object.assign(FLICKER, { helm: bridgePower, glass: glassLight }); // (kinds of `fl` for a lamp on such a deck)
+// the slow pulse of her drive in its casing, dead with her on their deck
+const driveGlow = () => (LEVEL.bridge && LEVEL.bridge.caught ? 0 : 0.8 + 0.2 * Math.sin(TIME * 2.1) + 0.06 * Math.sin(TIME * 13));
+Object.assign(FLICKER, { helm: bridgePower, glass: glassLight, drive: driveGlow }); // (kinds of `fl` for a lamp on such a deck)
 // the console's screens go with the helm
 function bridgeScreens() {
   const on = bridgePower() > 0.4;

@@ -196,6 +196,14 @@ function ambManGone(R) {
   R.out = true;
   ENEMIES.forEach((e, i) => Object.assign(e, { duties: foes[i].duties.map(parseDuty), di: 0, dT: 0, look: null, path: null, up: null }));
   AMBU.stage = 2;
+  ambStrap();
+}
+// the torn belt in your hands: a choke for whoever never learned one (15f), while your ship is not yours
+function ambStrap() {
+  dropMods("strap");
+  if (LEVEL.id !== AMBUSH_DATA.ship.level || AMBU.stage !== 2 || AMBU.cleared || stat("takedowns", 1) > 0) return;
+  addMod("strap", "takedowns", { add: 1 });
+  toast(AMBUSH_DATA.ship.strap + holdKey(), 5);
 }
 // ---- what lies about on your bridge, and what it does ----
 // something you take: what it gives is yours from here on, also when you go down later (18za)
@@ -247,6 +255,7 @@ function ambSteamTick(dt) {
 }
 const THING_DOES = { take: ambGrab, breaker: ambBreaker, steam: ambSteam };
 on("built", () => {
+  ambStrap();
   if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
   AMBU.dark = false;
   for (const q of AMBUSH_DATA.ship.things)
