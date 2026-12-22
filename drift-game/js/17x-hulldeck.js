@@ -24,6 +24,7 @@ on("built", c => {
   c.sky = HD.on ? OUTB : null;
   dropMods("hull");
   if (!HD.on) return;
+  if (!OVERLIT[0]) overlitFill();
   const [g, v] = HD.on.pull;
   addMod("hull", "grav", { mul: g / MOVE.grav });
   addMod("hull", "jumpV", { mul: v / MOVE.jumpV });
@@ -119,7 +120,6 @@ function overlitFill() {
 // blue-white (a beam's always), else that of a fire
 function hullLight(lights) {
   if (!lights.length) return;
-  if (!OVERLIT[0]) overlitFill();
   const fx = W / 2 / Math.hypot(PX, PY),
     ez = CHt + PF,
     Q = HULLQ,

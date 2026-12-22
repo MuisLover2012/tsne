@@ -73,6 +73,7 @@ function skyClear() {
   }));
   SKYF.flak = D.flak.at.map((p, i) => ({ p, on: 0, wait: 0.6 + i * 0.35, next: 0, of: null }));
   SKYF.parked = D.parked.map(p => ({ ...p, B: basis3((p.fa * PI) / 180, 0), p: [...p.at, D.deck + D.stand] }));
+  for (const g of SKYF.guns) bigGunTick(g, 0); // (a frame may be drawn before the first of them)
 }
 // a place on a smooth way through points P, u from 0 to 1
 function skyWay(P, u) {
@@ -941,12 +942,11 @@ const SKY_RAMP = {
 function skyFightGlow() {
   const lights = skyLights();
   hullLight(lights);
-  // the colour of it on everything
-  const TOP = [7, 3.6, 3.4],
-    tint = POST.tint ? [...POST.tint] : [0, 0, 0];
-  for (const l of lights)
-    if (l.from) for (let i = 0; i < 3; i++) tint[i] = Math.min(TOP[i], tint[i] + l.k * (l.cold ? [1, 2, 3.4] : [4.4, 2, 0.4])[i]);
-  if (lights.length) POST.tint = tint;
+  // the colour of it on everything, on top of what is there already (the red of a hit)
+  const most = [7, 3.6, 3.4],
+    tint = [0, 0, 0];
+  for (const l of lights) if (l.from) for (let i = 0; i < 3; i++) tint[i] += l.k * (l.cold ? [1, 2, 3.4] : [4.4, 2, 0.4])[i];
+  if (lights.length) POST.tint = tint.map((v, i) => Math.min(most[i], v) + (POST.tint ? POST.tint[i] : 0));
   const blob = (x, y, z, r, c, al, K = SKYG) => fxBlob(x, y, z, r, K, c[0], c[1], c[2], al);
   for (const g of SKYF.glow) {
     const [x, y, z, cold, w, l, al, px] = g;
