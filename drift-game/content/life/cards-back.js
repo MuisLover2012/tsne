@@ -92,43 +92,66 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
     TAKE_WORDS[name] = "the cells";
   }
 
-  // the keeper's cup: dull steel with a dark brew in it
+  // the keeper's cup: dull steel, 8 cm across and 9 high, a handle on one side, a dark brew under a bright rim
   STAGE_ITEMS.bcup = model(
-    6,
-    6,
-    7,
+    13,
+    9,
+    11,
     k => {
-      k.cyl(3, 3, 2.8, 0, 6, 14);
-      k.cyl(3, 3, 1.8, 6, 6, 2);
+      k.cyl(4.5, 4.5, 4.5, 0, 10, 13);
+      k.cyl(4.5, 4.5, 4.5, 2, 3, 14);
+      k.cyl(4.5, 4.5, 4.5, 10, 10, 12);
+      k.cyl(4.5, 4.5, 3.4, 9, 10, k.E);
+      k.cyl(4.5, 4.5, 3.4, 8, 8, 2);
+      k.box(9, 12, 3, 5, 7, 8, 13); // the handle
+      k.box(9, 12, 3, 5, 2, 3, 13);
+      k.box(11, 12, 3, 5, 2, 8, 13);
     },
-    128,
+    256,
   );
+  // ...and what he pours it from, and the thread of brew between them
+  STAGE_ITEMS.bflask = model(
+    9,
+    9,
+    22,
+    k => {
+      k.cyl(4.5, 4.5, 4.5, 4, 17, 6);
+      k.cyl(4.5, 4.5, 4.5, 8, 12, 4);
+      k.cyl(4.5, 4.5, 2, 0, 3, 14);
+      k.cyl(4.5, 4.5, 3, 18, 21, 15);
+    },
+    256,
+  );
+  STAGE_ITEMS.bpour = model(2, 2, 17, k => k.box(0, 1, 0, 1, 0, 16, 4), 256);
   HELD.bcup = [
-    [6, 6, 8],
+    [11, 11, 13],
     set => {
-      for (let z = 0; z < 8; z++)
-        for (let y = 0; y < 6; y++)
-          for (let x = 0; x < 6; x++) {
-            const r = Math.hypot(x - 2.5, y - 2.5);
-            if (r <= 3) set(x, x, y, y, z, z, z === 7 && r < 2 ? 2 : 14);
+      for (let z = 0; z < 13; z++)
+        for (let y = 0; y < 11; y++)
+          for (let x = 0; x < 11; x++) {
+            const r = Math.hypot(x - 5, y - 5);
+            if (r <= 5.4) set(x, x, y, y, z, z, z === 12 ? (r < 4 ? 2 : 12) : z === 3 || z === 4 ? 14 : 13);
           }
     },
-    [3, 3, 3],
+    [5, 5, 5],
     0,
   ];
   TAKE_WORDS.bcup = "the cup";
-  // Kesh's pistol: short, black, a worn steel edge
+  // Kesh's pistol: a pale steel slide with a black muzzle in its end (it points at you), a dark grip
   STAGE_ITEMS.keshgun = model(
+    22,
+    6,
     14,
-    3,
-    8,
     k => {
-      k.box(0, 13, 0, 2, 5, 7, 15);
-      k.box(0, 13, 1, 1, 7, 7, 14);
-      k.box(1, 4, 0, 2, 0, 5, 14);
-      k.box(5, 6, 1, 1, 3, 4, 15);
+      k.box(0, 21, 0, 5, 9, 13, 14); // the slide
+      k.box(0, 21, 1, 4, 13, 13, 13); // its bright top
+      k.box(21, 21, 0, 5, 9, 13, 13); // the muzzle's face...
+      k.box(21, 21, 2, 3, 10, 12, 0); // ...and the black hole in it
+      k.box(2, 19, 1, 4, 7, 8, 15); // the frame under it
+      k.box(2, 7, 1, 4, 0, 6, 15); // the grip
+      k.box(9, 11, 2, 3, 4, 6, 14); // the trigger guard
     },
-    128,
+    256,
   );
 
   // your hands (13s): a cup brought to your mouth and set down, a card turned over, the top of the deck palmed, his wrist lifted
@@ -146,9 +169,9 @@ const LIFE_CARDS = {}, // what the quest's deals ask of the scenes (content/ques
       [0, "eye", low, [-0.2, 0, 0], "open"],
       [0.14, "there", [-7, 4, 5], [0, 0, 0], "open"],
       [0.2, "there", [0, 2, 3], [0, 0, 0], "pinch", "bcup"],
-      [0.42, "eye", [46, 6, -40], [-0.1, 0, 0], "pinch", "bcup"],
-      [0.52, "eye", [34, 2, -26], [-0.6, 0, 0], "pinch", "bcup"],
-      [0.66, "eye", [34, 2, -26], [-0.7, 0, 0], "pinch", "bcup"],
+      [0.42, "eye", [46, 6, -42], [-0.1, 0, 0], "pinch", "bcup"],
+      [0.52, "eye", [38, 4, -36], [-0.6, 0, 0], "pinch", "bcup"],
+      [0.66, "eye", [38, 4, -36], [-0.7, 0, 0], "pinch", "bcup"],
       [0.82, "there", [0, 2, 3], [0, 0, 0], "pinch", "bcup"],
       [0.86, "there", [-4, 4, 8], [0, 0, 0], "open"],
       [1, "eye", low, [-0.2, 0, 0], "open"],
@@ -273,8 +296,8 @@ ${cast("hd", ...AT_C.hd, true)}
 `);
 
   // ---- the keeper comes over to your stool (walks inside the ring); the cup is poured when you pay
-  const KEEPAT = { stoolS: [8, 5.98] },
-    CUPAT = { stoolS: [8.05, 6.46] }, // (the shelf stands between him and the far stools: those he serves from the chat)
+  const KEEPAT = { stoolS: [8, 6.03] },
+    CUPAT = { stoolS: [8.06, 6.47] }, // (the shelf stands between him and the far stools: those he serves from the chat)
     KPATH = { stoolS: [] },
     FACEK = { stoolS: "S" };
   const way = (pts, last) => pts.concat(last).join(", "),
@@ -297,18 +320,35 @@ cast kp = ${look.kp} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
 4.2   gate ask
 ${home(5.4)}
 `);
+    const near = +(cy - 0.17).toFixed(2); // (poured on his side of the counter, then slid across to you)
     addLifeScene(`
 scene pour_${seat} "The cup"
 ${pourer}
-cast cup = item bcup at ${cx} ${cy} 0.516 face S hidden
+cast cup = item bcup at ${cx} ${near} 0.516 face E hidden
+cast flask = item bflask at ${cx} ${near} 0.615 face E hidden
+cast flow = item bpour at ${cx} ${near} 0.552 face E hidden
 0     kp look at cup over .3
-0     kp touch R ${cx} ${cy} 0.62 over .5
-0.5   sfx plip vol .9
-1.1   cup show
-1.3   kp release R over .5
-1.8   kp look at you over .3
-2.1   say kp "Drink it or don't. It's paid." for 2.4
-${home(4.4)}
+0     kp lean in .5 over .5
+0     kp touch R ${cx} ${near} 0.56 flat over .4
+0.5   sfx knock vol .3
+0.5   cup show
+0.8   kp touch R ${cx} ${near} 0.66 grip over .4
+1.1   flask show
+1.3   flow show
+1.3   sfx plip vol .9
+1.7   sfx plip vol .7
+2.1   sfx plip vol .7
+2.4   flow hide
+2.6   flask hide
+2.7   kp touch R ${cx} ${near} 0.545 flat over .3
+3.0   cup slide to ${cx} ${cy} 0.516 over .6
+3.0   kp touch R ${cx} ${+(near + 0.05).toFixed(2)} 0.545 flat over .3
+3.4   kp release R over .5
+3.4   kp lean straight over .5
+3.5   kp walk to 8 5.98 back speed .4
+3.8   kp look at you over .3
+3.9   say kp "Drink it or don't. It's paid." for 2.4
+${home(5.9)}
 `);
   }
 
@@ -316,7 +356,7 @@ ${home(4.4)}
   for (const seat in KEEPAT)
     addLifeScene(`
 scene cupat_${seat} "Your cup"
-cast cup = item bcup at ${CUPAT[seat].join(" ")} 0.516 face S
+cast cup = item bcup at ${CUPAT[seat].join(" ")} 0.516 face E
 0     wait 0.1
 `);
   LIFE_CARDS.cupAt = CUPAT;
@@ -324,11 +364,11 @@ cast cup = item bcup at ${CUPAT[seat].join(" ")} 0.516 face S
   // ---- Imre gets up, comes round to you, leans on the counter and asks. Then back to their chair (gate go)
   // out: the way to beside your seat; door: the way on from there to the back room (both kept clear of the furniture)
   const IMRE = {
-    stoolS: { out: ["11.3 7.7", "10.2 8.0"], at: [8.52, 7.08], face: "NW", door: ["10.6 7.85", "12.6 7.45"] },
-    stoolN: { out: ["11 6.8", "9.1 4.3"], at: [8.6, 4.12], face: "W", door: ["9.1 4.3", "13 7.3"] },
-    stoolNW: { out: ["11 6.8", "9.1 4.3"], at: [7.58, 4.2], face: "SW", door: ["9.1 4.3", "13 7.3"] },
-    chairA: { out: ["11 6.8", "9.1 4.3"], at: [6.45, 3.66], face: "NW", door: ["10 4.5", "13 7.3"] },
-    chairD: { out: [], at: [11.95, 5.4], face: "W", door: ["12.9 7.1"] },
+    stoolS: { out: ["11.3 7.7", "10.2 8.0"], at: [8.57, 6.51], face: "NW", door: ["10.6 7.85", "12.6 7.45"] },
+    stoolN: { out: ["11 6.8", "9.1 4.3"], at: [8.56, 4.49], face: "W", door: ["9.1 4.3", "13 7.3"] },
+    stoolNW: { out: ["11 6.8", "9.1 4.3"], at: [7.68, 4.39], face: "SW", door: ["9.1 4.3", "13 7.3"] },
+    chairA: { out: ["11 6.8", "9.1 4.3"], at: [6.3, 3.75], face: "NW", door: ["10 4.5", "13 7.3"] },
+    chairD: { out: [], at: [11.93, 5.55], face: "W", door: ["12.9 7.1"] },
   };
   LIFE_CARDS.imre = IMRE;
   const others = `${castAt(AT_C, ["ks", "vs", "hd"], true)}
@@ -344,7 +384,13 @@ cast mine = item cardback at 10.66 6.99 0.344 face S
       [x, y] = I.at,
       walk = way(I.out, `${x} ${y}`),
       home = back(I.out, "11.02 7.1");
-    const T = 1.2 + far([AT_C.im, ...I.out.map(q => q.split(" ").map(Number)), I.at]) / 0.9;
+    const T = 1.2 + far([AT_C.im, ...I.out.map(q => q.split(" ").map(Number)), I.at]) / 0.9,
+      // at the counter they lean a hand on its top, at a table they lean on it
+      edge = [8 + (x - 8) * 0.83, 5.5 + (y - 5.5) * 0.83].map(v => +v.toFixed(2)),
+      lean = seat.startsWith("stool")
+        ? [`im lean in .5 over .6`, `im touch L ${edge.join(" ")} 0.53 flat over .5`]
+        : [`im pose leanTable`, `im look free over .2`],
+      at = (v, c) => `${(T + v).toFixed(1)}  ${c}`;
     addLifeScene(`
 scene imre_${seat} "Imre comes over"
 ${others}
@@ -352,17 +398,21 @@ ${cast("im", ...AT_C.im)}
 0     im look at you over .5
 0.8   im pose idle
 1.2   im walk to ${walk}
-${(T + 3).toFixed(1)}  im face ${I.face} over .5
-${(T + 3.2).toFixed(1)}  im pose leanTable
-${(T + 3.3).toFixed(1)}  im look at you over .5
-${(T + 3.6).toFixed(1)}  gate ask
-${(T + 3.7).toFixed(1)}  wait 0.1
-${(T + 4.1).toFixed(1)}  im pose idle
-${(T + 4.3).toFixed(1)}  im look free over .4
-${(T + 4.4).toFixed(1)}  im walk to ${home}
-${(T + 9).toFixed(1)}  im face W over .5
-${(T + 9.5).toFixed(1)}  im pose cross
-${(T + 10.5).toFixed(1)}  wait 0.1
+${at(3, `im face ${I.face} over .5`)}
+${at(3.1, "focus im near 4 zoom .1")}
+${at(3.2, lean[0])}
+${at(3.3, lean[1])}
+${at(3.4, "im look at you over .5")}
+${at(3.6, "gate ask")}
+${at(3.7, "focus off")}
+${at(3.8, "wait 0.1")}
+${at(4.1, seat.startsWith("stool") ? "im release L over .4" : "im pose idle")}
+${at(4.2, "im lean straight over .4")}
+${at(4.3, "im look free over .4")}
+${at(4.5, `im walk to ${home}`)}
+${at(9, "im face W over .5")}
+${at(9.5, "im pose cross")}
+${at(10.5, "wait 0.1")}
 `);
   }
 
@@ -380,6 +430,7 @@ ${cast("im", from[0], from[1], from[2], pose)}
 cast deck = item deck at 16.235 6.81 0.344 face W hidden
 0     im look at you over .4
 0.1   im pose idle
+0.1   im lean straight over .3
 0.3   say im "Bring your cells." for 1.6
 0.6   im walk to ${door.concat("13.5 7.5").join(", ")}
 4.0   ks pose idle
@@ -729,13 +780,17 @@ ${gather(7.6, ["minef", "hisf"])}
     "Kesh's gun",
     `${who}
 ${item("deck", "deck", "deck")}
-${item("kg", "keshgun", "10.64 7.13 0.45", "W", true)}
+${item("kg", "keshgun", "10.61 7.08 0.455", "W", true)}
 0     ks feel angry 1 over .2
 0     ks look at you over .2
+0     ks lean back .4 over .3
 0.2   kg show
-0.2   ks touch R 10.645 7.18 0.45 grip over .35
+0.2   ks touch R 10.615 7.14 0.48 grip over .5
 0.3   sfx knock vol .8
+0.4   sfx knock vol .5
 0.5   say ks "Hands where I see them." for 2
+0.4   im walk to 10.0 7.1 back speed .5
+0.6   vs walk to 10.95 8.8 back speed .5
 0.6   vs look at you over .3
 0.8   im feel afraid .7 over .4
 1.4   gate answer
@@ -747,6 +802,7 @@ ${item("kg", "keshgun", "10.64 7.13 0.45", "W", true)}
 6.0   ks touch R 10.665 7.21 0.36 grip over .7
 6.9   ks release both over .5
 6.4   ks pose sit+rest
+6.5   ks lean straight over .5
 6.6   kg hide
 6.6   ks look away over .6
 6.6   ks feel calm .7 over .8

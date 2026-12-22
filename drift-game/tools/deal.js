@@ -93,7 +93,7 @@ function kit() {
       else if (/^Talk to/.test(pr) && promptCB) promptCB();
     } else if (cmd === "pick") {
       const t = w.slice(1).join(" "),
-        i = TALK.p && TALK.shown ? TALK.opts.findIndex(o => o[0].includes(t)) : -1;
+        i = TALK.p && TALK.shown ? TALK.opts.findIndex(o => String(o[0]).includes(t)) : -1;
       if (i >= 0 && window.stepT > 0.8) (note("You: " + TALK.opts[i][0]), talkPick(i), (done = true));
       else if (TALK.shown && i < 0 && window.stepT > 3)
         throw new Error("no answer with: " + t + " in " + TALK.opts.map(o => o[0]).join(" | "));

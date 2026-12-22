@@ -142,13 +142,14 @@
       { x: RING[0], y: RING[1], r: 4.2, i: 2.0, z: 1.1, c: AMBER, hang: true, cone: false }, // the ring light: the key
       { x: 9.8, y: 6.4, r: 2.4, i: 1.8, z: 0.97, c: AMBER, hang: true }, // behind the Stranger
       { x: 8.5, y: 6.95, r: 2.2, i: 1.8, z: 1.0, c: AMBER, cone: false }, // a ceiling lamp over the counter on his side: lights his front
-      { x: 5.4, y: 3.3, r: 1.8, i: 0.7, z: 0.95, c: AMBER, hang: true }, // over A
+      { x: 5.5, y: 3.0, r: 2.2, i: 2.4, z: 0.95, c: AMBER, hang: true }, // over A, the window table: warm on its faces
+      { x: 10.6, y: 7.1, r: 2.0, i: 1.6, z: 1.0, c: AMBER, cone: false }, // warm on the card table under the dead lamp
       { x: 5.4, y: 7.5, r: 1.8, i: 1.1, z: 0.95, c: AMBER, hang: true, fl: "buzz" }, // over B, stuttering
       { x: 12.0, y: 3.1, r: 2.0, i: 1.3, z: 0.97, c: AMBER, hang: true, fl: "flicker" }, // on the stage
       { x: 3.0, y: 6.5, r: 1.6, i: 0.5, z: 0.9, c: [200, 205, 150], hang: true, cone: false, fl: "dying" }, // the vestibule
       { x: 8, y: 2.0, r: 5.5, i: 0.45, c: STEEL }, // the cold light off the window
       { x: BACK[0], y: BACK[1], r: 2.4, i: 1.9, z: 0.8, c: AMBER, hang: true }, // low over the card table
-      { x: 14.6, y: 7.5, r: 1.6, i: 0.5, z: 0.9, c: STEEL, cone: false }, // a little by the back room's door
+      { x: 14.15, y: 7.5, r: 2.0, i: 3.0, z: 1.05, c: [235, 228, 205], cone: false }, // strong inside the back room's door: who stands in it is lit
     ],
     grime: [
       { k: "stain", wall: [7, 8, "s"], u: 0.5, z: 0.82, h: 0.8 }, // under the leaking pipe
@@ -170,7 +171,7 @@
     seats: [
       ["stoolNW", RING[0] + Math.cos((-3 * PI) / 4) * 1.28, RING[1] + Math.sin((-3 * PI) / 4) * 1.28, 0.29],
       ["stoolN", RING[0], RING[1] - 1.28, 0.29],
-      ["stoolS", RING[0], RING[1] + 1.28, 0.29],
+      ["stoolS", RING[0], RING[1] + 1.16, 0.29], // (leaned in: your cup is under your nose)
       ["chairA", 5.95, 3.3, 0.1875, PI],
       ["chairD", 11.5, 5.14, 0.1875, -PI / 2],
       ["card", BACK[0] + 0.3, BACK[1], 0.22, PI], // yours at Kesh's quiet table

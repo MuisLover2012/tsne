@@ -7958,7 +7958,8 @@ hide people
       let L = lifeOf("manin");
       r.comes = INTRO.come === "wait" && L.state === "run";
       sim(20, () => !INTRO.arrived);
-      r.arrived = INTRO.arrived && !TALK.p && Math.hypot(st.x - P.x, st.y - P.y) < 1.3 && lifeSpeaker(L, "man").bark === "Thirty-one.";
+      r.arrived =
+        INTRO.arrived && !TALK.p && Math.hypot(st.x - P.x, st.y - P.y) < 1.3 && lifeSpeaker(L, "man").bark === "Thirty-one.";
       r.noWarns = cutCheck(L.sc.name, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
       sim(5);
       r.waits = !TALK.p && L.t === L.gates.find(g => g.name === "tuck").t0; // he never starts his talk by himself
@@ -7993,7 +7994,8 @@ hide people
       r.job = pick(/What do you want/) && /Concord.*thousand cells/.test(TALK.say.text);
       r.grey = TALK.opts.some(o => o.dim);
       for (let i = 0; i < 20 && TALK.p && !/Are you armed/.test(TALK.say.text); i++)
-        pick(/Work dried|Once\.|Shut it|Fine\.|Who are you|Why me|in it|Who else|does it pay|the way|last runner/) || pick(/I'll fly it/);
+        pick(/Work dried|Once\.|Shut it|Fine\.|Who are you|Why me|in it|Who else|does it pay|the way|last runner/) ||
+          pick(/I'll fly it/);
       r.asked = ["rent", "left", "opened"].every(k => INTRO.said[k]) && said.some(t => /^You're paid to fly/.test(t));
       pick(/Always/);
       r.lieNo = TALK.say.text === "No you're not.";
@@ -8009,7 +8011,8 @@ hide people
       SAVERS.intro.load(sv);
       sim(0.5);
       L = lifeOf("manin");
-      r.loadedBack = L.state === "run" && !L.hidden && L.t === L.gates.find(g => g.name === "tuck").t0 && personById("stranger").hidden;
+      r.loadedBack =
+        L.state === "run" && !L.hidden && L.t === L.gates.find(g => g.name === "tuck").t0 && personById("stranger").hidden;
       // back with a gun: what you did, how you got it, then he tucks the package under his cloak and you go
       questSet("gun", 0, "buy");
       const m = personById("stranger");
@@ -8051,7 +8054,8 @@ hide people
         sim(25, () => !INTRO.arrived);
         const q = lifeOf("manin");
         r[how] = INTRO.arrived && !TALK.p && (how !== "gun" || heard.length > 0);
-        r[how + "Clean"] = cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
+        r[how + "Clean"] =
+          cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
       }
       questSet("gun", 0, "buy");
       INTRO.docks = 0; // (the checks after this one are of the intro before the walk)
@@ -8263,7 +8267,7 @@ hide people
           const m = INTRO.man;
           if (!m || INTRO.lock || stop()) return (keys.KeyW = false);
           if (m.bark) said.add(m.bark);
-          if (TALK.p) talkSkip(), talkPick(0);
+          if (TALK.p) (talkSkip(), talkPick(0));
           P.a = Math.atan2(m.y - P.y, m.x - P.x);
           keys.KeyW = Math.hypot(m.x - P.x, m.y - P.y) > 1.8;
         });
@@ -8299,10 +8303,7 @@ hide people
       // in the game is tools/ambush.js: here the intro ends on its card)
       AMBU.off = true;
       follow(8, () => false);
-      r.card =
-        INTRO.lock === "card" && INTRO.docks === 2
-          ? true
-          : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
+      r.card = INTRO.lock === "card" && INTRO.docks === 2 ? true : [INTRO.lock, INTRO.docks, INTRO.man && INTRO.man.x, P.x];
       sim(1.2);
       r.title = $("cutTitle").textContent === "To be continued" && $("cutTitle").style.display === "flex";
       sim(5);
@@ -8398,6 +8399,11 @@ hide people
       sim(1);
       R.sat = SEAT.on === "stoolN" && Math.hypot(P.x - 8, P.y - 4.22) < 0.01 && P.jz < 0;
       R.upOffered = PROMPT_ASK.t === "Get up";
+      sim(4);
+      R.upGone = PROMPT_ASK.t !== "Get up";
+      P.pitch = -100;
+      sim(0.1);
+      R.upDown = PROMPT_ASK.t === "Get up";
       const d = saveData();
       seatUp();
       applySave(d);
@@ -8701,7 +8707,7 @@ hide people
           SEAT.rise = null;
           emit("newgame");
           fresh();
-          Object.assign(INTRO, { on: true, step: 5, met: false });
+          Object.assign(INTRO, { on: true, step: 5, met: false, come: null });
           introGo("dry-cell");
           Object.assign(P, { x: 10.6, y: 7.9 });
         },
@@ -8757,6 +8763,7 @@ hide people
         (press("Take the top one instead"), BAR.stage === "game") &&
         (press("Take the top one instead"), say("Hands up.")) &&
         until(() => told.at(-1) === "gun") &&
+        !questOf("cards").out && // (the log speaks of the man only once he is in)
         (emit("manready"), until(() => !DEAL.id)) &&
         !SEAT.on &&
         questOf("cards").out === "gun";

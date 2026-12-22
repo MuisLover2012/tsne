@@ -1378,7 +1378,9 @@ which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `i
 - **The empty bar and High card** (`content/life/cards-back.js`, `content/quests/bar-cards.js`): sit on a free stool or chair, the keeper
   comes over ("Cells first"), and Imre asks you to make a fourth in the back room. Three hands (bait, up to you, all or nothing with a
   crown up Kesh's sleeve): turn your card, palm the deck while he looks away, watch his sleeve, take the pot, talk, or get up. It ends won,
-  lost, out, or with his gun on you; the man in the cloak hears which by the event `barman`.
+  lost, out, or with his gun on you; the man in the cloak hears which by the event `barman`. Watch each way, from the bar's door to the
+  talk with him: `node tools/deal.js tools/deals/bar-NAME.play` (`wait`, `won`, `lost`, `gun`). "Get up" stands only just after you sit and
+  while you look down.
 People greet you after by how it ended. **Overheard talk** (`content/life/*-talk.js`, timed by `talkLines` in 18w): the rent ("Hob been
 round?") and a convoy at the docks in Berth Row; a ship gone dark, a sold berth and a fusion rumour in the Well; a salvage run gone bad in the Dry Cell.
 
@@ -1391,7 +1393,7 @@ beside a thin line that draws itself. It reads `QUEST_LOG`, so every quest works
 - **Where you were**: once after loading a save, the step you are on.
 
 A card waits while you talk, watch a scene, read a caption, have a menu open or are held, and until the screen has been quiet for
-half a second. In a fight only the small "next step" card comes. A waiting "next step" card is dropped after 20 s (the compass
+half a second. A quest with `once` (High card) shows each of its cards one time. In a fight only the small "next step" card comes. A waiting "next step" card is dropped after 20 s (the compass
 shows the step). What is behind you is never told again: a load, Start over and a freshly opened page take the quests over
 silently. A toast that comes while a card stands keeps to the middle of the screen.
 

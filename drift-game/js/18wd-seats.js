@@ -2,9 +2,10 @@
 // A level writes `seats: [{ id, x, y, fa, h }]`: the seat's middle, the way you face on it and its top's height (a cell is 2.25 m).
 // Sat, you look about and lean as ever, your eye low on the seat, and you do not walk. seatSit(id) / seatUp() from code; SEAT.on is
 // the id you sit on or null; events `sit` and `stand` { id }. A scene that wants you to stay sets SEAT.quiet (no "Get up" on E: only
-// your walking keys, or the answer of a talk).
+// your walking keys, or the answer of a talk). The words stand only just after you sit, and while you look down.
 const SEAT = { on: null, s: null, k: 0, from: null, quiet: false, was: 0 };
-const SEATED = { eye: 0.31, over: 0.55, reach: 1.0, push: 0.6, settle: 0.4 }; // eye over the seat, seconds to sit down, how near E finds a seat
+// eye over the seat, seconds to sit down, how near E finds a seat; "Get up" stands this long after you sit, or while you look down
+const SEATED = { eye: 0.31, over: 0.55, reach: 1.0, push: 0.6, settle: 0.4, hint: 3.6, down: -55 };
 const seatDef = id => (LEVEL.seats || []).find(s => s.id === id);
 // is somebody of the room sitting there already?
 function seatTaken(s) {
@@ -114,7 +115,8 @@ on("prompt", A => {
   if (CUT.on || INTRO.lock || (TALK.p && SEAT.on)) return;
   if (SEAT.on) {
     if (A.t) return;
-    if (!SEAT.quiet && SEAT.k >= 1) ((A.t = "Get up"), (A.cb = seatUp));
+    const asked = SEAT.was < SEATED.hint || P.pitch < SEATED.down; // (else it would hang over the table all the while)
+    if (!SEAT.quiet && SEAT.k >= 1 && asked) ((A.t = "Get up"), (A.cb = seatUp));
     return;
   }
   const s = seatFind();

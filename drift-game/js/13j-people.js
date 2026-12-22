@@ -213,7 +213,7 @@ function calmPerson(p, dt) {
     if ((p.callT -= dt) <= 0 && d < 8 && !DEAL.id) {
       p.callT = 12 + Math.random() * 10;
       const c = p.calls || CALLS[p.role];
-      bark(p, c[(Math.random() * c.length) | 0]);
+      if (!p.hidden) bark(p, c[(Math.random() * c.length) | 0]); // (someone not there says nothing)
     }
   }
   if ((p.tT -= dt) <= 0) nextTask(p);

@@ -237,6 +237,7 @@ const MEET_SCENES = (() => {
     // the back room's door: he stands in it, says whose you are, and when you are out he takes you to the table by the window
     gun: S => {
       const way = [
+          [12.7, 7.45],
           [11.6, 6.9],
           [11.2, 6.0],
           [10.2, 4.2],
@@ -244,12 +245,12 @@ const MEET_SCENES = (() => {
           [6.6, 2.75],
           [S.x, S.y],
         ],
-        t = 3.2 + walkLen([12.5, 7.25], way) / 1.2 + 0.4;
+        t = 3.2 + walkLen([13.5, 7.5], way) / 1.2 + 0.4;
       return scene(
         S,
         [
           "0 man hold pkg cloak over .01",
-          "0 man walk to 12.5 7.25 speed .8 face E",
+          "0 man walk to 13.5 7.5 speed .8 face E", // up to the doorway, in the light of it
           "1.0 emit manready",
           '1.1 say man "That one\'s mine." for 1.6',
           "3.0 gate out",

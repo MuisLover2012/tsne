@@ -22,15 +22,17 @@ const BAR = {}; // where this evening stands (saved)
     sus: 0, // how often Vash has had cause to look
     saw: false, // the card under Kesh's wrist
     how: "", // how the game ended
+    why: "", // ...and at gunpoint, which of the two ("gun" caught, "called" you named his card)
     cheated: false,
   });
   Object.assign(BAR, fresh());
   const BC = { ask: null, near: 0, wait: 0, man: -1 }; // the talk that waits for you, and the clocks that are not saved
   const bar = () => LEVEL.id === "dry-cell" && INTRO.on && INTRO.step === 5 && !questOf("gun").at;
-  const offering = () => bar() && !BAR.sent && BAR.stage === "" && !questOf("cards").out;
+  const offering = () => bar() && !BAR.sent && !INTRO.come && BAR.stage === "" && !questOf("cards").out;
   addQuest({
     id: "cards",
     n: "High card",
+    once: true,
     d: "Imre asked you to make a fourth at Kesh's quiet table, behind the Dry Cell: three hands, and Crown wins.",
     steps: [["Sit in on Kesh's game", () => lifeSpot("backidle", "ks")]],
     outs: {
@@ -271,7 +273,8 @@ const BAR = {}; // where this evening stands (saved)
       g = L && L.gates.find(q => q.there && !q.open);
     if (!g) return;
     if (g.name === "follow") {
-      if (!SEAT.on && Math.hypot(P.x - 13, P.y - 7.5) < 1.9) lifeGo(L.id, "follow");
+      if (!SEAT.on && (P.x > 13 || Math.hypot(P.x - 13, P.y - 7.5) < 1.9))
+        lifeGo(L.id, "follow"); // (or ahead of them)
       else if ((BC.wait += dt) > 30) {
         toast('Imre shrugs: "Another night."', 2.4);
         dealBack(L, DEALS[L.id]);
@@ -452,7 +455,7 @@ const BAR = {}; // where this evening stands (saved)
     Object.assign(BAR, { stage: "gun", how: "gun", stake: 0 });
     BC.ask = null;
     BC.man = -1;
-    questSet("cards", 0, why);
+    BAR.why = why; // (the log hears of it when the man has come in: its words are about him)
     dealPlay("bcgun");
   }
   // your answer buys time: the door, and the man
@@ -499,15 +502,17 @@ const BAR = {}; // where this evening stands (saved)
     gates: { answer: () => {}, man: () => {} },
     done: () => {
       BAR.stage = "done";
+      told();
       seatUp();
     },
   });
-  on("manready", () => BC.man >= 0 && ((BC.man = -1), lifeGo("bcgun", "man")));
+  const told = () => BAR.why && !questOf("cards").out && questSet("cards", 0, BAR.why);
+  on("manready", () => (told(), BC.man >= 0 && ((BC.man = -1), lifeGo("bcgun", "man"))));
   const manTick = dt => {
     if (BC.man < 0) return;
     BC.man += dt;
     // nobody to bring him in: the scene goes on by itself (and, at the last, when somebody never answers)
-    if (BC.man > ((BUS.barman || []).length ? 30 : 2)) ((BC.man = -1), lifeGo("bcgun", "man"));
+    if (BC.man > ((BUS.barman || []).length ? 30 : 2)) ((BC.man = -1), told(), lifeGo("bcgun", "man"));
   };
   // struck: down toward the table, and slowly up
   on("tick", () => {
@@ -544,8 +549,7 @@ const BAR = {}; // where this evening stands (saved)
     if (BAR.stage === "gun") SEAT.quiet = true;
     if ((BAR.stage === "end" || BAR.stage === "done") && P.x < 13) {
       if (BAR.stage === "end") send(BAR.how === "out" || BAR.how === "lost" ? BAR.how : "won");
-      BAR.stage = "done";
-      BAR.back = false;
+      BAR.stage = "done"; // (the crew stay in the back till the room is made anew: nobody pops back to their table behind you)
     }
     if (!offering()) return;
     BAR.t += dt;

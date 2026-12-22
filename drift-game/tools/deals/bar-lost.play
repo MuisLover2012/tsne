@@ -1,16 +1,29 @@
-# The back room: sit in, win hand one, lose hand two, take the crown off his wrist on hand three
+# Lost: the same way in, and the last hand turned as it lies; out to the man
 level dry-cell
 cells 8
-run delete QS.gun; questLog(); LEVEL.meet=null; personById("stranger").hidden=true; lifeOf("barbusy").hidden=true; INTRO.busy=true
-at 8 7.35
-look 8 6.78 0.3
+run delete QS.gun; questLog(); Object.assign(INTRO, { asked: [], said: {}, talked: 0 })
+walk 4.3 6.5
+walk 5 7.3
+walk 6.6 7.6
+walk 8 7.3
+look 8 6.0 0.55 over .4
 do Sit
 wait 1
-look 8 5.95 0.6 over .5
-pick Nothing
-wait 5
-look 8.52 7.08 0.55 over .5
-wait 20
+look off
+wait 4
+still cellsfirst
+pick One cup
+wait 7
+still pour
+wait 3
+look 8.06 6.47 0.53 over .5
+still cup
+do Drink
+wait 1.2
+still sip
+look off
+wait 9
+still imre
 pick Deal me in
 wait 4
 walk 8.6 7.2
@@ -68,18 +81,38 @@ wait 3
 pick All of it
 look 16.3 6.75 0.36 over .6
 wait 10
-look 16.21 6.63 0.37 over .5
-do Look at his sleeve
-wait 2
-still sleeve
-do Use it
-wait 4
-still own
-pick Good game
-wait 4
+look 16.38 6.66 0.35 over .5
+wait 1
+do Turn your card
+wait 5
 look 16.3 6.75 0.36 over .4
-do Take the cells
+do Take
+wait 6
 wait 3
 look 14 7.5 0.6 over .8
 wait 6
 still end
+walk 12.3 7.45
+walk 11.6 6.6
+walk 10.6 5.6
+look manin.man over .6
+wait 4
+still man
+walk 10.0 5.5
+look manin.man over .5
+wait 2
+still man-near
+do Talk to Stranger
+wait 3
+still talk
+pick (Wait.)
+wait 3
+pick What's the job
+wait 4
+pick I'll fly it
+wait 5
+pick No.
+wait 3
+pick I'll find one
+wait 8
+still after
