@@ -34,7 +34,13 @@ function runnerYard({ torn = false } = {}) {
     amb: 2.3,
     lamps: [{ at: [26, 1, 9], r: 26, i: 0.7, c: [190, 210, 255], dark: true }],
     models: [
-      ...["runnerHull", "runnerDrive", "runnerBridge", "runnerLock"].map(kit => ({ kit, at: [0, 0, 0], room: true, live: true })),
+      ...["runnerHull", "runnerDrive", "runnerBridge", "runnerLock"].map(kit => ({
+        kit,
+        a: { torn },
+        at: [0, 0, 0],
+        room: true,
+        live: true,
+      })),
       { kit: "runnerCove", at: [0, 5, 1.74], B: { f: [1, 0, 0], r: [0, c, s], u: [0, -s, c] }, room: true, live: true },
       {
         kit: "runnerCove",

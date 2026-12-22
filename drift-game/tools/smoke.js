@@ -6436,7 +6436,9 @@ hide people
       // the street through the camp and round the drum: 2 cells wide, nothing standing in it
       const lane = [[8, 24, 28.6, 24], [28.9, 24, 28.9, 18.5], [28.9, 18.5, 40.9, 18.5], [28.9, 24, 28.9, 29.6], [28.9, 29.6, 40.6, 29.6], [41, 18.5, 41, 24], [41, 24, 73, 24]]; // prettier-ignore
       r.street = lane.every(([x0, y0, x1, y1]) => Array.from({ length: 60 }, (_, i) => [x0 + ((x1 - x0) * i) / 59, y0 + ((y1 - y0) * i) / 59]).every(([x, y]) => !PROPS.some(p => Math.abs(p.x - x) < p.hx + 0.9 && Math.abs(p.y - y) < p.hy + 0.9))); // prettier-ignore
-      r.camp = PROPS.filter(p => /^(cageBed|cageTall|campStall|washRack|bundles)/.test(p.m)).length > 30 && YARD_KIT.navestave({ r: 4, high: 14, k: 0 }).length > 8;
+      r.camp =
+        PROPS.filter(p => /^(cageBed|cageTall|campStall|washRack|bundles)/.test(p.m)).length > 30 &&
+        YARD_KIT.navestave({ r: 4, high: 14, k: 0 }).length > 8;
       put(60, 10.2);
       holdBridge();
       r.bridge = ARK.high && way(60, 10.2, 63, 37.5);
@@ -6445,11 +6447,15 @@ hide people
       Object.assign(ARK, { traded: true, gone: true });
       put(44.6, 24.5);
       step(60 * 4);
-      r.people = PASSER.list.length >= 12 && PASSER.run && PASSER.list.some(o => o.mv) && lifeOf('camp-pack').turned === true; // (they drop it and run)
+      r.people = PASSER.list.length >= 12 && PASSER.run && PASSER.list.some(o => o.mv) && lifeOf("camp-pack").turned === true; // (they drop it and run)
       let tip = 0;
       for (let i = 0; i < 100; i++) (step(24), (tip = Math.max(tip, Math.abs(P.tip))));
       // the big blows (18zga): each came though nobody looked, the beam hangs, the floor leaned and stands level again; and they stay so in a save
-      r.blows = ["jet", "lamps", "beamA", "beamB", "tip"].every(k => WRECK.blows[k] === true) && tip > 3 && !P.tip && Math.abs(YARD.pose.beamA) < 0.2;
+      r.blows =
+        ["jet", "lamps", "beamA", "beamB", "tip"].every(k => WRECK.blows[k] === true) &&
+        tip > 3 &&
+        !P.tip &&
+        Math.abs(YARD.pose.beamA) < 0.2;
       r.burns = FLAMES.list.length >= 3 && FLICKER.burning(TIME, 0) > 0.5 && FLICKER.burning(TIME, 9) > 0.1;
       const kept = JSON.parse(JSON.stringify(SAVERS.breaking.save()));
       WRECK.blows = {};
@@ -11948,7 +11954,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       keys.KeyW = true;
       r.in = run(9, () => LEVEL.id === AMBUSH_DATA.deck.level) && AMBU.stage === 4 && !HD.on;
       keys.KeyW = false;
-      r.thuds = run(4, () => CROSS.thud > TIME + 2) && AMB < LEVEL.amb; // the fight goes on over your head
+      r.thuds = run(40, () => WRECK.shook > 0 && AMB < LEVEL.amb); // the fight goes on over your head
       return r;
     });
     check("the crossing: their airlock is held for whoever helped, shuts on whoever did not, and is wound open by hand", Object.values(inside).every(Boolean), inside); // prettier-ignore

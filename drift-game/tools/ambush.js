@@ -362,12 +362,13 @@ const SHOTS = process.argv.includes("--shots");
     keys.KeyE = false;
     put(111.2);
     keys.KeyW = true;
-    for (let i = 0; i < 9 && LEVEL.id !== AMBUSH_DATA.hold.level; i++) run(1);
+    for (let i = 0; i < 9 && LEVEL.id !== AMBUSH_DATA.deck.level; i++) run(1);
     keys.KeyW = false;
   });
   check(
     "aboard their ship",
-    await ev(() => MODE === "walk" && LEVEL.id === AMBUSH_DATA.hold.level && AMBU.stage >= 4 && ENEMIES.length > 0),
+    await ev(() => MODE === "walk" && LEVEL.id === AMBUSH_DATA.deck.level && AMBU.stage >= 4 && PEOPLE.length > 0),
+    await ev(() => [MODE, LEVEL.id, AMBU.stage, PEOPLE.length, CROSS.st, CROSS.crank, P.x, P.y, S.hp, P.held]),
   );
   await shot("6-ship");
   // the way through her is smoke's; here: your hand on the hatch, the hangar tears, and you wake adrift

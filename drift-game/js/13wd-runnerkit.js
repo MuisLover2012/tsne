@@ -136,15 +136,23 @@ Object.assign(YARD_KIT, {
     return B;
   },
   // the bridge's edge: its nosing, a low rail along it and up the stair's open side is `runnerRail`'s
-  runnerBridge() {
+  // (torn: the rail's middle is gone where he went through it, its ends bent out over the hold)
+  runnerBridge({ torn = false }) {
     const B = [];
     B.push([20.94, 21.06, 5, 7, 1.9, 2.02, 4, "hazard", 0.5]);
-    for (const y of [5.42, 6.2, 6.96]) B.push([20.97, 21.03, y - 0.02, y + 0.02, 2, 2.4, 13]);
-    B.push(
-      [20.975, 21.025, 5.38, 7.02, 2.395, 2.42, 13],
-      [20.985, 21.015, 5.4, 7, 2.2, 2.215, 13],
-      [20.97, 21.03, 5.9, 6.45, 2.39, 2.425, 4],
-    );
+    for (const y of torn ? [5.42, 6.96] : [5.42, 6.2, 6.96]) B.push([20.97, 21.03, y - 0.02, y + 0.02, 2, 2.4, 13]);
+    for (const [y0, y1] of torn ? [[5.38, 5.66], [6.9, 7.02]] : [[5.38, 7.02]]) // prettier-ignore
+      B.push([20.975, 21.025, y0, y1, 2.395, 2.42, 13], [20.985, 21.015, y0, y1, 2.2, 2.215, 13]);
+    if (torn)
+      B.push(
+        [20.86, 20.98, 5.66, 5.72, 2.34, 2.365, 13],
+        [20.7, 20.87, 5.7, 5.76, 2.27, 2.3, 13],
+        [20.88, 20.99, 5.66, 5.71, 2.16, 2.175, 13],
+        [20.97, 21.03, 6.18, 6.22, 2, 2.09, 13],
+        [20.8, 20.99, 6.17, 6.21, 2.07, 2.1, 13],
+        [20.84, 20.98, 6.84, 6.9, 2.35, 2.375, 13],
+      );
+    else B.push([20.97, 21.03, 5.9, 6.45, 2.39, 2.425, 4]);
     // the bulkhead under the deck: seams of light round the lockers, a hand-painted 7 like the one on her side
     B.push([20.9, 21, 5, 5.06, 0, 1.9, 15], [20.9, 21, 6.94, 7.02, 0, 1.9, 15], [20.93, 21, 5, 7, 1.5, 1.56, 15]);
     B.push([20.985, 21, 6.3, 6.72, 1.72, 1.8, 12]);

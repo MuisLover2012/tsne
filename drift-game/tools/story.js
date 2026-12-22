@@ -3,7 +3,7 @@
 // It only looks, presses keys, presses E on the prompt that shows, picks answers and shoots. The game's clock is stepped without
 // drawing between pictures. A picture at every change (level, quest step, prompt, voice line, card, fade) and every few seconds,
 // on sheets of 24 in DIR. --from: a checkpoint (the game's own test starts, index.html#ambush=STAGE, or `intro`).
-// --easy (or a fight) keeps your health full for the bot, and says so in the log. Ends with the times per stage and PASS / STUCK.
+// --easy (or a fight) keeps your health and spare rounds up for the bot, and says so in the log. Ends with the times per stage and PASS / STUCK.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -92,7 +92,7 @@ function installBot(opts) {
       B.pathT = B.t + 0.6;
     }
     const p = B.path;
-    while (p && p.length > 1 && Math.hypot(p[0][0] - P.x, p[0][1] - P.y) < 0.6) p.shift();
+    while (p && p.length > 1 && Math.hypot(p[0][0] - P.x, p[0][1] - P.y) < 0.4) p.shift();
     const q = p && p.length && d > 1.6 ? p[0] : [x, y],
       off = look(Math.atan2(q[1] - P.y, q[0] - P.x), 0, 0.14);
     hold("KeyW", off < 0.9);
@@ -156,6 +156,12 @@ function installBot(opts) {
     return true;
   }
   const trigger = on => hold("KeyJ", on);
+  // up or down to the middle of somebody, wherever the floors under you both are
+  const aimAt = e =>
+    (P.pitch +=
+      ((-(riseAt(P.x, P.y) + EYE - 0.2 * P.cr - riseAt(e.x, e.y) - 0.5) / Math.hypot(e.x - P.x, e.y - P.y)) * (FV / RS) -
+        P.pitch) *
+      0.3);
   // anyone to shoot? aim and fire
   function fight() {
     if (typeof ENEMIES === "undefined" || !HOSTILE || P.held) return (trigger(false), false);
@@ -168,7 +174,7 @@ function installBot(opts) {
     if (!best || !S.armed) return (trigger(false), false);
     halt();
     const off = look(Math.atan2(best.e.y - P.y, best.e.x - P.x), null, 0.2);
-    P.pitch *= 0.8;
+    aimAt(best.e);
     if (S.mag === 0) tap("KeyR");
     trigger(off < 0.06 && Math.floor(B.t * 5) % 2 === 0); // (J: the trigger without the mouse held)
     return true;
@@ -203,10 +209,10 @@ function installBot(opts) {
     const left = ENEMIES.filter(e => !e.dead);
     if (!left.length || !S.armed) return false;
     const e = left.sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
-    if (!los(P.x, P.y, e.x, e.y) || Math.hypot(e.x - P.x, e.y - P.y) > 9) return (walk(e.x, e.y, 2), trigger(false), true);
+    if (!los(P.x, P.y, e.x, e.y) || Math.hypot(e.x - P.x, e.y - P.y) > 9) return (walk(e.x, e.y, 0.5), trigger(false), true); // (near on the plan can be a floor below)
     halt();
     const off = look(Math.atan2(e.y - P.y, e.x - P.x), null, 0.2);
-    P.pitch *= 0.8;
+    aimAt(e);
     if (S.mag === 0) tap("KeyR");
     trigger(off < 0.08 && Math.floor(B.t * 5) % 2 === 0);
     return true;
@@ -280,7 +286,8 @@ function installBot(opts) {
     }
     if (AMBU.raid && AMBU.stage === 1) return (AMBU.hold && usePrompt(), halt(), true);
     if (AMBU.stage === 2) {
-      if (S.armed && ENEMIES.some(e => !e.dead)) return (usePrompt() || hunt(), true);
+      // (from the bridge, where you see the whole ship: a shot at whoever shows, and down to the last ones)
+      if (S.armed && ENEMIES.some(e => !e.dead)) return (hunt(), true);
       return false;
     }
     if (AMBU.stage === 3 && LEVEL.id === AMBUSH_DATA.cross.level) {
@@ -296,7 +303,7 @@ function installBot(opts) {
           hold("KeyE", true);
         } else {
           hold("KeyE", false);
-          walk(P.x < 110.9 && Math.abs(P.y - 30.5) > 0.15 ? 110.6 : 114.4, 30.5, 0.3);
+          walk(P.x < 110.9 && Math.abs(P.y - 30.5) > 0.3 ? 110.6 : 114.4, 30.5, 0.25);
         }
         return true;
       }
@@ -367,9 +374,10 @@ function installBot(opts) {
     if (S.hp < (B.hp ?? S.hp) - 0.5) B.hurt++;
     if (opts.easy || ENEMIES.some(e => !e.dead && HOSTILE)) {
       if (S.hp < S.maxHp * 0.5) {
-        if (!B.easied) ((B.easied = true), B.note("EASY health kept full for the bot"));
+        if (!B.easied) ((B.easied = true), B.note("EASY health and spare rounds kept up for the bot"));
         S.hp = S.maxHp;
       }
+      if (S.armed && S.res < 7) S.res = 14; // (it shoots worse than you do)
     }
     B.hp = S.hp;
     const h = !!HOSTILE;

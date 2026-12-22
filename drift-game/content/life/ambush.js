@@ -197,14 +197,14 @@ cast radio = look "{'suit':14}" at 12 6.6 hidden voice radio name "Radio"
 # 1. the shot: he goes backwards over the rail and down the hold, and slides to a stop by the hatch; the box ends up a body's length from him
 0     door 11 5 shut
       lights red over .5
-      air dark .3 over 1.5
+      air dark .12 over 1.5
       hit 1.5 from E
       blast 23.5 6.55 .5
       sfx blast vol 1.4
       sparks 23.1 6.7 .5
       smoke 22.6 6.6 .8 haze
       lamp 21.8 6.4 1.2 radius 1.6 power .3 red
-      lamp 14.6 6.6 1.5 radius 3.4 power 3 red unseen
+      lamp 14.6 6.6 1.5 radius 4.4 power 4 warm unseen keep for 14
       man hold pkg cloak
       lamp 18.4 6.7 2.1 radius 5.4 power 2.4 warm unseen keep for 1.9
 0.26  man body blown at 16.4 6.6 face E over .86 ease linear up .28
@@ -259,7 +259,7 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4"
       c1 touch R man.armL grip over .3
       sfx rustle vol .8 at 14.2 6.5
 14.2  say c1 "We know." for .7
-      lamp 13.75 6.5 .3 radius 3 power 1.5 cold keep for 20.6
+      lamp 13.75 6.5 .5 radius 3.6 power 2.4 cold keep for 20.6
 # (a short pull, a stop, then up onto his knees, and thrown down)
 14.25 man release R over .15
       man body tug at 14.48 6.43 face E over .3 ease hit

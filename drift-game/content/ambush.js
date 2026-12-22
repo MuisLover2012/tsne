@@ -24,7 +24,9 @@
       y,
       fa,
       net: "spacers",
-      rank: 0.55,
+      rank: 0.35, // people with worn guns and thin suits, no soldiers: you are alone, and it is your ship
+      hp: 100,
+      harm: 0.65,
       wear: LOOKS[look],
       suit: "spacer",
       ...more,
@@ -250,11 +252,11 @@
         way: 3.05,
         path: [
           [0.08, 22.72, 6.5, 0.62, 0.1, 10, -6],
-          [0.26, 22.6, 6.5, 0.62, 0.62, 16, -26],
-          [0.45, 22.45, 6.52, 0.5, 0.96, 6, -50],
-          [0.66, 22.35, 6.54, 0.33, 1, -14, -46],
-          [0.85, 22.3, 6.54, 0.54, 1, -10, -34],
-          [1.15, 22.3, 6.54, 0.54, 1, -14, -32],
+          [0.26, 22.6, 6.5, 0.62, 0.62, 16, -16],
+          [0.45, 22.45, 6.52, 0.5, 0.96, 6, -30],
+          [0.66, 22.35, 6.54, 0.33, 1, -14, -28],
+          [0.85, 22.3, 6.54, 0.54, 1, -10, -17],
+          [1.15, 22.3, 6.54, 0.54, 1, -14, -14],
         ],
       },
       dimBang: { to: 0.1, hold: 1.4, out: 3.6 }, // what you hear after it: this little, for so long, and back over so long
@@ -265,7 +267,7 @@
         at: [22.3, 6.54, 0.54],
         yaw: 1.5,
         pitch: [-60, 44],
-        spin: -26,
+        spin: -12,
         breath: 2.4,
         from: 2,
         tries: 3,
@@ -310,6 +312,7 @@
     // after he is gone: the guards are the four who stayed; the rest is the level
     ship: {
       level: "runner-boarded",
+      airloss: 0.55, // how much of your steps they still hear over the air going out through the cracked glass
       back: [21.9, 6.6, Math.PI], // where you are again if you go down
       gun: { x: 21.6, y: 6.05, n: "Footlocker", a: "take your sidearm" },
       took: "Your sidearm, a charge pack, and the old pistol's weight. Good.",

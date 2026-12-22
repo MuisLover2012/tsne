@@ -314,15 +314,17 @@ function ambTakeGun() {
 }
 // the footlocker as a thing to use on your boarded runner, once, and not while the belt has you
 on("built", () => {
+  dropMods("airloss");
   if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
+  addMod("airloss", "stepNoise", { mul: AMBUSH_DATA.ship.airloss }); // her air goes out past the cracked glass: it covers your steps
   const G = AMBUSH_DATA.ship.gun;
   CUR.things.push({
     x: G.x,
     y: G.y,
     n: G.n,
-    a: () => (AMBU.looked ? "empty" : G.a),
-    f: () => !AMBU.looked && ambTakeGun(),
-    off: () => !!AMBU.hold,
+    a: () => G.a,
+    f: ambTakeGun,
+    off: () => !!AMBU.hold || !!AMBU.looked,
   });
 });
 // each frame aboard: the last boarder down clears your ship (no gun in your hands until you
