@@ -508,7 +508,7 @@ function crossWreck(C, dt) {
   if (CROSS.helped && L.part && L.t >= L.part.t1 - 0.01) L.state = "done";
   if (CROSS.helped && SKYF.crash) {
     SKYF.crash.lid = Math.min(1, (SKYF.crash.lid || 0) + dt * 3); // (the glass swings up, and he comes out)
-    SKYF.crash.out = !L.part || L.t > L.part.t0 + 0.4;
+    SKYF.crash.out = true; // (the scene has him from here, behind the glass)
   }
   if (!crossWreckOn()) return false;
   if (L.state !== "run") lifeStart("deck-wreck");

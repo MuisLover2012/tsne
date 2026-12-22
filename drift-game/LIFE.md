@@ -54,6 +54,7 @@ and the level file says `life: "berth-row"`.
   `say you "..."` is your own line (cast `you` hidden: `cast you = look "{'suit':14}" at X Y hidden name "You"`), always a caption, not voiced; the
   scene's place goes with its first person (so they are drawn and heard wherever they lead); no "Talk to" on them unless they have a `chat`.
   `acted: true`: its people are worked out as often as a cutscene's, for a fast scene close by (the boarding); others are spread over frames.
+  `flat: true`: its people stay on the deck whatever lies in the cells they are in (drawn things, like the wreck, raise those cells for walking).
   `ear: 40`: how far its talk carries. `skip: true`: the scene keeps up with you: a stretch between two gates you have both opened already is left
   out. `L.pace` (set by the game) runs its clock faster when you are far ahead. Never gate a scene on where you look, only on what you do.
 - **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Throw someone back (a shove) with a backward walk and a

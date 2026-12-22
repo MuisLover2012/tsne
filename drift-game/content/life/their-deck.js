@@ -103,7 +103,14 @@
   // ---- the one at the wreck's canopy (js/18ze-crossing.js crossWreck): they pull and pull; once you have pulled with them (part `free`) it comes, the
   // pilot falls out over the edge, another comes out of cover, and the two drag him off to the airlock. The words are the scenes above
   const [f0, r0, z0] = W.frame,
-    down = by(f0 + 0.45, r0 + 1.35), // where he falls
+    pod = DECK_BATTLE.wreck.pod,
+    mid = by(...pod.at), // the middle of the blister
+    out = lies + pod.yaw + Math.PI / 2, // straight out of it
+    at = (rr, a = out) => [mid[0] + Math.cos(a) * rr, mid[1] + Math.sin(a) * rr], // (rr cells out of it)
+    inward = deg(out + Math.PI),
+    down = at(1.3), // where they lay him
+    head = out - 1.15, // which way his head lies then
+    kneel = [down[0] + Math.cos(head) * 0.3 - Math.sin(head) * 0.34, down[1] + Math.sin(head) * 0.3 + Math.cos(head) * 0.34],
     go = Math.atan2(W.off[0][1] - down[1], W.off[0][0] - down[0]), // which way they go with him
     beside = (p, a, s) => [p[0] - Math.sin(a) * s, p[1] + Math.cos(a) * s], // (s cells to the right of p for who goes that way)
     way = [down, ...W.off],
@@ -116,22 +123,21 @@
     },
     // when they are at each corner: they go from one to the next, so that neither gets ahead of the other round it
     when = way.map(
-      (_, i) => 11.5 + way.slice(1, i + 1).reduce((n, p, j) => n + Math.hypot(p[0] - way[j][0], p[1] - way[j][1]), 0) / 1.75,
+      (_, i) => 13.2 + way.slice(1, i + 1).reduce((n, p, j) => n + Math.hypot(p[0] - way[j][0], p[1] - way[j][1]), 0) / 1.75,
     ),
     drag = way
       .slice(1)
       .map((_, i) => [when[i].toFixed(2), `over ${(when[i + 1] - when[i]).toFixed(2)} ease linear`, i + 1])
-      .map(([t, how, i]) => `${t}  hand walk to ${corner(i, -0.22)} ${how}\n      mate walk to ${corner(i, 0.22)} ${how}`)
+      .map(([t, how, i]) => `${t}  hand walk to ${corner(i, 0.285)} ${how}\n      mate walk to ${corner(i, -0.255)} ${how}`)
       .join("\n"),
     gone = when[when.length - 1],
     toHull = deg(lies - Math.PI / 2),
-    away = deg(go + Math.PI),
     grip = (o, s) => `${txt(by(f0 + o, r0 + s))} ${z0}`;
   addLifeScene(`
 scene deck-wreck "Their deck"
 cast hand = look "{'suit':14,'acc':20,'dark':0,'belt':14,'pack':15,'helmet':14,'visor':19}" at ${txt(by(...W.stand))} face ${toHull} name "Deck hand"
 cast mate = look "{'suit':15,'acc':3,'dark':0,'belt':14,'pack':15,'helmet':15,'visor':19}" at ${txt(W.from)} hidden name "Deck hand"
-cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,'visor':19}" at ${txt(by(f0, r0 + 0.32))} face ${deg(lies + Math.PI / 2)} hidden name "Pilot"
+cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,'visor':19}" at ${txt(at(0.3))} face ${inward} hidden name "Pilot"
 0     hand touch R ${grip(0.16, 0.02)} grip over .01
       hand touch L ${grip(-0.16, 0.02)} grip over .01
       hand look at ${grip(0, -0.3)} over .01
@@ -143,28 +149,48 @@ cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,
 4.7   hand lean in .5 over .5
 6     hand lean straight over .1
 6.2   part free
-6.2   hand lean back 1 over .3
-6.5   hand release both over .3
+6.2   hand release both over .2
       sfx clank at ${txt(by(f0, r0))}
-6.6   hand walk to ${txt(by(W.stand[0] - 0.25, W.stand[1] + 0.35))} back over .5 face ${toHull}
-      pilot at ${txt(by(f0 + 0.05, r0 + 0.32))} face ${deg(lies + Math.PI / 2)}
       pilot show
-      pilot body pitched over .01 up .45
-6.7   pilot body pitched at ${txt(down)} face ${away} over .5 ease fall up .1
-7.2   pilot body prone at ${txt(down)} face ${away} over .25 ease linear
-      sfx thud vol .9 at ${txt(down)}
+      pilot body seated over .01
+      hand look at pilot over .3
+      hand lean in 1 over .4
+      hand walk to ${txt(at(0.75))} over .45 face ${inward}
+6.5   hand touch R pilot.armR flat over .45
+      hand touch L pilot.armL flat over .45
+6.9   pilot body onrise at ${txt(at(0.55))} face ${inward} over .7
+      hand walk to ${txt(at(0.82))} back over .7 ease inout
+      hand lean in .7 over .7
+7.6   pilot body onsill at ${txt(at(0.72))} face ${inward} over .65
+      hand walk to ${txt(at(1.05))} back over .65 ease inout
+      hand lean in .3 over .65
+      sfx gear vol .7 at ${txt(at(0.6))}
+8.4   pilot body freed at ${txt(at(1.05))} face ${inward} over .3 ease hit
+      hand walk to ${txt(at(1.45))} back over .3 ease out
+      hand lean back .5 over .25
+      sfx thud vol .6 at ${txt(at(0.9))}
+8.8   pilot body freed at ${txt(at(1.28))} face ${inward} over .55 ease linear
+      hand walk to ${txt(at(1.68))} back over .55 ease linear
+      hand lean in .35 over .5
 6.4   mate show
-      mate walk to ${txt(beside(down, go, 0.62))} over 2 face ${deg(go - Math.PI / 2)}
-7.5   hand walk to ${txt(beside(down, go, -0.6))} over .9 face ${deg(go + Math.PI / 2)}
-8.5   hand walk to ${txt(beside(down, go, -0.24))} over .5 face ${deg(go)}
-      mate walk to ${txt(beside(down, go, 0.24))} over .5 face ${deg(go)}
-9     hand touch R pilot.armR flat over .5
-      mate touch L pilot.armL flat over .5
-9.25  pilot body hauled at ${txt(down)} face ${away} over .75
-10.05 pilot body dragged by mate hand over .9
-10.3  hand look at you over .35
-10.6  say hand "Go. Go!" for .9
-11.4  hand look ahead over .3
+      mate walk to ${txt(beside(down, go, -0.62))} over 3.2 face ${deg(go + Math.PI / 2)}
+9.4   pilot body laid at ${txt(down)} face ${deg(head + Math.PI)} over .7 ease inout
+9.5   hand walk to ${txt(kneel)} over .6 face ${deg(head - Math.PI / 2)}
+9.35  hand release R over .25
+9.55  hand release L over .3
+      hand lean straight over .25
+10.2  hand body kneelby at ${txt(kneel)} face ${deg(head - Math.PI / 2)} over .45
+      sfx thud vol .4 at ${txt(down)}
+10.65 hand body kneelup at ${txt(kneel)} face ${deg(head - Math.PI / 2)} over .3
+      say hand "Go. Go!" for .9
+11.4  hand body off over .4
+11.8  hand walk to ${txt(beside(down, go, 0.28))} over .4 face ${deg(go)}
+      mate walk to ${txt(beside(down, go, -0.28))} over .4 face ${deg(go)}
+12.2  hand touch L pilot.armL flat over .4
+      mate touch R pilot.armR flat over .4
+      hand look ahead over .3
+12.6  pilot body hauled at ${txt(down)} face ${deg(go + Math.PI)} over .5
+13.0  pilot body dragged by mate hand over .7
 ${drag}
 ${gone.toFixed(1)}  hand hide
       mate hide
@@ -234,7 +260,7 @@ cast a = look "{'suit':14}" at 100 38 hidden voice woman name "Radio"
   }
   addLife("their-deck", [
     ...Object.keys(scenes).map(scene => ({ scene, event: scene, story: true, ear: 24 })),
-    { scene: "deck-wreck", event: "deck-wreck", loop: true, story: true, acted: true },
+    { scene: "deck-wreck", event: "deck-wreck", loop: true, story: true, acted: true, flat: true }, // (the wreck lies in the cells: it is drawn, they are not lifted onto it)
     { scene: "deck-held", event: "deck-held", story: true, ear: 40 },
     { scene: "sled-over", event: "sled-over", story: true, acted: true },
     { scene: "sled-left", event: "sled-left", story: true },
