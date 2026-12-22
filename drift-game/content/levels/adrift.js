@@ -93,6 +93,9 @@
       [13.26, 13.74, 10.1, 10.26, 1.36, 1.43, 20, "hangar 10"],
       [13.3, 13.7, 10.02, 10.3, 0.5, 0.92, 4, "plate", 0.6],
       [13.47, 13.53, 10.08, 10.14, 0.92, 1.42, 2],
+      [14.25, 14.95, 10.02, 10.42, 0.56, 0.61, 14, "plate", 0.6], // a shelf beside it
+      [14.3, 14.34, 10.02, 10.36, 0.3, 0.56, 15],
+      [14.86, 14.9, 10.02, 10.36, 0.3, 0.56, 15],
     ],
     tongue = [
       [AX + 29.6, AX + 35, AY + 8, AY + 15, -0.6, 0.01, 14, "plate", 2.2],
@@ -160,11 +163,12 @@
           ["jugs", 15.55, 11.5, 0.4],
           ["b4Hose", 16.4, 16.9, 1.1],
           ["scrapHeap", 14.9, 17.3, 0.4],
-          ["package", 14.6, 10.8, 0.5],
+          ["package", 14.6, 10.22, 0.1, 0.61],
         ],
         lamps: [
-          { x: 13.5, y: 10.9, z: 1.5, r: 5.5, i: 2.6, c: AMBER, hang: true, cone: false, fl: "hangar", seed: 10 }, // the one you wind
-          { x: 12.4, y: 12.4, z: 2.3, r: 4, i: 0.9, c: [255, 70, 50], hang: true, cone: false, fl: "hangar", seed: 11 }, // the room's last cell
+          { x: 13.5, y: 10.9, z: 1.5, r: 7, i: 5, c: AMBER, hang: true, cone: false, fl: "hangar", seed: 10 }, // the one you wind
+          { x: 12.4, y: 12.4, z: 2.3, r: 5, i: 2.2, c: [255, 96, 70], hang: true, cone: false, fl: "hangar", seed: 11 }, // the room's last cell
+          { x: AX + 3.9, y: AY + 20.6, z: 1.5, r: 4.5, i: 2.6, c: AMBER, hang: true, cone: false, fl: "hangar", seed: 13 }, // over the workbench
           { x: 15.4, y: 16.5, z: 2.9, r: 4.5, i: 1, c: [255, 70, 50], hang: true, cone: false, fl: "hangar", seed: 12 },
           { x: AX + 26, y: AY + 13.5, z: 7, r: 17, i: 1.5, c: COLD, hang: true, cone: false }, // what comes in by the mouth
           { x: AX + 13, y: AY + 13, z: 11.5, r: 13, i: 1.2, c: COLD, hang: true, cone: false }, // and by the roof
@@ -177,7 +181,10 @@
       AY,
       R,
     );
-  whole.yard.models.push(part(stump), part(room), part(tongue), part([[13, 14, 14.42, 14.56, 0, 2.1, 13, "plate", 0.9], [13.3, 13.7, 14.4, 14.58, 1.3, 1.6, 0], [13.1, 13.2, 14.38, 14.6, 0.9, 1.1, 4, "hazard", 0.3]], { move: { key: "stump", by: [0.06, 0, 0], then: [0.92, 0, 0] } })); // prettier-ignore
+  // a suit bottle on the workbench and the red-lidded box beside it, until you take them (`takes`, js/18zi-stranded.js)
+  const bottle = [[22.2, 22.56, 27.24, 27.36, 0.5, 0.62, 13, "tank", 0.3], [22.56, 22.62, 27.27, 27.33, 0.53, 0.59, 4], [22.3, 22.34, 27.23, 27.37, 0.49, 0.63, 3]], // prettier-ignore
+    kit = [[19.55, 19.85, 27.05, 27.25, 0, 0.42, 14, "plate", 0.4], [19.58, 19.82, 27.08, 27.24, 0.42, 0.56, 13], [19.57, 19.83, 27.07, 27.25, 0.56, 0.6, 2]]; // prettier-ignore
+  whole.yard.models.push(part(bottle, { takes: "bottle" }), part(kit, { takes: "kit" }), part(stump), part(room), part(tongue), part([[13, 14, 14.42, 14.56, 0, 2.1, 13, "plate", 0.9], [13.3, 13.7, 14.4, 14.58, 1.3, 1.6, 0], [13.1, 13.2, 14.38, 14.6, 0.9, 1.1, 4, "hazard", 0.3]], { move: { key: "stump", by: [0.06, 0, 0], then: [0.92, 0, 0] } })); // prettier-ignore
   // the hall's own lamps are dead: only what has a cell of its own is left (js/18zi-stranded.js)
   whole.lamps = whole.lamps.filter(l => l.fl !== "curtain" && l.fl !== "boat" && !(l.fl === "hangar" && l.seed < 5));
   addLevel(whole);

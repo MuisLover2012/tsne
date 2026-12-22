@@ -127,6 +127,7 @@ function adriftLamp(t, n) {
   if (n === 7) return Math.sin(t * 3.7) * Math.sin(t * 11) > 0.5 ? 0.25 : 0.7;
   if (n === 11) return ADR.lamp ? 0.2 : 0.75 + 0.25 * Math.sin(t * 2.1);
   if (n === 12) return Math.sin(t * 2.6) > 0.2 ? 1 : 0.12;
+  if (n === 13) return Math.sin(t * 1.3) * Math.sin(t * 7.1) > 0.7 ? 0.3 : 0.8;
   if (n !== 10) return 0;
   const u = t - ADR.blink - 0.9; // (it answers a breath after the package: two short, one long)
   if (u > 0 && u < 2.4) return (u < 0.3 || (u > 0.6 && u < 0.9) || u > 1.3) ? 1.25 : 0.15; // prettier-ignore
@@ -142,7 +143,8 @@ on("tick", d => {
     near = Math.hypot(P.x - 13.5, P.y - 14.5) < 1.7 || (q && Math.hypot(q.x - 13.5, q.y - 14.5) < 1.7 && him.t > 18.2 && him.t < 22),
     met = !!AMBU.deeds.wen;
   SOUND_DIM = adrIn() && ADR.air ? 1 : adrIn() ? 0.7 : 0.45;
-  S.armed = ADR.seen && !adrIn() && kitHasGun(gunKind());
+  S.armed = ADR.seen && !adrIn() && (S.armed || P.x < LEVEL.hangar[0] + 29) && kitHasGun(gunKind());
+  for (const m of LEVEL.yard.models) if (m.takes) m.off = ADR[m.takes] || (m.takes === "bottle" && ADR.air);
   // the door of the room: shut until Wen lets you in (or you make them), then for whoever comes
   ADR.door = clamp(ADR.door + Math.sign((met && near ? 1 : 0) - ADR.door) * d.dt * 1.4, 0, 1);
   yardLeaf("stump", [13, 14], ADR.door, 0.6);

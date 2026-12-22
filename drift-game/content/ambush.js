@@ -650,7 +650,7 @@
       door: { at: [13.5, 14.6], n: "The door that still shuts", a: "knock back" },
       valve: { at: [11.4, 12.2], hand: [11.2, 12.2], n: "The room's air valve", a: "empty the bottle into it", high: 0.7, say: "The room fills. You can hear again." },
       crank: { at: [13.5, 10.4], hand: [13.5, 10.3], axle: [13.5, 10.34, 1.72], n: "A lamp with a crank", a: "wind it", high: 0.7 },
-      box: { at: [14.6, 10.8], n: "The bench under the lamp", a: "put the package down", high: 0, say: "It blinks at the lamp. The lamp blinks back." },
+      box: { at: [14.6, 10.3], n: "The shelf under the lamp", a: "put the package down", high: 0.62, say: "It blinks at the lamp. The lamp blinks back." },
       glove: { at: [18.6, 21.6], n: "Something caught on the torn edge", a: "look at it", say: "A glove. His. The fingers are still closed round a piece of the rail." },
       lost: [310, 64, 30], // where the package blinks if you let it go
       band: { way: 0.62, up: 0.16, wide: 0.42, high: 0.016, lean: 0.1, n: 420 }, // the lights you came from
