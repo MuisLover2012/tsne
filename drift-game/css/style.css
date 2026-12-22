@@ -1158,6 +1158,23 @@ body.cut #compass { display: none !important; }
 #dlgOpts li.on b { color: var(--uOn); }
 #dlgOpts.off { opacity: 0.35; } /* you look away: E is for something else */
 #dlgKeys { font: 400 11px var(--uMono); letter-spacing: 0.06em; color: var(--uDim); white-space: nowrap; }
+/* the ledger card of a trade (18wc-trade): at the right while you buy, sell or haggle: the thing picked out turning, what it does, the
+   price (the first one struck through once haggled), the keeper's patience and your cells */
+#trade {
+  right: max(3%, 18px); top: 50%; transform: translateY(-50%); width: calc(230px * var(--tS)); box-sizing: border-box; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px; background: rgb(12 14 22 / 0.78); border: 1px solid var(--uLine); backdrop-filter: blur(6px);
+  font: 300 calc(13px * var(--tS))/1.4 var(--uSans); color: var(--uInk); text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+#trHead { font: 400 10px var(--uMono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--uOn); }
+#trModel { width: 100%; height: auto; image-rendering: pixelated; }
+#trName { font: 500 calc(16px * var(--tS)) var(--uSans); }
+#trWhat { margin: 0; color: var(--uDim); font-size: 0.92em; }
+#trPrice { font: 400 calc(14px * var(--tS)) var(--uMono); }
+#trPrice b { font-size: 1.35em; color: rgb(var(--hot)); font-weight: 500; }
+#trPrice s { color: var(--uDim); margin-right: 2px; }
+#trPat, #trCells { font: 400 11px var(--uMono); letter-spacing: 0.05em; color: var(--uDim); }
+#trPat span { color: var(--uOn); letter-spacing: 0.2em; }
+#trCells b { color: var(--uInk); }
 /* the suit menu's screens run the full height of the screen, so a long page (Character, Inventory) scrolls out at the
    screen's own edges instead of being cut off by a hard line; the top fades softly as it scrolls away, and the bottom
    sinks under the key hint's dark fade. Picks and highlights in the menu are orange, not red */

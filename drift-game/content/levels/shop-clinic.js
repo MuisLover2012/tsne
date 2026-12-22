@@ -70,7 +70,7 @@
         x: 4.55,
         y: 1.5,
         ask: "Read the slate",
-        note: "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first.",
+        note: "Stims: 6. Patching you up: 3. Setting a bone: 9. Air sickness: we can't fix. Pay first.",
       },
     ],
     fx: [

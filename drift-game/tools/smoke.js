@@ -7158,8 +7158,14 @@ hide people
             "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture.",
           ],
           "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
-          "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
-          "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
+          "shop-clinic": [
+            "Read the slate",
+            "Stims: 6. Patching you up: 3. Setting a bone: 9. Air sickness: we can't fix. Pay first.",
+          ],
+          "shop-store": [
+            "Read the board",
+            "Today: rattle tins, 3. Sealant, 5. Tins: not for you. Water: none till second bell. Filters: don't ask.",
+          ],
         };
       INTRO.on = false;
       INTRO.lock = null;
@@ -7188,6 +7194,74 @@ hide people
       "shops: five shops each with its words to read (the prompt shows, E puts the note up), at most 6 lamps, no vault; no bench2 in the Well or the docks; the cargo case seat top is 0.42 m",
       Object.values(shopsRead).every(Boolean),
       shopsRead,
+    );
+    // ---- trade in the shops (js/18wc-trade.js, content/trade.js): buy, haggle, sell, a loan the debt collector knows, the ledger card ----
+    const trade = await iv(() => {
+      const r = {},
+        was = Math.random,
+        cr = S.cr,
+        stuff = [S.decoys, S.armor, S.hp];
+      INTRO.on = false;
+      INTRO.lock = null;
+      // talk to a keeper of a shop's life scene, and pick the answer that matches
+      const talk = (lvl, scene, id) => {
+        introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return TALK.opts.map(o => o[0]);
+      };
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      Object.assign(TRADE, { st: {}, debt: null });
+      S.cr = 20;
+      S.decoys = 0;
+      r.offered = talk("shop-store", "storeIn", "hesk")[0] === "Show me what you sell.";
+      pick(/^Show me/);
+      emit("ui", { dt: 0.016 });
+      r.card = $("trade").style.display !== "none" && $("trName").textContent === "Rattle tin";
+      pick(/^Rattle tin/);
+      Math.random = () => 0; // the offer lands
+      pick(/^\(Haggle\)/);
+      emit("ui", { dt: 0.016 });
+      r.haggled = TRADE.h.ask === 2 && /<s>3<\/s>/.test($("trPrice").innerHTML);
+      pick(/^Buy it/);
+      r.bought = S.cr === 18 && S.decoys === 1 && tradeSt("store").stock.rattle === 3;
+      Math.random = () => 0.99; // a lowball under the floor insults; a miss costs patience
+      pick(/^Suit sealant/);
+      pick(/^\(Lowball\)/);
+      r.insulted = tradeSt("store").pat === 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
+      pick(/^Something else/);
+      pick(/^I've got something/);
+      pick(/^Rattle tin/);
+      pick(/^Deal/);
+      r.sold = S.decoys === 0 && S.cr === 19;
+      pick(/^That's all/);
+      r.cardGone = (endTalk(), $("trade").style.display === "none");
+      talk("shop-loan", "loanIn", "ysa");
+      pick(/^Lend me 10/);
+      r.loan = S.cr === 29 && tradeDebt() === 12;
+      talk("shop-debt", "debtIn", "kord");
+      r.kordKnows = /12 cells, to Ysa/.test(TALK.p.chatLine);
+      endTalk();
+      r.saved = applySave(saveData()) !== false && tradeDebt() === 12;
+      Math.random = was;
+      Object.assign(TRADE, { st: {}, debt: null, h: null });
+      S.cr = cr;
+      [S.decoys, S.armor, S.hp] = stuff;
+      return r;
+    });
+    check(
+      "trade: a keeper's talk opens their stock with a ledger card; a haggle lowers the price (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
+      Object.values(trade).every(Boolean),
+      trade,
     );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
