@@ -43,11 +43,11 @@
       ["cable", 5.5, 2.0, 1.0, 0.2],
       ["cable", 5.45, 3.0, 2.0, 0.2],
       ["potStove", 5.7, 4.0, Wd],
-      // the middle: the patient's chair, a drip stand and a tray of tools at the arm, cables hanging from the ceiling at head height
+      // the middle: the patient's chair, a drip stand and a tray of tools at the arm; cables off their clips on the south wall
       ["chairS", 3.75, 3.3, S],
       ["dripStand", 3.1, 3.3, 0],
       ["toolTray", 4.55, 3.55, 0],
-      ["cableHang", 3.7, 3.9, S, 0.5],
+      ["cableHang", 4.6, 5.95, N, 0.72],
       ["pendant", 3.9, 3.0, 0],
       // by the door: the medic's desk and lamp, a tall locker close on the west, a bucket
       ["desk", 4.7, 5.0, Wd],
