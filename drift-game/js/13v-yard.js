@@ -417,6 +417,17 @@ function yardMove(m) {
     e = k * k * (3 - 2 * k);
   return t < half ? e : 1 - e;
 }
+// a beam that hangs by its top end (`swing`: the pose it goes by, radians from straight down, + toward y): its faces turned round that end
+function yardSwing(m) {
+  const a = YARD.pose[m.swing] || 0;
+  if (m.turned === a) return;
+  m.turned = a;
+  m.faces ||= YARD.faces.filter(f => f.m === m).map(f => ({ f, o: f.o, mid: f.mid, n: f.n, U: f.U, V: f.V }));
+  const [c, s] = [Math.cos(a), Math.sin(a)],
+    turn = (v, [, y, z] = [0, 0, 0]) => [v[0], y + (v[1] - y) * c - (v[2] - z) * s, z + (v[1] - y) * s + (v[2] - z) * c];
+  for (const r of m.faces)
+    Object.assign(r.f, { o: turn(r.o, m.at), mid: turn(r.mid, m.at), n: turn(r.n), U: turn(r.U), V: turn(r.V) });
+}
 // a leaf of the yard (`move.key`) and the door cell behind it, this far open (0 to 1); from `wide` on you can go through
 function yardLeaf(key, [x, y], u, wide = 0.7) {
   const door = DOORS[y * MW + x];
@@ -443,6 +454,7 @@ function yardPaint() {
   if (YARD.lmc !== LMC) yardHues();
   for (const m of LEVEL.yard.models) {
     m.k = yardMove(m);
+    if (m.swing) yardSwing(m);
     m.shut = !!m.behind && CX < m.behind.x && !(YARD.pose[m.behind.key] > 0);
   }
   yardLiveLight();
@@ -568,7 +580,7 @@ function nearFirst(faces) {
     const d = [e[0] - f.o[0], e[1] - f.o[1], e[2] - f.o[2]],
       h = dot3(f.n, d),
       off = (axis, l) => ((axis = dot3(axis, d)), axis - clamp(axis, 0, l)); // (how far past its edges you stand)
-    if (h < -1.01 && !f.two && !f.m.move) continue;
+    if (h < -1.01 && !f.two && !f.m.move && !f.m.swing) continue;
     f.far = Math.hypot(h, off(f.U, f.lu), off(f.V, f.lv));
     faces.near.push(f);
   }

@@ -187,7 +187,7 @@
     [60, 28, 0.6],
     [68, 20, 0.75],
   ])
-    lamp(x, y, 13.5, COLD, k * 1.5, 11);
+    lamp(x, y, 13.5, COLD, k * 1.5, 11, { fl: "vault", seed: bay(x) });
   // the reactor's own: amber, out of its slots, on the floor round it
   for (const [x, y] of [
     [35, 18.6],
@@ -250,6 +250,9 @@
   const GRATES = [[9.5, 24.9, 1.6, 0.8], [18.9, 22.6, 1.6, 0.8], [27.4, 23.6, 1.4, 0.9], [41.8, 23.6, 1.4, 0.9], [47, 24.8, 1.6, 0.8], [56.2, 24.6, 1.6, 0.8], [66.4, 22.7, 1.6, 0.8], [19.4, 29.4, 1.4, 0.8], [46.6, 29.8, 1.4, 0.8]], // prettier-ignore
     EMBER = [255, 128, 66];
   for (const [x, y, l, w] of GRATES) lamp(x + l / 2, y + w / 2, 0.12, EMBER, 1.5, 2.6, { small: true });
+  // her fires and the pipe that burns (`breaking.fires`, `.blows.jet` in content/ambush.js): dark until they are lit
+  for (const [n, x, y, z, i, r] of [[0, 57.2, 18.6, 1.5, 3.4, 11], [1, 42.2, 31, 1.6, 3.4, 11], [2, 68.4, 39, 1.2, 2.6, 8], [9, 56.9, 17.4, 2.2, 4, 12]])
+    lamp(x, y, z, [255, 138, 60], i, r, { fl: "burning", seed: n, unseen: true, small: true }); // prettier-ignore
   const street = {
     plates: [[6.4, 23, 30, 25], [28.4, 18, 41.4, 19], [28.4, 29, 41.4, 30], [40.2, 23, 73.6, 25], [28.4, 19, 29.4, 23], [28.4, 25, 29.4, 29], [40.4, 19, 41.4, 23], [40.4, 25, 41.4, 29], [19.8, 16.4, 20.8, 22.9], [54.9, 16.4, 55.9, 22.9], [63.6, 25.1, 64.6, 32.6]],
     hoses: [
@@ -300,7 +303,7 @@
     sot: { x: 73.7, y: 26.8, fa: Wd },
     rill1: { x: 45.4, y: 22.4, fa: Wd },
     rill2: { x: 16.6, y: 24.4, fa: E },
-    pask1: { x: 24.4, y: 10.2, fa: S },
+    pask1: { x: 34.4, y: 10.2, fa: S },
     pask2: { x: 44.6, y: 10.2, fa: S },
     hide: [[70.5, 16.6], [10, 30], [40.4, 33.6]], // prettier-ignore
   };
@@ -438,6 +441,7 @@
         { kit: "navewall", a: { g: G, y: 37, s: -1, slots: [2, 0, 1, 1, 0, 2, 1, 1] }, at: at0, ...room },
         ...Array.from({ length: 16 }, (_, k) => ({ kit: "navestave", a: { ...G.drum, k }, at: [...G.drum.at, 0], yaw: (k * Math.PI) / 8, ...room })), // prettier-ignore
         { kit: "navecrown", a: { ...G.drum, roof: G.roof }, at: [...G.drum.at, 0], ...room },
+        ...[["beamA", 56.5, 18, 16.8, 11.5], ["beamB", 48.5, 30, 16.8, 11]].map(([swing, x, y, z, len]) => ({ kit: "navebeam", a: { len }, at: [x, y, z], ...room, swing })), // prettier-ignore
         ...[[12, 9, "bridge"], [21, 6, "bridgemid"], [27, 9, "bridge"]].map(([y, len, key]) => (
           { kit: "navebridge", a: { len, w: BR.w }, at: [BR.x, y, U], ...room, move: { key, by: [0, 0, -0.4], then: [0, 0, key === "bridge" ? 0.4 - U : -1.5 - U] } })), // prettier-ignore
         { kit: "navefaces", a: { faces: [[12, 1, 26, 32, M, U, 2, 11, 0.5]] }, at: at0, ...room, move: { key: "loose", by: [0, 0, -0.3], then: [0, 0, 0.3 - M] } }, // prettier-ignore

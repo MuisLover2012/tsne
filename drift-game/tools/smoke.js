@@ -6104,6 +6104,17 @@ hide people
       put(44.6, 24.5);
       step(60 * 4);
       r.people = PASSER.list.length >= 12 && PASSER.run && PASSER.list.some(o => o.mv) && lifeOf('camp-pack').turned === true; // (they drop it and run)
+      let tip = 0;
+      for (let i = 0; i < 100; i++) (step(24), (tip = Math.max(tip, Math.abs(P.tip))));
+      // the big blows (18zga): each came though nobody looked, the beam hangs, the floor leaned and stands level again; and they stay so in a save
+      r.blows = ["jet", "lamps", "beamA", "beamB", "tip"].every(k => WRECK.blows[k] === true) && tip > 3 && !P.tip && Math.abs(YARD.pose.beamA) < 0.2;
+      r.burns = FLAMES.list.length >= 3 && FLICKER.burning(TIME, 0) > 0.5 && FLICKER.burning(TIME, 9) > 0.1;
+      const kept = JSON.parse(JSON.stringify(SAVERS.breaking.save()));
+      WRECK.blows = {};
+      breakBlowsPut();
+      const up = YARD.pose.beamA > 1.5;
+      SAVERS.breaking.load(kept);
+      r.keeps = up && YARD.pose.beamA === 0 && WRECK.blows.jet === true;
       r.further = WRECK.at >= 4 && FLICKER.nave(0, 3) === 0;
       r.loose = WRECK.fallen.loose === 1 && CUR.fh[9 * MW + 28] === 4.5;
       put(60, 10.2);

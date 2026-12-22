@@ -529,29 +529,30 @@
     breaking: {
       marks: { down: 6.5, east: 44, lobby: 75 }, // off the gallery; past the drum; behind the great door
       run: 3, // from this step on those who carried bundles through the hall drop it and run (13ja)
+      // how often and how hard she is struck, the bays that are dark for good, how many fires and leaks, what may fall (18zg) and which big blows come (18zga)
       steps: [
-        { every: [14, 22], k: 0.45, dark: [], fires: 0, steam: 1, falls: [] },
-        { every: [11, 18], k: 0.55, dark: [3], fires: 0, steam: 2, falls: [] },
-        { every: [9, 15], k: 0.65, dark: [3, 1], fires: 1, steam: 3, falls: ["loose"] },
-        { every: [7, 12], k: 0.8, dark: [3, 1, 6], fires: 2, steam: 4, falls: ["loose", "bridge"], hum: true },
-        { every: [5, 9], k: 0.95, dark: [3, 1, 6, 0, 4], fires: 4, steam: 5, falls: ["loose", "bridge", "bulkhead"], hum: true },
-        {
-          every: [4, 7],
-          k: 1.1,
-          dark: [3, 1, 6, 0, 4, 2],
-          fires: 5,
-          steam: 6,
-          falls: ["loose", "bridge", "bulkhead"],
-          hum: true,
-        },
+        { every: [14, 22], k: 0.45, dark: [], fires: 0, steam: 1, falls: [], blows: [] },
+        { every: [11, 18], k: 0.55, dark: [3], fires: 0, steam: 2, falls: ["loose"], blows: [] },
+        { every: [9, 15], k: 0.7, dark: [3, 1], fires: 1, steam: 3, falls: ["loose"], blows: ["jet", "lamps"] },
+        { every: [7, 12], k: 0.85, dark: [3, 1, 6], fires: 2, steam: 4, falls: ["loose", "bridge"], blows: ["jet", "lamps", "beamA"], hum: true }, // prettier-ignore
+        { every: [5, 9], k: 1, dark: [3, 1, 6, 0, 4], fires: 3, steam: 5, falls: ["loose", "bridge", "bulkhead"], blows: ["jet", "lamps", "beamA", "tip", "beamB"], hum: true }, // prettier-ignore
+        { every: [4, 7], k: 1.15, dark: [3, 1, 6, 0, 4, 2], fires: 3, steam: 6, falls: ["loose", "bridge", "bulkhead"], blows: ["jet", "lamps", "beamA", "tip", "beamB", "tipB"], hum: true }, // prettier-ignore
       ],
+      // `at` [x, y, height over the lowest floor]; wait: seconds until it comes though you do not look
+      blows: {
+        jet: { kind: "jet", at: [56.6, 15.1, 3.5], to: [-0.1, 1, -0.16], len: 7.5, wide: 2.2, time: 7, wait: 12 }, // a pipe in the north terrace's face
+        lamps: { kind: "lamps", lead: 2.4, each: 0.42, hold: 1.1, wait: 16 }, // the hall's lamps go out from the far end up to you, and come back
+        beamA: { kind: "swing", at: [56.5, 18, 16.8], way: 1, len: 11.5, rest: 1.6, stop: 0.53, wait: 22 }, // hangs by its north end
+        beamB: { kind: "swing", at: [48.5, 30, 16.8], way: -1, len: 11, rest: 1.6, stop: 0.56, wait: 18 },
+        tip: { kind: "tip", deg: 5, time: 3.4, wait: 2.5 }, // the floor leans
+        tipB: { kind: "tip", deg: -6, time: 4, wait: 3 },
+      },
+      // few and big (their light: the level's lamps `burning`, by number)
       fires: [
-        [26, 30.6, 0.3],
-        [42.2, 31, 0.3],
-        [57.2, 18.6, 0.3],
-        [18.4, 8.6, 9.2],
-        [68.4, 39.2, 9.2],
-      ], // x, y, height over the lowest floor
+        { at: [57.2, 18.6, 0.3], high: 2.7, wide: 1.9 },
+        { at: [42.2, 31, 0.3], high: 3, wide: 2.1 },
+        { at: [68.4, 39.2, 9.2], high: 2.4, wide: 1.7 },
+      ],
       steam: [
         [31.4, 19.6, 1.4, 0.3, -1],
         [6.2, 30.4, 3, 1, 0.2],
@@ -560,7 +561,7 @@
         [74.7, 30.4, 1.2, -1, -0.4],
         [40, 24.6, 1.6, 1, 0.2],
       ], // x, y, height, which way it blows
-      loose: { x: [26, 31], y: [8, 11], to: 4.5, near: 6, time: 0.75 }, // a piece of the north gallery comes down a floor
+      loose: { x: [26, 31], y: [8, 11], to: 4.5, near: 6, time: 0.75, wait: 25 }, // a piece of the north gallery comes down a floor
       bridge: { near: 5, time: 1.5 }, // it falls before you as you come up to it, or behind you once you are over
       bulkhead: [
         [60, 41],

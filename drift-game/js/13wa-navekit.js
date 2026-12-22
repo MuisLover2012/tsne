@@ -115,6 +115,19 @@ Object.assign(YARD_KIT, {
     B.push([g.x0, g.x1 + 1, mid - 0.5, mid + 0.5, g.roof - 1, g.roof - 0.15, 14, "truss", 0.85]);
     return B;
   },
+  // a length of rib torn out of the vault, hanging from its top end (0, 0, 0): its two flanges, the web between, a torn foot, a stub of cable
+  navebeam({ len }) {
+    const B = [
+      [-0.4, 0.4, -0.3, -0.18, -len, 0, 13, "plate", 1.4],
+      [-0.4, 0.4, 0.18, 0.3, -len + 0.5, 0, 13, "plate", 1.4],
+      [-0.12, 0.12, -0.18, 0.18, -len + 0.25, 0, 14, "truss", 0.6],
+      [-0.3, 0.3, -0.22, 0.22, -0.3, 0.12, 15, "plate", 1],
+      [-0.3, -0.1, 0.18, 0.28, -len - 0.1, -len + 0.5, 15, "plate", 1],
+      [0.2, 0.24, -0.1, -0.06, -len - 1.1, -len + 0.4, 0, "plate", 1],
+    ];
+    for (let z = -len + 1; z < -0.4; z += 1.3) B.push([-0.44, 0.44, -0.33, 0.33, z, z + 0.14, 15, "plate", 1]);
+    return B;
+  },
   // the long faces of the terraces: `faces`: [y, which way (1: looks north to south), x0, x1, z0, z1, floors of cells, seed, how many lit]
   navefaces({ faces }) {
     return faces.flatMap(([y, s, x0, x1, z0, z1, rows, seed, lit]) => {

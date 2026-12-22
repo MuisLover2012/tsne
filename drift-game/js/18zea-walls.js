@@ -290,17 +290,14 @@ function wallFires(dt) {
     f.lv =
       clamp(f.lv + (hot ? dt * 5 : -dt * 2.5), lit && (!f.breach || torn) ? 0.16 : 0, 1) * (hot ? 0.9 + Math.random() * 0.1 : 1);
     if (!lit || (f.breach && !torn) || Math.hypot(f.x - P.x, f.y - P.y) > 34) continue;
-    const n = hot ? +(Math.random() < 0.55) : +(Math.random() < (u > F.loop - 0.7 ? 0.35 : 0.06)); // (it spits before it comes back)
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.3,
-        r = Math.random() * f.wide * 0.6,
-        v = hot ? 3.4 : 0.8;
-      skyPuff("fire", [f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 1.15 + Math.random() * 0.3], f.to.map(q => q * v + Math.random() - 0.5), 0.08, hot ? 0.24 + f.wide * 0.28 : 0.2, 0.5); // prettier-ignore
-    }
-    if (!hot || Math.hypot(P.x - f.x, P.y - f.y) > f.wide || TIME < (WALL.burnt || 0)) continue;
-    WALL.burnt = TIME + F.every;
-    P.shake = Math.max(P.shake, 0.1);
-    if (hurtYou(F.dmg, "blast")) playerDown();
+    const k = Math.min(1, f.lv * 1.1),
+      z = 1.05,
+      l = 0.35 + 2.1 * f.wide * k,
+      base = CUR.fh ? fhAt(f.x, f.y) : 0;
+    fireAt([f.x, f.y, base + z], [f.x + f.to[0] * l, f.y + f.to[1] * l, base + z + f.to[2] * l], f.wide * (0.6 + 0.9 * k), f.phase, 0.8 + 0.2 * k); // prettier-ignore
+    if (Math.random() < dt * (hot ? 22 : u > F.loop - 0.7 ? 14 : 2))
+      fxBurst("ember", f.x, f.y, z, 3, 2.6, 1.1, { dir: f.to, spread: 0.7 }); // (it spits before it comes back)
+    if (hot) fireBurns(f.x, f.y, f.wide, F.dmg, F.every);
   }
 }
 // where the way leads now, through the walls (the compass)

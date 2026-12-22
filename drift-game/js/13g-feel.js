@@ -52,10 +52,10 @@ function gunJolt(up, roll) {
   P.rollKick += roll || 0;
 }
 // turn the picture for the camera tilt (CSS on the canvas, scaled up so no corner shows); the HUD stays level. P.spin: degrees a scene turns
-// your head over (thrown across a room, lying on your side: 18zd), as far as it likes
+// your head over (thrown across a room, lying on your side: 18zd), as far as it likes; P.tip: the floor itself leans (18zga)
 let TILT_LAST = "";
 function applyTilt() {
-  const deg = (clamp(P.roll + P.rollKick, -6, 6) + P.spin) * SET.motion,
+  const deg = (clamp(P.roll + P.rollKick, -6, 6) + P.spin + (P.tip || 0)) * SET.motion,
     a = (deg * Math.PI) / 180,
     s = Math.min(1 + Math.abs(Math.sin(a)) * 1.9, Math.abs(Math.cos(a)) + (Math.abs(Math.sin(a)) * W) / H + 0.02),
     t = Math.abs(deg) < 0.05 ? "" : `rotate(${(-deg).toFixed(2)}deg) scale(${s.toFixed(3)})`;
