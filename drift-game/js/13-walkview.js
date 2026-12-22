@@ -645,7 +645,7 @@ function doorHits(d, u0, v0, ru, rv, perp, pn, over) {
   return DH_N;
 }
 // pixels a wall's storey must take on screen for its 32 copy, and for the 16 copy; below that the 8 copy
-const LOD_PX = [32, 16];
+const LOD_PX = [30, 10];
 // floors and ceilings (drawFloors, planeSpan) pick a copy along x and along y apart (04-surfaces ripMaps): the 64 while one
 // pixel spans under FLOOR_TPX of a cell that way, the 32 under twice that, the 16 under four times, else the 8. Nearer
 // than 2.6 cells the 64 always (it carries the parallax). FLJ: each pixel's spans are scaled by up to half a size up or
@@ -711,7 +711,7 @@ function drawWalls(CE, FK) {
       // the texture's size by how many pixels a storey takes (fewer on a wall seen at a slant): 64 near, 32, then the
       // averaged 16 and 8 copies far off, so far walls stay calm instead of shimmering
       const hi = lh > 58,
-        ef = lh * Math.sqrt(Math.abs(side === 0 ? rdx : rdy) / Math.hypot(rdx, rdy)),
+        ef = lh * Math.sqrt(Math.abs(side === 0 ? rdx : rdy) / Math.hypot(rdx, rdy)) * (0.88 + 0.24 * BAY[x & 15]), // (columns change over one by one)
         lv = hi ? 0 : ef >= LOD_PX[0] ? 1 : ef >= LOD_PX[1] ? 2 : 3,
         TZ = 64 >> lv,
         TM = TZ - 1;

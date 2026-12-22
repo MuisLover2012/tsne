@@ -436,7 +436,7 @@ for (const n of [1, 2, 3, 4])
       for (let x = 0; x <= x1; x += 16) k.box(x, x, 1, 1, 0, 12, 15);
       for (const z of [5, 9]) k.box(0, x1, 1, 1, z, z, 14);
       k.box(0, x1, 0, 2, 13, 13, 4);
-      for (let x = 0; x <= x1; x++) if (hsh(x >> 2, n, 88) < 0.3) k.box(x, x, 0, 2, 13, 13, 14); // where hands wore the paint off
+      for (let x = 0; x <= x1; x++) if (hsh(x >> 2, n, 88) < 0.3) k.box(x, x, 1, 1, 13, 13, 14); // where hands wore the paint off: down its middle, the edges stay a whole line
     }),
     { noShadow: true },
   );
