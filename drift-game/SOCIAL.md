@@ -32,7 +32,10 @@ Three rules everywhere:
   `[answer, reply, act, p => readOpt(...)]` (18w passes it on, 13k draws it with `readBarHtml`). `k`: "sure" | "maybe" | "short".
 - `mindTells(p)` (shown under the name in the talk box), `mindThought(text)`, `mindsAbout()` (everyone with a mind near you, with
   position and facing), studying someone unseen narrows their band (`s.study`).
-- Saved as "minds".
+- Evidence: `evidence(id)` (0 none, 1 rumour, 2 document, 3 recording), `gainEvidence(id, strength, thought)`, `secretFor(p)`
+  → `[key, secret, strength]` when you hold proof of one of their secrets. Secrets name their proof id in `content/minds.js`.
+- Crimes: anyone may `emit("crime", { kind, sev, x, y, victim })` (victim: the person or speaker wronged); 18wf listens.
+- Saved as "minds" (feelings, memory, evidence).
 
 ## What is still to build
 - **18we-sway.js, actions in talk**: haggling (replaces the `Math.random` in 18wc-trade's `tradeOffer`: a fixed floor from greed

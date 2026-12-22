@@ -279,9 +279,26 @@ function mindTick(dt) {
 on("tick", d => d && mindTick(d.dt));
 // a level's people take in what they see as before (13j) and their minds move with it
 on("witness", ({ who, kind, sev }) => mindFeel(who, PROVOKE[kind] || { fear: sev * 12, anger: sev * 4 }));
-on("newgame", () => (MINDS.st = {}));
+// ---- evidence: things you hold that prove a secret (a ledger, a message, a recording); strength 1 rumour, 2 document, 3 recording
+// what proof you hold of a thing (0: none)
+const evidence = id => (MINDS.ev && MINDS.ev[id]) || 0;
+// you come by proof of something (a pocketed ledger, a message read off a console): the stronger proof wins
+function gainEvidence(id, strength = 2, why) {
+  MINDS.ev = MINDS.ev || {};
+  if (evidence(id) >= strength) return;
+  MINDS.ev[id] = strength;
+  if (why) mindThought(why);
+  emit("evidence", { id, strength });
+}
+// the secret of someone's that a piece of proof is about, and how strong your hold is ([mind key, secret, strength] or null)
+function secretFor(p) {
+  const d = mindOf(p).d;
+  for (const x of d.secrets || []) if (evidence(x.proof)) return [mindKey(p), x, evidence(x.proof)];
+  return null;
+}
+on("newgame", () => ((MINDS.st = {}), (MINDS.ev = {})));
 saveable(
   "minds",
-  () => MINDS.st,
-  d => (MINDS.st = d || {}),
+  () => ({ st: MINDS.st, ev: MINDS.ev || {} }),
+  d => ((MINDS.st = (d && d.st) || {}), (MINDS.ev = (d && d.ev) || {})),
 );
