@@ -262,16 +262,17 @@
       { k: "alarm", x: 30.5, y: 9.5, r: 3, i: 0.6, ph: 4.5, c: [255, 60, 50] },
     ],
     // where guards work (13f-duty): the spot they stand on, the way they face, what they do there and for how long
+    // (near: once there, how far they step up to what they work at, so their hands reach it)
     work: {
-      hallConsole: { x: 27.6, y: 2.25, fa: -PI / 2, kind: "console", t: [8, 12] },
+      hallConsole: { x: 27.6, y: 2.25, fa: -PI / 2, near: 0.53, kind: "console", t: [8, 12] },
       hallWatch: { x: 18.6, y: 15.3, fa: -PI / 2, kind: "watch", t: [8, 12] },
       crates: { x: 21, y: 12.8, fa: PI / 2, kind: "inspect", t: [5, 8] },
       barrels: { x: 25.7, y: 8.5, fa: 0, kind: "rest", t: [9, 13] },
       corner: { x: 27.5, y: 15.5, fa: -2.4, kind: "watch", t: [12, 16] },
-      galConsole: { x: 43.6, y: 2.25, fa: -PI / 2, kind: "console", t: [8, 12] },
+      galConsole: { x: 43.6, y: 2.25, fa: -PI / 2, near: 0.53, kind: "console", t: [8, 12] },
       galWatch: { x: 31, y: 9.4, fa: -0.3, kind: "watch", t: [8, 12] },
       galEnd: { x: 43.5, y: 9.3, fa: PI, kind: "watch", t: [10, 14] },
-      yardConsole: { x: 14.2, y: 20.5, fa: PI, kind: "console", t: [8, 12] },
+      yardConsole: { x: 14.2, y: 20.5, fa: PI, near: 0.48, kind: "console", t: [8, 12] },
       yardRest: { x: 40, y: 28.4, fa: PI, kind: "rest", t: [10, 14] },
       yardWatch: { x: 27.5, y: 19.6, fa: PI / 2, kind: "watch", t: [8, 12] },
     },
@@ -341,7 +342,7 @@
     // ---- the market's people (13j-people): where they do things, and who they are ----
     // spots: where a task is done and which way the person faces there
     market: {
-      stall: { x: 3.5, y: 17.45, fa: PI / 2 },
+      stall: { x: 3.5, y: 17.9, fa: PI / 2 },
       restock: { x: 5.55, y: 17.6, fa: 0 },
       sweep: { x: 3.4, y: 21.6, fa: PI / 2 },
       buy: { x: 3.5, y: 19.45, fa: -PI / 2 },

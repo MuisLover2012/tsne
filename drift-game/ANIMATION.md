@@ -43,6 +43,15 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
 
 - **Stairs: feet land on treads, the phase follows the place.** On steps (`stairAt`, 05e-stairs) a walker takes one footfall per tread, with the body over a riser at each footfall (`walkPhase`), and uses the stair frames (`st:` poses: the front foot a riser higher going up, lifted clear of the nosing; reaching down going down). At every footfall each foot is within 0.02 height units of the tread under it (smoke: "stairs: at every footfall..."). Never a flat walk cycle on a ramp. A scene's people follow the same rule (18t `stairWalk`, near and far): for them the stair gait comes in over the first half tread of a flight and goes over the last, and the walk's cycle carries on from where the stair's left off, so neither end pops (smoke: "stairs: a scene's walkers...").
 
+- **A step is a cycle.** A walk goes left, right, left: never the same frames forwards and then backwards. The foot lands
+  when the step count passes a whole number, which is also when the step sounds.
+- **Things in the world are voxels.** Nothing you can walk round is a flat picture turned to face you.
+- **Your hands do what your body does.** An action in first person (reload, stim, throw, vault) shows the hands doing it.
+
+**Where to add one.** Each is a table; add a row, not code: a gait or a single move in `GAITS` / `POSES` (03-voxels), your
+first-person hands in `HANDS` (13s-hands), what a standing guard or passer-by does in `LOOP_POSES` / `ACTS` (13t-acts).
+Look at them with `tools/poses.js --plain`, `tools/hands.js NAME` and `tools/poses.js --plain acts`.
+
 ## 4. Furniture is built to the people
 
 People don't change size to fit a chair; the chair fits the people. These heights come from the body (03-voxels):

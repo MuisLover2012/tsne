@@ -38,10 +38,12 @@ function postOf(o) {
 function dutyTick(e, dt) {
   const d = e.duties[e.di];
   if (!e.dT) e.dT = d.t[0] + Math.random() * (d.t[1] - d.t[0]);
-  if (!steer(e, d.x, d.y, AI.walk, dt)) {
+  const there = e.up === d && Math.hypot(e.x - d.x, e.y - d.y) < 0.8; // already stepped up to it (and not called away since)
+  if (!there && !steer(e, d.x, d.y, AI.walk, dt)) {
     e.task = "walk";
     return;
   }
+  if (d.near) stepUp(e, d, dt);
   e.task = d.kind;
   if (e.look == null) e.look = d.fa ?? e.fa;
   if (d.kind === "talk") return talkTick(e, d, dt);
@@ -50,8 +52,17 @@ function dutyTick(e, dt) {
   turnTo(e, e.look + Math.sin(TIME * (d.kind === "watch" ? 0.5 : 0.9) + e.sd) * sweep, 1.3, dt);
   if ((e.dT -= dt) <= 0) nextDuty(e);
 }
+// at the spot: a last step up to what they work at (d.near), closer than paths go
+function stepUp(e, d, dt) {
+  const k = Math.min(1, dt * 4);
+  e.up = d;
+  brake(e, dt);
+  e.x += (d.x + Math.cos(d.fa) * d.near - e.x) * k;
+  e.y += (d.y + Math.sin(d.fa) * d.near - e.y) * k;
+}
 // move a guard on to its next duty
 function nextDuty(e) {
+  e.up = null;
   e.di = (e.di + 1) % e.duties.length;
   e.dT = 0;
   e.look = null;
@@ -116,7 +127,11 @@ function bodyFound(e, body) {
     near.inv = [body.x, body.y];
     near.invT = 4;
     near.path = null;
-    RADIO.q.push({ t: 1.2, f: () => !near.dead && bark(near, "Copy, " + e.name + ". On my way.", 1) });
+    e.radioT = TIME + 1.8;
+    RADIO.q.push({
+      t: 1.2,
+      f: () => !near.dead && ((near.radioT = TIME + 1.6), bark(near, "Copy, " + e.name + ". On my way.", 1)),
+    });
   }
 }
 // the radio: a roll call every half minute or so. Each guard answers in turn; a silent one gets checked on
@@ -152,14 +167,20 @@ function radioTick(dt) {
     lead = on.find(o => !o.dead && !o.aggro);
   if (!lead || on.length < 2) return;
   bark(lead, pickLine(ROLL_ASK), 1);
+  lead.radioT = TIME + 1.6; // a hand to the helmet while on the radio (13t)
   let t = 1.4;
   for (const o of on) {
     if (o === lead || o.reported || o.deck) continue; // the market's warden isn't on the Unvoted's net
     if (!o.dead && (o.aggro || o.held)) continue; // busy fighting you, or in your grip: no "all quiet" from them
     const at = t;
-    if (!o.dead) RADIO.q.push({ t: at, roll: 1, f: () => !o.dead && bark(o, o.name + pickLine(ROLL_ANSWER), 1) });
+    if (!o.dead)
+      RADIO.q.push({ t: at, roll: 1, f: () => !o.dead && ((o.radioT = TIME + 1.6), bark(o, o.name + pickLine(ROLL_ANSWER), 1)) });
     else {
-      RADIO.q.push({ t: at, roll: 1, f: () => !lead.dead && bark(lead, o.name + "? " + o.name + ", respond.", 1) });
+      RADIO.q.push({
+        t: at,
+        roll: 1,
+        f: () => !lead.dead && ((lead.radioT = TIME + 2), bark(lead, o.name + "? " + o.name + ", respond.", 1)),
+      });
       RADIO.q.push({
         t: at + 2.2,
         roll: 1,

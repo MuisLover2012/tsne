@@ -32,7 +32,7 @@ Each layer only uses the ones below it.
 - [x] **Real grips, carries and acting.** A posable body (`03b-rig`) and an acting layer for cutscenes (`18t-cutact`,
   guide `ACTING.md`): hands measured onto what they hold, hand-overs, put-downs, a limp two-person carry, moods and
   reactions. In the opening: the package (club) and the carry (boarding). Gameplay holds (carry, drag, choke, shield) have the gripping
-  hands too (`HOLD_HANDS`). Still to do: guards acting (moods, reactions) outside cutscenes.
+  hands too (`HOLD_HANDS`). Guards act outside cutscenes too (13t-acts).
 - [x] **Killcams.** The last kill of a big fight, and every few stealth kills, replayed in slow motion with a moving
   camera (`18q-killcam`).
 - [x] **Struggles.** Heavies fight a takedown: mash to hold the grip, or get thrown off (`13l-struggle`). Held bodies
@@ -168,3 +168,7 @@ Each layer only uses the ones below it.
     until the boarders have gone; the Holdfast is a huge old hull of worn slate; at the bar you step up to the counter beside
     the man (`meetStepUp`); nothing aboard Runner Seven offers a vault (the level's `noVault`); the Character screen leaves
     out a build's stims in the story.
+- [x] **Animation round (sem).** Every animation reviewed and the weak ones rebuilt: real gaits (`GAITS`), jump, slide, vault and
+  dodge in stages, your hands in first person (`13s-hands`), guards and market people who do something while they stand
+  (`13t-acts`), flat pickups made into voxel things. Left over: your own walk in third person still slides a little (1.7
+  steps a cell; changing it changes the step sounds and the bob).

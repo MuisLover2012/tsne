@@ -5562,6 +5562,94 @@ hide people
       hands.onCell && hands.notYet && hands.filled && hands.rests && hands.stim && hands.kinds === 8,
       hands,
     );
+    // acts (13t): a reload and a call over the radio show on the body, the gun's muzzle and aim untouched
+    const acts = await ev(() => {
+      resetRoom(0);
+      const e = ENEMIES[0],
+        v = e.vox || EV,
+        show = () => {
+          // two frames apart, past the half-way body
+          enemyBody(e);
+          TIME += 0.3;
+          return enemyBody(e).m;
+        },
+        // (standing 3 cells off, well within the distance acts are shown at)
+        near = () => {
+          Object.assign(e, { x: P.x + 3, y: P.y, mv: false, vx: 0, vy: 0, crk: 0, tell: 0, burst: 0, lost: 0, st: "fight" });
+          e.fa = Math.PI;
+          e.tn = e.an = null;
+          CX = P.x;
+          CY = P.y;
+        },
+        is = (m, act) => Object.entries(v.acts || {}).some(([id, q]) => q === m && ACTS[act].ids.includes(id));
+      // their bodies made here and now (the spare-time warm-up may be held: 18x)
+      v.acts = v.acts || Object.create(null);
+      for (const a of ["reload", "radio"]) for (const id of ACTS[a].ids) v.acts[id] || makePose(v, id);
+      near();
+      Object.assign(e, { aggro: true, reload: TAC.reload - 0.6, callT: Infinity });
+      const state = () => JSON.stringify([guardMuzzle(e), aimsGun(e), e.tell, e.burst, e.reload, e.fa]),
+        was = state(),
+        reloading = show(),
+        r = { reload: is(reloading, "reload"), same: state() === was };
+      e.reload = 0;
+      r.armed = enemyBody(e).m === bodyPose(v, e.ph, false, true, 0).m; // the reload over: the gun is up at once
+      near();
+      Object.assign(e, { callT: 2.5 });
+      r.radio = is(show(), "radio");
+      e.tell = 0.2;
+      r.tell = enemyBody(e).m === bodyPose(v, e.ph, false, true, 0).m; // the warning before a burst: aiming, instantly
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "acts: a reloading guard shows the reload with its muzzle and aim unchanged, a calling one the radio, and a burst's warning aims at once",
+      acts.reload && acts.same && acts.armed && acts.radio && acts.tell,
+      acts,
+    );
+    // the market's people: cowering, eating and sweeping are bodies of their own, not the combat kneel
+    const folk = await ev(() => {
+      resetRoom(4);
+      const r = {};
+      for (const [id, act, key] of [
+        ["pell", "cower", "cower"],
+        ["pell", "eat", "eat"],
+        ["quay", "sweep", "sweep"],
+      ]) {
+        const p = PEOPLE.find(q => q.id === id);
+        warmActs(p.vox, [act]);
+        warmModels(60000);
+        Object.assign(p, { act, mv: false, state: "calm", tn: null, an: null });
+        CX = p.x - 2;
+        CY = p.y;
+        actPerson(p);
+        TIME += 0.3;
+        const m = actPerson(p).m;
+        r[key] = !!m && m !== p.vox.crouch && Object.entries(p.vox.acts).some(([n, q]) => q === m && ACTS[act].ids.includes(n));
+      }
+      resetRoom(0);
+      return r;
+    });
+    check("acts: cowering, eating and sweeping each have their own body", folk.cower && folk.eat && folk.sweep, folk);
+    // pickups and thrown things are voxel models, drawn in the world
+    const things = await ev(() => {
+      resetRoom(0);
+      const made = ["stim", "cells", "decoys", "can", "charge"].every(k => thingPair(k).every(m => m.faces.length > 0 && m.Z > 1));
+      place(4, 5, 0);
+      sim(0.05);
+      const bare = () => (renderWalk(), FB.slice()),
+        a = bare();
+      THROWN.push({ x: P.x + 0.9, y: P.y, z: 0.03, vx: 0, vy: 0, vz: 0, born: -9, life: 9, can: DECOY });
+      P.pitch = -60;
+      sim(0.02);
+      const without = (THROWN.length = 0) || bare();
+      THROWN.push({ x: P.x + 0.9, y: P.y, z: 0.03, vx: 0, vy: 0, vz: 0, born: -9, life: 9, can: DECOY });
+      const withIt = bare();
+      let n = 0;
+      for (let i = 0; i < withIt.length; i++) n += withIt[i] !== without[i];
+      resetRoom(0);
+      return { made, pixels: n, moved: a.length };
+    });
+    check("pickups and thrown things are voxel models drawn in the world", things.made && things.pixels > 8, things);
     check("no page errors", errs.length === 0, errs.slice(0, 3));
     await cc.close();
   });

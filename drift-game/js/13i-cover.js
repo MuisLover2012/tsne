@@ -233,9 +233,12 @@ function blast(c) {
       hurtFoe(e, CHARGE.foe, (e.x - c.x) / (de || 1), (e.y - c.y) / (de || 1), 3, 0.6);
   }
 }
-// charges for the renderer (a small red sprite) and the glow (red, pulsing faster as the fuse runs down)
-function chargeSprites(list) {
-  for (const c of CHARGES) list.push({ spr: CHARGES_SPR, x: c.x, y: c.y, h: 0.07, z: c.z - 0.03 });
+// charges in the air and on the deck (13t drawThing); the glow (red, pulsing faster as the fuse runs down) is below
+function drawCharges() {
+  for (const c of CHARGES) {
+    const armed = c.t >= c.T;
+    drawThing(c, "charge", c.x, c.y, c.z, armed ? c.z - 0.03 : 0, !armed, armed && Math.sin(TIME * (8 + (1.3 - c.fuse) * 20)) > 0);
+  }
 }
 // a landed charge's red blink as a light, faster as the fuse burns down
 function chargeGlows(out) {
@@ -243,4 +246,3 @@ function chargeGlows(out) {
     if (c.t >= c.T && Math.sin(TIME * (8 + (1.3 - c.fuse) * 20)) > 0)
       out.push({ x: c.x, y: c.y, z: 0.05, r: 1.4, i: 1.1, c: [255, 40, 30], cone: false });
 }
-const CHARGES_SPR = { w: 3, h: 3, d: new Uint8Array([255, 14, 255, 14, 18, 14, 255, 14, 255]) };

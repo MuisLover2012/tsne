@@ -356,11 +356,13 @@ box, Enter/E/Space shows the whole line at once and the voice stops.
   far end of whatever is round the bore: barrel, can, a maker's pipe), just beyond it, hidden where the gun is in front.
 - **First-person gun**: drawn as if you looked straight ahead (`HZ_VIEW` in `drawViewmodel`), so it sits the same in
   your hands when you look up or down. The view tips at most 95 up and 120 down (further stretched the picture).
-- **Third person** (`bodyPose` in 03-voxels, `playerBody` in 13-walk, `shoulderCam` in 13-walkview): an eight-frame walk, a run
-  with pumping arms, lifted knees and kicked-up heels, knees tucked in a jump, one leg out in a slide. Guards run with
-  the same frames. The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
-  Crouched or half-crouched, you move in an eight-frame crouch walk (`CROUCH8`, with its own aiming set) instead of
-  gliding in the kneel. With empty hands the camera sits centred, further back and higher, and orbits freely: your
+- **Bodies in motion** (`GAITS` and `POSES` in 03-voxels, `playerBody` and `enemyBody` in 13-walk): walk, back, run, crouch
+  and crouch run are real cycles of 12 frames, left step then right step, and a foot lands each time the step count passes a
+  whole number. Side steps, a jump with push-off, tuck and landing, a slide, a vault that goes over the cover, a dodge.
+  Guards use the same frames. What a standing body does (guards at work, people at the market) is in 13t-acts, your own
+  hands in 13s-hands.
+- **Third person** (`shoulderCam` in 13-walkview): The camera eases back out after a wall pushes it in, follows a jump, and drops in a slide.
+  Crouched or half-crouched, you move in the crouch gait (with its own aiming set) instead of gliding in the kneel. With empty hands the camera sits centred, further back and higher, and orbits freely: your
   body turns to face where you walk (`P.bodyA`). With a gun drawn it goes over the shoulder, your body faces where you
   aim, and a reticle with a dark rim and a centre dot (`tpReticle`) marks the screen centre, where shots land.
 - **Footsteps** (`clankW`, `clankR`, `clankS`, `clankL` in 02-audio): boots on a metal deck, dull rather than sharp: a heel thud and the plate
@@ -1132,6 +1134,7 @@ you, more so if they were close.
 | 04k-shopware | props of the Well's shops (`PROP_M`): `hullSuitRack` (your pawned hull suit on its rack), `hangGoods`, `tagRow`, `dripStand`, `toolTray`, `safeBox`, `wireCage`, `wireHatch`; all but the hanging ones are `noVault` |
 | 13r-inside | the rooms behind open doors: `INSIDE` (the tuning table), `insideBake` (once per door, the first time it is in view: the shop's own walls, floor and ceiling textures lit by its lamps, and up to 5 depth layers of its props' front-most voxels), `insidePixel` (the eye ray against the layers then the box, per doorway pixel: texel colour 254 in `unitDoorOpen`, called from `drawWalls`). Nothing runs for frames without an open door |
 | 13s-hands | your hands in first person: voxel forearms (`forearm`, the very voxels `gunArms` builds round a gun, 04c `armKit`) and hand shapes (`handShape`, `HAND_FORMS`), the things they hold (`HELD`, the magazine cut from the gun by `gunKitOfHands`), and every action as keyframes (`HANDS`: reload by gun type, stim, throw, vault, wall hang, gun butt, punch, hauling a body, sprinting empty-handed). `handsAction` says which is on, `handsDraw` plays it with the gun (`drawViewmodel`); nothing on: the gun is drawn as ever. Bandaging (15i) uses the same arms. `node tools/hands.js [name ...]` writes contact sheets of each (`--list`) |
+| 13t-acts | what a standing body does: acts as data (`ACTS` loops over `LOOP_POSES`: guards stand, watch, talk, console, inspect, rest, radio, reload, search; the market's people mind, restock, sweep, eat, chat, buy, look, watch, cower, surrender), built per look: fight and fright ones ahead in spare time, the rest one a frame as first seen while all is calm, at most `LOOP_CFG.keep` kept (`warmActs`, `gactModel`), eased through half-way bodies; the turn on the spot in small steps, head first (`turnStep`); the voxel pickups, thrown canisters and pulse charges (`drawThing`) and the bolts' streaks (`boltStreak`). Look at them: `node tools/poses.js --plain` |
 | 04j-ground | the floor's wear as one soft dirt field over a level's floors (neglect patches, dirt along walls and in corners, spills, paler walked lines), painted per cell with no repeats and no black; near the lift first on a ride (`groundMore`); `ground: { base, edge, spill }`; try `content/levels/wear-test.js` or the Well |
 | 13r-dockships | the ships moored at the docks, as hull kinds for a `view` (`VIEW_HULLS`: `freighter`, `liner`, `tanker`), each with a lit docking collar |
 | 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax (what stays the same down a screen column in `viewColumn`; layers laid out by column, with each column's painted rows, by `viewColumns`), `viewGlow` the Concord's halo. Nothing runs on levels without a view |
@@ -1382,7 +1385,7 @@ calm down as before. Where lit texels cover part of a block of a smaller copy, t
 lit lane runs on thinner and fainter instead of ending. A fixed per-pixel jitter (`FLJ`, up to half a size) makes each change of size a
 soft dithered band, not a ring that walks with you. (Before: floors took one size for both ways, by depth, and the 8 copy from about 4
 cells: the Well's teal lane ended 3 cells ahead of you and the end walked along as you did.) Nearer than 2.6 cells the 64 copy, with parallax.
-People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `drawSprite`, `floorShadow`). Limits: the mirror floor
+People, props, lamps, shadows and particles are lifted by `FHO(x, y)` (`drawVox`, `proj3`, `floorShadow`). Limits: the mirror floor
 (`GLOSS`) is off in these levels, the floor has no parallax, light maps are still 2D (a lamp lights the shaft floor as if it were level with it), jumps and AI
 sight lines ignore heights, a floor above your eye is not drawn. A level without `floorh` takes none of these paths and renders as before.
 
@@ -1527,6 +1530,9 @@ lamplight as you step in.
   into /tmp/poses/MOVE.png, and for each frame how much of the body is inside a wall or under the deck and the gap
   left to the wall (`tools/clip.js`, also used by smoke; its `heldOverlap` counts how much of a carried body or a human shield sits inside yours, which smoke keeps near zero; `handGaps` gives how far each hand is from the held body). Animation rules it checks: nothing through walls or the
   deck; on a wall the feet or hands touch it (gap under about 5 cm).
+  `--plain [acts] [--out DIR]`: the same bodies on a plain ground, every gait, move and act as a strip from the side and the front.
+- `node drift-game/tools/hands.js [name ...]` (a few seconds a move): your first-person hands through each move (reload,
+  stim, throw, vault ...), frame by frame into /tmp/drift-hands/NAME.png.
 - `node drift-game/tools/fx.js` (about 15 s): watch particle effects. Flies the runner through thrust, boost, a hard turn
   and coasting (`--cam side` or `orbit` to see the plume's shape), or with `--deck` shoots a pillar until it leaks, sparks,
   blows and burns; draws every frame from a fixed clock into /tmp/drift-fx/fx.mp4 and stills.

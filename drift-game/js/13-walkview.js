@@ -299,25 +299,12 @@ function drawDecals() {
     }
   }
 }
-// flat sprites in the world (bolts, loot, thrown things, charges), far to near
+// the small things in the world: bolts in flight, loot, thrown canisters and charges (13t)
 function drawWorldSprites() {
-  const list = [];
-  for (const b of BOLTS) list.push({ spr: BOLT, x: b.x, y: b.y, h: 0.07, z: b.z - 0.035 });
-  for (const l of LOOT)
-    list.push({ spr: l.stim ? STIMS : LOOTS, x: l.x, y: l.y, h: 0.05, z: 0.01 + Math.abs(Math.sin(TIME * 3)) * 0.03 });
-  thrownSprites(list);
-  chargeSprites(list);
-  for (const it of list) {
-    const sx = it.x - CX,
-      sy = it.y - CY;
-    it.tY = INV * (-PY * sx + PX * sy);
-    it.tX = INV * (DY * sx - DX * sy);
-  }
-  list.sort((a, b) => b.tY - a.tY);
-  for (const it of list) {
-    const r = drawSprite(it);
-    if (it.o) it.o.rect = r;
-  }
+  for (const b of BOLTS) boltStreak(b);
+  for (const l of LOOT) drawThing(l, l.stim ? "stim" : "cells", l.x, l.y, 0, 0, false, blinkOn(l.x + l.y));
+  drawThrown();
+  drawCharges();
 }
 // floors and ceilings, row by row: tiled textures lit by the lightmap, with parallax depth up close; far-overhead ceilings in tall places
 // the floors and ceilings in the rows the walls left open (rx0..rx1, ry0..ry1: the rays at the screen's left and right edges)
@@ -1115,33 +1102,6 @@ function proj3(x, y, z) {
     tY = INV * (-PY * rx + PX * ry);
   if (tY < 0.04) return null;
   return [(W / 2) * (1 + (INV * (DY * rx - DX * ry)) / tY), HZ + ((CHt - z - FHO(x, y)) * FV) / tY, tY];
-}
-// where a flat sprite stands on screen (its centre, width, top and height), or null if too close
-function drawSprite(it) {
-  const { spr, tY, tX } = it;
-  if (tY < 0.15) return null;
-  const scx = (W / 2) * (1 + tX / tY),
-    unit = FV / tY,
-    hh = it.h * unit * (it.sq || 1),
-    ww = (it.h * unit * spr.w) / spr.h,
-    floorY = HZ + (CHt - FHO(it.x, it.y)) * unit,
-    top = floorY - hh - (it.z || 0) * unit;
-  const x0 = Math.max(0, Math.ceil(scx - ww / 2)),
-    x1 = Math.min(W, Math.ceil(scx + ww / 2)),
-    s = tY * 0.24;
-  for (let x = x0; x < x1; x++) {
-    if (tY >= ZB[x]) continue;
-    const tx = (((x - (scx - ww / 2)) / ww) * spr.w) | 0;
-    if (tx < 0 || tx >= spr.w) continue;
-    for (let y = Math.max(0, Math.ceil(top)); y < Math.min(H, Math.ceil(top + hh)); y++) {
-      const ty = (((y - top) / hh) * spr.h) | 0;
-      if (ty < 0 || ty >= spr.h) continue;
-      const c = spr.d[ty * spr.w + tx];
-      if (c === 255) continue;
-      FB[y * W + x] = it.fl ? 12 : shade(c, s, x, y);
-    }
-  }
-  return { scx, ww, top, hh, tY };
 }
 // a soft dark disc on the floor under something at (x, y), r across
 function floorShadow(x, y, r) {

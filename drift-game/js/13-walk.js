@@ -141,9 +141,11 @@ function enemyBody(e) {
     sd = vy * F[0] - vx * F[1]; // and across it (+ to their left)
   // side-stepping while aiming, or backing off still facing you: the step cycle matches the way the feet go
   const side = aim && Math.abs(sd) > Math.abs(fw) * 1.2 ? (sd > 0 ? "left" : "right") : fw < -0.15 ? "back" : null;
+  // reloading, the gun comes off the shoulder (13t shows the reload)
+  const up = aim && !(e.reload > 0 && !(e.tell > 0) && !(e.burst > 0));
   const slide = e.slideT > AI.slide.t - 0.1 ? "slideDown" : e.slideT < 0.12 ? "slideUp" : "slide", // down, along, up
     mode = e.slideT > 0 ? slide : side || stairMode(e) || (Math.hypot(vx, vy) > 1.8 ? "run" : null),
-    bp = bodyPose(e.vox || EV, e.ph, e.mv, aim, e.slideT > 0 ? 0 : e.crk, mode);
+    bp = bodyPose(e.vox || EV, e.ph, e.mv, up, e.slideT > 0 ? 0 : e.crk, mode);
   // the whole body tips only a little (the trunk's lean is in the frames, so the feet stay on the deck); a climb leans in
   const lk = e.slideT > 0 ? 0 : e.stair > 0 ? 0.07 : 0.01;
   let lx = (side ? F[0] * fw : vx) * lk,
@@ -166,7 +168,8 @@ function enemyBody(e) {
   }
   // lift: held up in a grip (13l); holdM: the pose someone holding them forces (15g human shield)
   const b = { m: e.holdM || bp.m, x: e.x, y: e.y, fa, flash, oz: bp.oz + (e.lift || 0) + (tp ? tp[2] : 0), lean: [lx, ly] };
-  if (!e.react || e.held || e.holdM || tp) return b;
+  if (e.held || e.holdM || tp) return b;
+  if (!e.react) return actGuard(e, b, up); // on duty, on the radio, reloading, searching (13t)
   return reactBody(e, b, e.vox || EV, reactBase(e, e.vox || EV, bp.m)); // the flinch where it was hit (13r)
 }
 // is there a prop taller than h on the line between a and b

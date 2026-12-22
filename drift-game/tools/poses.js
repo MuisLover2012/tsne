@@ -2,7 +2,8 @@
 // frame by frame from a few camera angles, to check the animation and look for clipping.
 //   node tools/poses.js [move ...] [--out DIR]     moves: wallrun hang slide run crun carry carryrun carrycrouch drag dragcrouch shield choke bandage dodge jump vault (default: all)
 //   node tools/poses.js --plain [--out DIR]        every gait and move's frames, evenly lit, side and front, one column a frame
-//                                                  (DIR/plain-*.png), and the numbers: how far a planted foot slides and
+//                                                  (DIR/plain-*.png; the guards' and people's acts, 13t, in
+//                                                  plain-*-acts-*.png), and the numbers: how far a planted foot slides and
 //                                                  the biggest jump of a joint from one frame to the next
 // Writes DIR/<move>.png (default /tmp/poses): one row per camera angle, one column per moment.
 const { chromium } = require("playwright");
@@ -138,6 +139,35 @@ function plainRows(who) {
     );
   return { gaits: sheet(gaits), moves: sheet(moves) };
 }
+// the acts of guards and the market's people (13t), one row a view: the bodies of each act in the order it plays them
+function actRows([who, names]) {
+  const v = who === "guard" ? EV : PEOPLE.find(p => p.id === who).vox;
+  v.acts = v.acts || Object.create(null);
+  return names.flatMap(name => {
+    const ids = ACTS[name].ids,
+      models = ids.map(id => v.acts[id] || makePose(v, id));
+    return [
+      ["side", Math.PI / 2],
+      ["front", Math.PI],
+    ].map(([view, yaw]) => {
+      const items = models.map((m, i) => {
+        const off = (i - (ids.length - 1) / 2) * 0.8,
+          side = view === "side";
+        return { b: { m, x: side ? -off : 0, y: side ? 0 : -off, fa: 0, oz: 0, lean: [0, 0] } };
+      });
+      return {
+        label: `${who}: ${name} (${view}): ${ids.join("  ")}`,
+        url: labRender(items, { yaw, pitch: 0.12, at: [0, 0, 0.42], px: 200, w: Math.max(3, ids.length) * 160, h: 210 }),
+      };
+    });
+  });
+}
+const ACT_SHEETS = {
+  "guard-acts-1": ["guard", ["stand", "watch", "talk", "listen", "console", "inspect", "rest"]],
+  "guard-acts-2": ["guard", ["radio", "radioK", "reload", "reloadK", "search", "stepL"]],
+  "people-acts-1": ["pell", ["mind", "restock", "sweep", "eat", "buy", "look"]],
+  "people-acts-2": ["quay", ["chat", "hear", "watchFolk", "cower", "surrender", "pstepL"]],
+};
 // how many of your body's voxels are inside any cover right now (runs in the game's page)
 function inCover() {
   const b = playerBody(),
@@ -180,6 +210,16 @@ function inCover() {
         console.log("wrote", file);
       }
       for (const line of await pg.evaluate(measure, [who, SPEEDS[who]])) console.log(" ", line);
+    }
+    for (const [name, what] of Object.entries(ACT_SHEETS)) {
+      const rows = await pg.evaluate(actRows, what);
+      await sp.setContent(
+        `<body style="margin:5px;background:#111;color:#ccc;font:13px monospace">` +
+          rows.map(r => `<div>${r.label}</div><img style="display:block" src="${r.url}">`).join(""),
+      );
+      const file = path.join(OUT, `plain-${name}.png`);
+      await sp.screenshot({ path: file, fullPage: true });
+      console.log("wrote", file);
     }
     return b.close();
   }

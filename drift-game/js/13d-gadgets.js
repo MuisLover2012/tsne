@@ -162,10 +162,11 @@ function lightsOut(x, y, r) {
       if (hitLight(l) && LAMPS.includes(l)) RELIGHT.t = RELIGHT.t || 0.05;
     }
 }
-// the canisters in the air or on the floor, as small sprites for the renderer's list
-function thrownSprites(list) {
-  // (not until the hand that throws it has opened, 13s)
-  for (const t of THROWN) if (TIME - t.born >= 0.05) list.push({ spr: DECOYS, x: t.x, y: t.y, h: 0.08, z: t.z - 0.03 });
+// the canisters in the air or lying where they came to rest (13t drawThing)
+function drawThrown() {
+  for (const t of THROWN) {
+    if (TIME - t.born < 0.05) continue; // not until the hand that throws it has opened (13s)
+    const flying = t.vz !== 0 || Math.hypot(t.vx, t.vy) > 0.3;
+    drawThing(t, t.can.key === DECOY.key ? "decoys" : "can", t.x, t.y, t.z, t.z - 0.03, flying, blinkOn(t.born));
+  }
 }
-// a small grey canister with a red light
-const DECOYS = { w: 4, h: 4, d: new Uint8Array([255, 14, 14, 255, 13, 18, 13, 13, 13, 13, 13, 14, 255, 14, 14, 255]) };

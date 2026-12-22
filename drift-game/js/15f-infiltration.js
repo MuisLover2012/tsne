@@ -3,7 +3,7 @@
 //   takedown   a choke on an unaware guard from behind (13b takedownStart, 13l struggleStart with choke): a few seconds
 //              of struggle that others can see and hear; not on heavies. On an elite or a boss it's only an opener:
 //              their armour is torn off and they reel, but they don't go down (takedownOpener)
-//   crouchrun  sprint while crouched: faster than a crouch walk, heard only close by (13a, stat crouchRun; the CRUN8
+//   crouchrun  sprint while crouched: faster than a crouch walk, heard only close by (13a, stat crouchRun; the `crun` gait
 //              frames in 03-voxels)
 //   rungrab    crouch running past a body, E throws it over your shoulder and you carry on (P.carry; the "carry" arms)
 //   unseen     a long shot doesn't give you away: guards who hear or see the hit go looking somewhere plausible but wrong

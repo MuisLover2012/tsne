@@ -146,7 +146,6 @@ function inPage(cfg) {
     "drawDecals",
     "drawTrails",
     "drawWorldSprites",
-    "drawSprite",
     "drawEnemy",
     "drawPerson",
     "drawCast",
@@ -482,7 +481,7 @@ async function walkPlace(id, errs) {
           .map(([k, v]) => k + " " + v.toFixed(1)),
         calls: Object.fromEntries(
           Object.entries(f.calls).filter(([k]) =>
-            ["voxPerson", "rigWarp", "actBuild", "personModel", "drawPerson", "drawSprite", "drawEnemy", "bakeLight"].includes(k),
+            ["voxPerson", "rigWarp", "actBuild", "personModel", "drawPerson", "drawEnemy", "bakeLight"].includes(k),
           ),
         ),
       }));

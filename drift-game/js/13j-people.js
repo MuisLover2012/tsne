@@ -36,10 +36,10 @@ const CALLS = {
   guard: ["Keep it civil.", "Market's under watch.", "Move along, nothing to see."],
   citizen: ["...three more shifts.", "Ration bricks again.", "Wonder what the farm decks smell like."],
 };
-// their bodies: the guard set (walking, aiming, crouching) plus hands-up and working at a counter
+// their bodies: the guard set (walking, aiming, crouching) plus hands-up; what they do is acted (13t)
 function peopleSet(o) {
   const w = { ...LOOK, belt: 15, cy: {}, ...o };
-  return { ...personSet(w), hands: voxPerson(w, "hands"), work: voxPerson(w, "work") };
+  return { ...personSet(w), hands: voxPerson(w, "hands") };
 }
 const PEOPLE_VOX = {};
 // put everyone back at the start of their day
@@ -482,15 +482,16 @@ function drawPerson(p) {
     const b = fallBody(p, v); // falls like a guard (13r), resting on the deck
     return drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean, personLight(p.x, p.y));
   }
-  let m, bp;
-  if (p.act === "hands") m = v.hands;
-  else if (p.act === "cower" || p.act === "eat") m = v.crouch;
-  else if (!p.mv && (p.act === "mind" || p.act === "restock" || p.act === "sweep")) m = v.work;
-  else bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p));
-  if (bp) m = bp.m;
+  // what they're doing (13t); the plain poses where no act fits, or until its bodies are made
+  const a = actPerson(p);
+  let m = a.m,
+    bp;
+  if (!m && p.act === "hands") m = v.hands;
+  else if (!m && p.act === "cower") m = v.crouch;
+  else if (!m) m = (bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p))).m;
   const b = { m, lean: [p.vx * 0.04, p.vy * 0.04] };
   if (p.react) reactBody(p, b, v, reactBase(p, v, m)); // the flinch where it was hit (13r)
-  return drawVox(b.m, p.x, p.y, p.fa, p.flash > 0, bp ? bp.oz : 0, b.lean, personLight(p.x, p.y));
+  return drawVox(b.m, p.x, p.y, a.fa, p.flash > 0, bp ? bp.oz : 0, b.lean, personLight(p.x, p.y));
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {
