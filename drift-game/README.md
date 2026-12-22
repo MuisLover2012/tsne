@@ -1552,8 +1552,9 @@ table, the plants and the vending machine, and no bench to wait on). How it ends
 `content/levels/their-deck.js`; about 85 s if you walk straight on, all of it on your own feet). The parts (`CROSS.st`): **lock**, your dark lock
 over their deck, your breath and their radio talking about the man; E opens her side hatch (a real leaf). **out**, the leap down is
 yours. **ask**, the deck boss sees a suit at the lock: E waves with your own arm, and two walk over to your ship as you pass them;
-without a wave they come with their guns up. **walk** among the crew at work: you wear their suit (13m), so keep your distance, or go
-round behind the containers and over them. **found**: the two find the four you left (or you give yourself away): your gun comes up, the
+without a wave they come with their guns up. **walk** among the crew at work: you wear their suit (13m, its
+sleeves on your arms: `cross.wear`), so keep your distance, or go round behind the containers and over them. Two cut up what is left of your
+wing (`crossCuts`: torch, sparks, light). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
 tower's two searchlights feel for you (`crossBeams`), who only works here runs and hides (`meek`: no part in a fight, 13c), the rest hunt
 you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17y): nobody cares
 about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
