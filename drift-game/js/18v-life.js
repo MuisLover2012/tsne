@@ -9,6 +9,7 @@
 //   story: true      it is for you: a line said while its speaker is out of your sight shows as a caption (09b); "you" may speak
 //   skip: true       it keeps up with you: a stretch between two gates you have both opened already is left out (lifeSkip)
 //   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
+//   acted: true      its bodies are worked out as often as a cutscene's (18t actModel): for a fast scene close by with many people in it
 // While a scene's clock waits (at a gate, before it starts, after its end, in a talk with you) its people live on: they breathe, sway
 // and blink (sc.idle). What someone does while you talk to them stands in the script as parts (`part NAME`, lifePart below).
 // Until it starts, the people stand as the script's cast lines put them. What they say shows as the usual speech bark over
@@ -45,6 +46,7 @@ function addLife(id, list) {
 function lifeInit() {
   for (const L of LIFE.list) lifeMusic(L, false); // the old room's tunes stop
   LIFE.stage = CUT.lmBack = CUT.dl = null; // a staged scene's light went with the old room
+  airBack(); // ...and its dark air (18r)
   LIFE.list = [];
   LIFE.speakers = [];
   LIFE.fx = (LEVEL.fx || []).map(f => ({ ...f, st: {}, t: Math.random() * 2 }));
@@ -52,6 +54,7 @@ function lifeInit() {
   for (const e of LIFE_SETS[LEVEL.life] || []) {
     const sc = compileScene(e.scene, LIFE_SRC[e.scene]);
     sc.life = true; // its walks turn into their way and out of it (18t walkFacing)
+    sc.acted = !!e.acted;
     sceneWarm(sc);
     const first = sc.actors[sc.order[0]] && sc.actors[sc.order[0]].init;
     LIFE.list.push({

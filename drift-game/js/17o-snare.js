@@ -263,25 +263,27 @@ function snareDraw(halos) {
   const S = SNARE;
   SN.on.lines.forEach((L, i) => {
     const u = (SN.t - S.lines[i] + S.fly) / S.fly;
-    if (u <= 0) return;
-    const a = bigAt(L.from),
-      b0 = toWorld([SH.x, SH.y, SH.z], SH.B, L.to),
-      b = u >= 1 ? b0 : a.map((v, j) => v + (b0[j] - v) * u),
-      d = b.map((v, j) => v - a[j]),
-      l = Math.hypot(...d) || 1,
-      f = d.map(v => v / l),
-      sag = 1.3 * clamp((S.haul[0] - SN.t) / 1.2, 0, 1) * Math.min(1, u);
-    let p = a;
-    for (let k = 1; k <= 6; k++) {
-      const s = k / 6,
-        q = a.map((v, j) => v + d[j] * s - BIG.B.u[j] * sag * Math.sin(s * PI));
-      ribbon3(p, q, 0.08, 13, 0.45);
-      p = q;
-    }
-    drawModel(HOOK, b, squareUp({ f, u: BIG.B.u.slice(), r: [0, 0, 0] }), { phase: i });
-    const h = evaProj(...b);
-    if (h && Math.sin(TIME * 4 + i) > 0.2) halos.push({ x: h[0], y: h[1], z: 0, r: 3 * RS, i: 0.7, c: [255, 80, 60] });
+    if (u > 0) lineDraw(L, i, Math.min(1, u), 1.3 * clamp((S.haul[0] - SN.t) / 1.2, 0, 1) * Math.min(1, u), halos);
   });
+}
+// one line from their ship to your hull, `u` of the way there, hanging `sag` cells in the middle, w cells to either side, its hook blinking
+function lineDraw(L, i, u, sag, halos, w = 0.08) {
+  const a = bigAt(L.from),
+    b0 = toWorld([SH.x, SH.y, SH.z], SH.B, L.to),
+    b = u >= 1 ? b0 : a.map((v, j) => v + (b0[j] - v) * u),
+    d = b.map((v, j) => v - a[j]),
+    l = Math.hypot(...d) || 1,
+    f = d.map(v => v / l);
+  let p = a;
+  for (let k = 1; k <= 6; k++) {
+    const s = k / 6,
+      q = a.map((v, j) => v + d[j] * s - BIG.B.u[j] * sag * Math.sin(s * PI));
+    ribbon3(p, q, w, 13, 0.45);
+    p = q;
+  }
+  drawModel(HOOK, b, squareUp({ f, u: BIG.B.u.slice(), r: [0, 0, 0] }), { phase: i });
+  const h = evaProj(...b);
+  if (h && Math.sin(TIME * 4 + i) > 0.2) halos.push({ x: h[0], y: h[1], z: 0, r: 3 * RS, i: 0.7, c: [255, 80, 60] });
 }
 // a flat strip from a to b, w cells to either side (thinner close to your eye: a cable stays a cable), always broad side to you
 function ribbon3(a, b, w, c, lvl) {

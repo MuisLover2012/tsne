@@ -154,6 +154,7 @@ function glassLight() {
       k = (SH.x + LANE.off - Y.from) / Y.step;
     return Math.max(hit, 0.08 + 0.75 * Math.min(1, LANE.v / 300) * Math.exp(-(k - Math.floor(k)) * 3.2));
   }
+  if (LEVEL.bridge && LEVEL.bridge.caught) return 0.5 + 0.4 * Math.max(0, Math.sin(TIME * 0.7)) ** 3; // their searchlights on her, one sweeping past
   return Math.max(hit, 0.08);
 }
 Object.assign(FLICKER, { helm: bridgePower, glass: glassLight }); // (kinds of `fl` for a lamp on such a deck)
