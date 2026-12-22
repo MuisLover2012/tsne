@@ -364,6 +364,7 @@ function takedownSurvived(e, dx, dy) {
 const finishHP = () => 40;
 // has a guard not seen you (so a strike is a takedown)
 function unaware(e) {
+  if (e.blind > 0) return true; // steam in the face
   if (P.unseen > 1 && !e.role) return true; // invisible (Vanish, 15f): a guard can't know you're there
   if (e.role ? e.state !== "calm" : HOSTILE || e.aggro) return false; // a market person only needs to be going about their day
   let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);

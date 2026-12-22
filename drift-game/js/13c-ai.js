@@ -798,6 +798,11 @@ function updEnemies(dt) {
     e.flash -= dt;
     e.fl -= dt;
     e.rk -= dt;
+    if (e.blind > 0) {
+      e.blind -= dt; // it stands there and sees nothing (18zd: steam)
+      brake(e, dt);
+      continue;
+    }
     if (e.slideT > 0) {
       slideTick(e, dt);
       continue;

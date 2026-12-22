@@ -736,7 +736,7 @@ function stageLamps(sc, t) {
           cone: L.z === undefined ? undefined : false,
         });
     }
-  return out;
+  return sc.dark ? out.filter(l => l.x < sc.dark[0] || l.x > sc.dark[1]) : out; // (dark: someone has cut the power between these two x)
 }
 // a tube knocked loose: it coughs on for a second, then burns with a dip now and then
 const tubeStutter = (u, seed) => (luck(Math.floor(u * 15), seed) < (u < 1.3 ? 0.4 : 0.05) ? 0.2 : 1);
