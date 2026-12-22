@@ -82,6 +82,28 @@
   for (const [x0, y0, x1, y1, n] of CARGO)
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FH[y][x] = DECK + n * BOX;
   for (let y = 0; y < 3; y++) FH[HATCH[1] + y][HATCH[0]] = LOCK;
+  // what holds her up: [the middle of its cell, how high its stack of beams, the fitting on top of that, which way]
+  const STANDS = [
+    [13.5, 29.5, 1.56, "b4Cradle", 0],
+    [13.5, 31.5, 1.56, "b4Cradle", Math.PI],
+    [26.5, 29.5, 1.84, "b4Cradle", 0],
+    [26.5, 31.5, 1.84, "b4Cradle", Math.PI],
+    [10.5, 26.5, 1.6, "b4Clamp", 0],
+    [10.5, 34.5, 1.6, "b4Clamp", Math.PI],
+  ];
+  for (const [x, y, h] of STANDS) FH[y | 0][x | 0] = DECK + h + 1.5;
+  // a stack of beams, crosswise, on a foot plate
+  const crib = h => [
+    [-0.5, 0.5, -0.5, 0.5, 0, 0.07, 15, "plate", 1],
+    ...[...Array(5)].flatMap((_, i) => {
+      const z0 = 0.07 + (i * (h - 0.07)) / 5,
+        z1 = z0 + (h - 0.07) / 5 - 0.02,
+        c = i % 3 ? 14 : 15;
+      return [-0.3, 0.3].map(o =>
+        i % 2 ? [o - 0.12, o + 0.12, -0.46, 0.46, z0, z1, c, "plate", 0.8] : [-0.46, 0.46, o - 0.12, o + 0.12, z0, z1, c, "plate", 0.8],
+      );
+    }),
+  ];
   // the model's deck and all that stands out of it, but for its cargo (above) and the front of its tower (below)
   const inside = b => b[1] <= 1 && b[5] > 1.55 && !(b[0] === -36 && b[1] === -29) && !(b[4] === 1.6 && b[0] > -25 && b[1] < -8);
   const Z = bz => DECK + (bz - 1.6) * U,
@@ -109,15 +131,14 @@
   for (const [x, y, z] of AMBUSH_DATA.cross.beams.at) lamp(x - 0.4, y, z, COLD, 1.6, 7, { fl: "hunt" }); // the tower's searchlights
   lamp(110.6, HER[1], 1.6, COLD, 1.5, 5.5);
   lamp(113.6, HER[1], 1.1, COLD, 1.1, 3); // inside their lock
+  lamp(HATCH[0] + 0.5, HATCH[1] + 1.2, LOCK + 1.3, RED, 0.9, 3.4); // and the emergency lamp in yours
   // what she stands in and hangs from: cradles under her, clamps at her tail, hoses; the work lamps on her
-  for (const dx of [-7.7, 5.8]) (put("b4Cradle", HER[0] + dx, HER[1] - 0.9, 0), put("b4Cradle", HER[0] + dx, HER[1] + 0.9, Wd));
-  put("b4Clamp", HER[0] - 10.5, HER[1] - 2.14, 0);
-  put("b4Clamp", HER[0] - 10.5, HER[1] + 2.14, Wd);
+  for (const [x, y, , m, fa] of STANDS) put(m, x, y, fa, -1.5); // (from the top of its cell)
   put("b4Hose", 30.5, 34.4, 0.4);
   put("b4Hose", 12.4, 24.6, 2.2);
   const flood = (x, y, fa, more) => {
     put("b4Floodlamp", x, y, fa);
-    lamp(x + Math.cos(fa) * 1.2, y + Math.sin(fa) * 1.2, 1.9, COLD, 1.7, 11, { fl: "deck", seed: 0, ...more });
+    lamp(x + Math.cos(fa) * 1.2, y + Math.sin(fa) * 1.2, 1.9, COLD, 3, 15, { fl: "deck", seed: 0, ...more });
   };
   flood(37.2, 24.2, 2.7);
   flood(37.2, 36.8, -2.7);
@@ -171,7 +192,7 @@
     life: "their-deck",
     floorh: FH,
     leap: DECK,
-    yardFloor: [...CARGO, ...ROWS].map(b => b.slice(0, 4)),
+    yardFloor: [...[...CARGO, ...ROWS].map(b => b.slice(0, 4)), ...STANDS.map(([x, y]) => [x | 0, y | 0, x | 0, y | 0])],
     shell: true,
     hull: {
       at: HER,
@@ -198,6 +219,7 @@
           move: { key: "theirs", by: [0.05, 0, 0], then: [0, 0, 1.24] },
         }, // its leaf goes up into the wall
         { boxes: WHEEL, at: WH.at, room: true },
+        ...STANDS.map(([x, y, h]) => ({ boxes: crib(h), at: [x, y, DECK], room: true })),
       ],
       lamps: [],
       key: KEY,

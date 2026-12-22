@@ -82,7 +82,7 @@ function talkTick(e, d, dt) {
     const beat = Math.floor((e.talkT + (d.side ? 0 : 1.6)) / 3.2);
     if (beat !== e.beat) {
       e.beat = beat;
-      bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1);
+      if (Math.hypot(e.x - P.x, e.y - P.y) < 15) bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1); // (small talk carries a room, not a deck)
     }
     if ((e.dT -= dt) <= 0) {
       e.talkT = 0;
