@@ -43,6 +43,7 @@
 //                                chance a crit kills outright (kill) or the damage (dmg); crit is set after the roll
 //   draw      {}                 the world is drawn, before your gun and sights (13-walkview renderWalk): overlays
 //   tagkey    {}                 the tag button was pressed (Y, or a tap of the pad's d-pad right)
+//   ui        { dt }             every frame, in every mode (09 fadeUi): what stands over the picture keeps its clock here
 //   rammed    { who, r }         your shoulder charge hit a guard (15c; r: the perk's rank)
 //   shieldhit { who, bolt }      a guard's bolt hit the guard you hold up as a shield (13c; 15g takes it)
 //   prompt    { t, cb }          nothing else is on E: a system may fill in words and what E does (13a)

@@ -1338,3 +1338,84 @@ body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-ori
 
 /* a hit at the helm: red from the side it came from (js/17w-impact.js) */
 #shipHurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+
+/* ===== quest cards (js/18yb-questcard.js): bare type upper left, a thin line that draws itself beside it. Laid out for
+   1280 x 720 like the rest of .ui; --qS grows it a little with the text size, and it never reaches the middle third ===== */
+#qcard {
+  --qS: calc(1 + (var(--tS) - 1) * 0.6);
+  --qInk: var(--ink);
+  display: none; position: fixed; left: 34px; top: calc(16 * var(--vh)); box-sizing: border-box; padding-left: 16px;
+  width: min(348px, calc((33 * var(--vw) - 40px) / var(--qS)));
+  transform: scale(var(--qS)); transform-origin: left top; text-align: left; z-index: 2;
+  color: rgb(var(--qInk)); text-shadow: 0 1px 2px rgb(0 0 0 / 0.95), 0 0 6px rgb(0 0 0 / 0.8), 0 0 18px rgb(0 0 0 / 0.65);
+}
+#qcard .qLine {
+  clip-path: inset(0 0 var(--cut, 0%) 0); position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px; transform-origin: top;
+  background: linear-gradient(rgb(var(--qInk) / 0.9), rgb(var(--qInk) / 0.55) 70%, rgb(var(--qInk) / 0.12));
+  box-shadow: 0 0 4px rgb(0 0 0 / 0.8); animation: qDraw 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+#qcard > div { animation: qIn 0.4s ease-out both; animation-delay: var(--d, 0.2s); }
+#qcard .qLab { font: 400 12px/1.6 var(--uMono); letter-spacing: 0.24em; text-transform: uppercase; color: rgb(var(--on)); }
+#qcard .qName, #qcard .qDesc {
+  -webkit-mask-image: linear-gradient(90deg, #000 45%, #0000 55%); mask-image: linear-gradient(90deg, #000 45%, #0000 55%);
+  -webkit-mask-size: 240% 100%; mask-size: 240% 100%; -webkit-mask-position: 0 0; mask-position: 0 0;
+}
+#qcard .qName { font: 300 30px/1.18 var(--uSans); letter-spacing: -0.01em; text-wrap: balance; padding: 8px 14px; margin: -4px -14px -8px; --d: 0.3s; animation: qWipe 0.6s ease-out var(--d) both; }
+#qcard .qDesc { font: 300 15px/1.5 var(--uSans); text-wrap: pretty; color: rgb(var(--qInk) / 0.78); padding: 8px 14px; margin: -2px -14px -8px; --d: 0.65s; animation: qWipe 0.8s ease-out var(--d) both; }
+#qcard .qStep, #qcard .qOld { display: flex; align-items: flex-start; gap: 11px; font: 400 16px/1.45 var(--uSans); margin-top: 12px; }
+#qcard .qStep { --d: 0.95s; }
+#qcard .qDia {
+  flex: none; width: 7px; height: 7px; margin: 8px 1px 0 2px; border-radius: 1px; transform: rotate(45deg);
+  background: rgb(var(--on)); box-shadow: 0 0 6px rgb(var(--on) / 0.8);
+  animation: qSettle 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d) both;
+}
+/* a finished step: its diamond goes hollow, a line runs through it, and it lifts away as the next one comes up into its place */
+#qcard .qOld { margin-top: 8px; color: rgb(var(--qInk) / 0.62); --d: 0.1s; animation: qIn 0.3s ease-out var(--d) both, qLift 0.55s ease-in 1.15s forwards; }
+#qcard .qOld .qDia { background: none; border: 1px solid rgb(var(--qInk) / 0.7); box-sizing: border-box; box-shadow: none; animation: none; }
+#qcard .qOld span { position: relative; }
+#qcard .qOld s {
+  position: absolute; inset: 0; color: transparent; text-shadow: none; text-decoration: line-through 1px rgb(var(--qInk) / 0.85);
+  clip-path: inset(0 100% 0 0); animation: qStrike 0.45s ease-in-out 0.55s forwards;
+}
+#qcard.q-next .qLine { animation: qDraw 0.35s cubic-bezier(0.4, 0, 0.2, 1) both, qShort 0.55s cubic-bezier(0.3, 0, 0.2, 1) 1.45s both; }
+#qcard.q-next .qStep { --d: 1.3s; margin-top: 8px; animation: qIn 0.4s ease-out var(--d) both, qRise 0.55s cubic-bezier(0.3, 0, 0.2, 1) 1.45s forwards; }
+#qcard.q-where .qStep { --d: 0.35s; margin-top: 8px; }
+#qcard .qFor { font: 300 14px/1.5 var(--uSans); color: rgb(var(--qInk) / 0.65); margin: 6px 0 0 21px; --d: 0.6s; }
+/* finished: the line under the name is how it ended */
+#qcard.q-done .qDesc { font-size: 16px; color: rgb(var(--qInk) / 0.85); }
+#qcard.q-done .qLab { color: rgb(var(--qInk)); display: flex; align-items: center; gap: 10px; }
+#qcard.q-done .qLab::before {
+  content: ""; width: 7px; height: 7px; margin-left: 2px; border-radius: 1px; background: rgb(var(--on)); box-shadow: 0 0 6px rgb(var(--on) / 0.8);
+  transform: rotate(45deg); animation: qSettle 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+}
+/* the backing setting: no pane, only a soft dark that gathers behind the type, as strong as the setting */
+body.tGlass #qcard::before {
+  content: ""; position: absolute; z-index: -1; inset: -36px -48px -36px -30px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / calc(var(--tA) * 0.75)), rgb(0 0 0 / calc(var(--tA) * 0.45)) 55%, #0000);
+  animation: qFade 0.6s ease-out both;
+}
+/* going: the line runs out downward, the type fades after it */
+#qcard.out { opacity: 0; transition: opacity 0.4s ease-in 0.05s; }
+#qcard.out .qLine { animation: qAway 0.4s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+@keyframes qDraw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes qAway { from { clip-path: inset(0 0 var(--cut, 0%) 0); } to { clip-path: inset(calc(100% - var(--cut, 0%)) 0 var(--cut, 0%) 0); } }
+@keyframes qShort { from { clip-path: inset(0); } to { clip-path: inset(0 0 var(--cut, 0%) 0); } }
+@keyframes qIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes qWipe { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes qSettle { from { opacity: 0; transform: rotate(-60deg) scale(0.5); } 40% { opacity: 1; } to { opacity: 1; transform: rotate(45deg) scale(1); } }
+@keyframes qStrike { to { clip-path: inset(0 0 0 0); } }
+@keyframes qLift { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes qRise { to { transform: translateY(calc(0px - var(--oh, 24px))); } }
+/* the hologram look: the same blue-white light as the rest of the screen */
+body.tHolo #qcard { --qInk: var(--tInk); text-shadow: 0 0 9px rgb(160 205 255 / 0.45), 0 1px 2px rgb(0 0 0 / 0.95), 0 0 14px rgb(0 0 0 / 0.7); }
+/* a toast that comes while a card stands keeps to the middle, clear of it */
+body.qcard #toast { max-width: calc(32 * var(--vw) / var(--tS)); }
+@media (prefers-reduced-motion: reduce) {
+  #qcard .qLine, #qcard > div, #qcard .qDia, #qcard.q-done .qLab::before { animation-name: qFade !important; transform: none; -webkit-mask-image: none; mask-image: none; }
+  #qcard .qDia, #qcard.q-done .qLab::before { transform: rotate(45deg); }
+  #qcard .qOld { display: none; }
+  #qcard.q-next .qLine { clip-path: none; }
+  #qcard.q-next .qStep { animation: qFade 0.4s ease-out both; }
+  #qcard.out .qLine { animation: none !important; }
+}
+@keyframes qFade { from { opacity: 0; } }

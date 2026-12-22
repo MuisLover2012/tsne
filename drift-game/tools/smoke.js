@@ -2496,6 +2496,48 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       cmp && cmp.x > 20 && /\d+ m/.test(cmp.text) && cmp.heads === 8,
       cmp,
     );
+    // quest cards: new, next, done; a talk makes them wait; after a load nothing is told again but where you were
+    const qc = await ev(() => {
+      const run = s => {
+          for (let i = 0; i < s * 20; i++) emit("ui", { dt: 0.05 });
+        },
+        card = k => !!QC.on && !QC.on.out && QC.el.className === "ui q-" + k;
+      sayHush();
+      HOSTILE = false;
+      qcRetake(false);
+      run(1);
+      const r = { silent: !QC.on && !QC.queue.length };
+      questSet("orrin", 1);
+      run(1);
+      r.new = card("new") && QC.el.textContent.includes(QUESTS.orrin.n);
+      run(8);
+      questSet("orrin", 2);
+      run(1);
+      r.next = card("next") && !!QC.el.querySelector(".qOld s") && !!QC.el.querySelector(".qStep");
+      run(6);
+      TALK.p = {};
+      questSet("orrin", 0, "straight");
+      run(2);
+      r.waits = !QC.on && QC.queue.length === 1;
+      TALK.p = null;
+      run(1);
+      r.done = card("done") && QC.el.textContent.includes(QUESTS.orrin.outs.straight);
+      run(8);
+      emit("load", { data: saveData() });
+      run(1);
+      r.where = card("where");
+      run(8);
+      r.once = !QC.on && !QC.queue.length;
+      delete QS.orrin;
+      questLog();
+      qcRetake(false);
+      return r;
+    });
+    check(
+      "quest cards: new, next, done, waiting out a talk, and one quiet card after a load",
+      Object.values(qc).every(Boolean),
+      qc,
+    );
     // the suit menu: opens on I, freezes play, every tab draws, a skill changes a stat, Esc closes
     await pg.waitForTimeout(100);
     await pg.keyboard.press("KeyI");
