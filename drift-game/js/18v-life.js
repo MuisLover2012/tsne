@@ -16,8 +16,9 @@
 // their head and is heard as mumble from where they stand (muffled behind a door); only when you are within earshot.
 // The same file also keeps the level's ambient decay (`fx`: a steam leak, sparks, a drip) and holds the level's doors
 // (`holds`: doors held open or part open), since all of it is "things happening in the place by themselves".
-// "you" as a place in a life scene's script (look at you): where your eyes are at that moment
-const YOU_AT = {
+// "you" as a place in a life scene's script (look at you): where your eyes are at that moment; you-feet and you-belt: your boots
+// and your hip, wherever you stand
+const youPlace = z => ({
   get x() {
     return P.x;
   },
@@ -25,9 +26,11 @@ const YOU_AT = {
     return P.y;
   },
   get z() {
-    return EYE - 0.2 * (P.cr || 0);
+    return z() * (1 - 0.33 * (P.cr || 0));
   },
-};
+});
+const YOU_AT = youPlace(() => EYE),
+  YOU_MARKS = { you: YOU_AT, "you-feet": youPlace(() => 0), "you-belt": youPlace(() => 0.34) };
 const LIFE_SRC = {}, // scene scripts by name
   LIFE_SETS = {}, // a level's list of scenes: [{ scene, near | always | event, loop, ear }]
   LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9, stage: null }; // stage: { sc, t } of the scene whose light and sparks are on (lifeStage)
