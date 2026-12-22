@@ -931,10 +931,15 @@ function handsOpen() {
   rasterBox();
   return hz;
 }
-// done: no floor reflections over what was drawn, and the horizon back
+// what is held in front of the view (drawn after the room) is finished as itself: no floor reflections over it, and the room's
+// lamplight (18r washLight) by its own shades, not by those of what is behind it, which would show through
+function heldOver() {
+  if (!(GLOSS > 0) && !POST.wash) return;
+  for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
+    for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) ((REFA[i] = 0), (WASHFB[i] = FB[i]));
+}
+// done, and the horizon back
 function handsShut(hz) {
-  if (GLOSS > 0)
-    for (let y = Math.max(0, FB_BOX[1]); y <= FB_BOX[3]; y++)
-      for (let x = FB_BOX[0], i = y * W + x; x <= FB_BOX[2]; x++, i++) if (ZBUF[i] > 0) REFA[i] = 0;
+  heldOver();
   HZ = hz;
 }

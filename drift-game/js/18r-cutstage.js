@@ -1228,8 +1228,8 @@ function washLight(k, hu, room = false) {
     }
     WASHL.dirty = true;
   }
-  // which shade each pixel is washed by: the one it shows now (what is drawn later, the gun and the HUD, keeps the
-  // wash of what is behind it), or none (XN) where a window shows the outside
+  // which shade each pixel is washed by: the one it shows now (what you hold is drawn later and
+  // sets its own, 13s heldOver), or none (XN) where a window shows the outside
   const vz = CUR.view || CUR.out ? VIEWZ : null;
   WASHFB.set(FB);
   if (vz) for (let i = 0, n = W * H; i < n; i++) if (vz[i] && vz[i] === ZBUF[i]) WASHFB[i] = XN;
