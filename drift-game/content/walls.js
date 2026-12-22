@@ -173,7 +173,7 @@ AMBUSH_DATA.walls = {
     return {
       text: "{wary} Who's that? One more step and we shoot!",
       opts: [
-        ["I'm off the dead ship! They're shooting at me too!", ...(shot < 3 || nerve ? yes("...The runner? {nod} Hold fire! Let that one through! Run!") : no("{angry} You killed ours to get here! Stay down there!"))], // prettier-ignore
+        ["I'm off the dead ship! They're shooting at me too!", ...(shot < 3 || nerve ? yes("{nod} ...The runner? Hold fire! Let that one through! Run!") : no("{angry} You killed ours to get here! Stay down there!"))], // prettier-ignore
         ["There are people below who can't fight. Let me get to them.", ...(shot < 2 ? yes("{nod} ...Then run. We'll keep their heads up. Go!") : no("{angry} Don't you talk about our people. Not after today."))], // prettier-ignore
         ["(Nerve) You're wasting rounds on me! Watch the sky!", ...(nerve ? yes("...Do it! Guns up, all of you! Runner, move!") : no("We've got rounds for both!"))], // prettier-ignore
         ["Let me through, or I come through.", ...no("{angry} Come on, then!")],

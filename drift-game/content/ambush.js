@@ -594,8 +594,8 @@
       ],
     }),
     // a pair that talks by the containers, one who walks the crates up and down
-    boarder("Hauler", 45.2, 36.6, E, 1, { duties: ["talk:crates:0"] }),
-    boarder("Hauler", 46.6, 36.6, Wd, 3, { duties: ["talk:crates:1"] }),
+    boarder("Hauler", 40.2, 36.4, E, 1, { duties: ["talk:crates:0"] }),
+    boarder("Hauler", 41.6, 36.4, Wd, 3, { duties: ["talk:crates:1"] }),
     // at the gate in the first wall: the deck boss and two hands; one who loads crates by its dark flank; one on watch between the walls
     boarder("Deck boss", 51.2, 30.1, Wd, 0, { heavy: true, voice: "radio", rank: 0.8, temper: "steady", duties: [{ x: 51.2, y: 30.1, fa: Wd, kind: "post", t: [60, 90] }] }), // prettier-ignore
     boarder("Gate hand", 51.3, 28.3, Wd, 1, { duties: [{ x: 51.3, y: 28.3, fa: 2.7, kind: "post", t: [60, 90] }] }),

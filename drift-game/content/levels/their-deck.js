@@ -164,8 +164,8 @@
   for (let x = 39; x < 108; x += 11) for (const [u, y] of [[x, 25.4], [x + 5.5, 35.6]]) if (!inWall(u)) post(u, y); // prettier-ignore
   // the gate: a warm lamp on each tower, so that you see from far off who stands there; a cold one behind it. The way through on its south flank is
   // dark but for one small lamp inside; by wall two a lamp for whoever loads there
-  lamp(50.6, 28.2, 2.6, AMBER, 2.1, 5.2, { fl: "deck", seed: 12 });
-  lamp(50.6, 32.8, 2.6, AMBER, 2.1, 5.2, { fl: "deck", seed: 12 });
+  lamp(49.6, 27.6, 1.9, AMBER, 2.6, 5.6, { fl: "deck", seed: 12 });
+  lamp(49.6, 33.4, 1.9, AMBER, 2.6, 5.6, { fl: "deck", seed: 12 });
   lamp(59.4, 30.5, 3, COLD, 1.3, 6, { fl: "deck", seed: 20 });
   lamp(55.4, 44.5, 2.1, AMBER, 0.9, 2.6);
   lamp(91, 34.6, 2.4, AMBER, 1.5, 5, { fl: "deck", seed: 55 });
@@ -188,6 +188,12 @@
   flood(37.2, 36.8, -2.7);
   flood(21.8, 16.6, -2.43); // (at the cutters, its back to your hatch: they stand dark before what they cut)
   flood(9.5, 22.4, 0.9);
+  // two medic cases on the way: on the first wall's dark flank, and behind the second one
+  const CASES = [
+    { x: 52.6, y: 47.4, fa: Wd },
+    { x: 89.6, y: 35.6, fa: E },
+  ];
+  for (const c of CASES) put("chest", c.x, c.y, c.fa);
   // the leaf of their airlock: a thick plate with ribs and a small dark pane; and the wheel on its housing that you wind it open by
   const LEAF = [
     [0.12, 0.24, -0.5, 0.5, 0, 1.25, 14, "plate", 0.8],
@@ -298,11 +304,12 @@
     ],
     talks: {
       crates: [
-        { x: 45.2, y: 36.6, fa: E },
-        { x: 46.6, y: 36.6, fa: Wd },
+        { x: 40.2, y: 36.4, fa: E },
+        { x: 41.6, y: 36.4, fa: Wd },
       ],
     },
     life: "their-deck",
+    chests: CASES.map(({ x, y }, i) => ({ x, y, n: "Medic case", items: i ? { stim: 2, seal: 1 } : { stim: 2 } })),
     earshot: 15,
     floorh: FH,
     leap: DECK,

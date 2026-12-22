@@ -10580,7 +10580,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       let gap = 0;
       skyFight("");
       S.hp = 100;
-      for (const x of [45, 62]) {
+      for (const x of [60, 91]) {
         skyFight("near");
         const at = {};
         for (let i = 0; i < 70; i++) {
@@ -10608,21 +10608,22 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       skyFight("");
       const fh = CUR.fh.slice(),
         nav = NAV.slice(),
-        where = { at: [73, 17], rest: [96, 30], turn: 20 },
+        where = AMBUSH_DATA.cross.crash,
+        [wx, wy] = where.rest,
         r = {},
         same = () => fh.every((v, i) => v === CUR.fh[i]) && nav.every((v, i) => v === NAV[i]);
-      r.stood = riseAt(84.5, 21.5) > 4 && riseAt(84.5, 23.5) > 3;
+      r.stood = riseAt(84.5, 12.5) > 9 && riseAt(84.5, 23.5) > 9; // (a whole piece of the second wall)
       deckCrash(where);
       battleSim(1, 60, 40);
       r.falling = SKYF.crash.cells === null && same();
       S.hp = 100;
-      Object.assign(P, { x: 88, y: 25.5, vx: 0, vy: 0 }); // in its way
-      battleSim(DECK_BATTLE.crash.time + DECK_BATTLE.crash.slide);
+      Object.assign(P, { x: 78, y: 15.5, vx: 0, vy: 0 }); // in its way
+      battleSim(DECK_BATTLE.crash.time + where.slide);
       r.hurt = 100 - S.hp;
       r.out = riseAt(P.x, P.y) < DECK_BATTLE.deck + 0.5;
       r.cells = SKYF.crash.cells.length;
-      r.high = riseAt(96, 30);
-      r.nav = NAV[((30 * NAVR) | 0) * NW + ((96 * NAVR) | 0)] === 1;
+      r.high = riseAt(wx, wy);
+      r.nav = NAV[((wy * NAVR) | 0) * NW + ((wx * NAVR) | 0)] === 1;
       // it burns, brighter than anything near; its pilot's window can be reached; the stack it went through lies all over; the way past is open
       battleSim(1, 60, 40);
       r.burns = skyLights().filter(l => l.r > 15 && l.k > 1.5).length;
@@ -10630,21 +10631,21 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.by =
         riseAt(by.x, by.y) < DECK_BATTLE.deck + 0.3 &&
         SKYF.crash.cells.some(i => Math.hypot((i % MW) + 0.5 - by.x, ((i / MW) | 0) + 0.5 - by.y) < 2);
-      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(84.5, 23.5) < DECK_BATTLE.deck + 0.3 && riseAt(94.2, 19.4) > 2;
+      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(86.5, 13.5) < DECK_BATTLE.deck + 0.3 && riseAt(91.6, 20.8) > 2;
       const open = (x, y) => !solid(x + 0.5, y + 0.5) && riseAt(x + 0.5, y + 0.5) < DECK_BATTLE.deck + 0.3,
         seen = new Set(["70 31"]);
       for (const c of seen) {
         const [x, y] = c.split(" ").map(Number);
         for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + i, y + j)) seen.add(x + i + " " + (y + j)); // prettier-ignore
       }
-      r.past = seen.has("109 31") && seen.has((by.x | 0) + " " + (by.y | 0));
+      r.past = seen.has("109 31") && seen.has("86 13") && seen.has((by.x | 0) + " " + (by.y | 0));
       skyFight("");
       r.gone = same();
       deckCrash({ ...where, done: true });
-      r.done = SKYF.crash.cells.length === r.cells && riseAt(96, 30) === r.high;
+      r.done = SKYF.crash.cells.length === r.cells && riseAt(wx, wy) === r.high;
       battleSim(0.5, 80, 31);
       ambGo("their-deck");
-      r.fresh = !SKYF.crash && riseAt(96, 30) < DECK_BATTLE.deck + 0.5;
+      r.fresh = !SKYF.crash && riseAt(wx, wy) < DECK_BATTLE.deck + 0.5;
       return r;
     });
     check(
