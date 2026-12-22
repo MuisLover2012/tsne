@@ -32,6 +32,37 @@ function botFlight(tt, state) {
     }
   }
 }
+// a player who weaves: aims like botFlight, and slides whichever way (left, right, or not at all) keeps furthest from the bolts
+// that arrive within a second or so; boosts out when no way is clear. How well this lasts against botFlight says if moving pays
+function botWeave(tt, state) {
+  state.dodgeCd = 1; // (no blind dodges)
+  botFlight(tt, state);
+  const r = SH.B.r,
+    room = side => {
+      let best = 9;
+      for (const s of SLUGS) {
+        if (s.mine) continue;
+        const p = [s.x - SH.x, s.y - SH.y, s.z - SH.z];
+        if (Math.hypot(...p) > 90) continue;
+        for (let t = 0.1; t < 1.1; t += 0.1) {
+          const go = side * SHIP.slide[0] * Math.max(0, t - 0.12),
+            q = [0, 1, 2].map(
+              k =>
+                p[k] + ([s.vx, s.vy, s.vz][k] - [SH.vx, SH.vy, SH.vz][k]) * t - r[k] * (go - dot3([SH.vx, SH.vy, SH.vz], r) * t),
+            );
+          best = Math.min(best, Math.hypot(...q) + t);
+        }
+      }
+      return best;
+    };
+  if ((state.think = (state.think || 0) - 1) <= 0) {
+    state.think = 6; // a tenth of a second between choices
+    const ways = [-1, 0, 1].map(w => [w, room(w) + (w === state.way ? 0.4 : 0)]).sort((a, b) => b[1] - a[1]);
+    state.way = ways[0][0];
+    if (ways[0][1] < SHIP.core + 0.4) dodgeShip(state.way || 1);
+  }
+  PAD.ship.mx = state.way;
+}
 function botEva(tt) {
   keys.KeyJ = false;
   rDown = false;

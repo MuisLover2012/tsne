@@ -2805,7 +2805,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       SHIP_ST.spots = []; // only these two hits (the fight's own bolts may have landed already)
       shipHit([0.5, 0.5, 0.4], 12);
       shipHit([0.6, 0.5, 0.4], 6);
-      const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 18;
+      const breach = SHIP_ST.spots.length === 1 && shipHull() === SHIP.max - 2 * plateHull(); // a hit is a plate, however hard
       SF.foes.forEach(f => (f.dead = true));
       Object.assign(SH, { x: SHIP.dock[0], y: SHIP.dock[1], z: SHIP.dock[2], vx: 0, vy: 0, vz: 0 });
       run(0.1, () => (SH.thr = 0));
@@ -2911,8 +2911,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       const enemyLocks = peak >= 1;
       e.lockOn = 1;
       SH.evCd = 0;
-      SH.en = STRAIN.en; // fresh: its bolts may have staggered you while it locked on
-      SH.stagT = 0;
+      SH.en = STRAIN.en; // fresh
       dodgeShip(1);
       const dodged = e.lockOn <= 1 - SHIP.dodgeBreak + 0.01 && SH.evT > 0;
       e.lockOn = 1;
@@ -3075,6 +3074,49 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "dodging at the helm: LB/RB dodge, stick click boosts, a bolt through a dodge is perfect, Counter slows time, gunship rings and spirals, walls with a hole",
       Object.values(perfect).every(Boolean),
       perfect,
+    );
+    // moving is the fight: only her middle is hit, a close pass is a graze (energy, then a plate mended), a hit is one plate and
+    // the next bolts pass through, she keeps the controls, and the side slide is quick to start and to stop
+    const weave = await ev(() => {
+      resetRoom();
+      SF.try = "none";
+      CUR.things.find(t => t.n === "Runner's helm").f();
+      const r = {},
+        bolt = off => {
+          const B = SH.B,
+            at = [SH.x, SH.y, SH.z].map((v, k) => v + B.u[k] * off - B.f[k] * 3);
+          return slugHitsYou({ x: at[0], y: at[1], z: at[2] }, B.f, 6);
+        };
+      SHIP_ST.spots = [];
+      SH.mercyT = SH.evT = SH.grazes = 0;
+      SH.en = 50;
+      r.wide = !bolt(SHIP.graze + 0.5) && SH.en === 50 && !SH.grazes;
+      r.graze = !bolt(SHIP.core + 0.5) && SH.en === 50 + STRAIN.graze && SH.grazes === 1 && platesLeft() === SHIP.plates;
+      r.hit = bolt(0) && platesLeft() === SHIP.plates - 1;
+      r.mercy = !bolt(0) && platesLeft() === SHIP.plates - 1 && SH.grazes === 1;
+      SH.mercyT = 0;
+      SH.grazes = STRAIN.mend - 1;
+      bolt(SHIP.core + 0.5);
+      r.mend = platesLeft() === SHIP.plates && !SHIP_ST.spots.length;
+      const across = () => SH.vx * SH.B.r[0] + SH.vy * SH.B.r[1] + SH.vz * SH.B.r[2],
+        go = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), updFlight(1 / 60));
+        };
+      keys.KeyD = true;
+      go(24);
+      r.slides = across() > SHIP.slide[0] * 0.8;
+      keys.KeyD = false;
+      go(24);
+      r.stops = Math.abs(across()) < SHIP.slide[0] * 0.2;
+      endFlight();
+      SF.try = null;
+      SHIP_ST.spots = [];
+      return r;
+    });
+    check(
+      "ship fights are about moving: small middle, grazes give energy and mend, a hit is one plate, sharp slides",
+      Object.values(weave).every(Boolean),
+      weave,
     );
     // enemy variety (content/space/ship-types.js, ladder.js, 17k): every type's guns put bolts out, homing orbs turn,
     // flak bursts, mines slow down; the ladder starts at its lowest tier, climbs when you win, and past the top comes round
@@ -5238,8 +5280,8 @@ hide people
     const ambf = await ev(() => {
       resetRoom(0);
       ambFlight();
-      const r = { view: SH.view, hull: shipHull(), max: shipMax(), norm: SHIP.max, bolt: SHIP.hitDmg };
-      shipHit(null, foeDmg(SHIP.hitDmg));
+      const r = { view: SH.view, hull: shipHull(), max: shipMax(), norm: SHIP.max, plates: shipPlates() };
+      shipHit(null, SHIP.hitDmg);
       r.lost = r.hull - shipHull();
       endFlight();
       resetRoom(0);
@@ -5247,8 +5289,13 @@ hide people
       return r;
     });
     check(
-      "ambush flight: from the helm inside her, hull 50, bolts hit harder, other fights keep their hull",
-      ambf.view === "cockpit" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
+      "ambush flight: from the helm inside her, hull 50 in 5 plates, a bolt takes one, other fights keep their hull",
+      ambf.view === "cockpit" &&
+        ambf.max === 50 &&
+        ambf.hull === 50 &&
+        ambf.plates === 5 &&
+        ambf.lost === 10 &&
+        ambf.after === ambf.norm,
       ambf,
     );
     // the boarding in first person (js/18z-ambush.js, content/life/ambush.js): hiding in the closet holds you and shows the louvres;
@@ -5610,11 +5657,12 @@ hide people
       r.no = AMBU.no && !SF.snare;
       for (const e of SF.foes) e.pass = null;
       SH.mercyT = SH.evT = 0;
-      const cut = shipMax() * 0.3;
-      shipHit(null, cut / stagMul(SH));
+      shipHit(null, SHIP.hitDmg);
       r.gun = SHIP_ST.gone.join() === "gunR" && SF.foes.filter(e => !e.wait).every(e => e.mode === "break" && e.hold > TIME);
-      shipHit(null, cut / stagMul(SH) + 0.5);
-      r.engine = SHIP_ST.gone.join() === "gunR,engineR";
+      shipHit(null, SHIP.hitDmg);
+      r.noEngine = SHIP_ST.gone.join() === "gunR";
+      shipHit(null, SHIP.hitDmg);
+      r.engine = r.noEngine && SHIP_ST.gone.join() === "gunR,engineR";
       // the end: caught, not gone. The drive dies, the stick still turns her a little, four lines bite, and she ends up on their deck; once
       shipHit(null, 60, true);
       r.caught = !!SF.snare && shipHull() <= 0 && SF.dead === 0;

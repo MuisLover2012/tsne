@@ -4,11 +4,14 @@
 // the rest (turrets, pods) any way it points. "charge" guns glow and hum for a moment first, so you can read them.
 // A fight's danger (e.danger: 1, more on later fights) adds bolts and shortens the waits. Bolts are SLUGS (17a): they
 // glow as orbs you can read at any range, each pattern its own colour; a few have a tick of their own (homing, flak
-// that bursts, mines that drift). Each bolt hurts little (SHIP.hitDmg, or the gun's dmg); after a hit the next ones
-// pass through you for a moment (SHIP.mercy). A quick boost timed into any of it is a perfect boost (17i, 15j).
+// that bursts, mines that drift). Only your runner's middle is hit (SHIP.core) and a hit takes one plate (17c shipHit); after it
+// the next ones pass through you for a moment (SHIP.mercy). Close passes are grazes (17i). A quick boost timed into any of it is
+// a perfect boost (17i, 15j).
 const VOLLEY = {
   far: 260, // orbs drawn out to here
   range: 190, // a gun's reach unless it says
+  near: 28, // no gun fires closer than this: a bolt you had no time to see is not a dodge
+  tempo: 1.35, // every gun's cooldown runs this much faster than its type says: there is always something to weave through
   rgb: {
     fan: [255, 80, 70],
     ring: [255, 70, 190],
@@ -21,14 +24,14 @@ const VOLLEY = {
   },
 };
 // one bolt from a ship at m along dir at speed; o: what else it carries (dmg, rgb, life, tick)
-function boltFrom(e, m, dir, speed, o = {}) {
+function boltFrom(m, dir, speed, o = {}) {
   const s = {
     x: m[0],
     y: m[1],
     z: m[2],
-    vx: e.vx + dir[0] * speed,
-    vy: e.vy + dir[1] * speed,
-    vz: e.vz + dir[2] * speed,
+    vx: dir[0] * speed, // (not its ship's own speed too: every pattern keeps its shape and its pace)
+    vy: dir[1] * speed,
+    vz: dir[2] * speed,
     life: o.life || Math.min(9, SHIP.boltLife * (SHIP.bolt / speed)),
     c: 18,
     len: 1.6,
@@ -71,12 +74,12 @@ const PATTERNS = {
       const n = dense(e, e.lockOn >= 1 && g.n2 ? g.n2 : g.n),
         sp = g.speed || SHIP.bolt,
         [aim0] = aimFrame(m, sp, 0.95),
-        miss = (0.015 + (1 - e.lockOn) * 0.1) * (1.2 - e.skill * 0.4),
+        miss = (0.01 + (1 - e.lockOn) * 0.035) * (1.2 - e.skill * 0.4), // true enough that holding your line gets you hit
         aim = norm3(aim0.map(v => v + (Math.random() - 0.5) * miss)),
         side = norm3(cross3(aim, e.B.u));
       for (let i = 0; i < n; i++) {
         const o = (i - (n - 1) / 2) * (g.gap || 0.04);
-        boltFrom(e, m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), sp, { dmg: g.dmg });
+        boltFrom(m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), sp, { dmg: g.dmg });
       }
       e.flash = Math.max(e.flash, 0.04);
     },
@@ -89,7 +92,7 @@ const PATTERNS = {
       const [aim] = aimFrame(m, SHIP.bolt, 0),
         side = norm3(cross3(aim, e.B.u)),
         o = (u * 2 - 1) * (g.arc || 0.3) * (e.gunS || 1);
-      boltFrom(e, m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), SHIP.bolt, { dmg: g.dmg });
+      boltFrom(m, norm3([aim[0] + side[0] * o, aim[1] + side[1] * o, aim[2] + side[2] * o]), SHIP.bolt, { dmg: g.dmg });
     },
   },
   // a square block of slow bolts with one hole in it to fly through
@@ -104,7 +107,7 @@ const PATTERNS = {
       for (let i = 0; i < n; i++)
         for (let j = 0; j < n; j++)
           if (!(i >= hx && i < hx + h && j >= hy && j < hy + h))
-            boltFrom(e, m, offAim(aim, a, b, (i - (n - 1) / 2) * g.gap, (j - (n - 1) / 2) * g.gap), sp, {
+            boltFrom(m, offAim(aim, a, b, (i - (n - 1) / 2) * g.gap, (j - (n - 1) / 2) * g.gap), sp, {
               dmg: g.dmg,
               rgb: VOLLEY.rgb.wall,
             });
@@ -116,12 +119,12 @@ const PATTERNS = {
       const sp = g.speed || 55,
         [aim, a, b] = aimFrame(m, sp),
         o = { dmg: g.dmg, rgb: VOLLEY.rgb.ring };
-      boltFrom(e, m, aim, sp, o);
+      boltFrom(m, aim, sp, o);
       g.n.forEach((n0, k) => {
         const n = dense(e, n0);
         for (let i = 0; i < n; i++) {
           const th = ((i + k * 0.5) / n) * Math.PI * 2;
-          boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * g.r[k], Math.sin(th) * g.r[k]), sp, o);
+          boltFrom(m, offAim(aim, a, b, Math.cos(th) * g.r[k], Math.sin(th) * g.r[k]), sp, o);
         }
       });
     },
@@ -137,7 +140,7 @@ const PATTERNS = {
       g.arms.forEach((n, j) => {
         for (let i = 0; i < n; i++) {
           const th = t * g.spin[j] + (i / n) * Math.PI * 2;
-          boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * g.r[j], Math.sin(th) * g.r[j]), g.speed, o);
+          boltFrom(m, offAim(aim, a, b, Math.cos(th) * g.r[j], Math.sin(th) * g.r[j]), g.speed, o);
         }
       });
     },
@@ -148,7 +151,7 @@ const PATTERNS = {
       const n = g.n;
       if (Math.floor(u * n) === Math.floor(k * n) && u > 0) return;
       if (!e.lanceAim) e.lanceAim = aimFrame(m, g.speed, 0.3)[0];
-      boltFrom(e, m, e.lanceAim, g.speed, { dmg: g.dmg, rgb: VOLLEY.rgb.lance });
+      boltFrom(m, e.lanceAim, g.speed, { dmg: g.dmg, rgb: VOLLEY.rgb.lance });
       if (u >= 1 - 1 / n) e.lanceAim = null;
     },
   },
@@ -160,7 +163,7 @@ const PATTERNS = {
       for (let i = 0; i < n; i++) {
         const th = Math.random() * Math.PI * 2,
           r = Math.random() * g.spread;
-        boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * r, Math.sin(th) * r), g.speed * (0.6 + Math.random() * 0.8), {
+        boltFrom(m, offAim(aim, a, b, Math.cos(th) * r, Math.sin(th) * r), g.speed * (0.6 + Math.random() * 0.8), {
           dmg: g.dmg,
           rgb: VOLLEY.rgb.mine,
           life: g.life,
@@ -175,7 +178,7 @@ const PATTERNS = {
       const n = dense(e, g.n),
         [aim, a, b] = aimFrame(m, g.speed, 0.8);
       for (let i = 0; i < n; i++) {
-        const s = boltFrom(e, m, offAim(aim, a, b, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.15), g.speed, {
+        const s = boltFrom(m, offAim(aim, a, b, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.15), g.speed, {
           dmg: g.dmg,
           rgb: VOLLEY.rgb.flak,
           tick: flakTick,
@@ -191,7 +194,7 @@ const PATTERNS = {
         [aim, a, b] = aimFrame(m, g.speed, 0);
       for (let i = 0; i < n; i++) {
         const th = (i / n) * Math.PI * 2,
-          s = boltFrom(e, m, offAim(aim, a, b, Math.cos(th) * 0.3, Math.sin(th) * 0.3), g.speed, {
+          s = boltFrom(m, offAim(aim, a, b, Math.cos(th) * 0.3, Math.sin(th) * 0.3), g.speed, {
             dmg: g.dmg,
             rgb: VOLLEY.rgb.homing,
             life: g.life,
@@ -216,8 +219,7 @@ function flakTick(s, dt) {
   s.life = 0;
   const v = norm3([s.vx, s.vy, s.vz]),
     a = norm3(cross3(v, Math.abs(v[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])),
-    b = cross3(v, a),
-    still = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0 };
+    b = cross3(v, a);
   for (let i = 0; i < s.bits; i++) {
     const th = (i / s.bits) * Math.PI * 2,
       d = [
@@ -225,7 +227,7 @@ function flakTick(s, dt) {
         a[1] * Math.cos(th) + b[1] * Math.sin(th),
         a[2] * Math.cos(th) + b[2] * Math.sin(th),
       ];
-    boltFrom(still, [s.x, s.y, s.z], d, 26, { dmg: s.dmg, rgb: VOLLEY.rgb.flak, life: 1.6 });
+    boltFrom([s.x, s.y, s.z], d, 26, { dmg: s.dmg, rgb: VOLLEY.rgb.flak, life: 1.6 });
   }
   sparkAt(s.x, s.y, s.z, 8, 20, 6, 0.3);
   if (Math.hypot(SH.x - s.x, SH.y - s.y, SH.z - s.z) < 90) sfx("hitb", 0.3);
@@ -272,8 +274,8 @@ function gunsTick(e, dt, d, off) {
   const seen = clearLine([e.x, e.y, e.z], me);
   for (let i = 0; i < e.guns.length; i++) {
     const g = e.guns[i];
-    e.gt[i] -= dt * (e.danger || 1) * (g.locked && e.lockOn >= 1 ? 1.6 : 1);
-    if (e.gt[i] > 0 || d > (g.range || VOLLEY.range) || !seen || (g.nose && off > SHIP.enemyCone)) continue;
+    e.gt[i] -= dt * VOLLEY.tempo * (e.danger || 1) * (g.locked && e.lockOn >= 1 ? 1.6 : 1);
+    if (e.gt[i] > 0 || d > (g.range || VOLLEY.range) || d < VOLLEY.near || !seen || (g.nose && off > SHIP.enemyCone)) continue;
     e.gt[i] = g.cd[0] + Math.random() * (g.cd[1] - g.cd[0]);
     const P = PATTERNS[g.p];
     if (g.charge || P.run) {

@@ -464,23 +464,29 @@ E or Enter shows the whole line at once and the voice stops.
   raid (2), lancer line (3), hornet nest (4), reaver hunt (5), the Warden (6), in order (`SHIP_ST.ladder`, saved).
   Past the top the last two come round by turns, denser each time (danger +0.25: more bolts, shorter waits).
   `index.html#ship=ID` flies one fight to try it.
-- **Perfect dodges and bullet hell** (17k-volleys, `VOLLEY`): bolts are slow (80) and glow as orbs you can read from
-  far off, each pattern its own colour. Every cutter round is a fan (5 bolts, 7 once locked on you); every few seconds
-  a cutter sweeps a stream of 22 bolts across your path, or throws a wall: a 7 by 7 block with one hole to fly through.
-  The reaver charges (sparks, a tone), fires two rings (16 and 24) round one at you, then spins out a spiral for 2 s.
-  A bolt does 12; after one hits, the next pass through you for 0.25 s (`SHIP.mercy`), so a pattern costs a hit or
-  two, not all of it. With Perfect boost, a bolt that goes
-  through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, your stagger cleared, the dodge ready
-  again, and 0.5 s more of bolts passing through you (`STRAIN.perfectIfr`). With Counter (Pilot) time slows for 2.2 s, you turn at nearly full speed, and your cannon
-  fires twice as fast and staggers double: the counter. Pad: LB / RB dodge, left-stick click boosts (A next target,
-  X chaff). The pause menu's Controls screen has a Flying tab.
+- **Bullet hell: moving is the fight** (17c `SHIP`, 17k-volleys `VOLLEY`): your hull counts hits, not damage: 8 plates (a
+  fight may set `plates`; the ambush 5). A bolt takes one, a seeker or a hard ram two, a scrape none (`shipHit`), and
+  the next bolts pass through you for a second (`mercy`). Only your middle is hit (`core`, 1.1 cells, the small bright mark
+  in the chase view); a bolt that passes inside 3 (`graze`) is a graze: 7 EN back, and every 50 mend a plate
+  (`STRAIN.graze`, `mend`). The side slide is sharp (27 a second, there in a blink, `slide`) and a dodge is a hop of
+  about 12 cells. Hits never slow you or take the controls.
+  Bolts are slow orbs (58, `bolt`), each pattern its own colour, at the same pace whatever their ship does. They are aimed
+  true at where you're heading, so holding your line gets you hit and changing it doesn't; no gun fires closer than 28
+  (`near`), and all guns run 1.35 times their type's pace (`tempo`). Cutters throw fans, sweeps and walls (a 9 by 9 block
+  with one hole to fly through), and slide across your line all the time (`HUNT.weave`). The reaver charges (sparks, a
+  tone), fires two rings, then a spiral.
+  With Perfect boost, a bolt that goes through you mid-dodge is a perfect dodge (`shipdodged`): the dodge's EN back, the
+  dodge ready again, and 0.5 s more of bolts passing through you (`STRAIN.perfectIfr`). With Counter (Pilot) time slows
+  for 2.2 s, you turn at nearly full speed, and your cannon fires twice as fast and staggers double. Pad: LB / RB dodge,
+  left-stick click boosts (A next target, X chaff). The pause menu's Controls screen has a Flying tab.
+  Check the balance with `node tools/spacefight.js fight ID`: one bot flies straight at them, one weaves (`botWeave`).
+  The weaver should win up to the reaver hunt and the straight one mostly lose; after changing a pattern, run it.
 - **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
   second, each dodge (LB left / RB right, a quick boost: 0.3 s apart) costs 26; it comes back 42 a second 0.7 s after you stop.
-  Run it dry and the engines choke (EN OUT) until it's back to 34. Every hit also builds stagger, on you and on them;
-  it drains once the hits stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it
-  drifts and tumbles, can't steer or shoot, a lock on it builds three times as fast and it takes 1.8× damage. Fill
-  yours (their hits count 1.8 a point) and you're staggered for 1.1 s: no thrust, slack controls, 1.8× damage. A
-  yellow bar under the target's hull bar shows its stagger; yours and your EN sit under your hull.
+  Run it dry and the engines choke (EN OUT) until it's back to 34. Your hits build stagger on them; it drains once they
+  stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it drifts and tumbles, can't steer
+  or shoot, a lock on it builds three times as fast and it takes 1.8× damage. A yellow bar under the target's hull bar
+  shows it. You are never staggered.
 - **Guns** (RT / click): a kinetic cannon, no lasers. The barrels flash and kick the view; a hit flashes white and
   knocks chips off; a kill breaks the ship into its own pieces, spinning off, the big ones burning, with a ring of
   fire and more blasts after (17g-spacefx). Rounds take time to get there, so the target shows a lead pip
@@ -489,8 +495,7 @@ E or Enter shows the whole line at once and the voice stops.
   35 s later. They're fast (34, 44 running), quick-boost sideways across your line every second or two inside 90 m,
   hunt for your tail, break off past you and come round again. Shaking your lock, half the time they strafe instead
   of turning away: guns on you, sliding sideways. Locked on you they fire bursts of four, led right onto your path, so flying straight
-  gets you shredded. Their bolts (17, fast at 110) are bright, so you can see them and dodge, or power through by
-  staggering them first. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
+  gets you hit. The reaver (320 hull) has a turret that swings to follow you and fires whichever way
   it points, and lets go of seekers in salvos of three (28 each).
 - **Ship models** (`SHIPS` in 18p-cutspace): your runner steps down to a needle nose, with a blue canopy, swept
   wings with gun pods, two engine pods on pylons that swing with the stick and forward when you brake, a tail engine
@@ -511,9 +516,9 @@ E or Enter shows the whole line at once and the voice stops.
   locks both ways: put a rock between you and a cutter to break its lock. Dust motes streak past by your speed, and
   boosting widens the view and drops the camera back.
 - **Ships take many hits**: a cutter has 190 hull (the reaver 320), 24 rounds from your cannon. Your runner has
-  400, and a cutter's bolt takes 17; they lock you in 1.8 s. A hurt cutter smokes, then burns.
+  8 plates (above); they lock you in 1.8 s. A hurt cutter smokes, then burns.
 - **Damage stays**: every hit leaves a breach on the runner's plates where it struck (`SHIP_ST.spots`). Your hull is
-  what the breaches haven't taken. Below half hull the runner loses top speed, below 30% the guns jam now and then.
+  what the breaches haven't taken. Below 30% the guns jam now and then.
   Breaches smoke as you fly, are saved, and survive a reset. Lose the runner and you wake on the deck: the crew towed
   it in at a third of its hull, breaches and all.
 - **Walking your runner** (17f-cabin, `content/levels/runner.js`): out in the open, with no fight on and under
@@ -573,8 +578,8 @@ E or Enter shows the whole line at once and the voice stops.
   fight's `done` runs once. Numbers in `SNARE`. `snareStart(done, true)` is for one who gave up: nothing hits her.
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
-  shows the nearest; float up to it, E or B, and hold still: 0.12 s a point of damage), or ask the **dock crew** by the
-  helm to patch it all (a quarter power cell a point). The stall restocks seekers (30 PC) and chaff (8 PC).
+  shows the nearest; float up to it, E or B, and hold still: about 2 s a plate), or ask the **dock crew** by the
+  helm to patch it all (5 power cells a plate). The stall restocks seekers (30 PC) and chaff (8 PC).
 
 ## Boarding (17e-board, `content/levels/raider-cutter.js`)
 - The cutters' leader isn't blown apart when its hull runs out: its engines die and it drifts, smoking. Once the

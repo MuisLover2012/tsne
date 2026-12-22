@@ -24,8 +24,7 @@ addShipFight({
     { type: "lancer", at: [470, 90, 40] },
     { type: "dart", at: [380, -20, 10], after: 8 },
     { type: "dart", at: [380, 20, 10], after: 8 },
-    { type: "dart", at: [380, 0, 30], after: 8 },
-    { type: "cutter", at: [420, 0, -20], after: 18 },
+    { type: "cutter", at: [420, 0, -20], after: 22 },
   ],
 });
 addShipFight({

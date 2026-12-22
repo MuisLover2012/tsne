@@ -1,6 +1,8 @@
-// Space fights played headless by a bot, with numbers: node drift-game/tools/spacefight.js [flight|eva|all] [--runs 3] [--idle]
+// Space fights played headless by a bot, with numbers: node drift-game/tools/spacefight.js [flight|eva|all|fight ID] [--runs 3] [--idle]
 // flight: the ambush flight (#ambush=flight): the bot (tools/spacebot.js) aims at the nearest raider, fires, weaves and dodges;
-//   prints each hit on the runner (seconds into the fight, damage), how long she lasts and how many raiders go down.
+//   prints each hit on the runner (seconds into the fight, plates left), how long she lasts, how many raiders go down, grazes.
+// fight ID: one of the other ship fights (content/space/), flown twice a run: straight at them, and by the bot that weaves
+//   (botWeave): plates left, seconds, grazes. Moving should pay: the weaver should last far longer. All Pilot perks on.
 // eva: the spacewalk fight (#ambush=eva): the bot turns to the nearest suit and shoots; prints the seconds to the first hit
 //   on you, the suit lost, your shots and hits, suits downed, whether you died. --idle: no input at all.
 const { chromium } = require("playwright");
@@ -10,7 +12,8 @@ const URL = "file://" + path.resolve(__dirname, "../index.html");
 const arg = (n, d) => (process.argv.includes(n) ? +process.argv[process.argv.indexOf(n) + 1] : d);
 const IDLE = process.argv.includes("--idle"),
   RUNS = arg("--runs", 3),
-  WHAT = process.argv.find(a => ["flight", "eva", "all"].includes(a)) || "all";
+  WHAT = process.argv.find(a => ["flight", "eva", "all", "fight"].includes(a)) || "all",
+  FIGHT = process.argv[process.argv.indexOf("fight") + 1];
 // the game's own frame, whatever mode it is in, for sec seconds at 60 fps; fn(t) first each step, false stops
 const runner = () => {
   window.run = (sec, fn) => {
@@ -22,6 +25,47 @@ const runner = () => {
       mdx = mdy = 0;
     }
     return sec;
+  };
+};
+// a fight by its id, inside the page: straight at them or weaving
+const duel = ([id, weave]) => {
+  for (const k of ["shipLock", "shipDodge", "shipSeekers", "shipChaff", "shipPerfect"]) addMod("bot", k, { add: 1 });
+  SF.try = id;
+  startFlight();
+  const state = {},
+    lost = () => SF.dead > 0 || shipHull() <= 0,
+    won = () => SF.came && SF.foes.length && SF.foes.every(e => e.dead);
+  run(20, () => (SF.came ? false : undefined));
+  const by = {}, // what took the plates: a pattern's colour, a seeker, a ram
+    sh0 = shipHit,
+    yh0 = slugHitsYou;
+  let bolt = null;
+  slugHitsYou = (s, d, step) => ((bolt = s), yh0(s, d, step));
+  shipHit = (a, d, big, from) => {
+    const k = big
+      ? "seeker"
+      : from
+        ? Object.keys(VOLLEY.rgb).find(k => String(VOLLEY.rgb[k]) === String(bolt.rgb)) || "bolt"
+        : "ram";
+    const n = platesLeft();
+    sh0(a, d, big, from);
+    if (platesLeft() < n) by[k] = (by[k] || 0) + n - platesLeft();
+  };
+  const t = run(180, tt => {
+    if (MODE !== "ship" || lost() || won()) return false;
+    if (weave) return botWeave(tt, state);
+    state.dodgeCd = 1;
+    botFlight(tt, state);
+    PAD.ship.mx = 0;
+  });
+  return {
+    bot: weave ? "weaves" : "straight",
+    t: Math.round(t),
+    won: won(),
+    plates: platesLeft(),
+    grazes: SH.grazes || 0,
+    left: SF.foes.filter(e => !e.dead).length,
+    by: JSON.stringify(by),
   };
 };
 // one fight, inside the page
@@ -41,7 +85,7 @@ const play = ([what, idle]) => {
     const log = [],
       sh0 = shipHit,
       state = {};
-    shipHit = (a, d, bg) => (log.push([+AMBU.t.toFixed(1), Math.round(d)]), sh0(a, d, bg));
+    shipHit = (a, d, bg) => (sh0(a, d, bg), log.push([+AMBU.t.toFixed(1), platesLeft()])); // [seconds, plates left after it]
     run(300, tt => {
       if (MODE !== "ship" || SF.dead > 0 || shipHull() <= 0) return false;
       if (idle) return void ((keys.KeyW = true), (keys.KeyJ = false), (PAD.ship = { mx: 0, my: 0, lx: 0, ly: 0 }));
@@ -53,6 +97,7 @@ const play = ([what, idle]) => {
       dealt: Math.round(SF.foes.reduce((n, e) => n + e.max - Math.max(0, e.hull), 0)), // damage you did, of 260 a cutter
       kills: SF.foes.filter(e => e.dead).length,
       wave: AMBU.wave,
+      grazes: SH.grazes || 0,
     });
   } else {
     run(1.5);
@@ -91,7 +136,7 @@ const play = ([what, idle]) => {
   const b = await chromium.launch();
   const bots = fs.readFileSync(path.join(__dirname, "spacebot.js"), "utf8");
   for (let run = 0; run < RUNS; run++) {
-    for (const what of WHAT === "all" ? ["flight", "eva"] : [WHAT]) {
+    for (const what of WHAT === "all" ? ["flight", "eva"] : WHAT === "fight" ? ["straight", "weaves"] : [WHAT]) {
       const c = await b.newContext({ viewport: { width: 960, height: 540 } });
       await c.addInitScript(
         seed => {
@@ -103,11 +148,15 @@ const play = ([what, idle]) => {
       );
       const pg = await c.newPage();
       pg.on("pageerror", e => console.log("PAGE ERROR", e.message));
-      await pg.goto(URL + "#ambush=" + what);
+      await pg.goto(URL + (WHAT === "fight" ? "" : "#ambush=" + what));
       await pg.waitForTimeout(1200);
       await pg.evaluate(runner);
       await pg.addScriptTag({ content: bots });
-      const out = await pg.evaluate(`(${play})(${JSON.stringify([what, IDLE])})`);
+      const out = await pg.evaluate(
+        WHAT === "fight"
+          ? `(${duel})(${JSON.stringify([FIGHT, what === "weaves"])})`
+          : `(${play})(${JSON.stringify([what, IDLE])})`,
+      );
       console.log(what, IDLE ? "idle" : "bot", "run", run, JSON.stringify(out));
       await c.close();
     }

@@ -19,7 +19,7 @@ addShipType({
   temper: "reckless",
   skill: 0.4,
   chaff: 0,
-  guns: [{ p: "fan", nose: true, n: 1, n2: 3, gap: 0.05, cd: [1.2, 2], burst: 3, locked: true }],
+  guns: [{ p: "fan", nose: true, n: 3, n2: 5, gap: 0.055, cd: [1.2, 2], burst: 2, locked: true }],
 });
 addShipType({
   id: "cutter",
@@ -29,9 +29,9 @@ addShipType({
   skill: 0.6,
   chaff: 1,
   guns: [
-    { p: "fan", nose: true, n: 5, n2: 7, gap: 0.04, cd: [0.8, 1.3], burst: 3, locked: true },
-    { p: "sweep", nose: true, n: 22, len: 0.9, arc: 0.32, cd: [5, 8], range: 160 },
-    { p: "wall", nose: true, n: 7, hole: 2, gap: 0.032, speed: 50, cd: [7, 11], range: 160 },
+    { p: "fan", nose: true, n: 7, n2: 9, gap: 0.05, cd: [0.8, 1.3], burst: 3, locked: true },
+    { p: "sweep", nose: true, n: 34, len: 1.1, arc: 0.45, cd: [5, 8], range: 160 },
+    { p: "wall", nose: true, n: 9, hole: 3, gap: 0.034, speed: 46, cd: [7, 11], range: 160 },
   ],
 });
 addShipType({
@@ -77,7 +77,7 @@ addShipType({
   seekers: 2,
   salvo: 3,
   guns: [
-    { p: "fan", turret: true, n: 3, n2: 5, gap: 0.04, cd: [0.6, 1.4], locked: true },
+    { p: "fan", turret: true, n: 5, n2: 7, gap: 0.05, cd: [0.6, 1.4], locked: true },
     { p: "ring", turret: true, n: [16, 24], r: [0.07, 0.14], speed: 55, charge: 0.6, cd: [5, 7], range: 200 },
     { p: "spiral", turret: true, len: 2.2, rate: 14, arms: [3, 4], r: [0.06, 0.16], spin: [3.2, -2.4], speed: 50, cd: [6, 9] },
   ],

@@ -1,14 +1,14 @@
 // A clip of a space fight played by the bot (tools/spacebot.js), with the page's own HUD and toasts:
-//   node drift-game/tools/spaceclip.js flight|eva OUTDIR [--secs 15] [--seed 777] [--fps 30] [--size 1280x720]
+//   node drift-game/tools/spaceclip.js flight|eva|ID OUTDIR [--secs 15] [--seed 777] [--fps 30] [--size 1280x720]
 // flight: the ambush flight in the chase view from the cast-off until the runner is lost (or --secs). eva: the crossing,
-// from the lock opening until the fight is over (or --secs). Writes OUTDIR/NAME.mp4 and a still every 5 s. Needs ffmpeg.
+// from the lock opening until the fight is over (or --secs). ID: another ship fight (content/space/), with every Pilot perk. Writes OUTDIR/NAME.mp4 and a still every 5 s. Needs ffmpeg.
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const URL = "file://" + path.resolve(__dirname, "../index.html");
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
-const WHAT = process.argv[2] === "eva" ? "eva" : "flight",
+const WHAT = process.argv[2] || "flight",
   OUT = process.argv[3] || "/tmp/spaceclip",
   SECS = +arg("--secs", 0),
   FPS = +arg("--fps", 30),
@@ -24,10 +24,10 @@ const WHAT = process.argv[2] === "eva" ? "eva" : "flight",
   }, +arg("--seed", 777));
   const pg = await c.newPage();
   pg.on("pageerror", e => console.log("PAGE ERROR", e.message));
-  await pg.goto(URL + "#ambush=" + WHAT);
+  await pg.goto(URL + (["eva", "flight"].includes(WHAT) ? "#ambush=" : "#ship=") + WHAT);
   await pg.waitForTimeout(1200);
   await pg.addScriptTag({ content: fs.readFileSync(path.join(__dirname, "spacebot.js"), "utf8") });
-  const file = path.join(OUT, WHAT === "eva" ? "spacewalk-fight.mp4" : "ambush-flight.mp4");
+  const file = path.join(OUT, { eva: "spacewalk-fight.mp4", flight: "ambush-flight.mp4" }[WHAT] || WHAT + ".mp4");
   const ff = spawn(
     "ffmpeg",
     ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-"].concat([
@@ -52,9 +52,11 @@ const WHAT = process.argv[2] === "eva" ? "eva" : "flight",
         window.bs = window.bs || { t0: null };
         TIME += 1 / 60;
         FDT = 1 / 60;
-        if (what === "flight") {
-          if (SF.came) botFlight((bs.t0 ??= TIME) && TIME - bs.t0, bs);
-          if (MODE !== "ship" || SF.dead > 0) return true;
+        if (what !== "eva") {
+          if (what !== "flight" && !f)
+            for (const k of ["shipLock", "shipDodge", "shipSeekers", "shipChaff", "shipPerfect"]) addMod("bot", k, { add: 1 });
+          if (SF.came) botWeave((bs.t0 ??= TIME) && TIME - bs.t0, bs);
+          if (MODE !== "ship" || SF.dead > 0 || (what !== "flight" && SF.came && SF.foes.every(e => e.dead))) return true;
         } else {
           if (EF.came) botEva((bs.t0 ??= TIME) && TIME - bs.t0);
           if (EF.dead > 0 || (EF.foes.length && EF.foes.every(e => e.dead))) return true;

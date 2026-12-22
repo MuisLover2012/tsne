@@ -178,12 +178,13 @@
       view: "chase", // the view slides out behind her once she is clear of the berth, unless you picked one yourself (V, any time)
       slide: 1.2, // seconds after that
       hull: 50, // her hull here (SHIP.max, 400, in other fights): she is a freighter's runner, not a fighter
-      dmgMul: 1.5, // their bolts and seekers hit this many times harder than in other fights
-      mercy: 1.6, // after a hit the next bolts pass through this long (SHIP.mercy, 0.25 s): a volley costs one hit, not the hull
-      // what each hit takes: under this share of her hull a part of her is shot off (SHIPS.runner.spots; js/17g-spacefx.js shipShed)
+      plates: 5, // ...and it holds 5 hits (8 in other fights): every bolt that finds her middle takes one, however hard
+      mercy: 1.2, // after a hit the next bolts pass through this long (SHIP.mercy, 1 s): a volley costs one plate, not all of them
+      // what the hits tear off: under this share of her hull a part of her is shot off (SHIPS.runner.spots; js/17g-spacefx.js shipShed):
+      // the first hit takes a gun, the third an engine
       shed: [
-        [0.75, "gunR"],
-        [0.4, "engineR"],
+        [0.9, "gunR"],
+        [0.5, "engineR"],
       ],
       peel: 2.1, // ...and then they break off toward their own ship for this long, and come round again
       // they ask first (`words`: seconds into the call you know what they want), and hold their fire for `wait` seconds more: slower than
@@ -316,12 +317,12 @@
     big: AMBUSH_DATA.flight.big,
     shed: AMBUSH_DATA.flight.shed,
     hull: AMBUSH_DATA.flight.hull,
-    dmgMul: AMBUSH_DATA.flight.dmgMul,
+    plates: AMBUSH_DATA.flight.plates,
     mercy: AMBUSH_DATA.flight.mercy,
     ships: [
       // (all of them come off their big ship: `from`, a place on it; the first two go past you, one on each side)
-      { type: "cutter", model: "raider", from: [34, -9, 3], pass: -1, skill: 0.85, hull: 260 },
-      { type: "cutter", model: "raider2", from: [30, 11, 3], pass: 1, skill: 0.85, hull: 260 },
+      { type: "cutter", model: "raider", from: [34, -9, 3], pass: -1, skill: 0.85 },
+      { type: "cutter", model: "raider2", from: [30, 11, 3], pass: 1, skill: 0.85 },
       { type: "lancer", model: "cutter", from: [-6, 0, 14], after: 14 },
       { type: "dart", model: "raider", from: [8, 15, 4], after: 20 },
       { type: "dart", model: "raider2", from: [8, -15, 4], after: 20 },
@@ -329,8 +330,8 @@
     // each time all are down, the next wave comes out of the dark (js/18z-ambush.js)
     waves: [
       [
-        { type: "cutter", model: "raider", from: [30, -12, 4], skill: 0.9, hull: 300 },
-        { type: "cutter", model: "raider2", from: [30, 12, 4], skill: 0.9, hull: 300 },
+        { type: "cutter", model: "raider", from: [30, -12, 4], skill: 0.9 },
+        { type: "cutter", model: "raider2", from: [30, 12, 4], skill: 0.9 },
         { type: "reaver", from: [-8, 0, 14] },
       ],
       [
