@@ -1302,12 +1302,12 @@ const LIMP = {
   head: [0.25, -0.5, 0.12],
   legs: [
     [
-      [-4.6, 4.2, 14],
-      [-6.6, 6.2, 4.4],
+      [-4.7, 4.2, 14],
+      [-6.9, 6.2, 4.4],
     ],
     [
-      [4.6, 4.2, 14],
-      [6.6, 6.2, 4.4],
+      [4.7, 4.2, 14],
+      [6.9, 6.2, 4.4],
     ],
   ],
   arms: [
@@ -1476,7 +1476,13 @@ function actClips(sc, t) {
       ts = [
         ...ppl.slice(i + 1).filter(near),
         ...things.filter(near),
-        ...PROPS.filter(p => p.mm && !p.gone && !p.mm.thru && near({ b: p })).map(p => ({
+        ...PROPS.filter(
+          p =>
+            p.mm &&
+            !p.gone &&
+            !p.mm.thru &&
+            Math.hypot(p.x - A.b.x, p.y - A.b.y) < 0.4 + (Math.hypot(p.mm.X, p.mm.Y) * p.mm.s) / 2,
+        ).map(p => ({
           id: p.m,
           b: { m: p.mm, x: p.x, y: p.y, fa: p.fa || 0, oz: p.z || 0, lean: null },
         })),
@@ -1487,7 +1493,8 @@ function actClips(sc, t) {
       ts.map(q => q.b),
       k => (held.has(ts[k].id) ? grip : null),
     ).forEach((r, k) => {
-      if (r.n) out.push({ who: A.id, part: bodyPart(A.b.m, r.cell), into: ts[k].id, n: r.n, deep: r.deep });
+      const part = r.n && bodyPart(A.b.m, r.cell);
+      if (r.n && !(part === "hand" && held.has(ts[k].id))) out.push({ who: A.id, part, into: ts[k].id, n: r.n, deep: r.deep });
     });
   });
   return out;

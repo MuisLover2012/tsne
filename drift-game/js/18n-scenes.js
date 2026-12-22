@@ -85,7 +85,7 @@ then opening1b
 hide guards
 ambience club
 music smoky at 11.8 6.1
-cast you  = you at 5 3.62 face N pose perch+slump name "Runner"
+cast you  = you at 4.985 3.61 face N up .012 pose perch+slump name "Runner"
 cast hood = look "{'suit':15,'dark':0,'cowl':15,'acc':15,'coat':true,'mask':'wrap','maskc':15,'belt':0,'skin':13,'glove':0,'clasp':4}" at 0.4 6.5 face E hidden name "Stranger" voice muffled
 cast pkg  = prop package at 0.4 6.5 0.4 hidden
 mark stand 4.45 3.7
@@ -99,7 +99,7 @@ cast horn = look "{'suit':15,'dark':0,'acc':2,'skin':12,'hair':0,'style':'buzz',
 cast bassp = look "{'suit':0,'dark':15,'acc':3,'skin':4,'hair':15,'style':'long'}" at 12.35 7.3 face W up .125
 cast drum = look "{'suit':14,'dark':0,'acc':13,'skin':4,'hair':0,'style':'ponytail','hand':'brushes'}" at 12.75 6.3 face W pose sit up .125
 # the room: at the bar, at the tables, in the booths, by the stage
-cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true,'hand':'glass'}" at 8.5 3.62 face N pose perch+bar
+cast p1   = look "{'suit':14,'dark':0,'acc':3,'skin':12,'hair':15,'style':'long','coat':true,'hand':'glass'}" at 8.5 3.61 face N up .012 pose perch+bar
 cast p2   = look "{'suit':7,'dark':15,'acc':13,'skin':4,'hair':0,'style':'bald','collar':'high'}" at 9.45 3.62 face NW pose perch+bar
 cast smk  = look "{'suit':2,'dark':0,'acc':13,'skin':12,'hair':0,'style':'bun','hand':'cig'}" at 7.28 5.4 face W pose sit
 cast p3   = look "{'suit':15,'dark':14,'acc':2,'skin':13,'hair':14,'style':'buzz','hood':14,'hand':'glass'}" at 3.92 5.7 face E pose sit
@@ -163,7 +163,7 @@ cast lean = look "{'suit':15,'dark':0,'acc':3,'skin':4,'hair':0,'style':'buzz','
 22.2  hood walk to 1.9 6.5 speed .4
 # heads turn in the booth as it passes
 23.6  cam at 4.75 7.35 h .5 look 3.7 8.45 .45 zoom 1.5
-23.8  b2 pose sit
+23.8  b2 pose sit+rest
 24.3  b1 pose sit
 25.2  b1 look at hood
 25.2  b2 look at hood

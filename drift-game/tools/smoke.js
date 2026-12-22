@@ -6592,6 +6592,47 @@ hide people
         lookOf.patina,
       lookOf,
     );
+    // people: a face at twice the detail (an eye has a white, an iris and a lid, also in a turned head), skin in its own tones, a
+    // spot to face is a spot and not degrees, arms alone in a loop keep a seated body in its seat, and nobody in a life scene
+    // cuts more than 4 cm into furniture, a stall or each other
+    const folk = await iv(() => {
+      const r = {},
+        look = { skin: 4, suit: 9, dark: 8, acc: 4, hair: 0, style: "short" },
+        shown = m => new Set([...m.faces].filter((v, i) => i % 6 === 5).map(v => v & 63));
+      r.skin = shade(fleshCode(4), 0, 0, 0) >= XS && fleshCode(15) === 15 && FLESH.rgb.length * NL + XS === XN && XN <= 2047;
+      r.eyes = [undefined, [0.4, 0.2, 0]].every(h => {
+        const c = shown(voxPerson(look, "idle", undefined, h, h && {}));
+        return c.has(FLESH.white) && c.has(FLESH.line) && c.has(fleshCode(4)) && ![...c].some(v => v > 32 + FLESH.rgb.length);
+      });
+      const words = "look 3 4 5".split(" ").slice(1);
+      r.spot =
+        posWords(words, 0, "face").p.y === 4 &&
+        posWords(["36", "pose"], 0, "face").p.deg === 36 &&
+        posWords(words, 0, true).p.deg === 3;
+      r.bad = [];
+      for (const id of ["berth-row", "dry-cell", "shop-clinic", "docks", "well"]) {
+        introGo(id);
+        if (window.gc) gc(); // every level's textures at once would fill the memory
+        for (const L of LIFE.list)
+          for (const c of actClips(L.sc, L.sc.dur * 0.4))
+            if (c.deep > 4) r.bad.push(`${id} ${L.id}: ${c.who}'s ${c.part} into ${c.into} ${c.deep} cm`);
+        if (id !== "dry-cell") continue;
+        const sc = lifeOf("musician").sc,
+          s = actorAt(sc, "mu", 2),
+          B = castBody(sc, "mu", s, 2),
+          st = PROPS.find(p => p.m === "stoolHigh"),
+          at = { m: st.mm, x: st.x, y: st.y, fa: 0, oz: st.z, lean: null };
+        r.seated = s.loop.poses.every(p => p.startsWith("sit+"));
+        // someone standing right through a thin seat is deep in it, however thin it is
+        r.thin = clipDepths({ ...B, m: voxPerson(look, "idle"), oz: 0.156 }, [at])[0].deep > 10;
+      }
+      return r;
+    });
+    check(
+      "people: real eyes and skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
+      folk.skin && folk.eyes && folk.spot && folk.seated && folk.thin && !folk.bad.length,
+      folk,
+    );
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
     const market = await iv(() => {
       const r = {};
@@ -8024,7 +8065,8 @@ hide people
           if (a.prop || a.item || a.ship) continue;
           for (let t = 0; t <= q.dur; t += 0.25) {
             const s = actorAt(q.sc, id, t);
-            if (s.vis && !s.down && propAt(s.x, s.y, 0.12)) hits++;
+            // (knees belong under a table: seated people are measured by the 4 cm check of the life scenes)
+            if (s.vis && !s.down && !/^sit/.test(s.pose) && propAt(s.x, s.y, 0.12)) hits++;
           }
         }
       r.scenesClear = hits === 0;

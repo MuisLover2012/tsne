@@ -180,3 +180,7 @@ Each layer only uses the ones below it.
 - [x] **The dock's depth (sem: "the dock feels so flat").** Real 3D ships, piers, frames and cranes outside the glass and overhead in the
   bay (`13v-yard`, `13w-yardkit`, level key `yard`), open rails over the gulf, containers in it; the painted ships are gone.
   Next (another thread): boarding Runner Seven with the man and flying her out of the bay yourself, no cut scene.
+- [x] **Faces and clipping (sem: "fix all sprite glitches like weird looking faces or clipping through tables and chairs").** Faces at
+  twice the detail with real eyes and skin tones; chair seats lowered to a seated body's height, a slim foot on the round tables;
+  seated people stay in their seats in a loop; stall keepers stand clear of their counters; `face X Y` faces the spot (57 people in
+  the Well and the docks looked the wrong way). A stricter clip measure, and smoke checks every life scene at 4 cm.

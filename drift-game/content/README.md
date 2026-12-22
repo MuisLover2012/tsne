@@ -112,7 +112,7 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `desk` | 0.55 x 0.25 x 0.34 | fixed desk 1.2 m, 0.75 high, drawer pedestal, pale top |
 | `deskLamp` (thru) | 0.19 x 0.16 x 0.22 | desk lamp; stand it on the desk with `z` 0.34 |
 | `wallShelf` (thru) | 0.45 x 0.11 x 0.14 | shelf 1 m long with books, a charge pack and a cup; hang with `z` |
-| `chairS` | 0.19 x 0.19 x 0.39 | plain steel chair, seat 0.45 m |
+| `chairS` | 0.19 x 0.19 x 0.39 | plain steel chair, seat 0.42 m |
 | `armchair` | 0.38 x 0.38 x 0.38 | plum cloth armchair, seat 0.42 m |
 | `rug` (thru) | 0.69 x 0.45 x 0.02 | flat woven rug 1.5 x 1.0 m |
 | `locker`, `lockerB` | 0.23 x 0.25 x 0.86 | painted steel locker 1.9 m, louvres, handle, number plate |
@@ -133,8 +133,8 @@ fittings on a wall with `z` (cells up), and a rug flat on the floor. Place a `[m
 | `barRound` | 1.0 x 1.0 x 0.52 | quarter of the round bar (outer radius 1 cell, 0.3 thick), top 1.1 m, foot rail, glow under the top. The ring centre is the corner of its box: for a ring centre C use `[C+.5,C+.5,0]`, `[Cx-.5,Cy+.5,PI/2]`, `[Cx-.5,Cy-.5,PI]`, `[Cx+.5,Cy-.5,-PI/2]`. Its box blocks the empty corners too |
 | `barStool` | 0.19 x 0.19 x 0.38 | stool, seat 0.75 m |
 | `backShelf` | 1.0 x 0.16 x 0.91 | back bar: cabinet, mirror, three shelves of bottles, warm light on top |
-| `tableR` | 0.33 x 0.33 x 0.34 | round bar table 0.7 m on one foot |
-| `chairB` | 0.20 x 0.20 x 0.41 | bar chair, seat 0.45 m |
+| `tableR` | 0.33 x 0.33 x 0.34 | round bar table 0.7 m on one foot (people at it sit 0.24 from its middle) |
+| `chairB` | 0.20 x 0.20 x 0.41 | bar chair, seat 0.42 m |
 | `riser` | 1.0 x 1.0 x 0.14 | low stage 0.3 m (the old wide one is `riserWide`, used by runners-deck) |
 | `stoolHigh` | 0.17 x 0.17 x 0.30 | musician's stool, seat 0.65 m |
 | `micStand` | 0.22 x 0.19 x 0.72 | mic stand 1.5 m |

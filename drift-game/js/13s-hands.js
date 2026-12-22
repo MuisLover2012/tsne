@@ -682,7 +682,7 @@ function fillFaces(f, N, shades, l) {
     }
     if (near < 0 || offView(QUAD)) continue;
     const c = f[k + 5] & 63;
-    fillPoly(QUAD, c, c >= 16 ? 0.02 : l + shades[dir] + (f[k + 5] >> 6) * 0.2);
+    fillPoly(QUAD, c, c >= 16 && c < 32 ? 0.02 : l + shades[dir] + (f[k + 5] >> 6) * 0.2);
   }
 }
 // draw an arm: forearm from its elbow to its wrist, the hand, what it holds. lh: the gun's forend (0 with none)

@@ -91,7 +91,7 @@ void main() {
     uint wv = texelFetch(uWashFB, p, 0).r;
     vec3 w = texelFetch(uWashL, ivec2(int(wv), 0), 0).rgb; // the warm wash (18r washLight)
     c += w;
-    if (uLampOn == 1 && int(wv) > 15 && int(wv) < ${XE}) {
+    if (uLampOn == 1 && int(wv) > 15 && (int(wv) < ${XE} || int(wv) >= ${XS} && int(wv) < ${XN})) {
       // where in the level this pixel is, and the lamps' light there
       float D = texelFetch(uDep, p, 0).r, u = (float(x) + 0.5) / float(uW) * 2.0 - 1.0;
       ivec2 t = ivec2(floor((uCam.xy + (uCam.zw + uPlane.xy * u) * D) * float(uLR) + vec2(uDoff[((y & 3) << 2) | (x & 3)], uDoff[((x & 3) << 2) | (y & 3)])));
