@@ -210,9 +210,9 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
             put(x0, x1, cy + Math.min(j * u0, j * u1) * r, cy + Math.max(j * u0, j * u1) * r, cz + Math.min(k * v0, k * v1) * r, cz + Math.max(k * v0, k * v1) * r, tone(j, k)); // prettier-ignore
   };
   // a drive with its mouth at x, round (cy, cz): a burnt and chipped lip, rings stepping in and back with a rib down each
-  // side, the black throat, a dull ember a long way in; `gap` [j, k]: a plate is gone from that corner and its ribs show
+  // side, the black throat, the cold pilot light a long way in; `gap` [j, k]: a plate is gone from that corner and its ribs show
   const bell = (x, cy, cz, r, gap) => {
-    const burn = (j, k) => [1, 13, 13, 8, 0, 13, 13, 12, 1][(k + 1) * 3 + j + 1]; // bare steel, pale on top, burnt rust and blue-black
+    const burn = (j, k) => [14, 13, 13, 13, 0, 13, 13, 13, 14][(k + 1) * 3 + j + 1]; // worn steel, darker at two corners
     ring(x, x + 0.26, cy, cz, r, r * 0.16, burn, gap); // the lip
     for (const [u, v, c] of [
       [0.3, 0.87, 0], // bites out of the edge, raw rust where it flaked
@@ -220,7 +220,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
       [-0.2, -0.95, 3],
     ])
       put(x - 0.015, x, cy + u * r, cy + (u + 0.12) * r, cz + v * r, cz + (v + 0.12) * r, c);
-    ring(x + 0.24, x + 0.62, cy, cz, r * 0.86, r * 0.15, 14, gap);
+    ring(x + 0.24, x + 0.62, cy, cz, r * 0.86, r * 0.15, 1, gap); // heat-stained brown
     ring(x + 0.58, x + 0.95, cy, cz, r * 0.73, r * 0.14, 15);
     ring(x + 0.9, x + 1.3, cy, cz, r * 0.6, r * 0.13, 8);
     ring(x + 0.26, x + 1.6, cy, cz, r * 0.95, r * 0.13, 15, gap); // the casing, back into the pod
@@ -246,8 +246,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
           v = k * r * (out - 0.04);
         put(x + d0, x + d1, cy + u - (j ? 0.05 : 0.035), cy + u + (j ? 0.05 : 0.035), cz + v - (k ? 0.05 : 0.035), cz + v + (k ? 0.05 : 0.035), 13); // prettier-ignore
       }
-    put(x + 1.24, x + 1.28, cy - 0.18, cy + 0.18, cz - 0.18, cz + 0.18, 18);
-    put(x + 1.22, x + 1.24, cy - 0.08, cy + 0.08, cz - 0.1, cz + 0.05, 20);
+    ring(x + 1.2, x + 1.27, cy, cz, r * 0.33, r * 0.09, 23); // the cold pilot light, a long way in
+    put(x + 1.22, x + 1.27, cy - 0.06, cy + 0.06, cz - 0.06, cz + 0.06, 26);
     if (!gap) return;
     const [j, k] = gap;
     for (const [u, v] of [
@@ -432,13 +432,13 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   // ---- the hatch: a yellow frame, its hazard flanks, a grab rail, the leaf with its wheel and port ----
   const Y = 4;
   for (const [x0, x1, z0, z1] of [
-    [17.74, 18, 1.98, 2.34],
-    [17.74, 18, 2.36, 2.9],
-    [17.74, 18, 2.92, 3.3],
-    [19, 19.26, 1.98, 2.62],
-    [19, 19.26, 2.64, 3.3],
-    [18, 18.55, 3.1, 3.3],
-    [18.57, 19, 3.1, 3.3],
+    [17.74, 18.02, 1.98, 2.34], // (a hair into the opening: the wall of a level it is built into ends right there)
+    [17.74, 18.02, 2.36, 2.9],
+    [17.74, 18.02, 2.92, 3.3],
+    [18.98, 19.26, 1.98, 2.62],
+    [18.98, 19.26, 2.64, 3.3],
+    [18, 18.55, 3.09, 3.3],
+    [18.57, 19, 3.09, 3.3],
   ])
     put(x0, x1, 14.3, 14.5, z0, z1, Y);
   put(17.74, 17.9, 14.29, 14.3, 2.36, 2.5, 14);
@@ -508,7 +508,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(14.2, 14.95, C, C + 0.016, 3.34, 3.38, 0);
   tag(side, "podN");
   // ---- what is left on her where the north engine and the north gun were torn off: the pylon's end burnt black, bent ribs,
-  // pipes cut short, cables and a flap of her own skin hanging, the skin round the hole scorched, edges still hot ----
+  // pipes cut short, cables and a flap of her own skin hanging, the skin round the hole scorched. It hangs over the way out of her
+  // hatch (x 18 to 19): over there nothing comes lower than the pylon itself, the long pieces hang to both sides ----
   const torn = boxes.length;
   // a line of boxes `w` thick from point to point, straight along one axis at a time: a rib, a pipe, a cable
   const line = (w, c, ...at) => {
@@ -519,36 +520,34 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     }
   };
   put(16.5, 20.15, 12.84, 12.92, 3.26, 3.86, 0); // the end of the pylon, black
-  for (const [x, y, z, hot] of [
-    [16.55, 12.15, 3.0, 1],
-    [17.3, 11.9, 3.45],
-    [18.15, 12.3, 2.75, 1],
-    [19.05, 11.8, 3.2],
-    [19.75, 12.35, 2.9, 1],
-  ]) {
-    line(0.13, 14, [x, 12.9, 3.65], [x, y, 3.65], [x, y, z]); // a rib, torn out and bent down
-    if (hot) put(x - 0.12, x + 0.12, y - 0.12, y + 0.12, z - 0.18, z - 0.06, 18);
-  }
+  for (const [x, y, z] of [
+    [16.6, 12.15, 3.05],
+    [17.3, 11.95, 3.82],
+    [18.15, 12.35, 3.46],
+    [19.05, 11.85, 3.84],
+    [20.0, 12.3, 2.95],
+  ])
+    line(0.12, 14, [x, 12.9, 3.65], [x, y, 3.65], [x, y, z]); // a rib, torn out and bent
   for (const [x, z, y, c] of [
-    [16.95, 3.38, 12.2, 3],
-    [17.8, 3.2, 12.5, 7],
-    [18.55, 3.5, 12.1, 13],
-    [19.4, 3.15, 12.4, 4],
+    [16.95, 3.42, 12.25, 3],
+    [17.75, 3.4, 12.5, 7],
+    [18.6, 3.52, 12.2, 13],
+    [19.45, 3.4, 12.45, 4],
   ]) {
-    line(0.2, c, [x, 12.9, z], [x, y, z]); // a pipe, cut short
-    put(x - 0.07, x + 0.07, y - 0.12, y - 0.1, z - 0.07, z + 0.07, 0);
+    line(0.16, c, [x, 12.9, z], [x, y, z]); // a pipe, cut short
+    put(x - 0.05, x + 0.05, y - 0.1, y - 0.08, z - 0.05, z + 0.05, 0);
   }
-  line(0.08, 2, [17.45, 12.9, 3.6], [17.45, 12.55, 3.6], [17.45, 12.55, 2.3], [17.8, 12.55, 2.3], [17.8, 12.55, 1.45]); // cables, hanging
-  line(0.06, 4, [18.9, 12.9, 3.6], [18.9, 12.3, 3.6], [18.9, 12.3, 2.05], [18.6, 12.3, 2.05], [18.6, 12.3, 1.75]);
-  line(0.07, 13, [16.75, 12.9, 3.6], [16.75, 12.7, 3.6], [16.75, 12.7, 1.9]);
+  line(0.08, 2, [16.35, 13.2, 3.6], [16.35, 12.6, 3.6], [16.35, 12.6, 2.35], [16.1, 12.6, 2.35], [16.1, 12.6, 1.5]); // cables, hanging
+  line(0.07, 13, [16.75, 12.9, 3.6], [16.75, 12.7, 3.6], [16.75, 12.7, 2.2]);
+  line(0.06, 15, [20.35, 13.2, 3.6], [20.35, 12.4, 3.6], [20.35, 12.4, 2.05], [20.6, 12.4, 2.05], [20.6, 12.4, 1.7]);
   for (const [x0, x1, z0, z1, c] of [
-    [19.55, 20.45, 2.7, 3.3, 14], // a flap of the pod's own skin, hanging by a corner
-    [19.8, 20.7, 2.15, 2.7, 14],
-    [20.1, 20.85, 1.75, 2.15, 15],
-    [19.85, 20.6, 2.42, 2.62, 3],
+    [20.75, 21.65, 2.7, 3.3, 14], // a flap of the pod's own skin, hanging by a corner
+    [21.0, 21.9, 2.15, 2.7, 14],
+    [21.3, 22.05, 1.75, 2.15, 15],
+    [21.05, 21.8, 2.42, 2.62, 3],
   ])
     put(x0, x1, c === 3 ? 12.02 : 12.05, c === 3 ? 12.11 : 12.12, z0, z1, c);
-  line(0.1, 15, [20.05, 12.9, 3.6], [20.05, 12.09, 3.6], [20.05, 12.09, 3.25]); // what the flap hangs by
+  line(0.1, 15, [20.1, 12.9, 3.7], [21.2, 12.9, 3.7], [21.2, 12.09, 3.7], [21.2, 12.09, 3.25]); // what the flap hangs by
   // scorched skin round the hole, burnt through the orange band, raw rust at its ragged rim
   for (const [x0, x1, z0, z1, c] of [
     [16.45, 17.25, 2.55, 4.2, 0],
@@ -560,8 +559,6 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     [19.55, 20.1, 2.15, 2.4, 1],
   ])
     put(x0, x1, H.y0 - 0.1, H.y0 - 0.09, z0, z1, c);
-  put(16.6, 17.75, 12.8, 12.84, 3.24, 3.32, 18); // the cut edge, still hot in two places
-  put(18.75, 19.6, 12.8, 12.84, 3.1, 3.19, 18);
   tag(torn, "stub:engineR");
   const spar = boxes.length;
   put(22.6, 25.8, 11.95, 13.0, 3.22, 3.27, 0); // the wing's underside, burnt
