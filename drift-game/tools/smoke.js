@@ -11,7 +11,7 @@ const SHOTS = process.argv.includes("--shots");
 //   --only intro,lift   run just those sections        --list   print the section names
 //   --timing            print the elapsed seconds before each check
 //   --until "text"      stop a section right after the first check whose name contains the text (quick tries)
-const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck", "stairs"];
+const SECTIONS = ["core", "gpu", "editor", "intro", "lift", "speed", "deck", "stairs", "battle"];
 const argAfter = f => {
   const i = process.argv.indexOf(f);
   return i > 0 ? process.argv[i + 1] : null;
@@ -10182,6 +10182,151 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     );
     check("stairs: no page errors", serrs.length === 0, serrs.slice(0, 2));
     await sc.close();
+  });
+  await section("battle", async () => {
+    // ---- the battle over their open deck (17y-skyfight, content/space/deck-battle.js; its light is 17x hullLight) ----
+    const bc = await ctx(),
+      bp = await bc.newPage(),
+      berrs = [];
+    bp.on("pageerror", e => berrs.push(e.message));
+    await bp.goto(URL + "#deck");
+    await bp.waitForTimeout(500);
+    const stages = await bp.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+      INTRO.on = false;
+      ambGo("their-deck");
+      MODE = "walk";
+      ENEMIES = [];
+      window.battleSim = (sec, x, y, a = 0) => {
+        for (let i = 0; i < sec * 60; i++) {
+          TIME += FDT = 1 / 60;
+          if (x !== undefined) Object.assign(P, { x, y, a, vx: 0, vy: 0 });
+          updWalk(1 / 60);
+          if (i % 40 === 0) renderWalk();
+        }
+      };
+      const r = {},
+        up = () => SKYF.guns.filter(g => g.up > 0.8).length;
+      S.hp = S.maxHp = 100;
+      skyFight("far");
+      battleSim(3, 30, 30);
+      r.far = SKYF.ships.length === 0 && up() === 0 && SKYF.parked.every(p => !p.gone);
+      skyFight("lamps");
+      battleSim(7, 57, 31, -0.3);
+      r.row = SKYF.line.length === DECK_BATTLE.line.n && SKYF.line.every((l, i) => i > 3 || lineAt(l)[2] > 8);
+      r.beams = skyLights().filter(l => l.spot).length;
+      r.quiet = SKYF.bolts.length === 0;
+      // a searchlight brightens the deck's own plates, which keep no depth
+      renderWalk();
+      deckDraw(() => {
+        const was = FB.slice();
+        hullLight([{ spot: [64, 0, 27], to: [64, 30, 1], wide: 0.08, k: 5 }]);
+        r.pool = 0;
+        for (let i = 0; i < W * H; i++) if (COVER[i] && !(ZBUF[i] > 0) && FB[i] !== was[i]) r.pool++;
+      });
+      skyFight("near");
+      battleSim(9, 62, 31);
+      r.near = { ships: SKYF.ships.length, guns: up(), gone: SKYF.parked.every(p => p.gone), rounds: SKYF.bolts.length };
+      r.hp = S.hp;
+      skyFight("after");
+      battleSim(10, 62, 31);
+      r.after = up() === 0;
+      skyFight("");
+      r.clear = !SKYF.ships.length && !SKYF.bolts.length && !SKYF.puffs.length && SKYF.parked.every(p => !p.gone);
+      return r;
+    });
+    check(
+      "battle: far off first; a row of lamps rises with three beams on the deck and nothing fires; then guns, raiders and patrol, and none of it hurts you by itself; it can be cleared away",
+      stages.far &&
+        stages.row &&
+        stages.beams === 3 &&
+        stages.quiet &&
+        stages.pool > 300 &&
+        stages.near.ships >= 8 &&
+        stages.near.guns === 6 &&
+        stages.near.gone &&
+        stages.near.rounds > 20 &&
+        stages.hp === 100 &&
+        stages.after &&
+        stages.clear,
+      stages,
+    );
+    const runs = await bp.evaluate(() => {
+      const D = DECK_BATTLE.run,
+        run = (x, y, a, b, foe) => {
+          skyFight("");
+          S.hp = 100;
+          P.iv = 0;
+          const e = foe ? ENEMIES[ENEMIES.push(mkFoe({ x: foe[0], y: foe[1], k: "guard" })) - 1] : null,
+            hp = e && e.hp;
+          deckStrafe({ a, b, w: 3.4 });
+          battleSim(D.warn - 0.05, x, y);
+          const early = 100 - S.hp;
+          battleSim(2.4, x, y);
+          ENEMIES = [];
+          return { early, hurt: 100 - S.hp, foe: e ? hp - Math.max(0, e.hp) : 0 };
+        };
+      return {
+        dmg: D.dmg,
+        hit: run(70, 31, [60, 31], [84, 31], [76, 31.4]),
+        beside: run(70, 33.6, [60, 31], [84, 31]),
+        // (behind the big stack of containers, which stands between you and the boat)
+        behind: run(78.6, 45, [60, 45], [94, 45]),
+      };
+    });
+    check(
+      "battle: a run of fire hurts you once if you stand in its strip, after the warning, and a guard too; not a step beside it, nor behind containers",
+      runs.hit.early === 0 &&
+        runs.hit.foe > 20 &&
+        runs.hit.hurt > 10 &&
+        runs.hit.hurt <= runs.dmg + 1 &&
+        runs.beside.hurt === 0 &&
+        runs.behind.hurt === 0,
+      runs,
+    );
+    const wreck = await bp.evaluate(() => {
+      skyFight("");
+      const fh = CUR.fh.slice(),
+        nav = NAV.slice(),
+        where = { at: [73, 17], rest: [96, 30], turn: 20 },
+        r = {},
+        same = () => fh.every((v, i) => v === CUR.fh[i]) && nav.every((v, i) => v === NAV[i]);
+      deckCrash(where);
+      battleSim(1, 60, 40);
+      r.falling = SKYF.crash.cells === null && same();
+      S.hp = 100;
+      Object.assign(P, { x: 88, y: 25.5, vx: 0, vy: 0 }); // in its way
+      battleSim(DECK_BATTLE.crash.time + DECK_BATTLE.crash.slide);
+      r.hurt = 100 - S.hp;
+      r.out = riseAt(P.x, P.y) < DECK_BATTLE.deck + 0.5;
+      r.cells = SKYF.crash.cells.length;
+      r.high = riseAt(96, 30);
+      r.nav = NAV[((30 * NAVR) | 0) * NW + ((96 * NAVR) | 0)] === 1;
+      skyFight("");
+      r.gone = same();
+      deckCrash({ ...where, done: true });
+      r.done = SKYF.crash.cells.length === r.cells && riseAt(96, 30) === r.high;
+      battleSim(0.5, 80, 31);
+      ambGo("their-deck");
+      r.fresh = !SKYF.crash && riseAt(96, 30) < DECK_BATTLE.deck + 0.5;
+      return r;
+    });
+    check(
+      "battle: the patrol ship that comes down takes you along once, and lies there as a real thing to hide behind, for the guards' ways too; it goes away with the battle and can be put back at once",
+      wreck.falling &&
+        wreck.hurt > 0 &&
+        wreck.hurt <= 31 &&
+        wreck.out &&
+        wreck.cells > 60 &&
+        wreck.high > 3 &&
+        wreck.nav &&
+        wreck.gone &&
+        wreck.done &&
+        wreck.fresh,
+      wreck,
+    );
+    check("battle: no page errors", berrs.length === 0, berrs.slice(0, 2));
+    await bc.close();
   });
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();
