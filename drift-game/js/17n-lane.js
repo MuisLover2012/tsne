@@ -235,7 +235,8 @@ function holdBerth(c, x, kind) {
       flankBox(c, x + s * 5.9 - 0.3, x + s * 5.9 + 0.3, 2.6, 3.2, o + 0.5, o + 0.9, 20, "blink"); // the lamps that turn while the door moves
       flankBox(c, x + s * 9.2 - 0.6, x + s * 9.2 + 0.6, -6, 7, 0.9, 1.7, 15); // braces out to the flank
     }
-    for (let i = 0; i < 7; i++) flankBox(c, x - 4.7 + i * 1.4, x - 3.9 + i * 1.4, 3.75, 4, o - 0.4, o + 0.4, c.R(i + 4000) > 0.2 ? 28 : 15); // worn tubes under the hood
+    for (let i = 0; i < 7; i++)
+      flankBox(c, x - 4.7 + i * 1.4, x - 3.9 + i * 1.4, 3.75, 4, o - 0.4, o + 0.4, c.R(i + 4000) > 0.2 ? 28 : 15); // worn tubes under the hood
     for (let i = 0; i < 9; i++) flankBox(c, x - 6.8 + i * 1.6, x - 6 + i * 1.6, -3, -2.5, o + 0.6, o + 0.75, i % 2 ? 15 : 4); // stripes on the sill
     for (let i = 0; i < 4; i++) flankBox(c, x - 1.8 + i * 1.05, x - 1.05 + i * 1.05, 6.9, 8.3, 0.9, 1.3, 20); // four bars: berth four
     return;
@@ -263,7 +264,17 @@ function flankKit(c, x, z, o0, k, boxes) {
 // start the lane for this fight (once, when the flight starts)
 function laneStart() {
   const D = laneOf();
-  Object.assign(LANE, { on: !!D, st: "lane", s: 0, v: 0, x0: 0, off: 0, ahead: Infinity, side: [0, 0], left: D ? D.burn.left : 0 });
+  Object.assign(LANE, {
+    on: !!D,
+    st: "lane",
+    s: 0,
+    v: 0,
+    x0: 0,
+    off: 0,
+    ahead: Infinity,
+    side: [0, 0],
+    left: D ? D.burn.left : 0,
+  });
   if (D && (!LANE.M || LANE.src !== D)) Object.assign(LANE, { M: holdModel(D.holdfast), src: D });
 }
 // clear of the Holdfast, by hand among the lamps: the prompt that lights the long burn (updFlight); true when it shows
@@ -344,7 +355,8 @@ function burnEnd() {
   emit("lane", { st: "done" });
 }
 // how much further ahead than their own place the things at the end of the lane are (Infinity: not in sight yet)
-const laneAhead = () => (!LANE.on || LANE.st === "done" ? 0 : LANE.st === "burn" && LANE.ahead < LANE.gone ? LANE.ahead : Infinity);
+const laneAhead = () =>
+  !LANE.on || LANE.st === "done" ? 0 : LANE.st === "burn" && LANE.ahead < LANE.gone ? LANE.ahead : Infinity;
 // the sky for this moment of the lane: the Concord's size, how far the ships of the fleet have slid past
 function laneSky() {
   const D = laneOf(),

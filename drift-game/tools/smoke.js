@@ -5189,7 +5189,7 @@ hide people
       return (performance.now() - t0) / 30;
     });
     check("frame time", ms < 30, { msPerFrame: +ms.toFixed(1) });
-    // the ambush flight starts in the chase view with its own small hull, and the raiders' bolts cost more of it (js/18z-ambush.js)
+    // the ambush flight starts at the helm inside her with its own small hull, and the raiders' bolts cost more of it (js/18z-ambush.js)
     const ambf = await ev(() => {
       resetRoom(0);
       ambFlight();
@@ -5202,8 +5202,8 @@ hide people
       return r;
     });
     check(
-      "ambush flight: chase view, hull 50, bolts hit harder, other fights keep their hull",
-      ambf.view === "chase" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
+      "ambush flight: from the helm inside her, hull 50, bolts hit harder, other fights keep their hull",
+      ambf.view === "cockpit" && ambf.max === 50 && ambf.hull === 50 && ambf.lost > ambf.bolt && ambf.after === ambf.norm,
       ambf,
     );
     // the boarding in first person (js/18z-ambush.js, content/life/ambush.js): hiding in the closet holds you and shows the louvres;
@@ -5416,7 +5416,8 @@ hide people
     const sky = await ev(() => {
       resetRoom(0);
       ambFlight();
-      DKS.t = dockEnd() + DOCK.burn; // skip the cast-off shot
+      BTH.on = false; // out in the lane already, seen from behind her
+      SH.view = "chase";
       SF.camBlend = null;
       for (let i = 0; i < 30; i++) {
         TIME += 1 / 60;
@@ -5444,52 +5445,61 @@ hide people
       sky.noSunName && sky.noWarmDisc && sky.hulls > 40 && sky.concordInView && sky.concordGlow,
       sky,
     );
-    // casting off: the dock shot backwards (clamps, out, onto the lane, the drive lit) in about 5 s, then you have the stick and
-    // the talk starts; the hours pass (black, a line, then the lamps are out and the Holdfast gone)
+    // the way out (17p, 17q, 17n): you sit in your own bridge in the shut hall, wake her, let go of the clamps, fly her out of the
+    // great door; the long burn runs on while you get up and walk her deck; at its end the raiders wait until you sit again
     const cast = await ev(() => {
       resetRoom(0);
-      const t0 = TIME,
-        r = {};
-      ambFlight();
-      r.shot = DKS.on && DKS.dir < 0;
-      r.noStickYet = AMBU.flyT === Infinity;
-      const step = () => {
-        TIME += 1 / 60;
-        FDT = 1 / 60;
-        MODES[MODE].upd(1 / 60);
-        MODES[MODE].draw(1 / 60);
-      };
-      while (DKS.on && TIME - t0 < 15) step();
-      r.shotSecs = +(TIME - t0).toFixed(1);
-      r.speed = Math.round(Math.hypot(SH.vx, SH.vy, SH.vz));
-      r.control = AMBU.flyT < Infinity && !DKS.on;
-      r.lit = LANE.lit && LANE.fort && LANE.buoys.length > 20;
-      let black = 0;
-      while (TIME - AMBU.flyT < 30 && SF.came !== true) {
-        step();
-        black = Math.max(black, +$("cutFade").style.opacity || 0);
-      }
-      r.black = black > 0.95;
-      r.after = !LANE.lit && !LANE.fort && LANE.buoys.length === AMBUSH_DATA.flight.lane.buoys.dead * 2;
-      r.readout = LANE.left;
+      AMBU.flying = false; // (the checks before this one flew)
+      ambQuest(true);
+      ambAboard();
+      const r = {},
+        text = () => ($("prompt").style.display === "none" ? "" : $("prompt").textContent),
+        until = (f, max) => {
+          for (let i = 0; i < max * 60 && !f(); i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            MODES[MODE].upd(1 / 60);
+          }
+          return f();
+        },
+        press = (re, max) => until(() => re.test(text()), max) && (promptCB(), true),
+        helm = () => CUR.things.find(t => t.n === AMBUSH_DATA.aboard.helm.n);
+      r.hall = LEVEL.id === "runner-launch" && !!CUR.out && berthShut();
+      helm().f();
+      r.seated = MODE === "ship" && BRG.on && BRG.held && bridgeView() && bridgePower() === 0;
+      r.wake = press(/Wake her up/, 2) && until(() => bridgePower() === 1, 3);
+      r.held = SH.vx === 0;
+      r.clamps = press(/clamps/, 4) && until(() => !BRG.held && BTH.door >= 1, 12);
+      keys.KeyW = true;
+      r.out = until(() => BTH.st === "out", 30);
+      r.behind = until(() => SH.view === "chase", 3); // the view slides out behind her
+      r.lane = until(() => /long burn/.test(text()), 20);
+      keys.KeyW = false;
+      toggleShipView();
+      r.burn = press(/long burn/, 1) && LANE.st === "burn" && BRG.held;
+      r.up = press(/Stand up/, 1) && MODE === "walk" && !BRG.on;
+      const s0 = LANE.s;
+      until(() => false, 1.5);
+      r.runs = LANE.s > s0 + 150;
+      r.over = until(() => LANE.st === "done", 45) && LANE.left === 2;
+      until(() => false, 6);
+      r.waits = !SF.came && Math.hypot(SH.vx, SH.vy) < 5;
+      r.mark = trackedStep().where() === AMBUSH_DATA.aboard.helm; // the compass leads back to the helm
+      helm().f();
+      r.sits = MODE === "ship" && BRG.on && !BRG.held;
+      r.come = until(() => SF.came, AMBUSH_DATA.flight.delay + 0.5) && SF.foes.some(e => Math.abs(e.x - SH.x) < 200);
+      r.dark = !(+$("cutFade").style.opacity > 0); // no black anywhere
       endFlight();
+      ambQuest(false);
+      AMBU.stage = 0;
+      AMBU.flying = false;
+      useLevel("training");
       resetRoom(0);
-      r.clean = !DKS.on && $("cutFade").style.display === "none";
       return r;
     });
     check(
-      "casting off: the dock shot backwards in 4 to 7 s, then the stick; the hours pass in the dark (lamps out, the Holdfast gone)",
-      cast.shot &&
-        cast.noStickYet &&
-        cast.shotSecs >= 4 &&
-        cast.shotSecs <= 7 &&
-        cast.speed === 24 &&
-        cast.control &&
-        cast.lit &&
-        cast.black &&
-        cast.after &&
-        cast.readout === 2 &&
-        cast.clean,
+      "the way out: wake her, let go, out of the great door by hand, the long burn runs while you walk your deck, the raiders wait for you",
+      Object.values(cast).every(Boolean),
       cast,
     );
     // the loss: at zero hull she is crippled, not gone: the drive dies, the raiders break off, their lamps come on, then the black and
@@ -5497,7 +5507,8 @@ hide people
     const crip = await ev(() => {
       resetRoom(0);
       ambFlight();
-      DKS.t = dockEnd() + DOCK.burn;
+      BTH.on = BRG.held = false; // out in the lane already, where the burn ends
+      SH.x = AMBUSH_DATA.flight.lane.burn.to;
       const blast = ambBlast;
       let n = 0;
       ambBlast = () => n++; // count the hand-over
@@ -5508,6 +5519,11 @@ hide people
       }
       SF.came || shipFightArrive();
       for (const e of SF.foes) e.wait = 0;
+      for (let i = 0; i < 40; i++) {
+        TIME += 1 / 60;
+        FDT = 1 / 60;
+        MODES[MODE].upd(1 / 60); // (they are on their way in)
+      }
       const r = {};
       shipHit(null, 60, true);
       r.crippled = !!SF.cripple && shipHull() <= 0 && SF.dead === 0;
@@ -5515,7 +5531,7 @@ hide people
       let glow0 = null,
         lamps = 0,
         away = false;
-      const d0 = Math.hypot(SF.foes[0].x - SH.x, SF.foes[0].y - SH.y, SF.foes[0].z - SH.z);
+      const leaves = e => (e.x - SH.x) * e.vx + (e.y - SH.y) * e.vy + (e.z - SH.z) * e.vz > 0;
       for (let i = 0; i < 60 * 5 && n === 0; i++) {
         TIME += 1 / 60;
         FDT = 1 / 60;
@@ -5524,7 +5540,7 @@ hide people
         glow0 = glow0 ?? CR.glow;
         lamps = Math.max(lamps, SF.lamps);
         if (i === 60 * 2) r.dead = CR.glow === 0;
-        if (i === 60 * 3) away = Math.hypot(SF.foes[0].x - SH.x, SF.foes[0].y - SH.y, SF.foes[0].z - SH.z) > d0;
+        if (i === 60 * 3) away = SF.foes.slice(0, 2).every(leaves); // (the two cutters; the others need longer to turn)
       }
       r.handed = n === 1;
       for (let i = 0; i < 60; i++) {
@@ -9205,8 +9221,8 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       Object.values(sets).every(Boolean),
       sets,
     );
-    // berth four (content/levels/berth-four.js, js/04l): walkable to the hatch and the great door, no way into the pit, and
-    // the lamps wake
+    // berth four (content/levels/berth-four.js, js/04l, the hall js/17q): down the stair to her hatch and along the catwalk, no way
+    // into the pit, the lamps wake; then walking aboard (js/18zc): him behind you, the hatch, the lock, her cabin
     const berth = await dp.evaluate(() => {
       useLevel("berth-four");
       const go = pts => {
@@ -9221,24 +9237,30 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
           return Math.hypot(P.x - x, P.y - y) < 0.3;
         },
         from = () => ([P.x, P.y] = LEVEL.arrive),
+        lit = () => LAMPS.filter(l => l.fl === "b4wake").reduce((n, l) => n + FLICKER.b4wake(TIME, l.seed), 0),
         r = {};
       from();
       r.hatch = go([
-        [9, 13.5],
-        [18.5, 13.5],
+        [7, 14],
+        [18.5, 14],
+        [21, 13.5],
+        [30.4, 13.4],
       ]);
+      r.shut = !go([[30.5, 15]]);
       from();
       r.catwalk = go([
-        [3.9, 9],
-        [3.9, 4.8],
-        [43, 4.8],
+        [4.5, 9],
+        [4.5, 3],
+        [72, 3],
       ]);
       r.noFall = [
-        [12, 13.5, 0, -1],
-        [12, 13.5, 0, 1],
-        [24, 4.8, 0, 1],
-        [18.5, 13.5, 0, 1],
-        [8, 19, 1, 0],
+        [12, 14, 0, -1],
+        [12, 14, 0, 1],
+        [26, 13.5, 0, -1],
+        [26, 13.5, 0, 1],
+        [20, 13.5, -0.3, 1],
+        [24, 3, 0, 1],
+        [5, 18, 1, 0],
       ].every(([x, y, dx, dy]) => {
         Object.assign(P, { x, y });
         for (let i = 0; i < 100; i++) {
@@ -9246,20 +9268,95 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
           P.y += dy * 0.05;
           pushOut(P, 0.2);
         }
-        return CUR.fh[(P.y | 0) * MW + (P.x | 0)] === 2 && P.y < 14.4 + (x > 12 && x < 20 ? 0 : 6); // (the hatch is shut)
+        return CUR.fh[(P.y | 0) * MW + (P.x | 0)] > 3;
       });
-      updLight();
-      const dark = lmAt(18.5, 13.5);
+      const dark = lit();
       emit("exit", { to: "berth-four", from: "docks" });
       TIME += 9;
-      updLight();
-      r.wakes = B4.woke && lmAt(18.5, 13.5) > dark + 0.8;
+      r.wakes = B4.woke && dark === 0 && lit() > 8;
       return r;
     });
     check(
-      "berth four: to the hatch and along the catwalk, no way into the pit, the lamps wake",
+      "berth four: down the stair to her shut hatch and along the catwalk, no way into the pit, the lamps wake",
       Object.values(berth).every(Boolean),
       berth,
+    );
+    const walk = await dp.evaluate(() => {
+      const r = {},
+        D = AMBUSH_DATA.dock,
+        run = (secs, f) => {
+          for (let i = 0; i < secs * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            if (f && f()) return true;
+            updWalk(1 / 60);
+          }
+          return !f;
+        },
+        go = (x, y, secs) =>
+          run(secs, () => {
+            const d = Math.hypot(x - P.x, y - P.y);
+            P.a = Math.atan2(y - P.y, x - P.x);
+            keys.KeyW = d > 0.2;
+            return d <= 0.2;
+          }) && !(keys.KeyW = false),
+        use = re => run(1, () => $("prompt").style.display !== "none" && re.test($("prompt").textContent)) && (promptCB(), true);
+      // on the docks beside him: his question is out, you answer, he keeps behind you
+      Object.assign(INTRO, { on: true, met: true, step: 7, docks: 1, manLv: 2 });
+      introQuest(true);
+      introGo("docks");
+      INTRO.lock = null;
+      introFade(0);
+      introDocksCast();
+      Object.assign(INTRO.man, { x: 40, y: 30 });
+      Object.assign(P, { x: 41.4, y: 30, a: 0, vx: 0, vy: 0 });
+      const d = { held: false };
+      emit("introend", d);
+      INTRO.docks = 2;
+      r.taken = d.held && BOARDING.st === 1 && trackedStep().t === AMBUSH_DATA.quest.steps.berth;
+      r.answer = CAPS.q.some(q => q.text === D.answer);
+      const E = LEVEL.exits.find(e => e.to === D.hall),
+        at = trackedStep().where();
+      r.mark = at.x === E.x && at.y === E.y;
+      go(44, 33.8, 8);
+      go(49, 34.5, 8);
+      run(3);
+      r.follows = Math.hypot(INTRO.man.x - P.x, INTRO.man.y - P.y) < 3;
+      const him = [INTRO.man.x, INTRO.man.y];
+      Object.assign(INTRO.man, { x: 39, y: 24 }); // left behind: the hatch stays shut to you
+      Object.assign(P, { x: 49, y: 40.2, a: Math.PI / 2 });
+      E.stop = null;
+      r.alone = use(/Berth four/) && !run(1.2, () => LEVEL.id === D.hall);
+      [INTRO.man.x, INTRO.man.y] = [him[0], 38.6];
+      r.in = use(/Berth four/) && run(2, () => LEVEL.id === D.hall);
+      const L = lifeOf(D.scene);
+      go(6, 14, 3);
+      r.comes = run(6, () => L.state === "run") && run(8, () => L.gates[0].t0 <= L.t);
+      go(8, 14, 3);
+      go(18.6, 13.8, 12);
+      go(30.5, 13.4, 14);
+      P.a = Math.PI / 2;
+      run(4);
+      r.opens = use(/open her up/) && run(2, () => YARD.pose.hatch === 1);
+      go(30.5, 15.9, 4);
+      r.behind =
+        run(8, () => BOARDING.st === 3) && Math.hypot(lifeWhere(L, "man", L.t).x - P.x, lifeWhere(L, "man", L.t).y - P.y) < 1.6;
+      r.aboard = run(4, () => LEVEL.id === "runner-launch") && P.x < 3 && AMBU.stage === 1;
+      const up = lifeOf("ambush-aboard"),
+        m = lifeWhere(up, "man", up.t);
+      r.there = up.state === "run" && m.x < P.x && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
+      r.light = run(3, () => BOARDING.st === 0) && INTRO.fade === 0;
+      keys.KeyW = false;
+      ambQuest(false);
+      AMBU.stage = 0;
+      INTRO.docks = 0;
+      BTH.on = false;
+      return r;
+    });
+    check(
+      "walking aboard: you answer him, he follows you to the hall and down to her hatch, steps in behind you, and the lock opens on her cabin",
+      Object.values(walk).every(Boolean),
+      walk,
     );
     await dc.close();
   });

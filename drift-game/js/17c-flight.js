@@ -1117,7 +1117,8 @@ function flightWorld(mine) {
 function shipGlows(halos, M, p, B, s) {
   for (const e of M.eng) {
     const q = evaProj(...toWorld(p, B, e));
-    if (q && q[2] > 0.5) halos.push({ x: q[0], y: q[1], z: 0, r: Math.min(30, (3 * RS * EC.fv) / H / q[2]) * s, i: 1.1, c: M.glow });
+    if (q && q[2] > 0.5)
+      halos.push({ x: q[0], y: q[1], z: 0, r: Math.min(30, (3 * RS * EC.fv) / H / q[2]) * s, i: 1.1, c: M.glow });
   }
 }
 // the other ships and what flies between you: seekers, wreckage, dust, blasts

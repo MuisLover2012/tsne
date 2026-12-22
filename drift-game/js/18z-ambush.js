@@ -544,7 +544,7 @@ EVA_DOORS.push({
 on("newgame", () => {
   AMBU.stage = 0;
   AMBU.hold = null;
-  Object.assign(AMBU, { endT: -1, fate: null, ended: false });
+  Object.assign(AMBU, { endT: -1, fate: null, ended: false, flying: false });
   ambQuest(false);
 });
 saveable(

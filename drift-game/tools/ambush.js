@@ -1,5 +1,5 @@
 // The ambush after the intro, played through headless (about a minute): node drift-game/tools/ambush.js [--shots]
-// From the dock's end: the boarding scene, the flight (you lose, whatever happens), the blast scene, your boarded runner
+// From the dock's end: the walk to berth four and aboard, out of the berth, the long burn and the flight (you lose, whatever happens), the blast scene, your boarded runner
 // (take the gun, the boarders shot down by the script), the spacewalk to their lock, their deck, the card. Prints ok / FAIL
 // per step; --shots saves a picture of each part in /tmp (ambush-*.png).
 const { chromium } = require("playwright");
@@ -48,42 +48,108 @@ const SHOTS = process.argv.includes("--shots");
       return sec;
     };
   });
-  // the intro's end on the dock hands over: the fade, then the boarding scene
+  // the intro's end on the dock: you answer him, he follows you to the hall, down to your ship's hatch, and in after you
+  await ev(() => {
+    window.shown = re => $("prompt").style.display !== "none" && re.test($("prompt").textContent);
+    window.press = (re, max = 1) => (run(max, () => !shown(re)), shown(re) && (promptCB(), true));
+    // walk to a point with W, looking where you go
+    window.go = (x, y, max) => {
+      run(max, () => {
+        const d = Math.hypot(x - P.x, y - P.y);
+        P.a = Math.atan2(y - P.y, x - P.x);
+        keys.KeyW = d > 0.2;
+        return d > 0.2;
+      });
+      keys.KeyW = false;
+    };
+  });
   check(
-    "the dock's last line hands over to the ambush",
+    "the dock's last line hands over: you tell him which ship, he comes along",
     await ev(() => {
       introStart();
-      INTRO.lock = null; // standing on the dock, not waking up
+      Object.assign(INTRO, { met: true, step: 7, docks: 1, manLv: 2 });
+      introGo("docks");
+      INTRO.lock = null;
       introFade(0);
-      INTRO.docks = 2;
+      introDocksCast();
+      Object.assign(INTRO.man, { x: 40, y: 30 });
+      Object.assign(P, { x: 41.4, y: 30, a: 0, vx: 0, vy: 0 });
       const d = { held: false };
       emit("introend", d);
-      const held = d.held && AMBU.startAt >= 0;
-      run(0.6);
-      const fading = INTRO.fade > 0.3 && !CUT.on;
-      run(1);
-      return held && fading;
+      INTRO.docks = 2;
+      go(44, 33.8, 8);
+      go(49, 34.5, 8);
+      go(49, 40.2, 10);
+      run(1.5);
+      return d.held && BOARDING.st === 1 && Math.hypot(INTRO.man.x - P.x, INTRO.man.y - P.y) < 3;
     }),
   );
   check(
-    "at her lock with him, the scene of him walking up runs",
-    await ev(() => LEVEL.id === "runner-launch" && AMBU.stage === 1 && lifeOf("ambush-aboard").state === "run" && !CUT.on),
+    "through the hatch into berth four, he comes in behind you and down to her with you",
+    await ev(() => {
+      const r = press(/Berth four/);
+      run(1.5);
+      go(6, 14, 3);
+      run(7);
+      go(8, 14, 3);
+      go(18.6, 13.8, 12);
+      go(30.5, 13.4, 14);
+      return r && LEVEL.id === "berth-four" && lifeOf("board-berth").state === "run" && P.x > 29;
+    }),
+  );
+  await shot("1-hall");
+  check(
+    "you open her hatch, he steps in after you, it shuts on both of you, and you are aboard",
+    await ev(() => {
+      P.a = Math.PI / 2;
+      run(4);
+      const r = press(/open her up/);
+      run(1.6);
+      go(30.5, 15.9, 4);
+      run(14, () => LEVEL.id !== "runner-launch");
+      return r && LEVEL.id === "runner-launch" && AMBU.stage === 1 && lifeOf("ambush-aboard").state === "run" && !CUT.on;
+    }),
   );
   await ev(() => run(3));
   await shot("1-aboard");
+  // the helm: wake her, let go, out of the door, the long burn, and whoever waits at its end
   await ev(() => {
     CUR.things.find(t => t.n === AMBUSH_DATA.aboard.helm.n).f();
     run(0.2);
   });
   check(
-    "the helm casts off: you fly, far up the lane",
-    await ev(() => MODE === "ship" && SH.x < -500 && SF.on && SF.on.id === "ambush"),
+    "at the helm: she lies in her berth, the door shut, dark until you wake her",
+    await ev(() => MODE === "ship" && BRG.held && berthShut() && SF.on && SF.on.id === "ambush"),
     await ev(() => [MODE, Math.round(SH.x)]),
   );
-  await ev(() => run(20, () => (AMBU.flyT < Infinity ? false : undefined))); // the cast-off shot (17m), then you have the stick
-  await ev(() => run(9));
-  check("he talks on the way", await ev(() => AMBU.said >= 2));
-  await ev(() => run(60, () => (SF.came ? false : undefined))); // the hours pass (17n), then they come
+  check(
+    "you wake her, let go of the clamps and fly her out of the great door",
+    await ev(() => {
+      const r = press(/Wake her up/) && press(/clamps/, 5);
+      run(12, () => BRG.held || BTH.door < 1);
+      keys.KeyW = true;
+      run(30, () => BTH.st !== "out");
+      return r && BTH.st === "out";
+    }),
+  );
+  check(
+    "the long burn: four of the six hours stream past",
+    await ev(() => {
+      run(20, () => !shown(/long burn/));
+      keys.KeyW = false;
+      const r = press(/long burn/);
+      run(50, () => LANE.st !== "done");
+      return r && LANE.st === "done" && LANE.left === 2;
+    }),
+  );
+  check(
+    "he talks on the way",
+    await ev(() => {
+      const L = lifeOf("ambush-ride");
+      return L.state === "run" && L.t > L.gates.find(g => g.name === "lamps").t0;
+    }),
+  );
+  await ev(() => run(10, () => (SF.came ? false : undefined))); // then they come
   check("they come out of the dark", await ev(() => SF.came && SF.foes.length >= 5));
   await shot("2-fight");
   // kill the first wave by script: a new one comes
@@ -288,7 +354,7 @@ const SHOTS = process.argv.includes("--shots");
       () =>
         MODE === "walk" &&
         /No suit/.test($("toast").textContent) &&
-        trackedStep().t === AMBUSH_DATA.quest.steps[4] &&
+        trackedStep().t === AMBUSH_DATA.quest.steps.suit &&
         !!trackedStep().where(),
     ),
     await ev(() => [MODE, $("toast").textContent, trackedStep().t]),
@@ -308,7 +374,7 @@ const SHOTS = process.argv.includes("--shots");
         window.stripped &&
         GEAR_ST.own.includes(AMBUSH_DATA.kit.suit) &&
         itemCat("suit").items()[0].id === AMBUSH_DATA.kit.suit &&
-        trackedStep().t === AMBUSH_DATA.quest.steps[5],
+        trackedStep().t === AMBUSH_DATA.quest.steps.cross,
     ),
     await ev(() => [window.suitItem, GEAR_ST.own, trackedStep().t]),
   );

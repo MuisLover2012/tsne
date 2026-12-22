@@ -45,6 +45,13 @@
 //   bodyprompt { who, n, act }   you're by a body (13m): a listener may set the prompt's words and what E does
 //   took      { who, id }        you took something off a body (18e): id is the loot kind, or "uniform"
 //   lockout   { no }             you want out of an airlock (17-eva startEVA): a listener may keep it shut by giving the reason
+//   leaving   { to, stop }       you use a way out of a level (18u): a listener keeps you here by giving `stop` a line to show
+//   exit      { to, from }       you came through it into the next level (18u)
+//   introend  { held }           the intro's last line is out (18u): a listener that goes on from there sets `held` (18zc)
+//   lifegate / lifedone { ... }  a life scene's gate opened ({ scene, name, timeout }); a scene ran to its end ({ name }) (18v)
+//   berth     { st }             your ship in her berth (17q): cold, warm, ready, loose, free, out, and "door" as it starts to move
+//   berthout  {}                 you have flown her out of it
+//   lane      { st }             the long burn (17n): "burn" lit, "lamps" the last lit buoys are behind you, "done"
 //   story     { at, part }       the story reached a point that changes what you own (18za-kit): "start" you wake with
 //                                nothing, "aboard" your sidearm goes into the footlocker, "gun" you take it out, "later" a test
 //                                start past the boarded ship

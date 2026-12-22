@@ -47,6 +47,12 @@ and the level file says `life: "berth-row"`.
   near the spot, panned by where it is from you, quieter and dull behind a wall, and gone beyond 22 cells or when you leave the room.
   `vol` scales it (a bar's background: .6); `muffled` always plays it dull, for a tune heard through a door from the next room: put a
   scene with no one in it (a hidden item in the cast) in that room's life, `near` the door (the Well's `barhorn` does this for the Dry Cell).
+- **Story scenes** (`story: true` on the `addLife` entry): a scene that is for you, while you walk, look or fly as you like. A line said
+  while its speaker is out of your sight shows as a caption low on the screen (js/09b-captions.js) and hops to their head when you look at them;
+  `say you "..."` is your own line (cast `you` hidden: `cast you = look "{'suit':14}" at X Y hidden name "You"`), always a caption, not voiced; the
+  scene's place goes with its first person (so they are drawn and heard wherever they lead); no "Talk to" on them unless they have a `chat`.
+  `ear: 40`: how far its talk carries. `skip: true`: the scene keeps up with you: a stretch between two gates you have both opened already is left
+  out. `L.pace` (set by the game) runs its clock faster when you are far ahead. Never gate a scene on where you look, only on what you do.
 - **Touch:** `touch`, `give`, `hold`, `release` as in `ACTING.md`. Throw someone back (a shove) with a backward walk and a
   reaction at the same moment: `venn react stumble` and `venn walk to 17.5 6.34 back ease stumble over .75` (real steps, arms
   flailing); the one who shoves puts both hands on the chest (`touch both venn.chest flat`), leans in behind them, lets go as the

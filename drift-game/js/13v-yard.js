@@ -225,7 +225,10 @@ function yardPicture(pic, b, k) {
     a = new Float32Array(w * h).fill(1);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const [col, sh] = pic.paint(b[ua * 2] + ((x + 0.5) / w) * (b[ua * 2 + 1] - b[ua * 2]), b[5] - ((y + 0.5) / h) * (b[5] - b[4]));
+      const [col, sh] = pic.paint(
+        b[ua * 2] + ((x + 0.5) / w) * (b[ua * 2 + 1] - b[ua * 2]),
+        b[5] - ((y + 0.5) / h) * (b[5] - b[4]),
+      );
       c[y * w + x] = col;
       s[y * w + x] = sh;
     }
@@ -319,10 +322,7 @@ function yardLiveBuild() {
   if (!faces.length) return;
   const beats = [];
   for (const l of LAMPS) if (l.fl && !beats.some(b => b[0] === l.fl && b[1] === lampSeed(l))) beats.push([l.fl, lampSeed(l)]);
-  yardGroups(faces, [
-    yardRoomLamps(l => !l.fl),
-    ...beats.map(([fl, n]) => yardRoomLamps(l => l.fl === fl && lampSeed(l) === n)),
-  ]);
+  yardGroups(faces, [yardRoomLamps(l => !l.fl), ...beats.map(([fl, n]) => yardRoomLamps(l => l.fl === fl && lampSeed(l) === n))]);
   for (const f of faces) if (f.m.gain) for (const g of f.gs) if (g) for (let i = 0; i < g.length; i++) g[i] *= f.m.gain;
   // a lamp's own lens (a box whose look is its flicker's name and seed, "b4wake 3") glows only while it does
   const lens = [];

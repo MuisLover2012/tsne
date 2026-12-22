@@ -383,7 +383,8 @@ function fleetSky() {
 // ---- the Concord ----
 // where the Concord is in this scene (null without one): its middle and its sphere's radius
 // (near: how big it looks, as a share of how big it looks round the station: further back down the lane, 17n)
-const concordAt = sc => sc.concord && sc.concord.at && { ...sc.concord.at, z: sc.concord.at.z || 0, r: (sc.concord.radius || 400) * (sc.near || 1) };
+const concordAt = sc =>
+  sc.concord && sc.concord.at && { ...sc.concord.at, z: sc.concord.at.z || 0, r: (sc.concord.radius || 400) * (sc.near || 1) };
 // where the light on the ships comes from: the Concord's glow (and a little from above), or a faint light from above
 const FLEET_LIGHT = norm3([0.55, -0.45, 0.5]);
 function cutLight(sc) {
