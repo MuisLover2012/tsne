@@ -7951,8 +7951,9 @@ hide people
         !!trackedStep().where();
       const st = personById("stranger");
       r.notThere = st.hidden && lifeOf("manin").hidden && !meetActing();
-      // the bar says he is to come (you turned the game down and sat at the counter)
-      Object.assign(P, { x: 8, y: 4.22, a: Math.PI / 2 });
+      // the bar says he is to come (you turned the game down and sat at the counter): he talks to you as you sit
+      seatSit("stoolN", true);
+      sim(1);
       emit("barman", { how: "wait" });
       let L = lifeOf("manin");
       r.comes = INTRO.come === "wait" && L.state === "run";
@@ -7967,7 +7968,7 @@ hide people
       r.prompt = /Talk to Stranger/.test($("prompt").textContent);
       promptCB && promptCB();
       sim(0.3);
-      r.talk = !!TALK.p && TALK.say.text === INTRO_DATA.meet.open.wait.say && TALK.opts.length === 3;
+      r.talk = !!TALK.p && TALK.say.text === INTRO_DATA.meet.open.wait.say && TALK.opts.length === 3 && SEAT.on === "stoolN";
       // walk off and come back: he goes on where you broke off
       talkPick(1);
       sim(0.3);
@@ -8052,6 +8053,7 @@ hide people
         r[how] = INTRO.arrived && !TALK.p && (how !== "gun" || heard.length > 0);
         r[how + "Clean"] = cutCheck(q.sc.name, undefined, q.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length === 0;
       }
+      questSet("gun", 0, "buy");
       INTRO.docks = 0; // (the checks after this one are of the intro before the walk)
       introGo("well");
       return r;
@@ -8297,8 +8299,6 @@ hide people
       // in the game is tools/ambush.js: here the intro ends on its card)
       AMBU.off = true;
       follow(8, () => false);
-      for (let i = 0; i < 4 && TALK.p; i++) (talkSkip(), talkPick(0));
-      sim(INTRO_DATA.docks.end.pause + 0.2);
       r.card =
         INTRO.lock === "card" && INTRO.docks === 2
           ? true
@@ -8438,6 +8438,7 @@ hide people
       fresh();
       introHalt();
       Object.assign(INTRO, { on: true, step: 3, met: false, dressed: true });
+      meetForget();
       introQuest(true);
       introGo("dry-cell");
       const st = personById("stranger");
