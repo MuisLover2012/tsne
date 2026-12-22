@@ -347,7 +347,11 @@ function heavyTick() {
     if (!fast) addMod("heavy", k, { mul: H.walk });
     if (shuffle) addMod("heavy", k, { mul: H.reload });
   }
-  if (fast && f.aim) addMod("heavy", "aimSpeed", { mul: 1 / f.aim });
+  if (fast) {
+    addMod("heavy", "aimSpeed", { mul: 1 / (f.aim || 1) / WHEFT.heavy.aim });
+    addMod("heavy", "swap", { mul: 1 / WHEFT.heavy.swap });
+    addMod("heavy", "heft", { mul: 0.2 });
+  }
   if (!fast) addMod("heavy", "turn", { mul: H.turn });
 }
 

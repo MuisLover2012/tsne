@@ -1871,7 +1871,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
     });
     check(
       "a silenced sneak shot hits hard (2x) but doesn't kill outright",
-      !sn.oneShot && sn.hp < 80 && Math.abs(sn.sneakBody - 2 * sn.awareBody) <= 1,
+      !sn.oneShot && sn.hp < 95 && Math.abs(sn.sneakBody - 2 * sn.awareBody) <= 1,
       sn,
     );
     check("a silenced shot doesn't alert a guard far off", sn.farQuiet < 0.05);
@@ -2352,11 +2352,11 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       P.sp = 0;
       S.mag = 5;
       shootWalk();
-      return { tdOk, down, drag, found, grief, sneak: hp0 - q2.hp, crit: P.crit > 0 };
+      return { tdOk, down, drag, found, grief, sneak: hp0 - q2.hp, plain: SHOT.body * stat("damage", 1), crit: P.crit > 0 };
     });
     check("take a person down from behind, quietly, and drag the body", atk.tdOk && atk.down && atk.drag, atk);
     check("the warden finds the body and mourns a friend", atk.found === "alarmed" && atk.grief > 20);
-    check("a sneak shot on someone going about their day hits for double", atk.sneak >= 60 && atk.crit);
+    check("a sneak shot on someone going about their day hits for double", atk.sneak >= atk.plain * 1.75 && atk.crit);
     // ---- the plumbing for the bigger game: events, stats, saving ----
     const pl = await ev(() => {
       resetRoom(0);

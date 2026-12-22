@@ -43,7 +43,7 @@ const BUILDS = {
   gunslinger: {
     n: "Gunslinger",
     gun: "cannon",
-    d: "Pistols: a fast, hard-hitting hand cannon, quick reloads, a bigger magazine and steady aim on the move.",
+    d: "Pistols: a hand cannon that drops a trooper in two hits. Few rounds, slow and steady.",
     mods: {
       run: { mul: 1.1 },
     },

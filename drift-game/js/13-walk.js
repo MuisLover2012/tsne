@@ -354,7 +354,7 @@ function gunTick(dt) {
       ? 1
       : 0) -
       P.low) *
-    Math.min(1, dt * 9);
+    Math.min(1, dt * (10 - 5.5 * stat("heft", 0))); // a big gun is slow to come back up after a sprint
   P.ads += ((rDown && S.armed && !P.run && P.rel <= 0 && P.gun >= 1 ? 1 : 0) - P.ads) * Math.min(1, dt * stat("aimSpeed", 10));
   P.rec = Math.max(0, P.rec - dt * 8);
   P.shake = Math.max(0, P.shake - dt);
@@ -782,7 +782,7 @@ function drawViewmodel(ca) {
       breathe = Math.sin(TIME * 1.8) * (1 - sw) * (1 - ad) * SET.motion; // standing still, the gun rises and falls a little
     // hip: low on the right, angled in
     const fwH = 0.3 - 0.035 * P.rec,
-      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -16, 16) * 0.0012 + Math.sin(ph) * 0.007 * sw;
+      rtH = 0.075 + P.gx + 0.03 * lo + clamp(P.sway, -26, 26) * 0.0012 + Math.sin(ph) * 0.007 * sw;
     const sY = H / 2 + RS * (34 + P.gy + 16 * lo + Math.abs(Math.cos(ph)) * 3 * sw + 1.2 * breathe - 6 * P.rec),
       zH = CHt - ((sY - HZ) * fwH) / FV - 14 / 175,
       gaH = ca - 0.2 - 0.6 * lo;
