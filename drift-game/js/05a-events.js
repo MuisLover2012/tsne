@@ -42,6 +42,7 @@
 //                                chance (ch: the highest chance wins, chances never add up), a crit's weight (mul), the
 //                                chance a crit kills outright (kill) or the damage (dmg); crit is set after the roll
 //   draw      {}                 the world is drawn, before your gun and sights (13-walkview renderWalk): overlays
+//   lit       { hands }          the inside of a ship is painted, or (hands) your own two over it: a system may throw a light on it (17y hullLight)
 //   tagkey    {}                 the tag button was pressed (Y, or a tap of the pad's d-pad right)
 //   ui        { dt }             every frame, in every mode (09 fadeUi): what stands over the picture keeps its clock here
 //   rammed    { who, r }         your shoulder charge hit a guard (15c; r: the perk's rank)

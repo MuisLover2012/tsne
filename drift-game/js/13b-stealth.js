@@ -552,7 +552,8 @@ function barkShow() {
   const r = cvRect();
   el.style.display = "block";
   put("bark", typed(best.bark, lettersOut(best.bark, best.barkTimes || [], best.barkAt)), 1);
-  el.style.left = (r.left + clamp(best.rect.scx, 40, W - 40) * SCALE) / UIK + "px";
+  const half = Math.min(W / 2, 6 + (el.offsetWidth * UIK) / SCALE / 2); // (all of it stays in the picture)
+  el.style.left = (r.left + clamp(best.rect.scx, half, W - half) * SCALE) / UIK + "px";
   el.style.top = (r.top + Math.max(24, best.rect.top - 14) * SCALE) / UIK + "px";
 }
 // the icons over heads: calls, finish marks, the guards' awareness

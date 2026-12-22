@@ -468,12 +468,29 @@
       inside: [1.9, 32.2, 7, 35], // x0, y0, x1, y1 of her cabin
       strap: { x: 2.95, y: 34.72, z: 0.19, n: "The bench", a: "Strap the package down" },
       seat: { x: 5.5, y: 33.5, n: "The launch's stick", a: "sit down", wait: "strap the package down first" },
+      stick: { at: [6.16, 33.56], high: 0.465 }, // where her stick and the lever of her drive stand on the floor, and how high your hand has them
+      lever: { at: [6.19, 33.35], high: 0.455 },
+      // her three panes, for what shines in through them (17y hullLight): a wall across x (0) or y (1), where, from, to, and between what heights
+      panes: [
+        [0, 7, 33.06, 33.94, 0.2, 0.95],
+        [1, 33, 6.05, 6.94, 0.2, 0.95],
+        [1, 34, 6.05, 6.94, 0.2, 0.95],
+      ],
       fight: "launch-home",
       // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
       at: [0, 900, 0],
       yaw: 0.5,
       slot: [-25.4, 4.5, 9],
       dip: -0.2, // her nose hangs down in it, so the whole deck lies in your glass
+      // what you fly over is the deck you ran over (level their-deck): these stacks of the big ship's own model make way for its containers, how well
+      // you see her (0 to 1), and where the shot-down ship lies on it (x, y, degrees)
+      stacks: [
+        [-20, -16, -6, -2, 1.6, 4],
+        [-12, -9, 3, 8, 1.6, 3.5],
+        [-24, -21, 4, 7, 1.6, 3],
+      ],
+      dim: 0.62,
+      wreck: [90, 30, 48],
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [
@@ -751,6 +768,7 @@
         ["hatchWheel", 4.42, 30.94, Math.PI], // on the wall beside the hatch
         // the launch: one stick, one bench, straps, a net of odds and ends
         ["launchdash", 6.62, 33.5, 0],
+        ["launchstick", 6.17, 33.46, 0],
         ["pilotseat", 5.75, 33.5, 0],
         ["launchBench", 3.6, 34.8, -Math.PI / 2],
         ["packageBelt", 2.95, 34.72, -Math.PI / 2, 0.19], // (out of sight until you have strapped it down)
@@ -805,7 +823,7 @@
       .concat([
         { x: 2.35, y: 20.5, r: 5.2, i: 1.25, c: [255, 172, 88], z: 0.57, hang: true, cone: false }, // the one warm lamp, on its drum
         { x: 3.7, y: 29.4, r: 3.6, i: 0.75, c: [255, 150, 84] }, // a rest of light by the hatch
-        { x: 3.2, y: 33.9, r: 2.2, i: 0.55, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
+        { x: 3.2, y: 33.9, r: 2.9, i: 0.85, c: [255, 170, 90], fl: "launch" }, // the launch: its cabin lamp,
         { x: 6.3, y: 33.5, r: 1.8, i: 0.6, c: [255, 190, 120], hang: true, cone: false, fl: "launch" }, // its one screen
         { x: 5.9, y: 33.5, r: 3.6, i: 0.95, c: [205, 220, 255], hang: true, cone: false, fl: "launchglass" }, // and what falls in through the glass
         // the package's own small light, when it blinks: on its case in the hold, on the bench, and on the console in front of you

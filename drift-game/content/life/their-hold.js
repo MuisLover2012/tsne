@@ -12,7 +12,7 @@
     // where everyone is when the door opens; both scenes start from it
     cast = {
       oru: `cast oru = ${L({ suit: 15, dark: 0, acc: 2, coat: true, skin: 12, hair: 7, style: "short", brow: "heavy", collar: "high" })} at 4.3 20.34 face E name "Oru" voice low`,
-      man: `cast man = ${AMBUSH_MAN} at 3.2 22.2 face NE pose sit name "Stranger" voice muffled`,
+      man: `cast man = ${AMBUSH_MAN} at 3.215 22.185 face NE pose sit name "Stranger" voice muffled`,
       box: "cast box = item package at 3.02 18.78 0.19",
       ode: `cast ode = ${L({ suit: 14, dark: 15, skin: 3, hair: 7, style: "short", coat: true })} at 1.45 21.35 face E pose sit name "Ode" voice oldwoman`,
       tam: `cast tam = ${L({ suit: 7, dark: 14, skin: 13, hair: 15, style: "short" })} at 1.75 19.75 face E name "Tam" voice high`,
@@ -80,11 +80,18 @@ ${him ? "6.3   man walk to 3.6 23.6, 3.45 28.4 over 6 face S" : "6.6   man look 
 6.8   tam look at 4.4 29 .5 over .6
 7.4   ode look at 4.4 29 .5 over .6
 7.6   wen look at 4.4 29 .5 over .6
-12.8  oru touch both 4.42 30.79 .5 grip over .4
+12.8  oru touch L 4.54 30.8 .56 grip over .4
+      oru touch R 4.3 30.8 .42 grip over .4
 13.4  gate wheel
-13.5  oru lean in .24 over .5
-13.6  sfx winch vol .55 at 4.4 31
+13.5  oru lean in .2 over .5
+13.6  oru touch L 4.54 30.8 .42 grip over .7
+      oru touch R 4.3 30.8 .56 grip over .7
+      sfx winch vol .55 at 4.4 31
 14    say oru "She pulls left. Everything here does." for 2.2
+14.35 oru touch L 4.54 30.8 .56 grip over .25
+      oru touch R 4.3 30.8 .42 grip over .25
+14.6  oru touch L 4.54 30.8 .42 grip over .6
+      oru touch R 4.3 30.8 .56 grip over .6
 15    oru lean straight over .4
 15.2  door 3 31 open over 1.7
 15.2  sfx hiss vol .7 at 3.5 31

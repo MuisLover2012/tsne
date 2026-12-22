@@ -281,7 +281,7 @@ for (const n of [1, 2, 3, 5]) HELD["cells" + (n === 5 ? "" : n)] = heldCells(n);
 function heldThing(name) {
   const [size, build] = HELD[name] || HELD.can,
     m = handCached("held:" + name, ...size, build);
-  m.pivot = [size[0] / 2, size[1] / 2, size[2] / 2];
+  m.pivot = (HELD[name] || [])[5] || [size[0] / 2, size[1] / 2, size[2] / 2]; // (held in its middle, or where it says)
   m.dk = (HELD[name] || [])[4] || 0;
   return m;
 }
