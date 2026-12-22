@@ -160,7 +160,7 @@ function buildRoom() {
     nowalk: L.nowalk ? Object.fromEntries(L.nowalk.map(([x, y]) => [y * W + x, 1])) : null, // open cells you cannot walk on (a drop)
     fh: L.floorh ? Float32Array.from(L.floorh.flat()) : null, // floor height of each cell (`floorh`, rows of W): null = every floor is flat at 0
     ch: L.ceils ? ceilHeights(L) : null, // `ceils`: [[x0, y0, x1, y1, h]], the ceiling height of each cell where areas differ (null: all at `ceil`)
-    ftex: L.frameTex || "X", // the WTEX key of framed doors' trim and reveals
+    ftex: L.frameTex || "Xf", // the WTEX key of framed doors' trim and reveals
     dframe: L.doorStyle === "frame", // doors are a frame and a real-size sliding leaf (13-walkview frameDoor), not a whole sliding cell
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)
     things: L.console ? [setupConsole(L.console)] : [],
@@ -176,6 +176,7 @@ function buildRoom() {
   GRADE = L.grade || 0; // `grade`: the room's own cold grade (01-core), steel-blue all but its warm, bright lights
   WCACHE.length = 0;
   for (let i = 0; i < W * H * 4; i++) WCACHE.push(null); // packed from the start: a sparse array is a slow dictionary
+  hungFaces();
   emit("built", CUR); // systems add their own things and lamps to the room before its light is baked (17-eva: the airlock)
   bakeLight(BUILD_NEAR);
   LM[0] = -9;

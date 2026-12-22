@@ -993,11 +993,12 @@ function rimLight(red) {
 // coloured light over everything (the red emergency light, a room's warm lamplight): each pixel's colour turned part of
 // the way (k, more on lit surfaces) to light of hue hu at the same brightness, added in the finish (01-core present, or
 // GPU_FS in 01b-gpu) so the frame's own colours stay untouched underneath. What a window shows (13q VIEWZ) stays as it
-// is: outside is cold. The table is only worked out again when k or hu change
-const WASHK = [-1, -1, -1, -1];
-function washLight(k, hu) {
-  if (k !== WASHK[0] || hu[0] !== WASHK[1] || hu[1] !== WASHK[2] || hu[2] !== WASHK[3]) {
+// is: outside is cold. `room`: a room's ordinary lamplight, which leaves surfaces their own colour (LITK). The table is only worked out again when k or hu change
+const WASHK = [-1, -1, -1, -1, -1];
+function washLight(k, hu, room = false) {
+  if (k !== WASHK[0] || hu[0] !== WASHK[1] || hu[1] !== WASHK[2] || hu[2] !== WASHK[3] || room !== WASHK[4]) {
     WASHK[0] = k;
+    WASHK[4] = room;
     [WASHK[1], WASHK[2], WASHK[3]] = hu;
     // what each shade gains (the wash depends on nothing but the shade)
     for (let v = 0; v < XN * 3; v += 3) {
@@ -1005,10 +1006,12 @@ function washLight(k, hu) {
         g = XRGB[v + 1],
         b = XRGB[v + 2],
         L = r * 0.3 + g * 0.55 + b * 0.15,
-        kk = k * Math.min(1, 0.25 + L / 70); // lit surfaces take the red; the deep shadow stays cold
-      WASHL[v] = (L * hu[0] - r) * kk;
-      WASHL[v + 1] = (L * hu[1] - g) * kk;
-      WASHL[v + 2] = (L * hu[2] - b) * kk;
+        // lit surfaces take the light; the deep shadow stays cold
+        kk = k * (room ? LITM[v / 3] : Math.min(1, 0.25 + L / 70)),
+        own = room ? LITO[v / 3] : 0;
+      WASHL[v] = ((L + (r - L) * own) * hu[0] - r) * kk;
+      WASHL[v + 1] = ((L + (g - L) * own) * hu[1] - g) * kk;
+      WASHL[v + 2] = ((L + (b - L) * own) * hu[2] - b) * kk;
     }
     WASHL.dirty = true;
   }

@@ -237,7 +237,16 @@ function blast(c) {
 function drawCharges() {
   for (const c of CHARGES) {
     const armed = c.t >= c.T;
-    drawThing(c, "charge", c.x, c.y, c.z, armed ? c.z - 0.03 : 0, !armed, armed && Math.sin(TIME * (8 + (1.3 - c.fuse) * 20)) > 0);
+    drawThing(
+      c,
+      "charge",
+      c.x,
+      c.y,
+      c.z,
+      armed ? c.z - 0.03 : 0,
+      !armed,
+      armed && Math.sin(TIME * (8 + (1.3 - c.fuse) * 20)) > 0,
+    );
   }
 }
 // a landed charge's red blink as a light, faster as the fuse burns down

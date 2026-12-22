@@ -4634,7 +4634,8 @@ hide people
       r.chain = P.dodgeCd === 0 && P.slideCd === 0 && !ACR.ran;
       bolt();
       sim(0.1);
-      r.safe = P.ifr > ACRO.slip.safe - 0.15; // the slow's i-frames, less the little game time gone since
+      r.ifr = P.ifr;
+      r.safe = P.ifr > ACRO.slip.safe - 0.2; // the slow's i-frames, less the time gone since: 0.1 s, which runs up to twice as fast for you in the slow
       r.slow = SLOWMO.t > 0 && SLOWMO.src === "focus" && timeScale(0.3) < 0.6 && youTime() > 1.2;
       SLOWMO.t = 0;
       timeScale(0);
@@ -5686,7 +5687,9 @@ hide people
     // pickups and thrown things are voxel models, drawn in the world
     const things = await ev(() => {
       resetRoom(0);
-      const made = ["stim", "cells", "decoys", "can", "charge"].every(k => thingPair(k).every(m => m.faces.length > 0 && m.Z > 1));
+      const made = ["stim", "cells", "decoys", "can", "charge"].every(k =>
+        thingPair(k).every(m => m.faces.length > 0 && m.Z > 1),
+      );
       place(4, 5, 0);
       sim(0.05);
       const bare = () => (renderWalk(), FB.slice()),
@@ -6510,6 +6513,85 @@ hide people
       insd.colours >= 10 && insd.parallax > 20 && insd.noDoorSame && insd.flagChanges && insd.doors === 5,
       insd,
     );
+    // ---- the look of the places: walls that line up (04-surfaces), lamps that colour what they light (04a-light), glows that stay
+    // in front of nothing, a shop's room seen straight through its door (13r-inside) ----
+    const lookOf = await iv(() => {
+      INTRO.on = false;
+      const r = { twins: 0, faces: 0, doors: 0, hung: 0 };
+      for (const id in LEVELS) {
+        useLevel(id);
+        if (window.gc) gc(); // every level's textures at once would fill the memory
+        transitUnwall();
+        for (let y = 1; y < MH; y++)
+          for (let x = 1; x < MW; x++) {
+            if (MAP[y][x] !== "#") continue;
+            for (let f = 0; f < 4; f++) {
+              const side = f >> 1,
+                t = wallTex(x, y, side, f & 1);
+              r.faces++;
+              if (t !== CUR.pool[0] && t === (side ? wallTex(x - 1, y, 1, f & 1) : wallTex(x, y - 1, 0, f & 1))) r.twins++; // the same fitting next door
+              if (HUNG.has((y * MW + x) * 4 + f) && t !== CUR.pool[0]) r.hung++;
+            }
+          }
+        for (const [x, y] of LEVEL.doors || [])
+          for (let f = 0; f < 4; f++) if (MAP[y][x] === "D" && CUR.pool.indexOf(wallTex(x, y, f >> 1, f & 1)) > 0) r.doors++;
+      }
+      r.up = WV.club.every(t => t.up === CLUB_UP); // no wooden boards up by the ceiling
+      // the room behind an open door: where the ray crosses the door's cell, as the eye ray itself has it, seen from all sides
+      introGo("well");
+      const real = insidePixel;
+      let bend = 0,
+        seen = 0;
+      insidePixel = (x, y, rx, ry, p, u, z, d) => {
+        const lx = CX + rx * p,
+          ly = CY + ry * p,
+          a = lx * d.rx + ly * d.ry; // how far to the right it crosses the door's plane
+        bend = Math.max(bend, Math.abs(((a - Math.floor(a)) % 1) - u));
+        seen++;
+        return real(x, y, rx, ry, p, u, z, d);
+      };
+      for (const d of LEVEL.insides) {
+        const [cx, cy] = d.cell,
+          [dx, dy] = d.dir;
+        Object.assign(P, { x: cx + 0.5 - dx * 1.4, y: cy + 0.5 - dy * 1.4, a: Math.atan2(dy, dx) + 0.2, pitch: 0, vx: 0, vy: 0 });
+        P.ex = P.x;
+        P.ey = P.y;
+        renderWalk();
+      }
+      insidePixel = real;
+      r.bend = +bend.toFixed(3);
+      r.seen = seen;
+      // a wall well in front of a lamp shows none of its glow, one just before it nearly all
+      r.glow = [haloBehind(0.4), haloBehind(0.97) > 0.85];
+      // lamplight: grey plate takes the lamp's colour, painted orange keeps its own, deep shadow, raw and glowing shades take none
+      introGo("berth-row");
+      const amber = lampHue({ c: [255, 190, 130] }),
+        blue = lampHue({ c: [40, 75, 255] });
+      r.hue = amber[0] > 1.2 && amber[2] < 0.7 && blue[2] > 1 && blue[2] / blue[0] < 2;
+      r.none =
+        LITM[0] === 0 && LITM[15] === 0 && LITM[XE] === 0 && LITM[shade(14, 9, 0, 0)] === 0 && LITM[shade(14, 1, 0, 0)] > 0.2;
+      const hues = lampHues();
+      r.lit = hues.some((v, i) => i % 4 === 3 && v > 0.6);
+      r.patina = PATINA.wall.some(v => v) && PATINA.flat.some(v => v) && PATINA.fine.some(v => v);
+      return r;
+    });
+    check(
+      "walls line up: no fitting twice in a row, plain plate round every door and behind what hangs on a wall, no boards by a club's ceiling; a shop's room is seen straight; glows don't show through walls; lamps colour what they light",
+      lookOf.faces > 2000 &&
+        !lookOf.twins &&
+        !lookOf.doors &&
+        !lookOf.hung &&
+        lookOf.up &&
+        lookOf.seen > 500 &&
+        lookOf.bend < 0.01 &&
+        lookOf.glow[0] === 0 &&
+        lookOf.glow[1] &&
+        lookOf.hue &&
+        lookOf.none &&
+        lookOf.lit &&
+        lookOf.patina,
+      lookOf,
+    );
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
     const market = await iv(() => {
       const r = {};
@@ -7172,7 +7254,7 @@ hide people
       Object.values(dryWear).every(Boolean),
       dryWear,
     );
-    // ---- the docks (content/levels/docks.js, content/life/docks.js, js/04f-docks.js, js/13r-dockships.js) ----
+    // ---- the docks (content/levels/docks.js, content/life/docks.js, js/04f-docks.js, js/13v-yard.js) ----
     const dock = await iv(() => {
       const r = {},
         G = DOCKS_GEO,
@@ -7198,16 +7280,27 @@ hide people
         G.bridges.length === 3 &&
         G.bridges.every(b => fh(44, b.y0) === 4 && !CUR.nowalk[b.y0 * MW + 44] && CUR.faces[b.y0 * MW + 44] === "j");
       r.rails = PROPS.filter(p => /^wellRail/.test(p.m)).length >= 30;
-      // the glass wall looks out on three big ships moored alongside, bigger hulls further out, the fleet's lights; no planet
+      // the glass wall looks out on the yard (13v): three ships nose in at the berths, real models, bigger hulls painted further out;
+      // no planet. A ship slides against the pier behind it as you step aside; a rail or a pier of the wall hides her
       const V = LEVEL.view,
-        near = V.layers.reduce((a, b) => (a.d < b.d ? a : b));
+        ships = LEVEL.yard.models.filter(m => m.kit === "hauler");
       r.glass = LEVEL.tiles.f.length >= 25 && LEVEL.tiles.a.length === 7 && !!CUR.view && WTEX.f.mc && WTEX.a.up === WTEX.f.up;
-      r.ships =
-        near.ships.length === 3 &&
-        near.ships.every(q => !!VIEW_HULLS[q[3]] && q[2] > 1) &&
-        V.layers.length >= 4 &&
-        !V.concord &&
-        V.stars > 100;
+      r.ships = ships.length === 3 && G.bridges.every((b, i) => ships[i].at[1] === b.m) && !V.concord && V.stars > 100;
+      const see = (x, y, a) => {
+        Object.assign(P, { x, y, a, ex: x, ey: y, pitch: 0, vx: 0, vy: 0 });
+        renderWalk();
+        const far = []; // how far off what stands on the middle row is, beyond the glass
+        for (let i = 0; i < W; i++) far.push(DEP[((H * 0.4) | 0) * W + i]);
+        return far;
+      };
+      const one = see(49.5, 24.5, 0.4),
+        two = see(49.5, 25.5, 0.4);
+      r.yard =
+        Math.max(...one) > 25 &&
+        one.filter(d => d > 4 && d < 12).length > 20 &&
+        one.filter((d, i) => Math.abs(d - two[i]) > 3).length > 20;
+      r.inside = YARD.faces.some(f => f.m.room && f.g.some(v => v > 0.5)) && LEVEL.yard.models.some(m => m.room && m.move); // the crane, lit by the bay's lamps
+      r.level = !LEVELS.well.yard && YARD.of === CUR;
       // you can walk from the lock down the hall, over the middle bridge to the collar; the rail stops you at the gulf
       Object.assign(P, { x: LEVEL.arrive[0], y: LEVEL.arrive[1], a: 0, vx: 0, vy: 0 });
       keys.KeyW = true;

@@ -1968,7 +1968,12 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
       [0, 0, 0],
       [0, 0, 0],
       [0, 0, 0],
-    ];
+    ],
+    // furniture and fittings that fill enough of the screen take the light and the wear where each bit of them is (fillLit),
+    // not the middle's
+    lit = (mxx - mnx) * (mxy - mny) > LITF.area * RS * RS && darkest === 99 && !flash && m !== GUNM && m !== GUNM.adsM,
+    lmc = lit ? lmAt(cx, cy) : 0,
+    foot = Math.abs(oz - FHO(cx, cy)) < 0.02 && !tilt ? oz : -9;
   for (let k = 0; k < f.length; k += 6) {
     const d = f[k + 4],
       a = f[k],
@@ -1989,6 +1994,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     const c = f[k + 5] & 63,
       rim = (f[k + 5] >> 6) * 0.2;
     if (c >= 16 && !flash) fillPoly(pts, c, Math.min(0.3, ctY * 0.06));
+    else if (lit) fillLit(pts, c, light + shadeN[d] + rim, n, lmc, foot);
     else fillPoly(pts, flash ? 12 : c, light + shadeN[d] + rim);
   }
   return { scx: (mnx + mxx) / 2, ww: mxx - mnx, top: mny, hh: mxy - mny, tY: ctY };

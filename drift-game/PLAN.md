@@ -173,3 +173,10 @@ Each layer only uses the ones below it.
   (`13t-acts`), flat pickups made into voxel things. Holding people too
   (`13u-holds`): a body folded over your shoulder, a limp one dragged, a shield who steps along, a choke that goes slack. Left over: your own walk in third person still slides a little (1.7
   steps a cell; changing it changes the step sounds and the bob).
+- [x] **Graphics round (sem: better graphics, same mood).** Every lamp lights the room in its own colour; walls line up (strips run on
+  over and round doors, no fitting twice in a row, pipes that start and end in a flange, no boards or button boxes up by a ceiling,
+  plain plate behind what hangs on a wall); wear that doesn't repeat (`04l-patina`), fittings and floor bits (`04m-plates`); rooms
+  seen through open doors are straight (the picture was mirrored, which bent it); no lamp glow through walls.
+- [x] **The dock's depth (sem: "the dock feels so flat").** Real 3D ships, piers, frames and cranes outside the glass and overhead in the
+  bay (`13v-yard`, `13w-yardkit`, level key `yard`), open rails over the gulf, containers in it; the painted ships are gone.
+  Next (another thread): boarding Runner Seven with the man and flying her out of the bay yourself, no cut scene.

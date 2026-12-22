@@ -460,6 +460,7 @@ on("tick", d => {
 let TRANSIT_WALLED = [];
 // every level with a lift: two lamps in its car for the ride (kind "shaft": dark until the ride moves them), and the panel to press
 on("built", () => {
+  TRANSIT_WALLED = []; // (a level built and never walked leaves its list behind)
   const L = LEVEL.lift;
   if (!L) return;
   const f = L.arrive[2],
