@@ -50,7 +50,7 @@ function runnerYard({ torn = false } = {}) {
         at: [0, 0, 0],
         room: true,
         live: true,
-        move: { key: "hatch", by: [0, -0.12, 0], then: [-1.04, 0, 0] },
+        move: { key: "hatch", by: [0, 0.2, 0], then: [-1.04, 0, 0] },
       },
       { kit: "runnerOut", a: { torn }, at: [0, 0, 0], room: true, own: true },
     ],
@@ -96,14 +96,15 @@ function runnerYard({ torn = false } = {}) {
       [11, 4, 11, 4, G.lock.h],
       [20, 4, G.w - 1, 8, 40],
     ],
+    tiles: { Z: [[11, 3]] }, // past the outer hatch there is nothing: what is out there shows when it stands open (13wd draws the leaf)
     high: { from: 2, rows: [["Z"]] }, // from the bridge deck up there are no walls: the hull's shoulders and the glass are 13wd's
     props: [
       // the drive room: the drive's round casing is the stern itself (13wd); the machine on one side, the tank on the other; a dark corner by the lock
       ["machineYel", 9.42, 7.77, N],
       ["machineTank", 9.0, 5.23, S],
-      ["bucketLeak", 8.6, 7.35, 0],
-      ["pipeRag", 10.45, 5.07, S, 1.15],
-      ["crateStack", 10.72, 5.3, 0],
+      ["pipeRag", 10.62, 5.07, S, 1.15],
+      ["bucketLeak", 10.53, 5.3, 0],
+      ["crateStack", 9.78, 5.26, 0],
       // the hold, north side: the galley, the kettle on it, the bunk
       ["shipCabinet", 12.72, 5.16, S],
       ["potStove", 12.72, 5.16, S, 0.735],
@@ -116,12 +117,11 @@ function runnerYard({ torn = false } = {}) {
       // and south: cargo in racks between the frames, what would not go in them under a tarp
       ["cargoRack", 12.7, 7.76, N],
       ["cargoRackB", 13.65, 7.76, N],
-      ["cargoRack", 14.82, 7.76, N],
       ["tarp", 11.62, 7.7, N],
-      ["tableR", 15.75, 7.62, 0],
-      ["shipPlant", 15.8, 7.66, 0, 0.34],
-      ["cup", 15.68, 7.52, 0, 0.34],
-      ["chairS", 15.42, 7.42, 0.5],
+      ["tableR", 14.8, 7.62, 0],
+      ["shipPlant", 14.86, 7.68, 0, 0.34],
+      ["cup", 14.72, 7.52, 0, 0.34],
+      ["chairS", 14.45, 7.45, 0.4],
       ["floorClutter", 13.3, 6.2, 0.3],
       ["floorClutter", 16.3, 5.9, 2.1],
       ["jacket", 15.3, 5.75, 0],
@@ -140,9 +140,8 @@ function runnerYard({ torn = false } = {}) {
       ["sillLocker", 21.52, 5.225, S],
       ["sillBreaker", 22.52, 5.225, S],
       ["sillLocker", 23.52, 5.225, S],
-      ["sillMed", 21.52, 7.775, N],
-      ["sillLocker", 22.52, 7.775, N],
-      ["sillLocker", 23.52, 7.775, N],
+      ["sillMed", 22.56, 7.775, N], // (clear of the head of the stair)
+      ["sillLocker", 23.56, 7.775, N],
       ["flightdash", 23.72, 6.5, PI],
       ["pilotseat", 22.75, 6.5, 0],
       ["chest", 21.55, 5.64, S], // the footlocker
@@ -159,7 +158,7 @@ function runnerYard({ torn = false } = {}) {
       { x: 15.25, y: 6.5, z: 2.6, r: 3.6, i: 1.05, c: COLD, hang: true },
       { x: 12.8, y: 5.35, z: 1.05, r: 1.9, i: 1.1, c: AMBER, cone: false, hang: true },
       { x: 14.35, y: 5.45, z: 0.6, r: 1.2, i: 0.6, c: SCREEN, cone: false, hang: true },
-      { x: 15.8, y: 7.5, z: 1.0, r: 2, i: 1.1, c: AMBER, cone: false, hang: true },
+      { x: 14.8, y: 7.5, z: 1.0, r: 2, i: 1.1, c: AMBER, cone: false, hang: true },
       { x: 18.9, y: 5.4, z: 0.6, r: 1.9, i: 0.95, c: SCREEN, cone: false, hang: true }, // the desk's screens
       { x: 18.9, y: 7.6, z: 0.4, r: 2.3, i: 1, c: AMBER, cone: false, hang: true }, // the strip up the stair
       // the bridge: the console's glow off the glass, a red night lamp, what falls in from outside
@@ -203,18 +202,27 @@ function runnerYard({ torn = false } = {}) {
         [22, 6.5],
       ],
     },
-    grime: [],
-    fx: [],
+    // the leak over the bucket, the drive's soot and oil, the galley's grease, patches where she was holed (outside's stand in the same bays)
+    grime: [
+      { k: "stain", wall: [10, 5, "n"], u: 0.53, z: 1.12, h: 0.9, w: 0.2 },
+      { k: "puddle", at: [10.55, 5.5], s: 0.5 },
+      { k: "scorch", wall: [8, 7, "s"], u: 0.5, z: 0.7, s: 0.9 },
+      { k: "oil", at: [9.3, 7.2], s: 0.8 },
+      { k: "scorch", wall: [12, 5, "n"], u: 0.72, z: 1.1, s: 0.5 },
+      { k: "patch", wall: [16, 7, "s"], u: 0.5, z: 0.9, w: 0.5, h: 0.4 },
+      { k: "stain", at: [14.6, 7.0], s: 0.6 },
+    ],
+    fx: [{ k: "drip", x: 10.53, y: 5.3, z: 1.1, every: [1.6, 3.4] }],
     // the helm, the bunk, the lockers and the cabinets' ration heater (js/17f-cabin.js)
     cabin: {
       helm: { x: 22.2, y: 6.5 },
       bunk: { x: 14.75, y: 5.95 },
       locker: { x: 20.3, y: 5.75 },
-      galley: { x: 12.72, y: 5.75 },
+      galley: { x: 12.98, y: 5.8 },
     },
     chests: [{ x: 21.6, y: 6.05, n: "Footlocker", items: {} }],
     // the outer hatch of the lock, onto the runner's own hull (js/17-eva.js)
-    airlock: { x: 11.5, y: 4.75, wall: [11, 3], ship: true },
+    airlock: { x: 11.5, y: 4.75, wall: [11, 3], ship: true, back: [11.5, 4.95, PI / 2] },
     // named places for cutscenes: [x, y, facing]
     spots: {
       helm: [22.75, 6.5, 0], // the pilot's seat

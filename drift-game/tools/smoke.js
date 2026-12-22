@@ -3614,7 +3614,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       keys.KeyS = false;
       standUp();
       const r = {
-        glass: !!CUR.view && LEVEL.glass.length >= 5,
+        glass: !!CUR.out && (renderWalk(), BRG.seen > 2000), // (the true space outside, in a good part of the picture)
         rooms: LEVEL.rects.length >= 5,
         kit: ["cargoRack", "shipBunk", "shipCabinet", "machineYel", "deskScreens", "holoPlant"].every(m =>
           PROPS.some(p => p.m === m),
@@ -3633,7 +3633,12 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       step(0.1);
       promptCB && promptCB();
       r.back =
-        MODE === "walk" && LEVEL.id === "runner" && P.x < 3 && !EVA_BOXES.some(b => b.k === "runner") && GRADE === LEVEL.grade;
+        MODE === "walk" &&
+        LEVEL.id === "runner" &&
+        (P.x | 0) === RUNNER_GEO.lock.x &&
+        P.y < 5.2 &&
+        !EVA_BOXES.some(b => b.k === "runner") &&
+        GRADE === LEVEL.grade;
       CUR.things.find(t => t.n === "Helm").f();
       MODES.ship.draw(1 / 60);
       r.cockpit = SH.view === "cockpit" && HV.f !== null;
@@ -3646,6 +3651,93 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "Runner Seven: cramped and night-blue with its ship kit, glass at the helm, galley, spacewalk round her from the lock",
       Object.values(r7).every(Boolean),
       r7,
+    );
+    // she is one ship: every open cell of her inside, moved by RUNNER_GEO.shift, lies in the hull or the canopy of her outside, the glass and the hatch are
+    // where they are outside, and you can walk from the drive room up to the seat and back, in all three of her levels
+    const fits = await ev(() => {
+      const G = RUNNER_GEO,
+        [sx, sy, sz] = G.shift,
+        r = {},
+        near = NEAR_SHIPS.runner.boxes.map(b => runnerBox(b)),
+        leaf = near.filter(b => b[7] === "hatch"),
+        glass = near.filter(b => b[6] === 9 && b[5] > 2.5),
+        HULL = [15, 28.5, 14.4, 18.6, 1.675, 4.95], // (with the spine on her back)
+        CANOPY = [27, 32.3, 15.3, 17.7, 3.9, 5.15],
+        inBox = (x, y, z, B) => x >= B[0] && x <= B[1] && y >= B[2] && y <= B[3] && z >= B[4] && z <= B[5];
+      r.hatch =
+        Math.abs(Math.min(...leaf.map(b => b[0])) - G.lock.x) < 0.05 &&
+        Math.abs(Math.min(...leaf.map(b => b[3])) - G.lock.hull) < 0.15;
+      r.glass =
+        Math.abs(Math.min(...glass.map(b => b[0])) - G.glass.x[0]) < 0.05 &&
+        Math.abs(Math.max(...glass.map(b => b[1])) - G.glass.x[1]) < 0.05;
+      const keepLife = {};
+      for (const id of ["runner", "runner-launch", "runner-boarded"]) {
+        keepLife[id] = LEVELS[id].life;
+        LEVELS[id].life = null;
+        useLevel(id);
+        resetRoom(0);
+        ENEMIES = [];
+        MODE = "walk";
+        const out = [];
+        for (let y = 0; y < MH; y++)
+          for (let x = 0; x < MW; x++) {
+            if (MAP[y][x] !== "." && MAP[y][x] !== "D") continue;
+            const X = x + 0.5 + sx,
+              Y = Math.max(y + 0.5, G.lock.hull + 0.05) + sy,
+              Z = CUR.fh[y * MW + x] + sz;
+            for (const h of [0.02, 0.75]) if (!inBox(X, Y, Z + h, HULL) && !inBox(X, Y, Z + h, CANOPY)) out.push([x, y, h]);
+          }
+        r[id + " fits"] = out.length === 0;
+        const walk = (a, b) => {
+          [P.x, P.y] = a;
+          P.vx = P.vy = 0;
+          for (let i = 0; i < 60 * 14; i++) {
+            const way = navPath(P.x, P.y, ...b) || [b],
+              g = way.find(q => Math.hypot(q[0] - P.x, q[1] - P.y) > 0.15) || b;
+            P.a = Math.atan2(g[1] - P.y, g[0] - P.x);
+            keys.KeyW = true;
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            updWalk(1 / 60);
+            if (Math.hypot(P.x - b[0], P.y - b[1]) < 0.35) return true;
+          }
+          return false;
+        };
+        r[id + " walk"] = walk([8.8, 6.5], [22.1, 6.5]) && riseAt(P.x, P.y) === G.up && walk([22.1, 6.5], [11.5, 6.4]);
+        keys.KeyW = false;
+        LEVELS[id].life = keepLife[id];
+      }
+      // a frame from the rail, and one from the seat
+      useLevel("runner");
+      resetRoom(0);
+      // the lockers under the bridge's foot are not offered from the rail over them, nor her galley from inside the lock
+      const offer = (x, y, a) => (Object.assign(P, { x, y, a }), levelThing()?.n);
+      r.offers =
+        offer(21.05, 6.3, 3.2) !== "Lockers" &&
+        offer(20.4, 6.4, -1.57) !== "Footlocker" &&
+        offer(21.6, 6.3, -1.57) === "Footlocker";
+      r.ms = [
+        [21.9, 6.4, PI, 0],
+        [22.75, 6.5, 0, 0.3],
+      ].map(([x, y, a, cr]) => {
+        Object.assign(P, { x, y, ex: x, ey: y, a, cr, pitch: -20 });
+        let best = 99;
+        for (let i = 0; i < 60; i++) {
+          const t = performance.now();
+          renderWalk();
+          best = Math.min(best, performance.now() - t);
+        }
+        return +best.toFixed(1);
+      });
+      P.cr = 0;
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check(
+      "Runner Seven inside is the ship outside: every cell in her hull, the hatch and the glass where they are, a walk from her drive to her helm, quick from the rail and the seat",
+      Object.entries(fits).every(([k, v]) => (k === "ms" ? Math.max(...v) < 14 : v)),
+      fits,
     );
     // sounds are recipes in a table: every gun sound and footstep has one
     const sr = await ev(() =>
@@ -3890,7 +3982,7 @@ hide people
       playScene("opening3");
       const sc = CUT.sc,
         at = (id, t) => actorAt(sc, id, t),
-        door = DOORS[6 * MW + 3]; // the lock's inner door (content/levels/runner.js)
+        door = DOORS[5 * MW + 11]; // the lock's inner door (content/levels/runner.js)
       cutSeek(2);
       renderWalk();
       r.lamp0 = sc.lamp;
@@ -10958,10 +11050,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       go(30.5, 15.9, 4);
       r.behind =
         run(8, () => BOARDING.st === 3) && Math.hypot(lifeWhere(L, "man", L.t).x - P.x, lifeWhere(L, "man", L.t).y - P.y) < 1.6;
-      r.aboard = run(4, () => LEVEL.id === "runner-launch") && P.x < 3 && AMBU.stage === 1;
+      r.aboard = run(4, () => LEVEL.id === "runner-launch") && (P.x | 0) === RUNNER_GEO.lock.x && P.y < 6.6 && AMBU.stage === 1;
       const up = lifeOf("ambush-aboard"),
         m = lifeWhere(up, "man", up.t);
-      r.there = up.state === "run" && m.x < P.x && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
+      r.there = up.state === "run" && m.y < P.y && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
       r.light = run(3, () => BOARDING.st === 0) && INTRO.fade === 0;
       keys.KeyW = false;
       ambQuest(false);

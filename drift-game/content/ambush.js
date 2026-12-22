@@ -830,6 +830,7 @@
     name: "Runner Seven, boarded",
     cabin: null, // the helm is dead, and there's no sleeping now
     view: null,
+    yard: runnerYard({ torn: true }), // outside her glass: the plates they tore open
     bridge: { seat: [22.75, 6.5], cr: 0.3, caught: AMBUSH_DATA.flight.big }, // she lies on their deck: you see it through her glass (17p, 17s)
     // the shot went into her nose: the console is burst open, the seat bent back, the glass starred, one plate of the
     // ceiling is down; the desk's chair went aft with everything else that was loose

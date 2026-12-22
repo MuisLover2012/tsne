@@ -12,13 +12,13 @@ YTEX.pane = [0, 1, 2, 3].map(v => {
   for (let y = 0; y < 64; y++)
     for (let x = 0; x < 64; x++) {
       const edge = Math.min(x, y, 63 - x, 63 - y);
-      a[y * 64 + x] = edge < 9 ? 0.2 * (1 - edge / 9) * (0.4 + hsh(x >> 2, y >> 2, 911 + v)) : 0;
+      a[y * 64 + x] = edge < 9 ? 0.13 * (1 - edge / 9) * (0.4 + hsh(x >> 2, y >> 2, 911 + v)) : 0;
     }
   for (let i = 0; i < 5; i++) {
     const x0 = hsh(i, v, 912) * 60,
       y0 = hsh(i, v, 913) * 60,
       run = 0.4 + hsh(i, v, 914) * 1.2;
-    for (let t = 0; t < 14; t++) a[Math.min(63, (y0 + t * run) | 0) * 64 + Math.min(63, (x0 + t) | 0)] = 0.45;
+    for (let t = 0; t < 9; t++) a[Math.min(63, (y0 + t * run) | 0) * 64 + Math.min(63, (x0 + t) | 0)] = 0.16;
   }
   return yardMips(c, s, a);
 });
@@ -68,6 +68,14 @@ Object.assign(YARD_KIT, {
     // the wall beside the stair (its steps cut the level's own wall open): plates, a handrail's strip of amber light along the treads
     B.push([16.98, 21.02, 7.95, 8.05, 0, 2, 14, "plate", 1.3]);
     for (let i = 0; i < 4; i++) B.push([17.1 + i, 17.72 + i, 7.92, 7.95, 0.52 + i * 0.4, 0.55 + i * 0.4, 19]);
+    // the last courier's marks, cut into the frame at the foot of the bunk: runs flown, in fives, and the row that stops at three
+    for (let i = 0; i < 28; i++) {
+      const g = (i / 5) | 0,
+        x = 14.17 + (g % 2) * 0.068 + (i % 5) * 0.012,
+        z = 0.9 - (g >> 1) * 0.085;
+      if (i % 5 < 4) B.push([x, x + 0.009, 5.08, 5.094, z, z + 0.05 + hsh(i, 5, 77) * 0.012, 12]);
+      else B.push([x - 0.052, x - 0.002, 5.08, 5.095, z + 0.024, z + 0.031, 12]);
+    }
     // where the drive room ends: a frame across the ship, a warning edge along its lintel
     B.push([10.92, 11.06, 5, 8, 2.05, 2.86, 15, "plate", 1], [10.9, 11.08, 5.9, 8, 1.98, 2.06, 4, "hazard", 0.6]);
     B.push([10.92, 11.06, 7.78, 8, 0, 2.05, 15, "plate", 1], [10.9, 11.08, 7.74, 7.79, 0, 2, 4, "hazard", 0.6]);
@@ -144,9 +152,10 @@ Object.assign(YARD_KIT, {
     // the deck before the seat, under the dash, and the sill round it
     B.push([24, 25.2, 5.36, 7.64, 1.9, 2.02, 15, "plate", 1], [25.1, 25.2, 5.36, 7.64, 1.98, 2.36, 14, "plate", 1]);
     for (const y of [5.36, 7.55]) {
-      B.push([24, 25.2, y, y + 0.09, 1.98, 2.36, 14, "plate", 1]);
-      B.push([19.9, 21, y, y + 0.09, 2.2, 2.36, 14, "plate", 1]);
+      B.push([24.02, 25.2, y, y + 0.09, 1.98, 2.36, 14, "plate", 1]);
+      B.push([19.9, y > 7 ? 22.07 : 21, y, y + 0.09, 2.2, 2.36, 14, "plate", 1]);
     }
+    B.push([21, 22.07, 7.94, 8.05, 1.98, 2.36, 14, "plate", 1], [19.9, 22.07, 7.6, 8.05, 2.33, 2.4, 15, "plate", 1]); // the corner at the head of the stair
     // the bar he holds on to, along the sill on the right
     B.push([22.3, 23.5, 7.4, 7.44, 2.42, 2.46, 4]);
     for (const x of [22.34, 23.4]) B.push([x, x + 0.05, 7.4, 7.6, 2.42, 2.46, 13]);
@@ -197,8 +206,12 @@ Object.assign(YARD_KIT, {
     );
     B.push([x, x + 1, 4.36, 4.52, 0, 0.02, 4, "hazard", 0.4]);
     // ribs down both walls, a grab bar, the small lamp
-    for (const y of [4.62, 4.88]) B.push([x, x + 0.05, y, y + 0.1, 0, 1.14, 14], [x + 0.95, x + 1, y, y + 0.1, 0, 1.14, 14]);
-    B.push([x + 0.06, x + 0.1, 4.56, 4.96, 0.5, 0.54, 13], [x + 0.35, x + 0.65, 4.56, 4.66, 1.1, 1.14, 20]);
+    B.push(
+      [x, x + 0.05, 4.86, 4.96, 0, 1.14, 14],
+      [x + 0.95, x + 1, 4.86, 4.96, 0, 1.14, 14],
+      [x + 0.95, x + 1, 4.62, 4.7, 0, 1.14, 14],
+    );
+    B.push([x + 0.92, x + 0.95, 4.6, 4.98, 0.5, 0.54, 13], [x + 0.35, x + 0.65, 4.56, 4.66, 1.1, 1.14, 20]);
     // the housing's sides in the hold and the drive room, and the frame of its door
     B.push([x - 0.02, x, 5, 6, 0, 2, 14, "rib", 1], [x + 1, x + 1.02, 5, 6, 0, 2, 14, "rib", 1]);
     for (const [a, b] of [
@@ -225,7 +238,7 @@ Object.assign(YARD_KIT, {
         const in_ = y1 > 5.2 && y0 < 7.8 && x1 > 19.7 && x0 < 25.3 && z1 > 2.3, // (the glass itself, its frame and what is in it are made above)
           big = (x1 - x0) * (y1 - y0) + (y1 - y0) * (z1 - z0) + (x1 - x0) * (z1 - z0);
         if (y1 > 5.3 && y0 < 7.7 && x0 < 19.8 && x1 > 7.9 && z0 < 2.9) return false; // (the spine: its trunk is made above)
-        return !in_ && big > 0.3 && z1 > (y1 > 4.4 && y0 < 8.6 ? (x0 > 21 ? 1.9 : 2.3) : 1.5);
+        return !in_ && big > 2 && z1 > (y1 > 4.4 && y0 < 8.6 ? (x0 > 21 ? 1.9 : 2.3) : 1.5);
       });
   },
 });
