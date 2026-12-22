@@ -220,6 +220,7 @@ function showTalk(node) {
   const p = TALK.p;
   if (!node || !p || p.dead || p.enemy) return endTalk();
   const n = talkNode(p, node);
+  if (TALK.p !== p) return; // what was said ended the talk (they snapped and came at you, 18wd)
   Object.assign(TALK, { node, opts: n.opts, sel: 0, shown: false });
   talkSay(p, n.text);
   emit("talkline", { who: p, part: n.part || node, at: TALK.say.t0 });
@@ -258,7 +259,7 @@ function talkSay(p, line) {
 // your words, then as much of theirs as has been said; when it is out, the answers
 function talkType() {
   const s = TALK.say;
-  if (!s) return;
+  if (!s || !TALK.p) return;
   const wait = TIME < s.t0 || handing(); // your own words first, or your hands (13x: with nothing said there is nothing to read)
   $("dlgSaid").style.visibility = wait && !s.you ? "hidden" : "";
   if (wait) return void (put("dlgName", "You"), put("dlgText", s.you));

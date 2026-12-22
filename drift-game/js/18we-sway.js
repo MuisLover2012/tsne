@@ -120,7 +120,7 @@ function swayPush(p, way, arg) {
     if (way === "bribe") ((S.cr -= arg), mindProvoke(p, "paid"), mindRemember(p, "paid", 1));
     else if (way === "persuade") mindFeel(p, { trust: 4 });
     else if (way === "intimidate") (mindProvoke(p, "threat"), mindRemember(p, "threatened", 1));
-    else ((SWAY.holds[M.key] = { s: secretFor(p)[2], n: 0 }), mindRemember(p, "blackmailed", 2), mindFeel(p, { fear: 20 }));
+    else ((SWAY.holds[M.key] = { s: secretFor(p)[2], n: 0 }), mindRemember(p, "blackmailed", 2), mindFeel(p, { fear: 20 }), crimeHold(p));
     return true;
   }
   mindFeel(p, { pat: -SWAY_N.pat });

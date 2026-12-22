@@ -112,7 +112,7 @@ function crimeHold(p) {
   if (p.state === "creport") ((p.state = "calm"), (p.path = null));
 }
 // would they never report you
-const crimeHeld = p => !!CRIME.hold[mindKey(p)] || mindRemembers(p, "paid") || mindRemembers(p, "blackmailed");
+const crimeHeld = p => !!CRIME.hold[mindKey(p)] || mindRemembers(p, "paid"); // a won hold (18we crimeHold); a failed blackmail is no hold
 
 // ---- a crime and its witnesses ----
 // a crime happens: who saw it remembers it, and decides whether to tell
