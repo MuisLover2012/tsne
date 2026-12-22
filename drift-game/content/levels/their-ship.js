@@ -100,10 +100,10 @@
   lay(76, 21, 79, 27, 0);
   lay(77, 28, 77, 40, 0);
   // ---- the hangar: one piece of set, the same one that drifts away with you (content/levels/hangar-part.js) ----
-  const hangar = hangarPart(81, 13);
-  for (const r of hangar.rects) lay(...r, 0);
-  for (const [x0, y0, x1, y1, h] of hangar.heights || []) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FH[y][x] = h;
-  const doors = [[56, 7], [45, 6], [75, 23], [75, 24], [75, 25], ...hangar.doors], // prettier-ignore
+  const [HX, HY] = [81, 13],
+    way = hangarPart(HX, HY).way;
+  lay(HX, HY, HX + 29, HY + 21, 0); // (withHangar has its gate and its mouth)
+  const doors = [[56, 7], [45, 6], [75, 23], [75, 24], [75, 25]], // prettier-ignore
     [SICK, CLOSET, GATE] = [[56, 7], [45, 6], [75, 24]];
   for (const [x, y] of doors) K[y][x] = "D";
   FH[7][56] = FH[7][45] = FH[6][45] = U;
@@ -146,8 +146,8 @@
   edge(across, 3, 74, 8, 39, (q, n) => [n, q], [1, 0]);
   edge(across, 3, 74, 8, 39, (q, n) => [n, q], [-1, 0]);
   // ---- the light ----
-  const lamps = [...hangar.lamps],
-    props = [...hangar.props],
+  const lamps = [],
+    props = [],
     put = (m, x, y, fa = 0, z = 0) => props.push([m, x, y, fa, z]),
     lamp = (x, y, z, c, i, r, more) => lamps.push({ x, y, z, r, i, c, hang: true, cone: false, ...more }),
     bay = x => Math.max(0, Math.floor((x - 8) / 8)); // which of the hall's bays: its lamps go out together (`fl: "nave"`, 18zg)
@@ -236,12 +236,12 @@
   const at0 = [0, 0, 0],
     room = { room: true, live: true, gain: 3 },
     BR = G.bridge;
-  addLevel({
+  const level = {
     id: "their-ship",
     name: "Their ship",
     w: W,
     h: H,
-    geo: { ...G, sick: SICK, closet: CLOSET, gate: GATE, way: hangar.way },
+    geo: { ...G, sick: SICK, closet: CLOSET, gate: GATE, way },
     rects,
     doors,
     doorStyle: "frame",
@@ -259,12 +259,8 @@
       [11, 40, 77, 42, 1.15],
       [75, 21, 79, 27, 3.2],
       [77, 28, 77, 39, 1.4],
-      ...(hangar.ceils || [[80, 13, 111, 34, 13]]),
     ],
-    holds: [[...SICK, 0], [...CLOSET, 0], ...[23, 24, 25].map(y => [75, y, 0]), ...(hangar.holds || [])],
-    grime: hangar.grime,
-    glass: hangar.glass,
-    view: hangar.view,
+    holds: [[...SICK, 0], [...CLOSET, 0], ...[23, 24, 25].map(y => [75, y, 0])],
     props,
     lamps,
     yard: {
@@ -305,5 +301,6 @@
     noVault: true,
     life: "their-ship",
     acoustics: { room: "concrete", floor: "dockG", size: [72, 32], height: 1 },
-  });
+  };
+  addLevel(withHangar(level, HX, HY));
 })();
