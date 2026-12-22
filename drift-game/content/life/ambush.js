@@ -44,8 +44,8 @@ cast you = look "{'suit':14}" at 3.8 14 hidden name "You"
 // aboard: the lock's inner door opens on her cabin, he goes up it behind you or past you (he waits while you stand in his way)
 addLifeScene(`
 scene ambush-aboard "Aboard Runner Seven"
-cast man = ${AMBUSH_MAN} at 11.5 4.72 face S name "Stranger" voice muffled
-cast pkg = item package at 11.5 4.72
+cast man = ${AMBUSH_MAN} at 11.62 4.86 face S name "Stranger" voice muffled
+cast pkg = item package at 11.62 4.86
 cast you = look "{'suit':14}" at 11.5 5.6 hidden name "You"
 0     man hold pkg cloak
       man feel wary .5

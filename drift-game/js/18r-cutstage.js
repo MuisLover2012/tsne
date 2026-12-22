@@ -389,8 +389,9 @@ function stageCue(sc, c) {
     if (!MAP[y] || MAP[y][x] !== "D") bad("breach needs a door's cell: breach X Y");
     const o = optsOf(w.slice(3), bad),
       d = o.for ?? 5,
-      ew = !solid(x - 1, y) && !solid(x + 1, y),
-      from = o.from ? dirOf(sc, o.from, { x: 0, y: 0 }, t0, bad) : ew ? PI : -PI / 2,
+      way = o.from ? dirOf(sc, o.from, { x: 0, y: 0 }, t0, bad) : null,
+      ew = way === null ? !solid(x - 1, y) && !solid(x + 1, y) : Math.abs(Math.cos(way)) > 0.5, // (which way its passage runs)
+      from = way ?? (ew ? PI : -PI / 2),
       out = ew ? [Math.cos(from) < 0 ? 1 : -1, 0] : [0, Math.sin(from) < 0 ? 1 : -1];
     st.breaches.push({ t0, t1: t0 + d, x, y, ew, out });
     st.doors.push({ t0: 0, d: 0, key: y * MW + x, to: 0 }, { t0: t0 + d, d: 0.3, key: y * MW + x, to: 1 });
