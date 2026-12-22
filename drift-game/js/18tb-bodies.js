@@ -676,6 +676,142 @@ const BODIES = {
     hands: [null, "flat"],
     brow: "worried",
   },
+  // ---- out of the wreck (deck-wreck): he faces back into the ship while they have him from behind ----
+  // slumped in the seat under the glass
+  seated: {
+    hip: [0, 0.44],
+    up: [-0.32, 0, 0.95],
+    front: [0.95, 0, 0.32],
+    spine: [0.15, 0, 0],
+    head: [0.3, 0.55, 0.25],
+    arms: [
+      [-9.6, 2.5, 33],
+      [-6, 9, 28],
+      [9.6, 2.5, 33],
+      [6, 9, 28],
+    ],
+    legs: [
+      [
+        [-4.4, 11.7, 24.9],
+        [-4.6, 16.0, 16.3],
+      ],
+      [
+        [4.4, 12.6, 25.3],
+        [4.6, 17.1, 17.4],
+      ],
+    ],
+    eyes: "shut",
+  },
+  // heaved up out of the seat, the head rolling back
+  onrise: {
+    hip: [0, 0.53],
+    up: [-0.45, 0, 0.89],
+    front: [0.89, 0, 0.45],
+    spine: [0.05, 0, 0],
+    head: [0.25, 0.25, 0.3],
+    arms: [
+      [-9.8, 2, 34],
+      [-7, 9.5, 30],
+      [9.8, 2, 34],
+      [7, 9.5, 30],
+    ],
+    legs: [
+      [
+        [-4.4, 10.2, 20.8],
+        [-4.6, 12.6, 7.5],
+      ],
+      [
+        [4.4, 11.5, 21.7],
+        [4.6, 13.8, 8.4],
+      ],
+    ],
+    eyes: "shut",
+  },
+  // hips on the sill, the legs still inside
+  onsill: {
+    hip: [0, 0.49],
+    up: [-0.66, 0, 0.75],
+    front: [0.75, 0, 0.66],
+    spine: [0.0, 0, 0],
+    head: [0.25, 0.45, 0.2],
+    arms: [
+      [-9.8, 2, 34],
+      [-7, 9.5, 30],
+      [9.8, 2, 34],
+      [7, 9.5, 30],
+    ],
+    legs: [
+      [
+        [-4.4, 12.3, 20.6],
+        [-4.6, 11.8, 6.7],
+      ],
+      [
+        [4.4, 13.1, 22.5],
+        [4.6, 13.2, 7.2],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+  },
+  // the legs come over the sill and drop: heels on the deck
+  freed: {
+    hip: [0, 0.22],
+    up: [-0.55, 0, 0.84],
+    front: [0.84, 0, 0.55],
+    spine: [0.18, 0, 0],
+    head: [0.1, 0.62, 0.12],
+    arms: [
+      [-9.8, 2, 34],
+      [-7, 9.5, 30],
+      [9.8, 2, 34],
+      [7, 9.5, 30],
+    ],
+    legs: [
+      [
+        [-4.4, 10.0, 17.8],
+        [-4.6, 11.8, 4.6],
+      ],
+      [
+        [4.4, 10.5, 19.9],
+        [4.6, 12.5, 4.5],
+      ],
+    ],
+    loose: 0.6,
+    mouth: "open",
+  },
+  // on his back on the deck, one knee up
+  laid: {
+    hip: [0, 0.064],
+    up: [-1.0, 0, 0.04],
+    front: [0.04, 0, 1.0],
+    spine: [-0.02, 0, 0],
+    head: [0.55, -0.1, 0.15],
+    arms: [
+      [-12.5, -1.5, 34],
+      [-13, -1, 25],
+      [10.5, 1.5, 34],
+      [6, 5, 29],
+    ],
+    legs: [
+      [
+        [-4.4, 2.5, 13.3],
+        [-4.6, 0.6, 1.7],
+      ],
+      [
+        [4.4, 7.2, 14.8],
+        [4.6, 0.4, 6.4],
+      ],
+    ],
+    eyes: "shut",
+    mouth: "open",
+  },
+  // on one knee beside them, the head up to whoever stands there
+  kneelup: {
+    as: "kneelby",
+    spine: [0.6, 0, 0.25],
+    head: [0.45, -0.25, 0],
+    brow: "worried",
+  },
 };
 const BODY = {
   over: 0.6, // seconds a move takes unless told
