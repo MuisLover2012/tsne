@@ -291,7 +291,7 @@ function lauHear(dt) {
 // ---- what moves on her dash ----
 // three needles (how fast she goes, how hard the drive works, how hot it has got) and the cord in her window, a pendulum that lags behind the ship
 const LAUM = {
-  dials: [26, 52, 78], // where each stands on the console's model (04p),
+  dials: [27, 52, 77], // where each stands on the console's model (04p),
   needles: [],
   say: [0, 0, 0], // and what it says (0 to 1)
   ease: [3, 6, 0.35],
@@ -310,7 +310,11 @@ function lauDashSet() {
       if (fitProp(p)) PROPS.push(p);
       return p;
     };
-  LAUM.needles = LAUM.dials.map(cx => put("launchneedle0", D.x + 5.4 / 64, D.y + (cx - 51.5) / 64, 27.2 / 64 - 13.5 / 128));
+  LAUM.needles = LAUM.dials.map(cx => {
+    const at = [D.x + 5.4 / 64, D.y + (cx - 51.5) / 64];
+    put("launchdial", ...at, 28 / 64 - 16 / 128);
+    return put("launchneedle0", ...at, 28 / 64 - 13.5 / 128);
+  });
   LAUM.bits = [
     ["charmcord", 0],
     ["charmcord", 0.075],
@@ -350,34 +354,35 @@ function lauStick(on) {
   HS.hold = on ? { name: "helm", at: lauHandAt } : null;
   PROPS = PROPS.filter(p => p.m !== "launchstick").concat(on ? [] : LAU.sticks);
 }
-// her stick in your hand: a bare rod, its end wound with strips of cloth, the last of them come loose; held at the top
+// her stick in your hand: a dark steel rod, its end wound with strips of leather in two browns, the last of them come loose; held at the top
 HELD.stick = [
   [15, 15, 150],
   set => {
-    set(6, 8, 6, 8, 0, 128, 14);
-    set(6, 8, 6, 6, 0, 128, 13);
+    set(6, 8, 6, 8, 0, 128, 15);
+    set(6, 6, 6, 6, 0, 128, 14);
     set(5, 9, 5, 9, 124, 127, 15);
     for (let z = 128; z < 150; z++) {
-      const c = (z >> 1) % 4 === 0 ? 3 : 1;
+      const c = (z >> 1) % 4 === 0 ? 32 : 37;
       set(5, 9, 4, 10, z, z, c);
       set(4, 10, 5, 9, z, z, c);
     }
-    set(4, 5, 3, 3, 112, 129, 1);
+    set(4, 5, 3, 3, 112, 129, 37);
   },
   [3, 3, 7, 8],
   0,
   0,
   [7.5, 7.5, 142],
 ];
-// and the lever of her drive: a flat bar out of a slotted box, a worn yellow knob on it
+// and the lever of her drive: a flat bar out of a slotted box, its grip in worn dark leather, one edge rubbed lighter
 HELD.lever = [
   [17, 17, 150],
   set => {
-    set(7, 9, 7, 8, 0, 130, 14);
-    set(7, 9, 7, 7, 0, 130, 13);
-    set(5, 11, 6, 10, 128, 149, 4);
-    set(6, 10, 5, 11, 129, 148, 4);
-    set(5, 11, 5, 11, 136, 137, 15);
+    set(7, 9, 7, 8, 0, 130, 15);
+    set(7, 7, 7, 7, 0, 130, 14);
+    set(6, 10, 6, 10, 130, 149, 37);
+    set(5, 11, 7, 9, 131, 148, 37);
+    set(6, 6, 6, 6, 131, 149, 32);
+    set(6, 10, 6, 10, 128, 129, 15);
   },
   [3, 3, 7, 8],
   0,
