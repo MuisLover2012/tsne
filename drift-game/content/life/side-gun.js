@@ -86,9 +86,9 @@
       5,
       4,
       k => {
-        k.bev(1, 8, 0, 4, 0, 3, 13, 1);
-        k.box(3, 3, 0, 4, 0, 3, 14);
-        k.box(6, 6, 0, 4, 0, 3, 14);
+        k.bev(1, 8, 0, 4, 0, 3, 3, 1);
+        k.box(3, 3, 0, 4, 0, 3, 2);
+        k.box(6, 6, 0, 4, 0, 3, 2);
         k.box(0, 0, 1, 3, 1, 2, 14);
         k.box(0, 0, 2, 2, 2, 2, 27);
         k.box(9, 9, 1, 3, 1, 2, 15);
@@ -117,9 +117,9 @@
   HELD.wardrag = [
     [14, 56, 30],
     set => {
-      set(2, 11, 12, 46, 9, 20, 13);
-      set(3, 10, 10, 48, 11, 18, 13);
-      for (const y of [20, 34]) set(1, 12, y, y + 2, 8, 21, 14);
+      set(2, 11, 12, 46, 9, 20, 3);
+      set(3, 10, 10, 48, 11, 18, 3);
+      for (const y of [20, 34]) set(1, 12, y, y + 2, 8, 21, 2);
       set(5, 8, 47, 55, 13, 17, 14);
       set(5, 8, 47, 55, 18, 18, 27);
       set(5, 8, 4, 10, 8, 17, 15);
@@ -149,8 +149,10 @@
   CARRY.over = { at: [0, 10, 34], yaw: 0, hands: { L: "sideL", R: "sideR" } };
   // inside a coat held open: against the chest, the other hand holding the flap aside
   CARRY.lapel = { at: [-1.5, 6, 34], yaw: 0, hands: { L: "sideL" } };
-  // held low, at the hip, on one palm
-  CARRY.low = { at: [4, 13, 27], yaw: -PI / 2, hands: { R: "under" } };
+  // the open hand held out to be paid: well before the coat, at the chest
+  CARRY.palm = { at: [6.5, 12, 38], yaw: -PI / 2, hands: { R: "under" } };
+  // held up before the chest in both hands, well clear of the coat: here it is
+  CARRY.show = { at: [0, 12, 35], yaw: 0, hands: { L: "sideL", R: "sideR" } };
 
   // ---- the pawn shop. The keeper stands behind the hatch, a little in from 4.55 2.6; the ledge is 0.43, the hook on the wire by their right hand ----
   const L = o => 'look "' + JSON.stringify({ belt: 14, coat: true, collar: "high", ...o }).replace(/"/g, "'") + '"',
@@ -439,22 +441,20 @@ cast rag = item wardrag at 9.8 6.3 0.4 face E hidden
 5.60  fn glance at 11.1 5.2 0.7 for 1
 8.20  fn look at 11.2 10 0.6 over .7
 8.60  focus fn for 1.6 slow 1 zoom 0
-9.20  fn walk to 9.60 6.26 face 10.5 6.8 speed .4
+9.20  fn walk to 9.60 6.26 face 10.1 6.7 speed .4
 9.20  fn pose idle
-9.60  fn look at c4 over .4
-9.80  fn touch R 9.80 6.36 0.44 palm up over .6
+9.60  fn look at 10.05 6.7 0.68 over .4
+9.80  fn hold c4 palm over .6
 10.60 gate give-c4
 10.61 c4 show
-10.90 fn hold c4 offer
-10.95 fn release R over .1
 11.10 fn hold c4 cloak over .7
 11.90 fn hold rag cloak
 11.95 fn look free over .4
 12.00 rag show
-12.00 fn hold rag low over .9
+12.00 fn hold rag show over .9
 13.20 gate grab
 13.21 rag hide
-13.70 fn release R over .4
+13.70 fn release both over .4
 14.00 say fn "Gone. The plaza was empty." for 2.0
 14.20 fn walk to 10.0 5.2, 10.3 3.8, 12 3.55, 15.5 3.55, 15.9 2.7 speed 1.3
 14.30 fn look free over .4
