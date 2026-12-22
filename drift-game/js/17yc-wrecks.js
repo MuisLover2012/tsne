@@ -193,8 +193,21 @@ function wrecksBuild() {
   }
 }
 on("built", wrecksBuild);
+// a hull as coarse as it can be at px pixels long: [up to so long on the screen, plates along her length, the thinnest edge still drawn, part of her length]
+const HULK_LOD = [[26, 4, 0], [110, 6, 0.011], [260, 11, 0.0075], [1e9, 22, 0]]; // prettier-ignore
+function hulkAt(M, px) {
+  const i = HULK_LOD.findIndex(l => px < l[0]),
+    [, n, thin] = HULK_LOD[i],
+    side = (q, a, b) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1], q[a][2] - q[b][2]);
+  M.lods ||= [];
+  if (M.lods[i]) return M.lods[i];
+  const m = { boxes: i ? M.boxes : M.boxes.slice(-6), tile: M.len / n };
+  for (const p of modelParts(m)) p.faces = p.faces.filter(({ q }) => Math.min(side(q, 0, 1), side(q, 1, 2)) >= thin * M.len);
+  return (M.lods[i] = m);
+}
 // draw them, far ones first: cold light from one side, black on the other
 function wrecksDraw(halos) {
+  if (LEVEL.wrecks.inside(P.x, P.y)) return; // (walls all round you)
   const L = openWay(norm3(LEVEL.wrecks.light));
   for (const h of HULKS.list) {
     if (!inView(h.p, h.rad)) continue;
@@ -202,7 +215,7 @@ function wrecksDraw(halos) {
       px = (h.M.len * EC.fv) / d;
     if (px < 2) continue;
     const B = basis3(h.a[0] + TIME * h.w[0], h.a[1] + TIME * h.w[1], h.a[2] + TIME * (h.w[2] || 0));
-    drawModel(px < 26 ? (h.M.lod ||= { boxes: h.M.boxes.slice(-6), tile: h.M.len / 4 }) : h.M, h.p, B, {
+    drawModel(hulkAt(h.M, px), h.p, B, {
       light: L,
       dark: -0.55 + Math.min(1.7, d / 1100),
     });
