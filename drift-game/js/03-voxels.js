@@ -79,16 +79,16 @@ function up2(g, X, Y, Z) {
 const UP = true; // the finer models; off falls back to the plain grid
 // built lazily (on first sight, or a few each frame in spare time) so the game still starts fast
 const LAZY = [];
-// marks: a person's face, drawn finer than its grid (voxMarks)
-function vmodel(g, X, Y, Z, s, extra, up = UP, person, marks = []) {
+// head: a person's sculpted head, finer than the grid (03c-heads)
+function vmodel(g, X, Y, Z, s, extra, up = UP, person, head) {
   if (X * Y * Z > 120000 && !person) up = false; // big pieces are fine already, and would cost too much to double
   if (!up) return Object.assign({ faces: greedy(g, X, Y, Z, true), X, Y, Z, s }, extra);
-  const o = Object.assign({ X: X * 2, Y: Y * 2, Z: Z * 2, s: s / 2, built: false }, extra); // built: its faces (either detail) are made
+  const o = Object.assign({ X: X * 2, Y: Y * 2, Z: Z * 2, s: s / 2, built: false, soft: !!head }, extra); // soft: its head shades round; built: its faces (either detail) are made
   let f = null,
     lf = null;
   Object.defineProperty(o, "faces", {
     get() {
-      if (!f) ((f = greedy(paintMarks(up2(g, X, Y, Z), marks, X, Y), X * 2, Y * 2, Z * 2, true)), (o.built = true));
+      if (!f) ((f = greedy(paintHead(g, X, Y, Z, head), X * 2, Y * 2, Z * 2, true)), (o.built = true));
       return f;
     },
     enumerable: true,
@@ -159,6 +159,9 @@ function greedy(g, X, Y, Z, smooth) {
     NV3[1] = ny / l;
     NV3[2] = nz / l;
   };
+  const soft = g.soft, // the box of a sculpted head, which shades by the way its surface turns (softShades)
+    softAt = (x, y, z) =>
+      x >= soft[0][0] && x <= soft[0][1] && y >= soft[1][0] && y <= soft[1][1] && z >= soft[2][0] && z <= soft[2][1];
   // per axis: sizes along the slice axis a and the slice's u and v, the occupancy step along a, lattice strides of a, u, v
   const AX = [
     [X, Y, Z, 1, 1, LX, LXY],
@@ -191,7 +194,7 @@ function greedy(g, X, Y, Z, smooth) {
               done = true;
             }
             const rim = 1 - NV3[ax] * sg;
-            cls = rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
+            cls = soft && softAt(x, y, z) ? softTurn(NV3) : rim < 0.12 ? 0 : rim < 0.3 ? 1 : rim < 0.55 ? 2 : 3;
           }
           const k = d * nf + FN[d]++;
           FA[k] = ax === 0 ? x : ax === 1 ? y : z;
@@ -249,6 +252,24 @@ function greedy(g, X, Y, Z, smooth) {
     }
   }
   return new Int32Array(faces);
+}
+// which way a soft surface turns, as one of 125 steps (4 and up: 0 to 3 are the plain faces' rims)
+const softTurn = n => 4 + (Math.round(n[0] * 2) + 2) * 25 + (Math.round(n[1] * 2) + 2) * 5 + Math.round(n[2] * 2) + 2;
+const SOFT = new Float32Array(129);
+// the shade of every step of softTurn for a model with axes ax, ay, az in the key light KL: from the way the surface turns,
+// not from which side of a voxel you see, so a round cheek or skull shades round
+function softShades(ax, ay, az, KL) {
+  const s = Math.hypot(ax[0], ax[1], ax[2]);
+  for (let i = 0; i < 125; i++) {
+    const a = ((i / 25) | 0) - 2,
+      b = (((i / 5) | 0) % 5) - 2,
+      c = (i % 5) - 2,
+      l = Math.hypot(a, b, c) * s || 1,
+      nz = (ax[2] * a + ay[2] * b + az[2] * c) / l,
+      side = 0.32 - (((ax[0] * a + ay[0] * b + az[0] * c) * KL[0] + (ax[1] * a + ay[1] * b + az[1] * c) * KL[1]) / l) * 0.62;
+    SOFT[4 + i] = side + ((nz > 0 ? -0.3 : 1.25) - side) * nz * nz;
+  }
+  return SOFT;
 }
 // props: X x Y x Z voxels at 1/16 of a tile each; colours >=16 glow
 function prop(X, Y, Z, fn) {
@@ -458,12 +479,12 @@ function voxPerson(o, name, arms, head, rig) {
   pyjamaStripes(g, o);
   wearAndTear(g, o);
   const W = limbs.warp && !limbs.warp.still && limbs.warp.k,
-    face = voxMarks(g, H, marks, sk, W && [W.N, W.Nw, W.MH[12]]);
+    fine = headMarks(g, marks, W && [W.N, W.Nw, W.MH[12]]);
   const X = VX + 2 * GPX,
     Y = VY + 2 * GPY,
     raw = { X, Y, Z: VZ, g, px: GPX, py: GPY }; // raw: for menu renders (px, py: a posed body's wider grid)
   GPX = GPY = 0;
-  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, face);
+  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, fine);
 }
 // drawing tools that take the body plan's numbers (x across, y forward, z up, as on the 24 x 22 x 54 plan) and draw
 // them PS times finer into the grid: the body's shapes stay smooth at the finer size
@@ -1358,410 +1379,6 @@ function voxRifleAim(q, arm, sL, sR) {
   const sx = Math.round(cx + 2.2);
   set(sx, sx, Math.round(cy + 3.6), Math.round(cy + 5), Math.round(z + 1.4), Math.round(z + 1.4), 0); // sight
 }
-// neck, head, face, hair, head gear and cybernetic modules
-function voxHead(q) {
-  const { put, set, ell, cap, paint, o, cx, cy, T, sk } = q;
-  // neck, collar, head
-  // the head is shaped voxel by voxel (a rounded block with a shaped chin) so faces stay clean at this resolution.
-  // o.hs picks its size (0 small, 1 medium, 2 large), o.chin its jaw; the face is the front plane y=15
-  const HS = o.hs ?? 1,
-    FW = o.fw || 0,
-    x0 = [9, 8, 7][HS] - FW,
-    x1 = [14, 15, 16][HS] + FW,
-    y0 = [9, 8, 7][HS],
-    y1 = 15,
-    HH = Math.min(11, [9, 10, 11][HS] + (o.hh || 0)),
-    chin = o.chin || "round";
-  const zc = Math.round(T(42)),
-    inHead = (x, y, z) => {
-      const k = z - zc;
-      if (x < x0 || x > x1 || y < y0 || y > y1 || k < 0 || k > HH) return false;
-      const ex = Math.min(x - x0, x1 - x),
-        ey = Math.min(y - y0, y1 - y);
-      if (ex + ey < (HS === 2 ? 2 : HS === 0 && y === y1 ? 0 : 1)) return false; // round the vertical edges (a small face needs its full width for the eyes)
-      if (k === HH - 1 && HS === 2 && ex + ey < 3) return false;
-      if (k === HH) return x > x0 && x < x1 && y > y0 && y < y1; // crown
-      const w = chin === "pointed" ? [3, 2, 1] : chin === "round" ? [2, 1, 0] : chin === "square" ? [1, 0, 0] : [1, 0, 0]; // how far each of the lowest rows is pulled in
-      if (k <= 2 && w[k] && (x < x0 + w[k] || x > x1 - w[k])) return false;
-      if (k <= 1 && y <= y0 + (chin === "pointed" ? 2 : 1)) return false;
-      if (k === 2 && y === y0) return false;
-      return true;
-    };
-  cap([cx, cy + 0.4, T(40.5)], [cx, cy + 0.8, zc + 1], 1.7, 1.6, sk); // neck
-  ell(cx, cy + 0.3, T(41.6), 3, 2.7, 1, o.acc); // collar
-  if (o.collar === "high") cap([cx, cy + 0.3, T(41)], [cx, cy + 0.6, zc + 0.5], 2.3, 2.1, o.acc); // a stiff high collar, closed up to the jaw
-  if (o.helmet !== undefined) {
-    for (let z = zc + 1; z <= Math.min(VZ - 1, zc + 11); z++)
-      for (let y = 7; y <= 16; y++)
-        for (let x = 7; x <= 16; x++) {
-          const k = z - zc;
-          if ((x === 7 || x === 16) && (y === 7 || y === 16)) continue;
-          if (k === 11 && (x === 7 || x === 16 || y === 7 || y === 16)) continue;
-          put(x, y, z, o.helmet);
-        }
-    for (let x = 8; x <= 15; x++) for (let z = zc + 4; z <= zc + 6; z++) put(x, 16, z, o.visor);
-    for (let x = 8; x <= 15; x++) put(x, 16, zc + 3, 15);
-  } else {
-    for (let z = zc; z <= zc + HH; z++)
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inHead(x, y, z)) put(x, y, z, sk);
-    if (chin === "strong")
-      for (let x = 10; x <= 13; x++) {
-        put(x, 16, zc, sk);
-        put(x, 16, zc + 1, sk);
-      } // a jaw that juts out
-    const eK = Math.round((HH + 1) * 0.47) + (o.eh || 0),
-      EA = o.ears ?? 1;
-    for (const x of [x0 - 1, x1 + 1]) {
-      put(x, 11, zc + eK - 1, sk);
-      if (EA > 0) {
-        put(x, 12, zc + eK - 1, sk);
-        put(x, 11, zc + eK, sk);
-      }
-      if (EA > 1) {
-        put(x, 12, zc + eK, sk);
-        put(x, 11, zc + eK + 1, sk);
-        put(x, 11, zc + eK - 2, sk);
-      }
-    } // ears
-    const h = o.hair,
-      st = o.style,
-      hairAt = f => {
-        for (let z = zc; z <= zc + HH; z++)
-          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inHead(x, y, z) && f(x, y, z - zc)) put(x, y, z, h);
-      };
-    const cover = () =>
-      hairAt((x, y, k) => k >= HH - 1 || (y <= y0 + 2 && k >= 3) || ((x === x0 || x === x1) && y <= y0 + 4 && k >= HH - 4)); // crown, back, above the ears
-    const volume = () => {
-      set(x0 + 1, x1 - 1, y0 + 1, y1 - 1, zc + HH + 1, zc + HH + 1, h);
-      set(x0 + 1, x1 - 1, y0 - 1, y0 - 1, zc + 4, zc + HH, h);
-    };
-    if (st === "crest") {
-      hairAt((x, y, k) => k >= HH - 2 && (x === 11 || x === 12));
-      set(11, 12, y0 + 1, y1 - 1, zc + HH + 1, zc + HH + 1, h);
-    } else if (st === "mohawk") {
-      hairAt((x, y, k) => k >= HH - 3 && (x === 11 || x === 12));
-      for (let y = y0; y <= y1 - 1; y++) {
-        const t = 2 + (((y - y0) >> 1) % 2);
-        set(11, 12, y, y, zc + HH + 1, zc + HH + t, h);
-      }
-    } else if (st === "buzz") hairAt((x, y, k) => k >= HH - 1 || (y <= y0 + 2 && k >= 4));
-    else if (st === "afro") {
-      cover();
-      ell(
-        cx,
-        cy - 1,
-        zc + HH - 2,
-        (x1 - x0) / 2 + 3.4,
-        (y1 - y0) / 2 + 3,
-        5.6,
-        h,
-        (x, y, z) => y < y1 - 1.5 || z > zc + HH - 1.5,
-      );
-    } else if (st === "monk")
-      hairAt((x, y, k) => k >= 4 && k <= HH - 4 && (((x <= x0 + 1 || x >= x1 - 1) && y <= y1 - 4) || y <= y0 + 1)); // bald on top, a fringe round the sides and back
-    else if (st !== "bald") {
-      cover();
-      volume();
-      if (st === "long") {
-        set(x0, x1, y0 - 2, y0 - 1, T(36), zc + HH - 1, h);
-        set(x0 - 1, x0 - 1, y0 + 1, y1 - 2, zc + 1, zc + HH - 1, h);
-        set(x1 + 1, x1 + 1, y0 + 1, y1 - 2, zc + 1, zc + HH - 1, h);
-      }
-      if (st === "bun") set(10, 13, y0 - 4, y0 - 2, zc + HH - 3, zc + HH, h);
-      if (st === "ponytail") {
-        set(10, 13, y0 - 2, y0 - 1, zc + HH - 4, zc + HH - 1, h);
-        cap([cx, y0 - 1.5, zc + HH - 3], [cx, y0 - 3.5, zc - 5], 1.4, 0.9, h);
-      }
-      if (st === "fringe") for (let x = x0; x <= x1 - 2; x++) for (let k = HH - 2; k <= HH - 1; k++) put(x, y1, zc + k, h);
-    } // bangs swept to one side
-    if (o.beard != null && o.bst === "goatee") {
-      for (let x = 10; x <= 13; x++) {
-        put(x, 15, zc, o.beard);
-        put(x, 15, zc + 1, o.beard);
-      }
-      put(11, 16, zc, o.beard);
-      put(12, 16, zc, o.beard);
-    } else if (o.beard != null && o.bst === "stubble") hairAt((x, y, k) => k <= 1 && y >= y1 - 2 && (x + k) % 2 === 0);
-    else if (o.beard != null) {
-      hairAt((x, y, k) => k <= 2 && y >= y1 - 3);
-      for (const x of [x0, x1])
-        for (let z = zc + 2; z <= zc + eK; z++) for (let y = 11; y <= 13; y++) if (inHead(x, y, z)) put(x, y, z, o.beard);
-      if (chin === "strong")
-        for (let x = 10; x <= 13; x++) {
-          put(x, 16, zc, o.beard);
-          put(x, 16, zc + 1, o.beard);
-        }
-    }
-    // face on the front plane: eyes, brows, a nose that sticks out, a small mouth
-    const ex = o.ew ? [9, 14] : [10, 13],
-      ec = o.eye ?? 0,
-      glow = { cyan: [27, o.eye ?? 0], red: [18, o.eye ?? 0], both: [27, 27], green: [21, 21], amber: [20, 20] }[o.imp];
-    // the face can act (q.face, 03b-rig): eyes shut or glancing aside, brows up, drawn down in the middle (angry) or
-    // up in the middle (worried), the mouth open, wide, smiling or turned down
-    const F = q.face || {};
-    voxFace({ ...q, F, zc, eK, glow, ec, beard: o.beard != null && o.bst !== "goatee" && o.bst !== "stubble", inHead });
-    if (o.mark === "scar") {
-      put(ex[1], 15, zc + eK - 1, 2);
-      put(ex[1] + 1, 15, zc + eK - 2, 2);
-      put(ex[1], 15, zc + eK - 3, 2);
-      put(ex[1], 15, zc + eK + 2, 2);
-    } else if (o.mark === "tattoo")
-      for (const [x, k] of [
-        [ex[0] - 1, eK - 1],
-        [ex[0] - 1, eK - 2],
-        [ex[0], eK - 3],
-        [ex[0] - 1, eK + 2],
-      ])
-        put(x, 15, zc + k, o.acc);
-    else if (o.mark === "plate") {
-      for (let k = eK - 3; k <= eK + 1; k++) {
-        put(x1, 15, zc + k, 14);
-        put(x1, 14, zc + k, 14);
-      }
-      put(x1, 16, zc + eK - 1, 27);
-      put(x1 + 1, 13, zc + eK, 14);
-    }
-    headGear(o, { put, inHead, x0, x1, y0, y1, HH, zc, eK, ex });
-  }
-  // the rest of your modules: a lit port at the temple, a copper-and-iron ridge down the spine, plates on the neck, an amber pulse in the chest
-  if (o.cy) {
-    const C = o.cy;
-    if (C.brain && o.helmet === undefined) {
-      for (const x of [x0, x1]) {
-        put(x, 11, zc + 6, 20);
-        put(x, 12, zc + 6, 3);
-        put(x, 11, zc + 7, 14);
-        put(x, 10, zc + 5, 14);
-      }
-    }
-    if (C.spine && !o.pack) for (let z = T(28); z <= T(41); z++) put(11 + (z & 1), 3, z, z % 3 ? (z & 1 ? 14 : 3) : 20);
-    if (C.skin) {
-      cap([cx, cy + 0.4, T(40.5)], [cx, cy + 0.8, zc + 1], 1.8, 1.7, 14);
-      for (const z of [T(34), T(31)]) for (const x of [7, 16]) paint(x, z, 3);
-    }
-    if (C.heart) {
-      paint(12, T(38), 20);
-      paint(13, T(38), 20);
-      paint(12, T(37), 19);
-      paint(13, T(37), 20);
-    }
-  }
-}
-// the face itself, drawn at twice the detail of the rest (marks: its dots, and the voxels they sit on; voxMarks): an eye is one flat
-// dark block under its heavy brow (no white, no iris), the nose stands out from the face with a shaded side and nostrils,
-// and the mouth is a dark line over a lip. Each piece also has one plain colour for when the face is small on the screen
-function voxFace(q) {
-  const { put, o, sk, F, zc, eK, glow, ec, beard, inHead, marks, at } = q,
-    flesh = sk >= 32 && sk < 32 + FLESH.n,
-    dim = NEXT[sk], // a shaded bit of skin
-    lip = o.mouth ?? (flesh ? sk + 2 * FLESH.n : dim),
-    line = flesh ? FLESH.line : 0,
-    cells = new Map(),
-    // one fine dot: x and z count half voxels, lo: the whole voxel's plain colour, base: what the rest of the voxel keeps. A dot on
-    // the nose (y past the face) stays on its own voxel however the head turns, so both nostrils always show
-    dot = (x, z, c, lo, base = sk, y = 15) => {
-      const X = x >> 1,
-        Z = z >> 1;
-      if (y === 15 && !inHead(X, y, Z)) return;
-      const [gx, gy, gz] = at(X, y, Z),
-        k = X + "," + y + "," + Z,
-        e = cells.get(k) || { X, y, Z, own: y > 15 && [] };
-      cells.set(k, Object.assign(e, { lo, base }));
-      if (e.own) for (const o of [0, 2]) e.own[(z & 1) * 4 + o + (x & 1)] = c;
-      else marks.dots.set((2 * gz + (z & 1)) * 1024 + 2 * gx + (x & 1), [c, gy]);
-    },
-    z2 = 2 * (zc + eK);
-  for (const s of [0, 1]) {
-    const out = s ? 1 : -1, // the way to the ear
-      x0 = (s ? 26 : 21) + (o.ew ? out : 0), // the eye's inner corner; it runs three dots outward, its lowest row two
-      gz = F.gaze || 0,
-      ic = glow ? glow[1 - s] : ec,
-      shut = F.eyes === "shut";
-    for (let i = 0; i < 3; i++) {
-      const lo = i < 2 ? (shut ? dim : ic) : sk;
-      if (i < 2 || shut) dot(x0 + i * out + gz, z2, shut ? line : ic, lo);
-      dot(x0 + i * out + gz, z2 + 1, shut ? sk : ic, lo);
-    }
-    if (o.brow !== "none") {
-      const lift = { up: [1, 1, 1, 1], angry: [-1, 0, 1, 1], worried: [1, 1, 0, -1] }[F.brow] || [0, 0, 0, 0]; // from the inner end out
-      for (let i = 0; i < 4; i++)
-        for (let t = 0; t < (o.brow === "thick" ? 2 : 1); t++) dot(x0 + i * out, z2 + 2 + lift[i] + t, o.hair ?? 0, o.hair ?? 0);
-    }
-  }
-  // the nose: a bridge one voxel out and a tip two out (small: only a tip, one out; large: wings beside the tip)
-  const NS = o.nose ?? 1,
-    tip = zc + 3,
-    outTo = (x, z) => (z === tip ? (x === 10 || x === 13 ? (NS > 1 ? 16 : 15) : NS ? 17 : 16) : NS && z < zc + eK ? 16 : 15); // how far it stands out
-  for (let z = tip; z < zc + eK; z++) for (let x = 10; x <= 13; x++) for (let y = 16; y <= outTo(x, z); y++) put(x, y, z, sk);
-  const nose = (x, z, c, lo) => dot(x, z, c, lo, sk, outTo(x >> 1, z >> 1));
-  for (let z = 2 * tip + 1; z < z2; z++) nose(25, z, dim, z >> 1 === tip ? dim : sk); // the side away from the light
-  for (let x = 22; x <= 25; x++) nose(x, 2 * tip, flesh && (x === 22 || x === 25) ? FLESH.nostril : dim, dim); // nostrils
-  for (let z = 2 * tip; z < (NS ? z2 : 2 * tip + 1); z++) nose(26, z, dim, sk); // its shadow on the cheek, from the eye down
-  const m0 = o.mw ? 20 : 21,
-    m1 = o.mw ? 27 : 26,
-    mz = 2 * zc + 3, // (a strip of skin stays free under the nose)
-    skin = beard ? o.beard : sk,
-    open = { open: 2, wide: 4 }[F.mouth] || 0;
-  for (let x = m0; x <= m1; x++) {
-    const end = x === m0 || x === m1;
-    if (end) dot(x, mz + ({ smile: 2, frown: 0 }[F.mouth] ?? 1), F.mouth ? line : dim, skin, skin);
-    else {
-      for (let k = 0; k < Math.max(1, open); k++) dot(x, mz + 1 - k, line, open ? line : lip, skin);
-      if (open < 4) dot(x, mz - (open ? 1 : 0), lip, open ? (open === 2 ? line : lip) : lip, skin);
-    }
-  }
-  for (const e of cells.values()) {
-    marks.cells.push(e);
-    put(e.X, e.y, e.Z, 63 + marks.cells.length);
-  }
-}
-const faceMarks = () => ({ cells: [], dots: new Map() });
-// after a body is built and posed: give each voxel of the face (codes 64 and up) its plain colour in the grid g, and return
-// what the finer grid shows there: [index, its eight colours]. H: the head as drawn, before turn = [N, Nw, Q] moved it (its
-// neck's place there and now, and its rotation). Every fine voxel looks back to where it came from, so a turned face
-// keeps whole eyes
-function voxMarks(g, H, marks, sk, turn) {
-  const out = [],
-    X = VX + 2 * GPX,
-    Y = VY + 2 * GPY,
-    [N, Nw, Q] = turn || [
-      [0, 0, 0],
-      [0, 0, 0],
-      [1, 0, 0, 0, 1, 0, 0, 0, 1],
-    ];
-  if (!marks.cells.length) return out;
-  // the marked voxels, and the skin beside them (a turned dot may fall there) and the gaps (up2 fills their inner corners)
-  const at = [],
-    todo = new Set();
-  for (let i = 0; i < g.length; i++) if (g[i] >= 64 && g[i] !== 255) at.push(i);
-  for (const i of at)
-    for (let dz = -1; dz <= 1; dz++)
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const j = i + (dz * Y + dy) * X + dx,
-            c = g[j];
-          if (c === sk || c >= 64) todo.add(j);
-        }
-  for (const i of todo) {
-    const c = g[i],
-      e = c >= 64 && c !== 255 ? marks.cells[c - 64] : null,
-      x = (i % X) - GPX + 0.5 - Nw[0],
-      y = (((i / X) | 0) % Y) - GPY + 0.5 - Nw[1],
-      z = ((i / X / Y) | 0) + 0.5 - Nw[2],
-      px = [];
-    if (e && e.own) {
-      for (let o = 0; o < 8; o++) px.push(e.own[o] ?? e.base);
-      out.push([i, px]);
-      continue;
-    }
-    let any = !!e;
-    for (let o = 0; o < 8; o++) {
-      const a = x + (o & 1) / 2 - 0.25,
-        b = y + ((o >> 1) & 1) / 2 - 0.25,
-        d = z + (o >> 2) / 2 - 0.25,
-        fx = Math.floor(2 * (N[0] + Q[0] * a + Q[3] * b + Q[6] * d)),
-        fy = N[1] + Q[1] * a + Q[4] * b + Q[7] * d,
-        fz = Math.floor(2 * (N[2] + Q[2] * a + Q[5] * b + Q[8] * d)),
-        q = marks.dots.get(fz * 1024 + fx),
-        on =
-          q && fy > q[1] - 0.8 && fy < q[1] + 1.8 && H[vi(fx >> 1, q[1], fz >> 1)] >= 64 && H[vi(fx >> 1, q[1], fz >> 1)] !== 255;
-      px.push(on ? q[0] : e ? e.base : sk);
-      any = any || on;
-    }
-    if (any || c === 255) out.push([i, px]);
-  }
-  for (const i of at) g[i] = marks.cells[g[i] - 64].lo;
-  return out;
-}
-// paint the face's fine colours (voxMarks) into the doubled grid h (up2) of an X x Y grid
-function paintMarks(h, at, X, Y) {
-  for (const [i, px] of at) {
-    const x = i % X,
-      y = ((i / X) | 0) % Y,
-      z = (i / X / Y) | 0;
-    for (let o = 0; o < 8; o++) {
-      const j = ((2 * z + (o >> 2)) * Y * 2 + 2 * y + ((o >> 1) & 1)) * X * 2 + 2 * x + (o & 1);
-      if (h[j] !== 255) h[j] = px[o];
-    }
-  }
-  return h;
-}
-// what covers a head against the dust and the bad air (all optional, from the person's wear):
-// hood (a cloth shell over the head and shoulders), mask "wrap" (a scarf over nose and mouth) or "breather" (a filter
-// snout with two side cans), goggles (a strap and two lenses over the eyes; goggleGlow lights them)
-function headGear(o, h) {
-  const { put, inHead, x0, x1, y0, y1, HH, zc, eK, ex } = h,
-    shell = (x, y, z) =>
-      !inHead(x, y, z) &&
-      (inHead(x + 1, y, z) || inHead(x - 1, y, z) || inHead(x, y + 1, z) || inHead(x, y - 1, z) || inHead(x, y, z - 1));
-  if (o.cowl !== undefined) {
-    // a deep cowl: a thick shell standing well off the head, peaked at the crown and reaching past the face, so the
-    // face sits far back in it, in shadow (painted dark, one eye catching the light); it falls in folds to the shoulders
-    const mx = (x0 + x1) / 2,
-      my = (y0 + y1) / 2 + 1.2,
-      mz = zc + HH / 2 + 0.6,
-      rx = (x1 - x0) / 2 + 2.7,
-      ry = (y1 - y0) / 2 + 3.6,
-      rz = HH / 2 + 2.6;
-    for (let z = zc - 4; z <= zc + HH + 4; z++)
-      for (let y = y0 - 4; y <= y1 + 4; y++)
-        for (let x = x0 - 4; x <= x1 + 4; x++) {
-          const dx = (x + 0.5 - mx) / rx,
-            dy = (y + 0.5 - my) / ry,
-            dz = (z + 0.5 - mz) / (z > mz ? rz + (1 - Math.abs(dx)) * 1.6 : rz + 1.5),
-            d = dx * dx + dy * dy + dz * dz,
-            gap = (w, top) => y > y1 - 2 && Math.abs(x + 0.5 - mx) < w - Math.max(0, z - top) && z > zc - 3 && z < top + 3,
-            open = gap((x1 - x0) / 2 + 0.6, zc + HH - 3),
-            rim = gap((x1 - x0) / 2 + 1.8, zc + HH - 2); // the opening's edge, where the cloth catches the light
-          if (d <= 1 && d > 0.6 && !open && !inHead(x, y, z))
-            put(x, y, z, rim && y > y1 ? 14 : (x + y + z) % 4 === 0 && z < zc + 1 ? GRIME[o.cowl] : o.cowl);
-        }
-    for (let z = zc; z <= zc + HH; z++)
-      for (let x = x0 - 1; x <= x1 + 1; x++) {
-        if (inHead(x, y1, z)) put(x, y1, z, 0);
-        put(x, y1 + 1, z, 255);
-        put(x, y1 + 2, z, 255);
-      }
-    put(ex[1], y1, zc + eK, 12); // one eye in the dark, catching the light
-    if (o.clasp !== undefined) for (const x of [11, 12]) put(x, y1 + 2, zc - 3, o.clasp); // a clasp at the throat: someone of standing
-  } else if (o.hood !== undefined) {
-    for (let z = zc + 2; z <= zc + HH + 1; z++)
-      for (let y = y0 - 1; y <= y1; y++)
-        for (let x = x0 - 1; x <= x1 + 1; x++) if (shell(x, y, z) && (y < y1 - 1 || z >= zc + HH)) put(x, y, z, o.hood);
-    for (let x = x0; x <= x1; x++) put(x, y1 + 1, zc + HH, o.hood); // the brim, shading the eyes
-    for (let z = zc - 2; z <= zc + 1; z++)
-      for (let x = x0 - 2; x <= x1 + 2; x++)
-        for (let y = y0 - 2; y <= y1 - 2; y++) if (z === zc - 2 || shell(x, y, z)) put(x, y, z, o.hood); // falls onto the shoulders
-  }
-  const mc = o.maskc ?? 15;
-  if (o.mask === "wrap") {
-    for (let z = zc - 1; z < zc + eK - 1; z++)
-      for (let y = y0; y <= y1 + 1; y++)
-        for (let x = x0 - 1; x <= x1 + 1; x++) if (inHead(x, y, z) ? y === y1 : shell(x, y, z)) put(x, y, z, mc);
-    for (let x = x0 + 1; x < x1; x++) put(x, y1 + 1, zc + 1, mc); // folds
-    for (const x of [11, 12]) put(x, y1 + 2, zc + 3, mc); // over the tip of the nose
-    for (let z = zc - 3; z <= zc; z++) put(x1 - 1, y0 - 1 - (z < zc - 1), z, mc); // the knot's loose ends at the back
-  } else if (o.mask === "breather") {
-    for (let z = zc; z <= zc + eK - 2; z++)
-      for (let x = 10; x <= 13; x++)
-        for (let y = y1 + 1; y <= y1 + 2; y++) put(x, y, z, z === zc + 1 && y === y1 + 2 && x & 1 ? 0 : mc);
-    for (const x of [9, 14])
-      for (let z = zc; z <= zc + 1; z++) {
-        put(x, y1 + 1, z, 14);
-        put(x + (x < 12 ? -1 : 1), y1, z, 14);
-      } // filter cans
-    for (let x = x0; x <= x1; x++) put(x, y1, zc + eK - 2, mc);
-  }
-  if (o.goggles !== undefined) {
-    for (let z = zc + eK; z <= zc + eK + 1; z++)
-      for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (shell(x, y, z)) put(x, y, z, o.goggles);
-    for (const x of [ex[0], ex[1]])
-      for (const dx of [0, x < 12 ? -1 : 1]) {
-        put(x + dx, y1 + 1, zc + eK, o.goggleGlow ?? 0);
-        put(x + dx, y1 + 1, zc + eK + 1, 14);
-      }
-  }
-}
 // pyjama stripes: every third column of the clothes (o.suit and o.dark, below the neck) in o.stripe
 function pyjamaStripes(g, o) {
   if (o.stripe == null) return;
@@ -2079,7 +1696,8 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     // not the middle's
     lit = (mxx - mnx) * (mxy - mny) > LITF.area * RS * RS && darkest === 99 && !flash && m !== GUNM && m !== GUNM.adsM,
     lmc = lit ? lmAt(cx, cy) : 0,
-    foot = Math.abs(oz - FHO(cx, cy)) < 0.02 && !tilt ? oz : -9;
+    foot = Math.abs(oz - FHO(cx, cy)) < 0.02 && !tilt ? oz : -9,
+    soft = m.soft && softShades(ax, ay, az, KL);
   for (let k = 0; k < f.length; k += 6) {
     const d = f[k + 4],
       a = f[k],
@@ -2098,10 +1716,11 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
     }
     if (bad) continue;
     const c = f[k + 5] & 63,
-      rim = (f[k + 5] >> 6) * 0.2;
+      turn = f[k + 5] >> 6,
+      sh = turn < 4 ? shadeN[d] + turn * 0.2 : soft[turn] * 0.75 + shadeN[d] * 0.25 + 0.1;
     if (c >= 16 && c < 32 && !flash) fillPoly(pts, c, Math.min(0.3, ctY * 0.06));
-    else if (lit) fillLit(pts, c, light + shadeN[d] + rim, n, lmc, foot);
-    else fillPoly(pts, flash ? 12 : c, light + shadeN[d] + rim);
+    else if (lit) fillLit(pts, c, light + sh, n, lmc, foot);
+    else fillPoly(pts, flash ? 12 : c, light + sh);
   }
   return { scx: (mnx + mxx) / 2, ww: mxx - mnx, top: mny, hh: mxy - mny, tY: ctY };
 }

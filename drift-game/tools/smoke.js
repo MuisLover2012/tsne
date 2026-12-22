@@ -6822,7 +6822,7 @@ hide people
         lookOf.patina,
       lookOf,
     );
-    // people: a face at twice the detail (a black eye, a nose with nostrils that stands out, a mouth; also in a turned head), skin in its own tones, a
+    // people: a face at twice the detail (a black eye, a mouth, a plain nose; also in a turned head), skin in its own tones, a
     // spot to face is a spot and not degrees, arms alone in a loop keep a seated body in its seat, and nobody in a life scene
     // cuts more than 4 cm into furniture, a stall or each other
     const folk = await iv(() => {
@@ -6834,7 +6834,7 @@ hide people
         const c = shown(voxPerson(look, "idle", undefined, h, h && {}));
         return c.has(FLESH.line) && c.has(fleshCode(4)) && ![...c].some(v => v >= 32 + FLESH.rgb.length);
       });
-      // from in front, line by line: two black eyes, and at every size a nose that stands out of the face
+      // from in front, line by line: two black eyes, and a nose that is only a bump in plain skin colour (its size in voxels)
       const front = o => {
         const { X, Y, Z, g } = voxPerson({ ...look, hair: 12, ...o }, "idle").raw,
           rows = [];
@@ -6848,12 +6848,46 @@ hide people
         return rows;
       };
       r.black = front({}).some(w => w.filter(q => q[1] === 0).length === 2);
-      r.nose = [0, 1, 2].every(nose =>
-        front({ nose }).some(w => {
-          const n = w.filter(q => q[1] === NEXT[fleshCode(4)]);
-          return n.length === 2 && n[0][0] === w[1][0] + (nose ? 2 : 1); // w[1]: a cheek
-        }),
-      );
+      // the sculpted head (03c-heads): round (narrower at the jaw and the crown than at the cheeks), eyes set back, a nose that is a
+      // bump in plain skin, a shape of their own for other people and yours as you made it, whole eyes in a turned head
+      const B = HEAD_BOX,
+        you = { ...LOOK, ...look, you: true, hair: 12 },
+        at = (S, x, v, c) => S.g[((c + B.c) * B.Y + v + B.v) * B.X + x + B.s],
+        nearest = (S, x, c) => [2, 1, 0, -1, -2, -3, -4].find(v => at(S, x, v, c) !== 255),
+        sk = fleshCode(4),
+        S1 = headSculpt(you, {}, sk),
+        wide = c => [...Array(B.X)].filter((_, i) => at(S1, i - B.s, -5, c) === sk).length;
+      r.round = wide(0) < wide(4) && wide(4) < wide(8) && at(S1, -6, 0, 8) === 255;
+      r.nose = [0, 1, 2].every(nose => {
+        const S = headSculpt({ ...you, nose }, {}, sk);
+        return (
+          nearest(S, -1, 8) === nose - 1 && at(S, -1, nose - 1, 8) === sk && nearest(S, 2, 10) === -2 && at(S, 2, -2, 10) === 0
+        );
+      });
+      r.own =
+        headSculpt(you, {}, sk) === S1 &&
+        new Set([1, 2, 3, 5, 6, 7, 9, 10].map(suit => JSON.stringify(headCut({ ...look, suit })))).size > 5 &&
+        headCut({ ...you, suit: 3 }).chin === headCut(you).chin;
+      // how much of a model glows as an eye does (in voxel sides, however they are merged)
+      const eyes = m => {
+          const f = m.faces,
+            LX = m.X + 1,
+            at3 = i => [i % LX, ((i / LX) | 0) % (m.Y + 1), (i / LX / (m.Y + 1)) | 0],
+            len = (a, b) => at3(a).reduce((n, v, k) => n + Math.abs(v - at3(b)[k]), 0);
+          let area = 0;
+          for (let k = 0; k < f.length; k += 6) if ((f[k + 5] & 63) === 27) area += len(f[k], f[k + 1]) * len(f[k], f[k + 3]);
+          return area;
+        },
+        lit = { ...you, imp: "both" };
+      r.turned = [0, 0.4, 0.9].every(yaw => eyes(voxPerson(lit, "idle", undefined, [yaw, 0.2, 0])) >= 6);
+      // it shades by the way its surface turns, not by the side of each voxel (softShades): its faces carry a step of softTurn
+      r.soft = voxPerson(you, "idle").faces.filter((v, i) => i % 6 === 5 && v >> 6 > 3).length > 300;
+      r.styles =
+        new Set(
+          ["short", "buzz", "fringe", "long", "ponytail", "bun", "crest", "mohawk", "afro", "monk", "bald"].map(style =>
+            headSculpt({ ...you, style }, {}, sk).g.join(""),
+          ),
+        ).size === 11;
       const words = "look 3 4 5".split(" ").slice(1);
       r.spot =
         posWords(words, 0, "face").p.y === 4 &&
@@ -6879,8 +6913,20 @@ hide people
       return r;
     });
     check(
-      "people: black eyes, a nose and real skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
-      folk.skin && folk.eyes && folk.black && folk.nose && folk.spot && folk.seated && folk.thin && !folk.bad.length,
+      "people: sculpted heads (round, each their own, eleven kinds of hair), black eyes, a plain nose, real skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
+      folk.skin &&
+        folk.eyes &&
+        folk.black &&
+        folk.round &&
+        folk.nose &&
+        folk.own &&
+        folk.turned &&
+        folk.soft &&
+        folk.styles &&
+        folk.spot &&
+        folk.seated &&
+        folk.thin &&
+        !folk.bad.length,
       folk,
     );
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
@@ -9227,6 +9273,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       S.stims = 5;
       S.res = 3;
       S.decoys = 0;
+      S.stims = 7;
       resetRoom();
       r.down = S.res === res0 && S.decoys === 2 && S.cr === 9 && S.armor === "vest" && S.stims === stims0 && stims0 < 2;
       // the kit is part of a save

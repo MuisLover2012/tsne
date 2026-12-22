@@ -36,6 +36,7 @@ let LOOK = {
 // (and a guard's uniform over it all while you wear one as a disguise, 13m)
 const myLook = () => ({
   ...LOOK,
+  you: true, // your own head (headCut, 03c)
   ...(typeof gearLook === "function" ? gearLook() : {}),
   ...(typeof P !== "undefined" && P && P.disguise ? P.disguise.look : {}),
 });
