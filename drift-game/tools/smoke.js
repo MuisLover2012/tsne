@@ -6747,7 +6747,7 @@ hide people
         lookOf.patina,
       lookOf,
     );
-    // people: a face at twice the detail (an eye has a white, an iris and a lid, also in a turned head), skin in its own tones, a
+    // people: a face at twice the detail (a black eye, a nose with nostrils that stands out, a mouth; also in a turned head), skin in its own tones, a
     // spot to face is a spot and not degrees, arms alone in a loop keep a seated body in its seat, and nobody in a life scene
     // cuts more than 4 cm into furniture, a stall or each other
     const folk = await iv(() => {
@@ -6757,8 +6757,28 @@ hide people
       r.skin = shade(fleshCode(4), 0, 0, 0) >= XS && fleshCode(15) === 15 && FLESH.rgb.length * NL + XS === XN && XN <= 2047;
       r.eyes = [undefined, [0.4, 0.2, 0]].every(h => {
         const c = shown(voxPerson(look, "idle", undefined, h, h && {}));
-        return c.has(FLESH.white) && c.has(FLESH.line) && c.has(fleshCode(4)) && ![...c].some(v => v > 32 + FLESH.rgb.length);
+        return c.has(FLESH.line) && c.has(fleshCode(4)) && ![...c].some(v => v >= 32 + FLESH.rgb.length);
       });
+      // from in front, line by line: two black eyes, and at every size a nose that stands out of the face
+      const front = o => {
+        const { X, Y, Z, g } = voxPerson({ ...look, hair: 12, ...o }, "idle").raw,
+          rows = [];
+        for (let z = Z - 1; z > Z * 0.7; z--) {
+          const row = [];
+          for (let x = 0; x < X; x++)
+            for (let y = Y - 1; y >= 0; y--)
+              if (g[(z * Y + y) * X + x] !== 255) (row.push([y, g[(z * Y + y) * X + x]]), (y = -1));
+          rows.push(row);
+        }
+        return rows;
+      };
+      r.black = front({}).some(w => w.filter(q => q[1] === 0).length === 2);
+      r.nose = [0, 1, 2].every(nose =>
+        front({ nose }).some(w => {
+          const n = w.filter(q => q[1] === NEXT[fleshCode(4)]);
+          return n.length === 2 && n[0][0] === w[1][0] + (nose ? 2 : 1); // w[1]: a cheek
+        }),
+      );
       const words = "look 3 4 5".split(" ").slice(1);
       r.spot =
         posWords(words, 0, "face").p.y === 4 &&
@@ -6784,8 +6804,8 @@ hide people
       return r;
     });
     check(
-      "people: real eyes and skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
-      folk.skin && folk.eyes && folk.spot && folk.seated && folk.thin && !folk.bad.length,
+      "people: black eyes, a nose and real skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
+      folk.skin && folk.eyes && folk.black && folk.nose && folk.spot && folk.seated && folk.thin && !folk.bad.length,
       folk,
     );
     // ---- the Well's market floor: the bar is one front among many (content/levels/well.js, content/life/well.js) ----
