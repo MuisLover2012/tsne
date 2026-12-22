@@ -311,7 +311,7 @@ function wall(body, o = {}) {
     }
     return null;
   };
-  return mk(
+  const t = mk(
     (x, y) => {
       let r;
       if (y === 0) r = [0, 0];
@@ -330,6 +330,8 @@ function wall(body, o = {}) {
     },
     { hi, grain: o.grain, ht: o.ht, seed: o.seed },
   );
+  if (o.up) t.up = o.up;
+  return t;
 }
 const plates = (x, y) => {
   if (x === 0 || y === 14) return [0, 0];
@@ -361,7 +363,16 @@ const pipes = (x, y) => {
   } // round shading, lit from the left
   return [15, 0.35 + (x % 8 === 0 ? 0.3 : 0)];
 };
-const conduit = (x, y) => {
+// a pipe that comes out of the wall through a flange, runs along under the trim and goes back in, with a control box on its
+// cable, over plates of the wall's own kind (`on`)
+const conduitOn = on => (x, y) => {
+  const end = Math.min(x, 31 - x);
+  if (end < 5 && y >= 4 && y <= 10) {
+    if (end < 1) return on(x, y);
+    if (end === 1 || y === 10) return [0, 0.1];
+    if (y === 4 || (end === 2 && y < 10)) return [13, -0.05]; // the flange
+    return (end === 3 && (y === 5 || y === 9)) || end === 4 ? [15, 0.25] : [14, 0.05];
+  }
   if (y >= 5 && y <= 9) {
     const d = (y - 7) / 2.5;
     return [14, -0.4 + (d + 0.3) * (d + 0.3) * 0.8];
@@ -376,8 +387,9 @@ const conduit = (x, y) => {
     return [15, 0];
   }
   if (x === 22 && y > 10 && y < 13) return [0, 0];
-  return plates(x, y);
+  return on(x, y);
 };
+const conduit = conduitOn(plates);
 const ribs = (x, y) => {
   if (y >= 13 && y <= 16) return y === 13 ? [13, 0] : y === 16 ? [0, 0] : [15, 0.15];
   const m = x & 3;
@@ -414,6 +426,17 @@ const wains = (x, y) => {
   if (y === 17) return [3, 0.3];
   if (y > 17) return x % 8 === 2 ? [1, 0] : [2, 0.15 + (vnz(x / 2, y / 6, 9, 16) - 0.5) * 0.6]; // dark wood boards
   return [14, -0.15 + ((y - 3) / 13) * 0.35];
+};
+// the same boards with a vent let into the plate above the rail
+const wainVent = (x, y) => {
+  if (x < 9 || x > 24 || y < 5 || y > 13) return wains(x, y);
+  if (x === 9 || y === 5) return [0, 0];
+  if (x === 24 || y === 13) return [13, 0];
+  return [
+    [13, -0.1],
+    [15, 0.1],
+    [0, 0],
+  ][(y - 6) % 3];
 };
 const banner = (x, y) => {
   if (x >= 9 && x <= 22 && y >= 3 && y <= 23) {
@@ -508,13 +531,15 @@ WTEX["V"] = WTEX["W"];
   );
 }
 // wall faces pick a panel type by room, so the same box never repeats down a corridor
+const CLUB_UP = wall((x, y) => (x <= 2 ? wains(x, y) : [14, -0.05 + ((y - 3) / 24) * 0.3]), { k: 37, trim: 3, dirt: 0.5 }); // over a club's boards: bare plate
+// (`up`: what the wall shows over its ground storey, true: the set's plain plate, so boxes with buttons stay at hand height)
 const WV = {
   hangar: [
     wall(plates, { k: 1, rv: 1, streak: 1 }),
     wall(pipes, { k: 2 }),
     wall(hazard, { k: 3 }),
     wall(vent, { k: 4 }),
-    wall(conduit, { k: 5 }),
+    wall(conduit, { up: true, k: 5 }),
   ],
   walk: [
     wall(plates, { k: 6, dirt: 0.4, rv: 1 }),
@@ -530,36 +555,69 @@ const WV = {
   ],
   ship: [
     wall(plates, { k: 20, dirt: 0.6, rv: 1 }),
-    wall(conduit, { k: 21, dirt: 0.6 }),
+    wall(conduit, { up: true, k: 21, dirt: 0.6 }),
     wall(vent, { k: 22, dirt: 0.6 }),
     wall(ribs, { k: 23, dirt: 0.6 }),
     wall(pipes, { k: 24, dirt: 0.6 }),
   ],
   south: [
     wall(pipes, { k: 14, dirt: 1.4 }),
-    wall(conduit, { k: 15, dirt: 1.4 }),
+    wall(conduit, { up: true, k: 15, dirt: 1.4 }),
     wall(cables, { k: 16, dirt: 1.4 }),
     wall(vent, { k: 17, dirt: 1.4 }),
     wall(plates, { k: 18, dirt: 1.4, rv: 1, streak: 1 }),
     wall(hazard, { k: 19, dirt: 1.4 }),
   ],
-  // a club: old dark boards up to a rail, worn plate above, the odd vent
+  // a club: old dark boards up to a rail that runs all round, worn plate above, the odd vent in it
   club: [
-    wall(wains, { k: 34, trim: 3, dirt: 0.5 }),
-    wall(wains, { k: 35, trim: 3, dirt: 0.5 }),
-    wall(vent, { k: 36, dirt: 0.5 }),
+    wall(wains, { k: 34, trim: 3, dirt: 0.5, up: CLUB_UP }),
+    wall(wains, { k: 35, trim: 3, dirt: 0.5, up: CLUB_UP }),
+    wall(wainVent, { k: 36, trim: 3, dirt: 0.5, up: CLUB_UP }),
   ],
 };
-const WCACHE = [];
-// a plain wall face's panel: picked from the level's set (WV) by cell, side and storey, the same every time it is asked
+const WCACHE = [],
+  HUNG = new Set(); // the wall faces (as in WCACHE) with something hung on them (hungFaces): they stay plain
+// find the wall faces with a thing hung on them (a board, a lamp, a shelf), so no pipe or vent shows behind it
+function hungFaces() {
+  HUNG.clear();
+  for (const p of PROPS) {
+    if (!(p.z > 0.35)) continue;
+    for (const [side, st, a, b] of [
+      [0, 0, p.x, p.y],
+      [0, 1, p.x, p.y],
+      [1, 0, p.y, p.x],
+      [1, 1, p.y, p.x],
+    ]) {
+      const at = Math.round(a), // the wall's face, and how far the thing hangs from it into the room
+        off = st ? at - a : a - at;
+      if (off < -0.02 || off > 0.16) continue;
+      const c = st ? at : at - 1,
+        half = (Math.max(p.mm.X, p.mm.Y) * p.mm.s) / 2 - 0.02; // (what hangs on a wall is flat: its long side runs along it)
+      for (let q = Math.floor(b - half); q <= Math.floor(b + half); q++) {
+        const x = side ? q : c,
+          y = side ? c : q;
+        if (x >= 0 && y >= 0 && x < MW && y < MH) HUNG.add((y * MW + x) * 4 + side * 2 + st);
+      }
+    }
+  }
+}
+// a plain wall cell's panel from a wall set (WV): picked by cell and face (side * 2 + direction), the same every time it is
+// asked, and never the same fitting twice in a row: the second cell shows the set's plain plate
+function pickPanel(pool, mx, my, f) {
+  const pick = (x, y) => pool[(hsh(x, y, f + 77) * pool.length) | 0],
+    t = pick(mx, my);
+  return t === (f > 1 ? pick(mx - 1, my) : pick(mx, my - 1)) ? pool[0] : t;
+}
+// the level's panel on a wall cell's face, as pickPanel, but the plain plate round a door (its strips run on from the wall
+// beside it) and behind a thing hung on the wall
 function wallTex(mx, my, side, st) {
   if (mx < 0 || my < 0 || mx >= MW || my >= MH) return WV.south[4];
   const f = side * 2 + (st > 0 ? 1 : 0),
     k = (my * MW + mx) * 4 + f;
   let t = WCACHE[k];
   if (t) return t;
-  const pool = CUR.pool;
-  return (WCACHE[k] = pool[(hsh(mx, my, f + 77) * pool.length) | 0]);
+  t = MAP[my][mx] === "D" || HUNG.has(k) ? CUR.pool[0] : pickPanel(CUR.pool, mx, my, f);
+  return (WCACHE[k] = t);
 }
 // ----- worn walls: a damaged wall cell keeps its scars where they were made -----
 // WEAR[cell] = { marks, ver, hot }, filled by 13p-break: each mark is where rounds struck one face of the cell, in that

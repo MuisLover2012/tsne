@@ -8,6 +8,12 @@
 let GPU = null;
 const HALO_GPU = 32; // up to this many lamp halos are drawn by the shader; a frame with more has halos() (01-core) draw them all
 const HALO_U = new Float32Array(HALO_GPU * 12); // the halos' uniforms: uH0, uH1 and uH2 one after the other
+const LITK_GL = {
+  from: LITK.from.toFixed(3),
+  over: LITK.over.toFixed(3),
+  own: LITK.own.toFixed(3),
+  paint: LITK.paint.toFixed(3),
+}; // LITK (01-core) as the shader wants its numbers
 const GPU_VS = `#version 300 es
 in vec2 p;
 void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -16,12 +22,15 @@ precision highp float;
 precision highp int;
 precision highp usampler2D;
 uniform highp usampler2D uFB, uRef, uDlut, uWashFB;
-uniform sampler2D uPal, uWashL, uRefA, uSmoke, uGlow, uDep, uLut, uGlw, uBlm, uVig, uGrn, uDpr;
+uniform sampler2D uPal, uWashL, uRefA, uSmoke, uGlow, uDep, uLut, uGlw, uBlm, uVig, uGrn, uDpr, uLamp;
 uniform int uUpk, uW, uH, uBW, uBH, uRefl, uFx, uHal, uMood, uGo, uTn, uWash;
+uniform int uLampOn, uLR; // the lamps' own colours on what they light: on, light-map texels a cell
+uniform vec4 uCam; // the camera: its spot and the way it looks
+uniform vec3 uPlane; // its sideways step, and how strong the lamps' colour is
 uniform float uGrade;
 uniform float uBk, uFog, uGk, uDith;
 uniform vec3 uFc, uTint;
-uniform float uDofs[16];
+uniform float uDofs[16], uDoff[16];
 // lamp halos worked out here (gpuHalos), the same as halos() in 01-core: per halo its spot, size and strength (uH0: x, y,
 // r, i), colour and depth (uH1: rgb, z), and the cone of light under it (uH2: xb, yb, wt, wb; yb -1e9: none)
 const int HALO_MAX = ${HALO_GPU};
@@ -41,7 +50,7 @@ vec3 haloGlow(int x, int y, float pd) {
       float dx = fx - a.x, dy = (fy - a.y) * 1.15, q = (dx * dx + dy * dy) / (R0 * R0);
       if (q < 8.0) {
         float g = a.w * exp(-floor(q * 32.0) / 32.0);
-        if (z > 0.0 && pd < z) g *= 0.25 + (0.75 * pd) / z;
+        if (z > 0.0 && pd < z) g *= pow(max(0.0, 2.0 * pd / z - 1.0), 2.0);
         c += b.rgb * g;
       }
     }
@@ -78,7 +87,24 @@ void main() {
     c += (uFc - c) * texelFetch(uLut, ivec2(k, 0), 0).r;
   }
   if (uFx == 1) c += texelFetch(uGlow, p, 0).rgb;
-  if (uWash == 1) c += texelFetch(uWashL, ivec2(int(texelFetch(uWashFB, p, 0).r), 0), 0).rgb; // the warm wash (18r washLight)
+  if (uWash == 1) {
+    uint wv = texelFetch(uWashFB, p, 0).r;
+    vec3 w = texelFetch(uWashL, ivec2(int(wv), 0), 0).rgb; // the warm wash (18r washLight)
+    c += w;
+    if (uLampOn == 1 && int(wv) > 15 && (int(wv) < ${XE} || int(wv) >= ${XS} && int(wv) < ${XN})) {
+      // where in the level this pixel is, and the lamps' light there
+      float D = texelFetch(uDep, p, 0).r, u = (float(x) + 0.5) / float(uW) * 2.0 - 1.0;
+      ivec2 t = ivec2(floor((uCam.xy + (uCam.zw + uPlane.xy * u) * D) * float(uLR) + vec2(uDoff[((y & 3) << 2) | (x & 3)], uDoff[((x & 3) << 2) | (y & 3)])));
+      if (t.x >= 0 && t.y >= 0 && t.x < textureSize(uLamp, 0).x && t.y < textureSize(uLamp, 0).y) {
+        vec4 h = texelFetch(uLamp, t, 0);
+        vec3 s = pal(wv);
+        float L = dot(s, vec3(0.3, 0.55, 0.15)), mx = max(max(s.r, s.g), max(s.b, 1.0)),
+          own = min(0.82, ${LITK_GL.own} + (mx - min(s.r, min(s.g, s.b))) / mx),
+          m = clamp((L - ${LITK_GL.from}) / ${LITK_GL.over}, 0.0, 1.0) * (1.0 - ${LITK_GL.paint} * max(0.0, (own - 0.45) / 0.37));
+        if (m > 0.0) c += (mix(vec3(L), s, own) * h.rgb - s * h.a) * uPlane.z * m - w * h.a;
+      }
+    }
+  }
   if (uHal == 1) c += texelFetch(uGlw, p, 0).rgb;
   if (uNh > 0) c += haloGlow(x, y, texelFetch(uDep, p, 0).r);
   if (uBk > 0.0) {
@@ -105,7 +131,7 @@ void main() {
     if (uDith > 0.0) {
       vec3 q = c + uDofs[((y & 3) << 2) | (x & 3)];
       int idx = (q5(q.r) << 10) | (q5(q.g) << 5) | q5(q.b);
-      c += (texelFetch(uDpr, ivec2(int(texelFetch(uDlut, ivec2(idx & 1023, idx >> 10), 0).r), 0), 0).rgb - c) * uDith;
+      c += (texelFetch(uDpr, ivec2(int(texelFetch(uDlut, ivec2(idx & 1023, (idx >> 10) + 32 * uLampOn), 0).r), 0), 0).rgb - c) * uDith;
     }
   }
   o = vec4(floor(clamp(c, 0.0, 255.0)) / 255.0, 1.0);
@@ -190,10 +216,11 @@ function gpuBuild(gl) {
   tex("uPal", XN, 1, gl.RGB32F, gl.RGB, F, XRGB);
   tex("uVig", W, H, gl.R32F, gl.RED, F, VIG);
   tex("uGrn", 256, 256, gl.R32F, gl.RED, F, Float32Array.from(GRN));
-  tex("uDlut", 1024, 32, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, DLUT);
+  tex("uDlut", 1024, 64, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, DLUT);
+  tex("uLamp", 1, 1, gl.RGBA32F, gl.RGBA, F);
   tex("uDpr", DPR.length / 3, 1, gl.RGB32F, gl.RGB, F, DPR);
   const g = { gl, T, U: {}, glw: [0, H - 1] }; // glw: the rows of the halo texture that may hold glow
-  for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uWash uGrade uBk uFog uGk uDith uFc uTint uDofs uNh uH0 uH1 uH2 uTime".split(
+  for (const n of "uUpk uW uH uBW uBH uRefl uFx uHal uMood uGo uTn uWash uGrade uBk uFog uGk uDith uFc uTint uDofs uNh uH0 uH1 uH2 uTime uLampOn uLR uCam uPlane uDoff".split(
     " ",
   ))
     g.U[n] = U(n);
@@ -201,6 +228,7 @@ function gpuBuild(gl) {
   gl.uniform1i(g.U.uH, H);
   gl.uniform1i(g.U.uBW, BW);
   gl.uniform1i(g.U.uBH, BH);
+  gl.uniform1fv(g.U.uDoff, DOFF);
   return g;
 }
 // copy rows y0..y1 of a buffer into its texture (n values per texel)
@@ -231,6 +259,20 @@ function gpuHalos(list) {
   gl.uniform4fv(U.uH2, u, HALO_GPU * 8, n * 4);
   gl.uniform1f(U.uTime, TIME);
 }
+// the lamps' colours (04a-light lampHues) and the camera the frame was drawn with; the map is only sent again after a bake
+function gpuLamps(lamp) {
+  const { gl, T, U } = GPU,
+    hue = lampHues(),
+    [x, y, dx, dy, px, py] = lamp.cam;
+  if (GPU.lampId !== LMC.id) {
+    gl.activeTexture(gl.TEXTURE0 + T.uLamp.unit);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, LMW, LMH, 0, gl.RGBA, gl.FLOAT, hue);
+    GPU.lampId = LMC.id;
+  }
+  gl.uniform1i(U.uLR, LR);
+  gl.uniform4f(U.uCam, x, y, dx, dy);
+  gl.uniform3f(U.uPlane, px, py, lamp.k);
+}
 // this frame's finish on the graphics card: hand over the buffers present() would read, set the switches, draw.
 // go: the grain's offset this frame, gk: grain strength, tn: the alarm tint or null
 function gpuPresent(go, gk, tn) {
@@ -257,7 +299,9 @@ function gpuPresent(go, gk, tn) {
     gpuUpload("uSmoke", FXL.smoke, 4, y0, y1);
     gpuUpload("uGlow", FXL.glow, 3, y0, y1);
   }
-  if (P2.fog > 0 || gh) gpuUpload("uDep", DEP, 1);
+  const lamp = P2.wash && P2.lamp;
+  if (P2.fog > 0 || gh || lamp) gpuUpload("uDep", DEP, 1);
+  if (lamp) gpuLamps(lamp);
   if (P2.fog > 0) {
     const t = GPU.T.uLut;
     gl.activeTexture(gl.TEXTURE0 + t.unit);
@@ -290,6 +334,7 @@ function gpuPresent(go, gk, tn) {
   gl.uniform1i(U.uGo, go);
   gl.uniform1i(U.uTn, tn ? 1 : 0);
   gl.uniform1i(U.uWash, P2.wash ? 1 : 0);
+  gl.uniform1i(U.uLampOn, lamp ? 1 : 0);
   gl.uniform1f(U.uBk, P2.bloom * 1.15);
   gl.uniform1f(U.uFog, P2.fog);
   gl.uniform1f(U.uGk, gk);

@@ -48,8 +48,8 @@
       ["locker", 1.15, 3.4, 0],
       ["crateStack", 1.5, 4.5, 0.3],
       ["binS", 2.3, 4.9, 0],
-      // cables hung from the ceiling over the way in at head height, a pendant on its cord
-      ["cableHang", 3.0, 4.05, S, 0.5],
+      // cables off their clips on the north wall, a pendant on its cord over the low stool
+      ["cableHang", 5.9, 1.05, S, 0.72],
       ["pendant", 3.4, 3.2, 0],
       ["pipeRun", 5.0, 5.93, N, 1.0],
     ],

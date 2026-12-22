@@ -46,6 +46,30 @@ for (let l = 0; l < 6; l++) {
     DK[l][c] = k;
   }
 }
+// skin: real skin tones of its own, past the sixteen flat colours and the glowing ones (codes 32 and up, never glowing).
+// SKINT: the tone for each of the palette numbers a look may give as its skin; fleshCode turns that number into its code
+// (any other number, a mask's or a machine's, stays as it is). Each tone has a shade (NEXT of it) and a lip colour; all
+// share one dark line (FLESH.line: lashes, nostrils, the line of the mouth) and the white of an eye (FLESH.white)
+const SKINT = { 4: "d6a07c", 3: "a4694c", 12: "e2c4b0", 13: "ad978e", 2: "70483a" },
+  FLESH = { n: 5, line: 47, white: 48, rgb: [] },
+  fleshCode = c => (SKINT[c] ? 32 + Object.keys(SKINT).indexOf(String(c)) : c);
+{
+  const tones = Object.values(SKINT).map(h => [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16))),
+    mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  FLESH.rgb = [
+    ...tones,
+    ...tones.map(t => mix(t, [58, 26, 40], 0.34)),
+    ...tones.map(t => mix(t, [128, 40, 48], 0.42)),
+    [44, 28, 36],
+    [236, 234, 230],
+  ];
+  for (let i = 0; i < FLESH.n; i++) {
+    NEXT[32 + i] = 32 + FLESH.n + i;
+    NEXT[32 + FLESH.n + i] = NEXT[32 + 2 * FLESH.n + i] = FLESH.line;
+  }
+  NEXT[FLESH.line] = FLESH.line;
+  NEXT[FLESH.white] = 13;
+}
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 // colours >=16 are emissive (colour-16): they barely fade with distance
 // how strongly each texel's baked relief (bevels, grain, rivets, scratches) shows: smooth light needs more of it than dither did
@@ -58,7 +82,8 @@ const KNEE = v => (v < 0.85 ? 0.85 + (v - 0.85) * 0.3 : v); // strong light lift
 // darker neighbours and a plain dimming towards the deep night blue, so light falls off softly instead of in hard bands
 const NL = 41,
   XE = 16 + 16 * NL,
-  XN = XE + 16 * NL,
+  XS = XE + 16 * NL, // the skin tones' shades (FLESH), as the flat colours'
+  XN = XS + FLESH.rgb.length * NL,
   RGBX = new Uint32Array(XN),
   XRGB = new Float32Array(XN * 3),
   GLOWK = new Float32Array(XN); // XE..: the same shades, but glowing
@@ -101,9 +126,17 @@ const NL = 41,
       GLOWK[XE + c * NL + li] = Math.max(0, 1 - li / 24);
     }
   for (const c of [12, 4, 11, 3, 2]) GLOWK[c] = 0.8;
+  FLESH.rgb.forEach((t, c) => {
+    for (let li = 0; li < NL; li++) {
+      const s = li / 8,
+        m = Math.pow(Math.max(0, 1 - s / 5.2), 1.35),
+        dusk = [t[0] * 0.5 ** (s / 1.6), t[1] * 0.46 ** (s / 1.6), t[2] * 0.52 ** (s / 1.6)];
+      set(XS + c * NL + li, ...[0, 1, 2].map(k => dusk[k] * 0.42 + (nb[k] + (t[k] - nb[k]) * m) * 0.58));
+    }
+  });
 }
 // darken any pixel by l whole steps, or swap its base colour, keeping its shade
-const XB = v => (v < XE ? 16 : XE),
+const XB = v => (v < XE ? 16 : v < XS ? XE : XS),
   DKX = [0, 1, 2, 3, 4, 5].map(l => {
     const t = new Uint16Array(XN);
     for (let v = 0; v < XN; v++) {
@@ -120,16 +153,11 @@ const XB = v => (v < XE ? 16 : XE),
   });
 // a palette index c at shade s (lower is brighter), dithered by the pixel (x, y); glowing colours (16 and up) keep their light
 function shade(c, s, x, y) {
-  let b = 16;
-  if (c >= 16) {
-    c -= 16;
-    s *= 0.3;
-    b = XE;
-  }
+  if (c >= 16 && c < 32) s *= 0.3;
   let l = (s * 8 + BAY[((y & 3) << 2) | (x & 3)]) | 0;
   if (l > 40) l = 40;
   else if (l < 0) l = 0;
-  return b + c * NL + l;
+  return 16 + c * NL + l;
 }
 // ----- the finish: soft glow round anything bright, haze that scatters lamplight, and air that thickens with depth -----
 const DEP = new Float32Array(W * H),
@@ -176,7 +204,7 @@ for (let k = 0; k < 65536; k++) GRN[k] = Math.round((Math.random() + Math.random
 // DITH is how far the pull goes (0 = smooth), DSPR how wide a gradient band dithers.
 let DITH = 0.9,
   DSPR = 36;
-const DLUT = new Uint8Array(32768),
+const DLUT = new Uint8Array(65536), // (the second half: with the in-between colours of lamplight, for a room whose lamps have colours)
   DPAL = [],
   DOFF = new Float32Array(16),
   DOFS = new Float32Array(16); // DOFF scaled by DSPR, worked out each frame
@@ -200,19 +228,86 @@ const DLUT = new Uint8Array(32768),
   for (let k = 0; k < G.length - 1; k++)
     for (let t = 0; t < 1; t += 0.25) DPAL.push(G[k].map((v, j) => v + (G[k + 1][j] - v) * t));
   DPAL.push(G[G.length - 1]);
+  // skin, lit to shadowed
+  for (let c = 0; c < FLESH.n; c++)
+    for (const li of [0, 5, 10, 16, 23]) DPAL.push([...XRGB.subarray((XS + c * NL + li) * 3, (XS + c * NL + li) * 3 + 3)]);
+  const cold = DPAL.length; // up to here: the palette of space, cut scenes and rooms with plain light
+  // what coloured light makes of grey plate: without these in-between colours a lamplit wall breaks into orange and blue dots
+  for (const R of [
+    // lamplight: umber, brown, ochre, gold, sand
+    [
+      [16, 12, 17],
+      [44, 30, 32],
+      [86, 56, 44],
+      [138, 92, 58],
+      [194, 140, 84],
+      [238, 198, 136],
+    ],
+    // the edge of a lamp's pool: browns with some of the colour gone
+    [
+      [34, 27, 34],
+      [70, 54, 51],
+      [114, 89, 73],
+      [166, 133, 98],
+      [220, 186, 138],
+    ],
+    // half lamplight, half cold light: greys, a little warmer the brighter they are
+    [
+      [48, 48, 60],
+      [92, 90, 96],
+      [146, 142, 138],
+      [206, 199, 186],
+    ],
+    // painted orange under a lamp (doors, crates, jackets)
+    [
+      [58, 28, 26],
+      [118, 56, 34],
+      [178, 92, 50],
+      [222, 136, 76],
+    ],
+    // red lamps
+    [
+      [34, 16, 24],
+      [82, 32, 36],
+      [134, 50, 46],
+      [190, 74, 62],
+    ],
+    // screens and cold blue-green light
+    [
+      [16, 28, 44],
+      [30, 52, 74],
+      [56, 90, 118],
+      [106, 146, 166],
+    ],
+    // sick green tubes
+    [
+      [56, 80, 60],
+      [96, 128, 90],
+      [148, 182, 130],
+    ],
+    // rose club light
+    [
+      [40, 24, 38],
+      [90, 54, 72],
+      [146, 96, 110],
+    ],
+  ])
+    for (let k = 0; k < R.length - 1; k++)
+      for (let t = 0; t < 1; t += 0.25) DPAL.push(R[k].map((v, j) => v + (R[k + 1][j] - v) * t));
   for (let r = 0; r < 32; r++)
     for (let g = 0; g < 32; g++)
       for (let b = 0; b < 32; b++) {
         let best = 0,
           bd = 1e9;
         DPAL.forEach((p, k) => {
+          if (k === cold) DLUT[(r << 10) | (g << 5) | b] = best;
           const dr = r * 8 + 4 - p[0],
             dg = g * 8 + 4 - p[1],
             db = b * 8 + 4 - p[2],
             d = dr * dr * 0.3 + dg * dg * 0.55 + db * db * 0.25;
           if (d < bd) ((bd = d), (best = k));
         });
-        DLUT[(r << 10) | (g << 5) | b] = best;
+        DLUT[32768 | (r << 10) | (g << 5) | b] = best;
       }
   for (let k = 0; k < 16; k++) DOFF[k] = BAY[k] - 0.5;
 }
@@ -220,6 +315,24 @@ const DPR = new Float32Array(DPAL.flat());
 let POST = { refl: false, fog: 0, dens: 0.05, fc: [30, 40, 58], halos: [], bloom: 1, on: true, wash: null }; // set each frame by whichever view drew it
 // a warm wash over the frame (18r washLight): the light it adds to each shade (WASHL, the last entry adds nothing), and
 // which shade each pixel showed when it was washed (WASHFB), so the finish adds it per pixel from a table, not a pass of its own
+// how lamplight takes a surface (levelWash, the lamps' own colours): none on shades darker than `from`, all of it `over` higher,
+// so shadows stay cold; `own`: how much of its own colour a grey surface keeps under the light (a painted one keeps more); `paint`:
+// how much less of the light a painted surface takes. A raw shade, and a glowing one (XE and up), takes none. Worked out per
+// shade: LITO its own colour's share, LITM how much light it takes, LITC the colour that the light falls on (times LITM)
+const LITK = { from: 42, over: 95, own: 0.15, paint: 0.6 },
+  LITO = new Float32Array(XN),
+  LITM = new Float32Array(XN),
+  LITC = new Float32Array(XN * 3);
+for (let v = 16; v < XN; v++) {
+  if (v === XE) v = XS;
+  const c = XRGB.subarray(v * 3, v * 3 + 3),
+    m = Math.max(...c, 1),
+    L = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15,
+    own = Math.min(0.82, LITK.own + (m - Math.min(...c)) / m);
+  LITO[v] = own;
+  LITM[v] = Math.min(1, Math.max(0, (L - LITK.from) / LITK.over)) * (1 - LITK.paint * Math.max(0, (own - 0.45) / 0.37));
+  for (let k = 0; k < 3; k++) LITC[v * 3 + k] = (L + (c[k] - L) * own) * LITM[v];
+}
 const WASHL = new Float32Array((XN + 1) * 3),
   WASHFB = new Uint16Array(W * H);
 // blur an RGB image a (w x h) into itself with a box of radius r, across then down (t holds the halfway pass)
@@ -327,7 +440,7 @@ function present() {
     vig = VIG,
     grn = GRN,
     crv = CRV,
-    dlut = DLUT,
+    dlut = P2.wash && P2.lamp ? DLUT.subarray(32768) : DLUT,
     dpr = DPR,
     out = U32,
     dith = DITH,
@@ -340,6 +453,13 @@ function present() {
     fxg = FXL.glow,
     wl = P2.wash,
     wfb = WASHFB,
+    lamp = P2.wash ? P2.lamp : null, // the lamps' own colours on what they light (13-walkview levelWash)
+    hue = lamp ? lampHues() : null,
+    doff = DOFF,
+    lw = lamp ? LMW : 0,
+    lh = lamp ? LMH : 0,
+    lk = lamp ? lamp.k : 0,
+    [lx, ly, ldx, ldy, lpx, lpy] = lamp ? lamp.cam : [0, 0, 0, 0, 0, 0],
     fxa = FXL.x0,
     fxb = FXL.x1;
   for (let y = 0; y < H; y++) {
@@ -394,6 +514,23 @@ function present() {
         r += wl[o];
         g += wl[o + 1];
         b += wl[o + 2];
+        if (lamp && o < XN * 3 && LITM[wfb[i]] > 0) {
+          // where in the level this pixel is, and the lamps' light there
+          const D = dep[i],
+            u = ((x + 0.5) / W) * 2 - 1,
+            tx = Math.floor((lx + (ldx + lpx * u) * D) * LR + doff[((y & 3) << 2) | (x & 3)]),
+            ty = Math.floor((ly + (ldy + lpy * u) * D) * LR + doff[((x & 3) << 2) | (y & 3)]);
+          if (tx >= 0 && ty >= 0 && tx < lw && ty < lh) {
+            const h = (ty * lw + tx) * 4,
+              s = hue[h + 3];
+            if (s > 0) {
+              const m = LITM[wfb[i]] * lk;
+              r += LITC[o] * lk * hue[h] - (rgb[o] * m + wl[o]) * s;
+              g += LITC[o + 1] * lk * hue[h + 1] - (rgb[o + 1] * m + wl[o + 1]) * s;
+              b += LITC[o + 2] * lk * hue[h + 2] - (rgb[o + 2] * m + wl[o + 2]) * s;
+            }
+          }
+        }
       }
       if (hal) {
         const o = i * 3;
@@ -473,10 +610,14 @@ function postReset() {
   POST.bloom = 1;
   POST.tint = null;
   POST.wash = null;
+  POST.lamp = null;
   FXL.on = false;
 }
 // the rows of GLW that hold any glow (first, last): only those need clearing, or sending to the graphics card
 const GLWR = [0, H - 1];
+// how much of a lamp's glow still shows in front of something at `part` of the lamp's distance: only the air between glows, and
+// that lies near the lamp, so a wall well in front of it shows none (haloGlow in 01b-gpu does the same)
+const haloBehind = part => (part > 0.5 ? (part * 2 - 1) ** 2 : 0);
 // lamplight caught in the air: each light seen on screen leaves a soft glow, thinner where something stands between you and it
 function halos(list) {
   if (GLWR[1] >= GLWR[0]) GLW.fill(0, GLWR[0] * W * 3, (GLWR[1] + 1) * W * 3);
@@ -507,7 +648,7 @@ function halos(list) {
         let g = h.i * EXQ[(q * 32) | 0];
         if (lz > 0) {
           const pd = DEP[y * W + x];
-          if (pd < lz) g *= 0.25 + (0.75 * pd) / lz;
+          if (pd < lz) g *= haloBehind(pd / lz);
         }
         const o = (y * W + x) * 3;
         GLW[o] += c0 * g;

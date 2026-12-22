@@ -18,7 +18,7 @@ const INSIDE = {
   res: 32, // texels per cell on every baked picture (the same as the walls' 32 copy)
   dim: 0.15, // how much darker than the room itself the doorway looks (the door's reveal, the distance)
   sill: 0.125, // how high the room's floor is above the wall's foot: the door texture's sill row (4 of 32)
-  openU: 17 / 32, // where across the door texture the opening's middle is (texels 11..22): the room's door column sits here
+  openU: 15 / 32, // where across the door cell, from its left, the opening's middle is (the texture's texels 11..22, which run right to left): the room's door column sits here
   back: 3, // darkness added to a ray that leaves the box in the dark (never happens in a closed room: a safety)
   fall: 1.15, // a lamp's light in the middle, as bakeTile (04a-light)
   wallK: 1.4, // how strongly lamps light walls, props and floors, as the engine's own drawing (13-walkview drawWalls, planeSpan)
@@ -30,8 +30,8 @@ const INSIDE = {
   // `tintK` a step of light, up to `tintMax` on the room's faces and `tintProp` on its things (they keep their own colours)
   tintAt: 0.6,
   tintK: 0.22,
-  tintMax: 0.4,
-  tintProp: 0.16,
+  tintMax: 0.26,
+  tintProp: 0.08,
   tintDim: 1.2, // how much darker the lamp's colour is drawn than the surface it falls on (a wash, not a lamp)
 };
 // the doors of the level in view by cell index, each { ix, iy, rx, ry, shop, box }: made the first time the level draws one
@@ -57,11 +57,10 @@ function insideDoor(mx, my) {
   }
   return INS_DOORS[my * MW + mx] || null;
 }
-// the texture of a plain wall cell of a level for the wall set `pool`: as wallTex picks it, by cell, side and storey
+// the texture of a plain wall cell of a level for the wall set `pool`: as the walls themselves pick it (pickPanel)
 function insideWallTex(pool, cx, cy, side, st) {
-  const f = side * 2 + (st > 0 ? 1 : 0),
-    t = pool[(hsh(cx, cy, f + 77) * pool.length) | 0];
-  return st > 0 && t.up ? t.up : t;
+  const t = pickPanel(pool, cx, cy, side * 2 + (st > 0 ? 1 : 0));
+  return st > 0 && t.up ? (t.up === true ? pool[0] : t.up) : t;
 }
 // the light on a point of a shop's floor plan (x, y): its lamps' fall-off summed, as bakeTile does (no shadows)
 function insideLight(L, x, y) {
@@ -302,7 +301,9 @@ function insidePixel(x, y, rdx, rdy, perp, u, z0, d) {
     pic = face === 3 ? B.floor : B.ceil;
     i = (s - B.sL) * R;
     j = (B.D - t) * R;
-    j = pic.h - 1 - j;
+    // far rows skip texels: spread each row's picks over the texels it covers, so the tiles don't beat into rings
+    const span = (R * t) / Math.max(1, Math.abs(y - HZ));
+    j += span > 1 ? PJY[((y & 3) << 2) | (x & 3)] * span : 0;
   }
   i = Math.min(pic.w - 1, Math.max(0, i | 0));
   j = Math.min(pic.h - 1, Math.max(0, j | 0));

@@ -156,7 +156,7 @@ MKN += 3;
 // the plain walls of the row: cold riveted plate, pipe runs, a conduit, a dull vent, dirtier than a deck's
 WV.berth = [
   wall(plates, { k: 54, dirt: 1.2, rv: 1, streak: 1 }),
-  wall(conduit, { k: 55, dirt: 1.2 }),
+  wall(conduit, { up: true, k: 55, dirt: 1.2 }),
   wall(ribs, { k: 56, dirt: 1.2 }),
   wall(pipes, { k: 57, dirt: 1.2 }),
   wall(plates, { k: 58, dirt: 1.4, rv: 1 }),
@@ -174,7 +174,7 @@ const worn = (patch, k) => (x, y) => {
   if (run < 0.22) {
     const len = 6 + hsh(x >> 1, 1, k + 4) * 12,
       top = y < 14 ? 3 : 16;
-    if (y - top < len && y >= top) return [run < 0.11 ? 1 : 7, 0.15 + ((y - top) / len) * 0.2];
+    if (y - top < len && y >= top) return [15, 0.45 + ((y - top) / len) * 0.2];
   }
   const py = y < 14 ? (y - 3) / 11 : (y - 16) / 11;
   return [15, -0.05 + py * 0.3 + hsh(x, y, k) * 0.12];
@@ -184,7 +184,7 @@ WV.dry = [
   wall(worn(true, 72), { k: 72, dirt: 1.6, rv: 1, trim: 15 }),
   wall(worn(false, 73), { k: 73, dirt: 1.9, rv: 1, streak: 1, trim: 15 }),
   wall(worn(false, 74), { k: 74, dirt: 1.5, rv: 1, trim: 15 }),
-  wall(conduit, { k: 75, dirt: 1.8, trim: 15 }),
+  wall(conduitOn(worn(false, 75)), { up: true, k: 75, dirt: 1.8, trim: 15 }),
   wall(pipes, { k: 76, dirt: 1.8, trim: 15 }),
 ];
 
@@ -208,8 +208,8 @@ const wellDoor = lit => (x, y) => {
 WTEX.W = wall(wellDoor(true), { k: 61, dirt: 0.8 });
 WTEX.V = wall(wellDoor(false), { k: 62, dirt: 0.9 });
 MKN++; // a retired counter texture's slot
-// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; X the same with a red bar and no port (it is
-// also framed doors' trim and reveals, js/06-level.js `ftex`)
+// the Dry Cell's door: a scarred steel leaf with a round port and a warm light behind it; X the same with a red bar and no port; Xf
+// with neither (framed doors' trim and reveals, js/06-level.js `ftex`)
 const doorLeaf = (port, c) => (x, y) => {
   if (x === 0 || x === 31) return [0, 0];
   if (x === 1 || x === 30) return [15, 0.2];
@@ -224,6 +224,7 @@ const doorLeaf = (port, c) => (x, y) => {
 WTEX.B = wall(doorLeaf(true, 19), { k: 65, dirt: 1.2 });
 MKN++; // a retired door leaf's slot
 WTEX.X = wall(doorLeaf(false, 18), { k: 67, dirt: 1.1 });
+WTEX.Xf = wall(doorLeaf(false, 0), { k: 67, dirt: 1.1, seed: 906 }); // the same steel with no lamp in it: framed doors' trim
 // framed doors' leaves by the level's doorTex key (`*` for the rest): teal cell doors on the row, darker steel in the lift, rust
 // for the shut units; the Dry Cell's door (B above) keeps its leaf
 const DOOR_LEAF = {
@@ -426,6 +427,19 @@ const wellRail = (n, more) =>
     if (more) more(k);
   });
 for (const n of [1, 2, 3, 4]) PROP_M["wellRail" + n] = Object.assign(wellRail(n), { noShadow: true });
+// the same length of rail as open bars (the docks' gulf): a painted top bar, two thin ones, a kick plate, posts every half cell
+for (const n of [1, 2, 3, 4])
+  PROP_M["wellRailOpen" + n] = Object.assign(
+    model(32 * n, 3, 14, k => {
+      const x1 = 32 * n - 1;
+      k.box(0, x1, 0, 2, 0, 1, 14);
+      for (let x = 0; x <= x1; x += 16) k.box(x, x, 1, 1, 0, 12, 15);
+      for (const z of [5, 9]) k.box(0, x1, 1, 1, z, z, 14);
+      k.box(0, x1, 0, 2, 13, 13, 4);
+      for (let x = 0; x <= x1; x++) if (hsh(x >> 2, n, 88) < 0.3) k.box(x, x, 0, 2, 13, 13, 14); // where hands wore the paint off
+    }),
+    { noShadow: true },
+  );
 // a lamp post 3 m high: a steel pole on a foot, a lit head (wellPost amber, wellPostC pale)
 const wellPost = c =>
   model(5, 5, 46, k => {

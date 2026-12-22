@@ -77,7 +77,7 @@ ${talkLines(
   addLifeScene(`
 scene rumour "A light in the core"
 cast ra = ${look.rumA} at 17.6 9.2 face E name "Runner" voice mid chat wt-rumA
-cast rb = ${look.rumB} at 18.5 9.4 face W name "Runner" voice low pose cross chat wt-rumB
+cast rb = ${look.rumB} at 18.5 9.36 face W name "Runner" voice low pose cross chat wt-rumB
 0     ra feel curious .7
 0     rb feel wary .5
 ${talkLines(

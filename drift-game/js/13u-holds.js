@@ -34,6 +34,7 @@ function slingModel(o, sw) {
   [GPX, GPY] = [8, 16];
   const size = (VX + 2 * GPX) * (VY + 2 * GPY) * VZ,
     g = new Uint8Array(size).fill(255),
+    marks = faceMarks(),
     trunk = new Uint8Array(size).fill(255),
     head = new Uint8Array(size).fill(255),
     BW = [0.88, 1, 1.12][o.build ?? 1],
@@ -51,7 +52,7 @@ function slingModel(o, sw) {
     hx = PCX - cx,
     hy = PCY - cy,
     zc0 = Math.round(42 * PS);
-  voxHead({ ...tq, g: head, sk: o.skin, ...headPen(ht, hx, hy, zc0) });
+  voxHead({ ...tq, g: head, sk: fleshCode(o.skin), marks, ...headPen(ht, hx, hy, zc0) });
   const M = rigRot(SLING.fold, 0, Math.PI), // turned round to face the carrier's back, folded forward at the hips
     pivS = planGrid([cx, cy, 25]),
     pivO = planGrid([cx, cy, H]),
@@ -74,7 +75,7 @@ function slingModel(o, sw) {
     limbs.arms.push([sh, el, ha]);
     body.cap(sh, el, 2, 1.7, o.suit);
     body.cap(el, ha, 1.7, 1.4, o.suit);
-    body.ell(ha[0], ha[1], ha[2], 1.3, 1.4, 1.7, o.glove ?? o.skin);
+    body.ell(ha[0], ha[1], ha[2], 1.3, 1.4, 1.7, o.glove ?? fleshCode(o.skin));
   }
   // the thighs forward over the top of the shoulder, the shins hanging down the carrier's front
   voxLegs({
@@ -93,11 +94,12 @@ function slingModel(o, sw) {
   });
   pyjamaStripes(g, o);
   wearAndTear(g, o);
+  const face = voxMarks(g, head, marks, fleshCode(o.skin), [nS, at(neck), MN]);
   const X = VX + 2 * GPX,
     Y = VY + 2 * GPY,
     raw = { X, Y, Z: VZ, g, px: GPX, py: GPY };
   GPX = GPY = 0;
-  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true);
+  return vmodel(g, X, Y, VZ, VS, { raw, limbs }, UP, true, face);
 }
 // the slung body for this kind of gear at a moment of the swing (SLING_SWING)
 function slingPose(e, ph = 0) {

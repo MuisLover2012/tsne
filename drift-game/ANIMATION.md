@@ -22,6 +22,9 @@ not a head into the person carrying it, not legs into a seat, not a coat hanging
   depth both under 4 cm.
 - **It's measured, not eyeballed.** `node drift-game/tools/acting.js NAME --check` lists every touch *and* every
   overlap in a scene: who, which body part (hand, arm, leg, head, body), into what, how deep, when, and for how long.
+  How deep is how far the body has to move to be out of the thing (`clipDepths`), so a leg right through a thin seat counts as
+  deep as it sticks out below. Big things (bars, stalls, counters) are measured too, and smoke checks every life scene.
+- **Arms alone in a loop keep the seat**: after `pose sit`, `loop table lips` plays `sit+table sit+lips`.
   It exits 1 if anything is over 4 cm for longer than a blink (0.35 s). A scene isn't finished until it passes.
 - In-game code uses the same measure: `clipDepths(b, [targets])` (03b-rig) for any two drawn models, `actClips(sc, t)`
   (18t) for everyone in a scene against each other, the scene's things and the room's props. Smoke runs a check

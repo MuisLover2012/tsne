@@ -162,7 +162,7 @@ function optsOf(w, bad) {
     } else if (k === "name") o.name = w[++i].q;
     else if (k === "ease" || k === "pose" || k === "voice" || k === "hold") o[k] = w[++i];
     else if (k === "at" || k === "look" || k === "face" || k === "from" || k === "to") {
-      const r = posWords(w, i + 1, k === "face" || k === "from");
+      const r = posWords(w, i + 1, k === "face" ? "face" : k === "from");
       if (!r) bad(`'${k}' needs a place: X Y, a mark, a market spot or someone in the cast`);
       o[k] = r.p;
       i = r.i - 1;
@@ -171,7 +171,7 @@ function optsOf(w, bad) {
   return o;
 }
 // read a place starting at word i: two numbers, or a name (a mark, a market spot, someone in the cast); for a facing
-// also a compass point (N, SE, ...) or degrees (0 east, 90 south). Several places joined by commas make a path
+// also a compass point (N, SE, ...) or degrees (0 east, 90 south), one number, where two are a spot to face. Several places joined by commas make a path
 function posWords(w, i, dir) {
   const one = j => {
     const a = w[j],
@@ -183,6 +183,7 @@ function posWords(w, i, dir) {
       return typeof c === "string" && c !== "" && !isNaN(+c)
         ? { p: { x: +a, y: +b, z: +c }, i: j + 3 }
         : { p: { x: +a, y: +b }, i: j + 2 };
+    if (dir === "face" && !isNaN(+a) && typeof b === "string" && b !== "" && !isNaN(+b)) return { p: { x: +a, y: +b }, i: j + 2 }; // a spot to look at
     if (dir && !isNaN(+a)) return { p: { deg: +a }, i: j + 1 };
     if (/^[A-Za-z][\w-]*$/.test(a)) return { p: { name: a }, i: j + 1 };
     return null;
@@ -468,7 +469,7 @@ function actorCue(sc, a, c) {
     const e = pts[pts.length - 1];
     cue.endFa = o.face ? dirOf(sc, o.face, e, cue.t1, bad) : null;
   } else if (v === "face" || v === "turn") {
-    const r = posWords(w, 2, true);
+    const r = posWords(w, 2, "face");
     if (!r) bad("face needs a direction: N, E, SE, degrees, or someone or somewhere to face");
     cue.d = r.p;
     cue.t1 = t0 + (optsOf(w.slice(r.i), bad).over ?? 0.35);
@@ -487,7 +488,8 @@ function actorCue(sc, a, c) {
     for (let i = 2; typeof w[i] === "string" && w[i] !== "every" && w[i] !== "bob"; i++) {
       const [legs, arms] = w[i].split("+");
       if (arms ? !CUT_LEGS.includes(legs) || !ARM_POSES[arms] : !ARM_POSES[w[i]]) bad(`no pose '${w[i]}' to loop`);
-      poses.push(w[i]);
+      const seat = (s.pose || "").match(/^(sit|perch)\b/);
+      poses.push(!arms && seat && legs !== seat[1] ? seat[1] + "+" + legs : w[i]); // arms alone keep a seated body in its seat
     }
     if (poses.length < 2) bad("loop needs two poses or more: loop POSE POSE [every S] [bob B]");
     const oo = optsOf(w.slice(2 + poses.length), bad);

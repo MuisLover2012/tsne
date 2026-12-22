@@ -3,6 +3,7 @@
 let LAMPS = []; // the level's lamps (06-level buildRoom)
 const LR = 6; // light map points per cell
 let LMW, LMH, LMS, LMF, LM;
+let LMC = null; // the lamps' colours on the light map (tintTexel): four numbers a texel, see lampHues
 // a light bake still going on (bakeLight with `near`): the tiles of cells left to bake and the walls as they were when it began
 let BAKE = null;
 // bake the light map: ambient occlusion and grime per cell, then each lamp over the cells it can reach. With `near` ([x, y, r]) only
@@ -14,6 +15,7 @@ function bakeLight(near) {
   LMS = new Float32Array(LMW * LMH);
   LMF = new Float32Array(LMW * LMH);
   LM = new Float32Array(LMW * LMH);
+  LMC = { sum: new Float32Array(LMW * LMH * 4), hue: new Float32Array(LMW * LMH * 4), dirty: true, id: (LMC ? LMC.id : 0) + 1 };
   const sol = new Uint8Array(MW * MH);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) sol[y * MW + x] = MAP[y][x] !== "." && MAP[y][x] !== "D" ? 1 : 0;
   BAKE = { sol, q: [] };
@@ -55,6 +57,7 @@ function bakeTile(cx0, cy0, cx1, cy1) {
     I1 = cx1 * LR,
     J0 = cy0 * LR,
     J1 = cy1 * LR;
+  LMC.dirty = true;
   for (let j = J0; j < J1; j++)
     for (let i = I0; i < I1; i++) {
       const x = (i + 0.5) / LR,
@@ -91,15 +94,71 @@ function bakeTile(cx0, cy0, cx1, cy1) {
         LMS[k] -= 0.45;
       });
   for (const l of LAMPS)
-    if (!l.off && !l.dead)
+    if (!l.off && !l.dead) {
+      const hu = lampHue(l);
       box(l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r, (k, x, y) => {
         const d = Math.hypot(x - l.x, y - l.y);
         if (d >= l.r || !clear(l.x, l.y, x, y)) return;
         const v = l.i * 1.15 * (1 - d / l.r) ** 1.6;
+        if (hu) for (let c = 0; c < 4; c++) LMC.sum[k * 4 + c] += v * v * hu[c]; // squared: where two lamps meet the nearer wins, not a grey mix
         if (l.bk) (l.bk.push(k, v), (LMS[k] += v));
         else (l.fl ? LMF : LMS)[k] += v;
       });
+    }
 }
+// ----- the colour of the lamps' light: every lamp with a colour of its own (`c`) turns what it lights to that colour, in the
+// finish (01-core present, GPU_FS in 01b-gpu), over the level's own wash (levelWash in 13-walkview)
+// (warm, cold: how far apart the strongest and weakest of red, green and blue are in the light of a lamp of that kind: a lens
+// looks nearly white, but what it lights takes its colour; amber: what a pale warm lens is really lit by; most: the most of one
+// colour; half: the light at which it is half in)
+const LAMPC = { warm: 3, cold: 1.38, sick: 1.18, amber: [255, 172, 100], most: 2.3, half: 0.26 };
+// a lamp's colour as light at an even brightness: [r, g, b, 1], or null for a lamp that has no colour of its own
+function lampHue(l) {
+  if (!l.c) return null;
+  const apart = c => Math.max(...c) / Math.max(1, Math.min(...c)),
+    warm = l.c[0] > l.c[1],
+    pale = warm && apart(l.c) < 2,
+    c = pale ? l.c.map((v, i) => (v + LAMPC.amber[i]) / 2) : l.c,
+    L = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15,
+    sick = !warm && c[1] > c[2] && apart(c) < 1.6, // a pale tube gone green: only a hint of it
+    p = clamp(
+      Math.log(warm ? LAMPC.warm : sick ? LAMPC.sick : LAMPC.cold) / Math.max(0.01, Math.log(apart(c))),
+      warm ? 1 : 0.3,
+      2.6,
+    );
+  return c.map((v, i) => Math.min(warm && i === 1 ? 0.94 : LAMPC.most, (v / L) ** p)).concat(1); // (a warm lamp never turns green)
+}
+// the lamps' colours ready for the finish: per light-map texel the colour of the light there times how much it counts (rgb),
+// and how much it counts (0 none, towards 1 close to a lamp). A wall's texels take the light just outside them. Worked out
+// again only after a bake
+function lampHues() {
+  const { sum, hue } = LMC;
+  if (!LMC.dirty) return hue;
+  LMC.dirty = false;
+  LMC.id++; // the graphics card's copy is old now
+  for (let j = 0, k = 0; j < LMH; j++)
+    for (let i = 0; i < LMW; i++, k += 4) {
+      let r = sum[k],
+        g = sum[k + 1],
+        b = sum[k + 2],
+        n = sum[k + 3];
+      if (!n)
+        for (let q = 0; q < 8; q++) {
+          const x = i + LMN8[q][0],
+            y = j + LMN8[q][1];
+          if (x < 0 || y < 0 || x >= LMW || y >= LMH) continue;
+          const o = (y * LMW + x) * 4;
+          if (sum[o + 3] > n) ((r = sum[o]), (g = sum[o + 1]), (b = sum[o + 2]), (n = sum[o + 3]));
+        }
+      const m = n > 0 ? 1 / (n + LAMPC.half * LAMPC.half) : 0;
+      hue[k] = r * m;
+      hue[k + 1] = g * m;
+      hue[k + 2] = b * m;
+      hue[k + 3] = n * m;
+    }
+  return hue;
+}
+const LMN8 = [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => [x, y])).filter(v => v[0] || v[1]); // the eight texels round one
 let flick = 1;
 // this frame's light map: the baked light, flickering lamps at their current flicker, then the moving lights on top
 function updLight() {
@@ -160,6 +219,14 @@ function lmAt(x, y) {
   const i = (x * LR) | 0,
     j = (y * LR) | 0;
   return i < 0 || j < 0 || i >= LMW || j >= LMH ? 0 : LM[j * LMW + i];
+}
+// the same along a wall (side 0: it runs along y), running evenly from texel to texel instead of in steps
+function lmWall(x, y, side) {
+  const t = (side ? x : y) * LR - 0.5,
+    a = Math.floor(t),
+    A = side ? lmAt((a + 0.5) / LR, y) : lmAt(x, (a + 0.5) / LR),
+    B = side ? lmAt((a + 1.5) / LR, y) : lmAt(x, (a + 1.5) / LR);
+  return A <= 0 ? B : B <= 0 ? A : A + (B - A) * (t - a); // (a texel inside the next wall has no light of its own)
 }
 // how dark something is: distance fog minus the light falling on it
 let AMB = 0.48, // base darkness of an unlit surface: lower is brighter (a room may set its own)

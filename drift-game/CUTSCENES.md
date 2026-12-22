@@ -139,7 +139,7 @@ moves with it. Write cues in time order.
   (`stall restock sweep buy bench window door round1 round2 chatA chatB`), or someone in the cast (where they are at
   that moment). Join places with commas to make a path: `to 5.3 21.3, meet, 3 27`.
 - **DIR**: a compass point (`N E S W NE SE SW NW`; north is up the map, toward row 0), degrees (`0` east, `90`
-  south), or any PLACE to face toward it.
+  south), or any PLACE to face toward it (`face 12.9 4.8` is a spot: two numbers).
 - Useful spots in the market (x 1 to 7, y 16 to 31): the stall at `3.5 17.45`, the bench at `1.95 25.6`, the window at
   `5.5 28.9`, the door in at `7.5 20.5` from the corridor at `8.5 20.5`. The training room's console is at `1.35 7.5`.
 

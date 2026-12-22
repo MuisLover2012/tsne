@@ -205,7 +205,7 @@ ${cast("wardB", P(wx + 0.6, 38.3), P(wx + 0.6, 30), "Dock warden", "mid")}
   // ---- waiting: one on a case by the bay's west wall; in the hallway a fitter at a wall panel and a dock hand resting ----
   addLifeScene(`
 scene dockbench "Waiting for a berth"
-${cast("bench", P(34.25, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}
+${cast("bench", P(34.3, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}
 0     bench feel tired .9
 6     say bench "Three days. A berth'll come up." for 2.2
 20    wait 0.1
@@ -213,7 +213,7 @@ ${cast("bench", P(34.25, 26.5), P(36, 26.5), "Runner", "old", "pose sit")}
   addLifeScene(`
 scene hallhands "A fitter at a panel, a dock hand resting"
 ${cast("fitter", P(12.5, 20.42), P(12.5, 19), "Fitter", "high", "pose work")}
-${cast("rester", P(32.4, 22.75), P(32.4, 21), "Dock hand", "low", "pose sit")}
+${cast("rester", P(32.38, 22.75), P(31, 22.75), "Dock hand", "low", "pose sit")}
 0     rester feel tired .9
 4     say fitter "Hold, you old thing." for 1.6
 12    say rester "Stairs get longer every shift." for 2.2

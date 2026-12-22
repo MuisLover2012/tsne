@@ -66,6 +66,9 @@ function reflectFloor(CE) {
 }
 // the colour of the light on lit surfaces: the level's (`warm`, `warmHue`), or the room's you stand in if the level gives it one
 // (`tints: [{ r: [x0, y0, x1, y1], warm, hue }]`), eased as you walk from one to the other
+// how far a lamp's own colour goes on what it lights, and how much of the level's wash is left away from the lamps
+const LAMPK = 0.85,
+  ROOMK = 0.2;
 const TINT = { of: null, warm: 0, hue: [1, 1, 1] };
 function levelWash() {
   const T = (LEVEL.tints || []).find(t => P.x > t.r[0] && P.x < t.r[2] && P.y > t.r[1] && P.y < t.r[3]),
@@ -75,7 +78,9 @@ function levelWash() {
   TINT.of = LEVEL.id;
   TINT.warm = LEVEL.tints ? TINT.warm + (warm - TINT.warm) * k : warm;
   for (let i = 0; i < 3; i++) TINT.hue[i] = LEVEL.tints ? TINT.hue[i] + (hue[i] - TINT.hue[i]) * k : hue[i];
-  if (TINT.warm > 0.01) washLight(TINT.warm, TINT.hue);
+  const lit = LAMPS.some(l => l.c);
+  if (TINT.warm > 0.01 || lit) washLight(TINT.warm * ROOMK, TINT.hue, true);
+  if (lit) POST.lamp = { k: LAMPK, cam: [CX, CY, DX, DY, PX, PY] }; // each lamp's own colour on what it lights (04a-light)
 }
 // draw the room from your eye (or over your shoulder in third person): walls, floors, props, people, sparks, the gun
 function renderWalk() {
@@ -88,6 +93,7 @@ function renderWalk() {
   const CE = (CUR.ceil || 1) - PF;
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
+  if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
   if (GLOSS > 0) reflectFloor(CE);
   drawBodies();
   drawDust();
@@ -325,6 +331,10 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
     xe = XE,
     plxao = PLXAO,
     jit = FLJ,
+    pflat = PATINA.flat, // the patina (04l)
+    pfine = PATINA.fine,
+    pnear = PATINA.floor,
+    pk = PATINA.k,
     A1 = FLOOR_TPX,
     A2 = A1 * 2,
     A3 = A1 * 4;
@@ -350,6 +360,7 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
       hi = rd < 2.6,
       PK = hi ? (PLXD * 64) / (fl ? CHt : CE - CHt) : 0, // parallax: texels the floor slides per cell of distance, per unit of depth
       kq = rd / ((fl ? CHt : CE - CHt) * FV), // cells the floor moves per row, per cell out from you (along x and along y)
+      pfk = Math.min(1, pnear - rd) * PATINA.kf,
       asx = Math.abs(stx),
       asy = Math.abs(sty);
     // the cell under the last pixel, the copy it took (ri: lu * 4 + lv, see FLOOR_TPX) and its tables: neighbours mostly share them
@@ -362,7 +373,9 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
       tca = null,
       tcf = null,
       TU = 64,
-      TV = 64;
+      TV = 64,
+      soft = 0, // the wide patina, read for every other pixel: it is soft
+      lastX = -1;
     for (let x = 0; x < W; x++) {
       if (cover[row + x]) {
         fx += stx;
@@ -413,13 +426,18 @@ function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
         t = (((w + dep * oy) | 0) & 63) * 64 + (((u + dep * ox) | 0) & 63);
         dep = 1 - th[t] / 255;
       }
+      let rl = tss[t];
+      if (rd < pnear) rl += pfine[(((fy * 256) & 255) << 8) | ((fx * 256) & 255)] * pfk;
+      if (x & 1 && lastX === x - 1) lastX = -1;
+      else ((lastX = x), (soft = pflat[(((fy * 32) & 255) << 8) | ((fx * 32) & 255)] * pk));
+      rl += soft;
       const li = (fx * lr) | 0,
         lj = (fy * lr) | 0;
       let v = s0,
         c = tcf && tcf[t] > bay[bi] * 255 ? tca[t] : tcc[t];
       if (li >= 0 && lj >= 0 && li < lmw && lj < lmh) v -= lm[lj * lmw + li] * LK * gain;
       if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-      v += tss[t] * relief + (dep && (dep - 0.45) * plxao);
+      v += rl * relief + (dep && (dep - 0.45) * plxao);
       let e = 16;
       if (c >= 16) {
         c -= 16;
@@ -519,11 +537,17 @@ function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
       lj = (fy * LR) | 0;
     if (tx !== pt) ((pt = tx), (R = tx.rip || ripMaps(tx)));
     const tf = R.f[ri];
+    let rl = R.s[ri][t];
+    if (rd < PATINA.floor) {
+      const t2 = ((((fy - cy) * 64 + PJY[bi]) | 0) & 63) * 64 + ((((fx - cx) * 64 + PJX[bi]) | 0) & 63);
+      rl = R.s[0][t2] + PATINA.fine[(((fy * 256) & 255) << 8) | ((fx * 256) & 255)] * PATINA.kf * Math.min(1, PATINA.floor - rd);
+    }
+    rl += PATINA.flat[(((fy * 32) & 255) << 8) | ((fx * 32) & 255)] * PATINA.k;
     let c = tf && tf[t] > BAY[bi] * 255 ? R.a[ri][t] : R.c[ri][t],
       v = AMB + rd * FFK + DARK - MUZ * Math.max(0, 1 - rd / 3) * 1.3 + dk;
     if (li >= 0 && lj >= 0 && li < LMW && lj < LMH) v -= LM[lj * LMW + li] * lk * LGAIN;
     if (v < 0.85) v = 0.85 + (v - 0.85) * 0.3;
-    v += R.s[ri][t] * RELIEF;
+    v += rl * RELIEF;
     let e = 16;
     if (c >= 16) {
       c -= 16;
@@ -685,13 +709,20 @@ function drawWalls(CE, FK) {
         kv0 = PD / (FV * rn);
       const hx = CX + rdx * (perp - 0.04),
         hy = CY + rdy * (perp - 0.04),
-        lm = lmAt(hx, hy) * 1.4 * LGAIN,
+        lm = lmWall(hx, hy, side) * 1.4 * LGAIN,
         sb = AMB + perp * FK + (side ? 0.35 : 0) + DARK - MUZ * Math.max(0, 1 - perp / 3) * 1.3,
         iz = 1 / perp,
         zo = z0 - zt, // where the texture starts, under the wall's foot (the wall of a hall runs down to the shaft's floor)
         zw = zt + PF, // the height of the texture's start in the level: a world-aligned texture (`wa`) counts its storeys from 0
         z1e = zo ? z1 - zt : z1,
-        dir = side === 0 ? sx : sy;
+        dir = side === 0 ? sx : sy,
+        // the patina (04l): where along the walls of this side the column is, and how strong its fine layer is this close
+        along = side === 0 ? hy : hx + 3.7,
+        pw = t === "D" ? 0 : PATINA.k,
+        pf = t === "D" ? 0 : clamp((lh / H - PATINA.near) / (PATINA.full - PATINA.near), 0, 1) * PATINA.kf,
+        pu = (along * 32) & 255,
+        pfu = (along * 256) & 255,
+        uf = flip ? 64 - wx * 64 : wx * 64;
       let fl = -1e9, // (a wall reaching down into a shaft starts below storey -1)
         tex = null,
         tc = null,
@@ -709,7 +740,9 @@ function drawWalls(CE, FK) {
             t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
-          if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
+          if (tex.alts && !HUNG.has((my * MW + mx) * 4 + side * 2 + (dir > 0 ? 1 : 0)))
+            tex = tex.alts[(hsh(mx, my, side * 2 + (f > 0) + 79) * tex.alts.length) | 0]; // one of its looks (04m-plates)
+          if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)
           const wr = WEAR[my * MW + mx]; // its storey counts from the floor of the cell the ray came from (04g-grime wallGrime)
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + Math.floor(zt - hp + 0.01));
           tc = tex.mc[lv];
@@ -717,7 +750,9 @@ function drawWalls(CE, FK) {
         }
         if (tex.wa) fr = zf + zw - Math.floor(zf + zw);
         let ti = ((((1 - fr) * TZ) | 0) & TM) * TZ + tx,
-          dep = 0;
+          dep = 0,
+          su = uf, // the exact spot on the texture
+          sv = (1 - fr) * 64;
         if (PD && tex.h) {
           // two refining steps of parallax: look up the height, slide by the depth there, look again
           const kv = clamp(y - HZ, -FV * rn * 1.6, FV * rn * 1.6) * kv0,
@@ -729,6 +764,8 @@ function drawWalls(CE, FK) {
           d = 1 - hm[ti2] / 255;
           ti = (((v0 + d * kv) | 0) & 63) * 64 + (((u0 + d * ku) | 0) & 63);
           dep = 1 - hm[ti] / 255;
+          su += d * ku;
+          sv += d * kv;
         }
         const c = tc[ti];
         ZBUF[y * W + x] = iz;
@@ -740,11 +777,20 @@ function drawWalls(CE, FK) {
         if (c === 254) {
           // the room behind an open door (13r-inside): traced per pixel; the door's plane stays in ZBUF for what stands before it
           const ind = insideDoor(mx, my);
-          FB[y * W + x] = ind ? insidePixel(x, y, rdx, rdy, perp, flip ? 1 - wx : wx, z0, ind) : 0;
+          FB[y * W + x] = ind ? insidePixel(x, y, rdx, rdy, perp, flip ? wx : 1 - wx, z0, ind) : 0;
           continue;
         }
         const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (none under a texture hung from its top)
-        FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : 0) + ao) + ts[ti] * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
+        const pz = zf + zw;
+        let rl = ts[ti];
+        if (pf) {
+          const bi = ((y & 3) << 2) | (x & 3);
+          rl =
+            ts[(((sv + PJY[bi]) | 0) & 63) * 64 + (((su + PJX[bi]) | 0) & 63)] +
+            PATINA.fine[(((pz * 256) & 255) << 8) | pfu] * pf;
+        }
+        rl += PATINA.wall[(((pz * 32) & 255) << 8) | pu] * pw;
+        FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : 0) + ao) + rl * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
       }
     };
     // the underside of a roof, an archway or a skyway overhead, from where the ray enters the cell to where it leaves
@@ -886,7 +932,7 @@ function drawWalls(CE, FK) {
         else if (k === DHK.over || k === DHK.head) {
           const z0 = top,
             z1 = k === DHK.over ? h : top + DOOR.stop;
-          if (p > perp) seg(k === DHK.over && !onU ? "#" : ft, p, tw, z0, z1);
+          if (p > perp) k === DHK.over && !onU ? seg("#", p, tw, z0, z1, hn) : seg(ft, p, tw, z0, z1); // the wall over the door goes on from the wall beside it
           if (z0 > CHt) under(p, Math.min(DH_O[i], DH_END), z0, mx, my);
         }
       }
@@ -943,7 +989,7 @@ function drawWalls(CE, FK) {
       if (t === "D") {
         const d = DOORS[my * MW + mx];
         if (wx < d.open) {
-          if (h > hn + 1) seg("#", perp, wx, hn + 1, h); // the wall above the door
+          if (h > hn + 1) seg("#", perp, wx, hn + 1, h, hn); // the wall above the door: its upper storeys
           continue;
         }
         wx -= d.open;
@@ -955,7 +1001,7 @@ function drawWalls(CE, FK) {
       if (t === "D" && h > hn + 1) {
         // a door is one cell high; the wall above it is plain wall
         seg(t, perp, wx, hn, hn + 1);
-        seg("#", perp, wx + (DOORS[my * MW + mx].open || 0), hn + 1, h);
+        seg("#", perp, wx + (DOORS[my * MW + mx].open || 0), hn + 1, h, hn);
       } else seg(t, perp, wx, FHV && t !== "D" ? FLO : hn, h, hp);
       if (h >= hc) break;
     }
@@ -1071,6 +1117,7 @@ function walkPost() {
   if (CUR.view) viewGlow(hs);
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
+  if (LEVEL.yard) POST.halos.push(...YARD.glows.sort((a, b) => a.z - b.z).slice(0, 14)); // the lamps outside (13v)
 }
 // lingering lines in the world: beams from energy guns, arcs jumping between guards. pts: [x, y, z] points; c: colour
 const TRAILS = [];

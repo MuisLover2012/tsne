@@ -54,7 +54,7 @@
     CYAN = [140, 225, 240],
     COLD = [190, 210, 235],
     SICK = [200, 205, 150], // a failing lamp: weak and yellowish
-    W = 53,
+    W = 100, // (solid from x 52 on: the yard's lamps colour its ships as far as the map goes)
     H = 44,
     UP = 5.5, // the upper hall: level with the Well's deck
     Q = 4, // the quay, the bridges and the berth heads: one floor down
@@ -136,7 +136,7 @@
         mid = i + n / 2,
         at = d === "E" || d === "S" ? line + 1 - T : line + T,
         v = d === "E" || d === "W";
-      props.push(["wellRail" + n, v ? at : mid, v ? mid : at, { E, W: Wd, S, N }[d], 0]);
+      props.push(["wellRailOpen" + n, v ? at : mid, v ? mid : at, { E, W: Wd, S, N }[d], 0]);
       i += n;
     }
   };
@@ -319,6 +319,49 @@
     spot("dockM", 39, 27),
     spot("dockM", 37, 24),
   ];
+  // ---- out in the yard (js/13v-yard.js): three ships moored nose in, a gangway to each, piers between them with lamps running
+  // off into the dark, frames over the berths with a crane at work, all seen through the glass ----
+  const OUT = 52,
+    WARM = [255, 176, 96],
+    WHITE = [205, 225, 255],
+    yardLamps = [],
+    yl = (x, y, z, r, i, c, more) => yardLamps.push({ at: [x, y, z], r, i, c, ...more });
+  const FINGERS = [2.6, 15.5, 27.5, 41.5];
+  for (const [k, y] of FINGERS.entries())
+    for (let x = 3.5; x < 44; x += 7) yl(OUT + x, y, 5.9, 11, 4.2, k % 2 ? WARM : WHITE, { dark: k === 0 && x > 20 && x < 30 });
+  const FRAMES = [62, 76, 90, 104];
+  for (const [k, x] of FRAMES.entries())
+    for (const y of [9, 21.5, 34]) yl(x - 1, y, 11.4, 15, 4, k % 2 ? WARM : WHITE, { bulb: 0.6 });
+  for (const b of BRIDGES) for (const s of [-2.6, 2.6]) yl(53.4, (b.y0 + b.y1 + 1) / 2 + s, 9.4, 15, 7, WHITE, { bulb: 0.4 }); // floods on the bows
+  // in the bay: lattice beams under the roof, a crane's two rails along the gulf with a container swinging down into it, stacks
+  // of containers in the gulf and one on the quay (its cells are shut)
+  for (const y of [7, 8, 9, 10]) nowalk.push([34, y], [35, y]);
+  const IN = [
+    ...[5.5, 11.5, 17.5, 25, 30.5, 36.5].map(y => ({ kit: "beam", a: { len: 17, w: 0.45, h: 0.9 }, at: [34, y, 8] })),
+    ...[41.3, 47.7].map(x => ({ kit: "beam", a: { len: 38, w: 0.35, h: 0.7, c: 13 }, at: [x, 3, 7.2], yaw: S })),
+    { kit: "beam", a: { len: 6.8, w: 0.8, h: 0.7, c: 4 }, at: [41.1, 13, 7.3], move: { by: [0, 4.5, 0], time: 14, wait: 9 } },
+    { kit: "hoist", a: { drop: 1.7, c: 4 }, at: [44.4, 13, 7.3], yaw: S, move: { by: [0, 4.5, 0], time: 14, wait: 9 } },
+    { kit: "beam", a: { len: 6.8, w: 0.8, h: 0.7, c: 4 }, at: [41.1, 29.6, 7.3] },
+    { kit: "stack", a: { n: 2, m: 2, high: 3, seed: 4 }, at: [44.6, 10.5, 0], yaw: S },
+    { kit: "stack", a: { n: 2, m: 2, high: 3, seed: 8 }, at: [47.6, 23.8, 0], yaw: S },
+    { kit: "stack", a: { n: 1, m: 3, high: 4, seed: 12 }, at: [47.4, 28.5, 0], yaw: S },
+    { kit: "stack", a: { n: 1, m: 1, high: 2, seed: 2 }, at: [35.7, 7.2, Q], yaw: S },
+  ].map(m => ({ ...m, room: true }));
+  const YARD_OUT = {
+    amb: 2.5,
+    lamps: yardLamps,
+    models: [
+      ...IN,
+      ...FINGERS.map(y => ({ kit: "finger", a: { len: 46 }, at: [OUT, y, 3.6] })),
+      ...FRAMES.map(x => ({ kit: "portal", a: { y0: -4, y1: 48, top: 13.5, legs: [-3, 14, 29, 47] }, at: [x, 0, 0] })),
+      ...BRIDGES.map(b => ({ kit: "gangway", a: { len: 4.6, h: 1.15 }, at: [OUT, (b.y0 + b.y1 + 1) / 2, 3.9] })),
+      { kit: "hauler", a: { len: 40, seed: 3, load: "tank", trim: 3 }, at: [55.6, 9, 5] },
+      { kit: "hauler", a: { len: 46, seed: 11, w: 7, h: 5.6, load: "box" }, at: [55.6, 21.5, 5] },
+      { kit: "hauler", a: { len: 30, seed: 7, w: 5.6, h: 4.8, load: "hold", trim: 2 }, at: [55.6, 34, 4.8] },
+      { kit: "beam", a: { len: 46, w: 0.7, h: 1 }, at: [60, 15.5, 10.6] },
+      { kit: "hoist", a: { drop: 3.2 }, at: [66, 15.5, 10.5], move: { by: [30, 0, 0], time: 26, wait: 7, phase: 12 } },
+    ],
+  };
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
@@ -376,7 +419,7 @@
     ceils,
     ceilTex: "well",
     air: { fog: 0, dens: 0.08, fc: [22, 28, 42], hi: 0.14, hr: 0.25, lc: COLD },
-    amb: 1.6,
+    amb: 1.95,
     gain: 3,
     litz: BAY.ceil,
     fog: 0.035,
@@ -411,7 +454,8 @@
         ...FLOOR_ROT,
       ],
     },
-    // out of the glass wall (js/13q-window.js): three ships moored alongside, bigger hulls at the outer moorings, the fleet far off
+    yard: YARD_OUT,
+    // out of the glass wall (js/13q-window.js), behind the yard: bigger hulls at the outer moorings, the fleet far off
     view: {
       face: 0,
       at: [GLASS, 21.5],
@@ -429,15 +473,6 @@
           ships: [
             [-0.8, 0.22, 0.9, "ark", 0.2],
             [0.75, 0.05, 0.7, "hab", 3.0],
-          ],
-        },
-        {
-          d: 10,
-          dim: -0.9,
-          ships: [
-            [-1.25, 0.52, 1.3, "freighter", 0],
-            [0, 0.52, 1.3, "liner", Math.PI],
-            [1.25, 0.52, 1.3, "tanker", 0],
           ],
         },
       ],

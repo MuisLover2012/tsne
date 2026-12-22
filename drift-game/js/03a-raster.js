@@ -59,43 +59,102 @@ function polySpans(pts) {
   SPY[0] = y0;
   SPY[1] = y1;
 }
+// row y of the polygon worked out by polySpans: its first and last pixel (SPR.a, SPR.b; none if b < a) and its depth across (iz at
+// pixel x is SPR.z + x * SPR.d), noted in the boxes of what was drawn on
+const SPR = { a: 0, b: -1, z: 0, d: 0 };
+function spanRow(y) {
+  const xl = SPXL[y],
+    xr = SPXR[y],
+    zl = SPZL[y];
+  SPR.b = -1;
+  if (xl > xr) return;
+  const x0 = (SPR.a = Math.max(0, Math.ceil(xl - 0.5))),
+    x1 = (SPR.b = Math.min(W - 1, Math.floor(xr - 0.5)));
+  SPR.d = xr > xl ? (SPZR[y] - zl) / (xr - xl) : 0;
+  SPR.z = zl + (0.5 - xl) * SPR.d;
+  if (x0 < FB_BOX[0]) FB_BOX[0] = x0;
+  if (x1 > FB_BOX[2]) FB_BOX[2] = x1;
+  if (y < FB_BOX[1]) FB_BOX[1] = y;
+  if (y > FB_BOX[3]) FB_BOX[3] = y;
+  if (VMARK) {
+    if (x0 < MB[0]) MB[0] = x0;
+    if (x1 > MB[2]) MB[2] = x1;
+    if (y < MB[1]) MB[1] = y;
+    if (y > MB[3]) MB[3] = y;
+  }
+}
 // fill a convex polygon in one flat palette shade, depth-tested
 function fillPoly(pts, col, lvl) {
-  let e = 16;
-  if (col >= 16) {
-    col -= 16;
-    e = XE;
-  }
   polySpans(pts);
   for (let y = SPY[0]; y <= SPY[1]; y++) {
-    const xl = SPXL[y],
-      xr = SPXR[y],
-      zl = SPZL[y];
-    if (xl > xr) continue;
-    const x0 = Math.max(0, Math.ceil(xl - 0.5)),
-      x1 = Math.min(W - 1, Math.floor(xr - 0.5)),
+    spanRow(y);
+    const { a, b: x1, z, d: dz } = SPR,
       row = y * W,
-      bo = (y & 3) << 2,
-      dz = xr > xl ? (SPZR[y] - zl) / (xr - xl) : 0;
-    if (x0 < FB_BOX[0]) FB_BOX[0] = x0;
-    if (x1 > FB_BOX[2]) FB_BOX[2] = x1;
-    if (y < FB_BOX[1]) FB_BOX[1] = y;
-    if (y > FB_BOX[3]) FB_BOX[3] = y;
-    if (VMARK) {
-      if (x0 < MB[0]) MB[0] = x0;
-      if (x1 > MB[2]) MB[2] = x1;
-      if (y < MB[1]) MB[1] = y;
-      if (y > MB[3]) MB[3] = y;
-    }
-    for (let x = x0; x <= x1; x++) {
-      const iz = zl + (x + 0.5 - xl) * dz;
+      bo = (y & 3) << 2;
+    for (let x = a; x <= x1; x++) {
+      const iz = z + x * dz;
       if (iz <= ZBUF[row + x]) continue;
       ZBUF[row + x] = iz;
       if (VMARK) MASK[row + x] = VMARK;
       let l = (lvl * 8 + BAY[bo | (x & 3)]) | 0;
       if (l > 40) l = 40;
       else if (l < 0) l = 0;
-      FB[row + x] = e + col * NL + l;
+      FB[row + x] = 16 + col * NL + l; // (glowing colours, 16 and up, and skin, 32 and up, follow on)
+    }
+  }
+}
+// (area: from how many pixels at 320 x 180, across and down, a thing is lit pixel by pixel; foot: how dark it gets where it meets the floor; up,
+// down: how much lighter or darker than the thing's middle at most; top: the brightest shade)
+const LITF = { area: 900, foot: 3.2, up: 0.7, down: 0.6, top: 0.25 };
+// fillPoly for a face of a standing thing: each pixel's place in the level gives it the light falling there (the light
+// map, against lmc, the light at the thing's middle, which lvl was worked out from), the patina (04l-patina) and a shadow
+// at the foot (foot: the height of the floor it stands on, or -9). n is the way the face looks
+function fillLit(pts, col, lvl, n, lmc, foot) {
+  polySpans(pts);
+  const up = Math.abs(n[2]) > Math.abs(n[0]) + Math.abs(n[1]),
+    ew = Math.abs(n[0]) > Math.abs(n[1]),
+    q = 0.05 / Math.hypot(n[0], n[1], n[2]),
+    nx = n[0] * q, // read the light a little in front of the face
+    ny = n[1] * q,
+    lay = up ? PATINA.flat : PATINA.wall,
+    fine = PATINA.fine,
+    G = 1.5 * LGAIN,
+    pk = PATINA.k * RELIEF,
+    e = 16 + col * NL;
+  for (let y = SPY[0]; y <= SPY[1]; y++) {
+    spanRow(y);
+    const { a, b: x1, z, d: dz } = SPR,
+      row = y * W,
+      bo = (y & 3) << 2,
+      vy = (HZ - y) / FV;
+    for (let x = a; x <= x1; x++) {
+      const iz = z + x * dz;
+      if (iz <= ZBUF[row + x]) continue;
+      ZBUF[row + x] = iz;
+      if (VMARK) MASK[row + x] = VMARK;
+      const w = 1 / iz,
+        cam = (2 * x) / W - 1,
+        wx = CX + (DX + PX * cam) * w,
+        wy = CY + (DY + PY * cam) * w,
+        wz = CHt + vy * w,
+        bi = bo | (x & 3),
+        i = ((wx + nx) * LR + PJX[bi]) | 0,
+        j = ((wy + ny) * LR + PJY[bi]) | 0,
+        u = up ? wx : ew ? wy : wx + 3.7,
+        v = up ? wy : wz + PF;
+      let s = lvl;
+      if (i >= 0 && j >= 0 && i < LMW && j < LMH) {
+        const d = (lmc - LM[j * LMW + i]) * G;
+        s += d < -LITF.up ? -LITF.up : d > LITF.down ? LITF.down : d;
+      }
+      if (s < LITF.top) s = LITF.top; // (at its brightest the wear must still show)
+      s += lay[(((v * 32) & 255) << 8) | ((u * 32) & 255)] * pk;
+      if (w < 2.4) s += fine[(((v * 256) & 255) << 8) | ((u * 256) & 255)] * PATINA.kf * RELIEF * Math.min(1, 2.4 - w);
+      if (!up && wz - foot < 0.14 && wz >= foot) s += (0.14 - wz + foot) * LITF.foot;
+      let l = (s * 8 + BAY[bi]) | 0;
+      if (l > 40) l = 40;
+      else if (l < 0) l = 0;
+      FB[row + x] = e + l;
     }
   }
 }

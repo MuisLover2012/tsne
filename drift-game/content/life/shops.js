@@ -15,7 +15,7 @@ ${loop}     wait 0.1
   const looks = {
     pell: L({ skin: 4, hair: 15, style: "buzz", suit: 11, dark: 15, acc: 22, ...COAT }),
     sef: L({ skin: 12, hair: 13, style: "short", suit: 13, dark: 15, acc: 27, hand: "rag", brow: "thin", ...COAT }),
-    sick: L({ skin: 3, hair: 0, style: "bald", suit: 8, dark: 15, acc: 13 }),
+    sick: L({ skin: 4, hair: 0, style: "bald", suit: 8, dark: 15, acc: 13 }),
     ysa: L({ skin: 13, hair: 12, style: "ponytail", suit: 14, dark: 15, acc: 22, ...COAT }),
     brug: L({ skin: 12, hair: 15, style: "buzz", suit: 15, dark: 14, acc: 2, build: 2, beard: 15, bst: "full", ...COAT }),
     kord: L({ skin: 3, hair: 13, style: "crest", suit: 2, dark: 15, acc: 18, brow: "thin", ...COAT }),

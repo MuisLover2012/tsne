@@ -213,12 +213,21 @@ function holdBerth(c, x, kind) {
       if (i < 5) flankBox(c, lx, lx + 1.1, -6.2, -5.4, o + 0.4, o + 0.6, i % 2 ? 0 : 4); // hazard blocks on the sill
     }
     flankBox(c, x - 7.8, x - 6.6, 4.5, 4.8, 0, 0.6, 20, "blink");
-  } else if (kind === "moored") {
-    flankBox(c, x - 1.6, x + 1.6, -1.2, 1.2, 0.3, 5.2, 14);
-    flankBox(c, x - 4, x + 4, -0.25, 0.25, 0.6, 2.6, 15);
-    flankBox(c, x - 0.6, x + 0.6, -0.5, 0.5, 5.2, 5.4, 27);
-    flankBox(c, x + 5.5, x + 6, 4.4, 4.8, 0, 0.5, 18, "blink");
-  } else flankBox(c, x - 0.5, x + 0.5, 4.4, 4.8, 0, 0.4, 19);
+  } else {
+    // a ship of the yard's kit (13w) moored nose in, lamps over her, and a pier along her side; the dark berth's has none lit
+    const on = kind === "moored",
+      side = x > 0 ? 1 : -1,
+      ship = on ? { len: 30, seed: 11, load: "box" } : { len: 42, seed: 3, load: "tank", trim: 3, tank: 13 };
+    flankKit(c, x, 0, 1, 0.42, YARD_KIT.hauler(ship));
+    flankKit(c, x + side * 5, -1.6, 0, 0.6, YARD_KIT.finger({ len: 26, step: 6.5 }));
+    for (let i = 0; i < 4; i++)
+      flankBox(c, x + side * 5 - 0.2, x + side * 5 + 0.2, -0.3, 0, 2 + i * 3.9, 2.5 + i * 3.9, on ? 20 : i ? 15 : 19);
+    if (on) for (const s of [-4.6, 4.6]) flankBox(c, x + s - 0.5, x + s + 0.5, 4.3, 4.8, o, o + 0.3, 28);
+  }
+}
+// boxes of the yard's kit on the -y flank: their x runs out from the hull, from o0 on, their y along it, k times their size
+function flankKit(c, x, z, o0, k, boxes) {
+  for (const b of boxes) flankBox(c, x + b[2] * k, x + b[3] * k, z + b[4] * k, z + b[5] * k, o0 + b[0] * k, o0 + b[1] * k, b[6]);
 }
 // start the lane for this fight (once, when the flight starts): the buoys out from the berth
 function laneStart() {

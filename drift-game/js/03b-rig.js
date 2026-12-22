@@ -444,7 +444,7 @@ function touchGap(b, i, t) {
 
 // ---- clipping: one model inside another (the standard: drift-game/ANIMATION.md) ----
 // how far the model drawn as b cuts into each model drawn as ts[k]: for each, n, how many of b's voxels are inside its
-// solid, and deep, the deepest of them in centimetres (the shortest way out along the world's six axes, in 1 cm steps,
+// solid, and deep, how deep it goes in centimetres (the shortest move along the world's six axes that takes it out, in 1 cm steps,
 // up to 20), and cell, b's grid cell that is deepest. skip(k): a Set of b's grid cells ("x,y,z") not to count against ts[k] (a hand that holds it: touchGap
 // measures those). Lying on, sitting on or leaning against something is a few centimetres deep at most
 function clipDepths(b, ts, skip) {
@@ -484,7 +484,11 @@ function clipDepths(b, ts, skip) {
           for (const a of axes)
             for (let s = 1; s < d; s++)
               if (!frameSolid(T, add3(w, mul3(a, s * step)))) {
-                d = s;
+                // what of the body lies the other way has to clear the thing too: a leg right through a thin seat is as deep
+                // as it sticks out below, not as the seat is thick
+                let e = 0;
+                while (s + e < d && frameSolid(F, add3(w, mul3(a, -(e + 1) * step)))) e++;
+                d = Math.min(d, s + e);
                 break;
               }
           if (d > o.deep) ((o.deep = d), (o.cell = c));
