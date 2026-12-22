@@ -115,7 +115,7 @@ function ambBeltHand(side) {
     up = (AMBU.hold ? AMBU.hold.strain || 0 : 0) * B.lift,
     at = (a, b) => [P.x + c * a - s * b, P.y + s * a + c * b],
     eye = P.jz + EYE_LOW;
-  return [...at(f - up * 0.5, r), eye + z + up, B.lies, ...at(f - 0.2, r + side * 0.1), eye + z - 0.05];
+  return [...at(f - up * 0.5, r), eye + z + up, B.lies, ...at(f - 0.2, r + side * 0.16), eye + z - 0.08];
 }
 // E: you get both hands on the buckle and pull
 function ambPull() {

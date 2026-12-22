@@ -303,8 +303,8 @@ on("shiplost", d => {
 function ambTakeGun() {
   const D = AMBUSH_DATA.ship;
   AMBU.looked = true;
+  if (ambUnarmed()) return ambGrab(D.empty); // you only said you had one
   toast(D.tookBy[questOf("gun").out] || D.took, 3); // the gun you got for the drive, if you did
-  if (ambUnarmed()) return sfx("tink");
   AMBU.gun = true;
   emit("story", { at: "gun" }); // the one you got in the Well, with its spare rounds (18za)
   S.armed = true;

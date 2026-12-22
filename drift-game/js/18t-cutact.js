@@ -33,7 +33,7 @@ const ACT = {
   off: 4, // a touch is off when its gap or depth is over this many centimetres (or the arm can't reach) for longer than a blink
   gap: 0.8, // how far apart two carriers walk with a body between them, cells: the head hangs clear of the one behind it
   footRoom: 0.1, // and how far past the feet the one who takes the ankles stands, cells
-  headRoom: 0.14, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
+  headRoom: 0.02, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
   turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1, part: when their part of the talk began }

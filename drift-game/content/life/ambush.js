@@ -204,14 +204,15 @@ cast radio = look "{'suit':14}" at 12 6.6 hidden voice radio name "Radio"
       sparks 23.1 6.7 .5
       smoke 22.6 6.6 .8 haze
       lamp 21.8 6.4 1.2 radius 1.6 power .3 red
-      lamp 14.6 6.6 1.6 radius 3.6 power 1.6 red unseen
+      lamp 14.6 6.6 1.5 radius 3.4 power 3 red unseen
       man hold pkg cloak
-0.12  man body blown at 16.4 6.6 face E over .72 ease linear up .28
-0.3   man drop pkg to 14.82 6.6 over 1.5
-0.84  man body landing at 15.5 6.52 face E over .16 ease fall
-1     man body onside at 14 6.5 face E over .9 ease hit
+      lamp 18.4 6.7 2.1 radius 5.4 power 2.4 warm unseen keep for 1.9
+0.26  man body blown at 16.4 6.6 face E over .86 ease linear up .28
+0.44  man drop pkg to 14.82 6.6 over 1.5
+1.12  man body landing at 15.5 6.52 face E over .16 ease fall
+1.28  man body onside at 14 6.5 face E over 1 ease hit
       sfx thud vol 1.3 at 15.5 6.5
-1.5   sfx clatter vol .8 at 16 7
+1.6   sfx clatter vol .8 at 16 7
 1.7   sfx clank vol .6 at 14.8 6.6
 1.9   mug slide to 21.2 7.2 .02 over 1.6 ease out
 2.6   sfx plip vol .5 at 15 7

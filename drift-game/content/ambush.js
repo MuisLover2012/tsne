@@ -253,8 +253,8 @@
           [0.26, 22.6, 6.5, 0.62, 0.62, 16, -26],
           [0.45, 22.45, 6.52, 0.5, 0.96, 6, -50],
           [0.66, 22.35, 6.54, 0.33, 1, -14, -46],
-          [0.85, 22.35, 6.54, 0.46, 1, -10, -30],
-          [1.15, 22.35, 6.54, 0.44, 1, -14, -26],
+          [0.85, 22.3, 6.54, 0.54, 1, -10, -34],
+          [1.15, 22.3, 6.54, 0.54, 1, -14, -32],
         ],
       },
       dimBang: { to: 0.1, hold: 1.4, out: 3.6 }, // what you hear after it: this little, for so long, and back over so long
@@ -262,7 +262,7 @@
       // from `from` s on you can pull, it takes `tries` pulls of `over` s, each `give`s your eyes so much [x, y, height] and rights you by `right`.
       // Your hands lie on the buckle [ahead, right, height from the eye], left and right, along `lies`, and go up `lift` as you pull
       belt: {
-        at: [22.35, 6.54, 0.44],
+        at: [22.3, 6.54, 0.54],
         yaw: 1.5,
         pitch: [-60, 44],
         spin: -26,
@@ -274,13 +274,13 @@
         right: 0.2,
         a: ["Pull at the belt", "Pull at the belt again", "Pull it loose"],
         hands: [
-          [0.17, -0.045, -0.13],
-          [0.15, 0.045, -0.14],
+          [0.25, -0.045, -0.2],
+          [0.23, 0.045, -0.21],
         ],
         lies: 3.05,
         lift: 0.05,
       },
-      loose: { over: 0.9, to: [21.9, 6.2, Math.PI] }, // out of the seat, low behind it, here
+      loose: { over: 0.9, to: [21.9, 6.6, Math.PI] }, // out of the seat, low behind it, here
       peek: { x: 22, to: 0.7, near: 1.45 }, // on your bridge this far aft, looking this straight down the ship, you see it this much closer
       hatch: [11.5, 4.7], // where they step in
       // if you only said you were armed (the gun quest's outcome `lie`): he says it to nobody, as they cut
@@ -310,7 +310,7 @@
     // after he is gone: the guards are the four who stayed; the rest is the level
     ship: {
       level: "runner-boarded",
-      back: [21.9, 6.2, Math.PI], // where you are again if you go down
+      back: [21.9, 6.6, Math.PI], // where you are again if you go down
       gun: { x: 21.6, y: 6.05, n: "Footlocker", a: "take your sidearm" },
       took: "Your sidearm, a charge pack, and the old pistol's weight. Good.",
       // the gun you got in the Well (content/quests/intro-gun.js), packed for the drive
@@ -320,8 +320,8 @@
         backroom: "The old sidearm out of the pawn's back room, and a charge pack. It'll do.",
         beat: "The pawn keeper's old sidearm, and a charge pack. You know what it cost. It'll do.",
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
-        lie: "Empty. You told him you carry. You'll have to take one of theirs.",
       },
+      empty: { id: "footlocker", give: { stims: 1 }, took: "One stim, and no gun. You told him you carry. You'll have to take one of theirs." }, // (you lied about it)
       // the belt you tore yourself out of is still in your hands: with it you can choke a man who has not seen you, trained or not
       strap: "The belt came away with you.<br><small>Behind somebody who has not seen you: hold</small> ",
       // what else you can lay hands on: `take` gives what it says, `breaker` puts the red lamps between two x out (and the nearest of them comes to `look`),
