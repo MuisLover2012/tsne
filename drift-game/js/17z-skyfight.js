@@ -21,6 +21,8 @@ const SKYF = {
   runs: [], // runs of fire over the deck
   at: [0, 0], // what the row's beams feel about: where you stand, a moment late
   crash: null, // the ship that comes down, and what is left of it
+  stack: [], // the containers it ploughs into
+  ground: { of: null, was: new Map(), under: [] }, // the floor heights the battle changed, and what is under that stack
   next: { pass: 0, gun: 0, boom: 0, glim: 0, hit: 0 },
   last: -1, // the pass flown last
 };
@@ -59,6 +61,7 @@ function skyFight(stage) {
 function skyClear() {
   const D = DECK_BATTLE;
   crashUndo();
+  stackStand();
   for (const k of ["ships", "line", "bolts", "puffs", "bits", "marks", "flashes", "runs"]) SKYF[k] = [];
   SKYF.luck = 7;
   SKYF.last = -1;
@@ -595,6 +598,7 @@ function deckCrash(o = {}) {
     z = DECK_BATTLE.deck + C.low,
     back = ([s, up, side]) => [C.at[0] - d[0] * s - d[1] * side, C.at[1] - d[1] * s + d[0] * side, z + up];
   crashUndo();
+  stackStand();
   const c = (SKYF.crash = { C, d, len, z, yaw, t: 0, e: 0, cut: 0, cells: null, hit: new Set(), fire: 0, scar: [] });
   c.turn = C.fa === undefined ? (C.turn * PI) / 180 : angDiff(yaw, (C.fa * PI) / 180);
   c.way = [...C.way, [0, 0, 0]].map(back);
@@ -602,18 +606,129 @@ function deckCrash(o = {}) {
   crashScar(c, len);
   for (const m of c.scar) m.t = 30;
   c.e = 1;
+  stackTick(c, 99);
+  stackTick(c, 99);
   crashLies(c);
 }
-// take the wreck away again, and the ground it raised
+// take the wreck away again, and put the ground back as it was
 function crashUndo() {
-  const c = SKYF.crash;
+  const G = SKYF.ground;
   SKYF.crash = null;
-  if (!c || !c.cells || c.of !== CUR) return;
-  for (const [i, h, y] of c.cells) ((CUR.fh[i] = h), (CUR.yfloor[i] = y));
-  crashNav(c);
+  if (G.of === CUR.fh && G.was.size) {
+    for (const [i, [h, y]] of G.was) ((CUR.fh[i] = h), (CUR.yfloor[i] = y));
+    groundNav([...G.was.keys()]);
+  }
+  G.was.clear();
 }
-// the guards' walking grid round the wreck, worked out again
-const crashNav = c => navPatch(c.C.rest[0] - 14, c.C.rest[1] - 14, c.C.rest[0] + 14, c.C.rest[1] + 14);
+// change the height of cells while the battle lasts: each [its number, height, whether something drawn stands there]
+function groundSet(list) {
+  const G = SKYF.ground;
+  for (const [i, h, y] of list) {
+    if (!G.was.has(i)) G.was.set(i, [CUR.fh[i], CUR.yfloor[i]]);
+    CUR.fh[i] = h;
+    CUR.yfloor[i] = y;
+  }
+  groundNav(list.map(l => l[0]));
+}
+// the guards' walking grid round these cells, worked out again
+function groundNav(cells) {
+  if (!cells.length) return;
+  const xs = cells.map(i => i % MW),
+    ys = cells.map(i => (i / MW) | 0);
+  navPatch(Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 2, Math.max(...ys) + 2);
+}
+// nobody is left standing inside what came down on these cells: they are pushed out, away from its middle or along `r`
+function groundPush(cells, x0, y0, r) {
+  const on = o => cells.includes((o.y | 0) * MW + (o.x | 0)) && riseAt(o.x, o.y) > 0.9;
+  for (const o of [P, ...ENEMIES]) {
+    if (!on(o)) continue;
+    const dx = o.x - x0,
+      dy = o.y - y0,
+      off = Math.hypot(dx, dy) || 1,
+      s = r ? Math.sign(dx * r[0] + dy * r[1]) || 1 : 1,
+      [ux, uy] = r || [dx / off, dy / off];
+    for (let n = 0; n < 40 && on(o); n++) ((o.x += ux * s * 0.25), (o.y += uy * s * 0.25));
+  }
+}
+
+// ---- the stack it ploughs into ----
+// put it up as it stood: where a level was just built its ground is raised too
+function stackStand() {
+  const K = DECK_BATTLE.stack,
+    G = SKYF.ground,
+    [x0, y0, x1, y1] = K.base;
+  SKYF.stack = K.list.map(b => ({ ...b, t: -1, down: false }));
+  for (const b of SKYF.stack) [b.p, b.B] = stackPose(b);
+  if (G.of === CUR.fh) return;
+  Object.assign(G, { of: CUR.fh, was: new Map(), under: [] });
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const i = y * MW + x;
+      G.under.push([i, CUR.fh[i], CUR.yfloor[i]]);
+      CUR.fh[i] = DECK_BATTLE.deck + (y < (y0 + y1) / 2 ? 3.6 : 2.4);
+      CUR.yfloor[i] = 1;
+    }
+  groundNav(G.under.map(u => u[0]));
+}
+// where one of them is, b.t seconds after it was struck (under 0: it still stands): it flies over or is shoved, hops once and lies
+function stackPose(b) {
+  const u = clamp(b.t / b.air, 0, 1),
+    go = b.up > 1 ? u : 1 - (1 - u) ** 2,
+    hop = clamp((b.t - b.air) / 0.4, 0, 1),
+    up = 4 * (b.up * u * (1 - u) + Math.min(0.35, b.up * 0.08) * hop * (1 - hop)),
+    at = i => (b.at[i] || 0) + (b.to[i] - (b.at[i] || 0)) * go,
+    turn = i => ((at(3 + i) + 360 * b.spin[i] * go) * PI) / 180;
+  return [[at(0), at(1), at(2) + up + DECK_BATTLE.deck], basis3(turn(0), turn(1), turn(2))];
+}
+// each frame while the ship slides and after: what it reaches is struck, what lands lies there from then on
+function stackTick(c, dt) {
+  const G = SKYF.ground;
+  for (const b of SKYF.stack) {
+    if (b.t === Infinity || (b.t < 0 && !((c.down || c.C.done) && c.cut > b.go))) continue;
+    if (b.t < 0) {
+      b.t = 0;
+      if (!G.was.has(G.under[0][0])) {
+        groundSet(G.under);
+        sfx("boxhit", clamp(1.2 - skyOff(b.p) / 80, 0.4, 1));
+        for (let i = 0; i < 5; i++) skyPuff("smoke", b.p, [skyLuck(-2, 5), skyLuck(-4, 4), skyLuck(0, 3)], 0.8, 2.8, 1.8);
+      }
+      fxBurst("spark", b.p[0], b.p[1], 1, 16, 9, 1, { dir: [c.d[0], c.d[1], 0.8], spread: 0.9 });
+    }
+    b.t += dt;
+    [b.p, b.B] = stackPose(b);
+    if (b.t > b.air && !b.down) stackLands(b, dt > 1);
+    if (b.t > b.air + 0.4) b.t = Infinity;
+  }
+}
+// one comes down: the deck jumps, dust and sparks, and its cells are raised (quiet: it lay there already)
+function stackLands(b, quiet) {
+  b.down = true;
+  const [x, y, z] = stackPose({ ...b, t: Infinity })[0],
+    h = DECK_BATTLE.stack.half[b.half];
+  if (h) {
+    const n = [-b.B.f[1], b.B.f[0]], // (it lies level along its length)
+      wide = Math.abs(b.B.r[0] * n[0] + b.B.r[1] * n[1]) * h[1] + Math.abs(b.B.u[0] * n[0] + b.B.u[1] * n[1]) * h[2],
+      high = Math.abs(b.B.r[2]) * h[1] + Math.abs(b.B.u[2]) * h[2],
+      list = [];
+    for (let j = Math.floor(y - 3); j <= y + 3; j++)
+      for (let i = Math.floor(x - 3); i <= x + 3; i++) {
+        const dx = i + 0.5 - x,
+          dy = j + 0.5 - y,
+          at = j * MW + i;
+        if (Math.abs(dx * b.B.f[0] + dy * b.B.f[1]) > h[0] + 0.3 || Math.abs(dx * n[0] + dy * n[1]) > wide + 0.3 || solid(i + 0.5, j + 0.5)) continue; // prettier-ignore
+        list.push([at, Math.max(CUR.fh[at], z + high), 1]);
+      }
+    groundSet(list);
+    groundPush(list.map(l => l[0]), x, y); // prettier-ignore
+  }
+  if (quiet || !h) return;
+  const near = clamp(1.3 - skyOff([x, y, z]) / 40, 0, 1);
+  sfx("boxfall", 0.3 + 0.7 * near);
+  P.shake = Math.max(P.shake, (b.up > 1 ? 0.22 : 0.06) * near);
+  fxBurst("spark", x, y, 0.1, 14, 6, 0.8, { dir: [0, 0, 1], spread: 1.4 });
+  for (let i = 0; i < 4; i++)
+    skyPuff("smoke", [x, y, DECK_BATTLE.deck + 0.3], [skyLuck(-3, 3), skyLuck(-3, 3), 0.5], 0.5, 2, 1.5);
+}
 // the furrows its belly tears in the plates, up to s cells along its slide: strips of glowing metal that cool
 function crashScar(c, s) {
   const [x0, y0] = c.C.at;
@@ -652,7 +767,7 @@ function crashLies(c) {
     W = DECK_BATTLE.wreck,
     B = crashTurn(c, 1),
     cells = new Map();
-  Object.assign(c, { t: Infinity, p: [x0, y0, c.z], B, cells: [], of: CUR, lid: 0, out: false });
+  Object.assign(c, { t: Infinity, p: [x0, y0, c.z], B, lid: 0, out: false });
   for (const w of [...W.parts, { n: "wreckPod", ...W.pod, pitch: 0, roll: 0 }]) {
     if (w.loose) continue;
     const [q, Q] = crashPart(c, w, 1),
@@ -672,19 +787,12 @@ function crashLies(c) {
         if (low < 99) cells.set(y * MW + x, [low, high]);
       }
   }
-  for (const [i, [low, high]] of cells) {
-    if (low > c.C.under || solid((i % MW) + 0.5, ((i / MW) | 0) + 0.5)) continue;
-    c.cells.push([i, CUR.fh[i], CUR.yfloor[i]]);
-    CUR.fh[i] = Math.max(CUR.fh[i], high);
-    CUR.yfloor[i] = 1;
-  }
-  crashNav(c);
-  // nobody is left inside it
-  for (const o of [P, ...ENEMIES]) {
-    const s = Math.sign((o.x - x0) * B.r[0] + (o.y - y0) * B.r[1]) || 1;
-    for (let n = 0; n < 40 && c.cells.some(q => q[0] === (o.y | 0) * MW + (o.x | 0)) && riseAt(o.x, o.y) > 0.9; n++)
-      ((o.x += B.r[0] * s * 0.25), (o.y += B.r[1] * s * 0.25));
-  }
+  const list = [...cells]
+    .filter(([i, [low]]) => low <= c.C.under && !solid((i % MW) + 0.5, ((i / MW) | 0) + 0.5))
+    .map(([i, [, high]]) => [i, Math.max(CUR.fh[i], high), 1]);
+  groundSet(list);
+  c.cells = list.map(l => l[0]);
+  groundPush(c.cells, x0, y0, B.r);
 }
 // where somebody stands or kneels at the pilot's blister, and which way they look (radians); null while no wreck lies there
 function wreckBy() {
@@ -698,6 +806,7 @@ function crashTick(c, dt) {
   const { C, d } = c;
   c.fire += dt;
   for (const m of c.scar) m.t += dt;
+  stackTick(c, dt);
   if (c.t === Infinity) {
     // it leaks and burns; now and then it spits, and a shower of sparks falls out of it
     if (c.fire > 0.09) {
@@ -793,7 +902,7 @@ function crashTick(c, dt) {
 // a ship's looks at this scale, made once: its plates as the yard paints them, plain boxes for far off, its nozzles
 function skyKit(name) {
   if (SKYF.kit[name]) return SKYF.kit[name];
-  const own = SKY_PARTS[name] || DECK_BATTLE.wreck.boxes[name],
+  const own = SKY_PARTS[name] || DECK_BATTLE.wreck.boxes[name] || DECK_BATTLE.stack.boxes[name],
     S = own ? { boxes: own, eng: [] } : SHIPS[name],
     u = own ? 1 : DECK_BATTLE.unit,
     boxes = S.boxes.map(b => [...b.slice(0, 6).map(v => v * u), ...b.slice(6)]),
@@ -897,6 +1006,7 @@ function skyFightDraw() {
       let a = toWorld(s.p, s.B, [-11, 0, 0]);
       for (const [i, b] of s.trail.entries()) (i && streak3(a, b, s.k === "patrol" ? 11 : 2, 1 + i * 0.28), (a = b));
     }
+  for (const b of SKYF.stack) if (!b.late || b.t > b.late) skyThing(b.k, b.p, b.B);
   if (SKYF.crash && SKYF.crash.p) crashDraw(SKYF.crash);
   for (const b of SKYF.bits) skyBitDraw(b);
   for (const m of SKYF.marks) skyMark(m);
@@ -1191,6 +1301,19 @@ Object.assign(SFX, {
   raiderup: (nz, tone) => {
     tone("sawtooth", 34, 88, 1.9, 0.14);
     nz(1.9, 90, 420, 0.4);
+  },
+  // it goes into a stack of containers
+  boxhit: (nz, tone) => {
+    tone("sine", 88, 30, 0.5, 0.6);
+    nz(0.4, 900, 130, 0.5, "bandpass", 1.1);
+    tone("triangle", 173, 61, 0.7, 0.16, 0.03);
+  },
+  // one of them lands
+  boxfall: (nz, tone) => {
+    tone("sine", 74, 27, 0.55, 0.6);
+    nz(0.22, 520, 90, 0.4);
+    tone("triangle", 131, 48, 0.5, 0.14, 0.02);
+    nz(0.5, 380, 160, 0.12, "bandpass", 2.2, 0.12);
   },
   // a whole ship meets the deck
   shipdown: (nz, tone) => {

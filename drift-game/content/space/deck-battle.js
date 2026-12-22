@@ -176,6 +176,120 @@ const DECK_BATTLE = {
       { at: [-4, -5.5, 2], r: 19, k: 2.6 },
     ],
   },
+  // a loose stack of containers on its way, 3 high: it ploughs through it and they fly. Each: what it looks like (`k`), how it stood and how it ends
+  // up ([x, y, its middle over the deck, then yaw, pitch and roll in degrees]), how far the ship has slid when it is struck (`go`, cells), how long it is on
+  // its way (`air`, seconds) and how high it flies (`up`; under 1 it is shoved), how often it turns over (`spin`: yaw, pitch, roll). The way past
+  // stays open on the south side. `half`: how long, wide and high one is, by its middle
+  stack: {
+    base: [84, 21, 87, 24],
+    half: { box: [2, 1, 0.6], cut: [1, 1, 0.6] },
+    list: [
+      {
+        k: "boxGrey",
+        half: "box",
+        at: [86, 22, 0.6, 0],
+        to: [94.2, 19.4, 0.6, 38, 0, 0],
+        go: 3.4,
+        air: 1.25,
+        up: 0.25,
+        spin: [0, 0, 0],
+      },
+      {
+        k: "boxRust",
+        half: "box",
+        at: [86, 24, 0.6, 0],
+        to: [97.4, 22.4, 0.6, 58, 0, 0],
+        go: 3.4,
+        air: 1.5,
+        up: 0.4,
+        spin: [1, 0, 0],
+      },
+      {
+        k: "boxTeal",
+        half: "box",
+        at: [86.1, 22.05, 1.8, 2],
+        to: [101.6, 17.4, 1, -18, 0, 90],
+        go: 3.7,
+        air: 1.5,
+        up: 2.6,
+        spin: [0, 0, 1],
+      },
+      {
+        k: "boxCutA",
+        half: "cut",
+        at: [85, 24, 1.8, 0],
+        to: [87.5, 27.6, 0.6, 205, 0, 0],
+        go: 3.9,
+        air: 2.15,
+        up: 5.4,
+        spin: [0, 1, 1],
+      },
+      {
+        k: "boxCutB",
+        half: "cut",
+        at: [87, 24, 1.8, 0],
+        to: [90.3, 30.6, 1, -62, 0, 90],
+        go: 3.9,
+        air: 2.35,
+        up: 6.4,
+        spin: [1, 0, -1],
+      },
+      {
+        k: "boxGrey",
+        half: "box",
+        at: [85.8, 22.4, 3, 8],
+        to: [94.7, 18.9, 1.8, -24, 0, 0],
+        go: 4.1,
+        air: 1.75,
+        up: 3.4,
+        spin: [0, 1, 0],
+      },
+      {
+        k: "spill",
+        late: 2.2,
+        at: [88.6, 28.9, 0, 24],
+        to: [88.6, 28.9, 0, 24, 0, 0],
+        go: 3.9,
+        air: 2.15,
+        up: 0,
+        spin: [0, 0, 0],
+      },
+    ],
+    // their looks, by their middle; the two halves of the one that is torn apart are open where it tore
+    boxes: (() => {
+      const cut = (s, c) => {
+          const x = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
+          return [
+            [...x(-1, 0.8), -1, 1, 0.52, 0.59, c, "rib", 1.2],
+            [...x(-1, 1), -1, 1, -0.59, -0.52, c, "rib", 1.2],
+            [...x(-1, 0.9), -1, -0.93, -0.52, 0.52, c, "rib", 1.2],
+            [...x(-1, 0.62), 0.93, 1, -0.52, 0.52, c, "rib", 1.2],
+            [...x(-1, -0.93), -0.93, 0.93, -0.52, 0.52, c, "rib", 1.2],
+            [...x(-0.92, -0.3), -0.9, 0.9, -0.52, 0.3, 0],
+            [...x(-0.3, 0.3), -0.8, -0.1, -0.52, -0.1, 14, "plate", 0.6],
+            [...x(-0.3, 0.1), 0.1, 0.8, -0.52, 0.05, 1, "plate", 0.6],
+            ...[-0.7, -0.2, 0.4].map((y, i) => [...x(0.78, 0.98 + i * 0.12), y, y + 0.26, 0.52, 0.57, 15]),
+          ];
+        },
+        whole = c => [[-2, 2, -1, 1, -0.59, 0.59, c, "rib", 1.2]];
+      return {
+        boxGrey: whole(14),
+        boxRust: whole(2),
+        boxTeal: whole(7),
+        boxCutA: cut(1, 3),
+        boxCutB: cut(-1, 3),
+        spill: [
+          [-1.1, -0.5, -0.4, 0.1, 0, 0.42, 14, "plate", 0.5],
+          [0.2, 0.7, -0.9, -0.4, 0, 0.36, 1, "plate", 0.5],
+          [0.9, 1.6, 0.3, 0.8, 0, 0.4, 14, "plate", 0.5],
+          [-0.2, 0.1, 0.5, 0.8, 0, 0.24, 13],
+          [-0.9, -0.66, 0.6, 0.84, 0, 0.2, 13],
+          [0.5, 0.7, 0.1, 0.3, 0, 0.18, 13],
+          [1.9, 2.4, -0.3, 0.3, 0, 0.06, 3, "rib", 1.2],
+        ],
+      };
+    })(),
+  },
   trail: { n: 14, every: 0.05 }, // the thin line a ship leaves behind its drives: how many steps, and how often one
   bits: 26, // pieces that fall, at most
 };
