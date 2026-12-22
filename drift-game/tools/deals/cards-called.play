@@ -1,0 +1,31 @@
+# High card: the wrist. Crouched at the table
+level dry-cell
+cells 10
+crouch on
+at 10.56 6.7
+look kesh.ks
+wait 1
+talk kesh.ks
+pick Deal me in
+look 10.6 7.13 0.38 over .5
+wait 3
+look 10.6 7.12 0.42 over .6
+wait 9.5
+look 10.502 7.185 0.37 over .5
+wait 0.8
+still wrist
+do Lift his hand
+wait 0.9
+still lifted
+wait 2.3
+look kesh.ks over .6
+wait 1.5
+look 8.0 5.95 0.7 over .5
+wait 1.5
+look 10.6 7.1 0.4 over .6
+do Take the cells
+wait 1.5
+look kesh.ks over .6
+until over
+wait 1
+still after

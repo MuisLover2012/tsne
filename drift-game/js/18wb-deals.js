@@ -12,6 +12,8 @@
 //   asks    { gate name: [{ t, at, hands, with, on }] }: t the prompt, at the thing or person (cast id, or [x, y, z]) you must look at (the
 //           nearest to the middle of your view wins), hands a move of HANDS (13s) that goes there, with what is in your hand, on() at its
 //           touch: it may start another deal, that goes on from here (its script begins as this one stands). Without `on` the gate opens.
+//           when(L): offered only while it says so (L: the deal's scene, for its clock). In a looped scene, `loop` stands for a gate: its
+//           asks are offered all the while it goes round, and only an `on` ends it
 //   rest()  what comes of it when you never get to an ask (you leave the room)
 //   done()  when the scene has run out
 // Leave the room in the middle and what was agreed is done at once (dealRush); so it is where the scene is not in the level (tests).
@@ -107,7 +109,10 @@ function dealBack(L, D) {
 // the gate the deal waits at
 function dealGate() {
   const L = DEAL.id && lifeOf(DEAL.id),
-    g = L && L.state === "run" && L.gates.find(q => q.there && !q.open);
+    g =
+      L &&
+      L.state === "run" &&
+      (L.gates.find(q => q.there && !q.open) || (L.loop && DEALS[DEAL.id].asks.loop && { name: "loop" }));
   return g ? { L, g, D: DEALS[DEAL.id] } : null;
 }
 // where something of the scene is now: [x, y, z, facing]
@@ -147,6 +152,7 @@ on("prompt", A => {
   let best = null,
     off = DEALING.aim;
   for (const q of asks) {
+    if (q.when && !q.when(W.L)) continue;
     const k = dealAim(dealAt(W.L, q.at));
     if (k !== null && k < off) ((off = k), (best = q));
   }

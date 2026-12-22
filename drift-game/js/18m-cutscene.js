@@ -532,7 +532,7 @@ function actorAt(sc, id, t) {
       // nod: two dips, the second smaller; tilt: eases over, holds, eases back
       if (c.v === "nod") s.nod = 0.075 * Math.sin(k * Math.PI * 2) ** 2 * (1 - k * 0.45);
       else s.tilt = 0.07 * c.side * Math.min(1, (k * (c.t1 - c.t0)) / 0.35, ((1 - k) * (c.t1 - c.t0)) / 0.35);
-    } else if (c.pts && a.prop) {
+    } else if (c.pts && (a.prop || (a.item && c.v === "slide"))) {
       const ke = EASE[c.ease](k);
       s.x = c.pts[0].x + (c.pts[1].x - c.pts[0].x) * ke;
       s.y = c.pts[0].y + (c.pts[1].y - c.pts[0].y) * ke;
