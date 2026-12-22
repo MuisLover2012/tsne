@@ -547,7 +547,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
     [20.1, 20.85, 1.75, 2.15, 15],
     [19.85, 20.6, 2.42, 2.62, 3],
   ])
-    put(x0, x1, c === 3 ? 12.02 : 12.05, 12.12, z0, z1, c);
+    put(x0, x1, c === 3 ? 12.02 : 12.05, c === 3 ? 12.11 : 12.12, z0, z1, c);
   line(0.1, 15, [20.05, 12.9, 3.6], [20.05, 12.09, 3.6], [20.05, 12.09, 3.25]); // what the flap hangs by
   // scorched skin round the hole, burnt through the orange band, raw rust at its ragged rim
   for (const [x0, x1, z0, z1, c] of [

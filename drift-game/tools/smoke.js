@@ -10118,6 +10118,25 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       Object.values(berth).every(Boolean),
       berth,
     );
+    const near = await dp.evaluate(() => {
+      const was = SHIP_ST.gone;
+      SHIP_ST.gone = ["engineR", "gunR"];
+      const torn = nearBoxes({ near: "runner", torn: true }),
+        whole = nearBoxes({ near: "runner" });
+      SHIP_ST.gone = was;
+      const stub = b => String(b[7]).startsWith("stub:");
+      return {
+        few: NEAR_SHIPS.runner.boxes.length <= 960,
+        lost: !torn.some(b => b[7] === "podN" || b[7] === "gunN"),
+        stubs: torn.some(stub),
+        whole: !whole.some(stub),
+      };
+    });
+    check(
+      "her near model: at most 960 boxes; torn, the lost parts go and their stubs show; whole, no stubs",
+      Object.values(near).every(Boolean),
+      near,
+    );
     const walk = await dp.evaluate(() => {
       const r = {},
         D = AMBUSH_DATA.dock,
