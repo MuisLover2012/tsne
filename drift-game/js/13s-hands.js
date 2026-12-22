@@ -522,12 +522,34 @@ const HANDS = {
       [1, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
     ],
   },
+  // an arm up high and a slow wave, to someone far off
+  wave: {
+    dur: 2.6,
+    shade: -0.9, // (held up into the light)
+    elbow: { "-1": [52, -74, -84], 1: [10, 66, -80] },
+    L: [
+      [0, "eye", [70, -56, -112], [0.2, 0.3, 0], "open"],
+      [0.2, "eye", [104, -52, 20], [0.1, 1.35, 0.22], "open"],
+      [0.32, "eye", [104, -34, 23], [0, 1.35, -0.32], "open"],
+      [0.44, "eye", [104, -56, 20], [0.1, 1.35, 0.34], "open"],
+      [0.56, "eye", [104, -34, 23], [0, 1.35, -0.32], "open"],
+      [0.7, "eye", [104, -52, 18], [0.1, 1.35, 0.22], "open"],
+      [1, "eye", [70, -56, -112], [0.2, 0.3, 0], "open"],
+    ],
+  },
   // flat on the deck, your arms out in front of you: each hand lies where HS.hold says, in the world (18zd)
   lie: {
     loop: true,
     shade: 0.5, // the light is ahead of you: the side of them you see is dark
     L: [[0, "deck", null, [0, 0.12, 0.1], "open"]],
     R: [[0, "deck", null, [0, 0.02, -0.1], "open"]],
+  },
+  // both hands round the rim of a wheel in front of you: each where HS.hold says, in the world (18ze)
+  wheel: {
+    loop: true,
+    shade: -0.4,
+    L: [[0, "deck", null, [0.12, 0.5, 0.35], "fist"]],
+    R: [[0, "deck", null, [-0.12, 0.5, -0.35], "fist"]],
   },
   // sprinting with empty hands: the fists pump at the lower edges (the key's place swings in handsPose)
   run: {

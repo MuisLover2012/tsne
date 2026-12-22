@@ -1166,6 +1166,7 @@ you, more so if they were close.
 | 17o-snare | the loss: caught by the big ship, not gone: the drive dies, lines bite, you are hauled down onto its deck with the stick in your hand (`snareStart`, `snareTick`, `snarePath`, `snareLines`, `SNARE`), broken off by `snareOff` |
 | 17r-solid | everything out there is solid: ships as balls against boxes, pushed out and sliding (`solidsNear`, `shipPushOut`, `moveSolid`, `foeSolid`), the camera kept clear (`camClear`), `SOLID` |
 | 17s-bighull | a ship far too big to fight: lying dark, hunting, its searchlights, its lamps row by row, solid plates (`BIGS`, `bigLie`, `bigTick`, `bigDraw`, `beamDraw`, `bigHit`, `bigBump`, `bigFlak`); a level whose `bridge.caught` names it has it round your ship (`bigHold`); raiders that pass you first (`passTick`), their trails |
+| 17x-hulldeck | out on a hull on your feet, for a level with `hull`: space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera over the deck (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath; `HD.dark`: when its lamps began to go out |
 | 17t-duel | the ship fight blow by blow: patch kits, wind-ups and openings, the big ships' bar (`DUEL`, `patchKitTick`, `openTick`, `windGlow`, `bossHud`) |
 | 17u-fly | how your runner flies in a fight: the view and the nose (`steerShip`), moving (`moveShip`), lock on and targets (`toggleFocus`, `nextTarget`), the roll (`dodgeShip`), cannon and breaker (`shipGuns`, `breakerTick`), the chase view (`chaseView`), `FLY` |
 | 17v-wing | how enemy ships fly: distance, circling, rolls (`cutterTick`, `wingWish`, `wingRoll`), `WING` |
@@ -1212,7 +1213,9 @@ you, more so if they were close.
 | 13v-yard | big things made of boxes in a walking level, outside its glass or in the room (level key `yard`): their plate textures (`YTEX`), faces with a grid of baked light (`yardFaces`, `yardLight`), the lamps' colours outside (`yardHues`), drawn after the walls and floors against `ZBUF`, pixel by pixel (`yardDraw`, `yardFace`), the lamps' glows (`yardGlows`); `live` models follow lamps that wake or flicker (`yardLiveBuild`, `yardLiveLight`), `move: { key }` a leaf the game slides (`YARD.pose`) |
 | 13w-yardkit | what stands in a yard, each a builder of boxes (`YARD_KIT`): `hauler` (a ship: containers, tanks or a closed hull), `finger` (a pier), `portal`, `gangway`, `beam`, `hoist`, `stack`; the Holdfast's berths use it too (17n) |
 | 13t-acts | what a standing body does: acts as data (`ACTS` loops over `LOOP_POSES`: guards stand, watch, talk, console, inspect, rest, radio, reload, search; the market's people mind, restock, sweep, eat, chat, buy, look, watch, cower, surrender), built per look: fight and fright ones ahead in spare time, the rest one a frame as first seen while all is calm, at most `LOOP_CFG.keep` kept (`warmActs`, `gactModel`), eased through half-way bodies; the turn on the spot in small steps, head first (`turnStep`); the voxel pickups, thrown canisters and pulse charges (`drawThing`) and the bolts' streaks (`boltStreak`). Look at them: `node tools/poses.js --plain` |
+| 13y-heights | raised floors you leap onto, for a level with `leap`: containers that stop a body, a look, a shot, a bolt and a torch as high as they are (`riseAt`, `CUR.leap`) |
 | 04j-ground | the floor's wear as one soft dirt field over a level's floors (neglect patches, dirt along walls and in corners, spills, paler walked lines), painted per cell with no repeats and no black; near the lift first on a ride (`groundMore`); `ground: { base, edge, spill }`; try `content/levels/wear-test.js` or the Well |
+| 04n-hullplates | the big ship's open deck: its plates (`FLOOR_TEX.hullP` and its kin) and what stands on it (`hullLamp` and other fittings) |
 | 13q-window | big windows: the view out of a level's `glass` cells, built once from the level's `view` data (`viewBuild`): stars and a soft band, layers of old ship hulls at several distances (`fleetHull`, `viewHull`) with pin lights that blink, the Concord (`viewConcord`) with traffic crawling to its dock, slow shuttles; `viewPixel` fills each see-through texel with parallax (what stays the same down a screen column in `viewColumn`; layers laid out by column, with each column's painted rows, by `viewColumns`), `viewGlow` the Concord's halo. Nothing runs on levels without a view |
 | 13r-falls | how a shot body goes down and a hit one flinches: falls as data (`FALLS` moments over `FALL_POSES` posed bodies: buckle, thrown, spin, slump, picked in `fallStyle`; `fallBody`, the lowest voxel always on the deck), flinches by where the round struck (`REACT`, `noteHit`, `reactBody`; heavies half as much), models made ahead in spare time (`warmFalls`). Guards, the market's people and cutscenes use it; drawing only |
 | 13l-struggle | struggles: a takedown on a heavy becomes a fight for the grip (`struggleStart`, `struggleTick`), thrown off or wrenched down, body poses and camera (`struggleBody`, `struggleCam`), how a held pair moves (`gripReact`), body contact (`keepApart`, `pushApart`) |
@@ -1230,7 +1233,8 @@ you, more so if they were close.
 | 18wa-reads | things to read: a level's `reads: [{ x, y, ask, note }]`, E at one puts its words up (`readTarget`); the shops' notice, slate, board and tag |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18yb-questcard | the quest cards: what you see upper left when a quest starts, moves on or ends (`qcLook`, `qcShow`, numbers in `QCARD`); they wait while the screen is busy (`qcBusy`); `#cards` shows them on the training deck. Look: `#qcard` at the end of `css/style.css` |
-| 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=berth|flight|blast|ship|eva|deck` |
+| 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), your boarded runner (how they board her: 18zd) (the footlocker's gun, clearing her), what comes after the crossing (18ze) and its card; `#ambush` / `#ambush=berth|flight|blast|ship|cross|battle|deck` |
+| 18ze-crossing | over their open deck on foot, from your lock to their airlock (`CROSS`, `CROSS_TICK`: one function a part; the wave, the pair that goes to your ship, the alarm and its searchlights, who runs and who hides `crossFlee`, runs of fire `crossStrafe`, the wheel `crossHandAt`, where you start again `CROSS.again`, saved); data `AMBUSH_DATA.cross`, radio `content/life/their-deck.js` |
 | 18za-kit | the story's kit: you own what you woke with, bought, found or took (`KIT`, saved). `kitStart` on the event `story` puts the demo's kit away (no rounds, stims, noise-makers, armour or suit; build `none`), `kitGun` / `kitStow` move the sidearm (on you from its sale, into the footlocker aboard, out of it with spare rounds), `kitSecond` is a boarder's gun off a body (the loot kind `sidegun`), `kitKeep` / `kitBack`: going down puts you back with what you came into the room with, not a build's kit. The suit menu lists only what is yours (`kitOwns`, else "Nothing"; quick slots `kitSlot`), the HUD leaves out what you have none of (`HUD_BARE`, 09-ui), keys that need the thing do nothing without it (`KIT_MAY`), the lock stays shut without a suit or a gun (event `lockout`, 17-eva), the Character screen says who you are (`BACKGROUND`, 18b). Start over gives the demo's kit back (`kitStop`). Numbers and words: `AMBUSH_DATA.kit` |
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
 | 18zb-hold | how the first story ends: the shut door on the raiders' ship, the speaker's warning, guns down in the hold, what you tell Oru (`ambFate`) and the ending (`holdEnd`); data `AMBUSH_DATA.hold` |
@@ -1551,14 +1555,28 @@ hangs in the pawn shop with tag 31, so without theirs the lock stays shut ("No s
 `lockout`); the quest step "Take a vac suit off one of them" marks the nearest body. Going down puts you back with what you came
 into the room with (not with the demo's kit, and your cells stay yours); the suit and their gun stay taken. With the last one
 down your ship is clear (after a load or going down the boarders lie where they stood, their suits still on them): her lock takes
-you out on a spacewalk, sealed into their suit
-(`ambush-crossing`: four suits on their hull) to their airlock, the station's hatch on the hull (`EVA_DOORS`, a list of extra
-hatches in 17-eva), "cut in": their ship inside is the demo room's deck (`spacer-deck`, a copy of `training` with seven
+you out over their open deck, sealed into their suit (**The crossing** below), to the airlock in their tower. Their ship inside is the
+demo room's deck (`spacer-deck`, a copy of `training` with seven
 spacers; where the demo has its market a raider has stores: cases, crates, drums and a stack in place of the benches, the
 table, the plants and the vending machine, and no bench to wait on). How it ends is
 **The hold** below. The quest "Dead in the lane" tracks the steps. Saved
 (`ambush`: stage, gun, cleared, flying, fate). Test: `node tools/ambush.js [--shots]` plays it all headless. Smoke's intro checks set
 `AMBU.off` so the intro still ends on its own card there.
+
+**The crossing** (`js/18ze-crossing.js`, places, times and words in `AMBUSH_DATA.cross`, the radio in `content/life/their-deck.js`, the level
+`content/levels/their-deck.js`; about 85 s if you walk straight on, all of it on your own feet). The parts (`CROSS.st`): **lock**, your dark lock
+over their deck, your breath and their radio talking about the man; E opens her side hatch (a real leaf). **out**, the leap down is
+yours. **ask**, the deck boss sees a suit at the lock: E waves with your own arm, and two walk over to your ship as you pass them;
+without a wave they come with their guns up. **walk** among the crew at work: you wear their suit (13m, its
+sleeves on your arms: `cross.wear`), so keep your distance, or go round behind the containers and over them. Two cut up what is left of your
+wing (`crossCuts`: torch, sparks, light). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
+tower's two searchlights feel for you (`crossBeams`), who only works here runs and hides (`meek`: no part in a fight, 13c), the rest hunt
+you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17y): nobody cares
+about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
+straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. **shut**: the
+airlock shuts before you; hold E at its wheel, both hands on it, for five seconds in all. Runs come up to the door: let go and step aside, the
+wheel stays where it is. Then their ship. You start again in your lock, where they found you, or where the battle began (`CROSS.again`, saved).
+Try: `#ambush=cross`, `#ambush=battle`.
 
 **The hold** (`js/18zb-hold.js`, words in `AMBUSH_DATA.hold`, people and talks in `content/life/their-hold.js`): one door on their deck is
 shut. E opens it when no one hunts you, so you can clear the deck or slip past it. With four of them down a voice on the speaker asks
@@ -1679,7 +1697,7 @@ every time it starts, and none of the game's own random numbers used up.
   median, p95, p99 and worst frame, the CPU time of a frame from a trace (what other work on the machine does not add to), the slowest
   frames and what took the time in each, and per system (walls, floors, bodies, acting, `present`, haze, fx ...). `--gpu`, `--places`,
   `--secs`, `--root DIR` (another copy of the game, to compare), `--json`.
-- `node drift-game/tools/spacefight.js [flight|eva|all] [--runs N] [--idle]`: plays the ambush flight and the crossing's spacewalk
+- `node drift-game/tools/spacefight.js [flight|eva|all] [--runs N] [--idle]`: plays the ambush flight and a spacewalk
   fight headless with a bot (`tools/spacebot.js`) and prints how long you last, the hits you take and give, suits downed.
   `node drift-game/tools/spaceclip.js flight|eva OUTDIR [--seed N] [--secs N]`: the same fight as an .mp4 with stills (needs ffmpeg).
   `node drift-game/tools/flighttime.js [--secs N]`: frame time of the flight (average, 95th percentile, worst; the quiet lane and the fight apart, and the slow frames).

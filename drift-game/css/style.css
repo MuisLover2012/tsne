@@ -1236,7 +1236,7 @@ body #cr { bottom: 14px; }
 body #ammo { bottom: calc(18px + 34px * var(--tS)); }
 body #stealth { bottom: 14px; }
 body #cutSub { width: fit-content; max-width: min(760px, calc(80 * var(--vw))); bottom: 4%; font-size: 19px; }
-body #cap { width: fit-content; max-width: min(620px, calc(70 * var(--vw))); font-size: 16px; }
+body #cap { width: fit-content; max-width: min(620px, calc(70 * var(--vw))); font-size: 16px; bottom: max(14%, 108px); } /* (over the readout) */
 body #toast { width: fit-content; max-width: min(calc(90 * var(--vw)), 620px); }
 body #hud { width: max-content; }
 body .introNote { border: 0; }

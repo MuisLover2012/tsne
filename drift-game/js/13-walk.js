@@ -132,7 +132,8 @@ function enemyBody(e) {
   }
   const war = HOSTILE || e.aggro,
     aim = aimsGun(e), // gun up whenever it may shoot (13c)
-    cr = (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || e.task === "rest"; // pops up to fire // crouched in cover, or sitting down to rest
+    cr =
+      (war && (e.st === "cover" || e.under > 0) && !e.mv && !(e.tell > 0) && !(e.burst > 0)) || ["rest", "hide"].includes(e.task); // pops up to fire // crouched in cover, sitting down to rest, hiding
   if (e.crkT !== TIME) e.crk = (e.crk || 0) + ((cr ? 1 : 0) - (e.crk || 0)) * Math.min(1, FDT * 7); // once a frame
   e.crkT = TIME;
   e.crouch = e.crk > 0.5; // sink and rise over a few frames

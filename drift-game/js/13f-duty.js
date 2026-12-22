@@ -14,6 +14,7 @@ const TALK_LINES = [
   ["You hear the hull groan last night?", "Every night. Don't think about it."],
   ["Who's got the long watch?", "You. Always you."],
 ];
+// (sp: how fast it goes there; a walk if left out)
 // turn a duty written in a room's setup into a task: "w:x,y" walk to a point, "talk:spot:side" meet someone there,
 // or the name of a work spot in the level's work table
 function parseDuty(d) {
@@ -39,7 +40,7 @@ function dutyTick(e, dt) {
   const d = e.duties[e.di];
   if (!e.dT) e.dT = d.t[0] + Math.random() * (d.t[1] - d.t[0]);
   const there = e.up === d && Math.hypot(e.x - d.x, e.y - d.y) < 0.8; // already stepped up to it (and not called away since)
-  if (!there && !steer(e, d.x, d.y, AI.walk, dt)) {
+  if (!there && !steer(e, d.x, d.y, d.sp || AI.walk, dt)) {
     e.task = "walk";
     return;
   }
@@ -81,7 +82,7 @@ function talkTick(e, d, dt) {
     const beat = Math.floor((e.talkT + (d.side ? 0 : 1.6)) / 3.2);
     if (beat !== e.beat) {
       e.beat = beat;
-      bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1);
+      if (Math.hypot(e.x - P.x, e.y - P.y) < 15) bark(e, TALK_LINES[(beat + d.talk.length) % TALK_LINES.length][d.side], 1); // (small talk carries a room, not a deck)
     }
     if ((e.dT -= dt) <= 0) {
       e.talkT = 0;

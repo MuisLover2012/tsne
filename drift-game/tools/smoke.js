@@ -10370,6 +10370,73 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     check("stairs: no page errors", serrs.length === 0, serrs.slice(0, 2));
     await sc.close();
   });
+  await section("crossing", async () => {
+    // ---- the crossing on foot (js/18ze-crossing.js, content/levels/their-deck.js): your lock, their deck, the battle, their airlock ----
+    const xc = await ctx(),
+      xp = await xc.newPage();
+    const xerrs = [];
+    xp.on("pageerror", e => xerrs.push(e.message));
+    await xp.goto(URL + "#ambush=cross");
+    await xp.waitForTimeout(700);
+    const cross = await xp.evaluate(() => {
+      const C = AMBUSH_DATA.cross,
+        r = {},
+        run = (s, until) => {
+          for (let i = 0; i < s * 60; i++) {
+            TIME += 1 / 60;
+            FDT = 1 / 60;
+            S.hp = S.maxHp;
+            updWalk(1 / 60);
+            if (until && until()) return true;
+          }
+          return !until;
+        },
+        is = (st, s) => run(s, () => CROSS.st === st),
+        put = (x, y, a = 0) => (Object.assign(P, { x, y, a, ex: x, ey: y, vx: 0, vy: 0 }), run(0.1));
+      r.lock = CROSS.st === "lock" && riseAt(P.x, P.y) > HD.on.deck + 3.5 && !S.armed && !!P.disguise && run(0.2);
+      put(14.5, 28.6, -Math.PI / 2);
+      promptCB();
+      r.hatch = is("out", 3);
+      keys.KeyW = true;
+      const t0 = TIME;
+      r.leap = is("ask", 5) && TIME - t0 > 1.2 && riseAt(P.x, P.y) === HD.on.deck;
+      keys.KeyW = false;
+      r.asked = run(16, () => promptCB && $("prompt").textContent.includes(C.wave.a));
+      promptCB();
+      r.wave = CROSS.waved && is("walk", 3) && !HOSTILE;
+      put(24, 33.4);
+      r.found = is("found", 40) && CROSS.hit > 0 && P.disguise.blown && S.armed;
+      applySave(saveData());
+      r.saved = CROSS.st === "found" && Math.hypot(P.x - C.again.found[0], P.y - C.again.found[1]) < 0.1;
+      r.alarm = run(6, () => HOSTILE) && run(0.1) && ENEMIES.filter(e => C.run.works.includes(e.name)).every(e => e.meek);
+      r.hail = is("hail", 15) && is("battle", 9) && !HOSTILE && FLICKER.deck(TIME + 6, 70) === 0;
+      playerDown();
+      r.again = run(9, () => !(P.down > 0) && CROSS.st === "battle" && Math.abs(P.x - C.again.battle[0]) < 1);
+      put(106, 30.5);
+      r.shut = is("shut", 9) && run(2) && solid(C.door.cell[0] + 0.5, C.door.at[1]);
+      put(...C.door.at);
+      promptCB();
+      keys.KeyE = true;
+      r.wound = run(12, () => {
+        if (!CROSS.wound && promptCB) promptCB(); // (a run of fire may have knocked you off it)
+        return CROSS.crank >= 1;
+      });
+      r.hands = CROSS.armed && !S.armed && run(0.1) && !HS.hold;
+      keys.KeyE = false;
+      put(111.2, 30.5);
+      keys.KeyW = true;
+      r.in = run(9, () => LEVEL.id === AMBUSH_DATA.deck.level) && AMBU.stage === 4 && !HD.on;
+      keys.KeyW = false;
+      return r;
+    });
+    check(
+      "the crossing: out of your dark lock and down, a wave, two who find your four, the alarm (the workers hide), the hail and the dark, the battle; you start again where you were found or where it began; their airlock shuts, and is wound open",
+      Object.values(cross).every(Boolean),
+      cross,
+    );
+    check("crossing: no page errors", xerrs.length === 0, xerrs.slice(0, 2));
+    await xc.close();
+  });
   console.log(fails.length ? "FAILED: " + fails.join(", ") : "PASS");
   await b.close();
   process.exit(fails.length ? 1 : 0);

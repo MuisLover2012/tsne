@@ -3,8 +3,8 @@
 // lane lights come out of the dark: a fight you cannot win. Their big ship pulls yours down onto her deck, and the gun on her
 // tower puts one shot into your nose: it throws you out of your seat onto the floor of your cockpit and the man past you to the
 // door. You lie there awake, a rack over your legs, while they come aboard, take him and drag him off. Then you: get up, take a
-// gun from the footlocker, clear your own ship of the ones they left to strip her, cross to their ship on a spacewalk (more of
-// them on the way) and get past their crew to what they took him for: the hold at the back, and a choice (`hold`).
+// gun from the footlocker, clear your own ship of the ones they left to strip her, walk out over their open deck in one of their
+// suits, into a battle (`cross`), and get past their crew to what they took him for: the hold at the back, and a choice (`hold`).
 // It all plays in first person, round you, with no cutscenes: the people act in life scenes (content/life/ambush.js).
 // Only data here: the words, the fight in space, the crossing, and the levels (your runner at her berth, boarded, their ship).
 (() => {
@@ -45,7 +45,8 @@
         gun: "Take a gun from the footlocker",
         clear: "Clear your ship",
         suit: "Take a vac suit off one of them (search a body)",
-        cross: "Cross to their ship",
+        out: "Go out by your lock, onto their deck",
+        cross: "Cross their deck to the airlock in the tower",
         crew: "Get past their crew",
         door: "Open the door they are guarding",
         choose: "Decide about the man and the box",
@@ -68,6 +69,7 @@
       // your runner's lock stays shut while you have no suit that holds air, or no gun at all
       noSuit: "No suit. Yours hangs in the pawn shop, tag thirty-one.<br><small>Theirs hold air. Take one off a body</small>",
       noGun: "Not out there with empty hands.<br><small>Your sidearm is in the footlocker by the helm</small>",
+      notYet: "Not with them still in here, behind your back.",
       later: { res: 40, stims: 1, decoys: 2 }, // a test start past the boarded ship: what you would have by then
       cells: 6, // your cells when a test starts the story at the ambush
     },
@@ -299,15 +301,115 @@
         haggle: "The pawn counter's old sidearm, eight cells' worth, and a charge pack. It'll do.",
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
       },
-      clear: "Your ship is yours again. Their ship is right there: the lock, and across.",
+      clear: "Your ship is yours again. Out by the lock, and across their deck.",
       lock: [2.3, 6.5, Math.PI], // where you stand coming back in through the lock (or after going down out there)
-      // the runner, dead in the lane, off their hull: where she hangs for the spacewalk (in the hull's cells)
-      at: [70, 3, 2.6],
     },
-    // their ship: in by the airlock on its hull, out of the spacewalk
+    // on foot over their open deck, in one of their suits (js/18ze-crossing.js; the level content/levels/their-deck.js; what is said on the
+    // radio content/life/their-deck.js). Times in seconds, places in the level's cells
+    cross: {
+      level: "their-deck",
+      // your own side hatch, from the inside: where you use it, its cell, how long it takes; below `out` you have left the lock
+      hatch: { x: 14.5, y: 28.5, n: "Side hatch", a: "open her up", cell: [14, 28], over: 1.6 },
+      // higher than `gap` over the deck you keep this side of her engine; in the lock you `hear` them on the radio after a moment: what they `say`
+      lock: { cells: [28, 30], air: [14, 28, 14, 30], out: 27.9, gap: 1.9, pod: 27.35, hear: 1.8, say: "deck-talk-man" },
+      // the deck boss asks who stands at the lock, `ask` after you have come down; so long you have to answer (`wave.for`)
+      ask: 1.6,
+      wave: { a: "Wave", for: 13, by: 29, seen: 1.1 }, // (or until you are past x `by`; so long after you wave they answer)
+      // two of them come over to your ship: from where they stand, along the middle way, to under the lock; one goes in, and so long after
+      // that he finds the four you left
+      pair: {
+        way: [
+          [29, 27.4],
+          [17, 25.6],
+        ],
+        under: [14.5, 27.2],
+        sp: [2.1, 2.5],
+        leap: 1.7,
+        finds: 2.2,
+        say: [4.2, "Go on in. Get warm, if you can find warm."], // the first says it as you pass each other, so near
+      },
+      late: [43, 48], // past this x they have found them, however far the two have come (the second: while somebody is talking on the radio)
+      // what the crew says on the radio while you cross: past this x, this scene
+      talk: [
+        [18, "deck-talk-box"],
+        [33, "deck-talk-below"],
+      ],
+      // the alarm; the patrol is there after so long, or (at `least` so long after the alarm) past this x, or when you are this badly hurt; `suit`: the
+      // part of a shot that comes through the suit you wear
+      found: { alarm: 4, lamps: 11, least: 1.6, most: 52, hurt: 45, suit: 0.5 },
+      // the tower's two searchlights: how long after they know, where they shine from, what they sweep over (and how far) until they are after you
+      // (then round you, `feel`), how big and bright a pool, how strong the beam, and the lamp's glare when it looks at you (radius, strength)
+      beams: { wait: 3, at: [[110.4, 11, 19.6], [110.4, 50, 19.6]], over: [[60, 26], [78, 35]], sway: [16, 8], feel: [2.6, 2.2], pace: [0.62, 0.81], quick: 1.5, r: 6.5, i: 3, k: 2.2, c: [210, 225, 255], glare: [[46, 0.16], [20, 0.3], [7, 0.8]], look: { soft: 2, smoke: false } }, // prettier-ignore
+      // the deck's lamps go out, from this long after it hails them, a row every so often; the crew loses you so long after the hail
+      lights: { from: 3.6, row: 0.4, lost: 2.2 },
+      near: 6.3, // and so long after it hails them it opens fire
+      wear: { suit: 13, dark: 15, acc: 2, glove: 14, belt: 14 }, // the suit you took off one of the strip crew: its sleeves and gloves are yours now
+      // the torches of who cuts at your ship's wing: whose (`by`), at which work, how far before them and how high over what they cut, how often they pause
+      // (`pace`, `rest`: higher is longer), how thick the sparks fly, and the light
+      cuts: {
+        by: "Cutter",
+        tasks: ["console"],
+        at: [0.62, 0.06],
+        pace: 1.1,
+        rest: -0.35,
+        sparks: 0.4,
+        r: 3.4,
+        i: 1.7,
+        c: [170, 205, 255],
+      },
+      // the crew runs for the airlock, or to the nearest of these places to hide behind (x, y, which way they look); who only `works` here hides
+      // as soon as the alarm goes
+      run: {
+        works: ["Cutter", "Rigger", "Hauler"],
+        at: 1.4,
+        sp: 2.7,
+        spread: 1.3,
+        hide: [
+          { x: 36.2, y: 17.5, fa: 0.6 },
+          { x: 43.4, y: 37.4, fa: -0.5 },
+          { x: 49.3, y: 38.6, fa: -0.4 },
+          { x: 55.4, y: 38.6, fa: 3.4 },
+          { x: 59.2, y: 19.6, fa: 0.4 },
+          { x: 65.2, y: 21.6, fa: 1.2 },
+          { x: 62.3, y: 45.4, fa: -1 },
+          { x: 78.6, y: 39.4, fa: -1.4 },
+          { x: 78.6, y: 41.6, fa: -1.2 },
+          { x: 81.4, y: 12.6, fa: 1.4 },
+          { x: 104.2, y: 22.6, fa: 2.4 },
+          { x: 104.2, y: 39.4, fa: -2.4 },
+          { x: 107.6, y: 22.4, fa: 2 },
+          { x: 107.6, y: 39.6, fa: -2 },
+        ],
+      },
+      // the patrol's runs over the deck: the first, then one every so often; each crosses your way where you will be in `lead` seconds, `w` wide,
+      // to be seen coming for `warn` seconds; half its length, and how it lies over your way (radians). Past `tower` they fly along the tower's
+      // front. At the shut door: how often, how steep they come up to it, from how far before you to how far past, and how the boat pulls up
+      strafe: { first: 0.8, every: [3.6, 5], lead: 1.58, w: 2.4, warn: 1.25, half: 9, skew: [0.7, 1.2], keep: [20, 41], tower: 88, door: [4, 5.2], up: [0.6, 0.9], stop: [15, 0.6], climb: 2.4 }, // prettier-ignore
+      // a patrol ship comes down across the middle way: past this x (or after so long), but not before `wait`; it meets the deck `at`, slides to `rest`
+      // and turns by `turn` degrees as it does. For `quiet` seconds no run comes
+      crash: { x: 66, wait: 0.9, after: 13, quiet: 6.4, at: [73, 17], rest: [96, 30], turn: 20 },
+      // where you start again if you go down: once they have found you, once the battle has begun (x, y, which way)
+      again: { found: [48.8, 35.4, 0], battle: [62, 30.5, 0] },
+      // their airlock: its cell and the place before it; the crew shuts it when you are this near, or after so long; then you wind it open by hand
+      door: {
+        cell: [112, 30],
+        lock: [111, 30, 113, 30],
+        at: [110.52, 31.86],
+        wheel: { at: [111.06, 31.86, 1.44], r: 0.14, pull: 1.05, swing: 0.85 }, // its middle and size; seconds a pull, how far round your hands go (radians)
+        n: "Their airlock",
+        a: "wind it open by hand <small>(hold)</small>",
+        near: 10,
+        shut: 32,
+        over: 1.5,
+        crank: 5,
+        in: 113.05,
+        air: 2.6,
+      },
+      hint: "They take you for one of their own. Walk, and keep your distance.",
+    },
+    // their ship inside, in by their airlock
     deck: {
       level: "spacer-deck",
-      hatch: "Their airlock · cut in",
       in: "You cycle their lock by hand. Warm air, and voices somewhere ahead.",
       clear: "Quiet. One door on this deck is still shut.",
       card: "To be continued",
@@ -390,19 +492,38 @@
     ],
   });
 
-  // the crossing: their suits on the hull between your runner and their lock
-  addEvaFight({
-    id: "ambush-crossing",
-    name: "The crossing",
-    delay: 5,
-    say: "Suits on their hull, between you and the lock. They've seen your hatch open.",
-    foes: [
-      { at: [48, 2, 4], suit: 64, look: "scav" },
-      { at: [36, -4, 5], suit: 64, look: "scav" },
-      { at: [24, 2, 4], suit: 120, look: "heavy" },
-      { at: [12, -6, 3], suit: 64, look: "scav" },
-    ],
-  });
+  // the crew at work on their open deck (level their-deck): the first two are the pair that goes over to your ship
+  const E = 0,
+    S = Math.PI / 2,
+    Wd = Math.PI,
+    N = -Math.PI / 2;
+  AMBUSH_DATA.cross.crew = [
+    boarder("Relief", 32.4, 27.2, Wd, 1, { duties: [{ x: 32.4, y: 27.2, fa: Wd, kind: "post", t: [60, 90] }] }),
+    boarder("Relief", 33.6, 28.4, Wd, 0, { duties: [{ x: 33.6, y: 28.4, fa: -2.6, kind: "post", t: [60, 90] }] }),
+    // two who cut up what is left of your ship's wing (`cross.cuts`), one who kneels at the beams she stands on, then looks at her nose
+    boarder("Cutter", 15.7, 38.36, N, 2, { duties: [{ x: 15.7, y: 38.36, fa: N, kind: "console", t: [60, 90] }] }),
+    boarder("Cutter", 17.66, 38.36, N, 3, { duties: [{ x: 17.66, y: 38.36, fa: N, kind: "console", t: [60, 90] }] }),
+    boarder("Rigger", 27.65, 31.5, Wd, 1, {
+      duties: [
+        { x: 27.65, y: 31.5, fa: Wd, kind: "rest", t: [22, 30] },
+        { x: 35.6, y: 26.4, fa: Wd, kind: "inspect", t: [22, 30] },
+      ],
+    }),
+    // a pair that talks by the containers, one who walks the crates up and down
+    boarder("Hauler", 45.2, 36.6, E, 1, { duties: ["talk:crates:0"] }),
+    boarder("Hauler", 46.6, 36.6, Wd, 3, { duties: ["talk:crates:1"] }),
+    boarder("Hauler", 65, 32.6, E, 2, {
+      duties: [
+        { x: 79, y: 34.6, fa: S, kind: "inspect", t: [8, 11] },
+        { x: 65, y: 32.6, fa: N, kind: "inspect", t: [6, 9] },
+      ],
+    }),
+    // on watch: one on top of a container, one on the north side, one at the tower's foot by the airlock
+    boarder("Lookout", 58, 17.9, S, 0, { duties: [{ x: 58, y: 17.9, fa: S, kind: "watch", t: [60, 90] }] }),
+    boarder("Watch", 92, 16.5, Wd, 2, { patrol: [[92, 16.5], [71, 15.5], [86, 24.5]] }), // prettier-ignore
+    boarder("Watch", 98, 40.5, Wd, 1, { patrol: [[98, 40.5], [78.8, 42.4], [90, 36.5]] }), // prettier-ignore
+    boarder("Heavy", 108.4, 27.6, Wd, 3, { heavy: true, temper: "steady", duties: [{ x: 108.4, y: 27.6, fa: Wd, kind: "post", t: [60, 90] }] }), // prettier-ignore
+  ];
 
   // Runner Seven after the boarding: red emergency light, the helm shot to pieces, and the four they left aboard to strip her,
   // each where the boarding scene (ambush-blast) leaves them. Her lock takes you out onto the hull, where she hangs off their ship
@@ -483,7 +604,6 @@
     ],
     spawn: [22.25, 6.05, Math.PI],
     chests: [],
-    airlock: { ...R.airlock, fight: "ambush-crossing" },
     grade: 1,
     holds: [
       [14, 6, 1],

@@ -5,9 +5,9 @@
 //   (17o) and one shot into her nose throws you both out of your places: you lie on your own bridge, awake, while they take him (18zd). The people
 //   act in life scenes (content/life/ambush.js); no cutscenes, the controls stay yours
 // 2 aboard your dead runner, on your feet again: take your sidearm from the footlocker, clear the boarders left aboard
-// 3 out of her lock on a spacewalk, past their suits on the hull, to their airlock (an EVA_DOORS hatch, 17-eva)
+// 3 out of her lock and over their open deck on foot, to the airlock in the tower (18ze)
 // 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
-// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|eva|deck one part.
+// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|battle|deck one part.
 const AMBU = {
   stage: 0,
   gun: false,
@@ -53,7 +53,8 @@ function ambQuest(on) {
       { t: D.steps.gun, done: () => AMBU.gun, where: () => (AMBU.stage === 2 && !AMBU.gun ? { x: G.x, y: G.y } : null) },
       { t: D.steps.clear, done: () => AMBU.cleared },
       { t: D.steps.suit, done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
-      { t: D.steps.cross, done: () => AMBU.stage >= 4 },
+      { t: D.steps.out, done: () => AMBU.stage >= 4 || crossHere(), where: crossOut },
+      { t: D.steps.cross, done: () => AMBU.stage >= 4, where: crossWhere },
       { t: D.steps.crew, done: () => AMBU.stage >= 5 },
       {
         t: D.steps.door,
@@ -269,13 +270,6 @@ function ambOnShip() {
   S.armed = false;
   setPrompt(null);
 }
-// your runner holds where she died, off their hull, for the spacewalk across (17-eva uses SH as where she hangs)
-function ambRunnerAt() {
-  [SH.x, SH.y, SH.z] = AMBUSH_DATA.ship.at;
-  SH.vx = SH.vy = SH.vz = 0;
-  SH.B = basis3(0, 0);
-  CB.from = AMBUSH_DATA.ship.level; // she's yours to walk, like standing up from the helm (17f)
-}
 // the footlocker: your sidearm, and the gun is yours to use from now on
 function ambTakeGun() {
   AMBU.gun = true;
@@ -305,7 +299,6 @@ function ambTick(dt) {
   if (AMBU.stage === 2 && LEVEL.id === AMBUSH_DATA.ship.level) {
     AMBU.cleared = true;
     AMBU.stage = 3;
-    ambRunnerAt();
     toast(AMBUSH_DATA.ship.clear, 5);
   } else if (AMBU.stage === 4 && LEVEL.id === AMBUSH_DATA.deck.level) {
     AMBU.stage = 5;
@@ -322,29 +315,17 @@ on("reset", () => {
   if (!AMBU.cleared) return;
   for (const e of ENEMIES) Object.assign(e, { dead: true, hp: 0, dieT: 1 });
   [P.x, P.y, P.a] = AMBUSH_DATA.ship.lock;
-  ambRunnerAt();
 });
 // in through their airlock: their deck, by the inner door
 function ambEnterDeck() {
   MODE = "walk";
   GRADE = 0;
-  $("stealth").style.display = "";
-  undockRunner();
   AMBU.stage = 4;
   ambGo(AMBUSH_DATA.deck.level);
   GRADE = LEVEL.grade || 0;
   sfx("hiss");
   toast(AMBUSH_DATA.deck.in, 4);
 }
-// their airlock on the hull, open to you on the crossing (the prompt read when asked: the data loads after this file)
-EVA_DOORS.push({
-  at: EVA.hatch,
-  get n() {
-    return AMBUSH_DATA.deck.hatch;
-  },
-  f: ambEnterDeck,
-  on: () => AMBU.stage === 3 && ES.ship,
-});
 on("newgame", () => {
   AMBU.stage = 0;
   AMBU.hold = null;
@@ -370,10 +351,10 @@ saveable(
     if (AMBU.stage === 1 && LEVEL.id === AMBUSH_DATA.ship.level) return ambBlast(); // saved while they were aboard: from the shot again
     if (AMBU.stage === 1) ambAboard(); // saved at her berth: he walks you up again
     if (AMBU.stage === 1 && AMBU.flying) ambFlight(); // saved mid-run: you are back at the helm in the berth
-    if (AMBU.stage === 3) ambRunnerAt();
   },
 );
-// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, eva, deck, to try one part on its own
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), battle (halfway
+// over it), deck (their ship inside), to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
@@ -388,9 +369,9 @@ function ambushTry(part) {
   AMBU.gun = AMBU.cleared = true;
   AMBU.stage = 3;
   ENEMIES = [];
-  ambRunnerAt();
   emit("story", { at: "later" }); // the sidearm, their gun and one of their suits: what you would have by now (18za)
   S.armed = true;
-  if (part === "eva") return startEVA();
+  suitUp();
+  if (part === "cross" || part === "battle") return crossStart(part === "battle" ? part : "");
   ambEnterDeck();
 }

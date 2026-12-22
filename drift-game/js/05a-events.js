@@ -50,7 +50,8 @@
 //   takedown  { who, how }       a takedown from behind starts (13b): how "choke" or "quick"; a listener may change it
 //   bodyprompt { who, n, act }   you're by a body (13m): a listener may set the prompt's words and what E does
 //   took      { who, id }        you took something off a body (18e): id is the loot kind, or "uniform"
-//   lockout   { no }             you want out of an airlock (17-eva startEVA): a listener may keep it shut by giving the reason
+//   lockout   { no, go }         you want out of an airlock (17-eva startEVA): a listener may keep it shut by giving the reason, or
+//                                take you somewhere else than out on a spacewalk (go: a function)
 //   leaving   { to, stop }       you use a way out of a level (18u): a listener keeps you here by giving `stop` a line to show
 //   exit      { to, from }       you came through it into the next level (18u)
 //   introend  { held }           the intro's last line is out (18u): a listener that goes on from there sets `held` (18zc)

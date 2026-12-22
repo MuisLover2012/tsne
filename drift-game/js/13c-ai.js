@@ -794,7 +794,9 @@ function updEnemies(dt) {
     }
     const d = Math.hypot(P.x - e.x, P.y - e.y),
       ph = e.ph;
-    if (!HOSTILE && !e.aggro) {
+    if (e.meek)
+      dutyTick(e, dt); // no fighter: it only does what it has set out to do (running for cover, 18ze)
+    else if (!HOSTILE && !e.aggro) {
       senseTick(e, d, dt, CH);
       if (!e.aggro) calmTick(e, dt);
     } else {
