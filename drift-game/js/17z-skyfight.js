@@ -156,7 +156,7 @@ function skyTick(dt) {
   for (const g of SKYF.guns) bigGunTick(g, dt);
   if (near) {
     if ((N.pass -= dt) <= 0) skyPass();
-    if (SKYF.t > 2) skyLow();
+    if (SKYF.t > 0.5) skyLow();
     if ((N.gun -= dt) <= 0) bigGunPair();
     if ((N.boom -= dt) <= 0) skyLoss();
     if ((N.glim -= dt) <= 0) skyGlim();
@@ -254,7 +254,9 @@ function skyPass() {
 }
 // on each stretch of the way one raider flees low between the stacks before you, a patrol boat on its tail
 function skyLow() {
-  const L = DECK_BATTLE.low;
+  const L = DECK_BATTLE.low,
+    c = SKYF.crash;
+  if (c && c.t > 0.5 && c.t !== Infinity) return; // (never in front of the ship that comes down)
   for (const q of L.list) {
     if (SKYF.low.has(q) || P.x < q.from || P.x > q.to) continue;
     SKYF.low.add(q);
