@@ -61,36 +61,23 @@
     else tiles.b4w.push([47, y]);
   }
   // ---- the hand chains: along every edge of the decks over the pit (not where she is) ----
-  const runs = { v: {}, h: {} },
-    T = 1 / 32;
-  for (let y = 3; y <= 28; y++)
-    for (let x = 3; x <= 46; x++) {
-      if (!deck(x, y) || inLock(x, y)) continue;
-      for (const [dx, dy, d] of [
-        [1, 0, "E"],
-        [-1, 0, "W"],
-        [0, 1, "S"],
-        [0, -1, "N"],
-      ]) {
-        if (!open(x + dx, y + dy) || deck(x + dx, y + dy)) continue;
-        const k = d + "," + (dx ? x : y);
-        ((dx ? runs.v : runs.h)[k] ||= []).push(dx ? y : x);
+  const T = 1 / 32;
+  for (const [dx, dy, fa] of [
+    [1, 0, E],
+    [-1, 0, Wd],
+    [0, 1, S],
+    [0, -1, N],
+  ]) {
+    const edge = (x, y) => deck(x, y) && !inLock(x, y) && open(x + dx, y + dy) && !deck(x + dx, y + dy),
+      across = dx ? W : H,
+      along = dx ? H : W;
+    // line by line, in pieces of up to 4 cells
+    for (let l = 0; l < across; l++)
+      for (let i = 0, n; i < along; i += n || 1) {
+        for (n = 0; n < 4 && edge(dx ? l : i + n, dx ? i + n : l); n++);
+        if (n) put("b4Chain" + n, dx ? l + 0.5 + dx * (0.5 - T) : i + n / 2, dx ? i + n / 2 : l + 0.5 + dy * (0.5 - T), fa);
       }
-    }
-  for (const ax of ["v", "h"])
-    for (const [k, list] of Object.entries(runs[ax])) {
-      const [d, l] = k.split(","),
-        line = +l;
-      list.sort((a, b) => a - b);
-      for (let i = 0; i < list.length; ) {
-        let n = 1;
-        while (n < 4 && list[i + n] === list[i] + n) n++;
-        const mid = list[i] + n / 2,
-          at = d === "E" || d === "S" ? line + 1 - T : line + T;
-        put("b4Chain" + n, ax === "v" ? at : mid, ax === "v" ? mid : at, { E, W: Wd, S, N }[d]);
-        i += n;
-      }
-    }
+  }
   // ---- the light ----
   // always on: the lamp over the docks' hatch, the cold marker lights along the pit floor and the foot of the great door
   const lamp = (x, y, z, c, i, r, more) => lamps.push({ x, y, z, r, i, c, hang: true, cone: false, ...more });
@@ -119,8 +106,8 @@
   put("b4Floodlamp", 24.5, 20.3, 0);
   // ---- she rests: two cradle arms under her belly, a clamp either side of her tail ----
   for (const x of [17, 30.5]) (put("b4Cradle", x, 15.6, 0), put("b4Cradle", x, 17.4, Wd));
-  put("b4Clamp", 14.2, 13.95, 0);
-  put("b4Clamp", 14.2, 19.05, Wd);
+  put("b4Clamp", 14.2, 14.36, 0);
+  put("b4Clamp", 14.2, 18.64, Wd);
   // ---- what stands about in the pit ----
   for (const [m, x, y, a] of [
     ["b4Hose", 21.5, 20.8, 0.4],
@@ -145,12 +132,13 @@
     { k: "steam", x: 37, y: 20, z: 0.1, dir: [-0.3, -0.1, 0.1], rate: 2, speed: 0.25, haze: 0.7 },
   );
   // ---- the hall's frames: girders under the roof every five cells, pipes and trays along the ribs, two chain hoists ----
-  for (let x = 10; x <= 45; x += 5) for (let y = 5; y <= 25; y += 4) put("girder4", x, y + 2, 0, 8.6);
+  // (a girder is dear to draw: stubs out from both walls on every rib, and three spans right across)
+  for (let x = 10; x <= 45; x += 5)
+    for (const y of x % 10 === 5 && x < 40 ? [7, 11, 15, 19, 23, 27] : [5, 26.5]) put("girder4", x, y, 0, 8.6);
   for (let x = 3.5; x < 46; x++) {
-    if (x % 9 > 6.4) continue; // the runs break off
-    put("pipeRun", x, 3.07, S, 4.6);
-    if (x % 7 < 4) put("pipeRun", x, 3.07, S, 4.9);
-    if (x % 11 > 3) put("pipeRun", x, 28.93, N, 3.9);
+    if (x % 9 > 5.4) continue; // the runs break off
+    put("pipeRun", x, 3.07, S, x % 14 < 8 ? 4.6 : 4.9);
+    if (x % 11 > 6) put("pipeRun", x, 28.93, N, 3.9);
   }
   for (const [x, z] of [
     [12.5, 5.6],

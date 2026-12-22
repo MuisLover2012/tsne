@@ -67,6 +67,8 @@ const b4Four = (u, v) =>
 function b4DoorAt(u, z) {
   const D = B4.door,
     mid = (D.y0 + D.y1) / 2;
+  // cold marker lights: a row over the door and one along its foot (they show with every lamp out: her shape stands against them)
+  if (((z > D.high + 0.55 && z < D.high + 0.72) || (z > 0.45 && z < 0.62)) && (u - D.y0) % 2 < 0.3) return [27, 0];
   if (z > D.high) return z < D.high + 0.3 ? [13, 0.45] : z < D.high + 0.45 ? [0, 0.3] : b4Plate(u, z, 2);
   const edge = Math.min(u - D.y0, D.y1 - u),
     m = Math.abs(u - mid);

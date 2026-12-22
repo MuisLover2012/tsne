@@ -709,7 +709,8 @@ function drawWalls(CE, FK) {
             t === "#"
               ? wallTex(mx, my, side, f > 0 ? -dir : dir) // a different panel above the first storey
               : (t === "D" && CUR.dtex[my * MW + mx]) || WTEX[t] || WTEX["#"];
-          if (tex.tall) tex = tex.tall[Math.floor(zf + zw)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
+          if (tex.tall)
+            tex = tex.tall[Math.floor(zf + zw)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
           else if (f > 0 && tex.up) tex = tex.up; // a wall with its own upper storeys (the window glass)
           const wr = WEAR[my * MW + mx]; // its storey counts from the floor of the cell the ray came from (04g-grime wallGrime)
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + Math.floor(zt - hp + 0.01));
