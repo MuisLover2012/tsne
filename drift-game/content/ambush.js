@@ -708,6 +708,19 @@
         a: "look at it",
         say: "A glove. His. The fingers are still closed round a piece of the rail.",
       },
+      // the nearest hull (its seed in the level's `wrecks`; end: how far along it, 1 or -1 its very ends): a light blinks at its bow, and a rope hangs off it. Look at it for `look` seconds and the quest goes on;
+      // the compass points there on its own after `hint` seconds
+      hook: {
+        hull: 5,
+        end: 0.75,
+        out: 30,
+        look: 0.8,
+        near: 0.09,
+        hint: 25,
+        rope: 34,
+        hang: [0.1, 0.75, -0.6],
+        say: "A light. And under it a rope, tied by someone, hanging out into the dark.",
+      },
       lost: [310, 64, 30], // where the package blinks if you let it go
       band: { way: 0.62, up: 0.16, wide: 0.42, high: 0.016, lean: 0.1, n: 420 }, // the lights you came from
       // what they say in your ear as you look out over it all

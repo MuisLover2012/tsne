@@ -18,7 +18,7 @@ const ADR0 = {
   trace: {},
   seen: false,
 };
-const ADR = { ...ADR0, up: 0, at: 0, crank: 0, turn: 0, blink: -9, door: 0, next: 3 };
+const ADR = { ...ADR0, up: 0, at: 0, crank: 0, turn: 0, blink: -9, door: 0, next: 3, hint: 0, look: 0 };
 const adrHere = () => LEVEL.id === "adrift" && AMBU.stage === 7;
 const adrD = () => AMBUSH_DATA.adrift;
 const adrIn = () => adrHere() && P.x > 11 && P.x < 16 && P.y > 10 && P.y < 14.3;
@@ -28,7 +28,7 @@ const adrMark = k => (adrHere() ? { x: adrD()[k].at[0], y: adrD()[k].at[1] } : n
 function adriftStart() {
   AMBU.stage = 7;
   Object.assign(LOOSE, { on: false, box: null });
-  Object.assign(ADR, { ...ADR0, trace: {}, up: 0, door: 0, wind: 0, crank: 0, blink: -9 });
+  Object.assign(ADR, { ...ADR0, trace: {}, up: 0, door: 0, wind: 0, crank: 0, blink: -9, hint: 0, look: 0 });
   HS.hold = null;
   P.held = false;
   P.spin = 0;
@@ -48,7 +48,7 @@ on("built", () => {
   if (LEVEL.id !== "adrift") return;
   addMod("adrift", "grav", { mul: 0.34 });
   addMod("adrift", "airAccel", { mul: 0.6 });
-  OPEN.far = h => (adrBand(), wrecksDraw(h), adrLostBlink(h));
+  OPEN.far = h => (adrBand(), wrecksDraw(h), adrLostBlink(h), adrHookDraw(h));
   OPEN.near = adrNear;
   const b = PROPS.find(p => p.m === "package");
   if (b) b.gone = !ADR.box;
@@ -194,6 +194,7 @@ on("tick", d => {
   }
   if (ADR.box && TIME > ADR.blink + 9) ADR.blink = TIME;
   if (!ADR.seen && ADR.lamp && P.x > LEVEL.hangar[0] + 31.2) adrSee();
+  adrLook(d.dt);
 });
 // your eyes open: a slow roll of the head, onto your knees and up. You look where you like
 function adrWake(dt) {
@@ -222,6 +223,58 @@ function adrSee() {
   questSet("nobody", 1);
   for (const [who, words] of D.out[how]) say(who, words, { voice: "radio" });
   if (AMBU.got.man) say("Stranger", D.out.man, { voice: "radio" });
+}
+// ---- what you see over there: a rope, and a light, on the bow of the nearest hull ----
+// that bow now, in space round the hall
+function adrBow() {
+  const h = HULKS.list.find(q => q.M === HULKS.M[adrD().hook.hull]);
+  if (!h) return null;
+  const f = basis3(h.a[0] + TIME * h.w[0], h.a[1] + TIME * h.w[1], h.a[2] + TIME * (h.w[2] || 0)).f,
+    k = (adrD().hook.end * h.M.len) / 2;
+  const tip = h.p.map((v, i) => v + f[i] * k),
+    to = norm3(tip.map((v, i) => OPEN.p[i] - v));
+  return tip.map((v, i) => v + to[i] * adrD().hook.out); // (on a pole, clear of her plates on your side)
+}
+// the way there on the compass, in the level's own cells
+function adrHookMark() {
+  const b = adrHere() && adrBow();
+  if (!b) return null;
+  const v = openInto(b.map((q, i) => q - OPEN.p[i]));
+  return { x: v[0] + LEVEL.open.at[0], y: v[1] + LEVEL.open.at[1] };
+}
+// it only points there once you have looked about for a while and not found it
+const adrHint = () => (ADR.hint > adrD().hook.hint ? adrHookMark() : null);
+// you stand outside and your eye rests on it: the quest goes on
+function adrLook(dt) {
+  if (!ADR.seen || questOf("nobody").at !== 1 || P.x < LEVEL.hangar[0] + 28) return;
+  const D = adrD().hook,
+    q = adrHookMark();
+  if (!q) return;
+  ADR.hint += dt;
+  const off = Math.atan2(q.y - P.y, q.x - P.x) - P.a;
+  ADR.look = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < D.near ? ADR.look + dt : 0;
+  if (ADR.look < D.look) return;
+  toast(D.say, 6);
+  questSet("nobody", 2);
+}
+// the light, two slow blinks and a rest, and the rope: a slack line that hangs out from the bow into the dark
+function adrHookDraw(halos) {
+  const b = adrBow();
+  if (!b || LEVEL.wrecks.inside(P.x, P.y)) return;
+  const D = adrD().hook,
+    way = openWay(norm3(D.hang)),
+    at = u =>
+      b.map(
+        (v, i) =>
+          v + way[i] * u * D.rope + (i === 2 ? 5 : 3) * Math.sin(u * 3.1 + 0.2 * Math.sin(TIME * 0.2)) * (i === 0 ? 0 : 1),
+      ),
+    t = TIME % 4;
+  for (let i = 0; i < 90; i++) pinDot(at(i / 89), i % 9 < 2 ? 4 : 12, 0.2, i > 84); // (a weight at its end)
+  const lit = t < 0.7 || (t > 1.2 && t < 1.9),
+    q = evaProj(...b);
+  // the lamp is a box as big as a door: its near side, lit or only glowing
+  for (let i = 0; i < 9; i++) pinDot([b[0], b[1] + (i % 3) * 0.7, b[2] + ((i / 3) | 0) * 0.7], lit ? 20 : 19, lit ? 0 : 5, true);
+  if (q && !behind(q)) halos.push({ x: q[0], y: q[1], z: 0, r: 8 * RS, i: lit ? 1.1 : 0.35, c: [255, 196, 120] });
 }
 // how it ended, for the log: who is with you, and how it stands with Wen
 const adrEnding = () => {
@@ -270,7 +323,7 @@ saveable(
   "adrift",
   () => Object.fromEntries(Object.keys(ADR0).map(k => [k, ADR[k]])),
   d => {
-    Object.assign(ADR, ADR0, { trace: {}, up: 0, blink: -9 }, d || {});
+    Object.assign(ADR, ADR0, { trace: {}, up: 0, blink: -9, hint: 0, look: 0 }, d || {});
     if (AMBU.stage !== 7) return;
     if (LEVEL.id !== "adrift") return adriftStart();
     P.held = false;

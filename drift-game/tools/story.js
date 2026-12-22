@@ -325,9 +325,9 @@ function installBot(opts) {
       const man = B.fate === "man" || B.fate === "both",
         box = B.fate !== "man";
       if (HOSTILE) return hunt();
-      B.want = /talk to (oru|dov|nesh|stranger|harl)/i;
+      B.want = ARK.mine ? /talk to (dov|nesh|stranger|harl)/i : /talk to (oru|dov|nesh|stranger|harl)/i; // (Oru once: the rest is up to your hands)
       if (TALK.p) return false;
-      const to = !ARK.mine && !ARK.gone ? lifeSpot("last-lamp", "oru") : box && !ARK.gone ? { x: 36.6, y: 37.2 } : man && !ARK.leave ? personById("dov") : man && !ARK.up ? lifeSpot("sick-bay", "man") : !ARK.wind ? personById("harl") : P.x < 76 ? { x: 78, y: 24.4 } : { x: 99.6, y: 25.9 }; // prettier-ignore
+      const to = P.x > 76 ? { x: 99.6, y: 25.9 } : !ARK.mine && !ARK.gone ? lifeSpot("last-lamp", "oru") : box && !ARK.gone ? { x: 36.6, y: 37.2 } : man && !ARK.leave ? personById("dov") : man && !ARK.up ? lifeSpot("sick-bay", "man") : !ARK.wind ? personById("harl") : { x: 78, y: 24.4 }; // prettier-ignore
       if (!to) return (halt(), true);
       if (Math.hypot(to.x - P.x, to.y - P.y) < 1.5 && usePrompt()) return (halt(), true);
       return (walk(to.x, to.y, 1), true);

@@ -1647,7 +1647,8 @@ leaves room (level key `yard.hides`, `yardWalls`: `yardIsFirst`, 13v); props and
   pump way under the floor (in at the slot at the foot of the bulkhead, or behind the lamp). At the launch's hatch the end begins (18zh).
 `AMBU.deeds` keeps it: `sick` (talk, duct, force), `oru` (trust, deal, force), `promise`, `broke`, `stolen`, `shame`, `gate`, `shot`. It breaks apart as you come
 further (off the gallery, past the drum, the man, the package, behind the door): blows, dark bays, fires, steam, a piece of the north gallery, the
-bridge, a bulkhead in the pump way; the stairs, the floor and the slot always stay. A level with `tall: true` has shots, looks and people's
+bridge, a bulkhead in the pump way, and with each step one big blow where you look (18zga): the gallery, a jet of fire and the lamps dying toward you, a beam that
+swings down and slams, the floor leaning; the stairs, the floor and the slot always stay. A level with `tall: true` has shots, looks and people's
 ways mind its floors' heights.
 
 People: a camp of small scenes along the street (`camp-*` in the life file: packing, names off a list, washing, bundles to the great door, one who won't
@@ -1667,7 +1668,8 @@ hours later in the torn hall among dead hulls. Someone knocks: Wen, of their cre
 (a chat with `through: true` goes on through a shut door), and Wen has heard what you did on the ship (`AMBU.deeds`). Three ways in: trust (a
 bottle of air, or you helped their pilot), a deal, or force; `AMBU.deeds.wen` keeps which. Then the air, four turns of a lamp's crank, a shelf for
 the package (it blinks, the lamp answers), a talk with each of them, and out on a tongue of the hull you see where you are. There "The Concord
-run" closes with a line for what you kept and how it stands with Wen (`adrEnding`), and "Nobody comes here" opens (`content/quests/adrift.js`). You are
+run" closes with a line for what you kept and how it stands with Wen (`adrEnding`), and "Nobody comes here" opens (`content/quests/adrift.js`): from the
+torn edge you see a light blink and a rope hang on the nearest hull (`hook` in the data, `adrBow`, `adrHookDraw`); rest your eye on it and the quest's second step marks it. You are
 free to walk and save. Try them with `#ambush=loose` and `#ambush=adrift`; `node tools/story.js --from loose --fate both|man|box|none` plays both on foot.
 
 ## The battle over their deck (`js/17z-skyfight.js`, numbers in `content/space/deck-battle.js`)

@@ -103,9 +103,11 @@ Each layer only uses the ones below it.
       ambush ends in a choice (`js/18zb-hold.js`).
 - [x] **Their ship is a place (22 Dec 2026).** A nave with galleries and a reactor drum; the man, the package and the hangar in any order, each by
       talk, stealth or force, remembered in `AMBU.deeds`; it breaks apart as you go (`js/18zb-hold.js`, `js/18zg-breaking.js`), and the hangar
-      breaks off with you in it (`js/18zh-adrift.js`). Next: more to do for the people in the hall.
+      breaks off with you in it (`js/18zh-adrift.js`). Since: a camp and a street on its floor, two dozen people who pack and carry, and run when she
+      breaks; a blow for each step (`js/18zga-blows.js`), flames as tongues (`js/05ce-flames.js`). Next: more to do for the people in the hall.
 - [x] **The first story ends adrift (22 Dec 2026).** Their hangar breaks loose with you in it, you choose what you hold on to, and you wake among
       dead hulls with Wen behind the one door that shuts (`js/18zh-adrift.js`, `js/18zi-stranded.js`). It took the place of the flight home.
+      Next: a way across to the nearest hull (its light and rope are there, and the quest points at them).
 - [ ] **Nobody comes here.** The wrecks round you as places: a way over to the nearest one, air and lamps as what you live on, who else is out
       there, and what follows from Wen's trust and from whom or what you kept. The quest is open and has one step so far.
 

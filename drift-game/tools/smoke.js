@@ -6300,6 +6300,40 @@ hide people
       return { r, ms };
     });
     check("their hangar breaks loose and you wake adrift, four endings, three ways with Wen, saved and loaded", Object.values(loose.r).every(Boolean), Object.entries(loose.r).filter(([, v]) => !v).map(([k]) => k)); // prettier-ignore
+    // what comes next (18zi): from the torn edge a rope and a light on the nearest hull. Look at them and the quest goes on, with a mark there
+    const hook = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        };
+      ambushTry("adrift");
+      Object.assign(P, { held: false, x: 50.5, y: 17, a: 2.5 });
+      ADR.up = 0;
+      AMBU.deeds.wen = "trust";
+      adrSee();
+      step(80);
+      const log = () => QUEST_LOG.find(q => q.id === "nobody").steps;
+      r.first = questOf("nobody").at === 1 && log()[0].where() === null;
+      const m = adrHookMark();
+      P.a = Math.atan2(m.y - P.y, m.x - P.x);
+      renderWalk();
+      step(80);
+      r.next = questOf("nobody").at === 2 && log()[0].done() && log()[1].where().x > 58;
+      const el = $("bark"); // a line over a head keeps off the message at the top
+      toast("Some message", 3);
+      el.style.display = "block";
+      el.textContent = "Some line";
+      el.style.left = "50%";
+      el.style.top = $("toast").getBoundingClientRect().top / UIK + 20 + "px";
+      barkClear(el, $("toast"));
+      r.clear = el.getBoundingClientRect().bottom <= $("toast").getBoundingClientRect().top;
+      el.style.display = "none";
+      emit("newgame");
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check("adrift: a rope and a light on the nearest hull carry the next quest on; a spoken line keeps off a message", Object.values(hook).every(Boolean), hook); // prettier-ignore
     console.log("     the end, a frame drawn: half under " + loose.ms[0] + " ms, 95 of 100 under " + loose.ms[1]);
     check("the end: a frame is drawn in time", loose.ms[0] < 45, loose.ms);
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)

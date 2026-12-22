@@ -126,6 +126,79 @@
       [AX + 30, AX + 32.2, AY + 7.9, AY + 8.05, 0.95, 1.05, 4, "hazard", 0.6],
       [AX + 32, AX + 32.2, AY + 7.8, AY + 8.1, 0, 1.05, 15, "plate", 1],
     ],
+    // a cable as a row of short pieces that sags from a to b
+    cable = (a, b, sag, c = 0, n = 34, r = 0.03) =>
+      Array.from({ length: n }, (_, i) => {
+        const [p, q] = [i / n, (i + 1) / n].map(u => a.map((v, k) => v + (b[k] - v) * u - (k === 2 ? sag * 4 * u * (1 - u) : 0)));
+        return [0, 1, 2].flatMap(k => [Math.min(p[k], q[k]) - r, Math.max(p[k], q[k]) + r]).concat(c);
+      }),
+    // a deck plate that is gone: the dark under it, the ribs across, a pipe along; its torn rim
+    gap = (x0, x1, y0, y1, n) => [
+      [x0, x1, y0, y1, 0.01, 0.014, 0],
+      ...Array.from({ length: n }, (_, i) => x0 + ((i + 0.6) * (x1 - x0)) / n).map(x => [
+        x,
+        x + 0.13,
+        y0,
+        y1,
+        0.012,
+        0.03,
+        13,
+        "rib",
+        0.8,
+      ]),
+      [x0, x1, y0 + (y1 - y0) * 0.55, y0 + (y1 - y0) * 0.55 + 0.1, 0.012, 0.04, 2, "tank", 0.5],
+      [x0 - 0.05, x0 + (x1 - x0) * 0.6, y0 - 0.06, y0 + 0.03, 0.01, 0.045, 12, "plate", 0.6],
+      [x1 - 0.03, x1 + 0.07, y0 + (y1 - y0) * 0.3, y1, 0.01, 0.045, 12, "plate", 0.6],
+      [x0 + 0.1, x0 + (x1 - x0) * 0.45, y1 - 0.02, y1 + 0.08, 0.01, 0.05, 13, "plate", 0.6],
+    ],
+    // past the hall's own edge she is torn: ribs that stand up out of her side, plates bent off, what hung inside her hanging out
+    tear = [
+      ...gap(AX + 30.7, AX + 32.2, AY + 8.5, AY + 10.1, 4),
+      ...gap(AX + 32.7, AX + 34.3, AY + 11.9, AY + 13.7, 4),
+      ...gap(AX + 30.2, AX + 31.2, AY + 12.7, AY + 14.1, 3),
+      // the edge: long strips and stubs of deck beam, no two the same
+      ...[[8.2, 1.5, 0], [8.8, 0.7, 0.05], [9.5, 2.3, -0.12], [10.3, 1.1, 0.03], [11, 2.9, -0.2], [11.9, 0.6, 0.06], [12.5, 1.9, -0.05], [13.3, 1, 0.04], [14, 2.2, -0.15]].flatMap(([y, l, z], i) => [
+        [AX + 34.9, AX + 35 + l, AY + y, AY + y + 0.42, z - 0.16, z, [15, 13, 14][i % 3], i % 2 ? "plate" : "rib", 0.8],
+        [AX + 34.9, AX + 35 + l * 0.55, AY + y + 0.5, AY + y + 0.6, z - 0.4, z - 0.26, [2, 13, 3][i % 3], "tank", 0.5],
+      ]), // prettier-ignore
+      // plates bent up at the corners nobody can stand in
+      ...[0, 1, 2, 3].map(i => [
+        AX + 34.1 + i * 0.22,
+        AX + 34.36 + i * 0.22,
+        AY + 8.05,
+        AY + 8.9 - i * 0.12,
+        0,
+        0.1 + i * i * 0.07,
+        12,
+        "plate",
+        0.7,
+      ]),
+      ...[0, 1, 2, 3].map(i => [
+        AX + 34.1 + i * 0.22,
+        AX + 34.36 + i * 0.22,
+        AY + 14.1 + i * 0.1,
+        AY + 14.95,
+        0,
+        0.08 + i * i * 0.05,
+        14,
+        "plate",
+        0.7,
+      ]),
+      // ribs out of her side: up, and over a little way toward you
+      ...[[30.5, 7.3, 4.4, 1], [32.8, 7.1, 3.1, 1], [34.4, 7.4, 1.5, 1], [30.6, 15.3, 4.9, -1], [33, 15.5, 2.5, -1]].flatMap(([x, y, h, s]) => [
+        [AX + x, AX + x + 0.28, AY + y, AY + y + 0.4, -0.6, h, 14, "rib", 0.9],
+        [AX + x - 0.06, AX + x + 0.34, AY + y + 0.12, AY + y + 0.28, -0.6, h - 0.3, 15, "plate", 0.8],
+        ...[0, 1, 2].map(i => [AX + x + 0.02, AX + x + 0.26, AY + y + 0.1 + s * i * 0.3, AY + y + 0.42 + s * i * 0.3, h - 0.1 + i * 0.16, h + 0.2 + i * 0.16, 14, "rib", 0.9]),
+      ]), // prettier-ignore
+      [AX + 30.7, AX + 32.7, AY + 7.36, AY + 7.42, 1.5, 3.1, 15, "plate", 1.2], // a scrap of her skin still on two of them
+      [AX + 31.3, AX + 32.9, AY + 7.34, AY + 7.4, 0.5, 1.4, 14, "plate", 1.2],
+      ...cable([AX + 30.7, AY + 15.3, 4.6], [AX + 33.1, AY + 15.5, 2.3], 0.9),
+      ...cable([AX + 33.1, AY + 15.5, 2.3], [AX + 36.6, AY + 14.9, -1.6], 0.7, 13),
+      ...cable([AX + 30.6, AY + 7.5, 4.3], [AX + 32.9, AY + 7.3, 2.9], 1.3, 0),
+      ...cable([AX + 32.9, AY + 7.6, 3], [AX + 33.1, AY + 7.7, 0.6], 0, 0, 12),
+      [AX + 33.05, AX + 33.15, AY + 7.65, AY + 7.75, 0.45, 0.6, 3], // its copper end
+      ...cable([AX + 31.9, AY + 9.4, 0.05], [AX + 35.4, AY + 11.4, 0.04], 0, 0, 44, 0.025),
+    ],
     AMBER = [255, 178, 100],
     COLD = [150, 180, 240],
     whole = withHangar(
@@ -156,11 +229,12 @@
           inside: (x, y) => y < 13.6 && x < 16, // Wen's room: you see none of them from there
           light: [-0.42, -0.66, 0.62],
           near: [
+            // (the fifth lies still: a rope and a light at its bow are what you see next, `hook` in AMBUSH_DATA.adrift)
             [1, 540, [390, -60, 26], [1.25, 0.1, 0.5], [0.0016, 0, 0.001], { wide: 0.17, high: 0.15, bare: 0.45 }],
             [2, 210, [128, 92, -34], [0.45, -0.16, 0.3], [0.002, 0.001, 0.003], { wide: 0.24, high: 0.18, bare: 0.7 }],
             [3, 300, [190, -150, 96], [-0.5, 0.3, 1.1], [0.0015, 0, -0.002], { wide: 0.2, bare: 0.3, both: false }],
             [4, 260, [330, 230, 84], [2.2, -0.35, 0.2], [-0.002, 0.001, 0], { wide: 0.16, bare: 0.55 }],
-            [5, 130, [92, -22, -26], [0.2, 0.5, 0.8], [0.004, 0, 0.004], { wide: 0.3, high: 0.22, bare: 0.8 }],
+            [5, 130, [92, -22, -26], [0.2, 0.5, 0.8], [0, 0, 0], { wide: 0.3, high: 0.22, bare: 0.8 }],
             [6, 420, [-320, 30, 40], [1.7, 0.14, 0.4], [0.0014, 0, 0], { wide: 0.2, bare: 0.4 }],
             [7, 150, [-120, -46, -16], [0.8, -0.4, 1.4], [-0.003, 0.001, 0.002], { wide: 0.22, bare: 0.75 }],
             [8, 280, [40, -40, 190], [0.9, 0.2, 2.4], [0.002, 0, 0.001], { wide: 0.2, bare: 0.5 }],
@@ -204,7 +278,7 @@
   // a suit bottle on the workbench and the red-lidded box beside it, until you take them (`takes`, js/18zi-stranded.js)
   const bottle = [[22.2, 22.56, 27.24, 27.36, 0.5, 0.62, 13, "tank", 0.3], [22.56, 22.62, 27.27, 27.33, 0.53, 0.59, 4], [22.3, 22.34, 27.23, 27.37, 0.49, 0.63, 3]], // prettier-ignore
     kit = [[19.55, 19.85, 27.05, 27.25, 0, 0.42, 14, "plate", 0.4], [19.58, 19.82, 27.08, 27.24, 0.42, 0.56, 13], [19.57, 19.83, 27.07, 27.25, 0.56, 0.6, 2]]; // prettier-ignore
-  whole.yard.models.push(part(bottle, { takes: "bottle" }), part(kit, { takes: "kit" }), part(stump), part(room), part(tongue), part([[13, 14, 14.42, 14.56, 0, 2.1, 13, "plate", 0.9], [13.3, 13.7, 14.4, 14.58, 1.3, 1.6, 0], [13.1, 13.2, 14.38, 14.6, 0.9, 1.1, 4, "hazard", 0.3]], { move: { key: "stump", by: [0.06, 0, 0], then: [0.92, 0, 0] } })); // prettier-ignore
+  whole.yard.models.push(part(bottle, { takes: "bottle" }), part(kit, { takes: "kit" }), part(stump), part(room), part(tongue), part(tear), part([[13, 14, 14.42, 14.56, 0, 2.1, 13, "plate", 0.9], [13.3, 13.7, 14.4, 14.58, 1.3, 1.6, 0], [13.1, 13.2, 14.38, 14.6, 0.9, 1.1, 4, "hazard", 0.3]], { move: { key: "stump", by: [0.06, 0, 0], then: [0.92, 0, 0] } })); // prettier-ignore
   // the tongue starts in the mouth's own line: nothing stands in your way there
   whole.tiles.Z = whole.tiles.Z.filter(([, y]) => y < AY + 8 || y > AY + 14);
   // the launch is long gone from her rails: only where they stand up bent you cannot walk
