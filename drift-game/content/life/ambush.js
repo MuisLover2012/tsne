@@ -85,7 +85,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 8.4   man look ahead over .5
 9     gate loose
 9.1   man react startle for .8
-      man touch R 22.99 7.25 .4 grip over .25
+      man touch R 22.95 7.38 .44 grip over .25
 11.6  man release R over .5
 12.2  man look ahead over .3
 12.6  gate door
@@ -98,7 +98,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 20.2  say man "Then let them stay quiet." for 1.8
 22    man look ahead over .5
 22.6  gate burn
-22.7  man touch R 22.99 7.25 .4 grip over .3
+22.7  man touch R 22.95 7.38 .44 grip over .3
 25.6  say you "So what's in the box?" for 1.6
 26.6  man look at 22.8 6.5 .62 over .4
 27.4  man release R over .5
@@ -115,7 +115,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 42.1  man look at 40 6 1.6 over .3
       man lean in .5 over .5
 42.2  say man "Runner. The Concord just went out." for 2
-      man touch R 22.99 7.25 .4 grip over .3
+      man touch R 22.95 7.38 .44 grip over .3
 44.5  say you "Something's in front of it. Something big." for 1.9
 46.6  man lean straight over .4
 47    gate drives
@@ -129,7 +129,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 56    gate lights
 56.2  say man "Their lights. They are looking for us." for 1.7
 58    gate hurt
-58.1  man touch R 22.99 7.25 .4 grip over .2
+58.1  man touch R 22.95 7.38 .44 grip over .2
 58.3  say man "They shoot at the drive. They want her whole." for 2.6
 61.2  gate engine
 61.4  say you "Engine's gone. She's pulling over." for 1.7
@@ -152,7 +152,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
       man feel afraid .6
       hit 1.2 from S
 0.3   say you "That was the drive." for 1.2
-0.5   man touch R 22.99 7.25 .4 grip over .35
+0.5   man touch R 22.95 7.38 .44 grip over .35
 2.8   man look at 40 6 2.6 over .5
 3.1   say man "There. That is what put it out." for 1.8
 5     say radio "Lines. All four." off for 1.1
@@ -174,7 +174,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 0.2   say radio "Good. Hold still, and you both live." off for 2
 4     man look at 22.8 6.5 .62 over .4
 4.3   say man "You do not know what you just gave them." for 2.2
-5     man touch R 22.99 7.25 .4 grip over .3
+5     man touch R 22.95 7.38 .44 grip over .3
 6.6   man look at 40 6 2.6 over .5
 6.7   say radio "She's down. Now kill her helm." off now for 1.8
 8.6   say you "Down! Get down!" now for .8

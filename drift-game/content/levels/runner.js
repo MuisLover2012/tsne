@@ -102,9 +102,9 @@ function runnerYard({ torn = false } = {}) {
       // the drive room: the drive's round casing is the stern itself (13wd); the machine on one side, the tank on the other; a dark corner by the lock
       ["machineYel", 9.42, 7.77, N],
       ["machineTank", 9.0, 5.23, S],
-      ["bucketLeak", 8.6, 7.35, 0],
-      ["pipeRag", 10.45, 5.07, S, 1.15],
-      ["crateStack", 10.72, 5.3, 0],
+      ["pipeRag", 10.62, 5.07, S, 1.15],
+      ["bucketLeak", 10.53, 5.3, 0],
+      ["crateStack", 9.78, 5.26, 0],
       // the hold, north side: the galley, the kettle on it, the bunk
       ["shipCabinet", 12.72, 5.16, S],
       ["potStove", 12.72, 5.16, S, 0.735],
@@ -202,8 +202,17 @@ function runnerYard({ torn = false } = {}) {
         [22, 6.5],
       ],
     },
-    grime: [],
-    fx: [],
+    // the leak over the bucket, the drive's soot and oil, the galley's grease, patches where she was holed (outside's stand in the same bays)
+    grime: [
+      { k: "stain", wall: [10, 5, "n"], u: 0.53, z: 1.12, h: 0.9, w: 0.2 },
+      { k: "puddle", at: [10.55, 5.5], s: 0.5 },
+      { k: "scorch", wall: [8, 7, "s"], u: 0.5, z: 0.7, s: 0.9 },
+      { k: "oil", at: [9.3, 7.2], s: 0.8 },
+      { k: "scorch", wall: [12, 5, "n"], u: 0.72, z: 1.1, s: 0.5 },
+      { k: "patch", wall: [16, 7, "s"], u: 0.5, z: 0.9, w: 0.5, h: 0.4 },
+      { k: "stain", at: [14.6, 7.0], s: 0.6 },
+    ],
+    fx: [{ k: "drip", x: 10.53, y: 5.3, z: 1.1, every: [1.6, 3.4] }],
     // the helm, the bunk, the lockers and the cabinets' ration heater (js/17f-cabin.js)
     cabin: {
       helm: { x: 22.2, y: 6.5 },

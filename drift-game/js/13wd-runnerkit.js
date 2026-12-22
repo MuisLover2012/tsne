@@ -68,6 +68,14 @@ Object.assign(YARD_KIT, {
     // the wall beside the stair (its steps cut the level's own wall open): plates, a handrail's strip of amber light along the treads
     B.push([16.98, 21.02, 7.95, 8.05, 0, 2, 14, "plate", 1.3]);
     for (let i = 0; i < 4; i++) B.push([17.1 + i, 17.72 + i, 7.92, 7.95, 0.52 + i * 0.4, 0.55 + i * 0.4, 19]);
+    // the last courier's marks, cut into the frame at the foot of the bunk: runs flown, in fives, and the row that stops at three
+    for (let i = 0; i < 28; i++) {
+      const g = (i / 5) | 0,
+        x = 14.17 + (g % 2) * 0.068 + (i % 5) * 0.012,
+        z = 0.9 - (g >> 1) * 0.085;
+      if (i % 5 < 4) B.push([x, x + 0.009, 5.08, 5.094, z, z + 0.05 + hsh(i, 5, 77) * 0.012, 12]);
+      else B.push([x - 0.052, x - 0.002, 5.08, 5.095, z + 0.024, z + 0.031, 12]);
+    }
     // where the drive room ends: a frame across the ship, a warning edge along its lintel
     B.push([10.92, 11.06, 5, 8, 2.05, 2.86, 15, "plate", 1], [10.9, 11.08, 5.9, 8, 1.98, 2.06, 4, "hazard", 0.6]);
     B.push([10.92, 11.06, 7.78, 8, 0, 2.05, 15, "plate", 1], [10.9, 11.08, 7.74, 7.79, 0, 2, 4, "hazard", 0.6]);
@@ -226,7 +234,7 @@ Object.assign(YARD_KIT, {
         const in_ = y1 > 5.2 && y0 < 7.8 && x1 > 19.7 && x0 < 25.3 && z1 > 2.3, // (the glass itself, its frame and what is in it are made above)
           big = (x1 - x0) * (y1 - y0) + (y1 - y0) * (z1 - z0) + (x1 - x0) * (z1 - z0);
         if (y1 > 5.3 && y0 < 7.7 && x0 < 19.8 && x1 > 7.9 && z0 < 2.9) return false; // (the spine: its trunk is made above)
-        return !in_ && big > 0.8 && z1 > (y1 > 4.4 && y0 < 8.6 ? (x0 > 21 ? 1.9 : 2.3) : 1.5);
+        return !in_ && big > 2 && z1 > (y1 > 4.4 && y0 < 8.6 ? (x0 > 21 ? 1.9 : 2.3) : 1.5);
       });
   },
 });

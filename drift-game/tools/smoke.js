@@ -3707,7 +3707,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       ].map(([x, y, a, cr]) => {
         Object.assign(P, { x, y, ex: x, ey: y, a, cr, pitch: -20 });
         let best = 99;
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < 60; i++) {
           const t = performance.now();
           renderWalk();
           best = Math.min(best, performance.now() - t);
@@ -10840,10 +10840,10 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       go(30.5, 15.9, 4);
       r.behind =
         run(8, () => BOARDING.st === 3) && Math.hypot(lifeWhere(L, "man", L.t).x - P.x, lifeWhere(L, "man", L.t).y - P.y) < 1.6;
-      r.aboard = run(4, () => LEVEL.id === "runner-launch") && P.x < 3 && AMBU.stage === 1;
+      r.aboard = run(4, () => LEVEL.id === "runner-launch") && (P.x | 0) === RUNNER_GEO.lock.x && P.y < 6.6 && AMBU.stage === 1;
       const up = lifeOf("ambush-aboard"),
         m = lifeWhere(up, "man", up.t);
-      r.there = up.state === "run" && m.x < P.x && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
+      r.there = up.state === "run" && m.y < P.y && Math.hypot(m.x - P.x, m.y - P.y) < 1.2; // he is still behind you
       r.light = run(3, () => BOARDING.st === 0) && INTRO.fade === 0;
       keys.KeyW = false;
       ambQuest(false);
