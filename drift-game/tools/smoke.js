@@ -6592,7 +6592,7 @@ hide people
         lookOf.patina,
       lookOf,
     );
-    // people: a face at twice the detail (a black eye, a nose with nostrils that stands out, a mouth; also in a turned head), skin in its own tones, a
+    // people: a face at twice the detail (a black eye, a mouth, a plain nose; also in a turned head), skin in its own tones, a
     // spot to face is a spot and not degrees, arms alone in a loop keep a seated body in its seat, and nobody in a life scene
     // cuts more than 4 cm into furniture, a stall or each other
     const folk = await iv(() => {
@@ -6604,7 +6604,7 @@ hide people
         const c = shown(voxPerson(look, "idle", undefined, h, h && {}));
         return c.has(FLESH.line) && c.has(fleshCode(4)) && ![...c].some(v => v >= 32 + FLESH.rgb.length);
       });
-      // from in front, line by line: two black eyes, and at every size a nose that stands out of the face
+      // from in front, line by line: two black eyes, and a nose that is only a bump in plain skin colour (its size in voxels)
       const front = o => {
         const { X, Y, Z, g } = voxPerson({ ...look, hair: 12, ...o }, "idle").raw,
           rows = [];
@@ -6618,12 +6618,10 @@ hide people
         return rows;
       };
       r.black = front({}).some(w => w.filter(q => q[1] === 0).length === 2);
-      r.nose = [0, 1, 2].every(nose =>
-        front({ nose }).some(w => {
-          const n = w.filter(q => q[1] === NEXT[fleshCode(4)]);
-          return n.length === 2 && n[0][0] === w[1][0] + (nose ? 2 : 1); // w[1]: a cheek
-        }),
-      );
+      r.nose = [0, 1, 2].every(nose => {
+        const out = Math.max(...front({ nose }).flatMap(w => w.filter(q => q[1] === fleshCode(4)).map(q => q[0]))); // the furthest bit of skin
+        return out === Math.max(...front({ nose: 0 }).flatMap(w => w.filter(q => q[1] === fleshCode(4)).map(q => q[0]))) + nose;
+      });
       const words = "look 3 4 5".split(" ").slice(1);
       r.spot =
         posWords(words, 0, "face").p.y === 4 &&
@@ -6649,7 +6647,7 @@ hide people
       return r;
     });
     check(
-      "people: black eyes, a nose and real skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
+      "people: black eyes, a plain nose and real skin tones, a face turned to a spot looks at it, seated people stay in their seats, and nobody in a life scene cuts into furniture or each other (4 cm)",
       folk.skin && folk.eyes && folk.black && folk.nose && folk.spot && folk.seated && folk.thin && !folk.bad.length,
       folk,
     );

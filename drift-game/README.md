@@ -94,8 +94,8 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
 (`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
 **Faces** are drawn at twice the detail of the rest (`voxFace`, `voxMarks` in `03-voxels.js`): each eye is one flat black
-block under a heavy brow (sem's choice: no whites, no irises), the nose stands out from the face with a shaded side and nostrils, a
-little shadow beside it and three sizes (`nose` 0 to 2), and the mouth is a dark line over a lip. The dots are
+block under a heavy brow (sem's choice: no whites, no irises), the nose is only a small bump in plain skin colour, so from in front
+the face stays flat (also sem's choice; `nose` 0 to 2), and the mouth is a dark line over a lip. The dots are
 looked up after the head has turned, so a turned face keeps whole eyes. `skin` is still one of the palette's numbers, but 4, 3, 12, 13
 and 2 (light, brown, pale, ashen, dark) are shown in real skin tones of their own (`SKINT`, `FLESH` in `01-core.js`; colour codes 32 and up).
 
