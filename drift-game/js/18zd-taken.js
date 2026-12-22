@@ -95,7 +95,10 @@ function ambBeltedTick(H, dt, own) {
   const b = Math.sin(H.br * 6.283),
     [ex, ey, ez] = B.at,
     [gx, gy, gz] = B.give;
-  ambEyes([ex + gx * given, ey + gy * given, ez + gz * given + 0.006 * b + 0.035 * strain], B.spin * (1 - given * B.right) + 0.5 * b);
+  ambEyes(
+    [ex + gx * given, ey + gy * given, ez + gz * given + 0.006 * b + 0.035 * strain],
+    B.spin * (1 - given * B.right) + 0.5 * b,
+  );
   P.a = way + clamp(angDiff(way, P.a), -B.yaw, B.yaw);
   P.pitch = clamp(P.pitch, B.pitch[0], B.pitch[1]);
   if (strain) P.shake = Math.max(P.shake, 0.04);
@@ -139,7 +142,10 @@ function ambLooseTick(H, dt, own) {
     e = smooth01(k),
     [x, y, z, a, spin] = H.from,
     look = ambOwn(H, own, dt);
-  ambEyes([x + (to[0] - x) * e, y + (to[1] - y) * e, z + (EYE_LOW - z) * e - 0.03 * Math.sin(k * 9.4) ** 2 * (1 - k)], spin * (1 - e));
+  ambEyes(
+    [x + (to[0] - x) * e, y + (to[1] - y) * e, z + (EYE_LOW - z) * e - 0.03 * Math.sin(k * 9.4) ** 2 * (1 - k)],
+    spin * (1 - e),
+  );
   P.a = a + angDiff(a, to[2]) * e + look[0];
   P.pitch += (to[3] - P.pitch) * Math.min(1, dt * 4) * (look[1] ? 0 : 1); // your look goes down to him, unless you turn it
   if (k < 1) return;
@@ -198,7 +204,9 @@ function ambBoards(f) {
 function ambManGone(R) {
   const foes = SETUPS[SETUP].foes;
   R.out = true;
-  ENEMIES.forEach((e, i) => Object.assign(e, { duties: foes[i].duties.map(parseDuty), di: 0, dT: 0, look: null, path: null, up: null }));
+  ENEMIES.forEach((e, i) =>
+    Object.assign(e, { duties: foes[i].duties.map(parseDuty), di: 0, dT: 0, look: null, path: null, up: null }),
+  );
   AMBU.stage = 2;
   ambStrap();
 }

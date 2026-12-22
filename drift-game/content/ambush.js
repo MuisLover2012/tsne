@@ -284,7 +284,7 @@
       peek: { x: 22, to: 0.7, near: 2.4 }, // on your bridge this far aft, looking this straight down the ship, you see it this much closer
       hatch: [11.5, 4.7], // where they step in
       // if you only said you were armed (the gun quest's outcome `lie`): he says it to nobody, as they cut
-      lie: { at: 8.3, say: "\"I carry.\" You said it, runner. You said it to my face." },
+      lie: { at: 8.3, say: '"I carry." You said it, runner. You said it to my face.' },
       out: 39.5, // he is carried out: from here on they search the ship
       hurry: 1.4, // how much quicker they are about it once they have seen you
       // their people, seen through your glass (17s crewDraw): two come down the lines to your nose and over your roof (their boots: `boots` in the
@@ -321,13 +321,26 @@
         beat: "The pawn keeper's old sidearm, and a charge pack. You know what it cost. It'll do.",
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
       },
-      empty: { id: "footlocker", give: { stims: 1 }, took: "One stim, and no gun. You told him you carry. You'll have to take one of theirs." }, // (you lied about it)
+      empty: {
+        id: "footlocker",
+        give: { stims: 1 },
+        took: "One stim, and no gun. You told him you carry. You'll have to take one of theirs.",
+      }, // (you lied about it)
       // the belt you tore yourself out of is still in your hands: with it you can choke a man who has not seen you, trained or not
       strap: "The belt came away with you.<br><small>Behind somebody who has not seen you: hold</small> ",
       // what else you can lay hands on: `take` gives what it says, `breaker` puts the red lamps between two x out (and the nearest of them comes to `look`),
       // `steam` blows at `burst` [x, y, height] along `dir` for `over` s: whoever is within `r` is `blind` so long; heard this far
       things: [
-        { id: "med", does: "take", x: 22.4, y: 7.5, n: "Med box", a: "take the stim", give: { stims: 1 }, took: "One stim, two years past its date. It'll do." },
+        {
+          id: "med",
+          does: "take",
+          x: 22.4,
+          y: 7.5,
+          n: "Med box",
+          a: "take the stim",
+          give: { stims: 1 },
+          took: "One stim, two years past its date. It'll do.",
+        },
         { id: "tools", does: "take", x: 23, y: 7.5, n: "Tool roll", a: "take the wrenches", give: { decoys: 2 }, took: "Two hull wrenches. Thrown, they ring like a dropped hatch.<br><small>G throws one</small>" }, // prettier-ignore
         { id: "breaker", does: "breaker", x: 22.5, y: 5.5, n: "Breaker board", a: "cut the lamps in the hold", back: "put the lamps back on", dark: [11.9, 18], look: [21.9, 6.3], took: "The hold goes dark. They will come to see why.", say: "Lamps are out. The board's up front, I'll look." }, // prettier-ignore
         { id: "steam", does: "steam", x: 21.4, y: 7.6, n: "Steam valve", a: "open it", burst: [16.9, 7.8, 0.5], dir: [-0.4, -0.85, 0.2], over: 2.6, r: 1.7, blind: 3.4, heard: 6, took: "It blows at the foot of the stair.", say: "Agh! Steam! I can't see!" }, // prettier-ignore
@@ -821,7 +834,12 @@
     // the shot went into her nose: the console is burst open, the seat bent back, the glass starred, one plate of the
     // ceiling is down; the desk's chair went aft with everything else that was loose
     props: [
-      ...R.props.filter(p => !["binS", "flightdash", "pilotseat", "sillMed"].includes(p[0]) && !(p[0] === "chairS" && p[1] > 17) && !(p[1] === 22.52 && p[2] > 7)),
+      ...R.props.filter(
+        p =>
+          !["binS", "flightdash", "pilotseat", "sillMed"].includes(p[0]) &&
+          !(p[0] === "chairS" && p[1] > 17) &&
+          !(p[1] === 22.52 && p[2] > 7),
+      ),
       ["sillMed", 22.52, 7.775, -Math.PI / 2], // (the first of the south lockers is gone: the head of the stair is wide enough to come up in a hurry)
       ["dashBurst", 23.72, 6.5, Math.PI],
       ["seatTorn", 22.8, 6.45, 0.25],
@@ -852,7 +870,14 @@
             in: { t: 10.9, duties: [{ x: 9.3, y: 6.5, fa: Math.PI, kind: "console", t: [99, 99] }] },
             duties: [
               { x: 9.3, y: 6.5, fa: Math.PI, kind: "console", t: [9, 10], say: ["Drive's dead. The coils are good."] },
-              { x: 14.4, y: 5.6, fa: -Math.PI / 2, kind: "inspect", t: [8, 9], say: ["Lockers. Boots, somebody's size.", "Mine?"] },
+              {
+                x: 14.4,
+                y: 5.6,
+                fa: -Math.PI / 2,
+                kind: "inspect",
+                t: [8, 9],
+                say: ["Lockers. Boots, somebody's size.", "Mine?"],
+              },
               { x: 17.6, y: 5.7, fa: 0, kind: "inspect", t: [5, 6] },
               { x: 21.5, y: 6.6, fa: 2.7, kind: "post", t: [16, 19], say: ["Nobody up here. Cold, and a broken chair."] },
               { x: 15.4, y: 6.5, fa: Math.PI, kind: "post", t: [8, 12] },
@@ -861,10 +886,31 @@
           boarder("Dov", 14.9, 5.6, -Math.PI / 2, 1, {
             in: { t: 13, duties: [{ x: 14.9, y: 5.6, fa: -Math.PI / 2, kind: "inspect", t: [99, 99] }] },
             duties: [
-              { x: 13, y: 5.6, fa: -Math.PI / 2, kind: "console", t: [13, 14], say: ["The kettle's still warm.", "Take it. Take the cups."] },
-              { x: 15.6, y: 5.6, fa: -Math.PI / 2, kind: "inspect", t: [16, 18], say: ["A blanket. A good one.", "You had the last blanket."] },
+              {
+                x: 13,
+                y: 5.6,
+                fa: -Math.PI / 2,
+                kind: "console",
+                t: [13, 14],
+                say: ["The kettle's still warm.", "Take it. Take the cups."],
+              },
+              {
+                x: 15.6,
+                y: 5.6,
+                fa: -Math.PI / 2,
+                kind: "inspect",
+                t: [16, 18],
+                say: ["A blanket. A good one.", "You had the last blanket."],
+              },
               { x: 12.6, y: 7.2, fa: Math.PI / 2, kind: "inspect", t: [16, 18] },
-              { x: 22.4, y: 7.2, fa: 0, kind: "inspect", t: [14, 18], say: ["They sat here and flew it through all that. Alone."] },
+              {
+                x: 22.4,
+                y: 7.2,
+                fa: 0,
+                kind: "inspect",
+                t: [14, 18],
+                say: ["They sat here and flew it through all that. Alone."],
+              },
             ],
             carry: [["stim", 1]],
           }),
@@ -872,7 +918,14 @@
             temper: "reckless",
             in: { t: 19, duties: [{ x: 12.4, y: 7.3, fa: Math.PI / 2, kind: "inspect", t: [99, 99] }] },
             duties: [
-              { x: 12.4, y: 7.3, fa: Math.PI / 2, kind: "inspect", t: [22, 24], say: ["Ration bricks. Two boxes.", "Leave one. ...No. Take both."] },
+              {
+                x: 12.4,
+                y: 7.3,
+                fa: Math.PI / 2,
+                kind: "inspect",
+                t: [22, 24],
+                say: ["Ration bricks. Two boxes.", "Leave one. ...No. Take both."],
+              },
               { x: 14.6, y: 7.3, fa: Math.PI / 2, kind: "inspect", t: [20, 22] },
               { x: 9.6, y: 5.8, fa: Math.PI, kind: "console", t: [14, 16] },
               { x: 17.6, y: 5.7, fa: 0, kind: "inspect", t: [14, 16], say: ["Charts. All the lanes, by hand."] },

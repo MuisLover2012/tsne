@@ -1258,7 +1258,7 @@ you, more so if they were close.
 | 18zg-breaking | their ship comes apart as you come further, never by a clock (`WRECK`, saved as `breaking`; `breakLevel`): blows (`breakQuake`), lamps and cells going dark bay by bay (`FLICKER.nave`, `breakBulbs`), fires and steam (`breakFires`), what falls once you are clear of it (`BREAK_FALLS`). Data `AMBUSH_DATA.breaking` |
 | 18zh-adrift | their hangar breaks loose with you in it (`breakLoose`, `LOOSE`): blasts, the throw, the strap, the wind, what you hold on to, the rest of the ship turning away. Data `AMBUSH_DATA.loose` |
 | 18zi-stranded | adrift (`adriftStart`, `ADR`, saved): the knock and the door, the bottle, the valve, the crank and its lamp, the shelf, where you see what is left, how the story ends (`adrEnding`). Data `AMBUSH_DATA.adrift` |
-| 18zd-taken | boarded: one shot throws you onto the floor of your bridge and you see them take him, awake (`ambBlast`, `ambHoldTick`; what has you now is `AMBU.hold.phase`: thrown, down, flat, up), the way your eyes go (`alongRows`), your hands on the deck (`ambHandAt`), the rack over your legs (`ambRack`, `ambShove`), the one who looks whether you live (`ambWatched`), knocked out (`ambFlat`), put there at once (`ambLeftThere`); data `AMBUSH_DATA.blast` |
+| 18zd-taken | boarded: one shot into your bridge; you go down with your seat, belted, and see them come for him (`ambBlast`, `ambHoldTick`; what has you is `AMBU.hold.phase`: belted, loose), the way your eyes go (`alongRows`), the belt (`ambPull`, `ambBeltHand`), the raid's clock beside whatever you do (`AMBU.raid`, `ambRaidTick`), what is on your bridge (`THING_DOES`: `ambGrab`, `ambBreaker`, `ambSteam`), the torn belt as a choke (`ambStrap`); data `AMBUSH_DATA.blast` and `.ship` |
 | 18y-title | the title over the live docks (`TITLE`), the prologue's lines, Continue (`titleSave`), checkpoints (`CHECK`) |
 | 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeRun`, `lifeDraw`), what they do for each line of a talk with you (`part`, `lifePart`, `partTick`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
@@ -1556,35 +1556,34 @@ flight`) lasts 11 to 25 s of fighting; a bot with no input lasts until the flak.
 At zero hull, or when you gave up, their ship catches her (17o; `ambTaken`; what is said meanwhile: scenes `ambush-snare`, `ambush-yield`) and
 `ambBlast` runs once: the boarding.
 
-**Boarded** (`js/18zd-taken.js`, scene `ambush-blast` in `content/life/ambush.js`, numbers in `AMBUSH_DATA.blast`; 53 s, your head your own all the
+**Boarded** (`js/18zd-taken.js`, scene `ambush-blast` in `content/life/ambush.js`, numbers in `AMBUSH_DATA.blast`; 40 s, your head your own all the
 way). It is your ship: nobody tells you what to do on it. While their lines pull her down the gun on their tower lights up in front of your glass
-(`SNARE.gun`, 17o) and puts one shot into her nose. The white clears and you are in the air, in `runner-boarded`: the console burst open, the seat bent
-back, the glass starred, the ceiling's rack down (props in `js/04o-wrecked.js`), a few dim red pools, the inner doors jammed open. What has you is
-`AMBU.hold.phase`:
-- **Thrown** (`thrown`): your eyes follow `thrown.path` out of the seat, over, under the ceiling and down onto the deck (`P.spin` turns the picture), your
-  own look on top of it. The same hit throws him past you: blown, down on his side by the door, the box sliding to a stop between you.
-- **On the floor of your bridge** (`down`): awake, looking down the ship at him, a little closer than usual (`P.fovK`), your hands flat on the deck before
-  you (`HS.hold`, `ambHandAt`). Look about; forward stretches your left hand out toward him; E shoves at the rack over your legs, twice while he and you
-  talk (it gives a little), the third time only when they have gone.
-- **What you see:** he comes to, props himself on an elbow, sees that you live ("Runner." "Still here."). Boots over your head, sparks at the far lock: "They
-  came for me. Not for you." He drags himself to the box; two come up the ship at a run, haul him off it, throw him down and hold him there. "Where's your
-  runner?" "Dead. Your gun did that." One picks the box up right in front of you ("It's warm."). Every hand on him is a `touch`, his body goes from pose to
-  pose (`body`, 18tb).
-- **One looks whether you live** (`check`): he bends down until his visor fills the picture. Lie still, or turn your eyes slower than `check.slow`, and he
-  says "Not breathing."; move, and he makes sure (`flat`): black, and you come to where you lay with all of them gone. No fail screen.
-- **Taken:** their captain calls, and the two drag him off backwards, his face and one hand to you all the way down the ship.
-- **Up** (`up`): the last shove, onto your knees and into a crouch; nothing holds you any more. The four who stayed are the level's guards, each where the
-  scene left them; the nearest has his back to you, and getting up makes no sound. A save made while you lie there starts from the shot again.
+(`SNARE.gun`, 17o) and puts one shot into her nose: white, the console bursts, the glass stars, the lamps go, sound comes back slowly (`dimBang`).
+- **Down with your seat** (`AMBU.hold.phase` `belted`): its back breaks and you go over with it (`fall.path`), half on your side on your own bridge. You
+  never fly; he does: past you, over the rail, down the hold to the hatch. E pulls at the belt, three times, each gives a little (`belt`); then you are
+  out of it (`loose`), low behind the rail, and nothing holds you any more.
+- **From the rail** you look down the whole ship; looking straight down it brings it closer (`peek`, `P.fovK`) and puts the stealth meter away. The
+  hatch is cut and swings, cold light and smoke, and they step in one by one. Two seize him and throw him down. "Where's your runner?" "Dead. Your gun
+  did that." One takes the box; one asks about the bridge and hears why it is left for last. Then two pick him up, under the arms and at the ankles,
+  and carry him out. The four who stay are the level's guards, each stepping in at his `in.t`. Show yourself or shoot: he is carried out all the
+  same, quicker (`hurry`).
+- **They search the ship** from the stern forward in duties, talking about what they find (`say` on a duty). The first foot is on your stair some 40 s
+  after he is gone, sooner if they hear you. No timer is shown.
+- **What you have up there** (`AMBUSH_DATA.ship`): the footlocker (your gun as the quest `gun` ended; if you lied about carrying one, a stim and no
+  gun), the med box, two wrenches to throw, the breaker board (the hold goes dark and one comes to look), the steam valve (whoever is at the foot of
+  the stair sees nothing for 3 s: `e.blind`, 13c), and the plate against the seat, which hides you from the stair and the rail (the slot by the
+  north lockers is the way in; they can come in too). The belt stays in your hands: from behind it chokes a man who has not seen you, whatever you have learned.
+- Low at the rail nobody below sees you (level key `rails`); a blow does not reach past the edge of a deck (`sameFloor`, 13y). After the last of them
+  she is yours. Go down, and it starts again as he has just been carried out; a save made before that starts from the shot.
 
-The look: dark air with hard light (`air dark`); the emergency light is a few dim pools (`STAGE.red`), the red rim on people is faint
-(`STAGE.rim.redK`). Lamps this close to people stay weak (power .1 to .2, and no `torch at` right beside them): a strong pool washes the shape out of
-everyone. `#ambush=blast` starts it, `#ambush=ship` puts you on the floor after it.
+The look: dark air with hard light (`air dark`); the emergency light is a few dim pools (`STAGE.red`), and their cold lamps stand behind them, so that from
+the rail they are dark against light. `#ambush=blast` starts it, `#ambush=ship` puts you at the rail as he has gone.
 **What you carry** (`js/18za-kit.js`, numbers in `AMBUSH_DATA.kit`): nothing from the demo. You come to with your clothes and your
 cells. The gun stays away until E on the footlocker ("take your sidearm"; the footlocker is out of use while they come aboard, a
 thing's `off`): it is the one you got in the Well (the pawn counter's
 old heavy pistol, or the warden's piece), loaded, with a few spare rounds. The four boarders carry the rest (their `carry` and
 `suit` in the level): each has its gun (the first you take is your second gun, Tab swaps; the next give their charge pack) and
-charge packs, one a stim, one two noise-makers, the heavy one by the lock a weave vest, sealant and a stim, and every one wears a
+charge packs, one a stim, one two noise-makers, the one by the lock a weave vest, sealant and a stim, and every one wears a
 **vac suit**: search the body and take it ("Spacer's soft suit · holds air"; the body is left in its undersuit). Your own hull suit
 hangs in the pawn shop with tag 31, so without theirs the lock stays shut ("No suit. Yours hangs in the pawn shop...", event
 `lockout`); the quest step "Take a vac suit off one of them" marks the nearest body. Going down puts you back with what you came

@@ -97,7 +97,8 @@ function navCell(x, y) {
       for (let u = -r; u <= r; u++) {
         const a = i + u,
           b = j + v;
-        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a] && sameFloor(x, y, (a + 0.5) / NAVR, (b + 0.5) / NAVR)) return b * NW + a;
+        if (a >= 0 && b >= 0 && a < NW && b < NH && !NAV[b * NW + a] && sameFloor(x, y, (a + 0.5) / NAVR, (b + 0.5) / NAVR))
+          return b * NW + a;
       }
   return -1;
 }

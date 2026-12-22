@@ -1471,7 +1471,11 @@ function limpPose(sc, a, s, t) {
       squat: 0,
       hands: [null, null],
       face: { eyes: "shut" },
-      legs: N ? LIMP.legs.map((l, i) => l.map((p, j) => mix3(N.legs[i][j], p, k))) : k > 0.02 ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k))) : null,
+      legs: N
+        ? LIMP.legs.map((l, i) => l.map((p, j) => mix3(N.legs[i][j], p, k)))
+        : k > 0.02
+          ? LIMP.legs.map(l => l.map((p, j) => mix3(j ? [p[0] * 0.55, 0, 2.6] : [p[0] * 0.75, 0.5, 13], p, k)))
+          : null,
       far: true,
     },
     B = actBuild(a, "idle", mixArms(N ? N.arms : ARM_POSES.down, LIMP.arms, k), r(LIMP.head, N ? N.head : undefined), rig, true),
@@ -1499,15 +1503,7 @@ function limpPose(sc, a, s, t) {
   }
   return {
     ...B,
-    place: fitFrame(
-      B.m,
-      pA,
-      pB,
-      lift(ends[0], wA),
-      lift(ends[1], wB),
-      [0, 1, 0],
-      [0, 0, 1],
-    ),
+    place: fitFrame(B.m, pA, pB, lift(ends[0], wA), lift(ends[1], wB), [0, 1, 0], [0, 0, 1]),
   };
 }
 
