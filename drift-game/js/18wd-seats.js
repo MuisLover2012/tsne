@@ -111,13 +111,17 @@ function seatFind() {
 }
 // E: sit, or get up, when nothing else wants it
 on("prompt", A => {
-  if (A.t || CUT.on || INTRO.lock || (TALK.p && SEAT.on)) return;
+  if (CUT.on || INTRO.lock || (TALK.p && SEAT.on)) return;
   if (SEAT.on) {
+    if (A.t) return;
     if (!SEAT.quiet && SEAT.k >= 1) ((A.t = "Get up"), (A.cb = seatUp));
     return;
   }
   const s = seatFind();
-  if (s && !DEAL.id) ((A.t = "Sit"), (A.cb = () => seatSit(s.id)));
+  // a seat right under you comes before talking to somebody further off (the keeper across his counter)
+  const f = CHAT.near,
+    far = f && A.t === "Talk to " + lifeSpeaker(f.L, f.id).name && Math.hypot(f.q.x - P.x, f.q.y - P.y);
+  if (s && (!A.t || far > Math.hypot(s.x - P.x, s.y - P.y) + 0.2)) ((A.t = "Sit"), (A.cb = () => seatSit(s.id)));
 });
 on("reset", () => {
   seatDrop();

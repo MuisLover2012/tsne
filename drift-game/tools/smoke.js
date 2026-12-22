@@ -8472,7 +8472,11 @@ hide people
       off.forEach(f => f());
       return R;
     });
-    check("intro: seats: E sits you on a free stool, the eye low, saved; walking gets you up", Object.values(seats).every(Boolean), seats);
+    check(
+      "intro: seats: E sits you on a free stool, the eye low, saved; walking gets you up",
+      Object.values(seats).every(Boolean),
+      seats,
+    );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
       const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
@@ -8671,78 +8675,108 @@ hide people
       B.let = questOf("bowls").out === "let" && /gone/.test(talk("well-cook", [])[0]);
       introGo("well");
       B.pimGone = lifeOf("pim").hidden;
-      // Kesh's high card: the hand is played out at his table, and ends by what you look at and press E on; the keeper hears of the cheat
+      // the empty bar and Kesh's table (content/quests/bar-cards.js): Imre asks, you follow them into the back, three hands, every end
       const C = R.cards,
-        stand = () => (Object.assign(P, { x: 10.6, y: 6.7, vx: 0, vy: 0 }), sim(0.05)),
-        // run on, looking at a place, until a prompt with that word is there (and press it), or until `done` says so
-        hand = (at, word, done, most = 60) => {
+        until = (f, most = 60) => {
           for (let t = 0; t < most; t += 0.1) {
-            const f = Math.hypot(at[0] - P.x, at[1] - P.y);
-            P.a = Math.atan2(at[1] - P.y, at[0] - P.x);
-            P.pitch = ((at[2] - CHt) * FV) / (RS * f);
+            if (f()) return true;
             sim(0.1);
-            renderWalk(); // (what you look at is read from the camera as it was drawn)
-            sim(1 / 60);
-            if (done && done()) return true;
-            if (word && promptCB && (PROMPT_ASK.t || "").includes(word)) return (promptCB(), true);
           }
           return false;
         },
-        sit = () => {
-          fresh();
-          introGo("dry-cell");
-          stand();
-          talk("q-kesh", ["Deal me in."]);
-          return hand([10.6, 7.1, 0.36], null, () => DEAL.id === "cardsturn") && S.cr === 6;
+        say = w => {
+          if (!until(() => TALK.p)) return false;
+          talkSkip();
+          const i = TALK.opts.findIndex(o => o[0] === w);
+          if (i < 0) return false;
+          talkPick(i);
+          return true;
         },
-        over = () => hand([10.6, 7.15, 0.4], null, () => !DEAL.id),
-        card = [10.56, 7.015, 0.35],
-        deck = [10.71, 7.165, 0.36],
-        wrist = [10.502, 7.185, 0.37];
-      C.sits = sit();
-      C.lost = hand(card, "Turn your card") && over() && questOf("cards").out === "lost" && S.cr === 6;
-      sim(0.6);
-      C.after = lifeOf("kesh").hidden && !lifeOf("keshafter").hidden;
-      sit();
-      // the deck is yours only while he looks away
-      C.watched = !hand(deck, "Take the top one", null, 3);
-      C.cheat =
-        hand(deck, "Take the top one", null, 10) &&
-        hand([10.67, 7.035, 0.36], "Take the cells") &&
-        over() &&
-        questOf("cards").out === "cheat" &&
-        S.cr === 12 && // all six: four up
-        /quick hands/.test(talk("dc-keep", [])[0]);
-      C.once = talk("q-kesh", []).length === 1 && /quick-fingers/.test(talk("q-kesh", [])[0]); // no second hand
-      C.called =
-        sit() &&
-        hand(wrist, "Lift his hand") &&
-        hand([10.67, 7.035, 0.36], "Take the cells") &&
-        over() &&
-        questOf("cards").out === "called" &&
-        S.cr === 10;
-      C.walked =
-        sit() && (Object.assign(P, { x: 10.6, y: 4.4 }), sim(8), questOf("cards").out === "lost" && S.cr === 6 && !DEAL.id);
-      C.left = sit() && (introGo("well"), questOf("cards").out === "lost" && S.cr === 6);
-      C.clean = ["cards", "cardsturn", "cardslost", "cardscheat", "cardscalled", "cardsgone", "keshafter"].every(
-        id => (introGo("dry-cell"), lifeOf(id) && !cutCheck(id, undefined, lifeOf(id).sc).length),
-      );
-      fresh();
-      S.cr = 1;
-      C.broke = /two/.test(talk("q-kesh", ["Deal me in."]).pop()) && !questOf("cards").out && S.cr === 1;
-      C.saved = (() => {
-        questSet("cards", 0, "called");
-        const d = saveData();
-        fresh();
-        applySave(d);
-        return questOf("cards").out === "called";
-      })();
+        room = () => {
+          seatDrop();
+          SEAT.rise = null;
+          emit("newgame");
+          fresh();
+          Object.assign(INTRO, { on: true, step: 5, met: false });
+          introGo("dry-cell");
+          Object.assign(P, { x: 10.6, y: 7.9 });
+        },
+        toTable = () => {
+          room();
+          if (!say("Deal me in.") || !until(() => DEAL.id === "walk_table")) return false;
+          until(() => lifeOf("walk_table").t > 5);
+          Object.assign(P, { x: 12.3, y: 7.3 });
+          until(() => lifeOf("walk_table").gates[0].open);
+          Object.assign(P, { x: 15, y: 7.9 });
+          until(() => !DEAL.id);
+          Object.assign(P, { x: 17, y: 6.9 });
+          return seatSit("card") && until(() => TALK.p) && say("Deal me in.") && until(() => DEAL.id === "bcturn2");
+        },
+        press = t => DEALS[DEAL.id].asks.loop.find(q => q.t === t).on(),
+        gateAt = name => DEAL.id && lifeOf(DEAL.id).gates.some(g => g.name === name && g.there && !g.open),
+        take = name => until(() => gateAt(name)) && lifeGo(DEAL.id, name),
+        first = () => toTable() && (press("Turn your card"), take("take-six")) && until(() => !DEAL.id) && S.cr === 10;
+      const told = [],
+        off = on("barman", d => told.push(d.how));
+      C.lostAll =
+        first() &&
+        say("Lower. Two.") &&
+        until(() => DEAL.id === "bcturn2") &&
+        (press("Turn your card"), until(() => !DEAL.id)) &&
+        say("All of it.") &&
+        until(() => DEAL.id === "bcturnall") &&
+        (press("Turn your card"), take("take-one")) &&
+        until(() => !DEAL.id) &&
+        questOf("cards").out === "lost" &&
+        S.cr === 1;
+      seatUp();
+      sim(1);
+      P.x = 12;
+      sim(0.2);
+      C.back = told.at(-1) === "lost";
+      C.won =
+        first() &&
+        say("Raise. Four.") &&
+        until(() => DEAL.id === "bcturn4") &&
+        (press("Turn your card"), until(() => !DEAL.id)) &&
+        say("All of it.") &&
+        until(() => DEAL.id === "bcturnall") &&
+        (press("Look at his sleeve"), press("Use it (lift his wrist, take it)"), take("face")) &&
+        take("take-six") &&
+        until(() => !DEAL.id) &&
+        questOf("cards").out === "won" &&
+        S.cr === 18;
+      C.out = toTable() && (seatUp(), until(() => !DEAL.id)) && questOf("cards").out === "out" && S.cr === 6;
+      C.gun =
+        toTable() &&
+        until(() => !LIFE_CARDS.looksAway(lifeOf("bcturn2"))) &&
+        (press("Take the top one instead"), BAR.stage === "game") &&
+        (press("Take the top one instead"), say("Hands up.")) &&
+        until(() => told.at(-1) === "gun") &&
+        (emit("manready"), until(() => !DEAL.id)) &&
+        !SEAT.on &&
+        questOf("cards").out === "gun";
+      room();
+      seatSit("chairD");
+      C.waits = say("I'm waiting for someone.") && until(() => told.at(-1) === "wait", 40);
+      room();
+      Object.assign(P, { x: 3, y: 6.5 });
+      C.ignored = until(() => told.at(-1) === "wait", 95);
+      C.loaded = toTable() && (applySave(saveData()), sim(0.5), !BAR.stage && !SEAT.on && !DEAL.id && P.x < 13 && S.cr === 8);
+      off();
+      C.clean = LIFE.list
+        .filter(L => /^(k|cup|pour|imre|walk_|back|deal|bc)/.test(L.id))
+        .every(L => !cutCheck(L.id, undefined, L.sc).filter(w => !/prop|off screen|behind a wall|camera/.test(w.m)).length);
+      seatDrop();
+      SEAT.rise = null;
+      emit("newgame");
+      Object.assign(INTRO, { on: true, step: 5, met: false });
       // overheard talk: the new scenes are in each place, loop, say their lines and pass the cutscene checker
       const T = R.talk;
       for (const [lv, ids] of [
         ["berth-row", ["rentdoor", "convoy"]],
         ["well", ["dark", "berthsold", "rumour"]],
-        ["dry-cell", ["badrun", "kesh"]],
+        ["dry-cell", ["badrun"]],
       ]) {
         introGo(lv);
         T[lv] = ids.every(id => {
@@ -8772,7 +8806,10 @@ hide people
         "side job Orrin's thirty: carry the word to Dace, then hand over his ten, pocket it, or sell Orrin out (Dace leaves)",
       ],
       ["bowls", "side job Two bowls short: shake Pim down for Tamsa, pay for him, or let him run (he leaves)"],
-      ["cards", "side job High card: lose to Kesh fair, cheat him (the keeper hears), or call his card; once only; saved"],
+      [
+        "cards",
+        "High card in the back room: Imre asks, three hands, won, lost, out, the gun, waiting and ignoring, all told by `barman`",
+      ],
       ["talk", "overheard talk: new conversations in Berth Row, the Well and the Dry Cell, looping, checked"],
     ])
       check("intro: " + what, Object.values(side[k]).every(Boolean), side[k]);

@@ -33,11 +33,6 @@ cast kp = ${look.keep} at 8 5.95 face S name "Barkeep" voice old chat dc-keep
 >9    say kp "We're out of the brown."
 >6    say kp "We're always out of the brown."
 28    wait 0.1
-28.2  part cardsee
-28.3  kp look at 10.6 7.3 0.55 over .5
-33.0  kp look free over .5
-33.6  part
-33.6  wait 0.1
 `);
   // a woman asleep on a table, a stub of a lamp by her cheek
   addLifeScene(`
@@ -130,20 +125,6 @@ cast bd = ${look.bar} at 6.75 5.5 face E pose perch+bar name "Orrin" voice mid c
 46.0  part
 46.0  wait 0.05
 `);
-  // a hooded smoker at the leaner's table, on the chair across it from the wall
-  addLifeScene(`
-scene smoker "On the bench"
-cast hd = ${look.hood} at 11.5 5.14 face N pose sit+rest name "Runner" voice high chat dc-smoker
-0     hd loop sit+rest sit+lips sit+rest sit+rest every 1.7
-0     hd feel bored .8
-9     say hd "Ten months. Not one run."
->14   wait 0.1
-26    part cardsee
-26.4  hd look at 10.6 7.3 0.55 over .6
-30.8  hd look free over .5
-31.4  part
-31.4  wait 0.1
-`);
   // someone leaning on the barrel table, waiting for nothing
   addLifeScene(`
 scene leaner "Leaning on a table"
@@ -157,35 +138,30 @@ cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice wo
   // what they say when you talk to them (E; js/18w-chat.js): one to three dry lines, the fleet's voice
   if (typeof addChat === "function") {
     // the keeper takes your cells for a cup (the third item of an answer runs when you pick it, js/18w-chat.js)
-    const cost = 5,
-      grog = () => {
-        if (S.cr < cost) return `That's ${S.cr}. Grog's ${cost}. Come back with the rest.`;
-        S.cr -= cost;
-        sfx("tink", 0.7);
-        toast("-" + cost + " cells: a cup of grog", 2.4);
-        return null; // the answer's own reply: the cup is poured
-      };
-    // once Kesh has been cheated, he has heard (content/quests/intro-side.js); the sidearm quest has a question of its own
+    const pour = () => {
+      if (S.cr < 1) return "That's none. Come back with one.";
+      questCells(-1, "a cup of grog");
+      return null; // the answer's own reply: the cup is poured
+    };
+    // once Kesh has been cheated, he has heard (content/quests/bar-cards.js); the sidearm quest has a question of its own
     addChat("dc-keep", () => ({
       text:
         typeof questOf === "function" && questOf("cards").out === "cheat"
-          ? "Kesh says you've quick hands. Keep them on my counter where I can see them. Grog's five."
-          : "Grog's five cells. Wet, that's all I promise. Cells first.",
+          ? "Kesh says you've quick hands. Keep them on my counter where I can see them. A cell a cup."
+          : "A cell a cup. Wet, that's all I promise. Cells first.",
       opts: [
-        ["Pour me one.", "There. Don't spill it. It's all there is.", grog],
-        ["Who's the man at the counter?", "Cloak, money. I don't ask which first."],
+        ["Pour me one.", "There. Don't spill it. It's all there is.", pour],
+        ["Has anyone asked for a runner?", "Cloak, money, a parcel. He said wait. So wait."],
+        ["Who are the card players?", "Kesh deals. Kesh always wins the last hand. You didn't hear it here."],
+        ["What's through that door?", "Stores. Kegs. Kesh rents the floor when he wants it quiet. It shuts heavy."],
         ...(typeof questOf === "function" && questOf("gun").at && !questOf("gun").out
           ? [
               [
                 "Where does a runner find a sidearm?",
-                "The pawn counter, in the Well, by the north wall. One old piece on a hook. Dear. Or ask who's selling on the plaza, and don't ask where from.",
+                "The pawn counter, in the Well, by the north wall. Dear. Or ask who's selling on the plaza, and don't ask where from.",
               ],
             ]
           : []),
-        [
-          "What is this place?",
-          "The Dry Cell. Bottom of the Well. Runners drink here when they've got cells, and when they haven't.",
-        ],
         ["Not now.", null],
       ],
     }));
@@ -227,7 +203,6 @@ cast ln = ${look.lean} at 11.23 4.9 face E pose leanTable name "Runner" voice wo
     { scene: "sleeper", always: true, loop: true },
     { scene: "cells", always: true, loop: true },
     { scene: "drinker", always: true, loop: true },
-    { scene: "smoker", always: true, loop: true },
     { scene: "leaner", always: true, loop: true },
   ]);
 })();

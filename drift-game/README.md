@@ -1372,11 +1372,12 @@ which (`AMBUSH_DATA.ship.tookBy`). The late-man wait (`late`, `introWaiting`, `i
   to say you never found him and leaves the Well.
 - **Two bowls short**: Tamsa at the noodle counter was paid with a dead cell by Pim, a hungry kid by the west pillar. Shake his last two cells
   out of him for her (a free bowl), pay his two yourself, or tell him to run (he's gone).
-- **High card**: Kesh deals for two cells at the smoker's table. Play fair and lose (the card under his wrist), palm a card and take four (the
-  keeper has heard), or call his card out (he pays two to make you go away). One hand only.
+- **The empty bar and High card** (`content/life/cards-back.js`, `content/quests/bar-cards.js`): sit on a free stool or chair, the keeper
+  comes over ("Cells first"), and Imre asks you to make a fourth in the back room. Three hands (bait, up to you, all or nothing with a
+  crown up Kesh's sleeve): turn your card, palm the deck while he looks away, watch his sleeve, take the pot, talk, or get up. It ends won,
+  lost, out, or with his gun on you; the man in the cloak hears which by the event `barman`.
 People greet you after by how it ended. **Overheard talk** (`content/life/*-talk.js`, timed by `talkLines` in 18w): the rent ("Hob been
-round?") and a convoy at the docks in Berth Row; a ship gone dark, a sold berth and a fusion rumour in the Well; a salvage run gone bad and
-Kesh's table in the Dry Cell.
+round?") and a convoy at the docks in Berth Row; a ship gone dark, a sold berth and a fusion rumour in the Well; a salvage run gone bad in the Dry Cell.
 
 **Quest cards** (`js/18yb-questcard.js`). Nothing stops you and nothing covers the middle of the screen: bare type upper left
 beside a thin line that draws itself. It reads `QUEST_LOG`, so every quest works the same way, story or side job:
