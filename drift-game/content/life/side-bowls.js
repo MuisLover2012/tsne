@@ -130,9 +130,9 @@
       [0, "eye", [58, 46, -112], [-0.2, 0, 0], "open"],
       [0.16, "there", [0, 14, 2], [-0.1, -0.4, 0], "cup"],
       [0.2, "there", [0, 11, 0], [-0.1, -0.5, 0], "cup", "right"],
-      [0.42, "eye", [70, 17, -34], [-0.2, -0.5, 0], "cup", "right"],
-      [0.56, "eye", [52, 16, -24], [0.35, -0.5, 0], "cup", "right"], // the sip
-      [0.66, "eye", [52, 16, -23], [0.45, -0.5, 0], "cup", "right"],
+      [0.42, "eye", [66, 17, -20], [-0.2, -0.5, 0], "cup", "right"],
+      [0.56, "eye", [54, 16, -10], [0.45, -0.5, 0], "cup", "right"], // the sip
+      [0.68, "eye", [53, 16, -8], [0.65, -0.5, 0], "cup", "right"],
       [0.82, "there", [0, 11, 0], [-0.1, -0.5, 0], "cup", "right"],
       [0.84, "there", [0, 13, 1], [-0.1, -0.4, 0], "cup"],
       [1, "eye", [58, 46, -112], [-0.2, 0, 0], "open"],
@@ -141,16 +141,31 @@
       [0, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
       [0.16, "there", [0, -10, 2], [-0.1, 0.4, 0], "cup"],
       [0.2, "there", [0, -6, 0], [-0.1, 0.5, 0], "cup"],
-      [0.42, "eye", [70, -6, -34], [-0.2, 0.5, 0], "cup"],
-      [0.56, "eye", [52, -6, -24], [0.35, 0.5, 0], "cup"],
-      [0.66, "eye", [52, -6, -23], [0.45, 0.5, 0], "cup"],
+      [0.42, "eye", [66, -6, -20], [-0.2, 0.5, 0], "cup"],
+      [0.56, "eye", [54, -6, -10], [0.45, 0.5, 0], "cup"],
+      [0.68, "eye", [53, -6, -8], [0.65, 0.5, 0], "cup"],
       [0.82, "there", [0, -6, 0], [-0.1, 0.5, 0], "cup"],
       [0.84, "there", [0, -9, 1], [-0.1, 0.4, 0], "cup"],
       [1, "eye", [58, -46, -112], [0.2, 0, 0], "open"],
     ],
   };
   // steam off a full bowl and off the pot: wherever one is to be seen in a scene near you
-  const STEAMS = { bowlfull: { up: 0.035, rate: 14 }, noodlepot: { up: 0.055, rate: 16 } };
+  const STEAMS = { bowlfull: { up: 0.035, rate: 16 }, noodlepot: { up: 0.055, rate: 18 } };
+  // (its own kind: paler and a little thicker than a cigarette's wisp, or it is lost against the lit counter)
+  fxBake("noodlesteam", {
+    draw: "smoke",
+    ramp: [
+      [0, 224, 230, 236, 0],
+      [0.1, 224, 230, 236, 0.6],
+      [0.5, 196, 204, 214, 0.3],
+      [1, 170, 180, 192, 0],
+    ],
+    s0: 0.009,
+    s1: 0.085,
+    drag: 0,
+    g: 0,
+    soft: 0.2,
+  });
   on("tick", ({ dt }) => {
     if (LEVEL.id !== "well") return;
     for (const L of LIFE.list) {
@@ -162,12 +177,12 @@
         const q = actorAt(L.sc, id, L.t);
         if (!q.vis) continue;
         const st = (L.steam = L.steam || {})[id] || (L.steam[id] = {});
-        fxJet(st, "wisp", [q.x, q.y, q.z + S.up], [0, 0, 1], [0, 0, 0], dt, {
+        fxJet(st, "noodlesteam", [q.x, q.y, q.z + S.up], [0, 0, 1], [0, 0, 0], dt, {
           rate: S.rate,
           speed: 0.1,
           spread: 0.25,
           life: 1.1,
-          size: 1.1,
+          size: 1.35,
         });
       }
     }
@@ -281,6 +296,7 @@ scene pimrun "Pim runs"${PIM}${NOODLE}
 1.7   pm pose idle
 1.9   pm release L over .3
 1.9   pm lean in 1 over .4
+2.0   focus pm for 3 slow 1 zoom 2.8
 2.0   pm walk to 10.4 9.9, 13 10.4, 14.8 10.2, 15.2 11, 15.3 15.5, 15.3 17.2, 15.4 23.5 speed 1.7
 2.2   pm look free over .4
 2.6   ck look at pm over .3
@@ -348,6 +364,7 @@ cast ev = item bowl at 11.51 15.14 0.469 hidden
 2.35  ev show
 3.6   pm look free over .01
 3.6   pm look at you over .3
+3.7   focus pm for 3.1 slow 1 zoom 5
 5.0   ck nod
 6.0   pm look down over 1
 ${B.stir(0, 6.4)}

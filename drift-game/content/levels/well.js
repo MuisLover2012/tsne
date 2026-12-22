@@ -411,6 +411,9 @@
   for (const [x, y] of GEO.stools) props.push(["barStool", x, y, 0]);
   lamp(11.5, 15.5, 1.1, SHOP.noodle.c, 2, 3.2);
   fx.push({ k: "steam", x: 12.0, y: 15.18, z: 0.75, dir: [0, 0, 1], rate: 10, speed: 0.35, haze: 0 });
+  // a low service lamp on the wall where the plaza's kid sits (content/life/well-talk.js Pim): small and warm, its light stays close
+  props.push(["hoodLamp", 9.06, 9.42, E, 0.66]);
+  lamp(9.62, 9.2, 0.55, [255, 178, 104], 2.4, 1.5);
   // beside the bar in the north wall: the pawn counter's barred windows and door (west), the runners' job boards (east)
   for (const x of [9, 11]) tiles.p.push([x, 2]);
   tiles.O.push([10, 2]); // the pawn counter's door, standing open
