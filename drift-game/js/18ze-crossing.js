@@ -60,6 +60,9 @@ function crossPut() {
   });
   const again = CROSS.again;
   HD.dark = null;
+  CROSS.posts = LAMPS.filter(l => l.fl === "deck")
+    .map(l => [l, PROPS.find(p => Math.hypot(p.x - l.x, p.y - l.y) < 0.1)])
+    .filter(q => q[1]);
   crossBeams(0, false);
   crossSuit();
   yardLeaf("hatch", C.hatch.cell, again ? 1 : 0);
@@ -239,10 +242,18 @@ function crossBreath() {
   CROSS.br = n;
   sfx(n & 1 ? "breathout" : "breathin", HOSTILE || CROSS.st === "lock" ? 1 : 0.55);
 }
+// a lamp post's head goes dark with its light
+function crossHeads() {
+  for (const [l, p] of CROSS.posts) {
+    const out = (l.lv ?? 1) < 0.1;
+    if (out !== !!p.unlit) ((p.unlit = out), (p.mm = (out ? unlitModel : scaledModel)(p.m, p.sc)));
+  }
+}
 on("tick", d => {
   if (!crossHere() || !CROSS.st || P.down > 0) return;
   const C = AMBUSH_DATA.cross;
   crossBreath();
+  crossHeads();
   if (CROSS.st === "battle" || CROSS.st === "shut" || CROSS.st === "in")
     P.unseen = 2; // nobody looks at you now
   else if (HOSTILE && ["ask", "walk"].includes(CROSS.st)) crossFound(CROSS.shot ? "deck-shots" : "deck-seen"); // you gave yourself away
