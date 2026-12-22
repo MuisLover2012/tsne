@@ -189,7 +189,7 @@ cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,
 12.2  hand touch L pilot.armL flat over .4
       mate touch R pilot.armR flat over .4
       hand look ahead over .3
-12.6  pilot body hauled at ${txt(down)} face ${deg(go + Math.PI)} over .5
+12.6  pilot body freed at ${txt(down)} face ${deg(go + Math.PI)} over .5
 13.0  pilot body dragged by mate hand over .7
 ${drag}
 ${gone.toFixed(1)}  hand hide
