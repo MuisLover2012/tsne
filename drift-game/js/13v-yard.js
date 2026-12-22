@@ -474,18 +474,23 @@ function yardCamSpace(at, B, s, base, fk) {
   }
   Object.assign(YC, { hz, fv: fy, s, wide: 1 + w, base, fk });
 }
-// a set of faces in order from the eye (YC.e), by the nearest point of each, so little is painted twice; sorted again once the eye has moved a cell
+// the faces of a set that you can see from the eye (YC.e), by the nearest point of each, so little is painted twice. Worked out again once the
+// eye has moved a cell: what is turned away from you by more than that stays out until then
 function nearFirst(faces) {
   const e = YC.e,
     was = (faces.eye ||= [Infinity, 0, 0]);
-  if (Math.hypot(e[0] - was[0], e[1] - was[1], e[2] - was[2]) < 1) return faces;
+  if (Math.hypot(e[0] - was[0], e[1] - was[1], e[2] - was[2]) < 1) return faces.near;
   set3(was, ...e);
+  faces.near = [];
   for (const f of faces) {
     const d = [e[0] - f.o[0], e[1] - f.o[1], e[2] - f.o[2]],
+      h = dot3(f.n, d),
       off = (axis, l) => ((axis = dot3(axis, d)), axis - clamp(axis, 0, l)); // (how far past its edges you stand)
-    f.far = Math.hypot(dot3(f.n, d), off(f.U, f.lu), off(f.V, f.lv));
+    if (h < -1.01 && !f.two && !f.m.move) continue;
+    f.far = Math.hypot(h, off(f.U, f.lu), off(f.V, f.lv));
+    faces.near.push(f);
   }
-  return faces.sort((a, b) => a.far - b.far);
+  return faces.near.sort((a, b) => a.far - b.far);
 }
 // one face: cut at your eye, projected, and painted pixel by pixel straight from its plane
 function yardFace(f) {
