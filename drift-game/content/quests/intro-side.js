@@ -18,7 +18,10 @@
     d: "Orrin, drunk at the Dry Cell's counter, says Dace owes him thirty cells from a salvage they ran. His legs don't do the ramp any more.",
     steps: [
       ["Find Dace on the plaza, by the parts shop", spot("dc", "dace", "daceten", "dacefive")],
-      ["Bring Dace's cells back to Orrin", spot("bd", "drinker", "orrintwo", "orrinten", "orrinbroke")],
+      [
+        "Bring Dace's cells back to Orrin",
+        spot("bd", "drinker", "orrintwo", "orrinten", "orrinbroke", "orrintwoN", "orrintenN", "orrinbrokeN"),
+      ],
     ],
     outs: {
       straight: "You gave Orrin every cell Dace sent.",
@@ -27,15 +30,19 @@
     },
   });
   // what comes of each answer, played out (content/life/side-orrin.js)
-  addDeal("orrintwo", {
-    from: "drinker",
-    gates: { "take-c": () => void (questSet("orrin", 1), questCells(2, "from Orrin")) },
-  });
-  addDeal("orrinten", {
-    from: "drinker",
-    gates: { "give-a-b": () => void (questCells(-10, "to Orrin"), end("orrin", "straight")) },
-  });
-  addDeal("orrinbroke", { from: "drinker" });
+  // at the bar, one for each side of him you may be standing on (the plain id south of him, N north)
+  const barDeal = id => id + (P.y < 5.5 ? "N" : "");
+  for (const n of ["", "N"]) {
+    addDeal("orrintwo" + n, {
+      from: "drinker",
+      gates: { "take-c": () => void (questSet("orrin", 1), questCells(2, "from Orrin")) },
+    });
+    addDeal("orrinten" + n, {
+      from: "drinker",
+      gates: { "give-a-b": () => void (questCells(-10, "to Orrin"), end("orrin", "straight")) },
+    });
+    addDeal("orrinbroke" + n, { from: "drinker" });
+  }
   addDeal("daceten", {
     from: "dace",
     gates: { ten: () => void (questCells(10, "Orrin's, from Dace"), questSet("orrin", 2)) },
@@ -66,8 +73,12 @@
         text: "You saw him? What did he say?",
         part: "saw",
         opts: [
-          ["He sent ten. Here.", null, () => (short(10) ? "That's not ten. Come back when it is." : void dealPlay("orrinten"))],
-          ["He says he's broke. Nothing.", null, () => void (end("orrin", "pocket"), dealPlay("orrinbroke"))],
+          [
+            "He sent ten. Here.",
+            null,
+            () => (short(10) ? "That's not ten. Come back when it is." : void dealPlay(barDeal("orrinten"))),
+          ],
+          ["He says he's broke. Nothing.", null, () => void (end("orrin", "pocket"), dealPlay(barDeal("orrinbroke")))],
         ],
       };
     if (q.at === 1)
@@ -76,7 +87,7 @@
       text: "Dace. Ran a salvage with me and owes me thirty for it. He's on the plaza by the parts shop. Tell him: thirty, or I tell the collectors who cut the cargo straps.",
       part: "turn",
       opts: [
-        ["I'll tell him.", null, () => void dealPlay("orrintwo")],
+        ["I'll tell him.", null, () => void dealPlay(barDeal("orrintwo"))],
         ["Not my business.", null],
       ],
     };

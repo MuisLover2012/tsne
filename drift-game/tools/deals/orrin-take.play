@@ -2,13 +2,13 @@
 level dry-cell
 quest orrin 0
 cells 5
-at 6.25 6.05
+at 6.4 6.3
 look 6.85 5.55 0.42 over 0.6
 wait 1.5
 talk bd
 pick What turn
 pick I'll tell him
-look 7.04 5.62 0.5 over 0.8
+look 6.92 5.57 0.58 over 0.8
 wait 3.5
 do Take the cells
 wait 1
