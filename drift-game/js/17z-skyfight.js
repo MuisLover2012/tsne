@@ -1,7 +1,7 @@
-// ===== a battle in the sky over the deck you walk on (levels with `hull`, 17x): the Concord's patrol comes for the big ship =====
+// ===== a battle in the sky over the deck you walk on (levels with `hull`, 17y): the Concord's patrol comes for the big ship =====
 // The flow of the crossing (18ze) says what stage it is in and where a run of fire or a ship comes down; this file flies it, draws it
 // and makes its light and its noise. Everything here is in the level's own cells (x east, y south, z up), drawn by the space drawers
-// through deckDraw (17x). Numbers, ships and paths: content/space/deck-battle.js. Close by a ship is painted plate by plate as the
+// through deckDraw (17y). Numbers, ships and paths: content/space/deck-battle.js. Close by a ship is painted plate by plate as the
 // yard is (13v), far off it is plain boxes (17a), farther still a light.
 const SKYF = {
   stage: "", // "" none; "far" flashes among the stars; "lamps" their patrol is close, its lights in a row; "near" over your head; "after" it moves off
@@ -986,7 +986,7 @@ function beamGlare(l, x, y, z) {
     for (const [r, al] of [[46, 0.16], [20, 0.3], [7, 0.8]]) fxBlob(x, y, z, (3 + r * k * k) * RS, SKYG, 215, 232, 255, al * (0.5 + 0.7 * k)); // prettier-ignore
   }
 }
-// the lights it throws on the deck now, for hullLight (17x): the strongest flashes from afar, those on the plates close by, the row's beams
+// the lights it throws on the deck now, for hullLight (17y): the strongest flashes from afar, those on the plates close by, the row's beams
 function skyLights() {
   const out = [],
     L = DECK_BATTLE.line;

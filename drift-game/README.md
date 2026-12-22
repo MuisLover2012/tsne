@@ -1171,14 +1171,13 @@ you, more so if they were close.
 | 17o-snare | the loss: caught by the big ship, not gone: the drive dies, lines bite, you are hauled down onto its deck with the stick in your hand (`snareStart`, `snareTick`, `snarePath`, `snareLines`, `SNARE`), broken off by `snareOff` |
 | 17r-solid | everything out there is solid: ships as balls against boxes, pushed out and sliding (`solidsNear`, `shipPushOut`, `moveSolid`, `foeSolid`), the camera kept clear (`camClear`), `SOLID` |
 | 17s-bighull | a ship far too big to fight: lying dark, hunting, its searchlights, its lamps row by row, solid plates (`BIGS`, `bigLie`, `bigTick`, `bigDraw`, `beamDraw`, `bigHit`, `bigBump`, `bigFlak`); a level whose `bridge.caught` names it has it round your ship (`bigHold`); raiders that pass you first (`passTick`), their trails |
-| 17x-hulldeck | out on a hull on your feet, for a level with `hull`: space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera over the deck (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath; `HD.dark`: when its lamps began to go out |
 | 17t-duel | the ship fight blow by blow: patch kits, wind-ups and openings, the big ships' bar (`DUEL`, `patchKitTick`, `openTick`, `windGlow`, `bossHud`) |
 | 17u-fly | how your runner flies in a fight: the view and the nose (`steerShip`), moving (`moveShip`), lock on and targets (`toggleFocus`, `nextTarget`), the roll (`dodgeShip`), cannon and breaker (`shipGuns`, `breakerTick`), the chase view (`chaseView`), `FLY` |
 | 17v-wing | how enemy ships fly: distance, circling, rolls (`cutterTick`, `wingWish`, `wingRoll`), `WING` |
 | 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), enemies knocked about (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
 | 17x-reel | your ship's stagger when hit: where it struck (`hullPoint`), the pose (`reeled`), the view (`reelLag`, `reelTilt`), dead engines (`reelOut`), bolts glancing off (`glanceOff`), `REEL` |
-| 17x-hulldeck | the open deck of a ship out in space, as a level (`hull` in `their-deck`): its weak pull, the sky from the hull's own place (`hullSky`), the space camera shared with the walking view (`deckDraw`), your breath, and light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam) |
-| 17y-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down (`deckCrash`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`) and its sounds |
+| 17y-hulldeck | out on a hull on your feet, for a level with `hull` (`their-deck`): space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera shared with the walking view (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath, light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam); `HD.dark`: when its lamps began to go out |
+| 17z-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down (`deckCrash`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`) and its sounds |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |
@@ -1580,7 +1579,7 @@ without a wave they come with their guns up. **walk** among the crew at work: yo
 sleeves on your arms: `cross.wear`), so keep your distance, or go round behind the containers and over them. Two cut up what is left of your
 wing (`crossCuts`: torch, sparks, light). **found**: the two find the four you left (or you give yourself away): your gun comes up, the
 tower's two searchlights feel for you (`crossBeams`), who only works here runs and hides (`meek`: no part in a fight, 13c), the rest hunt
-you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17y): nobody cares
+you. **hail**: a patrol of the Concord's calls the dark ship; its lamps go out row by row and they lose you. **battle** (17z): nobody cares
 about you any more. The crew runs for the airlock or hides, the patrol's runs of fire lie across the way you are going (`crossStrafe`: walking
 straight on is the mistake, and there is a second and a quarter to see it), and one of its ships comes down over the middle way. **shut**: the
 airlock shuts before you; hold E at its wheel, both hands on it, for five seconds in all. Runs come up to the door: let go and step aside, the
@@ -1614,7 +1613,7 @@ paid a thousand for both, four hundred for the man alone, nothing for the box al
 the flight opens, and skips what is late. Saved: `launch` (go, or board) and `ended`: a load puts you at the start of that part. The event
 `story` { at: "ended" } comes as you wake at home. Try it with `#ambush=hold` or `#ambush=launch`.
 
-## The battle over their deck (`js/17y-skyfight.js`, numbers in `content/space/deck-battle.js`)
+## The battle over their deck (`js/17z-skyfight.js`, numbers in `content/space/deck-battle.js`)
 
 While you walk over the raiders' big ship, a patrol of the Concord's comes for it. Whoever runs the crossing calls:
 
@@ -1632,7 +1631,7 @@ While you walk over the raiders' big ship, a patrol of the Concord's comes for i
   it. There it lies: solid, for the guards' ways too. `done`: at once.
 
 It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and
-fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17x, about 0.6 ms). There is no air: the
+fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17y, about 0.6 ms). There is no air: the
 sounds are what comes up through your soles, and smoke does not rise, it spreads. Its luck is its own (`skyLuck`): the same battle
 every time it starts, and none of the game's own random numbers used up.
 

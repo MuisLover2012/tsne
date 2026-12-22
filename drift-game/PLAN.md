@@ -150,7 +150,7 @@ Each layer only uses the ones below it.
     - [x] Boarded: their deck round your ship, the man thrown down in front of your hiding place, out of it whenever you like (`18zd-taken`,
       `18tb-bodies`, `ambush-blast`)
     - [ ] The fight as a bullet hell, hard by how you move and not by numbers (thread "Build space flight and combat")
-    - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17x`, `17y`, `13y`)
+    - [x] The crossing over their open deck: in their suit among their crew, then through a battle (`18ze`, `17y`, `17z`, `13y`)
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).

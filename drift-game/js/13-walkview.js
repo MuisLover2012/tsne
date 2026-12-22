@@ -93,11 +93,11 @@ function renderWalk() {
   const CE = (CUR.ceil || 1) - PF;
   if (CUR.out)
     outsideDraw(); // the inside of your ship: the world outside, for her glass (17p)
-  else if (CUR.sky) hullSky(); // out on a hull: space all round you (17x)
+  else if (CUR.sky) hullSky(); // out on a hull: space all round you (17y)
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (LEVEL.yard) yardDraw(); // ships, piers and cranes outside the glass, and big things in the room (13v)
-  if (CUR.sky) deckDraw(skyFightDraw); // what flies over a deck (17y)
+  if (CUR.sky) deckDraw(skyFightDraw); // what flies over a deck (17z)
   if (GLOSS > 0) reflectFloor(CE);
   drawBodies();
   drawDust();
@@ -107,7 +107,7 @@ function renderWalk() {
   drawWorldSprites();
   fxDraw(proj3, FV); // steam, smoke, sparks, flashes, blood and chips (05c-fx), behind whatever is nearer
   walkPost();
-  if (CUR.sky) deckDraw(skyFightGlow); // its fire, its glow and the light it throws on the deck (17y)
+  if (CUR.sky) deckDraw(skyFightGlow); // its fire, its glow and the light it throws on the deck (17z)
   hazeDraw(); // the smoke and steam hanging in the air, now each pixel's depth is known (05d-haze)
   if (KC.on) killPost(cam.tk);
   if (CUT.on)
@@ -322,7 +322,7 @@ function drawWorldSprites() {
 // the floors and ceilings in the rows the walls left open (rx0..rx1, ry0..ry1: the rays at the screen's left and right edges)
 function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
   if (CUR.shell) {
-    const sky = CUR.sky; // the yard's hall is painted over this (13v), or it is the open sky (17x)
+    const sky = CUR.sky; // the yard's hall is painted over this (13v), or it is the open sky (17y)
     for (let i = 0; i < W * H; i++) if (!COVER[i]) FB[i] = sky ? sky[i] : 0;
     return;
   }
@@ -1143,7 +1143,7 @@ function walkPost() {
   hs.sort((a, b) => a.z - b.z);
   POST.halos = hs.slice(0, 14);
   if (CUR.out) POST.halos.push(...outsideGlows()); // the lights outside her glass (17p)
-  if (CUR.sky) POST.halos.push(...hullGlows()); // the lights in the sky over a hull (17x)
+  if (CUR.sky) POST.halos.push(...hullGlows()); // the lights in the sky over a hull (17y)
   if (LEVEL.yard) POST.halos.push(...YARD.glows.sort((a, b) => a.z - b.z).slice(0, 14)); // the lamps outside (13v)
 }
 // lingering lines in the world: beams from energy guns, arcs jumping between guards. pts: [x, y, z] points; c: colour

@@ -10187,7 +10187,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
     await dc.close();
   });
   await section("battle", async () => {
-    // ---- the battle over their open deck (17y-skyfight, content/space/deck-battle.js; its light is 17x hullLight) ----
+    // ---- the battle over their open deck (17z-skyfight, content/space/deck-battle.js; its light is 17y hullLight) ----
     const bc = await ctx(),
       bp = await bc.newPage(),
       berrs = [];

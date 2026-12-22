@@ -1,4 +1,4 @@
-// ===== the battle over their deck: the Concord's patrol comes for the raiders' big ship while you walk on it (js/17y-skyfight.js) =====
+// ===== the battle over their deck: the Concord's patrol comes for the raiders' big ship while you walk on it (js/17z-skyfight.js) =====
 // Places are cells of the level `their-deck` (x east, y south, z up; the deck is 1). A ship is a model of SHIPS, `unit` cells to one
 // of its own. A path is the points a ship flies through at an even pace in `time` seconds; `you`: they count from where you stand when
 // it sets out. The Concord's own boats are the only pale, clean things out here, and their lamps the only cold ones.

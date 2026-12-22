@@ -1,5 +1,5 @@
 // ===== the crossing: out of your own lock and over their open deck on foot, with a battle breaking out over your head =====
-// The way from your boarded ship to theirs (AMBU.stage 3), in the level `their-deck` (content/levels/their-deck.js, 17x: the pull, the
+// The way from your boarded ship to theirs (AMBU.stage 3), in the level `their-deck` (content/levels/their-deck.js, 17y: the pull, the
 // sky, your breath). You wear one of their suits, so from afar you are one of them (13m-disguise). CROSS.st, in order:
 //   lock    in your dark lock: E opens your side hatch, and the air goes
 //   out     the hatch is open; the leap down onto the deck is yours
@@ -11,7 +11,7 @@
 //           deck and one of its ships comes down on it
 //   shut    the airlock shuts before you: you wind it open by hand
 //   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambEnterDeck)
-// The battle itself is 17y (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
+// The battle itself is 17z (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
 const CROSS = { st: "", t: 0, waved: false, again: "", crank: 0, side: 1, beams: null };
 Object.assign(SFX, {
   // your own breath, in the helmet: in, and out
