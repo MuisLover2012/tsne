@@ -1561,15 +1561,17 @@ lamplight as you step in.
 While you walk over the raiders' big ship, a patrol of the Concord's comes for it. Whoever runs the crossing calls:
 
 - **`skyFight(stage)`**: `"far"` glints and thin streaks far ahead, over the containers on the left; `"lamps"` a row of five patrol boats rises
-  behind the containers on the north side in 7 s, three searchlights feel along the deck from the third second on, nobody fires; `"near"` the
-  row fires a volley at the tower over your head and breaks up over the deck, the big ship's six guns wake after 1.6 s, the two raiders
-  parked before the tower lift at 2.6 and 4.4 s, and a ship crosses low over you every two or three seconds; `"after"` it draws off beyond the tower;
-  `""` nothing. Only what `deckStrafe` and `deckCrash` do can hurt you. A level made again, or a checkpoint, clears it: call it again.
+  behind the containers on the north side in 5 s, and from the second second on three searchlights feel about on the plates round you; nobody
+  fires yet; `"near"` the row fires a volley at the tower over your head and breaks up over the deck, the big ship's six guns wake after 1.6 s,
+  the two raiders parked before the tower lift at 2.6 and 4.4 s, and a ship crosses low over you every two or three seconds; `"after"` it draws
+  off beyond the tower; `""` nothing. Only what `deckStrafe` and `deckCrash` do can hurt you. A level made again, or a checkpoint, clears it:
+  call it again.
 - **`deckStrafe({ a, b, w, warn, climb })`**: a patrol boat's run from `a` to `b`, `w` cells wide. For `warn` seconds two rows of cold light race
   along the edges of its strip, then the rounds walk along it at 27 cells a second. What stands higher than the boat's line of fire shelters
   you. `climb`: how steeply it pulls up after it (before the tower).
 - **`deckCrash({ at, rest, turn or fa, done })`**: a burning patrol boat comes down from the north-west (3.1 s), meets the deck `at`, slides
-  to `rest` (2.9 s) and takes along whoever stands in its way. There it lies: solid, for the guards' ways too. `done`: at once.
+  to `rest` (2.9 s) and takes along whoever stands in its way; its searchlight runs ahead over that way while it falls, so you can be out of
+  it. There it lies: solid, for the guards' ways too. `done`: at once.
 
 It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and
 fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17x, about 0.6 ms). There is no air: the

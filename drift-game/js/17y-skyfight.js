@@ -19,6 +19,7 @@ const SKYF = {
   marks: [], // where rounds hit the plates
   flashes: [], // what lights the deck for a moment
   runs: [], // runs of fire over the deck
+  at: [0, 0], // what the row's beams feel about: where you stand, a moment late
   crash: null, // the ship that comes down, and what is left of it
   next: { pass: 0, gun: 0, boom: 0, glim: 0, hit: 0 },
   last: -1, // the pass flown last
@@ -39,7 +40,10 @@ function skyFight(stage) {
   SKYF.stage = stage;
   SKYF.t = 0;
   if (!stage || !SKYF.guns.length) skyClear();
-  if (stage === "lamps") SKYF.line = Array.from({ length: D.line.n }, (_, i) => ({ i, t: -i * 0.55 }));
+  if (stage === "lamps") {
+    SKYF.line = Array.from({ length: D.line.n }, (_, i) => ({ i, t: (i + 1 - D.line.n) * D.line.wait }));
+    SKYF.at = [P.x, P.y];
+  }
   if (stage !== "near") return;
   SKYF.next = { pass: D.passes.first, gun: D.guns.wake, boom: 4.5, glim: 0.4, hit: 0.1 };
   // the row breaks and comes over the deck, the nearest first
@@ -140,6 +144,7 @@ function skyTick(dt) {
     near = SKYF.stage === "near";
   SKYF.t += dt;
   for (const l of SKYF.line) l.t += dt;
+  SKYF.at = SKYF.at.map((v, i) => v + ((i ? P.y : P.x) - v) * Math.min(1, dt * 0.8));
   for (const s of SKYF.ships) skyShipTick(s, dt);
   SKYF.ships = SKYF.ships.filter(s => s.t < s.end);
   for (const g of SKYF.guns) bigGunTick(g, dt);
@@ -316,12 +321,10 @@ function lineAt(l) {
   ];
 }
 // where a beam of the row falls on the deck now
-function beamAt(b, t) {
-  return [
-    b.over[0] + b.sway[0] * Math.sin(t * b.pace[0] + b.ship),
-    b.over[1] + b.sway[1] * Math.sin(t * b.pace[1] + b.ship * 2),
-    DECK_BATTLE.deck,
-  ];
+function beamAt(b) {
+  const L = DECK_BATTLE.line,
+    [x, y] = skyWay(b.way, (Math.max(0, SKYF.t - L.on) / L.loop) % 1);
+  return [SKYF.at[0] + x, SKYF.at[1] + y, DECK_BATTLE.deck];
 }
 
 // ---- the big ship's guns ----
@@ -977,7 +980,7 @@ function skyFightGlow() {
 function beamGlare(l, x, y, z) {
   for (const b of DECK_BATTLE.line.beams) {
     if (b.ship !== l.i) continue;
-    const t = beamAt(b, SKYF.t),
+    const t = beamAt(b),
       off = Math.hypot(t[0] - P.x, t[1] - P.y),
       k = clamp(1.2 - off / 16, 0, 1);
     for (const [r, al] of [[46, 0.16], [20, 0.3], [7, 0.8]]) fxBlob(x, y, z, (3 + r * k * k) * RS, SKYG, 215, 232, 255, al * (0.5 + 0.7 * k)); // prettier-ignore
@@ -1014,15 +1017,15 @@ function skyLights() {
     by.push({ at: toWorld(c.p, c.B, [-7, 0, 3]), r: 15, k: 1.1 + 0.3 * Math.sin(TIME * 11) + 0.2 * Math.sin(TIME * 27) });
   const beams = SKYF.line.length
     ? L.beams
-        .filter(b => SKYF.line[b.ship] && SKYF.line[b.ship].t > L.time * 0.45)
+        .filter(b => SKYF.line[b.ship] && SKYF.t > L.on)
         .map(b => {
           const p = lineAt(SKYF.line[b.ship]);
           p[1] += 2;
           return {
             spot: p,
-            to: beamAt(b, SKYF.t),
+            to: beamAt(b),
             wide: L.spot.wide,
-            k: L.spot.k * clamp((SKYF.line[b.ship].t - L.time * 0.45) / 2, 0, 1),
+            k: L.spot.k * clamp((SKYF.t - L.on) / 0.8, 0, 1),
           };
         })
     : [];

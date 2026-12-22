@@ -56,14 +56,18 @@ const DECK_BATTLE = {
     x: [30, 26], // the first, and how far apart
     from: [-120, -6],
     to: [-40, 26],
-    time: 7, // seconds to rise there
+    time: 5, // seconds to rise there; each a `wait` after the one before it, the one nearest to the tower first
+    wait: 0.35,
     drift: 1.6, // cells a second along the deck
+    // where each beam feels along the deck, round and round in `loop` seconds, from `on` seconds on (cells from where you are, a moment late)
+    on: 1.9,
+    loop: 11,
     beams: [
-      { ship: 1, over: [48, 29], sway: [17, 7], pace: [0.47, 0.71] },
-      { ship: 2, over: [70, 31], sway: [19, 9], pace: [0.41, 0.63] },
-      { ship: 4, over: [92, 29], sway: [15, 11], pace: [0.53, 0.44] },
+      { ship: 2, way: [[25, -10], [12, 0], [1, 1], [-11, 6], [4, 11], [18, 5], [25, -10]] }, // prettier-ignore
+      { ship: 3, way: [[19, 9], [14, -5], [7, -9], [10, 5], [23, 11], [19, 9]] }, // prettier-ignore
+      { ship: 4, way: [[31, -7], [18, -9], [9, -3], [15, 8], [33, 7], [31, -7]] }, // prettier-ignore
     ],
-    spot: { wide: 0.08, k: 5.4 }, // half the beam's angle, and how bright its pool is (shades)
+    spot: { wide: 0.04, k: 3 }, // half the beam's angle, and how bright its pool is (shades)
   },
   // the big ship's own guns, behind the containers on both sides: they fire in pairs, one pair after another
   guns: {
@@ -129,7 +133,7 @@ const DECK_BATTLE = {
     gap: [1.6, 3.1],
     list: [
       { ship: "raider", time: 3.4, after: "patrol", path: [[104, -170, 60], [96, -40, 22], [86, 26, 15], [80, 100, 28], [70, 230, 80]] }, // prettier-ignore
-      { ship: "patrol", you: true, low: true, time: 3.6, path: [[-170, 40, 60], [-70, 9, 17], [0, 0, 9.5], [70, -14, 24], [190, -70, 90]] }, // prettier-ignore
+      { ship: "patrol", you: true, time: 3.6, path: [[-170, 40, 60], [-70, 9, 17], [0, 0, 9.5], [70, -14, 24], [190, -70, 90]] }, // prettier-ignore
       { ship: "raider", you: true, time: 3.4, after: "patrol", path: [[60, 190, 60], [22, 70, 22], [2, 6, 14], [-24, -60, 26], [-70, -190, 80]] }, // prettier-ignore
       { ship: "patrol", time: 4, after: "raider2", path: [[230, -40, 90], [120, -14, 34], [66, 16, 20], [10, 52, 30], [-120, 110, 90]] }, // prettier-ignore
       { ship: "raider2", you: true, time: 3.2, path: [[180, -26, 60], [70, -7, 18], [0, 2, 12], [-70, 14, 24], [-180, 60, 80]] }, // prettier-ignore
