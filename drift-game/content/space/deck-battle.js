@@ -112,8 +112,6 @@ const DECK_BATTLE = {
       { from: 60, to: 71, path: [[36, -150, 60], [61, -50, 26], [71, 0, 12.4], [74.5, 16, 7.6], [79.5, 31, 5.5], [85, 46, 7.8], [89, 62, 12.4], [100, 110, 28], [130, 220, 76]] }, // prettier-ignore
     ],
   },
-  // what is left of it inside a ship (skyRumble): a dull thud far off every so many seconds, how loud, how hard the deck trembles; it fades away over `fade`
-  inside: { every: [4, 9], loud: [0.3, 0.7], shake: [0.035, 0.09], fade: 90 },
   // the raiders that stood parked on either side of the tower
   parked: [
     { ship: "raider", at: [103, 13.5], fa: 180, go: 2.6, path: [[103, 13.5, 3.6], [101, 14, 8], [86, 20, 12], [52, 29, 13], [2, 31, 30], [-130, 10, 90]] }, // prettier-ignore
@@ -206,7 +204,8 @@ const DECK_BATTLE = {
   // a loose stack of containers on its way, 3 high: it ploughs through it and they fly. Each: what it looks like (`k`), how it stood and how it ends
   // up ([x, y, its middle over the deck, then yaw, pitch and roll in degrees]), how far the ship has slid when it is struck (`go`, cells), how long it is on
   // its way (`air`, seconds) and how high it flies (`up`; under 1 it is shoved), how often it turns over (`spin`: yaw, pitch, roll). The way past
-  // stays open on the south side. `half`: how long, wide and high one is, by its middle
+  // stays open on the south side, and none of them ends before the break in the wreck: from the west you see it burn. `half`: how long, wide and high one
+  // is, by its middle
   stack: {
     base: [84, 20, 87, 23],
     half: { box: [2, 1, 0.6], cut: [1, 1, 0.6] },
@@ -255,7 +254,7 @@ const DECK_BATTLE = {
         k: "boxCutB",
         half: "cut",
         at: [87, 23, 1.8, 0],
-        to: [90.3, 30.6, 1, -62, 0, 90],
+        to: [83.3, 26.7, 1, -46, 0, 90],
         go: 3.9,
         air: 2.35,
         up: 6.4,

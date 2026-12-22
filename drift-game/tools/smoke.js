@@ -10361,22 +10361,14 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       }
       r.hp = S.hp;
       skyFight("");
-      // what is left of it inside a ship
-      r.thuds = 0;
-      on("thud", () => r.thuds++);
-      skyRumble();
-      battleSim(16, 62, 31);
-      skyRumble(false);
       return r;
     });
     check(
-      "battle: on two stretches of the way a raider flees low over the deck before you with a patrol boat behind it, and it does not hurt you; the deck is never long without light; inside, thuds go on for a while",
+      "battle: on two stretches of the way a raider flees low over the deck before you with a patrol boat behind it, and it does not hurt you; the deck is never long without light",
       low.came.length === 2 &&
         low.came.every(c => ["raider", "patrol"].every(k => c[k] && c[k][0] > 8 && c[k][0] < 30 && c[k][1] < 9)) &&
         low.hp === 100 &&
-        low.dark < 2 &&
-        low.thuds >= 2 &&
-        low.thuds <= 6,
+        low.dark < 2,
       low,
     );
     const wreck = await bp.evaluate(() => {

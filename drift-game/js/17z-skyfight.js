@@ -1376,28 +1376,6 @@ function skyLights() {
   return [...far, ...by, ...beams];
 }
 
-// ---- what is left of it once you are inside a ship ----
-const SKYR = { t: -1, next: 0 }; // seconds since you came in (under 0: nothing)
-// thuds far off and a light tremble, wherever you are from now on; they grow rarer and fade by themselves. false: stop
-function skyRumble(on = true) {
-  SKYR.t = on ? 0 : -1;
-  SKYR.next = 1.6;
-}
-on("tick", d => {
-  const I = DECK_BATTLE.inside;
-  if (SKYR.t < 0) return;
-  SKYR.t += d.dt;
-  if ((SKYR.next -= d.dt) > 0) return;
-  const left = 1 - SKYR.t / I.fade;
-  if (left <= 0) return skyRumble(false);
-  const k = Math.random();
-  SKYR.next = (I.every[0] + Math.random() * (I.every[1] - I.every[0])) / (0.4 + 0.6 * left);
-  sfx("fargone", (I.loud[0] + k * (I.loud[1] - I.loud[0])) * (0.35 + 0.65 * left));
-  P.shake = Math.max(P.shake, (I.shake[0] + k * (I.shake[1] - I.shake[0])) * (0.3 + 0.7 * left));
-  emit("thud", { k: k * left });
-});
-on("reset", () => skyRumble(false));
-
 // ---- its sounds: no air out here, so all of it comes up through your soles and your suit ----
 Object.assign(SFX, {
   // one of the big guns under your deck
