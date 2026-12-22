@@ -1,0 +1,14 @@
+# pulling the tags off their string: they come round to look
+level shop-pawn
+quest gun 1
+crouch on
+at 3.3 4.2
+look 3.15 3.4 0.5
+wait 1
+do Pull the tags
+wait 1.5
+at 6.0 5.2
+look pawnLook.pk over 0.5
+wait 5
+still looking
+wait 14

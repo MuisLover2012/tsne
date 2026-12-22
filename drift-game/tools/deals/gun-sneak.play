@@ -1,0 +1,25 @@
+# sneaking: wait out of the way, crouch, through the flap while they sit at the console, into the back room, take it
+level shop-pawn
+quest gun 1
+cells 3
+crouch on
+at 6.0 4.6
+look 3.5 1.7 0.45
+wait 24
+still sat
+walk 6.7 4.0
+walk 6.7 2.55
+look 9.7 2.35 0.4
+walk 8.1 2.5
+walk 8.8 2.45
+wait 0.6
+still rack
+do Take the sidearm
+wait 2.6
+still took
+walk 8.0 2.5
+walk 6.7 2.5
+walk 6.65 3.9
+walk 4.5 4.8
+wait 2
+still out

@@ -61,7 +61,7 @@
       // the sidearm from the Well by how you got it (the gun quest's outcome; `none`: a test that skipped the quest): its type
       // and make (js/15a-weapons.js WVARS: 3 the old heavy one off the pawn hook, 0 a warden's), and the spare rounds packed
       // with it in the footlocker
-      gun: { buy: ["pistol", 3, 14], haggle: ["pistol", 3, 14], stolen: ["pistol", 0, 18], none: ["pistol", 3, 14] },
+      gun: { buy: ["pistol", 3, 14], haggle: ["pistol", 3, 14], stolen: ["pistol", 0, 18], backroom: ["pistol", 3, 14], beat: ["pistol", 3, 14], lie: ["pistol", 0, 14], none: ["pistol", 3, 14] },
       // a boarder's gun (their `carry`: sidegun): the first you take is your second gun, the next give only their charge pack
       second: ["smg", 0],
       spare: 6,
@@ -300,6 +300,9 @@
       tookBy: {
         buy: "The pawn counter's old sidearm, packed in the footlocker with a charge pack. Older than the hull. It'll do.",
         haggle: "The pawn counter's old sidearm, eight cells' worth, and a charge pack. It'll do.",
+        backroom: "The pawn keeper's old sidearm, and a charge pack. It left their rack without them. It'll do.",
+        beat: "The pawn keeper's old sidearm, and a charge pack. Your knuckles still remember it.",
+        lie: "A spare sidearm somebody left in the footlocker, and a charge pack. You said you had one. Now you do.",
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
       },
       clear: "Your ship is yours again. Out by the lock, and across their deck.",

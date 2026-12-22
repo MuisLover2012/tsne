@@ -22,12 +22,12 @@
       return LEVEL.id === "shop-pawn" ? lifeSpot("pawnIn", "pk") || lifeSpot(DEAL.id, "pk") : null;
     };
   addDeal("pawnbuy", {
-    from: ["pawnIn", "pawnSold"],
+    from: ["pawnIn", "pawnSold", "pawnRack"],
     gates: { "give-ca-cb": pay("buy"), grab: done("buy") },
     asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
   });
   addDeal("pawnhag", {
-    from: ["pawnIn", "pawnSold"],
+    from: ["pawnIn", "pawnSold", "pawnRack"],
     gates: { "give-ca-cb": pay("haggle"), grab: done("haggle") },
     asks: { grab: [{ t: "Take the sidearm", at: "pgf", hands: "takegun", with: ["oldgun"] }] },
   });
@@ -39,22 +39,35 @@
   addQuest({
     id: "gun",
     n: "A sidearm for the drive",
-    d: "The man at the Dry Cell has a run for you: a ship, a crate, three lanes. He won't take an unarmed runner. The pawn counter by the bar has an old sidearm on a hook, and the Well has other sellers.",
+    d: "The man at the Dry Cell has a run for you: a ship, a crate, three lanes. He won't take an unarmed runner. The pawn keeper by the bar keeps an old sidearm in their back room, and the Well has other sellers.",
     steps: [["Get a sidearm (the pawn counter in the Well)", mark, "well"]],
     outs: {
       buy: "You bought the pawn counter's old sidearm for ten cells.",
       haggle: "You talked the pawn keeper down to eight cells for the old sidearm.",
       stolen: "You bought a warden's sidearm off the books for four cells. It was never his to sell.",
-      lie: "You told the man you were armed. You weren't.",
+      backroom: "You took the old sidearm off the pawn keeper's rack while their back was turned.",
+      beat: "You beat the pawn keeper with your hands and took the old sidearm. Their shop is shut.",
+      lie: "You told him you were armed. You are not.",
     },
   });
+  addChat("well-watch", { text: "Walk on. We are only looking.", opts: [["Right.", null]] });
   // the pawn keeper: the price is ten; with some Nerve it is eight
   addChat("well-pawn", () => {
     const out = Q().out,
       nerve = rankOf("nrv") >= 1;
+    if (!pawnHome()) return { text: "In a moment.", opts: [["Right.", null]] };
+    if (PAWN.won) return { text: "{hurt} You have what you came for. Go.", opts: [["Going.", null]] };
+    if (out === "backroom" && PAWN.shouted)
+      return {
+        text: "{wary} You. Something of mine walked out of here. Know anything?",
+        opts: [
+          ["No.", "Then count your own strings. Out of my light."],
+          ["It's walking with me.", "...Then let it walk. Till somebody asks who sold it."],
+        ],
+      };
     if (out === "buy" || out === "haggle")
       return {
-        text: "Mind the kick. It's older than the hull it hangs in. ...Than it hung in.",
+        text: "Mind the kick. It's older than the hull it hung in.",
         part: "sold",
         opts: [["I will.", null]],
       };
@@ -64,19 +77,21 @@
         part: "pre",
         opts: [
           [
-            "What's on the hook?",
-            "A sidearm. Ten cells. I sell it to someone with a reason. Have you a reason? No. It keeps hanging.",
+            "What's in the back?",
+            "A sidearm. Ten cells. I sell it to someone with a reason. Have you a reason? No. It stays in the back.",
           ],
           ["Nothing.", null],
         ],
       };
     return {
-      text: "Pawn. ...The sidearm? Older than the hull it hangs in. Fires, mostly. Ten cells.",
+      text: PAWN.lost
+        ? "You. Hands on your own side of the ledge. ...The sidearm is still ten."
+        : "Pawn. ...The sidearm? It's in the back. Older than this hull. Fires, mostly. Ten cells.",
       opts: [
         ["Ten cells. Here.", null, pick("buy", "pawnbuy")],
         nerve
           ? ["(Nerve) The grip's cracked. Eight.", null, pick("haggle", "pawnhag")]
-          : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or the hook."],
+          : ["(Nerve) The grip's cracked. Eight.", "Ten. You haggle like a lost kid. Ten, or it stays back there."],
         ["Not now.", null],
       ],
     };
