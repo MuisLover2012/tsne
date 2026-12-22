@@ -87,9 +87,7 @@ on("shipgrazed", ({ at }) => {
   sparkAt(...at, 3, 27, 3, 0.25, [SH.vx, SH.vy, SH.vz]);
   sfx("tink", 0.22);
   if (SH.grazes % STRAIN.mend || !SHIP_ST.spots.length) return;
-  const s = SHIP_ST.spots.reduce((a, b) => (b.dmg > a.dmg ? b : a));
-  s.dmg = Math.max(0, s.dmg - plateHull());
-  if (!s.dmg) SHIP_ST.spots.splice(SHIP_ST.spots.indexOf(s), 1);
+  mendPlates(1); // (17t)
   sfx("clank", 0.5);
   toast("<b>PLATE MENDED</b><br><small>Close passes hold her together</small>", 1);
 });
@@ -103,6 +101,6 @@ function stagTick(t, dt) {
   }
 }
 // damage on a ship, made worse while it's staggered
-const stagMul = t => (t.stagT > 0 ? STRAIN.mul : 1);
+const stagMul = t => (t.stagT > 0 ? STRAIN.mul : t.openT > 0 ? DUEL.open.mul : 1); // (or open after a heavy attack, 17t)
 // the share of its stagger bar a ship has filled (0..1)
 const stagShare = t => (t.stag || 0) / t.stagMax;

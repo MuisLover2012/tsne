@@ -465,11 +465,10 @@ E or Enter shows the whole line at once and the voice stops.
   Past the top the last two come round by turns, denser each time (danger +0.25: more bolts, shorter waits).
   `index.html#ship=ID` flies one fight to try it.
 - **Bullet hell: moving is the fight** (17c `SHIP`, 17k-volleys `VOLLEY`): your hull counts hits, not damage: 8 plates (a
-  fight may set `plates`; the ambush 5). A bolt takes one, a seeker or a hard ram two, a scrape none (`shipHit`), and
+  fight may set `plates`; the ambush 5). A bolt takes one, a seeker or a hard ram into a rock or a hull two (other ships only shove you), a scrape none (`shipHit`), and
   the next bolts pass through you for a second (`mercy`). Only your middle is hit (`core`, 1.1 cells, the small bright mark
   in the chase view); a bolt that passes inside 3 (`graze`) is a graze: 7 EN back, and every 50 mend a plate
-  (`STRAIN.graze`, `mend`). The side slide is sharp (27 a second, there in a blink, `slide`) and a dodge is a hop of
-  about 12 cells. Hits never slow you or take the controls.
+  (`STRAIN.graze`, `mend`). The side slide is sharp (27 a second, there in a blink, `slide`). Hits never slow you or take the controls.
   Bolts are slow orbs (58, `bolt`), each pattern its own colour, at the same pace whatever their ship does. They are aimed
   true at where you're heading, so holding your line gets you hit and changing it doesn't; no gun fires closer than 28
   (`near`), and all guns run 1.35 times their type's pace (`tempo`). Cutters throw fans, sweeps and walls (a 9 by 9 block
@@ -481,8 +480,22 @@ E or Enter shows the whole line at once and the voice stops.
   left-stick click boosts (A next target, X chaff). The pause menu's Controls screen has a Flying tab.
   Check the balance with `node tools/spacefight.js fight ID`: one bot flies straight at them, one weaves (`botWeave`).
   The weaver should win up to the reaver hunt and the straight one mostly lose; after changing a pattern, run it.
+- **The duel** (17t-duel, numbers in `DUEL`): you always have the **roll** (LB / RB, A the way your sticks point, Space, double-tap
+  A / D): a hop of about 14 cells in half a second with a full turn of the ship, and for the first 0.36 s nothing hits you
+  (she glows). It costs 26 EN; Quick boost (Pilot) makes that 30% less and 0.5 s safe. **Focus** (right-stick click or X; on when a
+  fight starts) turns her softly to the target, so you circle and shoot; your own hand on the stick wins at once. D-pad left / right
+  picks the next target. **Patch kits** (d-pad down or R): 3 a flight, 1.2 s, 3 plates; you fly at half speed, can't shoot, and a hit
+  or a roll breaks it off (the kit is kept). **Their side**: fans are light attacks (a flash, then bursts); every other pattern
+  is heavy: it winds up glowing in its own colour, fires, and leaves the ship **open** (yellow brackets, venting: slow, guns quiet, 1.4x
+  damage), times in `VOLLEY.heavy`. At most two ships wind up or fire a heavy at once. A stagger breaks a wind-up off. Ships of 300 hull or
+  more have a bar with their name (`bossHud`).
+- **Everything is solid** (17r-solid, numbers in `SOLID`): rocks, the wreck, haulers, buoys, the station, the fleet's old hulls, the
+  Holdfast, the big ship, hulks and every enemy. A ship is tried as balls along its hull (`shipBalls`) against the thing's own boxes, is
+  pushed out and slides along it (`shipPushOut`); your runner moves in steps of 0.6 cells so no speed gets her through. Only
+  ramming a rock or a hull at 17 a second or more costs plates; another ship just shoves you. Cutters keep out of things too, and the chase camera comes in when something big
+  is in its way (`camClear`).
 - **Energy and stagger** (17i-strain, numbers in `STRAIN`): boost and quick boosts run on EN (100). Boost burns 34 a
-  second, each dodge (LB left / RB right, a quick boost: 0.3 s apart) costs 26; it comes back 42 a second 0.7 s after you stop.
+  second, each roll costs 26; it comes back 42 a second 0.7 s after you stop.
   Run it dry and the engines choke (EN OUT) until it's back to 34. Your hits build stagger on them; it drains once they
   stop for 1.4 s. Fill a cutter's (100, a reaver's 170) and it's STAGGERED for 2.4 s: it drifts and tumbles, can't steer
   or shoot, a lock on it builds three times as fast and it takes 1.8× damage. A yellow bar under the target's hull bar
@@ -1161,7 +1174,9 @@ you, more so if they were close.
 | 17p-bridge | flying from inside a ship you walk: the seat, your head, the world outside in her glass (`BRIDGE`, `bridgeSit`, `bridgeStand`, `bridgeTick`, `outsideDraw`), V out through the canopy (`bridgeSlide`), the light and screens of the helm (`bridgePower`, `glassLight`), her flying herself while you walk |
 | 17q-berth | the hall she lies in, one place for walking and flying: its boxes (`berthHall`, the yard kit `berth`), and in a flight: held, waking, clamps, the great door, the keeper's radio, walls you can scrape (`berthHold`, `berthTo`, `berthTick`, `berthDraw`, `BERTH`) |
 | 17o-snare | the loss: caught by the big ship, not gone: the drive dies, lines bite, you are hauled down onto its deck with the stick in your hand (`snareStart`, `snareTick`, `snarePath`, `snareLines`, `SNARE`), broken off by `snareOff` |
+| 17r-solid | everything out there is solid: ships as balls against boxes, pushed out and sliding (`solidsNear`, `shipPushOut`, `moveSolid`, `foeSolid`), the camera kept clear (`camClear`), `SOLID` |
 | 17s-bighull | a ship far too big to fight: lying dark, hunting, its searchlights, its lamps row by row, solid plates (`BIGS`, `bigLie`, `bigTick`, `bigDraw`, `beamDraw`, `bigHit`, `bigBump`, `bigFlak`); a level whose `bridge.caught` names it has it round your ship (`bigHold`); raiders that pass you first (`passTick`), their trails |
+| 17t-duel | the ship fight blow by blow: the roll, focus, patch kits, wind-ups and openings, the big ships' bar (`DUEL`, `rollStep`, `focusSteer`, `patchKitTick`, `openTick`, `windGlow`, `bossHud`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |

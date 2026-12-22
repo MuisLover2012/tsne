@@ -13,7 +13,6 @@ const FIELD = {
   size: [1.4, 9], // smallest and largest radius
   fuel: 0.2, // share with glowing fuel veins
   far: 900, // drawn out to this far
-  hurt: 2.5, // hull lost per m/s you hit a rock at, above 6 m/s
   wreck: { at: [300, -140, 26], spin: 0.04 },
   lanes: [
     { from: [-500, 700, 160], to: [1400, 640, 120], speed: 9, ship: "hauler" },
@@ -198,45 +197,15 @@ function fieldHit(s, d, step) {
   for (const o of fieldSolids()) {
     const p = o.p;
     if (Math.abs(p[0] - s.x) > o.r + step || Math.abs(p[1] - s.y) > o.r + step) continue;
-    const t = raySphere([s.x, s.y, s.z], d, p, o.r * 0.8);
+    const t = raySphere([s.x, s.y, s.z], d, p, o.r * (o.off ? 1 : 0.8));
     if (t > step) continue;
+    if (o.off && !modelRay(o.M, p, fieldTurn(o), [s.x, s.y, s.z], d, step)) continue; // (the wreck's pieces are long: through the gaps)
     const at = [s.x + d[0] * t, s.y + d[1] * t, s.z + d[2] * t];
     sparkAt(...at, s.big ? 8 : 4, 19, 4, 0.35);
     fxBurst(chipKind(14), ...at, 4, 4, 1.2, { dir: norm3([at[0] - p[0], at[1] - p[1], at[2] - p[2]]), spread: 0.8 });
     return true;
   }
   return false;
-}
-// a ship (or anything with x, y, z, vx, vy, vz) touching a rock: pushed out and bounced off; returns how hard it hit
-function fieldBump(s, pad) {
-  for (const o of fieldSolids()) {
-    const p = o.p,
-      dx = s.x - p[0],
-      dy = s.y - p[1],
-      dz = s.z - p[2],
-      d = Math.hypot(dx, dy, dz),
-      R = o.r * 0.85 + pad;
-    if (d >= R || d < 0.01) continue;
-    const n = [dx / d, dy / d, dz / d],
-      vn = s.vx * n[0] + s.vy * n[1] + s.vz * n[2];
-    s.x += n[0] * (R - d);
-    s.y += n[1] * (R - d);
-    s.z += n[2] * (R - d);
-    if (vn >= 0) return 0;
-    s.vx -= n[0] * vn * 1.5;
-    s.vy -= n[1] * vn * 1.5;
-    s.vz -= n[2] * vn * 1.5;
-    return -vn;
-  }
-  return 0;
-}
-// your runner against the rocks: a scrape, or a real hit if you come in fast
-function shipBumpField() {
-  const v = fieldBump(SH, 1.6);
-  if (v < 1) return;
-  sparkAt(SH.x, SH.y, SH.z, 10 + v, 19, 5, 0.6, [SH.vx, SH.vy, SH.vz]);
-  sfx("impact", Math.min(1, 0.3 + v * 0.04));
-  if (v > 6) shipHit([0, (Math.random() - 0.5) * 2, -0.35], (v - 6) * FIELD.hurt);
 }
 // a cutter's heading bent away from a rock in its way ahead
 function steerClear(e, want) {

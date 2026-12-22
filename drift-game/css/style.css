@@ -1328,3 +1328,12 @@ body #compass { transform: scale(calc(1 + (var(--tS) - 1) * 0.6)); transform-ori
 #looks.lkBuild .lkRows { margin: 8px 0 4px; }
 #lkSide { overflow-y: auto; scrollbar-width: none; }
 .lkDesc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+
+/* a big ship's bar in a ship fight (js/17t-duel.js bossHud): its name, its hull, its stagger under it */
+#shipBoss { left: 50%; top: 26px; transform: translateX(-50%); width: min(calc(56 * var(--vw)), 460px); text-align: center; pointer-events: none; }
+#shipBoss b { display: block; font: 400 13px var(--uMono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--uInk); margin-bottom: 6px; }
+#shipBoss span { display: block; background: var(--uLine); }
+#shipBoss .bt { height: 5px; }
+#shipBoss .st { height: 2px; margin-top: 3px; }
+#shipBoss i { display: block; height: 100%; background: #d8564c; transition: width 0.2s; }
+#shipBoss .st i { background: #f2d16b; }

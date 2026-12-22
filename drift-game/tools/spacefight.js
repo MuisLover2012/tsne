@@ -40,11 +40,16 @@ const duel = ([id, weave]) => {
     sh0 = shipHit,
     yh0 = slugHitsYou;
   let bolt = null;
-  slugHitsYou = (s, d, step) => ((bolt = s), yh0(s, d, step));
+  slugHitsYou = (s, d, step) => {
+    bolt = s;
+    const hit = yh0(s, d, step);
+    bolt = null; // a hit without a round is a ram
+    return hit;
+  };
   shipHit = (a, d, big, from) => {
     const k = big
       ? "seeker"
-      : from
+      : bolt
         ? Object.keys(VOLLEY.rgb).find(k => String(VOLLEY.rgb[k]) === String(bolt.rgb)) || "bolt"
         : "ram";
     const n = platesLeft();

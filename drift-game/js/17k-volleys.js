@@ -11,6 +11,19 @@ const VOLLEY = {
   far: 260, // orbs drawn out to here
   range: 190, // a gun's reach unless it says
   near: 28, // no gun fires closer than this: a bolt you had no time to see is not a dodge
+  heavies: 2, // most ships winding up or firing a heavy pattern at once, so you can read what comes
+  fanWind: 0.25, // a fan is a light attack: a short flash, then its bursts
+  // the heavy ones: [seconds winding up (a gun's own `charge` first), seconds open after it]
+  heavy: {
+    sweep: [0.5, 0.9],
+    wall: [0.8, 1.4],
+    ring: [0.7, 1.4],
+    spiral: [0.8, 1.8],
+    lance: [1, 1.6],
+    mines: [0.5, 0.9],
+    flak: [0.6, 1],
+    homing: [0.7, 1.2],
+  },
   tempo: 1.35, // every gun's cooldown runs this much faster than its type says: there is always something to weave through
   rgb: {
     fan: [255, 80, 70],
@@ -251,7 +264,8 @@ function gunsTick(e, dt, d, off) {
   if (e.gunRun) {
     const r = e.gunRun,
       g = e.guns[r.i],
-      P = PATTERNS[g.p];
+      P = PATTERNS[g.p],
+      done = () => ((e.gunRun = null), openUp(e, g.open ?? VOLLEY.heavy[g.p][1])); // spent: your moment (17t)
     if (r.charge > 0) {
       r.charge -= dt;
       e.flash = Math.max(e.flash, 0.06);
@@ -259,7 +273,7 @@ function gunsTick(e, dt, d, off) {
       if (r.charge <= 0 && P.fire) {
         P.fire(e, g, gunMuzzle(e, g));
         gunSound(g, d);
-        e.gunRun = null;
+        done();
       }
       return;
     }
@@ -267,25 +281,28 @@ function gunsTick(e, dt, d, off) {
     r.t += dt;
     const u = Math.min(1, r.t / (g.len || 0.8));
     P.run(e, g, gunMuzzle(e, g), u, k);
-    if (u >= 1) e.gunRun = null;
+    if (u >= 1) done();
     return;
   }
+  if (e.openT > 0) return;
   e.gt = e.gt || e.guns.map(g => g.cd[0] * (0.5 + Math.random()));
   const seen = clearLine([e.x, e.y, e.z], me);
   for (let i = 0; i < e.guns.length; i++) {
     const g = e.guns[i];
     e.gt[i] -= dt * VOLLEY.tempo * (e.danger || 1) * (g.locked && e.lockOn >= 1 ? 1.6 : 1);
     if (e.gt[i] > 0 || d > (g.range || VOLLEY.range) || d < VOLLEY.near || !seen || (g.nose && off > SHIP.enemyCone)) continue;
+    if (VOLLEY.heavy[g.p] && SF.foes.filter(f => f.gunRun && !f.dead).length >= VOLLEY.heavies) continue; // others are at it
     e.gt[i] = g.cd[0] + Math.random() * (g.cd[1] - g.cd[0]);
     const P = PATTERNS[g.p];
-    if (g.charge || P.run) {
-      e.gunRun = { i, t: 0, charge: g.charge || 0 };
+    if (VOLLEY.heavy[g.p]) {
+      const wind = g.charge || VOLLEY.heavy[g.p][0];
+      e.gunRun = { i, t: 0, charge: wind, wind };
       e.gunS = Math.random() < 0.5 ? -1 : 1;
-      if (g.charge && d < 150) sfx("alert", 0.3);
-      if (!g.charge) gunSound(g, d);
+      if (d < 150) sfx("alert", 0.3);
       return;
     }
-    for (let b = 0; b < (g.burst || 1); b++) e.burstQ = (e.burstQ || []).concat({ i, t: b * 0.1 });
+    for (let b = 0; b < (g.burst || 1); b++) e.burstQ = (e.burstQ || []).concat({ i, t: VOLLEY.fanWind + b * 0.1 });
+    e.flash = Math.max(e.flash, 0.12);
   }
   // bursts: the same gun again a beat later
   if (e.burstQ && e.burstQ.length) {
@@ -297,6 +314,8 @@ function gunsTick(e, dt, d, off) {
     e.burstQ = e.burstQ.filter(q => q.t > 0);
   }
 }
+// a pattern's colour, for its bolts' owner to glow in
+const patternColour = g => VOLLEY.rgb[g.p === "mines" ? "mine" : g.p] || VOLLEY.rgb.fan;
 // a gun's report, close enough to hear
 function gunSound(g, d) {
   if (d < 120) sfx("egun", g.p === "fan" ? 0.2 : 0.45);

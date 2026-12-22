@@ -372,16 +372,22 @@ function laneSky() {
 }
 const LANE_SKY = { near: 1, slide: 0, thin: 0 },
   DARK_SKY = { ...LANE_SKY, thin: 1 };
+// where the Holdfast lies now (it slides astern on the long burn), and how it is turned
+const holdPlace = () => {
+    const at = laneOf().holdfast.at;
+    return [at[0] - LANE.off, at[1], at[2]];
+  },
+  holdBasis = () => basis3(laneOf().holdfast.yaw, 0);
 // the Holdfast, the buoys and their lamps; returns glows for the bloom
 function laneDraw() {
   const D = laneOf(),
     halos = [];
   if (!LANE.on || !D) return halos;
   const H = D.holdfast,
-    c = [H.at[0] - LANE.off, H.at[1], H.at[2]],
+    c = holdPlace(),
     far = Math.hypot(c[0] - EC.x, c[1] - EC.y, c[2] - EC.z);
   if (far < LANE.gone && inView(c, H.len * 0.6))
-    drawModel(LANE.M, c, basis3(H.yaw, 0), { dark: LANE.look.dark + far / LANE.gone, time: TIME });
+    drawModel(LANE.M, c, holdBasis(), { dark: LANE.look.dark + far / LANE.gone, time: TIME });
   // the buoys, every `step` along the lane: lit ones, then dead ones, then none
   const N = D.burn,
     Y = D.buoys,

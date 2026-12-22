@@ -182,6 +182,7 @@
       slide: 1.2, // seconds after that
       hull: 50, // her hull here (SHIP.max, 400, in other fights): she is a freighter's runner, not a fighter
       plates: 5, // ...and it holds 5 hits (8 in other fights): every bolt that finds her middle takes one, however hard
+      patches: 1, // patch kits (3 in other fights; js/17t-duel.js)
       mercy: 1.2, // after a hit the next bolts pass through this long (SHIP.mercy, 1 s): a volley costs one plate, not all of them
       // what the hits tear off: under this share of her hull a part of her is shot off (SHIPS.runner.spots; js/17g-spacefx.js shipShed):
       // the first hit takes a gun, the third an engine
@@ -339,6 +340,7 @@
     hull: AMBUSH_DATA.flight.hull,
     plates: AMBUSH_DATA.flight.plates,
     mercy: AMBUSH_DATA.flight.mercy,
+    patches: AMBUSH_DATA.flight.patches,
     ships: [
       // (all of them come off their big ship: `from`, a place on it; the first two go past you, one on each side)
       { type: "cutter", model: "raider", from: [34, -9, 3], pass: -1, skill: 0.85 },

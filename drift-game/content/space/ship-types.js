@@ -1,15 +1,16 @@
 // Enemy ship types: how each flies and what it fires. A ship fight (cutter-raid.js and the rest) names a type for each
 // ship and may change any number for that one ship. Read by js/17c-flight.js (shipFightArrive) and js/17k-volleys.js.
-// model: a model in SHIPS (js/18p-cutspace.js) · hull · speed / turn: times a cutter's · stag: how much stagger fills
+// n: its name · model: a model in SHIPS (js/18p-cutspace.js) · hull · speed / turn: times a cutter's · stag: how much stagger fills
 // it · boom: how big it breaks up · temper: its job in a wing (push, flank, hang: js/13o-temper.js) · skill 0..1 ·
 // chaff, seekers, salvo · guns: a list of patterns (js/17k-volleys.js PATTERNS), each with cd: [shortest, longest]
 // seconds between shots and its own numbers; nose: only while you're in its nose cone; turret: fires from its turret;
-// charge: seconds of glowing first; burst: shots a beat apart; locked: fires faster once it has a lock on you; dmg.
+// charge: seconds winding up, open: seconds spent after it (both have defaults per pattern, 17k VOLLEY.heavy); burst: shots a beat apart; locked: fires faster once it has a lock on you; dmg.
 // fan n (n2 locked) gap speed · sweep n len arc · wall n hole gap speed · ring n:[..] r:[..] speed · spiral len rate
 // arms:[..] r:[..] spin:[..] speed · lance n len speed · mines n spread speed life · flak n pop bits speed · homing n
 // speed turn life
 addShipType({
   id: "dart",
+  n: "Dart",
   model: "dart",
   hull: 45,
   speed: 1.1,
@@ -23,6 +24,7 @@ addShipType({
 });
 addShipType({
   id: "cutter",
+  n: "Cutter",
   model: "cutter",
   hull: 190,
   temper: "steady",
@@ -36,6 +38,7 @@ addShipType({
 });
 addShipType({
   id: "lancer",
+  n: "Lancer",
   model: "lancer",
   hull: 150,
   speed: 0.8,
@@ -51,6 +54,7 @@ addShipType({
 });
 addShipType({
   id: "hornet",
+  n: "Hornet",
   model: "hornet",
   hull: 240,
   speed: 0.9,
@@ -67,6 +71,7 @@ addShipType({
 });
 addShipType({
   id: "reaver",
+  n: "Reaver",
   model: "reaver",
   hull: 320,
   stag: 170,
@@ -84,6 +89,7 @@ addShipType({
 });
 addShipType({
   id: "warden",
+  n: "Warden",
   model: "warden",
   hull: 900,
   speed: 0.55,

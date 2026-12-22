@@ -250,32 +250,6 @@ function bigHit(s, d, step) {
   if (s.mine) fxBurst(chipKind(15), ...at, 3, 5, 1.2, { base: BIG.v });
   return true;
 }
-// your runner against its plates: pushed out where it is nearest, and thrown off
-function bigBump() {
-  if (!BIG.on || BIG.st === "take" || Math.hypot(SH.x - BIG.x, SH.y - BIG.y, SH.z - BIG.z) > 58) return;
-  const p = bigIn([SH.x, SH.y, SH.z]),
-    r = 1.7;
-  for (const b of bigSolid().boxes) {
-    const out = [b[0] - r - p[0], p[0] - b[1] - r, b[2] - r - p[1], p[1] - b[3] - r, b[4] - r - p[2], p[2] - b[5] - r],
-      i = out.indexOf(Math.max(...out));
-    if (out[i] >= 0) continue; // clear of this one
-    const ax = i >> 1,
-      sg = i & 1 ? 1 : -1,
-      n = [BIG.B.f, BIG.B.r, BIG.B.u][ax].map(v => v * sg),
-      vn = (SH.vx - BIG.v[0]) * n[0] + (SH.vy - BIG.v[1]) * n[1] + (SH.vz - BIG.v[2]) * n[2];
-    SH.x -= n[0] * out[i];
-    SH.y -= n[1] * out[i];
-    SH.z -= n[2] * out[i];
-    p[ax] -= sg * out[i];
-    if (vn >= 0) continue;
-    SH.vx -= n[0] * vn * 1.5;
-    SH.vy -= n[1] * vn * 1.5;
-    SH.vz -= n[2] * vn * 1.5;
-    sparkAt(SH.x - n[0], SH.y - n[1], SH.z - n[2], 12, 19, 5, 0.6, [SH.vx, SH.vy, SH.vz]);
-    sfx("impact", Math.min(1, 0.3 - vn * 0.03));
-    if (vn < -14) shipHit([0, (Math.random() - 0.5) * 2, -0.35], (-vn - 14) * 1.5);
-  }
-}
 // a cutter's heading bent up and away while its own big ship is close ahead (17h steerClear)
 function bigClear(e, want) {
   if (!BIG.on) return want;
@@ -520,6 +494,7 @@ function bigLaunch(e) {
   [e.vx, e.vy, e.vz] = BIG.v.map((v, i) => v + BIG.B.u[i] * 14 + BIG.B.f[i] * 16);
   e.B = squareUp({ f: norm3([SH.x - e.x, SH.y - e.y, SH.z - e.z]), u: [0, 0, 1], r: [0, 0, 0] });
   e.from = null;
+  e.clearT = 2.5; // (its own ship lets it off first, 17r)
 }
 // a raider with `pass` (-1 left, 1 right) comes straight at you and goes past close by before it fights: its wash shakes you. True while it does
 const PASS = { by: 5.6, over: 1.1, speed: 74, turn: 2.6, shake: 0.5, most: 9 };

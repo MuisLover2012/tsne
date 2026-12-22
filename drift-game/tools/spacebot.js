@@ -62,6 +62,9 @@ function botWeave(tt, state) {
     if (ways[0][1] < SHIP.core + 0.4) dodgeShip(state.way || 1);
   }
   PAD.ship.mx = state.way;
+  // hurt, and the target is open or far: a patch
+  if (platesLeft() <= shipPlates() - DUEL.patch.plates && SH.tgt && (SH.tgt.openT > 0 || SH.tgt.stagT > 0 || room(0) > 6))
+    patchStart();
 }
 function botEva(tt) {
   keys.KeyJ = false;
