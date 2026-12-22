@@ -208,13 +208,13 @@ const DECK_BATTLE = {
   // its way (`air`, seconds) and how high it flies (`up`; under 1 it is shoved), how often it turns over (`spin`: yaw, pitch, roll). The way past
   // stays open on the south side. `half`: how long, wide and high one is, by its middle
   stack: {
-    base: [84, 21, 87, 24],
+    base: [84, 20, 87, 23],
     half: { box: [2, 1, 0.6], cut: [1, 1, 0.6] },
     list: [
       {
         k: "boxGrey",
         half: "box",
-        at: [86, 22, 0.6, 0],
+        at: [86, 21, 0.6, 0],
         to: [94.2, 19.4, 0.6, 38, 0, 0],
         go: 3.4,
         air: 1.25,
@@ -224,7 +224,7 @@ const DECK_BATTLE = {
       {
         k: "boxRust",
         half: "box",
-        at: [86, 24, 0.6, 0],
+        at: [86, 23, 0.6, 0],
         to: [97.4, 22.4, 0.6, 58, 0, 0],
         go: 3.4,
         air: 1.5,
@@ -234,7 +234,7 @@ const DECK_BATTLE = {
       {
         k: "boxTeal",
         half: "box",
-        at: [86.1, 22.05, 1.8, 2],
+        at: [86.1, 21.05, 1.8, 2],
         to: [101.6, 17.4, 1, -18, 0, 90],
         go: 3.7,
         air: 1.5,
@@ -244,7 +244,7 @@ const DECK_BATTLE = {
       {
         k: "boxCutA",
         half: "cut",
-        at: [85, 24, 1.8, 0],
+        at: [85, 23, 1.8, 0],
         to: [87.5, 27.6, 0.6, 205, 0, 0],
         go: 3.9,
         air: 2.15,
@@ -254,7 +254,7 @@ const DECK_BATTLE = {
       {
         k: "boxCutB",
         half: "cut",
-        at: [87, 24, 1.8, 0],
+        at: [87, 23, 1.8, 0],
         to: [90.3, 30.6, 1, -62, 0, 90],
         go: 3.9,
         air: 2.35,
@@ -264,7 +264,7 @@ const DECK_BATTLE = {
       {
         k: "boxGrey",
         half: "box",
-        at: [85.8, 22.4, 3, 8],
+        at: [85.8, 21.4, 3, 8],
         to: [94.7, 18.9, 1.8, -24, 0, 0],
         go: 4.1,
         air: 1.75,

@@ -10351,7 +10351,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         where = { at: [73, 17], rest: [96, 30], turn: 20 },
         r = {},
         same = () => fh.every((v, i) => v === CUR.fh[i]) && nav.every((v, i) => v === NAV[i]);
-      r.stood = riseAt(84.5, 21.5) > 4 && riseAt(84.5, 24.5) > 3;
+      r.stood = riseAt(84.5, 21.5) > 4 && riseAt(84.5, 23.5) > 3;
       deckCrash(where);
       battleSim(1, 60, 40);
       r.falling = SKYF.crash.cells === null && same();
@@ -10370,7 +10370,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.by =
         riseAt(by.x, by.y) < DECK_BATTLE.deck + 0.3 &&
         SKYF.crash.cells.some(i => Math.hypot((i % MW) + 0.5 - by.x, ((i / MW) | 0) + 0.5 - by.y) < 2);
-      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(84.5, 24.5) < DECK_BATTLE.deck + 0.3 && riseAt(94.2, 19.4) > 2;
+      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(84.5, 23.5) < DECK_BATTLE.deck + 0.3 && riseAt(94.2, 19.4) > 2;
       const open = (x, y) => !solid(x + 0.5, y + 0.5) && riseAt(x + 0.5, y + 0.5) < DECK_BATTLE.deck + 0.3,
         seen = new Set(["70 31"]);
       for (const c of seen) {
