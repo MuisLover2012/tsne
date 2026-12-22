@@ -6103,6 +6103,7 @@ hide people
       Object.assign(ARK, { traded: true, gone: true });
       put(44.6, 24.5);
       step(60 * 4);
+      r.people = PASSER.list.length >= 12 && PASSER.run && PASSER.list.some(o => o.mv) && lifeOf('camp-pack').turned === true; // (they drop it and run)
       r.further = WRECK.at >= 4 && FLICKER.nave(0, 3) === 0;
       r.loose = WRECK.fallen.loose === 1 && CUR.fh[9 * MW + 28] === 4.5;
       put(60, 10.2);

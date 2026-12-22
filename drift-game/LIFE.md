@@ -32,6 +32,8 @@ and the level file says `life: "berth-row"`.
   (`lifeStart("name")`, or `emit("life", { name })`). Until it starts, the people stand where the cast lines put them.
 - **Ending:** a scene plays once and stays as its last moment left it (people inside a room behind a shut door, the door shut).
   `loop: true` starts it over at its end: the script must finish where it began. Finished scenes are kept in the save.
+- **When things change:** a `loop` scene with `after: "other"` (or a function that names one) does not go round again once `lifeTurn()` was called: it hurries to its
+  end and goes on as that scene (an `event` one that begins just as the round one ends). The camp in the raiders' ship runs for the door that way.
 - **Times:** use absolute times (`2.5 say ...`) rather than `>` chains: a life scene should be as long as it needs to be, and
   one that starts when you are 8 cells away must reach its point (a shove) while you are looking. Say lines `for` a time.
 - **Doors:** `door X Y shut|open|auto [over D]` holds a door (a `hold` on `DOORS[key]`, 13a doorTick) and leaves it so when the

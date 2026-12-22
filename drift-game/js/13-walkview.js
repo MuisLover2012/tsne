@@ -261,6 +261,7 @@ function drawBodies() {
   for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
   for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
   if (CUT.on) drawCast();
+  passersDraw(); // those who only go about (13ja)
   lifeDraw(); // people playing out little scenes in the world (18v)
   VMARK = false;
 }

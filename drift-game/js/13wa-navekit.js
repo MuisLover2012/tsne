@@ -229,7 +229,7 @@ Object.assign(YARD_KIT, {
           if (m < 0.4 && z > a - 0.22 && z < b + 0.22) return m > 0.33 || z < a - 0.14 || z > b + 0.14 ? [13, 0.3] : [0, 0.2];
       if (z % 0.92 < 0.05) return [0, 0.6];
       if (!slot && m < 0.3 && z % 2.76 > 1.4 && z % 2.76 < 2.5) return (z * 5) % 1 < 0.4 ? [0, 0.5] : [15, 0.1]; // vents
-      return old > 0.73 ? [3, 1.9 + run] : [(Math.floor(z / 0.92) + k) % 3 ? 14 : 15, 0.2 + run + (old - 0.5) * 1.3];
+      return run > 0.75 ? [3, 2.2 + run * 0.4] : [(Math.floor(z / 0.92) + k) % 3 ? 14 : 15, 0.2 + run + (old - 0.5) * 1.3];
     };
     B.push([r - 0.01, r, -half(r), half(r), 0.5, high - 1.4, 14, "plate", 2, { d: 0, s: 1, px: 14, paint, only: "x+" }]);
     for (const h of HOOPS) band(r - 0.05, r + 0.17, h, h + 0.34, 13, "plate", 0.9);

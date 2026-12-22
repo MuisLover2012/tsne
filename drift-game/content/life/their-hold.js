@@ -18,6 +18,13 @@
       c: L({ suit: 2, dark: 15, skin: 12, hair: 7, style: "short", acc: 14 }),
       d: L({ suit: 14, dark: 0, skin: 3, hair: 0, style: "short", acc: 4 }),
     },
+    // they slide to the edge of what they sit on before they get up (or their shins go through it): from one spot to another over d seconds
+    scoot = (id, t, [x0, y0], [x1, y1], d) =>
+      Array.from(
+        { length: 10 },
+        (_, i) =>
+          `${(t + (d * i) / 9).toFixed(2)}  ${id} at ${(x0 + ((x1 - x0) * (i + 1)) / 10).toFixed(3)} ${(y0 + ((y1 - y0) * (i + 1)) / 10).toFixed(3)}`,
+      ).join("\n"),
     cast = (id, who, at, more = "") => `cast ${id} = ${WHO[who]} at ${at} ${more}`;
 
   // ---- by the last lamp ----
@@ -65,8 +72,9 @@ ${bay}
 0     man feel hurt .4
       nesh feel tired .4
 0.1   nesh walk to 58.5 3.1 over .9 face E
-0.8   man walk to 59.28 3.17 over .8 face SW
+${scoot("man", 0.4, [59.485, 2.965], [59.37, 3.08], 0.5)}
 0.95  man pose idle over .9
+1     man walk to 59.28 3.17 over .7 face SW
 2.1   man hide
 2.11  wait .01
 `);
@@ -205,7 +213,193 @@ cast roll = item bundle at 33 9.6 0
       b walk to 32.2 10 over .3 face E
 26    wait .1
 `);
-  const crowd = { loop: true, always: true, see: 36 };
+  // ---- in the camp on the floor, along the street ----
+  // two by a bed: one ties up what goes, the other says what doesn't
+  addLifeScene(`
+scene camp-pack "What goes and what stays"
+${cast("a", "b", "16.5 25.55 face S pose crouch", 'name "A woman tying a bundle" voice woman')}
+${cast("b", "d", "17.75 25.45 face SW", 'name "Someone with a coat" voice low')}
+cast roll = item bundle at 16.5 25.86 0
+0     a feel tense .5
+      b feel tired .5
+${talkLines(
+  1.5,
+  [
+    ["a", "One bundle each. That's the rule."],
+    ["b", "That's my mother's coat."],
+    ["a", "Then wear it."],
+    ["b", "I'm wearing it."],
+    ["a", "Then it isn't in the bundle, is it. Hold this end."],
+  ],
+  7,
+)}
+`);
+  // someone who won't leave a bed, and someone who has asked three times
+  addLifeScene(`
+scene camp-stay "Not again"
+${cast("old", "ode", "24.4 25.75 face N pose sit", 'name "Someone who won\'t get up" voice oldwoman chat camp-stay')}
+${cast("b", "a", "24.4 25.2 face S pose crouch", 'name "A grandchild" voice low')}
+0     old feel tired .6
+      b feel sad .5
+      old look at b
+${talkLines(
+  2,
+  [
+    ["b", "Everybody's going up to the door. Please."],
+    ["old", "I've moved eleven times. This is the bed I like."],
+    ["b", "The floor is shaking."],
+    ["old", "It shook when I was born, dear. Sit down. Eat something."],
+    ["old", "!shake"],
+    ["b", "I'll ask you again in a minute."],
+    ["old", "I'll be here."],
+  ],
+  9,
+)}
+`);
+  // names off a list, on a crate where the ways meet; they answer from the beds
+  addLifeScene(`
+scene camp-names "Names"
+${cast("a", "c", "29.6 22.3 face W", 'name "Someone with a list" voice woman')}
+${cast("b", "a", "28.2 22 face E", 'name "Someone who waits" voice low')}
+0     a feel tense .5
+      b feel afraid .4
+0.4   a pose think over .6
+${talkLines(
+  1.5,
+  [
+    ["a", "Tesk? Is Tesk here?"],
+    ["b", "Here! With the little one!"],
+    ["a", "Two. Good. Marrow?"],
+    ["a", "!lookaround"],
+    ["a", "Marrow! Has anyone seen Marrow?"],
+    ["b", "Went back for the lamp oil."],
+    ["a", "Of course. Of course that's where they went."],
+  ],
+  8,
+)}
+`);
+  // taking the washing in: you don't leave wet things for the dark
+  addLifeScene(`
+scene camp-wash "Washing"
+${cast("a", "b", "12.2 18.88 face N", 'name "Someone at the washing line" voice woman')}
+0     a feel tired .5
+1     a touch both 12.2 18.68 .62 over .9
+2.8   a release both over .7
+4     a walk to 12.9 18.88 over 1.1 face N
+6     a touch both 12.9 18.68 .62 over .9
+7.8   a release both over .7
+8.6   say a "Still wet. It was always going to be still wet." for 2.6
+12    a walk to 12.2 18.88 over 1.1 face N
+15    wait .1
+`);
+  // up the street with a bundle to the heap by the great door, and back for the next
+  addLifeScene(`
+scene camp-haul "One more"
+${cast("a", "d", "44.4 23.4 face E", 'name "Someone with a bundle" voice low')}
+${cast("b", "b", "42.8 24.5 face E", 'name "Someone with a bundle" voice woman')}
+cast r1 = item bundle at 44.4 23.4 0
+cast r2 = item bundle at 42.8 24.5 0
+0     a hold r1 chest
+      b hold r2 chest
+      a feel tense .4
+      b feel tired .5
+0.3   a walk to 58 23.3, 69.6 23.2, 70.9 22.4 speed 1.5
+0.5   b walk to 58 24.6, 69.9 24.7, 70.9 25.5 speed 1.4
+4     say b "How many more after this?" for 2
+6.5   say a "Don't count them. Carry them." for 2
+20    a put r1 at 71.4 22.2 0 over 1.2
+21.4  r1 hide
+22    b put r2 at 71.35 25.7 0 over 1.2
+23.4  r2 hide
+22    a walk to 69.6 23.2, 58 23.2, 44.4 23.4 speed 1.7 face E
+24    b walk to 69.9 24.7, 58 24.6, 42.8 24.5 speed 1.6 face E
+44    wait .1
+`);
+  // ---- and when it all comes down (`after` in the list below): up and to the great door, by the north side of the drum or the south ----
+  const NORTH = "29 19.6, 29.6 18.5, 41 18.4, 46.8 19.4, 56 19.3",
+    SOUTH = "28.8 27, 29.4 29.6, 41 29.6, 46.8 30, 56 30";
+  addLifeScene(`
+scene camp-pack-run "Leave the coat"
+${cast("a", "b", "16.5 25.55 face S pose crouch", 'name "A woman with a bundle" voice woman')}
+${cast("b", "d", "17.75 25.45 face SW", 'name "Someone with a coat" voice low')}
+cast roll = item bundle at 16.5 25.86 0
+0     a feel afraid .7
+      b feel afraid .6
+0.1   b react startle
+0.4   a take roll chest over 1.2
+1     say a "Leave it. Leave it all. RUN!" for 1.6
+1.7   a pose idle over .5
+2.3   a run to 20 24.6, 27.6 25, ${SOUTH}, 70.2 29.9 speed 2.4
+2     b run to 20 24.9, 27.6 25.3, ${SOUTH}, 69.4 30.6 speed 2.6
+27    a feel afraid .8
+30    wait .1
+`);
+  addLifeScene(`
+scene camp-names-run "Never mind the list"
+${cast("a", "c", "29.6 22.3 face W", 'name "Someone with a list" voice woman')}
+${cast("b", "a", "28.2 22 face E", 'name "Someone who waits" voice low')}
+0     a feel afraid .6
+      b feel afraid .8
+0.1   a react startle
+0.6   say a "To the door! Everyone, the door! Never mind the list!" for 2.2
+1     a pose wave over .4
+2.6   a pose idle over .4
+1.2   b run to 28.6 20.4, ${NORTH}, 69.6 19.2 speed 2.6
+3.2   a run to ${NORTH}, 68.8 18.6 speed 2.3
+24    wait .1
+`);
+  addLifeScene(`
+scene camp-wash-run "Leave the washing"
+${cast("a", "b", "12.2 18.88 face N", 'name "Someone at the washing line" voice woman')}
+0     a feel afraid .7
+0.1   a react startle
+0.8   a run to 15 19, 24 19.2, ${NORTH.slice(9)}, 71 17.9 speed 2.5
+27    wait .1
+`);
+  addLifeScene(`
+scene camp-haul-run "The last of it"
+${cast("a", "d", "44.4 23.4 face E", 'name "Someone running" voice low')}
+${cast("b", "b", "42.8 24.5 face E", 'name "Someone running" voice woman')}
+0     a feel afraid .6
+      b feel afraid .7
+0.1   b react lookaround
+0.4   a run to 58 23.3, 69.6 23.2, 70.6 22.2 speed 2.5
+1.3   b run to 58 24.6, 69.9 24.7, 70.7 25.9 speed 2.3
+16    wait .1
+`);
+  // the one who won't leave the bed: up after all, if you asked; else the other one stays too
+  addLifeScene(`
+scene camp-rise "All right, all right"
+${cast("old", "ode", "24.4 25.75 face N pose sit", 'name "Someone who got up" voice oldwoman')}
+${cast("b", "a", "24.4 25.2 face S pose crouch", 'name "A grandchild" voice low')}
+0     old feel afraid .4
+      b feel afraid .6
+0.5   say b "Please. PLEASE." for 1.4
+0.8   b pose idle over .8
+1.7   b walk to 24.95 24.95 over .7 face W
+2.2   say old "All right. All right. I said I would." for 2.2
+${scoot("old", 2.3, [24.4, 25.75], [24.4, 25.59], 0.6)}
+2.95  old pose idle over 1.1
+3     old walk to 24.4 25.45 over .8 face N
+4.2   old walk to 24.3 24.8, 27.6 25, ${SOUTH}, 69.4 29 speed 1.5
+4.8   b walk to 27 25.2, 27.8 25.8, ${SOUTH}, 68.4 29.4 speed 1.5
+44    wait .1
+`);
+  addLifeScene(`
+scene camp-held "Then I'll sit too"
+${cast("old", "ode", "24.4 25.75 face N pose sit", 'name "Someone who won\'t get up" voice oldwoman')}
+${cast("b", "a", "24.4 25.2 face S pose crouch", 'name "A grandchild" voice low')}
+0     old feel sad .4
+      b feel afraid .7
+      old look at b
+2     say old "Go on. Go, dear." for 1.6
+4     say b "No." for 1.2
+7     b react shake
+14    say b "Tell me about the other ten beds." for 2.4
+30    wait .1
+`);
+  const crowd = { loop: true, always: true, see: 36 },
+    then = { see: 60 };
   addLife("their-ship", [
     { scene: "last-lamp", always: true },
     { scene: "sick-bay", always: true, loop: true },
@@ -216,6 +410,17 @@ cast roll = item bundle at 33 9.6 0
     { scene: "hand-up", ...crowd },
     { scene: "rope", ...crowd },
     { scene: "deep", ...crowd },
+    { scene: "camp-pack", ...crowd, after: "camp-pack-run" },
+    { scene: "camp-pack-run", ...then, event: "camp-pack-run" },
+    { scene: "camp-stay", ...crowd, after: () => (AMBU.deeds.bed ? "camp-rise" : "camp-held") },
+    { scene: "camp-rise", ...then, event: "camp-rise" },
+    { scene: "camp-held", ...then, event: "camp-held", loop: true },
+    { scene: "camp-names", ...crowd, after: "camp-names-run" },
+    { scene: "camp-names-run", ...then, event: "camp-names-run" },
+    { scene: "camp-wash", ...crowd, after: "camp-wash-run" },
+    { scene: "camp-wash-run", ...then, event: "camp-wash-run" },
+    { scene: "camp-haul", ...crowd, after: "camp-haul-run" },
+    { scene: "camp-haul-run", ...then, event: "camp-haul-run" },
     { scene: "high-run", ...crowd },
   ]);
 
@@ -377,6 +582,18 @@ cast roll = item bundle at 33 9.6 0
           ],
         },
   );
+  addChat("camp-stay", () => ({
+    text: WRECK.at > 2 ? "You're in a hurry. Everyone young is." : "Are you the one they're all whispering about? You look cold.",
+    opts: [
+      ["You have to get to the door.", "Somebody always has to be last, dear. Let it be someone who's had a good sleep."],
+      [
+        "Go with them. For their sake.",
+        "...That's not fair. ...That's what I used to say to them. All right. When they ask again. Not before.",
+        () => void ambDid("bed"),
+      ],
+      ["(Leave them be.)", null],
+    ],
+  }));
   addChat("hold-ode", () => ({
     text: ARK.gone ? "It was warm, that box. I had my feet by it." : "Mind the lamp, dear. It's the last one.",
     opts: [

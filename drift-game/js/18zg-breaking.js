@@ -168,6 +168,7 @@ on("tick", d => {
   const n = breakLevel();
   if (n > WRECK.at) {
     WRECK.at = n;
+    if (n >= breakD().run) (passersRun(), lifeTurn());
     breakBulbs();
     WRECK.next = Math.min(WRECK.next, TIME + 1.2); // you did something, and she answers
   }
@@ -193,6 +194,7 @@ function breakPut() {
     if (k === "bulkhead") for (const [x, y] of D[k]) DOORS[y * MW + x].hold = 0;
   }
   ARK.high = null;
+  if (WRECK.at >= D.run) (passersRun(), lifeTurn());
   breakBulbs();
 }
 on("reset", breakPut);

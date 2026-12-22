@@ -19,10 +19,10 @@
         k.bev(head, head + 7, 4, 14, foot + 2, foot + 3, 13, 1);
         if (q(3) < 0.75) {
           // a blanket: thrown back, or over someone's rolled-up clothes, hanging over the edge
-          const b0 = head < 9 ? 12 + q(4) * 8 : 3;
+          const b0 = head < 9 ? 12 + ((q(4) * 8) | 0) : 3;
           k.bev(b0, b0 + 18, 2, 17, foot + 2, foot + 3, c, 1);
           k.bev(b0 + 3, b0 + 12, 5, 13, foot + 4, foot + 5, c, 2);
-          k.box(b0 + 4, b0 + 14, 18, 18, foot - 3 - q(5) * 3, foot + 2, c);
+          k.box(b0 + 4, b0 + 14, 18, 18, foot - 3 - ((q(5) * 3) | 0), foot + 2, c);
         }
         for (let x = 5; x < 40; x += 6) k.box(x, x, 0, 0, z + 1, z + 20, 15); // the bars at the back
         k.box(0, 41, 0, 0, z + 12, z + 12, 14);
@@ -37,7 +37,7 @@
         k.box(0, 41, 0, 1, z + 20, z + 21, 14);
         for (const x of [0, 40]) k.box(x, x + 1, 0, 19, z + 20, z + 21, 14);
         if (!t) {
-          k.bev(4 + q(9) * 6, 15 + q(9) * 6, 5, 15, 0, 3, [3, 14, 7][(q(10) * 3) | 0], 1);
+          k.bev(4 + ((q(9) * 6) | 0), 15 + ((q(9) * 6) | 0), 5, 15, 0, 3, [3, 14, 7][(q(10) * 3) | 0], 1);
           if (q(11) < 0.6) k.bev(24, 31, 7, 16, 0, 2, 13, 1);
         } else for (const zz of [z - 10, z - 5, z, z + 5]) k.box(1, 1, 8, 13, zz, zz, 13); // the rungs up
       }
@@ -81,8 +81,8 @@
           c = CLOTH[(hsh(i, 3, 505) * 6) | 0],
           e = Math.min(73, x + w);
         for (let q = x | 0; q < e; q++)
-          k.box(q, q, 2 + (((q / 3) | 0) & 1), 2 + (((q / 3) | 0) & 1), 31 - l + (i % 3 ? 0 : (q % 5) / 2), 31, c);
-        if (i % 2) k.paint(x | 0, e | 0, 0, 4, 31 - l + 2, 31 - l + 4, 13);
+          k.box(q, q, 2 + (((q / 3) | 0) & 1), 2 + (((q / 3) | 0) & 1), Math.round(31 - l + (i % 3 ? 0 : (q % 5) / 2)), 31, c);
+        if (i % 2) k.paint(x | 0, e | 0, 0, 4, Math.round(33 - l), Math.round(35 - l), 13);
         x = e + 2 + hsh(i, 4, 505) * 4;
       }
     }),

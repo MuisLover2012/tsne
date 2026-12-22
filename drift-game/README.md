@@ -1145,6 +1145,7 @@ you, more so if they were close.
 | 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
+| 13ja-passers | the many who only go about a great hall (`PASSER`, level key `passers`): along their way with a bundle and back, up and down the stairs, or at a rail; `passersRun` sends them all to the end of their way |
 | 13k-talk | talking with your view and feet free (`TALK`, `startTalk`, `talkStep`, `talkLeave`): their line (`talkSay`, `{shrug}` tags), your answers (`talkPick`, `talkSel`, wheel, keys, pad), the small lean of the view (`talkLean`), the light on whoever you talk to (`talkFace`: a little brighter, with the scenes' thin rim), what each person of the market says (`talkNode`); events `talk`, `talkline`, `talkend` |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), your main gun's type (`WMAIN`, `mainGunType`: from a gun chest, else the build's) |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
@@ -1646,6 +1647,10 @@ leaves room (level key `yard.hides`, `yardWalls`: `yardIsFirst`, 13v); props beh
 further (off the gallery, past the drum, the man, the package, behind the door): blows, dark bays, fires, steam, a piece of the north gallery, the
 bridge, a bulkhead in the pump way; the stairs, the floor and the slot always stay. A level with `tall: true` has shots, looks and people's
 ways mind its floors' heights.
+
+People: a camp of small scenes along the street (`camp-*` in the life file: packing, names off a list, washing, bundles to the great door, one who won't
+leave a bed: what you say to them counts, `deeds.bed`) and the passers (13ja). From step `breaking.run` on `lifeTurn` (18v, `after` in `addLife`) lets every round
+scene end and go on as people running for the door.
 
 **It comes apart** (`js/18zh-adrift.js`, times and words in `AMBUSH_DATA.loose`, the hangar `js/13wb-hangar.js`, the level `loose`): your hand is
 on the hatch of their one launch when the battle gets to their magazines. `breakLoose()` plays about a minute in first person; your look is

@@ -218,10 +218,10 @@
     ["bedroll", 38.9, 38.4, 0.2], ["bedroll", 39.6, 36.8, S], ["bedroll", 31.8, 39.2, 0.1], ["potStove", 38.6, 34.4, 0], ["jugs", 39.4, 34.6, 0], ["crateStack", 40.6, 39, 0], ["crate", 28.8, 34.4, 0.3],
     ["crateStack", 78.9, 21.7, 0], ["crate", 76.7, 27.2, 0.2], ["barrel", 79.4, 27.3, 0],
     ["potStove", 13, 27.4, 0], ["bedroll", 11.6, 28.6, 0.4], ["crate", 12.4, 25.9, 0.5], ["jugs", 14, 28.4, 0], ["crateStack", 19.6, 17.8, 0.1], ["crate", 21, 18.3, 0.6],
-    ["workbench", 24.3, 31.4, N], ["scrapHeap", 26, 30.6, 0.4], ["waterTank", 10.4, 16.4, S], ["barrel", 11.6, 16.2, 0], ["barrel", 12.1, 16.7, 0], ["trolley", 17.2, 29.6, 0.7],
+    ["workbench", 24.3, 31.4, N], ["scrapHeap", 26, 30.6, 0.4], ["waterTank", 10.4, 16.4, S], ["barrel", 11.6, 16.2, 0], ["barrel", 12.1, 16.7, 0], ["trolley", 17.6, 30.6, 0.2],
     ["crateStack", 43.4, 18.2, 0], ["crate", 44.6, 17.6, 0.4], ["crate", 43.6, 19.6, 0.9], ["potStove", 48.8, 26.2, 0], ["bedroll", 50.2, 27.2, 0.2], ["bedroll", 47.4, 27.6, 1.2], ["jugs", 49.6, 25.4, 0],
-    ["scrapHeap", 57.2, 18.6, 1], ["crate", 58.6, 17.8, 0.2], ["waterTank", 54.4, 16.2, S], ["crateStack", 66.4, 28.8, 0.3], ["crate", 67.6, 29.6, 0.7], ["barrel", 65.6, 29.8, 0], ["trolley", 70.4, 18.2, 2.2],
-    ["crateStack", 71.6, 31, 0], ["scrapHeap", 41.6, 30.2, 2], ["cart", 24.6, 20.2, 0.3],
+    ["scrapHeap", 57.2, 18.6, 1], ["crate", 58.6, 17.8, 0.2], ["waterTank", 54.4, 16.2, S], ["crateStack", 66.4, 28.8, 0.3], ["crate", 65.4, 28.4, 0.7], ["barrel", 64.6, 28.4, 0], ["trolley", 65.2, 17.2, 2.2],
+    ["crateStack", 73.4, 31.6, 0], ["scrapHeap", 42.2, 31, 2], ["cart", 24.6, 20.2, 0.3],
     ["bedroll", 9.6, 9.2, 0], ["crate", 18.4, 8.6, 0], ["jugs", 22.6, 9, 0], ["bedroll", 34.6, 9, 0], ["barrel", 39.4, 8.5, 0], ["crate", 65.4, 8.6, 0.3], ["bedroll", 70, 9, 0],
     ["bedroll", 14.4, 38.8, 0], ["crate", 22.4, 39.2, 0], ["bedroll", 47.4, 38.6, 0], ["barrel", 57.6, 39.4, 0], ["crate", 68.4, 39.2, 0.2],
     ["bedroll", 31.6, 14.2, 0], ["crate", 24.6, 12.7, 0], ["jugs", 36.4, 12.8, 0], ["crate", 66.6, 12.6, 0], ["bedroll", 45.6, 33.8, 0], ["crate", 70.6, 35.2, 0.4],
@@ -233,18 +233,18 @@
     // [the row's line, which way it looks]: x and model
     "21.55 S": [[10.6, "waterTank"], [11.5, "jugs"], [12.8, "campStall"], [15.6, "cageTallA"], [17, "cageBedB"], [21.2, "cargoBox"], [22.4, "cageBedA"], [23.8, "cageBedC"], [25.2, "cageTallB"], [42.6, "cageTallB"], [44, "cageBedA"], [45.7, "campStall"], [49.4, "cageBedC"], [50.8, "cageBedB"], [52.2, "cageTallA"], [53.4, "waterTank"], [67.9, "cargoBox"]],
     "20.8 N": [[12.6, "cageBedA"], [15.4, "cageBedC"], [16.9, "bundlesA"], [22.6, "cageBedB"], [25.2, "cargoRack"], [42.8, "bundlesB"], [44.4, "cageBedC"], [49.6, "cageTallA"], [51.4, "cageBedA"], [52.8, "crateStack"]],
-    "26.4 N": [[9.2, "bundlesB"], [15.8, "cageBedA"], [17.2, "cageTallB"], [18.6, "bundlesA"], [26.2, "cageBedB"], [27.7, "cageBedC"], [43, "cageBedB"], [44.4, "cageTallA"], [45.7, "barrel"], [52.6, "campStall"], [54.2, "crateStack"], [57.4, "cageBedA"], [58.8, "cageTallB"], [60.2, "cageBedC"], [67.4, "cageBedB"], [68.8, "cageBedA"]],
+    "26.4 N": [[9.2, "bundlesB"], [15.8, "cageBedA"], [17.2, "cageTallB"], [18.6, "bundlesA"], [25.5, "cageBedB"], [26.95, "cageBedC"], [43, "cageBedB"], [44.4, "cageTallA"], [45.7, "barrel"], [52.6, "campStall"], [54.2, "crateStack"], [57.4, "cageBedA"], [58.8, "cageTallB"], [60.2, "cageBedC"], [67.4, "cageBedB"], [68.8, "cageBedA"]],
     "27.15 S": [[15.8, "cageTallA"], [17.4, "cargoBox"], [26.4, "bundlesB"], [43.2, "cageBedC"], [52.4, "cageBedB"], [57.6, "cargoRackB"], [59.6, "cageBedB"], [68.2, "cageTallA"]],
     "15.3 S": [[9, "cargoRack"], [13.2, "cargoRackB"], [14.4, "crateStack"], [18, "shelf"], [23.4, "cargoRack"], [45.6, "cargoRackB"], [47.2, "cargoRack"], [51, "shelf"], [60, "cargoRack"], [67.6, "cargoRackB"], [70.2, "shelf"]],
-    "32.7 N": [[23.2, "cargoRackB"], [27.4, "shelf"], [43.8, "cargoRack"], [46.4, "shelf"], [65.8, "cargoRackB"], [68.6, "cargoRack"]],
+    "32.7 N": [[24.4, "cargoRackB"], [27.4, "shelf"], [43.8, "cargoRack"], [46.4, "shelf"], [65.8, "cargoRackB"], [68.6, "cargoRack"]],
   }; // prettier-ignore
   for (const [line, row] of Object.entries(camp)) {
     const [y, way] = line.split(" ");
     for (const [x, m] of row) put(m, x, +y, way === "S" ? S : N);
   }
   for (const [m, x, y, fa] of [
-    ["washRack", 11.4, 18.6, 0.1], ["washRack", 24, 18, S + 0.05], ["washRack", 28.4, 27.8, 0], ["washRack", 47.8, 18.8, -0.06], ["washRack", 57.8, 29.6, S], ["washRack", 70.4, 24.6 + 5, S],
-    ["bundlesA", 72.6, 20.2, E], ["bundlesB", 72.8, 21.1, E], ["bundlesA", 72.2, 28.2, E], ["bundlesB", 73, 29.2, Wd], ["crateStack", 72.9, 19.3, 0], ["cart", 71.2, 27.4, 0.4], ["bundlesB", 41.8, 17.6, S], ["bundlesA", 40.8, 30.9, N],
+    ["washRack", 12.6, 18.6, S], ["caseSeat", 24.4, 25.8, N], ["washRack", 25.2, 18, S], ["washRack", 47.6, 17.3, S], ["washRack", 57.6, 28.5, S], ["washRack", 68.4, 17.2, S],
+    ["bundlesA", 72.6, 20.2, E], ["bundlesB", 72.8, 21.1, E], ["bundlesA", 72.2, 28.2, E], ["bundlesB", 73, 29.2, Wd], ["crateStack", 72.9, 19.3, 0], ["cart", 71.2, 27.4, 0.4], ["bundlesB", 42.6, 16.8, S], ["bundlesA", 40.8, 30.9, N],
     ["trolley", 19.6, 20.6, 1.2], ["cargoBox", 57.4, 20.2, 0.2], ["cargoBox", 58.2, 20.6, 0.9], ["bundlesA", 55.2, 20.4, 0.3],
   ]) put(m, x, y, fa); // prettier-ignore
   const GRATES = [[9.5, 24.9, 1.6, 0.8], [18.9, 22.6, 1.6, 0.8], [27.4, 23.6, 1.4, 0.9], [41.8, 23.6, 1.4, 0.9], [47, 24.8, 1.6, 0.8], [56.2, 24.6, 1.6, 0.8], [66.4, 22.7, 1.6, 0.8], [19.4, 29.4, 1.4, 0.8], [46.6, 29.8, 1.4, 0.8]], // prettier-ignore
@@ -312,6 +312,34 @@
     guard("rill", "Rill", ["rill1", "rill2"], "walker", { skin: 4, hair: 0, style: "short", strap: 9 }, { voice: "woman" }),
     guard("pask", "Pask", ["pask1", "pask2"], "walker", { skin: 13, hair: 13, style: "short", strap: 3 }, { voice: "low" }),
   ];
+  // ---- those who only go about (13ja): out of their cells, down the stairs, along the street, a bundle at a time toward the great door; and a few who
+  // stand at the rails and look. Each way ends where they run to when it all comes down ----
+  const NW = [[22, 9.7], [7, 10], [6.6, 12.8], [18.4, 12.9], [27.5, 13.6], [27.5, 16], [39.8, 15.9], [41, 18.4]], // the north stairs, west
+    SW = [[21, 38], [7.3, 37.8], [6.6, 34.9], [18.6, 34.9], [22.5, 33.8], [22.5, 32], [9.7, 32], [8.6, 29.8], [20.8, 29.7], [28.8, 29.6], [41, 29.6]],
+    SE = [[44, 38], [60, 37.9], [61.8, 36.9], [62.3, 34.9], [50, 34.9], [49.5, 33.6], [49.5, 32], [61.4, 32], [66, 30.6]],
+    pass = (look, way, more) => ({ look, way, ...more }),
+    passers = {
+      looks: [
+        { suit: 13, dark: 15, skin: 13, hair: 0, style: "short", coat: true },
+        { suit: 7, dark: 14, skin: 4, hair: 15, style: "bun", acc: 9 },
+        { suit: 2, dark: 15, skin: 12, hair: 7, style: "short", acc: 14 },
+        { suit: 14, dark: 0, skin: 3, hair: 0, style: "short", acc: 3 },
+      ],
+      list: [
+        pass(0, [...NW, [46.8, 19.3], [56, 19.2], [72, 18.4]], { at: 0.3 }),
+        pass(1, [...NW, [46.8, 19.3], [56, 19.2], [71, 19.4]], { at: 0.72 }),
+        pass(2, [...SW, [46.6, 30], [56, 30], [70.8, 30.4]], { at: 0.42 }),
+        pass(3, [...SW, [46.6, 30], [56, 30], [71.8, 31]], { at: 0.85 }),
+        pass(1, [...SE, [71.4, 29.6]], { at: 0.05 }),
+        pass(3, [...SE, [70.2, 29.4]], { at: 0.6 }),
+        pass(2, [[24.4, 19.2], [29, 18.5], [41, 18.4], [46.8, 19.3], [56, 19.2], [70.2, 18.3]], { at: 0.2, speed: 1.1 }),
+        pass(0, [[72.4, 9.6], [53.6, 10], [52.4, 12.6], [40.6, 12.8], [40.5, 14.4], [47, 14.4], [58, 13.8], [73, 13.6]], { at: 0.3 }),
+        pass(2, [[34.4, 11.3], [36, 9.8], [52, 9.7]], { stay: true, fa: S }),
+        pass(1, [[46, 11.3], [47, 9.9], [58, 9.7]], { stay: true, fa: S }),
+        pass(0, [[46.6, 36.6], [47.6, 38], [60, 38.2]], { stay: true, fa: N }),
+        pass(3, [[66.8, 36.6], [68, 38], [73, 38]], { stay: true, fa: N }),
+      ],
+    }; // prettier-ignore
   // ---- the yard: all of the above in steel ----
   const faces = [
     // [y, which way, x0, x1, z0, z1, floors of cells, seed, how many lit]
@@ -459,6 +487,7 @@
     dust: 260,
     noVault: true,
     life: "their-ship",
+    passers,
     acoustics: { room: "concrete", floor: "dockG", size: [72, 32], height: 1 },
   };
   const whole = withHangar(level, HX, HY);

@@ -528,6 +528,7 @@
     // are out; fires, steam: which of the places below burn or blow; falls: what comes down once you are clear of it
     breaking: {
       marks: { down: 6.5, east: 44, lobby: 75 }, // off the gallery; past the drum; behind the great door
+      run: 3, // from this step on those who carried bundles through the hall drop it and run (13ja)
       steps: [
         { every: [14, 22], k: 0.45, dark: [], fires: 0, steam: 1, falls: [] },
         { every: [11, 18], k: 0.55, dark: [3], fires: 0, steam: 2, falls: [] },
@@ -546,7 +547,7 @@
       ],
       fires: [
         [26, 30.6, 0.3],
-        [41.6, 30.2, 0.3],
+        [42.2, 31, 0.3],
         [57.2, 18.6, 0.3],
         [18.4, 8.6, 9.2],
         [68.4, 39.2, 9.2],

@@ -8,6 +8,7 @@
 //   loop: true       it starts over when it ends (the script must end where it began)
 //   story: true      it is for you: a line said while its speaker is out of your sight shows as a caption (09b); "you" may speak
 //   skip: true       it keeps up with you: a stretch between two gates you have both opened already is left out (lifeSkip)
+//   after: "id"      (with loop) once lifeTurn() is called it does not go round again but goes on as that scene (or as a function says)
 //   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
 //   see: N           drawn from this many cells off (26): people far down a great hall
 //   acted: true      its bodies are worked out as often as a cutscene's (18t actModel): for a fast scene close by with many people in it
@@ -251,11 +252,17 @@ function lifeRun(L, dt) {
   lifeLines(L, was);
   lifeDoors(L);
   if (L.t < L.dur) return;
-  if (L.loop) return void (L.t -= L.dur);
+  if (L.loop && !L.turned) return void (L.t -= L.dur);
   L.t = L.dur;
   L.state = "done";
   lifeDoors(L);
   emit("lifedone", { name: L.id });
+  const next = L.turned && (typeof L.after === "function" ? L.after() : L.after); // (what they do now that things have changed)
+  if (next) ((L.hidden = true), lifeStart(next));
+}
+// things have changed for good: every round scene with an `after` hurries to its end and goes on as that one, which begins as the round one ends
+function lifeTurn() {
+  for (const L of LIFE.list) if (L.loop && L.after && !L.turned) Object.assign(L, { turned: true, pace: 1.5 });
 }
 // does the script light or break anything (lights, lamps, sparks, smoke, a breach, a torch)? Then it is staged as a cutscene is
 const lifeStaged = sc => {
