@@ -6152,6 +6152,7 @@ hide people
       r.over = !TALK.p;
       sim(4);
       r.held = cells() && S.cr === before && $("prompt").textContent.includes("Take the cells") && INTRO.step === 1;
+      r.patient = !personById("hob").warnedHeat; // (no "You're in my space" while he hands you something)
       const a0 = (P.a -= 0.2); // you look a little aside: nothing turns your view back
       promptCB();
       let hands = false,

@@ -171,7 +171,8 @@ const shipBreak = e => (e.srole === "push" && e.temper === "reckless" ? 9 : 18);
 const HEAT = { near: 1.25, warn: 2, last: 4.2, fight: 6.2, cool: 0.6, hothead: 1.25 };
 // a hothead warns you twice, squaring up to you, then fights; anyone else just asks you to back off. True if busy
 function crowdCheck(p, dt, d) {
-  const close = d < HEAT.near && !TALK.p,
+  // (not through a shut door, nor someone a scene is playing just now: 18v)
+  const close = d < HEAT.near && !TALK.p && !p.hidden && los(p.x, p.y, P.x, P.y),
     hot = p.temper === "hothead",
     rate = clamp(1 + (60 - p.disp) / 60, 0.33, 2) * (hot ? HEAT.hothead : 1);
   p.heat = Math.max(0, (p.heat || 0) + (close ? dt * rate : -dt * HEAT.cool));
