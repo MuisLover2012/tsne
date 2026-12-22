@@ -159,6 +159,7 @@ Each layer only uses the ones below it.
     - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
+  - [x] Round 8: trade in the shops: buy, sell and haggle with each keeper (fair offer, lowball, a flaw with Nerve; patience and mood), a ledger card, loans the debt collector knows (`18wc-trade`, `content/trade.js`)
   - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,
     the general store's stock room; `content/levels/shop-*.js`), each with its light, goods and a person; coming out puts you outside the same
     door (`arrives`); other unit doors stay shut. No vaulting up a rail onto a higher floor (smoke checks it).

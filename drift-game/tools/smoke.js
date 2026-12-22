@@ -142,6 +142,23 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       "starts in the training room",
       await ev(() => MODE === "walk" && CUR.id === "training" && ENEMIES.length === 7 && !HOSTILE && S.armed),
     );
+    check(
+      "what you hold is lit by its own shades, not by what stands behind it (no see-through hands)",
+      await ev(() => {
+        const keep = [POST.wash, ZBUF[0], ZBUF[1], FB_BOX.slice(), WASHFB[0], WASHFB[1]];
+        POST.wash = WASHL;
+        FB_BOX[0] = FB_BOX[1] = FB_BOX[3] = 0;
+        FB_BOX[2] = 1;
+        ZBUF[0] = 1; // (held)
+        ZBUF[1] = 0; // (the room beside it)
+        WASHFB[0] = WASHFB[1] = FB[0] ^ 1;
+        heldOver();
+        const ok = WASHFB[0] === FB[0] && WASHFB[1] === (FB[0] ^ 1);
+        keep[3].forEach((v, i) => (FB_BOX[i] = v));
+        [POST.wash, ZBUF[0], ZBUF[1], , WASHFB[0], WASHFB[1]] = keep;
+        return ok;
+      }),
+    );
     check("footsteps have no low drone: they pass a high-pass", await ev(() => STEP_HP >= 100 && typeof highCut === "function"));
     check(
       "no start card; Start over puts you back at level 1 with unlimited points; Learn everything learns it all",
@@ -1007,6 +1024,39 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       return { t, tap, dead: e.dead, hostile: HOSTILE };
     });
     check("takedown from behind: a tap does nothing, holding strike does it", td.t && !td.tap && td.dead && !td.hostile, td);
+    // ---- stealth counts: walking up behind a guard is heard at low stealth (it turns round), crouching or high stealth gets you in ----
+    const sneak = await ev(() => {
+      // walk (or crouch) from 3.5 m behind a guard facing away; true if you reach takedown range with it still unaware
+      const reach = (st, crouch) => {
+        resetRoom(0);
+        const e = ENEMIES[0];
+        e.pat = null;
+        e.x = e.hx = 21.5;
+        e.y = e.hy = 6;
+        e.fa = e.fa0 = 0;
+        place(18, 6, 0);
+        addMod("test", "stealth", { add: st - stealthStat() });
+        addMod("test", "takedowns", { add: 1 });
+        let got = false;
+        sim(4, () => {
+          keys.KeyW = true;
+          keys.KeyC = crouch;
+          if (takedownTarget() === e) return !(got = true);
+          if (!unaware(e)) return false;
+        });
+        keys.KeyW = keys.KeyC = false;
+        sim(0.4); // stand up
+        const sus = +e.sus.toFixed(2);
+        dropMods("test");
+        return { got, sus };
+      };
+      return { walk1: reach(1, false), walk9: reach(9, false), crouch4: reach(4, true), crouch1: reach(1, true) };
+    });
+    check(
+      "stealth counts: at stealth 1 a guard hears you walk up and turns; crouched, or at stealth 9, you get behind it",
+      !sneak.walk1.got && sneak.walk9.got && sneak.crouch4.got,
+      sneak,
+    );
     // ---- a heavy is too sturdy for one takedown; armour soaks hits and the stall patches it ----
     const tdh = await ev(() => {
       resetRoom(3);
@@ -7431,8 +7481,14 @@ hide people
             "OWING. Berth 12: 40. Berth 19: 8, and a kettle. Berth 31: 3 weeks. Berth 44: paid in furniture.",
           ],
           "shop-loan": ["Read the terms", "Terms. One in five, each ten days. No cells, no signature. No signature, no door."],
-          "shop-clinic": ["Read the slate", "Stitches: 4. Setting a bone: 9. Burns: ask. Air sickness: we can't fix. Pay first."],
-          "shop-store": ["Read the board", "Today: tins, 2. Sealed packs, 3. Water: none till second bell. Filters: don't ask."],
+          "shop-clinic": [
+            "Read the slate",
+            "Stims: 6. Patching you up: 3. Setting a bone: 9. Air sickness: we can't fix. Pay first.",
+          ],
+          "shop-store": [
+            "Read the board",
+            "Today: rattle tins, 3. Sealant, 5. Tins: not for you. Water: none till second bell. Filters: don't ask.",
+          ],
         };
       INTRO.on = false;
       INTRO.lock = null;
@@ -7461,6 +7517,74 @@ hide people
       "shops: five shops each with its words to read (the prompt shows, E puts the note up), at most 6 lamps, no vault; no bench2 in the Well or the docks; the cargo case seat top is 0.42 m",
       Object.values(shopsRead).every(Boolean),
       shopsRead,
+    );
+    // ---- trade in the shops (js/18wc-trade.js, content/trade.js): buy, haggle, sell, a loan the debt collector knows, the ledger card ----
+    const trade = await iv(() => {
+      const r = {},
+        was = Math.random,
+        cr = S.cr,
+        stuff = [S.decoys, S.armor, S.hp];
+      INTRO.on = false;
+      INTRO.lock = null;
+      // talk to a keeper of a shop's life scene, and pick the answer that matches
+      const talk = (lvl, scene, id) => {
+        introGo(lvl);
+        const L = lifeOf(scene),
+          q = actorAt(L.sc, id, L.t);
+        Object.assign(P, { x: q.x, y: q.y + 1 });
+        chatStart({ L, id, q });
+        return TALK.opts.map(o => o[0]);
+      };
+      const pick = re => {
+        const i = TALK.opts.findIndex(o => re.test(o[0]));
+        if (i < 0) return null;
+        talkSkip();
+        talkSel(i);
+        talkPick(i);
+        return TALK.p ? TALK.p.chatLine : "";
+      };
+      Object.assign(TRADE, { st: {}, debt: null });
+      S.cr = 20;
+      S.decoys = 0;
+      r.offered = talk("shop-store", "storeIn", "hesk")[0] === "Show me what you sell.";
+      pick(/^Show me/);
+      emit("ui", { dt: 0.016 });
+      r.card = $("trade").style.display !== "none" && $("trName").textContent === "Rattle tin";
+      pick(/^Rattle tin/);
+      Math.random = () => 0; // the offer lands
+      pick(/^\(Haggle\)/);
+      emit("ui", { dt: 0.016 });
+      r.haggled = TRADE.h.ask === 2 && /<s>3<\/s>/.test($("trPrice").innerHTML);
+      pick(/^Buy it/);
+      r.bought = S.cr === 18 && S.decoys === 1 && tradeSt("store").stock.rattle === 3;
+      Math.random = () => 0.99; // a lowball under the floor insults; a miss costs patience
+      pick(/^Suit sealant/);
+      pick(/^\(Lowball\)/);
+      r.insulted = tradeSt("store").pat === 0 && tradeSt("store").mood < 0.5 && !TALK.opts.some(o => /^\(Haggle\)/.test(o[0]));
+      pick(/^Something else/);
+      pick(/^I've got something/);
+      pick(/^Rattle tin/);
+      pick(/^Deal/);
+      r.sold = S.decoys === 0 && S.cr === 19;
+      pick(/^That's all/);
+      r.cardGone = (endTalk(), $("trade").style.display === "none");
+      talk("shop-loan", "loanIn", "ysa");
+      pick(/^Lend me 10/);
+      r.loan = S.cr === 29 && tradeDebt() === 12;
+      talk("shop-debt", "debtIn", "kord");
+      r.kordKnows = /12 cells, to Ysa/.test(TALK.p.chatLine);
+      endTalk();
+      r.saved = applySave(saveData()) !== false && tradeDebt() === 12;
+      Math.random = was;
+      Object.assign(TRADE, { st: {}, debt: null, h: null });
+      S.cr = cr;
+      [S.decoys, S.armor, S.hp] = stuff;
+      return r;
+    });
+    check(
+      "trade: a keeper's talk opens their stock with a ledger card; a haggle lowers the price (struck through), buying takes cells and stock, a lowball under the floor insults, selling pays, a loan is owed and the debt collector knows it, and it saves",
+      Object.values(trade).every(Boolean),
+      trade,
     );
     // ---- the Well reads as clean architecture (content/levels/well.js, js/04d-berth.js, the far copies in 13-walk) ----
     const clean = await iv(() => {
