@@ -275,10 +275,28 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(14.6, 14.72, 15.2, 15.32, 2.2, 3.9, 13);
   put(14.6, 15, 15.2, 15.32, 3.9, 4.02, 13);
   put(14.6, 14.72, 15.2, 15.6, 2.1, 2.2, 13);
-  // the stern's north quarter, close at the gangway's start: a louvre, a rust run under it, a pale corner
-  put(14.87, 14.9, 14.6, 15.2, 3.0, 3.66, 0);
-  for (const z of [3.08, 3.28, 3.48]) put(14.84, 14.87, 14.64, 15.16, z, z + 0.09, 13);
-  put(14.89, 14.9, 14.78, 14.84, 2.1, 2.95, 1);
+  // the stern's north quarter, close at the gangway's start: plates of two tones round a seam, a louvre, a small hatch with its
+  // handle over a worn step, a drain pipe and the stain under it, a pale corner
+  for (const [y0, y1, z0, z1, c, d = 0.02] of [
+    [14.5, 15.3, 2.78, 2.98, 13],
+    [14.5, 14.86, 3.72, 4.22, 14],
+    [14.9, 15.3, 3.72, 4.22, 13],
+    [14.5, 15.3, 2.72, 2.76, 0, 0.025],
+    [14.56, 15.14, 2.04, 2.68, 0, 0.012], // the hatch: its dark gap, the lid proud of it
+    [14.59, 15.11, 2.07, 2.65, 13, 0.035],
+    [14.66, 14.9, 2.36, 2.41, 4, 0.08], // the handle
+    [15.09, 15.13, 2.12, 2.24, 0, 0.05], // hinges
+    [15.09, 15.13, 2.48, 2.6, 0, 0.05],
+    [15.2, 15.29, 2.9, 4.28, 14, 0.1], // the pipe, its clip and the run under its mouth
+    [15.18, 15.31, 3.4, 3.48, 13, 0.12],
+    [15.21, 15.28, 2.1, 2.9, 1, 0.008],
+    [15.23, 15.26, 1.75, 2.1, 1, 0.008],
+    [14.56, 15.14, 1.86, 1.93, 14, 0.16], // the step, worn bright in the middle
+    [14.68, 15.0, 1.93, 1.945, 12, 0.14],
+  ])
+    put(14.9 - d, 14.9, y0, y1, z0, z1, c);
+  put(14.87, 14.9, 14.6, 15.14, 3.04, 3.62, 0);
+  for (const z of [3.1, 3.28, 3.46]) put(14.84, 14.87, 14.63, 15.11, z, z + 0.09, 13);
   put(14.86, 14.92, 14.42, 14.48, 1.7, 4.28, 13);
   // her number on the stern plate, pale stencil
   for (const [y, z, w, h] of [
@@ -485,6 +503,9 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   for (const z of [2.2, 3.1]) bolts(14.3, 14.9, 0.45, C, z, 1);
   put(14.6, 14.86, C, C + 0.02, 2.48, 2.8, 13);
   put(14.22, 14.45, C, C + 0.03, 2.35, 2.95, 15);
+  // and its lower plate darker, under a seam
+  put(14.2, 14.95, C, C + 0.012, 1.78, 2.28, 15);
+  put(14.2, 14.95, C, C + 0.016, 3.34, 3.38, 0);
   tag(side, "podN");
   // ---- what is left on her where the north engine and the north gun were torn off: bent ribs, black plate, cut feeds, edges still hot ----
   const torn = boxes.length;
