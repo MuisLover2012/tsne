@@ -9,7 +9,20 @@
 // Then adriftStart(): hours later, in the level `adrift` (js/18zi-stranded.js). A save made in `loose` starts at the hatch again.
 // t: the clock, was: a frame ago; had: who was with you as it began; tied: pulls at the strap; held: what you have hold of; from, to: the throw;
 // blown: what the wind has; air: how much is left; box: the package as a thing on the floor, lostBox: when it went
-const LOOSE = { on: false, t: 0, was: 0, had: null, tied: 0, held: {}, from: null, to: null, blown: [], air: 1, box: null, lostBox: 0 };
+const LOOSE = {
+  on: false,
+  t: 0,
+  was: 0,
+  had: null,
+  tied: 0,
+  held: {},
+  from: null,
+  to: null,
+  blown: [],
+  air: 1,
+  box: null,
+  lostBox: 0,
+};
 const looseD = () => AMBUSH_DATA.loose;
 const looseHere = () => LEVEL.id === "loose" && LOOSE.on;
 // has the clock just come to this second
@@ -24,7 +37,20 @@ function breakLoose() {
     [P.x, P.y] = hangarAt(from);
     [P.a, P.pitch] = [from[2], from[3]];
   }
-  Object.assign(LOOSE, { on: true, t: 0, was: -1, had: { ...AMBU.got }, tied: 0, held: {}, from: null, flew: null, blown: [], air: 1, lostBox: 0, regrip: 0 });
+  Object.assign(LOOSE, {
+    on: true,
+    t: 0,
+    was: -1,
+    had: { ...AMBU.got },
+    tied: 0,
+    held: {},
+    from: null,
+    flew: null,
+    blown: [],
+    air: 1,
+    lostBox: 0,
+    regrip: 0,
+  });
   S.armed = false;
   P.gun = P.ads = 0;
   introFade(1);
@@ -187,10 +213,11 @@ function looseLand(T) {
   const y0 = P.y - LEVEL.hangar[1],
     to = y0 > 11.4 ? T.to : [clamp(P.x - LEVEL.hangar[0] - 3.4, 4.5, 24), clamp(y0, 3.6, 7.2)],
     [X, Y] = hangarAt(to);
-  for (let r = 0; r < 3; r += 0.4) for (let a = 0; a < 6.2; a += 0.7) {
-    const [x, y] = [X + Math.cos(a) * r, Y + Math.sin(a) * r];
-    if (spotFree(x, y, 0.3)) return [x, y];
-  }
+  for (let r = 0; r < 3; r += 0.4)
+    for (let a = 0; a < 6.2; a += 0.7) {
+      const [x, y] = [X + Math.cos(a) * r, Y + Math.sin(a) * r];
+      if (spotFree(x, y, 0.3)) return [x, y];
+    }
   return [P.x, P.y];
 }
 // the post everyone gets to, in the level's cells
@@ -200,11 +227,15 @@ function looseStrap() {
   const A = looseD().strap,
     [x, y] = loosePost();
   if (HANDOVER.on) return;
-  handDo("take", () => [x, y, 0.5], () => {
-    LOOSE.tied++;
-    sfx(LOOSE.tied < 3 ? "rustle" : "clank", 0.7);
-    if (LOOSE.tied === 3) (toast(A.done, 3), rumble(80, 0.3, 0.2));
-  });
+  handDo(
+    "take",
+    () => [x, y, 0.5],
+    () => {
+      LOOSE.tied++;
+      sfx(LOOSE.tied < 3 ? "rustle" : "clank", 0.7);
+      if (LOOSE.tied === 3) (toast(A.done, 3), rumble(80, 0.3, 0.2));
+    },
+  );
 }
 on("prompt", A => {
   if (!looseHere()) return;
@@ -248,7 +279,8 @@ function looseWind(L, D, dt) {
       const dx = P.x - X,
         dy = P.y - Y,
         r = Math.hypot(dx, dy);
-      if (r > slack) ((P.x -= (dx * (r - slack) * Math.min(1, dt * 6)) / r), (P.y -= (dy * (r - slack) * Math.min(1, dt * 6)) / r));
+      if (r > slack)
+        ((P.x -= (dx * (r - slack) * Math.min(1, dt * 6)) / r), (P.y -= (dy * (r - slack) * Math.min(1, dt * 6)) / r));
       P.spin = blow * (3 + 1.4 * Math.sin(L.t * 7.3) * Math.sin(L.t * 3.1));
     }
     P.crT = true;
@@ -288,7 +320,7 @@ function looseHandAt(side) {
     his = side > 0 && LOOSE.held.man && lifeOf("loose-man");
   if (his) {
     const q = lifeWhere(his, "man", his.t);
-    return [q.x + 0.4, q.y - 0.27, 0.27, Math.PI * 0.6, P.x - 0.1, P.y + 0.16, 0.16];
+    return [q.x + 0.36, q.y - 0.24, 0.14, Math.PI * 0.6, P.x - 0.1, P.y + 0.16, 0.16];
   }
   if (side > 0) return [P.x + 0.05, P.y + 0.3, 0.12, Math.PI, P.x + 0.1, P.y + 0.15, 0.3]; // flat on the plates beside you
   return [x - 0.02, y - 0.05, 0.6, 0.3, P.x - 0.02, P.y - 0.16, 0.34];
@@ -356,16 +388,21 @@ function looseHold(what) {
   const L = LOOSE,
     m = lifeOf("loose-man"),
     q = m && lifeWhere(m, "man", m.t),
-    [x, y, z] = what === "man" ? [q.x + 0.4, q.y - 0.27, 0.27] : [L.box.x, L.box.y, 0.1];
+    [x, y, z] = what === "man" ? [q.x + 0.36, q.y - 0.24, 0.14] : [L.box.x, L.box.y, 0.1];
   HS.hold = null;
-  handDo("take", () => [x, y, z], () => {
-    L.held[what] = true;
-    sfx(what === "man" ? "strain" : "parcel", 0.8);
-    rumble(120, 0.4, 0.3);
-    if (what === "box") L.box.gone = true;
-    else lifeGo("loose-man", "hand");
-    L.regrip = L.t + 0.5;
-  }, what === "box" ? ["package"] : []);
+  handDo(
+    "take",
+    () => [x, y, z],
+    () => {
+      L.held[what] = true;
+      sfx(what === "man" ? "strain" : "parcel", 0.8);
+      rumble(120, 0.4, 0.3);
+      if (what === "box") L.box.gone = true;
+      else lifeGo("loose-man", "hand");
+      L.regrip = L.t + 0.5;
+    },
+    what === "box" ? ["package"] : [],
+  );
 }
 // the seconds in which both would go, and what comes of them
 function looseChoice(L, D) {
@@ -398,22 +435,30 @@ function looseQuiet(L, D) {
     openFlash(toWorld(p, B, [-130, 10, 8]), 60, 3.4, false, 2.6);
     openFlash(toWorld(p, B, [-170, 40, 0]), 40, 0, false, 2);
   }
-  if (looseAt(D.last + 0.9)) openFlash(toWorld(restAt(L.t - D.wall).p, restAt(L.t - D.wall).B, [-90, -30, 14]), 44, 1.6, false, 2);
+  if (looseAt(D.last + 0.9))
+    openFlash(toWorld(restAt(L.t - D.wall).p, restAt(L.t - D.wall).B, [-90, -30, 14]), 44, 1.6, false, 2);
   if (L.t > D.fade[0]) introFade(clamp((L.t - D.fade[0]) / (D.fade[1] - D.fade[0]), 0, 1));
   if (looseAt(D.fade[1] + 0.8)) adriftStart();
 }
 // the lamps of the hall: the rows go out one after another, the red ones hold on longest, and once the wall is gone hardly any are left
 FLICKER.hangar = (t, n) => {
   if (LEVEL.torn) return adriftLamp(t, n);
-  if (!looseHere()) return n === 7 ? 0 : n === 6 ? 0.92 + 0.08 * Math.sin(t * 3.1) : n === 0 || n === 5 ? 0.75 + 0.25 * Math.sin(t * 4.2) : 1;
+  if (!looseHere())
+    return n === 7 ? 0 : n === 6 ? 0.92 + 0.08 * Math.sin(t * 3.1) : n === 0 || n === 5 ? 0.75 + 0.25 * Math.sin(t * 4.2) : 1;
   const L = LOOSE.t,
     D = looseD(),
     out = { 1: D.blasts[0][0], 2: D.blasts[1][0], 4: D.blasts[2][0], 6: 98, 0: D.wall, 5: D.wall + 15 }[n] ?? 99,
     u = L - out,
     jolt = D.blasts.some(([s]) => L > s && L < s + 0.5) && Math.sin(L * 71 + n) > 0 ? 0.35 : 1,
     alarm = n === 0 || n === 5 ? 0.55 + 0.75 * Math.max(0, Math.sin(L * 5.2)) : 1;
-  if (n === 7) return L < D.blasts[2][0] + 0.6 ? 0 : L < D.still + 8 ? 0.95 + 0.05 * Math.sin(L * 31) : Math.max(0.3, 1 - (L - D.still - 8) / 12); // (a lamp with a cell of its own, over the post)
-  if (n === 6 && L > D.wall) return clamp((D.wall + 26 - L) / 12, 0.4, 1) * (Math.sin(L * 9.1) * Math.sin(L * 23) > 0.6 ? 0.4 : 1); // (they stand on cells of their own)
+  if (n === 7)
+    return L < D.blasts[2][0] + 0.6
+      ? 0
+      : L < D.still + 8
+        ? 0.95 + 0.05 * Math.sin(L * 31)
+        : Math.max(0.3, 1 - (L - D.still - 8) / 12); // (a lamp with a cell of its own, over the post)
+  if (n === 6 && L > D.wall)
+    return clamp((D.wall + 26 - L) / 12, 0.4, 1) * (Math.sin(L * 9.1) * Math.sin(L * 23) > 0.6 ? 0.4 : 1); // (they stand on cells of their own)
   return u < 0 ? jolt * alarm : u < 0.7 && Math.sin(u * 47) > 0.1 ? 0.6 : n === 5 && u < 14 ? 0.12 : 0;
 };
 FLICKER.boat = () => (looseHere() && LOOSE.t > looseD().boat.at ? 0 : 1);

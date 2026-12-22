@@ -5986,7 +5986,12 @@ hide people
             return false;
           });
           const { man, box } = AMBU.got;
-          r[key + "Got"] = over && LEVEL.id === "adrift" && man === hold.includes("man") && box === hold.includes("box") && (!strap || pulls === 3);
+          r[key + "Got"] =
+            over &&
+            LEVEL.id === "adrift" &&
+            man === hold.includes("man") &&
+            box === hold.includes("box") &&
+            (!strap || pulls === 3);
           r[key + "Free"] = free > 40 * 60; // your feet are your own for all but the throw and the wind
           r[key + "Trace"] = !!AMBU.deeds.lostman === (had.man && !man) && !!AMBU.deeds.lostbox === (had.box && !box);
           step(9);
@@ -5994,7 +5999,11 @@ hide people
         },
         // and on: the bottle, the door and what you say, the air, the lamp, the mouth
         live = (key, how, answer) => {
-          r[key + "Way"] = [[13.5, 15.5], [22.4, 26.5], [50.4, 17.5]].every(([x, y]) => (navPath(P.x, P.y, x, y) || []).length); // on foot, all of it
+          r[key + "Way"] = [
+            [13.5, 15.5],
+            [22.4, 26.5],
+            [50.4, 17.5],
+          ].every(([x, y]) => (navPath(P.x, P.y, x, y) || []).length); // on foot, all of it
           if (how === "trust" && !AMBU.deeds.pilot) use("bottle", 22.4, 26.5);
           put(13.5, 15.5, 13.5, 14);
           step(0.1);
@@ -6018,7 +6027,13 @@ hide people
           said.length = 0;
           put(50.4, 17.5, 60, 17.5);
           step(16);
-          r[key + "End"] = AMBU.ended && trackedStep().t === QUESTS.nobody.steps[0][0] && questOf("nobody").at === 1 && questDone(QUEST_LOG.find(q => q.id === "ambush")) && said.includes("Wen") && said.includes("Stranger") === AMBU.got.man;
+          r[key + "End"] =
+            AMBU.ended &&
+            trackedStep().t === QUESTS.nobody.steps[0][0] &&
+            questOf("nobody").at === 1 &&
+            questDone(QUEST_LOG.find(q => q.id === "ambush")) &&
+            said.includes("Wen") &&
+            said.includes("Stranger") === AMBU.got.man;
           return save;
         },
         both = { man: true, box: true };
@@ -6031,7 +6046,15 @@ hide people
       SAVERS.ambush.load(save.a);
       SAVERS.adrift.load(save.b);
       step(1);
-      r.load = AMBU.stage === 7 && !AMBU.ended && ADR.lamp && AMBU.deeds.wen === "trust" && lifeOf("adrift-trust").t > 12 && !P.held && AMBU.got.man && AMBU.got.box;
+      r.load =
+        AMBU.stage === 7 &&
+        !AMBU.ended &&
+        ADR.lamp &&
+        AMBU.deeds.wen === "trust" &&
+        lifeOf("adrift-trust").t > 12 &&
+        !P.held &&
+        AMBU.got.man &&
+        AMBU.got.box;
       emit("newgame");
       run("man", both, false, ["man"]);
       live("man", "force", /open it for you/);

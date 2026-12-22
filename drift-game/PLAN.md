@@ -101,9 +101,10 @@ Each layer only uses the ones below it.
       can read in the dark, a light of its own for each place, a galaxy band in space; a title, settings, Continue and checkpoints; who
       shot you, a down screen, reload on an empty trigger; bodies that crumple and flinch where they are hit (`js/13r-falls.js`); the
       ambush ends in a choice (`js/18zb-hold.js`).
-- [x] **The ending is yours to fly (22 Dec 2026).** From Oru's lamp you carry the package to their launch, strap it down and fly it home:
-      their lamps going out, the wrecks, a patrol's searchlight, the burn, the Concord's dock (`js/18zf-launch.js`). Next: what follows each
-      ending on the Concord.
+- [x] **The first story ends adrift (22 Dec 2026).** Their hangar breaks loose with you in it, you choose what you hold on to, and you wake among
+      dead hulls with Wen behind the one door that shuts (`js/18zh-adrift.js`, `js/18zi-stranded.js`). It took the place of the flight home.
+- [ ] **Nobody comes here.** The wrecks round you as places: a way over to the nearest one, air and lamps as what you live on, who else is out
+      there, and what follows from Wen's trust and from whom or what you kept. The quest is open and has one step so far.
 
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.

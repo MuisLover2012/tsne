@@ -44,7 +44,11 @@
         man: "You held on to him, and let the thing he paid for go.",
         box: "You held on to the package. The man who paid for it is out there somewhere.",
         none: "You came out of it with your own two hands.",
-        wen: { trust: "Wen keeps the lamp going for you.", deal: "Wen keeps half the air, and half the lamp.", force: "Wen does not turn a back to you." },
+        wen: {
+          trust: "Wen keeps the lamp going for you.",
+          deal: "Wen keeps half the air, and half the lamp.",
+          force: "Wen does not turn a back to you.",
+        },
       },
       steps: {
         berth: "Take him to your ship, berth four",
@@ -457,10 +461,39 @@
       sick: [56, 7], // the sick bay's door
       closet: [45, 6],
       duct: { cell: [51, 3], at: [50.6, 3.5], hear: 5 }, // the cover of the duct from the pump closet
-      grate: { cells: [[35, 40], [36, 40]], at: [36, 39.7] }, // the grating behind the lamp, over the pump way
-      gate: { rows: [23, 24, 25], x: 75, wheel: [[74.6, 27.1], [76.5, 22.6]], time: 4.5, in: 2.2 }, // the way through the great door: a hand crank on either side
+      grate: {
+        cells: [
+          [35, 40],
+          [36, 40],
+        ],
+        at: [36, 39.7],
+      }, // the grating behind the lamp, over the pump way
+      gate: {
+        rows: [23, 24, 25],
+        x: 75,
+        wheel: [
+          [74.6, 27.1],
+          [76.5, 22.6],
+        ],
+        time: 4.5,
+        in: 2.2,
+      }, // the way through the great door: a hand crank on either side
       lamp: [34.5, 36.6, 5.6], // round the last lamp guns stay down: x, y, how far
-      bridge: { x: [62, 63], y: [12, 33], ends: [[62.9, 11.2], [62.9, 36.6]], high: 6.75, low: 5, wreck: [[15, 20], [27, 32]], sill: 0.5 },
+      bridge: {
+        x: [62, 63],
+        y: [12, 33],
+        ends: [
+          [62.9, 11.2],
+          [62.9, 36.6],
+        ],
+        high: 6.75,
+        low: 5,
+        wreck: [
+          [15, 20],
+          [27, 32],
+        ],
+        sill: 0.5,
+      },
       rouse: 5, // you shot this many of theirs, and the two who walk the hall shoot when they see you
       watch: { near: 7, wait: 3.5 }, // the sick bay's guards see him leave with you, and nobody told them: how near, how long they wait
       man: { from: [58.1, 4.6, 2.4], start: 2.1, stop: 1.35, far: 5, pace: 1.15, run: 2.7, lost: 13, trail: 3 },
@@ -500,14 +533,38 @@
         { every: [9, 15], k: 0.65, dark: [3, 1], fires: 1, steam: 3, falls: ["loose"] },
         { every: [7, 12], k: 0.8, dark: [3, 1, 6], fires: 2, steam: 4, falls: ["loose", "bridge"], hum: true },
         { every: [5, 9], k: 0.95, dark: [3, 1, 6, 0, 4], fires: 4, steam: 5, falls: ["loose", "bridge", "bulkhead"], hum: true },
-        { every: [4, 7], k: 1.1, dark: [3, 1, 6, 0, 4, 2], fires: 5, steam: 6, falls: ["loose", "bridge", "bulkhead"], hum: true },
+        {
+          every: [4, 7],
+          k: 1.1,
+          dark: [3, 1, 6, 0, 4, 2],
+          fires: 5,
+          steam: 6,
+          falls: ["loose", "bridge", "bulkhead"],
+          hum: true,
+        },
       ],
-      fires: [[26, 30.6, 0.3], [41.6, 30.2, 0.3], [57.2, 18.6, 0.3], [18.4, 8.6, 9.2], [68.4, 39.2, 9.2]], // x, y, height over the lowest floor
-      steam: [[31.4, 19.6, 1.4, 0.3, -1], [6.2, 30.4, 3, 1, 0.2], [74.7, 20.4, 2.2, -1, 0.3], [47.9, 11.9, 10.6, 0, 1], [74.7, 30.4, 1.2, -1, -0.4], [40, 24.6, 1.6, 1, 0.2]], // x, y, height, which way it blows
+      fires: [
+        [26, 30.6, 0.3],
+        [41.6, 30.2, 0.3],
+        [57.2, 18.6, 0.3],
+        [18.4, 8.6, 9.2],
+        [68.4, 39.2, 9.2],
+      ], // x, y, height over the lowest floor
+      steam: [
+        [31.4, 19.6, 1.4, 0.3, -1],
+        [6.2, 30.4, 3, 1, 0.2],
+        [74.7, 20.4, 2.2, -1, 0.3],
+        [47.9, 11.9, 10.6, 0, 1],
+        [74.7, 30.4, 1.2, -1, -0.4],
+        [40, 24.6, 1.6, 1, 0.2],
+      ], // x, y, height, which way it blows
       // the end (js/18zh-adrift.js): what you see out of the hangar, and how it comes apart
-    loose: { x: [26, 31], y: [8, 11], to: 4.5, near: 6, time: 0.75 }, // a piece of the north gallery comes down a floor
+      loose: { x: [26, 31], y: [8, 11], to: 4.5, near: 6, time: 0.75 }, // a piece of the north gallery comes down a floor
       bridge: { near: 5, time: 1.5 }, // it falls before you as you come up to it, or behind you once you are over
-      bulkhead: [[60, 41], [60, 42]], // a door in the pump way, shut once the great door's leaf is up
+      bulkhead: [
+        [60, 41],
+        [60, 42],
+      ], // a door in the pump way, shut once the great door's leaf is up
       cries: [
         "Leave it! Leave it, just go!",
         "Is that the reactor? That's not how she sounds.",
@@ -611,13 +668,44 @@
     adrift: {
       wake: { over: 5.2, path: [[0, 0.14, 38], [1.8, 0.15, 32], [3, 0.24, 14], [4.2, 0.3, -6], [5.2, 0.3, 0]], say: "Six hours, your suit says.<br><small>Air for the seventh</small>" }, // prettier-ignore
       knock: "Three knocks, through the plates under your feet. Then three more.",
-      bottle: { at: [22.4, 27.1], n: "A suit bottle", a: "take it", high: 0.55, say: "Two thirds full. Enough for a room, for a day or two." },
+      bottle: {
+        at: [22.4, 27.1],
+        n: "A suit bottle",
+        a: "take it",
+        high: 0.55,
+        say: "Two thirds full. Enough for a room, for a day or two.",
+      },
       kit: { at: [19.7, 27.1], n: "A box with a red lid", a: "open it", high: 0.5, say: "Two stims, and somebody's comb." },
       door: { at: [13.5, 14.6], n: "The door that still shuts", a: "knock back" },
-      valve: { at: [11.4, 12.2], hand: [11.2, 12.2], n: "The room's air valve", a: "empty the bottle into it", high: 0.7, say: "The room fills. You can hear again." },
-      crank: { at: [13.5, 10.4], hand: [13.5, 10.3], axle: [13.5, 10.34, 1.72], n: "A lamp with a crank", a: "wind it", high: 0.7 },
-      box: { at: [14.6, 10.3], n: "The shelf under the lamp", a: "put the package down", high: 0.62, say: "It blinks at the lamp. The lamp blinks back." },
-      glove: { at: [18.6, 21.6], n: "Something caught on the torn edge", a: "look at it", say: "A glove. His. The fingers are still closed round a piece of the rail." },
+      valve: {
+        at: [11.4, 12.2],
+        hand: [11.2, 12.2],
+        n: "The room's air valve",
+        a: "empty the bottle into it",
+        high: 0.5,
+        say: "The room fills. You can hear again.",
+      },
+      crank: {
+        at: [13.5, 10.4],
+        hand: [13.5, 10.3],
+        axle: [13.5, 10.34, 1.5],
+        n: "A lamp with a crank",
+        a: "wind it",
+        high: 0.5,
+      },
+      box: {
+        at: [14.6, 10.3],
+        n: "The shelf under the lamp",
+        a: "put the package down",
+        high: 0.62,
+        say: "It blinks at the lamp. The lamp blinks back.",
+      },
+      glove: {
+        at: [18.6, 21.6],
+        n: "Something caught on the torn edge",
+        a: "look at it",
+        say: "A glove. His. The fingers are still closed round a piece of the rail.",
+      },
       lost: [310, 64, 30], // where the package blinks if you let it go
       band: { way: 0.62, up: 0.16, wide: 0.42, high: 0.016, lean: 0.1, n: 420 }, // the lights you came from
       // what they say in your ear as you look out over it all
@@ -813,5 +901,4 @@
     spawn: [2.4, 6.5, 0],
     life: "runner-launch",
   });
-
 })();

@@ -17,10 +17,10 @@ ${him("28.35 16.35 face W")}
 9.2   say man "That is not out there. That is us." now for 1.8
 11.55 man look free
 11.6  say man "Leave it. The posts, runner. Now." now for 1.8
-11.7  man walk to 26 18.4, 23.4 19.7, 21.55 20.05 over 3.6 face W
+11.7  man walk to 26 18.4, 23.4 19.7, 20.95 20.05 over 3.6 face W
 12.75 man react stumble
 15.35 man pose crouch over .5
-15.6  man touch R 20.62 20.04 1.5 grip over .4
+15.6  man touch R 20.62 20.04 0.5 grip over .4
 15.7  man look at 38 14 1.5 over .5
 15.7  say man "The strap. Round you, and shut it." now for 1.9
 19.4  man look at you over .5
@@ -29,17 +29,17 @@ ${him("28.35 16.35 face W")}
 24.05 man release R over .15
 24.1  man pose idle over .2
 24.15 man body blown at 20.9 20.85 face E over .3 ease linear up .1
-24.45 man body pitched at 20.2 20.85 face E over .35 ease linear up .06
-24.8  man body prone at 19.55 20.6 face E over .5 ease hit
-25    man touch L 20.36 20.16 1.08 grip over .25
+24.45 man body pitched at 20.35 20.8 face E over .35 ease linear up .06
+24.8  man body prone at 19.95 20.39 face E over .5 ease hit
+25    man touch L 20.36 20.16 0.08 grip over .25
 26.4  say man "Runner!" now for 1
 28.6  say man "I can't hold it." now for 1.2
 33.5  gate hand
-33.51 man touch L 20.28 20.16 1.2 grip over .3
+33.51 man touch L 20.28 20.16 0.2 grip over .3
 33.6  say man "Don't let go." now for 1.2
 35.6  gate still
 36    man release L over .4
-36.2  man body rising at 19.5 20.6 face E over 1.2
+36.2  man body rising at 19.7 20.5 face E over 1.2
 37.6  man body off over .4
 37.7  man walk to 19.2 20.9 over 1 face W
 38.6  man look at 4 14 2 over .8
@@ -49,9 +49,9 @@ ${him("28.35 16.35 face W")}
 `);
   addLifeScene(`
 scene loose-lost "The hand that let go"
-${him("19.55 20.6 face E")}
-0     man body prone at 19.55 20.6 face E over .01
-0     man touch L 20.36 20.16 1.08 grip over .01
+${him("19.95 20.39 face E")}
+0     man body prone at 19.95 20.39 face E over .01
+0     man touch L 20.36 20.16 0.08 grip over .01
 0.2   say man "Runner -" now for .7
 0.35  man release L over .1
 0.4   man body blown at 17.6 20.1 face E over .4 ease linear up .5
@@ -251,7 +251,12 @@ ${him("26.1 21.6 face W")} chat adrift-man
         ? [["What is in the package?", "I was paid not to know. I have begun to wonder what I would charge to find out."]]
         : [["The package is gone.", "Yes. I keep reaching for it. Four years I have carried that, and my arm has not been told."]]), // prettier-ignore
       ...(did().wen
-        ? [["Can you live with Wen?", "The question is whether Wen can live with me. I hired the ship they chased. We both know the sum."]]
+        ? [
+            [
+              "Can you live with Wen?",
+              "The question is whether Wen can live with me. I hired the ship they chased. We both know the sum.",
+            ],
+          ]
         : [["Someone is knocking.", "I heard. I thought it better that one of us went, and that it was not me."]]),
       ["Rest.", null],
     ],
