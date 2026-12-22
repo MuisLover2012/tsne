@@ -240,29 +240,61 @@ cast hob = hob at 8.5 9.2 face S
 cast cells = item cells at 8.5 9.2 0.4 hidden
 0     door 8 9 open over .7
 0     hob look at you over .3
+0     hob touch R 8.5 9.42 0.62 fist over .01
+0.65   hob release R over .35
 1.0   gate talk
-1.1   part hello
-1.4   hob react nod
-2.0   part job
-2.3   hob glance at 12 8.3 for 1.2
-4.0   part why
-4.3   hob react sigh
-6.0   part where
-6.3   hob look at 12 8.3 over .5
-7.4   hob look free over .5
-8.2   part
-8.3   hob hold cells cloak over .7
-9.1   cells show
-9.1   hob hold cells offer over .8
-9.4   say hob "Here. Five cells. For some grog." for 2.2
-10.0  gate take-cells
-10.01 cells hide
-10.1  hob release R over .5
-10.4  hob react nod
-11.3  door 8 9 shut over .9
-11.6  hob walk to 8.5 8.3 face E speed 0.9
-12.9  hob hide
-13    wait 0.1
+1.10 part hello
+1.15 hob touch R 8.36 9.43 0.62 flat over .5
+2.10 hob react shake 1
+3.20 hob release R over .55
+3.30 hob react nod
+4.40 part job
+4.50 hob lean in .7 over .8
+6.70 hob look at 12 8.3 over .35
+7.80 hob look at 5 8.3 over .5
+9.00 hob look free over .4
+9.10 hob lean straight over .7
+9.30 hob feel pleased .9 over .5
+11.00 hob touch R 8.4 9.47 0.66 point over .55
+11.65 hob touch R 8.4 9.47 0.54 point over .2
+12.20 hob release R over .6
+12.30 hob feel calm over .6
+13.20 part why
+13.25 hob react sigh
+15.00 hob touch R 8.29 9.4 0.7 flat palm W over .8
+15.10 hob lean right .4 over .9
+18.00 hob feel sad .7 over .9
+18.50 hob look at 14 8.3 0.6 over .8
+20.80 hob feel calm over .5
+20.80 hob look free over .45
+21.10 hob release R over .6
+21.10 hob lean straight over .7
+23.50 hob react nod
+25.10 part where
+25.80 hob touch R 8.34 9.42 0.56 point over .45
+26.00 hob look at 8.3 10.0 0.0 over .4
+26.35 hob touch R 8.34 9.42 0.47 point over .2
+27.00 hob release R over .5
+27.10 hob look free over .4
+27.80 hob look at 14 8.3 over .4
+28.00 hob touch L 8.73 9.3 0.66 point over .55
+29.20 hob release L over .55
+29.30 hob look at 8.5 10.2 0.1 over .6
+30.40 hob look free over .9
+31.10 hob react scoff
+32.80 part
+32.90 hob hold cells cloak over .7
+33.70 cells show
+33.70 hob hold cells offer over .8
+34.00 say hob "Here. Five cells. For some grog." for 2.2
+34.60 gate take-cells
+34.61 cells hide
+34.70 hob release R over .5
+35.00 hob react nod
+35.90 door 8 9 shut over .9
+36.20 hob walk to 8.5 8.3 face E speed 0.9
+37.50 hob hide
+37.60 wait 0.1
 `);
   addLifeScene(`
 scene hobround "Hob knocks on the next late payer"
