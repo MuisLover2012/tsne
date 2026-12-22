@@ -1,0 +1,21 @@
+# too poor, then no; fast
+level well
+cells 3
+at 10.2 7.0
+look fence.fn
+wait 1
+talk
+pick Whose?
+wait 1
+pick Four cells
+wait 1
+still poor
+wait 2
+pick Leave
+wait 2
+talk
+pick Whose?
+pick No.
+wait 2
+still no
+wait 3

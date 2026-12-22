@@ -7048,7 +7048,7 @@ hide people
         LIFE.list.every(L =>
           L.sc.order.every(id => {
             const a = L.sc.actors[id];
-            return a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id];
+            return L.story || a.item || a.prop || a.hidden || (LIFE_CHAT[L.sc.name] || {})[id]; // (a deal: nothing to add)
           }),
         );
       let people = 0;
@@ -8354,7 +8354,7 @@ hide people
     );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
-      const R = { gun: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
+      const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
       const talk = (id, picks) => {
         const sp = { chatDef: CHATS[id]() };
@@ -8428,6 +8428,61 @@ hide people
       W.noSale =
         /sell nothing/.test(talk("well-fence", [])[0]) &&
         /Ten cells\. I sell/.test(talk("well-pawn", ["What's on the hook?"]).pop());
+      // the same three ways acted out (content/life/side-gun.js): in their rooms, clean, and played to the end by hand
+      const D = R.deals,
+        mark = () => QUESTS.gun.steps[0][1](),
+        play = (level, at, id, out, cells) => {
+          fresh();
+          questSet("gun", 1);
+          S.cr = 40;
+          introGo(level);
+          Object.assign(P, { x: at[0], y: at[1], ex: at[0], ey: at[1], vx: 0, vy: 0 });
+          dealPlay(id);
+          let pressed = 0;
+          sim(30, () => {
+            const W = dealGate();
+            if (!W || handing()) return;
+            const q = (W.D.asks[W.g.name] || [])[0];
+            if (!q) return;
+            renderWalk(); // (your eye is where it was last drawn)
+            const [x, y] = dealAt(W.L, q.at);
+            P.a = Math.atan2(y - P.y, x - P.x);
+            P.pitch = ((dealAt(W.L, q.at)[2] - CHt) * FV) / (RS * Math.hypot(x - P.x, y - P.y));
+            if (PROMPT_ASK.t === q.t && promptCB) ((pressed += 1), promptCB());
+          });
+          D[id + "-played"] = pressed === 1 && !DEAL.id && questOf("gun").out === out && S.cr === 40 - cells && !S.armed;
+          D[id + "-after"] = lifeOf(id).hidden;
+        };
+      introGo("shop-pawn");
+      const clean = id => {
+        const L = lifeOf(id);
+        return !!L && !cutCheck(id, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
+      };
+      D.shop = ["pawnIn", "pawnSold", "pawnbuy", "pawnhag"].every(clean);
+      questSet("gun", 1);
+      resetRoom(0);
+      D.hangs = !lifeOf("pawnIn").hidden && lifeOf("pawnSold").hidden && Math.abs(mark().x - 4.55) < 0.1;
+      play("shop-pawn", [4.45, 3.45], "pawnbuy", "buy", 10);
+      D.bare = lifeOf("pawnIn").hidden && !lifeOf("pawnSold").hidden;
+      applySave(saveData());
+      D.bareLoaded = lifeOf("pawnIn").hidden && !lifeOf("pawnSold").hidden;
+      play("shop-pawn", [4.45, 3.45], "pawnhag", "haggle", 8);
+      play("well", [10.2, 7], "fencedeal", "stolen", 4);
+      resetRoom(0);
+      D.fenceGone = lifeOf("fence").hidden;
+      D.well = ["fence", "fencedeal", "wardenpass", "pawnCall"].every(clean);
+      fresh();
+      questSet("gun", 1);
+      D.markDoor = mark().x === 10.5 && mark().y === 3;
+      // walked out after saying yes: paid and done, once
+      S.cr = 40;
+      introGo("shop-pawn");
+      dealPlay("pawnbuy");
+      introGo("well");
+      D.leave = S.cr === 30 && questOf("gun").out === "buy" && !DEAL.id;
+      introGo("dry-cell");
+      D.markNone = mark() === null;
+      fresh();
       SK.stat.nrv = 0;
       introHalt();
       Object.assign(INTRO, { on: true, step: 3, met: false, docks: 0 });
@@ -8521,6 +8576,10 @@ hide people
       [
         "gun",
         "the man waits at the counter and asks for a sidearm (quest), the pawn counter sells it at ten (or eight with Nerve), a warden's piece costs four, he comments, then the walk to the docks starts",
+      ],
+      [
+        "deals",
+        "a sidearm for the drive acted out: the old pistol on its hook till sold (also after a load), bought, haggled or taken off the fence by hand, all clean; walking out settles it; the compass points at the door, then the keeper",
       ],
       [
         "orrin",

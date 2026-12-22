@@ -21,28 +21,21 @@ ${loop}     wait 0.1
     kord: L({ skin: 3, hair: 13, style: "crest", suit: 2, dark: 15, acc: 18, brow: "thin", ...COAT }),
     hesk: L({ skin: 4, hair: 14, style: "long", suit: 9, dark: 15, acc: 23, hand: "rag", ...COAT }),
   };
-  // the keeper's boy behind the hatch: a parcel from the ledge, its tag read, onto the shelf; the one that was waiting there back to the
-  // ledge. The two parcels are alike, so the loop ends as it began. Once a round he glances at the door
+  // Tamo, who minds the shelves, stands outside in the Well at the pawn counter's lit window and calls people in
   addLifeScene(`
-scene pawnIn "The pawn shop"
-cast pell = ${looks.pell} at 4.55 2.6 face S name "Tamo" voice low pose work chat pawnIn-pell
-cast pc = item parcel at 4.62 2.88 0.43 face S hidden
-cast pd = item parcel at 4.7 1.47 0.32 face S hidden
-0     pc show
-0     pd show
-0     pell feel tired .8
-1     pell take pc front over 1.5
-3     say pell "Hold that. It's somebody's." for 2.4
-3.2   pell hold pc high over 1.0
-5.2   pell hold pc front over .8
-6     pell walk to 4.55 1.62 face N over 2.2
-8.4   pell put pc at 4.4 1.47 0.32 face N over 1.2
-10    pell take pd front over 1.5
-12    pell walk to 4.55 2.6 face S over 2.2
-14.4  pell put pd at 4.62 2.88 0.43 face S over 1.2
-15.8  say pell "Four shelves. Three owners. None coming." for 2.6
-17    pell glance at 3.5 5.5 for 1.2
-20    wait 0.1
+scene pawnCall "Tamo at the pawn counter's window"
+cast pell = ${looks.pell} at 11.45 3.3 face S name "Tamo" voice low chat pawnIn-pell
+0     pell feel tired .6
+1     pell look at 13.5 6 0.7 over .6
+2.2   say pell "Pawn's open. Warm inside." for 2
+2.4   pell touch R 11.14 3.27 0.56 palm up over .6
+4.4   pell release R over .7
+6     pell look at 10.5 3 0.6 over .8
+8     pell look at 10 8 0.7 over 1
+10    say pell "Boots. Tools. Come in and look." for 2.2
+12.8  pell react shrug
+15    pell look free over .6
+18    wait 0.1
 `);
   // Sef dresses the patient's arm (one hand holds the wrist, the other sweeps a cloth along the forearm) while the patient, seated on
   // a chair, looks away at the cots. Sef glances at the door once a round
@@ -163,7 +156,7 @@ cast t2 = item tin at 4.05 1.47 0.32 face N hidden
     };
     for (const [id, [text, opts]] of Object.entries(chats)) addChat(id, { text, opts });
   }
-  addLife("shop-pawn", [{ scene: "pawnIn", always: true, loop: true }]);
+  addLife("well", [{ scene: "pawnCall", near: [10.5, 3.3, 13], loop: true }]);
   addLife("shop-clinic", [{ scene: "clinicIn", always: true, loop: true }]);
   addLife("shop-loan", [{ scene: "loanIn", always: true, loop: true }]);
   addLife("shop-debt", [{ scene: "debtIn", always: true, loop: true }]);

@@ -1,0 +1,15 @@
+# the pawn keeper: ten cells for the old sidearm
+level shop-pawn
+at 4.45 3.45
+look 4.45 2.75 0.6
+wait 1
+talk
+wait 4.5
+pick Ten cells
+wait 3
+look 4.48 2.85 0.52
+do Take the sidearm
+wait 2.6
+look 4.45 2.75 0.6
+until over
+wait 2
