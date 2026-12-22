@@ -3102,6 +3102,7 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
         go = n => {
           for (let i = 0; i < n; i++) ((TIME += 1 / 60), updFlight(1 / 60));
         };
+      Object.assign(SH, { x: SHIP.dock[0] - 400, y: 300, z: 200, vx: 0, vy: 0, vz: 0 }); // (clear of the station and the rocks)
       keys.KeyD = true;
       go(24);
       r.slides = across() > SHIP.slide[0] * 0.8;

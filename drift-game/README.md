@@ -578,7 +578,7 @@ E or Enter shows the whole line at once and the voice stops.
   fight's `done` runs once. Numbers in `SNARE`. `snareStart(done, true)` is for one who gave up: nothing hits her.
 - **Fixing it**: come back to the dock slowly (B / E at the prompt). Then either go out the airlock and weld the
   breaches yourself (the runner sits in the dock past the docking module; each breach glows and sparks, an orange mark
-  shows the nearest; float up to it, E or B, and hold still: about 2 s a plate), or ask the **dock crew** by the
+  shows the nearest; float up to it, E or B, and hold still: 1.5 s a plate), or ask the **dock crew** by the
   helm to patch it all (5 power cells a plate). The stall restocks seekers (30 PC) and chaff (8 PC).
 
 ## Boarding (17e-board, `content/levels/raider-cutter.js`)

@@ -40,6 +40,8 @@ Each layer only uses the ones below it.
 - [x] **Space fights.** Shooting on spacewalks with suit breaches (`17b-evafight`); flying the runner with ship fights
   built on locks both ways, breaches that stay until welded or patched (`17c-flight`, `17d-repair`); boarding a
   crippled cutter (`17e-board`); standing up and walking your own runner (`17f-cabin`).
+- [x] **Ship fights are about moving.** Hull counts hits, a small hitbox, grazes that pay, sharp slides, slow patterns aimed true
+  (`17c-flight`, `17k-volleys`, `17i-strain`). `tools/spacefight.js fight ID` checks that weaving beats flying straight.
 - [x] **Runner Seven.** Your runner as a real ship: bridge under a glass canopy, commons with galley and mess, crew bunks,
   captain's cabin, cargo hold, engine room and a lock whose hatch takes you on a spacewalk round the runner itself
   (`content/levels/runner.js`); the cockpit round you while you fly, with live screens (`17l-helm`); docking shown from

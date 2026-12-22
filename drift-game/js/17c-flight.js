@@ -187,7 +187,7 @@ function startFlight() {
   SH.turnX = SH.turnY = 0; // no mouse turn left over
   SH.lock = 0;
   SH.tgt = null;
-  SH.cd = 0;
+  SH.cd = SH.kickT = SH.evT = SH.evCd = SH.mercyT = SH.grazes = 0; // no dodge, mercy or grazes left over
   SH.noted = {}; // which "not learned yet" notes you have had this flight
   SH.hurts = []; // marks of where hits came from (flightMarks)
   SF.foes = [];
@@ -977,9 +977,10 @@ function slugHitsYou(s, d, step) {
     SH.perfect = true;
     return false; // it flies on past you
   }
-  if (miss > SHIP.core || TIME < (SH.mercyT || 0)) {
-    if (!s.grazed && !(SF.dead > 0)) emit("shipgrazed", { at }); // (not while the last hit's mercy lasts: that would be free)
-    s.grazed = s.grazed || miss > SHIP.core;
+  if (TIME < (SH.mercyT || 0)) return false; // just hit: they pass through, and earn nothing
+  if (miss > SHIP.core) {
+    if (!s.grazed) emit("shipgrazed", { at });
+    s.grazed = true;
     return false;
   }
   shipHit(
