@@ -116,7 +116,7 @@ ${
   const met = () => {
     const n = ambDown(),
       w = H.count[Math.min(n, H.count.length - 1)];
-    return n === 0 ? H.none : (ENEMIES.every(e => e.dead) ? H.all : H.some).replace("%", w);
+    return (n === 0 ? H.none : (ENEMIES.every(e => e.dead) ? H.all : H.some).replace("%", w)) + (CROSS.helped ? H.helped : "");
   };
   addChat("hold-oru", () =>
     AMBU.fate

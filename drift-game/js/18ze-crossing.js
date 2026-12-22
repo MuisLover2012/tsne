@@ -9,7 +9,8 @@
 //   hail    a patrol of the Concord's has found the big ship; its lamps go out, row by row
 //   battle  the patrol opens fire. Nobody cares about you now: the crew runs for the airlock, and so do you, while the patrol strafes the
 //           deck and one of its ships comes down on it
-//   shut    the airlock shuts before you: you wind it open by hand
+//           deck and one of its ships comes down on it. One of them is at its canopy, pulling: you can pull with them (`helped`)
+//   shut    the airlock shuts before you: you wind it open by hand (not if you `helped`: then somebody holds it for you)
 //   in      inside; it shuts behind you, the air comes back, and their ship's inside follows (ambEnterDeck)
 // The battle itself is 17z (skyFight, deckStrafe, deckCrash), the words content/life/their-deck.js, the places and times AMBUSH_DATA.cross.
 const CROSS = { st: "", t: 0, waved: false, again: "", crank: 0, side: 1, beams: null };
@@ -57,6 +58,10 @@ function crossPut() {
     shot: false,
     aired: false,
     armed: false,
+    helped: false,
+    pulled: 0,
+    called: 0,
+    held: false,
   });
   const again = CROSS.again;
   HD.dark = null;
@@ -115,6 +120,19 @@ on("built", () => {
     off: () => CROSS.st !== "shut",
     f: () => (CROSS.wound = true),
   });
+  const W = AMBUSH_DATA.cross.wreck;
+  CUR.things.push({
+    get x() {
+      return crossWreckOn() ? crossWreckAt(W.frame)[0] : -99;
+    },
+    get y() {
+      return crossWreckOn() ? crossWreckAt(W.frame)[1] : -99;
+    },
+    n: W.n,
+    a: () => W.a,
+    off: () => CROSS.pull,
+    f: () => (CROSS.pull = true),
+  });
 });
 // what each part does, each frame
 const CROSS_TICK = {
@@ -124,16 +142,17 @@ const CROSS_TICK = {
     CROSS.heard = true;
     lifeStart(C.lock.say);
   },
-  open(C) {
+  open(C, dt) {
     const u = clamp(crossT() / C.hatch.over, 0, 1);
+    if (crossT() < dt * 1.5) ((P.shake = Math.max(P.shake, 0.22)), rumble(160, 0.5, 0.3)); // (it comes loose with a thud)
     yardLeaf("hatch", C.hatch.cell, u);
+    crossGust(C.lock.gust, u, dt);
     if (u > 0.4) crossAir(C.lock.air, false); // (the air is out, and every sound with it)
     if (u < 1) return;
     crossIs("out");
   },
   // the leap: you are on their deck once your feet are
   out(C) {
-    if (P.jz > C.lock.gap) P.y = Math.max(P.y, C.lock.pod); // (her engine hangs beside the hatch: down between the two)
     if (P.y > C.lock.out) return;
     crossLock(false);
     if (P.jz > 0) return;
@@ -190,8 +209,11 @@ const CROSS_TICK = {
       deckCrash(K);
       lifeStart("deck-crash");
     }
-    const near = Math.hypot(P.x - D.at[0], P.y - D.at[1]),
+    const there = crossWreck(C, dt),
+      near = Math.hypot(P.x - D.at[0], P.y - D.at[1]),
       last = ENEMIES.some(e => !e.dead && e.goesIn && e.x > D.at[0] - 7);
+    if (CROSS.helped) return crossHeld(D);
+    if (there) return; // (it does not shut while you are with the one at the wreck)
     if ((near > D.near || (last && near > D.near / 2)) && t < D.shut) return;
     ENEMIES = ENEMIES.filter(e => e.dead || e.x < D.at[0] - 1); // (those who made it are inside)
     for (const e of ENEMIES) if (!e.dead && (e.goesIn || !e.meek)) crossFlee(e, false, C);
@@ -204,6 +226,8 @@ const CROSS_TICK = {
     const D = C.door;
     crossRun(C, dt);
     crossStrafe(C);
+    crossWreck(C, dt);
+    if (CROSS.helped) (crossHeld(D), (CROSS.crank = Math.min(1, CROSS.crank + dt / D.crank))); // (they open it again for their own)
     const near = Math.hypot(P.x - D.at[0], P.y - D.at[1]) < 1;
     CROSS.wound = CROSS.wound && near && (keys.KeyE || PAD.b[0]);
     if (CROSS.crank >= 1) CROSS.wound = false;
@@ -213,7 +237,7 @@ const CROSS_TICK = {
       if (Math.floor((CROSS.crank * D.crank) / D.wheel.pull) !== Math.floor((was * D.crank) / D.wheel.pull)) sfx("gear", 0.9);
     }
     if (CROSS.wound && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
-    HS.hold = CROSS.wound ? { name: "wheel", at: crossHandAt } : null;
+    if (!CROSS.pull) HS.hold = CROSS.wound ? { name: "wheel", at: crossHandAt } : null;
     yardLeaf("theirs", D.cell, 1 - smooth01(crossT() / D.over) * (1 - CROSS.crank), 0.75);
     if (P.x < D.in) return;
     HS.hold = null;
@@ -235,6 +259,20 @@ const CROSS_TICK = {
     introFade(0);
   },
 };
+// the air of your lock goes out through the gap as the leaf slides off it (u: how far): a white breath with bits in it, the first the thickest
+function crossGust(G, u, dt) {
+  if (u < G.from || u > G.to) return;
+  const k = 1 - (u - G.from) / (G.to - G.from),
+    x0 = G.at[0] + (14.2 - G.at[0]) * u; // (the gap widens from its edge)
+  for (let n = G.n * k * dt + Math.random(); n >= 1; n--) {
+    const z = 0.1 + Math.random() * 0.9,
+      from = 0.35 + Math.random() * 1.1;
+    const v = [(x0 - 14.5) * 1.2 + (Math.random() - 0.5) * 0.5, -G.v * (0.6 + Math.random() * 0.6), (Math.random() - 0.4) * 0.5];
+    fxEmit("coldgas", 14.5 + (Math.random() - 0.5) * 0.7, G.at[1] + from, z, ...v, 0.5 + Math.random() * 0.35, 0.34, 0.5);
+    if (Math.random() < 0.16)
+      fxEmit("casing", 14.5 + (Math.random() - 0.5) * 0.6, G.at[1] + from, z, v[0], v[1] * 1.3, 0.8, 1.6, 0.7, 0.6);
+  }
+}
 on("shot", () => (CROSS.shot = true));
 // out here there is only your own breath: loudest in the dark of your lock and when they hunt you
 function crossBreath() {
@@ -425,8 +463,11 @@ function crossStrafe(C) {
   CROSS.next = TIME + gap[0] + Math.random() * (gap[1] - gap[0]);
   if (P.x > C.door.cell[0] - 0.2) return; // (you are in the doorway)
   CROSS.side *= -1;
-  const x = P.x + P.vx * S0.lead,
-    y = clamp(P.y + P.vy * S0.lead, ...S0.keep),
+  const by =
+      crossWreckOn() && Math.hypot(...crossWreckAt(C.wreck.stand).map((v, i) => v - [P.x, P.y][i])) < 3.5 ? C.wreck.miss : 0,
+    [ox, oy] = by ? SKYF.crash.B.r : [0, 0], // (beside the wreck it goes past you)
+    x = P.x + P.vx * S0.lead + ox * by,
+    y = clamp(P.y + P.vy * S0.lead, ...S0.keep) + oy * by,
     // near the tower they fly along its front, not into it
     skew = door ? S0.up : x > S0.tower ? [1.45, 1.6] : S0.skew,
     way = !door && P.spd > 0.6 ? Math.atan2(P.vy, P.vx) : 0,
@@ -441,6 +482,67 @@ function crossStrafe(C) {
     warn: S0.warn,
     climb: door ? S0.climb : 0,
   });
+}
+// ---- the one at the wreck ----
+// it lies still, and nobody has got its pilot out yet
+const crossWreckOn = () =>
+  crossHere() && !CROSS.helped && ["battle", "shut"].includes(CROSS.st) && !!SKYF.crash && SKYF.crash.t === Infinity;
+// a place in the wreck's own frame (cells ahead of its middle, to its right): [x, y]
+const crossWreckAt = ([f, r]) => toWorld(SKYF.crash.p, SKYF.crash.B, [f, r, 0]).slice(0, 2);
+// one of them pulls at its canopy (scene deck-wreck) and calls, whoever you are. While you hold E beside them you pull too, for as long as it takes;
+// then it comes, and two of them drag him to the airlock. Walk away and it is simply not done. True while you are with them
+function crossWreck(C, dt) {
+  const W = C.wreck,
+    L = lifeOf("deck-wreck");
+  if (CROSS.helped && L.part && L.t >= L.part.t1 - 0.01) L.state = "done";
+  if (!crossWreckOn()) return false;
+  if (L.state !== "run") lifeStart("deck-wreck");
+  const [x, y] = crossWreckAt(W.stand),
+    d = Math.hypot(P.x - x, P.y - y);
+  if (d < W.heard[CROSS.called] && sayQuiet()) lifeStart(["deck-help", "deck-help-near"][CROSS.called++]);
+  CROSS.pull = CROSS.pull && d < W.near && (keys.KeyE || PAD.b[0]);
+  if (CROSS.pull && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
+  HS.hold = CROSS.pull ? { name: "wheel", at: crossFrameAt } : null;
+  if (!CROSS.pull) return d < W.heard[1];
+  const [u, v] = crossWreckAt([crossGrip(), W.frame[1] + W.reach]), // (you step up to it)
+    k = 1 - Math.exp(-dt * 6);
+  if (spotFree(P.x + (u - P.x) * k, P.y + (v - P.y) * k, 0.2)) ((P.x += (u - P.x) * k), (P.y += (v - P.y) * k));
+  const was = CROSS.pulled;
+  CROSS.pulled = Math.min(1, was + dt / W.pull); // (it gives a little, and stays there)
+  if (Math.floor(CROSS.pulled * 3) !== Math.floor(was * 3)) (sfx("gear", 0.8), (P.shake = Math.max(P.shake, 0.08)));
+  if (CROSS.pulled < 1) return true;
+  CROSS.helped = true;
+  CROSS.pull = false;
+  HS.hold = null;
+  sfx("hatch", 0.8);
+  P.shake = Math.max(P.shake, 0.16);
+  lifePart(L, "free");
+  return true;
+}
+// how far along the wreck you take hold: straight before you, beside theirs
+function crossGrip() {
+  const f = AMBUSH_DATA.cross.wreck.frame[0],
+    { p, B } = SKYF.crash,
+    mine = (P.x - p[0]) * B.f[0] + (P.y - p[1]) * B.f[1];
+  return mine < f ? Math.min(mine, f - 0.42) : Math.max(mine, f + 0.42);
+}
+// where that hand of yours holds the canopy's frame, hauled out in pulls (as crossHandAt)
+function crossFrameAt(side) {
+  const [, r, z] = AMBUSH_DATA.cross.wreck.frame,
+    out = 0.03 + CROSS.pulled * 0.07 + 0.025 * Math.sin(TIME * 5.2),
+    along = crossGrip() + side * 0.12,
+    [x, y] = crossWreckAt([along, r + out]),
+    [ex, ey] = crossWreckAt([along + side * 0.06, r + out + 0.2]);
+  return [x, y, z, 0, ex, ey, z - 0.12];
+}
+// the airlock is held for the two who drag him: one of them stands at its wheel, and waves you in
+function crossHeld(D) {
+  if (!CROSS.held) ((CROSS.held = true), lifeStart("deck-held"));
+  if (Math.hypot(P.x - D.at[0], P.y - D.at[1]) < D.near * 0.7) lifeGo("deck-held", "near");
+  if (CROSS.st !== "battle" || P.x < D.in) return;
+  CROSS.crank = 1; // (it goes down behind you, as when you had wound it open)
+  crossIs("in");
+  sfx("hatch", 0.9);
 }
 // ---- the lights ----
 // two searchlights on the tower, from the alarm until the lamps go out: each pool feels its way over the deck, and to you once they are after you
@@ -518,9 +620,10 @@ const crossOut = () => {
 };
 saveable(
   "crossing",
-  () => ({ again: CROSS.again }),
+  () => ({ again: CROSS.again, helped: !!CROSS.helped }),
   d => {
     CROSS.again = (d && d.again) || "";
+    CROSS.helped = !!(d && d.helped);
     if (crossHere()) crossPut();
   },
 );
