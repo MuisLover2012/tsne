@@ -12,9 +12,9 @@ wait 1.5
 still up
 wait 2
 still off
-look 14.5 10.4 0.3 over 1
+look pim.pm over 0.6
 wait 2
-look 15.3 16 1.2 over 1
+wait 0.1
 wait 3
 still stair
 until over
