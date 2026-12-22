@@ -24,6 +24,8 @@ const AMBU = {
   flakT: 0,
   wave: 0,
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
+  got: { man: false, box: false }, // who and what is with you now
+  deeds: {}, // what you did, by name, for everyone who has a word on it later (ambDid)
   ended: false, // the story is over: the launch has come home (18zf)
   off: false, // the intro ends on its own card (smoke's intro checks)
   hold: null,
@@ -90,6 +92,15 @@ function ambGo(id) {
   Object.assign(S, keep);
   $("toast").style.display = "none";
 }
+// keep something you did (how you got through a wall, who you helped): AMBU.deeds, saved at once
+function ambDid(key, value = true) {
+  AMBU.deeds[key] = value;
+  emit("deed", { key, value });
+}
+// their crew you killed count, on the deck and in the ship
+on("kill", d => {
+  if (d.who && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended) ambDid("shot", (AMBU.deeds.shot || 0) + 1);
+});
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
 // you are aboard her at her berth, in the lock with him behind you (18zc brings you here)
@@ -332,7 +343,7 @@ function ambEnterDeck() {
 on("newgame", () => {
   AMBU.stage = 0;
   AMBU.hold = null;
-  Object.assign(AMBU, { fate: null, gave: false, ended: false, flying: false });
+  Object.assign(AMBU, { fate: null, gave: false, ended: false, flying: false, got: { man: false, box: false }, deeds: {} });
   ambQuest(false);
 });
 saveable(
@@ -344,6 +355,8 @@ saveable(
     flying: AMBU.flying,
     fate: AMBU.fate,
     gave: AMBU.gave,
+    got: { ...AMBU.got },
+    deeds: { ...AMBU.deeds },
     ended: AMBU.ended,
     launch: launchAt(),
   }),
@@ -356,6 +369,8 @@ saveable(
       hold: null,
       fate: d.fate || null,
       gave: !!d.gave,
+      got: { man: false, box: false, ...d.got },
+      deeds: { ...d.deeds },
       ended: d.ended ?? !!d.fate, // (a save from before the launch: that story was over with the choice)
     });
     ambQuest(AMBU.stage > 0);
