@@ -1,4 +1,4 @@
-// The whole main story played from the start screen as a person would, by a bot (a few minutes):
+// The whole main story played from the start screen as a person would, by a bot (a few minutes; much longer on a busy machine):
 //   node drift-game/tools/story.js [--shots DIR] [--from STAGE] [--fate both|man|box] [--until STAGE] [--easy]
 // It only looks, presses keys, presses E on the prompt that shows, picks answers and shoots. The game's clock is stepped without
 // drawing between pictures. A picture at every change (level, quest step, prompt, voice line, card, fade) and every few seconds,
@@ -15,11 +15,27 @@ const SHOTS = arg("shots", null),
   UNTIL = arg("until", null),
   LIMIT = +arg("minutes", 45) * 60, // game time
   WALL = +arg("wall", 3600); // real seconds before it gives up
-const URL = "file://" + path.resolve(__dirname, "../index.html") + (FROM ? "#" + (FROM === "intro" ? "intro" : "ambush=" + FROM) : "");
+const URL =
+  "file://" + path.resolve(__dirname, "../index.html") + (FROM ? "#" + (FROM === "intro" ? "intro" : "ambush=" + FROM) : "");
 
 // ---- in the page: the player's hands ----
 function installBot(opts) {
-  const B = (window.BOT = { t: 0, log: [], said: {}, seenOpt: {}, pressed: {}, hurt: 0, downs: 0, found: 0, stuckT: 0, last: null, path: null, pathT: 0, hp: null, notes: [] });
+  const B = (window.BOT = {
+    t: 0,
+    log: [],
+    said: {},
+    seenOpt: {},
+    pressed: {},
+    hurt: 0,
+    downs: 0,
+    found: 0,
+    stuckT: 0,
+    last: null,
+    path: null,
+    pathT: 0,
+    hp: null,
+    notes: [],
+  });
   const down = code => dispatchEvent(new KeyboardEvent("keydown", { code, key: code, bubbles: true }));
   const up = code => dispatchEvent(new KeyboardEvent("keyup", { code, key: code, bubbles: true }));
   const tap = code => (down(code), up(code));
@@ -44,6 +60,7 @@ function installBot(opts) {
   // which stage of the story this is
   B.stage = () => {
     if (LOOKS.on && INTRO.lock === "build") return "0-builder";
+    if (AMBU.stage >= 5 && LEVEL.id === "berth-row") return "9-home";
     if (typeof LAU !== "undefined" && AMBU.stage >= 5 && LAU.st) return "9-launch";
     if (AMBU.stage >= 4) return "8-hold";
     if (AMBU.stage === 3 && LEVEL.id === AMBUSH_DATA.cross.level) return "7-crossing";
@@ -89,6 +106,7 @@ function installBot(opts) {
   };
   // an answer of the talk: the ones that move the story first, then one not tried yet, never the way out while there is more
   const WANT = [/four cells\. here/i, /^whose\?/i, /ten cells\. here/i, /eight\./i, /want something|bangs/i];
+  const FATES = { both: /^both\./i, man: /^him\. the box/i, box: /^the box\. he/i };
   function talk() {
     halt();
     if (!TALK.shown) return (B.readT = 0);
@@ -99,7 +117,8 @@ function installBot(opts) {
     const o = TALK.opts.map(v => v[0]),
       key = TALK.p.name + "|" + TALK.say.text;
     const seen = (B.seenOpt[key] = B.seenOpt[key] || []);
-    let i = o.findIndex((t, k) => !seen.includes(k) && WANT.some(r => r.test(t)));
+    let i = o.findIndex(t => FATES[B.fate].test(t));
+    if (i < 0) i = o.findIndex((t, k) => !seen.includes(k) && WANT.some(r => r.test(t)));
     if (i < 0) i = o.findIndex((t, k) => !seen.includes(k) && !/^(leave|no\.|not now|nothing)/i.test(t));
     if (i < 0) i = o.length - 1;
     seen.push(i);
@@ -108,7 +127,7 @@ function installBot(opts) {
     tap("Digit" + (i + 1));
   }
   // the prompt that shows: press E on the story's ones, once each few seconds
-  const SKIP = /vault|sit down|drink|peek|stand up|read the|climb|drop|hide|whistle|tag/i;
+  const SKIP = /vault|(?<!stick · )sit down|drink|peek|stand up|read the|climb|drop|hide|whistle|tag/i;
   // talking to someone is for the story only when it is the man you were sent to (or whoever a stage names)
   const chatter = t => /talk to/i.test(t) && !/talk to hob/i.test(t) && !(B.want && B.want.test(t));
   function usePrompt() {
@@ -123,34 +142,39 @@ function installBot(opts) {
     tap("KeyE");
     return true;
   }
+  const trigger = on => hold("KeyJ", on);
   // anyone to shoot? aim and fire
   function fight() {
-    if (typeof ENEMIES === "undefined" || !HOSTILE || P.held) return ((mouseDown = false), false);
+    if (typeof ENEMIES === "undefined" || !HOSTILE || P.held) return (trigger(false), false);
     let best = null;
     for (const e of ENEMIES)
       if (!e.dead && !e.down && los(P.x, P.y, e.x, e.y)) {
         const d = Math.hypot(e.x - P.x, e.y - P.y);
         if (d < 16 && (!best || d < best.d)) best = { e, d };
       }
-    if (!best || !S.armed) return ((mouseDown = false), false);
+    if (!best || !S.armed) return (trigger(false), false);
     halt();
     const off = look(Math.atan2(best.e.y - P.y, best.e.x - P.x), null, 0.2);
     P.pitch *= 0.8;
     if (S.mag === 0) tap("KeyR");
-    mouseDown = off < 0.06 && Math.floor(B.t * 5) % 2 === 0;
-    B.shoots = (B.shoots || 0) + (mouseDown ? 1 : 0);
+    trigger(off < 0.06 && Math.floor(B.t * 5) % 2 === 0); // (J: the trigger without the mouse held)
     return true;
   }
   // on foot: the compass says where; the prompt says what
   B.foot = () => {
     const st = step(),
       to = st && st.where && st.where();
-    B.want = LEVEL.meet && personById(LEVEL.meet.who) && Math.hypot(personById(LEVEL.meet.who).x - P.x, personById(LEVEL.meet.who).y - P.y) < 3.5 ? new RegExp(personById(LEVEL.meet.who).name, "i") : null;
+    B.want =
+      LEVEL.meet &&
+      personById(LEVEL.meet.who) &&
+      Math.hypot(personById(LEVEL.meet.who).x - P.x, personById(LEVEL.meet.who).y - P.y) < 3.5
+        ? new RegExp(personById(LEVEL.meet.who).name, "i")
+        : null;
     if (usePrompt()) return halt();
     if (!to) return halt(); // nothing marked: wait
     if (Math.hypot(to.x - P.x, to.y - P.y) > 1.8) return ((B.atMark = 0), walk(to.x, to.y, 0.9));
     // at the mark and nothing to press: try the things round it one after another, facing each
-    B.atMark += 1 / 60;
+    B.atMark = (B.atMark || 0) + 1 / 60;
     if (B.atMark < 2) return walk(to.x, to.y, 0.9);
     const near = CUR.things.filter(t => Math.hypot(t.x - to.x, t.y - to.y) < 3.5);
     if (!near.length) return walk(to.x, to.y, 0.4);
@@ -166,12 +190,12 @@ function installBot(opts) {
     const left = ENEMIES.filter(e => !e.dead);
     if (!left.length || !S.armed) return false;
     const e = left.sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
-    if (!los(P.x, P.y, e.x, e.y) || Math.hypot(e.x - P.x, e.y - P.y) > 9) return walk(e.x, e.y, 2), (mouseDown = false), true;
+    if (!los(P.x, P.y, e.x, e.y) || Math.hypot(e.x - P.x, e.y - P.y) > 9) return (walk(e.x, e.y, 2), trigger(false), true);
     halt();
     const off = look(Math.atan2(e.y - P.y, e.x - P.x), null, 0.2);
     P.pitch *= 0.8;
     if (S.mag === 0) tap("KeyR");
-    mouseDown = off < 0.08 && Math.floor(B.t * 5) % 2 === 0;
+    trigger(off < 0.08 && Math.floor(B.t * 5) % 2 === 0);
     return true;
   }
   // turn your ship's nose to a heading with the mouse
@@ -183,7 +207,45 @@ function installBot(opts) {
     mdy = clamp(-d(f, Q.u) * 50, -10, 10);
   };
   // the parts of the story the compass and the prompt are not enough for
+  // the sidearm: nothing marks the way, so the bot knows it as a player who has asked about: out to the Well, to the man
+  // by the west pillar who sells a warden's piece (four cells), and back
+  function sidearm() {
+    const gun = questOf("gun"),
+      door = to => (LEVEL.exits || []).find(e => e.to === to);
+    const go = e => e && (usePrompt() || walk(e.x, e.y, 0.9));
+    if (gun.out) return LEVEL.id === "well" ? (go(door("dry-cell")), true) : false;
+    if (LEVEL.id === "dry-cell") return (go(door("well")), true);
+    if (LEVEL.id !== "well") return false;
+    for (const L of LIFE.list)
+      for (const id in LIFE_CHAT[L.id] || {})
+        if (LIFE_CHAT[L.id][id] === "well-fence") {
+          const q = actorAt(L.sc, id, L.t);
+          B.want = /talk/i;
+          if (walk(q.x, q.y, 1.4)) usePrompt();
+          return true;
+        }
+    return false;
+  }
+  // berth four: the balcony, the stair and the hall floor to her side hatch (the way finding cuts across the pit)
+  const HALL = [
+    [6, 14],
+    [8, 14],
+    [18.6, 13.8],
+    [30.5, 13.4],
+    [30.5, 15.9],
+  ];
+  function berth() {
+    if (usePrompt()) return (halt(), true);
+    B.leg = B.leg || 0;
+    if (B.leg === 4 && !/open her up/.test(vis("prompt")) && BOARDING.st === 1) return (halt(), look(Math.PI / 2), true);
+    const [x, y] = HALL[B.leg];
+    hold("KeyW", look(Math.atan2(y - P.y, x - P.x)) < 0.9 && Math.hypot(x - P.x, y - P.y) > 0.25);
+    if (Math.hypot(x - P.x, y - P.y) <= 0.25 && B.leg < 4 && (B.leg < 3 || BOARDING.st !== 1)) B.leg++;
+    return true;
+  }
   function special() {
+    if (B.stage() === "3-gun" || (questOf("gun").out && !INTRO.met && LEVEL.id === "well")) return sidearm();
+    if (LEVEL.id === "berth-four" && AMBU.stage < 1) return berth();
     if (MENUO) {
       // the Search screen over a body: take everything, then close it
       B.menuT = (B.menuT || 0) + 1 / 60;
@@ -197,21 +259,21 @@ function installBot(opts) {
       return true;
     }
     if (AMBU.stage === 1 && MODE === "ship") {
-      if (usePrompt()) return halt(), true;
-      hold("KeyW", typeof BTH !== "undefined" && !BRG.held && BTH.door >= 1 && BTH.st !== "out");
+      if (usePrompt()) return (halt(), true);
+      hold("KeyW", !BRG.held && BTH.door >= 1 && !/long burn/.test(vis("prompt")) && !["burn", "done"].includes(LANE.st));
       mouseDown = !!SF.came;
       return true;
     }
     if (AMBU.stage === 2) {
-      if (AMBU.hold) return usePrompt(), halt(), true;
-      if (S.armed && ENEMIES.some(e => !e.dead)) return usePrompt() || hunt(), true;
+      if (AMBU.hold) return (usePrompt(), halt(), true);
+      if (S.armed && ENEMIES.some(e => !e.dead)) return (usePrompt() || hunt(), true);
       return false;
     }
     if (AMBU.stage === 3 && LEVEL.id === AMBUSH_DATA.cross.level) {
       const C = AMBUSH_DATA.cross;
-      if (CROSS.st === "lock" || CROSS.st === "ask") return usePrompt(), halt(), true;
-      if (CROSS.st === "open" && P.y > 27.2) return look(-Math.PI / 2), hold("KeyW", true), true;
-      if (CROSS.st === "in") return halt(), true;
+      if (CROSS.st === "lock" || CROSS.st === "ask") return (usePrompt(), halt(), true);
+      if (CROSS.st === "open" && P.y > 27.2) return (look(-Math.PI / 2), hold("KeyW", true), true);
+      if (CROSS.st === "in") return (halt(), true);
       if (CROSS.st === "shut" && (CROSS.crank >= 1 || Math.hypot(P.x - 110.52, P.y - 31.86) < 0.45)) {
         if (CROSS.crank < 1) {
           halt();
@@ -224,13 +286,24 @@ function installBot(opts) {
         }
         return true;
       }
-      if (CROSS.st === "shut" || CROSS.st === "battle") return walk(110.52, 31.86, 0.4, true), true;
-      return walk(106, 30.5, 0.5), true;
+      if (CROSS.st === "shut" || CROSS.st === "battle") return (walk(110.52, 31.86, 0.4, true), true);
+      return (walk(106, 30.5, 0.5), true);
     }
     if (AMBU.stage === 4 || (AMBU.stage === 5 && !AMBU.fate)) {
       if (HOSTILE || ENEMIES.some(e => !e.dead && los(P.x, P.y, e.x, e.y))) return hunt();
       if (ENEMIES.some(e => !e.dead)) return hunt();
-      return false;
+      if (AMBU.stage === 5) B.want = /oru/i; // the choice is made talking to him
+      const oru = AMBU.stage === 5 && lifeSpot("their-hold", "oru");
+      if (!oru) return false;
+      if (usePrompt()) return (halt(), true);
+      return (walk(oru.x, oru.y, 1.6), true);
+    }
+    if (AMBU.stage >= 5 && LAU.st === "go") return false; // follow the mark to the hatch
+    if (AMBU.stage >= 5 && LAU.st === "board") {
+      if (usePrompt()) return (halt(), true);
+      const a = AMBUSH_DATA.launch.strap;
+      walk(LAU.held ? a.x : 4.9, LAU.held ? a.y : 33.5, 0.7);
+      return true;
     }
     if (AMBU.stage >= 5 && LAU.st && MODE === "ship") {
       if (LAU.pat && LAU.pat.st === "ask") {
@@ -245,7 +318,16 @@ function installBot(opts) {
     return false;
   }
   B.special = special;
-  B.dbg = () => [B.stage(), MODE, "held " + P.held, typeof AMBU !== "undefined" ? "ambu " + AMBU.stage : "", typeof LAU !== "undefined" ? "lau " + LAU.st : "", typeof CROSS !== "undefined" ? "cross " + CROSS.st : "", "foes " + ENEMIES.filter(e => !e.dead).length].join(" ");
+  B.dbg = () =>
+    [
+      B.stage(),
+      MODE,
+      "held " + P.held,
+      typeof AMBU !== "undefined" ? "ambu " + AMBU.stage : "",
+      typeof LAU !== "undefined" ? "lau " + LAU.st : "",
+      typeof CROSS !== "undefined" ? "cross " + CROSS.st : "",
+      "foes " + ENEMIES.filter(e => !e.dead).length,
+    ].join(" ");
   // one frame of the player
   B.frame = () => {
     B.t += 1 / 60;
@@ -266,10 +348,10 @@ function installBot(opts) {
       return;
     }
     // someone speaks to you: stand, turn to them, hear them out
-    if (TALK.p) return look(Math.atan2(TALK.p.y - P.y, TALK.p.x - P.x)), talk();
+    if (TALK.p) return (look(Math.atan2(TALK.p.y - P.y, TALK.p.x - P.x)), talk());
     if (B.special && B.special()) return;
     if (fight()) return;
-    mouseDown = false;
+    trigger(false);
     if (MODE === "walk") return B.foot();
   };
 }
@@ -299,7 +381,20 @@ function installBot(opts) {
     const args = ["-font", "DejaVu-Sans"];
     for (const [f, n] of shots) args.push("-label", n, f);
     const out = path.join(SHOTS, `sheet-${String(++nSheet).padStart(2, "0")}.jpg`);
-    execFileSync("montage", [...args, "-tile", "4x", "-geometry", "480x270+3+3", "-pointsize", "12", "-background", "#0a0c12", "-fill", "#cfd6e6", out]);
+    execFileSync("montage", [
+      ...args,
+      "-tile",
+      "4x",
+      "-geometry",
+      "480x270+3+3",
+      "-pointsize",
+      "12",
+      "-background",
+      "#0a0c12",
+      "-fill",
+      "#cfd6e6",
+      out,
+    ]);
     console.log("sheet " + out);
     shots.length = 0;
   };
@@ -313,7 +408,12 @@ function installBot(opts) {
     const f = path.join(SHOTS, `p${String(++nShot).padStart(4, "0")}.jpg`);
     await pg.screenshot({ path: f, quality: 80, type: "jpeg" });
     const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-    shots.push([f, `p${String(nShot).padStart(4, "0")} ${info.t}s ${info.level} (${info.x},${info.y}) ${why}\n${cut(info.step, 70)}\n${cut((info.prompt ? "[" + info.prompt + "] " : "") + info.line, 76)}`.replace(/%/g, "%%").replace(/^@/, "")]);
+    shots.push([
+      f,
+      `p${String(nShot).padStart(4, "0")} ${info.t}s ${info.level} (${info.x},${info.y}) ${why}\n${cut(info.step, 70)}\n${cut((info.prompt ? "[" + info.prompt + "] " : "") + info.line, 76)}`
+        .replace(/%/g, "%%")
+        .replace(/^@/, ""),
+    ]);
     if (shots.length === 24) sheet();
   };
   // the start screen: skip the title as it says (Enter), then New game
@@ -349,7 +449,19 @@ function installBot(opts) {
     const info = await pg.evaluate(() => {
       const B = BOT,
         V = B.vis;
-      const sig = () => [LEVEL.id, B.stepName(), V("prompt").replace(/\d+ ?%/g, ""), V("toast"), TALK.p ? TALK.say.text : "", CAPS.on ? CAPS.on.text : "", V("cutTitle"), INTRO.fade > 0.95 || V("cutFade") ? "dark" : "", B.stage(), MODE].join("|");
+      const sig = () =>
+        [
+          LEVEL.id,
+          B.stepName(),
+          V("prompt").replace(/\d+ ?%/g, ""),
+          V("toast"),
+          TALK.p ? TALK.say.text : "",
+          CAPS.on ? CAPS.on.text : "",
+          V("cutTitle"),
+          INTRO.fade > 0.95 || V("cutFade") ? "dark" : "",
+          B.stage(),
+          MODE,
+        ].join("|");
       const s0 = B.sig ?? sig();
       let changed = false;
       for (let i = 0; i < 360; i++) {
@@ -369,8 +481,30 @@ function installBot(opts) {
         }
       }
       B.sig = sig();
-      const line = [TALK.p ? TALK.p.name + ": " + TALK.say.text : "", CAPS.on ? CAPS.on.who + ": " + CAPS.on.text : "", V("bark") ? "bark: " + V("bark") : "", V("toast") ? "toast: " + V("toast") : "", V("cutTitle") ? "CARD " + V("cutTitle") : ""].filter(Boolean).join(" / ");
-      return { t: +B.t.toFixed(0), level: LEVEL.id, x: +P.x.toFixed(1), y: +P.y.toFixed(1), step: B.stepName(), prompt: V("prompt"), line, stage: B.stage(), mode: MODE, changed, card: V("cutTitle"), log: B.log.splice(0), dbg: B.dbg ? B.dbg() : "" };
+      const line = [
+        TALK.p ? TALK.p.name + ": " + TALK.say.text : "",
+        CAPS.on ? CAPS.on.who + ": " + CAPS.on.text : "",
+        V("bark") ? "bark: " + V("bark") : "",
+        V("toast") ? "toast: " + V("toast") : "",
+        V("cutTitle") ? "CARD " + V("cutTitle") : "",
+      ]
+        .filter(Boolean)
+        .join(" / ");
+      return {
+        t: +B.t.toFixed(0),
+        level: LEVEL.id,
+        x: +P.x.toFixed(1),
+        y: +P.y.toFixed(1),
+        step: B.stepName(),
+        prompt: V("prompt"),
+        line,
+        stage: B.stage(),
+        mode: MODE,
+        changed,
+        card: V("cutTitle"),
+        log: B.log.splice(0),
+        dbg: B.dbg ? B.dbg() : "",
+      };
     });
     for (const l of info.log) console.log("  " + l);
     const why = [];
@@ -386,7 +520,10 @@ function installBot(opts) {
     }
     if (info.prompt && info.prompt !== was.prompt) why.push("prompt");
     // (the passers-by talking over their own heads is no news: they are in the log and on the pictures, but take none of their own)
-    const news = info.line.split(" / ").filter(l => !l.startsWith("bark:")).join(" / "),
+    const news = info.line
+        .split(" / ")
+        .filter(l => !l.startsWith("bark:"))
+        .join(" / "),
       newLine = news && !(was.news || "").startsWith(news.slice(0, 14));
     info.news = news || was.news;
     if (newLine) {
@@ -394,7 +531,8 @@ function installBot(opts) {
       console.log(`  ${info.t}s ${news.slice(0, 200)}`);
     }
     if (info.changed || why.length) {
-      if (info.t - lastChange > 20) quiet.push(`${lastChange}s-${info.t}s nothing new in ${info.level} (before p${String(nShot + 1).padStart(4, "0")})`);
+      if (info.t - lastChange > 20)
+        quiet.push(`${lastChange}s-${info.t}s nothing new in ${info.level} (before p${String(nShot + 1).padStart(4, "0")})`);
       lastChange = info.t;
     }
     if (why.length || info.t - lastPic >= 10) {
@@ -406,8 +544,10 @@ function installBot(opts) {
     if (errs.length) result = "STUCK page error: " + errs[0];
     else if (/to be continued/i.test(info.card) && /berth/i.test(info.level) && info.stage > "8") result = "PASS";
     else if (UNTIL && info.stage.includes(UNTIL)) result = "stopped at --until " + UNTIL;
-    else if (info.t - lastChange > 100 || stageT > 420 || info.t > LIMIT) result = `STUCK in ${info.stage}, ${info.level} (${info.x},${info.y}), step "${info.step}", prompt "${info.prompt}" ${info.dbg}`;
-    else if ((Date.now() - t0) / 1000 > WALL) result = `out of time in ${info.stage}, ${info.level} (${info.x},${info.y}), step "${info.step}" ${info.dbg}`;
+    else if (info.t - lastChange > 100 || stageT > 420 || info.t > LIMIT)
+      result = `STUCK in ${info.stage}, ${info.level} (${info.x},${info.y}), step "${info.step}", prompt "${info.prompt}" ${info.dbg}`;
+    else if ((Date.now() - t0) / 1000 > WALL)
+      result = `out of time in ${info.stage}, ${info.level} (${info.x},${info.y}), step "${info.step}" ${info.dbg}`;
   }
   await picture(was, "END");
   sheet();
@@ -415,7 +555,9 @@ function installBot(opts) {
   console.log("\nstages:");
   stages.forEach(([s, t], i) => console.log(`  ${s.padEnd(12)} ${Math.round((stages[i + 1] ? stages[i + 1][1] : end.t) - t)} s`));
   for (const q of quiet) console.log("  quiet: " + q);
-  console.log(`game time ${Math.round(end.t)} s, hurt ${end.hurt} times, went down ${end.down}, alarms ${end.found}, page errors ${errs.length}`);
+  console.log(
+    `game time ${Math.round(end.t)} s, hurt ${end.hurt} times, went down ${end.down}, alarms ${end.found}, page errors ${errs.length}`,
+  );
   console.log(result);
   await b.close();
   process.exit(result === "PASS" ? 0 : 1);

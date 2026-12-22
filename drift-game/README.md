@@ -1030,6 +1030,9 @@ the camera is back with you (`KILLCAM.grace`, through `P.safe`, which `hurtYou` 
 ## Fair, but hard fights (`js/13h-tactics.js`, numbers in `TAC`)
 Fair means you can always read what's coming; it doesn't mean easy. Two bots check the balance against the three
 guards in the hall with the alarm already up (24 runs each):
+- `tools/story.js`, a bot that plays the main story from the start screen as a player would (keys, E on the prompt, picking answers,
+  shooting): `--shots DIR` puts labelled pictures on sheets of 24, `--from berth|flight|ship|hold|launch` starts at a checkpoint,
+  `--fate both|man|box` (only `both` tried), `--easy` keeps your health full (it also does in any fight, and the log says so).
 - `tools/rush.js`, a reckless charge, dies about 60-70% of the time with average aim (58% in an older run; now it
   rarely dies, 1 in 12 (0 of 12 since tempers: timid Sable hangs back and aims a little worse), ending most runs on 20-45 health: the bot's aim tracks a dodging guard perfectly, so it
   over-rates a charge. It was already this low before the dodges and the harder bolts, 16 damage, 80% vest soak).
