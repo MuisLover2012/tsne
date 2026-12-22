@@ -46,6 +46,8 @@ const inLaunch = () => {
 };
 // what is saved of it: "" (not begun), "go" (on the way through the hold) or "board" (in the launch)
 const launchAt = () => (!LAU.st ? "" : LAU.st === "go" ? "go" : "board");
+// are you out in her (from the clamps to the Concord's dock)
+const launchLoose = () => ["loose", "fly", "home", "light"].includes(LAU.st);
 // the compass mark: the package on its case, then Oru, who goes ahead of you; aboard the bench, then the stick
 function launchWhere() {
   const D = lauD(),
@@ -472,7 +474,8 @@ function launchHome() {
   MODE = "walk";
   sayHush();
   for (const id of ["hud", "ammo"]) $(id).style.opacity = "";
-  BIG.on = null;
+  BIG.on = SF.on = null;
+  LANE.on = false;
   ambGo(H.level);
   P.a = -PI / 2; // (across your room, to the door)
   S.cr += it.pay;
@@ -498,6 +501,26 @@ on("tick", d => {
     if (lauHatch().open > 0.8) lauTo("board");
   }
   if (LAU.st === "board" && go && inLaunch()) lifeGo(go.id, "aboard");
+});
+
+// home from then on: your own door opens to you (the intro held it, 18u), shuts again behind you, and Hob no longer stands at it
+on("built", () => {
+  const at = LEVEL.intro && LEVEL.intro.door,
+    D = () => DOORS[introDoorKey()];
+  if (!at) return;
+  CUR.things.push({
+    get x() {
+      return AMBU.ended && !INTRO.on && D() && D().open < 0.05 ? at.x : -99;
+    },
+    y: at.y,
+    n: "Door",
+    a: () => "open it",
+    f: () => (Object.assign(D(), { hold: 1, user: true }), sfx("door", 0.5)),
+  });
+});
+on("tick", () => {
+  const hob = AMBU.ended && !INTRO.on && LEVEL.intro && personById("hob");
+  if (hob) hob.hidden = true;
 });
 
 // ---- its light ----

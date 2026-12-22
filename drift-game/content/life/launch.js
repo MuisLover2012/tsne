@@ -11,7 +11,7 @@ cast radio = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Patrol"
 cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord dock"`,
     L = AMBUSH_DATA.launch,
     // he on the bench, one hand on its edge; the seat, the clamps, their deck going dark
-    off = `0     man touch R 3.62 34.6 .25 grip over .01
+    off = `0     man touch R 3.69 34.61 .25 grip over .01
       man feel tired .5
 0.8   say man "There is one stick." for 1.3
 2.8   say you "There's one drive." for 1.3

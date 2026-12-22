@@ -73,16 +73,16 @@ ${
 4.2   man look ahead over .5`
 }
 4.4   oru look at 3.5 30 .6 over .4
-4.5   oru walk to 4.4 22.6, 4.3 27.5, 4.42 30.6 over 8.2 face S
+4.5   oru walk to 4.4 22.6, 4.3 27.5, 4.42 30.575 over 8.2 face S
 4.9   tam walk to 2.55 19.35 over .9 face E
 6.1   say tam "Count the lamps for me. The ones in empty rooms." for 2.6
 ${him ? "6.3   man walk to 3.6 23.6, 3.45 28.4 over 6 face S" : "6.6   man look ahead over .6"}
 6.8   tam look at 4.4 29 .5 over .6
 7.4   ode look at 4.4 29 .5 over .6
 7.6   wen look at 4.4 29 .5 over .6
-12.8  oru touch both 4.42 30.81 .5 grip over .4
+12.8  oru touch both 4.42 30.79 .5 grip over .4
 13.4  gate wheel
-13.5  oru lean in .3 over .5
+13.5  oru lean in .24 over .5
 13.6  sfx winch vol .55 at 4.4 31
 14    say oru "She pulls left. Everything here does." for 2.2
 15    oru lean straight over .4
@@ -95,7 +95,7 @@ ${
     ? `16.6  man walk to 3.5 30.2, 3.5 32.6, 3.75 34.25 over 5 face N
 21.7  man walk to 3.75 34.72 over .7 back
 22    man pose sit over 1
-23.2  man touch R 3.62 34.6 .25 grip over .5`
+23.2  man touch R 3.69 34.61 .25 grip over .5`
     : ""
 }
 23.4  gate aboard

@@ -5894,6 +5894,12 @@ hide people
       r.home =
         until(8, () => AMBU.ended) && LEVEL.id === D.home.level && MODE === "walk" && !BRG.on && S.cr === cr + D.home.both.pay;
       r.once = ended === 1 && SAVERS.ambush.save().ended === true;
+      const door = CUR.things.find(t => t.n === "Door" && t.y === LEVEL.intro.door.y && t.x > 0),
+        D8 = DOORS[introDoorKey()];
+      if (door) door.f();
+      step(60);
+      r.out = D8.open > 0.9 && personById("hob").hidden; // your own door lets you out, and Hob isn't at it
+      r.quest = questDone(QUEST_LOG.find(q => q.id === AMBUSH_DATA.quest.id));
       r.card = $("cutTitle").textContent === D.card;
       r.free = until(9, () => !LAU.end) && $("cutTitle").style.display === "none" && INTRO.fade === 0;
       emit("newgame");

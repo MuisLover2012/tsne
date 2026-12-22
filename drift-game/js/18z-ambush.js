@@ -57,11 +57,11 @@ function ambQuest(on) {
       { t: D.steps.crew, done: () => AMBU.stage >= 5 },
       {
         t: D.steps.door,
-        done: () => AMBU.stage >= 5 && !!lifeOf("their-hold") && lifeOf("their-hold").state !== "wait",
+        done: () => !!AMBU.fate || (AMBU.stage >= 5 && !!lifeOf("their-hold") && lifeOf("their-hold").state !== "wait"),
         where: ambHoldMark,
       },
       { t: D.steps.choose, done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
-      { t: D.steps.launch, done: () => LAU.st === "fly" || AMBU.ended, where: launchWhere },
+      { t: D.steps.launch, done: () => launchLoose() || AMBU.ended, where: launchWhere },
       { t: D.steps.home, done: () => AMBU.ended },
     ],
   });

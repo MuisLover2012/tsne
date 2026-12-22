@@ -26,7 +26,6 @@ const LANE = {
   drift: [9, 5], // how far across and up she drifts in it
   brake: 260, // how hard the end of the burn slows her
   fleet: 0.45, // the ships of the fleet slide past at this share of the burn's speed
-  grow: 1, // a story brings the Concord nearer still (18zf)
   near: 0.62, // how big the Concord looks from the Holdfast, as a share of how big it looks at the end
   plate: { 13: 14, 0: 15 }, // the Holdfast's plates recoloured: worn slate and dark blue only (a big bright or green plate breaks up into speckle in the distance haze; its colour is in its lamps, its windows and its small gear)
   look: {
@@ -277,7 +276,6 @@ function laneStart() {
     ahead: Infinity,
     side: [0, 0],
     left: D ? D.burn.left : 0,
-    grow: 1,
   });
   if (D && (!LANE.M || LANE.src !== D)) Object.assign(LANE, { M: D.holdfast ? holdModel(D.holdfast) : NO_HOLD, src: D });
 }
@@ -377,7 +375,7 @@ function laneSky() {
     E = D && D.burn.empty,
     N = D && D.burn.near; // [at its start, at its end]: how many times bigger the Concord looks, as something you come nearer to does
   return {
-    near: N ? (N[0] / (1 - k * (1 - N[0] / N[1]))) * LANE.grow : Math.round((LANE.near + (1 - LANE.near) * k) * 50) / 50,
+    near: N ? N[0] / (1 - k * (1 - N[0] / N[1])) : Math.round((LANE.near + (1 - LANE.near) * k) * 50) / 50,
     slide: LANE.off * LANE.fleet,
     thin: E ? clamp((k - E[0]) / (E[1] - E[0]), 0, 1) : 0,
   };
