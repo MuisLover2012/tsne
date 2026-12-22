@@ -25,6 +25,7 @@ const SKYF = {
   ground: { of: null, was: new Map(), under: [] }, // the floor heights the battle changed, and what is under that stack
   next: { pass: 0, gun: 0, boom: 0, glim: 0, hit: 0 },
   low: new Set(), // the low passes flown
+  done: new Set(), // what of it is in this frame already, painted before the yard
   last: -1, // the pass flown last
 };
 const SKYG = { soft: 2, smoke: false }, // a glow and a cloud, as fxBlob wants them
@@ -1052,12 +1053,37 @@ function skyDrives(K, p, B, w, out) {
     if (q) out.push([q[0], q[1], q[2], K.cold, w]);
   }
 }
+// is this ship in the air now
+const skyFlies = s => s.t >= 0 && s.p && !(s.gone > 0);
+// is this container there now (some lie under the ship until it has passed)
+const stackThere = b => !b.late || b.t > b.late;
+// the wreck in its pieces as they lie now, or the whole ship while it still falls
+const crashNow = c => (!c.down && c.t !== Infinity ? [["patrol", c.p, c.B]] : crashParts(c, c.t === Infinity ? 1 : c.e));
+// what of all that is near and big in the picture, painted before the yard's plates (13-walkview), so that those only fill what it leaves
+// open; skyFightDraw leaves it out then (SKYF.done)
+function skyFightNear() {
+  const c = SKYF.crash,
+    all = [],
+    add = (own, name, p, B) => {
+      const d = Math.hypot(p[0] - EC.x, p[1] - EC.y, p[2] - EC.z);
+      if (skyKit(name).rad * 2 * EC.fv > SKY_BIG * d) all.push({ own, name, p, B, d });
+    };
+  SKYF.key = (LEVEL.yard && LEVEL.yard.key && LEVEL.yard.key.slice(0, 3)) || [0, 0, 1];
+  SKYF.lit = SKYF.flashes.reduce((m, f) => (f.r ? m : Math.max(m, f.k * (1 - f.t / f.life))), 0);
+  SKYF.done.clear();
+  if (c && c.p) {
+    c.now = crashNow(c);
+    for (const w of c.now) add(w, ...w);
+  }
+  for (const b of SKYF.stack) if (stackThere(b)) add(b, b.k, b.p, b.B);
+  for (const s of SKYF.ships) if (skyFlies(s)) add(s, s.k, s.p, s.B);
+  for (const t of all.sort((a, b) => a.d - b.d)) if (skyThing(t.name, t.p, t.B)) SKYF.done.add(t.own);
+}
+const SKY_BIG = 90; // so many pixels across is big
 // what flies over the deck, from your eye, once the deck itself stands in the picture (13-walkview)
 function skyFightDraw() {
   const D = DECK_BATTLE,
     G = D.guns;
-  SKYF.key = (LEVEL.yard && LEVEL.yard.key && LEVEL.yard.key.slice(0, 3)) || [0, 0, 1];
-  SKYF.lit = SKYF.flashes.reduce((m, f) => (f.r ? m : Math.max(m, f.k * (1 - f.t / f.life))), 0);
   SKYF.glow = [];
   for (const g of SKYF.guns) {
     skyThing(g.p[0] > 105 ? "gunShelf" : "gunTower", [g.p[0], g.p[1], g.p[2] - 1.4], SKY_UP);
@@ -1080,12 +1106,12 @@ function skyFightDraw() {
       SKYF.glow.push([...(evaProj(...toWorld(p, B, [9, 0, -1.4])) || [0, 0, -1]), true, 0.9, [to]]);
     }
   for (const s of SKYF.ships)
-    if (s.t >= 0 && s.p && !(s.gone > 0)) {
-      if (skyThing(s.k, s.p, s.B)) skyDrives(skyKit(s.k), s.p, s.B, s.dog ? 0.7 : 1, SKYF.glow);
+    if (skyFlies(s)) {
+      if (SKYF.done.has(s) || skyThing(s.k, s.p, s.B)) skyDrives(skyKit(s.k), s.p, s.B, s.dog ? 0.7 : 1, SKYF.glow);
       let a = toWorld(s.p, s.B, [-11, 0, 0]);
       for (const [i, b] of s.trail.entries()) (i && streak3(a, b, s.k === "patrol" ? 11 : 2, 1 + i * 0.28), (a = b));
     }
-  for (const b of SKYF.stack) if (!b.late || b.t > b.late) skyThing(b.k, b.p, b.B);
+  for (const b of SKYF.stack) if (stackThere(b) && !SKYF.done.has(b)) skyThing(b.k, b.p, b.B);
   if (SKYF.crash && SKYF.crash.p) crashDraw(SKYF.crash);
   for (const b of SKYF.bits) skyBitDraw(b);
   for (const m of SKYF.marks) skyMark(m);
@@ -1094,9 +1120,8 @@ function skyFightDraw() {
 }
 // the ship that comes down: whole and trailing fire while it falls, then what is left of it, its scar and its leaks
 function crashDraw(c) {
-  if (!c.down && c.t !== Infinity) return void skyThing("patrol", c.p, c.B);
-  const W = DECK_BATTLE.wreck,
-    e = c.t === Infinity ? 1 : c.e;
+  for (const w of c.now) if (!SKYF.done.has(w)) skyThing(...w);
+  if (!c.down && c.t !== Infinity) return;
   for (const m of c.scar) scarDraw(m, c);
   // (what it lies on is dark)
   const at = (f, r) => {
@@ -1104,8 +1129,7 @@ function crashDraw(c) {
     return [q[0], q[1], DECK_BATTLE.deck + 0.012];
   };
   evaPoly([at(-11.4, -3.8), at(8.4, -2.9), at(8.4, 3.2), at(-11.4, 4.2)], 0, 4);
-  for (const w of crashParts(c, e)) skyThing(...w);
-  for (const [i, l] of W.leaks.entries()) leakDraw(c, l, i, e);
+  for (const [i, l] of DECK_BATTLE.wreck.leaks.entries()) leakDraw(c, l, i, c.t === Infinity ? 1 : c.e);
 }
 // a furrow in the plates: white-hot as it is torn, then amber and red, at last a black groove
 function scarDraw(m, c) {
