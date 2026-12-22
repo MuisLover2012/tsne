@@ -38,6 +38,14 @@
       n: "The Concord run",
       d: "One man, one package, six hours of lane. A thousand cells on the Concord's dock.", // (the log's line, and `lost`: after the ambush)
       lost: "They took the man and left you for dead. They were wrong about that.",
+      // how it ended: who and what is with you, and how it stands with Wen
+      ends: {
+        both: "You held on to the man and the package. There is nobody left to bring them to.",
+        man: "You held on to him, and let the thing he paid for go.",
+        box: "You held on to the package. The man who paid for it is out there somewhere.",
+        none: "You came out of it with your own two hands.",
+        wen: { trust: "Wen keeps the lamp going for you.", deal: "Wen keeps half the air, and half the lamp.", force: "Wen does not turn a back to you." },
+      },
       steps: {
         berth: "Take him to your ship, berth four",
         helm: "Take the helm",
@@ -50,8 +58,13 @@
         crew: "Get past their crew",
         door: "Open the door they are guarding",
         choose: "Decide about the man and the box",
-        launch: "Take their launch",
-        home: "Bring her to the Concord",
+        launch: "Get to their launch",
+        hold: "Hold on",
+        left: "See what is left of the ship",
+        knock: "Someone is knocking. Find them",
+        air: "Put air in the room",
+        lamp: "Wind the lamp",
+        see: "Look out of the hangar's mouth",
       },
     },
     // what you own in the story (js/18za-kit.js): you wake with your clothes and your cells, and the rest you buy, find or take
@@ -626,6 +639,27 @@
           [-120, 44, -6, 21, 26],
           [-200, 0, 22, 21.4, 22],
         ],
+      },
+    },
+    // adrift (js/18zi-stranded.js): each thing there: where, what it is called, what E does, where your hand goes (`hand`, `high`) and what you find
+    adrift: {
+      wake: { over: 5.2, path: [[0, 0.14, 38], [1.8, 0.15, 32], [3, 0.24, 14], [4.2, 0.3, -6], [5.2, 0.3, 0]], say: "Six hours, your suit says.<br><small>Air for the seventh</small>" }, // prettier-ignore
+      knock: "Three knocks, through the plates under your feet. Then three more.",
+      bottle: { at: [22.4, 27.1], n: "A suit bottle", a: "take it", high: 0.55, say: "Two thirds full. Enough for a room, for a day or two." },
+      kit: { at: [19.7, 27.1], n: "A box with a red lid", a: "open it", high: 0.5, say: "Two stims, and somebody's comb." },
+      door: { at: [13.5, 14.6], n: "The door that still shuts", a: "knock back" },
+      valve: { at: [11.4, 12.2], hand: [11.2, 12.2], n: "The room's air valve", a: "empty the bottle into it", high: 0.7, say: "The room fills. You can hear again." },
+      crank: { at: [13.5, 10.4], hand: [13.5, 10.3], axle: [13.5, 10.34, 1.72], n: "A lamp with a crank", a: "wind it", high: 0.7 },
+      box: { at: [14.6, 10.8], n: "The bench under the lamp", a: "put the package down", high: 0, say: "It blinks at the lamp. The lamp blinks back." },
+      glove: { at: [18.6, 21.6], n: "Something caught on the torn edge", a: "look at it", say: "A glove. His. The fingers are still closed round a piece of the rail." },
+      lost: [310, 64, 30], // where the package blinks if you let it go
+      band: { way: 0.62, up: 0.16, wide: 0.42, high: 0.016, lean: 0.1, n: 420 }, // the lights you came from
+      // what they say in your ear as you look out over it all
+      out: {
+        trust: [["Wen", "You see it? We called it the Quiet. We'd drag dead ships past here, and never stop."], ["Wen", "Come back in when you're cold. I'll keep the lamp going."]], // prettier-ignore
+        deal: [["Wen", "That's the Quiet. Nobody comes here. Half the lamp, half the air. We said."]],
+        force: [["Wen", "Look at it well. There's nobody out there to point your voice at."]],
+        man: "I have paid for a great many maps, runner. This place is on none of them.",
       },
     },
   };

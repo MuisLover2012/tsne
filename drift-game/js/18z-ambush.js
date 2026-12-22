@@ -42,7 +42,7 @@ function ambQuest(on) {
     n: D.n,
     main: true,
     get d() {
-      return AMBU.stage >= 2 ? D.lost : D.d;
+      return AMBU.ended ? adrEnding() : AMBU.stage >= 2 ? D.lost : D.d;
     },
     steps: [
       { t: D.steps.berth, done: () => AMBU.stage >= 1, where: boardWhere },
@@ -64,8 +64,13 @@ function ambQuest(on) {
         where: ambHoldMark,
       },
       { t: D.steps.choose, done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
-      { t: D.steps.launch, done: () => launchLoose() || AMBU.ended, where: launchWhere },
-      { t: D.steps.home, done: () => AMBU.ended },
+      { t: D.steps.launch, done: () => AMBU.stage >= 6, where: () => (LEVEL.hangar && !LEVEL.torn ? hangarSpot(HANGAR.hatch) : null) },
+      { t: D.steps.hold, done: () => AMBU.stage >= 7, where: () => (looseHere() && LOOSE.t > 12 && LOOSE.t < 24 ? hangarSpot(HANGAR.posts[2]) : null) },
+      { t: D.steps.left, done: () => AMBU.stage >= 7 && (ADR.knock || !!AMBU.deeds.wen) },
+      { t: D.steps.knock, done: () => !!AMBU.deeds.wen, where: () => adrMark("door") },
+      { t: D.steps.air, done: () => ADR.air, where: () => adrMark(ADR.bottle ? "valve" : "bottle") },
+      { t: D.steps.lamp, done: () => ADR.lamp, where: () => adrMark("crank") },
+      { t: D.steps.see, done: () => AMBU.ended, where: () => (LEVEL.torn ? hangarSpot([32.5, 11.5]) : null) },
     ],
   });
 }
@@ -355,7 +360,7 @@ saveable(
     flying: AMBU.flying,
     fate: AMBU.fate,
     gave: AMBU.gave,
-    got: { ...AMBU.got },
+    got: { ...(LOOSE.on ? LOOSE.had : AMBU.got) }, // (as the hall comes apart: who was with you when it began, for it begins again)
     deeds: { ...AMBU.deeds },
     ended: AMBU.ended,
     launch: launchAt(),

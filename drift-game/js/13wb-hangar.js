@@ -258,10 +258,10 @@ function hangarSet(state) {
 }
 // a place of the hall in the level's cells, and back
 const hangarAt = ([x, y, z = 0]) => [x + LEVEL.hangar[0], y + LEVEL.hangar[1], z + (LEVEL.hangar[2] || 0)];
-const inHangar = () => {
-  if (!LEVEL.hangar) return false;
-  const [x, y] = [P.x - LEVEL.hangar[0], P.y - LEVEL.hangar[1]];
-  return x > 0 && x < HANGAR.long && y > 0 && y < HANGAR.wide;
+// the same as a mark for the compass
+const hangarSpot = at => {
+  const [x, y] = hangarAt(at);
+  return { x, y };
 };
 on("built", () => {
   if (!LEVEL.hangar) return;

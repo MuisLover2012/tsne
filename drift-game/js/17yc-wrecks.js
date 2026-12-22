@@ -10,7 +10,7 @@ function wreckHull(seed, { long: L, wide = 0.2, high = 0.16, bare = 0.35, both =
   const R = () => hsh(seed, n++, 7717),
     boxes = [],
     add = (x0, x1, y0, y1, z0, z1, c) => boxes.push([x0, x1, y0, y1, z0, z1, c]),
-    bays = 9,
+    bays = L > 250 ? 15 : 10,
     t = L * 0.006,
     skin = [15, 14, 15, 13, 15, 8];
   for (let i = 0; i < bays; i++) {
@@ -42,6 +42,15 @@ function wreckHull(seed, { long: L, wide = 0.2, high = 0.16, bare = 0.35, both =
     if (R() > end * 0.6) add(x0, x1 + (R() - 0.3) * L * 0.03, -w * 0.94, w * (R() < 0.4 ? 0.1 : 0.9), -t * 0.4, t * 0.4, 0);
     if (R() < 0.45) add(x0 + L * 0.02, x0 + L * 0.07, -w * 0.3, w * 0.4, h, h * (1.2 + R() * 0.5), 14);
   }
+  // what stood on it: masts, tanks, the stubs of cranes, long pipes
+  for (let i = 0; i < 14; i++) {
+    const x = (R() - 0.5) * L * 0.86,
+      y = (R() - 0.5) * L * wide * 0.8,
+      k = L * (0.006 + 0.014 * R()),
+      h = (L * high) / 2,
+      tall = R() < 0.3 ? L * (0.05 + 0.08 * R()) : k * 1.6;
+    add(x, x + k * (tall > k * 2 ? 0.3 : 1 + R() * 4), y, y + k * (tall > k * 2 ? 0.3 : 1), h, h + tall, [14, 13, 8, 15][(R() * 4) | 0]);
+  }
   add(-L * 0.5, L * (0.44 + R() * 0.12), -L * wide * 0.07, L * wide * 0.07, -L * high * 0.12, L * high * 0.1, 15); // its spine
   for (let i = 0; i < 4; i++) {
     const x = (R() - 0.5) * L * 0.8,
@@ -49,7 +58,7 @@ function wreckHull(seed, { long: L, wide = 0.2, high = 0.16, bare = 0.35, both =
       y = (L * wide) / 2;
     add(x, x + L * 0.05, s > 0 ? y : -y * (1.5 + R()), s > 0 ? y * (1.5 + R()) : -y, -t * 0.4, t * 0.4, 15); // fins
   }
-  return { boxes, tile: Math.max(2, L / 26), len: L };
+  return { boxes, tile: Math.max(2, L / 34), len: L };
 }
 // what is left of their ship: x 0 is its torn face, the rest runs back from it. Lamps down its sides (drawLights)
 function restShip() {
@@ -126,7 +135,7 @@ function restDraw(halos, t) {
   }
 }
 // ---- the graveyard ----
-// set up a level's wrecks (`wrecks`: { near: [[seed, long, [x, y, z], [yaw, pitch, roll], [turning], how], ...], far: how many more, all round, bits }), all in space round the hall
+// set up a level's wrecks (`wrecks`: { light: where the cold light on them comes from, near: [[seed, long, [x, y, z], [yaw, pitch, roll], [turning], how], ...], far: how many more, all round, bits }), all in space round the hall
 function wrecksBuild() {
   const D = LEVEL.wrecks;
   HULKS.list = [];
@@ -159,14 +168,14 @@ function wrecksBuild() {
 on("built", wrecksBuild);
 // draw them, far ones first: cold light from one side, black on the other
 function wrecksDraw(halos) {
-  const L = OPEN.starAt || (OPEN.starAt = openWay(norm3(LEVEL.star.from)));
+  const L = openWay(norm3(LEVEL.wrecks.light));
   for (const h of HULKS.list) {
     if (!inView(h.p, h.rad)) continue;
     const d = Math.hypot(h.p[0] - EC.x, h.p[1] - EC.y, h.p[2] - EC.z),
       px = (h.M.len * EC.fv) / d;
     if (px < 2) continue;
     const B = basis3(h.a[0] + TIME * h.w[0], h.a[1] + TIME * h.w[1], h.a[2] + TIME * (h.w[2] || 0));
-    drawModel(px < 26 ? (h.M.lod ||= { boxes: h.M.boxes.slice(-6), tile: h.M.len / 4 }) : h.M, h.p, B, { light: L, dark: 0.15 + Math.min(1.5, d / 1500) });
+    drawModel(px < 26 ? (h.M.lod ||= { boxes: h.M.boxes.slice(-6), tile: h.M.len / 4 }) : h.M, h.p, B, { light: L, dark: -0.55 + Math.min(1.7, d / 1100) });
   }
   // plates and struts between them, turning, one side bright
   for (const b of HULKS.bits) {

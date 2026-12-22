@@ -45,4 +45,140 @@
       1,
     ),
   );
+  // ---- adrift: the same hall torn open and dark, a stump of the corridor west of it, and one small room off that which still holds air ----
+  const AX = 18,
+    AY = 6,
+    B = floor(
+      base(58, 36),
+      1,
+      [AX, AY, AX + 29, AY + 21], // the hall
+      [AX - 7, AY + 9, AX - 1, AY + 11], // the stump of the corridor
+      [11, 10, 15, 14], // the room, and its door
+      [AX + 30, AY + 8, AX + 34, AY + 14], // a tongue of hull that sticks out beyond the mouth: you can stand on it
+    ),
+    // the room, the stump and the tongue, as boxes: [x0, x1, y0, y1, z0, z1, colour, look, scale] from the floor up
+    R = 1,
+    part = (boxes, more) => ({ at: [0, 0, R], boxes, room: true, live: true, gain: 2, ...more }),
+    stump = [
+      [11.7, 17.6, 18, 18.4, 0, 3.4, 14, "plate", 2],
+      [12.6, 17.6, 14.95, 18.1, 3.2, 3.5, 15, "plate", 2.4],
+      [11.2, 13, 14.05, 14.95, 0, 3.4, 15, "plate", 2],
+      [14, 17.6, 14.05, 14.95, 0, 3.4, 14, "plate", 2],
+      [13, 14, 14.05, 14.95, 2.1, 3.4, 15, "plate", 1.6],
+      // its torn end: the deck's edge, a rib, a pipe that ends in nothing, a plate bent out
+      [10.4, 11.05, 15, 18, -0.4, 0.02, 14, "plate", 1.6],
+      [10.9, 11.2, 14.1, 14.6, 0, 3.9, 15, "plate", 1],
+      [11.3, 11.6, 17.9, 18.5, 0, 2.6, 15, "plate", 1],
+      [9.6, 17.6, 17.72, 17.95, 2.6, 2.83, 13, "tank", 0.8],
+      [10.1, 17.6, 15.02, 15.2, 2.75, 2.9, 2, "tank", 0.6],
+      [11.9, 12.5, 15.4, 16.7, 3.2, 3.4, 15, "truss", 0.6],
+      [13.6, 16.4, 17.9, 18.02, 1.1, 1.3, 4, "hazard", 0.7],
+      [12.9, 13.02, 14.9, 15.02, 0, 2.2, 4, "hazard", 0.5],
+      [13.98, 14.1, 14.9, 15.02, 0, 2.2, 4, "hazard", 0.5],
+      [12.9, 14.1, 14.9, 15.02, 2.1, 2.24, 4, "hazard", 0.5],
+    ],
+    room = [
+      [10.6, 11.02, 9.6, 14.1, 0, 2.7, 14, "plate", 1.6],
+      [10.6, 16.4, 9.6, 10.02, 0, 2.7, 15, "plate", 1.6],
+      [15.98, 16.4, 9.6, 14.1, 0, 2.7, 14, "plate", 1.6],
+      [10.6, 16.4, 9.6, 14.95, 2.6, 2.9, 15, "plate", 1.8],
+      [11.02, 13, 13.95, 14.08, 0, 2.6, 13, "rib", 0.8],
+      [14, 15.98, 13.95, 14.08, 0, 2.6, 13, "rib", 0.8],
+      [13, 14, 13.95, 14.08, 2.1, 2.6, 13, "plate", 0.8],
+      [11.02, 15.98, 10.02, 10.12, 0, 0.7, 13, "rib", 0.7],
+      [11.02, 11.2, 10.1, 13.9, 2.1, 2.3, 13, "tank", 0.6],
+      [11.02, 15.98, 10.02, 10.2, 2.35, 2.5, 2, "tank", 0.6],
+      // the lamp's housing over the crank, and the crank's box under it
+      [13.2, 13.8, 10.02, 10.24, 1.42, 1.62, 15, "plate", 0.6],
+      [13.26, 13.74, 10.1, 10.26, 1.36, 1.43, 20, "hangar 10"],
+      [13.3, 13.7, 10.02, 10.3, 0.5, 0.92, 4, "plate", 0.6],
+      [13.47, 13.53, 10.08, 10.14, 0.92, 1.42, 2],
+    ],
+    tongue = [
+      [AX + 29.6, AX + 35, AY + 8, AY + 15, -0.6, 0.01, 14, "plate", 2.2],
+      [AX + 29.6, AX + 34.2, AY + 7.2, AY + 8, -0.6, -0.1, 15, "plate", 2],
+      [AX + 34, AX + 36.4, AY + 9.4, AY + 11.2, -0.55, -0.12, 15, "plate", 1.6],
+      [AX + 35, AX + 35.7, AY + 12.3, AY + 15, -0.5, -0.05, 14, "plate", 1.6],
+      [AX + 31.2, AX + 31.5, AY + 14.6, AY + 15.1, 0, 3.4, 15, "plate", 1],
+      [AX + 33.6, AX + 33.9, AY + 14.7, AY + 15.1, 0, 1.7, 15, "plate", 1],
+      [AX + 30, AX + 33.8, AY + 14.8, AY + 14.95, 0.95, 1.05, 4, "hazard", 0.6],
+      [AX + 30, AX + 32.2, AY + 7.9, AY + 8.05, 0.95, 1.05, 4, "hazard", 0.6],
+      [AX + 32, AX + 32.2, AY + 7.8, AY + 8.1, 0, 1.05, 15, "plate", 1],
+    ],
+    AMBER = [255, 178, 100],
+    COLD = [150, 180, 240],
+    whole = withHangar(
+      {
+        ...B,
+        id: "adrift",
+        name: "Adrift",
+        torn: true,
+        amb: 2.2,
+        gain: 3.2,
+        fog: 0.012,
+        air: { fog: 0.02, dens: 0.01, fc: [10, 13, 22], hi: 0.2, hr: 0.4, lc: [180, 200, 255] },
+        rects: [
+          [11, AY + 9, AX - 2, AY + 11],
+          [11, 10, 15, 13],
+          [AX + 30, AY + 8, AX + 34, AY + 14],
+        ],
+        doors: [[13, 14]],
+        bareDoors: [[13, 14]],
+        holds: [[13, 14, 0]],
+        ceils: [[11, 10, 15, 14, R + 2.6], [11, AY + 9, AX - 2, AY + 11, R + 3.2]], // prettier-ignore
+        nowalk: [[11, AY + 9], [AX + 34, AY + 8], [AX + 34, AY + 14]], // prettier-ignore
+        open: { quiet: true, world: { fleet: null, concord: null } },
+        star: { from: [0.55, -0.7, 0.46], k: 1.15, cold: true }, // no sun: the far fleet's light, what there is of it
+        // the graveyard (js/17yc-wrecks.js): [seed, how long, where from the hall's corner (x out of the mouth, y south, z up), how it lies, how it turns, how it is built]
+        wrecks: {
+          light: [-0.42, -0.66, 0.62],
+          near: [
+            [1, 540, [390, -60, 26], [1.25, 0.1, 0.5], [0.0016, 0, 0.001], { wide: 0.17, high: 0.15, bare: 0.45 }],
+            [2, 210, [128, 92, -34], [0.45, -0.16, 0.3], [0.002, 0.001, 0.003], { wide: 0.24, high: 0.18, bare: 0.7 }],
+            [3, 300, [190, -150, 96], [-0.5, 0.3, 1.1], [0.0015, 0, -0.002], { wide: 0.2, bare: 0.3, both: false }],
+            [4, 260, [330, 230, 84], [2.2, -0.35, 0.2], [-0.002, 0.001, 0], { wide: 0.16, bare: 0.55 }],
+            [5, 130, [92, -22, -26], [0.2, 0.5, 0.8], [0.004, 0, 0.004], { wide: 0.3, high: 0.22, bare: 0.8 }],
+            [6, 420, [-320, 30, 40], [1.7, 0.14, 0.4], [0.0014, 0, 0], { wide: 0.2, bare: 0.4 }],
+            [7, 150, [-120, -46, -16], [0.8, -0.4, 1.4], [-0.003, 0.001, 0.002], { wide: 0.22, bare: 0.75 }],
+            [8, 280, [40, -40, 190], [0.9, 0.2, 2.4], [0.002, 0, 0.001], { wide: 0.2, bare: 0.5 }],
+            [9, 700, [900, 260, 130], [0.7, 0.06, 0.2], [0.0008, 0, 0], { wide: 0.13, high: 0.13, bare: 0.35, both: false }],
+          ],
+          far: 70,
+          bits: 90,
+        },
+        spawn: [AX + 8.4, AY + 14.3, 0.1],
+        dust: 120,
+        life: "adrift",
+        seed: 6110,
+        acoustics: { room: "metal", floor: "metal" },
+        props: [
+          ["bunk", 11.75, 10.62, Math.PI / 2],
+          ["locker", 15.7, 10.5, Math.PI],
+          ["lockerB", 15.7, 10.76, Math.PI],
+          ["caseSeat", 15.3, 13.4, 0.1],
+          ["crateM", 11.5, 13.45, 0.1],
+          ["jugs", 15.55, 11.5, 0.4],
+          ["b4Hose", 16.4, 16.9, 1.1],
+          ["scrapHeap", 14.9, 17.3, 0.4],
+          ["package", 14.6, 10.8, 0.5],
+        ],
+        lamps: [
+          { x: 13.5, y: 10.9, z: 1.5, r: 5.5, i: 2.6, c: AMBER, hang: true, cone: false, fl: "hangar", seed: 10 }, // the one you wind
+          { x: 12.4, y: 12.4, z: 2.3, r: 4, i: 0.9, c: [255, 70, 50], hang: true, cone: false, fl: "hangar", seed: 11 }, // the room's last cell
+          { x: 15.4, y: 16.5, z: 2.9, r: 4.5, i: 1, c: [255, 70, 50], hang: true, cone: false, fl: "hangar", seed: 12 },
+          { x: AX + 26, y: AY + 13.5, z: 7, r: 17, i: 1.5, c: COLD, hang: true, cone: false }, // what comes in by the mouth
+          { x: AX + 13, y: AY + 13, z: 11.5, r: 13, i: 1.2, c: COLD, hang: true, cone: false }, // and by the roof
+          { x: AX + 3, y: AY + 11, z: 5, r: 9, i: 0.8, c: COLD, hang: true, cone: false },
+          { x: AX + 32, y: AY + 11.5, z: 4, r: 8, i: 1.4, c: COLD, hang: true, cone: false },
+          { x: AX + 11.6, y: AY + 18.6, z: 2.5, r: 5, i: 1.6, c: AMBER, hang: true, cone: false, fl: "hangar", seed: 7 }, // the post's own lamp, nearly out
+        ],
+      },
+      AX,
+      AY,
+      R,
+    );
+  whole.yard.models.push(part(stump), part(room), part(tongue), part([[13, 14, 14.42, 14.56, 0, 2.1, 13, "plate", 0.9], [13.3, 13.7, 14.4, 14.58, 1.3, 1.6, 0], [13.1, 13.2, 14.38, 14.6, 0.9, 1.1, 4, "hazard", 0.3]], { move: { key: "stump", by: [0.06, 0, 0], then: [0.92, 0, 0] } })); // prettier-ignore
+  // the hall's own lamps are dead: only what has a cell of its own is left (js/18zi-stranded.js)
+  whole.lamps = whole.lamps.filter(l => l.fl !== "curtain" && l.fl !== "boat" && !(l.fl === "hangar" && l.seed < 5));
+  addLevel(whole);
 })();
