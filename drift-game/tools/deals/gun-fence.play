@@ -1,0 +1,17 @@
+# the warden's piece, off the books, with the warden pair walking by
+level well
+at 10.2 7.0
+look fence.fn
+wait 1
+talk
+wait 3
+pick Whose?
+wait 7
+pick Four cells
+look off
+wait 9
+look fencedeal.rag
+do Take it
+wait 3
+until over
+wait 1

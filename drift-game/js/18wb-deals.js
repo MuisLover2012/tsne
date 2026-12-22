@@ -23,8 +23,21 @@ function addDeal(id, def) {
 }
 // the looped scenes a deal stands in for
 const dealFrom = D => [].concat(D.from).map(lifeOf).filter(Boolean);
+// walking out of the room: introGo (18u, loaded after this) keeps your things as they were as it began, so what was agreed has to be
+// done before it looks, not at the room's reset
+let dealDoor = false;
+function dealHookDoor() {
+  if (dealDoor || typeof introGo !== "function") return;
+  dealDoor = true;
+  const go = introGo;
+  introGo = id => {
+    if (DEAL.id) dealRush();
+    go(id);
+  };
+}
 // play a deal; from another deal's `asks` it goes on from there
 function dealPlay(id) {
+  dealHookDoor();
   const L = lifeOf(id),
     was = DEAL.id && lifeOf(DEAL.id);
   if (DEAL.id && !was) dealRush();
@@ -141,7 +154,9 @@ function whenSync(all) {
   for (const L of LIFE.list) {
     if (!L.when || DEAL.id === L.id || (DEAL.id && [].concat(DEALS[DEAL.id].from).includes(L.id))) continue;
     if (L.hidden === !lifeWhen(L)) continue;
-    const seen = L.sc.order.some(id => ((q = actorAt(L.sc, id, L.t)) => voxSeen(q.x, q.y, 0.5) && Math.hypot(q.x - P.x, q.y - P.y) < 20)());
+    const seen = L.sc.order.some(id =>
+      ((q = actorAt(L.sc, id, L.t)) => voxSeen(q.x, q.y, 0.5) && Math.hypot(q.x - P.x, q.y - P.y) < 20)(),
+    );
     if (all || !seen) L.hidden = !lifeWhen(L);
   }
 }
@@ -155,14 +170,16 @@ on("reset", () => {
   if (DEAL.id) dealRush();
   whenSync(true);
 });
-on("load", () => whenSync(true));
+on("load", () => {
+  if (DEAL.id) dealRush(); // (saved in the middle of one: done now that everything is back, cells and quests)
+  whenSync(true);
+});
 on("newgame", () => (DEAL.id = null));
-// saved in the middle of one: what was agreed is done as you load
+// saved in the middle of one: what was agreed is done as you load ("load", above)
 saveable(
   "deals",
   () => ({ id: DEAL.id, did: [...DEAL.did] }),
   d => {
     Object.assign(DEAL, { id: null, did: [] }, d);
-    if (DEAL.id) dealRush();
   },
 );

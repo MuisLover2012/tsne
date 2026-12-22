@@ -1,0 +1,10 @@
+# saved and loaded between paying and taking: the gun is yours, the cells paid once
+level shop-pawn
+at 4.45 3.45
+look 4.45 2.75 0.6
+talk
+pick Ten cells
+wait 6
+run applySave(saveData());
+wait 1
+still after
