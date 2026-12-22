@@ -329,7 +329,7 @@
       things: [
         { id: "med", does: "take", x: 22.4, y: 7.5, n: "Med box", a: "take the stim", give: { stims: 1 }, took: "One stim, two years past its date. It'll do." },
         { id: "tools", does: "take", x: 23, y: 7.5, n: "Tool roll", a: "take the wrenches", give: { decoys: 2 }, took: "Two hull wrenches. Thrown, they ring like a dropped hatch.<br><small>G throws one</small>" }, // prettier-ignore
-        { id: "breaker", does: "breaker", x: 22.5, y: 5.5, n: "Breaker board", a: "cut the lamps in the hold", back: "put the lamps back on", dark: [11.9, 18], look: [22.4, 5.9], took: "The hold goes dark. They will come to see why.", say: "Lamps are out. The board's up front, I'll look." }, // prettier-ignore
+        { id: "breaker", does: "breaker", x: 22.5, y: 5.5, n: "Breaker board", a: "cut the lamps in the hold", back: "put the lamps back on", dark: [11.9, 18], look: [21.9, 6.3], took: "The hold goes dark. They will come to see why.", say: "Lamps are out. The board's up front, I'll look." }, // prettier-ignore
         { id: "steam", does: "steam", x: 21.4, y: 7.6, n: "Steam valve", a: "open it", burst: [16.9, 7.8, 0.5], dir: [-0.4, -0.85, 0.2], over: 2.6, r: 1.7, blind: 3.4, heard: 6, took: "It blows at the foot of the stair.", say: "Agh! Steam! I can't see!" }, // prettier-ignore
       ],
       clear: "Your ship is yours again. Out by the hatch, and across their deck.",
@@ -898,7 +898,7 @@
     ],
     spawn: [22.05, 6.3, Math.PI],
     chests: [],
-    rails: [[21, 5, 7, RUNNER_GEO.up + 0.45]], // the bridge's edge
+    rails: [[21, 5, 7, RUNNER_GEO.up + 0.36]], // the bridge's edge
     grade: 1,
     grime: [...R.grime, { k: "scorch", at: [22.9, 6.5], s: 1.5 }, { k: "scorch", at: [21.7, 6.8], s: 0.7 }],
     fx: [...R.fx, { k: "short", x: 23.3, y: 6.7, z: 0.36, dir: [-0.6, 0.2, 0.7], every: [1.6, 5] }],

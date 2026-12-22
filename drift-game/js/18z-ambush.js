@@ -126,13 +126,15 @@ on("kill", d => {
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
 // you are aboard her at her berth, in the lock with him behind you (18zc brings you here)
+// nothing of it has happened yet: the footlocker shut, your ship yours, everything aboard in its place
+const ambFresh = () => Object.assign(AMBU, { gun: false, looked: false, cleared: false, flying: false, taken: {} });
 function ambushStart() {
   INTRO.on = false;
   INTRO.lock = null;
   introQuest(false);
   emit("story", { at: "aboard" }); // your sidearm rides in the footlocker by the helm (the story's kit, 18za)
   AMBU.stage = 1;
-  AMBU.gun = AMBU.cleared = AMBU.flying = false;
+  ambFresh();
   ambQuest(true);
   setPrompt(null);
   ambAboard();
@@ -416,6 +418,7 @@ function ambushTry(part) {
   if (part === "berth") return boardTry();
   if (part === "loose" || part === "adrift") return adriftTry(part);
   INTRO.on = false;
+  ambFresh();
   ambQuest(true);
   emit("story", { at: "aboard" });
   if (part === "flight") return (ambAboard(), ambFlight());
