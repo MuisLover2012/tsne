@@ -133,6 +133,10 @@ function installBot(opts) {
   function usePrompt() {
     const t = vis("prompt");
     if (!t || !promptCB || SKIP.test(t) || chatter(t)) return false;
+    // a door to somewhere else is for going through only when it is where we are headed (not every shop passed by)
+    const s = step(),
+      to = B.door || (s && s.where && s.where());
+    if (/go (in|out|up|back)/i.test(t) && !(to && Math.hypot(to.x - P.x, to.y - P.y) < 2.6)) return false;
     if (B.t - (B.pressed[t] ?? -99) < 5) return false;
     // a moment to read it
     if (B.promptSeen !== t) ((B.promptSeen = t), (B.promptT = B.t));
@@ -212,7 +216,7 @@ function installBot(opts) {
   function sidearm() {
     const gun = questOf("gun"),
       door = to => (LEVEL.exits || []).find(e => e.to === to);
-    const go = e => e && (usePrompt() || walk(e.x, e.y, 0.9));
+    const go = e => e && ((B.door = e), usePrompt() || walk(e.x, e.y, 0.9));
     if (gun.out) return LEVEL.id === "well" ? (go(door("dry-cell")), true) : false;
     if (LEVEL.id === "dry-cell") return (go(door("well")), true);
     if (LEVEL.id !== "well") return false;
@@ -244,6 +248,7 @@ function installBot(opts) {
     return true;
   }
   function special() {
+    B.door = null;
     if (B.stage() === "3-gun" || (questOf("gun").out && !INTRO.met && LEVEL.id === "well")) return sidearm();
     if (LEVEL.id === "berth-four" && AMBU.stage < 1) return berth();
     if (MENUO) {
