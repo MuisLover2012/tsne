@@ -371,7 +371,7 @@ saveable(
   },
 );
 // where you stand to try one part of their ship: x, y, which way
-const INSIDE_AT = { "ship-in": null, man: [55.6, 10.4, -1.2], oru: [34.6, 31.4, 1.57], hangar: [78, 24.2, 0] };
+const INSIDE_AT = { "ship-in": null, man: [55.6, 10.4, -1.2], oru: [34.6, 30.4, 1.57], hangar: [78, 24.2, 0] };
 // index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), battle (halfway
 // over it), ship-in (their ship inside, from its lock), man, oru, hangar (at each of its three goals), to try one part on its own
 function ambushTry(part) {

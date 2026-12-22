@@ -350,6 +350,7 @@
       models: [
         { kit: "naveribs", a: { g: G, broken: [[40, 1, 4], [56, -1, 6]] }, at: at0, ...room }, // prettier-ignore
         { kit: "navefaces", a: { faces }, at: at0, ...room },
+        ...Array.from({ length: 8 }, (_, i) => ({ kit: "navedark", a: { faces, from: i ? 8 + i * 8 : 0, to: i < 7 ? 16 + i * 8 : 80 }, at: at0, ...room, bay: i, off: true })), // prettier-ignore
         { kit: "navewall", a: { g: G, y: 11, s: 1, slots: [1, 2, 0, 1, 2, 1, 0, 2] }, at: at0, ...room },
         { kit: "navewall", a: { g: G, y: 37, s: -1, slots: [2, 0, 1, 1, 0, 2, 1, 1] }, at: at0, ...room },
         { kit: "navedrum", a: { ...G.drum, roof: G.roof }, at: [...G.drum.at, 0], ...room },

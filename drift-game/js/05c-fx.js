@@ -183,6 +183,22 @@ const FXK = {
     g: 0,
     soft: 0,
   },
+  // a tongue of a fire that burns on: wide and yellow at its foot, thin and red where it goes out
+  flame: {
+    draw: "glow",
+    ramp: [
+      [0, 255, 190, 90, 0],
+      [0.12, 255, 176, 80, 0.55],
+      [0.45, 240, 110, 40, 0.42],
+      [0.8, 170, 50, 22, 0.24],
+      [1, 80, 20, 16, 0],
+    ],
+    s0: 0.13,
+    s1: 0.03,
+    drag: 0.6,
+    g: -1.1,
+    soft: 0,
+  },
   // the smoke a blast leaves in space: lit warm from inside at first, then dark and spreading, no up or down
   soot: {
     draw: "smoke",

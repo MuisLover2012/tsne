@@ -185,7 +185,7 @@ cast roll = item bundle at 33 9.6 0
       b walk to 32.2 10 over .3 face E
 26    wait .1
 `);
-  const crowd = { loop: true, always: true, see: 44 };
+  const crowd = { loop: true, always: true, see: 36 };
   addLife("their-ship", [
     { scene: "last-lamp", always: true },
     { scene: "sick-bay", always: true, loop: true },

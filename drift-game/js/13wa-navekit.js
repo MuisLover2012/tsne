@@ -119,6 +119,15 @@ Object.assign(YARD_KIT, {
       return B;
     });
   },
+  // the same faces with every light in them out, over the stretch x0 to x1: laid over them when that bay of the hall fails (18zg)
+  navedark({ faces, from, to }) {
+    return faces.flatMap(([y, s, a, b, z0, z1, rows, seed]) => {
+      const x0 = Math.max(a, from),
+        x1 = Math.min(b, to),
+        paint = naveBunks({ high: z1 - z0, rows, seed, lit: 0 });
+      return x0 < x1 ? [[x0, x1, s > 0 ? y + 0.05 : y - 0.07, s > 0 ? y + 0.07 : y - 0.05, z0, z1 - 0.12, 14, "plate", 2, { d: 1, s, px: 14, paint: (u, z) => paint(u, z - z0) }]] : [];
+    });
+  },
   // the wall over the galleries, between their low roof and the vault: plates, and in every bay a tall slot with cold light behind it
   navewall({ g, y, s, slots }) {
     const mid = (g.aisle + g.roof) / 2;
@@ -266,7 +275,10 @@ Object.assign(YARD_KIT, {
 on("draw", () => {
   if (!LEVEL.shafts) return;
   deckDraw(() => {
+    let n = 0;
     for (const [a, b, wide, k] of LEVEL.shafts) {
+      const far = Math.hypot((a[0] + b[0]) / 2 - CX, (a[1] + b[1]) / 2 - CY);
+      if (far < 7 || far > 42 || ((b[0] - CX) * DX + (b[1] - CY) * DY < 0) || n++ > 1) continue; // (two at most: close by they fill the picture for nothing)
       const d = a.map((v, i) => b[i] - v),
         pulse = 0.82 + 0.18 * Math.sin(TIME * 0.31 + a[0]);
       beamDraw(a, norm3(d), Math.hypot(...d), wide, k * pulse);

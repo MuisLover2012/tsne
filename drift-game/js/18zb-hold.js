@@ -350,6 +350,7 @@ function holdPut() {
   ARK.high = null;
   ARK.trail = [];
   ARK.later = [];
+  ARK.lampT = ARK.seenT = ARK.missT = 0;
   ARK.mate = null;
   if (a) ((a.hidden = ARK.up), end(b, ARK.up));
   if (L && ARK.gone) ((L.t = L.dur), (L.state = "done"), L.gates.forEach(g => (g.open = true)));
