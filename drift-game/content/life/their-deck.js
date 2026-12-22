@@ -103,7 +103,7 @@
   // ---- the one at the wreck's canopy (js/18ze-crossing.js crossWreck): they pull and pull; once you have pulled with them (part `free`) it comes, the
   // pilot falls out over the edge, another comes out of cover, and the two drag him off to the airlock. The words are the scenes above
   const [f0, r0, z0] = W.frame,
-    down = by(f0 + 0.75, r0 + 1.05), // where he falls
+    down = by(f0 + 0.45, r0 + 1.35), // where he falls
     go = Math.atan2(W.off[0][1] - down[1], W.off[0][0] - down[0]), // which way they go with him
     beside = (p, a, s) => [p[0] - Math.sin(a) * s, p[1] + Math.cos(a) * s], // (s cells to the right of p for who goes that way)
     way = [down, ...W.off],
@@ -131,7 +131,7 @@
 scene deck-wreck "Their deck"
 cast hand = look "{'suit':14,'acc':20,'dark':0,'belt':14,'pack':15,'helmet':14,'visor':19}" at ${txt(by(...W.stand))} face ${toHull} name "Deck hand"
 cast mate = look "{'suit':15,'acc':3,'dark':0,'belt':14,'pack':15,'helmet':15,'visor':19}" at ${txt(W.from)} hidden name "Deck hand"
-cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,'visor':19}" at ${txt(by(f0, 0.6))} face ${deg(lies + Math.PI / 2)} hidden name "Pilot"
+cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,'visor':19}" at ${txt(by(f0, r0 + 0.32))} face ${deg(lies + Math.PI / 2)} hidden name "Pilot"
 0     hand touch R ${grip(0.16, 0.02)} grip over .01
       hand touch L ${grip(-0.16, 0.02)} grip over .01
       hand look at ${grip(0, -0.3)} over .01
@@ -147,10 +147,10 @@ cast pilot = look "{'suit':13,'dark':14,'acc':20,'belt':0,'pack':14,'helmet':12,
 6.5   hand release both over .3
       sfx clank at ${txt(by(f0, r0))}
 6.6   hand walk to ${txt(by(W.stand[0] - 0.25, W.stand[1] + 0.35))} back over .5 face ${toHull}
-      pilot at ${txt(by(f0 + 0.1, r0 - 0.7))} face ${deg(lies + Math.PI / 2)}
+      pilot at ${txt(by(f0 + 0.05, r0 + 0.32))} face ${deg(lies + Math.PI / 2)}
       pilot show
       pilot body pitched over .01 up .45
-6.7   pilot body pitched at ${txt(down)} face ${away} over .5 ease fall up .3
+6.7   pilot body pitched at ${txt(down)} face ${away} over .5 ease fall up .1
 7.2   pilot body prone at ${txt(down)} face ${away} over .25 ease linear
       sfx thud vol .9 at ${txt(down)}
 6.4   mate show

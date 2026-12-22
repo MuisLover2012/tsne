@@ -506,6 +506,10 @@ function crossWreck(C, dt) {
   const W = C.wreck,
     L = lifeOf("deck-wreck");
   if (CROSS.helped && L.part && L.t >= L.part.t1 - 0.01) L.state = "done";
+  if (CROSS.helped && SKYF.crash) {
+    SKYF.crash.lid = Math.min(1, (SKYF.crash.lid || 0) + dt * 3); // (the glass swings up, and he comes out)
+    SKYF.crash.out = !L.part || L.t > L.part.t0 + 0.4;
+  }
   if (!crossWreckOn()) return false;
   if (L.state !== "run") lifeStart("deck-wreck");
   const [x, y] = crossWreckAt(W.stand),
@@ -523,6 +527,7 @@ function crossWreck(C, dt) {
   if (spotFree(P.x + (u - P.x) * k, P.y + (v - P.y) * k, 0.2)) ((P.x += (u - P.x) * k), (P.y += (v - P.y) * k));
   const was = CROSS.pulled;
   CROSS.pulled = Math.min(1, was + dt / W.pull); // (it gives a little, and stays there)
+  SKYF.crash.lid = W.give * CROSS.pulled * (1 + 0.3 * Math.sin(TIME * 5.2));
   if (Math.floor(CROSS.pulled * 3) !== Math.floor(was * 3)) (sfx("gear", 0.8), (P.shake = Math.max(P.shake, 0.08)));
   if (CROSS.pulled < 1) return true;
   CROSS.helped = true;
