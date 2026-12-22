@@ -337,6 +337,8 @@
     props,
     lamps,
     yard: {
+      hides: true, // (painted before the walls: the containers cover most of them)
+      far: 1,
       models: [
         { ship: "spacer", keep: inside, at: [X(0), HER[1], Z(0) - 0.02], yaw: Math.PI, scale: U, room: true },
         { kit: "cargo", a: { blocks: [...CARGO, ...ROWS], base: DECK, h: BOX }, at: [0, 0, 0], room: true },

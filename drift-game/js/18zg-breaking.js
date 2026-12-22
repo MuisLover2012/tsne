@@ -4,7 +4,7 @@
 // fires and leaks are going, and what may come down. What comes down (a piece of the north gallery, the bridge, a bulkhead in the pump way) only does so
 // when you and the man are clear of it, and none of it takes the last way to the hangar: the stairs, the hall's floor and the slot by the great door stay.
 // It only ever gets worse; kept in a save with WRECK.at.
-const WRECK = { at: 0, next: 0, shook: -9, fallen: {}, jets: [], cry: 0 };
+const WRECK = { at: 0, next: 0, shook: -9, fallen: {}, blows: {}, wait: {}, jets: [], cry: 0 };
 const breakD = () => AMBUSH_DATA.breaking;
 const breakRow = () => breakD().steps[Math.min(WRECK.at, breakD().steps.length - 1)];
 // how far you have come
@@ -17,18 +17,21 @@ function breakLevel() {
 // a lamp of the hall gives all its light until its bay fails; as the hull is struck they all blink
 const breakBlink = s => (TIME - WRECK.shook < 0.9 && hsh(Math.floor(TIME * 9), s, 61) < 0.4 ? 0.3 : 1);
 Object.assign(FLICKER, {
-  nave: (t, bay) => (breakRow().dark.includes(bay) ? 0 : breakBlink(bay)),
+  nave: (t, bay) => (breakDark(bay) ? 0 : breakBlink(bay)),
+  // the cold light under the vault only dips as the dark runs through the hall (18zga)
+  vault: (t, bay) => (blowDark(bay) ? 0.12 : breakBlink(bay + 20)),
   // the reactor's: steady, then beating slower and lower as it goes wrong
   reactor: () => (breakRow().hum ? [1, 0.75, 0.45, 0.8][Math.floor(TIME * 2.5) % 4] : breakBlink(9)),
   // the red ones at the great door turn on once she is in trouble
   alarmed: () => (WRECK.at < 2 ? 0.7 : Math.floor(TIME * 1.6) % 2 ? 1 : 0.25),
 });
+// is this bay of the hall dark: failed for good, or for a moment (18zga)
+const breakDark = bay => breakRow().dark.includes(bay) || blowDark(bay);
 // the small bulbs of a dark bay are out too, and the lights in its cells
 function breakBulbs() {
-  const dark = breakRow().dark;
-  for (const m of LEVEL.yard.models) if (m.bay !== undefined) m.off = !dark.includes(m.bay);
+  for (const m of LEVEL.yard.models) if (m.bay !== undefined) m.off = !breakDark(m.bay);
   for (const l of [...YARD.lamps, ...((LEVEL.yard || {}).lamps || [])])
-    l.dark = dark.includes(Math.max(0, Math.floor((l.at[0] - 8) / 8))) && l.size < 1;
+    l.dark = breakDark(Math.max(0, Math.floor((l.at[0] - 8) / 8))) && l.size < 1;
 }
 // ---- it is struck ----
 function breakQuake() {
@@ -36,13 +39,11 @@ function breakQuake() {
   WRECK.shook = TIME;
   crossThud(R.k);
   if (R.hum) sfx("groan", 0.5 * R.k);
-  for (let i = 0; i < 5 * R.k; i++) {
+  for (let i = 0; i < 7 * R.k; i++) {
     // dust and grit out of the vault, further off
     const a = P.a + (Math.random() - 0.5) * 1.6,
-      r = 4 + Math.random() * 14,
-      x = P.x + Math.cos(a) * r,
-      y = P.y + Math.sin(a) * r;
-    if (!solid(x, y)) fxBurst("coldgas", x, y, 2.5 + Math.random() * 3, 5, 0.5, 2.4, { dir: [0, 0, -1], spread: 0.5 });
+      r = 4 + Math.random() * 14;
+    breakDust(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, 7 + Math.random() * 5, 4 + 6 * R.k);
   }
   // somebody calls out: whoever is nearest, or a voice from below
   if (TIME < WRECK.cry || TALK.p) return;
@@ -66,26 +67,25 @@ const breakClear = (x0, y0, x1, y1, r) =>
 function breakLand(x0, y0, x1, y1, z) {
   crossThud(1.1);
   WRECK.shook = TIME;
-  for (let i = 0; i < 26; i++)
-    fxBurst(
-      i % 3 ? "coldgas" : "spark",
-      x0 + Math.random() * (x1 - x0),
-      y0 + Math.random() * (y1 - y0),
-      z - PF + 0.2,
-      3,
-      1.4,
-      1.6,
-      {
-        dir: [0, 0, 1],
-        spread: 1,
-      },
-    );
+  for (let i = 0; i < 9; i++) {
+    const [x, y] = [x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0)];
+    breakDust(x, y, z + 1.6, 4);
+    fxBurst("dustfall", x, y1, z + 0.6 - fhAt(x, y1), 8, 2.6, 3, {
+      dir: [0, (y1 > 24 ? -1 : 1) * 0.5, 0.9],
+      spread: 0.8,
+      size: 1.4,
+    }); // it billows out into the hall
+    if (i % 3 === 0) breakSparks(x, y1, z + 1, 20, [0, 0.4, 0.6]);
+  }
 }
 // one of the things that fall, on its way (u 0 to 1); true once it lies
 const BREAK_FALLS = {
   // a piece of the north gallery drops onto the terrace under it
   loose: {
-    ready: L => breakClear(L.x[0], L.y[0], L.x[1], L.y[1], L.near),
+    ready: (L, dt) =>
+      breakClear(L.x[0], L.y[0], L.x[1], L.y[1], L.near) &&
+      !PEOPLE.some(p => !p.dead && p.x > L.x[0] - 1 && p.x < L.x[1] + 2 && p.y < L.y[1] + 1) &&
+      breakDue("loose", [[28.5, 12.3, 7.5]], L.wait, dt),
     time: L => L.time,
     move(L, u) {
       YARD.pose.loose = u;
@@ -129,7 +129,7 @@ function breakFalls(dt) {
     const F = BREAK_FALLS[k],
       D = breakD()[k],
       u = WRECK.fallen[k] || 0;
-    if (u >= 1 || (!u && !F.ready(D))) continue;
+    if (u >= 1 || (!u && !F.ready(D, dt))) continue;
     if (!u) (sfx("groan", 0.9), (P.shake = Math.max(P.shake, 0.2)));
     WRECK.fallen[k] = Math.min(1, u + dt / F.time(D));
     F.move(D, WRECK.fallen[k]);
@@ -140,27 +140,23 @@ function breakFalls(dt) {
 function breakFires(dt) {
   const D = breakD(),
     R = breakRow(),
-    over = z => z - fhAt(P.x, P.y);
-  let light = 0;
-  for (const [i, [x, y, z]] of D.fires.slice(0, R.fires).entries()) {
-    const d = Math.hypot(x - P.x, y - P.y);
-    if (d > 34) continue;
-    const st = (WRECK.jets[i] = WRECK.jets[i] || {});
-    for (const [j, u, v, k] of [[0, 0, 0, 1], [1, 0.42, 0.1, 0.75], [2, -0.4, -0.16, 0.85], [3, 0.08, -0.4, 0.6]]) // prettier-ignore
-      fxJet((st[j] = st[j] || {}), "flame", [x + u, y + v, over(z)], [0, 0, 1], [0, 0, 0], dt, { rate: d < 14 ? 20 : 9, speed: 1.5 * k, spread: 0.2, life: 0.85 * k, size: 2.5 * k }); // prettier-ignore
-    fxJet((st.s = st.s || {}), "smoke", [x, y, over(z) + 0.5], [0.2, 0, 1], [0, 0, 0], dt, {
-      rate: 4,
-      speed: 0.6,
-      spread: 0.4,
-      life: 3,
-      size: 1.5,
-    });
-    if (d < 9 && light++ < 2)
-      DLIGHTS.push({ k: "flash", x, y, r: 4, i: 0.9, lv: 0.6 + 0.25 * Math.sin(TIME * 13 + i), c: [255, 140, 60] });
+    over = (x, y, z) => z - fhAt(x, y);
+  for (const [i, f] of D.fires.slice(0, R.fires).entries()) {
+    const [x, y, z] = f.at,
+      d = Math.hypot(x - P.x, y - P.y);
+    if (d > 50) continue;
+    const st = (WRECK.jets[i] = WRECK.jets[i] || {}),
+      k = (f.up = Math.min(1, (f.up || 0) + dt / 1.5)); // (it catches)
+    fireAt([x, y, z], [x + 0.12 * Math.sin(TIME * 0.8 + i), y, z + f.high * k], f.wide, i * 2.3, 0.8 + 0.2 * k);
+    fireAt([x + f.wide * 0.3, y + 0.25, z], [x + f.wide * 0.36, y + 0.25, z + f.high * 0.6 * k], f.wide * 0.7, i * 2.3 + 1, 0.9);
+    const h = z - fhAt(x, y);
+    fxJet((st.e = st.e || {}), "ember", [x, y, h + 0.5], [0.1, 0, 1], [0, 0, 0], dt, { rate: d < 20 ? 14 : 6, speed: 1.7, spread: 0.45, life: 1.9, size: 1.1 }); // prettier-ignore
+    fxJet((st.s = st.s || {}), "smoke", [x, y, h + f.high * 0.9], [0.2, 0, 1], [0, 0, 0], dt, { rate: 5, speed: 0.9, spread: 0.35, life: 3.6, size: 2.4 }); // prettier-ignore
+    fireBurns(x, y, f.wide * 0.45, 4, 0.5);
   }
   for (const [i, [x, y, z, dx, dy]] of D.steam.slice(0, R.steam).entries()) {
     if (Math.hypot(x - P.x, y - P.y) > 24 || Math.sin(TIME * 0.7 + i * 2) < -0.4) continue;
-    fxJet((WRECK.jets["s" + i] = WRECK.jets["s" + i] || {}), "steam", [x, y, over(z)], norm3([dx, dy, 0.3]), [0, 0, 0], dt, { rate: 22, speed: 2.2, spread: 0.25, life: 1.3, size: 1.7 }); // prettier-ignore
+    fxJet((WRECK.jets["s" + i] = WRECK.jets["s" + i] || {}), "steam", [x, y, over(x, y, z)], norm3([dx, dy, 0.3]), [0, 0, 0], dt, { rate: 22, speed: 2.2, spread: 0.25, life: 1.3, size: 1.7 }); // prettier-ignore
   }
 }
 on("tick", d => {
@@ -168,6 +164,7 @@ on("tick", d => {
   const n = breakLevel();
   if (n > WRECK.at) {
     WRECK.at = n;
+    if (n >= breakD().run) (passersRun(), lifeTurn());
     breakBulbs();
     WRECK.next = Math.min(WRECK.next, TIME + 1.2); // you did something, and she answers
   }
@@ -177,10 +174,12 @@ on("tick", d => {
     breakQuake();
   }
   breakFalls(d.dt);
+  breakBlows(d.dt);
   breakFires(d.dt);
 });
 // the ship as WRECK has it: made afresh, or loaded
 function breakPut() {
+  P.tip = 0;
   if (!holdHere()) return;
   const D = breakD();
   WRECK.next = TIME + 6;
@@ -193,15 +192,17 @@ function breakPut() {
     if (k === "bulkhead") for (const [x, y] of D[k]) DOORS[y * MW + x].hold = 0;
   }
   ARK.high = null;
+  breakBlowsPut();
+  if (WRECK.at >= D.run) (passersRun(), lifeTurn());
   breakBulbs();
 }
 on("reset", breakPut);
-on("newgame", () => Object.assign(WRECK, { at: 0, fallen: {} }));
+on("newgame", () => Object.assign(WRECK, { at: 0, fallen: {}, blows: {}, shook: -9 }));
 saveable(
   "breaking",
-  () => ({ at: WRECK.at, fallen: { ...WRECK.fallen } }),
+  () => ({ at: WRECK.at, fallen: { ...WRECK.fallen }, blows: { ...WRECK.blows } }),
   d => {
-    Object.assign(WRECK, { at: d.at || 0, fallen: { ...d.fallen } });
+    Object.assign(WRECK, { at: d.at || 0, fallen: { ...d.fallen }, blows: { ...d.blows } });
     breakPut();
   },
 );

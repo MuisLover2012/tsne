@@ -584,6 +584,14 @@ function barkShow() {
   const half = Math.min(W / 2, 6 + (el.offsetWidth * UIK) / SCALE / 2); // (all of it stays in the picture)
   el.style.left = (r.left + clamp(best.rect.scx, half, W - half) * SCALE) / UIK + "px";
   el.style.top = (r.top + Math.max(24, best.rect.top - 14) * SCALE) / UIK + "px";
+  if (toastT > 0) barkClear(el, $("toast"));
+}
+// a line over a head keeps off the message at the top: just above it
+function barkClear(el, msg) {
+  const a = el.getBoundingClientRect(),
+    b = msg.getBoundingClientRect();
+  if (b.height && a.top < b.bottom + 4 && a.bottom > b.top - 4 && a.left < b.right && a.right > b.left)
+    el.style.top = (b.top - 6) / UIK + "px";
 }
 // the icons over heads: calls, finish marks, the guards' awareness
 function stealthIcons() {

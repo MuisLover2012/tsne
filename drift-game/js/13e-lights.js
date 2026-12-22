@@ -119,7 +119,7 @@ function addDynLights() {
 }
 // glows for the post pass: the baked lamps that still work, the room lights that are on, and the torch lenses
 function glowLamps() {
-  const out = LAMPS.filter(l => !l.off && !l.dead);
+  const out = LAMPS.filter(l => !l.off && !l.dead && !l.unseen);
   for (const l of DLIGHTS)
     if (l.lv > 0.05 && !l.unseen) out.push({ x: l.x, y: l.y, r: l.r, i: l.i * l.lv, c: l.c, z: l.z, cone: l.cone });
   chargeGlows(out);

@@ -6433,6 +6433,10 @@ hide people
       ambushTry("ship-in");
       step(4);
       r.starts = WRECK.at === 0 && FLICKER.nave(0, 3) === 1;
+      // the street through the camp and round the drum: 2 cells wide, nothing standing in it
+      const lane = [[8, 24, 28.6, 24], [28.9, 24, 28.9, 18.5], [28.9, 18.5, 40.9, 18.5], [28.9, 24, 28.9, 29.6], [28.9, 29.6, 40.6, 29.6], [41, 18.5, 41, 24], [41, 24, 73, 24]]; // prettier-ignore
+      r.street = lane.every(([x0, y0, x1, y1]) => Array.from({ length: 60 }, (_, i) => [x0 + ((x1 - x0) * i) / 59, y0 + ((y1 - y0) * i) / 59]).every(([x, y]) => !PROPS.some(p => Math.abs(p.x - x) < p.hx + 0.9 && Math.abs(p.y - y) < p.hy + 0.9))); // prettier-ignore
+      r.camp = PROPS.filter(p => /^(cageBed|cageTall|campStall|washRack|bundles)/.test(p.m)).length > 30 && YARD_KIT.navestave({ r: 4, high: 14, k: 0 }).length > 8;
       put(60, 10.2);
       holdBridge();
       r.bridge = ARK.high && way(60, 10.2, 63, 37.5);
@@ -6441,6 +6445,18 @@ hide people
       Object.assign(ARK, { traded: true, gone: true });
       put(44.6, 24.5);
       step(60 * 4);
+      r.people = PASSER.list.length >= 12 && PASSER.run && PASSER.list.some(o => o.mv) && lifeOf('camp-pack').turned === true; // (they drop it and run)
+      let tip = 0;
+      for (let i = 0; i < 100; i++) (step(24), (tip = Math.max(tip, Math.abs(P.tip))));
+      // the big blows (18zga): each came though nobody looked, the beam hangs, the floor leaned and stands level again; and they stay so in a save
+      r.blows = ["jet", "lamps", "beamA", "beamB", "tip"].every(k => WRECK.blows[k] === true) && tip > 3 && !P.tip && Math.abs(YARD.pose.beamA) < 0.2;
+      r.burns = FLAMES.list.length >= 3 && FLICKER.burning(TIME, 0) > 0.5 && FLICKER.burning(TIME, 9) > 0.1;
+      const kept = JSON.parse(JSON.stringify(SAVERS.breaking.save()));
+      WRECK.blows = {};
+      breakBlowsPut();
+      const up = YARD.pose.beamA > 1.5;
+      SAVERS.breaking.load(kept);
+      r.keeps = up && YARD.pose.beamA === 0 && WRECK.blows.jet === true;
       r.further = WRECK.at >= 4 && FLICKER.nave(0, 3) === 0;
       r.loose = WRECK.fallen.loose === 1 && CUR.fh[9 * MW + 28] === 4.5;
       put(60, 10.2);
@@ -6626,6 +6642,40 @@ hide people
       return { r, ms };
     });
     check("their hangar breaks loose and you wake adrift, four endings, three ways with Wen, saved and loaded", Object.values(loose.r).every(Boolean), Object.entries(loose.r).filter(([, v]) => !v).map(([k]) => k)); // prettier-ignore
+    // what comes next (18zi): from the torn edge a rope and a light on the nearest hull. Look at them and the quest goes on, with a mark there
+    const hook = await ev(() => {
+      const r = {},
+        step = n => {
+          for (let i = 0; i < n; i++) ((TIME += 1 / 60), (FDT = 1 / 60), updWalk(1 / 60));
+        };
+      ambushTry("adrift");
+      Object.assign(P, { held: false, x: 50.5, y: 17, a: 2.5 });
+      ADR.up = 0;
+      AMBU.deeds.wen = "trust";
+      adrSee();
+      step(80);
+      const log = () => QUEST_LOG.find(q => q.id === "nobody").steps;
+      r.first = questOf("nobody").at === 1 && log()[0].where() === null;
+      const m = adrHookMark();
+      P.a = Math.atan2(m.y - P.y, m.x - P.x);
+      renderWalk();
+      step(80);
+      r.next = questOf("nobody").at === 2 && log()[0].done() && log()[1].where().x > 58;
+      const el = $("bark"); // a line over a head keeps off the message at the top
+      toast("Some message", 3);
+      el.style.display = "block";
+      el.textContent = "Some line";
+      el.style.left = "50%";
+      el.style.top = $("toast").getBoundingClientRect().top / UIK + 20 + "px";
+      barkClear(el, $("toast"));
+      r.clear = el.getBoundingClientRect().bottom <= $("toast").getBoundingClientRect().top;
+      el.style.display = "none";
+      emit("newgame");
+      useLevel("training");
+      resetRoom(0);
+      return r;
+    });
+    check("adrift: a rope and a light on the nearest hull carry the next quest on; a spoken line keeps off a message", Object.values(hook).every(Boolean), hook); // prettier-ignore
     console.log("     the end, a frame drawn: half under " + loose.ms[0] + " ms, 95 of 100 under " + loose.ms[1]);
     check("the end: a frame is drawn in time", loose.ms[0] < 45, loose.ms);
     // no sun: the sky draws no disc and no halo at it; the flight shows the fleet and the Concord far ahead (18r spaceWorld)

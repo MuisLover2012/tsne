@@ -154,6 +154,33 @@ const FXK = {
     g: 7,
   },
   // a puff of cold gas from a suit's or a ship's thrusters in vacuum: white, gone in a moment as it spreads
+  dustfall: {
+    draw: "smoke",
+    ramp: [
+      [0, 206, 190, 168, 0],
+      [0.06, 206, 190, 168, 0.95],
+      [0.5, 160, 150, 140, 0.6],
+      [1, 120, 116, 116, 0],
+    ],
+    s0: 0.16,
+    s1: 0.9,
+    drag: 0.5,
+    g: 1.3,
+    soft: 0,
+  },
+  // broken bits of a ship's vault that come down with it, and hop once
+  rubble: {
+    draw: "solid",
+    ramp: [
+      [0, 190, 180, 168, 1],
+      [1, 130, 126, 126, 1],
+    ],
+    s0: 0.02,
+    s1: 0.02,
+    drag: 0,
+    g: 4.6,
+    bounce: 0.3,
+  },
   coldgas: {
     draw: "smoke",
     ramp: [

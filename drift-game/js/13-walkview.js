@@ -96,6 +96,7 @@ function renderWalk() {
   else if (CUR.out)
     outsideDraw(); // the inside of your ship: the world outside, for her glass (17p)
   else if (CUR.sky) hullSky(); // out on a hull: space all round you (17y)
+  if (yardIsFirst()) yardPaint(); // a great hall whose yard covers most of it: painted before the walls, which then fill what is left (13v)
   drawWalls(CE, FK); // walls first, so the floors and ceilings only fill what they left open
   drawFloors(CE, FK, DX - PX, DY - PY, DX + PX, DY + PY);
   if (CUR.sky && !CUR.open) deckDraw(skyFightNear); // what of a battle over a deck hides most of it, first (17z)
@@ -249,19 +250,22 @@ function drawBodies() {
   for (const e of ENEMIES) if (!e.dead && !hg) floorShadow(e.x, e.y, 0.2);
   for (const p of PEOPLE) if (!p.dead && !p.enemy && !cutHides(p)) floorShadow(p.x, p.y, 0.2);
   lifeShadows(); // the people of the life scenes (18v)
+  VOXFAR = (LEVEL.yard && LEVEL.yard.far) || 0;
   MASK.fill(0);
   VMARK = true;
   MB[0] = MB[1] = 1e9;
   MB[2] = MB[3] = -1;
-  for (const p of PROPS) if (!p.gone) drawVox(p.mm, p.x, p.y, p.fa, false, p.z);
+  for (const p of propsNear()) if (!p.gone && !yardHides(p)) drawVox(p.mm, p.x, p.y, p.fa, false, p.z);
   drawDebris(); // pieces of broken props (13p)
   drawDressing();
   if (me) drawVox(me.m, me.x, me.y, me.fa, false, me.oz, me.lean);
   for (const e of ENEMIES) e.rect = hg || e.hidden ? null : drawEnemy(e); // hidden: stuffed in a bin, or carried off (13m, 13n)
   for (const p of PEOPLE) if (!p.enemy) p.rect = cutHides(p) || p.hidden ? null : drawPerson(p);
   if (CUT.on) drawCast();
+  passersDraw(); // those who only go about (13ja)
   lifeDraw(); // people playing out little scenes in the world (18v)
   VMARK = false;
+  VOXFAR = 0;
 }
 // dust drifting through the lamplight
 function drawDust() {
@@ -538,8 +542,9 @@ function planeSpan(x, rdx, rdy, k, ya, yb, TT, T0, dk, lk) {
     if (COLM[y]) continue;
     COLM[y] = 1;
     COVER[y * W + x] = 1;
-    const rd = k / (y - HZ),
-      fx = CX + rd * rdx,
+    const rd = k / (y - HZ);
+    if (YFIRST && ZBUF[y * W + x] >= 1 / rd) continue;
+    const fx = CX + rd * rdx,
       fy = CY + rd * rdy,
       cx = Math.floor(fx),
       cy = Math.floor(fy),
@@ -670,7 +675,10 @@ function drawWalls(CE, FK) {
   else if (CUR.out) VIEWZ.fill(0);
   const SZ = FHV ? CUR.stairs : null, // the level's small steps (05e-stairs), where the floor is walked as a ramp
     NOW = CUR.nowalk,
-    YF = CUR.yfloor; // raised cells whose top and sides the yard draws (13v)
+    YF = CUR.yfloor, // raised cells whose top and sides the yard draws (13v)
+    ROOF = CUR.ceil,
+    PLAIN = !!FHV && !!CHV && !YF,
+    YW = CUR.ywalls; // cells whose sides a face of the yard covers: they only take their place in the depth
   for (let x = 0; x < W; x++) {
     const cam = (2 * x) / W - 1,
       rdx = DX + PX * cam,
@@ -714,6 +722,14 @@ function drawWalls(CE, FK) {
         y1 = Math.min(z0 > FLO ? H : clip, Math.ceil(bot));
       if (z0 <= FLO && top < clip) clip = Math.max(0, top);
       if (y0 >= y1) return;
+      if (YW && t !== "D" && YW[my * MW + mx]) {
+        for (let y = y0, i = y0 * W + x; y < y1; y++, i += W)
+          if (!COLM[y]) {
+            COLM[y] = COVER[i] = 1;
+            if (!YFIRST || ZBUF[i] < 1 / perp) ((ZBUF[i] = 1 / perp), (FB[i] = 0));
+          }
+        return;
+      }
       // the texture's size by how many pixels a storey takes (fewer on a wall seen at a slant): 64 near, 32, then the
       // averaged 16 and 8 copies far off, so far walls stay calm instead of shimmering
       const hi = lh > 58,
@@ -755,6 +771,7 @@ function drawWalls(CE, FK) {
         if (COLM[y]) continue;
         COLM[y] = 1;
         COVER[y * W + x] = 1;
+        if (YFIRST && ZBUF[y * W + x] >= iz) continue;
         const zf = (bot - y) / lh + zo;
         const f = zf | 0;
         let fr = zf - f;
@@ -840,8 +857,9 @@ function drawWalls(CE, FK) {
         if (COLM[y]) continue;
         COLM[y] = 1;
         COVER[y * W + x] = 1;
-        const d = k / (HZ - y),
-          wx = CX + rdx * d,
+        const d = k / (HZ - y);
+        if (YFIRST && ZBUF[y * W + x] >= 1 / d) continue;
+        const wx = CX + rdx * d,
           wy = CY + rdy * d,
           ti = ((wy * 32) & 31) * 32 + ((wx * 32) & 31);
         let c = U.c2[ti],
@@ -987,6 +1005,12 @@ function drawWalls(CE, FK) {
         my += sy;
         side = 1;
       }
+      // on through open floor under the hall's own roof, from a cell to its like: nothing to draw here
+      if (PLAIN && mx >= 0 && my >= 0 && mx < MW && my < MH) {
+        const i1 = my * MW + mx,
+          i0 = side === 0 ? i1 - sx : i1 - sy * MW;
+        if (FHV[i1] === FHV[i0] && CHV[i1] === ROOF && CHV[i0] === ROOF && !(SZ && (SZ.idx[i0] || SZ.idx[i1])) && MAP[my][mx] === "." && MAP[my - (side ? sy : 0)][mx - (side ? 0 : sx)] === "." && !(NOW && NOW[i1] !== NOW[i0])) continue; // prettier-ignore
+      }
       const perp = side === 0 ? sdx - ddx : sdy - ddy;
       if (FHV) {
         const sk = SZ ? SZ.idx[(side === 0 ? my : my - sy) * MW + (side === 0 ? mx - sx : mx)] : 0;
@@ -1049,7 +1073,11 @@ function drawWalls(CE, FK) {
     }
     // depth for what the walls didn't cover: the floor and ceiling take the nearest wall's
     const zf0 = CUR.shell ? 0 : 1 / ZB[x];
-    for (let y = 0; y < H; y++) if (!COLM[y]) ZBUF[y * W + x] = zf0;
+    for (let y = 0, i = x; y < H; y++, i += W)
+      if (!COLM[y]) {
+        if (YFIRST && ZBUF[i] > zf0) COVER[i] = 1;
+        else ZBUF[i] = zf0;
+      }
     ZBV[x] = ZB[x];
   }
 }

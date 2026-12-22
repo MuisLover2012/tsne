@@ -4,6 +4,9 @@ addQuest({
   main: true,
   n: "Nobody comes here",
   d: "A piece of a ship, one warm room, and more dead hulls than you can count. The old crews call it the Quiet. Whatever you need now is in one of them.",
-  steps: [["Find something out there that still works"]],
+  steps: [
+    ["Find something out there that still works", () => adrHint()],
+    ["Someone tied a rope to the nearest hull, and left a light on. Get across to it", () => adrHookMark(), "adrift"],
+  ],
   outs: {},
 });
