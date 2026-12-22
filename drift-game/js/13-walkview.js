@@ -656,6 +656,7 @@ const FLOOR_TPX = 1 / 64,
 function drawWalls(CE, FK) {
   FFK = FK;
   const LZ = CUR.litz || 3; // how far up a wall its lamps' light reaches (level key `litz`, default 3 storeys)
+  const HI = CUR.high;
   const MAXG = MW + MH; // a ray crosses at most this many cells before the map's edge ends it: no column stops in mid-air
   GLOSS = FHV ? 0 : (CUR.gloss ?? 0.3); // (no mirror floor where floors have heights)
   const FLO = FHV ? CUR.fhz - PF : 0; // the lowest a wall runs down to, relative to your floor
@@ -727,6 +728,7 @@ function drawWalls(CE, FK) {
       const hx = CX + rdx * (perp - 0.04),
         hy = CY + rdy * (perp - 0.04),
         lm = lmWall(hx, hy, side) * 1.4 * LGAIN,
+        lmh = HI ? lm * 0.55 : 0, // over that: a tall hall's walls (`high`) keep about half of it
         sb = AMB + perp * FK + (side ? 0.35 : 0) + DARK - MUZ * Math.max(0, 1 - perp / 3) * 1.3,
         iz = 1 / perp,
         zo = z0 - zt, // where the texture starts, under the wall's foot (the wall of a hall runs down to the shaft's floor)
@@ -762,6 +764,7 @@ function drawWalls(CE, FK) {
           if (tex.tall)
             tex = tex.tall[Math.floor(zf + zw)] || tex; // a wall with a look for every storey, counted from level 0 (04l)
           else if (f > 0 && tex.up) tex = tex.up === true ? CUR.pool[0] : tex.up; // a wall with its own upper storeys (the window glass)
+          if (HI && zf + zw >= HI.from) tex = highLook(mx, my, side * 2 + (dir > 0 ? 1 : 0), Math.floor(zf + zw + 1e-6));
           const wr = WEAR[my * MW + mx]; // its storey counts from the floor of the cell the ray came from (04g-grime wallGrime)
           if (wr) tex = wornTex(tex, wr, side * 2 + (dir > 0 ? 1 : 0), f + Math.floor(zt - hp + 0.01));
           tc = tex.mc[lv];
@@ -796,7 +799,7 @@ function drawWalls(CE, FK) {
         if (c === 254) {
           // the room behind an open door (13r-inside): traced per pixel; the door's plane stays in ZBUF for what stands before it
           const ind = insideDoor(mx, my);
-          FB[y * W + x] = ind ? insidePixel(x, y, rdx, rdy, perp, flip ? wx : 1 - wx, z0, ind) : 0;
+          FB[y * W + x] = ind ? insidePixel(x, y, rdx, rdy, perp, flip ? wx : 1 - wx, FHV ? ind.fz - PF : z0, ind) : 0;
           continue;
         }
         const ao = zf < 0.14 ? (zf >= 0 ? (0.14 - zf) * 7 : 0) : z1e - zf < 0.08 && zo <= 0 ? (0.08 - (z1e - zf)) * 6 : 0; // (none under a texture hung from its top)
@@ -809,7 +812,7 @@ function drawWalls(CE, FK) {
             PATINA.fine[(((pz * 256) & 255) << 8) | pfu] * pf;
         }
         rl += PATINA.wall[(((pz * 32) & 255) << 8) | pu] * pw;
-        FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : 0) + ao) + rl * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
+        FB[y * W + x] = shade(c, KNEE(sb - (zf < LZ ? lm : lmh) + ao) + rl * RELIEF + (dep && (dep - 0.45) * PLXAO), x, y);
       }
     };
     // the underside of a roof, an archway or a skyway overhead, from where the ray enters the cell to where it leaves

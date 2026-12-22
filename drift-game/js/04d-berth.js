@@ -383,16 +383,17 @@ const unitDoor = (c, mark) => (x, y) => {
   if (x >= 20 && x <= 21 && y >= 17 && y <= 19) return [12, 0]; // the handle
   return [14, -0.12 + ((y - 6) / 25) * 0.3 + (x === 9 ? -0.1 : 0)];
 };
-// a unit's door standing open: the leaf slid back into the wall (a worn edge), a doorway whose opening is the reserved texel 254:
-// drawWalls draws the real room there (13r-inside). `c` is the unit's colour, kept for the frame and the lit transom
-const unitDoorOpen = c => {
-  const frame = unitDoor(c, false);
-  return (x, y) => {
-    if (x < 9 || x > 22 || y < 6 || y > 27) return frame(x, y);
-    if (x <= 10) return [14, -0.25 + (y - 6) * 0.01]; // the leaf's edge
-    if (y <= 8) return [0, 0]; // the head of the doorway, dark
-    return [254, 0]; // the room behind: a baked box of the shop's own, ray-traced per pixel (13r-inside)
-  };
+// a unit's door standing open: a wide doorway from the floor up, in a dark frame, the leaf slid back into the wall (a worn edge); the
+// opening is the reserved texel 254: drawWalls draws the real room there (13r-inside). `c`: the unit's colour, in the line round the frame
+const unitDoorOpen = c => (x, y) => {
+  if (x < 4 || x > 27) return wellBody(x, y);
+  if (y < 1) return [15, 0];
+  if (x === 4 || x === 27 || y === 1) return [13, -0.1]; // the frame's pale edge
+  if (x === 5 || x === 26 || y === 2) return y > 29 ? [15, 0.2] : [c, 0.4]; // the lit line in it
+  if (x === 6 || x === 25 || y === 3) return [0, 0];
+  if (x === 7) return [14, -0.25 + (y - 6) * 0.01]; // the leaf's edge
+  if (y === 31) return [(x >> 1) & 1 ? 4 : 15, 0]; // the sill
+  return [254, 0]; // the room behind: a baked box of the shop's own, ray-traced per pixel
 };
 // (`seed` for a texture made later, so the ones before it keep theirs)
 const unitTex = (fn, seed) => Object.assign(mk(fn, { wear: 0, grain: 0.06, flat: true, seed }), { up: WTEX.w });
@@ -410,6 +411,7 @@ Object.assign(WTEX, {
   uLoanO: unitTex(unitDoorOpen(22), 9101),
   uDebtO: unitTex(unitDoorOpen(18), 9102),
   uClinO: unitTex(unitDoorOpen(27), 9103),
+  ">": unitTex(() => [254, 0], 9106), // nothing but the way on behind it (13r-inside, `full`)
   O: unitTex(unitDoorOpen(20), 9104), // the pawn counter's door open
   Q: unitTex(unitDoorOpen(23), 9105), // the general store's stock-room door open
   H: unitTex(unitPane("frost", 19)),
