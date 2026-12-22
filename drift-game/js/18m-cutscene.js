@@ -519,6 +519,7 @@ function actorAt(sc, id, t) {
     // a thing's own cues (put somewhere, slid, dropped) take it out of whoever's hands it was in (18t)
     if (s.pl && !c.act && (c.v === "at" || c.pts || c.stage === "fall"))
       s.pl = { now: { free: true, t0: c.t0, d: 0 }, was: s.pl.now };
+    if (s.body && (c.v === "at" || c.pts)) s.body = null; // on their own feet again (18tb)
     if (c.act !== undefined) actState(s, c, t);
     else if (c.stage) stageState(sc, s, c, t, k);
     else if (c.v === "at") {
@@ -644,8 +645,8 @@ function camCue(sc, c) {
 }
 // eye height of someone (lower when they sit or crouch)
 const headZ = s =>
-  s.z !== undefined
-    ? s.z
+  s.z !== undefined || s.hz !== undefined
+    ? (s.hz ?? s.z)
     : (s.up || 0) +
       NECK_Z +
       0.06 -

@@ -274,7 +274,10 @@ else it is worked out from the clock, so any moment draws on its own. Demo: `ope
 |---|---|
 | `hit [AMOUNT] [from DIR]` | a hit on the ship: a hard shake, a flash, and everyone standing is thrown away from DIR (a lurch that springs back). 1 is a heavy hit. Lasts 1.6 s for `>` |
 | `lights red [over D]` | the deck's lamps stutter and die over D (1.6), and the red emergency light catches at their fittings, breathing slowly; the haze turns red and lit surfaces take the red light while deep shadow stays cold. `lights off` (no red), `lights on` (back to normal) |
-| `lamp X Y [Z] [radius R] [power I] [warm\|cold\|red] [keep] [unseen] [for D]` | a light of the scene's own: a practical you can see, or (`unseen`) a key light that only lights things, for a dark figure on a dark set. It dies with the deck's lamps unless `keep`; a `red` one comes up with the emergency light |
+| `lamp X Y [Z] [radius R] [power I] [warm\|cold\|red] [keep] [unseen] [stutter] [for D]` | a light of the scene's own: a practical you can see, or (`unseen`) a key light that only lights things, for a dark figure on a dark set. `stutter`: a tube knocked loose. It dies with the deck's lamps unless `keep`; a `red` one comes up with the emergency light |
+| `air dark K [over D]` | how dark the air is where no lamp reaches (1: near black, and lamps and torches stand out hard against it; 0: the room's own light) |
+| `boots X Y to X Y [over D] [every S]` | someone walks on the hull above, from here to there: each step thuds through the plates and shakes dust down |
+| `blast X Y [Z] [size S]` | a charge goes off there: flash, fire, sparks, smoke rolling out, its light on the room (add `hit` to throw people) |
 | `sparks X Y [Z] [for D]` | a broken panel in the wall at X Y: bursts of sparks laid out by the clock (a big first one, then a tiring sputter), smoke curling up, warm light flickering with each burst, a crackle |
 | `breach X Y [for D] [from DIR]` | cutters on the far side (DIR: where they are; west or north unless told) run a white-hot point round the door at cell X Y for D seconds (5): sparks spray into the room, the cut glows and cools behind it. The door is held shut until then, and bursts open with a bang and rolling smoke |
 | `door X Y open\|shut\|auto [over D]` | holds a deck door open or shut (or moves it), whoever stands near; `auto` gives it back to the people |
@@ -291,7 +294,7 @@ People and things:
 | `ID hold ITEM` / `ID take ITEM [over D]` | it is in their hands now / they stoop, pick it up and stand holding it (1.2 s) |
 | `ID drop ITEM [to PLACE] [over D]` | it leaves their hands and lands there, tumbling (thrown, if the hit throws them) |
 | `ID stow [off]` | their gun goes away (slung, holstered): from then on they are drawn unarmed (`stow off` draws it again). Only for a `look` cast `armed` |
-| `ID torch on\|sweep\|off` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search. `torch` on the cast line starts it on. A torch that points into your eyes (you are in its cone and its reach, no wall between: `torchGlare`) washes the picture pale, and behind louvres it lights the slats' lips |
+| `ID torch on\|sweep\|off`, `ID torch at X Y [Z]`, `ID torch at WHO [Z]` | a torch on their gun: a cone of light on the room, a glow at the lens, dust lit along the beam until a wall; `sweep` swings it side to side as they search; `at` holds it on a spot, or on someone and follows them (Z: how high). It makes a pool where it lands: the best key light in a dark room. `torch` on the cast line starts it on. A torch that points into your eyes (you are in its cone and its reach, no wall between: `torchGlare`) washes the picture pale, and behind louvres it lights the slats' lips |
 
 `armed` on a `look` cast line gives them a gun. Lines can be heard and not seen: `say radio "..." off` (a radio or a
 voice off screen) is not checked for being in the frame.

@@ -323,7 +323,6 @@ function endTalk() {
   document.body.classList.remove("talking");
   $("dlg").style.display = "none";
   emit("talkend", { who });
-  if (!padOn()) takeMouse();
 }
 // you walk off in the middle of it: they are left with it, and may say so
 function talkLeave() {

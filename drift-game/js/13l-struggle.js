@@ -340,8 +340,8 @@ function struggleCam(cam) {
     qy = my + Math.sin(ang) * d;
     if (!solid(qx, qy) && !propAt(qx, qy, 0.1) && los(qx, qy, mx, my)) break;
   }
-  const h = deck ? 1.2 : 1.0,
-    look = deck ? 0.35 : 0.85,
+  const h = Math.min(deck ? 1.2 : 1, ceilAt(qx, qy) - 0.16), // under a ship's low ceiling, never in it
+    look = deck ? 0.35 : h - 0.15,
     dist = Math.hypot(mx - qx, my - qy) || 1,
     jolt = g.ph === "daze" ? Math.exp(-g.pt * 6) : 0; // the camera takes the landing
   g.light.x = (qx + mx) / 2;

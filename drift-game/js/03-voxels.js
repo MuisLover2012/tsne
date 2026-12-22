@@ -378,12 +378,13 @@ function posePre(name, rig) {
     gait = pose0.startsWith("wk:") ? pose0.split(":").slice(1).map(Number) : null,
     stair = pose0.startsWith("st:") ? pose0.split(":").slice(1).map(Number) : null, // "st:FRAME:DIR:TREADS": a stair gait (legTargets)
     ease = stair && stair[3] < 1 ? [stair[0] / STAIR.frames, stair[4]] : null, // "st:FRAME:DIR:TREADS:K:REACH": only K of the way from the walk at that moment into it (the first and last step of a flight)
+    kneel = pose0.startsWith("kn:") ? +pose0.slice(3) : 0, // "kn:K": down on the right knee (as "crouch"), K of the way (0..1)
     pose = gait || stair ? "idle" : pose0,
     step = gaitFrame(pose), // a frame of a gait ("walk3", "runAim0": GAITS)
     side = /^side\d/.test(pose) ? +pose.slice(4) / SIDE_FRAMES : null, // a side-step's moment, 0..1
     spec = POSES[pose],
     aim = pose.startsWith("aim") || pose.includes("Aim") || side !== null,
-    ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : 0,
+    ck = pose.startsWith("crouch") ? 1 : pose.startsWith("half") ? 0.5 : kneel,
     swing = (g, reach) => Math.cos(g * 2 * Math.PI) * reach,
     stride = gait
       ? swing(...gait)
@@ -1072,6 +1073,8 @@ const ARM_POSES = {
   // bar, sliding it along
   package: [[-7.2, 3.5, 32.5], [-8.4, 9, 33.5], [7.2, 3.5, 32.5], [8.4, 9, 33.5]],
   hug: [[-7.2, 3, 33.5], [-8.4, 7, 37], [7.2, 3, 33.5], [8.4, 7, 37]],
+  // a finger to the mouth: be quiet (the other hand is free to hold something)
+  hush: [[-6.8, 0, 33.5], [-7, 0, 27], [6.2, 5.6, 37], [1.2, 5, 43]],
   reachLow: [[-7.6, 6, 34], [-8.4, 12.6, 36.4], [7.6, 6, 34], [8.4, 12.6, 36.4]],
   nudge: [[-6.8, 0.5, 33.5], [-7, 1.5, 27.5], [7.6, 6, 37], [6.2, 13.4, 41.6]],
   // forearms up in front of the chest, palms out: a flinch, warding something off (18t)

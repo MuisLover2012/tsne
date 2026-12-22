@@ -23,6 +23,7 @@ const ACT = {
   rate: 30, // bodies are worked out this many times a second (their place and facing every frame)
   keep: 300, // models kept per person
   pose: 0.5, // seconds to ease into a pose
+  kneel: 0.6, // seconds to go down on one knee, or get up again
   look: 0.45, // seconds to turn the head
   reach: 0.55, // seconds for a hand to reach what it touches
   yaw: 1.2, // how far a head turns to either side, radians
@@ -37,11 +38,27 @@ const ACT = {
   turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1, part: when their part of the talk began }
   budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
   buildGap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
+  actedBudget: [1, 0, true], // both for a scene marked `acted` (18v), whose new bodies are shown at once (true: they change too fast to wait a frame for their faces)
 };
 // this frame's count of bodies built for the level's life (actBuild), and whether the body being worked out is one of them
-const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false }; // last: when the last body for the life was built
-const ACT_VERBS = ["look", "glance", "feel", "react", "lean", "touch", "release", "hold", "take", "give", "put", "push", "raw"];
-const ACT_HANDS = ACT_VERBS.slice(5); // the verbs that put hands on someone or something (a scene with any is acted at once)
+const ACT_BUILD = { t: -1, n: 0, life: false, last: -1, calm: false, most: 1, gap: 0, whole: false, line: new Map() }; // last: when the last body for the life was built; most, gap, whole: the budget of the scene it is in; line: who waits for one, since when
+const ACT_VERBS = [
+  "look",
+  "glance",
+  "feel",
+  "react",
+  "lean",
+  "touch",
+  "release",
+  "hold",
+  "take",
+  "give",
+  "put",
+  "push",
+  "raw",
+  "body",
+];
+const ACT_HANDS = ACT_VERBS.slice(5); // the verbs that put hands on someone or something (a scene with any is acted at once; body: handled by others, 18tb)
 // how a mood changes a body: lean and side (spine, radians), pitch and roll (head), shrug (shoulders up, plan voxels),
 // breath [breaths a second, depth], sway (how much the weight shifts), tempo (how fast gestures go), size (how big
 // they are), shake (a tremble), and the face and hands it tends to
@@ -284,6 +301,7 @@ const POSE_HANDS = {
   shrug: [PALM_UP, PALM_UP],
   give: [PALM_UP, PALM_UP],
   think: [null, { shape: "fist" }],
+  hush: [null, { shape: "point", n: [-1, 0, 0], f: [0, 0, 1] }],
   hips: [
     { shape: "flat", n: [1, 0, 0], f: [0, 0.6, -1] },
     { shape: "flat", n: [-1, 0, 0], f: [0, 0.6, -1] },
@@ -370,7 +388,9 @@ function actCue(sc, a, c, cue) {
     } catch (e) {
       bad(`${a.id} raw needs JSON in quotes, with ' for ": raw "{'spine':[0.2,0,0]}"`);
     }
-  } else actThingCue(sc, a, c, cue, cast);
+  } else if (v === "body")
+    bodyCue(sc, a, c, cue); // others have hold of them (18tb)
+  else actThingCue(sc, a, c, cue, cast);
 }
 // what a hand is to touch, read from word i: X Y Z, a thing in the cast (then maybe which face of it), or SOMEONE.PART
 function actTarget(sc, a, w, i, bad) {
@@ -556,6 +576,7 @@ function actState(s, c, t) {
   else if (q.k === "raw") s.raw = q.rig;
   else if (q.k === "carrier") s.carrier = q;
   else if (q.k === "limp") s.limp = q;
+  else if (q.k === "body") s.body = { now: q, was: s.body, from: { x: s.x, y: s.y, fa: s.fa } }; // others have hold of them (18tb)
 }
 
 // ---- things: where a thing is ----
@@ -730,7 +751,15 @@ function actLegs(s) {
     return `wk:${ph}:${reach}`;
   }
   if (s.loop) return poseParts(s.loop.poses[0])[0];
-  return poseParts(s.pose || "idle")[0];
+  const k = s.mv ? 0 : kneelAt(s);
+  return k > 0.02 ? "kn:" + Math.round(k * 24) / 24 : poseParts(s.pose || "idle")[0];
+}
+// how far down on one knee someone is now (0 standing .. 1), for the poses that are low: going down and getting up take a moment
+const KNEELS = { crouch: 1, half: 0.5 };
+function kneelAt(s) {
+  const to = KNEELS[s.pose] || 0,
+    from = s.from && s.pt < ACT.kneel ? KNEELS[s.from] || 0 : to;
+  return from === to ? to : from + (to - from) * smooth01(s.pt / ACT.kneel);
 }
 // a scene's walker in a level with steps (05e-stairs): their step cycle at this moment of a forward walk, or null where the level
 // has no steps. a.stw is the walker's own state: the place, ph (the step cycle in footfalls: the walk's own on the flat, one
@@ -1065,14 +1094,12 @@ function actGoals(sc, a, s, t, rows, b, U) {
 // can this person be acted now (else 18m's own frames draw them: running, sneaking, knocked down, a body on a shoulder)
 const actable = (a, s) =>
   !(a.prop || a.item || a.ship) &&
-  !(s.down && !s.limp) &&
-  !(s.mv && s.mode !== "walk") &&
-  s.lift === undefined &&
-  !(s.stoop > 0) &&
-  !(s.fall && !s.limp);
+  (s.body ||
+    (!(s.down && !s.limp) && !(s.mv && s.mode !== "walk") && s.lift === undefined && !(s.stoop > 0) && !(s.fall && !s.limp)));
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
-  const rate = sc.rate ? Math.min(sc.rate, sc.vip ? ACT.rate : ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD); a scene you are made to watch (vip, 18v-focus) as often as a cutscene
+  const acted = sc.acted && !sc.vip, // (a scene with many people, played close by: 18v)
+    rate = sc.rate ? Math.min(sc.rate, sc.vip || acted ? ACT.rate : ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD); a scene you are made to watch (vip, 18v-focus) as often as a cutscene
     idle = sc.idle || 0, // how long its clock has waited so far (18v): their bodies lived on meanwhile
     live = rate ? Math.round((t + idle) * rate) / rate : t + idle,
     tq = live - idle,
@@ -1083,12 +1110,14 @@ function actModel(sc, id, t) {
   if (s.mv && sc.halt) s.halt = sc.halt; // stopped in the middle of a walk (18v): the feet draw in
   stageArms(a, s.stowed); // a gun put away (18r)
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
+  if (acted && s.mv && !s.hands && !s.hold && !s.body) return (M.by[id] = null); // ...and whoever only walks, in a crowded scene: each step would be a new body
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
+  [ACT_BUILD.most, ACT_BUILD.gap, ACT_BUILD.whole] = acted ? ACT.actedBudget : [ACT.budget, ACT.buildGap, false];
   if (sc.handy === undefined) sc.handy = sc.order.some(k => sc.actors[k].cues.some(c => ACT_HANDS.includes(c.v)));
   ACT_BUILD.calm = !sc.handy && !s.hold; // nobody's hands on anything: a first body may wait a few frames (actBuild)
-  if (M.busy[id]) return actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
+  if (M.busy[id]) return s.body ? bodyBuilt(sc, a, { ...s, hands: null }, tq) : actPose(sc, a, s, tq, true); // two people touching each other: this one first without its touches
   M.busy[id] = true;
-  const r = s.limp ? limpPose(sc, a, s, tq) : actPose(sc, a, s, tq, false);
+  const r = s.limp ? limpPose(sc, a, s, tq) : s.body ? bodyBuilt(sc, a, s, tq) : actPose(sc, a, s, tq, false);
   M.busy[id] = false;
   return (M.by[id] = r);
 }
@@ -1292,26 +1321,43 @@ function actBuild(a, legs, rows, head, rig, fine) {
   // someone not yet acted (just come near, or a crowd seen at once) waits for a frame with room too, in their plain frames
   // (null), unless hands are on something in their scene; then shows the body at once (its voxels and faces in one frame)
   const wait = ACT_BUILD.life && (a.actLast || (!fine && ACT_BUILD.calm)),
-    over = wait && (ACT_BUILD.n >= ACT.budget || (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT.buildGap));
+    over = wait && (ACT_BUILD.n + aheadOf(a) >= ACT_BUILD.most || (a.actLast && Math.abs(TIME - ACT_BUILD.last) < ACT_BUILD.gap));
   if (m) {
     C.delete(key); // seen again: back to the newest end
     C.set(key, m);
-    if (ACT_BUILD.life && m.built === false) {
-      if (over) return a.actLast || null; // its faces are still to make, and this frame has no room
+    if (ACT_BUILD.life && !ACT_BUILD.whole && m.built === false) {
+      if (over) return actWait(a); // its faces are still to make, and this frame has no room
       ACT_BUILD.n++;
       ACT_BUILD.last = TIME;
     }
   } else if (over)
-    return a.actLast || null; // over this frame's budget
+    return actWait(a); // over this frame's budget
   else {
     if (ACT_BUILD.life) (ACT_BUILD.n++, (ACT_BUILD.last = TIME));
     m = voxPerson(a.look, legs, A, H, R);
     if (LAZY[LAZY.length - 1] === m) LAZY.pop(); // its faces are made when it's first drawn (above), not in spare time (03 warmModels)
     C.set(key, m);
     if (C.size > ACT.keep) for (const k of [...C.keys()].slice(0, 80)) C.delete(k);
-    if (ACT_BUILD.life && a.actLast) return a.actLast; // shown (and its faces made) in a later frame
+    if (ACT_BUILD.life && !ACT_BUILD.whole && a.actLast) return a.actLast; // shown (and its faces made) in a later frame
   }
+  ACT_BUILD.line.delete(a);
   return (a.actLast = { m, oz: 0, act: { legs, rows: A, head: H, rig: R } });
+}
+// no room for a new body this frame: they wait in line, and show the one they have
+function actWait(a) {
+  if (!ACT_BUILD.line.has(a)) ACT_BUILD.line.set(a, { from: TIME });
+  ACT_BUILD.line.get(a).at = TIME;
+  return a.actLast || null;
+}
+// how many have waited longer than this one, and still do: they go first
+function aheadOf(a) {
+  const me = ACT_BUILD.line.get(a);
+  let n = 0;
+  for (const [b, w] of ACT_BUILD.line)
+    if (Math.abs(TIME - w.at) > 0.1)
+      ACT_BUILD.line.delete(b); // (out of sight, or no longer in need)
+    else if (b !== a && (!me || w.from < me.from)) n++;
+  return n;
 }
 
 // ---- a limp body carried between two ----

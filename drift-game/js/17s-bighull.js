@@ -41,6 +41,7 @@ const BIG = {
   spread: 0, // how far off you they search now (radians)
   onYou: 0, // how much of their light is on you, 0..1
   seen: 0, // 0 while it hides in the dark, 1 once it hunts you
+  crew: null, // its people on the deck round your ship: { list, scene: the life scene whose clock they walk by } (18zd)
 };
 // its place, and a point of it, in the world; a point of the world on it
 const bigP = () => [BIG.x, BIG.y, BIG.z];
@@ -307,9 +308,94 @@ function bigDraw(halos) {
     });
     if (lit.ports) drawLights(M, p, BIG.B, d, TIME, halos);
     if (lit.eye) eyeGlow(halos, d);
+    if (BIG.st === "hold") BIG.on.lines.forEach((L, i) => lineDraw(L, i, 1, 0, halos, CREW.line)); // still tied down (17o)
+    if (BIG.crew) crewDraw(halos);
     coverConcord(halos);
   }
 }
+// its people out on that deck: the suits of the spacewalk (17b) at this scale, moving by a scene's clock, a lamp on every helmet. Each one either
+//   walks:      { from, to: [ahead, right] on it, t: [first, last] second, look (RAIDER_LOOKS) }
+//   or comes down a line to your ship: { line: which, t: [starts, lets go, over your roof], look }
+const CREW = {
+  k: 1 / BRIDGE.unit,
+  floor: 1.6, // their deck
+  foot: 0.52, // from the middle of a suit to its soles
+  step: 7.5,
+  swing: 0.5, // of the legs
+  line: 0.03, // how thick the lines are with people on them (cells to either side)
+  hang: 0.23, // how far under the line the middle of him hangs
+  go: [0.12, 0.84], // the part of the line he rides before he lets go
+  roof: [2.3, 0.45, 1.5], // where he goes over your glass (ahead of her middle, to the side of the line, up)
+  lamp: [226, 232, 244],
+};
+const crewModels = {};
+const crewModel = look =>
+  (crewModels[look] = crewModels[look] || {
+    anim: Object.fromEntries(Object.entries(RAIDER_LOOKS[look].anim).map(([k, a]) => [k, { ...a, p: a.p.map(v => v * CREW.k) }])),
+    boxes: RAIDER_LOOKS[look].boxes.map(b => b.map((v, i) => (i < 6 ? v * CREW.k : v))),
+  });
+// where one who walks is at t: his place on it, the way he goes, how far he leans back, his legs and arms
+function crewWalk(m, t, i) {
+  const C = CREW,
+    u = clamp((t - m.t[0]) / (m.t[1] - m.t[0]), 0, 1),
+    d = m.to.map((v, j) => v - m.from[j]),
+    w = u > 0 && u < 1 ? Math.sin(t * C.step + i * 2) * C.swing : 0;
+  return {
+    at: [m.from[0] + d[0] * u, m.from[1] + d[1] * u, C.floor + C.foot * C.k + Math.abs(w) * 0.03],
+    way: Math.atan2(d[1], d[0]),
+    lean: 0,
+    legs: [w, -w],
+    arms: 0.4,
+  };
+}
+// where one on a line is at t: hanging under it, slow at first, then he lets go and sails boots first over your roof; null once he is there
+function crewRide(m, t) {
+  const C = CREW,
+    L = BIG.on.lines[m.line],
+    [t0, t1, t2] = m.t;
+  if (t >= t2) return null;
+  const her = v => bigIn(toWorld([SH.x, SH.y, SH.z], SH.B, v)),
+    b = her(L.to),
+    u = clamp((t - t0) / (t1 - t0), 0, 1),
+    s = C.go[0] + (C.go[1] - C.go[0]) * u * (1.5 - u * 0.5), // (fast at first, braking as he comes near)
+    on = L.from.map((v, i) => v + (b[i] - v) * s - (i === 2 ? C.hang : 0)),
+    k = clamp((t - t1) / (t2 - t1), 0, 1),
+    over = her([C.roof[0], Math.sign(L.to[1]) * C.roof[1], C.roof[2]]);
+  return {
+    at: on.map((v, i) => v + (over[i] - v) * k + (i === 2 ? Math.sin(k * PI) * 0.25 : 0)),
+    way: Math.atan2(b[1] - L.from[1], b[0] - L.from[0]),
+    lean: 0.35 + smooth01(k * 1.6) * 0.75,
+    legs: [0.35 + 0.3 * k, 0.15 + 0.6 * k],
+    arms: 1.5 * (1 - smooth01(k * 2)),
+  };
+}
+function crewDraw(halos) {
+  const L = lifeOf(BIG.crew.scene),
+    C = CREW;
+  if (!L) return;
+  BIG.crew.list.forEach((m, i) => {
+    const q = m.t.length > 2 ? crewRide(m, L.t) : crewWalk(m, L.t, i);
+    if (!q) return;
+    const c = Math.cos(q.lean),
+      s = Math.sin(q.lean),
+      ahead = turnedOn(Math.cos(q.way), Math.sin(q.way)),
+      B = {
+        f: ahead.map((v, j) => v * c + BIG.B.u[j] * s),
+        r: turnedOn(-Math.sin(q.way), Math.cos(q.way)),
+        u: BIG.B.u.map((v, j) => v * c - ahead[j] * s),
+      },
+      p = bigAt(q.at);
+    drawModel(crewModel(m.look), p, B, {
+      pose: { legL: q.legs[0], legR: q.legs[1], aim: q.arms, look: Math.sin(L.t * 0.7 + i) * 0.4 },
+      dark: -0.5,
+      light: bigGlint(),
+    });
+    const h = evaProj(...toWorld(p, B, [0.1 * C.k, 0, 0.5 * C.k]));
+    if (h && !behind(h)) halos.push({ x: h[0], y: h[1], z: 0, r: clamp(20 / h[2], 1.4, 3.4) * RS, i: 0.5, c: C.lamp });
+  });
+}
+// a direction along its deck (ahead, right), in the world
+const turnedOn = (f, r) => BIG.B.f.map((v, i) => v * f + BIG.B.r[i] * r);
 // the light its plates are drawn in: the fleet's while it hides; once you have found it, so that you can read its shape
 function bigGlint() {
   const [a, b, c] = BIGS.glint,
@@ -514,7 +600,7 @@ Object.assign(SFX, {
   },
 });
 // a new flight or a new game starts without one; a level that is your ship on its deck has it round her
-on("newgame", () => (BIG.on = null));
+on("newgame", () => (BIG.on = BIG.crew = null));
 on("built", () => {
   const C = LEVEL.bridge;
   if (C && C.caught) {
