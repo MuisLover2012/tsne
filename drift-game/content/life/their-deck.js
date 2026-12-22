@@ -82,9 +82,9 @@
       // it opens fire
       "deck-battle": `
 0.6   say oru "Forget the runner! Get inside! Everybody inside!" off now for 2.4
-6     say oru "Patrol, there are forty-one people in this hull who can't fight!" off for 2.8
-9.4   say patrol "You're not on any list we have." off for 1.7
-11.6  wait .1`,
+4.2   say oru "Patrol, there are forty-one people in this hull who can't fight!" off for 2.8
+7.3   say patrol "You're not on any list we have." off for 1.7
+9.2   wait .1`,
       "deck-crash": `
 0     say a "One's coming down! Off the deck! Off the DECK!" off now for 2
 2.6   wait .1`,
@@ -233,7 +233,7 @@ cast a = look "{'suit':14}" at 100 38 hidden voice woman name "Radio"
     addLifeScene(`\nscene ${name} "Their deck"\n${cast.map(k => V[k]).join("\n")}${body}\n`);
   }
   addLife("their-deck", [
-    ...Object.keys(scenes).map(scene => ({ scene, event: scene, story: true })),
+    ...Object.keys(scenes).map(scene => ({ scene, event: scene, story: true, ear: 24 })),
     { scene: "deck-wreck", event: "deck-wreck", loop: true, story: true, acted: true },
     { scene: "deck-held", event: "deck-held", story: true, ear: 40 },
     { scene: "sled-over", event: "sled-over", story: true, acted: true },

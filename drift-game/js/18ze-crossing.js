@@ -61,6 +61,7 @@ function crossPut() {
     helped: false,
     pulled: 0,
     called: 0,
+    callT: 0,
     held: false,
     sled: 0,
   });
@@ -509,7 +510,10 @@ function crossWreck(C, dt) {
   if (L.state !== "run") lifeStart("deck-wreck");
   const [x, y] = crossWreckAt(W.stand),
     d = Math.hypot(P.x - x, P.y - y);
-  if (d < W.heard[CROSS.called] && sayQuiet()) lifeStart(["deck-help", "deck-help-near"][CROSS.called++]);
+  if (d < W.heard[CROSS.called] && TIME > CROSS.callT) {
+    lifeStart(["deck-help", "deck-help-near"][CROSS.called++]);
+    CROSS.callT = TIME + 3.5;
+  }
   CROSS.pull = CROSS.pull && d < W.near && (keys.KeyE || PAD.b[0]);
   if (CROSS.pull && S.armed) ((CROSS.armed = true), toggleGun()); // both hands
   HS.hold = CROSS.pull ? { name: "wheel", at: crossFrameAt } : null;
