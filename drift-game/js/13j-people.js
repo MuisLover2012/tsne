@@ -496,7 +496,7 @@ function drawPerson(p) {
   else if (!m) m = (bp = bodyPose(v, p.ph, p.mv, p.act === "aim", 0, p.act === "run" ? null : stairMode(p))).m;
   const b = { m, lean: [p.vx * 0.04, p.vy * 0.04] };
   if (p.react) reactBody(p, b, v, reactBase(p, v, m)); // the flinch where it was hit (13r)
-  return drawVox(b.m, p.x, p.y, a.fa, p.flash > 0, bp ? bp.oz : 0, b.lean, personLight(p.x, p.y));
+  return talkFace(p, b.m, () => drawVox(b.m, p.x, p.y, a.fa, p.flash > 0, bp ? bp.oz : 0, b.lean, personLight(p.x, p.y)));
 }
 // the person you could talk to: in front of you, close, and not running or hiding from you
 function talkTarget() {

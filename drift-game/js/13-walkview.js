@@ -112,6 +112,7 @@ function renderWalk() {
     stageFront(LIFE.stage.sc, LIFE.stage.t); // a life scene's own light and flash (18v lifeStage)
   else {
     levelWash(); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
+    if (TALK.k > 0.02) rimLight(0, TALK.k * TALK.rim); // whoever you talk to (13k)
     filmBars(cam.tk);
   }
   if (P.down > 0 || cam.tk > 0 || BRG.on) return; // (at the helm: no gun, no crosshair)

@@ -9,7 +9,7 @@
 // chat (`part: "NAME"` next to its `text`). A person with no chat brushes you off with one line over their head, so E always does something.
 const CHATS = {}, // chats by id
   LIFE_CHAT = {}, // scene name -> { cast id: chat id }
-  CHAT = { sp: null, L: null, sc: null, id: null, near: null, t: 0, n: 0 };
+  CHAT = { sp: null, who: null, L: null, sc: null, id: null, near: null, t: 0, n: 0 }; // (who: sp, kept after the talk)
 // register a chat (a def may be a function that returns one: a talk that changes with a quest, content/quests/*.js)
 function addChat(id, def) {
   CHATS[id] = def;
@@ -127,7 +127,7 @@ function chatStart(f) {
 }
 // sp talks to you with the body of scene L's `id`. still: they stay as they are and turn head and chest only (18t)
 function chatWith(sp, L, id, still) {
-  Object.assign(CHAT, { sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || L.parts.length > 0 });
+  Object.assign(CHAT, { sp, who: sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || L.parts.length > 0 });
 }
 // is this scene waiting while you talk to someone in it?
 const chatHolds = L => !!TALK.p && CHAT.L === L && TALK.p === CHAT.sp;

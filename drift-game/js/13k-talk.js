@@ -18,7 +18,10 @@ const TALK = {
   you: "", // your words, until their answer starts
   left: null, // who you walked off on, and where the talk was: { who, node }
   k: 0, // how far the view leans in, 0 to 1
-  lean: 0.09, // that much closer, while you look at them
+  lean: 0.14, // that much closer, while you look at them
+  face: null, // whose face it leans in on: they stand out from the room a little, that much lighter (shades), with a rim of light (18r)
+  lit: 0.35,
+  rim: 0.75,
   reach: 3.4, // cells: further off than this the talk is over, or half that and out of their sight
   breath: [0.35, 0.022, 1.3], // how long your own words stand: seconds, more for each letter, at most
   stay: [1.1, 0.024], // a line that asks nothing of you stays this long, and more for each letter; then they let you go
@@ -202,7 +205,7 @@ function startTalk(p, node = "hello") {
   if (TALK.p) endTalk();
   emit("talk", { who: p });
   if (L && L.who === p && p.story && node === "hello") node = L.node; // you walked off in the middle: they go on from there
-  Object.assign(TALK, { p, from: p.state, hot: HOSTILE, you: "", left: null });
+  Object.assign(TALK, { p, face: p, from: p.state, hot: HOSTILE, you: "", left: null });
   document.body.classList.add("talking"); // the fight's read-outs step aside (css/screens.css)
   p.path = null;
   p.vx = p.vy = 0;
@@ -359,6 +362,16 @@ function talkLean() {
     c = p ? Math.cos(P.a - Math.atan2(p.y - P.y, p.x - P.x)) : 0;
   TALK.k += (clamp((c - 0.8) / 0.15, 0, 1) - TALK.k) * Math.min(1, FDT * 2.2);
   return 1 + TALK.lean * TALK.k;
+}
+// draw someone's body m (draw does it): the one you talk to stands out from the room, as far as the view leans in on them
+function talkFace(p, m, draw) {
+  if (!p || p !== TALK.face || TALK.k < 0.02) return draw();
+  const was = [m.dk, VMARK];
+  m.dk = -TALK.lit * TALK.k;
+  VMARK = 2; // (the rim light finds them by it)
+  const r = draw();
+  [m.dk, VMARK] = was;
+  return r;
 }
 // keys while you talk: true if the talk took it (the rest is yours: walk, look, jump, crouch)
 function talkKey(code) {

@@ -389,11 +389,12 @@ function actTarget(sc, a, w, i, bad) {
   }
   const r = posWords(w, i);
   if (!r || r.p.path) bad(`${a.id} touch L|R|both X Y Z, a thing in the cast, or SOMEONE.PART`);
-  // `palm N|E|S|W`: the palm faces that way, fingers up (a hand on a wall or a door frame); else it rests on top
+  // `palm N|E|S|W`: the palm faces that way, fingers up (a hand on a wall or a door frame); `palm up`: an open hand
+  // held out; else it rests on top
   const j = w.indexOf("palm", r.i);
   if (j < 0) return { tgt: { p: r.p }, i: r.i };
-  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0] }[w[j + 1]];
-  if (!n) bad(`${a.id} touch ... palm N, E, S or W`);
+  const n = { N: [0, -1, 0], E: [1, 0, 0], S: [0, 1, 0], W: [-1, 0, 0], up: [0, 0, 1] }[w[j + 1]];
+  if (!n) bad(`${a.id} touch ... palm N, E, S, W or up`);
   w.splice(j, 2); // (read here, not as an option)
   return { tgt: { p: r.p, n }, i: r.i };
 }
@@ -1002,9 +1003,15 @@ function handGoal(sc, me, side, q, t) {
       wrap: part.grip || 1.5,
     };
   }
-  // a point: the palm rests on it, facing down, or (palm DIR) against it that way with the fingers up
+  // a point: the palm rests on it, facing down, or (palm DIR) against it that way with the fingers up (palm up: ahead)
   const p = placeOf(sc, g.p, t, () => {});
-  return { at: [p.x, p.y, p.z ?? 0.45], n: g.n || [0, 0, -1], f: g.n ? [0, 0, 1] : fw, shape: q.shape || "flat", wrap: 1.5 };
+  return {
+    at: [p.x, p.y, p.z ?? 0.45],
+    n: g.n || [0, 0, -1],
+    f: g.n && !g.n[2] ? [0, 0, 1] : fw,
+    shape: q.shape || "flat",
+    wrap: 1.5,
+  };
 }
 // each hand's touch this moment: where the palm must be (easing from where it was, in an arc, coming onto the surface
 // from outside), how it is shaped (open on the way, closing as it arrives) and what it reaches for; rows: the arms

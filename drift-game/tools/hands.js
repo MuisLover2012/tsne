@@ -46,6 +46,8 @@ function pageKit() {
           if (to && vaultCover(x, y, ...to).h > 0.3) return startVault(to);
         }
   };
+  // a place to hand things over: at arm's length, where someone would hold out a palm
+  const handSpot = () => [P.x + 0.38 * Math.cos(P.a), P.y + 0.38 * Math.sin(P.a), 0.46, P.a + Math.PI];
   // each: how many seconds, what starts it, and (before each frame) what holds it there
   const ACTIONS = {
     draw: { sec: 0.34, start: () => toggleGun(), gun: ["rifle", 0, false] },
@@ -72,6 +74,15 @@ function pageKit() {
       hold: () => Object.assign(P, { x: 12, y: 5 }),
       gun: ["rifle", 0, false],
     },
+    // handing over (13x): a stack of cells given or taken at a place in front of you, one in each hand, and your sidearm shown
+    give: { sec: () => HANDS.give.dur, start: () => handGive(["cells"], handSpot, () => {}), gun: ["pistol", 0, false] },
+    take: { sec: () => HANDS.take.dur, start: () => handTake(["cells"], handSpot, () => {}), gun: ["pistol", 0, false] },
+    "give-two": {
+      sec: () => HANDS.give.dur,
+      start: () => handGive(["cells", "cells3"], handSpot, () => {}),
+      gun: ["pistol", 0, false],
+    },
+    show: { sec: 2.9, start: () => handShow(() => {}), gun: ["pistol", 3, false] },
     // a reload cut short by a dodge that finishes it, and one swapped away from: the hand eases back
     "reload-cut": { sec: 0.6, start: () => startReload(), hold: i => i === 30 && (P.rel = 0.001) },
   };

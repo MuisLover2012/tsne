@@ -54,7 +54,8 @@ The older `THING with ID` and `THING down` still work and now mean `hold` and "l
 on it: a bar top, a console), a thing with a side (`pkg top`, `under`, `side`, `front`, `back`), or a place on someone:
 `pell.shoulderL`, `shoulderR`, `armL/R`, `wristL/R`, `handL/R`, `chest`, `back`, `collar`, `head`, `hipL/R`, `kneeL/R`,
 `ankleL/R`, `armpitL/R`. They look at what they reach for unless told to look elsewhere. A point with `palm N|E|S|W` puts the palm
-against it that way with the fingers up: a hand on a wall or catching a door frame (`venn touch R 17.3 6.56 .52 grip palm W`). A hand
+against it that way with the fingers up: a hand on a wall or catching a door frame (`venn touch R 17.3 6.56 .52 grip palm W`). `palm up` is an
+open hand held out there, asking for something (`hob touch R 8.42 9.5 .565 palm up`; above 0.5 cell it shows over the words of a talk). A hand
 let go of something moving (a body shoved away) comes back from where it let go, not after it.
 
 ### Carrying someone between two

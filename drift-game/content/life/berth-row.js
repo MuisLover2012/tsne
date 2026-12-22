@@ -244,8 +244,9 @@ cast cells = item cells at 8.5 9.2 0.4 hidden
 0.65   hob release R over .35
 1.0   gate talk
 1.10 part hello
-1.15 hob touch R 8.36 9.43 0.62 flat over .5
-2.10 hob react shake 1
+1.15 hob touch R 8.42 9.50 0.565 palm up over .55
+1.20 hob look at you over .3
+2.10 hob react shake
 3.20 hob release R over .55
 3.30 hob react nod
 4.40 part job

@@ -324,6 +324,7 @@
         voice: { of: "old", f: 98, mouth: 0.5 },
         calls: ["Open up, kid.", "Rent, kid. Today."],
         wear: {
+          glove: null, // bare hands: you see what they do
           skin: 4,
           hair: 13,
           style: "monk",

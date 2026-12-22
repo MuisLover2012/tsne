@@ -403,7 +403,7 @@ function actorCue(sc, a, c) {
     v = w[1],
     bad = c.bad,
     t0 = c.t0,
-    o = optsOf(w.slice(2), bad),
+    o = ACT_VERBS.includes(v) ? {} : optsOf(w.slice(2), bad), // (an acting cue reads its own: react shake, palm up)
     s = actorAt(sc, a.id, t0),
     cue = { t0, t1: t0, v, ln: c.ln };
   if (a.prop && !["at", "show", "hide", "with", "down", "slide"].includes(v))

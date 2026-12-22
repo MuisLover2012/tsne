@@ -135,7 +135,9 @@ Each layer only uses the ones below it.
   - [ ] The story played, not shown (sem: "keep the player in the driver's seat"). Rule: you never lose the controls; story happens round you.
     - [x] From the dock to the fight: he follows you to berth four and aboard, you wake her, let go, fly her out and light the long burn (`18zc`, `17p`, `17q`, `17n`, `09b`)
     - [x] Talks without a locked camera, people acting while they speak (`13k-talk`, `18w-chat`, parts in `18v-life`)
-    - [ ] The bar, the sidearm, Hob and the side jobs acted out in the world
+    - [x] Hob at your door and the man at the bar, every line acted, and your own hands: they take Hob's cells and show the man your sidearm
+      (`hobdoor`, the parts of `barbusy`, `13x-handover`)
+    - [ ] The sidearm and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).
   - [x] Round 6: the Well's shops. Five doors stand open and lead into rooms of their own (pawn shop, clinic, loan sharks, debt collector,

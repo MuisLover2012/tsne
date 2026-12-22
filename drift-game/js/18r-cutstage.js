@@ -987,8 +987,8 @@ function stageFront(sc = CUT.sc, t = CUT.t) {
   if (slats > 0) slatMask(sc, t, red, slats, Math.sqrt(glare)); // the slats' lips light up as soon as a beam brushes the door
 }
 // a rim of light round the cast where they stand against something further off, as a studio lights a dark figure off
-// a dark set (cold, or red under the emergency light)
-function rimLight(red) {
+// a dark set (cold, or red under the emergency light); in play, round whoever you talk to. amt: how strong
+function rimLight(red, amt = 1) {
   const R = STAGE.rim,
     col = R.cold.map((v, i) => v + (R.red[i] - v) * red),
     gl = FXL.glow;
@@ -1001,7 +1001,7 @@ function rimLight(red) {
         k = (ZBUF[i - W] < z ? 1 : 0) + (ZBUF[i + 1] < z ? 0.7 : 0); // lit from above and one side
       if (!k) continue;
       const o = i * 3,
-        f = Math.min(1, k) * R.k;
+        f = Math.min(1, k) * R.k * amt;
       gl[o] += col[0] * f;
       gl[o + 1] += col[1] * f;
       gl[o + 2] += col[2] * f;

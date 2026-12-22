@@ -379,8 +379,9 @@ function lifeDraw() {
       }
       if (!voxSeen(s.x, s.y, 0.8)) continue;
       const b = castBody(sc, id, s, L.t);
-      VMARK = 2;
-      const r = drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean);
+      if (LIFE.stage) VMARK = 2;
+      const face = CHAT.L === L && CHAT.id === id && CHAT.who, // the one you talk to (18w)
+        r = talkFace(face, b.m, () => drawVox(b.m, b.x, b.y, b.fa, false, b.oz, b.lean));
       VMARK = true;
       const sp = LIFE.speakers.find(q => q.id === L.id + "." + id);
       if (sp) Object.assign(sp, { x: s.x, y: s.y, rect: r });

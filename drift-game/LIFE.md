@@ -96,6 +96,13 @@ For someone who matters, the scene says what they do for each line of the talk. 
 - The mouth and the small moves of the hands go with the words by themselves, in a part too: a part needs no `say`. A node without a part
   gets only that (and the line's tags).
 - The person who talks is found by `CHAT` (`chatWith(person, scene, castId)`, 18w).
+- **Something changes hands in a talk:** the answer calls `handGive`, `handTake` or `handShow` (13x) and your own hands do it; the next line and the
+  next part wait for the touch by themselves.
+
+## A thing you take yourself
+A gate named `take-ID` waits with someone holding out the thing `ID` of the cast (`hob hold cells offer`, then `34.60 gate take-cells`): in reach
+of it the prompt offers "Take ..." (`TAKE_WORDS`, 18v), your hand goes there (`handTake`), and the gate opens at the touch. Hide the thing 0.01 s
+after the gate; it is in your hand from then on. What it is worth is the story's to add: listen to `on("lifegate", ...)`.
 
 ## Focus: "look at this"
 `focus ID [ID ...] [for D] [slow K] [zoom Z] [near R]` draws your eye to a beat that matters (the shove): your view eases round toward
@@ -115,4 +122,5 @@ within 16 cells of you.
 
 ## From code
 `lifeStart(id)`, `lifeOf(id)` (`.state`: wait, run, done; `.t`), `LIFE.list`, `LIFE.speakers`, `lifeInit()` (after every room
-reset). Event `lifedone { name }` when a scene ends. Draw hooks: `lifeShadows`, `lifeDraw` (13-walk `drawBodies`).
+reset). Events: `lifedone { name }` when a scene ends, `lifeat { scene, name }`
+when its clock reaches a shut gate (they are waiting for you), `lifegate` when one opens. Draw hooks: `lifeShadows`, `lifeDraw` (13-walk `drawBodies`).

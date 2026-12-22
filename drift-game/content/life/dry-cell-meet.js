@@ -74,7 +74,7 @@ cast pkg = item package at 8.62 6.12 0.5
 50.50 man look free over .35
 50.70 man release L over .6
 51.90 part price
-53.90 man react shake 1
+53.90 man react shake
 55.50 man lean back .8 over .7
 55.60 man feel curious .8 over .6
 57.10 man lean straight over .6
@@ -87,7 +87,7 @@ cast pkg = item package at 8.62 6.12 0.5
 63.10 man react nod
 63.50 man lean straight over .7
 64.30 part whoNo
-64.40 man react shake 1
+64.40 man react shake
 65.30 man look at pkg over .4
 66.00 man look free over .4
 66.60 part inIt
@@ -107,15 +107,15 @@ cast pkg = item package at 8.62 6.12 0.5
 74.10 man look free over .4
 74.60 part armBody
 74.70 man look at 8.0 7.0 0.9 over .5
-75.70 man react shake 1
+75.70 man react shake
 77.00 man look free over .5
 78.30 part armNo
 78.30 man look at 8.0 7.0 0.1 over .5
 79.20 man look free over .7
-80.10 man react shake 1
+80.10 man react shake
 81.70 part wait
 81.70 man look at pkg over .3
-82.20 man react shake 1 for .8
+82.20 man react shake for .8
 83.10 man look at you over .3
 83.70 man look free over .25
 84.00 part well
