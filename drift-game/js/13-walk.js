@@ -789,6 +789,7 @@ function drawScope() {
 function drawBareHands(act) {
   const hz = handsOpen();
   handsDraw(null, act);
+  if (CUR.out) emit("lit", { hands: true });
   handsShut(hz);
 }
 // your gun and hands in front of the view (or the scope)

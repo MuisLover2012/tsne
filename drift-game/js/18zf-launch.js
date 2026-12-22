@@ -676,6 +676,54 @@ function lauGlass() {
   if (LAU.pat && LAU.pat.beam) return 1;
   return 0.08 + 0.22 * (1 - LAU.rows / lauD().rows.length);
 }
+// ---- and how it falls: through her panes, the posts between them throwing shadows ----
+// beam: how much of the patrol's searchlight is on your glass; glow: how much of the Concord's light; dial: how much her gauges give (0 to 1)
+const LAUL = {
+  beam: 0,
+  glow: 0,
+  t: 0,
+  far: 0, // how far off the dock was when the burn ended
+  white: 3.6, // shades of the searchlight,
+  amber: 4.2, // and of the Concord at her nearest
+};
+// which way something out there lies, as the cabin has it: x to her bow, y to the right, z up
+const lauWay = p => {
+  const v = [p[0] - SH.x, p[1] - SH.y, p[2] - SH.z];
+  return norm3([dot3(v, SH.B.f), dot3(v, SH.B.r), dot3(v, SH.B.u)]);
+};
+// how much of the Concord's light is in the cabin: a little at the end of the burn, all of it in the mouth of the dock
+function lauAmber() {
+  if (LAU.st === "light") return 1;
+  if (LAU.st === "home") {
+    const d = lauMouth()[0] - SH.x - LAUNCH.dock.shut;
+    if (LAU.t < 0.1 || !LAUL.far) LAUL.far = Math.max(1, d);
+    return 0.22 + 0.78 * clamp(1 - d / LAUL.far, 0, 1) ** 1.6;
+  }
+  return LAU.st === "fly" && LANE.st === "burn" ? 0.22 * (LANE.s / laneOf().burn.dist) ** 3 : 0;
+}
+on("lit", ({ hands }) => {
+  if (!LAU.st || LAU.st === "go" || LAU.st === "board") return;
+  const p = LAU.pat,
+    dt = hands ? 0 : clamp(TIME - LAUL.t, 0, 0.1),
+    on = !p || !p.beam ? 0 : p.st === "seek" ? Math.max(0, 1 - Math.abs(lauSweep(p)) * 4) : 1,
+    panes = lauD().panes,
+    [ex, ey] = lauD().stick.at,
+    lights = [];
+  if (!hands) LAUL.t = TIME;
+  LAUL.beam += (on - LAUL.beam) * (1 - Math.exp(-dt * 8));
+  LAUL.glow = lauAmber();
+  if (p && LAUL.beam > 0.03) {
+    const from = lauWay(p.p);
+    lights.push({ from, k: LAUL.white * LAUL.beam, cold: true, panes });
+    lights.push({ at: [ex + 0.6, ey, 0.6], r: 1.5, k: 0.55 * LAUL.beam, cold: true }); // (what the glass itself takes of it)
+  }
+  if (LAUL.glow > 0.02) {
+    lights.push({ from: lauWay(lauMouth()), k: LAUL.amber * LAUL.glow, panes });
+    lights.push({ at: [ex + 0.8, ey, 0.62], r: 1 + 4 * LAUL.glow, k: 3.4 * LAUL.glow });
+  }
+  if (hands || LANE.st === "burn") lights.push({ at: [ex + 0.16, ey - 0.06, 0.5], r: 0.8, k: hands ? 1.5 : 0.8, cold: true }); // her dials
+  hullLight(lights);
+});
 Object.assign(FLICKER, {
   launch: () =>
     LAU.st === "loose" || (LAU.st === "fly" && LAU.t < 0.8) ? (hsh(Math.floor(TIME * 14), 4, 88) < 0.5 ? 0.25 : 1) : 1,
@@ -798,6 +846,8 @@ function lauDrawWrecks(halos) {
       });
   }
 }
+// how far off you its searchlight is while it goes over the wrecks (radians)
+const lauSweep = p => Math.sin(p.t * 0.55 + 2.6) * 0.55;
 // the patrol: its lamps, its searchlight on you
 function lauDrawPatrol(halos) {
   const p = LAU.pat,
@@ -827,7 +877,7 @@ function lauDrawPatrol(halos) {
   const q = evaProj(...nose);
   if (p.st === "seek") {
     // (a shaft going over the wrecks, and past you)
-    const a = Math.sin(p.t * 0.55 + 2.6) * 0.55,
+    const a = lauSweep(p),
       to = basis3(lauD().yaw + PI + a, -0.05 + Math.sin(p.t * 0.8) * 0.08).f;
     beamDraw(nose, to, 120, 0.09, 1.6);
     if (q)

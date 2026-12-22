@@ -446,6 +446,12 @@
       seat: { x: 5.5, y: 33.5, n: "The launch's stick", a: "sit down", wait: "strap the package down first" },
       stick: { at: [6.16, 33.56], high: 0.465 }, // where her stick and the lever of her drive stand on the floor, and how high your hand has them
       lever: { at: [6.19, 33.35], high: 0.455 },
+      // her three panes, for what shines in through them (17y hullLight): a wall across x (0) or y (1), where, from, to, and between what heights
+      panes: [
+        [0, 7, 33.06, 33.94, 0.2, 0.95],
+        [1, 33, 6.05, 6.94, 0.2, 0.95],
+        [1, 34, 6.05, 6.94, 0.2, 0.95],
+      ],
       fight: "launch-home",
       // where she hangs: in a slot at the foot of their bridge tower, looking out over the deck to the bow; `at`, `yaw`: their ship out here
       at: [0, 900, 0],

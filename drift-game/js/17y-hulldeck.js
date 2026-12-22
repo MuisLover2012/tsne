@@ -114,17 +114,30 @@ function overlitFill() {
     }
   }
 }
+// does a light far off reach the place x, y, z through one of its windows
+function paneLit({ from, panes }, x, y, z) {
+  for (const [ax, at, lo, hi, z0, z1] of panes) {
+    const k = (at - (ax ? y : x)) / from[ax],
+      side = ax ? x + from[0] * k : y + from[1] * k,
+      up = z + from[2] * k;
+    if (k > 0 && side > lo && side < hi && up > z0 && up < z1) return true;
+  }
+  return false;
+}
 // every pixel that stands there is lifted out of the dark by how it faces the light: which way it faces is read from the depths beside it
 // (one over the depth is a plane across the picture). Worked out for every 2 x 2 pixels. lights: { from: [x, y, z] towards it, k: shades }
 // far off; { at, r, k } a glow r cells round; { spot: from where, to, wide: half its angle, k } a beam. cold: its light is
-// blue-white (a beam's always), else that of a fire
+// blue-white (a beam's always), else that of a fire. A light far off may come in through windows only, and what stands between them throws its
+// shadow: panes: [[0 (a wall across x) or 1 (across y), where, from, to, from what height, to what height]]
 function hullLight(lights) {
   if (!lights.length) return;
+  if (!OVERLIT[0]) overlitFill();
   const fx = W / 2 / Math.hypot(PX, PY),
     ez = CHt + PF,
     Q = HULLQ,
     n = Math.min(lights.length, 12) * 12,
     ahead = (v, j) => ((Q[j] = -DY * v[0] + DX * v[1]), (Q[j + 1] = v[2]), (Q[j + 2] = DX * v[0] + DY * v[1])); // right, up, ahead of your eye
+  const panes = []; // of the lights far off, in their order
   let far = 0, // the lights far off come first
     plate = 0, // what they give the deck, which faces up all over
     plateCold = 0;
@@ -138,6 +151,7 @@ function hullLight(lights) {
       far += 12;
       if (l.from) {
         ahead(l.from, j + 2);
+        panes.push(l.panes ? l : null);
         const q = l.k * (Q[j + 3] > 0 ? 0.22 + 0.78 * Q[j + 3] : 0.1);
         plate += q;
         plateCold += q * Q[j + 1];
@@ -154,7 +168,7 @@ function hullLight(lights) {
   far = lights.reduce((m, l) => m + (l.from ? 12 : 0), 0);
   for (let y = 0; y < H - 1; y += 2) {
     const sy = (HZ - y) / FV,
-      deck = sy < 0 ? -sy / (ez - HD.on.deck) : 0;
+      deck = HD.on && sy < 0 ? -sy / (ez - HD.on.deck) : 0;
     for (let x = 0; x < W - 1; x += 2) {
       const i = y * W + x,
         sx = (x - W / 2) / fx;
@@ -177,6 +191,8 @@ function hullLight(lights) {
         B *= m;
         C *= m;
         for (let j = 0; j < far; j += 12) {
+          const w = panes[j / 12];
+          if (w && !paneLit(w, CX + (DX - DY * sx) / z, CY + (DY + DX * sx) / z, ez + sy / z)) continue;
           const f = A * Q[j + 2] + B * Q[j + 3] + C * Q[j + 4],
             q = Q[j] * (f > 0 ? 0.22 + 0.78 * f : 0.1);
           s += q;
