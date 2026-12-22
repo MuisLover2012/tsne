@@ -86,7 +86,34 @@ const DECK_BATTLE = {
     len: 11,
     wide: 0.42,
     kick: 2.4,
+    flash: { k: 3.5, life: 0.3 }, // the light of one shot on the whole deck: full for a tenth of a second
   },
+  // two patrol boats on station high over the sides while the fight is over you: each feels over the stacks with its lamp, all the time (`way`, `loop` as in
+  // `line`); it sways `sway` cells round `at`, `w`: how fast
+  watch: {
+    on: 1.5,
+    loop: 12,
+    spot: { wide: 0.05, k: 4.6 },
+    ships: [
+      { at: [96, -34, 31], sway: [10, 4, 2], w: 0.23, way: [[9, -13], [19, -8], [31, -12], [41, -5], [27, 3], [15, -2], [9, -13]] }, // prettier-ignore
+      { at: [112, 95, 36], sway: [12, 5, 3], w: -0.19, way: [[36, 13], [24, 8], [13, 12], [6, 5], [17, 0], [29, 6], [36, 13]] }, // prettier-ignore
+    ],
+  },
+  // low passes: a raider on fire flees between the stacks, low over the middle way before you, and a patrol boat hunts it (`lag` seconds behind). One for
+  // each stretch of the way you are on (`from`, `to`: x); its path clears what stands there. Under `under` cells they light the deck and pull up dust
+  low: {
+    lag: 0.8,
+    time: 3.3,
+    under: 10,
+    shake: 0.24,
+    light: { r: 23, k: 4.2 },
+    list: [
+      { from: 43, to: 52, path: [[30, -150, 60], [48, -50, 26], [54, 0, 12.6], [56, 16, 8.2], [57.5, 31, 5.5], [58, 46, 7.9], [58, 62, 12], [62, 110, 26], [80, 220, 70]] }, // prettier-ignore
+      { from: 60, to: 71, path: [[36, -150, 60], [61, -50, 26], [71, 0, 12.4], [74.5, 16, 7.6], [79.5, 31, 5.5], [85, 46, 7.8], [89, 62, 12.4], [100, 110, 28], [130, 220, 76]] }, // prettier-ignore
+    ],
+  },
+  // what is left of it inside a ship (skyRumble): a dull thud far off every so many seconds, how loud, how hard the deck trembles; it fades away over `fade`
+  inside: { every: [4, 9], loud: [0.3, 0.7], shake: [0.035, 0.09], fade: 90 },
   // the raiders that stood parked on either side of the tower
   parked: [
     { ship: "raider", at: [103, 13.5], fa: 180, go: 2.6, path: [[103, 13.5, 3.6], [101, 14, 8], [86, 20, 12], [52, 29, 13], [2, 31, 30], [-130, 10, 90]] }, // prettier-ignore

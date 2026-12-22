@@ -24,6 +24,7 @@ const SKYF = {
   stack: [], // the containers it ploughs into
   ground: { of: null, was: new Map(), under: [] }, // the floor heights the battle changed, and what is under that stack
   next: { pass: 0, gun: 0, boom: 0, glim: 0, hit: 0 },
+  low: new Set(), // the low passes flown
   last: -1, // the pass flown last
 };
 const SKYG = { soft: 2, smoke: false }, // a glow and a cloud, as fxBlob wants them
@@ -65,6 +66,7 @@ function skyClear() {
   for (const k of ["ships", "line", "bolts", "puffs", "bits", "marks", "flashes", "runs"]) SKYF[k] = [];
   SKYF.luck = 7;
   SKYF.last = -1;
+  SKYF.low.clear();
   SKYF.guns = D.guns.at.map(([x, y, z], i) => ({
     p: [x, y, z],
     yaw: x > 105 ? PI : y < 30 ? -PI / 2 : PI / 2,
@@ -154,6 +156,7 @@ function skyTick(dt) {
   for (const g of SKYF.guns) bigGunTick(g, dt);
   if (near) {
     if ((N.pass -= dt) <= 0) skyPass();
+    if (SKYF.t > 2) skyLow();
     if ((N.gun -= dt) <= 0) bigGunPair();
     if ((N.boom -= dt) <= 0) skyLoss();
     if ((N.glim -= dt) <= 0) skyGlim();
@@ -211,16 +214,21 @@ function skyShipTick(s, dt) {
     sfx("hullpass", clamp(1.15 - off / 40, 0.3, 1));
   } else if (off > 70) s.heard = false; // (it comes round again)
   if (off < 15) P.shake = Math.max(P.shake, 0.1 * (1 - off / 18));
-  if (s.burn)
-    for (let i = 0; i < 2; i++)
+  if (s.low) lowTick(s, dt, off);
+  if (s.burn) {
+    // (one that comes past close by burns from a torn drive; one high up is a ball of fire)
+    const [from, r0, r1] = s.low ? [toWorld(s.p, s.B, [-8, 3.4, 0.6]), 0.35, 1.15] : [s.p, 1.6, 3.4];
+    for (let i = 0; i < 2; i++) skyPuff("fire", from.map(v => v + skyLuck(-r0, r0) * 0.8), s.v.map(v => v * (s.low ? 0.72 : 0.35)), r0, r1, 0.5); // prettier-ignore
+    if (s.low && skyLuck() < 0.4)
       skyPuff(
-        "fire",
-        s.p,
-        s.v.map(v => v * 0.35),
-        1.6,
-        3.4,
-        0.5,
+        "smoke",
+        from,
+        s.v.map(v => v * 0.5),
+        0.6,
+        2.4,
+        1.1,
       );
+  }
   if (!s.tail || !s.tail.p || s.tail.gone > 0 || (s.fire -= dt) > 0) return;
   const B = DECK_BATTLE.burst;
   s.shots = (s.shots || 0) + 1;
@@ -244,6 +252,50 @@ function skyPass() {
   SKYF.next.pass = skyLuck(...Q.gap);
   if (q.after) skySend(q.after, way.map(([x, y, z]) => [x + 3, y + 5, z + 4]), q.time, { wait: 0.62, tail: s }); // prettier-ignore
 }
+// on each stretch of the way one raider flees low between the stacks before you, a patrol boat on its tail
+function skyLow() {
+  const L = DECK_BATTLE.low;
+  for (const q of L.list) {
+    if (SKYF.low.has(q) || P.x < q.from || P.x > q.to) continue;
+    SKYF.low.add(q);
+    SKYF.next.pass = Math.max(SKYF.next.pass, L.time); // (nothing else comes over you just then)
+    const s = skySend("raider", q.path, L.time, { low: true, burn: true });
+    skySend("patrol", q.path.map(([x, y, z]) => [x + 1.5, y, z + 0.5]), L.time, { low: true, wait: L.lag, tail: s, fire: 0.1 }); // prettier-ignore
+  }
+}
+// a low pass's frame over the deck: dust and bits fly up behind it, the plates shake, its drives beat through your boots
+function lowTick(s, dt, off) {
+  const L = DECK_BATTLE.low,
+    [x, y, z] = s.p;
+  if (z > L.under) return;
+  P.shake = Math.max(P.shake, L.shake * clamp(1.25 - off / 34, 0, 1));
+  if (!s.beat) {
+    s.beat = true;
+    sfx("lowpass", clamp(1.35 - off / 45, 0.35, 1));
+  }
+  if (solid(x, y)) return;
+  const floor = riseAt(x, y);
+  for (let i = 0; i < 2; i++)
+    skyPuff("smoke", [x + skyLuck(-6, 6), y + skyLuck(-6, 6), floor + 0.3], [s.v[0] * 0.25 + skyLuck(-5, 5), s.v[1] * 0.25 + skyLuck(-5, 5), 1.2], 0.4, 2.2, 1.1); // prettier-ignore
+  fxBurst("spark", x + skyLuck(-5, 5), y + skyLuck(-5, 5), 0.05, 2, 7, 0.7, {
+    dir: [s.v[0] / 50, s.v[1] / 50, 0.5],
+    spread: 0.9,
+  });
+  if (skyLuck() < dt * 9)
+    skyBit([x + skyLuck(-5, 5), y + skyLuck(-3, 3), floor + 0.3], [s.v[0] * 0.3, s.v[1] * 0.3, skyLuck(4, 9)], 0.12);
+}
+// where a boat on station hangs: it comes in from outside, and leaves again when the fight moves off
+function watchAt(w) {
+  const a = TIME * w.w,
+    out = SKYF.stage === "near" ? 1 - smooth01(SKYF.t / 3.5) : smooth01(SKYF.t / 6);
+  return [
+    w.at[0] + Math.sin(a) * w.sway[0],
+    w.at[1] + Math.cos(a * 0.8) * w.sway[1] + Math.sign(w.at[1] - 30) * out * 130,
+    w.at[2] + Math.sin(a * 1.3) * w.sway[2] + out * 30,
+  ];
+}
+// whether they are there now
+const watchOn = () => SKYF.stage === "near" || (SKYF.stage === "after" && SKYF.t < 6);
 // one of those above is lost: it goes up, and another comes in its place from far off
 function skyLoss() {
   const up = SKYF.ships.filter(s => s.dog && !s.tail && !(s.gone > 0) && s.p);
@@ -324,10 +376,9 @@ function lineAt(l) {
     L.from[1] + (L.to[1] - L.from[1]) * k + Math.sin(TIME * 0.5 + l.i * 1.7) * 0.8 + ((l.i * 5) % 3),
   ];
 }
-// where a beam of the row falls on the deck now
-function beamAt(b) {
-  const L = DECK_BATTLE.line,
-    [x, y] = skyWay(b.way, (Math.max(0, SKYF.t - L.on) / L.loop) % 1);
+// where a beam falls on the deck now: one of the row's, or of a boat on station (L: which of the two)
+function beamAt(b, L = DECK_BATTLE.line) {
+  const [x, y] = skyWay(b.way, (Math.max(0, SKYF.t - L.on) / L.loop) % 1);
   return [SKYF.at[0] + x, SKYF.at[1] + y, DECK_BATTLE.deck];
 }
 
@@ -377,7 +428,7 @@ function bigGunTick(g, dt) {
           2.6,
           0.35,
         );
-      SKYF.flashes.push({ p: m, k: 2.1, t: 0, life: 0.26 });
+      SKYF.flashes.push({ p: m, ...G.flash, t: 0 });
       const off = skyOff(m);
       sfx("deckgun", clamp(1.25 - off / 95, 0.3, 1));
       P.shake = Math.max(P.shake, 0.09 * clamp(1.3 - off / 60, 0, 1));
@@ -998,8 +1049,16 @@ function skyFightDraw() {
     if (l.t < 0) continue;
     const p = lineAt(l);
     skyThing("patrol", p, basis3(PI / 2 + Math.sin(TIME * 0.3 + l.i) * 0.08, -0.05));
-    SKYF.glow.push([...(evaProj(p[0], p[1] + 9, p[2] - 0.2) || [0, 0, -1]), true, 0.9, l]);
+    SKYF.glow.push([...(evaProj(p[0], p[1] + 9, p[2] - 0.2) || [0, 0, -1]), true, 0.9, D.line.beams.filter(b => b.ship === l.i).map(b => beamAt(b))]); // prettier-ignore
   }
+  if (watchOn())
+    for (const w of D.watch.ships) {
+      const p = watchAt(w),
+        to = beamAt(w, D.watch),
+        B = basis3(Math.atan2(to[1] - p[1], to[0] - p[0]), -0.1);
+      skyThing("patrol", p, B);
+      SKYF.glow.push([...(evaProj(...toWorld(p, B, [9, 0, -1.4])) || [0, 0, -1]), true, 0.9, [to]]);
+    }
   for (const s of SKYF.ships)
     if (s.t >= 0 && s.p && !(s.gone > 0)) {
       if (skyThing(s.k, s.p, s.B)) skyDrives(skyKit(s.k), s.p, s.B, s.dog ? 0.7 : 1, SKYF.glow);
@@ -1209,11 +1268,9 @@ function skyFightGlow() {
   FXL.on = FXL.on || FXL.n > 0;
 }
 // a searchlight that looks your way: its lens flares the more straight it looks at you
-function beamGlare(l, x, y, z) {
-  for (const b of DECK_BATTLE.line.beams) {
-    if (b.ship !== l.i) continue;
-    const t = beamAt(b),
-      off = Math.hypot(t[0] - P.x, t[1] - P.y),
+function beamGlare(to, x, y, z) {
+  for (const t of to) {
+    const off = Math.hypot(t[0] - P.x, t[1] - P.y),
       k = clamp(1.2 - off / 16, 0, 1);
     for (const [r, al] of [[46, 0.16], [20, 0.3], [7, 0.8]]) fxBlob(x, y, z, (3 + r * k * k) * RS, SKYG, 215, 232, 255, al * (0.5 + 0.7 * k)); // prettier-ignore
   }
@@ -1221,9 +1278,10 @@ function beamGlare(l, x, y, z) {
 // the lights it throws on the deck now, for hullLight (17y): the strongest flashes from afar, those on the plates close by, the row's beams
 function skyLights() {
   const out = [],
-    L = DECK_BATTLE.line;
+    D = DECK_BATTLE,
+    L = D.line;
   for (const f of SKYF.flashes) {
-    const k = f.k * (1 - f.t / f.life) ** 1.5;
+    const k = f.k * Math.min(1, (1 - f.t / f.life) * 1.5) ** 1.5; // (full for its first third)
     if (f.r) out.push({ at: f.p, r: f.r, k, cold: f.cold, off: skyOff(f.p) });
     else
       out.push({
@@ -1265,8 +1323,43 @@ function skyLights() {
           };
         })
     : [];
+  // the belly lamps and drives of what flies low over the deck
+  for (const s of SKYF.ships)
+    if (s.low && s.p && s.t >= 0 && s.p[2] < D.low.under) {
+      const h = 1 - (s.p[2] - 5) / (D.low.under - 5);
+      by.push({
+        at: [s.p[0], s.p[1], D.deck + 2.2],
+        r: D.low.light.r,
+        k: D.low.light.k * clamp(h * 1.6, 0, 1),
+        cold: s.k === "patrol",
+      });
+    }
+  if (watchOn() && SKYF.stage === "near" && SKYF.t > D.watch.on)
+    for (const w of D.watch.ships) beams.push({ spot: watchAt(w), to: beamAt(w, D.watch), wide: D.watch.spot.wide, k: D.watch.spot.k * clamp(SKYF.t - D.watch.on, 0, 1) }); // prettier-ignore
   return [...far, ...by, ...beams];
 }
+
+// ---- what is left of it once you are inside a ship ----
+const SKYR = { t: -1, next: 0 }; // seconds since you came in (under 0: nothing)
+// thuds far off and a light tremble, wherever you are from now on; they grow rarer and fade by themselves. false: stop
+function skyRumble(on = true) {
+  SKYR.t = on ? 0 : -1;
+  SKYR.next = 1.6;
+}
+on("tick", d => {
+  const I = DECK_BATTLE.inside;
+  if (SKYR.t < 0) return;
+  SKYR.t += d.dt;
+  if ((SKYR.next -= d.dt) > 0) return;
+  const left = 1 - SKYR.t / I.fade;
+  if (left <= 0) return skyRumble(false);
+  const k = Math.random();
+  SKYR.next = (I.every[0] + Math.random() * (I.every[1] - I.every[0])) / (0.4 + 0.6 * left);
+  sfx("fargone", (I.loud[0] + k * (I.loud[1] - I.loud[0])) * (0.35 + 0.65 * left));
+  P.shake = Math.max(P.shake, (I.shake[0] + k * (I.shake[1] - I.shake[0])) * (0.3 + 0.7 * left));
+  emit("thud", { k: k * left });
+});
+on("reset", () => skyRumble(false));
 
 // ---- its sounds: no air out here, so all of it comes up through your soles and your suit ----
 Object.assign(SFX, {
@@ -1281,6 +1374,14 @@ Object.assign(SFX, {
     tone("sawtooth", 58, 41, 1.3, 0.1);
     tone("sine", 74, 38, 1.5, 0.34);
     nz(1.1, 180, 90, 0.3);
+  },
+  // one tears past low over the deck: its drives beat through the plates
+  lowpass: (nz, tone) => {
+    tone("sine", 41, 66, 0.55, 0.4);
+    tone("sine", 66, 29, 1.1, 0.5, 0.5);
+    tone("sawtooth", 52, 33, 1.5, 0.08, 0.1);
+    nz(0.9, 120, 460, 0.32);
+    nz(1, 420, 80, 0.34, "lowpass", 0.7, 0.6);
   },
   // something big goes up, somewhere up there
   fargone: (nz, tone) => {
