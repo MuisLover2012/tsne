@@ -1177,7 +1177,7 @@ you, more so if they were close.
 | 17w-impact | hits both ways: `slugHitsCutter`, `hurtCutter`, `slugHitsYou`, `shipHit`, the freeze (`hitHold`), enemies knocked about (`knockShip`), warnings (`threatTick`), the plates under your ship (`platesDraw`), `IMPACT` |
 | 17x-reel | your ship's stagger when hit: where it struck (`hullPoint`), the pose (`reeled`), the view (`reelLag`, `reelTilt`), dead engines (`reelOut`), bolts glancing off (`glanceOff`), `REEL` |
 | 17y-hulldeck | out on a hull on your feet, for a level with `hull` (`their-deck`): space from your eye on the big ship (`hullSky`, `hullAt`, `hullDir`), the space camera shared with the walking view (`deckDraw`), a weak pull (stats `grav`, `jumpV`), your breath, light that comes and goes on all that stands there (`hullLight`: a flash from afar, a glow, a beam); `HD.dark`: when its lamps began to go out |
-| 17z-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down (`deckCrash`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`) and its sounds |
+| 17z-skyfight | the battle over that deck, numbers in `content/space/deck-battle.js`: its stages (`skyFight`), a run of fire over the plates (`deckStrafe`), a ship that comes down through a stack of containers (`deckCrash`, `wreckBy`), low passes (`skyLow`), the big ship's guns, ships on their ways, rounds, fire and pieces, its drawing (`skyFightDraw`, `skyFightGlow`), its sounds, and the thuds you still hear inside a ship (`skyRumble`) |
 | 17k-volleys | enemy guns at the helm: the patterns (`PATTERNS`: fan, sweep, wall, ring, spiral, lance, mines, flak, homing), each ship's guns (`gunsTick`), `boltFrom` |
 | 18-save | saving and loading: each system's part (`saveable`), `saveGame`, `loadGame` |
 | 04l-berthfour | berth four on foot (`content/levels/berth-four.js`; loads after 18-save): what is painted on its great door, west wall and keeper's cabin (`b4DoorAt`, `b4WestAt`, `b4CabinAt`, used by 17q), the hatch to it on the docks (`WTEX.b4a`, `b4Sign`), its fittings (`PROP_M`), and the lamps that wake rib by rib the first time you step in (`fl: "b4wake"`, `berthWake`, `B4`). Try it: `index.html#ambush=berth` |
@@ -1624,15 +1624,25 @@ While you walk over the raiders' big ship, a patrol of the Concord's comes for i
   the two raiders parked before the tower lift at 2.6 and 4.4 s, and a ship crosses low over you every two or three seconds; `"after"` it draws
   off beyond the tower; `""` nothing. Only what `deckStrafe` and `deckCrash` do can hurt you. A level made again, or a checkpoint, clears it:
   call it again.
-- **`deckStrafe({ a, b, w, warn, climb })`**: a patrol boat's run from `a` to `b`, `w` cells wide. For `warn` seconds two rows of cold light race
-  along the edges of its strip, then the rounds walk along it at 27 cells a second. What stands higher than the boat's line of fire shelters
-  you. `climb`: how steeply it pulls up after it (before the tower).
+- **`deckStrafe({ a, b, w, warn, climb })`**: a patrol boat's run from `a` to `b`, `w` cells wide. The boat curves in and dives; its rounds, thin
+  as a hair, come down out of its gun and walk toward the strip for `warn` seconds and along it at 27 cells a second, each a spray of sparks and a
+  glowing hole that cools. That is the whole warning: nothing is painted on the deck. The first half second hurts nobody. What stands higher than
+  the line of fire shelters you. `climb`: how steeply it pulls up after it.
 - **`deckCrash({ at, rest, turn or fa, done })`**: a burning patrol boat comes down from the north-west (3.1 s), meets the deck `at`, slides
   to `rest` (2.9 s) and takes along whoever stands in its way; its searchlight runs ahead over that way while it falls, so you can be out of
-  it. There it lies: solid, for the guards' ways too. `done`: at once.
+  it. There it lies, solid for the guards' ways too, its back broken and one wing standing up torn (`DECK_BATTLE.wreck`): gas burns out of it, its
+  scar in the plates glows for half a minute, its fire is the strongest light on the deck. Low on the side you come from is the pilot's lit window:
+  **`wreckBy()`** says where to stand and which way to look; `SKYF.crash.lid` (0 to 1) swings the glass up, `SKYF.crash.out = true` empties the
+  seat. On its way it ploughs through a loose stack of containers (`DECK_BATTLE.stack`: how each stood and how it ends up): they are shoved,
+  thrown over it, torn in two, and what lands is solid; the south side stays open. `done`: at once.
+- **Its light has a rhythm**: each shot of a big gun lights the whole deck for a tenth of a second, two boats on station feel over the stacks with
+  their lamps all the time (`DECK_BATTLE.watch`), fires stay. **Low passes** (`DECK_BATTLE.low`): on two stretches of the way (x 43 to 52, 60 to 71)
+  a burning raider flees low between the stacks before you, a patrol boat on its tail; they light the deck, shake it and pull up dust.
+- **`skyRumble()`**: what is left of it once you are inside a ship, on any level: a dull thud far off every 4 to 9 s and a light tremble, which
+  fade away over a minute and a half (`DECK_BATTLE.inside`; each `emit`s `thud`). `skyRumble(false)` stops it.
 
 It is all drawn with the deck's own depths, so ships pass behind containers and the tower. Its light is real: every gun's flash, searchlight and
-fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17y, about 0.6 ms). There is no air: the
+fire brightens the plates, the containers, the people and your gun from its side (`hullLight` in 17y, 1 to 2 ms; each light is worked out only for the part of the picture it can reach). There is no air: the
 sounds are what comes up through your soles, and smoke does not rise, it spreads. Its luck is its own (`skyLuck`): the same battle
 every time it starts, and none of the game's own random numbers used up.
 

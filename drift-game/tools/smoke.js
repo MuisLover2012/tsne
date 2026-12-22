@@ -10278,7 +10278,14 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
           const early = 100 - S.hp;
           battleSim(2.4, x, y);
           ENEMIES = [];
-          return { early, hurt: 100 - S.hp, foe: e ? hp - Math.max(0, e.hp) : 0 };
+          const M = SKYF.marks;
+          return {
+            early,
+            hurt: 100 - S.hp,
+            foe: e ? hp - Math.max(0, e.hp) : 0,
+            marks: M.length,
+            walked: M.length ? M[M.length - 1].p[0] - M[0].p[0] : 0,
+          };
         };
       return {
         dmg: D.dmg,
@@ -10289,14 +10296,53 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       };
     });
     check(
-      "battle: a run of fire hurts you once if you stand in its strip, after the warning, and a guard too; not a step beside it, nor behind containers",
-      runs.hit.early === 0 &&
+      "battle: a run of fire walks over the deck toward you and leaves its marks; it hurts you once if you stand in its strip, after the warning, and a guard too; not a step beside it, nor behind containers",
+      runs.beside.marks > 15 &&
+        runs.beside.walked > 12 &&
+        runs.hit.early === 0 &&
         runs.hit.foe > 20 &&
         runs.hit.hurt > 10 &&
         runs.hit.hurt <= runs.dmg + 1 &&
         runs.beside.hurt === 0 &&
         runs.behind.hurt === 0,
       runs,
+    );
+    const low = await bp.evaluate(() => {
+      const r = { came: [], dark: 0 };
+      let gap = 0;
+      skyFight("");
+      S.hp = 100;
+      for (const x of [45, 62]) {
+        skyFight("near");
+        const at = {};
+        for (let i = 0; i < 70; i++) {
+          battleSim(0.1, x, 31);
+          for (const s of SKYF.ships) if (s.low && s.p && Math.abs(s.p[1] - 31) < 8) at[s.k] = [s.p[0] - x, s.p[2]].map(v => +v.toFixed(1)); // prettier-ignore
+          const l = skyLights().reduce((m, l) => (l.spot ? m : Math.max(m, l.k)), 0); // (the lamps of the two on station aside)
+          gap = SKYF.t > 2 && l < 2 ? gap + 0.1 : 0;
+          r.dark = Math.max(r.dark, +gap.toFixed(1));
+        }
+        r.came.push(at);
+      }
+      r.hp = S.hp;
+      skyFight("");
+      // what is left of it inside a ship
+      r.thuds = 0;
+      on("thud", () => r.thuds++);
+      skyRumble();
+      battleSim(16, 62, 31);
+      skyRumble(false);
+      return r;
+    });
+    check(
+      "battle: on two stretches of the way a raider flees low over the deck before you with a patrol boat behind it, and it does not hurt you; the deck is never long without light; inside, thuds go on for a while",
+      low.came.length === 2 &&
+        low.came.every(c => ["raider", "patrol"].every(k => c[k] && c[k][0] > 8 && c[k][0] < 30 && c[k][1] < 9)) &&
+        low.hp === 100 &&
+        low.dark < 2 &&
+        low.thuds >= 2 &&
+        low.thuds <= 6,
+      low,
     );
     const wreck = await bp.evaluate(() => {
       skyFight("");
@@ -10305,6 +10351,7 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
         where = { at: [73, 17], rest: [96, 30], turn: 20 },
         r = {},
         same = () => fh.every((v, i) => v === CUR.fh[i]) && nav.every((v, i) => v === NAV[i]);
+      r.stood = riseAt(84.5, 21.5) > 4 && riseAt(84.5, 24.5) > 3;
       deckCrash(where);
       battleSim(1, 60, 40);
       r.falling = SKYF.crash.cells === null && same();
@@ -10316,6 +10363,21 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       r.cells = SKYF.crash.cells.length;
       r.high = riseAt(96, 30);
       r.nav = NAV[((30 * NAVR) | 0) * NW + ((96 * NAVR) | 0)] === 1;
+      // it burns, brighter than anything near; its pilot's window can be reached; the stack it went through lies all over; the way past is open
+      battleSim(1, 60, 40);
+      r.burns = skyLights().filter(l => l.r > 15 && l.k > 1.5).length;
+      const by = wreckBy();
+      r.by =
+        riseAt(by.x, by.y) < DECK_BATTLE.deck + 0.3 &&
+        SKYF.crash.cells.some(i => Math.hypot((i % MW) + 0.5 - by.x, ((i / MW) | 0) + 0.5 - by.y) < 2);
+      r.torn = SKYF.stack.every(b => b.t === Infinity) && riseAt(84.5, 24.5) < DECK_BATTLE.deck + 0.3 && riseAt(94.2, 19.4) > 2;
+      const open = (x, y) => !solid(x + 0.5, y + 0.5) && riseAt(x + 0.5, y + 0.5) < DECK_BATTLE.deck + 0.3,
+        seen = new Set(["70 31"]);
+      for (const c of seen) {
+        const [x, y] = c.split(" ").map(Number);
+        for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + i, y + j)) seen.add(x + i + " " + (y + j)); // prettier-ignore
+      }
+      r.past = seen.has("109 31") && seen.has((by.x | 0) + " " + (by.y | 0));
       skyFight("");
       r.gone = same();
       deckCrash({ ...where, done: true });
@@ -10326,8 +10388,13 @@ cast dara = look "{'skin':4,'hair':0}" at 16.5 7.4 face E name "Dara"
       return r;
     });
     check(
-      "battle: the patrol ship that comes down takes you along once, and lies there as a real thing to hide behind, for the guards' ways too; it goes away with the battle and can be put back at once",
-      wreck.falling &&
+      "battle: the patrol ship that comes down takes you along once and ploughs through a stack of containers; it lies there burning, its window in reach, the way past open: a real thing to hide behind, for the guards' ways too; it goes away with the battle and can be put back at once",
+      wreck.stood &&
+        wreck.falling &&
+        wreck.burns === 2 &&
+        wreck.by &&
+        wreck.torn &&
+        wreck.past &&
         wreck.hurt > 0 &&
         wreck.hurt <= 31 &&
         wreck.out &&

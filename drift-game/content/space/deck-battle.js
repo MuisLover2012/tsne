@@ -86,7 +86,7 @@ const DECK_BATTLE = {
     len: 11,
     wide: 0.42,
     kick: 2.4,
-    flash: { k: 3.5, life: 0.3 }, // the light of one shot on the whole deck: full for a tenth of a second
+    flash: { k: 3.1, life: 0.3 }, // the light of one shot on the whole deck: full for a tenth of a second
   },
   // two patrol boats on station high over the sides while the fight is over you: each feels over the stacks with its lamp, all the time (`way`, `loop` as in
   // `line`); it sways `sway` cells round `at`, `w`: how fast
@@ -199,8 +199,8 @@ const DECK_BATTLE = {
     cool: 13, // how many times slower than a round's its scar in the plates goes dark
     // its fire, the strongest light on the deck from then on: where (ahead, right, over the deck), how far, how strong
     light: [
-      { at: [-1, 5, 1.5], r: 21, k: 3.1 },
-      { at: [-4, -5.5, 2], r: 19, k: 2.6 },
+      { at: [-1, 5, 1.5], r: 18, k: 3.5 },
+      { at: [-4, -5.5, 2], r: 16, k: 3 },
     ],
   },
   // a loose stack of containers on its way, 3 high: it ploughs through it and they fly. Each: what it looks like (`k`), how it stood and how it ends

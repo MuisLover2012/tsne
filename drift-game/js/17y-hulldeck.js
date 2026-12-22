@@ -119,6 +119,7 @@ function overlitFill() {
 // far off; { at, r, k } a glow r cells round; { spot: from where, to, wide: half its angle, k } a beam. cold: its light is
 // blue-white (a beam's always), else that of a fire
 function hullLight(lights) {
+  lights = lights.filter(l => l.k > 0.12 && (l.from || inView(l.at || l.to, l.at ? l.r : 9))); // (what falls outside the picture costs nothing)
   if (!lights.length) return;
   const fx = W / 2 / Math.hypot(PX, PY),
     ez = CHt + PF,
@@ -143,18 +144,31 @@ function hullLight(lights) {
         plateCold += q * Q[j + 1];
         continue;
       }
-      const p = l.at || l.spot;
+      const p = l.at || l.spot,
+        b = j / 3; // (what part of the picture it can reach)
       ahead([p[0] - CX, p[1] - CY, p[2] - ez], j + 2);
       Q[j + 5] = l.r || 0;
-      if (l.at) continue;
+      HULLB[b] = HULLB[b + 2] = 1e9;
+      HULLB[b + 1] = HULLB[b + 3] = -1e9;
+      if (l.at) {
+        hullReach(b, l.at, l.r, fx, ez);
+        continue;
+      }
+      const far10 = Math.hypot(l.to[0] - p[0], l.to[1] - p[1], l.to[2] - p[2]) * l.wide * 1.3 + 1.5,
+        low = Math.min(1, 9 / Math.max(1, p[2] - l.to[2])); // (its pool, and what of the beam is under 9 cells: nothing on the deck is higher)
+      hullReach(b, l.to, far10, fx, ez);
+      hullReach(b, l.to.map((v, i) => v + (p[i] - v) * low), far10, fx, ez); // prettier-ignore
       ahead(norm3([l.to[0] - p[0], l.to[1] - p[1], l.to[2] - p[2]]), j + 6);
       Q[j + 9] = Math.cos(l.wide);
       Q[j + 10] = 1 / (Math.cos(l.wide * 0.84) - Q[j + 9]);
+      Q[j + 11] = Q[j + 9] * Q[j + 9];
     }
   far = lights.reduce((m, l) => m + (l.from ? 12 : 0), 0);
   for (let y = 0; y < H - 1; y += 2) {
     const sy = (HZ - y) / FV,
       deck = sy < 0 ? -sy / (ez - HD.on.deck) : 0;
+    let on = 0; // the lights near by that reach this row
+    for (let j = far; j < n; j += 12) if (y >= HULLB[j / 3 + 2] && y <= HULLB[j / 3 + 3]) HULLON[on++] = j;
     for (let x = 0; x < W - 1; x += 2) {
       const i = y * W + x,
         sx = (x - W / 2) / fx;
@@ -188,13 +202,20 @@ function hullLight(lights) {
         cold = plateCold;
       } else continue;
       const t = 1 / z;
-      for (let j = far; j < n; j += 12) {
+      for (let a = 0; a < on; a++) {
+        const j = HULLON[a];
+        if (x < HULLB[j / 3] || x > HULLB[j / 3 + 1]) continue;
         const vx = Q[j + 2] - sx * t,
           vy = Q[j + 3] - sy * t,
           vz = Q[j + 4] - t,
           d2 = vx * vx + vy * vy + vz * vz,
           r = Q[j + 5];
-        if (r > 0 && d2 > r * r) continue;
+        if (r > 0) {
+          if (d2 > r * r) continue;
+        } else {
+          const to = vx * Q[j + 6] + vy * Q[j + 7] + vz * Q[j + 8];
+          if (to >= 0 || to * to < Q[j + 11] * d2) continue; // (outside the beam: nearly all of the picture)
+        }
         const d = Math.sqrt(d2) + 0.01,
           f = (A * vx + B * vy + C * vz) / d;
         let q = Q[j];
@@ -222,4 +243,21 @@ function hullLight(lights) {
     }
   }
 }
+// widen the part of the picture light b can reach by all that lies within r of p: HULLB[b...] = first x, last x, first y, last y
+function hullReach(b, p, r, fx, ez) {
+  const dx = p[0] - CX,
+    dy = p[1] - CY,
+    right = -DY * dx + DX * dy,
+    up = p[2] - ez,
+    z = DX * dx + DY * dy,
+    all = z < r + 0.3, // (you stand in it, or nearly)
+    at = v => v / (v > 0 ? z - r : z + r),
+    box = all ? [0, W, 0, H] : [W / 2 - at(r - right) * fx, W / 2 + at(right + r) * fx, HZ - at(up + r) * FV, HZ + at(r - up) * FV]; // prettier-ignore
+  HULLB[b] = Math.min(HULLB[b], box[0] - 2);
+  HULLB[b + 1] = Math.max(HULLB[b + 1], box[1] + 2);
+  HULLB[b + 2] = Math.min(HULLB[b + 2], box[2] - 2);
+  HULLB[b + 3] = Math.max(HULLB[b + 3], box[3] + 2);
+}
+const HULLB = new Float32Array(48), // where in the picture each of its lights reaches
+  HULLON = new Int32Array(12); // those that reach the row being lit
 const HULLQ = new Float32Array(144); // its lights, twelve numbers each: how strong, cold, where (or which way), how far, a beam's way and edge

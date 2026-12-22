@@ -958,8 +958,16 @@ function skyKit(name) {
     u = own ? 1 : DECK_BATTLE.unit,
     boxes = S.boxes.map(b => [...b.slice(0, 6).map(v => v * u), ...b.slice(6)]),
     rad = Math.max(...boxes.map(b => Math.hypot(Math.max(-b[0], b[1]), Math.max(-b[2], b[3]), Math.max(-b[4], b[5]))));
+  // (a face that another of its boxes covers is never seen: left out)
+  const hid = f =>
+    [0.06, 0.94, 0.5].every(u =>
+      [0.06, 0.94, 0.5].every(v => {
+        const [x, y, z] = [0, 1, 2].map(q => f.o[q] + f.U[q] * f.lu * u + f.V[q] * f.lv * v + f.n[q] * 0.012);
+        return boxes.some(b => x > b[0] && x < b[1] && y > b[2] && y < b[3] && z > b[4] && z < b[5]);
+      }),
+    );
   return (SKYF.kit[name] = {
-    faces: yardFaces({ boxes, at: [0, 0, 0], room: true }, []),
+    faces: yardFaces({ boxes, at: [0, 0, 0], room: true }, []).filter(f => !hid(f)),
     M: { boxes, tile: 9 },
     eng: S.eng.map(e => e.map(v => v * u)),
     cold: name === "patrol",
