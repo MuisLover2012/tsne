@@ -53,9 +53,9 @@ const DECK_BATTLE = {
   // "lamps": the line of them that rises behind the containers on the north side, and three beams that feel along the deck
   line: {
     n: 5,
-    x: [6, 25], // the first, and how far apart
+    x: [30, 26], // the first, and how far apart
     from: [-120, -6],
-    to: [-46, 27],
+    to: [-40, 26],
     time: 7, // seconds to rise there
     drift: 1.6, // cells a second along the deck
     beams: [
@@ -99,7 +99,15 @@ const DECK_BATTLE = {
     bolt: { c: 20, speed: 140, len: 3.4, wide: 0.15 },
   },
   // the patrol's rounds at the tower: seconds between them, where on its face, how big the burst; they open fire with a volley
-  hits: { volley: { for: 1.5, every: [0.04, 0.15] }, every: [0.28, 1.1], x: 110.4, y: [2, 59], z: [9, 34], size: [1.4, 3.4] },
+  hits: {
+    volley: { for: 1.5, every: [0.04, 0.15] },
+    every: [0.22, 0.85],
+    burst: 3,
+    x: 110.4,
+    y: [2, 59],
+    z: [9, 34],
+    size: [1.4, 3.4],
+  },
   // the rest of it, out of sight: a glow behind the tower or the containers now and then, that lights the deck from there
   glim: { every: [0.35, 1.3], far: 330, size: [9, 22], k: 0.75 },
   // who fights in the sky all the time: one on a winding way round a point, another on its tail
@@ -150,9 +158,17 @@ const DECK_BATTLE = {
     ], // how it comes down: cells before `at`, above it, to its left
     time: 3.1, // seconds to fall, and to slide
     slide: 2.9,
-    low: 1.82, // the middle of its hull over the plates it lies on
+    low: 1.5, // the middle of its hull over the plates it lies on
     roll: 0.1,
     dmg: 30, // to you, if it takes you along
+    spot: { wide: 0.075, k: 6 }, // its searchlight, which runs ahead over the way it will slide: you see where it is going to be
+    burns: [
+      [-10.6, 2, 0.6],
+      [-10.6, -2, 0.6],
+      [-7, 0.5, 2],
+      [-3.4, -1.6, 1.7],
+      [-1, 3, -0.6],
+    ], // where it burns then (ahead, right, up of its middle, cells)
     under: 1.25, // what hangs lower than this over the deck you cannot walk under
   },
   trail: { n: 14, every: 0.05 }, // the thin line a ship leaves behind its drives: how many steps, and how often one

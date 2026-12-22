@@ -200,7 +200,7 @@ function skyShipTick(s, dt) {
   if (off < 34 && !s.heard) {
     s.heard = true;
     sfx("hullpass", clamp(1.15 - off / 40, 0.3, 1));
-  }
+  } else if (off > 70) s.heard = false; // (it comes round again)
   if (off < 15) P.shake = Math.max(P.shake, 0.1 * (1 - off / 18));
   if (s.burn)
     for (let i = 0; i < 2; i++)
@@ -255,9 +255,15 @@ function towerHit() {
       row && row.length
         ? row[(skyLuck() * row.length) | 0].p
         : [p[0] - skyLuck(30, 60), p[1] + skyLuck(-40, 40), p[2] + skyLuck(6, 26)],
-    size = skyLuck(...H.size);
+    size = skyLuck(...H.size),
+    off = Math.hypot(...p.map((v, i) => v - from[i])),
+    gap = 0.07;
   SKYF.next.hit = skyLuck(...(SKYF.t < H.volley.for ? H.volley.every : H.every));
-  skyBolt(from, p, K, Math.hypot(...p.map((v, i) => v - from[i])) / K.speed, () => towerBurst(p, size));
+  for (let n = 0; n < H.burst; n++) {
+    const q = [H.x, p[1] + skyLuck(-1.8, 1.8) * n, p[2] + skyLuck(-1.4, 1.4) * n],
+      a = from.map((v, i) => v - ((p[i] - v) / off) * K.speed * gap * n);
+    skyBolt(a, q, K, off / K.speed + gap * n, () => towerBurst(q, n ? size * 0.55 : size));
+  }
 }
 // a round bursts on the tower's face, and a few pieces come off it
 function towerBurst(p, size) {
@@ -408,7 +414,7 @@ function boltTick(dt) {
 }
 // a puff of fire, smoke or a flash at p, moving v, growing from r0 to r1 cells in life seconds
 function skyPuff(k, p, v, r0, r1, life) {
-  if (SKYF.puffs.length < 320)
+  if (SKYF.puffs.length < 280)
     SKYF.puffs.push({
       k,
       p: skyUp(p),
@@ -624,19 +630,13 @@ function crashTick(c, dt) {
   const { C, d } = c;
   c.fire += dt;
   if (c.t === Infinity) {
-    if (c.fire > 0.09) {
+    // it burns where its drives were, in two places along its back, and out of the belly; what smokes goes off every way
+    if (c.fire > 0.05) {
       c.fire = 0;
-      const p = toWorld(c.p, c.B, [skyLuck(-10, -4), skyLuck(-2.6, 2.6), 1.7]);
-      for (let i = 0; i < 2; i++)
-        skyPuff(
-          "fire",
-          p.map(v => v + skyLuck(-0.6, 0.6)),
-          [skyLuck(-0.8, 0.8), skyLuck(-0.8, 0.8), skyLuck(0.6, 2.4)],
-          0.22,
-          0.7,
-          0.7,
-        );
-      if (skyLuck() < 0.4) skyPuff("smoke", p, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(1, 3)], 1, 3.4, 3.2);
+      const [f, r, u] = C.burns[(skyLuck() * C.burns.length) | 0],
+        p = toWorld(c.p, c.B, [f + skyLuck(-0.8, 0.8), r + skyLuck(-0.8, 0.8), u]);
+      skyPuff("fire", p, [skyLuck(-0.9, 0.9), skyLuck(-0.9, 0.9), skyLuck(0.8, 3)], 0.4, 1.25, 0.75);
+      if (skyLuck() < 0.16) skyPuff("smoke", p, [skyLuck(-2, 2), skyLuck(-2, 2), skyLuck(1, 3)], 1, 3.8, 3.4);
     }
     return;
   }
@@ -679,7 +679,7 @@ function crashTick(c, dt) {
     const q = toWorld(c.p, c.B, [skyLuck(-8, 9), skyLuck(-5, 5), -1.2]);
     if (!solid(q[0], q[1])) fxBurst("spark", q[0], q[1], 0.05, 3, 4 + speed * 0.7, 0.8, { dir: [d[0], d[1], 0.7], spread: 0.6 });
   }
-  for (let i = 0; i < 3; i++)
+  if (skyLuck() < dt * 75)
     skyPuff(
       "fire",
       toWorld(c.p, c.B, [skyLuck(-10, -5), skyLuck(-2.6, 2.6), skyLuck(-0.4, 1.6)]),
@@ -697,7 +697,7 @@ function crashTick(c, dt) {
       dy = o.y - c.p[1],
       f = dx * c.B.f[0] + dy * c.B.f[1],
       r = dx * c.B.r[0] + dy * c.B.r[1];
-    if (f < -11 || f > 13 || Math.abs(r) > 4.4) continue;
+    if (f < -11 || f > 12.4 || Math.abs(r) > 3.7) continue;
     const s = Math.sign(r) || 1;
     if (o === P) Object.assign(P, { vx: c.B.r[0] * s * 7 + d[0] * speed * 0.7, vy: c.B.r[1] * s * 7 + d[1] * speed * 0.7 });
     if (c.hit.has(o)) continue;
@@ -718,7 +718,7 @@ function skyKit(name) {
     S = own
       ? { boxes: own, eng: [] }
       : dead
-        ? { boxes: SHIPS.patrol.boxes.filter(b => b[5] > -0.36).map((b, i) => [...b.slice(0, 4), Math.max(b[4], -0.46), b[5], b[6] >= 16 ? 0 : i % 4 === 3 ? 15 : b[6]]), eng: [] } // prettier-ignore
+        ? { boxes: SHIPS.patrol.boxes.filter(b => b[5] > -0.36).map((b, i) => [...b.slice(0, 4), Math.max(b[4], -0.4), b[5], b[6] >= 16 ? 0 : i % 4 === 3 ? 15 : b[6]]), eng: [] } // prettier-ignore
         : SHIPS[name],
     u = own ? 1 : DECK_BATTLE.unit,
     boxes = S.boxes.map(b => [...b.slice(0, 6).map(v => v * u), b[6]]),
@@ -830,7 +830,7 @@ function skyFightDraw() {
         const q = toWorld(c.p, c.B, [f, r, 0]);
         return [q[0], q[1], DECK_BATTLE.deck + 0.01];
       };
-      evaPoly([at(-11.3, -3.8), at(8.8, -3), at(8.8, 3), at(-11.3, 3.8)], 0, 4);
+      evaPoly([at(-11, -3.4), at(8.4, -2.4), at(8.4, 2.4), at(-11, 3.4)], 0, 4);
     }
     skyThing(c.down || c.t === Infinity ? "wreck" : "patrol", c.p, c.B);
   }
@@ -968,8 +968,8 @@ function skyFightGlow() {
       t = u < 0.5 ? u * 2 : u * 2 - 1,
       c = [0, 1, 2, 3].map(i => a[i] + (b[i] - a[i]) * t),
       r = ((p.r0 + (p.r1 - p.r0) * Math.sqrt(u)) * EC.fv) / q[2];
-    blob(q[0], q[1], q[2], Math.min(150, r), c, c[3] * Math.min(1, q[2] / 4), p.k === "smoke" ? SKYS : SKYG);
-    if (p.k !== "smoke") blob(q[0], q[1], q[2], Math.min(80, r * 0.45), c, c[3] * 0.9 * Math.min(1, q[2] / 4)); // (its heart)
+    blob(q[0], q[1], q[2], Math.min(80, r), c, c[3] * Math.min(1, q[2] / 4), p.k === "smoke" ? SKYS : SKYG);
+    if (p.k !== "smoke") blob(q[0], q[1], q[2], Math.min(40, r * 0.45), c, c[3] * 0.9 * Math.min(1, q[2] / 4)); // (its heart)
   }
   FXL.on = FXL.on || FXL.n > 0;
 }
@@ -1006,6 +1006,10 @@ function skyLights() {
       .sort((a, b) => a.off - b.off)
       .slice(0, 2);
   const c = SKYF.crash;
+  if (c && c.t > c.C.time * 0.2 && c.t < c.C.time) {
+    const s = c.len * smooth01((c.t / c.C.time - 0.3) / 0.6);
+    by.push({ spot: c.p, to: [c.C.at[0] + c.d[0] * s, c.C.at[1] + c.d[1] * s, DECK_BATTLE.deck], ...c.C.spot });
+  }
   if (c && c.t === Infinity)
     by.push({ at: toWorld(c.p, c.B, [-7, 0, 3]), r: 15, k: 1.1 + 0.3 * Math.sin(TIME * 11) + 0.2 * Math.sin(TIME * 27) });
   const beams = SKYF.line.length
