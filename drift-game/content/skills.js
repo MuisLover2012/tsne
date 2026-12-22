@@ -17,13 +17,14 @@
 const LEVELUP = { statStart: 2, perkStart: 2, statPer: 1, perkPer: 1, max: 30, free: true, xp: lv => 100 + 60 * (lv - 1) };
 // you start as a courier with no training. These mods always apply (source "start"); perks earn them back.
 // Moves: no dodge, no slide, no wall jumps, no air dodge, no takedowns (perks add them); killcams only come with a perk.
-// Handling: slow to aim, more kick and spread, slow reloads. Full health (100).
+// Stealth 3 of 10 (Nerve raises it). Handling: slow to aim, more kick and spread, slow reloads. Full health (100).
 const START = {
   dodges: { add: -1 }, // dodge locked: Dodge gives it
   slides: { add: -1 }, // slide locked: Slide gives it
   wallJumps: { add: -3 }, // 3 → 0: Wall jump (+2), Hull kicker (+1)
   airDodges: { add: -1 }, // 1 → 0: Wall jump, Light touch
   takedowns: { add: -1 }, // takedowns locked: Takedowns gives them
+  stealth: { add: -1 }, // stealth 4 → 3: an untrained courier is seen and heard; Nerve trains it
   aimSpeed: { mul: 0.55 }, // raising the sights takes almost twice as long
   recoil: { mul: 1.5 }, // half again the kick
   spread: { mul: 1.4 }, // shots wander more
@@ -71,8 +72,9 @@ const STATS = [
   {
     id: "nrv",
     n: "Nerve",
-    d: "Keeping cool. A point: 6% harder to spot in the dark, 5% quieter, and talking and bargaining land 5% more often. Your Nerve moves grow with it: guards fooled by an untraceable shot search the wrong place 8% longer.",
+    d: "Keeping cool. A point: 0.6 more stealth (seen later, heard less close, a quicker and quieter choke), 6% harder to spot in the dark, 5% quieter, and talking and bargaining land 5% more often. Your Nerve moves grow with it: guards fooled by an untraceable shot search the wrong place 8% longer.",
     per: {
+      stealth: { add: 0.6 },
       darkSpot: { mul: -0.06 },
       stepNoise: { mul: -0.05 },
       persuade: { add: 5 },

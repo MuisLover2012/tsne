@@ -2,15 +2,16 @@
 // The intro ends on the dock, and you walk him to your ship and aboard (18zc). Then, in order (AMBU.stage):
 // 1 aboard with the man (he walks up to the bridge with you), the helm casts off, and the flight for the Concord: ships with
 //   no lane lights, a fight you can't win (waves without end, then the big hull's guns); when the runner dies their ship catches her
-//   (17o) and one shot into her nose throws you both out of your places: you lie on your own bridge, awake, while they take him (18zd). The people
-//   act in life scenes (content/life/ambush.js); no cutscenes, the controls stay yours
-// 2 aboard your dead runner, on your feet again: take your sidearm from the footlocker, clear the boarders left aboard
+//   (17o) and one shot into her nose throws him down the length of her and your seat over with you in it: from your bridge you see them take
+//   him (18zd). The people act in life scenes (content/life/ambush.js); no cutscenes, the controls stay yours
+// 2 he is gone, and four of them search your dead runner from the back to the front: take what lies about on your bridge, and clear her
 // 3 out of her lock and over their open deck on foot, to the airlock in the tower (18ze)
 // 4 aboard their ship (the demo deck's hull), past their crew to the hold and the choice that ends it (18zb). Words, places, fights: content/ambush.js.
-// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|battle|deck|hold|launch one part.
+// index.html#ambush plays it from the dock's end, #ambush=flight|blast|ship|cross|gate|battle|barricade|deck|hold|launch one part.
 const AMBU = {
   stage: 0,
-  gun: false,
+  gun: false, // you have your sidearm out of the footlocker; looked: you have opened it, whatever was in it
+  looked: false,
   cleared: false,
   flying: false,
   asked: Infinity, // when their captain called you on the radio, and when you had heard it (ambYield); no: you said no, still: how long you hold still
@@ -24,9 +25,15 @@ const AMBU = {
   flakT: 0,
   wave: 0,
   fate: null, // what you told Oru to do with the man and the box: both, man, box (18zb)
-  ended: false, // the story is over: the launch has come home (18zf)
+  got: { man: false, box: false }, // who and what is with you now
+  deeds: {}, // what you did, by name, for everyone who has a word on it later (ambDid)
+  ended: false, // this story is over: you have seen where you are stranded (18zi)
   off: false, // the intro ends on its own card (smoke's intro checks)
-  hold: null,
+  hold: null, // what has you while they board, the boarding itself, the steam that blows, is the hold dark, what you took on your bridge (18zd)
+  raid: null,
+  steam: null,
+  dark: false,
+  taken: {},
 };
 // the quest in the log: where you are in it, the footlocker marked while you're unarmed
 function ambQuest(on) {
@@ -40,7 +47,7 @@ function ambQuest(on) {
     n: D.n,
     main: true,
     get d() {
-      return AMBU.stage >= 2 ? D.lost : D.d;
+      return AMBU.ended ? adrEnding() : AMBU.stage >= 2 ? D.lost : D.d;
     },
     steps: [
       { t: D.steps.berth, done: () => AMBU.stage >= 1, where: boardWhere },
@@ -50,28 +57,44 @@ function ambQuest(on) {
         done: () => AMBU.stage >= 2,
         where: () => (!AMBU.hold && AMBU.flying && !BRG.on ? ambHelm() : null),
       },
-      { t: D.steps.gun, done: () => AMBU.gun, where: () => (AMBU.stage === 2 && !AMBU.gun ? { x: G.x, y: G.y } : null) },
+      {
+        get t() {
+          return AMBU.looked ? D.steps.theirs : D.steps.gun;
+        },
+        done: () => carriedGunTypes().some(kitHasGun),
+        where: () => (AMBU.stage === 2 && !AMBU.looked ? { x: G.x, y: G.y } : null),
+      },
       { t: D.steps.clear, done: () => AMBU.cleared },
       { t: D.steps.suit, done: () => AMBU.stage >= 4 || ambSuited(), where: ambSuitAt },
       { t: D.steps.out, done: () => AMBU.stage >= 4 || crossHere(), where: crossOut },
       { t: D.steps.cross, done: () => AMBU.stage >= 4, where: crossWhere },
-      { t: D.steps.crew, done: () => AMBU.stage >= 5 },
+      // their ship: what you look for follows what you know (18zb), then the way out
       {
-        t: D.steps.door,
-        done: () => !!AMBU.fate || (AMBU.stage >= 5 && !!lifeOf("their-hold") && lifeOf("their-hold").state !== "wait"),
-        where: ambHoldMark,
+        get t() {
+          return holdStep();
+        },
+        done: () => AMBU.stage >= 6 || (ARK.gone && !ARK.boxAt && (ARK.up || ARK.traded)) || inHangar(),
+        where: holdWhere,
       },
-      { t: D.steps.choose, done: () => !!AMBU.fate, where: () => lifeSpot("their-hold", "oru") },
-      { t: D.steps.launch, done: () => launchLoose() || AMBU.ended, where: launchWhere },
-      { t: D.steps.home, done: () => AMBU.ended },
+      { t: D.steps.way, done: () => AMBU.stage >= 6 || inHangar(), where: holdWayOut },
+      {
+        t: D.steps.launch,
+        done: () => AMBU.stage >= 7 || LOOSE.on,
+        where: () => (LEVEL.id === "loose" ? hangarSpot(HANGAR.hatch) : holdWayOut()), // (a save made as it came apart: at her hatch again)
+      },
+      {
+        t: D.steps.hold,
+        done: () => AMBU.stage >= 7,
+        where: () => (looseHere() && LOOSE.t > 12 && LOOSE.t < 24 ? hangarSpot(HANGAR.posts[2]) : null),
+      },
+      { t: D.steps.left, done: () => AMBU.stage >= 7 && (ADR.knock || !!AMBU.deeds.wen) },
+      { t: D.steps.knock, done: () => !!AMBU.deeds.wen, where: () => adrMark("door") },
+      { t: D.steps.air, done: () => ADR.air, where: () => adrMark(ADR.bottle ? "valve" : "bottle") },
+      { t: D.steps.lamp, done: () => ADR.lamp, where: () => adrMark("crank") },
+      { t: D.steps.see, done: () => AMBU.ended, where: () => (LEVEL.torn ? hangarSpot([32.5, 11.5]) : null) },
     ],
   });
 }
-// the shut door on their deck (the compass mark)
-const ambHoldMark = () => {
-  const [x, y] = AMBUSH_DATA.hold.door;
-  return LEVEL.id === AMBUSH_DATA.deck.level ? { x: x + 0.5, y: y + 0.5 } : null;
-};
 // do you own a suit that holds air (your own hangs in the pawn shop: theirs is the one to take, 18e-loot)
 const ambSuited = () => GEAR_ST.own.some(id => GEAR[id] && GEAR[id].slot === "suit");
 // the nearest body that still wears its suit (the compass mark while you have none)
@@ -90,16 +113,28 @@ function ambGo(id) {
   Object.assign(S, keep);
   $("toast").style.display = "none";
 }
+// keep something you did (how you got through a wall, who you helped): AMBU.deeds, saved at once
+function ambDid(key, value = true) {
+  AMBU.deeds[key] = value;
+  emit("deed", { key, value });
+}
+// their crew you killed count, on the deck and in the ship
+on("kill", d => {
+  if (d.who && d.how !== "sky" && ENEMIES.includes(d.who) && AMBU.stage >= 3 && !AMBU.ended)
+    ambDid("shot", (AMBU.deeds.shot || 0) + 1);
+});
 // the helm of your runner at her berth, while you haven't cast off yet (the compass mark)
 const ambHelm = () => (LEVEL.id === AMBUSH_DATA.aboard.level ? AMBUSH_DATA.aboard.helm : null);
 // you are aboard her at her berth, in the lock with him behind you (18zc brings you here)
+// nothing of it has happened yet: the footlocker shut, your ship yours, everything aboard in its place
+const ambFresh = () => Object.assign(AMBU, { gun: false, looked: false, cleared: false, flying: false, taken: {} });
 function ambushStart() {
   INTRO.on = false;
   INTRO.lock = null;
   introQuest(false);
   emit("story", { at: "aboard" }); // your sidearm rides in the footlocker by the helm (the story's kit, 18za)
   AMBU.stage = 1;
-  AMBU.gun = AMBU.cleared = AMBU.flying = false;
+  ambFresh();
   ambQuest(true);
   setPrompt(null);
   ambAboard();
@@ -266,73 +301,76 @@ on("shiplost", d => {
   d.held = true;
   ambTaken("ambush-snare");
 });
-// they have gone with him: you are unarmed, and four of them are still aboard
-function ambOnShip() {
-  AMBU.stage = 2;
-  S.armed = false;
-  setPrompt(null);
-}
-// the footlocker: your sidearm, and the gun is yours to use from now on
+// the footlocker: your sidearm, and the gun is yours to use from now on; or nothing, if you only said that you carry one
 function ambTakeGun() {
+  const D = AMBUSH_DATA.ship;
+  AMBU.looked = true;
+  if (ambUnarmed()) return ambGrab(D.empty); // you only said you had one
+  toast(D.tookBy[questOf("gun").out] || D.took, 3); // the gun you got for the drive, if you did
   AMBU.gun = true;
   emit("story", { at: "gun" }); // the one you got in the Well, with its spare rounds (18za)
   S.armed = true;
   snd("draw");
-  toast(AMBUSH_DATA.ship.tookBy[questOf("gun").out] || AMBUSH_DATA.ship.took, 3); // the gun you got for the drive, if you did
 }
-// the footlocker as a thing to use on your boarded runner, while you're still unarmed (not while you lie there)
+// the footlocker as a thing to use on your boarded runner, once, and not while the belt has you
 on("built", () => {
+  dropMods("airloss");
   if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
+  addMod("airloss", "stepNoise", { mul: AMBUSH_DATA.ship.airloss }); // her air goes out past the cracked glass: it covers your steps
   const G = AMBUSH_DATA.ship.gun;
   CUR.things.push({
     x: G.x,
     y: G.y,
     n: G.n,
-    a: () => (AMBU.gun ? "empty" : G.a),
-    f: () => !AMBU.gun && ambTakeGun(),
-    off: () => !!AMBU.hold,
+    a: () => G.a,
+    f: ambTakeGun,
+    off: () => !!AMBU.hold || !!AMBU.looked,
   });
 });
-// each frame aboard: the last boarder down clears your ship, the last spacer down their deck (no gun in your hands until you
+// each frame aboard: the last boarder down clears your ship (no gun in your hands until you
 // have one: the story's kit, 18za)
 function ambTick(dt) {
   if (AMBU.hold) return ambHoldTick(dt); // boarded (18zd)
   if (MODE !== "walk" || CUT.on || !ENEMIES.length || ENEMIES.some(e => !e.dead)) return;
-  if (AMBU.stage === 2 && LEVEL.id === AMBUSH_DATA.ship.level) {
+  if (AMBU.stage === 2 && !AMBU.raid && LEVEL.id === AMBUSH_DATA.ship.level) {
     AMBU.cleared = true;
     AMBU.stage = 3;
+    ambStrap();
     toast(AMBUSH_DATA.ship.clear, 5);
-  } else if (AMBU.stage === 4 && LEVEL.id === AMBUSH_DATA.deck.level) {
-    AMBU.stage = 5;
-    if (HOSTILE) alarmOff(); // nobody left to hunt you: the shut door opens to your hand from now on (18zb)
-    toast(AMBUSH_DATA.deck.clear, 4);
   }
 }
 on("tick", d => ambTick(d.dt));
-// your runner made afresh (a load, going down aboard or out there): once she's cleared she stays clear (the boarders lie where
-// they stood, their suits still on them to take), and you're by the lock
+// your runner made afresh (you went down, a load, back in from out there). Down while they were aboard: it begins again as he has just been
+// carried out, you low on your bridge. Once she's cleared she stays clear (the boarders lie where they stood, their suits still on them to
+// take), and you're by the hatch
 on("reset", () => {
-  if (LEVEL.id !== AMBUSH_DATA.ship.level) return;
+  const D = AMBUSH_DATA.ship;
+  if (LEVEL.id !== D.level) return;
   const L = lifeOf("ambush-blast");
-  if (L && !AMBU.hold) ((L.state = "done"), (L.t = L.dur)); // the boarding is over: its people are the guards now
-  if (!AMBU.cleared) return;
+  if (AMBU.raid) [AMBU.stage, AMBU.raid, BIG.crew] = [2, null, null];
+  ambHoldOff();
+  AMBU.steam = null;
+  SOUND_DIM = 1;
+  if (L) ((L.state = "done"), (L.t = L.dur), (L.hidden = false)); // the boarding is over: its light stays, its people are gone
+  [P.x, P.y, P.a] = AMBU.cleared ? D.lock : D.back;
+  ambStrap();
+  if (!AMBU.cleared) return void ((P.crT = true), (P.cr = 1));
   for (const e of ENEMIES) Object.assign(e, { dead: true, hp: 0, dieT: 1 });
-  [P.x, P.y, P.a] = AMBUSH_DATA.ship.lock;
 });
-// in through their airlock: their deck, by the inner door
-function ambEnterDeck() {
+// in through their airlock: the inside of their ship, high up on its west gallery
+function ambInside() {
   MODE = "walk";
   GRADE = 0;
   AMBU.stage = 4;
   ambGo(AMBUSH_DATA.deck.level);
   GRADE = LEVEL.grade || 0;
   sfx("hiss");
-  toast(AMBUSH_DATA.deck.in, 4);
+  toast(AMBUSH_DATA.deck.in, 6);
 }
 on("newgame", () => {
   AMBU.stage = 0;
-  AMBU.hold = null;
-  Object.assign(AMBU, { fate: null, gave: false, ended: false, flying: false });
+  Object.assign(AMBU, { hold: null, raid: null, looked: false, taken: {} });
+  Object.assign(AMBU, { fate: null, gave: false, ended: false, flying: false, got: { man: false, box: false }, deeds: {} });
   ambQuest(false);
 });
 saveable(
@@ -340,51 +378,68 @@ saveable(
   () => ({
     stage: AMBU.stage,
     gun: AMBU.gun,
+    looked: AMBU.looked,
+    taken: { ...AMBU.taken },
     cleared: AMBU.cleared,
     flying: AMBU.flying,
     fate: AMBU.fate,
     gave: AMBU.gave,
+    got: { ...(LOOSE.on ? LOOSE.had : AMBU.got) }, // (as the hall comes apart: who was with you when it began, for it begins again)
+    deeds: { ...AMBU.deeds },
     ended: AMBU.ended,
-    launch: launchAt(),
   }),
   d => {
     Object.assign(AMBU, {
       stage: d.stage || 0,
       gun: !!d.gun,
+      looked: d.looked ?? !!d.gun,
+      taken: { ...d.taken },
+      raid: null,
       cleared: !!d.cleared,
       flying: !!d.flying,
       hold: null,
       fate: d.fate || null,
       gave: !!d.gave,
+      got: { man: false, box: false, ...d.got },
+      deeds: { ...d.deeds },
       ended: d.ended ?? !!d.fate, // (a save from before the launch: that story was over with the choice)
     });
     ambQuest(AMBU.stage > 0);
     if (AMBU.stage === 1 && LEVEL.id === AMBUSH_DATA.ship.level) return ambBlast(); // saved while they were aboard: from the shot again
     if (AMBU.stage === 1) ambAboard(); // saved at her berth: he walks you up again
     if (AMBU.stage === 1 && AMBU.flying) ambFlight(); // saved mid-run: you are back at the helm in the berth
-    if (AMBU.fate && !AMBU.ended) launchBack(d.launch); // saved on the way to the launch or in it: from the start of that part (18zf)
   },
 );
-// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), battle (halfway
-// over it), deck (their ship inside), hold, launch, to try one part on its own
+// where you stand to try one part of their ship: x, y, which way
+const INSIDE_AT = { "ship-in": null, man: [55.6, 10.4, -1.2], oru: [34.6, 30.4, 1.57], hangar: [78, 24.2, 0] };
+// index.html#ambush (aboard at her berth) or #ambush=PART: berth (the hall she lies in), flight, blast, ship, cross (their open deck), gate (before its
+// first wall), battle (behind it), barricade (before the second), ship-in (their ship inside, from its lock), man, oru, hangar (at each of its three
+// goals), loose, adrift, to try one part on its own
 function ambushTry(part) {
   if (!part) return ambushStart();
   if (part === "berth") return boardTry();
+  if (part === "loose" || part === "adrift") return adriftTry(part);
   INTRO.on = false;
+  ambFresh();
   ambQuest(true);
   emit("story", { at: "aboard" });
   if (part === "flight") return (ambAboard(), ambFlight());
   if (part === "blast") return ambBlast();
-  ambGo(AMBUSH_DATA.ship.level);
   AMBU.stage = 2;
-  if (part === "ship") return (ambOnShip(), ambLeftThere());
-  AMBU.gun = AMBU.cleared = true;
+  ambGo(AMBUSH_DATA.ship.level);
+  if (part === "ship") return;
+  AMBU.gun = AMBU.looked = AMBU.cleared = true;
   AMBU.stage = 3;
   ENEMIES = [];
   emit("story", { at: "later" }); // the sidearm, their gun and one of their suits: what you would have by now (18za)
   S.armed = true;
   suitUp();
   if (part === "cross" || part === "battle") return crossStart(part === "battle" ? part : "");
-  ambEnterDeck();
-  if (part === "hold" || part === "launch") launchTry(part);
+  if (part === "gate" || part === "barricade") return wallsTry(part);
+  ambInside();
+  const at = INSIDE_AT[part];
+  if (!at) return;
+  Object.assign(P, { x: at[0], y: at[1], ex: at[0], ey: at[1], a: at[2] });
+  $("toast").style.display = "none";
+  if (part === "hangar") Object.assign(ARK, { gate: 1, wind: true });
 }

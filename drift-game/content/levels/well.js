@@ -80,7 +80,8 @@
     TOP = 3, // the deck and the top galleries
     MID = 1.5, // the landing, the middle galleries and the market terraces
     RISE = 0.25, // one step
-    CEIL = 7;
+    CEIL = 7, // the ceiling over the deck and the top galleries, and where the hall's upper storeys begin
+    ROOF = 15; // the hall's roof, over all between the piers
   // the floor of a cell of the west half (the east half is its mirror); null: wall
   const floorW = (x, y) => {
     if (y < 3 || y > 27 || x < 2) return null;
@@ -135,7 +136,24 @@
     doors = [...car.doors],
     doorTex = { "*": "K", ...car.doorTex },
     holds = [...car.holds],
-    tiles = { L: [...car.tiles.L], A: [], H: [], E: [], M: [], U: [], p: [], O: [], Q: [], d: [], g: [], I: [] },
+    tiles = {
+      L: [...car.tiles.L],
+      A: [],
+      H: [],
+      E: [],
+      M: [],
+      U: [],
+      p: [],
+      O: [],
+      Q: [],
+      d: [],
+      g: [],
+      I: [],
+      ">": [
+        [15, 0],
+        [16, 0],
+      ],
+    },
     fx = [],
     faces = {};
   // a prop on the floor of its cell, or dz above it; a lamp dz above the floor under it (the engine adds the floor's height)
@@ -227,7 +245,7 @@
     for (const x of [13.5, 18.5]) (put("wellPost", x, y), lamp(x, y, 1.3, c, 1.6, 3.6));
   // ---- the roof's girders: one across the hall on every pair of piers, under the roof ----
   for (const [, py] of PIERS.slice(0, 5))
-    for (let x = 8; x < 26; x += 4) props.push(["girder4", x, py + 0.5, S, CEIL - 0.6 - fh(x, py)]);
+    if (py === 22) for (let x = 8; x < 26; x += 4) props.push(["girder4", x, py + 0.5, S, CEIL - 0.6 - fh(x, py)]);
   // ---- hazard strips on the floor: at the head of each flight and on the lift's sill ----
   for (const x of [14.5, 15.5, 16.5, 17.5]) props.push(["hazardStrip", x, 23.08, S, 0], ["hazardStrip", x, 15.08, S, 0]);
   for (const x of [15.5, 16.5]) props.push(["hazardStrip", x, 27.9, S, 0]);
@@ -300,8 +318,6 @@
     face(lit ? "uLitD" : "uShutD", x, y);
   for (const [x, y] of [
     [7, 23],
-    [11, 23],
-    [20, 23],
     [24, 23],
   ])
     face((x + y) % 3 ? "uShutD" : "uLitD", x, y); // under the deck, facing north over the terraces
@@ -321,6 +337,9 @@
   ])
     tiles[lit ? "M" : "U"].push([x, y]); // berth doors along the top floor's walls
   // ---- the Dry Cell: lit windows either side of its double door, warm lamps, a warm pool on the plaza before it ----
+  // (the way down behind it is a view, content/views/holdfast.js; the lobby has a low ceiling of its own)
+  ceils.push([15, 1, 16, 1, 1.05]);
+  props.push(["barFront", 16, 3.34, S]);
   for (const x of [15, 16]) ((K[2][x] = "D"), doors.push([x, 2]), (doorTex[x + ",2"] = "B"));
   for (const x of [13, 14, 17, 18]) tiles.A.push([x, 2]);
   GEO.barDoor = { x: 16, y: 2.5, out: [16, 4.6, S] };
@@ -330,7 +349,7 @@
   // ---- the plaza: a clear floor under the lamp ring, a cargo case to sit on either side of it, a post each side of the stair's foot ----
   const PZ = [16, 6.5];
   GEO.plaza = PZ;
-  props.push(["lampRingL", PZ[0], PZ[1], 0, 3.6]);
+  props.push(["lampRingL", PZ[0], PZ[1], 0, 4.4]);
   for (let j = 0; j < 4; j++) {
     const a = (j / 4) * Math.PI * 2 + Math.PI / 4;
     lamps.push({
@@ -356,6 +375,20 @@
   // a shop in a 3-cell bay of a plaza side wall (the face under a middle gallery): window, door, window, a lamp over the door
   const SHOP = {}; // id: { n, x, y (before its door), fa (the way its front looks), c }
   GEO.shops = SHOP;
+  // the ways in: a deep frame round every shop's open door and its sign hung out beside it (js/04q-hall.js)
+  for (const [n, x, y, fa] of [
+    ["Pawn", 10.5, 3, S],
+    ["Loan", 5, 20.5, E],
+    ["Debt", 27, 20.5, Wd],
+    ["Clin", 5, 12.5, E],
+    ["Store", 31, 21.5, Wd],
+  ]) {
+    const nx = Math.round(Math.cos(fa)),
+      ny = Math.round(Math.sin(fa));
+    props.push(["doorFrame" + n, x + nx * 0.125, y + ny * 0.125, fa]);
+    if (n !== "Store") props.push(["blade" + n, x + nx * 0.28 - ny * 0.72, y + ny * 0.28 + nx * 0.72, fa - Math.PI / 2, 0.52]);
+  }
+  props.push(["bladeStore", 29.7, 18.86, Math.PI / 2, 0.9]);
   const sideShop = (id, n, side, y0, key, c, bay) => {
     const fx0 = side === "W" ? 9 : 23,
       dir = side === "W" ? 1 : -1,
@@ -432,10 +465,11 @@
   for (const x of [9.5, 22.5]) (put("wellPost", x, 16.5), lamp(x, 16.5, 1.3, WARM, 1.6, 4));
   for (const x of [7.5, 24.5]) props.push(["caseSeat", x, 21.75, N]);
   props.push(
-    ["crateStack", 12.5, 21.5, 0.2],
-    ["crateStack", 19.5, 21.5, 0.2],
-    ["crateStack", 11.4, 21.6, 1.1],
-    ["cargoBox", 20.6, 21.55, 0],
+    ["freightTeal", 11.5, 22.3, S], // freight set down against the deck's face years ago, between its piers
+    ["freightRust", 20.5, 22.3, S],
+    ["crateStack", 12.6, 21.35, 0.2],
+    ["cargoBox", 10.3, 21.3, 0],
+    ["crateStack", 19.4, 21.35, 0.2],
   );
   // ---- the deck: a lamp over the lift's door, a bin, cases against the south wall ----
   lamps.push({ x: 16, y: 27.2, z: 1.3, r: 4.5, i: 1.8, c: AMBER, hang: true, cone: false });
@@ -516,10 +550,9 @@
   // cables off the roof trusses (the girders run east-west at y 6.5, 10.5 .. 22.5, their foot at CEIL - 0.6): looms that came
   // off their clamps when lamps were rewired from below and nobody went back up
   for (const [x, y] of [
-    [11.2, 6.5],
-    [21, 10.5],
-    [8.6, 14.5],
-    [22.6, 18.5],
+    [8.6, 22.5],
+    [19.3, 22.5],
+    [22.6, 22.5],
     [11.5, 22.5],
   ])
     props.push(["trussCable", x, y, 0, CEIL - 0.6 - 36 / 32 - fh(x, y)]);
@@ -545,7 +578,7 @@
   props.push(["trashPile", 10.5, 27.6, 2.6], ["trashPile", 23.4, 27.6, 0.5]);
   // junk in the corners nobody uses: the west middle gallery's north end, the deck's east end by the corridor's mouth
   props.push(["crateDump", 7.3, 3.5, S], ["trashPile", 6.2, 3.5, 1]);
-  props.push(["crateDump", 28.5, 27.5, N], ["trashPile", 27.6, 27.6, 1.4]);
+  props.push(["freightTeal", 27.2, 27.3, N], ["crateStack", 28.95, 27.4, 0.3], ["trashPile", 25.4, 27.5, 1.4]);
   props.push(["cableHang", 29.93, 6.5, Wd, 0.75], ["lampHang", 29.93, 15.5, Wd, 1.3 - 0.38]); // the burnt stretch's lamp, off its mount
   props.push(["cable", 5.7, 9.2, 0, CEIL - 0.6 - 0.9 - MID]);
   // the dead light's cause, on the west top gallery's outer wall between two berth doors: a service panel hanging open, a cable
@@ -558,13 +591,15 @@
   fx.push({ k: "drip", x: 6.3, y: 17.3, z: 3.2, every: [0.9, 1.7] });
   // the dump in the deck's south-west corner, left "for now" against the wall: crates off a stack, a tarp, trash beside them
   props.push(
-    ["crateDump", 4.7, 27.45, -Math.PI / 2],
+    ["freightGrey", 3.7, 27.3, S], // two freight boxes, the upper one dropped on askew
+    ["freightRust", 3.95, 27.2, S + 0.09, 1.31],
+    ["crateDump", 2.55, 25.9, E],
     ["tarp", 5.75, 27.5, -Math.PI / 2],
-    ["trashPile", 3.5, 27.5, 0.4],
-    ["barrel", 3.0, 26.6, 0.4],
+    ["trashPile", 5.6, 26.7, 0.4],
+    ["barrel", 5.35, 26.3, 0.4],
   );
-  props.push(["hoodLamp", 4.5, 27.94, N, 1.06]);
-  lamp(4.5, 27.2, 1, AMBER, 0.9, 2.8, { fl: "buzz" }); // a lamp over the dump, on a poor feed
+  props.push(["hoodLamp", 4.5, 27.94, N, 2.8]);
+  lamp(4.5, 26.3, 2.6, AMBER, 0.9, 2.8, { fl: "buzz" }); // a lamp over the dump, on a poor feed
   // the bin by the lift: full, trash round its foot
   props.push(["trashPile", 12.3, 27.5, 0.2]);
   // the east top gallery's dump, by the burnt stretch: stock set down off a trolley and never fetched
@@ -787,6 +822,82 @@
     { k: "oil", at: [33.4, 26.55], s: 0.8 },
     blot(35.9, 24.5, 1),
   ];
+  // ---- over it all: the hall goes on up to its roof between the piers, eight storeys of homes over the galleries, most of them dark. Bridges
+  // cross the air (one lost its middle), balconies hang off the fronts, a crane stands still with its load on the hook, and in the end wall
+  // over the bar the air plant's great fan, stopped, the works' light still on behind it. All of it is a yard (js/13v-yard.js) lit by
+  // its own lamps; the walls are `high` ----
+  ceils.unshift([0, 0, LW - 1, H - 1, CEIL], [5, 3, 26, 22, ROOF], [15, 0, 16, 2, ROOF]);
+  const HIGH = {
+    from: CEIL,
+    rows: [
+      ["hiBeam"],
+      ["hiWarm", "hiHalf", "hiPale", "hiDark", "hiWarm", "hiShut", "hiDark"],
+      ["hiPlate", "hiPipe", "hiPlate"],
+      ["hiWarm", "hiDark", "hiBroke", "hiHalf", "hiDark", "hiShut", "hiPlate"],
+      ["hiPipe", "hiPlate", "hiPlate"],
+      ["hiDark", "hiBroke", "hiDark", "hiHalf", "hiPlate", "hiShut"],
+      ["hiPlate"],
+      ["hiBeam"],
+    ],
+  };
+  props.push(["greatFan", 16, 3.45, S, 6.1]);
+  lamps.push({ x: 16, y: 5.2, z: 9, r: 8, i: 0.7, c: [255, 180, 110], hang: true, cone: false });
+  for (const [m, x, y, fa, z] of [
+    ["clothRed", 5.12, 12.5, E, 6.2],
+    ["clothTeal", 26.88, 8.5, Wd, 6.8],
+    ["clothGrey", 26.88, 16.5, Wd, 6.4],
+    ["clothRed", 9.6, 3.14, S, 6.6],
+    ["clothTeal", 22.4, 3.14, S, 7.2],
+  ])
+    props.push([m, x, y, fa, z - fh(x, y)]);
+  const air = (kit, a, at, yaw = 0) => ({ kit, a, at, yaw, room: true, own: true });
+  const YARDM = [
+    air("skybridge", { len: 22, w: 1.4, rods: ROOF - 8.6 }, [5, 17.4, 8.6]),
+    air("skybridge", { len: 22, w: 1.2, rods: ROOF - 11.2, gap: [8.4, 13.2], seed: 3 }, [5, 11, 11.2]),
+    air("skybridge", { len: 22, w: 1, rods: ROOF - 13 }, [5, 7.2, 13]),
+    ...[4.6, 10, 14.6, 20].map(y => air("roofframe", { len: 22 }, [5, y, ROOF])),
+    // the crane: its rail along the hall, the load it never set down
+    air("beam", { len: 19.5, w: 0.5, h: 0.7, c: 4 }, [22.2, 3, ROOF - 2.3], Math.PI / 2),
+    air("hoist", { drop: 2.6, c: 3 }, [22.2, 14.2, ROOF - 2.3], 0.5),
+    // balconies on the west and east fronts and the ducts between them
+    ...[
+      [3.4, 6, 8],
+      [11.2, 4.5, 8],
+      [6.4, 7, 10],
+      [16.6, 5, 10],
+      [12, 5.2, 12],
+    ].map(([y, len, z], i) => air("balcony", { len, seed: i + 1 }, [5, y + len, z], -Math.PI / 2)),
+    ...[
+      [8, 5, 8],
+      [18.6, 4, 8],
+      [3.2, 6, 10],
+      [12.4, 5.5, 10],
+      [6, 6.4, 12],
+    ].map(([y, len, z], i) => air("balcony", { len, seed: i + 11 }, [27, y, z], Math.PI / 2)),
+    air("ducts", { n: 3, h: ROOF - CEIL }, [5, 22.6, CEIL], -Math.PI / 2),
+    air("ducts", { n: 2, h: ROOF - 3.2 }, [6.4, 3, 3.2]),
+    air("ducts", { n: 2, h: ROOF - 3.2 }, [24, 3, 3.2]),
+  ];
+  const YARDL = [
+    [5.7, 6, 9.4, 4, 2.4, AMBER],
+    [5.7, 13.5, 9.4, 4, 2.4, AMBER],
+    [5.7, 9.6, 11.4, 4, 2, AMBER],
+    [5.7, 18.6, 11.4, 4, 2, COLD],
+    [26.3, 10.4, 9.4, 4, 2.4, AMBER],
+    [26.3, 20.4, 9.4, 4, 2, COLD],
+    [26.3, 6, 11.4, 4, 2.2, AMBER],
+    [26.3, 14.6, 11.4, 4, 1.8, AMBER],
+    [11, 17.4, 10, 5, 2.6, WARM],
+    [21, 17.4, 10, 5, 2.6, WARM],
+    [8, 11, 12.6, 5, 2.4, WARM],
+    [23, 11, 12.6, 5, 1.8, [255, 90, 70]],
+    [16, 7.2, 14.2, 7, 2.6, COLD],
+    [16, 14.2, 14, 8, 2.4, COLD],
+    [16, 6, 9.5, 9, 2.2, [255, 180, 110], true],
+    [16, 13, 6, 12, 1.3, WARM, true],
+    [7.6, 6, 6, 8, 8, WARM, true],
+    [24.4, 6, 6, 8, 8, WARM, true],
+  ].map(([x, y, z, r, i, c, far]) => ({ at: [x, y, z], r, i, c, ...(far && { dark: true, bulb: 0.001 }) }));
   // ---- build the level's lists ----
   const rects = [];
   for (let y = 0; y < H; y++) {
@@ -838,12 +949,14 @@
     props,
     grime,
     lamps,
+    high: HIGH,
+    yard: { models: YARDM, lamps: YARDL, amb: 2.2 },
     lights: [...(car.lights || [])],
     floorh: FH,
     setups: [{ name: "The Well", foes: [] }],
     spawn: car.lift.arrive,
     walls: "well",
-    ceil: CEIL,
+    ceil: ROOF,
     ceils, // the lift car and the docks corridor only: the hall's roof is drawn row by row as ever (js/13-walk.js)
     air: { fog: 0, dens: 0.08, fc: [26, 30, 42], hi: 0.14, hr: 0.25, lc: AMBER },
     amb: 1.7,
@@ -876,6 +989,8 @@
     // the open shop doors' rooms (js/13r-inside.js): the door's wall cell, the way into the room, the shop's level, and the colour
     // of its lamps (a palette colour: the unit's own light without its glow), which washes what they light
     insides: [
+      { cell: [15, 0], dir: [0, -1], shop: "bar-stair", full: true, at: -0.5 },
+      { cell: [16, 0], dir: [0, -1], shop: "bar-stair", full: true, at: 0.5 },
       { cell: [10, 2], dir: [0, -1], shop: "shop-pawn", c: 4 },
       { cell: [31, 21], dir: [1, 0], shop: "shop-store", c: 7 },
       { cell: [4, 20], dir: [-1, 0], shop: "shop-loan", c: 6 },

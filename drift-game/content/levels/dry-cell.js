@@ -105,7 +105,7 @@
     doorStyle: "frame",
     holds: [[11, 9, 0]], // the toilets: shut
     locks: [{ x: 11, y: 9, tier: 1, key: "dryKey", n: "Toilets" }], // the barkeep keeps the key (js/18wg-hands.js)
-    tiles: { L: [[10, 1]] }, // the patched pane
+    tiles: { L: [[10, 1]], ">": [[0, 6]] }, // the patched pane
     doorTex: { "*": "L" },
     glass,
     ceils: [[2, 6, 3, 6, 1.25]],
@@ -139,6 +139,7 @@
     setups: [{ name: "The Dry Cell", foes: [] }],
     spawn: [2.6, 6.5, 0],
     arrive: [2.6, 6.5, 0], // where you stand coming in from the Well (the door behind you)
+    insides: [{ cell: [0, 6], dir: [-1, 0], shop: "bar-stair-up", full: true }], // behind the door: the stair up (content/views/)
     exits: [{ x: 1.5, y: 6.5, to: "well", n: "The Well", verb: "go out" }], // E on the door: back out to the hall
     walls: "dry",
     ceil: 1.5,

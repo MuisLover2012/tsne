@@ -6,6 +6,19 @@
 // Gunfire draws those who hear it. From behind, Q takes one down silently.
 // how good you are at going unseen, 1 to 10 (a fixed 4 here; the full game raises it with skills)
 const stealthStat = () => stat("stealth", 4);
+// how much your stealth counts: 4 is the plain 1; low stealth (1) makes you seen, heard and slow to choke, high (10) the
+// reverse. hear: how far a guard hears you walk up (crouched: crouch of it; standing still is silent); gain: how fast
+// what it hears fills its meter; seen: a guard who sees a choke knows at once. A choke closes more slowly and carries
+// further at low stealth (13l)
+const SNEAK = { walk: 2.8, crouch: 0.45, gain: 1.8, seen: 4 };
+// a factor from your stealth stat: 1 at stealth 4, a at stealth 1 and b at stealth 10, in a straight line each side
+const sneakBy = (a, b) => {
+  const st = clamp(stealthStat(), 0, 12);
+  return st < 4 ? 1 + ((a - 1) * (4 - st)) / 3 : 1 + ((b - 1) * (st - 4)) / 6;
+};
+// how far a guard hears you moving at a walk (or crouched) on this floor: further at low stealth, close up at high
+const hearReach = () =>
+  SNEAK.walk * (P.cr > 0.5 ? SNEAK.crouch : 1) * sneakBy(1.5, 0.35) * stepCarry(P.x, P.y) * stat("stepNoise", 1);
 // how well you show up to a guard's eyes (P.vis, 13a), with Nerve's darkSpot: the darker the spot, the more it hides you
 // (not a muzzle flash)
 const seenVis = () => (P.flashT > 0 ? P.vis : P.vis * (1 - (1 - stat("darkSpot", 1)) * (1 - P.lit)));
@@ -142,12 +155,11 @@ const PERIPH = { ang: 2.1, rng: 0.5, gain: 0.55 };
 function senseTick(e, d, dt, CH) {
   // darkness hides you: in deep shadow a guard sees you at about a third of the range, and makes you out more slowly
   const vis = seenVis(),
-    st = stealthStat(),
     // what it's busy with: head down at a console or resting it notices less (and in a narrower cone), on watch more;
     // after a body has been found everyone is wary
     fo = (FOCUS[e.task] ?? 1) * (e.wary ? 1.2 : 1),
     cone = e.task === "console" || e.task === "rest" ? 0.7 : e.task === "watch" || e.wary ? 1.2 : 1,
-    rng = (P.cr > 0.5 ? 7 : 12) * vis * (1.12 - st * 0.035) * fo,
+    rng = (P.cr > 0.5 ? 7 : 12) * vis * sneakBy(1.2, 0.65) * fo,
     hz = hazeSight(e.x, e.y, P.ex, P.ey); // smoke or steam hanging between you hides you (05d-haze)
   e.cone = cone; // kept for the sight lines perk (15h)
   let da = Math.atan2(P.ey - e.y, P.ex - e.x) - e.fa;
@@ -167,7 +179,7 @@ function senseTick(e, d, dt, CH) {
     ? (2.4 * (1 - d / rng) + 0.7) *
       (P.run ? 2.6 : 1) *
       (P.cr > 0.5 ? 0.7 : 1) *
-      (1.3 - st * 0.08) *
+      sneakBy(1.35, 0.45) *
       (0.4 + 0.6 * vis) *
       fo *
       hz *
@@ -176,7 +188,18 @@ function senseTick(e, d, dt, CH) {
   // half-seeing you, they turn their head to get a proper look (so you can't hover at the edge of their view)
   if (see && e.sus > 0.25) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.6 + e.sus * 2, dt);
   if (d < 1.1 && P.cr < 0.5 && Math.abs(da) < 1.6 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 2.2);
+  // one who hunts you and stands right over you looks behind what you crouch at
+  if (HOSTILE && d < 1.2 && !P.unseen && los(e.x, e.y, P.x, P.y)) gain = Math.max(gain, 0.9);
   e.seeing = see;
+  // a choke (13l) in plain view: they know at once
+  if (see && GRAB.on) gain = Math.max(gain, SNEAK.seen);
+  // walking up on them: they hear your steps close by (crouching halves it, standing still is silent) and turn to look,
+  // so at low stealth you can't just stroll up behind someone
+  const hr = hearReach();
+  if (!see && P.spd > 0.4 && !P.unseen && d < hr && (d < hr * 0.6 || los(e.x, e.y, P.x, P.y))) {
+    gain = Math.max(gain, SNEAK.gain * (1.15 - d / hr) * fo);
+    if (e.sus > 0.12) turnTo(e, Math.atan2(P.y - e.y, P.x - e.x), 1.2 + e.sus * 3, dt);
+  }
   // running and sliding are loud: heard through walls up close, and round corners a little further off
   const carry = stepCarry(P.x, P.y); // a hard floor in a ringing room carries further than dirt or matting (02b)
   const far = carry * stat("stepNoise", 1); // Infiltration perks: your sprint is heard less far
@@ -296,7 +319,7 @@ function stealthNoise(x, y, r, quiet) {
 // not looking your way
 function takedownTarget() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.held || e.enemy || !unaware(e) || !takedownOk(e)) continue; // not one already in your hands
+    if (e.dead || e.held || e.enemy || !unaware(e) || !takedownOk(e) || !sameFloor(P.x, P.y, e.x, e.y)) continue; // not one already in your hands
     const d = Math.hypot(e.x - P.x, e.y - P.y);
     if (d > 1.3 || ((e.x - P.x) * Math.cos(P.a) + (e.y - P.y) * Math.sin(P.a)) / d < 0.5) continue;
     return e;
@@ -339,13 +362,18 @@ function takedown(e, loud) {
   P.shake = 0.2;
   rumble(250, 0.9, 0.5);
   burst(e.x, e.y, 0.5, 6, [2, 1]);
-  for (const o of ENEMIES)
-    if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 2.6 && los(o.x, o.y, e.x, e.y)) {
+  for (const o of ENEMIES) {
+    if (o.dead || o === e || !los(o.x, o.y, e.x, e.y)) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    // one who was looking right at it saw you do it; others near enough hear the body hit the deck (further at low stealth)
+    if (!HOSTILE && !o.aggro && d < 8 && Math.abs(angDiff(Math.atan2(e.y - o.y, e.x - o.x), o.fa)) < (o.cone || 1)) spotted(o);
+    else if (d < 2.6 * sneakBy(1.5, 0.6)) {
       o.sus = Math.max(o.sus || 0, 0.75);
       o.inv = [e.x, e.y];
       o.invT = 3;
       o.path = null;
     }
+  }
   if (e.role) peopleEvent("kill", e.x, e.y, e, !loud); // the market's people: only those who see it (or hear a loud one)
   toast(loud ? "Takedown." : "Silent takedown.", 1.2);
 }
@@ -364,6 +392,7 @@ function takedownSurvived(e, dx, dy) {
 const finishHP = () => 40;
 // has a guard not seen you (so a strike is a takedown)
 function unaware(e) {
+  if (e.blind > 0) return true; // steam in the face
   if (P.unseen > 1 && !e.role) return true; // invisible (Vanish, 15f): a guard can't know you're there
   if (e.role ? e.state !== "calm" : HOSTILE || e.aggro) return false; // a market person only needs to be going about their day
   let da = Math.atan2(P.y - e.y, P.x - e.x) - (e.fa ?? 0);
@@ -378,7 +407,7 @@ function meleeTarget(r) {
   let best = null,
     bd = r || 1.6;
   for (const e of [...ENEMIES, ...PEOPLE]) {
-    if (e.dead || e.enemy) continue;
+    if (e.dead || e.enemy || !sameFloor(P.x, P.y, e.x, e.y)) continue;
     const dx = e.x - P.x,
       dy = e.y - P.y,
       d = Math.hypot(dx, dy);
@@ -441,7 +470,7 @@ function finishIcons() {
   for (const e of [...ENEMIES, ...PEOPLE]) {
     if (e.dead || e.enemy || !e.rect) continue;
     const d = Math.hypot(e.x - P.x, e.y - P.y);
-    if (d > 2.4 || !canFinish(e) || unaware(e)) continue;
+    if (d > 2.4 || !canFinish(e) || unaware(e) || !sameFloor(P.x, P.y, e.x, e.y)) continue;
     const g = GLY.x,
       sc = 2,
       x0 = (e.rect.scx - (g[0].length * sc) / 2) | 0,
@@ -555,6 +584,14 @@ function barkShow() {
   const half = Math.min(W / 2, 6 + (el.offsetWidth * UIK) / SCALE / 2); // (all of it stays in the picture)
   el.style.left = (r.left + clamp(best.rect.scx, half, W - half) * SCALE) / UIK + "px";
   el.style.top = (r.top + Math.max(24, best.rect.top - 14) * SCALE) / UIK + "px";
+  if (toastT > 0) barkClear(el, $("toast"));
+}
+// a line over a head keeps off the message at the top: just above it
+function barkClear(el, msg) {
+  const a = el.getBoundingClientRect(),
+    b = msg.getBoundingClientRect();
+  if (b.height && a.top < b.bottom + 4 && a.bottom > b.top - 4 && a.left < b.right && a.right > b.left)
+    el.style.top = (b.top - 6) / UIK + "px";
 }
 // the icons over heads: calls, finish marks, the guards' awareness
 function stealthIcons() {
@@ -604,7 +641,7 @@ function stealthIcons() {
 // the stealth meter: how close the guards are to seeing you
 function stealthHud() {
   const el = $("stealth");
-  const on = MODE === "walk" && ENEMIES.some(e => !e.dead);
+  const on = MODE === "walk" && !P.watching && ENEMIES.some(e => !e.dead); // (watching: it would lie over the very thing you look at, 18zd)
   if (!on) {
     el.style.display = "none";
     return;

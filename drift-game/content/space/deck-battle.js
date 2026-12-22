@@ -108,14 +108,14 @@ const DECK_BATTLE = {
     shake: 0.24,
     light: { r: 23, k: 4.2 },
     list: [
-      { from: 43, to: 52, path: [[30, -150, 60], [48, -50, 26], [54, 0, 12.6], [56, 16, 8.2], [57.5, 31, 5.5], [58, 46, 7.9], [58, 62, 12], [62, 110, 26], [80, 220, 70]] }, // prettier-ignore
-      { from: 60, to: 71, path: [[36, -150, 60], [61, -50, 26], [71, 0, 12.4], [74.5, 16, 7.6], [79.5, 31, 5.5], [85, 46, 7.8], [89, 62, 12.4], [100, 110, 28], [130, 220, 76]] }, // prettier-ignore
+      { from: 58, to: 65, path: [[40, -150, 60], [60, -50, 26], [68, 0, 14], [70, 16, 8], [71.5, 30, 5.6], [73, 40, 14.5], [75, 62, 24], [84, 110, 40], [100, 220, 80]] }, // prettier-ignore
+      { from: 89, to: 97, path: [[60, -150, 60], [88, -50, 26], [98, 0, 13], [101, 16, 7.6], [103, 31, 5.5], [104, 46, 7.9], [105, 62, 13], [112, 110, 28], [140, 220, 76]] }, // prettier-ignore
     ],
   },
   // the raiders that stood parked on either side of the tower
   parked: [
-    { ship: "raider", at: [103, 13.5], fa: 180, go: 2.6, path: [[103, 13.5, 3.6], [101, 14, 8], [86, 20, 12], [52, 29, 13], [2, 31, 30], [-130, 10, 90]] }, // prettier-ignore
-    { ship: "raider2", at: [103, 47.5], fa: 180, go: 4.4, path: [[103, 47.5, 3.6], [101, 47, 8], [84, 43, 13], [48, 37, 17], [0, 40, 40], [-130, 70, 110]] }, // prettier-ignore
+    { ship: "raider", at: [103, 13.5], fa: 180, go: 2.6, path: [[103, 13.5, 3.6], [101, 14, 8], [86, 20, 15], [54, 29, 17], [2, 31, 30], [-130, 10, 90]] }, // prettier-ignore
+    { ship: "raider2", at: [103, 47.5], fa: 180, go: 4.4, path: [[103, 47.5, 3.6], [101, 47, 8], [85, 43, 15], [54, 37, 18], [0, 40, 40], [-130, 70, 110]] }, // prettier-ignore
   ],
   stand: 3.6, // how high the middle of a parked one is
   lift: 4.6, // seconds from the first burn until it is gone
@@ -179,8 +179,8 @@ const DECK_BATTLE = {
   run: { high: 13, back: 18, join: 4, pull: 14, pace: 27, warn: 1.25, late: 0.22, fair: 0.5, w: 3.4, dmg: 35, foe: 60, every: 0.034, rows: 0.26, wild: 0.34 }, // prettier-ignore
   // the one that comes down
   crash: {
-    at: [66, 17],
-    rest: [90, 30],
+    at: [69, 10],
+    rest: [82, 18],
     turn: 20, // degrees it has turned at the end of its slide (or `fa`: where its nose points then); `slew`: how far it swings out on the way
     slew: 34,
     way: [
@@ -207,79 +207,18 @@ const DECK_BATTLE = {
   // stays open on the south side, and none of them ends before the break in the wreck: from the west you see it burn. `half`: how long, wide and high one
   // is, by its middle
   stack: {
-    base: [84, 20, 87, 23],
+    base: [84, 10, 88, 24], // (a whole piece of the second wall: the rest of it goes down with them, 18zea `breach`)
+    high: 8.4,
     half: { box: [2, 1, 0.6], cut: [1, 1, 0.6] },
     list: [
-      {
-        k: "boxGrey",
-        half: "box",
-        at: [86, 21, 0.6, 0],
-        to: [94.2, 19.4, 0.6, 38, 0, 0],
-        go: 3.4,
-        air: 1.25,
-        up: 0.25,
-        spin: [0, 0, 0],
-      },
-      {
-        k: "boxRust",
-        half: "box",
-        at: [86, 23, 0.6, 0],
-        to: [97.4, 22.4, 0.6, 58, 0, 0],
-        go: 3.4,
-        air: 1.5,
-        up: 0.4,
-        spin: [1, 0, 0],
-      },
-      {
-        k: "boxTeal",
-        half: "box",
-        at: [86.1, 21.05, 1.8, 2],
-        to: [101.6, 17.4, 1, -18, 0, 90],
-        go: 3.7,
-        air: 1.5,
-        up: 2.6,
-        spin: [0, 0, 1],
-      },
-      {
-        k: "boxCutA",
-        half: "cut",
-        at: [85, 23, 1.8, 0],
-        to: [87.5, 27.6, 0.6, 205, 0, 0],
-        go: 3.9,
-        air: 2.15,
-        up: 5.4,
-        spin: [0, 1, 1],
-      },
-      {
-        k: "boxCutB",
-        half: "cut",
-        at: [87, 23, 1.8, 0],
-        to: [83.3, 26.7, 1, -46, 0, 90],
-        go: 3.9,
-        air: 2.35,
-        up: 6.4,
-        spin: [1, 0, -1],
-      },
-      {
-        k: "boxGrey",
-        half: "box",
-        at: [85.8, 21.4, 3, 8],
-        to: [94.7, 18.9, 1.8, -24, 0, 0],
-        go: 4.1,
-        air: 1.75,
-        up: 3.4,
-        spin: [0, 1, 0],
-      },
-      {
-        k: "spill",
-        late: 2.2,
-        at: [88.6, 28.9, 0, 24],
-        to: [88.6, 28.9, 0, 24, 0, 0],
-        go: 3.9,
-        air: 2.15,
-        up: 0,
-        spin: [0, 0, 0],
-      },
+      { k: "boxGrey", half: "box", at: [86, 17, 0.6, 0], to: [91.6, 20.8, 0.6, 38, 0, 0], go: 8.6, air: 1.25, up: 0.25, spin: [0, 0, 0] }, // prettier-ignore
+      { k: "boxRust", half: "box", at: [86, 19, 0.6, 0], to: [92.4, 24.2, 0.6, 58, 0, 0], go: 8.6, air: 1.5, up: 0.4, spin: [1, 0, 0] }, // prettier-ignore
+      { k: "boxTeal", half: "box", at: [86.1, 17.05, 1.8, 2], to: [97.4, 18.4, 1, -18, 0, 90], go: 8.8, air: 1.5, up: 2.6, spin: [0, 0, 1] }, // prettier-ignore
+      { k: "boxCutA", half: "cut", at: [85, 19, 1.8, 0], to: [94.6, 11.2, 0.6, 205, 0, 0], go: 9, air: 2.15, up: 5.4, spin: [0, 1, 1] }, // prettier-ignore
+      { k: "boxCutB", half: "cut", at: [87, 19, 1.8, 0], to: [80.2, 6.6, 1, -46, 0, 90], go: 9, air: 2.35, up: 6.4, spin: [1, 0, -1] }, // prettier-ignore
+      { k: "boxGrey", half: "box", at: [85.8, 17.4, 3, 8], to: [92, 20.4, 1.8, -24, 0, 0], go: 9.1, air: 1.75, up: 3.4, spin: [0, 1, 0] }, // prettier-ignore
+      { k: "boxTeal", half: "box", at: [86.2, 19, 3, -3], to: [96, 14.6, 0.6, 80, 0, 0], go: 9.1, air: 1.9, up: 4, spin: [1, 0, 1] }, // prettier-ignore
+      { k: "spill", late: 2.2, at: [89.4, 11.2, 0, 24], to: [89.4, 11.2, 0, 24, 0, 0], go: 9, air: 2.15, up: 0, spin: [0, 0, 0] }, // prettier-ignore
     ],
     // their looks, by their middle; the two halves of the one that is torn apart are open where it tore
     boxes: (() => {
