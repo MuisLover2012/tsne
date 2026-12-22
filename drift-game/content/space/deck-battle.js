@@ -49,21 +49,21 @@ const DECK_BATTLE = {
   dark: 2.35, // the shade of their plates with nothing lighting them (lower is brighter)
   plume: 1.5, // how long a drive burns behind them (cells of the model)
   // "far": where the fight is before it reaches you: which way (degrees on the level's map, and up), how wide and high it lies
-  far: { at: [-33, 13], size: [17, 9], every: 0.24, off: 900 },
+  far: { at: [-30, 27], size: [15, 9], every: 0.1, off: 900 },
   // "lamps": the line of them that rises behind the containers on the north side, and three beams that feel along the deck
   line: {
     n: 5,
     x: [6, 25], // the first, and how far apart
     from: [-120, -6],
     to: [-46, 27],
-    time: 11, // seconds to rise there
+    time: 7, // seconds to rise there
     drift: 1.6, // cells a second along the deck
     beams: [
-      { ship: 1, over: [38, 27], sway: [26, 9], pace: [0.31, 0.47] },
-      { ship: 2, over: [64, 31], sway: [30, 11], pace: [0.23, 0.39] },
-      { ship: 4, over: [90, 28], sway: [22, 12], pace: [0.29, 0.52] },
+      { ship: 1, over: [48, 29], sway: [17, 7], pace: [0.47, 0.71] },
+      { ship: 2, over: [70, 31], sway: [19, 9], pace: [0.41, 0.63] },
+      { ship: 4, over: [92, 29], sway: [15, 11], pace: [0.53, 0.44] },
     ],
-    spot: { wide: 0.075, k: 2.3 }, // half the beam's angle, and how bright its pool is (shades)
+    spot: { wide: 0.08, k: 5.4 }, // half the beam's angle, and how bright its pool is (shades)
   },
   // the big ship's own guns, behind the containers on both sides: they fire in pairs, one pair after another
   guns: {
@@ -92,16 +92,21 @@ const DECK_BATTLE = {
   lift: 4.6, // seconds from the first burn until it is gone
   // small guns that stitch the sky with lines of light: where they stand, how many rounds a second, how long they hold on to one ship
   flak: {
-    at: [[24, -3, 8], [56, -3, 8], [82, -4, 8], [102, -3, 7], [30, 64, 8], [66, 64, 8], [86, 65, 8], [102, 64, 7], [111, 17, 33], [111, 44, 33], [110.5, -1, 14], [110.5, 62, 14]], // prettier-ignore
+    at: [[24, -3, 8], [56, -3, 8], [82, -4, 8], [102, -3, 7], [30, 64, 8], [66, 64, 8], [86, 65, 8], [102, 64, 7], [111, 17, 33], [111, 44, 33], [110.5, -1, 14], [110.5, 62, 14], [110.4, 11, 15], [110.4, 21, 21], [110.4, 40, 21], [110.4, 50, 15],], // prettier-ignore
     rate: 19,
     hold: [0.9, 2],
     rest: [0.3, 1.5],
     bolt: { c: 20, speed: 140, len: 3.4, wide: 0.15 },
   },
+  // what the patrol's rounds do to the tower: seconds between hits, where on its face, how big
+  hits: { every: [0.28, 1.1], x: 110.4, y: [2, 59], z: [9, 34], size: [1.4, 3.4] },
   // the rest of it, out of sight: a glow behind the tower or the containers now and then, that lights the deck from there
   glim: { every: [0.35, 1.3], far: 330, size: [9, 22], k: 0.75 },
   // who fights in the sky all the time: one on a winding way round a point, another on its tail
   dogs: [
+    // these two weave from side to side before the tower, low enough to fill your view on the way to it
+    { of: ["raider2", "patrol"], at: [82, 30, 27], r: [15, 78, 8], w: 0.86, ph: 0.4, flat: true },
+    { of: ["patrol", "raider"], at: [90, 34, 38], r: [12, 96, 9], w: 0.71, ph: 2.6, flat: true },
     { of: ["raider", "patrol"], at: [92, -34, 34], r: [46, 40, 16], w: 0.62, ph: 0 },
     { of: ["raider2", "patrol"], at: [98, 92, 38], r: [50, 42, 18], w: 0.57, ph: 2.1 },
     { of: ["patrol", "raider"], at: [66, 30, 66], r: [80, 70, 20], w: 0.5, ph: 4.2 },
@@ -131,9 +136,25 @@ const DECK_BATTLE = {
   },
   burst: { n: 7, gap: 0.07, every: [0.4, 1.3] }, // how a ship on another's tail fires
   // a run of fire over the deck: how high the boat flies and how far behind its rounds, how fast they walk, what they do
-  run: { high: 13, back: 20, pace: 27, warn: 1.25, w: 3.4, dmg: 35, foe: 60, every: 0.045, spots: 2.1, spotPace: 44 },
+  run: { high: 13, back: 20, pull: 14, pace: 27, warn: 1.25, w: 3.4, dmg: 35, foe: 60, every: 0.045, spots: 2.1, spotPace: 44 },
   // the one that comes down
-  crash: { at: [66, 17], rest: [90, 30], fa: 28, time: 3.1, from: [-150, -92, 70], slide: 2.9, turn: 20, low: 2.55, high: 2.6 },
+  crash: {
+    at: [66, 17],
+    rest: [90, 30],
+    turn: 20, // degrees it has turned at the end of its slide (or `fa`: where its nose points then); `slew`: how far it swings out on the way
+    slew: 34,
+    way: [
+      [190, 74, 30],
+      [110, 36, 12],
+      [44, 9, 1],
+    ], // how it comes down: cells before `at`, above it, to its left
+    time: 3.1, // seconds to fall, and to slide
+    slide: 2.9,
+    low: 1.82, // the middle of its hull over the plates it lies on
+    roll: 0.1,
+    dmg: 30, // to you, if it takes you along
+    under: 1.25, // what hangs lower than this over the deck you cannot walk under
+  },
   trail: { n: 14, every: 0.05 }, // the thin line a ship leaves behind its drives: how many steps, and how often one
   bits: 26, // pieces that fall, at most
 };
