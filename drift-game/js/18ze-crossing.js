@@ -494,6 +494,11 @@ function crossGlare(l, k) {
     for (const [r, al] of B.glare)
       fxBlob(q[0], q[1], q[2] * 0.98, (3 + r * k * k) * RS, B.look, ...B.c, al * l.lv * (0.5 + 0.7 * k));
 }
+// the emergency lamp in your lock: old and uneven, and it sinks while the hatch draws on it
+FLICKER.lock = t => {
+  const low = CROSS.st === "open" ? 0.5 : 1;
+  return low * (0.86 + 0.09 * Math.sin(t * 2.9) * Math.sin(t * 7.3) - (Math.sin(t * 1.7) * Math.sin(t * 5.3) > 0.72 ? 0.3 : 0));
+};
 FLICKER.hunt = () => (CROSS.beams ? 1 : 0); // their lamps up there
 // the deck's lamps: each goes out as the dark comes to it, with a stutter, and stays out (a lamp's `fl`; its `seed`: how far down the deck)
 FLICKER.deck = (t, n) => {
