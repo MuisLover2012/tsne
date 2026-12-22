@@ -4,11 +4,15 @@
 // own space (x forward, y right, z up; the shape of SHIPS in 18p-cutspace) put somewhere at an angle and a size. Every face is
 // painted pixel by pixel from a plate texture (YTEX) in the box's own colour and lit by lamps baked on a grid over it, so a long
 // side has pools of light. Boxes are tested against ZBUF: walls, rails, props and people hide them and are hidden by them.
-//   yard: { models: [{ kit, a | ship | boxes, at: [x, y, z], yaw, scale, room, move }], lamps: [{ at, r, i, c, blink }], amb }
-//   kit: a builder of 13w-yardkit with its settings `a`; ship: a name in SHIPS; room: true: lit by the level's own LAMPS (a thing
-//   in the room), not by the yard's lamps; move: { by: [x, y, z], time, wait } slides it there and back. Heights are the level's
-//   (0 is its lowest floor). A lamp of the yard colours what it lights as the level's lamps do, as far as the level's map goes.
-const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], ex: 0, ey: 0, amb: 2.75 };
+//   yard: { models: [{ kit, a | ship | near | boxes, at: [x, y, z], yaw, scale, room, live, move }], lamps: [{ at, r, i, c, blink }], amb }
+//   kit: a builder of 13w-yardkit with its settings `a`; ship: a name in SHIPS; near: a name in NEAR_SHIPS (content/ships: made to
+//   stand next to, with its own scale; `only` or `less`: just its boxes with that tag, or all but those); room: true: lit by the
+//   level's own LAMPS (a thing in the room), not by the yard's lamps; live: true: those lamps' flicker (`fl`) shows on it too,
+//   and gain: how strongly they light it (1: as they light the room);
+//   move: { by: [x, y, z], time, wait } slides it there and back, { key, by, then } is a leaf that goes `by` and then along
+//   `then` as far as YARD.pose[key] says (0 to 1). Heights are the level's (0 is its lowest floor). A lamp of the yard colours
+//   what it lights as the level's lamps do, as far as the level's map goes.
+const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], ex: 0, ey: 0, amb: 2.75, live: null, pose: {} };
 // ----- the plate textures: 64 x 64 texels, four variants, and copies half the size down to 4; c: the texel's colour (255: the
 // box's own), s: darker or lighter, a: how solid it is (0 to 1: a lattice's far copies thin out) -----
 const YTEX = {};
@@ -174,9 +178,9 @@ function yardMips(c, s, a, w = 64, h = 64) {
   });
 }
 // ----- building: the level's models as faces in the world, each with its grid of light -----
-// the lamps that light things in the room, with their heights in the level: [x, y, z, reach, strength]
-function yardRoomLamps() {
-  return LAMPS.filter(l => !l.off && !l.dead && l.i > 0).map(l => {
+// the lamps that light things in the room (those that pass `some`), with their heights in the level: [x, y, z, reach, strength]
+function yardRoomLamps(some = () => true) {
+  return LAMPS.filter(l => !l.off && !l.dead && l.i > 0 && some(l)).map(l => {
     const c = (l.y | 0) * MW + (l.x | 0),
       fl = FHV0(c);
     return [l.x, l.y, l.z != null ? fl + l.z : (CUR.ch ? CUR.ch[c] : CUR.ceil || 1) - 0.1, l.r * 1.5, l.i * 1.1];
@@ -227,10 +231,27 @@ function yardPicture(pic, b, k) {
     }
   return [yardMips(c, s, a, w, h)];
 }
+// faces lit by groups of lamps that come and go: each face keeps a grid a group (none where it doesn't reach)...
+function yardGroups(faces, groups) {
+  for (const f of faces)
+    f.gs = groups.map(l => {
+      const g = yardGrid(f, l);
+      return g.some(v => v > 0.01) ? g : null;
+    });
+}
+// ...and their light now is the sum of them, each at its strength `lit` (0 to 1)
+function yardMix(faces, lit) {
+  for (const { g, gs } of faces) {
+    g.fill(0);
+    for (let k = 0; k < gs.length; k++) if (gs[k] && lit[k] > 0) for (let i = 0; i < g.length; i++) g[i] += gs[k][i] * lit[k];
+  }
+}
+// the boxes of a ship made to stand next to: all of them, or `only` the ones with a tag, or all `less` those
+const nearBoxes = m => NEAR_SHIPS[m.near].boxes.filter(b => (m.only ? b[7] === m.only : !m.less || b[7] !== m.less));
 // one model's boxes as faces in the world
 function yardFaces(m, lamps) {
-  const M = m.kit ? YARD_KIT[m.kit](m.a || {}) : m.ship ? SHIPS[m.ship].boxes : m.boxes,
-    k = m.scale || 1,
+  const M = m.kit ? YARD_KIT[m.kit](m.a || {}) : m.ship ? SHIPS[m.ship].boxes : m.near ? nearBoxes(m) : m.boxes,
+    k = m.scale || (m.near && NEAR_SHIPS[m.near].scale) || 1,
     co = Math.cos(m.yaw || 0),
     si = Math.sin(m.yaw || 0),
     AX = [[co, si, 0], [-si, co, 0], [0, 0, 1]], // prettier-ignore
@@ -286,9 +307,38 @@ function yardBuild() {
       l.dark ? 15 : l.c[0] > l.c[2] ? 20 : 28,
     ];
   });
-  YARD.faces = [...Y.models, { boxes: bulbs, at: [0, 0, 0] }].flatMap(m => yardFaces(m, m.room ? room : out));
+  YARD.faces = [...Y.models, { boxes: bulbs, at: [0, 0, 0] }].flatMap(m => yardFaces(m, m.live ? [] : m.room ? room : out));
+  yardLiveBuild();
   YARD.ex = Infinity;
   YARD.lmc = null;
+}
+// models lit by the room's lamps as they flicker or wake (`live`): the steady lamps, and a group for each lamp with a beat of its own
+function yardLiveBuild() {
+  const faces = YARD.faces.filter(f => f.m.live);
+  YARD.live = null;
+  if (!faces.length) return;
+  const beats = [];
+  for (const l of LAMPS) if (l.fl && !beats.some(b => b[0] === l.fl && b[1] === lampSeed(l))) beats.push([l.fl, lampSeed(l)]);
+  yardGroups(faces, [
+    yardRoomLamps(l => !l.fl),
+    ...beats.map(([fl, n]) => yardRoomLamps(l => l.fl === fl && lampSeed(l) === n)),
+  ]);
+  for (const f of faces) if (f.m.gain) for (const g of f.gs) if (g) for (let i = 0; i < g.length; i++) g[i] *= f.m.gain;
+  // a lamp's own lens (a box whose look is its flicker's name and seed, "b4wake 3") glows only while it does
+  const lens = [];
+  for (const [k, b] of beats.entries()) for (const f of faces) if (f.look === b.join(" ")) lens.push([f, k + 1, f.c]);
+  YARD.live = { faces, beats, lens, key: "" };
+}
+// their light this frame, worked out again only when a lamp has changed enough to see
+function yardLiveLight() {
+  const V = YARD.live;
+  if (!V) return;
+  const lit = [1, ...V.beats.map(([fl, n]) => (FLICKER[fl] ? FLICKER[fl](TIME, n) : flick))],
+    key = lit.map(v => Math.round(v * 24)).join();
+  if (key === V.key) return;
+  V.key = key;
+  yardMix(V.faces, lit);
+  for (const [f, k, c] of V.lens) f.c = lit[k] > 0.5 ? c : 15;
 }
 // the colours of the yard's lamps on the level's colour map (04a-light), over the solid cells outside
 function yardHues() {
@@ -306,10 +356,19 @@ function yardHues() {
   }
   LMC.dirty = true;
 }
-// where a moving model is now: how far along its slide
+// where a moving model is now, 0 to 1 of its slide: there and back by the clock, or a leaf as far as YARD.pose has it open: first
+// `by`, then along `then`
 function yardMove(m) {
   const v = m.move;
   if (!v) return 0;
+  if (v.key) {
+    const u = YARD.pose[v.key] || 0,
+      a = clamp(u / 0.3, 0, 1),
+      b = clamp((u - 0.3) / 0.7, 0, 1);
+    v.lift = v.lift || v.by; // (what `by` was in the level: from here on it holds where the leaf is)
+    v.by = v.lift.map((q, i) => q * a + v.then[i] * b);
+    return 1;
+  }
   const c = 2 * (v.time + v.wait),
     t = (TIME + (v.phase || 0)) % c,
     half = c / 2,
@@ -348,6 +407,7 @@ function yardDraw() {
     YARD.faces.sort((a, b) => a.far - b.far);
   }
   for (const m of LEVEL.yard.models) m.k = yardMove(m);
+  yardLiveLight();
   yardCam();
   for (const f of YARD.faces) if (f.m.room || box[2] >= 0) yardFace(f);
   yardGlows();

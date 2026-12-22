@@ -5,16 +5,13 @@
 // door opens, and you fly out by hand under a speed limit. The walls push her back when she touches them: sparks, a scrape and
 // a word from the berth's keeper, no damage. Outside, the door closes behind her and the limit is gone (event "berthout").
 // The hall is boxes painted by the yard's painter (13v) from whatever camera looks: through the glass, from behind her, or
-// from outside in at the open mouth. It is built at a person's size (BERTH.s of its cells to a cell of space), in its own frame:
-// x out of the door, y to the right, z up, her middle at 0 0 0. Its lamps are baked in groups, so each group can be turned up and down.
+// from outside in at the open mouth; and it is the same hall you walked through to board her (yard kit "berth", content/levels/
+// berth-four.js). It is built at a person's size (BERTH.s of its cells to a cell of space), in its own frame: x out of the door,
+// y to the right, z up, her middle at 0 0 0. Its lamps are baked in groups, so each group can be turned up and down.
 //   berth: { at: [x, y, z] and yaw (where her middle rests and which way is out), say: { wake, door, wait, bump, clear, clean } }
 const BERTH = {
+  ...LEVELS["berth-four"].hall, // its measures are those of the level you walk through: back, door, half, lo, hi, deck, way, rib
   s: 3.75,
-  back: -22, // the hall's ends, half its width, its floor and its roof
-  door: 52,
-  half: 15,
-  lo: -4.7,
-  hi: 8.3,
   mouth: [13.2, -4.1, 7.5], // the door's opening: half its width, its foot, its head
   leaf: 13.6, // how far a leaf slides
   warm: 2.6, // seconds she takes to wake
@@ -66,72 +63,94 @@ function berthIn(p) {
 }
 
 // ---- the hall, as boxes for the yard's painter: [x0, x1, y0, y1, z0, z1, colour, look, cells to a repeat, picture] ----
-function berthHall() {
-  const { back, door, half, lo, hi, mouth } = BERTH,
+// on foot: the level has the balcony, the stair, the gangway and the catwalk itself (you walk on them), and the tubes strike one
+// rib after another (04l b4wake)
+function berthHall(foot) {
+  const { back, door, half, lo, hi, mouth, rib, deck } = BERTH,
     [mw, m0, m1] = mouth,
     B = [],
     both = (x0, x1, y0, y1, z0, z1, c, look, sc) => B.push([x0, x1, y0, y1, z0, z1, c, look, sc], [x0, x1, -y1, -y0, z0, z1, c, look, sc]); // prettier-ignore
   // the shell: floor, roof, walls with a darker band along their foot
-  B.push([back, door, -half, half, lo - 1, lo, 14, "plate", 4], [back, door, -half - 0.6, half + 0.6, hi, hi + 0.6, 15, "plate", 5]);
+  B.push([back, door, -half, half, lo - 1, lo + (foot ? 0.02 : 0), 14, "plate", 4], [back, door, -half - 0.6, half + 0.6, hi, hi + 0.6, 15, "plate", 5]);
   both(back, door, half, half + 0.6, lo, hi, 14, "plate", 4);
   both(back, door, half - 0.2, half, lo, lo + 1.5, 15, "rib", 1.5);
   // the track she runs out on: a grating between rails, strips of light let into the floor beside it, stripes before the door
-  B.push([back + 3, door - 0.6, -3.6, 3.6, lo, lo + 0.16, 15, "grate", 2.4]);
-  both(back + 3, door - 0.6, 3.6, 4, lo, lo + 0.3, 13, "plate", 2);
+  B.push([back + 14, door - 0.6, -3.6, 3.6, lo, lo + 0.16, 15, "grate", 2.4]);
+  both(back + 14, door - 0.6, 3.6, 4, lo, lo + 0.3, 13, "plate", 2);
   both(back, door - 1, 8.6, 9.4, lo, lo + 0.22, 15, "tank", 1.4); // pipes along the floor
   B.push([door - 4.6, door - 3.4, -mw, mw, lo, lo + 0.04, 4, "hazard", 1.4]);
-  for (let x = back + 5, i = 0; x < door - 2; x += 3.7, i++)
+  for (let x = back + 16, i = 0; x < door - 2; x += rib / 2, i++)
     for (const s of [-1, 1]) B.push([x, x + 1.5, s * 4.7 - 0.13, s * 4.7 + 0.13, lo, lo + 0.1, 27, "run" + i]);
-  // ribs up both walls and a lattice beam over each, a lamp on every other one
-  for (let x = back + 3, i = 0; x < door - 3; x += 7.4, i++) {
+  // ribs up both walls and a lattice beam over each, tubes in a tray under the beam, a flood on every other rib
+  for (let x = back + 3, i = 0; x < door - 3; x += rib, i++) {
+    const tube = foot ? "b4wake " + (i + 1) : "flood";
     both(x - 0.5, x + 0.5, half - 1, half, lo, hi, 15, "plate", 1);
     both(x - 0.7, x + 0.7, half - 1.15, half - 1, lo, hi, 13, "plate", 1.4);
     B.push([x - 0.35, x + 0.35, -half + 1, half - 1, hi - 1.5, hi - 0.1, 14, "truss", 1.4]);
     B.push([x - 0.45, x + 0.45, -half + 1, half - 1, hi - 1.62, hi - 1.5, 13, "plate", 2]);
     both(x - 0.9, x + 0.9, half - 1.7, half - 1.15, 5.1, 5.5, 15, "plate", 1);
-    both(x - 0.8, x + 0.8, half - 1.62, half - 1.25, 4.98, 5.1, i % 2 ? 28 : 15, i % 2 ? "flood" : "plate");
+    both(x - 0.8, x + 0.8, half - 1.62, half - 1.25, 4.98, 5.1, i % 2 ? 28 : 15, i % 2 ? tube : "plate");
     both(x - 0.16, x + 0.16, half - 1.24, half - 1.15, -2.2, -1.5, 18, "small"); // a small red one low on the rib
-    both(x - 0.5, x + 0.5, 2.6, 6.2, hi - 1.86, hi - 1.62, 15, "plate", 1); // tubes in a tray under the beam
-    both(x - 0.14, x + 0.14, 2.9, 5.9, hi - 1.94, hi - 1.86, i % 5 === 3 ? 15 : 28, i % 5 === 3 ? "plate" : "flood");
+    both(x - 0.5, x + 0.5, 2.6, 6.2, hi - 1.86, hi - 1.62, 15, "plate", 1);
+    both(x - 0.14, x + 0.14, 2.9, 5.9, hi - 1.94, hi - 1.86, i % 5 === 3 ? 15 : 28, i % 5 === 3 ? "plate" : tube);
   }
   // a crane rail either side under the beams, pipes and a cable tray along the walls, cases, a rank of dark ports
   both(back + 1, door - 3, 6.6, 7, hi - 2.3, hi - 1.62, 14, "truss", 0.68);
-  both(back, door, half - 0.55, half - 0.1, 2.9, 3.3, 13, "tank", 1.2);
-  both(back, door - 9, half - 0.4, half - 0.1, 2.2, 2.45, 7, "tank", 1);
+  both(back, door, half - 0.55, half - 0.1, 3.4, 3.8, 13, "tank", 1.2);
+  both(back, door - 9, half - 0.4, half - 0.1, 2.9, 3.15, 7, "tank", 1);
   B.push([back, door, half - 0.7, half - 0.05, -1.7, -1.4, 15, "truss", 0.3]);
   for (const [x, w, c, l] of [
+    [-17.6, 3, 3, "rib"],
     [-6, 2.6, 13, "mark"],
     [15.6, 3, 15, "win"],
     [30.4, 2.4, 14, "mark"],
     [38, 3, 3, "rib"],
   ])
     B.push([x, x + w, half - 0.55, half, -0.8, 1.6, c, l, 2.4]);
-  // the catwalk along the north wall at the hatch's height, with its rail
-  B.push([back, 38, -half, -half + 1.7, -1.3, -1.1, 14, "grate", 1.7], [back, 38, -half + 1.7, -half + 1.85, -1.9, -1.1, 13, "truss", 0.8]); // prettier-ignore
-  for (let x = back + 1; x < 38; x += 3.7) B.push([x, x + 0.1, -half + 1.7, -half + 1.8, -1.1, -0.1, 13]);
-  B.push([back, 38, -half + 1.7, -half + 1.8, -0.16, -0.06, 13, "plate", 2], [back, 38, -half + 1.72, -half + 1.78, -0.62, -0.56, 13, "plate", 2]); // prettier-ignore
-  // the keeper's cabin high on that wall by the door, somebody at the desk behind its lit window
-  B.push([38, 46, -half, -half + 1.4, 1.9, 5.7, 15, "plate", 2.4]);
-  const pane = (x, z) => b4WestAt(B4.cabin.y[0] - 0.2 + (x - 38.6) * 0.47, B4.cabin.z[0] - 0.1 + (z - 2.6) * 0.58);
-  B.push([38.6, 45.4, -half + 1.4, -half + 1.45, 2.6, 5, 15, "plate", 2, { d: 1, s: 1, paint: pane, px: 14 }]);
-  B.push([38, 46, -half, -half + 1.7, 5.7, 6, 13, "plate", 2]);
-  // the stern wall with the way up to the docks and the cabin over it, as on foot (04l)
-  const west = (y, z) => b4WestAt(y + 16.5, z + 3.1);
-  B.push([back - 0.6, back, -half, half, lo, hi, 14, "plate", 4], [back, back + 0.05, -8.5, 4.5, -1.1, 6.4, 14, "plate", 4, { d: 0, s: 1, paint: west, px: 10 }]); // prettier-ignore
+  if (!foot) B.push(...berthWalks());
+  // the keeper's cabin on the north wall by the door, where the catwalk ends, somebody at the desk behind its lit window
+  B.push([38, 46, -half, -half + 2.5, deck, deck + 3.6, 15, "plate", 2.4], [38, 46, -half, -half + 2.8, deck + 3.6, deck + 3.9, 13, "plate", 2]); // prettier-ignore
+  const pane = (x, z) => b4CabinAt(B4.cabin.u[0] - 0.2 + (x - 38.6) * 0.47, B4.cabin.z[0] - 0.1 + (z - deck - 0.7) * 0.58);
+  B.push([38.6, 45.4, -half + 2.5, -half + 2.55, deck + 0.7, deck + 3.1, 15, "plate", 2, { d: 1, s: 1, paint: pane, px: 14 }]);
+  // the stern wall with the way up to the docks (its looks: 04l)
+  const west = (y, z) => b4WestAt(y, z - deck);
+  B.push([back - 0.6, back, -half, half, lo, hi, 14, "plate", 4], [back, back + 0.05, -7.5, 2.5, deck, deck + 4.7, 14, "plate", 4, { d: 0, s: 1, paint: west, px: foot ? 32 : 10 }]); // prettier-ignore
   // the frame of the door: striped along its opening, a beacon in each upper corner, a row of small lamps over it
   both(door - 0.7, door + 1.2, mw, half + 0.4, lo, hi, 15, "plate", 2.4);
   both(door - 0.8, door - 0.7, mw, mw + 0.55, lo, hi, 4, "hazard", 1.1);
   B.push([door - 0.7, door + 1.2, -mw, mw, m1, hi, 15, "plate", 2.4], [door - 0.8, door - 0.7, -mw, mw, m1, m1 + 0.5, 4, "hazard", 1.1]); // prettier-ignore
   B.push([door - 0.7, door + 1.2, -mw, mw, lo, m0, 15, "plate", 2.4], [door - 0.8, door - 0.7, -mw, mw, m0 - 0.5, m0, 4, "hazard", 1.1]); // prettier-ignore
-  B.push([door - 1.25, door - 0.7, -half + 0.4, -half + 1.2, 6.2, 7, 20, "beaconN"], [door - 1.25, door - 0.7, half - 1.2, half - 0.4, 6.2, 7, 20, "beaconS"]); // prettier-ignore
+  B.push([door - 1.25, door - 0.7, -half + 0.4, -half + 1.2, 6.2, 7, foot ? 15 : 20, "beaconN"], [door - 1.25, door - 0.7, half - 1.2, half - 0.4, 6.2, 7, foot ? 15 : 20, "beaconS"]); // prettier-ignore
   return B;
 }
+// what you walked on to board her, seen from her now: the balcony at the stern end, the stair down, the platform the gangway draws
+// back to, and the catwalk along the north wall, with their rails (the numbers are the level's: berth-four.js)
+function berthWalks() {
+  const { back, half, deck, way } = BERTH,
+    head = back + 4, // the stair's head and foot
+    foot = head + (deck - way) / 0.375,
+    B = [
+      [back, head, -half, 3.5, deck - 0.2, deck, 14, "grate", 1.7],
+      [head, 38, -half, -half + 2.5, deck - 0.2, deck, 14, "grate", 1.7],
+      [head, 38, -half + 2.4, -half + 2.55, deck - 0.8, deck, 13, "truss", 0.8],
+      [foot, foot + 3, -4.5, -0.5, way - 0.2, way, 14, "grate", 1.7],
+    ],
+    rail = (x0, x1, y, z) => {
+      for (let x = x0 + 0.5; x < x1; x += 3.7) B.push([x, x + 0.1, y - 0.05, y + 0.05, z, z + 1, 13]);
+      B.push([x0, x1, y - 0.05, y + 0.05, z + 0.94, z + 1.04, 13, "plate", 2], [x0, x1, y - 0.03, y + 0.03, z + 0.48, z + 0.54, 13, "plate", 2]); // prettier-ignore
+    };
+  for (let x = head, z = deck - 0.375; x < foot - 0.01; x++, z -= 0.375) B.push([x, x + 1, -3.5, -1.5, z - 0.1, z, 13, "grate", 1]);
+  rail(head, 38, -half + 2.45, deck);
+  return B;
+}
+// the hall as a kit of the yard: the level you board her from stands in it (js/13w-yardkit.js), its door shut
+YARD_KIT.berth = () => [...berthHall(true), ...berthLeaf(-1), ...berthLeaf(1)];
 // one leaf of the door (s: -1 north, 1 south), painted on both sides as the hall's great door is on foot (04l b4DoorAt)
 function berthLeaf(s) {
   const { door, mouth, leaf } = BERTH,
     [, m0, m1] = mouth,
     y0 = s < 0 ? -leaf : 0,
-    at = (y, z, out) => b4DoorAt(16 + ((out ? -y : y) * 11) / mouth[0], ((z - m0) * B4.door.high) / (m1 - m0));
+    at = (y, z, out) => b4DoorAt(((out ? -y : y) * B4.door.half) / mouth[0], ((z - m0) * B4.door.high) / (m1 - m0));
   return [
     [door + 0.1, door + 0.5, y0, y0 + leaf, m0 - 0.4, m1 + 0.4, 14, "plate", 3, { d: 0, s: -1, paint: (y, z) => at(y, z), px: 14 }],
     [door + 0.5, door + 0.9, y0, y0 + leaf, m0 - 0.4, m1 + 0.4, 14, "plate", 3, { d: 0, s: 1, paint: (y, z) => at(y, z, true), px: 10 }],
@@ -146,13 +165,13 @@ const berthClamp = s =>
   ].map(b => (s < 0 ? [b[0], b[1], -b[3], -b[2], ...b.slice(4)] : b));
 // the hall's lamps in their groups: [x, y, z, reach, strength]
 function berthLamps() {
-  const { back, door, half, lo, hi } = BERTH,
+  const { back, door, half, lo, hi, rib } = BERTH,
     floor = [],
     flood = [];
-  for (let x = back + 6; x < door; x += 7.4) floor.push([x, 4.7, lo + 0.5, 6.5, 0.9], [x, -4.7, lo + 0.5, 6.5, 0.9]);
-  for (let x = back + 10.4; x < door - 3; x += 14.8) flood.push([x, half - 2, 4.8, 15, 1.7], [x, 2 - half, 4.8, 15, 1.7]);
-  for (let x = back + 3, i = 0; x < door - 3; x += 7.4, i++) if (i % 5 !== 3) flood.push([x, 4.4, hi - 2.4, 14, 0.9], [x, -4.4, hi - 2.4, 14, 0.9]); // prettier-ignore
-  floor.push([42, -half + 3.4, 3.6, 9, 1]); // out of the keeper's window
+  for (let x = back + 17; x < door; x += rib) floor.push([x, 4.7, lo + 0.5, 6.5, 0.9], [x, -4.7, lo + 0.5, 6.5, 0.9]);
+  for (let x = back + 3 + rib; x < door - 3; x += rib * 2) flood.push([x, half - 2, 4.8, 15, 1.7], [x, 2 - half, 4.8, 15, 1.7]);
+  for (let x = back + 3, i = 0; x < door - 3; x += rib, i++) if (i % 5 !== 3) flood.push([x, 4.4, hi - 2.4, 14, 0.9], [x, -4.4, hi - 2.4, 14, 0.9]); // prettier-ignore
+  floor.push([42, -half + 4.4, BERTH.deck + 1.7, 9, 1]); // out of the keeper's window
   const turn = s => [
     [door - 1.6, s * (half - 1), 6.4, 32, 2],
     [18, s * (half - 1.4), 6.4, 22, 1.2],
@@ -163,7 +182,7 @@ function berthLamps() {
 function berthBuild() {
   const lamps = berthLamps(),
     models = [
-      { boxes: berthHall(), at: [0, 0, 0], room: true },
+      { boxes: berthHall(false), at: [0, 0, 0], room: true },
       { boxes: berthLeaf(-1), at: [0, 0, 0], room: true, id: "door", move: { by: [0, -BERTH.leaf, 0] } },
       { boxes: berthLeaf(1), at: [0, 0, 0], room: true, id: "door", move: { by: [0, BERTH.leaf, 0] } },
       { boxes: berthClamp(-1), at: [0, 0, 0], room: true, id: "clamp", move: { by: [0, -4, -0.6] } },
@@ -171,8 +190,8 @@ function berthBuild() {
     ];
   BTH.models = models;
   BTH.faces = models.flatMap(m => yardFaces(m, []));
+  yardGroups(BTH.faces, lamps);
   for (const f of BTH.faces) {
-    f.gs = lamps.map(l => yardGrid(f, l));
     f.lamp = f.c >= 16 ? f.look : null; // a lamp's own box: lit or not each frame
     f.c0 = f.c;
   }
@@ -194,7 +213,7 @@ function berthLight() {
     run = Math.floor(TIME * 9);
   if (key !== BTH.mix) {
     BTH.mix = key;
-    for (const f of BTH.faces) for (let i = 0; i < f.g.length; i++) f.g[i] = f.gs[0][i] + f.gs[1][i] * BTH.lit[1] + f.gs[2][i] * BTH.lit[2] + f.gs[3][i] * BTH.lit[3]; // prettier-ignore
+    yardMix(BTH.faces, BTH.lit);
   }
   for (const f of BTH.faces) {
     if (!f.lamp) continue;
@@ -229,7 +248,7 @@ function berthDraw() {
   if (BTH.lit[2] > 0.1) glow(door - 1.4, -half + 0.8, 6.6, 4, BTH.lit[2] * 1.4, [255, 170, 70]);
   if (BTH.lit[3] > 0.1) glow(door - 1.4, half - 0.8, 6.6, 4, BTH.lit[3] * 1.4, [255, 170, 70]);
   if (BTH.lit[1] > 0.6)
-    for (let x = BERTH.back + 3, i = 0; x < door - 3; x += 7.4, i++)
+    for (let x = BERTH.back + 3, i = 0; x < door - 3; x += BERTH.rib, i++)
       for (const s of [-1, 1]) {
         if (i % 2) glow(x, s * (half - 1.75), 4.95, 1.8, 0.5 * BTH.lit[1], [190, 212, 255]);
         if (i % 5 !== 3) glow(x, s * 4.4, BERTH.hi - 2, 2.2, 0.32 * BTH.lit[1], [190, 212, 255]);

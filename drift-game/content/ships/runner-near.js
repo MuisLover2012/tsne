@@ -1,8 +1,9 @@
 // ===== Runner Seven, to stand next to =====
 // Her model in space is SHIPS.runner (js/18p-cutspace.js). This is the same ship, same frame and colours, with what you see from a
 // metre away. Boxes are `[x0, x1, y0, y1, z0, z1, colour, tag]` in the ship's own units (x forward, y right, z up; colours from 16 up
-// glow), `scale` cells to a unit. Most of it is written here in the cells of berth four (content/levels/berth-four.js), where she
-// sits with her middle at `mid`, nose east, and turned into the ship's units by `put`. Two fits for the hall: her engine pods are
+// glow), `scale` cells to a unit. Most of it is written here in a person's cells, in a hall where her middle is at `mid`, nose east,
+// the gangway along y 13 to 14 with its floor at z 2, and turned into the ship's units by `put` (in the real hall, content/levels/
+// berth-four.js, all of it is 12 further east and 1.6 higher). Two fits for the hall: her engine pods are
 // 0.1 further out than in space (so the gangway passes), and her wings and pod pylons sit 0.14 higher (so they pass over your head).
 // The hatch leaf is tagged "hatch" (`anim.hatch`: swing it open with pose.hatch, radians).
 globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};

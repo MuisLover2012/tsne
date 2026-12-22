@@ -316,6 +316,10 @@ function drawWorldSprites() {
 // floors and ceilings, row by row: tiled textures lit by the lightmap, with parallax depth up close; far-overhead ceilings in tall places
 // the floors and ceilings in the rows the walls left open (rx0..rx1, ry0..ry1: the rays at the screen's left and right edges)
 function drawFloors(CE, FK, rx0, ry0, rx1, ry1) {
+  if (CUR.shell) {
+    for (let i = 0; i < W * H; i++) if (!COVER[i]) FB[i] = 0; // the yard's hall is painted over this (13v)
+    return;
+  }
   // locals for the shared tables: this runs for every open pixel
   const fb = FB,
     cover = COVER,
@@ -486,7 +490,7 @@ const FHO = (x, y) => (FHV ? fhAt(x, y) - PF : 0);
 // fills the screen rows between the two edges that nothing nearer has taken, lit as drawFloors lights (no parallax)
 function floorSpan(x, rdx, rdy, p0, p1, hr, dk) {
   const hh = CHt - hr;
-  if (hh <= 0.02) return; // a floor above your eyes cannot be seen from here
+  if (hh <= 0.02 || (CUR.shell && hr + PF < 0.01)) return; // a floor above your eyes cannot be seen from here; a `shell` level's pit is the yard's
   const k = hh * FV,
     ya = Math.max(0, Math.ceil(HZ + k / p1), Math.floor(HZ) + 1),
     yb = Math.min(H, Math.ceil(HZ + k / Math.max(p0, 0.01)));
@@ -1003,6 +1007,7 @@ function drawWalls(CE, FK) {
         ZB[x] = perp;
         first = false;
       }
+      if (CUR.shell && t !== "D") break; // (the hall round you is the yard's: 13v)
       if (t === "D" && h > hn + 1) {
         // a door is one cell high; the wall above it is plain wall
         seg(t, perp, wx, hn, hn + 1);
@@ -1011,7 +1016,7 @@ function drawWalls(CE, FK) {
       if (h >= hc) break;
     }
     // depth for what the walls didn't cover: the floor and ceiling take the nearest wall's
-    const zf0 = 1 / ZB[x];
+    const zf0 = CUR.shell ? 0 : 1 / ZB[x];
     for (let y = 0; y < H; y++) if (!COLM[y]) ZBUF[y * W + x] = zf0;
     ZBV[x] = ZB[x];
   }

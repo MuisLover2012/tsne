@@ -189,6 +189,8 @@ const FLICKER = {
     return hsh(n, 5, 41) < 0.35 && hsh(Math.floor(t * 20), 6, 41) < 0.55 ? 0.85 : 0.07;
   },
 };
+// what sets a broken lamp out of step with the others: its own seed, or where it hangs
+const lampSeed = l => l.seed ?? l.x * 0.37 + l.y * 0.61;
 // how much of its light a lamp gives this frame: a broken lamp's fault, the shared flicker (`fl: 1`), or all of it
 function lampLevel(l) {
   return l.bk ? (l.lv ?? 1) : l.fl ? flick : 1;
@@ -196,7 +198,7 @@ function lampLevel(l) {
 // a broken lamp's light this frame: its level from its fault (FLICKER), the change from fully on laid over the map, and a
 // buzz when a buzzing lamp starts a fit near you
 function lampShare(l) {
-  const lv = FLICKER[l.fl](TIME, l.seed ?? l.x * 0.37 + l.y * 0.61),
+  const lv = FLICKER[l.fl](TIME, lampSeed(l)),
     was = l.lv ?? 1;
   l.lv = lv;
   if (lv < 0.5 && was >= 0.5 && l.fl === "buzz" && TIME - (l.sndT ?? -9) > 0.6 && Math.hypot(l.x - P.x, l.y - P.y) < 9) {
