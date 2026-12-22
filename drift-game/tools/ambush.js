@@ -374,30 +374,24 @@ const SHOTS = process.argv.includes("--shots");
     keys.KeyE = false;
     put(111.2);
     keys.KeyW = true;
-    for (let i = 0; i < 9 && LEVEL.id !== "spacer-deck"; i++) run(1);
+    for (let i = 0; i < 9 && LEVEL.id !== AMBUSH_DATA.hold.level; i++) run(1);
     keys.KeyW = false;
   });
-  check(
-    "aboard their ship",
-    await ev(() => MODE === "walk" && LEVEL.id === "spacer-deck" && AMBU.stage === 4 && ENEMIES.length === 7),
-  );
-  check(
-    "a raider's stores, not the demo room's market: no bench to wait on, no benches, table, plants or vending machine",
-    await ev(() => !CUR.things.some(u => /wait/.test(u.a())) && !PROPS.some(p => /^(bench|table|planter|vending)$/.test(p.m))),
-    await ev(() => CUR.things.map(u => u.n)),
-  );
-  await shot("6-deck");
+  check("aboard their ship", await ev(() => MODE === "walk" && LEVEL.id === AMBUSH_DATA.hold.level && AMBU.stage >= 4 && ENEMIES.length > 0));
+  await shot("6-ship");
+  // the way through her is smoke's; here: your hand on the hatch, the hangar tears, and you wake adrift
   await ev(() => {
     for (const e of ENEMIES) ((e.hp = 0), (e.dead = true));
-    run(4);
+    HOSTILE = false;
+    AMBU.got = { man: true, box: true };
+    ambushTry("loose");
+    CUR.things.find(t => t.n === AMBUSH_DATA.loose.hatch.n).f();
+    run(12);
   });
-  check("quiet: one door left, marked", await ev(() => AMBU.stage === 5 && !!ambHoldMark() && holdDoor().hold === 0));
-  await ev(() => {
-    ambFate("both");
-    Object.assign(P, { x: 4.4, y: 21.8 });
-    run(4);
-  });
-  check("the choice: Oru goes ahead to their launch", await ev(() => LAU.st === "go" && lifeOf("hold-go-both").state === "run"));
+  check("the hatch: the hangar comes apart round you, on your own feet", await ev(() => LOOSE.on && LEVEL.id === "loose" && !P.held));
+  await ev(() => run(70, () => LEVEL.id === "loose"));
+  check("adrift: the torn hall, stage 7", await ev(() => LEVEL.id === "adrift" && AMBU.stage === 7));
+  await shot("7-adrift");
   check("no page errors", !errs.length, errs.slice(0, 3));
   await b.close();
   console.log(fails ? fails + " FAILED" : "PASS");

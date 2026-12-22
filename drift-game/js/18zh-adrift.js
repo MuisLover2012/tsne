@@ -110,6 +110,7 @@ function looseBoat(L, D) {
   const B = D.boat;
   if (looseAt(B.at)) {
     hangarSet("gone");
+    for (const k of Object.keys(CUR.nowalk)) if (looseUnder(k)) delete CUR.nowalk[k];
     OPEN.near = looseBoatDraw;
     sfx("tear", 1);
     sfx("clank", 1);
@@ -123,6 +124,12 @@ function looseBoat(L, D) {
   if (looseAt(B.at + B.out)) (openFlash([90, 3, 6], 9, 1.3), sfx("shipblast", 0.6), (P.shake = Math.max(P.shake, 0.25)));
   if (looseAt(D.weak)) L.air = 0.9;
   if (L.t > D.weak && L.t < D.wall) OPEN.curtain = 1 - 0.65 * clamp((L.t - D.weak) / 5, 0, 1);
+}
+// is this cell (its number) one the launch stood on? You can walk there once she is gone
+function looseUnder(k) {
+  const x = (k % MW) - LEVEL.hangar[0],
+    y = ((k / MW) | 0) - LEVEL.hangar[1];
+  return x >= 15 && x <= 22 && y >= 9 && y <= 11;
 }
 // where she is t seconds after her clamps went, and how she lies
 function looseBoatAt(t) {

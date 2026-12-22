@@ -5994,10 +5994,12 @@ hide people
         },
         // and on: the bottle, the door and what you say, the air, the lamp, the mouth
         live = (key, how, answer) => {
+          r[key + "Way"] = [[13.5, 15.5], [22.4, 26.5], [50.4, 17.5]].every(([x, y]) => (navPath(P.x, P.y, x, y) || []).length); // on foot, all of it
           if (how === "trust" && !AMBU.deeds.pilot) use("bottle", 22.4, 26.5);
           put(13.5, 15.5, 13.5, 14);
           step(0.1);
           press(/knock/);
+          step(1.5); // (said through a shut door: it goes on)
           talkSkip();
           const i = TALK.opts.findIndex(o => answer.test(o[0]));
           r[key + "Choice"] = TALK.opts.length >= 3 && i >= 0;
@@ -6016,7 +6018,7 @@ hide people
           said.length = 0;
           put(50.4, 17.5, 60, 17.5);
           step(16);
-          r[key + "End"] = AMBU.ended && questOf("nobody").at === 1 && questDone(QUEST_LOG.find(q => q.id === "ambush")) && said.includes("Wen") && said.includes("Stranger") === AMBU.got.man;
+          r[key + "End"] = AMBU.ended && trackedStep().t === QUESTS.nobody.steps[0][0] && questOf("nobody").at === 1 && questDone(QUEST_LOG.find(q => q.id === "ambush")) && said.includes("Wen") && said.includes("Stranger") === AMBU.got.man;
           return save;
         },
         both = { man: true, box: true };

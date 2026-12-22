@@ -175,6 +175,7 @@ ${him("26.1 21.6 face W")} chat adrift-man
             : "Nobody died on your way in. Oru counted, and there was nothing to count.",
     way = how => () => void adrMet(how);
   addChat("adrift-door", () => ({
+    through: true,
     text: `Who's that? ${heard()}`,
     opts: [
       ...(ADR.bottle

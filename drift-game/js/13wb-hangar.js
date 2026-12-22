@@ -276,7 +276,12 @@ on("built", () => {
 });
 // the gate goes up for you (and stays up while you or your people stand under it), and comes down again behind you; LEVEL.hangarShut holds it down
 on("tick", d => {
-  if (!LEVEL.hangar || LEVEL.torn) return;
+  if (!LEVEL.hangar) return;
+  // torn: the gate is gone, there is only the hole it hung in
+  if (LEVEL.torn) {
+    for (let k = HANGAR.gate[0]; k < HANGAR.gate[1]; k++) yardLeaf("hangar", [LEVEL.hangar[0] - 1, LEVEL.hangar[1] + k], 1);
+    return;
+  }
   const [ox, oy] = LEVEL.hangar,
     y = oy + (HANGAR.gate[0] + HANGAR.gate[1]) / 2,
     near = q => Math.hypot(q.x - ox, q.y - y) < HANGAR.near,

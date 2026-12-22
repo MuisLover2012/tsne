@@ -1,5 +1,5 @@
 // The whole main story played from the start screen as a person would, by a bot (a few minutes; much longer on a busy machine):
-//   node drift-game/tools/story.js [--shots DIR] [--from STAGE] [--fate both|man|box] [--until STAGE] [--easy]
+//   node drift-game/tools/story.js [--shots DIR] [--from STAGE] [--fate both|man|box|none] [--until STAGE] [--easy]
 // It only looks, presses keys, presses E on the prompt that shows, picks answers and shoots. The game's clock is stepped without
 // drawing between pictures. A picture at every change (level, quest step, prompt, voice line, card, fade) and every few seconds,
 // on sheets of 24 in DIR. --from: a checkpoint (the game's own test starts, index.html#ambush=STAGE, or `intro`).
@@ -60,8 +60,9 @@ function installBot(opts) {
   // which stage of the story this is
   B.stage = () => {
     if (LOOKS.on && INTRO.lock === "build") return "0-builder";
-    if (AMBU.stage >= 5 && LEVEL.id === "berth-row") return "9-home";
-    if (typeof LAU !== "undefined" && AMBU.stage >= 5 && LAU.st) return "9-launch";
+    if (AMBU.ended) return "11-over";
+    if (LEVEL.id === "adrift") return "10-adrift";
+    if (LOOSE.on) return "9-loose";
     if (AMBU.stage >= 4) return "8-hold";
     if (AMBU.stage === 3 && LEVEL.id === AMBUSH_DATA.cross.level) return "7-crossing";
     if (AMBU.stage >= 2) return "6-boarded";
@@ -106,7 +107,6 @@ function installBot(opts) {
   };
   // an answer of the talk: the ones that move the story first, then one not tried yet, never the way out while there is more
   const WANT = [/four cells\. here/i, /^whose\?/i, /ten cells\. here/i, /eight\./i, /want something|bangs/i];
-  const FATES = { both: /^both\./i, man: /^him\. the box/i, box: /^the box\. he/i };
   function talk() {
     halt();
     if (!TALK.shown) return (B.readT = 0);
@@ -117,8 +117,7 @@ function installBot(opts) {
     const o = TALK.opts.map(v => v[0]),
       key = TALK.p.name + "|" + TALK.say.text;
     const seen = (B.seenOpt[key] = B.seenOpt[key] || []);
-    let i = o.findIndex(t => FATES[B.fate].test(t));
-    if (i < 0) i = o.findIndex((t, k) => !seen.includes(k) && WANT.some(r => r.test(t)));
+    let i = o.findIndex((t, k) => !seen.includes(k) && WANT.some(r => r.test(t)));
     if (i < 0) i = o.findIndex((t, k) => !seen.includes(k) && !/^(leave|no\.|not now|nothing)/i.test(t));
     if (i < 0) i = o.length - 1;
     seen.push(i);
@@ -303,22 +302,21 @@ function installBot(opts) {
       if (usePrompt()) return (halt(), true);
       return (walk(oru.x, oru.y, 1.6), true);
     }
-    if (AMBU.stage >= 5 && LAU.st === "go") return false; // follow the mark to the hatch
-    if (AMBU.stage >= 5 && LAU.st === "board") {
-      if (usePrompt()) return (halt(), true);
-      const a = AMBUSH_DATA.launch.strap;
-      walk(LAU.held ? a.x : 4.9, LAU.held ? a.y : 33.5, 0.7);
-      return true;
-    }
-    if (AMBU.stage >= 5 && LAU.st && MODE === "ship") {
-      if (LAU.pat && LAU.pat.st === "ask") {
-        hold("KeyW", false);
-        return true;
+    if (LOOSE.on && LEVEL.id === "loose") {
+      // it comes apart: the strap by the post, then what --fate says you hold on to
+      const [x, y] = loosePost(),
+        L = lifeOf("loose-man"),
+        next = ["man", "box"].find(k => AMBU.got[k] && !LOOSE.held[k] && (B.fate === k || B.fate === "both"));
+      if (P.held) return (halt(), true);
+      if (LOOSE.t > 24 && next) {
+        const q = next === "man" ? lifeWhere(L, "man", L.t) : LOOSE.box;
+        look(Math.atan2(q.y - P.y, q.x - P.x));
+        if (promptCB && (next === "man" ? /hand/ : /package/).test(vis("prompt"))) tap("KeyE");
+        return (halt(), true);
       }
-      if (usePrompt()) return true;
-      if (LAU.st === "fly") fly(LAU.pat && LAU.pat.st !== "gone" ? 0.5 : 0);
-      hold("KeyW", LAU.st !== "seat" && !BRG.held);
-      return true;
+      if (LOOSE.t < 15) return (halt(), true);
+      if (promptCB && /strap/.test(vis("prompt"))) tap("KeyE");
+      return (walk(x, y, 0.7), true);
     }
     return false;
   }
@@ -329,7 +327,7 @@ function installBot(opts) {
       MODE,
       "held " + P.held,
       typeof AMBU !== "undefined" ? "ambu " + AMBU.stage : "",
-      typeof LAU !== "undefined" ? "lau " + LAU.st : "",
+      LOOSE.on ? "loose " + LOOSE.t.toFixed(0) : "",
       typeof CROSS !== "undefined" ? "cross " + CROSS.st : "",
       "foes " + ENEMIES.filter(e => !e.dead).length,
     ].join(" ");
@@ -547,7 +545,7 @@ function installBot(opts) {
     was = info;
     const stageT = info.t - (stages.at(-1) || [0, 0])[1];
     if (errs.length) result = "STUCK page error: " + errs[0];
-    else if (/to be continued/i.test(info.card) && /berth/i.test(info.level) && info.stage > "8") result = "PASS";
+    else if (info.stage === "11-over") result = "PASS";
     else if (UNTIL && info.stage.includes(UNTIL)) result = "stopped at --until " + UNTIL;
     else if (info.t - lastChange > 100 || stageT > 420 || info.t > LIMIT)
       result = `STUCK in ${info.stage}, ${info.level} (${info.x},${info.y}), step "${info.step}", prompt "${info.prompt}" ${info.dbg}`;

@@ -129,7 +129,8 @@
         bareDoors: [[13, 14]],
         holds: [[13, 14, 0]],
         ceils: [[11, 10, 15, 14, R + 2.6], [11, AY + 9, AX - 2, AY + 11, R + 3.2]], // prettier-ignore
-        nowalk: [[11, AY + 9], [AX + 34, AY + 8], [AX + 34, AY + 14]], // prettier-ignore
+        // the drops, and in the hall what has come down: the fallen beams and plates you would walk into
+        nowalk: [[11, AY + 9], [AX + 34, AY + 8], [AX + 34, AY + 14], ...[[18, 3], [19, 4], [16, 6], [17, 6], [18, 6], [16, 7], [17, 7], [18, 7], [9, 16], [10, 16], [11, 16], [9, 17], [10, 17], [11, 17], [12, 17], [13, 17], [9, 18], [10, 18], [11, 18], [12, 18], [13, 18]].map(([x, y]) => [AX + x, AY + y])], // prettier-ignore
         open: { quiet: true, world: { fleet: null, concord: null } },
         star: { from: [0.55, -0.7, 0.46], k: 1.15, cold: true }, // no sun: the far fleet's light, what there is of it
         // the graveyard (js/17yc-wrecks.js): [seed, how long, where from the hall's corner (x out of the mouth, y south, z up), how it lies, how it turns, how it is built]
@@ -185,6 +186,11 @@
   const bottle = [[22.2, 22.56, 27.24, 27.36, 0.5, 0.62, 13, "tank", 0.3], [22.56, 22.62, 27.27, 27.33, 0.53, 0.59, 4], [22.3, 22.34, 27.23, 27.37, 0.49, 0.63, 3]], // prettier-ignore
     kit = [[19.55, 19.85, 27.05, 27.25, 0, 0.42, 14, "plate", 0.4], [19.58, 19.82, 27.08, 27.24, 0.42, 0.56, 13], [19.57, 19.83, 27.07, 27.25, 0.56, 0.6, 2]]; // prettier-ignore
   whole.yard.models.push(part(bottle, { takes: "bottle" }), part(kit, { takes: "kit" }), part(stump), part(room), part(tongue), part([[13, 14, 14.42, 14.56, 0, 2.1, 13, "plate", 0.9], [13.3, 13.7, 14.4, 14.58, 1.3, 1.6, 0], [13.1, 13.2, 14.38, 14.6, 0.9, 1.1, 4, "hazard", 0.3]], { move: { key: "stump", by: [0.06, 0, 0], then: [0.92, 0, 0] } })); // prettier-ignore
+  // the tongue starts in the mouth's own line: nothing stands in your way there
+  whole.tiles.Z = whole.tiles.Z.filter(([, y]) => y < AY + 8 || y > AY + 14);
+  // the launch is long gone from her rails: only where they stand up bent you cannot walk
+  whole.nowalk = whole.nowalk.filter(([x, y]) => !(x >= AX + 15 && x <= AX + 22 && y >= AY + 9 && y <= AY + 11));
+  for (const [x0, x1, y] of [[17, 20, 9], [21, 22, 10], [15, 19, 11]]) for (let x = x0; x <= x1; x++) whole.nowalk.push([AX + x, AY + y]); // prettier-ignore
   // the hall's own lamps are dead: only what has a cell of its own is left (js/18zi-stranded.js)
   whole.lamps = whole.lamps.filter(l => l.fl !== "curtain" && l.fl !== "boat" && !(l.fl === "hangar" && l.seed < 5));
   addLevel(whole);

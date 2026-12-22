@@ -66,7 +66,11 @@ function ambQuest(on) {
         where: holdWhere,
       },
       { t: D.steps.way, done: () => AMBU.stage >= 6 || inHangar(), where: holdWayOut },
-      { t: D.steps.launch, done: () => AMBU.stage >= 6, where: holdWayOut },
+      {
+        t: D.steps.launch,
+        done: () => AMBU.stage >= 7 || LOOSE.on,
+        where: () => (LEVEL.id === "loose" ? hangarSpot(HANGAR.hatch) : holdWayOut()), // (a save made as it came apart: at her hatch again)
+      },
       { t: D.steps.hold, done: () => AMBU.stage >= 7, where: () => (looseHere() && LOOSE.t > 12 && LOOSE.t < 24 ? hangarSpot(HANGAR.posts[2]) : null) },
       { t: D.steps.left, done: () => AMBU.stage >= 7 && (ADR.knock || !!AMBU.deeds.wen) },
       { t: D.steps.knock, done: () => !!AMBU.deeds.wen, where: () => adrMark("door") },
