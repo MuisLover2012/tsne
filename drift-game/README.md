@@ -93,10 +93,13 @@ also be built with its own arm table (`voxPerson(o, name, arms)`), which is how 
 `belly` (0 none, the default; 1 round; 2 big) swells the trunk forward and a little wider over the belt, for a heavy man (Hob uses 2 with `build: 2`), and `style: "monk"` is bald on top with a fringe of hair round the sides and back.
 `LOOK` (`10-player.js`) is the base model everyone starts from, so a person only lists what differs: a small head
 (`hs: 0`), heavy brows, a set mouth a shade darker than the skin, and a stiff high collar.
-**Faces** are drawn at twice the detail of the rest (`voxFace`, `voxMarks` in `03-voxels.js`): each eye is one flat black
-block under a heavy brow (sem's choice: no whites, no irises), the nose is only a small bump in plain skin colour, so from in front
-the face stays flat (also sem's choice; `nose` 0 to 2), and the mouth is a dark line over a lip. The dots are
-looked up after the head has turned, so a turned face keeps whole eyes. `skin` is still one of the palette's numbers, but 4, 3, 12, 13
+**Heads** are sculpted in half voxels in a grid of their own (`js/03c-heads.js`: `headSculpt`, kept per look and expression) and
+set into the body turned any way it looks (`paintHead`), so a turned face keeps whole eyes. The skull is rounded, the jaw one of
+`HEAD_FORM`'s shapes, with cheekbones, ears and set-back eyes; everyone but you gets a shape of their own from their look
+(`headCut`), and you keep the one you made. Hair (`headHair`, eleven styles) and beards (`headBeard`) have real volume. Heads shade by
+the way their surface turns, not by voxel sides (`softTurn`, `softShades` in `03-voxels.js`). Each eye is one flat black block under
+a heavy brow (sem's choice: no whites, no irises), the nose only a small bump in plain skin colour (also sem's choice; `nose` 0 to 2),
+and the mouth a dark line over a lip. `skin` is still one of the palette's numbers, but 4, 3, 12, 13
 and 2 (light, brown, pale, ashen, dark) are shown in real skin tones of their own (`SKINT`, `FLESH` in `01-core.js`; colour codes 32 and up).
 
 ## Controls
@@ -1067,8 +1070,9 @@ you, more so if they were close.
 | 02b-acoustics | how places sound: surfaces and rooms (`SURFACES`, `ROOMS`, `deriveRoom`), floors (`FLOORS`, `floorAt`, `footKey`), a level's zones (`spaceBuild`, `roomNow`, `roomBus`), sounds placed in the room and muffled by walls (`soundPlace`), impacts by material (`impactAt`), voices (`liveVoice`). How to add an area or a floor: `SOUND.md` |
 | 02c-mumble | mumble speech: people talk in made-up voiced babble built from the line (`mumble`, `mumblePlan`), vowels (`VOWELS`, the station's own ue, oe, ae), tongues (`ACCENTS`: corp, market, hull), voices (`VOICES`, `voiceFor` from a person's voice, temper, rank and helmet), the typewriter (`typeTimes`). Hear it: `node tools/mumble.js` |
 | 03a-raster | depth buffer, voxel masks, polygon spans and fills, lines and pixels |
-| 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`, `voxHead`; `bodyPose`, worn gear `headGear`, grime `wearAndTear`), `drawVox` |
+| 03-voxels | voxel models, voxel people (`voxPerson` = `voxLegs`, `voxTorso`, `voxArms`; `bodyPose`, grime `wearAndTear`), `drawVox` |
 | 03b-rig | the posable body: a spine that bends and twists and a head that turns (`rigBend`, `rigWarp`), shaped hands (`rigHand`, `HAND_SHAPES`), and touch math: where a model's surface is (`touchSurface`), the arm for a palm on a point (`touchArm`), placing a body by two points (`fitFrame`), measuring a touch (`touchGap`), how far one model cuts into another (`clipDepths`, `bodyPart`). Guides: `ACTING.md`, `ANIMATION.md` |
+| 03c-heads | heads, sculpted finer than the body: `headSculpt` (skull, `headEars`, `headHair`, `headBeard`, `headFace`), a shape per person `headCut`, set into a body with `voxHead`, `headMarks` and `paintHead`; hoods, masks and goggles `headGear` |
 | 04-surfaces | textures (`mk`, `wall`, far copies `shrink`, floor copies `ripMaps`), wall sets (`WV`, `wallTex`), scarred copies of wall textures where walls were shot (`wornTex`), floors and ceilings, and the ceiling lamps. `pickPanel` picks a wall cell's panel (never the same fitting twice in a row), `wallTex` gives the plain plate round a door and behind what hangs on the wall (`hungFaces`), a panel's `up` is what it shows over the ground storey |
 | 04-props | the props placed in levels: placing one (`fitProp`: a prop's footprint, none for `thru` props, `scaledModel`, `propAt`), the model builders (`model`, `crate`, `closetModel`, neon signs), wall dressing (`WALLDRESS`) and every prop model (`PROP_M`) |
 | 04a-light | lamps and light maps: `LAMPS`, baking the light map (`bakeLight`, `bakeMore` a few tiles a frame), this frame's flicker and moving lights (`updLight`), how lit a point is (`lmAt`, `lightAt`), dust in the lamps' light (`makeDust`). The lamps' own colours as a second map (`LMC`, `lampHue`, `lampHues`, numbers in `LAMPC`) |

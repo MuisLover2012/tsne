@@ -186,3 +186,5 @@ Each layer only uses the ones below it.
   the Well and the docks looked the wrong way). A stricter clip measure, and smoke checks every life scene at 4 cm.
 - [x] **Black eyes, a flat face (sem's choice).** Eyes are flat black blocks again under their heavy brows. A shaded nose with
   nostrils was tried and taken out: the nose is a small plain bump.
+- [x] **Heads sculpted in finer voxels.** A rounded skull, a shaped jaw, cheekbones, ears and set-back eyes, a head shape per person
+  (`headCut`), eleven kinds of hair and the beards with volume, and soft shading so a round face shades round (`js/03c-heads.js`).

@@ -59,7 +59,7 @@ function stowOnBody(b, k, n = 1) {
   else l.push({ k, n });
 }
 // a guard's look in a uniform, as raw voxels for the turning render
-const uniformModel = u => voxPerson({ ...LOOK, ...u.look, belt: 15, cy: {} }, "idle").raw;
+const uniformModel = u => voxPerson({ ...LOOK, you: true, ...u.look, belt: 15, cy: {} }, "idle").raw;
 // the space suit a body still wears (a guard's `suit`: a gear id, 18a), as the thing to take off it in place of a uniform
 function bodySuit(b) {
   const g = GEAR[b.suit],

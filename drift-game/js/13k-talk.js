@@ -270,7 +270,7 @@ function endTalk() {
   TALK.p = null;
   document.body.classList.remove("talking");
   $("dlg").style.display = "none";
-  if (cv.requestPointerLock && !padOn()) cv.requestPointerLock();
+  if (!padOn()) takeMouse();
 }
 // while talking the world waits; only the person turns to face you
 function talkFace(dt) {
