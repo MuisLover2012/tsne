@@ -125,7 +125,7 @@
       // runner-launch): its outer door's x, the middle of its floor's y
       shut: 1.1,
       dark: [0.9, 0.5, 0.7, 0.9],
-      lock: [1, 6.5],
+      lock: [11, 4], // her lock's cell inside; you come in facing the way you went
     },
     // aboard: he walks up to the bridge with you (life scene ambush-aboard, content/life/ambush.js); at the helm you sit down and fly
     aboard: {
@@ -314,7 +314,7 @@
     // after the boarding: the guards are the four who stayed; the rest is the level
     ship: {
       level: "runner-boarded",
-      gun: { x: 20.75, y: 7.3, n: "Footlocker", a: "take your sidearm" },
+      gun: { x: 22.0, y: 6.05, n: "Footlocker", a: "take your sidearm" },
       took: "Your sidearm, a charge pack, and the old pistol's weight. Good.",
       // the gun you got in the Well (content/quests/intro-gun.js), packed for the drive
       tookBy: {
@@ -323,7 +323,7 @@
         stolen: "The warden's sidearm, wrapped in a rag, and a charge pack. Someone is missing it. Not your problem now.",
       },
       clear: "Your ship is yours again. Out by the lock, and across their deck.",
-      lock: [2.3, 6.5, Math.PI], // where you stand coming back in through the lock (or after going down out there)
+      lock: [11.5, 6.4, Math.PI / 2], // where you stand coming back in through the lock (or after going down out there)
     },
     // on foot over their open deck, in one of their suits (js/18ze-crossing.js; the level content/levels/their-deck.js; what is said on the
     // radio content/life/their-deck.js). Times in seconds, places in the level's cells
@@ -811,60 +811,57 @@
     // the shot went into her nose: the console is burst open, the seat bent back, the glass starred, the ceiling's rack is down (18zd lays it over
     // your legs) and its cables hang; the desk's chair went aft with everything else that was loose
     props: [
-      ...R.props.filter(p => !["binS", "flightdash", "pilotseat"].includes(p[0]) && !(p[0] === "chairS" && p[1] > 19)),
+      ...R.props.filter(p => !["binS", "flightdash", "pilotseat"].includes(p[0]) && !(p[0] === "chairS" && p[1] > 17)),
       ["dashBurst", 23.72, 6.5, Math.PI],
       ["seatTorn", 22.8, 6.45, 0.25],
-      ["rackDown", 22.1, 7.2, 0.42],
+      ["rackDown", 23.15, 7.3, 1.45],
       ["glassStar", 23.96, 6.5, Math.PI, 0.36],
-      ["cableHang", 22.05, 6.2, Math.PI / 2, 0.62],
-      ["cableHang", 21.7, 6.95, -Math.PI / 2, 0.62],
-      ["floorClutter", 22.3, 5.55, 0.7],
-      ["lowBulk", 21.6, 5.6, Math.PI],
+      ["floorClutter", 22.6, 5.75, 0.7],
     ],
     propScale: { ...R.propScale, dashBurst: 0.7, seatTorn: 0.55 },
     // every fitting is dead (a dark, dusty lens: no white panel glaring in the dark); the boarding scene's emergency light pools red at each
     // of them (STAGE.red: its strength and reach), a few dim pools, and the rest of the ship falls to dark. After the scene the pools stay
     lamps: [
-      ...R.lamps.filter(l => l.c !== R.lamps[R.lamps.length - 1].c).map(l => ({ ...l, dead: true })),
-      { x: 22, y: 6.4, r: 2.3, i: 0.5, c: [255, 50, 40], dead: true },
-      { x: 16.4, y: 6.7, r: 2.5, i: 0.5, c: [255, 50, 40], dead: true },
-      { x: 11.2, y: 6.6, r: 2.3, i: 0.35, c: [255, 50, 40], dead: true },
-      { x: 5.5, y: 6.5, r: 2.5, i: 0.35, c: [255, 50, 40], dead: true },
-      { x: 22.9, y: 6.4, r: 3.4, i: 0.6, c: [190, 210, 255], cone: false, hang: true, fl: "glass" }, // their searchlights, in through the glass
+      ...R.lamps.map(l => ({ ...l, dead: true })),
+      { x: 22, y: 6.4, z: 0.95, r: 2.3, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
+      { x: 18.4, y: 5.9, z: 1.6, r: 2.5, i: 0.5, c: [255, 50, 40], hang: true, dead: true },
+      { x: 14, y: 6.5, z: 2.4, r: 2.6, i: 0.4, c: [255, 50, 40], hang: true, dead: true },
+      { x: 9.5, y: 6.5, z: 1.8, r: 2.4, i: 0.35, c: [255, 50, 40], hang: true, dead: true },
+      { x: 22.9, y: 6.4, z: 0.9, r: 3.4, i: 0.6, c: [190, 210, 255], cone: false, hang: true, fl: "glass" }, // their searchlights, in through the glass
     ],
     setups: [
       {
         name: "Runner Seven, boarded",
         foes: [
-          // the one who bent over you: he stands outside the bridge with his back to you for a while, then goes through the rooms and back
-          boarder("Spacer", 16.6, 6.5, Math.PI, 0, {
+          // the last one in stands by the stair, then looks at the desk and the lockers under the bridge
+          boarder("Spacer", 17.6, 6.4, Math.PI, 0, {
             duties: [
-              { x: 16.6, y: 6.5, fa: Math.PI, kind: "post", t: [18, 22] },
-              { x: 12.62, y: 7.2, fa: Math.PI, kind: "console", t: [12, 16] },
-              { x: 17.3, y: 6.5, fa: 0, kind: "inspect", t: [6, 9] },
+              { x: 17.6, y: 6.4, fa: Math.PI, kind: "post", t: [18, 22] },
+              { x: 18.4, y: 5.7, fa: -Math.PI / 2, kind: "console", t: [12, 16] },
+              { x: 20.2, y: 6.4, fa: 0, kind: "inspect", t: [6, 9] },
             ],
           }),
-          boarder("Spacer", 9.7, 6.3, -Math.PI / 2, 1, {
+          boarder("Spacer", 14.6, 6.0, -Math.PI / 2, 1, {
             duties: [
-              { x: 9.7, y: 6.3, fa: -Math.PI / 2, kind: "console", t: [22, 28] },
-              { x: 11.4, y: 6.3, fa: -Math.PI / 2, kind: "console", t: [8, 10] },
+              { x: 14.6, y: 6.0, fa: -Math.PI / 2, kind: "console", t: [22, 28] },
+              { x: 12.6, y: 6.0, fa: -Math.PI / 2, kind: "console", t: [8, 10] },
             ],
             carry: [["stim", 1]],
           }),
-          boarder("Spacer", 5.5, 6.1, -Math.PI / 2, 2, {
+          boarder("Spacer", 13.5, 7.1, Math.PI / 2, 2, {
             temper: "reckless",
             duties: [
-              { x: 5.5, y: 6.1, fa: -Math.PI / 2, kind: "console", t: [12, 16] },
-              { x: 5.5, y: 6.9, fa: Math.PI / 2, kind: "console", t: [12, 16] },
+              { x: 13.5, y: 7.1, fa: Math.PI / 2, kind: "console", t: [12, 16] },
+              { x: 14.5, y: 7.1, fa: Math.PI / 2, kind: "console", t: [12, 16] },
             ],
             carry: [["decoy", 2]],
           }),
-          boarder("Spacer", 4.5, 5.95, Math.PI, 3, {
+          boarder("Spacer", 9.6, 6.5, Math.PI, 3, {
             heavy: true,
             temper: "steady",
             duties: [
-              { x: 4.5, y: 5.95, fa: Math.PI, kind: "post", t: [5, 7] },
-              { x: 2.6, y: 6.5, fa: Math.PI, kind: "post", t: [40, 60] },
+              { x: 9.6, y: 6.5, fa: Math.PI, kind: "post", t: [5, 7] },
+              { x: 11.5, y: 6.6, fa: -Math.PI / 2, kind: "post", t: [40, 60] },
             ],
             carry: [
               ["vest", 1],
@@ -875,22 +872,10 @@
         ],
       },
     ],
-    spawn: [22.25, 6.05, Math.PI],
+    spawn: [22.05, 6.3, Math.PI],
     chests: [],
     grade: 1,
-    holds: [
-      [14, 6, 1],
-      [18, 6, 1],
-    ], // the hit jammed two of her inner doors open: from the bridge you see down her length into the cabin
-    grime: [
-      ...R.grime,
-      { k: "scorch", wall: [22, 7, "s"], u: 0.7, z: 0.4 },
-      { k: "scorch", wall: [22, 5, "n"], u: 0.6, z: 0.55 },
-      { k: "crack", wall: [21, 7, "s"], u: 0.4, z: 0.7 },
-      { k: "scorch", at: [22.9, 6.5], s: 1.5 },
-      { k: "scorch", at: [21.7, 6.8], s: 0.7 },
-      { k: "scorch", at: [20.4, 6.3], s: 0.5 },
-    ],
+    grime: [...R.grime, { k: "scorch", at: [22.9, 6.5], s: 1.5 }, { k: "scorch", at: [21.7, 6.8], s: 0.7 }],
     fx: [...R.fx, { k: "short", x: 23.3, y: 6.7, z: 0.36, dir: [-0.6, 0.2, 0.7], every: [1.6, 5] }],
     life: "runner-boarded", // the blast and the taking, played round you (content/life/ambush.js)
   });
@@ -907,10 +892,10 @@
     airlock: null, // (no stepping out of the lock into a berth)
     // the console's glow is dark until you wake her; light from outside falls in through the glass (17p: `helm`, `glass`)
     lamps: [
-      ...R.lamps.map(l => (l.x === 23.1 ? { ...l, fl: "helm" } : l)),
-      { x: 22.9, y: 5.9, r: 4.2, i: 0.95, c: [150, 190, 255], cone: false, hang: true, fl: "glass" },
+      ...R.lamps.map(l => (l.console ? { ...l, fl: "helm" } : l)),
+      { x: 22.9, y: 6.1, z: 0.9, r: 4.2, i: 0.95, c: [150, 190, 255], cone: false, hang: true, fl: "glass" },
     ],
-    spawn: [2.4, 6.5, 0],
+    spawn: [11.5, 5.6, Math.PI / 2],
     life: "runner-launch",
   });
 })();

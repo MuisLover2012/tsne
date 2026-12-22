@@ -44,44 +44,39 @@ cast you = look "{'suit':14}" at 3.8 14 hidden name "You"
 // aboard: the lock's inner door opens on her cabin, he goes up it behind you or past you (he waits while you stand in his way)
 addLifeScene(`
 scene ambush-aboard "Aboard Runner Seven"
-cast man = ${AMBUSH_MAN} at 1.86 6.38 face E name "Stranger" voice muffled
-cast pkg = item package at 1.86 6.38
-cast you = look "{'suit':14}" at 2.4 6.5 hidden name "You"
+cast man = ${AMBUSH_MAN} at 11.5 4.72 face S name "Stranger" voice muffled
+cast pkg = item package at 11.5 4.72
+cast you = look "{'suit':14}" at 11.5 5.6 hidden name "You"
 0     man hold pkg cloak
       man feel wary .5
-      door 8 6 open
-      door 14 6 open
-      door 18 6 open
-0.9   door 3 6 open
-3.2   man walk to 3.4 6.5, 6.0 6.5 over 3.2 face E
-6.4   man react lookaround for 2.2
-6.6   say man "You live here." for 1.4
-8.6   say you "When the rent's late." for 1.5
-9     man walk to 13.0 6.5 over 5 face E
-14.2  man look at 12.6 5.4 1.2 over .5
-15.4  man look ahead over .4
-15.6  man walk to 19.2 6.5, 20.6 6.45 over 5.4 face E
-21.2  say man "Where do I sit?" for 1.3
-23    say you "You don't. Hold on to something." for 1.9
-23.4  man look at 22.8 6.5 .62 over .5
-25.4  man look ahead over .5
-26    door 3 6 auto
-      door 8 6 auto
-      door 14 6 auto
-      door 18 6 auto
+      door 11 5 open
+1.6   man walk to 11.5 5.6, 11.7 6.4, 12.6 6.5 over 3 face E
+4.8   man react lookaround for 2.2
+5     say man "You live here." for 1.4
+7     say you "When the rent's late." for 1.5
+7.4   man walk to 14.6 6.55 over 2.2 face E
+9.7   man look at 14.6 5.3 .5 over .5
+11    man look ahead over .4
+11.2  man walk to 16.2 7.45, 20.9 7.5, 21.55 7.1 over 6.4 face E
+12    door 11 5 auto
+17.4  man look at 24 6.5 1 over .5
+17.8  say man "Where do I sit?" for 1.3
+19.6  say you "You don't. Hold on to something." for 1.9
+20    man look at 22.8 6.5 .62 over .5
+22    man look ahead over .5
 `);
 // the ride: he stands at the glass by your seat; each gate waits for you (you wake her, let go, the door opens, you are out, you
 // light the burn, the lamps end, the dark, the drives, they are past you, their lights, what each hit takes). At every gate he stands at ease, looking ahead, so the scene can go
 // on from the last one you passed (skip)
 addLifeScene(`
 scene ambush-ride "The ride"
-cast man = ${AMBUSH_MAN} at 20.6 6.45 face E name "Stranger" voice muffled
-cast pkg = item package at 20.6 6.45
+cast man = ${AMBUSH_MAN} at 21.55 7.1 face E name "Stranger" voice muffled
+cast pkg = item package at 21.55 7.1
 cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
 cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 0     man hold pkg cloak
       man feel wary .5
-0.1   man walk to 21.5 7.0, 22.8 7.12 over 2.4 face E
+0.1   man walk to 22.8 7.12 over 2 face E
 2.6   gate woke
 3.2   man look at 23.6 6.6 .45 over .4
 4.4   man look at 22.8 6.5 .62 over .4
