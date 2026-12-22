@@ -43,44 +43,39 @@ cast you = look "{'suit':14}" at 3.8 14 hidden name "You"
 // aboard: the lock's inner door opens on her cabin, he goes up it behind you or past you (he waits while you stand in his way)
 addLifeScene(`
 scene ambush-aboard "Aboard Runner Seven"
-cast man = ${AMBUSH_MAN} at 1.86 6.38 face E name "Stranger" voice muffled
-cast pkg = item package at 1.86 6.38
-cast you = look "{'suit':14}" at 2.4 6.5 hidden name "You"
+cast man = ${AMBUSH_MAN} at 11.5 4.72 face S name "Stranger" voice muffled
+cast pkg = item package at 11.5 4.72
+cast you = look "{'suit':14}" at 11.5 5.6 hidden name "You"
 0     man hold pkg cloak
       man feel wary .5
-      door 8 6 open
-      door 14 6 open
-      door 18 6 open
-0.9   door 3 6 open
-3.2   man walk to 3.4 6.5, 6.0 6.5 over 3.2 face E
-6.4   man react lookaround for 2.2
-6.6   say man "You live here." for 1.4
-8.6   say you "When the rent's late." for 1.5
-9     man walk to 13.0 6.5 over 5 face E
-14.2  man look at 12.6 5.4 1.2 over .5
-15.4  man look ahead over .4
-15.6  man walk to 19.2 6.5, 20.6 6.45 over 5.4 face E
-21.2  say man "Where do I sit?" for 1.3
-23    say you "You don't. Hold on to something." for 1.9
-23.4  man look at 22.8 6.5 .62 over .5
-25.4  man look ahead over .5
-26    door 3 6 auto
-      door 8 6 auto
-      door 14 6 auto
-      door 18 6 auto
+      door 11 5 open
+1.6   man walk to 11.5 5.6, 11.7 6.4, 12.6 6.5 over 3 face E
+4.8   man react lookaround for 2.2
+5     say man "You live here." for 1.4
+7     say you "When the rent's late." for 1.5
+7.4   man walk to 14.6 6.55 over 2.2 face E
+9.7   man look at 14.6 5.3 .5 over .5
+11    man look ahead over .4
+11.2  man walk to 16.2 7.45, 20.9 7.5, 21.55 7.1 over 6.4 face E
+12    door 11 5 auto
+17.4  man look at 24 6.5 1 over .5
+17.8  say man "Where do I sit?" for 1.3
+19.6  say you "You don't. Hold on to something." for 1.9
+20    man look at 22.8 6.5 .62 over .5
+22    man look ahead over .5
 `);
 // the ride: he stands at the glass by your seat; each gate waits for you (you wake her, let go, the door opens, you are out, you
 // light the burn, the lamps end, the dark, the drives, they are past you, their lights, what each hit takes). At every gate he stands at ease, looking ahead, so the scene can go
 // on from the last one you passed (skip)
 addLifeScene(`
 scene ambush-ride "The ride"
-cast man = ${AMBUSH_MAN} at 20.6 6.45 face E name "Stranger" voice muffled
-cast pkg = item package at 20.6 6.45
+cast man = ${AMBUSH_MAN} at 21.55 7.1 face E name "Stranger" voice muffled
+cast pkg = item package at 21.55 7.1
 cast you = look "{'suit':14}" at 22.75 6.5 hidden name "You"
 cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 0     man hold pkg cloak
       man feel wary .5
-0.1   man walk to 21.5 7.0, 22.8 7.12 over 2.4 face E
+0.1   man walk to 22.8 7.12 over 2 face E
 2.6   gate woke
 3.2   man look at 23.6 6.6 .45 over .4
 4.4   man look at 22.8 6.5 .62 over .4
@@ -192,7 +187,7 @@ cast radio = look "{'suit':14}" at 22.75 6.5 hidden voice radio name "Radio"
 addLifeScene(`
 scene ambush-blast "Taken"
 cast pkg = item package at 22.8 7.12
-cast mug = item tin at 21.4 5.8 1.02
+cast mug = item tin at 21.7 5.9 .02
 cast c1 = ${AMBUSH_G[2]} at 11.5 4.4 face S hidden armed name "Spacer" voice muffled
 cast c2 = ${AMBUSH_G[1]} at 11.5 4.4 face S hidden name "Spacer" voice muffled
 cast c3 = ${AMBUSH_G[0]} at 11.5 4.4 face S hidden armed name "Spacer" voice muffled
@@ -200,7 +195,7 @@ cast c3 = ${AMBUSH_G[0]} at 11.5 4.4 face S hidden armed name "Spacer" voice muf
 cast man = ${AMBUSH_MAN} at 22.4 7.05 face E name "Stranger" voice muffled
 cast radio = look "{'suit':14}" at 12 6.6 hidden voice radio name "Radio"
 # 1. the shot: he goes backwards over the rail and down the hold, and slides to a stop by the hatch; the box ends up a body's length from him
-0     door 11 4 shut
+0     door 11 5 shut
       lights red over .5
       air dark .5 over 1.5
       hit 1.5 from E
@@ -218,7 +213,7 @@ cast radio = look "{'suit':14}" at 12 6.6 hidden voice radio name "Radio"
       sfx thud vol 1.3 at 14.5 6.5
 1.5   sfx clatter vol .8 at 16 7
 1.7   sfx clank vol .6 at 13.8 6.6
-1.9   mug slide to 20.9 6.6 1.02 over 1.6 ease out
+1.9   mug slide to 21.2 7.2 .02 over 1.6 ease out
 2.6   sfx plip vol .5 at 15 7
 # 2. he moves, and calls up the ship for you
 2.9   man body cough at 13 6.5 face E over .18 ease hit
@@ -231,13 +226,13 @@ cast radio = look "{'suit':14}" at 12 6.6 hidden voice radio name "Radio"
 7     say man "They are at the hatch. Runner?" for 1.8
 5.2   boots 21 6.2 to 11.5 5.4 over 5
 # 3. they cut in at the hatch, right beside him
-6     breach 11 4 for 3 from N
-${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 4.6").join("\n")}
+6     breach 11 5 for 3 from N
+${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 5.4").join("\n")}
 9     sfx bang vol 1.1 at 11.5 4.6
-9.1   door 11 4 open over .5
+9.1   door 11 5 open over .5
       sfx hatch vol 1 at 11.5 4.6
-      lamp 11.5 5 1.1 radius 3.4 power 1.5 cold keep
-      smoke 11.5 5.2 .7 for 14 haze
+      lamp 11.6 6 1.1 radius 3.6 power 1.5 cold keep
+      smoke 11.6 6 .7 for 14 haze
 9.2   man body rollover at 13.1 6.47 face E over .55
 9.75  man body crawlL at 13.23 6.45 face E over .65
 10.45 man body crawlR at 13.35 6.45 face E over .65
@@ -248,11 +243,11 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 4.6"
 9.5   c1 at 11.5 4.4 face S
       c1 show
       c1 torch sweep
-      c1 walk to 11.55 5.5, 12.4 5.9, 13.65 5.97 over 2.7 face S
+      c1 walk to 11.5 5.9, 12 6.1, 12.6 5.95, 13.65 5.97 over 2.7 face S
 10.3  c3 at 11.5 4.4 face S
       c3 show
       c3 torch on
-      c3 walk to 11.5 5.6, 11.9 6.75, 12.6 7, 13.67 6.93 over 3 face N
+      c3 walk to 11.5 6.2, 11.9 6.85, 12.6 7, 13.67 6.93 over 3 face N
 12    say man "I carry cargo for the Concord! You know whose!" for 2.4
 13.4  c1 body stoop at 13.63 6.04 face 96 over .55
       c3 body stoop at 13.65 6.83 face 264 over .55
@@ -290,11 +285,11 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 4.6"
 # 5. the box
 14.6  c2 at 11.5 4.4 face S
       c2 show
-      c2 walk to 11.55 5.3, 12.4 5.45, 14.1 5.6, 14.3 6.15, 14.15 6.4 over 4 face 150
+      c2 walk to 11.5 5.9, 12.1 5.8, 12.5 5.5, 14.1 5.55, 14.35 6.1, 14.15 6.4 over 4 face 150
 20.6  c2 take pkg cradle over 1.6
 22    say c2 "It's warm." for .8
 23    say c1 "Then don't wake it." for 1.1
-23.2  c2 walk to 14.2 5.7, 12.5 5.45, 11.6 5.25, 11.5 4.3 over 3.8 face N
+23.2  c2 walk to 14.2 5.65, 12.5 5.5, 12 5.8, 11.5 5.9, 11.5 4.3 over 3.8 face N
 27    c2 hide
 # 6. why the bridge is left for last
 24.4  say c3 "And up front?" for .9
@@ -311,7 +306,7 @@ ${[6.1, 6.6, 7.1, 7.6, 8.1, 8.6].map(t => t + "   sfx cutter vol .7 at 11.5 4.6"
 29.8  c1 walk to 13.1 5.98, 12.45 6.1 over 1.1 face S
       c3 walk to 13.75 6.72 over .8 face W
 31    c1 carry man with c3 over 3.4
-34.5  c1 walk to 12.1 6.5, 11.65 6.1, 11.5 5.4, 11.5 3.6 over 4.4 face N
+34.5  c1 walk to 12 6.55, 11.6 6.2, 11.5 5.6, 11.5 3.6 over 4.4 face N
 38.9  man hide
       c1 hide
       c3 hide
