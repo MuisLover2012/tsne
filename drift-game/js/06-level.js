@@ -169,6 +169,7 @@ function buildRoom() {
     leap: L.leap || 0, // `leap`: the height of the ground of a level whose raised floors are things you can leap onto (13y)
     rise: !!(L.leap || L.tall), // shots and looks mind how high floors are: on a `leap` level, and with `tall` (galleries over a hall)
     fhSeen: null, // the floor heights as they are drawn, where what you walk on is not the same (a bridge over a floor: 18zb)
+    ywalls: L.yardWalls ? yardFloor(L.yardWalls, W, H) : null, // `yardWalls`: cells whose upright sides the yard covers with its own (nothing is painted there)
     yfloor: L.yardFloor ? yardFloor(L.yardFloor, W, H) : null, // `yardFloor`: raised cells the yard draws, top and sides (containers)
     bare: L.bareDoors ? Object.fromEntries(L.bareDoors.map(([x, y]) => [y * W + x, 1])) : null, // `bareDoors`: framed doors the engine draws nothing of (a ship's hatch, drawn with her)
     dtex: {}, // a door with a look of its own (`doorTex`: { "x,y": a WTEX key, "*": for all the rest }; framed: its DOOR_LEAF)

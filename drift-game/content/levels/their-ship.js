@@ -195,7 +195,7 @@
     [29.6, 24],
     [40.4, 24],
   ])
-    lamp(x, y, 1.6, AMBER, 2.4, 9, { fl: "reactor", seed: 1 });
+    lamp(x, y, 1.2, AMBER, 3, 10, { fl: "reactor", seed: 1, unseen: true });
   // lamps on posts on the floor: a line down the middle to the great door
   for (const [x, y] of [
     [14.5, 21.5],
@@ -227,6 +227,42 @@
     ["bedroll", 31.6, 14.2, 0], ["crate", 24.6, 12.7, 0], ["jugs", 36.4, 12.8, 0], ["crate", 66.6, 12.6, 0], ["bedroll", 45.6, 33.8, 0], ["crate", 70.6, 35.2, 0.4],
   ]; // prettier-ignore
   for (const [m, x, y, fa, z] of things) put(m, x, y, fa, z);
+  // ---- the street: a way of worn plates from the west stair to the great door, round both sides of the drum. Along it, back to back, the beds of those
+  // for whom there was no cell, stalls, washing; behind them lanes at least 2 wide. All of it stays clear of where the bridge comes down (x 61 to 65) ----
+  const camp = {
+    // [the row's line, which way it looks]: x and model
+    "21.55 S": [[10.6, "waterTank"], [11.5, "jugs"], [12.8, "campStall"], [15.6, "cageTallA"], [17, "cageBedB"], [21.2, "cargoBox"], [22.4, "cageBedA"], [23.8, "cageBedC"], [25.2, "cageTallB"], [42.6, "cageTallB"], [44, "cageBedA"], [45.7, "campStall"], [49.4, "cageBedC"], [50.8, "cageBedB"], [52.2, "cageTallA"], [53.4, "waterTank"], [67.9, "cargoBox"]],
+    "20.8 N": [[12.6, "cageBedA"], [15.4, "cageBedC"], [16.9, "bundlesA"], [22.6, "cageBedB"], [25.2, "cargoRack"], [42.8, "bundlesB"], [44.4, "cageBedC"], [49.6, "cageTallA"], [51.4, "cageBedA"], [52.8, "crateStack"]],
+    "26.4 N": [[9.2, "bundlesB"], [15.8, "cageBedA"], [17.2, "cageTallB"], [18.6, "bundlesA"], [26.2, "cageBedB"], [27.7, "cageBedC"], [43, "cageBedB"], [44.4, "cageTallA"], [45.7, "barrel"], [52.6, "campStall"], [54.2, "crateStack"], [57.4, "cageBedA"], [58.8, "cageTallB"], [60.2, "cageBedC"], [67.4, "cageBedB"], [68.8, "cageBedA"]],
+    "27.15 S": [[15.8, "cageTallA"], [17.4, "cargoBox"], [26.4, "bundlesB"], [43.2, "cageBedC"], [52.4, "cageBedB"], [57.6, "cargoRackB"], [59.6, "cageBedB"], [68.2, "cageTallA"]],
+    "15.3 S": [[9, "cargoRack"], [13.2, "cargoRackB"], [14.4, "crateStack"], [18, "shelf"], [23.4, "cargoRack"], [45.6, "cargoRackB"], [47.2, "cargoRack"], [51, "shelf"], [60, "cargoRack"], [67.6, "cargoRackB"], [70.2, "shelf"]],
+    "32.7 N": [[23.2, "cargoRackB"], [27.4, "shelf"], [43.8, "cargoRack"], [46.4, "shelf"], [65.8, "cargoRackB"], [68.6, "cargoRack"]],
+  }; // prettier-ignore
+  for (const [line, row] of Object.entries(camp)) {
+    const [y, way] = line.split(" ");
+    for (const [x, m] of row) put(m, x, +y, way === "S" ? S : N);
+  }
+  for (const [m, x, y, fa] of [
+    ["washRack", 11.4, 18.6, 0.1], ["washRack", 24, 18, S + 0.05], ["washRack", 28.4, 27.8, 0], ["washRack", 47.8, 18.8, -0.06], ["washRack", 57.8, 29.6, S], ["washRack", 70.4, 24.6 + 5, S],
+    ["bundlesA", 72.6, 20.2, E], ["bundlesB", 72.8, 21.1, E], ["bundlesA", 72.2, 28.2, E], ["bundlesB", 73, 29.2, Wd], ["crateStack", 72.9, 19.3, 0], ["cart", 71.2, 27.4, 0.4], ["bundlesB", 41.8, 17.6, S], ["bundlesA", 40.8, 30.9, N],
+    ["trolley", 19.6, 20.6, 1.2], ["cargoBox", 57.4, 20.2, 0.2], ["cargoBox", 58.2, 20.6, 0.9], ["bundlesA", 55.2, 20.4, 0.3],
+  ]) put(m, x, y, fa); // prettier-ignore
+  const GRATES = [[9.5, 24.9, 1.6, 0.8], [18.9, 22.6, 1.6, 0.8], [27.4, 23.6, 1.4, 0.9], [41.8, 23.6, 1.4, 0.9], [47, 24.8, 1.6, 0.8], [56.2, 24.6, 1.6, 0.8], [66.4, 22.7, 1.6, 0.8], [19.4, 29.4, 1.4, 0.8], [46.6, 29.8, 1.4, 0.8]], // prettier-ignore
+    EMBER = [255, 128, 66];
+  for (const [x, y, l, w] of GRATES) lamp(x + l / 2, y + w / 2, 0.12, EMBER, 1.5, 2.6, { small: true });
+  const street = {
+    plates: [[6.4, 23, 30, 25], [28.4, 18, 41.4, 19], [28.4, 29, 41.4, 30], [40.2, 23, 73.6, 25], [28.4, 19, 29.4, 23], [28.4, 25, 29.4, 29], [40.4, 19, 41.4, 23], [40.4, 25, 41.4, 29], [19.8, 16.4, 20.8, 22.9], [54.9, 16.4, 55.9, 22.9], [63.6, 25.1, 64.6, 32.6]],
+    hoses: [
+      [[[10.4, 16.4], [10.4, 20.6], [14.6, 20.4], [14.6, 28.8], [16.4, 28.8]], 0.09, 15],
+      [[[26.9, 15.2], [26.9, 32.6]], 0.11, 0],
+      [[[26.7, 15.2], [26.7, 27.9], [22.8, 27.9], [22.8, 32.6]], 0.07, 3],
+      [[[39.8, 25], [46.4, 25.4], [46.4, 32.6]], 0.1, 0],
+      [[[48.4, 15.2], [48.4, 20.2], [48.2, 28.6], [51.4, 28.6]], 0.08, 7],
+      [[[61, 15.2], [61, 32.6]], 0.11, 15],
+    ].map(([p, t, c]) => [p.flatMap((q, i) => (i && q[0] !== p[i - 1][0] && q[1] !== p[i - 1][1] ? [[q[0], p[i - 1][1]], q] : [q])), t, c]),
+    grates: GRATES,
+    poles: [[13.9, 20.9, 2.3], [13.9, 27.2, 2.3], [27.9, 20.9, 2.4], [27.9, 27.2, 2.4], [51.5, 20.9, 2.3], [51.5, 27, 2.3], [66, 20.8, 2.4], [66, 27.2, 2.4]],
+  }; // prettier-ignore
   lamp(58.2, 3.6, 1.35, WARM, 1.9, 5);
   put("pendant", 58.2, 3.6, 0, 1.2);
   lamp(47, 4.2, 1.15, RED, 0.9, 3.5);
@@ -296,6 +332,10 @@
     [25.6, 15, 33, 6.2, 8],
     [47.2, 15, 33, 6, 9],
     [68.3, 15, 33, 6.6, 10],
+    [13.9, 20.9, 27.2, 2.25, 12],
+    [27.9, 20.9, 27.2, 2.35, 13],
+    [51.5, 20.9, 27, 2.25, 14],
+    [66, 20.8, 27.2, 2.35, 15],
   ];
   // the small lights of the people who live here, seen from far off: along the galleries, under them, round the drum
   const bulbs = [];
@@ -310,10 +350,15 @@
     for (let x = x0, i = 0; x < 74; x += 7 + ((x0 * 3 + i++ * 5) % 9))
       if (y < 30 || x < 27 || x > 43)
         bulbs.push({ at: [x, y, z], r: 3, i: 0.8, c: i % 4 === 3 ? COLD : AMBER, bulb: 0.13, size: 0.55 });
-  bulbs.push(
-    { at: [30.9, 24, 1.6], r: 5, i: 1, c: AMBER, bulb: 0.05, size: 3 },
-    { at: [30.9, 24, 4.2], r: 5, i: 1, c: AMBER, bulb: 0.05, size: 3 },
-  );
+  // the drum's slots: each its own small glow, no more than the dust before it lights up
+  for (let k = 0; k < 8; k++)
+    for (const [z, i] of [[1.65, 0.5], [4.2, 0.32]])
+      bulbs.push({ at: [G.drum.at[0] + Math.cos((k * Math.PI) / 4) * 4.12, G.drum.at[1] + Math.sin((k * Math.PI) / 4) * 4.12, z], r: 3, i: 1, c: AMBER, bulb: 0.01, size: 0.42, glow: i }); // prettier-ignore
+  // the cells whose upright sides those faces, the wall over the galleries and the bulkhead cover whole (the piers stand clear of them)
+  const covered = [[6, 14, 75], [19, 11, 25], [32, 11, 39], [54, 11, 74], [6, 33, 26], [43, 33, 74], [20, 36, 26], [43, 36, 49], [64, 36, 74], ...[8, 9, 10].map(y => [3, y, 74]), ...[37, 38, 39].flatMap(y => [[3, y, 26], [43, y, 74]])]
+    .flatMap(([x0, y, x1]) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y, x0 + i, y]))
+    .filter(([x, y]) => !pillars.some(p => p[0] === x && p[1] === y)); // prettier-ignore
+  covered.push([75, 8, 75, 22], [75, 26, 75, 39]);
   const at0 = [0, 0, 0],
     room = { room: true, live: true, gain: 3 },
     BR = G.bridge;
@@ -354,14 +399,17 @@
     holds: [[...SICK, 0], [...CLOSET, 0], ...[23, 24, 25].map(y => [75, y, 0]), [60, 41, 1], [60, 42, 1]],
     props,
     lamps,
+    yardWalls: covered,
     yard: {
+      hides: true,
       models: [
         { kit: "naveribs", a: { g: G, broken: [[40, 1, 4], [56, -1, 6]] }, at: at0, ...room }, // prettier-ignore
         { kit: "navefaces", a: { faces }, at: at0, ...room },
         ...Array.from({ length: 8 }, (_, i) => ({ kit: "navedark", a: { faces, from: i ? 8 + i * 8 : 0, to: i < 7 ? 16 + i * 8 : 80 }, at: at0, ...room, bay: i, off: true })), // prettier-ignore
         { kit: "navewall", a: { g: G, y: 11, s: 1, slots: [1, 2, 0, 1, 2, 1, 0, 2] }, at: at0, ...room },
         { kit: "navewall", a: { g: G, y: 37, s: -1, slots: [2, 0, 1, 1, 0, 2, 1, 1] }, at: at0, ...room },
-        { kit: "navedrum", a: { ...G.drum, roof: G.roof }, at: [...G.drum.at, 0], ...room },
+        ...Array.from({ length: 16 }, (_, k) => ({ kit: "navestave", a: { ...G.drum, k }, at: [...G.drum.at, 0], yaw: (k * Math.PI) / 8, ...room })), // prettier-ignore
+        { kit: "navecrown", a: { ...G.drum, roof: G.roof }, at: [...G.drum.at, 0], ...room },
         ...[[12, 9, "bridge"], [21, 6, "bridgemid"], [27, 9, "bridge"]].map(([y, len, key]) => (
           { kit: "navebridge", a: { len, w: BR.w }, at: [BR.x, y, U], ...room, move: { key, by: [0, 0, -0.4], then: [0, 0, key === "bridge" ? 0.4 - U : -1.5 - U] } })), // prettier-ignore
         { kit: "navefaces", a: { faces: [[12, 1, 26, 32, M, U, 2, 11, 0.5]] }, at: at0, ...room, move: { key: "loose", by: [0, 0, -0.3], then: [0, 0, 0.3 - M] } }, // prettier-ignore
@@ -381,6 +429,7 @@
           ...room,
           move: { key: "grate", by: [0, -0.06, 0], then: [-2.05, 0, 0] },
         },
+        { kit: "navefloor", a: street, at: at0, ...room },
         { kit: "navelines", a: { lines }, at: at0, ...room },
         { kit: "naverails", a: { along, across }, at: at0, ...room },
         { kit: "navebulk", a: { y0: -16, y1: 16, high: 9.5, half: 7, door: [-1, 2, 1.6], roof: G.roof }, at: [75, G.mid, 0], ...room }, // prettier-ignore
@@ -412,5 +461,7 @@
     life: "their-ship",
     acoustics: { room: "concrete", floor: "dockG", size: [72, 32], height: 1 },
   };
-  addLevel(withHangar(level, HX, HY));
+  const whole = withHangar(level, HX, HY);
+  for (const m of whole.yard.models) if (/^hangar|^launch/.test(m.kit)) m.behind = { key: "gate", x: 74.4 }; // (not seen from the hall until its leaf is up)
+  addLevel(whole);
 })();

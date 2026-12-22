@@ -6091,6 +6091,10 @@ hide people
       ambushTry("ship-in");
       step(4);
       r.starts = WRECK.at === 0 && FLICKER.nave(0, 3) === 1;
+      // the street through the camp and round the drum: 2 cells wide, nothing standing in it
+      const lane = [[8, 24, 28.6, 24], [28.9, 24, 28.9, 18.5], [28.9, 18.5, 40.9, 18.5], [28.9, 24, 28.9, 29.6], [28.9, 29.6, 40.6, 29.6], [41, 18.5, 41, 24], [41, 24, 73, 24]]; // prettier-ignore
+      r.street = lane.every(([x0, y0, x1, y1]) => Array.from({ length: 60 }, (_, i) => [x0 + ((x1 - x0) * i) / 59, y0 + ((y1 - y0) * i) / 59]).every(([x, y]) => !PROPS.some(p => Math.abs(p.x - x) < p.hx + 0.9 && Math.abs(p.y - y) < p.hy + 0.9))); // prettier-ignore
+      r.camp = PROPS.filter(p => /^(cageBed|cageTall|campStall|washRack|bundles)/.test(p.m)).length > 30 && YARD_KIT.navestave({ r: 4, high: 14, k: 0 }).length > 8;
       put(60, 10.2);
       holdBridge();
       r.bridge = ARK.high && way(60, 10.2, 63, 37.5);

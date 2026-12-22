@@ -1628,7 +1628,7 @@ function drawVox(m, cx, cy, fa, flash, oz, tilt, darkest = 99) {
   oz = (oz || 0) + FHO(cx, cy); // standing on a floor that is higher or lower than yours
   if (m.lo) {
     const t = INV * (-PY * (cx - CX) + PX * (cy - CY));
-    if (t > 0 && (m.s * FV) / t < 0.5) m = m.lo; // level of detail: a fine voxel under half a pixel
+    if (t > 0 && (m.s * FV) / t < (m.far || 0.5)) m = m.lo; // level of detail: a fine voxel under half a pixel (or `far` of one: a thing made of many small bits)
   }
   const X = m.X,
     Y = m.Y,

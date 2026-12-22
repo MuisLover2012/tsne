@@ -196,7 +196,7 @@ function breakPut() {
   breakBulbs();
 }
 on("reset", breakPut);
-on("newgame", () => Object.assign(WRECK, { at: 0, fallen: {} }));
+on("newgame", () => Object.assign(WRECK, { at: 0, fallen: {}, shook: -9 }));
 saveable(
   "breaking",
   () => ({ at: WRECK.at, fallen: { ...WRECK.fallen } }),

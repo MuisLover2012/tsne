@@ -12,7 +12,8 @@
 //   and gain: how strongly they light it (1: as they light the room);
 //   move: { by: [x, y, z], time, wait } slides it there and back, { key, by, then } is a leaf that goes `by` and then along
 //   `then` as far as YARD.pose[key] says (0 to 1). B: a basis (17a basis3) in place of yaw, for a piece that lies askew; off: left out for now. Heights are the level's (0 is its lowest floor). A lamp of the yard colours
-//   what it lights as the level's lamps do, as far as the level's map goes.
+//   what it lights as the level's lamps do, as far as the level's map goes. behind: { key, x }: it stands behind the leaf `key` and is left out while
+//   that is shut and you are west of x. A box's tenth value may be { only: "x+z-" }: the only sides of it that can be seen.
 const YARD = { of: null, faces: [], lamps: [], glows: [], box: [0, 0, 0, 0], amb: 2.75, live: null, pose: {} };
 // ----- the plate textures: 64 x 64 texels, four variants, and copies half the size down to 4; c: the texel's colour (255: the
 // box's own), s: darker or lighter, a: how solid it is (0 to 1: a lattice's far copies thin out) -----
@@ -125,6 +126,23 @@ function yardMips(c, s, a, w = 64, h = 64) {
     if (v === 2)
       for (let k = 0; k < 9; k++) if (k !== 4) rect(put, 10 + k * 4, 10, 12 + k * 4, 10 + ((rnd() * 4) | 0) + 3, 12, 0.7);
     dirt(put, rnd, 10);
+  });
+  // cloth hung from its top edge: soft folds, a darker hem, a patch or a stripe
+  look("cloth", (put, rnd, v) => {
+    const ph = rnd() * 6;
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 64; x++)
+        put(
+          x,
+          y,
+          -1,
+          Math.sin(x * 0.42 + ph + Math.sin(y * 0.06) * 0.8) * 0.32 +
+            Math.sin(x * 0.19 + ph) * 0.2 +
+            (y > 60 ? 0.5 : y * 0.004) -
+            (y < 2 ? 0.3 : 0),
+        );
+    if (v === 1) (rect(put, 0, 40, 63, 44, 13, 0), rect(put, 0, 48, 63, 49, 13, 0.1));
+    if (v === 2) rect(put, 14, 22, 30, 40, -1, 0.35);
   });
   // a lattice: chords top and bottom, posts and crossing braces, open between them
   look(
@@ -243,9 +261,12 @@ function yardGroups(faces, groups) {
       return g.some(v => v > 0.01) ? g : null;
     });
 }
-// ...and their light now is the sum of them, each at its strength `lit` (0 to 1)
-function yardMix(faces, lit) {
+// ...and their light now is the sum of them, each at its strength `lit` (0 to 1). `was`: the strengths they were mixed at last (a face that none of
+// the changed lamps reaches is left as it is)
+function yardMix(faces, lit, was = []) {
+  const moved = lit.map((v, k) => v !== was[k]);
   for (const { g, gs } of faces) {
+    if (was.length && !gs.some((q, k) => q && moved[k])) continue;
     g.fill(0);
     for (let k = 0; k < gs.length; k++) if (gs[k] && lit[k] > 0) for (let i = 0; i < g.length; i++) g[i] += gs[k][i] * lit[k];
   }
@@ -283,6 +304,7 @@ function yardFaces(m, lamps) {
         const [ua, va] = d === 2 ? [0, 1] : [1 - d, 2], // along the face, and down it (or across, on top)
           lu = size[ua],
           lv = size[va];
+        if (b[9] && b[9].only && !b[9].only.includes("xyz"[d] + (s > 0 ? "+" : "-"))) continue; // (the sides nobody sees)
         if (lu < 0.01 || lv < 0.01 || (two && size[d] > 0.2 && Math.min(lu, lv) < 0.2)) continue; // (a lattice's own edges are open)
         const at = [0, 1, 2].map(q => lo[q] + (q === d && s > 0 ? size[q] : q === va && va === 2 ? size[q] : 0)), // v runs down from the top
           turn = v => [0, 1, 2].map(q => v[0] * AX[0][q] + v[1] * AX[1][q] + v[2] * AX[2][q]),
@@ -355,7 +377,8 @@ function yardLiveLight() {
     key = lit.map(v => Math.round(v * 24)).join();
   if (key === V.key) return;
   V.key = key;
-  yardMix(V.faces, lit);
+  yardMix(V.faces, lit, V.lit);
+  V.lit = lit;
   for (const [f, k, c] of V.lens) f.c = lit[k] > 0.5 ? c : 15;
 }
 // the colours of the yard's lamps on the level's colour map (04a-light), over the solid cells outside
@@ -405,9 +428,29 @@ function yardLeaf(key, [x, y], u, wide = 0.7) {
 const YPICK = Uint8Array.from({ length: 256 }, (_, i) => hsh(i, 3, 77) * 4),
   YTONE = Float32Array.from({ length: 256 }, (_, i) => (hsh(i, 5, 78) - 0.5) * 0.45);
 const YPTS = Array.from({ length: 8 }, () => [0, 0, 0]);
-function yardDraw() {
+let YFIRST = false; // this frame the yard is painted before the walls (level key `yard.hides`)
+// a hall that the yard covers nearly whole goes quicker with its walls and floors painted last, only where nothing of the yard stands before them.
+// Not where you can look out of it (its hangar is open: glass and holes need the walls first)
+function yardIsFirst() {
+  const Y = LEVEL.yard;
+  YFIRST = !!Y && !!Y.hides && Y.models.every(m => !m.behind || (CX < m.behind.x && !(YARD.pose[m.behind.key] > 0)));
+  if (YFIRST) ZBUF.fill(0);
+  return YFIRST;
+}
+// its faces, the nearest first
+function yardPaint() {
   if (YARD.of !== CUR) yardBuild();
   if (YARD.lmc !== LMC) yardHues();
+  for (const m of LEVEL.yard.models) {
+    m.k = yardMove(m);
+    m.shut = !!m.behind && CX < m.behind.x && !(YARD.pose[m.behind.key] > 0);
+  }
+  yardLiveLight();
+  yardCam();
+  for (const f of nearFirst(YARD.faces)) if ((f.m.room || YARD.box[2] >= 0) && !f.m.off && !f.m.shut) yardFace(f);
+}
+function yardDraw() {
+  if (YFIRST) return yardGlows();
   const box = YARD.box,
     glass = CUR.view;
   box[0] = W;
@@ -423,10 +466,7 @@ function yardDraw() {
           if (y < box[1]) box[1] = y;
           box[3] = y;
         }
-  for (const m of LEVEL.yard.models) m.k = yardMove(m);
-  yardLiveLight();
-  yardCam();
-  for (const f of nearFirst(YARD.faces)) if ((f.m.room || box[2] >= 0) && !f.m.off) yardFace(f);
+  yardPaint();
   yardGlows();
   if (box[2] < 0) return;
   for (let y = box[1]; y <= box[3]; y++)
@@ -437,11 +477,43 @@ function yardDraw() {
         else if (ZBUF[i] < VIEWZ[i]) VIEWZ[i] = 0; // a thing of the yard: lit and coloured by its own place
       }
 }
+// the level's props, the nearest first (sorted anew once you have moved a cell), so that what stands close hides what stands behind it
+function propsNear() {
+  const L = (PROPS.near ||= { x: 1e9, y: 0, n: -1, list: [] });
+  if (!LEVEL.yard || !LEVEL.yard.hides) return PROPS;
+  if (L.n !== PROPS.length || Math.hypot(CX - L.x, CY - L.y) > 1) {
+    const d = p => (p.x - CX) ** 2 + (p.y - CY) ** 2;
+    PROPS.near = { x: CX, y: CY, n: PROPS.length, list: [...PROPS].sort((a, b) => d(a) - d(b)) };
+  }
+  return PROPS.near.list;
+}
+// is this prop wholly behind something big of the yard (the drum) or behind other props (level key `yard.hides`): looked up in the depth, on a grid over where it stands
+function yardHides(p) {
+  if (!LEVEL.yard || !LEVEL.yard.hides) return false;
+  const M = p.mm,
+    r = Math.hypot(M.X, M.Y) * M.s * 0.5,
+    tY = INV * (-PY * (p.x - CX) + PX * (p.y - CY));
+  if (tY < 3 + r) return false;
+  const near = 1 / (tY - r),
+    z0 = (p.z || 0) + FHO(p.x, p.y),
+    sx = (W / 2) * (1 + (INV * (DY * (p.x - CX) - DX * (p.y - CY))) / tY),
+    hw = ((r * W) / 2 / Math.hypot(PX, PY)) * near + 1,
+    x0 = Math.max(0, (sx - hw) | 0),
+    x1 = Math.min(W - 1, Math.ceil(sx + hw)),
+    y0 = Math.max(0, (HZ + (CHt - z0 - M.Z * M.s) * FV * (z0 + M.Z * M.s > CHt ? near : 1 / (tY + r))) | 0),
+    y1 = Math.min(H - 1, Math.ceil(HZ + (CHt - z0) * FV * (z0 < CHt ? near : 1 / (tY + r))));
+  if (x0 > x1 || y0 > y1) return true; // (out of the picture)
+  const dx = Math.max(1, Math.min(4, (x1 - x0) / 5)),
+    dy = Math.max(1, Math.min(4, (y1 - y0) / 5));
+  for (let y = y0; y <= y1; y += dy)
+    for (let x = x0, i = (y | 0) * W; x <= x1; x += dx) if (ZBUF[i + (x | 0)] < near) return false;
+  return true;
+}
 // the camera the faces are painted from, so the same painter serves a walk past them and a flight among them. e: the eye in the faces'
 // own cells; a, t, z: what a step from the eye is across (in half pictures), ahead and up; hz: the row straight ahead; fv: pixels to
 // a step up at depth 1; d0 + dx x + dy y: the ray through pixel (x, y); s: cells to a unit of depth; base, fk: the unlit shade and
 // the haze (null: the level's and the yard's own)
-const YC = { e: [0, 0, 0], a: [0, 0, 0], t: [0, 0, 0], z: [0, 0, 1], hz: 0, fv: 1, d0: [0, 0, 0], dx: [0, 0, 0], dy: [0, 0, 0], s: 1, wide: 2, base: null, fk: null }; // prettier-ignore
+const YC = { e: [0, 0, 0], a: [0, 0, 0], t: [0, 0, 0], z: [0, 0, 1], hz: 0, fv: 1, d0: [0, 0, 0], dx: [0, 0, 0], dy: [0, 0, 0], s: 1, wide: 2, base: null, fk: null, fine: 0 }; // prettier-ignore
 const set3 = (v, x, y, z) => ((v[0] = x), (v[1] = y), (v[2] = z));
 // from your eye on foot (13-walkview walkCamera): the picture stays upright and its middle row slides as you look up and down
 function yardCam() {
@@ -452,7 +524,15 @@ function yardCam() {
   set3(YC.d0, DX - PX, DY - PY, HZ / FV);
   set3(YC.dx, (PX * 2) / W, (PY * 2) / W, 0);
   set3(YC.dy, 0, 0, -1 / FV);
-  Object.assign(YC, { hz: HZ, fv: FV, s: 1, wide: 1 + 1 / Math.hypot(PX, PY), base: null, fk: null }); // (the picture's edge is where across = ahead, in units of the camera's plane)
+  Object.assign(YC, {
+    hz: HZ,
+    fv: FV,
+    s: 1,
+    wide: 1 + 1 / Math.hypot(PX, PY),
+    base: null,
+    fk: null,
+    fine: LEVEL.yard.hides ? 0.4 : 0,
+  }); // (the picture's edge is where across = ahead, in units of the camera's plane)
 }
 // from the camera out in space (17-eva EC), for a set of faces that sits at `at` turned as B, s of its cells to a cell of space
 function yardCamSpace(at, B, s, base, fk) {
@@ -474,7 +554,7 @@ function yardCamSpace(at, B, s, base, fk) {
     YC.dy[i] = (-u[i] * s) / fy;
     YC.d0[i] = f[i] * s - (YC.dx[i] * W) / 2 - YC.dy[i] * hz;
   }
-  Object.assign(YC, { hz, fv: fy, s, wide: 1 + w, base, fk });
+  Object.assign(YC, { hz, fv: fy, s, wide: 1 + w, base, fk, fine: 0 });
 }
 // the faces of a set that you can see from the eye (YC.e), by the nearest point of each, so little is painted twice. Worked out again once the
 // eye has moved a cell: what is turned away from you by more than that stays out until then
@@ -516,6 +596,7 @@ function yardFace(f) {
     cs = A[0] * cx + A[1] * cy + A[2] * cz,
     rad = f.rad / YC.s;
   if (ct < -rad || Math.abs(cs) - Math.max(0, ct) > rad * YC.wide) return;
+  if (YC.fine && ct > rad && Math.min(f.lu, f.lv) * YC.fv < YC.fine * (ct - rad)) return; // (a bar far down a great hall, thinner than half a pixel)
   // its corners on the screen
   let c = 0,
     px = 0,
@@ -655,7 +736,7 @@ function yardGlows() {
       y: q[1],
       z: q[2],
       r: Math.min(40 * RS, ((l.size || 0.7) * FV) / q[2] + 1.5 * RS),
-      i: 0.75 / (1 + q[2] * 0.015),
+      i: (l.glow ?? 0.75) / (1 + q[2] * 0.015),
       c: l.c,
       cone: false,
     });
