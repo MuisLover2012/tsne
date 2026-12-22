@@ -27,7 +27,8 @@ Object.assign(FLICKER, {
 function breakBulbs() {
   const dark = breakRow().dark;
   for (const m of LEVEL.yard.models) if (m.bay !== undefined) m.off = !dark.includes(m.bay);
-  for (const l of [...YARD.lamps, ...((LEVEL.yard || {}).lamps || [])]) l.dark = dark.includes(Math.max(0, Math.floor((l.at[0] - 8) / 8))) && l.size < 1;
+  for (const l of [...YARD.lamps, ...((LEVEL.yard || {}).lamps || [])])
+    l.dark = dark.includes(Math.max(0, Math.floor((l.at[0] - 8) / 8))) && l.size < 1;
 }
 // ---- it is struck ----
 function breakQuake() {
@@ -66,10 +67,19 @@ function breakLand(x0, y0, x1, y1, z) {
   crossThud(1.1);
   WRECK.shook = TIME;
   for (let i = 0; i < 26; i++)
-    fxBurst(i % 3 ? "coldgas" : "spark", x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0), z - PF + 0.2, 3, 1.4, 1.6, {
-      dir: [0, 0, 1],
-      spread: 1,
-    });
+    fxBurst(
+      i % 3 ? "coldgas" : "spark",
+      x0 + Math.random() * (x1 - x0),
+      y0 + Math.random() * (y1 - y0),
+      z - PF + 0.2,
+      3,
+      1.4,
+      1.6,
+      {
+        dir: [0, 0, 1],
+        spread: 1,
+      },
+    );
 }
 // one of the things that fall, on its way (u 0 to 1); true once it lies
 const BREAK_FALLS = {
@@ -136,10 +146,17 @@ function breakFires(dt) {
     const d = Math.hypot(x - P.x, y - P.y);
     if (d > 34) continue;
     const st = (WRECK.jets[i] = WRECK.jets[i] || {});
-for (const [j, u, v, k] of [[0, 0, 0, 1], [1, 0.42, 0.1, 0.75], [2, -0.4, -0.16, 0.85], [3, 0.08, -0.4, 0.6]]) // prettier-ignore
+    for (const [j, u, v, k] of [[0, 0, 0, 1], [1, 0.42, 0.1, 0.75], [2, -0.4, -0.16, 0.85], [3, 0.08, -0.4, 0.6]]) // prettier-ignore
       fxJet((st[j] = st[j] || {}), "flame", [x + u, y + v, over(z)], [0, 0, 1], [0, 0, 0], dt, { rate: d < 14 ? 20 : 9, speed: 1.5 * k, spread: 0.2, life: 0.85 * k, size: 2.5 * k }); // prettier-ignore
-    fxJet((st.s = st.s || {}), "smoke", [x, y, over(z) + 0.5], [0.2, 0, 1], [0, 0, 0], dt, { rate: 4, speed: 0.6, spread: 0.4, life: 3, size: 1.5 });
-    if (d < 9 && light++ < 2) DLIGHTS.push({ k: "flash", x, y, r: 4, i: 0.9, lv: 0.6 + 0.25 * Math.sin(TIME * 13 + i), c: [255, 140, 60] });
+    fxJet((st.s = st.s || {}), "smoke", [x, y, over(z) + 0.5], [0.2, 0, 1], [0, 0, 0], dt, {
+      rate: 4,
+      speed: 0.6,
+      spread: 0.4,
+      life: 3,
+      size: 1.5,
+    });
+    if (d < 9 && light++ < 2)
+      DLIGHTS.push({ k: "flash", x, y, r: 4, i: 0.9, lv: 0.6 + 0.25 * Math.sin(TIME * 13 + i), c: [255, 140, 60] });
   }
   for (const [i, [x, y, z, dx, dy]] of D.steam.slice(0, R.steam).entries()) {
     if (Math.hypot(x - P.x, y - P.y) > 24 || Math.sin(TIME * 0.7 + i * 2) < -0.4) continue;

@@ -80,7 +80,16 @@ cast roll = item bundle at 4.75 20.6 0
 0     kesh feel tired .4
       b feel tense .5
       b hold roll chest
-${talkLines(1.6, [["b", "Is it true? They left the masked one alive?"], ["kesh", "In the sick bay. Up here, all the way along the north side. Two on the door."], ["b", "And what he carried?"], ["kesh", "Oru sits by it. Down at the last lamp, on the south side. Won't let anyone touch it."]], 0.4).replace(/\n[^\n]*wait 0.1$/, "")}
+${talkLines(
+  1.6,
+  [
+    ["b", "Is it true? They left the masked one alive?"],
+    ["kesh", "In the sick bay. Up here, all the way along the north side. Two on the door."],
+    ["b", "And what he carried?"],
+    ["kesh", "Oru sits by it. Down at the last lamp, on the south side. Won't let anyone touch it."],
+  ],
+  0.4,
+).replace(/\n[^\n]*wait 0.1$/, "")}
 19.4  b react nod
 19.8  b walk to 4.4 16.2, 4.4 10.4, 9 9.4, 17 9.6 speed 1.5
 30    b hide
@@ -104,17 +113,17 @@ ${cast("wen", "wen", "78.3 26.2 face NW", 'name "Wen" voice woman chat lobby-wen
 scene run-floor "Carrying"
 ${cast("a", "a", "20.6 25.6 face W", 'name "Someone running"')}
 ${cast("b", "c", "23.4 28.6 face E", 'name "Someone running"')}
-cast roll = item bundle at 20.1 25.6 0
+cast roll = item bundle at 20.4 25.6 0
 0     a feel tense .6
       b feel afraid .5
 0.2   a pose crouch over .5
-0.8   a take roll over .9
+0.8   a take roll chest over 1.1
 2     a pose idle over .6
 2.8   a run to 23 29.4, 30 30.6, 44.8 29.4 speed 1.9
 3     b walk to 24.6 27.4 over 1.2 face W
 6     say b "Not that one! The blankets! Take the blankets!" for 2.6
 9     b run to 27.6 30.4, 43.6 28.9 speed 2.1
-16.4  a put roll at 45.3 29.5 0 over 1
+16.4  a put roll at 45.02 29.5 0 over 1.2
 18    a walk to 44.6 28.2 over 1.4 face W
 20    say a "That's everything. That's all of it." for 2
 23    a run to 34 30.8, 22.4 28.8, 20.6 25.6 speed 2.2
@@ -127,18 +136,20 @@ cast roll = item bundle at 20.1 25.6 0
   addLifeScene(`
 scene hand-up "A hand up"
 ${cast("a", "d", "52.4 23.6 face E", 'name "Someone helping" voice low')}
-${cast("b", "b", "53.05 23.6 face W pose crouch", 'name "Someone who fell" voice woman')}
+${cast("b", "b", "52.75 23.6 face W pose crouch", 'name "Someone who fell" voice woman')}
 0     a feel tense .4
       b feel hurt .5
 0.5   say a "Up you come. Anything broken?" for 2
-2.8   a touch R b.handR grip over .5
+2.4   a lean in .5 over .5
+2.8   a touch R b.armL over .6
 3     say b "Only the cups." for 1.3
 4.2   b pose idle over 1
 5.4   a release R over .4
+      a lean straight over .5
 6     b react nod
 7     b walk to 56 22.4, 60 20.4 speed 1
 8     a look at b over .4
-14    b walk to 56 22.4, 53.05 23.6 speed 1 face W
+14    b walk to 56 22.4, 52.75 23.6 speed 1 face W
 22    b pose crouch over .8
 23    wait .1
 `);
@@ -148,7 +159,16 @@ ${cast("a", "a", "45.4 38.3 face W", 'name "A man with a crate" voice low')}
 ${cast("b", "b", "44.7 38.3 face E", 'name "A woman with a list" voice woman')}
 0     a feel tired .4
       b feel tense .4
-${talkLines(1, [["b", "How many have you got on this side?"], ["a", "Eleven. Twelve with the little one."], ["b", "Then who's the thirteenth on my list?"], ["a", "My mother. She says she isn't leaving."]], 5)}
+${talkLines(
+  1,
+  [
+    ["b", "How many have you got on this side?"],
+    ["a", "Eleven. Twelve with the little one."],
+    ["b", "Then who's the thirteenth on my list?"],
+    ["a", "My mother. She says she isn't leaving."],
+  ],
+  5,
+)}
 `);
   addLifeScene(`
 scene deep "Down by the great door"
@@ -207,15 +227,30 @@ cast roll = item bundle at 33 9.6 0
     away = ["(Leave it.)", null];
 
   addChat("entry-kesh", () => ({
-    text: shot() > 2 ? "I heard the deck go quiet. That was you, wasn't it? Don't answer." : "You're not one of ours. Ours don't stop to look at it.",
+    text:
+      shot() > 2
+        ? "I heard the deck go quiet. That was you, wasn't it? Don't answer."
+        : "You're not one of ours. Ours don't stop to look at it.",
     opts: [
       [
         "What is this place?",
         "It was a ship once. Two thousand years ago somebody was proud of it. Now it's where we keep the ones we love. Forty-one of us, and one good lamp.",
       ],
-      ["I'm looking for a man in a cloak.", "Sick bay. North side, up here, past where the bridge comes over. Dov won't let you by. Or there's the pump closet, next door. I never said that.", () => void (ARK.know.man = true)],
-      ["Where's the thing he carried?", "With Oru. All the way down, then south. Follow the only warm light. Talk first. Oru likes to be talked to.", () => void (ARK.know.box = true)],
-      ["How does anyone get off this ship?", "They don't. There's a launch behind the great door at the far end. One. For forty-one.", () => void (ARK.know.way = true)],
+      [
+        "I'm looking for a man in a cloak.",
+        "Sick bay. North side, up here, past where the bridge comes over. Dov won't let you by. Or there's the pump closet, next door. I never said that.",
+        () => void (ARK.know.man = true),
+      ],
+      [
+        "Where's the thing he carried?",
+        "With Oru. All the way down, then south. Follow the only warm light. Talk first. Oru likes to be talked to.",
+        () => void (ARK.know.box = true),
+      ],
+      [
+        "How does anyone get off this ship?",
+        "They don't. There's a launch behind the great door at the far end. One. For forty-one.",
+        () => void (ARK.know.way = true),
+      ],
       ["(Say nothing.)", null],
     ],
   }));
@@ -332,7 +367,11 @@ cast roll = item bundle at 33 9.6 0
               "What's in the box?",
               "A mind. A made one. Every law in the fleet says it can't exist. They tell me it can build a fire that needs no fuel. If that's true, nobody has to go dark again. If it's a lie, I've buried friends for a box.",
             ],
-            ["Where's the man who carried it?", "Upstairs, in the sick bay, getting his arm tied by the only one of us who knows how. North gallery. Ask Dov nicely.", () => void (ARK.know.man = true)],
+            [
+              "Where's the man who carried it?",
+              "Upstairs, in the sick bay, getting his arm tied by the only one of us who knows how. North gallery. Ask Dov nicely.",
+              () => void (ARK.know.man = true),
+            ],
             ["I need the box.", "", boxAsk],
             ["(Go.)", null],
           ],
@@ -347,7 +386,9 @@ cast roll = item bundle at 33 9.6 0
     ],
   }));
   addChat("hold-tam", () => ({
-    text: did("promise") ? "Oru says you're coming back. Are you?" : "Is it true the big ships have lamps in rooms with nobody in them?",
+    text: did("promise")
+      ? "Oru says you're coming back. Are you?"
+      : "Is it true the big ships have lamps in rooms with nobody in them?",
     opts: did("promise")
       ? [
           ["Yes.", "Then I'll count. I can count to a really big number."],
@@ -373,9 +414,16 @@ cast roll = item bundle at 33 9.6 0
             : "Dov let you by? Then hold this lamp. No? Then stand out of the light.",
       opts: [
         ["How is he?", "Arm's out, two ribs. He hasn't made a sound. That worries me more than the ribs."],
-        did("pilot") && ["The pilot. Did they live?", "Asleep in the next room. They asked who pulled them out. I said some runner. Was that you? ...Take what you need off that shelf."],
+        did("pilot") && [
+          "The pilot. Did they live?",
+          "Asleep in the next room. They asked who pulled them out. I said some runner. Was that you? ...Take what you need off that shelf.",
+        ],
         ["Why help him? He's no friend of yours.", "He bleeds. I sew. It's a small ship, runner. You keep it simple."],
-        quiet && !ARK.duct && ["Is there another way out of here?", "Behind you. The low cover. It goes to the pump closet. We don't talk about it, because of the children."],
+        quiet &&
+          !ARK.duct && [
+            "Is there another way out of here?",
+            "Behind you. The low cover. It goes to the pump closet. We don't talk about it, because of the children.",
+          ],
         ["Is there anything for the pain?", "Medicine shelf, in the corner. Leave one. Please leave one."],
         away,
       ].filter(Boolean),
@@ -402,7 +450,11 @@ cast roll = item bundle at 33 9.6 0
       return {
         text: "You traded me for a box, runner. I'd have done the same. That's what bothers me.",
         opts: [
-          ["Get up. I've changed my mind.", null, () => void Object.assign(ARK, { traded: false }) || (ambDid("broke"), (AMBU.got.man = true), null)],
+          [
+            "Get up. I've changed my mind.",
+            null,
+            () => void Object.assign(ARK, { traded: false }) || (ambDid("broke"), (AMBU.got.man = true), null),
+          ],
           ["They'll treat you well.", "They will. That's the worst of it."],
           ["(Go.)", null],
         ],
@@ -416,14 +468,20 @@ cast roll = item bundle at 33 9.6 0
             ? "Two steps behind you. Where is it, runner? Where did they put it?"
             : "Walk. I can talk and walk.",
       opts: [
-        box && ["Take the package. I need my hands.", "Give it here. ...There. It goes under the cloak. It always did.", () => void boxPass("man")],
+        box && [
+          "Take the package. I need my hands.",
+          "Give it here. ...There. It goes under the cloak. It always did.",
+          () => void boxPass("man"),
+        ],
         carries && ["Give me the package.", "Both hands. Good.", () => void boxPass("you")],
         !ARK.gone && ["Oru has it, by the lamp.", "Then you talk. They don't like how I say things."],
         ["What is it really?", "Heavy. And listening, some say. So be polite."],
         did("promise") && ["I told them I'd bring the launch back.", "Did you. ...You sounded like you meant it."],
         did("sick") === "force" && ["I had to shoot your guards.", "I heard. They brought me soup, those two."],
         ["Can you walk?", "I can do it as long as you can."],
-        ARK.wait ? ["Come on.", null, () => void (ARK.wait = false)] : ["Wait here.", "Here. All right. Don't be long.", () => void (ARK.wait = true)],
+        ARK.wait
+          ? ["Come on.", null, () => void (ARK.wait = false)]
+          : ["Wait here.", "Here. All right. Don't be long.", () => void (ARK.wait = true)],
         ["(Keep going.)", null],
       ].filter(Boolean),
     };
@@ -441,8 +499,16 @@ cast roll = item bundle at 33 9.6 0
           ? "I know that walk. I watched you on the deck feed. " + count() + ", was it? Give me a reason."
           : "Sick bay. Nobody in but Nesh. You don't look sick.",
       opts: [
-        oru && ["Oru and I have settled it. He comes with me.", "", leave("...Yes. It came over the speaker. I didn't want it to be true. Go on.")],
-        did("pilot") && ["I pulled that pilot out of the wreck. I'm here for the other one.", "", leave("That was you? They were still warm when they came in. ...Go on. Quietly.")],
+        oru && [
+          "Oru and I have settled it. He comes with me.",
+          "",
+          leave("...Yes. It came over the speaker. I didn't want it to be true. Go on."),
+        ],
+        did("pilot") && [
+          "I pulled that pilot out of the wreck. I'm here for the other one.",
+          "",
+          leave("That was you? They were still warm when they came in. ...Go on. Quietly."),
+        ],
         holdCheck(
           "nrv",
           "Oru sent for him. Now. Ask, if you've got the time.",
@@ -467,10 +533,25 @@ cast roll = item bundle at 33 9.6 0
     if (ARK.wind) return { text: "It's open. Go, if you're going.", opts: [["You should go too.", "There's one launch. We drew lots. I lost, and I'm fine."], ["(Go.)", null]] }; // prettier-ignore
     const oru = ["trust", "deal"].includes(did("oru"));
     return {
-      text: shot() > 5 ? "That's close enough. We've heard about you." : "Great door's shut. Behind it is the launch, and the launch stays where it is.",
+      text:
+        shot() > 5
+          ? "That's close enough. We've heard about you."
+          : "Great door's shut. Behind it is the launch, and the launch stays where it is.",
       opts: [
-        oru && ["Oru says let me through.", "", open("oru")(did("promise") ? "And you're bringing her back? You said that? ...Harl! Wind it up." : "Then Oru's given up. ...All right. Wind it up.")],
-        did("pilot") && ["I held the frame for that pilot. I'd do it for you.", "", open("talk")("...My sister was on that frame crew. All right. Quick, before I'm sensible.")],
+        oru && [
+          "Oru says let me through.",
+          "",
+          open("oru")(
+            did("promise")
+              ? "And you're bringing her back? You said that? ...Harl! Wind it up."
+              : "Then Oru's given up. ...All right. Wind it up.",
+          ),
+        ],
+        did("pilot") && [
+          "I held the frame for that pilot. I'd do it for you.",
+          "",
+          open("talk")("...My sister was on that frame crew. All right. Quick, before I'm sensible."),
+        ],
         holdCheck(
           "nrv",
           "Who are you guarding it from? Everyone you know is on this side.",
@@ -485,13 +566,19 @@ cast roll = item bundle at 33 9.6 0
           "With those arms? Go and sit down.",
           [["(Go.)", null], ["When the roof comes down, you'll want it open.", "When the roof comes down, I'll open it."]], // prettier-ignore
         ),
-        ["What's that slot in the floor over there?", "Pump way. Runs under everything. It stinks, and it goes nowhere you need to be."],
+        [
+          "What's that slot in the floor over there?",
+          "Pump way. Runs under everything. It stinks, and it goes nowhere you need to be.",
+        ],
         ["(Go.)", null],
       ].filter(Boolean),
     };
   });
   addChat("walker", () => ({
-    text: shot() > 2 ? "Keep walking. I'm asking you. I don't want to find out what I'd do." : "You're new. Stay off the bridge if she shakes.",
+    text:
+      shot() > 2
+        ? "Keep walking. I'm asking you. I don't want to find out what I'd do."
+        : "You're new. Stay off the bridge if she shakes.",
     opts: [
       ["What happened to this place?", "It got old. It's allowed to."],
       ["Where's Oru?", "South side, on the floor. Look for the warm light.", () => void (ARK.know.box = true)],
@@ -500,7 +587,9 @@ cast roll = item bundle at 33 9.6 0
     ],
   }));
   addChat("lobby-wen", () => ({
-    text: AMBU.got.man ? "That's him? The one they were all so angry about? He looks like somebody's uncle." : "If you're here for the launch, so was everyone else. She won't light. The battle's too close to the mouth.",
+    text: AMBU.got.man
+      ? "That's him? The one they were all so angry about? He looks like somebody's uncle."
+      : "If you're here for the launch, so was everyone else. She won't light. The battle's too close to the mouth.",
     opts: [
       ["Will she fly?", "She'll fly. Pulls left. The way out's the bad part."],
       did("promise")
@@ -510,5 +599,4 @@ cast roll = item bundle at 33 9.6 0
       ["(Go.)", null],
     ],
   }));
-
 })();

@@ -49,7 +49,7 @@ function navePlate(u, z, k) {
     off = hsh(row, k, 71) * 3,
     w = 2 + hsh(row, k, 72) * 1.6,
     col = Math.floor((u + off) / w),
-    du = (u + off) - col * w,
+    du = u + off - col * w,
     dz = z - row * 1.7,
     kind = hsh(col, row, 73 + k),
     streak = Math.max(0, vnz(u * 2, z * 0.28, 74 + k, 6) - 0.52) * 2;
@@ -65,10 +65,16 @@ function naveGate(u, z, half, high) {
   const m = Math.abs(u),
     r = Math.hypot(u, z - high * 0.62);
   if (r < 2.35 && r > 2.1) return [13, 0.2];
-  if (r < 2.1) return Math.abs(r - 1.5) < 0.09 || Math.abs(u) < 0.06 || Math.abs(z - high * 0.62) < 0.06 ? [15, 0.2] : r < 0.35 ? [18, 0] : [0, 0.3];
+  if (r < 2.1)
+    return Math.abs(r - 1.5) < 0.09 || Math.abs(u) < 0.06 || Math.abs(z - high * 0.62) < 0.06
+      ? [15, 0.2]
+      : r < 0.35
+        ? [18, 0]
+        : [0, 0.3];
   if (m > half - 0.35 || z > high - 0.35) return [13, 0.45 + Math.max(0, vnz(u * 3, z * 2, 81, 6) - 0.5)];
   if (m < 0.08) return [0, 0.4];
-  if (m < 0.75) return (((m + z) / 0.55) | 0) & 1 ? [0, 0.5] : [vnz(u * 5, z * 5, 82, 6) > 0.62 ? 14 : 4, 1 + vnz(u * 4, z * 4, 83, 6)];
+  if (m < 0.75)
+    return (((m + z) / 0.55) | 0) & 1 ? [0, 0.5] : [vnz(u * 5, z * 5, 82, 6) > 0.62 ? 14 : 4, 1 + vnz(u * 4, z * 4, 83, 6)];
   if (z % 1.5 < 0.13) return [13, 0.4];
   if (z % 1.5 < 0.3) return [0, 0.5];
   if (m % 1.9 < 0.16) return [13, 0.65];
@@ -110,10 +116,24 @@ Object.assign(YARD_KIT, {
   // the long faces of the terraces: `faces`: [y, which way (1: looks north to south), x0, x1, z0, z1, floors of cells, seed, how many lit]
   navefaces({ faces }) {
     return faces.flatMap(([y, s, x0, x1, z0, z1, rows, seed, lit]) => {
-      const B = [[x0, x1, s > 0 ? y : y - 0.05, s > 0 ? y + 0.05 : y, z0, z1 - 0.12, 14, "plate", 2, { d: 1, s, px: 14, paint: (u, z) => naveBunks({ high: z1 - z0, rows, seed, lit })(u, z - z0) }]],
+      const B = [
+          [
+            x0,
+            x1,
+            s > 0 ? y : y - 0.05,
+            s > 0 ? y + 0.05 : y,
+            z0,
+            z1 - 0.12,
+            14,
+            "plate",
+            2,
+            { d: 1, s, px: 14, paint: (u, z) => naveBunks({ high: z1 - z0, rows, seed, lit })(u, z - z0) },
+          ],
+        ],
         out = d => (s > 0 ? [y, y + d] : [y - d, y]);
       // a ledge before every floor of cells, on brackets, and the thick edge of the terrace itself
-      for (let f = 1; f < rows; f++) B.push([x0, x1, ...out(0.34), z0 + ((z1 - z0) * f) / rows - 0.07, z0 + ((z1 - z0) * f) / rows, 13, "grate", 2]);
+      for (let f = 1; f < rows; f++)
+        B.push([x0, x1, ...out(0.34), z0 + ((z1 - z0) * f) / rows - 0.07, z0 + ((z1 - z0) * f) / rows, 13, "grate", 2]);
       B.push([x0, x1, ...out(0.16), z1 - 0.34, z1 - 0.02, 14, "plate", 1.4]);
       for (let x = x0 + 1.6; x < x1 - 0.5; x += 3.2) B.push([x - 0.06, x + 0.06, ...out(0.24), z0, z1 - 0.34, 15, "plate", 1]);
       return B;
@@ -125,29 +145,56 @@ Object.assign(YARD_KIT, {
       const x0 = Math.max(a, from),
         x1 = Math.min(b, to),
         paint = naveBunks({ high: z1 - z0, rows, seed, lit: 0 });
-      return x0 < x1 ? [[x0, x1, s > 0 ? y + 0.05 : y - 0.07, s > 0 ? y + 0.07 : y - 0.05, z0, z1 - 0.12, 14, "plate", 2, { d: 1, s, px: 14, paint: (u, z) => paint(u, z - z0) }]] : [];
+      return x0 < x1
+        ? [
+            [
+              x0,
+              x1,
+              s > 0 ? y + 0.05 : y - 0.07,
+              s > 0 ? y + 0.07 : y - 0.05,
+              z0,
+              z1 - 0.12,
+              14,
+              "plate",
+              2,
+              { d: 1, s, px: 14, paint: (u, z) => paint(u, z - z0) },
+            ],
+          ]
+        : [];
     });
   },
   // the wall over the galleries, between their low roof and the vault: plates, and in every bay a tall slot with cold light behind it
   navewall({ g, y, s, slots }) {
     const mid = (g.aisle + g.roof) / 2;
     return [
-      [g.x0, g.x1 + 1, s > 0 ? y : y - 0.05, s > 0 ? y + 0.05 : y, g.aisle, g.roof, 14, "plate", 2, {
-        d: 1,
-        s,
-        px: 10,
-        paint: (u, z) => {
-          const bay = Math.floor((u - g.ribs[0]) / g.bay),
-            f = (((u - g.ribs[0]) % g.bay) + g.bay) % g.bay - 0.5,
-            n = Math.abs(f - g.bay / 2),
-            on = slots[((bay % slots.length) + slots.length) % slots.length];
-          for (const o of [0, 1.5]) {
-            const m = Math.abs(n - o);
-            if (m < 0.42 && Math.abs(z - mid) < 1.7 - o * 0.4) return m > 0.33 ? [13, 0.5] : (z * 1.6) % 1 < 0.12 ? [15, 0.2] : on === 2 ? [27, 0] : on ? [10, 0.8] : [0, 0.4];
-          }
-          return navePlate(u, z, s + 3);
+      [
+        g.x0,
+        g.x1 + 1,
+        s > 0 ? y : y - 0.05,
+        s > 0 ? y + 0.05 : y,
+        g.aisle,
+        g.roof,
+        14,
+        "plate",
+        2,
+        {
+          d: 1,
+          s,
+          px: 10,
+          paint: (u, z) => {
+            const bay = Math.floor((u - g.ribs[0]) / g.bay),
+              f = ((((u - g.ribs[0]) % g.bay) + g.bay) % g.bay) - 0.5,
+              n = Math.abs(f - g.bay / 2),
+              on = slots[((bay % slots.length) + slots.length) % slots.length];
+            for (const o of [0, 1.5]) {
+              const m = Math.abs(n - o);
+              if (m < 0.42 && Math.abs(z - mid) < 1.7 - o * 0.4)
+                return m > 0.33 ? [13, 0.5] : (z * 1.6) % 1 < 0.12 ? [15, 0.2] : on === 2 ? [27, 0] : on ? [10, 0.8] : [0, 0.4];
+            }
+            return navePlate(u, z, s + 3);
+          },
         },
-      }],
+      ],
     ];
   },
   // the ship's old reactor: a drum as high as the galleries, hooped, its last light low in a few slots; pipes from its crown to the roof
@@ -175,8 +222,26 @@ Object.assign(YARD_KIT, {
         ]) {
           const e = r + 0.02,
             w = 0.16;
-          B.push([Math.min(s * e, s * (e - 0.05)), Math.max(s * e, s * (e - 0.05)), o - w, o + w, z0, z1, c, c >= 16 ? "reactor 1" : "plate"]);
-          B.push([o - w, o + w, Math.min(s * e, s * (e - 0.05)), Math.max(s * e, s * (e - 0.05)), z0, z1, c, c >= 16 ? "reactor 1" : "plate"]);
+          B.push([
+            Math.min(s * e, s * (e - 0.05)),
+            Math.max(s * e, s * (e - 0.05)),
+            o - w,
+            o + w,
+            z0,
+            z1,
+            c,
+            c >= 16 ? "reactor 1" : "plate",
+          ]);
+          B.push([
+            o - w,
+            o + w,
+            Math.min(s * e, s * (e - 0.05)),
+            Math.max(s * e, s * (e - 0.05)),
+            z0,
+            z1,
+            c,
+            c >= 16 ? "reactor 1" : "plate",
+          ]);
         }
     for (const [x, y, w] of [
       [0, 0, 0.55],
@@ -211,7 +276,8 @@ Object.assign(YARD_KIT, {
         const i = Math.round(y * 10),
           w = 0.35 + hsh(i, n, 11) * 0.65,
           l = 0.4 + hsh(i, n, 12) * 0.85;
-        if (hsh(i, n, 13) < 0.72) B.push([x - 0.02, x + 0.02, y, y + w, z - l, z, NAVE_CLOTH[(hsh(i, n, 14) * 8) | 0], "rib", 1.1]);
+        if (hsh(i, n, 13) < 0.72)
+          B.push([x - 0.02, x + 0.02, y, y + w, z - l, z, NAVE_CLOTH[(hsh(i, n, 14) * 8) | 0], "rib", 1.1]);
         y += w + 0.12 + hsh(i, n, 15) * 0.7;
       }
     }
@@ -221,7 +287,8 @@ Object.assign(YARD_KIT, {
   naverails({ along = [], across = [] }) {
     const B = [];
     const rail = (a0, a1, at, z, ax) => {
-      const box = (p0, p1, q0, q1, z0, z1, c, look) => B.push(ax ? [q0, q1, p0, p1, z0, z1, c, look, 1] : [p0, p1, q0, q1, z0, z1, c, look, 1]);
+      const box = (p0, p1, q0, q1, z0, z1, c, look) =>
+        B.push(ax ? [q0, q1, p0, p1, z0, z1, c, look, 1] : [p0, p1, q0, q1, z0, z1, c, look, 1]);
       const n = Math.max(1, Math.round((a1 - a0) / 1.6));
       for (let i = 0; i <= n; i++) {
         const p = a0 + ((a1 - a0) * i) / n;
@@ -231,7 +298,17 @@ Object.assign(YARD_KIT, {
       box(a0, a1, at - 0.014, at + 0.014, z, z + 0.05, 15);
       for (let i = 0; i < n; i++) {
         const k = hsh(i, Math.round(at * 7 + z), 33);
-        if (k < 0.2) box(a0 + ((a1 - a0) * i) / n + 0.3, a0 + ((a1 - a0) * i) / n + 0.3 + 0.4 + k * 3, at - 0.045, at + 0.045, z + 0.02 + k * 0.6, z + 0.485, NAVE_CLOTH[(k * 40) | 0], "rib");
+        if (k < 0.2)
+          box(
+            a0 + ((a1 - a0) * i) / n + 0.3,
+            a0 + ((a1 - a0) * i) / n + 0.3 + 0.4 + k * 3,
+            at - 0.045,
+            at + 0.045,
+            z + 0.02 + k * 0.6,
+            z + 0.485,
+            NAVE_CLOTH[(k * 40) | 0],
+            "rib",
+          );
       }
     };
     for (const [a, b, y, z] of along) rail(a, b, y, z, false);
@@ -241,7 +318,8 @@ Object.assign(YARD_KIT, {
   // the leaf in the foot of the great door: w wide, h high; it winds up into the steel over it
   naveleaf({ w, h }) {
     const B = [[-0.09, 0.09, 0.02, w - 0.02, 0, h, 13, "plate", 1.2]];
-    for (const z of [0, h * 0.48, h - 0.14]) B.push([-0.13, 0.13, 0.02, w - 0.02, z, z + 0.14, z ? 14 : 4, z ? "rib" : "hazard", 0.6]);
+    for (const z of [0, h * 0.48, h - 0.14])
+      B.push([-0.13, 0.13, 0.02, w - 0.02, z, z + 0.14, z ? 14 : 4, z ? "rib" : "hazard", 0.6]);
     return B;
   },
   // a grating over a low way, w wide, that slides off to one side
@@ -252,7 +330,18 @@ Object.assign(YARD_KIT, {
   },
   // the far bulkhead over the way to the hangar: the great door that has not moved in a lifetime, with a small one let into its foot
   navebulk({ y0, y1, high, half, door, roof }) {
-    const face = (a, b, z0, z1, paint, more = 0) => [-0.05 - more, 0, a, b, z0, z1, 14, "plate", 2, { d: 0, s: -1, px: 12, paint }],
+    const face = (a, b, z0, z1, paint, more = 0) => [
+        -0.05 - more,
+        0,
+        a,
+        b,
+        z0,
+        z1,
+        14,
+        "plate",
+        2,
+        { d: 0, s: -1, px: 12, paint },
+      ],
       [d0, d1, dz] = door;
     return [
       face(y0, -half, 0, roof, (u, z) => navePlate(u, z, 1)),
@@ -278,7 +367,7 @@ on("draw", () => {
     let n = 0;
     for (const [a, b, wide, k] of LEVEL.shafts) {
       const far = Math.hypot((a[0] + b[0]) / 2 - CX, (a[1] + b[1]) / 2 - CY);
-      if (far < 7 || far > 42 || ((b[0] - CX) * DX + (b[1] - CY) * DY < 0) || n++ > 1) continue; // (two at most: close by they fill the picture for nothing)
+      if (far < 7 || far > 42 || (b[0] - CX) * DX + (b[1] - CY) * DY < 0 || n++ > 1) continue; // (two at most: close by they fill the picture for nothing)
       const d = a.map((v, i) => b[i] - v),
         pulse = 0.82 + 0.18 * Math.sin(TIME * 0.31 + a[0]);
       beamDraw(a, norm3(d), Math.hypot(...d), wide, k * pulse);

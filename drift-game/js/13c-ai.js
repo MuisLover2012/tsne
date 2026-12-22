@@ -72,7 +72,12 @@ function navPatch(x0, y0, x1, y1) {
       const x = (i + 0.5) / NAVR,
         y = (j + 0.5) / NAVR;
       NAV[j * NW + i] =
-        wallCell(x - r, y - r) || wallCell(x + r, y - r) || wallCell(x - r, y + r) || wallCell(x + r, y + r) || propAt(x, y, r) || (CUR.rise && !CUR.leap && navLedge(x, y, 0.3))
+        wallCell(x - r, y - r) ||
+        wallCell(x + r, y - r) ||
+        wallCell(x - r, y + r) ||
+        wallCell(x + r, y + r) ||
+        propAt(x, y, r) ||
+        (CUR.rise && !CUR.leap && navLedge(x, y, 0.3))
           ? 1
           : 0;
     }

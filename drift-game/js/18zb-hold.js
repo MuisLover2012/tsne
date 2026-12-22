@@ -169,7 +169,12 @@ function holdWatch(dt) {
     m = ARK.mate;
   if (ARK.leave || !m || HOSTILE || riseAt(m.x, m.y) < D.bridge.high) return;
   const sees = PEOPLE.find(
-    p => ["dov", "ila"].includes(p.id) && !p.dead && !p.enemy && Math.hypot(p.x - m.x, p.y - m.y) < D.watch.near && los(p.x, p.y, m.x, m.y),
+    p =>
+      ["dov", "ila"].includes(p.id) &&
+      !p.dead &&
+      !p.enemy &&
+      Math.hypot(p.x - m.x, p.y - m.y) < D.watch.near &&
+      los(p.x, p.y, m.x, m.y),
   );
   if (!sees) return void (ARK.seenT = 0);
   if (TALK.p === sees) return;
@@ -218,7 +223,10 @@ function boxDown() {
   const k = holdD().drop,
     c = Math.cos(P.a),
     s = Math.sin(P.a),
-    r = [k, 0.4, 0].find(q => spotFree(P.x + c * q, P.y + s * q, 0.12) && Math.abs(riseAt(P.x + c * q, P.y + s * q) - holdHigh()) < 0.5) || 0;
+    r =
+      [k, 0.4, 0].find(
+        q => spotFree(P.x + c * q, P.y + s * q, 0.12) && Math.abs(riseAt(P.x + c * q, P.y + s * q) - holdHigh()) < 0.5,
+      ) || 0;
   boxHold(false);
   ARK.boxAt = [P.x + c * r, P.y + s * r];
   boxLay();
@@ -320,22 +328,44 @@ on("built", () => {
     door(D.sick).hold = 1;
     sfx("hiss", 0.6, { pos: D.sick });
   }, () => door(D.sick).hold === 0); // prettier-ignore
-  thing(() => (P.x > D.duct.cell[0] ? [53.2, 3.5] : D.duct.at), "Duct cover", () => "slide it off", () => holdCover("duct", [D.duct.cell]), () => !ARK.duct);
+  thing(
+    () => (P.x > D.duct.cell[0] ? [53.2, 3.5] : D.duct.at),
+    "Duct cover",
+    () => "slide it off",
+    () => holdCover("duct", [D.duct.cell]),
+    () => !ARK.duct,
+  );
   thing(() => (P.y > 40 ? [36, 41.1] : D.grate.at), "Loose grating", () => "slide it off", () => holdCover("grate", D.grate.cells), () => !ARK.grate); // prettier-ignore
   for (const w of D.gate.wheel)
     thing(() => w, "Crank", () => (ARK.wind ? "" : holdCalm("harl") || holdCalm("sot") ? (P.x > D.gate.x ? "wind the door up" : "they are standing at it") : "wind the door up"), () => { // prettier-ignore
       if (P.x < D.gate.x && (holdCalm("harl") || holdCalm("sot"))) return void bark(personById(holdCalm("harl") ? "harl" : "sot"), "Hands off that.", 1.2);
       holdGateGo(P.x > D.gate.x ? "under" : "force");
     }, () => !ARK.wind); // prettier-ignore
-  thing(() => ARK.boxAt || [-99, -99], "The package", () => "pick it up", boxUp, () => !!ARK.boxAt && !handing());
+  thing(
+    () => ARK.boxAt || [-99, -99],
+    "The package",
+    () => "pick it up",
+    boxUp,
+    () => !!ARK.boxAt && !handing(),
+  );
   if (!LEVEL.hangar) return;
-  thing(() => hangarAt(HANGAR.hatch), "Their launch", holdAboard, holdOut, () => true);
+  thing(
+    () => hangarAt(HANGAR.hatch),
+    "Their launch",
+    holdAboard,
+    holdOut,
+    () => true,
+  );
 });
 // what the launch's prompt says: who comes with you
 function holdAboard() {
   const m = AMBU.got.man,
     b = AMBU.got.box;
-  return "go aboard <small>(" + (m && b ? "with the man and the package" : m ? "with the man" : b ? "with the package" : "alone") + ")</small>";
+  return (
+    "go aboard <small>(" +
+    (m && b ? "with the man and the package" : m ? "with the man" : b ? "with the package" : "alone") +
+    ")</small>"
+  );
 }
 
 // ---- keeping it ----
@@ -346,7 +376,8 @@ function holdPut() {
     a = lifeOf("sick-bay"),
     b = lifeOf("sick-up"),
     L = lifeOf("last-lamp"),
-    end = (S, done) => Object.assign(S, done ? { state: "done", t: S.dur, hidden: false } : { hidden: true, state: "wait", t: 0 });
+    end = (S, done) =>
+      Object.assign(S, done ? { state: "done", t: S.dur, hidden: false } : { hidden: true, state: "wait", t: 0 });
   ARK.high = null;
   ARK.trail = [];
   ARK.later = [];
@@ -354,7 +385,8 @@ function holdPut() {
   ARK.mate = null;
   if (a) ((a.hidden = ARK.up), end(b, ARK.up));
   if (L && ARK.gone) ((L.t = L.dur), (L.state = "done"), L.gates.forEach(g => (g.open = true)));
-  if (ARK.up && (AMBU.got.man || ARK.traded)) mateAdd(ARK.traded ? D.stays : [P.x - Math.cos(P.a) * 1.2, P.y - Math.sin(P.a) * 1.2, P.a]);
+  if (ARK.up && (AMBU.got.man || ARK.traded))
+    mateAdd(ARK.traded ? D.stays : [P.x - Math.cos(P.a) * 1.2, P.y - Math.sin(P.a) * 1.2, P.a]);
   if (ARK.leave || ARK.up) DOORS[D.sick[1] * MW + D.sick[0]].hold = 1;
   if (ARK.duct) holdCover("duct", [D.duct.cell]);
   if (ARK.grate) holdCover("grate", D.grate.cells);
@@ -391,7 +423,8 @@ on("tick", d => {
   else if (ARK.mate) mateStay(dt);
   holdWatch(dt);
   if (ARK.by === "you") {
-    if (S.armed) boxDown(); // H: your gun comes up, the package goes down
+    if (S.armed)
+      boxDown(); // H: your gun comes up, the package goes down
     else HS.hold = { name: "parcel" };
   }
   // by the lamp: guns stay down, and Oru speaks once
@@ -416,7 +449,8 @@ on("tick", d => {
   if ((AMBU.deeds.shot || 0) >= D.rouse && !HOSTILE)
     for (const id of ["rill", "pask"]) {
       const p = personById(id);
-      if (p && !p.dead && !p.enemy && Math.hypot(p.x - P.x, p.y - P.y) < 11 && los(p.x, p.y, P.x, P.y)) turnHostile(p, "That's the one from the deck!");
+      if (p && !p.dead && !p.enemy && Math.hypot(p.x - P.x, p.y - P.y) < 11 && los(p.x, p.y, P.x, P.y))
+        turnHostile(p, "That's the one from the deck!");
     }
 });
 // one of theirs who had not even turned on you counts too
@@ -437,7 +471,8 @@ function holdWhere() {
   return x === undefined ? null : { x, y };
 }
 // the way out: the leaf in the great door, then the launch
-const holdWayOut = () => (!holdHere() ? null : P.x < holdD().gate.x ? { x: 73.8, y: 24.5 } : (([x, y]) => ({ x, y }))(hangarAt(HANGAR.hatch)));
+const holdWayOut = () =>
+  !holdHere() ? null : P.x < holdD().gate.x ? { x: 73.8, y: 24.5 } : (([x, y]) => ({ x, y }))(hangarAt(HANGAR.hatch));
 // what the log asks for: what you know so far
 function holdStep() {
   const T = AMBUSH_DATA.quest.steps,

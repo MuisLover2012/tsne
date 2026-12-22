@@ -105,7 +105,11 @@
     way = hangarPart(HX, HY).way;
   lay(HX, HY, HX + 29, HY + 21, 0); // (withHangar has its gate and its mouth)
   const doors = [[56, 7], [45, 6], [75, 23], [75, 24], [75, 25], [60, 41], [60, 42]], // prettier-ignore
-    [SICK, CLOSET, GATE] = [[56, 7], [45, 6], [75, 24]];
+    [SICK, CLOSET, GATE] = [
+      [56, 7],
+      [45, 6],
+      [75, 24],
+    ];
   for (const [x, y] of doors) K[y][x] = "D";
   FH[7][56] = FH[7][45] = FH[6][45] = U;
   rects.push([45, 7, 45, 7]);
@@ -304,8 +308,12 @@
     [44, 39.7, 11.2],
   ])
     for (let x = x0, i = 0; x < 74; x += 7 + ((x0 * 3 + i++ * 5) % 9))
-      if (y < 30 || x < 27 || x > 43) bulbs.push({ at: [x, y, z], r: 3, i: 0.8, c: i % 4 === 3 ? COLD : AMBER, bulb: 0.13, size: 0.55 });
-  bulbs.push({ at: [30.9, 24, 1.6], r: 5, i: 1, c: AMBER, bulb: 0.05, size: 3 }, { at: [30.9, 24, 4.2], r: 5, i: 1, c: AMBER, bulb: 0.05, size: 3 });
+      if (y < 30 || x < 27 || x > 43)
+        bulbs.push({ at: [x, y, z], r: 3, i: 0.8, c: i % 4 === 3 ? COLD : AMBER, bulb: 0.13, size: 0.55 });
+  bulbs.push(
+    { at: [30.9, 24, 1.6], r: 5, i: 1, c: AMBER, bulb: 0.05, size: 3 },
+    { at: [30.9, 24, 4.2], r: 5, i: 1, c: AMBER, bulb: 0.05, size: 3 },
+  );
   const at0 = [0, 0, 0],
     room = { room: true, live: true, gain: 3 },
     BR = G.bridge;
@@ -358,9 +366,21 @@
           { kit: "navebridge", a: { len, w: BR.w }, at: [BR.x, y, U], ...room, move: { key, by: [0, 0, -0.4], then: [0, 0, key === "bridge" ? 0.4 - U : -1.5 - U] } })), // prettier-ignore
         { kit: "navefaces", a: { faces: [[12, 1, 26, 32, M, U, 2, 11, 0.5]] }, at: at0, ...room, move: { key: "loose", by: [0, 0, -0.3], then: [0, 0, 0.3 - M] } }, // prettier-ignore
         { kit: "naverails", a: { along: [[26, 32, 12.1, U]] }, at: at0, ...room, move: { key: "loose", by: [0, 0, -0.3], then: [0, 0, 0.3 - M] } }, // prettier-ignore
-        { kit: "naveleaf", a: { w: 3, h: 1.6 }, at: [75.45, 23, 0], ...room, move: { key: "gate", by: [0, 0, 0.8], then: [0, 0, 0.8] } },
+        {
+          kit: "naveleaf",
+          a: { w: 3, h: 1.6 },
+          at: [75.45, 23, 0],
+          ...room,
+          move: { key: "gate", by: [0, 0, 0.8], then: [0, 0, 0.8] },
+        },
         { kit: "navegrate", a: { w: 1 }, at: [51.02, 3, U], yaw: Math.PI / 2, ...room, move: { key: "duct", by: [-0.06, 0, 0], then: [0, 1.02, 0] } }, // prettier-ignore
-        { kit: "navegrate", a: { w: 2 }, at: [35, 39.98, 0], ...room, move: { key: "grate", by: [0, -0.06, 0], then: [-2.05, 0, 0] } },
+        {
+          kit: "navegrate",
+          a: { w: 2 },
+          at: [35, 39.98, 0],
+          ...room,
+          move: { key: "grate", by: [0, -0.06, 0], then: [-2.05, 0, 0] },
+        },
         { kit: "navelines", a: { lines }, at: at0, ...room },
         { kit: "naverails", a: { along, across }, at: at0, ...room },
         { kit: "navebulk", a: { y0: -16, y1: 16, high: 9.5, half: 7, door: [-1, 2, 1.6], roof: G.roof }, at: [75, G.mid, 0], ...room }, // prettier-ignore

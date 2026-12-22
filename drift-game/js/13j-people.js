@@ -319,12 +319,24 @@ function react(o, kind, sev, x, y, victim, bond) {
       bark(o, kind === "kill" ? "Oh, no. No no no." : "Get down!", 1);
     }
   } else if (o.role === "guard") {
-    if (sev >= 3) turnHostile(o, lineOf(o, "fight", victim && bond > 0.5 ? "You'll pay for " + victim.name + "!" : "That's it. You're done!"));
+    if (sev >= 3)
+      turnHostile(
+        o,
+        lineOf(o, "fight", victim && bond > 0.5 ? "You'll pay for " + victim.name + "!" : "That's it. You're done!"),
+      );
     else if (o.state === "calm" || o.state === "alarmed") {
       o.state = "alarmed";
       o.goTo = [x, y];
       o.path = null;
-      bark(o, lineOf(o, kind, kind === "shot" ? "Who's firing in my market?" : kind === "body" ? "A body. Who did this?" : "What's going on?"), 1);
+      bark(
+        o,
+        lineOf(
+          o,
+          kind,
+          kind === "shot" ? "Who's firing in my market?" : kind === "body" ? "A body. Who did this?" : "What's going on?",
+        ),
+        1,
+      );
     }
   }
 }
