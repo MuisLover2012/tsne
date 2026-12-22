@@ -243,6 +243,11 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   put(14.6, 14.72, 15.2, 15.32, 2.2, 3.9, 13);
   put(14.6, 15, 15.2, 15.32, 3.9, 4.02, 13);
   put(14.6, 14.72, 15.2, 15.6, 2.1, 2.2, 13);
+  // the stern's north quarter, close at the gangway's start: a louvre, a rust run under it, a pale corner
+  put(14.87, 14.9, 14.6, 15.2, 3.0, 3.66, 0);
+  for (const z of [3.08, 3.28, 3.48]) put(14.84, 14.87, 14.64, 15.16, z, z + 0.09, 13);
+  put(14.89, 14.9, 14.78, 14.84, 2.1, 2.95, 1);
+  put(14.86, 14.92, 14.42, 14.48, 1.7, 4.28, 13);
   // her number on the stern plate, pale stencil
   for (const [y, z, w, h] of [
     [15.6, 4.18, 0.22, 0.05],
@@ -289,7 +294,15 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
       [0.93, 0],
       [-0.93, 0],
     ])
-      put(12.9, 12.97, (y0 + y1) / 2 + u * 1.17 - 0.06, (y0 + y1) / 2 + u * 1.17 + 0.06, 2.8 + v * 1.17 - 0.06, 2.8 + v * 1.17 + 0.06, 12);
+      put(
+        12.9,
+        12.97,
+        (y0 + y1) / 2 + u * 1.17 - 0.06,
+        (y0 + y1) / 2 + u * 1.17 + 0.06,
+        2.8 + v * 1.17 - 0.06,
+        2.8 + v * 1.17 + 0.06,
+        12,
+      );
     // soot behind the drive
     put(14.96, 15.9, y0 - 0.065, y0 - 0.05, 2.1, 3.5, 0);
     put(14.96, 16.3, y0 + 0.4, y1 - 0.5, 3.955, 3.965, 0);
