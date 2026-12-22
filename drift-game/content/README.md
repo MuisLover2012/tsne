@@ -61,6 +61,8 @@ Each file only calls `addLevel({ ... })`. Plain data, no game logic; a short loo
 | `work` | named spots where guards work: `{ x, y, fa: facing, kind: console / watch / inspect / rest, t: [min, max] seconds }` |
 | `talks` | pairs of spots where two guards meet and talk |
 | `leap` | the height of the level's ground: every higher floor is a thing standing on it that you can leap onto (`js/13y-heights.js`) |
+| `tall` | galleries over a hall: shots, looks and people's ways mind how high the floors are; you do not leap (`CUR.rise`, 13y) |
+| `shafts` | beams of light that fall into a hall: `[[from x, y, z], [to x, y, z], strength, width]` (13wa) |
 | `earshot` | on a place far wider than a room: how many cells off you still hear the crew's small talk (13f-duty) |
 | `hull` | the level lies outside, on a hull in space: `{ at, deck, big, concord, pull: [gravity, a jump's speed], roofs }` (`js/17y-hulldeck.js`) |
 | `yardFloor` | `[x0, y0, x1, y1]` boxes whose tops and sides the yard draws (containers), so the plain floor there is left out |
@@ -108,7 +110,7 @@ A ship fight is a file calling `addShipFight({ id, name, delay, say, ships })`: 
 skill (0 to 1), seekers, chaff, after (seconds before it joins in) }`; models are in `SHIPS` (`js/18p-cutspace.js`).
 A ship may also take `temper` (its job in the wing: reckless head-on, tactical for your tail, timid standing off) and
 `rank` (how drilled the wing is; defaults to its skill), js/13o-temper.js.
-A flight with no fight in it (`content/space/launch-home.js`): `ships: []`, `calm: true` (no marks of a fight over the glass), its own
+A flight with no fight in it (none now): `ships: []`, `calm: true` (no marks of a fight over the glass), its own
 `world: { fleet, concord: { at, radius, glow, dock } }` (`dock`: which way the Concord's dock points, out of her middle) and a `lane`
 (js/17n-lane.js) with `holdfast: null` (it begins in the open) and `burn.near: [a, b]` (how many times bigger the Concord looks at the
 start and the end of the burn). A story that owns the lane may set `ask` on it: a function giving `[what the prompt says, what E does]`.

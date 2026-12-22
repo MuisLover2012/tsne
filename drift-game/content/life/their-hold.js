@@ -141,7 +141,7 @@ ${cast("b", "b", "52.75 23.6 face W pose crouch", 'name "Someone who fell" voice
       b feel hurt .5
 0.5   say a "Up you come. Anything broken?" for 2
 2.4   a lean in .5 over .5
-2.8   a touch R b.armL over .6
+2.8   a touch R b.handL over .6
 3     say b "Only the cups." for 1.3
 4.2   b pose idle over 1
 5.4   a release R over .4
@@ -413,6 +413,7 @@ cast roll = item bundle at 33 9.6 0
             ? "You didn't come through the door. ...I'm tying this off. Shout, and it gets worse for all three of us."
             : "Dov let you by? Then hold this lamp. No? Then stand out of the light.",
       opts: [
+        !ARK.up && ["(To the man under the lamp.) Get up. We're leaving.", null, () => void holdManUp()],
         ["How is he?", "Arm's out, two ribs. He hasn't made a sound. That worries me more than the ribs."],
         did("pilot") && [
           "The pilot. Did they live?",

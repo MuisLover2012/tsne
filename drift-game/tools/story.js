@@ -106,7 +106,14 @@ function installBot(opts) {
     return false;
   };
   // an answer of the talk: the ones that move the story first, then one not tried yet, never the way out while there is more
-  const WANT = [/four cells\. here/i, /^whose\?/i, /ten cells\. here/i, /eight\./i, /want something|bangs/i];
+  const WANT = [
+    /four cells\. here/i,
+    /^whose\?/i,
+    /ten cells\. here/i,
+    /eight\./i,
+    /want something|bangs/i,
+    /need the box|bring the launch back|he comes with me|get up\. we|let me through/i,
+  ];
   function talk() {
     halt();
     if (!TALK.shown) return (B.readT = 0);
@@ -293,14 +300,17 @@ function installBot(opts) {
       if (CROSS.st === "shut" || CROSS.st === "battle") return (walk(110.52, 31.86, 0.4, true), true);
       return (walk(106, 30.5, 0.5), true);
     }
-    if (AMBU.stage === 4 || (AMBU.stage === 5 && !AMBU.fate)) {
-      if (HOSTILE || ENEMIES.some(e => !e.dead && los(P.x, P.y, e.x, e.y))) return hunt();
-      if (ENEMIES.some(e => !e.dead)) return hunt();
-      if (AMBU.stage === 5) B.want = /oru/i; // the choice is made talking to him
-      const oru = AMBU.stage === 5 && lifeSpot("their-hold", "oru");
-      if (!oru) return false;
-      if (usePrompt()) return (halt(), true);
-      return (walk(oru.x, oru.y, 1.6), true);
+    if (AMBU.stage === 4 && LEVEL.id === "their-ship") {
+      // their ship: Oru first (your word for the package), then the man, by what the talk with Dov allows, then the great door
+      const man = B.fate === "man" || B.fate === "both",
+        box = B.fate !== "man";
+      if (HOSTILE) return hunt();
+      B.want = /talk to (oru|dov|nesh|stranger|harl)/i;
+      if (TALK.p) return false;
+      const to = !ARK.mine && !ARK.gone ? lifeSpot("last-lamp", "oru") : box && !ARK.gone ? { x: 36.6, y: 37.2 } : man && !ARK.leave ? personById("dov") : man && !ARK.up ? lifeSpot("sick-bay", "man") : !ARK.wind ? personById("harl") : P.x < 76 ? { x: 78, y: 24.4 } : { x: 99.6, y: 25.9 }; // prettier-ignore
+      if (!to) return (halt(), true);
+      if (Math.hypot(to.x - P.x, to.y - P.y) < 1.5 && usePrompt()) return (halt(), true);
+      return (walk(to.x, to.y, 1), true);
     }
     if (LOOSE.on && LEVEL.id === "loose") {
       // it comes apart: the strap by the post, then what --fate says you hold on to

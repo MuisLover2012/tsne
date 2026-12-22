@@ -367,7 +367,7 @@ on("draw", () => {
     let n = 0;
     for (const [a, b, wide, k] of LEVEL.shafts) {
       const far = Math.hypot((a[0] + b[0]) / 2 - CX, (a[1] + b[1]) / 2 - CY);
-      if (far < 7 || far > 42 || (b[0] - CX) * DX + (b[1] - CY) * DY < 0 || n++ > 1) continue; // (two at most: close by they fill the picture for nothing)
+      if (far < 7 || far > 42 || (b[0] - CX) * DX + (b[1] - CY) * DY < 0 || n++) continue; // (one at a time: close by they fill the picture for nothing)
       const d = a.map((v, i) => b[i] - v),
         pulse = 0.82 + 0.18 * Math.sin(TIME * 0.31 + a[0]);
       beamDraw(a, norm3(d), Math.hypot(...d), wide, k * pulse);

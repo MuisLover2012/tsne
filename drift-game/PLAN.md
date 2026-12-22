@@ -101,9 +101,9 @@ Each layer only uses the ones below it.
       can read in the dark, a light of its own for each place, a galaxy band in space; a title, settings, Continue and checkpoints; who
       shot you, a down screen, reload on an empty trigger; bodies that crumple and flinch where they are hit (`js/13r-falls.js`); the
       ambush ends in a choice (`js/18zb-hold.js`).
-- [x] **The ending is yours to fly (22 Dec 2026).** From Oru's lamp you carry the package to their launch, strap it down and fly it home:
-      their lamps going out, the wrecks, a patrol's searchlight, the burn, the Concord's dock (`js/18zf-launch.js`). Next: what follows each
-      ending on the Concord.
+- [x] **Their ship is a place (22 Dec 2026).** A nave with galleries and a reactor drum; the man, the package and the hangar in any order, each by
+      talk, stealth or force, remembered in `AMBU.deeds`; it breaks apart as you go (`js/18zb-hold.js`, `js/18zg-breaking.js`), and the hangar
+      breaks off with you in it (`js/18zh-adrift.js`). Next: more to do for the people in the hall.
 
 ## Rules that keep it manageable
 - Core play never calls a system directly: it emits an event.

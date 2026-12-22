@@ -318,6 +318,7 @@ on("built", () => {
         a,
         f,
       });
+  CUR.things = CUR.things.filter(t => t.n !== "Door"); // (18v has a hand on every shut door: these are ours)
   CUR.nowalk = CUR.nowalk || {};
   for (const [x, y] of [D.duct.cell, ...D.grate.cells]) CUR.nowalk[y * MW + x] = 1;
   const door = ([x, y]) => DOORS[y * MW + x],
