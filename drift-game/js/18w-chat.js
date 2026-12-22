@@ -107,7 +107,7 @@ function lifeSpot(scene, id) {
 }
 // offer "Talk to NAME" on E when nothing nearer wants it (the "prompt" event of js/13a-move.js)
 on("prompt", A => {
-  if (TALK.p || CUT.on || INTRO.lock || INTRO.ride) return;
+  if (TALK.p || CUT.on || INTRO.lock || INTRO.ride || DEAL.id) return; // (settling something with someone: one thing at a time, 18wb)
   if (TIME - CHAT.t > 0.1) {
     CHAT.t = TIME;
     CHAT.near = chatFind();

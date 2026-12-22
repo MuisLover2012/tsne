@@ -104,7 +104,12 @@ function kit() {
     else if (cmd === "still") done = true;
     return done;
   };
+  // toasts go by the game's clock here, not the machine's
+  const toastWas = toast;
+  let toastEnd = 0;
+  toast = (s, t = 1.5, ...more) => (toastWas(s, 1e6, ...more), (toastEnd = TIME + t));
   window.playDraw = () => {
+    if (toastEnd && TIME > toastEnd) ((toastEnd = 0), ($("toast").style.display = "none"));
     (MODES[MODE] || MODES.walk).draw(1 / 60);
     present();
   };
@@ -179,7 +184,7 @@ function kit() {
       const t = f / 60,
         inside = t >= FROM && t <= TO,
         tile = inside && t >= next - 1e-6,
-        draw = tile || (MP4 && inside && f % 2 === 0) || w[0] === "still" || f % 20 === 0; // (now and then anyway: bodies are placed as they are drawn)
+        draw = tile || (MP4 && inside && f % 2 === 0) || w[0] === "still" || f % 4 === 0; // (now and then anyway: bodies are placed as they are drawn)
       let r;
       try {
         r = await pg.evaluate(

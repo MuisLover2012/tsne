@@ -8594,7 +8594,7 @@ hide people
       const C = R.cards,
         stand = () => (Object.assign(P, { x: 10.6, y: 6.7, vx: 0, vy: 0 }), sim(0.05)),
         // run on, looking at a place, until a prompt with that word is there (and press it), or until `done` says so
-        play = (at, word, done, most = 60) => {
+        hand = (at, word, done, most = 60) => {
           for (let t = 0; t < most; t += 0.1) {
             const f = Math.hypot(at[0] - P.x, at[1] - P.y);
             P.a = Math.atan2(at[1] - P.y, at[0] - P.x);
@@ -8612,22 +8612,22 @@ hide people
           introGo("dry-cell");
           stand();
           talk("q-kesh", ["Deal me in."]);
-          return play([10.6, 7.1, 0.36], null, () => DEAL.id === "cardsturn") && S.cr === 6;
+          return hand([10.6, 7.1, 0.36], null, () => DEAL.id === "cardsturn") && S.cr === 6;
         },
-        over = () => play([10.6, 7.15, 0.4], null, () => !DEAL.id),
+        over = () => hand([10.6, 7.15, 0.4], null, () => !DEAL.id),
         card = [10.545, 7.01, 0.35],
         deck = [10.71, 7.165, 0.36],
         wrist = [10.502, 7.185, 0.37];
       C.sits = sit();
-      C.lost = play(card, "Turn your card") && over() && questOf("cards").out === "lost" && S.cr === 6;
+      C.lost = hand(card, "Turn your card") && over() && questOf("cards").out === "lost" && S.cr === 6;
       sim(0.6);
       C.after = lifeOf("kesh").hidden && !lifeOf("keshafter").hidden;
       sit();
       // the deck is yours only while he looks away
-      C.watched = !play(deck, "Take the top one", null, 3);
+      C.watched = !hand(deck, "Take the top one", null, 3);
       C.cheat =
-        play(deck, "Take the top one", null, 10) &&
-        play([10.64, 7.0, 0.36], "Take the cells") &&
+        hand(deck, "Take the top one", null, 10) &&
+        hand([10.64, 7.0, 0.36], "Take the cells") &&
         over() &&
         questOf("cards").out === "cheat" &&
         S.cr === 10 &&
@@ -8635,8 +8635,8 @@ hide people
       C.once = talk("q-kesh", []).length === 1 && /quick-fingers/.test(talk("q-kesh", [])[0]); // no second hand
       C.called =
         sit() &&
-        play(wrist, "Lift his hand") &&
-        play([10.64, 7.0, 0.36], "Take the cells") &&
+        hand(wrist, "Lift his hand") &&
+        hand([10.64, 7.0, 0.36], "Take the cells") &&
         over() &&
         questOf("cards").out === "called" &&
         S.cr === 10;
