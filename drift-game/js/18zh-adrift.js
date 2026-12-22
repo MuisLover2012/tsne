@@ -281,7 +281,7 @@ function looseHandAt(side) {
     his = side > 0 && LOOSE.held.man && lifeOf("loose-man");
   if (his) {
     const q = lifeWhere(his, "man", his.t);
-    return [q.x + 0.74, q.y - 0.42, 0.16, Math.PI * 0.8, P.x + 0.1, P.y + 0.12, 0.36];
+    return [q.x + 0.4, q.y - 0.27, 0.27, Math.PI * 0.6, P.x - 0.1, P.y + 0.16, 0.16];
   }
   if (side > 0) return [P.x + 0.05, P.y + 0.3, 0.12, Math.PI, P.x + 0.1, P.y + 0.15, 0.3]; // flat on the plates beside you
   return [x - 0.02, y - 0.05, 0.6, 0.3, P.x - 0.02, P.y - 0.16, 0.34];
@@ -338,7 +338,7 @@ function looseCan() {
   if (!free) return null;
   if (AMBU.got.man && !L.held.man && m) {
     const q = lifeWhere(m, "man", m.t);
-    list.push(["man", q.x + 0.7, q.y]);
+    list.push(["man", q.x + 0.44, q.y - 0.33]);
   }
   if (AMBU.got.box && !L.held.box && L.box) list.push(["box", L.box.x, L.box.y]);
   const off = ([, x, y]) => Math.abs(angDiff(P.a, Math.atan2(y - P.y, x - P.x)));
@@ -349,7 +349,7 @@ function looseHold(what) {
   const L = LOOSE,
     m = lifeOf("loose-man"),
     q = m && lifeWhere(m, "man", m.t),
-    [x, y, z] = what === "man" ? [q.x + 0.74, q.y - 0.42, 0.2] : [L.box.x, L.box.y, 0.1];
+    [x, y, z] = what === "man" ? [q.x + 0.4, q.y - 0.27, 0.27] : [L.box.x, L.box.y, 0.1];
   HS.hold = null;
   handDo("take", () => [x, y, z], () => {
     L.held[what] = true;

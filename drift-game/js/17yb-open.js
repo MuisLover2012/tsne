@@ -170,6 +170,7 @@ function openWarDraw(halos) {
 }
 // a big ship on fire: flames out of its side, that come and go
 function openBurn(b, p, B) {
+  SKYF.glow = SKYF.glow || [];
   for (let i = 0; i < 5; i++) {
     const k = 0.5 + 0.5 * hsh(Math.floor(TIME * 11), i, 91),
       q = evaProj(...toWorld(p, B, [(hsh(i, 1, 92) - 0.5) * 70, (hsh(i, 2, 92) - 0.5) * 10, 6 + hsh(i, 3, 92) * 5]));
