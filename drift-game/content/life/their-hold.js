@@ -60,8 +60,8 @@ cast you = look "{'suit':14}" at 5.6 20.5 hidden name "You"
 0.1   oru look at 3.02 18.78 .25 over .5
 ${
   him
-    ? `0.7   man pose idle over 1.1
-      man face E over 1`
+    ? `0.6   man walk to 3.56 21.84 over .8 face E
+0.95  man pose idle over .8`
     : `0.8   man look at you over .5
 1.2   say man "You could have asked me what it does, runner. Nobody does." for 2.8`
 }
@@ -73,29 +73,29 @@ ${
 4.2   man look ahead over .5`
 }
 4.4   oru look at 3.5 30 .6 over .4
-4.5   oru walk to 4.35 22.6, 3.9 27.5, 3.5 30.35 over 8.2 face S
+4.5   oru walk to 4.4 22.6, 4.3 27.5, 4.42 30.6 over 8.2 face S
 4.9   tam walk to 2.55 19.35 over .9 face E
 6.1   say tam "Count the lamps for me. The ones in empty rooms." for 2.6
-${him ? "6.3   man walk to 4.3 23.4, 4.45 28.6 over 6.2 face S" : "6.6   man look ahead over .6"}
+${him ? "6.3   man walk to 3.6 23.6, 3.45 28.4 over 6 face S" : "6.6   man look ahead over .6"}
 6.8   tam look at 4.4 29 .5 over .6
 7.4   ode look at 4.4 29 .5 over .6
 7.6   wen look at 4.4 29 .5 over .6
-12.8  oru touch both 3.5 30.8 .5 grip over .4
+12.8  oru touch both 4.42 30.81 .5 grip over .4
 13.4  gate wheel
 13.5  oru lean in .3 over .5
-13.6  sfx winch vol .55 at 3.5 31
+13.6  sfx winch vol .55 at 4.4 31
 14    say oru "She pulls left. Everything here does." for 2.2
 15    oru lean straight over .4
 15.2  door 3 31 open over 1.7
 15.2  sfx hiss vol .7 at 3.5 31
 15.5  oru release both over .4
-16    oru walk to 4.55 30.45 over 1.2 face W
+16    oru walk to 4.75 30.25 over .9 face W
 ${
   him
-    ? `16.6  man walk to 3.5 30.2, 3.5 32.6, 3.75 34.3 over 5 face N
-21.7  man walk to 3.75 34.6 over .5 back
-22.1  man pose sit over 1
-23.2  man touch R 3.55 34.9 .62 grip over .5`
+    ? `16.6  man walk to 3.5 30.2, 3.5 32.6, 3.75 34.25 over 5 face N
+21.7  man walk to 3.75 34.72 over .7 back
+22    man pose sit over 1
+23.2  man touch R 3.62 34.6 .25 grip over .5`
     : ""
 }
 23.4  gate aboard

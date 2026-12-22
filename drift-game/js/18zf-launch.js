@@ -11,6 +11,7 @@ const LAUNCH = {
   turn: 0.45, // how quick she turns (a share of what your runner does), and how hard she pulls to the left under thrust
   pull: -0.45,
   cough: [4, 9], // seconds between two coughs of her drive
+  wait: 5, // seconds Oru waits for you to get out of the way
   clamps: [0.15, 0.75, 1.3], // letting go: the first clamp, the second, and she is loose
   drop: -0.9, // cells a second she sinks as she comes loose
   patrol: { at: [54, -9, 6], M: "warden", k: 1.5, away: 14, from: 150 }, // where they stand when their light finds you (on, right, up in your view), their ship and its size, how fast they leave, how far off they come out of the dark
@@ -43,11 +44,14 @@ const inLaunch = () => {
 };
 // what is saved of it: "" (not begun), "go" (on the way through the hold) or "board" (in the launch)
 const launchAt = () => (!LAU.st ? "" : LAU.st === "go" ? "go" : "board");
-// the compass mark: the hatch, then the stick
+// the compass mark: the package on its case, then Oru, who goes ahead of you; aboard the bench, then the stick
 function launchWhere() {
-  const D = lauD();
-  if (LEVEL.id !== AMBUSH_DATA.deck.level || !LAU.st || BRG.on) return null;
-  return LAU.st === "go" ? { x: D.door[0] + 0.5, y: D.door[1] - 0.5 } : LAU.held ? D.strap : D.seat;
+  const D = lauD(),
+    go = lauGo();
+  if (LEVEL.id !== AMBUSH_DATA.deck.level || !LAU.st || !go || BRG.on) return null;
+  if (LAU.st !== "go") return LAU.held ? D.strap : D.seat;
+  const { x, y } = lifeWhere(go, AMBU.fate !== "man" && !LAU.held ? "box" : "oru", go.t);
+  return { x, y };
 }
 
 // ---- through the hold ----
@@ -168,7 +172,7 @@ function lauSit() {
 function lauAsk() {
   const D = lauD();
   if (LAU.st === "seat") return BRG.t > BRIDGE.sit ? [D.clamps, () => lauTo("loose")] : true;
-  if (LAU.knock === "ask") return [D.knock, lauKnock];
+  if (LAU.knock === "ask" && !LAU.pat) return [D.knock, lauKnock];
   if (LAU.pat && LAU.pat.st === "gone" && LANE.st === "lane") return [D.burn, lauBurn];
   return true;
 }
@@ -457,7 +461,7 @@ function launchHome() {
   emit("story", { at: "ended" });
   toast(it.text, 11);
 }
-on("tick", () => {
+on("tick", d => {
   if (LAU.end) LAU.end();
   const hold = lifeOf("their-hold");
   if (hold && hold.state === "run" && hold.t > 1.1 && hold.t < 1.2 && TIME - LAU.blinkT > 5) LAU.blinkT = TIME; // (on its case, as you come in)
@@ -467,6 +471,11 @@ on("tick", () => {
   const go = lauGo();
   if (LAU.st === "go" && go) {
     if (P.y > 26.5) lifeGo(go.id, "wheel");
+    // stand in Oru's way and she waits for you to step aside, but not for ever
+    const waits = go.gates.some(g => !g.open && go.t >= g.t0) || go.t !== LAU.was;
+    LAU.stuck = waits ? 0 : (LAU.stuck || 0) + d.dt;
+    if (LAU.stuck > LAUNCH.wait) go.held = true;
+    LAU.was = go.t;
     if (lauHatch().open > 0.8) lauTo("board");
   }
   if (LAU.st === "board" && go && inLaunch()) lifeGo(go.id, "aboard");

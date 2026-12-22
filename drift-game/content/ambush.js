@@ -594,7 +594,7 @@
         ["lastLamp", 2.35, 20.5, 0],
         ["caseSeat", 3.05, 18.75, 0.5],
         ["caseSeat", 3.2, 22.25, -0.35],
-        ["caseSeat", 1.4, 21.35, Math.PI / 2],
+        ["caseSeat", 1.4, 21.35, 0],
         ["bedroll", 1.45, 18.9, Math.PI / 2],
         ["bedroll", 1.5, 24.2, 0],
         ["bedroll", 5.6, 24.6, 0.2],
@@ -602,7 +602,7 @@
         ["bedroll", 5.4, 27.2, Math.PI / 2],
         ["bedroll", 1.5, 28.7, 0],
         ["bedroll", 5.6, 29.6, 0.5],
-        ["hatchWheel", 3.5, 30.93, Math.PI],
+        ["hatchWheel", 4.42, 30.94, Math.PI], // on the wall beside the hatch
         // the launch: one stick, one bench, straps, a net of odds and ends
         ["launchdash", 6.62, 33.5, 0],
         ["pilotseat", 5.75, 33.5, 0],

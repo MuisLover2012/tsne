@@ -11,7 +11,7 @@ cast radio = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Patrol"
 cast dock = look "{'suit':14}" at 5.75 33.5 hidden voice radio name "Concord dock"
 ${more}`,
     L = AMBUSH_DATA.launch,
-    hold = `0     man touch R 3.55 34.9 .62 grip over .01
+    hold = `0     man touch R 3.62 34.6 .25 grip over .01
       man feel tired .5`;
   addLifeScene(`${cast("both")}
 ${hold}
