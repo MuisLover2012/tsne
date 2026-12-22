@@ -135,6 +135,14 @@
       { k: "sparks", x: 10.6, y: 7.1, z: 1.1, dir: [0, 1, 0.4], every: [4, 9], n: 3 }, // the dead lamp, now and then
     ],
     view: { ...LEVELS["runners-deck"].view, at: [8.5, 1] }, // the same window onto the fleet as the old club (loaded before this file)
+    // where you can sit (js/18wd-seats.js): the free stools round the counter, the free chairs at the sleeper's and the leaner's
+    seats: [
+      ["stoolNW", RING[0] + Math.cos((-3 * PI) / 4) * 1.28, RING[1] + Math.sin((-3 * PI) / 4) * 1.28, 0.29],
+      ["stoolN", RING[0], RING[1] - 1.28, 0.29],
+      ["stoolS", RING[0], RING[1] + 1.28, 0.29],
+      ["chairA", 5.95, 3.3, 0.1875, PI],
+      ["chairD", 11.5, 5.14, 0.1875, -PI / 2],
+    ].map(([id, x, y, h, fa = Math.atan2(RING[1] - y, RING[0] - x)]) => ({ id, x, y, h, fa })),
     setups: [{ name: "The Dry Cell", foes: [] }],
     spawn: [2.6, 6.5, 0],
     arrive: [2.6, 6.5, 0], // where you stand coming in from the Well (the door behind you)

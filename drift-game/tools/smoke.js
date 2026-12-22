@@ -8383,6 +8383,34 @@ hide people
       Object.values(bowls).every(Boolean),
       bowls,
     );
+    // ---- seats (js/18wd-seats.js): sit on a stool, the eye comes down and you stay; walking gets you up where you stood
+    const seats = await iv(() => {
+      const R = {};
+      introGo("dry-cell");
+      Object.assign(P, { x: 8, y: 3.6, a: Math.PI / 2, vx: 0, vy: 0 });
+      sim(0.1);
+      renderWalk();
+      sim(0.1);
+      R.offered = PROMPT_ASK.t === "Sit";
+      let heard = 0;
+      const off = [on("sit", () => heard++), on("stand", () => heard++)];
+      seatSit("stoolN");
+      sim(1);
+      R.sat = SEAT.on === "stoolN" && Math.hypot(P.x - 8, P.y - 4.22) < 0.01 && P.jz < 0;
+      R.upOffered = PROMPT_ASK.t === "Get up";
+      const d = saveData();
+      seatUp();
+      applySave(d);
+      R.saved = SEAT.on === "stoolN";
+      keys.KeyS = true;
+      sim(0.8);
+      keys.KeyS = false;
+      sim(0.6);
+      R.up = !SEAT.on && Math.abs(P.jz) < 0.001 && heard >= 2;
+      off.forEach(f => f());
+      return R;
+    });
+    check("intro: seats: E sits you on a free stool, the eye low, saved; walking gets you up", Object.values(seats).every(Boolean), seats);
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
       const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
