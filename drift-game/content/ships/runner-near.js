@@ -212,7 +212,7 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
   // a drive with its mouth at x, round (cy, cz): a burnt and chipped lip, rings stepping in and back with a rib down each
   // side, the black throat, a dull ember a long way in; `gap` [j, k]: a plate is gone from that corner and its ribs show
   const bell = (x, cy, cz, r, gap) => {
-    const burn = (j, k) => [1, 13, 13, 8, 0, 13, 13, 1, 8][(k + 1) * 3 + j + 1]; // bare steel, burnt rust and blue-black
+    const burn = (j, k) => [1, 13, 13, 8, 0, 13, 13, 12, 1][(k + 1) * 3 + j + 1]; // bare steel, pale on top, burnt rust and blue-black
     ring(x, x + 0.26, cy, cz, r, r * 0.16, burn, gap); // the lip
     for (const [u, v, c] of [
       [0.3, 0.87, 0], // bites out of the edge, raw rust where it flaked
@@ -246,8 +246,8 @@ globalThis.NEAR_SHIPS = globalThis.NEAR_SHIPS || {};
           v = k * r * (out - 0.04);
         put(x + d0, x + d1, cy + u - (j ? 0.05 : 0.035), cy + u + (j ? 0.05 : 0.035), cz + v - (k ? 0.05 : 0.035), cz + v + (k ? 0.05 : 0.035), 13); // prettier-ignore
       }
-    put(x + 1.24, x + 1.28, cy - 0.11, cy + 0.11, cz - 0.11, cz + 0.11, 18);
-    put(x + 1.22, x + 1.24, cy - 0.04, cy + 0.04, cz - 0.05, cz + 0.03, 20);
+    put(x + 1.24, x + 1.28, cy - 0.18, cy + 0.18, cz - 0.18, cz + 0.18, 18);
+    put(x + 1.22, x + 1.24, cy - 0.08, cy + 0.08, cz - 0.1, cz + 0.05, 20);
     if (!gap) return;
     const [j, k] = gap;
     for (const [u, v] of [
