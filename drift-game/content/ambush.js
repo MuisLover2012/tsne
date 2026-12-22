@@ -491,6 +491,9 @@
       ],
       dim: 0.62,
       wreck: [96, 30, 49.5],
+      // their people, out on the plates to watch you go: ahead where your glass shows the deck, by the lamps and at the burning ship (x, y; 1: this
+      // one lifts an arm)
+      folk: [[-31, 28], [-24, 36], [-17, 24], [-13, 31, 1], [-8, 27.5], [-4, 37], [3, 29, 1], [13, 23], [20, 31.5], [57, 26.6], [83.8, 26.3], [92.4, 33.4], [100.2, 33.8]], // prettier-ignore
       clamps: "Let go of the clamps",
       // their lamps go out ahead of you, row after row: seconds after you are loose
       rows: [

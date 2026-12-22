@@ -882,9 +882,40 @@ function lauDeck() {
       boxes: M.boxes.filter(b => !of.some(o => o.every((v, i) => b[i] === v))),
     }),
   };
+  const [ox, oy, oz] = ship.at,
+    U = BRIDGE.unit;
+  // where each of their people stands: on the highest plate under them
+  LAU.deck.folk = lauD().folk.map(([x, y, waves]) => {
+    const a = (ox - x) / U,
+      b = (oy - y) / U,
+      tops = LAU.deck.M.boxes.filter(B => a >= B[0] && a <= B[1] && b >= B[2] && b <= B[3]).map(B => oz + B[5] * U);
+    return [x, y, Math.max(DECK_BATTLE.deck, ...tops), waves];
+  });
   BIG.M = LAU.deck.M;
   bigParts(BIG.M);
   BIG.seen = lauD().dim;
+}
+// one of their people as a few boxes, in the level's cells: legs, body, head, a face turned up to you, and an arm down or lifted
+const lauFolk = up => [
+  [-0.11, 0.11, -0.16, 0.16, 0, 0.46, 0],
+  [-0.15, 0.15, -0.24, 0.24, 0.46, 0.9, 0],
+  [-0.12, 0.12, -0.11, 0.11, 0.92, 1.14, 2],
+  [-0.09, 0.09, -0.09, 0.09, 1.14, 1.2, 3],
+  up ? [-0.07, 0.07, 0.27, 0.39, 0.78, 1.42, 0] : [-0.07, 0.07, 0.25, 0.36, 0.45, 0.86, 0],
+];
+// they stand where they are (lauD().folk) and watch you go; one lifts an arm after you, and lets it fall
+function lauDrawFolk(B, glow) {
+  for (const [x, y, z, waves] of LAU.deck.folk) {
+    glow([x, y + 2.2, z + 0.3], 28, 0.9, [255, 190, 110]); // (a hand lamp at their feet: they stand dark against it)
+    const up = waves && Math.sin(TIME * 0.9) > -0.3 ? 1 : 0;
+    lauDrawPlates(
+      lauPlates("folk" + up, { boxes: lauFolk(up).map(b => b.map((v, i) => (i < 6 ? v * 2.4 : v))) }),
+      lauOnDeck([x, y, z]),
+      B,
+      BRIDGE.unit,
+      1.1,
+    );
+  }
 }
 // all of that, with your own ship where they put her down, dark; the wreck still burns, and the lamps of the middle way go out with the rows
 function lauDrawDeck(halos) {
@@ -901,6 +932,7 @@ function lauDrawDeck(halos) {
     const q = evaProj(...lauOnDeck(at));
     if (q && !behind([q[0], q[1], q[2] - 1.6])) halos.push({ x: q[0], y: q[1], z: 0, r: clamp(r / q[2], 1, 34) * RS, i, c });
   };
+  lauDrawFolk(B, glow);
   for (const l of K.lamps) {
     if (LAU.rows > clamp(Math.floor((108 - l.x) / 18), 0, 3)) continue;
     glow([l.x, l.y, l.z], 26, 1, [255, 190, 110]);
