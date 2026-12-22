@@ -134,6 +134,39 @@ function wireCage(k, kind) {
     k.box(4, 27, 1, 2, 26, 26, 0);
   }
 }
+// the pawn keeper's rack of pawned guns (1.2 cells wide): long arms stood upright with tags, a shelf at 0.44 for the small ones
+PROP_M.gunRack = model(38, 7, 30, k => {
+  for (const x of [0, 37]) k.box(x, x, 0, 3, 0, 29, 14);
+  k.box(0, 37, 0, 0, 3, 29, 15); // the backing
+  k.box(0, 37, 0, 6, 13, 13, 13); // the shelf, worn bright
+  k.box(0, 37, 0, 2, 25, 25, 14); // the rail they lean on
+  for (const [x, h] of [
+    [4, 27],
+    [8, 26],
+    [30, 28],
+    [34, 25],
+  ]) {
+    k.box(x, x + 1, 2, 2, 14, h - 6, 1); // a stock
+    k.box(x, x + 1, 2, 2, h - 6, h, 14); // and its barrel
+    k.box(x + 1, x + 1, 3, 3, h - 10, h - 9, 3); // a paper tag
+  }
+  k.box(3, 9, 2, 3, 6, 8, 14); // two more, hung under the shelf
+  k.box(28, 33, 2, 3, 6, 8, 14);
+});
+// a narrow cot: a frame, a thin mattress, a folded blanket
+PROP_M.cot = model(38, 16, 10, k => {
+  for (const x of [0, 37]) for (const y of [0, 15]) k.box(x, x, y, y, 0, 5, 14);
+  k.box(0, 37, 0, 15, 4, 4, 15);
+  k.box(1, 36, 1, 14, 5, 6, 13);
+  k.box(25, 35, 2, 13, 7, 8, 1);
+});
+// a plank over a pipe in the floor: it squeaks under you
+PROP_M.looseBoard = model(16, 6, 1, k => {
+  k.box(0, 15, 0, 5, 0, 0, 2);
+  k.box(0, 15, 2, 2, 0, 0, 1);
+  for (const x of [1, 14]) k.box(x, x, 1, 1, 0, 0, 13);
+});
+Object.assign(PROP_M.looseBoard, { thru: true, noShadow: true });
 for (const m of ["hangGoods", "tagRow"]) Object.assign(PROP_M[m], { thru: true, noShadow: true });
 for (const m of ["hullSuitRack", "safeBox", "wireCage", "wireHatch", "wireShow", "toolTray", "dripStand"])
   PROP_M[m].noVault = true;

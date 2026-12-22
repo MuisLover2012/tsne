@@ -8447,7 +8447,7 @@ hide people
     );
     // ---- round 4, Q: a sidearm for the drive; side jobs (content/quests/intro-side.js); talk overheard (content/life/*-talk.js) ----
     const side = await iv(() => {
-      const R = { gun: {}, deals: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
+      const R = { gun: {}, deals: {}, back: {}, orrin: {}, bowls: {}, cards: {}, talk: {} };
       // run a chat by its answers (js/18w-chat.js chatTalk on a stand-in), as E and the talk panel would
       const talk = (id, picks) => {
         const sp = { chatDef: CHATS[id]() };
@@ -8531,7 +8531,7 @@ hide people
       fresh();
       W.noSale =
         /sell nothing/.test(talk("well-fence", [])[0]) &&
-        /Ten cells\. I sell/.test(talk("well-pawn", ["What's on the hook?"]).pop());
+        /Ten cells\. I sell/.test(talk("well-pawn", ["What's in the back?"]).pop());
       // the same three ways acted out (content/life/side-gun.js): in their rooms, clean, and played to the end by hand
       const D = R.deals,
         mark = () => QUESTS.gun.steps[0][1](),
@@ -8543,7 +8543,7 @@ hide people
           Object.assign(P, { x: at[0], y: at[1], ex: at[0], ey: at[1], vx: 0, vy: 0 });
           dealPlay(id);
           let pressed = 0;
-          sim(30, () => {
+          sim(45, () => {
             const W = dealGate();
             if (!W || handing()) return;
             const q = (W.D.asks[W.g.name] || [])[0];
@@ -8562,7 +8562,7 @@ hide people
         const L = lifeOf(id);
         return !!L && !cutCheck(id, undefined, L.sc).filter(w => !/off screen|behind a wall|camera/.test(w.m)).length;
       };
-      D.shop = ["pawnIn", "pawnSold", "pawnbuy", "pawnhag"].every(clean);
+      D.shop = ["pawnIn", "pawnSold", "pawnRack", "pawnLook", "pawnKnee", "pawnbuy", "pawnhag"].every(clean);
       questSet("gun", 1);
       resetRoom(0);
       D.hangs = !lifeOf("pawnIn").hidden && lifeOf("pawnSold").hidden && Math.abs(mark().x - 4.55) < 0.1;
@@ -8586,6 +8586,70 @@ hide people
       D.leave = S.cr === 30 && questOf("gun").out === "buy" && !DEAL.id;
       introGo("dry-cell");
       D.markNone = mark() === null;
+      // the back room (18we): sneaking in while they sit, the warning, the fist fight won and lost, what is kept
+      const BK = R.back,
+        room = () => {
+          fresh();
+          Object.assign(PAWN, { lost: false, won: false, shouted: false });
+          questSet("gun", 1);
+          introGo("shop-pawn");
+          return lifeOf("pawnIn");
+        },
+        standAt = (x, y, a) => Object.assign(P, { x, y, ex: x, ey: y, a, pitch: 0, vx: 0, vy: 0 }),
+        take = () => {
+          standAt(8.8, 2.37, 0);
+          renderWalk();
+          P.pitch = ((PAWN_AT.rack[2] - CHt) * FV) / (RS * (PAWN_AT.rack[0] - P.x));
+          sim(0.3);
+          const ask = PROMPT_ASK.t === "Take the sidearm";
+          if (ask && promptCB) promptCB();
+          sim(3);
+          return ask;
+        };
+      let L = room();
+      BK.room = LEVEL.w === 11 && !!DOORS[PAWN_AT.door] && !lifeOf("pawnRack").hidden;
+      L.t = 26; // sat at their console, their back to you
+      P.crT = true;
+      standAt(8.8, 2.37, 0);
+      sim(0.5);
+      BK.unseen = PAWN_H.warn === 0 && !BRAWL.on;
+      BK.took = take() && questOf("gun").out === "backroom" && lifeOf("pawnRack").hidden;
+      introGo("well");
+      standAt(10.5, 11, 0);
+      sim(0.3);
+      BK.shout = PAWN.shouted;
+      L = room();
+      standAt(6.6, 2.7, Math.PI);
+      sim(0.3);
+      BK.warned = PAWN_H.warn > 0;
+      standAt(6.6, 3.8, Math.PI);
+      sim(0.3);
+      BK.backOff = PAWN_H.warn === 0 && !BRAWL.on;
+      const fight = () => {
+        standAt(6.6, 2.6, Math.PI);
+        sim(4);
+        return BRAWL.on;
+      };
+      BK.fight = fight();
+      sim(40, () => {
+        if (!BRAWL.on) return;
+        BRAWL.you = 100;
+        P.a = Math.atan2(BRAWL.y - P.y, BRAWL.x - P.x);
+        melee();
+      });
+      BK.won = PAWN.won && !BRAWL.on && !questOf("gun").out && lifeOf("pawnKnee").state !== "wait";
+      BK.beat = take() && questOf("gun").out === "beat";
+      const q = { to: "shop-pawn", stop: "" };
+      emit("leaving", q);
+      BK.shut = !!q.stop;
+      applySave(saveData());
+      BK.saved = PAWN.won && questOf("gun").out === "beat";
+      room();
+      BK.again = fight();
+      sim(20);
+      BK.thrown = PAWN.lost && LEVEL.id === "well" && !questOf("gun").out && S.hp > 0;
+      BK.lie = !!QUESTS.gun.outs.lie;
+      Object.assign(PAWN, { lost: false, won: false, shouted: false });
       fresh();
       SK.stat.nrv = 0;
       introHalt();
@@ -8631,7 +8695,7 @@ hide people
       dealRush();
       talk("well-cook", ["Here. Two, from Pim."]);
       dealRush();
-      B.took = questOf("bowls").out === "took" && S.cr === 8 && /nothing left/.test(talk("q-pim", [])[0]);
+      BK.took = questOf("bowls").out === "took" && S.cr === 8 && /nothing left/.test(talk("q-pim", [])[0]);
       fresh();
       talk("well-cook", ["What boy?", "I'll pay his two."]);
       dealRush();
@@ -8737,7 +8801,11 @@ hide people
       ],
       [
         "deals",
-        "a sidearm for the drive acted out: the old pistol on its hook till sold (also after a load), bought, haggled or taken off the fence by hand, all clean; walking out settles it; the compass points at the door, then the keeper",
+        "a sidearm for the drive acted out: the old pistol fetched from the back room till sold (also after a load), bought, haggled or taken off the fence by hand, all clean; walking out settles it; the compass points at the door, then the keeper",
+      ],
+      [
+        "back",
+        "the pawn keeper's back room: taken unseen while they sit, warned in the flap and let off if you step back, beaten with your hands (shop shut, saved) or thrown out",
       ],
       [
         "orrin",

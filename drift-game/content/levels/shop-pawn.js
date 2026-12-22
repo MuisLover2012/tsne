@@ -1,17 +1,17 @@
 // ===== Level: the pawn shop, behind the pawn counter's door in the north wall of the Well =====
-// A low back room, 6 x 5 cells, yellow lamplight in pools. A wire cage runs across it with a hatch in it (the keeper works behind
-// the hatch under a hanging lamp, an old pistol on a hook beside them: content/life/side-gun.js); behind the cage shelves of pawned things with tags on them and, lit from above, a hull suit on a rack
-// (the player's own: E reads its tag). On your side of the cage the floor is broken up: a tall dark stack by the door, a line of tagged
-// goods on cords at head height, a trolley and a case of unredeemed things. The old relic tech sits on the east wall, a dead console and
-// a cracked screen, one faint teal light in them. A steam leak and a drip.
+// A low front room, 6 x 5 cells, yellow lamplight in pools, and a back room through a sliding door at (7, 2). A wire cage runs across the
+// front room with a hatch in it: the keeper works behind it (content/life/side-gun.js), sits at an old console now and then with their back
+// to the room, and keeps the pawned guns on a rack in the back room. The flap at the cage's east end (x 6..7) is open: the way round to
+// their side, past a loose board that squeaks. Behind the cage shelves of tagged things and, lit from above, a hull suit on a rack (the
+// player's own: E reads its tag). On your side the floor is broken up: a tall dark stack by the door, goods on cords at head height, a
+// trolley and a case of unredeemed things. A steam leak (it hisses at times and covers your noise) and a drip.
 //
-//   x:   0   1   2   3   4   5   6   7
-//  y=1   #  [shelves ......... ][screen]  [panel]     the north wall: shelves, the cracked screen, a panel
-//  y=2   #   . [suit] .   P   .    .   [console]       P: the keeper, behind the hatch; suit: the hull suit on its rack, in the show window
-//  y=3   #  [lockers][SHOW][cage][HATCH][cage] . [chest] the cage: a counter front, wire over it; the flap at the east end is open
-//  y=4   #  [stack] . [goods on cords] . [trolley] [bench]
-//  y=5   #  [stack] .   .   @   .   .   .  [heap]      @: where you stand coming in
-//  y=6   #   #   #   #   D   #   #   #   #              D: the door, back out to the Well
+//   x:   0   1   2   3   4   5   6   7   8   9   10
+//  y=1   #  [shelf] . [console] . [shelf] .  #  [cot] .   #
+//  y=2   #   . [suit] .   P   .    .   .   DOOR   .  [rack] #     P: the keeper, behind the hatch
+//  y=3   #  [lockers][SHOW][cage][HATCH][cage] flap  #   .   .  #
+//  y=4   #  [stack] . [goods on cords] . [trolley] [console]
+//  y=5   #  [stack] .   .   @   .   .   .  [heap]              @: where you stand coming in; D below it, back to the Well
 (() => {
   const YEL = [255, 212, 110],
     RELIC = [150, 205, 195],
@@ -29,10 +29,16 @@
     amb: 1.0,
     props: [
       // the north wall: shelves with tagged things, a dead screen, an opened panel
-      ...[3.65, 4.65, 5.65].map(x => ["shelf", x, 1.17, S]),
+      ...[3.65, 4.65, 5.65].map(x => ["shelf", x, 1.17, S]).filter(p => p[1] > 4),
       ["shelf", 1.5, 1.17, S],
+      // the keeper's seat: an old console and a chair, their back to the room when they sit (content/life/side-gun.js)
+      ["console", 3.5, 1.15, S], // (the low stool before it is drawn by js/18we-brawl.js: they step onto it, so it is in nobody's way)
       ["screenCracked", 6.1, 1.03, S, 0.6],
-      ["crateStack", 6.55, 1.5, 0.3],
+      // the back room behind the door in the east wall: the rack of pawned guns, a cot, the pile
+      ["gunRack", 9.88, 2.2, Wd],
+      ["cot", 8.7, 1.32, S],
+      ["crateStack", 9.5, 3.45, 0.3],
+      ["looseBoard", 6.3, 3.55, 0.3],
       ["tagRow", 3.4, 1.4, S, 0.35],
       ["tagRow", 5.0, 1.4, S, 0.3],
       // the suit on its rack right behind the cage's show window, lit: the player's own, tagged
@@ -44,9 +50,6 @@
       ["wireHatch", 4.5, 2.95, S],
       ["pendant", 4.5, 2.2, 0],
       // the east wall: old relic tech
-      ["console", 6.75, 2.5, Wd],
-      ["cable", 6.5, 3.3, 0.5, 0.2],
-      ["chest", 6.72, 3.9, Wd],
       ["workbench", 6.72, 4.8, Wd],
       ["scrapHeap", 6.4, 5.55, Wd],
       // your side: a tall dark stack by the door, goods on cords at head height, a trolley, a case of unredeemed things
@@ -67,8 +70,9 @@
       { x: 4.5, y: 2.2, r: 3.4, i: 3.6, z: 1.0, c: YEL, hang: true }, // over the keeper behind the hatch: the key
       { x: 2.5, y: 2.7, r: 1.7, i: 2.8, z: 1.0, c: [255, 238, 205], cone: false }, // on the suit in its window, a cleaner white
       { x: 3.4, y: 4.7, r: 2.8, i: 1.3, z: 1.0, c: YEL, hang: true, fl: "buzz" }, // over the goods on their cords
-      { x: 6.4, y: 2.8, r: 1.9, i: 1.2, z: 0.7, c: RELIC, cone: false }, // the relic console, still faintly alive
-      { x: 4.15, y: 3.2, r: 0.9, i: 1.6, z: 0.85, c: [255, 225, 170], cone: false }, // on the old pistol on its hook by the hatch
+      { x: 6.4, y: 4.8, r: 1.9, i: 1.2, z: 0.7, c: RELIC, cone: false }, // the relic console, still faintly alive
+      { x: 8.9, y: 2.2, r: 2.2, i: 2.4, z: 1.0, c: YEL, hang: true }, // in the back room, over the rack
+      { x: 3.5, y: 1.3, r: 1.0, i: 1.0, z: 0.6, c: RELIC, cone: false }, // the keeper's console
     ],
     reads: [
       {
@@ -86,11 +90,14 @@
     grime: [
       { k: "stain", at: [3.5, 4.2], s: 1.0 },
       { k: "oil", at: [1.8, 4.7], s: 0.9 },
-      { k: "scorch", wall: [6, 2, "e"], u: 0.5, z: 0.7 },
+      { k: "scorch", wall: [6, 4, "e"], u: 0.5, z: 0.7 },
       { k: "dirt", wall: [3, 5, "s"], w: 3 },
     ],
     air: { fog: 0.3, dens: 0.14, fc: [30, 28, 30], hi: 0.3, hr: 0.3, lc: YEL },
     life: "shop-pawn",
     acoustics: { room: "hull", floor: "roomF" },
   });
+  // the back room: two cells by three through the east wall of the keeper's side, a sliding door between (js/18we-brawl.js)
+  const L = LEVELS["shop-pawn"];
+  Object.assign(L, { w: 11, rects: [...L.rects, [8, 1, 9, 3]], doors: [...L.doors, [7, 2]] });
 })();

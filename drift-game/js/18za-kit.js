@@ -145,7 +145,7 @@ on("story", d => {
   if (d.at === "later") kitLater();
 });
 // the gun quest ends: the sidearm is on you from the sale (you show it to the man at the bar)
-on("quest", d => KIT.on && d.id === GUN && d.out && kitGun(false));
+on("quest", d => KIT.on && d.id === GUN && d.out && d.out !== "lie" && kitGun(false));
 // the room was put back (you went down, or a new room): what you came in with; the first frame after it is what you have now
 on("reset", () => {
   if (!KIT.on || !KIT.have) return;
@@ -220,7 +220,7 @@ const KIT_MAY = {
   cycleWeapon: () => false,
   throwDecoy: (can = DECOY) => !INTRO.on && (S[can.key] ?? can.n) > 0,
   useStim: () => !INTRO.on,
-  melee: () => !INTRO.on,
+  melee: () => !INTRO.on || BRAWL.on, // (bare hands in the pawn shop, 18we)
   takedownTarget: () => !INTRO.on,
 };
 for (const [k, may] of Object.entries(KIT_MAY)) {

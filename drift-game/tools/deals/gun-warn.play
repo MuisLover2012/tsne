@@ -1,0 +1,11 @@
+# standing in the open flap: the shout, three seconds, stepping back
+level shop-pawn
+quest gun 1
+at 6.6 3.9
+look 4.6 2.7 0.6
+wait 1
+walk 6.7 2.7
+wait 1.5
+still warned
+walk 6.6 3.9
+wait 2
