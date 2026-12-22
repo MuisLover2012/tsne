@@ -117,7 +117,7 @@ const pocketNext = p => pocketsOf(p)[THIEF.took[mindKey(p)] || 0] || null;
 // where someone stands and faces now: a level person, or a scene's actor at the scene's clock
 function handsWhere(o) {
   if (!o.L) return { x: o.p.x, y: o.p.y, fa: o.p.fa || 0 };
-  const w = actorAt(o.L.sc, o.id, o.L.t || 0);
+  const w = actorAtBase(o.L.sc, o.id, o.L.t || 0);
   return { x: w.x, y: w.y, fa: w.fa || 0, pose: w.pose, hands: w.hands };
 }
 // the person in reach (you crouched) with their back to you and something left in their pockets (THIEF.cand), or null
