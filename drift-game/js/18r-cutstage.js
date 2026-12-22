@@ -39,7 +39,7 @@ const STAGE = {
   lift: 0.9,
 };
 // the cues it reads: commands of their own, and things a person does
-const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke", "gate"],
+const STAGE_CUES = ["hit", "lights", "sparks", "breach", "door", "lamp", "smoke", "gate", "part"],
   STAGE_VERBS = ["knock", "carry", "hold", "take", "drop", "torch", "stow"];
 // things a scene's cast can hold (cast pkg = item package at X Y): their models
 const STAGE_ITEMS = {
@@ -178,7 +178,7 @@ const ramp01 = (t, t0, d) => (d > 0 ? EASE.inout(clamp((t - t0) / d, 0, 1)) : t 
 // ---- compiling ----
 // a fresh scene's staging lists
 function stageInit(sc) {
-  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [], smokes: [], gates: [] };
+  sc.stage = { hits: [], lights: [], sparks: [], breaches: [], doors: [], lamps: [], smokes: [], gates: [], parts: [] };
 }
 // a staging command: hit, lights, sparks, breach, door
 function stageCue(sc, c) {
@@ -198,6 +198,9 @@ function stageCue(sc, c) {
   } else if (k === "gate") {
     // gate NAME [for D]: a life scene's clock waits here (18v lifeGate) until the game opens it (lifeGo), or D s have passed
     st.gates.push({ t0, name: w[1], max: optsOf(w.slice(2), bad).for ?? 0, ln: c.ln });
+  } else if (k === "part") {
+    // part [NAME]: from here to the next part is what they do for one line of a talk with you (18v lifePart); no name: the end of them
+    st.parts.push({ t0, name: w[1], ln: c.ln });
   } else if (k === "lights") {
     // lights red|off|on [over D]: the lamps stutter and die, the red emergency light comes up (or back to normal)
     if (!["red", "off", "on"].includes(w[1])) bad("lights red, lights off or lights on");

@@ -373,7 +373,7 @@ function updWalk(dt) {
   if (INTRO.lock) return introLock(dt); // the intro holds you for a moment (18u): waking, dressing
   if (P.stop > 0) return void (P.stop -= dt); // hit-stop: the world holds still for a moment
   if (P.down > 0) return downTick(dt);
-  if (TALK.p) return talkFace(dt); // talking: the world waits
+  if (TALK.p) talkStep(dt); // you talk to someone: everything else goes on (13k)
   if (GRAB.on) return struggleTick(dt); // locked in a struggle (13l): the room goes on, you don't
   P.melCd = Math.max(0, (P.melCd || 0) - dt);
   P.mel = Math.max(0, (P.mel || 0) - dt);
@@ -390,7 +390,7 @@ function updWalk(dt) {
   lootTick();
   peopleTick(dt);
   if (updEnemies(dt)) return;
-  if (TALK.p || P.held) return void setPrompt(null); // a talk begun this frame (someone spoke to you as you came near), or a system holds you in place (18z): no E prompt
+  if (P.held || (TALK.p && talkFacing())) return void setPrompt(null); // a system holds you in place (18z), or E is for whoever you talk to (13k)
   const tk = takedownTarget(),
     u = levelThing(),
     pp = !u && talkTarget(),

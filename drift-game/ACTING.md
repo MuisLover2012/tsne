@@ -70,7 +70,7 @@ Give it at least 1.6 s (the grips take the first 0.3 of D, he is down and held u
 | a mood that colours everything they do | `ID feel MOOD [K] [over D]`: `calm tired wary tense afraid angry sad proud pleased hurt drunk cold bored curious`. K 0..1 for how much |
 | a short reaction | `ID react NAME [at X] [for D]`: `nod shake shrug flinch startle recoil sigh laugh scoff gasp bow wince lookaround stumble` |
 | thrown back by a shove | `ID react stumble` with `ID walk to PLACE back ease stumble over D` at the same moment: real backward steps (the walk cycle runs backwards, so the feet stay planted), a beat to get going, fast, then slowing; leaning back, arms flailing (`flailA`/`flailB`) |
-| where they look | `ID look at PLACE\|SOMEONE\|THING [over D]`, `ID look ahead\|away\|down\|up\|free`, `ID glance at X [for D]` |
+| where they look | `ID look at PLACE\|SOMEONE\|THING [over D]`, `ID look ahead\|away\|down\|up\|free`, `ID glance at X [for D]`; in a life scene `you` is a place (your eyes) |
 | how they stand | `ID lean in\|back\|left\|right\|straight [K] [over D]` |
 
 A mood changes the posture (a sad body sinks, an afraid one pulls its shoulders up and back), the breathing, how much the weight

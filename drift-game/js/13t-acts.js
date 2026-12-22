@@ -854,6 +854,7 @@ function guardAct(e, aim) {
   if (!still || aim || low) return null;
   if (e.st === "search" || e.st === "hunt") return "search";
   if (war) return null;
+  if (TALK.p === e) return speaking(e) ? "talk" : "listen";
   if (e.task === "talk" && e.talkT > 0 && !e.waitT) return TIME < (e.barkT || 0) - 1 ? "talk" : "listen";
   return e.task === "console" || e.task === "inspect" || e.task === "rest" || e.task === "watch" ? e.task : "stand";
 }
@@ -881,13 +882,14 @@ function actGuard(e, b, aim) {
   if (m) ((b.m = m), (b.oz = e.lift || 0));
   return b;
 }
+// is someone saying something now: to you in a talk (13k), or over their own head
+const speaking = p => (TALK.p === p ? TIME >= TALK.say.t0 && TIME < TALK.say.t1 : TIME < (p.barkT || 0) - 1);
 // which act one of the market's people is in (null: the plain poses)
 function personAct(p) {
   if (p.act === "cower") return "cower";
   if (p.act === "hands") return "surrender";
   if (p.mv || p.act === "aim") return null;
-  const talking = TIME < (p.barkT || 0) - 1;
-  if (TALK.p === p || p.act === "chat") return talking ? "chat" : "hear";
+  if (TALK.p === p || p.act === "chat") return speaking(p) ? "chat" : "hear";
   if (p.state !== "calm") return null;
   return (
     { mind: "mind", restock: "restock", sweep: "sweep", eat: "eat", buy: "buy", look: "look", watch: "watchFolk" }[p.act] || null

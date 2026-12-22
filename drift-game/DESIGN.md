@@ -84,7 +84,7 @@ Most answers change a line of talk. A few change which scenes you see next. Keep
 **8. Warn before a choice that locks content.**
 If a choice shuts a person, a place or a quest for good, say so before it, in the person's own voice.
 - from: the Phantom Liberty lock-out.
-- in Drift: "If I do this, the Guard won't hold the door for you again" reads as lore and as a warning. Always keep a visible way to back out of the talk (Esc).
+- in Drift: "If I do this, the Guard won't hold the door for you again" reads as lore and as a warning. You can always walk away from a talk.
 
 **9. Factions cost something. No join-everything.**
 You can help many people, but you cannot be a friend to both sides of a fight. Taking a faction's gift closes another faction's door.

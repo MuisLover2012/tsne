@@ -318,8 +318,10 @@ function chokeBody(e) {
   return m;
 }
 
-// the struggle camera: out to one side to watch you both, then down with you on the deck (tk 0 to 1, like talkCam)
+// the struggle camera: out to one side to watch you both, then down with you on the deck. Returns how far into the shot (0 to 1; 0:
+// no struggle, your own eyes)
 function struggleCam(cam) {
+  if (!GRAB.on) return 0;
   const g = GRAB,
     e = g.e,
     deck = g.ph === "fly" || g.ph === "daze" || g.ph === "rise",

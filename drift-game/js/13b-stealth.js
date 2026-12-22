@@ -541,16 +541,16 @@ function barkShow() {
     if (e.rect) best = best && best.barkT > e.barkT ? best : e;
     else if (e.story) off = off && off.barkT > e.barkT ? off : e;
   }
-  CAPS.near = off && (!best || off.barkAt > best.barkAt) ? { who: off.name, text: off.bark, times: off.barkTimes, at: off.barkAt } : null;
+  CAPS.near =
+    off && (!best || off.barkAt > best.barkAt) ? { who: off.name, text: off.bark, times: off.barkTimes, at: off.barkAt } : null;
   const el = $("bark");
-  if (!best || (MODE !== "walk" && !bridgeView()) || TALK.k > 0) {
+  if (!best || (MODE !== "walk" && !bridgeView()) || TALK.p) {
     if (el.style.display !== "none") el.style.display = "none";
     return;
   }
   const r = cvRect();
   el.style.display = "block";
-  const shown = saidSoFar(best.bark, best.barkTimes || [], best.barkAt);
-  if (el.textContent !== shown) el.textContent = shown;
+  put("bark", typed(best.bark, lettersOut(best.bark, best.barkTimes || [], best.barkAt)), 1);
   el.style.left = (r.left + clamp(best.rect.scx, 40, W - 40) * SCALE) / UIK + "px";
   el.style.top = (r.top + Math.max(24, best.rect.top - 14) * SCALE) / UIK + "px";
 }

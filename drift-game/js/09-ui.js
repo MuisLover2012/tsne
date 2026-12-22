@@ -240,7 +240,7 @@ function pollPad(dt) {
     PAD.on = true;
   }
   const menu = openMenu(),
-    mode = menu ? "menu" : CUT.on ? "cut" : TALK.p ? "talk" : MODE;
+    mode = menu ? "menu" : CUT.on ? "cut" : MODE;
   if (mode !== PAD.mode) {
     padRelease();
     PAD.mode = mode;
@@ -250,7 +250,6 @@ function pollPad(dt) {
   if ((mode === "eva" || mode === "ship") && pressed(8)) return openSuit(); // View: the suit menu on a spacewalk or at the helm too
   if (mode === "eva") return evaPad(mx, my, lx, ly, dt);
   if (mode === "ship") return shipPad(mx, my, lx, ly); // at the runner's helm (17c)
-  if (mode === "talk") return talkPad();
   if (mode === "cut") return cutPad();
   if (mode !== "walk" || !P) return;
   PAD.mx = mx;
@@ -264,6 +263,7 @@ function pollPad(dt) {
   if (pressed(10)) PAD.sprint = !PAD.sprint;
   if (Math.hypot(mx, my) < 0.2) PAD.sprint = false;
   padKey("ShiftLeft", PAD.sprint);
+  if (TALK.p) return talkPad(); // the buttons are for the talk
   // RT: fire, or punch with the gun away
   const rt = PAD.rt > 0.45;
   padKey("KeyJ", rt && S.armed);
@@ -317,6 +317,26 @@ function pollPad(dt) {
 }
 const padOn = () => PAD.on && TIME - PAD.last < 20;
 let promptCB = null;
+let BARS = 0; // how far in they are
+// black bars top and bottom while the game frames the picture (a cutscene, a killcam, a struggle): t, 0 to 1
+function filmBars(t) {
+  if (!t && !BARS) return;
+  BARS = t;
+  const r = cvRect(),
+    h = Math.round(t * r.height * 0.11) + "px";
+  for (const [id, y] of [
+    ["barT", r.top],
+    ["barB", r.bottom],
+  ]) {
+    const s = $(id).style;
+    s.display = t > 0 ? "block" : "none";
+    s.left = r.left + "px";
+    s.width = r.width + "px";
+    s.height = h;
+    s.top = id === "barT" ? y + "px" : "";
+    s.bottom = id === "barB" ? innerHeight - y + "px" : "";
+  }
+}
 // the interact prompt at the bottom of the screen ("E Talk to Pell"); null hides it. key overrides the shown button
 function setPrompt(t, cb, key) {
   promptCB = cb;

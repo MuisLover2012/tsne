@@ -153,7 +153,7 @@ function inPage(cfg) {
     "walkPost",
     "hazeDraw",
     "washLight",
-    "talkBars",
+    "filmBars",
     "drawViewmodel",
     "drawCrosshair",
     "killPost",

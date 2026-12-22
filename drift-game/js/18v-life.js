@@ -9,10 +9,24 @@
 //   story: true      it is for you: a line said while its speaker is out of your sight shows as a caption (09b); "you" may speak
 //   skip: true       it keeps up with you: a stretch between two gates you have both opened already is left out (lifeSkip)
 //   held: true       you are held in place while it plays (a scripted hold): it never waits for you, and its people don't block you
+// While a scene's clock waits (at a gate, before it starts, after its end, in a talk with you) its people live on: they breathe, sway
+// and blink (sc.idle). What someone does while you talk to them stands in the script as parts (`part NAME`, lifePart below).
 // Until it starts, the people stand as the script's cast lines put them. What they say shows as the usual speech bark over
 // their head and is heard as mumble from where they stand (muffled behind a door); only when you are within earshot.
 // The same file also keeps the level's ambient decay (`fx`: a steam leak, sparks, a drip) and holds the level's doors
 // (`holds`: doors held open or part open), since all of it is "things happening in the place by themselves".
+// "you" as a place in a life scene's script (look at you): where your eyes are at that moment
+const YOU_AT = {
+  get x() {
+    return P.x;
+  },
+  get y() {
+    return P.y;
+  },
+  get z() {
+    return EYE - 0.2 * (P.cr || 0);
+  },
+};
 const LIFE_SRC = {}, // scene scripts by name
   LIFE_SETS = {}, // a level's list of scenes: [{ scene, near | always | event, loop, ear }]
   LIFE = { list: [], speakers: [], fx: [], sets: {}, ear: 9, stage: null }; // stage: { sc, t } of the scene whose light and sparks are on (lifeStage)
@@ -20,7 +34,7 @@ const LIFE_SRC = {}, // scene scripts by name
 function addLifeScene(src) {
   const m = src.match(/^\s*scene\s+([\w-]+)/m);
   if (!m) throw new Error("a life scene needs a 'scene NAME' line");
-  LIFE_SRC[m[1]] = { name: m[1], src };
+  LIFE_SRC[m[1]] = { name: m[1], src, life: true };
   return m[1];
 }
 // register a level's scenes under the name its `life` key gives (a second call adds to them: the overheard talk, content/life/*-talk.js)
@@ -51,6 +65,7 @@ function lifeInit() {
       at: e.near ? e.near : first ? [first.x, first.y, 12] : [0, 0, 12],
       hold0: {},
       gates: sc.stage.gates.map(g => ({ ...g, open: false, wait: 0 })),
+      parts: lifeParts(sc),
       staged: lifeStaged(sc),
     });
   }
@@ -87,12 +102,44 @@ on("tick", () => {
   }
 });
 const lifeOf = id => LIFE.list.find(L => L.id === id);
+// ---- a talk with you, acted: parts ----
+// `part NAME` lines hang on a gate: what they do for one line of the talk (18w: the part named as the talk's node), from there to the
+// next `part`; a `part` with no name ends them, and the scene goes on from there once the gate opens. They are not played in the order
+// they stand, so each starts and ends with everyone just as the gate finds them. A part's own `say` moves the mouth and the hands (the
+// talk says and shows the words); `look at you`, `look free` (back to you) and glances take the eyes off you and back
+// the parts of a scene: [{ name, t0, t1 }], with no gap between them
+function lifeParts(sc) {
+  const ps = sc.stage.parts;
+  return ps.map((q, i) => ({ name: q.name, t0: q.t0, t1: i + 1 < ps.length ? ps[i + 1].t0 : sc.dur })).filter(q => q.name);
+}
+// play a part next, from the clock time `at` (null: no more, back to the gate). The one playing hurries to be done by then.
+// Only from the gate they hang on (or from another part): elsewhere in the scene they would jump
+function lifePart(L, name, at = TIME) {
+  const g = L.parts.length && L.gates.filter(q => q.t0 <= L.parts[0].t0).pop();
+  if (g && (L.part || Math.abs(L.t - g.t0) < 0.01)) L.next = { part: L.parts.find(q => q.name === name) || null, at };
+}
+// a frame of a part: its clock runs to its end and waits there; then the next one starts, or it is back at the gate. True when it jumped
+function partTick(L, dt) {
+  const N = L.next,
+    end = L.part ? L.part.t1 - 0.002 : 0;
+  if (L.part && L.t < end) {
+    const left = end - L.t;
+    L.t = Math.min(end, L.t + dt * (N ? Math.max(1, left / Math.max(0.15, N.at - TIME)) : 1));
+    return false;
+  }
+  if (!N || TIME < N.at) return false;
+  L.next = null;
+  L.part = N.part;
+  L.t = N.part ? N.part.t0 - 0.0001 : L.parts[0].t0;
+  return true;
+}
 // start a scene by name (again, if it has run before)
 function lifeStart(id) {
   const L = lifeOf(id);
   if (!L) return false;
   L.state = "run";
   L.t = 0;
+  L.part = L.next = null;
   L.hidden = false;
   for (const g of L.gates) ((g.open = false), (g.wait = 0));
   return true;
@@ -141,28 +188,35 @@ function lifeTick(dt) {
     }
     const far = Math.hypot(L.at[0] - P.x, L.at[1] - P.y);
     L.sc.rate = LIFE_LOD.find(q => far < q[0])[1];
-    if (!L.hidden && !L.held && far < 14 && lifeBlocks(L)) continue; // someone walking into you: the scene holds still
-    if (L.state !== "run") continue;
-    const was = L.t;
-    L.t += dt * (L.pace || 1);
-    if (L.skip) lifeSkip(L, was);
-    lifeGate(L, dt);
-    lifeLines(L, was);
-    lifeDoors(L);
-    if (L.t >= L.dur) {
-      if (L.loop) L.t -= L.dur;
-      else {
-        L.t = L.dur;
-        L.state = "done";
-        lifeDoors(L);
-        emit("lifedone", { name: L.id });
-      }
-    }
+    const was = L.t,
+      blocked = !L.hidden && !L.held && far < 14 && lifeBlocks(L); // someone walking into you: the scene holds still
+    if (L.part || L.next) lifeLines(L, partTick(L, dt) ? L.t : was);
+    else if (L.state === "run" && !blocked && !chatHolds(L)) lifeRun(L, dt);
+    // the bodies' own clock runs on whatever the scene's does; a walk that was stopped draws in its feet
+    L.sc.idle = (L.sc.idle || 0) + dt - (L.t - was);
+    L.sc.halt = clamp((L.sc.halt || 0) + (L.state === "run" && L.t === was ? dt : -dt) / 0.3, 0, 1);
   }
   lifeFx(dt);
   lifeStage();
 }
 on("tick", d => lifeTick(d.dt));
+// a frame of a running scene: its clock (gates, what it leaves out), its lines, its doors, its end
+function lifeRun(L, dt) {
+  const was = L.t,
+    ps = L.parts;
+  L.t += dt * (L.pace || 1);
+  if (L.skip) lifeSkip(L, was);
+  lifeGate(L, dt);
+  if (ps.length && was <= ps[0].t0 && L.t > ps[0].t0) L.t += ps[ps.length - 1].t1 - ps[0].t0; // past the talk's parts
+  lifeLines(L, was);
+  lifeDoors(L);
+  if (L.t < L.dur) return;
+  if (L.loop) return void (L.t -= L.dur);
+  L.t = L.dur;
+  L.state = "done";
+  lifeDoors(L);
+  emit("lifedone", { name: L.id });
+}
 // does the script light or break anything (lights, lamps, sparks, smoke, a breach, a torch)? Then it is staged as a cutscene is
 const lifeStaged = sc => {
   const st = sc.stage;
@@ -208,6 +262,7 @@ function lifeLines(L, was) {
     inSpan = t => (t > was && t <= L.t) || (wrap && L.loop && t <= L.t - L.dur);
   for (const q of sc.says) {
     if (!inSpan(q.t0) || lifeHush(L) < 0.8) continue; // another scene holds your eye (18v-focus): this one's talk goes unheard
+    if (L.part && q.who === CHAT.id) continue; // what they say to you: the talk shows it (13k)
     const a = sc.actors[q.who];
     if (L.story && (q.off || q.who === "you")) {
       say(a.name, q.text, { you: q.who === "you", voice: a.voice }); // you yourself, a radio: a caption (09b)

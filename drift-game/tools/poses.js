@@ -250,9 +250,8 @@ function inCover() {
       }
     };
     // draw the moment from a camera turned by `turn` around your body (a fixed orbit, so a drawn gun or a held guard
-    // doesn't turn the camera with you); it stands in for the talk camera, which the game lets take over the view
-    const talk = talkCam;
-    window.talkCam = window.struggleCam = cam => {
+    // doesn't turn the camera with you); it stands in for the struggle's camera, which the game lets take over the view
+    window.struggleCam = cam => {
       const b = GRAB.on ? struggleBody() : playerBody(),
         a = (b ? b.fa : P.a) + Math.PI + turnNow;
       Object.assign(cam, { x: P.x + Math.cos(a) * 1.9, y: P.y + Math.sin(a) * 1.9, a: a + Math.PI, h: 0.85, zm: 1 });
@@ -265,7 +264,6 @@ function inCover() {
       for (let i = 0; i < 3; i++) renderWalk();
       present();
     };
-    window.talkCamOff = () => (window.talkCam = talk);
     window.begin = (M, armed) => {
       resetRoom();
       for (const e of ENEMIES) e.dead = true;

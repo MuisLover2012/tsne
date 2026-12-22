@@ -352,7 +352,14 @@ function gunTick(dt) {
   P.gun = clamp(P.gun + (S.armed ? 1 / stat("swap", 0.33) : -3) * dt, 0, 1); // a gun comes up in "swap" seconds (Reflex: quicker)
   const slideAim = P.slide > 0 && stat("slideAim", 0) > 0; // Slide shot (15e): a slide doesn't spoil your aim
   P.low +=
-    ((P.run || (P.slide > 0 && !slideAim) || (P.wall && P.wall.kind === "hang") || P.vault || P.thr > 0 || P.drag || P.busy > 0
+    ((P.run ||
+    (P.slide > 0 && !slideAim) ||
+    (P.wall && P.wall.kind === "hang") ||
+    P.vault ||
+    P.thr > 0 ||
+    P.drag ||
+    P.busy > 0 ||
+    (TALK.p && !rDown && !mouseDown)
       ? 1
       : 0) -
       P.low) *

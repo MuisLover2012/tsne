@@ -46,8 +46,7 @@ const PEOPLE_VOX = {};
 function resetPeople() {
   PEOPLE.length = 0;
   if (TALK.p) endTalk();
-  TALK.k = 0;
-  TALK.last = null;
+  TALK.left = null;
   for (const d of LEVEL.people || []) addPerson(d, LEVEL.market[d.tasks[0].at]);
 }
 // put one person (a level's `people` entry) in the room at a spot { x, y, fa }; returns them (the intro's man, who walks
@@ -109,7 +108,8 @@ function peopleTick(dt) {
     p.fear = Math.max(0, p.fear - dt * 0.01);
     watchAim(p, dt);
     if (p.state === "calm" || p.state === "alarmed") spotBodies(p);
-    if (p.state === "calm") calmPerson(p, dt);
+    if (TALK.p === p && p.state === "calm") listenTo(p, dt);
+    else if (p.state === "calm") calmPerson(p, dt);
     else if (p.state === "brawl")
       brawlTick(p, dt); // a hothead's fistfight (13o)
     else if (p.state === "flee") {
@@ -156,6 +156,11 @@ function peopleTick(dt) {
       if (p.runT > 6) turnHostile(p, "Running? Wrong choice.");
     }
   }
+}
+// whoever talks with you stands where they are (and turns to you: 13k talkStep)
+function listenTo(p, dt) {
+  p.act = "idle";
+  brake(p, dt);
 }
 // a calm person: keep away from you if scared, otherwise get on with the day
 function calmPerson(p, dt) {

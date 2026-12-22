@@ -64,7 +64,11 @@ and the level file says `life: "berth-row"`.
   conversation timed to be read (15 letters a second, a breath between, `!cue` is a `react`) and the scene's end 8 s after the last line. Put a
   place's extra talk in `content/life/<level>-talk.js`; a second `addLife` for a level adds to its list.
 - **Talking to them:** someone standing turns to you and back after; someone seated, perched, low or with their hands on
-  something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`).
+  something (`actAnchored`: a bar, a table, a panel) stays put and turns head and chest (`ACT.turnTo`). Their mouth and hands go with
+  what they say. A line may begin with what they do as they say it: `"{shrug} Never seen it."`, `"{wary lookaround} Not here."` (the reactions and
+  moods of `ACTING.md`).
+- **Waiting is alive:** while a scene's clock stands still (at a gate, before its start, after its end, during a talk) its people breathe, sway and
+  blink (`sc.idle`), and one stopped in the middle of a walk draws in their feet. So a gate is a fine place to leave someone.
 - **Sitting at a table:** put the chair and the sitter on the same spot, pulled right in: the chair's middle about 0.1
   cell (a seat's depth) past the table's edge (0.24 from a Dry Cell `tableR`'s middle, 0.38 from a club `rtable`, 0.4 from
   the end of a `desk`), facing the table's middle. Then the `table`, `rest` and `lips` arms put the forearms on the top.
@@ -72,6 +76,26 @@ and the level file says `life: "berth-row"`.
 - **People from the level:** `cast hob = hob ...` takes a person of the level's `people` (their look and voice); `look "{...}"`
   makes anyone else (see "How people look" in the README).
 - Hands are checked: `cutCheck(name, undefined, sc)` runs the cutscene checker on a compiled life scene (smoke does).
+
+## A talk acted line by line: parts
+For someone who matters, the scene says what they do for each line of the talk. Put the parts right after the gate where they wait for you:
+
+```
+21.8  gate tuck
+21.9  part hello                   the name of the talk's node (INTRO_DATA.meet.nodes), or of a chat (`part: "hello"` next to its text)
+22.0  man look at pkg over .3      each part starts at the pose the gate leaves them in, facing you by themselves
+22.8  man look at you over .8      `you` is a place: your eyes. `look free` gives the look back to the talk (at you)
+23.0  say man "You're a runner, yeah?" for 1.3    moves the mouth and hands; the talk itself shows and voices the words
+24.6  part job
+...
+60.2  part                         no name: the end of the parts; from here the scene goes on once the gate opens
+60.3  man hold pkg cradle over .8
+```
+- A part plays from its first moment as the line starts and waits at its end until you answer; then the next part starts there, or it is back
+  at the gate. Parts are not played in the order they stand, so **each one must begin and end just as the gate finds everyone**: same place, pose, hands,
+  look (`look free`), mood. A part cut short by a quick answer hurries to its end (0.15 s at least), so the hands still come home.
+- A node without a part gets the general acting (hands and mouth with the words, the line's tags).
+- The person who talks is found by `CHAT` (`chatWith(person, scene, castId)`, 18w).
 
 ## Focus: "look at this"
 `focus ID [ID ...] [for D] [slow K] [zoom Z] [near R]` draws your eye to a beat that matters (the shove): your view eases round toward

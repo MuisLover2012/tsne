@@ -139,7 +139,7 @@ body.kept #kept { animation: keptIn 3s both; }
 
 /* the frosted glass off (a setting, or by itself when frames are slow): plain dark panes, no blur under them */
 body.plain, body.plain * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-body.plain.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, .introNote, #dlgName, #dlgText, #dlgOpts), body.plain :is(.pbox, .hArm) { background: rgb(12 14 22 / 0.8); }
+body.plain.tGlass :is(#hud, #ammo, #cr, #stealth, #prompt, #fin, #toast, #bark, #cutSub, .introNote, #dlgSaid, #dlgOpts), body.plain :is(.pbox, .hArm) { background: rgb(12 14 22 / 0.8); }
 body.title :is(#bSave, #bLoad, #bSuit, #bReset, .pMain .tRow) { display: none; }
 
 /* ---- in play ---- */

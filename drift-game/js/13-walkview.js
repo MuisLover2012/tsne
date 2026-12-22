@@ -112,7 +112,7 @@ function renderWalk() {
     stageFront(LIFE.stage.sc, LIFE.stage.t); // a life scene's own light and flash (18v lifeStage)
   else {
     levelWash(); // a level lit by warm lamps (`warm: 0..1`): lit surfaces turn amber, shadows stay cold (18r)
-    talkBars(cam.tk);
+    filmBars(cam.tk);
   }
   if (P.down > 0 || cam.tk > 0 || BRG.on) return; // (at the helm: no gun, no crosshair)
   emit("draw", {});
@@ -139,8 +139,8 @@ function tpReticle(cx, cy, g) {
 }
 let FFK = 0.1; // the fog rate of this frame, for floorSpan
 let HZ_VIEW = 0; // the real horizon, kept while the gun is drawn level
-// this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or
-// gliding in to a talk. Sets CX, CY, CHt, FV, HZ and the view vectors; returns { a, zm, tk } (tk: how far into a talk)
+// this frame's camera: your eye (dropping to the deck when you go down), over the shoulder in third person, or a shot of
+// a scene's own. Sets CX, CY, CHt, FV, HZ and the view vectors; returns { a, zm, tk } (tk: how far into that shot)
 function walkCamera() {
   CX = P.ex;
   CY = P.ey;
@@ -154,13 +154,13 @@ function walkCamera() {
     P.a += FDT * 0.35 * (1 - fk);
   }
   let ca = P.a,
-    zm = (1 + stat("zoom", 0.6) * (P.ads || 0)) * (P.fov || 1) * SET.view; // aiming zooms in; sprinting, sliding and dodging widen the view
+    zm = (1 + stat("zoom", 0.6) * (P.ads || 0)) * (P.fov || 1) * SET.view * talkLean(); // aiming zooms in, a talk a little (13k); sprinting, sliding and dodging widen the view
   MUZ = P.fire > 0 ? 1 : 0;
   // third person: an over-the-shoulder camera that pulls in when a wall is behind you
   if (TPV) shoulderCam();
-  // talking: glide to a close-up of the person (13k); the bob and kick fade out
+  // a cutscene (18m), a killcam (18q) or a struggle (13l) frames its own shots; the bob and kick fade out
   const cam = { x: CX, y: CY, a: ca, h: CHt, zm },
-    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : GRAB.on ? struggleCam(cam) : talkCam(cam); // a cutscene (18m) or a killcam (18q) frames its own shots
+    tk = CUT.on ? cutCam(cam) : KC.on ? killCam(cam) : struggleCam(cam);
   if (tk > 0) {
     CX = cam.x;
     CY = cam.y;

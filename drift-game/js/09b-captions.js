@@ -34,19 +34,26 @@ function sayStart({ who, text, o }) {
     times = h ? h.plan.times : typeTimes(text, o.you ? 1.3 : V.rate);
   CAPS.on = { who, text, times, at: TIME, end: TIME + times[times.length - 1] + CAPS.stay[0] + CAPS.stay[1] * text.length };
 }
-// the part of a line that has been said by now
-function saidSoFar(text, times, at) {
+// how many letters of a line have been said by now (times: when each one is, 02c-mumble; at: when it began)
+function lettersOut(text, times, at) {
   const n = times.length ? times.findIndex(t => t > TIME - at) : -1;
-  return n < 0 ? text : text.slice(0, Math.max(1, n - 1));
+  return n < 0 ? text.length : Math.max(1, n - 1);
 }
-// every frame, in every mode: the next line when the last one is done
+// a line with its first n letters said. The rest is there but can't be seen, so the box has its size and no word jumps to the next row
+function typed(text, n) {
+  const safe = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return safe(text.slice(0, n)) + (n < text.length ? "<i>" + safe(text.slice(n)) + "</i>" : "");
+}
+// a caption of someone's line: their name over as much of it as has been said
+const captionOf = L => `<b>${L.who}</b>${typed(L.text, lettersOut(L.text, L.times, L.at))}`;
+// every frame, in every mode: the next line when the last one is done (a talk you are in goes first: 13k)
 function sayTick() {
   const L = CAPS.on;
   document.body.classList.toggle("flying", MODE === "ship"); // (captions and prompts sit lower at the helm)
   if (L && TIME >= L.end) ((CAPS.on = null), (CAPS.next = L.end + CAPS.gap));
-  if (!CAPS.on && CAPS.q.length && TIME >= CAPS.next) sayStart(CAPS.q.shift());
-  const n = CAPS.on || CAPS.near; // (near: someone of a story scene who talks out of your sight, set by barkShow)
-  put("cap", n ? `<b>${n.who}</b>${saidSoFar(n.text, n.times, n.at)}` : "", 1);
+  if (!CAPS.on && CAPS.q.length && TIME >= CAPS.next && !TALK.p) sayStart(CAPS.q.shift());
+  const n = TALK.p ? null : CAPS.on || CAPS.near; // (near: someone of a story scene who talks out of your sight, set by barkShow)
+  put("cap", n ? captionOf(n) : "", 1);
   $("cap").style.display = n ? "block" : "none";
 }
 // silence: a new room, another game

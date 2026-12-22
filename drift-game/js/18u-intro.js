@@ -158,6 +158,7 @@ on("tick", () => {
   const q = questOf(GUN);
   if (q.at && !q.out) return; // looking for a sidearm: he speaks when you speak to him
   const p = personById(M.who);
+  if (TALK.left && TALK.left.who === p) return; // you walked off on him: it is for you to speak now
   if (p && (!p.hidden || meetActing()) && Math.hypot(p.x - P.x, p.y - P.y) < M.near) meetTalk(p);
 });
 // the intro's people in a level just made (or loaded): the man at the bar and Hob get their talks, Hob is at your door only
@@ -166,14 +167,14 @@ function introCast() {
   if (!INTRO.on) return;
   const st = LEVEL.meet && personById(LEVEL.meet.who);
   if (st) {
-    st.talk = introMeetTalk; // the man at the bar
+    Object.assign(st, { talk: introMeetTalk, story: true }); // the man at the bar
     if (INTRO.step >= 3 && INTRO.step < 5) INTRO.step = 5; // in the bar: "Go down to the bar" is done
     st.hidden = meetActing(); // he waits at the counter (while the scene of 18uc plays him, his body is that scene's)
     if (INTRO.step === 5) INTRO.say = INTRO_DATA.quest.n + ": " + INTRO_DATA.quest.steps[questOf(GUN).at ? 4 : 3]; // shown by introGo
   }
   const hob = personById("hob");
   if (hob) {
-    hob.talk = introHobTalk;
+    Object.assign(hob, { talk: introHobTalk, story: true });
     hob.hidden = INTRO.step !== 1 || !!INTRO.lock; // at the door only until you have answered it
   }
   if (INTRO.step >= 2) {
@@ -494,7 +495,7 @@ on("cutend", d => d.name === INTRO_DATA.cellsScene && INTRO.dressed && (INTRO.st
 on("tick", d => {
   INTRO.on && INTRO.step === 1 && !INTRO.lock && !INTRO.opened && introIdle(d.dt);
 });
-// Esc out of Hob's talk: he is still at the open door, and E offers to talk to him again (not "open it")
+// you broke off Hob's talk: he is still at the open door, and E offers to talk to him again (not "open it")
 on("prompt", A => {
   const hob = INTRO.on && INTRO.step === 1 && INTRO.opened && !INTRO.lock && !TALK.p && personById("hob");
   if (!hob || hob.hidden || Math.hypot(hob.x - P.x, hob.y - P.y) > 2.8) return;

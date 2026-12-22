@@ -3,11 +3,13 @@
 // with the answers you have not used, or "Leave." when none are left), or null to end the talk. `act(person)` is optional: it runs when that answer is picked (take cells, hand something over) and may
 // return another reply to say instead (a string or a whole chat). A reply may also be a whole chat
 // ({ text, opts }), to go deeper. A life scene's cast line names the chat with `chat ID`: cast tarn = look "..." at 20 6 chat tarn.
-// E on a person of a scene in front of you opens the usual talk panel and camera (13k-talk); the world waits while you talk (13a), so
-// their scene waits too, and goes on after. A person with no chat brushes you off with one line over their head, so E always does something.
+// E on a person of a scene in front of you opens the usual talk (13k): you stay free, their scene waits, and goes on after. As they
+// talk their mouth and hands go with the words, and they do what a line begins with: "{shrug} Never seen it." (REACTS and MOODS of 18t,
+// more than one: "{wary nod}"). A scene may act a line out in full: a `part NAME` (18v) with the name of the talk's node, or of the
+// chat (`part: "NAME"` next to its `text`). A person with no chat brushes you off with one line over their head, so E always does something.
 const CHATS = {}, // chats by id
   LIFE_CHAT = {}, // scene name -> { cast id: chat id }
-  CHAT = { sp: null, sc: null, id: null, near: null, t: 0, n: 0 };
+  CHAT = { sp: null, L: null, sc: null, id: null, near: null, t: 0, n: 0, acted: false };
 // register a chat (a def may be a function that returns one: a talk that changes with a quest, content/quests/*.js)
 function addChat(id, def) {
   CHATS[id] = def;
@@ -25,7 +27,7 @@ addLifeScene = src => {
 // the person's own talk (set as `talk` on the stand-in the talk system uses): the chat's lines, and the answers not yet used
 function chatTalk(p, node) {
   if (node === "hello" || !p.chatNow) Object.assign(p, { chatNow: p.chatDef, chatUsed: [], chatLine: p.chatDef.text });
-  else {
+  else if (node !== "again") {
     const i = +String(node).slice(1),
       o = p.chatNow.opts[i],
       a = o[2] ? o[2](p) : null,
@@ -39,6 +41,7 @@ function chatTalk(p, node) {
   const left = (p.chatNow.opts || []).map((o, i) => [o, i]).filter(([, i]) => !p.chatUsed.includes(i));
   return {
     text: p.chatLine,
+    part: p.chatLine === p.chatNow.text ? p.chatNow.part : null,
     opts: left.length ? left.map(([o, i]) => [o[0], () => (o[1] === null ? null : "r" + i)]) : [["Leave.", () => null]],
   };
 }
@@ -116,12 +119,26 @@ function chatStart(f) {
     def = id && (typeof CHATS[id] === "function" ? CHATS[id]() : CHATS[id]);
   Object.assign(sp, f.q.x === undefined ? {} : { x: f.q.x, y: f.q.y, fa: f.q.fa });
   if (!def) return void bark(sp, BRUSH_OFF[(CHAT.n++ + textSeed(sp.name)) % BRUSH_OFF.length], 1.2);
-  sp.chatDef = def;
+  const again = sp.story && TALK.left && TALK.left.who === sp; // you walked off in the middle: they go on from there
+  if (!again) sp.chatDef = def;
   sp.talk = chatTalk;
-  Object.assign(CHAT, { sp, sc: f.L.sc, id: f.id, t0: TIME, t1: 0, fa: sp.fa, still: actAnchored(f.q) });
-  startTalk(sp, "hello");
+  chatWith(sp, f.L, f.id, actAnchored(f.q));
+  startTalk(sp, again ? "again" : "hello");
 }
-// while you talk, the person turns to you (their scene is paused, so only their facing is taken over), and after it eases back
+// sp talks to you with the body of scene L's `id`. still: they stay as they are and turn head and chest only (18t)
+function chatWith(sp, L, id, still) {
+  Object.assign(CHAT, { sp, L, sc: L.sc, id, t0: TIME, t1: 0, fa: sp.fa, still: still || L.parts.length > 0, acted: false });
+}
+// is this scene waiting while you talk to someone in it?
+const chatHolds = L => !!TALK.p && CHAT.L === L && TALK.p === CHAT.sp;
+// a line of theirs begins: the scene acts it out if it has a part for it
+on("talkline", ({ who, part, at }) => {
+  if (who !== CHAT.sp) return;
+  CHAT.acted = CHAT.L.parts.some(q => q.name === part);
+  lifePart(CHAT.L, part, at);
+});
+on("talkend", ({ who }) => who === CHAT.sp && lifePart(CHAT.L, null));
+// while you talk, the person turns to you (their scene waits, so only their facing is taken over), and after it eases back
 // to where their scene has them face. Someone seated, perched or with their hands on something turns head and chest only (18t)
 const actorAtBase = actorAt;
 actorAt = (sc, id, t) => {
@@ -131,11 +148,25 @@ actorAt = (sc, id, t) => {
   if (!on && !CHAT.t1) CHAT.t1 = TIME;
   const k = on ? clamp((TIME - CHAT.t0) / 0.5, 0, 1) : 1 - (TIME - CHAT.t1) / 0.6;
   if (k <= 0) return ((CHAT.sp = null), (ACT.turnTo = null), s);
-  if (CHAT.still) ACT.turnTo = { sc, id, x: P.x, y: P.y, z: EYE, k };
+  if (CHAT.still) ACT.turnTo = { sc, id, x: P.x, y: P.y, z: YOU_AT.z, k, part: CHAT.L.part ? CHAT.L.part.t0 - 0.001 : Infinity };
   else if (on) s.fa = CHAT.fa = CHAT.sp.fa;
   else s.fa = CHAT.fa + angDiff(CHAT.fa, s.fa) * smooth01(1 - k);
+  if (on && !CHAT.acted) chatActs(s, t);
   return s;
 };
+// what a body does with a line said to you when its scene has no part for it: the hands and the mouth go with the words, as with a line
+// of the scene's own (18t), and the reactions and moods the line begins with. t: the scene's clock
+function chatActs(s, t) {
+  const q = TALK.say,
+    age = TIME - q.t0;
+  if (age < 0) return;
+  if (TIME < q.t1) Object.assign(s, { talk: age, left: q.t1 - TIME, seed: textSeed(q.text) % 97, q });
+  for (const name of (q.act || "").split(" ")) {
+    const R = REACTS[name];
+    if (R && age < R.d) s.reacts = (s.reacts || []).concat({ name, d: R.d, t0: t - age });
+    if (MOODS[name]) s.mood = { now: { mood: name, amt: 1, t0: t - age, over: 0.7 }, was: s.mood && s.mood.now };
+  }
+}
 // finished scenes stay finished in a level you come back to (the row's shove does not run again), as in a save: after the life system
 // has remade the level's scenes, the ones that ran to their end in an earlier visit are put at their end again
 const LIFE_DONE = {};

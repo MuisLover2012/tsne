@@ -333,8 +333,8 @@ one sound per group of vowels, the rhythm from the typewriter (commas and stops 
 (a question rises, "!" starts high, "..." trails off, CAPITALS shout). Each part of the station has its own tongue: the
 corp guards' clipped, flat drill-speak through gritty helmet speakers that click on and hiss off, the market's sing-song
 drawl, the dockhands' low creaking grumble. Who someone is shifts their voice: size, age, temper (the reckless fast and
-loud, the timid high and breathy) and drill (drilled guards speak flat). Barks type out over heads in step; in the talk
-box, Enter/E/Space shows the whole line at once and the voice stops.
+loud, the timid high and breathy) and drill (drilled guards speak flat). Barks type out over heads in step; in a talk
+E or Enter shows the whole line at once and the voice stops.
 
 ## Screen, camera and sound
 - **Text you can read** (`js/16b-text.js`, end of `css/style.css`): every line of text over the game (HUD, ammo, credits,
@@ -1043,9 +1043,12 @@ the stall, restocks and sweeps. Dace watches the door, walks the floor and stops
 brick, eats on the bench, chats with Dace and looks out the window. Paired tasks wait for the other person (a sale
 needs Quay at the stall), and the two trade lines while they do it. Now and then each calls out to the room.
 
-**Talking.** Press E on a calm person. The world holds still, the camera glides from your eye to a close-up over
-their shoulder, and black bars slide in. Their words show in a panel with numbered answers (number keys, click, or
-pad d-pad and A; Esc or B leaves). Quay sells charge packs, noise-makers and stims for power cells (you start with 40; shown
+**Talking.** Press E on a calm person, or they speak to you first. Your view and your feet stay yours and the world goes on: walk about, look
+round, look back. They stop, keep facing you, breathe, and move their hands, head and mouth with their words. The line types out low on the screen
+like any caption; your answers hang under it once it is out. The mouse wheel or up and down picks an answer, E says it, 1 to 9 says one at once
+(pad: d-pad and A); your own words stand there for a breath before they answer. Look away and the answers dim, as E is for whatever you face then.
+Walk off (3.4 cells, or out of sight) or press Tab (pad B) and the talk is over: they say so, and someone of the story takes it up where it was.
+Trouble ends it too. With nothing left to answer they let you go by themselves. Quay sells charge packs, noise-makers and stims for power cells (you start with 40; shown
 bottom right). Dace tells you about the market and the Unvoted. Pell talks about the berth they're saving for, and you
 can give them power cells, which the others notice. What anyone says depends on how they feel about you.
 
@@ -1112,7 +1115,7 @@ you, more so if they were close.
 | 13h-tactics | fair accuracy and warning flares, combat roles, ducking, reloads, flushing campers, tactical calls |
 | 13i-cover | digging you out of cover: team jobs (pin, flank, push), the solo plan, pulse charges |
 | 13j-people | the market's people: their day, what they notice, how they react, bonds, robbery, the warden turning on you |
-| 13k-talk | talking: the close-up camera, the panel and answers, what each person says |
+| 13k-talk | talking with your view and feet free (`TALK`, `startTalk`, `talkStep`, `talkLeave`): their line (`talkSay`, `{shrug}` tags), your answers (`talkPick`, `talkSel`, wheel, keys, pad), the small lean of the view (`talkLean`), what each person of the market says (`talkNode`); events `talk`, `talkline`, `talkend` |
 | 15a-weapons | weapon types and their five variants each (`WTYPES`, `WVARS`), `wearWeapon`, `cycleWeapon`, leech healing, looks (`WLOOKS`), your main gun's type (`WMAIN`, `mainGunType`: from a gun chest, else the build's) |
 | 15-builds | builds: whole playstyles of stat modifiers (`BUILDS`, `wearBuild`) and their starting kit |
 | 14-armor | armour: chest pieces (`ARMORS`), cutting each hit by the rating where it lands (`armorAt`, `hitLoc`, `armorCut`), the stall's chest armour and patching |
@@ -1188,9 +1191,9 @@ you, more so if they were close.
 | 18t-cutact | acting in cutscenes: moods, reactions, looks, breathing, weight shifts, lip movement (`actPose`), hands put on things and people, holding, handing over, putting down (`actThingCue`, `thingPose`), a limp body carried between two (`actCarry`, `limpPose`), and the touch and clipping checker (`actTouches`, `actClips`, `actCheck`), life walks that turn without snapping (`walkFacing`) and people who stay put when you talk to them (`actAnchored`, `ACT.turnTo`). Tables `MOODS`, `REACTS`, `CARRY`, `ACT_PARTS`. Guide: `ACTING.md`; test scenes in `tools/acting/` |
 | 18ua-looks | how you look: the character builder at the bathroom mirror before you wake (`LOOK_ROWS`, changes `LOOK`, saved as `look`; the reflection: `mirrorShot`, `mirrorTick`, `screenAt`, drawn by the game's own renderer) and the locker you dress from (`INTRO_DATA.wardrobe`); one glass panel `#looks` with you turning in it (`looksOpen`, `looksKey`, `looksPad`) |
 | 18u-intro | the playable intro: its state (`INTRO`, saved), the quest "A job, maybe", waking on the bunk and the knock, your door and closet (`introOpenDoor`, `introDress`), Hob's talk and the hand-over (`introHobTalk`, `introTakeCells`), moving between levels keeping your things (`introGo`), a level's `exits` (`introExit`), meeting the man at the bar (`introMeetTalk`, `introMet`, the "To be continued" card). Words in `content/intro.js`. The lift's car is `content/lift-car.js` |
-| 18uc-meet | staging the meeting at the bar: the life scene `barbusy` (content/life/dry-cell-meet.js) plays the man until the talk is over (hand on the package, a runner turned away, his "Wait.", the tuck under his cloak); as his talk starts you step up to the counter beside him, where the runner stood (`meetStepUp`, the level's `meet.stand`; the event `talking`), so the talk's camera holds his face and the package and not the back of his hood; `meetActing`, `meetSync`, `meetTalk`, `meetTuck` |
+| 18uc-meet | staging the meeting at the bar: the life scene `barbusy` (content/life/dry-cell-meet.js) plays the man until the talk is over (hand on the package, a runner turned away, his "Wait.", the tuck under his cloak); `meetActing`, `meetSync`, `meetTalk`, `meetTuck` |
 | 18x-transit | the lift ride as a seamless loading screen, for any level with a `lift` (`transitRide`, `rideTick`, `arriveTick`): a heavy car's motion (`transitSpeed`: brake sag, S-curve start and stop, bob and settle; `transitBody`: knee spring, sway, tremble), the motor hum (`transitHum`) and lift sounds, doors that ease, lamps passing the gap at speed, the floor counter by distance; the next level's slow work built a few ms a frame (`transitPrep`, a cache for `voxPerson`), the swap at the stop with the light baked round the car only and the rest over the next frames (`buildMore`), the people's first models meshed behind still doors (`transitWarm`). The car is `content/lift-car.js` |
-| 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
+| 18w-chat | talking to everyone: `addChat(id, { text, opts: [[answer, reply, act], ...] })`, `chat ID` on a life scene's cast line, E on any life person (`chatFind`, `chatStart`), an optional `act` on an answer (the Dry Cell keeper takes your 5 cells), a brush-off line for those with no chat, what a body does with a line said to you (`chatWith`, `chatActs`, a scene's parts), and finished life scenes staying finished per level in the intro; a chat may be a function (talk that follows a quest), an answer whose `act` ran ends the choices; `talkLines` times an overheard talk; `lifeSpot` (a life person's place, for a quest's compass mark) |
 | 18wa-reads | things to read: a level's `reads: [{ x, y, ask, note }]`, E at one puts its words up (`readTarget`); the shops' notice, slate, board and tag |
 | 18y-quests | side quests: `addQuest({ id, n, d, steps: [[text, where]], outs })` (content/quests/*.js), started, moved on and ended by chat actions (`questSet(id, at, out)`, `questOf`, `questsEnded`), in the log (`questLog` puts them in `QUEST_LOG`), money with a toast (`questCells`), saved (part `quests`) |
 | 18z-ambush | the ambush after the intro (`AMBU`, saved): aboard with the man, the flight from the berth (his ride scene's gates open as you fly: `ambRide`), the fight you lose (waves, the big hull's guns), the boarding held in first person (`ambHoldTick`: helm, closet, louvres), your boarded runner (the footlocker's gun, clearing her), the crossing to their airlock (an `EVA_DOORS` hatch, 17-eva), their deck and its card; `#ambush` / `#ambush=berth|flight|blast|ship|eva|deck` |
@@ -1198,7 +1201,7 @@ you, more so if they were close.
 | 18zc-boarding | walking aboard with the man behind you (`BOARDING`, saved): he follows you over the docks (`boardFollow`), acts as a life scene in the hall (`boardHall`), you open her hatch (`boardHatch`) and it shuts on you both (`boardShut`); data `AMBUSH_DATA.dock`; `#ambush=berth` |
 | 18zb-hold | how the first story ends: the shut door on the raiders' ship, the speaker's warning, guns down in the hold, what you tell Oru (`ambFate`) and the ending (`holdEnd`); data `AMBUSH_DATA.hold` |
 | 18y-title | the title over the live docks (`TITLE`), the prologue's lines, Continue (`titleSave`), checkpoints (`CHECK`) |
-| 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeDraw`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
+| 18v-life | life: little scripted scenes between people that play in the world while you keep control (`addLifeScene`, `addLife`, `lifeStart`, `lifeTick`, `lifeRun`, `lifeDraw`), what they do for each line of a talk with you (`part`, `lifePart`, `partTick`), doors a level holds, and its decay (steam, sparks, drips). Guide: `LIFE.md`; scenes in `content/life/` |
 | 18v-focus | a life scene's `focus` cue: your view eases toward the action and holds there softly (closer in, the rest hushed, a touch slower; a hard flick breaks free), and the watched scene is acted every frame (`ATTN`, `focusCue`, `focusTick`, `lifeHush`). Guide: `LIFE.md` ("Focus") |
 | 18n-scenes | the cutscenes themselves, as script text (`addScene`); the format is in `CUTSCENES.md` |
 | 19-main | keyboard and mouse, the main loop, start (`#play=editor`: a play-test of the editor's level, `backToEditor`) |
@@ -1289,9 +1292,9 @@ and stays unarmed through level changes (`introGo` sets `P.gun` to 0). **You car
 quick slot holds anything, and H, Tab, T, G, F and Q do nothing; the Character screen leaves out a build's stims (a row of
 `SUIT_STATS` marked as a build's kit); the sidearm shows under Weapons from its sale on (still put away).
 Your own hull suit is the one on the pawn shop's rack (tag 31; the boy says thirty cells and it is yours again). Hob's talk is a short opener ("Rent. You're late again. Same payment as last
-time."), then the job lines, then the one answer; Esc out of it leaves "Talk to Hob" at the open door. Answers in any talk only appear when the line has
-finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk panel (their scene waits,
-they turn to you); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
+time."), then the job lines, then the one answer; walk off or Tab out of it leaves "Talk to Hob" at the open door, and he goes on where he was. Answers in any talk only appear when the line has
+finished typing (`js/13k-talk.js`). **Talking to everyone** (`js/18w-chat.js`): E on any life person in front of you opens the usual talk (their scene waits,
+they turn to you, and act what they say: `{shrug}` tags, or a `part` of their scene, `LIFE.md`); `chat ID` on a cast line gives them an `addChat` chat, the rest brush you off with one line.
 
 **A sidearm for the drive** (round 4, reworked). The meeting is planned, not "he's late": Hob told the man you would come, and he stands at the
 Dry Cell's counter when you arrive. Coming close (or E) starts his talk, a small tree of nodes in `INTRO_DATA.meet` (`nodes`, `hub`; played by

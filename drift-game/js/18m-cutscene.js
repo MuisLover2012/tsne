@@ -235,6 +235,7 @@ function compileScene(name, def = SCENES[name]) {
   sc.fight = [];
   sc.end = null;
   stageInit(sc);
+  if (def.life && !sc.cast.you) sc.marks.you = YOU_AT; // in the live game "you" is a place to look at (18v)
   for (const id of sc.order) sc.actors[id] = castActor(sc, sc.cast[id]);
   let prev = null;
   for (const c of sc.cues) {
@@ -954,7 +955,7 @@ function cutOverlay() {
     fade = rampAt(sc.fades, t, f0 && f0.t0 === 0 && f0.to === 0 ? 1 : 0),
     b0 = sc.bars[0],
     bars = rampAt(sc.bars, t, b0 && b0.t0 === 0 && b0.to === 0 ? 1 : 0);
-  talkBars(bars);
+  filmBars(bars);
   const fd = $("cutFade").style,
     lastFade = sc.fades.filter(f => f.t0 <= t).pop();
   fd.display = fade > 0.001 ? "block" : "none";
@@ -1064,7 +1065,7 @@ function cutEnd(skipped) {
   cutSoundStop();
   document.body.classList.remove("cut");
   for (const id of ["cutFade", "cutSub", "cutTitle", "cutSkip"]) $(id).style.display = "none";
-  talkBars(0);
+  filmBars(0);
   mouseDown = rDown = false;
   emit("cutend", { name: sc.name, skipped });
   // a sequence goes on to its next scene (a skip skips just this one); at its end you're put back on your own deck

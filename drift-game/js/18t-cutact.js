@@ -34,7 +34,7 @@ const ACT = {
   headRoom: 0.14, // how far past the top of a lying body's head the one who lifts it under the arms stands, cells
   near: 9, // the level's life (18v) is acted only this close to you, cells; further off people use their plain frames
   lifeRate: 12, // and at most this many times a second
-  turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1 }
+  turnTo: null, // someone turning their head to you as you talk to them (18w): { sc, id, x, y, z, k: 0..1, part: when their part of the talk began }
   budget: 1, // new bodies built a frame for the level's life; past that a person keeps the body they had a moment longer
   buildGap: 0.1, // and at least this many seconds between two of them (a build costs a frame or two of its own)
 };
@@ -718,7 +718,7 @@ function actArms(s, M) {
 function walkStride(s) {
   const edge = Math.min(s.dist, s.wlen - s.dist) / ACT.ramp,
     full = clamp((s.wspd || 0.9) / 0.95, 0.55, 1.1);
-  return [(s.dist / (ACT.cycle * full)) % 1, Math.round(full * smooth01(edge) * 20) / 20];
+  return [(s.dist / (ACT.cycle * full)) % 1, Math.round(full * smooth01(edge) * (1 - (s.halt || 0)) * 20) / 20]; // (halt: stopped in the middle of a walk, 18v)
 }
 // the legs' name this frame: a moment of the walk, or what the pose says
 function actLegs(s) {
@@ -867,17 +867,36 @@ function lookAngles(sc, s, to, t, seed) {
 // where the head points at time t: [yaw, pitch, eyes] (eyes: -1 or 1 while they run ahead of the head, to their left
 // or right). A look cue wins; else people look at who speaks, a moment late, each in their own time
 function actLook(sc, id, s, t) {
-  const T = ACT.turnTo;
-  if (T && T.sc === sc && T.id === id && T.k > 0) {
-    // turning to you as you talk to them (18w): the head and chest only, as far round as a neck and a twist go
-    const B = actLookOwn(sc, id, s, t),
-      d = Math.hypot(T.x - s.x, T.y - s.y) || 0.01,
-      yaw = clamp(-angDiff(s.fa, Math.atan2(T.y - s.y, T.x - s.x)), -ACT.yaw - 0.5, ACT.yaw + 0.5),
-      pitch = clamp(Math.atan2(headZ(s) - T.z, d), -0.5, 0.7),
-      k = smooth01(T.k);
-    return [B[0] + (yaw - B[0]) * k, B[1] + (pitch - B[1]) * k, Math.abs(yaw) > ACT.yaw && k < 1 ? (yaw > 0 ? -1 : 1) : 0];
-  }
-  return actLookOwn(sc, id, s, t);
+  const T = ACT.turnTo,
+    B = actLookOwn(sc, id, s, t);
+  if (!T || T.sc !== sc || T.id !== id || !(T.k > 0)) return glanceFrom(sc, id, s, t, B);
+  // turning to you as you talk to them (18w): the head and chest only, as far round as a neck and a twist go. A look their part of the
+  // talk gives them (since T.part) takes them off you, and back to you when it lets go
+  const d = Math.hypot(T.x - s.x, T.y - s.y) || 0.01,
+    far = ACT.yaw + 0.5,
+    you = [clamp(-angDiff(s.fa, Math.atan2(T.y - s.y, T.x - s.x)), -far, far), clamp(Math.atan2(headZ(s) - T.z, d), -0.5, 0.7)],
+    L = s.look,
+    at = q => (q && q.to.mode !== "free" && q.t0 >= T.part && lookAngles(sc, s, q.to, t, actSeed(id))) || you,
+    u = L ? smooth01((t - L.now.t0) / L.now.over) : 1,
+    [was, now] = L ? [at(L.was), at(L.now)] : [you, you],
+    k = smooth01(T.k),
+    to = i => clamp(was[i] + (now[i] - was[i]) * u, -far, far),
+    yaw = to(0);
+  return glanceFrom(sc, id, s, t, [
+    B[0] + (yaw - B[0]) * k,
+    B[1] + (to(1) - B[1]) * k,
+    Math.abs(yaw) > ACT.yaw && k < 1 ? (yaw > 0 ? -1 : 1) : 0,
+  ]);
+}
+// a glance on top of where the head points ([yaw, pitch, eyes]): there and back, the eyes going first
+function glanceFrom(sc, id, s, t, [yaw, pitch, eyes]) {
+  const g = s.glance;
+  if (!g || (s.loop && !(s.look && s.look.now.to.mode !== "free"))) return [yaw, pitch, eyes]; // (busy with a loop: only on a look of their own)
+  const G = lookAngles(sc, s, g.to, t, actSeed(id)) || [0, 0],
+    u = (t - g.t0) / g.d,
+    b = bell01(u, Math.min(0.4, 0.3 / g.d));
+  if (u < 0.25 || u > 0.8) eyes = G[0] > yaw ? -1 : 1;
+  return [clamp(yaw + (G[0] - yaw) * b, -ACT.yaw, ACT.yaw), pitch + (G[1] - pitch) * b, eyes];
 }
 // does someone stay where they are when they turn to you: seated, perched, low, or with their hands on something (a bar,
 // a table, a panel) that would swing round with them
@@ -886,7 +905,7 @@ function actAnchored(s) {
     [legs, arms] = poseParts(p);
   return legs !== "idle" || /^(crouch|kneel|work|lean|bar|table|drink|rest|lips)/.test(arms || p);
 }
-// where the head points by the scene alone (actLook without a talk's turn)
+// where the head points by the scene alone (actLook without a talk's turn, or a glance)
 function actLookOwn(sc, id, s, t) {
   const seed = actSeed(id),
     L = s.look,
@@ -910,16 +929,6 @@ function actLookOwn(sc, id, s, t) {
   let yaw = A[0] + (B[0] - A[0]) * k,
     pitch = A[1] + (B[1] - A[1]) * k,
     eyes = k > 0.02 && k < 0.6 && Math.abs(B[0] - A[0]) > 0.35 ? (B[0] > A[0] ? -1 : 1) : 0;
-  if (s.glance) {
-    // a glance: there and back, the eyes going first
-    const g = s.glance,
-      G = of(g.to, t),
-      u = (t - g.t0) / g.d,
-      b = bell01(u, Math.min(0.4, 0.3 / g.d));
-    if (u < 0.25 || u > 0.8) eyes = G[0] > yaw ? -1 : 1;
-    yaw += (G[0] - yaw) * b;
-    pitch += (G[1] - pitch) * b;
-  }
   // what a neck can't reach the eyes finish
   if (Math.abs(yaw) > ACT.yaw + 0.15 && Math.abs(yaw) < 2.2) eyes = yaw > 0 ? -1 : 1;
   if (Math.abs(yaw) >= 2.2) yaw = 0; // behind them: they don't try
@@ -1057,11 +1066,14 @@ const actable = (a, s) =>
 // the model for a person this frame (castBody and castHands, 18m): their body at the nearest worked-out moment
 function actModel(sc, id, t) {
   const rate = sc.rate ? Math.min(sc.rate, sc.vip ? ACT.rate : ACT.lifeRate) : ACT.rate, // the level's life is worked out less often (18v LIFE_LOD); a scene you are made to watch (vip, 18v-focus) as often as a cutscene
-    tq = rate ? Math.round(t * rate) / rate : t,
-    M = sc.act && sc.act.t === tq ? sc.act : (sc.act = { t: tq, by: {}, busy: {} });
+    idle = sc.idle || 0, // how long its clock has waited so far (18v): their bodies lived on meanwhile
+    live = rate ? Math.round((t + idle) * rate) / rate : t + idle,
+    tq = live - idle,
+    M = sc.act && sc.act.t === live ? sc.act : (sc.act = { t: live, by: {}, busy: {} });
   if (M.by[id] !== undefined && !(ACT.turnTo && ACT.turnTo.sc === sc)) return M.by[id]; // one turning to you: every frame
   const a = sc.actors[id],
     s = actorAt(sc, id, tq);
+  if (s.mv && sc.halt) s.halt = sc.halt; // stopped in the middle of a walk (18v): the feet draw in
   stageArms(a, s.stowed); // a gun put away (18r)
   if (!actable(a, s) || (sc.rate && Math.hypot(s.x - P.x, s.y - P.y) > ACT.near)) return (M.by[id] = null); // far life: plain frames
   ACT_BUILD.life = !!sc.rate && !sc.vip; // the watched scene is built outside the life's budget
@@ -1076,6 +1088,7 @@ function actModel(sc, id, t) {
 // someone's body at time t as numbers, built: { m, oz, act: the numbers }. bare: without their touches
 function actPose(sc, a, s, t, bare) {
   const id = a.id,
+    live = t + (sc.idle || 0), // what a body does by itself (breathing, swaying, blinking) goes on while its scene waits
     seed = actSeed(id),
     M = moodAt(s, t),
     step = stairWalk(a, s),
@@ -1099,22 +1112,22 @@ function actPose(sc, a, s, t, bare) {
     };
   let [rows, handPose] = actArms(s, M);
   // breathing: the shoulders rise and the chest opens a little with each breath in
-  const br = 0.5 - 0.5 * Math.cos(2 * PI * (t * M.breath[0] + seed));
+  const br = 0.5 - 0.5 * Math.cos(2 * PI * (live * M.breath[0] + seed));
   o.shrug[0] += M.breath[1] * br;
   o.shrug[1] += M.breath[1] * br;
   o.lean -= 0.02 * M.breath[1] * br;
   // never quite still: the weight goes from leg to leg, the shoulders tip the other way, the head rights itself
   if (stand) {
-    const wgt = weightAt(t, seed) * M.sway;
+    const wgt = weightAt(live, seed) * M.sway;
     o.hip[0] = 1.5 * wgt;
     o.side += 0.035 * wgt * 1.5;
     o.roll -= 0.03 * wgt;
   }
-  o.lean += 0.012 * M.sway * Math.sin(t * 0.83 + seed) * (seat ? 0.5 : 1);
+  o.lean += 0.012 * M.sway * Math.sin(live * 0.83 + seed) * (seat ? 0.5 : 1);
   if (s.mv) o.lean += 0.05; // into the walk
   if (M.shake) {
-    o.shrug[0] += M.shake * Math.sin(t * 53 + seed);
-    o.shrug[1] += M.shake * Math.sin(t * 47 + seed * 2);
+    o.shrug[0] += M.shake * Math.sin(live * 53 + seed);
+    o.shrug[1] += M.shake * Math.sin(live * 47 + seed * 2);
   }
   // a lean asked for (lean in, lean back ...), eased from the one before
   if (s.bend) {
@@ -1148,9 +1161,9 @@ function actPose(sc, a, s, t, bare) {
     }
   }
   // talking: the mouth on each syllable, the head with it, the brows up at the end of a question
-  const q = s.talk ? sc.says.find(r => r.who === id && t >= r.t0 && t < r.t1) : null;
+  const q = s.q || (s.talk ? sc.says.find(r => r.who === id && t >= r.t0 && t < r.t1) : null); // (s.q: a line said to you, 18w)
   if (q) {
-    if (lipOpen(sc, a, q, t)) {
+    if (lipOpen(sc, a, q, s.q ? TIME : t)) {
       o.face.mouth = o.face.mouth || (/!\s*$/.test(q.text) ? "wide" : "open");
       pitch += 0.035;
     }
@@ -1158,7 +1171,7 @@ function actPose(sc, a, s, t, bare) {
     pitch += 0.04 * Math.sin(s.talk * 2.9 + seed);
     yaw += 0.04 * Math.sin(s.talk * 1.7 + seed);
   }
-  yaw += 0.03 * Math.sin(t * 0.43 + seed);
+  yaw += 0.03 * Math.sin(live * 0.43 + seed);
   // the chest takes a share of a long look
   const turn = ACT.turnTo && ACT.turnTo.sc === sc && ACT.turnTo.id === id, // turning to you as you talk: more of the chest
     twist = turn ? clamp(yaw * 0.4, -0.6, 0.6) : clamp(yaw * (seat ? 0.15 : 0.25), -0.35, 0.35);
@@ -1166,12 +1179,12 @@ function actPose(sc, a, s, t, bare) {
   const head = [clamp(yaw - twist, -ACT.yaw, ACT.yaw), clamp(pitch, -0.6, 0.8), o.roll];
   // the face: the mood's, a blink every few seconds (and at the start of a look), the eyes ahead of the head
   const blinkP = 3.1 + (seed % 1.7),
-    bt = (t + seed * 3) % blinkP;
+    bt = (live + seed * 3) % blinkP;
   if (bt < 0.11 * (M.blink || 1)) o.face.eyes = o.face.eyes || "shut";
   if (M.brow && !o.face.brow) o.face.brow = M.brow;
   if (M.mouth && !o.face.mouth) o.face.mouth = M.mouth;
   if (eyes) o.face.gaze = eyes;
-  else if (M.dart && (t * 0.9 + seed) % 2.3 < 0.5) o.face.gaze = Math.floor(t * 0.9 + seed) % 2 ? 1 : -1; // darting eyes
+  else if (M.dart && (live * 0.9 + seed) % 2.3 < 0.5) o.face.gaze = Math.floor(live * 0.9 + seed) % 2 ? 1 : -1; // darting eyes
   // the hands: what the pose says, else a raised hand opens and a low one hangs loose (or makes a fist, in some moods)
   const PH = (handPose && POSE_HANDS[handPose]) || [null, null],
     hands = [0, 1].map(i => {

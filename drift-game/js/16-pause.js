@@ -20,7 +20,7 @@ function togglePause(open = !PAUSEO) {
 document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement) return;
   if (MOUSE_FREED) return void (MOUSE_FREED = false);
-  if (!PAUSEO && !MENUO && !TALK.p && !CUT.on) togglePause(true);
+  if (!PAUSEO && !MENUO && !CUT.on) togglePause(true);
 });
 // back (B, Esc, P): out of the controls screen first, then out of the pause menu
 function pauseBack() {

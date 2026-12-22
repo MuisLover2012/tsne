@@ -134,7 +134,7 @@ Each layer only uses the ones below it.
   - [x] A sidearm for the drive: the man waits at the bar and will not take you unarmed; one quest, three ways (buy, haggle with Nerve, a stolen warden's gun), `content/quests/intro-gun.js`; replaces the late-man wait
   - [ ] The story played, not shown (sem: "keep the player in the driver's seat"). Rule: you never lose the controls; story happens round you.
     - [x] From the dock to the fight: he follows you to berth four and aboard, you wake her, let go, fly her out and light the long burn (`18zc`, `17p`, `17q`, `17n`, `09b`)
-    - [ ] Talks without a locked camera, people acting while they speak
+    - [x] Talks without a locked camera, people acting while they speak (`13k-talk`, `18w-chat`, parts in `18v-life`)
     - [ ] The bar, the sidearm, Hob and the side jobs acted out in the world
     - [ ] The hold and the ending flown by you
     and overheard talk in Berth Row, the Well and the Dry Cell (`content/life/*-talk.js`).

@@ -157,8 +157,6 @@
     meet: {
       who: "stranger",
       near: 1.6,
-      // where you step up to the counter to talk with him (the runner's place), and the way round behind him (18uc)
-      stand: { at: [9.4, 5.55], via: [9.42, 6.95] },
       card: "To be continued",
       time: 4.5,
       after: "Not here. Drink up first.",

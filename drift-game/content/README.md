@@ -374,8 +374,8 @@ ride in progress and `INTRO.arrive` the doors opening (other files read `INTRO.r
 ## Chat (`js/18w-chat.js`)
 `addChat(id, { text, opts: [[answer, reply], ...] })`: `text` is what they say first; each answer has a `reply`: a line (their next line, with your remaining answers,
 or "Leave." when none are left), `null` to end the talk, or a whole `{ text, opts }` to go deeper. Name it on a life scene's cast line: `cast tarn = look "..." at 20 6 face N chat tarn`.
-Guard with `if (typeof addChat === "function")` in content. E on any life person in front of you (within 1.6 cells, in the clear) talks (the talk panel and camera of
-`13k-talk`); a person with no chat says one line of brush-off over their head ("Busy.", "Not now, runner."). Their scene waits while you talk.
+Guard with `if (typeof addChat === "function")` in content. E on any life person in front of you (within 1.6 cells, in the clear) talks (`13k-talk`: you stay free, they
+act as they speak; a line may begin with `{shrug}`, `{wary nod}`: what they do, `LIFE.md`); a person with no chat says one line of brush-off over their head ("Busy.", "Not now, runner."). Their scene waits while you talk.
 
 ## Side quests (`js/18y-quests.js`, `content/quests/*.js`)
 `addQuest({ id, n, d, steps: [[text, where], ...], outs: { outcome: line } })`. A quest is not in the log until a chat's action starts it:

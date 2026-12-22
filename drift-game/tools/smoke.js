@@ -2201,29 +2201,73 @@ const seedOf = name => [...name].reduce((h, c) => (Math.imul(h, 31) + c.charCode
       const q = PEOPLE[0],
         can = talkTarget() === q;
       promptCB && promptCB();
-      for (let i = 0; i < 60; i++) {
-        FDT = 1 / 60;
-        sim(1 / 60);
-        renderWalk();
-      }
-      const cam = { h: CHt, k: TALK.k, x: CX, open: $("dlg").style.display === "block" },
-        x0 = P.x,
-        cr0 = S.cr,
+      const r = { can, open: $("dlg").style.display === "flex" && TALK.p === q },
+        a0 = P.a,
+        y0 = P.y,
+        shown = () => $("dlgOpts").style.visibility === "visible";
+      // the view and your feet stay yours, there are no film bars, and the others go on with their day
+      sim(0.5);
+      r.view = P.a === a0 && CX === P.x && CHt === EYE && $("barT").style.display !== "block";
+      const were = PEOPLE.slice(1).map(p => [p.x, p.y, p.fa, p.ti]);
+      keys.KeyS = true;
+      sim(0.25);
+      keys.KeyS = false;
+      sim(0.3);
+      r.walk = P.y - y0 > 0.15 && TALK.p === q;
+      r.waits = !shown(); // the answers come when the line is out
+      sim(6);
+      r.day = PEOPLE.slice(1).some((p, i) => [p.x, p.y, p.fa, p.ti].some((v, j) => v !== were[i][j]));
+      r.answers = shown() && TALK.p === q && !q.mv;
+      // the wheel picks an answer out; look away and they dim, as E is for what you face
+      dispatchEvent(new WheelEvent("wheel", { deltaY: 100 }));
+      r.wheel = TALK.sel === 1;
+      P.a = a0 + Math.PI;
+      sim(0.1);
+      r.away = $("dlgOpts").classList.contains("off");
+      P.a = Math.atan2(q.y - P.y, q.x - P.x);
+      sim(0.5);
+      FDT = 1 / 60;
+      for (let i = 0; i < 40; i++) talkLean();
+      r.back = !$("dlgOpts").classList.contains("off") && talkLean() > 1.03;
+      const cr0 = S.cr,
         res0 = S.res;
-      sim(1);
-      const frozen = P.x === x0;
       talkPick(TALK.opts.findIndex(o => o[0].startsWith("Charge packs")));
-      return { can, cam, frozen, paid: cr0 - S.cr, cells: S.res - res0, who: TALK.p && TALK.p.id };
+      sim(0.1);
+      r.mine = $("dlgName").textContent === "You" && $("dlgText").textContent === "Charge packs ×12"; // your own words, for a breath
+      sim(2);
+      r.theirs = $("dlgName").textContent === q.name;
+      return { ...r, paid: cr0 - S.cr, cells: S.res - res0, who: TALK.p && TALK.p.id };
     });
     await shot("talk");
+    const leave = await ev(() => {
+      const r = {},
+        q = TALK.p;
+      place(P.x, P.y + 4, -Math.PI / 2); // you walk off in the middle of it
+      sim(0.1);
+      r.left = !TALK.p && TALK.left.who === q && !!q.bark && $("dlg").style.display === "none";
+      place(P.x, P.y - 4, -Math.PI / 2);
+      sim(0.2);
+      startTalk(q);
+      startTalk(PEOPLE[2]); // a second talk ends the first
+      r.other = TALK.p === PEOPLE[2] && !document.querySelector("#dlg i") === false;
+      PEOPLE[2].state = "flee"; // trouble ends a talk
+      sim(0.05);
+      r.trouble = !TALK.p;
+      return r;
+    });
     check(
-      "talk: E opens it, the camera glides in to a close-up, the world waits",
-      tk.can && tk.cam.k === 1 && tk.cam.h < 0.75 && tk.cam.open && tk.frozen,
+      "talk: E opens it, your view and feet stay yours, the day goes on, answers wait for the line, the wheel picks, they dim when you look away",
+      ["can", "open", "view", "walk", "waits", "day", "answers", "wheel", "away", "back", "mine", "theirs"].every(k => tk[k]),
       tk,
+    );
+    check(
+      "talk: walking off ends it (they say so), so does trouble, or a second talk",
+      Object.values(leave).every(Boolean),
+      leave,
     );
     check("the vendor sells you charge packs", tk.paid === 10 && tk.cells === 12 && tk.who === "quay");
     const rx = await ev(() => {
-      talkKey("Escape");
+      endTalk();
       resetRoom(0);
       ENEMIES.length = 0;
       sim(0.3);
@@ -5027,9 +5071,10 @@ hide people
         far = !!liveVoice({ x: P.x + 11, y: P.y, name: "far" }, "Quiet night.", V, 0);
       startTalk(quay);
       const hushed = VOICE_CAP.on.length === 1 && VOICE_CAP.on[0].prio === 2,
-        typed0 = $("dlgText").textContent.length;
+        unsaid = () => ($("dlgText").querySelector("i") || { textContent: "" }).textContent.length,
+        typed0 = $("dlgText").textContent.length - unsaid();
       talkSkip();
-      const full = $("dlgText").textContent.length;
+      const full = $("dlgText").textContent.length - unsaid();
       endTalk();
       return {
         syl: mumblePlan("Hold it there", V).syl.length,
@@ -7199,18 +7244,26 @@ hide people
       // (he is busy with a runner first: his talk waits until the runner has left the counter, 18uc)
       sim(24, () => !TALK.p);
       r.talk = !!TALK.p && TALK.p.id === "stranger" && TALK.say.text === "You're a runner, yeah?";
-      // as it starts you step up to the counter beside him, where the runner stood (never through him; from his other side the
-      // way goes round behind him): the talk's camera then holds his face and the package under his hand, not the back of his hood
-      let nearest = 9;
-      sim(2.5, () => void (nearest = Math.min(nearest, Math.hypot(P.x - st.x, P.y - st.y))));
-      const SA = LEVEL.meet.stand,
-        here = [P.x, P.y];
-      r.stepUp = Math.hypot(P.x - SA.at[0], P.y - SA.at[1]) < 0.02 && nearest > 0.5 && !MEET.step && !!TALK.p;
-      [P.x, P.y] = [8.3, 7.4];
-      meetStepUp(st);
-      r.round = MEET.step.pts.length === 2 && MEET.step.pts[0] === SA.via;
-      MEET.step = null;
-      [P.x, P.y] = here;
+      // you stand where you like: he keeps his hand on the package and turns his head to you, breathing, his mouth moving with his words
+      const here = [P.x, P.y, P.a],
+        B = lifeOf("barbusy"),
+        idle0 = B.sc.idle,
+        t0 = B.t,
+        mouths = new Set();
+      sim(1.2, () => void mouths.add(!!(actPose(B.sc, B.sc.actors.man, actorAt(B.sc, "man", B.t), B.t).act.rig.face || {}).mouth));
+      r.stay = here.every((v, i) => v === [P.x, P.y, P.a][i]) && !!TALK.p;
+      r.alive = B.t === t0 && B.sc.idle > idle0 + 1 && mouths.size === 2 && ACT.turnTo.id === "man" && B.sc.vip;
+      // walk off: he does not start again by himself, and E takes it up where it was
+      talkPick(1);
+      const at = TALK.node;
+      talkLeave();
+      sim(0.5);
+      r.left = !TALK.p && at === "asking";
+      startTalk(st);
+      r.again = TALK.node === at;
+      endTalk();
+      TALK.left = null;
+      startTalk(st);
       // his talk is a tree (INTRO_DATA.meet): why you, the job (the Concord, a thousand cells), then his condition. The first
       // answer each time walks all of it; the job's answers drop as they are used, and a check you fail has its own reply
       const said = [];
@@ -7279,7 +7332,7 @@ hide people
       return r;
     });
     check(
-      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line (you step up to the counter beside him, round behind him if he is in the way), then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
+      "intro: the Dry Cell loads, the compass moves on to the man, coming close makes him say his line (you stay where you are, he breathes, turns his head and moves his mouth, and goes on where you broke off), then he says to walk with him and goes out (no card here), you are free; the door leads back and he waits outside",
       Object.values(bar).every(v => (Array.isArray(v) ? !v.length : v)),
       bar,
     );
@@ -7330,8 +7383,7 @@ hide people
       Object.assign(P, { x: 8.3, y: 7.4, a: -1.2 });
       sim(10, () => !TALK.p);
       r.talk = !!TALK.p && TALK.p.id === "stranger" && L.state === "run";
-      TALK.p = null; // (endTalk would ask for the pointer lock, which a headless page may not)
-      $("dlg").style.display = "none";
+      endTalk();
       // the package lies on the counter, his hand on it, until the talk is over
       r.resting = L.state === "run" && L.t >= L.gates[0].t0 - 0.01 && !L.gates[0].open && actorAt(L.sc, "pkg", L.t).z > 0.45;
       TIME += 0; // (the scene is saved as part of the intro: the runner is not turned away twice)
@@ -8478,7 +8530,7 @@ hide people
       sim(0.3);
       promptCB();
       sim(1.4);
-      talkKey("Escape");
+      talkKey("Tab");
       sim(0.3);
       r.talkOffer =
         $("prompt").style.display === "block" &&
@@ -8490,7 +8542,7 @@ hide people
       return r;
     });
     check(
-      "intro: Esc in Hob's talk leaves 'Talk to Hob' at the open door, not 'open it'",
+      "intro: breaking off Hob's talk leaves 'Talk to Hob' at the open door, not 'open it'",
       Object.values(esc).every(Boolean),
       esc,
     );
